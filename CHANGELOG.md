@@ -26,8 +26,16 @@ versions stay.
 - Pause page: *Lautstärke Musik* (music volume) and *Lautstärke Effekte* (effects volume) are
   one line each, with the value behind the name. This makes room for the lines of the challenge.
 
+### Fixed
+
+- Races: fewer sudden stops with nothing in sight on fast karts (issue #32). Where two road
+  pieces meet, the side face of one piece hid under the road, and the kart's body caught on it.
+
 ### For developers
 
+- Before each race, a pass removes from level.bsp the steep faces whose front the road covers
+  (hook 0x408DBF, in front of the game's edge flags; the count goes to 0x885404). Source:
+  `.claude/sandbox/tools/hide_faces.asm`.
 - New menu page 22h, texts 105 and 150 to 176, and the best time of the day in an unused
   highscore entry (offset 0x2BAC, marker `DAYC`). Details:
   [How it works](docs/how-it-works.md#challenges).
