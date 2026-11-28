@@ -34,9 +34,6 @@ versions stay.
   headings group them: *Ton und Bild* (sound and graphics) and *Spiel* (game).
 - V1.1 data: the game uses a `data\mhk2-01.dat` that is already in your game folder only with the
   switch *V1.1-Daten* on. Switch it on to keep the V1.1 data.
-- 200 cc, 250 cc and the tuning class: a normal start no longer lifts the front wheels. The
-  kart pushes forward instead, so 250 cc starts faster. A turbo start and the power-ups still
-  lift them.
 
 ### Fixed
 

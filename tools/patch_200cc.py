@@ -3058,7 +3058,6 @@ def build_payload(base, factors, pulls, known=None, version=None):
     # instead and get the class's pull on top. edi = vehicle; keeps every register.
     a.label("pull_mul")
     a.raw("D8 8F 68 02 00 00", "fmul        dword ptr [edi+00000268h]")      # displaced
-    a.label("pull_mul_only")                      # st0 *= the pull alone, without the power-ups' factor
     a.raw("50", "push        eax")
     a.raw("51", "push        ecx")
     a.call("pull_mul_pc")
@@ -3127,69 +3126,6 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("C3", "ret")
     a.label("pull_human_no")
     a.raw("83 CA 01", "or          edx,1")                              # "not equal"
-    a.raw("C3", "ret")
-
-    # -- kart physics: the pull does not lift the nose (1.11) ---------------------
-    # The drive is a force along the kart's forward axis at each driven wheel (0x43FB71, the
-    # call of AddForceAtPosition 0x4D6A00). Its point lies below the centre of mass, so the force
-    # also turns the nose up, in proportion to the force. The pull multiplies the force, so with
-    # pull 1.5 / 2 every start lifted the front wheels as only the turbo start and the power-ups
-    # do in 150 cc. In place of that call: with a pull p > 1, the point moves along the up axis
-    # towards the centre of mass by (1 - 1/p) of its height, so the torque is 1/p of what it was:
-    # the torque of a kart without pull, times the power-ups' factor. The push stays the same.
-    # cdecl as the original: [esp+4] the body (pool, index), [esp+8] the force, [esp+0Ch] the
-    # point; edi = vehicle; the caller's frame (its [esp+34h]: the up axis) starts at [esp+10h].
-    # Clobbers eax, ecx, edx (as the original).
-    NOSE_LOCAL = 0x0C
-    up = 0x10 + 0x34 + NOSE_LOCAL                 # the up axis, behind the locals
-    a.label("drive_force")
-    a.raw("D9 E8", "fld1")
-    a.call("pull_mul_only")                       # st0 = the pull
-    a.raw("D9 E8", "fld1")
-    a.raw("D8 D9", "fcomp       st(1)")
-    a.raw("DF E0", "fnstsw      ax")
-    a.raw("F6 C4 01", "test        ah,1")
-    a.jcc_short("jne", "drive_force_pull")        # 1 < pull
-    a.raw("DD D8", "fstp        st(0)")
-    a.jmp(0x004D6A00)
-    a.label("drive_force_pull")
-    a.raw("D9 E8", "fld1")
-    a.raw("D8 F1", "fdiv        st,st(1)")        # 1 / pull
-    a.raw("DD D9", "fstp        st(1)")
-    a.raw("D9 E8", "fld1")
-    a.raw("D8 E1", "fsub        st,st(1)")        # k = 1 - 1 / pull
-    a.raw("DD D9", "fstp        st(1)")
-    a.raw("83 EC %02X" % NOSE_LOCAL, "sub         esp,%s" % _imm(NOSE_LOCAL))   # the new point
-    a.raw("8B 44 24 %02X" % (4 + NOSE_LOCAL), "mov         eax,dword ptr [esp+%s]" % _imm(4 + NOSE_LOCAL))
-    a.raw("8B 08", "mov         ecx,dword ptr [eax]")
-    a.raw("8B 49 10", "mov         ecx,dword ptr [ecx+10h]")
-    a.raw("8B 09", "mov         ecx,dword ptr [ecx]")          # the bodies' matrices
-    a.raw("8B 40 04", "mov         eax,dword ptr [eax+4]")
-    a.raw("C1 E0 06", "shl         eax,6")
-    a.raw("03 C8", "add         ecx,eax")                      # this body's; +30h: its centre of mass
-    a.raw("8B 54 24 %02X" % (0x0C + NOSE_LOCAL), "mov         edx,dword ptr [esp+%s]" % _imm(0x0C + NOSE_LOCAL))
-    for i in range(3):                                         # d = (point - centre) . up
-        a.raw("D9 %s" % ("02" if i == 0 else "42 %02X" % (4 * i)),
-              "fld         dword ptr [edx%s]" % ("" if i == 0 else "+%s" % _imm(4 * i)))
-        a.raw("D8 61 %02X" % (0x30 + 4 * i), "fsub        dword ptr [ecx+%s]" % _imm(0x30 + 4 * i))
-        a.raw("D8 4C 24 %02X" % (up + 4 * i), "fmul        dword ptr [esp+%s]" % _imm(up + 4 * i))
-        if i:
-            a.raw("DE C1", "faddp       st(1),st")
-    a.raw("DE C9", "fmulp       st(1),st")                     # k * d
-    for i in range(3):                                         # new point = point - k * d * up
-        a.raw("D9 44 24 %02X" % (up + 4 * i), "fld         dword ptr [esp+%s]" % _imm(up + 4 * i))
-        a.raw("D8 C9", "fmul        st,st(1)")
-        a.raw("D8 %s" % ("2A" if i == 0 else "6A %02X" % (4 * i)),
-              "fsubr       dword ptr [edx%s]" % ("" if i == 0 else "+%s" % _imm(4 * i)))
-        a.raw("D9 5C 24 %02X" % (4 * i) if i else "D9 1C 24",
-              "fstp        dword ptr [esp%s]" % ("+%s" % _imm(4 * i) if i else ""))
-    a.raw("DD D8", "fstp        st(0)")
-    a.raw("8B C4", "mov         eax,esp")
-    a.raw("50", "push        eax")
-    a.raw("FF 74 24 %02X" % (8 + NOSE_LOCAL + 4), "push        dword ptr [esp+%s]" % _imm(8 + NOSE_LOCAL + 4))
-    a.raw("FF 74 24 %02X" % (4 + NOSE_LOCAL + 8), "push        dword ptr [esp+%s]" % _imm(4 + NOSE_LOCAL + 8))
-    a.call(0x004D6A00)
-    a.raw("83 C4 %02X" % (0x0C + NOSE_LOCAL), "add         esp,%s" % _imm(0x0C + NOSE_LOCAL))
     a.raw("C3", "ret")
 
     # -- kart physics: the tuning class limits its downforce ----------------------
@@ -7297,7 +7233,6 @@ def site_patches(labels):
     jump(0x00437724, "8B 40 10 3B C3", "class_factor", "class factor table")
     call(0x0043F7F4, "D8 8F 68 02 00 00", "pull_mul", "drive torque: pull of the class")
     call(0x0043FAFF, "D8 8F 68 02 00 00", "pull_mul", "traction limit: pull of the class")
-    retarget(0x0043FB71, 0x004D6A00, "drive_force", "drive force: the pull does not lift the nose")
     call(0x0043FCE0, "D9 87 64 02 00 00", "downforce_cap", "downforce: limited in the tuning class")
 
     # phantom header scan
