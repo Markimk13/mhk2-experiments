@@ -46,6 +46,9 @@ py tools\patch_200cc.py --physics60 on settings.dat
   at 60 FPS. Two small effects also stay: the computer karts steer only in every second frame,
   and a wheel in the air slows its turning by 0.5 % in each frame.
 - **Tuning class:** switch it on at high frame rates. Much downforce makes the problem stronger.
+- **Top speed on the pause page.** With the switch off, the pause page shows the top speed at
+  200 FPS. That is about 0.77 of the top speed with the switch on. At lower frame rates, the kart
+  is faster than this number. At 60 FPS, it is as fast as with the switch on.
 
 ## Details
 
@@ -67,6 +70,18 @@ Tests in the patched game: 150 cc time trial, first track, the same scripted inp
 
 With the switch on at 200 FPS, the speed curve is the curve of 60 FPS, about 0.05 s earlier.
 After a shift of 0.05 s, the two curves agree within 0.1 %.
+
+**Top speed with the switch off.** The tests used Moorhuhn on an endless straight at 200 FPS.
+
+| Class | Switch on | Switch off, 200 FPS |
+| --- | --- | --- |
+| 50 cc | 130 km/h | 99 km/h |
+| 100 cc | 156 km/h | 119 km/h |
+| 150 cc | 180 km/h | 132 km/h |
+| 200 cc | 206 km/h | 167 km/h |
+| 250 cc | 220 km/h | 171 km/h |
+
+The share is 0.73 to 0.81. The pause page uses 0.77 for every class and tuning value.
 
 **Power-ups.** The original game lets a computer kart fire its power-up with a chance of 1 in
 800 in each frame. At 60 FPS, this is after 13 s on average. At 200 FPS, it is after 4 s. On

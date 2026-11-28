@@ -11,13 +11,15 @@ A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004
 - **60-FPS-Fahrphysik**: a switch for high frame rates. The kart drives at 200 FPS as it does at
   60 FPS.
 - **Alles freigeschaltet**: a switch that opens every class, championship and track.
+- **V1.1-Daten**: a switch for the track data of the official V1.1 update. The zip contains it.
 - **Own phantoms**: the game races you against your own best time trial. You need no helper
   program.
 
 > **Kurz auf Deutsch:** Ein Fan-Patch für Moorhuhn Kart 2 XXL: die Klassen 200 cc und 250 cc,
 > eine Tuning-Klasse mit eigenen Fahrwerten, die Seite *Gegner* für die Computer-Karts, kurze
 > Rennen unter *Rennmodus → Herausforderung* (auch täglich, mit Phantom des Tages), die Schalter
-> *60-FPS-Fahrphysik* und *Alles freigeschaltet* und eigene Phantom-Karts.
+> *60-FPS-Fahrphysik*, *Alles freigeschaltet* und *V1.1-Daten* (die Streckendaten des Updates
+> V1.1 liegen im ZIP) und eigene Phantom-Karts.
 > Installation: das ZIP `…-de.zip` aus den [Releases](../../releases) in den Spielordner
 > entpacken. Vorher `MHK2-XXL.exe` sichern. Alle Klassen öffnet der Schalter
 > *Einstellungen → Alles freigeschaltet*. Der Patch ist für die deutsche V1.0 von der
@@ -40,6 +42,7 @@ You need an installed **Moorhuhn Kart 2 XXL**. The patch does not contain the ga
 | --- | --- |
 | `MHK2-XXL.exe` | The patched game |
 | `data\MK2\text-20.csv` | The new menu texts. Without this file, the new menu items show `**TEXT*NOT*FOUND***`. |
+| `data\mhk2-01.dat` | The track data of the official V1.1 update. The game uses it only with the switch *V1.1-Daten* on. |
 | `tools\patch_200cc.py` | The patcher, for the [commands](#commands-build-the-exe-unlock-the-classes) below. It needs Python 3. |
 
 There are two zips with the same game file:
@@ -99,6 +102,12 @@ Switch the 60 FPS physics on (or `off`):
 py tools\patch_200cc.py --physics60 on settings.dat
 ```
 
+Switch the V1.1 data on (or `off`). The game uses them from its next start:
+
+```powershell
+py tools\patch_200cc.py --v11-data on settings.dat
+```
+
 Set the name for new phantom files (12 characters at most):
 
 ```powershell
@@ -135,6 +144,12 @@ your best run of the day becomes the phantom. → [Challenges](docs/challenges.m
 game makes the kart slow and slippery. With the switch on, the kart drives at every frame rate
 as it does at 60 FPS. → [60 FPS physics switch](docs/60fps-physics.md)
 
+**V1.1 data.** *Einstellungen → V1.1-Daten*. The zip has the track data of the official V1.1
+update. With the switch on, the game uses them after a restart. They change walls and objects
+on seven tracks. → [Good to know](docs/good-to-know.md#limits)
+
+![options menu](screenshots/06-options-60fps-physics.png)
+
 **Phantom karts.** The game races you against your own best time trial. When you beat it, your
 new run becomes the phantom. → [Phantom karts](docs/phantom-karts.md)
 
@@ -153,7 +168,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [Challenges](docs/challenges.md) | The page *Herausforderung*: random and daily challenges, the race over a stretch, the phantom of the day |
 | [60 FPS physics switch](docs/60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
 | [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |
-| [Good to know](docs/good-to-know.md) | Speed display, limits, things not tested, mhk2_manager, where to report problems |
+| [Good to know](docs/good-to-know.md) | Speed display, limits, the V1.1 data, things not tested, mhk2_manager, where to report problems |
 | [Changelog](CHANGELOG.md) | What changed in each version |
 
 **For developers**
@@ -200,6 +215,6 @@ worth a look if you like this one:
 
 Moorhuhn Kart 2 and everything in it belong to their rights holders. This is an unofficial fan
 project, not connected to them. The release zips contain a modified copy of the game's exe and
-are of no use without an installed game. If a rights holder objects, the files will be taken
+the data file of the official V1.1 update. They are of no use without an installed game. If a rights holder objects, the files will be taken
 down. The patcher script and the texts written for this project are under the MIT license
 ([LICENSE](LICENSE)).

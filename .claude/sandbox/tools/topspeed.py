@@ -1,6 +1,7 @@
 r"""Top speed of the tuning class on an endless straight (sandbox, 60 FPS test build).
 
 usage: topspeed.py run <out.jsonl> <values> [<values> ...] [--seconds 40] [--trace dir] [--cls 5] [--char N]
+                         [--exe c5_new60.exe] [--phys off]   (--phys off: the switch off, for a 200 FPS build)
        topspeed.py sets <sets.json> <out dir> [--folders game,game2,game3] [--seconds 40]
 
 The start straight of "Ägypten" (track 3) runs from x 150.7 down to about 52, with a dip at
@@ -87,7 +88,7 @@ def find_vel(h, pos_addr, vel):
     return None
 
 
-def one(exe, values, seconds, trace=None, cls=5, char=None):
+def one(exe, values, seconds, trace=None, cls=5, char=None, phys_off=False):
     import harness as H
     import remote_test as R
     import ghostlib
@@ -117,6 +118,8 @@ def one(exe, values, seconds, trace=None, cls=5, char=None):
         r.gp_i32(0x20, 3)
         if char is not None:
             r.gp_i32(0x58, char)                         # player 1's character (settings.dat 84)
+        if phys_off:                                     # the switch 60-FPS-Fahrphysik off (PHYS_FLAG_OFFSET)
+            r.write(r.gp + 0x4D, b"\0\0\0")
         n0 = ghostlib.O.init_count(log)
         r.call(R.START_RACE, ecx=r.menu())
         t0 = time.time()
@@ -350,13 +353,14 @@ def main():
     folder = opt("--folder", os.environ.get("MHK2_GAME", "game"))
     cls = int(opt("--cls", "5"))
     char = opt("--char", None)
-    exe = os.path.join(SANDBOX, folder, "c5_new60.exe")
+    exe = os.path.join(SANDBOX, folder, opt("--exe", "c5_new60.exe"))
+    phys_off = opt("--phys", "on") == "off"
     for k, vs in enumerate(a[2:]):
         values = [int(x) for x in vs.split(",")]
         tr = os.path.join(trace, "trace_%d.csv" % k) if trace else None
         if trace:
             os.makedirs(trace, exist_ok=True)
-        res = one(exe, values, seconds, tr, cls, None if char is None else int(char))
+        res = one(exe, values, seconds, tr, cls, None if char is None else int(char), phys_off)
         print(json.dumps(res), flush=True)
         with open(a[1], "a") as f:
             f.write(json.dumps(res) + "\n")

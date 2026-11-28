@@ -22,16 +22,25 @@ versions stay.
 - Challenges: your best time of the day has the colour of the medal that it reaches.
 - Challenges: the medal times come from races of computer karts with every set of tuning values
   on every track. A challenge never gives a set that the computer karts drive badly on its track.
+- Menu: the zip has the track data of the official V1.1 update (`data\mhk2-01.dat`). The switch
+  *Einstellungen → V1.1-Daten* turns it on. It works after a restart of the game. The default
+  is *Aus* (off). → [Good to know](docs/good-to-know.md#limits)
 
 ### Changed
 
 - Pause page: *Lautstärke Musik* (music volume) and *Lautstärke Effekte* (effects volume) are
   one line each, with the value behind the name. This makes room for the lines of the challenge.
+- Options menu: one white line for each setting, with the value behind the name. Two orange
+  headings group them: *Ton und Bild* (sound and graphics) and *Spiel* (game).
+- V1.1 data: the game uses a `data\mhk2-01.dat` that is already in your game folder only with the
+  switch *V1.1-Daten* on. Switch it on to keep the V1.1 data.
 
 ### Fixed
 
 - Races: fewer sudden stops with nothing in sight on fast karts (issue #32). Where two road
   pieces meet, the side face of one piece hid under the road, and the kart's body caught on it.
+- Pause page: with *60-FPS-Fahrphysik* off, the top speed is now the one at 200 FPS. Before, it
+  showed the top speed with the switch on, about 30 % too high.
 
 ### For developers
 
@@ -42,6 +51,11 @@ versions stay.
   highscore entry (offset 0x2BAC, marker `DAYC`). Details:
   [How it works](docs/how-it-works.md#challenges).
 - The patch section `.mod200` has 36 KB now (24 KB before).
+- The switch *V1.1-Daten*: marker `V11D` at `settings.dat` offset 0x2D9C, read from the file
+  before the game mounts its data files (hook 0x46F7E7). New command
+  `--v11-data on|off`. `make_release.py` takes the V1.1 `mhk2-01.dat` as its second argument.
+- Options menu: the stock texts 211 to 220 changed, new texts 177 to 184. Texts 221 and 288 are
+  no longer used.
 
 ## 1.10
 

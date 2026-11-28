@@ -9,6 +9,8 @@ usage: classtest.py <scenario> [...]
     champ     unlock chain and its messages, championship highscores of 250 cc and the tuning class
     oldsave   a settings.dat as patch 1.2 left it (200 cc unlocked) with the new exe
     unlockall the switch 'Alles freigeschaltet' (options page): class menu, track lock, championship page, save
+    v11       the switch 'V1.1-Daten': options page, settings.dat, mhk2-01.dat mounted after a restart,
+              races on all tracks with the V1.1 data
     browser   left / right through the six classes in both highscore browsers
     tuning    the tuning page and the pages "Kart", "Welt" and "Gegner": rows, steps, limits, the "Vorlage" row
               (presets), reset, the ways out, the gravity in a race
@@ -622,26 +624,29 @@ def scenario_unlockall():
         time.sleep(0.5)
         its = items(g)
         note("   %r" % (its,))
-        check("options page: the new row above the physics switch, 'Zurück' last",
-              [(typ, t) for typ, _, t in its[7:12]],
-              [(0, "Alles freigeschaltet"), (3, "Aus"), (0, "60-FPS-Fahrphysik"), (3, "Aus" if g.u32(g.gp + 0x4C) >> 8 != 0x463036 else "An"),
+        phys_txt = "Aus" if g.u32(g.gp + 0x4C) >> 8 != 0x463036 else "An"
+        check("options page (1.11): two orange headings, one white line per setting, 'Zurück' last",
+              [(typ, t) for typ, _, t in its[:11]],
+              [(0, "Ton und Bild"), (3, "Musik: 0 %"), (0, ""), (3, "Effekte: 0 %"),
+               (1, "Auflösung wählen"), (0, "Spiel"), (3, "Qualität: Hoch"),
+               (3, "Alles freigeschaltet: Aus"), (3, "60-FPS-Fahrphysik: " + phys_txt), (3, "V1.1-Daten: Aus"),
                (1, "Zurück")])
-        check("rows from top to bottom", [y for _, y, _ in its[:12]], sorted(y for _, y, _ in its[:12]))
-        check("row positions", [y for _, y, _ in its[:12]], [118, 152, 194, 228, 272, 316, 350, 392, 426, 468, 502, 548])
+        check("row positions", [y for _, y, _ in its[:11]], [112, 148, 148, 182, 216, 300, 250, 336, 370, 404, 470])
         g.shot(os.path.join(SHOTS, "unlock_options_off.png"))
 
         phys0 = g.u32(g.gp + 0x4C)
-        options_key(g, 8, "select")
-        check("select switches it on", (unlock_on(g), items(g)[8][2]), (True, "An"))
+        options_key(g, 7, "select")
+        check("select switches it on", (unlock_on(g), items(g)[7][2]), (True, "Alles freigeschaltet: An"))
         check("... and leaves the physics switch alone", g.u32(g.gp + 0x4C), phys0)
-        options_key(g, 8, "left")
-        check("left switches it off", (unlock_on(g), items(g)[8][2]), (False, "Aus"))
-        options_key(g, 8, "right")
-        check("right switches it on", (unlock_on(g), items(g)[8][2]), (True, "An"))
+        options_key(g, 7, "left")
+        check("left switches it off", (unlock_on(g), items(g)[7][2]), (False, "Alles freigeschaltet: Aus"))
+        options_key(g, 7, "right")
+        check("right switches it on", (unlock_on(g), items(g)[7][2]), (True, "Alles freigeschaltet: An"))
         g.shot(os.path.join(SHOTS, "unlock_options_on.png"))
-        options_key(g, 10, "select")
+        options_key(g, 8, "select")
         check("the physics switch still flips on its own", (g.u32(g.gp + 0x4C) != phys0, unlock_on(g)), (True, True))
-        options_key(g, 10, "select")
+        check("... with its text", items(g)[8][2], "60-FPS-Fahrphysik: " + ("An" if phys_txt == "Aus" else "Aus"))
+        options_key(g, 8, "select")
         check("... and back", g.u32(g.gp + 0x4C), phys0)
 
         check("on: every class is a button", class_rows(g), ["button"] * 6)
@@ -684,11 +689,87 @@ def scenario_unlockall():
         check("after a restart the switch is on", unlock_on(g))
         g.page(1)
         time.sleep(0.5)
-        check("... and the options page says so", items(g)[8][2], "An")
+        check("... and the options page says so", items(g)[7][2], "Alles freigeschaltet: An")
         check("... and every class is a button", class_rows(g), ["button"] * 6)
         g.page(0)
     finally:
         g.kill()
+
+
+V11_MARK, V11_MAGIC = 0x2DA0, 0x44313156        # the switch "V1.1-Daten" (patch 1.11)
+VERSION_DIGIT = 0x005C38BB                      # "V1.0" / "V1.1": version_detect writes "1" with the V1.1 data
+
+
+def v11_on(g):
+    return g.u32(g.gp + V11_MARK) == V11_MAGIC
+
+
+def v11_loaded(g):
+    return g.read(VERSION_DIGIT, 1) == b"1"
+
+
+def scenario_v11():
+    note("== v11: the switch 'V1.1-Daten' (options page) and the mount of data\\mhk2-01.dat")
+    import paths
+    restore()
+    dst = os.path.join(GAME, "data", "mhk2-01.dat")
+    shutil.copyfile(paths.v11_data(), dst)
+    restart = " (nach Neustart)"
+    try:
+        g = G.Game(NEW_EXE)
+        try:
+            check("the fixture's save: the switch off, mhk2-01.dat not mounted", (v11_on(g), v11_loaded(g)), (False, False))
+            g.page(1)
+            time.sleep(0.5)
+            check("the options page says 'Aus'", items(g)[9][2], "V1.1-Daten: Aus")
+            options_key(g, 9, "select")
+            check("select: on, after a restart", (v11_on(g), items(g)[9][2]), (True, "V1.1-Daten: An" + restart))
+            options_key(g, 9, "left")
+            check("left: off again, no hint", (v11_on(g), items(g)[9][2]), (False, "V1.1-Daten: Aus"))
+            options_key(g, 9, "right")
+            check("right: on", (v11_on(g), items(g)[9][2]), (True, "V1.1-Daten: An" + restart))
+            g.shot(os.path.join(SHOTS, "v11_options_on.png"))
+            g.start_time_trial(0, 0)       # leaving the menu writes settings.dat
+            time.sleep(1.0)
+        finally:
+            g.kill()
+        s = data(os.path.join(GAME, "settings.dat"))
+        check("settings.dat holds the switch", s[V11_MARK - 4:V11_MARK], b"V11D")
+        g = G.Game(NEW_EXE)
+        try:
+            check("after a restart mhk2-01.dat is mounted (phantoms say V1.1)", (v11_on(g), v11_loaded(g)), (True, True))
+            g.page(1)
+            time.sleep(0.5)
+            check("... and the options page says 'An' without the hint", items(g)[9][2], "V1.1-Daten: An")
+            options_key(g, 9, "select")
+            check("off: the hint, the data stay until the restart", (items(g)[9][2], v11_loaded(g)),
+                  ("V1.1-Daten: Aus" + restart, True))
+            options_key(g, 9, "select")
+            g.page(0)
+            time.sleep(0.3)
+        finally:
+            g.kill()
+        for track in range(8):             # every track loads and runs on the V1.1 data (250 cc, full throttle)
+            g = G.Game(NEW_EXE)
+            try:
+                g.start_time_trial(4, track)
+                g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 1.0))
+                time.sleep(8.0)
+                check("track %d runs on the V1.1 data (V1.1: %s, race time %.1f s)" % (track + 1, v11_loaded(g), g.race_time()),
+                      v11_loaded(g) and g.race_time() > 5.0 and H.alive())
+            finally:
+                g.kill()
+        s = bytearray(data(os.path.join(GAME, "settings.dat")))
+        s[V11_MARK - 4:V11_MARK] = b"\0\0\0\0"
+        open(os.path.join(GAME, "settings.dat"), "wb").write(s)
+        g = G.Game(NEW_EXE)
+        try:
+            check("switched off in settings.dat: mhk2-01.dat is skipped", (v11_on(g), v11_loaded(g)), (False, False))
+        finally:
+            g.kill()
+    finally:
+        os.remove(dst)
+        restore()
 
 
 def scenario_browser():
@@ -1678,8 +1759,9 @@ def scenario_pause():
     def head(*pairs):
         return "<scale 0.6>%s</scale>" % ", ".join("%s %s" % (orange % (k + ":"), v) for k, v in pairs)
 
-    def top(values, char, scale, sep):         # the top speed behind the values or below the class line
-        return "<scale %s>%s%s ca. %d km/h</scale>" % (scale, sep, orange % "Top speed:", _patcher().top_kmh(values, char))
+    def top(values, char, scale, sep, phys=True):   # the top speed behind the values or below the class line
+        kmh = _patcher().top_kmh_pause(values, char, phys)  # with the switch off: at 200 FPS (1.11)
+        return "<scale %s>%s%s ca. %d km/h</scale>" % (scale, sep, orange % "Top speed:", kmh)
 
     def values(v):
         return ("<scale 0.5>\xdcbersetzung %d.%02d, Motorkraft %d %%, Haftung %d %%, Gewicht %d %%,<br>"
@@ -1690,9 +1772,9 @@ def scenario_pause():
         return "<scale %s>, %s %s</scale>" % (scale, orange % "Gegner:", opp_line(tempo, new))
 
     cases = (("250 cc, switch off", 4, None, False, [head(("Klasse", "250 cc"), ("60-FPS-Fahrphysik", "Aus"))
-                                                       + top(p9(4), 0, "0.6", "<br>")]),
+                                                       + top(p9(4), 0, "0.6", "<br>", False)]),
              ("150 cc, snowman", 2, None, False, [head(("Klasse", "150 cc"), ("60-FPS-Fahrphysik", "Aus"))
-                                                    + top(p9(2), 4, "0.6", "<br>")]),
+                                                    + top(p9(2), 4, "0.6", "<br>", False)]),
              ("tuning, 'Mondrakete', switch on", 5, p9([n for n, _ in TUNE_PRESETS].index("Mondrakete")), True, None),
              ("tuning, values of own slot 3 'Meins'", 5, (210, 325, 150, 75, 250, 125, 300, 175, -30), True, None),
              ("tuning, values that match nothing", 5, (290, 1000, 25, 400, 25, 50, 0, 25, -100), False, None))
@@ -1718,7 +1800,7 @@ def scenario_pause():
                 name = next((n for n, v in TUNE_PRESETS if v == tuple(tune[:8])),
                             "Meins" if "own slot" in what else "Ungespeichert")
                 want = [head(("Klasse", "Tuning"), ("Vorlage", name), ("60-FPS-Fahrphysik", "An" if phys else "Aus")),
-                        values(tune) + top(tune, char, "0.5", "<br>")]
+                        values(tune) + top(tune, char, "0.5", "<br>", phys)]
             check("page 0Bh: the stock items, then the new lines", (page, [t for _, t in its]), (0x0B, stock + want))
             check("the new lines are labels; 'Rennen fortsetzen' is still selected",
                   ([k for k, _ in its[len(stock):]], struct.unpack("<i", g.read(menu + 0x148, 4))[0]), ([0] * len(want), 4))
@@ -1744,10 +1826,10 @@ def scenario_pause():
             texts = [t for _, t in PL.items(g, menu)]
             vals = p9(cls) if cls < 5 else TUNE_DEFAULT
             if cls < 5:
-                want = (head(("Klasse", "150 cc"), ("60-FPS-Fahrphysik", "Aus")) + top(vals, 0, "0.6", "<br>")
+                want = (head(("Klasse", "150 cc"), ("60-FPS-Fahrphysik", "Aus")) + top(vals, 0, "0.6", "<br>", False)
                         + gegner("0.6", OPP_STD if tempo is None else tempo, new))
             else:
-                want = values(vals) + top(vals, 0, "0.5", "<br>") + gegner("0.5", tempo, new)
+                want = values(vals) + top(vals, 0, "0.5", "<br>", False) + gegner("0.5", tempo, new)
             check("%s: the last line ends with the two values" % what, texts[-1], want)
             if cls == 5:
                 g.shot(os.path.join(SHOTS, "pause_gegner.png"))
@@ -2043,7 +2125,7 @@ def scenario_hud():
             g.kill()
 
 
-SCENARIOS = {"hud": scenario_hud, "browser": scenario_browser, "tuning": scenario_tuning, "gegner": scenario_gegner, "save16": scenario_save16, "save18": scenario_save18, "pause": scenario_pause, "tunelimit": scenario_tunelimit, "tunekart": scenario_tunekart,
+SCENARIOS = {"v11": scenario_v11, "hud": scenario_hud, "browser": scenario_browser, "tuning": scenario_tuning, "gegner": scenario_gegner, "save16": scenario_save16, "save18": scenario_save18, "pause": scenario_pause, "tunelimit": scenario_tunelimit, "tunekart": scenario_tunekart,
              "tunemouse": scenario_tunemouse, "tuneown": scenario_tuneown, "ownmouse": scenario_ownmouse,
              "tttune": scenario_tttune, "menu": scenario_menu, "tt250": scenario_tt250, "namefill": scenario_namefill, "tt200": scenario_tt200, "champ": scenario_champ,
              "oldsave": scenario_oldsave, "unlockall": scenario_unlockall}

@@ -44,7 +44,7 @@ def main():
     with open(os.path.join(out, "CHANGELOG.md"), "w", encoding="utf-8") as f:  # at the end
         f.write(changelog if section in changelog else changelog + section)
     orig = paths.original_exe()
-    r = subprocess.run([sys.executable, os.path.join(tools, "make_release.py"), orig, dist], cwd=out,
+    r = subprocess.run([sys.executable, os.path.join(tools, "make_release.py"), orig, paths.v11_data(), dist], cwd=out,
                        capture_output=True, text=True)
     print(r.stdout + r.stderr)
     check("make_release.py ran", r.returncode, 0)
@@ -59,8 +59,11 @@ def main():
             continue
         z = zipfile.ZipFile(path)
         names = set(z.namelist())
-        for f in ("MHK2-XXL.exe", "data/MK2/text-20.csv", "tools/patch_200cc.py"):
+        for f in ("MHK2-XXL.exe", "data/MK2/text-20.csv", "data/mhk2-01.dat", "tools/patch_200cc.py"):
             check("%s zip has %s" % (lang, f), f in names)
+        if "data/mhk2-01.dat" in names:
+            check("%s: data/mhk2-01.dat is the V1.1 data" % lang,
+                  z.read("data/mhk2-01.dat") == open(paths.v11_data(), "rb").read())
         check("%s zip has an install note" % lang, any(n.endswith(".txt") for n in names))
         exes[lang] = z.read("MHK2-XXL.exe")
         check("%s: the exe is the patcher's release build" % lang, exes[lang] == want_exe)

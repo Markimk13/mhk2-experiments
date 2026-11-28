@@ -16,7 +16,8 @@ Done by the user by 2026-11-22: playing by hand in fullscreen, racing a full-len
 full laps by hand in 200 cc / 250 cc / tuning, the patched game and `mhk2_manager` side by side.
 
 - Two-player modes (duel, championship for two) with the new classes, the physics switch and the new phantom code.
-- Races on the V1.1 data. Only the version label was tested with `mhk2-01.dat`.
+- Full races on the V1.1 data. `classtest.py v11` drives 8 s on each track with `mhk2-01.dat`
+  mounted; no full race, championship or challenge on it yet.
 
 ## Known limitations (no plan to change them)
 

@@ -12,7 +12,7 @@
 | [Challenges](challenges.md) | The page *Herausforderung*: random and daily challenges, the race over a stretch, the phantom of the day |
 | [60 FPS physics switch](60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
 | [Phantom karts](phantom-karts.md) | Your best run as the phantom, the name in phantom files |
-| [Good to know](good-to-know.md) | Speed display, limits, things not tested, mhk2_manager, where to report problems |
+| [Good to know](good-to-know.md) | Speed display, limits, the V1.1 data, things not tested, mhk2_manager, where to report problems |
 | [Changelog](../CHANGELOG.md) | What changed in each version |
 
 **For developers**

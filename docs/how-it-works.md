@@ -164,6 +164,10 @@ The patch makes 91 small patches in the original code. It adds about 8300 bytes 
   `dt·(c + k·dt)`. Both shrink with the step `dt`. With the switch on, the patch computes
   `1 / (h·(c + k·h))` and `k·dt / (c + k·h)` with a fixed `h` = 1/60 s. This gives the spring
   and the damper of 60 FPS for any `dt`.
+- **Top speed on the pause page** (1.11). The top speed model is fitted to runs with the switch
+  on. With the switch off, the pause page shows `(km/h · 77 + 50) / 100` in integers, the share
+  measured at 200 FPS (`TOP_OFF_PCT`). The tuning pages and the challenge page keep the model's
+  number.
 
 ## Phantom karts
 
@@ -177,6 +181,11 @@ The patch makes 91 small patches in the original code. It adds about 8300 bytes 
 - **Data version.** At startup, the patch finds the data version from the size of
   `data\mk2\level01\objects\collision_border.dff` (29 772 bytes in V1.1). It looks the file up
   the way the game does, the newest `mhk2-NN.dat` first.
+- **V1.1-Daten** (1.11). The game mounts `data\mhk2-00.dat` to `mhk2-99.dat` at startup
+  (0x46F791), before it loads `settings.dat`. So the patch hooks the loop at 0x46F7E7: for
+  number 1, it reads the dword at offset 0x2D9C of `settings.dat` with `CreateFileA` and
+  `ReadFile`. Without the marker `V11D`, or without the file, it skips `mhk2-01.dat`. The options
+  line adds *(nach Neustart)* while the switch differs from the data version found at startup.
 
 ## Texts
 
@@ -186,6 +195,14 @@ The patch makes 91 small patches in the original code. It adds about 8300 bytes 
 The pause page shows the volumes as one line each (1.11): the headings (texts 131 and 133) are
 empty, and the value texts 132 and 134 carry the names, as in *Lautstärke Musik: 50 %*. The patch
 moves the pause items to the new rows (the y values at 0x413E92 and the three buttons).
+
+The options menu (1.11) keeps the game's items 0 to 6 and changes their texts: 211 and 216
+(the headings of the music volume and the quality) become the group headings *Ton und Bild* and
+*Spiel*, 213 is empty, and 212, 214 and 218 to 220 carry the names (*Musik: 50 %*,
+*Qualität: Hoch*). The y values at 0x420328 move them; the heading *Spiel* stands below the
+quality line. The patch adds items 7 to 9 (*Alles freigeschaltet*, *60-FPS-Fahrphysik*,
+*V1.1-Daten*, texts 177 to 184: off, on, and for *V1.1-Daten* off and on with *(nach Neustart)*)
+and 10 (*Zurück*).
 
 ## Save file
 
@@ -215,6 +232,7 @@ patch keeps its records.
   | 0x2D90 | `NEWG` (1.10): *Verbesserte Gegner* is the dword at 0x2E6C, behind the nine values |
   | 0x2D94 | `STDG` (1.10): the two values of *Gegner* hold for every class. Without it, the game takes *Standard* and 0, and the first page that shows them saves these. |
   | 0x2D98 | `FREI` (1.10): *Alles freigeschaltet* is on |
+  | 0x2D9C | `V11D` (1.11): *V1.1-Daten* is on |
 
   *Standard* is saved as −125, one step below −100 %.
 - **Player name.** A highscore entry that the game never reaches: 50 cc, track 64, rank 5,

@@ -17,15 +17,23 @@ Short answers about the patch. The pages of the features have more.
   power-up is fast enough for this jump. Restart the race when it happens.
 - **Language.** The new menu texts are German. The English zip has them in English. The game's
   own texts (*Weiter*, *Zurück*, the menu titles) stay German in both zips.
-- **Menu layout.** The rows of the options menu are higher and closer together than in the
-  original game, to make room for the two switches. On the pause page, each volume is one line,
-  and the items are lower. This makes room for the lines with the class and the values.
+- **Menu layout.** The options menu has one line for each setting, with the value behind the
+  name. Two headings group the lines: *Ton und Bild* (sound and graphics) and *Spiel* (game). On
+  the pause page, each volume is one line, and the items are lower. This makes room for the
+  lines with the class and the values.
+- **V1.1 data.** The zip has `data\mhk2-01.dat`, the track data of the official V1.1 update. It
+  changes walls and placed objects on seven tracks. The game uses it only with the switch
+  *Einstellungen → V1.1-Daten* on. Restart the game after you change the switch. Until then, the
+  line says *(nach Neustart)* (after a restart). The default is *Aus* (off).
+
+  ![options menu](../screenshots/17-options-unlock.png)
+- **V1.1 data and records.** With *V1.1-Daten* on, new phantom files start with `V1.1`. The
+  medal times of the challenges come from races with the data of V1.0.
 
 ## Not tested
 
 - Two-player games in the new classes, or with the switch *60-FPS-Fahrphysik* on.
-- Races with the data of the V1.1 update (`mhk2-01.dat`). Only the version in new phantom files
-  was checked.
+- Full races with the V1.1 data. A test drove 8 seconds on each track in 250 cc.
 - Improved computer karts in 100 cc and 200 cc (see [Gegner](opponents.md)).
 
 ## Other programs

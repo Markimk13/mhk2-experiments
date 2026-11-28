@@ -32,7 +32,7 @@ If your exe is different:
   from `data\mhk2-00.dat`, and from `mhk2-01.dat` with the V1.1 update. On a German game, the
   exe from the zip can work. Keep your own exe, and copy it back if something is wrong. If the
   V1.1 update came with its own exe, its changes to the exe are missing then. Its changes in
-  `mhk2-01.dat` stay.
+  `mhk2-01.dat` stay when you switch on *Einstellungen → V1.1-Daten*.
 - **English version:** not tested. Its data and text files are probably different from the
   German ones. The exe from the zip may not find its texts, or may not start.
 - **Tell us about it.** Open an [issue](https://github.com/Markimk13/mhk2-experiments/issues).
@@ -64,14 +64,15 @@ py tools\patch_200cc.py "<game folder>\MHK2-XXL.exe" out
   200 cc and 250 cc.
 
 The [commands](../README.md#commands-build-the-exe-unlock-the-classes) that change
-`settings.dat` use the same script: `--unlock`, `--unlock-tuning`, `--lock`, `--physics60` and
-`--player-name`.
+`settings.dat` use the same script: `--unlock`, `--unlock-tuning`, `--lock`, `--physics60`,
+`--v11-data` and `--player-name`.
 
 ## Release zips
 
 ```powershell
-py tools\make_release.py "<game folder>\MHK2-XXL.exe"
+py tools\make_release.py "<game folder>\MHK2-XXL.exe" "<mhk2-01.dat of the V1.1 update>"
 ```
 
-This builds both release zips (German and English texts) into `dist\`. It refuses to build when
-`CHANGELOG.md` has no section for the release.
+This builds both release zips (German and English texts) into `dist\`. Each zip also gets the
+V1.1 `mhk2-01.dat` as `data\mhk2-01.dat`. The script checks its SHA-256 (it starts with
+`f73c0c9d811617df`). It refuses to build when `CHANGELOG.md` has no section for the release.

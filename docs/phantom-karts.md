@@ -46,8 +46,8 @@ py tools\patch_200cc.py --player-name "Name" settings.dat
 - **File names** of the new classes: `phantom-4-NN.mhk2` (200 cc), `phantom-5-NN.mhk2`
   (250 cc) and `phantom-6-NN.mhk2` (Tuning). NN is the track, 01 to 08. Until the first run,
   the highscore list shows a placeholder phantom with 10:39:99.
-- **Version.** New phantom files start with `V1.1` when the game has the data of the V1.1
-  update (`mhk2-01.dat`). Otherwise they start with `V1.0`. The original game always writes
-  `V1.0`.
+- **Version.** New phantom files start with `V1.1` when the game uses the data of the V1.1
+  update (the switch *Einstellungen → V1.1-Daten*, see [Good to know](good-to-know.md#limits)).
+  Otherwise they start with `V1.0`. The original game always writes `V1.0`.
 
 How the patch does it: [How it works](how-it-works.md#phantom-karts).

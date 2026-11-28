@@ -17,3 +17,4 @@ Root cause found on 2026-11-18 for the user's "60 FPS normal, 200 FPS slower + s
 
 **Why:** the user keeps separate "FPS 60" and "FPS 200" installs because of this, and on 2026-11-18 asked for the fix as a setting they can turn on (not always-on).
 **How to apply:** when touching the real-game switch, re-verify with the unattended test approach in [[mhk2-windowed-test-recipe]].
+- Top speed with the switch off at 200 FPS (2026-11-28, `topspeed.py --exe fps200.exe --phys off`, moorhuhn, units/s, model with the switch on in brackets): 50 cc 27.4 (36.1), 100 cc 33.0 (43.3), 150 cc 36.8 (50.1), 200 cc 46.4 (57.3), 250 cc 47.5 (61.0); share 0.73..0.81. The model's rubbing term (TOP_CAP scaled by 60/200) does not extrapolate to it, so the pause page (1.11) shows TOP_OFF_PCT = 77 % of the model with the switch off; the tuning pages and the challenge page keep the model.

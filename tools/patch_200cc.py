@@ -30,6 +30,8 @@ so above ~100 FPS the kart sags onto its chassis: it gets slower, slippery and
 hops. Switched on, the springs are always the ones the game has at 60 FPS.
 Above it a second switch, "Alles freigeschaltet" (off by default): while it is on, every class,
 championship and track is open; the progress won stays in settings.dat as it is.
+Below it a third, "V1.1-Daten" (off by default): the game mounts data/mhk2-01.dat, the data of
+the V1.1 update, only while it is on (after a restart).
 
 Phantom karts (ghosts) work without a helper program:
 
@@ -47,6 +49,7 @@ usage:
     patch_200cc.py --unlock-tuning <settings.dat>   (the same and the tuning class)
     patch_200cc.py --lock <settings.dat>        (lock 200 cc and up again)
     patch_200cc.py --physics60 on|off <settings.dat>   (same as the menu switch)
+    patch_200cc.py --v11-data on|off <settings.dat>    (same as the menu switch "V1.1-Daten")
     patch_200cc.py --player-name NAME <settings.dat>   (name for new phantoms, max 12 characters)
 
 The output dir receives the patched MHK2-XXL.exe and data/MK2/text-20.csv
@@ -477,6 +480,13 @@ TOP_CAP, TOP_LOAD_G = 6.039, 1.0249
 TOP_RUB, TOP_RUB_LIGHT, TOP_RUB_G, TOP_RUB_LOAD = 413.2, 63.8, -0.1994, 0.01078
 TOP_STEPS = 20                  # bisection steps between 0 and the speed of 6000 rpm
 TOP_KMH = 3.6
+# With the switch "60-FPS-Fahrphysik" off the suspension is softer at high frame rates and the
+# chassis rubs on the road (see the switch below). Measured 2026-11-28 at 200 FPS, the game's
+# frame limit (topspeed.py --exe fps200.exe --phys off, moorhuhn, units/s against the model):
+# 50 cc 27.4 / 36.1, 100 cc 33.0 / 43.3, 150 cc 36.8 / 50.1, 200 cc 46.4 / 57.3, 250 cc 47.5 /
+# 61.0, 0.73 .. 0.81 of the model. The pause page shows that share with the switch off; at
+# lower frame rates the kart is faster (at 60 FPS as with the switch on).
+TOP_OFF_PCT = 77
 TXT_TOP = 206                   # the line on the tuning pages (behind the "Am Limit" line)
 # Speed in the race (1.9, the user asked on 2026-11-23): Hud::Draw (0x418EF0, ecx = the Hud,
 # [Hud+4] = the player whose view it draws) prints "Runde %d/3" (text 100) at x 100, y 20 and,
@@ -772,6 +782,12 @@ def top_kmh(values, char=0):
     return int(round(top_speed(values, char) * TOP_KMH))
 
 
+def top_kmh_pause(values, char=0, phys60=True):
+    """The top speed on the pause page: with the switch off, TOP_OFF_PCT percent (top_text_pause)."""
+    kmh = top_kmh(values, char)
+    return kmh if phys60 else (kmh * TOP_OFF_PCT + 50) // 100
+
+
 # Built-in presets of the "Vorlage" row: name and the eight values in the order of TUNE_ROWS.
 # (Up to 1.9 a ninth value, "Tempo" of "Gegner": 50 cc -25, 100 cc and 150 cc 0, 200 cc 50,
 # Hetzjagd 200, the others 100. Since 1.10 "Tempo" is set on the page "Gegner" for every class.)
@@ -869,6 +885,14 @@ assert STD_MARK + 4 <= TUNE_VALUES - 0x80      # entry 62 (the tuning values' en
 UNLOCK_MARK = STD_MARK + 4
 UNLOCK_MAGIC = 0x49455246       # "FREI"
 assert UNLOCK_MARK + 4 <= TUNE_VALUES - 0x80
+# The switch "V1.1-Daten" of the options menu (patch 1.11): while this dword holds the magic,
+# the game mounts data\mhk2-01.dat (the data of the V1.1 update, which the release zips carry);
+# otherwise it skips that file. The game mounts its data files before it reads settings.dat, so
+# the patch reads this dword from the file itself (v11_mount) and the switch acts after a restart.
+V11_MARK = UNLOCK_MARK + 4
+V11_MAGIC = 0x44313156          # "V11D"
+V11_ARCHIVE = 1                 # data\mhk2-01.dat
+assert V11_MARK + 4 <= TUNE_VALUES - 0x80
 PRESETS_ALL = len(TUNE_PRESETS) + OWN_SLOTS    # numbers of the "Vorlage" row: built-in, then own slots
 PAGE_OWN = 0x1E
 PAGE_NAME = 0x13                # the game's name entry page; renames a slot while OWN_FLAG is set
@@ -910,6 +934,8 @@ FILE_CLOSE = 0x00450F20    # void FileManager::Close(File*)
 ARCHIVE_COUNT = 0x00410F70     # number of mounted mhk2-NN.dat files (ecx = FileManager + 4)
 ARCHIVE_FIND = 0x00451360      # Entry* FileManager::Find(Archive*, const char* name); size at Entry+6Ch
 SETTINGS_LOAD = 0x004136F0     # GameParameters::Load(const char* file)
+V11_MOUNT_HOOK = 0x0046F7E7    # startup, the mount loop: lea ecx,[esp+28h] / mov ebx,eax before the mount
+V11_SKIP = 0x0046F814          # ... the end of the loop body (frees the name, next number)
 HIGHSCORE_INSERT = 0x00412AE0  # Menu::InsertTimeTrialHighscore(int kart): the name is the std::string at Menu+17Ch
 PAGE_SET = 0x00413DD0          # void Menu::SetPage(int page): builds the page's items
 PAUSE_PAGE_DONE = 0x004146D6  # SetPage's common end (the pause pages jump there when built)
@@ -936,6 +962,7 @@ IMP_COPYFILE = 0x005951CC
 IMP_LSTRCPYN = 0x00595278
 IMP_SETFILEPOINTER = 0x00595280
 IMP_WRITEFILE = 0x00595284
+IMP_READFILE = 0x0059528C
 IMP_CREATEFILE = 0x00595290
 IMP_CLOSEHANDLE = 0x005952E4
 IMP_WSPRINTF = 0x00595374
@@ -1031,23 +1058,27 @@ MENU_Y_CLASSES = (218, 254, 290, 326, 362, 398)
 MENU_Y_LINE = 442          # separator below the class list
 MENU_Y_HINT = 464          # "win both championships first" hint
 MENU_Y_BACK = 526
-TXT_PHYS_LABEL = 0xDD      # 221: heading of the new options entry (221..229 are unused in text.csv)
-TXT_PHYS_OFF = 0xDE        # 222: its value while off; "on" is the next id
-TXT_UNLOCK_LABEL = 288    # heading of the switch "Alles freigeschaltet" (its values are 222 / 223)
+TXT_PHYS_OFF = 0xDE        # 222: "Aus" ("An" is the next id), the switch on the pause page
 TXT_BACK_OPTIONS = 0xD9    # 217: the options menu's own "Zurück"
-# options menu rows; the stock page uses 160/200, 250/290, 350, 410/450, 520
-OPTIONS_Y = (118, 152, 194, 228, 272, 316, 350)   # music, effects, resolution, quality
+# The options menu (patch 1.11, the user asked on 2026-11-28): one white line per setting, under
+# two orange group headings. The stock items stay: 0 heading music (text 211, now the heading
+# "Ton und Bild"), 1 its value (212, now "Musik: %d %%"), 2 heading effects (213, now empty),
+# 3 its value (214), 4 "Auflösung wählen", 5 heading quality (216, now the heading "Spiel"),
+# 6 its value (218..220, now "Qualität: ..."). The patch adds 7 "Alles freigeschaltet",
+# 8 "60-FPS-Fahrphysik", 9 "V1.1-Daten" and 10 "Zurück".
 OPTIONS_Y_STOCK = (160, 200, 250, 290, 350, 410, 450)
-OPTIONS_Y_UNLOCK_LABEL = 392
-OPTIONS_Y_UNLOCK_VALUE = 426
-OPTIONS_Y_PHYS_LABEL = 468
-OPTIONS_Y_PHYS_VALUE = 502
-OPTIONS_Y_BACK = 548
-# items 0..6 as before, 7 / 8 "Alles freigeschaltet" (heading, value), 9 / 10 the physics switch,
-# 11 "Zurück"
-OPTIONS_ITEM_UNLOCK = 8
-OPTIONS_ITEM_PHYS = 10
-OPTIONS_ITEM_BACK = 11
+OPTIONS_Y = (112, 148, 148, 182, 216, 300, 250)
+OPTIONS_Y_SWITCHES = (336, 370, 404)
+OPTIONS_Y_BACK = 470
+OPTIONS_ITEM_UNLOCK, OPTIONS_ITEM_PHYS, OPTIONS_ITEM_V11, OPTIONS_ITEM_BACK = 7, 8, 9, 10
+TXT_OPT_GROUPS = (211, 216)        # "Ton und Bild", "Spiel"
+TXT_OPT_EMPTY = 213
+TXT_OPT_VOLUMES = (212, 214)
+TXT_OPT_QUALITY = 218              # 218..220
+TXT_UNLOCK_OFF = 177               # 177 / 178: "Alles freigeschaltet: Aus" / "...: An"
+TXT_PHYS_OPT_OFF = 179             # 179 / 180: "60-FPS-Fahrphysik: Aus" / "...: An"
+TXT_V11_OFF = 181                  # 181 / 182: "V1.1-Daten: Aus" / "...: An"; 183 / 184 the same,
+                                   # "(nach Neustart)": the data loaded now differ from the switch
 MENU_ITEM_SIZE = 0x54
 
 TXT_GROUP = "<color 255 170 0 255>%s</color>"     # "Kart:" / "Welt:" / "Gegner:" in the values text
@@ -1059,6 +1090,8 @@ TEXTS = {
     "de": {
         "phys": "60-FPS-Fahrphysik", "off": "Aus", "on": "An", "tuning": "Tuning",
         "unlock_all": "Alles freigeschaltet",
+        "v11": "V1.1-Daten", "restart": "(nach Neustart)", "groups": ("Ton und Bild", "Spiel"),
+        "opt_volumes": ("Musik", "Effekte"), "quality": "Qualität", "qualities": ("Niedrig", "Mittel", "Hoch"),
         "rows": ("Übersetzung", "Motorkraft", "Haftung", "Gewicht", "Bremsen", "Lenkung",
                  "Anpressdruck", "Schwerkraft"),
         "limit": ("Am Limit: extrem, aber noch fahrbar", "Hart am Limit: gerade noch fahrbar"),
@@ -1114,6 +1147,8 @@ TEXTS = {
     "en": {
         "phys": "60 FPS driving physics", "off": "Off", "on": "On", "tuning": "Tuning",
         "unlock_all": "Everything unlocked",
+        "v11": "V1.1 data", "restart": "(after a restart)", "groups": ("Sound and graphics", "Game"),
+        "opt_volumes": ("Music", "Effects"), "quality": "Quality", "qualities": ("Low", "Medium", "High"),
         "rows": ("Gearing", "Engine power", "Grip", "Weight", "Brakes", "Steering",
                  "Downforce", "Gravity"),
         "limit": ("Pushing the limits: still raceable", "Right at the limit: only just raceable"),
@@ -1187,9 +1222,18 @@ def text_overrides(lang="de", version=None, lines_only=False):
               + " %s %%d.%%02d, %s %%d %%%%, %s %%d %%%%,<br>" % r[0:3]
               + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%<br>" % r[3:7]
               + TXT_GROUP % (t["world"] + ":") + " %s %%d %%%%" % r[7])
+    restart = " " + t["restart"]
     lines = [
-        (221, title % t["phys"]), (222, t["off"]), (223, t["on"]),
-        (TXT_UNLOCK_LABEL, title % t["unlock_all"]),
+        (222, t["off"]), (223, t["on"]),
+        (TXT_OPT_GROUPS[0], title % t["groups"][0]), (TXT_OPT_GROUPS[1], title % t["groups"][1]),
+        (TXT_OPT_EMPTY, ""),
+        (TXT_OPT_VOLUMES[0], t["opt_volumes"][0] + ": %d %%"), (TXT_OPT_VOLUMES[1], t["opt_volumes"][1] + ": %d %%"),
+    ] + [(TXT_OPT_QUALITY + k, "%s: %s" % (t["quality"], q)) for k, q in enumerate(t["qualities"])] + [
+        (TXT_UNLOCK_OFF, "%s: %s" % (t["unlock_all"], t["off"])), (TXT_UNLOCK_OFF + 1, "%s: %s" % (t["unlock_all"], t["on"])),
+        (TXT_PHYS_OPT_OFF, "%s: %s" % (t["phys"], t["off"])), (TXT_PHYS_OPT_OFF + 1, "%s: %s" % (t["phys"], t["on"])),
+        (TXT_V11_OFF, "%s: %s" % (t["v11"], t["off"])), (TXT_V11_OFF + 1, "%s: %s" % (t["v11"], t["on"])),
+        (TXT_V11_OFF + 2, "%s: %s%s" % (t["v11"], t["off"], restart)),
+        (TXT_V11_OFF + 3, "%s: %s%s" % (t["v11"], t["on"], restart)),
         (240, title % t["tuning"]),
         (TXT_TUNE_ROW0, r[0] + ": %d.%02d"),
     ] + [(n, row[n] + ": %d %%") for n in range(TXT_TUNE_ROW0 + 1, TXT_TUNE_ROW0 + 7)] + [
@@ -4197,7 +4241,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8D BC 24 80 01 00 00", "lea         edi,[esp+00000180h]")
     a.raw("8D 93 " + _le(TUNE_VALUES), "lea         edx,[ebx+%08Xh]" % TUNE_VALUES)
     a.raw("B8 " + _le(TXT_TOP_PAUSE[0]), "mov         eax,%s" % _imm(TXT_TOP_PAUSE[0]))
-    a.call("top_text")
+    a.call("top_text_pause")
     a.raw("B8 " + _le(TXT_PAUSE_OPP[0]), "mov         eax,%s" % _imm(TXT_PAUSE_OPP[0]))
     a.call("pause_opp")
     a.raw("68 " + _le(PAUSE_Y_VALUES), "push        %s" % _imm(PAUSE_Y_VALUES))
@@ -4232,7 +4276,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8D BC 24 80 01 00 00", "lea         edi,[esp+00000180h]")
     a.raw("8D 94 24 60 01 00 00", "lea         edx,[esp+00000160h]")
     a.raw("B8 " + _le(TXT_TOP_PAUSE[1]), "mov         eax,%s" % _imm(TXT_TOP_PAUSE[1]))
-    a.call("top_text")
+    a.call("top_text_pause")
     a.raw("B8 " + _le(TXT_PAUSE_OPP[1]), "mov         eax,%s" % _imm(TXT_PAUSE_OPP[1]))
     a.call("pause_opp")
     a.raw("68 " + _le(PAUSE_Y_HEAD), "push        %s" % _imm(PAUSE_Y_HEAD))
@@ -4399,6 +4443,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("top_text")
     a.raw("50", "push        eax")
     a.call("tune_top")
+    a.label("top_text_have")
     a.raw("59", "pop         ecx")
     a.raw("8B D7", "mov         edx,edi")
     a.label("top_text_end")
@@ -4413,6 +4458,22 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("tune_printf")
     a.raw("83 C4 0C", "add         esp,0Ch")
     a.raw("C3", "ret")
+
+    # The same for the pause page: with the switch "60-FPS-Fahrphysik" off, TOP_OFF_PCT percent
+    # of it (the top speed at 200 FPS). ebx = GameParameters.
+    a.label("top_text_pause")
+    a.raw("50", "push        eax")
+    a.call("tune_top")
+    a.raw("8B 4B %02X" % PHYS_FLAG_OFFSET, "mov         ecx,dword ptr [ebx+%s]" % _imm(PHYS_FLAG_OFFSET))
+    a.raw("C1 E9 08", "shr         ecx,8")
+    a.raw("81 F9 " + _le(PHYS_MAGIC), "cmp         ecx,%s" % _imm(PHYS_MAGIC))
+    a.jcc_short("je", "top_text_have")
+    a.raw("6B C0 %02X" % TOP_OFF_PCT, "imul        eax,eax,%s" % _imm(TOP_OFF_PCT))
+    a.raw("83 C0 32", "add         eax,32h")
+    a.raw("99", "cdq")
+    a.raw("B9 64 00 00 00", "mov         ecx,64h")
+    a.raw("F7 F9", "idiv        eax,ecx")
+    a.jmp_short("top_text_have")
 
     # Top speed in km/h of a set of values for player 1's character; the model and its numbers
     # are at TOP_CHARS, top_speed() is the same in Python. edx = the values (dwords), ebx =
@@ -6474,11 +6535,18 @@ def build_payload(base, factors, pulls, known=None, version=None):
         a.raw("8B CC", "mov         ecx,esp")
         a.call(STR_DTOR)
 
-    def switch_value(flag_fn, y):        # the value item of a switch: "Aus" / "An" with arrows
+    def flag_text(flag_fn, base):        # eax = text id of a switch: base (off) or base + 1 (on)
         flag_fn()
         a.raw("0F 94 C0", "sete        al")
         a.raw("0F B6 C0", "movzx       eax,al")
-        a.raw("05 " + _le(TXT_PHYS_OFF), "add         eax,%s" % _imm(TXT_PHYS_OFF))
+        a.raw("05 " + _le(base), "add         eax,%s" % _imm(base))
+
+    def v11_text_eax():
+        a.call("v11_text")
+        a.raw("8B C1", "mov         eax,ecx")
+
+    def switch_value(text_fn, y):        # the value item of a switch, "Name: Aus" / "Name: An" with arrows
+        text_fn()
         a.raw("53", "push        ebx")
         a.raw("50", "push        eax")
         a.raw("8D 44 24 08", "lea         eax,[esp+8]")
@@ -6489,12 +6557,9 @@ def build_payload(base, factors, pulls, known=None, version=None):
 
     a.label("options_items")
     a.raw("83 EC 1C", "sub         esp,1Ch")
-    add_item(TXT_UNLOCK_LABEL, OPTIONS_Y_UNLOCK_LABEL, ADD_LABEL)
-    drop_temp()
-    switch_value(unlock_flag, OPTIONS_Y_UNLOCK_VALUE)
-    add_item(TXT_PHYS_LABEL, OPTIONS_Y_PHYS_LABEL, ADD_LABEL)
-    drop_temp()
-    switch_value(phys_flag, OPTIONS_Y_PHYS_VALUE)
+    switch_value(lambda: flag_text(unlock_flag, TXT_UNLOCK_OFF), OPTIONS_Y_SWITCHES[0])
+    switch_value(lambda: flag_text(phys_flag, TXT_PHYS_OPT_OFF), OPTIONS_Y_SWITCHES[1])
+    switch_value(v11_text_eax, OPTIONS_Y_SWITCHES[2])
     add_item(TXT_BACK_OPTIONS, OPTIONS_Y_BACK, ADD_BUTTON)
     drop_temp()
     a.raw("83 C4 1C", "add         esp,1Ch")
@@ -6502,8 +6567,44 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8D 8C 24 A0 01 00 00", "lea         ecx,[esp+000001A0h]")  # displaced
     a.jmp(0x004206F8)
 
+    # ecx = text id of "V1.1-Daten": TXT_V11_OFF + the switch (0 / 1), + 2 while the data
+    # loaded now ("V1.1" in the phantom version, see version_detect) differ from it.
+    # Clobbers eax, ecx.
+    a.label("v11_text")
+    a.call(GP_GET)
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.raw("81 B8 %s %s" % (_le(V11_MARK), _le(V11_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (V11_MARK, _imm(V11_MAGIC)))
+    a.raw("0F 94 C1", "sete        cl")
+    a.call("v11_text_pc")
+    a.label("v11_text_pc")
+    a.raw("58", "pop         eax")
+    disp = (VERSION_STRING + 3 - a.labels["v11_text_pc"]) & 0xFFFFFFFF
+    a.raw("80 B8 %s 31" % _le(disp), "cmp         byte ptr [eax+%08Xh],31h" % disp)
+    a.raw("0F 94 C0", "sete        al")
+    a.raw("3A C1", "cmp         al,cl")
+    a.jcc_short("je", "v11_text_same")
+    a.raw("83 C1 02", "add         ecx,2")
+    a.label("v11_text_same")
+    a.raw("81 C1 " + _le(TXT_V11_OFF), "add         ecx,%s" % _imm(TXT_V11_OFF))
+    a.raw("C3", "ret")
+
     # Flip a switch, refresh its menu text, play the menu's toggle sound.
     # esi = menu; keeps ebx, esi, edi, ebp.
+    a.label("v11_toggle")
+    a.call(GP_GET)
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.raw("81 B8 %s %s" % (_le(V11_MARK), _le(V11_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (V11_MARK, _imm(V11_MAGIC)))
+    a.jcc_short("je", "v11_toggle_store")
+    a.raw("B9 " + _le(V11_MAGIC), "mov         ecx,%s" % _imm(V11_MAGIC))
+    a.label("v11_toggle_store")
+    a.raw("89 88 " + _le(V11_MARK), "mov         dword ptr [eax+%08Xh],ecx" % V11_MARK)
+    a.call("v11_text")
+    a.raw("BA " + _le(OPTIONS_ITEM_V11 * MENU_ITEM_SIZE + 8),
+          "mov         edx,%s" % _imm(OPTIONS_ITEM_V11 * MENU_ITEM_SIZE + 8))
+    a.jmp_short("switch_text_id")
+
     a.label("phys_toggle")
     a.call(GP_GET)
     a.raw("8B 48 4C", "mov         ecx,dword ptr [eax+4Ch]")
@@ -6518,6 +6619,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("C1 E9 08", "shr         ecx,8")
     a.raw("BA " + _le(OPTIONS_ITEM_PHYS * MENU_ITEM_SIZE + 8),
           "mov         edx,%s" % _imm(OPTIONS_ITEM_PHYS * MENU_ITEM_SIZE + 8))
+    a.raw("B8 " + _le(TXT_PHYS_OPT_OFF), "mov         eax,%s" % _imm(TXT_PHYS_OPT_OFF))
     a.jmp_short("switch_text")
 
     a.label("unlock_toggle")
@@ -6531,13 +6633,16 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("89 88 " + _le(UNLOCK_MARK), "mov         dword ptr [eax+%08Xh],ecx" % UNLOCK_MARK)
     a.raw("BA " + _le(OPTIONS_ITEM_UNLOCK * MENU_ITEM_SIZE + 8),
           "mov         edx,%s" % _imm(OPTIONS_ITEM_UNLOCK * MENU_ITEM_SIZE + 8))
+    a.raw("B8 " + _le(TXT_UNLOCK_OFF), "mov         eax,%s" % _imm(TXT_UNLOCK_OFF))
 
-    # ecx = the switch's new state (nonzero: on), edx = offset of its item's text in the item list
+    # ecx = the switch's new state (nonzero: on), eax = its text "off" (+ 1: "on"),
+    # edx = offset of its item's text in the item list
     a.label("switch_text")
     a.raw("85 C9", "test        ecx,ecx")
     a.raw("0F 95 C1", "setne       cl")
     a.raw("0F B6 C9", "movzx       ecx,cl")
-    a.raw("81 C1 " + _le(TXT_PHYS_OFF), "add         ecx,%s" % _imm(TXT_PHYS_OFF))
+    a.raw("03 C8", "add         ecx,eax")
+    a.label("switch_text_id")                 # ecx = the text id
     a.raw("83 EC 1C", "sub         esp,1Ch")
     a.raw("52", "push        edx")
     a.raw("6A 00", "push        0")
@@ -6581,9 +6686,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("83 F8 %02X" % OPTIONS_ITEM_BACK, "cmp         eax,%s" % _imm(OPTIONS_ITEM_BACK))
     a.jcc_short("ja", "options_select_done")
     a.jcc_short("je", "options_select_back")
-    a.raw("8B D0", "mov         edx,eax")
-    a.raw("A8 01", "test        al,1")
-    a.jcc_short("jne", "options_select_none")         # 7, 9: the headings; 8, 10: the switches
+    a.raw("8B D0", "mov         edx,eax")                # 7..9: the switches
     a.raw("8B 86 4C 01 00 00", "mov         eax,dword ptr [esi+0000014Ch]")
     a.raw("48", "dec         eax")
     a.raw("83 F8 01", "cmp         eax,1")
@@ -6592,7 +6695,6 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("options_select_toggle")
     a.raw("8B C2", "mov         eax,edx")
     a.call("options_toggle")
-    a.label("options_select_none")
     a.raw("B8 02 00 00 00", "mov         eax,2")      # item 2 is a heading: the stock table does nothing
     a.raw("C3", "ret")
     a.label("options_select_back")
@@ -6606,6 +6708,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("je", "unlock_toggle")
     a.raw("83 F8 %02X" % OPTIONS_ITEM_PHYS, "cmp         eax,%s" % _imm(OPTIONS_ITEM_PHYS))
     a.jcc_near("je", "phys_toggle")
+    a.raw("83 F8 %02X" % OPTIONS_ITEM_V11, "cmp         eax,%s" % _imm(OPTIONS_ITEM_V11))
+    a.jcc_near("je", "v11_toggle")
     a.raw("C3", "ret")
 
     # "menu left" / "menu right" on a switch
@@ -6918,6 +7022,54 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("61", "popad")
     a.jmp(SETTINGS_LOAD)
 
+    # Startup, the loop that mounts data\mhk2-00.dat .. mhk2-99.dat (edi = the number, eax = the
+    # FileManager): mhk2-01.dat only while the switch "V1.1-Daten" is on. settings.dat is not
+    # loaded yet, so read the switch's dword from the file (no file: off).
+    a.label("v11_mount")
+    a.raw("83 FF %02X" % V11_ARCHIVE, "cmp         edi,%s" % _imm(V11_ARCHIVE))
+    a.jcc_short("jne", "v11_mount_go")
+    a.raw("60", "pushad")
+    pic_base("v11_pc")
+    a.raw("6A 00", "push        0")                       # the dword read
+    a.raw("6A 00", "push        0")                       # the number of bytes read
+    a.raw("6A 00", "push        0")
+    a.raw("68 80 00 00 00", "push        80h")
+    a.raw("6A 03", "push        3")                       # the file must exist
+    a.raw("6A 00", "push        0")
+    a.raw("6A 03", "push        3")                       # others may read and write it meanwhile
+    a.raw("68 00 00 00 80", "push        80000000h")      # read access
+    lea_eax("v11_pc", 0x00595DBC)                         # "settings.dat"
+    a.raw("50", "push        eax")
+    call_import("v11_pc", IMP_CREATEFILE)
+    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
+    a.jcc_short("je", "v11_mount_read")
+    a.raw("8B F0", "mov         esi,eax")
+    a.raw("6A 00", "push        0")                       # from the start of the file
+    a.raw("6A 00", "push        0")
+    a.raw("68 " + _le(V11_MARK - 4), "push        %s" % _imm(V11_MARK - 4))   # file = object without its vtable pointer
+    a.raw("56", "push        esi")
+    call_import("v11_pc", IMP_SETFILEPOINTER)
+    a.raw("6A 00", "push        0")
+    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.raw("50", "push        eax")
+    a.raw("6A 04", "push        4")
+    a.raw("8D 44 24 10", "lea         eax,[esp+10h]")
+    a.raw("50", "push        eax")
+    a.raw("56", "push        esi")
+    call_import("v11_pc", IMP_READFILE)
+    a.raw("56", "push        esi")
+    call_import("v11_pc", IMP_CLOSEHANDLE)
+    a.label("v11_mount_read")
+    a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")
+    a.raw("83 C4 08", "add         esp,8")
+    a.raw("3D " + _le(V11_MAGIC), "cmp         eax,%s" % _imm(V11_MAGIC))
+    a.raw("61", "popad")
+    a.jcc_near("jne", V11_SKIP)
+    a.label("v11_mount_go")
+    a.raw("8D 4C 24 28", "lea         ecx,[esp+28h]")   # displaced
+    a.raw("8B D8", "mov         ebx,eax")               # displaced
+    a.jmp(V11_MOUNT_HOOK + 6)
+
     # -- data (kept behind the code) -------------------------------------------
     a.label("class_factor_table")
     a.data(struct.pack("<5f", 0.9, 1.1, 1.3, *factors), "float 0.9, 1.1, 1.3, %g, %g" % tuple(factors))
@@ -7183,6 +7335,7 @@ def site_patches(labels):
     retarget(0x00422340, HIGHSCORE_INSERT, "name_confirm", "name entry: remember the name, add it to this run's phantom")
     retarget(0x00420B70, STR_ASSIGN, "phantom_row_name", "highscore lists: name of the phantom's driver")
     retarget(0x0046F857, SETTINGS_LOAD, "version_detect", "startup: new phantoms say V1.1 with the V1.1 data")
+    jump(V11_MOUNT_HOOK, "8D 4C 24 28 8B D8", "v11_mount", "startup: mount mhk2-01.dat only with the switch 'V1.1-Daten'")
     return P
 
 
@@ -7324,6 +7477,16 @@ def physics60(settings_path, state):
     print("%s: 60 FPS physics %s -> %s" % (settings_path, "on" if old else "off", state))
 
 
+def v11_data(settings_path, state):
+    """Set the switch "V1.1-Daten" the way the options menu does (it acts at the next start)."""
+    data = read_settings(settings_path)
+    off = V11_MARK - 4
+    old = struct.unpack_from("<I", data, off)[0] == V11_MAGIC
+    struct.pack_into("<I", data, off, V11_MAGIC if state == "on" else 0)
+    open(settings_path, "wb").write(data)
+    print("%s: V1.1 data %s -> %s" % (settings_path, "on" if old else "off", state))
+
+
 def player_name(settings_path, name):
     """Set the name that new phantom files get (the game sets it when a highscore name is typed)."""
     raw = name.encode("cp1252")
@@ -7363,6 +7526,8 @@ def main():
                     help="lock 200 cc, 250 cc and the tuning class again in a settings.dat and exit")
     ap.add_argument("--physics60", nargs=2, metavar=("on|off", "SETTINGS.DAT"),
                     help="set the 60 FPS physics switch in a settings.dat and exit")
+    ap.add_argument("--v11-data", nargs=2, metavar=("on|off", "SETTINGS.DAT"),
+                    help="set the switch 'V1.1-Daten' (mount data\\mhk2-01.dat) in a settings.dat and exit")
     ap.add_argument("--player-name", nargs=2, metavar=("NAME", "SETTINGS.DAT"),
                     help="set the name written into new phantom files and exit")
     args = ap.parse_args()
@@ -7376,6 +7541,11 @@ def main():
         if args.physics60[0] not in ("on", "off"):
             ap.error("--physics60 takes on or off")
         physics60(args.physics60[1], args.physics60[0])
+        return
+    if args.v11_data:
+        if args.v11_data[0] not in ("on", "off"):
+            ap.error("--v11-data takes on or off")
+        v11_data(args.v11_data[1], args.v11_data[0])
         return
     if args.player_name:
         player_name(args.player_name[1], args.player_name[0])

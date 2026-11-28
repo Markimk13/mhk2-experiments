@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Build the release zips of the Moorhuhn Kart 2 patch.
 
-usage: make_release.py <original MHK2-XXL.exe> [dist dir]
+usage: make_release.py <original MHK2-XXL.exe> <mhk2-01.dat of the V1.1 update> [dist dir]
 
 Runs patch_200cc.py once per language and writes dist/mhk2-patch-<version>-<lang>.zip, each with
-MHK2-XXL.exe, data/MK2/text-20.csv, tools/patch_200cc.py (for building the exe and the other commands) and
-a short install note. The exe is the same in all of them.
+MHK2-XXL.exe, data/MK2/text-20.csv, data/mhk2-01.dat (the data of the game's V1.1 update; the game
+mounts it only while the switch "V1.1-Daten" is on), tools/patch_200cc.py (for building the exe
+and the other commands) and a short install note. The exe is the same in all of them.
 """
+import hashlib
 import os
 import sys
 import tempfile
@@ -25,6 +27,9 @@ NOTES = {
           "Das oeffnet alle Klassen (auch Tuning), Meisterschaften und Strecken. Der eigene\r\n"
           "Fortschritt bleibt gespeichert und ist mit Aus wieder da.\r\n"
           "\r\n"
+          "data\\mhk2-01.dat sind die Daten des offiziellen Updates V1.1. Das Spiel nutzt sie nur mit\r\n"
+          "Einstellungen -> V1.1-Daten: An, nach einem Neustart des Spiels.\r\n"
+          "\r\n"
           "Die exe selbst aus der originalen bauen (Python 3 noetig):\r\n"
           "  py tools\\patch_200cc.py \"<originale MHK2-XXL.exe>\" out\r\n"
           "\r\n"
@@ -41,6 +46,9 @@ NOTES = {
           "This opens all classes (Tuning too), championships and tracks. Your own progress\r\n"
           "stays saved and comes back with Off.\r\n"
           "\r\n"
+          "data\\mhk2-01.dat is the data of the official V1.1 update. The game uses it only with\r\n"
+          "Einstellungen -> V1.1 data: On, after a restart of the game.\r\n"
+          "\r\n"
           "Build the exe yourself from the original one (needs Python 3):\r\n"
           "  py tools\\patch_200cc.py \"<original MHK2-XXL.exe>\" out\r\n"
           "\r\n"
@@ -49,14 +57,19 @@ NOTES = {
           "Unofficial fan project. Moorhuhn Kart 2 belongs to its rights holders.\r\n",
 }
 assert NOTES.keys() == P.TEXTS.keys()
+# data\mhk2-01.dat of the V1.1 update (20 files: collision meshes and objects of seven tracks)
+V11_SHA256 = "f73c0c9d811617dfd4cb5c5a1abd177fc88e384414818be7ac6141317c0a4741"
 
 
 def main():
-    if len(sys.argv) not in (2, 3):
+    if len(sys.argv) not in (3, 4):
         raise SystemExit(__doc__)
-    exe = sys.argv[1]
-    dist = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.dirname(
+    exe, v11 = sys.argv[1:3]
+    dist = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(os.path.dirname(
         os.path.abspath(__file__))), "dist")
+    v11_data = open(v11, "rb").read()
+    if hashlib.sha256(v11_data).hexdigest() != V11_SHA256:
+        raise SystemExit("%s is not the mhk2-01.dat of the V1.1 update" % v11)
     os.makedirs(dist, exist_ok=True)
     version = P.patch_version(release=True)          # a release has two digits: the next one after PATCH_RELEASE
     with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "CHANGELOG.md"),
@@ -70,6 +83,7 @@ def main():
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr("MHK2-XXL.exe", patched)
             z.writestr("data/MK2/text-20.csv", P.text_overrides(lang, version).encode("cp1252"))
+            z.writestr("data/mhk2-01.dat", v11_data)
             z.write(P.__file__, "tools/patch_200cc.py")       # for building the exe and the other commands
             z.writestr("LIESMICH.txt" if lang == "de" else "README.txt",
                        (NOTES[lang] % version).encode("cp1252"))
