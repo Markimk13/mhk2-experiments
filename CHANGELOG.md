@@ -33,7 +33,7 @@ versions stay.
 - Options menu: one white line for each setting, with the value behind the name. Two orange
   headings group them: *Ton und Bild* (sound and graphics) and *Spiel* (game).
 - V1.1 data: the game uses a `data\mhk2-01.dat` that is already in your game folder only with the
-  switch *V1.1-Daten* on. Switch it on to keep the V1.1 data.
+  switch *V1.1-Daten* on. Did you play with the V1.1 update? Switch it on to keep the V1.1 data.
 
 ### Fixed
 

@@ -15,8 +15,7 @@ Short answers about the patch. The pages of the features have more.
   through the start line. If your kart flies over it, that lap does not count. The next pass
   through the line counts one lap, with the time of both laps. So the jump costs you one lap.
   Only the tuning class with a high *Übersetzung* (gearing) and a power-up is fast enough for
-  this jump. Before 1.11, the game counted no more laps after such a jump, and the race could not
-  end.
+  this jump.
 - **Language.** The new menu texts are German. The English zip has them in English. The game's
   own texts (*Weiter*, *Zurück*, the menu titles) stay German in both zips.
 - **Menu layout.** The options menu has one line for each setting, with the value behind the

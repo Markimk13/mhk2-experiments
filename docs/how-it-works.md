@@ -4,8 +4,8 @@
 
 This page is for developers. Players find everything they need on the other pages.
 
-The patch makes 91 small patches in the original code. It adds about 8300 bytes of new code and
-2400 bytes of data in a new section, `.mod200`.
+The patch makes 119 small patches in the original code. It adds about 26 700 bytes of new code
+and 7700 bytes of data in a new section, `.mod200`.
 
 ## 200 cc, 250 cc and unlocking
 
@@ -46,6 +46,14 @@ The patch makes 91 small patches in the original code. It adds about 8300 bytes 
   speed to 120 × √(Gewicht / Anpressdruck). While none of the four wheels reported ground
   contact in this step, the limit is 75 × √(…). While the vertical part of the up axis is below
   0.5 (a tilt of 60°), the limit is zero. In every other class, the hook changes nothing.
+- **Drive force and Haftung** (1.11, issue #25). The drive is a force along the forward axis
+  at each driven wheel (0x43FB71, the call of AddForceAtPosition 0x4D6A00). Its point lies below
+  the centre of mass, so the force also lifts the nose. The game cuts the force at the traction
+  T, and *Haftung* h raises T. The hook replaces the call. In the tuning class with h above
+  100 %, it moves the point up towards the centre of mass by 1 − r of its height, with
+  r = min(1, T · 100 / (h · |force|)). So the force turns the kart like a force cut at the
+  traction of 100 %. The push stays the same. In every other case, the hook makes the original
+  call.
 
 ## Gegner: the computer karts
 
@@ -186,6 +194,19 @@ The patch makes 91 small patches in the original code. It adds about 8300 bytes 
   number 1, it reads the dword at offset 0x2D9C of `settings.dat` with `CreateFileA` and
   `ReadFile`. Without the marker `V11D`, or without the file, it skips `mhk2-01.dat`. The options
   line adds *(nach Neustart)* while the switch differs from the data version found at startup.
+
+## Races
+
+- **Hidden side faces** (1.11, issue #32). Each track's `level.bsp` has steep faces at the
+  joins of road pieces. The road covers many of them from the front. On fast karts, the
+  chassis box caught on these faces, and the kart stopped with nothing in sight. Before each
+  race, a pass removes the steep faces whose front the road covers. The hook is at 0x408DBF, in
+  front of the game's edge flags. The pass writes the count of removed faces to 0x885404.
+- **Lap count** (1.11, issue #34). The game counts a lap when the kart passes the start box
+  and its wrap counter car+230h has the expected value. A kart that flew over the start box
+  never had this value again. So the lap count stopped for the rest of the race. At 0x43068E,
+  `jne` became `jl`. Now a lap counts when the counter has reached the value or passed it. The
+  lap code then sets the expected value again.
 
 ## Texts
 

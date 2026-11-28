@@ -60,6 +60,9 @@ releases has the number of the next release and `-pre`, for example 1.10-pre8.
 file `settings.dat` keeps your records, phantoms, tuning values and own presets. More about
 old saves: [Changelog](CHANGELOG.md).
 
+**Did you play with the V1.1 update?** From 1.11 on, the game uses the V1.1 data only with the
+switch *Einstellungen → V1.1-Daten* (V1.1 data) on. Switch it on, then restart the game.
+
 ## Commands: build the exe, unlock the classes
 
 Build the patched exe yourself from your original exe, for example from your copy:
