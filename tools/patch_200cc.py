@@ -3128,6 +3128,95 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("83 CA 01", "or          edx,1")                              # "not equal"
     a.raw("C3", "ret")
 
+    # -- kart physics: more grip does not lift the nose more (issue #25) -------------
+    # The drive is a force along the kart's forward axis at each driven wheel (0x43FB71, the
+    # call of AddForceAtPosition 0x4D6A00). Its point lies below the centre of mass, so the force
+    # also turns the nose up, in proportion to the force. The force is the engine's, cut at the
+    # tyres' traction T (0x43FAF4: roll friction x wheel load x ...). "Haftung" above 100 %
+    # raises T, so more of the engine's force got through and lifted the nose: the kart did
+    # wheelies and was slower after the start than with 100 %. In place of that call, in the
+    # tuning class with Haftung h > 100 %: the torque is that of a force cut at T * 100 / h,
+    # the traction at 100 %. The point moves along the up axis towards the centre of mass by
+    # 1 - r of its height, r = min(1, T * 100 / (h * |force|)). The push stays the same, and
+    # the pull lifts the nose as before.
+    # cdecl as the original: [esp+4] the body (pool, index), [esp+8] the force, [esp+0Ch] the
+    # point; edi = vehicle; the caller's frame starts at [esp+10h]: its [esp+10h] is +T or -T,
+    # its [esp+34h] the up axis. Clobbers eax, ecx, edx (as the original).
+    NOSE_LOCAL = 0x0C
+    up = 0x10 + 0x34 + NOSE_LOCAL                 # the up axis, behind the locals
+    a.label("drive_grip")
+    a.call("drive_grip_pc")
+    a.label("drive_grip_pc")
+    a.raw("59", "pop         ecx")
+    gp_disp = (GP_POINTER - a.labels["drive_grip_pc"]) & 0xFFFFFFFF
+    a.raw("8B 81 " + _le(gp_disp), "mov         eax,dword ptr [ecx+%08Xh]" % gp_disp)   # GameParameters*
+    a.raw("83 78 10 05", "cmp         dword ptr [eax+10h],5")              # the tuning class?
+    a.jcc_short("jne", "drive_grip_plain")
+    a.raw("8B 90 " + _le(TUNE_VALUES + 8), "mov         edx,dword ptr [eax+%08Xh]" % (TUNE_VALUES + 8))
+    a.raw("83 FA 64", "cmp         edx,64h")                                # Haftung > 100 %?
+    a.jcc_short("jle", "drive_grip_plain")
+    a.raw("8B 44 24 08", "mov         eax,dword ptr [esp+8]")              # the force
+    a.raw("D9 00", "fld         dword ptr [eax]")
+    a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("D9 40 04", "fld         dword ptr [eax+4]")
+    a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("DE C1", "faddp       st(1),st")
+    a.raw("D9 40 08", "fld         dword ptr [eax+8]")
+    a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("DE C1", "faddp       st(1),st")
+    a.raw("D9 FA", "fsqrt")                                             # |force|
+    a.raw("52", "push        edx")
+    a.raw("DA 0C 24", "fimul       dword ptr [esp]")
+    a.raw("5A", "pop         edx")
+    disp = (later("hundredth") - a.labels["drive_grip_pc"]) & 0xFFFFFFFF
+    a.raw("D8 89 " + _le(disp), "fmul        dword ptr [ecx+%08Xh]" % disp)   # h / 100 * |force|
+    a.raw("D9 44 24 20", "fld         dword ptr [esp+20h]")
+    a.raw("D9 E1", "fabs")                                              # T
+    a.raw("D8 D1", "fcom        st(1)")
+    a.raw("DF E0", "fnstsw      ax")
+    a.raw("F6 C4 01", "test        ah,1")
+    a.jcc_short("jne", "drive_grip_cut")                                # T < h / 100 * |force|
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("DD D8", "fstp        st(0)")
+    a.label("drive_grip_plain")
+    a.jmp(0x004D6A00)
+    a.label("drive_grip_cut")
+    a.raw("DE F1", "fdivrp      st(1),st")                              # r = T / (h / 100 * |force|)
+    a.raw("D9 E8", "fld1")
+    a.raw("DE E1", "fsubrp      st(1),st")                              # k = 1 - r
+    a.raw("83 EC %02X" % NOSE_LOCAL, "sub         esp,%s" % _imm(NOSE_LOCAL))   # the new point
+    a.raw("8B 44 24 %02X" % (4 + NOSE_LOCAL), "mov         eax,dword ptr [esp+%s]" % _imm(4 + NOSE_LOCAL))
+    a.raw("8B 08", "mov         ecx,dword ptr [eax]")
+    a.raw("8B 49 10", "mov         ecx,dword ptr [ecx+10h]")
+    a.raw("8B 09", "mov         ecx,dword ptr [ecx]")          # the bodies' matrices
+    a.raw("8B 40 04", "mov         eax,dword ptr [eax+4]")
+    a.raw("C1 E0 06", "shl         eax,6")
+    a.raw("03 C8", "add         ecx,eax")                      # this body's; +30h: its centre of mass
+    a.raw("8B 54 24 %02X" % (0x0C + NOSE_LOCAL), "mov         edx,dword ptr [esp+%s]" % _imm(0x0C + NOSE_LOCAL))
+    for i in range(3):                                         # d = (point - centre) . up
+        a.raw("D9 %s" % ("02" if i == 0 else "42 %02X" % (4 * i)),
+              "fld         dword ptr [edx%s]" % ("" if i == 0 else "+%s" % _imm(4 * i)))
+        a.raw("D8 61 %02X" % (0x30 + 4 * i), "fsub        dword ptr [ecx+%s]" % _imm(0x30 + 4 * i))
+        a.raw("D8 4C 24 %02X" % (up + 4 * i), "fmul        dword ptr [esp+%s]" % _imm(up + 4 * i))
+        if i:
+            a.raw("DE C1", "faddp       st(1),st")
+    a.raw("DE C9", "fmulp       st(1),st")                     # k * d
+    for i in range(3):                                         # new point = point - k * d * up
+        a.raw("D9 44 24 %02X" % (up + 4 * i), "fld         dword ptr [esp+%s]" % _imm(up + 4 * i))
+        a.raw("D8 C9", "fmul        st,st(1)")
+        a.raw("D8 %s" % ("2A" if i == 0 else "6A %02X" % (4 * i)),
+              "fsubr       dword ptr [edx%s]" % ("" if i == 0 else "+%s" % _imm(4 * i)))
+        a.raw("D9 5C 24 %02X" % (4 * i) if i else "D9 1C 24",
+              "fstp        dword ptr [esp%s]" % ("+%s" % _imm(4 * i) if i else ""))
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("8B C4", "mov         eax,esp")
+    a.raw("50", "push        eax")
+    a.raw("FF 74 24 %02X" % (8 + NOSE_LOCAL + 4), "push        dword ptr [esp+%s]" % _imm(8 + NOSE_LOCAL + 4))
+    a.raw("FF 74 24 %02X" % (4 + NOSE_LOCAL + 8), "push        dword ptr [esp+%s]" % _imm(4 + NOSE_LOCAL + 8))
+    a.call(0x004D6A00)
+    a.raw("83 C4 %02X" % (0x0C + NOSE_LOCAL), "add         esp,%s" % _imm(0x0C + NOSE_LOCAL))
+    a.raw("C3", "ret")
+
     # -- kart physics: the tuning class limits its downforce ----------------------
     # The force function pushes the chassis along its own "down" with coefficient * (forward
     # speed)^2, in the air as well. In place of loading the coefficient (st0 = forward speed,
@@ -7285,6 +7374,9 @@ def site_patches(labels):
 
     # hidden side faces of the level (issue #32): a pass before the edge flags are built
     retarget(0x00408DBF, 0x004D1BE0, "hide_faces", "race setup: remove the hidden side faces of level.bsp")
+
+    # issue #25: Haftung above 100 % does not lift the nose more than 100 % would
+    retarget(0x0043FB71, 0x004D6A00, "drive_grip", "drive force: more grip does not lift the nose more")
 
     # lap count (issue #34): the start box counts a lap when the kart passed path progress 0 at
     # least once since the last lap (stock: exactly once), so a missed start box costs one lap,

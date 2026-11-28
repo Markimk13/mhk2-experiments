@@ -184,7 +184,7 @@ This section is for players who want the numbers.
 | Motorkraft 25 % | 2.7 | 5.4 | 11.2 | |
 | Motorkraft 1000 % | 22.9 | 37.4 | 62.6 | |
 | Haftung 25 % | 5.6 | 11.4 | 25.7 | The wheels spin |
-| Haftung 400 % | 18.2 | 25.0 | 46.3 | Better at the start, then slower |
+| Haftung 400 % | 21.9 | 36.4 | 51.7 | Haftung 200 % is nearly the same |
 | Gewicht 25 % | 24.2 | 33.5 | 32.7 | Top speed 34 |
 | Gewicht 400 % | 15.2 | 17.8 | 28.5 | 47.7 after 3 s |
 | Anpressdruck 0 % | 15.3 | 26.5 | 42.0 | 53.8 after 3 s, still faster |

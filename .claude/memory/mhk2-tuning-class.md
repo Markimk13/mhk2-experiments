@@ -35,7 +35,7 @@ The defaults are the 250 cc kart to the nearest step (its class factor is 1.545)
 | Motorkraft 25 % | 2.7 | 5.4 | 11.2 | 16.7 | 17.8 | |
 | Motorkraft 1000 % | 22.9 | 37.4 | 62.6 | | 65.3 | the launch is limited by the tyres |
 | Haftung 25 % | 5.6 | 11.4 | 25.7 | 34.1 | 38.5 | wheels spin |
-| Haftung 400 % | 18.2 | 25.0 | 46.3 | 51.5 | 55.3 | better off the line, slower after that; not understood |
+| Haftung 400 % | 18.2 | 25.0 | 46.3 | 51.5 | 55.3 | better off the line, slower after that: the front wheels lift (issue #25, see below the table) |
 | Gewicht 25 % | 24.2 | 33.5 | 32.7 | 31.6 | 34.0 | at its top speed: the resistance is a force |
 | Gewicht 400 % | 15.2 | 17.8 | 28.5 | 47.7 | 52.6 | |
 | Anpressdruck 0 % | 15.3 | 26.5 | 42.0 | 53.8 | 53.9 | less traction, less resistance |
@@ -43,6 +43,8 @@ The defaults are the 250 cc kart to the nearest step (its class factor is 1.545)
 | everything at its maximum | 26.8 | 27.6 | 37.0 | 36.0 | 37.2 | before the downforce rules: 28.7 / 32.3 / 64.6, top 77 (shoved by its own downforce in a wheelie) |
 | 400, 1000, 400, 25, 100, 100, 800 | 71.9 | 104.1 | | | 114.8 | before the rules: not a number within a second |
 | 155, 1000, 100, 100, 100, 100, 800 | 27.7 | 51.1 | 57.7 | | 58.1 | wheel load 6.2 and 6.0 weights at 45 and 60 units/s: the limit (sets in at 42) |
+
+Issue #25 (traced 2026-11-28): *Haftung* scales the traction limit T of the drive force (0x43FAF4: roll friction x wheel load x ...), so more grip lets more of the engine's force through, and the drive force lifts the nose ([[mhk2-kart-parameters]], *Drive force and the wheelie*): wheelies, slower after the start. The 1.11 nose fix (a36df6f, reverted on the user's word) hid it; the narrower fix `drive_grip` (patcher, retarget at 0x43FB71) acts only in the tuning class with Haftung > 100 %: the torque is that of the force cut at T * 100 / Haftung, the push stays. Measured (`tune_runs.py`, `runs\grip25`, after 0.5 / 1 / 2 s): without it defaults 16.9 / 31.9 / 49.8, Haftung 200 % 17.8 / 27.4 / 48.3, 400 % 18.2 / 25.0 / 46.3; with it defaults unchanged, 200 % 20.3 / 35.7 / 51.5, 400 % 21.9 / 36.4 / 51.7. Front wheels in the air in the first 3 s (`wheelie.py`): defaults 37 %, Haftung 400 % 31 %. The user wanted builds with and without it to decide (2026-11-28).
 Bremsen and Lenkung do nothing on a straight at full throttle; `classtest.py tunekart` checks that they arrive in the kart's values. A class copy drives like the class: 130 / 100 gives 11.0 / 21.2 / 32.9 / 40.6 (150 cc: the same), 147 / 150 gives 17.9 / 30.0 / 44.2 (200 cc: the same).
 
 **Why much downforce blew the physics up** (found on 2026-11-19 with `tune_races.py`, `runaway_look.py`)

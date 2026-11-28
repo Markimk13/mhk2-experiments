@@ -42,6 +42,9 @@ versions stay.
 - Races: a kart that misses the start line once, for example by flying over it, no longer stops
   the lap count for the rest of the race (issue #34). The next lap counts, with the time of both
   laps.
+- Tuning class: a high *Haftung* (grip) is no longer slower after the start (issue #25). The
+  extra grip lifted the front wheels. Now *Haftung* 400 % is faster than 100 % from the start
+  on. The front wheels lift as much as with 100 %.
 - Pause page: with *60-FPS-Fahrphysik* off, the top speed is now the one at 200 FPS. Before, it
   showed the top speed with the switch on, about 30 % too high.
 
@@ -52,6 +55,9 @@ versions stay.
   `.claude/sandbox/tools/hide_faces.asm`.
 - Lap count: at 0x43068E, `jne` became `jl`. A lap counts when the wrap counter car+230h has
   reached the expected value or passed it (before: only when equal).
+- Drive force (hook 0x43FB71, in place of the call of AddForceAtPosition): in the tuning class
+  with *Haftung* above 100 %, the force turns the kart as if it were cut at the traction of
+  100 %. The push stays the same.
 - New menu page 22h, texts 105 and 150 to 176, and the best time of the day in an unused
   highscore entry (offset 0x2BAC, marker `DAYC`). Details:
   [How it works](docs/how-it-works.md#challenges).
