@@ -8,8 +8,9 @@ covers the challenge's length; the race clock t starts at "go"), whether the pow
 (held power-up 7 -> -1), the medal times and what the run won, and the average speed as a share of
 the top speed the page shows (top_kmh of the set and the driver). A run that did not reach the
 finish (restart, abort) shows its covered share instead of a time.
-Then per seed the best run, and the ratios best / gold, best / computer karts' time, and the medal
-times of the patcher as it is now.
+Then per seed the best run, and the ratios best / gold, best / computer karts' time (challenge_ref
+of the patcher as it is now, with the recorded set: the draw may skip it now), and the medal times
+of the patcher as it is now for the recorded draw.
 """
 import csv
 import glob
@@ -75,39 +76,42 @@ def main():
             continue
         seed = ch["seed"]
         track, start, share, char, values = P.challenge_draw(seed)
-        s = P._draw_set(seed)
+        s = ch.get("set", P._draw_set(seed))     # the recorded set: the draw may skip it now
         metres = share * P.CH_PATHS[track]
         top = P.top_kmh(values, char)
         t, cov, fired, vmax = run_of(js[:-5] + ".csv", ch["length"])
         medals = ch["medals"]
         won = None if t is None else next((n for n, x in zip(("gold", "silver", "bronze"), medals) if t <= x), "none")
-        rows.append((name, seed, track, metres, s, char, top, t, cov / ch["length"], fired, vmax * 3.6, medals, won))
+        rows.append((name, seed, track, metres, s, char, top, t, cov / ch["length"], fired, vmax * 3.6, medals, won,
+                     P.challenge_ref(track, start, share, char, s)))
     print("%-15s %10s %2s %5s %3s %2s %4s %7s %4s %5s %5s  %-23s %s" % (
         "recording", "seed", "tr", "m", "set", "ch", "top", "time", "can", "avg%", "vmax", "gold / silver / bronze", "won"))
     best = {}
-    for name, seed, track, metres, s, char, top, t, cov, fired, vmax, medals, won in rows:
+    for name, seed, track, metres, s, char, top, t, cov, fired, vmax, medals, won, ref in rows:
         if t is None:
             tt, avg = "%5.0f%%" % (100 * cov), ""
         else:
             tt, avg = "%7.2f" % t, "%4.0f%%" % (100 * metres / t / (top / 3.6))
             if seed not in best or t < best[seed][0]:
-                best[seed] = (t, fired, track, metres, s, top, medals)
+                best[seed] = (t, fired, track, metres, s, top, medals, ref)
         print("%-15s %10d %2d %5.0f %3d %2d %4d %7s %4s %5s %5.0f  %-23s %s" % (
             name, seed, track, metres, s, char, top, tt, "yes" if fired else "", avg, vmax,
             " / ".join("%.2f" % x for x in medals), won or ""))
-    # the computer karts' time: the silver time without its factors (the recording's medals may
-    # be of an older build; this uses the patcher's tables now)
-    ai_ref = {}
-    for seed in best:
-        ai_ref[seed] = P.challenge_medals(seed)[1] / (P.CH_MEDAL_FACTORS[1])
+    # the computer karts' time with the patcher's tables now (the recording's medals may be of an
+    # older build)
+    ai_ref = {seed: b[7] for seed, b in best.items()}
     print()
     print("best per seed: time / gold, time / silver, avg speed / top speed, the computer karts' share")
-    for seed, (t, fired, track, metres, s, top, medals) in best.items():
+    for seed, (t, fired, track, metres, s, top, medals, ref) in best.items():
         print("%10d track %d %5.0f m set %2d top %3d: %6.2f s (%s) gold x%.2f silver x%.2f avg %3.0f km/h = %3.0f %% "
               "of top, computer karts %5.2f s (you x%.2f), now gold / silver / bronze %s" % (
             seed, track, metres, s, top, t, "can" if fired else "no can", t / medals[0], t / medals[1],
             metres / t * 3.6, 100 * metres / t / (top / 3.6), ai_ref[seed], t / ai_ref[seed],
-            " / ".join("%.2f" % x for x in P.challenge_medals(seed))))
+            " / ".join("%.2f" % ((round(ref * f * 100) + P.CH_MEDAL_UP) / 100) for f in P.CH_MEDAL_FACTORS)))
+    r = sorted(t / ai_ref[seed] for seed, (t, *_) in best.items())
+    if r:
+        print("you / computer karts over %d seeds: min %.2f, median %.2f, max %.2f" % (
+            len(r), r[0], r[len(r) // 2] if len(r) % 2 else (r[len(r) // 2 - 1] + r[len(r) // 2]) / 2, r[-1]))
 
 
 if __name__ == "__main__":

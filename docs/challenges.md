@@ -48,6 +48,9 @@ track, driver and tuning values are back when you leave.
   The tuning page would call them *Am Limit* or *Hart am Limit*
   ([Tuning class](tuning-class.md)). The kart is at least as fast as in 150 cc. The switch
   *60-FPS-Fahrphysik* is on for the race.
+- **The top speed.** The challenge page shows the top speed on a road with full grip. On snow,
+  sand and ice, the kart is slower. A challenge never gives values that make the kart crawl on
+  its track.
 - **The power can.** Every challenge race gives you one power can when the race starts. Fire it
   with the power-up key, at the place where it gains the most time. *Rennen wiederholen* gives
   you a new one. The phantom of the day shows where your best run fired it.
@@ -94,7 +97,8 @@ gold, you need a run that is 10 % faster.
 
 - The phantom files of earlier days stay in `data\Phantom`. You can delete them.
 - **Medal times.** The times come from computer karts and from the runs of one player. On some
-  stretches, a medal is easier to win than on others. Please report a time that looks wrong in the issues.
+  stretches, a medal is easier to win than on others. Please report a time that looks wrong in
+  the issues.
 - A challenge is not part of the highscore lists of the game. Rankings with other players and
   challenges between friends are planned in the issues.
 
@@ -102,25 +106,31 @@ gold, you need a run that is 10 % faster.
 
 This section is for players who want the numbers.
 
-The patch measured the computer karts with the better driver of *Verbesserte Gegner* on every
-track, about 170 races in all. From these races, it knows:
+The patch measured the computer karts with the better driver of *Verbesserte Gegner*. It ran one
+race for each of the 64 sets of tuning values on each of the 8 tracks, 512 races in all. From
+these races, it knows:
 
-- a lap time for each track,
-- a factor for each of the 64 sets of tuning values: the fastest set needs about 0.75 times the
-  average time, the slowest about 1.75 times,
-- how the lap time spreads over the track, in 64 parts,
+- the lap time of each set on each track,
+- how the lap time spreads over each track, in 64 parts,
 - the time that the standing start costs with each set (0 to 3 seconds),
 - a factor for each driver (within 2 %).
 
 The computer karts' time is the sum of these for the drawn stretch. Gold is 0.95 of it, silver
 1.05 and bronze 1.2.
 
-These factors come from the best runs of one player in 13 challenges, all with the power can. The
-best run took 0.87 to 1.37 of the computer karts' time, 1.06 in the middle. One challenge was far
-off: on Insel with *Anpressdruck* (downforce) 775 %, the best run took only 0.65 of their time.
-The computer karts drive badly with some values on some tracks.
+These factors come from the best runs of one player in 14 challenges, all with the power can. The
+best run took 0.88 to 1.38 of the computer karts' time, 1.07 in the middle. This leaves out the
+two challenges with a set that the draw now skips.
 
-A test left out one race at a time and computed it from the others. For a full lap, the model was off by 2.6 % in the middle. For a
-stretch, it was off by 4.2 % in the middle, and one stretch in ten was off by 15 % or more.
+The draw skips 53 of the 512 pairs of set and track, about one in ten:
+
+- pairs where the computer karts reach less than 0.8 of the usual share of the top speed on that
+  track. One example is set 7 on the snow track: little grip on a road with little grip. The
+  computer karts drove at 0.6 of the top speed, and the player drove even slower.
+- pairs where the computer karts lose much time at one place of the track. There, a stretch can
+  be 20 % off the computer karts' own time.
+
+With the remaining pairs, the time over a stretch is 1.8 % off the computer karts' own time in
+the middle. Nine stretches in ten are within 6 %.
 
 How the patch does it: [How it works](how-it-works.md#challenges).

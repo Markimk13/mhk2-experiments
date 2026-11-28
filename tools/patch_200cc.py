@@ -97,7 +97,7 @@ IMAGE_BASE = 0x400000
 SECTION_NAME = b".mod200\0"
 SECTION_RVA = 0x4C0000          # == SizeOfImage of the original
 SECTION_RAW = ORIGINAL_SIZE     # appended at the end of the file
-SECTION_SIZE = 0x8000            # 32 KB since the medals (28 KB since the challenges, 24 KB since the learned driver tables, 16 KB since the geometric driver)
+SECTION_SIZE = 0x9000            # 36 KB since the lap table per set and track (32 KB since the medals, 28 KB since the challenges, 24 KB since the learned driver tables, 16 KB since the geometric driver)
 SIGNATURE_PREFIX = b"MHK2 200cc mod"
 TXT_VERSION = 305           # the main menu's version line
 # The two new classes pull harder than the stock ones (PULL: thrust and traction limit, the way
@@ -376,8 +376,10 @@ def challenge_draw(seed):
     share = (CH_METRES_MIN + nxt() % CH_METRES_SPAN) / CH_PATHS[track]
     share = min(max(share, CH_LEN_MIN), CH_LEN_MAX)
     char = nxt() % 7
-    values = challenge_sets()[nxt() % CH_SET_COUNT]
-    return track, start, share, char, values
+    s = nxt() % CH_SET_COUNT
+    while CH_PAIR_OUT[track] >> s & 1:   # a set the computer karts drive badly on this track
+        s = nxt() % CH_SET_COUNT
+    return track, start, share, char, challenge_sets()[s]
 
 
 def challenge_pace_cum():
@@ -399,12 +401,16 @@ def _f32(x):
 
 
 def challenge_medals(seed):
-    """The gold, silver and bronze times of a draw (mirrors ch_medals): the reference time
-    = (lap time of the track * factor of the set * share of the lap time over the stretch
-    + standing loss of the set) * factor of the character; each medal a factor on it, rounded to
-    hundredths, plus CH_MEDAL_UP hundredths."""
+    """The gold, silver and bronze times of a draw (mirrors ch_medals): each medal a factor on
+    the reference time (challenge_ref), rounded to hundredths, plus CH_MEDAL_UP hundredths."""
     track, start, share, char, _ = challenge_draw(seed)
-    s = _draw_set(seed)
+    ref = challenge_ref(track, start, share, char, _draw_set(seed))
+    return tuple((round(ref * f * 100) + CH_MEDAL_UP) / 100 for f in CH_MEDAL_FACTORS)
+
+
+def challenge_ref(track, start, share, char, s):
+    """The computer karts' time over a stretch: (lap time of set s on the track * share of the
+    lap time over the stretch + standing loss of the set) * factor of the character."""
     cum = challenge_pace_cum()[track]
 
     def c(p):
@@ -412,18 +418,12 @@ def challenge_medals(seed):
         return cum[j] + (p * 64 - j) * (cum[j + 1] - cum[j])
     e = _f32(start + share)
     part = c(e - 1.0) + 1.0 if e >= 1.0 else c(e)
-    ref = ((part - c(start)) * CH_PACE_LAP[track] * CH_PACE_SET[s] + CH_PACE_LOSS[s]) * CH_PACE_CHAR[char]
-    return tuple((round(ref * f * 100) + CH_MEDAL_UP) / 100 for f in CH_MEDAL_FACTORS)
+    return ((part - c(start)) * CH_PACE_PAIR[track][s] + CH_PACE_LOSS[s]) * CH_PACE_CHAR[char]
 
 
 def _draw_set(seed):
-    """The index of the tuning set a seed draws (the fifth number of challenge_draw)."""
-    state = seed & 0xFFFFFFFF or 1
-    for _ in range(5):
-        state ^= (state << 13) & 0xFFFFFFFF
-        state ^= state >> 17
-        state ^= (state << 5) & 0xFFFFFFFF
-    return state % CH_SET_COUNT
+    """The index of the tuning set a seed draws (the set of challenge_draw)."""
+    return challenge_sets().index(challenge_draw(seed)[4])
 
 
 def challenge_daily_seed(day):
@@ -566,9 +566,15 @@ CH_GRAVITY = (50, 200)          # the gravity of a set stays in this range (perc
 CH_MIN_TOP_PRESET = "150 cc"
 # Medals (bronze, silver, gold): a reference time for every draw, from pace tables measured in the
 # sandbox (computer karts with the learned driver at full throttle, .claude/sandbox/tools/
-# stretch_pace.py and pace_fit.py). CH_PACE_LAP: lap time per track (seconds) for set factor 1;
-# CH_PACE_SET: factor per set; CH_PACE_LOSS: the standing start per set (seconds); CH_PACE_CHAR:
-# factor per character; CH_PACE_SHAPE: per track the time of each 1/64 of the path (any unit).
+# stretch_pace.py and pace_pairs.py --tables; 2026-11-28: every set on every track, 512 races with
+# the 1.11-pre17 build). CH_PACE_PAIR: lap time per track and set; CH_PACE_LOSS: the standing
+# start per set (seconds); CH_PACE_CHAR: factor per character; CH_PACE_SHAPE: per track the time
+# of each 1/64 of the path (any unit). Up to pre17 a lap time per track times a factor per set:
+# off by 3.4 % on a lap in the middle, up to 54 % (set 7 on the snow track: the karts crawl at 0.6
+# of the top speed on the low-grip road, the user's seed 50270500 had no medal in reach).
+# The draw skips the pairs of CH_PAIR_OUT (53 of 512): the karts crawl (below 0.8 of the track's
+# usual share of the top speed) or lose their time at one spot (a stretch off the track's shape by
+# more than 20 %). With the pairs in the draw, a stretch is off by 1.8 % in the middle.
 # The medals are factors on the reference. The computer karts are about 30 % slower than a good
 # player: the user drove the daily challenge of 2026-11-27 (Insel, 1185 m, reference 29.0 s) in
 # 20.60 s without the power can and 18.12 s with it (user, 2026-11-27: "far too easy" at 0.97 /
@@ -584,51 +590,93 @@ CH_MEDAL_FACTORS = (0.95, 1.05, 1.2)
 # so the medal shows n (and not n - 1 for a float a hair below), and a run wins it exactly when its
 # own time shows n or less.
 CH_MEDAL_UP = 0.99
-CH_PACE_LAP = (34.83, 34.54, 54.24, 61.39, 30.74, 46.60, 42.28, 42.82)
-CH_PACE_SET = (0.840, 0.861, 1.398, 0.864, 1.132, 0.934, 0.864, 1.088, 1.188, 0.953, 1.018, 0.984,
-    1.289, 1.756, 1.081, 1.062, 1.005, 0.977, 1.071, 0.876, 1.209, 0.753, 1.269, 1.060, 1.204,
-    0.770, 0.858, 0.987, 0.946, 1.001, 1.144, 0.824, 0.861, 1.039, 0.911, 0.793, 0.940, 0.957,
-    0.930, 0.804, 1.449, 1.100, 0.835, 1.038, 0.931, 0.771, 1.005, 1.307, 0.896, 1.410, 0.859,
-    1.184, 1.025, 0.995, 1.383, 0.805, 0.921, 0.893, 1.361, 0.945, 0.887, 0.813, 0.845, 0.929)
-CH_PACE_LOSS = (0.85, 0.42, 1.09, 0.73, 0.49, 0.41, 0.79, 1.06, 0.34, 1.01, 2.01, 0.35, 1.33, 0.00,
-    0.52, 0.67, 0.41, 0.00, 0.98, 0.59, 2.81, 0.66, 0.00, 1.05, 0.00, 0.77, 0.84, 1.82, 0.98, 0.08,
-    0.37, 0.74, 1.00, 1.02, 0.68, 0.45, 0.26, 0.04, 0.11, 1.37, 0.60, 0.13, 0.19, 1.13, 0.33, 0.69,
-    0.65, 0.51, 0.69, 0.00, 0.79, 0.00, 0.55, 1.09, 0.67, 1.30, 0.00, 0.12, 0.49, 0.20, 0.63, 1.59,
-    0.46, 0.00)
-CH_PACE_CHAR = (0.989, 0.987, 1.004, 0.996, 0.996, 1.010, 1.019)
+# CH_PACE_PAIR: per track the lap time of each set (seconds, CH_PACE_PAIR[track][set]).
+CH_PACE_PAIR = (
+    (30.17, 30.79, 43.54, 31.98, 37.85, 32.52, 28.10, 44.79, 41.05, 34.06, 28.00, 33.42, 30.88,
+     68.47, 35.77, 39.02, 35.16, 36.19, 42.29, 31.61, 38.25, 24.53, 30.90, 30.75, 33.33, 28.02,
+     27.99, 37.33, 33.30, 38.46, 40.76, 28.36, 32.98, 37.05, 30.57, 27.28, 34.48, 34.35, 33.17,
+     27.34, 50.68, 40.11, 31.58, 37.32, 31.99, 26.97, 37.70, 36.49, 30.27, 46.63, 30.89, 43.28,
+     39.27, 37.25, 36.41, 27.12, 33.76, 32.85, 44.90, 33.74, 33.64, 29.57, 30.91, 34.53),
+    (28.38, 30.82, 46.82, 26.82, 38.15, 31.75, 26.71, 51.91, 42.43, 33.51, 31.89, 31.14, 29.56,
+     57.32, 37.21, 41.87, 36.32, 37.10, 45.09, 27.65, 45.20, 26.84, 33.48, 31.66, 33.88, 26.02,
+     30.45, 33.68, 38.71, 34.63, 39.28, 27.83, 31.49, 37.92, 30.52, 26.22, 33.64, 32.65, 28.51,
+     26.04, 48.94, 40.13, 27.75, 42.85, 30.17, 28.83, 33.11, 41.92, 29.53, 49.18, 30.22, 41.16,
+     34.60, 33.60, 36.00, 28.19, 35.31, 28.39, 40.53, 32.06, 29.94, 28.05, 28.66, 28.82),
+    (44.45, 47.71, 60.16, 47.32, 59.38, 49.57, 46.17, 62.58, 54.54, 51.33, 45.46, 50.57, 47.61,
+     77.69, 54.19, 62.24, 52.20, 53.34, 57.71, 48.19, 64.57, 39.87, 45.99, 47.66, 52.82, 39.70,
+     40.64, 59.21, 51.58, 58.04, 60.50, 44.05, 48.74, 54.51, 46.99, 42.00, 53.35, 53.39, 49.53,
+     41.96, 68.22, 59.12, 46.22, 58.43, 52.01, 40.81, 55.08, 48.55, 46.38, 67.47, 48.41, 68.53,
+     58.10, 55.40, 54.66, 43.62, 50.21, 50.23, 66.15, 51.92, 50.33, 45.17, 45.63, 51.29),
+    (53.00, 55.13, 82.34, 54.43, 69.82, 58.73, 53.08, 82.91, 70.78, 59.97, 67.57, 61.23, 59.41,
+     120.60, 65.92, 68.96, 61.99, 62.24, 77.17, 54.43, 74.71, 50.31, 61.17, 65.15, 62.36, 49.77,
+     52.59, 65.96, 63.86, 63.49, 69.28, 52.39, 56.52, 65.39, 58.10, 52.37, 61.05, 61.06, 54.49,
+     52.31, 94.26, 69.92, 53.03, 69.13, 56.76, 51.51, 63.37, 85.48, 53.43, 81.70, 54.83, 76.96,
+     66.77, 63.51, 69.23, 54.06, 57.50, 55.48, 75.01, 61.09, 55.97, 50.98, 54.33, 57.01),
+    (23.89, 23.92, 52.88, 25.37, 30.24, 27.90, 27.48, 28.88, 47.49, 30.96, 37.65, 28.19, 49.60,
+     43.98, 30.81, 31.23, 31.24, 27.85, 28.88, 25.75, 39.69, 25.31, 70.92, 43.34, 36.53, 21.74,
+     23.94, 30.02, 28.46, 28.52, 34.63, 26.03, 24.60, 33.29, 27.72, 26.66, 29.63, 26.99, 27.38,
+     26.51, 44.47, 32.67, 24.60, 34.71, 27.05, 23.41, 27.80, 44.50, 28.45, 51.68, 25.38, 33.08,
+     27.67, 27.79, 58.00, 25.14, 26.08, 25.63, 44.51, 28.02, 25.73, 24.23, 24.51, 26.86),
+    (38.01, 37.72, 133.69, 39.69, 50.59, 42.42, 42.31, 52.55, 49.41, 43.80, 43.87, 43.79, 48.00,
+     63.33, 49.62, 54.02, 47.55, 46.82, 52.08, 40.97, 55.14, 36.74, 51.67, 42.70, 46.77, 34.70,
+     39.67, 45.24, 48.57, 47.44, 54.41, 36.76, 40.75, 45.43, 43.59, 36.90, 45.24, 44.16, 41.46,
+     37.97, 57.38, 73.37, 37.17, 52.79, 41.07, 37.03, 47.04, 43.75, 41.38, 71.70, 40.05, 62.49,
+     48.52, 46.33, 50.09, 39.13, 41.35, 40.19, 64.27, 45.49, 40.72, 36.19, 38.86, 40.94),
+    (37.34, 37.41, 59.04, 36.79, 50.78, 40.13, 36.31, 49.97, 52.41, 45.64, 47.31, 41.03, 43.05,
+     58.43, 45.62, 50.78, 46.40, 46.45, 50.42, 34.70, 55.34, 34.86, 40.88, 49.94, 47.28, 31.74,
+     37.37, 45.02, 43.25, 49.46, 54.33, 37.90, 41.29, 43.82, 40.06, 36.59, 44.36, 44.29, 39.16,
+     35.33, 59.74, 50.28, 34.78, 48.64, 36.76, 33.86, 48.38, 46.51, 38.95, 59.94, 37.40, 56.03,
+     47.99, 47.81, 49.58, 37.36, 40.27, 40.79, 60.35, 42.14, 40.52, 32.71, 38.39, 39.04),
+    (35.94, 36.11, 56.68, 37.91, 49.55, 41.23, 35.28, 52.13, 45.84, 40.17, 38.51, 41.51, 36.86,
+     74.16, 46.46, 50.09, 42.22, 43.51, 50.11, 36.88, 48.37, 33.03, 40.45, 39.27, 43.64, 32.94,
+     35.95, 46.45, 44.88, 45.90, 48.29, 35.12, 38.65, 42.78, 40.12, 34.46, 41.85, 40.95, 38.37,
+     36.53, 57.56, 48.53, 36.14, 49.02, 38.96, 34.00, 44.49, 47.15, 36.00, 59.64, 38.21, 54.92,
+     48.46, 47.62, 45.20, 34.32, 41.06, 38.32, 51.61, 41.55, 38.51, 34.35, 36.43, 38.79),
+)
+# CH_PAIR_OUT: per track the sets the draw skips (bit s = set s; pace_pairs.py OUT_SHARE, OUT_DEV).
+CH_PAIR_OUT = (0x0000000000002000, 0x000080001050A084, 0x0000000000002000, 0x0000800000402400,
+    0x04438B8241F13744, 0x000802000040B444, 0x0000000000802400, 0x0000800000002400)
+assert len(CH_PACE_PAIR) == 8 and all(len(laps) == CH_SET_COUNT for laps in CH_PACE_PAIR)
+assert len(CH_PAIR_OUT) == 8 and all(m < (1 << CH_SET_COUNT) - 1 for m in CH_PAIR_OUT)   # a set left on each track
+CH_PACE_LOSS = (0.73, 0.49, 0.44, 0.66, 0.72, 0.71, 0.49, 0.90, 0.57, 0.81, 1.96, 0.95, 0.96, 0.73, 0.53,
+    0.39, 0.36, 0.24, 0.99, 0.69, 2.93, 0.55, 0.96, 0.92, 0.00, 0.62, 1.04, 1.24, 0.83, 0.43,
+    0.77, 1.11, 0.43, 0.92, 0.91, 1.19, 1.06, 0.61, 0.60, 1.03, 0.93, 1.07, 0.21, 0.82, 0.87,
+    0.91, 0.43, 1.15, 0.65, 0.04, 0.35, 0.28, 0.41, 0.73, 1.16, 1.12, 0.42, 0.19, 0.54, 0.84,
+    0.49, 1.35, 0.90, 0.41)
+CH_PACE_CHAR = (0.988, 0.992, 1.011, 1.003, 0.983, 1.012, 1.011)
 CH_PACE_SHAPE = (
-    (149, 176, 179, 155, 175, 153, 164, 162, 180, 183, 155, 156, 151, 146, 145, 143, 143, 116, 112,
-     123, 129, 112, 134, 145, 142, 144, 141, 109, 141, 171, 155, 153, 133, 172, 162, 164, 175, 188,
-     178, 139, 147, 121, 136, 166, 223, 196, 158, 141, 164, 208, 185, 159, 135, 146, 171, 252, 218,
-     182, 163, 156, 115, 152, 146, 109),
-    (137, 134, 146, 194, 467, 215, 154, 151, 156, 151, 191, 267, 133, 205, 199, 155, 147, 143, 153,
-     150, 161, 160, 132, 125, 135, 136, 133, 125, 119, 116, 115, 120, 125, 118, 111, 105, 105, 85,
-     119, 128, 128, 125, 131, 131, 138, 150, 159, 140, 108, 149, 192, 169, 250, 186, 153, 132, 92,
-     298, 179, 167, 164, 193, 207, 144),
-    (109, 114, 116, 137, 151, 140, 142, 132, 129, 126, 123, 122, 437, 139, 136, 137, 124, 130, 116,
-     120, 111, 127, 124, 111, 117, 128, 124, 302, 580, 156, 134, 120, 121, 122, 114, 116, 115, 146,
-     510, 181, 150, 134, 126, 113, 116, 117, 119, 131, 135, 138, 153, 135, 129, 126, 137, 149, 160,
-     162, 244, 264, 236, 144, 125, 120),
-    (201, 151, 152, 154, 162, 148, 152, 135, 123, 126, 190, 155, 496, 176, 148, 138, 147, 333, 208,
-     126, 140, 113, 159, 197, 142, 138, 132, 134, 135, 136, 137, 150, 151, 144, 136, 143, 125, 121,
-     113, 153, 126, 279, 226, 169, 151, 147, 136, 146, 156, 127, 120, 110, 123, 131, 117, 134, 134,
-     142, 214, 142, 125, 101, 163, 159),
-    (100, 105, 101, 106, 98, 100, 100, 104, 97, 101, 171, 141, 176, 206, 301, 149, 129, 118, 113,
-     179, 172, 142, 132, 118, 119, 121, 132, 118, 104, 106, 102, 101, 101, 97, 83, 93, 93, 100,
-     126, 549, 186, 215, 221, 190, 115, 122, 130, 132, 128, 122, 245, 519, 418, 344, 300, 235, 162,
-     154, 128, 114, 114, 109, 115, 74),
-    (141, 135, 166, 254, 179, 170, 421, 199, 279, 356, 278, 159, 115, 176, 174, 153, 147, 137, 136,
-     135, 132, 141, 127, 128, 117, 97, 99, 116, 107, 103, 112, 118, 122, 127, 129, 132, 129, 123,
-     159, 184, 123, 184, 193, 160, 149, 143, 133, 118, 121, 153, 136, 143, 119, 139, 134, 133, 139,
-     318, 204, 145, 126, 135, 130, 112),
-    (137, 136, 78, 113, 147, 152, 156, 152, 155, 151, 145, 144, 141, 142, 149, 154, 152, 154, 251,
-     178, 157, 145, 141, 135, 136, 130, 131, 128, 129, 153, 140, 146, 287, 255, 164, 151, 143, 146,
-     142, 147, 143, 323, 193, 174, 152, 143, 133, 142, 130, 135, 142, 129, 131, 149, 139, 136, 148,
-     147, 140, 144, 302, 209, 176, 146),
-    (175, 256, 192, 173, 157, 134, 123, 131, 109, 125, 125, 142, 150, 138, 136, 143, 88, 106, 152,
-     146, 157, 152, 166, 148, 139, 145, 172, 150, 131, 127, 145, 113, 157, 150, 234, 156, 150, 142,
-     121, 140, 144, 151, 152, 139, 135, 135, 140, 136, 240, 154, 139, 121, 147, 526, 276, 192, 173,
-     156, 139, 168, 144, 138, 142, 118),
+    (147, 178, 176, 149, 173, 153, 164, 163, 180, 184, 156, 157, 152, 148, 146, 144, 144, 117,
+     113, 121, 128, 109, 130, 145, 143, 144, 140, 109, 141, 171, 155, 154, 134, 173, 163, 165,
+     175, 186, 180, 141, 149, 122, 137, 166, 220, 183, 158, 142, 165, 208, 186, 160, 134, 146,
+     172, 259, 218, 182, 164, 156, 116, 153, 147, 108),
+    (167, 147, 147, 181, 235, 210, 159, 168, 162, 155, 186, 256, 133, 191, 225, 162, 151, 148,
+     156, 153, 166, 152, 134, 129, 137, 137, 136, 130, 125, 122, 121, 127, 130, 125, 117, 112,
+     111, 89, 122, 137, 133, 132, 139, 138, 144, 155, 175, 146, 114, 155, 198, 173, 267, 190,
+     155, 134, 95, 195, 188, 167, 165, 203, 221, 165),
+    (115, 121, 123, 144, 156, 144, 143, 138, 135, 130, 128, 128, 141, 145, 141, 144, 130, 136,
+     122, 128, 118, 135, 130, 118, 124, 136, 129, 295, 611, 163, 138, 125, 125, 125, 118, 123,
+     123, 152, 513, 194, 155, 138, 131, 118, 123, 124, 127, 137, 138, 141, 156, 138, 133, 132,
+     141, 152, 158, 158, 223, 252, 236, 148, 132, 125),
+    (189, 149, 152, 170, 159, 146, 161, 143, 125, 128, 187, 153, 483, 172, 147, 138, 149, 316,
+     202, 124, 138, 112, 157, 190, 139, 141, 129, 136, 137, 136, 136, 155, 159, 148, 138, 145,
+     126, 123, 128, 163, 115, 270, 231, 168, 162, 145, 135, 143, 151, 127, 120, 112, 122, 128,
+     114, 135, 135, 148, 200, 138, 124, 102, 181, 166),
+    (106, 110, 105, 103, 103, 105, 104, 108, 102, 105, 163, 152, 185, 213, 291, 151, 132, 123,
+     120, 185, 151, 141, 137, 123, 124, 127, 138, 126, 110, 111, 108, 107, 107, 104, 88, 98, 99,
+     103, 136, 490, 194, 227, 217, 173, 116, 117, 118, 125, 129, 126, 266, 535, 432, 323, 275,
+     164, 154, 137, 132, 118, 120, 115, 115, 78),
+    (144, 138, 140, 173, 156, 159, 401, 193, 271, 392, 300, 159, 114, 167, 169, 152, 148, 140,
+     140, 141, 137, 159, 130, 132, 123, 105, 107, 129, 115, 111, 120, 124, 127, 132, 134, 135,
+     134, 127, 149, 174, 125, 172, 222, 170, 156, 149, 138, 122, 125, 127, 135, 151, 123, 142,
+     134, 135, 133, 272, 203, 146, 127, 138, 137, 116),
+    (137, 138, 80, 112, 151, 150, 155, 150, 154, 150, 147, 148, 145, 147, 153, 159, 156, 159,
+     188, 178, 156, 145, 143, 139, 140, 134, 135, 131, 132, 153, 142, 150, 217, 299, 164, 147,
+     141, 145, 141, 149, 145, 245, 190, 166, 149, 142, 135, 145, 132, 137, 145, 133, 137, 160,
+     150, 147, 154, 149, 141, 147, 331, 233, 182, 145),
+    (176, 231, 182, 166, 153, 135, 127, 134, 110, 129, 130, 147, 152, 142, 138, 143, 91, 111,
+     153, 146, 155, 145, 151, 150, 140, 148, 191, 150, 129, 128, 146, 113, 157, 149, 190, 148,
+     145, 141, 123, 150, 149, 155, 154, 143, 139, 141, 146, 142, 254, 165, 138, 126, 161, 504,
+     283, 187, 169, 154, 138, 167, 141, 136, 143, 118),
 )
 # The best time of the day: in a highscore entry the game never reaches (50 cc, track 60).
 DAILY_ENTRY = 0x234 + 59 * 0xB4     # 2BB0h: marker, day, best time (float)
@@ -5368,7 +5416,12 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mem("D9", 3, CH_LEN, "fstp        dword ptr %s")
     ch_mod(7)
     a.raw("89 43 58", "mov         dword ptr [ebx+58h],eax")         # player 1's character
+    a.label("ch_draw_set")
     ch_mod(CH_SET_COUNT)
+    a.raw("8B 4B 20", "mov         ecx,dword ptr [ebx+20h]")
+    disp = tdisp("ch_pair_out")                      # 8 bytes per track, bit = set
+    a.raw("0F A3 84 CD " + _le(disp), "bt          dword ptr [ebp+ecx*8+%08Xh],eax" % disp)
+    a.jcc_short("jb", "ch_draw_set")                 # a set the computer karts drive badly here
     t_mem("89", 0, CH_SET, "mov         dword ptr %s,eax")
     a.raw("C1 E0 04", "shl         eax,4")
     t_lea("ecx", "ch_sets")
@@ -5440,11 +5493,11 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mem("D9", 0, CH_START, "fld         dword ptr %s")
     a.call("ch_cum")
     a.raw("DE E9", "fsubp       st(1),st")                                   # share of the lap
-    disp = tdisp("ch_pace_lap")
-    a.raw("D8 8C 8D " + _le(disp), "fmul        dword ptr [ebp+ecx*4+%08Xh]" % disp)
     t_mem("8B", 0, CH_SET, "mov         eax,dword ptr %s")
-    disp = tdisp("ch_pace_set")
-    a.raw("D8 8C 85 " + _le(disp), "fmul        dword ptr [ebp+eax*4+%08Xh]" % disp)
+    a.raw("C1 E1 06", "shl         ecx,6")
+    a.raw("03 C8", "add         ecx,eax")                                    # track * 64 + set
+    disp = tdisp("ch_pace_pair")
+    a.raw("D8 8C 8D " + _le(disp), "fmul        dword ptr [ebp+ecx*4+%08Xh]" % disp)
     disp = tdisp("ch_pace_loss")
     a.raw("D8 84 85 " + _le(disp), "fadd        dword ptr [ebp+eax*4+%08Xh]" % disp)
     a.raw("8B 43 58", "mov         eax,dword ptr [ebx+58h]")
@@ -6923,10 +6976,11 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.data(b"\0", "no tag")
     a.label("ch_medal_factors")
     a.data(struct.pack("<3f", *CH_MEDAL_FACTORS), "float %g, %g, %g: gold, silver, bronze on the reference time" % CH_MEDAL_FACTORS)
-    a.label("ch_pace_lap")
-    a.data(struct.pack("<8f", *CH_PACE_LAP), "float: medals, lap time per track")
-    a.label("ch_pace_set")
-    a.data(struct.pack("<%df" % CH_SET_COUNT, *CH_PACE_SET), "float: medals, factor per tuning set")
+    a.label("ch_pace_pair")
+    a.data(b"".join(struct.pack("<%df" % CH_SET_COUNT, *laps) for laps in CH_PACE_PAIR),
+           "float: medals, lap time per track and tuning set, 64 per track")
+    a.label("ch_pair_out")
+    a.data(struct.pack("<8Q", *CH_PAIR_OUT), "the sets the draw skips, 64 bits per track (bit = set)")
     a.label("ch_pace_loss")
     a.data(struct.pack("<%df" % CH_SET_COUNT, *CH_PACE_LOSS), "float: medals, standing start per tuning set")
     a.label("ch_pace_char")

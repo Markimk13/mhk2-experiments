@@ -1,8 +1,10 @@
 """The challenge menu from end to end in a sandbox game (no keyboard, focus or mouse).
 
-usage: challenge_flow.py <build dir> <out dir> [--random] [--tuned]
+usage: challenge_flow.py <build dir> <out dir> [--random [--draws N]] [--tuned]
 
 --tuned: the player has own tuning values (with marker), 200 cc, Insel and character 5 before the test.
+--draws N: after the first random draw, N more presses of "Zufall", each compared with challenge_draw(),
+the set and challenge_medals(); counts the draws that skipped a set of CH_PAIR_OUT (about 1 in 10).
 
 <build dir>: a patcher output (MHK2-XXL.exe, data\\MK2\\text-20.csv), e.g. builds\\ch. The tool makes
 a test build of it (prep_class5.py) in a free game folder, puts the build's text-20.csv there
@@ -136,6 +138,37 @@ def ghost_char(g):
     return None
 
 
+def skipped(seed):
+    """Whether the draw of a seed skipped a set (its first set number is out on its track)."""
+    state = seed & 0xFFFFFFFF or 1
+    nums = []
+    for _ in range(5):
+        state ^= (state << 13) & 0xFFFFFFFF
+        state ^= state >> 17
+        state ^= (state << 5) & 0xFFFFFFFF
+        nums.append(state)
+    return P.CH_PAIR_OUT[nums[0] % 8] >> (nums[4] % P.CH_SET_COUNT) & 1
+
+
+def many_draws(g, n):
+    bad, skips = [], 0
+    for _ in range(n):
+        press(g, P.CH_ITEM_RANDOM, wait=0.3)
+        seed = g.u32(P.CH_SEED0)
+        track, st, share, char, values = P.challenge_draw(seed)
+        drawn = settings_of(g)
+        got_set = i32(g, P.CH_SET)
+        got = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
+        ok = ((drawn["track"], drawn["char"], drawn["values"]) == (track, char, values)
+              and got_set == P._draw_set(seed) and not P.CH_PAIR_OUT[track] >> got_set & 1
+              and all(abs(a - b) < 1e-4 for a, b in zip(got, P.challenge_medals(seed))))
+        skips += skipped(seed)
+        if not ok:
+            bad.append(seed)
+    check("%d more random draws match challenge_draw(), the set (never one of CH_PAIR_OUT) and the medals, "
+          "%d of them skipped a set" % (n, skips), not bad and skips > 0, "seeds %s" % bad[:5])
+
+
 def pause_check(g, out, daily, drawn, start, length):
     menu, page = PL.pause(g)
     texts = [t for _, t in PL.items(g, menu)]
@@ -261,6 +294,10 @@ def run(g, out, daily):
                                                 for n, m in zip(("Gold", "Silber", "Bronze"), medals)), repr(mline))
     if daily:
         check("the page shows 'no time yet today'", any("noch keine Zeit" in s for s in lines))
+    if not daily and "--draws" in sys.argv:
+        many_draws(g, int(sys.argv[sys.argv.index("--draws") + 1]))
+        drawn = settings_of(g)
+        start, length = f32(g, P.CH_START), f32(g, P.CH_LEN)
     # 3. the race
     sfile = os.path.join(T.GAME, "settings.dat")
     n0 = g.init_count()

@@ -20,6 +20,8 @@ versions stay.
 - Challenges: every challenge has a gold, silver and bronze time. The result shows the medal
   that you won. Your driver cheers only with a medal. → [Challenges](docs/challenges.md#medals)
 - Challenges: your best time of the day has the colour of the medal that it reaches.
+- Challenges: the medal times come from races of computer karts with every set of tuning values
+  on every track. A challenge never gives a set that the computer karts drive badly on its track.
 
 ### Changed
 
@@ -39,7 +41,7 @@ versions stay.
 - New menu page 22h, texts 105 and 150 to 176, and the best time of the day in an unused
   highscore entry (offset 0x2BAC, marker `DAYC`). Details:
   [How it works](docs/how-it-works.md#challenges).
-- The patch section `.mod200` has 32 KB now (24 KB before).
+- The patch section `.mod200` has 36 KB now (24 KB before).
 
 ## 1.10
 

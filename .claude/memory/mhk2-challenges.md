@@ -383,3 +383,35 @@ stretch from them at the draw.
 - **Best time of the day in its medal's colour (user, 2026-11-28)**: TXT_CH_BEST, TXT_CH_P_DAILY,
   TXT_CH_R_BEST take "%s%s%s" (open tag, time, close tag); `ch_tags` (eax = the float) returns
   the gold / silver / bronze tag or two empty strings. Not in the HUD's *Bestzeit* top right.
+- **Every pair measured, medals per pair, pairs out of the draw (2026-11-28)**: the user's seed
+  50270500 (set 7 on the snow track, index 1) showed 208 km/h on the page, but the user drove
+  68..70 km/h at full throttle on the snow (grip 0.3 / 0.35) and 105..135 km/h on full-grip ground;
+  gold needed 190 km/h on average. The model had no run of set 7 there (stuck karts, 8 segments),
+  so T[1] x F[7] guessed. Fix: `stretch_pace.py --exe pace60.exe` (a new option; prep_class5 of the
+  1.11-pre17 output, with the issue 32 face removal) over all 64 x 8 pairs, 512 runs in about 5 h
+  on three games, into `runs\medals\pace` (the old runs in `pace_v2`). No pair was stuck any more.
+  `pace_pairs.py` lists per pair the lap and the share = average speed / page top speed (mean over
+  the characters); medians per track 0.92, 0.77, 0.79, 0.78, 0.60 (Fabrik), 0.82, 0.95, 0.82.
+  The product model was off by 3.4 % on a lap in the middle, up to 54 %; set 7 on track 1 x1.26.
+  - **Grip is not the rule**: the share against grip x gravity / mass correlates +0.52 on the snow
+    track and +0.42 on Ägypten, but about 0 on Insel, Fabrik and Sumpf; over all pairs the strongest
+    values are pull (+0.37), mass (-0.33), gearing (-0.27), steering (+0.24); grip +0.07. So the
+    user's "grip rule" became a measured rule: a pair is out (`CH_PAIR_OUT`, 64 bits per track)
+    when its share is below 0.8 of the track's median, or a stretch (0.3..0.7, 50 starts) of its
+    own run is off the track's shape by more than 20 %, or the run lacks a 1/64 (13 partial runs,
+    some fast). 53 pairs out: per track 1, 8, 1, 4, 24, 9, 3, 3; set 13 (190/150/50/175/300/75/
+    150/75) on all 8; set 7 on track 1 is out. With the pairs in, a stretch is off by 1.8 % in the
+    middle (90 % within 5.9 %); the product model had 3.8 % / 12.2 %.
+  - **Patcher**: `CH_PACE_PAIR[track][set]` (512 floats, `ch_pace_pair`) replaces CH_PACE_LAP x
+    CH_PACE_SET; `ch_medals` indexes it with track x 64 + set. The draw repeats the set number
+    while `bt [ch_pair_out + track x 8], set` is set (`ch_draw_set`; Python `challenge_draw`,
+    `_draw_set` now takes the set from it). LOSS (median over the set's pairs in the draw), CHAR
+    and SHAPE (mean over the pairs in the draw) come from `pace_pairs.py --tables`, not pace_fit.
+    New `challenge_ref(track, start, share, char, set)`. `.mod200` grew to 36 KB. About 10 % of
+    seeds skip a set, so their draws changed (50270500: now set 56, 22.69 / 25.08 / 28.66).
+  - **Factors kept**: the user's best runs of 14 challenges against the new times (with the
+    recorded set): 0.88..1.89, median 1.07; without the two pairs that are out now (set 10 on
+    Sumpf 1.89, set 7 on the snow track 1.56) 0.88..1.38. 0.95 / 1.05 / 1.2 stay. The daily of
+    11-27 (Insel, set 24) has a lap of 52.8 s now instead of 65.3 s, so about 0.77 with the can.
+  - **Test**: `challenge_flow.py --random --draws 60` presses *Zufall* 60 more times and compares
+    each draw, set and medals with Python; it needs at least one draw that skipped a set.

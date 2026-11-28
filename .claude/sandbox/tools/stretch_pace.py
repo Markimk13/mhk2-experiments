@@ -1,9 +1,10 @@
 """Pace of the challenge tuning sets: when do computer karts pass each 1/64 of a lap? (sandbox)
 
 usage: stretch_pace.py <out dir> [--seconds 75] [--folders game,game2,game3] [--sets 0-63]
-                       [--tracks 0,1,..] [--keep-csv]
+                       [--tracks 0,1,..] [--keep-csv] [--exe c5_new60.exe]
 --seconds auto: 100 s per lap of track 0's length (at least 75 s), so long tracks get one
 flying lap too.
+--exe: the build in each game folder (default c5_new60.exe).
 
 For the medals of the challenges (issue #35). Each run is a championship race in the tuning
 class with one set of challenge_sets() on one track: the six computer karts drive the learned
@@ -116,6 +117,7 @@ def main():
     folders = opt(args, "--folders", "game,game2,game3").split(",")
     sets = parse_range(opt(args, "--sets", "0-63"))
     tracks = parse_range(opt(args, "--tracks", "0-7"))
+    exe_name = opt(args, "--exe", "c5_new60.exe")
     keep = "--keep-csv" in args
     if keep:
         args.remove("--keep-csv")
@@ -127,7 +129,7 @@ def main():
     log = open(os.path.join(out, "pace.log"), "a", encoding="utf-8")
 
     def worker(folder):
-        exe = os.path.join(SANDBOX, folder, "c5_new60.exe")
+        exe = os.path.join(SANDBOX, folder, exe_name)
         while True:
             with lock:
                 if not queue:

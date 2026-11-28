@@ -74,8 +74,10 @@ The patch makes 91 small patches in the original code. It adds about 8300 bytes 
 - **The draw.** A seed starts an xorshift32 generator: `x ^= x << 13; x ^= x >> 17;
   x ^= x << 5`. Five numbers follow, in this order: the track (% 8), the start (% 1000, per
   mille of the track's path), the length (1000 + % 601 metres, as a share of the path, kept in
-  0.3 to 0.7), the character (% 7) and one of 64 sets of tuning values. `challenge_draw()` in
-  the patcher does the same in Python.
+  0.3 to 0.7), the character (% 7) and one of 64 sets of tuning values. The set number repeats
+  while the set is out on the track: `CH_PAIR_OUT` holds 64 bits per track (bit s = set s), and
+  the draw tests it with `bt`. 53 of the 512 pairs are out. `challenge_draw()` in the patcher does
+  the same in Python.
 - **Seeds.** *Zufall* takes `GetTickCount`. *Täglich* takes the day: the days since 1601 from
   `GetSystemTimeAsFileTime` (UTC), times 9E3779B1h, xor 5EED35h. The patch divides the
   FILETIME with integers (a shift by 14, then two 32-bit divisions by 52734375): the game runs
@@ -127,7 +129,7 @@ The patch makes 91 small patches in the original code. It adds about 8300 bytes 
   header of the track's phantom file (0x4099B1). In a challenge, it takes player 1's character
   instead: the daily draw always gives the same driver.
 - **Medals.** The draw also computes the three medal times and keeps them at 0x885180. The
-  reference time is ((C_t(start + share) − C_t(start)) × LAP[t] × SET[s] + LOSS[s]) × CHAR[c].
+  reference time is ((C_t(start + share) − C_t(start)) × LAP[t][s] + LOSS[s]) × CHAR[c].
   C_t is the cumulative share of the lap time at 65 points of the path (`CH_PACE_SHAPE`), linear
   between them, with C(e − 1) + 1 behind the wrap. Each medal is the reference × 0.95, 1.05 and
   1.2, rounded to hundredths n. The patch stores (n + 0.99) / 100, because the game's time text
@@ -142,12 +144,17 @@ The patch makes 91 small patches in the original code. It adds about 8300 bytes 
 - **Best time in colour.** The texts of the best time of the day (155, 157, 169) take three
   strings: an opening colour tag, the time, a closing tag. `ch_tags` picks the tags of the best
   medal that the time reaches, or two empty strings.
-- **Medal tables.** The tables come from races of computer karts: class 5 with the set's values,
-  *Tempo* 100 %, 6 improved karts, the 60 FPS switch, each kart's path progress per 1/64 lap. A
-  set's lap time on a track is the sum of the 30 % quantile of every 1/64 over all karts and
-  laps. log L = log LAP[t] + log SET[s], fitted by least squares; the geometric mean of SET is 1.
-  LOSS is the cleanest start of each run: the time at 8/64 behind the grid minus the flying time
-  over the same part.
+- **Medal tables.** The tables come from one race of computer karts for each of the 512 pairs
+  of set and track: class 5 with the set's values, *Tempo* 100 %, 6 improved karts, the 60 FPS
+  switch, each kart's path progress per 1/64 lap. LAP[t][s] is the sum of the 30 % quantile of
+  every 1/64 over all karts and laps. The shape C_t is the mean over the pairs in the draw. LOSS
+  is the cleanest start of each run: the time at 8/64 behind the grid minus the flying time over
+  the same part, the median over the set's pairs.
+- **Pairs out of the draw.** A pair is out when its computer karts reach less than 0.8 of the
+  track's median share of the top speed, or when a stretch of its own run differs from the
+  track's shape by more than 20 %, or when the run lacks a time for some 1/64. Grip alone does not
+  predict these pairs. Steering, mass and gearing matter as much. Up to 1.11-pre17, the patch
+  used LAP[t] × SET[s], which was off by up to 54 % on a lap.
 
 ## 60 FPS physics switch
 
