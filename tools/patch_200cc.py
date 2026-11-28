@@ -7351,6 +7351,11 @@ def site_patches(labels):
     # hidden side faces of the level (issue #32): a pass before the edge flags are built
     retarget(0x00408DBF, 0x004D1BE0, "hide_faces", "race setup: remove the hidden side faces of level.bsp")
 
+    # lap count (issue #34): the start box counts a lap when the kart passed path progress 0 at
+    # least once since the last lap (stock: exactly once), so a missed start box costs one lap,
+    # not the rest of the race; the lap code then re-syncs the expected count
+    data(0x0043068E, "0F 85 C6 00 00 00", "0F 8C C6 00 00 00", "lap count: jne -> jl")
+
     # "60 FPS physics" switch
     jump(0x0043FB88, "D8 8C 24 E8 00 00 00", "suspension", "wheel spring/damper: optional 60 FPS reference step")
     data(0x0040318C, "88 5E 4C", "89 5E 4C", "new settings: clear the padding bytes that hold the switch")

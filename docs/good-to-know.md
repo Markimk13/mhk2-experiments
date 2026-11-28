@@ -12,9 +12,11 @@ Short answers about the patch. The pages of the features have more.
 
   ![speed in the race](../screenshots/16-race-speed.png)
 - **Laps after a jump over the start line.** The game counts a lap only when your kart drives
-  through the start line. If your kart flies over it, the game counts no more laps in this race.
-  Then the race cannot end. Only the tuning class with a high *Übersetzung* (gearing) and a
-  power-up is fast enough for this jump. Restart the race when it happens.
+  through the start line. If your kart flies over it, that lap does not count. The next pass
+  through the line counts one lap, with the time of both laps. So the jump costs you one lap.
+  Only the tuning class with a high *Übersetzung* (gearing) and a power-up is fast enough for
+  this jump. Before 1.11, the game counted no more laps after such a jump, and the race could not
+  end.
 - **Language.** The new menu texts are German. The English zip has them in English. The game's
   own texts (*Weiter*, *Zurück*, the menu titles) stay German in both zips.
 - **Menu layout.** The options menu has one line for each setting, with the value behind the

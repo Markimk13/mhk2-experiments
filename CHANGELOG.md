@@ -42,6 +42,9 @@ versions stay.
 
 - Races: fewer sudden stops with nothing in sight on fast karts (issue #32). Where two road
   pieces meet, the side face of one piece hid under the road, and the kart's body caught on it.
+- Races: a kart that misses the start line once, for example by flying over it, no longer stops
+  the lap count for the rest of the race (issue #34). The next lap counts, with the time of both
+  laps.
 - Pause page: with *60-FPS-Fahrphysik* off, the top speed is now the one at 200 FPS. Before, it
   showed the top speed with the switch on, about 30 % too high.
 
@@ -50,6 +53,8 @@ versions stay.
 - Before each race, a pass removes from level.bsp the steep faces whose front the road covers
   (hook 0x408DBF, in front of the game's edge flags; the count goes to 0x885404). Source:
   `.claude/sandbox/tools/hide_faces.asm`.
+- Lap count: at 0x43068E, `jne` became `jl`. A lap counts when the wrap counter car+230h has
+  reached the expected value or passed it (before: only when equal).
 - New menu page 22h, texts 105 and 150 to 176, and the best time of the day in an unused
   highscore entry (offset 0x2BAC, marker `DAYC`). Details:
   [How it works](docs/how-it-works.md#challenges).

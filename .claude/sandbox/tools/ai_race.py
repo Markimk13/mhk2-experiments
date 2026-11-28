@@ -28,6 +28,9 @@ per class, --geo k=v,... sets its values for every kart, --geo-kart N:k=v,... fo
 --cans gives every computer kart a power can ("Powerdose", car+270h = 7) whenever it holds no
 power-up and none is active; the computer karts fire it themselves (as in a race with item
 boxes). Prints how many cans they fired. For the challenges, which give the player one can.
+--skip-box K@T adds 1 to the wrap counter car+230h of kart K at race time T (repeatable), as
+if the kart had passed path progress 0 without entering the start box (issue #34). Every lap
+the game counts (car+264h) is printed as "lap: kart K lap N at T".
 --char N sets the player's character (0 moorhuhn .. 6 hank); the computer karts get the others.
 The line "characters: ..." gives every kart's character (car+330h), the player's first.
 --watch off switches the watch off (geo_watch in geo_driver.asm: a kart without progress for WT
@@ -85,6 +88,7 @@ def main():
     ap.add_argument("--watch", default=None)
     ap.add_argument("--cans", action="store_true")
     ap.add_argument("--char", type=int, default=None)
+    ap.add_argument("--skip-box", action="append", default=[])
     a = ap.parse_args()
     exe = os.path.abspath(a.exe)
     log = os.path.join(os.path.dirname(exe), "log.txt")
@@ -217,6 +221,8 @@ def main():
     stop_at = None
     fired = [0] * len(cars)
     was_can = [False] * len(cars)
+    skips = [(int(k), float(t)) for k, t in (x.split("@") for x in a.skip_box)]
+    laps = [H.u32(h, c + 0x264) for c in cars]
     wall0 = time.time()
     while time.time() - wall0 < a.seconds + 30:
         rt_raw = H.read(h, cm + 0x20, 4)
@@ -226,6 +232,16 @@ def main():
         rt = struct.unpack("<f", rt_raw)[0]
         if rt > a.seconds or (stop_at is not None and rt > stop_at):
             break
+        for k, t in [st for st in skips if rt >= st[1]]:
+            skips.remove((k, t))
+            n = H.u32(h, cars[k] + 0x230)
+            r.write(cars[k] + 0x230, struct.pack("<i", n + 1))
+            print("skip-box: kart %d wraps %d -> %d at %.2f" % (k, n, n + 1, rt), flush=True)
+        for i, c in enumerate(cars):
+            n = H.u32(h, c + 0x264)
+            if n != laps[i]:
+                laps[i] = n
+                print("lap: kart %d lap %d at %.2f" % (i, n, rt), flush=True)
         for i, (c, pc, fr) in enumerate(zip(cars, phys, frames)):
             x, y, z = struct.unpack("<3f", H.read(h, c + 0x10, 12))
             vx, vy, vz = struct.unpack("<3f", H.read(h, c + 0x2B4, 12))
