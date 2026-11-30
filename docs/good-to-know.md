@@ -25,7 +25,7 @@ Short answers about the patch. The pages of the features have more.
 - **V1.1 data.** The zip has `data\mhk2-01.dat`, the track data of the official V1.1 update. It
   changes walls and placed objects on seven tracks. The game uses it only with the switch
   *Einstellungen → V1.1-Daten* on. Restart the game after you change the switch. Until then, the
-  line says *(nach Neustart)* (after a restart). The default is *Aus* (off).
+  line says *(Neustart)* (restart). The default is *Aus* (off).
 
   ![options menu](../screenshots/17-options-unlock.png)
 - **Update check.** At each start, the game asks GitHub for the number of the newest release.

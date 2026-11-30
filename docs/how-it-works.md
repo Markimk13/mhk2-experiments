@@ -37,6 +37,11 @@ and 7700 bytes of data in a new section, `.mod200`.
   (0, −19.62, 0). In the tuning class, a hook right behind that scales it.
 - **Pages.** The tuning pages are new menu pages with their own builder and input handling:
   1Dh, 1Fh, 20h and 21h. The game's own pages end at 1Ch. The own presets are page 1Eh.
+- **Two columns** (1.12). On 1Fh, 20h and 21h, each row is an arrow item with the value only,
+  centred 115 units right of the middle. The patch cuts the row text (*Haftung: 100 %*) behind
+  its first ": ". Behind the explanation, one label per row holds the name with
+  `<halign right>` at x −425 (text 699, or 700 in orange for the selected row). The labels
+  follow the selection with the explanation.
 - **Presets.** The presets are a table behind the patch's code. Their names are the texts 250
   to 265 in `text-20.csv`.
 - **Renaming.** Renaming a slot uses the game's name page. A hook in front of the input handler
@@ -216,7 +221,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   (0x46F791), before it loads `settings.dat`. So the patch hooks the loop at 0x46F7E7: for
   number 1, it reads the dword at offset 0x2D9C of `settings.dat` with `CreateFileA` and
   `ReadFile`. Without the marker `V11D`, or without the file, it skips `mhk2-01.dat`. The options
-  line adds *(nach Neustart)* while the switch differs from the data version found at startup.
+  line adds *(Neustart)* while the switch differs from the data version found at startup.
 
 ## Races
 
@@ -312,12 +317,17 @@ moves the pause items to the new rows (the y values at 0x413E92 and the three bu
 
 The options menu (1.11) keeps the game's items 0 to 6 and changes their texts: 211 and 216
 (the headings of the music volume and the quality) become the group headings *Ton und Bild* and
-*Spiel*, 213 is empty, and 212, 214 and 218 to 220 carry the names (*Musik: 50 %*,
-*Qualität: Hoch*). The y values at 0x420328 move them; the heading *Spiel* stands below the
-quality line. The patch adds items 7 to 9 (*Alles freigeschaltet*, *60-FPS-Fahrphysik*,
-*V1.1-Daten*, texts 177 to 184: off, on, and for *V1.1-Daten* off and on with *(nach Neustart)*),
+*Spiel*, and 213 is empty. The y values at 0x420328 move them; the heading *Spiel* stands below
+the quality line. The patch adds items 7 to 9 (*Alles freigeschaltet*, *60-FPS-Fahrphysik*,
+*V1.1-Daten*, texts 177 to 184: off, on, and for *V1.1-Daten* off and on with *(Neustart)*),
 10 (*Nach Updates suchen*, 1.12, texts 185 on and 186 off) and 11 (*Zurück*). The main menu's
 update button is text 187, with the tag at `%s`.
+
+Since 1.12 the options menu has two columns. The items show the values only (212 and 214
+`%d %%`, 215 *Wählen*, 218 to 220 the quality, 177 to 186), centred 155 units right of the
+middle. Items 12 to 19 are labels with the names, `<halign right>` at x −410: texts 701 to 708,
+and 709 to 716 in orange. A hook in front of the main pages' input handler sets them again when
+the selection moves.
 
 ## Save file
 

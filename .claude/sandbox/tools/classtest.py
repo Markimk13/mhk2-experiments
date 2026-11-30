@@ -118,8 +118,8 @@ def plain(text):
     return text
 
 
-def items(g):
-    """(type, y, text) of every menu item."""
+def items(g, raw=False):
+    """(type, y, text) of every menu item; raw=False joins the names of two-column pages (join_names)."""
     m = g.menu
     begin, end = struct.unpack("<II", g.read(m + 0x134, 8))
     n = (end - begin) // 0x54 if begin else 0
@@ -129,7 +129,25 @@ def items(g):
         typ = struct.unpack("<i", g.read(it, 4))[0]
         y = struct.unpack("<f", g.read(it + 0x28, 4))[0]
         out.append((typ, int(round(y)), plain(O.read_str(g.h, it + 8))))
-    return out
+    return out if raw else join_names(out)
+
+
+NAME_TAG = "<halign right>"
+
+
+def join_names(its):
+    """Two-column pages (1.12: settings, Kart, Welt, Gegner): a name label ("<halign right>Name",
+    behind the other items) joins the value item at its y as "Name: value", as one line again."""
+    out = list(its)
+    names = [(i, y, t[len(NAME_TAG):]) for i, (typ, y, t) in enumerate(its) if typ == 0 and t.startswith(NAME_TAG)]
+    drop = set()
+    for i, y, name in names:
+        for k, (typ, y2, t) in enumerate(out[:i]):
+            if typ in (1, 3) and y2 == y:
+                out[k] = (typ, y, name + ": " + t)
+                drop.add(i)
+                break
+    return [it for i, it in enumerate(out) if i not in drop]
 
 
 def item_x(g, n):
@@ -631,7 +649,7 @@ def scenario_unlockall():
         check("options page (1.11): two orange headings, one white line per setting, 'Zurück' last",
               [(typ, t) for typ, _, t in its[:12]],
               [(0, "Ton und Bild"), (3, "Musik: 0 %"), (0, ""), (3, "Effekte: 0 %"),
-               (1, "Auflösung wählen"), (0, "Spiel"), (3, "Qualität: Hoch"),
+               (1, "Auflösung: Wählen"), (0, "Spiel"), (3, "Qualität: Hoch"),
                (3, "Alles freigeschaltet: Aus"), (3, "60-FPS-Fahrphysik: " + phys_txt), (3, "V1.1-Daten: Aus"),
                (3, "Nach Updates suchen: An"), (1, "Zurück")])
         check("row positions", [y for _, y, _ in its[:12]], [112, 148, 148, 182, 216, 300, 250, 336, 370, 404, 438, 490])

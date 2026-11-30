@@ -35,6 +35,10 @@ versions stay.
   they now reach about 250 km/h, you 220 km/h. → [Gegner](docs/opponents.md#tempo)
 - Challenges: the challenge page has the buttons *Zufall*, *Täglich* and *Gespeicherte* side by
   side, and *Speichern* next to *Weiter*.
+- Menu: the pages *Einstellungen* (settings), *Kart*, *Welt* and *Gegner* show the names on the
+  left and the values on the right. The name of the selected line turns orange too.
+- Menu: *Einstellungen → Auflösung* (resolution) has the button *Wählen* (choose). While a change
+  of *V1.1-Daten* waits for a restart, the line says *(Neustart)*.
 
 ### For developers
 

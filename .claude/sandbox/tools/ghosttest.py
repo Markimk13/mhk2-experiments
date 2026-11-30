@@ -389,8 +389,11 @@ def scenario_options():
         items = g.menu_items()
         note("   %r" % (items,))
         # items 0..6 as in the stock game, 7 "Alles freigeschaltet" (patch 1.10), 8 the switch,
-        # 9 "V1.1-Daten" (1.11), 10 "Nach Updates suchen" (1.12), 11 "Zurück", 12 the page title
-        check("13 items, switch at 8, 'Zurück' at 11", (len(items), items[8][0], items[11][1]), (13, 3, "Zurück"))
+        # 9 "V1.1-Daten" (1.11), 10 "Nach Updates suchen" (1.12), 11 "Zurück", 12..19 the names
+        # (1.12: two columns), 20 the page title
+        check("21 items, switch at 8, 'Zurück' at 11, its name at 17",
+              (len(items), items[8][0], items[11][1], items[17][1].endswith("60-FPS-Fahrphysik")),
+              (21, 3, "Zurück", True))
         before = g.u32(g.gp + 0x4C) >> 8
         g.write(g.menu + 0x148, struct.pack("<i", 8))
         time.sleep(0.2)
@@ -398,7 +401,7 @@ def scenario_options():
         time.sleep(0.5)
         after = g.u32(g.gp + 0x4C) >> 8
         check("select flips the switch", {before, after}, {0, 0x463036})
-        check("text follows", g.menu_items()[8][1], "60-FPS-Fahrphysik: " + ("An" if after else "Aus"))
+        check("text follows", g.menu_items()[8][1], "An" if after else "Aus")
     finally:
         g.kill()
 

@@ -101,7 +101,7 @@ IMAGE_BASE = 0x400000
 SECTION_NAME = b".mod200\0"
 SECTION_RVA = 0x4C0000          # == SizeOfImage of the original
 SECTION_RAW = ORIGINAL_SIZE     # appended at the end of the file
-SECTION_SIZE = 0xB000            # 44 KB since the stats and achievements (40 KB since the saved challenges, 36 KB since the lap table per set and track, 32 KB since the medals, 28 KB since the challenges, 24 KB since the learned driver tables, 16 KB since the geometric driver)
+SECTION_SIZE = 0xC000            # 48 KB since the two-column settings and tuning pages (44 KB since the stats and achievements, 40 KB since the saved challenges, 36 KB since the lap table per set and track, 32 KB since the medals, 28 KB since the challenges, 24 KB since the learned driver tables, 16 KB since the geometric driver)
 SIGNATURE_PREFIX = b"MHK2 200cc mod"
 TXT_VERSION = 305           # the main menu's version line
 # The two new classes pull harder than the stock ones (PULL: thrust and traction limit, the way
@@ -197,6 +197,7 @@ WORLD_GRAVITY_Y = 0x50
 STOCK_GRAVITY_Y = -19.62
 PAGE_TUNING = 0x1D              # menu page number (the game's own pages end at 1Ch)
 PAGE_KART, PAGE_WORLD = 0x1F, 0x20
+PAGE_OPTIONS = 0x01             # the settings page ("Einstellungen")
 PAGE_CLASS, PAGE_CHARACTER = 8, 6
 PAGE_OPP = 0x21
 # Items of the tuning page: 0 "Vorlage", 1 "Kart", 2 "Welt", 3 "Zurücksetzen",
@@ -213,6 +214,7 @@ TUNE_ITEM_GROUPS = 8            # items 8..9: the values of "Kart", "Welt"
 TUNE_Y_BUTTONS = (180, 268, 420, 454, 490, 526)        # Kart, Welt, Zurücksetzen, Eigene Vorlagen, Weiter, Zurück
 TUNE_Y_GROUPS = (212, 300)                             # the values under "Kart", "Welt"
 TUNE_Y0, TUNE_Y_STEP = 152, 33  # the value rows of the pages "Kart", "Welt" and "Gegner"
+TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: right edge 800 + x), values (centred at 400 + x)
 TUNE_Y_BACK = 526
 TUNE_Y_INFO = {"kart": 444, "world": 290, "opp": 240}     # the explanation of the selected row
 # The championship page (0Ch; the game builds it anew in every frame): once the tuning class is
@@ -1032,6 +1034,7 @@ TXT_ST_POPUP, TXT_ACH_ROW, TXT_ST_BUTTON, TXT_ST_TITLE, TXT_ACH_TITLE, TXT_ST_AC
     TXT_ST_NONE = range(680, 690)
 TXT_ST_N1, TXT_ST_N2, TXT_ST_N3, TXT_ACH_DONE, TXT_ACH_DESCF = range(690, 695)
 TXT_ACH_PROG0 = 695                 # "Stand: %d von %d" with the units of ACH_UNITS
+TXT_TUNE_NAME = 699                 # 699, 700: a row's name on the pages Kart, Welt, Gegner (700: selected)
 ACH_UNITS = ("", "km", "km/h", "h")
 ST_MEDAL_COLOURS = ("255 210 60 255", "200 200 215 255", "215 140 70 255")
 # the page of achievements shows the progress of these: (field, factor, unit) for the threshold
@@ -1215,6 +1218,12 @@ OPTIONS_Y = (112, 148, 148, 182, 216, 300, 250)
 OPTIONS_Y_SWITCHES = (336, 370, 404, 438)
 OPTIONS_Y_BACK = 490
 OPTIONS_ITEM_UNLOCK, OPTIONS_ITEM_PHYS, OPTIONS_ITEM_V11, OPTIONS_ITEM_UPD, OPTIONS_ITEM_BACK = 7, 8, 9, 10, 11
+# Two columns (1.12): the items show the values only, centred at 400 + OPTIONS_X_VALUES; labels
+# behind "Zurück" (items 12..19) the names, right-aligned up to 800 + OPTIONS_X_NAMES
+OPTIONS_X_NAMES, OPTIONS_X_VALUES = -410.0, 155.0   # wider than the tuning pages: "60 FPS driving physics", "An (Neustart)"
+OPTIONS_NAMED = (1, 3, 4, 6, OPTIONS_ITEM_UNLOCK, OPTIONS_ITEM_PHYS, OPTIONS_ITEM_V11, OPTIONS_ITEM_UPD)
+OPTIONS_ITEM_NAMES = OPTIONS_ITEM_BACK + 1
+TXT_OPT_NAMES = 701                 # 701..708 the names, 709..716 the same in orange (selected)
 TXT_OPT_GROUPS = (211, 216)        # "Ton und Bild", "Spiel"
 TXT_OPT_EMPTY = 213
 TXT_OPT_VOLUMES = (212, 214)
@@ -1265,7 +1274,7 @@ TEXTS = {
     "de": {
         "phys": "60-FPS-Fahrphysik", "off": "Aus", "on": "An", "tuning": "Tuning",
         "unlock_all": "Alles freigeschaltet",
-        "v11": "V1.1-Daten", "restart": "(nach Neustart)",
+        "v11": "V1.1-Daten", "restart": "(Neustart)", "res": "Auflösung", "res_button": "Wählen",
         "upd": "Nach Updates suchen", "upd_button": "Update auf %s verfügbar", "groups": ("Ton und Bild", "Spiel"),
         "opt_volumes": ("Musik", "Effekte"), "quality": "Qualität", "qualities": ("Niedrig", "Mittel", "Hoch"),
         "rows": ("Übersetzung", "Motorkraft", "Haftung", "Gewicht", "Bremsen", "Lenkung",
@@ -1373,7 +1382,7 @@ TEXTS = {
     "en": {
         "phys": "60 FPS driving physics", "off": "Off", "on": "On", "tuning": "Tuning",
         "unlock_all": "Everything unlocked",
-        "v11": "V1.1 data", "restart": "(after a restart)",
+        "v11": "V1.1 data", "restart": "(restart)", "res": "Resolution", "res_button": "Choose",
         "upd": "Check for updates", "upd_button": "Update to %s available", "groups": ("Sound and graphics", "Game"),
         "opt_volumes": ("Music", "Effects"), "quality": "Quality", "qualities": ("Low", "Medium", "High"),
         "rows": ("Gearing", "Engine power", "Grip", "Weight", "Brakes", "Steering",
@@ -1503,14 +1512,16 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (222, t["off"]), (223, t["on"]),
         (TXT_OPT_GROUPS[0], title % t["groups"][0]), (TXT_OPT_GROUPS[1], title % t["groups"][1]),
         (TXT_OPT_EMPTY, ""),
-        (TXT_OPT_VOLUMES[0], t["opt_volumes"][0] + ": %d %%"), (TXT_OPT_VOLUMES[1], t["opt_volumes"][1] + ": %d %%"),
-    ] + [(TXT_OPT_QUALITY + k, "%s: %s" % (t["quality"], q)) for k, q in enumerate(t["qualities"])] + [
-        (TXT_UNLOCK_OFF, "%s: %s" % (t["unlock_all"], t["off"])), (TXT_UNLOCK_OFF + 1, "%s: %s" % (t["unlock_all"], t["on"])),
-        (TXT_PHYS_OPT_OFF, "%s: %s" % (t["phys"], t["off"])), (TXT_PHYS_OPT_OFF + 1, "%s: %s" % (t["phys"], t["on"])),
-        (TXT_V11_OFF, "%s: %s" % (t["v11"], t["off"])), (TXT_V11_OFF + 1, "%s: %s" % (t["v11"], t["on"])),
-        (TXT_V11_OFF + 2, "%s: %s%s" % (t["v11"], t["off"], restart)),
-        (TXT_V11_OFF + 3, "%s: %s%s" % (t["v11"], t["on"], restart)),
-        (TXT_UPD_ON, "%s: %s" % (t["upd"], t["on"])), (TXT_UPD_ON + 1, "%s: %s" % (t["upd"], t["off"])),
+        (TXT_OPT_VOLUMES[0], "%d %%"), (TXT_OPT_VOLUMES[1], "%d %%"), (215, t["res_button"]),
+    ] + [(TXT_OPT_QUALITY + k, q) for k, q in enumerate(t["qualities"])] + [
+        (TXT_UNLOCK_OFF, t["off"]), (TXT_UNLOCK_OFF + 1, t["on"]),
+        (TXT_PHYS_OPT_OFF, t["off"]), (TXT_PHYS_OPT_OFF + 1, t["on"]),
+        (TXT_V11_OFF, t["off"]), (TXT_V11_OFF + 1, t["on"]),
+        (TXT_V11_OFF + 2, t["off"] + restart), (TXT_V11_OFF + 3, t["on"] + restart),
+        (TXT_UPD_ON, t["on"]), (TXT_UPD_ON + 1, t["off"]),
+    ] + [(TXT_OPT_NAMES + k + 8 * sel, "<halign right>" + (TXT_GROUP % name if sel else name))
+         for sel in (0, 1)
+         for k, name in enumerate(t["opt_volumes"] + (t["res"], t["quality"], t["unlock_all"], t["phys"], t["v11"], t["upd"]))] + [
         (TXT_UPD_BUTTON, "<scale 0.7><color 120 255 120 255>%s</color></scale>" % t["upd_button"]),
         (240, title % t["tuning"]),
         (TXT_TUNE_ROW0, r[0] + ": %d.%02d"),
@@ -1613,6 +1624,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_OPP_ROW_STD, t["opp_row"] + ": " + t["std"]),
         (TXT_OPP_INFO, "<scale 0.6>%s</scale>" % t["opp_info"]),
         (TXT_NEW_ROW, t["new_row"] + ": %d"),
+        (TXT_TUNE_NAME, "<halign right>%s"),
+        (TXT_TUNE_NAME + 1, "<halign right>" + TXT_GROUP),
         (TXT_NEW_INFO, "<scale 0.6>%s</scale>" % t["new_info"]),
     ] + [(TXT_INFO[n], "<scale 0.6>%s</scale>" % text) for n, text in enumerate(t["info"])] + [
         (TXT_TUNING_HIDDEN, ""),
@@ -4537,8 +4550,34 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("33 D2", "xor         edx,edx")
     a.raw("C3", "ret")
 
-    # The pages "Kart", "Welt" and "Gegner": one arrow item per row, then "Zurück", the "Am Limit" line,
-    # the explanation of the selected row and the title. eax = the page.
+    X_VALUES, X_NAMES = (struct.unpack("<I", struct.pack("<f", x))[0] for x in (TUNE_X_VALUES, TUNE_X_NAMES))
+
+    # The text "Name: value" at edx becomes "value" (from behind the first ": "). Clobbers eax, ecx, edx.
+    a.label("tune_cut_value")
+    a.raw("8B CA", "mov         ecx,edx")
+    a.label("tune_cut_value_find")
+    a.raw("8A 01", "mov         al,byte ptr [ecx]")
+    a.raw("84 C0", "test        al,al")
+    a.jcc_short("je", "tune_cut_value_done")
+    a.raw("41", "inc         ecx")
+    a.raw("3C 3A", "cmp         al,3Ah")
+    a.jcc_short("jne", "tune_cut_value_find")
+    a.raw("80 39 20", "cmp         byte ptr [ecx],20h")
+    a.jcc_short("jne", "tune_cut_value_copy")
+    a.raw("41", "inc         ecx")
+    a.label("tune_cut_value_copy")
+    a.raw("8A 01", "mov         al,byte ptr [ecx]")
+    a.raw("88 02", "mov         byte ptr [edx],al")
+    a.raw("41", "inc         ecx")
+    a.raw("42", "inc         edx")
+    a.raw("84 C0", "test        al,al")
+    a.jcc_short("jne", "tune_cut_value_copy")
+    a.label("tune_cut_value_done")
+    a.raw("C3", "ret")
+
+    # The pages "Kart", "Welt" and "Gegner": one arrow item per row (its value, right of the middle),
+    # then "Zurück", the "Am Limit" line, the explanation of the selected row, one label per row
+    # (its name, right-aligned up to the middle) and the title. eax = the page.
     a.label("sub_build")
     a.raw("60", "pushad")
     a.raw("8B F1", "mov         esi,ecx")
@@ -4555,6 +4594,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B C7", "mov         eax,edi")
     a.raw("8B D4", "mov         edx,esp")
     a.call("tune_text")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("tune_cut_value")
     a.raw("8B CB", "mov         ecx,ebx")      # y of the n-th row of the page
     a.call("sub_rows")
     a.raw("8B C7", "mov         eax,edi")
@@ -4562,6 +4603,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("6B C0 %02X" % TUNE_Y_STEP, "imul        eax,eax,%s" % _imm(TUNE_Y_STEP))
     a.raw("05 " + _le(TUNE_Y0), "add         eax,%s" % _imm(TUNE_Y0))
     arrow_row("50", "push        eax")
+    a.raw("B8 " + _le(X_VALUES), "mov         eax,%s" % _imm(X_VALUES))
+    a.call("st_last_x")
     a.raw("47", "inc         edi")
     a.raw("8B CB", "mov         ecx,ebx")
     a.call("sub_rows")
@@ -4595,6 +4638,31 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B CE", "mov         ecx,esi")
     a.call(ADD_LABEL)
     a.raw("59", "pop         ecx")
+    # the names of the rows: empty labels here, tune_names fills them in (as the explanation)
+    a.raw("8B CB", "mov         ecx,ebx")
+    a.call("sub_rows")
+    a.raw("8B F9", "mov         edi,ecx")
+    a.raw("33 C0", "xor         eax,eax")
+    a.label("sub_build_name")
+    a.raw("6A 00", "push        0")
+    a.raw("50", "push        eax")
+    a.raw("6B C0 %02X" % TUNE_Y_STEP, "imul        eax,eax,%s" % _imm(TUNE_Y_STEP))
+    a.raw("05 " + _le(TUNE_Y0), "add         eax,%s" % _imm(TUNE_Y0))
+    a.raw("50", "push        eax")
+    a.raw("8D 44 24 08", "lea         eax,[esp+8]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_LABEL)
+    a.raw("B8 " + _le(X_NAMES), "mov         eax,%s" % _imm(X_NAMES))
+    a.call("st_last_x")
+    a.raw("58", "pop         eax")
+    a.raw("59", "pop         ecx")
+    a.raw("40", "inc         eax")
+    a.raw("47", "inc         edi")
+    a.raw("8B CB", "mov         ecx,ebx")
+    a.call("sub_rows")
+    a.raw("3B FA", "cmp         edi,edx")
+    a.jcc_short("jb", "sub_build_name")
     t_mov("eax", GP_POINTER)
     a.raw("83 88 %s FF" % _le(INFO_SHOWN), "or          dword ptr [eax+%08Xh],0FFFFFFFFh" % INFO_SHOWN)
     a.raw("B8 " + _le(TXT_KART_TITLE), "mov         eax,%s" % _imm(TXT_KART_TITLE))
@@ -8819,8 +8887,14 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jmp_short("tune_settext_set")
     a.label("tune_settext_tuning")
     a.call("tune_item_row")
-    a.raw("8B D4", "mov         edx,esp")
+    a.raw("50", "push        eax")
+    a.raw("8D 54 24 04", "lea         edx,[esp+4]")
     a.call("tune_text")
+    a.raw("58", "pop         eax")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("jle", "tune_settext_set")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("tune_cut_value")
     a.label("tune_settext_set")
     a.raw("8B C7", "mov         eax,edi")
     a.raw("8B D4", "mov         edx,esp")
@@ -8882,6 +8956,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("3B 83 " + _le(INFO_SHOWN), "cmp         eax,dword ptr [ebx+%08Xh]" % INFO_SHOWN)
     a.jcc_short("je", "tune_info_done")
     a.raw("89 83 " + _le(INFO_SHOWN), "mov         dword ptr [ebx+%08Xh],eax" % INFO_SHOWN)
+    a.call("tune_names")
+    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     a.call("tune_item_row")
     a.raw("B9 " + _le(TXT_TUNING_HIDDEN), "mov         ecx,%s" % _imm(TXT_TUNING_HIDDEN))
     a.raw("85 C0", "test        eax,eax")
@@ -8905,6 +8981,96 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call(STR_DTOR)
     a.raw("83 C4 1C", "add         esp,1Ch")
     a.label("tune_info_done")
+    a.raw("C3", "ret")
+
+    # The name labels of a detail page (behind its explanation), the selected row's in orange.
+    # esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
+    a.label("tune_names")
+    a.raw("53", "push        ebx")
+    a.raw("57", "push        edi")
+    a.raw("8B 8E 40 01 00 00", "mov         ecx,dword ptr [esi+00000140h]")
+    for n, (name, page) in enumerate((("kart", PAGE_KART), ("world", PAGE_WORLD), ("opp", PAGE_OPP))):
+        a.raw("BB " + _le(TUNE_LIMIT_ITEM[name] + 2), "mov         ebx,%s" % _imm(TUNE_LIMIT_ITEM[name] + 2))
+        a.raw("83 F9 %02X" % page, "cmp         ecx,%s" % _imm(page))
+        a.jcc_short("je" if n < 2 else "jne", "tune_names_go" if n < 2 else "tune_names_done")
+    a.label("tune_names_go")
+    a.raw("33 FF", "xor         edi,edi")
+    a.label("tune_names_next")
+    a.raw("8B C7", "mov         eax,edi")
+    a.call("tune_item_row")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("jle", "tune_names_done")
+    a.raw("81 EC 00 01 00 00", "sub         esp,100h")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("tune_text")
+    a.raw("8B C4", "mov         eax,esp")
+    a.label("tune_names_cut")
+    a.raw("80 38 00", "cmp         byte ptr [eax],0")
+    a.jcc_short("je", "tune_names_cut_done")
+    a.raw("80 38 3A", "cmp         byte ptr [eax],3Ah")
+    a.jcc_short("je", "tune_names_cut_done")
+    a.raw("40", "inc         eax")
+    a.jmp_short("tune_names_cut")
+    a.label("tune_names_cut_done")
+    a.raw("C6 00 00", "mov         byte ptr [eax],0")
+    a.raw("8B C4", "mov         eax,esp")
+    a.raw("50", "push        eax")
+    a.raw("B8 " + _le(TXT_TUNE_NAME), "mov         eax,%s" % _imm(TXT_TUNE_NAME))
+    a.raw("3B BE 48 01 00 00", "cmp         edi,dword ptr [esi+00000148h]")
+    a.jcc_short("jne", "tune_names_fmt")
+    a.raw("40", "inc         eax")
+    a.label("tune_names_fmt")
+    a.raw("50", "push        eax")
+    a.raw("8D 84 24 88 00 00 00", "lea         eax,[esp+00000088h]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("8D 04 3B", "lea         eax,[ebx+edi]")
+    a.raw("8D 94 24 80 00 00 00", "lea         edx,[esp+00000080h]")
+    a.call("item_setstr")
+    a.raw("81 C4 00 01 00 00", "add         esp,100h")
+    a.raw("47", "inc         edi")
+    a.jmp_short("tune_names_next")
+    a.label("tune_names_done")
+    a.raw("5F", "pop         edi")
+    a.raw("5B", "pop         ebx")
+    a.raw("C3", "ret")
+
+    # The settings page: when the selection moved, its name labels again (the selected one orange).
+    a.label("opt_update")
+    a.raw("60", "pushad")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    t_mov("ebx", GP_POINTER)
+    a.raw("85 DB", "test        ebx,ebx")
+    a.jcc_short("je", "opt_update_done")
+    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
+    a.raw("3B 83 " + _le(INFO_SHOWN), "cmp         eax,dword ptr [ebx+%08Xh]" % INFO_SHOWN)
+    a.jcc_short("je", "opt_update_done")
+    a.raw("89 83 " + _le(INFO_SHOWN), "mov         dword ptr [ebx+%08Xh],eax" % INFO_SHOWN)
+    a.call("opt_names")
+    a.label("opt_update_done")
+    a.raw("61", "popad")
+    a.jmp(PAGE_UPDATE_MAIN)
+
+    # The names of the settings page (labels 12..19). esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
+    a.label("opt_names")
+    a.raw("81 EC 00 01 00 00", "sub         esp,100h")
+    for k, item in enumerate(OPTIONS_NAMED):
+        a.raw("B8 " + _le(TXT_OPT_NAMES + k), "mov         eax,%s" % _imm(TXT_OPT_NAMES + k))
+        a.raw("83 BE 48 01 00 00 %02X" % item, "cmp         dword ptr [esi+00000148h],%s" % _imm(item))
+        a.jcc_short("jne", "opt_names_%d" % k)
+        a.raw("83 C0 08", "add         eax,8")
+        a.label("opt_names_%d" % k)
+        a.raw("50", "push        eax")
+        a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+        a.raw("50", "push        eax")
+        a.call("tune_printf")
+        a.raw("83 C4 08", "add         esp,8")
+        a.raw("B8 " + _le(OPTIONS_ITEM_NAMES + k), "mov         eax,%s" % _imm(OPTIONS_ITEM_NAMES + k))
+        a.raw("8B D4", "mov         edx,esp")
+        a.call("item_setstr")
+    a.raw("81 C4 00 01 00 00", "add         esp,100h")
     a.raw("C3", "ret")
 
     # Left / right on an arrow row. eax = row (0..9), edx = +1 or -1, esi = menu, ebp = tune_T.
@@ -8987,6 +9153,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B 81 40 01 00 00", "mov         eax,dword ptr [ecx+00000140h]")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_near("je", "main_update")
+    a.raw("83 F8 %02X" % PAGE_OPTIONS, "cmp         eax,%s" % _imm(PAGE_OPTIONS))
+    a.jcc_near("je", "opt_update")
     a.raw("83 F8 %02X" % PAGE_CH, "cmp         eax,%s" % _imm(PAGE_CH))
     a.jcc_near("je", "ch_update")
     a.raw("83 F8 %02X" % PAGE_CHL, "cmp         eax,%s" % _imm(PAGE_CHL))
@@ -9490,6 +9658,27 @@ def build_payload(base, factors, pulls, known=None, version=None):
     add_item(TXT_BACK_OPTIONS, OPTIONS_Y_BACK, ADD_BUTTON)
     drop_temp()
     a.raw("83 C4 1C", "add         esp,1Ch")
+    # two columns: the values right of the middle, the names as labels (filled in by opt_names)
+    x_values = struct.unpack("<I", struct.pack("<f", OPTIONS_X_VALUES))[0]
+    x_names = struct.unpack("<I", struct.pack("<f", OPTIONS_X_NAMES))[0]
+    a.raw("8B 8F 34 01 00 00", "mov         ecx,dword ptr [edi+00000134h]")
+    for item in OPTIONS_NAMED:
+        off = item * MENU_ITEM_SIZE + 0x24
+        a.raw("C7 81 %s %s" % (_le(off), _le(x_values)), "mov         dword ptr [ecx+%08Xh],%s" % (off, _imm(x_values)))
+    for item in OPTIONS_NAMED:
+        y = OPTIONS_Y[item] if item < len(OPTIONS_Y) else OPTIONS_Y_SWITCHES[item - OPTIONS_ITEM_UNLOCK]
+        a.raw("53", "push        ebx")
+        a.raw("68 " + _le(y), "push        %s" % _imm(y))
+        a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+        a.raw("50", "push        eax")
+        a.raw("8B CF", "mov         ecx,edi")
+        a.call(ADD_LABEL)
+        a.raw("59", "pop         ecx")
+        a.raw("8B 8F 38 01 00 00", "mov         ecx,dword ptr [edi+00000138h]")
+        a.raw("C7 41 %02X %s" % ((0x24 - MENU_ITEM_SIZE) & 0xFF, _le(x_names)),
+              "mov         dword ptr [ecx-%02Xh],%s" % (MENU_ITEM_SIZE - 0x24, _imm(x_names)))
+    a.call(GP_GET)
+    a.raw("83 88 %s FF" % _le(INFO_SHOWN), "or          dword ptr [eax+%08Xh],0FFFFFFFFh" % INFO_SHOWN)
     a.raw("53", "push        ebx")                                   # displaced
     a.raw("8D 8C 24 A0 01 00 00", "lea         ecx,[esp+000001A0h]")  # displaced
     a.jmp(0x004206F8)

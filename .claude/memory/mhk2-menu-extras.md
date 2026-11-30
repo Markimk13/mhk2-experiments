@@ -136,3 +136,24 @@ achievement for each item"; names from the user: the Moorhuhn wiki's German name
   happen with the player standing on the grid (the rocket flies along the path past it).
 - User additions (2026-11-30): highest average speed with its track; achievements for items, a
   race without wall hits, without using / being hit by items; win with Formel 1 or every preset.
+
+## Two columns on the settings and tuning pages (built 2026-11-30; user: "can we use the same layout for the tuning details page too? maybe also for the settings", then "yes")
+
+- **The arrows ◀ ▶ (and » «) sit around the item's text centred at its x**, so a value item keeps
+  centred text and moves with its x (float at item+24h, from the middle); only the names, plain
+  labels, use `<halign right>`. The selected item turns orange by itself; its name label is
+  recoloured by code (texts with `TXT_GROUP`'s orange).
+- **Tuning pages 1Fh, 20h, 21h:** rows are arrow items with the value only (`tune_cut_value`
+  cuts "Name: value" behind the first ": ", in `sub_build` and `tune_settext`), x +115; behind
+  the explanation one label per row (item `TUNE_LIMIT_ITEM[page] + 2 + row index`), x −425,
+  text 699 `<halign right>%s` / 700 orange; `tune_names` (called from `tune_info`, which runs
+  when the selection changes) fills them from `tune_text` cut at ':'. Test tools that read row
+  texts now see the value only; the names are the labels.
+- **Settings page 1:** the texts are value-only again (212 / 214 `%d %%` as in the stock game,
+  218..220, 177..186; 215 "Wählen"; restart note "(Neustart)", "(nach Neustart)" was too wide);
+  values x +155 (`OPTIONS_X_VALUES`), labels items 12..19 at x −410 (texts 701..708, orange
+  709..716). `opt_update` (page 1 in `page_update`) calls `opt_names` when the selection differs
+  from gp+INFO_SHOWN (the tuning pages' scratch dword; `options_items` sets it to −1).
+- Widths: "Verbesserte Gegner" and English "60 FPS driving physics" are the longest names (the
+  English one starts about 6 px from the left edge at x −410); "An (Neustart)" the widest value.
+- `.mod200` grew to 48 KB (0xC000) for this.
