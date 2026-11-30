@@ -39,6 +39,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | Range | User |
 | --- | --- |
 | 0x884D04..0x884FFF | test builds' slots (.data tail) |
+| 0x885080..0x88509F | held arrow keys (1.12): REP_FIRE, REP_INJ (tests), REP_T (4 floats), REP_COUNT |
 | 0x885100..0x8851DF | challenge block CH_DATA (1.12: +90h..+ACh saved challenges, +B0h..+DCh stats runtime RT_*, ST_POP_*) |
 | 0x885200..0x88521F | update check |
 | 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit, +0Ch laps per kart, +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
@@ -189,6 +190,25 @@ went full size before this was known; with the tag they could be scaled again.
   max(0, count-6), sel count-1).
 - Tests: `nav_test.py` (challenge page, settings, tuning page, achievements), `challenge_saved.py`
   part 5a.
+- **Lists as if all entries were visible** (user, same day: "just think of as they would not
+  scroll and all items would be visible ... one up key first lands on Zurück. a 2nd up key then
+  on the 35th entry"): up on the first entry is the game's own wrap to the last item; up with
+  the previous item the first button below the rows (achievements: Zurück, 8; saved: Spielen,
+  6) -> the last entry; down on Zurück -> the top. (The first version jumped from the first
+  entry straight to the last.)
+- **Held keys** (user: "when holding the arrow buttons, they should move on. what is a good
+  speed"; chosen 0.4 s, then 0.1 s): the keyboard device (vtable[8] = Read 0x45DB70) has a map of
+  held keys at +10h (fn 0x45FEF0(vk)), filled from the window's key messages (only GetKeyState for
+  the shift keys, 0x595534), and one of this frame's presses at +1Ch (cleared in 0x45FF30). The
+  device's Read for "menu up" etc. looks at the presses only (vk 26h, 28h, 25h, 27h), so holding
+  did nothing. `rep_update` (from `nav_first`, every menu frame, [esp+4] = the frame time) reads
+  the held map while GetActiveWindow() is not 0 (so a focus lost with a key down cannot repeat
+  forever), ORs REP_INJ, keeps REP_T per key, and sets REP_FIRE bits (REP_COUNT counts them).
+  `read_hook` (jump at 0x45C890, its five pushes displaced) returns fld1 for an arrow action
+  with its bit set; `nav_wrap` clears REP_FIRE behind the page input. Test builds read the
+  arrow keys through their stubs, not Read, so `nav_test.py` checks the timing through
+  REP_INJ / REP_COUNT (1.05 s held: 7 repeats; 0.3 s: none) and the rest of the regression the
+  hook's pass-through; the fld1 answer itself has no test of its own.
 
 ## Spacing (rule in CLAUDE.md, user 2026-11-30: "thats maybe worth a rule for the spacing")
 

@@ -1124,6 +1124,18 @@ STR_MENU_LEFT = 0x00596D4C     # "menu left"
 STR_MENU_RIGHT = 0x00596D40    # "menu right"
 STR_MENU_UP = 0x00596B44       # "menu up"
 STR_MENU_DOWN = 0x00596B38     # "menu down"
+# Held arrow keys repeat (1.12): after REP_DELAY seconds, then every REP_RATE seconds. Read from the
+# keyboard device's map of held keys (fn 0x45FEF0, the device whose Read is fn 0x45DB70), only while
+# the game's window is active; REP_INJ is for tests (bits like REP_FIRE). InputController::Read
+# (0x45C890) answers "pressed" for an action whose REP_FIRE bit is set in this frame.
+REP = 0x00885080
+REP_FIRE, REP_INJ, REP_T = REP, REP + 4, REP + 8      # REP_T: four floats, the time each key is held
+REP_COUNT = REP + 0x18          # the number of repeats so far (for tests)
+REP_KEYS = ((0x26, STR_MENU_UP), (0x28, STR_MENU_DOWN), (0x25, STR_MENU_LEFT), (0x27, STR_MENU_RIGHT))
+REP_DELAY, REP_RATE = 0.4, 0.1
+KB_READ, KB_HELD = 0x0045DB70, 0x0045FEF0
+IMP_ACTIVEWINDOW = 0x0059539C   # GetActiveWindow
+INPUT_READ_BODY = 0x0045C895
 STR_PHANTOM_FMT = 0x00595EF8   # "data\Phantom\phantom-%d-%02d.mhk2"
 STR_NEW_PHANTOM = 0x00595F3C   # "data\Phantom\new-phantom.mhk2"
 VERSION_STRING = 0x005C38B8    # "V1.0": the first bytes of every phantom header (writable)
@@ -6651,16 +6663,18 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("chl_update_up")
     a.raw("F7 C7 02 00 00 00", "test        edi,2")
     a.jcc_short("je", "chl_update_moved")
+    a.raw("83 F8 %02X" % CHL_ITEM_PLAY, "cmp         eax,%s" % _imm(CHL_ITEM_PLAY))
+    a.jcc_short("je", "chl_update_last")                   # up on the first button below the list: the last entry
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("jne", "chl_update_moved")
     t_mem("8B", 2, CHL_TOP, "mov         edx,dword ptr %s")
     a.raw("85 D2", "test        edx,edx")
-    a.jcc_short("je", "chl_update_last")
+    a.jcc_short("je", "chl_update_moved")                  # up on the first entry: the game's wrap to the last item
     a.raw("4A", "dec         edx")
     t_mem("89", 2, CHL_TOP, "mov         dword ptr %s,edx")
     t_mem("89", 2, CHL_SEL, "mov         dword ptr %s,edx")
     a.jmp_short("chl_update_reload")
-    a.label("chl_update_last")                          # up on the first one: the last one
+    a.label("chl_update_last")                          # the last entry
     a.raw("8D 41 FF", "lea         eax,[ecx-1]")
     t_mem("89", 0, CHL_SEL, "mov         dword ptr %s,eax")
     a.raw("83 E9 %02X" % CHL_ROWS, "sub         ecx,%s" % _imm(CHL_ROWS))
@@ -8165,16 +8179,18 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("ach_update_up")
     a.raw("F7 C7 02 00 00 00", "test        edi,2")
     a.jcc_short("je", "ach_update_moved")
+    a.raw("83 F8 %02X" % ACH_ITEM_BACK, "cmp         eax,%s" % _imm(ACH_ITEM_BACK))
+    a.jcc_short("je", "ach_update_last")                   # up on the first button below the list: the last entry
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("jne", "ach_update_moved")
     t_mem("8B", 2, ACH_TOP, "mov         edx,dword ptr %s")
     a.raw("85 D2", "test        edx,edx")
-    a.jcc_short("je", "ach_update_last")
+    a.jcc_short("je", "ach_update_moved")                  # up on the first entry: the game's wrap to the last item
     a.raw("4A", "dec         edx")
     t_mem("89", 2, ACH_TOP, "mov         dword ptr %s,edx")
     t_mem("89", 2, ACH_SEL, "mov         dword ptr %s,edx")
     a.jmp_short("ach_update_rebuild")
-    a.label("ach_update_last")                          # up on the first one: the last one
+    a.label("ach_update_last")                          # the last entry
     t_store(ACH_TOP, len(ACHIEVEMENTS) - ACH_ROWS)
     t_store(ACH_SEL, len(ACHIEVEMENTS) - 1)
     a.jmp_short("ach_update_rebuild")
@@ -9326,6 +9342,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     # page took the move itself (the lists of achievements and saved challenges).
     a.label("nav_first")                                  # in place of the call of the settings page's input
     a.raw("51", "push        ecx")                     # (0x4149B2), the first page input of Menu::Update
+    a.raw("FF 74 24 08", "push        dword ptr [esp+8]")       # the frame time
+    a.call("rep_update")
     a.call("nav_pre")
     a.raw("59", "pop         ecx")
     a.jmp(OPTIONS_UPDATE)
@@ -9347,7 +9365,98 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("nav_move")
     a.label("nav_wrap_done")
     t_store(NAV_PEND, 0)
+    t_store(REP_FIRE, 0)                                  # no repeat outside the menu's frame
     a.raw("61", "popad")
+    a.raw("C2 04 00", "ret         4")
+
+    # The held arrow keys ([esp+4] = the frame time): REP_FIRE gets the bit of each key that repeats
+    # in this frame. Keeps all registers.
+    a.label("rep_update")
+    a.raw("60", "pushad")
+    a.call("tune_base")
+    t_store(REP_FIRE, 0)
+    a.raw("33 F6", "xor         esi,esi")                 # the keyboard device
+    t_call_import(IMP_ACTIVEWINDOW)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "rep_update_keys")
+    a.call(INPUT_GET)
+    a.raw("8B 48 18", "mov         ecx,dword ptr [eax+18h]")
+    a.raw("8B 50 1C", "mov         edx,dword ptr [eax+1Ch]")
+    t_lea("edi", KB_READ)
+    a.label("rep_update_find")
+    a.raw("3B CA", "cmp         ecx,edx")
+    a.jcc_short("jae", "rep_update_keys")
+    a.raw("8B 01", "mov         eax,dword ptr [ecx]")
+    a.raw("8B 00", "mov         eax,dword ptr [eax]")
+    a.raw("39 78 20", "cmp         dword ptr [eax+20h],edi")
+    a.jcc_short("je", "rep_update_found")
+    a.raw("83 C1 04", "add         ecx,4")
+    a.jmp_short("rep_update_find")
+    a.label("rep_update_found")
+    a.raw("8B 31", "mov         esi,dword ptr [ecx]")
+    a.label("rep_update_keys")
+    t_mov("ebx", REP_INJ)
+    a.raw("85 F6", "test        esi,esi")
+    a.jcc_short("je", "rep_update_held")
+    for k, (vk, _) in enumerate(REP_KEYS):
+        a.raw("6A %02X" % vk, "push        %s" % _imm(vk))
+        a.raw("8B CE", "mov         ecx,esi")
+        a.call(KB_HELD)
+        a.raw("84 C0", "test        al,al")
+        a.jcc_short("je", "rep_update_up%d" % k)
+        a.raw("83 CB %02X" % (1 << k), "or          ebx,%s" % _imm(1 << k))
+        a.label("rep_update_up%d" % k)
+    a.label("rep_update_held")
+    for k in range(len(REP_KEYS)):
+        a.raw("F6 C3 %02X" % (1 << k), "test        bl,%s" % _imm(1 << k))
+        a.jcc_short("jne", "rep_update_on%d" % k)
+        t_store(REP_T + 4 * k, 0)
+        a.jmp_short("rep_update_next%d" % k)
+        a.label("rep_update_on%d" % k)
+        t_mem("D9", 0, REP_T + 4 * k, "fld         dword ptr %s")
+        a.raw("D8 44 24 24", "fadd        dword ptr [esp+24h]")
+        t_mem("D9", 2, REP_T + 4 * k, "fst         dword ptr %s")
+        t_mem("D8", 3, "rep_delay", "fcomp       dword ptr %s")
+        fpu_flags(0x01)
+        a.jcc_short("jne", "rep_update_next%d" % k)       # held shorter than REP_DELAY
+        t_mem("D9", 0, REP_T + 4 * k, "fld         dword ptr %s")
+        t_mem("D8", 4, "rep_rate", "fsub        dword ptr %s")
+        t_mem("D9", 3, REP_T + 4 * k, "fstp        dword ptr %s")
+        disp = tdisp(REP_FIRE)
+        a.raw("83 8D %s %02X" % (_le(disp), 1 << k), "or          dword ptr [ebp+%08Xh],%s" % (disp, _imm(1 << k)))
+        t_mem("FF", 0, REP_COUNT, "inc         dword ptr %s")
+        a.label("rep_update_next%d" % k)
+    a.raw("61", "popad")
+    a.raw("C2 04 00", "ret         4")
+
+    # InputController::Read (0x45C890; ecx = the controller, [esp+4] = the action): a menu arrow
+    # key that repeats in this frame (REP_FIRE) reads as pressed, the rest as the game reads it.
+    a.label("read_hook")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    t_mov("edx", REP_FIRE)
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("je", "read_hook_game")
+    a.raw("8B 44 24 08", "mov         eax,dword ptr [esp+8]")
+    a.raw("51", "push        ecx")
+    for k, (_, name) in enumerate(REP_KEYS):
+        t_lea("ecx", name)
+        a.raw("3B C1", "cmp         eax,ecx")
+        a.jcc_short("jne", "read_hook_not%d" % k)
+        a.raw("F6 C2 %02X" % (1 << k), "test        dl,%s" % _imm(1 << k))
+        a.jcc_short("jne", "read_hook_fire")
+        a.label("read_hook_not%d" % k)
+    a.raw("59", "pop         ecx")
+    a.label("read_hook_game")
+    a.raw("5D", "pop         ebp")
+    for h, t in (("51", "push        ecx"), ("53", "push        ebx"), ("55", "push        ebp"),
+                 ("56", "push        esi"), ("57", "push        edi")):
+        a.raw(h, t)                                       # displaced
+    a.jmp(INPUT_READ_BODY)
+    a.label("read_hook_fire")
+    a.raw("59", "pop         ecx")
+    a.raw("5D", "pop         ebp")
+    a.raw("D9 E8", "fld1")
     a.raw("C2 04 00", "ret         4")
 
     # NAV_PEND = -1 for "menu left", +1 for "menu right" while a button is selected, else 0.
@@ -10565,6 +10674,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     for label, value, what in (("pu_age", PU_AGE, "a PU_TAB entry is free again after"),
                                ("pu_sniper", PU_SNIPER_M, "Scharfschütze: metres the ball flew"),
                                ("pu_escape", PU_ESCAPE_M, "Entkommen: metres from player 1"),
+                               ("rep_delay", REP_DELAY, "held arrow keys: the first repeat after (s)"),
+                               ("rep_rate", REP_RATE, "held arrow keys: then every (s)"),
                                ("pu_xfield_s", PU_XFIELD_S, "Rückspiegel: seconds"),
                                ("pu_hole_s", PU_HOLE_S, "Volltreffer: seconds"),
                                ("pu_fake_m2", PU_FAKE_M ** 2, "Täuschung: square of the metres")):
@@ -10771,6 +10882,7 @@ def site_patches(labels):
     # tuning class: its own page between the class menu and the character menu, and the kart values
     retarget(0x0041E233, PAGE_SET, "class_selected", "engine menu: 'Tuning' opens the tuning page")
     retarget(0x00413E20, PAGE_BUILD_LAST, "page_build", "menu: builder of the tuning page")
+    jump(INPUT_READ, "51 53 55 56 57", "read_hook", "input: held menu arrow keys repeat")
     retarget(0x004149B2, OPTIONS_UPDATE, "nav_first", "menu: left / right on buttons, read before every page input")
     retarget(0x004149EA, PAGE_UPDATE_MAIN, "nav_wrap", "menu: input of the tuning page and the own presets, left / right on buttons")
     retarget(0x004149CC, RESULT_UPDATE, "result_update", "menu: the name page renames an own preset")

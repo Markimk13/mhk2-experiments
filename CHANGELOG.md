@@ -42,8 +42,11 @@ versions stay.
 - Menu: on a button, ← and → move the selection like ↑ and ↓. This helps where buttons stand
   side by side, for example *Zufall*, *Täglich* and *Gespeicherte*. On a line with ◀ ▶, they
   still change the value.
-- Menu: the lists *Erfolge* and *Gespeicherte* wrap. ↓ on *Zurück* goes to the first entry, ↑ on
-  the first entry goes to the last one.
+- Menu: hold an arrow key to move on. After 0.4 seconds, the selection moves 10 times per second.
+  On a line with ◀ ▶, the value changes the same way.
+- Menu: the lists *Erfolge* and *Gespeicherte* work as if all entries were visible. ↑ on the
+  first entry goes to *Zurück*, ↑ once more to the last entry. ↓ on *Zurück* goes to the first
+  entry.
 - Menu: *Einstellungen → Auflösung* (resolution) has the button *Wählen* (choose). While a change
   of *V1.1-Daten* waits for a restart, the line says *(Neustart)*.
 

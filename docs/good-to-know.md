@@ -41,7 +41,8 @@ Short answers about the patch. The pages of the features have more.
   medal times of the challenges come from races with the data of V1.0.
 
 - **Menu keys.** On a button, ← and → work like ↑ and ↓. On a line with ◀ ▶, they change the
-  value. The pause page keeps ← and → for its volumes only.
+  value. The pause page keeps ← and → for its volumes only. Hold an arrow key to move on: after
+  0.4 seconds, 10 steps per second.
 
 ## Not tested
 

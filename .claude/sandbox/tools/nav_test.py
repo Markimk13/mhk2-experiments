@@ -11,8 +11,10 @@ folder, puts the build's text-20.csv there, and restores the fixtures before and
 2. The settings page (1): left on "Wählen" (a button) moves to "Effekte" and leaves its volume;
    left on "Effekte" (an arrow item) still changes the volume and keeps the selection.
 3. The tuning page (1Dh): left on "Kart" moves to "Vorlage" and leaves the values.
-4. The page of achievements (25h): right / left move in the list; "menu up" on the first one
-   goes to the last one; "menu down" on "Zurück" starts the list from the top again.
+4. The page of achievements (25h): right / left move in the list, as if all entries were
+   visible: "menu up" on the first one goes to "Zurück", once more to the last one; "menu down"
+   on "Zurück" starts the list from the top again.
+5. Held keys repeat (REP_INJ, the test's held keys; REP_COUNT counts the repeats).
 """
 import os
 import shutil
@@ -112,8 +114,12 @@ def run(g, out):
     key(g, "left")
     check("... left: the second one", state() == (0, 1, 1), repr(state()))
     key(g, "up")
+    check("... 'menu up': the first one", state() == (0, 0, 0), repr(state()))
     key(g, "up")
-    check("... 'menu up' on the first one: the last one, at the bottom of the list",
+    check("... 'menu up' on the first one: 'Zurück' (as if all entries were visible)",
+          C.sel(g) == P.ACH_ITEM_BACK and g.u32(P.ACH_TOP) == 0, repr(state()))
+    key(g, "up")
+    check("... 'menu up' on 'Zurück': the last one, at the bottom of the list",
           state() == (n - P.ACH_ROWS, n - 1, P.ACH_ROWS - 1), repr(state()))
     g.shot(os.path.join(out, "ach_last.png"))
     key(g, "down")
@@ -121,11 +127,31 @@ def run(g, out):
     key(g, "down")
     check("... 'menu down' on 'Zurück': the first one, the list from its top", state() == (0, 0, 0), repr(state()))
     key(g, "left")
-    check("... left on the first one: the last one too", state() == (n - P.ACH_ROWS, n - 1, P.ACH_ROWS - 1),
-          repr(state()))
+    key(g, "left")
+    check("... left twice on the first one: 'Zurück', then the last one",
+          state() == (n - P.ACH_ROWS, n - 1, P.ACH_ROWS - 1), repr(state()))
     key(g, "right")
     key(g, "right")
     check("... right on the last one, then on 'Zurück': the first one", state() == (0, 0, 0), repr(state()))
+
+    # 5. held keys repeat: after REP_DELAY, then every REP_RATE (REP_INJ: the test's held keys)
+    count = lambda: g.u32(P.REP_COUNT)
+    c0 = count()
+    g.write(P.REP_INJ, struct.pack("<I", 2))               # "menu down" held
+    time.sleep(1.05)
+    g.write(P.REP_INJ, struct.pack("<I", 0))
+    time.sleep(0.2)
+    n1 = count() - c0
+    want = int((1.05 - P.REP_DELAY) / P.REP_RATE) + 1
+    check("a key held 1.05 s repeats about %d times (after %.1f s, then every %.1f s)" % (want, P.REP_DELAY, P.REP_RATE),
+          want - 1 <= n1 <= want + 1, "%d repeats" % n1)
+    check("... and its time is back at 0 once it is let go", struct.unpack("<f", g.read(P.REP_T + 4, 4))[0] == 0.0)
+    c1 = count()
+    g.write(P.REP_INJ, struct.pack("<I", 8))               # "menu right" held shorter than the delay
+    time.sleep(0.3)
+    g.write(P.REP_INJ, struct.pack("<I", 0))
+    time.sleep(0.2)
+    check("a key held 0.3 s does not repeat", count() == c1, "%d repeats" % (count() - c1))
     g.page(0)
     time.sleep(0.4)
 

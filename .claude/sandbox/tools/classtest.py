@@ -119,7 +119,23 @@ def plain(text):
 
 
 def items(g, raw=False):
-    """(type, y, text) of every menu item; raw=False joins the names of two-column pages (join_names)."""
+    """(type, y, text) of every menu item; raw=False joins the names of two-column pages (join_names).
+    Some pages (the championship page) are built anew in every frame, so a read can catch one half
+    built: the items are read until two reads in a row agree."""
+    last = None
+    for _ in range(10):
+        try:
+            now = items_once(g, raw)
+        except OSError:
+            now = None
+        if now is not None and now == last:
+            return now
+        last = now
+        time.sleep(0.03)
+    return items_once(g, raw)
+
+
+def items_once(g, raw=False):
     m = g.menu
     begin, end = struct.unpack("<II", g.read(m + 0x134, 8))
     n = (end - begin) // 0x54 if begin else 0
