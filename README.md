@@ -51,6 +51,16 @@ You need an installed **Moorhuhn Kart 2 XXL**. The patch does not contain the ga
 | `data\mhk2-01.dat` | The track data of the official V1.1 update. The game uses it only with the switch *V1.1-Daten* on. |
 | `tools\patch_200cc.py` | The patcher, for the [commands](#commands-build-the-exe-unlock-the-classes) below. It needs Python 3. |
 
+The patched game needs only three files:
+
+- `MHK2-XXL.exe` from the zip,
+- `data\MK2\text-20.csv` from the zip,
+- `data\mhk2-00.dat` from your game (144 MB). It holds the tracks, the karts and the game's own
+  texts.
+
+`data\mhk2-01.dat` is optional. It comes from the official V1.1 update of the game, and the zip
+has a copy. The game reads it only with the switch *V1.1-Daten* on.
+
 There are two zips with the same game file:
 
 - `…-de.zip` has the new menu texts in German.

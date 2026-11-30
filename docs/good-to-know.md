@@ -22,6 +22,9 @@ Short answers about the patch. The pages of the features have more.
   name. Two headings group the lines: *Ton und Bild* (sound and graphics) and *Spiel* (game). On
   the pause page, each volume is one line, and the items are lower. This makes room for the
   lines with the class and the values.
+- **Files the game needs.** The patched game runs with three files: `MHK2-XXL.exe`,
+  `data\MK2\text-20.csv` and `data\mhk2-00.dat`. The first two come from the zip, the third from
+  your game. `data\mhk2-01.dat` is optional (see the next point).
 - **V1.1 data.** The zip has `data\mhk2-01.dat`, the track data of the official V1.1 update. It
   changes walls and placed objects on seven tracks. The game uses it only with the switch
   *Einstellungen → V1.1-Daten* on. Restart the game after you change the switch. Until then, the
