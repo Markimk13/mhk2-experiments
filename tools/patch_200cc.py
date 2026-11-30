@@ -1125,15 +1125,17 @@ STR_MENU_RIGHT = 0x00596D40    # "menu right"
 STR_MENU_UP = 0x00596B44       # "menu up"
 STR_MENU_DOWN = 0x00596B38     # "menu down"
 # Held arrow keys repeat (1.12): after REP_DELAY seconds, then every REP_RATE seconds. Read from the
-# keyboard device's map of held keys (fn 0x45FEF0, the device whose Read is fn 0x45DB70), only while
-# the game's window is active; REP_INJ is for tests (bits like REP_FIRE). InputController::Read
+# keyboard's map of held keys (fn 0x45FEF0 on the object of fn 0x401A20), only while
+# the game's window is active; REP_INJ is for tests (bits like REP_FIRE; bit 31: read the keyboard
+# even while the window is not active). InputController::Read
 # (0x45C890) answers "pressed" for an action whose REP_FIRE bit is set in this frame.
 REP = 0x00885080
 REP_FIRE, REP_INJ, REP_T = REP, REP + 4, REP + 8      # REP_T: four floats, the time each key is held
 REP_COUNT = REP + 0x18          # the number of repeats so far (for tests)
 REP_KEYS = ((0x26, STR_MENU_UP), (0x28, STR_MENU_DOWN), (0x25, STR_MENU_LEFT), (0x27, STR_MENU_RIGHT))
 REP_DELAY, REP_RATE = 0.4, 0.1
-KB_READ, KB_HELD = 0x0045DB70, 0x0045FEF0
+KB_INSTANCE, KB_HELD = 0x00401A20, 0x0045FEF0   # the keyboard's key maps (singleton at 0x5E8534; the keyboard
+                                                 # device's Read 0x45DB70 takes it so), the held key
 IMP_ACTIVEWINDOW = 0x0059539C   # GetActiveWindow
 INPUT_READ_BODY = 0x0045C895
 STR_PHANTOM_FMT = 0x00595EF8   # "data\Phantom\phantom-%d-%02d.mhk2"
@@ -9376,24 +9378,15 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("tune_base")
     t_store(REP_FIRE, 0)
     a.raw("33 F6", "xor         esi,esi")                 # the keyboard device
+    t_mov("eax", REP_INJ)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("js", "rep_update_kb")                    # tests: read the keyboard even without the focus
     t_call_import(IMP_ACTIVEWINDOW)
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "rep_update_keys")
-    a.call(INPUT_GET)
-    a.raw("8B 48 18", "mov         ecx,dword ptr [eax+18h]")
-    a.raw("8B 50 1C", "mov         edx,dword ptr [eax+1Ch]")
-    t_lea("edi", KB_READ)
-    a.label("rep_update_find")
-    a.raw("3B CA", "cmp         ecx,edx")
-    a.jcc_short("jae", "rep_update_keys")
-    a.raw("8B 01", "mov         eax,dword ptr [ecx]")
-    a.raw("8B 00", "mov         eax,dword ptr [eax]")
-    a.raw("39 78 20", "cmp         dword ptr [eax+20h],edi")
-    a.jcc_short("je", "rep_update_found")
-    a.raw("83 C1 04", "add         ecx,4")
-    a.jmp_short("rep_update_find")
-    a.label("rep_update_found")
-    a.raw("8B 31", "mov         esi,dword ptr [ecx]")
+    a.label("rep_update_kb")
+    a.call(KB_INSTANCE)                                   # the keyboard's key maps (as the keyboard device's Read takes them)
+    a.raw("8B F0", "mov         esi,eax")
     a.label("rep_update_keys")
     t_mov("ebx", REP_INJ)
     a.raw("85 F6", "test        esi,esi")

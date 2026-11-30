@@ -331,8 +331,8 @@ and 7700 bytes of data in a new section, `.mod200`.
   up and down in their own input. They act as if all entries were visible: ↑ on the first entry
   goes to the page's last item (*Zurück*), ↑ on the first button below the list goes to the last
   entry, and ↓ on *Zurück* starts the list at its top.
-- **Held keys.** The keyboard device (the one whose Read is fn 0x45DB70) keeps a map of held
-  keys (fn 0x45FEF0). In each menu frame the patch adds the frame time to a timer per arrow key
+- **Held keys.** The keyboard object (fn 0x401A20, which the keyboard device's Read 0x45DB70
+  also takes) keeps a map of held keys (fn 0x45FEF0). In each menu frame the patch adds the frame time to a timer per arrow key
   while it is held and the game's window is active. At 0.4 s the key fires, then every 0.1 s.
   A hook at the start of `InputController::Read` (0x45C890) answers 1 for that action in that
   frame, so every reader takes it: `Menu::Navigate`, the lists and the ◀ ▶ items.

@@ -197,13 +197,18 @@ went full size before this was known; with the tag they could be scaled again.
   6) -> the last entry; down on Zurück -> the top. (The first version jumped from the first
   entry straight to the last.)
 - **Held keys** (user: "when holding the arrow buttons, they should move on. what is a good
-  speed"; chosen 0.4 s, then 0.1 s): the keyboard device (vtable[8] = Read 0x45DB70) has a map of
-  held keys at +10h (fn 0x45FEF0(vk)), filled from the window's key messages (only GetKeyState for
+  speed"; chosen 0.4 s, then 0.1 s): the keyboard object (singleton, fn 0x401A20 / 0x5E8534; the
+  keyboard device's Read 0x45DB70 takes it at 0x45DC0B) has a map of held keys at +10h
+  (fn 0x45FEF0(vk)), filled from the window's key messages (only GetKeyState for
   the shift keys, 0x595534), and one of this frame's presses at +1Ch (cleared in 0x45FF30). The
   device's Read for "menu up" etc. looks at the presses only (vk 26h, 28h, 25h, 27h), so holding
   did nothing. `rep_update` (from `nav_first`, every menu frame, [esp+4] = the frame time) reads
   the held map while GetActiveWindow() is not 0 (so a focus lost with a key down cannot repeat
   forever), ORs REP_INJ, keeps REP_T per key, and sets REP_FIRE bits (REP_COUNT counts them).
+  **Trap (1.12-pre17 crashed at the first menu frame, the user saw it):** pre17 called
+  0x45FEF0 on the keyboard *device* (found by its vtable) instead of this object; only the real
+  game ran that path, because test builds are never the active window. Since then REP_INJ bit 31
+  makes a test build read the real keyboard too (`nav_test.py`).
   `read_hook` (jump at 0x45C890, its five pushes displaced) returns fld1 for an arrow action
   with its bit set; `nav_wrap` clears REP_FIRE behind the page input. Test builds read the
   arrow keys through their stubs, not Read, so `nav_test.py` checks the timing through

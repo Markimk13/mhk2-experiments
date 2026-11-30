@@ -14,7 +14,8 @@ folder, puts the build's text-20.csv there, and restores the fixtures before and
 4. The page of achievements (25h): right / left move in the list, as if all entries were
    visible: "menu up" on the first one goes to "Zurück", once more to the last one; "menu down"
    on "Zurück" starts the list from the top again.
-5. Held keys repeat (REP_INJ, the test's held keys; REP_COUNT counts the repeats).
+5. Held keys repeat (REP_INJ, the test's held keys; REP_COUNT counts the repeats), and the real
+   keyboard's held keys are read without a crash (REP_INJ bit 31).
 """
 import os
 import shutil
@@ -152,6 +153,16 @@ def run(g, out):
     g.write(P.REP_INJ, struct.pack("<I", 0))
     time.sleep(0.2)
     check("a key held 0.3 s does not repeat", count() == c1, "%d repeats" % (count() - c1))
+    # the real keyboard's held keys (REP_INJ bit 31: also without the window's focus); no key is
+    # down, so nothing repeats; the game must keep running (1.12-pre17 crashed here: it read the
+    # key map from the keyboard device instead of the keyboard object)
+    c2 = count()
+    g.write(P.REP_INJ, struct.pack("<I", 0x80000000))
+    time.sleep(1.0)
+    g.write(P.REP_INJ, struct.pack("<I", 0))
+    time.sleep(0.2)
+    check("the real keyboard's held keys are read: the game runs on, no repeat (no key is down)",
+          g.menu_state() == P.PAGE_ACH and count() == c2, "page %02X, %d repeats" % (g.menu_state(), count() - c2))
     g.page(0)
     time.sleep(0.4)
 
