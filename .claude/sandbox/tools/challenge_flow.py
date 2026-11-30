@@ -379,9 +379,10 @@ def run(g, out, daily):
         check("a random challenge keeps its run as chal-current.mhk2 (1.12), no daily file",
               os.path.exists(os.path.join(T.PH, "chal-current.mhk2"))
               and not any(f.startswith("daily-") for f in os.listdir(T.PH)))
-    # 4b. "Rennen wiederholen": the same stretch from its start again; with medal times below any
-    # run, the result says "no medal" and gives the bronze time
-    g.write(P.CH_MEDALS, struct.pack("<3f", 0.1, 0.2, 0.3))
+    # 4b. "Rennen wiederholen": the same stretch from its start again. Daily: with medal times below
+    # any run, the result says "no medal" and gives the bronze time. Random: gold below the run,
+    # silver and bronze above it: "Silbermedaille!" with the gold time (1.12)
+    g.write(P.CH_MEDALS, struct.pack("<3f", 0.1, 0.2, 0.3) if daily else struct.pack("<3f", 0.1, 999.0, 999.5))
     n_restart = g.init_count()
     g.select(0)
     time.sleep(4.0)
@@ -410,8 +411,13 @@ def run(g, out, daily):
     texts = overlay_texts(g)
     print("-- result overlay, second run:", texts)
     g.shot(os.path.join(out, "4c_result_again.png"))
-    check("result overlay: 'Keine Medaille' with the bronze time", "Keine Medaille (Bronze: 00:00:30)" in texts, repr(texts))
-    check("no medal: no cheering (car state 4, 'RACE_failure')", state == 4, "state %s" % state)
+    if daily:
+        check("result overlay: 'Keine Medaille' with the bronze time", "Keine Medaille<br><color %s>Bronze:</color> 00:00:30" % P.CH_MEDAL_COLORS[2] in texts, repr(texts))
+        check("no medal: no cheering (car state 4, 'RACE_failure')", state == 4, "state %s" % state)
+    else:
+        check("result overlay: 'Silbermedaille!', below it the gold time in gold",
+              any(t.endswith("Silbermedaille!</color><br><color %s>Gold:</color> 00:00:10" % P.CH_MEDAL_COLORS[0]) for t in texts), repr(texts))
+        check("silver: the driver cheers (car state 3)", state == 3, "state %s" % state)
     if daily:
         run2 = f32(g, g.gp + P.PHANTOM_RUN + 0x58)
         best = f32(g, g.gp + P.DAILY_ENTRY + 8)

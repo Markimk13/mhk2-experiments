@@ -37,6 +37,8 @@ versions stay.
   side, and *Speichern* next to *Weiter*.
 - Menu: the pages *Einstellungen* (settings), *Kart*, *Welt* and *Gegner* show the names on the
   left and the values on the right. The name of the selected line turns orange too.
+- Challenges: with a silver or bronze medal, the result also shows the time of the next better
+  medal. → [Challenges](docs/challenges.md)
 - Menu: *Einstellungen → Auflösung* (resolution) has the button *Wählen* (choose). While a change
   of *V1.1-Daten* waits for a restart, the line says *(Neustart)*.
 

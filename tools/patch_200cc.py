@@ -583,7 +583,8 @@ TXT_CH_P_DRAW = 167
 # The result overlay in a challenge: "Deine Zeit: %s", then (daily) "Bestzeit: %s" or the green
 # "Neue Bestzeit!".
 TXT_CH_R_TIME, TXT_CH_R_BEST, TXT_CH_R_NEW = 168, 169, 170
-CH_R_Y = (270, 320, 370)
+CH_R_Y = (220, 270, 320)
+CH_R_Y_BEST2 = 382              # the best time's line below a two-line medal line (silver, bronze, none: the next medal's time)
 CH_R_NEW_COLOR = "<color 80 255 80 255>%s</color>"
 # Medals: the challenge page (171) and the pause page (172) show the three times; the result shows
 # the medal won (173..175, in this order) or "no medal" with the bronze time (176).
@@ -1003,7 +1004,8 @@ CAR_ANIM = 0x29C
 CAR_STATE = 0x2D0
 RACE_GET = 0x004017F0               # the race object; [+48h] = the places, one dword per car (0 = first)
 PAGE_HS, PAGE_STATS, PAGE_ACH = 0x16, 0x24, 0x25
-HS_ITEM_STATS, HS_ITEM_BACK, HS_Y_STATS, HS_Y_BACK = 3, 7, 410, 475
+HS_ITEM_STATS, HS_ITEM_BACK, HS_Y_STATS, HS_Y_BACK = 3, 7, 400, 475
+HS_ITEM_CHAMP, HS_Y_CHAMP = 2, 360   # "Meisterschaft" (stock 365): the three buttons 40 apart, "Statistik" clear of the line
 HS_ITEM_LINE, HS_Y_LINE = 5, 445     # the game's line under the buttons (420 crossed "Statistik")
 ST_Y0, ST_ROW_DY = 100, 26         # the stats page: rows of two columns (names right-aligned, values left)
 ST_BLOCKS = (6, 4, 4)               # rows per label pair (tune_printf takes at most 10 numbers)
@@ -1355,7 +1357,7 @@ TEXTS = {
         "medals": ("Gold", "Silber", "Bronze"),
         "volumes": ("Lautstärke Musik", "Lautstärke Effekte"),
         "ch_r_medals": ("Goldmedaille!", "Silbermedaille!", "Bronzemedaille!"),
-        "ch_r_none": "Keine Medaille (Bronze: %s)",
+        "ch_r_none": "Keine Medaille",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Kürbis", "Schneemann", "Schildkröte", "Hank"),
         "new_row": "Verbesserte Gegner", "new_short": "verbessert",
         "new_info": "Wie viele der sechs Computer-Karts fahren die<br>gelernte Linie? Sie bremsen vor Kurven und"
@@ -1465,7 +1467,7 @@ TEXTS = {
         "medals": ("Gold", "Silver", "Bronze"),
         "volumes": ("Music volume", "Effects volume"),
         "ch_r_medals": ("Gold medal!", "Silver medal!", "Bronze medal!"),
-        "ch_r_none": "No medal (bronze: %s)",
+        "ch_r_none": "No medal",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman", "Turtle", "Hank"),
         "new_row": "Improved opponents", "new_short": "improved",
         "new_info": "How many of the six computer karts drive the<br>learned line? They brake before corners and"
@@ -1602,9 +1604,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
             "<color %s>%s</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
         (TXT_CH_P_MEDALS, "<scale 0.5><br>%s</scale>" % ", ".join(
             "<color %s>%s:</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
-    ] + [(TXT_CH_R_GOLD + k, "<color %s>%s</color>" % (c, m))
-         for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["ch_r_medals"]))] + [
-        (TXT_CH_R_NONE, t["ch_r_none"]),
+    ] + [(TXT_CH_R_GOLD + k, (m if k == 3 else "<color %s>%s</color>" % (CH_MEDAL_COLORS[k], m))
+          + ("<br><color %s>%s:</color> %%s" % (CH_MEDAL_COLORS[k - 1], t["medals"][k - 1]) if k else ""))
+         for k, m in enumerate(t["ch_r_medals"] + (t["ch_r_none"],))] + [
         (TXT_PAUSE_MUSIC, ""), (TXT_PAUSE_MUSIC + 1, t["volumes"][0] + ": %d %%"),
         (TXT_PAUSE_MUSIC + 2, ""), (TXT_PAUSE_MUSIC + 3, t["volumes"][1] + ": %d %%"),
         (TXT_CH_P_RANDOM,"<scale 0.6>%s %s</scale>" % (TXT_GROUP % t["ch_p_random"], t["ch_p_seed"])),
@@ -1654,7 +1656,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
             + len(longest[TXT_CH_P_DRAW] % ("x" * 0x1F, 9999, 100, "x" * 0x1F))
             + len(longest[TXT_CH_P_MEDALS] % (("99:99:99",) * 3)) < PAUSE_FRAME - 0x180)
     assert len(longest[TXT_CH_MEDALS] % (("99:99:99",) * 3)) < 0x200
-    assert len(longest[TXT_CH_R_NONE] % "99:99:99") < 0x100
+    assert all(len(longest[n] % "99:99:99") < 0x100 for n in (TXT_CH_R_NONE, TXT_CH_R_GOLD + 1, TXT_CH_R_GOLD + 2))
     tags = ("<color %s>" % max(CH_MEDAL_COLORS, key=len), "</color>")      # ch_tags around a best time
     assert len(longest[TXT_CH_P_DAILY] % ((31, 12, 30000) + (tags[0], "99:99:99", tags[1]))) < 0x100
     assert all(len(longest[n] % (tags[0], "99:99:99", tags[1])) < 0x100 for n in (TXT_CH_BEST, TXT_CH_R_BEST, TXT_CH_BEST_ANY))
@@ -5504,8 +5506,11 @@ def build_payload(base, factors, pulls, known=None, version=None):
         a.raw("8B CC", "mov         ecx,esp")
         a.call(STR_DTOR)
 
-    def result_label(y):
-        a.raw("68 " + _le(y), "push        %s" % _imm(y))
+    def result_label(y):                 # y None: it is in edx
+        if y is None:
+            a.raw("52", "push        edx")
+        else:
+            a.raw("68 " + _le(y), "push        %s" % _imm(y))
         a.raw("8D 44 24 44", "lea         eax,[esp+44h]")
         a.raw("50", "push        eax")
         a.raw("8B CE", "mov         ecx,esi")
@@ -5582,7 +5587,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("81 EC 40 01 00 00", "sub         esp,140h")
     time_line(PHANTOM_RUN + 0x58, TXT_CH_R_TIME)
     result_label(CH_R_Y[0])
-    # the medal won (the texts TXT_CH_R_GOLD.. follow each other), or none with the bronze time
+    # the medal won (the texts TXT_CH_R_GOLD.. follow each other), or none; silver, bronze and none
+    # with the time of the next better medal
     a.raw("BF " + _le(TXT_CH_R_GOLD), "mov         edi,%s" % _imm(TXT_CH_R_GOLD))
     a.raw("D9 83 " + _le(PHANTOM_RUN + 0x58), "fld         dword ptr [ebx+%08Xh]" % (PHANTOM_RUN + 0x58))
     for k in range(3):
@@ -5591,7 +5597,9 @@ def build_payload(base, factors, pulls, known=None, version=None):
         a.jcc_short("jne", "ch_result_won")                                     # time <= medal
         a.raw("47", "inc         edi")
     a.raw("DD D8", "fstp        st(0)")
-    t_mem("FF", 6, CH_MEDALS + 8, "push        dword ptr %s")
+    a.label("ch_result_next")
+    disp = (tdisp(CH_MEDALS) - 4 * (TXT_CH_R_GOLD + 1)) & 0xFFFFFFFF      # the medal before edi's
+    a.raw("FF B4 BD " + _le(disp), "push        dword ptr [ebp+edi*4+%08Xh]" % disp)
     a.raw("8D 44 24 04", "lea         eax,[esp+4]")
     a.raw("50", "push        eax")
     a.raw("8B CE", "mov         ecx,esi")
@@ -5609,6 +5617,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jmp_short("ch_result_medal")
     a.label("ch_result_won")
     a.raw("DD D8", "fstp        st(0)")
+    a.raw("81 FF " + _le(TXT_CH_R_GOLD), "cmp         edi,%s" % _imm(TXT_CH_R_GOLD))
+    a.jcc_short("jne", "ch_result_next")
     a.raw("57", "push        edi")
     a.raw("8D 44 24 44", "lea         eax,[esp+44h]")
     a.raw("50", "push        eax")
@@ -5652,7 +5662,12 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B CC", "mov         ecx,esp")
     a.call(STR_DTOR)
     a.label("ch_result_line")
-    result_label(CH_R_Y[2])
+    a.raw("BA " + _le(CH_R_Y[2]), "mov         edx,%s" % _imm(CH_R_Y[2]))
+    a.raw("81 FF " + _le(TXT_CH_R_GOLD), "cmp         edi,%s" % _imm(TXT_CH_R_GOLD))
+    a.jcc_short("je", "ch_result_line_y")
+    a.raw("BA " + _le(CH_R_Y_BEST2), "mov         edx,%s" % _imm(CH_R_Y_BEST2))
+    a.label("ch_result_line_y")
+    result_label(None)
     a.label("ch_result_done")
     a.raw("81 C4 40 01 00 00", "add         esp,140h")
     a.raw("61", "popad")
@@ -7257,6 +7272,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("B8 " + _le(TXT_ST_BUTTON), "mov         eax,%s" % _imm(TXT_ST_BUTTON))
     a.call("st_item_text")
     a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
+    item_float(HS_ITEM_CHAMP, 0x28, HS_Y_CHAMP)
     item_float(HS_ITEM_STATS, 0x28, HS_Y_STATS)
     item_float(HS_ITEM_LINE, 0x28, HS_Y_LINE)
     a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))

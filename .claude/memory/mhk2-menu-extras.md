@@ -80,8 +80,10 @@ The rest is free. Check this table before taking memory for saved challenges or 
 - **Trophy page**: `trophy_build` (page_build, page 1Bh) counts a win once per race (RT_TROPHY,
   cleared by a new race); the game's own trophy code in SetPage clears the items after
   page_build, so the labels come from the hook at its end 0x4146CC (`trophy_end`).
-- **Pages**: 16h item 3 "Zurück" -> "Statistik" (y 410), the game's line item 5 420 -> 445 (at 420
-  it crossed "Statistik", the user saw it in pre4), a new "Zurück" item 7 (y 475);
+- **Pages**: 16h item 3 "Zurück" -> "Statistik" (y 400; item 2 "Meisterschaft" 365 -> 360, so the
+  three buttons are 40 apart and "Statistik" clears the line: the user found 410 "still too close"),
+  the game's line item 5 420 -> 445 (at 420 it crossed "Statistik", the user saw it in pre4), a new
+  "Zurück" item 7 (y 475);
   `hs_update` catches select on 3 and 7. Stats page 24h: two columns (user 2026-11-30, "too
   much text", centred lines): **the text tag `<halign left|right>` aligns to an edge that the
   item's x moves: left edge = x, right edge = 800 + x** (tags of the renderer at 0x5A01B8:
@@ -136,6 +138,18 @@ achievement for each item"; names from the user: the Moorhuhn wiki's German name
   happen with the player standing on the grid (the rocket flies along the path past it).
 - User additions (2026-11-30): highest average speed with its track; achievements for items, a
   race without wall hits, without using / being hit by items; win with Formel 1 or every preset.
+
+## Spacing (rule in CLAUDE.md, user 2026-11-30: "thats maybe worth a rule for the spacing")
+
+Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 units):
+- An item's y (item+28h) is the top of its text. A full-size text is about 28 units high; the
+  next line of a `<br>` text starts about 50 units lower. `<scale 0.6>` rows fit 26 apart (stats).
+- The game's own pages: buttons 40..45 apart (*Bestzeiten*: 320 / 365 stock); a line (type 2
+  item) about 20 units above the text below it and 20 below the text above it.
+- Cases the user caught: the *Bestzeiten* line at 420 crossed *Statistik* (410), then 445 was
+  "still too close" -> *Statistik* 400; the challenge result's two-line medal text ran into
+  *Bestzeit* and, on the result list, towards *Rennen wiederholen* (465) -> lines up by 50,
+  *Bestzeit* 60 below the medal line when that has two lines.
 
 ## Two columns on the settings and tuning pages (built 2026-11-30; user: "can we use the same layout for the tuning details page too? maybe also for the settings", then "yes")
 

@@ -300,6 +300,15 @@ stretch from them at the draw.
 - **Display**: page 22h, a line at CH_Y_LINES[2] (text 171, the best line moved to [3]); the
   pause page, a fourth line (text 172) behind track and driver; the result (texts 173..175 for
   gold..bronze, 176 "Keine Medaille (Bronze: %s)"), compared with fcom: time <= medal wins.
+  Since 1.12 (user: "when winning a silver/bronze medal, also show the next better medal's
+  time", then "show it in a separate line and color the Gold etc. also in the respective color",
+  "a little extra space above bestzeit") 174..176 end in "<br><color c>Gold:</color> %s" (Silber,
+  Bronze; 176 is "Keine Medaille" + the bronze line): `ch_result_lines` pushes
+  CH_MEDALS[text - 173 - 1] for 174..176 alike (`push [ebp+edi*4+disp]`). A label's y is its top
+  and a second line sits about 50 units lower, so the lines moved up (CH_R_Y 220 / 270 / 320; user:
+  "all texts a bit up, that they don't clash with the buttons below") and the best line goes to
+  CH_R_Y_BEST2 = 382 below a two-line medal text (the result list's buttons start near 465).
+  `challenge_flow.py --random` checks silver, the daily mode "Keine Medaille".
   Colours CH_MEDAL_COLORS (gold, silver grey, bronze).
 - **Pause page compacted for room**: texts 131/133 (volume headings) empty, 132/134 carry the name
   ("Lautstärke Musik: %d %%"); PAUSE_Y_NEW moves all seven items (data patches at 0x413E92 +

@@ -74,8 +74,8 @@ the pause page show them. The result page shows the medal that your time won:
 | Your time | The result page shows |
 | --- | --- |
 | Gold time or faster | *Goldmedaille!* (gold medal) |
-| Silver time or faster | *Silbermedaille!* (silver medal) |
-| Bronze time or faster | *Bronzemedaille!* (bronze medal) |
+| Silver time or faster | *Silbermedaille!* (silver medal) and the gold time |
+| Bronze time or faster | *Bronzemedaille!* (bronze medal) and the silver time |
 | Slower than bronze | *Keine Medaille* (no medal) and the bronze time |
 
 With a medal, your driver cheers at the finish. Without a medal, the game plays the sound of a

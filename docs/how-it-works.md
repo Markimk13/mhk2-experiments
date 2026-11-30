@@ -299,7 +299,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   one for 4 s with `HUD_DRAW_TEXT` at the x of the lap line and y 430 × the HUD's y scale. The
   trophy page adds the queue as labels at its end (hook 0x4146CC).
 - **Pages.** Page 16h (*Bestzeiten*) is built by the game. The patch turns its item 3
-  (*Zurück*) into *Statistik* at y 410, moves the game's line (item 5) to y 445 and adds *Zurück*
+  (*Zurück*) into *Statistik* at y 400 (and *Meisterschaft* to y 360), moves the game's line (item 5) to y 445 and adds *Zurück*
   again as item 7 at y 475. The stats page is 24h:
   three pairs of labels, the names with `<halign right>` at x −410, the values with
   `<halign left>` at x 410 (the item's x moves the edge that the text aligns to). The

@@ -62,6 +62,12 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
 - Patcher conventions: every patch site checks the original bytes; new code is position
   independent and may not overlap a relocation; every new instruction is compared with
   dumpbin's disassembly before the exe is used (how: [.claude/README.md](.claude/README.md)).
+- Menu layout (user, 2026-11-30, after text touched a line and buttons twice): text keeps clear
+  space to lines, buttons and other text, about as much as the game's own pages (≥ 20 units of
+  800 x 600 between a text and a line, buttons evenly spaced). A label's y is its top, and a text
+  with `<br>` grows downward. Check every changed page on a screenshot of a test build before
+  showing it, in each state that changes the height (one or two lines, German and English).
+  Numbers: [Menu extras](.claude/memory/mhk2-menu-extras.md), "Spacing".
 - Knowledge about this project belongs in `.claude/memory/` (plus a line below), not only in
   Claude's private memory, and reusable helper scripts in `.claude/sandbox/tools/`. Working
   files (builds to check, test results, pictures) go into `.claude/sandbox/` too, not into a
