@@ -303,7 +303,9 @@ and 7700 bytes of data in a new section, `.mod200`.
   *Scharfschütze* measures from the firing kart's position (the PU_TAB entry) to the ball's
   position (object + 10h) at the hit.
 - **Thresholds.** `st_table` holds achievement, field, threshold and type for the achievements
-  with a number. `st_check` runs after each frame and each finish.
+  with a number. *Alle Vorlagen* takes the number of preset bits from *Rakete* on (a field that
+  `st_check` counts each time). The page of achievements shows them in the order of a table
+  (`ach_order`); the bits keep their numbers. `st_check` runs after each frame and each finish.
 - **Popup.** An earned achievement sets its bit in a queue at 0x885220 (64 bits). `st_hud` draws the first
   one for 4 s with `HUD_DRAW_TEXT` at the x of the lap line and y 430 × the HUD's y scale. The
   trophy page adds the queue as labels at its end (hook 0x4146CC).

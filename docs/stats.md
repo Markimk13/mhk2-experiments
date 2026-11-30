@@ -70,7 +70,7 @@ and for a number like *1000 km* how far you are.
 | *Täuschung* (decoy) | Drop a *Fakebox* (fake item box) within 4 m of a real item box, and hit a kart with it. |
 | *Volltreffer* (bull's eye) | Throw a *Wurfloch* (hole) forwards, and catch a kart with it within 2.5 seconds. |
 | *Formel 1* | Win a race in the tuning class with the preset *Formel 1*. |
-| *Alle Vorlagen* (all presets) | Win a race with each of the 19 built-in presets of the tuning class. |
+| *Alle Vorlagen* (all presets) | Win a race with each of the 14 built-in presets of the tuning class from *Rakete* on. The presets *50 cc* to *250 cc* do not count. The page shows how many you have. |
 
 "Win a race" means first place in a race against computer karts: a single race or a race of a
 championship.

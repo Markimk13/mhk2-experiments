@@ -948,10 +948,10 @@ STATS_MAGIC = 0x32415453            # "STA2" (1.12-pre5: two dwords of achieveme
 ST_FIELDS = ("mark", "time f", "dist f", "top f", "avg f", "avg_track", "races", "opp_races", "wins", "places",
              "champs", "ch", "gold", "silver", "bronze", "nomedal", "streak", "lastday", "beststreak", "used",
              "records", "dgold", "dgold_day", "champ_bits", "preset_bits", "ach", "ach2", "hits", "crashes",
-             "hits_given")
+             "hits_given", "presets_n")
 ST = {name.split()[0]: STATS + 4 * k for k, name in enumerate(ST_FIELDS)}
 assert ST["ach2"] == ST["ach"] + 4                  # bt / bts take the achievements as one bit string
-assert ST["hits_given"] + 4 <= STATS + 0xB4
+assert ST["presets_n"] + 4 <= STATS + 0xB4
 # runtime, behind the saved challenges' block
 RT_LAST, RT_DIST, RT_TIME, RT_FLAGS, RT_HELD, RT_ANIM, RT_STATE, ST_POP_CUR, ST_POP_T, RT_CAR, RT_FREE, RT_TROPHY = (
     CH_DATA + 0xB0 + 4 * k for k in range(12))
@@ -1025,11 +1025,22 @@ ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or 
     ("km100", ("dist", 100000.0)), ("km1000", ("dist", 1000000.0)),
     ("gold", None), ("dgold10", ("dgold", 10)), ("week", ("beststreak", 7)), ("records10", ("records", 10)),
     ("tempo200", None), ("used100", ("used", 100)), ("clean", None), ("untouched", None), ("noitems", None),
-    ("f1", None), ("presets", None), ("marathon", ("time", 5 * 3600.0)), ("ch50", ("ch", 50)), ("perfect", None),
+    ("f1", None), ("presets", ("presets_n", 14)), ("marathon", ("time", 5 * 3600.0)), ("ch50", ("ch", 50)), ("perfect", None),
     ("allhit", None), ("lapshit", None), ("escape", None), ("sniper", None), ("xfield", None), ("fake", None),
     ("hole", None), ("shield", None), ("used1000", ("used", 1000)),
 )
 ACH = {key: k for k, (key, _) in enumerate(ACHIEVEMENTS)}
+# The page of achievements lists them in this order (the bits keep the order of ACHIEVEMENTS,
+# which only grows at its end, so saves keep what was earned)
+ACH_ORDER = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand", "kmh300", "kmh400", "kmh500", "km100",
+             "km1000", "gold", "dgold10", "week", "records10", "tempo200", "used100", "used1000", "clean",
+             "untouched", "noitems", "f1", "presets", "marathon", "ch50", "perfect", "allhit", "lapshit",
+             "shield", "escape", "sniper", "xfield", "fake", "hole")
+assert sorted(ACH_ORDER) == sorted(ACH)
+ACH_POS = {key: k for k, key in enumerate(ACH_ORDER)}
+PRESETS_OWN = [k for k, (name, _) in enumerate(TUNE_PRESETS) if not name.endswith(" cc")]   # Alle Vorlagen: no class
+PRESETS_OWN_MASK = sum(1 << k for k in PRESETS_OWN)
+assert len(PRESETS_OWN) == dict(ACHIEVEMENTS)["presets"][1]
 assert len(ACHIEVEMENTS) <= 64
 PRESET_F1 = [name for name, _ in TUNE_PRESETS].index("Formel 1")
 TXT_ACH_NAME0, TXT_ACH_DESC0 = 600, 640
@@ -1344,7 +1355,8 @@ TEXTS = {
                 ("Unberührbar", "Gewinne ein Rennen, ohne von einem Power-up getroffen zu werden."),
                 ("Ohne Hilfe", "Gewinne ein Rennen, ohne ein Power-up einzusetzen."),
                 ("Formel 1", "Gewinne ein Rennen in der Tuning-Klasse mit der Vorlage Formel 1."),
-                ("Alle Vorlagen", "Gewinne mit jeder der 19 Vorlagen ein Rennen."),
+                ("Alle Vorlagen", "Gewinne mit jeder der %d Vorlagen ab Rakete ein Rennen (nicht 50 cc bis 250 cc)."
+                 % len(PRESETS_OWN)),
                 ("Marathon", "Fahre insgesamt 5 Stunden."),
                 ("Herausforderer", "Fahre 50 Herausforderungen zu Ende."),
                 ("Perfektes Rennen", "Gewinne ein Rennen ohne Unfall und ohne Treffer."),
@@ -1458,7 +1470,8 @@ TEXTS = {
                 ("Untouchable", "Win a race without being hit by a power-up."),
                 ("No help", "Win a race without using a power-up."),
                 ("Formel 1", "Win a race in the tuning class with the preset Formel 1."),
-                ("All presets", "Win a race with each of the 19 presets."),
+                ("All presets", "Win a race with each of the %d presets from Rocket on (not 50 cc to 250 cc)."
+                 % len(PRESETS_OWN)),
                 ("Marathon", "Drive 5 hours in all."),
                 ("Challenger", "Finish 50 challenges."),
                 ("Perfect race", "Win a race without a crash and without a hit."),
@@ -6808,6 +6821,18 @@ def build_payload(base, factors, pulls, known=None, version=None):
     # The achievements with a threshold (st_table). ebx = GameParameters, ebp = tune_T. Keeps all.
     a.label("st_check")
     a.raw("60", "pushad")
+    a.raw("8B 83 " + _le(ST["preset_bits"]), "mov         eax,dword ptr [ebx+%08Xh]" % ST["preset_bits"])
+    a.raw("25 " + _le(PRESETS_OWN_MASK), "and         eax,%s" % _imm(PRESETS_OWN_MASK))
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("st_check_count")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "st_check_counted")
+    a.raw("8D 50 FF", "lea         edx,[eax-1]")
+    a.raw("23 C2", "and         eax,edx")
+    a.raw("41", "inc         ecx")
+    a.jmp_short("st_check_count")
+    a.label("st_check_counted")
+    a.raw("89 8B " + _le(ST["presets_n"]), "mov         dword ptr [ebx+%08Xh],ecx" % ST["presets_n"])
     t_lea("esi", "st_table")
     a.label("st_check_loop")
     a.raw("8B 06", "mov         eax,dword ptr [esi]")
@@ -7131,11 +7156,6 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_short("jne", "st_finish_presets")
     st_unlock_id("f1")
     a.label("st_finish_presets")
-    all_bits = (1 << len(TUNE_PRESETS)) - 1
-    a.raw("81 BB %s %s" % (_le(ST["preset_bits"]), _le(all_bits)),
-          "cmp         dword ptr [ebx+%08Xh],%s" % (ST["preset_bits"], _imm(all_bits)))
-    a.jcc_short("jne", "st_finish_done")
-    st_unlock_id("presets")
     a.label("st_finish_done")
     a.call("st_check")
     a.raw("61", "popad")
@@ -7943,6 +7963,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("ach_build_row")
     t_mem("8B", 0, ACH_TOP, "mov         eax,dword ptr %s")
     a.raw("03 C7", "add         eax,edi")
+    disp = tdisp("ach_order")
+    a.raw("0F B6 84 05 " + _le(disp), "movzx       eax,byte ptr [ebp+eax+%08Xh]" % disp)
     a.raw("50", "push        eax")
     a.raw("05 " + _le(TXT_ACH_NAME0), "add         eax,%s" % _imm(TXT_ACH_NAME0))
     a.raw("8D 54 24 04", "lea         edx,[esp+4]")
@@ -7978,11 +8000,13 @@ def build_payload(base, factors, pulls, known=None, version=None):
     # the one selected: its explanation and below it its state, in one label (a long explanation
     # takes two lines): earned, the progress towards its threshold, or nothing
     t_mem("8B", 0, ACH_SEL, "mov         eax,dword ptr %s")
+    a.raw("0F B6 84 05 " + _le(disp), "movzx       eax,byte ptr [ebp+eax+%08Xh]" % disp)
     a.raw("05 " + _le(TXT_ACH_DESC0), "add         eax,%s" % _imm(TXT_ACH_DESC0))
     a.raw("8B D4", "mov         edx,esp")
     a.call("ch_text")
     a.raw("8B F8", "mov         edi,eax")                 # the explanation (its std::string at [esp])
     t_mem("8B", 1, ACH_SEL, "mov         ecx,dword ptr %s")
+    a.raw("0F B6 8C 0D " + _le(disp), "movzx       ecx,byte ptr [ebp+ecx+%08Xh]" % disp)
     a.raw("0F A3 8B " + _le(ST["ach"]), "bt          dword ptr [ebx+%08Xh],ecx" % ST["ach"])
     a.jcc_short("jae", "ach_build_open")
     a.raw("B8 " + _le(TXT_ACH_DONE), "mov         eax,%s" % _imm(TXT_ACH_DONE))
@@ -10365,6 +10389,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
                                ("pu_fake_m2", PU_FAKE_M ** 2, "Täuschung: square of the metres")):
         a.label(label)
         a.data(struct.pack("<f", value), "float %g: %s" % (value, what))
+    a.label("ach_order")
+    a.data(bytes(ACH[key] for key in ACH_ORDER), "the page of achievements: the achievement of each position (ACH_ORDER)")
     a.label("ach_prog")
     tab = b""
     for key, thr in ACHIEVEMENTS:

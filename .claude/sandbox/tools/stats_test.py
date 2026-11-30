@@ -98,13 +98,13 @@ def run(g, out):
           and its[P.ACH_ITEM_BACK + 1][2] == "Gewinne eine Meisterschaft in 50 cc.", repr(its))
     F.show(g, "achievements page")
     g.shot(os.path.join(out, "3_achievements.png"))
-    for _ in range(P.ACH["km100"]):
+    for _ in range(P.ACH_POS["km100"]):
         g.write(C.NAV_INJ + 4, struct.pack("<f", 1.0))
         time.sleep(0.35)
     its = items(g)
-    top = P.ACH["km100"] - (P.ACH_ROWS - 1)
-    check("'menu down' %d times scrolls: '100 km' in the last row, its explanation and progress" % P.ACH["km100"],
-          (g.u32(P.ACH_TOP), g.u32(P.ACH_SEL), C.sel(g)) == (top, P.ACH["km100"], P.ACH_ROWS - 1)
+    top = P.ACH_POS["km100"] - (P.ACH_ROWS - 1)
+    check("'menu down' %d times scrolls: '100 km' in the last row, its explanation and progress" % P.ACH_POS["km100"],
+          (g.u32(P.ACH_TOP), g.u32(P.ACH_SEL), C.sel(g)) == (top, P.ACH_POS["km100"], P.ACH_ROWS - 1)
           and its[P.ACH_ROWS - 1][2] == "100 km" and "Fahre insgesamt 100 km.Stand: 0 von 100 km" in [s for _, _, s in its], repr(its))
     g.shot(os.path.join(out, "3a_achievements_scrolled.png"))
     for _ in range(P.ACH_ROWS):
@@ -112,6 +112,21 @@ def run(g, out):
         time.sleep(0.35)
     check("'menu up' on the first row scrolls back up", (g.u32(P.ACH_TOP), g.u32(P.ACH_SEL), C.sel(g)) == (top - 1, top - 1, 0),
           "%d %d %d" % (g.u32(P.ACH_TOP), g.u32(P.ACH_SEL), C.sel(g)))
+    for _ in range(P.ACH_POS["shield"] - (top - 1)):      # the list's order (1.12): ACH_ORDER
+        g.write(C.NAV_INJ + 4, struct.pack("<f", 1.0))
+        time.sleep(0.35)
+    its = items(g)
+    rows = [t for _, _, t in its[:P.ACH_ROWS]]
+    check("the list's order: 'Abgeprallt' right above 'Entkommen', 'Power-up-Meister' right below 'Power-up-Profi'",
+          rows[-1] == "Abgeprallt" and any(t.startswith("Lass eine Lenkrakete an deinem Schutzschild") for _, _, t in its)
+          and P.ACH_POS["escape"] == P.ACH_POS["shield"] + 1 and P.ACH_POS["used1000"] == P.ACH_POS["used100"] + 1,
+          repr(its))
+    for _ in range(P.ACH_POS["shield"] - P.ACH_POS["presets"]):
+        g.write(C.NAV_INJ, struct.pack("<f", 1.0))
+        time.sleep(0.35)
+    its = items(g)
+    check("'Alle Vorlagen' counts the %d presets that are no class: 'Stand: 0 von %d'" % (len(P.PRESETS_OWN), len(P.PRESETS_OWN)),
+          any(t.endswith("Stand: 0 von %d" % len(P.PRESETS_OWN)) for _, _, t in its), repr(its))
     back(g)
     check("'menu back': the stats page", g.menu_state() == P.PAGE_STATS)
     back(g)
@@ -169,6 +184,7 @@ def run(g, out):
           == (opp0 + 1, wins0 + 1, 1), "%d %d %d" % (st_i(g, "opp_races"), st_i(g, "wins"), st_i(g, "places")))
     check("'Formel 1' and 'Tempo 200 %'", has(g, "f1") and has(g, "tempo200"))
     check("the preset's bit", g.u32(g.gp + ST["preset_bits"]) >> P.PRESET_F1 & 1 == 1)
+    check("'Alle Vorlagen': 1 of %d presets (1.12)" % len(P.PRESETS_OWN), st_i(g, "presets_n") == 1, "%d" % st_i(g, "presets_n"))
     g.kill()
 
     # 4. the trophy page of a championship won in 150 cc

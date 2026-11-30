@@ -203,6 +203,14 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   29Ch = 24 and 274h = -1. *Abgeprallt* = a rocket's message to player 1 held off with
   274h = 3.
 - Two achievements appended (bits 33 shield, 34 used1000; 35 in all), so earned bits stay.
+- **List order** (user: "put abgeprallt above entkommen and power up meister below profi"):
+  `ACH_ORDER` / byte table `ach_order` maps a list position to the achievement; ACH_TOP / ACH_SEL
+  are positions, `ach_build` maps them (names, explanation, bit, `ach_prog`). Tests use `ACH_POS`.
+- **Alle Vorlagen** (user: "should just need those differing the default classes and have a
+  counter like 3 von 14"): ST field `presets_n` (after hits_given) = bits of `preset_bits` in
+  PRESETS_OWN_MASK (presets 5..18, the names without " cc"), counted at the start of `st_check`
+  (every frame, so old saves show their count at once); threshold ("presets_n", 14) in
+  ACHIEVEMENTS, so the page shows "Stand: n von 14".
 - **Page of achievements**: the explanation and the state are one label now ("%s<br>Erreicht!" /
   "%s<br>Stand: ..." in texts 693, 695..698; ACH_Y_STATE is gone): a long explanation wraps by
   itself (the renderer wraps a label) and the state follows it.
