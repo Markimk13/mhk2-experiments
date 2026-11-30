@@ -7,7 +7,8 @@ The test builds do not activate their window (prep_fps.py, no_activation). Shoul
 the game become the foreground window anyway, this script writes the handle of the window that
 was in the foreground before into the game's hand-back slot; the game then passes the foreground
 on itself, at its next frame (only the process that owns the foreground may do that).
-No code is put into the game's process.
+It also keeps the game's window behind the user's windows (to_back; MHK2_WINDOW_FRONT=1 turns
+that off). No code is put into the game's process.
 """
 import ctypes
 import ctypes.wintypes as wt
@@ -35,6 +36,10 @@ u32.IsWindowVisible.argtypes = [wt.HWND]
 u32.GetWindowLongW.argtypes = [wt.HWND, ctypes.c_int]
 u32.GetWindowRect.argtypes = [wt.HWND, ctypes.POINTER(wt.RECT)]
 u32.GetClassNameW.argtypes = [wt.HWND, wt.LPWSTR, ctypes.c_int]
+u32.SetWindowPos.argtypes = [wt.HWND, wt.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wt.UINT]
+
+HWND_BOTTOM = wt.HWND(1)
+BACK = os.environ.get("MHK2_WINDOW_FRONT") != "1"   # set it to 1 to watch a test game in front
 
 HANDBACK_VA = 0x00884F90            # the test build's hand-back slot (prep_fps.py)
 SHELL_CLASSES = ("Progman", "WorkerW", "Shell_TrayWnd")
@@ -68,6 +73,21 @@ def below(pid):
     return None
 
 
+def to_back(pid, fg):
+    """Put the game's visible windows that lie above the foreground window at the bottom of the
+    z-order. A window that is shown without activation still comes up on top of the others;
+    this sends it behind the user's windows (it keeps drawing, and optest.shot copies its own
+    surface, so screenshots still work). Only the z-order changes: no activation, no move."""
+    w = u32.GetTopWindow(None)
+    for _ in range(500):
+        if not w or w == fg:
+            return
+        nxt = u32.GetWindow(w, 2)                        # GW_HWNDNEXT, read before w moves
+        if owner(w) == pid and u32.IsWindowVisible(w) and not u32.GetWindowLongW(w, -20) & 0x8:   # not WS_EX_TOPMOST
+            u32.SetWindowPos(w, HWND_BOTTOM, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200)
+        w = nxt                                          # NOSIZE | NOMOVE | NOACTIVATE | NOOWNERZORDER
+
+
 def main():
     pid = int(sys.argv[1])
     h = k32.OpenProcess(ACCESS, False, pid)
@@ -80,6 +100,8 @@ def main():
         if not k32.GetExitCodeProcess(h, ctypes.byref(code)) or code.value != 259:
             break
         fg = u32.GetForegroundWindow()
+        if fg and owner(fg) != pid and BACK:
+            to_back(pid, fg)
         if fg and owner(fg) == pid:
             ok = last_other and u32.IsWindow(last_other) and owner(last_other) != pid
             target = last_other if ok else below(pid)
