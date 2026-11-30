@@ -13,7 +13,9 @@ Steps (pictures in <out dir>):
    entry each, the item becomes "Gespeichert".
 3. "Gespeicherte": the list page, newest first, six rows, "1 von 9", the newest entry drawn.
 4. "menu down" to the last row and once more scrolls the list; "menu up" on the first row
-   scrolls back. Each selected row draws its challenge (seed, day).
+   scrolls back. Each selected row draws its challenge (seed, day). Since 1.12 the list wraps:
+   up on the first entry goes to the last, down (or right) on "Zurück" to the first; right / left
+   go along the buttons.
 5. A saved entry with a best time shows it on the page; "Löschen" removes the entry and the
    phantom of a random one.
 6. "Seed eingeben": the name page takes a seed; "Weiter" draws that random challenge.
@@ -31,6 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import challenge_flow as F
 import classtest as C
+import optest as O
 import ghostlib as G
 import ghosttest as T
 
@@ -53,6 +56,12 @@ def entries():
 
 def nav(g, key):
     g.write(NAV_INJ + 4 * ("up", "down").index(key), struct.pack("<f", 1.0))
+    time.sleep(0.8)
+
+
+def side(g, key):
+    """'menu left' / 'menu right' (the test build's one-shot floats, optest.MENU_INJ)."""
+    g.write(O.MENU_INJ + 4 * O.KEYS[key], struct.pack("<f", 1.0))
     time.sleep(0.8)
 
 
@@ -156,6 +165,32 @@ def run(g, out):
         nav(g, "up")
     check("up to the first row and on: scrolled back to the top", g.u32(P.CHL_TOP) == 0 and g.u32(P.CHL_SEL) == 0
           and C.sel(g) == 0 and g.u32(P.CH_DAY) == day, "top %d sel %d" % (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL)))
+    # 5a. the list wraps (1.12): up on the first entry goes to the last one, down on "Zurück" to
+    # the first one; right goes along the buttons below the list
+    nav(g, "up")
+    check("up on the first entry: the last one (8 entries: top 2, row 5), drawn",
+          (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), C.sel(g)) == (2, 7, 5) and g.u32(P.CH_SEED0) == ent[0][1],   # (the list: newest first)
+          "top %d sel %d row %d" % (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), C.sel(g)))
+    nav(g, "down")
+    seen = [C.sel(g)]
+    for _ in range(3):
+        side(g, "right")
+        seen.append(C.sel(g))
+    check("down: Spielen; right: Löschen, Seed eingeben, Zurück", seen == [P.CHL_ITEM_PLAY, P.CHL_ITEM_DELETE,
+                                                                     P.CHL_ITEM_SEED, P.CHL_ITEM_BACK], repr(seen))
+    side(g, "right")
+    check("right on 'Zurück': the first entry, the list from its top",
+          (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), C.sel(g)) == (0, 0, 0) and g.u32(P.CH_SEED0) == ent[7][1],
+          "top %d sel %d row %d" % (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), C.sel(g)))
+    side(g, "left")
+    nav(g, "down")
+    check("left on the first entry: the last one; down: Spielen", C.sel(g) == P.CHL_ITEM_PLAY and g.u32(P.CHL_TOP) == 2)
+    for _ in range(3):
+        nav(g, "down")
+    nav(g, "down")
+    check("down on 'Zurück': the first entry, the list from its top",
+          (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), C.sel(g)) == (0, 0, 0), "top %d sel %d row %d"
+          % (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), C.sel(g)))
     # 6. a seed typed on the name page
     press(g, P.CHL_ITEM_SEED, wait=1.0)
     check("'Seed eingeben' opens the name page, flag 2", g.menu_state() == P.PAGE_NAME

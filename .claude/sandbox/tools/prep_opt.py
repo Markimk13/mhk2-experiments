@@ -31,16 +31,19 @@ def put(d, va, blob):
 def menu_hooks(d):
     # stay "active" when the window loses the focus (the stock frame loop idles then)
     P.patch(d, 0x004728F2, "C6 05 94 4F 5C 00 00", bytes.fromhex("C6 05 94 4F 5C 00 01"))
-    # command hook in front of the options updater (called every frame of the menu)
+    # command hook in front of the options updater (called every frame of the menu); the patch
+    # (1.12) may call its own routine there first (nav_first), so the hook goes on to the target
+    # that the call has now
+    target = 0x004149B7 + struct.unpack_from("<i", d, 0x004149B3 - BASE)[0]
     code = b"\xA1" + struct.pack("<I", CMD_VA) + b"\x85\xC0" + b"\x74\x13"
     code += b"\xC7\x05" + struct.pack("<I", CMD_VA) + b"\0\0\0\0"
     code += b"\x48\x51\x50"
     code += b"\xE8" + struct.pack("<i", 0x00413DD0 - (HOOK_VA + len(code) + 5))
     code += b"\x59"
     assert len(code) == 9 + 0x13, len(code)
-    code += b"\xE9" + struct.pack("<i", 0x0041F7B0 - (HOOK_VA + len(code) + 5))
+    code += b"\xE9" + struct.pack("<i", target - (HOOK_VA + len(code) + 5))
     put(d, HOOK_VA, code)
-    P.patch(d, 0x004149B2, (b"\xE8" + struct.pack("<i", 0x0041F7B0 - 0x004149B7)).hex(" "),
+    P.patch(d, 0x004149B2, (b"\xE8" + struct.pack("<i", target - 0x004149B7)).hex(" "),
             b"\xE8" + struct.pack("<i", HOOK_VA - 0x004149B7))
     for n, site in enumerate(SITES):
         va = MENU_STUBS + 0x20 * n

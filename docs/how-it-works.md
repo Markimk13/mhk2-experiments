@@ -317,6 +317,20 @@ and 7700 bytes of data in a new section, `.mod200`.
   achievements are page 25h: 8 rows at full size that scroll (the menu's » « fit only unscaled text), *Zurück*, the explanation and the progress.
   The texts are 600..632 (names), 640..672 (explanations) and 680..698.
 
+## Menu keys
+
+- **Left and right on buttons** (1.12). `Menu::Update` (fn 0x414930) calls the settings page's
+  input first (0x4149B2), then `Menu::UpdateMainPages` (0x4149EA). The patch reads "menu left" and
+  "menu right" in front of the first call, while a button (item type 1) is selected, on every page
+  but the pause pages and the name page. Behind the second call it moves the selection as
+  `Menu::Navigate` (fn 0x4117D0) does: it skips labels (type 0) and lines (type 2), wraps at the
+  ends and plays "MENU_preselect". The game's handlers act on left and right only for items with
+  arrows (type 3), so they ignore the key on a button. The pause pages are left out: their
+  handler (0x414D64) comes later and would change a volume on the item the move selected.
+- **Lists.** The pages of achievements (25h) and saved challenges (23h) take left and right as
+  up and down in their own input. ↓ on *Zurück* starts the list at its top, ↑ on the first entry
+  goes to the last one.
+
 ## Texts
 
 `text-20.csv` uses the game's own override mechanism: the game merges `text-NN.csv` over

@@ -966,6 +966,14 @@ RT_LAPMASK = HT + 0x0C              # 8 bytes, one per kart: the player's laps (
 MSL_HITOBJ = HT + 0x14              # the last rocket that reached the player (hit or blocked)
 RT_LAST_TYPE, RT_LAST_DIST, RT_LAST_DT = HT + 0x18, HT + 0x1C, HT + 0x20   # the player's last hit (for tests)
 ACH_TOP, ACH_SEL, ACH_PREV = HT + 0x24, HT + 0x28, HT + 0x2C          # the page of achievements
+# Left / right on a button (1.12): -1 / +1 read before the page's input (NAV_PEND), with the page and
+# item then; the move happens after it (nav_wrap), or in the lists' own input
+NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU = HT + 0x30, HT + 0x34, HT + 0x38, HT + 0x3C
+STR_MENU_PRESELECT = 0x0059562C   # "MENU_preselect": Menu::Navigate's sound of a move
+SOUND_GET, SOUND_START = 0x00401390, 0x00488CA0
+OPTIONS_UPDATE = 0x0041F7B0       # the settings page's input; Menu::Update calls it first (0x4149B2) in every frame
+NAV_NOT_PAGES = (0x0A, 0x0B, 0x13)   # no left / right on buttons: the pause pages (their volumes take left / right
+                                     # after Menu::UpdateMainPages, so a move there would also change one), the name page
 PU_TAB, PU_N, PU_SIZE = HT + 0x40, 12, 0x20
 assert PU_TAB + PU_N * PU_SIZE <= 0x00885400
 PU_MINE, PU_NEARBOX, PU_REAR, PU_RESET = 1, 2, 4, 8     # PU_TAB flags (+14h)
@@ -6576,6 +6584,23 @@ def build_payload(base, factors, pulls, known=None, version=None):
     # The list page's input (ecx = menu, [esp+4] = frame time). A row selected (keys or mouse)
     # draws its challenge and builds the page again; "menu down" on the last row and "menu up" on
     # the first scroll the list.
+    # A list page takes a pending left / right itself (after its Menu::Navigate): the move, and
+    # edi's bit for its own scrolling (bit 0 "down" for right, bit 1 "up" for left).
+    def list_side(prefix):
+        t_mem("8B", 0, NAV_PEND, "mov         eax,dword ptr %s")
+        a.raw("85 C0", "test        eax,eax")
+        a.jcc_short("je", prefix + "_noside")
+        t_store(NAV_PEND, 0)
+        a.raw("85 C0", "test        eax,eax")
+        a.jcc_short("jg", prefix + "_right")
+        a.raw("83 CF 02", "or          edi,2")
+        a.jmp_short(prefix + "_side")
+        a.label(prefix + "_right")
+        a.raw("83 CF 01", "or          edi,1")
+        a.label(prefix + "_side")
+        a.call("nav_move")
+        a.label(prefix + "_noside")
+
     a.label("chl_update")
     a.raw("53", "push        ebx")
     a.raw("56", "push        esi")
@@ -6598,6 +6623,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("FF 74 24 14", "push        dword ptr [esp+14h]")
     a.raw("8B CE", "mov         ecx,esi")
     a.call(MENU_NAVIGATE)
+    list_side("chl_update")
     t_lea("eax", STR_MENU_BACK)
     a.call("tune_pressed")
     a.jcc_near("je", "chl_update_back")
@@ -6607,6 +6633,12 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mem("8B", 0, CHL_PREV, "mov         eax,dword ptr %s")
     a.raw("F7 C7 01 00 00 00", "test        edi,1")
     a.jcc_short("je", "chl_update_up")
+    a.raw("83 F8 %02X" % CHL_ITEM_BACK, "cmp         eax,%s" % _imm(CHL_ITEM_BACK))
+    a.jcc_short("jne", "chl_update_notback")
+    t_store(CHL_TOP, 0)                                # down on "Zurück": the list from its top
+    t_store(CHL_SEL, 0)
+    a.jmp("chl_update_reload")
+    a.label("chl_update_notback")
     a.raw("83 F8 %02X" % (CHL_ROWS - 1), "cmp         eax,%s" % _imm(CHL_ROWS - 1))
     a.jcc_short("jne", "chl_update_up")
     t_mem("8B", 2, CHL_SEL, "mov         edx,dword ptr %s")
@@ -6623,10 +6655,19 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_short("jne", "chl_update_moved")
     t_mem("8B", 2, CHL_TOP, "mov         edx,dword ptr %s")
     a.raw("85 D2", "test        edx,edx")
-    a.jcc_short("je", "chl_update_moved")
+    a.jcc_short("je", "chl_update_last")
     a.raw("4A", "dec         edx")
     t_mem("89", 2, CHL_TOP, "mov         dword ptr %s,edx")
     t_mem("89", 2, CHL_SEL, "mov         dword ptr %s,edx")
+    a.jmp_short("chl_update_reload")
+    a.label("chl_update_last")                          # up on the first one: the last one
+    a.raw("8D 41 FF", "lea         eax,[ecx-1]")
+    t_mem("89", 0, CHL_SEL, "mov         dword ptr %s,eax")
+    a.raw("83 E9 %02X" % CHL_ROWS, "sub         ecx,%s" % _imm(CHL_ROWS))
+    a.jcc_short("jge", "chl_update_lasttop")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("chl_update_lasttop")
+    t_mem("89", 1, CHL_TOP, "mov         dword ptr %s,ecx")
     a.jmp_short("chl_update_reload")
     a.label("chl_update_moved")
     a.raw("8B 96 48 01 00 00", "mov         edx,dword ptr [esi+00000148h]")
@@ -8099,12 +8140,19 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("FF 74 24 14", "push        dword ptr [esp+14h]")
     a.raw("8B CE", "mov         ecx,esi")
     a.call(MENU_NAVIGATE)
+    list_side("ach_update")
     t_lea("eax", STR_MENU_BACK)
     a.call("tune_pressed")
     a.jcc_near("je", "ach_update_back")
     t_mem("8B", 0, ACH_PREV, "mov         eax,dword ptr %s")
     a.raw("F7 C7 01 00 00 00", "test        edi,1")
     a.jcc_short("je", "ach_update_up")
+    a.raw("83 F8 %02X" % ACH_ITEM_BACK, "cmp         eax,%s" % _imm(ACH_ITEM_BACK))
+    a.jcc_short("jne", "ach_update_notback")
+    t_store(ACH_TOP, 0)                                # down on "Zurück": the list from its top
+    t_store(ACH_SEL, 0)
+    a.jmp("ach_update_rebuild")
+    a.label("ach_update_notback")
     a.raw("83 F8 %02X" % (ACH_ROWS - 1), "cmp         eax,%s" % _imm(ACH_ROWS - 1))
     a.jcc_short("jne", "ach_update_up")
     t_mem("8B", 2, ACH_SEL, "mov         edx,dword ptr %s")
@@ -8121,10 +8169,14 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_short("jne", "ach_update_moved")
     t_mem("8B", 2, ACH_TOP, "mov         edx,dword ptr %s")
     a.raw("85 D2", "test        edx,edx")
-    a.jcc_short("je", "ach_update_moved")
+    a.jcc_short("je", "ach_update_last")
     a.raw("4A", "dec         edx")
     t_mem("89", 2, ACH_TOP, "mov         dword ptr %s,edx")
     t_mem("89", 2, ACH_SEL, "mov         dword ptr %s,edx")
+    a.jmp_short("ach_update_rebuild")
+    a.label("ach_update_last")                          # up on the first one: the last one
+    t_store(ACH_TOP, len(ACHIEVEMENTS) - ACH_ROWS)
+    t_store(ACH_SEL, len(ACHIEVEMENTS) - 1)
     a.jmp_short("ach_update_rebuild")
     a.label("ach_update_moved")
     a.raw("8B 96 48 01 00 00", "mov         edx,dword ptr [esi+00000148h]")
@@ -9266,6 +9318,133 @@ def build_payload(base, factors, pulls, known=None, version=None):
 
     def select_item(item):
         a.raw("C7 86 48 01 00 00 %s" % _le(item), "mov         dword ptr [esi+00000148h],%s" % _imm(item))
+
+    # In place of the call of Menu::UpdateMainPages (ecx = menu, [esp+4] = frame time): left / right
+    # on a button (item type 1) of any page but the name page is read first (nav_pre; the game's
+    # and the patch's handlers ignore it there); after the page's input the selection moves like
+    # up / down would move it (nav_move), unless the page or the item changed meanwhile or the
+    # page took the move itself (the lists of achievements and saved challenges).
+    a.label("nav_first")                                  # in place of the call of the settings page's input
+    a.raw("51", "push        ecx")                     # (0x4149B2), the first page input of Menu::Update
+    a.call("nav_pre")
+    a.raw("59", "pop         ecx")
+    a.jmp(OPTIONS_UPDATE)
+    a.label("nav_wrap")
+    a.raw("FF 74 24 04", "push        dword ptr [esp+4]")
+    a.call("page_update")
+    a.raw("60", "pushad")
+    a.call("tune_base")
+    t_mem("8B", 0, NAV_PEND, "mov         eax,dword ptr %s")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "nav_wrap_done")
+    t_mov("esi", NAV_MENU)
+    a.raw("8B 8E 40 01 00 00", "mov         ecx,dword ptr [esi+00000140h]")
+    t_mem("3B", 1, NAV_PAGE, "cmp         ecx,dword ptr %s")
+    a.jcc_short("jne", "nav_wrap_done")
+    a.raw("8B 8E 48 01 00 00", "mov         ecx,dword ptr [esi+00000148h]")
+    t_mem("3B", 1, NAV_ITEM, "cmp         ecx,dword ptr %s")
+    a.jcc_short("jne", "nav_wrap_done")
+    a.call("nav_move")
+    a.label("nav_wrap_done")
+    t_store(NAV_PEND, 0)
+    a.raw("61", "popad")
+    a.raw("C2 04 00", "ret         4")
+
+    # NAV_PEND = -1 for "menu left", +1 for "menu right" while a button is selected, else 0.
+    # ecx = menu. Keeps all registers.
+    a.label("nav_pre")
+    a.raw("60", "pushad")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    t_store(NAV_PEND, 0)
+    t_mem("89", 6, NAV_MENU, "mov         dword ptr %s,esi")
+    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("jl", "nav_pre_done")
+    a.raw("8B 96 34 01 00 00", "mov         edx,dword ptr [esi+00000134h]")
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("je", "nav_pre_done")
+    a.raw("6B C8 %02X" % MENU_ITEM_SIZE, "imul        ecx,eax,%s" % _imm(MENU_ITEM_SIZE))
+    a.raw("83 3C 11 01", "cmp         dword ptr [ecx+edx],1")
+    a.jcc_short("jne", "nav_pre_done")                    # no button: arrows (left / right change a value) or none
+    a.raw("8B 8E 40 01 00 00", "mov         ecx,dword ptr [esi+00000140h]")
+    for page in NAV_NOT_PAGES:
+        a.raw("83 F9 %02X" % page, "cmp         ecx,%s" % _imm(page))
+        a.jcc_short("je", "nav_pre_done")
+    t_mem("89", 1, NAV_PAGE, "mov         dword ptr %s,ecx")
+    t_mem("89", 0, NAV_ITEM, "mov         dword ptr %s,eax")
+    t_lea("eax", STR_MENU_LEFT)
+    a.call("tune_pressed")
+    a.raw("B9 FF FF FF FF", "mov         ecx,0FFFFFFFFh")
+    a.jcc_short("je", "nav_pre_set")
+    t_lea("eax", STR_MENU_RIGHT)
+    a.call("tune_pressed")
+    a.raw("B9 01 00 00 00", "mov         ecx,1")
+    a.jcc_short("jne", "nav_pre_done")
+    a.label("nav_pre_set")
+    t_mem("89", 1, NAV_PEND, "mov         dword ptr %s,ecx")
+    a.label("nav_pre_done")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # The selection of menu esi one item back (eax < 0) or on (eax > 0), as Menu::Navigate moves it:
+    # labels (type 0) and lines (type 2) are skipped, the ends wrap; with its sound. ebp = tune_T.
+    # Clobbers eax, ecx, edx.
+    a.label("nav_move")
+    a.raw("53", "push        ebx")
+    a.raw("57", "push        edi")
+    a.raw("8B F8", "mov         edi,eax")
+    a.raw("8B 86 38 01 00 00", "mov         eax,dword ptr [esi+00000138h]")
+    a.raw("2B 86 34 01 00 00", "sub         eax,dword ptr [esi+00000134h]")
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("B9 %s" % _le(MENU_ITEM_SIZE), "mov         ecx,%s" % _imm(MENU_ITEM_SIZE))
+    a.raw("F7 F1", "div         eax,ecx")
+    a.raw("8B D8", "mov         ebx,eax")                 # the number of items
+    a.raw("85 DB", "test        ebx,ebx")
+    a.jcc_short("je", "nav_move_done")
+    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
+    a.raw("8B CB", "mov         ecx,ebx")                 # at most once round
+    a.label("nav_move_next")
+    a.raw("85 FF", "test        edi,edi")
+    a.jcc_short("jl", "nav_move_back")
+    a.raw("40", "inc         eax")
+    a.raw("3B C3", "cmp         eax,ebx")
+    a.jcc_short("jl", "nav_move_type")
+    a.raw("33 C0", "xor         eax,eax")
+    a.jmp_short("nav_move_type")
+    a.label("nav_move_back")
+    a.raw("48", "dec         eax")
+    a.jcc_short("jge", "nav_move_type")
+    a.raw("8D 43 FF", "lea         eax,[ebx-1]")
+    a.label("nav_move_type")
+    a.raw("6B D0 %02X" % MENU_ITEM_SIZE, "imul        edx,eax,%s" % _imm(MENU_ITEM_SIZE))
+    a.raw("03 96 34 01 00 00", "add         edx,dword ptr [esi+00000134h]")
+    a.raw("8B 12", "mov         edx,dword ptr [edx]")
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("je", "nav_move_skip")
+    a.raw("83 FA 02", "cmp         edx,2")
+    a.jcc_short("jne", "nav_move_set")
+    a.label("nav_move_skip")
+    a.raw("49", "dec         ecx")
+    a.jcc_short("jne", "nav_move_next")
+    a.jmp_short("nav_move_done")
+    a.label("nav_move_set")
+    a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
+    a.raw("6A 01", "push        1")
+    t_lea("eax", STR_MENU_PRESELECT)
+    a.raw("50", "push        eax")
+    a.call(SOUND_GET)
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call(SOUND_START)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "nav_move_done")
+    a.raw("8B 10", "mov         edx,dword ptr [eax]")
+    a.raw("8B C8", "mov         ecx,eax")
+    a.raw("FF 52 28", "call        dword ptr [edx+28h]")
+    a.label("nav_move_done")
+    a.raw("5F", "pop         edi")
+    a.raw("5B", "pop         ebx")
+    a.raw("C3", "ret")
 
     a.label("page_update")
     a.raw("8B 81 40 01 00 00", "mov         eax,dword ptr [ecx+00000140h]")
@@ -10592,7 +10771,8 @@ def site_patches(labels):
     # tuning class: its own page between the class menu and the character menu, and the kart values
     retarget(0x0041E233, PAGE_SET, "class_selected", "engine menu: 'Tuning' opens the tuning page")
     retarget(0x00413E20, PAGE_BUILD_LAST, "page_build", "menu: builder of the tuning page")
-    retarget(0x004149EA, PAGE_UPDATE_MAIN, "page_update", "menu: input of the tuning page and the own presets")
+    retarget(0x004149B2, OPTIONS_UPDATE, "nav_first", "menu: left / right on buttons, read before every page input")
+    retarget(0x004149EA, PAGE_UPDATE_MAIN, "nav_wrap", "menu: input of the tuning page and the own presets, left / right on buttons")
     retarget(0x004149CC, RESULT_UPDATE, "result_update", "menu: the name page renames an own preset")
     retarget(0x00437772, CAR_REBUILD, "tune_apply", "kart values of the tuning class")
     retarget(0x00409048, PHYS_INIT, "world_gravity", "race start: gravity of the tuning class")

@@ -39,6 +39,11 @@ versions stay.
   left and the values on the right. The name of the selected line turns orange too.
 - Challenges: with a silver or bronze medal, the result also shows the time of the next better
   medal. → [Challenges](docs/challenges.md)
+- Menu: on a button, ← and → move the selection like ↑ and ↓. This helps where buttons stand
+  side by side, for example *Zufall*, *Täglich* and *Gespeicherte*. On a line with ◀ ▶, they
+  still change the value.
+- Menu: the lists *Erfolge* and *Gespeicherte* wrap. ↓ on *Zurück* goes to the first entry, ↑ on
+  the first entry goes to the last one.
 - Menu: *Einstellungen → Auflösung* (resolution) has the button *Wählen* (choose). While a change
   of *V1.1-Daten* waits for a restart, the line says *(Neustart)*.
 

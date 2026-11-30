@@ -41,7 +41,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x884D04..0x884FFF | test builds' slots (.data tail) |
 | 0x885100..0x8851DF | challenge block CH_DATA (1.12: +90h..+ACh saved challenges, +B0h..+DCh stats runtime RT_*, ST_POP_*) |
 | 0x885200..0x88521F | update check |
-| 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit, +0Ch laps per kart, +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +40h PU_TAB (12 x 20h) |
+| 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit, +0Ch laps per kart, +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
 | 0x885404 | hide_faces counter (tests) |
 | 0x885500..0x885FFF | update check: GitHub's answer (used once at startup) |
 
@@ -163,6 +163,32 @@ the tag, the first `<marker>` becomes "&gt;" and the next one "&lt;". Unselected
 tag as nothing. So a scaled button gets markers of its own size: `<scale 0.6><marker> %s
 <marker></scale>` (saved challenges' rows, the main menu's update button). The achievement rows
 went full size before this was known; with the tag they could be scaled again.
+
+## Left / right on buttons, wrapping lists (built 2026-11-30; user: "when selecting buttons, right does the same as bottom. and left the same as up ... the scroll list should restart at the 1st element ... going up after opening the page: it should jump to last")
+
+- **Order in Menu::Update (fn 0x414930)**: 0x4149B2 call 0x41F7B0 (settings page input, every
+  frame), 0x4149CC call 0x421970, 0x4149EA call 0x41D400 (UpdateMainPages, retargeted to the
+  patch since 1.6). `nav_first` (in place of 0x4149B2) runs `nav_pre`: with a button (type 1)
+  selected and the page not 0Ah / 0Bh (pause) / 13h (name), "menu left" / "menu right" ->
+  NAV_PEND -1 / +1, with NAV_PAGE / NAV_ITEM / NAV_MENU. `nav_wrap` (in place of 0x4149EA) calls
+  `page_update`, then moves the selection (`nav_move`, like Navigate: skips types 0 and 2, wraps,
+  sound "MENU_preselect" 0x59562C) if page and item are unchanged.
+- **Why after**: every game handler of left / right (0x41DC53 page 6, 0x41E084 page 7, 0x41E66B
+  championship, 0x41EE5B / 0x41F17E browsers, 0x41FD4D settings, 0x414D64 pause) acts only on
+  type 3 items (checked with a page scan); moving before them would hand the key to the item the
+  move selected. The pause handler 0x414D64 runs after 0x4149EA, hence no pause pages. 0x45DB70
+  only binds keys.
+- **Test builds**: `prep_opt.py`'s command hook also sits at 0x4149B2; since 1.12 it chains to
+  whatever the call targets (nav_first). The injected left / right (MENU_INJ) are one-shot, so
+  `nav_pre`'s `tune_pressed` takes them first in a test build. Navigate's own up / down call sites
+  (0x411835, 0x4118E8) belong to the test builds (NAV_INJ), so the patch does not touch them.
+- **Lists**: `ach_update` / `chl_update` take NAV_PEND after their Menu::Navigate (`list_side`:
+  the move and the down / up bit for their scrolling) and clear it, so nav_wrap does not move
+  again. Down with the previous item "Zurück" -> top 0, sel 0 (rebuild / reload); up on the
+  first row at top 0 -> the last entry (achievements: top N-8, sel N-1; saved: top
+  max(0, count-6), sel count-1).
+- Tests: `nav_test.py` (challenge page, settings, tuning page, achievements), `challenge_saved.py`
+  part 5a.
 
 ## Spacing (rule in CLAUDE.md, user 2026-11-30: "thats maybe worth a rule for the spacing")
 

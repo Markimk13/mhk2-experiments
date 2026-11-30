@@ -40,6 +40,9 @@ Short answers about the patch. The pages of the features have more.
 - **V1.1 data and records.** With *V1.1-Daten* on, new phantom files start with `V1.1`. The
   medal times of the challenges come from races with the data of V1.0.
 
+- **Menu keys.** On a button, ← and → work like ↑ and ↓. On a line with ◀ ▶, they change the
+  value. The pause page keeps ← and → for its volumes only.
+
 ## Not tested
 
 - Two-player games in the new classes, or with the switch *60-FPS-Fahrphysik* on.
