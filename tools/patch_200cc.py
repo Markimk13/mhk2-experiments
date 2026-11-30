@@ -632,7 +632,10 @@ CH_MIN_TOP_PRESET = "150 cc"
 # without; four other draws on Insel took 1.03 .. 1.29, so it is the set on the track, not Insel.
 # A top speed cap tried before (no medal faster than 93 / 82 / 72 % of the top speed) decided 88 %
 # of the medals and missed by far: the user averaged 57 .. 115 % of the top speed.
-CH_MEDAL_FACTORS = (0.95, 1.05, 1.2)
+# 0.95 / 1.05 / 1.2 until 2026-12-01 (user: "could be a little bit harder"): the 7 saved challenges
+# with a best time then took 0.77 .. 0.93 (5 gold) and 1.55 / 1.58 (seeds 2 and 5, none). With
+# 0.90 / 1.00 / 1.12: 2 gold, 3 silver, 2 none.
+CH_MEDAL_FACTORS = (0.90, 1.00, 1.12)
 # A medal of n hundredths is stored as (n + 0.99) / 100: the game's time text cuts the hundredths,
 # so the medal shows n (and not n - 1 for a float a hair below), and a run wins it exactly when its
 # own time shows n or less.

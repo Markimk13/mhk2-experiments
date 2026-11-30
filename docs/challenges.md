@@ -154,12 +154,13 @@ these races, it knows:
 - the time that the standing start costs with each set (0 to 3 seconds),
 - a factor for each driver (within 2 %).
 
-The computer karts' time is the sum of these for the drawn stretch. Gold is 0.95 of it, silver
-1.05 and bronze 1.2.
+The computer karts' time is the sum of these for the drawn stretch. Gold is 0.90 of it, silver
+1.00 and bronze 1.12.
 
-These factors come from the best runs of one player in 14 challenges, all with the power can. The
-best run took 0.88 to 1.38 of the computer karts' time, 1.07 in the middle. This leaves out the
-two challenges with a set that the draw now skips.
+These factors come from the best runs of one player, all with the power can. In 14 challenges,
+the best run took 0.88 to 1.38 of the computer karts' time, 1.07 in the middle. With more
+practice, the best runs of 7 saved challenges took 0.77 to 0.93, so the medals became harder in
+1.12 (they were 0.95, 1.05 and 1.2).
 
 The draw skips 53 of the 512 pairs of set and track, about one in ten:
 

@@ -39,6 +39,9 @@ versions stay.
   left and the values on the right. The name of the selected line turns orange too.
 - Challenges: with a silver or bronze medal, the result also shows the time of the next better
   medal. → [Challenges](docs/challenges.md)
+- Challenges: the medals are harder. Gold needs 10 % less than the computer karts' time
+  (was 5 %), silver their time (was 5 % more), bronze 12 % more (was 20 %). A best time keeps its
+  run, but it can now show a lower medal. → [Challenges](docs/challenges.md#medals)
 - Menu: on a button, ← and → move the selection like ↑ and ↓. This helps where buttons stand
   side by side, for example *Zufall*, *Täglich* and *Gespeicherte*. On a line with ◀ ▶, they
   still change the value.
