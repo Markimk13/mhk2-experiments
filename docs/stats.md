@@ -3,8 +3,8 @@
 # Stats and achievements
 
 The game counts your races: race time, distance, top speed, wins, medals and more. It also has
-26 achievements, from a championship win in 50 cc to 500 km/h. When you earn one in a race, a
-line at the bottom left tells you.
+33 achievements, from a championship win in 50 cc to 500 km/h and hits with power-ups. When you
+earn one in a race, a line at the bottom left tells you.
 
 ## Where to find it
 
@@ -15,7 +15,7 @@ the list of achievements. You need nothing to unlock it.
 
 ## The stats
 
-The page *Statistik* shows these numbers:
+The page *Statistik* shows these numbers, the names on the left and your numbers on the right:
 
 | Line | What it counts |
 | --- | --- |
@@ -24,18 +24,21 @@ The page *Statistik* shows these numbers:
 | *Höchstgeschwindigkeit* (top speed) | Your highest speed over the ground, power-ups included |
 | *Bester Schnitt* (best average) | Your highest average speed in a whole race, with the track |
 | *Rennen* (races) | Every race that you finished, and how many of them were against computer karts |
-| *Siege, mittlerer Platz* (wins, mean place) | Your first places and your mean place in races against computer karts |
-| *Meisterschaften gewonnen* (championships won) | Your championship wins in all classes |
-| *Neue Bestzeiten im Zeitfahren* (new time trial records) | Each time trial run that beat the phantom of its track |
-| *Herausforderungen* (challenges) | Your finished challenges, and how many won gold, silver, bronze or no medal |
+| *Siege* (wins) | Your first places in races against computer karts |
+| *Mittlerer Platz* (mean place) | Your mean place in races against computer karts |
+| *Meisterschaften* (championships) | Your championship wins in all classes |
+| *Neue Bestzeiten* (new records) | Each time trial run that beat the phantom of its track |
+| *Herausforderungen* (challenges) | Your finished challenges. The coloured numbers are gold, silver and bronze. |
 | *Tägliche Serie* (daily streak) | The days in a row with a daily challenge, now and at most |
-| *Power-ups* | The power-ups that you used, and how often a power-up stopped your kart |
+| *Power-ups* | The power-ups that you used, and how often they hit another kart |
+| *Von Power-ups getroffen* (hit by power-ups) | How often a power-up stopped your kart |
 | *Unfälle* (crashes) | How often your kart crashed into something |
 
 ## The achievements
 
-The page *Erfolge* lists all 26. An earned achievement has its name in gold. The others are
-grey.
+The page *Erfolge* lists all 33, eight at a time. An earned achievement has its name in gold. The
+others are grey. Press ↑ and ↓ to scroll. Below the list you see how to earn the selected one,
+and for a number like *1000 km* how far you are.
 
 ![achievements page](../screenshots/22-achievements.png)
 
@@ -57,6 +60,13 @@ grey.
 | *Unberührbar* (untouchable) | Win a race without a power-up that stops your kart. |
 | *Ohne Hilfe* (no help) | Win a race without using a power-up. |
 | *Perfektes Rennen* (perfect race) | Win a race without a crash and without a power-up that stops your kart. |
+| *Jeder kriegt was* (something for everyone) | Hit every other kart with a power-up in one race. |
+| *Erzfeind* (arch enemy) | Hit the same kart in each of the three laps of a race. |
+| *Entkommen* (escaped) | A *Lenkrakete* (homing rocket) has locked onto you. Escape it without a reset. |
+| *Scharfschütze* (sniper) | Hit a kart with a *Glibberkugel* (slime ball) while it is at least 100 m away from you. |
+| *Rückspiegel* (rear mirror) | Hit the kart right behind you with the *X-Feld* (X field): within 1 second after you drop it. |
+| *Täuschung* (decoy) | Drop a *Fakebox* (fake item box) within 4 m of a real item box, and hit a kart with it. |
+| *Volltreffer* (bull's eye) | Throw a *Wurfloch* (hole) forwards, and catch a kart with it within 2.5 seconds. |
 | *Formel 1* | Win a race in the tuning class with the preset *Formel 1*. |
 | *Alle Vorlagen* (all presets) | Win a race with each of the 19 built-in presets of the tuning class. |
 
@@ -75,8 +85,12 @@ left for 4 seconds. A championship win shows the line on the trophy page.
 - The game saves the stats in `settings.dat` when a race starts and when you quit the game. A
   crash of the game loses the stats of the races since the last save.
 - The stats start with this version of the patch. Earlier races do not count.
-- *Power-up-Profi* counts every power-up that you used. The game does not show who fired a
-  power-up that stopped another kart, so hits on other karts do not count.
+- *Power-up-Profi* counts every power-up that you used, hits or not.
+- A hit counts only when the power-up stops the kart. The *Blaulicht* (blue light) and the
+  *Schutzschild* (shield) protect a kart, and so does a reset.
+- A *Glibberkugel* flies about 27 m and then lies on the road for 20 seconds. *Scharfschütze*
+  therefore needs a kart that drives into it far away from you.
+- In a race of two players, the stats and achievements count player 1 only.
 - *Höchstgeschwindigkeit* counts the speed over the ground. A jump or a fall does not raise it.
 
 How the patch does it: [How it works](how-it-works.md#stats-and-achievements).

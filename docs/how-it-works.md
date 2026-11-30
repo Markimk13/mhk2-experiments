@@ -247,16 +247,16 @@ and 7700 bytes of data in a new section, `.mod200`.
 
 ## Stats and achievements
 
-- **Where.** The stats are 28 dwords in the highscore entry of 50 cc, track 9 (offset 0x7D0 of
-  `settings.dat`, GameParameters + 7D4h), with the marker `STAT` first. A save without the
+- **Where.** The stats are 30 dwords in the highscore entry of 50 cc, track 9 (offset 0x7D0 of
+  `settings.dat`, GameParameters + 7D4h), with the marker `STA2` first. A save without the
   marker gets zeros. The fields and their order are `ST_FIELDS` in the patcher. Achievements are
-  the bits of the field `ach`.
+  the bits of the fields `ach` and `ach2`, one bit string of 64 bits.
 - **Every frame.** The HUD hook of the speed line (0x41920D) calls `st_hud` for player 1. While
   the car state is 2, it adds the step of the race clock (CarManager + 20h, at most 0.25 s) to
   the race time, and speed × step to the distance. The speed is the horizontal velocity
   (car + 2B4h, + 2BCh). A crash is a change of the driver's animation (car + 29Ch) into 16..19
-  or 21. A power-up used is the held power-up (car + 270h) turning from ≥ 0 to −1. A hit is the
-  car state turning into 24.
+  or 21. A power-up used is the held power-up (car + 270h) turning from ≥ 0 to −1, unless the
+  animation is 24 (a hit: the hit clears the held power-up too).
 - **The finish.** The finish hook (0x406B5A) calls `st_finish` for car 0. The place is
   [[race + 48h] + 0] (0 = first), the same table that fn 0x437A90 reads. A race of at least
   10 s gives a mean speed. A win checks *Tempo* (GameParameters + 2E6Ch with the marker `STDG`),
@@ -267,14 +267,36 @@ and 7700 bytes of data in a new section, `.mod200`.
   1FCh, once per race. The class gives the achievement 0..5, class × 4 + (championship & 3) a
   bit of `champ_bits`. Twelve bits give *Großmeister*.
 - **Records.** `phantom_promote` calls `st_record` when it copies a faster time trial run.
+- **Power-ups.** The numbers of car + 270h: 0 *Lenkrakete*, 1 *Glibberkugel*, 2 *Blaulicht*,
+  3 *Schutzschild*, 4 *Wurfloch*, 5 *Fakebox*, 6 *X-Feld*, 7 *Turbodose* (jump table 0x42D534 of
+  `ActivatePowerUp` 0x42D320). It posts "create …" messages, and fn 0x4022C0 creates the element
+  (call 0x40E7D0, esi = the kart). The patch retargets the five calls to `pu_create`. It keeps a
+  table of 12 entries at 0x885260: the player's power-ups and the others' rockets, with the race
+  clock, the kart's place and flags.
+- **Hits.** Each power-up sends "… powerup" to the kart it hits (fn 0x463BA0). The kart's
+  message fn 0x4305F0 answers 1 when the blue light, the shield or a respawn (animation 20)
+  protects it. Else it sets the animation 24 and clears the held power-up. The patch replaces
+  the five sends (0x45638D, 0x45C43F, 0x4574CF, 0x45596A, 0x457FA6) with `pu_hit`. It counts
+  hits on player 1 and hits by player 1, and keeps per race the karts hit (a bit each) and the
+  laps of the hits (a byte per kart).
+- **Power-up achievements.** *Entkommen*: the two deletes of a rocket (calls of 0x401780 at
+  0x457FE2 and 0x45807B) go to `pu_rocket_end`. The rocket's target is rocket + 6Ch, set when it
+  locks on. A reset of the player marks every rocket in the air. *Täuschung*: the item box's
+  update 0x4586D0 (box + 68h = 1 while it is there) marks a *Fakebox* of the player within 4 m.
+  *Volltreffer*: car + 31Dh tells a hole thrown backwards. The *Glibberkugel* hits a kart within
+  5.2 m and slows by 0.95 per frame, so its flight depends on the frame rate.
 - **Thresholds.** `st_table` holds achievement, field, threshold and type for the achievements
   with a number. `st_check` runs after each frame and each finish.
-- **Popup.** An earned achievement sets its bit in a queue at 0x8851D8. `st_hud` draws the first
+- **Popup.** An earned achievement sets its bit in a queue at 0x885220 (64 bits). `st_hud` draws the first
   one for 4 s with `HUD_DRAW_TEXT` at the x of the lap line and y 430 × the HUD's y scale. The
   trophy page adds the queue as labels at its end (hook 0x4146CC).
 - **Pages.** Page 16h (*Bestzeiten*) is built by the game. The patch turns its item 3
-  (*Zurück*) into *Statistik* at y 400 and adds *Zurück* again as item 7. The stats page is 24h,
-  the achievements 25h. The texts are 600..625 (names), 640..665 (explanations) and 680..689.
+  (*Zurück*) into *Statistik* at y 410, moves the game's line (item 5) to y 445 and adds *Zurück*
+  again as item 7 at y 475. The stats page is 24h:
+  three pairs of labels, the names with `<halign right>` at x −410, the values with
+  `<halign left>` at x 410 (the item's x moves the edge that the text aligns to). The
+  achievements are page 25h: 8 rows at full size that scroll (the menu's » « fit only unscaled text), *Zurück*, the explanation and the progress.
+  The texts are 600..632 (names), 640..672 (explanations) and 680..698.
 
 ## Texts
 
@@ -324,7 +346,7 @@ patch keeps its records.
   | 0x2D98 | `FREI` (1.10): *Alles freigeschaltet* is on |
   | 0x2D9C | `V11D` (1.11): *V1.1-Daten* is on |
   | 0x2DA0 | `NOUP` (1.12): *Nach Updates suchen* is off |
-- **Stats** (1.12). The highscore entry of 50 cc, track 9, offset 0x7D0, marker `STAT`. See
+- **Stats** (1.12). The highscore entry of 50 cc, track 9, offset 0x7D0, marker `STA2`. See
   [Stats and achievements](#stats-and-achievements).
 
   *Standard* is saved as −125, one step below −100 %.

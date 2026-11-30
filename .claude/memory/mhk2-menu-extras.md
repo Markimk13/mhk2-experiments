@@ -41,6 +41,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x884D04..0x884FFF | test builds' slots (.data tail) |
 | 0x885100..0x8851DF | challenge block CH_DATA (1.12: +90h..+ACh saved challenges, +B0h..+DCh stats runtime RT_*, ST_POP_*) |
 | 0x885200..0x88521F | update check |
+| 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit, +0Ch laps per kart, +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +40h PU_TAB (12 x 20h) |
 | 0x885404 | hide_faces counter (tests) |
 | 0x885500..0x885FFF | update check: GitHub's answer (used once at startup) |
 
@@ -59,14 +60,17 @@ The rest is free. Check this table before taking memory for saved challenges or 
    wall, without using or being hit by an item, ...) and winning with the preset Formel 1 (or
    other presets). Popup not in the middle of the screen.
 
-## Stats and achievements (built 2026-11-30, third 1.12 feature; test `stats_test.py`, 20 checks)
+## Stats and achievements (built 2026-11-30, third 1.12 feature; test `stats_test.py`, 29 checks)
 
-- **Save**: 28 dwords (`ST_FIELDS`) in the highscore entry 50 cc track 9 (gp+7D4h, file 7D0h),
-  marker `STAT` (`st_init` zeroes the block once). Slots 8..31 of class 0 are unused by the game
+- **Save**: 30 dwords (`ST_FIELDS`) in the highscore entry 50 cc track 9 (gp+7D4h, file 7D0h),
+  marker `STA2` since 1.12-pre5 (`STAT` blocks of pre4 start new; `st_init` zeroes the block
+  once). `ach` + `ach2` are one bit string: bt / bts with a register index reach bit 63. Slots 8..31 of class 0 are unused by the game
   and the patch (records use 0..7, tuning 32.., own presets / daily / name 59..63).
 - **Per frame** `st_hud` from the HUD speed hook (player 1, after the speed line; eax = x of
   "Runde", ecx = y scale): `st_frame` (race clock step <= 0.25 s, horizontal speed, crash = car+29Ch
-  turning into 16..19/21, power-up used = car+270h >= 0 -> -1, hit = car state turning into 24;
+  turning into 16..19/21, power-up used = car+270h >= 0 -> -1 unless car+29Ch = 24 (a hit clears
+  it too); hits on the player come from `pu_hit` (the pre4 check "car state 24" was wrong: car+2D0h
+  is the race phase 0..5, so pre4 counted no hits and *Unberührbar* could not fail);
   a new race = another car pointer or the clock going back), then the popup (`st_pop`: queue
   bits at ST_POP_Q, 4 s by GetTickCount, `HUD_DRAW_TEXT` at y 430 x yscale, bottom left).
 - **Finish** `st_finish` from `ch_finish` (stock path: after laps >= 3, ebx = 0; challenge path
@@ -76,13 +80,59 @@ The rest is free. Check this table before taking memory for saved challenges or 
 - **Trophy page**: `trophy_build` (page_build, page 1Bh) counts a win once per race (RT_TROPHY,
   cleared by a new race); the game's own trophy code in SetPage clears the items after
   page_build, so the labels come from the hook at its end 0x4146CC (`trophy_end`).
-- **Pages**: 16h item 3 "Zurück" -> "Statistik" (y 400) and a new "Zurück" item 7 (y 440);
-  `hs_update` catches select on 3 and 7. Stats page 24h, achievements 25h (26 labels y 124 + 16k,
-  scale 0.5; from y 66 they ran into the logo). Texts 600..625 names, 640..665 explanations,
-  680..689 (ids 600..699 were unused; GetText takes them).
+- **Pages**: 16h item 3 "Zurück" -> "Statistik" (y 410), the game's line item 5 420 -> 445 (at 420
+  it crossed "Statistik", the user saw it in pre4), a new "Zurück" item 7 (y 475);
+  `hs_update` catches select on 3 and 7. Stats page 24h: two columns (user 2026-11-30, "too
+  much text", centred lines): **the text tag `<halign left|right>` aligns to an edge that the
+  item's x moves: left edge = x, right edge = 800 + x** (tags of the renderer at 0x5A01B8:
+  valign top/bottom/center, halign left/right, center, font, color, scale, br). Names
+  `<halign right>` at x -410, values `<halign left>` at x 410, three label pairs (tune_printf
+  takes at most 10 numbers), rows 26 apart at scale 0.6. Achievements 25h: 8 buttons at full size (with `<scale 0.6>` the
+  menu's » « sat as if the text were full size) that scroll like the saved challenges (ACH_TOP / ACH_SEL / ACH_PREV, `ach_update`), the selected
+  one's explanation at y 410 and its state at 444 ("Erreicht!" or "Stand: n von m" from the
+  table `ach_prog`). Texts 600..632 names, 640..672 explanations, 680..698.
 - **Trap: `fpu_flags` (fnstsw ax) clobbers eax.** `st_check` reloads the achievement id after
   the compare; the first build unlocked nothing for float thresholds.
-- Not done: hits *by* the player on other karts (no owner of a power-up hit traced), so
-  "successful items" became "Power-up-Profi: 100 used"; 2-player mode counts player 1 only.
+- 2-player mode counts player 1 only.
+
+## Power-up hits (traced and built 2026-11-30; user: "yes, for 2 achievements ... also add 1
+achievement for each item"; names from the user: the Moorhuhn wiki's German names)
+
+- **Numbers** (car+270h held, car+274h active; jump table 0x42D534 of ActivatePowerUp
+  0x42D320): 0 Lenkrakete, 1 Glibberkugel, 2 Blaulicht, 3 Schutzschild, 4 Wurfloch, 5 Fakebox,
+  6 X-Feld, 7 Turbodose. car+31Dh = fire backwards (ball, hole "rear"); car+24Ch picks the
+  rocket path.
+- **Creation**: ActivatePowerUp posts "create homing missile" etc. with the car; fn 0x4022C0
+  creates the element through 0x40E7D0 (thiscall, 3 args, ret 0Ch; esi = the car): calls
+  0x402301 rocket, 0x40235E ball, 0x4024A2 fake, 0x4025E8 X-field, 0x402880 hole. Elements keep
+  no owner, except the rocket (init 0x4578A0 with the car). The patch retargets the five calls
+  (`pu_create`) and keeps PU_TAB: the player's power-ups and every rocket of the others.
+- **Hits**: each element sends "<kind> powerup" with 0x463BA0 (synchronous; answer 1 = held
+  off) to car+2Ch: ball 0x4574BE (esi ball, edi car, hit when the distance x 0.25 <= 1.3, i.e.
+  5.2 m), fake 0x456379 (edi fake, esi car+2Ch, 1 m), X-field 0x45C42B (ebx field, esi car+2Ch,
+  2 m), hole 0x455959 (esi hole, edi car, 1.6), rocket 0x457F95 (esi rocket, its target
+  [rocket+6Ch]). The car's message fn 0x4305F0 (ecx = car+2Ch) refuses with car+274h 2 or 3
+  (blue light, shield) or car+29Ch 20 (respawn); else car+29Ch = 24 (the hit animation),
+  car+270h = car+274h = -1. `pu_hit` replaces the five sends (14 or 17 bytes, rel calls only).
+- **Rocket**: life rocket+84h (15 s), lock: rocket+6Ch = the car (0 before; set at 0x457E7C
+  when the car is within the lock distance 20 ahead on the path). Ends: 0x457FE2 (hit, or near
+  its point and missed) and 0x45807B (life over), both `call 0x401780` -> `pu_rocket_end`.
+- **Glibberkugel**: velocity 80 forward, x 0.95 per frame for 5 s ("move time"), then lies until
+  20 s. So it flies ~27 m at 60 FPS and ~8 m at 200 FPS (frame-rate bug of the game, not
+  fixed). *Scharfschütze* therefore counts the distance between the hit kart and the player
+  (100 m, about Ägypten's start straight; first 200 m, the user found it too much), not the flight. Measured on the grid: the ball hits the kart 3 m behind at once.
+- **Item boxes**: update 0x4586D0 (ecx box, +10h position, +68h 1 = there, +6Ch respawn timer);
+  `pu_box` at its entry marks the player's Fakebox within 4 m. No list of boxes in memory.
+- **Achievement rules** (my choices, the user named the ideas): Jeder kriegt was = every other
+  kart index hit in one race; Erzfeind = one kart hit in laps 0, 1 and 2 (player's car+264h);
+  Entkommen = a rocket locked onto the player ends without reaching it and without a player
+  reset (animation 20) since it was fired; Scharfschütze 100 m; Rückspiegel = X-field hit
+  within 1.0 s; Täuschung = Fakebox near a box; Volltreffer = forward Wurfloch hit within 2.5 s
+  (measured: 1.35 s from a standstill on the grid).
+- **Tests** (`stats_test.py` part 6): a ball on the grid hits; a Fakebox moved onto box
+  positions from `work\lNN\objects.txt` gets the flag; kart 1 fires a rocket (its controller's
+  fire byte ctl+22h works for computer karts too), the test sets the lock and the life:
+  Entkommen; with only the lock set the rocket reaches the player: a hit. A natural lock did not
+  happen with the player standing on the grid (the rocket flies along the path past it).
 - User additions (2026-11-30): highest average speed with its track; achievements for items, a
   race without wall hits, without using / being hit by items; win with Formel 1 or every preset.

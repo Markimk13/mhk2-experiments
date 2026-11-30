@@ -15,7 +15,7 @@ A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004
 - **V1.1-Daten**: a switch for the track data of the official V1.1 update. The zip contains it.
 - **Own phantoms**: the game races you against your own best time trial. You need no helper
   program.
-- **Stats and achievements**: race time, distance, wins and medals, 26 achievements, and a popup
+- **Stats and achievements**: race time, distance, wins and medals, 33 achievements, and a popup
   in the race when you earn one.
 - **Update button**: the main menu tells you when a newer version of the patch is out.
 
@@ -25,7 +25,7 @@ A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004
 > *60-FPS-Fahrphysik*, *Alles freigeschaltet* und *V1.1-Daten* (die Streckendaten des Updates
 > V1.1 liegen im ZIP) und eigene Phantom-Karts. Gibt es eine neue Version, zeigt das Hauptmenü
 > den Knopf *Update auf … verfügbar* (abschaltbar: *Einstellungen → Nach Updates suchen*).
-> *Bestzeiten → Statistik* zeigt deine Statistik und 26 Erfolge.
+> *Bestzeiten → Statistik* zeigt deine Statistik und 33 Erfolge.
 > Installation: das ZIP `…-de.zip` aus den [Releases](../../releases) in den Spielordner
 > entpacken. Vorher `MHK2-XXL.exe` sichern. Alle Klassen öffnet der Schalter
 > *Einstellungen → Alles freigeschaltet*. Der Patch ist für die deutsche V1.0 von der
@@ -164,7 +164,7 @@ on seven tracks. → [Good to know](docs/good-to-know.md#limits)
 new run becomes the phantom. → [Phantom karts](docs/phantom-karts.md)
 
 **Stats and achievements.** *Bestzeiten → Statistik* shows your race time, distance, top speed,
-wins and medals. *Erfolge* lists 26 achievements. When you earn one in a race, a line at the
+wins and medals. *Erfolge* lists 33 achievements. When you earn one in a race, a line at the
 bottom left tells you. → [Stats and achievements](docs/stats.md)
 
 ![stats page](screenshots/21-stats.png)
@@ -187,7 +187,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Am Limit* and *Top speed* |
 | [Gegner](docs/opponents.md) | The computer karts in every class: *Tempo*, *Verbesserte Gegner*, karts that are stuck |
 | [Challenges](docs/challenges.md) | The page *Herausforderung*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
-| [Stats and achievements](docs/stats.md) | The page *Statistik*: race time, distance, wins, medals; the 26 achievements and the popup in the race |
+| [Stats and achievements](docs/stats.md) | The page *Statistik*: race time, distance, wins, medals; the 33 achievements, among them 9 for power-ups, and the popup in the race |
 | [60 FPS physics switch](docs/60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
 | [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |
 | [Good to know](docs/good-to-know.md) | Speed display, limits, the V1.1 data, things not tested, mhk2_manager, where to report problems |

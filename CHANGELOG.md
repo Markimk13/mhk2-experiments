@@ -16,14 +16,18 @@ versions stay.
   with your best time and its phantom. There is no limit. → [Challenges](docs/challenges.md#saved-challenges)
 - Challenges: *Gespeicherte* (saved ones) lists your saved challenges, newest first, and scrolls
   with ↑ and ↓. *Spielen* (play) starts one, *Löschen* (delete) removes it.
+  → [How it works](docs/how-it-works.md#challenges)
 - Challenges: *Seed eingeben* (enter seed) draws the random challenge of a seed. The challenge
   page shows the seed of a random challenge, so friends can drive the same one.
 - Challenges: a random challenge has a best time and a phantom too, until you draw the next one.
 - Menu: *Bestzeiten → Statistik* (stats) shows your race time, distance, top speed, best average,
-  wins, mean place, championships, medals, daily streak, power-ups and crashes.
+  wins, mean place, championships, medals, daily streak, power-ups, your hits and crashes.
   → [Stats and achievements](docs/stats.md)
-- Menu: *Statistik → Erfolge* lists 26 achievements, for example *Meister 250 cc*, *500 km/h*,
-  *Eine Woche* and *Formel 1*. A line at the bottom left of the race shows a new one.
+- Menu: *Statistik → Erfolge* lists 33 achievements, for example *Meister 250 cc*, *500 km/h*,
+  *Eine Woche* and *Formel 1*. Select one to see how to earn it and how far you are.
+- Achievements: 7 of them are for power-ups, for example *Jeder kriegt was* (hit every other kart
+  in one race) and *Entkommen* (escape a *Lenkrakete*). A line at the bottom left of the race
+  shows a new achievement.
 
 ### Changed
 
@@ -37,10 +41,11 @@ versions stay.
   → [How it works](docs/how-it-works.md#update-check)
 - Challenges: the saved challenges are in `data\Phantom\challenges.dat`, 32 bytes each. The list
   is menu page 23h.
-- `settings.dat`: the stats are at offset 0x7D0 (50 cc, track 9), with the marker `STAT`. The
+- `settings.dat`: the stats are at offset 0x7D0 (50 cc, track 9), with the marker `STA2`. The
   stats page is menu page 24h, the achievements 25h. The patch section `.mod200` grew to 44 KB.
   → [How it works](docs/how-it-works.md#stats-and-achievements)
-  → [How it works](docs/how-it-works.md#challenges)
+- Power-ups: the patch notes who fired each power-up and hooks the five places where one hits a
+  kart. → [How it works](docs/how-it-works.md#stats-and-achievements)
 
 ## 1.11
 

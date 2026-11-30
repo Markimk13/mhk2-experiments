@@ -15,6 +15,7 @@ Steps (pictures in <out dir>):
    (the places written): a win, the achievements Formel 1 and Tempo 200 %.
 4. The trophy page of a championship won in 150 cc: "Meister 150 cc" and its label.
 5. The stats page shows the numbers.
+6. Power-up hits (see powerups()): who fired what, "Täuschung", "Entkommen", a hit on the player.
 """
 import os
 import re
@@ -48,8 +49,17 @@ def st_f(g, name):
     return f32(g, g.gp + ST[name])
 
 
+def ach_bits(g):
+    return g.u32(g.gp + ST["ach"]) | g.u32(g.gp + ST["ach2"]) << 32
+
+
 def has(g, key):
-    return bool(g.u32(g.gp + ST["ach"]) >> ACH[key] & 1)
+    return bool(ach_bits(g) >> ACH[key] & 1)
+
+
+def item_x(g, n):
+    begin = g.u32(g.menu + 0x134)
+    return struct.unpack("<f", g.read(begin + n * 0x54 + 0x24, 4))[0]
 
 
 def back(g, wait=0.8):
@@ -63,22 +73,46 @@ def run(g, out):
     time.sleep(0.6)
     its = items(g)
     F.show(g, "page 16h")
-    check("page 16h: item 3 'Statistik' at y 400, item 7 'Zurück' at y 440",
-          its[P.HS_ITEM_STATS][1:] == (400, "Statistik") and its[P.HS_ITEM_BACK][1:] == (440, "Zurück"), repr(its))
+    check("page 16h: item 3 'Statistik' at y %d, item 7 'Zurück' at y %d, the line at %d" % (P.HS_Y_STATS, P.HS_Y_BACK, P.HS_Y_LINE),
+          its[P.HS_ITEM_STATS][1:] == (P.HS_Y_STATS, "Statistik") and its[P.HS_ITEM_BACK][1:] == (P.HS_Y_BACK, "Zurück")
+          and its[P.HS_ITEM_LINE][:2] == (2, P.HS_Y_LINE), repr(its))
     g.shot(os.path.join(out, "1_highscore.png"))
     press(g, P.HS_ITEM_STATS)
     check("'Statistik' opens page 24h", g.menu_state() == P.PAGE_STATS, "page %02X" % g.menu_state())
     F.show(g, "stats page")
     its = items(g)
-    check("a new save: 'Erfolge: 0 von 26', zeros, no best average", its[0][2] == "Erfolge: 0 von 26"
-          and any("Rennzeit: 0 h 00 min" in s and "(noch keiner)" in s for _, _, s in its), repr(its))
+    n_ach = len(P.ACHIEVEMENTS)
+    check("a new save: 'Erfolge: 0 von %d', zeros, no best average" % n_ach, its[0][2] == "Erfolge: 0 von %d" % n_ach
+          and any(s.startswith("0 h 00 min") and "(noch keiner)" in s for _, _, s in its), repr(its))
+    cols = [item_x(g, n) for n in range(2, 8)]
+    check("three pairs of labels: values at x %g, names at x %g" % (P.ST_X_VALUES, P.ST_X_NAMES),
+          cols == [P.ST_X_VALUES, P.ST_X_NAMES] * 3
+          and [y for _, y, _ in its[2:8]] == [y for y in P.ST_Y0_ROWS for _ in (0, 1)], repr(cols))
     check("the stats block got its marker", g.u32(g.gp + ST["mark"]) == P.STATS_MAGIC and st_i(g, "avg_track") == -1)
     g.shot(os.path.join(out, "2_stats_empty.png"))
     press(g, 0)
-    check("'Erfolge' opens page 25h with 26 rows and 'Zurück'", g.menu_state() == P.PAGE_ACH
-          and len([1 for t, _, s in items(g) if t == 0 and ":" in s]) == 26, "page %02X, %d items" % (g.menu_state(), len(items(g))))
+    its = items(g)
+    check("'Erfolge' opens page 25h: %d rows, 'Zurück', the first one's explanation" % P.ACH_ROWS,
+          g.menu_state() == P.PAGE_ACH and [t for t, _, _ in its[:P.ACH_ROWS + 1]] == [1] * (P.ACH_ROWS + 1)
+          and its[0][2] == "Meister 50 cc" and its[P.ACH_ITEM_BACK][2] == "Zurück"
+          and its[P.ACH_ITEM_BACK + 1][2] == "Gewinne eine Meisterschaft in 50 cc.", repr(its))
     F.show(g, "achievements page")
     g.shot(os.path.join(out, "3_achievements.png"))
+    for _ in range(P.ACH["km100"]):
+        g.write(C.NAV_INJ + 4, struct.pack("<f", 1.0))
+        time.sleep(0.35)
+    its = items(g)
+    top = P.ACH["km100"] - (P.ACH_ROWS - 1)
+    check("'menu down' %d times scrolls: '100 km' in the last row, its explanation and progress" % P.ACH["km100"],
+          (g.u32(P.ACH_TOP), g.u32(P.ACH_SEL), C.sel(g)) == (top, P.ACH["km100"], P.ACH_ROWS - 1)
+          and its[P.ACH_ROWS - 1][2] == "100 km" and "Fahre insgesamt 100 km." in [s for _, _, s in its]
+          and "Stand: 0 von 100 km" in [s for _, _, s in its], repr(its))
+    g.shot(os.path.join(out, "3a_achievements_scrolled.png"))
+    for _ in range(P.ACH_ROWS):
+        g.write(C.NAV_INJ, struct.pack("<f", 1.0))
+        time.sleep(0.35)
+    check("'menu up' on the first row scrolls back up", (g.u32(P.ACH_TOP), g.u32(P.ACH_SEL), C.sel(g)) == (top - 1, top - 1, 0),
+          "%d %d %d" % (g.u32(P.ACH_TOP), g.u32(P.ACH_SEL), C.sel(g)))
     back(g)
     check("'menu back': the stats page", g.menu_state() == P.PAGE_STATS)
     back(g)
@@ -158,10 +192,93 @@ def run(g, out):
     F.show(g, "stats page")
     g.shot(os.path.join(out, "6_stats.png"))
     its = items(g)
-    n = bin(g.u32(g.gp + ST["ach"])).count("1")
-    check("the stats page: 'Erfolge: %d von 26', the counts" % n, its[0][2] == "Erfolge: %d von 26" % n
-          and any("Meisterschaften gewonnen: 1" in s for _, _, s in its), repr(its))   # (a killed test game saves nothing)
+    n = bin(ach_bits(g)).count("1")
+    check("the stats page: 'Erfolge: %d von %d'" % (n, len(P.ACHIEVEMENTS)),
+          its[0][2] == "Erfolge: %d von %d" % (n, len(P.ACHIEVEMENTS)), repr(its))   # (a killed test game saves nothing)
+    g.kill()
+    return powerups(G.Game(g.exe), out)
+
+
+def fire(g, car, kind):
+    """Car fires power-up kind (the controller's fire key, Car::Update 0x433113)."""
+    g.write(car + P.CAR_HELD_POWERUP, struct.pack("<i", kind))
+    ctl = g.u32(car + 0x1F4)
+    t0 = time.time()
+    while i32(g, car + P.CAR_HELD_POWERUP) == kind and time.time() - t0 < 3.0:
+        for _ in range(50):
+            g.write(ctl + 0x22, b"\x01")
+
+
+def entries(g):
+    tab = g.read(P.PU_TAB, P.PU_N * P.PU_SIZE)
+    return [struct.unpack_from("<IIfffI", tab, k * P.PU_SIZE) for k in range(P.PU_N)]
+
+
+def powerups(g, out):
+    """6. Power-up hits in a single race (150 cc; the player first on the grid, the computer karts
+    behind): a Glibberkugel fired on the grid hits a kart behind; a Fakebox moved next to an item
+    box gets the flag of "Täuschung"; a Lenkrakete of kart 1 that the test locks onto the player
+    and lets run out gives "Entkommen"; one that reaches the player counts as a hit."""
+    g.start_time_trial(2, 3, mode=1)
+    cm = g.u32(0x5E8520)
+    while f32(g, cm + 0x20) < 0.05:
+        time.sleep(0.02)
+    cars = [g.u32(g.u32(cm + 0x10) + 4 * k) for k in range(7)]
+    given0, hits0 = st_i(g, "hits_given"), st_i(g, "hits")
+    fire(g, cars[0], P.PU_BALL)
+    time.sleep(1.0)
+    mask = g.u32(P.RT_HITMASK)
+    k = mask.bit_length() - 1
+    check("a Glibberkugel on the grid hits a kart: counted, its bit, the lap of the hit",
+          st_i(g, "hits_given") == given0 + 1 and mask and not mask & 1 and g.read(P.RT_LAPMASK + k, 1)[0] == 1
+          and i32(g, P.RT_LAST_TYPE) == P.PU_BALL and 0 < f32(g, P.RT_LAST_DIST) < 10,
+          "given %d, mask %s, dist %.1f" % (st_i(g, "hits_given"), bin(mask), f32(g, P.RT_LAST_DIST)))
+    check("... and its entry is free again", not any(e[0] and e[1] == P.PU_BALL for e in entries(g)))
+    fire(g, cars[0], P.PU_FAKE)
+    obj = [e for e in entries(g) if e[1] == P.PU_FAKE][0][0]
+    near = None
+    for x, z in BOXES:
+        for _ in range(10):
+            g.write(obj + 0x10, struct.pack("<f", x))
+            g.write(obj + 0x18, struct.pack("<f", z))
+            time.sleep(0.01)
+        if [e for e in entries(g) if e[0] == obj][0][5] & P.PU_NEARBOX:
+            near = (x, z)
+            break
+    check("a Fakebox next to an item box gets the flag of 'Täuschung'", near is not None)
+    fire(g, cars[1], P.PU_MISSILE)
+    rockets = [e for e in entries(g) if e[0] and e[1] == P.PU_MISSILE]
+    check("kart 1's Lenkrakete gets an entry (not the player's)", len(rockets) == 1 and not rockets[0][5] & P.PU_MINE)
+    if rockets:
+        m = rockets[0][0]
+        g.write(m + 0x6C, struct.pack("<I", cars[0]))      # locked onto the player
+        g.write(m + 0x84, struct.pack("<f", 0.001))        # its time is up
+        time.sleep(0.5)
+    check("a Lenkrakete locked onto the player runs out: 'Entkommen'", has(g, "escape"))
+    fire(g, cars[1], P.PU_MISSILE)
+    rockets = [e for e in entries(g) if e[0] and e[1] == P.PU_MISSILE]
+    if rockets:
+        m = rockets[0][0]
+        g.write(m + 0x6C, struct.pack("<I", cars[0]))
+        t0 = time.time()
+        while st_i(g, "hits") == hits0 and time.time() - t0 < 8.0:
+            time.sleep(0.1)
+        check("a Lenkrakete that reaches the player counts as a hit on the player (%.1f s)" % (time.time() - t0),
+              st_i(g, "hits") == hits0 + 1 and g.u32(P.MSL_HITOBJ) == m)
+    g.shot(os.path.join(out, "7_powerups.png"))
     return g
+
+
+BOXES = []                    # the item boxes of all tracks (x, z), from the decrypted objects.txt in work\lNN
+for _n in range(1, 9):
+    _f = os.path.join(HERE, "..", "work", "l%02d" % _n, "objects.txt")
+    if os.path.exists(_f):
+        for _blk in open(_f, encoding="cp1252", errors="replace").read().split("PowerUpElement] ")[1:]:
+            for _l in _blk.splitlines()[:14]:
+                if '"Start Position"' in _l:
+                    _v = [float(v) for v in _l.split()[2:5]]
+                    BOXES.append((_v[0], _v[2]))
+                    break
 
 
 def main():
