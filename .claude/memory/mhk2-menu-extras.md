@@ -154,6 +154,16 @@ of pre9 and older (every run) stay. Test: `challenge_flow.py` (the repeated run 
 The next medal's line on the result is `<scale 0.7>` (user: "should have a smaller font size"),
 the best line then at CH_R_Y_BEST2 = 370.
 
+## The <marker> tag (found 2026-11-30; user: "the arrows >><< for the saved challenges are too large")
+
+The menu's draw loop (fn 0x412620) gives the selected item's text to fn 0x411300, which adds the
+markers into the text itself: without a `<marker>` tag in the text, "&gt; " + text + " &lt;" for
+a button (type 1; the font shows » «) and other characters for an arrow item (type 3, ◀ ▶); with
+the tag, the first `<marker>` becomes "&gt;" and the next one "&lt;". Unselected items show the
+tag as nothing. So a scaled button gets markers of its own size: `<scale 0.6><marker> %s
+<marker></scale>` (saved challenges' rows, the main menu's update button). The achievement rows
+went full size before this was known; with the tag they could be scaled again.
+
 ## Spacing (rule in CLAUDE.md, user 2026-11-30: "thats maybe worth a rule for the spacing")
 
 Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 units):

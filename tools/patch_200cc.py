@@ -1545,7 +1545,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     ] + [(TXT_OPT_NAMES + k + 8 * sel, "<halign right>" + (TXT_GROUP % name if sel else name))
          for sel in (0, 1)
          for k, name in enumerate(t["opt_volumes"] + (t["res"], t["quality"], t["unlock_all"], t["phys"], t["v11"], t["upd"]))] + [
-        (TXT_UPD_BUTTON, "<scale 0.7><color 120 255 120 255>%s</color></scale>" % t["upd_button"]),
+        (TXT_UPD_BUTTON, "<scale 0.7><marker> <color 120 255 120 255>%s</color> <marker></scale>" % t["upd_button"]),
         (240, title % t["tuning"]),
         (TXT_TUNE_ROW0, r[0] + ": %d.%02d"),
     ] + [(n, row[n] + ": %d %%") for n in range(TXT_TUNE_ROW0 + 1, TXT_TUNE_ROW0 + 7)] + [
@@ -1594,8 +1594,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CH_BEST_ANY_NONE, "<scale 0.7>%s</scale>" % t["ch_best_any_none"]),
         (TXT_CH_SAVE, t["ch_save"]), (TXT_CH_SAVED, "<color 160 160 160 255>%s</color>" % t["ch_saved"]),
         (TXT_CH_LIST, t["ch_list"]), (TXT_CHL_TITLE, title % t["chl_title"]),
-        (TXT_CHL_ROW, "<scale 0.6>%s</scale>" % t["chl_row"]),
-        (TXT_CHL_ROW_DAILY, "<scale 0.6>%%02d.%%02d. %s</scale>" % t["chl_row"]),
+        # <marker>: the menu puts its » « there for the selected row (fn 0x411300), so they take the
+        # row's scale (without the tag it adds them around the text, at full size)
+        (TXT_CHL_ROW, "<scale 0.6><marker> %s <marker></scale>" % t["chl_row"]),
+        (TXT_CHL_ROW_DAILY, "<scale 0.6><marker> %%02d.%%02d. %s <marker></scale>" % t["chl_row"]),
         (TXT_CHL_EMPTY, "<scale 0.6>%s</scale>" % t["chl_empty"]),
         (TXT_CHL_PLAY, t["chl_play"]), (TXT_CHL_DELETE, t["delete"]), (TXT_CHL_SEED, t["chl_seed"]),
         (TXT_CHL_SEED_TITLE, title % t["chl_seed_title"]), (TXT_CHL_SEED_PROMPT, t["chl_seed_prompt"]),

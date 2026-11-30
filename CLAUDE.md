@@ -67,7 +67,9 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
   800 x 600 between a text and a line, buttons evenly spaced). A label's y is its top, and a text
   with `<br>` grows downward. Check every changed page on a screenshot of a test build before
   showing it, in each state that changes the height (one or two lines, German and English).
-  Numbers: [Menu extras](.claude/memory/mhk2-menu-extras.md), "Spacing".
+  A button with `<scale>` needs `<marker>` tags around its text, or the menu draws its » « at
+  full size and far out. Numbers: [Menu extras](.claude/memory/mhk2-menu-extras.md), "Spacing",
+  "The <marker> tag".
 - Knowledge about this project belongs in `.claude/memory/` (plus a line below), not only in
   Claude's private memory, and reusable helper scripts in `.claude/sandbox/tools/`. Working
   files (builds to check, test results, pictures) go into `.claude/sandbox/` too, not into a

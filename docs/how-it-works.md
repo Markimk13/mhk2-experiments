@@ -322,6 +322,10 @@ and 7700 bytes of data in a new section, `.mod200`.
 `text-20.csv` uses the game's own override mechanism: the game merges `text-NN.csv` over
 `text.csv`.
 
+The menu adds » « to the selected button inside its text (fn 0x411300): around the text, or at
+two `<marker>` tags when the text has them. The rows of the saved challenges and the update
+button are scaled, so their texts carry the tags: then the markers take the row's scale.
+
 The pause page shows the volumes as one line each (1.11): the headings (texts 131 and 133) are
 empty, and the value texts 132 and 134 carry the names, as in *Lautstärke Musik: 50 %*. The patch
 moves the pause items to the new rows (the y values at 0x413E92 and the three buttons).

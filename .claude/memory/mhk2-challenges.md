@@ -455,8 +455,9 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   selection (keys or mouse) runs `chl_load` (arm + draw + chl_find) and rebuilds the page. Scroll:
   `tune_pressed` sees "menu down"/"menu up" *before* Menu::Navigate (test builds' NAV_SEEN rule);
   down on row 5 with more entries / up on row 0 with top > 0 move CHL_TOP. Up on row 0 at the top
-  wraps to Zurück (game's Navigate). Known cosmetic: the » « markers of a scaled row sit as if
-  the text were full size (the right one reaches the logo).
+  wraps to Zurück (game's Navigate). The » « markers of the scaled rows were full size and far
+  out (the right one reached the logo) until the `<marker>` tag fixed it (2026-11-30, see
+  [[mhk2-menu-extras]], "The <marker> tag").
 - **Seed entry**: list item 8 opens the name page 13h with OWN_FLAG = 2 (page_build clears it, so
   set it after SetPage) and an empty field; `result_update` sends flag 2 to `seed_update`: "Weiter"
   parses the digits (`ch_parse`, others skipped), CH_DAY = 0, arm, draw, chl_find, page 22h;

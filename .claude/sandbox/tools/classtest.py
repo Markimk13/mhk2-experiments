@@ -2153,7 +2153,7 @@ UPD_BUTTON = "Update auf %s verfügbar"
 
 
 def untag(text):
-    return re.sub(r"<[^>]*>", "", text)
+    return re.sub(r"<[^>]*>", "", text).strip()      # (.strip: the spaces at "<marker>", 1.12)
 
 
 def upd_state(g):

@@ -40,7 +40,7 @@ SINGLES = ["gearing max=400,200,100,100,100,100,100", "pull max=155,1000,100,100
            "grip max=155,200,400,100,100,100,100", "grip min=155,200,25,100,100,100,100",
            "downforce 0=155,200,100,100,100,100,0", "downforce max=155,200,100,100,100,100,800",
            "mass max=155,200,100,400,100,100,100", "mass min=155,200,100,25,100,100,100"]
-CLASSTEST = "hud tuning gegner tunelimit save16 save18 pause tunemouse tuneown ownmouse tunekart tttune menu tt250 tt200 champ oldsave unlockall browser".split()
+CLASSTEST = "hud tuning gegner tunelimit save16 save18 pause tunemouse tuneown ownmouse tunekart tttune menu tt250 tt200 champ oldsave unlockall browser update".split()
 GHOSTTEST = "main cc200 options".split()
 # group -> joined log file
 JOINED = {"classtest": "classtest.log", "ghosttest": "ghosttest.log", "corners": "corners.log", "singles": "singles.log",
