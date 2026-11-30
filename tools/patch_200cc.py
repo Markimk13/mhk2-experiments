@@ -972,8 +972,8 @@ PU_MINE, PU_NEARBOX, PU_REAR, PU_RESET = 1, 2, 4, 8     # PU_TAB flags (+14h)
 PU_MISSILE, PU_BALL, PU_HOLE, PU_FAKE, PU_XFIELD = 0, 1, 4, 5, 6       # = the power-up numbers of car+270h (jump table 0x42D534)
 OPP_SPEED_K = 0.15                  # Tempo 200 %: the computer karts' top speed factor 1.15 (as the Turbodose)
 PU_AGE = 40.0                       # seconds: an entry older than this is free again
-PU_SNIPER_M = 100.0                 # Scharfschütze: a Glibberkugel hits a kart this far from player 1 (it flies only
-                                    # ~27 m at 60 FPS, 0.95 per frame, then lies on the road for 20 s)
+PU_SNIPER_M = 100.0                 # Scharfschütze: a Glibberkugel hits a kart after flying this far from where it was
+                                    # fired (it keeps ~78 m/s until a wall, up to ~6 s; ball_flight.py)
 PU_XFIELD_S = 1.0                   # Rückspiegel: the X-field hits within this time
 PU_HOLE_S = 2.5                     # Volltreffer: the black hole thrown forward hits within this time
 PU_FAKE_M = 4.0                     # Täuschung: the fake lies this close to an item box
@@ -1349,7 +1349,7 @@ TEXTS = {
                 ("Jeder kriegt was", "Triff in einem Rennen jedes andere Kart mit einem Power-up."),
                 ("Erzfeind", "Triff dasselbe Kart in jeder der drei Runden eines Rennens."),
                 ("Entkommen", "Entkomme einer Lenkrakete, die dich im Visier hat, ohne Zurücksetzen."),
-                ("Scharfschütze", "Triff mit einer Glibberkugel ein Kart, das mindestens %d m von dir entfernt ist."
+                ("Scharfschütze", "Triff ein Kart mit einer Glibberkugel, die mindestens %d m weit geflogen ist."
                  % PU_SNIPER_M),
                 ("Rückspiegel", "Triff ein Kart direkt hinter dir mit dem X-Feld."),
                 ("Täuschung", "Leg eine Fakebox neben eine echte Item-Box und triff damit ein Kart."),
@@ -1460,7 +1460,7 @@ TEXTS = {
                 ("Something for everyone", "Hit every other kart with a power-up in one race."),
                 ("Arch enemy", "Hit the same kart in each of the three laps of a race."),
                 ("Escaped", "Escape a homing rocket (Lenkrakete) that has locked onto you, without a reset."),
-                ("Sniper", "Hit a kart at least %d m away from you with a slime ball (Glibberkugel)." % PU_SNIPER_M),
+                ("Sniper", "Hit a kart with a slime ball (Glibberkugel) that flew at least %d m." % PU_SNIPER_M),
                 ("Rear mirror", "Hit the kart right behind you with the X field (X-Feld)."),
                 ("Decoy", "Drop a fake box (Fakebox) next to a real item box and hit a kart with it."),
                 ("Bull's eye", "Throw a hole (Wurfloch) right in front of the kart ahead of you.")),
@@ -7540,8 +7540,16 @@ def build_payload(base, factors, pulls, known=None, version=None):
     for kind, key in ((PU_BALL, "sniper"), (PU_XFIELD, "xfield"), (PU_FAKE, "fake"), (PU_HOLE, "hole")):
         a.raw("83 FE %02X" % kind, "cmp         esi,%s" % _imm(kind))
         a.jcc_short("jne", "pu_hit_not_" + key)
-        if kind == PU_BALL:
-            t_mem("D9", 0, RT_LAST_DIST, "fld         dword ptr %s")
+        if kind == PU_BALL:                       # how far the ball flew: from where it was fired
+            a.raw("8B 07", "mov         eax,dword ptr [edi]")
+            a.raw("D9 40 10", "fld         dword ptr [eax+10h]")
+            a.raw("D8 67 0C", "fsub        dword ptr [edi+0Ch]")
+            a.raw("D8 C8", "fmul        st,st(0)")
+            a.raw("D9 40 18", "fld         dword ptr [eax+18h]")
+            a.raw("D8 67 10", "fsub        dword ptr [edi+10h]")
+            a.raw("D8 C8", "fmul        st,st(0)")
+            a.raw("DE C1", "faddp       st(1),st")
+            a.raw("D9 FA", "fsqrt")
             t_mem("D8", 3, "pu_sniper", "fcomp       dword ptr %s")
             fpu_flags(0x01)
             a.jcc_short("jne", "pu_hit_not_" + key)       # nearer
@@ -10282,7 +10290,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
                 + struct.pack("<I", 1 if is_float else 0)
     a.data(tab + struct.pack("<i", -1), "stats: achievement, field, threshold, float? (the achievements with a threshold)")
     for label, value, what in (("pu_age", PU_AGE, "a PU_TAB entry is free again after"),
-                               ("pu_sniper", PU_SNIPER_M, "Scharfschütze: metres"),
+                               ("pu_sniper", PU_SNIPER_M, "Scharfschütze: metres the ball flew"),
                                ("pu_xfield_s", PU_XFIELD_S, "Rückspiegel: seconds"),
                                ("pu_hole_s", PU_HOLE_S, "Volltreffer: seconds"),
                                ("pu_fake_m2", PU_FAKE_M ** 2, "Täuschung: square of the metres")):

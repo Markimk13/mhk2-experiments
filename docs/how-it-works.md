@@ -292,7 +292,9 @@ and 7700 bytes of data in a new section, `.mod200`.
   locks on. A reset of the player marks every rocket in the air. *Täuschung*: the item box's
   update 0x4586D0 (box + 68h = 1 while it is there) marks a *Fakebox* of the player within 4 m.
   *Volltreffer*: car + 31Dh tells a hole thrown backwards. The *Glibberkugel* hits a kart within
-  5.2 m and slows by 0.95 per frame, so its flight depends on the frame rate.
+  5.2 m. It keeps about 78 m/s at 60 and 200 FPS until it hits a wall, for up to about 6 s.
+  *Scharfschütze* measures from the firing kart's position (the PU_TAB entry) to the ball's
+  position (object + 10h) at the hit.
 - **Thresholds.** `st_table` holds achievement, field, threshold and type for the achievements
   with a number. `st_check` runs after each frame and each finish.
 - **Popup.** An earned achievement sets its bit in a queue at 0x885220 (64 bits). `st_hud` draws the first

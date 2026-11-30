@@ -63,7 +63,7 @@ and for a number like *1000 km* how far you are.
 | *Jeder kriegt was* (something for everyone) | Hit every other kart with a power-up in one race. |
 | *Erzfeind* (arch enemy) | Hit the same kart in each of the three laps of a race. |
 | *Entkommen* (escaped) | A *Lenkrakete* (homing rocket) has locked onto you. Escape it without a reset. |
-| *Scharfschütze* (sniper) | Hit a kart with a *Glibberkugel* (slime ball) while it is at least 100 m away from you. |
+| *Scharfschütze* (sniper) | Hit a kart with a *Glibberkugel* (slime ball) that flew at least 100 m. |
 | *Rückspiegel* (rear mirror) | Hit the kart right behind you with the *X-Feld* (X field): within 1 second after you drop it. |
 | *Täuschung* (decoy) | Drop a *Fakebox* (fake item box) within 4 m of a real item box, and hit a kart with it. |
 | *Volltreffer* (bull's eye) | Throw a *Wurfloch* (hole) forwards, and catch a kart with it within 2.5 seconds. |
@@ -88,8 +88,8 @@ left for 4 seconds. A championship win shows the line on the trophy page.
 - *Power-up-Profi* counts every power-up that you used, hits or not.
 - A hit counts only when the power-up stops the kart. The *Blaulicht* (blue light) and the
   *Schutzschild* (shield) protect a kart, and so does a reset.
-- A *Glibberkugel* flies about 27 m and then lies on the road for 20 seconds. *Scharfschütze*
-  therefore needs a kart that drives into it far away from you.
+- A *Glibberkugel* flies at about 280 km/h until it hits a wall or a kart. *Scharfschütze*
+  counts the straight distance from where you fired it to the hit. A long straight helps.
 - In a race of two players, the stats and achievements count player 1 only.
 - *Höchstgeschwindigkeit* counts the speed over the ground. A jump or a fall does not raise it.
 

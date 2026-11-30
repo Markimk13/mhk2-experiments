@@ -15,7 +15,7 @@ Steps (pictures in <out dir>):
    (the places written): a win, the achievements Formel 1 and Tempo 200 %.
 4. The trophy page of a championship won in 150 cc: "Meister 150 cc" and its label.
 5. The stats page shows the numbers.
-6. Power-up hits (see powerups()): who fired what, "Täuschung", "Entkommen", a hit on the player.
+6. Power-up hits (see powerups()): who fired what, "Scharfschütze", "Täuschung", "Entkommen", a hit on the player.
 """
 import os
 import re
@@ -234,6 +234,21 @@ def powerups(g, out):
           and i32(g, P.RT_LAST_TYPE) == P.PU_BALL and 0 < f32(g, P.RT_LAST_DIST) < 10,
           "given %d, mask %s, dist %.1f" % (st_i(g, "hits_given"), bin(mask), f32(g, P.RT_LAST_DIST)))
     check("... and its entry is free again", not any(e[0] and e[1] == P.PU_BALL for e in entries(g)))
+    check("a hit after a short flight is no 'Scharfschütze'", not has(g, "sniper"))
+    # Scharfschütze (1.12): the ball must fly PU_SNIPER_M from where it was fired. The test moves
+    # the entry's firing point 150 m away from kart 2 and puts the ball onto that kart.
+    fire(g, cars[0], P.PU_BALL)
+    k = [n for n, e in enumerate(entries(g)) if e[0] and e[1] == P.PU_BALL]
+    if k:
+        ent = P.PU_TAB + k[0] * P.PU_SIZE
+        obj = entries(g)[k[0]][0]
+        kx, ky, kz = struct.unpack("<3f", g.read(cars[2] + 0x10, 12))
+        g.write(ent + 0x0C, struct.pack("<2f", kx + 150.0, kz))
+        t0 = time.time()
+        while not has(g, "sniper") and time.time() - t0 < 2.0:
+            g.write(obj + 0x10, struct.pack("<3f", kx, ky + 0.5, kz))
+            time.sleep(0.01)
+    check("a Glibberkugel that flew %d m or more: 'Scharfschütze'" % P.PU_SNIPER_M, has(g, "sniper"))
     fire(g, cars[0], P.PU_FAKE)
     obj = [e for e in entries(g) if e[1] == P.PU_FAKE][0][0]
     near = None

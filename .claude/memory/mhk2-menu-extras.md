@@ -119,16 +119,20 @@ achievement for each item"; names from the user: the Moorhuhn wiki's German name
 - **Rocket**: life rocket+84h (15 s), lock: rocket+6Ch = the car (0 before; set at 0x457E7C
   when the car is within the lock distance 20 ahead on the path). Ends: 0x457FE2 (hit, or near
   its point and missed) and 0x45807B (life over), both `call 0x401780` -> `pu_rocket_end`.
-- **Glibberkugel**: velocity 80 forward, x 0.95 per frame for 5 s ("move time"), then lies until
-  20 s. So it flies ~27 m at 60 FPS and ~8 m at 200 FPS (frame-rate bug of the game, not
-  fixed). *Scharfschütze* therefore counts the distance between the hit kart and the player
+- **Glibberkugel**: velocity 80 forward; the update (fn 0x457160) multiplies one component of
+  two vectors by 0.95 per frame for 5 s ("move time", 0x4571FB..0x45723A), then it lies until
+  20 s. That was first read as "flies ~27 m at 60 FPS, ~8 m at 200 FPS" -- **wrong**: measured
+  (`ball_flight.py`, 2026-11-30) the ball keeps about 78 m/s at 60 and at 200 FPS alike, flies
+  until it hits a wall (track 0: about 120 m, then it bounced back) and stops after about 6 s.
+  A brake hook "per time" was built and dropped again: nothing to fix. Up to then *Scharfschütze*
+  counted the distance between the hit kart and the player
   (100 m, about Ägypten's start straight; first 200 m, the user found it too much), not the flight. Measured on the grid: the ball hits the kart 3 m behind at once.
 - **Item boxes**: update 0x4586D0 (ecx box, +10h position, +68h 1 = there, +6Ch respawn timer);
   `pu_box` at its entry marks the player's Fakebox within 4 m. No list of boxes in memory.
 - **Achievement rules** (my choices, the user named the ideas): Jeder kriegt was = every other
   kart index hit in one race; Erzfeind = one kart hit in laps 0, 1 and 2 (player's car+264h);
   Entkommen = a rocket locked onto the player ends without reaching it and without a player
-  reset (animation 20) since it was fired; Scharfschütze 100 m; Rückspiegel = X-field hit
+  reset (animation 20) since it was fired; Scharfschütze = the ball flew 100 m (from the PU_TAB entry's firing point to ball+10h at the hit; user 2026-11-30: "the ball must have been flying", 100 m chosen after the measurement; before: 100 m between the hit kart and the player); Rückspiegel = X-field hit
   within 1.0 s; Täuschung = Fakebox near a box; Volltreffer = forward Wurfloch hit within 2.5 s
   (measured: 1.35 s from a standstill on the grid).
 - **Tests** (`stats_test.py` part 6): a ball on the grid hits; a Fakebox moved onto box
