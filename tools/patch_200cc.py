@@ -969,6 +969,7 @@ ACH_TOP, ACH_SEL, ACH_PREV = HT + 0x24, HT + 0x28, HT + 0x2C          # the page
 PU_TAB, PU_N, PU_SIZE = HT + 0x40, 12, 0x20
 assert PU_TAB + PU_N * PU_SIZE <= 0x00885400
 PU_MINE, PU_NEARBOX, PU_REAR, PU_RESET = 1, 2, 4, 8     # PU_TAB flags (+14h)
+PU_SIREN, PU_SHIELD = 2, 3          # the Blaulicht and the Schutzschild (car+274h: the active power-up)
 PU_MISSILE, PU_BALL, PU_HOLE, PU_FAKE, PU_XFIELD = 0, 1, 4, 5, 6       # = the power-up numbers of car+270h (jump table 0x42D534)
 OPP_SPEED_K = 0.15                  # Tempo 200 %: the computer karts' top speed factor 1.15 (as the Turbodose)
 PU_AGE = 40.0                       # seconds: an entry older than this is free again
@@ -976,6 +977,7 @@ PU_SNIPER_M = 100.0                 # Scharfschütze: a Glibberkugel hits a kart
                                     # fired (it keeps ~78 m/s until a wall, up to ~6 s; ball_flight.py)
 PU_XFIELD_S = 1.0                   # Rückspiegel: the X-field hits within this time
 PU_HOLE_S = 2.5                     # Volltreffer: the black hole thrown forward hits within this time
+PU_ESCAPE_M = 15.0                  # Entkommen: a rocket locked onto player 1 explodes (missed: more than 8 m) this close
 PU_FAKE_M = 4.0                     # Täuschung: the fake lies this close to an item box
 PU_CREATE_CALLS = ((0x00402301, PU_MISSILE), (0x0040235E, PU_BALL), (0x004024A2, PU_FAKE),
                    (0x004025E8, PU_XFIELD), (0x00402880, PU_HOLE))      # fn 0x4022C0: new element (esi = the car)
@@ -991,7 +993,7 @@ PU_HIT_SITES = (
     (0x0045596A, 0x0045597B, PU_HOLE, (_ADD_EDI, _PUSH_EDI), "esi", "edi-2C"),
     (0x00457FA6, 0x00457FB4, PU_MISSILE, (_PUSH_EDI,), "esi", "esi+6C"),
 )
-MSL_END_CALLS = (0x00457FE2, 0x0045807B)        # the rocket is deleted (hit or missed / its time is up)
+MSL_END_CALLS = (0x00457FE2, 0x0045807B)        # the rocket is deleted (it exploded at its point: hit or missed / its time is up)
 GAME_ELEMENTS = 0x00401780
 BOX_HOOK, BOX_BACK = 0x004586D0, 0x004586D7     # the item box's update (ecx = box; +68h: 1 = there)
 CAR_LAPS = 0x264
@@ -1014,7 +1016,7 @@ ST_Y0_ROWS = tuple(ST_Y0 + ST_ROW_DY * sum(ST_BLOCKS[:k]) for k in range(len(ST_
 ST_X_NAMES, ST_X_VALUES = -410.0, 410.0         # <halign right>: right edge 800 + x; <halign left>: left edge x
 ST_Y_BUTTONS = (480, 526)
 ACH_ROWS, ACH_Y0, ACH_DY = 8, 112, 34           # the page of achievements: a list of names (full size: the
-ACH_Y_DESC, ACH_Y_STATE, ACH_Y_BACK = 410, 444, 540     # menu's » « fit only unscaled text), below the logo
+ACH_Y_DESC, ACH_Y_BACK = 410, 540                 # menu's » « fit only unscaled text), below the logo
 ACH_ITEM_BACK = ACH_ROWS
 ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or None)
     ("m50", None), ("m100", None), ("m150", None), ("m200", None), ("m250", None), ("mtune", None),
@@ -1025,7 +1027,7 @@ ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or 
     ("tempo200", None), ("used100", ("used", 100)), ("clean", None), ("untouched", None), ("noitems", None),
     ("f1", None), ("presets", None), ("marathon", ("time", 5 * 3600.0)), ("ch50", ("ch", 50)), ("perfect", None),
     ("allhit", None), ("lapshit", None), ("escape", None), ("sniper", None), ("xfield", None), ("fake", None),
-    ("hole", None),
+    ("hole", None), ("shield", None), ("used1000", ("used", 1000)),
 )
 ACH = {key: k for k, (key, _) in enumerate(ACHIEVEMENTS)}
 assert len(ACHIEVEMENTS) <= 64
@@ -1348,12 +1350,15 @@ TEXTS = {
                 ("Perfektes Rennen", "Gewinne ein Rennen ohne Unfall und ohne Treffer."),
                 ("Jeder kriegt was", "Triff in einem Rennen jedes andere Kart mit einem Power-up."),
                 ("Erzfeind", "Triff dasselbe Kart in jeder der drei Runden eines Rennens."),
-                ("Entkommen", "Entkomme einer Lenkrakete, die dich im Visier hat, ohne Zurücksetzen."),
+                ("Entkommen", "Lass eine Lenkrakete, die dich im Visier hat, höchstens %d m neben dir explodieren:"
+                 " ohne Schutzschild, Blaulicht und Zurücksetzen." % PU_ESCAPE_M),
                 ("Scharfschütze", "Triff ein Kart mit einer Glibberkugel, die mindestens %d m weit geflogen ist."
                  % PU_SNIPER_M),
                 ("Rückspiegel", "Triff ein Kart direkt hinter dir mit dem X-Feld."),
                 ("Täuschung", "Leg eine Fakebox neben eine echte Item-Box und triff damit ein Kart."),
-                ("Volltreffer", "Wirf ein Wurfloch genau vor das Kart vor dir.")),
+                ("Volltreffer", "Wirf ein Wurfloch genau vor das Kart vor dir."),
+                ("Abgeprallt", "Lass eine Lenkrakete an deinem Schutzschild abprallen."),
+                ("Power-up-Meister", "Setze 1000 Power-ups ein.")),
         "medals": ("Gold", "Silber", "Bronze"),
         "volumes": ("Lautstärke Musik", "Lautstärke Effekte"),
         "ch_r_medals": ("Goldmedaille!", "Silbermedaille!", "Bronzemedaille!"),
@@ -1459,11 +1464,14 @@ TEXTS = {
                 ("Perfect race", "Win a race without a crash and without a hit."),
                 ("Something for everyone", "Hit every other kart with a power-up in one race."),
                 ("Arch enemy", "Hit the same kart in each of the three laps of a race."),
-                ("Escaped", "Escape a homing rocket (Lenkrakete) that has locked onto you, without a reset."),
+                ("Escaped", "Let a homing rocket (Lenkrakete) that has locked onto you explode at most %d m from you,"
+                 " without a shield, blue light or reset." % PU_ESCAPE_M),
                 ("Sniper", "Hit a kart with a slime ball (Glibberkugel) that flew at least %d m." % PU_SNIPER_M),
                 ("Rear mirror", "Hit the kart right behind you with the X field (X-Feld)."),
                 ("Decoy", "Drop a fake box (Fakebox) next to a real item box and hit a kart with it."),
-                ("Bull's eye", "Throw a hole (Wurfloch) right in front of the kart ahead of you.")),
+                ("Bull's eye", "Throw a hole (Wurfloch) right in front of the kart ahead of you."),
+                ("Bounced off", "Let a homing rocket (Lenkrakete) bounce off your shield (Schutzschild)."),
+                ("Power-up master", "Use 1000 power-ups.")),
         "medals": ("Gold", "Silver", "Bronze"),
         "volumes": ("Music volume", "Effects volume"),
         "ch_r_medals": ("Gold medal!", "Silver medal!", "Bronze medal!"),
@@ -1588,9 +1596,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
         for txt, key in ((TXT_ST_L1, "st_l1"), (TXT_ST_L2, "st_l2"), (TXT_ST_L3, "st_l3"))] + [
         (txt, "<halign right><scale 0.6><color 200 200 200 255>%s</color></scale></halign>" % "<br>".join(names))
         for txt, names in zip((TXT_ST_N1, TXT_ST_N2, TXT_ST_N3), t["st_names"])] + [
-        (TXT_ACH_DONE, "<scale 0.6><color 255 210 60 255>%s</color></scale>" % t["ach_done"]),
+        (TXT_ACH_DONE, "<scale 0.6>%%s<br><color 255 210 60 255>%s</color></scale>" % t["ach_done"]),
         (TXT_ACH_DESCF, "<scale 0.6>%s</scale>"),
-    ] + [(TXT_ACH_PROG0 + k, "<scale 0.6>%s</scale>" % (t["ach_prog"] + (" " + unit if unit else "")))
+    ] + [(TXT_ACH_PROG0 + k, "<scale 0.6>%%s<br>%s</scale>" % (t["ach_prog"] + (" " + unit if unit else "")))
          for k, unit in enumerate(ACH_UNITS)] + [
     ] + [(TXT_ACH_NAME0 + k, name) for k, (name, _) in enumerate(t["ach"])] + [
         (TXT_ACH_DESC0 + k, desc) for k, (_, desc) in enumerate(t["ach"])] + [
@@ -7515,6 +7523,19 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("85 D2", "test        edx,edx")
     a.jcc_near("je", "pu_hit_done")
     a.raw("8B F8", "mov         edi,eax")
+    # The answer does not tell a refused message from a hit. The kart's handler (0x4305F0)
+    # refuses every power-up while its Blaulicht or Schutzschild is on (car+274h 2, 3) or while
+    # it is set back (car+29Ch 20); a hit sets car+274h to -1 and car+29Ch to 24.
+    a.raw("8B 82 74 02 00 00", "mov         eax,dword ptr [edx+00000274h]")
+    a.raw("83 F8 %02X" % PU_SIREN, "cmp         eax,%s" % _imm(PU_SIREN))
+    a.jcc_short("je", "pu_hit_held")
+    a.raw("83 F8 %02X" % PU_SHIELD, "cmp         eax,%s" % _imm(PU_SHIELD))
+    a.jcc_short("je", "pu_hit_held")
+    a.raw("83 BA 9C 02 00 00 %02X" % CAR_ANIM_RESPAWN, "cmp         dword ptr [edx+0000029Ch],%s" % _imm(CAR_ANIM_RESPAWN))
+    a.jcc_short("jne", "pu_hit_answer")
+    a.label("pu_hit_held")
+    a.raw("BF 01 00 00 00", "mov         edi,1")
+    a.label("pu_hit_answer")
     t_mov("ebx", GP_POINTER)
     a.call("st_init")
     a.call("st_player")
@@ -7526,6 +7547,11 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("83 FE %02X" % PU_MISSILE, "cmp         esi,%s" % _imm(PU_MISSILE))
     a.jcc_short("jne", "pu_hit_me")
     t_mem("89", 1, MSL_HITOBJ, "mov         dword ptr %s,ecx")
+    a.raw("85 FF", "test        edi,edi")
+    a.jcc_short("je", "pu_hit_me")                        # it hit
+    a.raw("83 BA 74 02 00 00 %02X" % PU_SHIELD, "cmp         dword ptr [edx+00000274h],%s" % _imm(PU_SHIELD))
+    a.jcc_short("jne", "pu_hit_me")                       # held off, but not by the shield
+    st_unlock_id("shield")
     a.label("pu_hit_me")
     a.raw("85 FF", "test        edi,edi")
     a.jcc_near("jne", "pu_hit_done")
@@ -7650,7 +7676,12 @@ def build_payload(base, factors, pulls, known=None, version=None):
 
     # In place of "call 00401780" where a rocket is deleted (esi = the rocket): a rocket of the
     # others that had locked onto player 1 and did not reach the kart: "Entkommen".
-    a.label("pu_rocket_end")
+    a.label("pu_rocket_near")                             # 0x457FE2: it exploded at its point
+    a.raw("6A 01", "push        1")
+    a.jmp_short("pu_rocket_end_go")
+    a.label("pu_rocket_end")                              # 0x45807B: its time is up
+    a.raw("6A 00", "push        0")
+    a.label("pu_rocket_end_go")
     a.raw("60", "pushad")
     a.call("tune_base")
     a.raw("8B CE", "mov         ecx,esi")
@@ -7667,11 +7698,30 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_short("jne", "pu_rocket_end_done")             # it had not locked onto player 1
     t_mem("3B", 6, MSL_HITOBJ, "cmp         esi,dword ptr %s")
     a.jcc_short("je", "pu_rocket_end_done")               # it reached the kart
+    a.raw("83 7C 24 20 00", "cmp         dword ptr [esp+20h],0")
+    a.jcc_short("je", "pu_rocket_end_done")               # its time ran out
+    a.raw("8B 90 74 02 00 00", "mov         edx,dword ptr [eax+00000274h]")
+    a.raw("83 FA %02X" % PU_SIREN, "cmp         edx,%s" % _imm(PU_SIREN))
+    a.jcc_short("je", "pu_rocket_end_done")
+    a.raw("83 FA %02X" % PU_SHIELD, "cmp         edx,%s" % _imm(PU_SHIELD))
+    a.jcc_short("je", "pu_rocket_end_done")
+    a.raw("D9 46 10", "fld         dword ptr [esi+10h]")       # it exploded close to player 1
+    a.raw("D8 60 10", "fsub        dword ptr [eax+10h]")
+    a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("D9 46 18", "fld         dword ptr [esi+18h]")
+    a.raw("D8 60 18", "fsub        dword ptr [eax+18h]")
+    a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("DE C1", "faddp       st(1),st")
+    a.raw("D9 FA", "fsqrt")
+    t_mem("D8", 3, "pu_escape", "fcomp       dword ptr %s")
+    fpu_flags(0x41)
+    a.jcc_short("je", "pu_rocket_end_done")               # farther
     t_mov("ebx", GP_POINTER)
     a.call("st_init")
     st_unlock_id("escape")
     a.label("pu_rocket_end_done")
     a.raw("61", "popad")
+    a.raw("83 C4 04", "add         esp,4")
     a.jmp(GAME_ELEMENTS)
 
     # The item box's update (BOX_HOOK, ecx = the box): a fake box of player 1 close to a box that
@@ -7925,45 +7975,26 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
     a.raw("BA " + _le(ACH_Y_BACK), "mov         edx,%s" % _imm(ACH_Y_BACK))
     a.call("tune_button")
-    # the one selected: its explanation
+    # the one selected: its explanation and below it its state, in one label (a long explanation
+    # takes two lines): earned, the progress towards its threshold, or nothing
     t_mem("8B", 0, ACH_SEL, "mov         eax,dword ptr %s")
     a.raw("05 " + _le(TXT_ACH_DESC0), "add         eax,%s" % _imm(TXT_ACH_DESC0))
     a.raw("8B D4", "mov         edx,esp")
     a.call("ch_text")
-    a.raw("50", "push        eax")
-    a.raw("68 " + _le(TXT_ACH_DESCF), "push        %s" % _imm(TXT_ACH_DESCF))
-    a.raw("8D 44 24 48", "lea         eax,[esp+48h]")
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 0C", "add         esp,0Ch")
-    a.raw("8B CC", "mov         ecx,esp")
-    a.call(STR_DTOR)
-    a.raw("68 " + _le(ACH_Y_DESC), "push        %s" % _imm(ACH_Y_DESC))
-    a.raw("8D 44 24 44", "lea         eax,[esp+44h]")
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(ADD_LABEL)
-    # ... and its state: earned, or the progress towards its threshold
+    a.raw("8B F8", "mov         edi,eax")                 # the explanation (its std::string at [esp])
     t_mem("8B", 1, ACH_SEL, "mov         ecx,dword ptr %s")
     a.raw("0F A3 8B " + _le(ST["ach"]), "bt          dword ptr [ebx+%08Xh],ecx" % ST["ach"])
     a.jcc_short("jae", "ach_build_open")
     a.raw("B8 " + _le(TXT_ACH_DONE), "mov         eax,%s" % _imm(TXT_ACH_DONE))
-    a.raw("8B D4", "mov         edx,esp")
-    a.call("ch_text")
-    a.raw("68 " + _le(ACH_Y_STATE), "push        %s" % _imm(ACH_Y_STATE))
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(ADD_LABEL)
-    a.raw("8B CC", "mov         ecx,esp")
-    a.call(STR_DTOR)
-    a.jmp("ach_build_title")
+    a.jmp_short("ach_build_one")
     a.label("ach_build_open")
     a.raw("C1 E1 04", "shl         ecx,4")
     t_lea("edx", "ach_prog")
     a.raw("03 CA", "add         ecx,edx")
     a.raw("8B 11", "mov         edx,dword ptr [ecx]")
+    a.raw("B8 " + _le(TXT_ACH_DESCF), "mov         eax,%s" % _imm(TXT_ACH_DESCF))
     a.raw("85 D2", "test        edx,edx")
-    a.jcc_near("je", "ach_build_title")                   # no number to show
+    a.jcc_short("je", "ach_build_one")                    # no number to show
     a.raw("0F BA F2 1F", "btr         edx,1Fh")
     a.jcc_short("jb", "ach_build_float")
     a.raw("DB 04 13", "fild        dword ptr [ebx+edx]")
@@ -7985,12 +8016,24 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("ach_build_high")
     a.raw("FF 71 08", "push        dword ptr [ecx+8]")
     a.raw("50", "push        eax")
+    a.raw("57", "push        edi")
     a.raw("FF 71 0C", "push        dword ptr [ecx+0Ch]")
-    a.raw("8D 44 24 4C", "lea         eax,[esp+4Ch]")
+    a.raw("8D 44 24 50", "lea         eax,[esp+50h]")
     a.raw("50", "push        eax")
     a.call("tune_printf")
-    a.raw("83 C4 10", "add         esp,10h")
-    a.raw("68 " + _le(ACH_Y_STATE), "push        %s" % _imm(ACH_Y_STATE))
+    a.raw("83 C4 14", "add         esp,14h")
+    a.jmp_short("ach_build_label")
+    a.label("ach_build_one")                              # eax = a text with the explanation only
+    a.raw("57", "push        edi")
+    a.raw("50", "push        eax")
+    a.raw("8D 44 24 48", "lea         eax,[esp+48h]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.label("ach_build_label")
+    a.raw("8B CC", "mov         ecx,esp")
+    a.call(STR_DTOR)
+    a.raw("68 " + _le(ACH_Y_DESC), "push        %s" % _imm(ACH_Y_DESC))
     a.raw("8D 44 24 44", "lea         eax,[esp+44h]")
     a.raw("50", "push        eax")
     a.raw("8B CE", "mov         ecx,esi")
@@ -10316,6 +10359,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.data(tab + struct.pack("<i", -1), "stats: achievement, field, threshold, float? (the achievements with a threshold)")
     for label, value, what in (("pu_age", PU_AGE, "a PU_TAB entry is free again after"),
                                ("pu_sniper", PU_SNIPER_M, "Scharfschütze: metres the ball flew"),
+                               ("pu_escape", PU_ESCAPE_M, "Entkommen: metres from player 1"),
                                ("pu_xfield_s", PU_XFIELD_S, "Rückspiegel: seconds"),
                                ("pu_hole_s", PU_HOLE_S, "Volltreffer: seconds"),
                                ("pu_fake_m2", PU_FAKE_M ** 2, "Täuschung: square of the metres")):
@@ -10577,8 +10621,8 @@ def site_patches(labels):
         raw += rel(0xE8, va + len(raw), MSG_SEND)
         assert va + len(raw) == end, (hex(va), window)
         jump(va, raw.hex(" "), "pu_hit%d" % kind, "power-ups: a hit for the stats (kind %d)" % kind)
-    for va in MSL_END_CALLS:
-        retarget(va, GAME_ELEMENTS, "pu_rocket_end", "power-ups: a rocket ends (Entkommen)")
+    for va, label in zip(MSL_END_CALLS, ("pu_rocket_near", "pu_rocket_end")):
+        retarget(va, GAME_ELEMENTS, label, "power-ups: a rocket ends (Entkommen)")
     jump(BOX_HOOK, "83 EC 24 56 57 8B F9", "pu_box", "power-ups: a fake box next to an item box")
     jump(TROPHY_END_HOOK, "C7 86 48 01 00 00 9C FF FF FF", "trophy_end", "trophy page: the achievements a championship gave")
     jump(CH_FINISH_HOOK, "83 BE 64 02 00 00 03 0F 8C 71 02 00 00", "ch_finish",

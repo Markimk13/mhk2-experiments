@@ -131,7 +131,7 @@ achievement for each item"; names from the user: the Moorhuhn wiki's German name
   `pu_box` at its entry marks the player's Fakebox within 4 m. No list of boxes in memory.
 - **Achievement rules** (my choices, the user named the ideas): Jeder kriegt was = every other
   kart index hit in one race; Erzfeind = one kart hit in laps 0, 1 and 2 (player's car+264h);
-  Entkommen = a rocket locked onto the player ends without reaching it and without a player
+  Entkommen (first version; since 2026-11-30 a near miss, see the section below) = a rocket locked onto the player ends without reaching it and without a player
   reset (animation 20) since it was fired; Scharfschütze = the ball flew 100 m (from the PU_TAB entry's firing point to ball+10h at the hit; user 2026-11-30: "the ball must have been flying", 100 m chosen after the measurement; before: 100 m between the hit kart and the player); Rückspiegel = X-field hit
   within 1.0 s; Täuschung = Fakebox near a box; Volltreffer = forward Wurfloch hit within 2.5 s
   (measured: 1.35 s from a standstill on the grid).
@@ -186,3 +186,31 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - Widths: "Verbesserte Gegner" and English "60 FPS driving physics" are the longest names (the
   English one starts about 6 px from the left edge at x −410); "An (Neustart)" the widest value.
 - `.mod200` grew to 48 KB (0xC000) for this.
+
+## Entkommen, Abgeprallt, Power-up-Meister (user, 2026-11-30: "with Entkommen, I meant that the rocket should explode right next to me. also without shield (or maybe split into 2 achievement...). maybe add an achievement with 1000 power-up uses too")
+
+- **Rocket end** (fn around 0x457E97): a locked rocket counts rocket+80h down (2 s at the lock);
+  when it is <= 0 and the rocket is within 4 m of its point rocket+54h (the point follows the
+  target), it ends: within 8 m of the target (distance x 0.25 <= 2) it sends "homing missile
+  powerup" (PSR_hit), else PSR_fail (a miss). Both reach `call 0x401780` at 0x457FE2
+  (`pu_rocket_near`); 0x45807B is the life (rocket+84h) running out (`pu_rocket_end`).
+  *Entkommen* = near miss: locked onto player 1, not reached (MSL_HITOBJ), no reset flag,
+  rocket+10h within PU_ESCAPE_M = 15 m of the player, player's car+274h not 2 / 3.
+- **Refused hits (a 1.12 bug found here)**: the kart's handler (0x4305F0, esi = car+2Ch) refuses
+  each of the five power-up messages while car+274h is 2 (Blaulicht) or 3 (Schutzschild) or
+  car+29Ch is 20 (respawn), but its answer was 0 then too, so `pu_hit` counted a hit. Now
+  `pu_hit` reads the kart after the message: 274h 2 / 3 or 29Ch 20 = held off. A real hit sets
+  29Ch = 24 and 274h = -1. *Abgeprallt* = a rocket's message to player 1 held off with
+  274h = 3.
+- Two achievements appended (bits 33 shield, 34 used1000; 35 in all), so earned bits stay.
+- **Page of achievements**: the explanation and the state are one label now ("%s<br>Erreicht!" /
+  "%s<br>Stand: ..." in texts 693, 695..698; ACH_Y_STATE is gone): a long explanation wraps by
+  itself (the renderer wraps a label) and the state follows it.
+- **What a test cannot fake** (stats_test.py, part 6): rocket+10h and ball+10h are copies of the
+  physics body's position (writes do nothing); +1Ch neither. A test-made explosion point with
+  the countdown at 0 made the rocket stand, then turn back into the player. Writing 3 into the
+  player's car+274h without a real shield crashed the game (all builds). A real dodge at full
+  throttle hit twice and missed by 339 m once. So *Entkommen*'s near miss has no automatic test;
+  the test checks the time-out (no Entkommen), a hit (no Abgeprallt), a real Schutzschild fired
+  by the player (`fire(cars[0], PU_SHIELD)`) and a rocket: Abgeprallt and no hit. Rockets and
+  the sniper ball are real flights: those steps retry up to three times.

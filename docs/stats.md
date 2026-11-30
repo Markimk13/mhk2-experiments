@@ -3,7 +3,7 @@
 # Stats and achievements
 
 The game counts your races: race time, distance, top speed, wins, medals and more. It also has
-33 achievements, from a championship win in 50 cc to 500 km/h and hits with power-ups. When you
+35 achievements, from a championship win in 50 cc to 500 km/h and hits with power-ups. When you
 earn one in a race, a line at the bottom left tells you.
 
 ## Where to find it
@@ -56,13 +56,15 @@ and for a number like *1000 km* how far you are.
 | *Phantomjäger* (phantom hunter) | Set 10 new time trial records. |
 | *Tempo 200 %* | Win a race against computer karts with *Tempo* at 200 % ([Gegner](opponents.md)). |
 | *Power-up-Profi* (power-up pro) | Use 100 power-ups. |
+| *Power-up-Meister* (power-up master) | Use 1000 power-ups. |
 | *Fehlerfrei* (no mistakes) | Finish a race of three laps without a crash. |
 | *Unberührbar* (untouchable) | Win a race without a power-up that stops your kart. |
 | *Ohne Hilfe* (no help) | Win a race without using a power-up. |
 | *Perfektes Rennen* (perfect race) | Win a race without a crash and without a power-up that stops your kart. |
 | *Jeder kriegt was* (something for everyone) | Hit every other kart with a power-up in one race. |
 | *Erzfeind* (arch enemy) | Hit the same kart in each of the three laps of a race. |
-| *Entkommen* (escaped) | A *Lenkrakete* (homing rocket) has locked onto you. Escape it without a reset. |
+| *Entkommen* (escaped) | A *Lenkrakete* (homing rocket) has locked onto you. It explodes at most 15 m from you and misses. Your *Schutzschild* (shield) and *Blaulicht* (blue light) are off, and you did not reset. |
+| *Abgeprallt* (bounced off) | A *Lenkrakete* bounces off your *Schutzschild*. |
 | *Scharfschütze* (sniper) | Hit a kart with a *Glibberkugel* (slime ball) that flew at least 100 m. |
 | *Rückspiegel* (rear mirror) | Hit the kart right behind you with the *X-Feld* (X field): within 1 second after you drop it. |
 | *Täuschung* (decoy) | Drop a *Fakebox* (fake item box) within 4 m of a real item box, and hit a kart with it. |
@@ -85,7 +87,9 @@ left for 4 seconds. A championship win shows the line on the trophy page.
 - The game saves the stats in `settings.dat` when a race starts and when you quit the game. A
   crash of the game loses the stats of the races since the last save.
 - The stats start with this version of the patch. Earlier races do not count.
-- *Power-up-Profi* counts every power-up that you used, hits or not.
+- *Power-up-Profi* and *Power-up-Meister* count every power-up that you used, hits or not.
+- A *Lenkrakete* that only runs out of time does not give *Entkommen*. It must explode next to
+  you. Drive away from it at full speed just before it explodes.
 - A hit counts only when the power-up stops the kart. The *Blaulicht* (blue light) and the
   *Schutzschild* (shield) protect a kart, and so does a reset.
 - A *Glibberkugel* flies at about 280 km/h until it hits a wall or a kart. *Scharfschütze*

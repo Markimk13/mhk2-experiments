@@ -23,11 +23,11 @@ versions stay.
 - Menu: *Bestzeiten → Statistik* (stats) shows your race time, distance, top speed, best average,
   wins, mean place, championships, medals, daily streak, power-ups, your hits and crashes.
   → [Stats and achievements](docs/stats.md)
-- Menu: *Statistik → Erfolge* lists 33 achievements, for example *Meister 250 cc*, *500 km/h*,
+- Menu: *Statistik → Erfolge* lists 35 achievements, for example *Meister 250 cc*, *500 km/h*,
   *Eine Woche* and *Formel 1*. Select one to see how to earn it and how far you are.
-- Achievements: 7 of them are for power-ups, for example *Jeder kriegt was* (hit every other kart
-  in one race) and *Entkommen* (escape a *Lenkrakete*). A line at the bottom left of the race
-  shows a new achievement.
+- Achievements: 8 of them are for power-up hits, for example *Jeder kriegt was* (hit every other
+  kart in one race) and *Entkommen* (a *Lenkrakete* explodes next to you and misses). A line at
+  the bottom left of the race shows a new achievement.
 
 ### Changed
 

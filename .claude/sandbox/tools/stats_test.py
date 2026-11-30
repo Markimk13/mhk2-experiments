@@ -105,8 +105,7 @@ def run(g, out):
     top = P.ACH["km100"] - (P.ACH_ROWS - 1)
     check("'menu down' %d times scrolls: '100 km' in the last row, its explanation and progress" % P.ACH["km100"],
           (g.u32(P.ACH_TOP), g.u32(P.ACH_SEL), C.sel(g)) == (top, P.ACH["km100"], P.ACH_ROWS - 1)
-          and its[P.ACH_ROWS - 1][2] == "100 km" and "Fahre insgesamt 100 km." in [s for _, _, s in its]
-          and "Stand: 0 von 100 km" in [s for _, _, s in its], repr(its))
+          and its[P.ACH_ROWS - 1][2] == "100 km" and "Fahre insgesamt 100 km.Stand: 0 von 100 km" in [s for _, _, s in its], repr(its))
     g.shot(os.path.join(out, "3a_achievements_scrolled.png"))
     for _ in range(P.ACH_ROWS):
         g.write(C.NAV_INJ, struct.pack("<f", 1.0))
@@ -214,6 +213,16 @@ def entries(g):
     return [struct.unpack_from("<IIfffI", tab, k * P.PU_SIZE) for k in range(P.PU_N)]
 
 
+def locked_rocket(g, cars):
+    """Kart 1 fires a Lenkrakete, locked onto the player: the rocket's object (or None)."""
+    fire(g, cars[1], P.PU_MISSILE)
+    rockets = [e for e in entries(g) if e[0] and e[1] == P.PU_MISSILE]
+    if not rockets:
+        return None
+    g.write(rockets[0][0] + 0x6C, struct.pack("<I", cars[0]))
+    return rockets[0][0]
+
+
 def powerups(g, out):
     """6. Power-up hits in a single race (150 cc; the player first on the grid, the computer karts
     behind): a Glibberkugel fired on the grid hits a kart behind; a Fakebox moved next to an item
@@ -235,19 +244,23 @@ def powerups(g, out):
           "given %d, mask %s, dist %.1f" % (st_i(g, "hits_given"), bin(mask), f32(g, P.RT_LAST_DIST)))
     check("... and its entry is free again", not any(e[0] and e[1] == P.PU_BALL for e in entries(g)))
     check("a hit after a short flight is no 'Scharfschütze'", not has(g, "sniper"))
-    # Scharfschütze (1.12): the ball must fly PU_SNIPER_M from where it was fired. The test moves
-    # the entry's firing point 150 m away from kart 2 and puts the ball onto that kart.
-    fire(g, cars[0], P.PU_BALL)
-    k = [n for n, e in enumerate(entries(g)) if e[0] and e[1] == P.PU_BALL]
-    if k:
-        ent = P.PU_TAB + k[0] * P.PU_SIZE
-        obj = entries(g)[k[0]][0]
-        kx, ky, kz = struct.unpack("<3f", g.read(cars[2] + 0x10, 12))
-        g.write(ent + 0x0C, struct.pack("<2f", kx + 150.0, kz))
-        t0 = time.time()
-        while not has(g, "sniper") and time.time() - t0 < 2.0:
-            g.write(obj + 0x10, struct.pack("<3f", kx, ky + 0.5, kz))
-            time.sleep(0.01)
+    # Scharfschütze (1.12): the ball must fly PU_SNIPER_M from where it was fired. A ball fired on
+    # the grid hits a kart at once (above); here the test moves the place where it was fired (its
+    # PU_TAB entry) 150 m away as soon as the entry is there, before the hit. (The ball's own
+    # position cannot be written: +10h is a copy of its physics body's.)
+    for _ in range(3):                                    # the hit can come before the test's write
+        given = st_i(g, "hits_given")
+        g.write(cars[0] + P.CAR_HELD_POWERUP, struct.pack("<i", P.PU_BALL))
+        ctl, t0, moved = g.u32(cars[0] + 0x1F4), time.time(), False
+        while not moved and time.time() - t0 < 3.0:
+            g.write(ctl + 0x22, b"\x01")
+            for n, e in enumerate(entries(g)):
+                if e[0] and e[1] == P.PU_BALL:
+                    g.write(P.PU_TAB + n * P.PU_SIZE + 0x0C, struct.pack("<f", e[3] + 150.0))
+                    moved = True
+        time.sleep(1.0)
+        if has(g, "sniper") or st_i(g, "hits_given") == given:
+            break
     check("a Glibberkugel that flew %d m or more: 'Scharfschütze'" % P.PU_SNIPER_M, has(g, "sniper"))
     fire(g, cars[0], P.PU_FAKE)
     obj = [e for e in entries(g) if e[1] == P.PU_FAKE][0][0]
@@ -269,17 +282,40 @@ def powerups(g, out):
         g.write(m + 0x6C, struct.pack("<I", cars[0]))      # locked onto the player
         g.write(m + 0x84, struct.pack("<f", 0.001))        # its time is up
         time.sleep(0.5)
-    check("a Lenkrakete locked onto the player runs out: 'Entkommen'", has(g, "escape"))
-    fire(g, cars[1], P.PU_MISSILE)
-    rockets = [e for e in entries(g) if e[0] and e[1] == P.PU_MISSILE]
-    if rockets:
-        m = rockets[0][0]
-        g.write(m + 0x6C, struct.pack("<I", cars[0]))
+    check("a Lenkrakete locked onto the player that runs out of time: no 'Entkommen' (1.12)", not has(g, "escape"))
+    # Entkommen (1.12) needs a rocket that explodes at its point next to the player and misses
+    # (more than 8 m). A test cannot make one: the rocket's position (+10h) is a copy of its
+    # physics body's, a test-made explosion point makes the rocket turn back, and a real dodge at
+    # full throttle missed by 300 m or hit. Writing the shield into car+274h crashed the game.
+    hits1, m, t0 = st_i(g, "hits"), None, time.time()
+    for _ in range(3):                                    # a rocket now and then never comes
+        m = locked_rocket(g, cars)
         t0 = time.time()
-        while st_i(g, "hits") == hits0 and time.time() - t0 < 8.0:
+        while m and st_i(g, "hits") == hits1 and time.time() - t0 < 8.0:
             time.sleep(0.1)
-        check("a Lenkrakete that reaches the player counts as a hit on the player (%.1f s)" % (time.time() - t0),
-              st_i(g, "hits") == hits0 + 1 and g.u32(P.MSL_HITOBJ) == m)
+        if st_i(g, "hits") != hits1:
+            break
+    check("a Lenkrakete that reaches the player counts as a hit on the player (%.1f s)" % (time.time() - t0),
+          st_i(g, "hits") == hits1 + 1 and m and g.u32(P.MSL_HITOBJ) == m)
+    check("... and that is no 'Abgeprallt'", not has(g, "shield"))
+    fire(g, cars[0], P.PU_SHIELD)                         # a real Schutzschild of the player
+    check("the player's Schutzschild is on", i32(g, cars[0] + 0x274) == P.PU_SHIELD, "active %d" % i32(g, cars[0] + 0x274))
+    hits2 = st_i(g, "hits")
+    for _ in range(3):
+        m = locked_rocket(g, cars)
+        t0 = time.time()
+        while m and g.u32(P.MSL_HITOBJ) != m and time.time() - t0 < 8.0:
+            if i32(g, cars[0] + 0x274) != P.PU_SHIELD:      # it ran out before the rocket came: a new one
+                fire(g, cars[0], P.PU_SHIELD)
+            time.sleep(0.02)
+        if m and g.u32(P.MSL_HITOBJ) == m:
+            break
+    check("a Lenkrakete that reaches the player's shield: 'Abgeprallt', no hit, no 'Entkommen' (1.12)",
+          has(g, "shield") and st_i(g, "hits") == hits2 and not has(g, "escape"),
+          "shield %s, hits %d -> %d" % (has(g, "shield"), hits2, st_i(g, "hits")))
+    g.write(g.gp + P.ST["used"], struct.pack("<i", 1000))
+    time.sleep(0.3)
+    check("1000 power-ups used: 'Power-up-Meister' (1.12)", has(g, "used1000"))
     g.shot(os.path.join(out, "7_powerups.png"))
     return g
 

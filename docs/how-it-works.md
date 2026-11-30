@@ -282,14 +282,21 @@ and 7700 bytes of data in a new section, `.mod200`.
   table of 12 entries at 0x885260: the player's power-ups and the others' rockets, with the race
   clock, the kart's place and flags.
 - **Hits.** Each power-up sends "… powerup" to the kart it hits (fn 0x463BA0). The kart's
-  message fn 0x4305F0 answers 1 when the blue light, the shield or a respawn (animation 20)
-  protects it. Else it sets the animation 24 and clears the held power-up. The patch replaces
+  message fn 0x4305F0 refuses it while the blue light or the shield is on (car + 274h 2 or 3)
+  or during a respawn (car + 29Ch 20). Else it sets car + 29Ch to 24 (the hit animation) and
+  car + 274h to −1. Its answer does not tell the two apart, so `pu_hit` reads these fields after
+  the message. The patch replaces
   the five sends (0x45638D, 0x45C43F, 0x4574CF, 0x45596A, 0x457FA6) with `pu_hit`. It counts
   hits on player 1 and hits by player 1, and keeps per race the karts hit (a bit each) and the
   laps of the hits (a byte per kart).
-- **Power-up achievements.** *Entkommen*: the two deletes of a rocket (calls of 0x401780 at
-  0x457FE2 and 0x45807B) go to `pu_rocket_end`. The rocket's target is rocket + 6Ch, set when it
-  locks on. A reset of the player marks every rocket in the air. *Täuschung*: the item box's
+- **Power-up achievements.** *Entkommen*: the two deletes of a rocket (calls of 0x401780) go to
+  `pu_rocket_near` (0x457FE2: it exploded at its point) and `pu_rocket_end` (0x45807B: its time
+  ran out). A locked rocket explodes when its countdown (rocket + 80h) has run out near its point
+  (rocket + 54h, which follows the target). Within 8 m of the target it sends the hit, else it
+  misses. *Entkommen* takes a miss within 15 m of the player, without the player's blue light or
+  shield. The rocket's target is rocket + 6Ch, set when it locks on. A reset of the player marks
+  every rocket in the air. *Abgeprallt*: a rocket's message to the player, refused while the
+  shield is on. *Täuschung*: the item box's
   update 0x4586D0 (box + 68h = 1 while it is there) marks a *Fakebox* of the player within 4 m.
   *Volltreffer*: car + 31Dh tells a hole thrown backwards. The *Glibberkugel* hits a kart within
   5.2 m. It keeps about 78 m/s at 60 and 200 FPS until it hits a wall, for up to about 6 s.
