@@ -426,7 +426,9 @@ stretch from them at the draw.
     with a best time in the user's `challenges.dat` took 0.77, 0.84, 0.91, 0.92, 0.93 of the
     reference (all gold at 0.95) and 1.55 / 1.58 (seeds 2 and 5: track 5 set 37, track 2 set 26;
     either few tries or a pair whose reference is too fast, not checked). The user chose
-    CH_MEDAL_FACTORS = 0.90 / 1.00 / 1.12 (2 gold, 3 silver, 2 none on those runs).
+    CH_MEDAL_FACTORS = 0.90 / 1.00 / 1.12 (2 gold, 3 silver, 2 none on those runs). First check
+    (user, 2026-12-01, "it's fine"): seed 6 (gold 21.06) took 10 minutes of tries to 21.09, 0.03 s
+    off gold, which is the intended "hard but in reach".
   - **Test**: `challenge_flow.py --random --draws 60` presses *Zufall* 60 more times and compares
     each draw, set and medals with Python; it needs at least one draw that skipped a set.
 
