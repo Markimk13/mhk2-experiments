@@ -236,6 +236,11 @@ def main():
     sys.exit(1 if bad else 0)
 
 
+def ch_stats(g):
+    """The stats' challenges and medals: (challenges, gold, silver, bronze, none)."""
+    return struct.unpack("<5i", g.read(g.gp + P.ST["ch"], 20))
+
+
 def run(g, out, daily):
     if "--tuned" in sys.argv:            # a player with own tuning values, marked, and 200 cc on Insel
         g.write(g.gp + P.TUNE_VALUES, struct.pack("<8i", 205, 300, 125, 75, 150, 125, 250, 125))
@@ -340,6 +345,7 @@ def run(g, out, daily):
         return
     run_time = f32(g, g.gp + P.PHANTOM_RUN + 0x58)
     check("the run has a time", 0.1 < run_time < 60, "%.2f s" % run_time)      # 8..20 m, with the can
+    st1 = ch_stats(g)                       # (the fixture's stats block starts new at the first run)
     time.sleep(1.0)
     texts = overlay_texts(g)
     print("-- result overlay:", texts)
@@ -407,16 +413,19 @@ def run(g, out, daily):
     check("the repeated stretch is finished", ok)
     if not ok:
         return
+    st2 = ch_stats(g)
+    check("stats: the repeated run counts no second challenge and no second medal (best run only)",
+          (st2[0], sum(st2[1:])) == (st1[0], sum(st1[1:])), "%r -> %r" % (st1, st2))
     time.sleep(1.0)
     texts = overlay_texts(g)
     print("-- result overlay, second run:", texts)
     g.shot(os.path.join(out, "4c_result_again.png"))
     if daily:
-        check("result overlay: 'Keine Medaille' with the bronze time", "Keine Medaille<br><color %s>Bronze:</color> 00:00:30" % P.CH_MEDAL_COLORS[2] in texts, repr(texts))
+        check("result overlay: 'Keine Medaille' with the bronze time", "Keine Medaille<br><scale 0.7><color %s>Bronze:</color> 00:00:30</scale>" % P.CH_MEDAL_COLORS[2] in texts, repr(texts))
         check("no medal: no cheering (car state 4, 'RACE_failure')", state == 4, "state %s" % state)
     else:
         check("result overlay: 'Silbermedaille!', below it the gold time in gold",
-              any(t.endswith("Silbermedaille!</color><br><color %s>Gold:</color> 00:00:10" % P.CH_MEDAL_COLORS[0]) for t in texts), repr(texts))
+              any(t.endswith("Silbermedaille!</color><br><scale 0.7><color %s>Gold:</color> 00:00:10</scale>" % P.CH_MEDAL_COLORS[0]) for t in texts), repr(texts))
         check("silver: the driver cheers (car state 3)", state == 3, "state %s" % state)
     if daily:
         run2 = f32(g, g.gp + P.PHANTOM_RUN + 0x58)

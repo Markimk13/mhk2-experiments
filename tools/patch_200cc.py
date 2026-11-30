@@ -584,7 +584,7 @@ TXT_CH_P_DRAW = 167
 # "Neue Bestzeit!".
 TXT_CH_R_TIME, TXT_CH_R_BEST, TXT_CH_R_NEW = 168, 169, 170
 CH_R_Y = (220, 270, 320)
-CH_R_Y_BEST2 = 382              # the best time's line below a two-line medal line (silver, bronze, none: the next medal's time)
+CH_R_Y_BEST2 = 370              # the best time's line below a two-line medal line (silver, bronze, none: the next medal's time)
 CH_R_NEW_COLOR = "<color 80 255 80 255>%s</color>"
 # Medals: the challenge page (171) and the pause page (172) show the three times; the result shows
 # the medal won (173..175, in this order) or "no medal" with the bronze time (176).
@@ -1605,7 +1605,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CH_P_MEDALS, "<scale 0.5><br>%s</scale>" % ", ".join(
             "<color %s>%s:</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
     ] + [(TXT_CH_R_GOLD + k, (m if k == 3 else "<color %s>%s</color>" % (CH_MEDAL_COLORS[k], m))
-          + ("<br><color %s>%s:</color> %%s" % (CH_MEDAL_COLORS[k - 1], t["medals"][k - 1]) if k else ""))
+          + ("<br><scale 0.7><color %s>%s:</color> %%s</scale>" % (CH_MEDAL_COLORS[k - 1], t["medals"][k - 1]) if k else ""))
          for k, m in enumerate(t["ch_r_medals"] + (t["ch_r_none"],))] + [
         (TXT_PAUSE_MUSIC, ""), (TXT_PAUSE_MUSIC + 1, t["volumes"][0] + ": %d %%"),
         (TXT_PAUSE_MUSIC + 2, ""), (TXT_PAUSE_MUSIC + 3, t["volumes"][1] + ": %d %%"),
@@ -7133,23 +7133,48 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("61", "popad")
     a.raw("C3", "ret")
 
-    # A challenge run is finished (from ch_promote: the run's time in the run header). Its medal,
-    # the daily streak and the days with gold. ebp = tune_T. Keeps all registers.
-    a.label("st_challenge")
-    a.raw("60", "pushad")
-    t_mov("ebx", GP_POINTER)
-    a.call("st_init")
-    st_inc("ch")
-    a.raw("D9 83 " + _le(PHANTOM_RUN + 0x58), "fld         dword ptr [ebx+%08Xh]" % (PHANTOM_RUN + 0x58))
+    # st0 = a time of the challenge drawn: ecx = its medal (0 gold .. 2 bronze, 3 none), st0 popped.
+    # ebp = tune_T. Clobbers eax.
+    a.label("st_medal")
     for k in range(3):
         a.raw("B9 %s" % _le(k), "mov         ecx,%s" % _imm(k))
         t_mem("D8", 2, CH_MEDALS + 4 * k, "fcom        dword ptr %s")
         fpu_flags(0x41)
-        a.jcc_short("jne", "st_challenge_medal")          # time <= medal
+        a.jcc_short("jne", "st_medal_done")               # time <= medal
     a.raw("B9 03 00 00 00", "mov         ecx,3")
-    a.label("st_challenge_medal")
+    a.label("st_medal_done")
     a.raw("DD D8", "fstp        st(0)")
+    a.raw("C3", "ret")
+
+    # A challenge run is finished (from ch_promote: the run's time in the run header; CH_BEST is
+    # still the challenge's best before it, 0 for none). The challenges and medals count each
+    # challenge once, with the medal of its best run (user, 2026-11-30): its first run counts it, a
+    # faster run moves it to its new medal. Then the daily streak and the days with gold.
+    # ebp = tune_T. Keeps all registers.
+    a.label("st_challenge")
+    a.raw("60", "pushad")
+    t_mov("ebx", GP_POINTER)
+    a.call("st_init")
+    a.raw("D9 83 " + _le(PHANTOM_RUN + 0x58), "fld         dword ptr [ebx+%08Xh]" % (PHANTOM_RUN + 0x58))
+    a.call("st_medal")
+    t_mem("8B", 0, CH_BEST, "mov         eax,dword ptr %s")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("jne", "st_challenge_again")
+    st_inc("ch")
     a.raw("FF 84 8B " + _le(ST["gold"]), "inc         dword ptr [ebx+ecx*4+%08Xh]" % ST["gold"])
+    a.jmp_short("st_challenge_medal")
+    a.label("st_challenge_again")
+    a.raw("D9 83 " + _le(PHANTOM_RUN + 0x58), "fld         dword ptr [ebx+%08Xh]" % (PHANTOM_RUN + 0x58))
+    t_mem("D8", 3, CH_BEST, "fcomp       dword ptr %s")
+    fpu_flags(0x01)
+    a.jcc_short("je", "st_challenge_medal")               # not faster than its best
+    a.raw("51", "push        ecx")
+    t_mem("D9", 0, CH_BEST, "fld         dword ptr %s")
+    a.call("st_medal")
+    a.raw("FF 8C 8B " + _le(ST["gold"]), "dec         dword ptr [ebx+ecx*4+%08Xh]" % ST["gold"])
+    a.raw("59", "pop         ecx")
+    a.raw("FF 84 8B " + _le(ST["gold"]), "inc         dword ptr [ebx+ecx*4+%08Xh]" % ST["gold"])
+    a.label("st_challenge_medal")
     a.raw("85 C9", "test        ecx,ecx")
     a.jcc_short("jne", "st_challenge_daily")
     st_unlock_id("gold")

@@ -28,7 +28,7 @@ The page *Statistik* shows these numbers, the names on the left and your numbers
 | *Mittlerer Platz* (mean place) | Your mean place in races against computer karts |
 | *Meisterschaften* (championships) | Your championship wins in all classes |
 | *Neue Bestzeiten* (new records) | Each time trial run that beat the phantom of its track |
-| *Herausforderungen* (challenges) | Your finished challenges. The coloured numbers are gold, silver and bronze. |
+| *Herausforderungen* (challenges) | Your finished challenges. Each challenge counts once, with the medal of your best run. The coloured numbers are gold, silver and bronze. |
 | *Tägliche Serie* (daily streak) | The days in a row with a daily challenge, now and at most |
 | *Power-ups* | The power-ups that you used, and how often they hit another kart |
 | *Von Power-ups getroffen* (hit by power-ups) | How often a power-up stopped your kart |

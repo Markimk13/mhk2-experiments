@@ -143,6 +143,17 @@ achievement for each item"; names from the user: the Moorhuhn wiki's German name
 - User additions (2026-11-30): highest average speed with its track; achievements for items, a
   race without wall hits, without using / being hit by items; win with Formel 1 or every preset.
 
+## Challenges in the stats: best run only (user, 2026-11-30: "the herausforderungen stats should only count the best run of each seed, not all")
+
+`st_challenge` runs from `ch_promote` before CH_BEST changes, so CH_BEST is the challenge's best
+before this run (0: none). No best: "ch" + 1 and the run's medal + 1. A faster run: its old
+medal - 1, the new one + 1 (`st_medal`: st0 = time -> ecx 0..3). A slower run: nothing. Limit:
+CH_BEST of a random challenge lives until the next draw (`chl_find` finds it again only for a
+saved one), so a random seed drawn again by *Seed eingeben* without saving counts again. Counts
+of pre9 and older (every run) stay. Test: `challenge_flow.py` (the repeated run adds nothing).
+The next medal's line on the result is `<scale 0.7>` (user: "should have a smaller font size"),
+the best line then at CH_R_Y_BEST2 = 370.
+
 ## Spacing (rule in CLAUDE.md, user 2026-11-30: "thats maybe worth a rule for the spacing")
 
 Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 units):

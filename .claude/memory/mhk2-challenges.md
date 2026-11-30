@@ -307,7 +307,7 @@ stretch from them at the draw.
   CH_MEDALS[text - 173 - 1] for 174..176 alike (`push [ebp+edi*4+disp]`). A label's y is its top
   and a second line sits about 50 units lower, so the lines moved up (CH_R_Y 220 / 270 / 320; user:
   "all texts a bit up, that they don't clash with the buttons below") and the best line goes to
-  CH_R_Y_BEST2 = 382 below a two-line medal text (the result list's buttons start near 465).
+  CH_R_Y_BEST2 = 382 (370 since the next medal's line is <scale 0.7>) below a two-line medal text (the result list's buttons start near 465).
   `challenge_flow.py --random` checks silver, the daily mode "Keine Medaille".
   Colours CH_MEDAL_COLORS (gold, silver grey, bronze).
 - **Pause page compacted for room**: texts 131/133 (volume headings) empty, 132/134 carry the name
