@@ -65,6 +65,9 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Pull above 100 %.** The pull hook (see *Pull* above) multiplies the pull by *Tempo* / 100
   for every vehicle that is not a human player's. The race object keeps the players' cars, and
   each car points to its vehicle.
+- **Top speed above 100 %** (1.12). The force function divides the engine speed by the vehicle's
+  top speed factor (vehicle + 26Ch, at 0x43F7A1; the power-ups set it to 1.1 and 1.15). The
+  hook `speed_div` divides once more by 1 + 0.15 · (*Tempo* − 100) / 100 for the same vehicles.
 - **Driver.** Steering, braking and the racing line are the game's own in every class. The
   exception is the karts that *Verbesserte Gegner* switches to the learned driver.
 - **Championship page.** The game builds the championship page (0Ch) again in every frame. A

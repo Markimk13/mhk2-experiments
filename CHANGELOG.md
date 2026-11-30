@@ -31,6 +31,8 @@ versions stay.
 
 ### Changed
 
+- Computer karts: *Tempo* above 100 % also raises their top speed, by 15 % at 200 %. In 250 cc
+  they now reach about 250 km/h, you 220 km/h. → [Gegner](docs/opponents.md#tempo)
 - Challenges: the challenge page has the buttons *Zufall*, *Täglich* and *Gespeicherte* side by
   side, and *Speichern* next to *Weiter*.
 

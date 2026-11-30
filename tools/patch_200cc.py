@@ -967,6 +967,7 @@ PU_TAB, PU_N, PU_SIZE = HT + 0x40, 12, 0x20
 assert PU_TAB + PU_N * PU_SIZE <= 0x00885400
 PU_MINE, PU_NEARBOX, PU_REAR, PU_RESET = 1, 2, 4, 8     # PU_TAB flags (+14h)
 PU_MISSILE, PU_BALL, PU_HOLE, PU_FAKE, PU_XFIELD = 0, 1, 4, 5, 6       # = the power-up numbers of car+270h (jump table 0x42D534)
+OPP_SPEED_K = 0.15                  # Tempo 200 %: the computer karts' top speed factor 1.15 (as the Turbodose)
 PU_AGE = 40.0                       # seconds: an entry older than this is free again
 PU_SNIPER_M = 100.0                 # Scharfschütze: a Glibberkugel hits a kart this far from player 1 (it flies only
                                     # ~27 m at 60 FPS, 0.95 per frame, then lies on the road for 20 s)
@@ -3451,6 +3452,40 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("C3", "ret")
     a.label("pull_human_no")
     a.raw("83 CA 01", "or          edx,1")                              # "not equal"
+    a.raw("C3", "ret")
+
+    # In place of "fdiv dword ptr [edi+26Ch]" in the force function (engine speed / the vehicle's
+    # top speed factor, edi = vehicle): "Tempo" above 100 % also raises the computer karts' top
+    # speed, by the factor 1 + OPP_SPEED_K * (Tempo - 100) / 100 (issue #15). Keeps every register.
+    a.label("speed_div")
+    a.raw("D8 B7 6C 02 00 00", "fdiv        dword ptr [edi+0000026Ch]")      # displaced
+    a.raw("50", "push        eax")
+    a.raw("51", "push        ecx")
+    a.raw("52", "push        edx")
+    a.call("opp_tempo")
+    a.raw("83 F8 64", "cmp         eax,64h")
+    a.jcc_short("jle", "speed_div_done")
+    a.call("speed_div_pc")
+    a.label("speed_div_pc")
+    a.raw("59", "pop         ecx")
+    diff = (a.labels["pull_mul_pc"] - a.labels["speed_div_pc"]) & 0xFFFFFFFF
+    a.raw("81 C1 " + _le(diff), "add         ecx,%s" % _imm(diff))   # pull_human wants ecx = pull_mul_pc
+    a.call("pull_human")
+    a.jcc_short("je", "speed_div_done")
+    a.raw("83 E8 64", "sub         eax,64h")
+    a.raw("50", "push        eax")
+    a.raw("DB 04 24", "fild        dword ptr [esp]")
+    a.raw("58", "pop         eax")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    t_mem("D8", 1, "opp_speed_k", "fmul        dword ptr %s")
+    t_mem("D8", 0, "ch_one", "fadd        dword ptr %s")
+    a.raw("5D", "pop         ebp")
+    a.raw("DE F9", "fdivp       st(1),st")
+    a.label("speed_div_done")
+    a.raw("5A", "pop         edx")
+    a.raw("59", "pop         ecx")
+    a.raw("58", "pop         eax")
     a.raw("C3", "ret")
 
     # -- kart physics: more grip does not lift the nose more (issue #25) -------------
@@ -10008,6 +10043,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("opp_class_tempo")
     a.data(struct.pack("<6b", *OPP_CLASS_TEMPO) + b"\0\0",
            "\"Tempo\" of the computer karts at \"Standard\", per class in percent: %d, %d, %d, %d, %d, %d" % OPP_CLASS_TEMPO)
+    a.label("opp_speed_k")
+    a.data(struct.pack("<f", OPP_SPEED_K / 100.0), "float: OPP_SPEED_K / 100 (top speed of the computer karts per percent of Tempo above 100)")
     a.label("hundredth")
     a.data(struct.pack("<f", 0.01), "float 0.01")
     a.label("stock_gravity")
@@ -10215,6 +10252,7 @@ def site_patches(labels):
     jump(0x00437724, "8B 40 10 3B C3", "class_factor", "class factor table")
     call(0x0043F7F4, "D8 8F 68 02 00 00", "pull_mul", "drive torque: pull of the class")
     call(0x0043FAFF, "D8 8F 68 02 00 00", "pull_mul", "traction limit: pull of the class")
+    call(0x0043F7A1, "D8 B7 6C 02 00 00", "speed_div", "engine speed: Tempo above 100 % raises the computer karts' top speed")
     call(0x0043FCE0, "D9 87 64 02 00 00", "downforce_cap", "downforce: limited in the tuning class")
 
     # phantom header scan

@@ -45,7 +45,7 @@ of this handicap stays:
 | 0 % | Have the game's full handicap, as in the original game |
 | 50 % | Have half of the handicap |
 | 100 % | Have no handicap. They drive with full throttle, like you. |
-| 200 % | Have full throttle and two times your engine power |
+| 200 % | Have full throttle, two times your engine power and a 15 % higher top speed |
 
 *Standard* is different in each class:
 
@@ -55,8 +55,8 @@ of this handicap stays:
 | 200 cc | 50 % |
 | 250 cc, Tuning | 100 % |
 
-Above 100 %, the computer karts are faster out of corners. They are not faster on straights,
-because the gearing limits their top speed.
+Above 100 %, the computer karts are faster out of corners and on straights. At 200 %, they
+reach about 250 km/h in 250 cc. Your kart reaches 220 km/h there.
 
 ### Verbesserte Gegner
 
@@ -104,6 +104,20 @@ times the pull, on top of the pull of the class and of power-ups. Races on the f
 | Speed | 10.2 | 38.3 | 43.6 | 46.7 | 49.0 – 49.8 | 51.1 | 51.1 |
 
 In 150 cc, *Tempo* 100 % made the six karts 6 % faster than *Standard*.
+
+**Top speed above 100 %.** Since 1.12, *Tempo* above 100 % also raises the top speed of the
+computer karts: by 7.5 % at 150 % and by 15 % at 200 %, as much as the *Turbodose*. Races in
+250 cc on three tracks (0, 3, 7), 90 s each, 200 FPS with the 60 FPS switch, speed over the
+ground (99th percentile of each kart):
+
+| Tempo 200 %, 250 cc | 1.11 | 1.12 |
+| --- | --- | --- |
+| Speed of the game's computer karts | 225 km/h | 250 km/h |
+| Speed of six improved karts | 222 km/h | 233 km/h |
+| Laps of six improved karts in 90 s, tracks 0 / 3 / 7 | 2.17 / 1.11 / 1.66 | 2.30 / 1.16 / 1.63 |
+
+The game's own driver crashes more at this speed. It gains no laps. The improved karts brake
+before corners and gain up to 6 %.
 
 **The tables of the improved karts.** For each track, a table holds the player's speed and place
 across the road at 256 places of the lap. An improved kart brakes when it is faster than 110 %
