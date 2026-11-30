@@ -208,6 +208,23 @@ and 7700 bytes of data in a new section, `.mod200`.
   `jne` became `jl`. Now a lap counts when the counter has reached the value or passed it. The
   lap code then sets the expected value again.
 
+## Update check
+
+- **When.** The first build of the main menu (page 0) calls `upd_start`. Without the marker
+  `NOUP` in the save, it starts a thread with `CreateThread` (found with `LoadLibraryA` and
+  `GetProcAddress`). Patch 1.12 added it.
+- **Request.** The thread uses the game's WinINet imports: `InternetOpenA` (agent `MHK2-Patch`),
+  `InternetConnectA` to `api.github.com:443`, and a GET of
+  `/repos/Markimk13/mhk2-experiments/releases/latest` over HTTPS. It reads up to 2.8 KB.
+- **Answer.** The patch looks for `"tag_name":"v`, then reads two numbers. A tag newer than the
+  patch's own release sets state 3. The state is a dword at 0x885200 (0 not asked, 1 asking,
+  2 not newer, 3 newer, 4 failed, 5 switched off, 6 test build). The tag is at 0x885210.
+- **Button.** The main menu's handler builds the page again when state 3 comes. It keeps the
+  selected item. The button stands behind the game's items at y 515. *menu select* on it calls
+  `ShellExecuteA` with `https://github.com/Markimk13/mhk2-experiments/releases/latest`.
+- **Test builds.** The byte behind `MHK2UPD` in `.mod200` switches the check off.
+  `pu_noinst.apply` sets it to 0 in every test build.
+
 ## Texts
 
 `text-20.csv` uses the game's own override mechanism: the game merges `text-NN.csv` over
@@ -222,8 +239,9 @@ The options menu (1.11) keeps the game's items 0 to 6 and changes their texts: 2
 *Spiel*, 213 is empty, and 212, 214 and 218 to 220 carry the names (*Musik: 50 %*,
 *Qualität: Hoch*). The y values at 0x420328 move them; the heading *Spiel* stands below the
 quality line. The patch adds items 7 to 9 (*Alles freigeschaltet*, *60-FPS-Fahrphysik*,
-*V1.1-Daten*, texts 177 to 184: off, on, and for *V1.1-Daten* off and on with *(nach Neustart)*)
-and 10 (*Zurück*).
+*V1.1-Daten*, texts 177 to 184: off, on, and for *V1.1-Daten* off and on with *(nach Neustart)*),
+10 (*Nach Updates suchen*, 1.12, texts 185 on and 186 off) and 11 (*Zurück*). The main menu's
+update button is text 187, with the tag at `%s`.
 
 ## Save file
 
@@ -254,6 +272,7 @@ patch keeps its records.
   | 0x2D94 | `STDG` (1.10): the two values of *Gegner* hold for every class. Without it, the game takes *Standard* and 0, and the first page that shows them saves these. |
   | 0x2D98 | `FREI` (1.10): *Alles freigeschaltet* is on |
   | 0x2D9C | `V11D` (1.11): *V1.1-Daten* is on |
+  | 0x2DA0 | `NOUP` (1.12): *Nach Updates suchen* is off |
 
   *Standard* is saved as −125, one step below −100 %.
 - **Player name.** A highscore entry that the game never reaches: 50 cc, track 64, rank 5,

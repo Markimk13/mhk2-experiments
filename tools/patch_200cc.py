@@ -61,6 +61,7 @@ import argparse
 import hashlib
 import math
 import os
+import re
 import struct
 import sys
 
@@ -893,6 +894,13 @@ V11_MARK = UNLOCK_MARK + 4
 V11_MAGIC = 0x44313156          # "V11D"
 V11_ARCHIVE = 1                 # data\mhk2-01.dat
 assert V11_MARK + 4 <= TUNE_VALUES - 0x80
+# The switch "Nach Updates suchen" of the options menu (patch 1.12): on unless this dword holds the
+# magic, so every save starts with it on. While on, the first build of the main menu starts a
+# thread that asks GitHub's API for the latest release (upd_thread); when its tag is newer than
+# the patch's own release, the main menu shows a button that opens the releases page.
+UPD_MARK = V11_MARK + 4
+UPD_OFF_MAGIC = 0x50554F4E      # "NOUP"
+assert UPD_MARK + 4 <= TUNE_VALUES - 0x80
 PRESETS_ALL = len(TUNE_PRESETS) + OWN_SLOTS    # numbers of the "Vorlage" row: built-in, then own slots
 PAGE_OWN = 0x1E
 PAGE_NAME = 0x13                # the game's name entry page; renames a slot while OWN_FLAG is set
@@ -1014,7 +1022,7 @@ TXT_NEW_ROW, TXT_NEW_INFO = 356, 357   # the second row of "Gegner" (row 10); 35
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO)   # explanation of rows 1..10
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
 TXT_TUNING_UNLOCKED = 589  # "tuning class unlocked" (584 + 4 would be 588, taken by 250 cc)
-MAIN_Y_VERSION = 540       # the version line under the main menu's buttons (the last one, "Beenden", is at 470)
+MAIN_Y_VERSION = 552       # the version line under the main menu's buttons (the last one, "Beenden", is at 470) and the update button
 TXT_KART_BUTTON, TXT_WORLD_BUTTON = 234, 235    # the tuning page's buttons to the two pages
 TXT_KART_TITLE, TXT_WORLD_TITLE = 236, 237
 TXT_TUNE_RESET = 0xF8      # 248: "Zurücksetzen"
@@ -1068,9 +1076,9 @@ TXT_BACK_OPTIONS = 0xD9    # 217: the options menu's own "Zurück"
 # 8 "60-FPS-Fahrphysik", 9 "V1.1-Daten" and 10 "Zurück".
 OPTIONS_Y_STOCK = (160, 200, 250, 290, 350, 410, 450)
 OPTIONS_Y = (112, 148, 148, 182, 216, 300, 250)
-OPTIONS_Y_SWITCHES = (336, 370, 404)
-OPTIONS_Y_BACK = 470
-OPTIONS_ITEM_UNLOCK, OPTIONS_ITEM_PHYS, OPTIONS_ITEM_V11, OPTIONS_ITEM_BACK = 7, 8, 9, 10
+OPTIONS_Y_SWITCHES = (336, 370, 404, 438)
+OPTIONS_Y_BACK = 490
+OPTIONS_ITEM_UNLOCK, OPTIONS_ITEM_PHYS, OPTIONS_ITEM_V11, OPTIONS_ITEM_UPD, OPTIONS_ITEM_BACK = 7, 8, 9, 10, 11
 TXT_OPT_GROUPS = (211, 216)        # "Ton und Bild", "Spiel"
 TXT_OPT_EMPTY = 213
 TXT_OPT_VOLUMES = (212, 214)
@@ -1079,6 +1087,36 @@ TXT_UNLOCK_OFF = 177               # 177 / 178: "Alles freigeschaltet: Aus" / ".
 TXT_PHYS_OPT_OFF = 179             # 179 / 180: "60-FPS-Fahrphysik: Aus" / "...: An"
 TXT_V11_OFF = 181                  # 181 / 182: "V1.1-Daten: Aus" / "...: An"; 183 / 184 the same,
                                    # "(nach Neustart)": the data loaded now differ from the switch
+TXT_UPD_ON = 185                   # 185 / 186: "Nach Updates suchen: An" / "...: Aus" (on first: the
+                                   # marker means off)
+TXT_UPD_BUTTON = 187               # the main menu's button, "Update %s verfügbar" (the release's tag)
+# The update check (runtime block behind the challenge's, in the free rest of the _rwdseg page;
+# the buffer for GitHub's answer fills the page from 0x885500 up to its end at 0x886000).
+UPD_DATA = 0x00885200
+UPD_STATE, UPD_ITEM, UPD_SHOWN, UPD_TID = (UPD_DATA + 4 * k for k in range(4))
+UPD_TAG = UPD_DATA + 0x10          # the latest release's tag without the "v" ("1.12"), 16 bytes
+UPD_BUF = 0x00885500                # behind the counter of hide_faces (0x885404); the tag comes at about 1.4 KB
+UPD_BUF_SIZE = 0x00886000 - UPD_BUF
+# UPD_STATE: 0 not asked yet, 1 asking, 2 the latest release is not newer, 3 it is newer (the
+# button shows), 4 failed (no network, no answer, no tag), 5 the switch is off, 6 a test build
+UPD_IDLE, UPD_ASKING, UPD_CURRENT, UPD_NEWER, UPD_FAILED, UPD_SWITCHED_OFF, UPD_TEST_BUILD = range(7)
+UPD_HOST = "api.github.com"
+UPD_PATH = "/repos/Markimk13/mhk2-experiments/releases/latest"
+UPD_URL = "https://github.com/Markimk13/mhk2-experiments/releases/latest"
+UPD_AGENT = "MHK2-Patch"
+UPD_PATTERN = '"tag_name":"v'
+UPD_TEST_MARK = b"MHK2UPD"         # test builds set the byte behind it to 0 (pu_noinst.apply)
+UPD_FLAGS = 0x84880200             # INTERNET_FLAG_RELOAD, _NO_CACHE_WRITE, _SECURE, _NO_COOKIES, _NO_UI
+MAIN_Y_UPDATE = 515                # the button, with a gap below "Beenden" (470), above the version line
+IMP_LOADLIBRARY = 0x005952F8
+IMP_GETPROCADDRESS = 0x005952FC
+IMP_SHELLEXECUTE = 0x00595334
+IMP_HTTPOPENREQUEST = 0x00595598
+IMP_HTTPSENDREQUEST = 0x0059559C
+IMP_INTERNETREADFILE = 0x005955A0
+IMP_INTERNETCLOSE = 0x005955A8
+IMP_INTERNETOPEN = 0x005955AC
+IMP_INTERNETCONNECT = 0x005955B0
 MENU_ITEM_SIZE = 0x54
 
 TXT_GROUP = "<color 255 170 0 255>%s</color>"     # "Kart:" / "Welt:" / "Gegner:" in the values text
@@ -1090,7 +1128,8 @@ TEXTS = {
     "de": {
         "phys": "60-FPS-Fahrphysik", "off": "Aus", "on": "An", "tuning": "Tuning",
         "unlock_all": "Alles freigeschaltet",
-        "v11": "V1.1-Daten", "restart": "(nach Neustart)", "groups": ("Ton und Bild", "Spiel"),
+        "v11": "V1.1-Daten", "restart": "(nach Neustart)",
+        "upd": "Nach Updates suchen", "upd_button": "Update auf %s verfügbar", "groups": ("Ton und Bild", "Spiel"),
         "opt_volumes": ("Musik", "Effekte"), "quality": "Qualität", "qualities": ("Niedrig", "Mittel", "Hoch"),
         "rows": ("Übersetzung", "Motorkraft", "Haftung", "Gewicht", "Bremsen", "Lenkung",
                  "Anpressdruck", "Schwerkraft"),
@@ -1147,7 +1186,8 @@ TEXTS = {
     "en": {
         "phys": "60 FPS driving physics", "off": "Off", "on": "On", "tuning": "Tuning",
         "unlock_all": "Everything unlocked",
-        "v11": "V1.1 data", "restart": "(after a restart)", "groups": ("Sound and graphics", "Game"),
+        "v11": "V1.1 data", "restart": "(after a restart)",
+        "upd": "Check for updates", "upd_button": "Update to %s available", "groups": ("Sound and graphics", "Game"),
         "opt_volumes": ("Music", "Effects"), "quality": "Quality", "qualities": ("Low", "Medium", "High"),
         "rows": ("Gearing", "Engine power", "Grip", "Weight", "Brakes", "Steering",
                  "Downforce", "Gravity"),
@@ -1234,6 +1274,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_V11_OFF, "%s: %s" % (t["v11"], t["off"])), (TXT_V11_OFF + 1, "%s: %s" % (t["v11"], t["on"])),
         (TXT_V11_OFF + 2, "%s: %s%s" % (t["v11"], t["off"], restart)),
         (TXT_V11_OFF + 3, "%s: %s%s" % (t["v11"], t["on"], restart)),
+        (TXT_UPD_ON, "%s: %s" % (t["upd"], t["on"])), (TXT_UPD_ON + 1, "%s: %s" % (t["upd"], t["off"])),
+        (TXT_UPD_BUTTON, "<scale 0.7><color 120 255 120 255>%s</color></scale>" % t["upd_button"]),
         (240, title % t["tuning"]),
         (TXT_TUNE_ROW0, r[0] + ": %d.%02d"),
     ] + [(n, row[n] + ": %d %%") for n in range(TXT_TUNE_ROW0 + 1, TXT_TUNE_ROW0 + 7)] + [
@@ -2793,6 +2835,19 @@ def build_payload(base, factors, pulls, known=None, version=None):
         disp = tdisp(slot)
         a.raw("FF 95 " + _le(disp), "call        dword ptr [ebp+%08Xh]" % disp)
 
+    def t_mem(op, r, target, text):
+        disp = tdisp(target)
+        a.raw("%s %02X %s" % (op, 0x85 | r << 3, _le(disp)), text % ("[ebp+%08Xh]" % disp))
+
+    def t_store(target, value):          # mov dword ptr [ebp+disp],imm32
+        disp = tdisp(target)
+        a.raw("C7 85 %s %s" % (_le(disp), _le(value)), "mov         dword ptr [ebp+%08Xh],%s" % (disp, _imm(value)))
+
+    def upd_off_flag():                  # flags: equal = "Nach Updates suchen" is off; clobbers eax, ecx
+        a.call(GP_GET)
+        a.raw("81 B8 %s %s" % (_le(UPD_MARK), _le(UPD_OFF_MAGIC)),
+              "cmp         dword ptr [eax+%08Xh],%s" % (UPD_MARK, _imm(UPD_OFF_MAGIC)))
+
     def get_text(text_push_hex, text_push_text):
         """GetText(temp string at [esp], id, line 0); the id is pushed by the given instruction.
         Needs 1Ch free bytes at [esp] for the temp string. Leaves eax = const char*."""
@@ -4086,9 +4141,9 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("tune_base")
     t_mov("eax", MAIN_PROGRAM)                    # only the main menu itself (a race's overlay menu
     a.raw("85 C0", "test        eax,eax")         # also goes to page 0 when it closes)
-    a.jcc_short("je", "main_build_done")
+    a.jcc_near("je", "main_build_done")
     a.raw("3B 70 04", "cmp         esi,dword ptr [eax+4]")
-    a.jcc_short("jne", "main_build_done")
+    a.jcc_near("jne", "main_build_done")
     a.call("ch_disarm")                           # a challenge drawn before ends here
     a.raw("83 EC 1C", "sub         esp,1Ch")
     get_text("68 " + _le(TXT_VERSION), "push        %s" % _imm(TXT_VERSION))
@@ -4099,6 +4154,32 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B CC", "mov         ecx,esp")
     a.call(STR_DTOR)
     a.raw("83 C4 1C", "add         esp,1Ch")
+    a.call("upd_start")
+    t_store(UPD_SHOWN, 0)
+    t_mov("eax", UPD_STATE)
+    a.raw("83 F8 %02X" % UPD_NEWER, "cmp         eax,%s" % _imm(UPD_NEWER))
+    a.jcc_near("jne", "main_build_done")
+    a.raw("8B 86 38 01 00 00", "mov         eax,dword ptr [esi+00000138h]")   # the button's item number
+    a.raw("2B 86 34 01 00 00", "sub         eax,dword ptr [esi+00000134h]")
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("B9 " + _le(MENU_ITEM_SIZE), "mov         ecx,%s" % _imm(MENU_ITEM_SIZE))
+    a.raw("F7 F1", "div         eax,ecx")
+    t_mem("89", 0, UPD_ITEM, "mov         dword ptr %s,eax")
+    a.raw("81 EC 80 00 00 00", "sub         esp,80h")
+    t_lea("eax", UPD_TAG)
+    a.raw("50", "push        eax")
+    a.raw("68 " + _le(TXT_UPD_BUTTON), "push        %s" % _imm(TXT_UPD_BUTTON))
+    a.raw("8D 44 24 08", "lea         eax,[esp+8]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("68 " + _le(MAIN_Y_UPDATE), "push        %s" % _imm(MAIN_Y_UPDATE))
+    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_BUTTON)
+    a.raw("81 C4 80 00 00 00", "add         esp,80h")
+    t_store(UPD_SHOWN, 1)
     a.label("main_build_done")
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
@@ -4773,10 +4854,6 @@ def build_payload(base, factors, pulls, known=None, version=None):
 
     # -- challenges (see CH_DATA) ---------------------------------------------
     # x87 or plain ops on [ebp+disp] (ebp = tune_T): op = opcode hex, r = ModRM reg field.
-    def t_mem(op, r, target, text):
-        disp = tdisp(target)
-        a.raw("%s %02X %s" % (op, 0x85 | r << 3, _le(disp)), text % ("[ebp+%08Xh]" % disp))
-
     def t_active():                      # flags: equal = no challenge
         disp = tdisp(CH_ACTIVE)
         a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
@@ -5428,10 +5505,6 @@ def build_payload(base, factors, pulls, known=None, version=None):
         a.raw("61", "popad")
         a.jmp(va + len(raw))
 
-    def t_store(target, value):          # mov dword ptr [ebp+disp],imm32
-        disp = tdisp(target)
-        a.raw("C7 85 %s %s" % (_le(disp), _le(value)), "mov         dword ptr [ebp+%08Xh],%s" % (disp, _imm(value)))
-
     def ch_page(page):                   # Menu::SetPage(page), esi = menu
         a.raw("6A %02X" % page, "push        %s" % _imm(page))
         a.raw("8B CE", "mov         ecx,esi")
@@ -5959,6 +6032,286 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("5B", "pop         ebx")
     a.jmp(PAGE_UPDATE_MAIN)
 
+    # The main menu's input (ecx = menu, [esp+4] = frame time): once the update check has found
+    # a newer release, the page is built again (the button appears, the selection stays);
+    # "menu select" on the button opens the releases page in the browser. All else goes to the
+    # game's handler.
+    a.label("main_update")
+    a.raw("53", "push        ebx")
+    a.raw("56", "push        esi")
+    a.raw("57", "push        edi")
+    a.raw("55", "push        ebp")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    t_mov("eax", MAIN_PROGRAM)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_near("je", "main_update_game")
+    a.raw("3B 70 04", "cmp         esi,dword ptr [eax+4]")
+    a.jcc_near("jne", "main_update_game")
+    t_mov("eax", UPD_STATE)
+    a.raw("83 F8 %02X" % UPD_NEWER, "cmp         eax,%s" % _imm(UPD_NEWER))
+    a.jcc_near("jne", "main_update_game")
+    t_mov("eax", UPD_SHOWN)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("jne", "main_update_button")
+    a.raw("FF B6 48 01 00 00", "push        dword ptr [esi+00000148h]")
+    ch_page(0)
+    a.raw("8F 86 48 01 00 00", "pop         dword ptr [esi+00000148h]")
+    a.jmp("tune_out")
+    a.label("main_update_button")
+    t_mov("eax", UPD_ITEM)
+    a.raw("39 86 48 01 00 00", "cmp         dword ptr [esi+00000148h],eax")
+    a.jcc_short("jne", "main_update_game")
+    t_lea("eax", STR_MENU_SELECT)
+    a.call("tune_pressed")
+    a.jcc_short("jne", "main_update_game")
+    a.call("play_toggle")
+    a.raw("6A 01", "push        1")                   # SW_SHOWNORMAL
+    a.raw("6A 00", "push        0")
+    a.raw("6A 00", "push        0")
+    t_lea("eax", "upd_url")
+    a.raw("50", "push        eax")
+    t_lea("eax", "upd_open")
+    a.raw("50", "push        eax")
+    a.raw("6A 00", "push        0")
+    t_call_import(IMP_SHELLEXECUTE)
+    a.jmp("tune_out")
+    a.label("main_update_game")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.raw("5D", "pop         ebp")
+    a.raw("5F", "pop         edi")
+    a.raw("5E", "pop         esi")
+    a.raw("5B", "pop         ebx")
+    a.jmp(PAGE_UPDATE_MAIN)
+
+    # Starts the update check once (ebp = tune_T): with the switch on, a thread asks GitHub
+    # (upd_thread). Keeps ebx, esi, edi, ebp.
+    a.label("upd_start")
+    t_mov("eax", UPD_STATE)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_near("jne", "upd_start_done")
+    upd_off_flag()
+    a.jcc_short("jne", "upd_start_on")
+    t_store(UPD_STATE, UPD_SWITCHED_OFF)
+    a.raw("C3", "ret")
+    a.label("upd_start_on")
+    disp = tdisp("upd_enabled")
+    a.raw("80 BD %s 00" % _le(disp), "cmp         byte ptr [ebp+%08Xh],0" % disp)
+    a.jcc_short("jne", "upd_start_go")
+    t_store(UPD_STATE, UPD_TEST_BUILD)
+    a.raw("C3", "ret")
+    a.label("upd_start_go")
+    t_store(UPD_STATE, UPD_ASKING)
+    t_lea("eax", "upd_kernel32")
+    a.raw("50", "push        eax")
+    t_call_import(IMP_LOADLIBRARY)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "upd_start_fail")
+    t_lea("ecx", "upd_create_thread")
+    a.raw("51", "push        ecx")
+    a.raw("50", "push        eax")
+    t_call_import(IMP_GETPROCADDRESS)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "upd_start_fail")
+    t_lea("ecx", UPD_TID)
+    a.raw("51", "push        ecx")                    # the thread id
+    a.raw("6A 00", "push        0")                   # runs at once
+    a.raw("6A 00", "push        0")
+    t_lea("ecx", "upd_thread")
+    a.raw("51", "push        ecx")
+    a.raw("6A 00", "push        0")                   # the default stack
+    a.raw("6A 00", "push        0")
+    a.raw("FF D0", "call        eax")                 # CreateThread
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "upd_start_fail")
+    a.raw("50", "push        eax")
+    t_call_import(IMP_CLOSEHANDLE)
+    a.raw("C3", "ret")
+    a.label("upd_start_fail")
+    t_store(UPD_STATE, UPD_FAILED)
+    a.label("upd_start_done")
+    a.raw("C3", "ret")
+
+    # The thread (stdcall, one argument): GET https://api.github.com<UPD_PATH> into UPD_BUF,
+    # then upd_parse sets UPD_STATE. Only this thread writes UPD_TAG and, after it, UPD_STATE.
+    def inet_close(reg_hex, reg):
+        a.raw(reg_hex, "push        %s" % reg)
+        t_call_import(IMP_INTERNETCLOSE)
+
+    a.label("upd_thread")
+    a.raw("53", "push        ebx")
+    a.raw("56", "push        esi")
+    a.raw("57", "push        edi")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("83 EC 08", "sub         esp,8")              # [esp] bytes so far, [esp+4] bytes of one read
+    a.raw("C7 04 24 00 00 00 00", "mov         dword ptr [esp],0")
+    a.raw("6A 00", "push        0")
+    a.raw("6A 00", "push        0")
+    a.raw("6A 00", "push        0")
+    a.raw("6A 00", "push        0")                   # INTERNET_OPEN_TYPE_PRECONFIG
+    t_lea("eax", "upd_agent")
+    a.raw("50", "push        eax")
+    t_call_import(IMP_INTERNETOPEN)
+    a.raw("8B D8", "mov         ebx,eax")
+    a.raw("85 DB", "test        ebx,ebx")
+    a.jcc_near("je", "upd_thread_end")
+    a.raw("6A 00", "push        0")
+    a.raw("6A 00", "push        0")
+    a.raw("6A 03", "push        3")                   # INTERNET_SERVICE_HTTP
+    a.raw("6A 00", "push        0")
+    a.raw("6A 00", "push        0")
+    a.raw("68 BB 01 00 00", "push        1BBh")         # port 443
+    t_lea("eax", "upd_host")
+    a.raw("50", "push        eax")
+    a.raw("53", "push        ebx")
+    t_call_import(IMP_INTERNETCONNECT)
+    a.raw("8B F0", "mov         esi,eax")
+    a.raw("85 F6", "test        esi,esi")
+    a.jcc_near("je", "upd_thread_close1")
+    a.raw("6A 00", "push        0")
+    a.raw("68 " + _le(UPD_FLAGS), "push        %s" % _imm(UPD_FLAGS))
+    a.raw("6A 00", "push        0")
+    a.raw("6A 00", "push        0")
+    a.raw("6A 00", "push        0")
+    t_lea("eax", "upd_path")
+    a.raw("50", "push        eax")
+    t_lea("eax", "upd_get")
+    a.raw("50", "push        eax")
+    a.raw("56", "push        esi")
+    t_call_import(IMP_HTTPOPENREQUEST)
+    a.raw("8B F8", "mov         edi,eax")
+    a.raw("85 FF", "test        edi,edi")
+    a.jcc_near("je", "upd_thread_close2")
+    a.raw("6A 00", "push        0")
+    a.raw("6A 00", "push        0")
+    a.raw("6A 00", "push        0")
+    a.raw("6A 00", "push        0")
+    a.raw("57", "push        edi")
+    t_call_import(IMP_HTTPSENDREQUEST)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "upd_thread_close3")
+    a.label("upd_thread_read")
+    a.raw("B8 " + _le(UPD_BUF_SIZE - 1), "mov         eax,%s" % _imm(UPD_BUF_SIZE - 1))
+    a.raw("2B 04 24", "sub         eax,dword ptr [esp]")
+    a.jcc_short("jbe", "upd_thread_got")
+    a.raw("8D 4C 24 04", "lea         ecx,[esp+4]")
+    a.raw("51", "push        ecx")
+    a.raw("50", "push        eax")
+    t_lea("eax", UPD_BUF)
+    a.raw("03 44 24 08", "add         eax,dword ptr [esp+8]")
+    a.raw("50", "push        eax")
+    a.raw("57", "push        edi")
+    t_call_import(IMP_INTERNETREADFILE)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "upd_thread_got")
+    a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "upd_thread_got")
+    a.raw("01 04 24", "add         dword ptr [esp],eax")
+    a.jmp_short("upd_thread_read")
+    a.label("upd_thread_got")
+    t_lea("ecx", UPD_BUF)
+    a.raw("03 0C 24", "add         ecx,dword ptr [esp]")
+    a.raw("C6 01 00", "mov         byte ptr [ecx],0")
+    a.call("upd_parse")
+    a.label("upd_thread_close3")
+    inet_close("57", "edi")
+    a.label("upd_thread_close2")
+    inet_close("56", "esi")
+    a.label("upd_thread_close1")
+    inet_close("53", "ebx")
+    a.label("upd_thread_end")
+    t_mov("eax", UPD_STATE)
+    a.raw("83 F8 %02X" % UPD_ASKING, "cmp         eax,%s" % _imm(UPD_ASKING))
+    a.jcc_short("jne", "upd_thread_done")
+    t_store(UPD_STATE, UPD_FAILED)
+    a.label("upd_thread_done")
+    a.raw("83 C4 08", "add         esp,8")
+    a.raw("5D", "pop         ebp")
+    a.raw("5F", "pop         edi")
+    a.raw("5E", "pop         esi")
+    a.raw("5B", "pop         ebx")
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("C2 04 00", "ret         4")
+
+    # Finds "tag_name":"v<major>.<minor> in UPD_BUF, copies the tag to UPD_TAG and sets
+    # UPD_STATE to UPD_NEWER or UPD_CURRENT (against the patch's own release); leaves it alone
+    # when there is no tag. ebp = tune_T. Keeps ebx, ebp.
+    my_major, my_minor = (int(x) for x in re.match(r"(\d+)\.(\d+)", version or PATCH_VERSION).groups())
+    a.label("upd_parse")
+    a.raw("56", "push        esi")
+    a.raw("57", "push        edi")
+    t_lea("esi", UPD_BUF)
+    a.label("upd_parse_scan")
+    a.raw("80 3E 00", "cmp         byte ptr [esi],0")
+    a.jcc_short("je", "upd_parse_done")
+    a.raw("56", "push        esi")
+    t_lea("edi", "upd_pattern")
+    a.raw("B9 " + _le(len(UPD_PATTERN)), "mov         ecx,%s" % _imm(len(UPD_PATTERN)))
+    a.raw("F3 A6", "repe cmps   byte ptr [esi],byte ptr es:[edi]")
+    a.raw("5E", "pop         esi")
+    a.jcc_short("je", "upd_parse_found")
+    a.raw("46", "inc         esi")
+    a.jmp_short("upd_parse_scan")
+    a.label("upd_parse_found")
+    a.raw("83 C6 %02X" % len(UPD_PATTERN), "add         esi,%s" % _imm(len(UPD_PATTERN)))
+    a.raw("56", "push        esi")
+    t_lea("edi", UPD_TAG)
+    a.raw("B9 0F 00 00 00", "mov         ecx,0Fh")
+    a.label("upd_parse_copy")
+    a.raw("8A 06", "mov         al,byte ptr [esi]")
+    a.raw("3C 2E", "cmp         al,2Eh")
+    a.jcc_short("je", "upd_parse_char")
+    a.raw("3C 30", "cmp         al,30h")
+    a.jcc_short("jb", "upd_parse_copied")
+    a.raw("3C 39", "cmp         al,39h")
+    a.jcc_short("ja", "upd_parse_copied")
+    a.label("upd_parse_char")
+    a.raw("88 07", "mov         byte ptr [edi],al")
+    a.raw("46", "inc         esi")
+    a.raw("47", "inc         edi")
+    a.raw("49", "dec         ecx")
+    a.jcc_short("jne", "upd_parse_copy")
+    a.label("upd_parse_copied")
+    a.raw("C6 07 00", "mov         byte ptr [edi],0")
+    a.raw("5E", "pop         esi")
+    a.call("upd_number")
+    a.raw("8B D0", "mov         edx,eax")
+    a.raw("80 3E 2E", "cmp         byte ptr [esi],2Eh")
+    a.jcc_short("jne", "upd_parse_done")
+    a.raw("46", "inc         esi")
+    a.call("upd_number")
+    a.raw("BF " + _le(UPD_NEWER), "mov         edi,%s" % _imm(UPD_NEWER))
+    a.raw("81 FA " + _le(my_major), "cmp         edx,%s" % _imm(my_major))
+    a.jcc_short("ja", "upd_parse_store")
+    a.jcc_short("jb", "upd_parse_current")
+    a.raw("3D " + _le(my_minor), "cmp         eax,%s" % _imm(my_minor))
+    a.jcc_short("ja", "upd_parse_store")
+    a.label("upd_parse_current")
+    a.raw("BF " + _le(UPD_CURRENT), "mov         edi,%s" % _imm(UPD_CURRENT))
+    a.label("upd_parse_store")
+    t_mem("89", 7, UPD_STATE, "mov         dword ptr %s,edi")
+    a.label("upd_parse_done")
+    a.raw("5F", "pop         edi")
+    a.raw("5E", "pop         esi")
+    a.raw("C3", "ret")
+
+    # eax = the decimal number at esi; esi behind it. Clobbers ecx.
+    a.label("upd_number")
+    a.raw("33 C0", "xor         eax,eax")
+    a.label("upd_number_digit")
+    a.raw("0F B6 0E", "movzx       ecx,byte ptr [esi]")
+    a.raw("83 E9 30", "sub         ecx,30h")
+    a.raw("83 F9 09", "cmp         ecx,9")
+    a.jcc_short("ja", "upd_number_done")
+    a.raw("6B C0 0A", "imul        eax,eax,0Ah")
+    a.raw("03 C1", "add         eax,ecx")
+    a.raw("46", "inc         esi")
+    a.jmp_short("upd_number_digit")
+    a.label("upd_number_done")
+    a.raw("C3", "ret")
+
     # Which row does an item of the current page show? eax = item, esi = menu.
     # Returns eax = the row (0 "Vorlage", 1..9 the values) or -1. Clobbers ecx, edx.
     a.label("tune_item_row")
@@ -6159,6 +6512,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
 
     a.label("page_update")
     a.raw("8B 81 40 01 00 00", "mov         eax,dword ptr [ecx+00000140h]")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_near("je", "main_update")
     a.raw("83 F8 %02X" % PAGE_CH, "cmp         eax,%s" % _imm(PAGE_CH))
     a.jcc_near("je", "ch_update")
     a.raw("83 F8 %02X" % PAGE_MODE, "cmp         eax,%s" % _imm(PAGE_MODE))
@@ -6649,6 +7004,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     switch_value(lambda: flag_text(unlock_flag, TXT_UNLOCK_OFF), OPTIONS_Y_SWITCHES[0])
     switch_value(lambda: flag_text(phys_flag, TXT_PHYS_OPT_OFF), OPTIONS_Y_SWITCHES[1])
     switch_value(v11_text_eax, OPTIONS_Y_SWITCHES[2])
+    switch_value(lambda: flag_text(upd_off_flag, TXT_UPD_ON), OPTIONS_Y_SWITCHES[3])
     add_item(TXT_BACK_OPTIONS, OPTIONS_Y_BACK, ADD_BUTTON)
     drop_temp()
     a.raw("83 C4 1C", "add         esp,1Ch")
@@ -6692,7 +7048,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("v11_text")
     a.raw("BA " + _le(OPTIONS_ITEM_V11 * MENU_ITEM_SIZE + 8),
           "mov         edx,%s" % _imm(OPTIONS_ITEM_V11 * MENU_ITEM_SIZE + 8))
-    a.jmp_short("switch_text_id")
+    a.jmp("switch_text_id")
 
     a.label("phys_toggle")
     a.call(GP_GET)
@@ -6709,7 +7065,31 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("BA " + _le(OPTIONS_ITEM_PHYS * MENU_ITEM_SIZE + 8),
           "mov         edx,%s" % _imm(OPTIONS_ITEM_PHYS * MENU_ITEM_SIZE + 8))
     a.raw("B8 " + _le(TXT_PHYS_OPT_OFF), "mov         eax,%s" % _imm(TXT_PHYS_OPT_OFF))
-    a.jmp_short("switch_text")
+    a.jmp("switch_text")
+
+    # "Nach Updates suchen": the marker means off, so the text is TXT_UPD_ON + (marker set).
+    # Switched on while the check was skipped for the switch, the next main menu asks.
+    a.label("upd_toggle")
+    a.call(GP_GET)
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.raw("81 B8 %s %s" % (_le(UPD_MARK), _le(UPD_OFF_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (UPD_MARK, _imm(UPD_OFF_MAGIC)))
+    a.jcc_short("je", "upd_toggle_store")
+    a.raw("B9 " + _le(UPD_OFF_MAGIC), "mov         ecx,%s" % _imm(UPD_OFF_MAGIC))
+    a.label("upd_toggle_store")
+    a.raw("89 88 " + _le(UPD_MARK), "mov         dword ptr [eax+%08Xh],ecx" % UPD_MARK)
+    a.call("upd_toggle_pc")
+    a.label("upd_toggle_pc")
+    a.raw("58", "pop         eax")
+    disp = (UPD_STATE - a.labels["upd_toggle_pc"]) & 0xFFFFFFFF
+    a.raw("83 B8 %s %02X" % (_le(disp), UPD_SWITCHED_OFF), "cmp         dword ptr [eax+%08Xh],%s" % (disp, _imm(UPD_SWITCHED_OFF)))
+    a.jcc_short("jne", "upd_toggle_text")
+    a.raw("83 A0 %s 00" % _le(disp), "and         dword ptr [eax+%08Xh],0" % disp)
+    a.label("upd_toggle_text")
+    a.raw("BA " + _le(OPTIONS_ITEM_UPD * MENU_ITEM_SIZE + 8),
+          "mov         edx,%s" % _imm(OPTIONS_ITEM_UPD * MENU_ITEM_SIZE + 8))
+    a.raw("B8 " + _le(TXT_UPD_ON), "mov         eax,%s" % _imm(TXT_UPD_ON))
+    a.jmp("switch_text")
 
     a.label("unlock_toggle")
     a.call(GP_GET)
@@ -6799,6 +7179,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("je", "phys_toggle")
     a.raw("83 F8 %02X" % OPTIONS_ITEM_V11, "cmp         eax,%s" % _imm(OPTIONS_ITEM_V11))
     a.jcc_near("je", "v11_toggle")
+    a.raw("83 F8 %02X" % OPTIONS_ITEM_UPD, "cmp         eax,%s" % _imm(OPTIONS_ITEM_UPD))
+    a.jcc_near("je", "upd_toggle")
     a.raw("C3", "ret")
 
     # "menu left" / "menu right" on a switch
@@ -7253,6 +7635,15 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("tune_apply_table")
     a.data(b"".join(struct.pack("<BH", n, off) for n, off in TUNE_APPLY) + b"\0",
            "tuning: value number and the car field it scales")
+    for label, text in (("upd_kernel32", "kernel32.dll"), ("upd_create_thread", "CreateThread"),
+                        ("upd_agent", UPD_AGENT), ("upd_host", UPD_HOST), ("upd_get", "GET"),
+                        ("upd_path", UPD_PATH), ("upd_pattern", UPD_PATTERN), ("upd_open", "open"),
+                        ("upd_url", UPD_URL)):
+        a.label(label)
+        a.data(text.encode() + b"\0", "update check: " + text)
+    a.data(UPD_TEST_MARK, "update check: the mark of the switch below (test builds set it to 0)")
+    a.label("upd_enabled")
+    a.data(b"\1", "update check: 1 = ask GitHub")
     signature = SIGNATURE_PREFIX + b" " + (version or PATCH_VERSION).encode() + b"\0"
     a.data(signature, "signature")
     a.label("v11_file")

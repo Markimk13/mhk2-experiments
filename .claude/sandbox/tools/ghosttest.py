@@ -389,8 +389,8 @@ def scenario_options():
         items = g.menu_items()
         note("   %r" % (items,))
         # items 0..6 as in the stock game, 7 "Alles freigeschaltet" (patch 1.10), 8 the switch,
-        # 9 "V1.1-Daten" (1.11), 10 "Zurück", 11 the page title
-        check("twelve items, switch at 8, 'Zurück' at 10", (len(items), items[8][0], items[10][1]), (12, 3, "Zurück"))
+        # 9 "V1.1-Daten" (1.11), 10 "Nach Updates suchen" (1.12), 11 "Zurück", 12 the page title
+        check("13 items, switch at 8, 'Zurück' at 11", (len(items), items[8][0], items[11][1]), (13, 3, "Zurück"))
         before = g.u32(g.gp + 0x4C) >> 8
         g.write(g.menu + 0x148, struct.pack("<i", 8))
         time.sleep(0.2)

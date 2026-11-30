@@ -3,6 +3,22 @@
 Saves (`settings.dat`) keep their format through all versions; records and phantoms of earlier
 versions stay.
 
+## 1.12
+
+### New
+
+- Menu: the main menu shows the button *Update auf … verfügbar* (update available) when the
+  releases page has a newer version. The button opens that page in your browser.
+  → [Good to know](docs/good-to-know.md#limits)
+- Menu: the game asks GitHub for the newest version once at each start. The switch
+  *Einstellungen → Nach Updates suchen* (check for updates) turns this off. The default is *An* (on).
+
+### For developers
+
+- `settings.dat`: the marker `NOUP` at offset 0x2DA0 switches the update check off. The check
+  runs in its own thread and uses the game's WinINet imports.
+  → [How it works](docs/how-it-works.md#update-check)
+
 ## 1.11
 
 ### New

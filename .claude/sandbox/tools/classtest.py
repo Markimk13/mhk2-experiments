@@ -11,6 +11,9 @@ usage: classtest.py <scenario> [...]
     unlockall the switch 'Alles freigeschaltet' (options page): class menu, track lock, championship page, save
     v11       the switch 'V1.1-Daten': options page, settings.dat, mhk2-01.dat mounted after a restart,
               races on all tracks with the V1.1 data
+    update    the update check (1.12): the switch 'Nach Updates suchen', the main menu's button (a faked
+              newer release; "menu select" calls a stub instead of the browser), and one real request
+              to GitHub's API with a copy of the test build that asks (upd_net.exe)
     browser   left / right through the six classes in both highscore browsers
     tuning    the tuning page and the pages "Kart", "Welt" and "Gegner": rows, steps, limits, the "Vorlage" row
               (presets), reset, the ways out, the gravity in a race
@@ -626,12 +629,12 @@ def scenario_unlockall():
         note("   %r" % (its,))
         phys_txt = "Aus" if g.u32(g.gp + 0x4C) >> 8 != 0x463036 else "An"
         check("options page (1.11): two orange headings, one white line per setting, 'Zurück' last",
-              [(typ, t) for typ, _, t in its[:11]],
+              [(typ, t) for typ, _, t in its[:12]],
               [(0, "Ton und Bild"), (3, "Musik: 0 %"), (0, ""), (3, "Effekte: 0 %"),
                (1, "Auflösung wählen"), (0, "Spiel"), (3, "Qualität: Hoch"),
                (3, "Alles freigeschaltet: Aus"), (3, "60-FPS-Fahrphysik: " + phys_txt), (3, "V1.1-Daten: Aus"),
-               (1, "Zurück")])
-        check("row positions", [y for _, y, _ in its[:11]], [112, 148, 148, 182, 216, 300, 250, 336, 370, 404, 470])
+               (3, "Nach Updates suchen: An"), (1, "Zurück")])
+        check("row positions", [y for _, y, _ in its[:12]], [112, 148, 148, 182, 216, 300, 250, 336, 370, 404, 438, 490])
         g.shot(os.path.join(SHOTS, "unlock_options_off.png"))
 
         phys0 = g.u32(g.gp + 0x4C)
@@ -2125,10 +2128,137 @@ def scenario_hud():
             g.kill()
 
 
+UPD_MARK, UPD_OFF_MAGIC = V11_MARK + 4, 0x50554F4E            # the switch "Nach Updates suchen" (patch 1.12): the magic = off
+UPD_STATE, UPD_ITEM, UPD_SHOWN, UPD_TAG = 0x885200, 0x885204, 0x885208, 0x885210
+SHELLEXECUTE_IAT = 0x00595334
+UPD_BUTTON = "Update auf %s verfügbar"
+
+
+def untag(text):
+    return re.sub(r"<[^>]*>", "", text)
+
+
+def upd_state(g):
+    return g.u32(UPD_STATE)
+
+
+def upd_tag(g):
+    return g.read(UPD_TAG, 16).split(b"\0")[0].decode()
+
+
+def upd_stub(g):
+    """ShellExecuteA -> a stub that counts its calls (the test must not open a browser).
+    Returns the counter's address."""
+    import ctypes
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)     # its own instance: harness sets other argtypes
+    k32.VirtualAllocEx.restype = ctypes.c_void_p
+    k32.VirtualAllocEx.argtypes = (ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_uint32, ctypes.c_uint32)
+    mem = k32.VirtualAllocEx(g.h, None, 0x1000, 0x3000, 0x40)    # MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE
+    assert mem
+    counter = mem + 0x100
+    g.write(mem, b"\xFF\x05" + struct.pack("<I", counter) + b"\xC2\x18\x00")   # inc dword ptr [counter] / ret 18h
+    g.write(counter, struct.pack("<I", 0))
+    k32.VirtualProtectEx.argtypes = (ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_uint32,
+                                     ctypes.POINTER(ctypes.c_uint32))
+    old = ctypes.c_uint32()
+    assert k32.VirtualProtectEx(g.h, SHELLEXECUTE_IAT, 4, 0x04, ctypes.byref(old))   # the import table is read-only
+    g.write(SHELLEXECUTE_IAT, struct.pack("<I", mem))
+    return counter
+
+
+def scenario_update():
+    note("== update: the switch 'Nach Updates suchen', the main menu's button, a real request")
+    import pu_noinst
+    restore()
+    g = G.Game(NEW_EXE)
+    try:
+        g.page(0)
+        time.sleep(0.5)
+        check("a test build does not ask GitHub (state 6)", upd_state(g), 6)
+        stock = items(g)
+        note("   %r" % (stock,))
+        check("no button without a newer release", [t for _, _, t in stock if t.startswith("Update")], [])
+        g.page(1)
+        time.sleep(0.5)
+        check("options page: the switch is on in the fixture's save", items(g)[10][1:], (438, "Nach Updates suchen: An"))
+        options_key(g, 10, "select")
+        check("select: off, the marker in the save", (items(g)[10][2], g.u32(g.gp + UPD_MARK)),
+              ("Nach Updates suchen: Aus", UPD_OFF_MAGIC))
+        options_key(g, 10, "left")
+        check("left: on again", (items(g)[10][2], g.u32(g.gp + UPD_MARK)), ("Nach Updates suchen: An", 0))
+        options_key(g, 11, "select")
+        check("'Zurück' is item 11 and leaves the page", g.menu_state(), 0)
+
+        note("-- a newer release, faked: the button comes while the main menu is open")
+        counter = upd_stub(g)
+        g.write(UPD_TAG, b"1.99\0")
+        g.write(g.menu + 0x148, struct.pack("<i", 2))
+        g.write(UPD_STATE, struct.pack("<I", 3))
+        time.sleep(0.8)
+        its = items(g)
+        note("   %r" % (its,))
+        check("the button behind the game's items", [(typ, y, untag(t)) for typ, y, t in its[len(stock):]],
+              [(1, 515, UPD_BUTTON % "1.99")])
+        check("its item number is kept, the selection stays", (g.u32(UPD_ITEM), g.u32(UPD_SHOWN), sel(g)),
+              (len(stock), 1, 2))
+        g.shot(os.path.join(SHOTS, "update_button.png"))
+        last_button = max(n for n, (typ, _, _) in enumerate(stock) if typ == 1)
+        check("'menu down' from the last stock button reaches it", nav(g, "down", last_button), len(stock))
+        g.write(O.MENU_INJ + 4 * O.KEYS["select"], struct.pack("<f", 1.0))
+        time.sleep(0.6)
+        check("'menu select' on it calls ShellExecuteA once, the menu stays", (g.u32(counter), g.menu_state()), (1, 0))
+        g.page(1)
+        time.sleep(0.4)
+        g.page(0)
+        time.sleep(0.5)
+        check("built again with the main menu", [untag(t) for _, _, t in items(g)[len(stock):]], [UPD_BUTTON % "1.99"])
+    finally:
+        g.kill()
+
+    note("-- one real request to api.github.com (upd_net.exe: the test build with the check on)")
+    net = os.path.join(GAME, "upd_net.exe")
+    d = bytearray(open(NEW_EXE, "rb").read())
+    pu_noinst.update_check(d, True)
+    open(net, "wb").write(d)
+    restore()
+    g = G.Game(net)
+    try:
+        g.page(0)
+        t0 = time.time()
+        while upd_state(g) in (0, 1) and time.time() - t0 < 30:
+            time.sleep(0.5)
+        note("   state %d, tag %r after %.1f s" % (upd_state(g), upd_tag(g), time.time() - t0))
+        check("the answer is read: the latest release is not newer than this build (state 2)", upd_state(g), 2)
+        check("its tag looks like a release", bool(re.fullmatch(r"\d+\.\d+", upd_tag(g))), True)
+        check("no button", [t for _, _, t in items(g) if t.startswith("Update")], [])
+    finally:
+        g.kill()
+    s = bytearray(data(os.path.join(GAME, "settings.dat")))
+    struct.pack_into("<I", s, UPD_MARK - 4, UPD_OFF_MAGIC)
+    open(os.path.join(GAME, "settings.dat"), "wb").write(s)
+    g = G.Game(net)
+    try:
+        g.page(0)
+        time.sleep(1.0)
+        check("switched off in the save: no request (state 5)", upd_state(g), 5)
+        g.page(1)
+        time.sleep(0.5)
+        options_key(g, 10, "select")
+        g.page(0)
+        time.sleep(0.5)
+        t0 = time.time()
+        while upd_state(g) in (0, 1) and time.time() - t0 < 30:
+            time.sleep(0.5)
+        check("switched on: the next main menu asks", upd_state(g), 2)
+    finally:
+        g.kill()
+    os.remove(net)
+
+
 SCENARIOS = {"v11": scenario_v11, "hud": scenario_hud, "browser": scenario_browser, "tuning": scenario_tuning, "gegner": scenario_gegner, "save16": scenario_save16, "save18": scenario_save18, "pause": scenario_pause, "tunelimit": scenario_tunelimit, "tunekart": scenario_tunekart,
              "tunemouse": scenario_tunemouse, "tuneown": scenario_tuneown, "ownmouse": scenario_ownmouse,
              "tttune": scenario_tttune, "menu": scenario_menu, "tt250": scenario_tt250, "namefill": scenario_namefill, "tt200": scenario_tt200, "champ": scenario_champ,
-             "oldsave": scenario_oldsave, "unlockall": scenario_unlockall}
+             "oldsave": scenario_oldsave, "unlockall": scenario_unlockall, "update": scenario_update}
 
 
 def main():

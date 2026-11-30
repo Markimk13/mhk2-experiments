@@ -28,6 +28,12 @@ Short answers about the patch. The pages of the features have more.
   line says *(nach Neustart)* (after a restart). The default is *Aus* (off).
 
   ![options menu](../screenshots/17-options-unlock.png)
+- **Update check.** At each start, the game asks GitHub for the number of the newest release.
+  It sends nothing about you or your game. If the release is newer than your patch, the main
+  menu shows the button *Update auf … verfügbar* (update available). The button opens the
+  releases page in your browser. Without internet, the game shows no button.
+- **No update check.** Switch *Einstellungen → Nach Updates suchen* (check for updates) to
+  *Aus* (off). Then the game never asks GitHub. The default is *An* (on).
 - **V1.1 data and records.** With *V1.1-Daten* on, new phantom files start with `V1.1`. The
   medal times of the challenges come from races with the data of V1.0.
 

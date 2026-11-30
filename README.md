@@ -14,12 +14,14 @@ A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004
 - **V1.1-Daten**: a switch for the track data of the official V1.1 update. The zip contains it.
 - **Own phantoms**: the game races you against your own best time trial. You need no helper
   program.
+- **Update button**: the main menu tells you when a newer version of the patch is out.
 
 > **Kurz auf Deutsch:** Ein Fan-Patch für Moorhuhn Kart 2 XXL: die Klassen 200 cc und 250 cc,
 > eine Tuning-Klasse mit eigenen Fahrwerten, die Seite *Gegner* für die Computer-Karts, kurze
 > Rennen unter *Rennmodus → Herausforderung* (auch täglich, mit Phantom des Tages), die Schalter
 > *60-FPS-Fahrphysik*, *Alles freigeschaltet* und *V1.1-Daten* (die Streckendaten des Updates
-> V1.1 liegen im ZIP) und eigene Phantom-Karts.
+> V1.1 liegen im ZIP) und eigene Phantom-Karts. Gibt es eine neue Version, zeigt das Hauptmenü
+> den Knopf *Update auf … verfügbar* (abschaltbar: *Einstellungen → Nach Updates suchen*).
 > Installation: das ZIP `…-de.zip` aus den [Releases](../../releases) in den Spielordner
 > entpacken. Vorher `MHK2-XXL.exe` sichern. Alle Klassen öffnet der Schalter
 > *Einstellungen → Alles freigeschaltet*. Der Patch ist für die deutsche V1.0 von der
@@ -155,6 +157,11 @@ on seven tracks. → [Good to know](docs/good-to-know.md#limits)
 
 **Phantom karts.** The game races you against your own best time trial. When you beat it, your
 new run becomes the phantom. → [Phantom karts](docs/phantom-karts.md)
+
+**Update button.** When the releases page has a newer version, the main menu shows the button
+*Update auf … verfügbar* (update available). It opens the releases page. The switch
+*Einstellungen → Nach Updates suchen* (check for updates) turns the check off.
+→ [Good to know](docs/good-to-know.md#limits)
 
 **Smaller things.** The race shows your speed in km/h. The name page remembers the last name
 that you typed. → [Good to know](docs/good-to-know.md)
