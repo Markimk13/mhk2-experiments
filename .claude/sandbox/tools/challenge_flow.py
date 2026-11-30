@@ -350,6 +350,12 @@ def run(g, out, daily):
     check("result overlay: 'Goldmedaille!' (the shortened stretch is far below gold)",
           any(t.endswith("Goldmedaille!</color>") for t in texts), repr(texts))
     check("a medal: the driver cheers (car state 3: winner.anm, 'RACE_finish')", state == 3, "state %s" % state)
+    st = struct.unpack("<5I", g.read(g.gp + P.ST["ch"], 20))                 # ch, gold, silver, bronze, none (1.12)
+    check("stats: one challenge, one gold medal, the achievement 'Gold!'", st == (1, 1, 0, 0, 0)
+          and g.u32(g.gp + P.ST["ach"]) >> P.ACH["gold"] & 1 == 1, repr(st))
+    if daily:
+        check("stats: a daily streak of 1 and one day with gold",
+              (i32(g, g.gp + P.ST["streak"]), i32(g, g.gp + P.ST["beststreak"]), i32(g, g.gp + P.ST["dgold"])) == (1, 1, 1))
     # the first run (since 1.12 a random challenge has a best time too)
     check("result overlay: 'Neue Bestzeit!' in green", any(t == P.CH_R_NEW_COLOR % "Neue Bestzeit!" for t in texts),
           repr(texts))

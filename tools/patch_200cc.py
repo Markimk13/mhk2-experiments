@@ -101,7 +101,7 @@ IMAGE_BASE = 0x400000
 SECTION_NAME = b".mod200\0"
 SECTION_RVA = 0x4C0000          # == SizeOfImage of the original
 SECTION_RAW = ORIGINAL_SIZE     # appended at the end of the file
-SECTION_SIZE = 0xA000            # 40 KB since the saved challenges (36 KB since the lap table per set and track, 32 KB since the medals, 28 KB since the challenges, 24 KB since the learned driver tables, 16 KB since the geometric driver)
+SECTION_SIZE = 0xB000            # 44 KB since the stats and achievements (40 KB since the saved challenges, 36 KB since the lap table per set and track, 32 KB since the medals, 28 KB since the challenges, 24 KB since the learned driver tables, 16 KB since the geometric driver)
 SIGNATURE_PREFIX = b"MHK2 200cc mod"
 TXT_VERSION = 305           # the main menu's version line
 # The two new classes pull harder than the stock ones (PULL: thrust and traction limit, the way
@@ -935,6 +935,52 @@ UPD_MARK = V11_MARK + 4
 UPD_OFF_MAGIC = 0x50554F4E      # "NOUP"
 assert UPD_MARK + 4 <= TUNE_VALUES - 0x80
 PRESETS_ALL = len(TUNE_PRESETS) + OWN_SLOTS    # numbers of the "Vorlage" row: built-in, then own slots
+# Stats and achievements (patch 1.12, user 2026-11-30). The numbers live in a highscore entry that
+# the game never reaches (50 cc, track 9; the patch's other entries are tracks 60..64), with the
+# marker STATS_MAGIC: ST_FIELDS, dwords (f: floats). Achievements are bits of "ach"; an earned
+# one goes into a queue (ST_POP_Q), and the race HUD (or the trophy page) shows it for
+# ST_POP_MS milliseconds, bottom left.
+STATS = 0x234 + 8 * 0xB4            # 7D4h
+STATS_MAGIC = 0x54415453            # "STAT"
+ST_FIELDS = ("mark", "time f", "dist f", "top f", "avg f", "avg_track", "races", "opp_races", "wins", "places",
+             "champs", "ch", "gold", "silver", "bronze", "nomedal", "streak", "lastday", "beststreak", "used",
+             "records", "dgold", "dgold_day", "champ_bits", "preset_bits", "ach", "hits", "crashes")
+ST = {name.split()[0]: STATS + 4 * k for k, name in enumerate(ST_FIELDS)}
+assert ST["crashes"] + 4 <= STATS + 0xB4
+# runtime, behind the saved challenges' block
+RT_LAST, RT_DIST, RT_TIME, RT_FLAGS, RT_HELD, RT_ANIM, RT_STATE, ST_POP_CUR, ST_POP_T, RT_CAR, ST_POP_Q, RT_TROPHY = (
+    CH_DATA + 0xB0 + 4 * k for k in range(12))
+assert RT_TROPHY + 4 <= CH_DATA + 0x100
+RT_CRASH, RT_HIT, RT_USED = 1, 2, 4  # RT_FLAGS: this race had a crash / a power-up hit the player / the player fired one
+ST_POP_MS = 4000
+ST_POP_Y = 430.0                    # the HUD's y of the popup (the speed line is at 50 / 80)
+CAR_STATE_FROZEN = 24               # car state while a power-up holds the kart
+CAR_ANIM_CRASH = (16, 17, 18, 19, 21)   # car+29Ch: the game's crash animations (16..19 by direction, 21 scratch)
+CAR_ANIM = 0x29C
+CAR_STATE = 0x2D0
+RACE_GET = 0x004017F0               # the race object; [+48h] = the places, one dword per car (0 = first)
+PAGE_HS, PAGE_STATS, PAGE_ACH = 0x16, 0x24, 0x25
+HS_ITEM_STATS, HS_ITEM_BACK, HS_Y_STATS, HS_Y_BACK = 3, 7, 400, 440
+ST_Y_LINES = (100, 220, 340)
+ST_Y_BUTTONS = (480, 526)
+ACH_Y0, ACH_DY, ACH_Y_BACK = 124, 16, 552        # below the logo
+ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or None)
+    ("m50", None), ("m100", None), ("m150", None), ("m200", None), ("m250", None), ("mtune", None),
+    ("grand", None),
+    ("kmh300", ("top", 300 / 3.6)), ("kmh400", ("top", 400 / 3.6)), ("kmh500", ("top", 500 / 3.6)),
+    ("km100", ("dist", 100000.0)), ("km1000", ("dist", 1000000.0)),
+    ("gold", None), ("dgold10", ("dgold", 10)), ("week", ("beststreak", 7)), ("records10", ("records", 10)),
+    ("tempo200", None), ("used100", ("used", 100)), ("clean", None), ("untouched", None), ("noitems", None),
+    ("f1", None), ("presets", None), ("marathon", ("time", 5 * 3600.0)), ("ch50", ("ch", 50)), ("perfect", None),
+)
+ACH = {key: k for k, (key, _) in enumerate(ACHIEVEMENTS)}
+assert len(ACHIEVEMENTS) <= 32
+PRESET_F1 = [name for name, _ in TUNE_PRESETS].index("Formel 1")
+TXT_ACH_NAME0, TXT_ACH_DESC0 = 600, 640
+TXT_ST_POPUP, TXT_ACH_ROW, TXT_ST_BUTTON, TXT_ST_TITLE, TXT_ACH_TITLE, TXT_ST_ACH, TXT_ST_L1, TXT_ST_L2, TXT_ST_L3, \
+    TXT_ST_NONE = range(680, 690)
+TROPHY_Y_POP = 400                  # the trophy page: the achievements a championship gave, as labels
+TROPHY_END_HOOK, TROPHY_END_BACK = 0x004146CC, 0x004146D6     # Menu::SetPage, the end of the trophy page
 PAGE_OWN = 0x1E
 PAGE_NAME = 0x13                # the game's name entry page; renames a slot while OWN_FLAG is set
 OWN_Y_SLOT, OWN_Y_VALUES = 130, 184
@@ -1197,6 +1243,41 @@ TEXTS = {
         "chl_seed_prompt": "Gib den Seed einer Herausforderung ein:", "chl_count": "%d von %d",
         "ch_best_any": "Deine Bestzeit: %s", "ch_best_any_none": "Noch keine Zeit",
         "ch_draw_seed": "Strecke: %s, %d m ab %d %%<br>Fahrer: %s, Seed %u",
+        "st_popup": "Erfolg:", "st_button": "Statistik", "st_title": "Statistik", "ach_title": "Erfolge",
+        "st_ach": "Erfolge: %d von %d", "st_none": "noch keiner",
+        "st_l1": "Rennzeit: %d h %02d min<br>Gefahrene Strecke: %d km<br>Höchstgeschwindigkeit: %d km/h<br>"
+                 "Bester Schnitt: %d km/h (%s)",
+        "st_l2": "Rennen: %d, davon gegen Computer-Karts: %d<br>Siege: %d, mittlerer Platz: %d.%d<br>"
+                 "Meisterschaften gewonnen: %d<br>Neue Bestzeiten im Zeitfahren: %d",
+        "st_l3": "Herausforderungen: %d (Gold %d, Silber %d, Bronze %d, ohne %d)<br>"
+                 "Tägliche Serie: %d Tage, die längste: %d Tage<br>"
+                 "Power-ups eingesetzt: %d, von Power-ups getroffen: %d<br>Unfälle: %d",
+        "ach": (("Meister 50 cc", "Gewinne eine Meisterschaft in 50 cc."),
+                ("Meister 100 cc", "Gewinne eine Meisterschaft in 100 cc."),
+                ("Meister 150 cc", "Gewinne eine Meisterschaft in 150 cc."),
+                ("Meister 200 cc", "Gewinne eine Meisterschaft in 200 cc."),
+                ("Meister 250 cc", "Gewinne eine Meisterschaft in 250 cc."),
+                ("Tuning-Meister", "Gewinne eine Meisterschaft in der Tuning-Klasse."),
+                ("Großmeister", "Gewinne jede Meisterschaft in jeder Klasse."),
+                ("300 km/h", "Fahre 300 km/h schnell."),
+                ("400 km/h", "Fahre 400 km/h schnell."),
+                ("500 km/h", "Fahre 500 km/h schnell."),
+                ("100 km", "Fahre insgesamt 100 km."),
+                ("1000 km", "Fahre insgesamt 1000 km."),
+                ("Gold!", "Gewinne eine Goldmedaille in einer Herausforderung."),
+                ("Goldene Tage", "Gewinne an 10 Tagen Gold in der täglichen Herausforderung."),
+                ("Eine Woche", "Fahre die tägliche Herausforderung an 7 Tagen hintereinander."),
+                ("Phantomjäger", "Stelle 10 neue Bestzeiten im Zeitfahren auf."),
+                ("Tempo 200 %", "Gewinne ein Rennen gegen Computer-Karts mit Tempo 200 %."),
+                ("Power-up-Profi", "Setze 100 Power-ups ein."),
+                ("Fehlerfrei", "Fahre ein Rennen ohne Unfall zu Ende."),
+                ("Unberührbar", "Gewinne ein Rennen, ohne von einem Power-up getroffen zu werden."),
+                ("Ohne Hilfe", "Gewinne ein Rennen, ohne ein Power-up einzusetzen."),
+                ("Formel 1", "Gewinne ein Rennen in der Tuning-Klasse mit der Vorlage Formel 1."),
+                ("Alle Vorlagen", "Gewinne mit jeder der 19 Vorlagen ein Rennen."),
+                ("Marathon", "Fahre insgesamt 5 Stunden."),
+                ("Herausforderer", "Fahre 50 Herausforderungen zu Ende."),
+                ("Perfektes Rennen", "Gewinne ein Rennen ohne Unfall und ohne Treffer.")),
         "medals": ("Gold", "Silber", "Bronze"),
         "volumes": ("Lautstärke Musik", "Lautstärke Effekte"),
         "ch_r_medals": ("Goldmedaille!", "Silbermedaille!", "Bronzemedaille!"),
@@ -1265,6 +1346,41 @@ TEXTS = {
         "chl_seed_prompt": "Type the seed of a challenge:", "chl_count": "%d of %d",
         "ch_best_any": "Your best time: %s", "ch_best_any_none": "No time yet",
         "ch_draw_seed": "Track: %s, %d m from %d %%<br>Driver: %s, seed %u",
+        "st_popup": "Achievement:", "st_button": "Stats", "st_title": "Stats", "ach_title": "Achievements",
+        "st_ach": "Achievements: %d of %d", "st_none": "none yet",
+        "st_l1": "Race time: %d h %02d min<br>Distance driven: %d km<br>Top speed: %d km/h<br>"
+                 "Best average: %d km/h (%s)",
+        "st_l2": "Races: %d, against computer karts: %d<br>Wins: %d, mean place: %d.%d<br>"
+                 "Championships won: %d<br>New time trial records: %d",
+        "st_l3": "Challenges: %d (gold %d, silver %d, bronze %d, no medal %d)<br>"
+                 "Daily streak: %d days, the longest: %d days<br>"
+                 "Power-ups used: %d, hit by power-ups: %d<br>Crashes: %d",
+        "ach": (("Champion 50 cc", "Win a championship in 50 cc."),
+                ("Champion 100 cc", "Win a championship in 100 cc."),
+                ("Champion 150 cc", "Win a championship in 150 cc."),
+                ("Champion 200 cc", "Win a championship in 200 cc."),
+                ("Champion 250 cc", "Win a championship in 250 cc."),
+                ("Tuning champion", "Win a championship in the tuning class."),
+                ("Grand champion", "Win every championship in every class."),
+                ("300 km/h", "Drive 300 km/h."),
+                ("400 km/h", "Drive 400 km/h."),
+                ("500 km/h", "Drive 500 km/h."),
+                ("100 km", "Drive 100 km in all."),
+                ("1000 km", "Drive 1000 km in all."),
+                ("Gold!", "Win a gold medal in a challenge."),
+                ("Golden days", "Win gold in the daily challenge on 10 days."),
+                ("One week", "Drive the daily challenge on 7 days in a row."),
+                ("Phantom hunter", "Set 10 new time trial records."),
+                ("Tempo 200 %", "Win a race against computer karts at Tempo 200 %."),
+                ("Power-up pro", "Use 100 power-ups."),
+                ("Clean race", "Finish a race without a crash."),
+                ("Untouchable", "Win a race without being hit by a power-up."),
+                ("No help", "Win a race without using a power-up."),
+                ("Formel 1", "Win a race in the tuning class with the preset Formel 1."),
+                ("All presets", "Win a race with each of the 19 presets."),
+                ("Marathon", "Drive 5 hours in all."),
+                ("Challenger", "Finish 50 challenges."),
+                ("Perfect race", "Win a race without a crash and without a hit.")),
         "medals": ("Gold", "Silver", "Bronze"),
         "volumes": ("Music volume", "Effects volume"),
         "ch_r_medals": ("Gold medal!", "Silver medal!", "Bronze medal!"),
@@ -1378,6 +1494,14 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CHL_PLAY, t["chl_play"]), (TXT_CHL_DELETE, t["delete"]), (TXT_CHL_SEED, t["chl_seed"]),
         (TXT_CHL_SEED_TITLE, title % t["chl_seed_title"]), (TXT_CHL_SEED_PROMPT, t["chl_seed_prompt"]),
         (TXT_CHL_COUNT, "<scale 0.5>%s</scale>" % t["chl_count"]),
+        (TXT_ST_POPUP, "<scale 0.75><color 255 210 60 255>%s</color> %%s</scale>" % t["st_popup"]),
+        (TXT_ACH_ROW, "<scale 0.5><color %s>%s:</color> <color %s>%s</color></scale>"),
+        (TXT_ST_BUTTON, t["st_button"]), (TXT_ST_TITLE, title % t["st_title"]), (TXT_ACH_TITLE, title % t["ach_title"]),
+        (TXT_ST_ACH, t["st_ach"]), (TXT_ST_NONE, t["st_none"]),
+        (TXT_ST_L1, "<scale 0.7>%s</scale>" % t["st_l1"]), (TXT_ST_L2, "<scale 0.7>%s</scale>" % t["st_l2"]),
+        (TXT_ST_L3, "<scale 0.7>%s</scale>" % t["st_l3"]),
+    ] + [(TXT_ACH_NAME0 + k, name) for k, (name, _) in enumerate(t["ach"])] + [
+        (TXT_ACH_DESC0 + k, desc) for k, (_, desc) in enumerate(t["ach"])] + [
         (TXT_CH_P_DAILY, "<scale 0.6>%s %s, %s %%s%%s%%s</scale>" % (
             TXT_GROUP % t["ch_p_daily"], t["ch_p_date"], TXT_GROUP % t["ch_p_best"])),
         (TXT_CH_P_DAILY_NONE, "<scale 0.6>%s %s, %s</scale>" % (
@@ -1443,6 +1567,11 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len(longest[TXT_CH_P_DAILY] % ((31, 12, 30000) + (tags[0], "99:99:99", tags[1]))) < 0x100
     assert all(len(longest[n] % (tags[0], "99:99:99", tags[1])) < 0x100 for n in (TXT_CH_BEST, TXT_CH_R_BEST, TXT_CH_BEST_ANY))
     assert len(longest[TXT_CHL_ROW_DAILY] % (31, 12, "x" * 0x1F, 9999, 100, 9999)) < 0x100
+    assert len(t["ach"]) == len(ACHIEVEMENTS)
+    assert all(len(longest[n] % ((99999,) * 5 + ("x" * 0x1F,))) < 0x100 for n in (TXT_ST_L1,))
+    assert all(len(longest[n] % ((99999,) * 10)[:longest[n].count("%d")]) < 0x100 for n in (TXT_ST_L2, TXT_ST_L3))
+    assert all(len(longest[TXT_ACH_ROW] % ("255 255 255 255", longest[TXT_ACH_NAME0 + k], "255 255 255 255",
+                                           longest[TXT_ACH_DESC0 + k])) < 0x100 for k in range(len(ACHIEVEMENTS)))
     assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d") % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 4294967295)) < 0x200
     assert (len(longest[TXT_PAUSE_PLAIN] % ("x" * 0x1F, "x" * 0x1F)) + len(longest[TXT_TOP_PAUSE[1]] % 999)
             + len(longest[TXT_PAUSE_OPP[1]] % opp_widest) < OWN_VALUES_BUF)
@@ -4075,6 +4204,9 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("je", "ch_build")
     a.raw("83 F8 %02X" % PAGE_CHL, "cmp         eax,%s" % _imm(PAGE_CHL))
     a.jcc_near("je", "chl_build")
+    for page, label in ((PAGE_HS, "hs_build"), (PAGE_STATS, "stp_build"), (PAGE_ACH, "ach_build"), (0x1B, "trophy_build")):
+        a.raw("83 F8 %02X" % page, "cmp         eax,%s" % _imm(page))
+        a.jcc_near("je", label)
     a.raw("83 F8 %02X" % PAGE_MODE, "cmp         eax,%s" % _imm(PAGE_MODE))
     a.jcc_near("je", "mode_build")
     a.raw("83 F8 %02X" % PAGE_CHAMP, "cmp         eax,%s" % _imm(PAGE_CHAMP))
@@ -4908,6 +5040,11 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call(HUD_FONT)
     a.raw("8B C8", "mov         ecx,eax")
     a.call(HUD_DRAW_TEXT)
+    a.raw("83 7E 04 00", "cmp         dword ptr [esi+4],0")      # player 1: the stats and the popup
+    a.jcc_short("jne", "hud_speed_done")
+    a.raw("8B 84 24 " + _le(frame + 0x20), "mov         eax,dword ptr [esp+%08Xh]" % (frame + 0x20))   # the x of "Runde"
+    a.raw("8B 8C 24 " + _le(frame + 0x10), "mov         ecx,dword ptr [esp+%08Xh]" % (frame + 0x10))   # the y scale
+    a.call("st_hud")
     a.label("hud_speed_done")
     a.raw("81 C4 08 01 00 00", "add         esp,108h")
     a.raw("61", "popad")
@@ -5031,15 +5168,20 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mem("D8", 3, CH_MEDALS + 8, "fcomp       dword ptr %s")
     fpu_flags(0x41)
     a.raw("0F 95 44 24 1B", "setne       byte ptr [esp+1Bh]")                    # +4: ebp pushed
+    a.call("st_finish")
     a.raw("5D", "pop         ebp")
     a.jmp(CH_FINISH_GO)
     a.label("ch_finish_not")
     a.raw("5D", "pop         ebp")
     a.jmp(CH_FINISH_NOT)
     a.label("ch_finish_stock")
-    a.raw("5D", "pop         ebp")
     a.raw("83 BE 64 02 00 00 03", "cmp         dword ptr [esi+00000264h],3")   # displaced
-    a.jcc_near("jl", CH_FINISH_NOT)
+    a.jcc_short("jl", "ch_finish_not")
+    a.raw("85 DB", "test        ebx,ebx")
+    a.jcc_short("jne", "ch_finish_go")
+    a.call("st_finish")                                  # player 1's race is finished
+    a.label("ch_finish_go")
+    a.raw("5D", "pop         ebp")
     a.jmp(CH_FINISH_GO)
 
     # Hud::Draw, the lap line: text 100 or, in a challenge, TXT_CH_LEFT. edx = the string, eax =
@@ -6423,6 +6565,786 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("5B", "pop         ebx")
     a.jmp(RESULT_UPDATE)
 
+    # -- stats and achievements (1.12) ---------------------------------------------------------
+    def st_inc(name):                    # inc dword ptr [ebx+ST[name]] (ebx = GameParameters)
+        a.raw("FF 83 " + _le(ST[name]), "inc         dword ptr [ebx+%08Xh]" % ST[name])
+
+    def st_unlock_id(key):
+        a.raw("B8 " + _le(ACH[key]), "mov         eax,%s" % _imm(ACH[key]))
+        a.call("st_unlock")
+
+    # The stats block gets its marker and zeros once. ebx = GameParameters. Keeps all registers.
+    a.label("st_init")
+    a.raw("81 BB %s %s" % (_le(ST["mark"]), _le(STATS_MAGIC)),
+          "cmp         dword ptr [ebx+%08Xh],%s" % (ST["mark"], _imm(STATS_MAGIC)))
+    a.jcc_short("je", "st_init_done")
+    a.raw("60", "pushad")
+    a.raw("8D BB " + _le(STATS), "lea         edi,[ebx+%08Xh]" % STATS)
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("B9 " + _le(len(ST_FIELDS)), "mov         ecx,%s" % _imm(len(ST_FIELDS)))
+    a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
+    a.raw("C7 83 %s FF FF FF FF" % _le(ST["avg_track"]), "mov         dword ptr [ebx+%08Xh],0FFFFFFFFh" % ST["avg_track"])
+    a.raw("C7 83 %s %s" % (_le(ST["mark"]), _le(STATS_MAGIC)),
+          "mov         dword ptr [ebx+%08Xh],%s" % (ST["mark"], _imm(STATS_MAGIC)))
+    a.raw("61", "popad")
+    a.label("st_init_done")
+    a.raw("C3", "ret")
+
+    # Achievement eax is earned (once): its bit, and the popup queue. ebx = GameParameters,
+    # ebp = tune_T. Keeps all registers.
+    a.label("st_unlock")
+    a.raw("0F AB 83 " + _le(ST["ach"]), "bts         dword ptr [ebx+%08Xh],eax" % ST["ach"])
+    a.jcc_short("jb", "st_unlock_done")
+    t_mem("0F AB", 0, ST_POP_Q, "bts         dword ptr %s,eax")
+    a.label("st_unlock_done")
+    a.raw("C3", "ret")
+
+    # The achievements with a threshold (st_table). ebx = GameParameters, ebp = tune_T. Keeps all.
+    a.label("st_check")
+    a.raw("60", "pushad")
+    t_lea("esi", "st_table")
+    a.label("st_check_loop")
+    a.raw("8B 06", "mov         eax,dword ptr [esi]")
+    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
+    a.jcc_short("je", "st_check_done")
+    a.raw("0F A3 83 " + _le(ST["ach"]), "bt          dword ptr [ebx+%08Xh],eax" % ST["ach"])
+    a.jcc_short("jb", "st_check_next")
+    a.raw("8B 4E 04", "mov         ecx,dword ptr [esi+4]")
+    a.raw("83 7E 0C 00", "cmp         dword ptr [esi+0Ch],0")
+    a.jcc_short("jne", "st_check_float")
+    a.raw("8B 14 0B", "mov         edx,dword ptr [ebx+ecx]")
+    a.raw("3B 56 08", "cmp         edx,dword ptr [esi+8]")
+    a.jcc_short("jl", "st_check_next")
+    a.jmp_short("st_check_earned")
+    a.label("st_check_float")
+    a.raw("D9 04 0B", "fld         dword ptr [ebx+ecx]")
+    a.raw("D8 5E 08", "fcomp       dword ptr [esi+8]")
+    fpu_flags(0x01)
+    a.jcc_short("jne", "st_check_next")                  # below the threshold
+    a.label("st_check_earned")
+    a.raw("8B 06", "mov         eax,dword ptr [esi]")       # fnstsw took ax
+    a.call("st_unlock")
+    a.label("st_check_next")
+    a.raw("83 C6 10", "add         esi,10h")
+    a.jmp_short("st_check_loop")
+    a.label("st_check_done")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # Every HUD frame of player 1 (edx = the car, ebp = tune_T): race time, distance, top speed,
+    # crashes, power-ups fired and hits, for the stats and this race. Keeps all registers.
+    a.label("st_frame")
+    a.raw("60", "pushad")
+    a.raw("8B FA", "mov         edi,edx")
+    t_mov("ebx", GP_POINTER)
+    a.call("st_init")
+    t_mov("ecx", CAR_MANAGER)
+    a.raw("D9 41 20", "fld         dword ptr [ecx+20h]")                # the race clock
+    t_mem("3B", 7, RT_CAR, "cmp         edi,dword ptr %s")
+    a.jcc_short("jne", "st_frame_new")
+    t_mem("D8", 2, RT_LAST, "fcom        dword ptr %s")
+    fpu_flags(0x01)
+    a.jcc_short("je", "st_frame_have")                    # the clock did not go back
+    a.label("st_frame_new")                               # a new race, or a restart
+    t_mem("89", 7, RT_CAR, "mov         dword ptr %s,edi")
+    a.raw("33 C0", "xor         eax,eax")
+    for f in (RT_DIST, RT_TIME, RT_FLAGS, RT_ANIM, RT_STATE, RT_TROPHY):
+        t_mem("89", 0, f, "mov         dword ptr %s,eax")
+    t_store(RT_HELD, 0xFFFFFFFF)
+    t_mem("D9", 2, RT_LAST, "fst         dword ptr %s")
+    a.label("st_frame_have")
+    a.raw("D9 C0", "fld         st(0)")
+    t_mem("D8", 4, RT_LAST, "fsub        dword ptr %s")
+    a.raw("D9 C9", "fxch        st(1)")
+    t_mem("D9", 3, RT_LAST, "fstp        dword ptr %s")       # st0 = the step
+    t_mem("D8", 2, "st_quarter", "fcom        dword ptr %s")
+    fpu_flags(0x41)
+    a.jcc_short("jne", "st_frame_step")                   # <= 0.25 s
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("D9 EE", "fldz")
+    a.label("st_frame_step")
+    a.raw("8B 87 " + _le(CAR_STATE), "mov         eax,dword ptr [edi+%08Xh]" % CAR_STATE)
+    a.raw("83 F8 %02X" % CAR_STATE_FROZEN, "cmp         eax,%s" % _imm(CAR_STATE_FROZEN))
+    a.jcc_short("jne", "st_frame_nohit")
+    disp = tdisp(RT_STATE)
+    a.raw("83 BD %s %02X" % (_le(disp), CAR_STATE_FROZEN), "cmp         dword ptr [ebp+%08Xh],%s" % (disp, _imm(CAR_STATE_FROZEN)))
+    a.jcc_short("je", "st_frame_nohit")
+    st_inc("hits")
+    disp = tdisp(RT_FLAGS)
+    a.raw("83 8D %s %02X" % (_le(disp), RT_HIT), "or          dword ptr [ebp+%08Xh],%s" % (disp, _imm(RT_HIT)))
+    a.label("st_frame_nohit")
+    t_mem("89", 0, RT_STATE, "mov         dword ptr %s,eax")
+    a.raw("83 F8 02", "cmp         eax,2")
+    a.jcc_near("jne", "st_frame_skip")                    # only while racing
+    for k, off in enumerate((CAR_VELOCITY, CAR_VELOCITY + 8)):     # the speed over the ground (x, z)
+        a.raw("D9 87 " + _le(off), "fld         dword ptr [edi+%08Xh]" % off)
+        a.raw("D8 C8", "fmul        st,st(0)")
+        if k:
+            a.raw("DE C1", "faddp       st(1),st")
+    a.raw("D9 FA", "fsqrt")                               # v, step
+    a.raw("D8 93 " + _le(ST["top"]), "fcom        dword ptr [ebx+%08Xh]" % ST["top"])
+    fpu_flags(0x41)
+    a.jcc_short("jne", "st_frame_top")                    # not above the top speed
+    a.raw("D9 93 " + _le(ST["top"]), "fst         dword ptr [ebx+%08Xh]" % ST["top"])
+    a.label("st_frame_top")
+    a.raw("D8 C9", "fmul        st,st(1)")                # metres, step
+    a.raw("D9 C0", "fld         st(0)")
+    t_mem("D8", 0, RT_DIST, "fadd        dword ptr %s")
+    t_mem("D9", 3, RT_DIST, "fstp        dword ptr %s")
+    a.raw("D8 83 " + _le(ST["dist"]), "fadd        dword ptr [ebx+%08Xh]" % ST["dist"])
+    a.raw("D9 9B " + _le(ST["dist"]), "fstp        dword ptr [ebx+%08Xh]" % ST["dist"])
+    a.raw("D9 C0", "fld         st(0)")
+    t_mem("D8", 0, RT_TIME, "fadd        dword ptr %s")
+    t_mem("D9", 3, RT_TIME, "fstp        dword ptr %s")
+    a.raw("D8 83 " + _le(ST["time"]), "fadd        dword ptr [ebx+%08Xh]" % ST["time"])
+    a.raw("D9 9B " + _le(ST["time"]), "fstp        dword ptr [ebx+%08Xh]" % ST["time"])
+    # a crash: the driver's animation turns into one of the crash animations
+    a.raw("8B 87 " + _le(CAR_ANIM), "mov         eax,dword ptr [edi+%08Xh]" % CAR_ANIM)
+    t_mem("8B", 1, RT_ANIM, "mov         ecx,dword ptr %s")
+    t_mem("89", 0, RT_ANIM, "mov         dword ptr %s,eax")
+    a.raw("8D 50 F0", "lea         edx,[eax-10h]")
+    a.raw("83 FA 03", "cmp         edx,3")
+    a.jcc_short("jbe", "st_frame_crash")
+    a.raw("83 F8 15", "cmp         eax,15h")
+    a.jcc_short("jne", "st_frame_nocrash")
+    a.label("st_frame_crash")
+    a.raw("8D 51 F0", "lea         edx,[ecx-10h]")
+    a.raw("83 FA 03", "cmp         edx,3")
+    a.jcc_short("jbe", "st_frame_nocrash")               # the same crash
+    a.raw("83 F9 15", "cmp         ecx,15h")
+    a.jcc_short("je", "st_frame_nocrash")
+    st_inc("crashes")
+    disp = tdisp(RT_FLAGS)
+    a.raw("83 8D %s %02X" % (_le(disp), RT_CRASH), "or          dword ptr [ebp+%08Xh],%s" % (disp, _imm(RT_CRASH)))
+    a.label("st_frame_nocrash")
+    # a power-up fired: the held one is gone
+    a.raw("8B 87 " + _le(CAR_HELD_POWERUP), "mov         eax,dword ptr [edi+%08Xh]" % CAR_HELD_POWERUP)
+    t_mem("8B", 1, RT_HELD, "mov         ecx,dword ptr %s")
+    t_mem("89", 0, RT_HELD, "mov         dword ptr %s,eax")
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("js", "st_frame_nouse")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("jns", "st_frame_nouse")
+    st_inc("used")
+    disp = tdisp(RT_FLAGS)
+    a.raw("83 8D %s %02X" % (_le(disp), RT_USED), "or          dword ptr [ebp+%08Xh],%s" % (disp, _imm(RT_USED)))
+    a.label("st_frame_nouse")
+    a.call("st_check")
+    a.jmp_short("st_frame_out")                           # the x87 stack is empty here
+    a.label("st_frame_skip")
+    a.raw("DD D8", "fstp        st(0)")
+    a.label("st_frame_out")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # The popup to show now: eax = achievement or -1 (the next one from the queue after
+    # ST_POP_MS). ebp = tune_T. Clobbers ecx, edx.
+    a.label("st_pop")
+    t_mem("8B", 0, ST_POP_CUR, "mov         eax,dword ptr %s")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "st_pop_take")
+    t_call_import(IMP_TICKS)
+    t_mem("2B", 0, ST_POP_T, "sub         eax,dword ptr %s")
+    a.raw("3D " + _le(ST_POP_MS), "cmp         eax,%s" % _imm(ST_POP_MS))
+    a.jcc_short("jb", "st_pop_show")
+    t_store(ST_POP_CUR, 0)
+    a.label("st_pop_take")
+    t_mem("8B", 0, ST_POP_Q, "mov         eax,dword ptr %s")
+    a.raw("0F BC C8", "bsf         ecx,eax")
+    a.jcc_short("je", "st_pop_none")
+    a.raw("0F B3 C8", "btr         eax,ecx")
+    t_mem("89", 0, ST_POP_Q, "mov         dword ptr %s,eax")
+    a.raw("41", "inc         ecx")
+    t_mem("89", 1, ST_POP_CUR, "mov         dword ptr %s,ecx")
+    t_call_import(IMP_TICKS)
+    t_mem("89", 0, ST_POP_T, "mov         dword ptr %s,eax")
+    a.label("st_pop_show")
+    t_mem("8B", 0, ST_POP_CUR, "mov         eax,dword ptr %s")
+    a.raw("48", "dec         eax")
+    a.raw("C3", "ret")
+    a.label("st_pop_none")
+    a.raw("83 C8 FF", "or          eax,0FFFFFFFFh")
+    a.raw("C3", "ret")
+
+    # The popup line of achievement eax into the text at edi (TXT_ST_POPUP with its name).
+    # ebp = tune_T. Clobbers eax, ecx, edx.
+    a.label("st_pop_text")
+    a.raw("83 EC 1C", "sub         esp,1Ch")
+    a.raw("05 " + _le(TXT_ACH_NAME0), "add         eax,%s" % _imm(TXT_ACH_NAME0))
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("ch_text")
+    a.raw("50", "push        eax")
+    a.raw("68 " + _le(TXT_ST_POPUP), "push        %s" % _imm(TXT_ST_POPUP))
+    a.raw("57", "push        edi")
+    a.call("tune_printf")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("8B CC", "mov         ecx,esp")
+    a.call(STR_DTOR)
+    a.raw("83 C4 1C", "add         esp,1Ch")
+    a.raw("C3", "ret")
+
+    # From the race HUD of player 1 (eax = the x of "Runde", ecx = the HUD's y scale, both float
+    # bits; ebp = tune_T): the stats of the frame, then the popup bottom left. Keeps all registers.
+    a.label("st_hud")
+    a.raw("60", "pushad")
+    a.raw("81 EC 08 01 00 00", "sub         esp,108h")
+    a.raw("89 44 24 04", "mov         dword ptr [esp+4],eax")
+    a.raw("89 0C 24", "mov         dword ptr [esp],ecx")
+    t_mov("eax", CAR_MANAGER)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_near("je", "st_hud_done")
+    a.raw("8B 50 10", "mov         edx,dword ptr [eax+10h]")
+    a.raw("3B 50 14", "cmp         edx,dword ptr [eax+14h]")
+    a.jcc_near("je", "st_hud_done")
+    a.raw("8B 12", "mov         edx,dword ptr [edx]")
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_near("je", "st_hud_done")
+    a.call("st_frame")
+    a.call("st_pop")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_near("js", "st_hud_done")
+    a.raw("8D 7C 24 08", "lea         edi,[esp+8]")
+    a.call("st_pop_text")
+    a.raw("D9 04 24", "fld         dword ptr [esp]")
+    t_mem("D8", 1, "st_pop_y", "fmul        dword ptr %s")
+    a.raw("D9 1C 24", "fstp        dword ptr [esp]")
+    a.raw("FF 34 24", "push        dword ptr [esp]")                  # y
+    a.raw("FF 74 24 08", "push        dword ptr [esp+8]")              # x
+    a.raw("8D 44 24 10", "lea         eax,[esp+10h]")
+    a.raw("50", "push        eax")
+    a.call(HUD_FONT)
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call(HUD_DRAW_TEXT)
+    a.label("st_hud_done")
+    a.raw("81 C4 08 01 00 00", "add         esp,108h")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # The popups waiting in the queue as labels of a menu page (esi = menu), from y edx down.
+    # ebp = tune_T. Keeps all registers.
+    a.label("st_pop_labels")
+    a.raw("60", "pushad")
+    a.raw("8B DA", "mov         ebx,edx")
+    a.raw("81 EC 00 01 00 00", "sub         esp,100h")
+    a.label("st_pop_labels_next")
+    t_mem("8B", 0, ST_POP_Q, "mov         eax,dword ptr %s")
+    a.raw("0F BC C8", "bsf         ecx,eax")
+    a.jcc_short("je", "st_pop_labels_done")
+    a.raw("0F B3 C8", "btr         eax,ecx")
+    t_mem("89", 0, ST_POP_Q, "mov         dword ptr %s,eax")
+    a.raw("8B C1", "mov         eax,ecx")
+    a.raw("8B FC", "mov         edi,esp")
+    a.call("st_pop_text")
+    a.raw("53", "push        ebx")
+    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_LABEL)
+    a.raw("83 C3 1E", "add         ebx,1Eh")
+    a.jmp_short("st_pop_labels_next")
+    a.label("st_pop_labels_done")
+    a.raw("81 C4 00 01 00 00", "add         esp,100h")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # A race of player 1 is finished (esi = the car; from ch_finish). Keeps all registers.
+    a.label("st_finish")
+    a.raw("60", "pushad")
+    t_mov("ebx", GP_POINTER)
+    a.call("st_init")
+    st_inc("races")
+    t_active()
+    a.jcc_short("jne", "st_finish_opp")                   # a challenge: no lap race
+    t_mem("D9", 0, RT_TIME, "fld         dword ptr %s")
+    t_mem("D8", 2, "st_ten", "fcom        dword ptr %s")
+    fpu_flags(0x01)
+    a.jcc_short("jne", "st_finish_noavg")                 # under 10 s: forced or broken
+    t_mem("D9", 0, RT_DIST, "fld         dword ptr %s")
+    a.raw("D8 F1", "fdiv        st,st(1)")
+    a.raw("D8 93 " + _le(ST["avg"]), "fcom        dword ptr [ebx+%08Xh]" % ST["avg"])
+    fpu_flags(0x41)
+    a.jcc_short("jne", "st_finish_slower")                # not above the best average
+    a.raw("D9 93 " + _le(ST["avg"]), "fst         dword ptr [ebx+%08Xh]" % ST["avg"])
+    a.raw("8B 43 20", "mov         eax,dword ptr [ebx+20h]")
+    a.raw("89 83 " + _le(ST["avg_track"]), "mov         dword ptr [ebx+%08Xh],eax" % ST["avg_track"])
+    a.label("st_finish_slower")
+    a.raw("DD D8", "fstp        st(0)")
+    a.label("st_finish_noavg")
+    a.raw("DD D8", "fstp        st(0)")
+    disp = tdisp(RT_FLAGS)
+    a.raw("F6 85 %s %02X" % (_le(disp), RT_CRASH), "test        byte ptr [ebp+%08Xh],%s" % (disp, _imm(RT_CRASH)))
+    a.jcc_short("jne", "st_finish_opp")
+    st_unlock_id("clean")
+    a.label("st_finish_opp")
+    a.raw("83 7B 1C 00", "cmp         dword ptr [ebx+1Ch],0")
+    a.jcc_near("je", "st_finish_done")                    # a time trial
+    st_inc("opp_races")
+    a.call(RACE_GET)
+    a.raw("8B 40 48", "mov         eax,dword ptr [eax+48h]")
+    a.raw("8B 00", "mov         eax,dword ptr [eax]")     # player 1's place, 0 = first
+    a.raw("8D 48 01", "lea         ecx,[eax+1]")
+    a.raw("01 8B " + _le(ST["places"]), "add         dword ptr [ebx+%08Xh],ecx" % ST["places"])
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_near("jne", "st_finish_done")
+    st_inc("wins")
+    a.raw("81 BB %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
+          "cmp         dword ptr [ebx+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
+    a.jcc_short("jne", "st_finish_flags")
+    a.raw("81 BB %s %s" % (_le(OPP_VALUE), _le(200)), "cmp         dword ptr [ebx+%08Xh],%s" % (OPP_VALUE, _imm(200)))
+    a.jcc_short("jne", "st_finish_flags")
+    st_unlock_id("tempo200")
+    a.label("st_finish_flags")
+    t_mem("8B", 1, RT_FLAGS, "mov         ecx,dword ptr %s")
+    for bits, key in ((RT_HIT, "untouched"), (RT_USED, "noitems"), (RT_CRASH | RT_HIT, "perfect")):
+        a.raw("F6 C1 %02X" % bits, "test        cl,%s" % _imm(bits))
+        a.jcc_short("jne", "st_finish_" + key)
+        st_unlock_id(key)
+        a.label("st_finish_" + key)
+    a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
+    a.jcc_short("jne", "st_finish_done")
+    a.call("tune_match")
+    a.raw("83 F8 %02X" % len(TUNE_PRESETS), "cmp         eax,%s" % _imm(len(TUNE_PRESETS)))
+    a.jcc_short("jae", "st_finish_done")                  # an own preset, or none
+    a.raw("0F AB 83 " + _le(ST["preset_bits"]), "bts         dword ptr [ebx+%08Xh],eax" % ST["preset_bits"])
+    a.raw("83 F8 %02X" % PRESET_F1, "cmp         eax,%s" % _imm(PRESET_F1))
+    a.jcc_short("jne", "st_finish_presets")
+    st_unlock_id("f1")
+    a.label("st_finish_presets")
+    all_bits = (1 << len(TUNE_PRESETS)) - 1
+    a.raw("81 BB %s %s" % (_le(ST["preset_bits"]), _le(all_bits)),
+          "cmp         dword ptr [ebx+%08Xh],%s" % (ST["preset_bits"], _imm(all_bits)))
+    a.jcc_short("jne", "st_finish_done")
+    st_unlock_id("presets")
+    a.label("st_finish_done")
+    a.call("st_check")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # A challenge run is finished (from ch_promote: the run's time in the run header). Its medal,
+    # the daily streak and the days with gold. ebp = tune_T. Keeps all registers.
+    a.label("st_challenge")
+    a.raw("60", "pushad")
+    t_mov("ebx", GP_POINTER)
+    a.call("st_init")
+    st_inc("ch")
+    a.raw("D9 83 " + _le(PHANTOM_RUN + 0x58), "fld         dword ptr [ebx+%08Xh]" % (PHANTOM_RUN + 0x58))
+    for k in range(3):
+        a.raw("B9 %s" % _le(k), "mov         ecx,%s" % _imm(k))
+        t_mem("D8", 2, CH_MEDALS + 4 * k, "fcom        dword ptr %s")
+        fpu_flags(0x41)
+        a.jcc_short("jne", "st_challenge_medal")          # time <= medal
+    a.raw("B9 03 00 00 00", "mov         ecx,3")
+    a.label("st_challenge_medal")
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("FF 84 8B " + _le(ST["gold"]), "inc         dword ptr [ebx+ecx*4+%08Xh]" % ST["gold"])
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("jne", "st_challenge_daily")
+    st_unlock_id("gold")
+    a.label("st_challenge_daily")
+    t_mem("8B", 0, CH_DAY, "mov         eax,dword ptr %s")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "st_challenge_done")
+    a.raw("51", "push        ecx")
+    a.call("ch_today")
+    a.raw("59", "pop         ecx")
+    t_mem("3B", 0, CH_DAY, "cmp         eax,dword ptr %s")
+    a.jcc_short("jne", "st_challenge_done")               # an earlier day's challenge
+    a.raw("8B 93 " + _le(ST["lastday"]), "mov         edx,dword ptr [ebx+%08Xh]" % ST["lastday"])
+    a.raw("3B D0", "cmp         edx,eax")
+    a.jcc_short("je", "st_challenge_gold")                # played today already
+    a.raw("42", "inc         edx")
+    a.raw("3B D0", "cmp         edx,eax")
+    a.jcc_short("je", "st_challenge_streak")              # yesterday: one more
+    a.raw("C7 83 %s 00 00 00 00" % _le(ST["streak"]), "mov         dword ptr [ebx+%08Xh],0" % ST["streak"])
+    a.label("st_challenge_streak")
+    st_inc("streak")
+    a.raw("89 83 " + _le(ST["lastday"]), "mov         dword ptr [ebx+%08Xh],eax" % ST["lastday"])
+    a.raw("8B 93 " + _le(ST["streak"]), "mov         edx,dword ptr [ebx+%08Xh]" % ST["streak"])
+    a.raw("3B 93 " + _le(ST["beststreak"]), "cmp         edx,dword ptr [ebx+%08Xh]" % ST["beststreak"])
+    a.jcc_short("jbe", "st_challenge_gold")
+    a.raw("89 93 " + _le(ST["beststreak"]), "mov         dword ptr [ebx+%08Xh],edx" % ST["beststreak"])
+    a.label("st_challenge_gold")
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("jne", "st_challenge_done")
+    a.raw("3B 83 " + _le(ST["dgold_day"]), "cmp         eax,dword ptr [ebx+%08Xh]" % ST["dgold_day"])
+    a.jcc_short("je", "st_challenge_done")
+    st_inc("dgold")
+    a.raw("89 83 " + _le(ST["dgold_day"]), "mov         dword ptr [ebx+%08Xh],eax" % ST["dgold_day"])
+    a.label("st_challenge_done")
+    a.call("st_check")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # A new time trial record (phantom_promote copied the run). Keeps all registers.
+    a.label("st_record")
+    a.raw("60", "pushad")
+    a.call("tune_base")
+    t_mov("ebx", GP_POINTER)
+    a.call("st_init")
+    st_inc("records")
+    a.call("st_check")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # The championship trophy page (ecx = menu): the game's page; a championship won counts
+    # (once per race), then the earned achievements as labels.
+    a.label("trophy_build")
+    a.raw("51", "push        ecx")
+    a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
+    a.call(PAGE_BUILD_LAST)
+    a.raw("59", "pop         ecx")
+    a.raw("60", "pushad")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    t_mov("ebx", GP_POINTER)
+    a.call("st_init")
+    a.raw("83 BB FC 01 00 00 00", "cmp         dword ptr [ebx+000001FCh],0")    # kart 0 first
+    a.jcc_near("jne", "trophy_build_labels")
+    disp = tdisp(RT_TROPHY)
+    a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
+    a.jcc_near("jne", "trophy_build_labels")              # counted already
+    t_store(RT_TROPHY, 1)
+    st_inc("champs")
+    a.raw("8B 43 10", "mov         eax,dword ptr [ebx+10h]")
+    a.raw("83 F8 06", "cmp         eax,6")
+    a.jcc_short("jae", "trophy_build_labels")
+    a.call("st_unlock")                                   # "Meister <class>" (achievements 0..5)
+    a.raw("8B 4B 24", "mov         ecx,dword ptr [ebx+24h]")
+    a.raw("83 E1 03", "and         ecx,3")
+    a.raw("8D 0C 81", "lea         ecx,[ecx+eax*4]")
+    a.raw("0F AB 8B " + _le(ST["champ_bits"]), "bts         dword ptr [ebx+%08Xh],ecx" % ST["champ_bits"])
+    a.raw("8B 93 " + _le(ST["champ_bits"]), "mov         edx,dword ptr [ebx+%08Xh]" % ST["champ_bits"])
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("trophy_build_count")
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("je", "trophy_build_counted")
+    a.raw("8D 42 FF", "lea         eax,[edx-1]")
+    a.raw("23 D0", "and         edx,eax")
+    a.raw("41", "inc         ecx")
+    a.jmp_short("trophy_build_count")
+    a.label("trophy_build_counted")
+    a.raw("83 F9 0C", "cmp         ecx,0Ch")                # two championships in each of six classes
+    a.jcc_short("jb", "trophy_build_labels")
+    st_unlock_id("grand")
+    a.label("trophy_build_labels")
+    a.raw("61", "popad")
+    a.raw("C2 04 00", "ret         4")
+
+    # The end of the trophy page's own build in Menu::SetPage (esi = menu), in place of its
+    # "no item selected": the achievements earned as labels.
+    a.label("trophy_end")
+    a.raw("C7 86 48 01 00 00 9C FF FF FF", "mov         dword ptr [esi+00000148h],0FFFFFF9Ch")   # displaced
+    a.raw("60", "pushad")
+    a.call("tune_base")
+    a.raw("BA " + _le(TROPHY_Y_POP), "mov         edx,%s" % _imm(TROPHY_Y_POP))
+    a.call("st_pop_labels")
+    a.raw("61", "popad")
+    a.jmp(TROPHY_END_BACK)
+
+    # The highscore page (16h, ecx = menu): its "Zurück" (item 3) becomes "Statistik", and
+    # "Zurück" comes again as item 7.
+    a.label("hs_build")
+    a.raw("51", "push        ecx")
+    a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
+    a.call(PAGE_BUILD_LAST)
+    a.raw("59", "pop         ecx")
+    a.raw("60", "pushad")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    a.raw("8B 86 38 01 00 00", "mov         eax,dword ptr [esi+00000138h]")
+    a.raw("2B 86 34 01 00 00", "sub         eax,dword ptr [esi+00000134h]")
+    a.raw("3D " + _le(7 * MENU_ITEM_SIZE), "cmp         eax,%s" % _imm(7 * MENU_ITEM_SIZE))
+    a.jcc_short("jne", "hs_build_done")
+    a.raw("B9 " + _le(HS_ITEM_STATS), "mov         ecx,%s" % _imm(HS_ITEM_STATS))
+    a.raw("B8 " + _le(TXT_ST_BUTTON), "mov         eax,%s" % _imm(TXT_ST_BUTTON))
+    a.call("st_item_text")
+    a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
+    item_float(HS_ITEM_STATS, 0x28, HS_Y_STATS)
+    a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
+    a.raw("BA " + _le(HS_Y_BACK), "mov         edx,%s" % _imm(HS_Y_BACK))
+    a.call("tune_button")
+    a.label("hs_build_done")
+    a.raw("61", "popad")
+    a.raw("C2 04 00", "ret         4")
+
+    # Item ecx of the page (esi = menu) gets text eax. Keeps all registers.
+    a.label("st_item_text")
+    a.raw("60", "pushad")
+    a.raw("8B F9", "mov         edi,ecx")
+    a.raw("83 EC 1C", "sub         esp,1Ch")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("ch_text")
+    a.raw("8B D0", "mov         edx,eax")
+    a.raw("8B C7", "mov         eax,edi")
+    a.call("item_setstr")
+    a.raw("8B CC", "mov         ecx,esp")
+    a.call(STR_DTOR)
+    a.raw("83 C4 1C", "add         esp,1Ch")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # The highscore page's input: "menu select" on "Statistik" or on the new "Zurück"; all else
+    # goes to the game's handler.
+    a.label("hs_update")
+    a.raw("53", "push        ebx")
+    a.raw("56", "push        esi")
+    a.raw("57", "push        edi")
+    a.raw("55", "push        ebp")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    t_lea("eax", STR_MENU_SELECT)
+    a.call("tune_pressed")
+    a.jcc_short("jne", "hs_update_game")
+    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
+    a.raw("83 F8 %02X" % HS_ITEM_STATS, "cmp         eax,%s" % _imm(HS_ITEM_STATS))
+    a.jcc_short("je", "hs_update_stats")
+    a.raw("83 F8 %02X" % HS_ITEM_BACK, "cmp         eax,%s" % _imm(HS_ITEM_BACK))
+    a.jcc_short("jne", "hs_update_game")
+    ch_page(0)
+    ch_select(1)                                          # "Bestzeiten"
+    a.jmp("tune_out")
+    a.label("hs_update_stats")
+    ch_page(PAGE_STATS)
+    a.jmp("tune_out")
+    a.label("hs_update_game")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.raw("5D", "pop         ebp")
+    a.raw("5F", "pop         edi")
+    a.raw("5E", "pop         esi")
+    a.raw("5B", "pop         ebx")
+    a.jmp(PAGE_UPDATE_MAIN)
+
+    # The stats page (ecx = menu): item 0 "Erfolge: n von m", 1 "Zurück", three labels, the
+    # title. Frame: +0 a std::string, +60h a number, +100h the text.
+    ST_FRAME = 0x200
+    a.label("stp_build")
+    a.raw("60", "pushad")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    t_mov("ebx", GP_POINTER)
+    a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
+    a.call(ITEMS_CLEAR)
+    a.call("st_init")
+    a.raw("81 EC " + _le(ST_FRAME), "sub         esp,%s" % _imm(ST_FRAME))
+
+    def st_label(y):                     # the text at +100h as a label at y
+        a.raw("68 " + _le(y), "push        %s" % _imm(y))
+        a.raw("8D 84 24 04 01 00 00", "lea         eax,[esp+00000104h]")
+        a.raw("50", "push        eax")
+        a.raw("8B CE", "mov         ecx,esi")
+        a.call(ADD_LABEL)
+
+    def st_printf(text_id, nargs):       # the nargs dwords pushed before -> the text at +100h
+        a.raw("68 " + _le(text_id), "push        %s" % _imm(text_id))
+        off = 0x100 + 4 * (nargs + 1)
+        a.raw("8D 84 24 " + _le(off), "lea         eax,[esp+%08Xh]" % off)
+        a.raw("50", "push        eax")
+        a.call("tune_printf")
+        a.raw("83 C4 %02X" % (4 * (nargs + 2)), "add         esp,%s" % _imm(4 * (nargs + 2)))
+
+    def st_round(field, factor=None):    # eax = the float field (times a constant of top_consts), rounded
+        a.raw("D9 83 " + _le(ST[field]), "fld         dword ptr [ebx+%08Xh]" % ST[field])
+        if factor:
+            fc("fmul", factor)
+        a.raw("DB 5C 24 60", "fistp       dword ptr [esp+60h]")     # behind the std::string, also after pushes
+        a.raw("8B 44 24 60", "mov         eax,dword ptr [esp+60h]")
+
+    # item 0: "Erfolge: n von m"
+    a.raw("8B 93 " + _le(ST["ach"]), "mov         edx,dword ptr [ebx+%08Xh]" % ST["ach"])
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("stp_build_count")
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("je", "stp_build_counted")
+    a.raw("8D 42 FF", "lea         eax,[edx-1]")
+    a.raw("23 D0", "and         edx,eax")
+    a.raw("41", "inc         ecx")
+    a.jmp_short("stp_build_count")
+    a.label("stp_build_counted")
+    a.raw("6A %02X" % len(ACHIEVEMENTS), "push        %s" % _imm(len(ACHIEVEMENTS)))
+    a.raw("51", "push        ecx")
+    st_printf(TXT_ST_ACH, 2)
+    a.raw("68 " + _le(ST_Y_BUTTONS[0]), "push        %s" % _imm(ST_Y_BUTTONS[0]))
+    a.raw("8D 84 24 04 01 00 00", "lea         eax,[esp+00000104h]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_BUTTON)
+    a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
+    a.raw("BA " + _le(ST_Y_BUTTONS[1]), "mov         edx,%s" % _imm(ST_Y_BUTTONS[1]))
+    a.call("tune_button")
+    # line 1: race time, distance, top speed, best average and its track
+    a.raw("B8 " + _le(TXT_ST_NONE), "mov         eax,%s" % _imm(TXT_ST_NONE))
+    a.raw("8B 8B " + _le(ST["avg_track"]), "mov         ecx,dword ptr [ebx+%08Xh]" % ST["avg_track"])
+    a.raw("83 F9 08", "cmp         ecx,8")
+    a.jcc_short("jae", "stp_build_track")
+    a.raw("8D 81 " + _le(TXT_TRACK0), "lea         eax,[ecx+%08Xh]" % TXT_TRACK0)
+    a.label("stp_build_track")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("ch_text")
+    a.raw("50", "push        eax")                                       # the track
+    st_round("avg", "kmh")
+    a.raw("50", "push        eax")
+    st_round("top", "kmh")
+    a.raw("50", "push        eax")
+    st_round("dist")
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("B9 E8 03 00 00", "mov         ecx,3E8h")
+    a.raw("F7 F1", "div         eax,ecx")
+    a.raw("50", "push        eax")                                       # km
+    st_round("time")
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("B9 3C 00 00 00", "mov         ecx,3Ch")
+    a.raw("F7 F1", "div         eax,ecx")                                # minutes
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("F7 F1", "div         eax,ecx")                                # hours, minutes
+    a.raw("52", "push        edx")
+    a.raw("50", "push        eax")
+    st_printf(TXT_ST_L1, 6)
+    a.raw("8B CC", "mov         ecx,esp")
+    a.call(STR_DTOR)
+    st_label(ST_Y_LINES[0])
+    # line 2: races, wins and the mean place, championships, time trial records
+    a.raw("FF B3 " + _le(ST["records"]), "push        dword ptr [ebx+%08Xh]" % ST["records"])
+    a.raw("FF B3 " + _le(ST["champs"]), "push        dword ptr [ebx+%08Xh]" % ST["champs"])
+    a.raw("8B 8B " + _le(ST["opp_races"]), "mov         ecx,dword ptr [ebx+%08Xh]" % ST["opp_races"])
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("je", "stp_build_place")
+    a.raw("6B 83 %s 0A" % _le(ST["places"]), "imul        eax,dword ptr [ebx+%08Xh],0Ah" % ST["places"])
+    a.raw("8B D1", "mov         edx,ecx")
+    a.raw("D1 EA", "shr         edx,1")
+    a.raw("03 C2", "add         eax,edx")
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("F7 F1", "div         eax,ecx")                                # the mean place times 10
+    a.label("stp_build_place")
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("B9 0A 00 00 00", "mov         ecx,0Ah")
+    a.raw("F7 F1", "div         eax,ecx")
+    a.raw("52", "push        edx")
+    a.raw("50", "push        eax")
+    a.raw("FF B3 " + _le(ST["wins"]), "push        dword ptr [ebx+%08Xh]" % ST["wins"])
+    a.raw("FF B3 " + _le(ST["opp_races"]), "push        dword ptr [ebx+%08Xh]" % ST["opp_races"])
+    a.raw("FF B3 " + _le(ST["races"]), "push        dword ptr [ebx+%08Xh]" % ST["races"])
+    st_printf(TXT_ST_L2, 7)
+    st_label(ST_Y_LINES[1])
+    # line 3: challenges and medals, the daily streak, power-ups, crashes
+    a.raw("FF B3 " + _le(ST["crashes"]), "push        dword ptr [ebx+%08Xh]" % ST["crashes"])
+    a.raw("FF B3 " + _le(ST["hits"]), "push        dword ptr [ebx+%08Xh]" % ST["hits"])
+    a.raw("FF B3 " + _le(ST["used"]), "push        dword ptr [ebx+%08Xh]" % ST["used"])
+    a.raw("FF B3 " + _le(ST["beststreak"]), "push        dword ptr [ebx+%08Xh]" % ST["beststreak"])
+    a.call("ch_today")
+    a.raw("2B 83 " + _le(ST["lastday"]), "sub         eax,dword ptr [ebx+%08Xh]" % ST["lastday"])
+    a.raw("8B 8B " + _le(ST["streak"]), "mov         ecx,dword ptr [ebx+%08Xh]" % ST["streak"])
+    a.raw("83 F8 01", "cmp         eax,1")
+    a.jcc_short("jbe", "stp_build_streak")
+    a.raw("33 C9", "xor         ecx,ecx")                                # the last daily is older than yesterday
+    a.label("stp_build_streak")
+    a.raw("51", "push        ecx")
+    for name in ("nomedal", "bronze", "silver", "gold", "ch"):
+        a.raw("FF B3 " + _le(ST[name]), "push        dword ptr [ebx+%08Xh]" % ST[name])
+    st_printf(TXT_ST_L3, 10)
+    st_label(ST_Y_LINES[2])
+    a.raw("81 C4 " + _le(ST_FRAME), "add         esp,%s" % _imm(ST_FRAME))
+    a.raw("B8 " + _le(TXT_ST_TITLE), "mov         eax,%s" % _imm(TXT_ST_TITLE))
+    a.call("tune_title")
+    ch_select(0)
+    a.raw("61", "popad")
+    a.raw("C2 04 00", "ret         4")
+
+    # The page of achievements (ecx = menu): item 0 "Zurück", one label per achievement (its name
+    # in gold once earned, else grey), the title. Frame: +0, +20h two std::strings, +40h the
+    # text, +140h, +144h the name and the explanation.
+    a.label("ach_build")
+    a.raw("60", "pushad")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    t_mov("ebx", GP_POINTER)
+    a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
+    a.call(ITEMS_CLEAR)
+    a.call("st_init")
+    a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
+    a.raw("BA " + _le(ACH_Y_BACK), "mov         edx,%s" % _imm(ACH_Y_BACK))
+    a.call("tune_button")
+    a.raw("81 EC 50 01 00 00", "sub         esp,150h")
+    a.raw("33 FF", "xor         edi,edi")
+    a.label("ach_build_row")
+    a.raw("8D 87 " + _le(TXT_ACH_NAME0), "lea         eax,[edi+%08Xh]" % TXT_ACH_NAME0)
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("ch_text")
+    a.raw("89 84 24 40 01 00 00", "mov         dword ptr [esp+00000140h],eax")
+    a.raw("8D 87 " + _le(TXT_ACH_DESC0), "lea         eax,[edi+%08Xh]" % TXT_ACH_DESC0)
+    a.raw("8D 54 24 20", "lea         edx,[esp+20h]")
+    a.call("ch_text")
+    a.raw("89 84 24 44 01 00 00", "mov         dword ptr [esp+00000144h],eax")
+    t_lea("ecx", "st_grey")
+    a.raw("8B D1", "mov         edx,ecx")
+    a.raw("0F A3 BB " + _le(ST["ach"]), "bt          dword ptr [ebx+%08Xh],edi" % ST["ach"])
+    a.jcc_short("jae", "ach_build_colours")
+    t_lea("ecx", "st_gold")
+    t_lea("edx", "st_white")
+    a.label("ach_build_colours")
+    a.raw("FF B4 24 44 01 00 00", "push        dword ptr [esp+00000144h]")   # the explanation
+    a.raw("52", "push        edx")
+    a.raw("FF B4 24 48 01 00 00", "push        dword ptr [esp+00000148h]")   # the name
+    a.raw("51", "push        ecx")
+    a.raw("68 " + _le(TXT_ACH_ROW), "push        %s" % _imm(TXT_ACH_ROW))
+    a.raw("8D 44 24 54", "lea         eax,[esp+54h]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 18", "add         esp,18h")
+    a.raw("6B C7 %02X" % ACH_DY, "imul        eax,edi,%s" % _imm(ACH_DY))
+    a.raw("83 C0 %02X" % ACH_Y0, "add         eax,%s" % _imm(ACH_Y0))
+    a.raw("50", "push        eax")
+    a.raw("8D 44 24 44", "lea         eax,[esp+44h]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_LABEL)
+    a.raw("8B CC", "mov         ecx,esp")
+    a.call(STR_DTOR)
+    a.raw("8D 4C 24 20", "lea         ecx,[esp+20h]")
+    a.call(STR_DTOR)
+    a.raw("47", "inc         edi")
+    a.raw("83 FF %02X" % len(ACHIEVEMENTS), "cmp         edi,%s" % _imm(len(ACHIEVEMENTS)))
+    a.jcc_near("jb", "ach_build_row")
+    a.raw("81 C4 50 01 00 00", "add         esp,150h")
+    a.raw("B8 " + _le(TXT_ACH_TITLE), "mov         eax,%s" % _imm(TXT_ACH_TITLE))
+    a.call("tune_title")
+    ch_select(0)
+    a.raw("61", "popad")
+    a.raw("C2 04 00", "ret         4")
+
+    # The input of the stats page and of the page of achievements.
+    a.label("stp_update")
+    a.raw("53", "push        ebx")
+    a.raw("56", "push        esi")
+    a.raw("57", "push        edi")
+    a.raw("55", "push        ebp")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    a.raw("FF 74 24 14", "push        dword ptr [esp+14h]")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(MENU_NAVIGATE)
+    t_lea("eax", STR_MENU_BACK)
+    a.call("tune_pressed")
+    a.jcc_short("je", "stp_update_back")
+    t_lea("eax", STR_MENU_SELECT)
+    a.call("tune_pressed")
+    a.jcc_near("jne", "tune_out")
+    a.raw("83 BE 40 01 00 00 %02X" % PAGE_STATS, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_STATS))
+    a.jcc_short("jne", "stp_update_back")                 # the page of achievements: "Zurück"
+    a.raw("83 BE 48 01 00 00 00", "cmp         dword ptr [esi+00000148h],0")
+    a.jcc_short("jne", "stp_update_back")
+    ch_page(PAGE_ACH)
+    a.jmp("tune_out")
+    a.label("stp_update_back")
+    a.raw("83 BE 40 01 00 00 %02X" % PAGE_STATS, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_STATS))
+    a.jcc_short("jne", "stp_update_to_stats")
+    ch_page(PAGE_HS)
+    ch_select(HS_ITEM_STATS)
+    a.jmp("tune_out")
+    a.label("stp_update_to_stats")
+    ch_page(PAGE_STATS)
+    a.jmp("tune_out")
+
     # In place of "mov ecx,esi / call [eax+14h]" (File::Write of GameParameters, at both places
     # that save settings.dat): the file gets the player's own settings, never the challenge's.
     for k, va in enumerate(CH_SAVE_HOOKS):
@@ -7417,6 +8339,9 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("je", "ch_update")
     a.raw("83 F8 %02X" % PAGE_CHL, "cmp         eax,%s" % _imm(PAGE_CHL))
     a.jcc_near("je", "chl_update")
+    for page, label in ((PAGE_HS, "hs_update"), (PAGE_STATS, "stp_update"), (PAGE_ACH, "stp_update")):
+        a.raw("83 F8 %02X" % page, "cmp         eax,%s" % _imm(page))
+        a.jcc_near("je", label)
     a.raw("83 F8 %02X" % PAGE_MODE, "cmp         eax,%s" % _imm(PAGE_MODE))
     a.jcc_near("je", "mode_update")
     a.raw("83 F8 %02X" % PAGE_CHAMP, "cmp         eax,%s" % _imm(PAGE_CHAMP))
@@ -8181,6 +9106,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("83 C4 40", "add         esp,40h")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "phantom_promote_done")
+    a.call("st_record")
     a.raw("B9 %s" % _le(PHANTOM_SIZE // 4), "mov         ecx,%s" % _imm(PHANTOM_SIZE // 4))
     a.raw("F3 A5", "rep movs    dword ptr es:[edi],dword ptr [esi]")   # the menus read the table, not the file
     a.label("phantom_promote_done")
@@ -8191,6 +9117,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     # challenge's best time (or its first) becomes its phantom (ch_phantom_fmt) and CH_BEST; the
     # daily challenge of today also keeps it in DAILY_ENTRY, a saved one in the list file.
     a.label("ch_promote")
+    a.call("st_challenge")
     disp = tdisp(CH_NEWBEST)
     a.raw("C7 85 %s 00 00 00 00" % _le(disp), "mov         dword ptr [ebp+%08Xh],0" % disp)
     t_mov("ebx", GP_POINTER)
@@ -8486,6 +9413,24 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.data(struct.pack("<f", -0.5), "float -0.5")
     a.label("ch_no_file")
     a.data(b"\0", "empty string: the ghost of a random challenge")
+    a.label("st_table")
+    tab = b""
+    for k, (key, thr) in enumerate(ACHIEVEMENTS):
+        if thr:
+            field, value = thr
+            is_float = "%s f" % field in ST_FIELDS
+            tab += struct.pack("<II", k, ST[field]) + (struct.pack("<f", value) if is_float else struct.pack("<i", value)) \
+                + struct.pack("<I", 1 if is_float else 0)
+    a.data(tab + struct.pack("<i", -1), "stats: achievement, field, threshold, float? (the achievements with a threshold)")
+    a.label("st_quarter")
+    a.data(struct.pack("<f", 0.25), "float 0.25: the longest step the stats take")
+    a.label("st_ten")
+    a.data(struct.pack("<f", 10.0), "float 10: the shortest race with a mean speed")
+    a.label("st_pop_y")
+    a.data(struct.pack("<f", ST_POP_Y), "float %g: the y of the popup (times the HUD's y scale)" % ST_POP_Y)
+    for label, colour in (("st_gold", "255 210 60 255"), ("st_white", "230 230 230 255"), ("st_grey", "130 130 130 255")):
+        a.label(label)
+        a.data(colour.encode() + b"\0", "colour " + colour)
     a.label("chl_file")
     a.data(STR_CHL_FILE.encode() + b"\0", "the list of saved challenges")
     a.label("ch_chal_fmt")
@@ -8711,6 +9656,7 @@ def site_patches(labels):
     jump(0x004142FC, "C7 86 44 01 00 00 FF FF FF FF", "pause_info", "pause page: class, switch, tuning values")
     jump(HUD_SPEED_HOOK, "57 8D 4C 24 28", "hud_speed", "race: the speed below lap and position")
     jump(CH_GRID_HOOK, "8B 40 50 89 44 24 18", "ch_grid", "challenge: the grid at the challenge's start")
+    jump(TROPHY_END_HOOK, "C7 86 48 01 00 00 9C FF FF FF", "trophy_end", "trophy page: the achievements a championship gave")
     jump(CH_FINISH_HOOK, "83 BE 64 02 00 00 03 0F 8C 71 02 00 00", "ch_finish",
          "challenge: finished after the challenge's stretch instead of 3 laps")
     jump(CH_LAPID_HOOK, "6A 64 52 89 78 34", "ch_lapid", "challenge: metres left instead of the lap (text)")

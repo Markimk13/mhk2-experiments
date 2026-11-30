@@ -179,7 +179,7 @@ def hs_entry(g, cls, track0):
 
 def hs_raw(g, cls):
     """All eight used time trial entries of a class."""
-    return g.read(g.gp + HS_TABLE + ROW[cls] * HS_SIZE, 9 * HS_SIZE)
+    return g.read(g.gp + HS_TABLE + ROW[cls] * HS_SIZE, 8 * HS_SIZE)   # (the 9th of class 0 holds the stats since 1.12)
 
 
 def table(g, cls, track):                 # phantom header, track 1-based

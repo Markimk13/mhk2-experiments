@@ -245,6 +245,37 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Test builds.** The byte behind `MHK2UPD` in `.mod200` switches the check off.
   `pu_noinst.apply` sets it to 0 in every test build.
 
+## Stats and achievements
+
+- **Where.** The stats are 28 dwords in the highscore entry of 50 cc, track 9 (offset 0x7D0 of
+  `settings.dat`, GameParameters + 7D4h), with the marker `STAT` first. A save without the
+  marker gets zeros. The fields and their order are `ST_FIELDS` in the patcher. Achievements are
+  the bits of the field `ach`.
+- **Every frame.** The HUD hook of the speed line (0x41920D) calls `st_hud` for player 1. While
+  the car state is 2, it adds the step of the race clock (CarManager + 20h, at most 0.25 s) to
+  the race time, and speed × step to the distance. The speed is the horizontal velocity
+  (car + 2B4h, + 2BCh). A crash is a change of the driver's animation (car + 29Ch) into 16..19
+  or 21. A power-up used is the held power-up (car + 270h) turning from ≥ 0 to −1. A hit is the
+  car state turning into 24.
+- **The finish.** The finish hook (0x406B5A) calls `st_finish` for car 0. The place is
+  [[race + 48h] + 0] (0 = first), the same table that fn 0x437A90 reads. A race of at least
+  10 s gives a mean speed. A win checks *Tempo* (GameParameters + 2E6Ch with the marker `STDG`),
+  the race's flags and, in the tuning class, `tune_match`.
+- **Challenges.** `ch_promote` calls `st_challenge` at each challenge finish: the medal of the
+  run's time, the daily streak and the days with gold (only the daily challenge of today).
+- **Championships.** The trophy page (1Bh) counts a win when kart 0 is first in GameParameters +
+  1FCh, once per race. The class gives the achievement 0..5, class × 4 + (championship & 3) a
+  bit of `champ_bits`. Twelve bits give *Großmeister*.
+- **Records.** `phantom_promote` calls `st_record` when it copies a faster time trial run.
+- **Thresholds.** `st_table` holds achievement, field, threshold and type for the achievements
+  with a number. `st_check` runs after each frame and each finish.
+- **Popup.** An earned achievement sets its bit in a queue at 0x8851D8. `st_hud` draws the first
+  one for 4 s with `HUD_DRAW_TEXT` at the x of the lap line and y 430 × the HUD's y scale. The
+  trophy page adds the queue as labels at its end (hook 0x4146CC).
+- **Pages.** Page 16h (*Bestzeiten*) is built by the game. The patch turns its item 3
+  (*Zurück*) into *Statistik* at y 400 and adds *Zurück* again as item 7. The stats page is 24h,
+  the achievements 25h. The texts are 600..625 (names), 640..665 (explanations) and 680..689.
+
 ## Texts
 
 `text-20.csv` uses the game's own override mechanism: the game merges `text-NN.csv` over
@@ -293,6 +324,8 @@ patch keeps its records.
   | 0x2D98 | `FREI` (1.10): *Alles freigeschaltet* is on |
   | 0x2D9C | `V11D` (1.11): *V1.1-Daten* is on |
   | 0x2DA0 | `NOUP` (1.12): *Nach Updates suchen* is off |
+- **Stats** (1.12). The highscore entry of 50 cc, track 9, offset 0x7D0, marker `STAT`. See
+  [Stats and achievements](#stats-and-achievements).
 
   *Standard* is saved as −125, one step below −100 %.
 - **Player name.** A highscore entry that the game never reaches: 50 cc, track 64, rank 5,
