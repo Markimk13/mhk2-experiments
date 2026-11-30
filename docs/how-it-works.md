@@ -120,8 +120,8 @@ and 7700 bytes of data in a new section, `.mod200`.
   challenge, the finish hook sets it to 7 on the first frame of the race, once per race. The car
   fires it on the power-up key (0x4330FA). The car reset at the start and the restart clears it
   (0x436F21). The phantom recording stores the held power-up, so a phantom fires it too.
-- **HUD best time.** The HUD reads the best lap at 0x41965C (Hud + player × 4 + 18h). In a daily
-  challenge with a time of the day, it reads the best time of the day instead.
+- **HUD best time.** The HUD reads the best lap at 0x41965C (Hud + player × 4 + 18h). In a
+  challenge with a best time, it reads that time instead (`CH_BEST`, 0x885190).
 - **HUD.** The lap line (text 100 at 0x419078) becomes text 105 with the metres:
   (length − progress) × path length. The minimap gives each vertex of its track line its colour
   at 0x418C28. A challenge colours the stretch magenta, the finish white and the rest dim.
@@ -131,9 +131,12 @@ and 7700 bytes of data in a new section, `.mod200`.
   date comes from the day number with H. Hinnant's `civil_from_days` (`challenge_date()` in the
   patcher).
 - **Records and phantoms.** In a challenge, the result pages' "top five" test (0x412A90) says no,
-  and the best-run copy skips the track's phantom. Both phantom loads (race start, restart) get
-  an empty file name for *Zufall* and `data\Phantom\daily-<day>.mhk2` for *Täglich*. A faster
-  daily run is copied to that file. The race start takes the phantom's character from the
+  and the best-run copy skips the track's phantom. Since 1.12 every challenge has a best time
+  (`CH_BEST`, 0 = none) and a phantom file: `daily-<day>.mhk2` for *Täglich*, `chal-<seed>.mhk2`
+  for a saved random challenge, `chal-current.mhk2` for the random challenge drawn last. Both
+  phantom loads (race start, restart) get that name once there is a best time, else an empty
+  name. A faster run is copied to the file. A daily run of today also goes to the save's
+  daily entry, a saved challenge's time also to its entry in the list file. The race start takes the phantom's character from the
   header of the track's phantom file (0x4099B1). In a challenge, it takes player 1's character
   instead: the daily draw always gives the same driver.
 - **Medals.** The draw also computes the three medal times and keeps them at 0x885180. The
@@ -158,6 +161,23 @@ and 7700 bytes of data in a new section, `.mod200`.
   every 1/64 over all karts and laps. The shape C_t is the mean over the pairs in the draw. LOSS
   is the cleanest start of each run: the time at 8/64 behind the grid minus the flying time over
   the same part, the median over the set's pairs.
+- **Saved challenges** (1.12). The list file `data\Phantom\challenges.dat` holds 32 bytes per
+  challenge, oldest first: day (0 = random), seed, best time (float, 0 = none), track, metres,
+  start in percent, top speed in km/h, character. Every draw looks for its day and seed in the
+  file (`chl_find`) and sets `CH_SAVED` (the entry, −1 = not saved) and `CH_BEST`. *Speichern*
+  appends an entry. *Löschen* moves the later entries up by one, cuts the file with
+  `SetEndOfFile` and deletes the phantom with `DeleteFileA` (found with `GetProcAddress`).
+- **List page** (menu page 23h). Items 0 to 5 are the rows (buttons, or empty labels behind the
+  last entry), 6 *Spielen*, 7 *Löschen*, 8 *Seed eingeben*, 9 *Zurück*. A row that gets the
+  selection draws its challenge, and the page is built again with that challenge's lines. The
+  patch looks at *menu down* on row 5 and *menu up* on row 0 before `Menu::Navigate`: with more
+  entries, they move the first row shown instead. The challenge page (22h) has six items since
+  1.12: *Zufall*, *Täglich*, *Gespeicherte* (x −220, 0, 220), *Speichern* (a label once saved or
+  before a draw), *Weiter* (x −150, 150), *Zurück*.
+- **Seed entry.** *Seed eingeben* opens the game's name page (13h) with `OWN_FLAG` = 2 and an
+  empty field. The result pages' handler then reads the typed digits on *Weiter* and draws that
+  random challenge. The result list (0Fh) of a challenge says *Speichern* on item 1, the game's
+  *Phantom Kart übertragen*, and the same handler saves the challenge on *menu select*.
 - **Pairs out of the draw.** A pair is out when its computer karts reach less than 0.8 of the
   track's median share of the top speed, or when a stretch of its own run differs from the
   track's shape by more than 20 %, or when the run lacks a time for some 1/64. Grip alone does not

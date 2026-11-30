@@ -12,12 +12,27 @@ versions stay.
   → [Good to know](docs/good-to-know.md#limits)
 - Menu: the game asks GitHub for the newest version once at each start. The switch
   *Einstellungen → Nach Updates suchen* (check for updates) turns this off. The default is *An* (on).
+- Challenges: *Speichern* (save) on the challenge page and on the result page saves a challenge
+  with your best time and its phantom. There is no limit. → [Challenges](docs/challenges.md#saved-challenges)
+- Challenges: *Gespeicherte* (saved ones) lists your saved challenges, newest first, and scrolls
+  with ↑ and ↓. *Spielen* (play) starts one, *Löschen* (delete) removes it.
+- Challenges: *Seed eingeben* (enter seed) draws the random challenge of a seed. The challenge
+  page shows the seed of a random challenge, so friends can drive the same one.
+- Challenges: a random challenge has a best time and a phantom too, until you draw the next one.
+
+### Changed
+
+- Challenges: the challenge page has the buttons *Zufall*, *Täglich* and *Gespeicherte* side by
+  side, and *Speichern* next to *Weiter*.
 
 ### For developers
 
 - `settings.dat`: the marker `NOUP` at offset 0x2DA0 switches the update check off. The check
   runs in its own thread and uses the game's WinINet imports.
   → [How it works](docs/how-it-works.md#update-check)
+- Challenges: the saved challenges are in `data\Phantom\challenges.dat`, 32 bytes each. The list
+  is menu page 23h. The patch section `.mod200` grew to 40 KB.
+  → [How it works](docs/how-it-works.md#challenges)
 
 ## 1.11
 

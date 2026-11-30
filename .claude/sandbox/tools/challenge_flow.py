@@ -350,11 +350,9 @@ def run(g, out, daily):
     check("result overlay: 'Goldmedaille!' (the shortened stretch is far below gold)",
           any(t.endswith("Goldmedaille!</color>") for t in texts), repr(texts))
     check("a medal: the driver cheers (car state 3: winner.anm, 'RACE_finish')", state == 3, "state %s" % state)
-    if daily:        # the first run of the day
-        check("result overlay: 'Neue Bestzeit!' in green", any(t == P.CH_R_NEW_COLOR % "Neue Bestzeit!" for t in texts),
-              repr(texts))
-    else:
-        check("result overlay: no best time in a random challenge", not any("Bestzeit" in t for t in texts), repr(texts))
+    # the first run (since 1.12 a random challenge has a best time too)
+    check("result overlay: 'Neue Bestzeit!' in green", any(t == P.CH_R_NEW_COLOR % "Neue Bestzeit!" for t in texts),
+          repr(texts))
     page = g.select(0)
     check("result 'Weiter' leads to the result list (no name entry)", page == 0x0F, "page %s" % page)
     time.sleep(1.0)
@@ -362,7 +360,7 @@ def run(g, out, daily):
     print("-- result list:", texts)
     g.shot(os.path.join(out, "4d_list.png"))
     check("result list: the buttons, the result lines and the title 'Herausforderung', no highscore table",
-          texts[:3] == ["Rennen wiederholen", "Phantom Kart übertragen", "Hauptmenü"]
+          texts[:3] == ["Rennen wiederholen", "Speichern", "Hauptmenü"]
           and any(t.startswith("Deine Zeit: ") for t in texts) and any("Herausforderung" in t for t in texts)
           and not any("Rang" in t or "Highscore" in t or "Spieler" in t for t in texts), repr(texts))
     phantom = os.path.join(T.PH, "daily-%d.mhk2" % day)
@@ -372,7 +370,9 @@ def run(g, out, daily):
         check("the best time of the day is kept", mark == P.DAILY_MAGIC and dday == day and abs(best - run_time) < 1e-4,
               "%08X %d %.2f (run %.2f)" % (mark, dday, best, run_time))
     else:
-        check("a random challenge saves no phantom", not any(f.startswith("daily-") for f in os.listdir(T.PH)))
+        check("a random challenge keeps its run as chal-current.mhk2 (1.12), no daily file",
+              os.path.exists(os.path.join(T.PH, "chal-current.mhk2"))
+              and not any(f.startswith("daily-") for f in os.listdir(T.PH)))
     # 4b. "Rennen wiederholen": the same stretch from its start again; with medal times below any
     # run, the result says "no medal" and gives the bronze time
     g.write(P.CH_MEDALS, struct.pack("<3f", 0.1, 0.2, 0.3))
@@ -417,6 +417,26 @@ def run(g, out, daily):
               any(want in t for t in texts) and best == min(run_time, run2),
               "%r; runs %.3f / %.3f, best %.3f" % (texts, run_time, run2, best))
     check("again the result list", g.select(0) == 0x0F)
+    if not daily:
+        # 4c. "Speichern" on the result list (1.12): the list file gets the challenge with its best
+        # time, the run becomes chal-<seed>.mhk2
+        menu = g.overlay()
+        g.write(menu + 0x148, struct.pack("<i", 1))
+        g.write(MENU_INJ + 4, struct.pack("<f", 1.0))
+        time.sleep(1.0)
+        texts = overlay_texts(g)
+        check("result list: 'Speichern' becomes 'Gespeichert'", "Gespeichert" in texts[1], repr(texts[:3]))
+        seed = g.u32(P.CH_SEED0)
+        lst = os.path.join(T.PH, "challenges.dat")
+        raw = open(lst, "rb").read() if os.path.exists(lst) else b""
+        best = f32(g, P.CH_BEST)
+        check("the list file holds the challenge: day 0, its seed, its best time",
+              len(raw) == P.CHL_ENTRY and struct.unpack_from("<IIf", raw) == (0, seed, best) and best > 0,
+              "%d bytes, %r, best %.2f" % (len(raw), struct.unpack_from("<IIf", raw) if raw else None, best))
+        ph = os.path.join(T.PH, "chal-%d.mhk2" % seed)
+        check("its phantom chal-<seed>.mhk2 is the run kept", os.path.exists(ph)
+              and open(ph, "rb").read() == open(os.path.join(T.PH, "chal-current.mhk2"), "rb").read())
+        check("CH_SAVED = 0", i32(g, P.CH_SAVED) == 0)
     # 5. back to the main menu
     n0 = g.init_count()
     page = g.select(2)                       # "Hauptmenü"

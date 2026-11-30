@@ -39,7 +39,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | Range | User |
 | --- | --- |
 | 0x884D04..0x884FFF | test builds' slots (.data tail) |
-| 0x885100..0x88518F | challenge block CH_DATA |
+| 0x885100..0x8851AF | challenge block CH_DATA (since 1.12 up to +ACh: CH_BEST, CH_SAVED, list page, CH_LINES_DY) |
 | 0x885200..0x88521F | update check |
 | 0x885404 | hide_faces counter (tests) |
 | 0x885500..0x885FFF | update check: GitHub's answer (used once at startup) |
@@ -48,9 +48,13 @@ The rest is free. Check this table before taking memory for saved challenges or 
 
 ## Next (user, 2026-11-30, one commit each, in this order)
 
-2. Save / delete challenges (random and daily), load one by seed; unlimited saves, each with best
+2. **Done (see [[mhk2-challenges]], "Saved challenges").** Save / delete challenges (random and daily), load one by seed; unlimited saves, each with best
    time and phantom; keep the current random one's best and phantom so it can be saved after the
    race; a scrollable list page like the settings page with the details of the selected one below.
 3. Stats (playing time, wins, average place, medals) and achievements (championship wins per
    class, over 500 km/h, ...), plus a popup in the race when one is earned. The user wants the
    list proposed first, before code. The HUD speed hook (HUD_SPEED_HOOK) can draw the popup.
+   Approved list (2026-11-30): stats as proposed plus the highest average speed with its track;
+   achievements as proposed plus items used with success, harder ones (a race without hitting a
+   wall, without using or being hit by an item, ...) and winning with the preset Formel 1 (or
+   other presets). Popup not in the middle of the screen.

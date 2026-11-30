@@ -4,7 +4,8 @@
 
 A challenge is a short time trial over one stretch of a track. The game draws the track, the
 stretch, your driver and the tuning values. The daily challenge is the same for all players on
-the same day, and the game keeps your best run of the day as a phantom.
+the same day. The game keeps your best run of a challenge as a phantom, and you can save
+challenges to play them again later.
 
 ## Where to find it
 
@@ -25,8 +26,10 @@ track, driver and tuning values are back when you leave.
 
 | Button | What it does |
 | --- | --- |
-| *Zufall* | Draws a new random challenge. Every press gives another one. |
+| *Zufall* | Draws a new random challenge. Every press gives another one. The page shows its seed. |
 | *Täglich* | Draws the challenge of the day. All players get the same one on the same day. It changes at midnight UTC (1:00 in Germany in winter, 2:00 in summer). |
+| *Gespeicherte* (saved ones) | Opens the list of your saved challenges. See [Saved challenges](#saved-challenges). |
+| *Speichern* (save) | Saves the challenge on the page. After that, the button says *Gespeichert* (saved). |
 | *Weiter* | Starts the race. It works after a press of *Zufall* or *Täglich*. |
 | *Zurück* | Goes back to the page *Rennmodus*. |
 
@@ -36,8 +39,8 @@ track, driver and tuning values are back when you leave.
   1000 to 1600 m long, which is 30 % to 70 % of the track. At 200 to 250 km/h, it takes 15 to
   30 seconds.
 - **Metres to go.** The top left shows *Noch 340 m* (340 m to go) instead of the lap.
-- **Best time.** In a daily challenge, *Bestzeit* (best time) at the top right shows your best
-  time of the day.
+- **Best time.** *Bestzeit* (best time) at the top right shows your best time of the challenge,
+  once you have one.
 - **The minimap.** It shows the stretch in magenta and the finish in white. The rest of the
   track is grey.
 - **The pause page.** It shows the challenge: *Tägliche Herausforderung* (daily challenge) with
@@ -55,10 +58,11 @@ track, driver and tuning values are back when you leave.
   with the power-up key, at the place where it gains the most time. *Rennen wiederholen* gives
   you a new one. The phantom of the day shows where your best run fired it.
 - **The finish.** The race ends after the stretch. The result page shows *Deine Zeit* (your
-  time) and the medal that you won. In a daily challenge, the line below shows your best time of
-  the day, or *Neue Bestzeit!* (new best time) in green. *Weiter* leads to the same lines with the buttons
-  *Rennen wiederholen* (repeat the race) and *Hauptmenü* (main menu). No highscore list follows.
-  *Rennen wiederholen* (repeat the race) starts the same stretch again.
+  time) and the medal that you won. The line below shows your best time of the challenge, or
+  *Neue Bestzeit!* (new best time) in green. *Weiter* leads to the same lines with the buttons
+  *Rennen wiederholen* (repeat the race), *Speichern* (save) and *Hauptmenü* (main menu). No
+  highscore list follows. *Rennen wiederholen* starts the same stretch again. *Speichern* saves
+  the challenge with your best time and its phantom.
 
 ![challenge race](../screenshots/19-challenge-race.png)
 
@@ -77,8 +81,8 @@ the pause page show them. The result page shows the medal that your time won:
 With a medal, your driver cheers at the finish. Without a medal, the game plays the sound of a
 lost race, and your driver does not cheer.
 
-In a daily challenge, your best time of the day has the colour of the best medal it reaches: on
-the challenge page, on the pause page and on the result page. Without a medal, it stays white.
+Your best time has the colour of the best medal it reaches: on the challenge page, on the pause
+page and on the result page. Without a medal, it stays white.
 
 The times come from races of computer karts with the same track, tuning values and driver. A
 good run with the power can is about as fast as these computer karts, and that wins silver. For
@@ -86,16 +90,51 @@ gold, you need a run that is 10 % faster.
 
 ## Records and phantoms
 
-- **Täglich.** The page shows your best time of the day. Your best run of the day becomes the
-  phantom, and the next race of the day shows it with the driver of the day. The phantom file is
+Every challenge has a best time and a phantom: your best run of that challenge. The next race
+of the same challenge shows the phantom, with the driver of the challenge.
+
+- **Täglich.** The page shows your best time of the day. The phantom file is
   `data\Phantom\daily-<day>.mhk2`. A new day starts without a time and without a phantom.
-- **Zufall.** The game keeps no time and no phantom.
+- **Zufall.** The game keeps your best time and phantom until you draw the next challenge. Press
+  *Speichern* to keep them. The phantom file is `data\Phantom\chal-current.mhk2`, and
+  `data\Phantom\chal-<seed>.mhk2` after you save the challenge.
 - **Normal records.** A challenge never changes your records, your highscore lists or the
   phantoms of your time trials.
 
+## Saved challenges
+
+Press *Speichern* (save) on the challenge page, or on the result page after a race. The game
+saves the challenge with your best time and its phantom. There is no limit to the number of
+saved challenges.
+
+![saved challenges](../screenshots/20-challenge-saved.png)
+
+Press *Gespeicherte* (saved ones) on the challenge page to see them. The newest is at the top.
+
+1. Press ↑ and ↓ to choose a challenge. The list scrolls when you go past its first or last row.
+2. Read the challenge below the list: its values, medal times and your best time.
+3. Press *Spielen* (play) to start the race.
+
+Each row shows the track, the length of the stretch, where it starts and the top speed. A daily
+challenge has its date in front, for example *28.11.*.
+
+| Button | What it does |
+| --- | --- |
+| *Spielen* | Starts the race of the chosen challenge. |
+| *Löschen* (delete) | Deletes the chosen challenge and the phantom of a random one. |
+| *Seed eingeben* (enter seed) | Type the seed of a random challenge, then press *Weiter*. The challenge page shows that challenge. |
+| *Zurück* | Goes back to the challenge page, with the chosen challenge on it. |
+
+**Challenges with friends.** The challenge page shows the seed of a random challenge, for
+example *Seed 532718*. Give this number to a friend. Your friend presses *Gespeicherte → Seed
+eingeben* and types it. Then you both drive the same challenge.
+
 ## Good to know
 
-- The phantom files of earlier days stay in `data\Phantom`. You can delete them.
+- The phantom files of earlier days stay in `data\Phantom`. You can delete them, unless you
+  saved the challenge of that day.
+- The list of saved challenges is the file `data\Phantom\challenges.dat`. Copy it with your
+  phantoms to keep your saved challenges.
 - **Medal times.** The times come from computer karts and from the runs of one player. On some
   stretches, a medal is easier to win than on others. Please report a time that looks wrong in
   the issues.

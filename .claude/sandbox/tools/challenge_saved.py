@@ -1,0 +1,212 @@
+"""Saved challenges (patch 1.12) in a sandbox game (no keyboard, focus or mouse).
+
+usage: challenge_saved.py <build dir> <out dir>
+
+<build dir>: a patcher output (MHK2-XXL.exe, data\\MK2\\text-20.csv). The tool makes a test build
+of it (prep_class5.py) in a free game folder, puts the build's text-20.csv there for the run,
+and restores the fixtures before and after.
+
+Steps (pictures in <out dir>):
+1. The challenge page: six items (three on top side by side, "Speichern" and "Weiter" side by
+   side), "Speichern" only after a draw.
+2. Eight random draws and one daily draw, each saved with "Speichern": the list file grows by one
+   entry each, the item becomes "Gespeichert".
+3. "Gespeicherte": the list page, newest first, six rows, "1 von 9", the newest entry drawn.
+4. "menu down" to the last row and once more scrolls the list; "menu up" on the first row
+   scrolls back. Each selected row draws its challenge (seed, day).
+5. A saved entry with a best time shows it on the page; "Löschen" removes the entry and the
+   phantom of a random one.
+6. "Seed eingeben": the name page takes a seed; "Weiter" draws that random challenge.
+7. "Zurück" leads to the challenge page with "Gespeicherte" selected.
+"""
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import challenge_flow as F
+import classtest as C
+import ghostlib as G
+import ghosttest as T
+
+P, check, press, i32, f32 = F.P, F.check, F.press, F.i32, F.f32
+NAV_INJ = C.NAV_INJ
+
+
+def items(g):
+    """(type, y, text) of every item, without the colour tags."""
+    return [(t, y, re.sub(r"<[^>]*>", "", s)) for t, y, s in C.items(g)]
+
+
+def entries():
+    p = os.path.join(T.PH, "challenges.dat")
+    if not os.path.exists(p):
+        return []
+    d = open(p, "rb").read()
+    return [struct.unpack_from("<IIfiiiii", d, k) for k in range(0, len(d) - len(d) % 32, 32)]
+
+
+def nav(g, key):
+    g.write(NAV_INJ + 4 * ("up", "down").index(key), struct.pack("<f", 1.0))
+    time.sleep(0.8)
+
+
+def row_texts(g):
+    return [t for _, _, t in items(g)[:P.CHL_ROWS]]
+
+
+def run(g, out):
+    g.page(P.PAGE_MODE)
+    time.sleep(0.5)
+    press(g, P.MODE_ITEM_CH)
+    check("the challenge page", g.menu_state() == P.PAGE_CH, "page %02X" % g.menu_state())
+    its = items(g)
+    check("before a draw: item 3 is an empty label", its[P.CH_ITEM_SAVE][0] == 0 and its[P.CH_ITEM_SAVE][2] == "", repr(its[3]))
+    seeds = []
+    for k in range(8):
+        press(g, P.CH_ITEM_RANDOM, wait=0.4)
+        if k == 0:
+            F.show(g, "after a random draw")
+            its = items(g)
+            check("six items: Zufall, Täglich, Gespeicherte, Speichern, Weiter, Zurück",
+                  [(t, s) for t, _, s in its[:6]] == [(1, "Zufall"), (1, "Täglich"), (1, "Gespeicherte"), (1, "Speichern"),
+                                                       (1, "Weiter"), (1, "Zurück")], repr(its[:6]))
+            check("side by side: x of the items 0..4", [C.item_x(g, n) for n in range(5)]
+                  == list(P.CH_X_TOP + P.CH_X_BOTTOM), repr([C.item_x(g, n) for n in range(5)]))
+            check("a random draw shows its seed", any("Seed %d" % g.u32(P.CH_SEED0) in s for _, _, s in its))
+            g.shot(os.path.join(out, "1_page.png"))
+        check("draw %d: not saved yet" % k, i32(g, P.CH_SAVED) == -1)
+        seeds.append(g.u32(P.CH_SEED0))
+        press(g, P.CH_ITEM_SAVE, wait=0.6)
+        check("draw %d saved: entry %d, the item says 'Gespeichert'" % (k, k),
+              i32(g, P.CH_SAVED) == k and items(g)[P.CH_ITEM_SAVE][2] == "Gespeichert" and items(g)[P.CH_ITEM_SAVE][0] == 0,
+              "saved %d, %r" % (i32(g, P.CH_SAVED), items(g)[P.CH_ITEM_SAVE]))
+        time.sleep(0.05)
+    press(g, P.CH_ITEM_DAILY, wait=0.6)
+    day = g.u32(P.CH_DAY)
+    press(g, P.CH_ITEM_SAVE, wait=0.6)
+    g.shot(os.path.join(out, "2_saved.png"))
+    ent = entries()
+    check("nine entries in the list file, in the order saved", [(d, s) for d, s, *_ in ent]
+          == [(0, s) for s in seeds] + [(day, P.challenge_daily_seed(day))], repr([(d, s) for d, s, *_ in ent]))
+    track, start, share, char, values = P.challenge_draw(seeds[0])
+    e = ent[0]
+    check("an entry: track, metres, start in percent, km/h, driver", e[3:6] == (track, round(share * P.CH_PATHS[track]),
+          round(start * 100)) and e[7] == char and abs(e[6] - P.top_kmh(values, char)) <= 1,
+          "%r, python %r %d %d %d %d" % (e, track, round(share * P.CH_PATHS[track]), round(start * 100),
+                                         P.top_kmh(values, char), char))
+    # a best time for the oldest random entry, as a race would have written it
+    p = os.path.join(T.PH, "challenges.dat")
+    d = bytearray(open(p, "rb").read())
+    struct.pack_into("<f", d, 8, 12.34)
+    open(p, "wb").write(d)
+    fake = os.path.join(T.PH, "chal-%d.mhk2" % seeds[0])
+    shutil.copyfile(os.path.join(T.PH, os.listdir(T.PH)[0]), fake)
+
+    # 3. the list page
+    press(g, P.CH_ITEM_LIST, wait=1.0)
+    F.show(g, "list page")
+    g.shot(os.path.join(out, "3_list.png"))
+    check("'Gespeicherte' opens the list page", g.menu_state() == P.PAGE_CHL, "page %02X" % g.menu_state())
+    rows = row_texts(g)
+    check("six rows, the newest first (the daily one with its date)", len(rows) == 6 and rows[0].count(".") >= 2
+          and "km/h" in rows[1], repr(rows))
+    its = items(g)
+    check("'1 von 9'", any(s == "1 von 9" for _, _, s in its), repr([s for _, _, s in its]))
+    check("the newest entry is drawn (the daily one)", g.u32(P.CH_DAY) == day and g.u32(P.CH_SAVED) == 8)
+    check("its lines below the list", any("Strecke" in s for _, _, s in its) and any("Gold" in s for _, _, s in its))
+    check("buttons Spielen, Löschen, Seed eingeben side by side, then Zurück",
+          [s for _, _, s in its[6:10]] == ["Spielen", "Löschen", "Seed eingeben", "Zurück"]
+          and [C.item_x(g, n) for n in range(6, 9)] == list(P.CHL_X_BUTTONS), repr(its[6:10]))
+    # 4. scrolling
+    for k in range(1, 6):
+        nav(g, "down")
+        check("down: row %d selected and drawn" % k, C.sel(g) == k and g.u32(P.CHL_SEL) == k
+              and g.u32(P.CH_SEED0) == seeds[7 - k + 1] and g.u32(P.CH_DAY) == 0,
+              "sel %d, CHL_SEL %d, seed %d" % (C.sel(g), g.u32(P.CHL_SEL), g.u32(P.CH_SEED0)))
+    before = row_texts(g)
+    nav(g, "down")
+    check("down on the last row scrolls: top 1, the last row selected, entry 6 drawn",
+          g.u32(P.CHL_TOP) == 1 and C.sel(g) == 5 and g.u32(P.CHL_SEL) == 6 and g.u32(P.CH_SEED0) == seeds[2]
+          and row_texts(g)[:5] == before[1:], "top %d sel %d CHL_SEL %d" % (g.u32(P.CHL_TOP), C.sel(g), g.u32(P.CHL_SEL)))
+    nav(g, "down")
+    nav(g, "down")
+    check("down twice more: top 3, the oldest entry with its best time",
+          g.u32(P.CHL_TOP) == 3 and g.u32(P.CHL_SEL) == 8 and g.u32(P.CH_SEED0) == seeds[0]
+          and abs(f32(g, P.CH_BEST) - 12.34) < 1e-4, "top %d sel %d best %.2f" % (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), f32(g, P.CH_BEST)))
+    check("the page shows 'Deine Bestzeit: 00:12:34'", any("Deine Bestzeit: 00:12:34" in s for _, _, s in items(g)),
+          repr([s for _, _, s in items(g) if "Bestzeit" in s]))
+    g.shot(os.path.join(out, "4_scrolled.png"))
+    nav(g, "down")
+    check("down at the end leaves the rows (Spielen)", C.sel(g) == P.CHL_ITEM_PLAY and g.u32(P.CHL_TOP) == 3)
+    # 5. delete the oldest (selected) entry
+    press(g, P.CHL_ITEM_DELETE, wait=1.0)
+    ent = entries()
+    check("'Löschen' removes the oldest entry and its phantom", len(ent) == 8 and ent[0][1] == seeds[1]
+          and not os.path.exists(fake), "%d entries, first seed %d" % (len(ent), ent[0][1] if ent else -1))
+    check("the selection moves to the last entry left, the list shows 6 rows from top 2",
+          g.u32(P.CHL_SEL) == 7 and g.u32(P.CHL_TOP) == 2 and g.u32(P.CH_SEED0) == seeds[1] and g.u32(P.CH_SAVED) == 0,
+          "sel %d top %d seed %d saved %d" % (g.u32(P.CHL_SEL), g.u32(P.CHL_TOP), g.u32(P.CH_SEED0), i32(g, P.CH_SAVED)))
+    for _ in range(7):                     # row 5 at top 2: five rows up, then two scrolls
+        nav(g, "up")
+    check("up to the first row and on: scrolled back to the top", g.u32(P.CHL_TOP) == 0 and g.u32(P.CHL_SEL) == 0
+          and C.sel(g) == 0 and g.u32(P.CH_DAY) == day, "top %d sel %d" % (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL)))
+    # 6. a seed typed on the name page
+    press(g, P.CHL_ITEM_SEED, wait=1.0)
+    check("'Seed eingeben' opens the name page, flag 2", g.menu_state() == P.PAGE_NAME
+          and g.u32(g.gp + P.OWN_FLAG) == P.OWN_FLAG_SEED, "page %02X" % g.menu_state())
+    F.show(g, "seed entry")
+    g.shot(os.path.join(out, "5_seed.png"))
+    raw = b"12345"
+    m = g.menu
+    s = bytearray(0x1C)
+    s[0:4] = g.read(m + 0x17C, 4)
+    s[4:4 + len(raw)] = raw
+    struct.pack_into("<II", s, 0x14, len(raw), 15)
+    g.write(m + 0x17C, bytes(s))
+    g.write(m + 0x174, struct.pack("<i", len(raw)))
+    press(g, 0, wait=1.0)
+    track, start, share, char, values = P.challenge_draw(12345)
+    check("'Weiter': the challenge page with the random challenge of seed 12345",
+          g.menu_state() == P.PAGE_CH and g.u32(P.CH_SEED0) == 12345 and g.u32(P.CH_DAY) == 0
+          and F.settings_of(g)["track"] == track and abs(f32(g, P.CH_START) - start) < 1e-6,
+          "page %02X seed %d" % (g.menu_state(), g.u32(P.CH_SEED0)))
+    check("... not saved, 'Speichern' offered", i32(g, P.CH_SAVED) == -1 and items(g)[P.CH_ITEM_SAVE][2] == "Speichern")
+    # 7. back from the list page
+    press(g, P.CH_ITEM_LIST, wait=1.0)
+    press(g, P.CHL_ITEM_BACK, wait=1.0)
+    check("'Zurück': the challenge page, 'Gespeicherte' selected", g.menu_state() == P.PAGE_CH
+          and C.sel(g) == P.CH_ITEM_LIST, "page %02X sel %d" % (g.menu_state(), C.sel(g)))
+
+
+def main():
+    build, out = sys.argv[1], sys.argv[2]
+    os.makedirs(out, exist_ok=True)
+    exe = os.path.join(T.GAME, "ch_saved.exe")
+    subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
+                   check=True, stdout=subprocess.DEVNULL)
+    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
+    shutil.copyfile(texts, texts + ".bak_saved")
+    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    T.restore()
+    g = G.Game(exe)
+    try:
+        run(g, out)
+    finally:
+        g.kill()
+        time.sleep(1.0)
+        shutil.copyfile(texts + ".bak_saved", texts)
+        os.remove(texts + ".bak_saved")
+        T.restore()
+    bad = [n for n, ok in F.results if not ok]
+    print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

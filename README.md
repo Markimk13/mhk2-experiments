@@ -7,6 +7,7 @@ A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004
 - **Gegner** (opponents): a page that sets the pace of the computer karts in every class. It
   also gives them a better way to drive.
 - **Herausforderung** (challenge): a short race over one stretch of a track, with a random kart.
+  You can save challenges and share their seed.
   The daily challenge is the same for all players on the same day.
 - **60-FPS-Fahrphysik**: a switch for high frame rates. The kart drives at 200 FPS as it does at
   60 FPS.
@@ -141,7 +142,8 @@ line that a player drove. → [Gegner](docs/opponents.md)
 
 **Challenges.** *Rennmodus → Herausforderung* draws a short race: a stretch of a track, a driver
 and tuning values. *Täglich* (daily) gives the same challenge to all players on one day, and
-your best run of the day becomes the phantom. → [Challenges](docs/challenges.md)
+your best run of the day becomes the phantom. *Speichern* (save) keeps a challenge to play it
+again later. → [Challenges](docs/challenges.md)
 
 ![challenge page](screenshots/18-challenge-page.png)
 
@@ -175,7 +177,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [200 cc, 250 cc and unlocking](docs/engine-classes.md) | How to unlock every class, the switch *Alles freigeschaltet*, what 200 cc and 250 cc change |
 | [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Am Limit* and *Top speed* |
 | [Gegner](docs/opponents.md) | The computer karts in every class: *Tempo*, *Verbesserte Gegner*, karts that are stuck |
-| [Challenges](docs/challenges.md) | The page *Herausforderung*: random and daily challenges, the race over a stretch, the phantom of the day |
+| [Challenges](docs/challenges.md) | The page *Herausforderung*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
 | [60 FPS physics switch](docs/60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
 | [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |
 | [Good to know](docs/good-to-know.md) | Speed display, limits, the V1.1 data, things not tested, mhk2_manager, where to report problems |

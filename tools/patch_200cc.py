@@ -101,7 +101,7 @@ IMAGE_BASE = 0x400000
 SECTION_NAME = b".mod200\0"
 SECTION_RVA = 0x4C0000          # == SizeOfImage of the original
 SECTION_RAW = ORIGINAL_SIZE     # appended at the end of the file
-SECTION_SIZE = 0x9000            # 36 KB since the lap table per set and track (32 KB since the medals, 28 KB since the challenges, 24 KB since the learned driver tables, 16 KB since the geometric driver)
+SECTION_SIZE = 0xA000            # 40 KB since the saved challenges (36 KB since the lap table per set and track, 32 KB since the medals, 28 KB since the challenges, 24 KB since the learned driver tables, 16 KB since the geometric driver)
 SIGNATURE_PREFIX = b"MHK2 200cc mod"
 TXT_VERSION = 305           # the main menu's version line
 # The two new classes pull harder than the stock ones (PULL: thrust and traction limit, the way
@@ -526,6 +526,39 @@ CH_SET = CH_DATA + 0x3C        # the index of the drawn tuning set (ch_draw)
 CH_SAVE = CH_DATA + 0x40
 CH_MEDALS = CH_DATA + 0x80     # three floats: the gold, silver and bronze times of the draw (ch_medals)
 assert CH_SAVE + 4 * 13 <= CH_MEDALS
+# Saved challenges (patch 1.12, user 2026-11-30): every challenge has a best time and a phantom
+# now, not only the daily one. CH_BEST is the best time of the challenge drawn (0: none yet),
+# CH_SAVED its entry in the list file STR_CHL_FILE (-1: not saved). A saved challenge is one
+# entry of CHL_ENTRY bytes (CHL_FIELDS); the file grows without a limit. Phantoms: daily
+# daily-<day>.mhk2 (as before), a saved random one chal-<seed>.mhk2, the random one drawn last
+# chal-current.mhk2 (copied to chal-<seed>.mhk2 when it is saved after its race).
+CH_BEST = CH_DATA + 0x90
+CH_SAVED = CH_DATA + 0x94
+CHL_TOP = CH_DATA + 0x98       # the list page: the first entry it shows (entries count newest first)
+CHL_SEL = CH_DATA + 0x9C       # ... the entry selected (and drawn)
+CHL_COUNT = CH_DATA + 0xA0     # ... the number of entries when the page was built
+CHL_PREV = CH_DATA + 0xA4      # ... the item selected when the page was built
+CH_LINES_DY = CH_DATA + 0xA8   # added to the y of the challenge's lines (the list page shows them lower)
+assert CH_LINES_DY + 4 <= CH_DATA + 0x100        # the update check's block follows at CH_DATA + 100h
+CHL_ENTRY = 0x20
+CHL_FIELDS = ("day", "seed", "best", "track", "metres", "start", "kmh", "char")   # dwords; day 0 = random, best a float
+STR_CHL_FILE = "data\\Phantom\\challenges.dat"
+STR_CHAL_FMT = "data\\Phantom\\chal-%u.mhk2"
+STR_CHAL_CUR = "data\\Phantom\\chal-current.mhk2"
+PAGE_CHL = 0x23
+CHL_ROWS = 6
+CHL_Y_ROW0, CHL_Y_ROW_STEP = 96, 26
+CHL_Y_COUNT = 252
+CHL_LINES_DY = 30
+CHL_Y_BUTTONS, CHL_Y_BACK = 510, 550
+CHL_X_BUTTONS = (-230.0, 0.0, 230.0)          # Spielen, Löschen, Seed eingeben
+CHL_ITEM_PLAY, CHL_ITEM_DELETE, CHL_ITEM_SEED, CHL_ITEM_BACK = range(CHL_ROWS, CHL_ROWS + 4)
+CH_X_TOP = (-220.0, 0.0, 220.0)               # Zufall, Täglich, Gespeicherte
+CH_X_BOTTOM = (-150.0, 150.0)                 # Speichern, Weiter
+OWN_FLAG_SEED = 2                             # OWN_FLAG while the name page takes a seed
+TXT_CH_SAVE, TXT_CH_SAVED, TXT_CH_LIST, TXT_CHL_TITLE, TXT_CHL_ROW, TXT_CHL_ROW_DAILY, TXT_CHL_EMPTY, \
+    TXT_CHL_PLAY, TXT_CHL_DELETE, TXT_CHL_SEED, TXT_CHL_SEED_TITLE, TXT_CHL_SEED_PROMPT = range(188, 200)
+TXT_CH_BEST_ANY, TXT_CH_BEST_ANY_NONE, TXT_CHL_COUNT, TXT_CH_DRAW_SEED = range(106, 110)
 CH_SWAP = (0x10, 0x1C, 0x20, 0x4C, 0x58) + tuple(0x2E4C + 4 * k for k in range(8))   # class, mode, track,
 # the 60 FPS switch, player 1's character, the eight tuning values (TUNE_VALUES)
 # The menu: page 4 ("Rennmodus") gets the button "Herausforderung" as its item 3 (the game's
@@ -535,8 +568,8 @@ CH_SWAP = (0x10, 0x1C, 0x20, 0x4C, 0x58) + tuple(0x2E4C + 4 * k for k in range(8
 PAGE_MODE, PAGE_CH = 4, 0x22
 MODE_ITEM_CH, MODE_Y_CH, MODE_Y_TWO = 3, 300, 350
 TXT_TWO_PLAYERS = 284
-CH_ITEM_RANDOM, CH_ITEM_DAILY, CH_ITEM_NEXT, CH_ITEM_BACK = range(4)
-CH_Y_BUTTONS = (140, 180, 480, 526)
+CH_ITEM_RANDOM, CH_ITEM_DAILY, CH_ITEM_LIST, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(6)
+CH_Y_BUTTONS = (140, 140, 140, 480, 480, 526)   # since 1.12 three and two items side by side (CH_X_TOP, CH_X_BOTTOM)
 CH_Y_LINES = (250, 310, 400, 440)    # track and driver, the values, the medals, the best time of the day
 (TXT_CH_MODE, TXT_CH_TITLE, TXT_CH_RANDOM, TXT_CH_DAILY, TXT_CH_DRAW, TXT_CH_BEST,
  TXT_CH_BEST_NONE) = range(150, 157)
@@ -1109,6 +1142,7 @@ UPD_TEST_MARK = b"MHK2UPD"         # test builds set the byte behind it to 0 (pu
 UPD_FLAGS = 0x84880200             # INTERNET_FLAG_RELOAD, _NO_CACHE_WRITE, _SECURE, _NO_COOKIES, _NO_UI
 MAIN_Y_UPDATE = 515                # the button, with a gap below "Beenden" (470), above the version line
 IMP_LOADLIBRARY = 0x005952F8
+IMP_SETENDOFFILE = 0x005951E0
 IMP_GETPROCADDRESS = 0x005952FC
 IMP_SHELLEXECUTE = 0x00595334
 IMP_HTTPOPENREQUEST = 0x00595598
@@ -1156,6 +1190,13 @@ TEXTS = {
         "ch_p_date": "%02d.%02d.%d", "ch_p_best": "Bestzeit:", "ch_p_best_none": "noch keine Zeit",
         "ch_p_seed": "Seed %u", "ch_p_track": "Strecke:", "ch_p_from": "%d m ab %d %%", "ch_p_driver": "Fahrer:",
         "ch_r_time": "Deine Zeit: %s", "ch_r_best": "Bestzeit: %s", "ch_r_new": "Neue Bestzeit!",
+        "ch_save": "Speichern", "ch_saved": "Gespeichert", "ch_list": "Gespeicherte",
+        "chl_title": "Gespeichert", "chl_row": "%s, %d m ab %d %%, %d km/h",
+        "chl_empty": "Noch keine Herausforderung gespeichert", "chl_play": "Spielen",
+        "chl_seed": "Seed eingeben", "chl_seed_title": "Seed eingeben",
+        "chl_seed_prompt": "Gib den Seed einer Herausforderung ein:", "chl_count": "%d von %d",
+        "ch_best_any": "Deine Bestzeit: %s", "ch_best_any_none": "Noch keine Zeit",
+        "ch_draw_seed": "Strecke: %s, %d m ab %d %%<br>Fahrer: %s, Seed %u",
         "medals": ("Gold", "Silber", "Bronze"),
         "volumes": ("Lautstärke Musik", "Lautstärke Effekte"),
         "ch_r_medals": ("Goldmedaille!", "Silbermedaille!", "Bronzemedaille!"),
@@ -1217,6 +1258,13 @@ TEXTS = {
         "ch_p_date": "%02d/%02d/%d", "ch_p_best": "Best time:", "ch_p_best_none": "no time yet",
         "ch_p_seed": "seed %u", "ch_p_track": "Track:", "ch_p_from": "%d m from %d %%", "ch_p_driver": "Driver:",
         "ch_r_time": "Your time: %s", "ch_r_best": "Best time: %s", "ch_r_new": "New best time!",
+        "ch_save": "Save", "ch_saved": "Saved", "ch_list": "Saved list",
+        "chl_title": "Saved", "chl_row": "%s, %d m from %d %%, %d km/h",
+        "chl_empty": "No challenge saved yet", "chl_play": "Play",
+        "chl_seed": "Enter seed", "chl_seed_title": "Enter seed",
+        "chl_seed_prompt": "Type the seed of a challenge:", "chl_count": "%d of %d",
+        "ch_best_any": "Your best time: %s", "ch_best_any_none": "No time yet",
+        "ch_draw_seed": "Track: %s, %d m from %d %%<br>Driver: %s, seed %u",
         "medals": ("Gold", "Silver", "Bronze"),
         "volumes": ("Music volume", "Effects volume"),
         "ch_r_medals": ("Gold medal!", "Silver medal!", "Bronze medal!"),
@@ -1319,6 +1367,17 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CH_DRAW, "<scale 0.7>%s</scale>" % t["ch_draw"]),
         (TXT_CH_BEST, "<scale 0.7>%s</scale>" % (t["ch_best"] % "%s%s%s")),     # the time in its medal's colour
         (TXT_CH_BEST_NONE, "<scale 0.7>%s</scale>" % t["ch_best_none"]),
+        (TXT_CH_DRAW_SEED, "<scale 0.7>%s</scale>" % t["ch_draw_seed"]),
+        (TXT_CH_BEST_ANY, "<scale 0.7>%s</scale>" % (t["ch_best_any"] % "%s%s%s")),
+        (TXT_CH_BEST_ANY_NONE, "<scale 0.7>%s</scale>" % t["ch_best_any_none"]),
+        (TXT_CH_SAVE, t["ch_save"]), (TXT_CH_SAVED, "<color 160 160 160 255>%s</color>" % t["ch_saved"]),
+        (TXT_CH_LIST, t["ch_list"]), (TXT_CHL_TITLE, title % t["chl_title"]),
+        (TXT_CHL_ROW, "<scale 0.6>%s</scale>" % t["chl_row"]),
+        (TXT_CHL_ROW_DAILY, "<scale 0.6>%%02d.%%02d. %s</scale>" % t["chl_row"]),
+        (TXT_CHL_EMPTY, "<scale 0.6>%s</scale>" % t["chl_empty"]),
+        (TXT_CHL_PLAY, t["chl_play"]), (TXT_CHL_DELETE, t["delete"]), (TXT_CHL_SEED, t["chl_seed"]),
+        (TXT_CHL_SEED_TITLE, title % t["chl_seed_title"]), (TXT_CHL_SEED_PROMPT, t["chl_seed_prompt"]),
+        (TXT_CHL_COUNT, "<scale 0.5>%s</scale>" % t["chl_count"]),
         (TXT_CH_P_DAILY, "<scale 0.6>%s %s, %s %%s%%s%%s</scale>" % (
             TXT_GROUP % t["ch_p_daily"], t["ch_p_date"], TXT_GROUP % t["ch_p_best"])),
         (TXT_CH_P_DAILY_NONE, "<scale 0.6>%s %s, %s</scale>" % (
@@ -1382,7 +1441,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len(longest[TXT_CH_R_NONE] % "99:99:99") < 0x100
     tags = ("<color %s>" % max(CH_MEDAL_COLORS, key=len), "</color>")      # ch_tags around a best time
     assert len(longest[TXT_CH_P_DAILY] % ((31, 12, 30000) + (tags[0], "99:99:99", tags[1]))) < 0x100
-    assert all(len(longest[n] % (tags[0], "99:99:99", tags[1])) < 0x100 for n in (TXT_CH_BEST, TXT_CH_R_BEST))
+    assert all(len(longest[n] % (tags[0], "99:99:99", tags[1])) < 0x100 for n in (TXT_CH_BEST, TXT_CH_R_BEST, TXT_CH_BEST_ANY))
+    assert len(longest[TXT_CHL_ROW_DAILY] % (31, 12, "x" * 0x1F, 9999, 100, 9999)) < 0x100
+    assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d") % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 4294967295)) < 0x200
     assert (len(longest[TXT_PAUSE_PLAIN] % ("x" * 0x1F, "x" * 0x1F)) + len(longest[TXT_TOP_PAUSE[1]] % 999)
             + len(longest[TXT_PAUSE_OPP[1]] % opp_widest) < OWN_VALUES_BUF)
     if lines_only:
@@ -4012,6 +4073,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("je", "name_build")
     a.raw("83 F8 %02X" % PAGE_CH, "cmp         eax,%s" % _imm(PAGE_CH))
     a.jcc_near("je", "ch_build")
+    a.raw("83 F8 %02X" % PAGE_CHL, "cmp         eax,%s" % _imm(PAGE_CHL))
+    a.jcc_near("je", "chl_build")
     a.raw("83 F8 %02X" % PAGE_MODE, "cmp         eax,%s" % _imm(PAGE_MODE))
     a.jcc_near("je", "mode_build")
     a.raw("83 F8 %02X" % PAGE_CHAMP, "cmp         eax,%s" % _imm(PAGE_CHAMP))
@@ -5140,6 +5203,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8D 84 24 60 08 00 00", "lea         eax,[esp+00000860h]")
     a.jmp(CH_LIST_BACK)
     a.label("ch_list_ch")
+    a.raw("B9 01 00 00 00", "mov         ecx,1")
+    a.call("ch_save_text")
     a.call("ch_result_lines")
     a.raw("B8 " + _le(TXT_CH_TITLE), "mov         eax,%s" % _imm(TXT_CH_TITLE))
     a.call("tune_title")
@@ -5153,19 +5218,12 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B 4C 86 18", "mov         ecx,dword ptr [esi+eax*4+18h]")              # displaced
     a.raw("55", "push        ebp")
     a.call("tune_base")
-    t_mem("8B", 2, CH_DAY, "mov         edx,dword ptr %s")
-    a.raw("85 D2", "test        edx,edx")
-    a.jcc_short("je", "ch_hudbest_done")
     t_active()
     a.jcc_short("je", "ch_hudbest_done")
-    disp = tdisp(GP_POINTER)
-    a.raw("8B AD " + _le(disp), "mov         ebp,dword ptr [ebp+%08Xh]" % disp)
-    a.raw("81 BD %s %s" % (_le(DAILY_ENTRY), _le(DAILY_MAGIC)),
-          "cmp         dword ptr [ebp+%08Xh],%s" % (DAILY_ENTRY, _imm(DAILY_MAGIC)))
-    a.jcc_short("jne", "ch_hudbest_done")
-    a.raw("3B 95 " + _le(DAILY_ENTRY + 4), "cmp         edx,dword ptr [ebp+%08Xh]" % (DAILY_ENTRY + 4))
-    a.jcc_short("jne", "ch_hudbest_done")
-    a.raw("8B 8D " + _le(DAILY_ENTRY + 8), "mov         ecx,dword ptr [ebp+%08Xh]" % (DAILY_ENTRY + 8))
+    t_mem("8B", 2, CH_BEST, "mov         edx,dword ptr %s")
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("je", "ch_hudbest_done")
+    a.raw("8B CA", "mov         ecx,edx")
     a.label("ch_hudbest_done")
     a.raw("5D", "pop         ebp")
     a.raw("51", "push        ecx")                                               # displaced
@@ -5233,9 +5291,6 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("83 C4 08", "add         esp,8")
     a.label("ch_result_medal")
     result_label(CH_R_Y[1])
-    t_mem("8B", 0, CH_DAY, "mov         eax,dword ptr %s")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_near("je", "ch_result_done")                # random: no best time
     t_mem("8B", 1, CH_NEWBEST, "mov         ecx,dword ptr %s")
     a.raw("85 C9", "test        ecx,ecx")
     a.jcc_short("je", "ch_result_best")
@@ -5246,17 +5301,15 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("83 C4 08", "add         esp,8")
     a.jmp_short("ch_result_line")
     a.label("ch_result_best")
-    a.raw("81 BB %s %s" % (_le(DAILY_ENTRY), _le(DAILY_MAGIC)),
-          "cmp         dword ptr [ebx+%08Xh],%s" % (DAILY_ENTRY, _imm(DAILY_MAGIC)))
-    a.jcc_near("jne", "ch_result_done")
-    a.raw("3B 83 " + _le(DAILY_ENTRY + 4), "cmp         eax,dword ptr [ebx+%08Xh]" % (DAILY_ENTRY + 4))
-    a.jcc_near("jne", "ch_result_done")
-    # the best time of the day in its medal's colour (TXT_CH_R_BEST: tag, time, tag)
-    a.raw("8D 83 " + _le(DAILY_ENTRY + 8), "lea         eax,[ebx+%08Xh]" % (DAILY_ENTRY + 8))
+    t_mem("8B", 0, CH_BEST, "mov         eax,dword ptr %s")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_near("je", "ch_result_done")
+    # the best time in its medal's colour (TXT_CH_R_BEST: tag, time, tag)
+    t_lea("eax", CH_BEST)
     a.call("ch_tags")
     a.raw("52", "push        edx")
     a.raw("50", "push        eax")
-    a.raw("FF B3 " + _le(DAILY_ENTRY + 8), "push        dword ptr [ebx+%08Xh]" % (DAILY_ENTRY + 8))
+    t_mem("FF", 6, CH_BEST, "push        dword ptr %s")
     a.raw("8D 44 24 0C", "lea         eax,[esp+0Ch]")
     a.raw("50", "push        eax")
     a.raw("8B CE", "mov         ecx,esi")
@@ -5350,12 +5403,10 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("je", "pause_ch_random")
     a.raw("C7 84 24 70 01 00 00 " + _le(TXT_CH_P_DAILY_NONE), "mov         dword ptr [esp+00000170h],%s" % _imm(TXT_CH_P_DAILY_NONE))
     a.raw("C7 84 24 74 01 00 00 00 00 00 00", "mov         dword ptr [esp+00000174h],0")
-    a.raw("81 BB %s %s" % (_le(DAILY_ENTRY), _le(DAILY_MAGIC)),
-          "cmp         dword ptr [ebx+%08Xh],%s" % (DAILY_ENTRY, _imm(DAILY_MAGIC)))
-    a.jcc_short("jne", "pause_ch_date")
-    a.raw("3B 83 " + _le(DAILY_ENTRY + 4), "cmp         eax,dword ptr [ebx+%08Xh]" % (DAILY_ENTRY + 4))
-    a.jcc_short("jne", "pause_ch_date")
-    a.raw("FF B3 " + _le(DAILY_ENTRY + 8), "push        dword ptr [ebx+%08Xh]" % (DAILY_ENTRY + 8))
+    t_mem("8B", 1, CH_BEST, "mov         ecx,dword ptr %s")
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("je", "pause_ch_date")
+    a.raw("51", "push        ecx")
     a.raw("8D 44 24 04", "lea         eax,[esp+4]")
     a.raw("50", "push        eax")
     a.raw("8B CE", "mov         ecx,esi")
@@ -5363,7 +5414,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B C8", "mov         ecx,eax")
     a.call(STR_CSTR)
     a.raw("89 84 24 74 01 00 00", "mov         dword ptr [esp+00000174h],eax")
-    a.raw("8D 83 " + _le(DAILY_ENTRY + 8), "lea         eax,[ebx+%08Xh]" % (DAILY_ENTRY + 8))
+    t_lea("eax", CH_BEST)
     a.call("ch_tags")
     a.raw("89 84 24 78 01 00 00", "mov         dword ptr [esp+00000178h],eax")   # the time's tags
     a.raw("89 94 24 7C 01 00 00", "mov         dword ptr [esp+0000017Ch],edx")
@@ -5489,13 +5540,13 @@ def build_payload(base, factors, pulls, known=None, version=None):
         a.call("tune_base")
         t_active()
         a.jcc_short("je", "ch_ghost%d_done" % k)
-        t_mem("8B", 0, CH_DAY, "mov         eax,dword ptr %s")
-        a.raw("50", "push        eax")
-        t_lea("ecx", "ch_no_file")                    # random: no ghost
+        t_mem("8B", 0, CH_BEST, "mov         eax,dword ptr %s")
+        t_lea("ecx", "ch_no_file")                    # no best time yet: no ghost
         a.raw("85 C0", "test        eax,eax")
         a.jcc_short("je", "ch_ghost%d_fmt" % k)
-        t_lea("ecx", "ch_daily_fmt")                  # daily: the best run of the day
+        a.call("ch_phantom_fmt")                      # the best run of this challenge
         a.label("ch_ghost%d_fmt" % k)
+        a.raw("50", "push        eax")
         a.raw("51", "push        ecx")
         a.raw("8D 84 24 " + _le(str_off + 0x28), "lea         eax,[esp+%08Xh]" % (str_off + 0x28))
         a.raw("50", "push        eax")
@@ -5513,8 +5564,10 @@ def build_payload(base, factors, pulls, known=None, version=None):
     def ch_select(item):
         a.raw("C7 86 48 01 00 00 %s" % _le(item), "mov         dword ptr [esi+00000148h],%s" % _imm(item))
 
-    def ch_label(y, buf):                # Menu::AddLabel(text at [esp+buf], y), esi = menu
-        a.raw("68 " + _le(y), "push        %s" % _imm(y))
+    def ch_label(y, buf):                # Menu::AddLabel(text at [esp+buf], y + CH_LINES_DY), esi = menu
+        t_mem("8B", 0, CH_LINES_DY, "mov         eax,dword ptr %s")
+        a.raw("05 " + _le(y), "add         eax,%s" % _imm(y))
+        a.raw("50", "push        eax")
         a.raw("8D 84 24 " + _le(buf + 4), "lea         eax,[esp+%08Xh]" % (buf + 4))
         a.raw("50", "push        eax")
         a.raw("8B CE", "mov         ecx,esi")
@@ -5572,6 +5625,803 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("ch_disarm_done")
     a.raw("61", "popad")
     a.raw("C3", "ret")
+
+    # -- saved challenges (1.12) ---------------------------------------------------------------
+    # The list file STR_CHL_FILE: CHL_ENTRY bytes per challenge (CHL_FIELDS), oldest first; the
+    # list page counts them newest first. Every routine opens and closes the file itself.
+
+    # eax = a handle of the list file (made when missing; read and write) or -1. ebp = tune_T.
+    # Clobbers ecx, edx.
+    a.label("chl_open")
+    a.raw("6A 00", "push        0")
+    a.raw("68 80 00 00 00", "push        80h")
+    a.raw("6A 04", "push        4")                           # OPEN_ALWAYS
+    a.raw("6A 00", "push        0")
+    a.raw("6A 03", "push        3")                           # others may read and write
+    a.raw("68 00 00 00 C0", "push        0C0000000h")         # GENERIC_READ | GENERIC_WRITE
+    t_lea("eax", "chl_file")
+    a.raw("50", "push        eax")
+    t_call_import(IMP_CREATEFILE)
+    a.raw("C3", "ret")
+
+    # eax = handle, ecx = entry: the file pointer to the entry. Clobbers eax, ecx, edx.
+    a.label("chl_seek")
+    a.raw("6A 00", "push        0")                           # FILE_BEGIN
+    a.raw("6A 00", "push        0")
+    a.raw("C1 E1 05", "shl         ecx,5")
+    a.raw("51", "push        ecx")
+    a.raw("50", "push        eax")
+    t_call_import(IMP_SETFILEPOINTER)
+    a.raw("C3", "ret")
+
+    # eax = handle: eax = the number of entries, the file pointer at the end. Clobbers ecx, edx.
+    a.label("chl_count")
+    a.raw("6A 02", "push        2")                           # FILE_END
+    a.raw("6A 00", "push        0")
+    a.raw("6A 00", "push        0")
+    a.raw("50", "push        eax")
+    t_call_import(IMP_SETFILEPOINTER)
+    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
+    a.jcc_short("jne", "chl_count_ok")
+    a.raw("33 C0", "xor         eax,eax")
+    a.label("chl_count_ok")
+    a.raw("C1 E8 05", "shr         eax,5")
+    a.raw("C3", "ret")
+
+    # eax = handle, edx = CHL_ENTRY bytes: one entry from / to the file pointer. Clobbers eax, ecx, edx.
+    for name, imp in (("chl_read", IMP_READFILE), ("chl_write", IMP_WRITEFILE)):
+        a.label(name)
+        a.raw("6A 00", "push        0")                       # the bytes done
+        a.raw("8B CC", "mov         ecx,esp")
+        a.raw("6A 00", "push        0")
+        a.raw("51", "push        ecx")
+        a.raw("6A %02X" % CHL_ENTRY, "push        %s" % _imm(CHL_ENTRY))
+        a.raw("52", "push        edx")
+        a.raw("50", "push        eax")
+        t_call_import(imp)
+        a.raw("59", "pop         ecx")
+        a.raw("C3", "ret")
+
+    # eax = handle: closes it. Clobbers eax, ecx, edx.
+    a.label("chl_close")
+    a.raw("50", "push        eax")
+    t_call_import(IMP_CLOSEHANDLE)
+    a.raw("C3", "ret")
+
+    # The challenge drawn (CH_DAY, CH_SEED0): CH_SAVED = its entry or -1, CH_BEST = its best time
+    # (the entry's; a daily one of today: DAILY_ENTRY's) or 0. ebx = GameParameters, ebp = tune_T.
+    # Clobbers eax, ecx, edx.
+    a.label("chl_find")
+    a.raw("56", "push        esi")
+    a.raw("57", "push        edi")
+    a.raw("53", "push        ebx")
+    t_store(CH_SAVED, 0xFFFFFFFF)
+    t_store(CH_BEST, 0)
+    a.call("chl_open")
+    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
+    a.jcc_near("je", "chl_find_daily")
+    a.raw("8B F0", "mov         esi,eax")
+    a.call("chl_count")
+    a.raw("8B F8", "mov         edi,eax")
+    a.raw("8B C6", "mov         eax,esi")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.call("chl_seek")
+    a.raw("83 EC 20", "sub         esp,20h")
+    a.raw("33 DB", "xor         ebx,ebx")
+    a.label("chl_find_loop")
+    a.raw("3B DF", "cmp         ebx,edi")
+    a.jcc_short("jae", "chl_find_close")
+    a.raw("8B C6", "mov         eax,esi")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("chl_read")
+    a.raw("8B 04 24", "mov         eax,dword ptr [esp]")
+    t_mem("3B", 0, CH_DAY, "cmp         eax,dword ptr %s")
+    a.jcc_short("jne", "chl_find_next")
+    a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")
+    t_mem("3B", 0, CH_SEED0, "cmp         eax,dword ptr %s")
+    a.jcc_short("jne", "chl_find_next")
+    t_mem("89", 3, CH_SAVED, "mov         dword ptr %s,ebx")
+    a.raw("8B 44 24 08", "mov         eax,dword ptr [esp+8]")
+    t_mem("89", 0, CH_BEST, "mov         dword ptr %s,eax")
+    a.jmp_short("chl_find_close")
+    a.label("chl_find_next")
+    a.raw("43", "inc         ebx")
+    a.jmp_short("chl_find_loop")
+    a.label("chl_find_close")
+    a.raw("83 C4 20", "add         esp,20h")
+    a.raw("8B C6", "mov         eax,esi")
+    a.call("chl_close")
+    a.label("chl_find_daily")
+    a.raw("5B", "pop         ebx")
+    t_mem("8B", 0, CH_DAY, "mov         eax,dword ptr %s")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "chl_find_done")
+    a.raw("81 BB %s %s" % (_le(DAILY_ENTRY), _le(DAILY_MAGIC)),
+          "cmp         dword ptr [ebx+%08Xh],%s" % (DAILY_ENTRY, _imm(DAILY_MAGIC)))
+    a.jcc_short("jne", "chl_find_done")
+    a.raw("3B 83 " + _le(DAILY_ENTRY + 4), "cmp         eax,dword ptr [ebx+%08Xh]" % (DAILY_ENTRY + 4))
+    a.jcc_short("jne", "chl_find_done")
+    a.raw("8B 83 " + _le(DAILY_ENTRY + 8), "mov         eax,dword ptr [ebx+%08Xh]" % (DAILY_ENTRY + 8))
+    t_mem("89", 0, CH_BEST, "mov         dword ptr %s,eax")
+    a.label("chl_find_done")
+    a.raw("5F", "pop         edi")
+    a.raw("5E", "pop         esi")
+    a.raw("C3", "ret")
+
+    # Saves the challenge drawn, unless it is saved already: one entry at the end of the list
+    # file; a random one with a best time also gets its phantom (chal-current -> chal-<seed>).
+    # ebx = GameParameters, ebp = tune_T. Keeps all registers.
+    a.label("ch_save")
+    a.raw("60", "pushad")
+    t_active()
+    a.jcc_near("je", "ch_save_done")
+    t_mem("8B", 0, CH_SAVED, "mov         eax,dword ptr %s")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_near("jns", "ch_save_done")
+    a.raw("83 EC 20", "sub         esp,20h")
+    t_mem("8B", 0, CH_DAY, "mov         eax,dword ptr %s")
+    a.raw("89 04 24", "mov         dword ptr [esp],eax")
+    t_mem("8B", 0, CH_SEED0, "mov         eax,dword ptr %s")
+    a.raw("89 44 24 04", "mov         dword ptr [esp+4],eax")
+    t_mem("8B", 0, CH_BEST, "mov         eax,dword ptr %s")
+    a.raw("89 44 24 08", "mov         dword ptr [esp+8],eax")
+    a.raw("8B 4B 20", "mov         ecx,dword ptr [ebx+20h]")
+    a.raw("89 4C 24 0C", "mov         dword ptr [esp+0Ch],ecx")
+    t_mem("D9", 0, CH_LEN, "fld         dword ptr %s")
+    disp = tdisp("ch_paths")
+    a.raw("D8 8C 8D " + _le(disp), "fmul        dword ptr [ebp+ecx*4+%08Xh]" % disp)
+    a.raw("DB 5C 24 10", "fistp       dword ptr [esp+10h]")
+    t_mem("D9", 0, CH_START, "fld         dword ptr %s")
+    t_mem("D8", 1, "ch_hundred", "fmul        dword ptr %s")
+    a.raw("DB 5C 24 14", "fistp       dword ptr [esp+14h]")
+    a.raw("8D 93 " + _le(TUNE_VALUES), "lea         edx,[ebx+%08Xh]" % TUNE_VALUES)
+    a.call("tune_top")
+    a.raw("89 44 24 18", "mov         dword ptr [esp+18h],eax")
+    a.raw("8B 43 58", "mov         eax,dword ptr [ebx+58h]")
+    a.raw("89 44 24 1C", "mov         dword ptr [esp+1Ch],eax")
+    a.call("chl_open")
+    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
+    a.jcc_near("je", "ch_save_free")
+    a.raw("8B F0", "mov         esi,eax")
+    a.call("chl_count")
+    a.raw("8B F8", "mov         edi,eax")
+    a.raw("8B C6", "mov         eax,esi")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("chl_write")
+    a.raw("8B C6", "mov         eax,esi")
+    a.call("chl_close")
+    t_mem("89", 7, CH_SAVED, "mov         dword ptr %s,edi")
+    t_mem("8B", 0, CH_DAY, "mov         eax,dword ptr %s")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("jne", "ch_save_free")
+    t_mem("8B", 0, CH_BEST, "mov         eax,dword ptr %s")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "ch_save_free")
+    a.raw("83 EC 40", "sub         esp,40h")
+    t_mem("FF", 6, CH_SEED0, "push        dword ptr %s")
+    t_lea("eax", "ch_chal_fmt")
+    a.raw("50", "push        eax")
+    a.raw("8D 44 24 08", "lea         eax,[esp+8]")
+    a.raw("50", "push        eax")
+    t_call_import(IMP_WSPRINTF)
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("6A 00", "push        0")
+    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.raw("50", "push        eax")
+    t_lea("eax", "ch_chal_cur")
+    a.raw("50", "push        eax")
+    t_call_import(IMP_COPYFILE)
+    a.raw("83 C4 40", "add         esp,40h")
+    a.label("ch_save_free")
+    a.raw("83 C4 20", "add         esp,20h")
+    a.label("ch_save_done")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # CH_BEST into the entry CH_SAVED of the list file. ebp = tune_T. Keeps all registers.
+    a.label("chl_set_best")
+    a.raw("60", "pushad")
+    a.call("chl_open")
+    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
+    a.jcc_short("je", "chl_set_best_done")
+    a.raw("8B F0", "mov         esi,eax")
+    a.raw("83 EC 20", "sub         esp,20h")
+    t_mem("8B", 1, CH_SAVED, "mov         ecx,dword ptr %s")
+    a.call("chl_seek")
+    a.raw("8B C6", "mov         eax,esi")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("chl_read")
+    t_mem("8B", 0, CH_BEST, "mov         eax,dword ptr %s")
+    a.raw("89 44 24 08", "mov         dword ptr [esp+8],eax")
+    a.raw("8B C6", "mov         eax,esi")
+    t_mem("8B", 1, CH_SAVED, "mov         ecx,dword ptr %s")
+    a.call("chl_seek")
+    a.raw("8B C6", "mov         eax,esi")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("chl_write")
+    a.raw("83 C4 20", "add         esp,20h")
+    a.raw("8B C6", "mov         eax,esi")
+    a.call("chl_close")
+    a.label("chl_set_best_done")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # Deletes entry ecx of the list file (the later ones move up one place) and, for a random
+    # challenge, its phantom. CH_SAVED follows. ebp = tune_T. Keeps all registers.
+    a.label("chl_delete")
+    a.raw("60", "pushad")
+    a.raw("8B F9", "mov         edi,ecx")
+    a.call("chl_open")
+    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
+    a.jcc_near("je", "chl_delete_done")
+    a.raw("8B F0", "mov         esi,eax")
+    a.call("chl_count")
+    a.raw("8B D8", "mov         ebx,eax")
+    a.raw("3B FB", "cmp         edi,ebx")
+    a.jcc_near("jae", "chl_delete_close")
+    a.raw("83 EC 20", "sub         esp,20h")
+    a.raw("8B C6", "mov         eax,esi")
+    a.raw("8B CF", "mov         ecx,edi")
+    a.call("chl_seek")
+    a.raw("8B C6", "mov         eax,esi")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("chl_read")
+    a.raw("83 3C 24 00", "cmp         dword ptr [esp],0")
+    a.jcc_short("jne", "chl_delete_saved")                # a daily phantom stays (the day's best)
+    a.raw("83 EC 40", "sub         esp,40h")
+    a.raw("FF 74 24 44", "push        dword ptr [esp+44h]")     # the seed
+    t_lea("eax", "ch_chal_fmt")
+    a.raw("50", "push        eax")
+    a.raw("8D 44 24 08", "lea         eax,[esp+8]")
+    a.raw("50", "push        eax")
+    t_call_import(IMP_WSPRINTF)
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    t_lea("eax", "upd_kernel32")
+    a.raw("50", "push        eax")
+    t_call_import(IMP_LOADLIBRARY)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "chl_delete_kept")
+    t_lea("ecx", "chl_delete_file")
+    a.raw("51", "push        ecx")
+    a.raw("50", "push        eax")
+    t_call_import(IMP_GETPROCADDRESS)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "chl_delete_kept")
+    a.raw("8B CC", "mov         ecx,esp")
+    a.raw("51", "push        ecx")
+    a.raw("FF D0", "call        eax")                     # DeleteFileA
+    a.label("chl_delete_kept")
+    a.raw("83 C4 40", "add         esp,40h")
+    a.label("chl_delete_saved")                           # CH_SAVED: gone, or one place up
+    t_mem("8B", 0, CH_SAVED, "mov         eax,dword ptr %s")
+    a.raw("3B C7", "cmp         eax,edi")
+    a.jcc_short("jl", "chl_delete_shift")
+    a.jcc_short("jne", "chl_delete_later")
+    t_store(CH_SAVED, 0xFFFFFFFF)
+    a.raw("83 3C 24 00", "cmp         dword ptr [esp],0")
+    a.jcc_short("jne", "chl_delete_shift")
+    t_store(CH_BEST, 0)                                   # its phantom is gone
+    a.jmp_short("chl_delete_shift")
+    a.label("chl_delete_later")
+    a.raw("48", "dec         eax")
+    t_mem("89", 0, CH_SAVED, "mov         dword ptr %s,eax")
+    a.label("chl_delete_shift")
+    a.raw("47", "inc         edi")
+    a.label("chl_delete_move")
+    a.raw("3B FB", "cmp         edi,ebx")
+    a.jcc_short("jae", "chl_delete_cut")
+    a.raw("8B C6", "mov         eax,esi")
+    a.raw("8B CF", "mov         ecx,edi")
+    a.call("chl_seek")
+    a.raw("8B C6", "mov         eax,esi")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("chl_read")
+    a.raw("8D 4F FF", "lea         ecx,[edi-1]")
+    a.raw("8B C6", "mov         eax,esi")
+    a.call("chl_seek")
+    a.raw("8B C6", "mov         eax,esi")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("chl_write")
+    a.raw("47", "inc         edi")
+    a.jmp_short("chl_delete_move")
+    a.label("chl_delete_cut")
+    a.raw("8D 4B FF", "lea         ecx,[ebx-1]")
+    a.raw("8B C6", "mov         eax,esi")
+    a.call("chl_seek")
+    a.raw("56", "push        esi")
+    t_call_import(IMP_SETENDOFFILE)
+    a.raw("83 C4 20", "add         esp,20h")
+    a.label("chl_delete_close")
+    a.raw("8B C6", "mov         eax,esi")
+    a.call("chl_close")
+    a.label("chl_delete_done")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # The phantom file of the challenge drawn: ecx = a wsprintf format, eax = its argument
+    # (daily-<day>, chal-<seed> when saved, chal-current). ebp = tune_T. Clobbers edx.
+    a.label("ch_phantom_fmt")
+    t_mem("8B", 0, CH_DAY, "mov         eax,dword ptr %s")
+    t_lea("ecx", "ch_daily_fmt")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("jne", "ch_phantom_fmt_done")
+    t_mem("8B", 0, CH_SEED0, "mov         eax,dword ptr %s")
+    t_lea("ecx", "ch_chal_fmt")
+    t_mem("8B", 2, CH_SAVED, "mov         edx,dword ptr %s")
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("jns", "ch_phantom_fmt_done")
+    t_lea("ecx", "ch_chal_cur")
+    a.label("ch_phantom_fmt_done")
+    a.raw("C3", "ret")
+
+    # The texts of the best time line: eax = with a time, edx = without one ("heute" for the
+    # daily challenge of today). ebp = tune_T. Clobbers ecx.
+    a.label("ch_best_ids")
+    t_mem("8B", 0, CH_DAY, "mov         eax,dword ptr %s")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "ch_best_ids_any")
+    a.call("ch_today")
+    t_mem("3B", 0, CH_DAY, "cmp         eax,dword ptr %s")
+    a.jcc_short("jne", "ch_best_ids_any")
+    a.raw("B8 " + _le(TXT_CH_BEST), "mov         eax,%s" % _imm(TXT_CH_BEST))
+    a.raw("BA " + _le(TXT_CH_BEST_NONE), "mov         edx,%s" % _imm(TXT_CH_BEST_NONE))
+    a.raw("C3", "ret")
+    a.label("ch_best_ids_any")
+    a.raw("B8 " + _le(TXT_CH_BEST_ANY), "mov         eax,%s" % _imm(TXT_CH_BEST_ANY))
+    a.raw("BA " + _le(TXT_CH_BEST_ANY_NONE), "mov         edx,%s" % _imm(TXT_CH_BEST_ANY_NONE))
+    a.raw("C3", "ret")
+
+    # eax = a text: eax = the number of its digits (other characters are skipped). Clobbers ecx, edx.
+    a.label("ch_parse")
+    a.raw("8B D0", "mov         edx,eax")
+    a.raw("33 C0", "xor         eax,eax")
+    a.label("ch_parse_char")
+    a.raw("0F B6 0A", "movzx       ecx,byte ptr [edx]")
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("je", "ch_parse_done")
+    a.raw("83 E9 30", "sub         ecx,30h")
+    a.raw("83 F9 09", "cmp         ecx,9")
+    a.jcc_short("ja", "ch_parse_next")
+    a.raw("6B C0 0A", "imul        eax,eax,0Ah")
+    a.raw("03 C1", "add         eax,ecx")
+    a.label("ch_parse_next")
+    a.raw("42", "inc         edx")
+    a.jmp_short("ch_parse_char")
+    a.label("ch_parse_done")
+    a.raw("C3", "ret")
+
+    # Draws the entry CHL_SEL of the list page (newest first): its day, its seed, CH_SAVED and
+    # CH_BEST. ebx = GameParameters, ebp = tune_T. Keeps all registers.
+    a.label("chl_load")
+    a.raw("60", "pushad")
+    a.call("chl_open")
+    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
+    a.jcc_near("je", "chl_load_done")
+    a.raw("8B F0", "mov         esi,eax")
+    a.call("chl_count")
+    a.raw("8B F8", "mov         edi,eax")
+    t_mem("8B", 1, CHL_SEL, "mov         ecx,dword ptr %s")
+    a.raw("3B CF", "cmp         ecx,edi")
+    a.jcc_short("jae", "chl_load_close")
+    a.raw("8B C7", "mov         eax,edi")
+    a.raw("2B C1", "sub         eax,ecx")
+    a.raw("48", "dec         eax")
+    a.raw("8B C8", "mov         ecx,eax")
+    a.raw("8B C6", "mov         eax,esi")
+    a.call("chl_seek")
+    a.raw("83 EC 20", "sub         esp,20h")
+    a.raw("8B C6", "mov         eax,esi")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("chl_read")
+    a.raw("8B 04 24", "mov         eax,dword ptr [esp]")
+    t_mem("89", 0, CH_DAY, "mov         dword ptr %s,eax")
+    a.call("ch_arm")
+    a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")
+    a.call("ch_draw")
+    a.call("chl_find")
+    a.raw("83 C4 20", "add         esp,20h")
+    a.label("chl_load_close")
+    a.raw("8B C6", "mov         eax,esi")
+    a.call("chl_close")
+    a.label("chl_load_done")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # Item ecx of the page (esi = menu) says "Speichern" or, once the challenge is saved,
+    # "Gespeichert". ebp = tune_T. Keeps all registers.
+    a.label("ch_save_text")
+    a.raw("60", "pushad")
+    a.raw("8B F9", "mov         edi,ecx")
+    a.raw("B8 " + _le(TXT_CH_SAVE), "mov         eax,%s" % _imm(TXT_CH_SAVE))
+    disp = tdisp(CH_SAVED)
+    a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
+    a.jcc_short("jl", "ch_save_text_set")
+    a.raw("B8 " + _le(TXT_CH_SAVED), "mov         eax,%s" % _imm(TXT_CH_SAVED))
+    a.label("ch_save_text_set")
+    a.raw("83 EC 1C", "sub         esp,1Ch")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("ch_text")
+    a.raw("8B D0", "mov         edx,eax")
+    a.raw("8B C7", "mov         eax,edi")
+    a.call("item_setstr")
+    a.raw("8B CC", "mov         ecx,esp")
+    a.call(STR_DTOR)
+    a.raw("83 C4 1C", "add         esp,1Ch")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # A label with a text from the text file. eax = text id, edx = y, esi = menu.
+    a.label("tune_label")
+    a.raw("52", "push        edx")
+    a.raw("83 EC 1C", "sub         esp,1Ch")
+    get_text("50", "push        eax")
+    a.raw("FF 74 24 1C", "push        dword ptr [esp+1Ch]")          # y
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_LABEL)
+    a.raw("8B CC", "mov         ecx,esp")
+    a.call(STR_DTOR)
+    a.raw("83 C4 20", "add         esp,20h")
+    a.raw("C3", "ret")
+
+    # The list page (ecx = menu): CHL_ROWS rows from CHL_TOP (buttons; labels behind the last
+    # entry), "Spielen", "Löschen", "Seed eingeben", "Zurück", then "n von m", the lines of the
+    # challenge drawn (the selected one) and the title. Frame: +0 a std::string, +20h an entry,
+    # +40h the handle, +44h the number of entries, +80h the text.
+    CHL_FRAME = 0x180
+    a.label("chl_build")
+    a.raw("60", "pushad")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    t_mov("ebx", GP_POINTER)
+    a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
+    a.call(ITEMS_CLEAR)
+    a.raw("81 EC " + _le(CHL_FRAME), "sub         esp,%s" % _imm(CHL_FRAME))
+    a.raw("C7 44 24 44 00 00 00 00", "mov         dword ptr [esp+44h],0")
+    a.call("chl_open")
+    a.raw("89 44 24 40", "mov         dword ptr [esp+40h],eax")
+    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
+    a.jcc_short("je", "chl_build_rows")
+    a.call("chl_count")
+    a.raw("89 44 24 44", "mov         dword ptr [esp+44h],eax")
+    a.label("chl_build_rows")
+    a.raw("8B 44 24 44", "mov         eax,dword ptr [esp+44h]")
+    t_mem("89", 0, CHL_COUNT, "mov         dword ptr %s,eax")
+    a.raw("33 FF", "xor         edi,edi")
+    a.label("chl_build_row")
+    t_mem("8B", 0, CHL_TOP, "mov         eax,dword ptr %s")
+    a.raw("03 C7", "add         eax,edi")
+    a.raw("3B 44 24 44", "cmp         eax,dword ptr [esp+44h]")
+    a.jcc_near("jae", "chl_build_empty")
+    a.raw("8B 4C 24 44", "mov         ecx,dword ptr [esp+44h]")
+    a.raw("2B C8", "sub         ecx,eax")
+    a.raw("49", "dec         ecx")
+    a.raw("8B 44 24 40", "mov         eax,dword ptr [esp+40h]")
+    a.call("chl_seek")
+    a.raw("8B 44 24 40", "mov         eax,dword ptr [esp+40h]")
+    a.raw("8D 54 24 20", "lea         edx,[esp+20h]")
+    a.call("chl_read")
+    a.raw("8B 44 24 2C", "mov         eax,dword ptr [esp+2Ch]")            # the track
+    a.raw("05 " + _le(TXT_TRACK0), "add         eax,%s" % _imm(TXT_TRACK0))
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("ch_text")
+    a.raw("FF 74 24 38", "push        dword ptr [esp+38h]")                # km/h
+    a.raw("FF 74 24 38", "push        dword ptr [esp+38h]")                # start in percent
+    a.raw("FF 74 24 38", "push        dword ptr [esp+38h]")                # metres
+    a.raw("50", "push        eax")                                        # the track
+    a.raw("8B 44 24 30", "mov         eax,dword ptr [esp+30h]")            # the day
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "chl_build_random")
+    a.call("ch_date")
+    a.raw("51", "push        ecx")                                        # month
+    a.raw("50", "push        eax")                                        # day of the month
+    a.raw("68 " + _le(TXT_CHL_ROW_DAILY), "push        %s" % _imm(TXT_CHL_ROW_DAILY))
+    a.raw("8D 84 24 9C 00 00 00", "lea         eax,[esp+0000009Ch]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 20", "add         esp,20h")
+    a.jmp_short("chl_build_add")
+    a.label("chl_build_random")
+    a.raw("68 " + _le(TXT_CHL_ROW), "push        %s" % _imm(TXT_CHL_ROW))
+    a.raw("8D 84 24 94 00 00 00", "lea         eax,[esp+00000094h]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 18", "add         esp,18h")
+    a.label("chl_build_add")
+    a.raw("8B CC", "mov         ecx,esp")
+    a.call(STR_DTOR)
+    a.raw("6B C7 %02X" % CHL_Y_ROW_STEP, "imul        eax,edi,%s" % _imm(CHL_Y_ROW_STEP))
+    a.raw("83 C0 %02X" % CHL_Y_ROW0, "add         eax,%s" % _imm(CHL_Y_ROW0))
+    a.raw("50", "push        eax")
+    a.raw("8D 84 24 84 00 00 00", "lea         eax,[esp+00000084h]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_BUTTON)
+    a.jmp_short("chl_build_next")
+    a.label("chl_build_empty")                                           # no entry: an empty label
+    a.raw("6B C7 %02X" % CHL_Y_ROW_STEP, "imul        eax,edi,%s" % _imm(CHL_Y_ROW_STEP))
+    a.raw("83 C0 %02X" % CHL_Y_ROW0, "add         eax,%s" % _imm(CHL_Y_ROW0))
+    a.raw("50", "push        eax")
+    t_lea("eax", "ch_no_file")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_LABEL)
+    a.label("chl_build_next")
+    a.raw("47", "inc         edi")
+    a.raw("83 FF %02X" % CHL_ROWS, "cmp         edi,%s" % _imm(CHL_ROWS))
+    a.jcc_near("jb", "chl_build_row")
+    a.raw("8B 44 24 40", "mov         eax,dword ptr [esp+40h]")
+    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
+    a.jcc_short("je", "chl_build_buttons")
+    a.call("chl_close")
+    a.label("chl_build_buttons")
+    for text_id in (TXT_CHL_PLAY, TXT_CHL_DELETE, TXT_CHL_SEED):              # items CHL_ROWS..
+        a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
+        a.raw("BA " + _le(CHL_Y_BUTTONS), "mov         edx,%s" % _imm(CHL_Y_BUTTONS))
+        a.call("tune_button")
+    a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
+    a.raw("BA " + _le(CHL_Y_BACK), "mov         edx,%s" % _imm(CHL_Y_BACK))
+    a.call("tune_button")
+    a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
+    for k, x in enumerate(CHL_X_BUTTONS):
+        item_float(CHL_ITEM_PLAY + k, 0x24, x)
+    a.raw("83 7C 24 44 00", "cmp         dword ptr [esp+44h],0")
+    a.jcc_short("jne", "chl_build_have")
+    a.raw("68 " + _le(TXT_CHL_EMPTY), "push        %s" % _imm(TXT_CHL_EMPTY))   # no entry at all
+    a.raw("8D 84 24 84 00 00 00", "lea         eax,[esp+00000084h]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 08", "add         esp,8")
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("8D 94 24 80 00 00 00", "lea         edx,[esp+00000080h]")
+    a.call("item_setstr")
+    ch_select(CHL_ITEM_SEED)
+    a.jmp("chl_build_title")
+    a.label("chl_build_have")
+    a.raw("FF 74 24 44", "push        dword ptr [esp+44h]")
+    t_mem("8B", 0, CHL_SEL, "mov         eax,dword ptr %s")
+    a.raw("40", "inc         eax")
+    a.raw("50", "push        eax")
+    a.raw("68 " + _le(TXT_CHL_COUNT), "push        %s" % _imm(TXT_CHL_COUNT))
+    a.raw("8D 84 24 8C 00 00 00", "lea         eax,[esp+0000008Ch]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 10", "add         esp,10h")
+    a.raw("68 " + _le(CHL_Y_COUNT), "push        %s" % _imm(CHL_Y_COUNT))
+    a.raw("8D 84 24 84 00 00 00", "lea         eax,[esp+00000084h]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_LABEL)
+    t_active()
+    a.jcc_short("je", "chl_build_select")
+    t_store(CH_LINES_DY, CHL_LINES_DY)
+    a.call("ch_lines")
+    t_store(CH_LINES_DY, 0)
+    a.label("chl_build_select")
+    t_mem("8B", 0, CHL_SEL, "mov         eax,dword ptr %s")
+    t_mem("2B", 0, CHL_TOP, "sub         eax,dword ptr %s")
+    a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
+    a.label("chl_build_title")
+    a.raw("B8 " + _le(TXT_CHL_TITLE), "mov         eax,%s" % _imm(TXT_CHL_TITLE))
+    a.call("tune_title")
+    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
+    t_mem("89", 0, CHL_PREV, "mov         dword ptr %s,eax")
+    a.raw("81 C4 " + _le(CHL_FRAME), "add         esp,%s" % _imm(CHL_FRAME))
+    a.raw("61", "popad")
+    a.raw("C2 04 00", "ret         4")
+
+    # The list page's input (ecx = menu, [esp+4] = frame time). A row selected (keys or mouse)
+    # draws its challenge and builds the page again; "menu down" on the last row and "menu up" on
+    # the first scroll the list.
+    a.label("chl_update")
+    a.raw("53", "push        ebx")
+    a.raw("56", "push        esi")
+    a.raw("57", "push        edi")
+    a.raw("55", "push        ebp")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    t_mov("ebx", GP_POINTER)
+    a.raw("33 FF", "xor         edi,edi")                  # bit 0 "menu down", bit 1 "menu up"
+    t_lea("eax", STR_MENU_DOWN)
+    a.call("tune_pressed")
+    a.jcc_short("jne", "chl_update_nodown")
+    a.raw("83 CF 01", "or          edi,1")
+    a.label("chl_update_nodown")
+    t_lea("eax", STR_MENU_UP)
+    a.call("tune_pressed")
+    a.jcc_short("jne", "chl_update_noup")
+    a.raw("83 CF 02", "or          edi,2")
+    a.label("chl_update_noup")
+    a.raw("FF 74 24 14", "push        dword ptr [esp+14h]")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(MENU_NAVIGATE)
+    t_lea("eax", STR_MENU_BACK)
+    a.call("tune_pressed")
+    a.jcc_near("je", "chl_update_back")
+    t_mem("8B", 1, CHL_COUNT, "mov         ecx,dword ptr %s")
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_near("je", "chl_update_input")
+    t_mem("8B", 0, CHL_PREV, "mov         eax,dword ptr %s")
+    a.raw("F7 C7 01 00 00 00", "test        edi,1")
+    a.jcc_short("je", "chl_update_up")
+    a.raw("83 F8 %02X" % (CHL_ROWS - 1), "cmp         eax,%s" % _imm(CHL_ROWS - 1))
+    a.jcc_short("jne", "chl_update_up")
+    t_mem("8B", 2, CHL_SEL, "mov         edx,dword ptr %s")
+    a.raw("42", "inc         edx")
+    a.raw("3B D1", "cmp         edx,ecx")
+    a.jcc_short("jae", "chl_update_up")
+    t_mem("89", 2, CHL_SEL, "mov         dword ptr %s,edx")
+    t_mem("FF", 0, CHL_TOP, "inc         dword ptr %s")
+    a.jmp_short("chl_update_reload")
+    a.label("chl_update_up")
+    a.raw("F7 C7 02 00 00 00", "test        edi,2")
+    a.jcc_short("je", "chl_update_moved")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("jne", "chl_update_moved")
+    t_mem("8B", 2, CHL_TOP, "mov         edx,dword ptr %s")
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("je", "chl_update_moved")
+    a.raw("4A", "dec         edx")
+    t_mem("89", 2, CHL_TOP, "mov         dword ptr %s,edx")
+    t_mem("89", 2, CHL_SEL, "mov         dword ptr %s,edx")
+    a.jmp_short("chl_update_reload")
+    a.label("chl_update_moved")
+    a.raw("8B 96 48 01 00 00", "mov         edx,dword ptr [esi+00000148h]")
+    a.raw("3B D0", "cmp         edx,eax")
+    a.jcc_short("je", "chl_update_input")
+    t_mem("89", 2, CHL_PREV, "mov         dword ptr %s,edx")
+    a.raw("83 FA %02X" % CHL_ROWS, "cmp         edx,%s" % _imm(CHL_ROWS))
+    a.jcc_short("jae", "chl_update_input")
+    t_mem("03", 2, CHL_TOP, "add         edx,dword ptr %s")
+    a.raw("3B D1", "cmp         edx,ecx")
+    a.jcc_short("jae", "chl_update_input")
+    t_mem("89", 2, CHL_SEL, "mov         dword ptr %s,edx")
+    a.label("chl_update_reload")
+    a.call("chl_load")
+    a.label("chl_update_rebuild")
+    ch_page(PAGE_CHL)
+    a.jmp("tune_out")
+    a.label("chl_update_input")
+    t_lea("eax", STR_MENU_SELECT)
+    a.call("tune_pressed")
+    a.jcc_near("jne", "tune_out")
+    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
+    a.raw("83 F8 %02X" % CHL_ITEM_PLAY, "cmp         eax,%s" % _imm(CHL_ITEM_PLAY))
+    a.jcc_short("jbe", "chl_update_play")                 # a row or "Spielen"
+    a.raw("83 F8 %02X" % CHL_ITEM_DELETE, "cmp         eax,%s" % _imm(CHL_ITEM_DELETE))
+    a.jcc_short("je", "chl_update_delete")
+    a.raw("83 F8 %02X" % CHL_ITEM_SEED, "cmp         eax,%s" % _imm(CHL_ITEM_SEED))
+    a.jcc_near("je", "chl_update_seed")
+    a.raw("83 F8 %02X" % CHL_ITEM_BACK, "cmp         eax,%s" % _imm(CHL_ITEM_BACK))
+    a.jcc_near("je", "chl_update_back")
+    a.jmp("tune_out")
+    a.label("chl_update_play")
+    disp = tdisp(CHL_COUNT)
+    a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
+    a.jcc_near("je", "tune_out")
+    t_active()
+    a.jcc_near("je", "tune_out")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(START_RACE)
+    a.jmp("tune_out")
+    a.label("chl_update_delete")
+    t_mem("8B", 1, CHL_COUNT, "mov         ecx,dword ptr %s")
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_near("je", "tune_out")
+    t_mem("8B", 0, CHL_SEL, "mov         eax,dword ptr %s")
+    a.raw("2B C8", "sub         ecx,eax")
+    a.raw("49", "dec         ecx")
+    a.call("chl_delete")
+    a.call("play_toggle")
+    t_mem("8B", 1, CHL_COUNT, "mov         ecx,dword ptr %s")
+    a.raw("49", "dec         ecx")
+    t_mem("89", 1, CHL_COUNT, "mov         dword ptr %s,ecx")
+    a.jcc_near("je", "chl_update_rebuild")                # the last one went: nothing to draw
+    t_mem("8B", 0, CHL_SEL, "mov         eax,dword ptr %s")
+    a.raw("3B C1", "cmp         eax,ecx")
+    a.jcc_short("jb", "chl_update_sel_ok")
+    a.raw("8D 41 FF", "lea         eax,[ecx-1]")
+    t_mem("89", 0, CHL_SEL, "mov         dword ptr %s,eax")
+    a.label("chl_update_sel_ok")
+    t_mem("8B", 2, CHL_TOP, "mov         edx,dword ptr %s")
+    a.raw("3B D0", "cmp         edx,eax")
+    a.jcc_short("jbe", "chl_update_top_sel")
+    a.raw("8B D0", "mov         edx,eax")
+    a.label("chl_update_top_sel")
+    a.raw("8B C1", "mov         eax,ecx")
+    a.raw("83 E8 %02X" % CHL_ROWS, "sub         eax,%s" % _imm(CHL_ROWS))
+    a.jcc_short("jns", "chl_update_top_max")
+    a.raw("33 C0", "xor         eax,eax")
+    a.label("chl_update_top_max")
+    a.raw("3B D0", "cmp         edx,eax")
+    a.jcc_short("jle", "chl_update_top_ok")
+    a.raw("8B D0", "mov         edx,eax")
+    a.label("chl_update_top_ok")
+    t_mem("89", 2, CHL_TOP, "mov         dword ptr %s,edx")
+    a.jmp("chl_update_reload")
+    a.label("chl_update_seed")                           # the game's name page takes the seed
+    ch_page(PAGE_NAME)
+    a.raw("C7 83 %s %s" % (_le(OWN_FLAG), _le(OWN_FLAG_SEED)),
+          "mov         dword ptr [ebx+%08Xh],%s" % (OWN_FLAG, _imm(OWN_FLAG_SEED)))
+    a.raw("8D 8E 7C 01 00 00", "lea         ecx,[esi+0000017Ch]")
+    t_lea("edx", "ch_no_file")                            # an empty field
+    a.call("str_setc")
+    a.raw("C7 86 74 01 00 00 00 00 00 00", "mov         dword ptr [esi+00000174h],0")
+    a.raw("81 EC 00 01 00 00", "sub         esp,100h")
+    for text_id, item in ((TXT_CHL_SEED_TITLE, 3), (TXT_CHL_SEED_PROMPT, 2)):   # the title, the prompt
+        a.raw("68 " + _le(text_id), "push        %s" % _imm(text_id))
+        a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+        a.raw("50", "push        eax")
+        a.call("tune_printf")
+        a.raw("83 C4 08", "add         esp,8")
+        a.raw("B8 %s" % _le(item), "mov         eax,%s" % _imm(item))
+        a.raw("8B D4", "mov         edx,esp")
+        a.call("item_setstr")
+    a.raw("81 C4 00 01 00 00", "add         esp,100h")
+    a.jmp("tune_out")
+    a.label("chl_update_back")
+    ch_page(PAGE_CH)
+    ch_select(CH_ITEM_LIST)
+    a.jmp("tune_out")
+
+    # The name page while it takes a seed (from result_update; ebx = GameParameters, esi = menu):
+    # "Weiter" draws the random challenge of the typed seed and shows it on the challenge page;
+    # "menu back" (or an empty field) returns to the list page. Typing is left to the game.
+    a.label("seed_update")
+    t_lea("eax", STR_MENU_BACK)
+    a.call("tune_pressed")
+    a.jcc_short("je", "seed_update_back")
+    t_lea("eax", STR_MENU_SELECT)
+    a.call("tune_pressed")
+    a.jcc_near("jne", "rename_game")
+    a.raw("83 BE 48 01 00 00 00", "cmp         dword ptr [esi+00000148h],0")   # "Weiter"
+    a.jcc_near("jne", "rename_game")
+    a.raw("83 BE 90 01 00 00 00", "cmp         dword ptr [esi+00000190h],0")   # nothing typed
+    a.jcc_short("je", "seed_update_back")
+    a.raw("8D 8E 7C 01 00 00", "lea         ecx,[esi+0000017Ch]")
+    a.call(STR_CSTR)
+    a.call("ch_parse")
+    a.raw("50", "push        eax")
+    t_store(CH_DAY, 0)
+    a.call("ch_arm")
+    a.raw("58", "pop         eax")
+    a.call("ch_draw")
+    a.call("chl_find")
+    ch_page(PAGE_CH)
+    a.jmp("tune_out")
+    a.label("seed_update_back")
+    ch_page(PAGE_CHL)
+    a.jmp("tune_out")
+
+    # The result list of a challenge (page 0Fh, from result_update): "menu select" on item 1
+    # (the game's "Phantom Kart übertragen", which says "Speichern" in a challenge) saves it.
+    a.label("chres_update")
+    a.raw("53", "push        ebx")
+    a.raw("56", "push        esi")
+    a.raw("57", "push        edi")
+    a.raw("55", "push        ebp")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    t_active()
+    a.jcc_short("je", "chres_update_game")
+    a.raw("83 BE 48 01 00 00 01", "cmp         dword ptr [esi+00000148h],1")
+    a.jcc_short("jne", "chres_update_game")
+    t_lea("eax", STR_MENU_SELECT)
+    a.call("tune_pressed")
+    a.jcc_short("jne", "chres_update_game")
+    t_mov("ebx", GP_POINTER)
+    a.call("ch_save")
+    a.raw("B9 01 00 00 00", "mov         ecx,1")
+    a.call("ch_save_text")
+    a.call("play_toggle")
+    a.jmp("tune_out")
+    a.label("chres_update_game")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.raw("5D", "pop         ebp")
+    a.raw("5F", "pop         edi")
+    a.raw("5E", "pop         esi")
+    a.raw("5B", "pop         ebx")
+    a.jmp(RESULT_UPDATE)
 
     # In place of "mov ecx,esi / call [eax+14h]" (File::Write of GameParameters, at both places
     # that save settings.dat): the file gets the player's own settings, never the challenge's.
@@ -5839,12 +6689,42 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mov("ebx", GP_POINTER)
     a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
     a.call(ITEMS_CLEAR)
-    for text_id, y in zip((TXT_CH_RANDOM, TXT_CH_DAILY, TXT_NEXT, TXT_BACK), CH_Y_BUTTONS):   # items 0..3
+    for text_id, y in zip((TXT_CH_RANDOM, TXT_CH_DAILY, TXT_CH_LIST), CH_Y_BUTTONS):   # items 0..2
         a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
         a.raw("BA " + _le(y), "mov         edx,%s" % _imm(y))
         a.call("tune_button")
+    # item 3: "Speichern" after a draw, "Gespeichert" (a label) once saved, else an empty label
+    a.raw("BA " + _le(CH_Y_BUTTONS[CH_ITEM_SAVE]), "mov         edx,%s" % _imm(CH_Y_BUTTONS[CH_ITEM_SAVE]))
+    a.raw("B8 " + _le(TXT_OPT_EMPTY), "mov         eax,%s" % _imm(TXT_OPT_EMPTY))
+    t_active()
+    a.jcc_short("je", "ch_build_save_label")
+    a.raw("B8 " + _le(TXT_CH_SAVED), "mov         eax,%s" % _imm(TXT_CH_SAVED))
+    disp = tdisp(CH_SAVED)
+    a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
+    a.jcc_short("jge", "ch_build_save_label")
+    a.raw("B8 " + _le(TXT_CH_SAVE), "mov         eax,%s" % _imm(TXT_CH_SAVE))
+    a.call("tune_button")
+    a.jmp_short("ch_build_save_done")
+    a.label("ch_build_save_label")
+    a.call("tune_label")
+    a.label("ch_build_save_done")
+    for text_id, y in zip((TXT_NEXT, TXT_BACK), CH_Y_BUTTONS[CH_ITEM_NEXT:]):   # items 4, 5
+        a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
+        a.raw("BA " + _le(y), "mov         edx,%s" % _imm(y))
+        a.call("tune_button")
+    a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
+    for item, x in zip((CH_ITEM_RANDOM, CH_ITEM_DAILY, CH_ITEM_LIST, CH_ITEM_SAVE, CH_ITEM_NEXT), CH_X_TOP + CH_X_BOTTOM):
+        item_float(item, 0x24, x)
     t_active()
     a.jcc_near("je", "ch_build_title")
+    t_store(CH_LINES_DY, 0)
+    a.call("ch_lines")
+    a.jmp("ch_build_title")
+
+    # The lines of the challenge drawn (esi = menu, ebx = GameParameters, ebp = tune_T), at
+    # CH_Y_LINES + CH_LINES_DY: track, metres, start, driver (and the seed of a random one), the
+    # values and the top speed, the medal times, the best time. Keeps ebx, esi, ebp.
+    a.label("ch_lines")
     a.raw("81 EC " + _le(CH_FRAME), "sub         esp,%s" % _imm(CH_FRAME))
     # track, metres, start, driver
     a.raw("8B 43 20", "mov         eax,dword ptr [ebx+20h]")
@@ -5864,15 +6744,22 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mem("D9", 0, CH_START, "fld         dword ptr %s")
     t_mem("D8", 1, "ch_hundred", "fmul        dword ptr %s")
     a.raw("DB 5C 24 74", "fistp       dword ptr [esp+74h]")
+    a.raw("B9 " + _le(TXT_CH_DRAW), "mov         ecx,%s" % _imm(TXT_CH_DRAW))
+    disp = tdisp(CH_DAY)
+    a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
+    a.jcc_short("jne", "ch_lines_daily")
+    a.raw("B9 " + _le(TXT_CH_DRAW_SEED), "mov         ecx,%s" % _imm(TXT_CH_DRAW_SEED))   # random: with its seed
+    a.label("ch_lines_daily")
+    t_mem("FF", 6, CH_SEED0, "push        dword ptr %s")
     a.raw("50", "push        eax")                                   # the driver
-    a.raw("FF 74 24 78", "push        dword ptr [esp+78h]")           # start in percent
-    a.raw("FF 74 24 78", "push        dword ptr [esp+78h]")           # metres
+    a.raw("FF 74 24 7C", "push        dword ptr [esp+7Ch]")           # start in percent
+    a.raw("FF 74 24 7C", "push        dword ptr [esp+7Ch]")           # metres
     a.raw("57", "push        edi")                                   # the track
-    a.raw("68 " + _le(TXT_CH_DRAW), "push        %s" % _imm(TXT_CH_DRAW))
-    a.raw("8D 84 24 " + _le(CH_BUF + 0x14), "lea         eax,[esp+%08Xh]" % (CH_BUF + 0x14))
+    a.raw("51", "push        ecx")
+    a.raw("8D 84 24 " + _le(CH_BUF + 0x18), "lea         eax,[esp+%08Xh]" % (CH_BUF + 0x18))
     a.raw("50", "push        eax")
     a.call("tune_printf")
-    a.raw("83 C4 18", "add         esp,18h")
+    a.raw("83 C4 1C", "add         esp,1Ch")
     ch_label(CH_Y_LINES[0], CH_BUF)
     a.raw("8B CC", "mov         ecx,esp")
     a.call(STR_DTOR)
@@ -5905,20 +6792,18 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("83 C4 14", "add         esp,14h")
     ch_label(CH_Y_LINES[2], CH_BUF)
     medal_strings_free()
-    # the daily challenge: the best time of the day
-    t_mem("8B", 0, CH_DAY, "mov         eax,dword ptr %s")
+    # the best time (of the day, for the daily challenge of today)
+    a.call("ch_best_ids")
+    a.raw("8B F8", "mov         edi,eax")
+    a.raw("89 54 24 7C", "mov         dword ptr [esp+7Ch],edx")
+    t_mem("8B", 0, CH_BEST, "mov         eax,dword ptr %s")
     a.raw("85 C0", "test        eax,eax")
-    a.jcc_near("je", "ch_build_lines_done")
-    a.raw("81 BB %s %s" % (_le(DAILY_ENTRY), _le(DAILY_MAGIC)),
-          "cmp         dword ptr [ebx+%08Xh],%s" % (DAILY_ENTRY, _imm(DAILY_MAGIC)))
-    a.jcc_short("jne", "ch_build_no_best")
-    a.raw("3B 83 " + _le(DAILY_ENTRY + 4), "cmp         eax,dword ptr [ebx+%08Xh]" % (DAILY_ENTRY + 4))
-    a.jcc_short("jne", "ch_build_no_best")
-    a.raw("8D 83 " + _le(DAILY_ENTRY + 8), "lea         eax,[ebx+%08Xh]" % (DAILY_ENTRY + 8))
+    a.jcc_near("je", "ch_build_no_best")
+    t_lea("eax", CH_BEST)
     a.call("ch_tags")
     a.raw("52", "push        edx")                                         # the closing tag
     a.raw("50", "push        eax")                                         # the opening tag
-    a.raw("FF B3 " + _le(DAILY_ENTRY + 8), "push        dword ptr [ebx+%08Xh]" % (DAILY_ENTRY + 8))
+    t_mem("FF", 6, CH_BEST, "push        dword ptr %s")
     a.raw("8D 44 24 4C", "lea         eax,[esp+4Ch]")
     a.raw("50", "push        eax")
     a.call(TIME_TEXT)
@@ -5927,7 +6812,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("59", "pop         ecx")
     a.raw("50", "push        eax")
     a.raw("51", "push        ecx")
-    a.raw("68 " + _le(TXT_CH_BEST), "push        %s" % _imm(TXT_CH_BEST))
+    a.raw("57", "push        edi")
     a.raw("8D 84 24 " + _le(CH_BUF + 0x10), "lea         eax,[esp+%08Xh]" % (CH_BUF + 0x10))
     a.raw("50", "push        eax")
     a.call("tune_printf")
@@ -5936,7 +6821,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call(STR_DTOR)
     a.jmp_short("ch_build_best")
     a.label("ch_build_no_best")
-    a.raw("68 " + _le(TXT_CH_BEST_NONE), "push        %s" % _imm(TXT_CH_BEST_NONE))
+    a.raw("FF 74 24 7C", "push        dword ptr [esp+7Ch]")
     a.raw("8D 84 24 " + _le(CH_BUF + 4), "lea         eax,[esp+%08Xh]" % (CH_BUF + 4))
     a.raw("50", "push        eax")
     a.call("tune_printf")
@@ -5945,6 +6830,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     ch_label(CH_Y_LINES[3], CH_BUF)
     a.label("ch_build_lines_done")
     a.raw("81 C4 " + _le(CH_FRAME), "add         esp,%s" % _imm(CH_FRAME))
+    a.raw("C3", "ret")
     a.label("ch_build_title")
     a.raw("B8 " + _le(TXT_CH_TITLE), "mov         eax,%s" % _imm(TXT_CH_TITLE))
     a.call("tune_title")
@@ -5976,6 +6862,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("jne", "tune_out")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     for item, label in ((CH_ITEM_RANDOM, "ch_update_random"), (CH_ITEM_DAILY, "ch_update_daily"),
+                        (CH_ITEM_LIST, "ch_update_list"), (CH_ITEM_SAVE, "ch_update_save"),
                         (CH_ITEM_NEXT, "ch_update_go"), (CH_ITEM_BACK, "ch_update_back")):
         a.raw("83 F8 %02X" % item, "cmp         eax,%s" % _imm(item))
         a.jcc_near("je", label)
@@ -5994,6 +6881,18 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("85 DB", "test        ebx,ebx")
     a.jcc_near("je", "tune_out")
     a.call("ch_draw")
+    a.call("chl_find")
+    ch_page(PAGE_CH)
+    a.jmp("tune_out")
+    a.label("ch_update_list")                      # the list page, its newest entry drawn
+    t_store(CHL_TOP, 0)
+    t_store(CHL_SEL, 0)
+    a.call("chl_load")
+    ch_page(PAGE_CHL)
+    a.jmp("tune_out")
+    a.label("ch_update_save")
+    a.call("ch_save")
+    a.call("play_toggle")
     ch_page(PAGE_CH)
     a.jmp("tune_out")
     a.label("ch_update_go")
@@ -6516,6 +7415,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("je", "main_update")
     a.raw("83 F8 %02X" % PAGE_CH, "cmp         eax,%s" % _imm(PAGE_CH))
     a.jcc_near("je", "ch_update")
+    a.raw("83 F8 %02X" % PAGE_CHL, "cmp         eax,%s" % _imm(PAGE_CHL))
+    a.jcc_near("je", "chl_update")
     a.raw("83 F8 %02X" % PAGE_MODE, "cmp         eax,%s" % _imm(PAGE_MODE))
     a.jcc_near("je", "mode_update")
     a.raw("83 F8 %02X" % PAGE_CHAMP, "cmp         eax,%s" % _imm(PAGE_CHAMP))
@@ -6838,6 +7739,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     # name in the slot and "menu back" leaves it as it was; both return to the page of own
     # presets. Typing is left to the game.
     a.label("result_update")
+    a.raw("83 B9 40 01 00 00 0F", "cmp         dword ptr [ecx+00000140h],0Fh")
+    a.jcc_near("je", "chres_update")
     a.raw("83 B9 40 01 00 00 %02X" % PAGE_NAME, "cmp         dword ptr [ecx+00000140h],%s" % _imm(PAGE_NAME))
     a.jcc_near("jne", RESULT_UPDATE)
     a.raw("53", "push        ebx")
@@ -6847,6 +7750,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B F1", "mov         esi,ecx")
     a.call("tune_base")
     t_mov("ebx", GP_POINTER)
+    a.raw("83 BB %s %02X" % (_le(OWN_FLAG), OWN_FLAG_SEED), "cmp         dword ptr [ebx+%08Xh],%s" % (OWN_FLAG, _imm(OWN_FLAG_SEED)))
+    a.jcc_near("je", "seed_update")
     a.raw("83 BB %s 01" % _le(OWN_FLAG), "cmp         dword ptr [ebx+%08Xh],1" % OWN_FLAG)
     a.jcc_near("jne", "name_confirm_check")
     t_lea("eax", STR_MENU_BACK)
@@ -7282,36 +8187,32 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
 
-    # ... a challenge run (ebp = tune_T, inside the pushad above): only a daily one that beats
-    # the best time of the day is kept, as data\Phantom\daily-<day>.mhk2, its time in DAILY_ENTRY.
+    # ... a challenge run (ebp = tune_T, inside the pushad above): a run faster than the
+    # challenge's best time (or its first) becomes its phantom (ch_phantom_fmt) and CH_BEST; the
+    # daily challenge of today also keeps it in DAILY_ENTRY, a saved one in the list file.
     a.label("ch_promote")
     disp = tdisp(CH_NEWBEST)
     a.raw("C7 85 %s 00 00 00 00" % _le(disp), "mov         dword ptr [ebp+%08Xh],0" % disp)
-    t_mem("8B", 0, CH_DAY, "mov         eax,dword ptr %s")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_near("je", "phantom_promote_done")
     t_mov("ebx", GP_POINTER)
     a.raw("8D B3 " + _le(PHANTOM_RUN), "lea         esi,[ebx+%08Xh]" % PHANTOM_RUN)
-    a.raw("81 BB %s %s" % (_le(DAILY_ENTRY), _le(DAILY_MAGIC)),
-          "cmp         dword ptr [ebx+%08Xh],%s" % (DAILY_ENTRY, _imm(DAILY_MAGIC)))
-    a.jcc_short("jne", "ch_promote_save")
-    a.raw("3B 83 " + _le(DAILY_ENTRY + 4), "cmp         eax,dword ptr [ebx+%08Xh]" % (DAILY_ENTRY + 4))
-    a.jcc_short("jne", "ch_promote_save")
+    t_mem("8B", 0, CH_BEST, "mov         eax,dword ptr %s")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "ch_promote_save")
     a.raw("D9 46 58", "fld         dword ptr [esi+58h]")
-    a.raw("D8 9B " + _le(DAILY_ENTRY + 8), "fcomp       dword ptr [ebx+%08Xh]" % (DAILY_ENTRY + 8))
+    t_mem("D8", 3, CH_BEST, "fcomp       dword ptr %s")
     a.raw("DF E0", "fnstsw      ax")
     a.raw("F6 C4 01", "test        ah,1")
-    a.jcc_near("je", "phantom_promote_done")        # not faster than the best of the day
+    a.jcc_near("je", "phantom_promote_done")        # not faster than the best time
     a.label("ch_promote_save")
     a.raw("83 EC 40", "sub         esp,40h")
-    t_mem("FF", 6, CH_DAY, "push        dword ptr %s")
-    t_lea("eax", "ch_daily_fmt")
+    a.call("ch_phantom_fmt")
     a.raw("50", "push        eax")
+    a.raw("51", "push        ecx")
     a.raw("8D 44 24 08", "lea         eax,[esp+8]")
     a.raw("50", "push        eax")
     t_call_import(IMP_WSPRINTF)
     a.raw("83 C4 0C", "add         esp,0Ch")
-    a.raw("6A 00", "push        0")                       # replace the file of the day
+    a.raw("6A 00", "push        0")                       # replace the file
     a.raw("8D 44 24 04", "lea         eax,[esp+4]")
     a.raw("50", "push        eax")
     t_lea("eax", STR_NEW_PHANTOM)
@@ -7320,13 +8221,25 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("83 C4 40", "add         esp,40h")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_near("je", "phantom_promote_done")
+    a.raw("8B 46 58", "mov         eax,dword ptr [esi+58h]")
+    t_mem("89", 0, CH_BEST, "mov         dword ptr %s,eax")
+    a.raw("C7 85 %s 01 00 00 00" % _le(tdisp(CH_NEWBEST)), "mov         dword ptr [ebp+%08Xh],1" % tdisp(CH_NEWBEST))
+    t_mem("8B", 0, CH_DAY, "mov         eax,dword ptr %s")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "ch_promote_list")
+    a.call("ch_today")
+    t_mem("3B", 0, CH_DAY, "cmp         eax,dword ptr %s")
+    a.jcc_short("jne", "ch_promote_list")            # an earlier day's challenge: not the best of today
     a.raw("C7 83 %s %s" % (_le(DAILY_ENTRY), _le(DAILY_MAGIC)),
           "mov         dword ptr [ebx+%08Xh],%s" % (DAILY_ENTRY, _imm(DAILY_MAGIC)))
-    t_mem("8B", 0, CH_DAY, "mov         eax,dword ptr %s")
     a.raw("89 83 " + _le(DAILY_ENTRY + 4), "mov         dword ptr [ebx+%08Xh],eax" % (DAILY_ENTRY + 4))
     a.raw("8B 46 58", "mov         eax,dword ptr [esi+58h]")
     a.raw("89 83 " + _le(DAILY_ENTRY + 8), "mov         dword ptr [ebx+%08Xh],eax" % (DAILY_ENTRY + 8))
-    a.raw("C7 85 %s 01 00 00 00" % _le(tdisp(CH_NEWBEST)), "mov         dword ptr [ebp+%08Xh],1" % tdisp(CH_NEWBEST))
+    a.label("ch_promote_list")
+    disp = tdisp(CH_SAVED)
+    a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
+    a.jcc_near("jl", "phantom_promote_done")
+    a.call("chl_set_best")
     a.jmp("phantom_promote_done")
 
     # A name was typed for a new time trial highscore (in place of the call that
@@ -7573,6 +8486,14 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.data(struct.pack("<f", -0.5), "float -0.5")
     a.label("ch_no_file")
     a.data(b"\0", "empty string: the ghost of a random challenge")
+    a.label("chl_file")
+    a.data(STR_CHL_FILE.encode() + b"\0", "the list of saved challenges")
+    a.label("ch_chal_fmt")
+    a.data(STR_CHAL_FMT.encode() + b"\0", "the phantom of a saved random challenge")
+    a.label("ch_chal_cur")
+    a.data(STR_CHAL_CUR.encode() + b"\0", "the phantom of the random challenge drawn last")
+    a.label("chl_delete_file")
+    a.data(b"DeleteFileA\0", "DeleteFileA")
     a.label("ch_daily_fmt")
     a.data(STR_DAILY_FMT.encode() + b"\0", "the phantom of the day: " + STR_DAILY_FMT.replace("\\", "\\\\"))
     a.label("ch_milli")

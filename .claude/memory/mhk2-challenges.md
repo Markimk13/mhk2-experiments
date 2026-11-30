@@ -415,3 +415,44 @@ stretch from them at the draw.
     11-27 (Insel, set 24) has a lap of 52.8 s now instead of 65.3 s, so about 0.77 with the can.
   - **Test**: `challenge_flow.py --random --draws 60` presses *Zufall* 60 more times and compares
     each draw, set and medals with Python; it needs at least one draw that skipped a set.
+
+## Saved challenges (user, 2026-11-30; patch 1.12, second of three features)
+
+User: "save/delete challenges (both random and daily) that they can be played again later. also
+load a challenge by seed ... infinitely much ... save it for the current random one in case it's
+saved at the end ... a list to select/scroll ... details of the selected challenge at bottom".
+Row text agreed: "Insel, 1185 m ab 12 %, 180 km/h" (top speed, no gold time); a daily row has its
+date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_update`,
+`chres_update`; test `challenge_saved.py`, 45 checks; `challenge_flow.py` daily 48, random 42):
+
+- **Best time for every challenge**: `CH_BEST` (CH_DATA+90h, 0 none) replaces the DAILY_ENTRY
+  reads on the page, the result lines, the HUD best and the pause page. `chl_find` (after every
+  draw) sets `CH_SAVED` (+94h, entry or -1) and CH_BEST from the list file, today's daily from
+  DAILY_ENTRY. `ch_promote` copies a faster run to `ch_phantom_fmt`'s file (daily-<day>,
+  chal-<seed> when saved, else chal-current), writes DAILY_ENTRY only for today's daily (an old
+  saved daily must not overwrite today's best) and the list entry (`chl_set_best`). The ghost
+  hooks load that file only when CH_BEST != 0.
+- **List file** `data\Phantom\challenges.dat`, 32 bytes, oldest first: day, seed (CH_SEED0, so a
+  daily entry stores its derived seed), best, track, metres, start %, km/h (`tune_top`), char.
+  Opened per use with OPEN_ALWAYS (creates an empty file). Delete shifts later entries,
+  SetEndOfFile (imported, 0x5951E0), DeleteFileA via GetProcAddress for random phantoms.
+- **Page 22h items since 1.12**: 0 Zufall, 1 Täglich, 2 Gespeicherte (y 140, x -220/0/220),
+  3 Speichern (button; label "Gespeichert" once saved; empty label before a draw, so item numbers
+  never change), 4 Weiter (y 480, x -150/150), 5 Zurück. Item x = MenuItem+24h, set after the
+  buttons (`item_float`); hit-testing and the » « markers follow it.
+- **Page 23h (list)**: rows 0..5 (y 96 + 26k, scale 0.6), 6 Spielen, 7 Löschen, 8 Seed eingeben
+  (y 510), 9 Zurück (550), then "n von m" (252), the challenge lines via `ch_lines` with
+  `CH_LINES_DY` = 30, the title. CHL_TOP/SEL/COUNT/PREV at CH_DATA+98h..A4h. A row that gets the
+  selection (keys or mouse) runs `chl_load` (arm + draw + chl_find) and rebuilds the page. Scroll:
+  `tune_pressed` sees "menu down"/"menu up" *before* Menu::Navigate (test builds' NAV_SEEN rule);
+  down on row 5 with more entries / up on row 0 with top > 0 move CHL_TOP. Up on row 0 at the top
+  wraps to Zurück (game's Navigate). Known cosmetic: the » « markers of a scaled row sit as if
+  the text were full size (the right one reaches the logo).
+- **Seed entry**: list item 8 opens the name page 13h with OWN_FLAG = 2 (page_build clears it, so
+  set it after SetPage) and an empty field; `result_update` sends flag 2 to `seed_update`: "Weiter"
+  parses the digits (`ch_parse`, others skipped), CH_DAY = 0, arm, draw, chl_find, page 22h;
+  back or an empty field -> page 23h.
+- **Result list 0Fh**: item 1 ("Phantom Kart übertragen") says Speichern/Gespeichert
+  (`ch_save_text` from `ch_list`); `result_update` catches page 0Fh first (`chres_update`).
+  Test: overlay menu +148h = 1 and MENU_INJ select (the patch reads it through tune_pressed).
+- `.mod200` grew to 40 KB (0xA000).
