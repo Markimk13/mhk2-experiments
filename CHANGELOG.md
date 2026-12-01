@@ -27,6 +27,9 @@ versions stay.
   → [Stats and achievements](docs/stats.md)
 - Menu: *Statistik → Erfolge* lists 35 achievements, for example *Meister 250 cc*, *500 km/h*,
   *Eine Woche* and *Formel 1*. Select one to see how to earn it and how far you are.
+- Menu: after each race, the result shows a line with that race: your top speed, your average
+  speed and your crashes. A race with computer karts adds your power-ups and hits.
+  → [Stats and achievements](docs/stats.md#after-a-race)
 - Achievements: 8 of them are for power-up hits, for example *Jeder kriegt was* (hit every other
   kart in one race) and *Entkommen* (a *Lenkrakete* explodes next to you and misses). A line at
   the bottom left of the race shows a new achievement.
@@ -70,6 +73,8 @@ versions stay.
 - `settings.dat`: the stats are at offset 0x7D0 (50 cc, track 9), with the marker `STA2`. The
   stats page is menu page 24h, the achievements 25h. The patch section `.mod200` grew to 44 KB.
   → [How it works](docs/how-it-works.md#stats-and-achievements)
+- Result overlay: the line with the race comes from a hook at 0x4233B5, the common end of
+  page 0Eh. It is not shown in duels and two-player races. → [How it works](docs/how-it-works.md#stats-and-achievements)
 - Power-ups: the patch notes who fired each power-up and hooks the five places where one hits a
   kart. → [How it works](docs/how-it-works.md#stats-and-achievements)
 

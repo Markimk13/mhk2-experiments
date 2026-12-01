@@ -16,6 +16,8 @@ Steps (pictures in <out dir>):
 4. The trophy page of a championship won in 150 cc: "Meister 150 cc" and its label.
 5. The stats page shows the numbers.
 6. Power-up hits (see powerups()): who fired what, "Scharfschütze", "Täuschung", "Entkommen", a hit on the player.
+Steps 2 and 3 also check the result overlay's line with the race (top speed, average, crashes;
+power-ups in the race with computer karts).
 """
 import os
 import re
@@ -36,6 +38,30 @@ P, check, press, i32, f32 = F.P, F.check, F.press, F.i32, F.f32
 ST = P.ST
 ACH = P.ACH
 
+
+
+def race_line(g, out, picture, race):
+    """The result overlay's line with this race (1.12): top speed, average and crashes from the
+    patch's RT_* counters; power-ups only in a race with computer karts."""
+    for _ in range(40):
+        if g.overlay_state() == 0x0E:
+            break
+        time.sleep(0.25)
+    time.sleep(1.0)
+    texts = F.overlay_texts(g)
+    g.shot(os.path.join(out, picture))
+    plain = [re.sub(r"<[^>]*>", "", t) for t in texts]
+    line = next((t for t in plain if t.startswith("Spitze:")), None)
+    top = round(f32(g, P.RT_TOP) * 3.6)
+    t = f32(g, P.RT_TIME)
+    avg = round(f32(g, P.RT_DIST) / t * 3.6) if t else 0
+    want = "Spitze: %d km/h, Schnitt: %d km/h, Unfälle: %d" % (top, avg, i32(g, P.RT_N_CRASH))
+    if race:
+        want += "Power-ups: %d eingesetzt, %d Treffer, %d-mal getroffen" % (
+            i32(g, P.RT_N_USED), i32(g, P.RT_N_GIVEN), i32(g, P.RT_N_HIT))
+    check("result overlay: the line of this race (%s)" % want, line is not None
+          and line.replace("<br>", "") == want and ("Power-ups" in line) == race and top > 0,
+          "%r" % plain)
 
 def items(g):
     return [(t, y, re.sub(r"<[^>]*>", "", s)) for t, y, s in C.items(g)]
@@ -162,6 +188,7 @@ def run(g, out):
     check("'Fehlerfrei' exactly when the race had no crash (crashes %d)" % note_crashes, has(g, "clean") == (not crashed))
     check("a mean speed with its track (Ägypten, %.0f km/h)" % (st_f(g, "avg") * 3.6),
           st_i(g, "avg_track") == 3 and st_f(g, "avg") > 10)
+    race_line(g, out, "4b_result_tt.png", False)
     g.kill()
 
     # 3. a championship race of the tuning class: Formel 1, Tempo 200 %, won
@@ -185,6 +212,7 @@ def run(g, out):
     check("'Formel 1' and 'Tempo 200 %'", has(g, "f1") and has(g, "tempo200"))
     check("the preset's bit", g.u32(g.gp + ST["preset_bits"]) >> P.PRESET_F1 & 1 == 1)
     check("'Alle Vorlagen': 1 of %d presets (1.12)" % len(P.PRESETS_OWN), st_i(g, "presets_n") == 1, "%d" % st_i(g, "presets_n"))
+    race_line(g, out, "4c_result_race.png", True)
     g.kill()
 
     # 4. the trophy page of a championship won in 150 cc

@@ -278,6 +278,13 @@ and 7700 bytes of data in a new section, `.mod200`.
   [[race + 48h] + 0] (0 = first), the same table that fn 0x437A90 reads. A race of at least
   10 s gives a mean speed. A win checks *Tempo* (GameParameters + 2E6Ch with the marker `STDG`),
   the race's flags and, in the tuning class, `tune_match`.
+- **The line after a race.** `st_frame` also keeps this race of player 1: crashes, top speed,
+  power-ups used, hits given and taken (`RT_N_CRASH` and the next four dwords at 0x8851E0). A new race
+  clears them. `rs_line` replaces the first two instructions at 0x4233B5, where every result
+  overlay (page 0Eh) ends before its title. It adds a label with texts 117 (time trial: top
+  speed, average, crashes) or 118 (with the power-ups) at y 375. In a challenge the label is at y 380
+  after gold, else 430. Race modes 2 and 3 (duel, two players) get no label. The average is
+  the race's distance / race time × 3.6.
 - **Challenges.** `ch_promote` calls `st_challenge` at each challenge finish: the medal of the
   run's time, the daily streak and the days with gold (only the daily challenge of today).
 - **Championships.** The trophy page (1Bh) counts a win when kart 0 is first in GameParameters +

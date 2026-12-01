@@ -41,7 +41,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x884D04..0x884FFF | test builds' slots (.data tail) |
 | 0x885080..0x88509F | held arrow keys (1.12): REP_FIRE, REP_INJ (tests), REP_T (4 floats), REP_COUNT |
 | 0x8850A0 | CONF_KIND: what the question page 26h asks (1.12, issue #22) |
-| 0x885100..0x8851DF | challenge block CH_DATA (1.12: +90h..+ACh saved challenges, +B0h..+DCh stats runtime RT_*, ST_POP_*) |
+| 0x885100..0x8851FF | challenge block CH_DATA (1.12: +90h..+ACh saved challenges, +B0h..+DCh stats runtime RT_*, ST_POP_*, +E0h..+F0h this race for the result line RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT) |
 | 0x885200..0x88521F | update check |
 | 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit, +0Ch laps per kart, +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
 | 0x885404 | hide_faces counter (tests) |
@@ -147,6 +147,23 @@ achievement for each item"; names from the user: the Moorhuhn wiki's German name
   happen with the player standing on the grid (the rocket flies along the path past it).
 - User additions (2026-11-30): highest average speed with its track; achievements for items, a
   race without wall hits, without using / being hit by items; win with Formel 1 or every preset.
+
+## The line after a race (user 2026-12-01: "after a race, is there some place to show an interesting part of the stats like Unfälle, max/avg speed, powerups", then "yes" to one line on the result overlay)
+
+- **Counters**: `st_frame` keeps this race in RT_N_CRASH, RT_TOP (units/s), RT_N_USED, and
+  `pu_hit` RT_N_GIVEN / RT_N_HIT (`rt_inc` next to each `st_inc`); the new-race reset clears
+  them with the other RT_*. Average = RT_DIST / RT_TIME (racing state only) x 3.6.
+- **Hook** `rs_line` at 0x4233B5 (`push ebx / lea ecx,[esp+764h]`, the common end of the result
+  overlay 0Eh before its title; the stock laps, the 2P / duel loop and `ch_result_ch` all reach
+  it). Modes 2 / 3 (duel, two players) skip it. Text 117 (time trial: Spitze, Schnitt, Unfälle)
+  or 118 (+ `<br>` Power-ups: n eingesetzt, n Treffer, n-mal getroffen), names in TXT_GROUP
+  orange, scale 0.6, buffer 200h. y: 375 below *Gesamt* (310); challenge 380 after gold (best
+  at 320), else 430 (best at 370 below a two-line medal text). The first y (360 / 370 /
+  420) left only about 20 units to the line above on the screenshots; 10 more on all.
+- **Tests**: `stats_test.py` steps 2 and 3 (`race_line`: text equals the RT_* counters; power-ups
+  only with mode != 0), `challenge_flow.py` (line in the challenge, no power-ups). The rocket and
+  Glibberkugel checks of `stats_test.py` part 6 fail now and then (real flights; 2 of 6 runs on
+  2026-12-01, with and without this change).
 
 ## Challenges in the stats: best run only (user, 2026-11-30: "the herausforderungen stats should only count the best run of each seed, not all")
 

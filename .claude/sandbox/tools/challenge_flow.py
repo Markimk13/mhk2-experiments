@@ -366,6 +366,9 @@ def run(g, out, daily):
           and not any("Runde" in t or "Gesamt" in t for t in texts), "%r, run %.2f s" % (texts, run_time))
     check("result overlay: 'Goldmedaille!' (the shortened stretch is far below gold)",
           any(t.endswith("Goldmedaille!</color>") for t in texts), repr(texts))
+    line = [t for t in texts if "Spitze:" in t]
+    check("result overlay: the line of the race below (top speed, average, crashes; no power-ups)",
+          len(line) == 1 and "Power-ups" not in line[0] and "Unfälle:" in line[0], repr(texts))
     check("a medal: the driver cheers (car state 3: winner.anm, 'RACE_finish')", state == 3, "state %s" % state)
     st = struct.unpack("<5I", g.read(g.gp + P.ST["ch"], 20))                 # ch, gold, silver, bronze, none (1.12)
     check("stats: one challenge, one gold medal, the achievement 'Gold!'", st == (1, 1, 0, 0, 0)

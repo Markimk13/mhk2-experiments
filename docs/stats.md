@@ -75,6 +75,21 @@ and for a number like *1000 km* how far you are.
 "Win a race" means first place in a race against computer karts: a single race or a race of a
 championship.
 
+## After a race
+
+The result after each race shows one more line with that race:
+
+| Value | What it shows |
+| --- | --- |
+| *Spitze* (top speed) | Your highest speed in this race |
+| *Schnitt* (average) | Your average speed from the start to the finish |
+| *Unfälle* (crashes) | Your crashes in this race, counted as on the page *Statistik* |
+| *Power-ups* | The power-ups that you used, your hits and how often a power-up hit you. Only in races with computer karts. |
+
+A challenge shows the line below your best time. Duels and races with two players do not show it.
+
+![the line after a race](../screenshots/24-race-line.png)
+
 ## The popup
 
 When you earn an achievement in a race, the line *Erfolg: …* (achievement) shows at the bottom

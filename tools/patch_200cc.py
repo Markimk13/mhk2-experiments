@@ -985,6 +985,16 @@ assert ST["presets_n"] + 4 <= STATS + 0xB4
 RT_LAST, RT_DIST, RT_TIME, RT_FLAGS, RT_HELD, RT_ANIM, RT_STATE, ST_POP_CUR, ST_POP_T, RT_CAR, RT_FREE, RT_TROPHY = (
     CH_DATA + 0xB0 + 4 * k for k in range(12))
 assert RT_TROPHY + 4 <= CH_DATA + 0x100
+# This race of player 1, for the line on the result overlay (user 2026-12-01): crashes, top speed
+# (units/s), power-ups fired, hits given, hits taken. Cleared with the other RT_* at a new race.
+RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT = (CH_DATA + 0xE0 + 4 * k for k in range(5))
+assert RT_N_HIT + 4 <= CH_DATA + 0x100
+# The line: below "Gesamt" (y 310), or below a challenge's lines (the best time at up to 370);
+# a time trial (mode 0) without power-ups. The overlay's common end (0x4233B5, the title) is
+# reached by every race; duel and two players (modes 2, 3) have their own layout and no line.
+RS_HOOK, RS_ORIG, RS_BACK = 0x004233B5, "53 8D 8C 24 64 07 00 00", 0x004233BD
+RS_Y, RS_Y_CH, RS_Y_CH_GOLD = 375, 430, 380      # a gold medal's result has one line less (no next medal)
+TXT_RS_TT, TXT_RS_RACE = 117, 118
 # Power-up hits (1.12): who fired what. PU_TAB holds the power-ups the player fired (and the
 # computer karts' rockets): object, type, race clock and place of the shot, flags. The five
 # places where a power-up hits a kart look the object up there.
@@ -1377,6 +1387,7 @@ TEXTS = {
         "chl_seed_prompt": "Gib den Seed einer Herausforderung ein:", "chl_count": "%d von %d",
         "ch_best_any": "Deine Bestzeit: %s", "ch_best_any_none": "Noch keine Zeit",
         "ch_draw_seed": "Strecke: %s, %d m ab %d %%<br>Fahrer: %s, Seed %u",
+        "rs": ("Spitze:", "Schnitt:", "Unfälle:", "Power-ups:", "%d eingesetzt, %d Treffer, %d-mal getroffen"),
         "st_popup": "Erfolg:", "st_button": "Statistik", "st_title": "Statistik", "ach_title": "Erfolge",
         "st_ach": "Erfolge: %d von %d", "st_none": "noch keiner",
         "st_names": (("Rennzeit", "Gefahrene Strecke", "Höchstgeschwindigkeit", "Bester Schnitt", "Rennen", "Siege"),
@@ -1494,6 +1505,7 @@ TEXTS = {
         "chl_seed_prompt": "Type the seed of a challenge:", "chl_count": "%d of %d",
         "ch_best_any": "Your best time: %s", "ch_best_any_none": "No time yet",
         "ch_draw_seed": "Track: %s, %d m from %d %%<br>Driver: %s, seed %u",
+        "rs": ("Top speed:", "Average:", "Crashes:", "Power-ups:", "%d used, %d hits, hit %d times"),
         "st_popup": "Achievement:", "st_button": "Stats", "st_title": "Stats", "ach_title": "Achievements",
         "st_ach": "Achievements: %d of %d", "st_none": "none yet",
         "st_names": (("Race time", "Distance driven", "Top speed", "Best average", "Races", "Wins"),
@@ -1662,6 +1674,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CHL_SEED_TITLE, title % t["chl_seed_title"]), (TXT_CHL_SEED_PROMPT, t["chl_seed_prompt"]),
         (TXT_CHL_COUNT, "<scale 0.5>%s</scale>" % t["chl_count"]),
         (TXT_ST_POPUP, "<scale 0.75><color 255 210 60 255>%s</color> %%s</scale>" % t["st_popup"]),
+        (TXT_RS_TT, "<scale 0.6>%s %%d km/h, %s %%d km/h, %s %%d</scale>" % tuple(TXT_GROUP % n for n in t["rs"][:3])),
+        (TXT_RS_RACE, "<scale 0.6>%s %%d km/h, %s %%d km/h, %s %%d<br>%s %s</scale>" % (
+            tuple(TXT_GROUP % n for n in t["rs"][:4]) + (t["rs"][4],))),
         (TXT_ACH_ROW, "<color %s>%s</color>"),
         (TXT_ST_BUTTON, t["st_button"]), (TXT_ST_TITLE, title % t["st_title"]), (TXT_ACH_TITLE, title % t["ach_title"]),
         (TXT_ST_ACH, t["st_ach"]), (TXT_ST_NONE, t["st_none"]),
@@ -1744,6 +1759,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert all(len(longest[n] % (tags[0], "99:99:99", tags[1])) < 0x100 for n in (TXT_CH_BEST, TXT_CH_R_BEST, TXT_CH_BEST_ANY))
     assert len(longest[TXT_CHL_ROW_DAILY] % (tags[0], 31, 12, "x" * 0x1F, 9999, 100, 9999, tags[1])) < 0x100
     assert len(t["ach"]) == len(ACHIEVEMENTS)
+    assert all(len(longest[n] % ((-2147483648,) * k)) < 0x200 for n, k in ((TXT_RS_TT, 3), (TXT_RS_RACE, 6)))
     big = 99999999
     assert len(longest[TXT_ST_L1] % ((big,) * 5 + ("x" * 0x1F,) + (big,) * 3)) < ST_TEXT_BUF
     assert all(len(longest[n] % ((big,) * k)) < ST_TEXT_BUF for n, k in ((TXT_ST_L2, 9), (TXT_ST_L3, 6)))
@@ -5604,6 +5620,67 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("ch_result_lines")
     a.jmp(CH_RESULT_END)
 
+    # The result overlay's common end (esi = menu), in place of its first two instructions: a
+    # line with this race of player 1 (TXT_RS_*: top speed, average, crashes; with computer karts
+    # also the power-ups). Frame: +0 the text, +100h top speed, +104h average (km/h).
+    a.label("rs_line")
+    a.raw("60", "pushad")
+    a.call("tune_base")
+    t_mov("ebx", GP_POINTER)
+    a.raw("8B 43 1C", "mov         eax,dword ptr [ebx+1Ch]")             # the race mode
+    a.raw("83 F8 02", "cmp         eax,2")
+    a.jcc_near("je", "rs_line_done")
+    a.raw("83 F8 03", "cmp         eax,3")
+    a.jcc_near("je", "rs_line_done")
+    a.raw("81 EC 08 02 00 00", "sub         esp,208h")
+    t_mem("D9", 0, RT_TOP, "fld         dword ptr %s")
+    fc("fmul", "kmh")
+    a.raw("DB 9C 24 00 02 00 00", "fistp       dword ptr [esp+00000200h]")
+    a.raw("C7 84 24 04 02 00 00 00 00 00 00", "mov         dword ptr [esp+00000204h],0")
+    disp = tdisp(RT_TIME)
+    a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
+    a.jcc_short("je", "rs_line_text")                                     # no time: average 0
+    t_mem("D9", 0, RT_DIST, "fld         dword ptr %s")
+    t_mem("D8", 6, RT_TIME, "fdiv        dword ptr %s")
+    fc("fmul", "kmh")
+    a.raw("DB 9C 24 04 02 00 00", "fistp       dword ptr [esp+00000204h]")
+    a.label("rs_line_text")
+    a.raw("BA " + _le(TXT_RS_TT), "mov         edx,%s" % _imm(TXT_RS_TT))
+    a.raw("83 7B 1C 00", "cmp         dword ptr [ebx+1Ch],0")
+    a.jcc_short("je", "rs_line_tt")                                       # a time trial
+    a.raw("BA " + _le(TXT_RS_RACE), "mov         edx,%s" % _imm(TXT_RS_RACE))
+    a.label("rs_line_tt")
+    for f in (RT_N_HIT, RT_N_GIVEN, RT_N_USED, RT_N_CRASH):
+        t_mem("FF", 6, f, "push        dword ptr %s")
+    a.raw("FF B4 24 14 02 00 00", "push        dword ptr [esp+00000214h]")   # the average
+    a.raw("FF B4 24 14 02 00 00", "push        dword ptr [esp+00000214h]")   # the top speed
+    a.raw("52", "push        edx")
+    a.raw("8D 44 24 1C", "lea         eax,[esp+1Ch]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 20", "add         esp,20h")
+    a.raw("BF " + _le(RS_Y), "mov         edi,%s" % _imm(RS_Y))
+    t_active()
+    a.jcc_short("je", "rs_line_y")
+    a.raw("BF " + _le(RS_Y_CH), "mov         edi,%s" % _imm(RS_Y_CH))
+    a.raw("D9 83 " + _le(PHANTOM_RUN + 0x58), "fld         dword ptr [ebx+%08Xh]" % (PHANTOM_RUN + 0x58))
+    t_mem("D8", 3, CH_MEDALS, "fcomp       dword ptr %s")
+    fpu_flags(0x41)
+    a.jcc_short("je", "rs_line_y")                                        # slower than gold
+    a.raw("BF " + _le(RS_Y_CH_GOLD), "mov         edi,%s" % _imm(RS_Y_CH_GOLD))
+    a.label("rs_line_y")
+    a.raw("57", "push        edi")
+    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_LABEL)
+    a.raw("81 C4 08 02 00 00", "add         esp,208h")
+    a.label("rs_line_done")
+    a.raw("61", "popad")
+    a.raw("53", "push        ebx")                                               # displaced
+    a.raw("8D 8C 24 64 07 00 00", "lea         ecx,[esp+00000764h]")
+    a.jmp(RS_BACK)
+
     # The result list (page 0Fh, after the game added its three buttons; ebx = 0): in a
     # challenge no highscore table, but the result lines again and the challenge's title. Then
     # the page's end (0x424658: "Rennen wiederholen" selected, ebp = -1).
@@ -7032,6 +7109,9 @@ def build_payload(base, factors, pulls, known=None, version=None):
     def st_inc(name):                    # inc dword ptr [ebx+ST[name]] (ebx = GameParameters)
         a.raw("FF 83 " + _le(ST[name]), "inc         dword ptr [ebx+%08Xh]" % ST[name])
 
+    def rt_inc(target):                  # inc dword ptr [ebp+disp] (ebp = tune_T)
+        t_mem("FF", 0, target, "inc         dword ptr %s")
+
     def st_unlock_id(key):
         a.raw("B8 " + _le(ACH[key]), "mov         eax,%s" % _imm(ACH[key]))
         a.call("st_unlock")
@@ -7123,7 +7203,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("st_frame_new")                               # a new race, or a restart
     t_mem("89", 7, RT_CAR, "mov         dword ptr %s,edi")
     a.raw("33 C0", "xor         eax,eax")
-    for f in (RT_DIST, RT_TIME, RT_FLAGS, RT_ANIM, RT_STATE, RT_TROPHY):
+    for f in (RT_DIST, RT_TIME, RT_FLAGS, RT_ANIM, RT_STATE, RT_TROPHY, RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT):
         t_mem("89", 0, f, "mov         dword ptr %s,eax")
     t_store(RT_HELD, 0xFFFFFFFF)
     t_mem("D9", 2, RT_LAST, "fst         dword ptr %s")
@@ -7154,6 +7234,11 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_short("jne", "st_frame_top")                    # not above the top speed
     a.raw("D9 93 " + _le(ST["top"]), "fst         dword ptr [ebx+%08Xh]" % ST["top"])
     a.label("st_frame_top")
+    t_mem("D8", 2, RT_TOP, "fcom        dword ptr %s")       # ... and of this race
+    fpu_flags(0x41)
+    a.jcc_short("jne", "st_frame_rtop")
+    t_mem("D9", 2, RT_TOP, "fst         dword ptr %s")
+    a.label("st_frame_rtop")
     a.raw("D8 C9", "fmul        st,st(1)")                # metres, step
     a.raw("D9 C0", "fld         st(0)")
     t_mem("D8", 0, RT_DIST, "fadd        dword ptr %s")
@@ -7179,6 +7264,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("83 F9 15", "cmp         ecx,15h")
     a.jcc_short("je", "st_frame_nocrash")
     st_inc("crashes")
+    rt_inc(RT_N_CRASH)
     disp = tdisp(RT_FLAGS)
     a.raw("83 8D %s %02X" % (_le(disp), RT_CRASH), "or          dword ptr [ebp+%08Xh],%s" % (disp, _imm(RT_CRASH)))
     a.label("st_frame_nocrash")
@@ -7189,6 +7275,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("83 F9 %02X" % CAR_ANIM_RESPAWN, "cmp         ecx,%s" % _imm(CAR_ANIM_RESPAWN))
     a.jcc_short("je", "st_frame_noreset")
     st_inc("crashes")
+    rt_inc(RT_N_CRASH)
     disp = tdisp(RT_FLAGS)
     a.raw("83 8D %s %02X" % (_le(disp), RT_CRASH), "or          dword ptr [ebp+%08Xh],%s" % (disp, _imm(RT_CRASH)))
     a.call("pu_reset")
@@ -7207,6 +7294,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("jns", "st_frame_nouse")
     st_inc("used")
+    rt_inc(RT_N_USED)
     disp = tdisp(RT_FLAGS)
     a.raw("83 8D %s %02X" % (_le(disp), RT_USED), "or          dword ptr [ebp+%08Xh],%s" % (disp, _imm(RT_USED)))
     a.label("st_frame_nouse")
@@ -7822,6 +7910,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("85 FF", "test        edi,edi")
     a.jcc_near("jne", "pu_hit_done")
     st_inc("hits")
+    rt_inc(RT_N_HIT)
     disp = tdisp(RT_FLAGS)
     a.raw("83 8D %s %02X" % (_le(disp), RT_HIT), "or          dword ptr [ebp+%08Xh],%s" % (disp, _imm(RT_HIT)))
     a.jmp("pu_hit_done")
@@ -7838,6 +7927,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("39 77 04", "cmp         dword ptr [edi+4],esi")
     a.jcc_near("jne", "pu_hit_pop")
     st_inc("hits_given")
+    rt_inc(RT_N_GIVEN)
     t_mem("89", 6, RT_LAST_TYPE, "mov         dword ptr %s,esi")
     t_mov("ecx", CAR_MANAGER)
     a.raw("D9 41 20", "fld         dword ptr [ecx+20h]")
@@ -11151,6 +11241,7 @@ def site_patches(labels):
     jump(CH_LAPNUM_HOOK, "8B 54 8E 20 42", "ch_lapnum", "challenge: metres left instead of the lap (number)")
     call(CH_GHOSTCHAR_HOOK, CH_GHOSTCHAR_ORIG, "ch_ghostchar", "challenge: the phantom drives the challenge's character")
     jump(CH_RESULT_HOOK, CH_RESULT_ORIG, "ch_result", "challenge: the result overlay shows the time and the best of the day")
+    jump(RS_HOOK, RS_ORIG, "rs_line", "result overlay: a line with this race (top speed, average, crashes, power-ups)")
     jump(CH_LIST_HOOK, CH_LIST_ORIG, "ch_list", "challenge: the result list without the highscore table")
     jump(CH_HUDBEST_HOOK, CH_HUDBEST_ORIG, "ch_hudbest", "challenge: the HUD's best time is the best of the day")
     jump(CH_MAP_HOOK, "C7 44 01 F4 C0 C0 C0 FF", "ch_mapcol", "challenge: the stretch in colour on the minimap")
