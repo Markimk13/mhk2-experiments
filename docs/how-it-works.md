@@ -180,9 +180,11 @@ and 7700 bytes of data in a new section, `.mod200`.
   1 challenge, 2 delete slot, 3 overwrite slot) and open it. Item 0 is *Ja, …*, item 1
   *Abbrechen* (selected). Then come the challenge's lines or the slot and its values, and the
   question as the title. *Abbrechen* and *menu back* return with the asking button selected.
-- **Row colours.** For each row with a best time, the list page draws the row's seed
-  (`ch_draw` only computes) and wraps the row in the tag of its medal (`ch_tags`). After the
-  rows, it draws the challenge that was drawn before once more.
+- **Best-time column.** For each row with a best time, the list page draws the row's seed
+  (`ch_draw` only computes) and takes the tag of its medal (`ch_tags`). After the rows, it draws
+  the challenge that was drawn before once more. The rows are right-aligned (`<halign right>`,
+  right edge at x 590); each best time is a label behind all other items (text 119,
+  `<halign left>` at x 622), so the item numbers stay.
 - **List page** (menu page 23h). Items 0 to 5 are the rows (buttons, or empty labels behind the
   last entry), 6 *Spielen*, 7 *Löschen*, 8 *Seed eingeben*, 9 *Zurück*. A row that gets the
   selection draws its challenge, and the page is built again with that challenge's lines. The

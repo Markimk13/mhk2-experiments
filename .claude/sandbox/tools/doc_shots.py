@@ -8,7 +8,7 @@ layout with a long explanation, e.g. escape or presets).
 
 <build dir>: a patcher output. The tool makes a test build of it (prep_class5.py) in a free game
 folder, puts the build's text-20.csv there, writes a list of saved challenges (some with best
-times, so their rows have medal colours) and restores the fixtures before and after.
+times, so their best-time column has medal colours) and restores the fixtures before and after.
 
 Pictures in <out dir>: 21-stats.png, 22-achievements.png, 20-challenge-saved.png (the names of
 the files in screenshots/). The stats block is written into the running game; the game's own

@@ -485,8 +485,14 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   open the source page with the asking button selected (list page: also CHL_PREV, so
   chl_update does not reload). Texts 114..116. Tests: `challenge_saved.py` step 5,
   `classtest.py tuneown`.
-- **Rows in their medal's colour (user 2026-12-01).** `chl_build` draws each visible row's seed
-  with a best time (`ch_draw` only computes; a daily entry stores its derived seed), takes
-  `ch_tags` of the best, and after the rows draws CH_SEED0 from before again (only while a
-  challenge is armed). TXT_CHL_ROW / _DAILY got `%s` before and after the row text, inside the
-  `<marker>`s. The selected row stays the menu's orange; the colour shows on the others.
+- **Best-time column in the medal's colour (user 2026-12-01).** `chl_build` draws each visible
+  row's seed with a best time (`ch_draw` only computes; a daily entry stores its derived seed),
+  takes `ch_tags` of the best, and after the rows draws CH_SEED0 from before again (only while a
+  challenge is armed). First the whole row had the colour (TXT_CHL_ROW with tags); the user then
+  wanted "only a part of it ... a 2nd column showing only your best time in that color", and
+  "make left side right-aligned", "overlap with logo is ok here". Now: rows `<halign right>`
+  (item x CHL_X_ROWS -210, right edge 590), per row best time / tags in the frame from
+  CHL_F_BEST (+180h), and after `ch_lines` one label per row with a best time (text 119
+  TXT_CHL_TIME `<halign left>`, x CHL_X_TIME 622; behind all items, so item numbers and tests
+  stay). The selected row's « needs the gap: at x 605 it nearly touched the time. Checked de /
+  en with `doc_shots.py`; `challenge_saved.py` reads the labels (`time_labels`).

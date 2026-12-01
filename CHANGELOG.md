@@ -20,8 +20,8 @@ versions stay.
 - Challenges: *Seed eingeben* (enter seed) draws the random challenge of a seed. The challenge
   page shows the seed of a random challenge, so friends can drive the same one.
 - Challenges: a random challenge has a best time and a phantom too, until you draw the next one.
-- Challenges: in *Gespeicherte*, a challenge with a medal has the colour of that medal: gold,
-  silver or bronze. → [Challenges](docs/challenges.md#saved-challenges)
+- Challenges: *Gespeicherte* shows your best time beside each challenge, in the colour of its
+  medal: gold, silver or bronze. → [Challenges](docs/challenges.md#saved-challenges)
 - Menu: *Bestzeiten → Statistik* (stats) shows your race time, distance, top speed, best average,
   wins, mean place, championships, medals, daily streak, power-ups, your hits and crashes.
   → [Stats and achievements](docs/stats.md)

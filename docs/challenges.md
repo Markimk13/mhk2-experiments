@@ -116,8 +116,8 @@ Press *Gespeicherte* (saved ones) on the challenge page to see them. The newest 
 3. Press *Spielen* (play) to start the race.
 
 Each row shows the track, the length of the stretch, where it starts and the top speed. A daily
-challenge has its date in front, for example *28.11.*. A row with a medal has the colour of that
-medal: gold, silver or bronze.
+challenge has its date in front, for example *28.11.*. Your best time stands to the right of
+the row, in the colour of its medal: gold, silver or bronze.
 
 | Button | What it does |
 | --- | --- |

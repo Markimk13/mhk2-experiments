@@ -564,6 +564,11 @@ CHL_Y_COUNT = 252
 CHL_LINES_DY = 30
 CHL_Y_BUTTONS, CHL_Y_BACK = 510, 550
 CHL_X_BUTTONS = (-230.0, 0.0, 230.0)          # Spielen, Löschen, Seed eingeben
+# the rows' best times (user 2026-12-01: only the time in its medal's colour, not the whole row):
+# a second column of labels (<halign left>: left edge at CHL_X_TIME); the rows <halign right>, right
+# edge at 800 + CHL_X_ROWS (user: "make left side right-aligned"; a long first row may reach the logo)
+CHL_X_ROWS, CHL_X_TIME = -210.0, 622.0
+TXT_CHL_TIME = 119
 CHL_ITEM_PLAY, CHL_ITEM_DELETE, CHL_ITEM_SEED, CHL_ITEM_BACK = range(CHL_ROWS, CHL_ROWS + 4)
 CH_X_TOP = (-220.0, 0.0, 220.0)               # Zufall, Täglich, Gespeicherte
 # The question before a delete or an overwrite (issue #22): page 26h, built for CONF_KIND. Item 0
@@ -1664,9 +1669,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CH_LIST, t["ch_list"]), (TXT_CHL_TITLE, title % t["chl_title"]),
         # <marker>: the menu puts its » « there for the selected row (fn 0x411300), so they take the
         # row's scale (without the tag it adds them around the text, at full size)
-        # the row in the colour of its best time's medal (two %s around it: ch_tags)
-        (TXT_CHL_ROW, "<scale 0.6><marker> %%s%s%%s <marker></scale>" % t["chl_row"]),
-        (TXT_CHL_ROW_DAILY, "<scale 0.6><marker> %%s%%02d.%%02d. %s%%s <marker></scale>" % t["chl_row"]),
+        (TXT_CHL_ROW, "<halign right><scale 0.6><marker> %s <marker></scale></halign>" % t["chl_row"]),
+        (TXT_CHL_ROW_DAILY, "<halign right><scale 0.6><marker> %%02d.%%02d. %s <marker></scale></halign>" % t["chl_row"]),
+        # the row's best time in the colour of its medal (ch_tags around it), the second column
+        (TXT_CHL_TIME, "<halign left><scale 0.6>%s%s%s</scale></halign>"),
     ] + [(TXT_CONF_TITLE0 + k, title % q) for k, q in enumerate(t["conf"])] + [
         (TXT_CONF_DELETE, t["conf_delete"]), (TXT_CONF_OVERWRITE, t["conf_overwrite"]),
         (TXT_CONF_CANCEL, t["conf_cancel"]),
@@ -1758,7 +1764,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
     tags = ("<color %s>" % max(CH_MEDAL_COLORS, key=len), "</color>")      # ch_tags around a best time
     assert len(longest[TXT_CH_P_DAILY] % ((31, 12, 30000) + (tags[0], "99:99:99", tags[1]))) < 0x100
     assert all(len(longest[n] % (tags[0], "99:99:99", tags[1])) < 0x100 for n in (TXT_CH_BEST, TXT_CH_R_BEST, TXT_CH_BEST_ANY))
-    assert len(longest[TXT_CHL_ROW_DAILY] % (tags[0], 31, 12, "x" * 0x1F, 9999, 100, 9999, tags[1])) < 0x100
+    assert len(longest[TXT_CHL_ROW_DAILY] % (31, 12, "x" * 0x1F, 9999, 100, 9999)) < 0x100
+    assert len(longest[TXT_CHL_TIME] % (tags[0], "99:99:99", tags[1])) < 0x100
     assert len(t["ach"]) == len(ACHIEVEMENTS)
     assert all(len(longest[n] % ((-2147483648,) * k)) < 0x200 for n, k in ((TXT_RS_TT, 3), (TXT_RS_RACE, 6)))
     big = 99999999
@@ -6570,10 +6577,13 @@ def build_payload(base, factors, pulls, known=None, version=None):
     # entry), "Spielen", "Löschen", "Seed eingeben", "Zurück", then "n von m", the lines of the
     # challenge drawn (the selected one) and the title. Frame: +0 a std::string, +20h an entry,
     # +40h the handle, +44h the number of entries, +48h the seed drawn before, +4Ch / +50h the
-    # row's colour tags, +80h the text. A row with a best time is in its medal's colour: its seed
-    # is drawn for the medal times (ch_draw only computes), and the challenge drawn before is
-    # drawn again after the rows.
-    CHL_FRAME = 0x180
+    # row's colour tags, +80h the text, from CHL_F_BEST per row its best time (0: none), opening
+    # and closing tag. A row's best time is a label of the second column (after all other items,
+    # so the item numbers stay) in its medal's colour: the row's seed is drawn for the medal times
+    # (ch_draw only computes), and the challenge drawn before is drawn again after the rows.
+    CHL_F_BEST = 0x180
+    CHL_F_OPEN, CHL_F_CLOSE = CHL_F_BEST + 4 * CHL_ROWS, CHL_F_BEST + 8 * CHL_ROWS
+    CHL_FRAME = CHL_F_BEST + 12 * CHL_ROWS
     a.label("chl_build")
     a.raw("60", "pushad")
     a.raw("8B F1", "mov         esi,ecx")
@@ -6622,35 +6632,35 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("89 44 24 4C", "mov         dword ptr [esp+4Ch],eax")
     a.raw("89 54 24 50", "mov         dword ptr [esp+50h],edx")
     a.label("chl_build_text")
+    for src, dst in ((0x28, CHL_F_BEST), (0x4C, CHL_F_OPEN), (0x50, CHL_F_CLOSE)):   # best time, tags
+        a.raw("8B 44 24 %02X" % src, "mov         eax,dword ptr [esp+%s]" % _imm(src))
+        a.raw("89 84 BC " + _le(dst), "mov         dword ptr [esp+edi*4+%08Xh],eax" % dst)   # ... of the row
     a.raw("8B 44 24 2C", "mov         eax,dword ptr [esp+2Ch]")            # the track
     a.raw("05 " + _le(TXT_TRACK0), "add         eax,%s" % _imm(TXT_TRACK0))
     a.raw("8B D4", "mov         edx,esp")
     a.call("ch_text")
-    a.raw("FF 74 24 50", "push        dword ptr [esp+50h]")                # the closing tag
-    a.raw("FF 74 24 3C", "push        dword ptr [esp+3Ch]")                # km/h
-    a.raw("FF 74 24 3C", "push        dword ptr [esp+3Ch]")                # start in percent
-    a.raw("FF 74 24 3C", "push        dword ptr [esp+3Ch]")                # metres
+    a.raw("FF 74 24 38", "push        dword ptr [esp+38h]")                # km/h
+    a.raw("FF 74 24 38", "push        dword ptr [esp+38h]")                # start in percent
+    a.raw("FF 74 24 38", "push        dword ptr [esp+38h]")                # metres
     a.raw("50", "push        eax")                                        # the track
-    a.raw("8B 44 24 34", "mov         eax,dword ptr [esp+34h]")            # the day
+    a.raw("8B 44 24 30", "mov         eax,dword ptr [esp+30h]")            # the day
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "chl_build_random")
     a.call("ch_date")
     a.raw("51", "push        ecx")                                        # month
     a.raw("50", "push        eax")                                        # day of the month
-    a.raw("FF 74 24 68", "push        dword ptr [esp+68h]")                # the opening tag
     a.raw("68 " + _le(TXT_CHL_ROW_DAILY), "push        %s" % _imm(TXT_CHL_ROW_DAILY))
-    a.raw("8D 84 24 A4 00 00 00", "lea         eax,[esp+000000A4h]")
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 28", "add         esp,28h")
-    a.jmp_short("chl_build_add")
-    a.label("chl_build_random")
-    a.raw("FF 74 24 60", "push        dword ptr [esp+60h]")                # the opening tag
-    a.raw("68 " + _le(TXT_CHL_ROW), "push        %s" % _imm(TXT_CHL_ROW))
     a.raw("8D 84 24 9C 00 00 00", "lea         eax,[esp+0000009Ch]")
     a.raw("50", "push        eax")
     a.call("tune_printf")
     a.raw("83 C4 20", "add         esp,20h")
+    a.jmp_short("chl_build_add")
+    a.label("chl_build_random")
+    a.raw("68 " + _le(TXT_CHL_ROW), "push        %s" % _imm(TXT_CHL_ROW))
+    a.raw("8D 84 24 94 00 00 00", "lea         eax,[esp+00000094h]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 18", "add         esp,18h")
     a.label("chl_build_add")
     a.raw("8B CC", "mov         ecx,esp")
     a.call(STR_DTOR)
@@ -6663,6 +6673,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call(ADD_BUTTON)
     a.jmp_short("chl_build_next")
     a.label("chl_build_empty")                                           # no entry: an empty label
+    a.raw("C7 84 BC %s 00 00 00 00" % _le(CHL_F_BEST), "mov         dword ptr [esp+edi*4+%08Xh],0" % CHL_F_BEST)
     a.raw("6B C7 %02X" % CHL_Y_ROW_STEP, "imul        eax,edi,%s" % _imm(CHL_Y_ROW_STEP))
     a.raw("83 C0 %02X" % CHL_Y_ROW0, "add         eax,%s" % _imm(CHL_Y_ROW0))
     a.raw("50", "push        eax")
@@ -6693,6 +6704,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
     for k, x in enumerate(CHL_X_BUTTONS):
         item_float(CHL_ITEM_PLAY + k, 0x24, x)
+    for k in range(CHL_ROWS):
+        item_float(k, 0x24, CHL_X_ROWS)
     a.raw("83 7C 24 44 00", "cmp         dword ptr [esp+44h],0")
     a.jcc_short("jne", "chl_build_have")
     a.raw("68 " + _le(TXT_CHL_EMPTY), "push        %s" % _imm(TXT_CHL_EMPTY))   # no entry at all
@@ -6721,10 +6734,47 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B CE", "mov         ecx,esi")
     a.call(ADD_LABEL)
     t_active()
-    a.jcc_short("je", "chl_build_select")
+    a.jcc_short("je", "chl_build_times")
     t_store(CH_LINES_DY, CHL_LINES_DY)
     a.call("ch_lines")
     t_store(CH_LINES_DY, 0)
+    a.label("chl_build_times")                         # the second column: the rows' best times
+    a.raw("33 FF", "xor         edi,edi")
+    a.label("chl_build_time")
+    a.raw("8B 84 BC " + _le(CHL_F_BEST), "mov         eax,dword ptr [esp+edi*4+%08Xh]" % CHL_F_BEST)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_near("je", "chl_build_time_next")
+    a.raw("50", "push        eax")
+    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(TIME_TEXT)
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call(STR_CSTR)
+    a.raw("FF B4 BC " + _le(CHL_F_CLOSE), "push        dword ptr [esp+edi*4+%08Xh]" % CHL_F_CLOSE)
+    a.raw("50", "push        eax")
+    a.raw("FF B4 BC " + _le(CHL_F_OPEN + 8), "push        dword ptr [esp+edi*4+%08Xh]" % (CHL_F_OPEN + 8))
+    a.raw("68 " + _le(TXT_CHL_TIME), "push        %s" % _imm(TXT_CHL_TIME))
+    a.raw("8D 84 24 90 00 00 00", "lea         eax,[esp+00000090h]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 14", "add         esp,14h")
+    a.raw("8B CC", "mov         ecx,esp")
+    a.call(STR_DTOR)
+    a.raw("6B C7 %02X" % CHL_Y_ROW_STEP, "imul        eax,edi,%s" % _imm(CHL_Y_ROW_STEP))
+    a.raw("83 C0 %02X" % CHL_Y_ROW0, "add         eax,%s" % _imm(CHL_Y_ROW0))
+    a.raw("50", "push        eax")
+    a.raw("8D 84 24 84 00 00 00", "lea         eax,[esp+00000084h]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_LABEL)
+    bits = struct.unpack("<I", struct.pack("<f", CHL_X_TIME))[0]
+    a.raw("B8 " + _le(bits), "mov         eax,%s" % _imm(bits))
+    a.call("st_last_x")
+    a.label("chl_build_time_next")
+    a.raw("47", "inc         edi")
+    a.raw("83 FF %02X" % CHL_ROWS, "cmp         edi,%s" % _imm(CHL_ROWS))
+    a.jcc_near("jb", "chl_build_time")
     a.label("chl_build_select")
     t_mem("8B", 0, CHL_SEL, "mov         eax,dword ptr %s")
     t_mem("2B", 0, CHL_TOP, "sub         eax,dword ptr %s")

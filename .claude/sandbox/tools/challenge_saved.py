@@ -73,6 +73,12 @@ def raw_rows(g):
     return [C.O.read_str(g.h, begin + k * 0x54 + 8) for k in range(P.CHL_ROWS)]
 
 
+def time_labels(g):
+    """The second column: (colour tag, time) of each best-time label (<halign left>)."""
+    return [(re.search(r"<color [0-9 ]+>", s).group(0) if "<color" in s else "", re.search(r"\d\d:\d\d:\d\d", s).group(0))
+            for _, _, s in C.items(g) if s.startswith("<halign left>")]
+
+
 def row_texts(g):
     return [t for _, _, t in items(g)[:P.CHL_ROWS]]
 
@@ -162,13 +168,14 @@ def run(g, out):
     medals = P.challenge_medals(seeds[0])
     want = next((c for c, m in zip(P.CH_MEDAL_COLORS, medals) if 12.34 <= m), None)
     raw = raw_rows(g)
-    check("the row with a best time is in its medal's colour (%s), the others plain" % want,
-          want is not None and ("<color %s>" % want) in raw[5] and not any("<color" in s for s in raw[:5]), repr(raw))
+    check("the row with a best time: its time 00:12:34 in its medal's colour (%s) in the second column, "
+          "the rows plain" % want, want is not None and time_labels(g) == [("<color %s>" % want, "00:12:34")]
+          and not any("<color" in s for s in raw), repr((raw, time_labels(g))))
     nav(g, "up")
     g.shot(os.path.join(out, "4a_colour.png"))
     raw = raw_rows(g)
     check("up: entry 7 drawn (the coloured row was drawn for its medals, then the selected one again)",
-          g.u32(P.CHL_SEL) == 7 and g.u32(P.CH_SEED0) == seeds[1] and ("<color %s>" % want) in raw[5]
+          g.u32(P.CHL_SEL) == 7 and g.u32(P.CH_SEED0) == seeds[1] and time_labels(g) == [("<color %s>" % want, "00:12:34")]
           and abs(f32(g, P.CH_BEST)) < 1e-9 and F.settings_of(g)["track"] == P.challenge_draw(seeds[1])[0],
           "sel %d seed %d best %.2f" % (g.u32(P.CHL_SEL), g.u32(P.CH_SEED0), f32(g, P.CH_BEST)))
     nav(g, "down")
