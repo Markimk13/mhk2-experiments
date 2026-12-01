@@ -131,6 +131,9 @@ the row, in the colour of its medal: gold, silver or bronze.
 example *Seed 532718*. Give this number to a friend. Your friend presses *Gespeicherte → Seed
 eingeben* and types it. Then you both drive the same challenge.
 
+A seed gives the same challenge in every later version of the patch. The field takes only
+digits.
+
 ## Good to know
 
 - The phantom files of earlier days stay in `data\Phantom`. You can delete them, unless you

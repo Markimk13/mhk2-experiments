@@ -479,8 +479,31 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   there are 10"). `challenge_saved.py` step 5b deletes a middle entry this way.
 - **Seed entry**: list item 8 opens the name page 13h with OWN_FLAG = 2 (page_build clears it, so
   set it after SetPage) and an empty field; `result_update` sends flag 2 to `seed_update`: "Weiter"
-  parses the digits (`ch_parse`, others skipped), CH_DAY = 0, arm, draw, chl_find, page 22h;
-  back or an empty field -> page 23h.
+  parses the text (`ch_parse`), CH_DAY = 0, CH_VER, arm, draw, chl_find, page 22h; back or an
+  empty field -> page 23h; no seed -> the field emptied, the page stays. Since 2026-12-01 (user:
+  "the seed input also allows letters, but they are ignored") the field takes only digits: the
+  game tests each typed character with strchr(allowed, c) at 0x421DA7 (allowed = 0x597650,
+  letters, digits, äöüÄÖÜß-.!; the field keeps at most 15 characters); the patch retargets that
+  call to `name_char`, which answers "digit" itself while OWN_FLAG = 2.
+- **Draw versions (user 2026-12-01: "freeze the sets and add a draw version").** Before, the
+  64 sets came from a generator run at build time (`random.Random(35)`, filtered by
+  `tune_limit` and `top_speed`), so any change of TUNE_ROWS, LIMIT_POINTS, the top speed fit or
+  a 9th tuning value changed every seed; a 9th track (% 9) would have changed the track of 8 of
+  9 seeds. Now `CH_SETS_V1` is a literal table and version 1 freezes the order of the xorshift
+  numbers, % 8 tracks with CH_PATHS, % 7 characters, CH_METRES_*, CH_LEN_*, CH_SETS_V1 and
+  CH_PAIR_OUT (the medal tables CH_PACE_* stay free: they move only medal times).
+  `CH_DRAW_VERSION` = 1; `CH_VER` (CH_DATA+ACh) = the version of the challenge drawn (Zufall /
+  Täglich: the newest; seed entry: from the text; list: from the entry). List entries keep the
+  version in bits 8..15 of "char" (`CHL_VER_SHIFT`; 0 in older entries = 1); `chl_find`
+  compares it too. Seed text (`challenge_parse_seed` / `challenge_seed_text`): up to 10 digits
+  (leading zeros skipped) = version 1, so every old seed stays; longer = version + the seed in
+  10 digits (20000012345 = v2, seed 12345); above 2^32 - 1 or unknown version = no seed.
+  **For a version 2:** ch_draw branches on CH_VER and keeps the v1 code; chl_build must set
+  CH_VER per row before its medal draw and restore it; the challenge page, pause page and list
+  rows must show the long form for v >= 2 (today they print %u of CH_SEED0); the phantom name
+  chal-<seed>.mhk2 needs the version for v >= 2. Check: `draw_snapshot.py check` (draws and
+  medals of 4920 seeds against `work\chdraw\snapshot.json`, written before the freeze; draws
+  must never change).
 - **Result list 0Fh**: item 1 ("Phantom Kart übertragen") says Speichern/Gespeichert
   (`ch_save_text` from `ch_list`); `result_update` catches page 0Fh first (`chres_update`).
   Test: overlay menu +148h = 1 and MENU_INJ select (the patch reads it through tune_pressed).

@@ -72,12 +72,19 @@ versions stay.
   *Weiter* and *Zurück*.
 - Menu: the patch's buttons click like the game's own when you select them. Before, they made
   no sound.
+- Challenges: a seed keeps its challenge in all later versions of the patch, also when new
+  tuning values or tracks come. Your saved challenges keep theirs too.
+  → [Challenges](docs/challenges.md#saved-challenges)
+- Challenges: *Seed eingeben* takes only digits. A number that is no seed empties the field.
 
 ### For developers
 
 - `settings.dat`: the marker `NOUP` at offset 0x2DA0 switches the update check off. The check
   runs in its own thread and uses the game's WinINet imports.
   → [How it works](docs/how-it-works.md#update-check)
+- Challenges: the draw has a version (now 1). The 64 tuning sets are a fixed table in the
+  patcher. `challenges.dat` keeps the version in bits 8 to 15 of the character field.
+  → [How it works](docs/how-it-works.md#challenges)
 - Challenges: the saved challenges are in `data\Phantom\challenges.dat`, 32 bytes each. The list
   is menu page 23h. The question before *Löschen* and before *Speichern* on a filled slot is
   page 26h.

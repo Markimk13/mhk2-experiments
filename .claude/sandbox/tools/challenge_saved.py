@@ -21,7 +21,10 @@ Steps (pictures in <out dir>):
    first (page 26h, issue #22): "Abbrechen" keeps the entry, "Ja, löschen" removes it and the
    phantom of a random one. Enter on a row only selects "Spielen", so "Löschen" is one step
    to the right with that entry still selected: a middle entry is deleted that way.
-6. "Seed eingeben": the name page takes a seed; "Weiter" draws that random challenge.
+6. "Seed eingeben": the name page takes a seed, only digits (name_char, called through the test
+   build's call slot); "Weiter" draws that random challenge. The long form (version + 10 digits)
+   of version 1 draws the same; a number above 2^32 - 1 or an unknown version empties the field.
+   Every saved entry carries the draw version in bits 8..15 of its "char" field.
 7. "Zurück" leads to the challenge page with "Gespeicherte" selected.
 """
 import os
@@ -57,6 +60,15 @@ def entries():
     return [struct.unpack_from("<IIfiiiii", d, k) for k in range(0, len(d) - len(d) % 32, 32)]
 
 
+def name_char_va(build):
+    """The address of name_char in the build: 20 bytes before its jump to strchr (listing.txt
+    of build_check.sh)."""
+    for line in open(os.path.join(build, "listing.txt")):
+        if line[10:].split() == ["jne", "%08X" % P.STRCHR]:
+            return int(line[:8], 16) - 20
+    raise SystemExit("no name_char in %s (build it with build_check.sh)" % os.path.join(build, "listing.txt"))
+
+
 def nav(g, key):
     g.write(NAV_INJ + 4 * ("up", "down").index(key), struct.pack("<f", 1.0))
     time.sleep(0.8)
@@ -84,7 +96,7 @@ def row_texts(g):
     return [t for _, _, t in items(g)[:P.CHL_ROWS]]
 
 
-def run(g, out):
+def run(g, out, build):
     g.page(P.PAGE_MODE)
     time.sleep(0.5)
     press(g, P.MODE_ITEM_CH)
@@ -121,9 +133,11 @@ def run(g, out):
     track, start, share, char, values = P.challenge_draw(seeds[0])
     e = ent[0]
     check("an entry: track, metres, start in percent, km/h, driver", e[3:6] == (track, round(share * P.CH_PATHS[track]),
-          round(start * 100)) and e[7] == char and abs(e[6] - P.top_kmh(values, char)) <= 1,
+          round(start * 100)) and e[7] & 0xFF == char and abs(e[6] - P.top_kmh(values, char)) <= 1,
           "%r, python %r %d %d %d %d" % (e, track, round(share * P.CH_PATHS[track]), round(start * 100),
                                          P.top_kmh(values, char), char))
+    check("every entry carries draw version %d" % P.CH_DRAW_VERSION,
+          all(x[7] >> P.CHL_VER_SHIFT == P.CH_DRAW_VERSION for x in ent), repr([x[7] for x in ent]))
     # a best time for the oldest random entry, as a race would have written it
     p = os.path.join(T.PH, "challenges.dat")
     d = bytearray(open(p, "rb").read())
@@ -264,20 +278,38 @@ def run(g, out):
           and g.u32(g.gp + P.OWN_FLAG) == P.OWN_FLAG_SEED, "page %02X" % g.menu_state())
     F.show(g, "seed entry")
     g.shot(os.path.join(out, "5_seed.png"))
-    raw = b"12345"
-    m = g.menu
-    s = bytearray(0x1C)
-    s[0:4] = g.read(m + 0x17C, 4)
-    s[4:4 + len(raw)] = raw
-    struct.pack_into("<II", s, 0x14, len(raw), 15)
-    g.write(m + 0x17C, bytes(s))
-    g.write(m + 0x174, struct.pack("<i", len(raw)))
-    press(g, 0, wait=1.0)
+    name_char = name_char_va(build)
+    allowed = 0x00597650                                  # the game's own allowed characters
+    took = {c: g.r.call(name_char, args=(allowed, ord(c))) != 0 for c in "0159a/:Z-"}
+    check("the seed field takes only digits", took == {c: c.isdigit() for c in took}, repr(took))
+    g.write(g.gp + P.OWN_FLAG, struct.pack("<I", 0))
+    took = {c: g.r.call(name_char, args=(allowed, ord(c))) != 0 for c in "0a-/"}
+    check("... a name takes the game's characters", took == {"0": True, "a": True, "-": True, "/": False}, repr(took))
+    g.write(g.gp + P.OWN_FLAG, struct.pack("<I", P.OWN_FLAG_SEED))
+
+    def type_seed(raw):
+        m = g.menu
+        s = bytearray(0x1C)
+        s[0:4] = g.read(m + 0x17C, 4)
+        s[4:4 + len(raw)] = raw
+        struct.pack_into("<II", s, 0x14, len(raw), 15)
+        g.write(m + 0x17C, bytes(s))
+        g.write(m + 0x174, struct.pack("<i", len(raw)))
+        press(g, 0, wait=1.0)
+
+    for raw in (b"4294967296", b"20000000001"):
+        type_seed(raw)
+        check("'%s' is no seed: still the name page, the field empty" % raw.decode(),
+              g.menu_state() == P.PAGE_NAME and g.u32(g.menu + 0x190) == 0
+              and P.challenge_parse_seed(raw.decode()) is None,
+              "page %02X length %d" % (g.menu_state(), g.u32(g.menu + 0x190)))
+    type_seed(b"10000012345")                             # the long form of version 1
     track, start, share, char, values = P.challenge_draw(12345)
-    check("'Weiter': the challenge page with the random challenge of seed 12345",
+    check("'Weiter': the challenge page with the random challenge of seed 12345, version 1",
           g.menu_state() == P.PAGE_CH and g.u32(P.CH_SEED0) == 12345 and g.u32(P.CH_DAY) == 0
+          and g.u32(P.CH_VER) == 1
           and F.settings_of(g)["track"] == track and abs(f32(g, P.CH_START) - start) < 1e-6,
-          "page %02X seed %d" % (g.menu_state(), g.u32(P.CH_SEED0)))
+          "page %02X seed %d version %d" % (g.menu_state(), g.u32(P.CH_SEED0), g.u32(P.CH_VER)))
     check("... not saved, 'Speichern' offered", i32(g, P.CH_SAVED) == -1 and items(g)[P.CH_ITEM_SAVE][2] == "Speichern")
     # 7. back from the list page
     press(g, P.CH_ITEM_LIST, wait=1.0)
@@ -298,7 +330,7 @@ def main():
     T.restore()
     g = G.Game(exe)
     try:
-        run(g, out)
+        run(g, out, build)
     finally:
         g.kill()
         time.sleep(1.0)

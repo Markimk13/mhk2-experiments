@@ -345,30 +345,14 @@ def tune_limit(values):
 
 
 def challenge_sets():
-    """The CH_SET_COUNT sets of tuning values a challenge picks from: random values on each row's
-    grid (gravity in CH_GRAVITY), kept when the tuning page would call them "Am Limit" or "Hart
-    am Limit" (a challenge, but drivable) and when they are at least as fast as 150 cc with every
-    driver (CH_MIN_TOP_PRESET). Fixed by the seed of the generator."""
-    import random
-    rnd = random.Random(35)
-    floor = dict(TUNE_PRESETS)[CH_MIN_TOP_PRESET]
-    floor = [top_speed(floor, c) for c in range(len(TOP_CHARS))]
-    sets = []
-    while len(sets) < CH_SET_COUNT:
-        vals = []
-        for k, (lo, hi, step, _) in enumerate(TUNE_ROWS[:PRESET_VALUES]):
-            if k == PRESET_VALUES - 1:
-                lo, hi = CH_GRAVITY
-            vals.append(rnd.randrange(lo, hi + 1, step))
-        if (tune_limit(vals)[0] >= 1 and tuple(vals) not in sets
-                and all(top_speed(vals, c) >= floor[c] for c in range(len(TOP_CHARS)))):
-            sets.append(tuple(vals))
-    return sets
+    """The CH_SET_COUNT sets of tuning values a challenge picks from (draw version 1)."""
+    return list(CH_SETS_V1)
 
 
-def challenge_draw(seed):
+def challenge_draw(seed, version=1):
     """What the game draws for a seed (mirrors ch_draw): track, start, length (share of the
-    path), character, the eight tuning values."""
+    path), character, the eight tuning values. Draw version 1 is the only one so far."""
+    assert version == 1, version
     state = seed & 0xFFFFFFFF or 1
 
     def nxt():
@@ -430,6 +414,27 @@ def challenge_ref(track, start, share, char, s):
 def _draw_set(seed):
     """The index of the tuning set a seed draws (the set of challenge_draw)."""
     return challenge_sets().index(challenge_draw(seed)[4])
+
+
+def challenge_parse_seed(text):
+    """A typed seed (mirrors ch_parse): (version, seed), or None when it is no valid seed (a
+    character other than a digit, a number above 2^32 - 1, an unknown version). Up to
+    CH_SEED_DIGITS digits (leading zeros skipped) are a seed of version 1, a longer text is the
+    version followed by the seed in CH_SEED_DIGITS digits."""
+    if not all("0" <= c <= "9" for c in text):
+        return None
+    digits = text.lstrip("0")
+    head, tail = digits[:-CH_SEED_DIGITS], digits[-CH_SEED_DIGITS:]
+    version = int(head) if head else 1
+    seed = int(tail) if tail else 0
+    if not 1 <= version <= CH_DRAW_VERSION or seed > 0xFFFFFFFF:
+        return None
+    return version, seed
+
+
+def challenge_seed_text(version, seed):
+    """The seed as the player types it (the inverse of challenge_parse_seed)."""
+    return "%d" % seed if version == 1 else "%d%0*d" % (version, CH_SEED_DIGITS, seed)
 
 
 def challenge_daily_seed(day):
@@ -551,9 +556,13 @@ CHL_SEL = CH_DATA + 0x9C       # ... the entry selected (and drawn)
 CHL_COUNT = CH_DATA + 0xA0     # ... the number of entries when the page was built
 CHL_PREV = CH_DATA + 0xA4      # ... the item selected when the page was built
 CH_LINES_DY = CH_DATA + 0xA8   # added to the y of the challenge's lines (the list page shows them lower)
-assert CH_LINES_DY + 4 <= CH_DATA + 0x100        # the update check's block follows at CH_DATA + 100h
+CH_VER = CH_DATA + 0xAC        # the draw version of the challenge drawn (CH_DRAW_VERSION)
+assert CH_VER + 4 <= CH_DATA + 0x100             # the update check's block follows at CH_DATA + 100h
 CHL_ENTRY = 0x20
 CHL_FIELDS = ("day", "seed", "best", "track", "metres", "start", "kmh", "char")   # dwords; day 0 = random, best a float
+# "char" holds the draw version in its bits 8..15 (since 1.12-pre, 2026-12-01); 0 there, as in
+# the entries saved before, is version 1.
+CHL_VER_SHIFT = 8
 STR_CHL_FILE = "data\\Phantom\\challenges.dat"
 STR_CHAL_FMT = "data\\Phantom\\chal-%u.mhk2"
 STR_CHAL_CUR = "data\\Phantom\\chal-current.mhk2"
@@ -639,11 +648,58 @@ CH_DAILY_MUL, CH_DAILY_XOR = 0x9E3779B1, 0x5EED35
 # 700"); fmix32 spreads it over all 2^32 seeds and stays a bijection, so every seed is reachable.
 CH_MIX_MUL = (0x85EBCA6B, 0xC2B2AE35)
 CH_MIX_SHIFT = (16, 13, 16)
+# Draw versions (user, 2026-12-01): a seed must give the same challenge in every later build, also
+# when tuning values, tracks or the *Am Limit* line change. Everything the draw reads is therefore
+# frozen per version: the order and ranges of the xorshift numbers (ch_draw / challenge_draw), the
+# 8 tracks and CH_PATHS, the 7 characters, CH_METRES_*, CH_LEN_*, the sets CH_SETS_V1 and the pairs
+# CH_PAIR_OUT. A change of any of them is a new draw version: the old one keeps its code and
+# tables, CH_DRAW_VERSION goes up. The medal tables (CH_PACE_*) are no part of it, they only move
+# the medal times. A saved challenge stores its version (CHL_VER_SHIFT); a typed seed carries it
+# (ch_parse): up to 10 digits are version 1, longer ones end in the 10-digit seed and begin with
+# the version, e.g. 20000012345 = version 2, seed 12345.
+CH_DRAW_VERSION = 1
+CH_SEED_DIGITS = 10             # the digits of a seed in the long form (2^32 - 1 has 10)
 CH_SET_COUNT = 64
-CH_GRAVITY = (50, 200)          # the gravity of a set stays in this range (percent)
-# A set is at least as fast as 150 cc with every driver (top_speed; user, 2026-11-27: "too boring
-# otherwise"). Before, 20 of the 64 sets were slower, down to about 45 km/h.
-CH_MIN_TOP_PRESET = "150 cc"
+# The 64 sets of draw version 1, frozen on 2026-12-01 (1.12-pre). They were drawn by a generator
+# (random.Random(35), random values on each row's grid, gravity 50..200, kept when the tuning page
+# called them "Am Limit" or "Hart am Limit" and when they were at least as fast as 150 cc with
+# every driver, user 2026-11-27: "too boring otherwise"); a change of the tuning rows, the limit
+# line or the top speed model changed every set, so the sets are a table now.
+CH_SETS_V1 = (
+    (295, 350, 175, 100, 75, 150, 300, 75), (285, 425, 75, 25, 400, 175, 425, 100),   # 0, 1
+    (260, 250, 150, 75, 125, 50, 775, 200), (335, 325, 350, 50, 150, 200, 300, 75),   # 2, 3
+    (345, 200, 75, 100, 325, 100, 725, 200), (355, 275, 250, 75, 400, 100, 525, 100),   # 4, 5
+    (315, 375, 400, 100, 300, 175, 525, 50), (260, 300, 25, 25, 400, 150, 525, 50),   # 6, 7
+    (185, 375, 50, 150, 350, 100, 250, 150), (255, 300, 100, 150, 100, 200, 350, 200),   # 8, 9
+    (275, 275, 175, 150, 325, 175, 125, 75), (305, 275, 150, 150, 300, 150, 450, 200),   # 10, 11
+    (245, 325, 175, 150, 375, 175, 200, 200), (190, 150, 50, 175, 300, 75, 150, 75),   # 12, 13
+    (270, 300, 375, 50, 175, 75, 450, 75), (300, 225, 375, 75, 175, 100, 375, 175),   # 14, 15
+    (200, 500, 75, 125, 350, 100, 625, 175), (210, 400, 375, 75, 25, 100, 700, 75),   # 16, 17
+    (210, 375, 25, 75, 175, 150, 775, 75), (355, 300, 275, 50, 375, 150, 200, 175),   # 18, 19
+    (245, 50, 225, 100, 25, 75, 100, 50), (400, 375, 200, 100, 325, 125, 725, 100),   # 20, 21
+    (325, 375, 350, 100, 75, 75, 650, 175), (295, 300, 225, 175, 275, 100, 350, 150),   # 22, 23
+    (255, 325, 275, 200, 350, 100, 775, 75), (375, 350, 175, 50, 25, 200, 300, 75),   # 24, 25
+    (385, 300, 100, 150, 100, 175, 525, 75), (255, 300, 150, 25, 100, 175, 650, 100),   # 26, 27
+    (310, 275, 50, 75, 225, 100, 600, 100), (175, 575, 125, 50, 400, 150, 475, 150),   # 28, 29
+    (165, 500, 150, 100, 100, 75, 475, 75), (280, 400, 275, 75, 100, 125, 150, 175),   # 30, 31
+    (245, 400, 100, 50, 125, 175, 150, 200), (370, 225, 50, 100, 225, 175, 325, 75),   # 32, 33
+    (250, 425, 250, 125, 250, 100, 700, 75), (375, 325, 225, 125, 250, 175, 550, 125),   # 34, 35
+    (355, 225, 150, 100, 275, 100, 300, 125), (215, 450, 300, 25, 100, 100, 775, 150),   # 36, 37
+    (230, 525, 225, 25, 350, 200, 350, 125), (320, 375, 250, 125, 225, 175, 775, 125),   # 38, 39
+    (125, 375, 50, 175, 325, 100, 150, 125), (265, 250, 50, 125, 350, 200, 450, 100),   # 40, 41
+    (325, 375, 250, 25, 150, 125, 475, 50), (230, 325, 50, 75, 150, 75, 675, 50),   # 42, 43
+    (365, 275, 325, 50, 325, 150, 800, 75), (310, 425, 100, 75, 275, 125, 425, 175),   # 44, 45
+    (180, 550, 225, 75, 50, 175, 500, 75), (235, 250, 75, 175, 325, 100, 150, 100),   # 46, 47
+    (330, 275, 150, 100, 175, 200, 175, 175), (180, 325, 150, 75, 275, 50, 650, 50),   # 48, 49
+    (280, 375, 150, 50, 300, 125, 500, 125), (260, 225, 300, 50, 125, 75, 300, 100),   # 50, 51
+    (220, 325, 125, 50, 25, 200, 525, 75), (185, 550, 175, 50, 300, 150, 450, 175),   # 52, 53
+    (255, 275, 275, 125, 300, 75, 275, 200), (285, 425, 200, 150, 375, 125, 725, 50),   # 54, 55
+    (290, 325, 100, 50, 325, 175, 375, 175), (225, 550, 175, 25, 250, 150, 700, 200),   # 56, 57
+    (220, 225, 150, 175, 200, 75, 525, 150), (255, 350, 275, 50, 225, 100, 700, 50),   # 58, 59
+    (225, 500, 300, 25, 125, 125, 150, 125), (350, 375, 375, 25, 100, 125, 500, 175),   # 60, 61
+    (260, 425, 275, 75, 100, 125, 475, 200), (260, 400, 300, 25, 225, 200, 250, 50),   # 62, 63
+)
+assert len(CH_SETS_V1) == CH_SET_COUNT and len(set(CH_SETS_V1)) == CH_SET_COUNT
 # Medals (bronze, silver, gold): a reference time for every draw, from pace tables measured in the
 # sandbox (computer karts with the learned driver at full throttle, .claude/sandbox/tools/
 # stretch_pace.py and pace_pairs.py --tables; 2026-11-28: every set on every track, 512 races with
@@ -717,7 +773,9 @@ CH_PACE_PAIR = (
      48.46, 47.62, 45.20, 34.32, 41.06, 38.32, 51.61, 41.55, 38.51, 34.35, 36.43, 38.79),
 )
 # CH_PAIR_OUT: per track the sets the draw skips (bit s = set s; pace_pairs.py OUT_SHARE, OUT_DEV).
-CH_PAIR_OUT = (0x0000000000002000, 0x000080001050A084, 0x0000000000002000, 0x0000800000402400,
+# Part of draw version 1 (frozen 2026-12-01): new pace measurements change CH_PACE_*, never this;
+# skipping other pairs is a new draw version.
+CH_PAIR_OUT =(0x0000000000002000, 0x000080001050A084, 0x0000000000002000, 0x0000800000402400,
     0x04438B8241F13744, 0x000802000040B444, 0x0000000000802400, 0x0000800000002400)
 assert len(CH_PACE_PAIR) == 8 and all(len(laps) == CH_SET_COUNT for laps in CH_PACE_PAIR)
 assert len(CH_PAIR_OUT) == 8 and all(m < (1 << CH_SET_COUNT) - 1 for m in CH_PAIR_OUT)   # a set left on each track
@@ -1169,6 +1227,7 @@ PAUSE_PAGE_DONE = 0x004146D6  # SetPage's common end (the pause pages jump there
 PAGE_BUILD_LAST = 0x00422420   # the last of the three page builders SetPage calls (result pages)
 PAGE_UPDATE_MAIN = 0x0041D400  # int Menu::UpdateMainPages(float dt): input of the main menu pages
 RESULT_UPDATE = 0x00421970     # int Menu::UpdateResultPages(float dt): result pages 0Eh..15h, the name entry among them
+STRCHR = 0x00561270            # char* strchr(const char*, int) (cdecl); the name page tests a typed character with it
 MENU_NAVIGATE = 0x004117D0     # void Menu::Navigate(float dt): mouse and up / down, sets the selected item
 ITEMS_CLEAR = 0x004077E0       # clears the menu's item list (this = menu + 130h)
 SET_TITLE = 0x00413CE0         # MenuItem* Menu::SetTitle(const char* text)
@@ -6227,7 +6286,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_call_import(IMP_CLOSEHANDLE)
     a.raw("C3", "ret")
 
-    # The challenge drawn (CH_DAY, CH_SEED0): CH_SAVED = its entry or -1, CH_BEST = its best time
+    # The challenge drawn (CH_DAY, CH_SEED0, CH_VER): CH_SAVED = its entry or -1, CH_BEST = its best time
     # (the entry's; a daily one of today: DAILY_ENTRY's) or 0. ebx = GameParameters, ebp = tune_T.
     # Clobbers eax, ecx, edx.
     a.label("chl_find")
@@ -6258,6 +6317,11 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_short("jne", "chl_find_next")
     a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")
     t_mem("3B", 0, CH_SEED0, "cmp         eax,dword ptr %s")
+    a.jcc_short("jne", "chl_find_next")
+    a.raw("0F B6 44 24 1D", "movzx       eax,byte ptr [esp+1Dh]")          # the entry's draw version
+    a.raw("83 F8 01", "cmp         eax,1")
+    a.raw("83 D0 00", "adc         eax,0")                              # 0 (saved before 1.12-pre) is 1
+    t_mem("3B", 0, CH_VER, "cmp         eax,dword ptr %s")
     a.jcc_short("jne", "chl_find_next")
     t_mem("89", 3, CH_SAVED, "mov         dword ptr %s,ebx")
     a.raw("8B 44 24 08", "mov         eax,dword ptr [esp+8]")
@@ -6316,7 +6380,9 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8D 93 " + _le(TUNE_VALUES), "lea         edx,[ebx+%08Xh]" % TUNE_VALUES)
     a.call("tune_top")
     a.raw("89 44 24 18", "mov         dword ptr [esp+18h],eax")
-    a.raw("8B 43 58", "mov         eax,dword ptr [ebx+58h]")
+    t_mem("8B", 0, CH_VER, "mov         eax,dword ptr %s")
+    a.raw("C1 E0 %02X" % CHL_VER_SHIFT, "shl         eax,%s" % _imm(CHL_VER_SHIFT))
+    a.raw("0B 43 58", "or          eax,dword ptr [ebx+58h]")          # the character and the draw version
     a.raw("89 44 24 1C", "mov         dword ptr [esp+1Ch],eax")
     a.call("chl_open")
     a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
@@ -6510,26 +6576,89 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("BA " + _le(TXT_CH_BEST_ANY_NONE), "mov         edx,%s" % _imm(TXT_CH_BEST_ANY_NONE))
     a.raw("C3", "ret")
 
-    # eax = a text: eax = the number of its digits (other characters are skipped). Clobbers ecx, edx.
+    # eax = a typed seed (challenge_parse_seed): eax = the seed, edx = its draw version, or edx = 0
+    # when the text is no seed (a character other than a digit, a number above 2^32 - 1, a version
+    # that does not exist). Leading zeros are skipped; up to CH_SEED_DIGITS digits are a seed of
+    # version 1, the digits before the last CH_SEED_DIGITS the version. Clobbers ecx.
     a.label("ch_parse")
-    a.raw("8B D0", "mov         edx,eax")
+    a.raw("56", "push        esi")
+    a.raw("53", "push        ebx")
+    a.raw("8B F0", "mov         esi,eax")
+    a.label("ch_parse_zero")
+    a.raw("80 3E 30", "cmp         byte ptr [esi],30h")
+    a.jcc_short("jne", "ch_parse_count")
+    a.raw("46", "inc         esi")
+    a.jmp_short("ch_parse_zero")
+    a.label("ch_parse_count")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("ch_parse_count_char")
+    a.raw("0F B6 04 0E", "movzx       eax,byte ptr [esi+ecx]")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "ch_parse_counted")
+    a.raw("83 E8 30", "sub         eax,30h")
+    a.raw("83 F8 09", "cmp         eax,9")
+    a.jcc_short("ja", "ch_parse_bad")
+    a.raw("41", "inc         ecx")
+    a.jmp_short("ch_parse_count_char")
+    a.label("ch_parse_counted")
+    a.raw("BB 01 00 00 00", "mov         ebx,1")
+    a.raw("83 E9 %02X" % CH_SEED_DIGITS, "sub         ecx,%s" % _imm(CH_SEED_DIGITS))
+    a.jcc_short("jle", "ch_parse_seed")
+    a.raw("83 F9 05", "cmp         ecx,5")
+    a.jcc_short("ja", "ch_parse_bad")
+    a.raw("33 DB", "xor         ebx,ebx")
+    a.label("ch_parse_version")
+    a.raw("0F B6 06", "movzx       eax,byte ptr [esi]")
+    a.raw("83 E8 30", "sub         eax,30h")
+    a.raw("6B DB 0A", "imul        ebx,ebx,0Ah")
+    a.raw("03 D8", "add         ebx,eax")
+    a.raw("46", "inc         esi")
+    a.raw("49", "dec         ecx")
+    a.jcc_short("jne", "ch_parse_version")
+    a.raw("83 FB %02X" % CH_DRAW_VERSION, "cmp         ebx,%s" % _imm(CH_DRAW_VERSION))
+    a.jcc_short("ja", "ch_parse_bad")
+    a.label("ch_parse_seed")
     a.raw("33 C0", "xor         eax,eax")
     a.label("ch_parse_char")
-    a.raw("0F B6 0A", "movzx       ecx,byte ptr [edx]")
+    a.raw("0F B6 0E", "movzx       ecx,byte ptr [esi]")
     a.raw("85 C9", "test        ecx,ecx")
     a.jcc_short("je", "ch_parse_done")
     a.raw("83 E9 30", "sub         ecx,30h")
-    a.raw("83 F9 09", "cmp         ecx,9")
-    a.jcc_short("ja", "ch_parse_next")
-    a.raw("6B C0 0A", "imul        eax,eax,0Ah")
+    a.raw("BA 0A 00 00 00", "mov         edx,0Ah")
+    a.raw("F7 E2", "mul         eax,edx")
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("jne", "ch_parse_bad")
     a.raw("03 C1", "add         eax,ecx")
-    a.label("ch_parse_next")
-    a.raw("42", "inc         edx")
+    a.jcc_short("jb", "ch_parse_bad")
+    a.raw("46", "inc         esi")
     a.jmp_short("ch_parse_char")
     a.label("ch_parse_done")
+    a.raw("8B D3", "mov         edx,ebx")
+    a.raw("5B", "pop         ebx")
+    a.raw("5E", "pop         esi")
+    a.raw("C3", "ret")
+    a.label("ch_parse_bad")
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("5B", "pop         ebx")
+    a.raw("5E", "pop         esi")
     a.raw("C3", "ret")
 
-    # Draws the entry CHL_SEL of the list page (newest first): its day, its seed, CH_SAVED and
+    # In place of the name page's strchr(allowed characters, typed character) at 0x421DA7: while
+    # the page takes a seed, only the digits; else the game's own (letters, digits, äöüÄÖÜß-.!).
+    a.label("name_char")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    t_mov("eax", GP_POINTER)
+    a.raw("5D", "pop         ebp")
+    a.raw("83 B8 %s %02X" % (_le(OWN_FLAG), OWN_FLAG_SEED), "cmp         dword ptr [eax+%08Xh],%s" % (OWN_FLAG, _imm(OWN_FLAG_SEED)))
+    a.jcc_near("jne", STRCHR)
+    a.raw("8B 44 24 08", "mov         eax,dword ptr [esp+8]")
+    a.raw("83 E8 30", "sub         eax,30h")
+    a.raw("83 F8 0A", "cmp         eax,0Ah")
+    a.raw("1B C0", "sbb         eax,eax")                     # -1: a digit (any non-zero takes it), 0: not
+    a.raw("C3", "ret")
+
+    # Draws the entry CHL_SEL of the list page (newest first): its day, its seed, its version, CH_SAVED and
     # CH_BEST. ebx = GameParameters, ebp = tune_T. Keeps all registers.
     a.label("chl_load")
     a.raw("60", "pushad")
@@ -6554,6 +6683,10 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("chl_read")
     a.raw("8B 04 24", "mov         eax,dword ptr [esp]")
     t_mem("89", 0, CH_DAY, "mov         dword ptr %s,eax")
+    a.raw("0F B6 44 24 1D", "movzx       eax,byte ptr [esp+1Dh]")          # the entry's draw version
+    a.raw("83 F8 01", "cmp         eax,1")
+    a.raw("83 D0 00", "adc         eax,0")                              # 0 (saved before 1.12-pre) is 1
+    t_mem("89", 0, CH_VER, "mov         dword ptr %s,eax")
     a.call("ch_arm")
     a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")
     a.call("ch_draw")
@@ -7137,21 +7270,26 @@ def build_payload(base, factors, pulls, known=None, version=None):
 
     # The name page while it takes a seed (from result_update; ebx = GameParameters, esi = menu):
     # "Weiter" draws the random challenge of the typed seed and shows it on the challenge page;
-    # "menu back" (or an empty field) returns to the list page. Typing is left to the game.
+    # "menu back" (or an empty field) returns to the list page; a text that is no seed (a number
+    # above 2^32 - 1, a draw version that does not exist) empties the field. Typing is left to the
+    # game, which takes only digits here (name_char).
     a.label("seed_update")
     t_lea("eax", STR_MENU_BACK)
     a.call("tune_pressed")
-    a.jcc_short("je", "seed_update_back")
+    a.jcc_near("je", "seed_update_back")
     t_lea("eax", STR_MENU_SELECT)
     a.call("tune_pressed")
     a.jcc_near("jne", "rename_game")
     a.raw("83 BE 48 01 00 00 00", "cmp         dword ptr [esi+00000148h],0")   # "Weiter"
     a.jcc_near("jne", "rename_game")
     a.raw("83 BE 90 01 00 00 00", "cmp         dword ptr [esi+00000190h],0")   # nothing typed
-    a.jcc_short("je", "seed_update_back")
+    a.jcc_near("je", "seed_update_back")
     a.raw("8D 8E 7C 01 00 00", "lea         ecx,[esi+0000017Ch]")
     a.call(STR_CSTR)
     a.call("ch_parse")
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("je", "seed_update_bad")
+    t_mem("89", 2, CH_VER, "mov         dword ptr %s,edx")
     a.raw("50", "push        eax")
     t_store(CH_DAY, 0)
     a.call("ch_arm")
@@ -7159,6 +7297,12 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("ch_draw")
     a.call("chl_find")
     ch_page(PAGE_CH)
+    a.jmp("tune_out")
+    a.label("seed_update_bad")                             # no seed: an empty field
+    a.raw("8D 8E 7C 01 00 00", "lea         ecx,[esi+0000017Ch]")
+    t_lea("edx", "ch_no_file")
+    a.call("str_setc")
+    a.raw("C7 86 74 01 00 00 00 00 00 00", "mov         dword ptr [esi+00000174h],0")
     a.jmp("tune_out")
     a.label("seed_update_back")
     ch_page(PAGE_CHL)
@@ -8662,7 +8806,9 @@ def build_payload(base, factors, pulls, known=None, version=None):
         a.raw("8B C2", "mov         eax,edx")
 
     # The draw: eax = seed, ebx = GameParameters, ebp = tune_T. Writes the challenge's settings
-    # into GameParameters (see challenge_draw). Clobbers eax, ecx, edx.
+    # into GameParameters (see challenge_draw). Clobbers eax, ecx, edx. This is draw version 1,
+    # the only one so far: a version 2 branches on CH_VER here and keeps this code and its tables
+    # for version 1 (chl_build then sets CH_VER per row for the medal colours, and back after).
     a.label("ch_draw")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("jne", "ch_draw_seed")
@@ -9097,6 +9243,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("ch_arm")
     a.raw("85 DB", "test        ebx,ebx")
     a.jcc_near("je", "tune_out")
+    t_store(CH_VER, CH_DRAW_VERSION)                # Zufall and Täglich draw with the newest version
     a.call("ch_draw")
     a.call("chl_find")
     ch_page(PAGE_CH)
@@ -11385,6 +11532,7 @@ def site_patches(labels):
     retarget(0x004149B2, OPTIONS_UPDATE, "nav_first", "menu: left / right on buttons, read before every page input")
     retarget(0x004149EA, PAGE_UPDATE_MAIN, "nav_wrap", "menu: input of the tuning page and the own presets, left / right on buttons")
     retarget(0x004149CC, RESULT_UPDATE, "result_update", "menu: the name page renames an own preset")
+    retarget(0x00421DA7, STRCHR, "name_char", "menu: the name page takes only digits for a seed")
     retarget(0x00437772, CAR_REBUILD, "tune_apply", "kart values of the tuning class")
     retarget(0x00409048, PHYS_INIT, "world_gravity", "race start: gravity of the tuning class")
 

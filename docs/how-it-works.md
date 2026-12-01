@@ -98,10 +98,16 @@ and 7700 bytes of data in a new section, `.mod200`.
   `GetSystemTimeAsFileTime` (UTC), times 9E3779B1h, xor 5EED35h. The patch divides the
   FILETIME with integers (a shift by 14, then two 32-bit divisions by 52734375): the game runs
   the x87 in single precision, and a float division moved the day change by up to 20 minutes.
-- **Tuning sets.** The patcher draws the 64 sets when it builds the exe, with a fixed seed. It
-  keeps a set when `tune_limit()` gives it the line *Am Limit* or *Hart am Limit* and when
-  `top_speed()` is at least that of the preset *150 cc* for every character. The gravity stays in
-  50 % to 200 %.
+- **Tuning sets.** The 64 sets are a fixed table, `CH_SETS_V1`. A generator with a fixed seed
+  drew them once. It kept a set when `tune_limit()` gave it the line *Am Limit* or *Hart am
+  Limit* and when `top_speed()` was at least that of the preset *150 cc* for every character.
+  The gravity stays in 50 % to 200 %.
+- **Draw versions.** A seed must give the same challenge in every later build. So everything the
+  draw reads belongs to draw version 1: the order of the numbers, 8 tracks with `CH_PATHS`, 7
+  characters, the length range, `CH_SETS_V1` and `CH_PAIR_OUT`. A change of any of them needs
+  draw version 2, and version 1 keeps its code and tables. The medal tables (`CH_PACE_*`) are
+  not part of it. They change only the medal times. `CH_VER` (0x8851AC) holds the version of
+  the challenge drawn.
 - **Path lengths.** The page shows the length in metres before the track is loaded. So the
   patcher holds the path length of each track, measured in the game with the path length
   function (0x4437F0): 2222, 1799, 2860, 3401, 1260, 2641, 2906 and 2435 units. 1 unit is 1 m.
@@ -171,7 +177,9 @@ and 7700 bytes of data in a new section, `.mod200`.
   the same part, the median over the set's pairs.
 - **Saved challenges** (1.12). The list file `data\Phantom\challenges.dat` holds 32 bytes per
   challenge, oldest first: day (0 = random), seed, best time (float, 0 = none), track, metres,
-  start in percent, top speed in km/h, character. Every draw looks for its day and seed in the
+  start in percent, top speed in km/h, character. Bits 8 to 15 of the character field hold the
+  draw version (0, as in entries saved before, means 1). Every draw looks for its day, seed and
+  version in the
   file (`chl_find`) and sets `CH_SAVED` (the entry, −1 = not saved) and `CH_BEST`. *Speichern*
   appends an entry. *Löschen* moves the later entries up by one, cuts the file with
   `SetEndOfFile` and deletes the phantom with `DeleteFileA` (found with `GetProcAddress`).
@@ -193,7 +201,11 @@ and 7700 bytes of data in a new section, `.mod200`.
   1.12: *Zufall*, *Täglich*, *Gespeicherte* (x −220, 0, 220), *Speichern* (a label once saved or
   before a draw), *Weiter* (x −150, 150), *Zurück*.
 - **Seed entry.** *Seed eingeben* opens the game's name page (13h) with `OWN_FLAG` = 2 and an
-  empty field. The result pages' handler then reads the typed digits on *Weiter* and draws that
+  empty field. The game tests each typed character with `strchr` at 0x421DA7. The patch calls
+  `name_char` there, which takes only digits while `OWN_FLAG` = 2. On *Weiter*, `ch_parse`
+  reads the text. Up to 10 digits are a seed of version 1. A longer text is the version
+  followed by the seed in 10 digits, for example `20000012345` (version 2, seed 12345). A number
+  above 2^32 − 1 or an unknown version empties the field. Otherwise the handler draws that
   random challenge. The result list (0Fh) of a challenge says *Speichern* on item 1, the game's
   *Phantom Kart übertragen*, and the same handler saves the challenge on *menu select*.
 - **Pairs out of the draw.** A pair is out when its computer karts reach less than 0.8 of the
