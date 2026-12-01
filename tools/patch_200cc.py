@@ -1020,6 +1020,17 @@ SOUND_GET, SOUND_START = 0x00401390, 0x00488CA0
 OPTIONS_UPDATE = 0x0041F7B0       # the settings page's input; Menu::Update calls it first (0x4149B2) in every frame
 NAV_NOT_PAGES = (0x0A, 0x0B, 0x13)   # no left / right on buttons: the pause pages (their volumes take left / right
                                      # after Menu::UpdateMainPages, so a move there would also change one), the name page
+# The click of a button (1.12): the game's handlers play "MENU_click" themselves when "menu select"
+# takes a button; the patch's handlers did not. SoundManager::Find counts every find of
+# "MENU_click" or "MENU_toggle" (CLK_N); nav_pre notes "menu select" on a button (CLK_PEND, CLK_N
+# then in CLK_BASE), and nav_wrap plays the click after the page's input if no menu sound came
+# meanwhile (CLK_OWN counts those clicks, for tests). CLK_NOT_PAGES take their input after
+# nav_wrap: the pause pages, the name page, the championship trophy page (1Bh).
+CLK = 0x008850A4
+CLK_N, CLK_BASE, CLK_PEND, CLK_OWN = CLK, CLK + 4, CLK + 8, CLK + 0x0C
+CLK_NOT_PAGES = NAV_NOT_PAGES + (0x1B,)
+STR_MENU_CLICK = 0x00595614     # "MENU_click": the game's sound of a button
+SND_HOOK, SND_ORIG, SND_BACK = 0x00488CB8, "55 8B 6C 24 50", 0x00488CBD   # in SoundManager::Find: push ebp ; mov ebp,[esp+50h] (the name)
 PU_TAB, PU_N, PU_SIZE = HT + 0x40, 12, 0x20
 assert PU_TAB + PU_N * PU_SIZE <= 0x00885400
 PU_MINE, PU_NEARBOX, PU_REAR, PU_RESET = 1, 2, 4, 8     # PU_TAB flags (+14h)
@@ -9730,6 +9741,26 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("page_update")
     a.raw("60", "pushad")
     a.call("tune_base")
+    t_mov("eax", CLK_PEND)                                # "menu select" on a button: its click, unless
+    a.raw("85 C0", "test        eax,eax")                 # the page's input played a menu sound itself
+    a.jcc_short("je", "nav_wrap_nav")
+    t_store(CLK_PEND, 0)
+    t_mov("eax", CLK_N)
+    t_mem("3B", 0, CLK_BASE, "cmp         eax,dword ptr %s")
+    a.jcc_short("jne", "nav_wrap_nav")
+    t_mem("FF", 0, CLK_OWN, "inc         dword ptr %s")
+    a.raw("6A 01", "push        1")
+    t_lea("eax", STR_MENU_CLICK)
+    a.raw("50", "push        eax")
+    a.call(SOUNDMGR_GET)
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call(FIND_SOUND)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "nav_wrap_nav")
+    a.raw("8B 10", "mov         edx,dword ptr [eax]")
+    a.raw("8B C8", "mov         ecx,eax")
+    a.raw("FF 52 28", "call        dword ptr [edx+28h]")
+    a.label("nav_wrap_nav")
     t_mem("8B", 0, NAV_PEND, "mov         eax,dword ptr %s")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "nav_wrap_done")
@@ -9828,6 +9859,24 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("D9 E8", "fld1")
     a.raw("C2 04 00", "ret         4")
 
+    # In SoundManager::Find (name at [esp+50h] after its push ebp): counts the finds of the menu's
+    # click and toggle sounds in CLK_N. eax is free there.
+    a.label("snd_hook")
+    a.raw("55", "push        ebp")                                # displaced
+    a.call("tune_base")
+    a.raw("8B 44 24 50", "mov         eax,dword ptr [esp+50h]")
+    t_lea("edx", STR_MENU_CLICK)                                  # edx is free too (thiscall)
+    a.raw("3B C2", "cmp         eax,edx")
+    a.jcc_short("je", "snd_hook_menu")
+    t_lea("edx", STR_MENU_TOGGLE)
+    a.raw("3B C2", "cmp         eax,edx")
+    a.jcc_short("jne", "snd_hook_go")
+    a.label("snd_hook_menu")
+    t_mem("FF", 0, CLK_N, "inc         dword ptr %s")
+    a.label("snd_hook_go")
+    a.raw("8B E8", "mov         ebp,eax")                            # displaced: mov ebp,[esp+50h]
+    a.jmp(SND_BACK)
+
     # NAV_PEND = -1 for "menu left", +1 for "menu right" while a button is selected, else 0.
     # ecx = menu. Keeps all registers.
     a.label("nav_pre")
@@ -9835,22 +9884,43 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B F1", "mov         esi,ecx")
     a.call("tune_base")
     t_store(NAV_PEND, 0)
+    t_store(CLK_PEND, 0)
     t_mem("89", 6, NAV_MENU, "mov         dword ptr %s,esi")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("jl", "nav_pre_done")
+    a.jcc_near("jl", "nav_pre_done")
     a.raw("8B 96 34 01 00 00", "mov         edx,dword ptr [esi+00000134h]")
     a.raw("85 D2", "test        edx,edx")
-    a.jcc_short("je", "nav_pre_done")
+    a.jcc_near("je", "nav_pre_done")
     a.raw("6B C8 %02X" % MENU_ITEM_SIZE, "imul        ecx,eax,%s" % _imm(MENU_ITEM_SIZE))
     a.raw("83 3C 11 01", "cmp         dword ptr [ecx+edx],1")
-    a.jcc_short("jne", "nav_pre_done")                    # no button: arrows (left / right change a value) or none
+    a.jcc_near("jne", "nav_pre_done")                    # no button: arrows (left / right change a value) or none
     a.raw("8B 8E 40 01 00 00", "mov         ecx,dword ptr [esi+00000140h]")
     for page in NAV_NOT_PAGES:
         a.raw("83 F9 %02X" % page, "cmp         ecx,%s" % _imm(page))
-        a.jcc_short("je", "nav_pre_done")
+        a.jcc_near("je", "nav_pre_done")
     t_mem("89", 1, NAV_PAGE, "mov         dword ptr %s,ecx")
     t_mem("89", 0, NAV_ITEM, "mov         dword ptr %s,eax")
+    for page in CLK_NOT_PAGES:
+        if page not in NAV_NOT_PAGES:
+            a.raw("83 F9 %02X" % page, "cmp         ecx,%s" % _imm(page))
+            a.jcc_short("je", "nav_pre_lr")
+    # "menu select" read straight (not through tune_pressed, which a test build serves from its
+    # one-shot keys: this look must not take the key from the page's input)
+    t_lea("eax", STR_MENU_SELECT)
+    a.raw("50", "push        eax")
+    a.call(INPUT_GET)
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call(INPUT_READ)
+    a.raw("D9 EE", "fldz")
+    a.raw("DA E9", "fucompp")
+    a.raw("DF E0", "fnstsw      ax")
+    a.raw("F6 C4 40", "test        ah,40h")
+    a.jcc_short("jne", "nav_pre_lr")                      # zero: not pressed
+    t_mov("eax", CLK_N)
+    t_mem("89", 0, CLK_BASE, "mov         dword ptr %s,eax")
+    t_store(CLK_PEND, 1)
+    a.label("nav_pre_lr")
     t_lea("eax", STR_MENU_LEFT)
     a.call("tune_pressed")
     a.raw("B9 FF FF FF FF", "mov         ecx,0FFFFFFFFh")
@@ -11311,6 +11381,7 @@ def site_patches(labels):
     retarget(0x0041E233, PAGE_SET, "class_selected", "engine menu: 'Tuning' opens the tuning page")
     retarget(0x00413E20, PAGE_BUILD_LAST, "page_build", "menu: builder of the tuning page")
     jump(INPUT_READ, "51 53 55 56 57", "read_hook", "input: held menu arrow keys repeat")
+    jump(SND_HOOK, SND_ORIG, "snd_hook", "sound: count the menu's click and toggle sounds")
     retarget(0x004149B2, OPTIONS_UPDATE, "nav_first", "menu: left / right on buttons, read before every page input")
     retarget(0x004149EA, PAGE_UPDATE_MAIN, "nav_wrap", "menu: input of the tuning page and the own presets, left / right on buttons")
     retarget(0x004149CC, RESULT_UPDATE, "result_update", "menu: the name page renames an own preset")

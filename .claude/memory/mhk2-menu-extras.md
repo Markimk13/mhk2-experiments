@@ -41,6 +41,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x884D04..0x884FFF | test builds' slots (.data tail) |
 | 0x885080..0x88509F | held arrow keys (1.12): REP_FIRE, REP_INJ (tests), REP_T (4 floats), REP_COUNT |
 | 0x8850A0 | CONF_KIND: what the question page 26h asks (1.12, issue #22) |
+| 0x8850A4..0x8850B3 | button click (1.12): CLK_N, CLK_BASE, CLK_PEND, CLK_OWN (tests) |
 | 0x885100..0x8851FF | challenge block CH_DATA (1.12: +90h..+ACh saved challenges, +B0h..+DCh stats runtime RT_*, ST_POP_*, +E0h..+F0h this race for the result line RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT) |
 | 0x885200..0x88521F | update check |
 | 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit, +0Ch laps per kart, +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
@@ -187,6 +188,33 @@ the tag, the first `<marker>` becomes "&gt;" and the next one "&lt;". Unselected
 tag as nothing. So a scaled button gets markers of its own size: `<scale 0.6><marker> %s
 <marker></scale>` (saved challenges' rows, the main menu's update button). The achievement rows
 went full size before this was known; with the tag they could be scaled again.
+
+## The click of a button (built 2026-12-01; user: "the new added buttons of this whole patch don't have the same sound effect of clicking the original buttons, can you add it for all buttons?")
+
+- **The game's sounds** (names at 0x595614 "MENU_click", 0x595620 "MENU_toggle", 0x59562C
+  "MENU_preselect"): every handler of the game plays them itself, `push 1 ; push name ; call
+  0x401390 (SoundManager::Instance) ; mov ecx,eax ; call 0x488CA0 (Find) ; call [vtbl+28h]`.
+  "menu select" on a button: MENU_click (35 places); on an arrow item and left / right: MENU_toggle;
+  Navigate's move: MENU_preselect. "menu back" (Esc) plays nothing. The patch's handlers played no
+  click, so its buttons were silent.
+- **One place for all buttons** instead of each handler: `snd_hook` (jump at 0x488CB8 in Find,
+  `push ebp ; mov ebp,[esp+50h]` displaced, eax / edx free) counts every find of MENU_click or
+  MENU_toggle in CLK_N. `nav_pre` (before every page input) notes "menu select" on a button
+  (type 1), outside CLK_NOT_PAGES, in CLK_PEND with CLK_N in CLK_BASE; `nav_wrap` (after the
+  input) plays MENU_click if CLK_N did not move (CLK_OWN + 1). So the game's buttons keep their
+  one click, the patch's get one, an arrow item keeps its toggle.
+- **CLK_NOT_PAGES** = pause pages 0Ah / 0Bh, name page 13h, championship trophy page 1Bh: Menu::Update
+  (0x414A09, table 0x415100 / 0x415110 for pages 9..1Bh) handles their input after nav_wrap, so
+  their own click would come too late to be seen.
+- **Limits**: nav_wrap runs only if the settings input (0x41F7B0) and 0x421970 left the page as it
+  was; otherwise the game's own handler took the key and clicked. With the mouse, a click in the
+  same frame as the move onto a button sees the old selection (no added click).
+- **The look reads "menu select" straight** (INPUT_GET / INPUT_READ), not through `tune_pressed`:
+  a test build serves tune_pressed from one-shot keys, and the look would take the key from the
+  page. `prep_class5.select_peek` sends this one read (found by its bytes `8B C8 E8 .. D9 EE DA E9
+  DF E0 F6 C4 40 75`, unique) to a stub at 0x593CA0 that reads MENU_INJ+4 without clearing it.
+- Test: `click_test.py` (tuning page *Kart*, Esc on *Kart*, challenge page *Zufall*, settings
+  *Wählen*, the switch *Alles freigeschaltet*); `nav_test.py` still passes.
 
 ## Left / right on buttons, wrapping lists (built 2026-11-30; user: "when selecting buttons, right does the same as bottom. and left the same as up ... the scroll list should restart at the 1st element ... going up after opening the page: it should jump to last")
 

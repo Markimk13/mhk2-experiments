@@ -23,6 +23,7 @@ takes a key only once the patch's look has seen it (a byte per key at NAV_SEEN),
 after it first saw the key itself (on pages where the patch does not look).
 """
 import os
+import re
 import struct
 import sys
 
@@ -122,6 +123,25 @@ def tuning_inputs(d):
     return True
 
 
+CLICK_STUB = 0x00593CA0         # unused bytes behind the code (behind NAV_STUBS)
+
+
+def select_peek(d):
+    """The patch's look at "menu select" (1.12, the click of a button, in nav_pre) reads it straight
+    from the controller; here it sees prep_opt's one-shot "menu select" without taking it."""
+    pat = re.compile(rb"\x8B\xC8\xE8(....)\xD9\xEE\xDA\xE9\xDF\xE0\xF6\xC4\x40\x75", re.S)
+    hits = list(pat.finditer(bytes(d), MOD_OFF))
+    if not hits:
+        return False                                  # a patch version without the click
+    assert len(hits) == 1, "the look at menu select is not unique"
+    call_off = hits[0].start() + 2
+    call_va = P.BASE + MOD_RVA + (call_off - MOD_OFF)
+    assert struct.unpack_from("<i", d, call_off + 1)[0] == INPUT_READ - (call_va + 5)
+    PO.put(d, CLICK_STUB, b"\xD9\x05" + struct.pack("<I", PO.MENU_INJ + 4) + b"\xC2\x04\x00")   # fld [select] ; ret 4
+    d[call_off + 1:call_off + 5] = struct.pack("<i", CLICK_STUB - (call_va + 5))
+    return True
+
+
 def main():
     args = [a for a in sys.argv[1:] if a != "--mouse"]
     src, out = args[:2]
@@ -136,6 +156,7 @@ def main():
     extra_select(d)
     nav_inputs(d)
     tuned = tuning_inputs(d)
+    select_peek(d)
     if "--mouse" in sys.argv:
         PO.mouse_hooks(d)
     open(out, "wb").write(d)

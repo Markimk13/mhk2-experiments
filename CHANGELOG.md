@@ -70,6 +70,8 @@ versions stay.
   → [Good to know](docs/good-to-know.md#limits)
 - English texts: the buttons on the patch's pages say *Next* and *Back*. Before, they said
   *Weiter* and *Zurück*.
+- Menu: the patch's buttons click like the game's own when you select them. Before, they made
+  no sound.
 
 ### For developers
 
@@ -86,6 +88,9 @@ versions stay.
   page 0Eh. It is not shown in duels and two-player races. → [How it works](docs/how-it-works.md#stats-and-achievements)
 - Power-ups: the patch notes who fired each power-up and hooks the five places where one hits a
   kart. → [How it works](docs/how-it-works.md#stats-and-achievements)
+- Menu sounds: a hook in `SoundManager::Find` (0x488CB8) counts the menu's click and toggle
+  sounds. When "menu select" takes a button and the page's input played neither, the patch plays
+  `MENU_click`.
 
 ## 1.11
 
