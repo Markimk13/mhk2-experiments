@@ -47,6 +47,8 @@ versions stay.
   still change the value.
 - Menu: hold an arrow key to move on. After 0.4 seconds, the selection moves 10 times per second.
   On a line with ◀ ▶, the value changes the same way.
+- Challenges: *Zufall* draws a seed from the whole range. Before, two draws in a row had seeds
+  close together.
 - Menu: the lists *Erfolge* and *Gespeicherte* work as if all entries were visible. ↑ on the
   first entry goes to *Zurück*, ↑ once more to the last entry. ↓ on *Zurück* goes to the first
   entry.

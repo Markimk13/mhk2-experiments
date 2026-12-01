@@ -129,7 +129,9 @@ and (only *Täglich*) the best time of the day; *Weiter* races against the best-
   per mille, metres 1000 + % 601 -> share of `CH_PATHS` (measured: 2222, 1799, 2860, 3401, 1260,
   2641, 2906, 2435), kept in 0.3..0.7; character % 7; set % 64 of `challenge_sets()` (random grid
   values, gravity 50..200, kept when `tune_limit` level >= 1). Seeds: GetTickCount (IAT
-  0x59514C); daily: day = FILETIME / 864e9 (GetSystemTimeAsFileTime, IAT 0x59511C, UTC) * 9E3779B1h
+  0x59514C) through MurmurHash3's fmix32 (since 1.12-pre22; before, the seed was the tick count
+  itself and two draws in a row differed by the milliseconds between them, user 2026-12-01;
+  Python mirror `challenge_random_seed`, a bijection, so every seed stays reachable); daily: day = FILETIME / 864e9 (GetSystemTimeAsFileTime, IAT 0x59511C, UTC) * 9E3779B1h
   xor 5EED35h.
 - **Settings swap** (`CH_SWAP`: gp+10h class, 1Ch mode, 20h track, 4Ch switch dword, 58h
   character, the eight TUNE_VALUES; saved at CH_DATA+40h). `ch_arm` runs `tune_defaults` first

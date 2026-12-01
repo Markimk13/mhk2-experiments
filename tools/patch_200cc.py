@@ -436,6 +436,16 @@ def challenge_daily_seed(day):
     return ((day * CH_DAILY_MUL) & 0xFFFFFFFF) ^ CH_DAILY_XOR
 
 
+def challenge_random_seed(ticks):
+    """The seed of *Zufall* from GetTickCount (mirror of `ch_update_random`)."""
+    h = ticks & 0xFFFFFFFF
+    for k, shift in enumerate(CH_MIX_SHIFT):
+        h ^= h >> shift
+        if k < len(CH_MIX_MUL):
+            h = (h * CH_MIX_MUL[k]) & 0xFFFFFFFF
+    return h
+
+
 def challenge_date(day):
     """(day, month, year) of a day number (days since 1601-01-01), as `ch_date` computes it
     (H. Hinnant's civil_from_days, unsigned 32-bit divisions)."""
@@ -598,14 +608,19 @@ IMP_TICKS = 0x0059514C          # GetTickCount
 IMP_SYSTIME = 0x0059511C        # GetSystemTimeAsFileTime
 DAY_100NS = 864000000000        # one day in FILETIME units (100 ns)
 assert DAY_100NS == (DAY_100NS >> 14) << 14     # ch_today shifts by 14 before it divides
-# The draw: xorshift32 from the seed (random: GetTickCount; daily: the day * 9E3779B1h xor
-# 5EED35h), five numbers in this order: track (% 8), start (% 1000, per mille of the path),
+# The draw: xorshift32 from the seed (random: GetTickCount mixed by `random_seed`; daily: the
+# day * 9E3779B1h xor 5EED35h), five numbers in this order: track (% 8), start (% 1000, per mille of the path),
 # metres (1000 + % 601, then as a share of the path, kept in 0.3..0.7), character (% 7), set of
 # tuning values (% CH_SET_COUNT). Path lengths per track measured in the game (fn 0x4437F0).
 CH_PATHS = (2222.0, 1799.0, 2860.0, 3401.0, 1260.0, 2641.0, 2906.0, 2435.0)
 CH_METRES_MIN, CH_METRES_SPAN = 1000, 601
 CH_LEN_MIN, CH_LEN_MAX = 0.3, 0.7
 CH_DAILY_MUL, CH_DAILY_XOR = 0x9E3779B1, 0x5EED35
+# A random seed: the tick count through MurmurHash3's finalizer (fmix32). The tick count alone
+# grew by the milliseconds between two clicks (user, 2026-12-01: "always increased by about
+# 700"); fmix32 spreads it over all 2^32 seeds and stays a bijection, so every seed is reachable.
+CH_MIX_MUL = (0x85EBCA6B, 0xC2B2AE35)
+CH_MIX_SHIFT = (16, 13, 16)
 CH_SET_COUNT = 64
 CH_GRAVITY = (50, 200)          # the gravity of a set stays in this range (percent)
 # A set is at least as fast as 150 cc with every driver (top_speed; user, 2026-11-27: "too boring
@@ -8705,6 +8720,12 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("ch_update_random")
     t_store(CH_DAY, 0)
     t_call_import(IMP_TICKS)
+    for k, shift in enumerate(CH_MIX_SHIFT):         # challenge_random_seed; ecx is free here
+        a.raw("8B C8", "mov         ecx,eax")
+        a.raw("C1 E9 %02X" % shift, "shr         ecx,%s" % _imm(shift))
+        a.raw("33 C1", "xor         eax,ecx")
+        if k < len(CH_MIX_MUL):
+            a.raw("69 C0 " + _le(CH_MIX_MUL[k]), "imul        eax,eax,%s" % _imm(CH_MIX_MUL[k]))
     a.jmp_short("ch_update_draw")
     a.label("ch_update_daily")
     a.call("ch_today")

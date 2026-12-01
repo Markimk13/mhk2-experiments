@@ -150,11 +150,20 @@ def skipped(seed):
     return P.CH_PAIR_OUT[nums[0] % 8] >> (nums[4] % P.CH_SET_COUNT) & 1
 
 
+def ticks():
+    import ctypes
+    return ctypes.windll.kernel32.GetTickCount()
+
+
 def many_draws(g, n):
-    bad, skips = [], 0
+    bad, skips, unmixed = [], 0, []
     for _ in range(n):
+        t0 = ticks()
         press(g, P.CH_ITEM_RANDOM, wait=0.3)
+        t1 = ticks()
         seed = g.u32(P.CH_SEED0)
+        if not any(P.challenge_random_seed(t) == seed for t in range(t0 - 50, t1 + 50)):
+            unmixed.append(seed)
         track, st, share, char, values = P.challenge_draw(seed)
         drawn = settings_of(g)
         got_set = i32(g, P.CH_SET)
@@ -167,6 +176,8 @@ def many_draws(g, n):
             bad.append(seed)
     check("%d more random draws match challenge_draw(), the set (never one of CH_PAIR_OUT) and the medals, "
           "%d of them skipped a set" % (n, skips), not bad and skips > 0, "seeds %s" % bad[:5])
+    check("each random seed is challenge_random_seed() of the tick count at the press",
+          not unmixed, "seeds %s" % unmixed[:5])
 
 
 def pause_check(g, out, daily, drawn, start, length):
