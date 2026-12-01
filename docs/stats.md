@@ -32,7 +32,7 @@ The page *Statistik* shows these numbers, the names on the left and your numbers
 | *Tägliche Serie* (daily streak) | The days in a row with a daily challenge, now and at most |
 | *Power-ups* | The power-ups that you used, and how often they hit another kart |
 | *Von Power-ups getroffen* (hit by power-ups) | How often a power-up stopped your kart |
-| *Unfälle* (crashes) | How often your kart crashed into something |
+| *Unfälle* (crashes) | How often your kart crashed into something or fell off the track. A light scrape that only makes the driver shake does not count. |
 
 ## The achievements
 

@@ -263,7 +263,8 @@ and 7700 bytes of data in a new section, `.mod200`.
   the car state is 2, it adds the step of the race clock (CarManager + 20h, at most 0.25 s) to
   the race time, and speed × step to the distance. The speed is the horizontal velocity
   (car + 2B4h, + 2BCh). A crash is a change of the driver's animation (car + 29Ch) into 16..19
-  or 21. A power-up used is the held power-up (car + 270h) turning from ≥ 0 to −1, unless the
+  (not from 16..19 or 21, the scratch, which is no crash), or into 20, the respawn after a fall
+  from the track. A power-up used is the held power-up (car + 270h) turning from ≥ 0 to −1, unless the
   animation is 24 (a hit: the hit clears the held power-up too).
 - **The finish.** The finish hook (0x406B5A) calls `st_finish` for car 0. The place is
   [[race + 48h] + 0] (0 = first), the same table that fn 0x437A90 reads. A race of at least

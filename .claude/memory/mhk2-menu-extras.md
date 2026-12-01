@@ -69,7 +69,10 @@ The rest is free. Check this table before taking memory for saved challenges or 
   and the patch (records use 0..7, tuning 32.., own presets / daily / name 59..63).
 - **Per frame** `st_hud` from the HUD speed hook (player 1, after the speed line; eax = x of
   "Runde", ecx = y scale): `st_frame` (race clock step <= 0.25 s, horizontal speed, crash = car+29Ch
-  turning into 16..19/21, power-up used = car+270h >= 0 -> -1 unless car+29Ch = 24 (a hit clears
+  turning into 16..19 (from anything but 16..19/21, so grinding a wall counts once) or into 20
+  (respawn: fell off the track or set back; user 2026-12-01: "don't count scratches as Unfall,
+  but falling off the track should count"; the scratch 21 alone is no crash; test
+  `crash_reset_test.py` posts "reset car" through the command slot), power-up used = car+270h >= 0 -> -1 unless car+29Ch = 24 (a hit clears
   it too); hits on the player come from `pu_hit` (the pre4 check "car state 24" was wrong: car+2D0h
   is the race phase 0..5, so pre4 counted no hits and *Unberührbar* could not fail);
   a new race = another car pointer or the clock going back), then the popup (`st_pop`: queue

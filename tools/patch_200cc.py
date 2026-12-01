@@ -1012,7 +1012,7 @@ CAR_ANIM_HIT, CAR_ANIM_RESPAWN = 24, 20
 RT_CRASH, RT_HIT, RT_USED = 1, 2, 4  # RT_FLAGS: this race had a crash / a power-up hit the player / the player fired one
 ST_POP_MS = 4000
 ST_POP_Y = 430.0                    # the HUD's y of the popup (the speed line is at 50 / 80)
-CAR_ANIM_CRASH = (16, 17, 18, 19, 21)   # car+29Ch: the game's crash animations (16..19 by direction, 21 scratch)
+CAR_ANIM_CRASH = (16, 17, 18, 19)   # car+29Ch: the game's crash animations by direction (21, a scratch, is no crash)
 CAR_ANIM = 0x29C
 CAR_STATE = 0x2D0
 RACE_GET = 0x004017F0               # the race object; [+48h] = the places, one dword per car (0 = first)
@@ -6983,16 +6983,14 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mem("D9", 3, RT_TIME, "fstp        dword ptr %s")
     a.raw("D8 83 " + _le(ST["time"]), "fadd        dword ptr [ebx+%08Xh]" % ST["time"])
     a.raw("D9 9B " + _le(ST["time"]), "fstp        dword ptr [ebx+%08Xh]" % ST["time"])
-    # a crash: the driver's animation turns into one of the crash animations
+    # a crash: the driver's animation turns into one of the crash animations 16..19 (not the
+    # scratch 21; a scratch just before keeps it the same crash, so grinding a wall counts once)
     a.raw("8B 87 " + _le(CAR_ANIM), "mov         eax,dword ptr [edi+%08Xh]" % CAR_ANIM)
     t_mem("8B", 1, RT_ANIM, "mov         ecx,dword ptr %s")
     t_mem("89", 0, RT_ANIM, "mov         dword ptr %s,eax")
     a.raw("8D 50 F0", "lea         edx,[eax-10h]")
     a.raw("83 FA 03", "cmp         edx,3")
-    a.jcc_short("jbe", "st_frame_crash")
-    a.raw("83 F8 15", "cmp         eax,15h")
-    a.jcc_short("jne", "st_frame_nocrash")
-    a.label("st_frame_crash")
+    a.jcc_short("ja", "st_frame_nocrash")
     a.raw("8D 51 F0", "lea         edx,[ecx-10h]")
     a.raw("83 FA 03", "cmp         edx,3")
     a.jcc_short("jbe", "st_frame_nocrash")               # the same crash
@@ -7002,11 +7000,15 @@ def build_payload(base, factors, pulls, known=None, version=None):
     disp = tdisp(RT_FLAGS)
     a.raw("83 8D %s %02X" % (_le(disp), RT_CRASH), "or          dword ptr [ebp+%08Xh],%s" % (disp, _imm(RT_CRASH)))
     a.label("st_frame_nocrash")
-    # a reset: the rockets flying now no longer count for "Entkommen"
+    # a reset (fallen off the track, set back): a crash too, and the rockets flying now no
+    # longer count for "Entkommen"
     a.raw("83 F8 %02X" % CAR_ANIM_RESPAWN, "cmp         eax,%s" % _imm(CAR_ANIM_RESPAWN))
     a.jcc_short("jne", "st_frame_noreset")
     a.raw("83 F9 %02X" % CAR_ANIM_RESPAWN, "cmp         ecx,%s" % _imm(CAR_ANIM_RESPAWN))
     a.jcc_short("je", "st_frame_noreset")
+    st_inc("crashes")
+    disp = tdisp(RT_FLAGS)
+    a.raw("83 8D %s %02X" % (_le(disp), RT_CRASH), "or          dword ptr [ebp+%08Xh],%s" % (disp, _imm(RT_CRASH)))
     a.call("pu_reset")
     a.label("st_frame_noreset")
     # a power-up fired: the held one is gone (a hit takes it too, and starts the animation 24)
