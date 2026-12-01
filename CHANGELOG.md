@@ -26,7 +26,8 @@ versions stay.
   wins, mean place, championships, medals, daily streak, power-ups, your hits and crashes.
   → [Stats and achievements](docs/stats.md)
 - Menu: *Statistik → Erfolge* lists 35 achievements, for example *Meister 250 cc*, *500 km/h*,
-  *Eine Woche* and *Formel 1*. Select one to see how to earn it and how far you are.
+  *Eine Woche* and *Formel 1*. Select one to see how to earn it and how far you are. A line
+  below the list, for example *9 von 35*, shows where you are in the list.
 - Menu: after each race, the result shows a line with that race: your top speed, your average
   speed and your crashes. A race with computer karts adds your power-ups and hits.
   → [Stats and achievements](docs/stats.md#after-a-race)

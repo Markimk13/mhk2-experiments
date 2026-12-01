@@ -1,0 +1,130 @@
+"""Pictures for the docs of the pages Statistik, Erfolge and Gespeichert (patch 1.12), with
+made-up numbers of a player who has raced a while (sandbox only; no keyboard, focus or mouse).
+
+usage: doc_shots.py <build dir> <out dir> [--ach-sel KEY] [--only-ach]
+
+--only-ach: only the page of achievements with KEY selected, as ach-KEY.png (to check the
+layout with a long explanation, e.g. escape or presets).
+
+<build dir>: a patcher output. The tool makes a test build of it (prep_class5.py) in a free game
+folder, puts the build's text-20.csv there, writes a list of saved challenges (some with best
+times, so their rows have medal colours) and restores the fixtures before and after.
+
+Pictures in <out dir>: 21-stats.png, 22-achievements.png, 20-challenge-saved.png (the names of
+the files in screenshots/). The stats block is written into the running game; the game's own
+check then adds the achievements whose thresholds the numbers reach.
+"""
+import datetime
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import challenge_flow as F
+import classtest as C
+import ghostlib as G
+import ghosttest as T
+
+P = F.P
+ST = P.ST
+
+# made-up numbers (fields of P.ST_FIELDS; f = float)
+STATS = {
+    "time": 26300.0, "dist": 1853000.0, "top": 312 / 3.6, "avg": 141 / 3.6, "avg_track": 2,
+    "races": 214, "opp_races": 120, "wins": 37, "places": 288, "champs": 9,
+    "ch": 41, "gold": 12, "silver": 15, "bronze": 9, "nomedal": 5,
+    "streak": 0, "lastday": 0, "beststreak": 9, "used": 640, "records": 23, "dgold": 4,
+    "preset_bits": 0, "hits": 158, "crashes": 402, "hits_given": 212,
+}
+EARNED = ("m50", "m100", "m150", "m200", "gold", "tempo200", "clean", "f1", "allhit", "escape", "fake")
+# saved challenges, oldest first: (seed or None for the daily one, best time as a share of the
+# medal times: 0 none, 1 gold, 2 silver, 3 bronze)
+SAVED = ((1834201977, 2), (402917355, 0), (2900417731, 1), (77310452, 3), (3511800967, 0),
+         (1290553148, 2), (2219004536, 0), (None, 1), (3874126509, 0))
+TODAY = (datetime.date(2026, 11, 30) - datetime.date(1601, 1, 1)).days
+
+
+def entry(seed, medal):
+    day = 0
+    if seed is None:
+        day, seed = TODAY, P.challenge_daily_seed(TODAY)
+    track, start, share, char, values = P.challenge_draw(seed)
+    best = 0.0
+    if medal:
+        best = P.challenge_medals(seed)[medal - 1] - 0.37
+    return struct.pack("<IIfiiiii", day, seed, best, track, round(share * P.CH_PATHS[track]), round(start * 100),
+                       P.top_kmh(values, char), char)
+
+
+def put_stats(g):
+    for name, v in STATS.items():
+        a = g.gp + ST[name]
+        g.write(a, struct.pack("<f" if "%s f" % name in P.ST_FIELDS else "<i", v))
+    g.write(g.gp + ST["mark"], struct.pack("<I", P.STATS_MAGIC))
+    bits = sum(1 << P.ACH[k] for k in EARNED)
+    g.write(g.gp + ST["ach"], struct.pack("<II", bits & 0xFFFFFFFF, bits >> 32))
+
+
+def run(g, out, ach_sel, only_ach=False):
+    g.page(0)
+    time.sleep(0.5)
+    put_stats(g)
+    time.sleep(0.5)
+    if not only_ach:
+        g.page(P.PAGE_STATS)
+        time.sleep(1.0)
+        g.shot(os.path.join(out, "21-stats.png"))
+    pos = P.ACH_POS[ach_sel]
+    top = max(0, pos - 4)
+    g.write(P.ACH_TOP, struct.pack("<I", top))
+    g.write(P.ACH_SEL, struct.pack("<I", pos))
+    g.page(P.PAGE_ACH)
+    time.sleep(1.0)
+    print("achievements:", [s for _, _, s in C.items(g)])
+    g.shot(os.path.join(out, "22-achievements.png" if not only_ach else "ach-%s.png" % ach_sel))
+    if only_ach:
+        return
+    g.page(0)
+    time.sleep(0.3)
+    g.page(P.PAGE_MODE)
+    time.sleep(0.5)
+    F.press(g, P.MODE_ITEM_CH)
+    F.press(g, P.CH_ITEM_LIST, wait=1.0)
+    for _ in range(3):              # down to the fourth row (silver), so the gold row above shows its colour
+        g.write(C.NAV_INJ + 4, struct.pack("<f", 1.0))
+        time.sleep(0.8)
+    print("saved:", [s for _, _, s in C.items(g)])
+    g.shot(os.path.join(out, "20-challenge-saved.png"))
+
+
+def main():
+    build, out = sys.argv[1], sys.argv[2]
+    ach_sel = sys.argv[sys.argv.index("--ach-sel") + 1] if "--ach-sel" in sys.argv else "kmh400"
+    os.makedirs(out, exist_ok=True)
+    exe = os.path.join(T.GAME, "doc_shots.exe")
+    subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
+                   check=True, stdout=subprocess.DEVNULL)
+    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
+    shutil.copyfile(texts, texts + ".bak_doc")
+    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    T.restore()
+    with open(os.path.join(T.PH, "challenges.dat"), "wb") as f:
+        for seed, medal in SAVED:
+            f.write(entry(seed, medal))
+    g = G.Game(exe)
+    try:
+        run(g, out, ach_sel, "--only-ach" in sys.argv)
+    finally:
+        g.kill()
+        time.sleep(1.0)
+        shutil.copyfile(texts + ".bak_doc", texts)
+        os.remove(texts + ".bak_doc")
+        T.restore()
+
+
+if __name__ == "__main__":
+    main()

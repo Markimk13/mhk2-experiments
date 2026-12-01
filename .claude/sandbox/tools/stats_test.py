@@ -122,6 +122,8 @@ def run(g, out):
           g.menu_state() == P.PAGE_ACH and [t for t, _, _ in its[:P.ACH_ROWS + 1]] == [1] * (P.ACH_ROWS + 1)
           and its[0][2] == "Meister 50 cc" and its[P.ACH_ITEM_BACK][2] == "Zurück"
           and its[P.ACH_ITEM_BACK + 1][2] == "Gewinne eine Meisterschaft in 50 cc.", repr(its))
+    check("below the rows: '1 von %d' at y %d" % (n_ach, P.ACH_Y_COUNT),
+          its[P.ACH_ITEM_BACK + 2][1:] == (P.ACH_Y_COUNT, "1 von %d" % n_ach), repr(its))
     F.show(g, "achievements page")
     g.shot(os.path.join(out, "3_achievements.png"))
     for _ in range(P.ACH_POS["km100"]):
@@ -131,7 +133,8 @@ def run(g, out):
     top = P.ACH_POS["km100"] - (P.ACH_ROWS - 1)
     check("'menu down' %d times scrolls: '100 km' in the last row, its explanation and progress" % P.ACH_POS["km100"],
           (g.u32(P.ACH_TOP), g.u32(P.ACH_SEL), C.sel(g)) == (top, P.ACH_POS["km100"], P.ACH_ROWS - 1)
-          and its[P.ACH_ROWS - 1][2] == "100 km" and "Fahre insgesamt 100 km.Stand: 0 von 100 km" in [s for _, _, s in its], repr(its))
+          and its[P.ACH_ROWS - 1][2] == "100 km" and "Fahre insgesamt 100 km.Stand: 0 von 100 km" in [s for _, _, s in its]
+          and "%d von %d" % (P.ACH_POS["km100"] + 1, len(P.ACHIEVEMENTS)) in [s for _, _, s in its], repr(its))
     g.shot(os.path.join(out, "3a_achievements_scrolled.png"))
     for _ in range(P.ACH_ROWS):
         g.write(C.NAV_INJ, struct.pack("<f", 1.0))

@@ -96,7 +96,9 @@ The rest is free. Check this table before taking memory for saved challenges or 
   `<halign right>` at x -410, values `<halign left>` at x 410, three label pairs (tune_printf
   takes at most 10 numbers), rows 26 apart at scale 0.6. Achievements 25h: 8 buttons at full size (with `<scale 0.6>` the
   menu's » « sat as if the text were full size) that scroll like the saved challenges (ACH_TOP / ACH_SEL / ACH_PREV, `ach_update`), the selected
-  one's explanation at y 410 and its state at 444 ("Erreicht!" or "Stand: n von m" from the
+  one's position "n von 35" at y 400 (ACH_Y_COUNT, the saved list's TXT_CHL_COUNT; user 2026-12-01: "the achievements
+  should also get it"), the explanation moved 410 -> 440 (three lines still clear Zurück at 540; checked
+  de / en with `doc_shots.py --only-ach` on escape and presets), earlier: explanation at y 410 and its state at 444 ("Erreicht!" or "Stand: n von m" from the
   table `ach_prog`). Texts 600..632 names, 640..672 explanations, 680..698.
 - **Trap: `fpu_flags` (fnstsw ax) clobbers eax.** `st_check` reloads the achievement id after
   the compare; the first build unlocked nothing for float thresholds.

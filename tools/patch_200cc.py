@@ -1063,7 +1063,8 @@ ST_Y0_ROWS = tuple(ST_Y0 + ST_ROW_DY * sum(ST_BLOCKS[:k]) for k in range(len(ST_
 ST_X_NAMES, ST_X_VALUES = -410.0, 410.0         # <halign right>: right edge 800 + x; <halign left>: left edge x
 ST_Y_BUTTONS = (480, 526)
 ACH_ROWS, ACH_Y0, ACH_DY = 8, 112, 34           # the page of achievements: a list of names (full size: the
-ACH_Y_DESC, ACH_Y_BACK = 410, 540                 # menu's » « fit only unscaled text), below the logo
+ACH_Y_DESC, ACH_Y_BACK = 440, 540                 # menu's » « fit only unscaled text), below the logo
+ACH_Y_COUNT = 400                                 # "n von m" below the rows, as on the saved challenges
 ACH_ITEM_BACK = ACH_ROWS
 ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or None)
     ("m50", None), ("m100", None), ("m150", None), ("m200", None), ("m250", None), ("mtune", None),
@@ -8394,6 +8395,21 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B CC", "mov         ecx,esp")
     a.call(STR_DTOR)
     a.raw("68 " + _le(ACH_Y_DESC), "push        %s" % _imm(ACH_Y_DESC))
+    a.raw("8D 44 24 44", "lea         eax,[esp+44h]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_LABEL)
+    # the position of the one selected in the list, "n von m" (the saved challenges' text)
+    a.raw("68 " + _le(len(ACHIEVEMENTS)), "push        %s" % _imm(len(ACHIEVEMENTS)))
+    t_mem("8B", 0, ACH_SEL, "mov         eax,dword ptr %s")
+    a.raw("40", "inc         eax")
+    a.raw("50", "push        eax")
+    a.raw("68 " + _le(TXT_CHL_COUNT), "push        %s" % _imm(TXT_CHL_COUNT))
+    a.raw("8D 44 24 4C", "lea         eax,[esp+4Ch]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 10", "add         esp,10h")
+    a.raw("68 " + _le(ACH_Y_COUNT), "push        %s" % _imm(ACH_Y_COUNT))
     a.raw("8D 44 24 44", "lea         eax,[esp+44h]")
     a.raw("50", "push        eax")
     a.raw("8B CE", "mov         ecx,esi")

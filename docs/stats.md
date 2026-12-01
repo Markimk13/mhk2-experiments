@@ -37,8 +37,9 @@ The page *Statistik* shows these numbers, the names on the left and your numbers
 ## The achievements
 
 The page *Erfolge* lists all 35, eight at a time. An earned achievement has its name in gold. The
-others are grey. Press ↑ and ↓ to scroll. Below the list you see how to earn the selected one,
-and for a number like *1000 km* how far you are.
+others are grey. Press ↑ and ↓ to scroll. Right below the list, *9 von 35* (9 of 35) shows where
+the selected one is in the list. Below that you see how to earn it, and for a number like
+*1000 km* how far you are.
 
 ![achievements page](../screenshots/22-achievements.png)
 
