@@ -746,13 +746,59 @@ def v11_loaded(g):
     return g.read(VERSION_DIGIT, 1) == b"1"
 
 
+FILEMGR_PTR = 0x005E8508                        # FileManager*; its archives: vector at +8 / +0Ch, 54h bytes each
+
+
+def archive_count(g):
+    fm = g.u32(FILEMGR_PTR)
+    return (g.u32(fm + 0xC) - g.u32(fm + 8)) // 0x54
+
+
+def v11_builtin():
+    """True when the game folder's mhk2-00.dat has the V1.1 files itself (the English game)."""
+    import datlist
+    entries = datlist.read_index(os.path.join(GAME, "data", "mhk2-00.dat"))[3]
+    size = {name: sz for name, _, sz, _ in entries}
+    return size.get(r"data\mk2\level01\objects\collision_border.dff") == 29772
+
+
+def scenario_v11_builtin():
+    """V1.1 built into mhk2-00.dat: the options line is a grey label 'An (Spieldaten)', nothing
+    switches it, and mhk2-01.dat is mounted even with the switch off in settings.dat."""
+    note("== v11 (built into mhk2-00.dat): always on")
+    g = G.Game(NEW_EXE)
+    try:
+        check("the fixture's save (switch off): mhk2-01.dat mounted anyway, V1.1",
+              (v11_on(g), archive_count(g), v11_loaded(g)), (False, 2, True))
+        g.page(1)
+        time.sleep(0.5)
+        it = items(g)[9]
+        check("the options line: a label 'An (Spieldaten)', grey", (it[0], "An (Spieldaten)" in it[2], "<color 150 150 150 255>" in it[2]),
+              (0, True, True))
+        for key in ("select", "left", "right"):
+            options_key(g, 9, key)
+            check("%s: nothing switches" % key, (v11_on(g), "An (Spieldaten)" in items(g)[9][2]), (False, True))
+        g.shot(os.path.join(SHOTS, "v11_builtin.png"))
+        g.page(0)
+        time.sleep(0.3)
+    finally:
+        g.kill()
+
+
 def scenario_v11():
     note("== v11: the switch 'V1.1-Daten' (options page) and the mount of data\\mhk2-01.dat")
     import paths
     restore()
     dst = os.path.join(GAME, "data", "mhk2-01.dat")
     shutil.copyfile(paths.v11_data(), dst)
-    restart = " (nach Neustart)"
+    restart = " (Neustart)"
+    if v11_builtin():
+        try:
+            scenario_v11_builtin()
+        finally:
+            os.remove(dst)
+            restore()
+        return
     try:
         g = G.Game(NEW_EXE)
         try:
@@ -802,7 +848,7 @@ def scenario_v11():
         open(os.path.join(GAME, "settings.dat"), "wb").write(s)
         g = G.Game(NEW_EXE)
         try:
-            check("switched off in settings.dat: mhk2-01.dat is skipped", (v11_on(g), v11_loaded(g)), (False, False))
+            check("switched off in settings.dat: mhk2-01.dat is skipped", (v11_on(g), v11_loaded(g), archive_count(g)), (False, False, 1))
         finally:
             g.kill()
     finally:

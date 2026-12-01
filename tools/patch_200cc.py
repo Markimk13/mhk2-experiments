@@ -1276,8 +1276,17 @@ TXT_OWN_RENAME_TITLE = 276
 TXT_OWN_RENAME = 277       # the name page's prompt, "... Platz %d ..."
 # "Weiter" and "Zurück" of the patch's pages and the engine menu: own texts since 2026-12-01 (they
 # were the stock 392 and 323, which stay German in the English build)
-TXT_NEXT = 120
-TXT_BACK = 110
+TXT_NEXT = 125
+# The ids of the game's own text.csv (the same 189 in the German and the English game) and the
+# ones the patch overrides on purpose; text_overrides refuses any other stock id (2026-12-01:
+# "Weiter" / "Zurück" took 120 and 110, the countdown's "GO" and "Falsche Richtung!").
+STOCK_TEXT_IDS = frozenset(n for a, b in (
+    (100, 104), (110, 110), (120, 123), (130, 137), (140, 147), (200, 205), (210, 220), (230, 232),
+    (270, 270), (280, 287), (290, 292), (300, 304), (310, 316), (320, 323), (330, 336), (340, 341),
+    (350, 354), (358, 364), (367, 383), (390, 394), (400, 407), (480, 483), (500, 504), (510, 514),
+    (520, 524), (530, 534), (540, 546), (550, 556), (560, 576), (580, 585), (590, 592)) for n in range(a, b + 1))
+STOCK_TEXT_OVERRIDES = frozenset((131, 132, 133, 134, 211, 212, 213, 214, 215, 216, 218, 219, 220, 335, 336, 583))
+TXT_BACK = 124
 TXT_200CC_LOCKED = 0x152   # 338: greyed-out "200 cc"
 TXT_250CC_LOCKED = 0x153   # 339: greyed-out "250 cc"
 TXT_CHAMP2_UNLOCKED = 0x244        # 580 + class: "championship 2 unlocked in this class" (stock: 580..582)
@@ -1316,6 +1325,8 @@ TXT_UNLOCK_OFF = 177               # 177 / 178: "Alles freigeschaltet: Aus" / ".
 TXT_PHYS_OPT_OFF = 179             # 179 / 180: "60-FPS-Fahrphysik: Aus" / "...: An"
 TXT_V11_OFF = 181                  # 181 / 182: "V1.1-Daten: Aus" / "...: An"; 183 / 184 the same,
                                    # "(nach Neustart)": the data loaded now differ from the switch
+TXT_V11_BUILTIN = 126              # "An (Spieldaten)", grey: mhk2-00.dat has the V1.1 files itself (the
+                                   # English game; user 2026-12-01), the line is a label, always on
 TXT_UPD_ON = 185                   # 185 / 186: "Nach Updates suchen: An" / "...: Aus" (on first: the
                                    # marker means off)
 TXT_UPD_BUTTON = 187               # the main menu's button, "Update %s verfügbar" (the release's tag)
@@ -1358,7 +1369,7 @@ TEXTS = {
     "de": {
         "phys": "60-FPS-Fahrphysik", "off": "Aus", "on": "An", "tuning": "Tuning",
         "unlock_all": "Alles freigeschaltet",
-        "v11": "V1.1-Daten", "restart": "(Neustart)", "res": "Auflösung", "res_button": "Wählen",
+        "v11": "V1.1-Daten", "v11_builtin": "An (Spieldaten)", "restart": "(Neustart)", "res": "Auflösung", "res_button": "Wählen",
         "upd": "Nach Updates suchen", "upd_button": "Update auf %s verfügbar", "groups": ("Ton und Bild", "Spiel"),
         "opt_volumes": ("Musik", "Effekte"), "quality": "Qualität", "qualities": ("Niedrig", "Mittel", "Hoch"),
         "rows": ("Übersetzung", "Motorkraft", "Haftung", "Gewicht", "Bremsen", "Lenkung",
@@ -1474,7 +1485,7 @@ TEXTS = {
     "en": {
         "phys": "60 FPS driving physics", "off": "Off", "on": "On", "tuning": "Tuning",
         "unlock_all": "Everything unlocked",
-        "v11": "V1.1 data", "restart": "(restart)", "res": "Resolution", "res_button": "Choose",
+        "v11": "V1.1 data", "v11_builtin": "On (game data)", "restart": "(restart)", "res": "Resolution", "res_button": "Choose",
         "upd": "Check for updates", "upd_button": "Update to %s available", "groups": ("Sound and graphics", "Game"),
         "opt_volumes": ("Music", "Effects"), "quality": "Quality", "qualities": ("Low", "Medium", "High"),
         "rows": ("Gearing", "Engine power", "Grip", "Weight", "Brakes", "Steering",
@@ -1618,6 +1629,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_PHYS_OPT_OFF, t["off"]), (TXT_PHYS_OPT_OFF + 1, t["on"]),
         (TXT_V11_OFF, t["off"]), (TXT_V11_OFF + 1, t["on"]),
         (TXT_V11_OFF + 2, t["off"] + restart), (TXT_V11_OFF + 3, t["on"] + restart),
+        (TXT_V11_BUILTIN, "<color 150 150 150 255>%s</color>" % t["v11_builtin"]),
         (TXT_UPD_ON, t["on"]), (TXT_UPD_ON + 1, t["off"]),
     ] + [(TXT_OPT_NAMES + k + 8 * sel, "<halign right>" + (TXT_GROUP % name if sel else name))
          for sel in (0, 1)
@@ -1749,6 +1761,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     ]
     # the game lists every text with an id from 400 to 499 as a track ("Available tracks" in log.txt)
     assert not any(400 <= n < 500 for n, _ in lines)
+    assert not [n for n, _ in lines if n in STOCK_TEXT_IDS - STOCK_TEXT_OVERRIDES], "a stock text id"
     assert len({n for n, _ in lines}) == len(lines)
     # the longest values lines must fit their buffers
     longest = dict(lines)
@@ -10421,6 +10434,11 @@ def build_payload(base, factors, pulls, known=None, version=None):
     switch_value(lambda: flag_text(unlock_flag, TXT_UNLOCK_OFF), OPTIONS_Y_SWITCHES[0])
     switch_value(lambda: flag_text(phys_flag, TXT_PHYS_OPT_OFF), OPTIONS_Y_SWITCHES[1])
     switch_value(v11_text_eax, OPTIONS_Y_SWITCHES[2])
+    a.call("v11_builtin")                                 # V1.1 in mhk2-00.dat: a label, no arrows
+    a.jcc_short("jne", "options_v11_switch")
+    a.raw("8B 8F 38 01 00 00", "mov         ecx,dword ptr [edi+00000138h]")
+    a.raw("C7 41 %02X 00 00 00 00" % ((-MENU_ITEM_SIZE) & 0xFF), "mov         dword ptr [ecx-%02Xh],0" % MENU_ITEM_SIZE)
+    a.label("options_v11_switch")
     switch_value(lambda: flag_text(upd_off_flag, TXT_UPD_ON), OPTIONS_Y_SWITCHES[3])
     add_item(TXT_BACK_OPTIONS, OPTIONS_Y_BACK, ADD_BUTTON)
     drop_temp()
@@ -10454,6 +10472,11 @@ def build_payload(base, factors, pulls, known=None, version=None):
     # loaded now ("V1.1" in the phantom version, see version_detect) differ from it.
     # Clobbers eax, ecx.
     a.label("v11_text")
+    a.call("v11_builtin")
+    a.jcc_short("jne", "v11_text_switch")
+    a.raw("B9 " + _le(TXT_V11_BUILTIN), "mov         ecx,%s" % _imm(TXT_V11_BUILTIN))
+    a.raw("C3", "ret")
+    a.label("v11_text_switch")
     a.call(GP_GET)
     a.raw("33 C9", "xor         ecx,ecx")
     a.raw("81 B8 %s %s" % (_le(V11_MARK), _le(V11_MAGIC)),
@@ -10475,6 +10498,10 @@ def build_payload(base, factors, pulls, known=None, version=None):
     # Flip a switch, refresh its menu text, play the menu's toggle sound.
     # esi = menu; keeps ebx, esi, edi, ebp.
     a.label("v11_toggle")
+    a.call("v11_builtin")                                  # built in: nothing to switch
+    a.jcc_short("jne", "v11_toggle_switch")
+    a.raw("C3", "ret")
+    a.label("v11_toggle_switch")
     a.call(GP_GET)
     a.raw("33 C9", "xor         ecx,ecx")
     a.raw("81 B8 %s %s" % (_le(V11_MARK), _le(V11_MAGIC)),
@@ -10941,12 +10968,43 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("61", "popad")
     a.jmp(SETTINGS_LOAD)
 
+    # ZF = 1 when data\mhk2-00.dat (the first archive) has the V1.1 version of V11_FILE itself, as
+    # the English game's has (user 2026-12-01): then V1.1 is always on. Keeps all registers.
+    a.label("v11_builtin")
+    a.raw("60", "pushad")
+    pic_base("v11b_pc")
+    a.call(FILEMGR_GET)
+    a.raw("8B F0", "mov         esi,eax")
+    a.raw("8D 4E 04", "lea         ecx,[esi+4]")
+    a.call(ARCHIVE_COUNT)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "v11_builtin_no")
+    disp = ebp_disp("v11b_pc", later("v11_file"))
+    a.raw("8D 95 " + _le(disp), "lea         edx,[ebp+%08Xh]" % disp)
+    a.raw("52", "push        edx")
+    a.raw("FF 76 08", "push        dword ptr [esi+8]")                 # archive 0
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ARCHIVE_FIND)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "v11_builtin_no")
+    a.raw("81 78 6C " + _le(V11_FILE_SIZE), "cmp         dword ptr [eax+6Ch],%s" % _imm(V11_FILE_SIZE))
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+    a.label("v11_builtin_no")
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("40", "inc         eax")                                    # ZF = 0
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
     # Startup, the loop that mounts data\mhk2-00.dat .. mhk2-99.dat (edi = the number, eax = the
     # FileManager): mhk2-01.dat only while the switch "V1.1-Daten" is on. settings.dat is not
-    # loaded yet, so read the switch's dword from the file (no file: off).
+    # loaded yet, so read the switch's dword from the file (no file: off). V1.1 built into
+    # mhk2-00.dat: always (for the one file it lacks there).
     a.label("v11_mount")
     a.raw("83 FF %02X" % V11_ARCHIVE, "cmp         edi,%s" % _imm(V11_ARCHIVE))
     a.jcc_short("jne", "v11_mount_go")
+    a.call("v11_builtin")
+    a.jcc_short("je", "v11_mount_go")
     a.raw("60", "pushad")
     pic_base("v11_pc")
     a.raw("6A 00", "push        0")                       # the dword read

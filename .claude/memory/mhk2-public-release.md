@@ -56,11 +56,30 @@ files moved into this one, without its history (first drafted on 2026-11-22, don
   the section is a courtesy, not a credit.
 - **English:** `--lang en` / `TEXTS["en"]` translates only the patch's ~60 texts; the stock
   texts (menu titles, the stock pages' buttons) stay German. Since 2026-12-01 the patch's pages
-  and the engine menu take *Weiter* / *Zurück* from the patch's own texts 120 / 110 (*Next* /
+  and the engine menu take *Weiter* / *Zurück* from the patch's own texts 125 / 124 (*Next* /
   *Back*); before, they used the stock 392 / 323 and showed German in the English build. The game's own `text.csv` has 383 lines
   (13 KB, `.claude/sandbox/work/txt/data/mk2/text.csv`), so a full English overlay in
   `text-20.csv` would be possible (not done). Checked on 2026-11-19: the English texts fit on
   the class menu, tuning, Kart, Welt and own-preset pages.
+- **English game data** (user 2026-12-01, `mhk2-originals/data-en/mhk2-00.dat`, 144 124 736
+  bytes, dated 2008; no English exe, the patch still needs the German V1.0 exe): the same 1110
+  entries as the German archive; 22 differ. 19 of them are the V1.1 files of `mhk2-01.dat`
+  (collision borders / drops / objects.txt of levels 1-4, 6-8), built in; only
+  `level08\objects\collision_objects.dff` is still V1.0 there. Also `text.csv` (English, the
+  same 189 ids as German), `config.txt` (V1.1's plus `online 0`, `dataversion 1.1`; the exe does
+  not read them), `misc\fonts\textures8bit\logos.png` (English logo) and the pumpkin's
+  `start.anm`. So the patch's text ids line up, and with this archive *V1.1-Daten* off is still
+  V1.1 tracks (on adds the last file). Tested 2026-12-01 in the sandbox folder `game_en`
+  (`MHK2_GAME=game_en`, a copy of game\ with that archive): with the build of 2026-12-01 (German texts on English
+  data, so the stock texts are English): classtest menu 29/29, tt250 31/31, tttune 18/18,
+  challenge_saved 59/59, challenge_flow --random 42/45 (the three fails expect stock German
+  strings: *Zwei Spieler*, *Rennen wiederholen*, *Fabrik*; no patch fault), classtest v11 7 fails
+  before the fix below. User then: "if the 00 already contains the v1.1 fixes, can we show that in
+  the settings that the switch is always on and cannot be turned off?" -> `v11_builtin` (see
+  [[mhk2-engine-classes]], V1.1 switch); classtest v11 has a branch for it (5/5 on game_en,
+  18/18 on German data). The extraction found the text-id clash: 110 and 120 are
+  stock (*Falsche Richtung!*, countdown *GO*); the patcher now knows the 189 stock ids
+  (`STOCK_TEXT_IDS`) and refuses other overrides.
 - Language number 20: the game builds `text-NN.csv` with the format `%s-%02d.%s` (call at
   0x491A96); where NN comes from was not traced.
 

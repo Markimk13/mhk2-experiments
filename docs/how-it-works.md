@@ -232,6 +232,9 @@ and 7700 bytes of data in a new section, `.mod200`.
   number 1, it reads the dword at offset 0x2D9C of `settings.dat` with `CreateFileA` and
   `ReadFile`. Without the marker `V11D`, or without the file, it skips `mhk2-01.dat`. The options
   line adds *(Neustart)* while the switch differs from the data version found at startup.
+  When `mhk2-00.dat` itself has the V1.1 size of that file (the English game), `v11_builtin`
+  says so: the patch mounts `mhk2-01.dat` anyway, the options line becomes a grey label
+  *An (Spieldaten)* (text 126) without arrows, and the switch does nothing.
 
 ## Races
 

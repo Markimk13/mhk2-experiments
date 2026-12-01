@@ -62,6 +62,9 @@ versions stay.
   of *V1.1-Daten* waits for a restart, the line says *(Neustart)*.
 - Menu: *Löschen* (delete) asks first, for a saved challenge and for a filled slot of *Eigene
   Vorlagen*. *Speichern* (save) on a filled slot asks too. *Abbrechen* (cancel) is preselected.
+- Menu: with the data of the English game, *Einstellungen → V1.1-Daten* says *An (Spieldaten)*
+  (on, game data) in grey and cannot be switched off. That data has the V1.1 tracks built in.
+  → [Good to know](docs/good-to-know.md#limits)
 - English texts: the buttons on the patch's pages say *Next* and *Back*. Before, they said
   *Weiter* and *Zurück*.
 
