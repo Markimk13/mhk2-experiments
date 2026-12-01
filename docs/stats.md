@@ -36,7 +36,7 @@ The page *Statistik* shows these numbers, the names on the left and your numbers
 
 ## The achievements
 
-The page *Erfolge* lists all 33, eight at a time. An earned achievement has its name in gold. The
+The page *Erfolge* lists all 35, eight at a time. An earned achievement has its name in gold. The
 others are grey. Press ↑ and ↓ to scroll. Below the list you see how to earn the selected one,
 and for a number like *1000 km* how far you are.
 

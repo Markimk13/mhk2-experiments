@@ -16,7 +16,7 @@ versions stay.
   with your best time and its phantom. There is no limit. → [Challenges](docs/challenges.md#saved-challenges)
 - Challenges: *Gespeicherte* (saved ones) lists your saved challenges, newest first, and scrolls
   with ↑ and ↓. *Spielen* (play) starts one, *Löschen* (delete) removes it.
-  → [How it works](docs/how-it-works.md#challenges)
+  → [Challenges](docs/challenges.md#saved-challenges)
 - Challenges: *Seed eingeben* (enter seed) draws the random challenge of a seed. The challenge
   page shows the seed of a random challenge, so friends can drive the same one.
 - Challenges: a random challenge has a best time and a phantom too, until you draw the next one.
