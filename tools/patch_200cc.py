@@ -616,7 +616,9 @@ CH_R_NEW_COLOR = "<color 80 255 80 255>%s</color>"
 # the medal won (173..175, in this order) or "no medal" with the bronze time (176).
 TXT_CH_MEDALS, TXT_CH_P_MEDALS = 171, 172
 TXT_CH_R_GOLD, TXT_CH_R_NONE = 173, 176
-CH_MEDAL_COLORS = ("255 210 60 255", "200 205 215 255", "215 140 70 255")   # gold, silver, bronze
+# gold, silver, bronze: saturated, so they stand out from the white text and the orange of a selected
+# item (1.12; the first silver 200 205 215 looked white)
+CH_MEDAL_COLORS = ("255 225 0 255", "150 175 215 255", "205 110 40 255")
 TXT_TRACK0 = 400                # the game's track names
 START_RACE = 0x004122E0         # Menu::StartRace (this = menu), what the game's track page calls
 TIME_TEXT = 0x00411FA0          # std::string* __stdcall (std::string* out, float seconds): "mm:ss:hh"
@@ -1104,7 +1106,6 @@ TXT_ST_N1, TXT_ST_N2, TXT_ST_N3, TXT_ACH_DONE, TXT_ACH_DESCF = range(690, 695)
 TXT_ACH_PROG0 = 695                 # "Stand: %d von %d" with the units of ACH_UNITS
 TXT_TUNE_NAME = 699                 # 699, 700: a row's name on the pages Kart, Welt, Gegner (700: selected)
 ACH_UNITS = ("", "km", "km/h", "h")
-ST_MEDAL_COLOURS = ("255 210 60 255", "200 200 215 255", "215 140 70 255")
 # the page of achievements shows the progress of these: (field, factor, unit) for the threshold
 ACH_PROGRESS = {"top": (3.6, 2), "dist": (0.001, 1), "time": (1 / 3600.0, 3)}
 TROPHY_Y_POP = 400                  # the trophy page: the achievements a championship gave, as labels
@@ -1705,7 +1706,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ST_BUTTON, t["st_button"]), (TXT_ST_TITLE, title % t["st_title"]), (TXT_ACH_TITLE, title % t["ach_title"]),
         (TXT_ST_ACH, t["st_ach"]), (TXT_ST_NONE, t["st_none"]),
     ] + [(txt, "<halign left><scale 0.6>%s</scale></halign>" % t[key].format(
-        **{m: "<color %s>%%d</color>" % c for m, c in zip(("gold", "silver", "bronze"), ST_MEDAL_COLOURS)}))
+        **{m: "<color %s>%%d</color>" % c for m, c in zip(("gold", "silver", "bronze"), CH_MEDAL_COLORS)}))
         for txt, key in ((TXT_ST_L1, "st_l1"), (TXT_ST_L2, "st_l2"), (TXT_ST_L3, "st_l3"))] + [
         (txt, "<halign right><scale 0.6><color 200 200 200 255>%s</color></scale></halign>" % "<br>".join(names))
         for txt, names in zip((TXT_ST_N1, TXT_ST_N2, TXT_ST_N3), t["st_names"])] + [

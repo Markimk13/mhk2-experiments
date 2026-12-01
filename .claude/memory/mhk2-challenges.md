@@ -311,7 +311,12 @@ stretch from them at the draw.
   "all texts a bit up, that they don't clash with the buttons below") and the best line goes to
   CH_R_Y_BEST2 = 382 (370 since the next medal's line is <scale 0.7>) below a two-line medal text (the result list's buttons start near 465).
   `challenge_flow.py --random` checks silver, the daily mode "Keine Medaille".
-  Colours CH_MEDAL_COLORS (gold, silver grey, bronze).
+  Colours CH_MEDAL_COLORS (gold, silver grey, bronze), also used by the stats page (the former
+  ST_MEDAL_COLOURS is merged into it). 2026-12-01 (user: the colours looked "not that much
+  different from white depending on the background"): 255 225 0 / 150 175 215 / 205 110 40, was
+  255 210 60 / 200 205 215 / 215 140 70. The menu tints white glyphs with a dark outline, so pale
+  colours read as white; gold must stay apart from the orange of a selected item (255 170 0-ish).
+  Checked with `doc_shots.py` (shots\medalcol).
 - **Pause page compacted for room**: texts 131/133 (volume headings) empty, 132/134 carry the name
   ("Lautstärke Musik: %d %%"); PAUSE_Y_NEW moves all seven items (data patches at 0x413E92 +
   8 x row, buttons at 0x413FE1, 0x41405B, 0x4140D2). Empty texts are fine: the game shows
