@@ -475,3 +475,18 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   (`ch_save_text` from `ch_list`); `result_update` catches page 0Fh first (`chres_update`).
   Test: overlay menu +148h = 1 and MENU_INJ select (the patch reads it through tune_pressed).
 - `.mod200` grew to 40 KB (0xA000).
+- **Question before deleting (user 2026-12-01, issue #22; also own presets).** Page 26h
+  (`conf_build` / `conf_update`, CONF_KIND at 0x8850A0: 1 challenge, 2 delete preset slot,
+  3 overwrite preset slot). Items: 0 "Ja, löschen" / "Ja, überschreiben", 1 "Abbrechen"
+  (selected), then ch_lines (buttons at 480 / 526, as on page 22h) or the slot and its values
+  (`own_text` 0 / 1 at 130 / 184, buttons 290 / 330, as on page 1Eh), title texts 111..113.
+  Only a filled slot asks (*Löschen* and *Speichern*); an empty slot acts at once. "Ja" on a
+  challenge jumps into `chl_update`'s old delete code (`chl_delete_yes`); "Abbrechen" / back
+  open the source page with the asking button selected (list page: also CHL_PREV, so
+  chl_update does not reload). Texts 114..116. Tests: `challenge_saved.py` step 5,
+  `classtest.py tuneown`.
+- **Rows in their medal's colour (user 2026-12-01).** `chl_build` draws each visible row's seed
+  with a best time (`ch_draw` only computes; a daily entry stores its derived seed), takes
+  `ch_tags` of the best, and after the rows draws CH_SEED0 from before again (only while a
+  challenge is armed). TXT_CHL_ROW / _DAILY got `%s` before and after the row text, inside the
+  `<marker>`s. The selected row stays the menu's orange; the colour shows on the others.

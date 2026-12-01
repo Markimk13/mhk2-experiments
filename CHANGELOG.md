@@ -20,6 +20,8 @@ versions stay.
 - Challenges: *Seed eingeben* (enter seed) draws the random challenge of a seed. The challenge
   page shows the seed of a random challenge, so friends can drive the same one.
 - Challenges: a random challenge has a best time and a phantom too, until you draw the next one.
+- Challenges: in *Gespeicherte*, a challenge with a medal has the colour of that medal: gold,
+  silver or bronze. → [Challenges](docs/challenges.md#saved-challenges)
 - Menu: *Bestzeiten → Statistik* (stats) shows your race time, distance, top speed, best average,
   wins, mean place, championships, medals, daily streak, power-ups, your hits and crashes.
   → [Stats and achievements](docs/stats.md)
@@ -54,6 +56,8 @@ versions stay.
   entry.
 - Menu: *Einstellungen → Auflösung* (resolution) has the button *Wählen* (choose). While a change
   of *V1.1-Daten* waits for a restart, the line says *(Neustart)*.
+- Menu: *Löschen* (delete) asks first, for a saved challenge and for a filled slot of *Eigene
+  Vorlagen*. *Speichern* (save) on a filled slot asks too. *Abbrechen* (cancel) is preselected.
 
 ### For developers
 
@@ -61,7 +65,8 @@ versions stay.
   runs in its own thread and uses the game's WinINet imports.
   → [How it works](docs/how-it-works.md#update-check)
 - Challenges: the saved challenges are in `data\Phantom\challenges.dat`, 32 bytes each. The list
-  is menu page 23h.
+  is menu page 23h. The question before *Löschen* and before *Speichern* on a filled slot is
+  page 26h.
 - `settings.dat`: the stats are at offset 0x7D0 (50 cc, track 9), with the marker `STA2`. The
   stats page is menu page 24h, the achievements 25h. The patch section `.mod200` grew to 44 KB.
   → [How it works](docs/how-it-works.md#stats-and-achievements)

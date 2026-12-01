@@ -40,6 +40,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | --- | --- |
 | 0x884D04..0x884FFF | test builds' slots (.data tail) |
 | 0x885080..0x88509F | held arrow keys (1.12): REP_FIRE, REP_INJ (tests), REP_T (4 floats), REP_COUNT |
+| 0x8850A0 | CONF_KIND: what the question page 26h asks (1.12, issue #22) |
 | 0x885100..0x8851DF | challenge block CH_DATA (1.12: +90h..+ACh saved challenges, +B0h..+DCh stats runtime RT_*, ST_POP_*) |
 | 0x885200..0x88521F | update check |
 | 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit, +0Ch laps per kart, +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |

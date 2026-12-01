@@ -96,9 +96,9 @@ the computer karts of that class, set *Tempo* yourself: 0 % for 50 cc to 150 cc,
 | --- | --- |
 | *Platz 1* … *Platz 8* (slot) | Press ← or → to choose a slot. Below it are its values, or *(leer)* (empty). |
 | *Laden* (load) | Copies the values of the slot to the tuning page and goes back there |
-| *Speichern* (save) | Saves your current values in the slot. It replaces what was there. |
+| *Speichern* (save) | Saves your current values in the slot. On a filled slot, the game asks first: *Ja, überschreiben* (yes, overwrite) or *Abbrechen* (cancel). |
 | *Umbenennen* (rename) | Opens the name page. See the steps below. |
-| *Löschen* (delete) | Empties the slot and removes its name. The game does not ask first. |
+| *Löschen* (delete) | Empties the slot and removes its name. On a filled slot, the game asks first: *Ja, löschen* (yes, delete) or *Abbrechen*. |
 
 To save your own preset:
 

@@ -108,6 +108,7 @@ NEW_INFO = ("Wie viele der sechs Computer-Karts fahren die<br>gelernte Linie? Si
             "<br>kommen seltener von der Strecke ab. 0: wie im Spiel")
 PHYS_MANAGER = 0x005E84FC               # [[[it]+4]+4]+50h = the physics world's gravity, y
 PAGE_OWN = 0x1E
+PAGE_CONF = 0x26                        # the question before a delete or an overwrite (issue #22)
 ROW_NAMES = ("Motorkraft", "Haftung", "Gewicht", "Bremsen", "Lenkung", "Anpressdruck")
 CLEAN = ("<color 200 200 200 255>", "<font 30px_redoutline>", "</font>", "<scale 0.5>", "<scale 0.6>", "</scale>", "<color 255 210 64 255>", "<color 255 170 0 255>", "</color>")
 
@@ -1553,6 +1554,32 @@ def scenario_tuneown():
         press(g, "select", 1)
         check("'select' on the values label does nothing", g.menu_state(), PAGE_OWN)
 
+        note("-- 'Speichern' over a filled slot asks first (issue #22)")
+        other = (250, 300, 100, 100, 100, 100, 100, 100)
+        set_tune(g, other)
+        press(g, "select", 3)
+        its = items(g)
+        check("the question page: buttons, the slot and its values, the title; 'Abbrechen' selected",
+              (g.menu_state(), [t for _, _, t in its], sel(g)),
+              (PAGE_CONF, ["Ja, überschreiben", "Abbrechen", "Platz 1: Eigene 1", values_text(mine),
+                           "Vorlage überschreiben?"], 1))
+        g.shot(os.path.join(SHOTS, "conf_own_save.png"))
+        press(g, "back")
+        check("'menu back': page 1Eh at 'Speichern', the slot unchanged", (g.menu_state(), sel(g), own_slot(g, 0)),
+              (PAGE_OWN, 3, (mine, "")))
+        press(g, "select", 3)
+        press(g, "select", 1)
+        check("'Abbrechen': the same", (g.menu_state(), sel(g), own_slot(g, 0)), (PAGE_OWN, 3, (mine, "")))
+        press(g, "select", 3)
+        press(g, "select", 0)
+        check("'Ja, überschreiben': the slot holds the new values, page 1Eh at 'Speichern'",
+              (g.menu_state(), sel(g), own_slot(g, 0), own_texts(g)[1]), (PAGE_OWN, 3, (other, ""), values_text(other)))
+        set_tune(g, mine)
+        press(g, "select", 3)
+        press(g, "select", 0)
+        check("... and back to the first values", own_slot(g, 0), (mine, ""))
+        set_tune(g, TUNE_PRESETS[11][1])
+
         note("-- renaming on the game's name page")
         press(g, "select", 4)
         check("'Umbenennen' opens the name page", g.menu_state(), 0x13)
@@ -1639,7 +1666,20 @@ def scenario_tuneown():
         press(g, "select", 4)
         press(g, "left", 0)
         press(g, "select", 5)
-        check("'Löschen' empties slot 8, name and all", (own_slot(g, 7), own_texts(g)), (empty, ["Platz 8: Eigene 8", "(leer)"]))
+        its = items(g)
+        check("'Löschen' on a filled slot asks first (issue #22)", (g.menu_state(), [t for _, _, t in its], sel(g)),
+              (PAGE_CONF, ["Ja, löschen", "Abbrechen", "Platz 8: Eigene 8", values_text(TUNE_PRESETS[11][1]),
+                           "Vorlage löschen?"], 1))
+        g.shot(os.path.join(SHOTS, "conf_own_delete.png"))
+        press(g, "select", 1)
+        check("'Abbrechen': page 1Eh at 'Löschen', slot 8 kept", (g.menu_state(), sel(g), own_slot(g, 7)[0]),
+              (PAGE_OWN, 5, TUNE_PRESETS[11][1]))
+        press(g, "select", 5)
+        press(g, "select", 0)
+        check("'Ja, löschen' empties slot 8, name and all, page 1Eh at 'Löschen'",
+              (g.menu_state(), sel(g), own_slot(g, 7), own_texts(g)), (PAGE_OWN, 5, empty, ["Platz 8: Eigene 8", "(leer)"]))
+        press(g, "select", 5)
+        check("'Löschen' on an empty slot does not ask", g.menu_state(), PAGE_OWN)
         press(g, "right", 0)
         g.shot(os.path.join(SHOTS, "own_page.png"))
         check("slot 1 kept its values and name", own_slot(g, 0), (mine, "Mond-Mod"))

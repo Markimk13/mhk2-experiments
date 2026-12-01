@@ -116,12 +116,13 @@ Press *Gespeicherte* (saved ones) on the challenge page to see them. The newest 
 3. Press *Spielen* (play) to start the race.
 
 Each row shows the track, the length of the stretch, where it starts and the top speed. A daily
-challenge has its date in front, for example *28.11.*.
+challenge has its date in front, for example *28.11.*. A row with a medal has the colour of that
+medal: gold, silver or bronze.
 
 | Button | What it does |
 | --- | --- |
 | *Spielen* | Starts the race of the chosen challenge. |
-| *Löschen* (delete) | Deletes the chosen challenge and the phantom of a random one. |
+| *Löschen* (delete) | Deletes the chosen challenge and the phantom of a random one. The game asks first: press *Ja, löschen* (yes, delete) or *Abbrechen* (cancel). |
 | *Seed eingeben* (enter seed) | Type the seed of a random challenge, then press *Weiter*. The challenge page shows that challenge. |
 | *Zurück* | Goes back to the challenge page, with the chosen challenge on it. |
 

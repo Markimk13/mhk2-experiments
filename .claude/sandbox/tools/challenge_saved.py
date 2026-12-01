@@ -16,7 +16,9 @@ Steps (pictures in <out dir>):
    scrolls back. Each selected row draws its challenge (seed, day). Since 1.12 the page acts as
    if all entries were visible: the entries, Spielen, Löschen, Seed eingeben, Zurück, round
    (right / left as down / up).
-5. A saved entry with a best time shows it on the page; "Löschen" removes the entry and the
+5. A saved entry with a best time shows it on the page, and its row is in its medal's colour
+   (the others plain; drawing the rows leaves the selected challenge drawn). "Löschen" asks
+   first (page 26h, issue #22): "Abbrechen" keeps the entry, "Ja, löschen" removes it and the
    phantom of a random one.
 6. "Seed eingeben": the name page takes a seed; "Weiter" draws that random challenge.
 7. "Zurück" leads to the challenge page with "Gespeicherte" selected.
@@ -63,6 +65,12 @@ def side(g, key):
     """'menu left' / 'menu right' (the test build's one-shot floats, optest.MENU_INJ)."""
     g.write(O.MENU_INJ + 4 * O.KEYS[key], struct.pack("<f", 1.0))
     time.sleep(0.8)
+
+
+def raw_rows(g):
+    """The rows' texts with every tag (the colour of a row)."""
+    begin = struct.unpack("<I", g.read(g.menu + 0x134, 4))[0]
+    return [C.O.read_str(g.h, begin + k * 0x54 + 8) for k in range(P.CHL_ROWS)]
 
 
 def row_texts(g):
@@ -151,10 +159,39 @@ def run(g, out):
     check("the page shows 'Deine Bestzeit: 00:12:34'", any("Deine Bestzeit: 00:12:34" in s for _, _, s in items(g)),
           repr([s for _, _, s in items(g) if "Bestzeit" in s]))
     g.shot(os.path.join(out, "4_scrolled.png"))
+    medals = P.challenge_medals(seeds[0])
+    want = next((c for c, m in zip(P.CH_MEDAL_COLORS, medals) if 12.34 <= m), None)
+    raw = raw_rows(g)
+    check("the row with a best time is in its medal's colour (%s), the others plain" % want,
+          want is not None and ("<color %s>" % want) in raw[5] and not any("<color" in s for s in raw[:5]), repr(raw))
+    nav(g, "up")
+    g.shot(os.path.join(out, "4a_colour.png"))
+    raw = raw_rows(g)
+    check("up: entry 7 drawn (the coloured row was drawn for its medals, then the selected one again)",
+          g.u32(P.CHL_SEL) == 7 and g.u32(P.CH_SEED0) == seeds[1] and ("<color %s>" % want) in raw[5]
+          and abs(f32(g, P.CH_BEST)) < 1e-9 and F.settings_of(g)["track"] == P.challenge_draw(seeds[1])[0],
+          "sel %d seed %d best %.2f" % (g.u32(P.CHL_SEL), g.u32(P.CH_SEED0), f32(g, P.CH_BEST)))
+    nav(g, "down")
+    check("down: the oldest entry again", g.u32(P.CHL_SEL) == 8 and g.u32(P.CH_SEED0) == seeds[0])
     nav(g, "down")
     check("down at the end leaves the rows (Spielen)", C.sel(g) == P.CHL_ITEM_PLAY and g.u32(P.CHL_TOP) == 3)
-    # 5. delete the oldest (selected) entry
+    # 5. delete the oldest (selected) entry: the question first (issue #22)
     press(g, P.CHL_ITEM_DELETE, wait=1.0)
+    its = items(g)
+    check("'Löschen' asks: page 26h, 'Ja, löschen' and 'Abbrechen' (selected), the challenge's lines, the title",
+          g.menu_state() == P.PAGE_CONF and [s for _, _, s in its[:2]] == ["Ja, löschen", "Abbrechen"]
+          and C.sel(g) == P.CONF_ITEM_NO and any("Gold" in s for _, _, s in its)
+          and any("00:12:34" in s for _, _, s in its) and its[-1][2] == "Herausforderung löschen?",
+          "page %02X sel %d %r" % (g.menu_state(), C.sel(g), [s for _, _, s in its]))
+    g.shot(os.path.join(out, "4b_confirm.png"))
+    press(g, P.CONF_ITEM_NO, wait=1.0)
+    check("'Abbrechen': the list page at 'Löschen', nothing deleted, the same entry drawn",
+          g.menu_state() == P.PAGE_CHL and C.sel(g) == P.CHL_ITEM_DELETE and len(entries()) == 9
+          and g.u32(P.CHL_SEL) == 8 and g.u32(P.CH_SEED0) == seeds[0] and os.path.exists(fake),
+          "page %02X sel %d" % (g.menu_state(), C.sel(g)))
+    press(g, P.CHL_ITEM_DELETE, wait=1.0)
+    press(g, P.CONF_ITEM_YES, wait=1.0)
+    check("'Ja, löschen': back on the list page", g.menu_state() == P.PAGE_CHL, "page %02X" % g.menu_state())
     ent = entries()
     check("'Löschen' removes the oldest entry and its phantom", len(ent) == 8 and ent[0][1] == seeds[1]
           and not os.path.exists(fake), "%d entries, first seed %d" % (len(ent), ent[0][1] if ent else -1))

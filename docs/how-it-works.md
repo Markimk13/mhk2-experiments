@@ -175,6 +175,14 @@ and 7700 bytes of data in a new section, `.mod200`.
   file (`chl_find`) and sets `CH_SAVED` (the entry, −1 = not saved) and `CH_BEST`. *Speichern*
   appends an entry. *Löschen* moves the later entries up by one, cuts the file with
   `SetEndOfFile` and deletes the phantom with `DeleteFileA` (found with `GetProcAddress`).
+- **Question page** (menu page 26h, `conf_build` / `conf_update`). *Löschen* on the list page,
+  and *Löschen* or *Speichern* on a filled slot of the own presets, set `CONF_KIND` (0x8850A0:
+  1 challenge, 2 delete slot, 3 overwrite slot) and open it. Item 0 is *Ja, …*, item 1
+  *Abbrechen* (selected). Then come the challenge's lines or the slot and its values, and the
+  question as the title. *Abbrechen* and *menu back* return with the asking button selected.
+- **Row colours.** For each row with a best time, the list page draws the row's seed
+  (`ch_draw` only computes) and wraps the row in the tag of its medal (`ch_tags`). After the
+  rows, it draws the challenge that was drawn before once more.
 - **List page** (menu page 23h). Items 0 to 5 are the rows (buttons, or empty labels behind the
   last entry), 6 *Spielen*, 7 *Löschen*, 8 *Seed eingeben*, 9 *Zurück*. A row that gets the
   selection draws its challenge, and the page is built again with that challenge's lines. The
