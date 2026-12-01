@@ -94,7 +94,8 @@ and 7700 bytes of data in a new section, `.mod200`.
   while the set is out on the track: `CH_PAIR_OUT` holds 64 bits per track (bit s = set s), and
   the draw tests it with `bt`. 53 of the 512 pairs are out. `challenge_draw()` in the patcher does
   the same in Python.
-- **Seeds.** *Zufall* takes `GetTickCount`. *Täglich* takes the day: the days since 1601 from
+- **Seeds.** *Zufall* takes `GetTickCount` through MurmurHash3's finalizer (fmix32, 1.12). It is
+  a bijection, so every seed stays reachable, and two draws in a row are far apart. *Täglich* takes the day: the days since 1601 from
   `GetSystemTimeAsFileTime` (UTC), times 9E3779B1h, xor 5EED35h. The patch divides the
   FILETIME with integers (a shift by 14, then two 32-bit divisions by 52734375): the game runs
   the x87 in single precision, and a float division moved the day change by up to 20 minutes.
@@ -369,6 +370,10 @@ and 7700 bytes of data in a new section, `.mod200`.
   while it is held and the game's window is active. At 0.4 s the key fires, then every 0.1 s.
   A hook at the start of `InputController::Read` (0x45C890) answers 1 for that action in that
   frame, so every reader takes it: `Menu::Navigate`, the lists and the ◀ ▶ items.
+- **Click sound** (1.12). The game's handlers play `MENU_click` themselves, the patch's did not.
+  A hook in `SoundManager::Find` (0x488CB8) counts the menu's click and toggle sounds. When
+  "menu select" takes a button and the page's input played neither, the patch plays
+  `MENU_click`. The game's buttons keep their one click, the ◀ ▶ items their toggle.
 
 ## Texts
 

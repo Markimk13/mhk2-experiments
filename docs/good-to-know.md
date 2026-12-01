@@ -18,10 +18,10 @@ Short answers about the patch. The pages of the features have more.
   this jump.
 - **Language.** The new menu texts are German. The English zip has them in English. The game's
   own texts (*Weiter*, *Zurück*, the menu titles) stay German in both zips.
-- **Menu layout.** The options menu has one line for each setting, with the value behind the
-  name. Two headings group the lines: *Ton und Bild* (sound and graphics) and *Spiel* (game). On
-  the pause page, each volume is one line, and the items are lower. This makes room for the
-  lines with the class and the values.
+- **Menu layout.** The options menu has one line for each setting. The names stand on the left,
+  the values on the right. Two headings group the lines: *Ton und Bild* (sound and graphics) and
+  *Spiel* (game). The tuning pages and *Gegner* use the same two columns. On the pause page, each
+  volume is one line, and the items are lower. This makes room for the class and the values.
 - **Files the game needs.** The patched game runs with three files: `MHK2-XXL.exe`,
   `data\MK2\text-20.csv` and `data\mhk2-00.dat`. The first two come from the zip, the third from
   your game. `data\mhk2-01.dat` is optional (see the next point).
@@ -41,10 +41,9 @@ Short answers about the patch. The pages of the features have more.
   *Aus* (off). Then the game never asks GitHub. The default is *An* (on).
 - **V1.1 data and records.** With *V1.1-Daten* on, new phantom files start with `V1.1`. The
   medal times of the challenges come from races with the data of V1.0.
-
 - **Menu keys.** On a button, ← and → work like ↑ and ↓. On a line with ◀ ▶, they change the
   value. The pause page keeps ← and → for its volumes only. Hold an arrow key to move on: after
-  0.4 seconds, 10 steps per second.
+  0.4 seconds, 10 steps per second. The patch's buttons click like the game's own.
 
 ## Not tested
 
