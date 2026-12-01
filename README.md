@@ -1,4 +1,4 @@
-# Moorhuhn Kart 2 – 200 cc, 250 cc, a tuning class, better computer karts, daily challenges, 60 FPS physics, own phantoms
+# Moorhuhn Kart 2 – 200 cc, 250 cc, a tuning class, better computer karts, daily challenges, own phantoms, achievements
 
 A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004. It adds:
 
@@ -9,23 +9,25 @@ A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004
 - **Herausforderung** (challenge): a short race over one stretch of a track, with a random kart.
   You can save challenges and share their seed.
   The daily challenge is the same for all players on the same day.
-- **60-FPS-Fahrphysik**: a switch for high frame rates. The kart drives at 200 FPS as it does at
-  60 FPS.
-- **Alles freigeschaltet**: a switch that opens every class, championship and track.
-- **V1.1-Daten**: a switch for the track data of the official V1.1 update. The zip contains it.
 - **Own phantoms**: the game races you against your own best time trial. You need no helper
   program.
 - **Stats and achievements**: race time, distance, wins and medals, 35 achievements, and a popup
   in the race when you earn one.
-- **Update button**: the main menu tells you when a newer version of the patch is out.
+
+It also has a few switches for convenience:
+
+- *60-FPS-Fahrphysik*: the kart drives at 200 FPS as it does at 60 FPS.
+- *Alles freigeschaltet*: every class, championship and track is open.
+- *V1.1-Daten*: the game uses the track data of the official V1.1 update. The zip contains it.
+- *Nach Updates suchen*: the main menu tells you when a newer version of the patch is out.
 
 > **Kurz auf Deutsch:** Ein Fan-Patch für Moorhuhn Kart 2 XXL: die Klassen 200 cc und 250 cc,
 > eine Tuning-Klasse mit eigenen Fahrwerten, die Seite *Gegner* für die Computer-Karts, kurze
-> Rennen unter *Rennmodus → Herausforderung* (auch täglich, mit Phantom des Tages), die Schalter
-> *60-FPS-Fahrphysik*, *Alles freigeschaltet* und *V1.1-Daten* (die Streckendaten des Updates
-> V1.1 liegen im ZIP) und eigene Phantom-Karts. Gibt es eine neue Version, zeigt das Hauptmenü
-> den Knopf *Update auf … verfügbar* (abschaltbar: *Einstellungen → Nach Updates suchen*).
-> *Bestzeiten → Statistik* zeigt deine Statistik und 35 Erfolge.
+> Rennen unter *Rennmodus → Herausforderung* (auch täglich, mit Phantom des Tages), eigene
+> Phantom-Karts sowie Statistik und 35 Erfolge unter *Bestzeiten → Statistik*.
+> Dazu kleine Schalter für die Bequemlichkeit: *60-FPS-Fahrphysik*, *Alles freigeschaltet*,
+> *V1.1-Daten* (die Streckendaten des Updates V1.1 liegen im ZIP) und *Nach Updates suchen*
+> (der Knopf *Update auf … verfügbar* im Hauptmenü).
 > Installation: das ZIP `…-de.zip` aus den [Releases](../../releases) in den Spielordner
 > entpacken. Vorher `MHK2-XXL.exe` sichern. Alle Klassen öffnet der Schalter
 > *Einstellungen → Alles freigeschaltet*. Der Patch ist für die deutsche V1.0 von der
@@ -160,16 +162,6 @@ again later. → [Challenges](docs/challenges.md)
 
 ![challenge page](screenshots/18-challenge-page.png)
 
-**60 FPS physics switch.** *Einstellungen → 60-FPS-Fahrphysik*. At high frame rates, the original
-game makes the kart slow and slippery. With the switch on, the kart drives at every frame rate
-as it does at 60 FPS. → [60 FPS physics switch](docs/60fps-physics.md)
-
-**V1.1 data.** *Einstellungen → V1.1-Daten*. The zip has the track data of the official V1.1
-update. With the switch on, the game uses them after a restart. They change walls and objects
-on seven tracks. → [Good to know](docs/good-to-know.md#limits)
-
-![options menu](screenshots/06-options-60fps-physics.png)
-
 **Phantom karts.** The game races you against your own best time trial. When you beat it, your
 new run becomes the phantom. → [Phantom karts](docs/phantom-karts.md)
 
@@ -179,10 +171,25 @@ bottom left tells you. → [Stats and achievements](docs/stats.md)
 
 ![stats page](screenshots/21-stats.png)
 
-**Update button.** When the releases page has a newer version, the main menu shows the button
-*Update auf … verfügbar* (update available). It opens the releases page. The switch
-*Einstellungen → Nach Updates suchen* (check for updates) turns the check off.
-→ [Good to know](docs/good-to-know.md#limits)
+### For convenience
+
+*60-FPS-Fahrphysik* (60 FPS physics): *Einstellungen → 60-FPS-Fahrphysik*. At high frame rates,
+the original game makes the kart slow and slippery. With the switch on, the kart drives at every
+frame rate as it does at 60 FPS. → [60 FPS physics switch](docs/60fps-physics.md)
+
+*Alles freigeschaltet* (everything unlocked): *Einstellungen → Alles freigeschaltet*. With the
+switch on, every class, championship and track is open.
+→ [Alles freigeschaltet](docs/engine-classes.md#alles-freigeschaltet)
+
+*V1.1-Daten* (V1.1 data): *Einstellungen → V1.1-Daten*. The zip has the track data of the
+official V1.1 update. With the switch on, the game uses them after a restart. They change walls
+and objects on seven tracks. → [Good to know](docs/good-to-know.md#limits)
+
+*Nach Updates suchen* (check for updates): when the releases page has a newer version, the main
+menu shows the button *Update auf … verfügbar* (update available). It opens the releases page.
+The switch is on by default. → [Good to know](docs/good-to-know.md#limits)
+
+![options menu](screenshots/06-options-60fps-physics.png)
 
 **Smaller things.** The race shows your speed in km/h. The name page remembers the last name
 that you typed. → [Good to know](docs/good-to-know.md)
@@ -197,9 +204,9 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Am Limit* and *Top speed* |
 | [Gegner](docs/opponents.md) | The computer karts in every class: *Tempo*, *Verbesserte Gegner*, karts that are stuck |
 | [Challenges](docs/challenges.md) | The page *Herausforderung*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
+| [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |
 | [Stats and achievements](docs/stats.md) | The page *Statistik*: race time, distance, wins, medals; the 35 achievements, among them 8 for power-up hits, and the popup in the race |
 | [60 FPS physics switch](docs/60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
-| [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |
 | [Good to know](docs/good-to-know.md) | Speed display, limits, the V1.1 data, things not tested, mhk2_manager, where to report problems |
 | [Changelog](CHANGELOG.md) | What changed in each version |
 

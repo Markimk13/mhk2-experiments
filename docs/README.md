@@ -10,9 +10,9 @@
 | [Tuning class](tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Am Limit* and *Top speed* |
 | [Gegner](opponents.md) | The computer karts in every class: *Tempo*, *Verbesserte Gegner*, karts that are stuck |
 | [Challenges](challenges.md) | The page *Herausforderung*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
+| [Phantom karts](phantom-karts.md) | Your best run as the phantom, the name in phantom files |
 | [Stats and achievements](stats.md) | The page *Statistik*: race time, distance, wins, medals; the 35 achievements, among them 8 for power-up hits, and the popup in the race |
 | [60 FPS physics switch](60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
-| [Phantom karts](phantom-karts.md) | Your best run as the phantom, the name in phantom files |
 | [Good to know](good-to-know.md) | Speed display, limits, the V1.1 data, things not tested, mhk2_manager, where to report problems |
 | [Changelog](../CHANGELOG.md) | What changed in each version |
 

@@ -78,7 +78,11 @@ The sections in this order:
 
 1. `# <title>`: the name of the patch and the main features, one line.
 2. One paragraph: what the patch is, for which game version. Then a list of the main features,
-   one line each, in player words.
+   one line each, in player words, with the name in bold. Main features are really new things
+   to play: classes, the tuning class, *Gegner*, challenges, own phantoms, stats and
+   achievements. Then, less prominent, "It also has a few switches for convenience:" and a
+   list of the side features (name in italics, not bold): *60-FPS-Fahrphysik*,
+   *Alles freigeschaltet*, *V1.1-Daten*, *Nach Updates suchen* (user, 2026-12-01).
 3. `> **Kurz auf Deutsch:**`: a German summary of at most 10 lines: the features, how to
    install, the unlock command, the link to *Other versions of the exe*.
 4. `## Install`: numbered steps. Then the file table, the two zips (de / en), the version number
@@ -89,9 +93,12 @@ The sections in this order:
    its anchor `#commands-build-the-exe-unlock-the-classes`.
 6. `## What the patch does`: one paragraph of at most 4 lines for each feature, with the menu
    path, what the player gets, a link `→ [Page](docs/page.md)`, and one screenshot. No numbers
-   from measurements here.
+   from measurements here. The main features first, with the name in bold. Then
+   `### For convenience` with the side features (name in italics) and *Smaller things* last.
 7. `## Documentation`: two tables, `**For players**` and `**For developers**`. Columns:
-   Document, Content. The content column names the topics in player words.
+   Document, Content. The content column names the topics in player words. Player rows: the
+   pages of the main features first, in the order of `## What the patch does`, then
+   *60 FPS physics switch*, *Good to know* and the changelog.
 8. `## How this was made`, `## Related projects`, `## Rights`: keep them as they are, unless
    the user changes them.
 
