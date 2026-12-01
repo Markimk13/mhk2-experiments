@@ -618,7 +618,7 @@ TXT_CH_MEDALS, TXT_CH_P_MEDALS = 171, 172
 TXT_CH_R_GOLD, TXT_CH_R_NONE = 173, 176
 # gold, silver, bronze: saturated, so they stand out from the white text and the orange of a selected
 # item (1.12; the first silver 200 205 215 looked white)
-CH_MEDAL_COLORS = ("255 225 0 255", "150 175 215 255", "205 110 40 255")
+CH_MEDAL_COLORS = ("215 175 40 255", "150 175 215 255", "205 110 40 255")
 TXT_TRACK0 = 400                # the game's track names
 START_RACE = 0x004122E0         # Menu::StartRace (this = menu), what the game's track page calls
 TIME_TEXT = 0x00411FA0          # std::string* __stdcall (std::string* out, float seconds): "mm:ss:hh"

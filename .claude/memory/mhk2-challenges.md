@@ -313,7 +313,7 @@ stretch from them at the draw.
   `challenge_flow.py --random` checks silver, the daily mode "Keine Medaille".
   Colours CH_MEDAL_COLORS (gold, silver grey, bronze), also used by the stats page (the former
   ST_MEDAL_COLOURS is merged into it). 2026-12-01 (user: the colours looked "not that much
-  different from white depending on the background"): 255 225 0 / 150 175 215 / 205 110 40, was
+  different from white depending on the background"): 215 175 40 / 150 175 215 / 205 110 40 (gold first 255 225 0, user: "still too bright"), was
   255 210 60 / 200 205 215 / 215 140 70. The menu tints white glyphs with a dark outline, so pale
   colours read as white; gold must stay apart from the orange of a selected item (255 170 0-ish).
   Checked with `doc_shots.py` (shots\medalcol).
