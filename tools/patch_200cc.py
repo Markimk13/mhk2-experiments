@@ -605,6 +605,9 @@ CH_SWAP = (0x10, 0x1C, 0x20, 0x4C, 0x58) + tuple(0x2E4C + 4 * k for k in range(8
 PAGE_MODE, PAGE_CH = 4, 0x22
 MODE_ITEM_CH, MODE_Y_CH, MODE_Y_TWO = 3, 300, 350
 TXT_TWO_PLAYERS = 284
+# The two-player mode "Duell" (stock 285) is "Challenge" in the English game's text.csv, the name
+# of the patch's mode: the patch names it "Duel" (user, 2026-12-02)
+TXT_DUEL = 285
 CH_ITEM_RANDOM, CH_ITEM_DAILY, CH_ITEM_LIST, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(6)
 CH_Y_BUTTONS = (140, 140, 140, 480, 480, 526)   # since 1.12 three and two items side by side (CH_X_TOP, CH_X_BOTTOM)
 CH_Y_LINES = (250, 310, 400, 440)    # track and driver, the values, the medals, the best time of the day
@@ -1356,7 +1359,7 @@ STOCK_TEXT_IDS = frozenset(n for a, b in (
     (270, 270), (280, 287), (290, 292), (300, 304), (310, 316), (320, 323), (330, 336), (340, 341),
     (350, 354), (358, 364), (367, 383), (390, 394), (400, 407), (480, 483), (500, 504), (510, 514),
     (520, 524), (530, 534), (540, 546), (550, 556), (560, 576), (580, 585), (590, 592)) for n in range(a, b + 1))
-STOCK_TEXT_OVERRIDES = frozenset((131, 132, 133, 134, 211, 212, 213, 214, 215, 216, 218, 219, 220, 335, 336, 583))
+STOCK_TEXT_OVERRIDES = frozenset((131, 132, 133, 134, 211, 212, 213, 214, 215, 216, 218, 219, 220, 285, 335, 336, 583))
 TXT_BACK = 124
 TXT_200CC_LOCKED = 0x152   # 338: greyed-out "200 cc"
 TXT_250CC_LOCKED = 0x153   # 339: greyed-out "250 cc"
@@ -1462,7 +1465,7 @@ TEXTS = {
         "tuning_unlocked": "Du hast die Tuning-Klasse freigeschaltet!",
         "opp": "Gegner", "opp_row": "Tempo", "std": "Standard", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
         "ch_left": "Noch %d m",
-        "ch_mode": "Herausforderung", "ch_random": "Zufall", "ch_daily": "Täglich",
+        "ch_mode": "Herausforderung", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
         "ch_draw": "Strecke: %s, %d m ab %d %%<br>Fahrer: %s",
         "ch_best": "Deine Bestzeit heute: %s", "ch_best_none": "Heute noch keine Zeit",
         "ch_p_daily": "Tägliche Herausforderung:", "ch_p_random": "Zufällige Herausforderung:",
@@ -1581,7 +1584,7 @@ TEXTS = {
         "tuning_unlocked": "You have unlocked the tuning class!",
         "opp": "Opponents", "opp_row": "Pace", "std": "default", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
         "ch_left": "%d m to go",
-        "ch_mode": "Challenge", "ch_random": "Random", "ch_daily": "Daily",
+        "ch_mode": "Challenge", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
         "ch_draw": "Track: %s, %d m from %d %%<br>Driver: %s",
         "ch_best": "Your best time today: %s", "ch_best_none": "No time yet today",
         "ch_p_daily": "Daily challenge:", "ch_p_random": "Random challenge:",
@@ -1744,7 +1747,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_TOP_PAUSE[0], "<scale 0.5><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (TXT_SPEED, "<scale 0.75>%d km/h</scale>"),
         (TXT_CH_LEFT, "<scale 0.75>%s</scale>" % t["ch_left"]),
-        (TXT_CH_MODE, t["ch_mode"]), (TXT_CH_TITLE, title % t["ch_mode"]),
+        (TXT_CH_MODE, t["ch_mode"]), (TXT_CH_TITLE, title % t["ch_mode"]), (TXT_DUEL, t["duel"]),
         (TXT_CH_RANDOM, t["ch_random"]), (TXT_CH_DAILY, t["ch_daily"]),
         (TXT_CH_DRAW, "<scale 0.7>%s</scale>" % t["ch_draw"]),
         (TXT_CH_BEST, "<scale 0.7>%s</scale>" % (t["ch_best"] % "%s%s%s")),     # the time in its medal's colour

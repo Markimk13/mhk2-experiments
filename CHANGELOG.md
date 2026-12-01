@@ -3,6 +3,13 @@
 Saves (`settings.dat`) keep their format through all versions; records and phantoms of earlier
 versions stay.
 
+## 1.13
+
+### Changed
+
+- English texts: the two-player mode *Duell* is called *Duel*. The English game's own texts
+  call it *Challenge*, the same name as the patch's challenges.
+
 ## 1.12
 
 ### New
