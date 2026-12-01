@@ -175,7 +175,9 @@ These rules for the docs come on top:
 - **Screenshots** are in `screenshots/`. From docs/, link them as `../screenshots/…`. A new
   screenshot with a highscore list needs a check for other players' names first.
 - **Never in the docs:** links into `.claude\` (Claude's notes, not for readers), paths of the
-  user's PC, the user's other player names, the machine id of phantom files.
+  user's PC, the user's other player names, the machine id of phantom files. One exception
+  (user, 2026-12-01): `docs/building.md` links to `.claude/CONTRIBUTOR-SETUP.md`, the setup for
+  people who clone the repository. That file is for readers, not one of Claude's notes.
 
 ## Where the facts come from
 

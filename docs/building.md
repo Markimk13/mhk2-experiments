@@ -67,6 +67,9 @@ The [commands](../README.md#commands-build-the-exe-unlock-the-classes) that chan
 `settings.dat` use the same script: `--unlock`, `--unlock-tuning`, `--lock`, `--physics60`,
 `--v11-data` and `--player-name`.
 
+The test tools need more files and programs, for example the game data and Visual Studio's C++
+tools. [First setup for contributors](../.claude/CONTRIBUTOR-SETUP.md) lists them.
+
 ## Release zips
 
 ```powershell
