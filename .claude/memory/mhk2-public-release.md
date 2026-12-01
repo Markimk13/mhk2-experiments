@@ -55,7 +55,9 @@ files moved into this one, without its history (first drafted on 2026-11-22, don
   user's mhk2_manager): checked on 2026-11-22, the patch took no code or knowledge from them, so
   the section is a courtesy, not a credit.
 - **English:** `--lang en` / `TEXTS["en"]` translates only the patch's ~60 texts; the stock
-  texts (Weiter, Zurück, menu titles) stay German. The game's own `text.csv` has 383 lines
+  texts (menu titles, the stock pages' buttons) stay German. Since 2026-12-01 the patch's pages
+  and the engine menu take *Weiter* / *Zurück* from the patch's own texts 120 / 110 (*Next* /
+  *Back*); before, they used the stock 392 / 323 and showed German in the English build. The game's own `text.csv` has 383 lines
   (13 KB, `.claude/sandbox/work/txt/data/mk2/text.csv`), so a full English overlay in
   `text-20.csv` would be possible (not done). Checked on 2026-11-19: the English texts fit on
   the class menu, tuning, Kart, Welt and own-preset pages.

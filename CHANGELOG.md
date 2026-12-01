@@ -62,6 +62,8 @@ versions stay.
   of *V1.1-Daten* waits for a restart, the line says *(Neustart)*.
 - Menu: *Löschen* (delete) asks first, for a saved challenge and for a filled slot of *Eigene
   Vorlagen*. *Speichern* (save) on a filled slot asks too. *Abbrechen* (cancel) is preselected.
+- English texts: the buttons on the patch's pages say *Next* and *Back*. Before, they said
+  *Weiter* and *Zurück*.
 
 ### For developers
 

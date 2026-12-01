@@ -1274,8 +1274,10 @@ TXT_CLASS0 = 332           # class names: 332 + class (335..337 are the patch's)
 TXT_OWN_LOAD = 272         # 272..275: Laden, Speichern, Umbenennen, Löschen
 TXT_OWN_RENAME_TITLE = 276
 TXT_OWN_RENAME = 277       # the name page's prompt, "... Platz %d ..."
-TXT_NEXT = 0x188           # 392: the stock "Weiter"
-TXT_BACK = 0x143           # 323: the track menu's "Zurück", reused for the engine menu
+# "Weiter" and "Zurück" of the patch's pages and the engine menu: own texts since 2026-12-01 (they
+# were the stock 392 and 323, which stay German in the English build)
+TXT_NEXT = 120
+TXT_BACK = 110
 TXT_200CC_LOCKED = 0x152   # 338: greyed-out "200 cc"
 TXT_250CC_LOCKED = 0x153   # 339: greyed-out "250 cc"
 TXT_CHAMP2_UNLOCKED = 0x244        # 580 + class: "championship 2 unlocked in this class" (stock: 580..582)
@@ -1364,6 +1366,7 @@ TEXTS = {
         "limit": ("Am Limit: extrem, aber noch fahrbar", "Hart am Limit: gerade noch fahrbar"),
         "points": "Anspruch %d, Risiko %d", "points_low": "Anspruch %%d (Am Limit ab %d), Risiko %%d",
         "points_over": "Anspruch %%d, Risiko %%d: zu riskant (fahrbar bis %d)",
+        "next": "Weiter", "back": "Zurück",
         "kart": "Kart", "world": "Welt", "reset": "Zurücksetzen", "preset": "Vorlage",
         "presets": tuple(name for name, _ in TUNE_PRESETS),
         "unsaved": "Ungespeichert", "own_default": "Eigene", "own": "Eigene Vorlagen",
@@ -1479,6 +1482,7 @@ TEXTS = {
         "limit": ("Pushing the limits: still raceable", "Right at the limit: only just raceable"),
         "points": "challenge %d, risk %d", "points_low": "Challenge %%d (pushing the limits from %d), risk %%d",
         "points_over": "Challenge %%d, risk %%d: too risky (raceable up to %d)",
+        "next": "Next", "back": "Back",
         "kart": "Kart", "world": "World", "reset": "Reset", "preset": "Preset",
         "presets": ("50 cc", "100 cc", "150 cc", "200 cc", "250 cc", "Rocket", "Formula 1",
                     "Rally", "Black Ice", "Brake Failure", "Heavyweight", "Featherweight",
@@ -1673,6 +1677,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CHL_ROW_DAILY, "<halign right><scale 0.6><marker> %%02d.%%02d. %s <marker></scale></halign>" % t["chl_row"]),
         # the row's best time in the colour of its medal (ch_tags around it), the second column
         (TXT_CHL_TIME, "<halign left><scale 0.6>%s%s%s</scale></halign>"),
+        (TXT_NEXT, t["next"]), (TXT_BACK, t["back"]),
     ] + [(TXT_CONF_TITLE0 + k, title % q) for k, q in enumerate(t["conf"])] + [
         (TXT_CONF_DELETE, t["conf_delete"]), (TXT_CONF_OVERWRITE, t["conf_overwrite"]),
         (TXT_CONF_CANCEL, t["conf_cancel"]),
@@ -11220,7 +11225,7 @@ def site_patches(labels):
         data(va, "68 " + _le(old), "68 " + _le(new), "engine menu: " + what)
 
     jump(0x0041B3F4, "53 8D 84 24 E8 08 00 00", "engine_menu_item", "engine menu: add the 200 cc, 250 cc and tuning entries")
-    push_imm(0x0041B3FC, 0x14F, TXT_BACK, "'Zurück' comes from text 323 (335 is '200 cc' now)")
+    push_imm(0x0041B3FC, 0x14F, TXT_BACK, "'Zurück' comes from the patch's text %d (335 is '200 cc' now)" % TXT_BACK)
     push_imm(0x0041B448, 0x150, TXT_HINT, "the hint comes from text 342 (336 and 337 are class names now)")
     push_imm(0x0041B0ED, 200, MENU_Y_HEADING, "heading")
     push_imm(0x0041B48D, 240, MENU_Y_TOP_LINE, "upper separator")
