@@ -19,7 +19,8 @@ Steps (pictures in <out dir>):
 5. A saved entry with a best time shows it on the page, and its row is in its medal's colour
    (the others plain; drawing the rows leaves the selected challenge drawn). "Löschen" asks
    first (page 26h, issue #22): "Abbrechen" keeps the entry, "Ja, löschen" removes it and the
-   phantom of a random one.
+   phantom of a random one. Enter on a row only selects "Spielen", so "Löschen" is one step
+   to the right with that entry still selected: a middle entry is deleted that way.
 6. "Seed eingeben": the name page takes a seed; "Weiter" draws that random challenge.
 7. "Zurück" leads to the challenge page with "Gespeicherte" selected.
 """
@@ -240,6 +241,23 @@ def run(g, out):
     nav(g, "down")
     check("down five times: 'Zurück', once more: the first entry, the list from its top", cur() == (0, 0, 0),
           repr(cur()))
+    # 5b. Enter on a row only moves to 'Spielen' (user 2026-12-01), so a middle entry can be
+    # deleted with the keyboard (before, every way to 'Löschen' passed the other rows)
+    for _ in range(3):
+        nav(g, "down")
+    mid = ent[8 - 3 - 1][1]                # CHL_SEL 3 of 8, newest first
+    check("down three times: entry 3 drawn", cur() == (0, 3, 3) and g.u32(P.CH_SEED0) == mid, repr(cur()))
+    press(g, 3, wait=1.0)
+    check("Enter on the row: still the list page, 'Spielen' selected, entry 3 still drawn",
+          g.menu_state() == P.PAGE_CHL and cur() == (0, 3, P.CHL_ITEM_PLAY) and g.u32(P.CH_SEED0) == mid,
+          "page %02X %r" % (g.menu_state(), cur()))
+    side(g, "right")
+    check("right: 'Löschen', entry 3 still selected", cur() == (0, 3, P.CHL_ITEM_DELETE), repr(cur()))
+    press(g, P.CHL_ITEM_DELETE, wait=1.0)
+    press(g, P.CONF_ITEM_YES, wait=1.0)
+    left = entries()
+    check("'Ja, löschen' removes entry 3, the others stay", len(left) == 7 and mid not in [s for _, s, *_ in left]
+          and [s for _, s, *_ in left] == [s for _, s, *_ in ent if s != mid], repr([s for _, s, *_ in left]))
     # 6. a seed typed on the name page
     press(g, P.CHL_ITEM_SEED, wait=1.0)
     check("'Seed eingeben' opens the name page, flag 2", g.menu_state() == P.PAGE_NAME

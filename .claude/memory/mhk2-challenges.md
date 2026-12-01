@@ -467,6 +467,11 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   wraps to Zurück (game's Navigate). The » « markers of the scaled rows were full size and far
   out (the right one reached the logo) until the `<marker>` tag fixed it (2026-11-30, see
   [[mhk2-menu-extras]], "The <marker> tag").
+  Enter on a row (`chl_update_row`, user 2026-12-01) only selects Spielen, the entry stays drawn;
+  Enter on Spielen starts. Before, Enter on a row started the race, and the keyboard reached
+  Löschen only with the newest or the oldest entry: every way from a row to the buttons passes
+  the other rows, and each row draws its entry (user: "I cannot delete saved challenges 2-9 if
+  there are 10"). `challenge_saved.py` step 5b deletes a middle entry this way.
 - **Seed entry**: list item 8 opens the name page 13h with OWN_FLAG = 2 (page_build clears it, so
   set it after SetPage) and an empty field; `result_update` sends flag 2 to `seed_update`: "Weiter"
   parses the digits (`ch_parse`, others skipped), CH_DAY = 0, arm, draw, chl_find, page 22h;

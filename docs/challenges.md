@@ -113,7 +113,8 @@ Press *Gespeicherte* (saved ones) on the challenge page to see them. The newest 
 
 1. Press ↑ and ↓ to choose a challenge. The list scrolls when you go past its first or last row.
 2. Read the challenge below the list: its values, medal times and your best time.
-3. Press *Spielen* (play) to start the race.
+3. Press Enter. The selection moves to *Spielen* (play), and the challenge stays chosen.
+4. Press Enter again to start the race, or → for *Löschen* (delete).
 
 Each row shows the track, the length of the stretch, where it starts and the top speed. A daily
 challenge has its date in front, for example *28.11.*. Your best time stands to the right of

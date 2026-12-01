@@ -7031,13 +7031,21 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("jne", "tune_out")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     a.raw("83 F8 %02X" % CHL_ITEM_PLAY, "cmp         eax,%s" % _imm(CHL_ITEM_PLAY))
-    a.jcc_short("jbe", "chl_update_play")                 # a row or "Spielen"
+    a.jcc_short("jb", "chl_update_row")                   # a row: on to "Spielen"
+    a.jcc_short("je", "chl_update_play")
     a.raw("83 F8 %02X" % CHL_ITEM_DELETE, "cmp         eax,%s" % _imm(CHL_ITEM_DELETE))
     a.jcc_short("je", "chl_update_delete")
     a.raw("83 F8 %02X" % CHL_ITEM_SEED, "cmp         eax,%s" % _imm(CHL_ITEM_SEED))
     a.jcc_near("je", "chl_update_seed")
     a.raw("83 F8 %02X" % CHL_ITEM_BACK, "cmp         eax,%s" % _imm(CHL_ITEM_BACK))
     a.jcc_near("je", "chl_update_back")
+    a.jmp("tune_out")
+    # Enter on a row (user 2026-12-01): only the focus moves to "Spielen" (the entry stays drawn),
+    # a second Enter starts. Without it the keyboard reached "Löschen" only with the newest or the
+    # oldest entry, since every way from a row to the buttons passes the other rows.
+    a.label("chl_update_row")
+    ch_select(CHL_ITEM_PLAY)
+    t_store(CHL_PREV, CHL_ITEM_PLAY)
     a.jmp("tune_out")
     a.label("chl_update_play")
     disp = tdisp(CHL_COUNT)

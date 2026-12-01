@@ -15,7 +15,8 @@ versions stay.
 - Challenges: *Speichern* (save) on the challenge page and on the result page saves a challenge
   with your best time and its phantom. There is no limit. → [Challenges](docs/challenges.md#saved-challenges)
 - Challenges: *Gespeicherte* (saved ones) lists your saved challenges, newest first, and scrolls
-  with ↑ and ↓. *Spielen* (play) starts one, *Löschen* (delete) removes it.
+  with ↑ and ↓. Enter on a challenge selects *Spielen* (play), and a second Enter starts it.
+  *Löschen* (delete) removes it.
   → [Challenges](docs/challenges.md#saved-challenges)
 - Challenges: *Seed eingeben* (enter seed) draws the random challenge of a seed. The challenge
   page shows the seed of a random challenge, so friends can drive the same one.
