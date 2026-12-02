@@ -44,8 +44,9 @@ files moved into this one, without its history (first drafted on 2026-11-22, don
   the language; LIESMICH.txt / README.txt with the unlock and build commands;
   `tools/patch_200cc.py`, so `py tools\patch_200cc.py --unlock settings.dat` works in the game
   folder). The user copies the release page text from a draft, `dist\release-<version>.md`
-  (ignored by git). Since 1.10 (user, 2026-11-26) it only links to the release's section of
-  `CHANGELOG.md` at the tag; up to 1.9 it repeated the unlock and build commands, which the
+  (ignored by git). Since 1.10 (user, 2026-11-26) it links to the release's section of
+  `CHANGELOG.md` at the tag; since 2026-12-02 it starts with that section's *In short* line, and
+  `make_release.py` writes it; up to 1.9 it repeated the unlock and build commands, which the
   README keeps prominent (2026-11-22). The zips go to a GitHub Release, not into git. `release_check.py` (jobs group
   `release`) builds both zips with `make_release.py` and checks them; `make_release.py` refuses
   to build without a `## <release>` section in CHANGELOG.md, so that check fails on purpose

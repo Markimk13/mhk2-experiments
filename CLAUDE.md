@@ -47,9 +47,10 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
   (user, 2026-11-24; the 1.9 sync missed parts). `make_release.py` refuses without a CHANGELOG
   section for the release, and it builds the two-digit number. Then set `PATCH_RELEASE` to it
   and tag the release commit `v<release>`. The release notes for the GitHub release page
-  (`dist\release-<release>.md`, ignored by git) only link to the release's section in
-  `CHANGELOG.md` at the tag (user, 2026-11-26), for example
-  `https://github.com/Markimk13/mhk2-experiments/blob/v1.10/CHANGELOG.md#110`.
+  (`dist\release-<release>.md`, ignored by git) hold the *In short* line of the release's
+  section in `CHANGELOG.md` and link to that section at the tag (user, 2026-11-26 and
+  2026-12-02), for example `https://github.com/Markimk13/mhk2-experiments/blob/v1.10/CHANGELOG.md#110`.
+  `make_release.py` writes them and refuses without the *In short* line.
 - Public repository: never commit game files (exe, `.dat`, extracted texts, disassembly), the
   user's records or phantoms, absolute paths with the user's name, or other personal data. The
   only game-derived files in git are the test fixtures (the game's original phantoms and a

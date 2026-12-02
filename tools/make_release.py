@@ -6,7 +6,9 @@ usage: make_release.py <original MHK2-XXL.exe> <mhk2-01.dat of the V1.1 update> 
 Runs patch_200cc.py once per language and writes dist/mhk2-patch-<version>-<lang>.zip, each with
 MHK2-XXL.exe, data/MK2/text-20.csv, data/mhk2-01.dat (the data of the game's V1.1 update; the game
 mounts it only while the switch "V1.1-Daten" is on), tools/patch_200cc.py (for building the exe
-and the other commands) and a short install note. The exe is the same in all of them.
+and the other commands) and a short install note. The exe is the same in all of them. It also
+writes dist/release-<version>.md, the text for the GitHub release page: the "In short" line of the
+release's CHANGELOG section and a link to that section at the tag v<version>.
 """
 import hashlib
 import os
@@ -63,6 +65,22 @@ assert NOTES.keys() == P.TEXTS.keys()
 V11_SHA256 = "f73c0c9d811617dfd4cb5c5a1abd177fc88e384414818be7ac6141317c0a4741"
 
 
+def release_notes(changelog, version):
+    """The text of the GitHub release page: the "In short" line of the release's CHANGELOG section and a
+    link to that section at the release's tag. None when the section or its "In short" line is missing."""
+    section = changelog.split("\n## %s\n" % version, 1)
+    if len(section) < 2:
+        return None
+    section = section[1].split("\n## ", 1)[0]
+    short = section.split("**In short:**", 1)
+    if len(short) < 2:
+        return None
+    short = " ".join(short[1].split("\n\n", 1)[0].split())
+    short = short[:1].upper() + short[1:]
+    return ("%s\n\nWhat changed in %s: [CHANGELOG.md](https://github.com/Markimk13/mhk2-experiments/blob/v%s/"
+            "CHANGELOG.md#%s)\n" % (short, version, version, version.replace(".", "")))
+
+
 def main():
     if len(sys.argv) not in (3, 4):
         raise SystemExit(__doc__)
@@ -76,9 +94,10 @@ def main():
     version = P.patch_version(release=True)          # a release has two digits: the next one after PATCH_RELEASE
     with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "CHANGELOG.md"),
               encoding="utf-8") as f:
-        if "\n## %s\n" % version not in f.read():
-            raise SystemExit("CHANGELOG.md has no section '## %s': bring CHANGELOG, README and docs/ up to "
-                             "date for this release first" % version)
+        notes = release_notes(f.read(), version)
+    if notes is None:
+        raise SystemExit("CHANGELOG.md has no section '## %s' with an '**In short:**' line: bring CHANGELOG, "
+                         "README and docs/ up to date for this release first" % version)
     patched, _, patches = P.patch_exe(exe, (P.FACTOR_200, P.FACTOR_250), (P.PULL_200, P.PULL_250), version)
     for lang in sorted(P.TEXTS):
         out = os.path.join(dist, "mhk2-patch-%s-%s.zip" % (version, lang))
@@ -90,6 +109,10 @@ def main():
             z.writestr("LIESMICH.txt" if lang == "de" else "README.txt",
                        (NOTES[lang] % version).encode("cp1252"))
         print("wrote %s (%d bytes, %d patch sites)" % (out, os.path.getsize(out), len(patches)))
+    out = os.path.join(dist, "release-%s.md" % version)     # the text for the GitHub release page
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        f.write(notes)
+    print("wrote %s" % out)
 
 
 if __name__ == "__main__":

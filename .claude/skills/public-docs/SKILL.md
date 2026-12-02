@@ -137,7 +137,8 @@ bullet links to the GitHub issues.
 - At the top: one sentence about saves, as now.
 - One section `## <version>` for each release, newest first. `make_release.py` needs it.
 - Under the heading, one line `**In short:** …`: the release's main changes in at most two
-  sentences (user, 2026-12-02: the changelog must give an overview).
+  sentences (user, 2026-12-02: the changelog must give an overview). `make_release.py` copies
+  it to the GitHub release page and refuses without it.
 - Inside, these subsections in this order, only the ones that have entries:
   `### New`, `### Changed`, `### Fixed`, `### For developers`.
 - One bullet for each change, at most 2 sentences, in player words (3 only when a bullet joins
