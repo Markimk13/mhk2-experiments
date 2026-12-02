@@ -51,6 +51,7 @@ usage:
     patch_200cc.py --physics60 on|off <settings.dat>   (same as the menu switch)
     patch_200cc.py --v11-data on|off <settings.dat>    (same as the menu switch "V1.1-Daten")
     patch_200cc.py --player-name NAME <settings.dat>   (name for new phantoms, max 12 characters)
+    patch_200cc.py --debug-hud on|off <settings.dat>   (debug display in the race; no menu has it)
 
 The output dir receives the patched MHK2-XXL.exe and data/MK2/text-20.csv
 (text overrides; the game merges text-NN.csv on top of its text.csv), in German or,
@@ -1044,6 +1045,12 @@ assert V11_MARK + 4 <= TUNE_VALUES - 0x80
 UPD_MARK = V11_MARK + 4
 UPD_OFF_MAGIC = 0x50554F4E      # "NOUP"
 assert UPD_MARK + 4 <= TUNE_VALUES - 0x80
+# The debug display (1.13, user 2026-12-02): while this dword holds the magic, the race HUD of
+# player 1 shows the values the race recorder records and the counters of the stats, live (dbg_hud).
+# No menu sets it, only `patch_200cc.py --debug-hud on|off <settings.dat>`.
+DBG_MARK = UPD_MARK + 4
+DBG_MAGIC = 0x48474244          # "DBGH"
+assert DBG_MARK + 4 <= TUNE_VALUES - 0x80
 PRESETS_ALL = len(TUNE_PRESETS) + OWN_SLOTS    # numbers of the "Vorlage" row: built-in, then own slots
 # Stats and achievements (patch 1.12, user 2026-11-30). The numbers live in a highscore entry that
 # the game never reaches (50 cc, track 9; the patch's other entries are tracks 60..64), with the
@@ -1088,6 +1095,90 @@ assert RT_TROPHY + 4 <= CH_DATA + 0x100
 # (units/s), power-ups fired, hits given, hits taken. Cleared with the other RT_* at a new race.
 RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT = (CH_DATA + 0xE0 + 4 * k for k in range(5))
 assert RT_N_HIT + 4 <= CH_DATA + 0x100
+# When the counters of this race last went up (1.13, for the debug display and the race recorder):
+# the race clock of the last crash and the driver's animation before and after it (20 = a reset),
+# of the last power-up fired and which one, of the last hit taken and its power-up, of the last hit
+# given (its power-up, distance and flight time are RT_LAST_TYPE, RT_LAST_DIST, RT_LAST_DT).
+# Cleared with the other RT_* at a new race.
+DBG = 0x00885410
+DBG_CRASH_T, DBG_CRASH_ANIM, DBG_CRASH_PREV, DBG_USED_T, DBG_USED_ITEM, DBG_HIT_T, DBG_HIT_TYPE, DBG_GIVEN_T = (
+    DBG + 4 * k for k in range(8))
+assert DBG_GIVEN_T + 4 <= 0x00885500        # UPD_BUF
+# The lines of the debug display: fields (text with one %s for the number, base, offset, type,
+# decimals, factor). Bases: the car of player 1, an address of the runtime memory, GameParameters,
+# the car's vehicle (physics) object, that object's frame (rotation matrix), the race object.
+DBG_K_CAR, DBG_K_T, DBG_K_GP, DBG_K_VEH, DBG_K_FRAME, DBG_K_RACE = range(6)
+DBG_INT, DBG_HEX, DBG_FLOAT, DBG_HYPOT, DBG_TEXT = range(5)   # HYPOT: length of the floats at +0 and +8 (x and z);
+                                                               # TEXT: the text alone (a heading)
+DBG_HEAD = "<color 255 210 60 255>%s</color>"         # the colour of the popup's "Erfolg:"
+DBG_EOL, DBG_END = 0xFE, 0xFF
+DBG_FIELD = 0x14                # bytes per field in dbg_table
+DBG_LINE_BUF = 0x200
+DBG_SCALE = 0.42
+DBG_Y0, DBG_DY = 118.0, 18.0                          # the first line's y and the step (times the HUD's y scale)
+DBG_CHAR_W = 7.0                # about the widest character at DBG_SCALE (units of 800 x 600); sets the columns
+
+
+def dbg_lines():
+    """The debug display, line by line: (text, base, offset, type, decimals, factor, x) per field.
+    Each field is a label and one number, drawn at its own x: the x of the field before plus the
+    widest text that field can have (its label and DBG_W characters for the number), so a number
+    that grows never moves the next field (user 2026-12-02). Units belong to the labels."""
+    car, t, gp, veh, frm, race = DBG_K_CAR, DBG_K_T, DBG_K_GP, DBG_K_VEH, DBG_K_FRAME, DBG_K_RACE
+    I, H, F, HY, TX = DBG_INT, DBG_HEX, DBG_FLOAT, DBG_HYPOT, DBG_TEXT
+
+    def f(label, base, off, typ, dec=0, factor=1.0, w=None):
+        if w is None:                                  # characters of the widest number
+            w = {I: 4, H: 4, TX: 0}.get(typ, 6 + dec)
+        return [label, base, off, typ, dec, factor, w]
+
+    def head(text):
+        return [f(DBG_HEAD % text, car, 0, TX)]
+
+    def wheels(label, field, typ, dec=0, w=None):     # four wheels of 84h bytes from vehicle+34h
+        return [f(label if k == 0 else "", veh, 0x34 + 0x84 * k + field, typ, dec, w=w) for k in range(4)]
+
+    def last(n_label, n, t_at, *more):                 # a counter of this race, the clock of its last step
+        return [f(n_label, t, n, I, w=11 - len(n_label)), f("last at", t, t_at, F, 2)] + list(more)   # columns in line
+    # two parts (user 2026-12-02): the kart now, then what the stats have counted (this race, in total)
+    lines = [
+        head("Kart now"),
+        [f("t", race, 0x20, F, 3), f("phase", car, CAR_STATE, I, w=2), f("lap", car, CAR_LAPS, I, w=2),
+         f("prog", car, 0x220, F, 4), f("path", car, 0x224, F, 4), f("lat", car, 0x22C, F, 3)],
+        [f("pos", car, 0x10, F, 2), f("", car, 0x14, F, 2), f("", car, 0x18, F, 2),
+         f("vel", car, CAR_VELOCITY, F, 2), f("", car, CAR_VELOCITY + 4, F, 2), f("", car, CAR_VELOCITY + 8, F, 2),
+         f("km/h", car, CAR_VELOCITY, HY, 1, TOP_KMH)],
+        [f("anim", car, CAR_ANIM, I, w=3), f("timer", car, 0x2D4, F, 2), f("item", car, CAR_HELD_POWERUP, I, w=3),
+         f("active", car, 0x274, I, w=3)],
+        wheels("surf", 0x14, I, w=3) + wheels("contact", 0x18, I, w=2),
+        wheels("load", 0x40, F, 1),
+        [f("up", frm, 0x20, F, 3), f("", frm, 0x24, F, 3), f("", frm, 0x28, F, 3),
+         f("fwd", frm, 0x30, F, 3), f("", frm, 0x34, F, 3), f("", frm, 0x38, F, 3)],
+        [],
+        head("Counted: this race, total"),
+        last("crashes", RT_N_CRASH, DBG_CRASH_T, f("anim", t, DBG_CRASH_ANIM, I, w=3), f("from", t, DBG_CRASH_PREV, I, w=3)),
+        last("used", RT_N_USED, DBG_USED_T, f("item", t, DBG_USED_ITEM, I, w=3)),
+        last("hit by", RT_N_HIT, DBG_HIT_T, f("item", t, DBG_HIT_TYPE, I, w=3)),
+        last("hits", RT_N_GIVEN, DBG_GIVEN_T, f("item", t, RT_LAST_TYPE, I, w=3), f("m", t, RT_LAST_DIST, F, 1),
+             f("s", t, RT_LAST_DT, F, 2)),
+        [f("top km/h", t, RT_TOP, F, 1, TOP_KMH), f("dist m", t, RT_DIST, F, 1, w=8), f("time s", t, RT_TIME, F, 2),
+         f("flags", t, RT_FLAGS, H, w=2), f("held", t, RT_HELD, I, w=3), f("karts hit", t, RT_HITMASK, H, w=3)],
+        [f("total: crashes", gp, ST["crashes"], I, w=5), f("used", gp, ST["used"], I, w=5),
+         f("hit by", gp, ST["hits"], I, w=5), f("hits", gp, ST["hits_given"], I, w=5),
+         f("races", gp, ST["races"], I, w=5), f("wins", gp, ST["wins"], I, w=5)],
+        [f("total: top km/h", gp, ST["top"], F, 1, TOP_KMH), f("dist km", gp, ST["dist"], F, 2, 0.001, w=9),
+         f("time min", gp, ST["time"], F, 1, 1 / 60.0, w=8)],
+    ]
+    out = []
+    for line in lines:
+        x, fields = 0.0, []
+        for label, base, off, typ, dec, factor, w in line:
+            text = (label + " %s") if label and typ != TX else (label or "%s")
+            fields.append((text, base, off, typ, dec, factor, x))
+            x += (len(label) + 1 + w + 2) * DBG_CHAR_W if label else (w + 1) * DBG_CHAR_W
+        assert x <= 720, (line[0][0], x)                # fits the screen from the left edge of "Runde"
+        out.append(fields)
+    return out
 # The line: below "Gesamt" (y 310), or below a challenge's lines (the best time at up to 370);
 # a time trial (mode 0) without power-ups. The overlay's common end (0x4233B5, the title) is
 # reached by every race; duel and two players (modes 2, 3) have their own layout and no line.
@@ -7453,6 +7544,10 @@ def build_payload(base, factors, pulls, known=None, version=None):
     def rt_inc(target):                  # inc dword ptr [ebp+disp] (ebp = tune_T)
         t_mem("FF", 0, target, "inc         dword ptr %s")
 
+    def dbg_stamp(target):               # target = the race clock of the last HUD frame (RT_LAST); x87 only
+        t_mem("D9", 0, RT_LAST, "fld         dword ptr %s")
+        t_mem("D9", 3, target, "fstp        dword ptr %s")
+
     def st_unlock_id(key):
         a.raw("B8 " + _le(ACH[key]), "mov         eax,%s" % _imm(ACH[key]))
         a.call("st_unlock")
@@ -7595,13 +7690,18 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_short("jne", "st_frame_new")
     t_mem("D8", 2, RT_LAST, "fcom        dword ptr %s")
     fpu_flags(0x01)
-    a.jcc_short("je", "st_frame_have")                    # the clock did not go back
+    a.jcc_near("je", "st_frame_have")                     # the clock did not go back
     a.label("st_frame_new")                               # a new race, or a restart
     t_mem("89", 7, RT_CAR, "mov         dword ptr %s,edi")
     a.raw("33 C0", "xor         eax,eax")
-    for f in (RT_DIST, RT_TIME, RT_FLAGS, RT_ANIM, RT_STATE, RT_TROPHY, RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT):
+    for f in (RT_DIST, RT_TIME, RT_FLAGS, RT_ANIM, RT_STATE, RT_TROPHY, RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT,
+              DBG_CRASH_T, DBG_CRASH_ANIM, DBG_CRASH_PREV, DBG_USED_T, DBG_USED_ITEM, DBG_HIT_T, DBG_HIT_TYPE, DBG_GIVEN_T):
         t_mem("89", 0, f, "mov         dword ptr %s,eax")
     t_store(RT_HELD, 0xFFFFFFFF)
+    # the animation the kart starts with is no crash: a restart (and a race the tests start from
+    # the main menu) begins with the respawn 20 while the clock stands at 0 (fixed in 1.13)
+    a.raw("8B 87 " + _le(CAR_ANIM), "mov         eax,dword ptr [edi+%08Xh]" % CAR_ANIM)
+    t_mem("89", 0, RT_ANIM, "mov         dword ptr %s,eax")
     t_mem("D9", 2, RT_LAST, "fst         dword ptr %s")
     a.call("pu_clear")
     a.label("st_frame_have")
@@ -7668,6 +7768,9 @@ def build_payload(base, factors, pulls, known=None, version=None):
     rt_inc(RT_N_CRASH)
     disp = tdisp(RT_FLAGS)
     a.raw("83 8D %s %02X" % (_le(disp), RT_CRASH), "or          dword ptr [ebp+%08Xh],%s" % (disp, _imm(RT_CRASH)))
+    t_mem("89", 0, DBG_CRASH_ANIM, "mov         dword ptr %s,eax")
+    t_mem("89", 1, DBG_CRASH_PREV, "mov         dword ptr %s,ecx")
+    dbg_stamp(DBG_CRASH_T)                                # the x87 stack is empty here
     a.label("st_frame_nocrash")
     # a reset (fallen off the track, set back): a crash too, and the rockets flying now no
     # longer count for "Entkommen"
@@ -7679,6 +7782,9 @@ def build_payload(base, factors, pulls, known=None, version=None):
     rt_inc(RT_N_CRASH)
     disp = tdisp(RT_FLAGS)
     a.raw("83 8D %s %02X" % (_le(disp), RT_CRASH), "or          dword ptr [ebp+%08Xh],%s" % (disp, _imm(RT_CRASH)))
+    t_mem("89", 0, DBG_CRASH_ANIM, "mov         dword ptr %s,eax")
+    t_mem("89", 1, DBG_CRASH_PREV, "mov         dword ptr %s,ecx")
+    dbg_stamp(DBG_CRASH_T)                                # the x87 stack is empty here
     a.call("pu_reset")
     a.label("st_frame_noreset")
     # a power-up fired: the held one is gone (a hit takes it too, and starts the animation 24)
@@ -7697,6 +7803,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     st_inc("a_used")
     st_inc("used")
     rt_inc(RT_N_USED)
+    t_mem("89", 1, DBG_USED_ITEM, "mov         dword ptr %s,ecx")
+    dbg_stamp(DBG_USED_T)
     disp = tdisp(RT_FLAGS)
     a.raw("83 8D %s %02X" % (_le(disp), RT_USED), "or          dword ptr [ebp+%08Xh],%s" % (disp, _imm(RT_USED)))
     a.label("st_frame_nouse")
@@ -7786,6 +7894,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B 0C 24", "mov         ecx,dword ptr [esp]")              # the y scale
     a.call("ch_hud_medal")
     a.call("st_frame")
+    a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")              # the x of "Runde"
+    a.call("dbg_hud")
     a.call("st_pop")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_near("js", "st_hud_done")
@@ -7810,6 +7920,168 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call(HUD_DRAW_TEXT)
     a.label("st_hud_done")
     a.raw("81 C4 08 01 00 00", "add         esp,108h")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # The debug display (DBG_MARK): player 1's values, line by line from the table dbg_table, small,
+    # on the left below the speed. eax = the x of "Runde", ecx = the HUD's y scale (float bits),
+    # edx = the car, ebp = tune_T. Keeps all registers.
+    # Frame: +0 y scale, +4 y, +8 car, +0Ch the number, +10h its text (20h), +30h its format,
+    # +34h its sign, +38h x, +3Ch the field's x, +40h the field's text (DBG_LINE_BUF).
+    frame = 0x40 + DBG_LINE_BUF
+    a.label("dbg_hud")
+    a.raw("60", "pushad")
+    t_mov("ebx", GP_POINTER)
+    a.raw("85 DB", "test        ebx,ebx")
+    a.jcc_near("je", "dbg_hud_out")
+    a.raw("81 BB %s %s" % (_le(DBG_MARK), _le(DBG_MAGIC)), "cmp         dword ptr [ebx+%08Xh],%s" % (DBG_MARK, _imm(DBG_MAGIC)))
+    a.jcc_near("jne", "dbg_hud_out")
+    a.raw("81 EC " + _le(frame), "sub         esp,%s" % _imm(frame))
+    a.raw("89 0C 24", "mov         dword ptr [esp],ecx")
+    a.raw("89 54 24 08", "mov         dword ptr [esp+8],edx")
+    a.raw("89 44 24 38", "mov         dword ptr [esp+38h],eax")
+    t_mem("D9", 0, "dbg_y0", "fld         dword ptr %s")
+    a.raw("D9 5C 24 04", "fstp        dword ptr [esp+4]")
+    t_lea("esi", "dbg_table")
+    a.label("dbg_hud_next")                               # a field: its scale first
+    a.raw("8D 7C 24 40", "lea         edi,[esp+40h]")
+    t_lea("eax", "dbg_prefix")
+    a.raw("50", "push        eax")
+    a.raw("57", "push        edi")
+    t_call_import(IMP_WSPRINTF)
+    a.raw("83 C4 08", "add         esp,8")
+    a.raw("03 F8", "add         edi,eax")
+    a.raw("0F B6 46 04", "movzx       eax,byte ptr [esi+4]")
+    a.raw("3C %02X" % DBG_EOL, "cmp         al,%s" % _imm(DBG_EOL))
+    a.jcc_near("je", "dbg_hud_eol")
+    a.raw("3C %02X" % DBG_END, "cmp         al,%s" % _imm(DBG_END))
+    a.jcc_near("je", "dbg_hud_done")
+    # the base of the field: ecx (0 = not there)
+    a.raw("8B 4C 24 08", "mov         ecx,dword ptr [esp+8]")
+    a.raw("3C %02X" % DBG_K_CAR, "cmp         al,%s" % _imm(DBG_K_CAR))
+    a.jcc_short("je", "dbg_hud_base")
+    a.raw("8B CD", "mov         ecx,ebp")
+    a.raw("3C %02X" % DBG_K_T, "cmp         al,%s" % _imm(DBG_K_T))
+    a.jcc_short("je", "dbg_hud_base")
+    a.raw("8B CB", "mov         ecx,ebx")
+    a.raw("3C %02X" % DBG_K_GP, "cmp         al,%s" % _imm(DBG_K_GP))
+    a.jcc_short("je", "dbg_hud_base")
+    t_mov("ecx", CAR_MANAGER)
+    a.raw("3C %02X" % DBG_K_RACE, "cmp         al,%s" % _imm(DBG_K_RACE))
+    a.jcc_short("je", "dbg_hud_base")
+    a.raw("8B 4C 24 08", "mov         ecx,dword ptr [esp+8]")
+    a.raw("8B 49 44", "mov         ecx,dword ptr [ecx+44h]")      # the vehicle (physics) object
+    a.raw("3C %02X" % DBG_K_VEH, "cmp         al,%s" % _imm(DBG_K_VEH))
+    a.jcc_short("je", "dbg_hud_base")
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("je", "dbg_hud_base")
+    a.raw("8B 49 30", "mov         ecx,dword ptr [ecx+30h]")      # its frame: +20h up, +30h forward
+    a.label("dbg_hud_base")
+    a.raw("8D 54 24 10", "lea         edx,[esp+10h]")
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("jne", "dbg_hud_value")
+    a.raw("66 C7 02 2D 00", "mov         word ptr [edx],2Dh")         # "-"
+    a.jmp("dbg_hud_append")
+    a.label("dbg_hud_value")
+    a.raw("03 4E 08", "add         ecx,dword ptr [esi+8]")
+    a.raw("0F B6 46 05", "movzx       eax,byte ptr [esi+5]")
+    a.raw("3C %02X" % DBG_TEXT, "cmp         al,%s" % _imm(DBG_TEXT))
+    a.jcc_short("jne", "dbg_hud_number")
+    a.raw("C6 02 00", "mov         byte ptr [edx],0")            # a heading: no number
+    a.jmp("dbg_hud_append")
+    a.label("dbg_hud_number")
+    a.raw("3C %02X" % DBG_FLOAT, "cmp         al,%s" % _imm(DBG_FLOAT))
+    a.jcc_short("jae", "dbg_hud_float")
+    a.raw("FF 31", "push        dword ptr [ecx]")                  # an integer: "%d" or "%X"
+    a.raw("C1 E0 02", "shl         eax,2")
+    t_lea("ecx", "dbg_fmt_int")
+    a.raw("03 C8", "add         ecx,eax")
+    a.raw("51", "push        ecx")
+    a.raw("52", "push        edx")
+    t_call_import(IMP_WSPRINTF)
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.jmp("dbg_hud_append")
+    a.label("dbg_hud_float")
+    a.raw("D9 01", "fld         dword ptr [ecx]")
+    a.raw("3C %02X" % DBG_HYPOT, "cmp         al,%s" % _imm(DBG_HYPOT))
+    a.jcc_short("jne", "dbg_hud_scale")
+    a.raw("D8 C8", "fmul        st,st(0)")                          # the speed over the ground: x and z
+    a.raw("D9 41 08", "fld         dword ptr [ecx+8]")
+    a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("DE C1", "faddp       st(1),st")
+    a.raw("D9 FA", "fsqrt")
+    a.label("dbg_hud_scale")
+    a.raw("D8 4E 0C", "fmul        dword ptr [esi+0Ch]")
+    a.raw("0F B6 46 06", "movzx       eax,byte ptr [esi+6]")         # the decimals
+    disp = tdisp("dbg_pow_f")
+    a.raw("D8 8C 85 " + _le(disp), "fmul        dword ptr [ebp+eax*4+%08Xh]" % disp)
+    a.raw("DB 5C 24 0C", "fistp       dword ptr [esp+0Ch]")
+    disp = tdisp("dbg_pow_i")
+    a.raw("8B 8C 85 " + _le(disp), "mov         ecx,dword ptr [ebp+eax*4+%08Xh]" % disp)
+    a.raw("C1 E0 04", "shl         eax,4")
+    disp = tdisp("dbg_fmt_dec")
+    a.raw("8D 84 05 " + _le(disp), "lea         eax,[ebp+eax+%08Xh]" % disp)
+    a.raw("89 44 24 30", "mov         dword ptr [esp+30h],eax")
+    a.raw("8B 44 24 0C", "mov         eax,dword ptr [esp+0Ch]")
+    t_lea("edx", "dbg_plus")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("jns", "dbg_hud_sign")
+    a.raw("F7 D8", "neg         eax")
+    t_lea("edx", "dbg_minus")
+    a.label("dbg_hud_sign")
+    a.raw("89 54 24 34", "mov         dword ptr [esp+34h],edx")
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("F7 F1", "div         eax,ecx")
+    a.raw("52", "push        edx")                               # the decimals' digits
+    a.raw("50", "push        eax")                               # the whole part
+    a.raw("FF 74 24 3C", "push        dword ptr [esp+3Ch]")         # the sign
+    a.raw("FF 74 24 3C", "push        dword ptr [esp+3Ch]")         # the format
+    a.raw("8D 44 24 20", "lea         eax,[esp+20h]")
+    a.raw("50", "push        eax")
+    t_call_import(IMP_WSPRINTF)
+    a.raw("83 C4 14", "add         esp,14h")
+    a.label("dbg_hud_append")                             # the field's text with the number into the line
+    a.raw("8D 44 24 10", "lea         eax,[esp+10h]")
+    a.raw("50", "push        eax")
+    a.raw("8B 06", "mov         eax,dword ptr [esi]")
+    a.raw("03 C5", "add         eax,ebp")
+    a.raw("50", "push        eax")
+    a.raw("57", "push        edi")
+    t_call_import(IMP_WSPRINTF)
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("03 F8", "add         edi,eax")
+    # each field at its own x (x of "Runde" + its column x the HUD's y scale), so a number that
+    # grows never moves the fields after it (user 2026-12-02)
+    t_lea("eax", "dbg_suffix")
+    a.raw("50", "push        eax")
+    a.raw("57", "push        edi")
+    t_call_import(IMP_WSPRINTF)
+    a.raw("83 C4 08", "add         esp,8")
+    a.raw("D9 44 24 04", "fld         dword ptr [esp+4]")
+    a.raw("D8 0C 24", "fmul        dword ptr [esp]")
+    a.raw("D9 5C 24 0C", "fstp        dword ptr [esp+0Ch]")
+    a.raw("D9 46 10", "fld         dword ptr [esi+10h]")
+    a.raw("D8 0C 24", "fmul        dword ptr [esp]")
+    a.raw("D8 44 24 38", "fadd        dword ptr [esp+38h]")
+    a.raw("D9 5C 24 3C", "fstp        dword ptr [esp+3Ch]")
+    a.raw("FF 74 24 0C", "push        dword ptr [esp+0Ch]")         # y
+    a.raw("FF 74 24 40", "push        dword ptr [esp+40h]")         # x
+    a.raw("8D 44 24 48", "lea         eax,[esp+48h]")
+    a.raw("50", "push        eax")
+    a.call(HUD_FONT)
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call(HUD_DRAW_TEXT)
+    a.raw("83 C6 %02X" % DBG_FIELD, "add         esi,%s" % _imm(DBG_FIELD))
+    a.jmp("dbg_hud_next")
+    a.label("dbg_hud_eol")                                # the next line
+    a.raw("D9 44 24 04", "fld         dword ptr [esp+4]")
+    t_mem("D8", 0, "dbg_dy", "fadd        dword ptr %s")
+    a.raw("D9 5C 24 04", "fstp        dword ptr [esp+4]")
+    a.raw("83 C6 %02X" % DBG_FIELD, "add         esi,%s" % _imm(DBG_FIELD))
+    a.jmp("dbg_hud_next")
+    a.label("dbg_hud_done")
+    a.raw("81 C4 " + _le(frame), "add         esp,%s" % _imm(frame))
+    a.label("dbg_hud_out")
     a.raw("61", "popad")
     a.raw("C3", "ret")
 
@@ -8372,6 +8644,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("jne", "pu_hit_done")
     st_inc("hits")
     rt_inc(RT_N_HIT)
+    t_mem("89", 6, DBG_HIT_TYPE, "mov         dword ptr %s,esi")
+    dbg_stamp(DBG_HIT_T)
     disp = tdisp(RT_FLAGS)
     a.raw("83 8D %s %02X" % (_le(disp), RT_HIT), "or          dword ptr [ebp+%08Xh],%s" % (disp, _imm(RT_HIT)))
     a.jmp("pu_hit_done")
@@ -8389,6 +8663,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("jne", "pu_hit_pop")
     st_inc("hits_given")
     rt_inc(RT_N_GIVEN)
+    dbg_stamp(DBG_GIVEN_T)
     t_mem("89", 6, RT_LAST_TYPE, "mov         dword ptr %s,esi")
     t_mov("ecx", CAR_MANAGER)
     a.raw("D9 41 20", "fld         dword ptr [ecx+20h]")
@@ -11591,6 +11866,46 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.data(struct.pack("<f", ST_POP_Y), "float %g: the y of the popup (times the HUD's y scale)" % ST_POP_Y)
     a.label("st_pop_y2")
     a.data(struct.pack("<f", ST_POP_Y_2P), "float %g: ... in a two-player race" % ST_POP_Y_2P)
+    # the debug display (dbg_hud)
+    dbg_texts = {}
+    for line in dbg_lines():
+        for f in line:
+            if f[0] not in dbg_texts:
+                dbg_texts[f[0]] = "dbg_s%d" % len(dbg_texts)
+                a.label(dbg_texts[f[0]])
+                a.data(f[0].encode("ascii") + b"\0", "debug display: " + f[0])
+    a.label("dbg_prefix")
+    a.data(b"<scale %g>\0" % DBG_SCALE, "debug display: start of a line")
+    a.label("dbg_suffix")
+    a.data(b"</scale>\0", "debug display: end of a line")
+    a.label("dbg_plus")
+    a.data(b"\0", "debug display: no sign")
+    a.label("dbg_minus")
+    a.data(b"-\0", "debug display: sign")
+    a.label("dbg_fmt_int")
+    a.data(b"%d\0\0%X\0\0", "debug display: an integer (4 bytes per type)")
+    a.label("dbg_fmt_dec")
+    for dec in range(5):
+        a.data((b"%s%d" + (b".%%0%dd" % dec if dec else b"")).ljust(16, b"\0"), "debug display: a float with %d decimals" % dec)
+    a.label("dbg_pow_f")
+    a.data(struct.pack("<5f", 1, 10, 100, 1000, 10000), "float 1, 10, 100, 1000, 10000")
+    a.label("dbg_pow_i")
+    a.data(struct.pack("<5I", 1, 10, 100, 1000, 10000), "dword 1, 10, 100, 1000, 10000")
+    a.label("dbg_y0")
+    a.data(struct.pack("<f", DBG_Y0), "float %g: the y of the debug display's first line" % DBG_Y0)
+    a.label("dbg_dy")
+    a.data(struct.pack("<f", DBG_DY), "float %g: the step between its lines" % DBG_DY)
+    a.label("dbg_table")
+    tab = b""
+    for line in dbg_lines():
+        for text, kind, off, typ, dec, factor, x in line:
+            if kind == DBG_K_T:
+                off = tdisp(off)
+            tab += struct.pack("<IBBBxIff", tdisp(dbg_texts[text]), kind, typ, dec, off & 0xFFFFFFFF, factor, x)
+        tab += struct.pack("<IBBBxIff", 0, DBG_EOL, 0, 0, 0, 0.0, 0.0)
+    tab += struct.pack("<IBBBxIff", 0, DBG_END, 0, 0, 0, 0.0, 0.0)
+    assert len(tab) % DBG_FIELD == 0
+    a.data(tab, "debug display: text, base, type, decimals, offset, factor, x (%d bytes per field)" % DBG_FIELD)
     a.label("ch_fin_y")
     a.data(struct.pack("<f", CH_FIN_Y), "float %g: the y of the medal at the finish (times the HUD's y scale)" % CH_FIN_Y)
     for label, colour in (("st_gold", "255 210 60 255"), ("st_white", "230 230 230 255"), ("st_grey", "130 130 130 255")):
@@ -12025,6 +12340,18 @@ def v11_data(settings_path, state):
     print("%s: V1.1 data %s -> %s" % (settings_path, "on" if old else "off", state))
 
 
+def debug_hud(settings_path, state):
+    """Set the switch of the debug display (no menu has it): player 1's values and the counters of
+    the stats in the race HUD. The game reads settings.dat at its start and writes it at its end, so
+    set it while the game is closed."""
+    data = read_settings(settings_path)
+    off = DBG_MARK - 4
+    old = struct.unpack_from("<I", data, off)[0] == DBG_MAGIC
+    struct.pack_into("<I", data, off, DBG_MAGIC if state == "on" else 0)
+    open(settings_path, "wb").write(data)
+    print("%s: debug display %s -> %s" % (settings_path, "on" if old else "off", state))
+
+
 def player_name(settings_path, name):
     """Set the name that new phantom files get (the game sets it when a highscore name is typed)."""
     raw = name.encode("cp1252")
@@ -12066,6 +12393,8 @@ def main():
                     help="set the 60 FPS physics switch in a settings.dat and exit")
     ap.add_argument("--v11-data", nargs=2, metavar=("on|off", "SETTINGS.DAT"),
                     help="set the switch 'V1.1-Daten' (mount data\\mhk2-01.dat) in a settings.dat and exit")
+    ap.add_argument("--debug-hud", nargs=2, metavar=("on|off", "SETTINGS.DAT"),
+                    help="set the switch of the debug display in the race (no menu has it) and exit")
     ap.add_argument("--player-name", nargs=2, metavar=("NAME", "SETTINGS.DAT"),
                     help="set the name written into new phantom files and exit")
     args = ap.parse_args()
@@ -12084,6 +12413,11 @@ def main():
         if args.v11_data[0] not in ("on", "off"):
             ap.error("--v11-data takes on or off")
         v11_data(args.v11_data[1], args.v11_data[0])
+        return
+    if args.debug_hud:
+        if args.debug_hud[0] not in ("on", "off"):
+            ap.error("--debug-hud takes on or off")
+        debug_hud(args.debug_hud[1], args.debug_hud[0])
         return
     if args.player_name:
         player_name(args.player_name[1], args.player_name[0])

@@ -26,6 +26,16 @@ clock. Columns:
            the race's .json lists them as "surfaces": lat friction, roll friction, material resistance)
   c0..3 load0..3  wheel contact in the last physics step (wheel+18h) and load (wheel+40h)
   ux uy uz fx fy fz  the kart's up and forward axes
+  phase    the race phase (car+2D0h; 2 = racing: the stats count only then)
+  lap      the laps done (car+264h)   active  the power-up working now (car+274h: 2 Blaulicht, 3 Schutzschild)
+and, in player 1's rows only, what the patch's stats (1.12) count in this race: the numbers the
+debug display shows (patch_200cc.py --debug-hud on):
+  ncrash crash_t crash_anim   crashes (Unfälle), the race clock of the last one, the animation it
+                              turned into (16..19 a crash, 20 a reset; the clocks need 1.13, else 0)
+  nused used_t     power-ups fired, the clock of the last one
+  nhit hit_t       hits taken, the clock of the last one
+  ngiven given_t   hits given, the clock of the last one
+  rflags rtop      RT_FLAGS (1 crash, 2 hit, 4 fired) and this race's top speed (units/s; x 3.6 = km/h)
 --once stops after the first race.
 
 --video also films the game window with ffmpeg (on PATH or from winget) while the game runs,
@@ -73,6 +83,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 u32 = ctypes.WinDLL("user32", use_last_error=True)
 READ_ACCESS = 0x0010 | 0x0400        # PROCESS_VM_READ | PROCESS_QUERY_INFORMATION
+# the patch's stats of this race (patch_200cc.py): RT_FLAGS; RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN,
+# RT_N_HIT; DBG_CRASH_T, _ANIM, _PREV, DBG_USED_T, _ITEM, DBG_HIT_T, _TYPE, DBG_GIVEN_T
+RT_FLAGS, RT_N, DBG = 0x008851BC, 0x008851E0, 0x00885410
 
 RACE = 0x005E8520                    # race object: +10h/+14h vector of the cars, +20h race time
 GP = 0x005E84EC                      # GameParameters
@@ -416,6 +429,15 @@ def surfaces(p):
     return out
 
 
+def stats_columns(p):
+    """",ncrash,crash_t,crash_anim,nused,used_t,nhit,hit_t,ngiven,given_t,rflags,rtop": what the patch's
+    stats count in this race for player 1 (zeros where a build has none of it)"""
+    crash, top, used, given, hit = struct.unpack("<ifiii", p.read(RT_N, 20) or bytes(20))
+    crash_t, crash_anim, _, used_t, _, hit_t, _, given_t = struct.unpack("<fiififif", p.read(DBG, 32) or bytes(32))
+    return ",%d,%.3f,%d,%d,%.3f,%d,%.3f,%d,%.3f,%d,%.3f" % (crash, crash_t, crash_anim, used, used_t, hit, hit_t,
+                                                           given, given_t, p.i32(RT_FLAGS), top)
+
+
 def record(p, out_dir, once, video=None, audio=None):
     while p.alive():
         race = p.u32(RACE)
@@ -449,7 +471,8 @@ def record(p, out_dir, once, video=None, audio=None):
         last = None
         with open(base + ".csv", "w") as f:
             f.write("t,kart,x,y,z,vx,vy,vz,prog,thr,brk,steer,item,stuck,moved,cstate,ctimer,lat,pathprog,"
-                    "surf0,surf1,surf2,surf3,c0,c1,c2,c3,load0,load1,load2,load3,ux,uy,uz,fx,fy,fz\n")
+                    "surf0,surf1,surf2,surf3,c0,c1,c2,c3,load0,load1,load2,load3,ux,uy,uz,fx,fy,fz,"
+                    "phase,lap,active,ncrash,crash_t,crash_anim,nused,used_t,nhit,hit_t,ngiven,given_t,rflags,rtop\n")
             t_last = 0.0
             while p.alive() and p.u32(RACE) == race and (p.u32(race + 0x10), p.u32(race + 0x14)) == (b, e):
                 raw = p.read(race + 0x20, 4)
@@ -483,6 +506,8 @@ def record(p, out_dir, once, video=None, audio=None):
                     item = p.i32(c + 0x270)
                     extra += ",%d,%.3f,%.4f,%.4f" % (p.i32(c + 0x29C), p.f32(c + 0x2D4), p.f32(c + 0x22C), p.f32(c + 0x224))
                     extra += wheel_columns(p, c)
+                    extra += ",%d,%d,%d" % (p.i32(c + 0x2D0), p.i32(c + 0x264), p.i32(c + 0x274))
+                    extra += stats_columns(p) if i == 0 else "," * 11
                     f.write("%.4f,%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.4f,%s,%d,%s\n"
                             % (t, i, x, y, z, vx, vy, vz, prog, ctl, item, extra))
                     rows += 1

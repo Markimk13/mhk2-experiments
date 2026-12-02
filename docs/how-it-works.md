@@ -302,7 +302,8 @@ and 7700 bytes of data in a new section, `.mod200`.
   the race time, and speed × step to the distance. The speed is the horizontal velocity
   (car + 2B4h, + 2BCh). A crash is a change of the driver's animation (car + 29Ch) into 16..19
   (not from 16..19 or 21, the scratch, which is no crash), or into 20, the respawn after a fall
-  from the track. A power-up used is the held power-up (car + 270h) turning from ≥ 0 to −1, unless the
+  from the track. A new race takes the animation the kart has then as its start, so the
+  respawn 20 that a restart begins with is no crash (1.13). A power-up used is the held power-up (car + 270h) turning from ≥ 0 to −1, unless the
   animation is 24 (a hit: the hit clears the held power-up too).
 - **The finish.** The finish hook (0x406B5A) calls `st_finish` for car 0. The place is
   [[race + 48h] + 0] (0 = first), the same table that fn 0x437A90 reads. A race of at least
@@ -363,6 +364,17 @@ and 7700 bytes of data in a new section, `.mod200`.
   `<halign left>` at x 410 (the item's x moves the edge that the text aligns to). The
   achievements are page 25h: 8 rows at full size that scroll (the menu's » « fit only unscaled text), *Zurück*, the explanation and the progress.
   The texts are 600..632 (names), 640..672 (explanations) and 680..698.
+- **Debug display (1.13).** `patch_200cc.py --debug-hud on settings.dat` writes the marker
+  `DBGH` at GameParameters + 2DA8h (file offset 0x2DA4). No menu sets it. With the marker,
+  `st_hud` calls `dbg_hud` after `st_frame`, so the numbers include the current frame.
+  `dbg_hud` draws two parts of small lines on the left, below the speed. *Kart now* shows what
+  the race recorder records for player 1: race clock, phase (car + 2D0h), laps, path progress,
+  position, velocity, animation, power-ups, the four wheels and the kart's axes. *Counted* shows
+  the counters of this race and the totals of the stats. Each field (a label and one number) has
+  its own x, so a number with more digits does not move the next field. Since 1.13, `st_frame` and `pu_hit` also keep the race
+  clock of the last crash (with the animation before and after it), of the last power-up used,
+  of the last hit taken and of the last hit given (`DBG_*` at 0x885410). A new race clears
+  them. The table `dbg_lines()` in the patcher lists the fields.
 
 ## Menu keys
 

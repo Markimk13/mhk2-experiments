@@ -69,6 +69,15 @@ The [commands](../README.md#commands-build-the-exe-unlock-the-classes) that chan
 `settings.dat` use the same script: `--unlock`, `--unlock-tuning`, `--lock`, `--physics60`,
 `--v11-data` and `--player-name`.
 
+`--debug-hud on|off settings.dat` switches the debug display in the race. It shows player 1's
+values and the counters of the stats, live ([How it works](how-it-works.md#stats-and-achievements)).
+No menu has this switch. The game reads `settings.dat` at its start and writes it at its end, so
+close the game before you use it:
+
+```powershell
+py tools\patch_200cc.py --debug-hud on settings.dat
+```
+
 The test tools need more files and programs, for example the game data and Visual Studio's C++
 tools. [First setup for contributors](../.claude/CONTRIBUTOR-SETUP.md) lists them.
 

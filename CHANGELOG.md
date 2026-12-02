@@ -24,6 +24,7 @@ versions stay.
 
 ### Fixed
 
+- **Stats:** a restart no longer counts a crash (*Unfall*) at the start of the race.
 - **Two-player races:** the line of a new achievement shows in player 1's half. Before, the
   lower half hid it.
 - **Duel:** the pause page no longer shows the values of *Gegner* (opponents). A duel has no
@@ -33,6 +34,9 @@ versions stay.
 
 - `settings.dat`: the stats block has ten more dwords, the achievements' own counters with the
   marker `ACH2`. A save of 1.12 copies them from its stats once.
+- **Debug display:** `patch_200cc.py --debug-hud on settings.dat` shows player 1's values and the
+  counters of the stats in the race, in two parts: the kart now, and what the stats have counted.
+  It also shows the race time of the last crash, power-up and hit. No menu has this switch. → [Building](docs/building.md)
 
 ## 1.12
 

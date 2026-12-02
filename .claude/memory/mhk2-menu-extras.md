@@ -46,6 +46,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x885200..0x88521F | update check |
 | 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit, +0Ch laps per kart, +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
 | 0x885404 | hide_faces counter (tests) |
+| 0x885410..0x88542F | debug display (1.13): DBG_CRASH_T, _ANIM, _PREV, DBG_USED_T, _ITEM, DBG_HIT_T, _TYPE, DBG_GIVEN_T (race clocks of the last counted event; the race recorder reads them) |
 | 0x885500..0x885FFF | update check: GitHub's answer (used once at startup) |
 
 The rest is free. Check this table before taking memory for saved challenges or stats.
@@ -379,3 +380,36 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   the test checks the time-out (no Entkommen), a hit (no Abgeprallt), a real Schutzschild fired
   by the player (`fire(cars[0], PU_SHIELD)`) and a rocket: Abgeprallt and no hit. Rockets and
   the sniper ball are real flights: those steps retry up to three times.
+
+## Debug display (user 2026-12-02: "a debug display that can only be activated by the python script ... the goal is that I see exactly when e.g. a crash is counted")
+
+- **Switch**: `patch_200cc.py --debug-hud on|off <settings.dat>` writes `DBGH` at gp+DBG_MARK
+  (0x2DA8, file 0x2DA4, after UPD_MARK). No menu item. The game reads settings.dat at its start
+  and writes it at its end: switch it while the game is closed.
+- **Drawing**: `st_hud` calls `dbg_hud` after `st_frame` (eax = x of "Runde", ecx = y scale,
+  edx = car). `dbg_hud` walks the table `dbg_table` (16 bytes per field: text offset from
+  tune_T, base kind, type, decimals, offset, float factor; EOL / END entries), formats each number
+  with wsprintf (floats as sign + whole + decimals, wsprintf has no %f) and draws each line with
+  `HUD_DRAW_TEXT` in `<scale 0.42>`, y 118 + 18 per line (x HUD y scale). Each field is drawn on
+  its own at the x of "Runde" + its column x (x HUD y scale; 20 bytes per field, +10h the x):
+  the user asked that a number with more digits never moves other text (2026-12-02). The
+  columns come from `dbg_lines()`: label length + the widest number, DBG_CHAR_W 7 units per
+  character. Units are in the labels, no text follows a number. Two parts (user 2026-12-02):
+  heading *Kart now* (state), a blank line, heading *Counted: this race, total*; headings are
+  type DBG_TEXT in the popup's gold. The font draws `>` as `»`. Bases: car, runtime
+  address (ebp-relative), GameParameters, vehicle (car+44h), its frame ([vehicle+30h]: +20h up,
+  +30h forward), race object (CarManager). The lines are `dbg_lines()` in the patcher: the race
+  recorder's columns for player 1, then this race's counters with their DBG_* clocks, then totals.
+- **Stamps**: `st_frame` (both crash kinds, a power-up fired) and `pu_hit` (hit taken / given)
+  copy RT_LAST (the race clock of the last HUD frame) into DBG_*; the new-race clear zeroes them.
+  The clear list grew past a short jump: `st_frame_have` is a near jump now.
+- **Race recorder** (same day): columns `phase,lap,active` for every kart and, for kart 0,
+  `ncrash,crash_t,crash_anim,nused,used_t,nhit,hit_t,ngiven,given_t,rflags,rtop`.
+- **Found with it (2026-12-02, fixed the same day)**: a race that starts with the kart's animation
+  20 counts a crash at race clock 0. The new-race clear sets RT_ANIM to 0; the car is already
+  in phase 2 with animation 20 while the clock still stands at 0, so `st_frame` sees 0 -> 20.
+  The harness's races (START_RACE from the main menu) always start so (`race_start_probe.py`);
+  of the user's recorded races, a restart on the same track did (20261128_004731, anim 20 at
+  0.05 s), the normal starts show animation 11 first. Fix: the new-race clear takes RT_ANIM from
+  the car (`debug_hud_test.py` checks: no crash at the start).
+- **Test**: `debug_hud_test.py <build> <out>` (10 checks; pictures off.png, on.png, reset.png).
