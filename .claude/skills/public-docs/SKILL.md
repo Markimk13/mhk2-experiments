@@ -137,14 +137,25 @@ bullet links to the GitHub issues.
 - At the top: one sentence about saves, as now.
 - One section `## <version>` for each release, newest first. `make_release.py` needs it.
 - Under the heading, one line `**In short:** …`: the release's main changes in at most two
-  sentences (user, 2026-12-02: the changelog must give an overview). `make_release.py` copies
-  it to the GitHub release page and refuses without it.
+  sentences (user, 2026-12-02: the changelog must give an overview). Write it only at the
+  release, when the section is complete. The section of the next release has none during the
+  work (user, 2026-12-02). `make_release.py` copies it to the GitHub release page and refuses
+  without it.
 - Inside, these subsections in this order, only the ones that have entries:
   `### New`, `### Changed`, `### Fixed`, `### For developers`.
 - One bullet for each change, at most 2 sentences, in player words (3 only when a bullet joins
   related changes). Start with the place in the game in bold (`**Tuning class:**`,
   `**Computer karts:**`, `**Menu:**`), and keep the bullets of one place together. Link to the
   player page for more.
+- A bullet for a change that implemented or fixed a GitHub issue ends with a link to it, the
+  number as link text, in brackets, before the `→` link (user, 2026-12-02):
+  `([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))`. Several issues:
+  `([#35](…/issues/35), [#22](…/issues/22))`, each with the full URL. Use the full URL, because
+  GitHub links a bare `#32` only in issues and comments, not in a file. The commit's
+  `Refs #…` line names the issue.
+- At the release (user, 2026-12-02), after writing *In short*: sort the bullets of each
+  subsection in the order of the *In short* line, the main changes first. Merge bullets that
+  are not worth two, for example when several sessions added bullets about the same place.
 - Keep it short: join small changes of one place into one bullet (key handling, button texts,
   questions before a delete). Aim for at most 10 bullets in each subsection. A change made and
   changed again within the same release is one bullet with the final state.
@@ -219,7 +230,8 @@ this skill.
 4. Every German menu name has its English meaning at its first use on the page.
 5. The two tables in `README.md` and `docs/README.md` have the same rows.
 6. `CHANGELOG.md` has the section for the release, with player bullets and developer bullets
-   apart.
+   apart. At a release: the *In short* line, the bullets sorted in its order, no two bullets
+   that should be one. Every bullet of an issue links to it.
 7. Every changed sentence follows the table "The general writing rules, applied to the docs".
    Count the words of the long ones.
 8. Every player-visible change since the last release is in the docs.

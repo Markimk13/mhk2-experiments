@@ -5,8 +5,6 @@ versions stay.
 
 ## 1.13
 
-**In short:** the medal shows at the finish line, and you can reset stats and achievements.
-
 ### New
 
 - **Challenges:** at the finish line, the race shows the medal you won, big and in its colour
@@ -45,9 +43,11 @@ faster *Tempo* above 100 %, and settings pages in two columns.
 
 - **Challenges:** *Speichern* (save) keeps a challenge with your best time and its phantom, with
   no limit. *Gespeicherte* (saved ones) lists them, newest first, with your best time in the
-  colour of its medal. → [Challenges](docs/challenges.md#saved-challenges)
+  colour of its medal. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
+  → [Challenges](docs/challenges.md#saved-challenges)
 - **Challenges:** *Seed eingeben* (enter seed) draws the challenge of a seed, so friends can drive
   the same one. A random challenge keeps a best time and a phantom until you draw the next one.
+  ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
 - **Stats:** *Bestzeiten → Statistik* (stats) shows your race time, distance, speeds, wins,
   places, medals, daily streak, power-ups, hits and crashes. After each race, the result shows
   your top speed, average speed and crashes. → [Stats and achievements](docs/stats.md)
@@ -61,14 +61,15 @@ faster *Tempo* above 100 %, and settings pages in two columns.
 ### Changed
 
 - **Computer karts:** *Tempo* above 100 % also raises their top speed, by 15 % at 200 %. In
-  250 cc they reach about 250 km/h, you 220 km/h. → [Gegner](docs/opponents.md#tempo)
+  250 cc they reach about 250 km/h, you 220 km/h. ([#15](https://github.com/Markimk13/mhk2-experiments/issues/15))
+  → [Gegner](docs/opponents.md#tempo)
 - **Challenges:** the medals are harder. Gold needs 10 % less than the computer karts' time
   (was 5 %), silver their time (was 5 % more), bronze 12 % more (was 20 %).
   → [Challenges](docs/challenges.md#medals)
 - **Challenges:** with silver or bronze, the result also shows the time of the next better medal.
   The medal colours are stronger: blue-grey silver, a darker gold and a darker bronze.
 - **Challenges:** a seed keeps its challenge in all later versions of the patch. *Zufall* draws
-  from the whole range of seeds, and *Seed eingeben* takes only digits.
+  from the whole range of seeds, and *Seed eingeben* takes only digits. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
 - **Challenges:** the challenge page has *Zufall*, *Täglich* and *Gespeicherte* side by side,
   and *Speichern* next to *Weiter*.
 - **Menu:** the pages *Einstellungen* (settings), *Kart*, *Welt* and *Gegner* show the names on
@@ -76,8 +77,9 @@ faster *Tempo* above 100 %, and settings pages in two columns.
   *Wählen* (choose).
 - **Menu:** ← and → move between buttons side by side. Hold an arrow key to move or to change a
   value 10 times per second. In the lists *Erfolge* and *Gespeicherte*, ↑ and ↓ go round.
+  ([#23](https://github.com/Markimk13/mhk2-experiments/issues/23))
 - **Menu:** *Löschen* (delete), and *Speichern* on a filled slot, ask first, with *Abbrechen*
-  (cancel) preselected. The patch's buttons click like the game's own.
+  (cancel) preselected. The patch's buttons click like the game's own. ([#22](https://github.com/Markimk13/mhk2-experiments/issues/22))
 - **V1.1 data:** with the English game's data, *V1.1-Daten* says *An (Spieldaten)* (on, game
   data) in grey. While a change waits for a restart, it says *(Neustart)*.
   → [Good to know](docs/good-to-know.md#limits)
@@ -90,11 +92,11 @@ faster *Tempo* above 100 %, and settings pages in two columns.
   runs in its own thread and uses the game's WinINet imports.
   → [How it works](docs/how-it-works.md#update-check)
 - Challenges: the draw has a version (now 1). The 64 tuning sets are a fixed table in the
-  patcher. `challenges.dat` keeps the version in bits 8 to 15 of the character field.
+  patcher. `challenges.dat` keeps the version in bits 8 to 15 of the character field. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
   → [How it works](docs/how-it-works.md#challenges)
 - Challenges: the saved challenges are in `data\Phantom\challenges.dat`, 32 bytes each. The list
   is menu page 23h. The question before *Löschen* and before *Speichern* on a filled slot is
-  page 26h.
+  page 26h. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35), [#22](https://github.com/Markimk13/mhk2-experiments/issues/22))
 - `settings.dat`: the stats are at offset 0x7D0 (50 cc, track 9), with the marker `STA2`. The
   stats page is menu page 24h, the achievements 25h. The patch section `.mod200` grew to 44 KB.
   → [How it works](docs/how-it-works.md#stats-and-achievements)
@@ -115,16 +117,16 @@ medals. Fewer sudden stops on fast karts, and a switch for the V1.1 track data.
 
 - **Challenges:** *Rennmodus → Herausforderung* (challenge) is a short time trial over one
   stretch of a track. The game draws the track, the stretch, your driver and hard tuning values.
-  → [Challenges](docs/challenges.md)
+  ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md)
 - **Challenges:** *Täglich* (daily) gives all players the same challenge on one day. Your best
-  run of the day races with you as the phantom.
+  run of the day races with you as the phantom. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
 - **Challenges:** every challenge has a gold, silver and bronze time from races of computer
-  karts. The result shows your medal, and your best time of the day has its colour.
+  karts. The result shows your medal, and your best time of the day has its colour. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
   → [Challenges](docs/challenges.md#medals)
 - **Challenges:** the race shows the metres to the finish and the stretch on the minimap. You
-  get one power can, and the pause page shows the challenge.
+  get one power can, and the pause page shows the challenge. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
 - **V1.1 data:** the zip has the track data of the official V1.1 update. The switch
-  *Einstellungen → V1.1-Daten* turns it on after a restart. The default is *Aus* (off).
+  *Einstellungen → V1.1-Daten* turns it on after a restart. The default is *Aus* (off). ([#8](https://github.com/Markimk13/mhk2-experiments/issues/8))
   → [Good to know](docs/good-to-know.md#limits)
 
 ### Changed
@@ -133,16 +135,16 @@ medals. Fewer sudden stops on fast karts, and a switch for the V1.1 track data.
   under the headings *Ton und Bild* (sound and graphics) and *Spiel* (game). The pause page
   shows the two volumes the same way.
 - **V1.1 data:** the game uses a `data\mhk2-01.dat` in your game folder only with *V1.1-Daten*
-  on. Did you play with the V1.1 update? Switch it on.
+  on. Did you play with the V1.1 update? Switch it on. ([#8](https://github.com/Markimk13/mhk2-experiments/issues/8))
 
 ### Fixed
 
-- **Races:** fewer sudden stops with nothing in sight on fast karts (issue #32). The kart's body
-  caught on a hidden side face where two road pieces meet.
+- **Races:** fewer sudden stops with nothing in sight on fast karts. The kart's body caught on a
+  hidden side face where two road pieces meet. ([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))
 - **Races:** a kart that misses the start line once, for example in a jump, no longer stops the
-  lap count for the rest of the race (issue #34). The next lap counts.
-- **Tuning class:** a high *Haftung* (grip) is no longer slower after the start (issue #25).
-  *Haftung* 400 % is now faster than 100 %.
+  lap count for the rest of the race. The next lap counts. ([#34](https://github.com/Markimk13/mhk2-experiments/issues/34))
+- **Tuning class:** a high *Haftung* (grip) is no longer slower after the start. *Haftung* 400 %
+  is now faster than 100 %. ([#25](https://github.com/Markimk13/mhk2-experiments/issues/25))
 - **Pause page:** with *60-FPS-Fahrphysik* off, the top speed is the one at 200 FPS. Before, it
   was about 30 % too high.
 
@@ -150,19 +152,20 @@ medals. Fewer sudden stops on fast karts, and a switch for the V1.1 track data.
 
 - Before each race, a pass removes from level.bsp the steep faces whose front the road covers
   (hook 0x408DBF, in front of the game's edge flags; the count goes to 0x885404). Source:
-  `.claude/sandbox/tools/hide_faces.asm`.
+  `.claude/sandbox/tools/hide_faces.asm`. ([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))
 - Lap count: at 0x43068E, `jne` became `jl`. A lap counts when the wrap counter car+230h has
-  reached the expected value or passed it (before: only when equal).
+  reached the expected value or passed it (before: only when equal). ([#34](https://github.com/Markimk13/mhk2-experiments/issues/34))
 - Drive force (hook 0x43FB71, in place of the call of AddForceAtPosition): in the tuning class
   with *Haftung* above 100 %, the force turns the kart as if it were cut at the traction of
-  100 %. The push stays the same.
+  100 %. The push stays the same. ([#25](https://github.com/Markimk13/mhk2-experiments/issues/25))
 - New menu page 22h, texts 105 and 150 to 176, and the best time of the day in an unused
   highscore entry (offset 0x2BAC, marker `DAYC`). Details:
-  [How it works](docs/how-it-works.md#challenges).
+  [How it works](docs/how-it-works.md#challenges). ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
 - The patch section `.mod200` has 36 KB now (24 KB before).
 - The switch *V1.1-Daten*: marker `V11D` at `settings.dat` offset 0x2D9C, read from the file
   before the game mounts its data files (hook 0x46F7E7). New command
   `--v11-data on|off`. `make_release.py` takes the V1.1 `mhk2-01.dat` as its second argument.
+  ([#8](https://github.com/Markimk13/mhk2-experiments/issues/8))
 - Options menu: the stock texts 211 to 220 changed, new texts 177 to 184. Texts 221 and 288 are
   no longer used.
 
@@ -176,9 +179,9 @@ better driver, in every class. The switch *Alles freigeschaltet* opens everythin
 - **Computer karts:** the page [*Gegner*](docs/opponents.md) sets the computer karts of every
   class. Its button is on *Meisterschaft wählen* after you unlock the tuning class.
 - **Computer karts:** *Verbesserte Gegner* (0 to 6) gives that many karts a better driver. It
-  follows the line and speed of a player's time trials and steers around slow karts.
+  follows the line and speed of a player's time trials and steers around slow karts. ([#13](https://github.com/Markimk13/mhk2-experiments/issues/13))
 - **Computer karts:** a kart that makes no progress for 5 seconds goes back to the middle of the
-  road. In 50 cc to 150 cc, this holds after you change a value on *Gegner*.
+  road. In 50 cc to 150 cc, this holds after you change a value on *Gegner*. ([#14](https://github.com/Markimk13/mhk2-experiments/issues/14))
 - **Unlocking:** the switch [*Alles freigeschaltet*](docs/engine-classes.md#alles-freigeschaltet)
   opens every class, championship and track. Switch it off, and your own progress is back.
 - **Command:** `--lock` locks 200 cc, 250 cc and the tuning class again. Records, phantoms and

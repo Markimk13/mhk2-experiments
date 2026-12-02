@@ -39,12 +39,16 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
 - Docs during the work (user, 2026-11-26), in the structure and style of the skill
   [public-docs](.claude/skills/public-docs/SKILL.md):
   - `CHANGELOG.md`: every commit with a player-visible change adds its bullet to the section of
-    the next release (`## 1.11`; create it with the first bullet), in the same commit.
+    the next release (`## 1.11`; create it with the first bullet), in the same commit. A bullet
+    of a change for a GitHub issue ends with a link to it, `([#32](<issue URL>))` (user,
+    2026-12-02). No *In short* line during the work: it comes at the release.
   - `README.md` and `docs/*.md`: update them in the commit that finishes a feature or an issue,
     not in the steps before it, because names and settings still change during the work.
 - At a release: run the checklist of the skill [public-docs](.claude/skills/public-docs/SKILL.md)
   over `README.md`, `docs/*.md` and `CHANGELOG.md` and fill every gap since the last release
-  (user, 2026-11-24; the 1.9 sync missed parts). `make_release.py` refuses without a CHANGELOG
+  (user, 2026-11-24; the 1.9 sync missed parts). In the release's section of `CHANGELOG.md`,
+  write the *In short* line, sort the bullets in its order and merge bullets that are not worth
+  two (user, 2026-12-02). `make_release.py` refuses without a CHANGELOG
   section for the release, and it builds the two-digit number. Then set `PATCH_RELEASE` to it
   and tag the release commit `v<release>`. The release notes for the GitHub release page
   (`dist\release-<release>.md`, ignored by git) hold the *In short* line of the release's
