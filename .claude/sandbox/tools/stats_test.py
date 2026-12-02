@@ -165,8 +165,9 @@ def run(g, out):
         g.write(C.NAV_INJ, struct.pack("<f", 1.0))
         time.sleep(0.35)
     its = items(g)
-    check("'Alle Vorlagen' counts the %d presets that are no class: 'Stand: 0 von %d'" % (len(P.PRESETS_OWN), len(P.PRESETS_OWN)),
-          any(t.endswith("Stand: 0 von %d" % len(P.PRESETS_OWN)) for _, _, t in its), repr(its))
+    names = ", ".join(P.TUNE_PRESETS[k][0] for k in P.PRESETS_OWN)
+    check("'Alle Vorlagen' lists the %d presets still to win (1.13)" % len(P.PRESETS_OWN),
+          any(t == "Gewinne noch mit jeder dieser %d Vorlagen ein Rennen: %s." % (len(P.PRESETS_OWN), names) for _, _, t in its), repr(its))
     back(g)
     check("'menu back': the stats page", g.menu_state() == P.PAGE_STATS)
     back(g)
@@ -217,9 +218,10 @@ def run(g, out):
     g.start_time_trial(4, 3)
     g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 1.0))
     time.sleep(2.0)
-    a_top0 = st_f(g, "a_top")
     fire(g, g.car(), P.POWERUP_CAN)
     active = i32(g, g.car() + P.CAR_ACTIVE_POWERUP)
+    time.sleep(0.1)
+    a_top0 = st_f(g, "a_top")
     time.sleep(6.0)
     check("a Turbodose is on (active %d): the race's flag, the achievements' top speed stays (%.0f -> %.0f km/h, top %.0f)"
           % (active, a_top0 * 3.6, st_f(g, "a_top") * 3.6, st_f(g, "top") * 3.6),
@@ -284,6 +286,17 @@ def run(g, out):
     n = bin(ach_bits(g)).count("1")
     check("the stats page: 'Erfolge: %d von %d'" % (n, len(P.ACHIEVEMENTS)),
           its[0][2] == "Erfolge: %d von %d" % (n, len(P.ACHIEVEMENTS)), repr(its))   # (a killed test game saves nothing)
+    g.page(0)
+    time.sleep(0.3)
+    g.write(g.gp + ST["preset_bits"], struct.pack("<I", 1 << P.PRESET_F1))   # as won in step 3 (the killed game saved nothing)
+    g.write(P.ACH_SEL, struct.pack("<I", P.ACH_POS["presets"]))
+    g.write(P.ACH_TOP, struct.pack("<I", P.ACH_POS["presets"]))
+    g.page(P.PAGE_ACH)
+    time.sleep(0.8)
+    names = ", ".join(P.TUNE_PRESETS[k][0] for k in P.PRESETS_OWN if k != P.PRESET_F1)
+    check("'Alle Vorlagen' with Formel 1 won: the page leaves it out of the presets still to win (1.13)",
+          any(t == "Gewinne noch mit jeder dieser %d Vorlagen ein Rennen: %s." % (len(P.PRESETS_OWN) - 1, names)
+              for _, _, t in items(g)), repr(items(g)))
     g.kill()
     g = G.Game(g.exe)
     resets(g, out)

@@ -29,6 +29,9 @@ versions stay.
     *Ohne Hilfe* needs a win without picking up a power-up.
   - Gone: *300 km/h*, *400 km/h*, *Fehlerfrei*, *Unberührbar* and *Marathon*.
   - Your save keeps the achievements you earned, except the gone ones and the four harder ones.
+  - The page lists them in groups: championships, speed and distance, time trial, challenges,
+    race wins, the tuning class, power-ups.
+  - *Alle Vorlagen* names the presets you still have to win with.
 - **English texts:** the two-player mode *Duell* is now *Duel*. The English game calls it
   *Challenge*, the same name as the patch's challenges. The line *Races* on the stats page fits
   the screen.

@@ -102,7 +102,7 @@ IMAGE_BASE = 0x400000
 SECTION_NAME = b".mod200\0"
 SECTION_RVA = 0x4C0000          # == SizeOfImage of the original
 SECTION_RAW = ORIGINAL_SIZE     # appended at the end of the file
-SECTION_SIZE = 0xD000            # 52 KB since the resets of the stats and achievements (48 KB since the two-column settings and tuning pages, 44 KB since the stats and achievements, 40 KB since the saved challenges, 36 KB since the lap table per set and track, 32 KB since the medals, 28 KB since the challenges, 24 KB since the learned driver tables, 16 KB since the geometric driver)
+SECTION_SIZE = 0xE000            # 56 KB since the list of missing presets of Alle Vorlagen (52 KB since the resets of the stats and achievements, 48 KB since the two-column settings and tuning pages, 44 KB since the stats and achievements, 40 KB since the saved challenges, 36 KB since the lap table per set and track, 32 KB since the medals, 28 KB since the challenges, 24 KB since the learned driver tables, 16 KB since the geometric driver)
 SIGNATURE_PREFIX = b"MHK2 200cc mod"
 TXT_VERSION = 305           # the main menu's version line
 # The two new classes pull harder than the stock ones (PULL: thrust and traction limit, the way
@@ -596,6 +596,8 @@ TXT_CONF_TITLE0 = 111           # 111..113: the question per CONF_KIND
 TXT_CONF_DELETE, TXT_CONF_OVERWRITE, TXT_CONF_CANCEL = 114, 115, 116
 # the resets (1.13): the two questions, "Ja, zurücksetzen", the two buttons, what each one clears
 TXT_CONF_RESET_TITLE0, TXT_CONF_RESET, TXT_ST_RESET, TXT_ACH_RESET, TXT_CONF_RESET_INFO0 = 717, 719, 720, 721, 722
+TXT_ACH_PRESETS = 724           # Alle Vorlagen (1.13): the explanation with the presets still to win
+ACH_PRESETS_SCALE = 0.55        # (the others 0.6): 14 names take three lines
 CONF_Y_RESET_INFO = 184         # the line of what a reset clears, above the buttons at CONF_Y_OWN
 CH_X_BOTTOM = (-150.0, 150.0)                 # Speichern, Weiter
 OWN_FLAG_SEED = 2                             # OWN_FLAG while the name page takes a seed
@@ -1290,6 +1292,11 @@ ACH_Y_DESC, ACH_Y_RESET, ACH_Y_BACK = 406, 495, 540   # menu's » « fit only un
 ACH_Y_COUNT = 366                                 # 7 rows since 1.13 make room for "Erfolge zurücksetzen";
                                                   # "n von m" below the rows, as on the saved challenges
 ACH_ITEM_RESET, ACH_ITEM_BACK = ACH_ROWS, ACH_ROWS + 1
+# ach_build's frame: +0 a std::string, +40h the text of a label (up to ACH_NAMES), then the names of
+# the presets still to win for Alle Vorlagen (1.13)
+ACH_NAMES, ACH_NAMES_SIZE = 0x250, 0x100
+ACH_FRAME = ACH_NAMES + ACH_NAMES_SIZE
+ACH_FRAME_TEXT = ACH_NAMES - 0x40
 ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or None); the bits of a save
     ("m50", None), ("m100", None), ("m150", None), ("m200", None), ("m250", None), ("mtune", None),
     ("grand", None),
@@ -1317,10 +1324,14 @@ ACH_V12 = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand", "kmh300", "k
 ACH_HARDER = ("kmh500", "records10", "perfect", "noitems")
 ACH_REMAP = bytes(ACH_V12.index(key) if key in ACH_V12 and key not in ACH_HARDER else 0xFF for key, _ in ACHIEVEMENTS)
 # The page of achievements lists them in this order
-ACH_ORDER = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand", "kmh250", "kmh500", "km100",
-             "km1000", "gold", "dgold10", "week", "ch50", "records10", "tempo200", "used100", "used1000",
-             "noitems", "perfect", "comeback", "photo", "crashes15", "f1", "presets", "allhit", "lapshit", "ram",
-             "shield", "escape", "sniper", "xfield", "fake", "hole")
+ACH_ORDER = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand",          # championships
+             "kmh250", "kmh500", "km100", "km1000",                              # speed and distance
+             "records10",                                                        # time trial
+             "gold", "dgold10", "week", "ch50",                                  # challenges
+             "tempo200", "noitems", "perfect", "comeback", "photo", "crashes15",  # race wins
+             "f1", "presets",                                                    # the tuning class
+             "used100", "used1000", "allhit", "lapshit", "ram", "shield", "escape", "sniper", "xfield",
+             "fake", "hole")                                                     # power-ups
 assert sorted(ACH_ORDER) == sorted(ACH)
 ACH_POS = {key: k for k, key in enumerate(ACH_ORDER)}
 PRESETS_OWN = [k for k, (name, _) in enumerate(TUNE_PRESETS) if not name.endswith(" cc")]   # Alle Vorlagen: no class
@@ -1659,7 +1670,7 @@ TEXTS = {
         "st_l1": "%d h %02d min<br>%d km<br>%d km/h<br>%d km/h (%s)<br>%d, davon %d gegen Computer-Karts<br>%d",
         "st_l2": "%d.%d<br>%d<br>%d im Zeitfahren<br>%d: {gold}, {silver}, {bronze}, ohne %d",
         "st_l3": "%d Tage, die längste %d Tage<br>%d eingesetzt, %d Treffer<br>%d-mal<br>%d",
-        "ach_done": "Erreicht!", "ach_prog": "Stand: %d von %d",
+        "ach_done": "Erreicht!", "ach_prog": "Stand: %d von %d", "ach_presets": "Gewinne noch mit jeder dieser %d Vorlagen ein Rennen: %s.",
         "ach": {"m50": ("Meister 50 cc", "Gewinne eine Meisterschaft in 50 cc."),
                 "m100": ("Meister 100 cc", "Gewinne eine Meisterschaft in 100 cc."),
                 "m150": ("Meister 150 cc", "Gewinne eine Meisterschaft in 150 cc."),
@@ -1679,8 +1690,7 @@ TEXTS = {
                 "used100": ("Power-up-Profi", "Setze 100 Power-ups ein."),
                 "noitems": ("Ohne Hilfe", "Gewinne ein Rennen, ohne ein Power-up einzusammeln."),
                 "f1": ("Formel 1", "Gewinne ein Rennen in der Tuning-Klasse mit der Vorlage Formel 1."),
-                "presets": ("Alle Vorlagen", "Gewinne mit jeder der %d Vorlagen ab Rakete ein Rennen (nicht 50 cc bis 250 cc)."
-                            % len(PRESETS_OWN)),
+                "presets": ("Alle Vorlagen", "Gewinne mit jeder der %d Vorlagen ab Rakete ein Rennen." % len(PRESETS_OWN)),
                 "ch50": ("Herausforderer", "Fahre 50 Herausforderungen zu Ende."),
                 "perfect": ("Perfektes Rennen", "Gewinne ein Rennen in 150 cc bis 250 cc ohne Unfall und ohne Treffer."),
                 "allhit": ("Jeder kriegt was", "Triff in einem Rennen jedes andere Kart mit einem Power-up."),
@@ -1784,7 +1794,7 @@ TEXTS = {
         "st_l1": "%d h %02d min<br>%d km<br>%d km/h<br>%d km/h (%s)<br>%d, %d against computer karts<br>%d",
         "st_l2": "%d.%d<br>%d<br>%d in time trials<br>%d: {gold}, {silver}, {bronze}, no medal %d",
         "st_l3": "%d days, the longest %d days<br>%d used, %d hits<br>%d times<br>%d",
-        "ach_done": "Earned!", "ach_prog": "Progress: %d of %d",
+        "ach_done": "Earned!", "ach_prog": "Progress: %d of %d", "ach_presets": "Win one race with each of these %d presets: %s.",
         "ach": {"m50": ("Champion 50 cc", "Win a championship in 50 cc."),
                 "m100": ("Champion 100 cc", "Win a championship in 100 cc."),
                 "m150": ("Champion 150 cc", "Win a championship in 150 cc."),
@@ -1804,8 +1814,7 @@ TEXTS = {
                 "used100": ("Power-up pro", "Use 100 power-ups."),
                 "noitems": ("No help", "Win a race without picking up a power-up."),
                 "f1": ("Formel 1", "Win a race in the tuning class with the preset Formel 1."),
-                "presets": ("All presets", "Win a race with each of the %d presets from Rocket on (not 50 cc to 250 cc)."
-                            % len(PRESETS_OWN)),
+                "presets": ("All presets", "Win a race with each of the %d presets from Rocket on." % len(PRESETS_OWN)),
                 "ch50": ("Challenger", "Finish 50 challenges."),
                 "perfect": ("Perfect race", "Win a race in 150 cc to 250 cc without a crash and without a hit."),
                 "allhit": ("Something for everyone", "Hit every other kart with a power-up in one race."),
@@ -1965,6 +1974,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (txt, "<halign right><scale 0.6><color 200 200 200 255>%s</color></scale></halign>" % "<br>".join(names))
         for txt, names in zip((TXT_ST_N1, TXT_ST_N2, TXT_ST_N3), t["st_names"])] + [
         (TXT_ACH_DONE, "<scale 0.6>%%s<br><color 255 210 60 255>%s</color></scale>" % t["ach_done"]),
+        (TXT_ACH_PRESETS, "<scale %g>%s</scale>" % (ACH_PRESETS_SCALE, t["ach_presets"])),
         (TXT_ACH_DESCF, "<scale 0.6>%s</scale>"),
     ] + [(TXT_ACH_PROG0 + k, "<scale 0.6>%%s<br>%s</scale>" % (t["ach_prog"] + (" " + unit if unit else "")))
          for k, unit in enumerate(ACH_UNITS)] + [
@@ -2047,6 +2057,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len(longest[TXT_ST_L1] % ((big,) * 5 + ("x" * 0x1F,) + (big,) * 3)) < ST_TEXT_BUF
     assert all(len(longest[n] % ((big,) * k)) < ST_TEXT_BUF for n, k in ((TXT_ST_L2, 9), (TXT_ST_L3, 6)))
     assert len(longest[TXT_ACH_DESCF] % max((longest[TXT_ACH_DESC0 + k] for k in range(len(ACHIEVEMENTS))), key=len)) < 0x100
+    names = ", ".join(longest[preset_text_id(k)] for k in PRESETS_OWN)
+    assert len(names) < ACH_NAMES_SIZE and len(longest[TXT_ACH_PRESETS] % (99, names)) < ACH_FRAME_TEXT
     assert all(len(longest[TXT_ACH_ROW] % ("255 255 255 255", longest[TXT_ACH_NAME0 + k])) < 0x100
                for k in range(len(ACHIEVEMENTS)))
     assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d") % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 4294967295)) < 0x200
@@ -9266,7 +9278,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
     a.call(ITEMS_CLEAR)
     a.call("st_init")
-    a.raw("81 EC 50 01 00 00", "sub         esp,150h")
+    a.raw("81 EC " + _le(ACH_FRAME), "sub         esp,%s" % _imm(ACH_FRAME))
     a.raw("33 FF", "xor         edi,edi")
     a.label("ach_build_row")
     t_mem("8B", 0, ACH_TOP, "mov         eax,dword ptr %s")
@@ -9319,15 +9331,17 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("0F A3 8B " + _le(ST["ach"]), "bt          dword ptr [ebx+%08Xh],ecx" % ST["ach"])
     a.jcc_short("jae", "ach_build_open")
     a.raw("B8 " + _le(TXT_ACH_DONE), "mov         eax,%s" % _imm(TXT_ACH_DONE))
-    a.jmp_short("ach_build_one")
+    a.jmp("ach_build_one")
     a.label("ach_build_open")
+    a.raw("83 F9 %02X" % ACH["presets"], "cmp         ecx,%s" % _imm(ACH["presets"]))
+    a.jcc_near("je", "ach_build_presets")
     a.raw("C1 E1 04", "shl         ecx,4")
     t_lea("edx", "ach_prog")
     a.raw("03 CA", "add         ecx,edx")
     a.raw("8B 11", "mov         edx,dword ptr [ecx]")
     a.raw("B8 " + _le(TXT_ACH_DESCF), "mov         eax,%s" % _imm(TXT_ACH_DESCF))
     a.raw("85 D2", "test        edx,edx")
-    a.jcc_short("je", "ach_build_one")                    # no number to show
+    a.jcc_near("je", "ach_build_one")                    # no number to show
     a.raw("0F BA F2 1F", "btr         edx,1Fh")
     a.jcc_short("jb", "ach_build_float")
     a.raw("DB 04 13", "fild        dword ptr [ebx+edx]")
@@ -9355,7 +9369,50 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("50", "push        eax")
     a.call("tune_printf")
     a.raw("83 C4 14", "add         esp,14h")
-    a.jmp_short("ach_build_label")
+    a.jmp("ach_build_label")
+    # Alle Vorlagen (1.13): the explanation names the presets still to win (in place of "Stand")
+    a.label("ach_build_presets")
+    a.raw("8D 94 24 " + _le(ACH_NAMES), "lea         edx,[esp+%08Xh]" % ACH_NAMES)
+    a.raw("C6 02 00", "mov         byte ptr [edx],0")
+    assert PRESETS_OWN == list(range(PRESETS_OWN[0], PRESETS_OWN[-1] + 1))
+    a.raw("57", "push        edi")
+    a.raw("6A 00", "push        0")                       # [esp]: the presets still to win
+    a.raw("BF " + _le(PRESETS_OWN[0]), "mov         edi,%s" % _imm(PRESETS_OWN[0]))
+    a.label("ach_build_preset")
+    a.raw("0F A3 BB " + _le(ST["preset_bits"]), "bt          dword ptr [ebx+%08Xh],edi" % ST["preset_bits"])
+    a.jcc_short("jb", "ach_build_won")
+    a.raw("52", "push        edx")
+    a.raw("8B C7", "mov         eax,edi")
+    a.call("tune_preset_name")
+    a.raw("5A", "pop         edx")
+    a.raw("FF 04 24", "inc         dword ptr [esp]")
+    a.label("ach_build_end")
+    a.raw("80 3A 00", "cmp         byte ptr [edx],0")
+    a.jcc_short("je", "ach_build_sep")
+    a.raw("42", "inc         edx")
+    a.jmp_short("ach_build_end")
+    a.label("ach_build_sep")
+    a.raw("66 C7 02 2C 20", "mov         word ptr [edx],202Ch")      # ", "
+    a.raw("83 C2 02", "add         edx,2")
+    a.label("ach_build_won")
+    a.raw("47", "inc         edi")
+    a.raw("83 FF %02X" % (PRESETS_OWN[-1] + 1), "cmp         edi,%s" % _imm(PRESETS_OWN[-1] + 1))
+    a.jcc_short("jb", "ach_build_preset")
+    a.raw("59", "pop         ecx")
+    a.raw("5F", "pop         edi")
+    a.raw("8D 84 24 " + _le(ACH_NAMES), "lea         eax,[esp+%08Xh]" % ACH_NAMES)
+    a.raw("3B D0", "cmp         edx,eax")
+    a.jcc_short("je", "ach_build_names")
+    a.raw("C6 42 FE 00", "mov         byte ptr [edx-2],0")    # no ", " after the last one
+    a.label("ach_build_names")
+    a.raw("50", "push        eax")
+    a.raw("51", "push        ecx")
+    a.raw("68 " + _le(TXT_ACH_PRESETS), "push        %s" % _imm(TXT_ACH_PRESETS))
+    a.raw("8D 44 24 4C", "lea         eax,[esp+4Ch]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 10", "add         esp,10h")
+    a.jmp("ach_build_label")
     a.label("ach_build_one")                              # eax = a text with the explanation only
     a.raw("57", "push        edi")
     a.raw("50", "push        eax")
@@ -9387,7 +9444,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B CE", "mov         ecx,esi")
     a.call(ADD_LABEL)
     a.label("ach_build_title")
-    a.raw("81 C4 50 01 00 00", "add         esp,150h")
+    a.raw("81 C4 " + _le(ACH_FRAME), "add         esp,%s" % _imm(ACH_FRAME))
     a.raw("B8 " + _le(TXT_ACH_TITLE), "mov         eax,%s" % _imm(TXT_ACH_TITLE))
     a.call("tune_title")
     t_mem("8B", 0, ACH_SEL, "mov         eax,dword ptr %s")

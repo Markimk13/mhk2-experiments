@@ -419,6 +419,16 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   the last second using a power can or so"; name, 3 s and the rule my choice): `st_race` keeps the
   race clock of the last frame with player 1 not first (RT_BEHIND_T, at least 3 karts) and of the
   last frame with car+274h = 7 (RT_CAN_T); a win with both within PHOTO_S 3 s of RT_LAST earns it.
+- **Order** (user, 2026-12-03, "yes regroup"): ACH_ORDER in groups, championships, speed and
+  distance, time trial, challenges, race wins, the tuning class, power-ups (counters first).
+- **Alle Vorlagen names the missing presets** (user, 2026-12-03: "do I see which ones are still
+  needed? maybe we should improve that"): `ach_build_presets` (when the selected one is not
+  earned) loops over PRESETS_OWN (5..18, contiguous), writes each name not in preset_bits with
+  `tune_preset_name` into a buffer at frame +ACH_NAMES (the frame grew to 0x350) and counts
+  them itself (presets_n is only counted in races). Text 724 TXT_ACH_PRESETS replaces explanation
+  and "Stand": "Gewinne noch mit jeder dieser %d Vorlagen ein Rennen: %s." at scale 0.55, three
+  lines with all 14 (explanation plus a list at 0.6 took four and touched *Erfolge
+  zurücksetzen*). `.mod200` grew to 56 KB (0xE000) for it.
 - Runtime memory: RT_LAPS 0x885430, RAM_T 0x885440 (8 floats), RAM_ANIM 0x885460 (8 bytes),
   RT_BEHIND_T 0x885468, RT_CAN_T 0x88546C.
 
