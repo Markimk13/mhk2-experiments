@@ -281,13 +281,21 @@ and 7700 bytes of data in a new section, `.mod200`.
 
 ## Stats and achievements
 
-- **Where.** The stats are 41 dwords in the highscore entry of 50 cc, track 9 (offset 0x7D0 of
+- **Where.** The stats are 43 dwords in the highscore entry of 50 cc, track 9 (offset 0x7D0 of
   `settings.dat`, GameParameters + 7D4h), with the marker `STA2` first. A save without the
   marker gets zeros. The fields and their order are `ST_FIELDS` in the patcher. Achievements are
   the bits of the fields `ach` and `ach2`, one bit string of 64 bits.
 - **The achievements' own counters (1.13).** Since 1.13 the thresholds read their own fields
-  `a_top` … `a_beststreak` (marker `ACH2` in `a_mark`). A save of 1.12 copies them once from the
+  `a_top` … `rec_bits2` (marker `ACH3` in `a_mark`). A save of 1.12 copies them once from the
   stats (`st_init`). They grow together with the stats, so the two resets are independent.
+  `a_top` stops in a race once a *Turbodose* is on (car + 274h = 7). `a_beats` counts records on
+  a class and track where `rec_bits` (bit class × 8 + track − 1) shows an earlier record of this
+  save.
+- **The new list (1.13).** `ACHIEVEMENTS` gives the bit of each achievement. A save of 1.12 or of
+  an earlier 1.13 build has no marker or `ACH2`. It gets the new bits through the byte table
+  `ach_remap`: one byte for each new bit, the old bit or FFh. The five achievements that went and
+  the four with a harder rule (`ACH_HARDER`) lose their bit. `a_top`, `a_beats` and `rec_bits`
+  start at zero.
 - **Two-player races (1.13).** In modes 2 (duel) and 3 (championship of two), player 1 counts
   for the stats, the `a_*` and the achievements as in a race of one player. Player 2 counts for
   nothing. A duel has no computer karts: `st_finish` skips `opp_races`, places, wins and the win
@@ -322,6 +330,15 @@ and 7700 bytes of data in a new section, `.mod200`.
   1FCh, once per race. The class gives the achievement 0..5, class × 4 + (championship & 3) a
   bit of `champ_bits`. Twelve bits give *Großmeister*.
 - **Records.** `phantom_promote` calls `st_record` when it copies a faster time trial run.
+- **One race (1.13).** `st_race` runs in every racing frame of player 1. It sets a flag of the
+  race when car + 270h ≥ 0 (a power-up picked up, *Ohne Hilfe*). It sets another one when
+  car + 264h turns 2 while player 1 is last of at least three karts (*Aufholjagd*). For *Fotofinish* it
+  keeps two race clocks: the last frame with player 1 not first, and the last frame with a
+  *Turbodose* on. Both must lie within 3 s of the finish. For *Platz da!* it keeps a race clock
+  for each kart: the last touch while player 1's blue light was on (car + 274h = 2). A touch means
+  that the karts' centres were within 3.5 m. A kart whose animation then turns into 16..20 within 4 s gives the achievement.
+  The fields are at 0x885430..0x88546F. `st_finish` checks the flags at a win; *Perfektes
+  Rennen* and *Stehaufmännchen* (15 crashes) need class 2..4.
 - **Power-ups.** The numbers of car + 270h: 0 *Lenkrakete*, 1 *Glibberkugel*, 2 *Blaulicht*,
   3 *Schutzschild*, 4 *Wurfloch*, 5 *Fakebox*, 6 *X-Feld*, 7 *Turbodose* (jump table 0x42D534 of
   `ActivatePowerUp` 0x42D320). It posts "create …" messages, and fn 0x4022C0 creates the element
@@ -353,6 +370,8 @@ and 7700 bytes of data in a new section, `.mod200`.
   with a number. *Alle Vorlagen* takes the number of preset bits from *Rakete* on (a field that
   `st_check` counts each time). The page of achievements shows them in the order of a table
   (`ach_order`); the bits keep their numbers. `st_check` runs after each frame and each finish.
+  As long as *Alle Vorlagen* is not earned, the page shows text 724 in its place. Text 724 names
+  the missing presets (`tune_preset_name`) and has no progress line.
 - **Popup.** An earned achievement sets its bit in a queue at 0x885220 (64 bits). `st_hud` draws the first
   one for 4 s with `HUD_DRAW_TEXT` at the x of the lap line and y 430 × the HUD's y scale
   (y 215 in modes 2 and 3: player 2's picture covers the lower half and hid it up to 1.12). The

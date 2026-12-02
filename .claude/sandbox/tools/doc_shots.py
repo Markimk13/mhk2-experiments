@@ -68,6 +68,7 @@ def put_stats(g):
     for src, dst in P.ST_A_COPY:            # the achievements' own counters (1.13): the same numbers
         g.write(g.gp + ST[dst], g.read(g.gp + ST[src], 4))
     g.write(g.gp + ST["a_mark"], struct.pack("<I", P.ACH_MAGIC))
+    g.write(g.gp + ST["a_top"], struct.pack("<f", 287 / 3.6))      # the top speed before a Turbodose (1.13)
     bits = sum(1 << P.ACH[k] for k in EARNED)
     g.write(g.gp + ST["ach"], struct.pack("<II", bits & 0xFFFFFFFF, bits >> 32))
 

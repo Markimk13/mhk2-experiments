@@ -3,8 +3,9 @@
 # Stats and achievements
 
 The game counts your races: race time, distance, top speed, wins, medals and more. It also has
-35 achievements, from a championship win in 50 cc to 500 km/h and hits with power-ups. When you
-earn one in a race, a line at the bottom left tells you.
+35 achievements. Some are goals that you reach over time, such as 1000 km. Others ask for a
+special moment in one race, such as a win in the last seconds. When you earn one in a race, a
+line at the bottom left tells you.
 
 ## Where to find it
 
@@ -53,35 +54,38 @@ the selected one is in the list. Below that you see how to earn it, and for a nu
 
 ![achievements page](../screenshots/22-achievements.png)
 
-| Achievement | How to earn it |
-| --- | --- |
-| *Meister 50 cc* to *Meister 250 cc*, *Tuning-Meister* | Win a championship in that class. |
-| *Großmeister* (grand champion) | Win both championships in all six classes. |
-| *300 km/h*, *400 km/h*, *500 km/h* | Reach that speed. |
-| *100 km*, *1000 km* | Drive that far in all. |
-| *Marathon* | Drive 5 hours in all. |
-| *Gold!* | Win a gold medal in a challenge. |
-| *Goldene Tage* (golden days) | Win gold in the daily challenge on 10 days. |
-| *Eine Woche* (one week) | Drive the daily challenge on 7 days in a row. |
-| *Herausforderer* (challenger) | Finish 50 challenges. |
-| *Phantomjäger* (phantom hunter) | Set 10 new time trial records. |
-| *Tempo 200 %* | Win a race against computer karts with *Tempo* at 200 % ([Gegner](opponents.md)). |
-| *Power-up-Profi* (power-up pro) | Use 100 power-ups. |
-| *Power-up-Meister* (power-up master) | Use 1000 power-ups. |
-| *Fehlerfrei* (no mistakes) | Finish a race of three laps without a crash. |
-| *Unberührbar* (untouchable) | Win a race without a power-up that stops your kart. |
-| *Ohne Hilfe* (no help) | Win a race without using a power-up. |
-| *Perfektes Rennen* (perfect race) | Win a race without a crash and without a power-up that stops your kart. |
-| *Jeder kriegt was* (something for everyone) | Hit every other kart with a power-up in one race. |
-| *Erzfeind* (arch enemy) | Hit the same kart in each of the three laps of a race. |
-| *Entkommen* (escaped) | A *Lenkrakete* (homing rocket) has locked onto you. It explodes at most 15 m from you and misses. Your *Schutzschild* (shield) and *Blaulicht* (blue light) are off, and you did not reset. |
-| *Abgeprallt* (bounced off) | A *Lenkrakete* bounces off your *Schutzschild*. |
-| *Scharfschütze* (sniper) | Hit a kart with a *Glibberkugel* (slime ball) that flew at least 100 m. |
-| *Rückspiegel* (rear mirror) | Hit the kart right behind you with the *X-Feld* (X field): within 1 second after you drop it. |
-| *Täuschung* (decoy) | Drop a *Fakebox* (fake item box) within 4 m of a real item box, and hit a kart with it. |
-| *Volltreffer* (bull's eye) | Throw a *Wurfloch* (hole) forwards, and catch a kart with it within 2.5 seconds. |
-| *Formel 1* | Win a race in the tuning class with the preset *Formel 1*. |
-| *Alle Vorlagen* (all presets) | Win a race with each of the 14 built-in presets of the tuning class from *Rakete* on. The presets *50 cc* to *250 cc* do not count. The page shows how many you have. |
+The page lists the achievements in seven groups, in the order of this table:
+
+| Group | Achievement | How to earn it |
+| --- | --- | --- |
+| Championships | *Meister 50 cc* to *Meister 250 cc*, *Tuning-Meister* | Win a championship in that class. |
+| | *Großmeister* (grand champion) | Win both championships in all six classes. |
+| Speed and distance | *250 km/h* | Reach 250 km/h in 250 cc. |
+| | *500 km/h* | Reach 500 km/h before you use a *Turbodose* (turbo can) in that race. |
+| | *100 km*, *1000 km* | Drive that far in all. |
+| Time trial | *Phantomjäger* (phantom hunter) | Beat your own phantom 10 times. A new record counts when you already had a record on that track in that class. |
+| Challenges | *Gold!* | Win a gold medal in a challenge. |
+| | *Goldene Tage* (golden days) | Win gold in the daily challenge on 10 days. |
+| | *Eine Woche* (one week) | Drive the daily challenge on 7 days in a row. |
+| | *Herausforderer* (challenger) | Finish 50 challenges. |
+| Race wins | *Tempo 200 %* | Win a race against computer karts with *Tempo* at 200 % ([Gegner](opponents.md)). |
+| | *Ohne Hilfe* (no help) | Win a race without picking up a power-up. |
+| | *Perfektes Rennen* (perfect race) | Win a race in 150 cc, 200 cc or 250 cc without a crash and without a power-up that stops your kart. |
+| | *Aufholjagd* (comeback) | Win a race in which you were last when the last lap started. |
+| | *Fotofinish* (photo finish) | Overtake for the win in the last 3 seconds of a race, with a *Turbodose* on. |
+| | *Stehaufmännchen* (roly-poly toy) | Win a race in 150 cc, 200 cc or 250 cc with at least 15 crashes. |
+| Tuning class | *Formel 1* | Win a race in the tuning class with the preset *Formel 1*. |
+| | *Alle Vorlagen* (all presets) | Win a race with each of the 14 built-in presets of the tuning class from *Rakete* on. The presets *50 cc* to *250 cc* do not count. The page names the presets that you still need. |
+| Power-ups | *Power-up-Profi* (power-up pro), *Power-up-Meister* (power-up master) | Use 100 or 1000 power-ups. |
+| | *Jeder kriegt was* (something for everyone) | Hit every other kart with a power-up in one race. |
+| | *Erzfeind* (arch enemy) | Hit the same kart in each of the three laps of a race. |
+| | *Platz da!* (make way!) | Touch a kart while your *Blaulicht* (blue light) is on. The kart crashes or falls off the track within 4 seconds. |
+| | *Abgeprallt* (bounced off) | A *Lenkrakete* (homing rocket) bounces off your *Schutzschild* (shield). |
+| | *Entkommen* (escaped) | A *Lenkrakete* has locked onto you. It explodes at most 15 m from you and misses. Your *Schutzschild* and *Blaulicht* are off, and you did not reset. |
+| | *Scharfschütze* (sniper) | Hit a kart with a *Glibberkugel* (slime ball) that flew at least 100 m. |
+| | *Rückspiegel* (rear mirror) | Hit the kart right behind you with the *X-Feld* (X field): within 1 second after you drop it. |
+| | *Täuschung* (decoy) | Drop a *Fakebox* (fake item box) within 4 m of a real item box, and hit a kart with it. |
+| | *Volltreffer* (bull's eye) | Throw a *Wurfloch* (hole) forwards, and catch a kart with it within 2.5 seconds. |
 
 "Win a race" means first place in a race against computer karts: a single race or a race of a
 championship, also the championship for two players. A duel has no computer karts, so it gives
@@ -115,6 +119,12 @@ left for 4 seconds. A championship win shows the line on the trophy page.
   crash of the game loses the stats of the races since the last save.
 - The stats start with this version of the patch. Earlier races do not count.
 - *Power-up-Profi* and *Power-up-Meister* count every power-up that you used, hits or not.
+- *Ohne Hilfe* fails as soon as a power-up is in your hand, even if you never use it. Drive
+  around the item boxes.
+- *500 km/h* shows the top speed of your races before the first *Turbodose* in each race.
+  *Höchstgeschwindigkeit* on the page *Statistik* counts all speeds, so it can be higher.
+- *Phantomjäger*: your first record on a track does not count, because it beats no phantom of
+  yours. The phantoms of the game and phantoms from other players do not count either.
 - A *Lenkrakete* that only runs out of time does not give *Entkommen*. It must explode next to
   you. Drive away from it at full speed just before it explodes.
 - A hit counts only when the power-up stops the kart. The *Blaulicht* (blue light) and the
