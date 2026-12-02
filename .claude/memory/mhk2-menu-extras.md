@@ -47,6 +47,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit, +0Ch laps per kart, +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
 | 0x885404 | hide_faces counter (tests) |
 | 0x885410..0x88542F | debug display (1.13): DBG_CRASH_T, _ANIM, _PREV, DBG_USED_T, _ITEM, DBG_HIT_T, _TYPE, DBG_GIVEN_T (race clocks of the last counted event; the race recorder reads them) |
+| 0x885430..0x88546F | achievements of one race (1.13): RT_LAPS, RAM_T (8 floats), RAM_ANIM (8 bytes), RT_BEHIND_T, RT_CAN_T |
 | 0x885500..0x885FFF | update check: GitHub's answer (used once at startup) |
 
 The rest is free. Check this table before taking memory for saved challenges or stats.
@@ -380,6 +381,46 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   the test checks the time-out (no Entkommen), a hit (no Abgeprallt), a real Schutzschild fired
   by the player (`fire(cars[0], PU_SHIELD)`) and a rocket: Abgeprallt and no hit. Rockets and
   the sniper ball are real flights: those steps retry up to three times.
+
+## The new list of achievements (built 2026-12-02, 1.13; 35 in all)
+
+- **User's choices** (2026-12-02, after a talk about Minecraft's advancements: "a mixture of just
+  collecting/reaching certain stages or doing certain things, but also some more specific and
+  harder ones ... about the same count"; then "only change exactly those things, nothing else for
+  now"): gone *300 km/h*, *400 km/h*, *Fehlerfrei*, *Unberührbar*, *Marathon*; new *250 km/h*
+  (in 250 cc), *Aufholjagd* (user: "being last on the start of the last lap"), *Platz da!* (user:
+  "ramming an opponent that it drives outside the track or crashes" with the Blaulicht),
+  *Stehaufmännchen* (user: "winning a race in spite of 15 crashes in at least 150 ccm"); harder
+  *500 km/h* ("without turbo can"), *Phantomjäger* ("beat your own phantom 10 times"),
+  *Perfektes Rennen* ("from 150 cc"), *Ohne Hilfe* ("without even collecting one item, and still
+  winning"). Names *Platz da!* and *Stehaufmännchen* and all texts were my choice.
+- **My decisions** (open for the user): "ab 150 cc" = the classes 150 / 200 / 250 cc
+  (`WIN_CLASSES`), not the tuning class; *500 km/h* counts the top speed of a race only until a
+  Turbodose was on in it (car+274h = 7 sets RT_CAN; a_top then stops; a challenge puts a can in
+  the hand on its first frame, and only firing it stops the count); *Phantomjäger* counts a record on a class and
+  track where this save set a record before (`rec_bits`, bit class x 8 + track - 1, set by
+  `st_record`): the 24 original phantoms of the game and imported ones are not "own", and the
+  manager stamps a developer id into own phantoms, so the machine id could not tell.
+- **Bits and conversion**: ACHIEVEMENTS is the bit order of a save again, free to change, with
+  `ACH_V12` (the 35 bits of 1.12) and `ach_remap` (one byte per new bit: its old bit or FFh).
+  `st_init` converts when a_mark is not `ACH3`: from no marker it copies ST_A_COPY first (a 1.12
+  save), from `ACH2` (1.13 builds before the new list) not; then a_top, a_beats, rec_bits zero and
+  the bits remapped. Dropped too: the earned bits of the four harder ones (`ACH_HARDER`).
+  `a_records` became `a_beats`; ("top", "a_top") left ST_A_COPY (they differ by the can now).
+- **Where they are checked**: `st_frame` (RT_CAN before the a_top compare; 250 km/h with class
+  gp+10h = 4 after it), `st_race` (new, every racing frame: RT_PICKED while car+270h >= 0;
+  RT_LASTLAP when car+264h turns 2 with place = karts - 1 and at least 3 karts; Platz da!),
+  `st_finish` (win: Ohne Hilfe, Aufholjagd; in WIN_CLASSES Perfektes Rennen and RT_N_CRASH >= 15),
+  `st_record` (rec_bits, a_beats).
+- **Platz da!**: per kart RAM_T (race clock when player 1 had the Blaulicht on, car+274h = 2,
+  and the centres were within RAM_M 3.5 m) and RAM_ANIM (its animation of the last frame); a kart
+  whose animation turns into 16..20 from something else within RAM_S 4 s of its stamp earns it.
+- **Fotofinish** (user, 2026-12-03: "space for one more. maybe one where you overtook the win in
+  the last second using a power can or so"; name, 3 s and the rule my choice): `st_race` keeps the
+  race clock of the last frame with player 1 not first (RT_BEHIND_T, at least 3 karts) and of the
+  last frame with car+274h = 7 (RT_CAN_T); a win with both within PHOTO_S 3 s of RT_LAST earns it.
+- Runtime memory: RT_LAPS 0x885430, RAM_T 0x885440 (8 floats), RAM_ANIM 0x885460 (8 bytes),
+  RT_BEHIND_T 0x885468, RT_CAN_T 0x88546C.
 
 ## Debug display (user 2026-12-02: "a debug display that can only be activated by the python script ... the goal is that I see exactly when e.g. a crash is counted")
 

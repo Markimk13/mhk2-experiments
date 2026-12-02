@@ -20,6 +20,9 @@ Steps (pictures in <out dir>):
    each reset clears its own part only; a 1.12 save gets the achievements' counters from its stats.
 8. Two-player races (two_players(), 1.13): player 1 counts as in a race of one player; the
    achievements' copies stay equal to the stats; a duel is no race against computer karts.
+9. The achievements of the new list (new_list(), 1.13): Platz da!, Aufholjagd, Stehaufmännchen,
+   Perfektes Rennen and Fotofinish in 150 cc; in step 2 the Turbodose and Phantomjäger, in step 7 the conversion
+   of a 1.12 save and of a save of the 1.13 work.
 Steps 2 and 3 also check the result overlay's line with the race (top speed, average, crashes;
 power-ups in the race with computer karts).
 """
@@ -196,10 +199,34 @@ def run(g, out):
     time.sleep(1.5)
     check("the finish counts the race", st_i(g, "races") == races0 + 1)
     check("a new time trial record counts", st_i(g, "records") == rec0 + 1, "%d" % st_i(g, "records"))
-    check("'Fehlerfrei' exactly when the race had no crash (crashes %d)" % note_crashes, has(g, "clean") == (not crashed))
+    rec_bit = 4 * 8 + 3                                   # class 4, track 4 (Ägypten)
+    check("the first record of this save on a track: its bit, no 'Phantomjäger' count (1.13)",
+          st_i(g, "a_beats") == 0 and (g.u32(g.gp + ST["rec_bits"]) | g.u32(g.gp + ST["rec_bits2"]) << 32) >> rec_bit & 1,
+          "a_beats %d" % st_i(g, "a_beats"))
+    check("no Turbodose: the achievements' top speed is the top speed; no '250 km/h' below it (%.0f km/h)"
+          % (st_f(g, "a_top") * 3.6), st_f(g, "a_top") == st_f(g, "top") and has(g, "kmh250") == (st_f(g, "top") * 3.6 >= 250))
     check("a mean speed with its track (Ägypten, %.0f km/h)" % (st_f(g, "avg") * 3.6),
           st_i(g, "avg_track") == 3 and st_f(g, "avg") > 10)
     race_line(g, out, "4b_result_tt.png", False)
+    g.kill()
+
+    # 2b. the same track again with a Turbodose, faster: the own record beaten (1.13)
+    g = G.Game(g.exe)
+    rb = g.u32(g.gp + ST["rec_bits"]) | g.u32(g.gp + ST["rec_bits2"]) << 32 | 1 << rec_bit
+    g.write(g.gp + ST["rec_bits"], struct.pack("<II", rb & 0xFFFFFFFF, rb >> 32))   # a killed game saved nothing
+    g.start_time_trial(4, 3)
+    g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 1.0))
+    time.sleep(2.0)
+    a_top0 = st_f(g, "a_top")
+    fire(g, g.car(), P.POWERUP_CAN)
+    active = i32(g, g.car() + P.CAR_ACTIVE_POWERUP)
+    time.sleep(6.0)
+    check("a Turbodose is on (active %d): the race's flag, the achievements' top speed stays (%.0f -> %.0f km/h, top %.0f)"
+          % (active, a_top0 * 3.6, st_f(g, "a_top") * 3.6, st_f(g, "top") * 3.6),
+          active == P.POWERUP_CAN and i32(g, P.RT_FLAGS) & P.RT_CAN and st_f(g, "a_top") == a_top0)
+    T.finish(g, (29.0, 29.0, 29.0))
+    time.sleep(1.5)
+    check("a faster run beats the own record: 'Phantomjäger' counts 1", st_i(g, "a_beats") == 1, "%d" % st_i(g, "a_beats"))
     g.kill()
 
     # 3. a championship race of the tuning class: Formel 1, Tempo 200 %, won
@@ -215,12 +242,20 @@ def run(g, out):
     time.sleep(2.0)
     race = g.u32(0x5E8520)
     places = g.u32(race + 0x48)
-    g.write(places, struct.pack("<i", 0))
+    t0 = time.time()
+    while time.time() - t0 < 0.5:                         # the race can sort the places again meanwhile
+        g.write(places, struct.pack("<i", 0))
     g.force_finish((30.0, 30.0, 30.0))
-    time.sleep(2.0)
+    while time.time() - t0 < 1.0:
+        g.write(places, struct.pack("<i", 0))
+    time.sleep(1.5)
     check("a race against computer karts and a win count", (st_i(g, "opp_races"), st_i(g, "wins"), st_i(g, "places"))
           == (opp0 + 1, wins0 + 1, 1), "%d %d %d" % (st_i(g, "opp_races"), st_i(g, "wins"), st_i(g, "places")))
     check("'Formel 1' and 'Tempo 200 %'", has(g, "f1") and has(g, "tempo200"))
+    check("no power-up picked up: 'Ohne Hilfe'; the tuning class gives no 'Perfektes Rennen' (1.13)",
+          has(g, "noitems") and not has(g, "perfect") and not has(g, "photo")
+          and not i32(g, P.RT_FLAGS) & (P.RT_CRASH | P.RT_HIT | P.RT_PICKED),
+          "flags %X" % i32(g, P.RT_FLAGS))
     check("the preset's bit", g.u32(g.gp + ST["preset_bits"]) >> P.PRESET_F1 & 1 == 1)
     check("'Alle Vorlagen': 1 of %d presets (1.12)" % len(P.PRESETS_OWN), st_i(g, "presets_n") == 1, "%d" % st_i(g, "presets_n"))
     race_line(g, out, "4c_result_race.png", True)
@@ -254,6 +289,7 @@ def run(g, out):
     resets(g, out)
     g.kill()
     two_players(g.exe, out)
+    new_list(g.exe, out)
     return powerups(G.Game(g.exe), out)
 
 
@@ -270,12 +306,31 @@ def resets(g, out):
                     ("records", 4), ("ch", 2), ("used", 30), ("beststreak", 2), ("crashes", 9)):
         g.write(g.gp + ST[name], struct.pack("<f" if "%s f" % name in P.ST_FIELDS else "<i", v))
     g.write(g.gp + ST["a_mark"], struct.pack("<I", 0))
-    g.write(g.gp + ST["ach"], struct.pack("<II", 1 << ACH["m50"], 1 << (ACH["shield"] - 32)))
+    old = sum(1 << P.ACH_V12.index(k) for k in ("m50", "kmh300", "clean", "perfect", "shield", "used1000"))
+    g.write(g.gp + ST["ach"], struct.pack("<II", old & 0xFFFFFFFF, old >> 32))
+    for name in P.ST_A_NEW:
+        g.write(g.gp + ST[name], struct.pack("<I", 0x12345678))
     g.page(P.PAGE_STATS)
     time.sleep(0.8)
-    check("a save of 1.12: the achievements' counters start from the stats",
+    want = sum(1 << ACH[k] for k in ("m50", "shield", "used1000"))
+    check("a save of 1.12: the achievements' counters start from the stats; the new list keeps "
+          "Meister 50 cc, Abgeprallt, Power-up-Meister and drops 300 km/h, Fehlerfrei, Perfektes Rennen (1.13)",
           all(g.read(g.gp + ST[b], 4) == g.read(g.gp + ST[a], 4) for a, b in P.ST_A_COPY)
-          and g.u32(g.gp + ST["a_mark"]) == P.ACH_MAGIC)
+          and all(st_i(g, name) == 0 for name in P.ST_A_NEW)
+          and g.u32(g.gp + ST["a_mark"]) == P.ACH_MAGIC and ach_bits(g) == want, "bits %x, want %x" % (ach_bits(g), want))
+    # a save of the 1.13 work before the new list: its counters stay, its bits are converted
+    g.page(0)
+    time.sleep(0.3)
+    g.write(g.gp + ST["a_mark"], struct.pack("<I", P.ACH_MAGIC_V2))
+    g.write(g.gp + ST["a_used"], struct.pack("<i", 7))
+    g.write(g.gp + ST["ach"], struct.pack("<II", old & 0xFFFFFFFF, old >> 32))
+    g.page(P.PAGE_STATS)
+    time.sleep(0.8)
+    check("a save of the 1.13 work (ACH2): the counters stay, the bits are converted",
+          st_i(g, "a_used") == 7 and ach_bits(g) == want and g.u32(g.gp + ST["a_mark"]) == P.ACH_MAGIC,
+          "a_used %d, bits %x" % (st_i(g, "a_used"), ach_bits(g)))
+    for a, b in P.ST_A_COPY:
+        g.write(g.gp + ST[b], g.read(g.gp + ST[a], 4))
     stats0, ach0 = fields(g, P.ST_RESET_STATS), fields(g, P.ST_RESET_ACH)
     press(g, P.ST_ITEM_RESET)
     its = items(g)
@@ -308,7 +363,7 @@ def resets(g, out):
     check("'menu back': the page of achievements with the button selected, nothing cleared",
           g.menu_state() == P.PAGE_ACH and C.sel(g) == P.ACH_ITEM_RESET and fields(g, P.ST_RESET_ACH) == ach0,
           "page %02X sel %d" % (g.menu_state(), C.sel(g)))
-    g.write(P.ST_POP_Q, struct.pack("<I", 1 << ACH["kmh300"]))
+    g.write(P.ST_POP_Q, struct.pack("<I", 1 << ACH["km100"]))
     press(g, P.ACH_ITEM_RESET)
     press(g, P.CONF_ITEM_YES)
     check("'Ja, zurücksetzen': no achievement, every counter of them zero, no popup waiting",
@@ -348,9 +403,9 @@ def two_players(exe, out):
             d0 = st_f(g, "dist")
             g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 1.0))
             time.sleep(5.0)
-            g.write(P.ST_POP_Q, struct.pack("<I", 1 << ACH["kmh300"]))
+            g.write(P.ST_POP_Q, struct.pack("<I", 1 << ACH["km100"]))
             time.sleep(1.0)
-            check("mode %d: the popup shows" % mode, i32(g, P.ST_POP_CUR) == ACH["kmh300"] + 1)
+            check("mode %d: the popup shows" % mode, i32(g, P.ST_POP_CUR) == ACH["km100"] + 1)
             g.shot(os.path.join(out, "8_popup_mode%d.png" % mode))
             cm = g.u32(0x5E8520)
             cl = [g.u32(a) for a in range(g.u32(cm + 0x10), g.u32(cm + 0x14), 4)]
@@ -385,6 +440,70 @@ def two_players(exe, out):
         time.sleep(1.0)
         check("a championship of two won: 'Meister 100 cc' and one championship more",
               has(g, "m100") and st_i(g, "champs") == c0 + 1, "champs %d -> %d" % (c0, st_i(g, "champs")))
+    finally:
+        g.kill()
+        time.sleep(1.0)
+
+
+def new_list(exe, out):
+    """9. The achievements of the new list (1.13) in a race of 150 cc against computer karts on
+    Ägypten: the Blaulicht on the grid touches the karts next to the player (RAM_T); a kart that
+    was touched and is then set back (the test writes its animation 20) gives 'Platz da!', one that
+    was not touched does not. Then the player is last when the last lap starts (the test writes the
+    place and the laps), 15 crashes, a win: 'Aufholjagd', 'Stehaufmännchen', 'Perfektes Rennen'
+    (no crash, no hit), and no 'Ohne Hilfe' (the Blaulicht was picked up)."""
+    g = G.Game(exe)
+    try:
+        g.start_time_trial(2, 3, mode=1)
+        cm = g.u32(0x5E8520)
+        while f32(g, cm + 0x20) < 0.05:
+            time.sleep(0.02)
+        cars = [g.u32(g.u32(cm + 0x10) + 4 * k) for k in range(7)]
+        pos = [struct.unpack("<3f", g.read(c + 0x10, 12)) for c in cars]
+        dist = [((p[0] - pos[0][0]) ** 2 + (p[2] - pos[0][2]) ** 2) ** 0.5 for p in pos]
+        fire(g, cars[0], P.PU_SIREN)
+        on = i32(g, cars[0] + P.CAR_ACTIVE_POWERUP) == P.PU_SIREN
+        time.sleep(1.0)
+        stamps = struct.unpack("<7f", g.read(P.RAM_T, 28))
+        touched = [k for k in range(1, 7) if stamps[k]]
+        check("the Blaulicht on (%s) touches the karts next to the player on the grid: %s (metres %s)"
+              % (on, touched, ["%.1f" % d for d in dist]), on and touched)
+        for k in [k for k in range(1, 7) if not stamps[k]][:1] + touched[:1]:
+            t0 = time.time()
+            while time.time() - t0 < 0.4:
+                g.write(cars[k] + P.CAR_ANIM, struct.pack("<i", P.CAR_ANIM_RESPAWN))
+            time.sleep(0.2)
+            check("kart %d %s, then set back: %s'Platz da!'" % (k, "touched" if stamps[k] else "not touched",
+                                                               "" if stamps[k] else "no "), has(g, "ram") == bool(stamps[k]))
+        g.write(cars[0] + P.CAR_HELD_POWERUP, struct.pack("<i", P.PU_SHIELD))
+        time.sleep(0.3)                                   # held for some frames: picked up
+        g.write(cars[0] + P.CAR_HELD_POWERUP, struct.pack("<i", -1))
+        tab = g.u32(cm + 0x48)
+        t0 = time.time()
+        while time.time() - t0 < 0.6:
+            g.write(tab, struct.pack("<i", 6))
+            if time.time() - t0 > 0.2:
+                g.write(cars[0] + P.CAR_LAPS, struct.pack("<i", P.COMEBACK_LAP))
+        check("last at the start of the last lap: the race's flag", i32(g, P.RT_FLAGS) & P.RT_LASTLAP,
+              "flags %X" % i32(g, P.RT_FLAGS))
+        g.write(P.RT_N_CRASH, struct.pack("<i", P.CRASHES_N))
+        fire(g, cars[0], P.POWERUP_CAN)                   # second with the can on, then first: Fotofinish
+        t0 = time.time()
+        while time.time() - t0 < 0.4:
+            g.write(tab, struct.pack("<i", 1))
+        t0 = time.time()
+        while time.time() - t0 < 0.3:
+            g.write(tab, struct.pack("<i", 0))
+        g.force_finish((30.0, 30.0, 30.0))
+        while time.time() - t0 < 0.8:
+            g.write(tab, struct.pack("<i", 0))
+        time.sleep(2.0)
+        flags = i32(g, P.RT_FLAGS)
+        keys = ("comeback", "crashes15", "perfect", "photo", "noitems", "kmh250")
+        check("a win in 150 cc: 'Aufholjagd', 'Stehaufmännchen', 'Perfektes Rennen', 'Fotofinish'; no 'Ohne Hilfe', no '250 km/h'",
+              [has(g, k) for k in keys] == [True, True, not flags & (P.RT_CRASH | P.RT_HIT), True, False, False],
+              "flags %X, %s" % (flags, [(k, has(g, k)) for k in keys]))
+        g.shot(os.path.join(out, "9_new_list.png"))
     finally:
         g.kill()
         time.sleep(1.0)

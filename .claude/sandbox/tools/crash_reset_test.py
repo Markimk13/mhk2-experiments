@@ -50,7 +50,7 @@ def run(g, out):
     g.shot(os.path.join(out, "reset.png"))
     T.finish(g, (30.0, 30.0, 30.0))
     time.sleep(1.5)
-    check("no 'Fehlerfrei' after the reset", not (F.i32(g, g.gp + P.ST["ach"]) >> P.ACH["clean"] & 1))
+    check("the finished race keeps its crash flag (no 'Perfektes Rennen')", bool(i32(g, P.RT_FLAGS) & P.RT_CRASH))
     return g
 
 

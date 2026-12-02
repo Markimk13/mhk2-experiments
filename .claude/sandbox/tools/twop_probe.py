@@ -54,7 +54,7 @@ def race(g, out, mode):
     for k, c in enumerate(cl[:2]):
         v = struct.unpack("<3f", g.read(c + P.CAR_VELOCITY, 12))
         print("   car %d speed %.0f km/h" % (k, (v[0] ** 2 + v[2] ** 2) ** 0.5 * 3.6))
-    g.write(P.ST_POP_Q, struct.pack("<I", 1 << P.ACH["kmh300"]))
+    g.write(P.ST_POP_Q, struct.pack("<I", 1 << P.ACH["km100"]))
     time.sleep(1.0)
     g.shot(os.path.join(out, "m%d_popup.png" % mode))
     tab = g.u32(g.u32(CARS) + 0x48)

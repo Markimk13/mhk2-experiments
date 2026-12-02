@@ -40,7 +40,7 @@ STATS = {
     "streak": 0, "lastday": 0, "beststreak": 9, "used": 640, "records": 23, "dgold": 4,
     "preset_bits": 0, "hits": 158, "crashes": 402, "hits_given": 212,
 }
-EARNED = ("m50", "m100", "m150", "m200", "gold", "tempo200", "clean", "f1", "allhit", "escape", "fake")
+EARNED = ("m50", "m100", "m150", "m200", "gold", "tempo200", "km100", "f1", "allhit", "escape", "fake")
 # saved challenges, oldest first: (seed or None for the daily one, best time as a share of the
 # medal times: 0 none, 1 gold, 2 silver, 3 bronze)
 SAVED = ((1834201977, 2), (402917355, 0), (2900417731, 1), (77310452, 3), (3511800967, 0),
@@ -112,7 +112,7 @@ def run(g, out, ach_sel, only_ach=False):
 
 def main():
     build, out = sys.argv[1], sys.argv[2]
-    ach_sel = sys.argv[sys.argv.index("--ach-sel") + 1] if "--ach-sel" in sys.argv else "kmh400"
+    ach_sel = sys.argv[sys.argv.index("--ach-sel") + 1] if "--ach-sel" in sys.argv else "kmh500"
     os.makedirs(out, exist_ok=True)
     exe = os.path.join(T.GAME, "doc_shots.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],

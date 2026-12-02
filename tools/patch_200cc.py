@@ -540,6 +540,7 @@ CH_CAN = CH_DATA + 0x38        # the power can of this race was given (ch_finish
 # power-up car+270h (-1 none) becomes 7 on the first racing frame. Car::Update fires it on the
 # fire key (0x4330FA..0x433129); the car reset at the race start and restart (0x436F21) clears it.
 CAR_HELD_POWERUP, POWERUP_CAN = 0x270, 7
+CAR_ACTIVE_POWERUP = 0x274         # the power-up working now (Blaulicht, Schutzschild, Turbodose while on), -1: none
 CH_SET = CH_DATA + 0x3C        # the index of the drawn tuning set (ch_draw)
 CH_SAVE = CH_DATA + 0x40
 CH_MEDALS = CH_DATA + 0x80     # three floats: the gold, silver and bronze times of the draw (ch_medals)
@@ -1065,18 +1066,26 @@ ST_FIELDS = ("mark", "time f", "dist f", "top f", "avg f", "avg_track", "races",
              "hits_given", "presets_n",
              # the achievements' own counters (1.13): the thresholds read these, so the stats and the
              # achievements can be reset apart. They grow with the stats, the same numbers.
-             "a_mark", "a_top f", "a_dist f", "a_time f", "a_used", "a_records", "a_ch", "a_streak", "a_lastday",
-             "a_beststreak")
+             "a_mark", "a_top f", "a_dist f", "a_time f", "a_used", "a_beats", "a_ch", "a_streak", "a_lastday",
+             "a_beststreak",
+             # 1.13 (user, 2026-12-02): a_top counts only until a Turbodose in the race ("500 km/h
+             # without the can"), a_beats the records that beat an own one ("Phantomjäger"): the
+             # bits of rec_bits (class * 8 + track - 1) mark the tracks with a record set in this save
+             "rec_bits", "rec_bits2")
 ST = {name.split()[0]: STATS + 4 * k for k, name in enumerate(ST_FIELDS)}
 assert ST["ach2"] == ST["ach"] + 4                  # bt / bts take the achievements as one bit string
-assert ST["a_beststreak"] + 4 <= STATS + 0xB4
+assert ST["rec_bits2"] == ST["rec_bits"] + 4 and ST[ST_FIELDS[-1].split()[0]] + 4 <= STATS + 0xB4
 assert [ST[k] - ST["streak"] for k in ("lastday", "beststreak")] == [4, 8]      # st_streak takes the three
 assert [ST[k] - ST["a_streak"] for k in ("a_lastday", "a_beststreak")] == [4, 8]
 # A save of 1.12 has no a_* fields yet (the dwords hold the highscore entry's defaults): st_init
-# copies them from the stats once, under the marker ACH_MAGIC.
-ACH_MAGIC = 0x32484341              # "ACH2"
-ST_A_COPY = (("top", "a_top"), ("dist", "a_dist"), ("time", "a_time"), ("used", "a_used"), ("records", "a_records"),
+# copies them from the stats once. A save of 1.12 or of the 1.13 work before the new list (marker
+# ACH_MAGIC_V2) gets the new list's bits (ach_remap), and a_top, a_beats, rec_bits start at zero;
+# then the marker ACH_MAGIC.
+ACH_MAGIC_V2 = 0x32484341           # "ACH2"
+ACH_MAGIC = 0x33484341              # "ACH3"
+ST_A_COPY = (("dist", "a_dist"), ("time", "a_time"), ("used", "a_used"),
              ("ch", "a_ch"), ("streak", "a_streak"), ("lastday", "a_lastday"), ("beststreak", "a_beststreak"))
+ST_A_NEW = ("a_top", "a_beats", "rec_bits", "rec_bits2")   # zero after the conversion
 # What each reset button clears (user, 2026-12-02: "add a button for each (with confirmation) to
 # reset each (separately)"). "Statistik zurücksetzen": the numbers of the stats page (avg_track
 # back to -1). "Erfolge zurücksetzen": the earned bits and everything the achievements count.
@@ -1084,7 +1093,7 @@ ST_RESET_STATS = ("time", "dist", "top", "avg", "races", "opp_races", "wins", "p
                   "silver", "bronze", "nomedal", "streak", "lastday", "beststreak", "used", "records", "hits",
                   "crashes", "hits_given")
 ST_RESET_ACH = ("ach", "ach2", "dgold", "dgold_day", "champ_bits", "preset_bits", "presets_n", "a_top", "a_dist",
-                "a_time", "a_used", "a_records", "a_ch", "a_streak", "a_lastday", "a_beststreak")
+                "a_time", "a_used", "a_beats", "a_ch", "a_streak", "a_lastday", "a_beststreak", "rec_bits", "rec_bits2")
 assert not set(ST_RESET_STATS) & set(ST_RESET_ACH)
 assert set(ST_RESET_STATS) | set(ST_RESET_ACH) | {"mark", "a_mark", "avg_track"} == {f.split()[0] for f in ST_FIELDS}
 # runtime, behind the saved challenges' block
@@ -1104,6 +1113,16 @@ DBG = 0x00885410
 DBG_CRASH_T, DBG_CRASH_ANIM, DBG_CRASH_PREV, DBG_USED_T, DBG_USED_ITEM, DBG_HIT_T, DBG_HIT_TYPE, DBG_GIVEN_T = (
     DBG + 4 * k for k in range(8))
 assert DBG_GIVEN_T + 4 <= 0x00885500        # UPD_BUF
+# The achievements of one race (1.13): player 1's laps of the last frame (Aufholjagd), and for
+# Platz da! per kart of the race the race clock when player 1 touched it with the Blaulicht on
+# (RAM_T, 8 floats) and its animation of the last frame (RAM_ANIM, 8 bytes). Cleared at a new race.
+RT_LAPS = 0x00885430
+RAM_T = 0x00885440
+RAM_ANIM = RAM_T + 0x20
+# Fotofinish (1.13): the race clock of the last frame in which player 1 was not first, and of the
+# last frame with the Turbodose on. Cleared at a new race (0: never).
+RT_BEHIND_T, RT_CAN_T = RAM_ANIM + 8, RAM_ANIM + 0x0C
+assert DBG_GIVEN_T + 4 <= RT_LAPS and RT_CAN_T + 4 <= 0x00885500
 # The lines of the debug display: fields (text with one %s for the number, base, offset, type,
 # decimals, factor). Bases: the car of player 1, an address of the runtime memory, GameParameters,
 # the car's vehicle (physics) object, that object's frame (rotation matrix), the race object.
@@ -1247,6 +1266,7 @@ BOX_HOOK, BOX_BACK = 0x004586D0, 0x004586D7     # the item box's update (ecx = b
 CAR_LAPS = 0x264
 CAR_ANIM_HIT, CAR_ANIM_RESPAWN = 24, 20
 RT_CRASH, RT_HIT, RT_USED = 1, 2, 4  # RT_FLAGS: this race had a crash / a power-up hit the player / the player fired one
+RT_PICKED, RT_CAN, RT_LASTLAP = 8, 0x10, 0x20   # ... picked one up / a Turbodose was on / last at the start of the last lap
 ST_POP_MS = 4000
 ST_POP_Y = 430.0                    # the HUD's y of the popup (the speed line is at 50 / 80)
 ST_POP_Y_2P = 215.0                 # ... in a two-player race: player 1's half (player 2's picture covers 300..600)
@@ -1270,25 +1290,36 @@ ACH_Y_DESC, ACH_Y_RESET, ACH_Y_BACK = 406, 495, 540   # menu's » « fit only un
 ACH_Y_COUNT = 366                                 # 7 rows since 1.13 make room for "Erfolge zurücksetzen";
                                                   # "n von m" below the rows, as on the saved challenges
 ACH_ITEM_RESET, ACH_ITEM_BACK = ACH_ROWS, ACH_ROWS + 1
-ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or None)
+ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or None); the bits of a save
     ("m50", None), ("m100", None), ("m150", None), ("m200", None), ("m250", None), ("mtune", None),
     ("grand", None),
-    ("kmh300", ("a_top", 300 / 3.6)), ("kmh400", ("a_top", 400 / 3.6)), ("kmh500", ("a_top", 500 / 3.6)),
+    ("kmh500", ("a_top", 500 / 3.6)),
     ("km100", ("a_dist", 100000.0)), ("km1000", ("a_dist", 1000000.0)),
-    ("gold", None), ("dgold10", ("dgold", 10)), ("week", ("a_beststreak", 7)), ("records10", ("a_records", 10)),
-    ("tempo200", None), ("used100", ("a_used", 100)), ("clean", None), ("untouched", None), ("noitems", None),
-    ("f1", None), ("presets", ("presets_n", 14)), ("marathon", ("a_time", 5 * 3600.0)), ("ch50", ("a_ch", 50)),
+    ("gold", None), ("dgold10", ("dgold", 10)), ("week", ("a_beststreak", 7)), ("records10", ("a_beats", 10)),
+    ("tempo200", None), ("used100", ("a_used", 100)), ("noitems", None),
+    ("f1", None), ("presets", ("presets_n", 14)), ("ch50", ("a_ch", 50)),
     ("perfect", None),
     ("allhit", None), ("lapshit", None), ("escape", None), ("sniper", None), ("xfield", None), ("fake", None),
     ("hole", None), ("shield", None), ("used1000", ("a_used", 1000)),
+    # 1.13 (user, 2026-12-02)
+    ("kmh250", None), ("comeback", None), ("ram", None), ("crashes15", None), ("photo", None),
 )
 assert all(thr[0] in ST_RESET_ACH for _, thr in ACHIEVEMENTS if thr)    # a reset of the stats keeps them
 ACH = {key: k for k, (key, _) in enumerate(ACHIEVEMENTS)}
-# The page of achievements lists them in this order (the bits keep the order of ACHIEVEMENTS,
-# which only grows at its end, so saves keep what was earned)
-ACH_ORDER = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand", "kmh300", "kmh400", "kmh500", "km100",
-             "km1000", "gold", "dgold10", "week", "records10", "tempo200", "used100", "used1000", "clean",
-             "untouched", "noitems", "f1", "presets", "marathon", "ch50", "perfect", "allhit", "lapshit",
+# The bits of a save of 1.12 (and of the 1.13 work before 2026-12-02). The conversion (st_init,
+# table ach_remap) keeps an earned achievement whose rule stayed the same; it drops the five that
+# went (300 km/h, 400 km/h, Fehlerfrei, Unberührbar, Marathon) and the four with a harder rule
+# (ACH_HARDER).
+ACH_V12 = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand", "kmh300", "kmh400", "kmh500", "km100", "km1000",
+           "gold", "dgold10", "week", "records10", "tempo200", "used100", "clean", "untouched", "noitems", "f1",
+           "presets", "marathon", "ch50", "perfect", "allhit", "lapshit", "escape", "sniper", "xfield", "fake",
+           "hole", "shield", "used1000")
+ACH_HARDER = ("kmh500", "records10", "perfect", "noitems")
+ACH_REMAP = bytes(ACH_V12.index(key) if key in ACH_V12 and key not in ACH_HARDER else 0xFF for key, _ in ACHIEVEMENTS)
+# The page of achievements lists them in this order
+ACH_ORDER = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand", "kmh250", "kmh500", "km100",
+             "km1000", "gold", "dgold10", "week", "ch50", "records10", "tempo200", "used100", "used1000",
+             "noitems", "perfect", "comeback", "photo", "crashes15", "f1", "presets", "allhit", "lapshit", "ram",
              "shield", "escape", "sniper", "xfield", "fake", "hole")
 assert sorted(ACH_ORDER) == sorted(ACH)
 ACH_POS = {key: k for k, key in enumerate(ACH_ORDER)}
@@ -1297,6 +1328,13 @@ PRESETS_OWN_MASK = sum(1 << k for k in PRESETS_OWN)
 assert len(PRESETS_OWN) == dict(ACHIEVEMENTS)["presets"][1]
 assert len(ACHIEVEMENTS) <= 64
 PRESET_F1 = [name for name, _ in TUNE_PRESETS].index("Formel 1")
+KMH250_CLASS = 4                    # "250 km/h": in 250 cc
+WIN_CLASSES = (2, 3, 4)             # Perfektes Rennen, Stehaufmännchen: 150 cc to 250 cc (not the tuning class)
+CRASHES_N = 15                      # Stehaufmännchen: crashes in a race won
+COMEBACK_LAP = 2                    # Aufholjagd: car+264h at the start of the last lap (the race ends at 3)
+RAM_M = 3.5                         # Platz da!: player 1 touches a kart (centres this close) with the Blaulicht on
+RAM_S = 4.0                         # ... and it crashes or is set back within this time
+PHOTO_S = 3.0                       # Fotofinish: behind and with the Turbodose on within this time before the finish
 TXT_ACH_NAME0, TXT_ACH_DESC0 = 600, 640
 assert TXT_ACH_NAME0 + len(ACHIEVEMENTS) <= TXT_ACH_DESC0 and TXT_ACH_DESC0 + len(ACHIEVEMENTS) <= 680
 TXT_ST_POPUP, TXT_ACH_ROW, TXT_ST_BUTTON, TXT_ST_TITLE, TXT_ACH_TITLE, TXT_ST_ACH, TXT_ST_L1, TXT_ST_L2, TXT_ST_L3, \
@@ -1622,44 +1660,46 @@ TEXTS = {
         "st_l2": "%d.%d<br>%d<br>%d im Zeitfahren<br>%d: {gold}, {silver}, {bronze}, ohne %d",
         "st_l3": "%d Tage, die längste %d Tage<br>%d eingesetzt, %d Treffer<br>%d-mal<br>%d",
         "ach_done": "Erreicht!", "ach_prog": "Stand: %d von %d",
-        "ach": (("Meister 50 cc", "Gewinne eine Meisterschaft in 50 cc."),
-                ("Meister 100 cc", "Gewinne eine Meisterschaft in 100 cc."),
-                ("Meister 150 cc", "Gewinne eine Meisterschaft in 150 cc."),
-                ("Meister 200 cc", "Gewinne eine Meisterschaft in 200 cc."),
-                ("Meister 250 cc", "Gewinne eine Meisterschaft in 250 cc."),
-                ("Tuning-Meister", "Gewinne eine Meisterschaft in der Tuning-Klasse."),
-                ("Großmeister", "Gewinne jede Meisterschaft in jeder Klasse."),
-                ("300 km/h", "Fahre 300 km/h schnell."),
-                ("400 km/h", "Fahre 400 km/h schnell."),
-                ("500 km/h", "Fahre 500 km/h schnell."),
-                ("100 km", "Fahre insgesamt 100 km."),
-                ("1000 km", "Fahre insgesamt 1000 km."),
-                ("Gold!", "Gewinne eine Goldmedaille in einer Herausforderung."),
-                ("Goldene Tage", "Gewinne an 10 Tagen Gold in der täglichen Herausforderung."),
-                ("Eine Woche", "Fahre die tägliche Herausforderung an 7 Tagen hintereinander."),
-                ("Phantomjäger", "Stelle 10 neue Bestzeiten im Zeitfahren auf."),
-                ("Tempo 200 %", "Gewinne ein Rennen gegen Computer-Karts mit Tempo 200 %."),
-                ("Power-up-Profi", "Setze 100 Power-ups ein."),
-                ("Fehlerfrei", "Fahre ein Rennen ohne Unfall zu Ende."),
-                ("Unberührbar", "Gewinne ein Rennen, ohne von einem Power-up getroffen zu werden."),
-                ("Ohne Hilfe", "Gewinne ein Rennen, ohne ein Power-up einzusetzen."),
-                ("Formel 1", "Gewinne ein Rennen in der Tuning-Klasse mit der Vorlage Formel 1."),
-                ("Alle Vorlagen", "Gewinne mit jeder der %d Vorlagen ab Rakete ein Rennen (nicht 50 cc bis 250 cc)."
-                 % len(PRESETS_OWN)),
-                ("Marathon", "Fahre insgesamt 5 Stunden."),
-                ("Herausforderer", "Fahre 50 Herausforderungen zu Ende."),
-                ("Perfektes Rennen", "Gewinne ein Rennen ohne Unfall und ohne Treffer."),
-                ("Jeder kriegt was", "Triff in einem Rennen jedes andere Kart mit einem Power-up."),
-                ("Erzfeind", "Triff dasselbe Kart in jeder der drei Runden eines Rennens."),
-                ("Entkommen", "Lass eine Lenkrakete, die dich im Visier hat, höchstens %d m neben dir explodieren:"
-                 " ohne Schutzschild, Blaulicht und Zurücksetzen." % PU_ESCAPE_M),
-                ("Scharfschütze", "Triff ein Kart mit einer Glibberkugel, die mindestens %d m weit geflogen ist."
-                 % PU_SNIPER_M),
-                ("Rückspiegel", "Triff ein Kart direkt hinter dir mit dem X-Feld."),
-                ("Täuschung", "Leg eine Fakebox neben eine echte Item-Box und triff damit ein Kart."),
-                ("Volltreffer", "Wirf ein Wurfloch genau vor das Kart vor dir."),
-                ("Abgeprallt", "Lass eine Lenkrakete an deinem Schutzschild abprallen."),
-                ("Power-up-Meister", "Setze 1000 Power-ups ein.")),
+        "ach": {"m50": ("Meister 50 cc", "Gewinne eine Meisterschaft in 50 cc."),
+                "m100": ("Meister 100 cc", "Gewinne eine Meisterschaft in 100 cc."),
+                "m150": ("Meister 150 cc", "Gewinne eine Meisterschaft in 150 cc."),
+                "m200": ("Meister 200 cc", "Gewinne eine Meisterschaft in 200 cc."),
+                "m250": ("Meister 250 cc", "Gewinne eine Meisterschaft in 250 cc."),
+                "mtune": ("Tuning-Meister", "Gewinne eine Meisterschaft in der Tuning-Klasse."),
+                "grand": ("Großmeister", "Gewinne jede Meisterschaft in jeder Klasse."),
+                "kmh250": ("250 km/h", "Fahre in 250 cc 250 km/h schnell."),
+                "kmh500": ("500 km/h", "Fahre 500 km/h schnell, bevor du in diesem Rennen eine Turbodose einsetzt."),
+                "km100": ("100 km", "Fahre insgesamt 100 km."),
+                "km1000": ("1000 km", "Fahre insgesamt 1000 km."),
+                "gold": ("Gold!", "Gewinne eine Goldmedaille in einer Herausforderung."),
+                "dgold10": ("Goldene Tage", "Gewinne an 10 Tagen Gold in der täglichen Herausforderung."),
+                "week": ("Eine Woche", "Fahre die tägliche Herausforderung an 7 Tagen hintereinander."),
+                "records10": ("Phantomjäger", "Schlage im Zeitfahren 10-mal dein eigenes Phantom."),
+                "tempo200": ("Tempo 200 %", "Gewinne ein Rennen gegen Computer-Karts mit Tempo 200 %."),
+                "used100": ("Power-up-Profi", "Setze 100 Power-ups ein."),
+                "noitems": ("Ohne Hilfe", "Gewinne ein Rennen, ohne ein Power-up einzusammeln."),
+                "f1": ("Formel 1", "Gewinne ein Rennen in der Tuning-Klasse mit der Vorlage Formel 1."),
+                "presets": ("Alle Vorlagen", "Gewinne mit jeder der %d Vorlagen ab Rakete ein Rennen (nicht 50 cc bis 250 cc)."
+                            % len(PRESETS_OWN)),
+                "ch50": ("Herausforderer", "Fahre 50 Herausforderungen zu Ende."),
+                "perfect": ("Perfektes Rennen", "Gewinne ein Rennen in 150 cc bis 250 cc ohne Unfall und ohne Treffer."),
+                "allhit": ("Jeder kriegt was", "Triff in einem Rennen jedes andere Kart mit einem Power-up."),
+                "lapshit": ("Erzfeind", "Triff dasselbe Kart in jeder der drei Runden eines Rennens."),
+                "escape": ("Entkommen", "Lass eine Lenkrakete, die dich im Visier hat, höchstens %d m neben dir explodieren:"
+                           " ohne Schutzschild, Blaulicht und Zurücksetzen." % PU_ESCAPE_M),
+                "sniper": ("Scharfschütze", "Triff ein Kart mit einer Glibberkugel, die mindestens %d m weit geflogen ist."
+                           % PU_SNIPER_M),
+                "xfield": ("Rückspiegel", "Triff ein Kart direkt hinter dir mit dem X-Feld."),
+                "fake": ("Täuschung", "Leg eine Fakebox neben eine echte Item-Box und triff damit ein Kart."),
+                "hole": ("Volltreffer", "Wirf ein Wurfloch genau vor das Kart vor dir."),
+                "shield": ("Abgeprallt", "Lass eine Lenkrakete an deinem Schutzschild abprallen."),
+                "used1000": ("Power-up-Meister", "Setze 1000 Power-ups ein."),
+                "comeback": ("Aufholjagd", "Gewinne ein Rennen, in dem du zu Beginn der letzten Runde Letzter warst."),
+                "ram": ("Platz da!", "Ramme mit dem Blaulicht ein Kart, sodass es einen Unfall baut oder von der Strecke fällt."),
+                "crashes15": ("Stehaufmännchen", "Gewinne ein Rennen in 150 cc bis 250 cc trotz mindestens %d Unfällen."
+                              % CRASHES_N),
+                "photo": ("Fotofinish", "Überhole in den letzten %d Sekunden eines Rennens mit der Turbodose zum Sieg."
+                          % PHOTO_S)},
         "medals": ("Gold", "Silber", "Bronze"),
         "volumes": ("Lautstärke Musik", "Lautstärke Effekte"),
         "ch_r_medals": ("Goldmedaille!", "Silbermedaille!", "Bronzemedaille!"),
@@ -1745,43 +1785,45 @@ TEXTS = {
         "st_l2": "%d.%d<br>%d<br>%d in time trials<br>%d: {gold}, {silver}, {bronze}, no medal %d",
         "st_l3": "%d days, the longest %d days<br>%d used, %d hits<br>%d times<br>%d",
         "ach_done": "Earned!", "ach_prog": "Progress: %d of %d",
-        "ach": (("Champion 50 cc", "Win a championship in 50 cc."),
-                ("Champion 100 cc", "Win a championship in 100 cc."),
-                ("Champion 150 cc", "Win a championship in 150 cc."),
-                ("Champion 200 cc", "Win a championship in 200 cc."),
-                ("Champion 250 cc", "Win a championship in 250 cc."),
-                ("Tuning champion", "Win a championship in the tuning class."),
-                ("Grand champion", "Win every championship in every class."),
-                ("300 km/h", "Drive 300 km/h."),
-                ("400 km/h", "Drive 400 km/h."),
-                ("500 km/h", "Drive 500 km/h."),
-                ("100 km", "Drive 100 km in all."),
-                ("1000 km", "Drive 1000 km in all."),
-                ("Gold!", "Win a gold medal in a challenge."),
-                ("Golden days", "Win gold in the daily challenge on 10 days."),
-                ("One week", "Drive the daily challenge on 7 days in a row."),
-                ("Phantom hunter", "Set 10 new time trial records."),
-                ("Tempo 200 %", "Win a race against computer karts at Tempo 200 %."),
-                ("Power-up pro", "Use 100 power-ups."),
-                ("Clean race", "Finish a race without a crash."),
-                ("Untouchable", "Win a race without being hit by a power-up."),
-                ("No help", "Win a race without using a power-up."),
-                ("Formel 1", "Win a race in the tuning class with the preset Formel 1."),
-                ("All presets", "Win a race with each of the %d presets from Rocket on (not 50 cc to 250 cc)."
-                 % len(PRESETS_OWN)),
-                ("Marathon", "Drive 5 hours in all."),
-                ("Challenger", "Finish 50 challenges."),
-                ("Perfect race", "Win a race without a crash and without a hit."),
-                ("Something for everyone", "Hit every other kart with a power-up in one race."),
-                ("Arch enemy", "Hit the same kart in each of the three laps of a race."),
-                ("Escaped", "Let a homing rocket (Lenkrakete) that has locked onto you explode at most %d m from you,"
-                 " without a shield, blue light or reset." % PU_ESCAPE_M),
-                ("Sniper", "Hit a kart with a slime ball (Glibberkugel) that flew at least %d m." % PU_SNIPER_M),
-                ("Rear mirror", "Hit the kart right behind you with the X field (X-Feld)."),
-                ("Decoy", "Drop a fake box (Fakebox) next to a real item box and hit a kart with it."),
-                ("Bull's eye", "Throw a hole (Wurfloch) right in front of the kart ahead of you."),
-                ("Bounced off", "Let a homing rocket (Lenkrakete) bounce off your shield (Schutzschild)."),
-                ("Power-up master", "Use 1000 power-ups.")),
+        "ach": {"m50": ("Champion 50 cc", "Win a championship in 50 cc."),
+                "m100": ("Champion 100 cc", "Win a championship in 100 cc."),
+                "m150": ("Champion 150 cc", "Win a championship in 150 cc."),
+                "m200": ("Champion 200 cc", "Win a championship in 200 cc."),
+                "m250": ("Champion 250 cc", "Win a championship in 250 cc."),
+                "mtune": ("Tuning champion", "Win a championship in the tuning class."),
+                "grand": ("Grand champion", "Win every championship in every class."),
+                "kmh250": ("250 km/h", "Drive 250 km/h in 250 cc."),
+                "kmh500": ("500 km/h", "Drive 500 km/h before you use a turbo can (Turbodose) in that race."),
+                "km100": ("100 km", "Drive 100 km in all."),
+                "km1000": ("1000 km", "Drive 1000 km in all."),
+                "gold": ("Gold!", "Win a gold medal in a challenge."),
+                "dgold10": ("Golden days", "Win gold in the daily challenge on 10 days."),
+                "week": ("One week", "Drive the daily challenge on 7 days in a row."),
+                "records10": ("Phantom hunter", "Beat your own phantom 10 times in time trials."),
+                "tempo200": ("Tempo 200 %", "Win a race against computer karts at Tempo 200 %."),
+                "used100": ("Power-up pro", "Use 100 power-ups."),
+                "noitems": ("No help", "Win a race without picking up a power-up."),
+                "f1": ("Formel 1", "Win a race in the tuning class with the preset Formel 1."),
+                "presets": ("All presets", "Win a race with each of the %d presets from Rocket on (not 50 cc to 250 cc)."
+                            % len(PRESETS_OWN)),
+                "ch50": ("Challenger", "Finish 50 challenges."),
+                "perfect": ("Perfect race", "Win a race in 150 cc to 250 cc without a crash and without a hit."),
+                "allhit": ("Something for everyone", "Hit every other kart with a power-up in one race."),
+                "lapshit": ("Arch enemy", "Hit the same kart in each of the three laps of a race."),
+                "escape": ("Escaped", "Let a homing rocket (Lenkrakete) that has locked onto you explode at most %d m from you,"
+                           " without a shield, blue light or reset." % PU_ESCAPE_M),
+                "sniper": ("Sniper", "Hit a kart with a slime ball (Glibberkugel) that flew at least %d m." % PU_SNIPER_M),
+                "xfield": ("Rear mirror", "Hit the kart right behind you with the X field (X-Feld)."),
+                "fake": ("Decoy", "Drop a fake box (Fakebox) next to a real item box and hit a kart with it."),
+                "hole": ("Bull's eye", "Throw a hole (Wurfloch) right in front of the kart ahead of you."),
+                "shield": ("Bounced off", "Let a homing rocket (Lenkrakete) bounce off your shield (Schutzschild)."),
+                "used1000": ("Power-up master", "Use 1000 power-ups."),
+                "comeback": ("Comeback", "Win a race in which you were last at the start of the last lap."),
+                "ram": ("Make way!", "Ram a kart with the blue light (Blaulicht) so that it crashes or falls off the track."),
+                "crashes15": ("Never give up", "Win a race in 150 cc to 250 cc in spite of at least %d crashes."
+                              % CRASHES_N),
+                "photo": ("Photo finish", "Overtake for the win in the last %d seconds of a race, with a turbo can"
+                          " (Turbodose) on." % PHOTO_S)},
         "medals": ("Gold", "Silver", "Bronze"),
         "volumes": ("Music volume", "Effects volume"),
         "ch_r_medals": ("Gold medal!", "Silver medal!", "Bronze medal!"),
@@ -1926,8 +1968,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ACH_DESCF, "<scale 0.6>%s</scale>"),
     ] + [(TXT_ACH_PROG0 + k, "<scale 0.6>%%s<br>%s</scale>" % (t["ach_prog"] + (" " + unit if unit else "")))
          for k, unit in enumerate(ACH_UNITS)] + [
-    ] + [(TXT_ACH_NAME0 + k, name) for k, (name, _) in enumerate(t["ach"])] + [
-        (TXT_ACH_DESC0 + k, desc) for k, (_, desc) in enumerate(t["ach"])] + [
+    ] + [(TXT_ACH_NAME0 + k, t["ach"][key][0]) for k, (key, _) in enumerate(ACHIEVEMENTS)] + [
+        (TXT_ACH_DESC0 + k, t["ach"][key][1]) for k, (key, _) in enumerate(ACHIEVEMENTS)] + [
         (TXT_CH_P_DAILY, "<scale 0.6>%s %s, %s %%s%%s%%s</scale>" % (
             TXT_GROUP % t["ch_p_daily"], t["ch_p_date"], TXT_GROUP % t["ch_p_best"])),
         (TXT_CH_P_DAILY_NONE, "<scale 0.6>%s %s, %s</scale>" % (
@@ -1999,7 +2041,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert all(len(longest[n] % (tags[0], "99:99:99", tags[1])) < 0x100 for n in (TXT_CH_BEST, TXT_CH_R_BEST, TXT_CH_BEST_ANY))
     assert len(longest[TXT_CHL_ROW_DAILY] % (31, 12, "x" * 0x1F, 9999, 100, 9999)) < 0x100
     assert len(longest[TXT_CHL_TIME] % (tags[0], "99:99:99", tags[1])) < 0x100
-    assert len(t["ach"]) == len(ACHIEVEMENTS)
+    assert sorted(t["ach"]) == sorted(ACH)
     assert all(len(longest[n] % ((-2147483648,) * k)) < 0x200 for n, k in ((TXT_RS_TT, 3), (TXT_RS_RACE, 6)))
     big = 99999999
     assert len(longest[TXT_ST_L1] % ((big,) * 5 + ("x" * 0x1F,) + (big,) * 3)) < ST_TEXT_BUF
@@ -7567,17 +7609,42 @@ def build_payload(base, factors, pulls, known=None, version=None):
           "mov         dword ptr [ebx+%08Xh],%s" % (ST["mark"], _imm(STATS_MAGIC)))
     a.raw("61", "popad")
     a.label("st_init_done")
-    # the achievements' own counters (1.13): a save of 1.12 starts them from its stats
+    # the achievements' own counters (1.13): a save of 1.12 starts them from its stats; a save of
+    # 1.12 or of the 1.13 work before the new list gets the new list's bits (ach_remap)
     a.raw("81 BB %s %s" % (_le(ST["a_mark"]), _le(ACH_MAGIC)),
           "cmp         dword ptr [ebx+%08Xh],%s" % (ST["a_mark"], _imm(ACH_MAGIC)))
-    a.jcc_short("je", "st_init_ach")
-    a.raw("50", "push        eax")
+    a.jcc_near("je", "st_init_ach")
+    a.raw("60", "pushad")
+    a.raw("81 BB %s %s" % (_le(ST["a_mark"]), _le(ACH_MAGIC_V2)),
+          "cmp         dword ptr [ebx+%08Xh],%s" % (ST["a_mark"], _imm(ACH_MAGIC_V2)))
+    a.jcc_short("je", "st_init_copied")
     for src, dst in ST_A_COPY:
         a.raw("8B 83 " + _le(ST[src]), "mov         eax,dword ptr [ebx+%08Xh]" % ST[src])
         a.raw("89 83 " + _le(ST[dst]), "mov         dword ptr [ebx+%08Xh],eax" % ST[dst])
+    a.label("st_init_copied")
+    for name in ST_A_NEW:
+        a.raw("C7 83 %s 00 00 00 00" % _le(ST[name]), "mov         dword ptr [ebx+%08Xh],0" % ST[name])
+    a.raw("FF B3 " + _le(ST["ach2"]), "push        dword ptr [ebx+%08Xh]" % ST["ach2"])
+    a.raw("FF B3 " + _le(ST["ach"]), "push        dword ptr [ebx+%08Xh]" % ST["ach"])   # [esp]: the old bits
+    for name in ("ach", "ach2"):
+        a.raw("C7 83 %s 00 00 00 00" % _le(ST[name]), "mov         dword ptr [ebx+%08Xh],0" % ST[name])
+    t_lea("esi", "ach_remap")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("st_init_remap")
+    a.raw("0F B6 04 31", "movzx       eax,byte ptr [ecx+esi]")
+    a.raw("3D FF 00 00 00", "cmp         eax,0FFh")
+    a.jcc_short("je", "st_init_next")                     # gone, or a harder rule now
+    a.raw("0F A3 04 24", "bt          dword ptr [esp],eax")
+    a.jcc_short("jae", "st_init_next")                    # not earned
+    a.raw("0F AB 8B " + _le(ST["ach"]), "bts         dword ptr [ebx+%08Xh],ecx" % ST["ach"])
+    a.label("st_init_next")
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 %02X" % len(ACHIEVEMENTS), "cmp         ecx,%s" % _imm(len(ACHIEVEMENTS)))
+    a.jcc_short("jb", "st_init_remap")
+    a.raw("83 C4 08", "add         esp,8")
     a.raw("C7 83 %s %s" % (_le(ST["a_mark"]), _le(ACH_MAGIC)),
           "mov         dword ptr [ebx+%08Xh],%s" % (ST["a_mark"], _imm(ACH_MAGIC)))
-    a.raw("58", "pop         eax")
+    a.raw("61", "popad")
     a.label("st_init_ach")
     a.raw("C3", "ret")
 
@@ -7695,7 +7762,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mem("89", 7, RT_CAR, "mov         dword ptr %s,edi")
     a.raw("33 C0", "xor         eax,eax")
     for f in (RT_DIST, RT_TIME, RT_FLAGS, RT_ANIM, RT_STATE, RT_TROPHY, RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT,
-              DBG_CRASH_T, DBG_CRASH_ANIM, DBG_CRASH_PREV, DBG_USED_T, DBG_USED_ITEM, DBG_HIT_T, DBG_HIT_TYPE, DBG_GIVEN_T):
+              DBG_CRASH_T, DBG_CRASH_ANIM, DBG_CRASH_PREV, DBG_USED_T, DBG_USED_ITEM, DBG_HIT_T, DBG_HIT_TYPE, DBG_GIVEN_T,
+              RT_LAPS, RT_BEHIND_T, RT_CAN_T) + tuple(range(RAM_T, RAM_ANIM + 8, 4)):
         t_mem("89", 0, f, "mov         dword ptr %s,eax")
     t_store(RT_HELD, 0xFFFFFFFF)
     # the animation the kart starts with is no crash: a restart (and a race the tests start from
@@ -7725,12 +7793,28 @@ def build_payload(base, factors, pulls, known=None, version=None):
         if k:
             a.raw("DE C1", "faddp       st(1),st")
     a.raw("D9 FA", "fsqrt")                               # v, step
-    # the stats and the achievements' copies of them (player 1 in every mode, two players too)
+    # the stats and the achievements' copies of them (player 1 in every mode, two players too);
+    # the achievements' top speed only until a Turbodose in this race (500 km/h, 1.13)
+    rt_flags = tdisp(RT_FLAGS)
+    a.raw("83 BF %s %02X" % (_le(CAR_ACTIVE_POWERUP), POWERUP_CAN),
+          "cmp         dword ptr [edi+%08Xh],%s" % (CAR_ACTIVE_POWERUP, _imm(POWERUP_CAN)))
+    a.jcc_short("jne", "st_frame_nocan")
+    a.raw("83 8D %s %02X" % (_le(rt_flags), RT_CAN), "or          dword ptr [ebp+%08Xh],%s" % (rt_flags, _imm(RT_CAN)))
+    a.label("st_frame_nocan")
+    a.raw("F6 85 %s %02X" % (_le(rt_flags), RT_CAN), "test        byte ptr [ebp+%08Xh],%s" % (rt_flags, _imm(RT_CAN)))
+    a.jcc_short("jne", "st_frame_atop")
     a.raw("D8 93 " + _le(ST["a_top"]), "fcom        dword ptr [ebx+%08Xh]" % ST["a_top"])
     fpu_flags(0x41)
     a.jcc_short("jne", "st_frame_atop")                   # not above the achievements' top speed
     a.raw("D9 93 " + _le(ST["a_top"]), "fst         dword ptr [ebx+%08Xh]" % ST["a_top"])
     a.label("st_frame_atop")
+    a.raw("83 7B 10 %02X" % KMH250_CLASS, "cmp         dword ptr [ebx+10h],%s" % _imm(KMH250_CLASS))
+    a.jcc_short("jne", "st_frame_k250")
+    t_mem("D8", 2, "st_kmh250", "fcom        dword ptr %s")
+    fpu_flags(0x01)
+    a.jcc_short("jne", "st_frame_k250")                   # below 250 km/h
+    st_unlock_id("kmh250")
+    a.label("st_frame_k250")
     a.raw("D8 93 " + _le(ST["top"]), "fcom        dword ptr [ebx+%08Xh]" % ST["top"])
     fpu_flags(0x41)
     a.jcc_short("jne", "st_frame_top")                    # not above the top speed
@@ -7808,11 +7892,124 @@ def build_payload(base, factors, pulls, known=None, version=None):
     disp = tdisp(RT_FLAGS)
     a.raw("83 8D %s %02X" % (_le(disp), RT_USED), "or          dword ptr [ebp+%08Xh],%s" % (disp, _imm(RT_USED)))
     a.label("st_frame_nouse")
+    a.call("st_race")
     a.call("st_check")
     a.jmp_short("st_frame_out")                           # the x87 stack is empty here
     a.label("st_frame_skip")
     a.raw("DD D8", "fstp        st(0)")
     a.label("st_frame_out")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # The achievements of one race (1.13), each racing frame of player 1 after st_frame's counters:
+    # a power-up picked up (Ohne Hilfe), the place at the start of the last lap (Aufholjagd), and
+    # Platz da!: a kart that player 1 touched with the Blaulicht on (RAM_T, the race clock) and
+    # that crashes or is set back within RAM_S. edi = the car, ebx = GameParameters, ebp = tune_T;
+    # the x87 stack is empty. Keeps all registers.
+    a.label("st_race")
+    a.raw("60", "pushad")
+    a.raw("8B F7", "mov         esi,edi")
+    rt_flags = tdisp(RT_FLAGS)
+    a.raw("83 BE %s 00" % _le(CAR_HELD_POWERUP), "cmp         dword ptr [esi+%08Xh],0" % CAR_HELD_POWERUP)
+    a.jcc_short("jl", "st_race_nopick")
+    a.raw("83 8D %s %02X" % (_le(rt_flags), RT_PICKED), "or          dword ptr [ebp+%08Xh],%s" % (rt_flags, _imm(RT_PICKED)))
+    a.label("st_race_nopick")
+    a.raw("83 BE %s %02X" % (_le(CAR_ACTIVE_POWERUP), POWERUP_CAN),
+          "cmp         dword ptr [esi+%08Xh],%s" % (CAR_ACTIVE_POWERUP, _imm(POWERUP_CAN)))
+    a.jcc_short("jne", "st_race_nocan")
+    t_mov("eax", RT_LAST)
+    t_mem("89", 0, RT_CAN_T, "mov         dword ptr %s,eax")
+    a.label("st_race_nocan")
+    t_mov("ecx", CAR_MANAGER)                             # the cars
+    a.raw("8B 51 14", "mov         edx,dword ptr [ecx+14h]")
+    a.raw("2B 51 10", "sub         edx,dword ptr [ecx+10h]")
+    a.raw("C1 FA 02", "sar         edx,2")                  # the number of karts
+    a.raw("83 FA 03", "cmp         edx,3")
+    a.jcc_short("jb", "st_race_first")                    # a duel or a time trial
+    a.raw("51", "push        ecx")
+    a.raw("52", "push        edx")
+    a.call(RACE_GET)
+    a.raw("5A", "pop         edx")
+    a.raw("59", "pop         ecx")
+    a.raw("8B 40 48", "mov         eax,dword ptr [eax+48h]")
+    a.raw("83 38 00", "cmp         dword ptr [eax],0")
+    a.jcc_short("je", "st_race_first")
+    t_mov("eax", RT_LAST)
+    t_mem("89", 0, RT_BEHIND_T, "mov         dword ptr %s,eax")    # not first in this frame
+    a.label("st_race_first")
+    a.raw("8B 86 " + _le(CAR_LAPS), "mov         eax,dword ptr [esi+%08Xh]" % CAR_LAPS)
+    t_mem("3B", 0, RT_LAPS, "cmp         eax,dword ptr %s")
+    a.jcc_short("je", "st_race_lap")
+    t_mem("89", 0, RT_LAPS, "mov         dword ptr %s,eax")
+    a.raw("83 F8 %02X" % COMEBACK_LAP, "cmp         eax,%s" % _imm(COMEBACK_LAP))
+    a.jcc_short("jne", "st_race_lap")                     # not the start of the last lap
+    a.raw("83 FA 03", "cmp         edx,3")
+    a.jcc_short("jb", "st_race_lap")                      # a duel or a time trial
+    a.raw("51", "push        ecx")
+    a.raw("52", "push        edx")
+    a.call(RACE_GET)
+    a.raw("5A", "pop         edx")
+    a.raw("59", "pop         ecx")
+    a.raw("8B 40 48", "mov         eax,dword ptr [eax+48h]")
+    a.raw("8B 00", "mov         eax,dword ptr [eax]")     # player 1's place, 0 = first
+    a.raw("40", "inc         eax")
+    a.raw("3B C2", "cmp         eax,edx")
+    a.jcc_short("jne", "st_race_lap")
+    a.raw("83 8D %s %02X" % (_le(rt_flags), RT_LASTLAP), "or          dword ptr [ebp+%08Xh],%s" % (rt_flags, _imm(RT_LASTLAP)))
+    a.label("st_race_lap")
+    a.raw("83 FA 08", "cmp         edx,8")
+    a.jcc_near("ja", "st_race_done")
+    a.raw("8B 49 10", "mov         ecx,dword ptr [ecx+10h]")
+    a.raw("33 FF", "xor         edi,edi")
+    a.label("st_race_kart")
+    a.raw("3B FA", "cmp         edi,edx")
+    a.jcc_near("jae", "st_race_done")
+    a.raw("8B 04 B9", "mov         eax,dword ptr [ecx+edi*4]")
+    a.raw("3B C6", "cmp         eax,esi")
+    a.jcc_near("je", "st_race_next")
+    a.raw("83 BE %s %02X" % (_le(CAR_ACTIVE_POWERUP), PU_SIREN),
+          "cmp         dword ptr [esi+%08Xh],%s" % (CAR_ACTIVE_POWERUP, _imm(PU_SIREN)))
+    a.jcc_short("jne", "st_race_anim")
+    a.raw("D9 40 10", "fld         dword ptr [eax+10h]")
+    a.raw("D8 66 10", "fsub        dword ptr [esi+10h]")
+    a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("D9 40 18", "fld         dword ptr [eax+18h]")
+    a.raw("D8 66 18", "fsub        dword ptr [esi+18h]")
+    a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("DE C1", "faddp       st(1),st")
+    t_mem("D8", 3, "ram_m2", "fcomp       dword ptr %s")
+    fpu_flags(0x01)
+    a.jcc_short("je", "st_race_anim")                     # not this close
+    t_mov("eax", RT_LAST)
+    ram_t = tdisp(RAM_T)
+    a.raw("89 84 BD " + _le(ram_t), "mov         dword ptr [ebp+edi*4+%08Xh],eax" % ram_t)
+    a.label("st_race_anim")
+    a.raw("8B 04 B9", "mov         eax,dword ptr [ecx+edi*4]")
+    a.raw("8B 80 " + _le(CAR_ANIM), "mov         eax,dword ptr [eax+%08Xh]" % CAR_ANIM)
+    a.raw("51", "push        ecx")
+    ram_anim = tdisp(RAM_ANIM)
+    a.raw("0F B6 8C 3D " + _le(ram_anim), "movzx       ecx,byte ptr [ebp+edi+%08Xh]" % ram_anim)
+    a.raw("88 84 3D " + _le(ram_anim), "mov         byte ptr [ebp+edi+%08Xh],al" % ram_anim)
+    a.raw("83 E8 10", "sub         eax,10h")
+    a.raw("83 F8 04", "cmp         eax,4")
+    a.jcc_short("ja", "st_race_pop")                      # no crash (16..19) or reset (20) now
+    a.raw("83 E9 10", "sub         ecx,10h")
+    a.raw("83 F9 04", "cmp         ecx,4")
+    a.jcc_short("jbe", "st_race_pop")                     # the same one as in the last frame
+    a.raw("83 BC BD %s 00" % _le(ram_t), "cmp         dword ptr [ebp+edi*4+%08Xh],0" % ram_t)
+    a.jcc_short("je", "st_race_pop")                      # never touched
+    t_mem("D9", 0, RT_LAST, "fld         dword ptr %s")
+    a.raw("D8 A4 BD " + _le(ram_t), "fsub        dword ptr [ebp+edi*4+%08Xh]" % ram_t)
+    t_mem("D8", 3, "ram_s", "fcomp       dword ptr %s")
+    fpu_flags(0x41)
+    a.jcc_short("je", "st_race_pop")                      # touched too long ago
+    st_unlock_id("ram")
+    a.label("st_race_pop")
+    a.raw("59", "pop         ecx")
+    a.label("st_race_next")
+    a.raw("47", "inc         edi")
+    a.jmp("st_race_kart")
+    a.label("st_race_done")
     a.raw("61", "popad")
     a.raw("C3", "ret")
 
@@ -8184,10 +8381,6 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("DD D8", "fstp        st(0)")
     a.label("st_finish_noavg")
     a.raw("DD D8", "fstp        st(0)")
-    disp = tdisp(RT_FLAGS)
-    a.raw("F6 85 %s %02X" % (_le(disp), RT_CRASH), "test        byte ptr [ebp+%08Xh],%s" % (disp, _imm(RT_CRASH)))
-    a.jcc_short("jne", "st_finish_opp")
-    st_unlock_id("clean")
     a.label("st_finish_opp")
     a.raw("83 7B 1C 00", "cmp         dword ptr [ebx+1Ch],0")
     a.jcc_near("je", "st_finish_done")                    # a time trial
@@ -8210,11 +8403,39 @@ def build_payload(base, factors, pulls, known=None, version=None):
     st_unlock_id("tempo200")
     a.label("st_finish_flags")
     t_mem("8B", 1, RT_FLAGS, "mov         ecx,dword ptr %s")
-    for bits, key in ((RT_HIT, "untouched"), (RT_USED, "noitems"), (RT_CRASH | RT_HIT, "perfect")):
-        a.raw("F6 C1 %02X" % bits, "test        cl,%s" % _imm(bits))
-        a.jcc_short("jne", "st_finish_" + key)
-        st_unlock_id(key)
-        a.label("st_finish_" + key)
+    a.raw("F6 C1 %02X" % RT_PICKED, "test        cl,%s" % _imm(RT_PICKED))
+    a.jcc_short("jne", "st_finish_noitems")
+    st_unlock_id("noitems")
+    a.label("st_finish_noitems")
+    a.raw("F6 C1 %02X" % RT_LASTLAP, "test        cl,%s" % _imm(RT_LASTLAP))
+    a.jcc_short("je", "st_finish_comeback")
+    st_unlock_id("comeback")
+    a.label("st_finish_comeback")
+    for t in (RT_BEHIND_T, RT_CAN_T):                     # Fotofinish: both within PHOTO_S of the end
+        t_mov("eax", t)
+        a.raw("85 C0", "test        eax,eax")
+        a.jcc_short("je", "st_finish_photo")
+        t_mem("D9", 0, RT_LAST, "fld         dword ptr %s")
+        t_mem("D8", 4, t, "fsub        dword ptr %s")
+        t_mem("D8", 3, "photo_s", "fcomp       dword ptr %s")
+        fpu_flags(0x41)
+        a.jcc_short("je", "st_finish_photo")              # longer ago
+    st_unlock_id("photo")
+    a.label("st_finish_photo")
+    assert WIN_CLASSES == tuple(range(WIN_CLASSES[0], WIN_CLASSES[-1] + 1))
+    a.raw("8B 43 10", "mov         eax,dword ptr [ebx+10h]")
+    a.raw("83 E8 %02X" % WIN_CLASSES[0], "sub         eax,%s" % _imm(WIN_CLASSES[0]))
+    a.raw("83 F8 %02X" % (len(WIN_CLASSES) - 1), "cmp         eax,%s" % _imm(len(WIN_CLASSES) - 1))
+    a.jcc_short("ja", "st_finish_class")                  # not 150 cc to 250 cc
+    a.raw("F6 C1 %02X" % (RT_CRASH | RT_HIT), "test        cl,%s" % _imm(RT_CRASH | RT_HIT))
+    a.jcc_short("jne", "st_finish_perfect")
+    st_unlock_id("perfect")
+    a.label("st_finish_perfect")
+    t_mem("8B", 0, RT_N_CRASH, "mov         eax,dword ptr %s")
+    a.raw("83 F8 %02X" % CRASHES_N, "cmp         eax,%s" % _imm(CRASHES_N))
+    a.jcc_short("jl", "st_finish_class")
+    st_unlock_id("crashes15")
+    a.label("st_finish_class")
     a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
     a.jcc_short("jne", "st_finish_done")
     a.call("tune_match")
@@ -8314,7 +8535,20 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mov("ebx", GP_POINTER)
     a.call("st_init")
     st_inc("records")
-    st_inc("a_records")
+    # Phantomjäger (1.13): the run beat a record that this save set before on this class and
+    # track (rec_bits); esi = the run's header (+4Ch track from 1, +50h class)
+    a.raw("8B 46 50", "mov         eax,dword ptr [esi+50h]")
+    a.raw("83 F8 05", "cmp         eax,5")
+    a.jcc_short("ja", "st_record_done")
+    a.raw("8B 4E 4C", "mov         ecx,dword ptr [esi+4Ch]")
+    a.raw("49", "dec         ecx")
+    a.raw("83 F9 07", "cmp         ecx,7")
+    a.jcc_short("ja", "st_record_done")
+    a.raw("8D 04 C1", "lea         eax,[ecx+eax*8]")
+    a.raw("0F AB 83 " + _le(ST["rec_bits"]), "bts         dword ptr [ebx+%08Xh],eax" % ST["rec_bits"])
+    a.jcc_short("jae", "st_record_done")                  # the first record here in this save
+    st_inc("a_beats")
+    a.label("st_record_done")
     a.call("st_check")
     a.raw("61", "popad")
     a.raw("C3", "ret")
@@ -11846,6 +12080,14 @@ def build_payload(base, factors, pulls, known=None, version=None):
         a.data(struct.pack("<f", value), "float %g: %s" % (value, what))
     a.label("ach_order")
     a.data(bytes(ACH[key] for key in ACH_ORDER), "the page of achievements: the achievement of each position (ACH_ORDER)")
+    a.label("ach_remap")
+    a.data(ACH_REMAP, "achievements: the bit of a 1.12 save each one keeps (FFh: none)")
+    for label, value, what in (("st_kmh250", 250 / 3.6, "250 km/h: units/s"),
+                               ("ram_m2", RAM_M ** 2, "Platz da!: square of the metres"),
+                               ("ram_s", RAM_S, "Platz da!: seconds from the touch"),
+                               ("photo_s", PHOTO_S, "Fotofinish: seconds before the finish")):
+        a.label(label)
+        a.data(struct.pack("<f", value), "float %g: %s" % (value, what))
     a.label("ach_prog")
     tab = b""
     for key, thr in ACHIEVEMENTS:
