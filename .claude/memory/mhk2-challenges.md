@@ -396,6 +396,18 @@ stretch from them at the draw.
   is [esp+1Bh]) sets it with `setne` from fcomp of car+258h against the bronze time. Soon after,
   the car goes to state 5 (0x42D230 resets the animation), so a test must watch car+2D0h while it
   waits for the overlay (`challenge_flow.py` `finish_state`).
+- **The medal at the finish line (user, 2026-12-02, 1.13)**: "it first shows nothing, only after
+  a few secs the result appears" (the user thought a championship shows "Du bist Erster
+  geworden" there: checked with `result_look.py`, the one-player championship shows nothing; only
+  the split screens of modes 2 / 3 do, in Hud::Draw fn 0x418ED0: duel "Gewinner!!!" (147) for
+  place 0 at 0x419AF6, 2P championship 140 + place at 0x419BCE, each once the HUD's laps
+  [esi+n*4+28h] >= 3 and its timer [esi+n*4+40h] > 1.5; font +34h / +38h = 2, x 0, y 75 x the y
+  scale, which modes 2 / 3 double). `ch_hud_medal`, called from `st_hud` (player 1's HUD every
+  frame, edx = car 0, ecx = y scale): in a challenge with car+264h = 3 (set by `ch_finish`) it
+  draws TXT_CH_FIN_GOLD 127..129 ("<scale 2><color c>Gold!!!</color></scale>", from
+  t["medals"]; 127..129 are free in both stock text.csv files) centred at CH_FIN_Y = 170 x the
+  y scale, right from the finish frame; no medal: nothing. Pictures: `result_look.py ch:g ch:s
+  ch:b ch:n` (shots\finmedal, finmedal_en).
 - **Best time of the day in its medal's colour (user, 2026-11-28)**: TXT_CH_BEST, TXT_CH_P_DAILY,
   TXT_CH_R_BEST take "%s%s%s" (open tag, time, close tag); `ch_tags` (eax = the float) returns
   the gold / silver / bronze tag or two empty strings. Not in the HUD's *Bestzeit* top right.

@@ -628,6 +628,12 @@ CH_R_NEW_COLOR = "<color 80 255 80 255>%s</color>"
 # the medal won (173..175, in this order) or "no medal" with the bronze time (176).
 TXT_CH_MEDALS, TXT_CH_P_MEDALS = 171, 172
 TXT_CH_R_GOLD, TXT_CH_R_NONE = 173, 176
+# At the finish line the HUD shows the medal won ("Gold!!!", 127..129 for gold..bronze; nothing
+# without one) big and centred, the way the two-player races show "Gewinner!!!" (stock 147, fn
+# 0x418ED0 at 0x419AF6): font fields +34h / +38h = 2 while it draws. y is the text's middle, in
+# units of 600 (user, 2026-12-02: "it first shows nothing, only after a few secs the result").
+TXT_CH_FIN_GOLD = 127
+CH_FIN_Y = 170.0
 # gold, silver, bronze: saturated, so they stand out from the white text and the orange of a selected
 # item (1.12; the first silver 200 205 215 looked white)
 CH_MEDAL_COLORS = ("215 175 40 255", "150 175 215 255", "205 110 40 255")
@@ -1802,6 +1808,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
     ] + [(TXT_CH_R_GOLD + k, (m if k == 3 else "<color %s>%s</color>" % (CH_MEDAL_COLORS[k], m))
           + ("<br><scale 0.7><color %s>%s:</color> %%s</scale>" % (CH_MEDAL_COLORS[k - 1], t["medals"][k - 1]) if k else ""))
          for k, m in enumerate(t["ch_r_medals"] + (t["ch_r_none"],))] + [
+        (TXT_CH_FIN_GOLD + k, "<scale 2><color %s>%s!!!</color></scale>" % (c, m))
+        for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))] + [
         (TXT_PAUSE_MUSIC, ""), (TXT_PAUSE_MUSIC + 1, t["volumes"][0] + ": %d %%"),
         (TXT_PAUSE_MUSIC + 2, ""), (TXT_PAUSE_MUSIC + 3, t["volumes"][1] + ": %d %%"),
         (TXT_CH_P_RANDOM,"<scale 0.6>%s %s</scale>" % (TXT_GROUP % t["ch_p_random"], t["ch_p_seed"])),
@@ -7617,6 +7625,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B 12", "mov         edx,dword ptr [edx]")
     a.raw("85 D2", "test        edx,edx")
     a.jcc_near("je", "st_hud_done")
+    a.raw("8B 0C 24", "mov         ecx,dword ptr [esp]")              # the y scale
+    a.call("ch_hud_medal")
     a.call("st_frame")
     a.call("st_pop")
     a.raw("85 C0", "test        eax,eax")
@@ -7635,6 +7645,55 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call(HUD_DRAW_TEXT)
     a.label("st_hud_done")
     a.raw("81 C4 08 01 00 00", "add         esp,108h")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # In a challenge, once player 1 is through (edx = the car, car+264h = 3 from ch_finish): the
+    # medal of its time big in the middle (TXT_CH_FIN_GOLD..; nothing without a medal). ecx = the
+    # HUD's y scale (float bits), ebp = tune_T. Keeps all registers.
+    a.label("ch_hud_medal")
+    a.raw("60", "pushad")
+    t_active()
+    a.jcc_near("je", "ch_hud_medal_done")
+    a.raw("83 BA 64 02 00 00 03", "cmp         dword ptr [edx+00000264h],3")
+    a.jcc_near("jl", "ch_hud_medal_done")
+    a.raw("BF " + _le(TXT_CH_FIN_GOLD), "mov         edi,%s" % _imm(TXT_CH_FIN_GOLD))
+    a.raw("D9 82 58 02 00 00", "fld         dword ptr [edx+00000258h]")
+    for k in range(3):
+        t_mem("D8", 2, CH_MEDALS + 4 * k, "fcom        dword ptr %s")
+        fpu_flags(0x41)
+        a.jcc_short("jne", "ch_hud_medal_won")                                 # time <= medal
+        a.raw("47", "inc         edi")
+    a.raw("DD D8", "fstp        st(0)")
+    a.jmp_short("ch_hud_medal_done")
+    a.label("ch_hud_medal_won")
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("83 EC 20", "sub         esp,20h")                  # +0 the y, +4 a std::string
+    a.raw("89 0C 24", "mov         dword ptr [esp],ecx")
+    a.raw("D9 04 24", "fld         dword ptr [esp]")
+    t_mem("D8", 1, "ch_fin_y", "fmul        dword ptr %s")
+    a.raw("D9 1C 24", "fstp        dword ptr [esp]")
+    a.raw("8B C7", "mov         eax,edi")
+    a.raw("8D 54 24 04", "lea         edx,[esp+4]")
+    a.call("ch_text")
+    a.raw("8B D8", "mov         ebx,eax")
+    a.call(HUD_FONT)
+    a.raw("8B F0", "mov         esi,eax")
+    a.raw("FF 76 34", "push        dword ptr [esi+34h]")
+    a.raw("FF 76 38", "push        dword ptr [esi+38h]")
+    a.raw("C7 46 34 02 00 00 00", "mov         dword ptr [esi+34h],2")
+    a.raw("C7 46 38 02 00 00 00", "mov         dword ptr [esi+38h],2")
+    a.raw("FF 74 24 08", "push        dword ptr [esp+8]")              # y
+    a.raw("6A 00", "push        0")                                     # x (centred)
+    a.raw("53", "push        ebx")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(HUD_DRAW_TEXT)
+    a.raw("8F 46 38", "pop         dword ptr [esi+38h]")
+    a.raw("8F 46 34", "pop         dword ptr [esi+34h]")
+    a.raw("8D 4C 24 04", "lea         ecx,[esp+4]")
+    a.call(STR_DTOR)
+    a.raw("83 C4 20", "add         esp,20h")
+    a.label("ch_hud_medal_done")
     a.raw("61", "popad")
     a.raw("C3", "ret")
 
@@ -11349,6 +11408,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.data(struct.pack("<f", 10.0), "float 10: the shortest race with a mean speed")
     a.label("st_pop_y")
     a.data(struct.pack("<f", ST_POP_Y), "float %g: the y of the popup (times the HUD's y scale)" % ST_POP_Y)
+    a.label("ch_fin_y")
+    a.data(struct.pack("<f", CH_FIN_Y), "float %g: the y of the medal at the finish (times the HUD's y scale)" % CH_FIN_Y)
     for label, colour in (("st_gold", "255 210 60 255"), ("st_white", "230 230 230 255"), ("st_grey", "130 130 130 255")):
         a.label(label)
         a.data(colour.encode() + b"\0", "colour " + colour)

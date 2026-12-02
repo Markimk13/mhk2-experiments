@@ -5,6 +5,12 @@ versions stay.
 
 ## 1.13
 
+### New
+
+- Challenges: at the finish line the race shows the medal you won, big and in its colour
+  (*Gold!!!*, *Silber!!!*, *Bronze!!!*), like *Gewinner!!!* in two-player races. Without a medal
+  it shows nothing.
+
 ### Changed
 
 - English texts: the two-player mode *Duell* is called *Duel*. The English game's own texts
