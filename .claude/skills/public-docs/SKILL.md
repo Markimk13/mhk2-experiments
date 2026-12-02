@@ -136,13 +136,21 @@ bullet links to the GitHub issues.
 
 - At the top: one sentence about saves, as now.
 - One section `## <version>` for each release, newest first. `make_release.py` needs it.
+- Under the heading, one line `**In short:** …`: the release's main changes in at most two
+  sentences (user, 2026-12-02: the changelog must give an overview).
 - Inside, these subsections in this order, only the ones that have entries:
   `### New`, `### Changed`, `### Fixed`, `### For developers`.
-- One bullet for each change, at most 2 sentences, in player words. Start with the place in the
-  game (`Tuning class:`, `Computer karts:`, `Menu:`). Link to the player page for more.
+- One bullet for each change, at most 2 sentences, in player words (3 only when a bullet joins
+  related changes). Start with the place in the game in bold (`**Tuning class:**`,
+  `**Computer karts:**`, `**Menu:**`), and keep the bullets of one place together. Link to the
+  player page for more.
+- Keep it short: join small changes of one place into one bullet (key handling, button texts,
+  questions before a delete). Aim for at most 10 bullets in each subsection. A change made and
+  changed again within the same release is one bullet with the final state.
 - Put patcher options, `settings.dat` markers and other developer facts only under
   `### For developers`.
-- Keep the sections of 1.9 and older as they are. Old sections stay history.
+- Keep the sections of 1.8 and older as they are. Old sections stay history. (1.9 to 1.13 were
+  regrouped into this shape on 2026-12-02.)
 
 ## The general writing rules, applied to the docs
 
