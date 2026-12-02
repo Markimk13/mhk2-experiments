@@ -120,20 +120,24 @@ def run(g, out):
     check("... 'menu up' on the first one: 'Zurück' (as if all entries were visible)",
           C.sel(g) == P.ACH_ITEM_BACK and g.u32(P.ACH_TOP) == 0, repr(state()))
     key(g, "up")
-    check("... 'menu up' on 'Zurück': the last one, at the bottom of the list",
+    check("... 'menu up' on 'Zurück': 'Erfolge zurücksetzen' (1.13)", C.sel(g) == P.ACH_ITEM_RESET, repr(state()))
+    key(g, "up")
+    check("... 'menu up' on 'Erfolge zurücksetzen': the last one, at the bottom of the list",
           state() == (n - P.ACH_ROWS, n - 1, P.ACH_ROWS - 1), repr(state()))
     g.shot(os.path.join(out, "ach_last.png"))
     key(g, "down")
-    check("... 'menu down' on the last one: 'Zurück'", C.sel(g) == P.ACH_ITEM_BACK, repr(state()))
+    check("... 'menu down' on the last one: 'Erfolge zurücksetzen'", C.sel(g) == P.ACH_ITEM_RESET, repr(state()))
+    key(g, "down")
+    check("... 'menu down' again: 'Zurück'", C.sel(g) == P.ACH_ITEM_BACK, repr(state()))
     key(g, "down")
     check("... 'menu down' on 'Zurück': the first one, the list from its top", state() == (0, 0, 0), repr(state()))
-    key(g, "left")
-    key(g, "left")
-    check("... left twice on the first one: 'Zurück', then the last one",
+    for _ in range(3):
+        key(g, "left")
+    check("... left three times on the first one: 'Zurück', 'Erfolge zurücksetzen', then the last one",
           state() == (n - P.ACH_ROWS, n - 1, P.ACH_ROWS - 1), repr(state()))
-    key(g, "right")
-    key(g, "right")
-    check("... right on the last one, then on 'Zurück': the first one", state() == (0, 0, 0), repr(state()))
+    for _ in range(3):
+        key(g, "right")
+    check("... right three times from the last one: the first one", state() == (0, 0, 0), repr(state()))
 
     # 5. held keys repeat: after REP_DELAY, then every REP_RATE (REP_INJ: the test's held keys)
     count = lambda: g.u32(P.REP_COUNT)

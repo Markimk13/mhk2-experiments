@@ -103,7 +103,52 @@ The rest is free. Check this table before taking memory for saved challenges or 
   table `ach_prog`). Texts 600..632 names, 640..672 explanations, 680..698.
 - **Trap: `fpu_flags` (fnstsw ax) clobbers eax.** `st_check` reloads the achievement id after
   the compare; the first build unlocked nothing for float thresholds.
-- 2-player mode counts player 1 only.
+- 2-player mode counts player 1 only, for the stats and the achievements alike (see below).
+
+## Two-player races and the resets (built 2026-12-02, 1.13; user: "check for inconsistencies ...
+especially the two player game modes? also, the two player game mode should only count to the
+achievements, not for the stats. and for stats and achivements, add a button for each (with
+confirmation) to reset each (separately)")
+
+- **What the audit found** (`twop_probe.py`: a duel and a championship of two, stats before and
+  after, the popup in the split screen; `pause_look.py --mode 2`): a duel has 2 karts and no
+  computer karts, yet it counted as "race against computer karts", as a win, and gave *Unberührbar*
+  / *Ohne Hilfe*; *Jeder kriegt was* was one hit in a duel; the popup at y 430 x y scale sat in
+  player 2's half and player 2's picture covered it (the HUD's y scale is the same in modes 2 / 3,
+  each half is 300 units); the duel's pause page showed "Gegner: Tempo ..." (`pause_opp` only
+  skipped mode 0). Also English: "Races ... 120 of them against computer karts" ran off the right
+  edge (pre-existing) -> "%d, %d against computer karts".
+- **Decision (user, 2026-12-02, after two versions that gated 2P races: "the stats should match
+  the achievement's intermediate state", "also player 1 in a two-player mode should count for
+  stats+number achievements", "make sure that both numbers like total km are matched if both are
+  reset at the same time"; asked whether player 2 earns single-race achievements: "Player 1
+  only"):** player 1 counts for everything in every mode (stats, a_*, all achievements), player 2
+  for nothing. The only 2P difference left: a duel is no race against computer karts. The
+  thresholds have counters of their own for the resets: `a_top f`, `a_dist f`, `a_time f`, `a_used`,
+  `a_records`, `a_ch`, `a_streak`, `a_lastday`, `a_beststreak` behind `presets_n`, marker
+  `a_mark` = "ACH2". `st_init` copies them from the stats once (`ST_A_COPY`) for a 1.12 save
+  (its dwords there hold the highscore entry's defaults, not zeros). The same counters make the
+  two resets independent: without them a reset of the achievements would re-earn them from the
+  stats in the next frame. Every place that adds to a stat adds to its a_* too, so the pairs stay
+  equal after a reset of both (`a_ch` sits after `st_challenge_new`, as `ch` does).
+- **`st_two`** (flags jbe = mode 2 or 3) is only used for the popup's y now. `st_finish`: a duel
+  (mode 2) stops before the place (no opp_races / places / wins / win achievements); mode 3
+  counts like a championship. `st_challenge` runs the streak twice through `st_streak` (edi = the
+  three dwords). A faster run of a challenge whose old medal's count is 0 (stats reset since its
+  best) counts it as new on the stats instead of going below zero.
+- **Resets**: `ST_RESET_STATS` / `ST_RESET_ACH` (an assert says every field is in one of them or
+  is a marker / avg_track); `st_reset_ach` also clears ST_POP_Q and ST_POP_CUR. Question page
+  26h with CONF_KIND 4 / 5: "Ja, zurücksetzen" at 290, "Abbrechen" 330, a line of what goes at
+  y 184 (texts 717..723); back to the button that asked on yes, no and Esc.
+- **Layout**: stats page buttons 0 Erfolge 475, 1 Statistik zurücksetzen 515, 2 Zurück 555 (the
+  label pairs are items 3..8 now). Page of achievements: 7 rows (ACH_ROWS 7), count 366,
+  explanation 406 (three lines end about 470), item 7 "Erfolge zurücksetzen" 495, item 8 Zurück
+  540. Up on item 7 -> the last entry; down on Zurück -> the top. Checked on screenshots de / en
+  (`doc_shots.py`, also `--only-ach escape`; it now also shoots conf-stats.png / conf-ach.png).
+- Popup in 2P: `st_pop_y2` = 215 (player 1's half, bottom left).
+- `.mod200` grew to 52 KB (0xD000).
+- Tests: `stats_test.py` parts 7 (resets, 1.12 save, the pairs equal after both resets) and 8
+  (duel, championship of two: player 1 counts, the pairs stay equal; trophy page in mode 3), `nav_test.py` (the list's wrap passes the reset button).
 
 ## Power-up hits (traced and built 2026-11-30; user: "yes, for 2 achievements ... also add 1
 achievement for each item"; names from the user: the Moorhuhn wiki's German names)

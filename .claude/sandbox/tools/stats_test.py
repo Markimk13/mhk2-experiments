@@ -16,6 +16,10 @@ Steps (pictures in <out dir>):
 4. The trophy page of a championship won in 150 cc: "Meister 150 cc" and its label.
 5. The stats page shows the numbers.
 6. Power-up hits (see powerups()): who fired what, "Scharfschütze", "Täuschung", "Entkommen", a hit on the player.
+7. The resets (resets(), 1.13): each button asks first; "Abbrechen" and "menu back" keep everything;
+   each reset clears its own part only; a 1.12 save gets the achievements' counters from its stats.
+8. Two-player races (two_players(), 1.13): player 1 counts as in a race of one player; the
+   achievements' copies stay equal to the stats; a duel is no race against computer karts.
 Steps 2 and 3 also check the result overlay's line with the race (top speed, average, crashes;
 power-ups in the race with computer karts).
 """
@@ -110,17 +114,21 @@ def run(g, out):
     n_ach = len(P.ACHIEVEMENTS)
     check("a new save: 'Erfolge: 0 von %d', zeros, no best average" % n_ach, its[0][2] == "Erfolge: 0 von %d" % n_ach
           and any(s.startswith("0 h 00 min") and "(noch keiner)" in s for _, _, s in its), repr(its))
-    cols = [item_x(g, n) for n in range(2, 8)]
+    check("three buttons: 'Erfolge', 'Statistik zurücksetzen', 'Zurück' at y %s (1.13)" % (P.ST_Y_BUTTONS,),
+          [(t, y) for t, y, _ in its[:3]] == [(1, y) for y in P.ST_Y_BUTTONS]
+          and [s for _, _, s in its[1:3]] == ["Statistik zurücksetzen", "Zurück"], repr(its[:3]))
+    cols = [item_x(g, n) for n in range(3, 9)]
     check("three pairs of labels: values at x %g, names at x %g" % (P.ST_X_VALUES, P.ST_X_NAMES),
           cols == [P.ST_X_VALUES, P.ST_X_NAMES] * 3
-          and [y for _, y, _ in its[2:8]] == [y for y in P.ST_Y0_ROWS for _ in (0, 1)], repr(cols))
+          and [y for _, y, _ in its[3:9]] == [y for y in P.ST_Y0_ROWS for _ in (0, 1)], repr(cols))
     check("the stats block got its marker", g.u32(g.gp + ST["mark"]) == P.STATS_MAGIC and st_i(g, "avg_track") == -1)
     g.shot(os.path.join(out, "2_stats_empty.png"))
     press(g, 0)
     its = items(g)
-    check("'Erfolge' opens page 25h: %d rows, 'Zurück', the first one's explanation" % P.ACH_ROWS,
-          g.menu_state() == P.PAGE_ACH and [t for t, _, _ in its[:P.ACH_ROWS + 1]] == [1] * (P.ACH_ROWS + 1)
-          and its[0][2] == "Meister 50 cc" and its[P.ACH_ITEM_BACK][2] == "Zurück"
+    check("'Erfolge' opens page 25h: %d rows, 'Erfolge zurücksetzen', 'Zurück', the first one's explanation" % P.ACH_ROWS,
+          g.menu_state() == P.PAGE_ACH and [t for t, _, _ in its[:P.ACH_ROWS + 2]] == [1] * (P.ACH_ROWS + 2)
+          and its[0][2] == "Meister 50 cc" and its[P.ACH_ITEM_RESET][1:] == (P.ACH_Y_RESET, "Erfolge zurücksetzen")
+          and its[P.ACH_ITEM_BACK][2] == "Zurück"
           and its[P.ACH_ITEM_BACK + 1][2] == "Gewinne eine Meisterschaft in 50 cc.", repr(its))
     check("below the rows: '1 von %d' at y %d" % (n_ach, P.ACH_Y_COUNT),
           its[P.ACH_ITEM_BACK + 2][1:] == (P.ACH_Y_COUNT, "1 von %d" % n_ach), repr(its))
@@ -165,7 +173,7 @@ def run(g, out):
     time.sleep(0.5)
 
     # 2. a time trial: 250 cc, Ägypten (its long start straight), full throttle
-    g.write(g.gp + ST["dist"], struct.pack("<f", 100000.0 - 150.0))
+    g.write(g.gp + ST["a_dist"], struct.pack("<f", 100000.0 - 150.0))       # the threshold reads the achievements' own counter (1.13)
     g.start_time_trial(4, 3)
     t0 = f32(g, g.u32(0x5E8520) + 0x20)
     g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 1.0))
@@ -178,8 +186,8 @@ def run(g, out):
             shot_done = True
     rt = f32(g, g.u32(0x5E8520) + 0x20) - t0
     check("race time counted (%.1f s, race clock %.1f s)" % (st_f(g, "time"), rt), abs(st_f(g, "time") - rt) < 1.0)
-    check("distance counted, 100 km crossed: the achievement and its popup", st_f(g, "dist") > 100000.0
-          and has(g, "km100") and shot_done, "dist %.0f" % st_f(g, "dist"))
+    check("distance counted, 100 km crossed: the achievement and its popup", st_f(g, "dist") > 100 and st_f(g, "a_dist") > 100000.0
+          and has(g, "km100") and shot_done, "dist %.0f, a_dist %.0f" % (st_f(g, "dist"), st_f(g, "a_dist")))
     check("top speed counted (%.0f km/h)" % (st_f(g, "top") * 3.6), 100 < st_f(g, "top") * 3.6 < 300)
     crashed = i32(g, P.RT_FLAGS) & P.RT_CRASH
     note_crashes = st_i(g, "crashes")
@@ -242,7 +250,144 @@ def run(g, out):
     check("the stats page: 'Erfolge: %d von %d'" % (n, len(P.ACHIEVEMENTS)),
           its[0][2] == "Erfolge: %d von %d" % (n, len(P.ACHIEVEMENTS)), repr(its))   # (a killed test game saves nothing)
     g.kill()
+    g = G.Game(g.exe)
+    resets(g, out)
+    g.kill()
+    two_players(g.exe, out)
     return powerups(G.Game(g.exe), out)
+
+
+def fields(g, names):
+    return {n: g.read(g.gp + ST[n], 4) for n in names}
+
+
+def resets(g, out):
+    """7. The two resets (1.13): each asks first, clears its own part and leaves the other; a save
+    of 1.12 (no a_mark) starts the achievements' counters from its stats."""
+    g.page(0)
+    time.sleep(0.5)
+    for name, v in (("time", 3600.0), ("dist", 50000.0), ("top", 80.0), ("races", 12), ("wins", 3),
+                    ("records", 4), ("ch", 2), ("used", 30), ("beststreak", 2), ("crashes", 9)):
+        g.write(g.gp + ST[name], struct.pack("<f" if "%s f" % name in P.ST_FIELDS else "<i", v))
+    g.write(g.gp + ST["a_mark"], struct.pack("<I", 0))
+    g.write(g.gp + ST["ach"], struct.pack("<II", 1 << ACH["m50"], 1 << (ACH["shield"] - 32)))
+    g.page(P.PAGE_STATS)
+    time.sleep(0.8)
+    check("a save of 1.12: the achievements' counters start from the stats",
+          all(g.read(g.gp + ST[b], 4) == g.read(g.gp + ST[a], 4) for a, b in P.ST_A_COPY)
+          and g.u32(g.gp + ST["a_mark"]) == P.ACH_MAGIC)
+    stats0, ach0 = fields(g, P.ST_RESET_STATS), fields(g, P.ST_RESET_ACH)
+    press(g, P.ST_ITEM_RESET)
+    its = items(g)
+    check("'Statistik zurücksetzen' asks first: page 26h, 'Abbrechen' selected",
+          g.menu_state() == P.PAGE_CONF and C.sel(g) == P.CONF_ITEM_NO
+          and [s for _, _, s in its[:2]] == ["Ja, zurücksetzen", "Abbrechen"]
+          and "Statistik zurücksetzen?" in [s for _, _, s in its], repr(its))
+    g.shot(os.path.join(out, "7_conf_stats.png"))
+    press(g, P.CONF_ITEM_NO)
+    check("'Abbrechen': back on the stats page with the button selected, nothing cleared",
+          g.menu_state() == P.PAGE_STATS and C.sel(g) == P.ST_ITEM_RESET
+          and fields(g, P.ST_RESET_STATS) == stats0, "page %02X sel %d" % (g.menu_state(), C.sel(g)))
+    press(g, P.ST_ITEM_RESET)
+    press(g, P.CONF_ITEM_YES)
+    check("'Ja, zurücksetzen': the stats are zero, the best average has no track",
+          g.menu_state() == P.PAGE_STATS and all(v == bytes(4) for v in fields(g, P.ST_RESET_STATS).values())
+          and st_i(g, "avg_track") == -1, "page %02X" % g.menu_state())
+    check("... the achievements and their counters stay", fields(g, P.ST_RESET_ACH) == ach0)
+    its = items(g)
+    check("... the page shows zeros", any(s.startswith("0 h 00 min") for _, _, s in its), repr(its))
+    g.write(g.gp + ST["races"], struct.pack("<i", 5))
+    stats1 = fields(g, P.ST_RESET_STATS)
+    press(g, P.ST_ITEM_ACH)
+    press(g, P.ACH_ITEM_RESET)
+    its = items(g)
+    check("'Erfolge zurücksetzen' asks first", g.menu_state() == P.PAGE_CONF and C.sel(g) == P.CONF_ITEM_NO
+          and "Erfolge zurücksetzen?" in [s for _, _, s in its], repr(its))
+    g.shot(os.path.join(out, "7_conf_ach.png"))
+    press(g, P.CONF_ITEM_NO, key=0)
+    check("'menu back': the page of achievements with the button selected, nothing cleared",
+          g.menu_state() == P.PAGE_ACH and C.sel(g) == P.ACH_ITEM_RESET and fields(g, P.ST_RESET_ACH) == ach0,
+          "page %02X sel %d" % (g.menu_state(), C.sel(g)))
+    g.write(P.ST_POP_Q, struct.pack("<I", 1 << ACH["kmh300"]))
+    press(g, P.ACH_ITEM_RESET)
+    press(g, P.CONF_ITEM_YES)
+    check("'Ja, zurücksetzen': no achievement, every counter of them zero, no popup waiting",
+          g.menu_state() == P.PAGE_ACH and ach_bits(g) == 0
+          and all(v == bytes(4) for v in fields(g, P.ST_RESET_ACH).values()) and g.u32(P.ST_POP_Q) == 0,
+          "page %02X bits %x" % (g.menu_state(), ach_bits(g)))
+    check("... the stats stay", fields(g, P.ST_RESET_STATS) == stats1)
+    g.write(g.gp + ST["races"], struct.pack("<i", 0))
+    check("both reset: the achievements' copies equal the stats (all zero)", not matched(g), matched(g))
+    press(g, P.ACH_ITEM_BACK)
+    its = items(g)
+    check("the stats page: 'Erfolge: 0 von %d'" % len(P.ACHIEVEMENTS),
+          its[0][2] == "Erfolge: 0 von %d" % len(P.ACHIEVEMENTS), repr(its[:1]))
+
+
+def matched(g):
+    """The pairs where the achievements' copies differ from the stats (top, distance, time, power-ups, records, challenges,
+    streak)."""
+    return [(x, y, g.read(g.gp + ST[x], 4).hex(), g.read(g.gp + ST[y], 4).hex())
+            for x, y in P.ST_A_COPY if g.read(g.gp + ST[x], 4) != g.read(g.gp + ST[y], 4)]
+
+
+def two_players(exe, out):
+    """8. Two-player races (1.13, user 2026-12-02: player 1 counts for the stats and the
+    achievements with a number in every mode, player 2 for nothing): a duel and a championship
+    of two, 150 cc on Ägypten, player 1 first. The stats grow and the achievements' copies stay
+    equal to them; a duel is no race against computer karts and no win; the popup in player 1's
+    half; the trophy page of a championship of two counts."""
+    for mode in (2, 3):
+        g = G.Game(exe)
+        try:
+            g.start_time_trial(2, 3, mode=mode)
+            time.sleep(0.5)
+            for x, y in P.ST_A_COPY:                      # as after a reset of both
+                g.write(g.gp + ST[y], g.read(g.gp + ST[x], 4))
+            s0 = {n: st_i(g, n) for n in ("races", "opp_races", "wins")}
+            d0 = st_f(g, "dist")
+            g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 1.0))
+            time.sleep(5.0)
+            g.write(P.ST_POP_Q, struct.pack("<I", 1 << ACH["kmh300"]))
+            time.sleep(1.0)
+            check("mode %d: the popup shows" % mode, i32(g, P.ST_POP_CUR) == ACH["kmh300"] + 1)
+            g.shot(os.path.join(out, "8_popup_mode%d.png" % mode))
+            cm = g.u32(0x5E8520)
+            cl = [g.u32(a) for a in range(g.u32(cm + 0x10), g.u32(cm + 0x14), 4)]
+            tab = g.u32(cm + 0x48)
+            for k in range(len(cl)):
+                g.write(tab + 4 * k, struct.pack("<i", k))
+            for k in range(2):
+                g.write(cl[k] + 0x258, struct.pack("<3fi", 30.0 + k, 30.0 + k, 30.0 + k, 3))
+            time.sleep(3.0)
+            s1 = {n: st_i(g, n) for n in ("races", "opp_races", "wins")}
+            want = {n: s0[n] + (1 if n == "races" or mode == 3 else 0) for n in s0}
+            check("mode %d (%d karts): player 1's race counts%s" % (mode, len(cl), "" if mode == 3 else ", no race against computer karts"),
+                  s1 == want and st_f(g, "dist") > d0 + 50, "%r -> %r, %.0f m" % (s0, s1, st_f(g, "dist") - d0))
+            check("mode %d: the achievements' copies equal the stats" % mode, not matched(g), matched(g))
+            check("mode %d: 'Ohne Hilfe' %s" % (mode, "for a win against computer karts" if mode == 3 else "not in a duel"),
+                  has(g, "noitems") == (mode == 3))
+        finally:
+            g.kill()
+            time.sleep(1.0)
+    g = G.Game(exe)
+    try:
+        g.write(g.gp + 0x1C, struct.pack("<i", 3))
+        g.write(g.gp + 0x10, struct.pack("<i", 1))
+        g.write(g.gp + 0x24, struct.pack("<i", 0))
+        g.write(g.gp + 0x1FC, struct.pack("<7i", 0, 1, 2, 3, 4, 5, 6))
+        g.page(0)
+        time.sleep(0.3)
+        g.page(P.PAGE_STATS)
+        time.sleep(0.5)
+        c0 = st_i(g, "champs")
+        g.page(0x1B)
+        time.sleep(1.0)
+        check("a championship of two won: 'Meister 100 cc' and one championship more",
+              has(g, "m100") and st_i(g, "champs") == c0 + 1, "champs %d -> %d" % (c0, st_i(g, "champs")))
+    finally:
+        g.kill()
+        time.sleep(1.0)
 
 
 def fire(g, car, kind):
@@ -360,7 +505,7 @@ def powerups(g, out):
     check("a Lenkrakete that reaches the player's shield: 'Abgeprallt', no hit, no 'Entkommen' (1.12)",
           has(g, "shield") and st_i(g, "hits") == hits2 and not has(g, "escape"),
           "shield %s, hits %d -> %d" % (has(g, "shield"), hits2, st_i(g, "hits")))
-    g.write(g.gp + P.ST["used"], struct.pack("<i", 1000))
+    g.write(g.gp + P.ST["a_used"], struct.pack("<i", 1000))
     time.sleep(0.3)
     check("1000 power-ups used: 'Power-up-Meister' (1.12)", has(g, "used1000"))
     g.shot(os.path.join(out, "7_powerups.png"))

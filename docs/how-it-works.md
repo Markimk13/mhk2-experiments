@@ -281,10 +281,22 @@ and 7700 bytes of data in a new section, `.mod200`.
 
 ## Stats and achievements
 
-- **Where.** The stats are 30 dwords in the highscore entry of 50 cc, track 9 (offset 0x7D0 of
+- **Where.** The stats are 41 dwords in the highscore entry of 50 cc, track 9 (offset 0x7D0 of
   `settings.dat`, GameParameters + 7D4h), with the marker `STA2` first. A save without the
   marker gets zeros. The fields and their order are `ST_FIELDS` in the patcher. Achievements are
   the bits of the fields `ach` and `ach2`, one bit string of 64 bits.
+- **The achievements' own counters (1.13).** Since 1.13 the thresholds read their own fields
+  `a_top` … `a_beststreak` (marker `ACH2` in `a_mark`). A save of 1.12 copies them once from the
+  stats (`st_init`). They grow together with the stats, so the two resets are independent.
+- **Two-player races (1.13).** In modes 2 (duel) and 3 (championship of two), player 1 counts
+  for the stats, the `a_*` and the achievements as in a race of one player. Player 2 counts for
+  nothing. A duel has no computer karts: `st_finish` skips `opp_races`, places, wins and the win
+  achievements there, and *Jeder kriegt was* needs at least three karts.
+- **Resets (1.13).** The stats page (24h) has the buttons 0 *Erfolge*, 1 *Statistik
+  zurücksetzen*, 2 *Zurück*; the page of achievements (25h, now 7 rows) has *Erfolge
+  zurücksetzen* as item 7 before *Zurück*. Each opens the question page 26h (`CONF_KIND` 4 or 5).
+  `st_reset_stats` zeroes the fields of `ST_RESET_STATS`, `st_reset_ach` those of
+  `ST_RESET_ACH` and the popup queue.
 - **Every frame.** The HUD hook of the speed line (0x41920D) calls `st_hud` for player 1. While
   the car state is 2, it adds the step of the race clock (CarManager + 20h, at most 0.25 s) to
   the race time, and speed × step to the distance. The speed is the horizontal velocity
@@ -341,7 +353,8 @@ and 7700 bytes of data in a new section, `.mod200`.
   `st_check` counts each time). The page of achievements shows them in the order of a table
   (`ach_order`); the bits keep their numbers. `st_check` runs after each frame and each finish.
 - **Popup.** An earned achievement sets its bit in a queue at 0x885220 (64 bits). `st_hud` draws the first
-  one for 4 s with `HUD_DRAW_TEXT` at the x of the lap line and y 430 × the HUD's y scale. The
+  one for 4 s with `HUD_DRAW_TEXT` at the x of the lap line and y 430 × the HUD's y scale
+  (y 215 in modes 2 and 3: player 2's picture covers the lower half and hid it up to 1.12). The
   trophy page adds the queue as labels at its end (hook 0x4146CC).
 - **Pages.** Page 16h (*Bestzeiten*) is built by the game. The patch turns its item 3
   (*Zurück*) into *Statistik* at y 400 (and *Meisterschaft* to y 360), moves the game's line (item 5) to y 445 and adds *Zurück*

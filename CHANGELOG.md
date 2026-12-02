@@ -5,17 +5,36 @@ versions stay.
 
 ## 1.13
 
-**In short:** the medal shows at the finish line.
+**In short:** the medal shows at the finish line, and you can reset stats and achievements.
 
 ### New
 
 - **Challenges:** at the finish line, the race shows the medal you won, big and in its colour
   (*Gold!!!*, *Silber!!!*, *Bronze!!!*). Without a medal it shows nothing.
+- **Stats:** *Statistik zurücksetzen* (reset stats) and *Erfolge zurücksetzen* (reset
+  achievements) each ask first and reset only their own part.
+  → [Stats and achievements](docs/stats.md#reset)
 
 ### Changed
 
+- **Duel:** a duel has no computer karts. It no longer counts as a race against them, and it
+  gives no win. *Jeder kriegt was* needs at least two other karts.
+- **Achievements:** the page *Erfolge* shows seven at a time, to make room for the new button.
 - **English texts:** the two-player mode *Duell* is now *Duel*. The English game calls it
-  *Challenge*, the same name as the patch's challenges.
+  *Challenge*, the same name as the patch's challenges. The line *Races* on the stats page fits
+  the screen.
+
+### Fixed
+
+- **Two-player races:** the line of a new achievement shows in player 1's half. Before, the
+  lower half hid it.
+- **Duel:** the pause page no longer shows the values of *Gegner* (opponents). A duel has no
+  computer karts.
+
+### For developers
+
+- `settings.dat`: the stats block has ten more dwords, the achievements' own counters with the
+  marker `ACH2`. A save of 1.12 copies them from its stats once.
 
 ## 1.12
 

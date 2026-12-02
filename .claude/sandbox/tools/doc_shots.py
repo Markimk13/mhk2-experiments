@@ -11,7 +11,7 @@ folder, puts the build's text-20.csv there, writes a list of saved challenges (s
 times, so their best-time column has medal colours) and restores the fixtures before and after.
 
 Pictures in <out dir>: 21-stats.png, 22-achievements.png, 20-challenge-saved.png (the names of
-the files in screenshots/). The stats block is written into the running game; the game's own
+the files in screenshots/), and the questions of the two resets (conf-stats.png, conf-ach.png). The stats block is written into the running game; the game's own
 check then adds the achievements whose thresholds the numbers reach.
 """
 import datetime
@@ -65,6 +65,9 @@ def put_stats(g):
         a = g.gp + ST[name]
         g.write(a, struct.pack("<f" if "%s f" % name in P.ST_FIELDS else "<i", v))
     g.write(g.gp + ST["mark"], struct.pack("<I", P.STATS_MAGIC))
+    for src, dst in P.ST_A_COPY:            # the achievements' own counters (1.13): the same numbers
+        g.write(g.gp + ST[dst], g.read(g.gp + ST[src], 4))
+    g.write(g.gp + ST["a_mark"], struct.pack("<I", P.ACH_MAGIC))
     bits = sum(1 << P.ACH[k] for k in EARNED)
     g.write(g.gp + ST["ach"], struct.pack("<II", bits & 0xFFFFFFFF, bits >> 32))
 
@@ -88,6 +91,12 @@ def run(g, out, ach_sel, only_ach=False):
     g.shot(os.path.join(out, "22-achievements.png" if not only_ach else "ach-%s.png" % ach_sel))
     if only_ach:
         return
+    for kind, name in ((P.CONF_ST_RESET, "conf-stats.png"), (P.CONF_ACH_RESET, "conf-ach.png")):   # the resets' questions (1.13)
+        g.write(P.CONF_KIND, struct.pack("<I", kind))
+        g.page(P.PAGE_CONF)
+        time.sleep(1.0)
+        print(name, [s for _, _, s in C.items(g)])
+        g.shot(os.path.join(out, name))
     g.page(0)
     time.sleep(0.3)
     g.page(P.PAGE_MODE)

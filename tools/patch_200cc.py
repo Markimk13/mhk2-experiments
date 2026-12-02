@@ -101,7 +101,7 @@ IMAGE_BASE = 0x400000
 SECTION_NAME = b".mod200\0"
 SECTION_RVA = 0x4C0000          # == SizeOfImage of the original
 SECTION_RAW = ORIGINAL_SIZE     # appended at the end of the file
-SECTION_SIZE = 0xC000            # 48 KB since the two-column settings and tuning pages (44 KB since the stats and achievements, 40 KB since the saved challenges, 36 KB since the lap table per set and track, 32 KB since the medals, 28 KB since the challenges, 24 KB since the learned driver tables, 16 KB since the geometric driver)
+SECTION_SIZE = 0xD000            # 52 KB since the resets of the stats and achievements (48 KB since the two-column settings and tuning pages, 44 KB since the stats and achievements, 40 KB since the saved challenges, 36 KB since the lap table per set and track, 32 KB since the medals, 28 KB since the challenges, 24 KB since the learned driver tables, 16 KB since the geometric driver)
 SIGNATURE_PREFIX = b"MHK2 200cc mod"
 TXT_VERSION = 305           # the main menu's version line
 # The two new classes pull harder than the stock ones (PULL: thrust and traction limit, the way
@@ -584,13 +584,17 @@ CH_X_TOP = (-220.0, 0.0, 220.0)               # Zufall, Täglich, Gespeicherte
 # "Ja, löschen" / "Ja, überschreiben", item 1 "Abbrechen" (selected), then what it is about (the
 # challenge's lines, or the slot and its values) and the question as the title.
 PAGE_CONF = 0x26
-CONF_KIND = 0x008850A0          # 1 delete the saved challenge, 2 delete the own preset, 3 overwrite it
-CONF_CHL, CONF_OWN_DELETE, CONF_OWN_SAVE = 1, 2, 3
+CONF_KIND = 0x008850A0          # 1 delete the saved challenge, 2 delete the own preset, 3 overwrite it,
+                                # 4 reset the stats, 5 reset the achievements (1.13)
+CONF_CHL, CONF_OWN_DELETE, CONF_OWN_SAVE, CONF_ST_RESET, CONF_ACH_RESET = 1, 2, 3, 4, 5
 CONF_ITEM_YES, CONF_ITEM_NO = 0, 1
 CONF_Y_CHL = (480, 526)         # the buttons below the challenge's lines (as on the challenge page)
 CONF_Y_OWN = (290, 330)         # ... below the slot and its values (as on the page of own presets)
 TXT_CONF_TITLE0 = 111           # 111..113: the question per CONF_KIND
 TXT_CONF_DELETE, TXT_CONF_OVERWRITE, TXT_CONF_CANCEL = 114, 115, 116
+# the resets (1.13): the two questions, "Ja, zurücksetzen", the two buttons, what each one clears
+TXT_CONF_RESET_TITLE0, TXT_CONF_RESET, TXT_ST_RESET, TXT_ACH_RESET, TXT_CONF_RESET_INFO0 = 717, 719, 720, 721, 722
+CONF_Y_RESET_INFO = 184         # the line of what a reset clears, above the buttons at CONF_Y_OWN
 CH_X_BOTTOM = (-150.0, 150.0)                 # Speichern, Weiter
 OWN_FLAG_SEED = 2                             # OWN_FLAG while the name page takes a seed
 TXT_CH_SAVE, TXT_CH_SAVED, TXT_CH_LIST, TXT_CHL_TITLE, TXT_CHL_ROW, TXT_CHL_ROW_DAILY, TXT_CHL_EMPTY, \
@@ -1051,10 +1055,31 @@ STATS_MAGIC = 0x32415453            # "STA2" (1.12-pre5: two dwords of achieveme
 ST_FIELDS = ("mark", "time f", "dist f", "top f", "avg f", "avg_track", "races", "opp_races", "wins", "places",
              "champs", "ch", "gold", "silver", "bronze", "nomedal", "streak", "lastday", "beststreak", "used",
              "records", "dgold", "dgold_day", "champ_bits", "preset_bits", "ach", "ach2", "hits", "crashes",
-             "hits_given", "presets_n")
+             "hits_given", "presets_n",
+             # the achievements' own counters (1.13): the thresholds read these, so the stats and the
+             # achievements can be reset apart. They grow with the stats, the same numbers.
+             "a_mark", "a_top f", "a_dist f", "a_time f", "a_used", "a_records", "a_ch", "a_streak", "a_lastday",
+             "a_beststreak")
 ST = {name.split()[0]: STATS + 4 * k for k, name in enumerate(ST_FIELDS)}
 assert ST["ach2"] == ST["ach"] + 4                  # bt / bts take the achievements as one bit string
-assert ST["presets_n"] + 4 <= STATS + 0xB4
+assert ST["a_beststreak"] + 4 <= STATS + 0xB4
+assert [ST[k] - ST["streak"] for k in ("lastday", "beststreak")] == [4, 8]      # st_streak takes the three
+assert [ST[k] - ST["a_streak"] for k in ("a_lastday", "a_beststreak")] == [4, 8]
+# A save of 1.12 has no a_* fields yet (the dwords hold the highscore entry's defaults): st_init
+# copies them from the stats once, under the marker ACH_MAGIC.
+ACH_MAGIC = 0x32484341              # "ACH2"
+ST_A_COPY = (("top", "a_top"), ("dist", "a_dist"), ("time", "a_time"), ("used", "a_used"), ("records", "a_records"),
+             ("ch", "a_ch"), ("streak", "a_streak"), ("lastday", "a_lastday"), ("beststreak", "a_beststreak"))
+# What each reset button clears (user, 2026-12-02: "add a button for each (with confirmation) to
+# reset each (separately)"). "Statistik zurücksetzen": the numbers of the stats page (avg_track
+# back to -1). "Erfolge zurücksetzen": the earned bits and everything the achievements count.
+ST_RESET_STATS = ("time", "dist", "top", "avg", "races", "opp_races", "wins", "places", "champs", "ch", "gold",
+                  "silver", "bronze", "nomedal", "streak", "lastday", "beststreak", "used", "records", "hits",
+                  "crashes", "hits_given")
+ST_RESET_ACH = ("ach", "ach2", "dgold", "dgold_day", "champ_bits", "preset_bits", "presets_n", "a_top", "a_dist",
+                "a_time", "a_used", "a_records", "a_ch", "a_streak", "a_lastday", "a_beststreak")
+assert not set(ST_RESET_STATS) & set(ST_RESET_ACH)
+assert set(ST_RESET_STATS) | set(ST_RESET_ACH) | {"mark", "a_mark", "avg_track"} == {f.split()[0] for f in ST_FIELDS}
 # runtime, behind the saved challenges' block
 RT_LAST, RT_DIST, RT_TIME, RT_FLAGS, RT_HELD, RT_ANIM, RT_STATE, ST_POP_CUR, ST_POP_T, RT_CAR, RT_FREE, RT_TROPHY = (
     CH_DATA + 0xB0 + 4 * k for k in range(12))
@@ -1133,6 +1158,7 @@ CAR_ANIM_HIT, CAR_ANIM_RESPAWN = 24, 20
 RT_CRASH, RT_HIT, RT_USED = 1, 2, 4  # RT_FLAGS: this race had a crash / a power-up hit the player / the player fired one
 ST_POP_MS = 4000
 ST_POP_Y = 430.0                    # the HUD's y of the popup (the speed line is at 50 / 80)
+ST_POP_Y_2P = 215.0                 # ... in a two-player race: player 1's half (player 2's picture covers 300..600)
 CAR_ANIM_CRASH = (16, 17, 18, 19)   # car+29Ch: the game's crash animations by direction (21, a scratch, is no crash)
 CAR_ANIM = 0x29C
 CAR_STATE = 0x2D0
@@ -1146,22 +1172,26 @@ ST_BLOCKS = (6, 4, 4)               # rows per label pair (tune_printf takes at 
 ST_TEXT_BUF = 0x180                 # stp_build's text buffer
 ST_Y0_ROWS = tuple(ST_Y0 + ST_ROW_DY * sum(ST_BLOCKS[:k]) for k in range(len(ST_BLOCKS)))
 ST_X_NAMES, ST_X_VALUES = -410.0, 410.0         # <halign right>: right edge 800 + x; <halign left>: left edge x
-ST_Y_BUTTONS = (480, 526)
-ACH_ROWS, ACH_Y0, ACH_DY = 8, 112, 34           # the page of achievements: a list of names (full size: the
-ACH_Y_DESC, ACH_Y_BACK = 440, 540                 # menu's » « fit only unscaled text), below the logo
-ACH_Y_COUNT = 400                                 # "n von m" below the rows, as on the saved challenges
-ACH_ITEM_BACK = ACH_ROWS
+ST_ITEM_ACH, ST_ITEM_RESET, ST_ITEM_BACK = 0, 1, 2   # the stats page's buttons ("Erfolge: n von m", ...)
+ST_Y_BUTTONS = (475, 515, 555)      # 40 apart, the first one 20 below the last row (ends at about 455)
+ACH_ROWS, ACH_Y0, ACH_DY = 7, 112, 34           # the page of achievements: a list of names (full size: the
+ACH_Y_DESC, ACH_Y_RESET, ACH_Y_BACK = 406, 495, 540   # menu's » « fit only unscaled text), below the logo;
+ACH_Y_COUNT = 366                                 # 7 rows since 1.13 make room for "Erfolge zurücksetzen";
+                                                  # "n von m" below the rows, as on the saved challenges
+ACH_ITEM_RESET, ACH_ITEM_BACK = ACH_ROWS, ACH_ROWS + 1
 ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or None)
     ("m50", None), ("m100", None), ("m150", None), ("m200", None), ("m250", None), ("mtune", None),
     ("grand", None),
-    ("kmh300", ("top", 300 / 3.6)), ("kmh400", ("top", 400 / 3.6)), ("kmh500", ("top", 500 / 3.6)),
-    ("km100", ("dist", 100000.0)), ("km1000", ("dist", 1000000.0)),
-    ("gold", None), ("dgold10", ("dgold", 10)), ("week", ("beststreak", 7)), ("records10", ("records", 10)),
-    ("tempo200", None), ("used100", ("used", 100)), ("clean", None), ("untouched", None), ("noitems", None),
-    ("f1", None), ("presets", ("presets_n", 14)), ("marathon", ("time", 5 * 3600.0)), ("ch50", ("ch", 50)), ("perfect", None),
+    ("kmh300", ("a_top", 300 / 3.6)), ("kmh400", ("a_top", 400 / 3.6)), ("kmh500", ("a_top", 500 / 3.6)),
+    ("km100", ("a_dist", 100000.0)), ("km1000", ("a_dist", 1000000.0)),
+    ("gold", None), ("dgold10", ("dgold", 10)), ("week", ("a_beststreak", 7)), ("records10", ("a_records", 10)),
+    ("tempo200", None), ("used100", ("a_used", 100)), ("clean", None), ("untouched", None), ("noitems", None),
+    ("f1", None), ("presets", ("presets_n", 14)), ("marathon", ("a_time", 5 * 3600.0)), ("ch50", ("a_ch", 50)),
+    ("perfect", None),
     ("allhit", None), ("lapshit", None), ("escape", None), ("sniper", None), ("xfield", None), ("fake", None),
-    ("hole", None), ("shield", None), ("used1000", ("used", 1000)),
+    ("hole", None), ("shield", None), ("used1000", ("a_used", 1000)),
 )
+assert all(thr[0] in ST_RESET_ACH for _, thr in ACHIEVEMENTS if thr)    # a reset of the stats keeps them
 ACH = {key: k for k, (key, _) in enumerate(ACHIEVEMENTS)}
 # The page of achievements lists them in this order (the bits keep the order of ACHIEVEMENTS,
 # which only grows at its end, so saves keep what was earned)
@@ -1185,7 +1215,7 @@ TXT_ACH_PROG0 = 695                 # "Stand: %d von %d" with the units of ACH_U
 TXT_TUNE_NAME = 699                 # 699, 700: a row's name on the pages Kart, Welt, Gegner (700: selected)
 ACH_UNITS = ("", "km", "km/h", "h")
 # the page of achievements shows the progress of these: (field, factor, unit) for the threshold
-ACH_PROGRESS = {"top": (3.6, 2), "dist": (0.001, 1), "time": (1 / 3600.0, 3)}
+ACH_PROGRESS = {"a_top": (3.6, 2), "a_dist": (0.001, 1), "a_time": (1 / 3600.0, 3)}
 TROPHY_Y_POP = 400                  # the trophy page: the achievements a championship gave, as labels
 TROPHY_END_HOOK, TROPHY_END_BACK = 0x004146CC, 0x004146D6     # Menu::SetPage, the end of the trophy page
 PAGE_OWN = 0x1E
@@ -1481,6 +1511,10 @@ TEXTS = {
         "ch_save": "Speichern", "ch_saved": "Gespeichert", "ch_list": "Gespeicherte",
         "conf": ("Herausforderung löschen?", "Vorlage löschen?", "Vorlage überschreiben?"),
         "conf_delete": "Ja, löschen", "conf_overwrite": "Ja, überschreiben", "conf_cancel": "Abbrechen",
+        "conf_reset": ("Statistik zurücksetzen?", "Erfolge zurücksetzen?"), "conf_reset_yes": "Ja, zurücksetzen",
+        "conf_reset_info": ("Alle Zahlen der Statistik gehen auf null.<br>Deine Erfolge bleiben.",
+                            "Alle Erfolge und ihr Stand gehen auf null.<br>Deine Statistik bleibt."),
+        "st_reset": "Statistik zurücksetzen", "ach_reset": "Erfolge zurücksetzen",
         "chl_title": "Gespeichert", "chl_row": "%s, %d m ab %d %%, %d km/h",
         "chl_empty": "Noch keine Herausforderung gespeichert", "chl_play": "Spielen",
         "chl_seed": "Seed eingeben", "chl_seed_title": "Seed eingeben",
@@ -1600,6 +1634,10 @@ TEXTS = {
         "ch_save": "Save", "ch_saved": "Saved", "ch_list": "Saved list",
         "conf": ("Delete challenge?", "Delete preset?", "Overwrite preset?"),
         "conf_delete": "Yes, delete", "conf_overwrite": "Yes, overwrite", "conf_cancel": "Cancel",
+        "conf_reset": ("Reset stats?", "Reset achievements?"), "conf_reset_yes": "Yes, reset",
+        "conf_reset_info": ("All numbers of the stats go back to zero.<br>Your achievements stay.",
+                            "All achievements and their progress go back to zero.<br>Your stats stay."),
+        "st_reset": "Reset stats", "ach_reset": "Reset achievements",
         "chl_title": "Saved", "chl_row": "%s, %d m from %d %%, %d km/h",
         "chl_empty": "No challenge saved yet", "chl_play": "Play",
         "chl_seed": "Enter seed", "chl_seed_title": "Enter seed",
@@ -1612,7 +1650,7 @@ TEXTS = {
         "st_names": (("Race time", "Distance driven", "Top speed", "Best average", "Races", "Wins"),
                      ("Mean place", "Championships", "New records", "Challenges"),
                      ("Daily streak", "Power-ups", "Hit by power-ups", "Crashes")),
-        "st_l1": "%d h %02d min<br>%d km<br>%d km/h<br>%d km/h (%s)<br>%d, %d of them against computer karts<br>%d",
+        "st_l1": "%d h %02d min<br>%d km<br>%d km/h<br>%d km/h (%s)<br>%d, %d against computer karts<br>%d",
         "st_l2": "%d.%d<br>%d<br>%d in time trials<br>%d: {gold}, {silver}, {bronze}, no medal %d",
         "st_l3": "%d days, the longest %d days<br>%d used, %d hits<br>%d times<br>%d",
         "ach_done": "Earned!", "ach_prog": "Progress: %d of %d",
@@ -1773,6 +1811,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
     ] + [(TXT_CONF_TITLE0 + k, title % q) for k, q in enumerate(t["conf"])] + [
         (TXT_CONF_DELETE, t["conf_delete"]), (TXT_CONF_OVERWRITE, t["conf_overwrite"]),
         (TXT_CONF_CANCEL, t["conf_cancel"]),
+    ] + [(TXT_CONF_RESET_TITLE0 + k, title % q) for k, q in enumerate(t["conf_reset"])] + [
+        (TXT_CONF_RESET, t["conf_reset_yes"]),
+        (TXT_ST_RESET, t["st_reset"]), (TXT_ACH_RESET, t["ach_reset"]),
+    ] + [(TXT_CONF_RESET_INFO0 + k, "<scale 0.7>%s</scale>" % q) for k, q in enumerate(t["conf_reset_info"])] + [
         (TXT_CHL_EMPTY, "<scale 0.6>%s</scale>" % t["chl_empty"]),
         (TXT_CHL_PLAY, t["chl_play"]), (TXT_CHL_DELETE, t["delete"]), (TXT_CHL_SEED, t["chl_seed"]),
         (TXT_CHL_SEED_TITLE, title % t["chl_seed_title"]), (TXT_CHL_SEED_PROMPT, t["chl_seed_prompt"]),
@@ -5048,9 +5090,12 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jmp(PAUSE_PAGE_DONE)
 
     # Appends the two values of "Gegner" to the text at edi, with the format eax (one %s). Not
-    # in a time trial (no opponents). ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
+    # in a time trial or a duel (no computer karts). ebx = GameParameters, ebp = tune_T. Clobbers
+    # eax, ecx, edx.
     a.label("pause_opp")
     a.raw("83 7B 1C 00", "cmp         dword ptr [ebx+1Ch],0")
+    a.jcc_short("je", "pause_opp_done")
+    a.raw("83 7B 1C 02", "cmp         dword ptr [ebx+1Ch],2")
     a.jcc_short("je", "pause_opp_done")
     a.raw("83 EC 40", "sub         esp,40h")
     a.raw("50", "push        eax")
@@ -6983,6 +7028,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("ch_lines")                                    # the challenge (the entry selected is drawn)
     a.jmp("conf_build_title")
     a.label("conf_build_own")
+    a.raw("83 FF %02X" % CONF_ST_RESET, "cmp         edi,%s" % _imm(CONF_ST_RESET))
+    a.jcc_near("jae", "conf_build_reset")
     a.raw("B8 " + _le(TXT_CONF_DELETE), "mov         eax,%s" % _imm(TXT_CONF_DELETE))
     a.raw("83 FF %02X" % CONF_OWN_SAVE, "cmp         edi,%s" % _imm(CONF_OWN_SAVE))
     a.jcc_short("jne", "conf_build_yes")
@@ -7004,9 +7051,32 @@ def build_payload(base, factors, pulls, known=None, version=None):
         a.raw("8B CE", "mov         ecx,esi")
         a.call(ADD_LABEL)
     a.raw("81 C4 " + _le(OWN_VALUES_BUF), "add         esp,%s" % _imm(OWN_VALUES_BUF))
+    a.jmp_short("conf_build_title")
+    a.label("conf_build_reset")                          # a reset (1.13): "Ja, zurücksetzen", "Abbrechen", what it clears
+    for text_id, y in ((TXT_CONF_RESET, CONF_Y_OWN[0]), (TXT_CONF_CANCEL, CONF_Y_OWN[1])):
+        a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
+        a.raw("BA " + _le(y), "mov         edx,%s" % _imm(y))
+        a.call("tune_button")
+    a.raw("83 EC 1C", "sub         esp,1Ch")
+    a.raw("8D 87 " + _le(TXT_CONF_RESET_INFO0 - CONF_ST_RESET), "lea         eax,[edi+%08Xh]" % (TXT_CONF_RESET_INFO0 - CONF_ST_RESET))
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("ch_text")
+    a.raw("68 " + _le(CONF_Y_RESET_INFO), "push        %s" % _imm(CONF_Y_RESET_INFO))
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_LABEL)
+    a.raw("8B CC", "mov         ecx,esp")
+    a.call(STR_DTOR)
+    a.raw("83 C4 1C", "add         esp,1Ch")
     a.label("conf_build_title")
     t_mem("8B", 0, CONF_KIND, "mov         eax,dword ptr %s")
+    a.raw("83 F8 %02X" % CONF_ST_RESET, "cmp         eax,%s" % _imm(CONF_ST_RESET))
+    a.jcc_short("jae", "conf_build_title_reset")
     a.raw("83 C0 %02X" % (TXT_CONF_TITLE0 - 1), "add         eax,%s" % _imm(TXT_CONF_TITLE0 - 1))
+    a.jmp_short("conf_build_title_go")
+    a.label("conf_build_title_reset")
+    a.raw("05 " + _le(TXT_CONF_RESET_TITLE0 - CONF_ST_RESET), "add         eax,%s" % _imm(TXT_CONF_RESET_TITLE0 - CONF_ST_RESET))
+    a.label("conf_build_title_go")
     a.call("tune_title")
     ch_select(CONF_ITEM_NO)
     a.raw("61", "popad")
@@ -7028,15 +7098,29 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call(MENU_NAVIGATE)
     t_lea("eax", STR_MENU_BACK)
     a.call("tune_pressed")
-    a.jcc_short("je", "conf_no")
+    a.jcc_near("je", "conf_no")
     t_lea("eax", STR_MENU_SELECT)
     a.call("tune_pressed")
     a.jcc_near("jne", "tune_out")
     a.raw("83 BE 48 01 00 00 %02X" % CONF_ITEM_YES, "cmp         dword ptr [esi+00000148h],%s" % _imm(CONF_ITEM_YES))
-    a.jcc_short("jne", "conf_no")
+    a.jcc_near("jne", "conf_no")
     t_mem("8B", 0, CONF_KIND, "mov         eax,dword ptr %s")
     a.raw("83 F8 %02X" % CONF_CHL, "cmp         eax,%s" % _imm(CONF_CHL))
     a.jcc_near("je", "chl_delete_yes")
+    a.raw("83 F8 %02X" % CONF_ST_RESET, "cmp         eax,%s" % _imm(CONF_ST_RESET))
+    a.jcc_short("jne", "conf_yes_notstats")
+    a.call("st_init")
+    a.call("st_reset_stats")
+    a.jmp_short("conf_reset_done")
+    a.label("conf_yes_notstats")
+    a.raw("83 F8 %02X" % CONF_ACH_RESET, "cmp         eax,%s" % _imm(CONF_ACH_RESET))
+    a.jcc_short("jne", "conf_yes_own")
+    a.call("st_init")
+    a.call("st_reset_ach")
+    a.label("conf_reset_done")
+    a.call("play_toggle")
+    a.jmp_short("conf_no")
+    a.label("conf_yes_own")
     a.raw("8B 8B " + _le(OWN_CUR), "mov         ecx,dword ptr [ebx+%08Xh]" % OWN_CUR)
     a.raw("83 E1 07", "and         ecx,7")
     a.raw("C1 E1 05", "shl         ecx,5")
@@ -7059,6 +7143,19 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("play_toggle")
     a.label("conf_no")
     t_mem("8B", 0, CONF_KIND, "mov         eax,dword ptr %s")
+    a.raw("83 F8 %02X" % CONF_ST_RESET, "cmp         eax,%s" % _imm(CONF_ST_RESET))
+    a.jcc_short("jne", "conf_no_notstats")
+    ch_page(PAGE_STATS)                                   # back to the button that asked
+    ch_select(ST_ITEM_RESET)
+    a.jmp("tune_out")
+    a.label("conf_no_notstats")
+    a.raw("83 F8 %02X" % CONF_ACH_RESET, "cmp         eax,%s" % _imm(CONF_ACH_RESET))
+    a.jcc_short("jne", "conf_no_notach")
+    ch_page(PAGE_ACH)
+    ch_select(ACH_ITEM_RESET)
+    t_store(ACH_PREV, ACH_ITEM_RESET)
+    a.jmp("tune_out")
+    a.label("conf_no_notach")
     a.raw("83 F8 %02X" % CONF_CHL, "cmp         eax,%s" % _imm(CONF_CHL))
     a.jcc_short("jne", "conf_no_own")
     ch_page(PAGE_CHL)
@@ -7375,6 +7472,61 @@ def build_payload(base, factors, pulls, known=None, version=None):
           "mov         dword ptr [ebx+%08Xh],%s" % (ST["mark"], _imm(STATS_MAGIC)))
     a.raw("61", "popad")
     a.label("st_init_done")
+    # the achievements' own counters (1.13): a save of 1.12 starts them from its stats
+    a.raw("81 BB %s %s" % (_le(ST["a_mark"]), _le(ACH_MAGIC)),
+          "cmp         dword ptr [ebx+%08Xh],%s" % (ST["a_mark"], _imm(ACH_MAGIC)))
+    a.jcc_short("je", "st_init_ach")
+    a.raw("50", "push        eax")
+    for src, dst in ST_A_COPY:
+        a.raw("8B 83 " + _le(ST[src]), "mov         eax,dword ptr [ebx+%08Xh]" % ST[src])
+        a.raw("89 83 " + _le(ST[dst]), "mov         dword ptr [ebx+%08Xh],eax" % ST[dst])
+    a.raw("C7 83 %s %s" % (_le(ST["a_mark"]), _le(ACH_MAGIC)),
+          "mov         dword ptr [ebx+%08Xh],%s" % (ST["a_mark"], _imm(ACH_MAGIC)))
+    a.raw("58", "pop         eax")
+    a.label("st_init_ach")
+    a.raw("C3", "ret")
+
+    # Flags "below or equal" in a two-player race (modes 2 duel, 3 championship of two): the
+    # popup goes into player 1's half. ebx = GameParameters. Keeps all registers.
+    a.label("st_two")
+    a.raw("50", "push        eax")
+    a.raw("8B 43 1C", "mov         eax,dword ptr [ebx+1Ch]")
+    a.raw("83 E8 02", "sub         eax,2")
+    a.raw("83 F8 01", "cmp         eax,1")
+    a.raw("58", "pop         eax")
+    a.raw("C3", "ret")
+
+    # The resets (1.13, from the question page). ebx = GameParameters, ebp = tune_T. Keep all registers.
+    a.label("st_reset_stats")
+    for name in ST_RESET_STATS:
+        a.raw("C7 83 %s 00 00 00 00" % _le(ST[name]), "mov         dword ptr [ebx+%08Xh],0" % ST[name])
+    a.raw("C7 83 %s FF FF FF FF" % _le(ST["avg_track"]), "mov         dword ptr [ebx+%08Xh],0FFFFFFFFh" % ST["avg_track"])
+    a.raw("C3", "ret")
+    a.label("st_reset_ach")
+    for name in ST_RESET_ACH:
+        a.raw("C7 83 %s 00 00 00 00" % _le(ST[name]), "mov         dword ptr [ebx+%08Xh],0" % ST[name])
+    for f in (ST_POP_Q, ST_POP_Q + 4, ST_POP_CUR):      # no popup of an achievement that is gone
+        t_store(f, 0)
+    a.raw("C3", "ret")
+
+    # One more day of a daily streak: eax = today, edi = the streak's three dwords (days in a row,
+    # the last day, the longest). Clobbers edx.
+    a.label("st_streak")
+    a.raw("8B 57 04", "mov         edx,dword ptr [edi+4]")
+    a.raw("3B D0", "cmp         edx,eax")
+    a.jcc_short("je", "st_streak_done")                   # played today already
+    a.raw("42", "inc         edx")
+    a.raw("3B D0", "cmp         edx,eax")
+    a.jcc_short("je", "st_streak_more")                   # yesterday: one more
+    a.raw("C7 07 00 00 00 00", "mov         dword ptr [edi],0")
+    a.label("st_streak_more")
+    a.raw("FF 07", "inc         dword ptr [edi]")
+    a.raw("89 47 04", "mov         dword ptr [edi+4],eax")
+    a.raw("8B 17", "mov         edx,dword ptr [edi]")
+    a.raw("3B 57 08", "cmp         edx,dword ptr [edi+8]")
+    a.jcc_short("jbe", "st_streak_done")
+    a.raw("89 57 08", "mov         dword ptr [edi+8],edx")
+    a.label("st_streak_done")
     a.raw("C3", "ret")
 
     # Achievement eax is earned (once): its bit, and the popup queue. ebx = GameParameters,
@@ -7473,6 +7625,12 @@ def build_payload(base, factors, pulls, known=None, version=None):
         if k:
             a.raw("DE C1", "faddp       st(1),st")
     a.raw("D9 FA", "fsqrt")                               # v, step
+    # the stats and the achievements' copies of them (player 1 in every mode, two players too)
+    a.raw("D8 93 " + _le(ST["a_top"]), "fcom        dword ptr [ebx+%08Xh]" % ST["a_top"])
+    fpu_flags(0x41)
+    a.jcc_short("jne", "st_frame_atop")                   # not above the achievements' top speed
+    a.raw("D9 93 " + _le(ST["a_top"]), "fst         dword ptr [ebx+%08Xh]" % ST["a_top"])
+    a.label("st_frame_atop")
     a.raw("D8 93 " + _le(ST["top"]), "fcom        dword ptr [ebx+%08Xh]" % ST["top"])
     fpu_flags(0x41)
     a.jcc_short("jne", "st_frame_top")                    # not above the top speed
@@ -7484,16 +7642,15 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mem("D9", 2, RT_TOP, "fst         dword ptr %s")
     a.label("st_frame_rtop")
     a.raw("D8 C9", "fmul        st,st(1)")                # metres, step
-    a.raw("D9 C0", "fld         st(0)")
-    t_mem("D8", 0, RT_DIST, "fadd        dword ptr %s")
-    t_mem("D9", 3, RT_DIST, "fstp        dword ptr %s")
-    a.raw("D8 83 " + _le(ST["dist"]), "fadd        dword ptr [ebx+%08Xh]" % ST["dist"])
-    a.raw("D9 9B " + _le(ST["dist"]), "fstp        dword ptr [ebx+%08Xh]" % ST["dist"])
-    a.raw("D9 C0", "fld         st(0)")
-    t_mem("D8", 0, RT_TIME, "fadd        dword ptr %s")
-    t_mem("D9", 3, RT_TIME, "fstp        dword ptr %s")
-    a.raw("D8 83 " + _le(ST["time"]), "fadd        dword ptr [ebx+%08Xh]" % ST["time"])
-    a.raw("D9 9B " + _le(ST["time"]), "fstp        dword ptr [ebx+%08Xh]" % ST["time"])
+    for rt, field, label in ((RT_DIST, "dist", "st_frame_dist"), (RT_TIME, "time", "st_frame_time")):
+        a.raw("D9 C0", "fld         st(0)")
+        t_mem("D8", 0, rt, "fadd        dword ptr %s")
+        t_mem("D9", 3, rt, "fstp        dword ptr %s")
+        for name in ("a_" + field, field):
+            a.raw("D9 C0", "fld         st(0)")
+            a.raw("D8 83 " + _le(ST[name]), "fadd        dword ptr [ebx+%08Xh]" % ST[name])
+            a.raw("D9 9B " + _le(ST[name]), "fstp        dword ptr [ebx+%08Xh]" % ST[name])
+        a.raw("DD D8", "fstp        st(0)")                # the metres, then the step
     # a crash: the driver's animation turns into one of the crash animations 16..19 (not the
     # scratch 21; a scratch just before keeps it the same crash, so grinding a wall counts once)
     a.raw("8B 87 " + _le(CAR_ANIM), "mov         eax,dword ptr [edi+%08Xh]" % CAR_ANIM)
@@ -7537,6 +7694,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_short("js", "st_frame_nouse")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("jns", "st_frame_nouse")
+    st_inc("a_used")
     st_inc("used")
     rt_inc(RT_N_USED)
     disp = tdisp(RT_FLAGS)
@@ -7634,7 +7792,14 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8D 7C 24 08", "lea         edi,[esp+8]")
     a.call("st_pop_text")
     a.raw("D9 04 24", "fld         dword ptr [esp]")
+    t_mov("ebx", GP_POINTER)
+    a.call("st_two")
+    a.jcc_short("jbe", "st_hud_two")
     t_mem("D8", 1, "st_pop_y", "fmul        dword ptr %s")
+    a.jmp_short("st_hud_y")
+    a.label("st_hud_two")                                 # player 2's picture covers the lower half
+    t_mem("D8", 1, "st_pop_y2", "fmul        dword ptr %s")
+    a.label("st_hud_y")
     a.raw("D9 1C 24", "fstp        dword ptr [esp]")
     a.raw("FF 34 24", "push        dword ptr [esp]")                  # y
     a.raw("FF 74 24 08", "push        dword ptr [esp+8]")              # x
@@ -7722,7 +7887,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("61", "popad")
     a.raw("C3", "ret")
 
-    # A race of player 1 is finished (esi = the car; from ch_finish). Keeps all registers.
+    # A race of player 1 is finished (esi = the car; from ch_finish), in every mode. A duel has
+    # no computer karts: it is no race against them, and no win counts there. Keeps all registers.
     a.label("st_finish")
     a.raw("60", "pushad")
     t_mov("ebx", GP_POINTER)
@@ -7753,10 +7919,12 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("st_finish_opp")
     a.raw("83 7B 1C 00", "cmp         dword ptr [ebx+1Ch],0")
     a.jcc_near("je", "st_finish_done")                    # a time trial
-    st_inc("opp_races")
+    a.raw("83 7B 1C 02", "cmp         dword ptr [ebx+1Ch],2")
+    a.jcc_near("je", "st_finish_done")                    # a duel: no computer karts
     a.call(RACE_GET)
     a.raw("8B 40 48", "mov         eax,dword ptr [eax+48h]")
     a.raw("8B 00", "mov         eax,dword ptr [eax]")     # player 1's place, 0 = first
+    st_inc("opp_races")
     a.raw("8D 48 01", "lea         ecx,[eax+1]")
     a.raw("01 8B " + _le(ST["places"]), "add         dword ptr [ebx+%08Xh],ecx" % ST["places"])
     a.raw("85 C0", "test        eax,eax")
@@ -7817,6 +7985,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mem("8B", 0, CH_BEST, "mov         eax,dword ptr %s")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("jne", "st_challenge_again")
+    a.label("st_challenge_new")
+    st_inc("a_ch")
     st_inc("ch")
     a.raw("FF 84 8B " + _le(ST["gold"]), "inc         dword ptr [ebx+ecx*4+%08Xh]" % ST["gold"])
     a.jmp_short("st_challenge_medal")
@@ -7825,6 +7995,12 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mem("D8", 3, CH_BEST, "fcomp       dword ptr %s")
     fpu_flags(0x01)
     a.jcc_short("je", "st_challenge_medal")               # not faster than its best
+    a.raw("51", "push        ecx")
+    t_mem("D9", 0, CH_BEST, "fld         dword ptr %s")
+    a.call("st_medal")
+    a.raw("83 BC 8B %s 00" % _le(ST["gold"]), "cmp         dword ptr [ebx+ecx*4+%08Xh],0" % ST["gold"])
+    a.raw("59", "pop         ecx")
+    a.jcc_short("je", "st_challenge_new")                 # the stats were reset since its best: a new one there
     a.raw("51", "push        ecx")
     t_mem("D9", 0, CH_BEST, "fld         dword ptr %s")
     a.call("st_medal")
@@ -7844,20 +8020,9 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("59", "pop         ecx")
     t_mem("3B", 0, CH_DAY, "cmp         eax,dword ptr %s")
     a.jcc_short("jne", "st_challenge_done")               # an earlier day's challenge
-    a.raw("8B 93 " + _le(ST["lastday"]), "mov         edx,dword ptr [ebx+%08Xh]" % ST["lastday"])
-    a.raw("3B D0", "cmp         edx,eax")
-    a.jcc_short("je", "st_challenge_gold")                # played today already
-    a.raw("42", "inc         edx")
-    a.raw("3B D0", "cmp         edx,eax")
-    a.jcc_short("je", "st_challenge_streak")              # yesterday: one more
-    a.raw("C7 83 %s 00 00 00 00" % _le(ST["streak"]), "mov         dword ptr [ebx+%08Xh],0" % ST["streak"])
-    a.label("st_challenge_streak")
-    st_inc("streak")
-    a.raw("89 83 " + _le(ST["lastday"]), "mov         dword ptr [ebx+%08Xh],eax" % ST["lastday"])
-    a.raw("8B 93 " + _le(ST["streak"]), "mov         edx,dword ptr [ebx+%08Xh]" % ST["streak"])
-    a.raw("3B 93 " + _le(ST["beststreak"]), "cmp         edx,dword ptr [ebx+%08Xh]" % ST["beststreak"])
-    a.jcc_short("jbe", "st_challenge_gold")
-    a.raw("89 93 " + _le(ST["beststreak"]), "mov         dword ptr [ebx+%08Xh],edx" % ST["beststreak"])
+    for name in ("streak", "a_streak"):                   # the stats' streak and the achievements' own
+        a.raw("8D BB " + _le(ST[name]), "lea         edi,[ebx+%08Xh]" % ST[name])
+        a.call("st_streak")
     a.label("st_challenge_gold")
     a.raw("85 C9", "test        ecx,ecx")
     a.jcc_short("jne", "st_challenge_done")
@@ -7877,6 +8042,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mov("ebx", GP_POINTER)
     a.call("st_init")
     st_inc("records")
+    st_inc("a_records")
     a.call("st_check")
     a.raw("61", "popad")
     a.raw("C3", "ret")
@@ -8312,8 +8478,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("42", "inc         edx")
     a.raw("D3 E2", "shl         edx,cl")
     a.raw("83 EA 02", "sub         edx,2")
-    a.raw("83 F9 02", "cmp         ecx,2")
-    a.jcc_short("jb", "pu_hit_check")
+    a.raw("83 F9 03", "cmp         ecx,3")
+    a.jcc_short("jb", "pu_hit_check")                     # a duel: one hit is no "Jeder kriegt was"
     t_mem("3B", 2, RT_HITMASK, "cmp         edx,dword ptr %s")
     a.jcc_short("jne", "pu_hit_check")
     st_unlock_id("allhit")
@@ -8440,7 +8606,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("59", "pop         ecx")
     a.raw("C3", "ret")
 
-    # The stats page (ecx = menu): item 0 "Erfolge: n von m", 1 "Zurück", three pairs of labels
+    # The stats page (ecx = menu): item 0 "Erfolge: n von m", 1 "Statistik zurücksetzen", 2 "Zurück",
+    # three pairs of labels
     # (the names right-aligned up to the middle, the values left-aligned from there), the title.
     # Frame: +0 a std::string, +60h a number, +100h the text.
     ST_FRAME = 0x100 + ST_TEXT_BUF
@@ -8495,14 +8662,15 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("6A %02X" % len(ACHIEVEMENTS), "push        %s" % _imm(len(ACHIEVEMENTS)))
     a.raw("51", "push        ecx")
     st_printf(TXT_ST_ACH, 2)
-    a.raw("68 " + _le(ST_Y_BUTTONS[0]), "push        %s" % _imm(ST_Y_BUTTONS[0]))
+    a.raw("68 " + _le(ST_Y_BUTTONS[ST_ITEM_ACH]), "push        %s" % _imm(ST_Y_BUTTONS[ST_ITEM_ACH]))
     a.raw("8D 84 24 04 01 00 00", "lea         eax,[esp+00000104h]")
     a.raw("50", "push        eax")
     a.raw("8B CE", "mov         ecx,esi")
     a.call(ADD_BUTTON)
-    a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
-    a.raw("BA " + _le(ST_Y_BUTTONS[1]), "mov         edx,%s" % _imm(ST_Y_BUTTONS[1]))
-    a.call("tune_button")
+    for text_id, item in ((TXT_ST_RESET, ST_ITEM_RESET), (TXT_BACK, ST_ITEM_BACK)):
+        a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
+        a.raw("BA " + _le(ST_Y_BUTTONS[item]), "mov         edx,%s" % _imm(ST_Y_BUTTONS[item]))
+        a.call("tune_button")
     # block 1: race time, distance, top speed, best average and its track, races, wins
     a.raw("B8 " + _le(TXT_ST_NONE), "mov         eax,%s" % _imm(TXT_ST_NONE))
     a.raw("8B 8B " + _le(ST["avg_track"]), "mov         ecx,dword ptr [ebx+%08Xh]" % ST["avg_track"])
@@ -8579,7 +8747,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("C2 04 00", "ret         4")
 
     # The page of achievements (ecx = menu): items 0..ACH_ROWS-1 the names from ACH_TOP (gold once
-    # earned, else grey), "Zurück", then the explanation and the state of the one selected
+    # earned, else grey), "Erfolge zurücksetzen", "Zurück", then the explanation and the state of the one selected
     # (ACH_SEL), the title. Frame: +0 a std::string, +40h the text.
     a.label("ach_build")
     a.raw("60", "pushad")
@@ -8625,9 +8793,10 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("47", "inc         edi")
     a.raw("83 FF %02X" % ACH_ROWS, "cmp         edi,%s" % _imm(ACH_ROWS))
     a.jcc_near("jb", "ach_build_row")
-    a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
-    a.raw("BA " + _le(ACH_Y_BACK), "mov         edx,%s" % _imm(ACH_Y_BACK))
-    a.call("tune_button")
+    for text_id, y in ((TXT_ACH_RESET, ACH_Y_RESET), (TXT_BACK, ACH_Y_BACK)):     # ACH_ITEM_RESET, ACH_ITEM_BACK
+        a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
+        a.raw("BA " + _le(y), "mov         edx,%s" % _imm(y))
+        a.call("tune_button")
     # the one selected: its explanation and below it its state, in one label (a long explanation
     # takes two lines): earned, the progress towards its threshold, or nothing
     t_mem("8B", 0, ACH_SEL, "mov         eax,dword ptr %s")
@@ -8768,7 +8937,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("ach_update_up")
     a.raw("F7 C7 02 00 00 00", "test        edi,2")
     a.jcc_short("je", "ach_update_moved")
-    a.raw("83 F8 %02X" % ACH_ITEM_BACK, "cmp         eax,%s" % _imm(ACH_ITEM_BACK))
+    a.raw("83 F8 %02X" % ACH_ITEM_RESET, "cmp         eax,%s" % _imm(ACH_ITEM_RESET))
     a.jcc_short("je", "ach_update_last")                   # up on the first button below the list: the last entry
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("jne", "ach_update_moved")
@@ -8799,6 +8968,12 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_lea("eax", STR_MENU_SELECT)
     a.call("tune_pressed")
     a.jcc_near("jne", "tune_out")
+    a.raw("83 BE 48 01 00 00 %02X" % ACH_ITEM_RESET, "cmp         dword ptr [esi+00000148h],%s" % _imm(ACH_ITEM_RESET))
+    a.jcc_short("jne", "ach_update_notreset")
+    t_store(CONF_KIND, CONF_ACH_RESET)                     # the question first (conf_update)
+    ch_page(PAGE_CONF)
+    a.jmp("tune_out")
+    a.label("ach_update_notreset")
     a.raw("83 BE 48 01 00 00 %02X" % ACH_ITEM_BACK, "cmp         dword ptr [esi+00000148h],%s" % _imm(ACH_ITEM_BACK))
     a.jcc_near("jne", "tune_out")
     a.label("ach_update_back")
@@ -8824,7 +8999,13 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("jne", "tune_out")
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_STATS, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_STATS))
     a.jcc_short("jne", "stp_update_back")                 # the page of achievements: "Zurück"
-    a.raw("83 BE 48 01 00 00 00", "cmp         dword ptr [esi+00000148h],0")
+    a.raw("83 BE 48 01 00 00 %02X" % ST_ITEM_RESET, "cmp         dword ptr [esi+00000148h],%s" % _imm(ST_ITEM_RESET))
+    a.jcc_short("jne", "stp_update_notreset")
+    t_store(CONF_KIND, CONF_ST_RESET)                      # the question first (conf_update)
+    ch_page(PAGE_CONF)
+    a.jmp("tune_out")
+    a.label("stp_update_notreset")
+    a.raw("83 BE 48 01 00 00 %02X" % ST_ITEM_ACH, "cmp         dword ptr [esi+00000148h],%s" % _imm(ST_ITEM_ACH))
     a.jcc_short("jne", "stp_update_back")
     for f in (ACH_TOP, ACH_SEL, ACH_PREV):
         t_store(f, 0)
@@ -11408,6 +11589,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.data(struct.pack("<f", 10.0), "float 10: the shortest race with a mean speed")
     a.label("st_pop_y")
     a.data(struct.pack("<f", ST_POP_Y), "float %g: the y of the popup (times the HUD's y scale)" % ST_POP_Y)
+    a.label("st_pop_y2")
+    a.data(struct.pack("<f", ST_POP_Y_2P), "float %g: ... in a two-player race" % ST_POP_Y_2P)
     a.label("ch_fin_y")
     a.data(struct.pack("<f", CH_FIN_Y), "float %g: the y of the medal at the finish (times the HUD's y scale)" % CH_FIN_Y)
     for label, colour in (("st_gold", "255 210 60 255"), ("st_white", "230 230 230 255"), ("st_grey", "130 130 130 255")):

@@ -11,6 +11,16 @@ earn one in a race, a line at the bottom left tells you.
 Open *Hauptmenü → Bestzeiten → Statistik* (stats). *Erfolge* (achievements) on that page opens
 the list of achievements. You need nothing to unlock it.
 
+## Reset
+
+- *Statistik zurücksetzen* (reset stats) on the page *Statistik* sets all numbers of the stats
+  to zero. Your achievements stay.
+- *Erfolge zurücksetzen* (reset achievements) on the page *Erfolge* takes back all achievements
+  and sets their progress to zero. Your stats stay.
+
+Each button asks first. Choose *Ja, zurücksetzen* (yes, reset) to reset, or *Abbrechen*
+(cancel) to keep everything.
+
 ![stats page](../screenshots/21-stats.png)
 
 ## The stats
@@ -36,7 +46,7 @@ The page *Statistik* shows these numbers, the names on the left and your numbers
 
 ## The achievements
 
-The page *Erfolge* lists all 35, eight at a time. An earned achievement has its name in gold. The
+The page *Erfolge* lists all 35, seven at a time. An earned achievement has its name in gold. The
 others are grey. Press ↑ and ↓ to scroll. Right below the list, *9 von 35* (9 of 35) shows where
 the selected one is in the list. Below that you see how to earn it, and for a number like
 *1000 km* how far you are.
@@ -74,7 +84,8 @@ the selected one is in the list. Below that you see how to earn it, and for a nu
 | *Alle Vorlagen* (all presets) | Win a race with each of the 14 built-in presets of the tuning class from *Rakete* on. The presets *50 cc* to *250 cc* do not count. The page shows how many you have. |
 
 "Win a race" means first place in a race against computer karts: a single race or a race of a
-championship.
+championship, also the championship for two players. A duel has no computer karts, so it gives
+no win.
 
 ## After a race
 
@@ -110,7 +121,10 @@ left for 4 seconds. A championship win shows the line on the trophy page.
   *Schutzschild* (shield) protect a kart, and so does a reset.
 - A *Glibberkugel* flies at about 280 km/h until it hits a wall or a kart. *Scharfschütze*
   counts the straight distance from where you fired it to the hit. A long straight helps.
-- In a race of two players, the stats and achievements count player 1 only.
+- In a race of two players (*Duell* or the championship for two), player 1 counts for the stats
+  and the achievements, as in a race of one player. Player 2 counts for nothing.
+- After a reset, an achievement with a number counts from zero, even if the page *Statistik*
+  shows more.
 - *Höchstgeschwindigkeit* counts the speed over the ground. A jump or a fall does not raise it.
 
 How the patch does it: [How it works](how-it-works.md#stats-and-achievements).
