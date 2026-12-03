@@ -45,7 +45,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit, +0Ch laps per kart, +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
 | 0x885404 | hide_faces counter (tests) |
 | 0x885410..0x88542F | debug display (1.13): DBG_CRASH_T, _ANIM, _PREV, DBG_USED_T, _ITEM, DBG_HIT_T, _TYPE, DBG_GIVEN_T (race clocks of the last counted event; the race recorder reads them) |
-| 0x885430..0x88546F | achievements of one race (1.13): RT_LAPS, RAM_T (8 floats), RAM_ANIM (8 bytes), RT_BEHIND_T, RT_CAN_T |
+| 0x885430..0x88547F | achievements of one race (1.13): RT_LAPS, RAM_T (8 floats), RAM_ANIM (8 bytes), RT_BEHIND_T, RT_CAN_T, Geschenkesammler BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK |
 | 0x885500..0x885FFF | update check: GitHub's answer (used once at startup) |
 
 The rest is free. Check this table before taking memory for saved challenges or stats.
@@ -429,6 +429,50 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   zurücksetzen*). `.mod200` grew to 56 KB (0xE000) for it.
 - Runtime memory: RT_LAPS 0x885430, RAM_T 0x885440 (8 floats), RAM_ANIM 0x885460 (8 bytes),
   RT_BEHIND_T 0x885468, RT_CAN_T 0x88546C.
+
+## Geschenkesammler and Power-up-Meister (built 2026-12-03, 1.13; 36 achievements)
+
+- **User** (2026-12-03): "add a new achievement after the no items one: Geschenkesammler >>
+  collect every possible item box in a race (of course it's enough to collect one of each group
+  per lap)"; then "the achievement about 1000 power-ups should be rewritten to Treffer, then 500
+  is enough". Texts and the rule details are my choice: no win needed, every race with computer
+  karts (not time trial, not duel), all three laps.
+- **Item boxes**: the box update 0x4586D0 loops over all cars; a car within reach takes the box
+  whatever it holds (the message 0x463BA0 at 0x458893, then +6Ch = respawn time, +68h = 0 at
+  0x45889D..0x4588A6). PowerUpElement vtable 0x59B41C (update = vfunc +30h). The box's x / z are
+  +10h / +18h (writable: the test moves boxes).
+- **Groups**: no list of boxes in memory, so the patcher has a table `BOX_GROUPS` (x, z, radius
+  per group and track) from `tools/box_groups.py` (single link at 12 units over objects.txt,
+  radius = farthest box + 1). Rows of four, one of three (level04), and single boxes, most off
+  the racing line (level01 one 29 units off, level03 21 off; level04 has three singles in a
+  row along the road). Row diameters up to 25 units (level07), the closest two groups 16.5
+  (level04's singles), so no single radius around a first box would split them right; hence the
+  table. V1.1's objects.txt has the same boxes (5 levels checked).
+- **The track of a race is gp+50h** (level index 0..7, set by the race start 0x40881B; [0x5E84A4]
+  = level number 1..8). gp+20h is the menu position: in a championship race (modes 1, 3) the
+  track comes from gp+28h[gp+48h] through the list gp+FB78h. The first test raced level05 with
+  gp+20h = 3. **Other patch code that reads gp+20h** (checked 2026-12-03): st_finish's
+  `avg_track` ran in championship races too and named the menu's track; fixed to gp+50h (step 10
+  checks it: level 4, menu 3). The rest is challenge code (the patch sets gp+20h for the draw,
+  and the race start turns it into gp+50h), the challenge part of the pause page, and the
+  geometric driver (GEO_DRIVER takes gp+28h[gp+48h] in modes 1 and 3 itself). The menu position
+  equals the level index while the track list holds the eight stock tracks.
+- **Code**: `box_init` (from st_frame_new: BOX_FULL = (1 << groups) - 1, BOX_LAP = car+264h),
+  `box_lap` (from st_race, box_take, st_finish: on a higher car+264h the old mask must be
+  BOX_FULL, else BOX_OK = 80000000h for good), `box_take` (hook BOX_TAKE 0x45889D, 10 bytes;
+  edi = box, ebp = the kart's index in the car list; player 1 = RT_CAR), check in st_finish
+  after the duel exit (BOX_OK + 1 if the last mask is full and car+264h did not move on yet,
+  >= RACE_LAPS 3, BOX_FULL != 0).
+- **Power-up-Meister**: `hits500`, threshold `a_hits` >= HITS_N 500; `a_hits` is a new dword
+  behind rec_bits2 (stats block 44 dwords of 45), counted with hits_given in pu_hit. Marker
+  `ACH4`: every older save copies hits_given into a_hits; an `ACH3` save (1.13 builds before
+  this) keeps its bits through `ach_remap3` (ACH_V13 = the list before), all but used1000; older
+  saves go through `ach_remap` as before (used1000 was in ACH_V12 but has no new key: dropped).
+- **Test** `stats_test.py ... boxes` (step 10, two test games): finds the boxes by scanning the
+  game's private memory for the vtable at the positions of objects.txt, makes .mod200's page
+  writable (VirtualProtectEx) and points one group's entry of box_tab at the grid, moves a box
+  onto the kart until taken, puts both back; laps by writing car+264h. 11 checks, 0 failed
+  (2026-12-03). Steps 7 (ACH3 conversion) and 6 (500 hits) changed with it.
 
 ## Debug display (user 2026-12-02: "a debug display that can only be activated by the python script ... the goal is that I see exactly when e.g. a crash is counted")
 

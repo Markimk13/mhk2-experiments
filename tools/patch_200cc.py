@@ -1073,7 +1073,10 @@ ST_FIELDS = ("mark", "time f", "dist f", "top f", "avg f", "avg_track", "races",
              # 1.13 (user, 2026-12-02): a_top counts only until a Turbodose in the race ("500 km/h
              # without the can"), a_beats the records that beat an own one ("Phantomjäger"): the
              # bits of rec_bits (class * 8 + track - 1) mark the tracks with a record set in this save
-             "rec_bits", "rec_bits2")
+             "rec_bits", "rec_bits2",
+             # 1.13 (user, 2026-12-03: Power-up-Meister counts hits, 500): the hits given, from the
+             # stats' hits_given once (st_init)
+             "a_hits")
 ST = {name.split()[0]: STATS + 4 * k for k, name in enumerate(ST_FIELDS)}
 assert ST["ach2"] == ST["ach"] + 4                  # bt / bts take the achievements as one bit string
 assert ST["rec_bits2"] == ST["rec_bits"] + 4 and ST[ST_FIELDS[-1].split()[0]] + 4 <= STATS + 0xB4
@@ -1082,9 +1085,11 @@ assert [ST[k] - ST["a_streak"] for k in ("a_lastday", "a_beststreak")] == [4, 8]
 # A save of 1.12 has no a_* fields yet (the dwords hold the highscore entry's defaults): st_init
 # copies them from the stats once. A save of 1.12 or of the 1.13 work before the new list (marker
 # ACH_MAGIC_V2) gets the new list's bits (ach_remap), and a_top, a_beats, rec_bits start at zero;
-# then the marker ACH_MAGIC.
+# a save of the 1.13 work up to 2026-12-03 (ACH_MAGIC_V3) keeps its bits but Power-up-Meister's
+# (ach_remap3). All of them start a_hits from hits_given; then the marker ACH_MAGIC.
 ACH_MAGIC_V2 = 0x32484341           # "ACH2"
-ACH_MAGIC = 0x33484341              # "ACH3"
+ACH_MAGIC_V3 = 0x33484341           # "ACH3"
+ACH_MAGIC = 0x34484341              # "ACH4"
 ST_A_COPY = (("dist", "a_dist"), ("time", "a_time"), ("used", "a_used"),
              ("ch", "a_ch"), ("streak", "a_streak"), ("lastday", "a_lastday"), ("beststreak", "a_beststreak"))
 ST_A_NEW = ("a_top", "a_beats", "rec_bits", "rec_bits2")   # zero after the conversion
@@ -1095,7 +1100,8 @@ ST_RESET_STATS = ("time", "dist", "top", "avg", "races", "opp_races", "wins", "p
                   "silver", "bronze", "nomedal", "streak", "lastday", "beststreak", "used", "records", "hits",
                   "crashes", "hits_given")
 ST_RESET_ACH = ("ach", "ach2", "dgold", "dgold_day", "champ_bits", "preset_bits", "presets_n", "a_top", "a_dist",
-                "a_time", "a_used", "a_beats", "a_ch", "a_streak", "a_lastday", "a_beststreak", "rec_bits", "rec_bits2")
+                "a_time", "a_used", "a_beats", "a_ch", "a_streak", "a_lastday", "a_beststreak", "rec_bits", "rec_bits2",
+                "a_hits")
 assert not set(ST_RESET_STATS) & set(ST_RESET_ACH)
 assert set(ST_RESET_STATS) | set(ST_RESET_ACH) | {"mark", "a_mark", "avg_track"} == {f.split()[0] for f in ST_FIELDS}
 # runtime, behind the saved challenges' block
@@ -1124,7 +1130,11 @@ RAM_ANIM = RAM_T + 0x20
 # Fotofinish (1.13): the race clock of the last frame in which player 1 was not first, and of the
 # last frame with the Turbodose on. Cleared at a new race (0: never).
 RT_BEHIND_T, RT_CAN_T = RAM_ANIM + 8, RAM_ANIM + 0x0C
-assert DBG_GIVEN_T + 4 <= RT_LAPS and RT_CAN_T + 4 <= 0x00885500
+# Geschenkesammler (1.13): the groups of item boxes of player 1's track (a mask of all), those taken in
+# the lap BOX_LAP, and the laps with all of them (BOX_FAIL once a lap missed one). Set at a new race.
+BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK = (RT_CAN_T + 4 + 4 * k for k in range(4))
+BOX_FAIL = 0x80000000
+assert DBG_GIVEN_T + 4 <= RT_LAPS and BOX_OK + 4 <= 0x00885500
 # The lines of the debug display: fields (text with one %s for the number, base, offset, type,
 # decimals, factor). Bases: the car of player 1, an address of the runtime memory, GameParameters,
 # the car's vehicle (physics) object, that object's frame (rotation matrix), the race object.
@@ -1265,6 +1275,7 @@ PU_HIT_SITES = (
 MSL_END_CALLS = (0x00457FE2, 0x0045807B)        # the rocket is deleted (it exploded at its point: hit or missed / its time is up)
 GAME_ELEMENTS = 0x00401780
 BOX_HOOK, BOX_BACK = 0x004586D0, 0x004586D7     # the item box's update (ecx = box; +68h: 1 = there)
+BOX_TAKE, BOX_TAKE_BACK = 0x0045889D, 0x004588A7  # ... a kart took it (edi = box, ebp = the kart's index in the car list)
 CAR_LAPS = 0x264
 CAR_ANIM_HIT, CAR_ANIM_RESPAWN = 24, 20
 RT_CRASH, RT_HIT, RT_USED = 1, 2, 4  # RT_FLAGS: this race had a crash / a power-up hit the player / the player fired one
@@ -1297,6 +1308,7 @@ ACH_ITEM_RESET, ACH_ITEM_BACK = ACH_ROWS, ACH_ROWS + 1
 ACH_NAMES, ACH_NAMES_SIZE = 0x250, 0x100
 ACH_FRAME = ACH_NAMES + ACH_NAMES_SIZE
 ACH_FRAME_TEXT = ACH_NAMES - 0x40
+HITS_N = 500                        # Power-up-Meister: hits given (user, 2026-12-03)
 ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or None); the bits of a save
     ("m50", None), ("m100", None), ("m150", None), ("m200", None), ("m250", None), ("mtune", None),
     ("grand", None),
@@ -1307,9 +1319,11 @@ ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or 
     ("f1", None), ("presets", ("presets_n", 14)), ("ch50", ("a_ch", 50)),
     ("perfect", None),
     ("allhit", None), ("lapshit", None), ("escape", None), ("sniper", None), ("xfield", None), ("fake", None),
-    ("hole", None), ("shield", None), ("used1000", ("a_used", 1000)),
+    ("hole", None), ("shield", None), ("hits500", ("a_hits", HITS_N)),
     # 1.13 (user, 2026-12-02)
     ("kmh250", None), ("comeback", None), ("ram", None), ("crashes15", None), ("photo", None),
+    # 1.13 (user, 2026-12-03)
+    ("boxes", None),
 )
 assert all(thr[0] in ST_RESET_ACH for _, thr in ACHIEVEMENTS if thr)    # a reset of the stats keeps them
 ACH = {key: k for k, (key, _) in enumerate(ACHIEVEMENTS)}
@@ -1323,14 +1337,22 @@ ACH_V12 = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand", "kmh300", "k
            "hole", "shield", "used1000")
 ACH_HARDER = ("kmh500", "records10", "perfect", "noitems")
 ACH_REMAP = bytes(ACH_V12.index(key) if key in ACH_V12 and key not in ACH_HARDER else 0xFF for key, _ in ACHIEVEMENTS)
+# The bits of a save of the 1.13 work up to 2026-12-03 (marker ACH_MAGIC_V3): the same list with
+# Power-up-Meister as 1000 power-ups used (now 500 hits: dropped, re-earned from a_hits) and
+# without Geschenkesammler.
+ACH_V13 = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand", "kmh500", "km100", "km1000", "gold", "dgold10",
+           "week", "records10", "tempo200", "used100", "noitems", "f1", "presets", "ch50", "perfect", "allhit",
+           "lapshit", "escape", "sniper", "xfield", "fake", "hole", "shield", "used1000", "kmh250", "comeback", "ram",
+           "crashes15", "photo")
+ACH_REMAP3 = bytes(ACH_V13.index(key) if key in ACH_V13 else 0xFF for key, _ in ACHIEVEMENTS)
 # The page of achievements lists them in this order
 ACH_ORDER = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand",          # championships
              "kmh250", "kmh500", "km100", "km1000",                              # speed and distance
              "records10",                                                        # time trial
              "gold", "dgold10", "week", "ch50",                                  # challenges
-             "tempo200", "noitems", "perfect", "comeback", "photo", "crashes15",  # race wins
+             "tempo200", "noitems", "boxes", "perfect", "comeback", "photo", "crashes15",  # races
              "f1", "presets",                                                    # the tuning class
-             "used100", "used1000", "allhit", "lapshit", "ram", "shield", "escape", "sniper", "xfield",
+             "used100", "hits500", "allhit", "lapshit", "ram", "shield", "escape", "sniper", "xfield",
              "fake", "hole")                                                     # power-ups
 assert sorted(ACH_ORDER) == sorted(ACH)
 ACH_POS = {key: k for k, key in enumerate(ACH_ORDER)}
@@ -1346,6 +1368,33 @@ COMEBACK_LAP = 2                    # Aufholjagd: car+264h at the start of the l
 RAM_M = 3.5                         # Platz da!: player 1 touches a kart (centres this close) with the Blaulicht on
 RAM_S = 4.0                         # ... and it crashes or is set back within this time
 PHOTO_S = 3.0                       # Fotofinish: behind and with the Turbodose on within this time before the finish
+# Geschenkesammler (user, 2026-12-03: "collect every possible item box in a race (of course it's
+# enough to collect one of each group per lap)"): the item boxes of each track (levelNN - 1: gp+50h,
+# which the race start sets; gp+20h is the menu's position, not the track of a championship race) in
+# groups, a row across the road or a single box (most of those off the racing line), as (x, z,
+# radius) of the group's middle. Made by .claude/sandbox/tools/box_groups.py from the tracks'
+# objects.txt (V1.0 and V1.1 have the same boxes). A box player 1 takes counts for the group whose
+# circle holds it (box_take); each of the RACE_LAPS laps needs every group of the track.
+BOX_GROUPS = (
+    ((-266.4, -1.2, 7), (-245.3, -110.5, 6), (-238.3, -39.6, 1), (-216.4, 222.6, 6), (-172.9, 75.1, 6), (-125.8, -75.5, 6),
+     (12.4, -75.7, 6), (76.8, 124.8, 6), (134.0, 184.8, 3), (194.0, 97.9, 5)),
+    ((-253.5, -4.8, 7), (-161.9, 4.4, 1), (-80.9, -1.2, 8), (-40.6, 112.4, 6), (-17.6, -144.5, 6), (15.1, 181.0, 7),
+     (88.7, -9.5, 7), (93.7, 124.1, 8), (167.5, 75.0, 8)),
+    ((-358.7, 172.5, 7), (-251.0, -24.6, 6), (-197.3, 49.6, 6), (-4.7, -255.3, 6), (125.3, -148.1, 5), (132.6, -44.5, 6),
+     (199.6, 226.3, 5), (223.3, -45.9, 5), (232.8, 176.4, 1), (279.3, 77.9, 6), (349.7, -142.4, 6)),
+    ((-313.7, -20.2, 5), (-258.2, -213.5, 1), (-243.8, -205.4, 1), (-208.5, -217.1, 1), (-121.9, 308.2, 11), (-101.2, 3.0, 5),
+     (115.3, -180.3, 4), (131.2, -31.3, 6), (159.7, 121.5, 7)),
+    ((-169.5, -25.3, 5), (-121.2, 38.4, 5), (-78.1, 130.4, 4), (-60.8, -121.4, 6), (83.5, -26.5, 1), (104.0, -80.9, 8),
+     (123.1, 114.7, 5), (146.5, 15.7, 4)),
+    ((-308.4, 60.8, 7), (-276.6, -10.1, 9), (-247.5, -102.9, 6), (-113.5, -207.7, 6), (-45.4, 156.7, 5), (0.5, -206.2, 5),
+     (71.5, -14.1, 7), (88.1, -186.3, 8), (120.4, 164.6, 7), (224.8, 183.3, 7), (270.8, 99.8, 6)),
+    ((-346.3, 149.7, 6), (-108.0, 74.2, 15), (-105.6, 257.0, 12), (-8.6, -175.9, 9), (116.1, 59.9, 5), (118.0, -168.6, 6),
+     (127.9, -239.4, 6), (133.0, 205.1, 13), (192.9, 264.2, 6), (238.5, 169.5, 10)),
+    ((-340.6, -61.8, 4), (-258.1, 95.3, 6), (-231.2, -88.1, 5), (-61.3, 148.6, 6), (-56.3, -172.5, 7), (37.0, 235.5, 7),
+     (71.8, -125.0, 6), (178.8, 10.2, 5), (188.7, 237.2, 5), (233.7, -133.3, 5)),
+)
+assert all(0 < len(g) < 32 for g in BOX_GROUPS)
+RACE_LAPS = 3                       # the race ends at car+264h = 3
 TXT_ACH_NAME0, TXT_ACH_DESC0 = 600, 640
 assert TXT_ACH_NAME0 + len(ACHIEVEMENTS) <= TXT_ACH_DESC0 and TXT_ACH_DESC0 + len(ACHIEVEMENTS) <= 680
 TXT_ST_POPUP, TXT_ACH_ROW, TXT_ST_BUTTON, TXT_ST_TITLE, TXT_ACH_TITLE, TXT_ST_ACH, TXT_ST_L1, TXT_ST_L2, TXT_ST_L3, \
@@ -1703,7 +1752,9 @@ TEXTS = {
                 "fake": ("Täuschung", "Leg eine Fakebox neben eine echte Item-Box und triff damit ein Kart."),
                 "hole": ("Volltreffer", "Wirf ein Wurfloch genau vor das Kart vor dir."),
                 "shield": ("Abgeprallt", "Lass eine Lenkrakete an deinem Schutzschild abprallen."),
-                "used1000": ("Power-up-Meister", "Setze 1000 Power-ups ein."),
+                "hits500": ("Power-up-Meister", "Triff %d-mal ein Kart mit einem Power-up." % HITS_N),
+                "boxes": ("Geschenkesammler", "Sammle in jeder der drei Runden eines Rennens jede Item-Box ein."
+                          " Eine aus jeder Reihe genügt."),
                 "comeback": ("Aufholjagd", "Gewinne ein Rennen, in dem du zu Beginn der letzten Runde Letzter warst."),
                 "ram": ("Platz da!", "Ramme mit dem Blaulicht ein Kart, sodass es einen Unfall baut oder von der Strecke fällt."),
                 "crashes15": ("Stehaufmännchen", "Gewinne ein Rennen in 150 cc bis 250 cc trotz mindestens %d Unfällen."
@@ -1826,7 +1877,9 @@ TEXTS = {
                 "fake": ("Decoy", "Drop a fake box (Fakebox) next to a real item box and hit a kart with it."),
                 "hole": ("Bull's eye", "Throw a hole (Wurfloch) right in front of the kart ahead of you."),
                 "shield": ("Bounced off", "Let a homing rocket (Lenkrakete) bounce off your shield (Schutzschild)."),
-                "used1000": ("Power-up master", "Use 1000 power-ups."),
+                "hits500": ("Power-up master", "Hit a kart with a power-up %d times." % HITS_N),
+                "boxes": ("Gift collector", "Pick up every item box in each of the three laps of a race."
+                          " One of each row is enough."),
                 "comeback": ("Comeback", "Win a race in which you were last at the start of the last lap."),
                 "ram": ("Make way!", "Ram a kart with the blue light (Blaulicht) so that it crashes or falls off the track."),
                 "crashes15": ("Never give up", "Win a race in 150 cc to 250 cc in spite of at least %d crashes."
@@ -7622,11 +7675,19 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("61", "popad")
     a.label("st_init_done")
     # the achievements' own counters (1.13): a save of 1.12 starts them from its stats; a save of
-    # 1.12 or of the 1.13 work before the new list gets the new list's bits (ach_remap)
+    # 1.12 or of the 1.13 work before the new list gets the new list's bits (ach_remap); a save of
+    # the 1.13 work up to 2026-12-03 keeps its bits but Power-up-Meister's (ach_remap3); a_hits
+    # starts from hits_given in all three
     a.raw("81 BB %s %s" % (_le(ST["a_mark"]), _le(ACH_MAGIC)),
           "cmp         dword ptr [ebx+%08Xh],%s" % (ST["a_mark"], _imm(ACH_MAGIC)))
     a.jcc_near("je", "st_init_ach")
     a.raw("60", "pushad")
+    a.raw("8B 83 " + _le(ST["hits_given"]), "mov         eax,dword ptr [ebx+%08Xh]" % ST["hits_given"])
+    a.raw("89 83 " + _le(ST["a_hits"]), "mov         dword ptr [ebx+%08Xh],eax" % ST["a_hits"])
+    t_lea("esi", "ach_remap3")
+    a.raw("81 BB %s %s" % (_le(ST["a_mark"]), _le(ACH_MAGIC_V3)),
+          "cmp         dword ptr [ebx+%08Xh],%s" % (ST["a_mark"], _imm(ACH_MAGIC_V3)))
+    a.jcc_near("je", "st_init_bits")
     a.raw("81 BB %s %s" % (_le(ST["a_mark"]), _le(ACH_MAGIC_V2)),
           "cmp         dword ptr [ebx+%08Xh],%s" % (ST["a_mark"], _imm(ACH_MAGIC_V2)))
     a.jcc_short("je", "st_init_copied")
@@ -7636,11 +7697,12 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("st_init_copied")
     for name in ST_A_NEW:
         a.raw("C7 83 %s 00 00 00 00" % _le(ST[name]), "mov         dword ptr [ebx+%08Xh],0" % ST[name])
+    t_lea("esi", "ach_remap")
+    a.label("st_init_bits")                               # esi = the table of the save's version
     a.raw("FF B3 " + _le(ST["ach2"]), "push        dword ptr [ebx+%08Xh]" % ST["ach2"])
     a.raw("FF B3 " + _le(ST["ach"]), "push        dword ptr [ebx+%08Xh]" % ST["ach"])   # [esp]: the old bits
     for name in ("ach", "ach2"):
         a.raw("C7 83 %s 00 00 00 00" % _le(ST[name]), "mov         dword ptr [ebx+%08Xh],0" % ST[name])
-    t_lea("esi", "ach_remap")
     a.raw("33 C9", "xor         ecx,ecx")
     a.label("st_init_remap")
     a.raw("0F B6 04 31", "movzx       eax,byte ptr [ecx+esi]")
@@ -7784,6 +7846,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mem("89", 0, RT_ANIM, "mov         dword ptr %s,eax")
     t_mem("D9", 2, RT_LAST, "fst         dword ptr %s")
     a.call("pu_clear")
+    a.call("box_init")
     a.label("st_frame_have")
     a.raw("D9 C0", "fld         st(0)")
     t_mem("D8", 4, RT_LAST, "fsub        dword ptr %s")
@@ -7921,6 +7984,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("st_race")
     a.raw("60", "pushad")
     a.raw("8B F7", "mov         esi,edi")
+    a.call("box_lap")
     rt_flags = tdisp(RT_FLAGS)
     a.raw("83 BE %s 00" % _le(CAR_HELD_POWERUP), "cmp         dword ptr [esi+%08Xh],0" % CAR_HELD_POWERUP)
     a.jcc_short("jl", "st_race_nopick")
@@ -8387,7 +8451,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     fpu_flags(0x41)
     a.jcc_short("jne", "st_finish_slower")                # not above the best average
     a.raw("D9 93 " + _le(ST["avg"]), "fst         dword ptr [ebx+%08Xh]" % ST["avg"])
-    a.raw("8B 43 20", "mov         eax,dword ptr [ebx+20h]")
+    a.raw("8B 43 50", "mov         eax,dword ptr [ebx+50h]")   # the race's level (gp+20h: the menu's, 1.13 fix)
     a.raw("89 83 " + _le(ST["avg_track"]), "mov         dword ptr [ebx+%08Xh],eax" % ST["avg_track"])
     a.label("st_finish_slower")
     a.raw("DD D8", "fstp        st(0)")
@@ -8398,6 +8462,23 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("je", "st_finish_done")                    # a time trial
     a.raw("83 7B 1C 02", "cmp         dword ptr [ebx+1Ch],2")
     a.jcc_near("je", "st_finish_done")                    # a duel: no computer karts
+    # Geschenkesammler: every lap with every group of item boxes (the last lap counts here if the
+    # finish did not move car+264h on yet)
+    t_mov("esi", RT_CAR)
+    a.call("box_lap")
+    t_mov("eax", BOX_OK)
+    t_mov("ecx", BOX_MASK)
+    t_mem("3B", 1, BOX_FULL, "cmp         ecx,dword ptr %s")
+    a.jcc_short("jne", "st_finish_boxlap")
+    a.raw("40", "inc         eax")
+    a.label("st_finish_boxlap")
+    a.raw("83 F8 %02X" % RACE_LAPS, "cmp         eax,%s" % _imm(RACE_LAPS))
+    a.jcc_short("jl", "st_finish_boxes")                  # a lap without all, or too few laps
+    disp = tdisp(BOX_FULL)
+    a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
+    a.jcc_short("je", "st_finish_boxes")                  # a track without a table
+    st_unlock_id("boxes")
+    a.label("st_finish_boxes")
     a.call(RACE_GET)
     a.raw("8B 40 48", "mov         eax,dword ptr [eax+48h]")
     a.raw("8B 00", "mov         eax,dword ptr [eax]")     # player 1's place, 0 = first
@@ -8908,6 +8989,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("39 77 04", "cmp         dword ptr [edi+4],esi")
     a.jcc_near("jne", "pu_hit_pop")
     st_inc("hits_given")
+    st_inc("a_hits")
     rt_inc(RT_N_GIVEN)
     dbg_stamp(DBG_GIVEN_T)
     t_mem("89", 6, RT_LAST_TYPE, "mov         dword ptr %s,esi")
@@ -9103,6 +9185,101 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("61", "popad")
     a.label("pu_box_back")
     a.jmp(BOX_BACK)
+
+    # Geschenkesammler (1.13). At a new race (st_frame_new; ebx = GameParameters, edi = player 1's
+    # car, ebp = tune_T): the mask of all groups of the track (gp+50h), no group and no lap yet. Keeps all
+    # registers.
+    a.label("box_init")
+    a.raw("50", "push        eax")
+    a.raw("51", "push        ecx")
+    a.raw("8B 4B 50", "mov         ecx,dword ptr [ebx+50h]")             # the level of this race, 0..7
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("83 F9 %02X" % len(BOX_GROUPS), "cmp         ecx,%s" % _imm(len(BOX_GROUPS)))
+    a.jcc_short("jae", "box_init_set")                    # no table: never earned
+    disp = tdisp("box_counts")
+    a.raw("0F B6 8C 0D " + _le(disp), "movzx       ecx,byte ptr [ebp+ecx+%08Xh]" % disp)
+    a.raw("83 C8 FF", "or          eax,0FFFFFFFFh")
+    a.raw("D3 E0", "shl         eax,cl")
+    a.raw("F7 D0", "not         eax")                    # (1 << groups) - 1
+    a.label("box_init_set")
+    t_mem("89", 0, BOX_FULL, "mov         dword ptr %s,eax")
+    a.raw("8B 87 " + _le(CAR_LAPS), "mov         eax,dword ptr [edi+%08Xh]" % CAR_LAPS)
+    t_mem("89", 0, BOX_LAP, "mov         dword ptr %s,eax")
+    a.raw("33 C0", "xor         eax,eax")
+    t_mem("89", 0, BOX_MASK, "mov         dword ptr %s,eax")
+    t_mem("89", 0, BOX_OK, "mov         dword ptr %s,eax")
+    a.raw("59", "pop         ecx")
+    a.raw("58", "pop         eax")
+    a.raw("C3", "ret")
+
+    # A new lap of player 1 (esi = the car, ebp = tune_T): the lap before counts if it had every
+    # group, else BOX_OK becomes BOX_FAIL for the rest of the race. Keeps all registers.
+    a.label("box_lap")
+    a.raw("50", "push        eax")
+    a.raw("8B 86 " + _le(CAR_LAPS), "mov         eax,dword ptr [esi+%08Xh]" % CAR_LAPS)
+    t_mem("3B", 0, BOX_LAP, "cmp         eax,dword ptr %s")
+    a.jcc_short("jle", "box_lap_done")
+    t_mem("89", 0, BOX_LAP, "mov         dword ptr %s,eax")
+    t_mov("eax", BOX_MASK)
+    t_store(BOX_MASK, 0)
+    t_mem("3B", 0, BOX_FULL, "cmp         eax,dword ptr %s")
+    a.jcc_short("jne", "box_lap_miss")
+    rt_inc(BOX_OK)
+    a.jmp_short("box_lap_done")
+    a.label("box_lap_miss")
+    t_store(BOX_OK, BOX_FAIL)
+    a.label("box_lap_done")
+    a.raw("58", "pop         eax")
+    a.raw("C3", "ret")
+
+    # A kart took an item box (BOX_TAKE, edi = the box, ebp = the kart's index): if it is player 1,
+    # the box's group goes into BOX_MASK.
+    a.label("box_take")
+    a.raw("8B 48 24", "mov         ecx,dword ptr [eax+24h]")   # the game's code: the box's respawn time
+    a.raw("89 4F 6C", "mov         dword ptr [edi+6Ch],ecx")
+    a.raw("C6 47 68 00", "mov         byte ptr [edi+68h],0")
+    a.raw("60", "pushad")
+    a.raw("8B F5", "mov         esi,ebp")
+    a.call("tune_base")
+    t_mov("ecx", CAR_MANAGER)
+    a.raw("8B 49 10", "mov         ecx,dword ptr [ecx+10h]")
+    a.raw("8B 34 B1", "mov         esi,dword ptr [ecx+esi*4]")       # the kart
+    t_mem("3B", 6, RT_CAR, "cmp         esi,dword ptr %s")
+    a.jcc_short("jne", "box_take_done")                   # not player 1
+    a.call("box_lap")                                     # a lap counted in this frame
+    t_mov("ebx", GP_POINTER)
+    a.raw("8B 4B 50", "mov         ecx,dword ptr [ebx+50h]")             # the level of this race, 0..7
+    a.raw("83 F9 %02X" % len(BOX_GROUPS), "cmp         ecx,%s" % _imm(len(BOX_GROUPS)))
+    a.jcc_short("jae", "box_take_done")
+    disp = tdisp("box_first")
+    a.raw("0F B6 84 0D " + _le(disp), "movzx       eax,byte ptr [ebp+ecx+%08Xh]" % disp)
+    disp = tdisp("box_counts")
+    a.raw("0F B6 8C 0D " + _le(disp), "movzx       ecx,byte ptr [ebp+ecx+%08Xh]" % disp)
+    a.raw("8D 04 40", "lea         eax,[eax+eax*2]")
+    t_lea("edx", "box_tab")
+    a.raw("8D 14 82", "lea         edx,[edx+eax*4]")         # the track's first group: x, z, radius squared
+    a.raw("33 DB", "xor         ebx,ebx")
+    a.label("box_take_loop")
+    a.raw("3B D9", "cmp         ebx,ecx")
+    a.jcc_short("jae", "box_take_done")                   # in no group
+    a.raw("D9 47 10", "fld         dword ptr [edi+10h]")
+    a.raw("D8 22", "fsub        dword ptr [edx]")
+    a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("D9 47 18", "fld         dword ptr [edi+18h]")
+    a.raw("D8 62 04", "fsub        dword ptr [edx+4]")
+    a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("DE C1", "faddp       st(1),st")
+    a.raw("D8 5A 08", "fcomp       dword ptr [edx+8]")
+    fpu_flags(0x01)
+    a.jcc_short("jne", "box_take_group")                  # inside its circle
+    a.raw("83 C2 0C", "add         edx,0Ch")
+    a.raw("43", "inc         ebx")
+    a.jmp_short("box_take_loop")
+    a.label("box_take_group")
+    t_mem("0F AB", 3, BOX_MASK, "bts         dword ptr %s,ebx")
+    a.label("box_take_done")
+    a.raw("61", "popad")
+    a.jmp(BOX_TAKE_BACK)
 
     # ecx = the number of achievements earned. ebx = GameParameters. Clobbers eax, edx.
     a.label("st_ach_count")
@@ -12139,6 +12316,16 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.data(bytes(ACH[key] for key in ACH_ORDER), "the page of achievements: the achievement of each position (ACH_ORDER)")
     a.label("ach_remap")
     a.data(ACH_REMAP, "achievements: the bit of a 1.12 save each one keeps (FFh: none)")
+    a.label("box_first")
+    firsts = [sum(len(g) for g in BOX_GROUPS[:t]) for t in range(len(BOX_GROUPS))]
+    a.data(bytes(firsts), "Geschenkesammler: the first group of each track in box_tab")
+    a.label("box_counts")
+    a.data(bytes(len(g) for g in BOX_GROUPS), "Geschenkesammler: the groups of each track")
+    a.label("box_tab")
+    a.data(b"".join(struct.pack("<3f", x, z, r * r) for g in BOX_GROUPS for x, z, r in g),
+           "Geschenkesammler: x, z, radius squared of each group of item boxes (BOX_GROUPS)")
+    a.label("ach_remap3")
+    a.data(ACH_REMAP3, "achievements: the bit of a save of the 1.13 work up to 2026-12-03 each one keeps (FFh: none)")
     for label, value, what in (("st_kmh250", 250 / 3.6, "250 km/h: units/s"),
                                ("ram_m2", RAM_M ** 2, "Platz da!: square of the metres"),
                                ("ram_s", RAM_S, "Platz da!: seconds from the touch"),
@@ -12452,6 +12639,7 @@ def site_patches(labels):
     for va, label in zip(MSL_END_CALLS, ("pu_rocket_near", "pu_rocket_end")):
         retarget(va, GAME_ELEMENTS, label, "power-ups: a rocket ends (Entkommen)")
     jump(BOX_HOOK, "83 EC 24 56 57 8B F9", "pu_box", "power-ups: a fake box next to an item box")
+    jump(BOX_TAKE, "8B 48 24 89 4F 6C C6 47 68 00", "box_take", "Geschenkesammler: player 1 took an item box")
     jump(TROPHY_END_HOOK, "C7 86 48 01 00 00 9C FF FF FF", "trophy_end", "trophy page: the achievements a championship gave")
     jump(CH_FINISH_HOOK, "83 BE 64 02 00 00 03 0F 8C 71 02 00 00", "ch_finish",
          "challenge: finished after the challenge's stretch instead of 3 laps")

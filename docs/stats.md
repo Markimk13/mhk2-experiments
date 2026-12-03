@@ -3,7 +3,7 @@
 # Stats and achievements
 
 The game counts your races: race time, distance, top speed, wins, medals and more. It also has
-35 achievements. Some are goals that you reach over time, such as 1000 km. Others ask for a
+36 achievements. Some are goals that you reach over time, such as 1000 km. Others ask for a
 special moment in one race, such as a win in the last seconds. When you earn one in a race, a
 line at the bottom left tells you.
 
@@ -47,8 +47,8 @@ The page *Statistik* shows these numbers, the names on the left and your numbers
 
 ## The achievements
 
-The page *Erfolge* lists all 35, seven at a time. An earned achievement has its name in gold. The
-others are grey. Press ↑ and ↓ to scroll. Right below the list, *9 von 35* (9 of 35) shows where
+The page *Erfolge* lists all 36, seven at a time. An earned achievement has its name in gold. The
+others are grey. Press ↑ and ↓ to scroll. Right below the list, *9 von 36* (9 of 36) shows where
 the selected one is in the list. Below that you see how to earn it, and for a number like
 *1000 km* how far you are.
 
@@ -68,15 +68,17 @@ The page lists the achievements in seven groups, in the order of this table:
 | | *Goldene Tage* (golden days) | Win gold in the daily challenge on 10 days. |
 | | *Eine Woche* (one week) | Drive the daily challenge on 7 days in a row. |
 | | *Herausforderer* (challenger) | Finish 50 challenges. |
-| Race wins | *Tempo 200 %* | Win a race against computer karts with *Tempo* at 200 % ([Gegner](opponents.md)). |
+| Races | *Tempo 200 %* | Win a race against computer karts with *Tempo* at 200 % ([Gegner](opponents.md)). |
 | | *Ohne Hilfe* (no help) | Win a race without picking up a power-up. |
+| | *Geschenkesammler* (gift collector) | Pick up every item box in each of the three laps of a race. One box of each row is enough. You do not have to win. |
 | | *Perfektes Rennen* (perfect race) | Win a race in 150 cc, 200 cc or 250 cc without a crash and without a power-up that stops your kart. |
 | | *Aufholjagd* (comeback) | Win a race in which you were last when the last lap started. |
 | | *Fotofinish* (photo finish) | Overtake for the win in the last 3 seconds of a race, with a *Turbodose* on. |
 | | *Stehaufmännchen* (roly-poly toy) | Win a race in 150 cc, 200 cc or 250 cc with at least 15 crashes. |
 | Tuning class | *Formel 1* | Win a race in the tuning class with the preset *Formel 1*. |
 | | *Alle Vorlagen* (all presets) | Win a race with each of the 14 built-in presets of the tuning class from *Rakete* on. The presets *50 cc* to *250 cc* do not count. The page names the presets that you still need. |
-| Power-ups | *Power-up-Profi* (power-up pro), *Power-up-Meister* (power-up master) | Use 100 or 1000 power-ups. |
+| Power-ups | *Power-up-Profi* (power-up pro) | Use 100 power-ups. |
+| | *Power-up-Meister* (power-up master) | Hit a kart with a power-up 500 times. |
 | | *Jeder kriegt was* (something for everyone) | Hit every other kart with a power-up in one race. |
 | | *Erzfeind* (arch enemy) | Hit the same kart in each of the three laps of a race. |
 | | *Platz da!* (make way!) | Touch a kart while your *Blaulicht* (blue light) is on. The kart crashes or falls off the track within 4 seconds. |
@@ -118,7 +120,10 @@ left for 4 seconds. A championship win shows the line on the trophy page.
 - The game saves the stats in `settings.dat` when a race starts and when you quit the game. A
   crash of the game loses the stats of the races since the last save.
 - The stats start with this version of the patch. Earlier races do not count.
-- *Power-up-Profi* and *Power-up-Meister* count every power-up that you used, hits or not.
+- *Power-up-Profi* counts every power-up that you used, hits or not. *Power-up-Meister* counts
+  only hits.
+- *Geschenkesammler*: a few item boxes stand alone, some of them off the road. Each one counts
+  as a row of its own. A box that another kart took before you is gone until it comes back.
 - *Ohne Hilfe* fails as soon as a power-up is in your hand, even if you never use it. Drive
   around the item boxes.
 - *500 km/h* shows the top speed of your races before the first *Turbodose* in each race.

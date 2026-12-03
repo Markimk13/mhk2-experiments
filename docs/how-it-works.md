@@ -281,13 +281,14 @@ and 7700 bytes of data in a new section, `.mod200`.
 
 ## Stats and achievements
 
-- **Where.** The stats are 43 dwords in the highscore entry of 50 cc, track 9 (offset 0x7D0 of
+- **Where.** The stats are 44 dwords in the highscore entry of 50 cc, track 9 (offset 0x7D0 of
   `settings.dat`, GameParameters + 7D4h), with the marker `STA2` first. A save without the
   marker gets zeros. The fields and their order are `ST_FIELDS` in the patcher. Achievements are
   the bits of the fields `ach` and `ach2`, one bit string of 64 bits.
 - **The achievements' own counters (1.13).** Since 1.13 the thresholds read their own fields
-  `a_top` … `rec_bits2` (marker `ACH3` in `a_mark`). A save of 1.12 copies them once from the
-  stats (`st_init`). They grow together with the stats, so the two resets are independent.
+  `a_top` … `a_hits` (marker `ACH4` in `a_mark`). A save of 1.12 copies them once from the
+  stats (`st_init`); `a_hits` (hits given, *Power-up-Meister*) comes from `hits_given` in every
+  save without `ACH4`. They grow together with the stats, so the two resets are independent.
   `a_top` stops in a race once a *Turbodose* is on (car + 274h = 7). `a_beats` counts records on
   a class and track where `rec_bits` (bit class × 8 + track − 1) shows an earlier record of this
   save.
@@ -295,7 +296,13 @@ and 7700 bytes of data in a new section, `.mod200`.
   an earlier 1.13 build has no marker or `ACH2`. It gets the new bits through the byte table
   `ach_remap`: one byte for each new bit, the old bit or FFh. The five achievements that went and
   the four with a harder rule (`ACH_HARDER`) lose their bit. `a_top`, `a_beats` and `rec_bits`
-  start at zero.
+  start at zero. A save of a 1.13 build before 2026-12-04 (`ACH3`) keeps its bits through
+  `ach_remap3`, all but *Power-up-Meister* (then 1000 power-ups used, now 500 hits).
+- ***Geschenkesammler* (1.13).** The table `BOX_GROUPS` holds the item boxes of each track in
+  groups (x, z and radius of each row or single box; made from the tracks' `objects.txt` by
+  `.claude/sandbox/tools/box_groups.py`). A hook where a kart takes a box (0x45889D) puts the
+  box's group into a mask when the kart is player 1. Each new lap of player 1 checks the mask
+  of the lap before; the finish checks the last lap. All three laps with every group earn it.
 - **Two-player races (1.13).** In modes 2 (duel) and 3 (championship of two), player 1 counts
   for the stats, the `a_*` and the achievements as in a race of one player. Player 2 counts for
   nothing. A duel has no computer karts: `st_finish` skips `opp_races`, places, wins and the win

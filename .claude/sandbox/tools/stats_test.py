@@ -1,6 +1,8 @@
 """Stats and achievements (patch 1.12) in a sandbox game (no keyboard, focus or mouse).
 
-usage: stats_test.py <build dir> <out dir>
+usage: stats_test.py <build dir> <out dir> [boxes]
+
+boxes: only step 10.
 
 <build dir>: a patcher output. The tool makes a test build of it (prep_class5.py) in a free game
 folder, puts the build's text-20.csv there, and restores the fixtures before and after.
@@ -23,9 +25,12 @@ Steps (pictures in <out dir>):
 9. The achievements of the new list (new_list(), 1.13): Platz da!, Aufholjagd, Stehaufmännchen,
    Perfektes Rennen and Fotofinish in 150 cc; in step 2 the Turbodose and Phantomjäger, in step 7 the conversion
    of a 1.12 save and of a save of the 1.13 work.
+10. Geschenkesammler (gift_boxes(), 1.13): item boxes taken by player 1 in every lap, a box taken
+   by a computer kart, a lap with a group missing.
 Steps 2 and 3 also check the result overlay's line with the race (top speed, average, crashes;
 power-ups in the race with computer karts).
 """
+import ctypes
 import os
 import re
 import shutil
@@ -159,7 +164,7 @@ def run(g, out):
     rows = [t for _, _, t in its[:P.ACH_ROWS]]
     check("the list's order: 'Abgeprallt' right above 'Entkommen', 'Power-up-Meister' right below 'Power-up-Profi'",
           rows[-1] == "Abgeprallt" and any(t.startswith("Lass eine Lenkrakete an deinem Schutzschild") for _, _, t in its)
-          and P.ACH_POS["escape"] == P.ACH_POS["shield"] + 1 and P.ACH_POS["used1000"] == P.ACH_POS["used100"] + 1,
+          and P.ACH_POS["escape"] == P.ACH_POS["shield"] + 1 and P.ACH_POS["hits500"] == P.ACH_POS["used100"] + 1,
           repr(its))
     for _ in range(P.ACH_POS["shield"] - P.ACH_POS["presets"]):
         g.write(C.NAV_INJ, struct.pack("<f", 1.0))
@@ -303,6 +308,7 @@ def run(g, out):
     g.kill()
     two_players(g.exe, out)
     new_list(g.exe, out)
+    gift_boxes(g.exe, out)
     return powerups(G.Game(g.exe), out)
 
 
@@ -325,10 +331,11 @@ def resets(g, out):
         g.write(g.gp + ST[name], struct.pack("<I", 0x12345678))
     g.page(P.PAGE_STATS)
     time.sleep(0.8)
-    want = sum(1 << ACH[k] for k in ("m50", "shield", "used1000"))
+    want = sum(1 << ACH[k] for k in ("m50", "shield"))
     check("a save of 1.12: the achievements' counters start from the stats; the new list keeps "
-          "Meister 50 cc, Abgeprallt, Power-up-Meister and drops 300 km/h, Fehlerfrei, Perfektes Rennen (1.13)",
+          "Meister 50 cc, Abgeprallt and drops 300 km/h, Fehlerfrei, Perfektes Rennen, Power-up-Meister (1.13)",
           all(g.read(g.gp + ST[b], 4) == g.read(g.gp + ST[a], 4) for a, b in P.ST_A_COPY)
+          and st_i(g, "a_hits") == st_i(g, "hits_given")
           and all(st_i(g, name) == 0 for name in P.ST_A_NEW)
           and g.u32(g.gp + ST["a_mark"]) == P.ACH_MAGIC and ach_bits(g) == want, "bits %x, want %x" % (ach_bits(g), want))
     # a save of the 1.13 work before the new list: its counters stay, its bits are converted
@@ -342,7 +349,21 @@ def resets(g, out):
     check("a save of the 1.13 work (ACH2): the counters stay, the bits are converted",
           st_i(g, "a_used") == 7 and ach_bits(g) == want and g.u32(g.gp + ST["a_mark"]) == P.ACH_MAGIC,
           "a_used %d, bits %x" % (st_i(g, "a_used"), ach_bits(g)))
-    for a, b in P.ST_A_COPY:
+    # a save of the 1.13 work up to 2026-12-03 (ACH3): bits and counters stay, but Power-up-Meister
+    # (1000 power-ups then, 500 hits now); a_hits from the stats' hits
+    g.page(0)
+    time.sleep(0.3)
+    g.write(g.gp + ST["a_mark"], struct.pack("<I", P.ACH_MAGIC_V3))
+    g.write(g.gp + ST["hits_given"], struct.pack("<i", 21))
+    old3 = sum(1 << P.ACH_V13.index(k) for k in ("m50", "photo", "used1000"))
+    g.write(g.gp + ST["ach"], struct.pack("<II", old3 & 0xFFFFFFFF, old3 >> 32))
+    g.page(P.PAGE_STATS)
+    time.sleep(0.8)
+    want3 = sum(1 << ACH[k] for k in ("m50", "photo"))
+    check("a save of the 1.13 work (ACH3): the bits stay but Power-up-Meister's, a_hits from the stats' hits",
+          st_i(g, "a_used") == 7 and st_i(g, "a_hits") == 21 and ach_bits(g) == want3
+          and g.u32(g.gp + ST["a_mark"]) == P.ACH_MAGIC, "a_hits %d, bits %x, want %x" % (st_i(g, "a_hits"), ach_bits(g), want3))
+    for a, b in P.ST_A_COPY + (("hits_given", "a_hits"),):
         g.write(g.gp + ST[b], g.read(g.gp + ST[a], 4))
     stats0, ach0 = fields(g, P.ST_RESET_STATS), fields(g, P.ST_RESET_ACH)
     press(g, P.ST_ITEM_RESET)
@@ -432,7 +453,7 @@ def two_players(exe, out):
             want = {n: s0[n] + (1 if n == "races" or mode == 3 else 0) for n in s0}
             check("mode %d (%d karts): player 1's race counts%s" % (mode, len(cl), "" if mode == 3 else ", no race against computer karts"),
                   s1 == want and st_f(g, "dist") > d0 + 50, "%r -> %r, %.0f m" % (s0, s1, st_f(g, "dist") - d0))
-            check("mode %d: the achievements' copies equal the stats" % mode, not matched(g), matched(g))
+            check("mode %d: the achievements' copies equal the stats" % mode, not matched(g), repr(matched(g)))
             check("mode %d: 'Ohne Hilfe' %s" % (mode, "for a win against computer karts" if mode == 3 else "not in a duel"),
                   has(g, "noitems") == (mode == 3))
         finally:
@@ -522,6 +543,141 @@ def new_list(exe, out):
         time.sleep(1.0)
 
 
+BOX_VTABLE = 0x0059B41C       # PowerUpElement (the item box; its update 0x4586D0 is the vfunc at +30h)
+
+
+def find_boxes(g, track):
+    """The item boxes of the race in memory: objects with the vtable whose position (+10h, +18h) is
+    one of the track's boxes in objects.txt. {(x, z): object}"""
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+    class MBI(ctypes.Structure):
+        _fields_ = [("base", ctypes.c_void_p), ("abase", ctypes.c_void_p), ("aprot", ctypes.c_uint32),
+                    ("size", ctypes.c_size_t), ("state", ctypes.c_uint32), ("prot", ctypes.c_uint32),
+                    ("type", ctypes.c_uint32)]
+    k32.VirtualQueryEx.argtypes = (ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(MBI), ctypes.c_size_t)
+    k32.VirtualQueryEx.restype = ctypes.c_size_t
+    want = {(round(x, 2), round(z, 2)) for x, z in TRACK_BOXES[track]}
+    vt = struct.pack("<I", BOX_VTABLE)
+    found, a, mbi = {}, 0x10000, MBI()
+    while a < 0x7FFF0000 and k32.VirtualQueryEx(g.h, a, ctypes.byref(mbi), ctypes.sizeof(mbi)):
+        size = mbi.size
+        if mbi.state == 0x1000 and mbi.prot in (0x04, 0x40) and mbi.type == 0x20000:    # committed private RW
+            try:
+                blob = g.read(a, size)
+            except Exception:
+                blob = b""
+            k = blob.find(vt)
+            while k >= 0:
+                if k % 4 == 0 and k + 0x1C <= len(blob):
+                    x, _, z = struct.unpack_from("<3f", blob, k + 0x10)
+                    if (round(x, 2), round(z, 2)) in want:
+                        found[(round(x, 2), round(z, 2))] = a + k
+                k = blob.find(vt, k + 1)
+        a += size
+    return found
+
+
+def box_tab_addr(g):
+    """Where box_tab (the groups of item boxes, BOX_GROUPS) is in the running game."""
+    blob = b"".join(struct.pack("<3f", x, z, r * r) for grp in P.BOX_GROUPS for x, z, r in grp)
+    base = 0x00400000
+    pe = g.u32(base + 0x3C)
+    n = struct.unpack("<H", g.read(base + pe + 6, 2))[0]
+    opt = struct.unpack("<H", g.read(base + pe + 20, 2))[0]
+    for i in range(n):
+        name, vsize, va = struct.unpack("<8sII", g.read(base + pe + 24 + opt + 40 * i, 16))
+        if name.rstrip(b"\0") == b".mod200":
+            sec = g.read(base + va, vsize)
+            return base + va + sec.index(blob)
+    raise SystemExit("no .mod200")
+
+
+def gift_boxes(exe, out):
+    """10. Geschenkesammler (1.13) in a championship race of 150 cc (its level is gp+50h). The player's kart stands
+    on the grid, so the test moves a box onto it; the box's group is looked up where the box is
+    taken, so for each group the test points that group's entry of box_tab at the grid (the page
+    made writable in this test game only) and puts it back after. Every group in each of the three
+    laps, then the finish: earned. A box that a computer kart takes counts nothing. A second race
+    with one group missing in lap 2: not earned."""
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.VirtualProtectEx.argtypes = (ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_uint32,
+                                     ctypes.POINTER(ctypes.c_uint32))
+    for race, skip in ((1, None), (2, (1, 4))):           # skip: (lap, group) not taken
+        g = G.Game(exe)
+        try:
+            g.write(g.gp + ST["ach"], struct.pack("<II", 0, 0))
+            tab = box_tab_addr(g)
+            old = ctypes.c_uint32()
+            assert k32.VirtualProtectEx(g.h, tab, 12 * 80, 0x40, ctypes.byref(old))
+            g.start_time_trial(2, 3, mode=1)
+            cm = g.u32(0x5E8520)
+            while f32(g, cm + 0x20) < 0.05:
+                time.sleep(0.02)
+            cars = [g.u32(g.u32(cm + 0x10) + 4 * k) for k in range(7)]
+            track = i32(g, g.gp + 0x50)                   # the level of the race, 0..7
+            groups = P.BOX_GROUPS[track]
+            first = sum(len(grp) for grp in P.BOX_GROUPS[:track])
+            boxes = find_boxes(g, track)
+            check("race %d: the %d item boxes of track %d found; BOX_FULL has %d groups"
+                  % (race, len(TRACK_BOXES[track]), track, len(groups)),
+                  len(boxes) == len(TRACK_BOXES[track]) and g.u32(P.BOX_FULL) == (1 << len(groups)) - 1,
+                  "found %d, full %x" % (len(boxes), g.u32(P.BOX_FULL)))
+            box = next(iter(boxes.values()))
+            home = g.read(box + 0x10, 12)
+
+            def take(car, group=None):
+                """The box onto `car` until it is taken; then back home and there again."""
+                if group is not None:
+                    px, _, pz = struct.unpack("<3f", g.read(car + 0x10, 12))
+                    g.write(tab + 12 * (first + group), struct.pack("<3f", px, pz, 100.0))
+                t0 = time.time()
+                while g.read(box + 0x68, 1)[0] and time.time() - t0 < 2.0:
+                    g.write(box + 0x10, g.read(car + 0x10, 12))
+                    time.sleep(0.01)
+                taken = not g.read(box + 0x68, 1)[0]
+                time.sleep(0.1)
+                g.write(box + 0x10, home)
+                g.write(box + 0x68, b"\1")
+                if group is not None:
+                    x, z, r = groups[group]
+                    g.write(tab + 12 * (first + group), struct.pack("<3f", x, z, r * r))
+                return taken
+
+            if race == 1:
+                taken = take(cars[1])
+                check("a box taken by a computer kart: no group", taken and g.u32(P.BOX_MASK) == 0,
+                      "taken %s, mask %x" % (taken, g.u32(P.BOX_MASK)))
+            for lap in range(P.RACE_LAPS):
+                missed = [k for k in range(len(groups)) if (lap, k) != skip and not take(cars[0], k)]
+                mask = g.u32(P.BOX_MASK)
+                want = (1 << len(groups)) - 1 - (1 << skip[1] if skip and skip[0] == lap else 0)
+                check("race %d, lap %d: the groups taken (%x)" % (race, lap, want), mask == want and not missed,
+                      "mask %x, boxes not taken for groups %s" % (mask, missed))
+                if lap < P.RACE_LAPS - 1:
+                    g.write(cars[0] + P.CAR_LAPS, struct.pack("<i", lap + 1))
+                    time.sleep(0.3)
+            ok = i32(g, P.BOX_OK)
+            if race == 1:                                 # the best average: a race of 60 s, 2000 m
+                g.write(g.gp + ST["avg"], struct.pack("<f", 0.0))
+                g.write(P.RT_TIME, struct.pack("<f", 60.0))
+                g.write(P.RT_DIST, struct.pack("<f", 2000.0))
+            g.force_finish((30.0, 30.0, 30.0))
+            time.sleep(2.0)
+            if race == 1:
+                check("a championship race's best average has the race's track %d, not the menu's %d (1.13 fix)"
+                      % (track, i32(g, g.gp + 0x20)), st_i(g, "avg_track") == track != i32(g, g.gp + 0x20),
+                      "avg_track %d" % st_i(g, "avg_track"))
+                check("every group in all three laps: 'Geschenkesammler' (laps counted before the finish: %d)" % ok,
+                      ok == 2 and has(g, "boxes"))
+            else:
+                check("a group missing in lap 2: no 'Geschenkesammler'", ok < 0 and not has(g, "boxes"), "ok %d" % ok)
+            g.shot(os.path.join(out, "10_boxes_%d.png" % race))
+        finally:
+            g.kill()
+            time.sleep(1.0)
+
+
 def fire(g, car, kind):
     """Car fires power-up kind (the controller's fire key, Car::Update 0x433113)."""
     g.write(car + P.CAR_HELD_POWERUP, struct.pack("<i", kind))
@@ -558,8 +714,14 @@ def powerups(g, out):
         time.sleep(0.02)
     cars = [g.u32(g.u32(cm + 0x10) + 4 * k) for k in range(7)]
     given0, hits0 = st_i(g, "hits_given"), st_i(g, "hits")
+    g.write(g.gp + P.ST["a_hits"], struct.pack("<i", P.HITS_N - 1))      # Power-up-Meister (1.13): 500 hits,
+    g.write(g.gp + P.ST["a_used"], struct.pack("<i", 1000))               # not 1000 power-ups used
+    time.sleep(0.3)
+    check("%d hits and 1000 power-ups used: no 'Power-up-Meister' yet" % (P.HITS_N - 1), not has(g, "hits500"))
     fire(g, cars[0], P.PU_BALL)
     time.sleep(1.0)
+    check("the hit is number %d: 'Power-up-Meister' (1.13)" % P.HITS_N, st_i(g, "a_hits") == P.HITS_N and has(g, "hits500"),
+          "a_hits %d" % st_i(g, "a_hits"))
     mask = g.u32(P.RT_HITMASK)
     k = mask.bit_length() - 1
     check("a Glibberkugel on the grid hits a kart: counted, its bit, the lap of the hit",
@@ -637,14 +799,13 @@ def powerups(g, out):
     check("a Lenkrakete that reaches the player's shield: 'Abgeprallt', no hit, no 'Entkommen' (1.12)",
           has(g, "shield") and st_i(g, "hits") == hits2 and not has(g, "escape"),
           "shield %s, hits %d -> %d" % (has(g, "shield"), hits2, st_i(g, "hits")))
-    g.write(g.gp + P.ST["a_used"], struct.pack("<i", 1000))
-    time.sleep(0.3)
-    check("1000 power-ups used: 'Power-up-Meister' (1.12)", has(g, "used1000"))
+    check("... and %d hits gave 'Power-up-Meister' (1.13, at the start of this step)" % P.HITS_N, has(g, "hits500"))
     g.shot(os.path.join(out, "7_powerups.png"))
     return g
 
 
 BOXES = []                    # the item boxes of all tracks (x, z), from the decrypted objects.txt in work\lNN
+TRACK_BOXES = {}              # ... per track index
 for _n in range(1, 9):
     _f = os.path.join(HERE, "..", "work", "l%02d" % _n, "objects.txt")
     if os.path.exists(_f):
@@ -653,6 +814,7 @@ for _n in range(1, 9):
                 if '"Start Position"' in _l:
                     _v = [float(v) for v in _l.split()[2:5]]
                     BOXES.append((_v[0], _v[2]))
+                    TRACK_BOXES.setdefault(_n - 1, []).append((_v[0], _v[2]))
                     break
 
 
@@ -666,6 +828,16 @@ def main():
     shutil.copyfile(texts, texts + ".bak_st")
     shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
     T.restore()
+    if sys.argv[3:] == ["boxes"]:
+        try:
+            gift_boxes(exe, out)
+        finally:
+            shutil.copyfile(texts + ".bak_st", texts)
+            os.remove(texts + ".bak_st")
+            T.restore()
+        bad = [n for n, ok in F.results if not ok]
+        print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))
+        sys.exit(1 if bad else 0)
     g = G.Game(exe)
     try:
         g = run(g, out)
