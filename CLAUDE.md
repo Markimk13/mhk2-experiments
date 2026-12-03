@@ -7,7 +7,7 @@ notes; read the ones the task touches. This repository is **public**.
 
 | Path | Content |
 | --- | --- |
-| `tools/patch_200cc.py` | The patcher. Builds a patched `MHK2-XXL.exe` and `text-20.csv` from the original exe: 200 cc and 250 cc classes (with faster computer karts), a tuning class, 60 FPS physics switch, own phantom karts. Pure Python, no dependencies. |
+| `tools/patch_200cc.py` | The patcher. Builds a patched `MHK2-XXL.exe` and `text-20.csv` from the original exe, with every feature of the patch (the list: `README.md`). Pure Python, no dependencies. |
 | `tools/make_release.py` | Builds the release zips (German and English texts) into `dist/`. |
 | `README.md`, `docs/`, `CHANGELOG.md` | Documentation of the patch: `README.md` is the overview, `docs/` the details for players and developers, `CHANGELOG.md` one section per release. Structure and style: skill [public-docs](.claude/skills/public-docs/SKILL.md). |
 | `TODO.md` | Technical details of the open points; the points themselves are GitHub issues of this repository (see [Public release](.claude/memory/mhk2-public-release.md)). |
@@ -28,20 +28,20 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
   with real records. Test in the sandbox, `.claude/sandbox/game` (a copy that git ignores;
   `py .claude\sandbox\tools\setup_sandbox.py` rebuilds it).
 - Commit and push only when the user says so.
-- A commit that worked on a GitHub issue names it in the message (user, 2026-11-26), on its
+- A commit that worked on a GitHub issue names it in the message, on its
   own line at the end of the body, before the `Co-Authored-By` line: `Refs #12`. Several
   issues: `Refs #12, #15`. Use a closing keyword (`Fixes #12`) only when the user says the
   commit finishes the issue, because GitHub closes it when the commit reaches `main`.
-- Version (user, 2026-11-22, suffix 2026-11-23): a release has two digits and raises the second
+- Version: a release has two digits and raises the second
   (1.9 -> 1.10); every commit in between carries the next release with a `-preN` suffix
   (1.10-pre2), counted by the patcher itself (`patch_version()`: commits since tag
   `v<PATCH_RELEASE>` + 1).
-- Docs during the work (user, 2026-11-26), in the structure and style of the skill
+- Docs during the work, in the structure and style of the skill
   [public-docs](.claude/skills/public-docs/SKILL.md):
   - `CHANGELOG.md`: every commit with a player-visible change adds its bullet to the section of
-    the next release (`## 1.11`; create it with the first bullet), in the same commit. A bullet
-    of a change for a GitHub issue ends with a link to it, `([#32](<issue URL>))` (user,
-    2026-12-02). No *In short* line during the work: it comes at the release.
+    the next release (the release after `PATCH_RELEASE`; create the section with the first
+    bullet), in the same commit. A bullet of a change for a GitHub issue ends with a link to it,
+    `([#32](<issue URL>))`. No *In short* line during the work: it comes at the release.
   - `README.md` and `docs/*.md`: update them in the commit that finishes a feature or an issue,
     not in the steps before it, because names and settings still change during the work.
 - At a release: follow the skill [release](.claude/skills/release/SKILL.md).
@@ -57,7 +57,7 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
 - Patcher conventions: every patch site checks the original bytes; new code is position
   independent and may not overlap a relocation; every new instruction is compared with
   dumpbin's disassembly before the exe is used (how: [.claude/README.md](.claude/README.md)).
-- Menu layout (user, 2026-11-30, after text touched a line and buttons twice): text keeps clear
+- Menu layout: text keeps clear
   space to lines, buttons and other text, about as much as the game's own pages (≥ 20 units of
   800 x 600 between a text and a line, buttons evenly spaced). A label's y is its top, and a text
   with `<br>` grows downward. Check every changed page on a screenshot of a test build before
@@ -68,10 +68,9 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
 - Knowledge about this project belongs in `.claude/memory/` (plus a line below), not only in
   Claude's private memory, and reusable helper scripts in `.claude/sandbox/tools/`. Working
   files (builds to check, test results, pictures) go into `.claude/sandbox/` too, not into a
-  temp folder; what can be rebuilt is ignored by git. The user asked for this on 2026-11-18
-  and 2026-11-19.
+  temp folder; what can be rebuilt is ignored by git.
 - Write GitHub issues, PR descriptions and docs in the style of
-  [.claude/writing-style.md](.claude/writing-style.md) (user, 2026-11-23). Read it before you
+  [.claude/writing-style.md](.claude/writing-style.md). Read it before you
   write one. For `README.md`, `CHANGELOG.md` and `docs/*.md`, use the skill
   [public-docs](.claude/skills/public-docs/SKILL.md): which reader each text is for, where it
   goes, the structure of each file.

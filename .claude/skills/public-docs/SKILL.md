@@ -5,7 +5,7 @@ description: Structure and writing style for the docs of this repository (README
 
 # Docs of mhk2-experiments
 
-The user asked for this on 2026-11-26: non-developers must understand the docs. Developer
+Non-developers must understand the docs. Developer
 things and detailed numbers stay in their own places, apart from what a player needs.
 
 The repository is GitHub Markimk13/mhk2-experiments. Also read
@@ -62,6 +62,8 @@ Keep the file names. Release pages and issues link to them.
 | `docs/opponents.md` | Player | The page *Gegner* (since 1.10): *Tempo*, *Verbesserte Gegner*, how the computer karts drive in each class |
 | `docs/60fps-physics.md` | Player | The switch *60-FPS-Fahrphysik* |
 | `docs/phantom-karts.md` | Player | Own phantoms, the best run as phantom, the name |
+| `docs/challenges.md` | Player | The page *Herausforderung*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
+| `docs/stats.md` | Player | The page *Statistik*: race time, distance, wins, medals, the achievements and the popup in the race |
 | `docs/good-to-know.md` | Player | Short answers: limits, known problems, things not tested, mhk2_manager, where to report |
 | `docs/building.md` | Developer (first section: player) | First *Other versions of the exe* (player text: check your exe, try the zip, report it). Then building the exe, the patcher's options, the release zips |
 | `docs/how-it-works.md` | Developer | Everything from the list "Developer text", one section for each feature, in the same order as the player pages |
@@ -82,14 +84,14 @@ The sections in this order:
    to play: classes, the tuning class, *Gegner*, challenges, own phantoms, stats and
    achievements. Then, less prominent, "It also has a few switches for convenience:" and a
    list of the side features (name in italics, not bold): *60-FPS-Fahrphysik*,
-   *Alles freigeschaltet*, *V1.1-Daten*, *Nach Updates suchen* (user, 2026-12-01).
+   *Alles freigeschaltet*, *V1.1-Daten*, *Nach Updates suchen*.
 3. `> **Kurz auf Deutsch:**`: a German summary of at most 10 lines: the features, how to
    install, the unlock command, the link to *Other versions of the exe*.
 4. `## Install`: numbered steps. Then the file table, the two zips (de / en), the version number
    in the main menu, and updating from an earlier version.
 5. `## Commands: build the exe, unlock the classes`: first the build command, then the
    commands that change `settings.dat`. One `powershell` block for each command, and one
-   sentence before it about what it does. Keep this heading (user, 2026-11-26). Links point to
+   sentence before it about what it does. Keep this heading. Links point to
    its anchor `#commands-build-the-exe-unlock-the-classes`.
 6. `## What the patch does`: one paragraph of at most 4 lines for each feature, with the menu
    path, what the player gets, a link `→ [Page](docs/page.md)`, and one screenshot. No numbers
@@ -137,10 +139,9 @@ bullet links to the GitHub issues.
 - At the top: one sentence about saves, as now.
 - One section `## <version>` for each release, newest first. `make_release.py` needs it.
 - Under the heading, one line `**In short:** …`: the release's main changes in at most two
-  sentences (user, 2026-12-02: the changelog must give an overview). Write it only at the
-  release, when the section is complete. The section of the next release has none during the
-  work (user, 2026-12-02). `make_release.py` copies it to the GitHub release page and refuses
-  without it.
+  sentences, because the changelog must give an overview. Write it only at the release, when
+  the section is complete. The section of the next release has none during the work.
+  `make_release.py` copies it to the GitHub release page and refuses without it.
 - Inside, these subsections in this order, only the ones that have entries:
   `### New`, `### Changed`, `### Fixed`, `### For developers`.
 - One bullet for each change, at most 2 sentences, in player words (3 only when a bullet joins
@@ -148,12 +149,12 @@ bullet links to the GitHub issues.
   `**Computer karts:**`, `**Menu:**`), and keep the bullets of one place together. Link to the
   player page for more.
 - A bullet for a change that implemented or fixed a GitHub issue ends with a link to it, the
-  number as link text, in brackets, before the `→` link (user, 2026-12-02):
+  number as link text, in brackets, before the `→` link:
   `([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))`. Several issues:
   `([#35](…/issues/35), [#22](…/issues/22))`, each with the full URL. Use the full URL, because
   GitHub links a bare `#32` only in issues and comments, not in a file. The commit's
   `Refs #…` line names the issue.
-- At the release (user, 2026-12-02), after writing *In short*: sort the bullets of each
+- At the release, after writing *In short*: sort the bullets of each
   subsection in the order of the *In short* line, the main changes first. Merge bullets that
   are not worth two, for example when several sessions added bullets about the same place.
 - Keep it short: join small changes of one place into one bullet (key handling, button texts,
@@ -161,16 +162,16 @@ bullet links to the GitHub issues.
   changed again within the same release is one bullet with the final state.
 - Put patcher options, `settings.dat` markers and other developer facts only under
   `### For developers`.
-- Keep the sections of 1.8 and older as they are. Old sections stay history. (1.9 to 1.13 were
-  regrouped into this shape on 2026-12-02.)
+- Keep the sections of 1.8 and older as they are: they stay history. The sections from 1.9 on
+  have this shape.
 
 ## The general writing rules, applied to the docs
 
 [../../writing-style.md](../../writing-style.md) holds for every Markdown file of this repository. This
-is what each rule means in the docs. The current docs (up to 1.9) break most of these rules.
-Fix a paragraph when you change it.
+is what each rule means in the docs. Some older paragraphs still break these rules. Fix a
+paragraph when you change it.
 
-| Rule | In the docs | Not like this (current docs) | Like this |
+| Rule | In the docs | Not like this | Like this |
 | --- | --- | --- | --- |
 | Short sentences: at most 20 words for steps, 25 for descriptions | Count the words. Player text: aim for 15. Details and developer pages: 25 at most too. | "The game only limits itself to 200 FPS and runs one physics step per frame whenever a frame is shorter than 1/60 s." | "The game runs at up to 200 FPS. It runs one physics step in each frame." |
 | One idea per sentence | No semicolons, no dashes that join two ideas, no "so" or "which" that start a second idea. | "200 cc is as fast as 150 cc with the siren, 250 cc as fast as one with the power can." | "200 cc is as fast as 150 cc with the siren. 250 cc is as fast as 150 cc with the power can." |
@@ -202,15 +203,13 @@ These rules for the docs come on top:
 - **Screenshots** are in `screenshots/`. From docs/, link them as `../screenshots/…`. A new
   screenshot with a highscore list needs a check for other players' names first.
 - **Never in the docs:** links into `.claude\` (Claude's notes, not for readers), paths of the
-  user's PC, the user's other player names, the machine id of phantom files. One exception
-  (user, 2026-12-01): `docs/building.md` links to `.claude/CONTRIBUTOR-SETUP.md`, the setup for
+  user's PC, the user's other player names, the machine id of phantom files. One exception:
+  `docs/building.md` links to `.claude/CONTRIBUTOR-SETUP.md`, the setup for
   people who clone the repository. That file is for readers, not one of Claude's notes.
 
 ## Where the facts come from
 
-Until the merge into this repository (2026-11-26), a one-file README in the user's private
-repository collected every feature, and a release copied its changes here. Now the facts of a
-release come from:
+The facts of a release come from:
 
 1. The commits since the last release (`git log v<last release>..`, and
    `git diff v<last release> -- tools/patch_200cc.py` for the menus and texts).
