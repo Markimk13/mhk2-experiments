@@ -1,0 +1,5 @@
+#!/bin/sh
+# After each commit on main: build the patched exe and copy it into the game folders that
+# .claude/sandbox/local.json names under "deploy" (does nothing without them). Turn the hooks of
+# this folder on once per clone: git config core.hooksPath .githooks
+py .claude/sandbox/tools/deploy_build.py --hook || true

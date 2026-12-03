@@ -13,6 +13,7 @@ notes; read the ones the task touches. This repository is **public**.
 | `TODO.md` | Technical details of the open points; the points themselves are GitHub issues of this repository (see [Public release](.claude/notes/mhk2-public-release.md)). |
 | `screenshots/` | Pictures used by the README. |
 | `.claude/` | Claude's notes (`notes/`), rules for parts of the project (`rules/`), skills (`skills/`) and the sandbox (`sandbox/`: test tools and fixtures in git; the game copy, disassembly, builds and test results there are ignored by git), see [.claude/README.md](.claude/README.md). |
+| `.githooks/` | Git hooks: `post-commit` copies each build on `main` into the user's games. On once per clone: `py .claude\sandbox\tools\deploy_build.py --install`. |
 | `output/`, `dist/` | Generated (patcher output, release zips); ignored by git. |
 
 No game files are in this repository. `.claude/sandbox/local.json` (ignored by git) names the
@@ -26,7 +27,10 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
 
 - Never change the user's game folders or `mhk2-originals/`: the game folders are real installs
   with real records. Test in the sandbox, `.claude/sandbox/game` (a copy that git ignores;
-  `py .claude\sandbox\tools\setup_sandbox.py` rebuilds it).
+  `py .claude\sandbox\tools\setup_sandbox.py` rebuilds it). One exception the user set up: the
+  post-commit hook (`.githooks/post-commit` -> `.claude/sandbox/tools/deploy_build.py`) copies each new build on `main` into
+  the game folders that `local.json` names under `"deploy"` (exe and `text-20.csv` only). Never
+  run that script or the hook by hand (`git hook run` included); a commit on `main` runs it.
 - Commit and push only when the user says so.
 - A commit that worked on a GitHub issue names it in the message, on its
   own line at the end of the body, before the `Co-Authored-By` line: `Refs #12`. Several

@@ -1,2 +1,4 @@
 # Shell scripts must keep LF: Git Bash does not run them with CRLF (core.autocrlf would add it on checkout)
 *.sh text eol=lf
+# git hooks run under sh: keep LF
+.githooks/* text eol=lf
