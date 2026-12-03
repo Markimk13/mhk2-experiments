@@ -413,7 +413,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - **Platz da!**: per kart RAM_T (race clock when player 1 had the Blaulicht on, car+274h = 2,
   and the centres were within RAM_M 3.5 m) and RAM_ANIM (its animation of the last frame); a kart
   whose animation turns into 16..20 from something else within RAM_S 4 s of its stamp earns it.
-- **Fotofinish** (user, 2026-12-03: "space for one more. maybe one where you overtook the win in
+- **Turbofinish** (named Fotofinish until the user renamed it, 2026-12-04, because the rule asks for the Turbodose, not a close finish; user, 2026-12-03: "space for one more. maybe one where you overtook the win in
   the last second using a power can or so"; name, 3 s and the rule my choice): `st_race` keeps the
   race clock of the last frame with player 1 not first (RT_BEHIND_T, at least 3 karts) and of the
   last frame with car+274h = 7 (RT_CAN_T); a win with both within PHOTO_S 3 s of RT_LAST earns it.

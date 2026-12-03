@@ -339,7 +339,7 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Records.** `phantom_promote` calls `st_record` when it copies a faster time trial run.
 - **One race (1.13).** `st_race` runs in every racing frame of player 1. It sets a flag of the
   race when car + 270h ≥ 0 (a power-up picked up, *Ohne Hilfe*). It sets another one when
-  car + 264h turns 2 while player 1 is last of at least three karts (*Aufholjagd*). For *Fotofinish* it
+  car + 264h turns 2 while player 1 is last of at least three karts (*Aufholjagd*). For *Turbofinish* it
   keeps two race clocks: the last frame with player 1 not first, and the last frame with a
   *Turbodose* on. Both must lie within 3 s of the finish. For *Platz da!* it keeps a race clock
   for each kart: the last touch while player 1's blue light was on (car + 274h = 2). A touch means

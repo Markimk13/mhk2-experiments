@@ -1128,7 +1128,7 @@ assert DBG_GIVEN_T + 4 <= 0x00885500        # UPD_BUF
 RT_LAPS = 0x00885430
 RAM_T = 0x00885440
 RAM_ANIM = RAM_T + 0x20
-# Fotofinish (1.13): the race clock of the last frame in which player 1 was not first, and of the
+# Turbofinish (1.13): the race clock of the last frame in which player 1 was not first, and of the
 # last frame with the Turbodose on. Cleared at a new race (0: never).
 RT_BEHIND_T, RT_CAN_T = RAM_ANIM + 8, RAM_ANIM + 0x0C
 # Geschenkesammler (1.13): the groups of item boxes of player 1's track (a mask of all), those taken in
@@ -1368,7 +1368,7 @@ CRASHES_N = 15                      # Stehaufmännchen: crashes in a race won
 COMEBACK_LAP = 2                    # Aufholjagd: car+264h at the start of the last lap (the race ends at 3)
 RAM_M = 3.5                         # Platz da!: player 1 touches a kart (centres this close) with the Blaulicht on
 RAM_S = 4.0                         # ... and it crashes or is set back within this time
-PHOTO_S = 3.0                       # Fotofinish: behind and with the Turbodose on within this time before the finish
+PHOTO_S = 3.0                       # Turbofinish: behind and with the Turbodose on within this time before the finish
 # Geschenkesammler (user, 2026-12-03: "collect every possible item box in a race (of course it's
 # enough to collect one of each group per lap)"): the item boxes of each track (levelNN - 1: gp+50h,
 # which the race start sets; gp+20h is the menu's position, not the track of a championship race) in
@@ -1760,7 +1760,7 @@ TEXTS = {
                 "ram": ("Platz da!", "Ramme mit dem Blaulicht ein Kart, sodass es einen Unfall baut oder von der Strecke fällt."),
                 "crashes15": ("Stehaufmännchen", "Gewinne ein Rennen in 150 cc bis 250 cc trotz mindestens %d Unfällen."
                               % CRASHES_N),
-                "photo": ("Fotofinish", "Überhole in den letzten %d Sekunden eines Rennens mit der Turbodose zum Sieg."
+                "photo": ("Turbofinish", "Überhole in den letzten %d Sekunden eines Rennens mit der Turbodose zum Sieg."
                           % PHOTO_S)},
         "medals": ("Gold", "Silber", "Bronze"),
         "volumes": ("Lautstärke Musik", "Lautstärke Effekte"),
@@ -1885,7 +1885,7 @@ TEXTS = {
                 "ram": ("Make way!", "Ram a kart with the blue light (Blaulicht) so that it crashes or falls off the track."),
                 "crashes15": ("Never give up", "Win a race in 150 cc to 250 cc in spite of at least %d crashes."
                               % CRASHES_N),
-                "photo": ("Photo finish", "Overtake for the win in the last %d seconds of a race, with a turbo can"
+                "photo": ("Turbo finish", "Overtake for the win in the last %d seconds of a race, with a turbo can"
                           " (Turbodose) on." % PHOTO_S)},
         "medals": ("Gold", "Silver", "Bronze"),
         "volumes": ("Music volume", "Effects volume"),
@@ -8507,7 +8507,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_short("je", "st_finish_comeback")
     st_unlock_id("comeback")
     a.label("st_finish_comeback")
-    for t in (RT_BEHIND_T, RT_CAN_T):                     # Fotofinish: both within PHOTO_S of the end
+    for t in (RT_BEHIND_T, RT_CAN_T):                     # Turbofinish: both within PHOTO_S of the end
         t_mov("eax", t)
         a.raw("85 C0", "test        eax,eax")
         a.jcc_short("je", "st_finish_photo")
@@ -12343,7 +12343,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     for label, value, what in (("st_kmh250", 250 / 3.6, "250 km/h: units/s"),
                                ("ram_m2", RAM_M ** 2, "Platz da!: square of the metres"),
                                ("ram_s", RAM_S, "Platz da!: seconds from the touch"),
-                               ("photo_s", PHOTO_S, "Fotofinish: seconds before the finish")):
+                               ("photo_s", PHOTO_S, "Turbofinish: seconds before the finish")):
         a.label(label)
         a.data(struct.pack("<f", value), "float %g: %s" % (value, what))
     a.label("ach_prog")

@@ -23,7 +23,7 @@ Steps (pictures in <out dir>):
 8. Two-player races (two_players(), 1.13): player 1 counts as in a race of one player; the
    achievements' copies stay equal to the stats; a duel is no race against computer karts.
 9. The achievements of the new list (new_list(), 1.13): Platz da!, Aufholjagd, Stehaufmännchen,
-   Perfektes Rennen and Fotofinish in 150 cc; in step 2 the Turbodose and Phantomjäger, in step 7 the conversion
+   Perfektes Rennen and Turbofinish in 150 cc; in step 2 the Turbodose and Phantomjäger, in step 7 the conversion
    of a 1.12 save and of a save of the 1.13 work.
 10. Geschenkesammler (gift_boxes(), 1.13): item boxes taken by player 1 in every lap, a box taken
    by a computer kart, a lap with a group missing.
@@ -521,7 +521,7 @@ def new_list(exe, out):
         check("last at the start of the last lap: the race's flag", i32(g, P.RT_FLAGS) & P.RT_LASTLAP,
               "flags %X" % i32(g, P.RT_FLAGS))
         g.write(P.RT_N_CRASH, struct.pack("<i", P.CRASHES_N))
-        fire(g, cars[0], P.POWERUP_CAN)                   # second with the can on, then first: Fotofinish
+        fire(g, cars[0], P.POWERUP_CAN)                   # second with the can on, then first: Turbofinish
         t0 = time.time()
         while time.time() - t0 < 0.4:
             g.write(tab, struct.pack("<i", 1))
@@ -534,7 +534,7 @@ def new_list(exe, out):
         time.sleep(2.0)
         flags = i32(g, P.RT_FLAGS)
         keys = ("comeback", "crashes15", "perfect", "photo", "noitems", "kmh250")
-        check("a win in 150 cc: 'Aufholjagd', 'Stehaufmännchen', 'Perfektes Rennen', 'Fotofinish'; no 'Ohne Hilfe', no '250 km/h'",
+        check("a win in 150 cc: 'Aufholjagd', 'Stehaufmännchen', 'Perfektes Rennen', 'Turbofinish'; no 'Ohne Hilfe', no '250 km/h'",
               [has(g, k) for k in keys] == [True, True, not flags & (P.RT_CRASH | P.RT_HIT), True, False, False],
               "flags %X, %s" % (flags, [(k, has(g, k)) for k in keys]))
         g.shot(os.path.join(out, "9_new_list.png"))
