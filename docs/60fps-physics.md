@@ -46,6 +46,10 @@ py tools\patch_200cc.py --physics60 on settings.dat
   at 60 FPS. Two small effects also stay: the computer karts steer only in every second frame,
   and a wheel in the air slows its turning by 0.5 % in each frame.
 - **Tuning class:** switch it on at high frame rates. Much downforce makes the problem stronger.
+- **Use the switch, not a 60 FPS limit.** A frame limiter (for example RivaTuner) can hold the
+  game at 60 FPS. Then strong tuning values like the preset *Formel 1* cause crash sounds in
+  almost every curve. The driver shakes, and the stats count more *Unfälle* (crashes). Let the
+  game run at up to 200 FPS and switch *60-FPS-Fahrphysik* on instead.
 - **Top speed on the pause page.** With the switch off, the pause page shows the top speed at
   200 FPS. That is about 0.77 of the top speed with the switch on. At lower frame rates, the kart
   is faster than this number. At 60 FPS, it is as fast as with the switch on.
@@ -88,5 +92,12 @@ The share is 0.73 to 0.81. The pause page uses 0.77 for every class and tuning v
 the first track, the karts fired 21 to 23 power-ups per minute at 200 FPS, against 12 at
 60 FPS. They hit each other much more often, stood frozen after hits, and the game put them
 back on the track. The patch counts the chance for each second, not for each frame.
+
+**Crash sounds at 60 FPS.** The game compares the change of the kart's speed in one frame with
+a fixed limit. A frame at 60 FPS is 3.3 times longer than at 200 FPS. So the same force in a
+curve gives a 3.3 times larger change. With the strong tuning values of the tuning class, this
+change passes the limit in most curves. In two races on the first track at 60 FPS, the game
+played about 30 crash sounds per minute for the player. In races with the same tuning values
+at 200 FPS, it played 1 to 2. The original classes are slower and cause these sounds rarely.
 
 How the patch does it: [How it works](how-it-works.md#60-fps-physics-switch).
