@@ -13,7 +13,7 @@ issues, PRs, release notes and the README (free account), so the clip must stay 
 - At most ~20 s of settings, and only the most important ones.
 - No track names in the labels ("we all know them").
 - Few race clips (5), each 7-8 s, rather than many short ones.
-- *Verbesserte Gegner* shows an opponent crossing a difficult part. `tools/opp_ahead.py` finds
+- *Verbesserte Gegner* shows an opponent crossing a difficult part. `.claude/sandbox/tools/opp_ahead.py` finds
   opponents ahead of the player in curves and jumps (the 2026-11-26 clip used the Insel bridge).
 - No scene in which a computer kart shows a bug.
 - Menus get one continuous soundtrack: mark every menu scene after the first with `+` in the
@@ -44,7 +44,7 @@ py .claude\sandbox\tools\race_recorder.py --video --audio
 **With OBS.** Run `race_recorder.py` next to the game, so the races can be found in the video.
 Settings → Video: base and output resolution = the game's window size. Right-click the game
 source → Transform → Fit to screen. Otherwise OBS scales a large canvas down and the game ends
-up in a corner (the 2026-11-25 recording had it in 300x224).
+up in a corner.
 
 ## 2. Find the scenes
 
@@ -80,5 +80,5 @@ untracked in the repository and are never committed.
 - **An .mkv without an end** (no duration, players cannot jump): ffmpeg was killed, for example
   when the game closed in fullscreen. A stream copy repairs it without loss. The recorder does it
   by itself after a hard stop; `merge_av.py --fix` repairs an .mkv or .m4a of a killed recorder.
-- **Two recorders at once** wrote one .mkv. A named mutex (`Local\mhk2-race-recorder`) now lets
-  only one run, and a file name that exists gets " (2)".
+- **One recorder at a time.** A named mutex (`Local\mhk2-race-recorder`) stops a second one,
+  and a file name that exists gets " (2)".
