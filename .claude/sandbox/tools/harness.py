@@ -51,7 +51,6 @@ user32.GetClientRect.argtypes = [wt.HWND, ctypes.POINTER(wt.RECT)]
 user32.GetWindowRect.argtypes = [wt.HWND, ctypes.POINTER(wt.RECT)]
 user32.ClientToScreen.argtypes = [wt.HWND, ctypes.POINTER(wt.POINT)]
 user32.GetForegroundWindow.restype = wt.HWND
-user32.SetForegroundWindow.argtypes = [wt.HWND]
 user32.IsWindowVisible.argtypes = [wt.HWND]
 user32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.POINTER(wt.DWORD)]
 user32.GetWindowTextW.argtypes = [wt.HWND, wt.LPWSTR, ctypes.c_int]
@@ -66,13 +65,6 @@ gdi32.BitBlt.argtypes = [wt.HDC, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctype
 gdi32.GetDIBits.argtypes = [wt.HDC, wt.HBITMAP, wt.UINT, wt.UINT, ctypes.c_void_p, ctypes.c_void_p, wt.UINT]
 gdi32.DeleteObject.argtypes = [wt.HGDIOBJ]
 gdi32.DeleteDC.argtypes = [wt.HDC]
-
-SCAN = {"up": (0x48, True), "down": (0x50, True), "left": (0x4B, True), "right": (0x4D, True),
-        "enter": (0x1C, False), "esc": (0x01, False), "space": (0x39, False), "tab": (0x0F, False),
-        "ctrl": (0x1D, False), "shift": (0x2A, False), "alt": (0x38, False), "back": (0x0E, False),
-        "f1": (0x3B, False), "f2": (0x3C, False), "f3": (0x3D, False), "f4": (0x3E, False),
-        "a": (0x1E, False), "s": (0x1F, False), "d": (0x20, False), "w": (0x11, False),
-        "x": (0x2D, False), "y": (0x15, False), "z": (0x2C, False), "m": (0x32, False), "p": (0x19, False)}
 
 
 def get_pid():
@@ -190,58 +182,6 @@ def shot(path, maxw=1000):
             o += 3
     write_png(path, ow, oh, bytes(out))
     print(f"saved {path} {ow}x{oh} (window client {w}x{h})")
-
-
-class KEYBDINPUT(ctypes.Structure):
-    _fields_ = [("wVk", wt.WORD), ("wScan", wt.WORD), ("dwFlags", wt.DWORD), ("time", wt.DWORD),
-                ("dwExtraInfo", ctypes.POINTER(ctypes.c_ulong))]
-
-
-class MOUSEINPUT(ctypes.Structure):
-    _fields_ = [("dx", wt.LONG), ("dy", wt.LONG), ("mouseData", wt.DWORD), ("dwFlags", wt.DWORD),
-                ("time", wt.DWORD), ("dwExtraInfo", ctypes.POINTER(ctypes.c_ulong))]
-
-
-class _U(ctypes.Union):
-    _fields_ = [("ki", KEYBDINPUT), ("mi", MOUSEINPUT)]
-
-
-class INPUT(ctypes.Structure):
-    _fields_ = [("type", wt.DWORD), ("u", _U)]
-
-
-def send_scan(code, ext, up):
-    flags = 0x0008 | (0x0001 if ext else 0) | (0x0002 if up else 0)
-    inp = INPUT(1, _U(ki=KEYBDINPUT(0, code, flags, 0, None)))
-    user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(INPUT))
-
-
-def focus(hwnd):
-    if user32.GetForegroundWindow() == hwnd:
-        return True
-    # a synthetic ALT tap lifts the foreground lock for SetForegroundWindow
-    send_scan(0x38, False, False)
-    send_scan(0x38, False, True)
-    user32.ShowWindow(hwnd, 9)
-    user32.SetForegroundWindow(hwnd)
-    time.sleep(0.4)
-    return user32.GetForegroundWindow() == hwnd
-
-
-def keys(seq, hold=0.08, gap=0.35):
-    hwnd = main_window()
-    for k in seq:
-        if k.startswith("w:"):
-            time.sleep(float(k[2:]))
-            continue
-        if not focus(hwnd):
-            raise SystemExit("game window is not in the foreground - not sending keys")
-        code, ext = SCAN[k]
-        send_scan(code, ext, False)
-        time.sleep(hold)
-        send_scan(code, ext, True)
-        time.sleep(gap)
-    print("sent", " ".join(seq))
 
 
 def read(h, addr, n):

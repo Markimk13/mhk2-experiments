@@ -2,11 +2,12 @@
 
 usage: prep_fps.py <original exe> <gamedir> <settings source> [fps ...]
 
-Creates in <gamedir>:
-  win_stock.exe      stock timing (frame >= 5 ms, i.e. up to 200 FPS; physics step = frame time)
-  win_capNN.exe      frame loop waits for >= 1/NN s (what an external NN FPS limiter does)
-  win_physNN.exe     frames stay at up to 200 FPS, but the physics accumulates time and
+Creates in <gamedir> unattended builds (no keyboard, no focus; driven by drive.py and the like):
+  auto_stock.exe     stock timing (frame >= 5 ms, i.e. up to 200 FPS; physics step = frame time)
+  auto_capNN.exe     frame loop waits for >= 1/NN s (what an external NN FPS limiter does)
+  auto_physNN.exe    frames stay at up to 200 FPS, but the physics accumulates time and
                      only steps once >= 1/NN s have passed
+  auto_fix*.exe      the same with the suspension fix (the 60 FPS physics switch)
 plus a muted 640x480 settings.dat.
 """
 import os
@@ -218,20 +219,14 @@ def main():
     rates = [int(x) for x in sys.argv[4:]] or [60]
     orig = open(exe, "rb").read()
     assert len(orig) == 0x224000, "need the original exe"
-    open(os.path.join(game, "win_stock.exe"), "wb").write(build(orig, None, 0.005))
-    open(os.path.join(game, "win_fix.exe"), "wb").write(build(orig, None, 0.005, fix=True))
-    # unattended variants (no keyboard, no focus): stock 200 FPS, capped, and with the suspension fix
+    # stock 200 FPS, capped, physics-capped, and with the suspension fix
     open(os.path.join(game, "auto_stock.exe"), "wb").write(build(orig, None, 0.005, auto=True))
     open(os.path.join(game, "auto_fix.exe"), "wb").write(build(orig, None, 0.005, fix=True, auto=True))
     for fps in rates:
         step = 1.0 / fps - 1e-5
         open(os.path.join(game, f"auto_cap{fps}.exe"), "wb").write(build(orig, "frame", step, auto=True))
         open(os.path.join(game, f"auto_fixcap{fps}.exe"), "wb").write(build(orig, "frame", step, fix=True, auto=True))
-    for fps in rates:
-        step = 1.0 / fps - 1e-5
-        open(os.path.join(game, f"win_cap{fps}.exe"), "wb").write(build(orig, "frame", step))
-        open(os.path.join(game, f"win_phys{fps}.exe"), "wb").write(build(orig, "physics", step))
-        open(os.path.join(game, f"win_fixcap{fps}.exe"), "wb").write(build(orig, "frame", step, fix=True))
+        open(os.path.join(game, f"auto_phys{fps}.exe"), "wb").write(build(orig, "physics", step, auto=True))
     print("built stock +", rates)
     s = bytearray(open(settings, "rb").read())
     struct.pack_into("<ii", s, 4, 0, 0)        # music / sfx volume
