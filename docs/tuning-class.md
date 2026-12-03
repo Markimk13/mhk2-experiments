@@ -255,7 +255,7 @@ defaults. Badness 1 is a race where the karts were clearly stuck, put back or in
 The class copies, *Federgewicht* and *Schnecke* have 0 and 0.
 
 **Top speed.** The characters differ in weight and gearing. With the defaults: Moorhuhn and
-Lesshuhn 220 km/h, Moorfrosch 203, Pumpkin 211, Snowman 218, Turtle 193, Hank 214. The formula
+Lesshuhn 220 km/h, Moorfrosch 203, Pumpkin 211, Schneemann 218, Kröt 193, Hank 214. The formula
 comes from about 420 runs on an endless straight: the kart jumped back 39 units each time it
 reached the end of the start straight of *Ägypten*. The runs had values from all rows and all
 seven characters. Half of the runs are within 1.8 % of the line, 9 in 10 within 7 %, every

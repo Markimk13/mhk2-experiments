@@ -45,7 +45,7 @@ import pause_look as PL
 
 MENU_INJ = 0x00884F10          # one-shot back, select, left, right (test builds)
 TRACKS = ("Moorhuhn X", "Winter", "Insel", "Ägypten", "Fabrik", "Bergwerk", "Burg", "Sumpf")
-CHARS = ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Kürbis", "Schneemann", "Schildkröte", "Hank")
+CHARS = ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank")
 CH_FIELDS = (("class", 0x10), ("mode", 0x1C), ("track", 0x20), ("phys", 0x4C), ("char", 0x58))
 results = []
 

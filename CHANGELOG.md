@@ -48,6 +48,12 @@ versions stay.
   lower half hid it.
 - **Duel:** the pause page no longer shows the values of *Gegner* (opponents). A duel has no
   computer karts.
+- **Challenges:** the line *Fahrer* (driver) uses the game's names of the characters: *Pumpkin*
+  and *Kröt*, not *Kürbis* and *Schildkröte*. The English texts say *Kröt*, not *Turtle*.
+- **English texts:** the achievements *Formula 1* and *Pace 200 %* use the names of the preset
+  and the row, not *Formel 1* and *Tempo 200 %*.
+- **Achievements:** the German texts write *Du*, *Dich*, *Dir* and *Dein* with a capital letter,
+  like the game and the rest of the patch.
 
 ### For developers
 
