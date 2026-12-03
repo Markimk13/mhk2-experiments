@@ -1,8 +1,6 @@
 ---
 name: mhk2-public-release
 description: this public repo (Markimk13/mhk2-experiments) – how the project became public, what never goes in, the release zips, English texts, the game paths in local.json, version numbers, docs, issues
-metadata:
-  type: project
 ---
 
 On 2026-11-19 the user decided to share the patch on a Moorhuhn Discord server, as ready-patched

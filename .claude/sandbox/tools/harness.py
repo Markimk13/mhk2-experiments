@@ -1,10 +1,8 @@
-"""Test harness for driving the sandboxed game: start / shot / keys / mem / stop.
+"""Test harness for driving the sandboxed game: start / shot / mem / stop.
 
     harness.py start <exe> [args...]      launch (cwd = exe dir), remember pid
     harness.py wait <seconds>
     harness.py shot <out.png> [maxwidth]  screenshot of the game window's client area
-    harness.py keys <k> [k...]            scancode key taps into the game window (e.g. down enter esc; "w:0.3" = wait)
-    harness.py hold <key> <seconds>       hold a key
     harness.py mem                        dump interesting GameParameters fields
     harness.py peek <hexaddr> <count>     read dwords
     harness.py poke <hexaddr> <hexvalue>  write a dword
@@ -306,19 +304,6 @@ def main():
         print("foreground:", user32.GetForegroundWindow())
     elif cmd == "shot":
         shot(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 1000)
-    elif cmd == "keys":
-        keys(sys.argv[2:])
-    elif cmd == "hold":
-        hwnd = main_window()
-        if not focus(hwnd):
-            raise SystemExit("game window is not in the foreground")
-        ks = sys.argv[2].split("+")
-        for k in ks:
-            send_scan(*SCAN[k], False)
-        time.sleep(float(sys.argv[3]))
-        for k in ks:
-            send_scan(*SCAN[k], True)
-        print("held", sys.argv[2], sys.argv[3])
     elif cmd == "mem":
         mem()
     elif cmd == "peek":

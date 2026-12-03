@@ -6,7 +6,7 @@
 > - The physics does take a `1/60` reference: `RwPhysics::Update` (0x469060) runs
 >   `round(dt * 60)` sub-steps (at least one), so frames longer than 1/60 s are subdivided and
 >   shorter ones step with the short `dt`. That is the root of the 200 FPS behaviour, see
->   [mhk2-fps-physics-root-cause.md](../memory/mhk2-fps-physics-root-cause.md).
+>   [mhk2-fps-physics-root-cause.md](mhk2-fps-physics-root-cause.md).
 > - The game files are not in this repository; the sandbox reads them from the paths in
 >   `.claude/sandbox/local.json` (see `.claude/sandbox/tools/paths.py`).
 

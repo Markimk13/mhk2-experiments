@@ -1,8 +1,6 @@
 ---
 name: mhk2-menu-extras
 description: "Main menu and runtime-memory extras of patch 1.12: the update check (thread, WinINet, GitHub API, button, switch, test builds without it), the free runtime memory of the _rwdseg page and who uses which part, how tests fake a newer release and stub ShellExecuteA; the plan for saved challenges and for stats / achievements with an in-race popup (user, 2026-11-30)"
-metadata:
-  type: project
 ---
 
 ## Update check (user, 2026-11-30; built as the first of three 1.12 features)

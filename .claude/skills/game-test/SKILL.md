@@ -1,0 +1,100 @@
+---
+name: game-test
+description: Run the real game for a live check of the patch, unattended and without disturbing the user's desktop: rebuild the sandbox, run all checks or a part with jobs.py, start single test games through gameslot.spawn, stop them safely. Use whenever a change to the patcher needs a check in the game, or the user asks for a test run.
+---
+
+# Testing in the game
+
+The user works on this PC while tests run. A test game may not take the keyboard focus, send
+keys or move the mouse. The test builds make that possible: they run in a window, never take
+the foreground and take their inputs from memory. How they do it, with the addresses:
+[mhk2-windowed-test-recipe](../../notes/mhk2-windowed-test-recipe.md).
+
+## 1. Build and set up
+
+```powershell
+py .claude\sandbox\tools\setup_sandbox.py
+```
+
+This builds `output\` with the patcher, the test builds and the game folder `game\`. Run it
+again whenever the patcher changed; `--no-disasm` skips the disassembly. Before an exe with new
+patcher code is used, run the skill [patch-check](../patch-check/SKILL.md).
+
+## 2. Run the checks
+
+`jobs.py` runs the checks as small jobs, three at a time, each in its own game folder. A job is
+one classtest or ghosttest scenario, one race set or one straight run. Each worker takes the
+longest job left, using the times of earlier runs (`runs\jobtimes.json`).
+
+```powershell
+py .claude\sandbox\tools\jobs.py <name>
+```
+
+That runs everything: test builds from `output\`, then 62 jobs, in about 16 minutes. Results go
+to `runs\<name>`: `summary.txt`, `progress.log`, one log per job in `jobs\`, and the joined logs
+(`classtest.log`, `ghosttest.log`, `corners.log`, `singles.log`, `tune.log`, `classes.log`,
+`lift.log`, `ai.log`). After a change, run only the part it touches:
+
+```powershell
+py .claude\sandbox\tools\jobs.py <name> classtest --no-setup
+```
+
+Selectors are groups (`classtest`, `ghosttest`, `races` = `corners` + `singles`, `straight` =
+`tune` + `classes` + `lift` + `ai`), single jobs (`classtest:tt250`) or prefixes
+(`classtest:tune`). `jobs.py --list [selector ...]` shows the jobs and the expected time.
+`--no-setup` skips the test builds when `output\` has not changed. A long run goes into the
+background.
+
+The scripts also run on their own, one game at a time:
+
+```powershell
+py .claude\sandbox\tools\classtest.py tuning tunemouse tuneown ownmouse tunekart tttune menu tt250 tt200 champ oldsave browser
+```
+
+```powershell
+py .claude\sandbox\tools\ghosttest.py main cc200 options
+```
+
+`ghosttest.py` also has `stock version cliname import`. Every scenario first puts the fixtures
+back into its game folder, so the scenarios do not depend on each other.
+
+## Rules for every test game
+
+`gameslot.spawn` starts every test game (`optest.launch` and `optest.start` call it). Never
+start a game exe another way. It keeps these rules:
+
+- One game per game folder, because a game writes `settings.dat`, `log.txt` and
+  `data\Phantom` there. A test claims its folder with a lock file (`.claim.lock`) that Windows
+  frees when the test process ends. `ghosttest.py` and `classtest.py` take the first free one
+  of `game`, `game2`, `game3` (`MHK2_GAME=game2` picks one).
+- Nothing starts while the user's real game runs.
+- At most `MHK2_MAX_GAMES` test games (default 3) on the whole PC, all sandboxes and worktrees
+  together.
+- A build that still has the single-instance lock (an old build, the original exe) runs alone,
+  after 40 s without any game.
+- One start at a time on the whole PC, until the game reaches its menu.
+
+`py .claude\sandbox\tools\gameslot.py` lists the running games. The pid of a started game is in
+`<game folder>\game.pid`. `parallel_check.py` checks all of these rules with two live games.
+
+Also:
+
+- Test games run with volume 0. Never play sound on the user's speakers.
+- Take pictures with `optest.shot` (BitBlt). It works while the window is covered. PrintWindow
+  stalls the game's frame loop.
+- The game writes `settings.dat` when a race starts, so whatever a test wrote into
+  GameParameters stays for the next run. Scenarios call `ghosttest.restore()` first, and a
+  script that sets a switch sets it on every run, on or off.
+- `focusguard.py` logs into `focusguard.log` whenever a test game had the foreground. An empty
+  log means the game never had it. `MHK2_WINDOW_FRONT=1` keeps the test windows in front, to
+  watch a test.
+- Never change Windows Defender settings, add exclusions or restore quarantined files: that is
+  the user's decision. No helper may allocate memory in the game or start a remote thread
+  (`VirtualAllocEx`, `CreateRemoteThread`): Defender flags it, and the command slot does the job.
+
+## Stopping
+
+Stop only processes you started. A background shell script that is stopped from outside can
+leave its `sh.exe` running, which then starts the next test game. Give a batch a stop file it
+checks between runs (`touch <out dir>/stop`), or stop the `sh.exe` processes first, then the
+Python and game processes they started.

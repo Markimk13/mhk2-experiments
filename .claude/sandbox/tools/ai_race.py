@@ -17,7 +17,7 @@ settings.dat of the one before.
 --stop-above ends the recording one second after any kart got faster than V (a kart whose
 speed runs away numerically; saves the rest of the race time).
 --ai-flat sets every throttle factor of the computer karts' table (singleton at [0x5E852C], see
-.claude/memory/mhk2-computer-kart-ai.md) to F: base, ahead and behind factors of all three classes and
+.claude/notes/mhk2-computer-kart-ai.md) to F: base, ahead and behind factors of all three classes and
 every kart's strength. 1.0 = full throttle for all, no rubber band.
 --ai-look F multiplies the computer karts' look-ahead (controller +ACh / +B0h = 200 / F),
 --ai-corner F their corner speed constant (+B4h = 250000 * F; the speed goes with its root),

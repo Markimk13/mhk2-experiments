@@ -141,7 +141,7 @@ ROW_GRAVITY, ROW_OPP = 8, 9     # rows of the pages "Welt" and "Gegner"
 # "Gegner" (patch 1.10: a page of its own behind the championship page, for every class; in 1.9 a
 # page of the tuning class, and "Tempo" a value of its presets) has two rows. "Tempo" is the ninth
 # value. The second row (patch 1.10): how many of the six computer karts drive the learned
-# way (the geometric driver's tables, see GEO_DRIVER and .claude/memory/mhk2-computer-kart-ai.md);
+# way (the geometric driver's tables, see GEO_DRIVER and .claude/notes/mhk2-computer-kart-ai.md);
 # kart numbers 1..N do. Its dword follows the nine values, its line follows the nine in the rows
 # table. Neither is a value of a preset, and "Am Limit" counts neither.
 ROW_NEW = 10
@@ -149,7 +149,7 @@ NEW_ROW = (0, 6, 1, 0)          # (minimum, maximum, step, default)
 OPP_STANDARD = TUNE_ROWS[ROW_OPP - 1][0]
 assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDARD   # geo_driver.asm (TEMPOSTD), imm8
 # Computer karts: the game holds them back (throttle cap per class, rubber band, random strength
-# per kart; see .claude/memory/mhk2-computer-kart-ai.md); 200 cc, 250 cc and the tuning class use
+# per kart; see .claude/notes/mhk2-computer-kart-ai.md); 200 cc, 250 cc and the tuning class use
 # the 150 cc row. Their throttle t becomes t + (1 - t) * g: g = 0 is the game's handicap, 1 is
 # full throttle all the time, as the player has. g is "Tempo" of the page "Gegner" (percent), in
 # every class (patch 1.10; in 1.9 only the tuning class had it). "Standard" there is the class's
@@ -167,7 +167,7 @@ OPP_CLASS_TEMPO = (0, 0, 0) + tuple(int(round(100 * g)) for g in AI_CATCHUP) + (
 # the same at any frame rate (measured at 200 FPS before: 21 to 23 uses per minute against 12, and
 # far more karts standing frozen after a hit).
 AI_ITEM_UPDATES = 800           # the game's number, meant for 60 updates per second
-# value number -> offsets in the Car object that it scales (see .claude/memory/mhk2-kart-parameters.md)
+# value number -> offsets in the Car object that it scales (see .claude/notes/mhk2-kart-parameters.md)
 TUNE_APPLY = ((2, 0xB8), (2, 0xBC),                              # lateral friction front / rear
               (2, 0xC0), (2, 0xC4), (2, 0xC8), (2, 0xCC),        # roll friction (driving direction), rolling and locked
               (3, 0x60),                                         # mass
@@ -245,7 +245,7 @@ SUB_PAGES = ((PAGE_KART, 1, KART_ROWS + 1), (PAGE_WORLD, ROW_GRAVITY, ROW_GRAVIT
 # are far from the defaults in a way that makes the race harder, and that the game still handles
 # (patch 1.9; from 1.7 to 1.8 there were yellow warnings for three bad combinations instead).
 # Near the defaults, and past what works, the line stays empty. Found in races with computer
-# karts over many value sets (.claude/memory/mhk2-tuning-class.md, "Am Limit").
+# karts over many value sets (.claude/notes/mhk2-tuning-class.md, "Am Limit").
 # Each value v of row k is turned into x = log2 of its distance from the default (Anpressdruck
 # shifted by 25, so 0 % has a logarithm). Up to 1.9 "Tempo" of "Gegner" counted too (a ninth row
 # and a channel "opp" times "power"); since 1.10 it is no value of the tuning class. A row gives every channel the points

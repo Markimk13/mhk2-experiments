@@ -7,7 +7,7 @@ Thrust per unit of torque in top gear C = 16.15 units/s2, resistance 2.81 * (v /
 traction limit 22.2 units/s2 (the launch acceleration measured in every class), gears
 1.0 / 1.0 / 0.75 / 0.5 with a change at 4000 rpm, engine speed 143.27 * v * (gear / 0.5) / s.
 The pull factor multiplies thrust and traction limit, like the game's power-ups do.
-Fitted to runs of 2026-11-18; see .claude/memory/mhk2-powerups-and-class-factors.md.
+Fitted to runs of 2026-11-18; see .claude/notes/mhk2-powerups-and-class-factors.md.
 """
 import sys
 

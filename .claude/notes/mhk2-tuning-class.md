@@ -1,8 +1,6 @@
 ---
 name: mhk2-tuning-class
 description: "The tuning class of the Moorhuhn Kart 2 patch (class 5, patch 1.4; presets in 1.5 and 1.6; pages Kart / Welt and gravity in 1.7; values line in 1.8; unlock, page Gegner, groups, explanations, the Am Limit line and six new preset values in 1.9): its nine values and what each one does (measured), why much downforce blew the physics up and the three rules against it, races at the limits at 60 and 200 FPS, how to test it, and the presets: the Vorlage row (step 1) and the page of own presets with renaming (step 2)"
-metadata:
-  type: project
 ---
 
 State of the *Gegner* values since the 1.10 work of 2026-11-24: they are no part of the tuning class any more, see "Gegner left the tuning class" below; what follows about a ninth value of the presets, the page *Gegner* behind the tuning page and *Tempo* in the *Am Limit* line describes 1.9.

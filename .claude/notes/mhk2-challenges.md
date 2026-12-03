@@ -1,8 +1,6 @@
 ---
 name: mhk2-challenges
 description: "Challenges (issue #35, built 2026-11-27): the menu page, the draw, the daily best and phantom, the settings swap and its traps; the idea of async challenges (a seed gives a ~20 s stretch of a track, tuning values and character; players send each other the seed and their phantom; a daily seed from the date) and what the exe offers for it (a moved start tested, works without exe change): where the race-start grid is placed, how a finish on path progress could replace the lap count, why segment phantoms need no change; tools datpack.py and startpos_test.py"
-metadata:
-  type: project
 ---
 
 ## The idea (user, 2026-11-26/27; GitHub issue #35 "Daily challenge")

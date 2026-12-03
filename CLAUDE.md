@@ -10,9 +10,9 @@ notes; read the ones the task touches. This repository is **public**.
 | `tools/patch_200cc.py` | The patcher. Builds a patched `MHK2-XXL.exe` and `text-20.csv` from the original exe, with every feature of the patch (the list: `README.md`). Pure Python, no dependencies. |
 | `tools/make_release.py` | Builds the release zips (German and English texts) into `dist/`. |
 | `README.md`, `docs/`, `CHANGELOG.md` | Documentation of the patch: `README.md` is the overview, `docs/` the details for players and developers, `CHANGELOG.md` one section per release. Structure and style: skill [public-docs](.claude/skills/public-docs/SKILL.md). |
-| `TODO.md` | Technical details of the open points; the points themselves are GitHub issues of this repository (see [Public release](.claude/memory/mhk2-public-release.md)). |
+| `TODO.md` | Technical details of the open points; the points themselves are GitHub issues of this repository (see [Public release](.claude/notes/mhk2-public-release.md)). |
 | `screenshots/` | Pictures used by the README. |
-| `.claude/` | Claude's notes (`memory/`, `notes/`) and the sandbox (`sandbox/`: test tools and fixtures in git; the game copy, disassembly, builds and test results there are ignored by git), see [.claude/README.md](.claude/README.md). |
+| `.claude/` | Claude's notes (`notes/`), rules for parts of the project (`rules/`), skills (`skills/`) and the sandbox (`sandbox/`: test tools and fixtures in git; the game copy, disassembly, builds and test results there are ignored by git), see [.claude/README.md](.claude/README.md). |
 | `output/`, `dist/` | Generated (patcher output, release zips); ignored by git. |
 
 No game files are in this repository. `.claude/sandbox/local.json` (ignored by git) names the
@@ -48,24 +48,15 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
 - Public repository: never commit game files (exe, `.dat`, extracted texts, disassembly), the
   user's records or phantoms, absolute paths with the user's name, or other personal data. The
   only game-derived files in git are the test fixtures (the game's original phantoms and a
-  save). Check screenshots for player names. See [Public release](.claude/memory/mhk2-public-release.md).
+  save). Check screenshots for player names. See [Public release](.claude/notes/mhk2-public-release.md).
 - The user works on this PC while tests run. A test may not take the keyboard focus, send keys
   or move the mouse. Start test games only through the sandbox tools (`gameslot.spawn`): up to
   three test games at once, each in its own game folder, never while the user's real game runs.
-  Stop only processes you started.
+  Stop only processes you started. How: skill [game-test](.claude/skills/game-test/SKILL.md).
 - The game is the German version: texts are German, text files are cp1252.
-- Patcher conventions: every patch site checks the original bytes; new code is position
-  independent and may not overlap a relocation; every new instruction is compared with
-  dumpbin's disassembly before the exe is used (how: [.claude/README.md](.claude/README.md)).
-- Menu layout: text keeps clear
-  space to lines, buttons and other text, about as much as the game's own pages (≥ 20 units of
-  800 x 600 between a text and a line, buttons evenly spaced). A label's y is its top, and a text
-  with `<br>` grows downward. Check every changed page on a screenshot of a test build before
-  showing it, in each state that changes the height (one or two lines, German and English).
-  A button with `<scale>` needs `<marker>` tags around its text, or the menu draws its » « at
-  full size and far out. Numbers: [Menu extras](.claude/memory/mhk2-menu-extras.md), "Spacing",
-  "The <marker> tag".
-- Knowledge about this project belongs in `.claude/memory/` (plus a line below), not only in
+- Patcher conventions and the menu layout: [.claude/rules/patcher.md](.claude/rules/patcher.md),
+  loaded when a session works on the patcher.
+- Knowledge about this project belongs in `.claude/notes/` (plus a line below), not in
   Claude's private memory, and reusable helper scripts in `.claude/sandbox/tools/`. Working
   files (builds to check, test results, pictures) go into `.claude/sandbox/` too, not into a
   temp folder; what can be rebuilt is ignored by git.
@@ -77,20 +68,19 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
 
 ## Notes
 
-- [User context](.claude/memory/mhk2-user-context.md) – who the user is in this project: author of mhk2_manager, serious time trial player; new features go into the patch, never into the manager.
-- [Unattended test recipe](.claude/memory/mhk2-windowed-test-recipe.md) – how to run the real game in a window without keyboard, focus or mouse, and the addresses that makes possible.
-- [FPS physics root cause](.claude/memory/mhk2-fps-physics-root-cause.md) – why the game drives differently at 200 FPS (suspension stiffness follows the physics step) and how the switch fixes it.
-- [Phantom karts and the manager](.claude/memory/mhk2-phantom-and-manager-internals.md) – phantom file format, how the game loads, blocks and imports ghosts, mhk2_manager's file formats and checksum, hook addresses.
-- [Power-ups and class factors](.claude/memory/mhk2-powerups-and-class-factors.md) – how the siren and the power can work, measured top speeds, class factors that match them, the single-instance lock and how test builds skip it.
-- [Kart parameters](.claude/memory/mhk2-kart-parameters.md) – the values in karts.txt and where they sit in the Car object, how the characters differ, what a class changes, the downforce and drag code, measured standing starts.
-- [Engine classes](.claude/memory/mhk2-engine-classes.md) – every place in the exe that depends on the number of classes, the slots and text ids the added classes use, the unlock chain (the tuning class after Meisterschaft 2 in 250 cc), the switch *Alles freigeschaltet* (1.10), how to test it.
-- [Tuning class](.claude/memory/mhk2-tuning-class.md) – the sixth class: its values and pages, the rules against downforce blow-ups, presets and own slots, the 1.6 → 1.7 save conversion, the *Am Limit* and *Top speed* fits; *Gegner* left the class in 1.10.
-- [Computer kart AI](.claude/memory/mhk2-computer-kart-ai.md) – how the opponents are held back (throttle cap, random strength, rubber band), the 200 cc / 250 cc catch-up, the learned driver of *Verbesserte Gegner* (1.10), the top speed above 100 % (#15).
-- [Tracks and championships](.claude/memory/mhk2-tracks-and-championships.md) – tracks and championships from text ids, the track files and the archive format, lap counting (#34), the Insel bridges and hard hits (#32, `hide_faces.asm`, `hit_tris.py`), the plan for an own track.
-- [Challenges](.claude/memory/mhk2-challenges.md) – the challenges of issue #35: the stretch race, the draw and its Python mirror, the settings swap, the daily phantom, the medals and their tools, the draw versions, tests.
-- [Menu extras](.claude/memory/mhk2-menu-extras.md) – the update check, stats and achievements (1.12; the 1.13 list of 35), power-up hits, two-column pages, button clicks, the free runtime memory at 0x885000, the 2P audit, the debug display (`--debug-hud`).
-- [Public release](.claude/memory/mhk2-public-release.md) – how the project became public (2026-11-22 to 2026-11-26), what never goes in, the game paths in `local.json`, the fixtures, the release zips (German / English texts), privacy checks before a commit.
-- [Showcase video](.claude/memory/mhk2-showcase-video.md) – the ~1 min clip of the patch: filming with `race_recorder.py --video` (game window via ffmpeg, fullscreen too, races synced; `--audio`: the game's sound only, separate .m4a), OBS settings (the 2026-11-25 recording had the game in a 300x224 corner), scene times from the race recorder (`video_scenes.py`), cutting with `cut_video.py` (deterministic, under GitHub's 10 MB).
-- [Notes live in the repo](.claude/memory/mhk2-notes-live-in-repo.md) – why this folder exists and how to keep it current.
+- [User context](.claude/notes/mhk2-user-context.md) – who the user is in this project: author of mhk2_manager, serious time trial player; new features go into the patch, never into the manager.
+- [Unattended test recipe](.claude/notes/mhk2-windowed-test-recipe.md) – how to run the real game in a window without keyboard, focus or mouse, and the addresses that makes possible.
+- [FPS physics root cause](.claude/notes/mhk2-fps-physics-root-cause.md) – why the game drives differently at 200 FPS (suspension stiffness follows the physics step) and how the switch fixes it.
+- [Phantom karts and the manager](.claude/notes/mhk2-phantom-and-manager-internals.md) – phantom file format, how the game loads, blocks and imports ghosts, mhk2_manager's file formats and checksum, hook addresses.
+- [Power-ups and class factors](.claude/notes/mhk2-powerups-and-class-factors.md) – how the siren and the power can work, measured top speeds, class factors that match them, the single-instance lock and how test builds skip it.
+- [Kart parameters](.claude/notes/mhk2-kart-parameters.md) – the values in karts.txt and where they sit in the Car object, how the characters differ, what a class changes, the downforce and drag code, measured standing starts.
+- [Engine classes](.claude/notes/mhk2-engine-classes.md) – every place in the exe that depends on the number of classes, the slots and text ids the added classes use, the unlock chain (the tuning class after Meisterschaft 2 in 250 cc), the switch *Alles freigeschaltet* (1.10), how to test it.
+- [Tuning class](.claude/notes/mhk2-tuning-class.md) – the sixth class: its values and pages, the rules against downforce blow-ups, presets and own slots, the 1.6 → 1.7 save conversion, the *Am Limit* and *Top speed* fits; *Gegner* left the class in 1.10.
+- [Computer kart AI](.claude/notes/mhk2-computer-kart-ai.md) – how the opponents are held back (throttle cap, random strength, rubber band), the 200 cc / 250 cc catch-up, the learned driver of *Verbesserte Gegner* (1.10), the top speed above 100 % (#15).
+- [Tracks and championships](.claude/notes/mhk2-tracks-and-championships.md) – tracks and championships from text ids, the track files and the archive format, lap counting (#34), the Insel bridges and hard hits (#32, `hide_faces.asm`, `hit_tris.py`), the plan for an own track.
+- [Challenges](.claude/notes/mhk2-challenges.md) – the challenges of issue #35: the stretch race, the draw and its Python mirror, the settings swap, the daily phantom, the medals and their tools, the draw versions, tests.
+- [Menu extras](.claude/notes/mhk2-menu-extras.md) – the update check, stats and achievements (1.12; the 1.13 list of 35), power-up hits, two-column pages, button clicks, the free runtime memory at 0x885000, the 2P audit, the debug display (`--debug-hud`).
+- [Public release](.claude/notes/mhk2-public-release.md) – how the project became public (2026-11-22 to 2026-11-26), what never goes in, the game paths in `local.json`, the fixtures, the release zips (German / English texts), privacy checks before a commit.
+- [Notes live in the repo](.claude/notes/mhk2-notes-live-in-repo.md) – why this folder exists and how to keep it current.
 - [Exe physics constants](.claude/notes/exe-physics-constants.md) – gravity, time step and frame limit traced from the exe (older note, with corrections).
 - [Sandbox and working tools](.claude/README.md) – what is in `.claude/sandbox/`, how to rebuild it, the scripts, how to check new patcher code.

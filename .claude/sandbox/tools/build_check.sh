@@ -1,6 +1,6 @@
 #!/bin/sh
 # Build the patched exe into .claude/sandbox/builds/<name> and compare the new code with
-# dumpbin's disassembly (the check of "Checking new patcher code" in .claude/README.md).
+# dumpbin's disassembly (the skill .claude/skills/patch-check).
 # usage (Git Bash, from the repository): sh .claude/sandbox/tools/build_check.sh [name]
 # dumpbin exits with 157 when Git Bash starts it directly, so PowerShell runs it.
 set -e

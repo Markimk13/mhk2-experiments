@@ -1,8 +1,6 @@
 ---
 name: mhk2-tracks-and-championships
 description: "How MHK2 finds its tracks and championships (both come from text ids, not fixed counts), what limits a 9th track, how the track files fit together, and why a reversed track needs no 3D work; how the game counts laps (start box plus path progress wrap; a missed start box stops the lap count for the rest of the race in the original game; 1.11 counts the next lap instead); plan for a first own track (still a TODO)"
-metadata:
-  type: project
 ---
 
 Traced from the disassembly on 2026-11-19 (user asked whether new tracks and championships are possible). Nothing built or tested in the game yet; the user wants it kept as a TODO. First step the user wants: a new track, from scratch or as a changed copy of an existing one (e.g. reversed). The user could not get a RenderWare SDK running in a VM and does no graphics design, so the first track should need neither.

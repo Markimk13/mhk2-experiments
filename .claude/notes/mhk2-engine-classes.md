@@ -1,8 +1,6 @@
 ---
 name: mhk2-engine-classes
 description: "How the added classes (200 cc, 250 cc, the tuning class) are wired into Moorhuhn Kart 2 (MHK2-XXL.exe V1.0): every place that depends on the number of classes, the table slots and text ids they use, the unlock chain, the tuning page, and how to test it unattended"
-metadata:
-  type: project
 ---
 
 State: patch 1.9, built on 2026-11-22 (1.5 added the Vorlage row of the tuning page, 1.6 the page of own presets, 1.7 the pages Kart / Welt and the gravity, 1.8 the values line on the tuning page, 1.9 the unlock of the tuning class, faster computer karts in 200 / 250 cc and the page Gegner) (`tools/patch_200cc.py`). User on 2026-11-22: the speeds of 200 / 250 cc are fine; the tuning class should open after winning championship 2 of 250 cc and be invisible until then; `--unlock` should open championship 2 too. History of the user's decisions: 2026-11-18 200 cc = top speed of 150 cc with the siren, 250 cc = with the power can (1.3: class factors 1.52 / 1.64); later that day "250 ccm should have a faster acceleration, maybe also 200 ccm, not as fast as their power-ups" and "a 6th class where all of these properties can be changed within the game ... extreme value is what makes it interesting". Numbers and measurements are in [[mhk2-powerups-and-class-factors]], kart values in [[mhk2-kart-parameters]].

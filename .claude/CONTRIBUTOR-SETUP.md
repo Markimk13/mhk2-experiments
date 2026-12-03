@@ -45,7 +45,7 @@ Some tools need more programs. You do not need them for the other tools:
 The English game has its own `data\mhk2-00.dat` (144 124 736 bytes). It has the English
 `text.csv` and logo, and the V1.1 track files built in. There is no English exe. The patch
 still uses the German V1.0 exe with this data file. Details:
-[mhk2-public-release.md](memory/mhk2-public-release.md), "English game data".
+[mhk2-public-release.md](notes/mhk2-public-release.md), "English game data".
 
 `local.json` has no entry for this file, and `setup_sandbox.py` does not use it. To test with it:
 

@@ -1,10 +1,6 @@
 ---
 name: mhk2-phantom-and-manager-internals
 description: "How Moorhuhn Kart 2 handles phantom (ghost) files, what mhk2_manager adds on top, and what patch 1.2 changed - addresses, file formats, test approach"
-metadata:
-  node_type: memory
-  type: project
-  modified: 2026-11-18T13:08:23.385Z
 ---
 
 Worked out on 2026-11-18 by decompiling `mhk2_manager.jar` (its source is in `..\mhk2_manager`, identical to the jar V1.0) and reading MHK2-XXL.exe V1.0. Decompiler without downloads: `java -cp "<IntelliJ>\plugins\java-decompiler\lib\java-decompiler.jar" org.jetbrains.java.decompiler.main.decompiler.ConsoleDecompiler <classes dir> <out dir>` (JDK 17 in `C:\Program Files\Java\jdk-17`).

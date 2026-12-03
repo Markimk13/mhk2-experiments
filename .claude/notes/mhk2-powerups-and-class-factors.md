@@ -1,8 +1,6 @@
 ---
 name: mhk2-powerups-and-class-factors
 description: How the two speed power-ups (Sirene = blue light, Powerdose = turbo can) work in Moorhuhn Kart 2, the force model behind top speed and standing start, measured speeds, the gearing and pull chosen for 200 cc and 250 cc, how to measure a top speed, and the single-instance trap for test builds
-metadata:
-  type: project
 ---
 
 Measured on the original MHK2-XXL.exe V1.0 and the patched one, at 60 FPS, with moorhuhn (character 0).

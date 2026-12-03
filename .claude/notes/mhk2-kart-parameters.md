@@ -1,8 +1,6 @@
 ---
 name: mhk2-kart-parameters
 description: "The kart parameters Moorhuhn Kart 2 reads from karts.txt, where they sit in the Car object, how the seven characters differ, what an engine class changes (two numbers), and the measured standing start of all five classes"
-metadata:
-  type: project
 ---
 
 Worked out on 2026-11-18 from MHK2-XXL.exe V1.0 and the game's `karts.txt` (inside `mhk2-00.dat`, encrypted; `mhk2crypt.py` decodes it).

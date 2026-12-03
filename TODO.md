@@ -3,10 +3,10 @@
 The open points are GitHub issues of this repository:
 https://github.com/Markimk13/mhk2-experiments/issues (milestone 1.10: better computer karts,
 more opponents, new and changed tracks). Their technical background is in the notes in
-[.claude/memory/](.claude/memory/), e.g. the computer karts in
-[mhk2-computer-kart-ai.md](.claude/memory/mhk2-computer-kart-ai.md), tracks in
-[mhk2-tracks-and-championships.md](.claude/memory/mhk2-tracks-and-championships.md), the tuning
-class with its presets and measurements in [mhk2-tuning-class.md](.claude/memory/mhk2-tuning-class.md).
+[.claude/notes/](.claude/notes/), e.g. the computer karts in
+[mhk2-computer-kart-ai.md](.claude/notes/mhk2-computer-kart-ai.md), tracks in
+[mhk2-tracks-and-championships.md](.claude/notes/mhk2-tracks-and-championships.md), the tuning
+class with its presets and measurements in [mhk2-tuning-class.md](.claude/notes/mhk2-tuning-class.md).
 
 This file keeps only what has no issue.
 

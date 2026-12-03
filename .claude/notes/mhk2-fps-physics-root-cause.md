@@ -1,8 +1,6 @@
 ---
 name: mhk2-fps-physics-root-cause
 description: Why the original Moorhuhn Kart 2 drives slower / slippery / hops at 200 FPS - suspension stiffness scales with the physics step (measured + proven 2026-11-18)
-metadata:
-  type: project
 ---
 
 Root cause found on 2026-11-18 for the user's "60 FPS normal, 200 FPS slower + slippery like ice + random jumps" (original MHK2-XXL.exe V1.0, same on any Windows; it is frame rate, not Windows):

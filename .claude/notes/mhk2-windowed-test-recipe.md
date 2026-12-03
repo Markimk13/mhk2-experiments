@@ -1,10 +1,6 @@
 ---
 name: mhk2-windowed-test-recipe
 description: "How to run the real Moorhuhn Kart 2 (MHK2-XXL.exe V1.0) in a window for automated, unattended testing without disturbing the user's desktop"
-metadata:
-  node_type: memory
-  type: project
-  modified: 2026-11-18T13:06:30.513Z
 ---
 
 MHK2-XXL.exe normally starts in exclusive 800x600 fullscreen, which would change the user's display resolution. For testing, run a *test-only copy* in a sandbox folder (never inside `input`) with these tweaks (worked on 2026-11-17/18, Windows 11, 2560x1440 @150 % scaling):
@@ -36,4 +32,4 @@ Trap, found 2026-11-19: the game writes `settings.dat` when a race starts. Whate
 Stopping a batch: a background shell script that is stopped from outside can leave its `sh.exe` running, which then starts the next test game. Give a batch a stop file it checks between runs (`touch <out dir>/stop`), or stop the `sh.exe` processes first, then the Python and game processes it started.
 
 **Why:** exclusive fullscreen rearranges the user's desktop, and focus/keyboard/cursor grabs interrupt their work.
-**How to apply:** use this recipe whenever a change to `tools/patch_200cc.py` needs a live check. The patcher needs the ORIGINAL exe (sha256 starts 272bfad5...), named as `original_exe` in `.claude/sandbox/local.json` (not in git; see `paths.py`); a game folder the patch was installed into holds a patched exe - verify by hash. The sandbox is `.claude/sandbox/` in the repo (since 2026-11-19; before that a temp folder): scripts in `tools/`, the game copy with the test builds in `game/`, original exe and disassembly in `work/`; `py .claude\sandbox\tools\setup_sandbox.py` rebuilds it, `.claude/README.md` has the details. `ghostlib.py` / `ghosttest.py` are the drivers for the phantom karts, `prep_class5.py` / `classtest.py` those for the engine classes and the tuning page (see [[mhk2-engine-classes]]), `pu_run.py` / `hold_speed.py` those for top speeds (see [[mhk2-powerups-and-class-factors]]). See also [[mhk2-user-context]] and [[mhk2-fps-physics-root-cause]].
+**How to apply:** this note says how the test builds work. To run tests, use the skill `game-test` (`.claude/skills/game-test/SKILL.md`). The patcher needs the ORIGINAL exe (sha256 starts 272bfad5...), named as `original_exe` in `.claude/sandbox/local.json` (not in git; see `paths.py`); a game folder the patch was installed into holds a patched exe - verify by hash. The sandbox is `.claude/sandbox/` in the repo (since 2026-11-19; before that a temp folder): scripts in `tools/`, the game copy with the test builds in `game/`, original exe and disassembly in `work/`; `py .claude\sandbox\tools\setup_sandbox.py` rebuilds it, `.claude/README.md` has the details. `ghostlib.py` / `ghosttest.py` are the drivers for the phantom karts, `prep_class5.py` / `classtest.py` those for the engine classes and the tuning page (see [[mhk2-engine-classes]]), `pu_run.py` / `hold_speed.py` those for top speeds (see [[mhk2-powerups-and-class-factors]]). See also [[mhk2-user-context]] and [[mhk2-fps-physics-root-cause]].

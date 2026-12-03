@@ -4,7 +4,7 @@ usage: start_box.py <recording.csv> [--kart K] [--track T] [--dat game\data\mhk2
 
 A lap counts only when the kart enters the track's start box (a RotatedBoxArea with the
 message "start" in level<T+1>\settings\objects\objects.txt), see the lap counting part of
-.claude/memory/mhk2-tracks-and-championships.md. This script reads that box from the game
+.claude/notes/mhk2-tracks-and-championships.md. This script reads that box from the game
 archive (read-only) and prints every time the kart crosses the plane of the box: the place
 across the box and the height above its centre, in box units. "inside" means both are within
 half the box size. A pass far outside the box (beside or above it) does not count the lap.

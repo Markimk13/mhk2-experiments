@@ -1,8 +1,6 @@
 ---
 name: mhk2-user-context
 description: Who the user is in relation to the Moorhuhn Kart 2 projects (author of mhk2_manager, keeps FPS-capped game copies, plays time trials seriously)
-metadata:
-  type: user
 ---
 
 The user is the author of `mhk2_manager.jar` ("Moorhuhn Kart 2 - File Manager", Java/Swing, GitHub Markimk13/mhk2_manager) which backs up phantoms, championship results and highscores for Moorhuhn Kart 2 XXL. They keep two game copies ("FPS 60" and "FPS 200") with identical exe/data, play time trials seriously (many phantom backups), and the game texts are German.
