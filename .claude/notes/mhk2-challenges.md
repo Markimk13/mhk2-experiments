@@ -514,6 +514,11 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   chal-<seed>.mhk2 needs the version for v >= 2. Check: `draw_snapshot.py check` (draws and
   medals of 4920 seeds against `work\chdraw\snapshot.json`, written before the freeze; draws
   must never change).
+- **Date in the lines (user, 2026-12-03):** `ch_lines` shows a daily challenge with its date
+  (`ch_date` of CH_DAY, text 725 TXT_CH_DRAW_DATE = ch_draw + ch_p_date) where a random one has
+  "Seed n" (TXT_CH_DRAW_SEED); it always pushes three words after the driver (random: the seed
+  and two unread). The driver waits in [esp+78h] (free until the medals). TXT_CH_DRAW is unused
+  since. Text 110 is the game's own ("Falsche Richtung!").
 - **Result list 0Fh**: item 1 ("Phantom Kart übertragen") says Speichern/Gespeichert
   (`ch_save_text` from `ch_list`); `result_update` catches page 0Fh first (`chres_update`).
   Test: overlay menu +148h = 1 and MENU_INJ select (the patch reads it through tune_pressed).

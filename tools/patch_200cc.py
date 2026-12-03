@@ -597,6 +597,7 @@ TXT_CONF_DELETE, TXT_CONF_OVERWRITE, TXT_CONF_CANCEL = 114, 115, 116
 # the resets (1.13): the two questions, "Ja, zurücksetzen", the two buttons, what each one clears
 TXT_CONF_RESET_TITLE0, TXT_CONF_RESET, TXT_ST_RESET, TXT_ACH_RESET, TXT_CONF_RESET_INFO0 = 717, 719, 720, 721, 722
 TXT_ACH_PRESETS = 724           # Alle Vorlagen (1.13): the explanation with the presets still to win
+TXT_CH_DRAW_DATE = 725          # the challenge's lines of a daily one: with its date where a random one has its seed
 ACH_PRESETS_SCALE = 0.55        # (the others 0.6): 14 names take three lines
 CONF_Y_RESET_INFO = 184         # the line of what a reset clears, above the buttons at CONF_Y_OWN
 CH_X_BOTTOM = (-150.0, 150.0)                 # Speichern, Weiter
@@ -1992,6 +1993,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CH_BEST, "<scale 0.7>%s</scale>" % (t["ch_best"] % "%s%s%s")),     # the time in its medal's colour
         (TXT_CH_BEST_NONE, "<scale 0.7>%s</scale>" % t["ch_best_none"]),
         (TXT_CH_DRAW_SEED, "<scale 0.7>%s</scale>" % t["ch_draw_seed"]),
+        (TXT_CH_DRAW_DATE, "<scale 0.7>%s, %s</scale>" % (t["ch_draw"], t["ch_p_date"])),
         (TXT_CH_BEST_ANY, "<scale 0.7>%s</scale>" % (t["ch_best_any"] % "%s%s%s")),
         (TXT_CH_BEST_ANY_NONE, "<scale 0.7>%s</scale>" % t["ch_best_any_none"]),
         (TXT_CH_SAVE, t["ch_save"]), (TXT_CH_SAVED, "<color 160 160 160 255>%s</color>" % t["ch_saved"]),
@@ -2115,6 +2117,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert all(len(longest[TXT_ACH_ROW] % ("255 255 255 255", longest[TXT_ACH_NAME0 + k])) < 0x100
                for k in range(len(ACHIEVEMENTS)))
     assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d") % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 4294967295)) < 0x200
+    assert len(longest[TXT_CH_DRAW_DATE] % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 31, 12, 30000)) < 0x200
     assert (len(longest[TXT_PAUSE_PLAIN] % ("x" * 0x1F, "x" * 0x1F)) + len(longest[TXT_TOP_PAUSE[1]] % 999)
             + len(longest[TXT_PAUSE_OPP[1]] % opp_widest) < OWN_VALUES_BUF)
     if lines_only:
@@ -10087,22 +10090,33 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mem("D9", 0, CH_START, "fld         dword ptr %s")
     t_mem("D8", 1, "ch_hundred", "fmul        dword ptr %s")
     a.raw("DB 5C 24 74", "fistp       dword ptr [esp+74h]")
-    a.raw("B9 " + _le(TXT_CH_DRAW), "mov         ecx,%s" % _imm(TXT_CH_DRAW))
-    disp = tdisp(CH_DAY)
-    a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
+    # three words after the driver: the date of a daily one (day, month, year), the seed of a
+    # random one (and two the text does not read)
+    a.raw("89 44 24 78", "mov         dword ptr [esp+78h],eax")       # the driver (free until the medals)
+    t_mem("8B", 0, CH_DAY, "mov         eax,dword ptr %s")
+    a.raw("85 C0", "test        eax,eax")
     a.jcc_short("jne", "ch_lines_daily")
-    a.raw("B9 " + _le(TXT_CH_DRAW_SEED), "mov         ecx,%s" % _imm(TXT_CH_DRAW_SEED))   # random: with its seed
-    a.label("ch_lines_daily")
+    a.raw("50", "push        eax")
+    a.raw("50", "push        eax")
     t_mem("FF", 6, CH_SEED0, "push        dword ptr %s")
-    a.raw("50", "push        eax")                                   # the driver
-    a.raw("FF 74 24 7C", "push        dword ptr [esp+7Ch]")           # start in percent
-    a.raw("FF 74 24 7C", "push        dword ptr [esp+7Ch]")           # metres
+    a.raw("B9 " + _le(TXT_CH_DRAW_SEED), "mov         ecx,%s" % _imm(TXT_CH_DRAW_SEED))   # random: with its seed
+    a.jmp_short("ch_lines_draw")
+    a.label("ch_lines_daily")
+    a.call("ch_date")
+    a.raw("52", "push        edx")                                   # year
+    a.raw("51", "push        ecx")                                   # month
+    a.raw("50", "push        eax")                                   # day
+    a.raw("B9 " + _le(TXT_CH_DRAW_DATE), "mov         ecx,%s" % _imm(TXT_CH_DRAW_DATE))   # daily: with its date
+    a.label("ch_lines_draw")
+    a.raw("FF B4 24 84 00 00 00", "push        dword ptr [esp+00000084h]")   # the driver
+    a.raw("FF B4 24 84 00 00 00", "push        dword ptr [esp+00000084h]")   # start in percent
+    a.raw("FF B4 24 84 00 00 00", "push        dword ptr [esp+00000084h]")   # metres
     a.raw("57", "push        edi")                                   # the track
     a.raw("51", "push        ecx")
-    a.raw("8D 84 24 " + _le(CH_BUF + 0x18), "lea         eax,[esp+%08Xh]" % (CH_BUF + 0x18))
+    a.raw("8D 84 24 " + _le(CH_BUF + 0x20), "lea         eax,[esp+%08Xh]" % (CH_BUF + 0x20))
     a.raw("50", "push        eax")
     a.call("tune_printf")
-    a.raw("83 C4 1C", "add         esp,1Ch")
+    a.raw("83 C4 24", "add         esp,24h")
     ch_label(CH_Y_LINES[0], CH_BUF)
     a.raw("8B CC", "mov         ecx,esp")
     a.call(STR_DTOR)

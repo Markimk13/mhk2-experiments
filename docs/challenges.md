@@ -27,7 +27,7 @@ track, driver and tuning values are back when you leave.
 | Button | What it does |
 | --- | --- |
 | *Zufall* | Draws a new random challenge. Every press gives another one. The page shows its seed. |
-| *Täglich* | Draws the challenge of the day. All players get the same one on the same day. It changes at midnight UTC (1:00 in Germany in winter, 2:00 in summer). |
+| *Täglich* | Draws the challenge of the day. All players get the same one on the same day. It changes at midnight UTC (1:00 in Germany in winter, 2:00 in summer). The page shows its date. |
 | *Gespeicherte* (saved ones) | Opens the list of your saved challenges. See [Saved challenges](#saved-challenges). |
 | *Speichern* (save) | Saves the challenge on the page. After that, the button says *Gespeichert* (saved). |
 | *Weiter* | Starts the race. It works after a press of *Zufall* or *Täglich*. |
