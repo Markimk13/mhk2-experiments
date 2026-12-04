@@ -70,6 +70,44 @@ def restore():
     p = os.path.join(GAME, "data", "mhk2-01.dat")
     if os.path.exists(p):
         os.remove(p)
+    apply_switches(os.path.join(GAME, "settings.dat"))
+
+
+def apply_switches(settings, spec=None):
+    """Robustness runs: MHK2_SWITCHES (comma list of physics60, unlockall, v11, debughud,
+    unlock, unlocktuning, name=NAME) is applied to settings.dat after every restore, so any
+    scenario runs with these switches on. v11 also copies the V1.1 data into the game folder."""
+    spec = os.environ.get("MHK2_SWITCHES", "") if spec is None else spec
+    items = [s.strip() for s in spec.split(",") if s.strip()]
+    if not items:
+        return
+    sys.path.insert(0, os.path.join(ROOT, "..", "..", "tools"))
+    import patch_200cc as P
+    import paths
+    d = bytearray(open(settings, "rb").read())
+    for it in items:
+        if it == "physics60":
+            off = P.PHYS_FLAG_OFFSET + 1 - 4
+            d[off:off + 3] = struct.pack("<I", P.PHYS_MAGIC)[:3]
+        elif it == "unlockall":
+            struct.pack_into("<I", d, P.UNLOCK_MARK - 4, P.UNLOCK_MAGIC)
+        elif it == "v11":
+            struct.pack_into("<I", d, P.V11_MARK - 4, P.V11_MAGIC)
+            shutil.copyfile(paths.v11_data(), os.path.join(GAME, "data", "mhk2-01.dat"))
+        elif it == "debughud":
+            struct.pack_into("<I", d, P.DBG_MARK - 4, P.DBG_MAGIC)
+        elif it in ("unlock", "unlocktuning"):
+            off = 0xFD08 - 4
+            old, bits = struct.unpack_from("<iI", d, off)
+            struct.pack_into("<iI", d, off, max(old, 5 if it == "unlocktuning" else 4), bits | 0x1F)
+        elif it.startswith("name="):
+            raw = it[5:].encode("cp1252")
+            d[P.NAME_OFFSET - 4:P.NAME_OFFSET - 4 + 16] = raw.ljust(16, b"\0")
+            struct.pack_into("<I", d, P.NAME_MARK_OFFSET - 4, P.NAME_MARK)
+        else:
+            raise SystemExit("unknown switch in MHK2_SWITCHES: %s" % it)
+    open(settings, "wb").write(d)
+    print("[switches] %s" % ",".join(items))
 
 
 def data(path):

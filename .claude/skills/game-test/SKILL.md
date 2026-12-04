@@ -58,6 +58,13 @@ py .claude\sandbox\tools\ghosttest.py main cc200 options
 `ghosttest.py` also has `stock version cliname import`. Every scenario first puts the fixtures
 back into its game folder, so the scenarios do not depend on each other.
 
+`MHK2_SWITCHES` (comma list of `physics60`, `unlockall`, `v11`, `debughud`, `unlock`,
+`unlocktuning`, `name=NAME`) sets those switches in `settings.dat` after every
+`ghosttest.restore()`, so any scenario runs with them. End-to-end races with player 1 driven by
+the computer, in every mode, through the result pages: `e2e_race.py <build dir> <out dir>
+mode:class:track[,...] ...` (modes 0 time trial, 1 championship, 2 duel, 3 championship of two,
+4 random challenge, 5 daily challenge). A *Tempo* below 0 also slows the driver of player 1.
+
 ## Rules for every test game
 
 `gameslot.spawn` starts every test game (`optest.launch` and `optest.start` call it). Never

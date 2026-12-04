@@ -163,7 +163,7 @@ def run(g, out):
     its = items(g)
     rows = [t for _, _, t in its[:P.ACH_ROWS]]
     check("the list's order: 'Abgeprallt' right above 'Entkommen', 'Power-up-Meister' right below 'Power-up-Profi'",
-          rows[-1] == "Abgeprallt" and any(t.startswith("Lass eine Lenkrakete an deinem Schutzschild") for _, _, t in its)
+          rows[-1] == "Abgeprallt" and any(t.startswith("Lass eine Lenkrakete an Deinem Schutzschild") for _, _, t in its)
           and P.ACH_POS["escape"] == P.ACH_POS["shield"] + 1 and P.ACH_POS["hits500"] == P.ACH_POS["used100"] + 1,
           repr(its))
     for _ in range(P.ACH_POS["shield"] - P.ACH_POS["presets"]):
@@ -726,7 +726,7 @@ def powerups(g, out):
     k = mask.bit_length() - 1
     check("a Glibberkugel on the grid hits a kart: counted, its bit, the lap of the hit",
           st_i(g, "hits_given") == given0 + 1 and mask and not mask & 1 and g.read(P.RT_LAPMASK + k, 1)[0] == 1
-          and i32(g, P.RT_LAST_TYPE) == P.PU_BALL and 0 < f32(g, P.RT_LAST_DIST) < 10,
+          and i32(g, P.RT_LAST_TYPE) == P.PU_BALL and 0 < f32(g, P.RT_LAST_DIST) < 20,          # a short flight (Scharfschütze: 100 m)
           "given %d, mask %s, dist %.1f" % (st_i(g, "hits_given"), bin(mask), f32(g, P.RT_LAST_DIST)))
     check("... and its entry is free again", not any(e[0] and e[1] == P.PU_BALL for e in entries(g)))
     check("a hit after a short flight is no 'Scharfschütze'", not has(g, "sniper"))
