@@ -389,7 +389,8 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   now"): gone *300 km/h*, *400 km/h*, *Fehlerfrei*, *Unberührbar*, *Marathon*; new *250 km/h*
   (in 250 cc), *Aufholjagd* (user: "being last on the start of the last lap"), *Platz da!* (user:
   "ramming an opponent that it drives outside the track or crashes" with the Blaulicht),
-  *Stehaufmännchen* (user: "winning a race in spite of 15 crashes in at least 150 ccm"); harder
+  *Stehaufmännchen* (user: "winning a race in spite of 15 crashes in at least 150 ccm"; 25 since 2026-12-04, user: "raise Stehaufmännchen to 25 crashes", because
+  the computer winners on Ägypten / Insel are slow enough for 15); harder
   *500 km/h* ("without turbo can"), *Phantomjäger* ("beat your own phantom 10 times"),
   *Perfektes Rennen* ("from 150 cc"), *Ohne Hilfe* ("without even collecting one item, and still
   winning"). Names *Platz da!* and *Stehaufmännchen* and all texts were my choice.

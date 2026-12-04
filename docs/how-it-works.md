@@ -345,7 +345,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   for each kart: the last touch while player 1's blue light was on (car + 274h = 2). A touch means
   that the karts' centres were within 3.5 m. A kart whose animation then turns into 16..20 within 4 s gives the achievement.
   The fields are at 0x885430..0x88546F. `st_finish` checks the flags at a win; *Perfektes
-  Rennen* and *Stehaufmännchen* (15 crashes) need class 2..4.
+  Rennen* and *Stehaufmännchen* (25 crashes) need class 2..4.
 - **Power-ups.** The numbers of car + 270h: 0 *Lenkrakete*, 1 *Glibberkugel*, 2 *Blaulicht*,
   3 *Schutzschild*, 4 *Wurfloch*, 5 *Fakebox*, 6 *X-Feld*, 7 *Turbodose* (jump table 0x42D534 of
   `ActivatePowerUp` 0x42D320). It posts "create …" messages, and fn 0x4022C0 creates the element

@@ -484,7 +484,7 @@ def new_list(exe, out):
     Ägypten: the Blaulicht on the grid touches the karts next to the player (RAM_T); a kart that
     was touched and is then set back (the test writes its animation 20) gives 'Platz da!', one that
     was not touched does not. Then the player is last when the last lap starts (the test writes the
-    place and the laps), 15 crashes, a win: 'Aufholjagd', 'Stehaufmännchen', 'Perfektes Rennen'
+    place and the laps), 25 crashes (CRASHES_N), a win: 'Aufholjagd', 'Stehaufmännchen', 'Perfektes Rennen'
     (no crash, no hit), and no 'Ohne Hilfe' (the Blaulicht was picked up)."""
     g = G.Game(exe)
     try:

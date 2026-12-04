@@ -22,7 +22,7 @@ versions stay.
   more for special moments in a race.
   - New: *250 km/h* (in 250 cc), *Aufholjagd* (win after you were last at the start of the last
     lap), *Platz da!* (ram a kart with the *Blaulicht* so that it crashes or falls off the
-    track), *Stehaufmännchen* (win in 150 cc to 250 cc with at least 15 crashes) and
+    track), *Stehaufmännchen* (win in 150 cc to 250 cc with at least 25 crashes) and
     *Turbofinish* (overtake for the win in the last 3 seconds, with a *Turbodose* on) and
     *Geschenkesammler* (pick up every item box in each lap of a race, one of each row).
   - Harder: *500 km/h* counts only until you use a *Turbodose* in the race. *Phantomjäger* counts
