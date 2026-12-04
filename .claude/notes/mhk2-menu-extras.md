@@ -506,3 +506,21 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   0.05 s), the normal starts show animation 11 first. Fix: the new-race clear takes RT_ANIM from
   the car (`debug_hud_test.py` checks: no crash at the start).
 - **Test**: `debug_hud_test.py <build> <out>` (10 checks; pictures off.png, on.png, reset.png).
+
+## Robustness run of 2026-12-04 (1.13-pre23..25, `runs/e2e`, `e2e_race.py`)
+
+- Six hours of end-to-end races with player 1 (and 2) driven by the computer, every mode (time trial,
+  championship, duel, championship of two, random and daily challenge), EN and DE texts, switch
+  combinations (`MHK2_SWITCHES`), caps 60 / 200 FPS, presets Rakete, Formel 1, Wahnsinn, Mondfahrt.
+  No patch fault found; the failures were the computer driver (stuck at Insel path 0.44 in challenges
+  that start past it, at Bergwerk's wooden posts at path 0.845, circling) and harness bugs (fixed).
+- **`a_top` takes crash spikes.** On a crash with a fall (anim 12/13, vy down 70..120 km/h) the speed
+  over the ground jumps by up to 30 km/h in one frame (Winter, Rakete, no power-up: 358 -> 384).
+  A championship of two with Rakete (physics60, cap 60) ended with `a_top` 504 km/h and *500 km/h*
+  earned without a Turbodose; Rakete's model top speed is 90 m/s (324 km/h), the highest without
+  a power-up working in speed_spike runs 321 km/h on Insel. Open: user decides (count only anim 0?).
+- One game exit while a duel loaded (100 cc, Bergwerk, V1.1 data, 200 FPS, after a 200 cc
+  championship in the same process; R3a). No WER report, log overwritten; not seen again in 11
+  later duel / 2P loads of the same setup. `e2e_race.py` now keeps the log (`<nn>_crash_log.txt`).
+- `Failed to read clump` for level05 `skydome.dff` / `Baeume.dff` (the menu background) comes from
+  the stock game: the original exe logs the same two errors.
