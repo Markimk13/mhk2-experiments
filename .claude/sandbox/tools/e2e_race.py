@@ -260,6 +260,8 @@ def setup(g, a):
         v = (v + [100] * 8)[:8]
         g.write(g.gp + 0x2E4C, struct.pack("<8i", *v))
         g.write(g.gp + 0x2E7C, b"TUNE")
+        # as the patch does when it creates the values: Meisterschaft 2 open in the tuning class
+        g.write(g.gp + 0xFD0C, struct.pack("<I", g.u32(g.gp + 0xFD0C) | 0x20))
         g.write(g.gp + 0x2D70, b"WELT")
         g.write(g.gp + 0x2D78, b"GEGN")
     if a.tempo is not None or a.improved is not None:
@@ -353,9 +355,12 @@ def run_spec(g, a, out, spec, idx):
     for k in ("time", "dist", "races", "opp_races", "wins", "champs", "used", "hits", "records"):
         if after[k] < before[k]:
             problem("%s: stats %s went down: %s -> %s" % (stem, k, before[k], after[k]))
+    # a challenge counts once, at its first run (the daily one again on the same day: +0)
     if mode in (4, 5):
-        if after["ch"] - before["ch"] != 1:
-            problem("%s: stats challenges %d -> %d, expected +1" % (stem, before["ch"], after["ch"]))
+        if after["ch"] - before["ch"] != (0 if mode == 5 and a.daily_done else 1):
+            problem("%s: stats challenges %d -> %d, expected +%d" % (stem, before["ch"], after["ch"], 0 if mode == 5 and a.daily_done else 1))
+        if mode == 5:
+            a.daily_done = True
     elif after["races"] - before["races"] != races:
         problem("%s: stats races %d -> %d, expected +%d" % (stem, before["races"], after["races"], races))
     if after["dist"] <= before["dist"]:
@@ -392,6 +397,7 @@ def main():
     ap.add_argument("--name", default="Robo")
     ap.add_argument("--keep", action="store_true", help="do not restore the fixtures first")
     a = ap.parse_args()
+    a.daily_done = False
     os.makedirs(a.out, exist_ok=True)
     exe = os.path.join(T.GAME, "e2e_test.exe")
     cmd = [sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(a.build, "MHK2-XXL.exe"), exe]
@@ -414,6 +420,11 @@ def main():
                 ok = run_spec(g, a, a.out, spec, i)
             except (SystemExit, Exception) as e:
                 problem("%s: %r" % (spec, e))
+                try:
+                    shutil.copyfile(os.path.join(T.GAME, "log.txt"), os.path.join(a.out, "%02d_crash_log.txt" % i))
+                    print("  game log saved, game process %s" % ("alive" if H.alive() else "gone"))
+                except Exception as e2:
+                    print("  could not save the game log: %r" % e2)
             if not ok:
                 try:
                     g.kill()
