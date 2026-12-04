@@ -54,6 +54,8 @@ versions stay.
   and *Kröt*, not *Kürbis* and *Schildkröte*. The English texts say *Kröt*, not *Turtle*.
 - **English texts:** the achievements *Formula 1* and *Pace 200 %* use the names of the preset
   and the row, not *Formel 1* and *Tempo 200 %*.
+- **English texts:** the list of saved challenges writes the date of a daily challenge as 04/12,
+  like the other English dates. Before, it wrote 04.12.
 - **Achievements:** the German texts write *Du*, *Dich*, *Dir* and *Dein* with a capital letter,
   like the game and the rest of the patch.
 
@@ -65,6 +67,9 @@ versions stay.
 - **Debug display:** `patch_200cc.py --debug-hud on settings.dat` shows player 1's values and the
   counters of the stats in the race, in two parts: the kart now, and what the stats have counted.
   It also shows the race time of the last crash, power-up and hit. No menu has this switch. → [Building](docs/building.md)
+- **Patcher:** `patch_200cc.py` stops with a short message for a missing file and for a player
+  name with characters outside Windows-1252. `--factor`, `--pull` and their 250 cc forms take
+  only 0.5 to 5.
 
 ## 1.12
 

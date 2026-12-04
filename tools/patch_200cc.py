@@ -1695,7 +1695,7 @@ TEXTS = {
         "ch_draw": "Strecke: %s, %d m ab %d %%<br>Fahrer: %s",
         "ch_best": "Deine Bestzeit heute: %s", "ch_best_none": "Heute noch keine Zeit",
         "ch_p_daily": "Tägliche Herausforderung:", "ch_p_random": "Zufällige Herausforderung:",
-        "ch_p_date": "%02d.%02d.%d", "ch_p_best": "Bestzeit:", "ch_p_best_none": "noch keine Zeit",
+        "ch_p_date": "%02d.%02d.%d", "ch_l_date": "%02d.%02d.", "ch_p_best": "Bestzeit:", "ch_p_best_none": "noch keine Zeit",
         "ch_p_seed": "Seed %u", "ch_p_track": "Strecke:", "ch_p_from": "%d m ab %d %%", "ch_p_driver": "Fahrer:",
         "ch_r_time": "Deine Zeit: %s", "ch_r_best": "Bestzeit: %s", "ch_r_new": "Neue Bestzeit!",
         "ch_save": "Speichern", "ch_saved": "Gespeichert", "ch_list": "Gespeicherte",
@@ -1821,7 +1821,7 @@ TEXTS = {
         "ch_draw": "Track: %s, %d m from %d %%<br>Driver: %s",
         "ch_best": "Your best time today: %s", "ch_best_none": "No time yet today",
         "ch_p_daily": "Daily challenge:", "ch_p_random": "Random challenge:",
-        "ch_p_date": "%02d/%02d/%d", "ch_p_best": "Best time:", "ch_p_best_none": "no time yet",
+        "ch_p_date": "%02d/%02d/%d", "ch_l_date": "%02d/%02d", "ch_p_best": "Best time:", "ch_p_best_none": "no time yet",
         "ch_p_seed": "seed %u", "ch_p_track": "Track:", "ch_p_from": "%d m from %d %%", "ch_p_driver": "Driver:",
         "ch_r_time": "Your time: %s", "ch_r_best": "Best time: %s", "ch_r_new": "New best time!",
         "ch_save": "Save", "ch_saved": "Saved", "ch_list": "Saved list",
@@ -2001,7 +2001,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         # <marker>: the menu puts its » « there for the selected row (fn 0x411300), so they take the
         # row's scale (without the tag it adds them around the text, at full size)
         (TXT_CHL_ROW, "<halign right><scale 0.6><marker> %s <marker></scale></halign>" % t["chl_row"]),
-        (TXT_CHL_ROW_DAILY, "<halign right><scale 0.6><marker> %%02d.%%02d. %s <marker></scale></halign>" % t["chl_row"]),
+        (TXT_CHL_ROW_DAILY, "<halign right><scale 0.6><marker> %s %s <marker></scale></halign>" % (t["ch_l_date"], t["chl_row"])),
         # the row's best time in the colour of its medal (ch_tags around it), the second column
         (TXT_CHL_TIME, "<halign left><scale 0.6>%s%s%s</scale></halign>"),
         (TXT_NEXT, t["next"]), (TXT_BACK, t["back"]),
@@ -12749,8 +12749,16 @@ class PE:
         self.data += content.ljust(size, b"\0")
 
 
+def read_file(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except OSError as e:
+        raise SystemExit("cannot read %s: %s" % (path, e.strerror or e))
+
+
 def patch_exe(src, factors, pulls, version=None):
-    data = open(src, "rb").read()
+    data = read_file(src)
     digest = hashlib.sha256(data).hexdigest()
     if len(data) != ORIGINAL_SIZE or not digest.startswith(ORIGINAL_SHA256):
         if SIGNATURE_PREFIX in data:
@@ -12781,7 +12789,7 @@ def patch_exe(src, factors, pulls, version=None):
 
 
 def read_settings(settings_path):
-    data = bytearray(open(settings_path, "rb").read())
+    data = bytearray(read_file(settings_path))
     if len(data) != 0xFD0C or struct.unpack_from("<I", data, 0)[0] != 0x100:
         raise SystemExit("%s does not look like a Moorhuhn Kart 2 settings.dat" % settings_path)
     return data
@@ -12855,7 +12863,10 @@ def debug_hud(settings_path, state):
 
 def player_name(settings_path, name):
     """Set the name that new phantom files get (the game sets it when a highscore name is typed)."""
-    raw = name.encode("cp1252")
+    try:
+        raw = name.encode("cp1252")
+    except UnicodeEncodeError:
+        raise SystemExit("the name can only have letters of the Windows code page 1252 (no emoji)")
     if len(raw) > PHANTOM_NAME_LEN:
         raise SystemExit("the name can have at most %d characters" % PHANTOM_NAME_LEN)
     data = read_settings(settings_path)
@@ -12927,6 +12938,10 @@ def main():
         ap.error("need the original exe and an output directory")
     factors = (args.factor, args.factor_250)
     pulls = (args.pull, args.pull_250)
+    for name, value in (("--factor", args.factor), ("--factor-250", args.factor_250),
+                        ("--pull", args.pull), ("--pull-250", args.pull_250)):
+        if not (math.isfinite(value) and 0.5 <= value <= 5):
+            ap.error("%s must be a number from 0.5 to 5" % name)
     version = patch_version()
     patched, listing, patches = patch_exe(args.exe, factors, pulls, version)
     os.makedirs(os.path.join(args.outdir, "data", "MK2"), exist_ok=True)
