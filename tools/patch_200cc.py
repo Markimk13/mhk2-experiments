@@ -598,6 +598,7 @@ TXT_CONF_DELETE, TXT_CONF_OVERWRITE, TXT_CONF_CANCEL = 114, 115, 116
 TXT_CONF_RESET_TITLE0, TXT_CONF_RESET, TXT_ST_RESET, TXT_ACH_RESET, TXT_CONF_RESET_INFO0 = 717, 719, 720, 721, 722
 TXT_ACH_PRESETS = 724           # Alle Vorlagen (1.13): the explanation with the presets still to win
 TXT_CH_DRAW_DATE = 725          # the challenge's lines of a daily one: with its date where a random one has its seed
+TXT_CHL_SEED_BAD = 726          # the seed page's prompt after a text that is no seed
 ACH_PRESETS_SCALE = 0.55        # (the others 0.6): 14 names take three lines
 CONF_Y_RESET_INFO = 184         # the line of what a reset clears, above the buttons at CONF_Y_OWN
 CH_X_BOTTOM = (-150.0, 150.0)                 # Speichern, Weiter
@@ -1709,6 +1710,7 @@ TEXTS = {
         "chl_empty": "Noch keine Herausforderung gespeichert", "chl_play": "Spielen",
         "chl_seed": "Seed eingeben", "chl_seed_title": "Seed eingeben",
         "chl_seed_prompt": "Gib den Seed einer Herausforderung ein:", "chl_count": "%d von %d",
+        "chl_seed_bad": "Kein gültiger Seed (höchstens 4294967295):",
         "ch_best_any": "Deine Bestzeit: %s", "ch_best_any_none": "Noch keine Zeit",
         "ch_draw_seed": "Strecke: %s, %d m ab %d %%<br>Fahrer: %s, Seed %u",
         "rs": ("Spitze:", "Schnitt:", "Unfälle:", "Power-ups:", "%d eingesetzt, %d Treffer, %d-mal getroffen"),
@@ -1835,6 +1837,7 @@ TEXTS = {
         "chl_empty": "No challenge saved yet", "chl_play": "Play",
         "chl_seed": "Enter seed", "chl_seed_title": "Enter seed",
         "chl_seed_prompt": "Type the seed of a challenge:", "chl_count": "%d of %d",
+        "chl_seed_bad": "Not a valid seed (at most 4294967295):",
         "ch_best_any": "Your best time: %s", "ch_best_any_none": "No time yet",
         "ch_draw_seed": "Track: %s, %d m from %d %%<br>Driver: %s, seed %u",
         "rs": ("Top speed:", "Average:", "Crashes:", "Power-ups:", "%d used, %d hits, hit %d times"),
@@ -2015,6 +2018,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CHL_EMPTY, "<scale 0.6>%s</scale>" % t["chl_empty"]),
         (TXT_CHL_PLAY, t["chl_play"]), (TXT_CHL_DELETE, t["delete"]), (TXT_CHL_SEED, t["chl_seed"]),
         (TXT_CHL_SEED_TITLE, title % t["chl_seed_title"]), (TXT_CHL_SEED_PROMPT, t["chl_seed_prompt"]),
+        (TXT_CHL_SEED_BAD, "<color %s>%s</color>" % (LIMIT_OVER_COLOR, t["chl_seed_bad"])),
         (TXT_CHL_COUNT, "<scale 0.5>%s</scale>" % t["chl_count"]),
         (TXT_ST_POPUP, "<scale 0.75><color 255 210 60 255>%s</color> %%s</scale>" % t["st_popup"]),
         (TXT_RS_TT, "<scale 0.6>%s %%d km/h, %s %%d km/h, %s %%d</scale>" % tuple(TXT_GROUP % n for n in t["rs"][:3])),
@@ -7579,8 +7583,9 @@ def build_payload(base, factors, pulls, known=None, version=None):
 
     # The name page while it takes a seed (from result_update; ebx = GameParameters, esi = menu):
     # "Weiter" draws the random challenge of the typed seed and shows it on the challenge page;
-    # "menu back" (or an empty field) returns to the list page; a text that is no seed (a number
-    # above 2^32 - 1, a draw version that does not exist) empties the field. Typing is left to the
+    # "menu back" (or an empty field) returns to the list page; after a text that is no seed (a
+    # number above 2^32 - 1, a draw version that does not exist) the prompt says so in orange
+    # (TXT_CHL_SEED_BAD) and the text stays to be corrected. Typing is left to the
     # game, which takes only digits here (name_char).
     a.label("seed_update")
     t_lea("eax", STR_MENU_BACK)
@@ -7607,11 +7612,17 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("chl_find")
     ch_page(PAGE_CH)
     a.jmp("tune_out")
-    a.label("seed_update_bad")                             # no seed: an empty field
-    a.raw("8D 8E 7C 01 00 00", "lea         ecx,[esi+0000017Ch]")
-    t_lea("edx", "ch_no_file")
-    a.call("str_setc")
-    a.raw("C7 86 74 01 00 00 00 00 00 00", "mov         dword ptr [esi+00000174h],0")
+    a.label("seed_update_bad")                             # no seed: the prompt says so, the text stays
+    a.raw("81 EC 00 01 00 00", "sub         esp,100h")
+    a.raw("68 " + _le(TXT_CHL_SEED_BAD), "push        %s" % _imm(TXT_CHL_SEED_BAD))
+    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 08", "add         esp,8")
+    a.raw("B8 02 00 00 00", "mov         eax,2")                 # the prompt
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("item_setstr")
+    a.raw("81 C4 00 01 00 00", "add         esp,100h")
     a.jmp("tune_out")
     a.label("seed_update_back")
     ch_page(PAGE_CHL)

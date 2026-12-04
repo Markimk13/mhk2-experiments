@@ -23,7 +23,8 @@ Steps (pictures in <out dir>):
    to the right with that entry still selected: a middle entry is deleted that way.
 6. "Seed eingeben": the name page takes a seed, only digits (name_char, called through the test
    build's call slot); "Weiter" draws that random challenge. The long form (version + 10 digits)
-   of version 1 draws the same; a number above 2^32 - 1 or an unknown version empties the field.
+   of version 1 draws the same; after a number above 2^32 - 1 or an unknown version the prompt
+   says so (text 726) and the typed text stays.
    Every saved entry carries the draw version in bits 8..15 of its "char" field.
 7. "Zurück" leads to the challenge page with "Gespeicherte" selected.
 """
@@ -297,12 +298,16 @@ def run(g, out, build):
         g.write(m + 0x174, struct.pack("<i", len(raw)))
         press(g, 0, wait=1.0)
 
-    for raw in (b"4294967296", b"20000000001"):
+    csv = open(os.path.join(build, "data", "MK2", "text-20.csv"), encoding="cp1252").read()
+    bad = re.sub(r"<[^>]*>", "", re.search(r"^%d;(.*)$" % P.TXT_CHL_SEED_BAD, csv, re.M).group(1))
+    for k, raw in enumerate((b"4294967296", b"20000000001", b"999999999999999")):
         type_seed(raw)
-        check("'%s' is no seed: still the name page, the field empty" % raw.decode(),
-              g.menu_state() == P.PAGE_NAME and g.u32(g.menu + 0x190) == 0
-              and P.challenge_parse_seed(raw.decode()) is None,
-              "page %02X length %d" % (g.menu_state(), g.u32(g.menu + 0x190)))
+        check("'%s' is no seed: still the name page, the text kept, the prompt says so" % raw.decode(),
+              g.menu_state() == P.PAGE_NAME and g.u32(g.menu + 0x190) == len(raw)
+              and items(g)[2][2] == bad and P.challenge_parse_seed(raw.decode()) is None,
+              "page %02X length %d prompt %r" % (g.menu_state(), g.u32(g.menu + 0x190), items(g)[2][2]))
+        if k == 0:
+            g.shot(os.path.join(out, "5_seed_bad.png"))
     type_seed(b"10000012345")                             # the long form of version 1
     track, start, share, char, values = P.challenge_draw(12345)
     check("'Weiter': the challenge page with the random challenge of seed 12345, version 1",

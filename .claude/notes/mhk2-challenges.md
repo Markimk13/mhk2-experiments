@@ -490,7 +490,9 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
 - **Seed entry**: list item 8 opens the name page 13h with OWN_FLAG = 2 (page_build clears it, so
   set it after SetPage) and an empty field; `result_update` sends flag 2 to `seed_update`: "Weiter"
   parses the text (`ch_parse`), CH_DAY = 0, CH_VER, arm, draw, chl_find, page 22h; back or an
-  empty field -> page 23h; no seed -> the field emptied, the page stays. Since 2026-12-01 (user:
+  empty field -> page 23h; no seed -> the page stays, the text stays and the prompt (item 2)
+  becomes text 726 TXT_CHL_SEED_BAD in orange (since 2026-12-04, user: "show a message and keep
+  the text"; before, the field was emptied without a word). Since 2026-12-01 (user:
   "the seed input also allows letters, but they are ignored") the field takes only digits: the
   game tests each typed character with strchr(allowed, c) at 0x421DA7 (allowed = 0x597650,
   letters, digits, äöüÄÖÜß-.!; the field keeps at most 15 characters); the patch retargets that

@@ -37,6 +37,8 @@ versions stay.
   - *Alle Vorlagen* names the presets you still have to win with.
 - **Challenges:** the lines of a daily challenge show its date after the driver, where a random
   challenge shows its seed.
+- **Challenges:** *Seed eingeben* (enter seed) says when a number is no seed, in orange above
+  the field, and keeps the digits you typed. Before, it emptied the field without a word.
 - **English texts:** the two-player mode *Duell* is now *Duel*. The English game calls it
   *Challenge*, the same name as the patch's challenges. The line *Races* on the stats page fits
   the screen.
