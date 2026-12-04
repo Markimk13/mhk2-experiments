@@ -46,6 +46,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x885404 | hide_faces counter (tests) |
 | 0x885410..0x88542F | debug display (1.13): DBG_CRASH_T, _ANIM, _PREV, DBG_USED_T, _ITEM, DBG_HIT_T, _TYPE, DBG_GIVEN_T (race clocks of the last counted event; the race recorder reads them) |
 | 0x885430..0x88547F | achievements of one race (1.13): RT_LAPS, RAM_T (8 floats), RAM_ANIM (8 bytes), RT_BEHIND_T, RT_CAN_T, Geschenkesammler BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK |
+| 0x885480 | RT_VTOP (1.13): player 1's speed for the top speeds, its rise limited (TOP_RISE) |
 | 0x885500..0x885FFF | update check: GitHub's answer (used once at startup) |
 
 The rest is free. Check this table before taking memory for saved challenges or stats.
@@ -518,7 +519,12 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   over the ground jumps by up to 30 km/h in one frame (Winter, Rakete, no power-up: 358 -> 384).
   A championship of two with Rakete (physics60, cap 60) ended with `a_top` 504 km/h and *500 km/h*
   earned without a Turbodose; Rakete's model top speed is 90 m/s (324 km/h), the highest without
-  a power-up working in speed_spike runs 321 km/h on Insel. Open: user decides (count only anim 0?).
+  a power-up working in speed_spike runs 321 km/h on Insel. **Fixed the same day** (user: "Yes, fix
+  it"): the spike comes one frame before the crash animation, so the animation cannot filter it.
+  `st_frame` feeds every top speed (stats `top`, `a_top`, RT_TOP of the result line, 250 km/h)
+  with RT_VTOP = min(v, RT_VTOP + TOP_RISE * step), TOP_RISE 15 units/s per s; distance keeps
+  the raw v. Check (`runs/topfix_*.log`, Rakete, physics60): Winter raw 305.7, RT_TOP 304.3;
+  Insel two players raw 409 (crash with the can), RT_TOP 313; `stats_test.py` 89/89.
 - One game exit while a duel loaded (100 cc, Bergwerk, V1.1 data, 200 FPS, after a 200 cc
   championship in the same process; R3a). No WER report, log overwritten; not seen again in 11
   later duel / 2P loads of the same setup. `e2e_race.py` now keeps the log (`<nn>_crash_log.txt`).

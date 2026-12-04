@@ -1136,7 +1136,15 @@ RT_BEHIND_T, RT_CAN_T = RAM_ANIM + 8, RAM_ANIM + 0x0C
 # the lap BOX_LAP, and the laps with all of them (BOX_FAIL once a lap missed one). Set at a new race.
 BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK = (RT_CAN_T + 4 + 4 * k for k in range(4))
 BOX_FAIL = 0x80000000
-assert DBG_GIVEN_T + 4 <= RT_LAPS and BOX_OK + 4 <= 0x00885500
+# The top speeds (stats, this race, 250 km/h, 500 km/h) take player 1's speed over the ground through
+# a limit on its rise (1.13, user 2026-12-04: "Yes, fix it"): RT_VTOP = min(speed, last RT_VTOP +
+# TOP_RISE * step). A landing from a fall or a crash turns the falling speed into speed over the
+# ground for a frame or two (Winter, Rakete, no power-up: 358 -> 384 km/h in one frame; a race of
+# two ended with 504 km/h for Rakete, whose top speed is 324); a top speed that holds is reached
+# in full. Units/s per second; the karts gain far less than this near their top speed.
+RT_VTOP = BOX_OK + 4
+TOP_RISE = 15.0
+assert DBG_GIVEN_T + 4 <= RT_LAPS and RT_VTOP + 4 <= 0x00885500
 # The lines of the debug display: fields (text with one %s for the number, base, offset, type,
 # decimals, factor). Bases: the car of player 1, an address of the runtime memory, GameParameters,
 # the car's vehicle (physics) object, that object's frame (rotation matrix), the race object.
@@ -7851,7 +7859,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("33 C0", "xor         eax,eax")
     for f in (RT_DIST, RT_TIME, RT_FLAGS, RT_ANIM, RT_STATE, RT_TROPHY, RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT,
               DBG_CRASH_T, DBG_CRASH_ANIM, DBG_CRASH_PREV, DBG_USED_T, DBG_USED_ITEM, DBG_HIT_T, DBG_HIT_TYPE, DBG_GIVEN_T,
-              RT_LAPS, RT_BEHIND_T, RT_CAN_T) + tuple(range(RAM_T, RAM_ANIM + 8, 4)):
+              RT_LAPS, RT_BEHIND_T, RT_CAN_T, RT_VTOP) + tuple(range(RAM_T, RAM_ANIM + 8, 4)):
         t_mem("89", 0, f, "mov         dword ptr %s,eax")
     t_store(RT_HELD, 0xFFFFFFFF)
     # the animation the kart starts with is no crash: a restart (and a race the tests start from
@@ -7882,6 +7890,17 @@ def build_payload(base, factors, pulls, known=None, version=None):
         if k:
             a.raw("DE C1", "faddp       st(1),st")
     a.raw("D9 FA", "fsqrt")                               # v, step
+    # the speed for the top speeds: min(v, RT_VTOP + TOP_RISE * step), see RT_VTOP
+    a.raw("D9 C1", "fld         st(1)")                   # step, v, step
+    t_mem("D8", 1, "st_rise", "fmul        dword ptr %s")
+    t_mem("D8", 0, RT_VTOP, "fadd        dword ptr %s")      # the limit, v, step
+    a.raw("D8 D1", "fcom        st(1)")
+    fpu_flags(0x41)
+    a.jcc_short("jne", "st_frame_rise")                   # limit <= v: the limit
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("D9 C0", "fld         st(0)")                   # else v
+    a.label("st_frame_rise")
+    t_mem("D9", 2, RT_VTOP, "fst         dword ptr %s")      # vtop, v, step
     # the stats and the achievements' copies of them (player 1 in every mode, two players too);
     # the achievements' top speed only until a Turbodose in this race (500 km/h, 1.13)
     rt_flags = tdisp(RT_FLAGS)
@@ -7914,6 +7933,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_short("jne", "st_frame_rtop")
     t_mem("D9", 2, RT_TOP, "fst         dword ptr %s")
     a.label("st_frame_rtop")
+    a.raw("DD D8", "fstp        st(0)")                   # v, step
     a.raw("D8 C9", "fmul        st,st(1)")                # metres, step
     for rt, field, label in ((RT_DIST, "dist", "st_frame_dist"), (RT_TIME, "time", "st_frame_time")):
         a.raw("D9 C0", "fld         st(0)")
@@ -12352,6 +12372,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("ach_remap3")
     a.data(ACH_REMAP3, "achievements: the bit of a save of the 1.13 work up to 2026-12-03 each one keeps (FFh: none)")
     for label, value, what in (("st_kmh250", 250 / 3.6, "250 km/h: units/s"),
+                               ("st_rise", TOP_RISE, "top speeds: the most they rise per second (RT_VTOP)"),
                                ("ram_m2", RAM_M ** 2, "Platz da!: square of the metres"),
                                ("ram_s", RAM_S, "Platz da!: seconds from the touch"),
                                ("photo_s", PHOTO_S, "Turbofinish: seconds before the finish")):

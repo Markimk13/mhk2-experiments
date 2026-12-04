@@ -141,5 +141,7 @@ left for 4 seconds. A championship win shows the line on the trophy page.
 - After a reset, an achievement with a number counts from zero, even if the page *Statistik*
   shows more.
 - *Höchstgeschwindigkeit* counts the speed over the ground. A jump or a fall does not raise it.
+  Nor does the moment you land or crash: every top speed (also *Spitze*, *250 km/h* and
+  *500 km/h*) rises at most 54 km/h per second, so it counts a speed you hold, not a jolt.
 
 How the patch does it: [How it works](how-it-works.md#stats-and-achievements).

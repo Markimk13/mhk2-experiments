@@ -46,6 +46,10 @@ versions stay.
 ### Fixed
 
 - **Stats:** a restart no longer counts a crash (*Unfall*) at the start of the race.
+- **Stats and achievements:** a landing or a crash no longer counts as top speed. The kart's
+  falling speed could add 30 km/h for a moment, enough for *500 km/h* with a fast preset. The top
+  speed of the stats, of the result line and of *250 km/h* and *500 km/h* now rises at most
+  54 km/h per second. A top speed you hold counts in full.
 - **Stats:** *Bester Schnitt* (best average) names the right track after a championship race.
   Before, it named the track last chosen for a single race or time trial.
 - **Two-player races:** the line of a new achievement shows in player 1's half. Before, the

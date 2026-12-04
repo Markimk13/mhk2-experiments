@@ -20,6 +20,7 @@ import e2e_race as E
 import ghostlib as G
 import ghosttest as T
 import harness as H
+import patch_200cc as P
 
 
 def main():
@@ -64,6 +65,8 @@ def main():
             rows.append((clock, kmh, vy * 3.6, anim, state, pu))
             if state not in (2,) and clock > 5 and E.i32(g, car + 0x264) >= 3:
                 break
+        rt_top = E.f32(g, P.RT_TOP) * 3.6
+        print("the game's top speed of this race (RT_TOP): %.1f km/h" % rt_top)
         top = max(rows, key=lambda r: r[1] if r[4] == 2 else 0)
         print("samples %d, race clock %.1f, highest while racing: %.1f km/h at %.2f s (anim %d, power-up %d)"
               % (len(rows), rows[-1][0], top[1], top[0], top[3], top[5]))
