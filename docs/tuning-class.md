@@ -167,8 +167,9 @@ During a race, press Esc. The pause page shows:
   each track. A time trial counts in the list of the preset that your values equal. All other
   values share the class's own list: the presets *50 cc* to *250 cc*, your own presets and
   changed values. *Bestzeiten* (records) shows the lists after 250 cc, as *Tuning: Rakete* to
-  *Tuning: Jupiter* and *Tuning: andere Werte* (other values). The phantom stays one for each
-  track for the whole class, so it can come from another preset.
+  *Tuning: Jupiter* and *Tuning: andere Werte* (other values). The phantoms follow the same
+  rule: each of these presets has its own phantom on each track, and all other values share the
+  class's phantom (see [Phantom karts](phantom-karts.md)).
 - **Old saves:** your values and own presets stay when you update the patch. A save from patch
   1.6 or older gets the gravity 100 % the first time that you open the class.
 

@@ -1398,10 +1398,12 @@ ACH_TUNING_MASK = sum(1 << ACH[key] for key in ACH_TUNING)
 # classes' presets, own presets, changed values) keep the class's own list (row 20h). The lists
 # live in highscore entries the game never reaches: eight tracks from each base below. The
 # highscore browser shows them as classes 6.. (preset = class - 1), behind 250 cc and before the
-# class's own list.
+# class's own list, which it shows as class HS_OTHER (class 5 would be a race: the list of the
+# current values); the championship lists keep class 5 for the tuning class.
 HS_PRESETS = PRESETS_OWN            # Rakete .. Jupiter
 HS_BASES = (72, 80, 88, 104, 112, 120, 136, 144, 152, 168, 176, 184, 16, 24)
-HS_ORDER = (0, 1, 2, 3, 4) + tuple(range(6, 6 + len(HS_PRESETS))) + (5,)
+HS_OTHER = 6 + len(HS_PRESETS)      # 20
+HS_ORDER = (0, 1, 2, 3, 4) + tuple(range(6, HS_OTHER)) + (HS_OTHER,)
 HS_ORDER_LOCKED = 5                 # the classes the browser shows while the tuning class is locked
 CH_ORDER = (0, 1, 2, 3, 4, 5)       # the championship lists
 assert len(HS_BASES) == len(HS_PRESETS) and HS_PRESETS == list(range(HS_PRESETS[0], HS_PRESETS[0] + len(HS_PRESETS)))
@@ -1409,6 +1411,16 @@ assert HS_PRESETS[0] == 5           # browser class c = preset c - 1
 HS_USED = ({c * 64 + t for c in range(3) for t in range(8)} | {0x160 - (c << 6) + t for c in (3, 4, 5) for t in range(8)}
            | {(e - 0x234) // 0xB4 for e in (STATS, DAILY_ENTRY, OWN_BASE, OWN_BASE + 0xB4, TUNE_VALUES, 0x2F10)})   # 2F10h: NAME_OFFSET
 assert all(b + t < 192 and b + t not in HS_USED for b in HS_BASES for t in range(8)) and len(set(HS_BASES)) == len(HS_BASES)
+# The phantoms of these presets (1.13, #7): data\Phantom\phantom-6-<slug>-<track>.mhk2, header class 5
+# (mhk2_manager knows classes 0..5 only), bytes 5, 6 = "P" and the preset (for the import). The
+# menu init reads their headers into the phantom table at the rows of the lists.
+PH_SLUGS = ("rakete", "formel1", "rallye", "glatteis", "bremsversagen", "schwergewicht", "federgewicht",
+            "federleicht", "hetzjagd", "schnecke", "wahnsinn", "mondfahrt", "mondrakete", "jupiter")
+PH_SLUG_LEN = 16                    # shl 4 in ph_fmt and ph_fmt_slug
+PH_PRESET_FMT = "data\\Phantom\\phantom-6-%s-%02d.mhk2"
+PH_MARK = 0x50                      # header byte 5 of a preset phantom; byte 6 = the preset
+assert len(PH_SLUGS) == len(HS_PRESETS) and all(len(x) < PH_SLUG_LEN for x in PH_SLUGS)
+PH_CLASS0 = 7                       # the menu init's passes for the presets: "classes" 7.. (file numbers)
 KMH250_CLASS = 4                    # "250 km/h": in 250 cc
 WIN_CLASSES = (2, 3, 4)             # Perfektes Rennen, Stehaufmännchen: 150 cc to 250 cc (not the tuning class)
 CRASHES_N = 25                      # Stehaufmännchen: crashes in a race won (15 up to 2026-12-04: easy on Ägypten)
@@ -3663,26 +3675,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     # class 4 (100h) -> slots  96..127 ( 60h, tracks 32..63 of the 100 cc row),
     # class 5 (140h) -> slots  32..63  ( 20h, tracks 32..63 of the 50 cc row).
     # All are 160h - (class << 6).
-    def slot_thunk(name, shl, cmp_, neg, add, tail_hex, tail_text, reg):
-        a.label(name)
-        a.raw(shl, "shl         %s,6" % reg)
-        a.raw(cmp_, "cmp         %s,0C0h" % reg)
-        a.jcc_short("jb", name + "_ok")
-        a.raw(neg, "neg         %s" % reg)
-        a.raw(add, "add         %s,160h" % reg)
-        a.label(name + "_ok")
-        a.raw(tail_hex, tail_text)
-        a.raw("C3", "ret")
-
-    EDI = ("C1 E7 06", "81 FF C0 00 00 00", "F7 DF", "81 C7 60 01 00 00")
-    EDX = ("C1 E2 06", "81 FA C0 00 00 00", "F7 DA", "81 C2 60 01 00 00")
-    ECX = ("C1 E1 06", "81 F9 C0 00 00 00", "F7 D9", "81 C1 60 01 00 00")
-    EAX = ("C1 E0 06", "3D C0 00 00 00", "F7 D8", "05 60 01 00 00")
-    # the phantom headers: one per class and track
-    slot_thunk("slot_edi_ebp", *EDI, "03 FD", "add         edi,ebp", "edi")
-    slot_thunk("slot_eax_ecx", *EAX, "03 C1", "add         eax,ecx", "eax")
-
-    # The highscore lists (1.13, issue #7): eax = class -> eax = the row of its list; keeps every
+    # The highscore lists and the phantom headers (1.13, issue #7): eax = class -> eax = the row
+    # of its list; keeps every
     # other register. Classes 0..4 as above; class 5 (a race of the tuning class) the list of the
     # built-in preset from Rakete on whose eight values equal its values, else its own row 20h;
     # classes 6.. (the highscore browser) the list of preset class - 1.
@@ -3698,21 +3692,17 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("83 F8 05", "cmp         eax,5")
     a.jcc_short("jne", "hs_row_browser")
     t_mov("ebx", GP_POINTER)
-    a.raw("B8 " + _le(HS_PRESETS[0]), "mov         eax,%s" % _imm(HS_PRESETS[0]))
-    a.label("hs_row_next")
-    a.call("tune_preset_ptr")                     # a built-in preset: edi
-    a.call("tune_equal")
-    a.jcc_short("je", "hs_row_preset")
-    a.raw("40", "inc         eax")
-    a.raw("83 F8 %02X" % (HS_PRESETS[-1] + 1), "cmp         eax,%s" % _imm(HS_PRESETS[-1] + 1))
-    a.jcc_short("jb", "hs_row_next")
+    a.call("hs_match")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("jne", "hs_row_preset")
     a.raw("B8 20 00 00 00", "mov         eax,20h")    # other values: the class's own list
     a.jmp_short("hs_row_done")
     a.label("hs_row_browser")
     a.raw("48", "dec         eax")                    # browser class c: preset c - 1
     a.raw("83 F8 %02X" % HS_PRESETS[-1], "cmp         eax,%s" % _imm(HS_PRESETS[-1]))
     a.jcc_short("jbe", "hs_row_preset")
-    a.raw("B8 " + _le(HS_PRESETS[-1]), "mov         eax,%s" % _imm(HS_PRESETS[-1]))
+    a.raw("B8 20 00 00 00", "mov         eax,20h")    # HS_OTHER (and above): the class's own list
+    a.jmp_short("hs_row_done")
     a.label("hs_row_preset")
     disp = (tdisp("hs_bases") - HS_PRESETS[0]) & 0xFFFFFFFF
     a.raw("0F B6 84 05 " + _le(disp), "movzx       eax,byte ptr [ebp+eax+%08Xh]" % disp)
@@ -3732,7 +3722,70 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("hs_row_stock_ok")
     a.raw("C3", "ret")
 
-    XCHG = {"ecx": "91", "edx": "92"}
+    # Which built-in preset from Rakete on do the eight values equal? ebx = GameParameters,
+    # ebp = tune_T. Returns eax = its number, or 0. Clobbers ecx, edx, edi.
+    a.label("hs_match")
+    a.raw("B8 " + _le(HS_PRESETS[0]), "mov         eax,%s" % _imm(HS_PRESETS[0]))
+    a.label("hs_match_next")
+    a.call("tune_preset_ptr")                     # a built-in preset: edi
+    a.call("tune_equal")
+    a.jcc_short("je", "hs_match_done")
+    a.raw("40", "inc         eax")
+    a.raw("83 F8 %02X" % (HS_PRESETS[-1] + 1), "cmp         eax,%s" % _imm(HS_PRESETS[-1] + 1))
+    a.jcc_short("jb", "hs_match_next")
+    a.raw("33 C0", "xor         eax,eax")
+    a.label("hs_match_done")
+    a.raw("C3", "ret")
+
+    # The phantoms per preset (1.13, issue #7) follow the highscore lists: eax = class ->
+    # eax = the preset whose phantoms a race of this class uses (a race of the tuning class
+    # with the values of a preset from Rakete on), or 0. Keeps every other register.
+    a.label("ph_preset")
+    a.raw("83 F8 05", "cmp         eax,5")
+    a.jcc_short("jne", "ph_preset_none")
+    a.raw("55", "push        ebp")
+    a.raw("53", "push        ebx")
+    a.raw("51", "push        ecx")
+    a.raw("52", "push        edx")
+    a.raw("57", "push        edi")
+    a.call("tune_base")
+    t_mov("ebx", GP_POINTER)
+    a.call("hs_match")
+    a.raw("5F", "pop         edi")
+    a.raw("5A", "pop         edx")
+    a.raw("59", "pop         ecx")
+    a.raw("5B", "pop         ebx")
+    a.raw("5D", "pop         ebp")
+    a.raw("C3", "ret")
+    a.label("ph_preset_none")
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("C3", "ret")
+
+    # The phantom file of a class's races, for a format call (..., format, argument, track):
+    # eax = class -> ecx = the format, eax = its argument ("phantom-<class + 1>-<track>", or
+    # "phantom-6-<preset>-<track>" for a preset of ph_preset). Keeps every other register.
+    a.label("ph_fmt")
+    a.raw("50", "push        eax")
+    a.call("ph_preset")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "ph_fmt_class")
+    a.raw("C1 E0 04", "shl         eax,4")
+    disp = (tdisp("ph_slugs") - HS_PRESETS[0] * PH_SLUG_LEN) & 0xFFFFFFFF
+    a.raw("8D 84 05 " + _le(disp), "lea         eax,[ebp+eax+%08Xh]" % disp)
+    t_lea("ecx", "ph_preset_fmt")
+    a.raw("5D", "pop         ebp")
+    a.raw("83 C4 04", "add         esp,4")
+    a.raw("C3", "ret")
+    a.label("ph_fmt_class")
+    t_lea("ecx", STR_PHANTOM_FMT)
+    a.raw("5D", "pop         ebp")
+    a.raw("58", "pop         eax")
+    a.raw("40", "inc         eax")
+    a.raw("C3", "ret")
+
+    XCHG = {"ecx": "91", "edx": "92", "edi": "97"}
 
     def hs_thunk(name, reg, tail_hex, tail_text):    # in place of "shl reg,6" + the next instruction
         a.label(name)
@@ -3751,6 +3804,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     hs_thunk("hs_edx_eax_to_edi", "edx", "8D 3C 02", "lea         edi,[edx+eax]")
     hs_thunk("hs_edx_eax", "edx", "03 D0", "add         edx,eax")
     hs_thunk("hs_eax_ecx", "eax", "03 C1", "add         eax,ecx")
+    hs_thunk("hs_edi_ebp", "edi", "03 FD", "add         edi,ebp")      # the phantom headers
 
     # The highscore browser's class row (1.13): left / right step through HS_ORDER (the time
     # trial lists) or CH_ORDER (the championship lists); while the tuning class is locked, only
@@ -3827,6 +3881,10 @@ def build_payload(base, factors, pulls, known=None, version=None):
     # the class's name. esi = menu. Time trial: eax = the id (classes 6.. the presets' lists);
     # championships: ecx = the id. Keep every other register.
     a.label("hsb_tt_title")
+    a.raw("83 BE AC 01 00 00 05", "cmp         dword ptr [esi+000001ACh],5")
+    a.jcc_short("jne", "hsb_tt_title_class")
+    a.raw("C7 86 AC 01 00 00 " + _le(HS_OTHER), "mov         dword ptr [esi+000001ACh],%s" % _imm(HS_OTHER))   # from the championship lists
+    a.label("hsb_tt_title_class")
     a.raw("55", "push        ebp")
     a.raw("60", "pushad")
     a.call("tune_base")
@@ -3835,9 +3893,10 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("61", "popad")
     a.raw("5D", "pop         ebp")
     a.raw("8B 86 AC 01 00 00", "mov         eax,dword ptr [esi+000001ACh]")
+    a.raw("83 F8 %02X" % HS_OTHER, "cmp         eax,%s" % _imm(HS_OTHER))
+    a.jcc_short("je", "hsb_tt_title_other")
     a.raw("83 F8 05", "cmp         eax,5")
     a.jcc_short("ja", "hsb_tt_title_preset")
-    a.jcc_short("je", "hsb_tt_title_other")
     a.raw("05 4C 01 00 00", "add         eax,14Ch")         # the game's: 332 + class
     a.raw("C3", "ret")
     a.label("hsb_tt_title_other")
@@ -3848,6 +3907,10 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("C3", "ret")
 
     a.label("hsb_ch_title")
+    a.raw("83 BE AC 01 00 00 %02X" % HS_OTHER, "cmp         dword ptr [esi+000001ACh],%s" % _imm(HS_OTHER))
+    a.jcc_short("jne", "hsb_ch_title_class")
+    a.raw("C7 86 AC 01 00 00 05 00 00 00", "mov         dword ptr [esi+000001ACh],5")   # from the time trial lists
+    a.label("hsb_ch_title_class")
     a.raw("55", "push        ebp")
     a.raw("60", "pushad")
     a.call("tune_base")
@@ -4372,10 +4435,16 @@ def build_payload(base, factors, pulls, known=None, version=None):
 
     # -- phantom kart headers: scan phantom-4-NN.mhk2 into slots 160..191, --------
     # phantom-5-NN.mhk2 into slots 96..127 and phantom-6-NN.mhk2 into slots 32..63
-    # (file names count classes from 1)
+    # (file names count classes from 1); then (1.13) one pass of eight tracks per preset from
+    # Rakete on, "classes" 7.. (PH_CLASS0), phantom-6-<slug>-NN.mhk2 into the rows of HS_BASES
     a.label("phantom_inner_limit")
     a.raw("83 7C 24 14 04", "cmp         dword ptr [esp+14h],4")
     a.jcc_short("jl", "phantom_inner_normal")
+    a.raw("83 7C 24 14 %02X" % PH_CLASS0, "cmp         dword ptr [esp+14h],%s" % _imm(PH_CLASS0))
+    a.jcc_short("jl", "phantom_inner_new")
+    a.raw("83 F8 08", "cmp         eax,8")      # a preset: eight tracks
+    a.jmp_short("phantom_inner_cont")
+    a.label("phantom_inner_new")
     a.raw("83 F8 20", "cmp         eax,20h")    # the new classes own 32 slots each
     a.jmp_short("phantom_inner_cont")
     a.label("phantom_inner_normal")
@@ -4393,10 +4462,54 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jmp(0x00412F58)                   # class 3 done: extra pass for class 4
     a.label("phantom_outer_last")
     a.raw("83 F9 06", "cmp         ecx,6")
-    a.jcc_near("jge", 0x00413076)       # class 6 done: leave the loop
+    a.jcc_short("jge", "phantom_outer_preset")
     # class 4 ended at slot 192 and class 5 at slot 128: the next class starts 96 slots lower
     a.raw("8D 97 80 D7 FF FF", "lea         edx,[edi+FFFFD780h]")
     a.jmp(0x00412F58)
+    a.label("phantom_outer_preset")             # ecx = the pass done; eax, ebp are free here
+    a.raw("83 F9 %02X" % (PH_CLASS0 - 1 + len(HS_BASES)), "cmp         ecx,%s" % _imm(PH_CLASS0 - 1 + len(HS_BASES)))
+    a.jcc_near("jge", 0x00413076)       # the last preset done: leave the loop
+    a.raw("51", "push        ecx")
+    a.call("tune_base")
+    a.raw("59", "pop         ecx")
+    disp = (tdisp("hs_bases") - (PH_CLASS0 - 1)) & 0xFFFFFFFF
+    a.raw("0F B6 94 0D " + _le(disp), "movzx       edx,byte ptr [ebp+ecx+%08Xh]" % disp)
+    a.raw("6B D2 6C", "imul        edx,edx,6Ch")
+    t_mov("eax", GP_POINTER)
+    a.raw("8D 94 10 " + _le(PHANTOM_TABLE), "lea         edx,[eax+edx+%08Xh]" % PHANTOM_TABLE)
+    a.jmp(0x00412F58)
+
+    # ... its file names: in place of the call that formats them (std::string*, format, class
+    # file number, track); the presets' passes get PH_PRESET_FMT and their slug. Also the phantom
+    # import (CopyPhantomKart, MHK2-XXL.exe file.mhk2): a header marked as a preset's phantom
+    # (bytes 5, 6) goes to that preset's file. Its header is at [esp+58h] there.
+    a.label("ph_scan_fmt")
+    a.raw("83 7C 24 0C %02X" % PH_CLASS0, "cmp         dword ptr [esp+0Ch],%s" % _imm(PH_CLASS0))
+    a.jcc_short("jb", "ph_fmt_stock")
+    a.raw("8B 44 24 0C", "mov         eax,dword ptr [esp+0Ch]")
+    a.raw("83 E8 %02X" % PH_CLASS0, "sub         eax,%s" % _imm(PH_CLASS0))
+    a.jmp_short("ph_fmt_slug")
+    a.label("ph_import_fmt")
+    a.raw("83 7C 24 0C 06", "cmp         dword ptr [esp+0Ch],6")
+    a.jcc_short("jne", "ph_fmt_stock")
+    a.raw("80 7C 24 5D %02X" % PH_MARK, "cmp         byte ptr [esp+5Dh],%s" % _imm(PH_MARK))
+    a.jcc_short("jne", "ph_fmt_stock")
+    a.raw("0F B6 44 24 5E", "movzx       eax,byte ptr [esp+5Eh]")
+    a.raw("83 E8 %02X" % HS_PRESETS[0], "sub         eax,%s" % _imm(HS_PRESETS[0]))
+    a.raw("83 F8 %02X" % len(HS_PRESETS), "cmp         eax,%s" % _imm(len(HS_PRESETS)))
+    a.jcc_short("jae", "ph_fmt_stock")
+    a.label("ph_fmt_slug")                      # eax = the preset's index in PH_SLUGS
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("C1 E0 04", "shl         eax,4")
+    disp = tdisp("ph_slugs")
+    a.raw("8D 84 05 " + _le(disp), "lea         eax,[ebp+eax+%08Xh]" % disp)
+    a.raw("89 44 24 10", "mov         dword ptr [esp+10h],eax")
+    t_lea("eax", "ph_preset_fmt")
+    a.raw("89 44 24 0C", "mov         dword ptr [esp+0Ch],eax")
+    a.raw("5D", "pop         ebp")
+    a.label("ph_fmt_stock")
+    a.jmp(STR_FORMAT)
 
     # -- engine class menu: fourth and fifth entry ------------------------------
     # A class is a button once the "highest unlocked class" counter has reached
@@ -6656,17 +6769,20 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call(ADD_LABEL)
     a.jmp("pause_info_done")
 
-    # The ghost's file name at race start and restart: in a challenge, an empty name.
+    # The ghost's file name at race start and restart: in a challenge, an empty name; in a race
+    # of the tuning class, the phantom of its preset (ph_fmt). eax is free here: the track, the
+    # format's last argument.
     for k, (va, orig, str_off) in enumerate(CH_GHOST_HOOKS):
         a.label("ch_ghost%d" % k)
         raw = bytes.fromhex(orig)
         disp, value = struct.unpack_from("<II", raw, 6)
+        a.raw("8B 44 24 0C", "mov         eax,dword ptr [esp+0Ch]")
         a.raw("83 C4 10", "add         esp,10h")                                   # displaced
         a.raw(raw[3:].hex(" "), "mov         dword ptr [esp+%08Xh],%s" % (disp, _imm(value)))
         a.raw("60", "pushad")
         a.call("tune_base")
         t_active()
-        a.jcc_short("je", "ch_ghost%d_done" % k)
+        a.jcc_short("je", "ch_ghost%d_class" % k)
         t_mem("8B", 0, CH_BEST, "mov         eax,dword ptr %s")
         t_lea("ecx", "ch_no_file")                    # no best time yet: no ghost
         a.raw("85 C0", "test        eax,eax")
@@ -6679,6 +6795,20 @@ def build_payload(base, factors, pulls, known=None, version=None):
         a.raw("50", "push        eax")
         a.call(STR_FORMAT)
         a.raw("83 C4 0C", "add         esp,0Ch")
+        a.jmp_short("ch_ghost%d_done" % k)
+        a.label("ch_ghost%d_class" % k)
+        a.call(GP_GET)
+        a.raw("8B 40 10", "mov         eax,dword ptr [eax+10h]")              # the class
+        a.raw("83 F8 05", "cmp         eax,5")
+        a.jcc_short("jne", "ch_ghost%d_done" % k)
+        a.call("ph_fmt")
+        a.raw("FF 74 24 1C", "push        dword ptr [esp+1Ch]")               # the track (eax of pushad)
+        a.raw("50", "push        eax")
+        a.raw("51", "push        ecx")
+        a.raw("8D 84 24 " + _le(str_off + 0x2C), "lea         eax,[esp+%08Xh]" % (str_off + 0x2C))
+        a.raw("50", "push        eax")
+        a.call(STR_FORMAT)
+        a.raw("83 C4 10", "add         esp,10h")
         a.label("ch_ghost%d_done" % k)
         a.raw("61", "popad")
         a.jmp(va + len(raw))
@@ -12236,19 +12366,18 @@ def build_payload(base, factors, pulls, known=None, version=None):
     def table_entry(modrm, reg):         # reg = table entry for the class and track of the header at esi; ebx = GameParameters
         a.raw("8B 46 50", "mov         eax,dword ptr [esi+50h]")
         a.raw("8B 4E 4C", "mov         ecx,dword ptr [esi+4Ch]")
-        a.call("slot_eax_ecx")
+        a.call("hs_eax_ecx")
         a.raw("6B C0 6C", "imul        eax,eax,6Ch")
         disp = PHANTOM_TABLE - PHANTOM_SIZE              # track numbers start at 1
         a.raw("8D %s 03 %s" % (modrm, _le(disp)), "lea         %s,[ebx+eax+%08Xh]" % (reg, disp))
 
-    def phantom_path(pc):                # 40h bytes on the stack: "data\Phantom\phantom-<class+1>-<track>.mhk2"
+    def phantom_path(pc):                # 40h bytes on the stack: the phantom file of the header at esi (ph_fmt)
         a.raw("83 EC 40", "sub         esp,40h")
         a.raw("FF 76 4C", "push        dword ptr [esi+4Ch]")
         a.raw("8B 46 50", "mov         eax,dword ptr [esi+50h]")
-        a.raw("40", "inc         eax")
+        a.call("ph_fmt")
         a.raw("50", "push        eax")
-        lea_eax(pc, STR_PHANTOM_FMT)
-        a.raw("50", "push        eax")
+        a.raw("51", "push        ecx")
         a.raw("8D 44 24 0C", "lea         eax,[esp+0Ch]")
         a.raw("50", "push        eax")
         call_import(pc, IMP_WSPRINTF)
@@ -12270,6 +12399,13 @@ def build_payload(base, factors, pulls, known=None, version=None):
         a.raw("8B 88 " + _le(NAME_OFFSET + i), "mov         ecx,dword ptr [eax+%08Xh]" % (NAME_OFFSET + i))
         a.raw("89 4E %02X" % (PHANTOM_NAME + i), "mov         dword ptr [esi+%s],ecx" % _imm(PHANTOM_NAME + i))
     a.label("phantom_stamp_done")
+    a.raw("8B 46 50", "mov         eax,dword ptr [esi+50h]")
+    a.call("ph_preset")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "phantom_stamp_class")
+    a.raw("C6 46 05 %02X" % PH_MARK, "mov         byte ptr [esi+5],%s" % _imm(PH_MARK))   # a preset's phantom
+    a.raw("88 46 06", "mov         byte ptr [esi+6],al")
+    a.label("phantom_stamp_class")
     a.raw("8B 45 00", "mov         eax,dword ptr [ebp]")     # displaced
     a.raw("6A 6C", "push        6Ch")                          # displaced
     a.jmp(0x00406C6E)
@@ -12758,6 +12894,10 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.data(STR_CHAL_CUR.encode() + b"\0", "the phantom of the random challenge drawn last")
     a.label("chl_delete_file")
     a.data(b"DeleteFileA\0", "DeleteFileA")
+    a.label("ph_preset_fmt")
+    a.data(PH_PRESET_FMT.encode() + bytes(1), "the phantom of a preset: " + PH_PRESET_FMT.replace("\\", "\\\\"))
+    a.label("ph_slugs")
+    a.data(b"".join(x.encode().ljust(PH_SLUG_LEN, bytes(1)) for x in PH_SLUGS), "the presets' names in their phantom files")
     a.label("ch_daily_fmt")
     a.data(STR_DAILY_FMT.encode() + b"\0", "the phantom of the day: " + STR_DAILY_FMT.replace("\\", "\\\\"))
     a.label("ch_milli")
@@ -12874,7 +13014,9 @@ def site_patches(labels):
         P.append((va, bytes.fromhex(orig_hex), bytes.fromhex(new_hex), what))
 
     # record table slots
-    call(0x004099A4, "C1 E7 06 03 FD", "slot_edi_ebp", "race start: phantom header slot")
+    call(0x004099A4, "C1 E7 06 03 FD", "hs_edi_ebp", "race start: phantom header slot")
+    retarget(0x00412F74, STR_FORMAT, "ph_scan_fmt", "phantom scan: the presets' file names")
+    retarget(0x0040C41B, STR_FORMAT, "ph_import_fmt", "phantom import: a preset's phantom to its file")
     call(0x00412A9E, "C1 E2 06 03 D6", "hs_edx_esi", "time trial: is new highscore")
     call(0x00412B0B, "C1 E1 06 03 D1", "hs_ecx_into_edx", "time trial: insert highscore")
     call(0x0041C788, "C1 E1 06 03 CA", "hs_ecx_edx", "highscore browser: best lap")

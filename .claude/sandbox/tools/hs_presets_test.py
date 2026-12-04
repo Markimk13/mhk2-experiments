@@ -15,12 +15,19 @@ Steps (pictures in <out dir>):
    to the class's own list.
 2. The highscore browser: with the tuning class locked, left / right show 50 cc .. 250 cc only;
    unlocked, all of HS_ORDER with the names "Tuning: <preset>" and the record of step 1 in
-   "Tuning: Rakete". The championship lists: five classes locked, six unlocked. A class the row
+   "Tuning: Rakete"; "Tuning: andere Werte" shows the class's own list also while the values equal
+   a preset. The championship lists: five classes locked, six unlocked. A class the row
    may not show (the tuning class after the switch went off) becomes 50 cc.
 3. The page of achievements: the tuning class's achievements are "?" with the hint while it is
    locked, their names once it is unlocked, or with "Alles freigeschaltet", or once earned.
 4. Pictures: the longest name of the class row, the trophy page's message on unlocking the tuning
    class, a hidden achievement.
+5. Phantoms per preset (after step 1): Rakete's run is phantom-6-rakete-02.mhk2 (class 5, bytes
+   5, 6 = "P" and the preset) and its header is in the phantom table at Rakete's row; the run with
+   changed values is phantom-6-02.mhk2. A race with Rakete's values loads Rakete's phantom, one
+   with changed values the class's, one with Jupiter's none; a file put in for Jupiter is read by
+   the next menu init into Jupiter's row. The import (MHK2-XXL.exe file.mhk2) puts a marked file
+   into its preset's file and an unmarked one into the class's.
 """
 import os
 import re
@@ -33,6 +40,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import challenge_flow as F
+import gameslot
 import classtest as C
 import ghostlib as G
 import ghosttest as T
@@ -123,6 +131,110 @@ def step1(g, out):
     time.sleep(2.0)
 
 
+PH_TABLE = 0xAA04
+
+
+def ph_file(slug, track):
+    return os.path.join(T.PH, "phantom-6-%s%02d.mhk2" % (slug + "-" if slug else "", track))
+
+
+def ph_head(d):
+    return struct.unpack_from("<2i", d, 0x4C) + (round(struct.unpack_from("<f", d, 0x58)[0], 2), d[5], d[6])
+
+
+def ph_table(g, row, track):
+    return ph_head(g.read(g.gp + PH_TABLE + (row + track - 1) * 0x6C, 0x6C))
+
+
+def ph_race(g, values, track0):
+    """Start a time trial of the tuning class with these values; returns the ghost flag and the
+    loaded ghost's header (track, class, time, bytes 5, 6)."""
+    C.set_tune(g, values)
+    g.start_time_trial(5, track0)
+    check("race started", T.wait_racing(g))
+    return T.ghost_flag(g), ph_head(g.read(g.gp + 0xFB04, 0x6C))
+
+
+def ph_to_menu(g):
+    g.force_finish((70.0, 70.0, 70.0))
+    g.wait_overlay(0x0E, 30)
+    st = g.select(0)
+    if st == 0x13:
+        g.set_name("Zwischen")
+        g.select(0)
+    g.select(2)
+    time.sleep(2.0)
+
+
+def step5(g, out):
+    names = [n for n, _ in P.TUNE_PRESETS]
+    rakete, jupiter = names.index("Rakete"), names.index("Jupiter")
+    rk = P.HS_BASES[P.HS_PRESETS.index(rakete)]
+    jp = P.HS_BASES[P.HS_PRESETS.index(jupiter)]
+    f = ph_file("rakete", 2)
+    check("phantom-6-rakete-02.mhk2 written", os.path.exists(f))
+    if not os.path.exists(f):
+        return
+    d = open(f, "rb").read()
+    check("... its header: Winter, class 5, 150 s, marked as Rakete's", ph_head(d) == (2, 5, 150.0, P.PH_MARK, rakete),
+          repr(ph_head(d)))
+    check("... in the phantom table at Rakete's row", ph_table(g, rk, 2) == ph_head(d), repr(ph_table(g, rk, 2)))
+    o = ph_file(None, 2)
+    head = ph_head(open(o, "rb").read()) if os.path.exists(o) else None
+    check("changed values: phantom-6-02.mhk2, 120 s, not marked", head == (2, 5, 120.0, 0, 0), repr(head))
+    check("... in the class's row", ph_table(g, 32, 2) == head, repr(ph_table(g, 32, 2)))
+    flag, head = ph_race(g, preset_values("Rakete"), 1)
+    check("Rakete's values: Rakete's phantom loaded", flag == 1 and head[2] == 150.0 and head[4] == rakete,
+          repr((flag, head)))
+    ph_to_menu(g)
+    vals = list(preset_values("Rakete"))
+    vals[0] += 5
+    flag, head = ph_race(g, vals, 1)
+    check("changed values: the class's phantom loaded", flag == 1 and head[2] == 120.0 and head[4] == 0,
+          repr((flag, head)))
+    ph_to_menu(g)
+    flag, head = ph_race(g, preset_values("Jupiter"), 1)
+    check("Jupiter's values on Winter: no phantom", flag == 0, repr((flag, head)))
+    j = bytearray(d)
+    struct.pack_into("<i", j, 0x4C, 3)
+    struct.pack_into("<f", j, 0x58, 99.5)
+    j[6] = jupiter
+    open(ph_file("jupiter", 3), "wb").write(j)
+    ph_to_menu(g)                                           # the menu init reads the headers
+    check("phantom-6-jupiter-03.mhk2 read into Jupiter's row", ph_table(g, jp, 3) == (3, 5, 99.5, P.PH_MARK, jupiter),
+          repr(ph_table(g, jp, 3)))
+
+
+def step5_import(exe):
+    """After the game is closed: MHK2-XXL.exe file.mhk2 with a marked and an unmarked file."""
+    src = ph_file("rakete", 2)
+    if not os.path.exists(src):
+        return
+    f1 = [n for n, _ in P.TUNE_PRESETS].index("Formel 1")
+    d = bytearray(open(src, "rb").read())
+    struct.pack_into("<i", d, 0x4C, 4)
+    d[6] = f1
+    u = bytearray(d)
+    struct.pack_into("<i", u, 0x4C, 5)
+    u[5] = u[6] = 0
+    for raw, target, what in ((d, ph_file("formel1", 4), "marked as Formel 1's -> phantom-6-formel1-04.mhk2"),
+                              (u, ph_file(None, 5), "not marked -> phantom-6-05.mhk2")):
+        src = os.path.join(T.GAME, "import-test.mhk2")
+        open(src, "wb").write(raw)
+        if os.path.exists(target):
+            os.remove(target)
+        p = gameslot.spawn(exe, [src])
+        t0 = time.time()
+        while not os.path.exists(target) and time.time() - t0 < 60 and p.poll() is None:
+            time.sleep(0.5)
+        time.sleep(2.0)
+        check("import: " + what, os.path.exists(target) and open(target, "rb").read() == bytes(raw))
+        if p.poll() is None:
+            p.kill()
+        time.sleep(1.5)
+        os.remove(src)
+
+
 def browser_row(g):
     return items(g)[1][2]
 
@@ -151,7 +263,7 @@ def open_browser(g, state, cls):
 def name_of(cls, texts):
     if cls < 5:
         return ("50 cc", "100 cc", "150 cc", "200 cc", "250 cc")[cls]
-    if cls == 5:
+    if cls == P.HS_OTHER:
         return "Tuning: andere Werte"
     return "Tuning: " + P.TUNE_PRESETS[cls - 1][0]
 
@@ -186,11 +298,19 @@ def step2(g, out):
     g.shot(os.path.join(out, "2_browser_rakete.png"))
     check("browser: 'Tuning: Rakete' shows Rakete's records", its[1][2] == "Tuning: Rakete"
           and any("Raketenfahrer" in s for _, _, s in its), repr(its))
-    open_browser(g, 0x17, 5)
-    its = items(g)
-    g.shot(os.path.join(out, "2_browser_other.png"))
-    check("browser: 'Tuning: andere Werte' shows the class's own list", its[1][2] == "Tuning: andere Werte"
-          and any("Bastler" in s for _, _, s in its) and not any("Raketenfahrer" in s for _, _, s in its), repr(its))
+    # with Rakete's values set: the class's own list all the same; class 5 (the tuning class, as
+    # the browser opens after a race of it, or from the championship lists) becomes HS_OTHER
+    C.set_tune(g, preset_values("Rakete"))
+    for cls in (P.HS_OTHER, 5):
+        open_browser(g, 0x17, cls)
+        its = items(g)
+        g.shot(os.path.join(out, "2_browser_other_%d.png" % cls))
+        check("browser, class %d, Rakete's values set: 'Tuning: andere Werte' shows the class's own list" % cls,
+              g.u32(g.menu + 0x1AC) == P.HS_OTHER and its[1][2] == "Tuning: andere Werte"
+              and any("Bastler" in s for _, _, s in its) and not any("Raketenfahrer" in s for _, _, s in its), repr(its))
+    open_browser(g, 0x19, P.HS_OTHER)
+    check("... the championship lists: class %d becomes 5 (Tuning)" % P.HS_OTHER, g.u32(g.menu + 0x1AC) == 5,
+          repr(items(g)[:3]))
     # locked again: the hidden class becomes 50 cc when the page is built
     g.write(g.gp + UNLOCKED, struct.pack("<i", 4))
     open_browser(g, 0x17, rakete + 1)
@@ -280,12 +400,17 @@ def main():
     try:
         if sys.argv[3:] != ["look"]:
             step1(g, out)
+            step5(g, out)
             step2(g, out)
             step3(g, out)
         step4(g, out)
     finally:
         g.kill()
         time.sleep(1.0)
+    try:
+        if sys.argv[3:] != ["look"]:
+            step5_import(exe)
+    finally:
         shutil.copyfile(texts + ".bak_hs", texts)
         os.remove(texts + ".bak_hs")
         T.restore()

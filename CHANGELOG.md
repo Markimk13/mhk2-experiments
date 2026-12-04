@@ -15,7 +15,8 @@ versions stay.
 - **Tuning class:** each built-in preset from *Rakete* to *Jupiter* has its own highscore list on
   each track. A time trial counts in the list of the preset that your values equal. Other values
   keep the class's own list, which *Bestzeiten* now calls *Tuning: andere Werte* (other values).
-  The phantom stays one for each track for the whole class.
+  Each of these presets also has its own phantom on each track, in the files
+  `phantom-6-<preset>-NN.mhk2`.
   → [Tuning class](docs/tuning-class.md) ([#7](https://github.com/Markimk13/mhk2-experiments/issues/7))
 
 ### Changed

@@ -49,9 +49,10 @@ and 7700 bytes of data in a new section, `.mod200`.
   character). The patch's thunk at each of them calls `hs_row`: in class 5 it compares the eight
   values with the presets *Rakete* to *Jupiter* and takes that preset's row from a table of
   first entries (`HS_BASES`, unused entries 16 to 31 and 72 to 191 of the three rows); with any
-  other values it keeps row 20h. The phantom headers use the same index at two other places,
-  which keep row 20h. The highscore browser shows the lists as classes 6 to 19 (preset =
-  class − 1, names in texts 730 to 743, the class's own list 729). Its class row steps through
+  other values it keeps row 20h. The phantom headers use the same rows (see
+  [Phantom karts](#phantom-karts)). The highscore browser shows the lists as classes 6 to 19 (preset =
+  class − 1, names in texts 730 to 743) and the class's own list as class 20 (text 729): for
+  class 5, `hs_row` takes the list of the current values, as in a race. Its class row steps through
   the table `hs_order` and leaves out the tuning class while it is locked (`unlock_level`).
 - **Renaming.** Renaming a slot uses the game's name page. A hook in front of the input handler
   of the result pages takes *Weiter* and Esc while a slot is renamed. The game does the typing.
@@ -244,6 +245,14 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Best run.** At the finish, the patch first cleans the header of the new phantom. The
   original game leaves bytes 5 to 31 of the phantom that it loaded in there. After the file is
   closed, the patch copies it over the track's phantom file if its time is lower.
+- **Phantoms of the presets** (1.13, issue #7). The phantom headers in `settings.dat` use the
+  rows of the highscore lists (`hs_row`, at race start and in the patch's own code), so each
+  preset from *Rakete* to *Jupiter* has its own phantom on each track. Its file is
+  `phantom-6-<name>-NN.mhk2`. The header keeps class 5, because `mhk2_manager` knows only classes
+  0 to 5. Bytes 5 and 6 mark the preset (`P` and its number). The menu init reads the headers of
+  the files with 14 more passes of eight tracks. At race start and restart, the ghost's file
+  name changes to the preset's file. The best run goes to that file, and the import sends a
+  marked file to it.
 - **Name.** The name goes into bytes 8 to 19 of every new phantom file. `mhk2_manager` keeps its
   player name there too.
 - **Data version.** At startup, the patch finds the data version from the size of
