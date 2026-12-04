@@ -163,8 +163,12 @@ During a race, press Esc. The pause page shows:
 - **High frame rates:** switch *60-FPS-Fahrphysik* on for this class. Without it, much
   downforce presses the body of the kart onto the road (see
   [60 FPS physics switch](60fps-physics.md)).
-- **Records:** the class has its own highscore lists and phantoms. They mix runs with all
-  kinds of values. So they are for fun, not to compare times.
+- **Records:** each built-in preset from *Rakete* to *Jupiter* has its own highscore list on
+  each track. A time trial counts in the list of the preset that your values equal. All other
+  values share the class's own list: the presets *50 cc* to *250 cc*, your own presets and
+  changed values. *Bestzeiten* (records) shows the lists after 250 cc, as *Tuning: Rakete* to
+  *Tuning: Jupiter* and *Tuning: andere Werte* (other values). The phantom stays one for each
+  track for the whole class, so it can come from another preset.
 - **Old saves:** your values and own presets stay when you update the patch. A save from patch
   1.6 or older gets the gravity 100 % the first time that you open the class.
 

@@ -12,12 +12,21 @@ versions stay.
 - **Stats:** *Statistik zurücksetzen* (reset stats) and *Erfolge zurücksetzen* (reset
   achievements) each ask first and reset only their own part.
   → [Stats and achievements](docs/stats.md#reset)
+- **Tuning class:** each built-in preset from *Rakete* to *Jupiter* has its own highscore list on
+  each track. A time trial counts in the list of the preset that your values equal. Other values
+  keep the class's own list, which *Bestzeiten* now calls *Tuning: andere Werte* (other values).
+  The phantom stays one for each track for the whole class.
+  → [Tuning class](docs/tuning-class.md) ([#7](https://github.com/Markimk13/mhk2-experiments/issues/7))
 
 ### Changed
 
 - **Duel:** a duel has no computer karts. It no longer counts as a race against them, and it
   gives no win. *Jeder kriegt was* needs at least two other karts.
 - **Achievements:** the page *Erfolge* shows seven at a time, to make room for the new button.
+- **Tuning class hidden until unlocked:** *Bestzeiten* leaves out its lists, and the page
+  *Erfolge* shows *Tuning-Meister*, *500 km/h*, *Tempo 200 %*, *Formel 1* and *Alle Vorlagen*
+  as *?*, with a hint how to unlock them. The message of the unlock names them. An achievement
+  that you earned already stays visible.
 - **Achievements:** a new list of 36. It has fewer achievements that come by themselves and
   more for special moments in a race.
   - New: *250 km/h* (in 250 cc), *Aufholjagd* (win after you were last at the start of the last
@@ -45,6 +54,10 @@ versions stay.
 
 ### Fixed
 
+- **Time trial:** after a new highscore, *Rennen wiederholen* (restart race) kept the highscore
+  music for the next race. This bug was in the original game. Now the track's music plays
+  again.
+- **Trophy page:** the line of a new achievement no longer covers the message of an unlock.
 - **Stats:** a restart no longer counts a crash (*Unfall*) at the start of the race.
 - **Stats and achievements:** a landing or a crash no longer counts as top speed. The kart's
   falling speed could add 30 km/h for a moment, enough for *500 km/h* with a fast preset. The top

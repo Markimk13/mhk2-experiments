@@ -47,6 +47,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x885410..0x88542F | debug display (1.13): DBG_CRASH_T, _ANIM, _PREV, DBG_USED_T, _ITEM, DBG_HIT_T, _TYPE, DBG_GIVEN_T (race clocks of the last counted event; the race recorder reads them) |
 | 0x885430..0x88547F | achievements of one race (1.13): RT_LAPS, RAM_T (8 floats), RAM_ANIM (8 bytes), RT_BEHIND_T, RT_CAN_T, Geschenkesammler BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK |
 | 0x885480 | RT_VTOP (1.13): player 1's speed for the top speeds, its rise limited (TOP_RISE) |
+| 0x885484 | HS_MUSIC (1.13): the highscore music object the result pages started (the restart fix) |
 | 0x885500..0x885FFF | update check: GitHub's answer (used once at startup) |
 
 The rest is free. Check this table before taking memory for saved challenges or stats.
@@ -531,3 +532,30 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   later duel / 2P loads of the same setup. `e2e_race.py` now keeps the log (`<nn>_crash_log.txt`).
 - `Failed to read clump` for level05 `skydome.dff` / `Baeume.dff` (the menu background) comes from
   the stock game: the original exe logs the same two errors.
+
+## Tuning class hidden, highscore music (built 2026-12-04, 1.13)
+
+- **User** (2026-12-04): "as tuning is a hidden feature until unlocked, these entries should
+  also be hidden in Bestzeiten. if possible, also hide the achivements for tuning ones by
+  showing a "?" and the explanation on selection (and the 500 km/h one which is not possible
+  without + say so on unlocking tuning). also there's a bug in time trials from the original
+  game that the highscore music is played after 1st race and not switched back to the normal
+  music when retrying".
+- **Achievements** (`ACH_TUNING`): mtune, kmh500, tempo200 (my addition: *Gegner* opens with the
+  tuning class), f1, presets. *Großmeister* stays visible (its text names no class). `ach_hidden`
+  ("below" = hidden: in the mask, not earned, `unlock_level` < 5, so *Alles freigeschaltet*
+  shows them); name text 727 "?", explanation 728 (a hint how to unlock, two lines; I read
+  "the explanation on selection" as a hint, not the real explanation, which would name the
+  class). Text 589 now "Du hast die Tuning-Klasse<br>und 5 versteckte Erfolge freigeschaltet!".
+- **Trophy page**: the game's unlock message is a label at y 400 (push 190h at 0x4145BF), the
+  patch's achievement labels were at 400 too and overlapped (older than 1.13, seen with the
+  two-line message). `trophy_end` puts them at `TROPHY_Y_POP_MSG` 355 when the last item is a
+  label at y 400. Two labels there would touch the message (355 + 30 + ~22 > 400); not handled.
+- **Music**: [0x5E857C] is the music object; fn 0x420780 stops it (0x487260) and starts
+  MHK2Highscore.ogg (load 0x487E30, play [vt+0Ch]); the race setup loads `<LP>\Music\music.ogg`
+  (0x408D8E). The restart (result page return value 3, set at 0x421A0D) reuses the level and
+  loads no music. `hs_music_on` (retargets 0x421A3A) notes the object in HS_MUSIC; `hs_retry`
+  (jump at 0x421A0D) stops it while it is still [0x5E857C] and loads the track music. The test
+  sees a new object after the restart (volume 0: not heard).
+- Test: `hs_presets_test.py <build> <out> [look]` (46 checks + 3 in `look`; `HS_LANG=en`).
+

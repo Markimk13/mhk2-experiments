@@ -44,6 +44,15 @@ and 7700 bytes of data in a new section, `.mod200`.
   follow the selection with the explanation.
 - **Presets.** The presets are a table behind the patch's code. Their names are the texts 250
   to 265 in `text-20.csv`.
+- **Highscore lists of the presets** (1.13, issue #7). The game finds a highscore list with
+  `(class << 6) + track` at nine places (insert, "is it a highscore", the rows, best lap,
+  character). The patch's thunk at each of them calls `hs_row`: in class 5 it compares the eight
+  values with the presets *Rakete* to *Jupiter* and takes that preset's row from a table of
+  first entries (`HS_BASES`, unused entries 16 to 31 and 72 to 191 of the three rows); with any
+  other values it keeps row 20h. The phantom headers use the same index at two other places,
+  which keep row 20h. The highscore browser shows the lists as classes 6 to 19 (preset =
+  class − 1, names in texts 730 to 743, the class's own list 729). Its class row steps through
+  the table `hs_order` and leaves out the tuning class while it is locked (`unlock_level`).
 - **Renaming.** Renaming a slot uses the game's name page. A hook in front of the input handler
   of the result pages takes *Weiter* and Esc while a slot is renamed. The game does the typing.
 - **Downforce rules.** The force function computes the downforce as coefficient ×
@@ -261,6 +270,12 @@ and 7700 bytes of data in a new section, `.mod200`.
   never had this value again. So the lap count stopped for the rest of the race. At 0x43068E,
   `jne` became `jl`. Now a lap counts when the counter has reached the value or passed it. The
   lap code then sets the expected value again.
+- **Highscore music** (1.13, a bug of the original game). A new time trial highscore starts
+  `MHK2Highscore.ogg` on the result pages (fn 0x420780, called at 0x421A3A). *Rennen
+  wiederholen* restarts the race in the same level, which loads no music, so the highscore
+  music went on. The patch notes the music object (0x5E857C) it started; the restart (0x421A0D,
+  return value 3) stops it while it still plays and loads `<LP>\Music\music.ogg` as the race
+  setup does.
 
 ## Update check
 
@@ -390,6 +405,13 @@ and 7700 bytes of data in a new section, `.mod200`.
   `<halign left>` at x 410 (the item's x moves the edge that the text aligns to). The
   achievements are page 25h: 8 rows at full size that scroll (the menu's » « fit only unscaled text), *Zurück*, the explanation and the progress.
   The texts are 600..632 (names), 640..672 (explanations) and 680..698.
+- **Hidden achievements (1.13).** `ach_hidden` says whether an achievement of `ACH_TUNING`
+  (*Tuning-Meister*, *500 km/h*, *Tempo 200 %*, *Formel 1*, *Alle Vorlagen*) is hidden: not
+  earned, and `unlock_level` below 5. The page then shows text 727 (*?*) as its name and 728 as
+  its explanation, without progress. The unlock message of the tuning class (589) names them.
+- **Trophy page labels (1.13).** The game puts its unlock message at y 400, where the labels of
+  new achievements went. When the page's last item is a label at y 400, `trophy_end` puts the
+  labels at y 355.
 - **Debug display (1.13).** `patch_200cc.py --debug-hud on settings.dat` writes the marker
   `DBGH` at GameParameters + 2DA8h (file offset 0x2DA4). No menu sets it. With the marker,
   `st_hud` calls `dbg_hud` after `st_frame`, so the numbers include the current frame.
@@ -461,7 +483,10 @@ patch keeps its records.
 - **Records.** The save file has fixed tables for 3 classes × 64 tracks and 3 × 20
   championships. The game uses only 8 tracks and 4 championships. The new records are in unused
   slots (tracks 33 to 64 and championships 11 to 20): the 150 cc rows for 200 cc, the 100 cc
-  rows for 250 cc, and the 50 cc rows for the tuning class.
+  rows for 250 cc, and the 50 cc rows for the tuning class. The lists of the presets *Rakete* to
+  *Jupiter* (1.13) are eight entries each from 72, 80, 88, 104, 112, 120, 136, 144, 152, 168,
+  176, 184, 16 and 24 (`class × 64 + track`). A save from before holds the game's default
+  entries there.
 - **60 FPS switch.** Three unused padding bytes of the settings object, offset 0x49. The bytes
   `36 30 46` mean on. The original game saves and loads these bytes but never reads them.
 - **Tuning values.** The eight values, and behind them the two values of *Gegner*, are in a

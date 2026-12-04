@@ -22,7 +22,9 @@ Each class opens when you win Meisterschaft 2 (championship 2) in the class befo
 1. Win Meisterschaft 2 in 150 cc. This opens 200 cc.
 2. Win Meisterschaft 2 in 200 cc. This opens 250 cc.
 3. Win Meisterschaft 2 in 250 cc. This opens the tuning class. The game shows
-   *Du hast die Tuning-Klasse freigeschaltet!* (you unlocked the tuning class).
+   *Du hast die Tuning-Klasse und 5 versteckte Erfolge freigeschaltet!* (you unlocked the
+   tuning class and 5 hidden achievements). Until then, *Bestzeiten* (records) leaves out the
+   lists of the tuning class, and the page *Erfolge* shows its achievements as *?*.
 
 ![tuning class unlocked](../screenshots/14-unlock-tuning.png)
 

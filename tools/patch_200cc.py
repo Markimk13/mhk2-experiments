@@ -599,6 +599,13 @@ TXT_CONF_RESET_TITLE0, TXT_CONF_RESET, TXT_ST_RESET, TXT_ACH_RESET, TXT_CONF_RES
 TXT_ACH_PRESETS = 724           # Alle Vorlagen (1.13): the explanation with the presets still to win
 TXT_CH_DRAW_DATE = 725          # the challenge's lines of a daily one: with its date where a random one has its seed
 TXT_CHL_SEED_BAD = 726          # the seed page's prompt after a text that is no seed
+# The tuning class until it is unlocked (1.13, user 2026-12-04): the page of achievements shows its
+# achievements as "?" with a hint, the highscore browser leaves out its lists
+TXT_ACH_HIDDEN, TXT_ACH_HIDDEN_DESC = 727, 728
+# One highscore list per built-in preset from Rakete on (1.13, issue #7): the highscore browser's
+# class row names them "Tuning: <preset>"; the tuning class's own list keeps the other values
+TXT_HS_TUNE_OTHER = 729         # 729: the tuning class's own list, 730..743 the presets' lists
+TXT_HS_PRESET0 = 730
 ACH_PRESETS_SCALE = 0.55        # (the others 0.6): 14 names take three lines
 CONF_Y_RESET_INFO = 184         # the line of what a reset clears, above the buttons at CONF_Y_OWN
 CH_X_BOTTOM = (-150.0, 150.0)                 # Speichern, Weiter
@@ -1144,7 +1151,17 @@ BOX_FAIL = 0x80000000
 # in full. Units/s per second; the karts gain far less than this near their top speed.
 RT_VTOP = BOX_OK + 4
 TOP_RISE = 15.0
-assert DBG_GIVEN_T + 4 <= RT_LAPS and RT_VTOP + 4 <= 0x00885500
+# The game's bug of the highscore music (1.13, user 2026-12-04): a time trial with a new highscore
+# plays MHK2Highscore.ogg on the result pages (fn 0x420780 from the overlay's "Weiter"), and
+# "Rennen wiederholen" kept it for the next race. HS_MUSIC = the music object it started (0: none);
+# the restart starts the track's music again while that one still plays.
+HS_MUSIC = RT_VTOP + 4
+assert DBG_GIVEN_T + 4 <= RT_LAPS and HS_MUSIC + 4 <= 0x00885500
+MUSIC_CUR = 0x005E857C          # the music object playing now
+MUSIC_HIGHSCORE = 0x00420780    # stops it and plays MHK2Highscore.ogg
+MUSIC_STOP = 0x00487260         # SoundManager::(stop and drop)(Sound*), thiscall
+MUSIC_LOAD = 0x00487E30         # SoundManager::(load music)(const char* path), thiscall; returns the Sound*
+STR_TRACK_MUSIC = 0x005962A8    # "<LP>\Music\music.ogg", the race setup's track music (0x408D8E)
 # The lines of the debug display: fields (text with one %s for the number, base, offset, type,
 # decimals, factor). Bases: the car of player 1, an address of the runtime memory, GameParameters,
 # the car's vehicle (physics) object, that object's frame (rotation matrix), the race object.
@@ -1371,6 +1388,27 @@ PRESETS_OWN_MASK = sum(1 << k for k in PRESETS_OWN)
 assert len(PRESETS_OWN) == dict(ACHIEVEMENTS)["presets"][1]
 assert len(ACHIEVEMENTS) <= 64
 PRESET_F1 = [name for name, _ in TUNE_PRESETS].index("Formel 1")
+# The achievements that need the tuning class (1.13, user 2026-12-04): hidden ("?") on the page of
+# achievements while it is locked, unless earned. 500 km/h is out of reach without it, Tempo 200 %
+# needs the page Gegner, which opens with it.
+ACH_TUNING = ("mtune", "kmh500", "tempo200", "f1", "presets")
+ACH_TUNING_MASK = sum(1 << ACH[key] for key in ACH_TUNING)
+# One highscore list per built-in preset from Rakete on (1.13, issue #7): the tuning class's
+# races use the list of the preset whose values equal its eight values; any other values (the
+# classes' presets, own presets, changed values) keep the class's own list (row 20h). The lists
+# live in highscore entries the game never reaches: eight tracks from each base below. The
+# highscore browser shows them as classes 6.. (preset = class - 1), behind 250 cc and before the
+# class's own list.
+HS_PRESETS = PRESETS_OWN            # Rakete .. Jupiter
+HS_BASES = (72, 80, 88, 104, 112, 120, 136, 144, 152, 168, 176, 184, 16, 24)
+HS_ORDER = (0, 1, 2, 3, 4) + tuple(range(6, 6 + len(HS_PRESETS))) + (5,)
+HS_ORDER_LOCKED = 5                 # the classes the browser shows while the tuning class is locked
+CH_ORDER = (0, 1, 2, 3, 4, 5)       # the championship lists
+assert len(HS_BASES) == len(HS_PRESETS) and HS_PRESETS == list(range(HS_PRESETS[0], HS_PRESETS[0] + len(HS_PRESETS)))
+assert HS_PRESETS[0] == 5           # browser class c = preset c - 1
+HS_USED = ({c * 64 + t for c in range(3) for t in range(8)} | {0x160 - (c << 6) + t for c in (3, 4, 5) for t in range(8)}
+           | {(e - 0x234) // 0xB4 for e in (STATS, DAILY_ENTRY, OWN_BASE, OWN_BASE + 0xB4, TUNE_VALUES, 0x2F10)})   # 2F10h: NAME_OFFSET
+assert all(b + t < 192 and b + t not in HS_USED for b in HS_BASES for t in range(8)) and len(set(HS_BASES)) == len(HS_BASES)
 KMH250_CLASS = 4                    # "250 km/h": in 250 cc
 WIN_CLASSES = (2, 3, 4)             # Perfektes Rennen, Stehaufmännchen: 150 cc to 250 cc (not the tuning class)
 CRASHES_N = 25                      # Stehaufmännchen: crashes in a race won (15 up to 2026-12-04: easy on Ägypten)
@@ -1416,6 +1454,8 @@ ACH_UNITS = ("", "km", "km/h", "h")
 # the page of achievements shows the progress of these: (field, factor, unit) for the threshold
 ACH_PROGRESS = {"a_top": (3.6, 2), "a_dist": (0.001, 1), "a_time": (1 / 3600.0, 3)}
 TROPHY_Y_POP = 400                  # the trophy page: the achievements a championship gave, as labels
+TROPHY_Y_MSG = 400                  # ... where the game puts its message of an unlock (push 190h at 0x4145BF)
+TROPHY_Y_POP_MSG = 355              # ... the labels' place above that message (1.13: they overlapped it)
 TROPHY_END_HOOK, TROPHY_END_BACK = 0x004146CC, 0x004146D6     # Menu::SetPage, the end of the trophy page
 PAGE_OWN = 0x1E
 PAGE_NAME = 0x13                # the game's name entry page; renames a slot while OWN_FLAG is set
@@ -1697,7 +1737,9 @@ TEXTS = {
                 "<br>musst Du zuerst beide Meisterschaften gewinnen!",
         "unlock": "Du hast die %s Meisterschaft<br>in der %scc-Klasse freigeschaltet!",
         "first": "erste", "second": "zweite",
-        "tuning_unlocked": "Du hast die Tuning-Klasse freigeschaltet!",
+        "tuning_unlocked": "Du hast die Tuning-Klasse<br>und %d versteckte Erfolge freigeschaltet!",
+        "ach_hidden": ("?", "Ein versteckter Erfolg.<br>Gewinne Meisterschaft 2 in 250 cc, um ihn zu sehen."),
+        "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte",
         "opp": "Gegner", "opp_row": "Tempo", "std": "Standard", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
         "ch_left": "Noch %d m",
         "ch_mode": "Herausforderung", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
@@ -1824,7 +1866,9 @@ TEXTS = {
                 "<br>you have to win both championships first!",
         "unlock": "You have unlocked the %s championship<br>in the %scc class!",
         "first": "first", "second": "second",
-        "tuning_unlocked": "You have unlocked the tuning class!",
+        "tuning_unlocked": "You have unlocked the tuning class<br>and %d hidden achievements!",
+        "ach_hidden": ("?", "A hidden achievement.<br>Win championship 2 in 250 cc to see it."),
+        "hs_tune": "Tuning: %s", "hs_tune_other": "other values",
         "opp": "Opponents", "opp_row": "Pace", "std": "default", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
         "ch_left": "%d m to go",
         "ch_mode": "Challenge", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
@@ -2090,7 +2134,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (586, t["unlock"] % (t["first"], "200")),
         (587, t["unlock"] % (t["first"], "250")),
         (588, t["unlock"] % (t["second"], "250")),
-        (TXT_TUNING_UNLOCKED, t["tuning_unlocked"]),
+        (TXT_TUNING_UNLOCKED, t["tuning_unlocked"] % len(ACH_TUNING)),
+        (TXT_ACH_HIDDEN, t["ach_hidden"][0]), (TXT_ACH_HIDDEN_DESC, t["ach_hidden"][1]),
+        (TXT_HS_TUNE_OTHER, t["hs_tune"] % t["hs_tune_other"]),
+    ] + [(TXT_HS_PRESET0 + k, t["hs_tune"] % t["presets"][p]) for k, p in enumerate(HS_PRESETS)] + [
         (TXT_VERSION, "<scale 0.5><color 200 200 200 255>Patch %s</color></scale>" % (version or PATCH_VERSION)),
     ]
     # the game lists every text with an id from 400 to 499 as a track ("Available tracks" in log.txt)
@@ -3631,14 +3678,227 @@ def build_payload(base, factors, pulls, known=None, version=None):
     EDX = ("C1 E2 06", "81 FA C0 00 00 00", "F7 DA", "81 C2 60 01 00 00")
     ECX = ("C1 E1 06", "81 F9 C0 00 00 00", "F7 D9", "81 C1 60 01 00 00")
     EAX = ("C1 E0 06", "3D C0 00 00 00", "F7 D8", "05 60 01 00 00")
+    # the phantom headers: one per class and track
     slot_thunk("slot_edi_ebp", *EDI, "03 FD", "add         edi,ebp", "edi")
-    slot_thunk("slot_edx_esi", *EDX, "03 D6", "add         edx,esi", "edx")
-    slot_thunk("slot_ecx_into_edx", *ECX, "03 D1", "add         edx,ecx", "ecx")
-    slot_thunk("slot_ecx_edx", *ECX, "03 CA", "add         ecx,edx", "ecx")
-    slot_thunk("slot_edx_ecx", *EDX, "03 D1", "add         edx,ecx", "edx")
-    slot_thunk("slot_edx_eax_to_edi", *EDX, "8D 3C 02", "lea         edi,[edx+eax]", "edx")
-    slot_thunk("slot_edx_eax", *EDX, "03 D0", "add         edx,eax", "edx")
     slot_thunk("slot_eax_ecx", *EAX, "03 C1", "add         eax,ecx", "eax")
+
+    # The highscore lists (1.13, issue #7): eax = class -> eax = the row of its list; keeps every
+    # other register. Classes 0..4 as above; class 5 (a race of the tuning class) the list of the
+    # built-in preset from Rakete on whose eight values equal its values, else its own row 20h;
+    # classes 6.. (the highscore browser) the list of preset class - 1.
+    a.label("hs_row")
+    a.raw("83 F8 05", "cmp         eax,5")
+    a.jcc_short("jb", "hs_row_stock")
+    a.raw("55", "push        ebp")
+    a.raw("53", "push        ebx")
+    a.raw("51", "push        ecx")
+    a.raw("52", "push        edx")
+    a.raw("57", "push        edi")
+    a.call("tune_base")
+    a.raw("83 F8 05", "cmp         eax,5")
+    a.jcc_short("jne", "hs_row_browser")
+    t_mov("ebx", GP_POINTER)
+    a.raw("B8 " + _le(HS_PRESETS[0]), "mov         eax,%s" % _imm(HS_PRESETS[0]))
+    a.label("hs_row_next")
+    a.call("tune_preset_ptr")                     # a built-in preset: edi
+    a.call("tune_equal")
+    a.jcc_short("je", "hs_row_preset")
+    a.raw("40", "inc         eax")
+    a.raw("83 F8 %02X" % (HS_PRESETS[-1] + 1), "cmp         eax,%s" % _imm(HS_PRESETS[-1] + 1))
+    a.jcc_short("jb", "hs_row_next")
+    a.raw("B8 20 00 00 00", "mov         eax,20h")    # other values: the class's own list
+    a.jmp_short("hs_row_done")
+    a.label("hs_row_browser")
+    a.raw("48", "dec         eax")                    # browser class c: preset c - 1
+    a.raw("83 F8 %02X" % HS_PRESETS[-1], "cmp         eax,%s" % _imm(HS_PRESETS[-1]))
+    a.jcc_short("jbe", "hs_row_preset")
+    a.raw("B8 " + _le(HS_PRESETS[-1]), "mov         eax,%s" % _imm(HS_PRESETS[-1]))
+    a.label("hs_row_preset")
+    disp = (tdisp("hs_bases") - HS_PRESETS[0]) & 0xFFFFFFFF
+    a.raw("0F B6 84 05 " + _le(disp), "movzx       eax,byte ptr [ebp+eax+%08Xh]" % disp)
+    a.label("hs_row_done")
+    a.raw("5F", "pop         edi")
+    a.raw("5A", "pop         edx")
+    a.raw("59", "pop         ecx")
+    a.raw("5B", "pop         ebx")
+    a.raw("5D", "pop         ebp")
+    a.raw("C3", "ret")
+    a.label("hs_row_stock")
+    a.raw("C1 E0 06", "shl         eax,6")
+    a.raw("3D C0 00 00 00", "cmp         eax,0C0h")
+    a.jcc_short("jb", "hs_row_stock_ok")
+    a.raw("F7 D8", "neg         eax")
+    a.raw("05 60 01 00 00", "add         eax,160h")
+    a.label("hs_row_stock_ok")
+    a.raw("C3", "ret")
+
+    XCHG = {"ecx": "91", "edx": "92"}
+
+    def hs_thunk(name, reg, tail_hex, tail_text):    # in place of "shl reg,6" + the next instruction
+        a.label(name)
+        if reg != "eax":
+            a.raw(XCHG[reg], "xchg        eax,%s" % reg)
+        a.call("hs_row")
+        if reg != "eax":
+            a.raw(XCHG[reg], "xchg        eax,%s" % reg)
+        a.raw(tail_hex, tail_text)
+        a.raw("C3", "ret")
+
+    hs_thunk("hs_edx_esi", "edx", "03 D6", "add         edx,esi")
+    hs_thunk("hs_ecx_into_edx", "ecx", "03 D1", "add         edx,ecx")
+    hs_thunk("hs_ecx_edx", "ecx", "03 CA", "add         ecx,edx")
+    hs_thunk("hs_edx_ecx", "edx", "03 D1", "add         edx,ecx")
+    hs_thunk("hs_edx_eax_to_edi", "edx", "8D 3C 02", "lea         edi,[edx+eax]")
+    hs_thunk("hs_edx_eax", "edx", "03 D0", "add         edx,eax")
+    hs_thunk("hs_eax_ecx", "eax", "03 C1", "add         eax,ecx")
+
+    # The highscore browser's class row (1.13): left / right step through HS_ORDER (the time
+    # trial lists) or CH_ORDER (the championship lists); while the tuning class is locked, only
+    # through the first HS_ORDER_LOCKED of them. esi = menu (class at +1ACh), edx = the step
+    # (+1, -1, or 0: a class the row may not show becomes the first one), edi = the order,
+    # ecx = its length, ebx = the length while locked, ebp = tune_T. Keeps all registers.
+    a.label("hsb_step")
+    a.raw("60", "pushad")
+    t_mov("eax", GP_POINTER)
+    a.raw("51", "push        ecx")
+    a.call("unlock_level")
+    a.raw("83 F9 05", "cmp         ecx,5")
+    a.raw("59", "pop         ecx")
+    a.jcc_short("jae", "hsb_step_find")
+    a.raw("8B CB", "mov         ecx,ebx")
+    a.label("hsb_step_find")
+    a.raw("8B 86 AC 01 00 00", "mov         eax,dword ptr [esi+000001ACh]")
+    a.raw("33 DB", "xor         ebx,ebx")
+    a.label("hsb_step_scan")
+    a.raw("0F B6 14 3B", "movzx       edx,byte ptr [ebx+edi]")
+    a.raw("3B D0", "cmp         edx,eax")
+    a.jcc_short("je", "hsb_step_found")
+    a.raw("43", "inc         ebx")
+    a.raw("3B D9", "cmp         ebx,ecx")
+    a.jcc_short("jb", "hsb_step_scan")
+    a.raw("33 DB", "xor         ebx,ebx")              # not shown: the first one
+    a.jmp_short("hsb_step_set")
+    a.label("hsb_step_found")
+    a.raw("03 5C 24 14", "add         ebx,dword ptr [esp+14h]")    # the step (edx of pushad)
+    a.jcc_short("jns", "hsb_step_low")
+    a.raw("03 D9", "add         ebx,ecx")
+    a.label("hsb_step_low")
+    a.raw("3B D9", "cmp         ebx,ecx")
+    a.jcc_short("jb", "hsb_step_set")
+    a.raw("2B D9", "sub         ebx,ecx")
+    a.label("hsb_step_set")
+    a.raw("0F B6 04 3B", "movzx       eax,byte ptr [ebx+edi]")
+    a.raw("89 86 AC 01 00 00", "mov         dword ptr [esi+000001ACh],eax")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    def hsb_args(step, champ):             # ebp = tune_T; the arguments of hsb_step
+        a.raw("BA " + _le(step & 0xFFFFFFFF), "mov         edx,%s" % _imm(step & 0xFFFFFFFF))
+        t_lea("edi", "ch_order" if champ else "hs_order")
+        n, locked = (len(CH_ORDER), len(CH_ORDER) - 1) if champ else (len(HS_ORDER), HS_ORDER_LOCKED)
+        a.raw("B9 " + _le(n), "mov         ecx,%s" % _imm(n))
+        a.raw("BB " + _le(locked), "mov         ebx,%s" % _imm(locked))
+
+    # in place of the game's "class + 1 (or + 2) mod 3" of the two browsers: jumps back to `back`
+    # (the next instruction), after `tail` (instructions the patch site covered)
+    def hsb_entry(name, step, champ, back, tail=()):
+        a.label(name)
+        a.raw("60", "pushad")
+        a.call("tune_base")
+        hsb_args(step, champ)
+        a.call("hsb_step")
+        a.raw("61", "popad")
+        for hx, text in tail:
+            a.raw(hx, text)
+        a.jmp(back)
+
+    hsb_entry("hsb_tt_click_next", 1, False, 0x0041ED55)
+    hsb_entry("hsb_tt_click_prev", -1, False, 0x0041ED55)
+    hsb_entry("hsb_tt_left", -1, False, 0x0041EF04)
+    hsb_entry("hsb_tt_right", 1, False, 0x0041EF7D)
+    hsb_entry("hsb_ch_click_next", 1, True, 0x0041F16E)
+    hsb_entry("hsb_ch_click_prev", -1, True, 0x0041F16E)
+    hsb_entry("hsb_ch_left", -1, True, 0x0041F227)
+    hsb_entry("hsb_ch_right", 1, True, 0x0041F2A4,
+              (("6A 1A", "push        1Ah"), ("8B CE", "mov         ecx,esi")))
+
+    # The browsers' title row: a class the row may not show (the tuning class while locked, for
+    # example after "Alles freigeschaltet" was switched off) becomes 50 cc; then the text id of
+    # the class's name. esi = menu. Time trial: eax = the id (classes 6.. the presets' lists);
+    # championships: ecx = the id. Keep every other register.
+    a.label("hsb_tt_title")
+    a.raw("55", "push        ebp")
+    a.raw("60", "pushad")
+    a.call("tune_base")
+    hsb_args(0, False)
+    a.call("hsb_step")
+    a.raw("61", "popad")
+    a.raw("5D", "pop         ebp")
+    a.raw("8B 86 AC 01 00 00", "mov         eax,dword ptr [esi+000001ACh]")
+    a.raw("83 F8 05", "cmp         eax,5")
+    a.jcc_short("ja", "hsb_tt_title_preset")
+    a.jcc_short("je", "hsb_tt_title_other")
+    a.raw("05 4C 01 00 00", "add         eax,14Ch")         # the game's: 332 + class
+    a.raw("C3", "ret")
+    a.label("hsb_tt_title_other")
+    a.raw("B8 " + _le(TXT_HS_TUNE_OTHER), "mov         eax,%s" % _imm(TXT_HS_TUNE_OTHER))
+    a.raw("C3", "ret")
+    a.label("hsb_tt_title_preset")
+    a.raw("05 " + _le(TXT_HS_PRESET0 - 6), "add         eax,%s" % _imm(TXT_HS_PRESET0 - 6))
+    a.raw("C3", "ret")
+
+    a.label("hsb_ch_title")
+    a.raw("55", "push        ebp")
+    a.raw("60", "pushad")
+    a.call("tune_base")
+    hsb_args(0, True)
+    a.call("hsb_step")
+    a.raw("61", "popad")
+    a.raw("5D", "pop         ebp")
+    a.raw("8B 8E AC 01 00 00", "mov         ecx,dword ptr [esi+000001ACh]")
+    a.raw("81 C1 4C 01 00 00", "add         ecx,14Ch")
+    a.raw("C3", "ret")
+
+    # The highscore music (see HS_MUSIC): the result pages start it, and "Rennen wiederholen"
+    # (fn 0x421970, return value 3) brings the track's music back while it still plays.
+    a.label("hs_music_on")
+    a.call(MUSIC_HIGHSCORE)
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    t_mov("eax", MUSIC_CUR)
+    t_mem("89", 0, HS_MUSIC, "mov         dword ptr %s,eax")
+    a.raw("5D", "pop         ebp")
+    a.raw("C3", "ret")
+
+    a.label("hs_retry")
+    a.raw("C7 44 24 0C 03 00 00 00", "mov         dword ptr [esp+0Ch],3")    # the game's: "restart"
+    a.raw("60", "pushad")
+    a.call("tune_base")
+    t_mov("eax", MUSIC_CUR)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_near("je", "hs_retry_done")
+    t_mem("3B", 0, HS_MUSIC, "cmp         eax,dword ptr %s")
+    a.jcc_near("jne", "hs_retry_done")                     # not the highscore music
+    t_store(HS_MUSIC, 0)
+    a.raw("50", "push        eax")                         # as fn 0x420780: stop it
+    a.call(SOUNDMGR_GET)
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call(MUSIC_STOP)
+    t_store(MUSIC_CUR, 0)
+    t_lea("eax", STR_TRACK_MUSIC)                          # as the race setup: the track's music
+    a.raw("50", "push        eax")
+    a.call(SOUNDMGR_GET)
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call(MUSIC_LOAD)
+    t_mem("89", 0, MUSIC_CUR, "mov         dword ptr %s,eax")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "hs_retry_done")
+    a.raw("8B 10", "mov         edx,dword ptr [eax]")
+    a.raw("8B C8", "mov         ecx,eax")
+    a.raw("FF 52 0C", "call        dword ptr [edx+0Ch]")  # play
+    a.label("hs_retry_done")
+    a.raw("61", "popad")
+    a.jmp(0x00421A15)                                       # the game's "jmp 004223D2"
 
     # Championship tables are [3 classes][20 championships], index class*20 + id.
     # Class 3 (60..) is folded onto 50..59 (ids 10..19 of the 150 cc row, unused),
@@ -8731,6 +8991,16 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("60", "pushad")
     a.call("tune_base")
     a.raw("BA " + _le(TROPHY_Y_POP), "mov         edx,%s" % _imm(TROPHY_Y_POP))
+    # the last item the game's message of an unlock (a label at TROPHY_Y_MSG): the labels above it
+    a.raw("8B 86 38 01 00 00", "mov         eax,dword ptr [esi+00000138h]")
+    a.raw("3B 86 34 01 00 00", "cmp         eax,dword ptr [esi+00000134h]")
+    a.jcc_short("je", "trophy_end_labels")
+    bits = struct.unpack("<I", struct.pack("<f", TROPHY_Y_MSG))[0]
+    off = (0x28 - MENU_ITEM_SIZE) & 0xFFFFFFFF
+    a.raw("81 B8 %s %s" % (_le(off), _le(bits)), "cmp         dword ptr [eax+%08Xh],%s" % (off, _imm(bits)))
+    a.jcc_short("jne", "trophy_end_labels")
+    a.raw("BA " + _le(TROPHY_Y_POP_MSG), "mov         edx,%s" % _imm(TROPHY_Y_POP_MSG))
+    a.label("trophy_end_labels")
     a.call("st_pop_labels")
     a.raw("61", "popad")
     a.jmp(TROPHY_END_BACK)
@@ -9498,6 +9768,11 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("0F B6 84 05 " + _le(disp), "movzx       eax,byte ptr [ebp+eax+%08Xh]" % disp)
     a.raw("50", "push        eax")
     a.raw("05 " + _le(TXT_ACH_NAME0), "add         eax,%s" % _imm(TXT_ACH_NAME0))
+    a.raw("8B 0C 24", "mov         ecx,dword ptr [esp]")
+    a.call("ach_hidden")
+    a.jcc_short("jae", "ach_build_shown")
+    a.raw("B8 " + _le(TXT_ACH_HIDDEN), "mov         eax,%s" % _imm(TXT_ACH_HIDDEN))
+    a.label("ach_build_shown")
     a.raw("8D 54 24 04", "lea         edx,[esp+4]")
     a.call("ch_text")
     a.raw("59", "pop         ecx")
@@ -9533,6 +9808,9 @@ def build_payload(base, factors, pulls, known=None, version=None):
     # takes two lines): earned, the progress towards its threshold, or nothing
     t_mem("8B", 0, ACH_SEL, "mov         eax,dword ptr %s")
     a.raw("0F B6 84 05 " + _le(disp), "movzx       eax,byte ptr [ebp+eax+%08Xh]" % disp)
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call("ach_hidden")
+    a.jcc_near("jb", "ach_build_hidden")
     a.raw("05 " + _le(TXT_ACH_DESC0), "add         eax,%s" % _imm(TXT_ACH_DESC0))
     a.raw("8B D4", "mov         edx,esp")
     a.call("ch_text")
@@ -9624,6 +9902,13 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("tune_printf")
     a.raw("83 C4 10", "add         esp,10h")
     a.jmp("ach_build_label")
+    # a hidden one (1.13): the hint, nothing else
+    a.label("ach_build_hidden")
+    a.raw("B8 " + _le(TXT_ACH_HIDDEN_DESC), "mov         eax,%s" % _imm(TXT_ACH_HIDDEN_DESC))
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("ch_text")
+    a.raw("8B F8", "mov         edi,eax")
+    a.raw("B8 " + _le(TXT_ACH_DESCF), "mov         eax,%s" % _imm(TXT_ACH_DESCF))
     a.label("ach_build_one")                              # eax = a text with the explanation only
     a.raw("57", "push        edi")
     a.raw("50", "push        eax")
@@ -9664,6 +9949,28 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mem("89", 0, ACH_PREV, "mov         dword ptr %s,eax")
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
+
+    # Is achievement ecx hidden ("?")? "below" if it is: one of ACH_TUNING, not earned, and the
+    # tuning class locked ("Alles freigeschaltet" shows it). ebx = GameParameters, ebp = tune_T.
+    # Keeps all registers.
+    a.label("ach_hidden")
+    a.raw("50", "push        eax")
+    a.raw("51", "push        ecx")
+    disp = tdisp("ach_tuning_mask")
+    a.raw("0F A3 8D " + _le(disp), "bt          dword ptr [ebp+%08Xh],ecx" % disp)
+    a.jcc_short("jae", "ach_hidden_done")
+    a.raw("0F A3 8B " + _le(ST["ach"]), "bt          dword ptr [ebx+%08Xh],ecx" % ST["ach"])
+    a.jcc_short("jb", "ach_hidden_earned")
+    a.raw("8B C3", "mov         eax,ebx")
+    a.call("unlock_level")
+    a.raw("83 F9 05", "cmp         ecx,5")                # below 5: locked
+    a.jmp_short("ach_hidden_done")
+    a.label("ach_hidden_earned")
+    a.raw("F8", "clc")
+    a.label("ach_hidden_done")
+    a.raw("59", "pop         ecx")
+    a.raw("58", "pop         eax")
+    a.raw("C3", "ret")
 
     # The input of the page of achievements (ecx = menu, [esp+4] = frame time): a row selected
     # (keys or mouse) shows its explanation; "menu down" on the last row and "menu up" on the
@@ -12495,6 +12802,14 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("tune_rows")
     a.data(b"".join(struct.pack("<4h", *row) for row in TUNE_ROWS + (NEW_ROW,)),
            "tuning rows: minimum, maximum, step, default (the last: the second row of Gegner)")
+    a.label("hs_bases")
+    a.data(bytes(HS_BASES), "highscore lists of the presets from Rakete on: the first entry (class * 64 + track)")
+    a.label("hs_order")
+    a.data(bytes(HS_ORDER), "highscore browser: the order of the time trial lists (classes 6..: presets)")
+    a.label("ch_order")
+    a.data(bytes(CH_ORDER), "highscore browser: the order of the championship lists")
+    a.label("ach_tuning_mask")
+    a.data(struct.pack("<Q", ACH_TUNING_MASK), "the achievements hidden while the tuning class is locked")
     a.label("tune_presets")
     a.data(b"".join(struct.pack("<%dh" % PRESET_VALUES, *vals) for _, vals in TUNE_PRESETS),
            "tuning presets: the eight values of " + ", ".join(name for name, _ in TUNE_PRESETS))
@@ -12560,15 +12875,15 @@ def site_patches(labels):
 
     # record table slots
     call(0x004099A4, "C1 E7 06 03 FD", "slot_edi_ebp", "race start: phantom header slot")
-    call(0x00412A9E, "C1 E2 06 03 D6", "slot_edx_esi", "time trial: is new highscore")
-    call(0x00412B0B, "C1 E1 06 03 D1", "slot_ecx_into_edx", "time trial: insert highscore")
-    call(0x0041C788, "C1 E1 06 03 CA", "slot_ecx_edx", "highscore browser: best lap")
-    call(0x0041C816, "C1 E2 06 03 D1", "slot_edx_ecx", "highscore browser: best lap holder")
-    call(0x0041C976, "C1 E1 06 03 CA", "slot_ecx_edx", "highscore browser: character")
-    call(0x00420817, "C1 E2 06 8D 3C 02", "slot_edx_eax_to_edi", "time trial highscore rows")
-    call(0x00423B2F, "C1 E2 06 03 D0", "slot_edx_eax", "result page: best lap")
-    call(0x00423BCE, "C1 E0 06 03 C1", "slot_eax_ecx", "result page: best lap holder")
-    call(0x00423D2C, "C1 E1 06 03 CA", "slot_ecx_edx", "result page: character")
+    call(0x00412A9E, "C1 E2 06 03 D6", "hs_edx_esi", "time trial: is new highscore")
+    call(0x00412B0B, "C1 E1 06 03 D1", "hs_ecx_into_edx", "time trial: insert highscore")
+    call(0x0041C788, "C1 E1 06 03 CA", "hs_ecx_edx", "highscore browser: best lap")
+    call(0x0041C816, "C1 E2 06 03 D1", "hs_edx_ecx", "highscore browser: best lap holder")
+    call(0x0041C976, "C1 E1 06 03 CA", "hs_ecx_edx", "highscore browser: character")
+    call(0x00420817, "C1 E2 06 8D 3C 02", "hs_edx_eax_to_edi", "time trial highscore rows")
+    call(0x00423B2F, "C1 E2 06 03 D0", "hs_edx_eax", "result page: best lap")
+    call(0x00423BCE, "C1 E0 06 03 C1", "hs_eax_ecx", "result page: best lap holder")
+    call(0x00423D2C, "C1 E1 06 03 CA", "hs_ecx_edx", "result page: character")
     call(0x00412D0F, "8D 04 80 8D 0C 81", "champ_index_ecx", "championship: is new highscore")
     call(0x00412D9B, "69 C9 8C 00 00 00", "champ_offset_ecx", "championship: insert highscore")
     call(0x00420DDA, "69 D2 8C 00 00 00", "champ_offset_edx", "championship highscore rows")
@@ -12640,11 +12955,29 @@ def site_patches(labels):
     call(0x0041B2B9, "83 B8 08 FD 00 00 02", "unlock_cmp2", "class menu: 150 cc row reads the switch")
     call(0x00413110, "85 90 0C FD 00 00", "unlock_test", "track lock: open while the switch is on")
 
-    # highscore browser cycles through six classes
-    for va in (0x0041ED48, 0x0041EEB9, 0x0041EF70, 0x0041F0A4, 0x0041F0DE, 0x0041F1DC, 0x0041F293):
-        data(va, "B9 03 00 00 00", "B9 06 00 00 00", "highscore browser: class modulo 6")
-    for va in (0x0041ED8E, 0x0041EEB5, 0x0041F0DA, 0x0041F1D8):
-        data(va, "83 C0 02", "83 C0 05", "highscore browser: previous class = +5 mod 6")
+    # highscore browser: the class row steps through the time trial lists (the presets' lists of
+    # the tuning class included) or the championship lists, without the tuning class while locked
+    NEXT = "8B 86 AC 01 00 00 40 99 B9 03 00 00 00 F7 F9 89 96 AC 01 00 00"       # class + 1 mod 3
+    PREV = "8B 86 AC 01 00 00 83 C0 02 99 B9 03 00 00 00 F7 F9 89 96 AC 01 00 00"  # class + 2 mod 3
+    jump(0x0041ED40, NEXT, "hsb_tt_click_next", "highscore browser: click on the class row's right arrow")
+    jump(0x0041ED88, "8B 86 AC 01 00 00 83 C0 02 EB B4", "hsb_tt_click_prev",
+         "highscore browser: click on the class row's left arrow")
+    jump(0x0041EEAF, PREV, "hsb_tt_left", "highscore browser: left on the class row")
+    jump(0x0041EF68, NEXT, "hsb_tt_right", "highscore browser: right on the class row")
+    jump(0x0041F09C, NEXT, "hsb_ch_click_next", "championship lists: click on the class row's right arrow")
+    jump(0x0041F0D4, PREV, "hsb_ch_click_prev", "championship lists: click on the class row's left arrow")
+    jump(0x0041F1D2, PREV, "hsb_ch_left", "championship lists: left on the class row")
+    jump(0x0041F28B, "8B 86 AC 01 00 00 40 99 B9 03 00 00 00 F7 F9 6A 1A 8B CE 89 96 AC 01 00 00",
+         "hsb_ch_right", "championship lists: right on the class row")
+    P.append((0x0041C0B7, bytes.fromhex("8B 86 AC 01 00 00 33 DB 53 05 4C 01 00 00"),
+              rel(0xE8, 0x0041C0B7, L["hsb_tt_title"]) + bytes.fromhex("33 DB 53") + b"\x90" * 6,
+              "highscore browser: the class row's text (the presets' lists, the hidden tuning class)"))
+    P.append((0x0041CBE8, bytes.fromhex("8B 8E AC 01 00 00 53 81 C1 4C 01 00 00"),
+              rel(0xE8, 0x0041CBE8, L["hsb_ch_title"]) + bytes.fromhex("53") + b"\x90" * 7,
+              "championship lists: the class row's text (the hidden tuning class)"))
+    # the game's bug: "Rennen wiederholen" after a new highscore kept the highscore music
+    retarget(0x00421A3A, MUSIC_HIGHSCORE, "hs_music_on", "result pages: the highscore music, noted")
+    jump(0x00421A0D, "C7 44 24 0C 03 00 00 00", "hs_retry", "result pages: a restart brings the track's music back")
 
     # hidden side faces of the level (issue #32): a pass before the edge flags are built
     retarget(0x00408DBF, 0x004D1BE0, "hide_faces", "race setup: remove the hidden side faces of level.bsp")

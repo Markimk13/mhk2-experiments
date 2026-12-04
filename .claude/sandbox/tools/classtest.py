@@ -63,7 +63,7 @@ OPP_INFO = ("Wie schnell fahren die Computer-Karts?"
             "<br>Standard: bis 150 cc 0 %, 200 cc 50 %, ab 250 cc 100 %"
             "<br>0 %: gebremst wie im Spiel, 100 %: Vollgas wie Du"
             "<br>über 100 %: mehr Motorkraft als Du, -100 %: Schritttempo")
-TUNING_UNLOCKED = "Du hast die Tuning-Klasse freigeschaltet!"
+TUNING_UNLOCKED = "Du hast die Tuning-Klasse<br>und 5 versteckte Erfolge freigeschaltet!"   # 1.13: and the hidden achievements
 INFO = ("Länge der Übersetzung, wie der Faktor einer Klasse:<br>länger: höhere Höchstgeschwindigkeit."
         "<br>150 cc: 1.30, 200 cc: 1.47, 250 cc: 1.55",
         "Schub des Motors, und wie viel davon die Reifen<br>auf die Straße bringen."
@@ -857,12 +857,14 @@ def scenario_v11():
 
 
 def scenario_browser():
-    note("== browser: left / right on the class row of the highscore browsers")
+    note("== browser: left / right on the class row of the highscore browsers (tuning class open; the")
+    note("   time trial lists of its presets and the hidden class: hs_presets_test.py)")
     restore()
     names = ["50 cc", "100 cc", "150 cc", "200 cc", "250 cc", "Tuning"]
     g = G.Game(NEW_EXE)
     try:
-        for state, what in ((0x17, "time trial lists"), (0x19, "championship lists")):
+        set_i32(g, UNLOCKED, 5)
+        for state, what in ((0x19, "championship lists"),):
             g.page(state)
             time.sleep(0.5)
             g.write(g.menu + 0x1AC, struct.pack("<i", 0))

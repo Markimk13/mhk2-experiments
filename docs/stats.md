@@ -54,6 +54,11 @@ the selected one is in the list. Below that you see how to earn it, and for a nu
 
 ![achievements page](../screenshots/22-achievements.png)
 
+Until you unlock the tuning class, the five achievements that need it show as *?*:
+*Tuning-Meister*, *500 km/h*, *Tempo 200 %*, *Formel 1* and *Alle Vorlagen*. Their explanation
+says how to unlock them. An achievement that you earned already shows its name. With
+*Alles freigeschaltet* (everything unlocked) on, the page shows all of them.
+
 The page lists the achievements in seven groups, in the order of this table:
 
 | Group | Achievement | How to earn it |

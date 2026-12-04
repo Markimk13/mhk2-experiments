@@ -106,6 +106,8 @@ def back(g, wait=0.8):
 
 
 def run(g, out):
+    # the tuning class open: its achievements are "?" while it is locked (1.13, hs_presets_test.py)
+    g.write(g.gp + 0xFD08, struct.pack("<i", 5))
     # 1. the pages
     g.page(P.PAGE_HS)
     time.sleep(0.6)
