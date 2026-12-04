@@ -216,6 +216,8 @@ def drive_race(g, out, stem, mode, budget):
             # a kart pinned to a wall: the game rescues only its computer karts. Send the game's own
             # "reset car" (as the lap code does) to every human kart that stands
             for k, c in enumerate(cl[:nh]):
+                if laps[k] >= 3:                 # finished: the computer has it already
+                    continue
                 v = struct.unpack("<3f", g.read(c + 0x2B4, 12))
                 print("  stuck 15 s: player %d at %.4f, velocity %s, anim %d, state %d -> reset car"
                       % (k + 1, f32(g, c + 0x220), ["%.2f" % x for x in v], i32(g, c + 0x29C), i32(g, c + 0x2D0)),

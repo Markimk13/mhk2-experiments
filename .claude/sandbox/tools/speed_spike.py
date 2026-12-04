@@ -60,12 +60,17 @@ def main():
             anim = struct.unpack_from("<i", raw, 0)[0]
             state = E.i32(g, car + 0x2D0)
             kmh = math.hypot(vx, vz) * 3.6
-            rows.append((clock, kmh, vy * 3.6, anim, state))
+            pu = E.i32(g, car + 0x274)              # the power-up working now (-1 none)
+            rows.append((clock, kmh, vy * 3.6, anim, state, pu))
             if state not in (2,) and clock > 5 and E.i32(g, car + 0x264) >= 3:
                 break
         top = max(rows, key=lambda r: r[1] if r[4] == 2 else 0)
-        print("samples %d, race clock %.1f, highest while racing: %.1f km/h at %.2f s (anim %d)"
-              % (len(rows), rows[-1][0], top[1], top[0], top[3]))
+        print("samples %d, race clock %.1f, highest while racing: %.1f km/h at %.2f s (anim %d, power-up %d)"
+              % (len(rows), rows[-1][0], top[1], top[0], top[3], top[5]))
+        nopu = [r for r in rows if r[4] == 2 and r[5] == -1]
+        if nopu:
+            t2 = max(nopu, key=lambda r: r[1])
+            print("highest without a power-up working: %.1f km/h at %.2f s (anim %d)" % (t2[1], t2[0], t2[3]))
         shown = 0
         for k, r in enumerate(rows):
             if r[1] > a.above and r[4] == 2 and (k == 0 or rows[k - 1][1] <= a.above) and shown < 15:
@@ -73,7 +78,7 @@ def main():
                 lo = max(0, k - 4)
                 print("-- %.1f km/h at %.3f s" % (r[1], r[0]))
                 for q in rows[lo:k + 4]:
-                    print("   t %.3f  %6.1f km/h  vy %7.1f  anim %d  state %d" % q)
+                    print("   t %.3f  %6.1f km/h  vy %7.1f  anim %d  state %d  power-up %d" % q)
     finally:
         g.kill()
 
