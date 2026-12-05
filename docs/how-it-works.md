@@ -54,6 +54,13 @@ and 7700 bytes of data in a new section, `.mod200`.
   class − 1, names in texts 730 to 743) and the class's own list as class 20 (text 729): for
   class 5, `hs_row` takes the list of the current values, as in a race. Its class row steps through
   the table `hs_order` and leaves out the tuning class while it is locked (`unlock_level`).
+- **Version in each highscore** (1.13). A new highscore keeps the patch version that set it,
+  in bytes 1 to 3 of its character's dword (time trial entry +A0h, championship entry +78h;
+  major, minor, pre): the game uses only byte 0, and the patch masks its four reads (0x41C99D,
+  0x4209A5, 0x423D36, 0x420F4D). The insert's shift moves the whole dword, so the version stays
+  with its time. The lists show it small in brackets after the name, only for the classes in
+  `HSV_LISTS`: those whose values a later version changes. That list is empty, so no list shows
+  it yet. A build with `--hs-version-all` shows it in every list (for tests).
 - **Renaming.** Renaming a slot uses the game's name page. A hook in front of the input handler
   of the result pages takes *Weiter* and Esc while a slot is renamed. The game does the typing.
 - **Downforce rules.** The force function computes the downforce as coefficient ×

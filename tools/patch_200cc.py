@@ -44,7 +44,8 @@ Phantom karts (ghosts) work without a helper program:
 
 usage:
     patch_200cc.py <original MHK2-XXL.exe> <output dir> [--factor F] [--pull P] [--factor-250 F] [--pull-250 P]
-                                                         [--lang de|en] [--listing FILE]
+                                                         [--lang de|en] [--listing FILE] [--hs-version-all]
+                                                         (--hs-version-all: test builds, every highscore list shows the version)
     patch_200cc.py --unlock <settings.dat>      (open 50 cc to 250 cc with both championships)
     patch_200cc.py --unlock-tuning <settings.dat>   (the same and the tuning class)
     patch_200cc.py --lock <settings.dat>        (lock 200 cc and up again)
@@ -1404,6 +1405,21 @@ HS_PRESETS = PRESETS_OWN            # Rakete .. Jupiter
 HS_BASES = (72, 80, 88, 104, 112, 120, 136, 144, 152, 168, 176, 184, 16, 24)
 HS_OTHER = 6 + len(HS_PRESETS)      # 20
 HS_ORDER = (0, 1, 2, 3, 4) + tuple(range(6, HS_OTHER)) + (HS_OTHER,)
+# The version of the patch that set a highscore (1.13): bytes 1..3 of its character's dword
+# (time trial entry +A0h + 4 * rank, championship entry +78h + 4 * rank; the game uses only
+# byte 0, the patch masks its four reads): major, minor, pre (0 in a release); 0 = older
+# than 1.13. The lists show it after the name, small and in brackets, only for the lists in
+# HSV_LISTS: a class whose values (or new settings that are not at their defaults) a later
+# version changed, so its times are no longer comparable. List ids: time trial classes 0..4,
+# the presets' lists 6..19, the tuning class's own list HS_OTHER (a race of the tuning class
+# is mapped like the browser); the championship lists 0..4 and 5 (the tuning class).
+HSV_LISTS = ()                      # none yet: the version is stored, not shown
+HSV_ALL = False                     # test builds (--hs-version-all): every list shows it
+HSV_BUF = 0x008854A0                # 60h bytes of runtime memory: the row's name with the version
+HSV_SCALE = 0.4                     # absolute: the rows' own text is about 0.5
+HSV_FMT_REL = "%%s<scale %g> (%%d.%%d)</scale>" % HSV_SCALE
+HSV_FMT_PRE = "%%s<scale %g> (%%d.%%d-pre%%d)</scale>" % HSV_SCALE
+assert len(HSV_FMT_PRE) - 8 + 15 + 3 + 3 + 3 < 0x60
 HS_ORDER_LOCKED = 5                 # the classes the browser shows while the tuning class is locked
 CH_ORDER = (0, 1, 2, 3, 4, 5)       # the championship lists
 assert len(HS_BASES) == len(HS_PRESETS) and HS_PRESETS == list(range(HS_PRESETS[0], HS_PRESETS[0] + len(HS_PRESETS)))
@@ -3805,6 +3821,98 @@ def build_payload(base, factors, pulls, known=None, version=None):
     hs_thunk("hs_edx_eax", "edx", "03 D0", "add         edx,eax")
     hs_thunk("hs_eax_ecx", "eax", "03 C1", "add         eax,ecx")
     hs_thunk("hs_edi_ebp", "edi", "03 FD", "add         edi,ebp")      # the phantom headers
+
+    # The version of the patch in each new highscore (see HSV_LISTS).
+    ver = re.match(r"(\d+)\.(\d+)(?:-pre(\d+))?$", version or patch_version())
+    hsv = [int(x or 0) for x in ver.groups()]
+    assert all(0 <= x < 256 for x in hsv) and hsv[0] > 0
+    HSV = hsv[0] << 8 | hsv[1] << 16 | hsv[2] << 24
+    a.label("hsv_tt_store")                       # in place of the time trial insert's character
+    a.raw("81 CA " + _le(HSV), "or          edx,%s" % _imm(HSV))
+    a.raw("89 94 B7 A0 00 00 00", "mov         dword ptr [edi+esi*4+000000A0h],edx")
+    a.raw("C3", "ret")
+    a.label("hsv_ch_store")                       # ... and the championship insert's
+    a.raw("8B 44 BB 58", "mov         eax,dword ptr [ebx+edi*4+58h]")
+    a.raw("0D " + _le(HSV), "or          eax,%s" % _imm(HSV))
+    a.raw("89 44 B5 78", "mov         dword ptr [ebp+esi*4+78h],eax")
+    a.raw("C3", "ret")
+    # the game's reads of a highscore's character: byte 0 only
+    a.label("hsv_char_browser")                   # 0x41C99D, best lap of the browser
+    a.raw("0F B6 84 8A D4 02 00 00", "movzx       eax,byte ptr [edx+ecx*4+000002D4h]")
+    a.raw("C3", "ret")
+    a.label("hsv_char_rows")                      # 0x4209A5, the rows (browser, result list)
+    a.raw("0F B6 8C B8 D4 02 00 00", "movzx       ecx,byte ptr [eax+edi*4+000002D4h]")
+    a.raw("C3", "ret")
+    a.label("hsv_char_result")                    # 0x423D36, best lap of the result list
+    a.raw("0F B6 94 8D D4 02 00 00", "movzx       edx,byte ptr [ebp+ecx*4+000002D4h]")
+    a.raw("C3", "ret")
+    a.label("hsv_char_champ")                     # 0x420F4D, the championship rows
+    a.raw("0F B6 57 64", "movzx       edx,byte ptr [edi+64h]")
+    a.raw("8B 4C 24 18", "mov         ecx,dword ptr [esp+18h]")             # displaced (+4)
+    a.raw("C3", "ret")
+
+    # A row's name (in place of std::string(const char*): ecx = the string, [esp+4] = the name):
+    # with the version when the list shows it. Time trial (0x4208F1, fn 0x4207D0): the class at
+    # the caller's [esp+174h], the rank at [esp+14h]; championships (0x420E68, fn 0x420D90): the
+    # class at [esp+0B8h], the character's dword at [edi+64h].
+    a.label("hsv_tt_name")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("8B 84 24 80 01 00 00", "mov         eax,dword ptr [esp+00000180h]")   # the class
+    a.raw("83 F8 05", "cmp         eax,5")
+    a.jcc_short("jne", "hsv_tt_name_list")
+    a.call("ph_preset")                           # a race of the tuning class: its list
+    a.raw("40", "inc         eax")
+    a.raw("83 F8 01", "cmp         eax,1")
+    a.jcc_short("jne", "hsv_tt_name_list")
+    a.raw("B8 " + _le(HS_OTHER), "mov         eax,%s" % _imm(HS_OTHER))
+    a.label("hsv_tt_name_list")
+    a.raw("83 F8 %02X" % HS_OTHER, "cmp         eax,%s" % _imm(HS_OTHER))
+    a.jcc_near("ja", "hsv_name_plain")
+    a.raw("80 BC 05 %s 00" % _le(tdisp("hsv_show")), "cmp         byte ptr [ebp+eax+%08Xh],0" % tdisp("hsv_show"))
+    a.jcc_near("je", "hsv_name_plain")
+    a.raw("8B 54 24 08", "mov         edx,dword ptr [esp+8]")              # the name: entry + 50h + 16 * rank
+    a.raw("6B 44 24 20 F4", "imul        eax,dword ptr [esp+20h],0FFFFFFF4h")
+    a.raw("8B 44 02 50", "mov         eax,dword ptr [edx+eax+50h]")        # entry + 0A0h + 4 * rank
+    a.jmp_short("hsv_name_fmt")
+    a.label("hsv_ch_name")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("8B 84 24 C4 00 00 00", "mov         eax,dword ptr [esp+000000C4h]")   # the class
+    a.raw("83 F8 05", "cmp         eax,5")
+    a.jcc_short("ja", "hsv_name_plain")
+    a.raw("80 BC 05 %s 00" % _le(tdisp("hsv_show")), "cmp         byte ptr [ebp+eax+%08Xh],0" % tdisp("hsv_show"))
+    a.jcc_short("je", "hsv_name_plain")
+    a.raw("8B 54 24 08", "mov         edx,dword ptr [esp+8]")
+    a.raw("8B 47 64", "mov         eax,dword ptr [edi+64h]")
+    a.label("hsv_name_fmt")                       # eax = the character's dword, edx = the name
+    a.raw("C1 E8 08", "shr         eax,8")
+    a.jcc_short("je", "hsv_name_plain")            # set before 1.13
+    a.raw("51", "push        ecx")
+    a.raw("8B C8", "mov         ecx,eax")
+    a.raw("C1 E8 10", "shr         eax,10h")
+    a.raw("50", "push        eax")                 # pre
+    a.raw("0F B6 C5", "movzx       eax,ch")
+    a.raw("50", "push        eax")                 # minor
+    a.raw("0F B6 C1", "movzx       eax,cl")
+    a.raw("50", "push        eax")                 # major
+    a.raw("52", "push        edx")
+    t_lea("eax", "hsv_fmt_rel")
+    a.raw("F7 C1 00 00 FF 00", "test        ecx,0FF0000h")
+    a.jcc_short("je", "hsv_name_rel")
+    t_lea("eax", "hsv_fmt_pre")
+    a.label("hsv_name_rel")
+    a.raw("50", "push        eax")
+    t_lea("eax", HSV_BUF)
+    a.raw("50", "push        eax")
+    t_call_import(IMP_WSPRINTF)
+    a.raw("83 C4 18", "add         esp,18h")
+    t_lea("eax", HSV_BUF)
+    a.raw("89 44 24 0C", "mov         dword ptr [esp+0Ch],eax")         # the name argument
+    a.raw("59", "pop         ecx")
+    a.label("hsv_name_plain")
+    a.raw("5D", "pop         ebp")
+    a.jmp(0x00494E70)
 
     # The highscore browser's class row (1.13): left / right step through HS_ORDER (the time
     # trial lists) or CH_ORDER (the championship lists); while the tuning class is locked, only
@@ -12944,6 +13052,13 @@ def build_payload(base, factors, pulls, known=None, version=None):
            "tuning rows: minimum, maximum, step, default (the last: the second row of Gegner)")
     a.label("hs_bases")
     a.data(bytes(HS_BASES), "highscore lists of the presets from Rakete on: the first entry (class * 64 + track)")
+    a.label("hsv_show")
+    a.data(bytes(int(HSV_ALL or k in HSV_LISTS) for k in range(HS_OTHER + 1)),
+           "highscore lists that show the version (HSV_LISTS)")
+    a.label("hsv_fmt_rel")
+    a.data(HSV_FMT_REL.encode() + bytes(1), "a row's name with the version of a release")
+    a.label("hsv_fmt_pre")
+    a.data(HSV_FMT_PRE.encode() + bytes(1), "... of a pre version")
     a.label("hs_order")
     a.data(bytes(HS_ORDER), "highscore browser: the order of the time trial lists (classes 6..: presets)")
     a.label("ch_order")
@@ -13015,6 +13130,14 @@ def site_patches(labels):
 
     # record table slots
     call(0x004099A4, "C1 E7 06 03 FD", "hs_edi_ebp", "race start: phantom header slot")
+    call(0x00412C59, "89 94 B7 A0 00 00 00", "hsv_tt_store", "time trial highscore: the version with the character")
+    call(0x00412E8F, "8B 44 BB 58 89 44 B5 78", "hsv_ch_store", "championship highscore: the version with the character")
+    call(0x0041C99D, "8B 84 8A D4 02 00 00", "hsv_char_browser", "highscore browser: best lap's character, byte 0")
+    call(0x004209A5, "8B 8C B8 D4 02 00 00", "hsv_char_rows", "highscore rows: the character, byte 0")
+    call(0x00423D36, "8B 94 8D D4 02 00 00", "hsv_char_result", "result list: best lap's character, byte 0")
+    call(0x00420F4D, "8B 57 64 8B 4C 24 14", "hsv_char_champ", "championship rows: the character, byte 0")
+    retarget(0x004208F1, 0x00494E70, "hsv_tt_name", "highscore rows: the name, with the version (HSV_LISTS)")
+    retarget(0x00420E68, 0x00494E70, "hsv_ch_name", "championship rows: the name, with the version (HSV_LISTS)")
     retarget(0x00412F74, STR_FORMAT, "ph_scan_fmt", "phantom scan: the presets' file names")
     retarget(0x0040C41B, STR_FORMAT, "ph_import_fmt", "phantom import: a preset's phantom to its file")
     call(0x00412A9E, "C1 E2 06 03 D6", "hs_edx_esi", "time trial: is new highscore")
@@ -13414,6 +13537,8 @@ def main():
                     help="set the switch 'V1.1-Daten' (mount data\\mhk2-01.dat) in a settings.dat and exit")
     ap.add_argument("--debug-hud", nargs=2, metavar=("on|off", "SETTINGS.DAT"),
                     help="set the switch of the debug display in the race (no menu has it) and exit")
+    ap.add_argument("--hs-version-all", action="store_true",
+                    help="test builds: every highscore list shows the version of each entry")
     ap.add_argument("--player-name", nargs=2, metavar=("NAME", "SETTINGS.DAT"),
                     help="set the name written into new phantom files and exit")
     args = ap.parse_args()
@@ -13450,6 +13575,8 @@ def main():
         if not (math.isfinite(value) and 0.5 <= value <= 5):
             ap.error("%s must be a number from 0.5 to 5" % name)
     version = patch_version()
+    global HSV_ALL
+    HSV_ALL = args.hs_version_all
     patched, listing, patches = patch_exe(args.exe, factors, pulls, version)
     os.makedirs(os.path.join(args.outdir, "data", "MK2"), exist_ok=True)
     exe_out = os.path.join(args.outdir, "MHK2-XXL.exe")

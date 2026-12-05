@@ -48,6 +48,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x885430..0x88547F | achievements of one race (1.13): RT_LAPS, RAM_T (8 floats), RAM_ANIM (8 bytes), RT_BEHIND_T, RT_CAN_T, Geschenkesammler BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK |
 | 0x885480 | RT_VTOP (1.13): player 1's speed for the top speeds, its rise limited (TOP_RISE) |
 | 0x885484 | HS_MUSIC (1.13): the highscore music object the result pages started (the restart fix) |
+| 0x8854A0..0x8854FF | HSV_BUF (1.13): a highscore row's name with the version |
 | 0x885500..0x885FFF | update check: GitHub's answer (used once at startup) |
 
 The rest is free. Check this table before taking memory for saved challenges or stats.
