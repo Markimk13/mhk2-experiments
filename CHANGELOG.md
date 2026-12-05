@@ -15,7 +15,8 @@ versions stay.
 - **Tuning class:** each built-in preset from *Rakete* on has its own highscore list on
   each track. A time trial counts in the list of the preset that your values equal. Other values
   keep the class's own list, which *Bestzeiten* now calls *Tuning: andere Werte* (other values).
-  Each of these presets also has its own phantom on each track, in the files
+  *Bestzeiten* shows the lists in this order: 50 cc to 250 cc, *300 cc*, the fast presets, the
+  presets that drive differently, then *Tuning: andere Werte*. Each of these presets also has its own phantom on each track, in the files
   `phantom-6-<preset>-NN.mhk2`.
   → [Tuning class](docs/tuning-class.md) ([#7](https://github.com/Markimk13/mhk2-experiments/issues/7))
 - **Tuning class:** a new preset, *Maximale Energie* (maximum energy), in the column *Schnell*.

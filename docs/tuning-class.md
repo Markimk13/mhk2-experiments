@@ -161,8 +161,9 @@ During a race, press Esc. The pause page shows:
 - **Records:** each built-in preset from *Rakete* to *Maximale Energie* has its own highscore list on
   each track. A time trial counts in the list of the preset that your values equal. All other
   values share the class's own list: the presets *50 cc* to *250 cc*, your own presets and
-  changed values. *Bestzeiten* (records) shows the lists after 250 cc, as *Tuning: Rakete* to
-  *Tuning: Maximale Energie* and *Tuning: andere Werte* (other values). The phantoms follow the same
+  changed values. *Bestzeiten* (records) shows the lists after 250 cc, as *Tuning: <preset>*:
+  first *300 cc*, then the fast presets and the presets that drive differently, in the order of
+  the tuning page, and last *Tuning: andere Werte* (other values). The phantoms follow the same
   rule: each of these presets has its own phantom on each track, and all other values share the
   class's phantom (see [Phantom karts](phantom-karts.md)).
 - **Old saves:** your values and own presets stay when you update the patch. A save from patch

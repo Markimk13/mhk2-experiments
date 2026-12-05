@@ -1523,7 +1523,13 @@ ACH_TUNING_MASK = sum(1 << ACH[key] for key in ACH_TUNING)
 HS_PRESETS = PRESETS_OWN            # Rakete .. Maximale Energie
 HS_BASES = (72, 80, 88, 104, 112, 120, 136, 144, 152, 168, 176, 184, 16, 24, 40)
 HS_OTHER = 6 + len(HS_PRESETS)      # 21
-HS_ORDER = (0, 1, 2, 3, 4) + tuple(range(6, HS_OTHER)) + (HS_OTHER,)
+# The browser's order (user 2026-12-05): 50 cc .. 250 cc, the other classes (300 cc), then the
+# columns "Schnell" and "Anders fahren" of the tuning page in its order, then the other values.
+_PICK = dict(PICK_COLUMNS)
+HS_ORDER = (tuple(range(TUNE_PRESET_DEFAULT + 1))
+            + tuple(p + 1 for p in _PICK["classes"] if p > TUNE_PRESET_DEFAULT)
+            + tuple(p + 1 for p in _PICK["fast"] + _PICK["feel"]) + (HS_OTHER,))
+assert sorted(HS_ORDER) == [0, 1, 2, 3, 4] + list(range(6, HS_OTHER + 1))
 # The version of the patch that set a highscore (1.13): bytes 1..3 of its character's dword
 # (time trial entry +A0h + 4 * rank, championship entry +78h + 4 * rank; the game uses only
 # byte 0, the patch masks its four reads): major, minor, pre (0 in a release); 0 = older
