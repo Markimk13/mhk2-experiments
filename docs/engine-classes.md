@@ -67,9 +67,9 @@ into `settings.dat`, so the switch cannot undo them. `--lock` locks the new clas
 
 - **Power-ups** add to the class. The siren in 250 cc pulls 5 times as hard as a 150 cc kart
   without a power-up.
-- **Thrown power-ups** are faster. The *Lenkrakete* gets faster by the same factor as the top
-  speed of the kart: 1.14 times in 200 cc, 1.22 times in 250 cc. The *Wurfloch* and the
-  *Glibberkugel* get half of the extra speed: 1.07 times in 200 cc, 1.11 times in 250 cc.
+- **Thrown power-ups** are faster. The *Lenkrakete*, the *Wurfloch* and the *Glibberkugel* get
+  faster by the same factor as the top speed of the kart: 1.14 times in 200 cc, 1.22 times in
+  250 cc.
 - **Lifting the throttle** slows the kart down faster than in 150 cc.
 - **At the start**, 250 cc is not faster than 200 cc in the first half second. The tyres cannot
   use all the pull. After 1 second, 250 cc is in front.

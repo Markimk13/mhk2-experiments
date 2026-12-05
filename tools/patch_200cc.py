@@ -1410,17 +1410,13 @@ PU_FAKE_M = 4.0                     # Täuschung: the fake lies this close to an
 # Glibberkugel (+-80 m/s: its world velocity at 0x402476) were made for 150 cc. At every race start
 # item_factor sets ITEM_K = the top speed of the class / of 150 cc (tune_top, player 1's character),
 # clamped to ITEM_K_MAX; 0 up to 150 cc and when it is not above 1: the hooks then change nothing.
-# Ball and hole get half the extra speed, ITEM_K2 = (1 + ITEM_K) / 2, at most 2 (user 2026-12-05:
-# "scale only half, so additional speed factor of 2 gives only 1.5, and 3 gives 2, which would be
-# the cap"). The rocket gets ITEM_KR = ITEM_K, at most 2 (user: "rocket speed is fine for Max.
-# Energie, but too slow for 300 cc", then "still full until factor 2, but also cap at factor 2";
-# ITEM_K2 had been too slow for it).
-# The rocket's arm delay (2 s, set at 0x457982) is divided by ITEM_KR, so it arms after the same 140 m.
+# All three items get the same factor (user 2026-12-05, after tries with half the extra speed: "still
+# full until factor 2, but also cap at factor 2" for the rocket, then "use the same factors for hole
+# and ball too").
+# The rocket's arm delay (2 s, set at 0x457982) is divided by ITEM_K, so it arms after the same 140 m.
 ITEM_K = CLK + 0x14
-ITEM_K2 = CLK + 0x18
-ITEM_KR = CLK + 0x1C
-assert ITEM_KR + 4 <= CH_DATA
-ITEM_K_MAX = 3.0
+assert ITEM_K + 4 <= CH_DATA
+ITEM_K_MAX = 2.0
 ITEM_ROCKET_HOOK, ITEM_ROCKET_ORIG, ITEM_ROCKET_BACK = 0x00457CF4, "8B 4E 78 8B 44 24 60", 0x00457CFB
 ITEM_ARM_HOOK, ITEM_ARM_ORIG, ITEM_ARM_BACK = 0x00457982, "8B 48 2C 89 8E 80 00 00 00", 0x0045798B
 ITEM_HOLE_HOOK, ITEM_HOLE_ORIG, ITEM_HOLE_BACK = 0x00402975, "68 00 00 70 42", 0x0040297A
@@ -4773,9 +4769,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
 
     # -- faster items above 150 cc (issue #42) ---------------------------------
     # ITEM_K for this race: the top speed of the class / of 150 cc, at most ITEM_K_MAX; 0 when
-    # it is not above 1 (and up to 150 cc). When ITEM_K is not 0: ITEM_K2 = (1 + ITEM_K) / 2,
-    # ITEM_KR = ITEM_K, at most 2.
-    # ebx = GameParameters, ebp = tune_T.
+    # it is not above 1 (and up to 150 cc). ebx = GameParameters, ebp = tune_T.
     # Clobbers eax, ecx, edx.
     k_disp = tdisp(ITEM_K)
     a.label("item_factor")
@@ -4813,20 +4807,6 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("DD D8", "fstp        st(0)")
     t_mem("D9", 0, "item_k_max", "fld         dword ptr %s")
     a.label("item_factor_store")
-    a.raw("D9 C0", "fld         st(0)")
-    t_mem("D8", 0, "ch_one", "fadd        dword ptr %s")
-    t_mem("D8", 1, "item_half", "fmul        dword ptr %s")
-    t_mem("D9", 3, ITEM_K2, "fstp        dword ptr %s")
-    t_mem("D8", 2, "item_two", "fcom        dword ptr %s")
-    a.raw("DF E0", "fnstsw      ax")
-    a.raw("F6 C4 41", "test        ah,41h")
-    a.jcc_short("jne", "item_factor_kr_full")     # not above 2: the full factor
-    t_mem("D9", 0, "item_two", "fld         dword ptr %s")
-    t_mem("D9", 3, ITEM_KR, "fstp        dword ptr %s")
-    a.jmp_short("item_factor_kr_done")
-    a.label("item_factor_kr_full")
-    t_mem("D9", 2, ITEM_KR, "fst         dword ptr %s")
-    a.label("item_factor_kr_done")
     t_mem("D9", 3, ITEM_K, "fstp        dword ptr %s")
     a.raw("C3", "ret")
     a.label("item_factor_drop")
@@ -4838,7 +4818,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
         a.raw("83 BD %s 00" % _le(k_disp), "cmp         dword ptr [ebp+%08Xh],0" % k_disp)
         a.jcc_short("je", skip)
 
-    # The rocket's speed for its step (ITEM_ROCKET_HOOK): ecx = [esi+78h] times ITEM_KR
+    # The rocket's speed for its step (ITEM_ROCKET_HOOK): ecx = [esi+78h] times ITEM_K
     a.label("item_rocket")
     a.raw("55", "push        ebp")
     a.call("tune_base")
@@ -4846,7 +4826,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     item_k_check("item_rocket_done")
     a.raw("51", "push        ecx")
     a.raw("D9 04 24", "fld         dword ptr [esp]")
-    t_mem("D8", 1, ITEM_KR, "fmul        dword ptr %s")
+    t_mem("D8", 1, ITEM_K, "fmul        dword ptr %s")
     a.raw("D9 1C 24", "fstp        dword ptr [esp]")
     a.raw("59", "pop         ecx")
     a.label("item_rocket_done")
@@ -4854,7 +4834,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B 44 24 60", "mov         eax,dword ptr [esp+60h]")    # displaced
     a.jmp(ITEM_ROCKET_BACK)
 
-    # The rocket's arm delay (ITEM_ARM_HOOK, eax = GameSettings, esi = the rocket): divided by ITEM_KR
+    # The rocket's arm delay (ITEM_ARM_HOOK, eax = GameSettings, esi = the rocket): divided by ITEM_K
     a.label("item_arm")
     a.raw("8B 48 2C", "mov         ecx,dword ptr [eax+2Ch]")      # displaced
     a.raw("55", "push        ebp")
@@ -4862,7 +4842,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     item_k_check("item_arm_done")
     a.raw("51", "push        ecx")
     a.raw("D9 04 24", "fld         dword ptr [esp]")
-    t_mem("D8", 6, ITEM_KR, "fdiv        dword ptr %s")
+    t_mem("D8", 6, ITEM_K, "fdiv        dword ptr %s")
     a.raw("D9 1C 24", "fstp        dword ptr [esp]")
     a.raw("59", "pop         ecx")
     a.label("item_arm_done")
@@ -4870,27 +4850,27 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("89 8E 80 00 00 00", "mov         dword ptr [esi+00000080h],ecx")   # displaced
     a.jmp(ITEM_ARM_BACK)
 
-    # The Wurfloch thrown forward (ITEM_HOLE_HOOK): its 60 m/s times ITEM_K2
+    # The Wurfloch thrown forward (ITEM_HOLE_HOOK): its 60 m/s times ITEM_K
     a.label("item_hole")
     a.raw("68 00 00 70 42", "push        42700000h")                   # displaced
     a.raw("55", "push        ebp")
     a.call("tune_base")
     item_k_check("item_hole_done")
     a.raw("D9 44 24 04", "fld         dword ptr [esp+4]")
-    t_mem("D8", 1, ITEM_K2, "fmul        dword ptr %s")
+    t_mem("D8", 1, ITEM_K, "fmul        dword ptr %s")
     a.raw("D9 5C 24 04", "fstp        dword ptr [esp+4]")
     a.label("item_hole_done")
     a.raw("5D", "pop         ebp")
     a.jmp(ITEM_HOLE_BACK)
 
-    # The Glibberkugel's velocity (ITEM_BALL_HOOK, eax = the vector in world space) times ITEM_K2
+    # The Glibberkugel's velocity (ITEM_BALL_HOOK, eax = the vector in world space) times ITEM_K
     a.label("item_ball")
     a.raw("55", "push        ebp")
     a.call("tune_base")
     item_k_check("item_ball_done")
     for off in (0, 4, 8):
         a.raw("D9 40 %02X" % off if off else "D9 00", "fld         dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
-        t_mem("D8", 1, ITEM_K2, "fmul        dword ptr %s")
+        t_mem("D8", 1, ITEM_K, "fmul        dword ptr %s")
         a.raw("D9 58 %02X" % off if off else "D9 18", "fstp        dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
     a.label("item_ball_done")
     a.raw("5D", "pop         ebp")
@@ -13938,11 +13918,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("ch_one")
     a.data(struct.pack("<f", 1.0), "float 1")
     a.label("item_k_max")
-    a.data(struct.pack("<f", ITEM_K_MAX), "float %g: the top speed factor for the items at most (ITEM_K2 and ITEM_KR at most 2; issue #42)" % ITEM_K_MAX)
-    a.label("item_half")
-    a.data(struct.pack("<f", 0.5), "float 0.5")
-    a.label("item_two")
-    a.data(struct.pack("<f", 2.0), "float 2: the rocket's factor at most")
+    a.data(struct.pack("<f", ITEM_K_MAX), "float %g: the items' speed factor at most (issue #42)" % ITEM_K_MAX)
     a.label("item_vals")                          # 150 cc, 200 cc, 250 cc as dwords, for tune_top
     for name, vals in TUNE_PRESETS[2:5]:
         a.data(struct.pack("<8i", *vals), "dword %s: %s" % (", ".join(map(str, vals)), name))

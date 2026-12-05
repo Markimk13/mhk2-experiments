@@ -6,8 +6,8 @@ Makes a test build of <build dir>\\MHK2-XXL.exe (prep_class5.py; default cap 60)
 250 cc and the tuning class with the presets "300 cc" and "Rakete": starts a single race on track 2,
 reads ITEM_K and lets the standing player fire a Glibberkugel, a Wurfloch and a Lenkrakete
 forward. Speeds are measured from the items' positions against the race clock; the rocket also
-shows its speed field (+78h, unscaled by design) and its arm delay (+80h, 2 s / ITEM_KR).
-Ball and hole get ITEM_K2 = (1 + ITEM_K) / 2, the rocket ITEM_KR (ITEM_K, at most 2). In the fast classes kart 1 also fires a rocket locked
+shows its speed field (+78h, unscaled by design) and its arm delay (+80h, 2 s / ITEM_K).
+All three get ITEM_K (at most 2). In the fast classes kart 1 also fires a rocket locked
 onto the player, which must reach it.
 Up to 150 cc ITEM_K must be 0 and the items as in the base game (ball ~78 m/s, rocket ~70 m/s).
 """
@@ -91,7 +91,7 @@ def one(g, name, cls, preset):
         time.sleep(0.02)
     cars = [g.u32(g.u32(cm + 0x10) + 4 * k) for k in range(7)]
     k = f32(g, P.ITEM_K)
-    res = {"k": k, "k2": f32(g, P.ITEM_K2), "kr": f32(g, P.ITEM_KR), "vals": struct.unpack("<8i", g.read(g.gp + P.TUNE_VALUES, 32)), "char": g.u32(g.gp + 0x58)}
+    res = {"k": k, "vals": struct.unpack("<8i", g.read(g.gp + P.TUNE_VALUES, 32)), "char": g.u32(g.gp + 0x58)}
     e = fire_one(g, cars[0], P.PU_BALL)
     if e:
         smp = track_item(g, e[0], e[3], e[4], 1.0)
@@ -110,7 +110,7 @@ def one(g, name, cls, preset):
     if e:
         res["rocket_field"] = f32(g, e[0] + 0x78)
         res["rocket_arm"] = f32(g, e[0] + 0x80)
-        # before its arm delay ends (2 s / ITEM_KR, at least 1 s): alone on the track it
+        # before its arm delay ends (2 s / ITEM_K, at least 1 s): alone on the track it
         # then locks onto the player's own kart, flies back and ends (the stock game does the same)
         res["rocket"] = speed(track_item(g, e[0], e[3], e[4], 0.8), 0.1, 0.55)
     g.page(0)
@@ -148,9 +148,9 @@ def main():
             r = one(g, name, cls, preset)
             if DEBUG:
                 print("  values", r["vals"], "char", r["char"])
-            print("%-7s ITEM_K %.3f / K2 %.3f / KR %.3f | ball %5.1f m/s | hole throw %5.1f m/s, after 1.5 s %5.1f m | "
+            print("%-7s ITEM_K %.3f | ball %5.1f m/s | hole throw %5.1f m/s, after 1.5 s %5.1f m | "
                   "rocket %5.1f m/s (field %.0f, arm %.2f s) | locked: %s"
-                  % (name, r["k"], r["k2"] if r["k"] else 0.0, r["kr"] if r["k"] else 0.0, r.get("ball", float("nan")), r.get("hole_v", float("nan")),
+                  % (name, r["k"], r.get("ball", float("nan")), r.get("hole_v", float("nan")),
                      r.get("hole_d", float("nan")), r.get("rocket", float("nan")),
                      r.get("rocket_field", float("nan")), r.get("rocket_arm", float("nan")), r.get("lock", "-")), flush=True)
     finally:
