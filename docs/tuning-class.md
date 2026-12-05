@@ -3,7 +3,7 @@
 # Tuning class
 
 The tuning class is a sixth class. You set the values of the kart and the gravity yourself.
-Start from one of 19 presets, or save up to 8 sets of your own. A line tells you if your values
+Start from one of 20 presets, or save up to 8 sets of your own. A line tells you if your values
 are extreme but still give a good race.
 
 ## Where to find it
@@ -88,6 +88,7 @@ value on the page *Bearbeiten*.
 | Mondfahrt | 1.55 | 200 | 100 | 100 | 100 | 100 | 100 | 25 | 220 | 250 cc on a quarter of the gravity: long jumps |
 | Mondrakete | 3.60 | 325 | 175 | 100 | 100 | 200 | 350 | 50 | 336 | A very fast kart on half the gravity, held down by downforce |
 | Jupiter | 1.55 | 200 | 100 | 100 | 100 | 100 | 100 | 250 | 188 | 250 cc on Jupiter (2.5 times the gravity) |
+| Maximale Energie | 4.00 | 1000 | 400 | 400 | 400 | 200 | 800 | 100 | 500 | Every kart value at its maximum. Below about 200 km/h, full gas lifts the nose: give gas carefully until the kart is fast. |
 
 The presets do not change the page *Gegner*. A copy of a class has the kart of that class. For
 the computer karts of that class, set *Tempo* yourself: 0 % for 50 cc to 150 cc, 50 % for
@@ -157,11 +158,11 @@ During a race, press Esc. The pause page shows:
 - **High frame rates:** switch *60-FPS-Fahrphysik* on for this class. Without it, much
   downforce presses the body of the kart onto the road (see
   [60 FPS physics switch](60fps-physics.md)).
-- **Records:** each built-in preset from *Rakete* to *Jupiter* has its own highscore list on
+- **Records:** each built-in preset from *Rakete* to *Maximale Energie* has its own highscore list on
   each track. A time trial counts in the list of the preset that your values equal. All other
   values share the class's own list: the presets *50 cc* to *250 cc*, your own presets and
   changed values. *Bestzeiten* (records) shows the lists after 250 cc, as *Tuning: Rakete* to
-  *Tuning: Jupiter* and *Tuning: andere Werte* (other values). The phantoms follow the same
+  *Tuning: Maximale Energie* and *Tuning: andere Werte* (other values). The phantoms follow the same
   rule: each of these presets has its own phantom on each track, and all other values share the
   class's phantom (see [Phantom karts](phantom-karts.md)).
 - **Old saves:** your values and own presets stay when you update the patch. A save from patch
@@ -250,6 +251,7 @@ defaults. Badness 1 is a race where the karts were clearly stuck, put back or in
 | Mondfahrt | 32 | 15 | Hart am Limit |
 | Mondrakete | 44 | 14 | Hart am Limit |
 | Jupiter | 21 | 3 | Grey |
+| Maximale Energie | 60 | 105 | Zu riskant (too risky) |
 
 The class copies, *Federgewicht* and *Schnecke* have 0 and 0.
 

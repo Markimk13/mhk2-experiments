@@ -80,7 +80,7 @@ INFO = ("Länge der Übersetzung, wie der Faktor einer Klasse:<br>länger: höhe
         "<br>100 %: wie im Spiel. Wenig: weite Sprünge",
         OPP_INFO)                              # the explanation of rows 1..9 on the detail pages
 # the presets in their order, eight values (copied from the README, not from the
-# patcher; 1.9 changed six, dropped Dragster and added four)
+# patcher; 1.9 changed six, dropped Dragster and added four; 1.13 added Maximale Energie)
 TUNE_PRESETS = (
     ("50 cc", (90, 100, 100, 100, 100, 100, 100, 100)), ("100 cc", (110, 100, 100, 100, 100, 100, 100, 100)),
     ("150 cc", (130, 100, 100, 100, 100, 100, 100, 100)), ("200 cc", (147, 150, 100, 100, 100, 100, 100, 100)),
@@ -91,7 +91,8 @@ TUNE_PRESETS = (
     ("Federleicht", (290, 325, 175, 25, 100, 100, 175, 150)), ("Hetzjagd", (175, 275, 150, 100, 100, 100, 100, 100)),
     ("Schnecke", (50, 100, 100, 100, 100, 100, 100, 100)), ("Wahnsinn", (315, 350, 50, 25, 25, 100, 275, 300)),
     ("Mondfahrt", (155, 200, 100, 100, 100, 100, 100, 25)), ("Mondrakete", (360, 325, 175, 100, 100, 200, 350, 50)),
-    ("Jupiter", (155, 200, 100, 100, 100, 100, 100, 250)))
+    ("Jupiter", (155, 200, 100, 100, 100, 100, 100, 250)),
+    ("Maximale Energie", (400, 1000, 400, 400, 400, 200, 800, 100)))   # 1.13
 OWN_BASE, OWN_MARK, OWN_MAGIC = 0x2C64, 0x2D64, 0x504E574F     # own presets: eight slots of 20h bytes
 OWN_CUR, OWN_FLAG = OWN_MARK + 4, OWN_MARK + 8
 VALUES8_MARK, VALUES8_MAGIC = OWN_MARK + 0xC, 0x544C4557         # "WELT": the save has eight values (patch 1.7)

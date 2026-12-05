@@ -46,10 +46,10 @@ py tools\patch_200cc.py --player-name "Name" settings.dat
 - **File names** of the new classes: `phantom-4-NN.mhk2` (200 cc), `phantom-5-NN.mhk2`
   (250 cc) and `phantom-6-NN.mhk2` (Tuning). NN is the track, 01 to 08. Until the first run,
   the highscore list shows a placeholder phantom with 10:39:99.
-- **Presets of the tuning class.** The presets from *Rakete* to *Jupiter* each have their own
+- **Presets of the tuning class.** The presets from *Rakete* to *Maximale Energie* each have their own
   phantoms, as they have their own highscore lists: `phantom-6-rakete-NN.mhk2`, `formel1`,
   `rallye`, `glatteis`, `bremsversagen`, `schwergewicht`, `federgewicht`, `federleicht`,
-  `hetzjagd`, `schnecke`, `wahnsinn`, `mondfahrt`, `mondrakete` and `jupiter`. A time trial uses
+  `hetzjagd`, `schnecke`, `wahnsinn`, `mondfahrt`, `mondrakete`, `jupiter` and `maxenergie`. A time trial uses
   the phantom of the preset that your values equal. All other values use `phantom-6-NN.mhk2`.
   When you drag such a file onto `MHK2-XXL.exe`, it goes to its preset's file again.
 - **mhk2_manager and the presets.** The manager knows only the class of a phantom. With its

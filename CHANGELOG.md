@@ -12,12 +12,23 @@ versions stay.
 - **Stats:** *Statistik zurücksetzen* (reset stats) and *Erfolge zurücksetzen* (reset
   achievements) each ask first and reset only their own part.
   → [Stats and achievements](docs/stats.md#reset)
-- **Tuning class:** each built-in preset from *Rakete* to *Jupiter* has its own highscore list on
+- **Tuning class:** each built-in preset from *Rakete* on has its own highscore list on
   each track. A time trial counts in the list of the preset that your values equal. Other values
   keep the class's own list, which *Bestzeiten* now calls *Tuning: andere Werte* (other values).
   Each of these presets also has its own phantom on each track, in the files
   `phantom-6-<preset>-NN.mhk2`.
   → [Tuning class](docs/tuning-class.md) ([#7](https://github.com/Markimk13/mhk2-experiments/issues/7))
+- **Tuning class:** a new preset, *Maximale Energie* (maximum energy), in the column *Schnell*.
+  Every kart value is at its maximum, and the gravity is 100 %. Below about 200 km/h, full gas
+  puts the kart on its rear wheels: give gas carefully until it is fast. It has its own highscore
+  list and phantom, and *Alle Vorlagen* now needs 15 presets.
+  → [Tuning class](docs/tuning-class.md#presets)
+- **Computer karts:** they now feel how much gas they can give. While the nose of a computer kart
+  lifts, it gives less gas, and none while its front wheels are off the ground. A computer kart
+  that lies on its back for 1 second goes back to the road. With *Maximale Energie*, the computer
+  karts now drive about 85 % more laps, and the improved karts more than twice as many. In the
+  classes and in the presets that do not lift the nose, nothing changes.
+  → [Gegner](docs/opponents.md#good-to-know)
 
 ### Changed
 
@@ -93,6 +104,8 @@ versions stay.
 - **Debug display:** `patch_200cc.py --debug-hud on settings.dat` shows player 1's values and the
   counters of the stats in the race, in two parts: the kart now, and what the stats have counted.
   It also shows the race time of the last crash, power-up and hit. No menu has this switch. → [Building](docs/building.md)
+- `settings.dat`: the marker `PE20` says that the number of the preset loaded last counts 20
+  built-in presets. A save without it moves the number of an own preset up by one.
 - **Patcher:** `patch_200cc.py` stops with a short message for a missing file and for a player
   name with characters outside Windows-1252. `--factor`, `--pull` and their 250 cc forms take
   only 0.5 to 5.

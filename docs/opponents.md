@@ -83,6 +83,10 @@ are about as fast as the game's karts. But the game must put them back on the tr
   for 5 seconds goes back to the middle of the road. In 50 cc, 100 cc and 150 cc, this rule
   holds only after you change one of the two values. For your own kart, only the game's rule
   holds: the game puts your kart back after about 4 seconds without movement.
+- **Gas.** In every class, a computer kart gives less gas while its nose lifts, and none while
+  its front wheels are off the ground with the nose up. A computer kart that lies on its back for
+  1 second goes back to the road. This matters with strong presets like *Maximale Energie*. In
+  the classes, the karts drive as before.
 - **Pause page.** In a race with computer karts, the pause page (Esc) shows the two values.
 - **Tuning presets** do not change the two values. The preset *Hetzjagd* was made for *Tempo*
   200 %. Set it yourself.
@@ -154,5 +158,26 @@ every 3 seconds until the race ended. Now the patch always puts a computer kart 
 road. Test races on Fabrik (250 cc, 120 seconds): the longest time without progress went from
 82 to 21 seconds. The time that a kart stood still went from 17 to 10 seconds. On the other
 tracks, the rule changes little.
+
+**Gas** (1.13). With *Maximale Energie*, the game's computer karts gave full gas from the start.
+Below 60 units/s (216 km/h), their nose was up in 50 % to 90 % of the time, and most flips were
+over the tail. The test races: 90 seconds, six computer karts, 200 FPS with
+*60-FPS-Fahrphysik*, on Moorhuhn X, Ägypten and Sumpf, one to three races for each track and
+side. Laps for each kart and race, without → with the rule:
+
+| Preset, karts | Moorhuhn X | Ägypten | Sumpf | All three |
+| --- | --- | --- | --- | --- |
+| *Maximale Energie*, game's karts | 2.73 → 3.06 | 0.54 → 1.21 | 0.66 → 1.75 | +88 % |
+| *Maximale Energie*, six improved karts | 1.60 → 2.94 | 0.52 → 1.15 | 0.61 → 1.75 | +126 % |
+| *Formel 1*, game's karts | 2.63 → 2.61 | 1.37 → 1.33 | 1.65 → 1.62 | −2 % |
+| *Wahnsinn*, game's karts | 2.08 → 2.12 | 1.18 → 1.09 | 1.52 → 1.68 | +2 % |
+| 250 cc, game's karts | 2.00 → 2.00 | 0.99 → 1.02 | 1.64 → 1.61 | 0 % |
+
+The flips of the game's karts with *Maximale Energie* went from 12 to 6 per kart and minute on
+Ägypten and from 14 to 4 on Sumpf. Most flips that are left happen in fast bends, over the side.
+Three races of *Formel 1* without the rule differed by up to 2 %, so the results for *Formel 1*,
+*Wahnsinn* and 250 cc are inside the differences between races. The rows of the improved karts,
+*Wahnsinn* and 250 cc come from a first version of the rule, which also cut the gas in every
+jump. *Wahnsinn* had one race for each track and side.
 
 How the patch does it: [How it works](how-it-works.md#gegner-the-computer-karts).

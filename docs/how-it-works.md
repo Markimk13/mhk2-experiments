@@ -49,15 +49,15 @@ and 7700 bytes of data in a new section, `.mod200`.
   `<halign right>` at x −425 (text 699, or 700 in orange for the selected row). The labels
   follow the selection with the explanation.
 - **Presets.** The presets are a table behind the patch's code. Their names are the texts 250
-  to 265 in `text-20.csv`.
+  to 265 and 766 to 769 in `text-20.csv`.
 - **Highscore lists of the presets** (1.13, issue #7). The game finds a highscore list with
   `(class << 6) + track` at nine places (insert, "is it a highscore", the rows, best lap,
   character). The patch's thunk at each of them calls `hs_row`: in class 5 it compares the eight
-  values with the presets *Rakete* to *Jupiter* and takes that preset's row from a table of
-  first entries (`HS_BASES`, unused entries 16 to 31 and 72 to 191 of the three rows); with any
+  values with the presets *Rakete* to *Maximale Energie* and takes that preset's row from a table of
+  first entries (`HS_BASES`, unused entries 16 to 31, 40 to 47 and 72 to 191 of the three rows); with any
   other values it keeps row 20h. The phantom headers use the same rows (see
-  [Phantom karts](#phantom-karts)). The highscore browser shows the lists as classes 6 to 19 (preset =
-  class − 1, names in texts 730 to 743) and the class's own list as class 20 (text 729): for
+  [Phantom karts](#phantom-karts)). The highscore browser shows the lists as classes 6 to 20 (preset =
+  class − 1, names in texts 770 to 784) and the class's own list as class 21 (text 729): for
   class 5, `hs_row` takes the list of the current values, as in a race. Its class row steps through
   the table `hs_order` and leaves out the tuning class while it is locked (`unlock_level`).
 - **Version in each highscore** (1.13). A new highscore keeps the patch version that set it,
@@ -98,6 +98,16 @@ and 7700 bytes of data in a new section, `.mod200`.
   hook `speed_div` divides once more by 1 + 0.15 · (*Tempo* − 100) / 100 for the same vehicles.
 - **Driver.** Steering, braking and the racing line are the game's own in every class. The
   exception is the karts that *Verbesserte Gegner* switches to the learned driver.
+- **Throttle sense** (1.13). The hook `ai_thr` replaces the steering's `fld [esp+20h]` and
+  `fdiv [esi+0BCh]` at 0x43AB69, where the controller's throttle paths meet (the stock code
+  gives full throttle below 10 units/s). It acts for every computer kart in every class (not
+  while byte car + 308h, a human driver, is set). The pitch *p* is the y of the forward axis
+  (frame + 14h) minus velocity y / speed with a wheel down; in the air it is the y alone. With
+  the front wheels off (vehicle + 4Ch, + D0h) and *p* above 0.1, the throttle is 0. Else it is at
+  most clamp((0.4 − *p*) / 0.2, 0, 1). A kart whose up axis y (frame + 24h) stays below 0 for
+  1 second gets the game's reset to the road ([car + 5Ch] + 8 = 1, byte car + 24Ch = 1), as the
+  watch does. The time is in controller + C8h, so the controller is 0CCh bytes (0x40976D). The
+  values sit behind the data marker `THRO`, where test tools change them.
 - **Championship page.** The game builds the championship page (0Ch) again in every frame. A
   hook behind its builder moves the championship row and the four track rows, and adds the
   button and its line of values. A hook in the menu's drawing moves the picture. The game steps
@@ -260,10 +270,10 @@ and 7700 bytes of data in a new section, `.mod200`.
   closed, the patch copies it over the track's phantom file if its time is lower.
 - **Phantoms of the presets** (1.13, issue #7). The phantom headers in `settings.dat` use the
   rows of the highscore lists (`hs_row`, at race start and in the patch's own code), so each
-  preset from *Rakete* to *Jupiter* has its own phantom on each track. Its file is
+  preset from *Rakete* to *Maximale Energie* has its own phantom on each track. Its file is
   `phantom-6-<name>-NN.mhk2`. The header keeps class 5, because `mhk2_manager` knows only classes
   0 to 5. Bytes 5 and 6 mark the preset (`P` and its number). The menu init reads the headers of
-  the files with 14 more passes of eight tracks. At race start and restart, the ghost's file
+  the files with 15 more passes of eight tracks. At race start and restart, the ghost's file
   name changes to the preset's file. The best run goes to that file, and the import sends a
   marked file to it.
 - **Name.** The name goes into bytes 8 to 19 of every new phantom file. `mhk2_manager` keeps its
@@ -530,6 +540,7 @@ patch keeps its records.
   | 0x2D98 | `FREI` (1.10): *Alles freigeschaltet* is on |
   | 0x2D9C | `V11D` (1.11): *V1.1-Daten* is on |
   | 0x2DA0 | `NOUP` (1.12): *Nach Updates suchen* is off |
+  | 0x2DA8 | `PE20` (1.13): the number of the preset loaded last counts 20 built-in presets. Without it, an own slot's number (19 to 26) moves up by one. |
 - **Stats** (1.12). The highscore entry of 50 cc, track 9, offset 0x7D0, marker `STA2`. See
   [Stats and achievements](#stats-and-achievements).
 

@@ -31,6 +31,8 @@ boxes). Prints how many cans they fired. For the challenges, which give the play
 --skip-box K@T adds 1 to the wrap counter car+230h of kart K at race time T (repeatable), as
 if the kart had passed path progress 0 without entering the start box (issue #34). Every lap
 the game counts (car+264h) is printed as "lap: kart K lap N at T".
+--df-speed V sets the tuning class' downforce cap DOWNFORCE_SPEED (120) for this run (issue #32).
+--thr off | k=v,... sets the computer karts' throttle sense (thr_params.py; builds from 1.13).
 --char N sets the player's character (0 moorhuhn .. 6 hank); the computer karts get the others.
 The line "characters: ..." gives every kart's character (car+330h), the player's first.
 --watch off switches the watch off (geo_watch in geo_driver.asm: a kart without progress for WT
@@ -86,6 +88,8 @@ def main():
     ap.add_argument("--geo", default="")
     ap.add_argument("--geo-kart", action="append", default=[])
     ap.add_argument("--watch", default=None)
+    ap.add_argument("--thr", default=None)
+    ap.add_argument("--df-speed", type=float, default=None)
     ap.add_argument("--cans", action="store_true")
     ap.add_argument("--char", type=int, default=None)
     ap.add_argument("--skip-box", action="append", default=[])
@@ -147,6 +151,21 @@ def main():
         on = [int(x) for x in a.geo_on.split(",")] if a.geo_on is not None else None
         G.apply(r.write, lambda ad, n: H.read(r.h, ad, n), exe, on, G.parse(a.geo), per)
         print("geometric driver: on %s, all %s, karts %s" % (on, a.geo or "-", per or "-"), flush=True)
+    if a.df_speed is not None:                         # the tuning class' downforce cap (DOWNFORCE_SPEED, issue #32 tests)
+        import thr_params as TP
+        data = open(exe, "rb").read()
+        key = struct.pack("<2f", 120.0, 75.0)
+        off = data.find(key)
+        assert off > 0 and data.find(key, off + 1) < 0, "no single DOWNFORCE_SPEED pair in the exe"
+        pe = TP.PATCH.PE(data)
+        for name, rva, vsize, roff, rsize in pe.sections():
+            if roff <= off < roff + rsize:
+                r.write(TP.PATCH.IMAGE_BASE + rva + off - roff, struct.pack("<f", a.df_speed))
+        print("downforce speed: %g" % a.df_speed, flush=True)
+    if a.thr is not None:                              # the throttle sense (ai_thr, 1.13); "off" = on=0
+        import thr_params as TP
+        v = TP.apply(r.write, exe, TP.parse("on=0" if a.thr == "off" else a.thr))
+        print("throttle sense: %s" % v, flush=True)
     if a.char is not None:                             # the player's character (the computer karts get the others)
         r.gp_i32(0x58, a.char)
     r.gp_i32(0x1C, a.mode)

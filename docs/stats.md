@@ -81,7 +81,7 @@ The page lists the achievements in seven groups, in the order of this table:
 | | *Turbofinish* (turbo finish) | Overtake for the win in the last 3 seconds of a race, with a *Turbodose* on. |
 | | *Stehaufmännchen* (roly-poly toy) | Win a race in 150 cc, 200 cc or 250 cc with at least 25 crashes. |
 | Tuning class | *Formel 1* | Win a race in the tuning class with the preset *Formel 1*. |
-| | *Alle Vorlagen* (all presets) | Win a race with each of the 14 built-in presets of the tuning class from *Rakete* on. The presets *50 cc* to *250 cc* do not count. The page names the presets that you still need. |
+| | *Alle Vorlagen* (all presets) | Win a race with each of the 15 built-in presets of the tuning class from *Rakete* on. The presets *50 cc* to *250 cc* do not count. The page names the presets that you still need. |
 | Power-ups | *Power-up-Profi* (power-up pro) | Use 100 power-ups. |
 | | *Power-up-Meister* (power-up master) | Hit a kart with a power-up 500 times. |
 | | *Jeder kriegt was* (something for everyone) | Hit every other kart with a power-up in one race. |

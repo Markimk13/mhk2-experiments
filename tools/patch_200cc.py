@@ -635,8 +635,8 @@ TXT_CHL_SEED_BAD = 726          # the seed page's prompt after a text that is no
 TXT_ACH_HIDDEN, TXT_ACH_HIDDEN_DESC = 727, 728
 # One highscore list per built-in preset from Rakete on (1.13, issue #7): the highscore browser's
 # class row names them "Tuning: <preset>"; the tuning class's own list keeps the other values
-TXT_HS_TUNE_OTHER = 729         # 729: the tuning class's own list, 730..743 the presets' lists
-TXT_HS_PRESET0 = 730
+TXT_HS_TUNE_OTHER = 729         # 729: the tuning class's own list (730..743 the presets' lists up to 1.13-pre33)
+TXT_HS_PRESET0 = 770            # 770..784: the presets' lists
 # The tuning page's entries (1.13 redesign): a name, the loaded one in green, "(leer)" for an empty
 # own column, the column headings, "Geändert", the button "Bearbeiten"
 TXT_PICK, TXT_PICK_ON, TXT_PICK_NONE = 744, 745, 746
@@ -1019,6 +1019,7 @@ TUNE_PRESETS = (
     ("Mondfahrt",     (155, 200, 100, 100, 100, 100, 100, 25)),
     ("Mondrakete",    (360, 325, 175, 100, 100, 200, 350, 50)),
     ("Jupiter",       (155, 200, 100, 100, 100, 100, 100, 250)),
+    ("Maximale Energie", (400, 1000, 400, 400, 400, 200, 800, 100)),   # 1.13: every kart value at its maximum
 )
 TUNE_PRESET_DEFAULT = 4         # "250 cc"
 # The first eight values fill the names of rank 4 and 5; "Tempo" of "Gegner" (patch 1.9) is the
@@ -1052,6 +1053,7 @@ TUNE_LAST = VALUES8_MARK + 4    # number of the preset copied last: where left /
 OLD_TUNE_LAST = TUNE_VALUES + 4 * 7
 OLD_PRESETS = 14                # built-in presets up to 1.6: the own slots were numbered from there
 PRESETS_18 = 16                 # ... and in 1.7 / 1.8 (a save without OPP_MARK is renumbered once)
+PRESETS_19 = 19                 # ... and from 1.9 to 1.13-pre33 (a save without PRE20_MARK is renumbered once)
 # Patch 1.9 added "Gegner" as the ninth value; a save without this marker gets its default once
 # (up to 1.8 a character number was there).
 OPP_MARK = TUNE_LAST + 4
@@ -1106,6 +1108,11 @@ assert UPD_MARK + 4 <= TUNE_VALUES - 0x80
 DBG_MARK = UPD_MARK + 4
 DBG_MAGIC = 0x48474244          # "DBGH"
 assert DBG_MARK + 4 <= TUNE_VALUES - 0x80
+# 1.13 added the 20th built-in preset ("Maximale Energie"): the own slots in TUNE_LAST moved up by
+# one. A save without this marker is renumbered once (tune_defaults).
+PRE20_MARK = DBG_MARK + 4
+PRE20_MAGIC = 0x30324550        # "PE20"
+assert PRE20_MARK + 4 <= TUNE_VALUES - 0x80
 PRESETS_ALL = len(TUNE_PRESETS) + OWN_SLOTS    # numbers of the "Vorlage" row: built-in, then own slots
 # The tuning page since 1.13 (user 2026-12-05: "1 just for selection and seeing the values and
 # another where the selected value of the 1st page can be modified, saved as Eigene Vorlage"):
@@ -1121,7 +1128,8 @@ PICK_LAST_ITEM = 0xFE           # in pick_nav: the entry selected last (PICK_LAS
 _PRESET_NO = {name: n for n, (name, _) in enumerate(TUNE_PRESETS)}
 PICK_COLUMNS = (                # heading, entries
     ("own", tuple(range(len(TUNE_PRESETS), PRESETS_ALL)) + (PICK_CHANGED,)),
-    ("fast", tuple(_PRESET_NO[n] for n in ("Rakete", "Formel 1", "Federleicht", "Mondrakete", "Wahnsinn", "Hetzjagd"))),
+    ("fast", tuple(_PRESET_NO[n] for n in ("Rakete", "Formel 1", "Federleicht", "Mondrakete", "Wahnsinn", "Maximale Energie",
+                                           "Hetzjagd"))),
     ("feel", tuple(_PRESET_NO[n] for n in ("Rallye", "Glatteis", "Bremsversagen", "Schwergewicht", "Federgewicht",
                                            "Schnecke", "Mondfahrt", "Jupiter"))),
     ("classes", tuple(range(TUNE_PRESET_DEFAULT + 1))),
@@ -1379,6 +1387,17 @@ PU_MINE, PU_NEARBOX, PU_REAR, PU_RESET = 1, 2, 4, 8     # PU_TAB flags (+14h)
 PU_SIREN, PU_SHIELD = 2, 3          # the Blaulicht and the Schutzschild (car+274h: the active power-up)
 PU_MISSILE, PU_BALL, PU_HOLE, PU_FAKE, PU_XFIELD = 0, 1, 4, 5, 6       # = the power-up numbers of car+270h (jump table 0x42D534)
 OPP_SPEED_K = 0.15                  # Tempo 200 %: the computer karts' top speed factor 1.15 (as the Turbodose)
+# The computer karts' throttle sense (ai_thr, 1.13): the throttle is cut while the kart has no
+# wheel down (THR_AIR), stands on its rear wheels (THR_WHEELIE), lifts its nose (forward axis y
+# against the road from THR_PS to THR_PZ: full gas to none) or is below THR_VF units/s
+# (cap THR_T0 at standstill, 1 at THR_VF; THR_T0 = 1: no speed part). The road's slope is taken
+# from the velocity above THR_VSLOPE units/s. Values: see the AI note.
+THR_ON, THR_AIR, THR_WHEELIE = 1, 1, 1
+THR_VF, THR_T0, THR_PS, THR_PZ, THR_VSLOPE = 60.0, 1.0, 0.20, 0.40, 3.0
+# A computer kart whose up axis' y stays below THR_UY for THR_TU seconds goes back to the road
+# ([car+5Ch]+8 = 1, as the watch does); it needs 4 more bytes in the controller (+0C8h, the time).
+THR_FLIP, THR_UY, THR_TU = 1, 0.0, 1.0
+THR_PMIN = 0.10                 # the air and wheelie cuts only while the nose is up this much (about 6 degrees)
 PU_AGE = 40.0                       # seconds: an entry older than this is free again
 PU_SNIPER_M = 100.0                 # Scharfschütze: a Glibberkugel hits a kart after flying this far from where it was
                                     # fired (it keeps ~78 m/s until a wall, up to ~6 s; ball_flight.py)
@@ -1444,7 +1463,7 @@ ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or 
     ("km100", ("a_dist", 100000.0)), ("km1000", ("a_dist", 1000000.0)),
     ("gold", None), ("dgold10", ("dgold", 10)), ("week", ("a_beststreak", 7)), ("records10", ("a_beats", 10)),
     ("tempo200", None), ("used100", ("a_used", 100)), ("noitems", None),
-    ("f1", None), ("presets", ("presets_n", 14)), ("ch50", ("a_ch", 50)),
+    ("f1", None), ("presets", ("presets_n", 15)), ("ch50", ("a_ch", 50)),
     ("perfect", None),
     ("allhit", None), ("lapshit", None), ("escape", None), ("sniper", None), ("xfield", None), ("fake", None),
     ("hole", None), ("shield", None), ("hits500", ("a_hits", HITS_N)),
@@ -1501,9 +1520,9 @@ ACH_TUNING_MASK = sum(1 << ACH[key] for key in ACH_TUNING)
 # highscore browser shows them as classes 6.. (preset = class - 1), behind 250 cc and before the
 # class's own list, which it shows as class HS_OTHER (class 5 would be a race: the list of the
 # current values); the championship lists keep class 5 for the tuning class.
-HS_PRESETS = PRESETS_OWN            # Rakete .. Jupiter
-HS_BASES = (72, 80, 88, 104, 112, 120, 136, 144, 152, 168, 176, 184, 16, 24)
-HS_OTHER = 6 + len(HS_PRESETS)      # 20
+HS_PRESETS = PRESETS_OWN            # Rakete .. Maximale Energie
+HS_BASES = (72, 80, 88, 104, 112, 120, 136, 144, 152, 168, 176, 184, 16, 24, 40)
+HS_OTHER = 6 + len(HS_PRESETS)      # 21
 HS_ORDER = (0, 1, 2, 3, 4) + tuple(range(6, HS_OTHER)) + (HS_OTHER,)
 # The version of the patch that set a highscore (1.13): bytes 1..3 of its character's dword
 # (time trial entry +A0h + 4 * rank, championship entry +78h + 4 * rank; the game uses only
@@ -1511,7 +1530,7 @@ HS_ORDER = (0, 1, 2, 3, 4) + tuple(range(6, HS_OTHER)) + (HS_OTHER,)
 # than 1.13. The lists show it after the name, small and in brackets, only for the lists in
 # HSV_LISTS: a class whose values (or new settings that are not at their defaults) a later
 # version changed, so its times are no longer comparable. List ids: time trial classes 0..4,
-# the presets' lists 6..19, the tuning class's own list HS_OTHER (a race of the tuning class
+# the presets' lists 6..20, the tuning class's own list HS_OTHER (a race of the tuning class
 # is mapped like the browser); the championship lists 0..4 and 5 (the tuning class).
 HSV_LISTS = ()                      # none yet: the version is stored, not shown
 HSV_ALL = False                     # test builds (--hs-version-all): every list shows it
@@ -1531,7 +1550,7 @@ assert all(b + t < 192 and b + t not in HS_USED for b in HS_BASES for t in range
 # (mhk2_manager knows classes 0..5 only), bytes 5, 6 = "P" and the preset (for the import). The
 # menu init reads their headers into the phantom table at the rows of the lists.
 PH_SLUGS = ("rakete", "formel1", "rallye", "glatteis", "bremsversagen", "schwergewicht", "federgewicht",
-            "federleicht", "hetzjagd", "schnecke", "wahnsinn", "mondfahrt", "mondrakete", "jupiter")
+            "federleicht", "hetzjagd", "schnecke", "wahnsinn", "mondfahrt", "mondrakete", "jupiter", "maxenergie")
 PH_SLUG_LEN = 16                    # shl 4 in ph_fmt and ph_fmt_slug
 PH_PRESET_FMT = "data\\Phantom\\phantom-6-%s-%02d.mhk2"
 PH_MARK = 0x50                      # header byte 5 of a preset phantom; byte 6 = the preset
@@ -1726,7 +1745,7 @@ TXT_KART_TITLE, TXT_WORLD_TITLE = 236, 237
 TXT_TUNE_RESET = 0xF8      # 248: "Zurücksetzen"
 TXT_TUNE_PRESET = 0xF9     # 249: the "Vorlage" row, a wsprintf format for the name
 TXT_TUNE_PRESET0 = 0xFA    # 250..265: names of the first 16 presets
-TXT_TUNE_PRESET16 = 226    # 226..228: names of presets 16.. (patch 1.9; 266.. is taken)
+TXT_TUNE_PRESET16 = 766    # 766..769: names of presets 16.. (226..228 up to 1.13-pre33; 266.. is taken)
 TXT_TUNE_OWN = 278         # "Ungespeichert"
 TXT_OWN_DEFAULT = 279      # default name of a slot, "Eigene %d"
 TXT_OWN_TITLE = 266        # 266..277 without 270: the page of own presets (the game takes every
@@ -1738,7 +1757,7 @@ OWN_VALUES_BUF = 0x180     # buffer for that text
 PAUSE_FRAME = 0x400        # the pause page's stack frame; its values text at +180h (challenge: with track, driver, medals)
 TXT_OWN_EMPTY = 271
 assert TXT_TUNE_PRESET0 + 16 == TXT_OWN_TITLE and TXT_LIMIT[-1] < TXT_TUNE_PRESET16
-assert TXT_TUNE_PRESET16 + len(TUNE_PRESETS) - 16 <= TXT_TUNE_ROW8 - 4    # 229 is still free
+assert TXT_TUNE_PRESET16 + len(TUNE_PRESETS) - 16 <= TXT_HS_PRESET0
 
 
 def preset_text_id(n):
@@ -1991,7 +2010,7 @@ TEXTS = {
         "presets": ("50 cc", "100 cc", "150 cc", "200 cc", "250 cc", "Rocket", "Formula 1",
                     "Rally", "Black Ice", "Brake Failure", "Heavyweight", "Featherweight",
                     "Feather Light", "Hot Pursuit", "Snail", "Madness", "Moon Ride", "Moon Rocket",
-                    "Jupiter"),
+                    "Jupiter", "Maximum Energy"),
         "unsaved": "Unsaved", "own_default": "Custom", "own": "Own presets",
         "pick_heads": ("Own", "Fast", "Different", "Classes"),
         "pick_changed": "Changed", "edit": "Edit",
@@ -4294,6 +4313,161 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B 46 10", "mov         eax,dword ptr [esi+10h]")                 # displaced
     a.raw("C3", "ret")
 
+    # The computer karts' throttle sense (1.13, user 2026-12-05: "know how much gas they can use
+    # without landing upside down"). In place of the steering's "fld [esp+20h]; fdiv [esi+0BCh]"
+    # at 0x43AB69, where the stock code has written the throttle ([esi+14h]; full throttle below
+    # 10 units/s). For a computer kart (byte car+308h clear) the throttle is cut to a cap:
+    # 0 while the front wheels are off and the nose is up (p above THR_PMIN): in the air (THR_AIR)
+    # or on the rear wheels (THR_WHEELIE); else 1, times a speed part T0 + (1 - T0) * v / VF (capped at 1),
+    # times a pitch part clamp((PZ - p) / PW, 0, 1), p = the forward axis' y minus the road's
+    # slope (velocity y / v, above 3 units/s, with a wheel down; in the air p is against the
+    # horizon, as a falling kart's velocity points down). And a kart on its back for THR_TU seconds goes back to
+    # the road. Keeps every register.
+    a.label("ai_thr")
+    a.raw("60", "pushad")
+    a.call("tune_base")
+    a.raw("83 BD %s 00" % _le(tdisp("thr_on")), "cmp         dword ptr [ebp+%08Xh],0" % tdisp("thr_on"))
+    a.jcc_near("je", "ai_thr_done")
+    a.raw("8B 4E 10", "mov         ecx,dword ptr [esi+10h]")                 # the car
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_near("je", "ai_thr_done")
+    a.raw("80 B9 08 03 00 00 00", "cmp         byte ptr [ecx+00000308h],0")   # a human drives it
+    a.jcc_near("jne", "ai_thr_done")
+    a.raw("8B 51 44", "mov         edx,dword ptr [ecx+44h]")                 # the vehicle
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_near("je", "ai_thr_done")
+    a.raw("8B 7A 30", "mov         edi,dword ptr [edx+30h]")                 # its frame
+    a.raw("85 FF", "test        edi,edi")
+    a.jcc_near("je", "ai_thr_done")
+    # On its back (up axis y below THR_UY) for THR_TU seconds: back to the road (the watch's way)
+    a.raw("83 BD %s 00" % _le(tdisp("thr_flip")), "cmp         dword ptr [ebp+%08Xh],0" % tdisp("thr_flip"))
+    a.jcc_short("je", "ai_thr_upright")
+    t_mem("D9", 0, "thr_uy", "fld         dword ptr %s")
+    a.raw("D9 47 24", "fld         dword ptr [edi+24h]")
+    a.raw("DF F1", "fcomip      st,st(1)")
+    a.raw("DD D8", "fstp        st(0)")
+    a.jcc_short("jb", "ai_thr_back")
+    a.label("ai_thr_upright")
+    a.raw("C7 86 C8 00 00 00 00 00 00 00", "mov         dword ptr [esi+000000C8h],0")
+    a.jmp_short("ai_thr_contacts")
+    a.label("ai_thr_back")
+    a.raw("D9 86 C8 00 00 00", "fld         dword ptr [esi+000000C8h]")
+    a.raw("D8 84 24 B0 00 00 00", "fadd        dword ptr [esp+000000B0h]")    # the frame time (8Ch + 4 + 20h)
+    a.raw("D9 96 C8 00 00 00", "fst         dword ptr [esi+000000C8h]")
+    t_mem("D9", 0, "thr_tu", "fld         dword ptr %s")
+    a.raw("DF F1", "fcomip      st,st(1)")
+    a.raw("DD D8", "fstp        st(0)")
+    a.jcc_short("jae", "ai_thr_contacts")                                     # not yet THR_TU seconds
+    a.raw("8B 81 9C 02 00 00", "mov         eax,dword ptr [ecx+0000029Ch]")   # the game holds the car: wait
+    for st in (10, 15, 20, 24):
+        a.raw("83 F8 %02X" % st, "cmp         eax,%s" % _imm(st))
+        a.jcc_short("je", "ai_thr_contacts")
+    a.raw("8B 41 5C", "mov         eax,dword ptr [ecx+5Ch]")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "ai_thr_contacts")
+    a.raw("C6 81 4C 02 00 00 01", "mov         byte ptr [ecx+0000024Ch],1")   # to the road, not a respawn box's place
+    a.raw("C6 40 08 01", "mov         byte ptr [eax+8],1")
+    a.raw("C7 86 C8 00 00 00 00 00 00 00", "mov         dword ptr [esi+000000C8h],0")
+    a.label("ai_thr_contacts")
+    a.raw("8B 42 4C", "mov         eax,dword ptr [edx+4Ch]")                 # front wheels' contacts
+    a.raw("0B 82 D0 00 00 00", "or          eax,dword ptr [edx+000000D0h]")
+    a.raw("8B 9A 54 01 00 00", "mov         ebx,dword ptr [edx+00000154h]")   # rear wheels'
+    a.raw("0B 9A D8 01 00 00", "or          ebx,dword ptr [edx+000001D8h]")
+    a.raw("83 EC 08", "sub         esp,8")                                    # [esp] v, [esp+4] p
+    a.raw("D9 81 B4 02 00 00", "fld         dword ptr [ecx+000002B4h]")      # v = |velocity|
+    a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("D9 81 B8 02 00 00", "fld         dword ptr [ecx+000002B8h]")
+    a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("DE C1", "faddp       st(1),st")
+    a.raw("D9 81 BC 02 00 00", "fld         dword ptr [ecx+000002BCh]")
+    a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("DE C1", "faddp       st(1),st")
+    a.raw("D9 FA", "fsqrt")
+    a.raw("D9 1C 24", "fstp        dword ptr [esp]")
+    a.raw("D9 47 14", "fld         dword ptr [edi+14h]")                      # p: forward axis y ...
+    a.raw("8B D0", "mov         edx,eax")
+    a.raw("0B D3", "or          edx,ebx")
+    a.jcc_short("je", "ai_thr_pitch")                                         # (in the air: against the horizon)
+    a.raw("D9 04 24", "fld         dword ptr [esp]")
+    t_mem("D9", 0, "thr_vslope", "fld         dword ptr %s")
+    a.raw("DF F1", "fcomip      st,st(1)")
+    a.jcc_short("jae", "ai_thr_flat")                                         # slow: no slope
+    a.raw("D9 81 B8 02 00 00", "fld         dword ptr [ecx+000002B8h]")
+    a.raw("DE F1", "fdivrp      st(1),st")                                    # ... minus velocity y / v
+    a.raw("DE E9", "fsubp       st(1),st")
+    a.jmp_short("ai_thr_pitch")
+    a.label("ai_thr_flat")
+    a.raw("DD D8", "fstp        st(0)")
+    a.label("ai_thr_pitch")
+    a.raw("D9 5C 24 04", "fstp        dword ptr [esp+4]")
+    # No gas while the front wheels are off with the nose up: standing on the rear wheels (THR_WHEELIE)
+    # or in the air (THR_AIR); a level crest at speed is neither
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("jne", "ai_thr_soft")
+    t_mem("D9", 0, "thr_pmin", "fld         dword ptr %s")
+    a.raw("D9 44 24 04", "fld         dword ptr [esp+4]")
+    a.raw("DF F1", "fcomip      st,st(1)")
+    a.raw("DD D8", "fstp        st(0)")
+    a.jcc_short("jbe", "ai_thr_soft")
+    a.raw("85 DB", "test        ebx,ebx")
+    a.jcc_short("je", "ai_thr_air")
+    a.raw("83 BD %s 00" % _le(tdisp("thr_wheelie")), "cmp         dword ptr [ebp+%08Xh],0" % tdisp("thr_wheelie"))
+    a.jcc_short("je", "ai_thr_soft")
+    a.jmp_short("ai_thr_zero")
+    a.label("ai_thr_air")
+    a.raw("83 BD %s 00" % _le(tdisp("thr_air")), "cmp         dword ptr [ebp+%08Xh],0" % tdisp("thr_air"))
+    a.jcc_short("je", "ai_thr_soft")
+    a.label("ai_thr_zero")
+    a.raw("83 7E 14 00", "cmp         dword ptr [esi+14h],0")
+    a.jcc_short("jle", "ai_thr_free")
+    a.raw("C7 46 14 00 00 00 00", "mov         dword ptr [esi+14h],0")
+    a.jmp_short("ai_thr_free")
+    a.label("ai_thr_soft")
+    a.raw("D9 E8", "fld1")                                                    # cap
+    a.raw("D9 04 24", "fld         dword ptr [esp]")                          # speed part
+    t_mem("D8", 6, "thr_vf", "fdiv        dword ptr %s")
+    a.raw("D9 E8", "fld1")
+    t_mem("D8", 4, "thr_t0", "fsub        dword ptr %s")
+    a.raw("DE C9", "fmulp       st(1),st")
+    t_mem("D8", 0, "thr_t0", "fadd        dword ptr %s")
+    a.raw("DB F1", "fcomi       st,st(1)")                                    # the lower of the two
+    a.jcc_short("jb", "ai_thr_min1")
+    a.raw("D9 C9", "fxch        st(1)")
+    a.label("ai_thr_min1")
+    a.raw("DD D9", "fstp        st(1)")
+    a.raw("D9 44 24 04", "fld         dword ptr [esp+4]")                    # pitch part
+    t_mem("D8", 5, "thr_pz", "fsubr       dword ptr %s")                     # (PZ - p) / PW
+    t_mem("D8", 6, "thr_pw", "fdiv        dword ptr %s")
+    a.raw("D9 EE", "fldz")
+    a.raw("DF F1", "fcomip      st,st(1)")
+    a.jcc_short("jb", "ai_thr_pos")
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("D9 EE", "fldz")
+    a.label("ai_thr_pos")
+    a.raw("D9 E8", "fld1")
+    a.raw("DB F1", "fcomi       st,st(1)")
+    a.jcc_short("jb", "ai_thr_min2")
+    a.raw("D9 C9", "fxch        st(1)")
+    a.label("ai_thr_min2")
+    a.raw("DD D9", "fstp        st(1)")
+    a.raw("DE C9", "fmulp       st(1),st")                                    # cap
+    a.raw("D9 46 14", "fld         dword ptr [esi+14h]")
+    a.raw("DB F1", "fcomi       st,st(1)")
+    a.jcc_short("jbe", "ai_thr_keep")
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("D9 5E 14", "fstp        dword ptr [esi+14h]")
+    a.jmp_short("ai_thr_free")
+    a.label("ai_thr_keep")
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("DD D8", "fstp        st(0)")
+    a.label("ai_thr_free")
+    a.raw("83 C4 08", "add         esp,8")
+    a.label("ai_thr_done")
+    a.raw("61", "popad")
+    a.raw("D9 44 24 24", "fld         dword ptr [esp+24h]")                  # displaced
+    a.raw("D8 B6 BC 00 00 00", "fdiv        dword ptr [esi+000000BCh]")
+    a.raw("C3", "ret")
+
     # In place of "rand(800)" in the computer kart's decision to fire its power-up (the frame
     # time is the update's argument, [esp+88h] at the call site): rand(800 / 60 / frame time).
     a.label("ai_item_chance")
@@ -4910,12 +5084,27 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_short("jb", "opp_last_done")
     a.raw("83 F9 %02X" % (PRESETS_18 + OWN_SLOTS), "cmp         ecx,%s" % _imm(PRESETS_18 + OWN_SLOTS))
     a.jcc_short("jae", "opp_last_done")
-    a.raw("83 C1 %02X" % (len(TUNE_PRESETS) - PRESETS_18), "add         ecx,%s" % _imm(len(TUNE_PRESETS) - PRESETS_18))
+    a.raw("83 C1 %02X" % (PRESETS_19 - PRESETS_18), "add         ecx,%s" % _imm(PRESETS_19 - PRESETS_18))   # 1.9 numbers
     a.raw("89 88 " + _le(TUNE_LAST), "mov         dword ptr [eax+%08Xh],ecx" % TUNE_LAST)
     a.label("opp_last_done")
     a.raw("C7 80 %s %s" % (_le(OPP_MARK), _le(OPP_MAGIC)),
           "mov         dword ptr [eax+%08Xh],%s" % (OPP_MARK, _imm(OPP_MAGIC)))
     a.label("opp_done")
+    # Up to 1.13-pre33 there were 19 built-in presets: the own slots move up behind the new ones
+    a.raw("81 B8 %s %s" % (_le(PRE20_MARK), _le(PRE20_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (PRE20_MARK, _imm(PRE20_MAGIC)))
+    a.jcc_short("je", "pre20_done")
+    a.raw("8B 88 " + _le(TUNE_LAST), "mov         ecx,dword ptr [eax+%08Xh]" % TUNE_LAST)
+    a.raw("83 F9 %02X" % PRESETS_19, "cmp         ecx,%s" % _imm(PRESETS_19))
+    a.jcc_short("jb", "pre20_last_done")
+    a.raw("83 F9 %02X" % (PRESETS_19 + OWN_SLOTS), "cmp         ecx,%s" % _imm(PRESETS_19 + OWN_SLOTS))
+    a.jcc_short("jae", "pre20_last_done")
+    a.raw("83 C1 %02X" % (len(TUNE_PRESETS) - PRESETS_19), "add         ecx,%s" % _imm(len(TUNE_PRESETS) - PRESETS_19))
+    a.raw("89 88 " + _le(TUNE_LAST), "mov         dword ptr [eax+%08Xh],ecx" % TUNE_LAST)
+    a.label("pre20_last_done")
+    a.raw("C7 80 %s %s" % (_le(PRE20_MARK), _le(PRE20_MAGIC)),
+          "mov         dword ptr [eax+%08Xh],%s" % (PRE20_MARK, _imm(PRE20_MAGIC)))
+    a.label("pre20_done")
     # Up to 1.9 "Gegner" had one row: the second gets its default (a character number was there)
     a.raw("81 B8 %s %s" % (_le(NEW_MARK), _le(NEW_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (NEW_MARK, _imm(NEW_MAGIC)))
@@ -5074,8 +5263,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_short("jae", "tune_preset_name_other")
     a.raw("83 F8 10", "cmp         eax,10h")
     a.jcc_short("jb", "tune_preset_name_text")
-    d = (TXT_TUNE_PRESET16 - 16 - TXT_TUNE_PRESET0) & 0xFF    # presets 16..: their own range
-    a.raw("83 C0 %02X" % d, "add         eax,%s" % _imm(d - 0x100 & 0xFFFFFFFF))
+    d = TXT_TUNE_PRESET16 - 16 - TXT_TUNE_PRESET0    # presets 16..: their own range
+    a.raw("05 " + _le(d), "add         eax,%s" % _imm(d))
     a.jmp_short("tune_preset_name_text")
     a.label("tune_preset_name_other")
     a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
@@ -13392,6 +13581,17 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("opp_class_tempo")
     a.data(struct.pack("<6b", *OPP_CLASS_TEMPO) + b"\0\0",
            "\"Tempo\" of the computer karts at \"Standard\", per class in percent: %d, %d, %d, %d, %d, %d" % OPP_CLASS_TEMPO)
+    # The throttle sense (ai_thr): the marker, then three switches and five floats; test tools
+    # (thr_params.py) find them by the marker and change them while a game runs
+    a.data(b"THRO", "data marker \"THRO\"")
+    for name, value in (("thr_on", THR_ON), ("thr_air", THR_AIR), ("thr_wheelie", THR_WHEELIE),
+                        ("thr_flip", THR_FLIP)):
+        a.label(name)
+        a.data(struct.pack("<i", value), "%s %d" % (name, value))
+    for name, value in (("thr_vf", THR_VF), ("thr_t0", THR_T0), ("thr_pz", THR_PZ), ("thr_pw", THR_PZ - THR_PS),
+                        ("thr_vslope", THR_VSLOPE), ("thr_uy", THR_UY), ("thr_tu", THR_TU), ("thr_pmin", THR_PMIN)):
+        a.label(name)
+        a.data(struct.pack("<f", value), "float %s %g" % (name, value))
     a.label("opp_speed_k")
     a.data(struct.pack("<f", OPP_SPEED_K / 100.0), "float: OPP_SPEED_K / 100 (top speed of the computer karts per percent of Tempo above 100)")
     a.label("hundredth")
@@ -13691,6 +13891,7 @@ def site_patches(labels):
     retarget(0x0043A504, LS_GET, "ai_class_clamp", "AI speed factors: clamp class")
     retarget(0x0043A5BB, LS_GET, "ai_class_clamp", "AI target ranking: clamp class")
     call(0x0043A5CA, "D8 4C 90 54 8B 46 10", "ai_throttle", "AI throttle: 200 cc, 250 cc and 'Gegner' catch up")
+    call(0x0043AB69, "D9 44 24 20 D8 B6 BC 00 00 00", "ai_thr", "AI throttle sense: no wheelies, no gas in the air")
     call(0x0043A5E5, "68 20 03 00 00 E8 E1 7C 05 00 83 C4 04", "ai_item_chance",
          "AI fires its power-up with the same chance per second at any frame rate")
     jump(GEO_HOOK, GEO_HOOK_ORIG, "geo_ai", "AI: corner speed from the track's centre line (geometric driver)")
@@ -13700,7 +13901,7 @@ def site_patches(labels):
          "AI path planner: a larger obstacle box for a slow kart ahead (learned driver; off by default)")
     jump(0x0043A708, "8B 4E 10 8B 81 D0 02 00 00", "geo_watch",
          "AI: a kart without progress for 5 s goes back to the road (200 cc, 250 cc, tuning class)")
-    data(0x0040976D, "68 C0 00 00 00", "68 C8 00 00 00", "AI controller: 8 bytes more (the watch's place and time)")
+    data(0x0040976D, "68 C0 00 00 00", "68 CC 00 00 00", "AI controller: 12 bytes more (the watch's place and time, the time on its back)")
     jump(0x0042FC14, "8B 44 BC 18 53", "engine_sound", "engine sample selection")
     jump(0x00437724, "8B 40 10 3B C3", "class_factor", "class factor table")
     call(0x0043F7F4, "D8 8F 68 02 00 00", "pull_mul", "drive torque: pull of the class")
