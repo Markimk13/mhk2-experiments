@@ -33,8 +33,9 @@ versions stay.
 ### Changed
 
 - **Tuning class:** the preset *Hetzjagd* is now *300 cc*, in the column *Klassen* after
-  250 cc: Übersetzung 2.50, Motorkraft 275, the rest at 100. It reaches about 242 km/h, a class
-  step above 250 cc. Without its *Tempo* 200 %, *Hetzjagd* was only 6 km/h faster than 250 cc.
+  250 cc: Übersetzung 2.15, Motorkraft 275, Haftung 125, the rest at 100. Without its *Tempo*
+  200 %, *Hetzjagd* was only a little faster than 250 cc. The longer gearing of *300 cc* counts
+  most where the kart runs downhill.
   Its highscore list stays and shows the version of each entry, because older entries were
   driven with the values of *Hetzjagd*. Its phantom is now `phantom-6-300cc-NN.mhk2`.
   → [Tuning class](docs/tuning-class.md#presets)

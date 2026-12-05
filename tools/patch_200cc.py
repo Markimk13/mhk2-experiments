@@ -996,8 +996,9 @@ def top_kmh_pause(values, char=0, phys60=True):
 # values up to 1.8 left the computer karts stuck or reset (badness 0.4 to 1.4, see the note).
 # 1.9 also dropped "Dragster" (no variant of it raced well) and added Bremsversagen, Federleicht,
 # Hetzjagd and Mondrakete, found the same way. 1.13 turned Hetzjagd into "300 cc" (user
-# 2026-12-05): without its Tempo 200 it was a 250 cc with 6 km/h more; 2.50 / 275 passes the top
-# speed wall at about 226 km/h (242 km/h, Am Limit), the step from 250 cc a class step.
+# 2026-12-05): without its Tempo 200 it was a 250 cc with 6 km/h more. 2.50 / 275 / 100 first
+# (242 km/h on the flat) was too fast for the user (270 km/h in races); 2.15 / 275 / 125 is the
+# middle of the two. On the flat it stops at the wall near 228 km/h; downhill the gearing counts.
 TUNE_PRESETS = (
     ("50 cc",         (90, 100, 100, 100, 100, 100, 100, 100)),
     ("100 cc",        (110, 100, 100, 100, 100, 100, 100, 100)),
@@ -1012,7 +1013,7 @@ TUNE_PRESETS = (
     ("Schwergewicht", (155, 250, 100, 250, 250, 100, 200, 100)),
     ("Federgewicht",  (155, 100, 100, 50, 100, 100, 100, 100)),
     ("Federleicht",   (290, 325, 175, 25, 100, 100, 175, 150)),
-    ("300 cc",        (250, 275, 100, 100, 100, 100, 100, 100)),   # 1.13: was Hetzjagd (175, 275, 150), a step above 250 cc
+    ("300 cc",        (215, 275, 125, 100, 100, 100, 100, 100)),   # 1.13: was Hetzjagd (175, 275, 150), a step above 250 cc
     ("Schnecke",      (50, 100, 100, 100, 100, 100, 100, 100)),
     ("Wahnsinn",      (315, 350, 50, 25, 25, 100, 275, 300)),
     ("Mondfahrt",     (155, 200, 100, 100, 100, 100, 100, 25)),
