@@ -302,8 +302,9 @@ LIMIT_GREY, LIMIT_OVER_COLOR = "190 190 190 255", "255 140 90 255"
 DESC_GREY = "<color 200 200 200 255>%s</color>"   # explanations of tuning values, list counts: as the version
 LIMIT_COLORS = ("96 224 96 255", "40 255 40 255")
 # The edit page (1.13: the page "Kart" with all eight values, user 2026-12-05: "one page for Kart
-# and Welt"): items 0..7 the rows, then the buttons in two lines, Umbenennen and Zurücksetzen above
-# Speichern, Löschen and Zurück (user 2026-12-05: "put Umbenennen and Zurücksetzen one line above";
+# and Welt"): items 0..7 the rows, then the buttons in two lines, Speichern, Löschen and Zurück above
+# Umbenennen and Zurücksetzen (user 2026-12-05: first "put Umbenennen and Zurücksetzen one line
+# above", then "swap lines 1 and 2 such that the 1st button Speichern is at top left";
 # the items from left to right, because the keys step through them by number: Speichern, Umbenennen,
 # Löschen, Zurücksetzen, Zurück, user 2026-12-05: "Speichern is first, so go from left to right";
 # Umbenennen and Löschen are empty labels unless the values come from an own preset), the "Am Limit"
@@ -313,14 +314,14 @@ EDIT_Y0, EDIT_Y_STEP, EDIT_Y_GAP = 114, 28, 8      # the rows (EDIT_Y_GAP more b
 EDIT_ITEM_SAVE, EDIT_ITEM_RENAME, EDIT_ITEM_DELETE, EDIT_ITEM_RESET, EDIT_ITEM_BACK = range(ROW_GRAVITY, ROW_GRAVITY + 5)
 EDIT_Y_UPPER, EDIT_Y_LOWER = 510, 548
 # Per item (in item order): its text (index in "edit_buttons"), (x, y) with an own base, (x, y) with a
-# built-in one (None: an empty label). Full size, as the other pages' buttons; the upper line stands
-# between the lower line's buttons.
+# built-in one (None: an empty label). Full size, as the other pages' buttons; the lower line stands
+# between the upper line's buttons.
 EDIT_BUTTONS = (
-    (0, (-260.0, EDIT_Y_LOWER), (-260.0, EDIT_Y_LOWER)),  # Speichern
-    (1, (-160.0, EDIT_Y_UPPER), None),                    # Umbenennen
-    (2, (0.0, EDIT_Y_LOWER), None),                       # Löschen
-    (3, (160.0, EDIT_Y_UPPER), (0.0, EDIT_Y_UPPER)),      # Zurücksetzen
-    (4, (260.0, EDIT_Y_LOWER), (260.0, EDIT_Y_LOWER)),    # Zurück
+    (0, (-260.0, EDIT_Y_UPPER), (-260.0, EDIT_Y_UPPER)),  # Speichern
+    (1, (-160.0, EDIT_Y_LOWER), None),                    # Umbenennen
+    (2, (0.0, EDIT_Y_UPPER), None),                       # Löschen
+    (3, (160.0, EDIT_Y_LOWER), (0.0, EDIT_Y_LOWER)),      # Zurücksetzen
+    (4, (260.0, EDIT_Y_UPPER), (260.0, EDIT_Y_UPPER)),    # Zurück
 )
 EDIT_X_CAPTION = -340.0
 TUNE_LIMIT_ITEM = {"tuning": 7, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": 3}      # the label's item on each page
@@ -1777,9 +1778,12 @@ STOCK_TEXT_IDS = frozenset(n for a, b in (
     (270, 270), (280, 287), (290, 292), (300, 304), (310, 316), (320, 323), (330, 336), (340, 341),
     (350, 354), (358, 364), (367, 383), (390, 394), (400, 407), (480, 483), (500, 504), (510, 514),
     (520, 524), (530, 534), (540, 546), (550, 556), (560, 576), (580, 585), (590, 592)) for n in range(a, b + 1))
-STOCK_TEXT_OVERRIDES = frozenset((131, 132, 133, 134, 211, 212, 213, 214, 215, 216, 218, 219, 220, 285, 335, 336, 583))
+STOCK_TEXT_OVERRIDES = frozenset((131, 132, 133, 134, 211, 212, 213, 214, 215, 216, 218, 219, 220, 285, 335, 336, 377, 531, 583))
+# (377 and 531: the dead online buttons, grey since 2026-12-05)
 TXT_BACK = 124
 TXT_200CC_LOCKED = 0x152   # 338: greyed-out "200 cc"
+TXT_PH_TRANSFER = 377      # the result list's "Phantom Kart übertragen" (online, dead): grey
+TXT_PH_LOAD = 531          # the time trial browser's "Lade Phantom Kart" (online, dead): grey
 TXT_250CC_LOCKED = 0x153   # 339: greyed-out "250 cc"
 TXT_CHAMP2_UNLOCKED = 0x244        # 580 + class: "championship 2 unlocked in this class" (stock: 580..582)
 TXT_CHAMP2_UNLOCKED_250 = 0x24C    # 588, because 580 + 4 is the stock text "championship 1 unlocked in 100 cc"
@@ -1877,6 +1881,7 @@ TEXTS = {
         "pick_changed": "Geändert", "edit": "Bearbeiten",
         "edit_title": "%s", "edit_changed": " (geändert)",
         "edit_buttons": ("Speichern", "Umbenennen", "Löschen", "Zurücksetzen", "Zurück"),
+        "ph_transfer": "Phantom Kart übertragen", "ph_load": "Lade Phantom Kart",
         "edit_full": "Alle 8 Plätze sind belegt: lösche zuerst eine Eigene Vorlage.",
         "conf_tune": "Werte zurücksetzen?", "conf_tune_info": "Alle Werte gehen zurück auf %s.",
         "slot": "Platz", "empty": "(leer)", "load": "Laden", "save": "Speichern",
@@ -2012,6 +2017,7 @@ TEXTS = {
         "pick_changed": "Changed", "edit": "Edit",
         "edit_title": "%s", "edit_changed": " (changed)",
         "edit_buttons": ("Save", "Rename", "Delete", "Reset", "Back"),
+        "ph_transfer": "Transfer Phantom Kart", "ph_load": "Load Phantom Kart",
         "edit_full": "All 8 slots are taken: delete an own preset first.",
         "conf_tune": "Reset the values?", "conf_tune_info": "All values go back to %s.",
         "slot": "Slot", "empty": "(empty)", "load": "Load", "save": "Save",
@@ -2287,6 +2293,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (277, t["rename_prompt"]),
         (335, "200 cc"), (336, "250 cc"), (337, t["tuning"]),
         (338, "<color 128 128 128 255>200 cc</color>"),
+        # the game's online buttons, dead without its server: grey labels (user 2026-12-05: "they
+        # should be grayed out for now"; ch_list, the browser's AddLabel at 0x41C17A)
+        (TXT_PH_TRANSFER, "<color 128 128 128 255>%s</color>" % t["ph_transfer"]),
+        (TXT_PH_LOAD, "<color 128 128 128 255>%s</color>" % t["ph_load"]),
         (339, "<color 128 128 128 255>250 cc</color>"),
         (342, "<font 30px_redoutline><scale 0.5>%s</scale></font>" % t["hint"]),
         (TXT_OPP_TITLE, title % t["opp"]),
@@ -7064,6 +7074,10 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_active()
     a.jcc_short("jne", "ch_list_ch")
     a.raw("5D", "pop         ebp")
+    # outside a challenge, item 1 ("Phantom Kart übertragen", online, dead) becomes a grey label
+    # (type 0: the keys skip it); a challenge makes it "Speichern"
+    a.raw("8B 8E 34 01 00 00", "mov         ecx,dword ptr [esi+00000134h]")
+    a.raw("C7 41 %02X 00 00 00 00" % MENU_ITEM_SIZE, "mov         dword ptr [ecx+%02Xh],0" % MENU_ITEM_SIZE)
     a.raw("53", "push        ebx")                                               # displaced
     a.raw("8D 84 24 60 08 00 00", "lea         eax,[esp+00000860h]")
     a.jmp(CH_LIST_BACK)
@@ -13863,6 +13877,11 @@ def site_patches(labels):
 
     def retarget(va, old_target, label, what):
         P.append((va, rel(0xE8, va, old_target), rel(0xE8, va, L[label]), what))
+
+    # the time trial browser's "Lade Phantom Kart" (online, dead): AddLabel in place of AddButton
+    # (same arguments), so a grey label the keys skip (text TXT_PH_LOAD)
+    P.append((0x0041C17A, rel(0xE8, 0x0041C17A, ADD_BUTTON), rel(0xE8, 0x0041C17A, ADD_LABEL),
+              "highscore browser: 'Lade Phantom Kart' a label (online, dead)"))
 
     def data(va, orig_hex, new_hex, what):
         P.append((va, bytes.fromhex(orig_hex), bytes.fromhex(new_hex), what))

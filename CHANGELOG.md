@@ -38,6 +38,9 @@ versions stay.
 - **Menu:** the explanations of the values on the pages *Bearbeiten* (edit) and *Gegner*, and the
   count below the lists *Erfolge* and *Gespeicherte* (*1 von 36*), are grey, like the version on
   the main page.
+- **Menu:** *Phantom Kart übertragen* (transfer phantom kart) after a race and *Lade Phantom
+  Kart* (load phantom kart) in the time trial lists of *Bestzeiten* are grey. They needed the
+  game's online server, so you cannot select them now.
 - **Tuning class, new pages:** the tuning page shows every preset at once, in four columns:
   *Eigene* (your own), *Schnell* (fast), *Anders fahren* (drives differently) and *Klassen*
   (classes). The cursor shows a preset's values, and Enter loads it. *Bearbeiten* (edit) opens

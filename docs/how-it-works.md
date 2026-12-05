@@ -276,6 +276,11 @@ and 7700 bytes of data in a new section, `.mod200`.
   the files with 15 more passes of eight tracks. At race start and restart, the ghost's file
   name changes to the preset's file. The best run goes to that file, and the import sends a
   marked file to it.
+- **Online buttons** (1.13). The game's *Phantom Kart übertragen* (result list, item 1) and
+  *Lade Phantom Kart* (time trial highscore browser) needed the game's server. Both are grey
+  labels now (texts 377 and 531 with a grey colour). The browser calls `AddLabel` in place of
+  `AddButton` at 0x41C17A. Outside a challenge, `ch_list` sets the type of the result list's
+  item 1 to 0 (label), so the keys skip it.
 - **Name.** The name goes into bytes 8 to 19 of every new phantom file. `mhk2_manager` keeps its
   player name there too.
 - **Data version.** At startup, the patch finds the data version from the size of
