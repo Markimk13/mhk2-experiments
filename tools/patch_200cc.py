@@ -5894,6 +5894,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("je", "mode_build")
     a.raw("83 F8 %02X" % PAGE_CHAMP, "cmp         eax,%s" % _imm(PAGE_CHAMP))
     a.jcc_near("je", "champ_build")
+    a.raw("83 F8 %02X" % PAGE_CLASS, "cmp         eax,%s" % _imm(PAGE_CLASS))
+    a.jcc_near("je", "class_build")
     for page, _, _ in SUB_PAGES:
         a.raw("83 F8 %02X" % page, "cmp         eax,%s" % _imm(page))
         a.jcc_near("je", "sub_build")
@@ -6065,6 +6067,33 @@ def build_payload(base, factors, pulls, known=None, version=None):
         off = MENU_ITEM_SIZE * item + field
         bits = struct.unpack("<I", struct.pack("<f", value))[0]
         a.raw("C7 80 %s %s" % (_le(off), _le(bits)), "mov         dword ptr [eax+%08Xh],%s" % (off, _imm(bits)))
+
+    # The class page, after the game built it (ecx = menu): the cursor on the class chosen last
+    # (GameParameters+10h) in place of 50 cc, if its item (class + 1) is a button.
+    a.label("class_build")
+    a.raw("51", "push        ecx")
+    a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
+    a.call(PAGE_BUILD_LAST)
+    a.raw("59", "pop         ecx")
+    a.raw("60", "pushad")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call(GP_GET)
+    a.raw("8B 40 10", "mov         eax,dword ptr [eax+10h]")    # the class
+    a.raw("40", "inc         eax")                              # its item
+    a.raw("83 F8 %02X" % (len(MENU_Y_CLASSES) + 1), "cmp         eax,%s" % _imm(len(MENU_Y_CLASSES) + 1))
+    a.jcc_short("jae", "class_build_done")                      # also a class < 0
+    a.raw("6B D0 %02X" % MENU_ITEM_SIZE, "imul        edx,eax,%s" % _imm(MENU_ITEM_SIZE))
+    a.raw("8B 8E 38 01 00 00", "mov         ecx,dword ptr [esi+00000138h]")
+    a.raw("2B 8E 34 01 00 00", "sub         ecx,dword ptr [esi+00000134h]")
+    a.raw("3B D1", "cmp         edx,ecx")
+    a.jcc_short("jae", "class_build_done")                      # no such item
+    a.raw("03 96 34 01 00 00", "add         edx,dword ptr [esi+00000134h]")
+    a.raw("83 3A 01", "cmp         dword ptr [edx],1")
+    a.jcc_short("jne", "class_build_done")                      # a locked class: a label
+    a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
+    a.label("class_build_done")
+    a.raw("61", "popad")
+    a.raw("C2 04 00", "ret         4")
 
     a.label("champ_build")
     a.raw("51", "push        ecx")

@@ -284,6 +284,25 @@ def scenario_menu():
         check("item 7 ('Zurück') leaves the page without changing the class", (gp_i32(g, 0x10), st != 8), (1, True))
         note("   page after 'Zurück': %d" % st)
 
+        note("-- the cursor starts on the class chosen last (1.13)")
+        got = []
+        for cls in range(6):
+            set_i32(g, 0x10, cls)
+            g.page(0)
+            time.sleep(0.3)
+            g.page(8)
+            time.sleep(0.5)
+            got.append(sel(g))
+        check("class 0..5 chosen last: cursor on item class + 1", got, [1, 2, 3, 4, 5, 6])
+        set_i32(g, UNLOCKED, 3)
+        set_i32(g, 0x10, 4)
+        g.page(0)
+        time.sleep(0.3)
+        g.page(8)
+        time.sleep(0.5)
+        check("250 cc chosen last but locked: cursor on 50 cc", sel(g), 1)
+        set_i32(g, UNLOCKED, 5)
+
         note("-- a locked class cannot be chosen")
         set_i32(g, UNLOCKED, 3)
         set_i32(g, 0x10, 1)

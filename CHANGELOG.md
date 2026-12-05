@@ -53,6 +53,9 @@ versions stay.
 - **Menu:** the explanations of the values on the pages *Bearbeiten* (edit) and *Gegner*, and the
   count below the lists *Erfolge* and *Gespeicherte* (*1 von 36*), are grey, like the version on
   the main page.
+- **Menu:** the page where you choose the class starts on the class you chose last, not always on
+  *50 cc*. A class that is locked again (for example after you switched off *Alles
+  freigeschaltet*) still starts on *50 cc*.
 - **Menu:** *Phantom Kart übertragen* (transfer phantom kart) after a race and *Lade Phantom
   Kart* (load phantom kart) in the time trial lists of *Bestzeiten* are grey. They needed the
   game's online server, so you cannot select them now.
