@@ -41,8 +41,8 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x8850A0 | CONF_KIND: what the question page 26h asks (1.12, issue #22) |
 | 0x8850A4..0x8850B3 | button click (1.12): CLK_N, CLK_BASE, CLK_PEND, CLK_OWN (tests) |
 | 0x8850B4 | PICK_LAST: the tuning page's entry selected last |
-| 0x8850B8 | ITEM_K (1.13, #42): speed factor of the rocket for this race, 0 = stock |
-| 0x8850BC | ITEM_K2 (1.13, #42): (1 + ITEM_K) / 2, for the ball and the hole (read only when ITEM_K is not 0) |
+| 0x8850B8 | ITEM_K (1.13, #42): top speed of the class / of 150 cc for this race, 0 = stock |
+| 0x8850BC | ITEM_K2 (1.13, #42): (1 + ITEM_K) / 2, the factor of the thrown power-ups (read only when ITEM_K is not 0) |
 | 0x885100..0x8851FF | challenge block CH_DATA (1.12: +90h..+ACh saved challenges, +B0h..+DCh stats runtime RT_*, ST_POP_*, +E0h..+F0h this race for the result line RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT) |
 | 0x885200..0x88521F | update check |
 | 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit, +0Ch laps per kart, +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
@@ -207,7 +207,9 @@ achievement for each item"; names from the user: the Moorhuhn wiki's German name
 User: "I'd not change the item speeds until 150 cc as it's the base game, but with larger speed,
 the items ... should get also faster"; factor by top speed and the hole scaled like the others
 (answers to the plan); then "the scaling of the rocket is ok, but the other 2 items need a lower
-cap, maybe scale only half, so additional speed factor of 2 gives only 1.5, and 3 gives 2".
+cap, maybe scale only half, so additional speed factor of 2 gives only 1.5, and 3 gives 2";
+after the first commit: "for rockets, also the 1.5, and 2 times cap (like the other 2 items) is
+enough". The first commit (ba5e1fe) gave the rocket the full ITEM_K.
 
 - **Where the speeds come from:**
   - The rocket's speed comes from `karts.txt` (`[PowerUpInfo] "power up"`, the GameSettings
@@ -229,8 +231,8 @@ cap, maybe scale only half, so additional speed factor of 2 gives only 1.5, and 
       gp+TUNE_VALUES.
     - ITEM_K is 0 when it is not above 1. ITEM_K2 = (1 + ITEM_K) / 2.
   - Hooks (`jump`):
-    - `item_rocket` 0x457CF4: the speed × ITEM_K. The field +78h stays 70 / 90.
-    - `item_arm` 0x457982: the arm delay / ITEM_K, so the rocket arms after the same 140 m.
+    - `item_rocket` 0x457CF4: the speed × ITEM_K2. The field +78h stays 70 / 90.
+    - `item_arm` 0x457982: the arm delay / ITEM_K2, so the rocket arms after the same 140 m.
     - `item_hole` 0x402975 and `item_ball` 0x402476: × ITEM_K2.
   - Each hook does nothing while ITEM_K is 0, so up to 150 cc the result is bit-identical to stock.
 - **Factors** (character 0, from `top_speed()`):
@@ -252,14 +254,14 @@ cap, maybe scale only half, so additional speed factor of 2 gives only 1.5, and 
   | | Ball | Hole throw | Rocket | Locked rocket |
   | --- | --- | --- | --- | --- |
   | 150 cc | 79.9 | 60.0 | 70.0 | |
-  | 250 cc | 88.7 | 66.7 | 85.5 | hit after 1.7 s |
-  | *Rakete* | 112 | 84.2 | 126 | hit after 1.2 s |
-  | *Maximale Energie* | 151 | 113 | 194 | hit after 0.8 s |
+  | 250 cc | 88.7 | 66.7 | 77.8 | hit after 1.8 s |
+  | *Rakete* | 112 | 84.2 | 98.2 | hit after 1.5 s |
+  | *Maximale Energie* | 151 | 113 | 132 | hit after 1.1 s |
 
   The rocket is measured before its arm delay ends. Alone on the track, it then locks onto the
   player's own kart, flies back and ends at it. The stock game does the same after 2 s
   (`rocket_trace.py`, frame by frame). A first version of the test measured until 1.0 s, so in
-  *Maximale Energie* (arm delay 0.7 s) it read 140 m/s instead of 194.
+  *Maximale Energie* (arm delay then 0.7 s, with the full ITEM_K) it read 140 m/s instead of 194.
 - **Test pitfalls:**
   - The first tuning race on the sandbox save writes the default values over the test's,
     because the save has no marker yet. `item_speed.py` takes that race with the 250 cc values.

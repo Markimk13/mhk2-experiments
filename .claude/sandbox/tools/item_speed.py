@@ -6,8 +6,8 @@ Makes a test build of <build dir>\\MHK2-XXL.exe (prep_class5.py; default cap 60)
 250 cc and the tuning class with the presets "300 cc" and "Rakete": starts a single race on track 2,
 reads ITEM_K and lets the standing player fire a Glibberkugel, a Wurfloch and a Lenkrakete
 forward. Speeds are measured from the items' positions against the race clock; the rocket also
-shows its speed field (+78h, unscaled by design) and its arm delay (+80h, 2 s / ITEM_K).
-Ball and hole get ITEM_K2 = (1 + ITEM_K) / 2. In the fast classes kart 1 also fires a rocket locked
+shows its speed field (+78h, unscaled by design) and its arm delay (+80h, 2 s / ITEM_K2).
+All three get ITEM_K2 = (1 + ITEM_K) / 2 (the rocket since 2026-12-05, before ITEM_K). In the fast classes kart 1 also fires a rocket locked
 onto the player, which must reach it.
 Up to 150 cc ITEM_K must be 0 and the items as in the base game (ball ~78 m/s, rocket ~70 m/s).
 """
@@ -110,7 +110,7 @@ def one(g, name, cls, preset):
     if e:
         res["rocket_field"] = f32(g, e[0] + 0x78)
         res["rocket_arm"] = f32(g, e[0] + 0x80)
-        # before its arm delay ends (2 s / ITEM_K, at least 0.67 s): alone on the track it
+        # before its arm delay ends (2 s / ITEM_K2, at least 1 s): alone on the track it
         # then locks onto the player's own kart, flies back and ends (the stock game does the same)
         res["rocket"] = speed(track_item(g, e[0], e[3], e[4], 0.8), 0.1, 0.55)
     g.page(0)
