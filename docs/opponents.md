@@ -88,8 +88,7 @@ are about as fast as the game's karts. But the game must put them back on the tr
   1 second goes back to the road. This matters with strong presets like *Maximale Energie*. In
   the classes, the karts drive as before.
 - **Pause page.** In a race with computer karts, the pause page (Esc) shows the two values.
-- **Tuning presets** do not change the two values. The preset *Hetzjagd* was made for *Tempo*
-  200 %. Set it yourself.
+- **Tuning presets** do not change the two values.
 - **Not tested:** improved karts in 100 cc and 200 cc, and in the tuning class with values other
   than those of 250 cc.
 - **Old saves:** a save from patch 1.9 or older starts with *Standard* and 0.

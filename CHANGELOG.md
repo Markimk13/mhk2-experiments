@@ -32,6 +32,12 @@ versions stay.
 
 ### Changed
 
+- **Tuning class:** the preset *Hetzjagd* is now *300 cc*, in the column *Klassen* after
+  250 cc: Übersetzung 2.50, Motorkraft 275, the rest at 100. It reaches about 242 km/h, a class
+  step above 250 cc. Without its *Tempo* 200 %, *Hetzjagd* was only 6 km/h faster than 250 cc.
+  Its highscore list stays and shows the version of each entry, because older entries were
+  driven with the values of *Hetzjagd*. Its phantom is now `phantom-6-300cc-NN.mhk2`.
+  → [Tuning class](docs/tuning-class.md#presets)
 - **Duel:** a duel has no computer karts. It no longer counts as a race against them, and it
   gives no win. *Jeder kriegt was* needs at least two other karts.
 - **Achievements:** the page *Erfolge* shows seven at a time, to make room for the new button.

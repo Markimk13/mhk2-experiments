@@ -3,7 +3,7 @@
 usage: hs_version_test.py <build dir> <out dir> all|none
 
 all:  a build made with `patch_200cc.py --hs-version-all` (every list shows the version);
-none: a normal build (HSV_LISTS empty: the version is stored, no list shows it).
+none: a normal build (only the lists in HSV_LISTS, 300 cc's, show the version).
 
 Steps (pictures in <out dir>):
 1. Time trials in 150 cc on Winter: each new highscore keeps the version in bytes 1..3 of its
@@ -11,7 +11,8 @@ Steps (pictures in <out dir>):
    The result list and the highscore browser show "<name> (1.13-preN)" small after the name
    (all) or the plain name (none); entries of the fixture (no version) stay plain; the
    character column keeps its names. A name of 15 characters, for the width.
-2. The tuning class with Rakete's values: the result list maps the race to Rakete's list.
+2. The tuning class with Rakete's values: the result list maps the race to Rakete's list. Then
+   300 cc's values: its list is in HSV_LISTS, so it shows the version in both builds.
 3. A championship highscore (150 cc, Meisterschaft 1): its version, the championship list.
 """
 import os
@@ -149,6 +150,12 @@ def step2(g, out, mode, v):
     rs = run(g, 5, 1, 150.0, "Raketenfahrer")
     g.shot(os.path.join(out, "2_result_rakete_%s.png" % mode))
     check_rows("result list, Rakete's values", rs, ["Raketenfahrer"], mode, v)
+    to_menu(g)
+    # 300 cc (1.13, was Hetzjagd): its list is in HSV_LISTS, so it shows the version in both builds
+    C.set_tune(g, H.preset_values("300 cc"))
+    rs = run(g, 5, 1, 150.0, "Dreihundert")
+    g.shot(os.path.join(out, "2_result_300cc_%s.png" % mode))
+    check_rows("result list, 300 cc's values", rs, ["Dreihundert"], "all", v)
     to_menu(g)
 
 

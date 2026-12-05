@@ -82,7 +82,7 @@ value on the page *Bearbeiten*.
 | Schwergewicht | 1.55 | 250 | 100 | 250 | 250 | 100 | 200 | 100 | 222 | Two and a half times the weight |
 | Federgewicht | 1.55 | 100 | 100 | 50 | 100 | 100 | 100 | 100 | 160 | Half the weight, half the engine |
 | Federleicht | 2.90 | 325 | 175 | 25 | 100 | 100 | 175 | 150 | 244 | A quarter of the weight on a fast kart, more gravity to hold it down |
-| Hetzjagd | 1.75 | 275 | 150 | 100 | 100 | 100 | 100 | 100 | 226 | A little faster than 250 cc, with more grip. Made for *Tempo* 200 % on the page *Gegner*. |
+| 300 cc | 2.50 | 275 | 100 | 100 | 100 | 100 | 100 | 100 | 242 | The next step after 250 cc: longer gearing and more engine, the rest as in the classes. Until 1.12, this slot was *Hetzjagd* (1.75, 275, Haftung 150). |
 | Schnecke | 0.50 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 74 | Very slow, to learn a track |
 | Wahnsinn | 3.15 | 350 | 50 | 25 | 25 | 100 | 275 | 300 | 277 | Everything extreme: long gearing, little grip, very light, no brakes, three times the gravity |
 | Mondfahrt | 1.55 | 200 | 100 | 100 | 100 | 100 | 100 | 25 | 220 | 250 cc on a quarter of the gravity: long jumps |
@@ -246,7 +246,7 @@ defaults. Badness 1 is a race where the karts were clearly stuck, put back or in
 | Bremsversagen | 55 | 4 | Am Limit |
 | Schwergewicht | 12 | 23 | Grey |
 | Federleicht | 56 | 10 | Am Limit |
-| Hetzjagd | 8 | 2 | Grey (up to 1.9, with its *Tempo* 200 %: 39 and 21, Hart am Limit) |
+| 300 cc | 29 | 10 | Am Limit |
 | Wahnsinn | 145 | 23 | Hart am Limit |
 | Mondfahrt | 32 | 15 | Hart am Limit |
 | Mondrakete | 44 | 14 | Hart am Limit |
@@ -279,6 +279,12 @@ With their old values, the computer karts were stuck, put back or on their tails
 tracks (14 races each: badness 0.15 to 0.7, as fast or faster). Version 1.9 removed *Dragster*:
 no variant of its idea worked (badness 1.6 to 3). It added *Bremsversagen*, *Federleicht*,
 *Hetzjagd* and *Mondrakete*, found in the same way (14 races each: badness 0.08 to 0.57).
+Version 1.13 turned *Hetzjagd* into *300 cc*. Without its *Tempo* 200 %, it was only 6 km/h
+faster than 250 cc. Below Übersetzung 2.50, the top speed stays near 226 km/h, because the
+chassis then rubs on the road (see *Top speed* above). In test races of the computer karts
+(6 karts, 90 seconds, Moorhuhn X, Ägypten and Sumpf, 2 races each), they drove 1 % more laps
+with *300 cc* than with 250 cc, and 7 % more with the old *Hetzjagd*. On the straights, *300 cc*
+is faster. In corners, the computer karts gain more from the grip of *Hetzjagd*.
 
 **Downforce rules.** The game pushes the kart along its own "down" direction. This force grows
 with the square of the speed and also acts in the air. Far above the original classes, this

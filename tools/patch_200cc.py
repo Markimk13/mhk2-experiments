@@ -995,7 +995,9 @@ def top_kmh_pause(values, char=0, phys60=True):
 # with the "Am Limit" model and raced on all eight tracks (tune_sweep.py, preset_search.py); their
 # values up to 1.8 left the computer karts stuck or reset (badness 0.4 to 1.4, see the note).
 # 1.9 also dropped "Dragster" (no variant of it raced well) and added Bremsversagen, Federleicht,
-# Hetzjagd and Mondrakete, found the same way.
+# Hetzjagd and Mondrakete, found the same way. 1.13 turned Hetzjagd into "300 cc" (user
+# 2026-12-05): without its Tempo 200 it was a 250 cc with 6 km/h more; 2.50 / 275 passes the top
+# speed wall at about 226 km/h (242 km/h, Am Limit), the step from 250 cc a class step.
 TUNE_PRESETS = (
     ("50 cc",         (90, 100, 100, 100, 100, 100, 100, 100)),
     ("100 cc",        (110, 100, 100, 100, 100, 100, 100, 100)),
@@ -1010,7 +1012,7 @@ TUNE_PRESETS = (
     ("Schwergewicht", (155, 250, 100, 250, 250, 100, 200, 100)),
     ("Federgewicht",  (155, 100, 100, 50, 100, 100, 100, 100)),
     ("Federleicht",   (290, 325, 175, 25, 100, 100, 175, 150)),
-    ("Hetzjagd",      (175, 275, 150, 100, 100, 100, 100, 100)),
+    ("300 cc",        (250, 275, 100, 100, 100, 100, 100, 100)),   # 1.13: was Hetzjagd (175, 275, 150), a step above 250 cc
     ("Schnecke",      (50, 100, 100, 100, 100, 100, 100, 100)),
     ("Wahnsinn",      (315, 350, 50, 25, 25, 100, 275, 300)),
     ("Mondfahrt",     (155, 200, 100, 100, 100, 100, 100, 25)),
@@ -1125,11 +1127,11 @@ PICK_LAST_ITEM = 0xFE           # in pick_nav: the entry selected last (PICK_LAS
 _PRESET_NO = {name: n for n, (name, _) in enumerate(TUNE_PRESETS)}
 PICK_COLUMNS = (                # heading, entries
     ("own", tuple(range(len(TUNE_PRESETS), PRESETS_ALL)) + (PICK_CHANGED,)),
-    ("fast", tuple(_PRESET_NO[n] for n in ("Rakete", "Formel 1", "Federleicht", "Mondrakete", "Wahnsinn", "Maximale Energie",
-                                           "Hetzjagd"))),
+    ("fast", tuple(_PRESET_NO[n] for n in ("Rakete", "Formel 1", "Federleicht", "Mondrakete", "Wahnsinn",
+                                           "Maximale Energie"))),
     ("feel", tuple(_PRESET_NO[n] for n in ("Rallye", "Glatteis", "Bremsversagen", "Schwergewicht", "Federgewicht",
                                            "Schnecke", "Mondfahrt", "Jupiter"))),
-    ("classes", tuple(range(TUNE_PRESET_DEFAULT + 1))),
+    ("classes", tuple(range(TUNE_PRESET_DEFAULT + 1)) + (_PRESET_NO["300 cc"],)),
 )
 PICK_X = (-300.0, -100.0, 100.0, 300.0)         # the columns' middles, from the middle of the page
 PICK_Y_HEAD, PICK_Y0, PICK_Y_STEP = 116, 142, 24   # (the logo reaches down to about y 110 on the right)
@@ -1500,7 +1502,7 @@ ACH_ORDER = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand",          #
              "fake", "hole")                                                     # power-ups
 assert sorted(ACH_ORDER) == sorted(ACH)
 ACH_POS = {key: k for k, key in enumerate(ACH_ORDER)}
-PRESETS_OWN = [k for k, (name, _) in enumerate(TUNE_PRESETS) if not name.endswith(" cc")]   # Alle Vorlagen: no class
+PRESETS_OWN = list(range(TUNE_PRESET_DEFAULT + 1, len(TUNE_PRESETS)))   # Alle Vorlagen: no class (300 cc counts)
 PRESETS_OWN_MASK = sum(1 << k for k in PRESETS_OWN)
 assert len(PRESETS_OWN) == dict(ACHIEVEMENTS)["presets"][1]
 assert len(ACHIEVEMENTS) <= 64
@@ -1529,7 +1531,7 @@ HS_ORDER = (0, 1, 2, 3, 4) + tuple(range(6, HS_OTHER)) + (HS_OTHER,)
 # version changed, so its times are no longer comparable. List ids: time trial classes 0..4,
 # the presets' lists 6..20, the tuning class's own list HS_OTHER (a race of the tuning class
 # is mapped like the browser); the championship lists 0..4 and 5 (the tuning class).
-HSV_LISTS = ()                      # none yet: the version is stored, not shown
+HSV_LISTS = (1 + _PRESET_NO["300 cc"],)   # 1.13: Hetzjagd's list became that of 300 cc (new values)
 HSV_ALL = False                     # test builds (--hs-version-all): every list shows it
 HSV_BUF = 0x008854A0                # 60h bytes of runtime memory: the row's name with the version
 HSV_SCALE = 0.4                     # absolute: the rows' own text is about 0.5
@@ -1547,7 +1549,7 @@ assert all(b + t < 192 and b + t not in HS_USED for b in HS_BASES for t in range
 # (mhk2_manager knows classes 0..5 only), bytes 5, 6 = "P" and the preset (for the import). The
 # menu init reads their headers into the phantom table at the rows of the lists.
 PH_SLUGS = ("rakete", "formel1", "rallye", "glatteis", "bremsversagen", "schwergewicht", "federgewicht",
-            "federleicht", "hetzjagd", "schnecke", "wahnsinn", "mondfahrt", "mondrakete", "jupiter", "maxenergie")
+            "federleicht", "300cc", "schnecke", "wahnsinn", "mondfahrt", "mondrakete", "jupiter", "maxenergie")
 PH_SLUG_LEN = 16                    # shl 4 in ph_fmt and ph_fmt_slug
 PH_PRESET_FMT = "data\\Phantom\\phantom-6-%s-%02d.mhk2"
 PH_MARK = 0x50                      # header byte 5 of a preset phantom; byte 6 = the preset
@@ -2010,7 +2012,7 @@ TEXTS = {
         "kart": "Kart", "world": "World", "reset": "Reset", "preset": "Preset",
         "presets": ("50 cc", "100 cc", "150 cc", "200 cc", "250 cc", "Rocket", "Formula 1",
                     "Rally", "Black Ice", "Brake Failure", "Heavyweight", "Featherweight",
-                    "Feather Light", "Hot Pursuit", "Snail", "Madness", "Moon Ride", "Moon Rocket",
+                    "Feather Light", "300 cc", "Snail", "Madness", "Moon Ride", "Moon Rocket",
                     "Jupiter", "Maximum Energy"),
         "unsaved": "Unsaved", "own_default": "Custom", "own": "Own presets",
         "pick_heads": ("Own", "Fast", "Different", "Classes"),
