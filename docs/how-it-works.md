@@ -15,6 +15,15 @@ and 7700 bytes of data in a new section, `.mod200`.
   by class. Other original texts use some of the numbers that the new classes need: 336 (the
   hint in the class menu) and 584. So the patch moves the hint to 342. 250 cc and the tuning
   class get their own message numbers, 588 and 589.
+- **Thrown power-ups** (1.13, [#42](https://github.com/Markimk13/mhk2-experiments/issues/42)).
+  At each race start, the hook on `RwPhysics::Init` (0x409048) sets a factor: the top speed of
+  the class / the top speed of 150 cc, from the patch's top speed model (`tune_top`, player 1's
+  character), at most 3. Up to 150 cc and when the factor is not above 1, it is 0, and the hooks
+  below change nothing. The rocket's speed (70 and, when it locks, 90 from `karts.txt`) is
+  multiplied where its step uses it (0x457CF4). Its arm delay (2 s, 0x457982) is divided by it.
+  The forward throw of the black hole (60, an immediate at 0x402975) and the slime ball's world
+  velocity (±80, 0x402476) are multiplied by (1 + factor) / 2, at most 2. The fake box and the
+  X field do not move.
 - **Class menu.** The tuning row is a label with an empty text until the class is unlocked. So
   the rows keep their numbers.
 - **Alles freigeschaltet** (1.10) is the marker `FREI` at `settings.dat` offset 0x2D98, behind

@@ -40,6 +40,9 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x885080..0x88509F | held arrow keys (1.12): REP_FIRE, REP_INJ (tests), REP_T (4 floats), REP_COUNT |
 | 0x8850A0 | CONF_KIND: what the question page 26h asks (1.12, issue #22) |
 | 0x8850A4..0x8850B3 | button click (1.12): CLK_N, CLK_BASE, CLK_PEND, CLK_OWN (tests) |
+| 0x8850B4 | PICK_LAST: the tuning page's entry selected last |
+| 0x8850B8 | ITEM_K (1.13, #42): speed factor of the rocket for this race, 0 = stock |
+| 0x8850BC | ITEM_K2 (1.13, #42): (1 + ITEM_K) / 2, for the ball and the hole (read only when ITEM_K is not 0) |
 | 0x885100..0x8851FF | challenge block CH_DATA (1.12: +90h..+ACh saved challenges, +B0h..+DCh stats runtime RT_*, ST_POP_*, +E0h..+F0h this race for the result line RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT) |
 | 0x885200..0x88521F | update check |
 | 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit, +0Ch laps per kart, +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
@@ -198,6 +201,71 @@ achievement for each item"; names from the user: the Moorhuhn wiki's German name
   happen with the player standing on the grid (the rocket flies along the path past it).
 - User additions (2026-11-30): highest average speed with its track; achievements for items, a
   race without wall hits, without using / being hit by items; win with Formel 1 or every preset.
+
+## Faster items above 150 cc (built 2026-12-05, 1.13, issue #42; test `item_speed.py`)
+
+User: "I'd not change the item speeds until 150 cc as it's the base game, but with larger speed,
+the items ... should get also faster"; factor by top speed and the hole scaled like the others
+(answers to the plan); then "the scaling of the rocket is ok, but the other 2 items need a lower
+cap, maybe scale only half, so additional speed factor of 2 gives only 1.5, and 3 gives 2".
+
+- **Where the speeds come from:**
+  - The rocket's speed comes from `karts.txt` (`[PowerUpInfo] "power up"`, the GameSettings
+    singleton `[0x5E8588]`, accessor 0x40B7B0):
+    - speed GS+28h = 70 (stored at rocket+78h, 0x457970), locked speed GS+3Ch = 90 (0x457E8D);
+    - arm delay GS+2Ch = 2 s (rocket+80h, 0x457982), life 15 s, lock window 20 m, aim point
+      10 m ahead (shared float 0x596D3C: do not touch).
+  - The rocket moves per second, `pos += normalize(point - pos) * dt * [esi+78h]` (0x457CDE..).
+  - The hole's forward throw is (60, 10, 0) from immediates in fn 0x4022C0 (60 pushed at
+    0x402975; 0x402970 is a jump target). Its rear drop is (0, -10, 0). Flight: gravity GS+5Ch = 40
+    until it lands, about 0.5 s.
+  - The ball: (±80, 1, 0), immediates at 0x40244E / 0x402455 (the jne target). The world vector is
+    passed at 0x40247B `call [ebp+40h]` (eax).
+  - The fake box and the X field do not move.
+- **Patch:**
+  - `item_factor` runs in the race start hook `world_gravity`. ITEM_K = tune_top(class values) /
+    tune_top(150 cc), player 1's character, at most ITEM_K_MAX = 3.
+    - Classes 3 / 4 use `item_vals` (presets 150 / 200 / 250 cc as dwords). Class 5 uses
+      gp+TUNE_VALUES.
+    - ITEM_K is 0 when it is not above 1. ITEM_K2 = (1 + ITEM_K) / 2.
+  - Hooks (`jump`):
+    - `item_rocket` 0x457CF4: the speed × ITEM_K. The field +78h stays 70 / 90.
+    - `item_arm` 0x457982: the arm delay / ITEM_K, so the rocket arms after the same 140 m.
+    - `item_hole` 0x402975 and `item_ball` 0x402476: × ITEM_K2.
+  - Each hook does nothing while ITEM_K is 0, so up to 150 cc the result is bit-identical to stock.
+- **Factors** (character 0, from `top_speed()`):
+
+  | Class or preset | ITEM_K | ITEM_K2 |
+  | --- | --- | --- |
+  | 200 cc | 1.14 | 1.07 |
+  | 250 cc | 1.22 | 1.11 |
+  | *300 cc* | 1.25 | 1.13 |
+  | *Rakete* | 1.81 | 1.40 |
+  | *Formel 1* | 1.77 | |
+  | *Mondrakete* | 1.86 | |
+  | *Maximale Energie* | 2.78 | 1.89 |
+  | *Schnecke*, *Federgewicht* | 0 | |
+
+  The factors differ by up to 0.15 between characters (the 300 cc preset: 1.25 to 1.35).
+- **Measured** (`item_speed.py`, 60 FPS, track 2, time trial alone; the speed along the path):
+
+  | | Ball | Hole throw | Rocket | Locked rocket |
+  | --- | --- | --- | --- | --- |
+  | 150 cc | 79.9 | 60.0 | 70.0 | |
+  | 250 cc | 88.7 | 66.7 | 85.5 | hit after 1.7 s |
+  | *Rakete* | 112 | 84.2 | 126 | hit after 1.2 s |
+  | *Maximale Energie* | 151 | 113 | 194 | hit after 0.8 s |
+
+  The rocket is measured before its arm delay ends. Alone on the track, it then locks onto the
+  player's own kart, flies back and ends at it. The stock game does the same after 2 s
+  (`rocket_trace.py`, frame by frame). A first version of the test measured until 1.0 s, so in
+  *Maximale Energie* (arm delay 0.7 s) it read 140 m/s instead of 194.
+- **Test pitfalls:**
+  - The first tuning race on the sandbox save writes the default values over the test's,
+    because the save has no marker yet. `item_speed.py` takes that race with the 250 cc values.
+  - With computer karts on the grid, the ball hits a kart at once. The test then reads a freed
+    object.
+  - Measure the speed along the path, not the distance from the shot.
 
 ## The line after a race (user 2026-12-01: "after a race, is there some place to show an interesting part of the stats like Unfälle, max/avg speed, powerups", then "yes" to one line on the result overlay)
 

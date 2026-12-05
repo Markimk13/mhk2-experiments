@@ -33,6 +33,13 @@ versions stay.
 
 ### Changed
 
+- **Power-ups:** in the classes above 150 cc, the *Lenkrakete* (homing rocket), the *Wurfloch*
+  (black hole) and the *Glibberkugel* (slime ball) fly faster. The rocket gets faster by the same
+  factor as your kart's top speed: 1.14 times in 200 cc, 1.22 times in 250 cc. In the tuning
+  class, the factor follows your values: 1.25 times in *300 cc*, 1.8 times in *Rakete*, at most
+  3 times. The black hole and the slime ball get half of the extra speed: 1.11 times in 250 cc,
+  at most 2 times. The rocket still needs the same distance as before until it can lock onto a
+  kart. Up to 150 cc, nothing changes. ([#42](https://github.com/Markimk13/mhk2-experiments/issues/42))
 - **Tuning class:** the preset *Hetzjagd* is now *300 cc*, in the column *Klassen* after
   250 cc: Übersetzung 2.15, Motorkraft 275, Haftung 125, the rest at 100. Without its *Tempo*
   200 %, *Hetzjagd* was only a little faster than 250 cc. The longer gearing of *300 cc* counts

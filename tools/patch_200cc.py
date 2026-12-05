@@ -1405,6 +1405,22 @@ PU_XFIELD_S = 1.0                   # Rückspiegel: the X-field hits within this
 PU_HOLE_S = 2.5                     # Volltreffer: the black hole thrown forward hits within this time
 PU_ESCAPE_M = 15.0                  # Entkommen: a rocket locked onto player 1 explodes (missed: more than 8 m) this close
 PU_FAKE_M = 4.0                     # Täuschung: the fake lies this close to an item box
+# Faster items above 150 cc (1.13, issue #42): the Lenkrakete (70 / 90 m/s from karts.txt, used per
+# second at 0x457CF4), the Wurfloch (thrown forward at 60 m/s: push at 0x402975) and the
+# Glibberkugel (+-80 m/s: its world velocity at 0x402476) were made for 150 cc. At every race start
+# item_factor sets ITEM_K = the top speed of the class / of 150 cc (tune_top, player 1's character),
+# clamped to ITEM_K_MAX; 0 up to 150 cc and when it is not above 1: the hooks then change nothing.
+# The rocket's arm delay (2 s, set at 0x457982) is divided by it, so it arms after the same 140 m.
+# The ball and the hole get half the extra speed (user 2026-12-05: "scale only half, so additional
+# speed factor of 2 gives only 1.5, and 3 gives 2, which would be the cap"): ITEM_K2 = (1 + ITEM_K) / 2.
+ITEM_K = CLK + 0x14
+ITEM_K2 = CLK + 0x18
+assert ITEM_K2 + 4 <= CH_DATA
+ITEM_K_MAX = 3.0
+ITEM_ROCKET_HOOK, ITEM_ROCKET_ORIG, ITEM_ROCKET_BACK = 0x00457CF4, "8B 4E 78 8B 44 24 60", 0x00457CFB
+ITEM_ARM_HOOK, ITEM_ARM_ORIG, ITEM_ARM_BACK = 0x00457982, "8B 48 2C 89 8E 80 00 00 00", 0x0045798B
+ITEM_HOLE_HOOK, ITEM_HOLE_ORIG, ITEM_HOLE_BACK = 0x00402975, "68 00 00 70 42", 0x0040297A
+ITEM_BALL_HOOK, ITEM_BALL_ORIG, ITEM_BALL_BACK = 0x00402476, "8B 4C 24 38 50 FF 55 40", 0x0040247E
 PU_CREATE_CALLS = ((0x00402301, PU_MISSILE), (0x0040235E, PU_BALL), (0x004024A2, PU_FAKE),
                    (0x004025E8, PU_XFIELD), (0x00402880, PU_HOLE))      # fn 0x4022C0: new element (esi = the car)
 OBJ_CREATE = 0x0040E7D0
@@ -4729,6 +4745,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     t_mov("ebx", GP_POINTER)
     a.raw("85 DB", "test        ebx,ebx")
     a.jcc_short("je", "world_gravity_done")
+    a.call("item_factor")
     a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
     a.jcc_short("jne", "world_gravity_done")
     a.call("tune_defaults")                       # a save from before 1.7 gets its gravity first
@@ -4749,6 +4766,123 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("world_gravity_done")
     a.raw("61", "popad")
     a.raw("C3", "ret")
+
+    # -- faster items above 150 cc (issue #42) ---------------------------------
+    # ITEM_K for this race: the top speed of the class / of 150 cc, at most ITEM_K_MAX; 0 when
+    # it is not above 1 (and up to 150 cc). ITEM_K2 = (1 + ITEM_K) / 2 when ITEM_K is not 0.
+    # ebx = GameParameters, ebp = tune_T.
+    # Clobbers eax, ecx, edx.
+    k_disp = tdisp(ITEM_K)
+    a.label("item_factor")
+    t_store(ITEM_K, 0)
+    a.raw("8B 43 10", "mov         eax,dword ptr [ebx+10h]")
+    a.raw("83 F8 02", "cmp         eax,2")
+    a.jcc_short("jbe", "item_factor_done")
+    a.raw("83 F8 05", "cmp         eax,5")
+    a.jcc_short("ja", "item_factor_done")
+    a.jcc_short("jb", "item_factor_class")
+    a.call("tune_defaults")                       # the tuning class: its own values
+    a.raw("8D 93 " + _le(TUNE_VALUES), "lea         edx,[ebx+%08Xh]" % TUNE_VALUES)
+    a.jmp_short("item_factor_top")
+    a.label("item_factor_class")                  # 200 cc, 250 cc: their row of item_vals
+    a.raw("C1 E0 05", "shl         eax,5")
+    disp = (tdisp("item_vals") - 2 * 32) & 0xFFFFFFFF
+    a.raw("8D 94 05 " + _le(disp), "lea         edx,[ebp+eax+%08Xh]" % disp)
+    a.label("item_factor_top")
+    a.call("tune_top")
+    a.raw("50", "push        eax")
+    t_lea("edx", "item_vals")                     # 150 cc
+    a.call("tune_top")
+    a.raw("50", "push        eax")
+    a.raw("DB 44 24 04", "fild        dword ptr [esp+4]")
+    a.raw("DA 34 24", "fidiv       dword ptr [esp]")
+    a.raw("83 C4 08", "add         esp,8")
+    t_mem("D8", 2, "ch_one", "fcom        dword ptr %s")
+    a.raw("DF E0", "fnstsw      ax")
+    a.raw("F6 C4 41", "test        ah,41h")
+    a.jcc_short("jne", "item_factor_drop")        # not above 1 (or not a number)
+    t_mem("D8", 2, "item_k_max", "fcom        dword ptr %s")
+    a.raw("DF E0", "fnstsw      ax")
+    a.raw("F6 C4 41", "test        ah,41h")
+    a.jcc_short("jne", "item_factor_store")
+    a.raw("DD D8", "fstp        st(0)")
+    t_mem("D9", 0, "item_k_max", "fld         dword ptr %s")
+    a.label("item_factor_store")
+    a.raw("D9 C0", "fld         st(0)")
+    t_mem("D8", 0, "ch_one", "fadd        dword ptr %s")
+    t_mem("D8", 1, "item_half", "fmul        dword ptr %s")
+    t_mem("D9", 3, ITEM_K2, "fstp        dword ptr %s")
+    t_mem("D9", 3, ITEM_K, "fstp        dword ptr %s")
+    a.raw("C3", "ret")
+    a.label("item_factor_drop")
+    a.raw("DD D8", "fstp        st(0)")
+    a.label("item_factor_done")
+    a.raw("C3", "ret")
+
+    def item_k_check(skip):                       # ebp = tune_T; jumps to skip when ITEM_K is 0
+        a.raw("83 BD %s 00" % _le(k_disp), "cmp         dword ptr [ebp+%08Xh],0" % k_disp)
+        a.jcc_short("je", skip)
+
+    # The rocket's speed for its step (ITEM_ROCKET_HOOK): ecx = [esi+78h] times ITEM_K
+    a.label("item_rocket")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("8B 4E 78", "mov         ecx,dword ptr [esi+78h]")      # displaced
+    item_k_check("item_rocket_done")
+    a.raw("51", "push        ecx")
+    a.raw("D9 04 24", "fld         dword ptr [esp]")
+    t_mem("D8", 1, ITEM_K, "fmul        dword ptr %s")
+    a.raw("D9 1C 24", "fstp        dword ptr [esp]")
+    a.raw("59", "pop         ecx")
+    a.label("item_rocket_done")
+    a.raw("5D", "pop         ebp")
+    a.raw("8B 44 24 60", "mov         eax,dword ptr [esp+60h]")    # displaced
+    a.jmp(ITEM_ROCKET_BACK)
+
+    # The rocket's arm delay (ITEM_ARM_HOOK, eax = GameSettings, esi = the rocket): divided by ITEM_K
+    a.label("item_arm")
+    a.raw("8B 48 2C", "mov         ecx,dword ptr [eax+2Ch]")      # displaced
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    item_k_check("item_arm_done")
+    a.raw("51", "push        ecx")
+    a.raw("D9 04 24", "fld         dword ptr [esp]")
+    t_mem("D8", 6, ITEM_K, "fdiv        dword ptr %s")
+    a.raw("D9 1C 24", "fstp        dword ptr [esp]")
+    a.raw("59", "pop         ecx")
+    a.label("item_arm_done")
+    a.raw("5D", "pop         ebp")
+    a.raw("89 8E 80 00 00 00", "mov         dword ptr [esi+00000080h],ecx")   # displaced
+    a.jmp(ITEM_ARM_BACK)
+
+    # The Wurfloch thrown forward (ITEM_HOLE_HOOK): its 60 m/s times ITEM_K2
+    a.label("item_hole")
+    a.raw("68 00 00 70 42", "push        42700000h")                   # displaced
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    item_k_check("item_hole_done")
+    a.raw("D9 44 24 04", "fld         dword ptr [esp+4]")
+    t_mem("D8", 1, ITEM_K2, "fmul        dword ptr %s")
+    a.raw("D9 5C 24 04", "fstp        dword ptr [esp+4]")
+    a.label("item_hole_done")
+    a.raw("5D", "pop         ebp")
+    a.jmp(ITEM_HOLE_BACK)
+
+    # The Glibberkugel's velocity (ITEM_BALL_HOOK, eax = the vector in world space) times ITEM_K2
+    a.label("item_ball")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    item_k_check("item_ball_done")
+    for off in (0, 4, 8):
+        a.raw("D9 40 %02X" % off if off else "D9 00", "fld         dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
+        t_mem("D8", 1, ITEM_K2, "fmul        dword ptr %s")
+        a.raw("D9 58 %02X" % off if off else "D9 18", "fstp        dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
+    a.label("item_ball_done")
+    a.raw("5D", "pop         ebp")
+    a.raw("8B 4C 24 38", "mov         ecx,dword ptr [esp+38h]")    # displaced
+    a.raw("50", "push        eax")
+    a.raw("FF 55 40", "call        dword ptr [ebp+40h]")
+    a.jmp(ITEM_BALL_BACK)
 
     # -- kart physics: pull of the class ---------------------------------------
     # The force function multiplies the drive torque and the traction limit by the
@@ -13788,6 +13922,13 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.data(struct.pack("<f", CH_BAND), "float %g: challenge, finish band on the minimap" % CH_BAND)
     a.label("ch_one")
     a.data(struct.pack("<f", 1.0), "float 1")
+    a.label("item_k_max")
+    a.data(struct.pack("<f", ITEM_K_MAX), "float %g: the items' speed factor at most (issue #42)" % ITEM_K_MAX)
+    a.label("item_half")
+    a.data(struct.pack("<f", 0.5), "float 0.5")
+    a.label("item_vals")                          # 150 cc, 200 cc, 250 cc as dwords, for tune_top
+    for name, vals in TUNE_PRESETS[2:5]:
+        a.data(struct.pack("<8i", *vals), "dword %s: %s" % (", ".join(map(str, vals)), name))
     a.label("ch_half")
     a.data(struct.pack("<f", 0.5), "float 0.5")
     a.label("ch_mhalf")
@@ -14206,6 +14347,10 @@ def site_patches(labels):
     for va, label in zip(MSL_END_CALLS, ("pu_rocket_near", "pu_rocket_end")):
         retarget(va, GAME_ELEMENTS, label, "power-ups: a rocket ends (Entkommen)")
     jump(BOX_HOOK, "83 EC 24 56 57 8B F9", "pu_box", "power-ups: a fake box next to an item box")
+    jump(ITEM_ROCKET_HOOK, ITEM_ROCKET_ORIG, "item_rocket", "items above 150 cc: the rocket's speed (#42)")
+    jump(ITEM_ARM_HOOK, ITEM_ARM_ORIG, "item_arm", "items above 150 cc: the rocket's arm delay (#42)")
+    jump(ITEM_HOLE_HOOK, ITEM_HOLE_ORIG, "item_hole", "items above 150 cc: the Wurfloch's throw (#42)")
+    jump(ITEM_BALL_HOOK, ITEM_BALL_ORIG, "item_ball", "items above 150 cc: the Glibberkugel's speed (#42)")
     jump(BOX_TAKE, "8B 48 24 89 4F 6C C6 47 68 00", "box_take", "Geschenkesammler: player 1 took an item box")
     jump(TROPHY_END_HOOK, "C7 86 48 01 00 00 9C FF FF FF", "trophy_end", "trophy page: the achievements a championship gave")
     jump(CH_FINISH_HOOK, "83 BE 64 02 00 00 03 0F 8C 71 02 00 00", "ch_finish",
