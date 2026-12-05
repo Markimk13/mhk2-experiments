@@ -10,7 +10,8 @@ per language of the patch's texts:
 
     "deploy": {"de": "C:/Games/Moorhuhn Kart 2", "en": "D:/MHK2 English"}
 
-Each folder gets MHK2-XXL.exe and data/MK2/text-20.csv, the same files a release zip holds. The
+Each folder gets MHK2-XXL.exe, data/MK2/text-20.csv and the race recorder in recordings/ (its
+scripts only; the recordings and recorder.json there stay), the files a release zip holds. The
 exe is replaced only when the folder already has a patched one (a build of this patcher), so an
 original exe is never lost; nothing else in the folder (records, phantoms, settings) is touched.
 A folder whose game is running keeps its old exe; the script says so.
@@ -27,6 +28,7 @@ import paths
 
 sys.path.insert(0, os.path.dirname(paths.PATCHER))
 import patch_200cc as P
+from make_release import RECORDER
 
 
 def git(*args):
@@ -82,6 +84,10 @@ def deploy():
             new_exe = write_if_changed(exe, patched)
             new_txt = write_if_changed(os.path.join(folder, "data", "MK2", "text-20.csv"),
                                        P.text_overrides(lang, version).encode("cp1252"))
+            os.makedirs(os.path.join(folder, "recordings"), exist_ok=True)
+            for f in RECORDER:                      # the race recorder: the same files as in the zip
+                with open(os.path.join(os.path.dirname(paths.PATCHER), f), "rb") as src:
+                    new_txt |= write_if_changed(os.path.join(folder, "recordings", f), src.read())
         except PermissionError:
             print("deploy_build: %s is in use (game running?) - kept the old build" % folder)
             failed += 1

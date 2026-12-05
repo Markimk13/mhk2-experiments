@@ -6,7 +6,8 @@ usage: make_release.py <original MHK2-XXL.exe> <mhk2-01.dat of the V1.1 update> 
 Runs patch_200cc.py once per language and writes dist/mhk2-patch-<version>-<lang>.zip, each with
 MHK2-XXL.exe, data/MK2/text-20.csv, data/mhk2-01.dat (the data of the game's V1.1 update; the game
 mounts it only while the switch "V1.1-Daten" is on), tools/patch_200cc.py (for building the exe
-and the other commands) and a short install note. The exe is the same in all of them. It also
+and the other commands), the race recorder (tools/race_recorder.pyw, race_recorder.py,
+procaudio.py, in recordings/: they record into that folder) and a short install note. The exe is the same in all of them. It also
 writes dist/release-<version>.md, the text for the GitHub release page: the "In short" line of the
 release's CHANGELOG section and a link to that section at the tag v<version>.
 """
@@ -16,8 +17,11 @@ import sys
 import tempfile
 import zipfile
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 import patch_200cc as P
+
+RECORDER = ("race_recorder.pyw", "race_recorder.py", "procaudio.py")
 
 NOTES = {
     "de": "Moorhuhn Kart 2 XXL - Patch %s (200 cc, 250 cc, Tuning, 60-FPS-Fahrphysik, eigene Phantome)\r\n"
@@ -32,6 +36,9 @@ NOTES = {
           "data\\mhk2-01.dat sind die Daten des offiziellen Updates V1.1. Das Spiel nutzt sie nur mit\r\n"
           "Einstellungen -> V1.1-Daten: An, nach einem Neustart des Spiels.\r\n"
           "Schon mit dem Update V1.1 gespielt? Dann den Schalter einschalten.\r\n"
+          "\r\n"
+          "Rennen aufnehmen (Daten, Video, Ton): recordings\\race_recorder.pyw doppelklicken\r\n"
+          "(Python 3 noetig, fuer Video und Ton auch ffmpeg). Aufnahmen helfen bei Fehlermeldungen.\r\n"
           "\r\n"
           "Die exe selbst aus der originalen bauen (Python 3 noetig):\r\n"
           "  py tools\\patch_200cc.py \"<originale MHK2-XXL.exe>\" out\r\n"
@@ -52,6 +59,9 @@ NOTES = {
           "data\\mhk2-01.dat is the data of the official V1.1 update. The game uses it only with\r\n"
           "Einstellungen -> V1.1 data: On, after a restart of the game.\r\n"
           "Did you play with the V1.1 update before? Then switch it on.\r\n"
+          "\r\n"
+          "Record your races (data, video, sound): double-click recordings\\race_recorder.pyw\r\n"
+          "(needs Python 3, and ffmpeg for video and sound). Recordings help with bug reports.\r\n"
           "\r\n"
           "Build the exe yourself from the original one (needs Python 3):\r\n"
           "  py tools\\patch_200cc.py \"<original MHK2-XXL.exe>\" out\r\n"
@@ -106,6 +116,8 @@ def main():
             z.writestr("data/MK2/text-20.csv", P.text_overrides(lang, version).encode("cp1252"))
             z.writestr("data/mhk2-01.dat", v11_data)
             z.write(P.__file__, "tools/patch_200cc.py")       # for building the exe and the other commands
+            for f in RECORDER:                                 # the race recorder and its window
+                z.write(os.path.join(HERE, f), "recordings/" + f)
             z.writestr("LIESMICH.txt" if lang == "de" else "README.txt",
                        (NOTES[lang] % version).encode("cp1252"))
         print("wrote %s (%d bytes, %d patch sites)" % (out, os.path.getsize(out), len(patches)))

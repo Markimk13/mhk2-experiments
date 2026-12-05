@@ -9,6 +9,7 @@ notes; read the ones the task touches. This repository is **public**.
 | --- | --- |
 | `tools/patch_200cc.py` | The patcher. Builds a patched `MHK2-XXL.exe` and `text-20.csv` from the original exe, with every feature of the patch (the list: `README.md`). Pure Python, no dependencies. |
 | `tools/make_release.py` | Builds the release zips (German and English texts) into `dist/`. |
+| `tools/race_recorder.py`, `race_recorder.pyw`, `procaudio.py` | The race recorder for players (in the release zip and the deployed game folders: `recordings/`, where it records into its own folder): data, video, sound of the running game, read only; the `.pyw` is its window, built from `SETTINGS` in `race_recorder.py`. Docs: `docs/recording.md`. |
 | `README.md`, `docs/`, `CHANGELOG.md` | Documentation of the patch: `README.md` is the overview, `docs/` the details for players and developers, `CHANGELOG.md` one section per release. Structure and style: skill [public-docs](.claude/skills/public-docs/SKILL.md). |
 | `TODO.md` | Technical details of the open points; the points themselves are GitHub issues of this repository (see [Public release](.claude/notes/mhk2-public-release.md)). |
 | `screenshots/` | Pictures used by the README. |

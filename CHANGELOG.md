@@ -30,6 +30,9 @@ versions stay.
   karts now drive about 85 % more laps, and the improved karts more than twice as many. In the
   classes and in the presets that do not lift the nose, nothing changes.
   → [Gegner](docs/opponents.md#good-to-know)
+- **Race recorder:** the zip has a small program that records your races: double-click
+  `recordings\race_recorder.pyw`. It records a video with the game's sound in one file, and the
+  data of every kart if you want. → [Race recorder](docs/recording.md)
 
 ### Changed
 

@@ -52,6 +52,7 @@ You need an installed **Moorhuhn Kart 2 XXL**. The patch does not contain the ga
 | `data\MK2\text-20.csv` | The new menu texts. Without this file, the new menu items show `**TEXT*NOT*FOUND***`. |
 | `data\mhk2-01.dat` | The track data of the official V1.1 update. The game uses it only with the switch *V1.1-Daten* on. |
 | `tools\patch_200cc.py` | The patcher, for the [commands](#commands-build-the-exe-unlock-the-classes) below. It needs Python 3. |
+| `recordings\race_recorder.pyw` | The [race recorder](docs/recording.md), with `race_recorder.py` and `procaudio.py`. It needs Python 3. Your recordings go into the same folder. |
 
 The patched game needs only three files:
 
@@ -191,6 +192,10 @@ The switch is on by default. → [Good to know](docs/good-to-know.md#limits)
 
 ![options menu](screenshots/06-options-60fps-physics.png)
 
+*Race recorder*: double-click `recordings\race_recorder.pyw` in the game folder. A small window records
+your races as a video with sound, and the data of every kart if you want. A recording is the
+best way to report a problem. → [Race recorder](docs/recording.md)
+
 **Smaller things.** The race shows your speed in km/h. The name page remembers the last name
 that you typed. → [Good to know](docs/good-to-know.md)
 
@@ -207,6 +212,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |
 | [Stats and achievements](docs/stats.md) | The page *Statistik*: race time, distance, wins, medals; the 36 achievements in seven groups, from championships to power-ups, and the popup in the race |
 | [60 FPS physics switch](docs/60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
+| [Race recorder](docs/recording.md) | The window that records your races as video with sound, and the data of every kart; how to report a problem with a recording |
 | [Good to know](docs/good-to-know.md) | Speed display, limits, the V1.1 data, things not tested, mhk2_manager, where to report problems |
 | [Changelog](CHANGELOG.md) | What changed in each version |
 

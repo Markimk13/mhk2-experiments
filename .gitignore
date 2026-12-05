@@ -30,3 +30,10 @@ CLAUDE.local.md
 .claude/hooks/gh_logout_reminder.py
 .claude/issues/
 .claude/sandbox/tools/issue_queue.py
+
+# recordings of tools/race_recorder.py and its window race_recorder.pyw, run from the repository:
+# they record into their own folder
+tools/video/
+tools/data/
+tools/recorder.json
+/recordings/

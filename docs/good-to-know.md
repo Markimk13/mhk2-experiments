@@ -61,4 +61,7 @@ Short answers about the patch. The pages of the features have more.
 - **How the patch was tested.** The patch was played by hand in fullscreen, in the new classes
   and against own phantoms. The measurements come from test copies of the game in a window, with
   simulated input. Reports from your races help.
+- **Report a problem with a recording.** Record the race with the
+  [race recorder](recording.md#report-a-problem-with-a-recording) and attach the video to the
+  issue. A video shows what happened better than a description.
 - **Open points and reports** are [GitHub issues](https://github.com/Markimk13/mhk2-experiments/issues).

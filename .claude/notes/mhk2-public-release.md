@@ -18,6 +18,7 @@ files moved into this one, without its history (first drafted on 2026-11-22, don
   history (it holds the game files and commits under a personal e-mail address), the private
   one-file README (this repository's README and `docs/` replace it), the issue queue and the user's local hooks
   (ignored here, see `.gitignore`).
+- **Recordings** of the race recorder (`tools/race_recorder.py`, in the zip since 1.13) are never committed: `recordings/` and `.claude/sandbox/runs/` are ignored. Players attach them to issues, so a recording must hold no personal data: the race .json has game values and file names only (no player name, folder, PC name, pid or window handle), the video films only the game window without the cursor, the sound is only the game's. Keep it so when a column or a field is added.
 - **Game files** are never committed (`.gitignore`: `*.exe`, `*.dat`, `output/`, `dist/`; the
   fixture `settings.dat` is the one exception). The sandbox finds them through
   `.claude/sandbox/local.json` (ignored), read by `.claude/sandbox/tools/paths.py`; on the user's

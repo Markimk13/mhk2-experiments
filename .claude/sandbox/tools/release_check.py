@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, HERE)
 import paths  # noqa: E402
 import patch_200cc as P  # noqa: E402
+from make_release import RECORDER  # noqa: E402 - the race recorder's files in the zip
 
 OK = [0, 0]
 
@@ -38,6 +39,8 @@ def main():
     os.makedirs(tools)
     shutil.copy(os.path.join(REPO, "tools", "make_release.py"), tools)
     shutil.copy(os.path.join(REPO, "tools", "patch_200cc.py"), tools)
+    for f in RECORDER:
+        shutil.copy(os.path.join(REPO, "tools", f), tools)
     with open(os.path.join(REPO, "CHANGELOG.md"), encoding="utf-8") as f:       # make_release.py wants a
         changelog = f.read()                                                   # section for the release;
     section = "\n## %s\n" % P.patch_version(release=True)                     # a missing one is reported
@@ -59,7 +62,8 @@ def main():
             continue
         z = zipfile.ZipFile(path)
         names = set(z.namelist())
-        for f in ("MHK2-XXL.exe", "data/MK2/text-20.csv", "data/mhk2-01.dat", "tools/patch_200cc.py"):
+        for f in ("MHK2-XXL.exe", "data/MK2/text-20.csv", "data/mhk2-01.dat", "tools/patch_200cc.py",
+                  *("recordings/" + r for r in RECORDER)):
             check("%s zip has %s" % (lang, f), f in names)
         if "data/mhk2-01.dat" in names:
             check("%s: data/mhk2-01.dat is the V1.1 data" % lang,

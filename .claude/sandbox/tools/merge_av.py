@@ -22,7 +22,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# procaudio.py and race_recorder.py are the public ones in tools\ (the sandbox's race_recorder.py only calls it)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools"))
 from procaudio import find_ffmpeg, finish_m4a  # noqa: E402
 from race_recorder import finish_mkv  # noqa: E402
 
