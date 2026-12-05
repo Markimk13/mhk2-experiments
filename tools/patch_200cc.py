@@ -1716,6 +1716,19 @@ REP_KEYS = ((0x26, STR_MENU_UP), (0x28, STR_MENU_DOWN), (0x25, STR_MENU_LEFT), (
 REP_DELAY, REP_RATE = 0.4, 0.1
 KB_INSTANCE, KB_HELD = 0x00401A20, 0x0045FEF0   # the keyboard's key maps (singleton at 0x5E8534; the keyboard
                                                  # device's Read 0x45DB70 takes it so), the held key
+# No input from the loading (1.13): the game loads before its frame loop starts, and window
+# messages that arrive meanwhile wait. A key or mouse button that is held when the loop starts (a
+# key-up lost to the developer dialogs that take the focus at the start, or Enter that started the
+# game, still held) counts as a press in the first frame, so the main menu opened Rennmodus by
+# itself. The frame loop's keyboard update (0x45FF30, call at 0x472F2B) and mouse update (0x4603D0,
+# call at 0x472F38) are hooked: during the first INPUT_SYNC_FRAMES frames the keyboard's presses
+# of the frame are dropped and the mouse's previous buttons are set to the current ones, so only a
+# key or button that goes down after that is a press. INPUT_SYNC counts those frames.
+KB_UPDATE, KB_UPDATE_CALL = 0x0045FF30, 0x00472F2B
+KB_SET_CLEAR = 0x0045F4E0       # frees a std::set's nodes (this = the set, [esp+4] = its root)
+MOUSE_UPDATE, MOUSE_UPDATE_CALL = 0x004603D0, 0x00472F38
+INPUT_SYNC = 0x008850BC
+INPUT_SYNC_FRAMES = 10
 IMP_ACTIVEWINDOW = 0x0059539C   # GetActiveWindow
 INPUT_READ_BODY = 0x0045C895
 STR_PHANTOM_FMT = 0x00595EF8   # "data\Phantom\phantom-%d-%02d.mhk2"
@@ -12462,6 +12475,60 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
 
+    # The keyboard update of the frame loop (ecx = the keyboard, [esp+4] = the frame time): during
+    # the first INPUT_SYNC_FRAMES frames its presses (the set at +1Ch) are dropped again, as the
+    # update itself clears them at its start (0x45FF37..0x45FF5B); keys held from the loading then
+    # stand in the map of the last frame (+4) and never count as pressed.
+    a.label("kb_sync")
+    a.raw("51", "push        ecx")
+    a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
+    a.call(KB_UPDATE)
+    a.raw("59", "pop         ecx")
+    a.raw("60", "pushad")
+    a.call("tune_base")
+    disp = tdisp(INPUT_SYNC)
+    a.raw("83 BD %s %02X" % (_le(disp), INPUT_SYNC_FRAMES),
+          "cmp         dword ptr [ebp+%08Xh],%s" % (disp, _imm(INPUT_SYNC_FRAMES)))
+    a.jcc_short("jae", "kb_sync_done")
+    a.raw("8B F9", "mov         edi,ecx")
+    a.raw("8B 47 20", "mov         eax,dword ptr [edi+20h]")
+    a.raw("8B 48 04", "mov         ecx,dword ptr [eax+4]")
+    a.raw("8D 77 1C", "lea         esi,[edi+1Ch]")
+    a.raw("51", "push        ecx")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(KB_SET_CLEAR)
+    a.raw("8B 46 04", "mov         eax,dword ptr [esi+4]")
+    a.raw("89 40 04", "mov         dword ptr [eax+4],eax")
+    a.raw("8B 46 04", "mov         eax,dword ptr [esi+4]")
+    a.raw("C7 46 08 00 00 00 00", "mov         dword ptr [esi+8],0")
+    a.raw("89 00", "mov         dword ptr [eax],eax")
+    a.raw("8B 46 04", "mov         eax,dword ptr [esi+4]")
+    a.raw("89 40 08", "mov         dword ptr [eax+8],eax")
+    a.label("kb_sync_done")
+    a.raw("61", "popad")
+    a.raw("C2 04 00", "ret         4")
+
+    # The mouse update of the frame loop (ecx = the mouse, [esp+4]), after the keyboard's: during
+    # the first INPUT_SYNC_FRAMES frames the buttons of the last frame (+2Ch) become this frame's
+    # (+30h), so no button counts as pressed (0x4603B0: +30h and not +2Ch). Counts the frame.
+    a.label("mouse_sync")
+    a.raw("51", "push        ecx")
+    a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
+    a.call(MOUSE_UPDATE)
+    a.raw("59", "pop         ecx")
+    a.raw("60", "pushad")
+    a.call("tune_base")
+    disp = tdisp(INPUT_SYNC)
+    a.raw("83 BD %s %02X" % (_le(disp), INPUT_SYNC_FRAMES),
+          "cmp         dword ptr [ebp+%08Xh],%s" % (disp, _imm(INPUT_SYNC_FRAMES)))
+    a.jcc_short("jae", "mouse_sync_done")
+    a.raw("8B 51 30", "mov         edx,dword ptr [ecx+30h]")
+    a.raw("89 51 2C", "mov         dword ptr [ecx+2Ch],edx")
+    t_mem("FF", 0, INPUT_SYNC, "inc         dword ptr %s")
+    a.label("mouse_sync_done")
+    a.raw("61", "popad")
+    a.raw("C2 04 00", "ret         4")
+
     # InputController::Read (0x45C890; ecx = the controller, [esp+4] = the action): a menu arrow
     # key that repeats in this frame (REP_FIRE) reads as pressed, the rest as the game reads it.
     a.label("read_hook")
@@ -14288,6 +14355,8 @@ def site_patches(labels):
     retarget(0x0041E233, PAGE_SET, "class_selected", "engine menu: 'Tuning' opens the tuning page")
     retarget(0x00413E20, PAGE_BUILD_LAST, "page_build", "menu: builder of the tuning page")
     jump(INPUT_READ, "51 53 55 56 57", "read_hook", "input: held menu arrow keys repeat")
+    retarget(KB_UPDATE_CALL, KB_UPDATE, "kb_sync", "input: no key press from the loading (first frames)")
+    retarget(MOUSE_UPDATE_CALL, MOUSE_UPDATE, "mouse_sync", "input: no mouse click from the loading (first frames)")
     jump(SND_HOOK, SND_ORIG, "snd_hook", "sound: count the menu's click and toggle sounds")
     retarget(0x004149B2, OPTIONS_UPDATE, "nav_first", "menu: left / right on buttons, read before every page input")
     retarget(0x004149EA, PAGE_UPDATE_MAIN, "nav_wrap", "menu: input of the tuning page and the own presets, left / right on buttons")

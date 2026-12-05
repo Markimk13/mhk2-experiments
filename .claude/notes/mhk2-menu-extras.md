@@ -42,6 +42,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x8850A4..0x8850B3 | button click (1.12): CLK_N, CLK_BASE, CLK_PEND, CLK_OWN (tests) |
 | 0x8850B4 | PICK_LAST: the tuning page's entry selected last |
 | 0x8850B8 | ITEM_K (1.13, #42): speed factor of the thrown power-ups for this race (top speed of the class / of 150 cc, at most 2), 0 = stock |
+| 0x8850BC | INPUT_SYNC (1.13): frames since the frame loop started, up to INPUT_SYNC_FRAMES (no input from the loading) |
 | 0x885100..0x8851FF | challenge block CH_DATA (1.12: +90h..+ACh saved challenges, +B0h..+DCh stats runtime RT_*, ST_POP_*, +E0h..+F0h this race for the result line RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT) |
 | 0x885200..0x88521F | update check |
 | 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit, +0Ch laps per kart, +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
@@ -634,3 +635,25 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   sees a new object after the restart (volume 0: not heard).
 - Test: `hs_presets_test.py <build> <out> [look]` (46 checks + 3 in `look`; `HS_LANG=en`).
 
+## No input from the loading (built 2026-12-06; user: "when opening the game, it already automatically clicks enter once, so the Rennmodus is already opened", 2 of 3 starts, also when started with Enter in Explorer)
+
+- **Cause** (`load_input_probe.py`): the game loads (window at ~0.4 s, loading bar until ~1.8 s)
+  before its frame loop starts; the keyboard object (0x5E8534) only exists from the first frame.
+  The window procedure 0x472670 keeps the held keys in a map (WM_KEYDOWN 0x4601F0, WM_KEYUP
+  0x460210, keyboard +10h); the frame loop's keyboard update 0x45FF30 (call at 0x472F2B) makes the
+  presses (+1Ch) = held now and not in the last frame's map (+4), then copies the map to +4. The
+  mouse: WM_*BUTTON* -> 0x460440 sets the buttons (+4); the update 0x4603D0 (call at 0x472F38) moves
+  them to +30h and the old +30h to +2Ch; a press is +30h and not +2Ch (0x4603B0). A key or button
+  that is down when the loop starts is therefore a press in the first frames, and the main menu
+  (which fades in with *Rennmodus* selected) took it as "menu select". Likely source: Enter that
+  started the game, its key-up lost while the game's developer dialogs (see
+  [[mhk2-windowed-test-recipe]]) hold the focus at the start. Also in the original game.
+- **Fix:** `kb_sync` / `mouse_sync` replace those two calls. During the first INPUT_SYNC_FRAMES (10)
+  frames, after the game's update, `kb_sync` clears the presses set again (the same code as
+  0x45FF37..0x45FF5B: 0x45F4E0 frees the nodes, the head points to itself, size 0) and
+  `mouse_sync` sets +2Ch = +30h; `mouse_sync` counts INPUT_SYNC. A key held from the loading sits
+  in the last frame's map, so it never becomes a press; it counts again after a key-up.
+- **Test:** `load_input_test.py <build dir> ... [--mouse]`: has the game call its own WM_KEYDOWN
+  handler for Enter (or set the left button) through the command slot as soon as the keyboard
+  exists, then checks the main menu (page 0) after 3 s and that a later press opens *Rennmodus*
+  (page 4). 1.13 without the fix: page 4 at once, with both.

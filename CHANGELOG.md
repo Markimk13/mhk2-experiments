@@ -99,6 +99,9 @@ versions stay.
 
 ### Fixed
 
+- **Main menu:** at the start, the game sometimes opened *Rennmodus* by itself, for example after
+  you started it with Enter. A key or mouse button that is still down when the game has loaded
+  no longer counts. This bug was in the original game.
 - **Time trial:** after a new highscore, *Rennen wiederholen* (restart race) kept the highscore
   music for the next race. This bug was in the original game. Now the track's music plays
   again.
