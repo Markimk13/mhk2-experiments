@@ -299,6 +299,7 @@ LIMIT_RISK_HARD, LIMIT_RISK_MAX = 12, 24     # races there: badness 0.26 (7 % ba
 TXT_LIMIT = (224, 225)      # "Am Limit", "Hart am Limit", each with the points
 TXT_LIMIT_LOW, TXT_LIMIT_OVER = 306, 307     # the points alone: too little challenge / too much risk
 LIMIT_GREY, LIMIT_OVER_COLOR = "190 190 190 255", "255 140 90 255"
+DESC_GREY = "<color 200 200 200 255>%s</color>"   # explanations of tuning values and achievements, as the version
 LIMIT_COLORS = ("96 224 96 255", "40 255 40 255")
 # The edit page (1.13: the page "Kart" with all eight values, user 2026-12-05: "one page for Kart
 # and Welt"): items 0..7 the rows, then the buttons in two lines, Umbenennen and Zurücksetzen above
@@ -2250,10 +2251,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
         for txt, key in ((TXT_ST_L1, "st_l1"), (TXT_ST_L2, "st_l2"), (TXT_ST_L3, "st_l3"))] + [
         (txt, "<halign right><scale 0.6><color 200 200 200 255>%s</color></scale></halign>" % "<br>".join(names))
         for txt, names in zip((TXT_ST_N1, TXT_ST_N2, TXT_ST_N3), t["st_names"])] + [
-        (TXT_ACH_DONE, "<scale 0.6>%%s<br><color 255 210 60 255>%s</color></scale>" % t["ach_done"]),
-        (TXT_ACH_PRESETS, "<scale %g>%s</scale>" % (ACH_PRESETS_SCALE, t["ach_presets"])),
-        (TXT_ACH_DESCF, "<scale 0.6>%s</scale>"),
-    ] + [(TXT_ACH_PROG0 + k, "<scale 0.6>%%s<br>%s</scale>" % (t["ach_prog"] + (" " + unit if unit else "")))
+        (TXT_ACH_DONE, "<scale 0.6>" + DESC_GREY % "%s" + "<br><color 255 210 60 255>%s</color></scale>" % t["ach_done"]),
+        (TXT_ACH_PRESETS, "<scale %g>%s</scale>" % (ACH_PRESETS_SCALE, DESC_GREY % t["ach_presets"])),
+        (TXT_ACH_DESCF, "<scale 0.6>%s</scale>" % DESC_GREY),
+    ] + [(TXT_ACH_PROG0 + k, "<scale 0.6>" + DESC_GREY % "%s" + "<br>%s</scale>" % (t["ach_prog"] + (" " + unit if unit else "")))
          for k, unit in enumerate(ACH_UNITS)] + [
     ] + [(TXT_ACH_NAME0 + k, t["ach"][key][0]) for k, (key, _) in enumerate(ACHIEVEMENTS)] + [
         (TXT_ACH_DESC0 + k, t["ach"][key][1]) for k, (key, _) in enumerate(ACHIEVEMENTS)] + [
@@ -2289,12 +2290,12 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_OPP_TITLE, title % t["opp"]),
         (TXT_OPP_ROW, t["opp_row"] + ": %d %%"),
         (TXT_OPP_ROW_STD, t["opp_row"] + ": " + t["std"]),
-        (TXT_OPP_INFO, "<scale 0.6>%s</scale>" % t["opp_info"]),
+        (TXT_OPP_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["opp_info"])),
         (TXT_NEW_ROW, t["new_row"] + ": %d"),
         (TXT_TUNE_NAME, "<halign right>%s"),
         (TXT_TUNE_NAME + 1, "<halign right>" + TXT_GROUP),
-        (TXT_NEW_INFO, "<scale 0.6>%s</scale>" % t["new_info"]),
-    ] + [(TXT_INFO[n], "<scale 0.6>%s</scale>" % text) for n, text in enumerate(t["info"])] + [
+        (TXT_NEW_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["new_info"])),
+    ] + [(TXT_INFO[n], "<scale 0.6>%s</scale>" % (DESC_GREY % text)) for n, text in enumerate(t["info"])] + [
         (TXT_TUNING_HIDDEN, ""),
         (583, t["unlock"] % (t["second"], "200")),
         (586, t["unlock"] % (t["first"], "200")),
@@ -2337,6 +2338,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len(longest[TXT_ST_L1] % ((big,) * 5 + ("x" * 0x1F,) + (big,) * 3)) < ST_TEXT_BUF
     assert all(len(longest[n] % ((big,) * k)) < ST_TEXT_BUF for n, k in ((TXT_ST_L2, 9), (TXT_ST_L3, 6)))
     assert len(longest[TXT_ACH_DESCF] % max((longest[TXT_ACH_DESC0 + k] for k in range(len(ACHIEVEMENTS))), key=len)) < 0x100
+    desc = max((longest[TXT_ACH_DESC0 + k] for k in range(len(ACHIEVEMENTS))), key=len)
+    assert len(longest[TXT_ACH_DONE] % desc) < ACH_FRAME_TEXT
+    assert all(len(longest[TXT_ACH_PROG0 + k] % (desc, big, big)) < ACH_FRAME_TEXT for k in range(len(ACH_UNITS)))
     names = ", ".join(longest[preset_text_id(k)] for k in PRESETS_OWN)
     assert len(names) < ACH_NAMES_SIZE and len(longest[TXT_ACH_PRESETS] % (99, names)) < ACH_FRAME_TEXT
     assert all(len(longest[TXT_ACH_ROW] % ("255 255 255 255", longest[TXT_ACH_NAME0 + k])) < 0x100

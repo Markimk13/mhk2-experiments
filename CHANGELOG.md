@@ -35,6 +35,8 @@ versions stay.
 - **Duel:** a duel has no computer karts. It no longer counts as a race against them, and it
   gives no win. *Jeder kriegt was* needs at least two other karts.
 - **Achievements:** the page *Erfolge* shows seven at a time, to make room for the new button.
+- **Menu:** the explanations of the values on the pages *Bearbeiten* (edit) and *Gegner*, and the
+  explanation of the selected achievement, are grey, like the version on the main page.
 - **Tuning class, new pages:** the tuning page shows every preset at once, in four columns:
   *Eigene* (your own), *Schnell* (fast), *Anders fahren* (drives differently) and *Klassen*
   (classes). The cursor shows a preset's values, and Enter loads it. *Bearbeiten* (edit) opens
