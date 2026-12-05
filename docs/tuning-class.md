@@ -166,10 +166,10 @@ During a race, press Esc. The pause page shows:
   the tuning page, and last *Tuning: andere Werte* (other values). The phantoms follow the same
   rule: each of these presets has its own phantom on each track, and all other values share the
   class's phantom (see [Phantom karts](phantom-karts.md)).
-- **Thrown power-ups:** the *Lenkrakete*, the *Wurfloch* and the *Glibberkugel* get half of the
-  extra top speed of your values, compared with 150 cc: 1.13 times as fast in *300 cc*, about
-  1.4 times in *Rakete*, at most 2 times. Values that are not faster than 150 cc keep the speeds
-  of the game.
+- **Thrown power-ups:** the *Lenkrakete* gets faster with the top speed of your values,
+  compared with 150 cc: 1.26 times as fast in *300 cc*, about 1.8 times in *Rakete*. The
+  *Wurfloch* and the *Glibberkugel* get half of the extra speed. All three are at most 2 times as
+  fast. Values that are not faster than 150 cc keep the speeds of the game.
 - **Old saves:** your values and own presets stay when you update the patch. A save from patch
   1.6 or older gets the gravity 100 % the first time that you open the class.
 
