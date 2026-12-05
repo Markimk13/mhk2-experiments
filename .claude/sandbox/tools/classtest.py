@@ -1094,9 +1094,9 @@ def scenario_tuning():
         note("   %r" % (its,))
         check("'Bearbeiten' opens page 1Fh, first row selected", (g.menu_state(), sel(g)), (PAGE_KART, 0))
         check("its rows", [t for _, _, t in its[:8]], kart_texts(TUNE_DEFAULT) + world_texts(TUNE_DEFAULT))
-        check("its item types: 8 rows; (Umbenennen hidden), Zurücksetzen, Speichern, (Löschen hidden), Zurück",
+        check("its item types: 8 rows; Speichern, (Umbenennen hidden), (Löschen hidden), Zurücksetzen, Zurück",
               [t for t, _, _ in its[:13]], [3] * 8 + [1 if b else 0 for _, _, b in P.EDIT_BUTTONS])
-        check("its title", its[-1][2], "Bearbeiten: 250 cc")
+        check("its title", its[-1][2], "250 cc")
         bad = []
         for item in list(range(8)) + [P.EDIT_ITEM_BACK, 2]:
             g.write(g.menu + 0x148, struct.pack("<i", item))
@@ -1155,7 +1155,7 @@ def scenario_tuning():
         press(g, "right", 1)
         press(g, "select", 2)
         check("'select' on a row itself changes nothing", (tune_values(g)[:3], g.menu_state()), ((160, 225, 100), PAGE_KART))
-        check("the title says '(geändert)'", items(g)[-1][2], "Bearbeiten: 250 cc (geändert)")
+        check("the title says '(geändert)'", items(g)[-1][2], "250 cc (geändert)")
         press(g, "left", P.EDIT_ITEM_BACK)
         check("left on 'Zurück' changes nothing", (tune_values(g)[:3], g.menu_state()), ((160, 225, 100), PAGE_KART))
         press(g, "select", P.EDIT_ITEM_BACK)

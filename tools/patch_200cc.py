@@ -304,20 +304,22 @@ LIMIT_COLORS = ("96 224 96 255", "40 255 40 255")
 # The edit page (1.13: the page "Kart" with all eight values, user 2026-12-05: "one page for Kart
 # and Welt"): items 0..7 the rows, then the buttons in two lines, Umbenennen and Zurücksetzen above
 # Speichern, Löschen and Zurück (user 2026-12-05: "put Umbenennen and Zurücksetzen one line above";
-# the items in that order, because the keys step through them by number; Umbenennen and Löschen are
-# empty labels unless the values come from an own preset), the "Am Limit" line, the explanation, the
-# names, the captions "Kart" and "Welt" in the left margin, the title ("Bearbeiten: <preset>").
+# the items from left to right, because the keys step through them by number: Speichern, Umbenennen,
+# Löschen, Zurücksetzen, Zurück, user 2026-12-05: "Speichern is first, so go from left to right";
+# Umbenennen and Löschen are empty labels unless the values come from an own preset), the "Am Limit"
+# line, the explanation, the names, the captions "Kart" and "Welt" in the left margin, the title (the
+# preset's name; user 2026-12-05: without "Bearbeiten", "it just takes too much space").
 EDIT_Y0, EDIT_Y_STEP, EDIT_Y_GAP = 114, 28, 8      # the rows (EDIT_Y_GAP more before "Schwerkraft")
-EDIT_ITEM_RENAME, EDIT_ITEM_RESET, EDIT_ITEM_SAVE, EDIT_ITEM_DELETE, EDIT_ITEM_BACK = range(ROW_GRAVITY, ROW_GRAVITY + 5)
+EDIT_ITEM_SAVE, EDIT_ITEM_RENAME, EDIT_ITEM_DELETE, EDIT_ITEM_RESET, EDIT_ITEM_BACK = range(ROW_GRAVITY, ROW_GRAVITY + 5)
 EDIT_Y_UPPER, EDIT_Y_LOWER = 510, 548
 # Per item (in item order): its text (index in "edit_buttons"), (x, y) with an own base, (x, y) with a
 # built-in one (None: an empty label). Full size, as the other pages' buttons; the upper line stands
 # between the lower line's buttons.
 EDIT_BUTTONS = (
-    (1, (-160.0, EDIT_Y_UPPER), None),                    # Umbenennen
-    (3, (160.0, EDIT_Y_UPPER), (0.0, EDIT_Y_UPPER)),      # Zurücksetzen
     (0, (-260.0, EDIT_Y_LOWER), (-260.0, EDIT_Y_LOWER)),  # Speichern
+    (1, (-160.0, EDIT_Y_UPPER), None),                    # Umbenennen
     (2, (0.0, EDIT_Y_LOWER), None),                       # Löschen
+    (3, (160.0, EDIT_Y_UPPER), (0.0, EDIT_Y_UPPER)),      # Zurücksetzen
     (4, (260.0, EDIT_Y_LOWER), (260.0, EDIT_Y_LOWER)),    # Zurück
 )
 EDIT_X_CAPTION = -340.0
@@ -1873,7 +1875,7 @@ TEXTS = {
         "unsaved": "Ungespeichert", "own_default": "Eigene", "own": "Eigene Vorlagen",
         "pick_heads": ("Eigene", "Schnell", "Anders fahren", "Klassen"),
         "pick_changed": "Geändert", "edit": "Bearbeiten",
-        "edit_title": "Bearbeiten: %s", "edit_changed": " (geändert)",
+        "edit_title": "%s", "edit_changed": " (geändert)",
         "edit_buttons": ("Speichern", "Umbenennen", "Löschen", "Zurücksetzen", "Zurück"),
         "edit_full": "Alle 8 Plätze sind belegt: lösche zuerst eine Eigene Vorlage.",
         "conf_tune": "Werte zurücksetzen?", "conf_tune_info": "Alle Werte gehen zurück auf %s.",
@@ -2008,7 +2010,7 @@ TEXTS = {
         "unsaved": "Unsaved", "own_default": "Custom", "own": "Own presets",
         "pick_heads": ("Own", "Fast", "Different", "Classes"),
         "pick_changed": "Changed", "edit": "Edit",
-        "edit_title": "Edit: %s", "edit_changed": " (changed)",
+        "edit_title": "%s", "edit_changed": " (changed)",
         "edit_buttons": ("Save", "Rename", "Delete", "Reset", "Back"),
         "edit_full": "All 8 slots are taken: delete an own preset first.",
         "conf_tune": "Reset the values?", "conf_tune_info": "All values go back to %s.",
@@ -5994,7 +5996,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("jne", "sub_build_back")
     a.call("edit_own")                            # the edit page's buttons: an own preset has five
     a.raw("8B F8", "mov         edi,eax")
-    assert (EDIT_ITEM_RENAME, EDIT_ITEM_BACK) == (ROW_GRAVITY, ROW_GRAVITY + len(EDIT_BUTTONS) - 1)
+    assert (EDIT_ITEM_SAVE, EDIT_ITEM_BACK) == (ROW_GRAVITY, ROW_GRAVITY + len(EDIT_BUTTONS) - 1)
     for k, (text, (x_own, y_own), builtin) in enumerate(EDIT_BUTTONS):
         if builtin is None:
             a.raw("85 FF", "test        edi,edi")
@@ -6092,7 +6094,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
         bits = struct.unpack("<I", struct.pack("<f", EDIT_X_CAPTION))[0]
         a.raw("B8 " + _le(bits), "mov         eax,%s" % _imm(bits))
         a.call("st_last_x")
-    a.raw("81 EC 00 01 00 00", "sub         esp,100h")      # the title: "Bearbeiten: <preset>"
+    a.raw("81 EC 00 01 00 00", "sub         esp,100h")      # the title: "<preset>"
     a.raw("8B D4", "mov         edx,esp")
     a.call("edit_title_text")
     a.raw("8B C4", "mov         eax,esp")
@@ -6148,7 +6150,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("85 C0", "test        eax,eax")
     a.raw("C3", "ret")
 
-    # The edit page's title: "Bearbeiten: <the preset the values equal>", or the one they came from
+    # The edit page's title: "<the preset the values equal>", or the one they came from
     # with "(geändert)". edx = buffer (100h bytes), ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("edit_title_text")
     a.raw("53", "push        ebx")
