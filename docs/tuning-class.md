@@ -12,26 +12,34 @@ are extreme but still give a good race.
 unlock the class (see [Unlocking](engine-classes.md#unlocking-every-class)). The class has all 8
 tracks and both championships.
 
-The tuning page comes before the character menu:
+The tuning page comes before the character menu. It shows every preset at once, in four
+columns: *Eigene* (your own presets), *Schnell* (fast), *Anders fahren* (drives differently) and
+*Klassen* (classes). The preset that your values match is green.
 
 ![tuning page](../screenshots/08-tuning-page.png)
 
-| Item | What it does |
-| --- | --- |
-| *Vorlage* (preset) | Copies a preset into all values. Press ← or → to choose. |
-| *Kart* | Opens the page with the seven kart values. The line below shows them. |
-| *Welt* (world) | Opens the page with the gravity. The line below shows it. |
-| *Zurücksetzen* (reset) | Sets all values back to the defaults |
-| *Eigene Vorlagen* (own presets) | Opens the page with your 8 slots |
-| *Weiter* (next) | Goes on to the character menu |
+1. Move the cursor to a preset. The lines below show its values and its *Am Limit* line.
+2. Press Enter, or click it, to load it. The cursor goes to *Weiter*.
+3. Press *Weiter* (next) to go on to the character menu.
 
-On the pages *Kart* and *Welt*:
+When your values match no preset, the column *Eigene* shows *Geändert* (changed).
+
+*Bearbeiten* (edit) opens the page with all eight values:
 
 1. Press ↑ or ↓ to select a row. A short text below the rows explains it.
 2. Press ← or →, or click an arrow, to change the value.
 3. Press *Zurück* (back) or Esc to go back to the tuning page.
 
-![page Kart](../screenshots/10-tuning-kart.png) ![page Welt](../screenshots/11-tuning-world.png)
+![edit page](../screenshots/09-tuning-edit.png)
+
+The title names the preset that you started from. It adds *(geändert)* when you changed a value.
+
+| Button | What it does |
+| --- | --- |
+| *Speichern* (save) | Saves your values as an own preset. See [Eigene Vorlagen](#eigene-vorlagen-own-presets). |
+| *Umbenennen* (rename) | Renames your own preset. Only for an own preset. |
+| *Löschen* (delete) | Deletes your own preset. The game asks first. Only for an own preset. |
+| *Zurücksetzen* (reset) | Sets all values back to the preset that you started from. The game asks first. |
 
 The computer karts of the tuning class have their settings on the page [Gegner](opponents.md),
 like in every class.
@@ -47,7 +55,7 @@ like in every class.
 | *Bremsen* (brakes) | 25 to 400 % | 100 % | Force of the brakes |
 | *Lenkung* (steering) | 25 to 200 % | 100 % | How far the front wheels turn |
 | *Anpressdruck* (downforce) | 0 to 800 % | 100 % | Force that presses the kart onto the road at speed |
-| *Schwerkraft* (gravity, page *Welt*) | 25 to 300 % | 100 % | Gravity for the whole race: all karts and all loose objects |
+| *Schwerkraft* (gravity) | 25 to 300 % | 100 % | Gravity for the whole race: all karts and all loose objects |
 
 - The defaults are the 250 cc kart.
 - The percent values change the values of your character. So the characters keep their
@@ -56,9 +64,8 @@ like in every class.
 
 ### Presets
 
-The row *Vorlage* copies a preset into all values. After that, you can change each value.
-The row shows the name of the preset that your values match. When they match no preset, it
-shows *Ungespeichert* (not saved). Then ← and → continue from the preset that you copied last.
+Enter on the tuning page copies a preset into all values. After that, you can change each
+value on the page *Bearbeiten*.
 
 | Preset | Übers. | Motor | Haft. | Gew. | Brems. | Lenk. | Anpr. | Schwer. | Top speed (km/h) | Idea |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -88,44 +95,31 @@ the computer karts of that class, set *Tempo* yourself: 0 % for 50 cc to 150 cc,
 
 ### Eigene Vorlagen (own presets)
 
-*Eigene Vorlagen* on the tuning page opens a page with 8 slots for your own values:
+You can keep 8 presets of your own. They are in the column *Eigene* of the tuning page, with
+their names.
 
-![own presets](../screenshots/09-own-presets.png)
-
-| Item | What it does |
-| --- | --- |
-| *Platz 1* … *Platz 8* (slot) | Press ← or → to choose a slot. Below it are its values, or *(leer)* (empty). |
-| *Laden* (load) | Copies the values of the slot to the tuning page and goes back there |
-| *Speichern* (save) | Saves your current values in the slot. On a filled slot, the game asks first: *Ja, überschreiben* (yes, overwrite) or *Abbrechen* (cancel). |
-| *Umbenennen* (rename) | Opens the name page. See the steps below. |
-| *Löschen* (delete) | Empties the slot and removes its name. On a filled slot, the game asks first: *Ja, löschen* (yes, delete) or *Abbrechen*. |
+![own preset](../screenshots/10-own-preset.png)
 
 To save your own preset:
 
-1. Copy a preset with *Vorlage*.
-2. Change the values.
-3. Open *Eigene Vorlagen*.
-4. Choose a slot.
-5. Select *Speichern*.
+1. Load a preset on the tuning page.
+2. Select *Bearbeiten* and change the values.
+3. Select *Speichern*. The values go into the first free slot, and the name page opens.
+4. Type the name. It can have 15 characters: letters, digits and `- . !`.
+5. Press *Weiter* to keep the name, or Esc to keep the default name, *Eigene N*.
 
-To rename a slot:
+When all 8 slots are full, *Speichern* shows a message. Delete an own preset first.
 
-1. Select *Umbenennen*.
-2. Type the name. It can have 15 characters: letters, digits and `- . !`.
-3. Press *Weiter* to keep the name, or Esc to cancel. An empty name gives the slot its default
-   name, *Eigene N*.
-
-Your filled slots also appear in the row *Vorlage* of the tuning page, after the built-in
-presets.
+When you edit one of your own presets, *Speichern* saves the changes into it. The game asks
+first: *Ja, überschreiben* (yes, overwrite) or *Abbrechen* (cancel). *Umbenennen* opens the name
+page, and *Löschen* empties the slot.
 
 ### The line Am Limit
 
 Many extreme values do not give a good race. The computer karts get stuck, the game must put
 them back again and again, or they drive on their tails. The line *Am Limit* (at the limit)
-helps you find extreme values that still work. It is on the tuning page and on each of its
-pages.
-
-![Am Limit](../screenshots/12-tuning-limit.png)
+helps you find extreme values that still work. It is on the tuning page and on the page
+*Bearbeiten*. The picture of [Eigene Vorlagen](#eigene-vorlagen-own-presets) shows it.
 
 Each value gives *Anspruch* (challenge) points and *Risiko* (risk) points. The line shows both:
 

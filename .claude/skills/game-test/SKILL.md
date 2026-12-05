@@ -48,7 +48,7 @@ background.
 The scripts also run on their own, one game at a time:
 
 ```powershell
-py .claude\sandbox\tools\classtest.py tuning tunemouse tuneown ownmouse tunekart tttune menu tt250 tt200 champ oldsave browser
+py .claude\sandbox\tools\classtest.py tuning tunemouse tunepick tunekart tttune menu tt250 tt200 champ oldsave browser
 ```
 
 ```powershell

@@ -103,7 +103,7 @@ IMAGE_BASE = 0x400000
 SECTION_NAME = b".mod200\0"
 SECTION_RVA = 0x4C0000          # == SizeOfImage of the original
 SECTION_RAW = ORIGINAL_SIZE     # appended at the end of the file
-SECTION_SIZE = 0xE000            # 56 KB since the list of missing presets of Alle Vorlagen (52 KB since the resets of the stats and achievements, 48 KB since the two-column settings and tuning pages, 44 KB since the stats and achievements, 40 KB since the saved challenges, 36 KB since the lap table per set and track, 32 KB since the medals, 28 KB since the challenges, 24 KB since the learned driver tables, 16 KB since the geometric driver)
+SECTION_SIZE = 0xF000            # 60 KB since the tuning page of 1.13 (all presets at once), 56 KB since the list of missing presets of Alle Vorlagen (52 KB since the resets of the stats and achievements, 48 KB since the two-column settings and tuning pages, 44 KB since the stats and achievements, 40 KB since the saved challenges, 36 KB since the lap table per set and track, 32 KB since the medals, 28 KB since the challenges, 24 KB since the learned driver tables, 16 KB since the geometric driver)
 SIGNATURE_PREFIX = b"MHK2 200cc mod"
 TXT_VERSION = 305           # the main menu's version line
 # The two new classes pull harder than the stock ones (PULL: thrust and traction limit, the way
@@ -218,7 +218,7 @@ TUNE_Y_GROUPS = (212, 300)                             # the values under "Kart"
 TUNE_Y0, TUNE_Y_STEP = 152, 33  # the value rows of the pages "Kart", "Welt" and "Gegner"
 TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: right edge 800 + x), values (centred at 400 + x)
 TUNE_Y_BACK = 526
-TUNE_Y_INFO = {"kart": 444, "world": 290, "opp": 240}     # the explanation of the selected row
+TUNE_Y_INFO = {"kart": 430, "world": 290, "opp": 240}     # the explanation of the selected row
 # The championship page (0Ch; the game builds it anew in every frame): once the tuning class is
 # unlocked it gets a button "Gegner" behind its nine items that opens that page, and a small
 # line with the two values under it, as the tuning page has them under "Kart" and "Welt". For
@@ -240,7 +240,7 @@ CHAMP_Y_OPP, CHAMP_Y_OPP_VALUES = 356, 388
 CHAMP_RECT_HOOK, CHAMP_RECT_BACK = 0x004158E7, 0x004158FB
 CHAMP_RECT_ORIG = "68 00 00 2A 43 68 00 00 61 43 68 00 00 02 43 68 00 00 90 43"
 assert bytes.fromhex(CHAMP_RECT_ORIG) == b"".join(b"\x68" + struct.pack("<f", v) for v in reversed(CHAMP_PICTURE_STOCK))
-SUB_PAGES = ((PAGE_KART, 1, KART_ROWS + 1), (PAGE_WORLD, ROW_GRAVITY, ROW_GRAVITY + 1),
+SUB_PAGES = ((PAGE_KART, 1, ROW_GRAVITY + 1),   # (1.13: "Kart" has the eight values, "Welt" is gone)
              (PAGE_OPP, ROW_OPP, ROW_NEW + 1))   # page, first row, row behind the last
 # "Am Limit": a green line on the tuning page and its two detail pages for value sets that
 # are far from the defaults in a way that makes the race harder, and that the game still handles
@@ -300,8 +300,37 @@ TXT_LIMIT = (224, 225)      # "Am Limit", "Hart am Limit", each with the points
 TXT_LIMIT_LOW, TXT_LIMIT_OVER = 306, 307     # the points alone: too little challenge / too much risk
 LIMIT_GREY, LIMIT_OVER_COLOR = "190 190 190 255", "255 140 90 255"
 LIMIT_COLORS = ("96 224 96 255", "40 255 40 255")
-TUNE_LIMIT_ITEM = {"tuning": 7, "kart": 8, "world": 2, "opp": 3}      # the label's item on each page
-TUNE_Y_LIMIT = {"tuning": 352, "kart": 384, "world": 220, "opp": 236}
+# The edit page (1.13: the page "Kart" with all eight values, user 2026-12-05: "one page for Kart
+# and Welt"): items 0..7 the rows, then the buttons Speichern, Umbenennen, Löschen, Zurücksetzen,
+# Zurück in one row of small buttons (Umbenennen and Löschen are empty labels unless the values come
+# from an own preset), the "Am Limit" line, the explanation, the names, the captions "Kart" and
+# "Welt" in the left margin, the title ("Bearbeiten: <preset>").
+EDIT_Y0, EDIT_Y_STEP, EDIT_Y_GAP = 118, 28, 8      # the rows (EDIT_Y_GAP more before "Schwerkraft")
+EDIT_ITEM_SAVE, EDIT_ITEM_RENAME, EDIT_ITEM_DELETE, EDIT_ITEM_RESET, EDIT_ITEM_BACK = range(ROW_GRAVITY, ROW_GRAVITY + 5)
+EDIT_Y_BUTTONS = 532
+EDIT_SCALE = 0.7                                          # the buttons' text size: five fit in one row
+# The German texts' widths at full size (units of 800 x 600, measured), the longest of both languages:
+# the buttons stand with equal gaps between their texts (room for the cursor's » «) over -EDIT_SPAN .. EDIT_SPAN.
+EDIT_WIDTHS, EDIT_SPAN = (163, 217, 135, 226, 115), 372
+
+
+def _edit_x():
+    w = [EDIT_SCALE * v for v in EDIT_WIDTHS]
+    gap = (2 * EDIT_SPAN - sum(w)) / (len(w) - 1)
+    xs, left = [], -EDIT_SPAN
+    for v in w:
+        xs.append(float(round(left + v / 2)))
+        left += v + gap
+    return tuple(xs)
+
+
+EDIT_X_OWN = _edit_x()                                      # the five buttons, an own preset
+EDIT_X_BUILTIN = (-240.0, 0.0, 0.0, 0.0, 240.0)             # ... a built-in one (three of them shown)
+EDIT_X_CAPTION = -340.0
+TUNE_LIMIT_ITEM = {"tuning": 7, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": 3}      # the label's item on each page
+TUNE_Y_LIMIT = {"tuning": 352, "kart": 372, "world": 220, "opp": 236}
+EDIT_ITEM_CAPTIONS = TUNE_LIMIT_ITEM["kart"] + 2 + ROW_GRAVITY     # behind the names of the eight rows
+EDIT_ITEM_TITLE = EDIT_ITEM_CAPTIONS + 2
 
 
 def limit_x(k, v):
@@ -588,8 +617,9 @@ CH_X_TOP = (-220.0, 0.0, 220.0)               # Zufall, Täglich, Gespeicherte
 # challenge's lines, or the slot and its values) and the question as the title.
 PAGE_CONF = 0x26
 CONF_KIND = 0x008850A0          # 1 delete the saved challenge, 2 delete the own preset, 3 overwrite it,
-                                # 4 reset the stats, 5 reset the achievements (1.13)
-CONF_CHL, CONF_OWN_DELETE, CONF_OWN_SAVE, CONF_ST_RESET, CONF_ACH_RESET = 1, 2, 3, 4, 5
+                                # 4 reset the stats, 5 reset the achievements (1.13), 6 reset the
+                                # tuning values to their preset (1.13)
+CONF_CHL, CONF_OWN_DELETE, CONF_OWN_SAVE, CONF_ST_RESET, CONF_ACH_RESET, CONF_TUNE_RESET = 1, 2, 3, 4, 5, 6
 CONF_ITEM_YES, CONF_ITEM_NO = 0, 1
 CONF_Y_CHL = (480, 526)         # the buttons below the challenge's lines (as on the challenge page)
 CONF_Y_OWN = (290, 330)         # ... below the slot and its values (as on the page of own presets)
@@ -607,6 +637,18 @@ TXT_ACH_HIDDEN, TXT_ACH_HIDDEN_DESC = 727, 728
 # class row names them "Tuning: <preset>"; the tuning class's own list keeps the other values
 TXT_HS_TUNE_OTHER = 729         # 729: the tuning class's own list, 730..743 the presets' lists
 TXT_HS_PRESET0 = 730
+# The tuning page's entries (1.13 redesign): a name, the loaded one in green, "(leer)" for an empty
+# own column, the column headings, "Geändert", the button "Bearbeiten"
+TXT_PICK, TXT_PICK_ON, TXT_PICK_NONE = 744, 745, 746
+TXT_PICK_HEAD0 = 747            # 747..750 (751 free)
+TXT_PICK_CHANGED, TXT_PICK_EDIT = 752, 753
+# The edit page: the title (with the preset, and its "(geändert)"), the five small buttons, the note
+# that every slot is taken, the captions "Kart" and "Welt"; the question before Zurücksetzen
+TXT_EDIT_TITLE, TXT_EDIT_CHANGED = 754, 755
+TXT_EDIT_BUTTON0 = 756          # 756..760
+TXT_EDIT_FULL = 761
+TXT_CONF_TUNE_TITLE, TXT_CONF_TUNE_INFO = 762, 763
+TXT_EDIT_CAPTION0 = 764         # 764, 765
 ACH_PRESETS_SCALE = 0.55        # (the others 0.6): 14 names take three lines
 CONF_Y_RESET_INFO = 184         # the line of what a reset clears, above the buttons at CONF_Y_OWN
 CH_X_BOTTOM = (-150.0, 150.0)                 # Speichern, Weiter
@@ -1065,6 +1107,62 @@ DBG_MARK = UPD_MARK + 4
 DBG_MAGIC = 0x48474244          # "DBGH"
 assert DBG_MARK + 4 <= TUNE_VALUES - 0x80
 PRESETS_ALL = len(TUNE_PRESETS) + OWN_SLOTS    # numbers of the "Vorlage" row: built-in, then own slots
+# The tuning page since 1.13 (user 2026-12-05: "1 just for selection and seeing the values and
+# another where the selected value of the 1st page can be modified, saved as Eigene Vorlage"):
+# every preset at once, in four columns by kind, the classes last ("the classes 50-250cc only
+# exist that they can be modified, so they should be last"). Items 0..PICK_N-1 are the entries,
+# one button each; an empty own slot, and "Geändert" while the values equal a preset, are empty
+# labels instead (the own column closes up). Then "Bearbeiten", "Weiter", "Zurück" in one row,
+# the column headings, the values of the entry
+# under the cursor, its "Am Limit" line, the title. The cursor shows an entry's values, Enter
+# loads it (as the saved challenges: "otherwise I could not reach the Bearbeiten button").
+PICK_CHANGED = 0xFF             # the entry "Geändert": the values equal no preset
+PICK_LAST_ITEM = 0xFE           # in pick_nav: the entry selected last (PICK_LAST)
+_PRESET_NO = {name: n for n, (name, _) in enumerate(TUNE_PRESETS)}
+PICK_COLUMNS = (                # heading, entries
+    ("own", tuple(range(len(TUNE_PRESETS), PRESETS_ALL)) + (PICK_CHANGED,)),
+    ("fast", tuple(_PRESET_NO[n] for n in ("Rakete", "Formel 1", "Federleicht", "Mondrakete", "Wahnsinn", "Hetzjagd"))),
+    ("feel", tuple(_PRESET_NO[n] for n in ("Rallye", "Glatteis", "Bremsversagen", "Schwergewicht", "Federgewicht",
+                                           "Schnecke", "Mondfahrt", "Jupiter"))),
+    ("classes", tuple(range(TUNE_PRESET_DEFAULT + 1))),
+)
+PICK_X = (-300.0, -100.0, 100.0, 300.0)         # the columns' middles, from the middle of the page
+PICK_Y_HEAD, PICK_Y0, PICK_Y_STEP = 116, 142, 24   # (the logo reaches down to about y 110 on the right)
+PICK_Y_VALUES, PICK_Y_LIMIT, PICK_Y_BUTTONS = 372, 456, 525
+PICK_X_BUTTONS = (-240.0, 0.0, 240.0)           # Bearbeiten, Weiter, Zurück
+PICK_ENTRIES = tuple((p, c, PICK_Y0 + PICK_Y_STEP * r) for c, (_, col) in enumerate(PICK_COLUMNS)
+                     for r, p in enumerate(col))
+PICK_N = len(PICK_ENTRIES)
+PICK_ITEM_EDIT, PICK_ITEM_NEXT, PICK_ITEM_BACK = PICK_N, PICK_N + 1, PICK_N + 2
+PICK_ITEM_HEADS = PICK_N + 3    # the four headings
+PICK_ITEM_VALUES = PICK_ITEM_HEADS + len(PICK_COLUMNS)
+PICK_ITEM_LIMIT = PICK_ITEM_VALUES + 1
+PICK_NAV_N = PICK_N + 3         # pick_nav: one byte per item and way (up, down, left, right)
+assert sorted(p for p, _, _ in PICK_ENTRIES) == list(range(PRESETS_ALL)) + [PICK_CHANGED]
+assert all(p == len(TUNE_PRESETS) + k for k, (p, c, _) in enumerate(PICK_ENTRIES[:OWN_SLOTS]))   # slots 0..7 = items 0..7
+
+
+def pick_nav():
+    """Where up, down, left and right lead from each item of the tuning page (a byte each, four
+    rows of PICK_NAV_N). In a column up and down step through its entries (down from the last
+    to "Bearbeiten" or "Weiter", up from the first to "Zurück"); left and right go to the entry
+    of the next column nearest in height, round. The buttons: left / right along the row, up and
+    down back to the entry selected last. The game skips what is hidden (pick_target)."""
+    cols = [[k for k, (_, c, _) in enumerate(PICK_ENTRIES) if c == col] for col in range(len(PICK_COLUMNS))]
+    nav = [[0] * PICK_NAV_N for _ in range(4)]
+    for col, items in enumerate(cols):
+        for r, k in enumerate(items):
+            nav[0][k] = items[r - 1] if r else PICK_ITEM_BACK
+            nav[1][k] = items[r + 1] if r + 1 < len(items) else (PICK_ITEM_EDIT if col < 2 else PICK_ITEM_NEXT)
+            for way, step in ((2, -1), (3, 1)):
+                other = cols[(col + step) % len(cols)]
+                nav[way][k] = min(other, key=lambda j: (abs(PICK_ENTRIES[j][2] - PICK_ENTRIES[k][2]), j))
+    row = (PICK_ITEM_EDIT, PICK_ITEM_NEXT, PICK_ITEM_BACK)
+    for n, k in enumerate(row):
+        nav[0][k] = nav[1][k] = PICK_LAST_ITEM
+        nav[2][k] = row[n - 1]
+        nav[3][k] = row[(n + 1) % len(row)]
+    return bytes(b for way in nav for b in way)
 # Stats and achievements (patch 1.12, user 2026-11-30). The numbers live in a highscore entry that
 # the game never reaches (50 cc, track 9; the patch's other entries are tracks 60..64), with the
 # marker STATS_MAGIC: ST_FIELDS, dwords (f: floats). Achievements are bits of "ach"; an earned
@@ -1271,6 +1369,8 @@ NAV_NOT_PAGES = (0x0A, 0x0B, 0x13)   # no left / right on buttons: the pause pag
 CLK = 0x008850A4
 CLK_N, CLK_BASE, CLK_PEND, CLK_OWN = CLK, CLK + 4, CLK + 8, CLK + 0x0C
 CLK_NOT_PAGES = NAV_NOT_PAGES + (0x1B,)
+PICK_LAST = CLK + 0x10          # the tuning page: the entry selected last (up / down from the buttons)
+assert PICK_LAST + 4 <= CH_DATA
 STR_MENU_CLICK = 0x00595614     # "MENU_click": the game's sound of a button
 SND_HOOK, SND_ORIG, SND_BACK = 0x00488CB8, "55 8B 6C 24 50", 0x00488CBD   # in SoundManager::Find: push ebp ; mov ebp,[esp+50h] (the name)
 PU_TAB, PU_N, PU_SIZE = HT + 0x40, 12, 0x20
@@ -1758,6 +1858,12 @@ TEXTS = {
         "kart": "Kart", "world": "Welt", "reset": "Zurücksetzen", "preset": "Vorlage",
         "presets": tuple(name for name, _ in TUNE_PRESETS),
         "unsaved": "Ungespeichert", "own_default": "Eigene", "own": "Eigene Vorlagen",
+        "pick_heads": ("Eigene", "Schnell", "Anders fahren", "Klassen"),
+        "pick_changed": "Geändert", "edit": "Bearbeiten",
+        "edit_title": "Bearbeiten: %s", "edit_changed": " (geändert)",
+        "edit_buttons": ("Speichern", "Umbenennen", "Löschen", "Zurücksetzen", "Zurück"),
+        "edit_full": "Alle 8 Plätze sind belegt: lösche zuerst eine Eigene Vorlage.",
+        "conf_tune": "Werte zurücksetzen?", "conf_tune_info": "Alle Werte gehen zurück auf %s.",
         "slot": "Platz", "empty": "(leer)", "load": "Laden", "save": "Speichern",
         "rename": "Umbenennen", "delete": "Löschen", "rename_title": "Vorlage umbenennen",
         "rename_prompt": "Neuer Name für Platz %d:<br>(leer lassen für den Standardnamen)",
@@ -1887,6 +1993,12 @@ TEXTS = {
                     "Feather Light", "Hot Pursuit", "Snail", "Madness", "Moon Ride", "Moon Rocket",
                     "Jupiter"),
         "unsaved": "Unsaved", "own_default": "Custom", "own": "Own presets",
+        "pick_heads": ("Own", "Fast", "Different", "Classes"),
+        "pick_changed": "Changed", "edit": "Edit",
+        "edit_title": "Edit: %s", "edit_changed": " (changed)",
+        "edit_buttons": ("Save", "Rename", "Delete", "Reset", "Back"),
+        "edit_full": "All 8 slots are taken: delete an own preset first.",
+        "conf_tune": "Reset the values?", "conf_tune_info": "All values go back to %s.",
         "slot": "Slot", "empty": "(empty)", "load": "Load", "save": "Save",
         "rename": "Rename", "delete": "Delete", "rename_title": "Rename preset",
         "rename_prompt": "New name for slot %d:<br>(leave empty for the default name)",
@@ -2046,6 +2158,20 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (248, t["reset"]), (249, t["preset"] + ": %s"),
     ] + [(preset_text_id(n), name) for n, name in enumerate(t["presets"])] + [
         (TXT_TUNE_OWN, t["unsaved"]),
+        (TXT_PICK, "<scale 0.6><marker> %s <marker></scale>"),
+        (TXT_PICK_ON, "<scale 0.6><color 120 230 120 255><marker> %s <marker></color></scale>"),
+        (TXT_PICK_NONE, "<scale 0.6><color 150 150 150 255>%s</color></scale>" % t["empty"]),
+        (TXT_PICK_CHANGED, t["pick_changed"]), (TXT_PICK_EDIT, t["edit"]),
+    ] + [(TXT_PICK_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>")
+         for k, h in enumerate(t["pick_heads"])] + [
+        (TXT_EDIT_TITLE, title % t["edit_title"]),
+        (TXT_EDIT_CHANGED, "%s<scale 0.6>" + t["edit_changed"] + "</scale>"),
+        (TXT_EDIT_FULL, "<scale 0.6><color 255 140 90 255>%s</color></scale>" % t["edit_full"]),
+        (TXT_CONF_TUNE_TITLE, title % t["conf_tune"]),
+        (TXT_CONF_TUNE_INFO, "<scale 0.7>%s</scale>" % t["conf_tune_info"]),
+    ] + [(TXT_EDIT_BUTTON0 + k, "<scale %g><marker> %s <marker></scale>" % (EDIT_SCALE, b)) for k, b in enumerate(t["edit_buttons"])] + [
+        (TXT_EDIT_CAPTION0, "<scale 0.65>" + TXT_GROUP % t["kart"] + "</scale>"),
+        (TXT_EDIT_CAPTION0 + 1, "<scale 0.65>" + TXT_GROUP % t["world"] + "</scale>"),
         (TXT_OWN_DEFAULT, t["own_default"] + " %d"),
         (266, title % t["own"]), (267, t["own"]),
         (268, t["slot"] + " %d: %s"),
@@ -5285,42 +5411,166 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("je", "mode_build")
     a.raw("83 F8 %02X" % PAGE_CHAMP, "cmp         eax,%s" % _imm(PAGE_CHAMP))
     a.jcc_near("je", "champ_build")
-    a.raw("83 F8 %02X" % PAGE_OWN, "cmp         eax,%s" % _imm(PAGE_OWN))
-    a.jcc_near("je", "own_build")
     for page, _, _ in SUB_PAGES:
         a.raw("83 F8 %02X" % page, "cmp         eax,%s" % _imm(page))
         a.jcc_near("je", "sub_build")
     a.raw("83 F8 %02X" % PAGE_TUNING, "cmp         eax,%s" % _imm(PAGE_TUNING))
     a.jcc_near("jne", PAGE_BUILD_LAST)
-    # the tuning page: item 0 "Vorlage" (arrows), then the buttons
+    # The tuning page (1.13): the entries of PICK_ENTRIES (a name each, the one the values equal in
+    # green; an empty own slot, and "Geändert" while the values equal a preset, are empty labels and
+    # the own column closes up), the buttons, the headings, the values of the entry under the cursor
+    # and its "Am Limit" line (empty here: pick_details fills them in), the title.
+    # Frame: +0 the name (20h), +20h the text (80h), then the dwords below.
+    PB_M, PB_CNT, PB_ITEM, PB_P = 0xA0, 0xA4, 0xA8, 0xAC      # tune_match; own entries shown; item; its preset
+    PB = 0xB0
+
+    def esp_rm(reg, off):                 # ModRM, SIB and disp32 of [esp+off]
+        return "%02X 24 %s" % (0x84 | reg << 3, _le(off))
+
+    pick_tab = tdisp("pick_tab")
     a.raw("60", "pushad")
     a.raw("8B F1", "mov         esi,ecx")
     a.call("tune_base")
     a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
     a.call(ITEMS_CLEAR)
     a.call("tune_defaults")
-    a.raw("83 EC 40", "sub         esp,40h")
+    t_mov("ebx", GP_POINTER)
+    a.raw("81 EC " + _le(PB), "sub         esp,%s" % _imm(PB))
+    a.call("tune_match")
+    a.raw("89 " + esp_rm(0, PB_M), "mov         dword ptr [esp+%08Xh],eax" % PB_M)
     a.raw("33 C0", "xor         eax,eax")
+    a.raw("89 " + esp_rm(0, PB_CNT), "mov         dword ptr [esp+%08Xh],eax" % PB_CNT)
+    a.raw("89 " + esp_rm(0, PB_ITEM), "mov         dword ptr [esp+%08Xh],eax" % PB_ITEM)
+    a.label("pick_build_entry")
+    a.raw("8B " + esp_rm(1, PB_ITEM), "mov         ecx,dword ptr [esp+%08Xh]" % PB_ITEM)
+    a.raw("0F B6 84 8D " + _le(pick_tab), "movzx       eax,byte ptr [ebp+ecx*4+%08Xh]" % pick_tab)
+    a.raw("89 " + esp_rm(0, PB_P), "mov         dword ptr [esp+%08Xh],eax" % PB_P)
+    a.raw("3D " + _le(PICK_CHANGED), "cmp         eax,%s" % _imm(PICK_CHANGED))
+    a.jcc_short("jne", "pick_build_preset")
+    a.raw("83 " + esp_rm(7, PB_M) + " FF", "cmp         dword ptr [esp+%08Xh],0FFFFFFFFh" % PB_M)
+    a.jcc_near("jne", "pick_build_hidden")                # "Geändert" only while no preset matches
+    a.raw("68 " + _le(TXT_PICK_CHANGED), "push        %s" % _imm(TXT_PICK_CHANGED))
+    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 08", "add         esp,8")
+    a.jmp_short("pick_build_on")
+    a.label("pick_build_preset")
+    a.call("tune_preset_ptr")
+    a.jcc_near("je", "pick_build_hidden")                 # an empty own slot
+    a.raw("8B " + esp_rm(0, PB_P), "mov         eax,dword ptr [esp+%08Xh]" % PB_P)
     a.raw("8B D4", "mov         edx,esp")
-    a.call("tune_text")
-    arrow_row("68 " + _le(TUNE_Y_PRESET), "push        %s" % _imm(TUNE_Y_PRESET))
-    buttons = (TXT_KART_BUTTON, TXT_WORLD_BUTTON, TXT_TUNE_RESET, TXT_OWN_BUTTON, TXT_NEXT, TXT_BACK)
-    assert len(buttons) == len(TUNE_Y_BUTTONS) == TUNE_ITEM_BACK
-    for text_id, y in zip(buttons, TUNE_Y_BUTTONS):   # items 1..6
+    a.call("tune_preset_name")
+    a.raw("B9 " + _le(TXT_PICK), "mov         ecx,%s" % _imm(TXT_PICK))
+    a.raw("8B " + esp_rm(0, PB_P), "mov         eax,dword ptr [esp+%08Xh]" % PB_P)
+    a.raw("3B " + esp_rm(0, PB_M), "cmp         eax,dword ptr [esp+%08Xh]" % PB_M)
+    a.jcc_short("jne", "pick_build_text")
+    a.label("pick_build_on")                              # the values equal this one: green
+    a.raw("B9 " + _le(TXT_PICK_ON), "mov         ecx,%s" % _imm(TXT_PICK_ON))
+    a.label("pick_build_text")
+    a.raw("8B C4", "mov         eax,esp")
+    a.raw("50", "push        eax")
+    a.raw("51", "push        ecx")
+    a.raw("8D 44 24 28", "lea         eax,[esp+28h]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("8B " + esp_rm(1, PB_ITEM), "mov         ecx,dword ptr [esp+%08Xh]" % PB_ITEM)   # its y: from the table,
+    d = pick_tab + 2 & 0xFFFFFFFF
+    a.raw("0F B7 84 8D " + _le(d), "movzx       eax,word ptr [ebp+ecx*4+%08Xh]" % d)    # in the own column the next row
+    d = pick_tab + 1 & 0xFFFFFFFF
+    a.raw("80 BC 8D %s 00" % _le(d), "cmp         byte ptr [ebp+ecx*4+%08Xh],0" % d)
+    a.jcc_short("jne", "pick_build_y")
+    a.raw("8B " + esp_rm(0, PB_CNT), "mov         eax,dword ptr [esp+%08Xh]" % PB_CNT)
+    a.raw("6B C0 %02X" % PICK_Y_STEP, "imul        eax,eax,%s" % _imm(PICK_Y_STEP))
+    a.raw("05 " + _le(PICK_Y0), "add         eax,%s" % _imm(PICK_Y0))
+    a.raw("FF " + esp_rm(0, PB_CNT), "inc         dword ptr [esp+%08Xh]" % PB_CNT)
+    a.label("pick_build_y")
+    a.raw("50", "push        eax")
+    a.raw("8D 44 24 24", "lea         eax,[esp+24h]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_BUTTON)
+    a.jmp_short("pick_build_x")
+    a.label("pick_build_hidden")                          # an empty label (not selectable)
+    a.raw("6A 00", "push        0")
+    a.raw("6A 00", "push        0")
+    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_LABEL)
+    a.raw("59", "pop         ecx")
+    a.label("pick_build_x")
+    a.raw("8B " + esp_rm(1, PB_ITEM), "mov         ecx,dword ptr [esp+%08Xh]" % PB_ITEM)
+    a.raw("0F B6 8C 8D " + _le(d), "movzx       ecx,byte ptr [ebp+ecx*4+%08Xh]" % d)
+    dx = tdisp("pick_x")
+    a.raw("8B 84 8D " + _le(dx), "mov         eax,dword ptr [ebp+ecx*4+%08Xh]" % dx)
+    a.call("st_last_x")
+    a.raw("FF " + esp_rm(0, PB_ITEM), "inc         dword ptr [esp+%08Xh]" % PB_ITEM)
+    a.raw("83 " + esp_rm(7, PB_ITEM) + " %02X" % PICK_N, "cmp         dword ptr [esp+%08Xh],%s" % (PB_ITEM, _imm(PICK_N)))
+    a.jcc_near("jb", "pick_build_entry")
+    a.raw("83 " + esp_rm(7, PB_CNT) + " 00", "cmp         dword ptr [esp+%08Xh],0" % PB_CNT)
+    a.jcc_short("jne", "pick_build_buttons")
+    a.raw("68 " + _le(TXT_PICK_NONE), "push        %s" % _imm(TXT_PICK_NONE))   # no own preset: "(leer)" in its place
+    a.raw("8D 44 24 24", "lea         eax,[esp+24h]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 08", "add         esp,8")
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("8D 54 24 20", "lea         edx,[esp+20h]")
+    a.call("item_setstr")
+    a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
+    bits = struct.unpack("<I", struct.pack("<f", PICK_Y0))[0]
+    a.raw("C7 40 28 " + _le(bits), "mov         dword ptr [eax+28h],%s" % _imm(bits))
+    a.label("pick_build_buttons")
+    for text_id, x in zip((TXT_PICK_EDIT, TXT_NEXT, TXT_BACK), PICK_X_BUTTONS):
         a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
-        a.raw("BA " + _le(y), "mov         edx,%s" % _imm(y))
+        a.raw("BA " + _le(PICK_Y_BUTTONS), "mov         edx,%s" % _imm(PICK_Y_BUTTONS))
         a.call("tune_button")
-    y = TUNE_Y_LIMIT["tuning"]
-    assert TUNE_LIMIT_ITEM["tuning"] == TUNE_ITEM_BACK + 1 and TUNE_ITEM_GROUPS == TUNE_ITEM_BACK + 2
-    limit_label("68 " + _le(y), "push        %s" % _imm(y),
-               "B8 " + _le(PAGE_TUNING), "mov         eax,%s" % _imm(PAGE_TUNING))   # item 7
-    for k, y in enumerate(TUNE_Y_GROUPS):                       # items 8..9: under "Kart", "Welt"
-        limit_label("68 " + _le(y), "push        %s" % _imm(y),
-                   "B8 " + _le(k), "mov         eax,%s" % _imm(k), "group_text")
+        bits = struct.unpack("<I", struct.pack("<f", x))[0]
+        a.raw("B8 " + _le(bits), "mov         eax,%s" % _imm(bits))
+        a.call("st_last_x")
+    heads = [(PICK_Y_HEAD, x) for x in PICK_X]
+    assert PICK_ITEM_VALUES == PICK_ITEM_HEADS + len(heads)
+    for k, (y, x) in enumerate(heads):
+        a.raw("83 EC 1C", "sub         esp,1Ch")
+        get_text("68 " + _le(TXT_PICK_HEAD0 + k), "push        %s" % _imm(TXT_PICK_HEAD0 + k))
+        a.raw("68 " + _le(y), "push        %s" % _imm(y))
+        a.raw("50", "push        eax")
+        a.raw("8B CE", "mov         ecx,esi")
+        a.call(ADD_LABEL)
+        a.raw("8B CC", "mov         ecx,esp")
+        a.call(STR_DTOR)
+        a.raw("83 C4 1C", "add         esp,1Ch")
+        bits = struct.unpack("<I", struct.pack("<f", x))[0]
+        a.raw("B8 " + _le(bits), "mov         eax,%s" % _imm(bits))
+        a.call("st_last_x")
+    for y in (PICK_Y_VALUES, PICK_Y_LIMIT):               # the entry's values and "Am Limit" line
+        a.raw("6A 00", "push        0")
+        a.raw("68 " + _le(y), "push        %s" % _imm(y))
+        a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+        a.raw("50", "push        eax")
+        a.raw("8B CE", "mov         ecx,esi")
+        a.call(ADD_LABEL)
+        a.raw("59", "pop         ecx")
     a.raw("B8 " + _le(TXT_TUNE_TITLE), "mov         eax,%s" % _imm(TXT_TUNE_TITLE))
     a.call("tune_title")
-    a.raw("C7 86 48 01 00 00 %s" % _le(TUNE_ITEM_NEXT),
-          "mov         dword ptr [esi+00000148h],%s" % _imm(TUNE_ITEM_NEXT))   # "Weiter" is selected
+    # the cursor on the entry the values equal ("Geändert" if none: its byte is the low byte of -1)
+    a.raw("8B " + esp_rm(0, PB_M), "mov         eax,dword ptr [esp+%08Xh]" % PB_M)
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("pick_build_find")
+    a.raw("0F B6 94 8D " + _le(pick_tab), "movzx       edx,byte ptr [ebp+ecx*4+%08Xh]" % pick_tab)
+    a.raw("38 C2", "cmp         dl,al")
+    a.jcc_short("je", "pick_build_found")
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 %02X" % PICK_N, "cmp         ecx,%s" % _imm(PICK_N))
+    a.jcc_short("jb", "pick_build_find")
+    a.raw("B9 " + _le(PICK_ITEM_NEXT), "mov         ecx,%s" % _imm(PICK_ITEM_NEXT))
+    a.label("pick_build_found")
+    a.raw("89 8E 48 01 00 00", "mov         dword ptr [esi+00000148h],ecx")
+    t_mem("89", 1, PICK_LAST, "mov         dword ptr %s,ecx")
+    a.raw("83 8B %s FF" % _le(INFO_SHOWN), "or          dword ptr [ebx+%08Xh],0FFFFFFFFh" % INFO_SHOWN)
+    a.raw("81 C4 " + _le(PB), "add         esp,%s" % _imm(PB))
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
 
@@ -5521,9 +5771,11 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("tune_cut_value_done")
     a.raw("C3", "ret")
 
-    # The pages "Kart", "Welt" and "Gegner": one arrow item per row (its value, right of the middle),
-    # then "Zurück", the "Am Limit" line, the explanation of the selected row, one label per row
-    # (its name, right-aligned up to the middle) and the title. eax = the page.
+    # The edit page (1Fh, "Kart": the eight values since 1.13) and the page "Gegner": one arrow item
+    # per row (its value, right of the middle), then the buttons (the edit page: Speichern,
+    # Umbenennen, Löschen, Zurücksetzen, Zurück in one row; "Gegner": Zurück), the "Am Limit" line,
+    # the explanation of the selected row, one label per row (its name, right-aligned up to the
+    # middle), on the edit page the captions "Kart" and "Welt", and the title. eax = the page.
     a.label("sub_build")
     a.raw("60", "pushad")
     a.raw("8B F1", "mov         esi,ecx")
@@ -5546,8 +5798,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("sub_rows")
     a.raw("8B C7", "mov         eax,edi")
     a.raw("2B C1", "sub         eax,ecx")
-    a.raw("6B C0 %02X" % TUNE_Y_STEP, "imul        eax,eax,%s" % _imm(TUNE_Y_STEP))
-    a.raw("05 " + _le(TUNE_Y0), "add         eax,%s" % _imm(TUNE_Y0))
+    a.call("sub_y")
     arrow_row("50", "push        eax")
     a.raw("B8 " + _le(X_VALUES), "mov         eax,%s" % _imm(X_VALUES))
     a.call("st_last_x")
@@ -5556,24 +5807,47 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("sub_rows")
     a.raw("3B FA", "cmp         edi,edx")
     a.jcc_short("jb", "sub_build_row")
+    a.raw("83 FB %02X" % PAGE_KART, "cmp         ebx,%s" % _imm(PAGE_KART))
+    a.jcc_near("jne", "sub_build_back")
+    a.call("edit_own")                            # the edit page's buttons: an own preset has five
+    a.raw("8B F8", "mov         edi,eax")
+    assert EDIT_ITEM_BACK - EDIT_ITEM_SAVE == len(EDIT_X_OWN) - 1
+    for k, (x_own, x_builtin) in enumerate(zip(EDIT_X_OWN, EDIT_X_BUILTIN)):
+        if EDIT_ITEM_SAVE + k in (EDIT_ITEM_RENAME, EDIT_ITEM_DELETE):
+            a.raw("85 FF", "test        edi,edi")
+            a.jcc_short("jns", "sub_build_btn%d" % k)
+            a.raw("6A 00", "push        0")       # a built-in preset: an empty label in its place
+            a.raw("6A 00", "push        0")
+            a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+            a.raw("50", "push        eax")
+            a.raw("8B CE", "mov         ecx,esi")
+            a.call(ADD_LABEL)
+            a.raw("59", "pop         ecx")
+            a.jmp_short("sub_build_btn%d_done" % k)
+            a.label("sub_build_btn%d" % k)
+        a.raw("B8 " + _le(TXT_EDIT_BUTTON0 + k), "mov         eax,%s" % _imm(TXT_EDIT_BUTTON0 + k))
+        a.raw("BA " + _le(EDIT_Y_BUTTONS), "mov         edx,%s" % _imm(EDIT_Y_BUTTONS))
+        a.call("tune_button")
+        bits_own, bits_builtin = (struct.unpack("<I", struct.pack("<f", x))[0] for x in (x_own, x_builtin))
+        a.raw("B8 " + _le(bits_own), "mov         eax,%s" % _imm(bits_own))
+        a.raw("85 FF", "test        edi,edi")
+        a.jcc_short("jns", "sub_build_btn%d_x" % k)
+        a.raw("B8 " + _le(bits_builtin), "mov         eax,%s" % _imm(bits_builtin))
+        a.label("sub_build_btn%d_x" % k)
+        a.call("st_last_x")
+        a.label("sub_build_btn%d_done" % k)
+    a.raw("BF " + _le(TUNE_Y_LIMIT["kart"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["kart"]))   # (the text routine clobbers eax)
+    a.jmp_short("sub_build_limit")
+    a.label("sub_build_back")
     a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
     a.raw("BA " + _le(TUNE_Y_BACK), "mov         edx,%s" % _imm(TUNE_Y_BACK))
     a.call("tune_button")
-    a.raw("BF " + _le(TUNE_Y_LIMIT["kart"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["kart"]))   # (the text routine clobbers eax)
-    a.raw("83 FB %02X" % PAGE_KART, "cmp         ebx,%s" % _imm(PAGE_KART))
-    a.jcc_short("je", "sub_build_limit")
-    a.raw("BF " + _le(TUNE_Y_LIMIT["world"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["world"]))
-    a.raw("83 FB %02X" % PAGE_WORLD, "cmp         ebx,%s" % _imm(PAGE_WORLD))
-    a.jcc_short("je", "sub_build_limit")
     a.raw("BF " + _le(TUNE_Y_LIMIT["opp"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["opp"]))
     a.label("sub_build_limit")
-    limit_label("57", "push        edi", "8B C3", "mov         eax,ebx")   # behind "Zurück"
+    limit_label("57", "push        edi", "8B C3", "mov         eax,ebx")   # behind the buttons
     # the explanation of the selected row: empty here, page_update fills it in
     a.raw("BF " + _le(TUNE_Y_INFO["kart"]), "mov         edi,%s" % _imm(TUNE_Y_INFO["kart"]))
     a.raw("83 FB %02X" % PAGE_KART, "cmp         ebx,%s" % _imm(PAGE_KART))
-    a.jcc_short("je", "sub_build_info")
-    a.raw("BF " + _le(TUNE_Y_INFO["world"]), "mov         edi,%s" % _imm(TUNE_Y_INFO["world"]))
-    a.raw("83 FB %02X" % PAGE_WORLD, "cmp         ebx,%s" % _imm(PAGE_WORLD))
     a.jcc_short("je", "sub_build_info")
     a.raw("BF " + _le(TUNE_Y_INFO["opp"]), "mov         edi,%s" % _imm(TUNE_Y_INFO["opp"]))
     a.label("sub_build_info")
@@ -5592,8 +5866,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("sub_build_name")
     a.raw("6A 00", "push        0")
     a.raw("50", "push        eax")
-    a.raw("6B C0 %02X" % TUNE_Y_STEP, "imul        eax,eax,%s" % _imm(TUNE_Y_STEP))
-    a.raw("05 " + _le(TUNE_Y0), "add         eax,%s" % _imm(TUNE_Y0))
+    a.call("sub_y")
     a.raw("50", "push        eax")
     a.raw("8D 44 24 08", "lea         eax,[esp+8]")
     a.raw("50", "push        eax")
@@ -5611,59 +5884,119 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_short("jb", "sub_build_name")
     t_mov("eax", GP_POINTER)
     a.raw("83 88 %s FF" % _le(INFO_SHOWN), "or          dword ptr [eax+%08Xh],0FFFFFFFFh" % INFO_SHOWN)
-    a.raw("B8 " + _le(TXT_KART_TITLE), "mov         eax,%s" % _imm(TXT_KART_TITLE))
     a.raw("83 FB %02X" % PAGE_KART, "cmp         ebx,%s" % _imm(PAGE_KART))
-    a.jcc_short("je", "sub_build_title")
-    a.raw("B8 " + _le(TXT_WORLD_TITLE), "mov         eax,%s" % _imm(TXT_WORLD_TITLE))
-    a.raw("83 FB %02X" % PAGE_WORLD, "cmp         ebx,%s" % _imm(PAGE_WORLD))
-    a.jcc_short("je", "sub_build_title")
+    a.jcc_near("jne", "sub_build_opp_title")
+    for k, n in enumerate((0, ROW_GRAVITY - 1)):          # the captions "Kart", "Welt" beside their first rows
+        a.raw("83 EC 1C", "sub         esp,1Ch")
+        get_text("68 " + _le(TXT_EDIT_CAPTION0 + k), "push        %s" % _imm(TXT_EDIT_CAPTION0 + k))
+        y = EDIT_Y0 + EDIT_Y_STEP * n + (EDIT_Y_GAP if n == ROW_GRAVITY - 1 else 0) + 6
+        a.raw("68 " + _le(y), "push        %s" % _imm(y))
+        a.raw("50", "push        eax")
+        a.raw("8B CE", "mov         ecx,esi")
+        a.call(ADD_LABEL)
+        a.raw("8B CC", "mov         ecx,esp")
+        a.call(STR_DTOR)
+        a.raw("83 C4 1C", "add         esp,1Ch")
+        bits = struct.unpack("<I", struct.pack("<f", EDIT_X_CAPTION))[0]
+        a.raw("B8 " + _le(bits), "mov         eax,%s" % _imm(bits))
+        a.call("st_last_x")
+    a.raw("81 EC 00 01 00 00", "sub         esp,100h")      # the title: "Bearbeiten: <preset>"
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("edit_title_text")
+    a.raw("8B C4", "mov         eax,esp")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(SET_TITLE)
+    a.raw("81 C4 00 01 00 00", "add         esp,100h")
+    a.jmp_short("sub_build_done")
+    a.label("sub_build_opp_title")
     a.raw("B8 " + _le(TXT_OPP_TITLE), "mov         eax,%s" % _imm(TXT_OPP_TITLE))
-    a.label("sub_build_title")
     a.call("tune_title")
+    a.label("sub_build_done")
     a.raw("C7 86 48 01 00 00 00 00 00 00", "mov         dword ptr [esi+00000148h],0")
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
 
-    # The page of own presets: item 0 the slot (arrows), 1 its values (a label), 2 "Laden",
-    # 3 "Speichern", 4 "Umbenennen", 5 "Löschen", 6 "Zurück", 7 the title.
-    a.label("own_build")
-    a.raw("60", "pushad")
-    a.raw("8B F1", "mov         esi,ecx")
-    a.call("tune_base")
-    a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
-    a.call(ITEMS_CLEAR)
-    a.call("tune_defaults")
-    a.raw("81 EC " + _le(OWN_VALUES_BUF), "sub         esp,%s" % _imm(OWN_VALUES_BUF))
-    a.raw("33 C0", "xor         eax,eax")
+    # The y of row n of page ebx (the edit page a little closer, with a gap before "Schwerkraft").
+    # Returns eax. Keeps the other registers.
+    a.label("sub_y")
+    a.raw("83 FB %02X" % PAGE_KART, "cmp         ebx,%s" % _imm(PAGE_KART))
+    a.jcc_short("je", "sub_y_edit")
+    a.raw("6B C0 %02X" % TUNE_Y_STEP, "imul        eax,eax,%s" % _imm(TUNE_Y_STEP))
+    a.raw("05 " + _le(TUNE_Y0), "add         eax,%s" % _imm(TUNE_Y0))
+    a.raw("C3", "ret")
+    a.label("sub_y_edit")
+    a.raw("83 F8 %02X" % (ROW_GRAVITY - 1), "cmp         eax,%s" % _imm(ROW_GRAVITY - 1))
+    a.jcc_short("jb", "sub_y_kart")
+    a.raw("6B C0 %02X" % EDIT_Y_STEP, "imul        eax,eax,%s" % _imm(EDIT_Y_STEP))
+    a.raw("05 " + _le(EDIT_Y0 + EDIT_Y_GAP), "add         eax,%s" % _imm(EDIT_Y0 + EDIT_Y_GAP))
+    a.raw("C3", "ret")
+    a.label("sub_y_kart")
+    a.raw("6B C0 %02X" % EDIT_Y_STEP, "imul        eax,eax,%s" % _imm(EDIT_Y_STEP))
+    a.raw("05 " + _le(EDIT_Y0), "add         eax,%s" % _imm(EDIT_Y0))
+    a.raw("C3", "ret")
+
+    # Do the values come from an own preset (TUNE_LAST a filled slot)? Returns eax = the slot, or
+    # -1, and the flags of test eax,eax. ebp = tune_T. Clobbers ecx.
+    a.label("edit_own")
+    a.raw("53", "push        ebx")
+    t_mov("ebx", GP_POINTER)
+    a.raw("8B 83 " + _le(TUNE_LAST), "mov         eax,dword ptr [ebx+%08Xh]" % TUNE_LAST)
+    a.raw("83 E8 %02X" % len(TUNE_PRESETS), "sub         eax,%s" % _imm(len(TUNE_PRESETS)))
+    a.raw("83 F8 %02X" % OWN_SLOTS, "cmp         eax,%s" % _imm(OWN_SLOTS))
+    a.jcc_short("jae", "edit_own_none")
+    a.raw("8B C8", "mov         ecx,eax")
+    a.raw("C1 E1 05", "shl         ecx,5")
+    a.raw("66 83 BC 0B %s 00" % _le(OWN_BASE + OWN_FILLED), "cmp         word ptr [ebx+ecx+%08Xh],0" % (OWN_BASE + OWN_FILLED))
+    a.jcc_short("jne", "edit_own_done")
+    a.label("edit_own_none")
+    a.raw("83 C8 FF", "or          eax,0FFFFFFFFh")
+    a.label("edit_own_done")
+    a.raw("5B", "pop         ebx")
+    a.raw("85 C0", "test        eax,eax")
+    a.raw("C3", "ret")
+
+    # The edit page's title: "Bearbeiten: <the preset the values equal>", or the one they came from
+    # with "(geändert)". edx = buffer (100h bytes), ebp = tune_T. Clobbers eax, ecx, edx.
+    a.label("edit_title_text")
+    a.raw("53", "push        ebx")
+    a.raw("57", "push        edi")
+    a.raw("8B FA", "mov         edi,edx")
+    t_mov("ebx", GP_POINTER)
+    a.raw("83 EC 60", "sub         esp,60h")      # +0 the name (20h), +20h with "(geändert)" (40h)
+    a.call("tune_match")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("js", "edit_title_changed")
     a.raw("8B D4", "mov         edx,esp")
-    a.call("own_text")
-    a.raw("68 " + _le(OWN_Y_SLOT), "push        %s" % _imm(OWN_Y_SLOT))
-    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(ADD_BUTTON)
-    a.raw("C7 00 03 00 00 00", "mov         dword ptr [eax],3")
-    a.raw("B8 01 00 00 00", "mov         eax,1")
+    a.call("tune_preset_name")
+    a.raw("8B C4", "mov         eax,esp")
+    a.jmp_short("edit_title_print")
+    a.label("edit_title_changed")
+    a.raw("8B 83 " + _le(TUNE_LAST), "mov         eax,dword ptr [ebx+%08Xh]" % TUNE_LAST)
+    a.raw("83 F8 %02X" % PRESETS_ALL, "cmp         eax,%s" % _imm(PRESETS_ALL))
+    a.jcc_short("jb", "edit_title_base")
+    a.raw("B8 " + _le(TUNE_PRESET_DEFAULT), "mov         eax,%s" % _imm(TUNE_PRESET_DEFAULT))
+    a.label("edit_title_base")
     a.raw("8B D4", "mov         edx,esp")
-    a.call("own_text")
-    a.raw("68 " + _le(OWN_Y_VALUES), "push        %s" % _imm(OWN_Y_VALUES))
-    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.call("tune_preset_name")
+    a.raw("8B C4", "mov         eax,esp")
     a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(ADD_LABEL)
-    a.raw("81 C4 " + _le(OWN_VALUES_BUF), "add         esp,%s" % _imm(OWN_VALUES_BUF))
-    for k, y in enumerate(OWN_Y_BUTTONS):         # items 2..5
-        a.raw("B8 " + _le(TXT_OWN_LOAD + k), "mov         eax,%s" % _imm(TXT_OWN_LOAD + k))
-        a.raw("BA " + _le(y), "mov         edx,%s" % _imm(y))
-        a.call("tune_button")
-    a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))       # item 6
-    a.raw("BA " + _le(OWN_Y_BACK), "mov         edx,%s" % _imm(OWN_Y_BACK))
-    a.call("tune_button")
-    a.raw("B8 " + _le(TXT_OWN_TITLE), "mov         eax,%s" % _imm(TXT_OWN_TITLE))
-    a.call("tune_title")
-    a.raw("C7 86 48 01 00 00 00 00 00 00", "mov         dword ptr [esi+00000148h],0")
-    a.raw("61", "popad")
-    a.raw("C2 04 00", "ret         4")
+    a.raw("68 " + _le(TXT_EDIT_CHANGED), "push        %s" % _imm(TXT_EDIT_CHANGED))
+    a.raw("8D 44 24 28", "lea         eax,[esp+28h]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("8D 44 24 20", "lea         eax,[esp+20h]")
+    a.label("edit_title_print")
+    a.raw("50", "push        eax")
+    a.raw("68 " + _le(TXT_EDIT_TITLE), "push        %s" % _imm(TXT_EDIT_TITLE))
+    a.raw("57", "push        edi")
+    a.call("tune_printf")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("83 C4 60", "add         esp,60h")
+    a.raw("5F", "pop         edi")
+    a.raw("5B", "pop         ebx")
+    a.raw("C3", "ret")
 
     # The pause page, after the game built it (esi = menu): a line with the class and the 60 FPS
     # switch, in the tuning class with the preset the values match, and then the values. In a
@@ -7728,6 +8061,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
     a.call(ITEMS_CLEAR)
     t_mem("8B", 7, CONF_KIND, "mov         edi,dword ptr %s")
+    a.raw("83 FF %02X" % CONF_TUNE_RESET, "cmp         edi,%s" % _imm(CONF_TUNE_RESET))
+    a.jcc_near("je", "conf_build_tune")
     a.raw("83 FF %02X" % CONF_CHL, "cmp         edi,%s" % _imm(CONF_CHL))
     a.jcc_short("jne", "conf_build_own")
     for text_id, y in zip((TXT_CONF_DELETE, TXT_CONF_CANCEL), CONF_Y_CHL):
@@ -7762,7 +8097,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
         a.raw("8B CE", "mov         ecx,esi")
         a.call(ADD_LABEL)
     a.raw("81 C4 " + _le(OWN_VALUES_BUF), "add         esp,%s" % _imm(OWN_VALUES_BUF))
-    a.jmp_short("conf_build_title")
+    a.jmp("conf_build_title")
     a.label("conf_build_reset")                          # a reset (1.13): "Ja, zurücksetzen", "Abbrechen", what it clears
     for text_id, y in ((TXT_CONF_RESET, CONF_Y_OWN[0]), (TXT_CONF_CANCEL, CONF_Y_OWN[1])):
         a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
@@ -7779,6 +8114,36 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B CC", "mov         ecx,esp")
     a.call(STR_DTOR)
     a.raw("83 C4 1C", "add         esp,1Ch")
+    a.jmp("conf_build_title")
+    a.label("conf_build_tune")                           # Zurücksetzen on the edit page (1.13): the preset's name
+    for text_id, y in ((TXT_CONF_RESET, CONF_Y_OWN[0]), (TXT_CONF_CANCEL, CONF_Y_OWN[1])):
+        a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
+        a.raw("BA " + _le(y), "mov         edx,%s" % _imm(y))
+        a.call("tune_button")
+    a.raw("81 EC 00 01 00 00", "sub         esp,100h")       # +0 the name (40h), +40h the line
+    a.raw("8B 83 " + _le(TUNE_LAST), "mov         eax,dword ptr [ebx+%08Xh]" % TUNE_LAST)
+    a.raw("83 F8 %02X" % PRESETS_ALL, "cmp         eax,%s" % _imm(PRESETS_ALL))
+    a.jcc_short("jb", "conf_build_tune_name")
+    a.raw("B8 " + _le(TUNE_PRESET_DEFAULT), "mov         eax,%s" % _imm(TUNE_PRESET_DEFAULT))
+    a.label("conf_build_tune_name")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("tune_preset_name")
+    a.raw("8B C4", "mov         eax,esp")
+    a.raw("50", "push        eax")
+    a.raw("68 " + _le(TXT_CONF_TUNE_INFO), "push        %s" % _imm(TXT_CONF_TUNE_INFO))
+    a.raw("8D 44 24 48", "lea         eax,[esp+48h]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("68 " + _le(CONF_Y_RESET_INFO), "push        %s" % _imm(CONF_Y_RESET_INFO))
+    a.raw("8D 44 24 44", "lea         eax,[esp+44h]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_LABEL)
+    a.raw("81 C4 00 01 00 00", "add         esp,100h")
+    a.raw("B8 " + _le(TXT_CONF_TUNE_TITLE), "mov         eax,%s" % _imm(TXT_CONF_TUNE_TITLE))
+    a.call("tune_title")
+    a.jmp_short("conf_build_select")
     a.label("conf_build_title")
     t_mem("8B", 0, CONF_KIND, "mov         eax,dword ptr %s")
     a.raw("83 F8 %02X" % CONF_ST_RESET, "cmp         eax,%s" % _imm(CONF_ST_RESET))
@@ -7789,6 +8154,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("05 " + _le(TXT_CONF_RESET_TITLE0 - CONF_ST_RESET), "add         eax,%s" % _imm(TXT_CONF_RESET_TITLE0 - CONF_ST_RESET))
     a.label("conf_build_title_go")
     a.call("tune_title")
+    a.label("conf_build_select")
     ch_select(CONF_ITEM_NO)
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
@@ -7816,6 +8182,22 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("83 BE 48 01 00 00 %02X" % CONF_ITEM_YES, "cmp         dword ptr [esi+00000148h],%s" % _imm(CONF_ITEM_YES))
     a.jcc_near("jne", "conf_no")
     t_mem("8B", 0, CONF_KIND, "mov         eax,dword ptr %s")
+    a.raw("83 F8 %02X" % CONF_TUNE_RESET, "cmp         eax,%s" % _imm(CONF_TUNE_RESET))
+    a.jcc_short("jne", "conf_yes_nottune")
+    a.raw("8B 83 " + _le(TUNE_LAST), "mov         eax,dword ptr [ebx+%08Xh]" % TUNE_LAST)   # the preset's values
+    a.raw("83 F8 %02X" % PRESETS_ALL, "cmp         eax,%s" % _imm(PRESETS_ALL))
+    a.jcc_short("jae", "conf_tune_default")
+    a.call("tune_preset_ptr")
+    a.jcc_short("je", "conf_tune_default")
+    a.call("preset_load")
+    a.jmp_short("conf_tune_done")
+    a.label("conf_tune_default")                          # (no preset: the defaults, 250 cc)
+    a.raw("8B C3", "mov         eax,ebx")
+    a.call("tune_reset")
+    a.label("conf_tune_done")
+    a.call("play_toggle")
+    a.jmp("conf_no")
+    a.label("conf_yes_nottune")
     a.raw("83 F8 %02X" % CONF_CHL, "cmp         eax,%s" % _imm(CONF_CHL))
     a.jcc_near("je", "chl_delete_yes")
     a.raw("83 F8 %02X" % CONF_ST_RESET, "cmp         eax,%s" % _imm(CONF_ST_RESET))
@@ -7838,10 +8220,14 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8D BC 0B " + _le(OWN_BASE), "lea         edi,[ebx+ecx+%08Xh]" % OWN_BASE)   # the slot
     a.raw("83 F8 %02X" % CONF_OWN_SAVE, "cmp         eax,%s" % _imm(CONF_OWN_SAVE))
     a.jcc_short("je", "conf_save")
-    a.raw("33 C0", "xor         eax,eax")                                 # delete: as "Löschen"
+    a.raw("33 C0", "xor         eax,eax")                                 # delete: the slot goes,
     a.raw("B9 %s" % _le(OWN_SLOT // 4), "mov         ecx,%s" % _imm(OWN_SLOT // 4))
     a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
-    a.jmp_short("conf_own_done")
+    a.raw("C7 83 %s %s" % (_le(TUNE_LAST), _le(TUNE_PRESET_DEFAULT)),     # the values stay ("Geändert")
+          "mov         dword ptr [ebx+%08Xh],%s" % (TUNE_LAST, _imm(TUNE_PRESET_DEFAULT)))
+    a.call("play_toggle")
+    ch_page(PAGE_TUNING)
+    a.jmp("tune_out")
     a.label("conf_save")                                                  # overwrite: as "Speichern"
     a.raw("33 C9", "xor         ecx,ecx")
     a.label("conf_save_copy")
@@ -7873,13 +8259,17 @@ def build_payload(base, factors, pulls, known=None, version=None):
     ch_select(CHL_ITEM_DELETE)
     t_store(CHL_PREV, CHL_ITEM_DELETE)
     a.jmp("tune_out")
-    a.label("conf_no_own")
-    a.raw("BF 05 00 00 00", "mov         edi,5")                          # "Löschen"
+    a.label("conf_no_own")                                # the edit page, on the button that asked
+    a.raw("BF " + _le(EDIT_ITEM_DELETE), "mov         edi,%s" % _imm(EDIT_ITEM_DELETE))
     a.raw("83 F8 %02X" % CONF_OWN_SAVE, "cmp         eax,%s" % _imm(CONF_OWN_SAVE))
+    a.jcc_short("jne", "conf_no_reset")
+    a.raw("BF " + _le(EDIT_ITEM_SAVE), "mov         edi,%s" % _imm(EDIT_ITEM_SAVE))
+    a.label("conf_no_reset")
+    a.raw("83 F8 %02X" % CONF_TUNE_RESET, "cmp         eax,%s" % _imm(CONF_TUNE_RESET))
     a.jcc_short("jne", "conf_no_open")
-    a.raw("BF 03 00 00 00", "mov         edi,3")                          # "Speichern"
+    a.raw("BF " + _le(EDIT_ITEM_RESET), "mov         edi,%s" % _imm(EDIT_ITEM_RESET))
     a.label("conf_no_open")
-    ch_page(PAGE_OWN)
+    ch_page(PAGE_KART)
     a.raw("89 BE 48 01 00 00", "mov         dword ptr [esi+00000148h],edi")
     a.jmp("tune_out")
 
@@ -11218,7 +11608,7 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.label("tune_refresh_done")
     a.raw("B8 " + _le(TUNE_LIMIT_ITEM["tuning"]), "mov         eax,%s" % _imm(TUNE_LIMIT_ITEM["tuning"]))   # the "Am Limit" label
     a.raw("8B 8E 40 01 00 00", "mov         ecx,dword ptr [esi+00000140h]")
-    for name, page in (("kart", PAGE_KART), ("world", PAGE_WORLD), ("opp", PAGE_OPP)):
+    for name, page in (("kart", PAGE_KART), ("opp", PAGE_OPP)):
         a.raw("83 F9 %02X" % page, "cmp         ecx,%s" % _imm(page))
         a.jcc_short("jne", "tune_refresh_not_" + name)
         a.raw("B8 " + _le(TUNE_LIMIT_ITEM[name]), "mov         eax,%s" % _imm(TUNE_LIMIT_ITEM[name]))
@@ -11232,15 +11622,13 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B 84 24 00 01 00 00", "mov         eax,dword ptr [esp+00000100h]")
     a.raw("8B D4", "mov         edx,esp")
     a.call("item_setstr")
-    a.raw("83 BE 40 01 00 00 %02X" % PAGE_TUNING, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_TUNING))
+    a.raw("83 BE 40 01 00 00 %02X" % PAGE_KART, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_KART))
     a.jcc_short("jne", "tune_refresh_end")
-    for k in range(len(TUNE_Y_GROUPS)):          # the tuning page: the values under its two buttons
-        a.raw("B8 " + _le(k), "mov         eax,%s" % _imm(k))
-        a.raw("8B D4", "mov         edx,esp")
-        a.call("group_text")
-        a.raw("B8 " + _le(TUNE_ITEM_GROUPS + k), "mov         eax,%s" % _imm(TUNE_ITEM_GROUPS + k))
-        a.raw("8B D4", "mov         edx,esp")
-        a.call("item_setstr")
+    a.raw("8B D4", "mov         edx,esp")         # the edit page: its title ("(geändert)")
+    a.call("edit_title_text")
+    a.raw("B8 " + _le(EDIT_ITEM_TITLE), "mov         eax,%s" % _imm(EDIT_ITEM_TITLE))
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("item_setstr")
     a.label("tune_refresh_end")
     a.raw("81 C4 04 01 00 00", "add         esp,104h")
     a.raw("5F", "pop         edi")
@@ -11269,9 +11657,6 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("B8 " + _le(TUNE_LIMIT_ITEM["kart"] + 1), "mov         eax,%s" % _imm(TUNE_LIMIT_ITEM["kart"] + 1))
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_KART, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_KART))
     a.jcc_short("je", "tune_info_item")
-    a.raw("B8 " + _le(TUNE_LIMIT_ITEM["world"] + 1), "mov         eax,%s" % _imm(TUNE_LIMIT_ITEM["world"] + 1))
-    a.raw("83 BE 40 01 00 00 %02X" % PAGE_WORLD, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_WORLD))
-    a.jcc_short("je", "tune_info_item")
     a.raw("B8 " + _le(TUNE_LIMIT_ITEM["opp"] + 1), "mov         eax,%s" % _imm(TUNE_LIMIT_ITEM["opp"] + 1))
     a.label("tune_info_item")
     a.call("item_setstr")
@@ -11287,10 +11672,10 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("53", "push        ebx")
     a.raw("57", "push        edi")
     a.raw("8B 8E 40 01 00 00", "mov         ecx,dword ptr [esi+00000140h]")
-    for n, (name, page) in enumerate((("kart", PAGE_KART), ("world", PAGE_WORLD), ("opp", PAGE_OPP))):
+    for n, (name, page) in enumerate((("kart", PAGE_KART), ("opp", PAGE_OPP))):
         a.raw("BB " + _le(TUNE_LIMIT_ITEM[name] + 2), "mov         ebx,%s" % _imm(TUNE_LIMIT_ITEM[name] + 2))
         a.raw("83 F9 %02X" % page, "cmp         ecx,%s" % _imm(page))
-        a.jcc_short("je" if n < 2 else "jne", "tune_names_go" if n < 2 else "tune_names_done")
+        a.jcc_short("je" if n < 1 else "jne", "tune_names_go" if n < 1 else "tune_names_done")
     a.label("tune_names_go")
     a.raw("33 FF", "xor         edi,edi")
     a.label("tune_names_next")
@@ -11717,6 +12102,217 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")
 
+    # The tuning page's input (ecx = menu, [esp+4] = frame time). Up, down, left and right go where
+    # pick_nav says (the game's Navigate steps by item number and still serves the mouse); the
+    # entry under the cursor shows its values; Enter on an entry loads it and moves on to "Weiter".
+    a.label("pick_update")
+    a.raw("53", "push        ebx")
+    a.raw("56", "push        esi")
+    a.raw("57", "push        edi")
+    a.raw("55", "push        ebp")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    t_mov("ebx", GP_POINTER)
+    a.raw("33 FF", "xor         edi,edi")                  # bit 0 "menu down", bit 1 "menu up"
+    t_lea("eax", STR_MENU_DOWN)
+    a.call("tune_pressed")
+    a.jcc_short("jne", "pick_update_nodown")
+    a.raw("83 CF 01", "or          edi,1")
+    a.label("pick_update_nodown")
+    t_lea("eax", STR_MENU_UP)
+    a.call("tune_pressed")
+    a.jcc_short("jne", "pick_update_noup")
+    a.raw("83 CF 02", "or          edi,2")
+    a.label("pick_update_noup")
+    a.raw("FF B6 48 01 00 00", "push        dword ptr [esi+00000148h]")   # the item before
+    a.raw("FF 74 24 18", "push        dword ptr [esp+18h]")            # the frame time
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(MENU_NAVIGATE)
+    a.raw("58", "pop         eax")
+    t_mov("edx", NAV_PEND)                                # left / right (nav_pre): this page's own
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("je", "pick_update_keys")
+    t_store(NAV_PEND, 0)
+    a.raw("B9 03 00 00 00", "mov         ecx,3")
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("jg", "pick_update_way")
+    a.raw("B9 02 00 00 00", "mov         ecx,2")
+    a.jmp_short("pick_update_way")
+    a.label("pick_update_keys")
+    a.raw("B9 01 00 00 00", "mov         ecx,1")
+    a.raw("F7 C7 01 00 00 00", "test        edi,1")
+    a.jcc_short("jne", "pick_update_way")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.raw("F7 C7 02 00 00 00", "test        edi,2")
+    a.jcc_short("je", "pick_update_moved")
+    a.label("pick_update_way")                            # eax = the item before, ecx = the way
+    a.raw("83 F8 %02X" % PICK_ITEM_BACK, "cmp         eax,%s" % _imm(PICK_ITEM_BACK))
+    a.jcc_short("ja", "pick_update_moved")               # (none: -1)
+    a.raw("51", "push        ecx")
+    a.call("pick_target")
+    a.raw("59", "pop         ecx")
+    a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
+    a.raw("83 F9 02", "cmp         ecx,2")
+    a.jcc_short("jb", "pick_update_moved")               # (up and down: Navigate played the sound)
+    a.call("pick_sound")
+    a.label("pick_update_moved")
+    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
+    a.raw("83 F8 %02X" % PICK_N, "cmp         eax,%s" % _imm(PICK_N))
+    a.jcc_short("jae", "pick_update_info")
+    t_mem("89", 0, PICK_LAST, "mov         dword ptr %s,eax")
+    a.label("pick_update_info")
+    a.raw("3B 83 " + _le(INFO_SHOWN), "cmp         eax,dword ptr [ebx+%08Xh]" % INFO_SHOWN)
+    a.jcc_short("je", "pick_update_input")
+    a.raw("89 83 " + _le(INFO_SHOWN), "mov         dword ptr [ebx+%08Xh],eax" % INFO_SHOWN)
+    a.call("pick_details")
+    a.label("pick_update_input")
+    t_lea("eax", STR_MENU_BACK)
+    a.call("tune_pressed")
+    a.jcc_near("je", "pick_update_back")
+    t_lea("eax", STR_MENU_SELECT)
+    a.call("tune_pressed")
+    a.jcc_near("jne", "tune_out")
+    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
+    a.raw("83 F8 %02X" % PICK_N, "cmp         eax,%s" % _imm(PICK_N))
+    a.jcc_short("jb", "pick_update_load")
+    for item, page in ((PICK_ITEM_EDIT, PAGE_KART), (PICK_ITEM_NEXT, PAGE_CHARACTER)):
+        a.raw("83 F8 %02X" % item, "cmp         eax,%s" % _imm(item))
+        a.jcc_short("jne", "pick_update_not%d" % item)
+        open_page(page)
+        a.jmp("tune_out")
+        a.label("pick_update_not%d" % item)
+    a.raw("83 F8 %02X" % PICK_ITEM_BACK, "cmp         eax,%s" % _imm(PICK_ITEM_BACK))
+    a.jcc_near("jne", "tune_out")
+    a.label("pick_update_back")
+    open_page(PAGE_CLASS)
+    a.jmp("tune_out")
+    a.label("pick_update_load")                           # an entry: its values, then "Weiter"
+    a.raw("0F B6 84 85 " + _le(pick_tab), "movzx       eax,byte ptr [ebp+eax*4+%08Xh]" % pick_tab)
+    a.raw("3D " + _le(PICK_CHANGED), "cmp         eax,%s" % _imm(PICK_CHANGED))
+    a.jcc_short("je", "pick_update_next")
+    a.call("tune_preset_ptr")
+    a.jcc_near("je", "tune_out")
+    a.raw("89 83 " + _le(TUNE_LAST), "mov         dword ptr [ebx+%08Xh],eax" % TUNE_LAST)
+    a.call("preset_load")
+    a.call("play_toggle")
+    open_page(PAGE_TUNING)
+    a.label("pick_update_next")
+    select_item(PICK_ITEM_NEXT)
+    a.jmp("tune_out")
+
+    # Where does way ecx (0 up, 1 down, 2 left, 3 right) lead from item eax of the tuning page?
+    # pick_nav, past what is hidden: up and down go on in the column; left and right take the
+    # nearest shown entry above in that column (only the own column hides entries, items 0..),
+    # else the next column. esi = menu, ebp = tune_T. Returns eax. Clobbers edx.
+    nav = tdisp("pick_nav")
+    a.label("pick_target")
+    a.raw("6B D1 %02X" % PICK_NAV_N, "imul        edx,ecx,%s" % _imm(PICK_NAV_N))
+    a.raw("03 D0", "add         edx,eax")
+    a.raw("0F B6 84 15 " + _le(nav), "movzx       eax,byte ptr [ebp+edx+%08Xh]" % nav)
+    a.raw("3D " + _le(PICK_LAST_ITEM), "cmp         eax,%s" % _imm(PICK_LAST_ITEM))
+    a.jcc_short("jne", "pick_target_type")
+    t_mov("eax", PICK_LAST)
+    a.label("pick_target_type")
+    a.raw("6B D0 %02X" % MENU_ITEM_SIZE, "imul        edx,eax,%s" % _imm(MENU_ITEM_SIZE))
+    a.raw("03 96 34 01 00 00", "add         edx,dword ptr [esi+00000134h]")
+    a.raw("83 3A 00", "cmp         dword ptr [edx],0")
+    a.jcc_short("jne", "pick_target_done")               # shown (a button)
+    a.raw("83 F9 02", "cmp         ecx,2")
+    a.jcc_short("jae", "pick_target_side")
+    a.label("pick_target_on")
+    a.raw("6B D1 %02X" % PICK_NAV_N, "imul        edx,ecx,%s" % _imm(PICK_NAV_N))
+    a.raw("03 D0", "add         edx,eax")
+    a.raw("0F B6 84 15 " + _le(nav), "movzx       eax,byte ptr [ebp+edx+%08Xh]" % nav)
+    a.jmp_short("pick_target_type")
+    a.label("pick_target_side")
+    a.raw("8B D0", "mov         edx,eax")
+    a.label("pick_target_scan")
+    a.raw("4A", "dec         edx")
+    a.jcc_short("js", "pick_target_on")
+    a.raw("50", "push        eax")
+    a.raw("6B C2 %02X" % MENU_ITEM_SIZE, "imul        eax,edx,%s" % _imm(MENU_ITEM_SIZE))
+    a.raw("03 86 34 01 00 00", "add         eax,dword ptr [esi+00000134h]")
+    a.raw("83 38 00", "cmp         dword ptr [eax],0")
+    a.raw("58", "pop         eax")
+    a.jcc_short("je", "pick_target_scan")
+    a.raw("8B C2", "mov         eax,edx")
+    a.label("pick_target_done")
+    a.raw("C3", "ret")
+
+    # Menu::Navigate's sound of a move. Clobbers eax, ecx, edx.
+    a.label("pick_sound")
+    a.raw("6A 01", "push        1")
+    t_lea("eax", STR_MENU_PRESELECT)
+    a.raw("50", "push        eax")
+    a.call(SOUND_GET)
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call(SOUND_START)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "pick_sound_done")
+    a.raw("8B 10", "mov         edx,dword ptr [eax]")
+    a.raw("8B C8", "mov         ecx,eax")
+    a.raw("FF 52 28", "call        dword ptr [edx+28h]")
+    a.label("pick_sound_done")
+    a.raw("C3", "ret")
+
+    # The values and the "Am Limit" line of the entry under the cursor of the tuning page (the
+    # values as they are for "Geändert", the buttons and no selection). esi = menu,
+    # ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
+    PD_BUF = max(OWN_VALUES_BUF, 0x100)
+    PD_SAVE, PD_WORDS = PD_BUF, PD_BUF + 4 * PRESET_VALUES
+    PD = PD_WORDS + 2 * PRESET_VALUES
+    a.label("pick_details")
+    a.raw("57", "push        edi")
+    a.raw("81 EC " + _le(PD), "sub         esp,%s" % _imm(PD))
+    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
+    a.raw("83 F8 %02X" % PICK_N, "cmp         eax,%s" % _imm(PICK_N))
+    a.jcc_short("jae", "pick_details_now")
+    a.raw("0F B6 84 85 " + _le(pick_tab), "movzx       eax,byte ptr [ebp+eax*4+%08Xh]" % pick_tab)
+    a.raw("3D " + _le(PICK_CHANGED), "cmp         eax,%s" % _imm(PICK_CHANGED))
+    a.jcc_short("je", "pick_details_now")
+    a.call("tune_preset_ptr")
+    a.jcc_short("jne", "pick_details_words")
+    a.label("pick_details_now")                           # the values as words, as a preset has them
+    a.raw("8D BC 24 " + _le(PD_WORDS), "lea         edi,[esp+%08Xh]" % PD_WORDS)
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("pick_details_copy")
+    a.raw("8B 84 8B " + _le(TUNE_VALUES), "mov         eax,dword ptr [ebx+ecx*4+%08Xh]" % TUNE_VALUES)
+    a.raw("66 89 04 4F", "mov         word ptr [edi+ecx*2],ax")
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 %02X" % PRESET_VALUES, "cmp         ecx,%d" % PRESET_VALUES)
+    a.jcc_short("jb", "pick_details_copy")
+    a.label("pick_details_words")                         # edi = the eight words
+    a.raw("8B D7", "mov         edx,edi")
+    a.raw("8B C4", "mov         eax,esp")
+    a.call("values_text")
+    a.raw("B8 " + _le(PICK_ITEM_VALUES), "mov         eax,%s" % _imm(PICK_ITEM_VALUES))
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("item_setstr")
+    a.raw("33 C9", "xor         ecx,ecx")                 # the line of those values: they stand in
+    a.label("pick_details_save")                          # for the tuning values meanwhile
+    a.raw("8B 84 8B " + _le(TUNE_VALUES), "mov         eax,dword ptr [ebx+ecx*4+%08Xh]" % TUNE_VALUES)
+    a.raw("89 84 8C " + _le(PD_SAVE), "mov         dword ptr [esp+ecx*4+%08Xh],eax" % PD_SAVE)
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 %02X" % PRESET_VALUES, "cmp         ecx,%d" % PRESET_VALUES)
+    a.jcc_short("jb", "pick_details_save")
+    a.call("preset_load")
+    a.raw("B8 " + _le(PAGE_TUNING), "mov         eax,%s" % _imm(PAGE_TUNING))
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("tune_limit_text")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("pick_details_back")
+    a.raw("8B 84 8C " + _le(PD_SAVE), "mov         eax,dword ptr [esp+ecx*4+%08Xh]" % PD_SAVE)
+    a.raw("89 84 8B " + _le(TUNE_VALUES), "mov         dword ptr [ebx+ecx*4+%08Xh],eax" % TUNE_VALUES)
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 %02X" % PRESET_VALUES, "cmp         ecx,%d" % PRESET_VALUES)
+    a.jcc_short("jb", "pick_details_back")
+    a.raw("B8 " + _le(PICK_ITEM_LIMIT), "mov         eax,%s" % _imm(PICK_ITEM_LIMIT))
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("item_setstr")
+    a.raw("81 C4 " + _le(PD), "add         esp,%s" % _imm(PD))
+    a.raw("5F", "pop         edi")
+    a.raw("C3", "ret")
+
     a.label("page_update")
     a.raw("8B 81 40 01 00 00", "mov         eax,dword ptr [ecx+00000140h]")
     a.raw("85 C0", "test        eax,eax")
@@ -11736,9 +12332,10 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("je", "mode_update")
     a.raw("83 F8 %02X" % PAGE_CHAMP, "cmp         eax,%s" % _imm(PAGE_CHAMP))
     a.jcc_near("je", "champ_update")
-    for page in (PAGE_OWN, PAGE_TUNING, PAGE_KART, PAGE_WORLD):
-        a.raw("83 F8 %02X" % page, "cmp         eax,%s" % _imm(page))
-        a.jcc_short("je", "page_update_go")
+    a.raw("83 F8 %02X" % PAGE_TUNING, "cmp         eax,%s" % _imm(PAGE_TUNING))
+    a.jcc_near("je", "pick_update")
+    a.raw("83 F8 %02X" % PAGE_KART, "cmp         eax,%s" % _imm(PAGE_KART))
+    a.jcc_short("je", "page_update_go")
     a.raw("83 F8 %02X" % PAGE_OPP, "cmp         eax,%s" % _imm(PAGE_OPP))
     a.jcc_near("jne", PAGE_UPDATE_MAIN)
     a.label("page_update_go")
@@ -11752,33 +12349,18 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B CE", "mov         ecx,esi")
     a.call(MENU_NAVIGATE)
     t_mov("ebx", GP_POINTER)
-    a.raw("83 BE 40 01 00 00 %02X" % PAGE_OWN, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_OWN))
-    a.jcc_near("je", "own_update")
-    a.raw("83 BE 40 01 00 00 %02X" % PAGE_TUNING, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_TUNING))
-    a.jcc_short("je", "page_update_input")
-    a.call("tune_info")                           # a detail page: the explanation of the selected row
-    a.label("page_update_input")
+    a.call("tune_info")                           # the explanation of the selected row
     t_lea("eax", STR_MENU_BACK)
     a.call("tune_pressed")
     a.jcc_short("jne", "tune_no_back")
-    a.label("tune_back")                          # "menu back", or "Zurück" on "Kart", "Welt" and "Gegner"
-    a.raw("83 BE 40 01 00 00 %02X" % PAGE_TUNING, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_TUNING))
-    a.jcc_short("jne", "tune_sub_back")
-    open_page(PAGE_CLASS)
-    a.jmp("tune_out")
-    a.label("tune_sub_back")                      # back to the page and the button that led here
-    a.raw("BF " + _le(TUNE_ITEM_KART), "mov         edi,%s" % _imm(TUNE_ITEM_KART))
+    a.label("tune_sub_back")                      # "menu back", or "Zurück": the edit page goes back to
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_KART, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_KART))
-    a.jcc_short("je", "tune_sub_back_open")
-    a.raw("BF " + _le(TUNE_ITEM_WORLD), "mov         edi,%s" % _imm(TUNE_ITEM_WORLD))
-    a.raw("83 BE 40 01 00 00 %02X" % PAGE_WORLD, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_WORLD))
-    a.jcc_short("je", "tune_sub_back_open")
+    a.jcc_short("jne", "tune_sub_back_opp")       # the tuning page (its cursor on the values' entry)
+    open_page(PAGE_TUNING)
+    a.jmp("tune_out")
+    a.label("tune_sub_back_opp")
     open_page(PAGE_CHAMP)                         # "Gegner": the championship page
     select_item(CHAMP_ITEM_OPP)
-    a.jmp("tune_out")
-    a.label("tune_sub_back_open")
-    open_page(PAGE_TUNING)
-    a.raw("89 BE 48 01 00 00", "mov         dword ptr [esi+00000148h],edi")
     a.jmp("tune_out")
     a.label("tune_no_back")
     t_lea("eax", STR_MENU_SELECT)
@@ -11799,25 +12381,16 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("C6 86 9D 01 00 00 01", "mov         byte ptr [esi+0000019Dh],1")
     a.jmp("tune_right")
     a.label("tune_buttons")
-    a.raw("83 BE 40 01 00 00 %02X" % PAGE_TUNING, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_TUNING))
-    a.jcc_near("jne", "tune_sub_button")          # "Kart", "Welt" and "Gegner" have one button: "Zurück"
+    a.raw("83 BE 40 01 00 00 %02X" % PAGE_KART, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_KART))
+    a.jcc_near("jne", "tune_sub_button")          # "Gegner" has one button: "Zurück"
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
-    for item, page in ((TUNE_ITEM_KART, PAGE_KART), (TUNE_ITEM_WORLD, PAGE_WORLD),
-                       (TUNE_ITEM_OWN, PAGE_OWN),
-                       (TUNE_ITEM_NEXT, PAGE_CHARACTER), (TUNE_ITEM_BACK, PAGE_CLASS)):
+    for item, label in ((EDIT_ITEM_SAVE, "edit_save"), (EDIT_ITEM_RENAME, "edit_rename"),
+                        (EDIT_ITEM_DELETE, "edit_delete"), (EDIT_ITEM_RESET, "edit_reset"),
+                        (EDIT_ITEM_BACK, "tune_sub_back")):
         a.raw("83 F8 %02X" % item, "cmp         eax,%s" % _imm(item))
-        a.jcc_short("jne", "tune_not_%d" % item)
-        open_page(page)
-        a.jmp("tune_out")
-        a.label("tune_not_%d" % item)
-    a.raw("83 F8 %02X" % TUNE_ITEM_RESET, "cmp         eax,%s" % _imm(TUNE_ITEM_RESET))
-    a.jcc_near("jne", "tune_out")
-    t_mov("eax", GP_POINTER)                      # "Zurücksetzen": the defaults, then the page again
-    a.call("tune_reset")
-    open_page(PAGE_TUNING)
-    select_item(TUNE_ITEM_RESET)
+        a.jcc_near("je", label)
     a.jmp("tune_out")
-    a.label("tune_sub_button")                    # a detail page: "Zurück", unless no item is selected
+    a.label("tune_sub_button")                    # "Gegner": "Zurück", unless no item is selected
     a.raw("83 BE 48 01 00 00 00", "cmp         dword ptr [esi+00000148h],0")   # (a click beside every item)
     a.jcc_near("jl", "tune_out")
     a.jmp("tune_sub_back")
@@ -11846,73 +12419,72 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.call("tune_change")
     a.jmp("tune_out")
 
-    # The page of own presets. ebx = GameParameters.
-    a.label("own_update")
-    t_lea("eax", STR_MENU_BACK)
-    a.call("tune_pressed")
-    a.jcc_short("jne", "own_no_back")
-    a.label("own_back")
-    open_page(PAGE_TUNING)
-    select_item(TUNE_ITEM_OWN)                    # "Eigene Vorlagen"
-    a.jmp("tune_out")
-    a.label("own_no_back")
-    t_lea("eax", STR_MENU_SELECT)
-    a.call("tune_pressed")
-    a.jcc_near("jne", "own_no_select")
-    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")   # the selected item
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("jne", "own_buttons")
-    a.raw("8B 96 4C 01 00 00", "mov         edx,dword ptr [esi+0000014Ch]")   # arrow under the mouse
-    a.raw("83 FA 01", "cmp         edx,1")
-    a.jcc_short("jne", "own_select_up")
-    a.raw("C6 86 9D 01 00 00 01", "mov         byte ptr [esi+0000019Dh],1")
-    a.jmp("own_left")
-    a.label("own_select_up")
-    a.raw("83 FA 02", "cmp         edx,2")
-    a.jcc_near("jne", "tune_out")
-    a.raw("C6 86 9D 01 00 00 01", "mov         byte ptr [esi+0000019Dh],1")
-    a.jmp("own_right")
-    a.label("own_buttons")
-    a.raw("8B 8B " + _le(OWN_CUR), "mov         ecx,dword ptr [ebx+%08Xh]" % OWN_CUR)
-    a.raw("83 E1 07", "and         ecx,7")
-    a.raw("C1 E1 05", "shl         ecx,5")
-    a.raw("8D BC 0B " + _le(OWN_BASE), "lea         edi,[ebx+ecx+%08Xh]" % OWN_BASE)   # the slot
-    a.raw("83 F8 02", "cmp         eax,2")
-    a.jcc_short("jne", "own_not_load")
-    # "Laden": the slot's values into the tuning values, back to the tuning page
-    a.raw("66 83 7F %02X 00" % OWN_FILLED, "cmp         word ptr [edi+%s],0" % _imm(OWN_FILLED))
-    a.jcc_near("je", "tune_out")
-    a.call("preset_load")
-    a.raw("8B 83 " + _le(OWN_CUR), "mov         eax,dword ptr [ebx+%08Xh]" % OWN_CUR)
-    a.raw("83 E0 07", "and         eax,7")
-    a.raw("83 C0 %02X" % len(TUNE_PRESETS), "add         eax,%s" % _imm(len(TUNE_PRESETS)))
-    a.raw("89 83 " + _le(TUNE_LAST), "mov         dword ptr [ebx+%08Xh],eax" % TUNE_LAST)
-    a.call("play_toggle")
-    open_page(PAGE_TUNING)
-    select_item(0)
-    a.jmp("tune_out")
-    a.label("own_not_load")
-    a.raw("83 F8 03", "cmp         eax,3")
-    a.jcc_short("jne", "own_not_save")
-    # "Speichern": the tuning values into the slot; over a filled slot the question first
-    a.raw("66 83 7F %02X 00" % OWN_FILLED, "cmp         word ptr [edi+%s],0" % _imm(OWN_FILLED))
-    a.jcc_short("je", "own_save")
+    # The edit page's buttons (esi = menu, ebx = GameParameters, ebp = tune_T). "Speichern": values
+    # from an own preset go back into its slot (after the question), others into the first free
+    # slot, then its name; "Umbenennen" and "Löschen" (after the question) work on that slot;
+    # "Zurücksetzen" puts the preset's values back (after the question).
+    a.label("edit_save")
+    a.call("edit_own")
+    a.jcc_short("js", "edit_save_new")
+    a.raw("89 83 " + _le(OWN_CUR), "mov         dword ptr [ebx+%08Xh],eax" % OWN_CUR)
     t_store(CONF_KIND, CONF_OWN_SAVE)
     open_page(PAGE_CONF)
     a.jmp("tune_out")
-    a.label("own_save")
+    a.label("edit_save_new")
     a.raw("33 C9", "xor         ecx,ecx")
-    a.label("own_save_copy")
+    a.label("edit_save_free")
+    a.raw("8B D1", "mov         edx,ecx")
+    a.raw("C1 E2 05", "shl         edx,5")
+    a.raw("66 83 BC 13 %s 00" % _le(OWN_BASE + OWN_FILLED), "cmp         word ptr [ebx+edx+%08Xh],0" % (OWN_BASE + OWN_FILLED))
+    a.jcc_short("je", "edit_save_slot")
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 %02X" % OWN_SLOTS, "cmp         ecx,%s" % _imm(OWN_SLOTS))
+    a.jcc_short("jb", "edit_save_free")
+    a.raw("81 EC 00 01 00 00", "sub         esp,100h")      # every slot taken: the explanation says so
+    a.raw("68 " + _le(TXT_EDIT_FULL), "push        %s" % _imm(TXT_EDIT_FULL))
+    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 08", "add         esp,8")
+    a.raw("B8 " + _le(TUNE_LIMIT_ITEM["kart"] + 1), "mov         eax,%s" % _imm(TUNE_LIMIT_ITEM["kart"] + 1))
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("item_setstr")
+    a.raw("81 C4 00 01 00 00", "add         esp,100h")
+    a.jmp("tune_out")
+    a.label("edit_save_slot")                     # ecx = the slot, edx = its offset
+    a.raw("89 8B " + _le(OWN_CUR), "mov         dword ptr [ebx+%08Xh],ecx" % OWN_CUR)
+    a.raw("8D BC 13 " + _le(OWN_BASE), "lea         edi,[ebx+edx+%08Xh]" % OWN_BASE)
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("edit_save_copy")
     a.raw("8B 84 8B " + _le(TUNE_VALUES), "mov         eax,dword ptr [ebx+ecx*4+%08Xh]" % TUNE_VALUES)
     a.raw("66 89 04 4F", "mov         word ptr [edi+ecx*2],ax")
     a.raw("41", "inc         ecx")
     a.raw("83 F9 %02X" % PRESET_VALUES, "cmp         ecx,%d" % PRESET_VALUES)
-    a.jcc_short("jb", "own_save_copy")            # the last value (never 0) marks the slot as filled
-    a.jmp("own_refresh")
-    a.label("own_not_save")
-    a.raw("83 F8 04", "cmp         eax,4")
-    a.jcc_near("jne", "own_not_rename")
-    # "Umbenennen": the game's name page, with the slot's name in the field
+    a.jcc_short("jb", "edit_save_copy")           # the last value (never 0) marks the slot as filled
+    a.raw("C6 47 %02X 00" % OWN_NAME, "mov         byte ptr [edi+%s],0" % _imm(OWN_NAME))   # "Eigene N" until named
+    a.raw("8B 83 " + _le(OWN_CUR), "mov         eax,dword ptr [ebx+%08Xh]" % OWN_CUR)
+    a.raw("83 C0 %02X" % len(TUNE_PRESETS), "add         eax,%s" % _imm(len(TUNE_PRESETS)))
+    a.raw("89 83 " + _le(TUNE_LAST), "mov         dword ptr [ebx+%08Xh],eax" % TUNE_LAST)
+    a.call("play_toggle")
+    a.jmp_short("own_rename")
+    a.label("edit_rename")
+    a.call("edit_own")
+    a.jcc_near("js", "tune_out")
+    a.raw("89 83 " + _le(OWN_CUR), "mov         dword ptr [ebx+%08Xh],eax" % OWN_CUR)
+    a.jmp_short("own_rename")
+    a.label("edit_delete")
+    a.call("edit_own")
+    a.jcc_near("js", "tune_out")
+    a.raw("89 83 " + _le(OWN_CUR), "mov         dword ptr [ebx+%08Xh],eax" % OWN_CUR)
+    t_store(CONF_KIND, CONF_OWN_DELETE)
+    open_page(PAGE_CONF)
+    a.jmp("tune_out")
+    a.label("edit_reset")
+    t_store(CONF_KIND, CONF_TUNE_RESET)
+    open_page(PAGE_CONF)
+    a.jmp("tune_out")
+    # "Umbenennen": the game's name page, with the name of slot OWN_CUR in the field
+    a.label("own_rename")
     open_page(PAGE_NAME)
     a.raw("C7 83 %s 01 00 00 00" % _le(OWN_FLAG), "mov         dword ptr [ebx+%08Xh],1" % OWN_FLAG)
     a.raw("81 EC 00 01 00 00", "sub         esp,100h")
@@ -11946,51 +12518,6 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("8B D4", "mov         edx,esp")
     a.call("item_setstr")
     a.raw("81 C4 00 01 00 00", "add         esp,100h")
-    a.jmp("tune_out")
-    a.label("own_not_rename")
-    a.raw("83 F8 05", "cmp         eax,5")
-    a.jcc_short("jne", "own_not_delete")
-    # "Löschen": values, mark and name of the slot; a filled slot after the question
-    a.raw("66 83 7F %02X 00" % OWN_FILLED, "cmp         word ptr [edi+%s],0" % _imm(OWN_FILLED))
-    a.jcc_short("je", "own_delete")
-    t_store(CONF_KIND, CONF_OWN_DELETE)
-    open_page(PAGE_CONF)
-    a.jmp("tune_out")
-    a.label("own_delete")
-    a.raw("33 C0", "xor         eax,eax")
-    a.raw("B9 %s" % _le(OWN_SLOT // 4), "mov         ecx,%s" % _imm(OWN_SLOT // 4))
-    a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
-    a.jmp_short("own_refresh")
-    a.label("own_not_delete")
-    a.raw("83 F8 06", "cmp         eax,6")
-    a.jcc_near("je", "own_back")                  # "Zurück"
-    a.jmp("tune_out")
-    a.label("own_no_select")
-    t_lea("eax", STR_MENU_LEFT)
-    a.call("tune_pressed")
-    a.jcc_short("jne", "own_no_left")
-    a.raw("83 BE 48 01 00 00 00", "cmp         dword ptr [esi+00000148h],0")
-    a.jcc_near("jne", "tune_out")
-    a.label("own_left")
-    a.raw("83 CA FF", "or          edx,0FFFFFFFFh")
-    a.jmp_short("own_move")
-    a.label("own_no_left")
-    t_lea("eax", STR_MENU_RIGHT)
-    a.call("tune_pressed")
-    a.jcc_near("jne", "tune_out")
-    a.raw("83 BE 48 01 00 00 00", "cmp         dword ptr [esi+00000148h],0")
-    a.jcc_near("jne", "tune_out")
-    a.label("own_right")
-    a.raw("BA 01 00 00 00", "mov         edx,1")
-    a.label("own_move")                           # the next or previous slot, round
-    a.raw("01 93 " + _le(OWN_CUR), "add         dword ptr [ebx+%08Xh],edx" % OWN_CUR)
-    a.raw("83 A3 %s 07" % _le(OWN_CUR), "and         dword ptr [ebx+%08Xh],7" % OWN_CUR)
-    a.label("own_refresh")                        # the slot and its values show their new texts
-    a.raw("33 C0", "xor         eax,eax")
-    a.call("tune_settext")
-    a.raw("B8 01 00 00 00", "mov         eax,1")
-    a.call("tune_settext")
-    a.call("play_toggle")
     a.label("tune_out")
     a.raw("B8 9D FF FF FF", "mov         eax,0FFFFFF9Dh")            # what the stock handler returns
     a.raw("5D", "pop         ebp")
@@ -12100,8 +12627,8 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.raw("51", "push        ecx")
     t_call_import(IMP_LSTRCPYN)
     a.label("rename_done")
-    open_page(PAGE_OWN)                           # ends the renaming
-    select_item(4)
+    open_page(PAGE_KART)                          # ends the renaming: back to the edit page
+    select_item(EDIT_ITEM_RENAME)
     a.jmp("tune_out")
     # A highscore name: "Weiter" with an empty field takes the stored name; a typed one is stored
     # (time trial names are stored again in name_confirm, which also stamps the phantom).
@@ -13065,6 +13592,13 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.data(bytes(CH_ORDER), "highscore browser: the order of the championship lists")
     a.label("ach_tuning_mask")
     a.data(struct.pack("<Q", ACH_TUNING_MASK), "the achievements hidden while the tuning class is locked")
+    a.label("pick_tab")
+    a.data(b"".join(struct.pack("<BBH", p, c, y if c else 0) for p, c, y in PICK_ENTRIES),
+           "tuning page: per entry its preset (FFh Geändert), column and y (the own column counts)")
+    a.label("pick_x")
+    a.data(struct.pack("<%df" % len(PICK_X), *PICK_X), "tuning page: the columns' x")
+    a.label("pick_nav")
+    a.data(pick_nav(), "tuning page: the item up, down, left, right of each item (FEh: the entry selected last)")
     a.label("tune_presets")
     a.data(b"".join(struct.pack("<%dh" % PRESET_VALUES, *vals) for _, vals in TUNE_PRESETS),
            "tuning presets: the eight values of " + ", ".join(name for name, _ in TUNE_PRESETS))

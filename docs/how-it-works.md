@@ -36,8 +36,14 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Gravity.** The game builds a new physics world at every race start with the gravity
   (0, −19.62, 0). In the tuning class, a hook right behind that scales it.
 - **Pages.** The tuning pages are new menu pages with their own builder and input handling:
-  1Dh, 1Fh, 20h and 21h. The game's own pages end at 1Ch. The own presets are page 1Eh.
-- **Two columns** (1.12). On 1Fh, 20h and 21h, each row is an arrow item with the value only,
+  1Dh (pick a preset), 1Fh (edit the values) and 21h (*Gegner*). The game's own pages end at
+  1Ch. Up to 1.12, 1Eh held the own presets and 20h the gravity.
+- **Pick page** (1.13). Page 1Dh has one button per preset, in four columns, from a table
+  behind the code. Hidden entries (empty own slots, *Geändert* while the values equal a preset)
+  are empty labels. The arrow keys follow a table of four bytes per item (up, down, left, right)
+  that the patcher builds; the code skips hidden entries. Moving the cursor only redraws the
+  values line and the *Am Limit* line for that entry. Enter copies the preset.
+- **Two columns** (1.12). On 1Fh and 21h, each row is an arrow item with the value only,
   centred 115 units right of the middle. The patch cuts the row text (*Haftung: 100 %*) behind
   its first ": ". Behind the explanation, one label per row holds the name with
   `<halign right>` at x −425 (text 699, or 700 in orange for the selected row). The labels

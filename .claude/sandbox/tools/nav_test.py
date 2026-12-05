@@ -91,13 +91,12 @@ def run(g, out):
     g.page(C.PAGE_TUNING)
     time.sleep(0.6)
     values = g.read(g.gp + P.TUNE_VALUES, 0x24)
-    select(g, 1)
-    key(g, "left")
-    check("tuning page: left on 'Kart' moves to 'Vorlage' and leaves the values",
-          C.sel(g) == 0 and g.read(g.gp + P.TUNE_VALUES, 0x24) == values, "sel %d" % C.sel(g))
-    key(g, "down")
+    select(g, P.PICK_ITEM_EDIT)
     key(g, "right")
-    check("... right on 'Kart' moves to 'Welt'", C.sel(g) == 2, "%d" % C.sel(g))
+    check("tuning page: right on 'Bearbeiten' moves to 'Weiter' and leaves the values",
+          C.sel(g) == P.PICK_ITEM_NEXT and g.read(g.gp + P.TUNE_VALUES, 0x24) == values, "sel %d" % C.sel(g))
+    key(g, "left")
+    check("... left moves back to 'Bearbeiten'", C.sel(g) == P.PICK_ITEM_EDIT, "%d" % C.sel(g))
     g.page(0)
     time.sleep(0.4)
 

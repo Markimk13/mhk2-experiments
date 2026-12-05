@@ -24,6 +24,12 @@ versions stay.
 - **Duel:** a duel has no computer karts. It no longer counts as a race against them, and it
   gives no win. *Jeder kriegt was* needs at least two other karts.
 - **Achievements:** the page *Erfolge* shows seven at a time, to make room for the new button.
+- **Tuning class, new pages:** the tuning page shows every preset at once, in four columns:
+  *Eigene* (your own), *Schnell* (fast), *Anders fahren* (drives differently) and *Klassen*
+  (classes). The cursor shows a preset's values, and Enter loads it. *Bearbeiten* (edit) opens
+  one page with all eight values. There you save, rename, delete or reset a preset
+  (*Zurücksetzen* asks first). *Speichern* (save) on a built-in preset stores a new own preset.
+  The pages *Welt* and *Eigene Vorlagen* are gone.
 - **Tuning class hidden until unlocked:** *Bestzeiten* leaves out its lists, and the page
   *Erfolge* shows *Tuning-Meister*, *500 km/h*, *Tempo 200 %*, *Formel 1* and *Alle Vorlagen*
   as *?*, with a hint how to unlock them. The message of the unlock names them. An achievement

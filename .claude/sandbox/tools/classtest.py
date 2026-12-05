@@ -15,17 +15,15 @@ usage: classtest.py <scenario> [...]
               newer release; "menu select" calls a stub instead of the browser), and one real request
               to GitHub's API with a copy of the test build that asks (upd_net.exe)
     browser   left / right through the six classes in both highscore browsers
-    tuning    the tuning page and the pages "Kart", "Welt" and "Gegner": rows, steps, limits, the "Vorlage" row
+    tuning    the tuning page (every preset at once), the edit page and "Gegner": rows, steps, limits, Enter
               (presets), reset, the ways out, the gravity in a race
     save16    a settings.dat of patch 1.6 (seven values) is converted once
     pause     the pause page: class, 60 FPS switch, tuning preset and values
-    save18    a settings.dat of patch 1.8: the own slots' numbers in the "Vorlage" row move once
+    save18    a settings.dat of patch 1.8: the number of the own slot copied last moves once
     tunelimit the green 'Am Limit' line: as the patcher computes it, on every page, while stepping
     tunekart  the values of the tuning pages arrive in the kart and the physics world
     tunemouse the tuning pages with a simulated mouse (needs game/ghost_mouse.exe, built with --mouse)
-    tuneown   own presets: page 1Eh (save, load, delete, rename on the name page), the slots in the
-              "Vorlage" row, settings.dat
-    ownmouse  the page of own presets with a simulated mouse
+    tunepick  the tuning page's entries and keys, the edit page's buttons and own presets (pick_test.py)
 
 Needs the sandbox next to this folder (.claude/sandbox, built by setup_sandbox.py), like
 ghosttest.py: test builds made by prep_class5.py in game/ (ghost_new.exe from the patched exe)
@@ -43,6 +41,8 @@ import harness as H
 import optest as O
 import ghostlib as G
 import ghosttest as T
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))), "tools"))
+import patch_200cc as P
 
 check, note, restore, data, phantom = T.check, T.note, T.restore, T.data, T.phantom
 GAME, PH, SHOTS, NEW_EXE, NEWP = T.GAME, T.PH, T.SHOTS, T.NEW_EXE, T.NEWP
@@ -55,7 +55,7 @@ TUNE_VALUES, TUNE_MARK, TUNE_MAGIC = 0x2E4C, 0x2E7C, 0x454E5554
 TUNE_DEFAULT = (155, 200, 100, 100, 100, 100, 100, 100)
 TUNE_LIMITS = ((50, 400, 5), (25, 1000, 25), (25, 400, 25), (25, 400, 25), (25, 400, 25), (25, 200, 25), (0, 800, 25),
                (25, 300, 25))
-PAGE_TUNING, PAGE_KART, PAGE_WORLD, PAGE_OPP = 0x1D, 0x1F, 0x20, 0x21
+PAGE_TUNING, PAGE_KART, PAGE_OPP = 0x1D, 0x1F, 0x21     # 1.13: the page 'Welt' (20h) is part of the edit page 1Fh
 OPP_STD = -125                                            # "Tempo" at "Standard": its lowest step and its default (patch 1.10)
 OPP_LIMITS, OPP_DEFAULT = (OPP_STD, 200, 25), OPP_STD     # "Gegner": "Tempo", the ninth value; for every class since 1.10
 TUNE_DEFAULT9 = TUNE_DEFAULT + (OPP_DEFAULT,)
@@ -79,7 +79,7 @@ INFO = ("Länge der Übersetzung, wie der Faktor einer Klasse:<br>länger: höhe
         "Schwerkraft des ganzen Rennens: alle Karts<br>und losen Gegenstände."
         "<br>100 %: wie im Spiel. Wenig: weite Sprünge",
         OPP_INFO)                              # the explanation of rows 1..9 on the detail pages
-# the "Vorlage" row: the presets in their order, eight values (copied from the README, not from the
+# the presets in their order, eight values (copied from the README, not from the
 # patcher; 1.9 changed six, dropped Dragster and added four)
 TUNE_PRESETS = (
     ("50 cc", (90, 100, 100, 100, 100, 100, 100, 100)), ("100 cc", (110, 100, 100, 100, 100, 100, 100, 100)),
@@ -107,7 +107,6 @@ NAV_INJ = 0x00884FC0                    # the test build's one-shot floats "menu
 NEW_INFO = ("Wie viele der sechs Computer-Karts fahren die<br>gelernte Linie? Sie bremsen vor Kurven und"
             "<br>kommen seltener von der Strecke ab. 0: wie im Spiel")
 PHYS_MANAGER = 0x005E84FC               # [[[it]+4]+4]+50h = the physics world's gravity, y
-PAGE_OWN = 0x1E
 PAGE_CONF = 0x26                        # the question before a delete or an overwrite (issue #22)
 ROW_NAMES = ("Motorkraft", "Haftung", "Gewicht", "Bremsen", "Lenkung", "Anpressdruck")
 CLEAN = ("<color 200 200 200 255>", "<font 30px_redoutline>", "</font>", "<scale 0.5>", "<scale 0.6>", "</scale>", "<color 255 210 64 255>", "<color 255 170 0 255>", "</color>")
@@ -990,13 +989,9 @@ def press(g, key, item=None, arrow=None):
 
 
 def row_place(row):
-    """(page, item) where a row sits: 0 "Vorlage", 1..7 "Kart", 8 "Welt"; 9 "Tempo" on the page "Gegner"."""
-    if row == 0:
-        return PAGE_TUNING, 0
-    if row <= 7:
+    """(page, item) where a row sits: 1..8 on the edit page (1.13: Kart and Welt on one page); 9 "Tempo" on the page "Gegner"."""
+    if row <= 8:
         return PAGE_KART, row - 1
-    if row == 8:
-        return PAGE_WORLD, 0
     return PAGE_OPP, 0
 
 
@@ -1018,8 +1013,20 @@ def world_gravity(g):
     return round(struct.unpack("<f", g.read(world + 0x50, 4))[0], 3)
 
 
+def pick_item(name):
+    """The item of a preset on the tuning page (1.13: every preset at once, in four columns)."""
+    no = [n for n, _ in TUNE_PRESETS].index(name)
+    return next(k for k, (p, _, _) in enumerate(P.PICK_ENTRIES) if p == no)
+
+
+def pick_load(g, name):
+    """Enter on a preset of the tuning page (opened if it is not shown)."""
+    goto(g, PAGE_TUNING)
+    press(g, "select", pick_item(name))
+
+
 def scenario_tuning():
-    note("== tuning: the tuning page (1Dh) and the pages 'Kart' (1Fh) and 'Welt' (20h)")
+    note("== tuning: the tuning page (1Dh, every preset at once) and the edit page (1Fh)")
     restore()
     g = G.Game(NEW_EXE)
     try:
@@ -1031,73 +1038,81 @@ def scenario_tuning():
         check("'Tuning' sets class 5 and opens the tuning page", (gp_i32(g, 0x10), st), (5, PAGE_TUNING))
         its = items(g)
         note("   %r" % (its,))
-        check("items", [t for _, _, t in its],
-              ["Vorlage: 250 cc", "Kart", "Welt", "Zurücksetzen", "Eigene Vorlagen", "Weiter", "Zurück", LIMIT_DEFAULT]
-              + list(tune_line(TUNE_DEFAULT)) + ["Tuning"])
-        check("item types: 'Vorlage' with arrows, buttons, the (empty) 'Am Limit' line, the values, title",
-              [t for t, _, _ in its], [3] + [1] * 6 + [0] * 4)
-        check("items from top to bottom", [y for _, y, _ in its[:7]] == sorted(y for _, y, _ in its[:7]), True)
-        check("each group's values under its button: Kart, line, Welt, line, 'Am Limit', Zurücksetzen",
-              [y for _, y, _ in (its[1], its[8], its[2], its[9], its[7], its[3])]
-              == sorted(y for _, y, _ in (its[1], its[8], its[2], its[9], its[7], its[3])), True)
+        check("an entry per preset, the buttons, the headings, the values line, the 'Am Limit' line, the title",
+              len(its), P.PICK_ITEM_LIMIT + 2)
+        check("the buttons", [t for _, _, t in its[P.PICK_ITEM_EDIT:P.PICK_ITEM_BACK + 1]],
+              ["Bearbeiten", "Weiter", "Zurück"])
         check("defaults stored, with the markers ('Gegner': 'Standard' and 0)",
               (tune_all(g), improved(g), g.u32(g.gp + TUNE_MARK), g.u32(g.gp + VALUES8_MARK), g.u32(g.gp + TUNE_LAST),
                g.u32(g.gp + OPP_MARK), g.u32(g.gp + NEW_MARK), g.u32(g.gp + STD_MARK)),
               (TUNE_DEFAULT9, 0, TUNE_MAGIC, VALUES8_MAGIC, 4, OPP_MAGIC, NEW_MAGIC, STD_MAGIC))
         check("tracks 5-8 are open in the tuning class (mask bit 5)", gp_i32(g, MASK), mask0 | 0x20)
-        check("'Weiter' is selected", sel(g), 5)
+        check("the cursor is on '250 cc'", sel(g), pick_item("250 cc"))
+        check("... the values line shows its values", lines(g), tune_line(TUNE_DEFAULT))
+        check("... the 'Am Limit' line its points", items(g)[P.PICK_ITEM_LIMIT][2], LIMIT_DEFAULT)
         g.shot(os.path.join(SHOTS, "tune_page.png"))
 
-        note("-- the page 'Kart'")
-        press(g, "select", 1)
-        its = items(g)
-        note("   %r" % (its,))
-        check("'Kart' opens page 1Fh, first row selected", (g.menu_state(), sel(g)), (PAGE_KART, 0))
-        check("its items: rows, 'Zurück', 'Am Limit', the explanation of the first row, title",
-              [t for _, _, t in its], kart_texts(TUNE_DEFAULT) + ["Zurück", LIMIT_DEFAULT, INFO[0], "Kart"])
-        check("its item types", [t for t, _, _ in its], [3] * 7 + [1, 0, 0, 0])
+        note("-- every preset: the cursor shows its values, Enter loads them")
         bad = []
-        for item in list(range(7)) + [7, 2]:
-            g.write(g.menu + 0x148, struct.pack("<i", item))
+        for name, values in TUNE_PRESETS:
+            k = pick_item(name)
+            g.write(g.menu + 0x148, struct.pack("<i", k))
             time.sleep(0.4)
-            want = INFO[item] if item < 7 else ""
-            if items(g)[9][2] != want:
-                bad.append((item, items(g)[9][2]))
-        check("the explanation follows the selected row, empty on 'Zurück'", bad, [])
-        check("rows from top to bottom", [y for _, y, _ in its[:8]] == sorted(y for _, y, _ in its[:8]), True)
-        g.shot(os.path.join(SHOTS, "tune_kart.png"))
-        press(g, "select", 7)
-        check("its 'Zurück' -> tuning page at 'Kart'", (g.menu_state(), sel(g)), (PAGE_TUNING, 1))
-        press(g, "select", 1)
-        press(g, "back")
-        check("'menu back' there -> tuning page at 'Kart'", (g.menu_state(), sel(g)), (PAGE_TUNING, 1))
-
-        note("-- the page 'Welt'")
-        press(g, "select", 2)
-        its = items(g)
-        note("   %r" % (its,))
-        check("'Welt' opens page 20h, its row selected", (g.menu_state(), sel(g)), (PAGE_WORLD, 0))
-        check("its items and types", its and [(t, s) for t, _, s in its],
-              [(3, "Schwerkraft: 100 %"), (1, "Zurück"), (0, LIMIT_DEFAULT), (0, INFO[7]), (0, "Welt")])
-        g.shot(os.path.join(SHOTS, "tune_world.png"))
-        press(g, "select", 1)
-        check("its 'Zurück' -> tuning page at 'Welt'", (g.menu_state(), sel(g)), (PAGE_TUNING, 2))
-        press(g, "select", 2)
-        press(g, "back")
-        check("'menu back' there -> tuning page at 'Welt'", (g.menu_state(), sel(g)), (PAGE_TUNING, 2))
+            if lines(g) != tune_line(values) or tune_values(g) != TUNE_DEFAULT:
+                bad.append(("cursor", name, lines(g)))
+        check("the cursor on each preset shows its values and loads nothing", bad, [])
+        bad = []
+        for k, (name, values) in enumerate(TUNE_PRESETS):
+            press(g, "select", pick_item(name))
+            if (tune_all(g), g.u32(g.gp + TUNE_LAST), sel(g)) != (values + (OPP_STD,), k, P.PICK_ITEM_NEXT):
+                bad.append((name, tune_all(g), g.u32(g.gp + TUNE_LAST), sel(g)))
+        check("Enter on each preset loads it, notes it as copied last, the cursor goes to 'Weiter'; 'Tempo' stays", bad, [])
+        pick_load(g, "Jupiter")
+        check("'Jupiter' sets the gravity to 250 %, its kart values are those of 250 cc",
+              tune_values(g), TUNE_DEFAULT[:7] + (250,))
 
         note("-- 'Gegner' is no part of the tuning class (patch 1.10): presets and 'Zurücksetzen' leave its values alone")
         set_opp(g, 150)
         set_improved(g, 6)
-        goto(g, PAGE_KART)
-        goto(g, PAGE_TUNING)
-        check("the 'Vorlage' row still reads '250 cc'", items(g)[0][2], "Vorlage: 250 cc")
-        press(g, "right", 0)
-        check("copying a preset leaves them alone", (tune_values(g), opp(g), improved(g)), (TUNE_PRESETS[5][1], 150, 6))
-        press(g, "select", 3)
-        check("'Zurücksetzen' too", (tune_values(g), opp(g), improved(g)), (TUNE_DEFAULT, 150, 6))
+        pick_load(g, "Rakete")
+        check("loading a preset leaves them alone", (tune_values(g), opp(g), improved(g)), (TUNE_PRESETS[5][1], 150, 6))
+        step_row(g, 2, "right")
+        press(g, "select", P.EDIT_ITEM_RESET)
+        press(g, "select", P.CONF_ITEM_YES)
+        check("'Zurücksetzen' too (back to the preset loaded last)", (tune_values(g), opp(g), improved(g)),
+              (TUNE_PRESETS[5][1], 150, 6))
         set_opp(g, OPP_STD)
         set_improved(g, 0)
+
+        note("-- the edit page")
+        set_tune(g, TUNE_DEFAULT)
+        g.write(g.gp + TUNE_LAST, struct.pack("<i", 4))
+        goto(g, PAGE_TUNING)
+        press(g, "select", P.PICK_ITEM_EDIT)
+        its = items(g)
+        note("   %r" % (its,))
+        check("'Bearbeiten' opens page 1Fh, first row selected", (g.menu_state(), sel(g)), (PAGE_KART, 0))
+        check("its rows", [t for _, _, t in its[:8]], kart_texts(TUNE_DEFAULT) + world_texts(TUNE_DEFAULT))
+        check("its item types: 8 rows; Speichern, (Umbenennen, Löschen hidden), Zurücksetzen, Zurück",
+              [t for t, _, _ in its[:13]], [3] * 8 + [1, 0, 0, 1, 1])
+        check("its title", its[-1][2], "Bearbeiten: 250 cc")
+        bad = []
+        for item in list(range(8)) + [P.EDIT_ITEM_BACK, 2]:
+            g.write(g.menu + 0x148, struct.pack("<i", item))
+            time.sleep(0.4)
+            want = INFO[item] if item < 8 else ""
+            if items(g)[P.TUNE_LIMIT_ITEM["kart"] + 1][2] != want:
+                bad.append((item, items(g)[P.TUNE_LIMIT_ITEM["kart"] + 1][2]))
+        check("the explanation follows the selected row, empty on 'Zurück'", bad, [])
+        check("rows from top to bottom, then 'Am Limit', the explanation, the buttons",
+              [y for _, y, _ in its[:8]] + [its[13][1], its[14][1], its[8][1]]
+              == sorted([y for _, y, _ in its[:8]] + [its[13][1], its[14][1], its[8][1]]), True)
+        g.shot(os.path.join(SHOTS, "tune_kart.png"))
+        press(g, "select", P.EDIT_ITEM_BACK)
+        check("its 'Zurück' -> tuning page, the cursor on the values' entry", (g.menu_state(), sel(g)), (PAGE_TUNING, pick_item("250 cc")))
+        press(g, "select", P.PICK_ITEM_EDIT)
+        press(g, "back")
+        check("'menu back' there: the same", (g.menu_state(), sel(g)), (PAGE_TUNING, pick_item("250 cc")))
 
         note("-- every value: a step right, a step left, and its limits")
         for row, (lo, hi, step) in enumerate(TUNE_LIMITS + (OPP_LIMITS,), 1):
@@ -1109,7 +1124,7 @@ def scenario_tuning():
             press(g, first, item)
             check("row %d: %s" % (row, first), tune_all(g)[v], d + (step if first == "right" else -step))
             texts = [t for _, _, t in items(g)]
-            want = {PAGE_KART: kart_texts, PAGE_WORLD: world_texts, PAGE_OPP: opp_texts}[page](tune_all(g))
+            want = {PAGE_KART: lambda x: kart_texts(x) + world_texts(x), PAGE_OPP: opp_texts}[page](tune_all(g))
             check("row %d: its page shows the value" % row, texts[:len(want)], want)
             press(g, second, item)
             check("row %d: %s" % (row, second), tune_all(g)[v], d)
@@ -1133,101 +1148,41 @@ def scenario_tuning():
             set_tune(g, vals)
         check("the other rows kept their values", tune_all(g), TUNE_DEFAULT9)
 
-        note("-- 'select' on a row does nothing, left / right on the buttons neither; 'Vorlage' follows")
+        note("-- 'select' on a row does nothing, left / right on the buttons neither; 'Geändert' follows")
         goto(g, PAGE_KART)
         press(g, "right", 0)
         press(g, "right", 1)
         press(g, "select", 2)
-        check("'select' on a row itself changes nothing", tune_values(g)[:3], (160, 225, 100))
-        press(g, "left", 7)
+        check("'select' on a row itself changes nothing", (tune_values(g)[:3], g.menu_state()), ((160, 225, 100), PAGE_KART))
+        check("the title says '(geändert)'", items(g)[-1][2], "Bearbeiten: 250 cc (geändert)")
+        press(g, "left", P.EDIT_ITEM_BACK)
         check("left on 'Zurück' changes nothing", (tune_values(g)[:3], g.menu_state()), ((160, 225, 100), PAGE_KART))
-        press(g, "select", 7)
-        check("back on the tuning page: 'Vorlage' reads 'Ungespeichert'", items(g)[0][2], "Vorlage: Ungespeichert")
-        press(g, "select", 0)
-        press(g, "left", 4)
-        press(g, "right", 5)
-        check("'select' on 'Vorlage' and left / right on the buttons change nothing", tune_values(g)[:3], (160, 225, 100))
-        g.write(g.menu + 0x148, struct.pack("<i", 0))
-        time.sleep(0.3)
+        press(g, "select", P.EDIT_ITEM_BACK)
+        check("back on the tuning page: 'Geändert' shows, with the cursor on it",
+              (items(g)[P.OWN_SLOTS][0], sel(g)), (1, P.OWN_SLOTS))
+        check("... and its values", lines(g), tune_line(tune_values(g)))
         g.shot(os.path.join(SHOTS, "tune_page_changed.png"))
-
-        note("-- the 'Vorlage' row: every preset to the right, then to the left")
-        press(g, "select", 3)                          # back to the defaults = "250 cc"
-        n = len(TUNE_PRESETS)
-        order = [(4 + k) % n for k in range(1, n + 1)]     # from 250 cc on, once round
-        bad = []
-        for k in order:
-            press(g, "right", 0)
-            if (tune_all(g) != p9(k) + (OPP_STD,) or items(g)[0][2] != "Vorlage: " + TUNE_PRESETS[k][0]
-                    or lines(g) != tune_line(TUNE_PRESETS[k][1])):
-                bad.append((TUNE_PRESETS[k][0], tune_all(g), items(g)[0][2], lines(g)))
-            if TUNE_PRESETS[k][0] == "Rakete":
-                g.shot(os.path.join(SHOTS, "tune_page_preset.png"))
-        check("right: each preset's values are copied, named and listed, in order, wrapping after the last; 'Tempo' stays", bad, [])
-        bad = []
-        for k in reversed(order[:-1]):
-            press(g, "left", 0)
-            if tune_values(g) != TUNE_PRESETS[k][1] or items(g)[0][2] != "Vorlage: " + TUNE_PRESETS[k][0]:
-                bad.append((TUNE_PRESETS[k][0], tune_values(g), items(g)[0][2]))
-        press(g, "left", 0)
-        check("left: the same presets backwards, wrapping before the first", (bad, tune_values(g)), ([], TUNE_PRESETS[4][1]))
-        check("the selection stays on 'Vorlage'", sel(g), 0)
-        k = [n for n, _ in TUNE_PRESETS].index("Jupiter")
-        set_tune(g, p9(k - 1))
-        press(g, "right", 0)
-        press(g, "select", 2)
-        check("'Jupiter' sets the gravity to 250 %", (tune_values(g)[7], items(g)[0][2]), (250, "Schwerkraft: 250 %"))
-        press(g, "select", 1)
-        press(g, "select", 1)
-        check("... and its kart rows are those of 250 cc", [t for _, _, t in items(g)[:7]], kart_texts(TUNE_PRESETS[k][1]))
-        press(g, "back")
-
-        note("-- 'Ungespeichert', and where left / right go from there")
-        set_tune(g, p9(4))
-        press(g, "right", 0)                           # Rakete
-        step_row(g, 6, "left")                         # Lenkung 200 -> 175
-        changed = TUNE_PRESETS[5][1][:5] + (175,) + TUNE_PRESETS[5][1][6:]
-        goto(g, PAGE_TUNING)
-        check("a changed value: 'Ungespeichert', the other values kept",
-              (items(g)[0][2], tune_values(g)), ("Vorlage: Ungespeichert", changed))
-        check("... and the values line shows the change", lines(g), tune_line(changed))
-        press(g, "right", 0)
-        check("right from 'Ungespeichert' after 'Rakete': 'Formel 1'", (items(g)[0][2], tune_values(g)),
-              ("Vorlage: Formel 1", TUNE_PRESETS[6][1]))
-        step_row(g, 8, "left")                         # Schwerkraft 100 -> 75
-        goto(g, PAGE_TUNING)
-        check("a changed gravity is 'Ungespeichert' too, the line has it",
-              (items(g)[0][2], lines(g)), ("Vorlage: Ungespeichert", tune_line(TUNE_PRESETS[6][1][:7] + (75,))))
-        press(g, "left", 0)
-        check("left from 'Ungespeichert' after 'Formel 1': 'Rakete'", (items(g)[0][2], tune_values(g)),
-              ("Vorlage: Rakete", TUNE_PRESETS[5][1]))
-        set_tune(g, (160, 225, 100, 100, 100, 100, 100, 100))
-        g.write(g.gp + TUNE_LAST, struct.pack("<i", 99))   # what an odd save could hold
-        press(g, "right", 0)
-        check("with no valid last preset, right counts from '250 cc'", tune_values(g), TUNE_PRESETS[5][1])
-        set_tune(g, p9(3))
-        step_row(g, 2, "right")
+        press(g, "left", P.PICK_ITEM_EDIT)
+        press(g, "right", P.PICK_ITEM_NEXT)
+        check("left / right on the buttons change nothing", tune_values(g)[:3], (160, 225, 100))
+        step_row(g, 1, "left")
         step_row(g, 2, "left")
         goto(g, PAGE_TUNING)
-        check("stepping a value back onto a preset shows its name", items(g)[0][2], "Vorlage: 200 cc")
+        check("stepping the values back onto a preset: 'Geändert' hidden, the cursor on '250 cc'",
+              (items(g)[P.OWN_SLOTS][0], sel(g)), (0, pick_item("250 cc")))
+        set_tune(g, TUNE_PRESETS[3][1])
         step_row(g, 1, "right")
         check("200 cc's 1.47 steps to 1.52 (the row's own 0.05 steps)", tune_values(g)[0], 152)
 
         note("-- the buttons and the ways out")
         goto(g, PAGE_TUNING)
-        press(g, "select", 3)
-        check("'Zurücksetzen': defaults, same page, same item", (tune_all(g), g.menu_state(), sel(g)),
-              (TUNE_DEFAULT9, PAGE_TUNING, 3))
-        check("'Vorlage' shows '250 cc' again, the preset copied last is '250 cc'",
-              (items(g)[0][2], g.u32(g.gp + TUNE_LAST)), ("Vorlage: 250 cc", 4))
-        check("... the values line the defaults", lines(g), tune_line(TUNE_DEFAULT))
-        press(g, "select", 6)
+        press(g, "select", P.PICK_ITEM_BACK)
         check("'Zurück' -> class menu", g.menu_state(), 8)
         goto(g, PAGE_TUNING)
         press(g, "back")
         check("'menu back' -> class menu", g.menu_state(), 8)
         goto(g, PAGE_TUNING)
-        press(g, "select", 5)
+        press(g, "select", P.PICK_ITEM_NEXT)
         check("'Weiter' -> character menu, class still 5", (g.menu_state(), gp_i32(g, 0x10)), (6, 5))
 
         note("-- the values survive the game's own save and load")
@@ -1249,17 +1204,13 @@ def scenario_tuning():
     try:
         check("after a restart the game has them", tune_all(g), (210, 325, 150, 75, 250, 125, 300, 175, 30))
         goto(g, PAGE_KART)
-        check("... the page 'Kart' shows them", [t for _, _, t in items(g)[:7]], kart_texts(tune_values(g)))
-        goto(g, PAGE_WORLD)
-        check("... the page 'Welt' too", items(g)[0][2], "Schwerkraft: 175 %")
+        check("... the edit page shows them", [t for _, _, t in items(g)[:8]],
+              kart_texts(tune_values(g)) + world_texts(tune_values(g)))
         goto(g, PAGE_OPP)
         check("... and 'Gegner'", items(g)[0][2], "Tempo: 30 %")
         goto(g, PAGE_TUNING)
-        check("... 'Vorlage' reads 'Ungespeichert', the values line has them",
-              (items(g)[0][2], lines(g)), ("Vorlage: Ungespeichert", tune_line(tune_values(g))))
-        press(g, "right", 0)
-        check("right after a restart: the preset after the one copied last ('Federgewicht' -> 'Federleicht')",
-              tune_values(g), TUNE_PRESETS[12][1])
+        check("... the tuning page: 'Geändert', the values line has them",
+              (sel(g), lines(g)), (P.OWN_SLOTS, tune_line(tune_values(g))))
         g.page(0)
     finally:
         g.kill()
@@ -1294,9 +1245,9 @@ def scenario_save16():
               (g.u32(g.gp + TUNE_LAST), g.u32(g.gp + VALUES8_MARK)), (len(TUNE_PRESETS) + 1, VALUES8_MAGIC))
         check("filled slots: gravity 100 % in place of the 'filled' word; empty ones stay empty",
               [own_slot(g, n)[0][7] for n in range(3)], [100, 100, 0])
-        check("'Vorlage': the slot copied last that still equals the values", items(g)[0][2], "Vorlage: Meins")
-        press(g, "left", 0)
-        check("left from slot 2: slot 1", tune_values(g), (300, 400, 150, 75, 125, 100, 200, 100))
+        check("the cursor on the slot copied last, which still equals the values", (sel(g), "Meins" in items(g)[1][2]), (1, True))
+        press(g, "select", 0)
+        check("Enter on slot 1 loads it", tune_values(g), (300, 400, 150, 75, 125, 100, 200, 100))
         g.page(0)
         time.sleep(0.3)
         g.page(PAGE_TUNING)
@@ -1336,9 +1287,9 @@ def scenario_save18():
         check("... and 'Verbesserte Gegner' 0 with its marker", (improved(g), g.u32(g.gp + NEW_MARK)), (0, NEW_MAGIC))
         check("the preset copied last counts the three more presets of 1.9 (17 -> %d)" % (len(TUNE_PRESETS) + 1),
               g.u32(g.gp + TUNE_LAST), len(TUNE_PRESETS) + 1)
-        check("'Vorlage': the slot copied last", items(g)[0][2], "Vorlage: Meins")
-        press(g, "left", 0)
-        check("left from slot 2: slot 1", tune_values(g), (300, 400, 150, 75, 125, 100, 200, 100))
+        check("the cursor on the slot copied last", (sel(g), "Meins" in items(g)[1][2]), (1, True))
+        press(g, "select", 0)
+        check("Enter on slot 1 loads it", tune_values(g), (300, 400, 150, 75, 125, 100, 200, 100))
         g.page(0)
         time.sleep(0.3)
         g.page(PAGE_TUNING)
@@ -1398,37 +1349,36 @@ def scenario_tunemouse():
         mouse, click, scan, centre, warps = mouse_tools(g)
         g.page(PAGE_TUNING)
         time.sleep(0.6)
-        hits = scan(7)
-        check("tuning page: every item can be hovered", sorted({k[0] for k in hits}), list(range(7)))
-        check("'Vorlage' has both arrows, the buttons none",
-              ((0, 1) in hits and (0, 2) in hits, any(k[1] in (1, 2) for k in hits if k[0] >= 1)), (True, False))
-        if (0, 1) in hits and (0, 2) in hits:
-            w0 = warps()
-            check("'Vorlage': hover the right arrow", mouse(*centre(hits, (0, 2))), (0, 2))
+        some = (pick_item("Rakete"), pick_item("Jupiter"), pick_item("50 cc"),
+                P.PICK_ITEM_EDIT, P.PICK_ITEM_NEXT, P.PICK_ITEM_BACK)
+        hits = scan(P.PICK_NAV_N, only=some)
+        check("tuning page: entries of each column and the buttons can be hovered, without arrows",
+              (sorted({k[0] for k in hits}), any(k[1] in (1, 2) for k in hits)), (sorted(some), False))
+        check("hovering loads nothing", tune_values(g), TUNE_DEFAULT)
+        key = next((k for k in hits if k[0] == pick_item("Rakete")), None)
+        if key:
+            mouse(*centre(hits, key))
             click()
-            check("'Vorlage': a click on the right arrow copies 'Rakete'", (tune_values(g), items(g)[0][2]),
-                  (TUNE_PRESETS[5][1], "Vorlage: Rakete"))
-            check("'Vorlage': the cursor is asked to stay on the arrow", warps() - w0, 1)
-            x, y = centre(hits, (0, 1))
-            for _ in range(2):
-                mouse(x, y)
-                click()
-            check("'Vorlage': two clicks on the left arrow give '200 cc'", tune_values(g), TUNE_PRESETS[3][1])
-            mouse(*centre(hits, (0, 2)))
-            click()
-            check("'Vorlage': one more to the right: '250 cc', the defaults", tune_values(g), TUNE_DEFAULT)
-        key = next((k for k in hits if k[0] == 1), None)
+        check("a click on 'Rakete' loads it (the cursor stays under the mouse)", (tune_values(g), g.u32(g.gp + TUNE_LAST)),
+              (TUNE_PRESETS[5][1], 5))
+        set_tune(g, TUNE_DEFAULT)
+        g.write(g.gp + TUNE_LAST, struct.pack("<i", 4))
+        g.page(PAGE_TUNING)
+        time.sleep(0.6)
+        key = next((k for k in hits if k[0] == P.PICK_ITEM_EDIT), None)
         if key:
             mouse(*centre(hits, key))
             click()
             time.sleep(0.3)
-        check("click on 'Kart' -> page 1Fh", g.menu_state(), PAGE_KART)
-        hits = scan(8)
-        check("'Kart': every item can be hovered", sorted({k[0] for k in hits}), list(range(8)))
-        check("'Kart': every row has both arrows, 'Zurück' none",
-              (all((r, 1) in hits and (r, 2) in hits for r in range(7)), any(k[1] in (1, 2) for k in hits if k[0] == 7)),
+        check("click on 'Bearbeiten' -> page 1Fh", g.menu_state(), PAGE_KART)
+        rows = list(range(8))
+        hits = scan(13, only=rows + [P.EDIT_ITEM_SAVE, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK])
+        check("edit page: every row and the shown buttons can be hovered", sorted({k[0] for k in hits}),
+              rows + [P.EDIT_ITEM_SAVE, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK])
+        check("every row has both arrows, the buttons none",
+              (all((r, 1) in hits and (r, 2) in hits for r in rows), any(k[1] in (1, 2) for k in hits if k[0] >= 8)),
               (True, False))
-        for item in (0, 1, 6):
+        for item in (0, 1, 6, 7):
             v = item
             if (item, 1) not in hits or (item, 2) not in hits:
                 continue
@@ -1436,13 +1386,13 @@ def scenario_tunemouse():
             w0 = warps()
             mouse(*centre(hits, (item, 2)))
             click()
-            check("'Kart' row %d: click on the right arrow steps up" % item, tune_values(g)[v], d + step)
-            check("'Kart' row %d: the cursor is asked to stay on the arrow" % item, warps() - w0, 1)
+            check("row %d: click on the right arrow steps up" % item, tune_values(g)[v], d + step)
+            check("row %d: the cursor is asked to stay on the arrow" % item, warps() - w0, 1)
             x, y = centre(hits, (item, 1))
             for _ in range(2):
                 mouse(x, y)
                 click()
-            check("'Kart' row %d: two clicks on the left arrow step down twice" % item, tune_values(g)[v], d - step)
+            check("row %d: two clicks on the left arrow step down twice" % item, tune_values(g)[v], d - step)
             mouse(*centre(hits, (item, 2)))
             click()
         check("all rows back at the defaults", tune_values(g), TUNE_DEFAULT)
@@ -1450,24 +1400,12 @@ def scenario_tunemouse():
             mouse(*centre(hits, (2, 0)))
             click()
             check("a click on the text of a row changes nothing", tune_values(g), TUNE_DEFAULT)
-        key = next((k for k in hits if k[0] == 7), None)
+        key = next((k for k in hits if k[0] == P.EDIT_ITEM_BACK), None)
         if key:
             mouse(*centre(hits, key))
             click()
             time.sleep(0.3)
         check("click on 'Zurück' -> tuning page", g.menu_state(), PAGE_TUNING)
-        g.page(PAGE_WORLD)
-        time.sleep(0.6)
-        hits = scan(2)
-        check("'Welt': the row has both arrows, 'Zurück' can be hovered",
-              ((0, 1) in hits, (0, 2) in hits, 1 in {k[0] for k in hits}), (True, True, True))
-        if (0, 2) in hits:
-            mouse(*centre(hits, (0, 2)))
-            click()
-            check("'Welt': click on the right arrow: 125 %", (tune_values(g)[7], items(g)[0][2]), (125, "Schwerkraft: 125 %"))
-            mouse(*centre(hits, (0, 1)))
-            click()
-            check("'Welt': click on the left arrow: 100 %", tune_values(g)[7], 100)
         g.page(PAGE_OPP)
         time.sleep(0.6)
         hits = scan(3)
@@ -1539,256 +1477,26 @@ def values_text(v):
 
 
 def tune_line(v):
-    """The two values lines of the tuning page, under "Kart" and "Welt"."""
-    return (("Übersetzung %d.%02d, Motorkraft %d %%, Haftung %d %%,<br>Gewicht %d %%, Bremsen %d %%, "
-             "Lenkung %d %%, Anpressdruck %d %%" % ((v[0] // 100, v[0] % 100) + tuple(v[1:7]))),
-            "Schwerkraft %d %%" % v[7])
+    """The tuning page's values line (1.13): the values of the entry under the cursor."""
+    return values_text(v)
 
 
 def lines(g):
-    """The tuning page's two values lines (items 8..9)."""
-    return tuple(t for _, _, t in items(g)[8:10])
+    return items(g)[P.PICK_ITEM_VALUES][2]
 
 
 def typed_name(g):
     return O.read_str(g.h, g.menu + 0x17C)
 
 
-def scenario_tuneown():
-    note("== tuneown: own presets (page 1Eh) and their place in the 'Vorlage' row")
-    restore()
-    g = G.Game(NEW_EXE)
-    mine = (300, 400, 150, 75, 125, 100, 200, 50)
-    empty = ((0,) * 8, "")
-    n_presets = len(TUNE_PRESETS)
-    try:
-        g.page(PAGE_TUNING)
-        time.sleep(0.6)
-        press(g, "select", 4)
-        check("'Eigene Vorlagen' opens page 1Eh", g.menu_state(), PAGE_OWN)
-        its = items(g)
-        note("   %r" % (its,))
-        check("items", [t for _, _, t in its],
-              ["Platz 1: Eigene 1", "(leer)", "Laden", "Speichern", "Umbenennen", "Löschen", "Zurück", "Eigene Vorlagen"])
-        check("item types: slot row with arrows, values a label", [t for t, _, _ in its[:2]], [3, 0])
-        check("an older save gets eight empty slots and the marker",
-              ([own_slot(g, n) for n in range(8)], g.u32(g.gp + OWN_MARK)), ([empty] * 8, OWN_MAGIC))
-        check("the slot row is selected", sel(g), 0)
-        g.shot(os.path.join(SHOTS, "own_page_empty.png"))
-
-        note("-- save, the slots, load")
-        press(g, "select", 2)
-        check("'Laden' on an empty slot does nothing", (g.menu_state(), tune_values(g)), (PAGE_OWN, TUNE_DEFAULT))
-        set_tune(g, mine)
-        press(g, "select", 3)
-        check("'Speichern' stores the eight values in slot 1", own_slot(g, 0), (mine, ""))
-        check("... and the page shows them", own_texts(g), ["Platz 1: Eigene 1", values_text(mine)])
-        press(g, "right", 0)
-        check("right: slot 2, empty", own_texts(g), ["Platz 2: Eigene 2", "(leer)"])
-        press(g, "left", 0)
-        press(g, "left", 0)
-        check("left twice: round to slot 8", (own_texts(g), g.u32(g.gp + OWN_CUR)), (["Platz 8: Eigene 8", "(leer)"], 7))
-        set_tune(g, p9(11) + (-50,))
-        press(g, "select", 3)
-        check("slot 8 holds a copy of 'Federgewicht'; 'Tempo' of 'Gegner' (-50 %) is no part of it",
-              (own_slot(g, 7), opp(g)), ((TUNE_PRESETS[11][1], ""), -50))
-        check("... and its values text shows the eight values", own_texts(g)[1], values_text(TUNE_PRESETS[11][1]))
-        press(g, "right", 0)
-        check("right: slot 1 again", own_texts(g)[0], "Platz 1: Eigene 1")
-        press(g, "left", 3)
-        press(g, "right", 4)
-        check("left / right on the buttons change nothing", (own_texts(g)[0], tune_values(g)),
-              ("Platz 1: Eigene 1", TUNE_PRESETS[11][1]))
-        press(g, "select", 1)
-        check("'select' on the values label does nothing", g.menu_state(), PAGE_OWN)
-
-        note("-- 'Speichern' over a filled slot asks first (issue #22)")
-        other = (250, 300, 100, 100, 100, 100, 100, 100)
-        set_tune(g, other)
-        press(g, "select", 3)
-        its = items(g)
-        check("the question page: buttons, the slot and its values, the title; 'Abbrechen' selected",
-              (g.menu_state(), [t for _, _, t in its], sel(g)),
-              (PAGE_CONF, ["Ja, überschreiben", "Abbrechen", "Platz 1: Eigene 1", values_text(mine),
-                           "Vorlage überschreiben?"], 1))
-        g.shot(os.path.join(SHOTS, "conf_own_save.png"))
-        press(g, "back")
-        check("'menu back': page 1Eh at 'Speichern', the slot unchanged", (g.menu_state(), sel(g), own_slot(g, 0)),
-              (PAGE_OWN, 3, (mine, "")))
-        press(g, "select", 3)
-        press(g, "select", 1)
-        check("'Abbrechen': the same", (g.menu_state(), sel(g), own_slot(g, 0)), (PAGE_OWN, 3, (mine, "")))
-        press(g, "select", 3)
-        press(g, "select", 0)
-        check("'Ja, überschreiben': the slot holds the new values, page 1Eh at 'Speichern'",
-              (g.menu_state(), sel(g), own_slot(g, 0), own_texts(g)[1]), (PAGE_OWN, 3, (other, ""), values_text(other)))
-        set_tune(g, mine)
-        press(g, "select", 3)
-        press(g, "select", 0)
-        check("... and back to the first values", own_slot(g, 0), (mine, ""))
-        set_tune(g, TUNE_PRESETS[11][1])
-
-        note("-- renaming on the game's name page")
-        press(g, "select", 4)
-        check("'Umbenennen' opens the name page", g.menu_state(), 0x13)
-        its = items(g)
-        check("its title and prompt", [its[3][2], its[2][2]],
-              ["Vorlage umbenennen", "Neuer Name für Platz 1:<br>(leer lassen für den Standardnamen)"])
-        check("the field holds the slot's name, the cursor at its end",
-              (typed_name(g), g.u32(g.menu + 0x174)), ("Eigene 1", 8))
-        check("the renaming flag is set", g.u32(g.gp + OWN_FLAG), 1)
-        set_menu_name(g, "Mond-Mod")
-        g.write(g.menu + 0x174, struct.pack("<i", 8))
-        press(g, "select", 0)
-        check("'Weiter' stores the name, back on page 1Eh at 'Umbenennen'",
-              (g.menu_state(), sel(g), own_slot(g, 0)[1]), (PAGE_OWN, 4, "Mond-Mod"))
-        check("the flag is cleared, the slot row shows the name", (g.u32(g.gp + OWN_FLAG), own_texts(g)[0]),
-              (0, "Platz 1: Mond-Mod"))
-        check("renaming kept the values", own_slot(g, 0)[0], mine)
-        press(g, "select", 4)
-        set_menu_name(g, "Nix")
-        press(g, "back")
-        check("'menu back' on the name page keeps the old name", (g.menu_state(), own_slot(g, 0)[1]), (PAGE_OWN, "Mond-Mod"))
-        press(g, "select", 4)
-        set_menu_name(g, "")
-        press(g, "select", 0)
-        check("an empty name gives the default name back", (own_slot(g, 0)[1], own_texts(g)[0]), ("", "Platz 1: Eigene 1"))
-        press(g, "select", 4)
-        set_menu_name(g, "ÄÖÜß-.!xyz12345")
-        press(g, "select", 0)
-        check("15 characters, umlauts and the game's punctuation", own_slot(g, 0)[1], "ÄÖÜß-.!xyz12345")
-        press(g, "select", 4)
-        set_menu_name(g, "Mond-Mod")
-        press(g, "select", 0)
-        press(g, "select", 4)
-        g.page(0)
-        time.sleep(0.4)
-        check("leaving the name page another way ends the renaming", g.u32(g.gp + OWN_FLAG), 0)
-        g.page(0x13)
-        time.sleep(0.4)
-        check("... so the game's own name page is its own again (flag, title)",
-              (g.u32(g.gp + OWN_FLAG), items(g)[3][2]), (0, "Neue Highscore"))
-        g.page(0)
-        time.sleep(0.3)
-
-        note("-- the 'Vorlage' row of the tuning page goes through the filled slots")
-        g.page(PAGE_TUNING)
-        time.sleep(0.6)
-        set_tune(g, p9(len(TUNE_PRESETS) - 1))
-        press(g, "right", 0)
-        check("right after the last built-in preset: own slot 1", (items(g)[0][2], tune_values(g)),
-              ("Vorlage: Mond-Mod", mine))
-        press(g, "right", 0)
-        set_opp(g, 25)
-        check("right: slot 8 (the empty ones are skipped), a copy of 'Federgewicht' showing its own name; 'Tempo' stays",
-              (items(g)[0][2], tune_values(g), g.u32(g.gp + TUNE_LAST), opp(g)),
-              ("Vorlage: Eigene 8", TUNE_PRESETS[11][1], n_presets + 7, 25))
-        press(g, "right", 0)
-        check("right: round to '50 cc'", items(g)[0][2], "Vorlage: 50 cc")
-        press(g, "left", 0)
-        press(g, "left", 0)
-        check("left twice: slot 8, then slot 1", (items(g)[0][2], tune_values(g)), ("Vorlage: Mond-Mod", mine))
-        step_row(g, 7, "right")
-        goto(g, PAGE_TUNING)
-        check("a changed value: 'Ungespeichert'", items(g)[0][2], "Vorlage: Ungespeichert")
-        press(g, "right", 0)
-        check("right from there: after slot 1 comes slot 8", tune_values(g), TUNE_PRESETS[11][1])
-
-        note("-- 'Laden', 'Löschen', the ways back")
-        press(g, "select", 3)                          # Zurücksetzen
-        press(g, "select", 4)
-        check("back on page 1Eh at the slot shown last", own_texts(g)[0], "Platz 1: Mond-Mod")
-        press(g, "select", 2)
-        check("'Laden': the tuning page with the slot's values, 'Vorlage' selected",
-              (g.menu_state(), tune_values(g), items(g)[0][2], sel(g), g.u32(g.gp + TUNE_LAST)),
-              (PAGE_TUNING, mine, "Vorlage: Mond-Mod", 0, n_presets))
-        press(g, "select", 2)
-        check("... with its gravity on 'Welt'", items(g)[0][2], "Schwerkraft: 50 %")
-        press(g, "back")
-        press(g, "select", 4)
-        press(g, "select", 6)
-        check("'Zurück' -> the tuning page, at 'Eigene Vorlagen'", (g.menu_state(), sel(g)), (PAGE_TUNING, 4))
-        press(g, "select", 4)
-        press(g, "back")
-        check("'menu back' -> the tuning page", (g.menu_state(), sel(g)), (PAGE_TUNING, 4))
-        press(g, "select", 4)
-        press(g, "left", 0)
-        press(g, "select", 5)
-        its = items(g)
-        check("'Löschen' on a filled slot asks first (issue #22)", (g.menu_state(), [t for _, _, t in its], sel(g)),
-              (PAGE_CONF, ["Ja, löschen", "Abbrechen", "Platz 8: Eigene 8", values_text(TUNE_PRESETS[11][1]),
-                           "Vorlage löschen?"], 1))
-        g.shot(os.path.join(SHOTS, "conf_own_delete.png"))
-        press(g, "select", 1)
-        check("'Abbrechen': page 1Eh at 'Löschen', slot 8 kept", (g.menu_state(), sel(g), own_slot(g, 7)[0]),
-              (PAGE_OWN, 5, TUNE_PRESETS[11][1]))
-        press(g, "select", 5)
-        press(g, "select", 0)
-        check("'Ja, löschen' empties slot 8, name and all, page 1Eh at 'Löschen'",
-              (g.menu_state(), sel(g), own_slot(g, 7), own_texts(g)), (PAGE_OWN, 5, empty, ["Platz 8: Eigene 8", "(leer)"]))
-        press(g, "select", 5)
-        check("'Löschen' on an empty slot does not ask", g.menu_state(), PAGE_OWN)
-        press(g, "right", 0)
-        g.shot(os.path.join(SHOTS, "own_page.png"))
-        check("slot 1 kept its values and name", own_slot(g, 0), (mine, "Mond-Mod"))
-
-        note("-- the slots survive the game's own save and load")
-        g.page(0)
-        time.sleep(0.3)
-        g.start_time_trial(5, 0)             # leaving the menu saves settings.dat
-        check("race started", T.wait_racing(g))
-    finally:
-        g.kill()
-    s = data(os.path.join(GAME, "settings.dat"))
-    raw = s[OWN_BASE - 4:OWN_BASE - 4 + 0x20]
-    check("settings.dat on disk holds slot 1 and the marker",
-          (struct.unpack_from("<8H", raw, 0), raw[0x10:0x19], struct.unpack_from("<I", s, OWN_MARK - 4)[0]),
-          (mine, b"Mond-Mod\0", OWN_MAGIC))
-    g = G.Game(NEW_EXE)
-    try:
-        g.page(PAGE_OWN)
-        time.sleep(0.6)
-        check("after a restart the page shows slot 1", own_texts(g), ["Platz 1: Mond-Mod", values_text(mine)])
-        g.page(0)
-    finally:
-        g.kill()
-
-
-def scenario_ownmouse():
-    note("== ownmouse: the page of own presets with a simulated mouse")
-    restore()
-    g = G.Game(MOUSE_EXE)
-    try:
-        mouse, click, scan, centre, warps = mouse_tools(g)
-        g.page(PAGE_OWN)
-        time.sleep(0.6)
-        hits = scan(7)
-        check("the slot row and the five buttons can be hovered, not the label",
-              sorted({k[0] for k in hits}), [0, 2, 3, 4, 5, 6])
-        check("the slot row has both arrows", ((0, 1) in hits, (0, 2) in hits), (True, True))
-        if (0, 2) in hits and (0, 1) in hits:
-            mouse(*centre(hits, (0, 2)))
-            click()
-            check("click on the right arrow: slot 2", own_texts(g)[0], "Platz 2: Eigene 2")
-            mouse(*centre(hits, (0, 1)))
-            click()
-            check("click on the left arrow: slot 1", own_texts(g)[0], "Platz 1: Eigene 1")
-        key = next((k for k in hits if k[0] == 3), None)
-        if key:
-            mouse(*centre(hits, key))
-            click()
-        check("click on 'Speichern'", own_slot(g, 0), (TUNE_DEFAULT, ""))
-        key = next((k for k in hits if k[0] == 6), None)
-        if key:
-            mouse(*centre(hits, key))
-            click()
-        check("click on 'Zurück' -> tuning page", g.menu_state(), PAGE_TUNING)
-        time.sleep(0.4)
-        check("... where 'Vorlage' shows '250 cc' (a built-in preset wins over an equal slot)",
-              items(g)[0][2], "Vorlage: 250 cc")
-        g.write(MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
-    finally:
-        g.kill()
+def scenario_tunepick():
+    note("== tunepick: the tuning page's entries, keys, 'Geändert'; the edit page's buttons, own presets (pick_test.py)")
+    import pick_test
+    import challenge_flow
+    n0 = len(challenge_flow.results)
+    pick_test.main(SHOTS)
+    for name, ok in challenge_flow.results[n0:]:
+        T.OK[0 if ok else 1] += 1
 
 
 def car_values(g):
@@ -2097,7 +1805,7 @@ def scenario_gegner():
 
 
 LIMIT_TEXTS = ("Am Limit: extrem, aber noch fahrbar", "Hart am Limit: gerade noch fahrbar")
-LIMIT_ITEM = {PAGE_TUNING: 7, PAGE_KART: 8, PAGE_WORLD: 2, PAGE_OPP: 3}
+LIMIT_ITEM = {PAGE_TUNING: P.PICK_ITEM_LIMIT, PAGE_KART: P.TUNE_LIMIT_ITEM["kart"], PAGE_OPP: 3}
 
 
 def limit_line(g):
@@ -2154,12 +1862,12 @@ def scenario_tunelimit():
         bad = []
         for v in sets:
             set_tune(g, v)
-            for page in (PAGE_TUNING, PAGE_KART, PAGE_WORLD):
+            for page in (PAGE_TUNING, PAGE_KART):
                 g.page(page)
                 time.sleep(0.4)
                 if limit_line(g) != limit_want(v):
                     bad.append((v, page, limit_line(g)))
-        check("24 random sets (eight of each level) on all three pages: the line as computed", bad, [])
+        check("24 random sets (eight of each level) on both pages: the line as computed", bad, [])
         want = limit_want(sets[-1])
         set_opp(g, 200)
         g.page(PAGE_OPP)
@@ -2186,13 +1894,13 @@ def scenario_tunelimit():
         first = next((s for s in seen if "Limit:" in s[1]), None)
         note("   first step with the line: %r" % (first,))
         check("the line appears somewhere on the way", first is not None, True)
-        check("... below the rows and above 'Zurück'", items(g)[6][1] < items(g)[8][1] < items(g)[7][1], True)
+        check("... below the rows and above the buttons", items(g)[7][1] < items(g)[13][1] < items(g)[8][1], True)
         g.shot(os.path.join(SHOTS, "tune_limit_kart.png"))
-        press(g, "select", 7)
+        press(g, "select", P.EDIT_ITEM_BACK)
         check("back on the tuning page it shows the same", (g.menu_state(), limit_line(g)), (PAGE_TUNING, seen[-1][1]))
         g.shot(os.path.join(SHOTS, "tune_limit_page.png"))
-        press(g, "right", 0)
-        check("the next preset changes it as computed", limit_line(g), limit_want(tune_all(g)))
+        press(g, "select", pick_item("Rakete"))
+        check("loading a preset changes it as computed", limit_line(g), limit_want(tune_all(g)))
         g.page(0)
     finally:
         g.kill()
@@ -2378,7 +2086,7 @@ def scenario_update():
 
 
 SCENARIOS = {"v11": scenario_v11, "hud": scenario_hud, "browser": scenario_browser, "tuning": scenario_tuning, "gegner": scenario_gegner, "save16": scenario_save16, "save18": scenario_save18, "pause": scenario_pause, "tunelimit": scenario_tunelimit, "tunekart": scenario_tunekart,
-             "tunemouse": scenario_tunemouse, "tuneown": scenario_tuneown, "ownmouse": scenario_ownmouse,
+             "tunemouse": scenario_tunemouse, "tunepick": scenario_tunepick,
              "tttune": scenario_tttune, "menu": scenario_menu, "tt250": scenario_tt250, "namefill": scenario_namefill, "tt200": scenario_tt200, "champ": scenario_champ,
              "oldsave": scenario_oldsave, "unlockall": scenario_unlockall, "update": scenario_update}
 

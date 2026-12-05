@@ -534,7 +534,7 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   challenge jumps into `chl_update`'s old delete code (`chl_delete_yes`); "Abbrechen" / back
   open the source page with the asking button selected (list page: also CHL_PREV, so
   chl_update does not reload). Texts 114..116. Tests: `challenge_saved.py` step 5,
-  `classtest.py tuneown`.
+  `pick_test.py` (the edit page's *Speichern* and *Löschen*, 1.13).
 - **Best-time column in the medal's colour (user 2026-12-01).** `chl_build` draws each visible
   row's seed with a best time (`ch_draw` only computes; a daily entry stores its derived seed),
   takes `ch_tags` of the best, and after the rows draws CH_SEED0 from before again (only while a

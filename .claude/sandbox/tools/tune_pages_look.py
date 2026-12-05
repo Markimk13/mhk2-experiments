@@ -28,7 +28,7 @@ def main():
         C.set_i32(g, 0x10, 5)
         if len(args) > 1 and not args[1].isdigit():
             C.set_tune(g, [int(x) for x in args[1].split(",")])
-        for page, name in ((C.PAGE_TUNING, "tuning"), (C.PAGE_KART, "kart"), (C.PAGE_WORLD, "world"), (C.PAGE_OPP, "opp")):
+        for page, name in ((C.PAGE_TUNING, "tuning"), (C.PAGE_KART, "edit"), (C.PAGE_OPP, "opp")):
             g.page(page)
             time.sleep(0.6)
             if page != C.PAGE_TUNING:

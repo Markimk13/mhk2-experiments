@@ -51,12 +51,12 @@ def run(g, out):
     C.set_i32(g, 0x10, 5)
     g.page(C.PAGE_TUNING)
     time.sleep(0.6)
-    got = pressed(g, P.TUNE_ITEM_KART)
-    check("tuning page: 'Kart' opens its page with one click, the patch's",
+    got = pressed(g, P.PICK_ITEM_EDIT)
+    check("tuning page: 'Bearbeiten' opens the edit page with one click, the patch's",
           (g.menu_state(), got) == (P.PAGE_KART, (1, 1)), "page %02X, sounds/added %r" % (g.menu_state(), got))
-    # 2. back on the page "Kart"
+    # 2. back on the edit page
     got = pressed(g, 0, key=0)
-    check("'menu back' on 'Kart': back to the tuning page, no sound",
+    check("'menu back' on the edit page: back to the tuning page, no sound",
           (g.menu_state(), got) == (C.PAGE_TUNING, (0, 0)), "page %02X, sounds/added %r" % (g.menu_state(), got))
     g.page(0)
     time.sleep(0.4)
