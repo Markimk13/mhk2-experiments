@@ -286,6 +286,8 @@ because the chassis then rubs on the road (see *Top speed* above). Downhill, the
 counts: a first try with 2.50 reached 270 km/h in a race, too fast for a class step. In test races
 of the computer karts (6 karts, 90 seconds, Moorhuhn X, Ägypten and Sumpf, 2 races each), they
 drove 8 % more laps with *300 cc* than with 250 cc (old *Hetzjagd*: 7 %, the try with 2.50: 1 %).
+The highscore list of *Hetzjagd* became that of *300 cc*. Its entries driven with the values of
+*Hetzjagd* are grey in *Bestzeiten*, so they are not mixed up with the times of *300 cc*.
 
 **Downforce rules.** The game pushes the kart along its own "down" direction. This force grows
 with the square of the speed and also acts in the air. Far above the original classes, this

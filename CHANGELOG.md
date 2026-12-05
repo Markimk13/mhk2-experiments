@@ -37,8 +37,9 @@ versions stay.
   250 cc: Übersetzung 2.15, Motorkraft 275, Haftung 125, the rest at 100. Without its *Tempo*
   200 %, *Hetzjagd* was only a little faster than 250 cc. The longer gearing of *300 cc* counts
   most where the kart runs downhill.
-  Its highscore list stays and shows the version of each entry, because older entries were
-  driven with the values of *Hetzjagd*. Its phantom is now `phantom-6-300cc-NN.mhk2`.
+  Its highscore list stays: entries driven with the values of *Hetzjagd* are grey, entries
+  driven with those of *300 cc* look as in any other list. Its phantom is now
+  `phantom-6-300cc-NN.mhk2`.
   → [Tuning class](docs/tuning-class.md#presets)
 - **Duel:** a duel has no computer karts. It no longer counts as a race against them, and it
   gives no win. *Jeder kriegt was* needs at least two other karts.
