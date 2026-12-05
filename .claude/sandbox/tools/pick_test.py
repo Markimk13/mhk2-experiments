@@ -62,7 +62,7 @@ def edit_page(g, out, rak):
     time.sleep(0.8)
     its = items(g)
     check("edit page: 8 rows, then 5 buttons (Umbenennen, Löschen hidden for a built-in preset)",
-          [t for t, _, _ in its[:8]] == [3] * 8 and [t for t, _, _ in its[8:13]] == [1, 0, 0, 1, 1],
+          [t for t, _, _ in its[:8]] == [3] * 8 and [t for t, _, _ in its[8:13]] == [1 if b else 0 for _, _, b in P.EDIT_BUTTONS],
           str([t for t, _, _ in its[:13]]))
     check("... the title names Rakete", "Rakete" in title(g) and "nder" not in title(g), title(g))
     g.shot(os.path.join(out, "edit_builtin.png"))

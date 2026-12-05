@@ -218,7 +218,7 @@ TUNE_Y_GROUPS = (212, 300)                             # the values under "Kart"
 TUNE_Y0, TUNE_Y_STEP = 152, 33  # the value rows of the pages "Kart", "Welt" and "Gegner"
 TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: right edge 800 + x), values (centred at 400 + x)
 TUNE_Y_BACK = 526
-TUNE_Y_INFO = {"kart": 430, "world": 290, "opp": 240}     # the explanation of the selected row
+TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 240}     # the explanation of the selected row
 # The championship page (0Ch; the game builds it anew in every frame): once the tuning class is
 # unlocked it gets a button "Gegner" behind its nine items that opens that page, and a small
 # line with the two values under it, as the tuning page has them under "Kart" and "Welt". For
@@ -301,34 +301,27 @@ TXT_LIMIT_LOW, TXT_LIMIT_OVER = 306, 307     # the points alone: too little chal
 LIMIT_GREY, LIMIT_OVER_COLOR = "190 190 190 255", "255 140 90 255"
 LIMIT_COLORS = ("96 224 96 255", "40 255 40 255")
 # The edit page (1.13: the page "Kart" with all eight values, user 2026-12-05: "one page for Kart
-# and Welt"): items 0..7 the rows, then the buttons Speichern, Umbenennen, Löschen, Zurücksetzen,
-# Zurück in one row of small buttons (Umbenennen and Löschen are empty labels unless the values come
-# from an own preset), the "Am Limit" line, the explanation, the names, the captions "Kart" and
-# "Welt" in the left margin, the title ("Bearbeiten: <preset>").
-EDIT_Y0, EDIT_Y_STEP, EDIT_Y_GAP = 118, 28, 8      # the rows (EDIT_Y_GAP more before "Schwerkraft")
-EDIT_ITEM_SAVE, EDIT_ITEM_RENAME, EDIT_ITEM_DELETE, EDIT_ITEM_RESET, EDIT_ITEM_BACK = range(ROW_GRAVITY, ROW_GRAVITY + 5)
-EDIT_Y_BUTTONS = 532
-EDIT_SCALE = 0.7                                          # the buttons' text size: five fit in one row
-# The German texts' widths at full size (units of 800 x 600, measured), the longest of both languages:
-# the buttons stand with equal gaps between their texts (room for the cursor's » «) over -EDIT_SPAN .. EDIT_SPAN.
-EDIT_WIDTHS, EDIT_SPAN = (163, 217, 135, 226, 115), 372
-
-
-def _edit_x():
-    w = [EDIT_SCALE * v for v in EDIT_WIDTHS]
-    gap = (2 * EDIT_SPAN - sum(w)) / (len(w) - 1)
-    xs, left = [], -EDIT_SPAN
-    for v in w:
-        xs.append(float(round(left + v / 2)))
-        left += v + gap
-    return tuple(xs)
-
-
-EDIT_X_OWN = _edit_x()                                      # the five buttons, an own preset
-EDIT_X_BUILTIN = (-240.0, 0.0, 0.0, 0.0, 240.0)             # ... a built-in one (three of them shown)
+# and Welt"): items 0..7 the rows, then the buttons in two lines, Umbenennen and Zurücksetzen above
+# Speichern, Löschen and Zurück (user 2026-12-05: "put Umbenennen and Zurücksetzen one line above";
+# the items in that order, because the keys step through them by number; Umbenennen and Löschen are
+# empty labels unless the values come from an own preset), the "Am Limit" line, the explanation, the
+# names, the captions "Kart" and "Welt" in the left margin, the title ("Bearbeiten: <preset>").
+EDIT_Y0, EDIT_Y_STEP, EDIT_Y_GAP = 114, 28, 8      # the rows (EDIT_Y_GAP more before "Schwerkraft")
+EDIT_ITEM_RENAME, EDIT_ITEM_RESET, EDIT_ITEM_SAVE, EDIT_ITEM_DELETE, EDIT_ITEM_BACK = range(ROW_GRAVITY, ROW_GRAVITY + 5)
+EDIT_Y_UPPER, EDIT_Y_LOWER = 510, 548
+# Per item (in item order): its text (index in "edit_buttons"), (x, y) with an own base, (x, y) with a
+# built-in one (None: an empty label). Full size, as the other pages' buttons; the upper line stands
+# between the lower line's buttons.
+EDIT_BUTTONS = (
+    (1, (-160.0, EDIT_Y_UPPER), None),                    # Umbenennen
+    (3, (160.0, EDIT_Y_UPPER), (0.0, EDIT_Y_UPPER)),      # Zurücksetzen
+    (0, (-260.0, EDIT_Y_LOWER), (-260.0, EDIT_Y_LOWER)),  # Speichern
+    (2, (0.0, EDIT_Y_LOWER), None),                       # Löschen
+    (4, (260.0, EDIT_Y_LOWER), (260.0, EDIT_Y_LOWER)),    # Zurück
+)
 EDIT_X_CAPTION = -340.0
 TUNE_LIMIT_ITEM = {"tuning": 7, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": 3}      # the label's item on each page
-TUNE_Y_LIMIT = {"tuning": 352, "kart": 372, "world": 220, "opp": 236}
+TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 236}
 EDIT_ITEM_CAPTIONS = TUNE_LIMIT_ITEM["kart"] + 2 + ROW_GRAVITY     # behind the names of the eight rows
 EDIT_ITEM_TITLE = EDIT_ITEM_CAPTIONS + 2
 
@@ -2188,7 +2181,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_EDIT_FULL, "<scale 0.6><color 255 140 90 255>%s</color></scale>" % t["edit_full"]),
         (TXT_CONF_TUNE_TITLE, title % t["conf_tune"]),
         (TXT_CONF_TUNE_INFO, "<scale 0.7>%s</scale>" % t["conf_tune_info"]),
-    ] + [(TXT_EDIT_BUTTON0 + k, "<scale %g><marker> %s <marker></scale>" % (EDIT_SCALE, b)) for k, b in enumerate(t["edit_buttons"])] + [
+    ] + [(TXT_EDIT_BUTTON0 + k, b) for k, b in enumerate(t["edit_buttons"])] + [
         (TXT_EDIT_CAPTION0, "<scale 0.65>" + TXT_GROUP % t["kart"] + "</scale>"),
         (TXT_EDIT_CAPTION0 + 1, "<scale 0.65>" + TXT_GROUP % t["world"] + "</scale>"),
         (TXT_OWN_DEFAULT, t["own_default"] + " %d"),
@@ -6000,9 +5993,9 @@ def build_payload(base, factors, pulls, known=None, version=None):
     a.jcc_near("jne", "sub_build_back")
     a.call("edit_own")                            # the edit page's buttons: an own preset has five
     a.raw("8B F8", "mov         edi,eax")
-    assert EDIT_ITEM_BACK - EDIT_ITEM_SAVE == len(EDIT_X_OWN) - 1
-    for k, (x_own, x_builtin) in enumerate(zip(EDIT_X_OWN, EDIT_X_BUILTIN)):
-        if EDIT_ITEM_SAVE + k in (EDIT_ITEM_RENAME, EDIT_ITEM_DELETE):
+    assert (EDIT_ITEM_RENAME, EDIT_ITEM_BACK) == (ROW_GRAVITY, ROW_GRAVITY + len(EDIT_BUTTONS) - 1)
+    for k, (text, (x_own, y_own), builtin) in enumerate(EDIT_BUTTONS):
+        if builtin is None:
             a.raw("85 FF", "test        edi,edi")
             a.jcc_short("jns", "sub_build_btn%d" % k)
             a.raw("6A 00", "push        0")       # a built-in preset: an empty label in its place
@@ -6014,15 +6007,24 @@ def build_payload(base, factors, pulls, known=None, version=None):
             a.raw("59", "pop         ecx")
             a.jmp_short("sub_build_btn%d_done" % k)
             a.label("sub_build_btn%d" % k)
-        a.raw("B8 " + _le(TXT_EDIT_BUTTON0 + k), "mov         eax,%s" % _imm(TXT_EDIT_BUTTON0 + k))
-        a.raw("BA " + _le(EDIT_Y_BUTTONS), "mov         edx,%s" % _imm(EDIT_Y_BUTTONS))
+            x_builtin, y_builtin = x_own, y_own
+        else:
+            x_builtin, y_builtin = builtin
+        a.raw("B8 " + _le(TXT_EDIT_BUTTON0 + text), "mov         eax,%s" % _imm(TXT_EDIT_BUTTON0 + text))
+        a.raw("BA " + _le(y_own), "mov         edx,%s" % _imm(y_own))
+        if y_builtin != y_own:
+            a.raw("85 FF", "test        edi,edi")
+            a.jcc_short("jns", "sub_build_btn%d_y" % k)
+            a.raw("BA " + _le(y_builtin), "mov         edx,%s" % _imm(y_builtin))
+            a.label("sub_build_btn%d_y" % k)
         a.call("tune_button")
         bits_own, bits_builtin = (struct.unpack("<I", struct.pack("<f", x))[0] for x in (x_own, x_builtin))
         a.raw("B8 " + _le(bits_own), "mov         eax,%s" % _imm(bits_own))
-        a.raw("85 FF", "test        edi,edi")
-        a.jcc_short("jns", "sub_build_btn%d_x" % k)
-        a.raw("B8 " + _le(bits_builtin), "mov         eax,%s" % _imm(bits_builtin))
-        a.label("sub_build_btn%d_x" % k)
+        if bits_builtin != bits_own:
+            a.raw("85 FF", "test        edi,edi")
+            a.jcc_short("jns", "sub_build_btn%d_x" % k)
+            a.raw("B8 " + _le(bits_builtin), "mov         eax,%s" % _imm(bits_builtin))
+            a.label("sub_build_btn%d_x" % k)
         a.call("st_last_x")
         a.label("sub_build_btn%d_done" % k)
     a.raw("BF " + _le(TUNE_Y_LIMIT["kart"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["kart"]))   # (the text routine clobbers eax)

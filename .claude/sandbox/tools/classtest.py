@@ -1094,8 +1094,8 @@ def scenario_tuning():
         note("   %r" % (its,))
         check("'Bearbeiten' opens page 1Fh, first row selected", (g.menu_state(), sel(g)), (PAGE_KART, 0))
         check("its rows", [t for _, _, t in its[:8]], kart_texts(TUNE_DEFAULT) + world_texts(TUNE_DEFAULT))
-        check("its item types: 8 rows; Speichern, (Umbenennen, Löschen hidden), Zurücksetzen, Zurück",
-              [t for t, _, _ in its[:13]], [3] * 8 + [1, 0, 0, 1, 1])
+        check("its item types: 8 rows; (Umbenennen hidden), Zurücksetzen, Speichern, (Löschen hidden), Zurück",
+              [t for t, _, _ in its[:13]], [3] * 8 + [1 if b else 0 for _, _, b in P.EDIT_BUTTONS])
         check("its title", its[-1][2], "Bearbeiten: 250 cc")
         bad = []
         for item in list(range(8)) + [P.EDIT_ITEM_BACK, 2]:
@@ -1106,8 +1106,8 @@ def scenario_tuning():
                 bad.append((item, items(g)[P.TUNE_LIMIT_ITEM["kart"] + 1][2]))
         check("the explanation follows the selected row, empty on 'Zurück'", bad, [])
         check("rows from top to bottom, then 'Am Limit', the explanation, the buttons",
-              [y for _, y, _ in its[:8]] + [its[13][1], its[14][1], its[8][1]]
-              == sorted([y for _, y, _ in its[:8]] + [its[13][1], its[14][1], its[8][1]]), True)
+              [y for _, y, _ in its[:8]] + [its[13][1], its[14][1], its[P.EDIT_ITEM_RESET][1]]
+              == sorted([y for _, y, _ in its[:8]] + [its[13][1], its[14][1], its[P.EDIT_ITEM_RESET][1]]), True)
         g.shot(os.path.join(SHOTS, "tune_kart.png"))
         press(g, "select", P.EDIT_ITEM_BACK)
         check("its 'Zurück' -> tuning page, the cursor on the values' entry", (g.menu_state(), sel(g)), (PAGE_TUNING, pick_item("250 cc")))
@@ -1375,7 +1375,7 @@ def scenario_tunemouse():
         rows = list(range(8))
         hits = scan(13, only=rows + [P.EDIT_ITEM_SAVE, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK])
         check("edit page: every row and the shown buttons can be hovered", sorted({k[0] for k in hits}),
-              rows + [P.EDIT_ITEM_SAVE, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK])
+              sorted(rows + [P.EDIT_ITEM_SAVE, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK]))
         check("every row has both arrows, the buttons none",
               (all((r, 1) in hits and (r, 2) in hits for r in rows), any(k[1] in (1, 2) for k in hits if k[0] >= 8)),
               (True, False))
@@ -1895,7 +1895,7 @@ def scenario_tunelimit():
         first = next((s for s in seen if "Limit:" in s[1]), None)
         note("   first step with the line: %r" % (first,))
         check("the line appears somewhere on the way", first is not None, True)
-        check("... below the rows and above the buttons", items(g)[7][1] < items(g)[13][1] < items(g)[8][1], True)
+        check("... below the rows and above the buttons", items(g)[7][1] < items(g)[13][1] < items(g)[P.EDIT_ITEM_RESET][1], True)
         g.shot(os.path.join(SHOTS, "tune_limit_kart.png"))
         press(g, "select", P.EDIT_ITEM_BACK)
         check("back on the tuning page it shows the same", (g.menu_state(), limit_line(g)), (PAGE_TUNING, seen[-1][1]))
