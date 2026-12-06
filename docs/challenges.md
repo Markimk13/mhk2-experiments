@@ -78,6 +78,9 @@ the pause page show them. The result page shows the medal that your time won:
 | Bronze time or faster | *Bronzemedaille!* (bronze medal) and the silver time |
 | Slower than bronze | *Keine Medaille* (no medal) and the bronze time |
 
+At the finish line, the race shows the medal that you won, big and in its colour: *Gold!!!*,
+*Silber!!!* or *Bronze!!!*. Without a medal, it shows nothing.
+
 With a medal, your driver cheers at the finish. Without a medal, the game plays the sound of a
 lost race, and your driver does not cheer.
 
@@ -124,7 +127,7 @@ the row, in the colour of its medal: gold, silver or bronze.
 | --- | --- |
 | *Spielen* | Starts the race of the chosen challenge. |
 | *Löschen* (delete) | Deletes the chosen challenge and the phantom of a random one. The game asks first: press *Ja, löschen* (yes, delete) or *Abbrechen* (cancel). |
-| *Seed eingeben* (enter seed) | Type the seed of a random challenge, then press *Weiter*. The challenge page shows that challenge. |
+| *Seed eingeben* (enter seed) | Type the seed of a random challenge, then press *Weiter*. The challenge page shows that challenge. A seed is a number from 0 to 4294967295. For any other number, the page says so in orange above the field and keeps your digits. |
 | *Zurück* | Goes back to the challenge page, with the chosen challenge on it. |
 
 **Challenges with friends.** The challenge page shows the seed of a random challenge, for

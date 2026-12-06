@@ -5,19 +5,18 @@ versions stay.
 
 ## 1.13
 
+**In short:** the tuning class gets new pages, the presets *Maximale Energie* and *300 cc*, and a
+highscore list and phantom for each preset. Also new: a list of 36 achievements, faster power-ups
+above 150 cc, computer karts that give less gas when the nose lifts, and a race recorder.
+
 ### New
 
-- **Challenges:** at the finish line, the race shows the medal you won, big and in its colour
-  (*Gold!!!*, *Silber!!!*, *Bronze!!!*). Without a medal it shows nothing.
-- **Stats:** *Statistik zurücksetzen* (reset stats) and *Erfolge zurücksetzen* (reset
-  achievements) each ask first and reset only their own part.
-  → [Stats and achievements](docs/stats.md#reset)
 - **Tuning class:** each built-in preset from *Rakete* on has its own highscore list on
   each track. A time trial counts in the list of the preset that your values equal. Other values
   keep the class's own list, which *Bestzeiten* now calls *Tuning: andere Werte* (other values).
   *Bestzeiten* shows the lists in this order: 50 cc to 250 cc, *300 cc*, the fast presets, the
-  presets that drive differently, then *Tuning: andere Werte*. Each of these presets also has its own phantom on each track, in the files
-  `phantom-6-<preset>-NN.mhk2`.
+  presets that drive differently, then *Tuning: andere Werte*. Each of these presets also has its
+  own phantom on each track, in the files `phantom-6-<preset>-NN.mhk2`.
   → [Tuning class](docs/tuning-class.md) ([#7](https://github.com/Markimk13/mhk2-experiments/issues/7))
 - **Tuning class:** a new preset, *Maximale Energie* (maximum energy), in the column *Schnell*.
   Every kart value is at its maximum, and the gravity is 100 %. Below about 200 km/h, full gas
@@ -34,15 +33,21 @@ versions stay.
   `recordings\race_recorder.pyw`. It records a video with the game's sound in one file, and the
   data of every kart if you want. Its window speaks the language of the zip, German or English.
   → [Race recorder](docs/recording.md)
+- **Stats:** *Statistik zurücksetzen* (reset stats) and *Erfolge zurücksetzen* (reset
+  achievements) each ask first and reset only their own part.
+  → [Stats and achievements](docs/stats.md#reset)
+- **Challenges:** at the finish line, the race shows the medal you won, big and in its colour
+  (*Gold!!!*, *Silber!!!*, *Bronze!!!*). Without a medal it shows nothing.
+  → [Challenges](docs/challenges.md#medals)
 
 ### Changed
 
-- **Power-ups:** in the classes above 150 cc, the *Lenkrakete* (homing rocket), the *Wurfloch*
-  (black hole) and the *Glibberkugel* (slime ball) fly faster. They get faster by the same factor
-  as your kart's top speed: 1.14 times as fast in 200 cc, 1.22 times in 250 cc. In the tuning
-  class, your values decide: 1.26 times in *300 cc*, 1.8 times in *Rakete*, at most 2 times. The
-  rocket still needs the same distance as before until it can lock onto a kart. Up to 150 cc,
-  nothing changes. ([#42](https://github.com/Markimk13/mhk2-experiments/issues/42))
+- **Tuning class, new pages:** the tuning page shows every preset at once, in four columns:
+  *Eigene* (your own), *Schnell* (fast), *Anders fahren* (drives differently) and *Klassen*
+  (classes). The cursor shows a preset's values, and Enter loads it. *Bearbeiten* (edit) opens
+  one page with all eight values. There you save, rename, delete or reset a preset
+  (*Zurücksetzen* asks first). *Speichern* (save) on a built-in preset stores a new own preset.
+  The pages *Welt* and *Eigene Vorlagen* are gone.
 - **Tuning class:** the preset *Hetzjagd* is now *300 cc*, in the column *Klassen* after
   250 cc: Übersetzung 2.15, Motorkraft 275, Haftung 125, the rest at 100. Without its *Tempo*
   200 %, *Hetzjagd* was only a little faster than 250 cc. The longer gearing of *300 cc* counts
@@ -51,24 +56,6 @@ versions stay.
   driven with those of *300 cc* look as in any other list. Its phantom is now
   `phantom-6-300cc-NN.mhk2`.
   → [Tuning class](docs/tuning-class.md#presets)
-- **Duel:** a duel has no computer karts. It no longer counts as a race against them, and it
-  gives no win. *Jeder kriegt was* needs at least two other karts.
-- **Achievements:** the page *Erfolge* shows seven at a time, to make room for the new button.
-- **Menu:** the explanations of the values on the pages *Bearbeiten* (edit) and *Gegner*, and the
-  count below the lists *Erfolge* and *Gespeicherte* (*1 von 36*), are grey, like the version on
-  the main page.
-- **Menu:** the page where you choose the class starts on the class you chose last, not always on
-  *50 cc*. A class that is locked again (for example after you switched off *Alles
-  freigeschaltet*) still starts on *50 cc*.
-- **Menu:** *Phantom Kart übertragen* (transfer phantom kart) after a race and *Lade Phantom
-  Kart* (load phantom kart) in the time trial lists of *Bestzeiten* are grey. They needed the
-  game's online server, so you cannot select them now.
-- **Tuning class, new pages:** the tuning page shows every preset at once, in four columns:
-  *Eigene* (your own), *Schnell* (fast), *Anders fahren* (drives differently) and *Klassen*
-  (classes). The cursor shows a preset's values, and Enter loads it. *Bearbeiten* (edit) opens
-  one page with all eight values. There you save, rename, delete or reset a preset
-  (*Zurücksetzen* asks first). *Speichern* (save) on a built-in preset stores a new own preset.
-  The pages *Welt* and *Eigene Vorlagen* are gone.
 - **Tuning class hidden until unlocked:** *Bestzeiten* leaves out its lists, and the page
   *Erfolge* shows *Tuning-Meister*, *500 km/h*, *Tempo 200 %*, *Formel 1* and *Alle Vorlagen*
   as *?*, with a hint how to unlock them. The message of the unlock names them. An achievement
@@ -82,19 +69,35 @@ versions stay.
     *Geschenkesammler* (pick up every item box in each lap of a race, one of each row).
   - Harder: *500 km/h* counts only until you use a *Turbodose* in the race. *Phantomjäger* counts
     only a record that beats one you set before in the same highscore list. In the tuning
-    class, each preset from *Rakete* on has its own list. *Perfektes Rennen* needs 150 cc to 250 cc.
-    *Ohne Hilfe* needs a win without picking up a power-up.
+    class, each preset from *Rakete* on has its own list. *Perfektes Rennen* needs 150 cc to
+    250 cc. *Ohne Hilfe* needs a win without picking up a power-up.
   - Changed: *Power-up-Meister* counts 500 hits with power-ups, not 1000 power-ups used.
   - Gone: *300 km/h*, *400 km/h*, *Fehlerfrei*, *Unberührbar* and *Marathon*.
   - Your save keeps the achievements you earned, except the gone ones, the four harder ones and
     *Power-up-Meister*. With 500 hits or more, *Power-up-Meister* comes back at once.
   - The page lists them in groups: championships, speed and distance, time trial, challenges,
-    races, the tuning class, power-ups.
+    races, the tuning class, power-ups. It shows seven at a time, to make room for the new
+    button *Erfolge zurücksetzen*.
   - *Alle Vorlagen* names the presets you still have to win with.
+- **Power-ups:** in the classes above 150 cc, the *Lenkrakete* (homing rocket), the *Wurfloch*
+  (black hole) and the *Glibberkugel* (slime ball) fly faster. They get faster by the same factor
+  as your kart's top speed: 1.14 times as fast in 200 cc, 1.22 times in 250 cc. In the tuning
+  class, your values decide: 1.26 times in *300 cc*, 1.8 times in *Rakete*, at most 2 times. The
+  rocket still needs the same distance as before until it can lock onto a kart. Up to 150 cc,
+  nothing changes. ([#42](https://github.com/Markimk13/mhk2-experiments/issues/42))
+- **Duel:** a duel has no computer karts. It no longer counts as a race against them, and it
+  gives no win. *Jeder kriegt was* needs at least two other karts.
+- **Menu:** the page where you choose the class starts on the class you chose last, not always on
+  *50 cc*. A class that is locked again (for example after you switched off *Alles
+  freigeschaltet*) still starts on *50 cc*.
+- **Menu:** the explanations of the values on the pages *Bearbeiten* (edit) and *Gegner*, and the
+  count below the lists *Erfolge* and *Gespeicherte* (*1 von 36*), are grey, like the version on
+  the main page. *Phantom Kart übertragen* (transfer phantom kart) after a race and *Lade Phantom
+  Kart* (load phantom kart) in *Bestzeiten* are grey too. They needed the game's online server,
+  so you cannot select them now.
 - **Challenges:** the lines of a daily challenge show its date after the driver, where a random
-  challenge shows its seed.
-- **Challenges:** *Seed eingeben* (enter seed) says when a number is no seed, in orange above
-  the field, and keeps the digits you typed. Before, it emptied the field without a word.
+  challenge shows its seed. *Seed eingeben* (enter seed) says when a number is no seed, in orange
+  above the field, and keeps the digits you typed. Before, it emptied the field without a word.
 - **English texts:** the two-player mode *Duell* is now *Duel*. The English game calls it
   *Challenge*, the same name as the patch's challenges. The line *Races* on the stats page fits
   the screen.
@@ -107,24 +110,22 @@ versions stay.
 - **Time trial:** after a new highscore, *Rennen wiederholen* (restart race) kept the highscore
   music for the next race. This bug was in the original game. Now the track's music plays
   again.
-- **Trophy page:** the line of a new achievement no longer covers the message of an unlock.
-- **Stats:** a restart no longer counts a crash (*Unfall*) at the start of the race.
 - **Stats and achievements:** a landing or a crash no longer counts as top speed. The kart's
   falling speed could add 30 km/h for a moment, enough for *500 km/h* with a fast preset. The top
   speed of the stats, of the result line and of *250 km/h* and *500 km/h* now rises at most
   54 km/h per second. A top speed you hold counts in full.
-- **Stats:** *Bester Schnitt* (best average) names the right track after a championship race.
-  Before, it named the track last chosen for a single race or time trial.
+- **Stats:** a restart no longer counts a crash (*Unfall*) at the start of the race. *Bester
+  Schnitt* (best average) names the right track after a championship race. Before, it named the
+  track last chosen for a single race or time trial.
+- **Trophy page:** the line of a new achievement no longer covers the message of an unlock.
 - **Two-player races:** the line of a new achievement shows in player 1's half. Before, the
-  lower half hid it.
-- **Duel:** the pause page no longer shows the values of *Gegner* (opponents). A duel has no
-  computer karts.
+  lower half hid it. In a duel, the pause page no longer shows the values of *Gegner*
+  (opponents), because a duel has no computer karts.
 - **Challenges:** the line *Fahrer* (driver) uses the game's names of the characters: *Pumpkin*
   and *Kröt*, not *Kürbis* and *Schildkröte*. The English texts say *Kröt*, not *Turtle*.
 - **English texts:** the achievements *Formula 1* and *Pace 200 %* use the names of the preset
-  and the row, not *Formel 1* and *Tempo 200 %*.
-- **English texts:** the list of saved challenges writes the date of a daily challenge as 04/12,
-  like the other English dates. Before, it wrote 04.12.
+  and the row, not *Formel 1* and *Tempo 200 %*. The list of saved challenges writes the date of
+  a daily challenge as 04/12, like the other English dates. Before, it wrote 04.12.
 - **Achievements:** the German texts write *Du*, *Dich*, *Dir* and *Dein* with a capital letter,
   like the game and the rest of the patch.
 
@@ -133,12 +134,12 @@ versions stay.
 - `settings.dat`: the stats block has 13 more dwords, the achievements' own counters with
   the marker `ACH4`. A save of 1.12 copies them from its stats once. A save of 1.12 or of an
   earlier 1.13 build gets the bits of the new list of achievements. *Phantomjäger* remembers
-  your records per highscore list in a block of its own, with the marker `REC1`.
+  your records per highscore list in a block of its own, with the marker `REC1`. The marker
+  `PE20` says that the number of the preset loaded last counts 20 built-in presets. A save
+  without it moves the number of an own preset up by one.
 - **Debug display:** `patch_200cc.py --debug-hud on settings.dat` shows player 1's values and the
   counters of the stats in the race, in two parts: the kart now, and what the stats have counted.
   It also shows the race time of the last crash, power-up and hit. No menu has this switch. → [Building](docs/building.md)
-- `settings.dat`: the marker `PE20` says that the number of the preset loaded last counts 20
-  built-in presets. A save without it moves the number of an own preset up by one.
 - **Patcher:** `patch_200cc.py` stops with a short message for a missing file and for a player
   name with characters outside Windows-1252. `--factor`, `--pull` and their 250 cc forms take
   only 0.5 to 5.

@@ -145,8 +145,9 @@ unlock the next class. → [200 cc, 250 cc and unlocking](docs/engine-classes.md
 ![class menu](screenshots/01-engine-menu.png)
 
 **Tuning class.** A sixth class. You set gearing, engine power, grip, weight, brakes, steering,
-downforce and gravity. There are 20 ready presets and 8 slots for your own. A line tells you
-if your values are extreme but still race well. → [Tuning class](docs/tuning-class.md)
+downforce and gravity. There are 20 ready presets and 8 slots for your own. The presets from
+*Rakete* on have their own highscore lists and phantoms. A line tells you if your values are
+extreme but still race well. → [Tuning class](docs/tuning-class.md)
 
 ![tuning page](screenshots/08-tuning-page.png)
 

@@ -13,6 +13,9 @@ The menu *Leistungsklasse wählen* (choose class) has six rows:
 - 200 cc and 250 cc. They are grey while they are locked.
 - Tuning. This row is empty while the class is locked.
 
+The menu starts on the class that you chose last. If that class is locked again, it starts on
+50 cc.
+
 ![class menu](../screenshots/01-engine-menu.png)
 
 ## Unlocking every class

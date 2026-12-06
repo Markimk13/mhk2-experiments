@@ -41,6 +41,9 @@ py tools\patch_200cc.py --player-name "Name" settings.dat
   because they have no checksum of the manager. The manager and the patched game together are
   not tested.
 - **The original game** on the same PC still does not load these files.
+- **Online buttons.** *Phantom Kart übertragen* (transfer phantom kart) after a time trial and
+  *Lade Phantom Kart* (load phantom kart) in *Bestzeiten* are grey. They needed the game's online
+  server, which no longer exists. To share a phantom, copy its file from `data\Phantom`.
 - **The name** changes only when the game asks for it, or with `--player-name`. The game asks
   when a time trial gets into the top five.
 - **File names** of the new classes: `phantom-4-NN.mhk2` (200 cc), `phantom-5-NN.mhk2`
