@@ -1,0 +1,147 @@
+"""The new code of the section .mod200: build_payload calls the parts in the order of their addresses.
+
+Each part is a function emit_...(a) of one of the modules here: it writes its routines and
+labels into the Asm it is given. The routines call each other by label, across the modules, and
+the two passes of build_payload resolve labels that are defined further down (a.later, tdisp).
+
+    common               helpers that more than one module uses; tune_base
+    highscores           the highscore lists of the new classes and of the presets, the version in each entry
+    phantoms             phantom files, own phantoms, the player's name in them, the data version
+    classes              the engine class menu, the unlock chain
+    opponents            the computer karts: Tempo, throttle sense, the championship page's "Gegner"
+    physics              class factor and pull, the tuning values in the kart, the 60 FPS physics
+    powerups             faster items, power-up hits, the item boxes of Geschenkesammler
+    presets              the tuning class's values, built-in and own presets, their texts
+    tuning_pages         the tuning page, the edit page and "Gegner" as the menu builds them
+    tuning_input         the input of those pages
+    limit                "Am Limit" and the top speed of a set of values
+    hud                  the speed in the race, the pause page's line
+    menu                 the main menu, the name page, the result pages; text routines of all pages
+    menu_input           held keys, no input from the loading, left / right on buttons, the click
+    options              the settings page and its switches
+    question_page        the question before a delete, an overwrite or a reset
+    challenges           a challenge in the race: the stretch, HUD, result, pause page, phantom
+    challenge_pages      the draw, the medal times, the challenge page
+    challenge_list       the file of the saved challenges, a typed seed
+    challenge_list_page  the page of the saved challenges
+    stats                the counters of a race, the achievements, the popup
+    stats_finish         the end of a race for the stats
+    stats_pages          the stats page, the page of achievements, the trophy page
+    debug_hud            the debug display
+    update_check         the update check and its button
+    data                 the tables, numbers and strings behind the code
+"""
+from . import (
+    challenge_list, challenge_list_page, challenge_pages, challenges, classes, common, data,
+    debug_hud, highscores, hud, limit, menu, menu_input, opponents, options, phantoms, physics,
+    powerups, presets, question_page, stats, stats_finish, stats_pages, tuning_input, tuning_pages,
+    update_check)
+from ..asm import Asm, emit_table
+from ..consts import HSV_ALL, SECTION_SIZE
+from ..geo_driver import GEO_DRIVER
+from ..hide_faces import HIDE_FACES
+
+
+def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_ALL):
+    """Assemble the new code. Returns (bytes, listing, labels).
+
+    `factors` are the class factors of 200 cc and 250 cc, `pulls` their pull factors, `hsv_all`
+    is for test builds (--hs-version-all). The parts are emitted in this order, one behind the
+    other; a new part can go anywhere, but moving one changes every address behind it.
+    The code refers to data that is emitted behind it. `known` holds the label
+    addresses of a first pass, so the second pass can fill those references in.
+    """
+    a = Asm(base, known)
+    common.emit_tune_base(a)
+    highscores.emit_rows(a)
+    highscores.emit_versions(a, version)
+    highscores.emit_browser(a)
+    highscores.emit_music(a)
+    highscores.emit_champ_tables(a)
+    opponents.emit_tempo(a)
+    opponents.emit_throttle_sense(a)
+    opponents.emit_item_rate(a)
+    emit_table(a, "geo_ai", GEO_DRIVER)             # the computer karts' geometric driver
+    emit_table(a, "hide_faces", HIDE_FACES)         # removes the covered side faces of level.bsp
+    physics.emit_engine_sound(a)
+    physics.emit_class_factor(a)
+    powerups.emit_faster_items(a)
+    physics.emit_pull(a)
+    physics.emit_grip(a)
+    physics.emit_downforce(a)
+    phantoms.emit_header_scan(a)
+    classes.emit_class_menu(a)
+    classes.emit_unlock_messages(a)
+    presets.emit_own_presets(a)
+    presets.emit_preset_names(a)
+    presets.emit_value_texts(a)
+    menu.emit_text_helpers(a)
+    tuning_pages.emit_page_builder(a)
+    classes.emit_class_page(a)
+    opponents.emit_champ_page(a)
+    menu.emit_main_page(a)
+    menu.emit_name_page(a)
+    tuning_pages.emit_edit_page(a)
+    hud.emit_pause_info(a)
+    menu.emit_action_pressed(a)
+    limit.emit_limit(a)
+    limit.emit_top_speed_text(a)
+    limit.emit_top_speed(a)
+    hud.emit_speed(a)
+    challenges.emit_race(a)
+    challenges.emit_hud(a)
+    challenges.emit_result(a)
+    challenges.emit_date(a)
+    challenges.emit_pause(a)
+    challenges.emit_ghost_and_swap(a)
+    challenge_list.emit_file(a)
+    challenge_list.emit_save_delete(a)
+    challenge_list.emit_seed(a)
+    challenge_list_page.emit_list_page(a)
+    question_page.emit_question_page(a)
+    challenge_list_page.emit_list_input(a)
+    challenge_list_page.emit_seed_page(a)
+    stats.emit_counters(a)
+    stats.emit_frame(a)
+    stats.emit_race_achievements(a)
+    stats.emit_popup(a)
+    debug_hud.emit_debug_hud(a)
+    stats_finish.emit_finish(a)
+    stats_pages.emit_trophy_and_highscore_pages(a)
+    powerups.emit_fired(a)
+    powerups.emit_hit(a)
+    powerups.emit_rocket_and_boxes(a)
+    stats_pages.emit_stats_page(a)
+    stats_pages.emit_ach_page(a)
+    stats_pages.emit_input(a)
+    challenge_pages.emit_draw(a)
+    challenge_pages.emit_pages(a)
+    challenge_pages.emit_input(a)
+    update_check.emit_update_check(a, version)
+    tuning_input.emit_rows_refresh(a)
+    menu_input.emit_nav_wrap(a)
+    menu_input.emit_held_keys(a)
+    menu_input.emit_load_input(a)
+    menu_input.emit_read_and_click(a)
+    tuning_input.emit_pick_input(a)
+    tuning_input.emit_pick_values(a)
+    tuning_input.emit_pages_input(a)
+    tuning_input.emit_edit_buttons(a)
+    opponents.emit_champ_input(a)
+    menu.emit_result_input(a)
+    physics.emit_phys60(a)
+    options.emit_options_page(a)
+    phantoms.emit_stamp_promote(a)
+    phantoms.emit_names(a)
+    phantoms.emit_data_version(a)
+    data.emit_kart_data(a, factors, pulls)
+    data.emit_stats_data(a)
+    data.emit_debug_data(a)
+    data.emit_challenge_data(a)
+    data.emit_menu_data(a, version, hsv_all)
+    code, listing = a.finish()
+    if a.labels != a.known:
+        # second pass: forward references are known now
+        return build_payload(base, factors, pulls, dict(a.labels), version, hsv_all)
+    assert len(code) <= SECTION_SIZE
+    return code, listing, a.labels

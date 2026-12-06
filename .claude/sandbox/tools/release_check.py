@@ -2,12 +2,13 @@ r"""Builds the release zips with tools\make_release.py and checks them (sandbox;
 
 usage: release_check.py <out dir>
 
-Copies tools\make_release.py and tools\patch_200cc.py into <out dir>\tools, runs it on the
-original exe (original_exe in .claude\sandbox\local.json, see paths.py) into <out dir>\dist and
-checks both zips: the files, the same exe in both (= the patcher's own build with the release
-number), the version in the exe and on the main menu, the patcher copy, the texts (cp1252, each
-id once, the language), then a CHANGELOG section for the release. Prints "N checks ok, M failed"
-(jobs.py group "release").
+Copies tools\make_release.py and the patcher (tools\patch_200cc.py, tools\mhk2patch\) into
+<out dir>\tools, runs it on the original exe (original_exe in .claude\sandbox\local.json, see
+paths.py) into <out dir>\dist and checks both zips: the files, the same exe in both (= the
+patcher's own build with the release number), the version in the exe and on the main menu, the
+patcher copy (every file; run from the unpacked zip it builds the zip's exe), the texts
+(cp1252, each id once, the language), then a CHANGELOG section for the release. Prints
+"N checks ok, M failed" (jobs.py group "release").
 """
 import os
 import shutil
@@ -21,7 +22,7 @@ sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, HERE)
 import paths  # noqa: E402
 import patch_200cc as P  # noqa: E402
-from make_release import RECORDER  # noqa: E402 - the race recorder's files in the zip
+from make_release import RECORDER, patcher_files  # noqa: E402 - the recorder's and the patcher's files in the zip
 
 OK = [0, 0]
 
@@ -38,7 +39,9 @@ def main():
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(tools)
     shutil.copy(os.path.join(REPO, "tools", "make_release.py"), tools)
-    shutil.copy(os.path.join(REPO, "tools", "patch_200cc.py"), tools)
+    for f in patcher_files():                           # patch_200cc.py and the package mhk2patch
+        os.makedirs(os.path.dirname(os.path.join(tools, f)), exist_ok=True)
+        shutil.copy(os.path.join(REPO, "tools", f), os.path.join(tools, f))
     for f in RECORDER:
         shutil.copy(os.path.join(REPO, "tools", f), tools)
     with open(os.path.join(REPO, "CHANGELOG.md"), encoding="utf-8") as f:       # make_release.py wants a
@@ -65,6 +68,8 @@ def main():
         for f in ("MHK2-XXL.exe", "data/MK2/text-20.csv", "data/mhk2-01.dat", "tools/patch_200cc.py",
                   *("recordings/" + r for r in RECORDER)):
             check("%s zip has %s" % (lang, f), f in names)
+        check("%s zip: tools/ holds the patcher's files and no others" % lang,
+              sorted(n for n in names if n.startswith("tools/")), sorted("tools/" + f for f in patcher_files()))
         if "data/mhk2-01.dat" in names:
             check("%s: data/mhk2-01.dat is the V1.1 data" % lang,
                   z.read("data/mhk2-01.dat") == open(paths.v11_data(), "rb").read())
@@ -74,7 +79,17 @@ def main():
         check("%s: the exe carries version %s" % (lang, version),
               (P.SIGNATURE_PREFIX + b" " + version.encode() + b"\0") in exes[lang])
         check("%s: the patcher copy is this repo's" % lang,
-              z.read("tools/patch_200cc.py") == open(os.path.join(REPO, "tools", "patch_200cc.py"), "rb").read())
+              [f for f in patcher_files() if "tools/" + f not in names
+               or z.read("tools/" + f) != open(os.path.join(REPO, "tools", f), "rb").read()], [])
+        # the unpacked zip's patcher, run as a player runs it: it builds the zip's exe (no file is missing)
+        unpacked = os.path.join(out, "unpacked-" + lang)
+        z.extractall(unpacked, [n for n in names if n.startswith("tools/")])
+        r = subprocess.run([sys.executable, os.path.join(unpacked, "tools", "patch_200cc.py"), orig,
+                            os.path.join(unpacked, "out")], capture_output=True, text=True)
+        check("%s: the zip's patcher runs" % lang, (r.returncode, r.stderr), (0, ""))
+        built = os.path.join(unpacked, "out", "MHK2-XXL.exe")
+        check("%s: the zip's patcher builds the zip's exe" % lang,
+              os.path.exists(built) and open(built, "rb").read() == exes[lang])
         raw = z.read("data/MK2/text-20.csv")
         try:
             text = raw.decode("cp1252")

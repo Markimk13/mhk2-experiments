@@ -41,8 +41,9 @@ files moved into this one, without its history (first drafted on 2026-11-22, don
 - **Release:** `py tools\make_release.py "<original exe>"` writes
   `dist\mhk2-patch-<PATCH_VERSION>-de.zip` and `-en.zip` (same exe; `data/MK2/text-20.csv` in
   the language; LIESMICH.txt / README.txt with the unlock and build commands;
-  `tools/patch_200cc.py`, so `py tools\patch_200cc.py --unlock settings.dat` works in the game
-  folder). The user copies the release page text from a draft, `dist\release-<version>.md`
+  `tools/patch_200cc.py` with its package `tools/mhk2patch/` (since the split of 2026-12-06), so
+  `py tools\patch_200cc.py --unlock settings.dat` works in the game folder).
+  The user copies the release page text from a draft, `dist\release-<version>.md`
   (ignored by git). Since 1.10 (user, 2026-11-26) it links to the release's section of
   `CHANGELOG.md` at the tag; since 2026-12-02 it starts with that section's *In short* line, and
   `make_release.py` writes it; up to 1.9 it repeated the unlock and build commands, which the

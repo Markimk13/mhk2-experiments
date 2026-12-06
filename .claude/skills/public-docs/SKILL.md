@@ -212,9 +212,9 @@ These rules for the docs come on top:
 The facts of a release come from:
 
 1. The commits since the last release (`git log v<last release>..`, and
-   `git diff v<last release> -- tools/patch_200cc.py` for the menus and texts).
+   `git diff v<last release> -- tools/mhk2patch` for the menus and texts).
 2. The notes in `.claude/notes/` that those commits changed.
-3. The patcher's texts (`TEXTS` in `tools/patch_200cc.py`) for the exact menu names.
+3. The patcher's texts (`TEXTS` in `tools/mhk2patch/texts.py`) for the exact menu names.
 
 Put each fact into the file that the file map gives, for the correct reader, in the style of
 this skill.

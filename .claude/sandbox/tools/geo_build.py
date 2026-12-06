@@ -2,7 +2,7 @@ r"""Rebuild the geometric driver into the patcher and the sandbox test builds.
 
 usage: geo_build.py
 
-geo_driver.asm -> asm2py.py -> tools\patch_200cc.py (table GEO_DRIVER) -> builds\geo\MHK2-XXL.exe,
+geo_driver.asm -> asm2py.py -> tools\mhk2patch\geo_driver.py (table GEO_DRIVER) -> builds\geo\MHK2-XXL.exe,
 dumpbin check (verify_listing.py, must be 0 mismatches), then geo60.exe (60 FPS cap) and
 geo200.exe (the game's 200 FPS) in game, game2 and game3, with the build's text file (it carries
 the version shown in the menu). Refuses while a test game runs.
@@ -35,7 +35,7 @@ def main():
     if not dumpbin:
         raise SystemExit("needs dumpbin.exe: Visual Studio with the C++ tools (MSVC x86)")
     print(run(sys.executable, os.path.join(HERE, "asm2py.py"), os.path.join(HERE, "geo_driver.asm"), "GEO_DRIVER",
-              os.path.join(REPO, "tools", "patch_200cc.py")).strip())
+              os.path.join(REPO, "tools", "mhk2patch", "geo_driver.py")).strip())
     os.makedirs(OUT, exist_ok=True)
     listing = os.path.join(OUT, "listing.txt")
     print(run(sys.executable, os.path.join(REPO, "tools", "patch_200cc.py"), paths.original_exe(),

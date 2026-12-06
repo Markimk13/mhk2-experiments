@@ -7,7 +7,7 @@ notes; read the ones the task touches. This repository is **public**.
 
 | Path | Content |
 | --- | --- |
-| `tools/patch_200cc.py` | The patcher. Builds a patched `MHK2-XXL.exe` and `text-20.csv` from the original exe, with every feature of the patch (the list: `README.md`). Pure Python, no dependencies. |
+| `tools/patch_200cc.py`, `tools/mhk2patch/` | The patcher. Builds a patched `MHK2-XXL.exe` and `text-20.csv` from the original exe, with every feature of the patch (the list: `README.md`). Pure Python, no dependencies. `patch_200cc.py` is the command line; the code is the package `mhk2patch`, one module per part: the constants in `consts/`, the new code in `payload/` (one module per feature, called in order by `build_payload`), texts, patch sites, the exe file. The map is `tools/mhk2patch/__init__.py`; how to work in it: [.claude/rules/patcher.md](.claude/rules/patcher.md). |
 | `tools/make_release.py` | Builds the release zips (German and English texts) into `dist/`. |
 | `tools/race_recorder.py`, `race_recorder.pyw`, `procaudio.py` | The race recorder for players (in the release zip and the deployed game folders: `recordings/`, where it records into its own folder): data, video, sound of the running game, read only; the `.pyw` is its window, built from `SETTINGS` in `race_recorder.py`. Docs: `docs/recording.md`. |
 | `README.md`, `docs/`, `CHANGELOG.md` | Documentation of the patch: `README.md` is the overview, `docs/` the details for players and developers, `CHANGELOG.md` one section per release. Structure and style: skill [public-docs](.claude/skills/public-docs/SKILL.md). |

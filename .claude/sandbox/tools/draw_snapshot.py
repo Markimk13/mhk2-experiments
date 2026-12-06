@@ -12,10 +12,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
 import patch_200cc as p  # noqa: E402
+from mhk2patch import model  # noqa: E402 - where the draw's functions live
 import functools  # noqa: E402
 
 for _name in ("challenge_sets", "challenge_pace_cum"):      # slow; the same on every call
-    setattr(p, _name, functools.lru_cache(None)(getattr(p, _name)))
+    setattr(model, _name, functools.lru_cache(None)(getattr(model, _name)))
 
 DEFAULT = os.path.join(HERE, "..", "work", "chdraw", "snapshot.json")
 

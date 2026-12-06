@@ -1,0 +1,198 @@
+"""The tuning class's presets and the patch's fields in settings.dat: built-in presets, the own
+slots, the markers of each patch version's additions and of the options' switches, and the
+tuning page's entries (pick_nav). First the names of the top speed code's numbers.
+"""
+from .challenges import *
+
+# The numbers of the top speed code, by name, in the order of the table top_consts (the payload's
+# fc() reads them; top_const() in model.py has their values).
+TOP_CONSTS = ("hundredth", "rpm_max", "drive", "traction", "drive_max", "no_limit", "downforce_speed",
+              "load_g", "cap", "gravity", "rub_g", "rub_light", "rub", "downforce", "half", "rpm_mid",
+              "torque_slope1", "torque_at0", "torque_slope2", "torque_at0_2", "rub_load", "air", "kmh")
+
+# Built-in presets of the "Vorlage" row: name and the eight values in the order of TUNE_ROWS.
+# (Up to 1.9 a ninth value, "Tempo" of "Gegner": 50 cc -25, 100 cc and 150 cc 0, 200 cc 50,
+# Hetzjagd 200, the others 100. Since 1.10 "Tempo" is set on the page "Gegner" for every class.)
+# Left / right on the row copies the previous / next one into the values. The row shows the
+# first preset that equals the values, or "Ungespeichert". The classes' gearing (1.468, 1.545)
+# does not fit two decimals, so their copies read 1.47 and 1.55.
+# Rakete, Formel 1, Rallye, Glatteis, Schwergewicht and Wahnsinn were changed in 1.9: searched
+# with the "Am Limit" model and raced on all eight tracks (tune_sweep.py, preset_search.py); their
+# values up to 1.8 left the computer karts stuck or reset (badness 0.4 to 1.4, see the note).
+# 1.9 also dropped "Dragster" (no variant of it raced well) and added Bremsversagen, Federleicht,
+# Hetzjagd and Mondrakete, found the same way. 1.13 turned Hetzjagd into "300 cc" (user
+# 2026-12-05): without its Tempo 200 it was a 250 cc with 6 km/h more. 2.50 / 275 / 100 first
+# (242 km/h on the flat) was too fast for the user (270 km/h in races); 2.15 / 275 / 125 is the
+# middle of the two. On the flat it stops at the wall near 228 km/h; downhill the gearing counts.
+TUNE_PRESETS = (
+    ("50 cc",         (90, 100, 100, 100, 100, 100, 100, 100)),
+    ("100 cc",        (110, 100, 100, 100, 100, 100, 100, 100)),
+    ("150 cc",        (130, 100, 100, 100, 100, 100, 100, 100)),
+    ("200 cc",        (147, 150, 100, 100, 100, 100, 100, 100)),
+    ("250 cc",        (155, 200, 100, 100, 100, 100, 100, 100)),   # = the defaults
+    ("Rakete",        (345, 325, 250, 100, 400, 200, 250, 100)),
+    ("Formel 1",      (360, 300, 200, 100, 400, 200, 350, 100)),
+    ("Rallye",        (180, 325, 50, 75, 100, 125, 100, 100)),
+    ("Glatteis",      (155, 200, 50, 100, 75, 125, 75, 100)),
+    ("Bremsversagen", (265, 250, 100, 100, 25, 100, 325, 100)),
+    ("Schwergewicht", (155, 250, 100, 250, 250, 100, 200, 100)),
+    ("Federgewicht",  (155, 100, 100, 50, 100, 100, 100, 100)),
+    ("Federleicht",   (290, 325, 175, 25, 100, 100, 175, 150)),
+    ("300 cc",        (215, 275, 125, 100, 100, 100, 100, 100)),   # 1.13: was Hetzjagd (175, 275, 150), a step above 250 cc
+    ("Schnecke",      (50, 100, 100, 100, 100, 100, 100, 100)),
+    ("Wahnsinn",      (315, 350, 50, 25, 25, 100, 275, 300)),
+    ("Mondfahrt",     (155, 200, 100, 100, 100, 100, 100, 25)),
+    ("Mondrakete",    (360, 325, 175, 100, 100, 200, 350, 50)),
+    ("Jupiter",       (155, 200, 100, 100, 100, 100, 100, 250)),
+    ("Maximale Energie", (400, 1000, 400, 400, 400, 200, 800, 100)),   # 1.13: every kart value at its maximum
+)
+TUNE_PRESET_DEFAULT = 4         # "250 cc"
+# The first eight values fill the names of rank 4 and 5; "Tempo" of "Gegner" (patch 1.9) is the
+# character of rank 1 (+0A0h), the marker that of rank 5 (+0B0h).
+assert TUNE_VALUES + 4 * PRESET_VALUES == TUNE_MARK - 0x10 and TUNE_VALUES + 4 * len(TUNE_ROWS) <= TUNE_MARK
+assert len(TUNE_ROWS) == ROW_OPP and PRESET_VALUES == ROW_GRAVITY
+assert TUNE_PRESETS[TUNE_PRESET_DEFAULT][1] == tuple(row[3] for row in TUNE_ROWS[:PRESET_VALUES])
+assert all(len(vals) == PRESET_VALUES for _, vals in TUNE_PRESETS)
+assert all(lo <= v <= hi for _, vals in TUNE_PRESETS for v, (lo, hi, _, _) in zip(vals, TUNE_ROWS))
+assert len({vals for _, vals in TUNE_PRESETS}) == len(TUNE_PRESETS)   # the row could not tell two apart
+# Own presets ("Eigene Vorlagen", menu page 1Eh): eight slots in two more highscore entries the
+# game never reaches (50 cc, tracks 61 and 62). A slot is the seven values as words, a word
+# "filled", and a name of up to 15 characters (empty: "Eigene N"). Behind the slots: a marker,
+# the slot shown on the page and the flag "the name page renames a slot".
+OWN_BASE = 0x234 + 60 * 0xB4    # 2C64h
+OWN_SLOT = 0x20
+OWN_SLOTS = 8
+OWN_FILLED, OWN_NAME = 0x0E, 0x10   # "filled" is the last value's word (up to 1.6 a word 1)
+assert OWN_FILLED == 2 * (PRESET_VALUES - 1) and OWN_NAME >= 2 * PRESET_VALUES
+assert TUNE_ROWS[PRESET_VALUES - 1][0] > 0      # so a filled slot never has a zero there
+OWN_MARK = OWN_BASE + OWN_SLOT * OWN_SLOTS
+OWN_MAGIC = 0x504E574F          # "OWNP"
+OWN_CUR = OWN_MARK + 4
+OWN_FLAG = OWN_MARK + 8
+# Patch 1.7 added the gravity as the eighth value, where up to 1.6 the number of the preset
+# copied last was kept. That number moved behind the own presets, with a marker: a save
+# without it is converted once (see tune_defaults).
+VALUES8_MARK = OWN_FLAG + 4
+VALUES8_MAGIC = 0x544C4557      # "WELT"
+TUNE_LAST = VALUES8_MARK + 4    # number of the preset copied last: where left / right count from
+OLD_TUNE_LAST = TUNE_VALUES + 4 * 7
+OLD_PRESETS = 14                # built-in presets up to 1.6: the own slots were numbered from there
+PRESETS_18 = 16                 # ... and in 1.7 / 1.8 (a save without OPP_MARK is renumbered once)
+PRESETS_19 = 19                 # ... and from 1.9 to 1.13-pre33 (a save without PRE20_MARK is renumbered once)
+# Patch 1.9 added "Gegner" as the ninth value; a save without this marker gets its default once
+# (up to 1.8 a character number was there).
+OPP_MARK = TUNE_LAST + 4
+OPP_MAGIC = 0x4E474547          # "GEGN"
+INFO_SHOWN = OPP_MARK + 4       # the item whose explanation a detail page shows (-1: none yet)
+# "Tempo" of the own slots in 1.9 (a slot's 20h bytes are full): eight words, then a marker.
+# Unused since 1.10 ("Tempo" is no value of a preset any more); the 14h bytes stay where they are.
+OWN_OPP = INFO_SHOWN + 4
+OWN_OPP_MARK = OWN_OPP + 2 * OWN_SLOTS
+OWN_OPP_MAGIC = 0x5350504F      # "OPPS"
+# Patch 1.10 added the second row of "Gegner" behind the nine values (the character of rank 2,
+# +0A4h); a save without this marker gets its default once.
+NEW_VALUE = TUNE_VALUES + 4 * (ROW_NEW - 1)
+NEW_MARK = OWN_OPP_MARK + 4
+NEW_MAGIC = 0x4757454E          # "NEWG"
+OPP_VALUE = TUNE_VALUES + 4 * (ROW_OPP - 1)
+assert NEW_VALUE == 0x2E70 and OPP_VALUE == 0x2E6C      # geo_driver.asm reads them (NEWV, TEMPOV)
+assert NEW_VALUE + 4 <= TUNE_MARK and ROW_NEW == len(TUNE_ROWS) + 1
+# Patch 1.10 moved "Gegner" out of the tuning class: its two values apply in every class, and
+# "Tempo" got the step "Standard". A save without this marker gets "Standard" once (its "Tempo"
+# was the tuning class's). Whoever reads the two values checks the marker first: without it
+# they are "Standard" and 0 (a save the tuning pages never saw holds character numbers there).
+STD_MARK = NEW_MARK + 4
+STD_MAGIC = 0x47445453          # "STDG"
+assert STD_MARK == 0x2D98       # geo_driver.asm reads it (STDM, STDMAGIC)
+assert STD_MARK + 4 <= TUNE_VALUES - 0x80      # entry 62 (the tuning values' entry) starts at 2DCCh
+# The switch "Alles freigeschaltet" of the options menu (patch 1.10): on while this dword holds
+# the magic. It only changes what the menus and the track lock read (unlock_level, unlock_test);
+# the progress itself (gp+0FD08h, gp+0FD0Ch) stays as won, and a championship won while the
+# switch is on still counts.
+UNLOCK_MARK = STD_MARK + 4
+UNLOCK_MAGIC = 0x49455246       # "FREI"
+assert UNLOCK_MARK + 4 <= TUNE_VALUES - 0x80
+# The switch "V1.1-Daten" of the options menu (patch 1.11): while this dword holds the magic,
+# the game mounts data\mhk2-01.dat (the data of the V1.1 update, which the release zips carry);
+# otherwise it skips that file. The game mounts its data files before it reads settings.dat, so
+# the patch reads this dword from the file itself (v11_mount) and the switch acts after a restart.
+V11_MARK = UNLOCK_MARK + 4
+V11_MAGIC = 0x44313156          # "V11D"
+V11_ARCHIVE = 1                 # data\mhk2-01.dat
+assert V11_MARK + 4 <= TUNE_VALUES - 0x80
+# The switch "Nach Updates suchen" of the options menu (patch 1.12): on unless this dword holds the
+# magic, so every save starts with it on. While on, the first build of the main menu starts a
+# thread that asks GitHub's API for the latest release (upd_thread); when its tag is newer than
+# the patch's own release, the main menu shows a button that opens the releases page.
+UPD_MARK = V11_MARK + 4
+UPD_OFF_MAGIC = 0x50554F4E      # "NOUP"
+assert UPD_MARK + 4 <= TUNE_VALUES - 0x80
+# The debug display (1.13, user 2026-12-02): while this dword holds the magic, the race HUD of
+# player 1 shows the values the race recorder records and the counters of the stats, live (dbg_hud).
+# No menu sets it, only `patch_200cc.py --debug-hud on|off <settings.dat>`.
+DBG_MARK = UPD_MARK + 4
+DBG_MAGIC = 0x48474244          # "DBGH"
+assert DBG_MARK + 4 <= TUNE_VALUES - 0x80
+# 1.13 added the 20th built-in preset ("Maximale Energie"): the own slots in TUNE_LAST moved up by
+# one. A save without this marker is renumbered once (tune_defaults).
+PRE20_MARK = DBG_MARK + 4
+PRE20_MAGIC = 0x30324550        # "PE20"
+assert PRE20_MARK + 4 <= TUNE_VALUES - 0x80
+PRESETS_ALL = len(TUNE_PRESETS) + OWN_SLOTS    # numbers of the "Vorlage" row: built-in, then own slots
+# The tuning page since 1.13 (user 2026-12-05: "1 just for selection and seeing the values and
+# another where the selected value of the 1st page can be modified, saved as Eigene Vorlage"):
+# every preset at once, in four columns by kind, the classes last ("the classes 50-250cc only
+# exist that they can be modified, so they should be last"). Items 0..PICK_N-1 are the entries,
+# one button each; an empty own slot, and "Geändert" while the values equal a preset, are empty
+# labels instead (the own column closes up). Then "Bearbeiten", "Weiter", "Zurück" in one row,
+# the column headings, the values of the entry
+# under the cursor, its "Am Limit" line, the title. The cursor shows an entry's values, Enter
+# loads it (as the saved challenges: "otherwise I could not reach the Bearbeiten button").
+PICK_CHANGED = 0xFF             # the entry "Geändert": the values equal no preset
+PICK_LAST_ITEM = 0xFE           # in pick_nav: the entry selected last (PICK_LAST)
+_PRESET_NO = {name: n for n, (name, _) in enumerate(TUNE_PRESETS)}
+PICK_COLUMNS = (                # heading, entries
+    ("own", tuple(range(len(TUNE_PRESETS), PRESETS_ALL)) + (PICK_CHANGED,)),
+    ("fast", tuple(_PRESET_NO[n] for n in ("Rakete", "Formel 1", "Federleicht", "Mondrakete", "Wahnsinn",
+                                           "Maximale Energie"))),
+    ("feel", tuple(_PRESET_NO[n] for n in ("Rallye", "Glatteis", "Bremsversagen", "Schwergewicht", "Federgewicht",
+                                           "Schnecke", "Mondfahrt", "Jupiter"))),
+    ("classes", tuple(range(TUNE_PRESET_DEFAULT + 1)) + (_PRESET_NO["300 cc"],)),
+)
+PICK_X = (-300.0, -100.0, 100.0, 300.0)         # the columns' middles, from the middle of the page
+PICK_Y_HEAD, PICK_Y0, PICK_Y_STEP = 116, 142, 24   # (the logo reaches down to about y 110 on the right)
+PICK_Y_VALUES, PICK_Y_LIMIT, PICK_Y_BUTTONS = 372, 456, 525
+PICK_X_BUTTONS = (-240.0, 0.0, 240.0)           # Bearbeiten, Weiter, Zurück
+PICK_ENTRIES = tuple((p, c, PICK_Y0 + PICK_Y_STEP * r) for c, (_, col) in enumerate(PICK_COLUMNS)
+                     for r, p in enumerate(col))
+PICK_N = len(PICK_ENTRIES)
+PICK_ITEM_EDIT, PICK_ITEM_NEXT, PICK_ITEM_BACK = PICK_N, PICK_N + 1, PICK_N + 2
+PICK_ITEM_HEADS = PICK_N + 3    # the four headings
+PICK_ITEM_VALUES = PICK_ITEM_HEADS + len(PICK_COLUMNS)
+PICK_ITEM_LIMIT = PICK_ITEM_VALUES + 1
+PICK_NAV_N = PICK_N + 3         # pick_nav: one byte per item and way (up, down, left, right)
+assert sorted(p for p, _, _ in PICK_ENTRIES) == list(range(PRESETS_ALL)) + [PICK_CHANGED]
+assert all(p == len(TUNE_PRESETS) + k for k, (p, c, _) in enumerate(PICK_ENTRIES[:OWN_SLOTS]))   # slots 0..7 = items 0..7
+
+
+def pick_nav():
+    """Where up, down, left and right lead from each item of the tuning page (a byte each, four
+    rows of PICK_NAV_N). In a column up and down step through its entries (down from the last
+    to "Bearbeiten" or "Weiter", up from the first to "Zurück"); left and right go to the entry
+    of the next column nearest in height, round. The buttons: left / right along the row, up and
+    down back to the entry selected last. The game skips what is hidden (pick_target)."""
+    cols = [[k for k, (_, c, _) in enumerate(PICK_ENTRIES) if c == col] for col in range(len(PICK_COLUMNS))]
+    nav = [[0] * PICK_NAV_N for _ in range(4)]
+    for col, items in enumerate(cols):
+        for r, k in enumerate(items):
+            nav[0][k] = items[r - 1] if r else PICK_ITEM_BACK
+            nav[1][k] = items[r + 1] if r + 1 < len(items) else (PICK_ITEM_EDIT if col < 2 else PICK_ITEM_NEXT)
+            for way, step in ((2, -1), (3, 1)):
+                other = cols[(col + step) % len(cols)]
+                nav[way][k] = min(other, key=lambda j: (abs(PICK_ENTRIES[j][2] - PICK_ENTRIES[k][2]), j))
+    row = (PICK_ITEM_EDIT, PICK_ITEM_NEXT, PICK_ITEM_BACK)
+    for n, k in enumerate(row):
+        nav[0][k] = nav[1][k] = PICK_LAST_ITEM
+        nav[2][k] = row[n - 1]
+        nav[3][k] = row[(n + 1) % len(row)]
+    return bytes(b for way in nav for b in way)

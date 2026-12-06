@@ -1,0 +1,511 @@
+"""The patch's own texts, German and English, and the contents of text-20.csv."""
+from .consts import *
+from .version import PATCH_VERSION
+
+# The patch's texts in German (the game's language) and English. Only these texts change; the
+# rest of the menus comes from the game's own text.csv. Both go into text-20.csv, the file the
+# German game reads; --lang picks one. Each language has the same keys.
+TEXTS = {
+    "de": {
+        "phys": "60-FPS-Fahrphysik", "off": "Aus", "on": "An", "tuning": "Tuning",
+        "unlock_all": "Alles freigeschaltet",
+        "v11": "V1.1-Daten", "v11_builtin": "An (Spieldaten)", "restart": "(Neustart)", "res": "Auflösung", "res_button": "Wählen",
+        "upd": "Nach Updates suchen", "upd_button": "Update auf %s verfügbar", "groups": ("Ton und Bild", "Spiel"),
+        "opt_volumes": ("Musik", "Effekte"), "quality": "Qualität", "qualities": ("Niedrig", "Mittel", "Hoch"),
+        "rows": ("Übersetzung", "Motorkraft", "Haftung", "Gewicht", "Bremsen", "Lenkung",
+                 "Anpressdruck", "Schwerkraft"),
+        "limit": ("Am Limit: extrem, aber noch fahrbar", "Hart am Limit: gerade noch fahrbar"),
+        "points": "Anspruch %d, Risiko %d", "points_low": "Anspruch %%d (Am Limit ab %d), Risiko %%d",
+        "points_over": "Anspruch %%d, Risiko %%d: zu riskant (fahrbar bis %d)",
+        "next": "Weiter", "back": "Zurück",
+        "kart": "Kart", "world": "Welt", "reset": "Zurücksetzen", "preset": "Vorlage",
+        "presets": tuple(name for name, _ in TUNE_PRESETS),
+        "unsaved": "Ungespeichert", "own_default": "Eigene", "own": "Eigene Vorlagen",
+        "pick_heads": ("Eigene", "Schnell", "Anders fahren", "Klassen"),
+        "pick_changed": "Geändert", "edit": "Bearbeiten",
+        "edit_title": "%s", "edit_changed": " (geändert)",
+        "edit_buttons": ("Speichern", "Umbenennen", "Löschen", "Zurücksetzen", "Zurück"),
+        "ph_transfer": "Phantom Kart übertragen", "ph_load": "Lade Phantom Kart",
+        "edit_full": "Alle 8 Plätze sind belegt: lösche zuerst eine Eigene Vorlage.",
+        "conf_tune": "Werte zurücksetzen?", "conf_tune_info": "Alle Werte gehen zurück auf %s.",
+        "slot": "Platz", "empty": "(leer)", "load": "Laden", "save": "Speichern",
+        "rename": "Umbenennen", "delete": "Löschen", "rename_title": "Vorlage umbenennen",
+        "rename_prompt": "Neuer Name für Platz %d:<br>(leer lassen für den Standardnamen)",
+        "hint": "Bevor Du eine höhere Leistungsklasse wählen kannst,"
+                "<br>musst Du zuerst beide Meisterschaften gewinnen!",
+        "unlock": "Du hast die %s Meisterschaft<br>in der %scc-Klasse freigeschaltet!",
+        "first": "erste", "second": "zweite",
+        "tuning_unlocked": "Du hast die Tuning-Klasse<br>und %d versteckte Erfolge freigeschaltet!",
+        "ach_hidden": ("?", "Ein versteckter Erfolg.<br>Gewinne Meisterschaft 2 in 250 cc, um ihn zu sehen."),
+        "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte",
+        "opp": "Gegner", "opp_row": "Tempo", "std": "Standard", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
+        "ch_left": "Noch %d m",
+        "ch_mode": "Herausforderung", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
+        "ch_draw": "Strecke: %s, %d m ab %d %%<br>Fahrer: %s",
+        "ch_best": "Deine Bestzeit heute: %s", "ch_best_none": "Heute noch keine Zeit",
+        "ch_p_daily": "Tägliche Herausforderung:", "ch_p_random": "Zufällige Herausforderung:",
+        "ch_p_date": "%02d.%02d.%d", "ch_l_date": "%02d.%02d.", "ch_p_best": "Bestzeit:", "ch_p_best_none": "noch keine Zeit",
+        "ch_p_seed": "Seed %u", "ch_p_track": "Strecke:", "ch_p_from": "%d m ab %d %%", "ch_p_driver": "Fahrer:",
+        "ch_r_time": "Deine Zeit: %s", "ch_r_best": "Bestzeit: %s", "ch_r_new": "Neue Bestzeit!",
+        "ch_save": "Speichern", "ch_saved": "Gespeichert", "ch_list": "Gespeicherte",
+        "conf": ("Herausforderung löschen?", "Vorlage löschen?", "Vorlage überschreiben?"),
+        "conf_delete": "Ja, löschen", "conf_overwrite": "Ja, überschreiben", "conf_cancel": "Abbrechen",
+        "conf_reset": ("Statistik zurücksetzen?", "Erfolge zurücksetzen?"), "conf_reset_yes": "Ja, zurücksetzen",
+        "conf_reset_info": ("Alle Zahlen der Statistik gehen auf null.<br>Deine Erfolge bleiben.",
+                            "Alle Erfolge und ihr Stand gehen auf null.<br>Deine Statistik bleibt."),
+        "st_reset": "Statistik zurücksetzen", "ach_reset": "Erfolge zurücksetzen",
+        "chl_title": "Gespeichert", "chl_row": "%s, %d m ab %d %%, %d km/h",
+        "chl_empty": "Noch keine Herausforderung gespeichert", "chl_play": "Spielen",
+        "chl_seed": "Seed eingeben", "chl_seed_title": "Seed eingeben",
+        "chl_seed_prompt": "Gib den Seed einer Herausforderung ein:", "chl_count": "%d von %d",
+        "chl_seed_bad": "Kein gültiger Seed (höchstens 4294967295):",
+        "ch_best_any": "Deine Bestzeit: %s", "ch_best_any_none": "Noch keine Zeit",
+        "ch_draw_seed": "Strecke: %s, %d m ab %d %%<br>Fahrer: %s, Seed %u",
+        "rs": ("Spitze:", "Schnitt:", "Unfälle:", "Power-ups:", "%d eingesetzt, %d Treffer, %d-mal getroffen"),
+        "st_popup": "Erfolg:", "st_button": "Statistik", "st_title": "Statistik", "ach_title": "Erfolge",
+        "st_ach": "Erfolge: %d von %d", "st_none": "noch keiner",
+        "st_names": (("Rennzeit", "Gefahrene Strecke", "Höchstgeschwindigkeit", "Bester Schnitt", "Rennen", "Siege"),
+                     ("Mittlerer Platz", "Meisterschaften", "Neue Bestzeiten", "Herausforderungen"),
+                     ("Tägliche Serie", "Power-ups", "Von Power-ups getroffen", "Unfälle")),
+        "st_l1": "%d h %02d min<br>%d km<br>%d km/h<br>%d km/h (%s)<br>%d, davon %d gegen Computer-Karts<br>%d",
+        "st_l2": "%d.%d<br>%d<br>%d im Zeitfahren<br>%d: {gold}, {silver}, {bronze}, ohne %d",
+        "st_l3": "%d Tage, die längste %d Tage<br>%d eingesetzt, %d Treffer<br>%d-mal<br>%d",
+        "ach_done": "Erreicht!", "ach_prog": "Stand: %d von %d", "ach_presets": "Gewinne noch mit jeder dieser %d Vorlagen ein Rennen: %s.",
+        "ach": {"m50": ("Meister 50 cc", "Gewinne eine Meisterschaft in 50 cc."),
+                "m100": ("Meister 100 cc", "Gewinne eine Meisterschaft in 100 cc."),
+                "m150": ("Meister 150 cc", "Gewinne eine Meisterschaft in 150 cc."),
+                "m200": ("Meister 200 cc", "Gewinne eine Meisterschaft in 200 cc."),
+                "m250": ("Meister 250 cc", "Gewinne eine Meisterschaft in 250 cc."),
+                "mtune": ("Tuning-Meister", "Gewinne eine Meisterschaft in der Tuning-Klasse."),
+                "grand": ("Großmeister", "Gewinne jede Meisterschaft in jeder Klasse."),
+                "kmh250": ("250 km/h", "Fahre in 250 cc 250 km/h schnell."),
+                "kmh500": ("500 km/h", "Fahre 500 km/h schnell, bevor Du in diesem Rennen eine Turbodose einsetzt."),
+                "km100": ("100 km", "Fahre insgesamt 100 km."),
+                "km1000": ("1000 km", "Fahre insgesamt 1000 km."),
+                "gold": ("Gold!", "Gewinne eine Goldmedaille in einer Herausforderung."),
+                "dgold10": ("Goldene Tage", "Gewinne an 10 Tagen Gold in der täglichen Herausforderung."),
+                "week": ("Eine Woche", "Fahre die tägliche Herausforderung an 7 Tagen hintereinander."),
+                "records10": ("Phantomjäger", "Schlage im Zeitfahren 10-mal Dein eigenes Phantom."),
+                "tempo200": ("Tempo 200 %", "Gewinne ein Rennen gegen Computer-Karts mit Tempo 200 %."),
+                "used100": ("Power-up-Profi", "Setze 100 Power-ups ein."),
+                "noitems": ("Ohne Hilfe", "Gewinne ein Rennen, ohne ein Power-up einzusammeln."),
+                "f1": ("Formel 1", "Gewinne ein Rennen in der Tuning-Klasse mit der Vorlage Formel 1."),
+                "presets": ("Alle Vorlagen", "Gewinne mit jeder der %d Vorlagen ab Rakete ein Rennen." % len(PRESETS_OWN)),
+                "ch50": ("Herausforderer", "Fahre 50 Herausforderungen zu Ende."),
+                "perfect": ("Perfektes Rennen", "Gewinne ein Rennen in 150 cc bis 250 cc ohne Unfall und ohne Treffer."),
+                "allhit": ("Jeder kriegt was", "Triff in einem Rennen jedes andere Kart mit einem Power-up."),
+                "lapshit": ("Erzfeind", "Triff dasselbe Kart in jeder der drei Runden eines Rennens."),
+                "escape": ("Entkommen", "Lass eine Lenkrakete, die Dich im Visier hat, höchstens %d m neben Dir explodieren:"
+                           " ohne Schutzschild, Blaulicht und Zurücksetzen." % PU_ESCAPE_M),
+                "sniper": ("Scharfschütze", "Triff ein Kart mit einer Glibberkugel, die mindestens %d m weit geflogen ist."
+                           % PU_SNIPER_M),
+                "xfield": ("Rückspiegel", "Triff ein Kart direkt hinter Dir mit dem X-Feld."),
+                "fake": ("Täuschung", "Leg eine Fakebox neben eine echte Item-Box und triff damit ein Kart."),
+                "hole": ("Volltreffer", "Wirf ein Wurfloch genau vor das Kart vor Dir."),
+                "shield": ("Abgeprallt", "Lass eine Lenkrakete an Deinem Schutzschild abprallen."),
+                "hits500": ("Power-up-Meister", "Triff %d-mal ein Kart mit einem Power-up." % HITS_N),
+                "boxes": ("Geschenkesammler", "Sammle in jeder der drei Runden eines Rennens jede Item-Box ein."
+                          " Eine aus jeder Reihe genügt."),
+                "comeback": ("Aufholjagd", "Gewinne ein Rennen, in dem Du zu Beginn der letzten Runde Letzter warst."),
+                "ram": ("Platz da!", "Ramme mit dem Blaulicht ein Kart, sodass es einen Unfall baut oder von der Strecke fällt."),
+                "crashes15": ("Stehaufmännchen", "Gewinne ein Rennen in 150 cc bis 250 cc trotz mindestens %d Unfällen."
+                              % CRASHES_N),
+                "photo": ("Turbofinish", "Überhole in den letzten %d Sekunden eines Rennens mit der Turbodose zum Sieg."
+                          % PHOTO_S)},
+        "medals": ("Gold", "Silber", "Bronze"),
+        "volumes": ("Lautstärke Musik", "Lautstärke Effekte"),
+        "ch_r_medals": ("Goldmedaille!", "Silbermedaille!", "Bronzemedaille!"),
+        "ch_r_none": "Keine Medaille",
+        "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank"),
+        "new_row": "Verbesserte Gegner", "new_short": "verbessert",
+        "new_info": "Wie viele der sechs Computer-Karts fahren die<br>gelernte Linie? Sie bremsen vor Kurven und"
+                    "<br>kommen seltener von der Strecke ab. 0: wie im Spiel",
+        "opp_info": "Wie schnell fahren die Computer-Karts?"
+                    "<br>Standard: bis 150 cc 0 %, 200 cc 50 %, ab 250 cc 100 %"
+                    "<br>0 %: gebremst wie im Spiel, 100 %: Vollgas wie Du"
+                    "<br>über 100 %: mehr Motorkraft als Du, -100 %: Schritttempo",
+        "info": ("Länge der Übersetzung, wie der Faktor einer Klasse:<br>länger: höhere Höchstgeschwindigkeit."
+                 "<br>150 cc: 1.30, 200 cc: 1.47, 250 cc: 1.55",
+                 "Schub des Motors, und wie viel davon die Reifen<br>auf die Straße bringen."
+                 "<br>150 cc: 100 %, 200 cc: 150 %, 250 cc: 200 %",
+                 "Griff der Reifen, seitlich und in Fahrtrichtung.<br>Wenig Haftung: die Räder drehen durch,"
+                 "<br>das Kart rutscht. 100 %: der Wert der Figur",
+                 "Masse des Karts. Leicht: schneller Antritt, aber<br>weniger Höchstgeschwindigkeit."
+                 "<br>100 %: der Wert der Figur",
+                 "Bremskraft.<br>100 %: der Wert der Figur",
+                 "Größter Lenkeinschlag.<br>100 %: der Wert der Figur",
+                 "Drückt das Kart mit der Geschwindigkeit auf die Straße:<br>mehr Griff in Kurven,"
+                 " weniger Höchstgeschwindigkeit.<br>100 %: der Wert der Figur",
+                 "Schwerkraft des ganzen Rennens: alle Karts<br>und losen Gegenstände."
+                 "<br>100 %: wie im Spiel. Wenig: weite Sprünge"),
+    },
+    "en": {
+        "phys": "60 FPS driving physics", "off": "Off", "on": "On", "tuning": "Tuning",
+        "unlock_all": "Everything unlocked",
+        "v11": "V1.1 data", "v11_builtin": "On (game data)", "restart": "(restart)", "res": "Resolution", "res_button": "Choose",
+        "upd": "Check for updates", "upd_button": "Update to %s available", "groups": ("Sound and graphics", "Game"),
+        "opt_volumes": ("Music", "Effects"), "quality": "Quality", "qualities": ("Low", "Medium", "High"),
+        "rows": ("Gearing", "Engine power", "Grip", "Weight", "Brakes", "Steering",
+                 "Downforce", "Gravity"),
+        "limit": ("Pushing the limits: still raceable", "Right at the limit: only just raceable"),
+        "points": "challenge %d, risk %d", "points_low": "Challenge %%d (pushing the limits from %d), risk %%d",
+        "points_over": "Challenge %%d, risk %%d: too risky (raceable up to %d)",
+        "next": "Next", "back": "Back",
+        "kart": "Kart", "world": "World", "reset": "Reset", "preset": "Preset",
+        "presets": ("50 cc", "100 cc", "150 cc", "200 cc", "250 cc", "Rocket", "Formula 1",
+                    "Rally", "Black Ice", "Brake Failure", "Heavyweight", "Featherweight",
+                    "Feather Light", "300 cc", "Snail", "Madness", "Moon Ride", "Moon Rocket",
+                    "Jupiter", "Maximum Energy"),
+        "unsaved": "Unsaved", "own_default": "Custom", "own": "Own presets",
+        "pick_heads": ("Own", "Fast", "Different", "Classes"),
+        "pick_changed": "Changed", "edit": "Edit",
+        "edit_title": "%s", "edit_changed": " (changed)",
+        "edit_buttons": ("Save", "Rename", "Delete", "Reset", "Back"),
+        "ph_transfer": "Transfer Phantom Kart", "ph_load": "Load Phantom Kart",
+        "edit_full": "All 8 slots are taken: delete an own preset first.",
+        "conf_tune": "Reset the values?", "conf_tune_info": "All values go back to %s.",
+        "slot": "Slot", "empty": "(empty)", "load": "Load", "save": "Save",
+        "rename": "Rename", "delete": "Delete", "rename_title": "Rename preset",
+        "rename_prompt": "New name for slot %d:<br>(leave empty for the default name)",
+        "hint": "Before you can choose a higher engine class,"
+                "<br>you have to win both championships first!",
+        "unlock": "You have unlocked the %s championship<br>in the %scc class!",
+        "first": "first", "second": "second",
+        "tuning_unlocked": "You have unlocked the tuning class<br>and %d hidden achievements!",
+        "ach_hidden": ("?", "A hidden achievement.<br>Win championship 2 in 250 cc to see it."),
+        "hs_tune": "Tuning: %s", "hs_tune_other": "other values",
+        "opp": "Opponents", "opp_row": "Pace", "std": "default", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
+        "ch_left": "%d m to go",
+        "ch_mode": "Challenge", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
+        "ch_draw": "Track: %s, %d m from %d %%<br>Driver: %s",
+        "ch_best": "Your best time today: %s", "ch_best_none": "No time yet today",
+        "ch_p_daily": "Daily challenge:", "ch_p_random": "Random challenge:",
+        "ch_p_date": "%02d/%02d/%d", "ch_l_date": "%02d/%02d", "ch_p_best": "Best time:", "ch_p_best_none": "no time yet",
+        "ch_p_seed": "seed %u", "ch_p_track": "Track:", "ch_p_from": "%d m from %d %%", "ch_p_driver": "Driver:",
+        "ch_r_time": "Your time: %s", "ch_r_best": "Best time: %s", "ch_r_new": "New best time!",
+        "ch_save": "Save", "ch_saved": "Saved", "ch_list": "Saved list",
+        "conf": ("Delete challenge?", "Delete preset?", "Overwrite preset?"),
+        "conf_delete": "Yes, delete", "conf_overwrite": "Yes, overwrite", "conf_cancel": "Cancel",
+        "conf_reset": ("Reset stats?", "Reset achievements?"), "conf_reset_yes": "Yes, reset",
+        "conf_reset_info": ("All numbers of the stats go back to zero.<br>Your achievements stay.",
+                            "All achievements and their progress go back to zero.<br>Your stats stay."),
+        "st_reset": "Reset stats", "ach_reset": "Reset achievements",
+        "chl_title": "Saved", "chl_row": "%s, %d m from %d %%, %d km/h",
+        "chl_empty": "No challenge saved yet", "chl_play": "Play",
+        "chl_seed": "Enter seed", "chl_seed_title": "Enter seed",
+        "chl_seed_prompt": "Type the seed of a challenge:", "chl_count": "%d of %d",
+        "chl_seed_bad": "Not a valid seed (at most 4294967295):",
+        "ch_best_any": "Your best time: %s", "ch_best_any_none": "No time yet",
+        "ch_draw_seed": "Track: %s, %d m from %d %%<br>Driver: %s, seed %u",
+        "rs": ("Top speed:", "Average:", "Crashes:", "Power-ups:", "%d used, %d hits, hit %d times"),
+        "st_popup": "Achievement:", "st_button": "Stats", "st_title": "Stats", "ach_title": "Achievements",
+        "st_ach": "Achievements: %d of %d", "st_none": "none yet",
+        "st_names": (("Race time", "Distance driven", "Top speed", "Best average", "Races", "Wins"),
+                     ("Mean place", "Championships", "New records", "Challenges"),
+                     ("Daily streak", "Power-ups", "Hit by power-ups", "Crashes")),
+        "st_l1": "%d h %02d min<br>%d km<br>%d km/h<br>%d km/h (%s)<br>%d, %d against computer karts<br>%d",
+        "st_l2": "%d.%d<br>%d<br>%d in time trials<br>%d: {gold}, {silver}, {bronze}, no medal %d",
+        "st_l3": "%d days, the longest %d days<br>%d used, %d hits<br>%d times<br>%d",
+        "ach_done": "Earned!", "ach_prog": "Progress: %d of %d", "ach_presets": "Win one race with each of these %d presets: %s.",
+        "ach": {"m50": ("Champion 50 cc", "Win a championship in 50 cc."),
+                "m100": ("Champion 100 cc", "Win a championship in 100 cc."),
+                "m150": ("Champion 150 cc", "Win a championship in 150 cc."),
+                "m200": ("Champion 200 cc", "Win a championship in 200 cc."),
+                "m250": ("Champion 250 cc", "Win a championship in 250 cc."),
+                "mtune": ("Tuning champion", "Win a championship in the tuning class."),
+                "grand": ("Grand champion", "Win every championship in every class."),
+                "kmh250": ("250 km/h", "Drive 250 km/h in 250 cc."),
+                "kmh500": ("500 km/h", "Drive 500 km/h before you use a turbo can (Turbodose) in that race."),
+                "km100": ("100 km", "Drive 100 km in all."),
+                "km1000": ("1000 km", "Drive 1000 km in all."),
+                "gold": ("Gold!", "Win a gold medal in a challenge."),
+                "dgold10": ("Golden days", "Win gold in the daily challenge on 10 days."),
+                "week": ("One week", "Drive the daily challenge on 7 days in a row."),
+                "records10": ("Phantom hunter", "Beat your own phantom 10 times in time trials."),
+                "tempo200": ("Pace 200 %", "Win a race against computer karts at Pace 200 %."),
+                "used100": ("Power-up pro", "Use 100 power-ups."),
+                "noitems": ("No help", "Win a race without picking up a power-up."),
+                "f1": ("Formula 1", "Win a race in the tuning class with the preset Formula 1."),
+                "presets": ("All presets", "Win a race with each of the %d presets from Rocket on." % len(PRESETS_OWN)),
+                "ch50": ("Challenger", "Finish 50 challenges."),
+                "perfect": ("Perfect race", "Win a race in 150 cc to 250 cc without a crash and without a hit."),
+                "allhit": ("Something for everyone", "Hit every other kart with a power-up in one race."),
+                "lapshit": ("Arch enemy", "Hit the same kart in each of the three laps of a race."),
+                "escape": ("Escaped", "Let a homing rocket (Lenkrakete) that has locked onto you explode at most %d m from you,"
+                           " without a shield, blue light or reset." % PU_ESCAPE_M),
+                "sniper": ("Sniper", "Hit a kart with a slime ball (Glibberkugel) that flew at least %d m." % PU_SNIPER_M),
+                "xfield": ("Rear mirror", "Hit the kart right behind you with the X field (X-Feld)."),
+                "fake": ("Decoy", "Drop a fake box (Fakebox) next to a real item box and hit a kart with it."),
+                "hole": ("Bull's eye", "Throw a hole (Wurfloch) right in front of the kart ahead of you."),
+                "shield": ("Bounced off", "Let a homing rocket (Lenkrakete) bounce off your shield (Schutzschild)."),
+                "hits500": ("Power-up master", "Hit a kart with a power-up %d times." % HITS_N),
+                "boxes": ("Gift collector", "Pick up every item box in each of the three laps of a race."
+                          " One of each row is enough."),
+                "comeback": ("Comeback", "Win a race in which you were last at the start of the last lap."),
+                "ram": ("Make way!", "Ram a kart with the blue light (Blaulicht) so that it crashes or falls off the track."),
+                "crashes15": ("Never give up", "Win a race in 150 cc to 250 cc in spite of at least %d crashes."
+                              % CRASHES_N),
+                "photo": ("Turbo finish", "Overtake for the win in the last %d seconds of a race, with a turbo can"
+                          " (Turbodose) on." % PHOTO_S)},
+        "medals": ("Gold", "Silver", "Bronze"),
+        "volumes": ("Music volume", "Effects volume"),
+        "ch_r_medals": ("Gold medal!", "Silver medal!", "Bronze medal!"),
+        "ch_r_none": "No medal",
+        "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman", "Kröt", "Hank"),
+        "new_row": "Improved opponents", "new_short": "improved",
+        "new_info": "How many of the six computer karts drive the<br>learned line? They brake before corners and"
+                    "<br>leave the track less often. 0: as in the game",
+        "opp_info": "How fast do the computer karts drive?"
+                    "<br>Default: up to 150 cc 0 %, 200 cc 50 %, from 250 cc 100 %"
+                    "<br>0 %: held back as in the game, 100 %: full throttle like you"
+                    "<br>above 100 %: more engine power than you, -100 %: walking pace",
+        "info": ("Length of the gearing, like the factor of a class:<br>longer: higher top speed."
+                 "<br>150 cc: 1.30, 200 cc: 1.47, 250 cc: 1.55",
+                 "Thrust of the engine, and how much of it the tyres<br>put on the road."
+                 "<br>150 cc: 100 %, 200 cc: 150 %, 250 cc: 200 %",
+                 "Grip of the tyres, sideways and in the driving direction.<br>Little grip: the wheels spin,"
+                 "<br>the kart slides. 100 %: the character's value",
+                 "Mass of the kart. Light: quick off the line, but<br>a lower top speed."
+                 "<br>100 %: the character's value",
+                 "Brake force.<br>100 %: the character's value",
+                 "Largest steering angle.<br>100 %: the character's value",
+                 "Presses the kart onto the road with its speed:<br>more grip in corners,"
+                 " less top speed.<br>100 %: the character's value",
+                 "Gravity of the whole race: every kart<br>and loose object."
+                 "<br>100 %: as in the game. Little: long jumps"),
+    },
+}
+assert all(TEXTS[lang].keys() == TEXTS["de"].keys() for lang in TEXTS)
+assert all(len(TEXTS[lang]["info"]) == PRESET_VALUES for lang in TEXTS)
+assert all(len(TEXTS[lang]["presets"]) == len(TUNE_PRESETS) and len(TEXTS[lang]["limit"]) == len(TXT_LIMIT)
+           and len(TEXTS[lang]["rows"]) == PRESET_VALUES for lang in TEXTS)
+
+
+def text_overrides(lang="de", version=None, lines_only=False):
+    """The contents of text-20.csv in one language; version = the patch version on the main menu.
+    lines_only: the (id, text) pairs instead."""
+    t = TEXTS[lang]
+    title = "<font 30px_redoutline>%s</font>"
+    row = dict(zip(range(TXT_TUNE_ROW0, TXT_TUNE_ROW0 + 7), t["rows"][:7]))
+    r = t["rows"]
+    values = ("<scale 0.6>" + TXT_GROUP % (t["kart"] + ":")
+              + " %s %%d.%%02d, %s %%d %%%%, %s %%d %%%%,<br>" % r[0:3]
+              + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%<br>" % r[3:7]
+              + TXT_GROUP % (t["world"] + ":") + " %s %%d %%%%" % r[7])
+    restart = " " + t["restart"]
+    lines = [
+        (222, t["off"]), (223, t["on"]),
+        (TXT_OPT_GROUPS[0], title % t["groups"][0]), (TXT_OPT_GROUPS[1], title % t["groups"][1]),
+        (TXT_OPT_EMPTY, ""),
+        (TXT_OPT_VOLUMES[0], "%d %%"), (TXT_OPT_VOLUMES[1], "%d %%"), (215, t["res_button"]),
+    ] + [(TXT_OPT_QUALITY + k, q) for k, q in enumerate(t["qualities"])] + [
+        (TXT_UNLOCK_OFF, t["off"]), (TXT_UNLOCK_OFF + 1, t["on"]),
+        (TXT_PHYS_OPT_OFF, t["off"]), (TXT_PHYS_OPT_OFF + 1, t["on"]),
+        (TXT_V11_OFF, t["off"]), (TXT_V11_OFF + 1, t["on"]),
+        (TXT_V11_OFF + 2, t["off"] + restart), (TXT_V11_OFF + 3, t["on"] + restart),
+        (TXT_V11_BUILTIN, "<color 150 150 150 255>%s</color>" % t["v11_builtin"]),
+        (TXT_UPD_ON, t["on"]), (TXT_UPD_ON + 1, t["off"]),
+    ] + [(TXT_OPT_NAMES + k + 8 * sel, "<halign right>" + (TXT_GROUP % name if sel else name))
+         for sel in (0, 1)
+         for k, name in enumerate(t["opt_volumes"] + (t["res"], t["quality"], t["unlock_all"], t["phys"], t["v11"], t["upd"]))] + [
+        (TXT_UPD_BUTTON, "<scale 0.7><marker> <color 120 255 120 255>%s</color> <marker></scale>" % t["upd_button"]),
+        (240, title % t["tuning"]),
+        (TXT_TUNE_ROW0, r[0] + ": %d.%02d"),
+    ] + [(n, row[n] + ": %d %%") for n in range(TXT_TUNE_ROW0 + 1, TXT_TUNE_ROW0 + 7)] + [
+        (TXT_TUNE_ROW8, r[7] + ": %d %%"),
+    ] + [(TXT_LIMIT[n], "<scale 0.6><color %s>%s</color> <color %s>(%s)</color></scale>"
+          % (color, text, LIMIT_GREY, t["points"])) for n, (color, text) in enumerate(zip(LIMIT_COLORS, t["limit"]))] + [
+        (TXT_LIMIT_LOW, "<scale 0.6><color %s>%s</color></scale>" % (LIMIT_GREY, t["points_low"] % LIMIT_PUSH_MIN)),
+        (TXT_LIMIT_OVER, "<scale 0.6><color %s>%s</color></scale>"
+         % (LIMIT_OVER_COLOR, t["points_over"] % (LIMIT_RISK_MAX - 1))),
+        (234, t["kart"]), (235, t["world"]),
+        (236, title % t["kart"]), (237, title % t["world"]),
+        (248, t["reset"]), (249, t["preset"] + ": %s"),
+    ] + [(preset_text_id(n), name) for n, name in enumerate(t["presets"])] + [
+        (TXT_TUNE_OWN, t["unsaved"]),
+        (TXT_PICK, "<scale 0.6><marker> %s <marker></scale>"),
+        (TXT_PICK_ON, "<scale 0.6><color 120 230 120 255><marker> %s <marker></color></scale>"),
+        (TXT_PICK_NONE, "<scale 0.6><color 150 150 150 255>%s</color></scale>" % t["empty"]),
+        (TXT_PICK_CHANGED, t["pick_changed"]), (TXT_PICK_EDIT, t["edit"]),
+    ] + [(TXT_PICK_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>")
+         for k, h in enumerate(t["pick_heads"])] + [
+        (TXT_EDIT_TITLE, title % t["edit_title"]),
+        (TXT_EDIT_CHANGED, "%s<scale 0.6>" + t["edit_changed"] + "</scale>"),
+        (TXT_EDIT_FULL, "<scale 0.6><color 255 140 90 255>%s</color></scale>" % t["edit_full"]),
+        (TXT_CONF_TUNE_TITLE, title % t["conf_tune"]),
+        (TXT_CONF_TUNE_INFO, "<scale 0.7>%s</scale>" % t["conf_tune_info"]),
+    ] + [(TXT_EDIT_BUTTON0 + k, b) for k, b in enumerate(t["edit_buttons"])] + [
+        (TXT_EDIT_CAPTION0, "<scale 0.65>" + TXT_GROUP % t["kart"] + "</scale>"),
+        (TXT_EDIT_CAPTION0 + 1, "<scale 0.65>" + TXT_GROUP % t["world"] + "</scale>"),
+        (TXT_OWN_DEFAULT, t["own_default"] + " %d"),
+        (266, title % t["own"]), (267, t["own"]),
+        (268, t["slot"] + " %d: %s"),
+        (269, values + "</scale>"),
+        (TXT_GROUP_TEXTS[0], "<scale 0.6>%s %%d.%%02d, %s %%d %%%%, %s %%d %%%%,<br>" % r[0:3]
+         + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%</scale>" % r[3:7]),
+        (TXT_GROUP_TEXTS[1], "<scale 0.6>%s %%d %%%%</scale>" % r[7]),
+        (TXT_OPP_VALUES, "%s %%d %%%%, %s %%d" % (t["opp_row"], t["new_short"])),
+        (TXT_OPP_VALUES_STD, "%s %s, %s %%d" % (t["opp_row"], t["std"], t["new_short"])),
+        (TXT_CHAMP_OPP, t["opp"]),
+        (TXT_CHAMP_OPP_VALUES, "<scale 0.6>%s</scale>"),
+        (TXT_PAUSE_OPP[0], "<scale 0.5>, %s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
+        (TXT_PAUSE_OPP[1], "<scale 0.6>, %s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
+        (271, "<scale 0.6>%s</scale>" % t["empty"]),
+        (TXT_PAUSE_PLAIN, "<scale 0.6>%s %%s, %s %%s</scale>" % (TXT_GROUP % (t["class"] + ":"),
+                                                                    TXT_GROUP % (t["phys"] + ":"))),
+        (TXT_PAUSE_TUNING, "<scale 0.6>%s %%s, %s %%s, %s %%s</scale>" % (
+            TXT_GROUP % (t["class"] + ":"), TXT_GROUP % (t["preset"] + ":"), TXT_GROUP % (t["phys"] + ":"))),
+        (TXT_PAUSE_VALUES, "<scale 0.5>%s %%d.%%02d, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%,<br>" % r[0:4]
+         + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%</scale>" % r[4:8]),
+        (TXT_TOP, "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
+        (TXT_TOP_PAUSE[0], "<scale 0.5><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
+        (TXT_SPEED, "<scale 0.75>%d km/h</scale>"),
+        (TXT_CH_LEFT, "<scale 0.75>%s</scale>" % t["ch_left"]),
+        (TXT_CH_MODE, t["ch_mode"]), (TXT_CH_TITLE, title % t["ch_mode"]), (TXT_DUEL, t["duel"]),
+        (TXT_CH_RANDOM, t["ch_random"]), (TXT_CH_DAILY, t["ch_daily"]),
+        (TXT_CH_DRAW, "<scale 0.7>%s</scale>" % t["ch_draw"]),
+        (TXT_CH_BEST, "<scale 0.7>%s</scale>" % (t["ch_best"] % "%s%s%s")),     # the time in its medal's colour
+        (TXT_CH_BEST_NONE, "<scale 0.7>%s</scale>" % t["ch_best_none"]),
+        (TXT_CH_DRAW_SEED, "<scale 0.7>%s</scale>" % t["ch_draw_seed"]),
+        (TXT_CH_DRAW_DATE, "<scale 0.7>%s, %s</scale>" % (t["ch_draw"], t["ch_p_date"])),
+        (TXT_CH_BEST_ANY, "<scale 0.7>%s</scale>" % (t["ch_best_any"] % "%s%s%s")),
+        (TXT_CH_BEST_ANY_NONE, "<scale 0.7>%s</scale>" % t["ch_best_any_none"]),
+        (TXT_CH_SAVE, t["ch_save"]), (TXT_CH_SAVED, "<color 160 160 160 255>%s</color>" % t["ch_saved"]),
+        (TXT_CH_LIST, t["ch_list"]), (TXT_CHL_TITLE, title % t["chl_title"]),
+        # <marker>: the menu puts its » « there for the selected row (fn 0x411300), so they take the
+        # row's scale (without the tag it adds them around the text, at full size)
+        (TXT_CHL_ROW, "<halign right><scale 0.6><marker> %s <marker></scale></halign>" % t["chl_row"]),
+        (TXT_CHL_ROW_DAILY, "<halign right><scale 0.6><marker> %s %s <marker></scale></halign>" % (t["ch_l_date"], t["chl_row"])),
+        # the row's best time in the colour of its medal (ch_tags around it), the second column
+        (TXT_CHL_TIME, "<halign left><scale 0.6>%s%s%s</scale></halign>"),
+        (TXT_NEXT, t["next"]), (TXT_BACK, t["back"]),
+    ] + [(TXT_CONF_TITLE0 + k, title % q) for k, q in enumerate(t["conf"])] + [
+        (TXT_CONF_DELETE, t["conf_delete"]), (TXT_CONF_OVERWRITE, t["conf_overwrite"]),
+        (TXT_CONF_CANCEL, t["conf_cancel"]),
+    ] + [(TXT_CONF_RESET_TITLE0 + k, title % q) for k, q in enumerate(t["conf_reset"])] + [
+        (TXT_CONF_RESET, t["conf_reset_yes"]),
+        (TXT_ST_RESET, t["st_reset"]), (TXT_ACH_RESET, t["ach_reset"]),
+    ] + [(TXT_CONF_RESET_INFO0 + k, "<scale 0.7>%s</scale>" % q) for k, q in enumerate(t["conf_reset_info"])] + [
+        (TXT_CHL_EMPTY, "<scale 0.6>%s</scale>" % t["chl_empty"]),
+        (TXT_CHL_PLAY, t["chl_play"]), (TXT_CHL_DELETE, t["delete"]), (TXT_CHL_SEED, t["chl_seed"]),
+        (TXT_CHL_SEED_TITLE, title % t["chl_seed_title"]), (TXT_CHL_SEED_PROMPT, t["chl_seed_prompt"]),
+        (TXT_CHL_SEED_BAD, "<color %s>%s</color>" % (LIMIT_OVER_COLOR, t["chl_seed_bad"])),
+        (TXT_CHL_COUNT, "<scale 0.5>%s</scale>" % (DESC_GREY % t["chl_count"])),
+        (TXT_ST_POPUP, "<scale 0.75><color 255 210 60 255>%s</color> %%s</scale>" % t["st_popup"]),
+        (TXT_RS_TT, "<scale 0.6>%s %%d km/h, %s %%d km/h, %s %%d</scale>" % tuple(TXT_GROUP % n for n in t["rs"][:3])),
+        (TXT_RS_RACE, "<scale 0.6>%s %%d km/h, %s %%d km/h, %s %%d<br>%s %s</scale>" % (
+            tuple(TXT_GROUP % n for n in t["rs"][:4]) + (t["rs"][4],))),
+        (TXT_ACH_ROW, "<color %s>%s</color>"),
+        (TXT_ST_BUTTON, t["st_button"]), (TXT_ST_TITLE, title % t["st_title"]), (TXT_ACH_TITLE, title % t["ach_title"]),
+        (TXT_ST_ACH, t["st_ach"]), (TXT_ST_NONE, t["st_none"]),
+    ] + [(txt, "<halign left><scale 0.6>%s</scale></halign>" % t[key].format(
+        **{m: "<color %s>%%d</color>" % c for m, c in zip(("gold", "silver", "bronze"), CH_MEDAL_COLORS)}))
+        for txt, key in ((TXT_ST_L1, "st_l1"), (TXT_ST_L2, "st_l2"), (TXT_ST_L3, "st_l3"))] + [
+        (txt, "<halign right><scale 0.6><color 200 200 200 255>%s</color></scale></halign>" % "<br>".join(names))
+        for txt, names in zip((TXT_ST_N1, TXT_ST_N2, TXT_ST_N3), t["st_names"])] + [
+        (TXT_ACH_DONE, "<scale 0.6>%%s<br><color 255 210 60 255>%s</color></scale>" % t["ach_done"]),
+        (TXT_ACH_PRESETS, "<scale %g>%s</scale>" % (ACH_PRESETS_SCALE, t["ach_presets"])),
+        (TXT_ACH_DESCF, "<scale 0.6>%s</scale>"),
+    ] + [(TXT_ACH_PROG0 + k, "<scale 0.6>%%s<br>%s</scale>" % (t["ach_prog"] + (" " + unit if unit else "")))
+         for k, unit in enumerate(ACH_UNITS)] + [
+    ] + [(TXT_ACH_NAME0 + k, t["ach"][key][0]) for k, (key, _) in enumerate(ACHIEVEMENTS)] + [
+        (TXT_ACH_DESC0 + k, t["ach"][key][1]) for k, (key, _) in enumerate(ACHIEVEMENTS)] + [
+        (TXT_CH_P_DAILY, "<scale 0.6>%s %s, %s %%s%%s%%s</scale>" % (
+            TXT_GROUP % t["ch_p_daily"], t["ch_p_date"], TXT_GROUP % t["ch_p_best"])),
+        (TXT_CH_P_DAILY_NONE, "<scale 0.6>%s %s, %s</scale>" % (
+            TXT_GROUP % t["ch_p_daily"], t["ch_p_date"], t["ch_p_best_none"])),
+        (TXT_CH_R_TIME, t["ch_r_time"]), (TXT_CH_R_BEST, t["ch_r_best"] % "%s%s%s"),
+        (TXT_CH_R_NEW, CH_R_NEW_COLOR % t["ch_r_new"]),
+        (TXT_CH_MEDALS, "<scale 0.7>%s</scale>" % "   ".join(
+            "<color %s>%s</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
+        (TXT_CH_P_MEDALS, "<scale 0.5><br>%s</scale>" % ", ".join(
+            "<color %s>%s:</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
+    ] + [(TXT_CH_R_GOLD + k, (m if k == 3 else "<color %s>%s</color>" % (CH_MEDAL_COLORS[k], m))
+          + ("<br><scale 0.7><color %s>%s:</color> %%s</scale>" % (CH_MEDAL_COLORS[k - 1], t["medals"][k - 1]) if k else ""))
+         for k, m in enumerate(t["ch_r_medals"] + (t["ch_r_none"],))] + [
+        (TXT_CH_FIN_GOLD + k, "<scale 2><color %s>%s!!!</color></scale>" % (c, m))
+        for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))] + [
+        (TXT_PAUSE_MUSIC, ""), (TXT_PAUSE_MUSIC + 1, t["volumes"][0] + ": %d %%"),
+        (TXT_PAUSE_MUSIC + 2, ""), (TXT_PAUSE_MUSIC + 3, t["volumes"][1] + ": %d %%"),
+        (TXT_CH_P_RANDOM,"<scale 0.6>%s %s</scale>" % (TXT_GROUP % t["ch_p_random"], t["ch_p_seed"])),
+        (TXT_CH_P_DRAW, "<scale 0.5>, %s %%s, %s, %s %%s</scale>" % (
+            TXT_GROUP % t["ch_p_track"], t["ch_p_from"], TXT_GROUP % t["ch_p_driver"])),
+    ] + [(TXT_CH_CHAR0 + k, name) for k, name in enumerate(t["chars"])] + [
+        (TXT_TOP_PAUSE[1], "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
+        (272, t["load"]), (273, t["save"]), (274, t["rename"]), (275, t["delete"]),
+        (276, title % t["rename_title"]),
+        (277, t["rename_prompt"]),
+        (335, "200 cc"), (336, "250 cc"), (337, t["tuning"]),
+        (338, "<color 128 128 128 255>200 cc</color>"),
+        # the game's online buttons, dead without its server: grey labels (user 2026-12-05: "they
+        # should be grayed out for now"; ch_list, the browser's AddLabel at 0x41C17A)
+        (TXT_PH_TRANSFER, "<color 128 128 128 255>%s</color>" % t["ph_transfer"]),
+        (TXT_PH_LOAD, "<color 128 128 128 255>%s</color>" % t["ph_load"]),
+        (339, "<color 128 128 128 255>250 cc</color>"),
+        (342, "<font 30px_redoutline><scale 0.5>%s</scale></font>" % t["hint"]),
+        (TXT_OPP_TITLE, title % t["opp"]),
+        (TXT_OPP_ROW, t["opp_row"] + ": %d %%"),
+        (TXT_OPP_ROW_STD, t["opp_row"] + ": " + t["std"]),
+        (TXT_OPP_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["opp_info"])),
+        (TXT_NEW_ROW, t["new_row"] + ": %d"),
+        (TXT_TUNE_NAME, "<halign right>%s"),
+        (TXT_TUNE_NAME + 1, "<halign right>" + TXT_GROUP),
+        (TXT_NEW_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["new_info"])),
+    ] + [(TXT_INFO[n], "<scale 0.6>%s</scale>" % (DESC_GREY % text)) for n, text in enumerate(t["info"])] + [
+        (TXT_TUNING_HIDDEN, ""),
+        (583, t["unlock"] % (t["second"], "200")),
+        (586, t["unlock"] % (t["first"], "200")),
+        (587, t["unlock"] % (t["first"], "250")),
+        (588, t["unlock"] % (t["second"], "250")),
+        (TXT_TUNING_UNLOCKED, t["tuning_unlocked"] % len(ACH_TUNING)),
+        (TXT_ACH_HIDDEN, t["ach_hidden"][0]), (TXT_ACH_HIDDEN_DESC, t["ach_hidden"][1]),
+        (TXT_HS_TUNE_OTHER, t["hs_tune"] % t["hs_tune_other"]),
+    ] + [(TXT_HS_PRESET0 + k, t["hs_tune"] % t["presets"][p]) for k, p in enumerate(HS_PRESETS)] + [
+        (TXT_VERSION, "<scale 0.5><color 200 200 200 255>Patch %s</color></scale>" % (version or PATCH_VERSION)),
+    ]
+    # the game lists every text with an id from 400 to 499 as a track ("Available tracks" in log.txt)
+    assert not any(400 <= n < 500 for n, _ in lines)
+    assert not [n for n, _ in lines if n in STOCK_TEXT_IDS - STOCK_TEXT_OVERRIDES], "a stock text id"
+    assert len({n for n, _ in lines}) == len(lines)
+    # the longest values lines must fit their buffers
+    longest = dict(lines)
+    widest = (400, 1000, 400, 400, 400, 200, 800, 300)
+    opp_widest = max((longest[TXT_OPP_VALUES] % (-100, 6), longest[TXT_OPP_VALUES_STD] % 6), key=len)
+    assert len(opp_widest) < 0x40 and len(longest[TXT_CHAMP_OPP_VALUES] % opp_widest) < 0x80
+    assert len(longest[269].replace("%d.%02d", "4.00") % widest[1:]) < OWN_VALUES_BUF
+    assert len(longest[TXT_GROUP_TEXTS[0]].replace("%d.%02d", "4.00") % widest[1:7]) < 0x100
+    assert all(len(longest[n] % (999, 999)) + len(longest[TXT_TOP] % 999) < 0x100
+               for n in TXT_LIMIT + (TXT_LIMIT_LOW, TXT_LIMIT_OVER))
+    assert (len(longest[TXT_PAUSE_VALUES].replace("%d.%02d", "4.00") % widest[1:]) + len(longest[TXT_TOP_PAUSE[0]] % 999)
+            + len(longest[TXT_PAUSE_OPP[0]] % opp_widest) < OWN_VALUES_BUF)
+    assert (len(longest[TXT_PAUSE_VALUES].replace("%d.%02d", "4.00") % widest[1:]) + len(longest[TXT_TOP_PAUSE[0]] % 999)
+            + len(longest[TXT_CH_P_DRAW] % ("x" * 0x1F, 9999, 100, "x" * 0x1F))
+            + len(longest[TXT_CH_P_MEDALS] % (("99:99:99",) * 3)) < PAUSE_FRAME - 0x180)
+    assert len(longest[TXT_CH_MEDALS] % (("99:99:99",) * 3)) < 0x200
+    assert all(len(longest[n] % "99:99:99") < 0x100 for n in (TXT_CH_R_NONE, TXT_CH_R_GOLD + 1, TXT_CH_R_GOLD + 2))
+    tags = ("<color %s>" % max(CH_MEDAL_COLORS, key=len), "</color>")      # ch_tags around a best time
+    assert len(longest[TXT_CH_P_DAILY] % ((31, 12, 30000) + (tags[0], "99:99:99", tags[1]))) < 0x100
+    assert all(len(longest[n] % (tags[0], "99:99:99", tags[1])) < 0x100 for n in (TXT_CH_BEST, TXT_CH_R_BEST, TXT_CH_BEST_ANY))
+    assert len(longest[TXT_CHL_ROW_DAILY] % (31, 12, "x" * 0x1F, 9999, 100, 9999)) < 0x100
+    assert len(longest[TXT_CHL_TIME] % (tags[0], "99:99:99", tags[1])) < 0x100
+    assert sorted(t["ach"]) == sorted(ACH)
+    assert all(len(longest[n] % ((-2147483648,) * k)) < 0x200 for n, k in ((TXT_RS_TT, 3), (TXT_RS_RACE, 6)))
+    big = 99999999
+    assert len(longest[TXT_ST_L1] % ((big,) * 5 + ("x" * 0x1F,) + (big,) * 3)) < ST_TEXT_BUF
+    assert all(len(longest[n] % ((big,) * k)) < ST_TEXT_BUF for n, k in ((TXT_ST_L2, 9), (TXT_ST_L3, 6)))
+    assert len(longest[TXT_ACH_DESCF] % max((longest[TXT_ACH_DESC0 + k] for k in range(len(ACHIEVEMENTS))), key=len)) < 0x100
+    names = ", ".join(longest[preset_text_id(k)] for k in PRESETS_OWN)
+    assert len(names) < ACH_NAMES_SIZE and len(longest[TXT_ACH_PRESETS] % (99, names)) < ACH_FRAME_TEXT
+    assert all(len(longest[TXT_ACH_ROW] % ("255 255 255 255", longest[TXT_ACH_NAME0 + k])) < 0x100
+               for k in range(len(ACHIEVEMENTS)))
+    assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d") % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 4294967295)) < 0x200
+    assert len(longest[TXT_CH_DRAW_DATE] % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 31, 12, 30000)) < 0x200
+    assert (len(longest[TXT_PAUSE_PLAIN] % ("x" * 0x1F, "x" * 0x1F)) + len(longest[TXT_TOP_PAUSE[1]] % 999)
+            + len(longest[TXT_PAUSE_OPP[1]] % opp_widest) < OWN_VALUES_BUF)
+    if lines_only:
+        return lines
+    return ("# Moorhuhn Kart 2 - 200 cc / 250 cc / tuning mod. The game merges this file over text.csv.\r\n"
+            + "".join("%d;%s\r\n" % line for line in lines))
+
+
+TEXT_OVERRIDES = text_overrides("de")

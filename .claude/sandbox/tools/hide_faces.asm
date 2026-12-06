@@ -1,5 +1,5 @@
 ; Hidden side faces of a track's level.bsp (issue #32, "invisible pixels"). Assembled by asm2py.py
-; into the table HIDE_FACES of tools/patch_200cc.py; never edit that table by hand.
+; into the table HIDE_FACES of tools/mhk2patch/hide_faces.py; never edit that table by hand.
 ;
 ; The kart's chassis box rides on the road at high downforce. Where a road piece ends and the next
 ; one lies at the same height or a little lower, the side face of the first piece stands under the

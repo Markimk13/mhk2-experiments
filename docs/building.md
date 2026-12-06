@@ -58,6 +58,8 @@ py tools\patch_200cc.py "<game folder>\MHK2-XXL.exe" out
 ```
 
 - This writes `out\MHK2-XXL.exe` and `out\data\MK2\text-20.csv`.
+- The script needs the folder `tools\mhk2patch` next to it. This folder holds the patcher's code,
+  and its `__init__.py` lists the modules.
 - Add `--lang en` for the English menu texts. The exe is the same.
 - The script accepts only the original exe. It refuses an exe that is already patched.
 - It checks every byte that it replaces, and it never writes next to its input file.

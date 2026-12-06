@@ -21,9 +21,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
 import patch_200cc as P
+from mhk2patch import model              # where challenge_medals and challenge_sets live
 
 SETS = P.challenge_sets()
-P.challenge_sets = lambda: SETS          # challenge_medals draws the sets again on every call
+model.challenge_sets = lambda: SETS      # challenge_medals draws the sets again on every call
 
 
 def run_of(csv_path, length):

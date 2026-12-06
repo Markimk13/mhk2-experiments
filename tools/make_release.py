@@ -3,11 +3,12 @@
 
 usage: make_release.py <original MHK2-XXL.exe> <mhk2-01.dat of the V1.1 update> [dist dir]
 
-Runs patch_200cc.py once per language and writes dist/mhk2-patch-<version>-<lang>.zip, each with
+Runs the patcher once per language and writes dist/mhk2-patch-<version>-<lang>.zip, each with
 MHK2-XXL.exe, data/MK2/text-20.csv, data/mhk2-01.dat (the data of the game's V1.1 update; the game
-mounts it only while the switch "V1.1-Daten" is on), tools/patch_200cc.py (for building the exe
-and the other commands), the race recorder (tools/race_recorder.pyw, race_recorder.py,
-procaudio.py, in recordings/: they record into that folder) and a short install note. The exe is the same in all of them. It also
+mounts it only while the switch "V1.1-Daten" is on), the patcher (tools/patch_200cc.py and its
+package tools/mhk2patch/, for building the exe and the other commands), the race recorder
+(tools/race_recorder.pyw, race_recorder.py, procaudio.py, in recordings/: they record into that
+folder) and a short install note. The exe is the same in all of them. It also
 writes dist/release-<version>.md, the text for the GitHub release page: the "In short" line of the
 release's CHANGELOG section and a link to that section at the tag v<version>.
 """
@@ -22,6 +23,17 @@ sys.path.insert(0, HERE)
 import patch_200cc as P
 
 RECORDER = ("race_recorder.pyw", "race_recorder.py", "procaudio.py")
+
+
+def patcher_files():
+    """The patcher's files, relative to tools/: patch_200cc.py and the modules of its package mhk2patch."""
+    out = ["patch_200cc.py"]
+    for folder, subfolders, files in os.walk(os.path.join(HERE, "mhk2patch")):
+        subfolders[:] = sorted(d for d in subfolders if d != "__pycache__")
+        out += [os.path.relpath(os.path.join(folder, f), HERE).replace(os.sep, "/")
+                for f in sorted(files) if f.endswith(".py")]
+    return out
+
 
 NOTES = {
     "de": "Moorhuhn Kart 2 XXL - Patch %s (200 cc, 250 cc, Tuning, 60-FPS-Fahrphysik, eigene Phantome)\r\n"
@@ -115,7 +127,8 @@ def main():
             z.writestr("MHK2-XXL.exe", patched)
             z.writestr("data/MK2/text-20.csv", P.text_overrides(lang, version).encode("cp1252"))
             z.writestr("data/mhk2-01.dat", v11_data)
-            z.write(P.__file__, "tools/patch_200cc.py")       # for building the exe and the other commands
+            for f in patcher_files():                          # for building the exe and the other commands
+                z.write(os.path.join(HERE, f), "tools/" + f)
             for f in RECORDER:                                 # the race recorder and its window
                 z.write(os.path.join(HERE, f), "recordings/" + f)
             z.writestr("LIESMICH.txt" if lang == "de" else "README.txt",

@@ -1,0 +1,296 @@
+"""The data behind the code: tables, numbers and strings the routines read (by their labels)."""
+import struct
+
+from ..consts import *
+from ..model import challenge_pace_cum, challenge_sets, limit_table, top_const
+from ..version import PATCH_VERSION
+from .common import *
+
+
+def emit_kart_data(a, factors, pulls):
+    """The classes' factor and pull tables, the computer karts' numbers, the top speed model's
+    constants, single floats."""
+    # -- data (kept behind the code) -------------------------------------------
+    a.label("class_factor_table")
+    a.data(struct.pack("<5f", 0.9, 1.1, 1.3, *factors), "float 0.9, 1.1, 1.3, %g, %g" % tuple(factors))
+    a.label("class_pull_table")
+    a.data(struct.pack("<5f", 1.0, 1.0, 1.0, *pulls), "float 1, 1, 1, %g, %g" % tuple(pulls))
+    a.label("ai_item_rate")
+    a.data(struct.pack("<f", AI_ITEM_UPDATES / 60.0), "float %g: the game's 800 updates, in seconds at 60 FPS" % (AI_ITEM_UPDATES / 60.0))
+    a.label("opp_class_tempo")
+    a.data(struct.pack("<6b", *OPP_CLASS_TEMPO) + b"\0\0",
+           "\"Tempo\" of the computer karts at \"Standard\", per class in percent: %d, %d, %d, %d, %d, %d" % OPP_CLASS_TEMPO)
+    # The throttle sense (ai_thr): the marker, then three switches and five floats; test tools
+    # (thr_params.py) find them by the marker and change them while a game runs
+    a.data(b"THRO", "data marker \"THRO\"")
+    for name, value in (("thr_on", THR_ON), ("thr_air", THR_AIR), ("thr_wheelie", THR_WHEELIE),
+                        ("thr_flip", THR_FLIP)):
+        a.label(name)
+        a.data(struct.pack("<i", value), "%s %d" % (name, value))
+    for name, value in (("thr_vf", THR_VF), ("thr_t0", THR_T0), ("thr_pz", THR_PZ), ("thr_pw", THR_PZ - THR_PS),
+                        ("thr_vslope", THR_VSLOPE), ("thr_uy", THR_UY), ("thr_tu", THR_TU), ("thr_pmin", THR_PMIN)):
+        a.label(name)
+        a.data(struct.pack("<f", value), "float %s %g" % (name, value))
+    a.label("opp_speed_k")
+    a.data(struct.pack("<f", OPP_SPEED_K / 100.0), "float: OPP_SPEED_K / 100 (top speed of the computer karts per percent of Tempo above 100)")
+    a.label("hundredth")
+    a.data(struct.pack("<f", 0.01), "float 0.01")
+    a.label("stock_gravity")
+    a.data(struct.pack("<f", STOCK_GRAVITY_Y), "float %g: the world's gravity" % STOCK_GRAVITY_Y)
+    a.label("downforce_speed")
+    a.data(struct.pack("<2f", DOWNFORCE_SPEED, DOWNFORCE_SPEED_AIR),
+           "float %g, %g: where the downforce of the tuning class stops growing, on the ground and in the air" % (DOWNFORCE_SPEED, DOWNFORCE_SPEED_AIR))
+    a.label("top_consts")
+    a.data(struct.pack("<%df" % len(TOP_CONSTS), *(top_const(n) for n in TOP_CONSTS)),
+           "top speed: " + ", ".join("%s %g" % (n, top_const(n)) for n in TOP_CONSTS))
+    a.label("hud_speed_y")
+    a.data(struct.pack("<2f", *HUD_SPEED_Y), "float %g, %g: y of the speed in the race without / with the position" % HUD_SPEED_Y)
+    a.label("ch_band")
+    a.data(struct.pack("<f", CH_BAND), "float %g: challenge, finish band on the minimap" % CH_BAND)
+    a.label("ch_one")
+    a.data(struct.pack("<f", 1.0), "float 1")
+    a.label("item_k_max")
+    a.data(struct.pack("<f", ITEM_K_MAX), "float %g: the items' speed factor at most (issue #42)" % ITEM_K_MAX)
+    a.label("item_vals")                          # 150 cc, 200 cc, 250 cc as dwords, for tune_top
+    for name, vals in TUNE_PRESETS[2:5]:
+        a.data(struct.pack("<8i", *vals), "dword %s: %s" % (", ".join(map(str, vals)), name))
+    a.label("ch_half")
+    a.data(struct.pack("<f", 0.5), "float 0.5")
+    a.label("ch_mhalf")
+    a.data(struct.pack("<f", -0.5), "float -0.5")
+    a.label("ch_no_file")
+    a.data(b"\0", "empty string: the ghost of a random challenge")
+
+
+def emit_stats_data(a):
+    """Tables and numbers of the stats, the achievements and the power-up hits."""
+    a.label("st_table")
+    tab = b""
+    for k, (key, thr) in enumerate(ACHIEVEMENTS):
+        if thr:
+            field, value = thr
+            is_float = "%s f" % field in ST_FIELDS
+            tab += struct.pack("<II", k, ST[field]) + (struct.pack("<f", value) if is_float else struct.pack("<i", value)) \
+                + struct.pack("<I", 1 if is_float else 0)
+    a.data(tab + struct.pack("<i", -1), "stats: achievement, field, threshold, float? (the achievements with a threshold)")
+    for label, value, what in (("pu_age", PU_AGE, "a PU_TAB entry is free again after"),
+                               ("pu_sniper", PU_SNIPER_M, "Scharfschütze: metres the ball flew"),
+                               ("pu_escape", PU_ESCAPE_M, "Entkommen: metres from player 1"),
+                               ("rep_delay", REP_DELAY, "held arrow keys: the first repeat after (s)"),
+                               ("rep_rate", REP_RATE, "held arrow keys: then every (s)"),
+                               ("pu_xfield_s", PU_XFIELD_S, "Rückspiegel: seconds"),
+                               ("pu_hole_s", PU_HOLE_S, "Volltreffer: seconds"),
+                               ("pu_fake_m2", PU_FAKE_M ** 2, "Täuschung: square of the metres")):
+        a.label(label)
+        a.data(struct.pack("<f", value), "float %g: %s" % (value, what))
+    a.label("ach_order")
+    a.data(bytes(ACH[key] for key in ACH_ORDER), "the page of achievements: the achievement of each position (ACH_ORDER)")
+    a.label("ach_remap")
+    a.data(ACH_REMAP, "achievements: the bit of a 1.12 save each one keeps (FFh: none)")
+    a.label("box_first")
+    firsts = [sum(len(g) for g in BOX_GROUPS[:t]) for t in range(len(BOX_GROUPS))]
+    a.data(bytes(firsts), "Geschenkesammler: the first group of each track in box_tab")
+    a.label("box_counts")
+    a.data(bytes(len(g) for g in BOX_GROUPS), "Geschenkesammler: the groups of each track")
+    a.label("box_tab")
+    a.data(b"".join(struct.pack("<3f", x, z, r * r) for g in BOX_GROUPS for x, z, r in g),
+           "Geschenkesammler: x, z, radius squared of each group of item boxes (BOX_GROUPS)")
+    a.label("ach_remap3")
+    a.data(ACH_REMAP3, "achievements: the bit of a save of the 1.13 work up to 2026-12-03 each one keeps (FFh: none)")
+    for label, value, what in (("st_kmh250", 250 / 3.6, "250 km/h: units/s"),
+                               ("st_rise", TOP_RISE, "top speeds: the most they rise per second (RT_VTOP)"),
+                               ("ram_m2", RAM_M ** 2, "Platz da!: square of the metres"),
+                               ("ram_s", RAM_S, "Platz da!: seconds from the touch"),
+                               ("photo_s", PHOTO_S, "Turbofinish: seconds before the finish")):
+        a.label(label)
+        a.data(struct.pack("<f", value), "float %g: %s" % (value, what))
+    a.label("ach_prog")
+    tab = b""
+    for key, thr in ACHIEVEMENTS:
+        if thr:
+            field, value = thr
+            is_float = "%s f" % field in ST_FIELDS
+            factor, unit = ACH_PROGRESS.get(field, (1.0, 0))
+            tab += struct.pack("<IfiI", ST[field] | (1 << 31 if is_float else 0), factor,
+                               int(round(value * factor)), TXT_ACH_PROG0 + unit)
+        else:
+            tab += bytes(16)
+    a.data(tab, "achievements: field (bit 31: float), factor, target, text of the progress (0: none)")
+    a.label("st_quarter")
+    a.data(struct.pack("<f", 0.25), "float 0.25: the longest step the stats take")
+    a.label("st_ten")
+    a.data(struct.pack("<f", 10.0), "float 10: the shortest race with a mean speed")
+    a.label("st_pop_y")
+    a.data(struct.pack("<f", ST_POP_Y), "float %g: the y of the popup (times the HUD's y scale)" % ST_POP_Y)
+    a.label("st_pop_y2")
+    a.data(struct.pack("<f", ST_POP_Y_2P), "float %g: ... in a two-player race" % ST_POP_Y_2P)
+
+
+def emit_debug_data(a):
+    """The texts and the table of the debug display (dbg_table)."""
+    # the debug display (dbg_hud)
+    dbg_texts = {}
+    for line in dbg_lines():
+        for f in line:
+            if f[0] not in dbg_texts:
+                dbg_texts[f[0]] = "dbg_s%d" % len(dbg_texts)
+                a.label(dbg_texts[f[0]])
+                a.data(f[0].encode("ascii") + b"\0", "debug display: " + f[0])
+    a.label("dbg_prefix")
+    a.data(b"<scale %g>\0" % DBG_SCALE, "debug display: start of a line")
+    a.label("dbg_suffix")
+    a.data(b"</scale>\0", "debug display: end of a line")
+    a.label("dbg_plus")
+    a.data(b"\0", "debug display: no sign")
+    a.label("dbg_minus")
+    a.data(b"-\0", "debug display: sign")
+    a.label("dbg_fmt_int")
+    a.data(b"%d\0\0%X\0\0", "debug display: an integer (4 bytes per type)")
+    a.label("dbg_fmt_dec")
+    for dec in range(5):
+        a.data((b"%s%d" + (b".%%0%dd" % dec if dec else b"")).ljust(16, b"\0"), "debug display: a float with %d decimals" % dec)
+    a.label("dbg_pow_f")
+    a.data(struct.pack("<5f", 1, 10, 100, 1000, 10000), "float 1, 10, 100, 1000, 10000")
+    a.label("dbg_pow_i")
+    a.data(struct.pack("<5I", 1, 10, 100, 1000, 10000), "dword 1, 10, 100, 1000, 10000")
+    a.label("dbg_y0")
+    a.data(struct.pack("<f", DBG_Y0), "float %g: the y of the debug display's first line" % DBG_Y0)
+    a.label("dbg_dy")
+    a.data(struct.pack("<f", DBG_DY), "float %g: the step between its lines" % DBG_DY)
+    a.label("dbg_table")
+    tab = b""
+    for line in dbg_lines():
+        for text, kind, off, typ, dec, factor, x in line:
+            if kind == DBG_K_T:
+                off = tdisp(a, off)
+            tab += struct.pack("<IBBBxIff", tdisp(a, dbg_texts[text]), kind, typ, dec, off & 0xFFFFFFFF, factor, x)
+        tab += struct.pack("<IBBBxIff", 0, DBG_EOL, 0, 0, 0, 0.0, 0.0)
+    tab += struct.pack("<IBBBxIff", 0, DBG_END, 0, 0, 0, 0.0, 0.0)
+    assert len(tab) % DBG_FIELD == 0
+    a.data(tab, "debug display: text, base, type, decimals, offset, factor, x (%d bytes per field)" % DBG_FIELD)
+
+
+def emit_challenge_data(a):
+    """File names, colour tags and the medal tables of the challenges; the presets' phantom names."""
+    a.label("ch_fin_y")
+    a.data(struct.pack("<f", CH_FIN_Y), "float %g: the y of the medal at the finish (times the HUD's y scale)" % CH_FIN_Y)
+    for label, colour in (("st_gold", "255 210 60 255"), ("st_white", "230 230 230 255"), ("st_grey", "130 130 130 255")):
+        a.label(label)
+        a.data(colour.encode() + b"\0", "colour " + colour)
+    a.label("chl_file")
+    a.data(STR_CHL_FILE.encode() + b"\0", "the list of saved challenges")
+    a.label("ch_chal_fmt")
+    a.data(STR_CHAL_FMT.encode() + b"\0", "the phantom of a saved random challenge")
+    a.label("ch_chal_cur")
+    a.data(STR_CHAL_CUR.encode() + b"\0", "the phantom of the random challenge drawn last")
+    a.label("chl_delete_file")
+    a.data(b"DeleteFileA\0", "DeleteFileA")
+    a.label("ph_preset_fmt")
+    a.data(PH_PRESET_FMT.encode() + bytes(1), "the phantom of a preset: " + PH_PRESET_FMT.replace("\\", "\\\\"))
+    a.label("ph_slugs")
+    a.data(b"".join(x.encode().ljust(PH_SLUG_LEN, bytes(1)) for x in PH_SLUGS), "the presets' names in their phantom files")
+    a.label("ch_daily_fmt")
+    a.data(STR_DAILY_FMT.encode() + b"\0", "the phantom of the day: " + STR_DAILY_FMT.replace("\\", "\\\\"))
+    a.label("ch_milli")
+    a.data(struct.pack("<f", 0.001), "float 0.001")
+    a.label("ch_hundred")
+    a.data(struct.pack("<f", 100.0), "float 100")
+    a.label("ch_len_min")
+    a.data(struct.pack("<2f", CH_LEN_MIN, CH_LEN_MAX), "float %g, %g: a challenge's share of the path" % (CH_LEN_MIN, CH_LEN_MAX))
+    a.label("ch_paths")
+    a.data(struct.pack("<8f", *CH_PATHS), "float: path length of the eight tracks")
+    a.label("ch_sets")
+    a.data(b"".join(struct.pack("<8H", *vals) for vals in challenge_sets()),
+           "the %d sets of tuning values of the challenges, 8 words each" % CH_SET_COUNT)
+    a.label("ch_n64")
+    a.data(struct.pack("<f", 64.0), "float 64")
+    a.label("ch_medal_up")
+    a.data(struct.pack("<f", CH_MEDAL_UP), "float %g: a medal of n hundredths is n.99, see CH_MEDAL_UP" % CH_MEDAL_UP)
+    for k, c in enumerate(CH_MEDAL_COLORS):
+        a.label("ch_tag%d" % k)
+        a.data(("<color %s>" % c).encode() + b"\0", "the colour tag of %s" % ("gold", "silver", "bronze")[k])
+    a.label("ch_tag_close")
+    a.data(b"</color>\0", "the closing colour tag")
+    a.label("ch_tag_none")
+    a.data(b"\0", "no tag")
+    a.label("ch_medal_factors")
+    a.data(struct.pack("<3f", *CH_MEDAL_FACTORS), "float %g, %g, %g: gold, silver, bronze on the reference time" % CH_MEDAL_FACTORS)
+    a.label("ch_pace_pair")
+    a.data(b"".join(struct.pack("<%df" % CH_SET_COUNT, *laps) for laps in CH_PACE_PAIR),
+           "float: medals, lap time per track and tuning set, 64 per track")
+    a.label("ch_pair_out")
+    a.data(struct.pack("<8Q", *CH_PAIR_OUT), "the sets the draw skips, 64 bits per track (bit = set)")
+    a.label("ch_pace_loss")
+    a.data(struct.pack("<%df" % CH_SET_COUNT, *CH_PACE_LOSS), "float: medals, standing start per tuning set")
+    a.label("ch_pace_char")
+    a.data(struct.pack("<7f", *CH_PACE_CHAR), "float: medals, factor per character")
+    a.label("ch_cum_tab")
+    a.data(b"".join(struct.pack("<65f", *cum) for cum in challenge_pace_cum()),
+           "float: medals, share of the lap time up to each 1/64 of the path, 65 per track")
+
+
+def emit_menu_data(a, version, hsv_all):
+    """The tuning class's tables (rows, presets, the tuning page, Am Limit), the highscore lists'
+    tables, the update check's strings and the signature with the version."""
+    a.label("top_chars")
+    a.data(b"".join(struct.pack("<2f", m, TOP_K * gd) for m, gd in TOP_CHARS),
+           "top speed: mass and rpm per unit/s in top gear of the seven characters")
+    a.label("tune_rows")
+    a.data(b"".join(struct.pack("<4h", *row) for row in TUNE_ROWS + (NEW_ROW,)),
+           "tuning rows: minimum, maximum, step, default (the last: the second row of Gegner)")
+    a.label("hs_bases")
+    a.data(bytes(HS_BASES), "highscore lists of the presets from Rakete on: the first entry (class * 64 + track)")
+    a.label("hsv_since")
+    a.data(b"".join(struct.pack("<I", 0xFFFFFF if hsv_all else hsv_key(HSV_LISTS[k]) if k in HSV_LISTS else 0)
+                    for k in range(HS_OTHER + 1)),
+           "highscore lists: an entry set before this version is old (HSV_LISTS, hsv_key; 0 = never)")
+    a.label("hsv_fmt_grey")
+    a.data(HSV_GREY.encode() + bytes(1), "an old entry's strings")
+    a.label("hsv_fmt_rel")
+    a.data(HSV_FMT_REL.encode() + bytes(1), "a row's name with the version of a release")
+    a.label("hsv_fmt_pre")
+    a.data(HSV_FMT_PRE.encode() + bytes(1), "... of a pre version")
+    a.label("hs_order")
+    a.data(bytes(HS_ORDER), "highscore browser: the order of the time trial lists (classes 6..: presets)")
+    a.label("ch_order")
+    a.data(bytes(CH_ORDER), "highscore browser: the order of the championship lists")
+    a.label("ach_tuning_mask")
+    a.data(struct.pack("<Q", ACH_TUNING_MASK), "the achievements hidden while the tuning class is locked")
+    a.label("pick_tab")
+    a.data(b"".join(struct.pack("<BBH", p, c, y if c else 0) for p, c, y in PICK_ENTRIES),
+           "tuning page: per entry its preset (FFh Geändert), column and y (the own column counts)")
+    a.label("pick_x")
+    a.data(struct.pack("<%df" % len(PICK_X), *PICK_X), "tuning page: the columns' x")
+    a.label("pick_nav")
+    a.data(pick_nav(), "tuning page: the item up, down, left, right of each item (FEh: the entry selected last)")
+    a.label("tune_presets")
+    a.data(b"".join(struct.pack("<%dh" % PRESET_VALUES, *vals) for _, vals in TUNE_PRESETS),
+           "tuning presets: the eight values of " + ", ".join(name for name, _ in TUNE_PRESETS))
+    tab = limit_table()
+    a.label("tune_limit_rows")
+    rows, off = b"", 0
+    for steps in tab:
+        rows += struct.pack("<2H", len(steps) - 1, off)
+        off += len(steps) * len(LIMIT_CHANNELS)
+    a.data(rows, "Am Limit: per row the last grid step and the offset of its block in tune_limit_tab")
+    a.label("tune_limit_tab")
+    a.data(b"".join(struct.pack("<%db" % len(LIMIT_CHANNELS), *pts) for steps in tab for pts in steps),
+           "Am Limit: points of %s per grid step of every row" % ", ".join(LIMIT_CHANNELS))
+    a.label("tune_info_texts")
+    a.data(struct.pack("<%dH" % len(TXT_INFO), *TXT_INFO), "text ids of the explanations of rows 1..10")
+    a.label("tune_apply_table")
+    a.data(b"".join(struct.pack("<BH", n, off) for n, off in TUNE_APPLY) + b"\0",
+           "tuning: value number and the car field it scales")
+    for label, text in (("upd_kernel32", "kernel32.dll"), ("upd_create_thread", "CreateThread"),
+                        ("upd_agent", UPD_AGENT), ("upd_host", UPD_HOST), ("upd_get", "GET"),
+                        ("upd_path", UPD_PATH), ("upd_pattern", UPD_PATTERN), ("upd_open", "open"),
+                        ("upd_url", UPD_URL)):
+        a.label(label)
+        a.data(text.encode() + b"\0", "update check: " + text)
+    a.data(UPD_TEST_MARK, "update check: the mark of the switch below (test builds set it to 0)")
+    a.label("upd_enabled")
+    a.data(b"\1", "update check: 1 = ask GitHub")
+    signature = SIGNATURE_PREFIX + b" " + (version or PATCH_VERSION).encode() + b"\0"
+    a.data(signature, "signature")
+    a.label("v11_file")
+    a.data(V11_FILE, "a file that differs between the data versions")

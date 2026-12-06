@@ -1,9 +1,10 @@
-r"""Assemble a MASM source of new patcher code and print it as a Python table for patch_200cc.py.
+r"""Assemble a MASM source of new patcher code and print it as a Python table for the patcher.
 
 usage: asm2py.py <source.asm> <NAME> [<file.py>]
 
 Without <file.py> the table goes to stdout; with it, it replaces the lines between
-"# >>> NAME" and "# <<< NAME" in that file (tools/patch_200cc.py).
+"# >>> NAME" and "# <<< NAME" in that file (tools/mhk2patch/geo_driver.py for GEO_DRIVER,
+tools/mhk2patch/hide_faces.py for HIDE_FACES).
 
 The patcher stays pure Python: it carries the generated table, not the assembler. The source is
 one PROC of position-independent code; external routines are EXTERN symbols named X_<hex address>

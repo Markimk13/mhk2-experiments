@@ -1,0 +1,390 @@
+"""Challenges: the runtime block, saved challenges and their page, the question page, the
+challenge page's layout and texts, the draw and its frozen sets, the medals' pace tables, the
+hooks into the race, the HUD and the result pages. Also text ids that 1.13 added for other
+pages (achievements, highscore lists per preset, tuning and edit page).
+"""
+from .tuning import *
+
+# Challenges (work in progress, 2026-11-27): a time trial over a stretch of a track. A runtime
+# block in the free rest of the _rwdseg page (0x885008..0x885FFF is mapped, writable and unused)
+# holds the challenge; for now a test tool writes it before the race. When "active" is set:
+# the grid stands at "start" (path progress, instead of the track's "start spline offset" read at
+# 0x406481), the race ends when player 1 has covered "length" of progress (the lap test at
+# 0x406B5A), "Runde %d/3" becomes the metres left, and the minimap shows the stretch.
+CH_DATA = 0x00885100
+CH_ACTIVE, CH_START, CH_LEN, CH_DONE, CH_LAST, CH_LO, CH_HI, CH_DAY, CH_METRES, CH_SEED, CH_SEED0, CH_TMP, CH_FROM = (
+    CH_DATA + 4 * k for k in range(13))
+# CH_ACTIVE: a challenge is drawn; GameParameters then hold its settings (CH_SWAP) and CH_SAVE the
+# player's own. CH_DAY: the day of a daily challenge (days since 1601, UTC), 0 for a random one.
+# CH_METRES: the metres the HUD shows last (for the tests). CH_SEED: the generator's state,
+# CH_SEED0: the seed it started from (the pause page shows it for a random challenge).
+# CH_FROM: the challenge page was left with "Zurück" (the race mode page then selects its button).
+CH_NEWBEST = CH_DATA + 0x34    # the last daily run became the best of the day (ch_promote)
+CH_CAN = CH_DATA + 0x38        # the power can of this race was given (ch_finish; ch_grid clears it)
+# Every challenge race gives player 1 one power can ("Powerdose", user, 2026-11-27): the held
+# power-up car+270h (-1 none) becomes 7 on the first racing frame. Car::Update fires it on the
+# fire key (0x4330FA..0x433129); the car reset at the race start and restart (0x436F21) clears it.
+CAR_HELD_POWERUP, POWERUP_CAN = 0x270, 7
+CAR_ACTIVE_POWERUP = 0x274         # the power-up working now (Blaulicht, Schutzschild, Turbodose while on), -1: none
+CH_SET = CH_DATA + 0x3C        # the index of the drawn tuning set (ch_draw)
+CH_SAVE = CH_DATA + 0x40
+CH_MEDALS = CH_DATA + 0x80     # three floats: the gold, silver and bronze times of the draw (ch_medals)
+assert CH_SAVE + 4 * 13 <= CH_MEDALS
+# Saved challenges (patch 1.12, user 2026-11-30): every challenge has a best time and a phantom
+# now, not only the daily one. CH_BEST is the best time of the challenge drawn (0: none yet),
+# CH_SAVED its entry in the list file STR_CHL_FILE (-1: not saved). A saved challenge is one
+# entry of CHL_ENTRY bytes (CHL_FIELDS); the file grows without a limit. Phantoms: daily
+# daily-<day>.mhk2 (as before), a saved random one chal-<seed>.mhk2, the random one drawn last
+# chal-current.mhk2 (copied to chal-<seed>.mhk2 when it is saved after its race).
+CH_BEST = CH_DATA + 0x90
+CH_SAVED = CH_DATA + 0x94
+CHL_TOP = CH_DATA + 0x98       # the list page: the first entry it shows (entries count newest first)
+CHL_SEL = CH_DATA + 0x9C       # ... the entry selected (and drawn)
+CHL_COUNT = CH_DATA + 0xA0     # ... the number of entries when the page was built
+CHL_PREV = CH_DATA + 0xA4      # ... the item selected when the page was built
+CH_LINES_DY = CH_DATA + 0xA8   # added to the y of the challenge's lines (the list page shows them lower)
+CH_VER = CH_DATA + 0xAC        # the draw version of the challenge drawn (CH_DRAW_VERSION)
+assert CH_VER + 4 <= CH_DATA + 0x100             # the update check's block follows at CH_DATA + 100h
+CHL_ENTRY = 0x20
+CHL_FIELDS = ("day", "seed", "best", "track", "metres", "start", "kmh", "char")   # dwords; day 0 = random, best a float
+# "char" holds the draw version in its bits 8..15 (since 1.12-pre, 2026-12-01); 0 there, as in
+# the entries saved before, is version 1.
+CHL_VER_SHIFT = 8
+STR_CHL_FILE = "data\\Phantom\\challenges.dat"
+STR_CHAL_FMT = "data\\Phantom\\chal-%u.mhk2"
+STR_CHAL_CUR = "data\\Phantom\\chal-current.mhk2"
+PAGE_CHL = 0x23
+CHL_ROWS = 6
+CHL_Y_ROW0, CHL_Y_ROW_STEP = 96, 26
+CHL_Y_COUNT = 252
+CHL_LINES_DY = 30
+CHL_Y_BUTTONS, CHL_Y_BACK = 510, 550
+CHL_X_BUTTONS = (-230.0, 0.0, 230.0)          # Spielen, Löschen, Seed eingeben
+# the rows' best times (user 2026-12-01: only the time in its medal's colour, not the whole row):
+# a second column of labels (<halign left>: left edge at CHL_X_TIME); the rows <halign right>, right
+# edge at 800 + CHL_X_ROWS (user: "make left side right-aligned"; a long first row may reach the logo)
+CHL_X_ROWS, CHL_X_TIME = -210.0, 622.0
+TXT_CHL_TIME = 119
+CHL_ITEM_PLAY, CHL_ITEM_DELETE, CHL_ITEM_SEED, CHL_ITEM_BACK = range(CHL_ROWS, CHL_ROWS + 4)
+CH_X_TOP = (-220.0, 0.0, 220.0)               # Zufall, Täglich, Gespeicherte
+# The question before a delete or an overwrite (issue #22): page 26h, built for CONF_KIND. Item 0
+# "Ja, löschen" / "Ja, überschreiben", item 1 "Abbrechen" (selected), then what it is about (the
+# challenge's lines, or the slot and its values) and the question as the title.
+PAGE_CONF = 0x26
+CONF_KIND = 0x008850A0          # 1 delete the saved challenge, 2 delete the own preset, 3 overwrite it,
+                                # 4 reset the stats, 5 reset the achievements (1.13), 6 reset the
+                                # tuning values to their preset (1.13)
+CONF_CHL, CONF_OWN_DELETE, CONF_OWN_SAVE, CONF_ST_RESET, CONF_ACH_RESET, CONF_TUNE_RESET = 1, 2, 3, 4, 5, 6
+CONF_ITEM_YES, CONF_ITEM_NO = 0, 1
+CONF_Y_CHL = (480, 526)         # the buttons below the challenge's lines (as on the challenge page)
+CONF_Y_OWN = (290, 330)         # ... below the slot and its values (as on the page of own presets)
+TXT_CONF_TITLE0 = 111           # 111..113: the question per CONF_KIND
+TXT_CONF_DELETE, TXT_CONF_OVERWRITE, TXT_CONF_CANCEL = 114, 115, 116
+# the resets (1.13): the two questions, "Ja, zurücksetzen", the two buttons, what each one clears
+TXT_CONF_RESET_TITLE0, TXT_CONF_RESET, TXT_ST_RESET, TXT_ACH_RESET, TXT_CONF_RESET_INFO0 = 717, 719, 720, 721, 722
+TXT_ACH_PRESETS = 724           # Alle Vorlagen (1.13): the explanation with the presets still to win
+TXT_CH_DRAW_DATE = 725          # the challenge's lines of a daily one: with its date where a random one has its seed
+TXT_CHL_SEED_BAD = 726          # the seed page's prompt after a text that is no seed
+# The tuning class until it is unlocked (1.13, user 2026-12-04): the page of achievements shows its
+# achievements as "?" with a hint, the highscore browser leaves out its lists
+TXT_ACH_HIDDEN, TXT_ACH_HIDDEN_DESC = 727, 728
+# One highscore list per built-in preset from Rakete on (1.13, issue #7): the highscore browser's
+# class row names them "Tuning: <preset>"; the tuning class's own list keeps the other values
+TXT_HS_TUNE_OTHER = 729         # 729: the tuning class's own list (730..743 the presets' lists up to 1.13-pre33)
+TXT_HS_PRESET0 = 770            # 770..784: the presets' lists
+# The tuning page's entries (1.13 redesign): a name, the loaded one in green, "(leer)" for an empty
+# own column, the column headings, "Geändert", the button "Bearbeiten"
+TXT_PICK, TXT_PICK_ON, TXT_PICK_NONE = 744, 745, 746
+TXT_PICK_HEAD0 = 747            # 747..750 (751 free)
+TXT_PICK_CHANGED, TXT_PICK_EDIT = 752, 753
+# The edit page: the title (with the preset, and its "(geändert)"), the five small buttons, the note
+# that every slot is taken, the captions "Kart" and "Welt"; the question before Zurücksetzen
+TXT_EDIT_TITLE, TXT_EDIT_CHANGED = 754, 755
+TXT_EDIT_BUTTON0 = 756          # 756..760
+TXT_EDIT_FULL = 761
+TXT_CONF_TUNE_TITLE, TXT_CONF_TUNE_INFO = 762, 763
+TXT_EDIT_CAPTION0 = 764         # 764, 765
+ACH_PRESETS_SCALE = 0.55        # (the others 0.6): 14 names take three lines
+CONF_Y_RESET_INFO = 184         # the line of what a reset clears, above the buttons at CONF_Y_OWN
+CH_X_BOTTOM = (-150.0, 150.0)                 # Speichern, Weiter
+OWN_FLAG_SEED = 2                             # OWN_FLAG while the name page takes a seed
+TXT_CH_SAVE, TXT_CH_SAVED, TXT_CH_LIST, TXT_CHL_TITLE, TXT_CHL_ROW, TXT_CHL_ROW_DAILY, TXT_CHL_EMPTY, \
+    TXT_CHL_PLAY, TXT_CHL_DELETE, TXT_CHL_SEED, TXT_CHL_SEED_TITLE, TXT_CHL_SEED_PROMPT = range(188, 200)
+TXT_CH_BEST_ANY, TXT_CH_BEST_ANY_NONE, TXT_CHL_COUNT, TXT_CH_DRAW_SEED = range(106, 110)
+CH_SWAP = (0x10, 0x1C, 0x20, 0x4C, 0x58) + tuple(0x2E4C + 4 * k for k in range(8))   # class, mode, track,
+# the 60 FPS switch, player 1's character, the eight tuning values (TUNE_VALUES)
+# The menu: page 4 ("Rennmodus") gets the button "Herausforderung" as its item 3 (the game's
+# label "Zwei Spieler" there becomes it, and the label comes again behind the game's items), which
+# opens the challenge page 22h: "Zufall", "Täglich", "Weiter", "Zurück", and after a draw the
+# lines with the challenge. "Weiter" starts the race with the game's own start (0x4122E0).
+PAGE_MODE, PAGE_CH = 4, 0x22
+MODE_ITEM_CH, MODE_Y_CH, MODE_Y_TWO = 3, 300, 350
+TXT_TWO_PLAYERS = 284
+# The two-player mode "Duell" (stock 285) is "Challenge" in the English game's text.csv, the name
+# of the patch's mode: the patch names it "Duel" (user, 2026-12-02)
+TXT_DUEL = 285
+CH_ITEM_RANDOM, CH_ITEM_DAILY, CH_ITEM_LIST, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(6)
+CH_Y_BUTTONS = (140, 140, 140, 480, 480, 526)   # since 1.12 three and two items side by side (CH_X_TOP, CH_X_BOTTOM)
+CH_Y_LINES = (250, 310, 400, 440)    # track and driver, the values, the medals, the best time of the day
+(TXT_CH_MODE, TXT_CH_TITLE, TXT_CH_RANDOM, TXT_CH_DAILY, TXT_CH_DRAW, TXT_CH_BEST,
+ TXT_CH_BEST_NONE) = range(150, 157)
+TXT_CH_CHAR0 = 160              # 160..166: the names of the seven characters (karts.txt order)
+# The pause page in a challenge: the line with the challenge (daily with / without a best time,
+# random with the seed) in place of class and switch, and the track and driver behind the values.
+TXT_CH_P_DAILY, TXT_CH_P_DAILY_NONE, TXT_CH_P_RANDOM = 157, 158, 159
+TXT_CH_P_DRAW = 167
+# The result overlay in a challenge: "Deine Zeit: %s", then (daily) "Bestzeit: %s" or the green
+# "Neue Bestzeit!".
+TXT_CH_R_TIME, TXT_CH_R_BEST, TXT_CH_R_NEW = 168, 169, 170
+CH_R_Y = (220, 270, 320)
+CH_R_Y_BEST2 = 370              # the best time's line below a two-line medal line (silver, bronze, none: the next medal's time)
+CH_R_NEW_COLOR = "<color 80 255 80 255>%s</color>"
+# Medals: the challenge page (171) and the pause page (172) show the three times; the result shows
+# the medal won (173..175, in this order) or "no medal" with the bronze time (176).
+TXT_CH_MEDALS, TXT_CH_P_MEDALS = 171, 172
+TXT_CH_R_GOLD, TXT_CH_R_NONE = 173, 176
+# At the finish line the HUD shows the medal won ("Gold!!!", 127..129 for gold..bronze; nothing
+# without one) big and centred, the way the two-player races show "Gewinner!!!" (stock 147, fn
+# 0x418ED0 at 0x419AF6): font fields +34h / +38h = 2 while it draws. y is the text's middle, in
+# units of 600 (user, 2026-12-02: "it first shows nothing, only after a few secs the result").
+TXT_CH_FIN_GOLD = 127
+CH_FIN_Y = 170.0
+# gold, silver, bronze: saturated, so they stand out from the white text and the orange of a selected
+# item (1.12; the first silver 200 205 215 looked white)
+CH_MEDAL_COLORS = ("215 175 40 255", "150 175 215 255", "205 110 40 255")
+TXT_TRACK0 = 400                # the game's track names
+START_RACE = 0x004122E0         # Menu::StartRace (this = menu), what the game's track page calls
+TIME_TEXT = 0x00411FA0          # std::string* __stdcall (std::string* out, float seconds): "mm:ss:hh"
+IMP_TICKS = 0x0059514C          # GetTickCount
+IMP_SYSTIME = 0x0059511C        # GetSystemTimeAsFileTime
+DAY_100NS = 864000000000        # one day in FILETIME units (100 ns)
+assert DAY_100NS == (DAY_100NS >> 14) << 14     # ch_today shifts by 14 before it divides
+# The draw: xorshift32 from the seed (random: GetTickCount mixed by `random_seed`; daily: the
+# day * 9E3779B1h xor 5EED35h), five numbers in this order: track (% 8), start (% 1000, per mille of the path),
+# metres (1000 + % 601, then as a share of the path, kept in 0.3..0.7), character (% 7), set of
+# tuning values (% CH_SET_COUNT). Path lengths per track measured in the game (fn 0x4437F0).
+CH_PATHS = (2222.0, 1799.0, 2860.0, 3401.0, 1260.0, 2641.0, 2906.0, 2435.0)
+CH_METRES_MIN, CH_METRES_SPAN = 1000, 601
+CH_LEN_MIN, CH_LEN_MAX = 0.3, 0.7
+CH_DAILY_MUL, CH_DAILY_XOR = 0x9E3779B1, 0x5EED35
+# A random seed: the tick count through MurmurHash3's finalizer (fmix32). The tick count alone
+# grew by the milliseconds between two clicks (user, 2026-12-01: "always increased by about
+# 700"); fmix32 spreads it over all 2^32 seeds and stays a bijection, so every seed is reachable.
+CH_MIX_MUL = (0x85EBCA6B, 0xC2B2AE35)
+CH_MIX_SHIFT = (16, 13, 16)
+# Draw versions (user, 2026-12-01): a seed must give the same challenge in every later build, also
+# when tuning values, tracks or the *Am Limit* line change. Everything the draw reads is therefore
+# frozen per version: the order and ranges of the xorshift numbers (ch_draw / challenge_draw), the
+# 8 tracks and CH_PATHS, the 7 characters, CH_METRES_*, CH_LEN_*, the sets CH_SETS_V1 and the pairs
+# CH_PAIR_OUT. A change of any of them is a new draw version: the old one keeps its code and
+# tables, CH_DRAW_VERSION goes up. The medal tables (CH_PACE_*) are no part of it, they only move
+# the medal times. A saved challenge stores its version (CHL_VER_SHIFT); a typed seed carries it
+# (ch_parse): up to 10 digits are version 1, longer ones end in the 10-digit seed and begin with
+# the version, e.g. 20000012345 = version 2, seed 12345.
+CH_DRAW_VERSION = 1
+CH_SEED_DIGITS = 10             # the digits of a seed in the long form (2^32 - 1 has 10)
+CH_SET_COUNT = 64
+# The 64 sets of draw version 1, frozen on 2026-12-01 (1.12-pre). They were drawn by a generator
+# (random.Random(35), random values on each row's grid, gravity 50..200, kept when the tuning page
+# called them "Am Limit" or "Hart am Limit" and when they were at least as fast as 150 cc with
+# every driver, user 2026-11-27: "too boring otherwise"); a change of the tuning rows, the limit
+# line or the top speed model changed every set, so the sets are a table now.
+CH_SETS_V1 = (
+    (295, 350, 175, 100, 75, 150, 300, 75), (285, 425, 75, 25, 400, 175, 425, 100),   # 0, 1
+    (260, 250, 150, 75, 125, 50, 775, 200), (335, 325, 350, 50, 150, 200, 300, 75),   # 2, 3
+    (345, 200, 75, 100, 325, 100, 725, 200), (355, 275, 250, 75, 400, 100, 525, 100),   # 4, 5
+    (315, 375, 400, 100, 300, 175, 525, 50), (260, 300, 25, 25, 400, 150, 525, 50),   # 6, 7
+    (185, 375, 50, 150, 350, 100, 250, 150), (255, 300, 100, 150, 100, 200, 350, 200),   # 8, 9
+    (275, 275, 175, 150, 325, 175, 125, 75), (305, 275, 150, 150, 300, 150, 450, 200),   # 10, 11
+    (245, 325, 175, 150, 375, 175, 200, 200), (190, 150, 50, 175, 300, 75, 150, 75),   # 12, 13
+    (270, 300, 375, 50, 175, 75, 450, 75), (300, 225, 375, 75, 175, 100, 375, 175),   # 14, 15
+    (200, 500, 75, 125, 350, 100, 625, 175), (210, 400, 375, 75, 25, 100, 700, 75),   # 16, 17
+    (210, 375, 25, 75, 175, 150, 775, 75), (355, 300, 275, 50, 375, 150, 200, 175),   # 18, 19
+    (245, 50, 225, 100, 25, 75, 100, 50), (400, 375, 200, 100, 325, 125, 725, 100),   # 20, 21
+    (325, 375, 350, 100, 75, 75, 650, 175), (295, 300, 225, 175, 275, 100, 350, 150),   # 22, 23
+    (255, 325, 275, 200, 350, 100, 775, 75), (375, 350, 175, 50, 25, 200, 300, 75),   # 24, 25
+    (385, 300, 100, 150, 100, 175, 525, 75), (255, 300, 150, 25, 100, 175, 650, 100),   # 26, 27
+    (310, 275, 50, 75, 225, 100, 600, 100), (175, 575, 125, 50, 400, 150, 475, 150),   # 28, 29
+    (165, 500, 150, 100, 100, 75, 475, 75), (280, 400, 275, 75, 100, 125, 150, 175),   # 30, 31
+    (245, 400, 100, 50, 125, 175, 150, 200), (370, 225, 50, 100, 225, 175, 325, 75),   # 32, 33
+    (250, 425, 250, 125, 250, 100, 700, 75), (375, 325, 225, 125, 250, 175, 550, 125),   # 34, 35
+    (355, 225, 150, 100, 275, 100, 300, 125), (215, 450, 300, 25, 100, 100, 775, 150),   # 36, 37
+    (230, 525, 225, 25, 350, 200, 350, 125), (320, 375, 250, 125, 225, 175, 775, 125),   # 38, 39
+    (125, 375, 50, 175, 325, 100, 150, 125), (265, 250, 50, 125, 350, 200, 450, 100),   # 40, 41
+    (325, 375, 250, 25, 150, 125, 475, 50), (230, 325, 50, 75, 150, 75, 675, 50),   # 42, 43
+    (365, 275, 325, 50, 325, 150, 800, 75), (310, 425, 100, 75, 275, 125, 425, 175),   # 44, 45
+    (180, 550, 225, 75, 50, 175, 500, 75), (235, 250, 75, 175, 325, 100, 150, 100),   # 46, 47
+    (330, 275, 150, 100, 175, 200, 175, 175), (180, 325, 150, 75, 275, 50, 650, 50),   # 48, 49
+    (280, 375, 150, 50, 300, 125, 500, 125), (260, 225, 300, 50, 125, 75, 300, 100),   # 50, 51
+    (220, 325, 125, 50, 25, 200, 525, 75), (185, 550, 175, 50, 300, 150, 450, 175),   # 52, 53
+    (255, 275, 275, 125, 300, 75, 275, 200), (285, 425, 200, 150, 375, 125, 725, 50),   # 54, 55
+    (290, 325, 100, 50, 325, 175, 375, 175), (225, 550, 175, 25, 250, 150, 700, 200),   # 56, 57
+    (220, 225, 150, 175, 200, 75, 525, 150), (255, 350, 275, 50, 225, 100, 700, 50),   # 58, 59
+    (225, 500, 300, 25, 125, 125, 150, 125), (350, 375, 375, 25, 100, 125, 500, 175),   # 60, 61
+    (260, 425, 275, 75, 100, 125, 475, 200), (260, 400, 300, 25, 225, 200, 250, 50),   # 62, 63
+)
+assert len(CH_SETS_V1) == CH_SET_COUNT and len(set(CH_SETS_V1)) == CH_SET_COUNT
+# Medals (bronze, silver, gold): a reference time for every draw, from pace tables measured in the
+# sandbox (computer karts with the learned driver at full throttle, .claude/sandbox/tools/
+# stretch_pace.py and pace_pairs.py --tables; 2026-11-28: every set on every track, 512 races with
+# the 1.11-pre17 build). CH_PACE_PAIR: lap time per track and set; CH_PACE_LOSS: the standing
+# start per set (seconds); CH_PACE_CHAR: factor per character; CH_PACE_SHAPE: per track the time
+# of each 1/64 of the path (any unit). Up to pre17 a lap time per track times a factor per set:
+# off by 3.4 % on a lap in the middle, up to 54 % (set 7 on the snow track: the karts crawl at 0.6
+# of the top speed on the low-grip road, the user's seed 50270500 had no medal in reach).
+# The draw skips the pairs of CH_PAIR_OUT (53 of 512): the karts crawl (below 0.8 of the track's
+# usual share of the top speed) or lose their time at one spot (a stretch off the track's shape by
+# more than 20 %). With the pairs in the draw, a stretch is off by 1.8 % in the middle.
+# The medals are factors on the reference. The computer karts are about 30 % slower than a good
+# player: the user drove the daily challenge of 2026-11-27 (Insel, 1185 m, reference 29.0 s) in
+# 20.60 s without the power can and 18.12 s with it (user, 2026-11-27: "far too easy" at 0.97 /
+# 1.0 / 1.1). Gold needs a good run with the can, silver a good run without it.
+# The user's best runs of 12 challenges (2026-11-28, all with the can, 1 to 18 tries each,
+# challenge_runs.py) took 0.87 .. 1.37 of the computer karts' time, median 1.06. One draw is far
+# off: the daily of 2026-11-27 (Insel, set 24, Anpressdruck 775 %) took 0.65 with the can, 0.74
+# without; four other draws on Insel took 1.03 .. 1.29, so it is the set on the track, not Insel.
+# A top speed cap tried before (no medal faster than 93 / 82 / 72 % of the top speed) decided 88 %
+# of the medals and missed by far: the user averaged 57 .. 115 % of the top speed.
+# 0.95 / 1.05 / 1.2 until 2026-12-01 (user: "could be a little bit harder"): the 7 saved challenges
+# with a best time then took 0.77 .. 0.93 (5 gold) and 1.55 / 1.58 (seeds 2 and 5, none). With
+# 0.90 / 1.00 / 1.12: 2 gold, 3 silver, 2 none.
+CH_MEDAL_FACTORS = (0.90, 1.00, 1.12)
+# A medal of n hundredths is stored as (n + 0.99) / 100: the game's time text cuts the hundredths,
+# so the medal shows n (and not n - 1 for a float a hair below), and a run wins it exactly when its
+# own time shows n or less.
+CH_MEDAL_UP = 0.99
+# CH_PACE_PAIR: per track the lap time of each set (seconds, CH_PACE_PAIR[track][set]).
+CH_PACE_PAIR = (
+    (30.17, 30.79, 43.54, 31.98, 37.85, 32.52, 28.10, 44.79, 41.05, 34.06, 28.00, 33.42, 30.88,
+     68.47, 35.77, 39.02, 35.16, 36.19, 42.29, 31.61, 38.25, 24.53, 30.90, 30.75, 33.33, 28.02,
+     27.99, 37.33, 33.30, 38.46, 40.76, 28.36, 32.98, 37.05, 30.57, 27.28, 34.48, 34.35, 33.17,
+     27.34, 50.68, 40.11, 31.58, 37.32, 31.99, 26.97, 37.70, 36.49, 30.27, 46.63, 30.89, 43.28,
+     39.27, 37.25, 36.41, 27.12, 33.76, 32.85, 44.90, 33.74, 33.64, 29.57, 30.91, 34.53),
+    (28.38, 30.82, 46.82, 26.82, 38.15, 31.75, 26.71, 51.91, 42.43, 33.51, 31.89, 31.14, 29.56,
+     57.32, 37.21, 41.87, 36.32, 37.10, 45.09, 27.65, 45.20, 26.84, 33.48, 31.66, 33.88, 26.02,
+     30.45, 33.68, 38.71, 34.63, 39.28, 27.83, 31.49, 37.92, 30.52, 26.22, 33.64, 32.65, 28.51,
+     26.04, 48.94, 40.13, 27.75, 42.85, 30.17, 28.83, 33.11, 41.92, 29.53, 49.18, 30.22, 41.16,
+     34.60, 33.60, 36.00, 28.19, 35.31, 28.39, 40.53, 32.06, 29.94, 28.05, 28.66, 28.82),
+    (44.45, 47.71, 60.16, 47.32, 59.38, 49.57, 46.17, 62.58, 54.54, 51.33, 45.46, 50.57, 47.61,
+     77.69, 54.19, 62.24, 52.20, 53.34, 57.71, 48.19, 64.57, 39.87, 45.99, 47.66, 52.82, 39.70,
+     40.64, 59.21, 51.58, 58.04, 60.50, 44.05, 48.74, 54.51, 46.99, 42.00, 53.35, 53.39, 49.53,
+     41.96, 68.22, 59.12, 46.22, 58.43, 52.01, 40.81, 55.08, 48.55, 46.38, 67.47, 48.41, 68.53,
+     58.10, 55.40, 54.66, 43.62, 50.21, 50.23, 66.15, 51.92, 50.33, 45.17, 45.63, 51.29),
+    (53.00, 55.13, 82.34, 54.43, 69.82, 58.73, 53.08, 82.91, 70.78, 59.97, 67.57, 61.23, 59.41,
+     120.60, 65.92, 68.96, 61.99, 62.24, 77.17, 54.43, 74.71, 50.31, 61.17, 65.15, 62.36, 49.77,
+     52.59, 65.96, 63.86, 63.49, 69.28, 52.39, 56.52, 65.39, 58.10, 52.37, 61.05, 61.06, 54.49,
+     52.31, 94.26, 69.92, 53.03, 69.13, 56.76, 51.51, 63.37, 85.48, 53.43, 81.70, 54.83, 76.96,
+     66.77, 63.51, 69.23, 54.06, 57.50, 55.48, 75.01, 61.09, 55.97, 50.98, 54.33, 57.01),
+    (23.89, 23.92, 52.88, 25.37, 30.24, 27.90, 27.48, 28.88, 47.49, 30.96, 37.65, 28.19, 49.60,
+     43.98, 30.81, 31.23, 31.24, 27.85, 28.88, 25.75, 39.69, 25.31, 70.92, 43.34, 36.53, 21.74,
+     23.94, 30.02, 28.46, 28.52, 34.63, 26.03, 24.60, 33.29, 27.72, 26.66, 29.63, 26.99, 27.38,
+     26.51, 44.47, 32.67, 24.60, 34.71, 27.05, 23.41, 27.80, 44.50, 28.45, 51.68, 25.38, 33.08,
+     27.67, 27.79, 58.00, 25.14, 26.08, 25.63, 44.51, 28.02, 25.73, 24.23, 24.51, 26.86),
+    (38.01, 37.72, 133.69, 39.69, 50.59, 42.42, 42.31, 52.55, 49.41, 43.80, 43.87, 43.79, 48.00,
+     63.33, 49.62, 54.02, 47.55, 46.82, 52.08, 40.97, 55.14, 36.74, 51.67, 42.70, 46.77, 34.70,
+     39.67, 45.24, 48.57, 47.44, 54.41, 36.76, 40.75, 45.43, 43.59, 36.90, 45.24, 44.16, 41.46,
+     37.97, 57.38, 73.37, 37.17, 52.79, 41.07, 37.03, 47.04, 43.75, 41.38, 71.70, 40.05, 62.49,
+     48.52, 46.33, 50.09, 39.13, 41.35, 40.19, 64.27, 45.49, 40.72, 36.19, 38.86, 40.94),
+    (37.34, 37.41, 59.04, 36.79, 50.78, 40.13, 36.31, 49.97, 52.41, 45.64, 47.31, 41.03, 43.05,
+     58.43, 45.62, 50.78, 46.40, 46.45, 50.42, 34.70, 55.34, 34.86, 40.88, 49.94, 47.28, 31.74,
+     37.37, 45.02, 43.25, 49.46, 54.33, 37.90, 41.29, 43.82, 40.06, 36.59, 44.36, 44.29, 39.16,
+     35.33, 59.74, 50.28, 34.78, 48.64, 36.76, 33.86, 48.38, 46.51, 38.95, 59.94, 37.40, 56.03,
+     47.99, 47.81, 49.58, 37.36, 40.27, 40.79, 60.35, 42.14, 40.52, 32.71, 38.39, 39.04),
+    (35.94, 36.11, 56.68, 37.91, 49.55, 41.23, 35.28, 52.13, 45.84, 40.17, 38.51, 41.51, 36.86,
+     74.16, 46.46, 50.09, 42.22, 43.51, 50.11, 36.88, 48.37, 33.03, 40.45, 39.27, 43.64, 32.94,
+     35.95, 46.45, 44.88, 45.90, 48.29, 35.12, 38.65, 42.78, 40.12, 34.46, 41.85, 40.95, 38.37,
+     36.53, 57.56, 48.53, 36.14, 49.02, 38.96, 34.00, 44.49, 47.15, 36.00, 59.64, 38.21, 54.92,
+     48.46, 47.62, 45.20, 34.32, 41.06, 38.32, 51.61, 41.55, 38.51, 34.35, 36.43, 38.79),
+)
+# CH_PAIR_OUT: per track the sets the draw skips (bit s = set s; pace_pairs.py OUT_SHARE, OUT_DEV).
+# Part of draw version 1 (frozen 2026-12-01): new pace measurements change CH_PACE_*, never this;
+# skipping other pairs is a new draw version.
+CH_PAIR_OUT =(0x0000000000002000, 0x000080001050A084, 0x0000000000002000, 0x0000800000402400,
+    0x04438B8241F13744, 0x000802000040B444, 0x0000000000802400, 0x0000800000002400)
+assert len(CH_PACE_PAIR) == 8 and all(len(laps) == CH_SET_COUNT for laps in CH_PACE_PAIR)
+assert len(CH_PAIR_OUT) == 8 and all(m < (1 << CH_SET_COUNT) - 1 for m in CH_PAIR_OUT)   # a set left on each track
+CH_PACE_LOSS = (0.73, 0.49, 0.44, 0.66, 0.72, 0.71, 0.49, 0.90, 0.57, 0.81, 1.96, 0.95, 0.96, 0.73, 0.53,
+    0.39, 0.36, 0.24, 0.99, 0.69, 2.93, 0.55, 0.96, 0.92, 0.00, 0.62, 1.04, 1.24, 0.83, 0.43,
+    0.77, 1.11, 0.43, 0.92, 0.91, 1.19, 1.06, 0.61, 0.60, 1.03, 0.93, 1.07, 0.21, 0.82, 0.87,
+    0.91, 0.43, 1.15, 0.65, 0.04, 0.35, 0.28, 0.41, 0.73, 1.16, 1.12, 0.42, 0.19, 0.54, 0.84,
+    0.49, 1.35, 0.90, 0.41)
+CH_PACE_CHAR = (0.988, 0.992, 1.011, 1.003, 0.983, 1.012, 1.011)
+CH_PACE_SHAPE = (
+    (147, 178, 176, 149, 173, 153, 164, 163, 180, 184, 156, 157, 152, 148, 146, 144, 144, 117,
+     113, 121, 128, 109, 130, 145, 143, 144, 140, 109, 141, 171, 155, 154, 134, 173, 163, 165,
+     175, 186, 180, 141, 149, 122, 137, 166, 220, 183, 158, 142, 165, 208, 186, 160, 134, 146,
+     172, 259, 218, 182, 164, 156, 116, 153, 147, 108),
+    (167, 147, 147, 181, 235, 210, 159, 168, 162, 155, 186, 256, 133, 191, 225, 162, 151, 148,
+     156, 153, 166, 152, 134, 129, 137, 137, 136, 130, 125, 122, 121, 127, 130, 125, 117, 112,
+     111, 89, 122, 137, 133, 132, 139, 138, 144, 155, 175, 146, 114, 155, 198, 173, 267, 190,
+     155, 134, 95, 195, 188, 167, 165, 203, 221, 165),
+    (115, 121, 123, 144, 156, 144, 143, 138, 135, 130, 128, 128, 141, 145, 141, 144, 130, 136,
+     122, 128, 118, 135, 130, 118, 124, 136, 129, 295, 611, 163, 138, 125, 125, 125, 118, 123,
+     123, 152, 513, 194, 155, 138, 131, 118, 123, 124, 127, 137, 138, 141, 156, 138, 133, 132,
+     141, 152, 158, 158, 223, 252, 236, 148, 132, 125),
+    (189, 149, 152, 170, 159, 146, 161, 143, 125, 128, 187, 153, 483, 172, 147, 138, 149, 316,
+     202, 124, 138, 112, 157, 190, 139, 141, 129, 136, 137, 136, 136, 155, 159, 148, 138, 145,
+     126, 123, 128, 163, 115, 270, 231, 168, 162, 145, 135, 143, 151, 127, 120, 112, 122, 128,
+     114, 135, 135, 148, 200, 138, 124, 102, 181, 166),
+    (106, 110, 105, 103, 103, 105, 104, 108, 102, 105, 163, 152, 185, 213, 291, 151, 132, 123,
+     120, 185, 151, 141, 137, 123, 124, 127, 138, 126, 110, 111, 108, 107, 107, 104, 88, 98, 99,
+     103, 136, 490, 194, 227, 217, 173, 116, 117, 118, 125, 129, 126, 266, 535, 432, 323, 275,
+     164, 154, 137, 132, 118, 120, 115, 115, 78),
+    (144, 138, 140, 173, 156, 159, 401, 193, 271, 392, 300, 159, 114, 167, 169, 152, 148, 140,
+     140, 141, 137, 159, 130, 132, 123, 105, 107, 129, 115, 111, 120, 124, 127, 132, 134, 135,
+     134, 127, 149, 174, 125, 172, 222, 170, 156, 149, 138, 122, 125, 127, 135, 151, 123, 142,
+     134, 135, 133, 272, 203, 146, 127, 138, 137, 116),
+    (137, 138, 80, 112, 151, 150, 155, 150, 154, 150, 147, 148, 145, 147, 153, 159, 156, 159,
+     188, 178, 156, 145, 143, 139, 140, 134, 135, 131, 132, 153, 142, 150, 217, 299, 164, 147,
+     141, 145, 141, 149, 145, 245, 190, 166, 149, 142, 135, 145, 132, 137, 145, 133, 137, 160,
+     150, 147, 154, 149, 141, 147, 331, 233, 182, 145),
+    (176, 231, 182, 166, 153, 135, 127, 134, 110, 129, 130, 147, 152, 142, 138, 143, 91, 111,
+     153, 146, 155, 145, 151, 150, 140, 148, 191, 150, 129, 128, 146, 113, 157, 149, 190, 148,
+     145, 141, 123, 150, 149, 155, 154, 143, 139, 141, 146, 142, 254, 165, 138, 126, 161, 504,
+     283, 187, 169, 154, 138, 167, 141, 136, 143, 118),
+)
+# The best time of the day: in a highscore entry the game never reaches (50 cc, track 60).
+DAILY_ENTRY = 0x234 + 59 * 0xB4     # 2BB0h: marker, day, best time (float)
+DAILY_MAGIC = 0x43594144            # "DAYC"
+STR_DAILY_FMT = "data\\Phantom\\daily-%d.mhk2"
+CH_BAND = 0.008                 # progress around the finish drawn in its colour
+# ARGB. Magenta, far from the kart dots on the minimap (red, blue, green); yellow was too close to
+# the player's green (user, 2026-11-27).
+CH_COLORS = {"rest": 0x60C0C0C0, "stretch": 0xFFE040FF, "finish": 0xFFFFFFFF}
+CH_GRID_HOOK, CH_GRID_BACK = 0x00406481, 0x00406488
+CH_FINISH_HOOK, CH_FINISH_GO, CH_FINISH_NOT = 0x00406B5A, 0x00406B67, 0x00406DD8
+CH_LAPID_HOOK, CH_LAPID_BACK = 0x00419078, 0x0041907E
+CH_LAPNUM_HOOK, CH_LAPNUM_BACK = 0x00419094, 0x00419099
+CH_MAP_HOOK, CH_MAP_BACK = 0x00418C28, 0x00418C30
+PATH_LENGTH = 0x004437F0        # TrackPath::Length (thiscall, ecx = [CarManager+1Ch]), st0 = mean of the edge splines
+# A challenge is no time trial for the records: no highscore (the result pages ask 0x412A90,
+# thiscall, 3 stack arguments, al = "top five"), no promotion to the track's phantom, and no
+# phantom of the track at the start (both ghost loads format the file name with 0x494EB0 into a
+# std::string; the challenge formats it again: an empty name, so the load finds no file).
+TOP_FIVE = 0x00412A90
+TOP_FIVE_CALLS = (0x00421A2F, 0x00422398)
+STR_FORMAT = 0x00494EB0         # cdecl (std::string* out, const char* format, ...)
+CH_GHOST_HOOKS = ((0x00409B44, "83 C4 10 C7 84 24 EC 02 00 00 2A 00 00 00", 0x294),   # race start
+                  (0x00407304, "83 C4 10 C7 84 24 CC 00 00 00 06 00 00 00", 0x38))    # restart
+# hook, displaced bytes, the string's offset from esp after the displaced "add esp,10h"
+# The two writes of settings.dat (menu end fn 0x412100, GameMK2::Exit fn 0x4038D0): "mov ecx,esi /
+# call [eax+14h]" (File::Write of the 0FD0Ch bytes); a drawn challenge is swapped out around it.
+CH_SAVE_HOOKS = (0x004122BB, 0x00403B72)
+CH_SAVE_ORIG = "8B CE FF 50 14"
+TXT_CH_LEFT = 105               # "Noch %d m" in place of "Runde %d/3" (text 100)
+# The result overlay (page 0Eh) lists laps 1..3 and the total (texts 361..364, from 0x422643 on, in
+# time trials and championships; all of them end at 0x4233B5). A challenge has no laps: its own
+# lines instead (TXT_CH_R_*).
+CH_RESULT_HOOK, CH_RESULT_BACK, CH_RESULT_END = 0x00422643, 0x0042264A, 0x004233B5
+CH_RESULT_ORIG = "53 53 E8 A6 F1 FD FF"
+# The result list (page 0Fh): its three buttons, then the highscore table from 0x42351F on, the
+# title "Highscore" and the end at 0x424658. A challenge skips the table.
+CH_LIST_HOOK, CH_LIST_ORIG, CH_LIST_BACK, CH_LIST_END = 0x0042351F, "53 8D 84 24 60 08 00 00", 0x00423527, 0x00424658
+# Hud::Draw, the best time top right: the best lap [Hud + player * 4 + 18h], read at 0x41965C.
+CH_HUDBEST_HOOK, CH_HUDBEST_ORIG, CH_HUDBEST_BACK = 0x0041965C, "8B 4C 86 18 51", 0x00419661
+# The phantom's driver at race start: [GameParameters + slot * 6Ch + 0A9ECh], the character in the
+# header of the class's and track's phantom file (0x4099B1). A challenge's phantom always has the
+# challenge's driver (the daily draw fixes it), so in a challenge it is player 1's character.
+CH_GHOSTCHAR_HOOK, CH_GHOSTCHAR_ORIG = 0x004099B1, "8B AC 07 EC A9 00 00"
+CH_DAYS_1601_TO_0 = 584694      # days from 1601-01-01 to the civil_from_days epoch (0000-03-01)
+TXT_TOP_PAUSE = (207, 208)      # on the pause page: behind the values (tuning class), below the class line (others)

@@ -1,0 +1,120 @@
+"""Addresses inside the original executable: functions, objects, strings, import slots; the
+held arrow keys and the input of the first frames; the phantom file format; the
+"60-FPS-Fahrphysik" switch.
+"""
+from .extras import *
+
+# --- addresses inside the original executable -------------------------------
+GP_GET = 0x00403790        # GameParameters* GameParameters::Instance()   (clobbers eax, ecx)
+GP_POINTER = 0x005E84EC    # where Instance() keeps the object once it exists
+MAIN_PROGRAM = 0x005E851C  # the main program; +4 = the current game state (the main menu while in the menus)
+RACE_POINTER = 0x005E8520  # the race object (getter 0x4017F0); +10h: the human players' cars,
+                           # [0] player 1, [4] player 2 (taking part while its byte +308h is set);
+                           # a car's vehicle is [car+44h]
+LS_GET = 0x00401940        # LevelSettings*  LevelSettings::Instance()
+RAND_MOD = 0x004922D0      # int rand_mod(int n) = rand() % n  (cdecl)
+TEXTMGR_GET = 0x00401710   # TextManager*    TextManager::Instance()
+GET_TEXT = 0x00490C70      # std::string* TextManager::GetText(std::string* out, int id, int line)
+STR_CSTR = 0x004946D0      # const char* std::string::c_str()
+STR_DTOR = 0x0048CA70      # std::string::~string()  (leaves a valid empty string behind)
+STR_ASSIGN = 0x004954D0    # std::string::assign(const std::string&)
+ADD_LABEL = 0x00413A30     # MenuItem* Menu::AddLabel(const char* text, int y)   (not selectable)
+ADD_BUTTON = 0x00413C00    # MenuItem* Menu::AddButton(const char* text, int y)
+SOUNDMGR_GET = 0x00401390  # SoundManager* SoundManager::Instance()
+FIND_SOUND = 0x00488CA0    # Sound* SoundManager::Find(const char* name, int)
+STR_MENU_TOGGLE = 0x00595620   # "MENU_toggle"
+STR_CTOR = 0x00494E70      # std::string::string(const char*)
+FILEMGR_GET = 0x00401550   # FileManager* FileManager::Instance()
+FILE_CLOSE = 0x00450F20    # void FileManager::Close(File*)
+ARCHIVE_COUNT = 0x00410F70     # number of mounted mhk2-NN.dat files (ecx = FileManager + 4)
+ARCHIVE_FIND = 0x00451360      # Entry* FileManager::Find(Archive*, const char* name); size at Entry+6Ch
+SETTINGS_LOAD = 0x004136F0     # GameParameters::Load(const char* file)
+V11_MOUNT_HOOK = 0x0046F7E7    # startup, the mount loop: lea ecx,[esp+28h] / mov ebx,eax before the mount
+V11_SKIP = 0x0046F814          # ... the end of the loop body (frees the name, next number)
+HIGHSCORE_INSERT = 0x00412AE0  # Menu::InsertTimeTrialHighscore(int kart): the name is the std::string at Menu+17Ch
+PAGE_SET = 0x00413DD0          # void Menu::SetPage(int page): builds the page's items
+PAUSE_PAGE_DONE = 0x004146D6  # SetPage's common end (the pause pages jump there when built)
+PAGE_BUILD_LAST = 0x00422420   # the last of the three page builders SetPage calls (result pages)
+PAGE_UPDATE_MAIN = 0x0041D400  # int Menu::UpdateMainPages(float dt): input of the main menu pages
+RESULT_UPDATE = 0x00421970     # int Menu::UpdateResultPages(float dt): result pages 0Eh..15h, the name entry among them
+STRCHR = 0x00561270            # char* strchr(const char*, int) (cdecl); the name page tests a typed character with it
+MENU_NAVIGATE = 0x004117D0     # void Menu::Navigate(float dt): mouse and up / down, sets the selected item
+ITEMS_CLEAR = 0x004077E0       # clears the menu's item list (this = menu + 130h)
+SET_TITLE = 0x00413CE0         # MenuItem* Menu::SetTitle(const char* text)
+INPUT_GET = 0x004016A0         # InputController* InputController::Instance()
+INPUT_READ = 0x0045C890        # float InputController::Read(const char* action): not zero = pressed
+CAR_REBUILD = 0x0042BFF0       # Car: drops the physics objects before they are built again from the values
+STR_MENU_BACK = 0x00597570     # "menu back"
+STR_MENU_SELECT = 0x00595F1C   # "menu select"
+STR_MENU_LEFT = 0x00596D4C     # "menu left"
+STR_MENU_RIGHT = 0x00596D40    # "menu right"
+STR_MENU_UP = 0x00596B44       # "menu up"
+STR_MENU_DOWN = 0x00596B38     # "menu down"
+# Held arrow keys repeat (1.12): after REP_DELAY seconds, then every REP_RATE seconds. Read from the
+# keyboard's map of held keys (fn 0x45FEF0 on the object of fn 0x401A20), only while
+# the game's window is active; REP_INJ is for tests (bits like REP_FIRE; bit 31: read the keyboard
+# even while the window is not active). InputController::Read
+# (0x45C890) answers "pressed" for an action whose REP_FIRE bit is set in this frame.
+REP = 0x00885080
+REP_FIRE, REP_INJ, REP_T = REP, REP + 4, REP + 8      # REP_T: four floats, the time each key is held
+REP_COUNT = REP + 0x18          # the number of repeats so far (for tests)
+REP_KEYS = ((0x26, STR_MENU_UP), (0x28, STR_MENU_DOWN), (0x25, STR_MENU_LEFT), (0x27, STR_MENU_RIGHT))
+REP_DELAY, REP_RATE = 0.4, 0.1
+KB_INSTANCE, KB_HELD = 0x00401A20, 0x0045FEF0   # the keyboard's key maps (singleton at 0x5E8534; the keyboard
+                                                 # device's Read 0x45DB70 takes it so), the held key
+# No input from the loading (1.13): the game loads before its frame loop starts, and window
+# messages that arrive meanwhile wait. A key or mouse button that is held when the loop starts (a
+# key-up lost to the developer dialogs that take the focus at the start, or Enter that started the
+# game, still held) counts as a press in the first frame, so the main menu opened Rennmodus by
+# itself. The frame loop's keyboard update (0x45FF30, call at 0x472F2B) and mouse update (0x4603D0,
+# call at 0x472F38) are hooked: during the first INPUT_SYNC_FRAMES frames the keyboard's presses
+# of the frame are dropped and the mouse's previous buttons are set to the current ones, so only a
+# key or button that goes down after that is a press. INPUT_SYNC counts those frames.
+KB_UPDATE, KB_UPDATE_CALL = 0x0045FF30, 0x00472F2B
+KB_SET_CLEAR = 0x0045F4E0       # frees a std::set's nodes (this = the set, [esp+4] = its root)
+MOUSE_UPDATE, MOUSE_UPDATE_CALL = 0x004603D0, 0x00472F38
+INPUT_SYNC = 0x008850BC
+INPUT_SYNC_FRAMES = 10
+IMP_ACTIVEWINDOW = 0x0059539C   # GetActiveWindow
+INPUT_READ_BODY = 0x0045C895
+STR_PHANTOM_FMT = 0x00595EF8   # "data\Phantom\phantom-%d-%02d.mhk2"
+STR_NEW_PHANTOM = 0x00595F3C   # "data\Phantom\new-phantom.mhk2"
+VERSION_STRING = 0x005C38B8    # "V1.0": the first bytes of every phantom header (writable)
+# import table slots
+IMP_COPYFILE = 0x005951CC
+IMP_LSTRCPYN = 0x00595278
+IMP_SETFILEPOINTER = 0x00595280
+IMP_WRITEFILE = 0x00595284
+IMP_READFILE = 0x0059528C
+IMP_CREATEFILE = 0x00595290
+IMP_CLOSEHANDLE = 0x005952E4
+IMP_WSPRINTF = 0x00595374
+
+# --- phantom karts -------------------------------------------------------------
+# A phantom file is a 6Ch byte header followed by the recording:
+#   +00 char[20h] version ("V1.0")       +4C track (1..8)    +58 total time
+#   +28 char[20h] id of the PC it is from   +50 class (0..4)    +5C three lap times
+#                                           +54 character
+# mhk2_manager keeps the player's name in bytes 8..19 and its checksum in 20..31.
+PHANTOM_SIZE = 0x6C
+PHANTOM_NAME = 8
+PHANTOM_NAME_LEN = 12
+PHANTOM_RUN = 0xFB04           # GameParameters: header of the run just driven
+PHANTOM_TABLE = 0xAA04         # GameParameters: headers of all phantom files, [class * 64 + track - 1]
+# The typed name has to survive until the next run is saved. It lives in a
+# highscore entry the game never reaches (50 cc, track 64, rank 5), together with
+# a marker, because the stock game leaves "-" and a character number there.
+NAME_OFFSET = 0x2F10
+NAME_MARK_OFFSET = 0x2F30
+NAME_MARK = 0x454D414E         # "NAME"
+V11_FILE = b"data\\mk2\\level01\\objects\\collision_border.dff\0"
+V11_FILE_SIZE = 29772          # 42004 in V1.0 (the manager's TODO.txt names the same file)
+
+# --- "60 FPS physics" switch ---------------------------------------------------
+# Stored in the three padding bytes behind the bool at GameParameters+4Ch, which
+# the game writes to / reads from settings.dat with the rest of the object but
+# never looks at. Only this exact value means "on", so stray bytes in an old
+# settings.dat cannot switch it on by accident.
+PHYS_FLAG_OFFSET = 0x4C
+PHYS_MAGIC = 0x463036           # bytes "60F" at +4Dh..+4Fh
+REFERENCE_STEP = 0x3C888889     # float 1/60 s: the step the suspension was tuned for

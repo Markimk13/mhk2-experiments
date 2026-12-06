@@ -1,0 +1,283 @@
+"""The patched exe's facts, the new classes, and the tuning class: its values, pages, the page
+"Gegner", downforce and gravity, the championship page, "Am Limit", the edit page, the top
+speed model's numbers, the speed in the race.
+"""
+import struct
+
+ORIGINAL_SHA256 = "272bfad50336ec4c"  # first 16 hex digits are enough to pin the build
+ORIGINAL_SIZE = 0x224000
+IMAGE_BASE = 0x400000
+SECTION_NAME = b".mod200\0"
+SECTION_RVA = 0x4C0000          # == SizeOfImage of the original
+SECTION_RAW = ORIGINAL_SIZE     # appended at the end of the file
+SECTION_SIZE = 0xF000            # 60 KB since the tuning page of 1.13 (all presets at once), 56 KB since the list of missing presets of Alle Vorlagen (52 KB since the resets of the stats and achievements, 48 KB since the two-column settings and tuning pages, 44 KB since the stats and achievements, 40 KB since the saved challenges, 36 KB since the lap table per set and track, 32 KB since the medals, 28 KB since the challenges, 24 KB since the learned driver tables, 16 KB since the geometric driver)
+SIGNATURE_PREFIX = b"MHK2 200cc mod"
+TXT_VERSION = 305           # the main menu's version line
+# The two new classes pull harder than the stock ones (PULL: thrust and traction limit, the way
+# the game's power-ups do it: siren 2.5, power can 5). The class factors (gearing) are chosen
+# so that the top speed is the one a 150 cc kart has with the siren and with the power can.
+PULL_200 = 1.5
+PULL_250 = 2.0
+FACTOR_200 = 1.468              # with PULL_200: top speed of a 150 cc kart with the siren ("blue light")
+FACTOR_250 = 1.545              # with PULL_250: ... with the power can ("turbo can")
+
+# --- tuning class (class 5) ----------------------------------------------------
+# A sixth class whose values are set on menu pages of its own: seven kart values and the
+# gravity. The eight values are integers in GameParameters, in a highscore entry the game
+# never reaches (50 cc, track 63: the names of rank 4 and 5), with a marker in that entry's
+# last "character".
+TUNE_VALUES = 0x2E4C
+TUNE_MARK = 0x2E7C
+TUNE_MAGIC = 0x454E5554         # "TUNE"
+# (minimum, maximum, step, default); the first value is the class factor in hundredths,
+# the next six are percent of the chosen character's own value, the last is percent of the
+# world's gravity (19.62 units/s^2)
+TUNE_ROWS = (
+    (50, 400, 5, 155),          # Übersetzung: gearing, like the class factor (150 cc = 1.30)
+    (25, 1000, 25, 200),        # Motorkraft: pull (thrust and traction limit)
+    (25, 400, 25, 100),         # Haftung: grip of the tyres, sideways and in the driving direction
+    (25, 400, 25, 100),         # Gewicht: mass
+    (25, 400, 25, 100),         # Bremsen: brake force
+    (25, 200, 25, 100),         # Lenkung: largest steering angle
+    (0, 800, 25, 100),          # Anpressdruck: downforce
+    (25, 300, 25, 100),         # Schwerkraft: gravity of the physics world, for every kart and object
+    (-125, 200, 25, -125),      # Gegner "Tempo": the computer karts' throttle, above 100 their pull (see AI_CATCHUP);
+)                               # the lowest step is "Standard" (OPP_STANDARD), the class's own pace
+KART_ROWS = 7                   # the first seven values are on the page "Kart"
+PRESET_VALUES = 8               # the values of the tuning class, which a preset (built-in or own slot) holds: "Kart" and "Welt"
+ROW_GRAVITY, ROW_OPP = 8, 9     # rows of the pages "Welt" and "Gegner"
+# "Gegner" (patch 1.10: a page of its own behind the championship page, for every class; in 1.9 a
+# page of the tuning class, and "Tempo" a value of its presets) has two rows. "Tempo" is the ninth
+# value. The second row (patch 1.10): how many of the six computer karts drive the learned
+# way (the geometric driver's tables, see GEO_DRIVER and .claude/notes/mhk2-computer-kart-ai.md);
+# kart numbers 1..N do. Its dword follows the nine values, its line follows the nine in the rows
+# table. Neither is a value of a preset, and "Am Limit" counts neither.
+ROW_NEW = 10
+NEW_ROW = (0, 6, 1, 0)          # (minimum, maximum, step, default)
+OPP_STANDARD = TUNE_ROWS[ROW_OPP - 1][0]
+assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDARD   # geo_driver.asm (TEMPOSTD), imm8
+# Computer karts: the game holds them back (throttle cap per class, rubber band, random strength
+# per kart; see .claude/notes/mhk2-computer-kart-ai.md); 200 cc, 250 cc and the tuning class use
+# the 150 cc row. Their throttle t becomes t + (1 - t) * g: g = 0 is the game's handicap, 1 is
+# full throttle all the time, as the player has. g is "Tempo" of the page "Gegner" (percent), in
+# every class (patch 1.10; in 1.9 only the tuning class had it). "Standard" there is the class's
+# own g, OPP_CLASS_TEMPO: 0 from 50 to 150 cc (the game), AI_CATCHUP in 200 cc and 250 cc, and
+# 100 % in the tuning class. It goes further down: below 0 the throttle is t * (1 + g)
+# (-100 %: none above speed 10; below it the game gives full throttle, so they creep at 10).
+# More than full throttle does nothing (tried with 1.5 and 2.0 on 2026-11-22: the game caps it),
+# so above 100 % the computer karts get full throttle and Tempo / 100 times the pull instead
+# (thrust and traction limit, on top of the class's pull and power-ups); the player's kart does not.
+AI_CATCHUP = (0.5, 1.0)
+OPP_CLASS_TEMPO = (0, 0, 0) + tuple(int(round(100 * g)) for g in AI_CATCHUP) + (100,)
+# A computer kart that holds a power-up fires it when rand(800) is 0, checked at every update of
+# its controller, i.e. every frame: on average after 13 s at 60 FPS, but after 4 s at 200 FPS.
+# The patch scales the 800 by the frame time, so it is 800 at 60 FPS and the chance per second is
+# the same at any frame rate (measured at 200 FPS before: 21 to 23 uses per minute against 12, and
+# far more karts standing frozen after a hit).
+AI_ITEM_UPDATES = 800           # the game's number, meant for 60 updates per second
+# value number -> offsets in the Car object that it scales (see .claude/notes/mhk2-kart-parameters.md)
+TUNE_APPLY = ((2, 0xB8), (2, 0xBC),                              # lateral friction front / rear
+              (2, 0xC0), (2, 0xC4), (2, 0xC8), (2, 0xCC),        # roll friction (driving direction), rolling and locked
+              (3, 0x60),                                         # mass
+              (4, 0x110), (4, 0x114), (4, 0x118), (4, 0x11C),    # brake coefficient and maximum, front / rear
+              (5, 0x18C),                                        # largest steering angle
+              (6, 0x180))                                        # downforce coefficient
+# The game presses a kart down with a force that grows with the square of its forward speed.
+# Far beyond what the stock classes reach (much "Anpressdruck", little "Gewicht", high speed)
+# one physics step no longer catches that force: the suspension starts to hammer, the kart is
+# thrown into the air and, tumbling, accelerates itself without end. So in the tuning class the
+# downforce stops growing at what a kart with stock weight and stock downforce has at this
+# forward speed (a 250 cc kart tops out at 61). The speed that goes into the downforce is
+# limited to DOWNFORCE_SPEED * sqrt(Gewicht / Anpressdruck).
+# The force acts along the kart's own "down", in the air as well. While no wheel touches the
+# ground the limit is DOWNFORCE_SPEED_AIR (the gearing of a 250 cc kart ends at 65, with the
+# power can at 74). And a kart that is tilted by more than 60 degrees gets no downforce at
+# all: on its back it would be pushed into the sky, and standing on its tail in a wheelie
+# (ten times the thrust does that) it would be shoved forward faster than its engine can.
+DOWNFORCE_SPEED = 120.0
+DOWNFORCE_SPEED_AIR = 75.0
+DOWNFORCE_UPRIGHT = 0.5         # the up axis' vertical part: cos(60 degrees)
+# Gravity: RwPhysics::Init (0x468E30, at every race start) builds the physics world with
+# gravity (0, -19.62, 0) and stores it at world+4Ch (world = [[[5E84FCh]+4]+4]). In the tuning
+# class it is scaled right after that call.
+PHYS_MANAGER = 0x005E84FC
+PHYS_INIT = 0x00468E30
+WORLD_GRAVITY_Y = 0x50
+STOCK_GRAVITY_Y = -19.62
+PAGE_TUNING = 0x1D              # menu page number (the game's own pages end at 1Ch)
+PAGE_KART, PAGE_WORLD = 0x1F, 0x20
+PAGE_OPTIONS = 0x01             # the settings page ("Einstellungen")
+PAGE_CLASS, PAGE_CHARACTER = 8, 6
+PAGE_OPP = 0x21
+# Items of the tuning page: 0 "Vorlage", 1 "Kart", 2 "Welt", 3 "Zurücksetzen",
+# 4 "Eigene Vorlagen", 5 "Weiter", 6 "Zurück", 7 the "Am Limit" line, 8..9 the values of the two
+# groups, each under its button (the title is the last item).
+# Page "Kart": items 0..6 the kart values, 7 "Zurück"; page "Welt": item 0 "Schwerkraft",
+# 1 "Zurück"; page "Gegner": items 0 "Tempo", 1 "Verbesserte Gegner", 2 "Zurück". Behind "Zurück"
+# each of them has the "Am Limit" line (empty on "Gegner") and then the explanation of the
+# selected row. A "row" counts 0 "Vorlage", 1..10 the values.
+(TUNE_ITEM_KART, TUNE_ITEM_WORLD, TUNE_ITEM_RESET, TUNE_ITEM_OWN, TUNE_ITEM_NEXT,
+ TUNE_ITEM_BACK) = range(1, 7)
+TUNE_Y_PRESET = 132
+TUNE_ITEM_GROUPS = 8            # items 8..9: the values of "Kart", "Welt"
+TUNE_Y_BUTTONS = (180, 268, 420, 454, 490, 526)        # Kart, Welt, Zurücksetzen, Eigene Vorlagen, Weiter, Zurück
+TUNE_Y_GROUPS = (212, 300)                             # the values under "Kart", "Welt"
+TUNE_Y0, TUNE_Y_STEP = 152, 33  # the value rows of the pages "Kart", "Welt" and "Gegner"
+TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: right edge 800 + x), values (centred at 400 + x)
+TUNE_Y_BACK = 526
+TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 240}     # the explanation of the selected row
+# The championship page (0Ch; the game builds it anew in every frame): once the tuning class is
+# unlocked it gets a button "Gegner" behind its nine items that opens that page, and a small
+# line with the two values under it, as the tuning page has them under "Kart" and "Welt". For
+# the room the page gets two columns (user, 2026-11-24: "image on the left, the 4 track names on
+# the right ... as there will be added more Gegner settings later"): the championship row moves
+# to the top, the picture to the left, the track rows to its right. Stock: the picture at
+# (288, 130), 225 x 170 (the page is 800 x 600), the championship row at y 300, the tracks at
+# 350, 385, 420, 455 in the middle, the line at 505, "Starte Meisterschaft" at 510.
+PAGE_CHAMP = 0x0C
+CHAMP_ITEMS = 9                 # 0 championship, 1..4 tracks, 5 start, 6 back, 7 the line, 8 the title
+CHAMP_ITEM_START, CHAMP_ITEM_BACK, CHAMP_ITEM_OPP = 5, 6, 9      # item 10: the values under the button
+CHAMP_Y_CHAMP = 126
+CHAMP_PICTURE_STOCK = (288.0, 130.0, 225.0, 170.0)               # x, y, width, height
+CHAMP_PICTURE = (148.0, 170.0, 225.0, 170.0)
+CHAMP_X_TRACKS = 140.0          # the track rows' middle, from the middle of the page (the picture's is at -140)
+CHAMP_Y_TRACKS = (177, 215, 253, 291)
+CHAMP_Y_OPP, CHAMP_Y_OPP_VALUES = 356, 388
+# Menu::Draw pushes the picture's rectangle (height, width, y, x) at CHAMP_RECT_HOOK; esi = menu.
+CHAMP_RECT_HOOK, CHAMP_RECT_BACK = 0x004158E7, 0x004158FB
+CHAMP_RECT_ORIG = "68 00 00 2A 43 68 00 00 61 43 68 00 00 02 43 68 00 00 90 43"
+assert bytes.fromhex(CHAMP_RECT_ORIG) == b"".join(b"\x68" + struct.pack("<f", v) for v in reversed(CHAMP_PICTURE_STOCK))
+SUB_PAGES = ((PAGE_KART, 1, ROW_GRAVITY + 1),   # (1.13: "Kart" has the eight values, "Welt" is gone)
+             (PAGE_OPP, ROW_OPP, ROW_NEW + 1))   # page, first row, row behind the last
+# "Am Limit": a green line on the tuning page and its two detail pages for value sets that
+# are far from the defaults in a way that makes the race harder, and that the game still handles
+# (patch 1.9; from 1.7 to 1.8 there were yellow warnings for three bad combinations instead).
+# Near the defaults, and past what works, the line stays empty. Found in races with computer
+# karts over many value sets (.claude/notes/mhk2-tuning-class.md, "Am Limit").
+# Each value v of row k is turned into x = log2 of its distance from the default (Anpressdruck
+# shifted by 25, so 0 % has a logarithm). Up to 1.9 "Tempo" of "Gegner" counted too (a ninth row
+# and a channel "opp" times "power"); since 1.10 it is no value of the tuning class. A row gives every channel the points
+# SCALE * sum(slope * max(0, side * x - knot)) over its terms (side +1: above the default,
+# -1: below), rounded; the game reads these points from a table per row and grid step.
+# Channel "risk" gets the products of the pairs on top (each >> shift, only where the first
+# factor is positive; the second may be negative). The line shows text 1 when "push" >= PUSH_MIN and
+# "risk" < RISK_HARD, text 2 when RISK_HARD <= "risk" < RISK_MAX, else nothing.
+LIMIT_CHANNELS = ("risk", "push", "power", "gear", "mstab", "ustab")
+LIMIT_SCALE = 32            # points per unit
+UP, DOWN = 1, -1
+# "risk": what the computer karts' races showed (2026-11-22/23, about 1250 races of 45 s with six computer
+# karts on all eight tracks, 60 FPS; tune_sweep.py / tune_sweep_fit.py): a badness of 0 is a race
+# like with the defaults, 1 one where the karts were clearly stuck, reset or in the air (airtime
+# share - 0.12 over 0.25, still seconds - 5 over 25, resets - 3 over 15, added up; extra over the
+# defaults on the same track). The weights are a ridge fit of that badness (tune_sweep_fit.py
+# emit() writes this table), none negative except in the products: Motorkraft times "mstab" (much weight
+# makes them stand up on their tails and lose the ground, downforce holds them down) and
+# Übersetzung times "ustab" (downforce helps at speed).
+# "push": how much harder the race gets, set by hand: faster, less grip, less steering and brakes,
+# an unusual gravity or weight count; slower karts count against it.
+LIMIT_POINTS = (     # per row: channel -> terms (side, knot, slope)
+    {"risk": ((UP, 0, 0.41), (UP, 0.75, 0.59)),
+     "push": ((UP, 0, 1.0), (DOWN, 0, -1.0)),
+     "gear": ((UP, 0, 1),)},   # Übersetzung
+    {"risk": ((UP, 0, 0.06), (UP, 0.75, 0.82), (DOWN, 1.5, 0.24)),
+     "push": ((UP, 0, 0.5), (DOWN, 0, -0.5)),
+     "power": ((UP, 0, 1),)},   # Motorkraft
+    {"risk": ((UP, 0.75, 0.22), (DOWN, 0, 0.07), (DOWN, 0.75, 0.22), (DOWN, 1.5, 0.21)),
+     "push": ((DOWN, 0, 1.0), (UP, 0, -0.25)),
+     "mstab": ((UP, 0, -0.07),),
+     "ustab": ((UP, 0, 0.01),)},   # Haftung
+    {"risk": ((UP, 0, 0.37), (UP, 0.75, 0.35)),
+     "push": ((UP, 0, 0.25), (DOWN, 0, 0.25)),
+     "mstab": ((UP, 0, 0.1),)},   # Gewicht
+    {"push": ((DOWN, 0, 0.5),)},   # Bremsen
+    {"risk": ((DOWN, 0, 0.47), (DOWN, 0.75, 0.08), (DOWN, 1.5, 0.16)),
+     "push": ((DOWN, 0, 0.75), (UP, 0, -0.25))},   # Lenkung
+    {"risk": ((UP, 0.75, 0.05), (DOWN, 0, 0.56), (DOWN, 1.5, 0.07)),
+     "push": ((DOWN, 0, 0.5), (UP, 0, -0.15)),
+     "mstab": ((UP, 0, -0.02),),
+     "ustab": ((UP, 0, -0.18),)},   # Anpressdruck
+    {"risk": ((UP, 0.75, 0.19), (DOWN, 0.75, 0.16), (DOWN, 1.5, 0.51)),
+     "push": ((UP, 0, 0.5), (DOWN, 0, 0.5))},   # Schwerkraft
+)
+assert len(LIMIT_POINTS) == PRESET_VALUES
+LIMIT_PAIRS = (("power", "mstab", 5), ("gear", "ustab", 5))   # >> 5: / SCALE
+LIMIT_PUSH_MIN = 24         # 0.75: e.g. Übersetzung 2.65, Motorkraft 575 %, Haftung 50 %
+LIMIT_RISK_HARD, LIMIT_RISK_MAX = 12, 24     # races there: badness 0.26 (7 % bad) / 0.42 (15 %) / 1.5 (62 %) beyond
+TXT_LIMIT = (224, 225)      # "Am Limit", "Hart am Limit", each with the points
+TXT_LIMIT_LOW, TXT_LIMIT_OVER = 306, 307     # the points alone: too little challenge / too much risk
+LIMIT_GREY, LIMIT_OVER_COLOR = "190 190 190 255", "255 140 90 255"
+DESC_GREY = "<color 200 200 200 255>%s</color>"   # explanations of tuning values, list counts: as the version
+LIMIT_COLORS = ("96 224 96 255", "40 255 40 255")
+# The edit page (1.13: the page "Kart" with all eight values, user 2026-12-05: "one page for Kart
+# and Welt"): items 0..7 the rows, then the buttons in two lines, Speichern, Löschen and Zurück above
+# Umbenennen and Zurücksetzen (user 2026-12-05: first "put Umbenennen and Zurücksetzen one line
+# above", then "swap lines 1 and 2 such that the 1st button Speichern is at top left";
+# the items from left to right, because the keys step through them by number: Speichern, Umbenennen,
+# Löschen, Zurücksetzen, Zurück, user 2026-12-05: "Speichern is first, so go from left to right";
+# Umbenennen and Löschen are empty labels unless the values come from an own preset), the "Am Limit"
+# line, the explanation, the names, the captions "Kart" and "Welt" in the left margin, the title (the
+# preset's name; user 2026-12-05: without "Bearbeiten", "it just takes too much space").
+EDIT_Y0, EDIT_Y_STEP, EDIT_Y_GAP = 114, 28, 8      # the rows (EDIT_Y_GAP more before "Schwerkraft")
+EDIT_ITEM_SAVE, EDIT_ITEM_RENAME, EDIT_ITEM_DELETE, EDIT_ITEM_RESET, EDIT_ITEM_BACK = range(ROW_GRAVITY, ROW_GRAVITY + 5)
+EDIT_Y_UPPER, EDIT_Y_LOWER = 510, 548
+# Per item (in item order): its text (index in "edit_buttons"), (x, y) with an own base, (x, y) with a
+# built-in one (None: an empty label). Full size, as the other pages' buttons; the lower line stands
+# between the upper line's buttons.
+EDIT_BUTTONS = (
+    (0, (-260.0, EDIT_Y_UPPER), (-260.0, EDIT_Y_UPPER)),  # Speichern
+    (1, (-160.0, EDIT_Y_LOWER), None),                    # Umbenennen
+    (2, (0.0, EDIT_Y_UPPER), None),                       # Löschen
+    (3, (160.0, EDIT_Y_LOWER), (0.0, EDIT_Y_LOWER)),      # Zurücksetzen
+    (4, (260.0, EDIT_Y_UPPER), (260.0, EDIT_Y_UPPER)),    # Zurück
+)
+EDIT_X_CAPTION = -340.0
+TUNE_LIMIT_ITEM = {"tuning": 7, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": 3}      # the label's item on each page
+TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 236}
+EDIT_ITEM_CAPTIONS = TUNE_LIMIT_ITEM["kart"] + 2 + ROW_GRAVITY     # behind the names of the eight rows
+EDIT_ITEM_TITLE = EDIT_ITEM_CAPTIONS + 2
+
+# Top speed (1.9, the user asked on 2026-11-23): the tuning pages and the pause page show the
+# top speed the values give, in km/h (1 unit/s = 3.6 km/h). Measured on an endless straight
+# (.claude/sandbox/tools/topspeed.py: about 420 runs of 60 FPS physics, all seven characters)
+# and fitted by a force balance (fit error: median 1.8 %, 90 % of the sets within 6.6 %, every
+# built-in preset within 2.5 %):
+# - drive: the engine's torque curve (1.4 at 0 rpm, 1.0 at 2000, 0.6 at 4000, 0 at 6000) times
+#   TOP_DRIVE * k * Motorkraft, at most TOP_TRACTION * Motorkraft and TOP_DRIVE_MAX, in top gear:
+#   engine speed = k * speed / Übersetzung, k = 47.75 * top gear * diff ratio of the character.
+# - air: TOP_AIR * speed^2.
+# - the chassis on the road: once the downforce (0.5 * Anpressdruck * speed^2, the speed limited
+#   as in the tuning class) and the weight (mass * 19.62 * TOP_LOAD_G * Schwerkraft) exceed
+#   TOP_CAP times the weight at stock gravity, the chassis carries the rest and rubs on the
+#   road: TOP_RUB + TOP_RUB_LIGHT / Gewicht + TOP_RUB_G * mass * Schwerkraft + TOP_RUB_LOAD *
+#   the load above that limit. This makes the "wall" at about 61 units/s that most sets hit.
+# Grip, brakes and steering made no difference. The characters differ in mass and k:
+TOP_CHARS = ((20, 0.5 * 6.0), (20, 0.5 * 6.0), (17, 0.55 * 6.0), (18, 0.45 * 7.0),
+             (23, 0.55 * 5.5), (17, 0.52 * 6.7), (21, 0.5 * 6.2))    # moorhuhn .. hank: mass, top gear * diff ratio
+TOP_K = 47.75
+TOP_DRIVE, TOP_TRACTION, TOP_DRIVE_MAX = 2.2548, 444.0, 1048.0
+TOP_AIR = 0.01862
+TOP_CAP, TOP_LOAD_G = 6.039, 1.0249
+TOP_RUB, TOP_RUB_LIGHT, TOP_RUB_G, TOP_RUB_LOAD = 413.2, 63.8, -0.1994, 0.01078
+TOP_STEPS = 20                  # bisection steps between 0 and the speed of 6000 rpm
+TOP_KMH = 3.6
+# With the switch "60-FPS-Fahrphysik" off the suspension is softer at high frame rates and the
+# chassis rubs on the road (see the switch below). Measured 2026-11-28 at 200 FPS, the game's
+# frame limit (topspeed.py --exe fps200.exe --phys off, moorhuhn, units/s against the model):
+# 50 cc 27.4 / 36.1, 100 cc 33.0 / 43.3, 150 cc 36.8 / 50.1, 200 cc 46.4 / 57.3, 250 cc 47.5 /
+# 61.0, 0.73 .. 0.81 of the model. The pause page shows that share with the switch off; at
+# lower frame rates the kart is faster (at 60 FPS as with the switch on).
+TOP_OFF_PCT = 77
+TXT_TOP = 206                   # the line on the tuning pages (behind the "Am Limit" line)
+# Speed in the race (1.9, the user asked on 2026-11-23): Hud::Draw (0x418EF0, ecx = the Hud,
+# [Hud+4] = the player whose view it draws) prints "Runde %d/3" (text 100) at x 100, y 20 and,
+# in races with opponents ([GameMode+1Ch] != 0), "Position %d" (101) at y 50, both scaled by the
+# screen ([esp+20h] holds the x, [esp+10h] the y scale). Both paths meet at 0x41920D; there the
+# patch adds the speed of that player's car (the CarManager's car list, |velocity| * 3.6) below.
+HUD_SPEED_HOOK, HUD_SPEED_BACK = 0x0041920D, 0x00419212
+HUD_GAME_MODE = 0x00403790      # returns the game mode object; +1Ch: 0 time trial, else with opponents
+HUD_FONT = 0x004014E0           # the text renderer (Instance)
+HUD_DRAW_TEXT = 0x00490820      # renderer->DrawText(const char*, float x, float y), thiscall
+CAR_MANAGER = 0x005E8520        # CarManager*; +10h / +14h: begin and end of its car list
+CAR_VELOCITY = 0x2B4
+HUD_SPEED_Y = (50.0, 80.0)      # without / with the position line
+TXT_SPEED = 209

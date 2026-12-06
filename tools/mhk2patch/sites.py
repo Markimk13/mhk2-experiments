@@ -1,0 +1,241 @@
+"""The patch sites: every change of the original exe's own bytes, most of them a call or a
+jump into the new code.
+"""
+import struct
+
+from .asm import _le
+from .consts import *
+from .geo_driver import GEO_HOOK, GEO_HOOK_ORIG, GEO_LINE_HOOK, GEO_LINE_ORIG
+
+
+def site_patches(labels):
+    """(va, original bytes, new bytes, description) for everything outside the new section."""
+    L = labels
+    P = []
+
+    def rel(op, va, target):
+        return bytes([op]) + struct.pack("<i", target - (va + 5))
+
+    def call(va, orig_hex, label, what):
+        orig = bytes.fromhex(orig_hex)
+        new = rel(0xE8, va, L[label]) + b"\x90" * (len(orig) - 5)
+        P.append((va, orig, new, what))
+
+    def jump(va, orig_hex, label, what):
+        orig = bytes.fromhex(orig_hex)
+        new = rel(0xE9, va, L[label]) + b"\x90" * (len(orig) - 5)
+        P.append((va, orig, new, what))
+
+    def retarget(va, old_target, label, what):
+        P.append((va, rel(0xE8, va, old_target), rel(0xE8, va, L[label]), what))
+
+    # the time trial browser's "Lade Phantom Kart" (online, dead): AddLabel in place of AddButton
+    # (same arguments), so a grey label the keys skip (text TXT_PH_LOAD)
+    P.append((0x0041C17A, rel(0xE8, 0x0041C17A, ADD_BUTTON), rel(0xE8, 0x0041C17A, ADD_LABEL),
+              "highscore browser: 'Lade Phantom Kart' a label (online, dead)"))
+
+    def data(va, orig_hex, new_hex, what):
+        P.append((va, bytes.fromhex(orig_hex), bytes.fromhex(new_hex), what))
+
+    # record table slots
+    call(0x004099A4, "C1 E7 06 03 FD", "hs_edi_ebp", "race start: phantom header slot")
+    call(0x00412C59, "89 94 B7 A0 00 00 00", "hsv_tt_store", "time trial highscore: the version with the character")
+    call(0x00412E8F, "8B 44 BB 58 89 44 B5 78", "hsv_ch_store", "championship highscore: the version with the character")
+    call(0x0041C99D, "8B 84 8A D4 02 00 00", "hsv_char_browser", "highscore browser: best lap's character, byte 0")
+    call(0x004209A5, "8B 8C B8 D4 02 00 00", "hsv_char_rows", "highscore rows: the character, byte 0")
+    call(0x00423D36, "8B 94 8D D4 02 00 00", "hsv_char_result", "result list: best lap's character, byte 0")
+    call(0x00420F4D, "8B 57 64 8B 4C 24 14", "hsv_char_champ", "championship rows: the character, byte 0")
+    retarget(0x004208F1, 0x00494E70, "hsv_tt_name", "highscore rows: the name, with the version (HSV_LISTS)")
+    retarget(0x00420E68, 0x00494E70, "hsv_ch_name", "championship rows: the name, with the version (HSV_LISTS)")
+    call(0x00420A11, "8B 4C 24 14 38 9C 39 98 01 00 00", "hsv_tt_grey", "highscore rows: an old entry in grey (HSV_LISTS)")
+    call(0x00420FAA, "8B 44 24 10 8B 4C 24 18", "hsv_ch_grey", "championship rows: an old entry in grey (HSV_LISTS)")
+    retarget(0x00412F74, STR_FORMAT, "ph_scan_fmt", "phantom scan: the presets' file names")
+    retarget(0x0040C41B, STR_FORMAT, "ph_import_fmt", "phantom import: a preset's phantom to its file")
+    call(0x00412A9E, "C1 E2 06 03 D6", "hs_edx_esi", "time trial: is new highscore")
+    call(0x00412B0B, "C1 E1 06 03 D1", "hs_ecx_into_edx", "time trial: insert highscore")
+    call(0x0041C788, "C1 E1 06 03 CA", "hs_ecx_edx", "highscore browser: best lap")
+    call(0x0041C816, "C1 E2 06 03 D1", "hs_edx_ecx", "highscore browser: best lap holder")
+    call(0x0041C976, "C1 E1 06 03 CA", "hs_ecx_edx", "highscore browser: character")
+    call(0x00420817, "C1 E2 06 8D 3C 02", "hs_edx_eax_to_edi", "time trial highscore rows")
+    call(0x00423B2F, "C1 E2 06 03 D0", "hs_edx_eax", "result page: best lap")
+    call(0x00423BCE, "C1 E0 06 03 C1", "hs_eax_ecx", "result page: best lap holder")
+    call(0x00423D2C, "C1 E1 06 03 CA", "hs_ecx_edx", "result page: character")
+    call(0x00412D0F, "8D 04 80 8D 0C 81", "champ_index_ecx", "championship: is new highscore")
+    call(0x00412D9B, "69 C9 8C 00 00 00", "champ_offset_ecx", "championship: insert highscore")
+    call(0x00420DDA, "69 D2 8C 00 00 00", "champ_offset_edx", "championship highscore rows")
+
+    # AI tables / engine sound / physics
+    retarget(0x0043A504, LS_GET, "ai_class_clamp", "AI speed factors: clamp class")
+    retarget(0x0043A5BB, LS_GET, "ai_class_clamp", "AI target ranking: clamp class")
+    call(0x0043A5CA, "D8 4C 90 54 8B 46 10", "ai_throttle", "AI throttle: 200 cc, 250 cc and 'Gegner' catch up")
+    call(0x0043AB69, "D9 44 24 20 D8 B6 BC 00 00 00", "ai_thr", "AI throttle sense: no wheelies, no gas in the air")
+    call(0x0043A5E5, "68 20 03 00 00 E8 E1 7C 05 00 83 C4 04", "ai_item_chance",
+         "AI fires its power-up with the same chance per second at any frame rate")
+    jump(GEO_HOOK, GEO_HOOK_ORIG, "geo_ai", "AI: corner speed from the track's centre line (geometric driver)")
+    jump(GEO_LINE_HOOK, GEO_LINE_ORIG, "geo_line", "AI path planner: a line to the inside of the bends")
+    jump(CHAMP_RECT_HOOK, CHAMP_RECT_ORIG, "champ_rect", "championship page: the picture on the left while the page has 'Gegner'")
+    jump(0x0043996A, "D9 5C 24 54 D9 44 24 50", "geo_obst",
+         "AI path planner: a larger obstacle box for a slow kart ahead (learned driver; off by default)")
+    jump(0x0043A708, "8B 4E 10 8B 81 D0 02 00 00", "geo_watch",
+         "AI: a kart without progress for 5 s goes back to the road (200 cc, 250 cc, tuning class)")
+    data(0x0040976D, "68 C0 00 00 00", "68 CC 00 00 00", "AI controller: 12 bytes more (the watch's place and time, the time on its back)")
+    jump(0x0042FC14, "8B 44 BC 18 53", "engine_sound", "engine sample selection")
+    jump(0x00437724, "8B 40 10 3B C3", "class_factor", "class factor table")
+    call(0x0043F7F4, "D8 8F 68 02 00 00", "pull_mul", "drive torque: pull of the class")
+    call(0x0043FAFF, "D8 8F 68 02 00 00", "pull_mul", "traction limit: pull of the class")
+    call(0x0043F7A1, "D8 B7 6C 02 00 00", "speed_div", "engine speed: Tempo above 100 % raises the computer karts' top speed")
+    call(0x0043FCE0, "D9 87 64 02 00 00", "downforce_cap", "downforce: limited in the tuning class")
+
+    # phantom header scan
+    jump(0x0041304E, "83 F8 40 C7 44 24 34 0F 00 00 00", "phantom_inner_limit", "phantom scan: slots per class")
+    jump(0x0041306B, "83 F9 03 8B D7 0F 8C E2 FE FF FF", "phantom_outer_next", "phantom scan: fourth to sixth class")
+
+    # engine class menu: two more entries, so the rows move closer to the top
+    def push_imm(va, old, new, what):
+        data(va, "68 " + _le(old), "68 " + _le(new), "engine menu: " + what)
+
+    jump(0x0041B3F4, "53 8D 84 24 E8 08 00 00", "engine_menu_item", "engine menu: add the 200 cc, 250 cc and tuning entries")
+    push_imm(0x0041B3FC, 0x14F, TXT_BACK, "'Zurück' comes from the patch's text %d (335 is '200 cc' now)" % TXT_BACK)
+    push_imm(0x0041B448, 0x150, TXT_HINT, "the hint comes from text 342 (336 and 337 are class names now)")
+    push_imm(0x0041B0ED, 200, MENU_Y_HEADING, "heading")
+    push_imm(0x0041B48D, 240, MENU_Y_TOP_LINE, "upper separator")
+    push_imm(0x0041B13C, 260, MENU_Y_CLASSES[0], "50 cc")
+    push_imm(0x0041B19C, 300, MENU_Y_CLASSES[1], "100 cc")
+    push_imm(0x0041B255, 300, MENU_Y_CLASSES[1], "100 cc, locked")
+    push_imm(0x0041B2DC, 340, MENU_Y_CLASSES[2], "150 cc")
+    push_imm(0x0041B395, 340, MENU_Y_CLASSES[2], "150 cc, locked")
+    push_imm(0x0041B49A, 400, MENU_Y_LINE, "lower separator")
+    push_imm(0x0041B45A, 430, MENU_Y_HINT, "hint text")
+    push_imm(0x0041B40E, 520, MENU_Y_BACK, "'Zurück'")
+    data(0x0041E1EF, "83 F8 03", "83 F8 06", "engine menu: items 1..6 select a class")
+    data(0x0041E1F4, "83 F8 04", "83 F8 07", "engine menu: item 7 is 'back'")
+
+    # tuning class: its own page between the class menu and the character menu, and the kart values
+    retarget(0x0041E233, PAGE_SET, "class_selected", "engine menu: 'Tuning' opens the tuning page")
+    retarget(0x00413E20, PAGE_BUILD_LAST, "page_build", "menu: builder of the tuning page")
+    jump(INPUT_READ, "51 53 55 56 57", "read_hook", "input: held menu arrow keys repeat")
+    retarget(KB_UPDATE_CALL, KB_UPDATE, "kb_sync", "input: no key press from the loading (first frames)")
+    retarget(MOUSE_UPDATE_CALL, MOUSE_UPDATE, "mouse_sync", "input: no mouse click from the loading (first frames)")
+    jump(SND_HOOK, SND_ORIG, "snd_hook", "sound: count the menu's click and toggle sounds")
+    retarget(0x004149B2, OPTIONS_UPDATE, "nav_first", "menu: left / right on buttons, read before every page input")
+    retarget(0x004149EA, PAGE_UPDATE_MAIN, "nav_wrap", "menu: input of the tuning page and the own presets, left / right on buttons")
+    retarget(0x004149CC, RESULT_UPDATE, "result_update", "menu: the name page renames an own preset")
+    retarget(0x00421DA7, STRCHR, "name_char", "menu: the name page takes only digits for a seed")
+    retarget(0x00437772, CAR_REBUILD, "tune_apply", "kart values of the tuning class")
+    retarget(0x00409048, PHYS_INIT, "world_gravity", "race start: gravity of the tuning class")
+
+    # winning championship 2 in 150 cc unlocks 200 cc, in 200 cc 250 cc, in 250 cc the tuning class
+    data(0x00414571, "83 FF 02", "83 FF 05", "unlock chain: 200 cc, 250 cc and the tuning class")
+    call(0x0041457A, "81 C7 48 02 00 00", "unlock_class_text", "unlock message for the tuning class")
+    call(0x00414540, "81 C7 44 02 00 00", "unlock_text", "unlock message for championship 2 in 250 cc")
+    # "Alles freigeschaltet": the class menu and the track lock (Meisterschaft 2, tracks 5-8) read
+    # the progress through the switch; the unlock chain above keeps the real one
+    call(0x0041B173, "8B 88 08 FD 00 00", "unlock_level", "class menu: 100 cc row reads the switch")
+    call(0x0041B2B9, "83 B8 08 FD 00 00 02", "unlock_cmp2", "class menu: 150 cc row reads the switch")
+    call(0x00413110, "85 90 0C FD 00 00", "unlock_test", "track lock: open while the switch is on")
+
+    # highscore browser: the class row steps through the time trial lists (the presets' lists of
+    # the tuning class included) or the championship lists, without the tuning class while locked
+    NEXT = "8B 86 AC 01 00 00 40 99 B9 03 00 00 00 F7 F9 89 96 AC 01 00 00"       # class + 1 mod 3
+    PREV = "8B 86 AC 01 00 00 83 C0 02 99 B9 03 00 00 00 F7 F9 89 96 AC 01 00 00"  # class + 2 mod 3
+    jump(0x0041ED40, NEXT, "hsb_tt_click_next", "highscore browser: click on the class row's right arrow")
+    jump(0x0041ED88, "8B 86 AC 01 00 00 83 C0 02 EB B4", "hsb_tt_click_prev",
+         "highscore browser: click on the class row's left arrow")
+    jump(0x0041EEAF, PREV, "hsb_tt_left", "highscore browser: left on the class row")
+    jump(0x0041EF68, NEXT, "hsb_tt_right", "highscore browser: right on the class row")
+    jump(0x0041F09C, NEXT, "hsb_ch_click_next", "championship lists: click on the class row's right arrow")
+    jump(0x0041F0D4, PREV, "hsb_ch_click_prev", "championship lists: click on the class row's left arrow")
+    jump(0x0041F1D2, PREV, "hsb_ch_left", "championship lists: left on the class row")
+    jump(0x0041F28B, "8B 86 AC 01 00 00 40 99 B9 03 00 00 00 F7 F9 6A 1A 8B CE 89 96 AC 01 00 00",
+         "hsb_ch_right", "championship lists: right on the class row")
+    P.append((0x0041C0B7, bytes.fromhex("8B 86 AC 01 00 00 33 DB 53 05 4C 01 00 00"),
+              rel(0xE8, 0x0041C0B7, L["hsb_tt_title"]) + bytes.fromhex("33 DB 53") + b"\x90" * 6,
+              "highscore browser: the class row's text (the presets' lists, the hidden tuning class)"))
+    P.append((0x0041CBE8, bytes.fromhex("8B 8E AC 01 00 00 53 81 C1 4C 01 00 00"),
+              rel(0xE8, 0x0041CBE8, L["hsb_ch_title"]) + bytes.fromhex("53") + b"\x90" * 7,
+              "championship lists: the class row's text (the hidden tuning class)"))
+    # the game's bug: "Rennen wiederholen" after a new highscore kept the highscore music
+    retarget(0x00421A3A, MUSIC_HIGHSCORE, "hs_music_on", "result pages: the highscore music, noted")
+    jump(0x00421A0D, "C7 44 24 0C 03 00 00 00", "hs_retry", "result pages: a restart brings the track's music back")
+
+    # hidden side faces of the level (issue #32): a pass before the edge flags are built
+    retarget(0x00408DBF, 0x004D1BE0, "hide_faces", "race setup: remove the hidden side faces of level.bsp")
+
+    # issue #25: Haftung above 100 % does not lift the nose more than 100 % would
+    retarget(0x0043FB71, 0x004D6A00, "drive_grip", "drive force: more grip does not lift the nose more")
+
+    # lap count (issue #34): the start box counts a lap when the kart passed path progress 0 at
+    # least once since the last lap (stock: exactly once), so a missed start box costs one lap,
+    # not the rest of the race; the lap code then re-syncs the expected count
+    data(0x0043068E, "0F 85 C6 00 00 00", "0F 8C C6 00 00 00", "lap count: jne -> jl")
+
+    # "60 FPS physics" switch
+    jump(0x0043FB88, "D8 8C 24 E8 00 00 00", "suspension", "wheel spring/damper: optional 60 FPS reference step")
+    data(0x0040318C, "88 5E 4C", "89 5E 4C", "new settings: clear the padding bytes that hold the switch")
+    data(0x004206CD, "45 83 FD 08", "45 83 FD 07", "options menu: the stock loop stops after 'quality'")
+    jump(0x004206F0, "53 8D 8C 24 A0 01 00 00", "options_items", "options menu: add the switch and 'Zurück'")
+    for row, (old, new) in enumerate(zip(OPTIONS_Y_STOCK, OPTIONS_Y)):
+        slot = "C7 44 24 %02X " % (0x48 + 4 * row)
+        data(0x00420328 + 8 * row, slot + _le(old), slot + _le(new), "options menu: row %d moves up to make room" % row)
+    call(0x0041FB88, "8B 86 48 01 00 00", "options_select", "options menu: select on the new items")
+    call(0x0041FD71, "8B 86 48 01 00 00", "options_left", "options menu: left flips the switch")
+    call(0x0041FE2D, "8B B6 48 01 00 00", "options_right", "options menu: right flips the switch")
+
+    # pause page: class, switch, tuning preset and values above the stock items, which move down
+    jump(0x004142FC, "C7 86 44 01 00 00 FF FF FF FF", "pause_info", "pause page: class, switch, tuning values")
+    jump(HUD_SPEED_HOOK, "57 8D 4C 24 28", "hud_speed", "race: the speed below lap and position")
+    jump(CH_GRID_HOOK, "8B 40 50 89 44 24 18", "ch_grid", "challenge: the grid at the challenge's start")
+    for va, kind in PU_CREATE_CALLS:
+        retarget(va, OBJ_CREATE, "pu_create%d" % kind, "power-ups: who fired it (kind %d)" % kind)
+    for va, end, kind, orig, obj, car in PU_HIT_SITES:
+        window = "50 " + " ".join(h for h, _ in orig) + " E8 ?? 8B C8 E8 ??"
+        raw = bytes.fromhex("50" + "".join(h.replace(" ", "") for h, _ in orig)) \
+            + rel(0xE8, va + 1 + sum(len(bytes.fromhex(h)) for h, _ in orig), MSG_NAME) + b"\x8B\xC8"
+        raw += rel(0xE8, va + len(raw), MSG_SEND)
+        assert va + len(raw) == end, (hex(va), window)
+        jump(va, raw.hex(" "), "pu_hit%d" % kind, "power-ups: a hit for the stats (kind %d)" % kind)
+    for va, label in zip(MSL_END_CALLS, ("pu_rocket_near", "pu_rocket_end")):
+        retarget(va, GAME_ELEMENTS, label, "power-ups: a rocket ends (Entkommen)")
+    jump(BOX_HOOK, "83 EC 24 56 57 8B F9", "pu_box", "power-ups: a fake box next to an item box")
+    jump(ITEM_ROCKET_HOOK, ITEM_ROCKET_ORIG, "item_rocket", "items above 150 cc: the rocket's speed (#42)")
+    jump(ITEM_ARM_HOOK, ITEM_ARM_ORIG, "item_arm", "items above 150 cc: the rocket's arm delay (#42)")
+    jump(ITEM_HOLE_HOOK, ITEM_HOLE_ORIG, "item_hole", "items above 150 cc: the Wurfloch's throw (#42)")
+    jump(ITEM_BALL_HOOK, ITEM_BALL_ORIG, "item_ball", "items above 150 cc: the Glibberkugel's speed (#42)")
+    jump(BOX_TAKE, "8B 48 24 89 4F 6C C6 47 68 00", "box_take", "Geschenkesammler: player 1 took an item box")
+    jump(TROPHY_END_HOOK, "C7 86 48 01 00 00 9C FF FF FF", "trophy_end", "trophy page: the achievements a championship gave")
+    jump(CH_FINISH_HOOK, "83 BE 64 02 00 00 03 0F 8C 71 02 00 00", "ch_finish",
+         "challenge: finished after the challenge's stretch instead of 3 laps")
+    jump(CH_LAPID_HOOK, "6A 64 52 89 78 34", "ch_lapid", "challenge: metres left instead of the lap (text)")
+    jump(CH_LAPNUM_HOOK, "8B 54 8E 20 42", "ch_lapnum", "challenge: metres left instead of the lap (number)")
+    call(CH_GHOSTCHAR_HOOK, CH_GHOSTCHAR_ORIG, "ch_ghostchar", "challenge: the phantom drives the challenge's character")
+    jump(CH_RESULT_HOOK, CH_RESULT_ORIG, "ch_result", "challenge: the result overlay shows the time and the best of the day")
+    jump(RS_HOOK, RS_ORIG, "rs_line", "result overlay: a line with this race (top speed, average, crashes, power-ups)")
+    jump(CH_LIST_HOOK, CH_LIST_ORIG, "ch_list", "challenge: the result list without the highscore table")
+    jump(CH_HUDBEST_HOOK, CH_HUDBEST_ORIG, "ch_hudbest", "challenge: the HUD's best time is the best of the day")
+    jump(CH_MAP_HOOK, "C7 44 01 F4 C0 C0 C0 FF", "ch_mapcol", "challenge: the stretch in colour on the minimap")
+    for va in TOP_FIVE_CALLS:
+        retarget(va, TOP_FIVE, "ch_top5", "challenge: no highscore entry")
+    for k, (va, orig, _) in enumerate(CH_GHOST_HOOKS):
+        jump(va, orig, "ch_ghost%d" % k, "challenge: no phantom of the track (daily: the phantom of the day)")
+    for k, va in enumerate(CH_SAVE_HOOKS):
+        jump(va, CH_SAVE_ORIG, "ch_save%d" % k, "challenge: settings.dat gets the player's own settings")
+    for row, (y, new) in enumerate(zip(PAUSE_Y_STOCK[:5], PAUSE_Y_NEW)):
+        slot = "C7 44 24 %02X " % (0x30 + 4 * row)
+        data(0x00413E92 + 8 * row, slot + _le(y), slot + _le(new), "pause page: item %d moves" % row)
+    for va, y, new in ((0x00413FE1, PAUSE_Y_STOCK[5], PAUSE_Y_NEW[5]), (0x0041405B, PAUSE_Y_STOCK[5], PAUSE_Y_NEW[5]),
+                       (0x004140D2, PAUSE_Y_STOCK[6], PAUSE_Y_NEW[6])):
+        data(va, "68 " + _le(y), "68 " + _le(new), "pause page: button at %d moves" % y)
+
+    # phantom karts
+    # The stock game compares the id in a phantom file with its own and skips the file
+    # if they are equal: it never shows a ghost that was recorded on the same PC.
+    data(0x00409BAF, "74 1E", "90 90", "race start: load the phantom even if it is from this PC")
+    data(0x0040736E, "74 1E", "90 90", "race restart: load the phantom even if it is from this PC")
+    data(0x0040C406, "0F 84 C1 00 00 00", "90 90 90 90 90 90", "phantom import (MHK2-XXL.exe file.mhk2): accept own files")
+    jump(0x00406C69, "8B 45 00 6A 6C", "phantom_stamp", "time trial finish: clean header, player name")
+    retarget(0x00406C91, FILE_CLOSE, "phantom_promote", "time trial finish: a faster run becomes the phantom")
+    retarget(0x00422340, HIGHSCORE_INSERT, "name_confirm", "name entry: remember the name, add it to this run's phantom")
+    retarget(0x00420B70, STR_ASSIGN, "phantom_row_name", "highscore lists: name of the phantom's driver")
+    retarget(0x0046F857, SETTINGS_LOAD, "version_detect", "startup: new phantoms say V1.1 with the V1.1 data")
+    jump(V11_MOUNT_HOOK, "8D 4C 24 28 8B D8", "v11_mount", "startup: mount mhk2-01.dat only with the switch 'V1.1-Daten'")
+    return P

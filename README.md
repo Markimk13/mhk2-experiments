@@ -51,7 +51,7 @@ You need an installed **Moorhuhn Kart 2 XXL**. The patch does not contain the ga
 | `MHK2-XXL.exe` | The patched game |
 | `data\MK2\text-20.csv` | The new menu texts. Without this file, the new menu items show `**TEXT*NOT*FOUND***`. |
 | `data\mhk2-01.dat` | The track data of the official V1.1 update. The game uses it only with the switch *V1.1-Daten* on. |
-| `tools\patch_200cc.py` | The patcher, for the [commands](#commands-build-the-exe-unlock-the-classes) below. It needs Python 3. |
+| `tools\patch_200cc.py`, `tools\mhk2patch\` | The patcher, for the [commands](#commands-build-the-exe-unlock-the-classes) below. It needs Python 3. The script needs the folder `mhk2patch` next to it. |
 | `recordings\race_recorder.pyw` | The [race recorder](docs/recording.md), with `race_recorder.py` and `procaudio.py`. It needs Python 3. Your recordings go into the same folder. |
 
 The patched game needs only three files:

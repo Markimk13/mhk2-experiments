@@ -1,5 +1,5 @@
 ; Geometric driver for the computer karts (patch 1.10 work). Assembled by asm2py.py into the
-; table GEO_DRIVER of tools/patch_200cc.py; never edit that table by hand.
+; table GEO_DRIVER of tools/mhk2patch/geo_driver.py; never edit that table by hand.
 ;
 ; geo_on per class: 0 off (the stock game), 1 every kart whose set has ON (the test tools,
 ; geo_params.py), 2 the karts the menu asks for: the second row of the page "Gegner" (NEWV,

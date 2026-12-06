@@ -1,0 +1,225 @@
+"""What the game computes with the patch's code, the same in Python: "Am Limit" and the top
+speed of a set of tuning values, a challenge's draw, its medal times, seeds and dates.
+The tests compare the game with these; the patcher takes its tables from them.
+"""
+import math
+import struct
+
+from .consts import *
+from .texts import text_overrides
+
+
+def limit_x(k, v):
+    """log2 distance of value v of row k from its default (see LIMIT_POINTS)."""
+    d = TUNE_ROWS[k][3]
+    shift = 25 if k == 6 else 0
+    return math.log2((v + shift) / (d + shift))
+
+
+def limit_table():
+    """Points of every channel for every grid step of every row: [row][step] -> tuple."""
+    tab = []
+    for k, (lo, hi, step, _) in enumerate(TUNE_ROWS[:PRESET_VALUES]):
+        rows = []
+        for v in range(lo, hi + 1, step):
+            x = limit_x(k, v)
+            pts = []
+            for ch in LIMIT_CHANNELS:
+                terms = LIMIT_POINTS[k].get(ch, ())
+                p = int(round(LIMIT_SCALE * sum(slope * max(0.0, side * x - knot) for side, knot, slope in terms)))
+                pts.append(max(-128, min(127, p)))
+            rows.append(tuple(pts))
+        tab.append(rows)
+    return tab
+
+
+def tune_limit(values):
+    """What the game computes: (level 0 / 1 / 2, risk, push) for the eight values (more are
+    ignored); mirrors tune_limit."""
+    tab = limit_table()
+    ch = [0] * len(LIMIT_CHANNELS)
+    for k, (lo, hi, step, _) in enumerate(TUNE_ROWS[:PRESET_VALUES]):
+        idx = min(max(0, values[k] - lo) // step, (hi - lo) // step)
+        for c, p in enumerate(tab[k][idx]):
+            ch[c] += p
+    for a, b, shift in LIMIT_PAIRS:
+        pa, pb = ch[LIMIT_CHANNELS.index(a)], ch[LIMIT_CHANNELS.index(b)]
+        if pa > 0:
+            ch[0] += (pa * pb) >> shift
+    risk, push = ch[0], ch[1]
+    level = 0 if push < LIMIT_PUSH_MIN or risk >= LIMIT_RISK_MAX else 2 if risk >= LIMIT_RISK_HARD else 1
+    return level, risk, push
+
+
+def challenge_sets():
+    """The CH_SET_COUNT sets of tuning values a challenge picks from (draw version 1)."""
+    return list(CH_SETS_V1)
+
+
+def challenge_draw(seed, version=1):
+    """What the game draws for a seed (mirrors ch_draw): track, start, length (share of the
+    path), character, the eight tuning values. Draw version 1 is the only one so far."""
+    assert version == 1, version
+    state = seed & 0xFFFFFFFF or 1
+
+    def nxt():
+        nonlocal state
+        state ^= (state << 13) & 0xFFFFFFFF
+        state ^= state >> 17
+        state ^= (state << 5) & 0xFFFFFFFF
+        return state
+    track = nxt() % 8
+    start = struct.unpack("<f", struct.pack("<f", (nxt() % 1000) * 0.001))[0]
+    share = (CH_METRES_MIN + nxt() % CH_METRES_SPAN) / CH_PATHS[track]
+    share = min(max(share, CH_LEN_MIN), CH_LEN_MAX)
+    char = nxt() % 7
+    s = nxt() % CH_SET_COUNT
+    while CH_PAIR_OUT[track] >> s & 1:   # a set the computer karts drive badly on this track
+        s = nxt() % CH_SET_COUNT
+    return track, start, share, char, challenge_sets()[s]
+
+
+def challenge_pace_cum():
+    """Per track the 65 points of the cumulative lap time over the path (0 at progress 0, 1 at
+    progress 1), from CH_PACE_SHAPE, as float32 (the table ch_cum_tab)."""
+    out = []
+    for shape in CH_PACE_SHAPE:
+        total, run, cum = sum(shape), 0, []
+        for j in range(65):
+            cum.append(_f32(run / total))
+            if j < 64:
+                run += shape[j]
+        out.append(cum)
+    return out
+
+
+def _f32(x):
+    return struct.unpack("<f", struct.pack("<f", x))[0]
+
+
+def challenge_medals(seed):
+    """The gold, silver and bronze times of a draw (mirrors ch_medals): each medal a factor on
+    the reference time (challenge_ref), rounded to hundredths, plus CH_MEDAL_UP hundredths."""
+    track, start, share, char, _ = challenge_draw(seed)
+    ref = challenge_ref(track, start, share, char, _draw_set(seed))
+    return tuple((round(ref * f * 100) + CH_MEDAL_UP) / 100 for f in CH_MEDAL_FACTORS)
+
+
+def challenge_ref(track, start, share, char, s):
+    """The computer karts' time over a stretch: (lap time of set s on the track * share of the
+    lap time over the stretch + standing loss of the set) * factor of the character."""
+    cum = challenge_pace_cum()[track]
+
+    def c(p):
+        j = min(max(int(p * 64), 0), 63)
+        return cum[j] + (p * 64 - j) * (cum[j + 1] - cum[j])
+    e = _f32(start + share)
+    part = c(e - 1.0) + 1.0 if e >= 1.0 else c(e)
+    return ((part - c(start)) * CH_PACE_PAIR[track][s] + CH_PACE_LOSS[s]) * CH_PACE_CHAR[char]
+
+
+def _draw_set(seed):
+    """The index of the tuning set a seed draws (the set of challenge_draw)."""
+    return challenge_sets().index(challenge_draw(seed)[4])
+
+
+def challenge_parse_seed(text):
+    """A typed seed (mirrors ch_parse): (version, seed), or None when it is no valid seed (a
+    character other than a digit, a number above 2^32 - 1, an unknown version). Up to
+    CH_SEED_DIGITS digits (leading zeros skipped) are a seed of version 1, a longer text is the
+    version followed by the seed in CH_SEED_DIGITS digits."""
+    if not all("0" <= c <= "9" for c in text):
+        return None
+    digits = text.lstrip("0")
+    head, tail = digits[:-CH_SEED_DIGITS], digits[-CH_SEED_DIGITS:]
+    version = int(head) if head else 1
+    seed = int(tail) if tail else 0
+    if not 1 <= version <= CH_DRAW_VERSION or seed > 0xFFFFFFFF:
+        return None
+    return version, seed
+
+
+def challenge_seed_text(version, seed):
+    """The seed as the player types it (the inverse of challenge_parse_seed)."""
+    return "%d" % seed if version == 1 else "%d%0*d" % (version, CH_SEED_DIGITS, seed)
+
+
+def challenge_daily_seed(day):
+    return ((day * CH_DAILY_MUL) & 0xFFFFFFFF) ^ CH_DAILY_XOR
+
+
+def challenge_random_seed(ticks):
+    """The seed of *Zufall* from GetTickCount (mirror of `ch_update_random`)."""
+    h = ticks & 0xFFFFFFFF
+    for k, shift in enumerate(CH_MIX_SHIFT):
+        h ^= h >> shift
+        if k < len(CH_MIX_MUL):
+            h = (h * CH_MIX_MUL[k]) & 0xFFFFFFFF
+    return h
+
+
+def challenge_date(day):
+    """(day, month, year) of a day number (days since 1601-01-01), as `ch_date` computes it
+    (H. Hinnant's civil_from_days, unsigned 32-bit divisions)."""
+    z = day + CH_DAYS_1601_TO_0
+    era, doe = divmod(z, 146097)
+    yoe = (doe - doe // 1460 + doe // 36524 - doe // 146096) // 365
+    doy = doe - (365 * yoe + yoe // 4 - yoe // 100)
+    mp = (5 * doy + 2) // 153
+    d = doy - (153 * mp + 2) // 5 + 1
+    m = mp + 3 if mp < 10 else mp - 9
+    return d, m, yoe + era * 400 + (m <= 2)
+
+
+def limit_line(values, lang="de", char=0):
+    """The line the tuning pages show for the eight values (with its tags, and the top speed for the
+    character), as the game prints it."""
+    level, risk, push = tune_limit(values)
+    texts = dict(text_overrides(lang, "x", lines_only=True))
+    tid = (TXT_LIMIT_OVER if risk >= LIMIT_RISK_MAX else TXT_LIMIT_LOW if push < LIMIT_PUSH_MIN
+           else TXT_LIMIT[level - 1])
+    return texts[tid] % (max(0, push), max(0, risk)) + texts[TXT_TOP] % top_kmh(values, char)
+def top_speed(values, char=0):
+    """Top speed in units/s for the values (gearing in hundredths, the rest in percent) and a
+    character; mirrors tune_top (which computes in single precision)."""
+    mass, gd = TOP_CHARS[char if 0 <= char < len(TOP_CHARS) else 0]
+    k = TOP_K * gd
+    s, pull, w, d, g = (values[n] * 0.01 for n in (0, 1, 3, 6, 7))
+    m = mass * w
+    kv = k / s
+    drive = TOP_DRIVE * k * pull
+    drive_cap = min(TOP_TRACTION * pull, TOP_DRIVE_MAX)
+    vcl = DOWNFORCE_SPEED * math.sqrt(values[3] / values[6]) if values[6] > 0 else 1e9
+    base = m * -STOCK_GRAVITY_Y * (TOP_LOAD_G * g - TOP_CAP)
+    rub = TOP_RUB + TOP_RUB_LIGHT / w + TOP_RUB_G * m * g
+    lo, hi = 0.0, 6000.0 / kv
+    for _ in range(TOP_STEPS):
+        v = (lo + hi) * 0.5
+        rpm = kv * v
+        t = 1.4 - 0.0002 * rpm if rpm < 4000 else 1.8 - 0.0003 * rpm
+        th = min(drive * t, drive_cap)
+        vd = min(v, vcl)
+        over = 0.005 * values[6] * vd * vd + base
+        res = TOP_AIR * v * v + (TOP_RUB_LOAD * over + rub if over > 0 else 0.0)
+        if res < th:
+            lo = v
+        else:
+            hi = v
+    return lo
+def top_const(name):
+    return {"hundredth": 0.01, "rpm_max": 6000.0, "drive": TOP_DRIVE, "traction": TOP_TRACTION,
+            "drive_max": TOP_DRIVE_MAX, "no_limit": 1e9, "downforce_speed": DOWNFORCE_SPEED,
+            "load_g": TOP_LOAD_G, "cap": TOP_CAP, "gravity": -STOCK_GRAVITY_Y, "rub_g": TOP_RUB_G,
+            "rub_light": TOP_RUB_LIGHT, "rub": TOP_RUB, "downforce": 0.005, "half": 0.5,
+            "rpm_mid": 4000.0, "torque_slope1": 0.0002, "torque_at0": 1.4, "torque_slope2": 0.0003,
+            "torque_at0_2": 1.8, "rub_load": TOP_RUB_LOAD, "air": TOP_AIR, "kmh": TOP_KMH}[name]
+
+
+def top_kmh(values, char=0):
+    return int(round(top_speed(values, char) * TOP_KMH))
+
+
+def top_kmh_pause(values, char=0, phys60=True):
+    """The top speed on the pause page: with the switch off, TOP_OFF_PCT percent (top_text_pause)."""
+    kmh = top_kmh(values, char)
+    return kmh if phys60 else (kmh * TOP_OFF_PCT + 50) // 100

@@ -1,6 +1,7 @@
 ---
 paths:
   - "tools/patch_200cc.py"
+  - "tools/mhk2patch/**/*.py"
   - ".claude/sandbox/tools/*.asm"
 ---
 
@@ -17,3 +18,60 @@ paths:
 - A button with `<scale>` needs `<marker>` tags around its text, or the menu draws its » « at
   full size and far out. Numbers: [Menu extras](../notes/mhk2-menu-extras.md), "Spacing",
   "The <marker> tag".
+
+## Where the code is
+
+`tools/patch_200cc.py` is the command line. The code is the package `tools/mhk2patch/`.
+
+| Module | Content |
+| --- | --- |
+| `consts/` | Every constant: addresses in the game, offsets, the patch's fields in `settings.dat` and in memory, text ids, page layouts. Six modules in this order: `tuning`, `challenges`, `presets`, `extras`, `game`, `menu`. Each can use the modules before it. |
+| `texts.py` | `TEXTS` (German and English) and `text_overrides()`, the content of `text-20.csv` |
+| `model.py` | What the game computes with the patch's code, in Python: *Am Limit*, the top speed, a challenge's draw and medals. The tests compare the game with these functions. |
+| `asm.py` | `Asm` (instruction bytes with their listing text, labels, branches), `_le`, `_imm`, `emit_table` |
+| `payload/` | The new code of the section `.mod200`, one module per feature. `payload/__init__.py` has `build_payload` and the list of the modules. |
+| `geo_driver.py`, `hide_faces.py` | Code tables that `asm2py.py` writes from the `.asm` files. Never edit them by hand. |
+| `sites.py` | `site_patches()`: every change of the exe's own bytes |
+| `pe.py`, `settings.py`, `version.py` | The exe file and `patch_exe()`. The commands that change a `settings.dat`. `patch_version()`. |
+
+## Working in `payload/`
+
+- Each module has functions `emit_...(a)`. Such a function writes its routines and labels into
+  the `Asm` that it gets. `build_payload` calls all of them, in the order of their addresses.
+- Put a new routine into the `emit_` function of its feature. For a new group of routines, write
+  a new `emit_` function and call it in `build_payload`. Its place in that list sets only the
+  addresses.
+- Routines call each other by label, also across modules: `a.call("tune_printf")`. A label can
+  be defined further down. `a.later("label")` and `tdisp(a, "label")` give its address in the
+  second pass.
+- A helper that emits instructions is a function at module level. The `Asm` is its first
+  argument: `t_mov(a, "ebx", GP_POINTER)`. Do not define a helper inside an `emit_` function.
+  A helper that only formats a text (`esp_rm`) takes no `Asm`.
+- A helper that two modules use belongs in `payload/common.py`. Add its name to `__all__` there.
+  A helper of one module stands at the top of that module.
+- Every module gets the constants with `from ..consts import *` and the shared helpers with
+  `from .common import *`. Import every other name by its name, for example
+  `from ..model import limit_table`.
+- An `emit_` function does not see the local variables of another one. Compute a value again
+  where you need it (`tdisp(a, "pick_tab")`), or make it a constant in `consts/`.
+- Keep each `emit_` function below about 300 lines. Split it at a routine's first comment.
+
+## Names for the tools
+
+- The sandbox tools and `make_release.py` use `import patch_200cc as P` and read `P.NAME`.
+  `patch_200cc.py` imports the public names of `version`, `consts`, `texts`, `model` and `asm`
+  with `*`. It imports the names of `payload`, `sites`, `pe` and `settings` one by one, and every
+  name with a leading underscore too. Add a line there when a tool needs a new one of these.
+- `P.NAME = value` changes only the name in `patch_200cc`. The package's functions read the
+  names of their own module. To replace a function for a tool, set it on that module:
+  `from mhk2patch import model`, then `model.challenge_sets = ...`.
+
+## A change that must not change the output
+
+Use this for a move, a rename or a cleanup of patcher code.
+
+1. Run `py .claude\sandbox\tools\build_identical.py record --rev HEAD`. It stores the output of
+   the committed patcher.
+2. Make one step of the change.
+3. Run `py .claude\sandbox\tools\build_identical.py`. It must print `identical`.
+4. Repeat steps 2 and 3 for each step.

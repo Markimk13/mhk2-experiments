@@ -1,0 +1,498 @@
+"""What 1.12 and 1.13 added (see .claude/notes/mhk2-menu-extras.md): stats and achievements, the
+runtime blocks of a race, the highscore music, the debug display (dbg_lines), power-up hits,
+left / right and the click of buttons, the computer karts' throttle sense, faster items, the
+highscore lists and phantoms per preset, the version in each highscore, Geschenkesammler's
+item box groups, the trophy, own presets and pause pages.
+"""
+import re
+
+from .presets import *
+from .presets import _PRESET_NO
+
+# Stats and achievements (patch 1.12, user 2026-11-30). The numbers live in a highscore entry that
+# the game never reaches (50 cc, track 9; the patch's other entries are tracks 60..64), with the
+# marker STATS_MAGIC: ST_FIELDS, dwords (f: floats). Achievements are bits of "ach"; an earned
+# one goes into a queue (ST_POP_Q), and the race HUD (or the trophy page) shows it for
+# ST_POP_MS milliseconds, bottom left.
+STATS = 0x234 + 8 * 0xB4            # 7D4h
+STATS_MAGIC = 0x32415453            # "STA2" (1.12-pre5: two dwords of achievements; older blocks start new)
+ST_FIELDS = ("mark", "time f", "dist f", "top f", "avg f", "avg_track", "races", "opp_races", "wins", "places",
+             "champs", "ch", "gold", "silver", "bronze", "nomedal", "streak", "lastday", "beststreak", "used",
+             "records", "dgold", "dgold_day", "champ_bits", "preset_bits", "ach", "ach2", "hits", "crashes",
+             "hits_given", "presets_n",
+             # the achievements' own counters (1.13): the thresholds read these, so the stats and the
+             # achievements can be reset apart. They grow with the stats, the same numbers.
+             "a_mark", "a_top f", "a_dist f", "a_time f", "a_used", "a_beats", "a_ch", "a_streak", "a_lastday",
+             "a_beststreak",
+             # 1.13 (user, 2026-12-02): a_top counts only until a Turbodose in the race ("500 km/h
+             # without the can"), a_beats the records that beat an own one ("Phantomjäger"): the
+             # bits of rec_bits (class * 8 + track - 1) mark the tracks with a record set in this save
+             "rec_bits", "rec_bits2",
+             # 1.13 (user, 2026-12-03: Power-up-Meister counts hits, 500): the hits given, from the
+             # stats' hits_given once (st_init)
+             "a_hits")
+ST = {name.split()[0]: STATS + 4 * k for k, name in enumerate(ST_FIELDS)}
+assert ST["ach2"] == ST["ach"] + 4                  # bt / bts take the achievements as one bit string
+assert ST["rec_bits2"] == ST["rec_bits"] + 4 and ST[ST_FIELDS[-1].split()[0]] + 4 <= STATS + 0xB4
+assert [ST[k] - ST["streak"] for k in ("lastday", "beststreak")] == [4, 8]      # st_streak takes the three
+assert [ST[k] - ST["a_streak"] for k in ("a_lastday", "a_beststreak")] == [4, 8]
+# A save of 1.12 has no a_* fields yet (the dwords hold the highscore entry's defaults): st_init
+# copies them from the stats once. A save of 1.12 or of the 1.13 work before the new list (marker
+# ACH_MAGIC_V2) gets the new list's bits (ach_remap), and a_top, a_beats, rec_bits start at zero;
+# a save of the 1.13 work up to 2026-12-03 (ACH_MAGIC_V3) keeps its bits but Power-up-Meister's
+# (ach_remap3). All of them start a_hits from hits_given; then the marker ACH_MAGIC.
+ACH_MAGIC_V2 = 0x32484341           # "ACH2"
+ACH_MAGIC_V3 = 0x33484341           # "ACH3"
+ACH_MAGIC = 0x34484341              # "ACH4"
+ST_A_COPY = (("dist", "a_dist"), ("time", "a_time"), ("used", "a_used"),
+             ("ch", "a_ch"), ("streak", "a_streak"), ("lastday", "a_lastday"), ("beststreak", "a_beststreak"))
+ST_A_NEW = ("a_top", "a_beats", "rec_bits", "rec_bits2")   # zero after the conversion
+# What each reset button clears (user, 2026-12-02: "add a button for each (with confirmation) to
+# reset each (separately)"). "Statistik zurücksetzen": the numbers of the stats page (avg_track
+# back to -1). "Erfolge zurücksetzen": the earned bits and everything the achievements count.
+ST_RESET_STATS = ("time", "dist", "top", "avg", "races", "opp_races", "wins", "places", "champs", "ch", "gold",
+                  "silver", "bronze", "nomedal", "streak", "lastday", "beststreak", "used", "records", "hits",
+                  "crashes", "hits_given")
+ST_RESET_ACH = ("ach", "ach2", "dgold", "dgold_day", "champ_bits", "preset_bits", "presets_n", "a_top", "a_dist",
+                "a_time", "a_used", "a_beats", "a_ch", "a_streak", "a_lastday", "a_beststreak", "rec_bits", "rec_bits2",
+                "a_hits")
+assert not set(ST_RESET_STATS) & set(ST_RESET_ACH)
+assert set(ST_RESET_STATS) | set(ST_RESET_ACH) | {"mark", "a_mark", "avg_track"} == {f.split()[0] for f in ST_FIELDS}
+# runtime, behind the saved challenges' block
+RT_LAST, RT_DIST, RT_TIME, RT_FLAGS, RT_HELD, RT_ANIM, RT_STATE, ST_POP_CUR, ST_POP_T, RT_CAR, RT_FREE, RT_TROPHY = (
+    CH_DATA + 0xB0 + 4 * k for k in range(12))
+assert RT_TROPHY + 4 <= CH_DATA + 0x100
+# This race of player 1, for the line on the result overlay (user 2026-12-01): crashes, top speed
+# (units/s), power-ups fired, hits given, hits taken. Cleared with the other RT_* at a new race.
+RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT = (CH_DATA + 0xE0 + 4 * k for k in range(5))
+assert RT_N_HIT + 4 <= CH_DATA + 0x100
+# When the counters of this race last went up (1.13, for the debug display and the race recorder):
+# the race clock of the last crash and the driver's animation before and after it (20 = a reset),
+# of the last power-up fired and which one, of the last hit taken and its power-up, of the last hit
+# given (its power-up, distance and flight time are RT_LAST_TYPE, RT_LAST_DIST, RT_LAST_DT).
+# Cleared with the other RT_* at a new race.
+DBG = 0x00885410
+DBG_CRASH_T, DBG_CRASH_ANIM, DBG_CRASH_PREV, DBG_USED_T, DBG_USED_ITEM, DBG_HIT_T, DBG_HIT_TYPE, DBG_GIVEN_T = (
+    DBG + 4 * k for k in range(8))
+assert DBG_GIVEN_T + 4 <= 0x00885500        # UPD_BUF
+# The achievements of one race (1.13): player 1's laps of the last frame (Aufholjagd), and for
+# Platz da! per kart of the race the race clock when player 1 touched it with the Blaulicht on
+# (RAM_T, 8 floats) and its animation of the last frame (RAM_ANIM, 8 bytes). Cleared at a new race.
+RT_LAPS = 0x00885430
+RAM_T = 0x00885440
+RAM_ANIM = RAM_T + 0x20
+# Turbofinish (1.13): the race clock of the last frame in which player 1 was not first, and of the
+# last frame with the Turbodose on. Cleared at a new race (0: never).
+RT_BEHIND_T, RT_CAN_T = RAM_ANIM + 8, RAM_ANIM + 0x0C
+# Geschenkesammler (1.13): the groups of item boxes of player 1's track (a mask of all), those taken in
+# the lap BOX_LAP, and the laps with all of them (BOX_FAIL once a lap missed one). Set at a new race.
+BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK = (RT_CAN_T + 4 + 4 * k for k in range(4))
+BOX_FAIL = 0x80000000
+# The top speeds (stats, this race, 250 km/h, 500 km/h) take player 1's speed over the ground through
+# a limit on its rise (1.13, user 2026-12-04: "Yes, fix it"): RT_VTOP = min(speed, last RT_VTOP +
+# TOP_RISE * step). A landing from a fall or a crash turns the falling speed into speed over the
+# ground for a frame or two (Winter, Rakete, no power-up: 358 -> 384 km/h in one frame; a race of
+# two ended with 504 km/h for Rakete, whose top speed is 324); a top speed that holds is reached
+# in full. Units/s per second; the karts gain far less than this near their top speed.
+RT_VTOP = BOX_OK + 4
+TOP_RISE = 15.0
+# The game's bug of the highscore music (1.13, user 2026-12-04): a time trial with a new highscore
+# plays MHK2Highscore.ogg on the result pages (fn 0x420780 from the overlay's "Weiter"), and
+# "Rennen wiederholen" kept it for the next race. HS_MUSIC = the music object it started (0: none);
+# the restart starts the track's music again while that one still plays.
+HS_MUSIC = RT_VTOP + 4
+assert DBG_GIVEN_T + 4 <= RT_LAPS and HS_MUSIC + 4 <= 0x00885500
+MUSIC_CUR = 0x005E857C          # the music object playing now
+MUSIC_HIGHSCORE = 0x00420780    # stops it and plays MHK2Highscore.ogg
+MUSIC_STOP = 0x00487260         # SoundManager::(stop and drop)(Sound*), thiscall
+MUSIC_LOAD = 0x00487E30         # SoundManager::(load music)(const char* path), thiscall; returns the Sound*
+STR_TRACK_MUSIC = 0x005962A8    # "<LP>\Music\music.ogg", the race setup's track music (0x408D8E)
+# The lines of the debug display: fields (text with one %s for the number, base, offset, type,
+# decimals, factor). Bases: the car of player 1, an address of the runtime memory, GameParameters,
+# the car's vehicle (physics) object, that object's frame (rotation matrix), the race object.
+DBG_K_CAR, DBG_K_T, DBG_K_GP, DBG_K_VEH, DBG_K_FRAME, DBG_K_RACE = range(6)
+DBG_INT, DBG_HEX, DBG_FLOAT, DBG_HYPOT, DBG_TEXT = range(5)   # HYPOT: length of the floats at +0 and +8 (x and z);
+                                                               # TEXT: the text alone (a heading)
+DBG_HEAD = "<color 255 210 60 255>%s</color>"         # the colour of the popup's "Erfolg:"
+DBG_EOL, DBG_END = 0xFE, 0xFF
+DBG_FIELD = 0x14                # bytes per field in dbg_table
+DBG_LINE_BUF = 0x200
+DBG_SCALE = 0.42
+DBG_Y0, DBG_DY = 118.0, 18.0                          # the first line's y and the step (times the HUD's y scale)
+DBG_CHAR_W = 7.0                # about the widest character at DBG_SCALE (units of 800 x 600); sets the columns
+
+
+def dbg_lines():
+    """The debug display, line by line: (text, base, offset, type, decimals, factor, x) per field.
+    Each field is a label and one number, drawn at its own x: the x of the field before plus the
+    widest text that field can have (its label and DBG_W characters for the number), so a number
+    that grows never moves the next field (user 2026-12-02). Units belong to the labels."""
+    car, t, gp, veh, frm, race = DBG_K_CAR, DBG_K_T, DBG_K_GP, DBG_K_VEH, DBG_K_FRAME, DBG_K_RACE
+    I, H, F, HY, TX = DBG_INT, DBG_HEX, DBG_FLOAT, DBG_HYPOT, DBG_TEXT
+
+    def f(label, base, off, typ, dec=0, factor=1.0, w=None):
+        if w is None:                                  # characters of the widest number
+            w = {I: 4, H: 4, TX: 0}.get(typ, 6 + dec)
+        return [label, base, off, typ, dec, factor, w]
+
+    def head(text):
+        return [f(DBG_HEAD % text, car, 0, TX)]
+
+    def wheels(label, field, typ, dec=0, w=None):     # four wheels of 84h bytes from vehicle+34h
+        return [f(label if k == 0 else "", veh, 0x34 + 0x84 * k + field, typ, dec, w=w) for k in range(4)]
+
+    def last(n_label, n, t_at, *more):                 # a counter of this race, the clock of its last step
+        return [f(n_label, t, n, I, w=11 - len(n_label)), f("last at", t, t_at, F, 2)] + list(more)   # columns in line
+    # two parts (user 2026-12-02): the kart now, then what the stats have counted (this race, in total)
+    lines = [
+        head("Kart now"),
+        [f("t", race, 0x20, F, 3), f("phase", car, CAR_STATE, I, w=2), f("lap", car, CAR_LAPS, I, w=2),
+         f("prog", car, 0x220, F, 4), f("path", car, 0x224, F, 4), f("lat", car, 0x22C, F, 3)],
+        [f("pos", car, 0x10, F, 2), f("", car, 0x14, F, 2), f("", car, 0x18, F, 2),
+         f("vel", car, CAR_VELOCITY, F, 2), f("", car, CAR_VELOCITY + 4, F, 2), f("", car, CAR_VELOCITY + 8, F, 2),
+         f("km/h", car, CAR_VELOCITY, HY, 1, TOP_KMH)],
+        [f("anim", car, CAR_ANIM, I, w=3), f("timer", car, 0x2D4, F, 2), f("item", car, CAR_HELD_POWERUP, I, w=3),
+         f("active", car, 0x274, I, w=3)],
+        wheels("surf", 0x14, I, w=3) + wheels("contact", 0x18, I, w=2),
+        wheels("load", 0x40, F, 1),
+        [f("up", frm, 0x20, F, 3), f("", frm, 0x24, F, 3), f("", frm, 0x28, F, 3),
+         f("fwd", frm, 0x30, F, 3), f("", frm, 0x34, F, 3), f("", frm, 0x38, F, 3)],
+        [],
+        head("Counted: this race, total"),
+        last("crashes", RT_N_CRASH, DBG_CRASH_T, f("anim", t, DBG_CRASH_ANIM, I, w=3), f("from", t, DBG_CRASH_PREV, I, w=3)),
+        last("used", RT_N_USED, DBG_USED_T, f("item", t, DBG_USED_ITEM, I, w=3)),
+        last("hit by", RT_N_HIT, DBG_HIT_T, f("item", t, DBG_HIT_TYPE, I, w=3)),
+        last("hits", RT_N_GIVEN, DBG_GIVEN_T, f("item", t, RT_LAST_TYPE, I, w=3), f("m", t, RT_LAST_DIST, F, 1),
+             f("s", t, RT_LAST_DT, F, 2)),
+        [f("top km/h", t, RT_TOP, F, 1, TOP_KMH), f("dist m", t, RT_DIST, F, 1, w=8), f("time s", t, RT_TIME, F, 2),
+         f("flags", t, RT_FLAGS, H, w=2), f("held", t, RT_HELD, I, w=3), f("karts hit", t, RT_HITMASK, H, w=3)],
+        [f("total: crashes", gp, ST["crashes"], I, w=5), f("used", gp, ST["used"], I, w=5),
+         f("hit by", gp, ST["hits"], I, w=5), f("hits", gp, ST["hits_given"], I, w=5),
+         f("races", gp, ST["races"], I, w=5), f("wins", gp, ST["wins"], I, w=5)],
+        [f("total: top km/h", gp, ST["top"], F, 1, TOP_KMH), f("dist km", gp, ST["dist"], F, 2, 0.001, w=9),
+         f("time min", gp, ST["time"], F, 1, 1 / 60.0, w=8)],
+    ]
+    out = []
+    for line in lines:
+        x, fields = 0.0, []
+        for label, base, off, typ, dec, factor, w in line:
+            text = (label + " %s") if label and typ != TX else (label or "%s")
+            fields.append((text, base, off, typ, dec, factor, x))
+            x += (len(label) + 1 + w + 2) * DBG_CHAR_W if label else (w + 1) * DBG_CHAR_W
+        assert x <= 720, (line[0][0], x)                # fits the screen from the left edge of "Runde"
+        out.append(fields)
+    return out
+# The line: below "Gesamt" (y 310), or below a challenge's lines (the best time at up to 370);
+# a time trial (mode 0) without power-ups. The overlay's common end (0x4233B5, the title) is
+# reached by every race; duel and two players (modes 2, 3) have their own layout and no line.
+RS_HOOK, RS_ORIG, RS_BACK = 0x004233B5, "53 8D 8C 24 64 07 00 00", 0x004233BD
+RS_Y, RS_Y_CH, RS_Y_CH_GOLD = 375, 430, 380      # a gold medal's result has one line less (no next medal)
+TXT_RS_TT, TXT_RS_RACE = 117, 118
+# Power-up hits (1.12): who fired what. PU_TAB holds the power-ups the player fired (and the
+# computer karts' rockets): object, type, race clock and place of the shot, flags. The five
+# places where a power-up hits a kart look the object up there.
+HT = 0x00885220                     # up to 0x8853FF (the hide_faces counter is at 0x885404)
+ST_POP_Q = HT                       # 8 bytes: the popups waiting, one bit per achievement
+RT_HITMASK = HT + 0x08              # the karts the player hit in this race, one bit per kart index
+RT_LAPMASK = HT + 0x0C              # 8 bytes, one per kart: the player's laps (bits) in which the player hit it
+MSL_HITOBJ = HT + 0x14              # the last rocket that reached the player (hit or blocked)
+RT_LAST_TYPE, RT_LAST_DIST, RT_LAST_DT = HT + 0x18, HT + 0x1C, HT + 0x20   # the player's last hit (for tests)
+ACH_TOP, ACH_SEL, ACH_PREV = HT + 0x24, HT + 0x28, HT + 0x2C          # the page of achievements
+# Left / right on a button (1.12): -1 / +1 read before the page's input (NAV_PEND), with the page and
+# item then; the move happens after it (nav_wrap), or in the lists' own input
+NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU = HT + 0x30, HT + 0x34, HT + 0x38, HT + 0x3C
+STR_MENU_PRESELECT = 0x0059562C   # "MENU_preselect": Menu::Navigate's sound of a move
+SOUND_GET, SOUND_START = 0x00401390, 0x00488CA0
+OPTIONS_UPDATE = 0x0041F7B0       # the settings page's input; Menu::Update calls it first (0x4149B2) in every frame
+NAV_NOT_PAGES = (0x0A, 0x0B, 0x13)   # no left / right on buttons: the pause pages (their volumes take left / right
+                                     # after Menu::UpdateMainPages, so a move there would also change one), the name page
+# The click of a button (1.12): the game's handlers play "MENU_click" themselves when "menu select"
+# takes a button; the patch's handlers did not. SoundManager::Find counts every find of
+# "MENU_click" or "MENU_toggle" (CLK_N); nav_pre notes "menu select" on a button (CLK_PEND, CLK_N
+# then in CLK_BASE), and nav_wrap plays the click after the page's input if no menu sound came
+# meanwhile (CLK_OWN counts those clicks, for tests). CLK_NOT_PAGES take their input after
+# nav_wrap: the pause pages, the name page, the championship trophy page (1Bh).
+CLK = 0x008850A4
+CLK_N, CLK_BASE, CLK_PEND, CLK_OWN = CLK, CLK + 4, CLK + 8, CLK + 0x0C
+CLK_NOT_PAGES = NAV_NOT_PAGES + (0x1B,)
+PICK_LAST = CLK + 0x10          # the tuning page: the entry selected last (up / down from the buttons)
+assert PICK_LAST + 4 <= CH_DATA
+STR_MENU_CLICK = 0x00595614     # "MENU_click": the game's sound of a button
+SND_HOOK, SND_ORIG, SND_BACK = 0x00488CB8, "55 8B 6C 24 50", 0x00488CBD   # in SoundManager::Find: push ebp ; mov ebp,[esp+50h] (the name)
+PU_TAB, PU_N, PU_SIZE = HT + 0x40, 12, 0x20
+assert PU_TAB + PU_N * PU_SIZE <= 0x00885400
+PU_MINE, PU_NEARBOX, PU_REAR, PU_RESET = 1, 2, 4, 8     # PU_TAB flags (+14h)
+PU_SIREN, PU_SHIELD = 2, 3          # the Blaulicht and the Schutzschild (car+274h: the active power-up)
+PU_MISSILE, PU_BALL, PU_HOLE, PU_FAKE, PU_XFIELD = 0, 1, 4, 5, 6       # = the power-up numbers of car+270h (jump table 0x42D534)
+OPP_SPEED_K = 0.15                  # Tempo 200 %: the computer karts' top speed factor 1.15 (as the Turbodose)
+# The computer karts' throttle sense (ai_thr, 1.13): the throttle is cut while the kart has no
+# wheel down (THR_AIR), stands on its rear wheels (THR_WHEELIE), lifts its nose (forward axis y
+# against the road from THR_PS to THR_PZ: full gas to none) or is below THR_VF units/s
+# (cap THR_T0 at standstill, 1 at THR_VF; THR_T0 = 1: no speed part). The road's slope is taken
+# from the velocity above THR_VSLOPE units/s. Values: see the AI note.
+THR_ON, THR_AIR, THR_WHEELIE = 1, 1, 1
+THR_VF, THR_T0, THR_PS, THR_PZ, THR_VSLOPE = 60.0, 1.0, 0.20, 0.40, 3.0
+# A computer kart whose up axis' y stays below THR_UY for THR_TU seconds goes back to the road
+# ([car+5Ch]+8 = 1, as the watch does); it needs 4 more bytes in the controller (+0C8h, the time).
+THR_FLIP, THR_UY, THR_TU = 1, 0.0, 1.0
+THR_PMIN = 0.10                 # the air and wheelie cuts only while the nose is up this much (about 6 degrees)
+PU_AGE = 40.0                       # seconds: an entry older than this is free again
+PU_SNIPER_M = 100.0                 # Scharfschütze: a Glibberkugel hits a kart after flying this far from where it was
+                                    # fired (it keeps ~78 m/s until a wall, up to ~6 s; ball_flight.py)
+PU_XFIELD_S = 1.0                   # Rückspiegel: the X-field hits within this time
+PU_HOLE_S = 2.5                     # Volltreffer: the black hole thrown forward hits within this time
+PU_ESCAPE_M = 15.0                  # Entkommen: a rocket locked onto player 1 explodes (missed: more than 8 m) this close
+PU_FAKE_M = 4.0                     # Täuschung: the fake lies this close to an item box
+# Faster items above 150 cc (1.13, issue #42): the Lenkrakete (70 / 90 m/s from karts.txt, used per
+# second at 0x457CF4), the Wurfloch (thrown forward at 60 m/s: push at 0x402975) and the
+# Glibberkugel (+-80 m/s: its world velocity at 0x402476) were made for 150 cc. At every race start
+# item_factor sets ITEM_K = the top speed of the class / of 150 cc (tune_top, player 1's character),
+# clamped to ITEM_K_MAX; 0 up to 150 cc and when it is not above 1: the hooks then change nothing.
+# All three items get the same factor (user 2026-12-05, after tries with half the extra speed: "still
+# full until factor 2, but also cap at factor 2" for the rocket, then "use the same factors for hole
+# and ball too").
+# The rocket's arm delay (2 s, set at 0x457982) is divided by ITEM_K, so it arms after the same 140 m.
+ITEM_K = CLK + 0x14
+assert ITEM_K + 4 <= CH_DATA
+ITEM_K_MAX = 2.0
+ITEM_ROCKET_HOOK, ITEM_ROCKET_ORIG, ITEM_ROCKET_BACK = 0x00457CF4, "8B 4E 78 8B 44 24 60", 0x00457CFB
+ITEM_ARM_HOOK, ITEM_ARM_ORIG, ITEM_ARM_BACK = 0x00457982, "8B 48 2C 89 8E 80 00 00 00", 0x0045798B
+ITEM_HOLE_HOOK, ITEM_HOLE_ORIG, ITEM_HOLE_BACK = 0x00402975, "68 00 00 70 42", 0x0040297A
+ITEM_BALL_HOOK, ITEM_BALL_ORIG, ITEM_BALL_BACK = 0x00402476, "8B 4C 24 38 50 FF 55 40", 0x0040247E
+PU_CREATE_CALLS = ((0x00402301, PU_MISSILE), (0x0040235E, PU_BALL), (0x004024A2, PU_FAKE),
+                   (0x004025E8, PU_XFIELD), (0x00402880, PU_HOLE))      # fn 0x4022C0: new element (esi = the car)
+OBJ_CREATE = 0x0040E7D0
+MSG_NAME, MSG_SEND = 0x004012B0, 0x00463BA0
+# the hit messages: (va, end, type, the original instructions, object register, car)
+_PUSH_ESI, _PUSH_EDI = ("56", "push        esi"), ("57", "push        edi")
+_ADD_EDI = ("83 C7 2C", "add         edi,2Ch")
+PU_HIT_SITES = (
+    (0x0045638D, 0x0045639B, PU_FAKE, (_PUSH_ESI,), "edi", "esi-2C"),
+    (0x0045C43F, 0x0045C44D, PU_XFIELD, (_PUSH_ESI,), "ebx", "esi-2C"),
+    (0x004574CF, 0x004574E0, PU_BALL, (_ADD_EDI, _PUSH_EDI), "esi", "edi-2C"),
+    (0x0045596A, 0x0045597B, PU_HOLE, (_ADD_EDI, _PUSH_EDI), "esi", "edi-2C"),
+    (0x00457FA6, 0x00457FB4, PU_MISSILE, (_PUSH_EDI,), "esi", "esi+6C"),
+)
+MSL_END_CALLS = (0x00457FE2, 0x0045807B)        # the rocket is deleted (it exploded at its point: hit or missed / its time is up)
+GAME_ELEMENTS = 0x00401780
+BOX_HOOK, BOX_BACK = 0x004586D0, 0x004586D7     # the item box's update (ecx = box; +68h: 1 = there)
+BOX_TAKE, BOX_TAKE_BACK = 0x0045889D, 0x004588A7  # ... a kart took it (edi = box, ebp = the kart's index in the car list)
+CAR_LAPS = 0x264
+CAR_ANIM_HIT, CAR_ANIM_RESPAWN = 24, 20
+RT_CRASH, RT_HIT, RT_USED = 1, 2, 4  # RT_FLAGS: this race had a crash / a power-up hit the player / the player fired one
+RT_PICKED, RT_CAN, RT_LASTLAP = 8, 0x10, 0x20   # ... picked one up / a Turbodose was on / last at the start of the last lap
+ST_POP_MS = 4000
+ST_POP_Y = 430.0                    # the HUD's y of the popup (the speed line is at 50 / 80)
+ST_POP_Y_2P = 215.0                 # ... in a two-player race: player 1's half (player 2's picture covers 300..600)
+CAR_ANIM_CRASH = (16, 17, 18, 19)   # car+29Ch: the game's crash animations by direction (21, a scratch, is no crash)
+CAR_ANIM = 0x29C
+CAR_STATE = 0x2D0
+RACE_GET = 0x004017F0               # the race object; [+48h] = the places, one dword per car (0 = first)
+PAGE_HS, PAGE_STATS, PAGE_ACH = 0x16, 0x24, 0x25
+HS_ITEM_STATS, HS_ITEM_BACK, HS_Y_STATS, HS_Y_BACK = 3, 7, 400, 475
+HS_ITEM_CHAMP, HS_Y_CHAMP = 2, 360   # "Meisterschaft" (stock 365): the three buttons 40 apart, "Statistik" clear of the line
+HS_ITEM_LINE, HS_Y_LINE = 5, 445     # the game's line under the buttons (420 crossed "Statistik")
+ST_Y0, ST_ROW_DY = 100, 26         # the stats page: rows of two columns (names right-aligned, values left)
+ST_BLOCKS = (6, 4, 4)               # rows per label pair (tune_printf takes at most 10 numbers)
+ST_TEXT_BUF = 0x180                 # stp_build's text buffer
+ST_Y0_ROWS = tuple(ST_Y0 + ST_ROW_DY * sum(ST_BLOCKS[:k]) for k in range(len(ST_BLOCKS)))
+ST_X_NAMES, ST_X_VALUES = -410.0, 410.0         # <halign right>: right edge 800 + x; <halign left>: left edge x
+ST_ITEM_ACH, ST_ITEM_RESET, ST_ITEM_BACK = 0, 1, 2   # the stats page's buttons ("Erfolge: n von m", ...)
+ST_Y_BUTTONS = (475, 515, 555)      # 40 apart, the first one 20 below the last row (ends at about 455)
+ACH_ROWS, ACH_Y0, ACH_DY = 7, 112, 34           # the page of achievements: a list of names (full size: the
+ACH_Y_DESC, ACH_Y_RESET, ACH_Y_BACK = 406, 495, 540   # menu's » « fit only unscaled text), below the logo;
+ACH_Y_COUNT = 366                                 # 7 rows since 1.13 make room for "Erfolge zurücksetzen";
+                                                  # "n von m" below the rows, as on the saved challenges
+ACH_ITEM_RESET, ACH_ITEM_BACK = ACH_ROWS, ACH_ROWS + 1
+# ach_build's frame: +0 a std::string, +40h the text of a label (up to ACH_NAMES), then the names of
+# the presets still to win for Alle Vorlagen (1.13)
+ACH_NAMES, ACH_NAMES_SIZE = 0x250, 0x100
+ACH_FRAME = ACH_NAMES + ACH_NAMES_SIZE
+ACH_FRAME_TEXT = ACH_NAMES - 0x40
+HITS_N = 500                        # Power-up-Meister: hits given (user, 2026-12-03)
+ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or None); the bits of a save
+    ("m50", None), ("m100", None), ("m150", None), ("m200", None), ("m250", None), ("mtune", None),
+    ("grand", None),
+    ("kmh500", ("a_top", 500 / 3.6)),
+    ("km100", ("a_dist", 100000.0)), ("km1000", ("a_dist", 1000000.0)),
+    ("gold", None), ("dgold10", ("dgold", 10)), ("week", ("a_beststreak", 7)), ("records10", ("a_beats", 10)),
+    ("tempo200", None), ("used100", ("a_used", 100)), ("noitems", None),
+    ("f1", None), ("presets", ("presets_n", 15)), ("ch50", ("a_ch", 50)),
+    ("perfect", None),
+    ("allhit", None), ("lapshit", None), ("escape", None), ("sniper", None), ("xfield", None), ("fake", None),
+    ("hole", None), ("shield", None), ("hits500", ("a_hits", HITS_N)),
+    # 1.13 (user, 2026-12-02)
+    ("kmh250", None), ("comeback", None), ("ram", None), ("crashes15", None), ("photo", None),
+    # 1.13 (user, 2026-12-03)
+    ("boxes", None),
+)
+assert all(thr[0] in ST_RESET_ACH for _, thr in ACHIEVEMENTS if thr)    # a reset of the stats keeps them
+ACH = {key: k for k, (key, _) in enumerate(ACHIEVEMENTS)}
+# The bits of a save of 1.12 (and of the 1.13 work before 2026-12-02). The conversion (st_init,
+# table ach_remap) keeps an earned achievement whose rule stayed the same; it drops the five that
+# went (300 km/h, 400 km/h, Fehlerfrei, Unberührbar, Marathon) and the four with a harder rule
+# (ACH_HARDER).
+ACH_V12 = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand", "kmh300", "kmh400", "kmh500", "km100", "km1000",
+           "gold", "dgold10", "week", "records10", "tempo200", "used100", "clean", "untouched", "noitems", "f1",
+           "presets", "marathon", "ch50", "perfect", "allhit", "lapshit", "escape", "sniper", "xfield", "fake",
+           "hole", "shield", "used1000")
+ACH_HARDER = ("kmh500", "records10", "perfect", "noitems")
+ACH_REMAP = bytes(ACH_V12.index(key) if key in ACH_V12 and key not in ACH_HARDER else 0xFF for key, _ in ACHIEVEMENTS)
+# The bits of a save of the 1.13 work up to 2026-12-03 (marker ACH_MAGIC_V3): the same list with
+# Power-up-Meister as 1000 power-ups used (now 500 hits: dropped, re-earned from a_hits) and
+# without Geschenkesammler.
+ACH_V13 = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand", "kmh500", "km100", "km1000", "gold", "dgold10",
+           "week", "records10", "tempo200", "used100", "noitems", "f1", "presets", "ch50", "perfect", "allhit",
+           "lapshit", "escape", "sniper", "xfield", "fake", "hole", "shield", "used1000", "kmh250", "comeback", "ram",
+           "crashes15", "photo")
+ACH_REMAP3 = bytes(ACH_V13.index(key) if key in ACH_V13 else 0xFF for key, _ in ACHIEVEMENTS)
+# The page of achievements lists them in this order
+ACH_ORDER = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand",          # championships
+             "kmh250", "kmh500", "km100", "km1000",                              # speed and distance
+             "records10",                                                        # time trial
+             "gold", "dgold10", "week", "ch50",                                  # challenges
+             "tempo200", "noitems", "boxes", "perfect", "comeback", "photo", "crashes15",  # races
+             "f1", "presets",                                                    # the tuning class
+             "used100", "hits500", "allhit", "lapshit", "ram", "shield", "escape", "sniper", "xfield",
+             "fake", "hole")                                                     # power-ups
+assert sorted(ACH_ORDER) == sorted(ACH)
+ACH_POS = {key: k for k, key in enumerate(ACH_ORDER)}
+PRESETS_OWN = list(range(TUNE_PRESET_DEFAULT + 1, len(TUNE_PRESETS)))   # Alle Vorlagen: no class (300 cc counts)
+PRESETS_OWN_MASK = sum(1 << k for k in PRESETS_OWN)
+assert len(PRESETS_OWN) == dict(ACHIEVEMENTS)["presets"][1]
+assert len(ACHIEVEMENTS) <= 64
+PRESET_F1 = [name for name, _ in TUNE_PRESETS].index("Formel 1")
+# The achievements that need the tuning class (1.13, user 2026-12-04): hidden ("?") on the page of
+# achievements while it is locked, unless earned. 500 km/h is out of reach without it, Tempo 200 %
+# needs the page Gegner, which opens with it.
+ACH_TUNING = ("mtune", "kmh500", "tempo200", "f1", "presets")
+ACH_TUNING_MASK = sum(1 << ACH[key] for key in ACH_TUNING)
+# One highscore list per built-in preset from Rakete on (1.13, issue #7): the tuning class's
+# races use the list of the preset whose values equal its eight values; any other values (the
+# classes' presets, own presets, changed values) keep the class's own list (row 20h). The lists
+# live in highscore entries the game never reaches: eight tracks from each base below. The
+# highscore browser shows them as classes 6.. (preset = class - 1), behind 250 cc and before the
+# class's own list, which it shows as class HS_OTHER (class 5 would be a race: the list of the
+# current values); the championship lists keep class 5 for the tuning class.
+HS_PRESETS = PRESETS_OWN            # Rakete .. Maximale Energie
+HS_BASES = (72, 80, 88, 104, 112, 120, 136, 144, 152, 168, 176, 184, 16, 24, 40)
+HS_OTHER = 6 + len(HS_PRESETS)      # 21
+# The browser's order (user 2026-12-05): 50 cc .. 250 cc, the other classes (300 cc), then the
+# columns "Schnell" and "Anders fahren" of the tuning page in its order, then the other values.
+_PICK = dict(PICK_COLUMNS)
+HS_ORDER = (tuple(range(TUNE_PRESET_DEFAULT + 1))
+            + tuple(p + 1 for p in _PICK["classes"] if p > TUNE_PRESET_DEFAULT)
+            + tuple(p + 1 for p in _PICK["fast"] + _PICK["feel"]) + (HS_OTHER,))
+assert sorted(HS_ORDER) == [0, 1, 2, 3, 4] + list(range(6, HS_OTHER + 1))
+# The version of the patch that set a highscore (1.13): bytes 1..3 of its character's dword
+# (time trial entry +A0h + 4 * rank, championship entry +78h + 4 * rank; the game uses only
+# byte 0, the patch masks its four reads): major, minor, pre (0 in a release); 0 = older
+# than 1.13. HSV_LISTS names the lists of a class whose values (or new settings that are not
+# at their defaults) a version changed, with that version: an entry set before it is no longer
+# comparable. Such an entry is grey (rank, name, time, character) and, when it has a version,
+# shows it after the name, small and in brackets; an entry set from that version on looks as
+# in any other list (user 2026-12-05: "pre 1.13 is gray without tag. current is white without
+# tag"). List ids: time trial classes 0..4, the presets' lists 6..20, the tuning class's own
+# list HS_OTHER (a race of the tuning class is mapped like the browser); the championship
+# lists 0..4 share the ids of the time trial classes, 5 is the tuning class's.
+HSV_LISTS = {
+    # Hetzjagd's list became that of 300 cc in 1.13-pre40 (b3b57ef), whose values were set to
+    # 2.15 / 275 / 125 in 1.13-pre41 (5097ad7; the deployed builds carry their commit's number)
+    1 + _PRESET_NO["300 cc"]: "1.13-pre41",
+}
+HSV_ALL = False                     # the default of build_payload's hsv_all. Test builds
+                                    # (--hs-version-all) pass True: every entry of every list is old
+HSV_BUF = 0x008854A0                # 60h bytes of runtime memory: the row's name with the version,
+                                    # then each grey string of a row
+HSV_GREY = "<color 128 128 128 255>%s</color>"   # as the dead online buttons
+
+
+def hsv_key(version):
+    """The order of two versions in the exe: major << 16 | minor << 8 | pre (FFh: a release)."""
+    major, minor, pre = re.match(r"(\d+)\.(\d+)(?:-pre(\d+))?$", version).groups()
+    return int(major) << 16 | int(minor) << 8 | (int(pre) if pre else 0xFF)
+
+
+HSV_SCALE = 0.4                     # absolute: the rows' own text is about 0.5
+HSV_FMT_REL = "%%s<scale %g> (%%d.%%d)</scale>" % HSV_SCALE
+HSV_FMT_PRE = "%%s<scale %g> (%%d.%%d-pre%%d)</scale>" % HSV_SCALE
+assert len(HSV_GREY) - 2 + len(HSV_FMT_PRE) - 8 + 15 + 3 + 3 + 3 < 0x60   # a grey name with the version
+HS_ORDER_LOCKED = 5                 # the classes the browser shows while the tuning class is locked
+CH_ORDER = (0, 1, 2, 3, 4, 5)       # the championship lists
+assert len(HS_BASES) == len(HS_PRESETS) and HS_PRESETS == list(range(HS_PRESETS[0], HS_PRESETS[0] + len(HS_PRESETS)))
+assert HS_PRESETS[0] == 5           # browser class c = preset c - 1
+HS_USED = ({c * 64 + t for c in range(3) for t in range(8)} | {0x160 - (c << 6) + t for c in (3, 4, 5) for t in range(8)}
+           | {(e - 0x234) // 0xB4 for e in (STATS, DAILY_ENTRY, OWN_BASE, OWN_BASE + 0xB4, TUNE_VALUES, 0x2F10)})   # 2F10h: NAME_OFFSET
+assert all(b + t < 192 and b + t not in HS_USED for b in HS_BASES for t in range(8)) and len(set(HS_BASES)) == len(HS_BASES)
+# The phantoms of these presets (1.13, #7): data\Phantom\phantom-6-<slug>-<track>.mhk2, header class 5
+# (mhk2_manager knows classes 0..5 only), bytes 5, 6 = "P" and the preset (for the import). The
+# menu init reads their headers into the phantom table at the rows of the lists.
+PH_SLUGS = ("rakete", "formel1", "rallye", "glatteis", "bremsversagen", "schwergewicht", "federgewicht",
+            "federleicht", "300cc", "schnecke", "wahnsinn", "mondfahrt", "mondrakete", "jupiter", "maxenergie")
+PH_SLUG_LEN = 16                    # shl 4 in ph_fmt and ph_fmt_slug
+PH_PRESET_FMT = "data\\Phantom\\phantom-6-%s-%02d.mhk2"
+PH_MARK = 0x50                      # header byte 5 of a preset phantom; byte 6 = the preset
+assert len(PH_SLUGS) == len(HS_PRESETS) and all(len(x) < PH_SLUG_LEN for x in PH_SLUGS)
+PH_CLASS0 = 7                       # the menu init's passes for the presets: "classes" 7.. (file numbers)
+KMH250_CLASS = 4                    # "250 km/h": in 250 cc
+WIN_CLASSES = (2, 3, 4)             # Perfektes Rennen, Stehaufmännchen: 150 cc to 250 cc (not the tuning class)
+CRASHES_N = 25                      # Stehaufmännchen: crashes in a race won (15 up to 2026-12-04: easy on Ägypten)
+COMEBACK_LAP = 2                    # Aufholjagd: car+264h at the start of the last lap (the race ends at 3)
+RAM_M = 3.5                         # Platz da!: player 1 touches a kart (centres this close) with the Blaulicht on
+RAM_S = 4.0                         # ... and it crashes or is set back within this time
+PHOTO_S = 3.0                       # Turbofinish: behind and with the Turbodose on within this time before the finish
+# Geschenkesammler (user, 2026-12-03: "collect every possible item box in a race (of course it's
+# enough to collect one of each group per lap)"): the item boxes of each track (levelNN - 1: gp+50h,
+# which the race start sets; gp+20h is the menu's position, not the track of a championship race) in
+# groups, a row across the road or a single box (most of those off the racing line), as (x, z,
+# radius) of the group's middle. Made by .claude/sandbox/tools/box_groups.py from the tracks'
+# objects.txt (V1.0 and V1.1 have the same boxes). A box player 1 takes counts for the group whose
+# circle holds it (box_take); each of the RACE_LAPS laps needs every group of the track.
+BOX_GROUPS = (
+    ((-266.4, -1.2, 7), (-245.3, -110.5, 6), (-238.3, -39.6, 1), (-216.4, 222.6, 6), (-172.9, 75.1, 6), (-125.8, -75.5, 6),
+     (12.4, -75.7, 6), (76.8, 124.8, 6), (134.0, 184.8, 3), (194.0, 97.9, 5)),
+    ((-253.5, -4.8, 7), (-161.9, 4.4, 1), (-80.9, -1.2, 8), (-40.6, 112.4, 6), (-17.6, -144.5, 6), (15.1, 181.0, 7),
+     (88.7, -9.5, 7), (93.7, 124.1, 8), (167.5, 75.0, 8)),
+    ((-358.7, 172.5, 7), (-251.0, -24.6, 6), (-197.3, 49.6, 6), (-4.7, -255.3, 6), (125.3, -148.1, 5), (132.6, -44.5, 6),
+     (199.6, 226.3, 5), (223.3, -45.9, 5), (232.8, 176.4, 1), (279.3, 77.9, 6), (349.7, -142.4, 6)),
+    ((-313.7, -20.2, 5), (-258.2, -213.5, 1), (-243.8, -205.4, 1), (-208.5, -217.1, 1), (-121.9, 308.2, 11), (-101.2, 3.0, 5),
+     (115.3, -180.3, 4), (131.2, -31.3, 6), (159.7, 121.5, 7)),
+    ((-169.5, -25.3, 5), (-121.2, 38.4, 5), (-78.1, 130.4, 4), (-60.8, -121.4, 6), (83.5, -26.5, 1), (104.0, -80.9, 8),
+     (123.1, 114.7, 5), (146.5, 15.7, 4)),
+    ((-308.4, 60.8, 7), (-276.6, -10.1, 9), (-247.5, -102.9, 6), (-113.5, -207.7, 6), (-45.4, 156.7, 5), (0.5, -206.2, 5),
+     (71.5, -14.1, 7), (88.1, -186.3, 8), (120.4, 164.6, 7), (224.8, 183.3, 7), (270.8, 99.8, 6)),
+    ((-346.3, 149.7, 6), (-108.0, 74.2, 15), (-105.6, 257.0, 12), (-8.6, -175.9, 9), (116.1, 59.9, 5), (118.0, -168.6, 6),
+     (127.9, -239.4, 6), (133.0, 205.1, 13), (192.9, 264.2, 6), (238.5, 169.5, 10)),
+    ((-340.6, -61.8, 4), (-258.1, 95.3, 6), (-231.2, -88.1, 5), (-61.3, 148.6, 6), (-56.3, -172.5, 7), (37.0, 235.5, 7),
+     (71.8, -125.0, 6), (178.8, 10.2, 5), (188.7, 237.2, 5), (233.7, -133.3, 5)),
+)
+assert all(0 < len(g) < 32 for g in BOX_GROUPS)
+RACE_LAPS = 3                       # the race ends at car+264h = 3
+TXT_ACH_NAME0, TXT_ACH_DESC0 = 600, 640
+assert TXT_ACH_NAME0 + len(ACHIEVEMENTS) <= TXT_ACH_DESC0 and TXT_ACH_DESC0 + len(ACHIEVEMENTS) <= 680
+TXT_ST_POPUP, TXT_ACH_ROW, TXT_ST_BUTTON, TXT_ST_TITLE, TXT_ACH_TITLE, TXT_ST_ACH, TXT_ST_L1, TXT_ST_L2, TXT_ST_L3, \
+    TXT_ST_NONE = range(680, 690)
+TXT_ST_N1, TXT_ST_N2, TXT_ST_N3, TXT_ACH_DONE, TXT_ACH_DESCF = range(690, 695)
+TXT_ACH_PROG0 = 695                 # "Stand: %d von %d" with the units of ACH_UNITS
+TXT_TUNE_NAME = 699                 # 699, 700: a row's name on the pages Kart, Welt, Gegner (700: selected)
+ACH_UNITS = ("", "km", "km/h", "h")
+# the page of achievements shows the progress of these: (field, factor, unit) for the threshold
+ACH_PROGRESS = {"a_top": (3.6, 2), "a_dist": (0.001, 1), "a_time": (1 / 3600.0, 3)}
+TROPHY_Y_POP = 400                  # the trophy page: the achievements a championship gave, as labels
+TROPHY_Y_MSG = 400                  # ... where the game puts its message of an unlock (push 190h at 0x4145BF)
+TROPHY_Y_POP_MSG = 355              # ... the labels' place above that message (1.13: they overlapped it)
+TROPHY_END_HOOK, TROPHY_END_BACK = 0x004146CC, 0x004146D6     # Menu::SetPage, the end of the trophy page
+PAGE_OWN = 0x1E
+PAGE_NAME = 0x13                # the game's name entry page; renames a slot while OWN_FLAG is set
+OWN_Y_SLOT, OWN_Y_VALUES = 130, 184
+OWN_Y_BUTTONS = (290, 330, 370, 410)            # Laden, Speichern, Umbenennen, Löschen
+OWN_Y_BACK = 526
+# The pause page (0Ah, 0Bh: without / with "Neustart") shows the class, the 60 FPS switch and, in
+# the tuning class, the preset and the values (patch 1.9). Its stock items move down for them.
+PAUSE_Y_STOCK = (180, 220, 270, 310, 390, 430, 470)   # music, value, effects, value, continue, 430, 470
+# Since the medals (user, 2026-11-27) the two volumes are one white line each: the headings
+# (texts 131, 133) are empty and stand on their value lines, the values (132, 134) carry the name.
+PAUSE_Y_NEW = (262, 262, 298, 298, 370, 410, 450)
+PAUSE_Y_HEAD, PAUSE_Y_VALUES = 111, 144               # the line with class and switch, the values
+TXT_PAUSE_MUSIC = 131      # 131..134: heading and value of the music volume, then of the effects
+assert PAUSE_Y_NEW[-1] <= 550
