@@ -32,10 +32,10 @@ If your exe is different:
   from `data\mhk2-00.dat`, and from `mhk2-01.dat` with the V1.1 update. On a German game, the
   exe from the zip can work. Keep your own exe, and copy it back if something is wrong. If the
   V1.1 update came with its own exe, its changes to the exe are missing then. Its changes in
-  `mhk2-01.dat` stay when you switch on *Einstellungen → V1.1-Daten*.
+  `mhk2-01.dat` stay when you switch on *Settings → V1.1 data* (*Einstellungen → V1.1-Daten*).
 - **English version:** its `data\mhk2-00.dat` works with the exe from the zip (tested
   2026-12-01). It has the same text numbers as the German one, and the V1.1 track data built in,
-  so *V1.1-Daten* is always on there. The game's own texts then come in English, and the patch's
+  so *V1.1 data* (*V1.1-Daten*) is always on there. The game's own texts then come in English, and the patch's
   texts in the language of the zip. The English exe is not tested.
 - **Tell us about it.** Open an [issue](https://github.com/Markimk13/mhk2-experiments/issues).
   Give the file size, the SHA-256 and the file version (Properties → Details). Also tell us

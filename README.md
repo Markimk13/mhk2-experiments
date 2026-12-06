@@ -4,9 +4,9 @@ A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004
 
 - **200 cc and 250 cc**: two faster classes after 50, 100 and 150 cc.
 - **Tuning**: a sixth class. You set the kart and the gravity yourself in the game.
-- **Gegner** (opponents): a page that sets the pace of the computer karts in every class. It
+- **Opponents** (*Gegner*): a page that sets the pace of the computer karts in every class. It
   also gives them a better way to drive.
-- **Herausforderung** (challenge): a short race over one stretch of a track, with a random kart.
+- **Challenge** (*Herausforderung*): a short race over one stretch of a track, with a random kart.
   You can save challenges and share their seed.
   The daily challenge is the same for all players on the same day.
 - **Own phantoms**: the game races you against your own best time trial. You need no helper
@@ -16,10 +16,10 @@ A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004
 
 It also has a few switches for convenience:
 
-- *60-FPS-Fahrphysik*: the kart drives at 200 FPS as it does at 60 FPS.
-- *Alles freigeschaltet*: every class, championship and track is open.
-- *V1.1-Daten*: the game uses the track data of the official V1.1 update. The zip contains it.
-- *Nach Updates suchen*: the main menu tells you when a newer version of the patch is out.
+- *60 FPS driving physics* (*60-FPS-Fahrphysik*): the kart drives at 200 FPS as it does at 60 FPS.
+- *Everything unlocked* (*Alles freigeschaltet*): every class, championship and track is open.
+- *V1.1 data* (*V1.1-Daten*): the game uses the track data of the official V1.1 update. The zip contains it.
+- *Check for updates* (*Nach Updates suchen*): the main menu tells you when a newer version of the patch is out.
 
 > **Kurz auf Deutsch:** Ein Fan-Patch für Moorhuhn Kart 2 XXL: die Klassen 200 cc und 250 cc,
 > eine Tuning-Klasse mit eigenen Fahrwerten, die Seite *Gegner* für die Computer-Karts, kurze
@@ -50,7 +50,7 @@ You need an installed **Moorhuhn Kart 2 XXL**. The patch does not contain the ga
 | --- | --- |
 | `MHK2-XXL.exe` | The patched game |
 | `data\MK2\text-20.csv` | The new menu texts. Without this file, the new menu items show `**TEXT*NOT*FOUND***`. |
-| `data\mhk2-01.dat` | The track data of the official V1.1 update. The game uses it only with the switch *V1.1-Daten* on. |
+| `data\mhk2-01.dat` | The track data of the official V1.1 update. The game uses it only with the switch *V1.1 data* on. |
 | `tools\patch_200cc.py`, `tools\mhk2patch\` | The patcher, for the [commands](#commands-build-the-exe-unlock-the-classes) below. It needs Python 3. The script needs the folder `mhk2patch` next to it. |
 | `recordings\race_recorder.pyw` | The [race recorder](docs/recording.md), with `race_recorder.py` and `procaudio.py`. It needs Python 3. Your recordings go into the same folder. |
 
@@ -62,15 +62,15 @@ The patched game needs only three files:
   texts.
 
 `data\mhk2-01.dat` is optional. It comes from the official V1.1 update of the game, and the zip
-has a copy. The game reads it only with the switch *V1.1-Daten* on.
+has a copy. The game reads it only with the switch *V1.1 data* on.
 
 There are two zips with the same game file:
 
-- `…-de.zip` has the new menu texts in German.
-- `…-en.zip` has the new menu texts in English. The game's own menus stay German
-  (*Weiter* = next, *Zurück* = back).
+- `…-de.zip` has the new menu texts in German, for the German game.
+- `…-en.zip` has the new menu texts in English, for the English game.
 
-The screenshots in these documents show the German texts.
+The screenshots and the menu names in these documents are English. Each page gives the
+German menu name the first time that it uses a name.
 
 **Version numbers.** A release has two numbers, for example 1.10. A test build between two
 releases has the number of the next release and `-pre`, for example 1.10-pre8.
@@ -80,7 +80,7 @@ file `settings.dat` keeps your records, phantoms, tuning values and own presets.
 old saves: [Changelog](CHANGELOG.md).
 
 **Did you play with the V1.1 update?** From 1.11 on, the game uses the V1.1 data only with the
-switch *Einstellungen → V1.1-Daten* (V1.1 data) on. Switch it on, then restart the game.
+switch *Settings → V1.1 data* (*Einstellungen → V1.1-Daten*) on. Switch it on, then restart the game.
 
 ## Commands: build the exe, unlock the classes
 
@@ -94,13 +94,13 @@ The command needs [Python 3](https://www.python.org/downloads/).
 It writes `out\MHK2-XXL.exe` and `out\data\MK2\text-20.csv`. Copy both into the game folder.
 More: [Building it yourself](docs/building.md#building-it-yourself).
 
-You do not need any commands to play. The switch *Alles freigeschaltet* in the options menu
+You do not need any commands to play. The switch *Everything unlocked* in the settings
 opens everything without a command (see [Unlocking](docs/engine-classes.md#unlocking-every-class)).
 
 The commands below need Python 3. Run them in the game folder.
 Close the game first, because the game writes `settings.dat` while it runs.
 
-Open 50 cc to 250 cc, each with Meisterschaft 2 and tracks 5 to 8:
+Open 50 cc to 250 cc, each with *Championship 2* and tracks 5 to 8:
 
 ```powershell
 py tools\patch_200cc.py --unlock settings.dat
@@ -139,27 +139,28 @@ py tools\patch_200cc.py --player-name "Name" settings.dat
 ## What the patch does
 
 **200 cc and 250 cc.** Two classes after 150 cc. 200 cc is as fast as 150 cc with the siren.
-250 cc is as fast as 150 cc with the power can. Win Meisterschaft 2 in the class before to
+250 cc is as fast as 150 cc with the power can. Win *Championship 2* in the class before to
 unlock the next class. → [200 cc, 250 cc and unlocking](docs/engine-classes.md)
 
 ![class menu](screenshots/01-engine-menu.png)
 
 **Tuning class.** A sixth class. You set gearing, engine power, grip, weight, brakes, steering,
 downforce and gravity. There are 20 ready presets and 8 slots for your own. The presets from
-*Rakete* on have their own highscore lists and phantoms. A line tells you if your values are
+*Rocket* (*Rakete*) on have their own highscore lists and phantoms. A line tells you if your values are
 extreme but still race well. → [Tuning class](docs/tuning-class.md)
 
 ![tuning page](screenshots/08-tuning-page.png)
 
-**Gegner (opponents).** *Meisterschaft wählen → Gegner* sets the computer karts of every class.
-*Tempo* sets how fast they drive. *Verbesserte Gegner* sets how many of them drive a racing
-line that a player drove. → [Gegner](docs/opponents.md)
+**Opponents.** *Select Championship → Opponents* sets the computer karts of every class.
+*Pace* (*Tempo*) sets how fast they drive. *Improved opponents* (*Verbesserte Gegner*) sets how
+many of them drive a racing line that a player drove. → [Opponents](docs/opponents.md)
 
-![page Gegner](screenshots/13-opponents.png)
+![page Opponents](screenshots/13-opponents.png)
 
-**Challenges.** *Rennmodus → Herausforderung* draws a short race: a stretch of a track, a driver
-and tuning values. *Täglich* (daily) gives the same challenge to all players on one day, and
-your best run of the day becomes the phantom. *Speichern* (save) keeps a challenge to play it
+**Challenges.** *Race Mode → Challenge* (*Rennmodus → Herausforderung*) draws a short race: a
+stretch of a track, a driver and tuning values. *Daily* (*Täglich*) gives the same challenge to
+all players on one day, and your best run of the day becomes the phantom. *Save* (*Speichern*)
+keeps a challenge to play it
 again later. → [Challenges](docs/challenges.md)
 
 ![challenge page](screenshots/18-challenge-page.png)
@@ -167,28 +168,28 @@ again later. → [Challenges](docs/challenges.md)
 **Phantom karts.** The game races you against your own best time trial. When you beat it, your
 new run becomes the phantom. → [Phantom karts](docs/phantom-karts.md)
 
-**Stats and achievements.** *Bestzeiten → Statistik* shows your race time, distance, top speed,
-wins and medals. *Erfolge* lists 36 achievements, from simple goals to special moments in a race. When you
+**Stats and achievements.** *Highscore → Stats* (*Bestzeiten → Statistik*) shows your race
+time, distance, top speed, wins and medals. *Achievements* (*Erfolge*) lists 36 achievements, from simple goals to special moments in a race. When you
 earn one in a race, a line at the bottom left tells you. → [Stats and achievements](docs/stats.md)
 
 ![stats page](screenshots/21-stats.png)
 
 ### For convenience
 
-*60-FPS-Fahrphysik* (60 FPS physics): *Einstellungen → 60-FPS-Fahrphysik*. At high frame rates,
+*60 FPS driving physics*: *Settings → 60 FPS driving physics*. At high frame rates,
 the original game makes the kart slow and slippery. With the switch on, the kart drives at every
 frame rate as it does at 60 FPS. → [60 FPS physics switch](docs/60fps-physics.md)
 
-*Alles freigeschaltet* (everything unlocked): *Einstellungen → Alles freigeschaltet*. With the
+*Everything unlocked*: *Settings → Everything unlocked*. With the
 switch on, every class, championship and track is open.
-→ [Alles freigeschaltet](docs/engine-classes.md#alles-freigeschaltet)
+→ [Everything unlocked](docs/engine-classes.md#everything-unlocked)
 
-*V1.1-Daten* (V1.1 data): *Einstellungen → V1.1-Daten*. The zip has the track data of the
+*V1.1 data*: *Settings → V1.1 data*. The zip has the track data of the
 official V1.1 update. With the switch on, the game uses them after a restart. They change walls
 and objects on seven tracks. → [Good to know](docs/good-to-know.md#limits)
 
-*Nach Updates suchen* (check for updates): when the releases page has a newer version, the main
-menu shows the button *Update auf … verfügbar* (update available). It opens the releases page.
+*Check for updates*: when the releases page has a newer version, the main
+menu shows the button *Update to … available* (*Update auf … verfügbar*). It opens the releases page.
 The switch is on by default. → [Good to know](docs/good-to-know.md#limits)
 
 ![options menu](screenshots/06-options-60fps-physics.png)
@@ -206,12 +207,12 @@ that you typed. → [Good to know](docs/good-to-know.md)
 
 | Document | Content |
 | --- | --- |
-| [200 cc, 250 cc and unlocking](docs/engine-classes.md) | How to unlock every class, the switch *Alles freigeschaltet*, what 200 cc and 250 cc change |
-| [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Am Limit* and *Top speed* |
-| [Gegner](docs/opponents.md) | The computer karts in every class: *Tempo*, *Verbesserte Gegner*, karts that are stuck |
-| [Challenges](docs/challenges.md) | The page *Herausforderung*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
+| [200 cc, 250 cc and unlocking](docs/engine-classes.md) | How to unlock every class, the switch *Everything unlocked*, what 200 cc and 250 cc change |
+| [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
+| [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, *Improved opponents*, karts that are stuck |
+| [Challenges](docs/challenges.md) | The page *Challenge*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
 | [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |
-| [Stats and achievements](docs/stats.md) | The page *Statistik*: race time, distance, wins, medals; the 36 achievements in seven groups, from championships to power-ups, and the popup in the race |
+| [Stats and achievements](docs/stats.md) | The page *Stats*: race time, distance, wins, medals; the 36 achievements in seven groups, from championships to power-ups, and the popup in the race |
 | [60 FPS physics switch](docs/60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
 | [Race recorder](docs/recording.md) | The window that records your races as video with sound, and the data of every kart; how to report a problem with a recording |
 | [Good to know](docs/good-to-know.md) | Speed display, limits, the V1.1 data, things not tested, mhk2_manager, where to report problems |

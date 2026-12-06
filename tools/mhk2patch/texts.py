@@ -362,8 +362,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_OPP_VALUES_STD, "%s %s, %s %%d, %s %%d" % (t["opp_row"], t["std"], t["karts_row"], t["new_short"])),
         (TXT_CHAMP_OPP, t["opp"]),
         (TXT_CHAMP_OPP_VALUES, "<scale 0.6>%s</scale>"),
-        (TXT_PAUSE_OPP[0], "<scale 0.5>, %s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
-        (TXT_PAUSE_OPP[1], "<scale 0.6>, %s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
+        # on a line of its own: behind the top speed it ran off the page (#16 added the karts)
+        (TXT_PAUSE_OPP[0], "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
+        (TXT_PAUSE_OPP[1], "<scale 0.6><br>%s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
         (271, "<scale 0.6>%s</scale>" % t["empty"]),
         (TXT_PAUSE_PLAIN, "<scale 0.6>%s %%s, %s %%s</scale>" % (TXT_GROUP % (t["class"] + ":"),
                                                                     TXT_GROUP % (t["phys"] + ":"))),

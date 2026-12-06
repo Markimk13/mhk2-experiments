@@ -1,6 +1,6 @@
 r"""Opens the pause page in a race of the sandbox game and takes a screenshot (sandbox).
 
-usage: pause_look.py <out.png> [--cls 5] [--track 0] [--mode 0] [--exe path] [--tune v1,..,v9] [--phys60 on|off]
+usage: pause_look.py <out.png> [--cls 5] [--track 0] [--mode 0] [--exe path] [--tune v1,..,v9] [--phys60 on|off] [--improved N]
 
 Starts a time trial (mode 0) through the test build's command slot, then pauses it the way
 the race does on "Escape" (race state +148h, menu SetPage 0Ah / 0Bh) and prints the pause
@@ -63,12 +63,16 @@ def main():
     exe = opt("--exe", T.NEW_EXE)
     tune = opt("--tune", None)
     phys = opt("--phys60", None)
+    improved = opt("--improved", None)
     g = G.Game(exe)
     try:
         if tune:
             g.write(g.gp + TUNE_VALUES, struct.pack("<9i", *map(int, tune.split(","))))
             for off, magic in ((P.TUNE_MARK, P.TUNE_MAGIC), (P.VALUES8_MARK, P.VALUES8_MAGIC), (P.OPP_MARK, P.OPP_MAGIC)):
                 g.write(g.gp + off, struct.pack("<I", magic))     # else the game converts them as an old save
+        if improved is not None:
+            import classtest
+            classtest.set_improved(g, int(improved))
         if phys:
             g.write(g.gp + PHYS_FLAG + 1, b"60F" if phys == "on" else b"\0\0\0")
         g.start_time_trial(cls, track, mode)

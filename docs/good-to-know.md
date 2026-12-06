@@ -7,39 +7,39 @@ Short answers about the patch. The pages of the features have more.
 ## Limits
 
 - **Speed while racing.** In every class, the race shows the speed of your kart in km/h below
-  *Runde* (lap) and *Position*. In the two-player game, each player sees the speed of their own
+  *Lap* (*Runde*) and *Position*. In the two-player game, each player sees the speed of their own
   kart.
 
   ![speed in the race](../screenshots/16-race-speed.png)
 - **Laps after a jump over the start line.** The game counts a lap only when your kart drives
   through the start line. If your kart flies over it, that lap does not count. The next pass
   through the line counts one lap, with the time of both laps. So the jump costs you one lap.
-  Only the tuning class with a high *Übersetzung* (gearing) and a power-up is fast enough for
+  Only the tuning class with a high *Gearing* (*Übersetzung*) and a power-up is fast enough for
   this jump.
-- **Language.** The new menu texts are German. The English zip has them in English. The game's
-  own texts (*Weiter*, *Zurück*, the menu titles) stay German in both zips.
+- **Language.** The German zip has the new menu texts in German, the English zip in English.
+  Take the zip in the language of your game.
 - **Menu layout.** The options menu has one line for each setting. The names stand on the left,
-  the values on the right. Two headings group the lines: *Ton und Bild* (sound and graphics) and
-  *Spiel* (game). The tuning pages and *Gegner* use the same two columns. On the pause page, each
+  the values on the right. Two headings group the lines: *Sound and graphics* (*Ton und Bild*) and
+  *Game* (*Spiel*). The tuning pages and *Opponents* (*Gegner*) use the same two columns. On the pause page, each
   volume is one line, and the items are lower. This makes room for the class and the values.
 - **Files the game needs.** The patched game runs with three files: `MHK2-XXL.exe`,
   `data\MK2\text-20.csv` and `data\mhk2-00.dat`. The first two come from the zip, the third from
   your game. `data\mhk2-01.dat` is optional (see the next point).
 - **V1.1 data.** The zip has `data\mhk2-01.dat`, the track data of the official V1.1 update. It
   changes walls and placed objects on seven tracks. The game uses it only with the switch
-  *Einstellungen → V1.1-Daten* on. Restart the game after you change the switch. Until then, the
-  line says *(Neustart)* (restart). The default is *Aus* (off). The English game has the V1.1
-  track data in its `data\mhk2-00.dat` already. There the line says *An (Spieldaten)* (on, game
-  data) in grey, and you cannot switch it off.
+  *Settings → V1.1 data* (*Einstellungen → V1.1-Daten*) on. Restart the game after you change the switch. Until then, the
+  line says *(restart)* (*(Neustart)*). The default is *Off* (*Aus*). The English game has the V1.1
+  track data in its `data\mhk2-00.dat` already. There the line says *On (game data)*
+  (*An (Spieldaten)*) in grey, and you cannot switch it off.
 
   ![options menu](../screenshots/17-options-unlock.png)
 - **Update check.** At each start, the game asks GitHub for the number of the newest release.
   It sends nothing about you or your game. If the release is newer than your patch, the main
-  menu shows the button *Update auf … verfügbar* (update available). The button opens the
+  menu shows the button *Update to … available* (*Update auf … verfügbar*). The button opens the
   releases page in your browser. Without internet, the game shows no button.
-- **No update check.** Switch *Einstellungen → Nach Updates suchen* (check for updates) to
-  *Aus* (off). Then the game never asks GitHub. The default is *An* (on).
-- **V1.1 data and records.** With *V1.1-Daten* on, new phantom files start with `V1.1`. The
+- **No update check.** Switch *Settings → Check for updates* (*Nach Updates suchen*) to
+  *Off*. Then the game never asks GitHub. The default is *On* (*An*).
+- **V1.1 data and records.** With *V1.1 data* (*V1.1-Daten*) on, new phantom files start with `V1.1`. The
   medal times of the challenges come from races with the data of V1.0.
 - **Menu keys.** On a button, ← and → work like ↑ and ↓. On a line with ◀ ▶, they change the
   value. The pause page keeps ← and → for its volumes only. Hold an arrow key to move on: after
@@ -47,9 +47,9 @@ Short answers about the patch. The pages of the features have more.
 
 ## Not tested
 
-- Two-player games in the new classes, or with the switch *60-FPS-Fahrphysik* on.
+- Two-player games in the new classes, or with the switch *60 FPS driving physics* (*60-FPS-Fahrphysik*) on.
 - Full races with the V1.1 data. A test drove 8 seconds on each track in 250 cc.
-- Improved computer karts in 100 cc and 200 cc (see [Gegner](opponents.md)).
+- Improved computer karts in 100 cc and 200 cc (see [Opponents](opponents.md)).
 
 ## Other programs
 

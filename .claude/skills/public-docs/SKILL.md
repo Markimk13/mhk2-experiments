@@ -15,7 +15,7 @@ The repository is GitHub Markimk13/mhk2-experiments. Also read
 
 | Reader | Knows | Wants | Reads |
 | --- | --- | --- | --- |
-| **Player** | The game. No programming. English is often a second language, and the game is German. | Install the patch, find a setting, know what it does in the race. | `README.md`, the top part of each player page, `CHANGELOG.md` |
+| **Player** | The game. No programming. English is often a second language. Many play the German game, some the English one. | Install the patch, find a setting, know what it does in the race. | `README.md`, the top part of each player page, `CHANGELOG.md` |
 | **Curious player** | The same. Likes numbers. | Measured speeds, how a value was found, what earlier versions did. | The section `## Details` at the end of a player page |
 | **Developer** | Python, x86, hex editors, modding. | How the patch changes the exe, the save file layout, building, other exe versions. | The developer pages |
 
@@ -25,7 +25,7 @@ Then put it into that reader's place.
 ## Which text is whose
 
 **Player text** may contain:
-- menu paths with the German names (`*Hauptmenü → Einstellungen → 60-FPS-Fahrphysik*`),
+- menu paths with the English names (`*Main Menu → Settings → 60 FPS driving physics*`),
 - what a setting does in the race, its default, and when to use it,
 - simple numbers that a player sees in the game: km/h, %, seconds, places, points,
 - the commands that a player needs (`--unlock`, `--unlock-tuning`, `--physics60`,
@@ -58,12 +58,12 @@ Keep the file names. Release pages and issues link to them.
 | `CHANGELOG.md` | Player (+ developer part) | What changed in each version, see below |
 | `docs/README.md` | All | The index: the same two tables as in `README.md` |
 | `docs/engine-classes.md` | Player | 200 cc and 250 cc, how to unlock every class |
-| `docs/tuning-class.md` | Player | The tuning class: pages, values, presets, *Am Limit*, *Top speed* |
-| `docs/opponents.md` | Player | The page *Gegner* (since 1.10): *Tempo*, *Verbesserte Gegner*, how the computer karts drive in each class |
-| `docs/60fps-physics.md` | Player | The switch *60-FPS-Fahrphysik* |
+| `docs/tuning-class.md` | Player | The tuning class: pages, values, presets, *Pushing the limits*, *Top speed* |
+| `docs/opponents.md` | Player | The page *Opponents* (since 1.10): *Pace*, *Improved opponents*, how the computer karts drive in each class |
+| `docs/60fps-physics.md` | Player | The switch *60 FPS driving physics* |
 | `docs/phantom-karts.md` | Player | Own phantoms, the best run as phantom, the name |
-| `docs/challenges.md` | Player | The page *Herausforderung*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
-| `docs/stats.md` | Player | The page *Statistik*: race time, distance, wins, medals, the achievements and the popup in the race |
+| `docs/challenges.md` | Player | The page *Challenge*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
+| `docs/stats.md` | Player | The page *Stats*: race time, distance, wins, medals, the achievements and the popup in the race |
 | `docs/good-to-know.md` | Player | Short answers: limits, known problems, things not tested, mhk2_manager, where to report |
 | `docs/building.md` | Developer (first section: player) | First *Other versions of the exe* (player text: check your exe, try the zip, report it). Then building the exe, the patcher's options, the release zips |
 | `docs/how-it-works.md` | Developer | Everything from the list "Developer text", one section for each feature, in the same order as the player pages |
@@ -81,10 +81,10 @@ The sections in this order:
 1. `# <title>`: the name of the patch and the main features, one line.
 2. One paragraph: what the patch is, for which game version. Then a list of the main features,
    one line each, in player words, with the name in bold. Main features are really new things
-   to play: classes, the tuning class, *Gegner*, challenges, own phantoms, stats and
+   to play: classes, the tuning class, *Opponents*, challenges, own phantoms, stats and
    achievements. Then, less prominent, "It also has a few switches for convenience:" and a
-   list of the side features (name in italics, not bold): *60-FPS-Fahrphysik*,
-   *Alles freigeschaltet*, *V1.1-Daten*, *Nach Updates suchen*.
+   list of the side features (name in italics, not bold): *60 FPS driving physics*,
+   *Everything unlocked*, *V1.1 data*, *Check for updates*.
 3. `> **Kurz auf Deutsch:**`: a German summary of at most 10 lines: the features, how to
    install, the unlock command, the link to *Other versions of the exe*.
 4. `## Install`: numbered steps. Then the file table, the two zips (de / en), the version number
@@ -111,7 +111,7 @@ The sections in this order:
 3. A summary of 1 to 3 sentences: what the feature is and what the player gets from it.
 4. `## Where to find it`: the menu path, how to unlock it, a screenshot.
 5. `## How to use it` or `## The settings`: one subsection or one table row for each setting.
-   For each: the German name, an English explanation, the steps, the default, the effect in the
+   For each: the English name (German at the first use), an explanation, the steps, the default, the effect in the
    race. Tables: Setting, Values, Default, What it does.
 6. `## Good to know` (optional): limits, problems, tips. One bullet each.
 7. `## Details` (optional, always last): the text from the list "Details". Start it with one
@@ -175,7 +175,7 @@ paragraph when you change it.
 | --- | --- | --- | --- |
 | Short sentences: at most 20 words for steps, 25 for descriptions | Count the words. Player text: aim for 15. Details and developer pages: 25 at most too. | "The game only limits itself to 200 FPS and runs one physics step per frame whenever a frame is shorter than 1/60 s." | "The game runs at up to 200 FPS. It runs one physics step in each frame." |
 | One idea per sentence | No semicolons, no dashes that join two ideas, no "so" or "which" that start a second idea. | "200 cc is as fast as 150 cc with the siren, 250 cc as fast as one with the power can." | "200 cc is as fast as 150 cc with the siren. 250 cc is as fast as 150 cc with the power can." |
-| Active voice | Name who acts: you, the game, the patch, the computer karts. | "The class opens with a win of Meisterschaft 2." | "Win Meisterschaft 2 in 250 cc to unlock the class." |
+| Active voice | Name who acts: you, the game, the patch, the computer karts. | "The class opens with a win of Championship 2." | "Win Championship 2 in 250 cc to unlock the class." |
 | Imperative for instructions | Steps and commands start with the verb. | "To check yours, in PowerShell in the game folder:" | "Open PowerShell in the game folder. Run this command:" |
 | One word, one meaning | Use the term list below on every page. | *ghosts*, *phantoms*, *phantom karts* mixed | *phantom* everywhere |
 | Simple, common words | Write for a player with school English. | "lengthens the gearing", "parts", "settles" | "gives a higher top speed", "the karts separate", "stays at" |
@@ -187,13 +187,17 @@ paragraph when you change it.
 These rules for the docs come on top:
 
 - **"You" is the player.** "Press → to raise the value", not "The value is raised with →".
-- **German names in italics, with English at the first use on a page:** "*Gegner* (opponents)".
-  After that, use only the German name. Use the exact menu text from `text-20.csv`.
-- **Menu paths with →:** `*Hauptmenü → Einstellungen → 60-FPS-Fahrphysik*`.
+- **English names in italics, with the German name at the first use on a page:** "*Opponents*
+  (*Gegner*)". After that, use only the English name. The screenshots are English too
+  (user 2026-12-06). Use the exact menu text: the patch's English `text-20.csv` (`--lang en`)
+  and the English game's `text.csv` (`.claude/sandbox/text_en.csv`). Power-ups have no menu
+  text: write them as the patch's English texts do, "homing rocket (*Lenkrakete*)". Proper names
+  stay as they are (*10 Jahre Moorhuhn*).
+- **Menu paths with →:** `*Main Menu → Settings → 60 FPS driving physics*`.
 - **km/h for players, units/s only in Details.** 1 unit/s = 3.6 km/h.
 - **One term for each thing**, the same on all pages: *computer karts* (not AI, bots,
   opponents), *class* (not engine class or ccm, except in the title of `engine-classes.md`),
-  *phantom* (not ghost), *championship* or *Meisterschaft*, *preset* or *Vorlage*.
+  *phantom* (not ghost), *championship* (*Championship 2* for the menu entry), *preset*.
 - **Paragraphs of at most 5 lines.** Use a list or a table when a paragraph names more than 3
   things.
 - **Numbers with their meaning:** "100 % (no handicap, as in 250 cc)", not "100 %".
@@ -226,7 +230,7 @@ this skill.
    option.
 3. Every player page has the summary, *Where to find it* and the settings, in this order.
    `## Details` is the last section.
-4. Every German menu name has its English meaning at its first use on the page.
+4. Every menu name is the English menu text, with the German name at its first use on the page.
 5. The two tables in `README.md` and `docs/README.md` have the same rows.
 6. `CHANGELOG.md` has the section for the release, with player bullets and developer bullets
    apart. At a release: the *In short* line, the bullets sorted in its order, no two bullets

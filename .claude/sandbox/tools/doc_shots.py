@@ -127,7 +127,7 @@ def challenge_page(g, out, driver="Pumpkin", tries=40):
     for n in range(tries):
         F.press(g, P.CH_ITEM_RANDOM, wait=1.0)
         texts = [s for _, _, s in C.items(g)]
-        if any("Fahrer: %s," % driver in s for s in texts):
+        if any(("Fahrer: %s," % driver) in s or ("Driver: %s," % driver) in s for s in texts):
             break
     print("challenge page after %d draws:" % (n + 1), texts)
     g.shot(os.path.join(out, "18-challenge-page.png"))

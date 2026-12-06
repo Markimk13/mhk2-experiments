@@ -210,7 +210,7 @@ faster *Tempo* above 100 %, and settings pages in two columns.
 
 - **Computer karts:** *Tempo* above 100 % also raises their top speed, by 15 % at 200 %. In
   250 cc they reach about 250 km/h, you 220 km/h. ([#15](https://github.com/Markimk13/mhk2-experiments/issues/15))
-  → [Gegner](docs/opponents.md#tempo)
+  → [Gegner](docs/opponents.md#pace)
 - **Challenges:** the medals are harder. Gold needs 10 % less than the computer karts' time
   (was 5 %), silver their time (was 5 % more), bronze 12 % more (was 20 %).
   → [Challenges](docs/challenges.md#medals)
@@ -330,7 +330,7 @@ better driver, in every class. The switch *Alles freigeschaltet* opens everythin
   follows the line and speed of a player's time trials and steers around slow karts. ([#13](https://github.com/Markimk13/mhk2-experiments/issues/13))
 - **Computer karts:** a kart that makes no progress for 5 seconds goes back to the middle of the
   road. In 50 cc to 150 cc, this holds after you change a value on *Gegner*. ([#14](https://github.com/Markimk13/mhk2-experiments/issues/14))
-- **Unlocking:** the switch [*Alles freigeschaltet*](docs/engine-classes.md#alles-freigeschaltet)
+- **Unlocking:** the switch [*Alles freigeschaltet*](docs/engine-classes.md#everything-unlocked)
   opens every class, championship and track. Switch it off, and your own progress is back.
 - **Command:** `--lock` locks 200 cc, 250 cc and the tuning class again. Records, phantoms and
   tuning values stay.

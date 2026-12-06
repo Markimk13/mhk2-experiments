@@ -9,77 +9,76 @@ challenges to play them again later.
 
 ## Where to find it
 
-Open *Hauptmenü → Rennmodus → Herausforderung* (challenge). It is the third button under
-*Ein Spieler* (one player). You need nothing to unlock it.
+Open *Main Menu → Race Mode → Challenge* (*Hauptmenü → Rennmodus → Herausforderung*). It is the
+third button under *One Player* (*Ein Spieler*). You need nothing to unlock it.
 
 ![challenge page](../screenshots/18-challenge-page.png)
 
 ## How to use it
 
-1. Press *Zufall* (random) for a new challenge, or *Täglich* (daily) for the challenge of the day.
+1. Press *Random* (*Zufall*) for a new challenge, or *Daily* (*Täglich*) for the challenge of the day.
 2. Read the challenge on the page: the track, the length of the stretch, where it starts, your
    driver, the tuning values and the three medal times.
-3. Press *Weiter* (next) to start the race.
+3. Press *Next* (*Weiter*) to start the race.
 
-Press *Zufall* again to draw a new challenge. *Zurück* (back) leaves the page. Your own class,
+Press *Random* again to draw a new challenge. *Back* (*Zurück*) leaves the page. Your own class,
 track, driver and tuning values are back when you leave.
 
 | Button | What it does |
 | --- | --- |
-| *Zufall* | Draws a new random challenge. Every press gives another one. The page shows its seed. |
-| *Täglich* | Draws the challenge of the day. All players get the same one on the same day. It changes at midnight UTC (1:00 in Germany in winter, 2:00 in summer). The page shows its date. |
-| *Gespeicherte* (saved ones) | Opens the list of your saved challenges. See [Saved challenges](#saved-challenges). |
-| *Speichern* (save) | Saves the challenge on the page. After that, the button says *Gespeichert* (saved). |
-| *Weiter* | Starts the race. It works after a press of *Zufall* or *Täglich*. |
-| *Zurück* | Goes back to the page *Rennmodus*. |
+| *Random* | Draws a new random challenge. Every press gives another one. The page shows its seed. |
+| *Daily* | Draws the challenge of the day. All players get the same one on the same day. It changes at midnight UTC (1:00 in Germany in winter, 2:00 in summer). The page shows its date. |
+| *Saved list* (*Gespeicherte*) | Opens the list of your saved challenges. See [Saved challenges](#saved-challenges). |
+| *Save* (*Speichern*) | Saves the challenge on the page. After that, the button says *Saved* (*Gespeichert*). |
+| *Next* | Starts the race. It works after a press of *Random* or *Daily*. |
+| *Back* | Goes back to the page *Race Mode* (*Rennmodus*). |
 
 ## The race
 
 - **The stretch.** You start somewhere on the track, not on the start line. The stretch is
   1000 to 1600 m long, which is 30 % to 70 % of the track. At 200 to 250 km/h, it takes 15 to
   30 seconds.
-- **Metres to go.** The top left shows *Noch 340 m* (340 m to go) instead of the lap.
-- **Best time.** *Bestzeit* (best time) at the top right shows your best time of the challenge,
+- **Metres to go.** The top left shows *340 m to go* (*Noch 340 m*) instead of the lap.
+- **Best time.** *Best Time* (*Bestzeit*) at the top right shows your best time of the challenge,
   once you have one.
 - **The minimap.** It shows the stretch in magenta and the finish in white. The rest of the
   track is grey.
-- **The pause page.** It shows the challenge: *Tägliche Herausforderung* (daily challenge) with
-  the date and your best time of the day, or *Zufällige Herausforderung* (random challenge)
+- **The pause page.** It shows the challenge: *Daily challenge* (*Tägliche Herausforderung*) with
+  the date and your best time of the day, or *Random challenge* (*Zufällige Herausforderung*)
   with its seed. Below are the tuning values, the top speed, the track, the stretch, your
   driver and the medal times.
 - **The kart.** A challenge always uses the tuning class, with values that are hard but drivable.
-  The tuning page would call them *Am Limit* or *Hart am Limit*
+  The tuning page would call them *Pushing the limits* (*Am Limit*) or *Right at the limit* (*Hart am Limit*)
   ([Tuning class](tuning-class.md)). The kart is at least as fast as in 150 cc. The switch
-  *60-FPS-Fahrphysik* is on for the race.
+  *60 FPS driving physics* (*60-FPS-Fahrphysik*) is on for the race.
 - **The top speed.** The challenge page shows the top speed on a road with full grip. On snow,
   sand and ice, the kart is slower. A challenge never gives values that make the kart crawl on
   its track.
 - **The power can.** Every challenge race gives you one power can when the race starts. Fire it
-  with the power-up key, at the place where it gains the most time. *Rennen wiederholen* gives
+  with the power-up key, at the place where it gains the most time. *Repeat Race* (*Rennen wiederholen*) gives
   you a new one. The phantom of the day shows where your best run fired it.
-- **The finish.** The race ends after the stretch. The result page shows *Deine Zeit* (your
-  time) and the medal that you won. The line below shows your best time of the challenge, or
-  *Neue Bestzeit!* (new best time) in green. *Weiter* leads to the same lines with the buttons
-  *Rennen wiederholen* (repeat the race), *Speichern* (save) and *Hauptmenü* (main menu). No
-  highscore list follows. *Rennen wiederholen* starts the same stretch again. *Speichern* saves
+- **The finish.** The race ends after the stretch. The result page shows *Your time* (*Deine Zeit*) and the medal that you won. The line below shows your best time of the challenge, or
+  *New best time!* (*Neue Bestzeit!*) in green. *Next* leads to the same lines with the buttons
+  *Repeat Race*, *Save* and *Main Menu* (*Hauptmenü*). No
+  highscore list follows. *Repeat Race* starts the same stretch again. *Save* saves
   the challenge with your best time and its phantom.
 
 ![challenge race](../screenshots/19-challenge-race.png)
 
 ## Medals
 
-Every challenge has three times: *Gold*, *Silber* (silver) and *Bronze*. The challenge page and
+Every challenge has three times: *Gold*, *Silver* (*Silber*) and *Bronze*. The challenge page and
 the pause page show them. The result page shows the medal that your time won:
 
 | Your time | The result page shows |
 | --- | --- |
-| Gold time or faster | *Goldmedaille!* (gold medal) |
-| Silver time or faster | *Silbermedaille!* (silver medal) and the gold time |
-| Bronze time or faster | *Bronzemedaille!* (bronze medal) and the silver time |
-| Slower than bronze | *Keine Medaille* (no medal) and the bronze time |
+| Gold time or faster | *Gold medal!* (*Goldmedaille!*) |
+| Silver time or faster | *Silver medal!* (*Silbermedaille!*) and the gold time |
+| Bronze time or faster | *Bronze medal!* (*Bronzemedaille!*) and the silver time |
+| Slower than bronze | *No medal* (*Keine Medaille*) and the bronze time |
 
 At the finish line, the race shows the medal that you won, big and in its colour: *Gold!!!*,
-*Silber!!!* or *Bronze!!!*. Without a medal, it shows nothing.
+*Silver!!!* or *Bronze!!!*. Without a medal, it shows nothing.
 
 With a medal, your driver cheers at the finish. Without a medal, the game plays the sound of a
 lost race, and your driver does not cheer.
@@ -96,43 +95,43 @@ gold, you need a run that is 10 % faster.
 Every challenge has a best time and a phantom: your best run of that challenge. The next race
 of the same challenge shows the phantom, with the driver of the challenge.
 
-- **Täglich.** The page shows your best time of the day. The phantom file is
+- **Daily.** The page shows your best time of the day. The phantom file is
   `data\Phantom\daily-<day>.mhk2`. A new day starts without a time and without a phantom.
-- **Zufall.** The game keeps your best time and phantom until you draw the next challenge. Press
-  *Speichern* to keep them. The phantom file is `data\Phantom\chal-current.mhk2`, and
+- **Random.** The game keeps your best time and phantom until you draw the next challenge. Press
+  *Save* to keep them. The phantom file is `data\Phantom\chal-current.mhk2`, and
   `data\Phantom\chal-<seed>.mhk2` after you save the challenge.
 - **Normal records.** A challenge never changes your records, your highscore lists or the
   phantoms of your time trials.
 
 ## Saved challenges
 
-Press *Speichern* (save) on the challenge page, or on the result page after a race. The game
+Press *Save* on the challenge page, or on the result page after a race. The game
 saves the challenge with your best time and its phantom. There is no limit to the number of
 saved challenges.
 
 ![saved challenges](../screenshots/20-challenge-saved.png)
 
-Press *Gespeicherte* (saved ones) on the challenge page to see them. The newest is at the top.
+Press *Saved list* on the challenge page to see them. The newest is at the top.
 
 1. Press ↑ and ↓ to choose a challenge. The list scrolls when you go past its first or last row.
 2. Read the challenge below the list: its values, medal times and your best time.
-3. Press Enter. The selection moves to *Spielen* (play), and the challenge stays chosen.
-4. Press Enter again to start the race, or → for *Löschen* (delete).
+3. Press Enter. The selection moves to *Play* (*Spielen*), and the challenge stays chosen.
+4. Press Enter again to start the race, or → for *Delete* (*Löschen*).
 
 Each row shows the track, the length of the stretch, where it starts and the top speed. A daily
-challenge has its date in front, for example *28.11.*. Your best time stands to the right of
+challenge has its date in front, for example *28/11* (German: *28.11.*). Your best time stands to the right of
 the row, in the colour of its medal: gold, silver or bronze.
 
 | Button | What it does |
 | --- | --- |
-| *Spielen* | Starts the race of the chosen challenge. |
-| *Löschen* (delete) | Deletes the chosen challenge and the phantom of a random one. The game asks first: press *Ja, löschen* (yes, delete) or *Abbrechen* (cancel). |
-| *Seed eingeben* (enter seed) | Type the seed of a random challenge, then press *Weiter*. The challenge page shows that challenge. A seed is a number from 0 to 4294967295. For any other number, the page says so in orange above the field and keeps your digits. |
-| *Zurück* | Goes back to the challenge page, with the chosen challenge on it. |
+| *Play* | Starts the race of the chosen challenge. |
+| *Delete* | Deletes the chosen challenge and the phantom of a random one. The game asks first: press *Yes, delete* (*Ja, löschen*) or *Cancel* (*Abbrechen*). |
+| *Enter seed* (*Seed eingeben*) | Type the seed of a random challenge, then press *Next*. The challenge page shows that challenge. A seed is a number from 0 to 4294967295. For any other number, the page says so in orange above the field and keeps your digits. |
+| *Back* | Goes back to the challenge page, with the chosen challenge on it. |
 
 **Challenges with friends.** The challenge page shows the seed of a random challenge, for
-example *Seed 532718*. Give this number to a friend. Your friend presses *Gespeicherte → Seed
-eingeben* and types it. Then you both drive the same challenge.
+example *seed 532718*. Give this number to a friend. Your friend presses *Saved list → Enter
+seed* and types it. Then you both drive the same challenge.
 
 A seed gives the same challenge in every later version of the patch. The field takes only
 digits.
@@ -153,7 +152,7 @@ digits.
 
 This section is for players who want the numbers.
 
-The patch measured the computer karts with the better driver of *Verbesserte Gegner*. It ran one
+The patch measured the computer karts with the better driver of *Improved opponents* (*Verbesserte Gegner*). It ran one
 race for each of the 64 sets of tuning values on each of the 8 tracks, 512 races in all. From
 these races, it knows:
 

@@ -71,7 +71,8 @@ CH_MEDAL_SETS = {"g": (999.0, 999.0, 999.0), "s": (0.01, 999.0, 999.0), "b": (0.
 
 def ch_race(g, out, medal):
     """A short challenge (Moorhuhn X from its start line, 0.006 of the path), full throttle, with
-    medal times that give the medal g / s / b or none (n); pictures of the HUD after the finish."""
+    medal times that give the medal g / s / b or none (n); pictures of the HUD after the finish
+    and of the result overlay."""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))), "tools"))
     import patch_200cc as P
     g.write(P.CH_DATA, struct.pack("<I2f4f", 1, 0.0, 0.006, 0, 0, 0, 0))
@@ -89,6 +90,17 @@ def ch_race(g, out, medal):
     for k, t in enumerate(HUD_SHOTS):
         time.sleep(t - (HUD_SHOTS[k - 1] if k else 0.0))
         g.shot(os.path.join(out, "ch_%s_hud%.1f.png" % (medal, t)))
+    for _ in range(80):                        # then the result overlay (screenshots/24-race-line.png)
+        try:
+            if g.overlay_state() == 0x0E:
+                break
+        except Exception:
+            pass
+        time.sleep(0.25)
+    time.sleep(1.5)
+    for t in F.overlay_texts(g):
+        print("   ", re.sub(r"<[^>]*>", "", t).replace("\n", " | "))
+    g.shot(os.path.join(out, "ch_%s.png" % medal))
 
 
 def main():

@@ -7,7 +7,7 @@ out of corners. A third new class, *Tuning*, has [its own page](tuning-class.md)
 
 ## Where to find it
 
-The menu *Leistungsklasse wählen* (choose class) has six rows:
+The menu *Select Power Class* (*Leistungsklasse wählen*) has six rows:
 
 - 50 cc, 100 cc and 150 cc, as in the original game.
 - 200 cc and 250 cc. They are grey while they are locked.
@@ -20,41 +20,41 @@ The menu starts on the class that you chose last. If that class is locked again,
 
 ## Unlocking every class
 
-Each class opens when you win Meisterschaft 2 (championship 2) in the class before it:
+Each class opens when you win *Championship 2* (*Meisterschaft 2*) in the class before it:
 
-1. Win Meisterschaft 2 in 150 cc. This opens 200 cc.
-2. Win Meisterschaft 2 in 200 cc. This opens 250 cc.
-3. Win Meisterschaft 2 in 250 cc. This opens the tuning class. The game shows
-   *Du hast die Tuning-Klasse und 5 versteckte Erfolge freigeschaltet!* (you unlocked the
-   tuning class and 5 hidden achievements). Until then, *Bestzeiten* (records) leaves out the
-   lists of the tuning class, and the page *Erfolge* shows its achievements as *?*.
+1. Win *Championship 2* in 150 cc. This opens 200 cc.
+2. Win *Championship 2* in 200 cc. This opens 250 cc.
+3. Win *Championship 2* in 250 cc. This opens the tuning class. The game shows
+   *You have unlocked the tuning class and 5 hidden achievements!* Until then, *Highscore*
+   (*Bestzeiten*) leaves out the lists of the tuning class. The page *Achievements* (*Erfolge*)
+   shows its achievements as *?*.
 
 ![tuning class unlocked](../screenshots/14-unlock-tuning.png)
 
-In 200 cc and 250 cc, Meisterschaft 2 and tracks 5 to 8 open when you win Meisterschaft 1. This
+In 200 cc and 250 cc, *Championship 2* and tracks 5 to 8 open when you win *Championship 1*. This
 is the same as in the other classes. The tuning class has all 8 tracks and both championships
 from the start.
 
-### Alles freigeschaltet
+### Everything unlocked
 
-*Alles freigeschaltet* (everything unlocked) is a switch in the options menu. It opens
+*Everything unlocked* (*Alles freigeschaltet*) is a switch in the settings. It opens
 everything at once:
 
-1. Open *Hauptmenü → Einstellungen* (settings).
-2. Select *Alles freigeschaltet*. The English texts call it *Everything unlocked*.
-3. Press ← or →, or click an arrow, to set it to *An* (on).
+1. Open *Main Menu → Settings* (*Hauptmenü → Einstellungen*).
+2. Select *Everything unlocked*.
+3. Press ← or →, or click an arrow, to set it to *On* (*An*).
 
 ![options menu with the switch on](../screenshots/17-options-unlock.png)
 
 While the switch is on:
 
 - The class menu shows all six classes, also Tuning.
-- Every class has Meisterschaft 2 and tracks 5 to 8.
-- The championship page has the button *Gegner* (see [Gegner](opponents.md)).
+- Every class has *Championship 2* and tracks 5 to 8.
+- The championship page has the button *Opponents* (*Gegner*, see [Opponents](opponents.md)).
 
-The switch does not change your progress. Set it to *Aus* (off), and the classes and tracks that
+The switch does not change your progress. Set it to *Off* (*Aus*), and the classes and tracks that
 you did not win are locked again. A championship that you win while the switch is on counts as
-usual. It unlocks the next class or Meisterschaft 2 for the time after you switch it off.
+usual. It unlocks the next class or *Championship 2* for the time after you switch it off.
 
 The commands `--unlock` and `--unlock-tuning` also open the classes. They write the progress
 into `settings.dat`, so the switch cannot undo them. `--lock` locks the new classes again. See
@@ -70,7 +70,8 @@ into `settings.dat`, so the switch cannot undo them. `--lock` locks the new clas
 
 - **Power-ups** add to the class. The siren in 250 cc pulls 5 times as hard as a 150 cc kart
   without a power-up.
-- **Thrown power-ups** are faster. The *Lenkrakete*, the *Wurfloch* and the *Glibberkugel* get
+- **Thrown power-ups** are faster. The homing rocket (*Lenkrakete*), the hole (*Wurfloch*) and
+  the slime ball (*Glibberkugel*) get
   faster by the same factor as the top speed of the kart: 1.14 times in 200 cc, 1.22 times in
   250 cc.
 - **Lifting the throttle** slows the kart down faster than in 150 cc.
@@ -79,7 +80,7 @@ into `settings.dat`, so the switch cannot undo them. `--lock` locks the new clas
 - **Records:** time trial and championship highscores, phantoms and the unlock messages work
   in both classes.
 - **Sound:** both classes use the engine sound of 150 cc.
-- **Computer karts:** you can change their pace on the page [Gegner](opponents.md).
+- **Computer karts:** you can change their pace on the page [Opponents](opponents.md).
 
 ## Details
 

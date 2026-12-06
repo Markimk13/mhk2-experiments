@@ -41,15 +41,15 @@ py tools\patch_200cc.py --player-name "Name" settings.dat
   because they have no checksum of the manager. The manager and the patched game together are
   not tested.
 - **The original game** on the same PC still does not load these files.
-- **Online buttons.** *Phantom Kart übertragen* (transfer phantom kart) after a time trial and
-  *Lade Phantom Kart* (load phantom kart) in *Bestzeiten* are grey. They needed the game's online
+- **Online buttons.** *Transfer Phantom Kart* (*Phantom Kart übertragen*) after a time trial and
+  *Load Phantom Kart* (*Lade Phantom Kart*) in *Highscore* (*Bestzeiten*) are grey. They needed the game's online
   server, which no longer exists. To share a phantom, copy its file from `data\Phantom`.
 - **The name** changes only when the game asks for it, or with `--player-name`. The game asks
   when a time trial gets into the top five.
 - **File names** of the new classes: `phantom-4-NN.mhk2` (200 cc), `phantom-5-NN.mhk2`
   (250 cc) and `phantom-6-NN.mhk2` (Tuning). NN is the track, 01 to 08. Until the first run,
   the highscore list shows a placeholder phantom with 10:39:99.
-- **Presets of the tuning class.** The presets from *Rakete* to *Maximale Energie* each have their own
+- **Presets of the tuning class.** The presets from *Rocket* (*Rakete*) to *Maximum Energy* (*Maximale Energie*) each have their own
   phantoms, as they have their own highscore lists: `phantom-6-rakete-NN.mhk2`, `formel1`,
   `rallye`, `glatteis`, `bremsversagen`, `schwergewicht`, `federgewicht`, `federleicht`,
   `300cc`, `schnecke`, `wahnsinn`, `mondfahrt`, `mondrakete`, `jupiter` and `maxenergie`. A time trial uses
@@ -58,7 +58,7 @@ py tools\patch_200cc.py --player-name "Name" settings.dat
 - **mhk2_manager and the presets.** The manager knows only the class of a phantom. With its
   option for best times, it can copy a faster run of a preset into `phantom-6-NN.mhk2` too.
 - **Version.** New phantom files start with `V1.1` when the game uses the data of the V1.1
-  update (the switch *Einstellungen → V1.1-Daten*, see [Good to know](good-to-know.md#limits)).
+  update (the switch *Settings → V1.1 data*, German *Einstellungen → V1.1-Daten*, see [Good to know](good-to-know.md#limits)).
   Otherwise they start with `V1.0`. The original game always writes `V1.0`.
 
 How the patch does it: [How it works](how-it-works.md#phantom-karts).

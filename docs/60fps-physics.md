@@ -3,25 +3,25 @@
 # 60 FPS physics switch
 
 At high frame rates, the original game makes the kart slower and slippery, and it hops at
-random. The switch *60-FPS-Fahrphysik* (60 FPS driving physics) makes the kart drive at every
+random. The switch *60 FPS driving physics* (*60-FPS-Fahrphysik*) makes the kart drive at every
 frame rate as it does at 60 FPS.
 
 ## Where to find it
 
-1. Open *Hauptmenü → Einstellungen* (main menu → settings).
-2. Select *60-FPS-Fahrphysik*.
-3. Press Enter, ← or →, or click an arrow, to set it to *An* (on) or *Aus* (off).
+1. Open *Main Menu → Settings* (*Hauptmenü → Einstellungen*).
+2. Select *60 FPS driving physics*.
+3. Press Enter, ← or →, or click an arrow, to set it to *On* (*An*) or *Off* (*Aus*).
 
 ![options menu](../screenshots/06-options-60fps-physics.png)
 
-The game saves the switch in `settings.dat` with its other settings. The default is *Aus*.
+The game saves the switch in `settings.dat` with its other settings. The default is *Off*.
 
 ## The settings
 
 | Setting | What it does |
 | --- | --- |
-| *Aus* (off) | The original game. At high frame rates, the kart drives worse. |
-| *An* (on) | The kart drives at every frame rate as it does at 60 FPS |
+| *Off* | The original game. At high frame rates, the kart drives worse. |
+| *On* | The kart drives at every frame rate as it does at 60 FPS |
 
 **When to switch it on.** Switch it on when your game runs faster than about 100 FPS. The game
 runs at up to 200 FPS. At 60 FPS, the switch changes nothing.
@@ -47,9 +47,9 @@ py tools\patch_200cc.py --physics60 on settings.dat
   and a wheel in the air slows its turning by 0.5 % in each frame.
 - **Tuning class:** switch it on at high frame rates. Much downforce makes the problem stronger.
 - **Use the switch, not a 60 FPS limit.** A frame limiter (for example RivaTuner) can hold the
-  game at 60 FPS. Then strong tuning values like the preset *Formel 1* cause crash sounds in
-  almost every curve. The driver shakes, and the stats count more *Unfälle* (crashes). Let the
-  game run at up to 200 FPS and switch *60-FPS-Fahrphysik* on instead.
+  game at 60 FPS. Then strong tuning values like the preset *Formula 1* (*Formel 1*) cause crash sounds in
+  almost every curve. The driver shakes, and the stats count more *Crashes* (*Unfälle*). Let the
+  game run at up to 200 FPS and switch *60 FPS driving physics* on instead.
 - **Top speed on the pause page.** With the switch off, the pause page shows the top speed at
   200 FPS. That is about 0.77 of the top speed with the switch on. At lower frame rates, the kart
   is faster than this number. At 60 FPS, it is as fast as with the switch on.
@@ -65,7 +65,7 @@ kart touches the road from about 60 % of the top speed.
 
 Tests in the patched game: 150 cc time trial, first track, the same scripted inputs, game units.
 
-| | 60 FPS | 200 FPS, *Aus* | 200 FPS, *An* |
+| | 60 FPS | 200 FPS, *Off* | 200 FPS, *On* |
 | --- | --- | --- | --- |
 | Height of the kart on the grid | 3.450 | 3.416 | 3.449 |
 | Speed 2.5 s after a standing start | 37.5 | 32.8 | 37.8 |
