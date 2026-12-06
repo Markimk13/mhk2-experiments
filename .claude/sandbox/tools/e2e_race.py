@@ -20,7 +20,8 @@ because the slot is filled.
 Checks per race: the game lives, every human kart finishes (lap counter 3), the result pages
 lead back to the menu, no text shows **TEXT*NOT*FOUND*** or an unfilled %d / %s, the stats
 (races, distance, time) grow and never go down, nothing new in log.txt looks like an error.
-MHK2_SWITCHES (ghosttest.apply_switches) sets switches. Pictures of every result page in <out>.
+MHK2_SWITCHES (ghosttest.apply_switches) sets switches. E2E_PLANNERS=885F00 (hex) for a build
+with --karts, whose planners are at the address patch_200cc.py prints (km_planners). Pictures of every result page in <out>.
 """
 import argparse
 import os
@@ -83,7 +84,8 @@ def take_over(g, idx):
     st = g.race_state()
     if g.u32(st) != RACE_VT:
         raise RuntimeError("race state not found (vtable %08X)" % g.u32(st))
-    slot = st + 0xE8 + 4 * idx
+    pl = os.environ.get("E2E_PLANNERS")       # builds with --karts move the planners (km_planners)
+    slot = (int(pl, 16) if pl else st + 0xE8) + 4 * idx
     if g.u32(slot):
         return False
     car = g.u32(g.u32(g.u32(CARS) + 0x10) + 4 * idx)

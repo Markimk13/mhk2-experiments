@@ -8,8 +8,9 @@ from .consts import *
 from .geo_driver import GEO_HOOK, GEO_HOOK_ORIG, GEO_LINE_HOOK, GEO_LINE_ORIG
 
 
-def site_patches(labels):
-    """(va, original bytes, new bytes, description) for everything outside the new section."""
+def site_patches(labels, karts=KARTS_STOCK):
+    """(va, original bytes, new bytes, description) for everything outside the new section.
+    `karts`: test builds with more karts in a race (--karts)."""
     L = labels
     P = []
 
@@ -238,4 +239,43 @@ def site_patches(labels):
     retarget(0x00420B70, STR_ASSIGN, "phantom_row_name", "highscore lists: name of the phantom's driver")
     retarget(0x0046F857, SETTINGS_LOAD, "version_detect", "startup: new phantoms say V1.1 with the V1.1 data")
     jump(V11_MOUNT_HOOK, "8D 4C 24 28 8B D8", "v11_mount", "startup: mount mhk2-01.dat only with the switch 'V1.1-Daten'")
+    if karts != KARTS_STOCK:
+        more_karts_sites(L, P, karts, rel)
     return P
+
+
+def more_karts_sites(L, P, karts, rel):
+    """More karts in a race (test builds, --karts; payload/karts.py)."""
+    def call(va, orig_hex, label, what):
+        orig = bytes.fromhex(orig_hex)
+        P.append((va, orig, rel(0xE8, va, L[label]) + b"\x90" * (len(orig) - 5), what))
+
+    P.append((0x00409443, bytes.fromhex("BE 07 00 00 00"), b"\xBE" + struct.pack("<I", karts),
+              "race start: the number of karts with computer karts"))
+    call(0x00409833, "E8 58 9F FF FF 8B 44 B8 58", "kart_char", "race start: a copy drives its slot's character")
+    call(0x0043A488, "8B 91 04 03 00 00", "kart_strength", "computer kart: a copy has its slot's strength")
+    call(0x0043A5A6, "8B 91 04 03 00 00", "kart_strength", "computer kart: a copy has its slot's strength (throttle)")
+    call(0x00431F89, "8B BE 04 03 00 00 E8 3C F9 FC FF C6 44 38 48 00", "kart_flag",
+         "car update: the players' byte per kart only for kart numbers 0..6")
+    call(0x0040650D, "8B 4C 24 10 8B 34 08", "kart_grid", "championship grid: the copies behind the game's 7")
+    # kart sheet: call kart_sheet; test eax,eax; jle 0x42FFC7; nop
+    P.append((0x0042FF65, bytes.fromhex("8B 86 04 03 00 00 3B C5 7E 58"),
+              rel(0xE8, 0x0042FF65, L["kart_sheet"]) + bytes.fromhex("85 C0 7E 59 90"),
+              "car load: a copy has its slot's kart sheet"))
+    # GameMK2's planners [7] at +E8h -> km_planners (a section of its own)
+    call(0x0040977A, "89 84 BE E8 00 00 00", "pl_set_edi_eax", "race start: planner of a computer kart")
+    call(0x0040979D, "8B 94 B9 E8 00 00 00", "pl_get_edi_edx", "race start: planner of a computer kart")
+    call(0x00409815, "8B 8C 88 E8 00 00 00", "pl_get_ecx_ecx", "race start: planner of a computer kart")
+    call(0x00406C9F, "8B 84 9F E8 00 00 00", "pl_get_ebx_eax", "finish: planner of the player's kart")
+    call(0x00406CE7, "89 84 9F E8 00 00 00", "pl_set_ebx_eax", "finish: planner of the player's kart")
+    call(0x00406D05, "8B 8C 9F E8 00 00 00", "pl_get_ebx_ecx", "finish: planner of the player's kart")
+    call(0x00406D3C, "8B 8C 9F E8 00 00 00", "pl_get_ebx_ecx", "finish: planner of the player's kart")
+    call(0x00406F8C, "8D 9F E8 00 00 00", "pl_base_ebx", "race update: the planners")
+    P.append((0x00406FB6, bytes.fromhex("83 FE 07"), bytes([0x83, 0xFE, KARTS_MAX]), "race update: all planners"))
+    call(0x0040399E, "8D BE E8 00 00 00", "pl_base_edi", "race exit: the planners")
+    P.append((0x004039A4, bytes.fromhex("BD 07 00 00 00"), b"\xBD" + struct.pack("<I", KARTS_MAX),
+              "race exit: all planners"))
+    call(0x004092EA, " ".join("89 8D %s" % _le(0xE8 + 4 * k) for k in range(7)), "pl_clear",
+         "race start: no planners yet")
+    P.append((0x0040760B, bytes.fromhex("33 F6 8D 59 74"), rel(0xE9, 0x0040760B, L["kart_ranks"]),
+              "championship end: the ranks of the game's 7 slots"))

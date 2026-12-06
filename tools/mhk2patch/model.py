@@ -223,3 +223,13 @@ def top_kmh_pause(values, char=0, phys60=True):
     """The top speed on the pause page: with the switch off, TOP_OFF_PCT percent (top_text_pause)."""
     kmh = top_kmh(values, char)
     return kmh if phys60 else (kmh * TOP_OFF_PCT + 50) // 100
+
+
+def kart_slot(kart, humans):
+    """The slot of the game (0..6) a kart number drives as (issue #16, test builds with more than
+    7 karts): kart numbers 0..6 are the game's own slots; above, the computer karts' slots repeat
+    in their order, so with one player karts 7..12 are copies of slots 1..6."""
+    if kart < 7:
+        return kart
+    humans = humans if humans in (1, 2) else 1
+    return humans + (kart - humans) % (7 - humans)

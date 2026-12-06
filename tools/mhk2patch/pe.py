@@ -47,7 +47,7 @@ class PE:
             off += block
         return out
 
-    def add_section(self, name, rva, raw_off, size, characteristics, content):
+    def add_section(self, name, rva, raw_off, size, characteristics, content, size_field=4):
         hdr = self.sectab + 40 * self.nsec
         assert not any(self.data[hdr:hdr + 40]), "no room for another section header"
         assert hdr + 40 <= struct.unpack_from("<I", self.data, self.opt + 60)[0]  # SizeOfHeaders
@@ -58,8 +58,8 @@ class PE:
         self.nsec += 1
         struct.pack_into("<H", self.data, self.pe + 6, self.nsec)
         struct.pack_into("<I", self.data, self.opt + 56, rva + size)              # SizeOfImage
-        code = struct.unpack_from("<I", self.data, self.opt + 4)[0]
-        struct.pack_into("<I", self.data, self.opt + 4, code + size)              # SizeOfCode
+        old = struct.unpack_from("<I", self.data, self.opt + size_field)[0]
+        struct.pack_into("<I", self.data, self.opt + size_field, old + size)      # SizeOfCode / ...InitializedData
         self.data += content.ljust(size, b"\0")
 
 
@@ -71,7 +71,7 @@ def read_file(path):
         raise SystemExit("cannot read %s: %s" % (path, e.strerror or e))
 
 
-def patch_exe(src, factors, pulls, version=None, hsv_all=HSV_ALL):
+def patch_exe(src, factors, pulls, version=None, hsv_all=HSV_ALL, karts=KARTS_STOCK):
     data = read_file(src)
     digest = hashlib.sha256(data).hexdigest()
     if len(data) != ORIGINAL_SIZE or not digest.startswith(ORIGINAL_SHA256):
@@ -84,8 +84,8 @@ def patch_exe(src, factors, pulls, version=None, hsv_all=HSV_ALL):
                          % (src, len(data), digest, ORIGINAL_SIZE, ORIGINAL_SHA256))
     pe = PE(data)
     base = IMAGE_BASE + SECTION_RVA
-    code, listing, labels = build_payload(base, factors, pulls, version=version, hsv_all=hsv_all)
-    patches = site_patches(labels)
+    code, listing, labels = build_payload(base, factors, pulls, version=version, hsv_all=hsv_all, karts=karts)
+    patches = site_patches(labels, karts)
     relocs = pe.relocated_addresses()
     for va, orig, new, what in patches:
         # the new bytes hold no absolute addresses, so they must not sit on a relocation
@@ -98,5 +98,12 @@ def patch_exe(src, factors, pulls, version=None, hsv_all=HSV_ALL):
         assert len(new) == len(orig)
         pe.data[off:off + len(new)] = new
     # code | execute | read
-    pe.add_section(SECTION_NAME, SECTION_RVA, SECTION_RAW, section_size(len(code)), 0x60000020, code)
+    size = section_size(len(code))
+    pe.add_section(SECTION_NAME, SECTION_RVA, SECTION_RAW, size, 0x60000020, code)
+    if karts != KARTS_STOCK:
+        # initialized data | read | write: the planners of --karts builds (labels km_*)
+        assert labels["km_planners"] == base + size
+        pe.add_section(KART_SECTION, SECTION_RVA + size, SECTION_RAW + size, KART_SECTION_SIZE,
+                       0xC0000040, bytes(KART_SECTION_SIZE), size_field=8)
+    patch_exe.labels = labels    # for the command line's report (--karts)
     return bytes(pe.data), listing, patches

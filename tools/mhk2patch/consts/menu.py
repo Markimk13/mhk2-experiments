@@ -140,3 +140,29 @@ IMP_INTERNETCONNECT = 0x005955B0
 MENU_ITEM_SIZE = 0x54
 
 TXT_GROUP = "<color 255 170 0 255>%s</color>"     # "Kart:" / "Welt:" / "Gegner:" in the values text
+
+# More karts in a race (issue #16, test builds only: patch_200cc.py --karts N). The game has room
+# for 7 karts (arrays of 7 in GameParameters and GameMK2, see .claude/notes/mhk2-more-opponents.md).
+# A kart number of 7 and up drives as a copy of a slot of the game: kart_slot() in model.py.
+KARTS_STOCK = 7
+KARTS_MAX = 50                      # the physics world's pool of 50 vehicles (RwPhysics::Init, 0x468EA0);
+                                    # user, 2026-12-06: 50 is enough, no bigger pool
+# GameMK2's planners [7] at +E8h move to the planner array of KARTS_MAX. The array and the fields
+# below live in a writable section of their own behind the code (KART_SECTION, only in --karts
+# builds); the code reaches them by the labels "km_planners", "km_humans", "km_veh", "km_veh_n".
+KART_SECTION = b".mod200d"
+KART_SECTION_SIZE = 0x1000
+KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
+            ("km_humans", 4),             # the race's human players (GameMK2+3Ch), set at the race start
+            ("km_veh", 4),                # test aid: the crash logger is installed (1)
+            ("km_veh_n", 4))              # ... and how many exceptions it wrote to log.txt
+assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
+LOG_PRINTF = 0x0044B2B0             # cdecl printf into log.txt
+KART_VEH_MAX = 6
+GAMEMK2_HUMANS = 0x3C
+GP_SLOT_CHAR = 0x58                 # GameParameters: the character of each of the 7 slots
+GP_RANK_KART = 0x1A8                # GameParameters: the kart of each of the 7 ranks at the race end
+CAR_KART_NUMBER = 0x304
+RACE_KART_AT_RANK = 0x00437A80      # thiscall (rank): the kart number at this rank
+RACE_END_RANKS_BACK = 0x0040765E    # behind the game's loop over the 7 ranks
+PLAYER_FLAGS_GET = 0x004018D0       # the object of the human players' input; +48h one byte per kart
