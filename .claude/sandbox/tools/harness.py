@@ -136,16 +136,23 @@ def write_png(path, w, h, rgb):
 
 
 def capture(hwnd):
+    """(w, h, BGRA bytes) of the window's own surface, also while another window covers it.
+
+    A copy from the window's DC, not from the screen: a screen copy at the window's place gets
+    whatever lies on top (the user's window, the desktop). The game is not DPI aware, so its
+    picture only fills the unscaled top left part of the surface; that part is returned."""
     rc = wt.RECT()
     user32.GetClientRect(hwnd, ctypes.byref(rc))
-    w, h = rc.right, rc.bottom
-    pt = wt.POINT(0, 0)
-    user32.ClientToScreen(hwnd, ctypes.byref(pt))
-    sdc = user32.GetDC(None)
+    try:
+        scale = user32.GetDpiForSystem() / max(user32.GetDpiForWindow(hwnd), 1)
+    except Exception:
+        scale = 1.0
+    w, h = int(round(rc.right / scale)), int(round(rc.bottom / scale))
+    sdc = user32.GetDC(hwnd)
     mdc = gdi32.CreateCompatibleDC(sdc)
     bmp = gdi32.CreateCompatibleBitmap(sdc, w, h)
     old = gdi32.SelectObject(mdc, bmp)
-    gdi32.BitBlt(mdc, 0, 0, w, h, sdc, pt.x, pt.y, 0x00CC0020 | 0x40000000)  # SRCCOPY | CAPTUREBLT
+    gdi32.BitBlt(mdc, 0, 0, w, h, sdc, 0, 0, 0x00CC0020)  # SRCCOPY
     gdi32.SelectObject(mdc, old)
 
     class BITMAPINFOHEADER(ctypes.Structure):
@@ -158,7 +165,7 @@ def capture(hwnd):
     gdi32.GetDIBits(mdc, bmp, 0, h, buf, ctypes.byref(bi), 0)
     gdi32.DeleteObject(bmp)
     gdi32.DeleteDC(mdc)
-    user32.ReleaseDC(None, sdc)
+    user32.ReleaseDC(hwnd, sdc)
     return w, h, buf.raw
 
 
