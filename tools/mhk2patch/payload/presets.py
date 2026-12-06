@@ -107,6 +107,15 @@ def emit_own_presets(a):
     a.raw("C7 80 %s %s" % (_le(NEW_MARK), _le(NEW_MAGIC)),
           "mov         dword ptr [eax+%08Xh],%s" % (NEW_MARK, _imm(NEW_MAGIC)))
     a.label("new_row_done")
+    # Up to 1.13 "Gegner" had two rows: the third ("Karts", issue #16) gets its default
+    a.raw("81 B8 %s %s" % (_le(KARTS_MARK), _le(KARTS_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (KARTS_MARK, _imm(KARTS_MAGIC)))
+    a.jcc_short("je", "karts_row_done")
+    a.raw("C7 80 %s %s" % (_le(KARTS_VALUE), _le(KARTS_ROW[3])),
+          "mov         dword ptr [eax+%08Xh],%s" % (KARTS_VALUE, _imm(KARTS_ROW[3])))
+    a.raw("C7 80 %s %s" % (_le(KARTS_MARK), _le(KARTS_MAGIC)),
+          "mov         dword ptr [eax+%08Xh],%s" % (KARTS_MARK, _imm(KARTS_MAGIC)))
+    a.label("karts_row_done")
     # Up to 1.9 "Tempo" was a value of the tuning class: it becomes "Standard" once
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
@@ -327,6 +336,9 @@ def emit_value_texts(a):
     a.raw("8D 87 " + _le(disp), "lea         eax,[edi+%08Xh]" % disp)    # row 8: text 233
     a.raw("83 FF %02X" % ROW_GRAVITY, "cmp         edi,%d" % ROW_GRAVITY)
     a.jcc_short("jbe", "tune_text_id")
+    a.raw("B8 " + _le(TXT_KARTS_ROW), "mov         eax,%s" % _imm(TXT_KARTS_ROW))   # row 11
+    a.raw("83 FF %02X" % ROW_NEW, "cmp         edi,%s" % _imm(ROW_NEW))
+    a.jcc_short("ja", "tune_text_id")
     a.raw("B8 " + _le(TXT_NEW_ROW), "mov         eax,%s" % _imm(TXT_NEW_ROW))   # row 10
     a.raw("83 FF %02X" % ROW_OPP, "cmp         edi,%d" % ROW_OPP)
     a.jcc_short("ja", "tune_text_id")
@@ -461,8 +473,9 @@ def emit_value_texts(a):
     a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")
 
-    # The two values of "Gegner" in one line ("Tempo Standard, verbessert 0"), without tags; a
-    # save without the marker shows "Standard" and 0, as opp_tempo and the driver take it.
+    # The three values of "Gegner" in one line ("Tempo Standard, Karts 7, verbessert 0"), without
+    # tags; a save without the marker shows "Standard" and 0, as opp_tempo and the driver take
+    # it (and 7 karts without the marker of "Karts", as kart_count).
     # edx = buffer (40h bytes), ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("opp_text")
     a.raw("57", "push        edi")
@@ -472,9 +485,13 @@ def emit_value_texts(a):
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
     a.jcc_short("je", "opp_text_values")
     a.raw("6A 00", "push        0")
+    a.call("kart_setting")
+    a.raw("51", "push        ecx")
     a.jmp_short("opp_text_std")
     a.label("opp_text_values")
     a.raw("FF B0 " + _le(NEW_VALUE), "push        dword ptr [eax+%08Xh]" % NEW_VALUE)
+    a.call("kart_setting")
+    a.raw("51", "push        ecx")
     a.raw("8B 88 " + _le(OPP_VALUE), "mov         ecx,dword ptr [eax+%08Xh]" % OPP_VALUE)
     a.raw("83 F9 %02X" % (OPP_STANDARD & 0xFF), "cmp         ecx,%s" % _imm(OPP_STANDARD))
     a.jcc_short("je", "opp_text_std")

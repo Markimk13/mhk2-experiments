@@ -223,6 +223,14 @@ def emit_frame(a):
               DBG_CRASH_T, DBG_CRASH_ANIM, DBG_CRASH_PREV, DBG_USED_T, DBG_USED_ITEM, DBG_HIT_T, DBG_HIT_TYPE, DBG_GIVEN_T,
               RT_LAPS, RT_BEHIND_T, RT_CAN_T, RT_VTOP) + tuple(range(RAM_T, RAM_ANIM + 8, 4)):
         t_mem(a, "89", 0, f, "mov         dword ptr %s,eax")
+    a.raw("51", "push        ecx")                     # Platz da!'s arrays of every kart (issue #16)
+    a.raw("57", "push        edi")
+    t_lea(a, "edi", "km_ram_t")
+    n = (KM_SIZE["km_ram_t"] + KM_SIZE["km_ram_anim"]) // 4
+    a.raw("B9 " + _le(n), "mov         ecx,%s" % _imm(n))
+    a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
+    a.raw("5F", "pop         edi")
+    a.raw("59", "pop         ecx")
     t_store(a, RT_HELD, 0xFFFFFFFF)
     # the animation the kart starts with is no crash: a restart (and a race the tests start from
     # the main menu) begins with the respawn 20 while the clock stands at 0 (fixed in 1.13)
@@ -432,7 +440,8 @@ def emit_race_achievements(a):
     a.jcc_short("jne", "st_race_lap")
     a.raw("83 8D %s %02X" % (_le(rt_flags), RT_LASTLAP), "or          dword ptr [ebp+%08Xh],%s" % (rt_flags, _imm(RT_LASTLAP)))
     a.label("st_race_lap")
-    a.raw("83 FA 08", "cmp         edx,8")
+    ram_n, ram_t_at, ram_anim_at = KARTS_MAX, "km_ram_t", "km_ram_anim"     # (up to 1.13 arrays of 8: RAM_T, RAM_ANIM)
+    a.raw("83 FA %02X" % ram_n, "cmp         edx,%s" % _imm(ram_n))
     a.jcc_near("ja", "st_race_done")
     a.raw("8B 49 10", "mov         ecx,dword ptr [ecx+10h]")
     a.raw("33 FF", "xor         edi,edi")
@@ -456,13 +465,13 @@ def emit_race_achievements(a):
     fpu_flags(a, 0x01)
     a.jcc_short("je", "st_race_anim")                     # not this close
     t_mov(a, "eax", RT_LAST)
-    ram_t = tdisp(a, RAM_T)
+    ram_t = tdisp(a, ram_t_at)
     a.raw("89 84 BD " + _le(ram_t), "mov         dword ptr [ebp+edi*4+%08Xh],eax" % ram_t)
     a.label("st_race_anim")
     a.raw("8B 04 B9", "mov         eax,dword ptr [ecx+edi*4]")
     a.raw("8B 80 " + _le(CAR_ANIM), "mov         eax,dword ptr [eax+%08Xh]" % CAR_ANIM)
     a.raw("51", "push        ecx")
-    ram_anim = tdisp(a, RAM_ANIM)
+    ram_anim = tdisp(a, ram_anim_at)
     a.raw("0F B6 8C 3D " + _le(ram_anim), "movzx       ecx,byte ptr [ebp+edi+%08Xh]" % ram_anim)
     a.raw("88 84 3D " + _le(ram_anim), "mov         byte ptr [ebp+edi+%08Xh],al" % ram_anim)
     a.raw("83 E8 10", "sub         eax,10h")

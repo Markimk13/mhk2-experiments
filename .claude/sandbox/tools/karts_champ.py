@@ -1,0 +1,289 @@
+"""A championship with more karts (issue #16, the row "Karts" of "Gegner"): e2e_race.py's races
+and result pages, plus checks of the championship of all karts.
+
+usage: karts_champ.py <build dir> <out dir> <karts> <planners hex> [mode:class:tracks ...]
+
+<karts> goes into the row "Karts" of the save (GameParameters, with its marker) before each spec.
+<planners hex> is the address patch_200cc.py prints (E2E_PLANNERS); the other km_* fields follow
+it in the order of KART_MEM. Default spec 1:2:0,1,2,3 (championship, 150 cc, four tracks).
+
+Per race:
+- the grid: the places at the start (race object +48h) must be the expected order: race 1 the
+  kart numbers backwards (player 1 last), then the standings km_order. Picture *_grid.png.
+- the race result page (10h): km_rank and km_time against the race object's places; each page of
+  the result (button "Seite vor", one picture each, around to the first again, and one "Seite
+  zurück"), the rows' texts printed.
+- the standings (11h / 12h): km_pts = the points before + model.champ_points by place, km_tot = the
+  time before + this race's, km_order sorted by points then time, GameParameters +1E0h / +1C4h
+  of slots 0..6 and +1FCh (the first 7 of the order) the same; each page again.
+- the trophy page (1Bh): its picture, the place against km_order.
+The buttons are pressed through prep_class5's one-shot "menu select" (MENU_INJ + 4), which the
+patch's tune_pressed reads in the test build.
+"""
+import os
+import re
+import struct
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import e2e_race as E
+import harness as H
+import optest as O
+import pause_look as PL
+import patch_200cc as P
+from mhk2patch import model
+SELECT_INJ = O.MENU_INJ + 4
+
+
+class Km:
+    """The fields of the section .mod200d (KART_MEM) in the running game."""
+
+    def __init__(self, g, base, karts):
+        self.g, self.n = g, karts
+        self.at = {}
+        for name, size in P.KART_MEM:
+            self.at[name] = base
+            base += size
+
+    def ints(self, name, n=None):
+        n = self.n if n is None else n
+        return list(struct.unpack("<%di" % n, self.g.read(self.at[name], 4 * n)))
+
+    def floats(self, name):
+        return list(struct.unpack("<%df" % self.n, self.g.read(self.at[name], 4 * self.n)))
+
+    def i(self, name):
+        return self.ints(name, 1)[0]
+
+
+state = {"race": 0, "pts": None, "tot": None, "order": None, "rank": None, "time": None}
+
+
+def check(cond, msg):
+    if not cond:
+        E.problem(msg)
+    return cond
+
+
+def rows(g):
+    texts = [re.sub(r"<[^>]*>", "", t) for _, t in PL.items(g, g.overlay())]
+    return [t for t in texts if t.strip()]
+
+
+def grid_check(g, km, stem):
+    """At the race start: the places of the cars against the expected grid."""
+    cl = E.cars(g)
+    n = len(cl)
+    check(n == km.n, "%s: %d cars, expected %d" % (stem, n, km.n))
+    check(km.i("km_n") == km.n, "%s: km_n %d, expected %d" % (stem, km.i("km_n"), km.n))
+    race = g.u32(E.CARS)
+    places = list(struct.unpack("<%di" % n, g.read(g.u32(race + 0x48), 4 * n)))
+    grid = [None] * n                                     # the kart of each place at the start
+    for kart, p in enumerate(places):
+        if 0 <= p < n:
+            grid[p] = kart
+    want = list(range(n - 1, -1, -1)) if state["race"] == 0 else state["order"]
+    order = km.ints("km_order")
+    print("  grid (kart per place): %s" % grid, flush=True)
+    print("  km_order:              %s" % order, flush=True)
+    check(order == want, "%s: km_order %s, expected %s" % (stem, order, want))
+    rot = next((r for r in range(1, n) if grid == want[r:] + want[:r]), None) if grid != want else None
+    if rot is not None:
+        # a long grid reaches behind the start line: the race counts those karts as near the end
+        # of a lap, so ahead, until they cross it (Ägypten with 40 karts); the order itself is right
+        print("  note: the race counts the last %d karts of the grid ahead (behind the start line)" % (n - rot),
+              flush=True)
+    else:
+        check(grid == want, "%s: grid %s, expected %s" % (stem, grid, want))
+    g.shot(os.path.join(stem + "_grid.png"))
+
+
+def press_button(g, item):
+    g.write(g.overlay() + 0x148, struct.pack("<i", item))
+    g.write(SELECT_INJ, struct.pack("<f", 1.0))
+    time.sleep(0.9)
+
+
+def page_through(g, km, out, stem, st, k):
+    """Every page of a result page by "Seite vor" (around to the first), then one "Seite zurück"."""
+    pages = (km.n - 1 + 5) // 6 if km.i("km_humans") <= 1 else (km.n - 2 + 4) // 5
+    shown = []
+    btn = km.i("km_btn")
+    items = g.overlay_items()
+    names = [re.sub(r"<[^>]*>", "", t) for _, t in items]
+    if pages > 1:
+        pair = " ".join(names[btn:btn + 2])
+        check("Seite" in pair or "Page" in pair, "%s: no page buttons at item %d (%s)" % (stem, btn, names))
+    else:
+        check(not any("Seite" in t or "Page" in t for t in names), "%s: page buttons with one page" % stem)
+    for step in range(pages):
+        page = km.i("km_page")
+        check(page == step % pages, "%s: page %d, expected %d" % (stem, page, step % pages))
+        r = rows(g)
+        shown.append(r)
+        print("   page %02X %d/%d: %s" % (st, page + 1, pages, " | ".join(r)[:400]), flush=True)
+        g.shot(os.path.join(out, "%s_r%02d_p%02X_s%d.png" % (stem, k, st, page + 1)))
+        if pages == 1:
+            break
+        press_button(g, btn + 1)
+        check(g.overlay_state() == st, "%s: page %02X left by 'Seite vor'" % (stem, st))
+        check(g.u32(g.overlay() + 0x148) == btn + 1, "%s: selection %d after the flip, expected %d"
+              % (stem, g.u32(g.overlay() + 0x148), btn + 1))
+    if pages > 1:
+        check(km.i("km_page") == 0, "%s: 'Seite vor' did not come around to the first page" % stem)
+        press_button(g, btn)
+        check(km.i("km_page") == pages - 1, "%s: 'Seite zurück' from the first page: page %d"
+              % (stem, km.i("km_page")))
+        press_button(g, btn + 1)
+        check(km.i("km_page") == 0, "%s: back to the first page" % stem)
+    return shown
+
+
+def result_check(g, km, stem):
+    """Race result page: km_rank / km_time against the race object."""
+    cl = E.cars(g)
+    n = len(cl)
+    race = g.u32(E.CARS)
+    places = list(struct.unpack("<%di" % n, g.read(g.u32(race + 0x48), 4 * n)))
+    rank = km.ints("km_rank")
+    want = [None] * n
+    for kart, p in enumerate(places):
+        if 0 <= p < n:
+            want[p] = kart
+    check(rank == want, "%s: km_rank %s, race places give %s" % (stem, rank, want))
+    times = km.floats("km_time")
+    state["rank"], state["time"] = rank, times
+    if state["pts"] is None:
+        state["pts"], state["tot"] = [0] * n, [0.0] * n
+    pts = km.ints("km_pts")
+    check(pts == state["pts"], "%s: km_pts before the points %s, expected %s" % (stem, pts, state["pts"]))
+    print("  ranks %s" % rank, flush=True)
+    print("  times %s" % ["%.2f" % t for t in times], flush=True)
+
+
+def standings_check(g, km, stem):
+    n = km.n
+    pts, tot = list(state["pts"]), list(state["tot"])
+    for p, kart in enumerate(state["rank"]):
+        pts[kart] += model.champ_points(p, n)
+        tot[kart] = struct.unpack("<f", struct.pack("<f", tot[kart] + state["time"][kart]))[0]
+    got_pts, got_tot, order = km.ints("km_pts"), km.floats("km_tot"), km.ints("km_order")
+    check(got_pts == pts, "%s: km_pts %s, expected %s" % (stem, got_pts, pts))
+    check(all(abs(a - b) < 0.01 for a, b in zip(got_tot, tot)), "%s: km_tot %s, expected %s" % (stem, got_tot, tot))
+    want = sorted(range(n), key=lambda k: (-got_pts[k], got_tot[k], k))
+    check(order == want, "%s: km_order %s, expected %s" % (stem, order, want))
+    gp = g.gp
+    gp_pts = list(struct.unpack("<7i", g.read(gp + 0x1E0, 28)))
+    gp_tot = list(struct.unpack("<7f", g.read(gp + 0x1C4, 28)))
+    gp_ord = list(struct.unpack("<7i", g.read(gp + 0x1FC, 28)))
+    check(gp_pts == got_pts[:7], "%s: GameParameters+1E0h %s, expected %s" % (stem, gp_pts, got_pts[:7]))
+    check(gp_tot == got_tot[:7], "%s: GameParameters+1C4h %s" % (stem, gp_tot))
+    check(gp_ord == order[:7], "%s: GameParameters+1FCh %s, expected %s" % (stem, gp_ord, order[:7]))
+    print("  points %s" % got_pts, flush=True)
+    print("  order  %s" % order, flush=True)
+    state["pts"], state["tot"], state["order"] = got_pts, got_tot, order
+    state["race"] += 1
+
+
+def make_walk(km):
+    def overlay_walk(g, out, stem, n0, lang_check=True, name="Robo"):
+        seen = []
+        t0 = time.time()
+        while time.time() - t0 < 300:
+            if not H.alive():
+                E.problem("%s: game died on the result pages after %s" % (stem, seen))
+                return None
+            if g.init_count() != n0:
+                time.sleep(1.0)
+                return seen
+            try:
+                if g.race_phase() != 5:
+                    time.sleep(0.3)
+                    continue
+                time.sleep(0.8)
+                st = g.overlay_state()
+                items = g.overlay_items()
+            except OSError:
+                time.sleep(0.3)
+                continue
+            seen.append(st)
+            k = len(seen)
+            g.shot(os.path.join(out, "%s_r%02d_p%02X.png" % (stem, k, st)))
+            for t in rows(g):
+                if E.BAD_TEXT.search(t):
+                    E.problem("%s: page %02X text %r" % (stem, st, t[:120]))
+            if st == 0x10:
+                result_check(g, km, stem)
+            if st in (0x11, 0x12):
+                standings_check(g, km, stem)
+            if st in (0x10, 0x11, 0x12):
+                page_through(g, km, out, stem, st, k)
+                items = g.overlay_items()
+            else:
+                print("   page %02X: %s" % (st, " | ".join(rows(g))[:300]), flush=True)
+            if st == 0x13:
+                g.set_name(name)
+            if st == 0x1B and state["order"]:
+                h = km.i("km_humans")
+                place = min(p for p, k in enumerate(state["order"]) if k < max(h, 1))
+                check(km.i("km_place") == place, "%s: trophy place %d, expected %d"
+                      % (stem, km.i("km_place"), place))
+                print("   trophy place %d (km_place %d)" % (place + 1, km.i("km_place") + 1), flush=True)
+            pick = None
+            for pat in E.FORWARD_ORDER:
+                for n, (typ, text) in enumerate(items):
+                    plain = re.sub(r"<[^>]*>", "", text)
+                    if typ != 0 and pat.search(plain) and not E.AVOID.search(plain) and "Seite" not in plain:
+                        pick = n
+                        break
+                if pick is not None:
+                    break
+            if pick is None:
+                pick = 0
+            after = g.select(pick)
+            if after == st and g.init_count() == n0 and len(seen) > 12 and len(set(seen[-6:])) == 1:
+                E.problem("%s: stuck on result page %02X" % (stem, st))
+                return None
+        E.problem("%s: result pages took over 300 s (%s)" % (stem, seen))
+        return None
+    return overlay_walk
+
+
+def make_drive(km, drive, out):
+    def drive_race(g, out_, stem, mode, budget):
+        print("  race clock %.2f at the grid check" % E.f32(g, g.u32(E.CARS) + 0x20), flush=True)
+        grid_check(g, km, os.path.join(out, stem))
+        return drive(g, out_, stem, mode, budget)
+    return drive_race
+
+
+def main():
+    build, out, karts, base = sys.argv[1:5]
+    specs = sys.argv[5:] or ["1:2:0,1,2,3"]
+    karts, base = int(karts), int(base, 16)
+    os.makedirs(out, exist_ok=True)
+    os.environ["E2E_PLANNERS"] = "%X" % base
+    km = None
+
+    real_run = E.run_spec
+
+    def run_spec(g, a, out_, spec, idx):
+        nonlocal km
+        km = Km(g, base, karts)
+        g.write(g.gp + P.KARTS_VALUE, struct.pack("<i", karts))       # the row "Karts"
+        g.write(g.gp + P.KARTS_MARK, struct.pack("<I", P.KARTS_MAGIC))
+        state.update(race=0, pts=None, tot=None, order=None)
+        E.overlay_walk = make_walk(km)
+        E.drive_race = make_drive(km, real_drive, out_)
+        return real_run(g, a, out_, spec, idx)
+
+    real_drive = E.drive_race
+    E.run_spec = run_spec
+    sys.argv = [sys.argv[0], build, out] + specs
+    E.main()
+
+
+if __name__ == "__main__":
+    main()

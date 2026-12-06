@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build the patched exe into .claude/sandbox/builds/<name> and compare the new code with
 # dumpbin's disassembly (the skill .claude/skills/patch-check).
-# usage (Git Bash, from the repository): sh .claude/sandbox/tools/build_check.sh [name [patcher options, e.g. --karts 13]]
+# usage (Git Bash, from the repository): sh .claude/sandbox/tools/build_check.sh [name [patcher options, e.g. --crash-log]]
 # dumpbin exits with 157 when Git Bash starts it directly, so PowerShell runs it.
 set -e
 NAME=${1:-new}

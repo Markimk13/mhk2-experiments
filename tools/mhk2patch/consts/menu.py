@@ -16,7 +16,8 @@ TXT_OPP_VALUES, TXT_OPP_VALUES_STD = 308, 309     # the two values of "Gegner" i
 TXT_PAUSE_OPP = (317, 318)  # ... on the pause page: behind the top speed, in the tuning class / in the others
 TXT_GROUP_TEXTS = (347, 349)           # the tuning page's values of "Kart", "Welt"
 TXT_NEW_ROW, TXT_NEW_INFO = 356, 357   # the second row of "Gegner" (row 10); 350..354 and 358.. are the game's
-TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO)   # explanation of rows 1..10
+TXT_KARTS_ROW, TXT_KARTS_INFO = 789, 790   # the third row of "Gegner" (row 11, issue #16)
+TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO)   # explanation of rows 1..11
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
 TXT_TUNING_UNLOCKED = 589  # "tuning class unlocked" (584 + 4 would be 588, taken by 250 cc)
 MAIN_Y_VERSION = 552       # the version line under the main menu's buttons (the last one, "Beenden", is at 470) and the update button
@@ -43,7 +44,7 @@ assert TXT_TUNE_PRESET16 + len(TUNE_PRESETS) - 16 <= TXT_HS_PRESET0
 def preset_text_id(n):
     """Text id of the name of built-in preset n."""
     return TXT_TUNE_PRESET0 + n if n < 16 else TXT_TUNE_PRESET16 + n - 16
-assert len(TUNE_ROWS) == 9          # rows 10.. would need text ids of their own (row 10: TXT_NEW_ROW)
+assert len(TUNE_ROWS) == 9          # rows 10.. need text ids of their own (TXT_NEW_ROW, TXT_KARTS_ROW)
 TXT_PAUSE_PLAIN, TXT_PAUSE_TUNING = 238, 239     # the pause page's line: class, (preset,) switch
 TXT_PAUSE_VALUES = 229     # ... and the tuning values below it
 TXT_CLASS0 = 332           # class names: 332 + class (335..337 are the patch's)
@@ -141,22 +142,77 @@ MENU_ITEM_SIZE = 0x54
 
 TXT_GROUP = "<color 255 170 0 255>%s</color>"     # "Kart:" / "Welt:" / "Gegner:" in the values text
 
-# More karts in a race (issue #16, test builds only: patch_200cc.py --karts N). The game has room
-# for 7 karts (arrays of 7 in GameParameters and GameMK2, see .claude/notes/mhk2-more-opponents.md).
-# A kart number of 7 and up drives as a copy of a slot of the game: kart_slot() in model.py.
+# More karts in a race (issue #16): the third row of "Gegner" (KARTS_VALUE) sets how many karts a race
+# with computer karts has. The game has room for 7 karts (arrays of 7 in GameParameters and
+# GameMK2, see .claude/notes/mhk2-more-opponents.md). A kart number of 7 and up drives as a copy
+# of a slot of the game: kart_slot() in model.py.
 KARTS_STOCK = 7
 KARTS_MAX = 50                      # the physics world's pool of 50 vehicles (RwPhysics::Init, 0x468EA0);
                                     # user, 2026-12-06: 50 is enough, no bigger pool
+assert KARTS_ROW[:2] == (KARTS_STOCK, KARTS_MAX) and KARTS_ROW[3] == KARTS_STOCK
 # GameMK2's planners [7] at +E8h move to the planner array of KARTS_MAX. The array and the fields
-# below live in a writable section of their own behind the code (KART_SECTION, only in --karts
-# builds); the code reaches them by the labels "km_planners", "km_humans", "km_veh", "km_veh_n".
+# below live in a writable section of their own behind the code (KART_SECTION); the code reaches
+# them by their labels (km_...). Per-kart arrays are indexed by the kart number (car+304h), the
+# rank arrays by the place (0 = first).
 KART_SECTION = b".mod200d"
 KART_SECTION_SIZE = 0x1000
+_KM_BYTES = (KARTS_MAX + 3) // 4 * 4             # one byte per kart, rounded up to dwords
 KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_humans", 4),             # the race's human players (GameMK2+3Ch), set at the race start
-            ("km_veh", 4),                # test aid: the crash logger is installed (1)
-            ("km_veh_n", 4))              # ... and how many exceptions it wrote to log.txt
+            ("km_n", 4),                  # the race's karts (kart_count, at the race start; 0 before the first race)
+            ("km_veh", 4),                # test aid (--crash-log): the crash logger is installed (1)
+            ("km_veh_n", 4),              # ... and how many exceptions it wrote to log.txt
+            # the championship of all karts (GameParameters keeps 7 of each)
+            ("km_pts", 4 * KARTS_MAX),    # points per kart (int; GameParameters+1E0h)
+            ("km_tot", 4 * KARTS_MAX),    # total time per kart (float; +1C4h); right behind km_pts (cleared together)
+            ("km_order", 4 * KARTS_MAX),  # the standings: the kart of each place (+1FCh), also the grid
+            ("km_rank", 4 * KARTS_MAX),   # the last race: the kart of each place (+1A8h)
+            ("km_time", 4 * KARTS_MAX),   # the last race: time per kart (float; +74h)
+            ("km_page", 4),               # the result pages: the page shown (0 = the first)
+            ("km_sel", 4),                # ... the item to select after a page flip (0 = none)
+            ("km_btn", 4),                # ... the item of the button "back a page" (the next one is "forward")
+            ("km_place", 4),              # the trophy page: the human players' best place (0 = first)
+            # the patch's own per-kart arrays of 8 (achievements), for every kart
+            ("km_ram_t", 4 * KARTS_MAX),  # Platz da!: the race clock of the touch (RAM_T)
+            ("km_ram_anim", _KM_BYTES),   # ... the animation of the last frame (RAM_ANIM); behind km_ram_t
+            ("km_hitmask", (KARTS_MAX + 31) // 32 * 4),   # the karts player 1 hit (RT_HITMASK), one bit each
+            ("km_lapmask", _KM_BYTES),    # Erzfeind: the laps of the hits per kart (RT_LAPMASK); behind km_hitmask
+            ("km_charmask", 4))           # Jeder kriegt was above 8 karts: the characters hit, one bit each; behind km_lapmask
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
+_KM = [name for name, _ in KART_MEM]
+assert all(_KM.index(b) == _KM.index(a) + 1 for a, b in (("km_pts", "km_tot"), ("km_ram_t", "km_ram_anim"),
+                                                       ("km_hitmask", "km_lapmask"), ("km_lapmask", "km_charmask")))
+KM_SIZE = dict(KART_MEM)
+# The championship's points per place: the game's table (dwords at 0x597050: 10 8 6 4 2 1 0) up to
+# 12 karts; with more karts more places score (user, 2026-12-06). (most karts, points of places 1..)
+CHAMP_POINTS = 0x00597050
+CHAMP_POINTS_TABLES = ((12, (10, 8, 6, 4, 2, 1)),
+                       (24, (15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1)),
+                       (36, (20, 17, 15) + tuple(range(13, 0, -1))),
+                       (KARTS_MAX, (25, 22, 20) + tuple(range(18, 0, -1))))
+CHAMP_POINTS_ROW = 24               # bytes per row of the patch's table (kart_points)
+assert all(len(p) <= CHAMP_POINTS_ROW and max(p) < 256 for _, p in CHAMP_POINTS_TABLES)
+assert [len(p) for _, p in CHAMP_POINTS_TABLES] == [6, 11, 16, 21]
+JEDER_KARTS = 8                     # Jeder kriegt was: up to 8 karts every other kart, above every other character
+GP_CHAMP_RACE = 0x48                # GameParameters: the race of the championship (0 = the first)
+GP_KART_NAME = 0xE4                 # GameParameters: the driver names of the 7 slots (std::string, 1Ch each)
+GP_CHAMP_POINTS, GP_CHAMP_TIME, GP_CHAMP_ORDER = 0x1E0, 0x1C4, 0x1FC
+RACE_KART_TIME = 0x004378D0         # thiscall (kart, lap) -> st0: the kart's time (lap -1: the whole race)
+CHAMP_POINTS_SAVE = 0x00421664      # the end of fn 0x421220 (points and sort): saves settings.dat
+                                    # (its frame: sub esp,40h and four pushes)
+# The result pages 10h (race), 11h (standings), 12h (final standings) show 7 rows. With more
+# karts: every human player and the next 7 - humans computer karts in the order of the list,
+# buttons to page through the rest (user, 2026-12-06).
+RES_PAGES = (0x10, 0x12)            # the first and the last of them
+RES_Y = 425                         # the buttons' and the page number's y (rows to 395, "Weiter" at 490)
+RES_X = 165.0                       # the buttons' x from the middle
+RES_HL = "120 255 120 255"          # the colour of a human player's row
+RES_NAME_PAD = "  "                 # from 10 karts on before each name: the place column has room for one digit
+TXT_RES_PREV, TXT_RES_NEXT, TXT_RES_PAGE = 785, 786, 787
+TXT_KART_PLACE = 788                # the trophy page from the eighth place: "... %d. Platz!"
+TXT_FINISH0 = 140                   # the finish message: 140 + the place (0 = first), stock up to 146
+TXT_FINISH_PLACE = 791              # ... from the eighth place: 791 + place - 7, up to KARTS_MAX
+TXT_PLACE0, TXT_COMMENT0 = 0x230, 0x23A   # the trophy page's texts for places 1..7 (stock)
 LOG_PRINTF = 0x0044B2B0             # cdecl printf into log.txt
 KART_VEH_MAX = 6
 GAMEMK2_HUMANS = 0x3C

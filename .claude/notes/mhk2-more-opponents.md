@@ -1,6 +1,6 @@
 ---
 name: mhk2-more-opponents
-description: "Issue #16, more than six computer karts: where the game fixes the field at 7 karts (arrays of 7 in the game parameters and GameMK2), what is already dynamic (the car list, the ranking), the test builds with --karts N (the game's physics holds 50 karts, the chosen limit; FPS 200 at 25 karts, 179 at 49), the hooks they need, and how duplicated karts could look different (the game's own per-kart texture swap, extra textures in an added archive, hats as extra geometry)"
+description: "Issue #16, more than six computer karts: where the game fixes the field at 7 karts (arrays of 7 in the game parameters and GameMK2), what is already dynamic (the car list, the ranking), the row "Karts" of "Gegner" (7..50, 1.14; the game's physics holds 50 karts; FPS 200 at 25 karts, 179 at 49), the hooks, the championship of all karts (grid, points tables, result pages with paging, trophy place), the achievements' arrays, and how duplicated karts could look different (the game's own per-kart texture swap, extra textures in an added archive, hats as extra geometry)"
 ---
 
 Traced on 2026-12-06 from the disassembly (`dis.py`); test builds with up to 25 karts raced the
@@ -76,46 +76,95 @@ in [[mhk2-challenges]] (car+234h stays -1 until it crosses).
   in the hierarchy's matrix array, not in an RwFrame: the hat would have to be placed every frame.
   Harder than textures; not traced.
 
-**Test builds: `patch_200cc.py --karts N`** (2026-12-06, user: "Yes, build it"). N from 8 to
+**The row "Karts" of "Gegner"** (1.14; first as test builds `--karts N`, 2026-12-06, user: "Yes,
+build it", then "can we add an opponent setting (below speed) to use 7-50"). N from 7 to
 KARTS_MAX = 50 (the physics world's vehicle pool, below; user 2026-12-06: "keep it at 50, it's
-enough"); 7 (the default) builds the same bytes as before (`build_identical.py`). Code:
-`payload/karts.py` (emitted only with --karts, in front of the data), `more_karts_sites()` in
-`sites.py`, `model.kart_slot`, `tests/test_karts.py`. What it changes:
-- Race start 0x409443: N karts. `kart_slot`: kart number k >= 7 drives as slot
+enough"). Row 11 (KARTS_ROW, its dword KARTS_VALUE = gp+2E74h right behind row 10, marker
+KARTS_MARK "KRTS", default 7 set once by tune_defaults). The page shows it as item 1, below
+"Tempo": `tune_item_row` and `sub_build` swap rows 10 and 11 (OPP_ITEM_ROWS); the item numbers
+of "Gegner" moved by one (Zurück 3, the "Am Limit" label 4, the explanation 5 at y 273). The
+line under the championship page's button (opp_text, also on the pause page) has it:
+"Tempo Standard, Karts 7, verbessert 0". The page is reached from the championship page once the
+tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `payload/karts.py`
+(in every build, in front of the data), `more_karts_sites()` in `sites.py`, `model.kart_slot`,
+`tests/test_karts.py`. What it changes:
+- Race start 0x409443 (`kart_count`, in place of mov esi,7): esi = the row's value (`kart_setting`:
+  7 without the marker, clamped to 7..50), kept in `km_n` for the result pages and the points. `kart_slot`: kart number k >= 7 drives as slot
   h + (k - h) % (7 - h), h = human players (GameMK2+3Ch, kept in KART_HUMANS at the race start):
   with one player karts 7..12 copy slots 1..6, 13..18 again. A copy takes its slot's character
   (0x409833, `kart_char`), strength (0x43A488 / 0x43A5A6, `kart_strength`) and kart sheet
   (0x42FF65, `kart_sheet`: CART_sheet2..7 exist, no more). car+304h stays the unique kart number
   (the game names its objects "car %d", "car anim %d", "car powerup %d" by it).
 - GameMK2's planners [7] at +E8h moved to `km_planners`, in a writable section of its own behind
-  the code (`.mod200d`, 4 KB, only in --karts builds; labels `km_*` from KART_MEM, set in
+  the code (`.mod200d`, 4 KB, in every build since 1.14; labels `km_*` from KART_MEM, set in
   `build_payload`; patch_200cc.py prints the address for E2E_PLANNERS, 0x8CF000 now): all 11 sites
   (`pl_*` routines; init 0x4092EA, exit 0x40399E / 0x4039A4, update loop 0x406F8C / 0x406FB6,
   setup 0x40977A / 0x40979D / 0x409815, the takeover at the finish 0x406C9F..0x406D3C).
 - The players' input object ([0x5E8528], 0xF0 bytes) has a byte per kart at +48h and strings
   from +4Ch: 0x431F89 wrote it for every kart (`kart_flag`: only for numbers 0..6).
-- **The championship grid** (fn 0x4061E0, 0x40650D) takes the kart of place i from
-  GameParameters+1FCh [7] (the order of the standings); place 7 read the strength array and the
-  game closed without a word (found with `kart_veh`, below). `kart_grid`: places 7 and up get
-  the copies in the order of their numbers, behind the game's 7.
-- Championship end (0x40760B, `kart_ranks`): GameParameters+1A8h [7] gets the karts of the race
-  in their order, copies left out, so the result and standings pages, the points and the sort
-  (fn 0x421220, which adds the points by kart number) stay the game's 7. Copies score nothing.
-- The patch's own per-kart code already skips races of more than 8 karts: *Platz da!*
-  (RAM_T / RAM_ANIM, `st_race_kart`) and the hit masks (RT_HITMASK / RT_LAPMASK, `pu_hit_index`):
-  those achievements cannot be earned there. The geo driver maps kart numbers above 6 to set 0
-  (with *Verbesserte Gegner* N >= 1 the copies drive the learned way).
-- Test aid `kart_veh`: a vectored exception handler (AddVectoredExceptionHandler through
+- **The championship grid** (fn 0x4061E0, 0x40650D, `kart_grid`): place p gets the kart
+  `km_order[p]` in modes 1 / 3 (place 7 used to read the strength array and the game closed
+  without a word, found with `kart_veh`, below). Race 1 (gp+48h = 0): `kart_char` calls
+  `kart_champ`, which clears `km_pts` / `km_tot` and sets km_order[p] = N-1-p, so player 1 starts
+  last as in the stock game (fn 0x4122E0 does the same for the 7 slots). From race 2 on the order
+  of the standings of all karts. A long grid reaches behind the start / finish line (Ägypten,
+  40 karts: the last 22 of 117 units): the race counts those karts as at the end of a lap, so
+  ahead (HUD "Position 17" for place 35), until they cross the line; then the places are right
+  (the lap quirk of [[mhk2-challenges]]). Seen 2026-12-06 in `runs/karts/s40`, race 4.
+- **Points** (`kart_points`, table `kart_points_tab`, CHAMP_POINTS_TABLES; user 2026-12-06): up
+  to 12 karts the game's 10 8 6 4 2 1; up to 24 karts 15 12 10 8 7 6 5 4 3 2 1; up to 36 karts
+  20 17 15 13..1; from 37 karts 25 22 20 18..1; other places 0. Also the "+ n" of the race page.
+- **Standings of all karts** (in `.mod200d`): `km_pts` / `km_tot` (points, total time per kart
+  number), `km_order` (kart per place), `km_rank` / `km_time` (this race's kart per rank, race
+  time per kart). End of race (0x40760B, `kart_ranks`): km_rank from the race's places, km_time
+  from 0x4378D0(kart, -1); gp+1A8h gets the first 7 kart numbers below 7. Points (the call
+  0x421C04 of fn 0x421220 -> `kres_points`): 10 8 6 4 2 1 0 by rank (table 0x597050), places 8
+  and lower 0, as the stock game's 7th; insertion sort by points, then total time; slots 0..6 of
+  the arrays go back into gp+1E0h / +1C4h, the first 7 of the order into gp+1FCh; then the
+  game's own settings.dat save (jmp 0x421664). `model.champ_points` / `champ_order` mirror it.
+- **Result pages** (builder fn 0x422420, update fn 0x421970; pages 10h race result, 11h / 12h
+  standings and final standings). The row fillers 0x421000 (call 0x424196) and 0x4216F0 (call
+  0x424977) are replaced by `kres_race` / `kres_stand`: 7 rows (5 strings each, 0x8C apart) for
+  page `km_page`. Rows of a page (`model.result_rows`): every human player, plus the next 7 - h
+  computer karts in rank order; P = (N + 6 - 2h) / (7 - h) pages. Humans in green (`RES_HL`).
+  A copy is named "<character> <group>", group = (k - h) // (7 - h) + 1 ("Hank 2").
+  `kres_build` (0x413E20) adds the label "p / P" (y 425) and the buttons "Seite zurück" /
+  "Seite vor" (x -/+165, texts 785 / 786 / 787; `km_btn` = their item index); `kres_update`
+  (0x4149CC) turns km_page around, plays the click and rebuilds the same page; the selection
+  stays on the button (`km_sel`). Texts 785..788 (789 / 790: the row and its explanation).
+  With 7 karts the pages look as in the game (one page, no buttons) except the green row.
+  The place column has room for one digit, and `<scale>` has no effect in a cell (tried
+  2026-12-06: "13." stayed full size; `<color>` works). So from 10 karts on every name cell
+  gets RES_NAME_PAD (two spaces) in front (`kres_cell_name`).
+- **Finish message** in the split screen (mode 3 only, 0x419C2A: text 140 + place, "Du bist
+  Siebter geworden!"; 147 is "Gewinner!!!"): `kart_finish` gives places 8..50 the texts
+  TXT_FINISH_PLACE = 791..833 ("Du bist 8. geworden!"). Without it the game logged "Could not
+  find Text #148" every frame.
+- **Trophy page** (0x41431C): the place is the best place of the humans in km_order
+  (`kart_place`, `km_place`). Texts 0x230 + place / 0x23A + place exist for places 0..6, so
+  `kart_place_title` uses text 788 ("Du belegst den %d. Platz!") from place 8 on and
+  `kart_place_comment` the comment of place 7.
+- Achievements: *Platz da!* (`km_ram_t` / `km_ram_anim`, `st_race_kart`) and *Erzfeind*
+  (`km_lapmask`) use arrays of KARTS_MAX in every build (the old arrays of 8, RAM_T / RAM_ANIM /
+  RT_HITMASK / RT_LAPMASK, are unused; RT_HITMASK still gets bits 0..31 for the debug display).
+  *Jeder kriegt was* (`km_hitmask`): up to JEDER_KARTS = 8 karts every other kart as before;
+  above, one kart of every other character (user 2026-12-06: "every character once is enough"):
+  `km_charmask` gets the hit kart's character (gp+58h of its slot), done when it holds the
+  characters of slots 1..6 without player 1's own.
+  The geo driver maps kart numbers above 6 to set 0 (with *Verbesserte Gegner* N >= 1 the
+  copies drive the learned way; ignored for now, user 2026-12-06).
+- Test aid `kart_veh` (only with `--crash-log`): a vectored exception handler (AddVectoredExceptionHandler through
   GetProcAddress, installed at the first race start) writes the first 6 system exceptions to
   log.txt ("KARTS exception <code> at <eip> addr ... esp", then 16 stack dwords). The game has no
-  crash report of its own and Windows logged none. Keep it out of a release.
+  crash report of its own and Windows logged none. Release builds have no `--crash-log`.
 - Tools: `karts_mem.py <exe name>` (read only: every car's physics object and its world in a
   running race), `karts_world.py <exe name>` (read only: RwPhysics during the load),
   `karts_probe.py <out> <ai_race.py args>` (watches the load, pictures of its own game
   window at 1, 4, 10 s after the load, found by exe name; `harness.shot` copies the screen and
   caught other windows, never use it for this), `karts_summary.py <csv>` (per kart: laps driven,
   speeds, put-backs, FPS). `e2e_race.py` with `E2E_PLANNERS=<address the build prints>` for these builds (its
-  takeover writes the planner slot). `build_check.sh <name> --karts N` checks such a build.
+  takeover writes the planner slot; every build prints the address). `--crash-log` builds the
+  exception logger (`kart_veh`) in, for test builds only.
 - Raced (`runs/karts`, ai_race.py, player standing, 200 FPS + switch):
   13 karts, 150 cc, Moorhuhn X, 30 s: all 12 drive, 1 put-back, copies as fast as the originals
   (0.47..0.55 laps each), 200 FPS. 25 karts, 150 cc, Moorhuhn X, 45 s: 0.72 laps each, 3 put-backs,
@@ -151,6 +200,12 @@ enough"); 7 (the default) builds the same bytes as before (`build_identical.py`)
 - FPS with more karts (with the removed pool change; Moorhuhn X, 150 cc, 30 s): 61 karts 138 FPS (a test game was still
   closing), 85 karts 107, 98 karts 92; at least 140 FPS up to about 60 karts. Pictures:
   `runs/karts/sweep2/e98`.
-- Open for a real feature: own memory for the planners; the result page with all karts (now the
-  game's 7 only) and points for copies; the player's grid place (stock: last; now 7th with the
-  copies behind); a setting for N; names ("Schneemann 2") and per-copy *Gegner* values; themes.
+- `karts_champ.py <build dir> <out> <N> <planners hex>`: e2e_race.py's championship plus checks
+  of the grid, km_rank, the points, the order and the gp fields after each race, and pictures of
+  every page of each result page (turned with the one-shot "menu select", MENU_INJ + 4).
+  Run 2026-12-06 (`runs/karts/champ1`, 13 karts, 150 cc, Meisterschaft 1, player 1 by the
+  computer): 0 problems; grid race 1 player last, races 2..4 the standings (player 5th, HUD
+  "Position 5"); both pages of 10h / 11h / 12h; trophy "sechsten Platz". Not raced: a final
+  place of 8 or lower (text 788) and two players.
+- Open for a real feature: a setting for N; per-copy *Gegner* values (and *Verbesserte Gegner* per
+  character); themes; *Jeder kriegt was* above 8 karts.

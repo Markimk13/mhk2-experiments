@@ -28,7 +28,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     stats_finish         the end of a race for the stats
     stats_pages          the stats page, the page of achievements, the trophy page
     debug_hud            the debug display
-    karts                more than 7 karts in a race (test builds, --karts)
+    karts                more than 7 karts in a race (the row "Karts" of "Gegner"), the championship of all karts
     update_check         the update check and its button
     data                 the tables, numbers and strings behind the code
 """
@@ -38,17 +38,17 @@ from . import (
     powerups, presets, question_page, stats, stats_finish, stats_pages, tuning_input, tuning_pages,
     update_check)
 from ..asm import Asm, emit_table
-from ..consts import HSV_ALL, KART_MEM, KARTS_STOCK, section_size
+from ..consts import HSV_ALL, KART_MEM, section_size
 from .karts import emit_more_karts
 from ..geo_driver import GEO_DRIVER
 from ..hide_faces import HIDE_FACES
 
 
-def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_ALL, karts=KARTS_STOCK):
+def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_ALL, crash_log=False):
     """Assemble the new code. Returns (bytes, listing, labels).
 
     `factors` are the class factors of 200 cc and 250 cc, `pulls` their pull factors, `hsv_all`
-    is for test builds (--hs-version-all), so is `karts` (--karts: more than 7 karts in a race). The parts are emitted in this order, one behind the
+    is for test builds (--hs-version-all), so is `crash_log` (--crash-log). The parts are emitted in this order, one behind the
     other; a new part can go anywhere, but moving one changes every address behind it.
     The code refers to data that is emitted behind it. `known` holds the label
     addresses of a first pass, so the second pass can fill those references in.
@@ -136,21 +136,19 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     phantoms.emit_stamp_promote(a)
     phantoms.emit_names(a)
     phantoms.emit_data_version(a)
-    if karts != KARTS_STOCK:
-        emit_more_karts(a, karts)                   # test builds; in front of the data, behind all other code
+    emit_more_karts(a, crash_log)                   # in front of the data, behind all other code
     data.emit_kart_data(a, factors, pulls)
     data.emit_stats_data(a)
     data.emit_debug_data(a)
     data.emit_challenge_data(a)
     data.emit_menu_data(a, version, hsv_all)
-    if karts != KARTS_STOCK:
-        # the writable section behind the code (KART_SECTION, added by patch_exe)
-        mem = base + section_size(len(a.buf))
-        for name, size in KART_MEM:
-            a.labels[name] = mem
-            mem += size
+    # the writable section behind the code (KART_SECTION, added by patch_exe)
+    mem = base + section_size(len(a.buf))
+    for name, size in KART_MEM:
+        a.labels[name] = mem
+        mem += size
     code, listing = a.finish()
     if a.labels != a.known:
         # second pass: forward references are known now
-        return build_payload(base, factors, pulls, dict(a.labels), version, hsv_all, karts)
+        return build_payload(base, factors, pulls, dict(a.labels), version, hsv_all, crash_log)
     return code, listing, a.labels

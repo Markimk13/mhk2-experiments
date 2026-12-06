@@ -3,6 +3,35 @@
 Saves (`settings.dat`) keep their format through all versions; records and phantoms of earlier
 versions stay.
 
+## 1.14
+
+### New
+
+- **Computer karts:** a new row *Karts* on the page *Gegner* sets how many karts race when there
+  are computer karts: from 7 (as in the game) to 50. From the 8th kart on, copies of the
+  computer karts join in, with the names *Hank 2*, *Schneemann 2* and so on.
+  ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+- **Championship:** with more karts, the championship counts every kart. You start last in the
+  first race, and from the second race on the grid follows the standings. The result pages show
+  you and 6 computer karts at a time, and *Seite vor* and *Seite zurück* turn the pages. Your row
+  is green. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+- **Championship:** with more karts, more places get points: up to 12 karts the first 6 places
+  (10 to 1, as in the game), up to 24 karts the first 11 (15 to 1), up to 36 karts the first 16
+  (20 to 1), and from 37 karts the first 21 (25 to 1).
+  ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+
+### Changed
+
+- **Achievements:** *Platz da!*, *Erzfeind* and *Jeder kriegt was* also count in races with more
+  karts. With more than 8 karts, *Jeder kriegt was* needs a hit on one kart of every other
+  character. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+
+### For developers
+
+- `settings.dat`: the row *Karts* is a dword behind *Verbesserte Gegner*, with the marker `KRTS`.
+  The patched exe has a second new section, `.mod200d` (4 KB, writable), for the data of every
+  kart. The patcher's option `--crash-log` builds an exe that writes crashes into `log.txt`.
+
 ## 1.13
 
 **In short:** the tuning class gets new pages, the presets *Maximale Energie* and *300 cc*, and a

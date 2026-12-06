@@ -1,10 +1,12 @@
-"""More karts in a race (issue #16, test builds with --karts): the slot each kart number drives as."""
+"""More karts in a race (issue #16, the row "Karts" of "Gegner"): the slot each kart number drives
+as, the result pages, the points, the row."""
 import unittest
 
 import helpers  # noqa: F401  (puts tools/ on the path)
 import patch_200cc as p
 from mhk2patch import model
-from mhk2patch.consts import FACTOR_200, FACTOR_250, KART_SECTION, KARTS_MAX, PULL_200, PULL_250
+from mhk2patch.consts import (CHAMP_POINTS_TABLES, FACTOR_200, FACTOR_250, KART_SECTION, KARTS_MAX, KARTS_STOCK,
+                              OPP_ITEM_ROWS, PULL_200, PULL_250, SUB_PAGES, PAGE_OPP)
 from mhk2patch.pe import PE
 
 EXE = helpers.original_exe()
@@ -26,18 +28,91 @@ class KartSlot(unittest.TestCase):
                 self.assertTrue(humans <= model.kart_slot(kart, humans) < 7)
 
 
+class KartsRow(unittest.TestCase):
+    def test_row_on_the_page_gegner(self):
+        # "Karts" (row 11) right below "Tempo" (row 9), then "Verbesserte Gegner" (row 10)
+        first, end = next((f, e) for page, f, e in SUB_PAGES if page == PAGE_OPP)
+        self.assertEqual(sorted(OPP_ITEM_ROWS), list(range(first, end)))
+        self.assertEqual(OPP_ITEM_ROWS, (9, 11, 10))
+        # the code's swap: rows of 10 and up become 21 - row
+        self.assertEqual(tuple(r if r < 10 else 21 - r for r in range(first, end)), OPP_ITEM_ROWS)
+
+    def test_row_values(self):
+        self.assertEqual(p.KARTS_ROW, (KARTS_STOCK, KARTS_MAX, 1, KARTS_STOCK))
+        self.assertEqual(p.KARTS_VALUE, p.TUNE_VALUES + 4 * (p.ROW_KARTS - 1))
+
+
+class ResultPages(unittest.TestCase):
+    def test_pages(self):
+        self.assertEqual(model.result_pages(13, 1), 2)
+        self.assertEqual(model.result_pages(8, 1), 2)
+        self.assertEqual(model.result_pages(25, 2), 5)
+        self.assertEqual(model.result_pages(7, 1), 1)
+
+    def test_rows_hold_every_kart_once(self):
+        for karts in (8, 13, 25, KARTS_MAX):
+            for humans in (1, 2):
+                order = list(range(karts))[::-1]
+                shown = [r for p in range(model.result_pages(karts, humans))
+                         for r in model.result_rows(order, humans, p)]
+                computers = [r for r in shown if r[1] >= humans]
+                self.assertEqual(sorted(computers), sorted((p, k) for p, k in enumerate(order) if k >= humans))
+                for p in range(model.result_pages(karts, humans)):
+                    rows = model.result_rows(order, humans, p)
+                    self.assertLessEqual(len(rows), 7)
+                    self.assertEqual([k for _, k in rows if k < humans], [k for k in order if k < humans])
+                    self.assertEqual(rows, sorted(rows))
+
+    def test_rows_example(self):
+        # player 1 second and player 2 25th: page 2 shows places 2, 7-11 and 25
+        order = [2, 0] + list(range(3, 25)) + [1]               # 25 karts
+        rows = model.result_rows(order, 2, 1)
+        self.assertEqual([p + 1 for p, _ in rows], [2, 7, 8, 9, 10, 11, 25])
+
+    def test_copy_names(self):
+        self.assertEqual([model.kart_group(k, 1) for k in (0, 6, 7, 12, 13, 18, 19)], [1, 1, 2, 2, 3, 3, 4])
+        self.assertEqual([model.kart_group(k, 2) for k in (7, 11, 12, 16, 17)], [2, 2, 3, 3, 4])
+
+    def test_texts(self):
+        from mhk2patch.texts import text_overrides
+        from mhk2patch.consts import TXT_FINISH_PLACE, TXT_KART_PLACE, TXT_KARTS_ROW, TXT_OPP_VALUES, TXT_RES_PREV
+        for lang in ("de", "en"):
+            lines = dict(text_overrides(lang, lines_only=True))
+            self.assertIn(TXT_RES_PREV, lines)
+            self.assertIn("%d", lines[TXT_KART_PLACE])
+            self.assertEqual(lines[TXT_KARTS_ROW] % 13, "Karts: 13")
+            self.assertEqual(lines[TXT_OPP_VALUES].count("%d"), 3)
+            # the finish message of places 8..50 (the game has 140..146 for places 1..7)
+            self.assertIn("8", lines[TXT_FINISH_PLACE])
+            self.assertIn("%d" % KARTS_MAX, lines[TXT_FINISH_PLACE + KARTS_MAX - 8])
+            self.assertNotIn(TXT_FINISH_PLACE + KARTS_MAX - 7, lines)
+
+    def test_points_and_order(self):
+        self.assertEqual([model.champ_points(p) for p in range(9)], [10, 8, 6, 4, 2, 1, 0, 0, 0])
+        self.assertEqual([model.champ_points(p, 12) for p in range(7)], [10, 8, 6, 4, 2, 1, 0])
+        self.assertEqual([model.champ_points(p, 13) for p in range(12)], [15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1, 0])
+        self.assertEqual([model.champ_points(p, 25) for p in range(4)], [20, 17, 15, 13])
+        self.assertEqual(model.champ_points(15, 36), 1)
+        self.assertEqual(model.champ_points(16, 36), 0)
+        self.assertEqual([model.champ_points(p, 37) for p in range(4)], [25, 22, 20, 18])
+        self.assertEqual(model.champ_points(20, KARTS_MAX), 1)
+        self.assertEqual(model.champ_points(21, KARTS_MAX), 0)
+        self.assertEqual(sum(1 for _, p in CHAMP_POINTS_TABLES for x in p if x), 6 + 11 + 16 + 21)
+        self.assertEqual(model.champ_order([4, 10, 4, 0], [9.0, 5.0, 8.0, 1.0]), [1, 2, 0, 3])
+        self.assertEqual(model.champ_order([0, 0], [1.0, 1.0]), [0, 1])
+
+
 @unittest.skipUnless(EXE, "no original exe on this PC (.claude/sandbox/local.json)")
 class KartsBuild(unittest.TestCase):
-    def build(self, karts):
-        return p.patch_exe(EXE, (FACTOR_200, FACTOR_250), (PULL_200, PULL_250), version="1.13", karts=karts)
+    def build(self):
+        return p.patch_exe(EXE, (FACTOR_200, FACTOR_250), (PULL_200, PULL_250), version="1.13")
 
     def test_karts_section(self):
-        names = [s[0] for s in PE(self.build(KARTS_MAX)[0]).sections()]
+        names = [s[0] for s in PE(self.build()[0]).sections()]
         self.assertEqual(names[-1], KART_SECTION)
-        self.assertNotIn(KART_SECTION, [s[0] for s in PE(self.build(7)[0]).sections()])
 
     def test_karts_build(self):
-        data, listing, patches = self.build(13)
+        data, listing, patches = self.build()
         self.assertIn(0x00409443, [va for va, _, _, _ in patches])
         spans = sorted((va, va + len(orig)) for va, orig, _, _ in patches)
         for (a0, a1), (b0, b1) in zip(spans, spans[1:]):

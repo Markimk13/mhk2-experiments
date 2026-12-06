@@ -138,6 +138,14 @@ assert DBG_MARK + 4 <= TUNE_VALUES - 0x80
 PRE20_MARK = DBG_MARK + 4
 PRE20_MAGIC = 0x30324550        # "PE20"
 assert PRE20_MARK + 4 <= TUNE_VALUES - 0x80
+# Issue #16 added the third row of "Gegner", the karts of a race (the character of rank 3,
+# +0A8h); a save without this marker gets its default (7) once. The race start checks the
+# marker too (kart_count).
+KARTS_VALUE = TUNE_VALUES + 4 * (ROW_KARTS - 1)
+KARTS_MARK = PRE20_MARK + 4
+KARTS_MAGIC = 0x5354524B        # "KRTS"
+assert KARTS_VALUE == NEW_VALUE + 4 and KARTS_VALUE + 4 <= TUNE_MARK
+assert KARTS_MARK + 4 <= TUNE_VALUES - 0x80
 PRESETS_ALL = len(TUNE_PRESETS) + OWN_SLOTS    # numbers of the "Vorlage" row: built-in, then own slots
 # The tuning page since 1.13 (user 2026-12-05: "1 just for selection and seeing the values and
 # another where the selected value of the 1st page can be modified, saved as Eigene Vorlage"):

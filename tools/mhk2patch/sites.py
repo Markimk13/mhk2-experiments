@@ -8,9 +8,8 @@ from .consts import *
 from .geo_driver import GEO_HOOK, GEO_HOOK_ORIG, GEO_LINE_HOOK, GEO_LINE_ORIG
 
 
-def site_patches(labels, karts=KARTS_STOCK):
-    """(va, original bytes, new bytes, description) for everything outside the new section.
-    `karts`: test builds with more karts in a race (--karts)."""
+def site_patches(labels):
+    """(va, original bytes, new bytes, description) for everything outside the new section."""
     L = labels
     P = []
 
@@ -239,25 +238,24 @@ def site_patches(labels, karts=KARTS_STOCK):
     retarget(0x00420B70, STR_ASSIGN, "phantom_row_name", "highscore lists: name of the phantom's driver")
     retarget(0x0046F857, SETTINGS_LOAD, "version_detect", "startup: new phantoms say V1.1 with the V1.1 data")
     jump(V11_MOUNT_HOOK, "8D 4C 24 28 8B D8", "v11_mount", "startup: mount mhk2-01.dat only with the switch 'V1.1-Daten'")
-    if karts != KARTS_STOCK:
-        more_karts_sites(L, P, karts, rel)
+    more_karts_sites(L, P, rel)
     return P
 
 
-def more_karts_sites(L, P, karts, rel):
-    """More karts in a race (test builds, --karts; payload/karts.py)."""
+def more_karts_sites(L, P, rel):
+    """More karts in a race (issue #16, the row "Karts" of "Gegner"; payload/karts.py)."""
     def call(va, orig_hex, label, what):
         orig = bytes.fromhex(orig_hex)
         P.append((va, orig, rel(0xE8, va, L[label]) + b"\x90" * (len(orig) - 5), what))
 
-    P.append((0x00409443, bytes.fromhex("BE 07 00 00 00"), b"\xBE" + struct.pack("<I", karts),
-              "race start: the number of karts with computer karts"))
+    call(0x00409443, "BE 07 00 00 00", "kart_count", "race start: the number of karts with computer karts (esi)")
+    call(0x00419C2A, "81 C2 8C 00 00 00", "kart_finish", "finish message: a text for the places from 8 on")
     call(0x00409833, "E8 58 9F FF FF 8B 44 B8 58", "kart_char", "race start: a copy drives its slot's character")
     call(0x0043A488, "8B 91 04 03 00 00", "kart_strength", "computer kart: a copy has its slot's strength")
     call(0x0043A5A6, "8B 91 04 03 00 00", "kart_strength", "computer kart: a copy has its slot's strength (throttle)")
     call(0x00431F89, "8B BE 04 03 00 00 E8 3C F9 FC FF C6 44 38 48 00", "kart_flag",
          "car update: the players' byte per kart only for kart numbers 0..6")
-    call(0x0040650D, "8B 4C 24 10 8B 34 08", "kart_grid", "championship grid: the copies behind the game's 7")
+    call(0x0040650D, "8B 4C 24 10 8B 34 08", "kart_grid", "championship grid: the standings of all karts")
     # kart sheet: call kart_sheet; test eax,eax; jle 0x42FFC7; nop
     P.append((0x0042FF65, bytes.fromhex("8B 86 04 03 00 00 3B C5 7E 58"),
               rel(0xE8, 0x0042FF65, L["kart_sheet"]) + bytes.fromhex("85 C0 7E 59 90"),
@@ -278,4 +276,26 @@ def more_karts_sites(L, P, karts, rel):
     call(0x004092EA, " ".join("89 8D %s" % _le(0xE8 + 4 * k) for k in range(7)), "pl_clear",
          "race start: no planners yet")
     P.append((0x0040760B, bytes.fromhex("33 F6 8D 59 74"), rel(0xE9, 0x0040760B, L["kart_ranks"]),
-              "championship end: the ranks of the game's 7 slots"))
+              "championship race end: every kart's place and time"))
+
+    def retarget(va, old_target, label, what):
+        P.append((va, rel(0xE8, va, old_target), rel(0xE8, va, L[label]), what))
+
+    def rewire(va, label, what):            # a call that site_patches() already sends into the patch
+        k = next(i for i, p in enumerate(P) if p[0] == va)
+        P[k] = (va, P[k][1], rel(0xE8, va, L[label]), P[k][3] + "; " + what)
+
+    # the championship of all karts and its result pages
+    retarget(0x00421C04, 0x00421220, "kres_points", "result page 'Weiter': the points of all karts")
+    retarget(0x00424196, 0x00421000, "kres_race", "race result page: the rows of a page of all karts")
+    retarget(0x00424977, 0x004216F0, "kres_stand", "standings pages: the rows of a page of all karts")
+    rewire(0x00413E20, "kres_build", "the result pages' buttons to page")
+    rewire(0x004149CC, "kres_update", "the result pages' buttons to page")
+    # the trophy page: the place among all karts (call kart_place; mov [esp+10h],eax; jmp 0x414371)
+    va = 0x0041431C
+    P.append((va, bytes.fromhex("33 ED BF FC 01 00 00 E8 68 F4 FE FF"),
+              rel(0xE8, va, L["kart_place"]) + bytes.fromhex("89 44 24 10")
+              + bytes([0xEB, 0x00414371 - (va + 11)]) + b"\x90", "trophy page: the place among all karts"))
+    call(0x004143DA, "8D 87 30 02 00 00", "kart_place_title", "trophy page: a text from the eighth place on")
+    call(0x0041444F, "8D 87 3A 02 00 00", "kart_place_comment", "trophy page: the comment from the eighth place on")
+    retarget(0x00414409, GET_TEXT, "kart_place_text", "trophy page: the number of the place")

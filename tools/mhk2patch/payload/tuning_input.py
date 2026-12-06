@@ -11,7 +11,8 @@ def emit_rows_refresh(a):
     again (tune_settext, tune_refresh), the explanation and the name labels follow the
     selection (tune_info, tune_names, opt_names), left / right change a value (tune_change, tune_step)."""
     # Which row does an item of the current page show? eax = item, esi = menu.
-    # Returns eax = the row (0 "Vorlage", 1..9 the values) or -1. Clobbers ecx, edx.
+    # Returns eax = the row (0 "Vorlage", 1..11 the values; "Gegner" in the order of
+    # OPP_ITEM_ROWS) or -1. Clobbers ecx, edx.
     a.label("tune_item_row")
     a.raw("8B 8E 40 01 00 00", "mov         ecx,dword ptr [esi+00000140h]")
     a.raw("83 F9 %02X" % PAGE_TUNING, "cmp         ecx,%s" % _imm(PAGE_TUNING))
@@ -22,6 +23,11 @@ def emit_rows_refresh(a):
     a.jcc_short("jl", "tune_item_row_none")       # no item selected (-1)
     a.raw("3B C2", "cmp         eax,edx")
     a.jcc_short("jge", "tune_item_row_none")
+    a.raw("83 F8 %02X" % ROW_NEW, "cmp         eax,%s" % _imm(ROW_NEW))      # rows 10 and 11 ("Gegner") change places:
+    a.jcc_short("jb", "tune_item_row_ret")                                               # "Karts" right below "Tempo"
+    a.raw("F7 D8", "neg         eax")
+    a.raw("83 C0 %02X" % (ROW_NEW + ROW_KARTS), "add         eax,%s" % _imm(ROW_NEW + ROW_KARTS))
+    a.label("tune_item_row_ret")
     a.raw("C3", "ret")
     a.label("tune_item_row_tuning")
     a.raw("85 C0", "test        eax,eax")

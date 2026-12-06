@@ -28,6 +28,8 @@ TEXTS = {
         "ph_transfer": "Phantom Kart übertragen", "ph_load": "Lade Phantom Kart",
         "edit_full": "Alle 8 Plätze sind belegt: lösche zuerst eine Eigene Vorlage.",
         "conf_tune": "Werte zurücksetzen?", "conf_tune_info": "Alle Werte gehen zurück auf %s.",
+        "res_prev": "Seite zurück", "res_next": "Seite vor", "kart_place": "Du belegst den %d. Platz!",
+        "finish_place": "Du bist %d. geworden!",
         "slot": "Platz", "empty": "(leer)", "load": "Laden", "save": "Speichern",
         "rename": "Umbenennen", "delete": "Löschen", "rename_title": "Vorlage umbenennen",
         "rename_prompt": "Neuer Name für Platz %d:<br>(leer lassen für den Standardnamen)",
@@ -117,7 +119,9 @@ TEXTS = {
         "ch_r_medals": ("Goldmedaille!", "Silbermedaille!", "Bronzemedaille!"),
         "ch_r_none": "Keine Medaille",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank"),
-        "new_row": "Verbesserte Gegner", "new_short": "verbessert",
+        "new_row": "Verbesserte Gegner", "new_short": "verbessert", "karts_row": "Karts",
+        "karts_info": "Wie viele Karts fahren ein Rennen mit Computer-Karts?<br>7: wie im Spiel, Du und sechs Computer-Karts."
+                      "<br>Ab 8 fahren Kopien der Computer-Karts mit (Hank 2 ...).",
         "new_info": "Wie viele der sechs Computer-Karts fahren die<br>gelernte Linie? Sie bremsen vor Kurven und"
                     "<br>kommen seltener von der Strecke ab. 0: wie im Spiel",
         "opp_info": "Wie schnell fahren die Computer-Karts?"
@@ -164,6 +168,8 @@ TEXTS = {
         "ph_transfer": "Transfer Phantom Kart", "ph_load": "Load Phantom Kart",
         "edit_full": "All 8 slots are taken: delete an own preset first.",
         "conf_tune": "Reset the values?", "conf_tune_info": "All values go back to %s.",
+        "res_prev": "Page back", "res_next": "Page forward", "kart_place": "You finished in place %d!",
+        "finish_place": "You finished in place %d!",
         "slot": "Slot", "empty": "(empty)", "load": "Load", "save": "Save",
         "rename": "Rename", "delete": "Delete", "rename_title": "Rename preset",
         "rename_prompt": "New name for slot %d:<br>(leave empty for the default name)",
@@ -252,7 +258,9 @@ TEXTS = {
         "ch_r_medals": ("Gold medal!", "Silver medal!", "Bronze medal!"),
         "ch_r_none": "No medal",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman", "Kröt", "Hank"),
-        "new_row": "Improved opponents", "new_short": "improved",
+        "new_row": "Improved opponents", "new_short": "improved", "karts_row": "Karts",
+        "karts_info": "How many karts race when there are computer karts?<br>7: as in the game, you and six computer karts."
+                      "<br>From 8 on, copies of the computer karts join in (Hank 2 ...).",
         "new_info": "How many of the six computer karts drive the<br>learned line? They brake before corners and"
                     "<br>leave the track less often. 0: as in the game",
         "opp_info": "How fast do the computer karts drive?"
@@ -344,8 +352,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_GROUP_TEXTS[0], "<scale 0.6>%s %%d.%%02d, %s %%d %%%%, %s %%d %%%%,<br>" % r[0:3]
          + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%</scale>" % r[3:7]),
         (TXT_GROUP_TEXTS[1], "<scale 0.6>%s %%d %%%%</scale>" % r[7]),
-        (TXT_OPP_VALUES, "%s %%d %%%%, %s %%d" % (t["opp_row"], t["new_short"])),
-        (TXT_OPP_VALUES_STD, "%s %s, %s %%d" % (t["opp_row"], t["std"], t["new_short"])),
+        (TXT_OPP_VALUES, "%s %%d %%%%, %s %%d, %s %%d" % (t["opp_row"], t["karts_row"], t["new_short"])),
+        (TXT_OPP_VALUES_STD, "%s %s, %s %%d, %s %%d" % (t["opp_row"], t["std"], t["karts_row"], t["new_short"])),
         (TXT_CHAMP_OPP, t["opp"]),
         (TXT_CHAMP_OPP_VALUES, "<scale 0.6>%s</scale>"),
         (TXT_PAUSE_OPP[0], "<scale 0.5>, %s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
@@ -448,6 +456,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_OPP_ROW_STD, t["opp_row"] + ": " + t["std"]),
         (TXT_OPP_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["opp_info"])),
         (TXT_NEW_ROW, t["new_row"] + ": %d"),
+        (TXT_KARTS_ROW, t["karts_row"] + ": %d"),
+        (TXT_KARTS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["karts_info"])),
         (TXT_TUNE_NAME, "<halign right>%s"),
         (TXT_TUNE_NAME + 1, "<halign right>" + TXT_GROUP),
         (TXT_NEW_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["new_info"])),
@@ -463,6 +473,14 @@ def text_overrides(lang="de", version=None, lines_only=False):
     ] + [(TXT_HS_PRESET0 + k, t["hs_tune"] % t["presets"][p]) for k, p in enumerate(HS_PRESETS)] + [
         (TXT_VERSION, "<scale 0.5><color 200 200 200 255>Patch %s</color></scale>" % (version or PATCH_VERSION)),
     ]
+    # more karts (issue #16): the result pages' buttons and page number, the trophy page from place 8
+    lines += [(TXT_RES_PREV, "<scale 0.7><marker> %s <marker></scale>" % t["res_prev"]),
+              (TXT_RES_NEXT, "<scale 0.7><marker> %s <marker></scale>" % t["res_next"]),
+              (TXT_RES_PAGE, "<font 30px_redoutline><scale 0.6>%d / %d</scale></font>"),
+              (TXT_KART_PLACE, "<font 30px_redoutline><scale 2.0>%s</scale></font>" % t["kart_place"])]
+    # the finish message from place 8, like the game's 140..146 ("Du bist Siebter geworden!")
+    lines += [(TXT_FINISH_PLACE + place - 7, "<scale 2>%s</scale>" % (t["finish_place"] % (place + 1)))
+              for place in range(7, KARTS_MAX)]
     # the game lists every text with an id from 400 to 499 as a track ("Available tracks" in log.txt)
     assert not any(400 <= n < 500 for n, _ in lines)
     assert not [n for n, _ in lines if n in STOCK_TEXT_IDS - STOCK_TEXT_OVERRIDES], "a stock text id"
@@ -470,7 +488,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     # the longest values lines must fit their buffers
     longest = dict(lines)
     widest = (400, 1000, 400, 400, 400, 200, 800, 300)
-    opp_widest = max((longest[TXT_OPP_VALUES] % (-100, 6), longest[TXT_OPP_VALUES_STD] % 6), key=len)
+    opp_widest = max((longest[TXT_OPP_VALUES] % (-100, KARTS_MAX, 6), longest[TXT_OPP_VALUES_STD] % (KARTS_MAX, 6)), key=len)
     assert len(opp_widest) < 0x40 and len(longest[TXT_CHAMP_OPP_VALUES] % opp_widest) < 0x80
     assert len(longest[269].replace("%d.%02d", "4.00") % widest[1:]) < OWN_VALUES_BUF
     assert len(longest[TXT_GROUP_TEXTS[0]].replace("%d.%02d", "4.00") % widest[1:7]) < 0x100

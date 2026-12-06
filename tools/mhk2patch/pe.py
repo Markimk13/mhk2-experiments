@@ -71,7 +71,7 @@ def read_file(path):
         raise SystemExit("cannot read %s: %s" % (path, e.strerror or e))
 
 
-def patch_exe(src, factors, pulls, version=None, hsv_all=HSV_ALL, karts=KARTS_STOCK):
+def patch_exe(src, factors, pulls, version=None, hsv_all=HSV_ALL, crash_log=False):
     data = read_file(src)
     digest = hashlib.sha256(data).hexdigest()
     if len(data) != ORIGINAL_SIZE or not digest.startswith(ORIGINAL_SHA256):
@@ -84,8 +84,8 @@ def patch_exe(src, factors, pulls, version=None, hsv_all=HSV_ALL, karts=KARTS_ST
                          % (src, len(data), digest, ORIGINAL_SIZE, ORIGINAL_SHA256))
     pe = PE(data)
     base = IMAGE_BASE + SECTION_RVA
-    code, listing, labels = build_payload(base, factors, pulls, version=version, hsv_all=hsv_all, karts=karts)
-    patches = site_patches(labels, karts)
+    code, listing, labels = build_payload(base, factors, pulls, version=version, hsv_all=hsv_all, crash_log=crash_log)
+    patches = site_patches(labels)
     relocs = pe.relocated_addresses()
     for va, orig, new, what in patches:
         # the new bytes hold no absolute addresses, so they must not sit on a relocation
@@ -100,10 +100,9 @@ def patch_exe(src, factors, pulls, version=None, hsv_all=HSV_ALL, karts=KARTS_ST
     # code | execute | read
     size = section_size(len(code))
     pe.add_section(SECTION_NAME, SECTION_RVA, SECTION_RAW, size, 0x60000020, code)
-    if karts != KARTS_STOCK:
-        # initialized data | read | write: the planners of --karts builds (labels km_*)
-        assert labels["km_planners"] == base + size
-        pe.add_section(KART_SECTION, SECTION_RVA + size, SECTION_RAW + size, KART_SECTION_SIZE,
-                       0xC0000040, bytes(KART_SECTION_SIZE), size_field=8)
-    patch_exe.labels = labels    # for the command line's report (--karts)
+    # initialized data | read | write: the planners and the other fields of more karts (labels km_*)
+    assert labels["km_planners"] == base + size
+    pe.add_section(KART_SECTION, SECTION_RVA + size, SECTION_RAW + size, KART_SECTION_SIZE,
+                   0xC0000040, bytes(KART_SECTION_SIZE), size_field=8)
+    patch_exe.labels = labels    # for the command line's report (E2E_PLANNERS)
     return bytes(pe.data), listing, patches

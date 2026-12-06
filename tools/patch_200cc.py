@@ -112,8 +112,8 @@ def main():
                     help="set the switch of the debug display in the race (no menu has it) and exit")
     ap.add_argument("--hs-version-all", action="store_true",
                     help="test builds: every highscore entry is old (grey, with its version)")
-    ap.add_argument("--karts", type=int, default=KARTS_STOCK,
-                    help="test builds: karts in a race with computer karts (7 = the game's; up to %d)" % KARTS_MAX)
+    ap.add_argument("--crash-log", action="store_true",
+                    help="test builds: write the first crashes (system exceptions) of a race to log.txt")
     ap.add_argument("--player-name", nargs=2, metavar=("NAME", "SETTINGS.DAT"),
                     help="set the name written into new phantom files and exit")
     args = ap.parse_args()
@@ -149,10 +149,8 @@ def main():
                         ("--pull", args.pull), ("--pull-250", args.pull_250)):
         if not (math.isfinite(value) and 0.5 <= value <= 5):
             ap.error("%s must be a number from 0.5 to 5" % name)
-    if not KARTS_STOCK <= args.karts <= KARTS_MAX:
-        ap.error("--karts must be from %d to %d" % (KARTS_STOCK, KARTS_MAX))
     version = patch_version()
-    patched, listing, patches = patch_exe(args.exe, factors, pulls, version, hsv_all=args.hs_version_all, karts=args.karts)
+    patched, listing, patches = patch_exe(args.exe, factors, pulls, version, hsv_all=args.hs_version_all, crash_log=args.crash_log)
     os.makedirs(os.path.join(args.outdir, "data", "MK2"), exist_ok=True)
     exe_out = os.path.join(args.outdir, "MHK2-XXL.exe")
     txt_out = os.path.join(args.outdir, "data", "MK2", "text-20.csv")
@@ -170,8 +168,7 @@ def main():
     print("wrote %s (version %s, %d site patches, %d listing lines, class factors %g / %g, pull %g / %g)"
           % (exe_out, version, len(patches), len(listing), factors[0], factors[1], pulls[0], pulls[1]))
     print("wrote %s" % txt_out)
-    if args.karts != KARTS_STOCK:
-        print("karts: %d, planners at %08X (E2E_PLANNERS)" % (args.karts, patch_exe.labels["km_planners"]))
+    print("planners at %08X (E2E_PLANNERS)" % patch_exe.labels["km_planners"])
 
 
 if __name__ == "__main__":

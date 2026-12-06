@@ -61,6 +61,14 @@ ROW_GRAVITY, ROW_OPP = 8, 9     # rows of the pages "Welt" and "Gegner"
 # table. Neither is a value of a preset, and "Am Limit" counts neither.
 ROW_NEW = 10
 NEW_ROW = (0, 6, 1, 0)          # (minimum, maximum, step, default)
+# The third row (issue #16): the karts of a race with computer karts, 7 (the game's) to 50
+# (KARTS_STOCK, KARTS_MAX in consts/menu.py). Kart numbers 7 and up are copies of the computer
+# karts ("Hank 2"). Its dword follows the second row's. The page shows it below "Tempo":
+# OPP_ITEM_ROWS are the rows of the page's items 0, 1, 2 (tune_item_row and sub_build swap rows
+# 10 and 11; they exist only on this page).
+ROW_KARTS = 11
+KARTS_ROW = (7, 50, 1, 7)
+OPP_ITEM_ROWS = (ROW_OPP, ROW_KARTS, ROW_NEW)
 OPP_STANDARD = TUNE_ROWS[ROW_OPP - 1][0]
 assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDARD   # geo_driver.asm (TEMPOSTD), imm8
 # Computer karts: the game holds them back (throttle cap per class, rubber band, random strength
@@ -120,7 +128,7 @@ PAGE_OPP = 0x21
 # 4 "Eigene Vorlagen", 5 "Weiter", 6 "Zurück", 7 the "Am Limit" line, 8..9 the values of the two
 # groups, each under its button (the title is the last item).
 # Page "Kart": items 0..6 the kart values, 7 "Zurück"; page "Welt": item 0 "Schwerkraft",
-# 1 "Zurück"; page "Gegner": items 0 "Tempo", 1 "Verbesserte Gegner", 2 "Zurück". Behind "Zurück"
+# 1 "Zurück"; page "Gegner": items 0 "Tempo", 1 "Karts", 2 "Verbesserte Gegner", 3 "Zurück". Behind "Zurück"
 # each of them has the "Am Limit" line (empty on "Gegner") and then the explanation of the
 # selected row. A "row" counts 0 "Vorlage", 1..10 the values.
 (TUNE_ITEM_KART, TUNE_ITEM_WORLD, TUNE_ITEM_RESET, TUNE_ITEM_OWN, TUNE_ITEM_NEXT,
@@ -132,7 +140,7 @@ TUNE_Y_GROUPS = (212, 300)                             # the values under "Kart"
 TUNE_Y0, TUNE_Y_STEP = 152, 33  # the value rows of the pages "Kart", "Welt" and "Gegner"
 TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: right edge 800 + x), values (centred at 400 + x)
 TUNE_Y_BACK = 526
-TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 240}     # the explanation of the selected row
+TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 273}     # the explanation of the selected row
 # The championship page (0Ch; the game builds it anew in every frame): once the tuning class is
 # unlocked it gets a button "Gegner" behind its nine items that opens that page, and a small
 # line with the two values under it, as the tuning page has them under "Kart" and "Welt". For
@@ -155,7 +163,7 @@ CHAMP_RECT_HOOK, CHAMP_RECT_BACK = 0x004158E7, 0x004158FB
 CHAMP_RECT_ORIG = "68 00 00 2A 43 68 00 00 61 43 68 00 00 02 43 68 00 00 90 43"
 assert bytes.fromhex(CHAMP_RECT_ORIG) == b"".join(b"\x68" + struct.pack("<f", v) for v in reversed(CHAMP_PICTURE_STOCK))
 SUB_PAGES = ((PAGE_KART, 1, ROW_GRAVITY + 1),   # (1.13: "Kart" has the eight values, "Welt" is gone)
-             (PAGE_OPP, ROW_OPP, ROW_NEW + 1))   # page, first row, row behind the last
+             (PAGE_OPP, ROW_OPP, ROW_KARTS + 1))   # page, first row, row behind the last
 # "Am Limit": a green line on the tuning page and its two detail pages for value sets that
 # are far from the defaults in a way that makes the race harder, and that the game still handles
 # (patch 1.9; from 1.7 to 1.8 there were yellow warnings for three bad combinations instead).
@@ -238,8 +246,8 @@ EDIT_BUTTONS = (
     (4, (260.0, EDIT_Y_UPPER), (260.0, EDIT_Y_UPPER)),    # Zurück
 )
 EDIT_X_CAPTION = -340.0
-TUNE_LIMIT_ITEM = {"tuning": 7, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": 3}      # the label's item on each page
-TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 236}
+TUNE_LIMIT_ITEM = {"tuning": 7, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": 4}      # the label's item on each page
+TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 269}
 EDIT_ITEM_CAPTIONS = TUNE_LIMIT_ITEM["kart"] + 2 + ROW_GRAVITY     # behind the names of the eight rows
 EDIT_ITEM_TITLE = EDIT_ITEM_CAPTIONS + 2
 

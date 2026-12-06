@@ -226,10 +226,53 @@ def top_kmh_pause(values, char=0, phys60=True):
 
 
 def kart_slot(kart, humans):
-    """The slot of the game (0..6) a kart number drives as (issue #16, test builds with more than
-    7 karts): kart numbers 0..6 are the game's own slots; above, the computer karts' slots repeat
+    """The slot of the game (0..6) a kart number drives as (issue #16, races of more than 7
+    karts): kart numbers 0..6 are the game's own slots; above, the computer karts' slots repeat
     in their order, so with one player karts 7..12 are copies of slots 1..6."""
     if kart < 7:
         return kart
     humans = humans if humans in (1, 2) else 1
     return humans + (kart - humans) % (7 - humans)
+
+
+def kart_group(kart, humans):
+    """A copy's number in its name ("Hank 2"): 2 for the first copies, 3 for the next ...; the
+    game's own karts (0..6) have none (1)."""
+    humans = humans if humans in (1, 2) else 1
+    return 1 if kart < 7 else (kart - humans) // (7 - humans) + 1
+
+
+def champ_points(place, karts=KARTS_STOCK):
+    """The championship points of a place (0 = first) in a race of `karts` karts (kart_points):
+    up to 12 karts the game's 10 8 6 4 2 1, with more karts more places score
+    (CHAMP_POINTS_TABLES); the other places 0."""
+    points = next(p for most, p in CHAMP_POINTS_TABLES if karts <= most)
+    return points[place] if place < len(points) else 0
+
+
+def champ_order(points, times):
+    """The standings of all karts (kres_points): by points, then the shorter total time, equal
+    karts in the order of their numbers."""
+    return sorted(range(len(points)), key=lambda k: (-points[k], times[k], k))
+
+
+def result_pages(karts, humans):
+    """The pages of a result page with more karts: 7 - humans computer karts on each."""
+    humans = humans if humans in (1, 2) else 1
+    return (karts - humans + 6 - humans) // (7 - humans)
+
+
+def result_rows(order, humans, page):
+    """The rows of a result page (kres_rows): (place, kart) of every human player (kart numbers
+    below `humans`) and of the computer karts page * (7 - humans) .. + 7 - humans in `order`
+    (the karts by place), at most 7."""
+    humans = humans if humans in (1, 2) else 1
+    lo, rows, c = page * (7 - humans), [], 0
+    for place, kart in enumerate(order):
+        if kart >= humans:
+            c += 1
+            if not lo <= c - 1 < lo + 7 - humans:
+                continue
+        if len(rows) < 7:
+            rows.append((place, kart))
+    return rows

@@ -7,7 +7,8 @@ import unittest
 
 import helpers
 import patch_200cc as p
-from mhk2patch.consts import FACTOR_200, FACTOR_250, IMAGE_BASE, PULL_200, PULL_250, SECTION_NAME, SECTION_RVA
+from mhk2patch.consts import (FACTOR_200, FACTOR_250, IMAGE_BASE, KART_SECTION, KART_SECTION_SIZE, PULL_200, PULL_250,
+                              SECTION_NAME, SECTION_RVA)
 
 EXE = helpers.original_exe()
 
@@ -28,10 +29,13 @@ class Build(unittest.TestCase):
         self.assertEqual(rva, SECTION_RVA)
         self.assertEqual(rsize % 0x1000, 0)
         self.assertLessEqual(vsize, rsize)
-        self.assertEqual(len(self.data), roff + rsize)
+        # the writable section of more karts (issue #16) right behind it, the last of the file
+        krva, kvsize, kroff, krsize = self.section()[KART_SECTION]
+        self.assertEqual((krva, kroff, krsize), (rva + rsize, roff + rsize, KART_SECTION_SIZE))
+        self.assertEqual(len(self.data), kroff + krsize)
         pe = p.PE(self.data)
         size_of_image = struct.unpack_from("<I", pe.data, pe.opt + 56)[0]
-        self.assertEqual(size_of_image, rva + rsize)
+        self.assertEqual(size_of_image, krva + krsize)
 
     def test_listing_inside_the_section(self):
         rva, vsize, _, _ = self.section()[SECTION_NAME]

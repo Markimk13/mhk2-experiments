@@ -1,11 +1,15 @@
-"""More karts in a race (issue #16, test builds only: patch_200cc.py --karts N).
+"""More karts in a race (issue #16): the row "Karts" of the page "Gegner" (7 to 50).
 
 The game races 7 karts. Its car list grows as needed, but some arrays have room for 7: the
 planners of the computer karts in GameMK2 (+E8h), and in GameParameters the character and the
-strength of each slot (+58h, +218h) and the karts of the 7 ranks at the race end (+1A8h). The
-planners move to the planner array (KARTS_MAX of them); a kart number of 7 and up drives as a copy of a slot
-of the game (kart_slot, the same rule as model.kart_slot); the race end lists the 7 karts of the
-game's slots in their order, so the championship's points and pages stay as they are.
+strength of each slot (+58h, +218h), the karts of the 7 ranks at the race end (+1A8h) and the
+championship's points, times and standings (+1E0h, +1C4h, +1FCh). The planners move to the
+planner array (KARTS_MAX of them); a kart number of 7 and up drives as a copy of a slot of the
+game (kart_slot, the same rule as model.kart_slot). The championship keeps points, times and
+standings of every kart in arrays of its own (km_pts ...; the game's 7 get the values of slots
+0..6), the grid follows those standings, and the result pages show 7 rows of them at a time:
+the human players and a page of computer karts, with buttons to page. The number of karts is
+read at every race start with computer karts (kart_count, km_n); 7 races as the game does.
 """
 from ..asm import _imm, _le
 from ..consts import *
@@ -15,6 +19,35 @@ from .common import *
 def t_cmp_imm8(a, target, value):            # cmp dword ptr [ebp+disp],imm8
     disp = tdisp(a, target)
     a.raw("83 BD %s %02X" % (_le(disp), value), "cmp         dword ptr [ebp+%08Xh],%s" % (disp, _imm(value)))
+
+
+REGS = ("eax", "ecx", "edx", "ebx", "esp", "ebp", "esi", "edi")
+
+
+def km_op(a, op, r, label, text, idx=None, scale=4, adj=0):
+    """op with ModRM reg field r on [ebp+idx*scale+disp] (ebp = tune_T); text has %s for the operand."""
+    disp = (tdisp(a, label) + adj) & 0xFFFFFFFF
+    if idx is None:
+        a.raw("%s %02X %s" % (op, 0x85 | r << 3, _le(disp)), text % ("[ebp+%08Xh]" % disp))
+        return
+    sib = {1: 0, 2: 1, 4: 2, 8: 3}[scale] << 6 | REGS.index(idx) << 3 | 5
+    mem = "[ebp+%s%s+%08Xh]" % (idx, "*%d" % scale if scale > 1 else "", disp)
+    a.raw("%s %02X %02X %s" % (op, 0x84 | r << 3, sib, _le(disp)), text % mem)
+
+
+def k_esp(a, op, r, off, text):          # op reg-field r on dword ptr [esp+off]
+    esp_op(a, op, r, off, text)
+
+
+def k_printf(a, fmt_label, buf_off, nargs):
+    """wsprintf(buffer at [esp+buf_off], the format at fmt_label, the nargs dwords pushed before);
+    removes the arguments. ebp = tune_T. Clobbers eax, ecx, edx."""
+    t_lea(a, "eax", fmt_label)
+    a.raw("50", "push        eax")
+    k_esp(a, "8D", 0, buf_off + 4 * (nargs + 1), "lea         eax,%s")
+    a.raw("50", "push        eax")
+    t_call_import(a, IMP_WSPRINTF)
+    a.raw("83 C4 %02X" % (4 * (nargs + 2)), "add         esp,%s" % _imm(4 * (nargs + 2)))
 
 
 def pl_access(a, label, hex_op, reg_field, index_reg, text):
@@ -30,9 +63,74 @@ def pl_access(a, label, hex_op, reg_field, index_reg, text):
     a.raw("C3", "ret")
 
 
-def emit_more_karts(a, karts):
-    """The routines of the sites in sites.py (only built with --karts)."""
-    assert KARTS_STOCK < karts <= KARTS_MAX
+def emit_more_karts(a, crash_log=False):
+    """The routines of the sites in more_karts_sites (sites.py). `crash_log`: test builds
+    (--crash-log) install a logger of system exceptions at the first race start."""
+    # The row "Karts" of a save: eax = GameParameters -> ecx = the karts, 7 without the marker,
+    # within 7..50. Keeps the other registers.
+    a.label("kart_setting")
+    a.raw("B9 " + _le(KARTS_STOCK), "mov         ecx,%s" % _imm(KARTS_STOCK))
+    a.raw("81 B8 %s %s" % (_le(KARTS_MARK), _le(KARTS_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (KARTS_MARK, _imm(KARTS_MAGIC)))
+    a.jcc_short("jne", "kart_setting_done")
+    a.raw("8B 88 " + _le(KARTS_VALUE), "mov         ecx,dword ptr [eax+%08Xh]" % KARTS_VALUE)
+    a.raw("83 F9 %02X" % KARTS_STOCK, "cmp         ecx,%s" % _imm(KARTS_STOCK))
+    a.jcc_short("jge", "kart_setting_low")
+    a.raw("B9 " + _le(KARTS_STOCK), "mov         ecx,%s" % _imm(KARTS_STOCK))
+    a.label("kart_setting_low")
+    a.raw("83 F9 %02X" % KARTS_MAX, "cmp         ecx,%s" % _imm(KARTS_MAX))
+    a.jcc_short("jle", "kart_setting_done")
+    a.raw("B9 " + _le(KARTS_MAX), "mov         ecx,%s" % _imm(KARTS_MAX))
+    a.label("kart_setting_done")
+    a.raw("C3", "ret")
+
+    # Race start with computer karts (0x409443, in place of mov esi,7): esi = the karts of the
+    # race (kart_setting), also into km_n. Keeps the other registers.
+    a.label("kart_count")
+    a.raw("60", "pushad")
+    a.call(GP_GET)
+    a.call("kart_setting")
+    a.call("tune_base")
+    t_mem(a, "89", 1, "km_n", "mov         dword ptr %s,ecx")
+    a.raw("89 4C 24 04", "mov         dword ptr [esp+4],ecx")   # esi of the popad
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # kart_finish: the finish message of a human player (0x419C2A): edx = the place (0 = first)
+    # -> edx = its text id, the game's 140 + place up to the seventh, TXT_FINISH_PLACE from the
+    # eighth. Keeps the others.
+    a.label("kart_finish")
+    a.raw("83 FA 07", "cmp         edx,7")
+    a.jcc_short("jb", "kart_finish_stock")
+    a.raw("81 C2 " + _le(TXT_FINISH_PLACE - 7 - TXT_FINISH0),
+          "add         edx,%s" % _imm(TXT_FINISH_PLACE - 7 - TXT_FINISH0))
+    a.label("kart_finish_stock")
+    a.raw("81 C2 " + _le(TXT_FINISH0), "add         edx,%s" % _imm(TXT_FINISH0))
+    a.raw("C3", "ret")
+
+    # kart_points: ecx = the place (0 = first) -> eax = its championship points in a race of
+    # km_n karts (CHAMP_POINTS_TABLES, the row of kart_points_tab). ebp = tune_T. Keeps the others.
+    a.label("kart_points")
+    a.raw("52", "push        edx")
+    t_mov(a, "edx", "km_n")
+    a.raw("33 C0", "xor         eax,eax")
+    for n, (most, _) in enumerate(CHAMP_POINTS_TABLES[:-1]):
+        a.raw("83 FA %02X" % most, "cmp         edx,%s" % _imm(most))
+        a.jcc_short("jbe", "kart_points_row")
+        a.raw("B0 %02X" % (CHAMP_POINTS_ROW * (n + 1)), "mov         al,%s" % _imm(CHAMP_POINTS_ROW * (n + 1)))
+    a.label("kart_points_row")
+    a.raw("83 F9 %02X" % CHAMP_POINTS_ROW, "cmp         ecx,%s" % _imm(CHAMP_POINTS_ROW))
+    a.jcc_short("jae", "kart_points_none")
+    a.raw("03 C1", "add         eax,ecx")
+    disp = tdisp(a, "kart_points_tab")
+    a.raw("0F B6 84 05 " + _le(disp), "movzx       eax,byte ptr [ebp+eax+%08Xh]" % disp)
+    a.raw("5A", "pop         edx")
+    a.raw("C3", "ret")
+    a.label("kart_points_none")
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("5A", "pop         edx")
+    a.raw("C3", "ret")
+
     # kart_slot: eax = the kart number -> eax = the slot of the game it drives as, all other
     # registers kept. Slots 0..6 stay; above, the computer karts' slots repeat:
     # humans + (kart - humans) % (7 - humans).
@@ -63,6 +161,35 @@ def emit_more_karts(a, karts):
     a.label("kart_slot_done")
     a.raw("C3", "ret")
 
+    # kart_h: eax = the human players of the race (1 or 2, from km_humans). ebp = tune_T.
+    a.label("kart_h")
+    t_mov(a, "eax", "km_humans")
+    a.raw("48", "dec         eax")
+    a.raw("83 F8 01", "cmp         eax,1")
+    a.jcc_short("jbe", "kart_h_ok")
+    a.raw("33 C0", "xor         eax,eax")
+    a.label("kart_h_ok")
+    a.raw("40", "inc         eax")
+    a.raw("C3", "ret")
+
+    # kart_pages: eax = the result pages: the computer karts, 7 - humans on a page
+    # ((km_n - h + 6 - h) / (7 - h)). ebp = tune_T. Keeps the other registers.
+    a.label("kart_pages")
+    a.raw("51", "push        ecx")
+    a.raw("52", "push        edx")
+    a.call("kart_h")
+    a.raw("B9 07 00 00 00", "mov         ecx,7")
+    a.raw("2B C8", "sub         ecx,eax")
+    a.raw("03 C0", "add         eax,eax")
+    a.raw("F7 D8", "neg         eax")
+    t_mem(a, "03", 0, "km_n", "add         eax,dword ptr %s")
+    a.raw("83 C0 06", "add         eax,6")
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("F7 F1", "div         eax,ecx")
+    a.raw("5A", "pop         edx")
+    a.raw("59", "pop         ecx")
+    a.raw("C3", "ret")
+
     # Race start, per kart (0x409833, edi = kart number, [esp+1Ch] = GameMK2 at the site): keeps
     # the number of human players, returns eax = the character of the kart's slot.
     a.label("kart_char")
@@ -71,11 +198,16 @@ def emit_more_karts(a, karts):
     a.raw("8B 44 24 24", "mov         eax,dword ptr [esp+24h]")
     a.raw("8B 40 %02X" % GAMEMK2_HUMANS, "mov         eax,dword ptr [eax+%s]" % _imm(GAMEMK2_HUMANS))
     t_mem(a, "89", 0, "km_humans", "mov         dword ptr %s,eax")
-    t_cmp_imm8(a, "km_veh", 0)
-    a.jcc_short("jne", "kart_char_veh")
-    t_store(a, "km_veh", 1)
-    a.call("kart_veh_install")
-    a.label("kart_char_veh")
+    a.raw("85 FF", "test        edi,edi")
+    a.jcc_short("jne", "kart_char_first")
+    a.call("kart_champ")                                  # once per race: kart 0 comes first
+    a.label("kart_char_first")
+    if crash_log:
+        t_cmp_imm8(a, "km_veh", 0)
+        a.jcc_short("jne", "kart_char_veh")
+        t_store(a, "km_veh", 1)
+        a.call("kart_veh_install")
+        a.label("kart_char_veh")
     a.raw("5D", "pop         ebp")
     a.raw("8B C7", "mov         eax,edi")
     a.call("kart_slot")
@@ -99,17 +231,14 @@ def emit_more_karts(a, karts):
     a.label("kart_strength_done")
     a.raw("C3", "ret")
 
-    # The championship grid (0x40650D, ebx = place on the grid, eax = GameParameters, [esp+10h]
-    # at the site = 1FCh + 4 * place): places 0..6 take the kart of the game's grid order
-    # (GameParameters+1FCh, 7 of them), the copies line up behind in the order of their numbers.
+    # The championship grid (0x40650D, ebx = place on the grid, eax = GameParameters): the kart
+    # of each place from the standings of all karts (km_order; race 1: the reverse of the kart
+    # numbers, so player 1 starts last as in the game).
     a.label("kart_grid")
-    a.raw("83 FB 07", "cmp         ebx,7")
-    a.jcc_short("jae", "kart_grid_copy")
-    a.raw("8B 4C 24 14", "mov         ecx,dword ptr [esp+14h]")
-    a.raw("8B 34 08", "mov         esi,dword ptr [eax+ecx]")
-    a.raw("C3", "ret")
-    a.label("kart_grid_copy")
-    a.raw("8B F3", "mov         esi,ebx")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    km_op(a, "8B", 6, "km_order", "mov         esi,dword ptr %s", "ebx")
+    a.raw("5D", "pop         ebp")
     a.raw("C3", "ret")
 
     # The kart sheet (0x42FF65, esi = car): eax = the slot, so a copy has its slot's colour
@@ -155,36 +284,582 @@ def emit_more_karts(a, karts):
     a.raw("C3", "ret")
 
     # Race end of a championship (jump from 0x40760B, ecx = GameParameters, back to 0x40765E):
-    # the karts of the 7 ranks, only the game's slots 0..6, in the order of the race.
+    # the kart and its time at every place (km_rank, km_time); for the game's lists the karts of
+    # its slots 0..6 in their order (GameParameters+1A8h), copies left out.
     a.label("kart_ranks")
     a.raw("60", "pushad")
     a.raw("8B F1", "mov         esi,ecx")
-    a.call(RACE_GET)
-    a.raw("8B 68 14", "mov         ebp,dword ptr [eax+14h]")
-    a.raw("2B 68 10", "sub         ebp,dword ptr [eax+10h]")
-    a.raw("C1 FD 02", "sar         ebp,2")                   # the number of karts
+    a.call("tune_base")
     a.raw("33 DB", "xor         ebx,ebx")
     a.raw("33 FF", "xor         edi,edi")
     a.label("kart_ranks_loop")
-    a.raw("83 FF 07", "cmp         edi,7")
-    a.jcc_short("jae", "kart_ranks_done")
-    a.raw("3B DD", "cmp         ebx,ebp")
-    a.jcc_short("jae", "kart_ranks_done")
     a.raw("53", "push        ebx")
     a.call(RACE_GET)
     a.raw("8B C8", "mov         ecx,eax")
     a.call(RACE_KART_AT_RANK)
+    km_op(a, "89", 0, "km_rank", "mov         dword ptr %s,eax", "ebx")
+    a.raw("50", "push        eax")
+    a.raw("6A FF", "push        0FFFFFFFFh")             # the whole race
+    a.raw("50", "push        eax")
+    a.call(RACE_GET)
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call(RACE_KART_TIME)
+    a.raw("58", "pop         eax")
+    km_op(a, "D9", 3, "km_time", "fstp        dword ptr %s", "eax")
     a.raw("83 F8 07", "cmp         eax,7")
-    a.jcc_short("jae", "kart_ranks_next")                 # a copy: not in the lists
+    a.jcc_short("jae", "kart_ranks_next")                 # a copy: not in the game's lists
+    a.raw("83 FF 07", "cmp         edi,7")
+    a.jcc_short("jae", "kart_ranks_next")
     a.raw("89 84 BE " + _le(GP_RANK_KART), "mov         dword ptr [esi+edi*4+%08Xh],eax" % GP_RANK_KART)
     a.raw("47", "inc         edi")
     a.label("kart_ranks_next")
     a.raw("43", "inc         ebx")
-    a.jmp_short("kart_ranks_loop")
-    a.label("kart_ranks_done")
+    t_mem(a, "3B", 3, "km_n", "cmp         ebx,dword ptr %s")
+    a.jcc_short("jb", "kart_ranks_loop")
+    t_store(a, "km_page", 0)
     a.raw("61", "popad")
     a.jmp(RACE_END_RANKS_BACK)
-    emit_crash_log(a)
+    emit_standings(a)
+    emit_result_rows(a)
+    emit_result_pages(a)
+    emit_trophy_place(a)
+    if crash_log:
+        emit_crash_log(a)
+    emit_result_data(a)
+
+
+def emit_standings(a):
+    """The championship of all karts: its start (kart_champ) and the points after a race
+    (kres_points)."""
+    # The race start of a championship's first race (kart_champ, called for kart 0; ebp = tune_T):
+    # no points, no time, and the standings the reverse of the kart numbers (the first grid).
+    a.label("kart_champ")
+    a.raw("60", "pushad")
+    a.call(GP_GET)
+    a.raw("8B 48 1C", "mov         ecx,dword ptr [eax+1Ch]")
+    a.raw("83 F9 01", "cmp         ecx,1")
+    a.jcc_short("je", "kart_champ_mode")
+    a.raw("83 F9 03", "cmp         ecx,3")
+    a.jcc_short("jne", "kart_champ_done")                 # not a championship
+    a.label("kart_champ_mode")
+    a.raw("83 78 %02X 00" % GP_CHAMP_RACE, "cmp         dword ptr [eax+%s],0" % _imm(GP_CHAMP_RACE))
+    a.jcc_short("jne", "kart_champ_done")                 # not its first race
+    t_lea(a, "edi", "km_pts")
+    a.raw("B9 " + _le(2 * KARTS_MAX), "mov         ecx,%s" % _imm(2 * KARTS_MAX))   # km_pts, km_tot
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
+    a.label("kart_champ_order")
+    t_mov(a, "ecx", "km_n")
+    a.raw("49", "dec         ecx")
+    a.raw("2B C8", "sub         ecx,eax")
+    km_op(a, "89", 1, "km_order", "mov         dword ptr %s,ecx", "eax")
+    a.raw("40", "inc         eax")
+    t_mem(a, "3B", 0, "km_n", "cmp         eax,dword ptr %s")
+    a.jcc_short("jb", "kart_champ_order")
+    a.label("kart_champ_done")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # In place of the call of fn 0x421220 (the result page's "Weiter", 0x421C04): every kart gets
+    # the points of its place (kart_points) and its time; the standings sorted by
+    # points, then time (insertion sort, so equal karts keep the order of their numbers); slots
+    # 0..6 into the game's arrays, the first 7 of the standings into +1FCh (the trophy page and
+    # the patch's statistics read it). Ends in the game's own save of settings.dat.
+    a.label("kres_points")
+    a.raw("83 EC 40", "sub         esp,40h")
+    for r in ("53", "55", "56", "57"):
+        a.raw(r, "push        %s" % {"53": "ebx", "55": "ebp", "56": "esi", "57": "edi"}[r])
+    a.call("tune_base")
+    a.raw("33 DB", "xor         ebx,ebx")
+    a.label("kres_points_add")
+    km_op(a, "8B", 0, "km_rank", "mov         eax,dword ptr %s", "ebx")
+    km_op(a, "D9", 0, "km_tot", "fld         dword ptr %s", "eax")
+    km_op(a, "D8", 0, "km_time", "fadd        dword ptr %s", "eax")
+    km_op(a, "D9", 3, "km_tot", "fstp        dword ptr %s", "eax")
+    a.raw("8B F0", "mov         esi,eax")
+    a.raw("8B CB", "mov         ecx,ebx")
+    a.call("kart_points")
+    km_op(a, "01", 0, "km_pts", "add         dword ptr %s,eax", "esi")
+    a.raw("43", "inc         ebx")
+    t_mem(a, "3B", 3, "km_n", "cmp         ebx,dword ptr %s")
+    a.jcc_short("jb", "kres_points_add")
+    a.raw("33 C0", "xor         eax,eax")
+    a.label("kres_points_init")
+    km_op(a, "89", 0, "km_order", "mov         dword ptr %s,eax", "eax")
+    a.raw("40", "inc         eax")
+    t_mem(a, "3B", 0, "km_n", "cmp         eax,dword ptr %s")
+    a.jcc_short("jb", "kres_points_init")
+    a.raw("BE 01 00 00 00", "mov         esi,1")
+    a.label("kres_points_sort")                           # esi = i, edi = the kart at i, ebx = j
+    km_op(a, "8B", 7, "km_order", "mov         edi,dword ptr %s", "esi")
+    a.raw("8B DE", "mov         ebx,esi")
+    a.label("kres_points_shift")
+    a.raw("85 DB", "test        ebx,ebx")
+    a.jcc_short("je", "kres_points_put")
+    km_op(a, "8B", 2, "km_order", "mov         edx,dword ptr %s", "ebx", adj=-4)
+    km_op(a, "8B", 0, "km_pts", "mov         eax,dword ptr %s", "edi")
+    km_op(a, "3B", 0, "km_pts", "cmp         eax,dword ptr %s", "edx")
+    a.jcc_short("jg", "kres_points_move")
+    a.jcc_short("jl", "kres_points_put")
+    km_op(a, "D9", 0, "km_tot", "fld         dword ptr %s", "edi")
+    km_op(a, "D8", 3, "km_tot", "fcomp       dword ptr %s", "edx")
+    fpu_flags(a, 0x01)
+    a.jcc_short("je", "kres_points_put")                  # not less time
+    a.label("kres_points_move")
+    km_op(a, "89", 2, "km_order", "mov         dword ptr %s,edx", "ebx")
+    a.raw("4B", "dec         ebx")
+    a.jmp_short("kres_points_shift")
+    a.label("kres_points_put")
+    km_op(a, "89", 7, "km_order", "mov         dword ptr %s,edi", "ebx")
+    a.raw("46", "inc         esi")
+    t_mem(a, "3B", 6, "km_n", "cmp         esi,dword ptr %s")
+    a.jcc_short("jb", "kres_points_sort")
+    a.call(GP_GET)
+    a.raw("8B F0", "mov         esi,eax")
+    a.raw("33 DB", "xor         ebx,ebx")
+    a.label("kres_points_gp")
+    for label, off in (("km_pts", GP_CHAMP_POINTS), ("km_tot", GP_CHAMP_TIME), ("km_order", GP_CHAMP_ORDER)):
+        km_op(a, "8B", 0, label, "mov         eax,dword ptr %s", "ebx")
+        a.raw("89 84 9E " + _le(off), "mov         dword ptr [esi+ebx*4+%08Xh],eax" % off)
+    a.raw("43", "inc         ebx")
+    a.raw("83 FB 07", "cmp         ebx,7")
+    a.jcc_short("jb", "kres_points_gp")
+    t_store(a, "km_page", 0)
+    a.jmp(CHAMP_POINTS_SAVE)
+
+
+# The frame of the row filler (kres_rows): a text buffer, a temporary std::string, the loop's values
+RF_BUF, RF_TMP, RF_R, RF_C, RF_ROW, RF_LO, RF_HI, RF_HL, RF_K, RF_H, RF_GP, RF_N = (
+    0, 0x80, 0xA0, 0xA4, 0xA8, 0xAC, 0xB0, 0xB4, 0xB8, 0xBC, 0xC0, 0xC4)
+RF = 0xC8
+
+
+def rf(a, op, r, off, text):
+    if off == 0:                                          # [esp]: no displacement
+        a.raw("%s %02X 24" % (op, 0x04 | r << 3), text % "[esp]")
+    else:
+        esp_op(a, op, r, off, text)
+
+
+def rf_cell(a, cell):
+    """kres_cell into cell `cell` of the row (eax = the text)."""
+    rf(a, "8B", 1, RF_ROW, "mov         ecx,dword ptr %s")
+    if cell:
+        a.raw("83 C1 %02X" % (0x1C * cell), "add         ecx,%s" % _imm(0x1C * cell))
+    rf(a, "8B", 2, RF_HL, "mov         edx,dword ptr %s")
+    a.call("kres_cell_name" if cell == 1 else "kres_cell")
+
+
+def emit_result_rows(a):
+    """The rows of the result pages (kres_race, kres_stand, kres_cell)."""
+    # The name cell: as kres_cell, but from 10 karts on behind RES_NAME_PAD (the game's place
+    # column has room for one digit, and <scale> has no effect in a cell).
+    a.label("kres_cell_name")
+    a.raw("56", "push        esi")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.raw("83 EC 20", "sub         esp,20h")
+    a.raw("50", "push        eax")
+    t_mov(a, "ecx", "km_n")
+    a.raw("83 F9 0A", "cmp         ecx,0Ah")
+    a.jcc_short("jb", "kres_cell_plain")
+    t_lea(a, "eax", "kres_f_name")
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("je", "kres_cell_fmt")
+    t_lea(a, "eax", "kres_f_namehl")
+    a.jmp_short("kres_cell_fmt")
+
+    # A cell of a row: eax = its text, ecx = the row's std::string, edx = 1 for a human player
+    # (highlighted). ebp = tune_T. Clobbers eax, ecx, edx.
+    a.label("kres_cell")
+    a.raw("56", "push        esi")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.raw("83 EC 20", "sub         esp,20h")
+    a.raw("50", "push        eax")
+    a.label("kres_cell_plain")
+    t_lea(a, "eax", "kres_f_plain")
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("je", "kres_cell_fmt")
+    t_lea(a, "eax", "kres_f_hl")
+    a.label("kres_cell_fmt")
+    a.raw("50", "push        eax")
+    a.raw("8D 44 24 08", "lea         eax,[esp+8]")
+    a.raw("50", "push        eax")
+    a.call(STR_FORMAT)
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("54", "push        esp")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(STR_ASSIGN)
+    a.raw("8B CC", "mov         ecx,esp")
+    a.call(STR_DTOR)
+    a.raw("83 C4 20", "add         esp,20h")
+    a.raw("5E", "pop         esi")
+    a.raw("C3", "ret")
+
+    # In place of the fillers of the 7 rows (5 strings of 1Ch each, rows 8Ch apart; thiscall,
+    # ecx = menu, [esp+4] = the rows): the race page (call of fn 0x421000 at 0x424196: place,
+    # name, time, "+ points of the place", points so far) and the standings (call of fn 0x4216F0
+    # at 0x424977: place, name, total time, empty, points). The rows: every human player and the
+    # computer karts km_page * (7 - h) .. + 7 - h in the order of the page.
+    a.label("kres_race")
+    a.raw("60", "pushad")
+    a.raw("33 DB", "xor         ebx,ebx")
+    a.jmp_short("kres_rows")
+    a.label("kres_stand")
+    a.raw("60", "pushad")
+    a.raw("BB 01 00 00 00", "mov         ebx,1")
+    a.label("kres_rows")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    a.raw("81 EC " + _le(RF), "sub         esp,%s" % _imm(RF))
+    rf(a, "8B", 0, RF + 0x24, "mov         eax,dword ptr %s")
+    rf(a, "89", 0, RF_ROW, "mov         dword ptr %s,eax")
+    a.call(GP_GET)
+    rf(a, "89", 0, RF_GP, "mov         dword ptr %s,eax")
+    a.call("kart_h")
+    rf(a, "89", 0, RF_H, "mov         dword ptr %s,eax")
+    a.raw("B9 07 00 00 00", "mov         ecx,7")
+    a.raw("2B C8", "sub         ecx,eax")
+    t_mov(a, "eax", "km_page")
+    a.raw("0F AF C1", "imul        eax,ecx")
+    rf(a, "89", 0, RF_LO, "mov         dword ptr %s,eax")
+    a.raw("03 C1", "add         eax,ecx")
+    rf(a, "89", 0, RF_HI, "mov         dword ptr %s,eax")
+    a.raw("33 C0", "xor         eax,eax")
+    for off in (RF_R, RF_C, RF_N):
+        rf(a, "89", 0, off, "mov         dword ptr %s,eax")
+    t_lea(a, "edi", "km_rank")
+    a.raw("85 DB", "test        ebx,ebx")
+    a.jcc_short("je", "kres_rows_loop")
+    t_lea(a, "edi", "km_order")
+    a.label("kres_rows_loop")
+    rf(a, "8B", 0, RF_R, "mov         eax,dword ptr %s")
+    t_mem(a, "3B", 0, "km_n", "cmp         eax,dword ptr %s")
+    a.jcc_near("jae", "kres_rows_done")
+    a.raw("8B 04 87", "mov         eax,dword ptr [edi+eax*4]")
+    rf(a, "89", 0, RF_K, "mov         dword ptr %s,eax")
+    a.raw("33 D2", "xor         edx,edx")
+    rf(a, "3B", 0, RF_H, "cmp         eax,dword ptr %s")
+    a.jcc_short("jb", "kres_rows_human")
+    rf(a, "8B", 1, RF_C, "mov         ecx,dword ptr %s")
+    rf(a, "FF", 0, RF_C, "inc         dword ptr %s")
+    rf(a, "3B", 1, RF_LO, "cmp         ecx,dword ptr %s")
+    a.jcc_near("jl", "kres_rows_next")
+    rf(a, "3B", 1, RF_HI, "cmp         ecx,dword ptr %s")
+    a.jcc_near("jge", "kres_rows_next")
+    a.jmp_short("kres_rows_show")
+    a.label("kres_rows_human")
+    a.raw("42", "inc         edx")
+    a.label("kres_rows_show")
+    rf(a, "89", 2, RF_HL, "mov         dword ptr %s,edx")
+    a.raw("83 BC 24 %s 07" % _le(RF_N), "cmp         dword ptr [esp+%08Xh],7" % RF_N)
+    a.jcc_near("jae", "kres_rows_next")
+    # the place
+    rf(a, "8B", 0, RF_R, "mov         eax,dword ptr %s")
+    a.raw("40", "inc         eax")
+    a.raw("50", "push        eax")
+    k_printf(a, "kres_f_rank", RF_BUF, 1)
+    rf(a, "8D", 0, RF_BUF, "lea         eax,%s")
+    rf_cell(a, 0)
+    # the name: a slot's driver, a copy's with its group ("Hank 2")
+    rf(a, "8B", 0, RF_K, "mov         eax,dword ptr %s")
+    a.raw("83 F8 07", "cmp         eax,7")
+    a.jcc_short("jae", "kres_rows_copy")
+    a.raw("6B C0 1C", "imul        eax,eax,1Ch")
+    rf(a, "8B", 1, RF_GP, "mov         ecx,dword ptr %s")
+    a.raw("8D 8C 01 " + _le(GP_KART_NAME), "lea         ecx,[ecx+eax+%08Xh]" % GP_KART_NAME)
+    a.call(STR_CSTR)
+    a.jmp_short("kres_rows_name")
+    a.label("kres_rows_copy")
+    rf(a, "8B", 1, RF_H, "mov         ecx,dword ptr %s")
+    a.raw("2B C1", "sub         eax,ecx")
+    a.raw("F7 D9", "neg         ecx")
+    a.raw("83 C1 07", "add         ecx,7")
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("F7 F1", "div         eax,ecx")
+    a.raw("40", "inc         eax")
+    a.raw("50", "push        eax")                     # the group
+    rf(a, "8B", 0, RF_K + 4, "mov         eax,dword ptr %s")
+    a.call("kart_slot")
+    a.raw("6B C0 1C", "imul        eax,eax,1Ch")
+    rf(a, "8B", 1, RF_GP + 4, "mov         ecx,dword ptr %s")
+    a.raw("8D 8C 01 " + _le(GP_KART_NAME), "lea         ecx,[ecx+eax+%08Xh]" % GP_KART_NAME)
+    a.call(STR_CSTR)
+    a.raw("50", "push        eax")                     # the slot's name
+    k_printf(a, "kres_f_copy", RF_BUF, 2)
+    rf(a, "8D", 0, RF_BUF, "lea         eax,%s")
+    a.label("kres_rows_name")
+    rf_cell(a, 1)
+    # the time: of the race, or all races so far
+    rf(a, "8B", 0, RF_K, "mov         eax,dword ptr %s")
+    a.raw("85 DB", "test        ebx,ebx")
+    a.jcc_short("je", "kres_rows_race_t")
+    km_op(a, "FF", 6, "km_tot", "push        dword ptr %s", "eax")
+    a.jmp_short("kres_rows_time")
+    a.label("kres_rows_race_t")
+    km_op(a, "FF", 6, "km_time", "push        dword ptr %s", "eax")
+    a.label("kres_rows_time")
+    rf(a, "8D", 0, RF_TMP + 4, "lea         eax,%s")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(TIME_TEXT)
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call(STR_CSTR)
+    rf_cell(a, 2)
+    rf(a, "8D", 1, RF_TMP, "lea         ecx,%s")
+    a.call(STR_DTOR)
+    # the race page: the points of the place
+    a.raw("85 DB", "test        ebx,ebx")
+    a.jcc_short("jne", "kres_rows_points")
+    rf(a, "8B", 1, RF_R, "mov         ecx,dword ptr %s")
+    a.call("kart_points")
+    a.raw("50", "push        eax")
+    k_printf(a, "kres_f_plus", RF_BUF, 1)
+    rf(a, "8D", 0, RF_BUF, "lea         eax,%s")
+    rf_cell(a, 3)
+    # the points (before this race's on the race page)
+    a.label("kres_rows_points")
+    rf(a, "8B", 0, RF_K, "mov         eax,dword ptr %s")
+    km_op(a, "FF", 6, "km_pts", "push        dword ptr %s", "eax")
+    k_printf(a, "kres_f_num", RF_BUF, 1)
+    rf(a, "8D", 0, RF_BUF, "lea         eax,%s")
+    rf_cell(a, 4)
+    a.raw("81 84 24 %s 8C 00 00 00" % _le(RF_ROW), "add         dword ptr [esp+%08Xh],8Ch" % RF_ROW)
+    rf(a, "FF", 0, RF_N, "inc         dword ptr %s")
+    a.label("kres_rows_next")
+    rf(a, "FF", 0, RF_R, "inc         dword ptr %s")
+    a.jmp("kres_rows_loop")
+    a.label("kres_rows_done")
+    a.raw("81 C4 " + _le(RF), "add         esp,%s" % _imm(RF))
+    a.raw("61", "popad")
+    a.raw("C2 04 00", "ret         4")
+
+
+def emit_result_data(a):
+    """The formats of the result rows and the points tables (data: behind all code of the part,
+    so dumpbin stays in step)."""
+    a.label("kart_points_tab")
+    a.data(b"".join(bytes(p) + bytes(CHAMP_POINTS_ROW - len(p)) for _, p in CHAMP_POINTS_TABLES),
+           "the championship points of places 1..%d, one row per number of karts" % CHAMP_POINTS_ROW)
+    for label, text in (("kres_f_rank", b"%d."),  ("kres_f_copy", b"%s %d"), ("kres_f_plus", b"+ %d"),
+                        ("kres_f_num", b"%d"), ("kres_f_plain", b"%s"),
+                        ("kres_f_hl", b"<color " + RES_HL.encode() + b">%s</color>"),
+                        ("kres_f_name", RES_NAME_PAD.encode() + b"%s"),
+                        ("kres_f_namehl", b"<color " + RES_HL.encode() + b">" + RES_NAME_PAD.encode() + b"%s</color>")):
+        a.label(label)
+        a.data(text + b"\0", "'%s'" % text.decode())
+
+
+def push_text_id(a, text_id):
+    a.raw("68 " + _le(text_id), "push        %s" % _imm(text_id))
+
+
+def emit_result_pages(a):
+    """The buttons that page through the result pages (kres_build, kres_update)."""
+    # In place of page_build (Menu::SetPage, 0x413E20; ecx = menu, [esp+4] = address of the page):
+    # the result pages 10h..12h get the page number and the buttons "Seite zurück" / "Seite vor"
+    # below the rows, when there is more than one page.
+    a.label("kres_build")
+    a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")
+    a.raw("8B 00", "mov         eax,dword ptr [eax]")
+    a.raw("83 E8 %02X" % RES_PAGES[0], "sub         eax,%s" % _imm(RES_PAGES[0]))
+    a.raw("83 F8 %02X" % (RES_PAGES[1] - RES_PAGES[0]), "cmp         eax,%s" % _imm(RES_PAGES[1] - RES_PAGES[0]))
+    a.jcc_near("ja", "page_build")
+    a.raw("51", "push        ecx")
+    a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
+    a.call("page_build")
+    a.raw("59", "pop         ecx")
+    a.raw("60", "pushad")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    a.call("kart_pages")
+    a.raw("83 F8 01", "cmp         eax,1")
+    a.jcc_near("jbe", "kres_build_done")
+    a.raw("81 EC 00 01 00 00", "sub         esp,100h")
+    a.raw("50", "push        eax")                         # the pages
+    t_mov(a, "eax", "km_page")
+    a.raw("40", "inc         eax")
+    a.raw("50", "push        eax")
+    push_text_id(a, TXT_RES_PAGE)
+    a.raw("8D 44 24 0C", "lea         eax,[esp+0Ch]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 10", "add         esp,10h")
+    a.raw("68 " + _le(RES_Y), "push        %s" % _imm(RES_Y))
+    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_LABEL)
+    a.raw("8B 86 38 01 00 00", "mov         eax,dword ptr [esi+00000138h]")   # the items so far:
+    a.raw("2B 86 34 01 00 00", "sub         eax,dword ptr [esi+00000134h]")   # the first button's number
+    a.raw("99", "cdq")
+    a.raw("B9 %s" % _le(MENU_ITEM_SIZE), "mov         ecx,%s" % _imm(MENU_ITEM_SIZE))
+    a.raw("F7 F9", "idiv        eax,ecx")
+    t_mem(a, "89", 0, "km_btn", "mov         dword ptr %s,eax")
+    for text_id, x in ((TXT_RES_PREV, -RES_X), (TXT_RES_NEXT, RES_X)):
+        push_text_id(a, text_id)
+        a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+        a.raw("50", "push        eax")
+        a.call("tune_printf")
+        a.raw("83 C4 08", "add         esp,8")
+        a.raw("68 " + _le(RES_Y), "push        %s" % _imm(RES_Y))
+        a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+        a.raw("50", "push        eax")
+        a.raw("8B CE", "mov         ecx,esi")
+        a.call(ADD_BUTTON)
+        item_float(a, 0, 0x24, x)
+    t_mov(a, "eax", "km_sel")                                # after a page flip: its button again
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "kres_build_sel")
+    a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
+    t_store(a, "km_sel", 0)
+    a.label("kres_build_sel")
+    a.raw("81 C4 00 01 00 00", "add         esp,100h")
+    a.label("kres_build_done")
+    a.raw("61", "popad")
+    a.raw("C2 04 00", "ret         4")
+
+    # In place of result_update (0x4149CC; ecx = menu, [esp+4] = the frame time): "menu select"
+    # on one of the two buttons turns the page (around: from the last to the first) and builds it
+    # again; everything else goes to the game's input of the result pages.
+    a.label("kres_update")
+    a.raw("8B 81 40 01 00 00", "mov         eax,dword ptr [ecx+00000140h]")
+    a.raw("83 E8 %02X" % RES_PAGES[0], "sub         eax,%s" % _imm(RES_PAGES[0]))
+    a.raw("83 F8 %02X" % (RES_PAGES[1] - RES_PAGES[0]), "cmp         eax,%s" % _imm(RES_PAGES[1] - RES_PAGES[0]))
+    a.jcc_near("ja", "result_update")
+    a.raw("56", "push        esi")
+    a.raw("55", "push        ebp")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    a.call("kart_pages")
+    a.raw("83 F8 01", "cmp         eax,1")
+    a.jcc_near("jbe", "kres_update_game")
+    a.raw("50", "push        eax")                         # the pages
+    t_lea(a, "eax", STR_MENU_SELECT)
+    a.call("tune_pressed")
+    a.jcc_near("jne", "kres_update_pop")
+    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
+    t_mem(a, "2B", 0, "km_btn", "sub         eax,dword ptr %s")
+    a.raw("83 F8 01", "cmp         eax,1")
+    a.jcc_near("ja", "kres_update_pop")                   # not one of the buttons
+    a.raw("8D 44 00 FF", "lea         eax,[eax+eax-1]")    # -1 back, +1 forward
+    a.raw("03 04 24", "add         eax,dword ptr [esp]")
+    t_mem(a, "03", 0, "km_page", "add         eax,dword ptr %s")
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("F7 34 24", "div         eax,dword ptr [esp]")
+    t_mem(a, "89", 2, "km_page", "mov         dword ptr %s,edx")
+    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
+    t_mem(a, "89", 0, "km_sel", "mov         dword ptr %s,eax")
+    a.raw("6A 01", "push        1")                         # the button's click
+    t_lea(a, "eax", STR_MENU_CLICK)
+    a.raw("50", "push        eax")
+    a.call(SOUNDMGR_GET)
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call(FIND_SOUND)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "kres_update_page")
+    a.raw("8B 10", "mov         edx,dword ptr [eax]")
+    a.raw("8B C8", "mov         ecx,eax")
+    a.raw("FF 52 28", "call        dword ptr [edx+28h]")
+    a.label("kres_update_page")
+    a.raw("FF B6 40 01 00 00", "push        dword ptr [esi+00000140h]")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(PAGE_SET)
+    a.raw("58", "pop         eax")
+    a.raw("5D", "pop         ebp")
+    a.raw("5E", "pop         esi")
+    a.raw("B8 9D FF FF FF", "mov         eax,0FFFFFF9Dh")      # no page change of the game's own
+    a.raw("C2 04 00", "ret         4")
+    a.label("kres_update_pop")
+    a.raw("58", "pop         eax")
+    a.label("kres_update_game")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.raw("5D", "pop         ebp")
+    a.raw("5E", "pop         esi")
+    a.jmp("result_update")
+
+
+def emit_trophy_place(a):
+    """The trophy page with the place among all karts (kart_place, kart_place_title,
+    kart_place_comment, kart_place_text)."""
+    # In place of the game's search of kart 0 (and kart 1 in a championship of two) in the 7
+    # places of +1FCh (0x41431C, back to 0x414371): eax = the human players' best place in
+    # km_order (also into km_place). Keeps the other registers.
+    a.label("kart_place")
+    for r in ("53", "51", "55"):
+        a.raw(r, "push        %s" % {"53": "ebx", "51": "ecx", "55": "ebp"}[r])
+    a.call("tune_base")
+    a.call("kart_h")
+    a.raw("8B D8", "mov         ebx,eax")
+    a.raw("33 C0", "xor         eax,eax")
+    a.label("kart_place_loop")
+    km_op(a, "8B", 1, "km_order", "mov         ecx,dword ptr %s", "eax")
+    a.raw("3B CB", "cmp         ecx,ebx")
+    a.jcc_short("jb", "kart_place_found")
+    a.raw("40", "inc         eax")
+    t_mem(a, "3B", 0, "km_n", "cmp         eax,dword ptr %s")
+    a.jcc_short("jb", "kart_place_loop")
+    a.raw("33 C0", "xor         eax,eax")
+    a.label("kart_place_found")
+    t_mem(a, "89", 0, "km_place", "mov         dword ptr %s,eax")
+    for r in ("5D", "59", "5B"):
+        a.raw(r, "pop         %s" % {"5D": "ebp", "59": "ecx", "5B": "ebx"}[r])
+    a.raw("C3", "ret")
+
+    # The place's text (0x4143DA, edi = the place): the game's 230h + place up to the seventh,
+    # then TXT_KART_PLACE ("... %d. Platz!", filled in by kart_place_text).
+    a.label("kart_place_title")
+    a.raw("8D 87 " + _le(TXT_PLACE0), "lea         eax,[edi+%08Xh]" % TXT_PLACE0)
+    a.raw("83 FF 07", "cmp         edi,7")
+    a.jcc_short("jb", "kart_place_title_ok")
+    a.raw("B8 " + _le(TXT_KART_PLACE), "mov         eax,%s" % _imm(TXT_KART_PLACE))
+    a.label("kart_place_title_ok")
+    a.raw("C3", "ret")
+
+    # The comment below it (0x41444F): from the seventh place on the seventh's ("Kein Kommentar...").
+    a.label("kart_place_comment")
+    a.raw("8B C7", "mov         eax,edi")
+    a.raw("83 F8 06", "cmp         eax,6")
+    a.jcc_short("jbe", "kart_place_comment_ok")
+    a.raw("B8 06 00 00 00", "mov         eax,6")
+    a.label("kart_place_comment_ok")
+    a.raw("05 " + _le(TXT_COMMENT0), "add         eax,%s" % _imm(TXT_COMMENT0))
+    a.raw("C3", "ret")
+
+    # In place of the trophy page's GetText of the place (0x414409; thiscall, [esp+4] = out,
+    # [esp+8] = id, [esp+0Ch] = line, ret 0Ch): TXT_KART_PLACE gets the place's number.
+    a.label("kart_place_text")
+    a.raw("81 7C 24 08 " + _le(TXT_KART_PLACE), "cmp         dword ptr [esp+8],%s" % _imm(TXT_KART_PLACE))
+    a.jcc_near("jne", GET_TEXT)
+    for _ in range(3):
+        a.raw("FF 74 24 0C", "push        dword ptr [esp+0Ch]")
+    a.call(GET_TEXT)
+    a.raw("60", "pushad")
+    a.raw("8B 74 24 24", "mov         esi,dword ptr [esp+24h]")
+    a.call("tune_base")
+    a.raw("81 EC A0 00 00 00", "sub         esp,0A0h")       # [esp] the text, [esp+80h] a std::string
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(STR_CSTR)
+    t_mov(a, "ecx", "km_place")
+    a.raw("41", "inc         ecx")
+    a.raw("51", "push        ecx")
+    a.raw("50", "push        eax")
+    a.raw("8D 44 24 08", "lea         eax,[esp+8]")
+    a.raw("50", "push        eax")
+    t_call_import(a, IMP_WSPRINTF)
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("54", "push        esp")
+    a.raw("8D 8C 24 84 00 00 00", "lea         ecx,[esp+00000084h]")
+    a.call(STR_CTOR)
+    a.raw("8D 84 24 80 00 00 00", "lea         eax,[esp+00000080h]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(STR_ASSIGN)
+    a.raw("8D 8C 24 80 00 00 00", "lea         ecx,[esp+00000080h]")
+    a.call(STR_DTOR)
+    a.raw("81 C4 A0 00 00 00", "add         esp,0A0h")
+    a.raw("61", "popad")
+    a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")
+    a.raw("C2 0C 00", "ret         0Ch")
 
 
 def emit_crash_log(a):

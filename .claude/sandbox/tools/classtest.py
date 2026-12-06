@@ -107,6 +107,9 @@ CHAMP_ITEM_OPP = 9
 NAV_INJ = 0x00884FC0                    # the test build's one-shot floats "menu up", "menu down" (prep_class5.py)
 NEW_INFO = ("Wie viele der sechs Computer-Karts fahren die<br>gelernte Linie? Sie bremsen vor Kurven und"
             "<br>kommen seltener von der Strecke ab. 0: wie im Spiel")
+KARTS_INFO = ("Wie viele Karts fahren ein Rennen mit Computer-Karts?<br>7: wie im Spiel, Du und sechs Computer-Karts."
+              "<br>Ab 8 fahren Kopien der Computer-Karts mit (Hank 2 ...).")
+KARTS_VALUE, KARTS_MARK, KARTS_MAGIC = P.KARTS_VALUE, P.KARTS_MARK, P.KARTS_MAGIC   # "Karts" (issue #16)
 PHYS_MANAGER = 0x005E84FC               # [[[it]+4]+4]+50h = the physics world's gravity, y
 PAGE_CONF = 0x26                        # the question before a delete or an overwrite (issue #22)
 ROW_NAMES = ("Motorkraft", "Haftung", "Gewicht", "Bremsen", "Lenkung", "Anpressdruck")
@@ -979,9 +982,15 @@ def opp_texts(values):
     return ["Tempo: Standard" if values[8] == OPP_STD else "Tempo: %d %%" % values[8]]
 
 
-def opp_line(tempo=OPP_STD, new=0):
-    """The two values of "Gegner" in one line, as the championship page's button and the pause page show them."""
-    return ("Tempo Standard, verbessert %d" % new) if tempo == OPP_STD else "Tempo %d %%, verbessert %d" % (tempo, new)
+def opp_line(tempo=OPP_STD, new=0, karts=7):
+    """The three values of "Gegner" in one line, as the championship page's button and the pause page show them."""
+    t = "Tempo Standard" if tempo == OPP_STD else "Tempo %d %%" % tempo
+    return "%s, Karts %d, verbessert %d" % (t, karts, new)
+
+
+def karts(g):
+    """The third row of "Gegner": the karts of a race with computer karts (issue #16)."""
+    return struct.unpack("<i", g.read(g.gp + KARTS_VALUE, 4))[0]
 
 
 def nav(g, key, item=None):
@@ -1428,16 +1437,23 @@ def scenario_tunemouse():
         check("click on 'Zurück' -> tuning page", g.menu_state(), PAGE_TUNING)
         g.page(PAGE_OPP)
         time.sleep(0.6)
-        hits = scan(3)
-        check("'Gegner': both rows have both arrows, 'Zurück' can be hovered",
-              ((0, 1) in hits, (0, 2) in hits, (1, 1) in hits, (1, 2) in hits, 2 in {k[0] for k in hits}), (True,) * 5)
+        hits = scan(4)
+        check("'Gegner': the three rows have both arrows, 'Zurück' can be hovered",
+              tuple((r, a) in hits for r in range(3) for a in (1, 2)) + (3 in {k[0] for k in hits},), (True,) * 7)
+        if (2, 2) in hits and (2, 1) in hits:
+            mouse(*centre(hits, (2, 2)))
+            click()
+            check("'Gegner': click on the third row's right arrow: 1", (improved(g), items(g)[2][2]), (1, "Verbesserte Gegner: 1"))
+            mouse(*centre(hits, (2, 1)))
+            click()
+            check("'Gegner': click on its left arrow: 0", improved(g), 0)
         if (1, 2) in hits and (1, 1) in hits:
             mouse(*centre(hits, (1, 2)))
             click()
-            check("'Gegner': click on the second row's right arrow: 1", (improved(g), items(g)[1][2]), (1, "Verbesserte Gegner: 1"))
+            check("'Gegner': click on the right arrow of 'Karts': 8", (karts(g), items(g)[1][2]), (8, "Karts: 8"))
             mouse(*centre(hits, (1, 1)))
             click()
-            check("'Gegner': click on its left arrow: 0", improved(g), 0)
+            check("'Gegner': click on its left arrow: 7", karts(g), 7)
         if (0, 2) in hits and (0, 1) in hits:
             mouse(*centre(hits, (0, 2)))
             click()
@@ -1467,8 +1483,8 @@ def scenario_tunemouse():
             click()
             time.sleep(0.3)
         check("a click on it opens the page 'Gegner'", g.menu_state(), PAGE_OPP)
-        hits = scan(3, only=(2,))
-        key = next((k for k in hits if k[0] == 2), None)
+        hits = scan(4, only=(3,))                     # 'Zurück' is item 3 since "Karts" (issue #16)
+        key = next((k for k in hits if k[0] == 3), None)
         if key:
             mouse(*centre(hits, key))
             click()
@@ -1712,7 +1728,7 @@ def scenario_gegner():
         time.sleep(0.8)
         its = items(g)
         note("   %r" % (its,))
-        check("unlocked: behind the title a button 'Gegner' and a label with its two values",
+        check("unlocked: behind the title a button 'Gegner' and a label with its three values",
               (len(its), its[9:]), (11, [(1, 356, "Gegner"), (0, 388, opp_line())]))
         check("two columns: the championship row on top, the track rows beside the picture; the rest stayed",
               [y for _, y, _ in its[:9]], [126, 177, 215, 253, 291, 510, 550, 505, 20])
@@ -1720,8 +1736,9 @@ def scenario_gegner():
               [item_x(g, n) for n in range(11)], [0.0] + [140.0] * 4 + [0.0] * 3 + [30.0, 0.0, 0.0])   # (the title: 30)
         check("the button and its values sit between the last track and the line above 'Starte Meisterschaft'",
               its[4][1] + 40 <= its[9][1] < its[10][1] and its[10][1] + 40 <= its[7][1], True)
-        check("the save got the markers: 'Tempo' at 'Standard', 0 improved",
-              (opp(g), improved(g), g.u32(g.gp + STD_MARK), g.u32(g.gp + NEW_MARK)), (OPP_STD, 0, STD_MAGIC, NEW_MAGIC))
+        check("the save got the markers: 'Tempo' at 'Standard', 0 improved, 7 karts",
+              (opp(g), improved(g), karts(g), g.u32(g.gp + STD_MARK), g.u32(g.gp + NEW_MARK), g.u32(g.gp + KARTS_MARK)),
+              (OPP_STD, 0, 7, STD_MAGIC, NEW_MAGIC, KARTS_MAGIC))
         check("... and the tuning defaults, as the tuning page would store them (mask bit 5 too)",
               (tune_values(g), gp_i32(g, MASK)), (TUNE_DEFAULT, mask0 | 0x20))
         check("the championship row is selected", sel(g), 0)
@@ -1746,9 +1763,10 @@ def scenario_gegner():
         note("   %r" % (its,))
         check("'select' on the button opens page 21h, its first row selected", (g.menu_state(), sel(g)), (PAGE_OPP, 0))
         check("its items and types", its and [(t, s) for t, _, s in its],
-              [(3, "Tempo: Standard"), (3, "Verbesserte Gegner: 0"), (1, "Zurück"), (0, ""), (0, OPP_INFO), (0, "Gegner")])
-        check("the rows and the explanation in this order above 'Zurück'",
-              its and its[0][1] < its[1][1] < its[4][1] < its[2][1], True)
+              [(3, "Tempo: Standard"), (3, "Karts: 7"), (3, "Verbesserte Gegner: 0"), (1, "Zurück"), (0, ""), (0, OPP_INFO),
+               (0, "Gegner")])
+        check("the rows ('Karts' below 'Tempo', issue #16) and the explanation in this order above 'Zurück'",
+              its and its[0][1] < its[1][1] < its[2][1] < its[5][1] < its[3][1], True)
         g.shot(os.path.join(SHOTS, "gegner_page.png"))
         press(g, "left", 0)
         check("left on 'Tempo' at 'Standard': stays", (opp(g), items(g)[0][2]), (OPP_STD, "Tempo: Standard"))
@@ -1759,20 +1777,31 @@ def scenario_gegner():
         check("12 more to the right: 200 %", (opp(g), items(g)[0][2]), (200, "Tempo: 200 %"))
         press(g, "right", 0)
         check("stops at 200 %", opp(g), 200)
-        press(g, "right", 1)
-        check("'Verbesserte Gegner' right: 1, the row shows it", (improved(g), items(g)[1][2]), (1, "Verbesserte Gegner: 1"))
-        check("the explanation follows the selected row", items(g)[4][2], NEW_INFO)
-        press(g, "left", 1)
-        press(g, "left", 1)
+        press(g, "right", 2)
+        check("'Verbesserte Gegner' right: 1, the row shows it", (improved(g), items(g)[2][2]), (1, "Verbesserte Gegner: 1"))
+        check("the explanation follows the selected row", items(g)[5][2], NEW_INFO)
+        press(g, "left", 2)
+        press(g, "left", 2)
         check("left twice: stops at 0", improved(g), 0)
         set_improved(g, 6)
+        press(g, "right", 2)
+        check("stops at 6", (improved(g), items(g)[2][2]), (6, "Verbesserte Gegner: 6"))
         press(g, "right", 1)
-        check("stops at 6", (improved(g), items(g)[1][2]), (6, "Verbesserte Gegner: 6"))
+        check("'Karts' right: 8, the row shows it", (karts(g), items(g)[1][2]), (8, "Karts: 8"))
+        check("... its explanation", items(g)[5][2], KARTS_INFO)
+        press(g, "left", 1)
+        press(g, "left", 1)
+        check("left twice: stops at 7", (karts(g), items(g)[1][2]), (7, "Karts: 7"))
+        g.write(g.gp + KARTS_VALUE, struct.pack("<i", 49))
+        press(g, "right", 1)
+        press(g, "right", 1)
+        check("from 49 right twice: stops at 50", (karts(g), items(g)[1][2]), (50, "Karts: 50"))
+        g.shot(os.path.join(SHOTS, "gegner_karts.png"))
         press(g, "select", 0)
-        check("'select' on a row changes nothing", (opp(g), improved(g), g.menu_state()), (200, 6, PAGE_OPP))
-        press(g, "select", 2)
+        check("'select' on a row changes nothing", (opp(g), improved(g), karts(g), g.menu_state()), (200, 6, 50, PAGE_OPP))
+        press(g, "select", 3)
         check("'Zurück' -> the championship page, on the button, which shows the values",
-              (g.menu_state(), sel(g), items(g)[-1][2]), (PAGE_CHAMP, CHAMP_ITEM_OPP, opp_line(200, 6)))
+              (g.menu_state(), sel(g), items(g)[-1][2]), (PAGE_CHAMP, CHAMP_ITEM_OPP, opp_line(200, 6, 50)))
         check("the tuning values are untouched", tune_values(g), TUNE_DEFAULT)
         press(g, "select", CHAMP_ITEM_OPP)
         press(g, "back")
@@ -1785,7 +1814,7 @@ def scenario_gegner():
         time.sleep(0.3)
         g.page(PAGE_CHAMP)
         time.sleep(0.8)
-        check("class 5: the same button with the same values", [t for _, _, t in items(g)[9:]], ["Gegner", opp_line(200, 6)])
+        check("class 5: the same button with the same values", [t for _, _, t in items(g)[9:]], ["Gegner", opp_line(200, 6, 50)])
 
         note("-- the values survive the game's own save and load")
         g.page(0)
@@ -1795,15 +1824,18 @@ def scenario_gegner():
     finally:
         g.kill()
     s = data(os.path.join(GAME, "settings.dat"))
-    check("settings.dat on disk holds the two values and their markers",
-          (struct.unpack_from("<2i", s, TUNE_VALUES - 4 + 32), struct.unpack_from("<2I", s, NEW_MARK - 4)),
-          ((200, 6), (NEW_MAGIC, STD_MAGIC)))
+    check("settings.dat on disk holds the three values and their markers",
+          (struct.unpack_from("<3i", s, TUNE_VALUES - 4 + 32), struct.unpack_from("<2I", s, NEW_MARK - 4),
+           struct.unpack_from("<I", s, KARTS_MARK - 4)[0]),
+          ((200, 6, 50), (NEW_MAGIC, STD_MAGIC), KARTS_MAGIC))
 
     note("-- a settings.dat as patch 1.9 left it: 'Tempo' 200 % was the tuning class's")
     s = bytearray(s)
     struct.pack_into("<I", s, STD_MARK - 4, 0)
     struct.pack_into("<I", s, NEW_MARK - 4, 0)
     struct.pack_into("<i", s, NEW_VALUE - 4, 4)                # a character number was there
+    struct.pack_into("<I", s, KARTS_MARK - 4, 0)               # (up to 1.13 no "Karts")
+    struct.pack_into("<i", s, KARTS_VALUE - 4, 2)
     open(os.path.join(GAME, "settings.dat"), "wb").write(s)
     g = G.Game(NEW_EXE)
     try:
@@ -1811,8 +1843,9 @@ def scenario_gegner():
         set_i32(g, 0x10, 2)
         g.page(PAGE_CHAMP)
         time.sleep(0.8)
-        check("converted once: 'Standard' and 0, the button shows them",
-              (opp(g), improved(g), g.u32(g.gp + STD_MARK), items(g)[-1][2]), (OPP_STD, 0, STD_MAGIC, opp_line()))
+        check("converted once: 'Standard', 0 and 7 karts, the button shows them",
+              (opp(g), improved(g), karts(g), g.u32(g.gp + STD_MARK), g.u32(g.gp + KARTS_MARK), items(g)[-1][2]),
+              (OPP_STD, 0, 7, STD_MAGIC, KARTS_MAGIC, opp_line()))
         set_opp(g, 50)
         g.page(0)
         time.sleep(0.3)
@@ -1825,7 +1858,7 @@ def scenario_gegner():
 
 
 LIMIT_TEXTS = ("Am Limit: extrem, aber noch fahrbar", "Hart am Limit: gerade noch fahrbar")
-LIMIT_ITEM = {PAGE_TUNING: P.PICK_ITEM_LIMIT, PAGE_KART: P.TUNE_LIMIT_ITEM["kart"], PAGE_OPP: 3}
+LIMIT_ITEM = {PAGE_TUNING: P.PICK_ITEM_LIMIT, PAGE_KART: P.TUNE_LIMIT_ITEM["kart"], PAGE_OPP: P.TUNE_LIMIT_ITEM["opp"]}
 
 
 def limit_line(g):
