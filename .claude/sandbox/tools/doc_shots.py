@@ -1,16 +1,18 @@
 """Pictures for the docs of the pages Statistik, Erfolge and Gespeichert (patch 1.12), with
 made-up numbers of a player who has raced a while (sandbox only; no keyboard, focus or mouse).
 
-usage: doc_shots.py <build dir> <out dir> [--ach-sel KEY] [--only-ach]
+usage: doc_shots.py <build dir> <out dir> [--ach-sel KEY] [--only-ach | --only-ch]
 
 --only-ach: only the page of achievements with KEY selected, as ach-KEY.png (to check the
 layout with a long explanation, e.g. escape or presets).
+--only-ch: only 18-challenge-page.png.
 
 <build dir>: a patcher output. The tool makes a test build of it (prep_class5.py) in a free game
 folder, puts the build's text-20.csv there, writes a list of saved challenges (some with best
 times, so their best-time column has medal colours) and restores the fixtures before and after.
 
-Pictures in <out dir>: 21-stats.png, 22-achievements.png, 20-challenge-saved.png (the names of
+Pictures in <out dir>: 21-stats.png, 22-achievements.png, 20-challenge-saved.png,
+18-challenge-page.png (a random draw with the driver Pumpkin) (the names of
 the files in screenshots/), and the questions of the two resets (conf-stats.png, conf-ach.png). The stats block is written into the running game; the game's own
 check then adds the achievements whose thresholds the numbers reach.
 """
@@ -73,11 +75,14 @@ def put_stats(g):
     g.write(g.gp + ST["ach"], struct.pack("<II", bits & 0xFFFFFFFF, bits >> 32))
 
 
-def run(g, out, ach_sel, only_ach=False):
+def run(g, out, ach_sel, only_ach=False, only_ch=False):
     g.page(0)
     time.sleep(0.5)
     put_stats(g)
     time.sleep(0.5)
+    if only_ch:
+        challenge_page(g, out)
+        return
     if not only_ach:
         g.page(P.PAGE_STATS)
         time.sleep(1.0)
@@ -109,6 +114,23 @@ def run(g, out, ach_sel, only_ach=False):
         time.sleep(0.8)
     print("saved:", [s for _, _, s in C.items(g)])
     g.shot(os.path.join(out, "20-challenge-saved.png"))
+    challenge_page(g, out)
+
+
+def challenge_page(g, out, driver="Pumpkin", tries=40):
+    """18-challenge-page.png: the challenge page after a random draw whose driver is DRIVER."""
+    g.page(0)
+    time.sleep(0.3)
+    g.page(P.PAGE_MODE)
+    time.sleep(0.5)
+    F.press(g, P.MODE_ITEM_CH)
+    for n in range(tries):
+        F.press(g, P.CH_ITEM_RANDOM, wait=1.0)
+        texts = [s for _, _, s in C.items(g)]
+        if any("Fahrer: %s," % driver in s for s in texts):
+            break
+    print("challenge page after %d draws:" % (n + 1), texts)
+    g.shot(os.path.join(out, "18-challenge-page.png"))
 
 
 def main():
@@ -127,7 +149,7 @@ def main():
             f.write(entry(seed, medal))
     g = G.Game(exe)
     try:
-        run(g, out, ach_sel, "--only-ach" in sys.argv)
+        run(g, out, ach_sel, "--only-ach" in sys.argv, "--only-ch" in sys.argv)
     finally:
         g.kill()
         time.sleep(1.0)
