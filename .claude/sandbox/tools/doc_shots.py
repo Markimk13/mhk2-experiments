@@ -1,11 +1,13 @@
 """Pictures for the docs of the pages Statistik, Erfolge and Gespeichert (patch 1.12), with
 made-up numbers of a player who has raced a while (sandbox only; no keyboard, focus or mouse).
 
-usage: doc_shots.py <build dir> <out dir> [--ach-sel KEY] [--only-ach | --only-ch]
+usage: doc_shots.py <build dir> <out dir> [--ach-sel KEY] [--only-ach | --only-ch | --only-race]
 
 --only-ach: only the page of achievements with KEY selected, as ach-KEY.png (to check the
 layout with a long explanation, e.g. escape or presets).
 --only-ch: only 18-challenge-page.png.
+--only-race: the race of that draw for 19-challenge-race.png (pictures race-cd*.png in the
+countdown, race-go*.png after the start).
 
 <build dir>: a patcher output. The tool makes a test build of it (prep_class5.py) in a free game
 folder, puts the build's text-20.csv there, writes a list of saved challenges (some with best
@@ -75,11 +77,37 @@ def put_stats(g):
     g.write(g.gp + ST["ach"], struct.pack("<II", bits & 0xFFFFFFFF, bits >> 32))
 
 
-def run(g, out, ach_sel, only_ach=False, only_ch=False):
+def challenge_race(g, out):
+    """19-challenge-race.png: the race of that draw. Pictures every 0.4 s from the load through the
+    countdown (race-cd<n>.png) and with full throttle after the start (race-go<n>.png); pick one."""
+    challenge_page(g, out)
+    n0 = g.init_count()
+    F.press(g, P.CH_ITEM_NEXT, wait=0.2)
+    t0 = time.time()
+    while g.init_count() == n0 and time.time() - t0 < 90:
+        time.sleep(0.2)
+    cm = g.u32(0x5E8520)
+    n = 0
+    t0 = time.time()
+    while F.f32(g, cm + 0x20) <= 0.0 and time.time() - t0 < 20:
+        g.shot(os.path.join(out, "race-cd%02d.png" % n))
+        n += 1
+        time.sleep(0.4)
+    g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 1.0))
+    for k in range(6):
+        time.sleep(0.5)
+        g.shot(os.path.join(out, "race-go%d.png" % k))
+    g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 0.0))
+
+
+def run(g, out, ach_sel, only_ach=False, only_ch=False, only_race=False):
     g.page(0)
     time.sleep(0.5)
     put_stats(g)
     time.sleep(0.5)
+    if only_race:
+        challenge_race(g, out)
+        return
     if only_ch:
         challenge_page(g, out)
         return
@@ -149,7 +177,7 @@ def main():
             f.write(entry(seed, medal))
     g = G.Game(exe)
     try:
-        run(g, out, ach_sel, "--only-ach" in sys.argv, "--only-ch" in sys.argv)
+        run(g, out, ach_sel, "--only-ach" in sys.argv, "--only-ch" in sys.argv, "--only-race" in sys.argv)
     finally:
         g.kill()
         time.sleep(1.0)

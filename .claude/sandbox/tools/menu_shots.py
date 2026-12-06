@@ -1,4 +1,4 @@
-"""The menu pictures of screenshots/ (01, 06, 08, 09, 10, 13, 14, 17-championship-page, 17-options-unlock, 23) in
+"""The menu pictures of screenshots/ (01 to 04, 06, 08, 09, 10, 13, 14, 17-championship-page, 17-options-unlock, 23) in
 one language (sandbox only; no keyboard, focus or mouse).
 
 usage: menu_shots.py <build dir> <out dir> [name ...]
@@ -127,6 +127,20 @@ def popup(g):                        # 23: the popup of "100 km" in a time trial
     raise SystemExit("no popup")
 
 
+def engine_locked(g):                # 02: the class menu of a new save: 200 cc and 250 cc grey
+    engine(g)
+
+
+def browser(g):                      # 03: the time trial highscores of 200 cc (the browser's class row)
+    import hs_presets_test as HS
+    HS.open_browser(g, 0x17, 3)
+
+
+def unlock_200(g):                   # 04: championship 1 won in 150 cc opens 200 cc
+    C.trophy_page(g, 2, 3, 2, 0x00)
+    time.sleep(1.0)
+
+
 # name: (file, switches, function)
 SHOTS = {
     "engine": ("01-engine-menu.png", "unlocktuning", engine),
@@ -139,6 +153,9 @@ SHOTS = {
     "edit": ("09-tuning-edit.png", "unlocktuning", edit_changed),
     "own": ("10-own-preset.png", "unlocktuning", edit_own),
     "popup": ("23-achievement-popup.png", "", popup),
+    "locked": ("02-engine-menu-locked.png", "", engine_locked),
+    "browser": ("03-highscores-200cc.png", "unlock", browser),
+    "unlock200": ("04-unlock-message.png", "", unlock_200),
 }
 
 
