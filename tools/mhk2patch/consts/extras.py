@@ -25,8 +25,10 @@ ST_FIELDS = ("mark", "time f", "dist f", "top f", "avg f", "avg_track", "races",
              "a_mark", "a_top f", "a_dist f", "a_time f", "a_used", "a_beats", "a_ch", "a_streak", "a_lastday",
              "a_beststreak",
              # 1.13 (user, 2026-12-02): a_top counts only until a Turbodose in the race ("500 km/h
-             # without the can"), a_beats the records that beat an own one ("Phantomjäger"): the
-             # bits of rec_bits (class * 8 + track - 1) mark the tracks with a record set in this save
+             # without the can"), a_beats the records that beat an own one ("Phantomjäger"). Up to
+             # 2026-12-06 the bits of rec_bits (class * 8 + track - 1) marked the tracks with a
+             # record set in this save; since then REC_BITS does (per list), and st_init reads
+             # rec_bits once
              "rec_bits", "rec_bits2",
              # 1.13 (user, 2026-12-03: Power-up-Meister counts hits, 500): the hits given, from the
              # stats' hits_given once (st_init)
@@ -47,6 +49,26 @@ ACH_MAGIC = 0x34484341              # "ACH4"
 ST_A_COPY = (("dist", "a_dist"), ("time", "a_time"), ("used", "a_used"),
              ("ch", "a_ch"), ("streak", "a_streak"), ("lastday", "a_lastday"), ("beststreak", "a_beststreak"))
 ST_A_NEW = ("a_top", "a_beats", "rec_bits", "rec_bits2")   # zero after the conversion
+# Phantomjäger per highscore list (1.13, user 2026-12-06: the first record of Maximale
+# Energie on Moorhuhn X counted, because an earlier record of another preset had set the tuning
+# class's bit): one bit per slot of the record table (hs_row(class) + track - 1, 0..191), so each
+# preset's list has its own. They live in an entry the game never reaches (50 cc, track 10),
+# behind the marker REC_MAGIC. A save without it gets zeros, then the bits of rec_bits for the
+# classes 0..4 (rec_slot); the tuning class's old bits are dropped (they do not say which list).
+REC = 0x234 + 9 * 0xB4              # 89Ch
+REC_MAGIC = 0x31434552              # "REC1"
+REC_BITS = REC + 4
+REC_DWORDS = 192 // 32
+
+
+def rec_slot(cls, track):
+    """The bit of REC_BITS for a record of class 0..4 on track 1..8: the slot of the record table."""
+    row = cls << 6
+    if row >= 0xC0:
+        row = 0x160 - row
+    return row + track - 1
+
+
 # What each reset button clears (user, 2026-12-02: "add a button for each (with confirmation) to
 # reset each (separately)"). "Statistik zurücksetzen": the numbers of the stats page (avg_track
 # back to -1). "Erfolge zurücksetzen": the earned bits and everything the achievements count.
@@ -422,7 +444,7 @@ CH_ORDER = (0, 1, 2, 3, 4, 5)       # the championship lists
 assert len(HS_BASES) == len(HS_PRESETS) and HS_PRESETS == list(range(HS_PRESETS[0], HS_PRESETS[0] + len(HS_PRESETS)))
 assert HS_PRESETS[0] == 5           # browser class c = preset c - 1
 HS_USED = ({c * 64 + t for c in range(3) for t in range(8)} | {0x160 - (c << 6) + t for c in (3, 4, 5) for t in range(8)}
-           | {(e - 0x234) // 0xB4 for e in (STATS, DAILY_ENTRY, OWN_BASE, OWN_BASE + 0xB4, TUNE_VALUES, 0x2F10)})   # 2F10h: NAME_OFFSET
+           | {(e - 0x234) // 0xB4 for e in (STATS, REC, DAILY_ENTRY, OWN_BASE, OWN_BASE + 0xB4, TUNE_VALUES, 0x2F10)})   # 2F10h: NAME_OFFSET
 assert all(b + t < 192 and b + t not in HS_USED for b in HS_BASES for t in range(8)) and len(set(HS_BASES)) == len(HS_BASES)
 # The phantoms of these presets (1.13, #7): data\Phantom\phantom-6-<slug>-<track>.mhk2, header class 5
 # (mhk2_manager knows classes 0..5 only), bytes 5, 6 = "P" and the preset (for the import). The

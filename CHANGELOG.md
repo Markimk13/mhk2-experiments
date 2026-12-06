@@ -81,7 +81,8 @@ versions stay.
     *Turbofinish* (overtake for the win in the last 3 seconds, with a *Turbodose* on) and
     *Geschenkesammler* (pick up every item box in each lap of a race, one of each row).
   - Harder: *500 km/h* counts only until you use a *Turbodose* in the race. *Phantomjäger* counts
-    only a record that beats one you set before. *Perfektes Rennen* needs 150 cc to 250 cc.
+    only a record that beats one you set before in the same highscore list. In the tuning
+    class, each preset from *Rakete* on has its own list. *Perfektes Rennen* needs 150 cc to 250 cc.
     *Ohne Hilfe* needs a win without picking up a power-up.
   - Changed: *Power-up-Meister* counts 500 hits with power-ups, not 1000 power-ups used.
   - Gone: *300 km/h*, *400 km/h*, *Fehlerfrei*, *Unberührbar* and *Marathon*.
@@ -131,7 +132,8 @@ versions stay.
 
 - `settings.dat`: the stats block has 13 more dwords, the achievements' own counters with
   the marker `ACH4`. A save of 1.12 copies them from its stats once. A save of 1.12 or of an
-  earlier 1.13 build gets the bits of the new list of achievements.
+  earlier 1.13 build gets the bits of the new list of achievements. *Phantomjäger* remembers
+  your records per highscore list in a block of its own, with the marker `REC1`.
 - **Debug display:** `patch_200cc.py --debug-hud on settings.dat` shows player 1's values and the
   counters of the stats in the race, in two parts: the kart now, and what the stats have counted.
   It also shows the race time of the last crash, power-up and hit. No menu has this switch. → [Building](docs/building.md)

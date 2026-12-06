@@ -77,3 +77,24 @@ class SettingsCommands(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PhantomHunterBits(unittest.TestCase):
+    """Phantomjäger's bits per highscore list (REC_BITS, 1.13): one per slot of the record table."""
+
+    def test_rec_slot_is_the_slot_of_each_class(self):
+        from mhk2patch.consts import HS_BASES, HS_USED, REC_DWORDS, rec_slot
+        slots = [rec_slot(c, t) for c in range(5) for t in range(1, 9)]
+        self.assertEqual(len(set(slots)), 40)
+        self.assertTrue(all(s in HS_USED for s in slots))
+        self.assertEqual([rec_slot(c, 1) for c in range(5)], [0, 64, 128, 160, 96])
+        bits = 32 * REC_DWORDS          # the preset lists and the tuning class's own list fit too
+        self.assertTrue(all(b + t < bits for b in HS_BASES + (0x20,) for t in range(8)))
+
+    def test_rec_entry_is_free(self):
+        from mhk2patch.consts import HS_BASES, REC, REC_BITS, REC_DWORDS, STATS
+        row = (REC - 0x234) // 0xB4
+        self.assertEqual(REC, 0x234 + row * 0xB4)
+        self.assertNotIn(row, [b + t for b in HS_BASES for t in range(8)])
+        self.assertNotEqual(REC, STATS)
+        self.assertLessEqual(REC_BITS + 4 * REC_DWORDS, REC + 0xB4)

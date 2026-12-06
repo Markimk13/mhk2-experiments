@@ -68,7 +68,7 @@ The page lists the achievements in seven groups, in the order of this table:
 | Speed and distance | *250 km/h* | Reach 250 km/h in 250 cc. |
 | | *500 km/h* | Reach 500 km/h before you use a *Turbodose* (turbo can) in that race. |
 | | *100 km*, *1000 km* | Drive that far in all. |
-| Time trial | *Phantomjäger* (phantom hunter) | Beat your own phantom 10 times. A new record counts when you already had a record on that track in that class. |
+| Time trial | *Phantomjäger* (phantom hunter) | Beat your own phantom 10 times. A new record counts when you already had a record on that track in the same highscore list: the class, or in the tuning class the preset from *Rakete* on (other values share one list). |
 | Challenges | *Gold!* | Win a gold medal in a challenge. |
 | | *Goldene Tage* (golden days) | Win gold in the daily challenge on 10 days. |
 | | *Eine Woche* (one week) | Drive the daily challenge on 7 days in a row. |
@@ -134,7 +134,8 @@ left for 4 seconds. A championship win shows the line on the trophy page.
 - *500 km/h* shows the top speed of your races before the first *Turbodose* in each race.
   *Höchstgeschwindigkeit* on the page *Statistik* counts all speeds, so it can be higher.
 - *Phantomjäger*: your first record on a track does not count, because it beats no phantom of
-  yours. The phantoms of the game and phantoms from other players do not count either.
+  yours. The same goes for the first record of each preset of the tuning class: a record with
+  *Rakete* does not make the first one with *Formel 1* count. The phantoms of the game and phantoms from other players do not count either.
 - A *Lenkrakete* that only runs out of time does not give *Entkommen*. It must explode next to
   you. Drive away from it at full speed just before it explodes.
 - A hit counts only when the power-up stops the kart. The *Blaulicht* (blue light) and the

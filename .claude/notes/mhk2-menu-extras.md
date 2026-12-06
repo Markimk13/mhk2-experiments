@@ -474,9 +474,14 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - **My decisions** (open for the user): "ab 150 cc" = the classes 150 / 200 / 250 cc
   (`WIN_CLASSES`), not the tuning class; *500 km/h* counts the top speed of a race only until a
   Turbodose was on in it (car+274h = 7 sets RT_CAN; a_top then stops; a challenge puts a can in
-  the hand on its first frame, and only firing it stops the count); *Phantomjäger* counts a record on a class and
-  track where this save set a record before (`rec_bits`, bit class x 8 + track - 1, set by
-  `st_record`): the 24 original phantoms of the game and imported ones are not "own", and the
+  the hand on its first frame, and only firing it stops the count); *Phantomjäger* counts a record in a list and
+  on a track where this save set a record before (`REC_BITS` since 2026-12-06: bit = slot of the
+  record table, hs_row(class) + track - 1, so each preset's list has its own; block `REC` =
+  GameParameters + 89Ch, entry 50 cc track 10, marker `REC1`; set by `st_record`, cleared by
+  *Erfolge zurücksetzen*. Before, `rec_bits` had one bit per class x 8 + track - 1, so the first
+  record of *Maximale Energie* on Moorhuhn X counted after an older record of another preset
+  there (user 2026-12-06). `st_init` carries the old bits of classes 0..4 over and drops the
+  tuning class's): the 24 original phantoms of the game and imported ones are not "own", and the
   manager stamps a developer id into own phantoms, so the machine id could not tell.
 - **Bits and conversion**: ACHIEVEMENTS is the bit order of a save again, free to change, with
   `ACH_V12` (the 35 bits of 1.12) and `ach_remap` (one byte per new bit: its old bit or FFh).

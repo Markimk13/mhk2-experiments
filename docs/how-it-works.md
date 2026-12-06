@@ -349,9 +349,13 @@ and 7700 bytes of data in a new section, `.mod200`.
   `a_top` … `a_hits` (marker `ACH4` in `a_mark`). A save of 1.12 copies them once from the
   stats (`st_init`); `a_hits` (hits given, *Power-up-Meister*) comes from `hits_given` in every
   save without `ACH4`. They grow together with the stats, so the two resets are independent.
-  `a_top` stops in a race once a *Turbodose* is on (car + 274h = 7). `a_beats` counts records on
-  a class and track where `rec_bits` (bit class × 8 + track − 1) shows an earlier record of this
-  save.
+  `a_top` stops in a race once a *Turbodose* is on (car + 274h = 7). `a_beats` counts records in
+  a highscore list and on a track where an earlier record of this save is. The bits for this,
+  one per slot of the record table (the list's row + track − 1, 192 bits), are in a block of
+  their own: GameParameters + 89Ch (the entry of 50 cc, track 10), the marker `REC1`, then
+  `REC_BITS`. A save without the marker gets the bits of `rec_bits` (bit class × 8 + track − 1,
+  1.13 builds before 2026-12-06) for 50 cc to 250 cc; the tuning class's old bits are dropped, because they do
+  not say which preset's list.
 - **The new list (1.13).** `ACHIEVEMENTS` gives the bit of each achievement. A save of 1.12 or of
   an earlier 1.13 build has no marker or `ACH2`. It gets the new bits through the byte table
   `ach_remap`: one byte for each new bit, the old bit or FFh. The five achievements that went and

@@ -23,7 +23,8 @@ Steps (pictures in <out dir>):
 8. Two-player races (two_players(), 1.13): player 1 counts as in a race of one player; the
    achievements' copies stay equal to the stats; a duel is no race against computer karts.
 9. The achievements of the new list (new_list(), 1.13): Platz da!, Aufholjagd, Stehaufmännchen,
-   Perfektes Rennen and Turbofinish in 150 cc; in step 2 the Turbodose and Phantomjäger, in step 7 the conversion
+   Perfektes Rennen and Turbofinish in 150 cc; in step 2 the Turbodose and Phantomjäger (2c: per list,
+   the conversion of the old bits), in step 7 the conversion
    of a 1.12 save and of a save of the 1.13 work.
 10. Geschenkesammler (gift_boxes(), 1.13): item boxes taken by player 1 in every lap, a box taken
    by a computer kart, a lap with a group missing.
@@ -81,6 +82,26 @@ def items(g):
 
 def st_i(g, name):
     return i32(g, g.gp + ST[name])
+
+
+def rec_has(g, bit):
+    """Phantomjäger's bit (REC_BITS, a slot of the record table)."""
+    return bool(g.u32(g.gp + P.REC_BITS + 4 * (bit >> 5)) >> (bit & 31) & 1)
+
+
+def old_rec(g):
+    """An old save's Phantomjäger bits (rec_bits): 250 cc and the tuning class on Ägypten, no REC marker."""
+    rb = 1 << (4 * 8 + 3) | 1 << (5 * 8 + 3)
+    g.write(g.gp + ST["rec_bits"], struct.pack("<II", rb & 0xFFFFFFFF, rb >> 32))
+    g.write(g.gp + P.REC, struct.pack("<I", 0))
+
+
+def tuning(g, values):
+    """The tuning class with these eight values, as a save of 1.9 on."""
+    g.write(g.gp + P.TUNE_VALUES, struct.pack("<8i", *values))
+    for mark, magic in ((P.TUNE_MARK, P.TUNE_MAGIC), (P.VALUES8_MARK, P.VALUES8_MAGIC), (P.OPP_MARK, P.OPP_MAGIC),
+                        (P.STD_MARK, P.STD_MAGIC)):
+        g.write(g.gp + mark, struct.pack("<I", magic))
 
 
 def st_f(g, name):
@@ -207,10 +228,9 @@ def run(g, out):
     time.sleep(1.5)
     check("the finish counts the race", st_i(g, "races") == races0 + 1)
     check("a new time trial record counts", st_i(g, "records") == rec0 + 1, "%d" % st_i(g, "records"))
-    rec_bit = 4 * 8 + 3                                   # class 4, track 4 (Ägypten)
-    check("the first record of this save on a track: its bit, no 'Phantomjäger' count (1.13)",
-          st_i(g, "a_beats") == 0 and (g.u32(g.gp + ST["rec_bits"]) | g.u32(g.gp + ST["rec_bits2"]) << 32) >> rec_bit & 1,
-          "a_beats %d" % st_i(g, "a_beats"))
+    rec_bit = P.rec_slot(4, 4)                            # class 4, track 4 (Ägypten)
+    check("the first record of this save in a list: its bit, no 'Phantomjäger' count (1.13)",
+          st_i(g, "a_beats") == 0 and rec_has(g, rec_bit), "a_beats %d" % st_i(g, "a_beats"))
     check("no Turbodose: the achievements' top speed is the top speed; no '250 km/h' below it (%.0f km/h)"
           % (st_f(g, "a_top") * 3.6), st_f(g, "a_top") == st_f(g, "top") and has(g, "kmh250") == (st_f(g, "top") * 3.6 >= 250))
     check("a mean speed with its track (Ägypten, %.0f km/h)" % (st_f(g, "avg") * 3.6),
@@ -219,9 +239,11 @@ def run(g, out):
     g.kill()
 
     # 2b. the same track again with a Turbodose, faster: the own record beaten (1.13)
+    # A killed game saved nothing: the record of 2. comes as an old save's bit (rec_bits, class
+    # 4 x 8 + track 4 - 1), with one of the tuning class on the same track, and no REC marker:
+    # st_init carries the class's bit to its slot and drops the tuning class's (2026-12-06)
     g = G.Game(g.exe)
-    rb = g.u32(g.gp + ST["rec_bits"]) | g.u32(g.gp + ST["rec_bits2"]) << 32 | 1 << rec_bit
-    g.write(g.gp + ST["rec_bits"], struct.pack("<II", rb & 0xFFFFFFFF, rb >> 32))   # a killed game saved nothing
+    old_rec(g)
     g.start_time_trial(4, 3)
     g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 1.0))
     time.sleep(2.0)
@@ -236,7 +258,28 @@ def run(g, out):
     T.finish(g, (29.0, 29.0, 29.0))
     time.sleep(1.5)
     check("a faster run beats the own record: 'Phantomjäger' counts 1", st_i(g, "a_beats") == 1, "%d" % st_i(g, "a_beats"))
+    check("an old save's bits: 250 cc carried to its slot, the tuning class's dropped (REC marker set)",
+          rec_has(g, rec_bit) and not rec_has(g, 0x20 + 3) and g.u32(g.gp + P.REC) == P.REC_MAGIC)
     g.kill()
+
+    # 2c. the first record of a preset's list on a track where the save set a tuning record
+    # before (user 2026-12-06: Maximale Energie on Moorhuhn X): no 'Phantomjäger' count
+    g = G.Game(g.exe)
+    old_rec(g)
+    max_e = [name for name, _ in P.TUNE_PRESETS].index("Maximale Energie")
+    tuning(g, dict(P.TUNE_PRESETS)["Maximale Energie"])
+    beats0, rec0 = st_i(g, "a_beats"), st_i(g, "records")
+    g.start_time_trial(5, 3)
+    T.finish(g, (29.0, 29.0, 29.0))
+    time.sleep(1.5)
+    me_bit = P.HS_BASES[P.HS_PRESETS.index(max_e)] + 3
+    check("the first record of Maximale Energie: a record, its list's bit, no 'Phantomjäger' count",
+          (st_i(g, "records"), st_i(g, "a_beats")) == (rec0 + 1, beats0) and rec_has(g, me_bit),
+          "records %d, a_beats %d" % (st_i(g, "records"), st_i(g, "a_beats")))
+    g.kill()
+    for f in os.listdir(T.PH):                            # the new phantom of the preset
+        if f.startswith("phantom-6-"):
+            os.remove(os.path.join(T.PH, f))
 
     # 3. a championship race of the tuning class: Formel 1, Tempo 200 %, won
     g = G.Game(g.exe)

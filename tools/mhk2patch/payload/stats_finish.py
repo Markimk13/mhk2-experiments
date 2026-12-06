@@ -280,18 +280,22 @@ def emit_finish(a):
     t_mov(a, "ebx", GP_POINTER)
     a.call("st_init")
     st_inc(a, "records")
-    # Phantomjäger (1.13): the run beat a record that this save set before on this class and
-    # track (rec_bits); esi = the run's header (+4Ch track from 1, +50h class)
+    # Phantomjäger (1.13): the run beat a record that this save set before in the same list
+    # (REC_BITS, a bit per slot of the record table: each preset's list has its own, 2026-12-06);
+    # esi = the run's header (+4Ch track from 1, +50h class)
     a.raw("8B 46 50", "mov         eax,dword ptr [esi+50h]")
     a.raw("83 F8 05", "cmp         eax,5")
     a.jcc_short("ja", "st_record_done")
     a.raw("8B 4E 4C", "mov         ecx,dword ptr [esi+4Ch]")
-    a.raw("49", "dec         ecx")
-    a.raw("83 F9 07", "cmp         ecx,7")
+    a.raw("8D 51 FF", "lea         edx,[ecx-1]")
+    a.raw("83 FA 07", "cmp         edx,7")
     a.jcc_short("ja", "st_record_done")
-    a.raw("8D 04 C1", "lea         eax,[ecx+eax*8]")
-    a.raw("0F AB 83 " + _le(ST["rec_bits"]), "bts         dword ptr [ebx+%08Xh],eax" % ST["rec_bits"])
-    a.jcc_short("jae", "st_record_done")                  # the first record here in this save
+    a.call("hs_eax_ecx")                                  # the list's row + track, as phantom_promote's table_entry
+    a.raw("48", "dec         eax")
+    a.raw("3D BF 00 00 00", "cmp         eax,0BFh")
+    a.jcc_short("ja", "st_record_done")
+    a.raw("0F AB 83 " + _le(REC_BITS), "bts         dword ptr [ebx+%08Xh],eax" % REC_BITS)
+    a.jcc_short("jae", "st_record_done")                  # the first record in this list in this save
     st_inc(a, "a_beats")
     a.label("st_record_done")
     a.call("st_check")

@@ -72,6 +72,33 @@ def emit_counters(a):
           "mov         dword ptr [ebx+%08Xh],%s" % (ST["a_mark"], _imm(ACH_MAGIC)))
     a.raw("61", "popad")
     a.label("st_init_ach")
+    # Phantomjäger's bits per list (REC, 1.13, 2026-12-06): zeros, then the old bits of the classes
+    # 0..4 (rec_bits, bit class * 8 + track - 1) at their slots; the tuning class's are dropped
+    a.raw("81 BB %s %s" % (_le(REC), _le(REC_MAGIC)), "cmp         dword ptr [ebx+%08Xh],%s" % (REC, _imm(REC_MAGIC)))
+    a.jcc_short("je", "st_init_rec_done")
+    a.raw("60", "pushad")
+    a.raw("8D BB " + _le(REC_BITS), "lea         edi,[ebx+%08Xh]" % REC_BITS)
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("B9 " + _le(REC_DWORDS), "mov         ecx,%s" % _imm(REC_DWORDS))
+    a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("st_init_rec")
+    a.raw("0F A3 8B " + _le(ST["rec_bits"]), "bt          dword ptr [ebx+%08Xh],ecx" % ST["rec_bits"])
+    a.jcc_short("jae", "st_init_rec_next")
+    a.raw("8B C1", "mov         eax,ecx")
+    a.raw("C1 E8 03", "shr         eax,3")                # the class
+    a.call("hs_row")                                      # 0..4: the stock rows, keeps the rest
+    a.raw("8B D1", "mov         edx,ecx")
+    a.raw("83 E2 07", "and         edx,7")                # track - 1
+    a.raw("03 C2", "add         eax,edx")
+    a.raw("0F AB 83 " + _le(REC_BITS), "bts         dword ptr [ebx+%08Xh],eax" % REC_BITS)
+    a.label("st_init_rec_next")
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 28", "cmp         ecx,28h")               # 5 classes x 8 tracks
+    a.jcc_short("jb", "st_init_rec")
+    a.raw("C7 83 %s %s" % (_le(REC), _le(REC_MAGIC)), "mov         dword ptr [ebx+%08Xh],%s" % (REC, _imm(REC_MAGIC)))
+    a.raw("61", "popad")
+    a.label("st_init_rec_done")
     a.raw("C3", "ret")
 
     # Flags "below or equal" in a two-player race (modes 2 duel, 3 championship of two): the
@@ -93,6 +120,8 @@ def emit_counters(a):
     a.label("st_reset_ach")
     for name in ST_RESET_ACH:
         a.raw("C7 83 %s 00 00 00 00" % _le(ST[name]), "mov         dword ptr [ebx+%08Xh],0" % ST[name])
+    for k in range(REC_DWORDS):                           # Phantomjäger's bits per list; the marker stays
+        a.raw("C7 83 %s 00 00 00 00" % _le(REC_BITS + 4 * k), "mov         dword ptr [ebx+%08Xh],0" % (REC_BITS + 4 * k))
     for f in (ST_POP_Q, ST_POP_Q + 4, ST_POP_CUR):      # no popup of an achievement that is gone
         t_store(a, f, 0)
     a.raw("C3", "ret")
