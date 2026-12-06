@@ -84,7 +84,9 @@ KARTS_MARK "KRTS", default 7 set once by tune_defaults). The page shows it as it
 "Tempo": `tune_item_row` and `sub_build` swap rows 10 and 11 (OPP_ITEM_ROWS); the item numbers
 of "Gegner" moved by one (Zurück 3, the "Am Limit" label 4, the explanation 5 at y 273). The
 line under the championship page's button (opp_text, also on the pause page) has it:
-"Tempo Standard, Karts 7, verbessert 0". The page is reached from the championship page once the
+"Tempo Standard, Computer-Karts 6, verbessert 0". The row and that line show the computer karts
+(`kart_shown`: the value minus 1, minus 2 in mode 3; user 2026-12-06: "should be from 6-49, resp.
+5-48 in 2-player mode"); the save keeps the karts of the race (7..50). The page is reached from the championship page once the
 tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `payload/karts.py`
 (in every build, in front of the data), `more_karts_sites()` in `sites.py`, `model.kart_slot`,
 `tests/test_karts.py`. What it changes:
@@ -140,6 +142,40 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
   Siebter geworden!"; 147 is "Gewinner!!!"): `kart_finish` gives places 8..50 the texts
   TXT_FINISH_PLACE = 791..833 ("Du bist 8. geworden!"). Without it the game logged "Could not
   find Text #148" every frame.
+- **Found by the user with 50 karts (2026-12-06) and fixed:**
+  - Boxes in Moorhuhn X's shortcut and the Glibberball did not move: cars and moving props share
+    the physics world's table of active objects ([obj+24h] = the world, +48h size, +4Ch count;
+    add 0x4D31C0 refuses when full). Its size is RwPhysics::Init's vehicle count (push 32h at
+    0x468EA0), so 50 karts filled it. Now PHYS_OBJECTS = 100. Measured with 50 karts: up to 53
+    objects in a race (Moorhuhn X and Insel).
+  - Items: a kart taking a box (0x437C61, fn 0x437BE0) draws the first set {2, 7, 0, 1} with
+    7 * place + 29 % (rand(100), 0x4922D0), else {5, 3, 6, 4} (Wurfloch, X-Feld, Fakebox among
+    them). Behind the seventh place that is 100 % or more. `kart_item` scales the place to 0..6
+    (round(place * 6 / (n - 1)), n from the race's car list; `model.item_place`).
+  - The player's engine went quiet: each sample has the original DirectSound buffer and 6
+    duplicates (loop counter at 0x4864B8, fn 0x4862C0). A voice without a buffer asks the sample
+    for one every frame (0x487430 -> 0x484CF0), and when all are playing it stops the first one
+    and takes it, so 50 engines (car+2E8h, one sample per sound quality) took the 7 buffers
+    from each other. Now KARTS_MAX - 1 duplicates. Measured (`karts_check.py`): the player's
+    engine voice has a buffer in 92..94 % of the samples. The user also heard the engine drop
+    for about a second after a reset in 1.13 with 7 karts; whether this fixes that is not
+    checked.
+  - The race recorder skipped races with more than 16 cars (`MAX_CARS` = 64 now). With 50 karts it
+    wrote 93 % of the frames (8895 in 64 s, game at 149 FPS), about 90 MB of csv per minute.
+- **Load time with 50 karts: 24 s, now 1.5 s** (`karts_check.py --profile`, Moorhuhn X). Every
+  kart loads its model and LOD twice (the car load, then the race scene's cast), 200 models. The
+  profile (main thread's eip every 5 ms, the first return address into the exe when it is in a
+  system DLL) showed 90 % in the archive reader fn 0x450470: before every read, even of 12
+  bytes, fseek(stream, entry start + pos) (0x450492), then fread (0x4504A3); fseek empties the C
+  runtime's buffer (and sets it to 0x200 bytes), so every read was a new ReadFile. First fix:
+  skip the fseek when ftell (0x562307) already gives the offset: 9.8 s, but ftell's lseek is a
+  system call per read. Now `kart_fread` notes the stream, the position after the read and the
+  stream's _ptr / _cnt (FILE+0 / +4), and `kart_seek` skips the seek only while all four hold;
+  any other use of the stream through the C runtime (the archive's own seek fn 0x4504D0, its
+  fgets fn 0x450560, fn 0x451850) moves _ptr or empties _cnt. 1.5 s with 50 karts. The game's
+  "RenderWare::LoadWorld: failed to load all textures" on level01 was there before.
+  The Windows key reacted late in the load because the load pumps no messages; with 1.5 s that
+  matters less.
 - **Trophy page** (0x41431C): the place is the best place of the humans in km_order
   (`kart_place`, `km_place`). Texts 0x230 + place / 0x23A + place exist for places 0..6, so
   `kart_place_title` uses text 788 ("Du belegst den %d. Platz!") from place 8 on and
@@ -157,7 +193,11 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
   GetProcAddress, installed at the first race start) writes the first 6 system exceptions to
   log.txt ("KARTS exception <code> at <eip> addr ... esp", then 16 stack dwords). The game has no
   crash report of its own and Windows logged none. Release builds have no `--crash-log`.
-- Tools: `karts_mem.py <exe name>` (read only: every car's physics object and its world in a
+- Tools: `karts_check.py <build> <out> <karts> [--track N] [--seconds S] [--recorder] [--profile
+  [--crt]] [--shots 3,12]` (one ai_race.py race with N karts, `ai_race.py --karts N`: the load
+  time from log.txt with time stamps, the physics world's object table, the player's engine
+  voice, optionally the race recorder, a profile of the main thread during the load, pictures),
+  `karts_mem.py <exe name>` (read only: every car's physics object and its world in a
   running race), `karts_world.py <exe name>` (read only: RwPhysics during the load),
   `karts_probe.py <out> <ai_race.py args>` (watches the load, pictures of its own game
   window at 1, 4, 10 s after the load, found by exe name; `harness.shot` copies the screen and

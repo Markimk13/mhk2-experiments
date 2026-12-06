@@ -80,12 +80,21 @@ class ResultPages(unittest.TestCase):
             lines = dict(text_overrides(lang, lines_only=True))
             self.assertIn(TXT_RES_PREV, lines)
             self.assertIn("%d", lines[TXT_KART_PLACE])
-            self.assertEqual(lines[TXT_KARTS_ROW] % 13, "Karts: 13")
+            self.assertIn(": 13", lines[TXT_KARTS_ROW] % 13)
             self.assertEqual(lines[TXT_OPP_VALUES].count("%d"), 3)
             # the finish message of places 8..50 (the game has 140..146 for places 1..7)
             self.assertIn("8", lines[TXT_FINISH_PLACE])
             self.assertIn("%d" % KARTS_MAX, lines[TXT_FINISH_PLACE + KARTS_MAX - 8])
             self.assertNotIn(TXT_FINISH_PLACE + KARTS_MAX - 7, lines)
+
+    def test_item_place(self):
+        self.assertEqual([model.item_place(p) for p in range(7)], list(range(7)))
+        self.assertEqual(model.item_place(0, KARTS_MAX), 0)
+        self.assertEqual(model.item_place(KARTS_MAX - 1, KARTS_MAX), 6)
+        self.assertEqual(model.item_place(12, 13), 6)
+        self.assertEqual(model.item_place(6, 13), 3)
+        for karts in range(8, KARTS_MAX + 1):           # the chance of the first set stays within 29..71 %
+            self.assertTrue(all(0 <= model.item_place(p, karts) <= 6 for p in range(karts)))
 
     def test_points_and_order(self):
         self.assertEqual([model.champ_points(p) for p in range(9)], [10, 8, 6, 4, 2, 1, 0, 0, 0])

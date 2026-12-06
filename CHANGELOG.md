@@ -7,10 +7,11 @@ versions stay.
 
 ### New
 
-- **Computer karts:** a new row *Karts* on the page *Gegner* sets how many karts race when there
-  are computer karts: from 7 (as in the game) to 50. From the 8th kart on, copies of the
-  computer karts join in, with the names *Hank 2*, *Schneemann 2* and so on.
-  ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+- **Computer karts:** a new row *Computer-Karts* on the page *Gegner* sets how many computer
+  karts race with you: from 6 (as in the game) to 49, with two players from 5 to 48. Beyond the
+  game's six, copies of the computer karts join in, with the names *Hank 2*, *Schneemann 2* and
+  so on. Item boxes give the back of a large field the same items as the last places of a race
+  with 7 karts. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 - **Championship:** with more karts, the championship counts every kart. You start last in the
   first race, and from the second race on the grid follows the standings. The result pages show
   you and 6 computer karts at a time, and *Seite vor* and *Seite zurück* turn the pages. Your row
@@ -22,13 +23,17 @@ versions stay.
 
 ### Changed
 
+- **Loading:** a race loads much faster, because the game no longer reads its archive anew for
+  every few bytes. With 50 karts the load took 24 seconds, now 1.5.
+  ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 - **Achievements:** *Platz da!*, *Erzfeind* and *Jeder kriegt was* also count in races with more
   karts. With more than 8 karts, *Jeder kriegt was* needs a hit on one kart of every other
   character. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 
 ### For developers
 
-- `settings.dat`: the row *Karts* is a dword behind *Verbesserte Gegner*, with the marker `KRTS`.
+- `settings.dat`: the row *Computer-Karts* holds the karts of the race (7 to 50), a dword behind
+  *Verbesserte Gegner*, with the marker `KRTS`.
   The patched exe has a second new section, `.mod200d` (4 KB, writable), for the data of every
   kart. The patcher's option `--crash-log` builds an exe that writes crashes into `log.txt`.
 

@@ -107,8 +107,8 @@ CHAMP_ITEM_OPP = 9
 NAV_INJ = 0x00884FC0                    # the test build's one-shot floats "menu up", "menu down" (prep_class5.py)
 NEW_INFO = ("Wie viele der sechs Computer-Karts fahren die<br>gelernte Linie? Sie bremsen vor Kurven und"
             "<br>kommen seltener von der Strecke ab. 0: wie im Spiel")
-KARTS_INFO = ("Wie viele Karts fahren ein Rennen mit Computer-Karts?<br>7: wie im Spiel, Du und sechs Computer-Karts."
-              "<br>Ab 8 fahren Kopien der Computer-Karts mit (Hank 2 ...).")
+KARTS_INFO = ("Wie viele Computer-Karts fahren mit?<br>6 (zu zweit 5): wie im Spiel."
+              "<br>Mehr: Kopien der Computer-Karts fahren mit (Hank 2 ...).")
 KARTS_VALUE, KARTS_MARK, KARTS_MAGIC = P.KARTS_VALUE, P.KARTS_MARK, P.KARTS_MAGIC   # "Karts" (issue #16)
 PHYS_MANAGER = 0x005E84FC               # [[[it]+4]+4]+50h = the physics world's gravity, y
 PAGE_CONF = 0x26                        # the question before a delete or an overwrite (issue #22)
@@ -480,6 +480,19 @@ def scenario_namefill():
         g.kill()
 
 
+def km_field(name):
+    """The address of a field of the section .mod200d (KART_MEM) in the test build (patch 1.14)."""
+    from mhk2patch.pe import PE
+    data = open(NEW_EXE, "rb").read()
+    rva = next(r for n, r, *_ in PE(data).sections() if n.rstrip(b"\0") == P.KART_SECTION)
+    at = 0x400000 + rva
+    for field, size in P.KART_MEM:
+        if field == name:
+            return at
+        at += size
+    raise KeyError(name)
+
+
 def trophy_page(g, cls, champ, level, mask, rank=0):
     """Open the championship trophy page as if the player had just finished a championship."""
     g.page(0)
@@ -493,6 +506,10 @@ def trophy_page(g, cls, champ, level, mask, rank=0):
     order.remove(0)
     order.insert(rank, 0)                  # kart 0 (the player) at this rank
     g.write(g.gp + 0x1FC, struct.pack("<7i", *order))
+    # since 1.14 the trophy page takes the place from the patch's standings of all karts
+    g.write(km_field("km_order"), struct.pack("<7i", *order))
+    g.write(km_field("km_n"), struct.pack("<i", 7))
+    g.write(km_field("km_humans"), struct.pack("<i", 1))
     g.page(0x1B)
     time.sleep(0.8)
     return [t for _, _, t in items(g)]
@@ -985,7 +1002,7 @@ def opp_texts(values):
 def opp_line(tempo=OPP_STD, new=0, karts=7):
     """The three values of "Gegner" in one line, as the championship page's button and the pause page show them."""
     t = "Tempo Standard" if tempo == OPP_STD else "Tempo %d %%" % tempo
-    return "%s, Karts %d, verbessert %d" % (t, karts, new)
+    return "%s, Computer-Karts %d, verbessert %d" % (t, karts - 1, new)     # one player: karts - 1
 
 
 def karts(g):
@@ -1450,7 +1467,7 @@ def scenario_tunemouse():
         if (1, 2) in hits and (1, 1) in hits:
             mouse(*centre(hits, (1, 2)))
             click()
-            check("'Gegner': click on the right arrow of 'Karts': 8", (karts(g), items(g)[1][2]), (8, "Karts: 8"))
+            check("'Gegner': click on the right arrow of 'Karts': 8", (karts(g), items(g)[1][2]), (8, "Computer-Karts: 7"))
             mouse(*centre(hits, (1, 1)))
             click()
             check("'Gegner': click on its left arrow: 7", karts(g), 7)
@@ -1763,7 +1780,7 @@ def scenario_gegner():
         note("   %r" % (its,))
         check("'select' on the button opens page 21h, its first row selected", (g.menu_state(), sel(g)), (PAGE_OPP, 0))
         check("its items and types", its and [(t, s) for t, _, s in its],
-              [(3, "Tempo: Standard"), (3, "Karts: 7"), (3, "Verbesserte Gegner: 0"), (1, "Zurück"), (0, ""), (0, OPP_INFO),
+              [(3, "Tempo: Standard"), (3, "Computer-Karts: 6"), (3, "Verbesserte Gegner: 0"), (1, "Zurück"), (0, ""), (0, OPP_INFO),
                (0, "Gegner")])
         check("the rows ('Karts' below 'Tempo', issue #16) and the explanation in this order above 'Zurück'",
               its and its[0][1] < its[1][1] < its[2][1] < its[5][1] < its[3][1], True)
@@ -1787,15 +1804,15 @@ def scenario_gegner():
         press(g, "right", 2)
         check("stops at 6", (improved(g), items(g)[2][2]), (6, "Verbesserte Gegner: 6"))
         press(g, "right", 1)
-        check("'Karts' right: 8, the row shows it", (karts(g), items(g)[1][2]), (8, "Karts: 8"))
+        check("'Karts' right: 8, the row shows it", (karts(g), items(g)[1][2]), (8, "Computer-Karts: 7"))
         check("... its explanation", items(g)[5][2], KARTS_INFO)
         press(g, "left", 1)
         press(g, "left", 1)
-        check("left twice: stops at 7", (karts(g), items(g)[1][2]), (7, "Karts: 7"))
+        check("left twice: stops at 7", (karts(g), items(g)[1][2]), (7, "Computer-Karts: 6"))
         g.write(g.gp + KARTS_VALUE, struct.pack("<i", 49))
         press(g, "right", 1)
         press(g, "right", 1)
-        check("from 49 right twice: stops at 50", (karts(g), items(g)[1][2]), (50, "Karts: 50"))
+        check("from 49 right twice: stops at 50", (karts(g), items(g)[1][2]), (50, "Computer-Karts: 49"))
         g.shot(os.path.join(SHOTS, "gegner_karts.png"))
         press(g, "select", 0)
         check("'select' on a row changes nothing", (opp(g), improved(g), karts(g), g.menu_state()), (200, 6, 50, PAGE_OPP))
@@ -1803,6 +1820,14 @@ def scenario_gegner():
         check("'Zurück' -> the championship page, on the button, which shows the values",
               (g.menu_state(), sel(g), items(g)[-1][2]), (PAGE_CHAMP, CHAMP_ITEM_OPP, opp_line(200, 6, 50)))
         check("the tuning values are untouched", tune_values(g), TUNE_DEFAULT)
+        # two players (mode 3): the row and the line count one computer kart less (5..48)
+        set_i32(g, 0x1C, 3)
+        g.page(PAGE_OPP)
+        time.sleep(0.6)
+        check("two players: the row shows 48 computer karts", items(g)[1][2], "Computer-Karts: 48")
+        set_i32(g, 0x1C, 1)
+        g.page(PAGE_CHAMP)
+        time.sleep(0.6)
         press(g, "select", CHAMP_ITEM_OPP)
         press(g, "back")
         check("'menu back' on the page -> the championship page, on the button", (g.menu_state(), sel(g)), (PAGE_CHAMP, CHAMP_ITEM_OPP))

@@ -106,6 +106,7 @@ READ_ACCESS = 0x0010 | 0x0400        # PROCESS_VM_READ | PROCESS_QUERY_INFORMATI
 # RT_N_HIT; DBG_CRASH_T, _ANIM, _PREV, DBG_USED_T, _ITEM, DBG_HIT_T, _TYPE, DBG_GIVEN_T
 RT_FLAGS, RT_N, DBG = 0x008851BC, 0x008851E0, 0x00885410
 
+MAX_CARS = 64                         # a sane car list (the patch races up to 50 karts, issue #16)
 RACE = 0x005E8520                    # race object: +10h/+14h vector of the cars, +20h race time
 GP = 0x005E84EC                      # GameParameters
 AI_VTABLE = 0x00598C94               # the computer karts' controller class (constructor 0x43ABE0)
@@ -547,7 +548,7 @@ def record(p, out_dir, once, stop, video=None, audio=None, log=print, races=None
             stop.wait(0.1)
             continue
         b, e = p.u32(race + 0x10), p.u32(race + 0x14)
-        if not b or e <= b or (e - b) // 4 > 16:
+        if not b or e <= b or (e - b) // 4 > MAX_CARS:
             stop.wait(0.2)
             continue
         cars = [p.u32(b + 4 * i) for i in range((e - b) // 4)]

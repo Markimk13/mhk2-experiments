@@ -119,9 +119,9 @@ TEXTS = {
         "ch_r_medals": ("Goldmedaille!", "Silbermedaille!", "Bronzemedaille!"),
         "ch_r_none": "Keine Medaille",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank"),
-        "new_row": "Verbesserte Gegner", "new_short": "verbessert", "karts_row": "Karts",
-        "karts_info": "Wie viele Karts fahren ein Rennen mit Computer-Karts?<br>7: wie im Spiel, Du und sechs Computer-Karts."
-                      "<br>Ab 8 fahren Kopien der Computer-Karts mit (Hank 2 ...).",
+        "new_row": "Verbesserte Gegner", "new_short": "verbessert", "karts_row": "Computer-Karts",
+        "karts_info": "Wie viele Computer-Karts fahren mit?<br>6 (zu zweit 5): wie im Spiel."
+                      "<br>Mehr: Kopien der Computer-Karts fahren mit (Hank 2 ...).",
         "new_info": "Wie viele der sechs Computer-Karts fahren die<br>gelernte Linie? Sie bremsen vor Kurven und"
                     "<br>kommen seltener von der Strecke ab. 0: wie im Spiel",
         "opp_info": "Wie schnell fahren die Computer-Karts?"
@@ -258,9 +258,9 @@ TEXTS = {
         "ch_r_medals": ("Gold medal!", "Silver medal!", "Bronze medal!"),
         "ch_r_none": "No medal",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman", "Kröt", "Hank"),
-        "new_row": "Improved opponents", "new_short": "improved", "karts_row": "Karts",
-        "karts_info": "How many karts race when there are computer karts?<br>7: as in the game, you and six computer karts."
-                      "<br>From 8 on, copies of the computer karts join in (Hank 2 ...).",
+        "new_row": "Improved opponents", "new_short": "improved", "karts_row": "Computer karts",
+        "karts_info": "How many computer karts race with you?<br>6 (5 with two players): as in the game."
+                      "<br>More: copies of the computer karts join in (Hank 2 ...).",
         "new_info": "How many of the six computer karts drive the<br>learned line? They brake before corners and"
                     "<br>leave the track less often. 0: as in the game",
         "opp_info": "How fast do the computer karts drive?"
@@ -488,7 +488,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     # the longest values lines must fit their buffers
     longest = dict(lines)
     widest = (400, 1000, 400, 400, 400, 200, 800, 300)
-    opp_widest = max((longest[TXT_OPP_VALUES] % (-100, KARTS_MAX, 6), longest[TXT_OPP_VALUES_STD] % (KARTS_MAX, 6)), key=len)
+    opp_widest = max((longest[TXT_OPP_VALUES] % (-100, KARTS_MAX - 1, 6), longest[TXT_OPP_VALUES_STD] % (KARTS_MAX - 1, 6)), key=len)
     assert len(opp_widest) < 0x40 and len(longest[TXT_CHAMP_OPP_VALUES] % opp_widest) < 0x80
     assert len(longest[269].replace("%d.%02d", "4.00") % widest[1:]) < OWN_VALUES_BUF
     assert len(longest[TXT_GROUP_TEXTS[0]].replace("%d.%02d", "4.00") % widest[1:7]) < 0x100

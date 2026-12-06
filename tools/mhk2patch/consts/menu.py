@@ -177,7 +177,12 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_ram_anim", _KM_BYTES),   # ... the animation of the last frame (RAM_ANIM); behind km_ram_t
             ("km_hitmask", (KARTS_MAX + 31) // 32 * 4),   # the karts player 1 hit (RT_HITMASK), one bit each
             ("km_lapmask", _KM_BYTES),    # Erzfeind: the laps of the hits per kart (RT_LAPMASK); behind km_hitmask
-            ("km_charmask", 4))           # Jeder kriegt was above 8 karts: the characters hit, one bit each; behind km_lapmask
+            ("km_charmask", 4),           # Jeder kriegt was above 8 karts: the characters hit, one bit each; behind km_lapmask
+            # the archive reader's last read (kart_fread; kart_seek skips the fseek while all four still hold)
+            ("km_rd_file", 4),            # the FILE (0 = none)
+            ("km_rd_pos", 4),             # its position after the read
+            ("km_rd_ptr", 4),             # FILE._ptr and _cnt after the read: any other use of the stream
+            ("km_rd_cnt", 4))             # through the C runtime changes them
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
 _KM = [name for name, _ in KART_MEM]
 assert all(_KM.index(b) == _KM.index(a) + 1 for a, b in (("km_pts", "km_tot"), ("km_ram_t", "km_ram_anim"),
@@ -210,6 +215,9 @@ RES_HL = "120 255 120 255"          # the colour of a human player's row
 RES_NAME_PAD = "  "                 # from 10 karts on before each name: the place column has room for one digit
 TXT_RES_PREV, TXT_RES_NEXT, TXT_RES_PAGE = 785, 786, 787
 TXT_KART_PLACE = 788                # the trophy page from the eighth place: "... %d. Platz!"
+CRT_FSEEK, CRT_FREAD = 0x005623D7, 0x005627C6     # the C runtime's locked fseek / fread (cdecl)
+PHYS_OBJECTS = 100                  # RwPhysics::Init's vehicle count (0x468EA0, 50 in the game): karts + props
+assert KARTS_MAX + 43 <= PHYS_OBJECTS < 0x80     # the game's 7 karts left 43 for props; push imm8
 TXT_FINISH0 = 140                   # the finish message: 140 + the place (0 = first), stock up to 146
 TXT_FINISH_PLACE = 791              # ... from the eighth place: 791 + place - 7, up to KARTS_MAX
 TXT_PLACE0, TXT_COMMENT0 = 0x230, 0x23A   # the trophy page's texts for places 1..7 (stock)

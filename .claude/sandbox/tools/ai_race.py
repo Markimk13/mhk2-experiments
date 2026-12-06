@@ -93,6 +93,7 @@ def main():
     ap.add_argument("--cans", action="store_true")
     ap.add_argument("--char", type=int, default=None)
     ap.add_argument("--skip-box", action="append", default=[])
+    ap.add_argument("--karts", type=int, default=None)  # the row "Computer-Karts": karts in the race, 7..50 (issue #16)
     a = ap.parse_args()
     exe = os.path.abspath(a.exe)
     log = os.path.join(os.path.dirname(exe), "log.txt")
@@ -124,6 +125,11 @@ def main():
     r.write(r.gp + 0x2E6C, struct.pack("<2i", -125 if tempo is None else tempo, a.improved or 0))
     r.write(r.gp + 0x2D94, b"NEWG")                    # their markers: else the game takes them as "Standard" and 0
     r.write(r.gp + 0x2D98, b"STDG")
+    if a.karts is not None:                            # builds from 1.14: the karts of a race with computer karts
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools"))
+        import patch_200cc as P
+        r.write(r.gp + P.KARTS_VALUE, struct.pack("<i", a.karts))
+        r.write(r.gp + P.KARTS_MARK, struct.pack("<I", P.KARTS_MAGIC))
     if a.geo_tables:                                   # a table per kart number for this race (7 * 512 bytes)
         import geo_params as G
         blob = open(a.geo_tables, "rb").read()

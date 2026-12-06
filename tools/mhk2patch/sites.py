@@ -249,6 +249,19 @@ def more_karts_sites(L, P, rel):
         P.append((va, orig, rel(0xE8, va, L[label]) + b"\x90" * (len(orig) - 5), what))
 
     call(0x00409443, "BE 07 00 00 00", "kart_count", "race start: the number of karts with computer karts (esi)")
+    call(0x00450492, "E8 40 1F 11 00", "kart_seek", "archive read: no fseek when the file is already there")
+    call(0x004504A3, "E8 1E 23 11 00", "kart_fread", "archive read: note where the read left the file")
+    call(0x00437C61, "8B 34 38 03 C7 6B F6 07", "kart_item", "item box: the place scaled to 0..6 for the item sets")
+    # the physics world's table of active objects holds the karts and the moving props (boxes,
+    # the Glibberball): its size is RwPhysics::Init's vehicle count, 50 in the game. With 50 karts
+    # nothing else could join, so room for KARTS_MAX karts and the game's 43 more.
+    P.append((0x00468EA0, bytes.fromhex("6A 32"), bytes([0x6A, PHYS_OBJECTS]),
+              "RwPhysics::Init: vehicles and active objects %d" % PHYS_OBJECTS))
+    # every sample has the original sound buffer and 6 copies, one per kart: with more karts the
+    # engine sounds took the 7 buffers from each other every frame and the player's went quiet
+    P.append((0x004864B8, bytes.fromhex("C7 44 24 14 06 00 00 00"),
+              bytes.fromhex("C7 44 24 14") + (KARTS_MAX - 1).to_bytes(4, "little"),
+              "SampleManager: copies of each sound buffer, one per kart"))
     call(0x00419C2A, "81 C2 8C 00 00 00", "kart_finish", "finish message: a text for the places from 8 on")
     call(0x00409833, "E8 58 9F FF FF 8B 44 B8 58", "kart_char", "race start: a copy drives its slot's character")
     call(0x0043A488, "8B 91 04 03 00 00", "kart_strength", "computer kart: a copy has its slot's strength")

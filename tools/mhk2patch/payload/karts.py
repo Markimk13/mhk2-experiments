@@ -96,6 +96,93 @@ def emit_more_karts(a, crash_log=False):
     a.raw("61", "popad")
     a.raw("C3", "ret")
 
+    # kart_shown: eax = GameParameters -> ecx = the computer karts the row shows (kart_setting
+    # minus the human players: 2 in a split-screen championship, mode 3, else 1).
+    # Keeps the other registers.
+    a.label("kart_shown")
+    a.call("kart_setting")
+    a.raw("49", "dec         ecx")
+    a.raw("83 78 1C 03", "cmp         dword ptr [eax+1Ch],3")
+    a.jcc_short("jne", "kart_shown_done")
+    a.raw("49", "dec         ecx")
+    a.label("kart_shown_done")
+    a.raw("C3", "ret")
+
+    # kart_item: a kart takes an item box (0x437C61, ebx = the race, eax = its place array, edi =
+    # 4 * kart): esi = 7 * place + 29 is the chance in % of the first item set, so a place
+    # behind the seventh always drew that set. With more karts the place is scaled to 0..6 first
+    # (round(place * 6 / (n - 1)), n from the race's car list). Clobbers eax, ecx, edx.
+    a.label("kart_item")
+    a.raw("8B 34 38", "mov         esi,dword ptr [eax+edi]")
+    a.raw("8B 4B 10", "mov         ecx,dword ptr [ebx+10h]")
+    a.raw("2B 4B 0C", "sub         ecx,dword ptr [ebx+0Ch]")
+    a.raw("C1 F9 02", "sar         ecx,2")
+    a.raw("83 F9 07", "cmp         ecx,7")
+    a.jcc_short("jle", "kart_item_done")
+    a.raw("49", "dec         ecx")
+    a.raw("6B C6 06", "imul        eax,esi,6")
+    a.raw("8B D1", "mov         edx,ecx")
+    a.raw("D1 EA", "shr         edx,1")
+    a.raw("03 C2", "add         eax,edx")
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("F7 F1", "div         eax,ecx")
+    a.raw("8B F0", "mov         esi,eax")
+    a.label("kart_item_done")
+    a.raw("6B F6 07", "imul        esi,esi,7")
+    a.raw("C3", "ret")
+
+    # kart_seek / kart_fread: the archive reader (fn 0x450470) seeks before every read, even of 12
+    # bytes, and fseek empties the C runtime's buffer, so every read went to the disk again (50
+    # karts: 24 s of load, 90 % of it in fseek and fread). kart_fread (in place of its fread at
+    # 0x4504A3; esi = the reader) notes the stream, the position after the read and the stream's
+    # _ptr / _cnt; kart_seek (its fseek at 0x450492, cdecl stream, offset, origin) skips the
+    # seek while all four still hold, else forgets them and seeks. Any other read or seek of the
+    # stream through the C runtime moves _ptr or empties _cnt.
+    a.label("kart_seek")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("83 7C 24 10 00", "cmp         dword ptr [esp+10h],0")
+    a.jcc_short("jne", "kart_seek_do")
+    a.raw("8B 44 24 08", "mov         eax,dword ptr [esp+8]")
+    t_mem(a, "3B", 0, "km_rd_file", "cmp         eax,dword ptr %s")
+    a.jcc_short("jne", "kart_seek_do")
+    a.raw("8B 4C 24 0C", "mov         ecx,dword ptr [esp+0Ch]")
+    t_mem(a, "3B", 1, "km_rd_pos", "cmp         ecx,dword ptr %s")
+    a.jcc_short("jne", "kart_seek_do")
+    a.raw("8B 08", "mov         ecx,dword ptr [eax]")
+    t_mem(a, "3B", 1, "km_rd_ptr", "cmp         ecx,dword ptr %s")
+    a.jcc_short("jne", "kart_seek_do")
+    a.raw("8B 48 04", "mov         ecx,dword ptr [eax+4]")
+    t_mem(a, "3B", 1, "km_rd_cnt", "cmp         ecx,dword ptr %s")
+    a.jcc_short("jne", "kart_seek_do")
+    a.raw("5D", "pop         ebp")
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("C3", "ret")
+    a.label("kart_seek_do")
+    t_store(a, "km_rd_file", 0)
+    a.raw("5D", "pop         ebp")
+    a.jmp(CRT_FSEEK)
+
+    a.label("kart_fread")                                 # cdecl fread(buffer, 1, count, stream)
+    for _ in range(4):
+        a.raw("FF 74 24 10", "push        dword ptr [esp+10h]")
+    a.call(CRT_FREAD)
+    a.raw("83 C4 10", "add         esp,10h")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("8B 4C 24 14", "mov         ecx,dword ptr [esp+14h]")              # the stream
+    t_mem(a, "89", 1, "km_rd_file", "mov         dword ptr %s,ecx")
+    a.raw("8B 11", "mov         edx,dword ptr [ecx]")
+    t_mem(a, "89", 2, "km_rd_ptr", "mov         dword ptr %s,edx")
+    a.raw("8B 51 04", "mov         edx,dword ptr [ecx+4]")
+    t_mem(a, "89", 2, "km_rd_cnt", "mov         dword ptr %s,edx")
+    a.raw("8B 56 08", "mov         edx,dword ptr [esi+8]")                  # the entry's start
+    a.raw("03 56 10", "add         edx,dword ptr [esi+10h]")                # + the read's position
+    a.raw("03 D0", "add         edx,eax")                                 # + what fread read
+    t_mem(a, "89", 2, "km_rd_pos", "mov         dword ptr %s,edx")
+    a.raw("5D", "pop         ebp")
+    a.raw("C3", "ret")
+
     # kart_finish: the finish message of a human player (0x419C2A): edx = the place (0 = first)
     # -> edx = its text id, the game's 140 + place up to the seventh, TXT_FINISH_PLACE from the
     # eighth. Keeps the others.
