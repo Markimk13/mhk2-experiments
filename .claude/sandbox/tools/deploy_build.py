@@ -17,7 +17,8 @@ original exe is never lost; nothing else in the folder (records, phantoms, setti
 A folder whose game is running keeps its old exe; the script says so.
 
 The version is the one of the commit just made (1.13-pre14 = the 14th commit since v1.12), not
-the next one patch_version() names for a build before a commit.
+the next one patch_version() names for a build before a commit. The release commit (the one that
+sets PATCH_RELEASE, before its tag exists) gets the release number, as in the release zips.
 """
 import os
 import subprocess
@@ -37,9 +38,13 @@ def git(*args):
 
 
 def head_version():
+    """1.13-pre14 between two releases. The release itself (PATCH_RELEASE) at its commit: the hook
+    runs before the tag v<release> exists (no count), or HEAD is the tag (count 0)."""
     major, minor = P.PATCH_RELEASE.split(".")
     count = git("rev-list", "--count", "v%s..HEAD" % P.PATCH_RELEASE)
-    return "%s.%d-pre%s" % (major, int(minor) + 1, count if count is not None else "")
+    if count in (None, "0"):
+        return P.PATCH_RELEASE
+    return "%s.%d-pre%s" % (major, int(minor) + 1, count)
 
 
 def write_if_changed(path, data):
