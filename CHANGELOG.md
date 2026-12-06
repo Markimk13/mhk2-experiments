@@ -32,7 +32,8 @@ versions stay.
   → [Gegner](docs/opponents.md#good-to-know)
 - **Race recorder:** the zip has a small program that records your races: double-click
   `recordings\race_recorder.pyw`. It records a video with the game's sound in one file, and the
-  data of every kart if you want. → [Race recorder](docs/recording.md)
+  data of every kart if you want. Its window speaks the language of the zip, German or English.
+  → [Race recorder](docs/recording.md)
 
 ### Changed
 

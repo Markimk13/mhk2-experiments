@@ -30,7 +30,8 @@ Without ffmpeg, the window greys out *Video* and *Ton* (sound). *Daten* (data) w
 5. Click *Aufnahmen-Ordner öffnen* (open recordings folder) to see them.
 
 Next to each setting, the window shows how much disk space it takes per minute. It keeps your
-choices for the next time. Its texts are German when Windows is German, otherwise English.
+choices for the next time. Its texts are in the language of the game's patch texts: German with the
+German zip, English with the English zip.
 
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
