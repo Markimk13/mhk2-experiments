@@ -20,6 +20,10 @@ versions stay.
   (10 to 1, as in the game), up to 24 karts the first 11 (15 to 1), up to 36 karts the first 16
   (20 to 1), and from 37 karts the first 21 (25 to 1).
   ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+- **Championship:** a new row *Startplatz* on the page *Gegner*. With *ganz hinten*, you start
+  every race of a championship from the last place, even when you lead the standings, and have
+  to overtake the whole field again. The default *nach Wertung* keeps the game's grid.
+  ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 
 ### Changed
 

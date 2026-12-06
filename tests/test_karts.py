@@ -30,17 +30,39 @@ class KartSlot(unittest.TestCase):
 
 class KartsRow(unittest.TestCase):
     def test_row_on_the_page_gegner(self):
-        # "Karts" (row 11) right below "Tempo" (row 9), then "Verbesserte Gegner" (row 10)
+        # "Karts" (row 11) right below "Tempo" (row 9), then "Verbesserte Gegner" (row 10),
+        # "Startplatz" (row 12) last
         first, end = next((f, e) for page, f, e in SUB_PAGES if page == PAGE_OPP)
         self.assertEqual(sorted(OPP_ITEM_ROWS), list(range(first, end)))
-        self.assertEqual(OPP_ITEM_ROWS, (9, 11, 10))
-        # the code's swap: rows of 10 and up become 21 - row
-        self.assertEqual(tuple(r if r < 10 else 21 - r for r in range(first, end)), OPP_ITEM_ROWS)
+        self.assertEqual(OPP_ITEM_ROWS, (9, 11, 10, 12))
+        # the code's swap: rows 10 and 11 become 21 - row
+        self.assertEqual(tuple(21 - r if 10 <= r <= 11 else r for r in range(first, end)), OPP_ITEM_ROWS)
+        # the page's items: the rows, "Zurück", the "Am Limit" label, the explanation
+        self.assertEqual(p.TUNE_LIMIT_ITEM["opp"], len(OPP_ITEM_ROWS) + 1)
+        last_y = p.TUNE_Y0 + p.TUNE_Y_STEP * (len(OPP_ITEM_ROWS) - 1)
+        self.assertEqual(p.TUNE_Y_LIMIT["opp"], last_y + 51)
 
     def test_row_values(self):
         self.assertEqual(p.KARTS_ROW, (KARTS_STOCK, KARTS_MAX, 1, KARTS_STOCK))
         self.assertEqual(p.KARTS_VALUE, p.TUNE_VALUES + 4 * (p.ROW_KARTS - 1))
+        self.assertEqual(p.STARTPOS_ROW, (0, 1, 1, 0))      # off by default
+        self.assertEqual(p.STARTPOS_VALUE, p.KARTS_VALUE + 4)
+        self.assertEqual(p.STARTPOS_MARK, p.KARTS_MARK + 4)
 
+
+class ChampGrid(unittest.TestCase):
+    def test_by_standings(self):
+        self.assertEqual(model.champ_grid([3, 0, 2, 1], 1, False), [3, 0, 2, 1])
+
+    def test_at_the_back(self):
+        # race 1 (the reverse of the kart numbers): the players are at the back anyway
+        self.assertEqual(model.champ_grid([4, 3, 2, 1, 0], 1, True), [4, 3, 2, 1, 0])
+        self.assertEqual(model.champ_grid([4, 3, 2, 1, 0], 2, True), [4, 3, 2, 1, 0])
+        # player 1 leads the standings: last on the grid, the others move up
+        self.assertEqual(model.champ_grid([0, 5, 2, 1], 1, True), [5, 2, 1, 0])
+        # two players keep their order of the standings
+        self.assertEqual(model.champ_grid([1, 4, 0, 3, 2], 2, True), [4, 3, 2, 1, 0])
+        self.assertEqual(model.champ_grid([0, 4, 1, 3, 2], 2, True), [4, 3, 2, 0, 1])
 
 class ResultPages(unittest.TestCase):
     def test_pages(self):
@@ -85,7 +107,7 @@ class ResultPages(unittest.TestCase):
             # the finish message of places 8..50 (the game has 140..146 for places 1..7)
             self.assertIn("8", lines[TXT_FINISH_PLACE])
             self.assertIn("%d" % KARTS_MAX, lines[TXT_FINISH_PLACE + KARTS_MAX - 8])
-            self.assertNotIn(TXT_FINISH_PLACE + KARTS_MAX - 7, lines)
+            self.assertEqual(lines[TXT_FINISH_PLACE + KARTS_MAX - 7].count(":"), 1)   # then "Startplatz"
 
     def test_item_place(self):
         self.assertEqual([model.item_place(p) for p in range(7)], list(range(7)))

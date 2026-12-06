@@ -24,7 +24,9 @@ def emit_rows_refresh(a):
     a.raw("3B C2", "cmp         eax,edx")
     a.jcc_short("jge", "tune_item_row_none")
     a.raw("83 F8 %02X" % ROW_NEW, "cmp         eax,%s" % _imm(ROW_NEW))      # rows 10 and 11 ("Gegner") change places:
-    a.jcc_short("jb", "tune_item_row_ret")                                               # "Karts" right below "Tempo"
+    a.jcc_short("jb", "tune_item_row_ret")
+    a.raw("83 F8 %02X" % ROW_KARTS, "cmp         eax,%s" % _imm(ROW_KARTS))   # (row 12 stays last)
+    a.jcc_short("ja", "tune_item_row_ret")                                               # "Karts" right below "Tempo"
     a.raw("F7 D8", "neg         eax")
     a.raw("83 C0 %02X" % (ROW_NEW + ROW_KARTS), "add         eax,%s" % _imm(ROW_NEW + ROW_KARTS))
     a.label("tune_item_row_ret")

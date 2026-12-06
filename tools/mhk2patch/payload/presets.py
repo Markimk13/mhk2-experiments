@@ -116,6 +116,15 @@ def emit_own_presets(a):
     a.raw("C7 80 %s %s" % (_le(KARTS_MARK), _le(KARTS_MAGIC)),
           "mov         dword ptr [eax+%08Xh],%s" % (KARTS_MARK, _imm(KARTS_MAGIC)))
     a.label("karts_row_done")
+    # Up to 1.14-pre4 "Gegner" had three rows: the fourth ("Startplatz") gets its default
+    a.raw("81 B8 %s %s" % (_le(STARTPOS_MARK), _le(STARTPOS_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (STARTPOS_MARK, _imm(STARTPOS_MAGIC)))
+    a.jcc_short("je", "startpos_row_done")
+    a.raw("C7 80 %s %s" % (_le(STARTPOS_VALUE), _le(STARTPOS_ROW[3])),
+          "mov         dword ptr [eax+%08Xh],%s" % (STARTPOS_VALUE, _imm(STARTPOS_ROW[3])))
+    a.raw("C7 80 %s %s" % (_le(STARTPOS_MARK), _le(STARTPOS_MAGIC)),
+          "mov         dword ptr [eax+%08Xh],%s" % (STARTPOS_MARK, _imm(STARTPOS_MAGIC)))
+    a.label("startpos_row_done")
     # Up to 1.9 "Tempo" was a value of the tuning class: it becomes "Standard" once
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
@@ -341,6 +350,9 @@ def emit_value_texts(a):
     a.raw("8D 87 " + _le(disp), "lea         eax,[edi+%08Xh]" % disp)    # row 8: text 233
     a.raw("83 FF %02X" % ROW_GRAVITY, "cmp         edi,%d" % ROW_GRAVITY)
     a.jcc_short("jbe", "tune_text_id")
+    a.raw("8D 81 " + _le(TXT_STARTPOS_ROW), "lea         eax,[ecx+%08Xh]" % TXT_STARTPOS_ROW)   # row 12: one text per value
+    a.raw("83 FF %02X" % ROW_KARTS, "cmp         edi,%s" % _imm(ROW_KARTS))
+    a.jcc_short("ja", "tune_text_id")
     a.raw("B8 " + _le(TXT_KARTS_ROW), "mov         eax,%s" % _imm(TXT_KARTS_ROW))   # row 11
     a.raw("83 FF %02X" % ROW_NEW, "cmp         edi,%s" % _imm(ROW_NEW))
     a.jcc_short("ja", "tune_text_id")

@@ -120,6 +120,9 @@ TEXTS = {
         "ch_r_none": "Keine Medaille",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank"),
         "new_row": "Verbesserte Gegner", "new_short": "verbessert", "karts_row": "Computer-Karts",
+        "startpos_row": "Startplatz", "startpos": ("nach Wertung", "ganz hinten"),
+        "startpos_info": "Wo startest Du in einer Meisterschaft?<br>Nach Wertung: wie im Spiel."
+                         "<br>Ganz hinten: in jedem Rennen vom letzten Platz.",
         "karts_info": "Wie viele Computer-Karts fahren mit?<br>6 (zu zweit 5): wie im Spiel."
                       "<br>Mehr: Kopien der Computer-Karts fahren mit (Hank 2 ...).",
         "new_info": "Wie viele der sechs Computer-Karts fahren die<br>gelernte Linie? Sie bremsen vor Kurven und"
@@ -259,6 +262,9 @@ TEXTS = {
         "ch_r_none": "No medal",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman", "Kröt", "Hank"),
         "new_row": "Improved opponents", "new_short": "improved", "karts_row": "Computer karts",
+        "startpos_row": "Starting position", "startpos": ("by rank", "at the back"),
+        "startpos_info": "Where do you start in a championship?<br>By rank: as in the game."
+                         "<br>At the back: from the last place in every race.",
         "karts_info": "How many computer karts race with you?<br>6 (5 with two players): as in the game."
                       "<br>More: copies of the computer karts join in (Hank 2 ...).",
         "new_info": "How many of the six computer karts drive the<br>learned line? They brake before corners and"
@@ -458,6 +464,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_NEW_ROW, t["new_row"] + ": %d"),
         (TXT_KARTS_ROW, t["karts_row"] + ": %d"),
         (TXT_KARTS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["karts_info"])),
+        (TXT_STARTPOS_ROW, "%s: %s" % (t["startpos_row"], t["startpos"][0])),
+        (TXT_STARTPOS_ROW + 1, "%s: %s" % (t["startpos_row"], t["startpos"][1])),
+        (TXT_STARTPOS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["startpos_info"])),
         (TXT_TUNE_NAME, "<halign right>%s"),
         (TXT_TUNE_NAME + 1, "<halign right>" + TXT_GROUP),
         (TXT_NEW_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["new_info"])),

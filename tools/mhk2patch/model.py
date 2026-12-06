@@ -251,6 +251,16 @@ def item_place(place, karts=KARTS_STOCK):
     return (place * 6 + (karts - 1) // 2) // (karts - 1)
 
 
+def champ_grid(order, humans, back):
+    """The karts of a championship race's grid by place, the last place at the back (kart_grid):
+    the standings of all karts (order, the leader first; race 1 the reverse of the kart numbers).
+    With "Startplatz: ganz hinten" (back) the human players (kart numbers 0..humans-1) take the
+    last places, in the order of their standings, and the computer karts move up in theirs."""
+    if not back:
+        return list(order)
+    return [k for k in order if k >= humans] + [k for k in order if k < humans]
+
+
 def champ_points(place, karts=KARTS_STOCK):
     """The championship points of a place (0 = first) in a race of `karts` karts (kart_points):
     up to 12 karts the game's 10 8 6 4 2 1, with more karts more places score

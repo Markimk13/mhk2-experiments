@@ -1,11 +1,13 @@
 """A championship with more karts (issue #16, the row "Karts" of "Gegner"): e2e_race.py's races
 and result pages, plus checks of the championship of all karts.
 
-usage: karts_champ.py <build dir> <out dir> <karts> <planners hex> [mode:class:tracks ...]
+usage: karts_champ.py <build dir> <out dir> <karts> <planners hex> [--back] [mode:class:tracks ...]
 
 <karts> goes into the row "Karts" of the save (GameParameters, with its marker) before each spec.
 <planners hex> is the address patch_200cc.py prints (E2E_PLANNERS); the other km_* fields follow
 it in the order of KART_MEM. Default spec 1:2:0,1,2,3 (championship, 150 cc, four tracks).
+--back sets the row "Startplatz" to "ganz hinten": the grid is model.champ_grid(order, humans, True),
+the human players at the back of every race.
 
 Per race:
 - the grid: the places at the start (race object +48h) must be the expected order: race 1 the
@@ -89,6 +91,9 @@ def grid_check(g, km, stem):
     print("  grid (kart per place): %s" % grid, flush=True)
     print("  km_order:              %s" % order, flush=True)
     check(order == want, "%s: km_order %s, expected %s" % (stem, order, want))
+    want = model.champ_grid(want, km.i("km_humans"), state["back"])
+    if state["back"]:
+        print("  humans %d at the back: %s" % (km.i("km_humans"), want), flush=True)
     rot = next((r for r in range(1, n) if grid == want[r:] + want[:r]), None) if grid != want else None
     if rot is not None:
         # a long grid reaches behind the start line: the race counts those karts as near the end
@@ -260,8 +265,10 @@ def make_drive(km, drive, out):
 
 
 def main():
-    build, out, karts, base = sys.argv[1:5]
-    specs = sys.argv[5:] or ["1:2:0,1,2,3"]
+    back = "--back" in sys.argv
+    argv = [a for a in sys.argv if a != "--back"]
+    build, out, karts, base = argv[1:5]
+    specs = argv[5:] or ["1:2:0,1,2,3"]
     karts, base = int(karts), int(base, 16)
     os.makedirs(out, exist_ok=True)
     os.environ["E2E_PLANNERS"] = "%X" % base
@@ -274,7 +281,9 @@ def main():
         km = Km(g, base, karts)
         g.write(g.gp + P.KARTS_VALUE, struct.pack("<i", karts))       # the row "Karts"
         g.write(g.gp + P.KARTS_MARK, struct.pack("<I", P.KARTS_MAGIC))
-        state.update(race=0, pts=None, tot=None, order=None)
+        g.write(g.gp + P.STARTPOS_VALUE, struct.pack("<i", int(back)))     # the row "Startplatz"
+        g.write(g.gp + P.STARTPOS_MARK, struct.pack("<I", P.STARTPOS_MAGIC))
+        state.update(race=0, pts=None, tot=None, order=None, back=back)
         E.overlay_walk = make_walk(km)
         E.drive_race = make_drive(km, real_drive, out_)
         return real_run(g, a, out_, spec, idx)

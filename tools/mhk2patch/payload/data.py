@@ -236,7 +236,7 @@ def emit_menu_data(a, version, hsv_all):
     a.data(b"".join(struct.pack("<2f", m, TOP_K * gd) for m, gd in TOP_CHARS),
            "top speed: mass and rpm per unit/s in top gear of the seven characters")
     a.label("tune_rows")
-    a.data(b"".join(struct.pack("<4h", *row) for row in TUNE_ROWS + (NEW_ROW, KARTS_ROW)),
+    a.data(b"".join(struct.pack("<4h", *row) for row in TUNE_ROWS + (NEW_ROW, KARTS_ROW, STARTPOS_ROW)),
            "tuning rows: minimum, maximum, step, default (the last two: rows 10 and 11 of Gegner)")
     a.label("hs_bases")
     a.data(bytes(HS_BASES), "highscore lists of the presets from Rakete on: the first entry (class * 64 + track)")
@@ -277,7 +277,7 @@ def emit_menu_data(a, version, hsv_all):
     a.data(b"".join(struct.pack("<%db" % len(LIMIT_CHANNELS), *pts) for steps in tab for pts in steps),
            "Am Limit: points of %s per grid step of every row" % ", ".join(LIMIT_CHANNELS))
     a.label("tune_info_texts")
-    a.data(struct.pack("<%dH" % len(TXT_INFO), *TXT_INFO), "text ids of the explanations of rows 1..11")
+    a.data(struct.pack("<%dH" % len(TXT_INFO), *TXT_INFO), "text ids of the explanations of rows 1..12")
     a.label("tune_apply_table")
     a.data(b"".join(struct.pack("<BH", n, off) for n, off in TUNE_APPLY) + b"\0",
            "tuning: value number and the car field it scales")

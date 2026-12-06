@@ -146,6 +146,14 @@ KARTS_MARK = PRE20_MARK + 4
 KARTS_MAGIC = 0x5354524B        # "KRTS"
 assert KARTS_VALUE == NEW_VALUE + 4 and KARTS_VALUE + 4 <= TUNE_MARK
 assert KARTS_MARK + 4 <= TUNE_VALUES - 0x80
+# The fourth row ("Startplatz", user 2026-12-06): where the human players start in a
+# championship; a save without this marker gets 0 (by the standings) once. The grid
+# (kart_grid) checks the marker too.
+STARTPOS_VALUE = TUNE_VALUES + 4 * (ROW_STARTPOS - 1)
+STARTPOS_MARK = KARTS_MARK + 4
+STARTPOS_MAGIC = 0x4B434142     # "BACK"
+assert STARTPOS_VALUE == KARTS_VALUE + 4 and STARTPOS_VALUE + 4 <= TUNE_MARK
+assert STARTPOS_MARK + 4 <= TUNE_VALUES - 0x80
 PRESETS_ALL = len(TUNE_PRESETS) + OWN_SLOTS    # numbers of the "Vorlage" row: built-in, then own slots
 # The tuning page since 1.13 (user 2026-12-05: "1 just for selection and seeing the values and
 # another where the selected value of the 1st page can be modified, saved as Eigene Vorlage"):

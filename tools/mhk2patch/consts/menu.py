@@ -17,7 +17,10 @@ TXT_PAUSE_OPP = (317, 318)  # ... on the pause page: behind the top speed, in th
 TXT_GROUP_TEXTS = (347, 349)           # the tuning page's values of "Kart", "Welt"
 TXT_NEW_ROW, TXT_NEW_INFO = 356, 357   # the second row of "Gegner" (row 10); 350..354 and 358.. are the game's
 TXT_KARTS_ROW, TXT_KARTS_INFO = 789, 790   # the third row of "Gegner" (row 11, issue #16)
-TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO)   # explanation of rows 1..11
+TXT_STARTPOS_ROW = 834                   # the fourth row of "Gegner" (row 12): 834 + its value (0, 1)
+TXT_STARTPOS_INFO = TXT_STARTPOS_ROW + 2
+TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
+            TXT_STARTPOS_INFO)   # explanation of rows 1..12
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
 TXT_TUNING_UNLOCKED = 589  # "tuning class unlocked" (584 + 4 would be 588, taken by 250 cc)
 MAIN_Y_VERSION = 552       # the version line under the main menu's buttons (the last one, "Beenden", is at 470) and the update button
@@ -220,6 +223,7 @@ PHYS_OBJECTS = 100                  # RwPhysics::Init's vehicle count (0x468EA0,
 assert KARTS_MAX + 43 <= PHYS_OBJECTS < 0x80     # the game's 7 karts left 43 for props; push imm8
 TXT_FINISH0 = 140                   # the finish message: 140 + the place (0 = first), stock up to 146
 TXT_FINISH_PLACE = 791              # ... from the eighth place: 791 + place - 7, up to KARTS_MAX
+assert TXT_FINISH_PLACE + KARTS_MAX - 7 <= TXT_STARTPOS_ROW
 TXT_PLACE0, TXT_COMMENT0 = 0x230, 0x23A   # the trophy page's texts for places 1..7 (stock)
 LOG_PRINTF = 0x0044B2B0             # cdecl printf into log.txt
 KART_VEH_MAX = 6

@@ -302,7 +302,9 @@ def emit_edit_page(a):
     a.raw("83 EC 40", "sub         esp,40h")
     a.raw("8B C7", "mov         eax,edi")
     a.raw("83 F8 %02X" % ROW_NEW, "cmp         eax,%s" % _imm(ROW_NEW))      # rows 10 and 11 ("Gegner") change places:
-    a.jcc_short("jb", "sub_build_row_text")                                               # "Karts" right below "Tempo"
+    a.jcc_short("jb", "sub_build_row_text")
+    a.raw("83 F8 %02X" % ROW_KARTS, "cmp         eax,%s" % _imm(ROW_KARTS))   # (row 12 stays last)
+    a.jcc_short("ja", "sub_build_row_text")                                               # "Karts" right below "Tempo"
     a.raw("F7 D8", "neg         eax")
     a.raw("83 C0 %02X" % (ROW_NEW + ROW_KARTS), "add         eax,%s" % _imm(ROW_NEW + ROW_KARTS))
     a.label("sub_build_row_text")

@@ -81,8 +81,16 @@ build it", then "can we add an opponent setting (below speed) to use 7-50"). N f
 KARTS_MAX = 50 (the physics world's vehicle pool, below; user 2026-12-06: "keep it at 50, it's
 enough"). Row 11 (KARTS_ROW, its dword KARTS_VALUE = gp+2E74h right behind row 10, marker
 KARTS_MARK "KRTS", default 7 set once by tune_defaults). The page shows it as item 1, below
-"Tempo": `tune_item_row` and `sub_build` swap rows 10 and 11 (OPP_ITEM_ROWS); the item numbers
-of "Gegner" moved by one (Zurück 3, the "Am Limit" label 4, the explanation 5 at y 273). The
+"Tempo": `tune_item_row` and `sub_build` swap rows 10 and 11 (OPP_ITEM_ROWS; row 12 stays). Row 12
+(1.14-pre5, user 2026-12-06: "Immer als Letzter starten ... to have to overtake everyone again",
+"maybe find a better name"): *Startplatz* (en *Starting position*) with *nach Wertung* (0, default) / *ganz
+hinten* (1), STARTPOS_VALUE = gp+2E78h (the last free dword before TUNE_MARK), marker
+STARTPOS_MARK "BACK", texts 834 / 835 (one per value, `tune_text`: 834 + value) and 836 (the
+explanation). With 1, `kart_grid` gives the human players (kart numbers below km_humans) the last
+places of every championship race, in the order of their standings, and the computer karts move
+up in theirs (`model.champ_grid`); race 1 is the same as before. Not in the line under the
+championship page's button. With four rows the items of "Gegner" are: rows 0..3, Zurück 4, the
+"Am Limit" label 5 (y 302), the explanation 6 (y 306). The
 line under the championship page's button (opp_text, also on the pause page) has it:
 "Tempo Standard, Computer-Karts 6, verbessert 0". The row and that line show the computer karts
 (`kart_shown`: the value minus 1, minus 2 in mode 3; user 2026-12-06: "should be from 6-49, resp.

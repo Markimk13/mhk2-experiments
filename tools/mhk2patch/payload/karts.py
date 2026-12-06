@@ -320,10 +320,55 @@ def emit_more_karts(a, crash_log=False):
 
     # The championship grid (0x40650D, ebx = place on the grid, eax = GameParameters): the kart
     # of each place from the standings of all karts (km_order; race 1: the reverse of the kart
-    # numbers, so player 1 starts last as in the game).
+    # numbers, so player 1 starts last as in the game). With "Startplatz: ganz hinten" the human
+    # players (kart numbers below km_humans) take the last places in the order of their
+    # standings, the computer karts the others in theirs (model.champ_grid).
     a.label("kart_grid")
     a.raw("55", "push        ebp")
     a.call("tune_base")
+    a.raw("81 B8 %s %s" % (_le(STARTPOS_MARK), _le(STARTPOS_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (STARTPOS_MARK, _imm(STARTPOS_MAGIC)))
+    a.jcc_short("jne", "kart_grid_order")
+    a.raw("83 B8 %s 00" % _le(STARTPOS_VALUE), "cmp         dword ptr [eax+%08Xh],0" % STARTPOS_VALUE)
+    a.jcc_short("je", "kart_grid_order")
+    a.raw("60", "pushad")
+    t_mov(a, "edx", "km_humans")
+    t_mov(a, "ecx", "km_n")
+    a.raw("2B CA", "sub         ecx,edx")       # the first place of the human players
+    a.raw("33 C0", "xor         eax,eax")       # eax: a human player wanted
+    a.raw("8B FB", "mov         edi,ebx")       # edi: how many of them to pass
+    a.raw("2B F9", "sub         edi,ecx")
+    a.jcc_short("jae", "kart_grid_human")
+    a.raw("8B FB", "mov         edi,ebx")
+    a.jmp_short("kart_grid_find")
+    a.label("kart_grid_human")
+    a.raw("40", "inc         eax")
+    a.label("kart_grid_find")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("kart_grid_next")
+    km_op(a, "8B", 6, "km_order", "mov         esi,dword ptr %s", "ecx")
+    a.raw("3B F2", "cmp         esi,edx")
+    a.jcc_short("jb", "kart_grid_is_human")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("jne", "kart_grid_skip")
+    a.jmp_short("kart_grid_count")
+    a.label("kart_grid_is_human")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "kart_grid_skip")
+    a.label("kart_grid_count")
+    a.raw("4F", "dec         edi")
+    a.jcc_short("js", "kart_grid_found")
+    a.label("kart_grid_skip")
+    a.raw("41", "inc         ecx")
+    t_mem(a, "3B", 1, "km_n", "cmp         ecx,dword ptr %s")
+    a.jcc_short("jb", "kart_grid_next")
+    km_op(a, "8B", 6, "km_order", "mov         esi,dword ptr %s", "ebx")   # (not found: the standings)
+    a.label("kart_grid_found")
+    a.raw("89 74 24 04", "mov         dword ptr [esp+4],esi")   # esi of the popad
+    a.raw("61", "popad")
+    a.raw("5D", "pop         ebp")
+    a.raw("C3", "ret")
+    a.label("kart_grid_order")
     km_op(a, "8B", 6, "km_order", "mov         esi,dword ptr %s", "ebx")
     a.raw("5D", "pop         ebp")
     a.raw("C3", "ret")
