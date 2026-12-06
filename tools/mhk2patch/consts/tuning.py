@@ -10,7 +10,14 @@ IMAGE_BASE = 0x400000
 SECTION_NAME = b".mod200\0"
 SECTION_RVA = 0x4C0000          # == SizeOfImage of the original
 SECTION_RAW = ORIGINAL_SIZE     # appended at the end of the file
-SECTION_SIZE = 0xF000            # 60 KB since the tuning page of 1.13 (all presets at once), 56 KB since the list of missing presets of Alle Vorlagen (52 KB since the resets of the stats and achievements, 48 KB since the two-column settings and tuning pages, 44 KB since the stats and achievements, 40 KB since the saved challenges, 36 KB since the lap table per set and track, 32 KB since the medals, 28 KB since the challenges, 24 KB since the learned driver tables, 16 KB since the geometric driver)
+SECTION_ALIGN = 0x1000          # SectionAlignment and FileAlignment of the original exe
+
+
+def section_size(code_len):
+    """The section's size: the code rounded up to SECTION_ALIGN, so it grows with the code."""
+    return -(-code_len // SECTION_ALIGN) * SECTION_ALIGN
+
+
 SIGNATURE_PREFIX = b"MHK2 200cc mod"
 TXT_VERSION = 305           # the main menu's version line
 # The two new classes pull harder than the stock ones (PULL: thrust and traction limit, the way

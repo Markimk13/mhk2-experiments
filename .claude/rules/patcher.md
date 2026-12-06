@@ -10,6 +10,9 @@ paths:
 - Every patch site checks the original bytes. New code is position independent and may not
   overlap a relocation. Compare every new instruction with dumpbin's disassembly before the exe
   is used: skill [patch-check](../skills/patch-check/SKILL.md).
+- After every change: `py -m unittest discover -s tests` (about a second, no game run). A change
+  that must not change the output (a move, a rename) also passes `build_identical.py`. A new
+  pure function in `model.py`, `consts/` or `settings.py` gets a test in `tests/`.
 - Menu layout: text keeps clear space to lines, buttons and other text, about as much as the
   game's own pages (≥ 20 units of 800 x 600 between a text and a line, buttons evenly spaced).
   A label's y is its top, and a text with `<br>` grows downward. Check every changed page on a
@@ -29,7 +32,7 @@ paths:
 | `texts.py` | `TEXTS` (German and English) and `text_overrides()`, the content of `text-20.csv` |
 | `model.py` | What the game computes with the patch's code, in Python: *Am Limit*, the top speed, a challenge's draw and medals. The tests compare the game with these functions. |
 | `asm.py` | `Asm` (instruction bytes with their listing text, labels, branches), `_le`, `_imm`, `emit_table` |
-| `payload/` | The new code of the section `.mod200`, one module per feature. `payload/__init__.py` has `build_payload` and the list of the modules. |
+| `payload/` | The new code of the section `.mod200`, one module per feature. `payload/__init__.py` has `build_payload` and the list of the modules. The section grows with the code (`section_size()` in `consts/tuning.py`: the code rounded up to 4 KB); no size to raise by hand. |
 | `geo_driver.py`, `hide_faces.py` | Code tables that `asm2py.py` writes from the `.asm` files. Never edit them by hand. |
 | `sites.py` | `site_patches()`: every change of the exe's own bytes |
 | `pe.py`, `settings.py`, `version.py` | The exe file and `patch_exe()`. The commands that change a `settings.dat`. `patch_version()`. |

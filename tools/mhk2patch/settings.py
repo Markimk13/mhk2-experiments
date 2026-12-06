@@ -14,6 +14,11 @@ def read_settings(settings_path):
     return data
 
 
+def write_settings(settings_path, data):
+    with open(settings_path, "wb") as f:
+        f.write(data)
+
+
 def unlock(settings_path, tuning=False):
     """Open 50 cc to 250 cc (and with `tuning` the tuning class): the 'highest unlocked class'
     counter, and in each of these classes championship 2 and tracks 5-8 (one bit per class)."""
@@ -23,7 +28,7 @@ def unlock(settings_path, tuning=False):
     new = max(old, 5 if tuning else 4)
     new_bits = bits | 0x1F
     struct.pack_into("<iI", data, off, new, new_bits)
-    open(settings_path, "wb").write(data)
+    write_settings(settings_path, data)
     print("%s: highest unlocked class %d -> %d, championship 2 open in classes %02Xh -> %02Xh"
           % (settings_path, old, new, bits, new_bits))
 
@@ -42,7 +47,7 @@ def lock(settings_path):
     mark = UNLOCK_MARK - 4
     was_on = struct.unpack_from("<I", data, mark)[0] == UNLOCK_MAGIC
     struct.pack_into("<I", data, mark, 0)
-    open(settings_path, "wb").write(data)
+    write_settings(settings_path, data)
     print("%s: highest unlocked class %d -> %d, championship 2 open in classes %02Xh -> %02Xh, "
           "Alles freigeschaltet %s -> off" % (settings_path, old, new, bits, new_bits, "on" if was_on else "off"))
 
@@ -54,7 +59,7 @@ def physics60(settings_path, state):
     magic = struct.pack("<I", PHYS_MAGIC)[:3]
     old = bytes(data[off:off + 3]) == magic
     data[off:off + 3] = magic if state == "on" else b"\0\0\0"
-    open(settings_path, "wb").write(data)
+    write_settings(settings_path, data)
     print("%s: 60 FPS physics %s -> %s" % (settings_path, "on" if old else "off", state))
 
 
@@ -64,7 +69,7 @@ def v11_data(settings_path, state):
     off = V11_MARK - 4
     old = struct.unpack_from("<I", data, off)[0] == V11_MAGIC
     struct.pack_into("<I", data, off, V11_MAGIC if state == "on" else 0)
-    open(settings_path, "wb").write(data)
+    write_settings(settings_path, data)
     print("%s: V1.1 data %s -> %s" % (settings_path, "on" if old else "off", state))
 
 
@@ -76,7 +81,7 @@ def debug_hud(settings_path, state):
     off = DBG_MARK - 4
     old = struct.unpack_from("<I", data, off)[0] == DBG_MAGIC
     struct.pack_into("<I", data, off, DBG_MAGIC if state == "on" else 0)
-    open(settings_path, "wb").write(data)
+    write_settings(settings_path, data)
     print("%s: debug display %s -> %s" % (settings_path, "on" if old else "off", state))
 
 
@@ -95,5 +100,5 @@ def player_name(settings_path, name):
         old = bytes(data[off:off + PHANTOM_NAME_LEN]).split(b"\0")[0].decode("cp1252")
     data[off:off + 16] = raw.ljust(16, b"\0")
     struct.pack_into("<I", data, mark, NAME_MARK)
-    open(settings_path, "wb").write(data)
+    write_settings(settings_path, data)
     print("%s: player name %s -> %r" % (settings_path, "(none)" if old is None else repr(old), name))

@@ -98,5 +98,5 @@ def patch_exe(src, factors, pulls, version=None, hsv_all=HSV_ALL):
         assert len(new) == len(orig)
         pe.data[off:off + len(new)] = new
     # code | execute | read
-    pe.add_section(SECTION_NAME, SECTION_RVA, SECTION_RAW, SECTION_SIZE, 0x60000020, code)
+    pe.add_section(SECTION_NAME, SECTION_RVA, SECTION_RAW, section_size(len(code)), 0x60000020, code)
     return bytes(pe.data), listing, patches

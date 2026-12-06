@@ -37,7 +37,7 @@ from . import (
     powerups, presets, question_page, stats, stats_finish, stats_pages, tuning_input, tuning_pages,
     update_check)
 from ..asm import Asm, emit_table
-from ..consts import HSV_ALL, SECTION_SIZE
+from ..consts import HSV_ALL
 from ..geo_driver import GEO_DRIVER
 from ..hide_faces import HIDE_FACES
 
@@ -143,5 +143,4 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     if a.labels != a.known:
         # second pass: forward references are known now
         return build_payload(base, factors, pulls, dict(a.labels), version, hsv_all)
-    assert len(code) <= SECTION_SIZE
     return code, listing, a.labels

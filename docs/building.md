@@ -80,7 +80,15 @@ close the game before you use it:
 py tools\patch_200cc.py --debug-hud on settings.dat
 ```
 
-The test tools need more files and programs, for example the game data and Visual Studio's C++
+The unit tests need only Python. They check the patcher's assembler, the challenge draws, the
+texts and the `settings.dat` commands. With an original exe named in `.claude\sandbox\local.json`,
+they also build the exe and check it:
+
+```powershell
+py -m unittest discover -s tests
+```
+
+The other test tools need more files and programs, for example the game data and Visual Studio's C++
 tools. [First setup for contributors](../.claude/CONTRIBUTOR-SETUP.md) lists them.
 
 ## Release zips

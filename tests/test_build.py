@@ -1,0 +1,66 @@
+"""A full build from the original exe (skipped where .claude/sandbox/local.json names none)."""
+import os
+import shutil
+import struct
+import tempfile
+import unittest
+
+import helpers
+import patch_200cc as p
+from mhk2patch.consts import FACTOR_200, FACTOR_250, IMAGE_BASE, PULL_200, PULL_250, SECTION_NAME, SECTION_RVA
+
+EXE = helpers.original_exe()
+
+
+@unittest.skipUnless(EXE, "no original exe on this PC (.claude/sandbox/local.json)")
+class Build(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data, cls.listing, cls.patches = p.patch_exe(EXE, (FACTOR_200, FACTOR_250), (PULL_200, PULL_250),
+                                                         version="1.13")
+
+    def section(self):
+        pe = p.PE(self.data)
+        return {name: (rva, vsize, roff, rsize) for name, rva, vsize, roff, rsize in pe.sections()}
+
+    def test_section_holds_the_code(self):
+        rva, vsize, roff, rsize = self.section()[SECTION_NAME]
+        self.assertEqual(rva, SECTION_RVA)
+        self.assertEqual(rsize % 0x1000, 0)
+        self.assertLessEqual(vsize, rsize)
+        self.assertEqual(len(self.data), roff + rsize)
+        pe = p.PE(self.data)
+        size_of_image = struct.unpack_from("<I", pe.data, pe.opt + 56)[0]
+        self.assertEqual(size_of_image, rva + rsize)
+
+    def test_listing_inside_the_section(self):
+        rva, vsize, _, _ = self.section()[SECTION_NAME]
+        start = IMAGE_BASE + rva
+        vas = [va for va, _ in self.listing]
+        self.assertEqual(vas, sorted(vas))
+        self.assertTrue(start <= vas[0] and vas[-1] < start + vsize)
+
+    def test_patches_do_not_overlap(self):
+        spans = sorted((va, va + len(orig)) for va, orig, _, _ in self.patches)
+        for (_, end), (start, _) in zip(spans, spans[1:]):
+            self.assertLessEqual(end, start)
+
+    def test_build_is_deterministic(self):
+        again, _, _ = p.patch_exe(EXE, (FACTOR_200, FACTOR_250), (PULL_200, PULL_250), version="1.13")
+        self.assertEqual(again, self.data)
+
+    def test_patched_exe_is_refused(self):
+        d = tempfile.mkdtemp()
+        try:
+            path = os.path.join(d, "MHK2-XXL.exe")
+            with open(path, "wb") as f:
+                f.write(self.data)
+            with self.assertRaises(SystemExit) as e:
+                p.patch_exe(path, (FACTOR_200, FACTOR_250), (PULL_200, PULL_250))
+            self.assertIn("already contains", str(e.exception))
+        finally:
+            shutil.rmtree(d)
+
+
+if __name__ == "__main__":
+    unittest.main()
