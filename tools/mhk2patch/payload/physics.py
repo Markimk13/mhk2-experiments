@@ -138,9 +138,10 @@ def emit_pull(a):
     a.raw("DA 88 " + _le(TUNE_VALUES + 4), "fimul       dword ptr [eax+%08Xh]" % (TUNE_VALUES + 4))
     disp = (a.later("hundredth") - a.labels["pull_mul_pc"]) & 0xFFFFFFFF
     a.raw("D8 89 " + _le(disp), "fmul        dword ptr [ecx+%08Xh]" % disp)
-    # "Tempo" above 100 %, in any class: a computer kart pulls Tempo / 100 times as hard
+    # "Tempo" above 100 %, in any class: a computer kart pulls Tempo / 100 times as hard (its
+    # own "Tempo" with "Pro Figur", #41: opp_tempo_veh)
     a.label("pull_mul_opp")
-    a.call("opp_tempo")
+    a.call("opp_tempo_veh")
     a.raw("83 F8 64", "cmp         eax,64h")
     a.jcc_short("jle", "pull_mul_done")
     a.raw("52", "push        edx")
@@ -190,13 +191,14 @@ def emit_pull(a):
 
     # In place of "fdiv dword ptr [edi+26Ch]" in the force function (engine speed / the vehicle's
     # top speed factor, edi = vehicle): "Tempo" above 100 % also raises the computer karts' top
-    # speed, by the factor 1 + OPP_SPEED_K * (Tempo - 100) / 100 (issue #15). Keeps every register.
+    # speed, by the factor 1 + OPP_SPEED_K * (Tempo - 100) / 100 (issue #15; the kart's own "Tempo"
+    # with "Pro Figur", #41). Keeps every register.
     a.label("speed_div")
     a.raw("D8 B7 6C 02 00 00", "fdiv        dword ptr [edi+0000026Ch]")      # displaced
     a.raw("50", "push        eax")
     a.raw("51", "push        ecx")
     a.raw("52", "push        edx")
-    a.call("opp_tempo")
+    a.call("opp_tempo_veh")
     a.raw("83 F8 64", "cmp         eax,64h")
     a.jcc_short("jle", "speed_div_done")
     a.call("speed_div_pc")

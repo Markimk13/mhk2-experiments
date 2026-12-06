@@ -444,7 +444,8 @@ CH_ORDER = (0, 1, 2, 3, 4, 5)       # the championship lists
 assert len(HS_BASES) == len(HS_PRESETS) and HS_PRESETS == list(range(HS_PRESETS[0], HS_PRESETS[0] + len(HS_PRESETS)))
 assert HS_PRESETS[0] == 5           # browser class c = preset c - 1
 HS_USED = ({c * 64 + t for c in range(3) for t in range(8)} | {0x160 - (c << 6) + t for c in (3, 4, 5) for t in range(8)}
-           | {(e - 0x234) // 0xB4 for e in (STATS, REC, DAILY_ENTRY, OWN_BASE, OWN_BASE + 0xB4, TUNE_VALUES, 0x2F10)})   # 2F10h: NAME_OFFSET
+           | {(e - 0x234) // 0xB4 for e in (STATS, REC, DAILY_ENTRY, OWN_BASE, OWN_BASE + 0xB4, TUNE_VALUES, 0x2F10,
+                                             CHARS_BASE)})   # 2F10h: NAME_OFFSET
 assert all(b + t < 192 and b + t not in HS_USED for b in HS_BASES for t in range(8)) and len(set(HS_BASES)) == len(HS_BASES)
 # The phantoms of these presets (1.13, #7): data\Phantom\phantom-6-<slug>-<track>.mhk2, header class 5
 # (mhk2_manager knows classes 0..5 only), bytes 5, 6 = "P" and the preset (for the import). The

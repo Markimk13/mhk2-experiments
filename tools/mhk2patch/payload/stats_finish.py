@@ -140,10 +140,7 @@ def emit_finish(a):
     a.raw("85 C0", "test        eax,eax")
     a.jcc_near("jne", "st_finish_done")
     st_inc(a, "wins")
-    a.raw("81 BB %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
-          "cmp         dword ptr [ebx+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
-    a.jcc_short("jne", "st_finish_flags")
-    a.raw("81 BB %s %s" % (_le(OPP_VALUE), _le(200)), "cmp         dword ptr [ebx+%08Xh],%s" % (OPP_VALUE, _imm(200)))
+    a.call("opp_all200")                                  # every computer kart at Tempo 200 %
     a.jcc_short("jne", "st_finish_flags")
     st_unlock_id(a, "tempo200")
     a.label("st_finish_flags")

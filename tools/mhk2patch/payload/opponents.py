@@ -60,7 +60,10 @@ def emit_tempo(a):
     # t + (1 - t) * g, below 0 t + t * g, g = "Tempo" in hundredths (see AI_CATCHUP). Keeps ecx, edx.
     a.label("ai_throttle")
     a.raw("D8 4C 90 54", "fmul        dword ptr [eax+edx*4+54h]")      # displaced
-    a.call("opp_tempo")
+    a.raw("51", "push        ecx")
+    a.raw("8B 4E 10", "mov         ecx,dword ptr [esi+10h]")                 # this kart's "Tempo"
+    a.call("opp_tempo_car")
+    a.raw("59", "pop         ecx")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "ai_throttle_done")                                    # 0 %: as the game has it
     a.raw("6A 64", "push        64h")
@@ -78,6 +81,235 @@ def emit_tempo(a):
     a.raw("83 C4 08", "add         esp,8")
     a.label("ai_throttle_done")
     a.raw("8B 46 10", "mov         eax,dword ptr [esi+10h]")                 # displaced
+    a.raw("C3", "ret")
+
+
+def emit_per_char(a):
+    """The computer karts' values per kart (issue #41): with "Pro Figur" its character's "Tempo"
+    and "Verbessert", else the rows of "Gegner" (opp_tempo_car, opp_tempo_veh, opp_smart; the
+    character of a car, opp_car_char). The geometric driver asks opp_smart and opp_changed."""
+    gp = tdisp(a, GP_POINTER)
+
+    # Is "Pro Figur" on? eax = GameParameters. Returns "equal" if it is; keeps every register.
+    a.label("opp_perchar")
+    a.raw("81 B8 %s %s" % (_le(CHARS_MARK), _le(CHARS_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (CHARS_MARK, _imm(CHARS_MAGIC)))
+    a.jcc_short("jne", "opp_perchar_done")
+    a.raw("83 B8 %s 01" % _le(PERCHAR_VALUE), "cmp         dword ptr [eax+%08Xh],1" % PERCHAR_VALUE)
+    a.label("opp_perchar_done")
+    a.raw("C3", "ret")
+
+    # The character a car drives: eax = car -> eax = the character (0..6) of its kart number's
+    # slot (kart_slot: a copy drives as its slot). Keeps the other registers.
+    a.label("opp_car_char")
+    a.raw("51", "push        ecx")
+    a.raw("55", "push        ebp")
+    a.raw("8B 80 " + _le(CAR_KART_NUMBER), "mov         eax,dword ptr [eax+%08Xh]" % CAR_KART_NUMBER)
+    a.call("kart_slot")
+    a.call("tune_base")
+    a.raw("8B 8D " + _le(gp), "mov         ecx,dword ptr [ebp+%08Xh]" % gp)
+    a.raw("8B 44 81 %02X" % GP_SLOT_CHAR, "mov         eax,dword ptr [ecx+eax*4+%s]" % _imm(GP_SLOT_CHAR))
+    a.raw("83 F8 %02X" % (CHARS - 1), "cmp         eax,%s" % _imm(CHARS - 1))
+    a.jcc_short("jbe", "opp_car_char_done")
+    a.raw("33 C0", "xor         eax,eax")
+    a.label("opp_car_char_done")
+    a.raw("5D", "pop         ebp")
+    a.raw("59", "pop         ecx")
+    a.raw("C3", "ret")
+
+    # The class's own "Tempo" ("Standard"), in percent: OPP_CLASS_TEMPO. Returns eax; keeps the others.
+    a.label("opp_std_tempo")
+    a.raw("51", "push        ecx")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("8B 8D " + _le(gp), "mov         ecx,dword ptr [ebp+%08Xh]" % gp)
+    a.raw("8B 49 10", "mov         ecx,dword ptr [ecx+10h]")                 # class
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("83 F9 05", "cmp         ecx,5")
+    a.jcc_short("ja", "opp_std_tempo_done")
+    disp = tdisp(a, "opp_class_tempo")
+    a.raw("0F BE 84 0D " + _le(disp), "movsx       eax,byte ptr [ebp+ecx+%08Xh]" % disp)
+    a.label("opp_std_tempo_done")
+    a.raw("5D", "pop         ebp")
+    a.raw("59", "pop         ecx")
+    a.raw("C3", "ret")
+
+    # "Tempo" of one car, in percent: ecx = the car (or 0) -> eax. With "Pro Figur" its
+    # character's ("Standard": the class's), else the row of "Gegner" (opp_tempo). Keeps the others.
+    a.label("opp_tempo_car")
+    a.raw("52", "push        edx")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("8B 85 " + _le(gp), "mov         eax,dword ptr [ebp+%08Xh]" % gp)
+    a.call("opp_perchar")
+    a.jcc_short("jne", "opp_tempo_car_all")
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("je", "opp_tempo_car_all")
+    a.raw("8B D0", "mov         edx,eax")
+    a.raw("8B C1", "mov         eax,ecx")
+    a.call("opp_car_char")
+    a.raw("8B 84 82 " + _le(CHAR_TEMPO_VALUES), "mov         eax,dword ptr [edx+eax*4+%08Xh]" % CHAR_TEMPO_VALUES)
+    a.raw("83 F8 %02X" % (OPP_STANDARD & 0xFF), "cmp         eax,%s" % _imm(OPP_STANDARD))
+    a.jcc_short("jne", "opp_tempo_car_done")
+    a.call("opp_std_tempo")
+    a.jmp_short("opp_tempo_car_done")
+    a.label("opp_tempo_car_all")
+    a.call("opp_tempo")
+    a.label("opp_tempo_car_done")
+    a.raw("5D", "pop         ebp")
+    a.raw("5A", "pop         edx")
+    a.raw("C3", "ret")
+
+    # "Tempo" of the kart of a vehicle (the force function: edi = vehicle) -> eax. With "Pro Figur"
+    # the car is looked up in the race's car list (race +10h .. +14h, car+44h = its vehicle).
+    # Keeps the other registers.
+    a.label("opp_tempo_veh")
+    a.raw("51", "push        ecx")
+    a.raw("52", "push        edx")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("8B 85 " + _le(gp), "mov         eax,dword ptr [ebp+%08Xh]" % gp)
+    a.call("opp_perchar")
+    a.jcc_short("jne", "opp_tempo_veh_all")
+    t_mov(a, "edx", RACE_POINTER)
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("je", "opp_tempo_veh_all")
+    a.raw("8B 4A 10", "mov         ecx,dword ptr [edx+10h]")
+    a.raw("8B 52 14", "mov         edx,dword ptr [edx+14h]")
+    a.label("opp_tempo_veh_next")
+    a.raw("3B CA", "cmp         ecx,edx")
+    a.jcc_short("jae", "opp_tempo_veh_all")
+    a.raw("8B 01", "mov         eax,dword ptr [ecx]")
+    a.raw("83 C1 04", "add         ecx,4")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "opp_tempo_veh_next")
+    a.raw("3B 78 44", "cmp         edi,dword ptr [eax+44h]")
+    a.jcc_short("jne", "opp_tempo_veh_next")
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call("opp_tempo_car")
+    a.jmp_short("opp_tempo_veh_done")
+    a.label("opp_tempo_veh_all")
+    a.call("opp_tempo")
+    a.label("opp_tempo_veh_done")
+    a.raw("5D", "pop         ebp")
+    a.raw("5A", "pop         edx")
+    a.raw("59", "pop         ecx")
+    a.raw("C3", "ret")
+
+    # Does this car drive the learned way (the geometric driver's mode 2)? eax = car -> eax = 1 or
+    # 0. With "Pro Figur" its character's "Verbessert"; else "Verbesserte Gegner" N counts the
+    # computer slots: slot - humans + 1 <= N (a human's kart after the finish counts as 1, a copy
+    # as its slot; model.opp_smart). Keeps the other registers.
+    a.label("opp_smart")
+    a.raw("51", "push        ecx")
+    a.raw("52", "push        edx")
+    a.raw("55", "push        ebp")
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call("tune_base")
+    a.raw("8B 95 " + _le(gp), "mov         edx,dword ptr [ebp+%08Xh]" % gp)
+    a.raw("8B C2", "mov         eax,edx")
+    a.call("opp_perchar")
+    a.jcc_short("jne", "opp_smart_simple")
+    a.raw("8B C1", "mov         eax,ecx")
+    a.call("opp_car_char")
+    a.raw("8B 84 82 " + _le(CHAR_SMART_VALUES), "mov         eax,dword ptr [edx+eax*4+%08Xh]" % CHAR_SMART_VALUES)
+    a.jmp_short("opp_smart_done")
+    a.label("opp_smart_simple")
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("81 BA %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
+          "cmp         dword ptr [edx+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
+    a.jcc_short("jne", "opp_smart_done")
+    a.raw("8B 81 " + _le(CAR_KART_NUMBER), "mov         eax,dword ptr [ecx+%08Xh]" % CAR_KART_NUMBER)
+    a.call("kart_slot")
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call("kart_h")
+    a.raw("2B C8", "sub         ecx,eax")
+    a.raw("41", "inc         ecx")                                           # the computer slot, 1..
+    a.raw("83 F9 01", "cmp         ecx,1")
+    a.jcc_short("jge", "opp_smart_count")
+    a.raw("B9 01 00 00 00", "mov         ecx,1")
+    a.label("opp_smart_count")
+    a.raw("3B 8A " + _le(NEW_VALUE), "cmp         ecx,dword ptr [edx+%08Xh]" % NEW_VALUE)
+    a.raw("B8 00 00 00 00", "mov         eax,0")                              # (keeps the flags)
+    a.jcc_short("jg", "opp_smart_done")
+    a.raw("40", "inc         eax")
+    a.label("opp_smart_done")
+    a.raw("5D", "pop         ebp")
+    a.raw("5A", "pop         edx")
+    a.raw("59", "pop         ecx")
+    a.raw("C3", "ret")
+
+    # Is row eax hidden on the page "Gegner" ("Tempo" and "Verbesserte Gegner" while "Pro Figur" is
+    # on, OPP_HIDDEN_ROWS)? Returns "equal" if it is; keeps every register.
+    assert OPP_HIDDEN_ROWS == (ROW_OPP, ROW_NEW)
+    a.label("opp_hidden")
+    a.raw("83 F8 %02X" % ROW_OPP, "cmp         eax,%s" % _imm(ROW_OPP))
+    a.jcc_short("je", "opp_hidden_check")
+    a.raw("83 F8 %02X" % ROW_NEW, "cmp         eax,%s" % _imm(ROW_NEW))
+    a.jcc_short("jne", "opp_hidden_done")
+    a.label("opp_hidden_check")
+    a.raw("50", "push        eax")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("8B 85 " + _le(gp), "mov         eax,dword ptr [ebp+%08Xh]" % gp)
+    a.call("opp_perchar")
+    a.raw("5D", "pop         ebp")
+    a.raw("58", "pop         eax")
+    a.label("opp_hidden_done")
+    a.raw("C3", "ret")
+
+    # Is a value of "Gegner" not as the game has it (the watch of the geometric driver runs then in
+    # 50 to 150 cc too)? Returns eax = 1 or 0; keeps the other registers.
+    a.label("opp_changed")
+    a.raw("52", "push        edx")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("8B 95 " + _le(gp), "mov         edx,dword ptr [ebp+%08Xh]" % gp)
+    a.raw("8B C2", "mov         eax,edx")
+    a.call("opp_perchar")
+    a.jcc_short("je", "opp_changed_yes")
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("81 BA %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
+          "cmp         dword ptr [edx+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
+    a.jcc_short("jne", "opp_changed_done")
+    a.raw("83 BA %s 00" % _le(NEW_VALUE), "cmp         dword ptr [edx+%08Xh],0" % NEW_VALUE)
+    a.jcc_short("jne", "opp_changed_yes")
+    a.raw("83 BA %s %02X" % (_le(OPP_VALUE), OPP_STANDARD & 0xFF),
+          "cmp         dword ptr [edx+%08Xh],%s" % (OPP_VALUE, _imm(OPP_STANDARD)))
+    a.jcc_short("je", "opp_changed_done")
+    a.label("opp_changed_yes")
+    a.raw("B8 01 00 00 00", "mov         eax,1")
+    a.label("opp_changed_done")
+    a.raw("5D", "pop         ebp")
+    a.raw("5A", "pop         edx")
+    a.raw("C3", "ret")
+
+    # Do the computer karts all drive at "Tempo" 200 % (the achievement)? ebx = GameParameters.
+    # Returns "equal" if they do: the row of "Gegner", or with "Pro Figur" every character but
+    # player 1's. Clobbers eax, ecx.
+    a.label("opp_all200")
+    a.raw("8B C3", "mov         eax,ebx")
+    a.call("opp_perchar")
+    a.jcc_short("jne", "opp_all200_simple")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("opp_all200_next")
+    a.raw("3B 4B %02X" % GP_SLOT_CHAR, "cmp         ecx,dword ptr [ebx+%s]" % _imm(GP_SLOT_CHAR))
+    a.jcc_short("je", "opp_all200_skip")
+    a.raw("81 BC 8B %s %s" % (_le(CHAR_TEMPO_VALUES), _le(200)),
+          "cmp         dword ptr [ebx+ecx*4+%08Xh],%s" % (CHAR_TEMPO_VALUES, _imm(200)))
+    a.jcc_short("jne", "opp_all200_done")
+    a.label("opp_all200_skip")
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 %02X" % CHARS, "cmp         ecx,%s" % _imm(CHARS))
+    a.jcc_short("jb", "opp_all200_next")
+    a.raw("33 C0", "xor         eax,eax")                                     # "equal"
+    a.raw("C3", "ret")
+    a.label("opp_all200_simple")
+    a.raw("81 BB %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
+          "cmp         dword ptr [ebx+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
+    a.jcc_short("jne", "opp_all200_done")
+    a.raw("81 BB %s %s" % (_le(OPP_VALUE), _le(200)), "cmp         dword ptr [ebx+%08Xh],%s" % (OPP_VALUE, _imm(200)))
+    a.label("opp_all200_done")
     a.raw("C3", "ret")
 
 

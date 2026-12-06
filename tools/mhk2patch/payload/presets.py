@@ -125,6 +125,24 @@ def emit_own_presets(a):
     a.raw("C7 80 %s %s" % (_le(STARTPOS_MARK), _le(STARTPOS_MAGIC)),
           "mov         dword ptr [eax+%08Xh],%s" % (STARTPOS_MARK, _imm(STARTPOS_MAGIC)))
     a.label("startpos_row_done")
+    # Up to 1.14-pre6 there was nothing per character (issue #41): "Pro Figur" off, every
+    # character's "Tempo" "Standard" and "Verbessert" off
+    a.raw("81 B8 %s %s" % (_le(CHARS_MARK), _le(CHARS_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (CHARS_MARK, _imm(CHARS_MAGIC)))
+    a.jcc_short("je", "chars_rows_done")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.raw("89 88 " + _le(PERCHAR_VALUE), "mov         dword ptr [eax+%08Xh],ecx" % PERCHAR_VALUE)
+    a.label("chars_rows_next")
+    a.raw("C7 84 88 %s %s" % (_le(CHAR_TEMPO_VALUES), _le(OPP_STANDARD)),
+          "mov         dword ptr [eax+ecx*4+%08Xh],%s" % (CHAR_TEMPO_VALUES, _imm(OPP_STANDARD)))
+    a.raw("C7 84 88 %s %s" % (_le(CHAR_SMART_VALUES), _le(SMART_ROW[3])),
+          "mov         dword ptr [eax+ecx*4+%08Xh],%s" % (CHAR_SMART_VALUES, _imm(SMART_ROW[3])))
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 %02X" % CHARS, "cmp         ecx,%s" % _imm(CHARS))
+    a.jcc_short("jb", "chars_rows_next")
+    a.raw("C7 80 %s %s" % (_le(CHARS_MARK), _le(CHARS_MAGIC)),
+          "mov         dword ptr [eax+%08Xh],%s" % (CHARS_MARK, _imm(CHARS_MAGIC)))
+    a.label("chars_rows_done")
     # Up to 1.9 "Tempo" was a value of the tuning class: it becomes "Standard" once
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
@@ -309,6 +327,11 @@ def emit_value_texts(a):
     a.raw("57", "push        edi")
     a.raw("8B F8", "mov         edi,eax")
     a.raw("8B F2", "mov         esi,edx")
+    a.call("opp_hidden")                          # "Tempo" and "Verbesserte Gegner" with "Pro Figur": no text
+    a.jcc_short("jne", "tune_text_visible")
+    a.raw("C6 06 00", "mov         byte ptr [esi],0")
+    a.jmp("tune_text_done")
+    a.label("tune_text_visible")
     t_mov(a, "ebx", GP_POINTER)
     a.raw("85 FF", "test        edi,edi")
     a.jcc_short("jne", "tune_text_value")
@@ -322,9 +345,12 @@ def emit_value_texts(a):
     a.raw("56", "push        esi")
     a.call("tune_printf")
     a.raw("83 C4 2C", "add         esp,2Ch")
-    a.jmp_short("tune_text_done")
+    a.jmp("tune_text_done")
     a.label("tune_text_value")
-    a.raw("8B 8C BB " + _le(TUNE_VALUES - 4), "mov         ecx,dword ptr [ebx+edi*4+%08Xh]" % (TUNE_VALUES - 4))
+    a.call("tune_row_ptr")
+    a.raw("8B 0A", "mov         ecx,dword ptr [edx]")
+    a.raw("83 FF %02X" % ROW_CHAR_TEMPO, "cmp         edi,%s" % _imm(ROW_CHAR_TEMPO))
+    a.jcc_near("jae", "tune_text_char")
     a.raw("83 FF 01", "cmp         edi,1")
     a.jcc_short("jne", "tune_text_percent")
     a.raw("8B C1", "mov         eax,ecx")      # row 1 is in hundredths: "%d.%02d"
@@ -350,6 +376,9 @@ def emit_value_texts(a):
     a.raw("8D 87 " + _le(disp), "lea         eax,[edi+%08Xh]" % disp)    # row 8: text 233
     a.raw("83 FF %02X" % ROW_GRAVITY, "cmp         edi,%d" % ROW_GRAVITY)
     a.jcc_short("jbe", "tune_text_id")
+    a.raw("8D 81 " + _le(TXT_PERCHAR_ROW), "lea         eax,[ecx+%08Xh]" % TXT_PERCHAR_ROW)   # row 13: one text per value
+    a.raw("83 FF %02X" % ROW_STARTPOS, "cmp         edi,%s" % _imm(ROW_STARTPOS))
+    a.jcc_short("ja", "tune_text_id")
     a.raw("8D 81 " + _le(TXT_STARTPOS_ROW), "lea         eax,[ecx+%08Xh]" % TXT_STARTPOS_ROW)   # row 12: one text per value
     a.raw("83 FF %02X" % ROW_KARTS, "cmp         edi,%s" % _imm(ROW_KARTS))
     a.jcc_short("ja", "tune_text_id")
@@ -372,6 +401,52 @@ def emit_value_texts(a):
     a.raw("5F", "pop         edi")
     a.raw("5E", "pop         esi")
     a.raw("5B", "pop         ebx")
+    a.raw("C3", "ret")
+    # rows 14..27 ("Figuren"): "<character>: <value>"; the name at [esp+4] (20h bytes)
+    a.label("tune_text_char")
+    a.raw("83 EC 20", "sub         esp,20h")
+    a.raw("51", "push        ecx")
+    a.raw("8D 47 %02X" % (-ROW_CHAR_TEMPO & 0xFF), "lea         eax,[edi-%s]" % _imm(ROW_CHAR_TEMPO))
+    a.raw("83 F8 %02X" % CHARS, "cmp         eax,%s" % _imm(CHARS))
+    a.jcc_short("jb", "tune_text_char_name")
+    a.raw("83 E8 %02X" % CHARS, "sub         eax,%s" % _imm(CHARS))
+    a.label("tune_text_char_name")
+    a.raw("05 " + _le(TXT_CH_CHAR0), "add         eax,%s" % _imm(TXT_CH_CHAR0))
+    a.raw("50", "push        eax")
+    a.raw("8D 44 24 08", "lea         eax,[esp+8]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 08", "add         esp,8")
+    a.raw("59", "pop         ecx")
+    a.raw("B8 " + _le(TXT_CHAR_SMART), "mov         eax,%s" % _imm(TXT_CHAR_SMART))   # "Verbessert": one text per value
+    a.raw("83 FF %02X" % ROW_CHAR_SMART, "cmp         edi,%s" % _imm(ROW_CHAR_SMART))
+    a.jcc_short("jb", "tune_text_char_tempo")
+    a.raw("03 C1", "add         eax,ecx")
+    a.jmp_short("tune_text_char_print")
+    a.label("tune_text_char_tempo")
+    a.raw("B8 " + _le(TXT_CHAR_TEMPO), "mov         eax,%s" % _imm(TXT_CHAR_TEMPO))
+    a.raw("83 F9 %02X" % (OPP_STANDARD & 0xFF), "cmp         ecx,%s" % _imm(OPP_STANDARD))
+    a.jcc_short("jne", "tune_text_char_print")
+    a.raw("B8 " + _le(TXT_CHAR_TEMPO_STD), "mov         eax,%s" % _imm(TXT_CHAR_TEMPO_STD))
+    a.label("tune_text_char_print")
+    a.raw("51", "push        ecx")
+    a.raw("8D 54 24 04", "lea         edx,[esp+4]")
+    a.raw("52", "push        edx")
+    a.raw("50", "push        eax")
+    a.raw("56", "push        esi")
+    a.call("tune_printf")
+    a.raw("83 C4 30", "add         esp,30h")
+    a.jmp_short("tune_text_done")
+
+    # Where is the dword of value row edi (1..27)? ebx = GameParameters. Returns edx; keeps the
+    # others. Rows 1..12 behind TUNE_VALUES, rows 13.. ("Pro Figur", "Figuren") behind CHARS_MARK.
+    a.label("tune_row_ptr")
+    a.raw("8D 94 BB " + _le(TUNE_VALUES - 4), "lea         edx,[ebx+edi*4+%08Xh]" % (TUNE_VALUES - 4))
+    a.raw("83 FF %02X" % ROW_PERCHAR, "cmp         edi,%s" % _imm(ROW_PERCHAR))
+    a.jcc_short("jb", "tune_row_ptr_done")
+    d = PERCHAR_VALUE - 4 * ROW_PERCHAR
+    a.raw("8D 94 BB " + _le(d), "lea         edx,[ebx+edi*4+%08Xh]" % d)
+    a.label("tune_row_ptr_done")
     a.raw("C3", "ret")
 
     # Text of the two upper items of the page of own presets: item 0 the slot ("Platz 3:
@@ -492,12 +567,20 @@ def emit_value_texts(a):
 
     # The three values of "Gegner" in one line ("Tempo Standard, Karts 7, verbessert 0"), without
     # tags; a save without the marker shows "Standard" and 0, as opp_tempo and the driver take
-    # it (and 7 karts without the marker of "Karts", as kart_count).
+    # it (and 7 karts without the marker of "Karts", as kart_count); with "Pro Figur" (#41) one
+    # line for both values and the karts.
     # edx = buffer (40h bytes), ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("opp_text")
     a.raw("57", "push        edi")
     a.raw("8B FC", "mov         edi,esp")
     t_mov(a, "eax", GP_POINTER)
+    a.call("opp_perchar")                         # "Pro Figur": "Tempo und verbessert pro Figur, Karts 6"
+    a.jcc_short("jne", "opp_text_simple")
+    a.call("kart_shown")
+    a.raw("51", "push        ecx")
+    a.raw("68 " + _le(TXT_OPP_VALUES_CHAR), "push        %s" % _imm(TXT_OPP_VALUES_CHAR))
+    a.jmp_short("opp_text_print")
+    a.label("opp_text_simple")
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
     a.jcc_short("je", "opp_text_values")

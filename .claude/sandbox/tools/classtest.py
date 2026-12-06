@@ -105,8 +105,11 @@ STD_MARK, STD_MAGIC = NEW_MARK + 4, 0x47445453                  # "STDG": the tw
 PAGE_CHAMP = 0x0C                       # the championship page; item 9 is the button "Gegner" (patch 1.10)
 CHAMP_ITEM_OPP = 9
 NAV_INJ = 0x00884FC0                    # the test build's one-shot floats "menu up", "menu down" (prep_class5.py)
-NEW_INFO = ("Wie viele der sechs Computer-Karts fahren die<br>gelernte Linie? Sie bremsen vor Kurven und"
-            "<br>kommen seltener von der Strecke ab. 0: wie im Spiel")
+NEW_INFO = ("Wie viele der sechs Figuren fahren die gelernte<br>Linie? Sie bremsen vor Kurven und"
+            "<br>kommen seltener von der Strecke ab. 0: wie im Spiel<br>Kopien fahren wie ihre Figur.")
+PERCHAR_INFO = ("Aus: Tempo und Verbesserte Gegner darunter gelten für alle.<br>An: jede Figur fährt mit den"
+                " Werten der Seite Figuren.<br>Kopien fahren wie ihre Figur.")
+PAGE_CHARS = P.PAGE_CHARS               # "Figuren": "Tempo" and "Verbessert" per character (issue #41)
 KARTS_INFO = ("Wie viele Computer-Karts fahren mit?<br>6 (zu zweit 5): wie im Spiel."
               "<br>Mehr: Kopien der Computer-Karts fahren mit (Hank 2 ...).")
 KARTS_VALUE, KARTS_MARK, KARTS_MAGIC = P.KARTS_VALUE, P.KARTS_MARK, P.KARTS_MAGIC   # "Karts" (issue #16)
@@ -1047,7 +1050,7 @@ def row_place(row):
     """(page, item) where a row sits: 1..8 on the edit page (1.13: Kart and Welt on one page); 9 "Tempo" on the page "Gegner"."""
     if row <= 8:
         return PAGE_KART, row - 1
-    return PAGE_OPP, 0
+    return PAGE_OPP, P.OPP_ITEM_ROWS.index(9)
 
 
 def goto(g, page):
@@ -1180,7 +1183,7 @@ def scenario_tuning():
             check("row %d: %s" % (row, first), tune_all(g)[v], d + (step if first == "right" else -step))
             texts = [t for _, _, t in items(g)]
             want = {PAGE_KART: lambda x: kart_texts(x) + world_texts(x), PAGE_OPP: opp_texts}[page](tune_all(g))
-            check("row %d: its page shows the value" % row, texts[:len(want)], want)
+            check("row %d: its page shows the value" % row, texts[item:item + len(want)] if page == PAGE_OPP else texts[:len(want)], want)
             press(g, second, item)
             check("row %d: %s" % (row, second), tune_all(g)[v], d)
             vals = list(tune_all(g))
@@ -1193,12 +1196,12 @@ def scenario_tuning():
             press(g, "left", item)
             check("row %d: stops at its minimum" % row, tune_all(g)[v], lo)
             if lo < 0:
-                check("row %d: its lowest step reads 'Standard'" % row, items(g)[0][2], "Tempo: Standard")
+                check("row %d: its lowest step reads 'Standard'" % row, items(g)[item][2], "Tempo: Standard")
                 vals[v] = -100
                 set_tune(g, vals)
                 press(g, "left", item)
                 press(g, "right", item)
-                check("row %d: a negative value reads right" % row, (tune_all(g)[v], items(g)[0][2]), (-100, "Tempo: -100 %"))
+                check("row %d: a negative value reads right" % row, (tune_all(g)[v], items(g)[item][2]), (-100, "Tempo: -100 %"))
             vals[v] = d
             set_tune(g, vals)
         check("the other rows kept their values", tune_all(g), TUNE_DEFAULT9)
@@ -1262,7 +1265,7 @@ def scenario_tuning():
         check("... the edit page shows them", [t for _, _, t in items(g)[:8]],
               kart_texts(tune_values(g)) + world_texts(tune_values(g)))
         goto(g, PAGE_OPP)
-        check("... and 'Gegner'", items(g)[0][2], "Tempo: 30 %")
+        check("... and 'Gegner'", items(g)[3][2], "Tempo: 30 %")
         goto(g, PAGE_TUNING)
         check("... the tuning page: 'Geändert', the values line has them",
               (sel(g), lines(g)), (P.OWN_SLOTS, tune_line(tune_values(g))))
@@ -1463,42 +1466,42 @@ def scenario_tunemouse():
         check("click on 'Zurück' -> tuning page", g.menu_state(), PAGE_TUNING)
         g.page(PAGE_OPP)
         time.sleep(0.6)
-        hits = scan(5)
-        check("'Gegner': the four rows have both arrows, 'Zurück' can be hovered",
-              tuple((r, a) in hits for r in range(4) for a in (1, 2)) + (4 in {k[0] for k in hits},), (True,) * 9)
-        if (3, 2) in hits and (3, 1) in hits:
-            mouse(*centre(hits, (3, 2)))
-            click()
-            check("'Gegner': click on the right arrow of 'Startplatz': 'ganz hinten'", (startpos(g), items(g)[3][2]),
-                  (1, STARTPOS_TEXT[1]))
-            hits = scan(5)                          # the row is longer now, its arrows moved
-            if (3, 1) in hits:
-                mouse(*centre(hits, (3, 1)))
-                click()
-            check("'Gegner': click on its left arrow: 'nach Wertung'", startpos(g), 0)
-        if (2, 2) in hits and (2, 1) in hits:
-            mouse(*centre(hits, (2, 2)))
-            click()
-            check("'Gegner': click on the third row's right arrow: 1", (improved(g), items(g)[2][2]), (1, "Verbesserte Gegner: 1"))
-            mouse(*centre(hits, (2, 1)))
-            click()
-            check("'Gegner': click on its left arrow: 0", improved(g), 0)
+        hits = scan(7)
+        check("'Gegner': the five rows have both arrows, 'Zurück' can be hovered",
+              tuple((r, a) in hits for r in range(5) for a in (1, 2)) + (6 in {k[0] for k in hits},), (True,) * 11)
         if (1, 2) in hits and (1, 1) in hits:
             mouse(*centre(hits, (1, 2)))
             click()
-            check("'Gegner': click on the right arrow of 'Karts': 8", (karts(g), items(g)[1][2]), (8, "Computer-Karts: 7"))
-            mouse(*centre(hits, (1, 1)))
+            check("'Gegner': click on the right arrow of 'Startplatz': 'ganz hinten'", (startpos(g), items(g)[1][2]),
+                  (1, STARTPOS_TEXT[1]))
+            hits = scan(7)                          # the row is longer now, its arrows moved
+            if (1, 1) in hits:
+                mouse(*centre(hits, (1, 1)))
+                click()
+            check("'Gegner': click on its left arrow: 'nach Wertung'", startpos(g), 0)
+        if (4, 2) in hits and (4, 1) in hits:
+            mouse(*centre(hits, (4, 2)))
             click()
-            check("'Gegner': click on its left arrow: 7", karts(g), 7)
+            check("'Gegner': click on the right arrow of 'Verbesserte Gegner': 1", (improved(g), items(g)[4][2]), (1, "Verbesserte Gegner: 1"))
+            mouse(*centre(hits, (4, 1)))
+            click()
+            check("'Gegner': click on its left arrow: 0", improved(g), 0)
         if (0, 2) in hits and (0, 1) in hits:
             mouse(*centre(hits, (0, 2)))
             click()
-            check("'Gegner': click on the right arrow of 'Tempo': -100 %", (opp(g), items(g)[0][2]), (-100, "Tempo: -100 %"))
-            hits = scan(1)                          # the row is shorter now, its arrows moved
-            if (0, 1) in hits:
-                mouse(*centre(hits, (0, 1)))
+            check("'Gegner': click on the right arrow of 'Karts': 8", (karts(g), items(g)[0][2]), (8, "Computer-Karts: 7"))
+            mouse(*centre(hits, (0, 1)))
+            click()
+            check("'Gegner': click on its left arrow: 7", karts(g), 7)
+        if (3, 2) in hits and (3, 1) in hits:
+            mouse(*centre(hits, (3, 2)))
+            click()
+            check("'Gegner': click on the right arrow of 'Tempo': -100 %", (opp(g), items(g)[3][2]), (-100, "Tempo: -100 %"))
+            hits = scan(4)                          # the row is shorter now, its arrows moved
+            if (3, 1) in hits:
+                mouse(*centre(hits, (3, 1)))
                 click()
-            check("'Gegner': click on the left arrow: 'Standard'", (opp(g), items(g)[0][2]), (OPP_STD, "Tempo: Standard"))
+            check("'Gegner': click on the left arrow: 'Standard'", (opp(g), items(g)[3][2]), (OPP_STD, "Tempo: Standard"))
         mouse(4.0, 4.0)
         click()
         check("a click beside every item does nothing (up to 1.10-pre it went back)", (g.menu_state(), opp(g)), (PAGE_OPP, OPP_STD))
@@ -1800,57 +1803,103 @@ def scenario_gegner():
         note("   %r" % (its,))
         check("'select' on the button opens page 21h, its first row selected", (g.menu_state(), sel(g)), (PAGE_OPP, 0))
         check("its items and types", its and [(t, s) for t, _, s in its],
-              [(3, "Tempo: Standard"), (3, "Computer-Karts: 6"), (3, "Verbesserte Gegner: 0"), (3, STARTPOS_TEXT[0]),
-               (1, "Zurück"), (0, ""), (0, OPP_INFO), (0, "Gegner")])
-        check("the rows ('Karts' below 'Tempo', issue #16; 'Startplatz' last) and the explanation in this order above 'Zurück'",
-              its and its[0][1] < its[1][1] < its[2][1] < its[3][1] < its[6][1] < its[4][1], True)
-        check("the explanation 3 lines at most: it ends above 'Zurück' (3 * 20 units of scale 0.6)",
-              its and its[6][1] + 60 + 20 <= its[4][1], True)
+              [(3, "Computer-Karts: 6"), (3, STARTPOS_TEXT[0]), (3, "Pro Figur: Aus"), (3, "Tempo: Standard"),
+               (3, "Verbesserte Gegner: 0"), (1, "Figuren"), (1, "Zurück"), (0, ""), (0, KARTS_INFO), (0, "Gegner")])
+        check("the rows (#41: 'Karts', 'Startplatz', a gap, 'Pro Figur', 'Tempo', 'Verbesserte Gegner') and the explanation in this order above 'Figuren'",
+              its and [its[k + 1][1] - its[k][1] for k in range(4)] == [33, 33 + P.OPP_Y_GAP, 33, 33]
+              and its[4][1] < its[8][1] < its[5][1] < its[6][1], True)
+        check("the explanation 4 lines at most: it ends 20 units above 'Figuren' (4 * 20 units of scale 0.6)",
+              its and its[8][1] + 80 + 20 <= its[5][1], True)
         g.shot(os.path.join(SHOTS, "gegner_page.png"))
-        press(g, "left", 0)
-        check("left on 'Tempo' at 'Standard': stays", (opp(g), items(g)[0][2]), (OPP_STD, "Tempo: Standard"))
-        press(g, "right", 0)
-        check("right: -100 %", (opp(g), items(g)[0][2]), (-100, "Tempo: -100 %"))
+        press(g, "left", 3)
+        check("left on 'Tempo' at 'Standard': stays", (opp(g), items(g)[3][2]), (OPP_STD, "Tempo: Standard"))
+        press(g, "right", 3)
+        check("right: -100 %", (opp(g), items(g)[3][2]), (-100, "Tempo: -100 %"))
         for _ in range(12):
-            press(g, "right", 0)
-        check("12 more to the right: 200 %", (opp(g), items(g)[0][2]), (200, "Tempo: 200 %"))
-        press(g, "right", 0)
+            press(g, "right", 3)
+        check("12 more to the right: 200 %", (opp(g), items(g)[3][2]), (200, "Tempo: 200 %"))
+        press(g, "right", 3)
         check("stops at 200 %", opp(g), 200)
-        press(g, "right", 2)
-        check("'Verbesserte Gegner' right: 1, the row shows it", (improved(g), items(g)[2][2]), (1, "Verbesserte Gegner: 1"))
-        check("the explanation follows the selected row", items(g)[6][2], NEW_INFO)
-        press(g, "left", 2)
-        press(g, "left", 2)
+        press(g, "right", 4)
+        check("'Verbesserte Gegner' right: 1, the row shows it", (improved(g), items(g)[4][2]), (1, "Verbesserte Gegner: 1"))
+        check("the explanation follows the selected row", items(g)[8][2], NEW_INFO)
+        press(g, "left", 4)
+        press(g, "left", 4)
         check("left twice: stops at 0", improved(g), 0)
         set_improved(g, 6)
-        press(g, "right", 2)
-        check("stops at 6", (improved(g), items(g)[2][2]), (6, "Verbesserte Gegner: 6"))
-        press(g, "right", 1)
-        check("'Karts' right: 8, the row shows it", (karts(g), items(g)[1][2]), (8, "Computer-Karts: 7"))
-        check("... its explanation", items(g)[6][2], KARTS_INFO)
-        press(g, "left", 1)
-        press(g, "left", 1)
-        check("left twice: stops at 7", (karts(g), items(g)[1][2]), (7, "Computer-Karts: 6"))
+        press(g, "right", 4)
+        check("stops at 6", (improved(g), items(g)[4][2]), (6, "Verbesserte Gegner: 6"))
+        press(g, "right", 0)
+        check("'Karts' right: 8, the row shows it", (karts(g), items(g)[0][2]), (8, "Computer-Karts: 7"))
+        check("... its explanation", items(g)[8][2], KARTS_INFO)
+        press(g, "left", 0)
+        press(g, "left", 0)
+        check("left twice: stops at 7", (karts(g), items(g)[0][2]), (7, "Computer-Karts: 6"))
         g.write(g.gp + KARTS_VALUE, struct.pack("<i", 49))
-        press(g, "right", 1)
-        press(g, "right", 1)
-        check("from 49 right twice: stops at 50", (karts(g), items(g)[1][2]), (50, "Computer-Karts: 49"))
+        press(g, "right", 0)
+        press(g, "right", 0)
+        check("from 49 right twice: stops at 50", (karts(g), items(g)[0][2]), (50, "Computer-Karts: 49"))
         g.shot(os.path.join(SHOTS, "gegner_karts.png"))
-        press(g, "left", 3)
-        check("'Startplatz' left: stays 'nach Wertung'", (startpos(g), items(g)[3][2]), (0, STARTPOS_TEXT[0]))
-        press(g, "right", 3)
-        check("right: 'ganz hinten'", (startpos(g), items(g)[3][2]), (1, STARTPOS_TEXT[1]))
-        check("... its explanation", items(g)[6][2], STARTPOS_INFO)
-        press(g, "right", 3)
+        press(g, "left", 1)
+        check("'Startplatz' left: stays 'nach Wertung'", (startpos(g), items(g)[1][2]), (0, STARTPOS_TEXT[0]))
+        press(g, "right", 1)
+        check("right: 'ganz hinten'", (startpos(g), items(g)[1][2]), (1, STARTPOS_TEXT[1]))
+        check("... its explanation", items(g)[8][2], STARTPOS_INFO)
+        press(g, "right", 1)
         check("stops at 'ganz hinten'", startpos(g), 1)
         g.shot(os.path.join(SHOTS, "gegner_startpos.png"))
-        press(g, "left", 3)
-        check("left: 'nach Wertung' again", (startpos(g), items(g)[3][2]), (0, STARTPOS_TEXT[0]))
-        press(g, "right", 3)
+        press(g, "left", 1)
+        check("left: 'nach Wertung' again", (startpos(g), items(g)[1][2]), (0, STARTPOS_TEXT[0]))
+        press(g, "right", 1)
+
+        note("-- 'Pro Figur' and the page 'Figuren' (issue #41)")
+        check("'Pro Figur' off by default, with the defaults of 'Figuren' (Standard, no)",
+              (gp_i32(g, P.PERCHAR_VALUE), [gp_i32(g, P.CHAR_TEMPO_VALUES + 4 * c) for c in range(7)],
+               [gp_i32(g, P.CHAR_SMART_VALUES + 4 * c) for c in range(7)], g.u32(g.gp + P.CHARS_MARK)),
+              (0, [OPP_STD] * 7, [0] * 7, P.CHARS_MAGIC))
+        press(g, "right", 2)
+        time.sleep(0.4)
+        its = items(g)
+        note("   %r" % (its,))
+        check("'Pro Figur' right: on, the page built anew with the cursor on it, its explanation",
+              (gp_i32(g, P.PERCHAR_VALUE), g.menu_state(), sel(g), its[2][2], its[8][2]), (1, PAGE_OPP, 2, "Pro Figur: An", PERCHAR_INFO))
+        check("... 'Tempo' and 'Verbesserte Gegner' are empty labels",
+              (its[3][0], its[3][2], its[4][0], its[4][2]), (0, "", 0, ""))
+        check("down from 'Pro Figur' skips them: 'Figuren'", nav(g, "down", 2), 5)
+        check("up: 'Pro Figur'", nav(g, "up"), 2)
+        press(g, "right", 2)
+        check("stops at on", gp_i32(g, P.PERCHAR_VALUE), 1)
+        g.shot(os.path.join(SHOTS, "gegner_perchar.png"))
+        press(g, "select", 5)
+        time.sleep(0.4)
+        its = items(g)
+        note("   %r" % (its,))
+        check("'select' on 'Figuren' opens the page 'Figuren', its first row selected", (g.menu_state(), sel(g)), (PAGE_CHARS, 0))
+        check("20 items (the names joined to the first column): 7 + 7 arrows, 'Zurück', the limit, the explanation, 2 headings, the title",
+              (len(its), its and [t for t, _, _ in its[:15]], its and its[-1][2]), (20, [3] * 14 + [1], "Gegner pro Figur"))
+        g.shot(os.path.join(SHOTS, "chars_page.png"))
+        press(g, "right", 0)
+        press(g, "right", 0)
+        check("'Tempo' of character 0 right twice: -75 %", gp_i32(g, P.CHAR_TEMPO_VALUES), -75)
+        press(g, "right", 9)
+        check("'Verbessert' of character 2 right: yes", gp_i32(g, P.CHAR_SMART_VALUES + 8), 1)
+        g.shot(os.path.join(SHOTS, "chars_page_set.png"))
+        note("   %r" % (items(g),))
+        press(g, "select", 14)
+        check("'Zurück' -> 'Gegner', on 'Figuren'", (g.menu_state(), sel(g)), (PAGE_OPP, 5))
+        press(g, "select", 5)
+        press(g, "back")
+        check("'menu back' on 'Figuren' -> 'Gegner', on 'Figuren'", (g.menu_state(), sel(g)), (PAGE_OPP, 5))
+        press(g, "left", 2)
+        time.sleep(0.4)
+        check("'Pro Figur' left: off; the values of 'Figuren' stay",
+              (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHAR_TEMPO_VALUES), gp_i32(g, P.CHAR_SMART_VALUES + 8)), (0, -75, 1))
+        check("... 'Tempo' and 'Verbesserte Gegner' are back", [(t, x) for t, _, x in items(g)[3:5]],
+              [(3, "Tempo: 200 %"), (3, "Verbesserte Gegner: 6")])
         press(g, "select", 0)
         check("'select' on a row changes nothing", (opp(g), improved(g), karts(g), startpos(g), g.menu_state()),
               (200, 6, 50, 1, PAGE_OPP))
-        press(g, "select", 4)
+        press(g, "select", 6)
         check("'Zurück' -> the championship page, on the button, which shows the values",
               (g.menu_state(), sel(g), items(g)[-1][2]), (PAGE_CHAMP, CHAMP_ITEM_OPP, opp_line(200, 6, 50)))
         check("the tuning values are untouched", tune_values(g), TUNE_DEFAULT)
@@ -1858,7 +1907,7 @@ def scenario_gegner():
         set_i32(g, 0x1C, 3)
         g.page(PAGE_OPP)
         time.sleep(0.6)
-        check("two players: the row shows 48 computer karts", items(g)[1][2], "Computer-Karts: 48")
+        check("two players: the row shows 48 computer karts", items(g)[0][2], "Computer-Karts: 48")
         set_i32(g, 0x1C, 1)
         g.page(PAGE_CHAMP)
         time.sleep(0.6)

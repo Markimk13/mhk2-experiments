@@ -2,8 +2,9 @@
 ; table GEO_DRIVER of tools/mhk2patch/geo_driver.py; never edit that table by hand.
 ;
 ; geo_on per class: 0 off (the stock game), 1 every kart whose set has ON (the test tools,
-; geo_params.py), 2 the karts the menu asks for: the second row of the page "Gegner" (NEWV,
-; 0..6) makes kart numbers 1..N drive this way; a save without the marker STDM counts as 0.
+; geo_params.py), 2 the karts the menu asks for: the payload's opp_smart says it per car (the
+; row "Verbesserte Gegner" of the page "Gegner" counts computer slots 1..N, or with "Pro Figur"
+; the column of the page "Figuren" for the kart's character; #41).
 ; Shipped: 2 in every class (up to 1.10-pre14 only in the tuning class).
 ; Hooked at 0x43A9EA in the controller update 0x43A4E0 (esi = controller), after the stock
 ; look-ahead: the stock steering ([esp+20h], the bearing of the planner's near point) stays,
@@ -38,7 +39,7 @@
 ; human players' too (a player who stands still for about 4 s is set back by the game itself).
 ; The watch leaves a kart alone while a human drives it (byte car+308h) and runs for every computer kart of the
 ; classes in geo_wdon, and in the other classes once a value of the page "Gegner" is changed
-; (NEWV not 0 or TEMPOV not "Standard"), so 50 to 150 cc stay as the game has them by default. It keeps the farthest place reached (laps + progress, car+220h) and the
+; (the payload's opp_changed), so 50 to 150 cc stay as the game has them by default. It keeps the farthest place reached (laps + progress, car+220h) and the
 ; time since in the controller, at +C0h and +C4h: the patcher makes the controller 8 bytes
 ; larger for that (0x40976D, 0C0h -> 0C8h; the new section is not writable). A kart that does not get WS laps beyond that place for WT seconds
 ; gets the game's own way back to the road ([car+5Ch]+8 = 1: the respawn helper 0x438560 posts
@@ -76,6 +77,7 @@
 .code
 EXTERN X_403790:NEAR, X_42CE50:NEAR, X_4017F0:NEAR, X_4437F0:NEAR, X_4438D0:NEAR
 EXTERN X_43AAF5:NEAR, X_43A9F5:NEAR, X_4395A0:NEAR, X_43A711:NEAR, X_439972:NEAR
+EXTERN L_opp_smart:NEAR, L_opp_changed:NEAR
 PUBLIC geo_line
 PUBLIC geo_watch
 PUBLIC geo_obst
@@ -83,11 +85,6 @@ PUBLIC geo_obst
 LOC     equ 114h
 F       equ LOC + 20h          ; the caller's [esp+0] (behind pushad and the locals)
 NP      equ 31                 ; dwords per parameter set
-NEWV    equ 2E70h              ; game parameters: "Verbesserte Gegner" (patch_200cc.py NEW_VALUE)
-TEMPOV  equ 2E6Ch              ; game parameters: "Tempo" of "Gegner" (OPP_VALUE), TEMPOSTD = "Standard"
-TEMPOSTD equ -125
-STDM    equ 2D98h              ; game parameters: the marker that makes NEWV and TEMPOV valid (STD_MARK)
-STDMAGIC equ 47445453h
 GEARV   equ 2E4Ch              ; game parameters: the tuning class' "Uebersetzung" in hundredths (155 = 250 cc)
 P_D0    equ 0                  ; least point spacing (units)
 P_DV    equ 4                  ; spacing per unit/s of speed
@@ -165,17 +162,14 @@ geo_pc:
     jbe     geo_set
     xor     eax, eax
 geo_set:
-    cmp     ecx, 2                            ; 2: kart numbers 1..N of the menu
+    cmp     ecx, 2                            ; 2: the karts the menu asks for (opp_smart)
     jne     geo_all
-    mov     ecx, eax
-    test    ecx, ecx
-    jnz     geo_cnt
-    inc     ecx                               ; the player's kart after the finish counts as number 1
-geo_cnt:
-    cmp     dword ptr [edx+STDM], STDMAGIC
-    jne     geo_off
-    cmp     ecx, [edx+NEWV]
-    jg      geo_off
+    push    eax
+    mov     eax, edi
+    call    L_opp_smart
+    test    eax, eax
+    pop     eax
+    jz      geo_off
 geo_all:
     imul    eax, eax, NP*4
     lea     ebp, [ebx+eax+(geo_par-geo_pc)]
@@ -600,15 +594,12 @@ geo_spc:
 geo_sok:
     cmp     ecx, 2
     jne     geo_sall
-    mov     ecx, eax
-    test    ecx, ecx
-    jnz     geo_scnt
-    inc     ecx
-geo_scnt:
-    cmp     dword ptr [edx+STDM], STDMAGIC
-    jne     geo_snone
-    cmp     ecx, [edx+NEWV]
-    jg      geo_snone
+    push    eax
+    mov     eax, esi
+    call    L_opp_smart
+    test    eax, eax
+    pop     eax
+    jz      geo_snone
 geo_sall:
     imul    eax, eax, NP*4
     lea     eax, [ebx+eax+(geo_par-geo_spc)]
@@ -827,17 +818,14 @@ geo_lpc:
     jbe     geo_lset
     xor     eax, eax
 geo_lset:
-    cmp     edi, 2                            ; 2: kart numbers 1..N of the menu
+    cmp     edi, 2                            ; 2: the karts the menu asks for (opp_smart)
     jne     geo_lall
-    mov     ecx, eax
-    test    ecx, ecx
-    jnz     geo_lcnt
-    inc     ecx
-geo_lcnt:
-    cmp     dword ptr [edx+STDM], STDMAGIC
-    jne     geo_lstock
-    cmp     ecx, [edx+NEWV]
-    jg      geo_lstock
+    push    eax
+    mov     eax, ecx
+    call    L_opp_smart
+    test    eax, eax
+    pop     eax
+    jz      geo_lstock
 geo_lall:
     imul    eax, eax, NP*4
     lea     edi, [ebx+eax+(geo_par-geo_lpc)]
@@ -1023,12 +1011,9 @@ geo_wpc:
     ja      geo_wend
     cmp     byte ptr [ebx+eax+(geo_wdon-geo_wpc)], 0
     jne     geo_won
-    cmp     dword ptr [edx+STDM], STDMAGIC    ; 50 to 150 cc: only with a changed "Gegner" value
-    jne     geo_wend
-    cmp     dword ptr [edx+NEWV], 0
-    jne     geo_won
-    cmp     dword ptr [edx+TEMPOV], TEMPOSTD
-    je      geo_wend
+    call    L_opp_changed                     ; 50 to 150 cc: only with a changed "Gegner" value
+    test    eax, eax
+    jz      geo_wend
 geo_won:
     mov     byte ptr [ecx+24Ch], 1            ; every reset goes to the road, see above
     cmp     dword ptr [ecx+29Ch], 20          ; just set back by anything: WA seconds to get going

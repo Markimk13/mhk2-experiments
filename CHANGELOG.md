@@ -25,6 +25,11 @@ versions stay.
   every race of a championship from the last place, even when you lead the standings, and have
   to overtake the whole field again. The default *nach Wertung* keeps the game's grid.
   ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+- **Computer karts:** each character can have its own *Tempo* and drive improved or not. Switch
+  on the new row *Pro Figur* on the page *Gegner*, then set the values on the new page
+  *Figuren*. Copies of a character drive with its values. With *Pro Figur* on, the rows *Tempo*
+  and *Verbesserte Gegner* of *Gegner* are hidden; with it off (the default) they count for all.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 
 ### Changed
 
@@ -34,12 +39,19 @@ versions stay.
 - **Achievements:** *Platz da!*, *Erzfeind* and *Jeder kriegt was* also count in races with more
   karts. With more than 8 karts, *Jeder kriegt was* needs a hit on one kart of every other
   character. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+- **Computer karts:** the page *Gegner* has a new order: *Computer-Karts*, *Startplatz*, then
+  *Pro Figur*, *Tempo* and *Verbesserte Gegner*. *Verbesserte Gegner* counts characters now:
+  with 2, the first two computer characters and their copies drive improved. With two players it
+  counts the computer karts, no longer kart numbers 1 and 2.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 
 ### For developers
 
 - `settings.dat`: the row *Computer-Karts* holds the karts of the race (7 to 50), a dword behind
   *Verbesserte Gegner*, with the marker `KRTS`. The row *Startplatz* is the dword behind it, with
   the marker `BACK`.
+  *Pro Figur* and the values of *Figuren* (*Tempo*, then *Verbessert* of the seven characters)
+  are 15 dwords in highscore entry 58, behind the marker `FIGR`.
   The patched exe has a second new section, `.mod200d` (4 KB, writable), for the data of every
   kart. The patcher's option `--crash-log` builds an exe that writes crashes into `log.txt`.
 

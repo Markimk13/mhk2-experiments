@@ -235,6 +235,26 @@ def kart_slot(kart, humans):
     return humans + (kart - humans) % (7 - humans)
 
 
+def opp_smart(kart, humans, new_value, char_smart=None, char=0):
+    """Does a computer kart drive the learned way (opp_smart, issue #41)? With "Pro Figur"
+    (`char_smart`: the seven values of the page "Figuren") the value of its character, else
+    "Verbesserte Gegner" `new_value` counts the computer slots: slot - humans + 1 <= N (at least
+    1; a copy counts as its slot, so with one player and 7 karts kart numbers 1..N)."""
+    if char_smart is not None:
+        return bool(char_smart[char])
+    humans = humans if humans in (1, 2) else 1
+    return max(1, kart_slot(kart, humans) - humans + 1) <= new_value
+
+
+def opp_tempo(char_tempo, char, row_tempo, class_tempo):
+    """The "Tempo" of a computer kart (opp_tempo_car): with "Pro Figur" (`char_tempo`: the seven
+    values of "Figuren") its character's, "Standard" (OPP_STANDARD) the class's own; else the row
+    of "Gegner" (`row_tempo`, already resolved by opp_tempo)."""
+    if char_tempo is None:
+        return row_tempo
+    return class_tempo if char_tempo[char] == OPP_STANDARD else char_tempo[char]
+
+
 def kart_group(kart, humans):
     """A copy's number in its name ("Hank 2"): 2 for the first copies, 3 for the next ...; the
     game's own karts (0..6) have none (1)."""

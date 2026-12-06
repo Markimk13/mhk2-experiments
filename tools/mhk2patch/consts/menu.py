@@ -19,8 +19,19 @@ TXT_NEW_ROW, TXT_NEW_INFO = 356, 357   # the second row of "Gegner" (row 10); 35
 TXT_KARTS_ROW, TXT_KARTS_INFO = 789, 790   # the third row of "Gegner" (row 11, issue #16)
 TXT_STARTPOS_ROW = 834                   # the fourth row of "Gegner" (row 12): 834 + its value (0, 1)
 TXT_STARTPOS_INFO = TXT_STARTPOS_ROW + 2
+# per character (issue #41): the fifth row of "Gegner" (row 13, 837 + its value), the rows of the
+# page "Figuren" ("<character>: <value>"; "Verbessert" 842 + its value), the button, title, headings
+TXT_PERCHAR_ROW = 837
+TXT_PERCHAR_INFO = 839
+TXT_CHAR_TEMPO, TXT_CHAR_TEMPO_STD = 840, 841
+TXT_CHAR_SMART = 842
+TXT_CHAR_TEMPO_INFO, TXT_CHAR_SMART_INFO = 844, 845
+TXT_CHARS_BUTTON, TXT_CHARS_TITLE = 846, 847
+TXT_CHARS_HEAD = 848            # 848, 849: the headings "Tempo", "Verbessert"
+TXT_OPP_VALUES_CHAR = 850       # the line of "Gegner" while "Pro Figur" is on
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
-            TXT_STARTPOS_INFO)   # explanation of rows 1..12
+            TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS
+assert len(TXT_INFO) == ROW_LAST     # explanation of rows 1..27
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
 TXT_TUNING_UNLOCKED = 589  # "tuning class unlocked" (584 + 4 would be 588, taken by 250 cc)
 MAIN_Y_VERSION = 552       # the version line under the main menu's buttons (the last one, "Beenden", is at 470) and the update button
@@ -223,7 +234,7 @@ PHYS_OBJECTS = 100                  # RwPhysics::Init's vehicle count (0x468EA0,
 assert KARTS_MAX + 43 <= PHYS_OBJECTS < 0x80     # the game's 7 karts left 43 for props; push imm8
 TXT_FINISH0 = 140                   # the finish message: 140 + the place (0 = first), stock up to 146
 TXT_FINISH_PLACE = 791              # ... from the eighth place: 791 + place - 7, up to KARTS_MAX
-assert TXT_FINISH_PLACE + KARTS_MAX - 7 <= TXT_STARTPOS_ROW
+assert TXT_FINISH_PLACE + KARTS_MAX - 7 <= TXT_STARTPOS_ROW and TXT_STARTPOS_INFO < TXT_PERCHAR_ROW
 TXT_PLACE0, TXT_COMMENT0 = 0x230, 0x23A   # the trophy page's texts for places 1..7 (stock)
 LOG_PRINTF = 0x0044B2B0             # cdecl printf into log.txt
 KART_VEH_MAX = 6

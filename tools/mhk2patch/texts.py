@@ -125,8 +125,16 @@ TEXTS = {
                          "<br>Ganz hinten: in jedem Rennen vom letzten Platz.",
         "karts_info": "Wie viele Computer-Karts fahren mit?<br>6 (zu zweit 5): wie im Spiel."
                       "<br>Mehr: Kopien der Computer-Karts fahren mit (Hank 2 ...).",
-        "new_info": "Wie viele der sechs Computer-Karts fahren die<br>gelernte Linie? Sie bremsen vor Kurven und"
-                    "<br>kommen seltener von der Strecke ab. 0: wie im Spiel",
+        "new_info": "Wie viele der sechs Figuren fahren die gelernte<br>Linie? Sie bremsen vor Kurven und"
+                    "<br>kommen seltener von der Strecke ab. 0: wie im Spiel<br>Kopien fahren wie ihre Figur.",
+        "perchar_row": "Pro Figur",
+        "perchar_info": "Aus: Tempo und Verbesserte Gegner darunter gelten für alle.<br>An: jede Figur fährt mit den"
+                        " Werten der Seite Figuren."
+                        "<br>Kopien fahren wie ihre Figur.",
+        "chars_button": "Figuren", "chars_title": "Gegner pro Figur", "chars_heads": ("Tempo", "Verbessert"),
+        "yesno": ("Nein", "Ja"), "perchar_short": "Tempo und verbessert pro Figur",
+        "char_tempo_info": "Wie schnell fährt diese Figur? Wie Tempo auf Gegner.<br>Gilt, solange Pro Figur an ist.",
+        "char_smart_info": "Fährt diese Figur die gelernte Linie?<br>Gilt, solange Pro Figur an ist.",
         "opp_info": "Wie schnell fahren die Computer-Karts?"
                     "<br>Standard: bis 150 cc 0 %, 200 cc 50 %, ab 250 cc 100 %"
                     "<br>0 %: gebremst wie im Spiel, 100 %: Vollgas wie Du"
@@ -267,8 +275,16 @@ TEXTS = {
                          "<br>At the back: from the last place in every race.",
         "karts_info": "How many computer karts race with you?<br>6 (5 with two players): as in the game."
                       "<br>More: copies of the computer karts join in (Hank 2 ...).",
-        "new_info": "How many of the six computer karts drive the<br>learned line? They brake before corners and"
-                    "<br>leave the track less often. 0: as in the game",
+        "new_info": "How many of the six characters drive the learned<br>line? They brake before corners and"
+                    "<br>leave the track less often. 0: as in the game<br>Copies drive like their character.",
+        "perchar_row": "Per character",
+        "perchar_info": "Off: Pace and Improved opponents below count for all.<br>On: every character drives with"
+                        " the values of the page Characters."
+                        "<br>Copies drive like their character.",
+        "chars_button": "Characters", "chars_title": "Opponents per character", "chars_heads": ("Pace", "Improved"),
+        "yesno": ("No", "Yes"), "perchar_short": "Pace and improved per character",
+        "char_tempo_info": "How fast does this character drive? As Pace on Opponents.<br>Counts while Per character is on.",
+        "char_smart_info": "Does this character drive the learned line?<br>Counts while Per character is on.",
         "opp_info": "How fast do the computer karts drive?"
                     "<br>Default: up to 150 cc 0 %, 200 cc 50 %, from 250 cc 100 %"
                     "<br>0 %: held back as in the game, 100 %: full throttle like you"
@@ -468,6 +484,17 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_STARTPOS_ROW, "%s: %s" % (t["startpos_row"], t["startpos"][0])),
         (TXT_STARTPOS_ROW + 1, "%s: %s" % (t["startpos_row"], t["startpos"][1])),
         (TXT_STARTPOS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["startpos_info"])),
+        (TXT_PERCHAR_ROW, "%s: %s" % (t["perchar_row"], t["off"])),
+        (TXT_PERCHAR_ROW + 1, "%s: %s" % (t["perchar_row"], t["on"])),
+        (TXT_PERCHAR_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["perchar_info"])),
+        (TXT_CHAR_TEMPO, "%s: %d %%"), (TXT_CHAR_TEMPO_STD, "%s: " + t["std"]),
+        (TXT_CHAR_SMART, "%s: " + t["yesno"][0]), (TXT_CHAR_SMART + 1, "%s: " + t["yesno"][1]),
+        (TXT_CHAR_TEMPO_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_tempo_info"])),
+        (TXT_CHAR_SMART_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_smart_info"])),
+        (TXT_CHARS_BUTTON, t["chars_button"]), (TXT_CHARS_TITLE, title % t["chars_title"]),
+        (TXT_CHARS_HEAD, "<scale 0.7>" + TXT_GROUP % t["chars_heads"][0] + "</scale>"),
+        (TXT_CHARS_HEAD + 1, "<scale 0.7>" + TXT_GROUP % t["chars_heads"][1] + "</scale>"),
+        (TXT_OPP_VALUES_CHAR, "%s, %s %%d" % (t["perchar_short"], t["karts_row"])),
         (TXT_TUNE_NAME, "<halign right>%s"),
         (TXT_TUNE_NAME + 1, "<halign right>" + TXT_GROUP),
         (TXT_NEW_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["new_info"])),
@@ -499,7 +526,13 @@ def text_overrides(lang="de", version=None, lines_only=False):
     longest = dict(lines)
     widest = (400, 1000, 400, 400, 400, 200, 800, 300)
     opp_widest = max((longest[TXT_OPP_VALUES] % (-100, KARTS_MAX - 1, 6), longest[TXT_OPP_VALUES_STD] % (KARTS_MAX - 1, 6)), key=len)
+    opp_widest = max(opp_widest, longest[TXT_OPP_VALUES_CHAR] % (KARTS_MAX - 1), key=len)
     assert len(opp_widest) < 0x40 and len(longest[TXT_CHAMP_OPP_VALUES] % opp_widest) < 0x80
+    # a row of "Figuren" (tune_text: the name into 20h bytes, the row into 40h)
+    assert max(len(n) for n in t["chars"]) < 0x20
+    name = max(t["chars"], key=len)
+    assert len(longest[TXT_CHAR_TEMPO] % (name, -100)) < 0x40
+    assert all(len(longest[n] % name) < 0x40 for n in (TXT_CHAR_TEMPO_STD, TXT_CHAR_SMART, TXT_CHAR_SMART + 1))
     assert len(longest[269].replace("%d.%02d", "4.00") % widest[1:]) < OWN_VALUES_BUF
     assert len(longest[TXT_GROUP_TEXTS[0]].replace("%d.%02d", "4.00") % widest[1:7]) < 0x100
     assert all(len(longest[n] % (999, 999)) + len(longest[TXT_TOP] % 999) < 0x100

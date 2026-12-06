@@ -1,0 +1,65 @@
+"""Computer karts per character (issue #41): the row "Pro Figur" of "Gegner", the page "Figuren",
+where their values sit in GameParameters, and which kart drives improved."""
+import unittest
+
+import helpers  # noqa: F401  (puts tools/ on the path)
+from mhk2patch import model
+from mhk2patch.consts import (CHAR_SMART_VALUES, CHAR_TEMPO_VALUES, CHARS, CHARS_BASE, CHARS_END, CHARS_MARK,
+                              KARTS_MAX, OPP_STANDARD, PERCHAR_VALUE, ROW_CHAR_SMART, ROW_CHAR_TEMPO, ROW_LAST,
+                              ROW_PERCHAR, ROW_STARTPOS, STARTPOS_VALUE, TUNE_MARK, TUNE_VALUES, row_offset)
+
+
+class RowOffset(unittest.TestCase):
+    def test_old_rows_stay(self):
+        for row in range(1, ROW_PERCHAR):
+            self.assertEqual(row_offset(row), TUNE_VALUES + 4 * (row - 1))
+        self.assertEqual(row_offset(ROW_STARTPOS), STARTPOS_VALUE)
+        self.assertLessEqual(row_offset(ROW_PERCHAR - 1) + 4, TUNE_MARK)
+
+    def test_new_rows_in_entry_58(self):
+        self.assertEqual(row_offset(ROW_PERCHAR), PERCHAR_VALUE)
+        self.assertEqual(PERCHAR_VALUE, CHARS_MARK + 4)
+        self.assertGreaterEqual(CHARS_MARK, CHARS_BASE)
+        for c in range(CHARS):
+            self.assertEqual(row_offset(ROW_CHAR_TEMPO + c), CHAR_TEMPO_VALUES + 4 * c)
+            self.assertEqual(row_offset(ROW_CHAR_SMART + c), CHAR_SMART_VALUES + 4 * c)
+        self.assertEqual(ROW_LAST, ROW_CHAR_SMART + CHARS - 1)
+        self.assertEqual(row_offset(ROW_LAST) + 4, CHARS_END)
+        self.assertLessEqual(CHARS_END - CHARS_BASE, 0xB4)      # one highscore entry
+
+
+class OppSmart(unittest.TestCase):
+    def test_one_player_as_before(self):
+        # up to 7 karts: kart numbers 1..N, as before #41
+        for n in range(7):
+            self.assertEqual([k for k in range(1, 7) if model.opp_smart(k, 1, n)], list(range(1, n + 1)))
+
+    def test_two_players_count_computer_slots(self):
+        self.assertEqual([k for k in range(2, 7) if model.opp_smart(k, 2, 2)], [2, 3])
+        self.assertFalse(model.opp_smart(4, 2, 2))
+
+    def test_copies_follow_their_slot(self):
+        for humans in (1, 2):
+            for n in range(7):
+                for kart in range(7, KARTS_MAX):
+                    self.assertEqual(model.opp_smart(kart, humans, n),
+                                     model.opp_smart(model.kart_slot(kart, humans), humans, n))
+
+    def test_per_character(self):
+        smart = (1, 0, 0, 1, 0, 0, 1)
+        for c in range(CHARS):
+            self.assertEqual(model.opp_smart(5, 1, 0, smart, c), bool(smart[c]))
+
+
+class OppTempo(unittest.TestCase):
+    def test_row_without_per_character(self):
+        self.assertEqual(model.opp_tempo(None, 3, 140, 100), 140)
+
+    def test_standard_is_the_class(self):
+        tempo = (OPP_STANDARD, 150, 200, OPP_STANDARD, 80, 100, 120)
+        self.assertEqual(model.opp_tempo(tempo, 0, 140, 110), 110)
+        self.assertEqual(model.opp_tempo(tempo, 2, 140, 110), 200)
+
+
+if __name__ == "__main__":
+    unittest.main()

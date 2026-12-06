@@ -8,7 +8,9 @@ tools/mhk2patch/hide_faces.py for HIDE_FACES).
 
 The patcher stays pure Python: it carries the generated table, not the assembler. The source is
 one PROC of position-independent code; external routines are EXTERN symbols named X_<hex address>
-(`call X_4438D0`, `jmp X_43AAF5`), which become the patcher's own rel32 call / jmp. Data behind
+(`call X_4438D0`, `jmp X_43AAF5`), which become the patcher's own rel32 call / jmp; a routine of
+the patcher's payload is an EXTERN named L_<label> (`call L_opp_smart`: target ("ext", "opp_smart"),
+which emit_table calls by its label). Data behind
 the code starts with the 4 bytes "GEO1" (or any magic given as the source's `; data magic:` line)
 and goes out as one data line. ml.exe assembles, dumpbin.exe disassembles the object file, so the
 listing text is dumpbin's own; jumps inside the code are printed with "%08X" for the patcher to
@@ -65,8 +67,8 @@ def main():
     if data_at < 0:
         raise SystemExit("data magic %r not found" % magic)
     relocs = {}
-    for m in re.finditer(r"^ ([0-9A-F]{8})\s+REL32\s+[0-9A-F]{8}\s+\w+\s+X_([0-9A-F]+)\s*$", dis, re.M):
-        relocs[int(m.group(1), 16)] = int(m.group(2), 16)
+    for m in re.finditer(r"^ ([0-9A-F]{8})\s+REL32\s+[0-9A-F]{8}\s+\w+\s+(?:X_([0-9A-F]+)|L_(\w+))\s*$", dis, re.M):
+        relocs[int(m.group(1), 16)] = int(m.group(2), 16) if m.group(2) else m.group(3)
     insns = []
     publics = {}                                   # "name::" labels: more entry points
     pending = None

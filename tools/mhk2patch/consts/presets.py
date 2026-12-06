@@ -154,6 +154,26 @@ STARTPOS_MARK = KARTS_MARK + 4
 STARTPOS_MAGIC = 0x4B434142     # "BACK"
 assert STARTPOS_VALUE == KARTS_VALUE + 4 and STARTPOS_VALUE + 4 <= TUNE_MARK
 assert STARTPOS_MARK + 4 <= TUNE_VALUES - 0x80
+# Per character (issue #41): the row "Pro Figur" and the 14 rows of the page "Figuren" in a
+# highscore entry the game never reaches (50 cc, track 59; HS_USED): the marker, then one dword
+# per row from row 13 on. A save without the marker gets the defaults once (tune_defaults).
+CHARS_BASE = 0x234 + 58 * 0xB4  # 2AFCh
+CHARS_MARK = CHARS_BASE
+CHARS_MAGIC = 0x52474946        # "FIGR"
+PERCHAR_VALUE = CHARS_BASE + 4
+CHAR_TEMPO_VALUES = PERCHAR_VALUE + 4 * (ROW_CHAR_TEMPO - ROW_PERCHAR)
+CHAR_SMART_VALUES = PERCHAR_VALUE + 4 * (ROW_CHAR_SMART - ROW_PERCHAR)
+CHARS_END = PERCHAR_VALUE + 4 * (ROW_LAST + 1 - ROW_PERCHAR)
+assert CHARS_END <= CHARS_BASE + 0xB4
+
+
+def row_offset(row):
+    """Where the dword of value row `row` (1..ROW_LAST) is in GameParameters (tune_row_ptr)."""
+    return TUNE_VALUES + 4 * (row - 1) if row < ROW_PERCHAR else PERCHAR_VALUE + 4 * (row - ROW_PERCHAR)
+
+
+assert row_offset(ROW_STARTPOS) == STARTPOS_VALUE and row_offset(ROW_PERCHAR) == PERCHAR_VALUE
+assert row_offset(ROW_PERCHAR - 1) + 4 <= TUNE_MARK and row_offset(ROW_LAST) + 4 == CHARS_END
 PRESETS_ALL = len(TUNE_PRESETS) + OWN_SLOTS    # numbers of the "Vorlage" row: built-in, then own slots
 # The tuning page since 1.13 (user 2026-12-05: "1 just for selection and seeing the values and
 # another where the selected value of the 1st page can be modified, saved as Eigene Vorlage"):
