@@ -121,6 +121,32 @@ and 7700 bytes of data in a new section, `.mod200`.
   button and its line of values. A hook in the menu's drawing moves the picture. The game steps
   through the items of a page by their number. So a hook in front of the page's input handler
   puts the button, the tenth item, between the tracks and *Starte Meisterschaft* for ↑ and ↓.
+- **More karts** (1.14). The race setup (fn 0x408540) makes 7 cars when a race has computer
+  karts (`mov esi, 7` at 0x409443). The hook `kart_count` takes the value of *Computer-Karts*
+  plus 1 instead, clamped to 7..50. The car list and the ranking of the race object are already
+  vectors. A kart number k ≥ 7 drives as slot h + (k − h) mod (7 − h), with h human players: it
+  takes that slot's character (0x409833), strength (0x43A488, 0x43A5A6) and kart sheet
+  (0x42FF65). The car keeps its own kart number at car + 304h.
+- **Arrays of 7.** The game parameters keep 7 slots per field, and the highscore tables follow
+  right behind them. So the patch moves what must grow into a new writable section, `.mod200d`
+  (4 KB): the race state's planners (11 sites, from +E8h), and the points, total times, standings
+  and race ranks of every kart. Slots 0..6 go back into the game parameters after each race, so
+  the game's own code and save stay as they are.
+- **Championship.** `kart_grid` (fn 0x4061E0) puts the kart of the standings' place p on grid
+  place p. Race 1 starts kart N − 1 − p there, so player 1 starts last. With *Startplatz* at
+  *ganz hinten*, the human players take the last places in the order of their standings. Points
+  come from four tables (up to 12, 24, 36 and 50 karts). The result pages (10h, 11h, 12h) show
+  every human and the next 7 − h computer karts per page, with the page buttons from the builder
+  0x413E20.
+- **Limits of the game for 50 karts.** The physics world's table of active objects holds
+  RwPhysics::Init's vehicle count (push 32h at 0x468EA0). It also holds the moving props, so the
+  patch raises it to 100. Each sound sample gets 49 DirectSound duplicates instead of 6
+  (0x4864B8), so the engines do not take the voices from each other. Item boxes (0x437C61) see
+  the place scaled to 0..6. The game's physics pool of 50 vehicles sets the limit.
+- **Loading** (1.14). The archive reader (fn 0x450470) called fseek before every read, which
+  empties the C runtime's buffer. `kart_seek` skips the fseek while the stream's position,
+  `_ptr` and `_cnt` are those of the last read (`kart_fread`). A race with 50 karts loads in 1.5 s
+  instead of 24 s.
 
 ## Challenges
 
@@ -538,7 +564,7 @@ patch keeps its records.
   entries there.
 - **60 FPS switch.** Three unused padding bytes of the settings object, offset 0x49. The bytes
   `36 30 46` mean on. The original game saves and loads these bytes but never reads them.
-- **Tuning values.** The eight values, and behind them the two values of *Gegner*, are in a
+- **Tuning values.** The eight values, and behind them the four values of *Gegner*, are in a
   highscore entry that the game never reaches: 50 cc, track 63, offset 0x2E48, with the marker
   `TUNE` at 0x2E78.
 - **Own presets.** Two more unused highscore entries: 50 cc, tracks 61 and 62, offset 0x2C60,
@@ -558,6 +584,8 @@ patch keeps its records.
   | 0x2D9C | `V11D` (1.11): *V1.1-Daten* is on |
   | 0x2DA0 | `NOUP` (1.12): *Nach Updates suchen* is off |
   | 0x2DA8 | `PE20` (1.13): the number of the preset loaded last counts 20 built-in presets. Without it, an own slot's number (19 to 26) moves up by one. |
+  | 0x2DAC | `KRTS` (1.14): *Computer-Karts* is the dword at 0x2E70: the karts of the race, 7 to 50 (the page shows it minus the human players). Without it, 7. |
+  | 0x2DB0 | `BACK` (1.14): *Startplatz* is the dword at 0x2E74: 0 *nach Wertung*, 1 *ganz hinten*. Without it, 0. |
 - **Stats** (1.12). The highscore entry of 50 cc, track 9, offset 0x7D0, marker `STA2`. See
   [Stats and achievements](#stats-and-achievements).
 

@@ -5,7 +5,7 @@ A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004
 - **200 cc and 250 cc**: two faster classes after 50, 100 and 150 cc.
 - **Tuning**: a sixth class. You set the kart and the gravity yourself in the game.
 - **Opponents** (*Gegner*): a page that sets the pace of the computer karts in every class. It
-  also gives them a better way to drive.
+  also gives them a better way to drive, and races you against up to 49 of them.
 - **Challenge** (*Herausforderung*): a short race over one stretch of a track, with a random kart.
   You can save challenges and share their seed.
   The daily challenge is the same for all players on the same day.
@@ -22,7 +22,7 @@ It also has a few switches for convenience:
 - *Check for updates* (*Nach Updates suchen*): the main menu tells you when a newer version of the patch is out.
 
 > **Kurz auf Deutsch:** Ein Fan-Patch für Moorhuhn Kart 2 XXL: die Klassen 200 cc und 250 cc,
-> eine Tuning-Klasse mit eigenen Fahrwerten, die Seite *Gegner* für die Computer-Karts, kurze
+> eine Tuning-Klasse mit eigenen Fahrwerten, die Seite *Gegner* für bis zu 49 Computer-Karts, kurze
 > Rennen unter *Rennmodus → Herausforderung* (auch täglich, mit Phantom des Tages), eigene
 > Phantom-Karts sowie Statistik und 36 Erfolge unter *Bestzeiten → Statistik*.
 > Dazu kleine Schalter für die Bequemlichkeit: *60-FPS-Fahrphysik*, *Alles freigeschaltet*,
@@ -152,8 +152,9 @@ extreme but still race well. → [Tuning class](docs/tuning-class.md)
 ![tuning page](screenshots/08-tuning-page.png)
 
 **Opponents.** *Select Championship → Opponents* sets the computer karts of every class.
-*Pace* (*Tempo*) sets how fast they drive. *Improved opponents* (*Verbesserte Gegner*) sets how
-many of them drive a racing line that a player drove. → [Opponents](docs/opponents.md)
+*Pace* (*Tempo*) sets how fast they drive. *Computer karts* (*Computer-Karts*) sets how many
+race, from 6 to 49. *Improved opponents* (*Verbesserte Gegner*) sets how many drive a racing line that a
+player drove. → [Opponents](docs/opponents.md)
 
 ![page Opponents](screenshots/13-opponents.png)
 
@@ -209,7 +210,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | --- | --- |
 | [200 cc, 250 cc and unlocking](docs/engine-classes.md) | How to unlock every class, the switch *Everything unlocked*, what 200 cc and 250 cc change |
 | [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
-| [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, *Improved opponents*, karts that are stuck |
+| [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, karts that are stuck |
 | [Challenges](docs/challenges.md) | The page *Challenge*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
 | [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |
 | [Stats and achievements](docs/stats.md) | The page *Stats*: race time, distance, wins, medals; the 36 achievements in seven groups, from championships to power-ups, and the popup in the race |

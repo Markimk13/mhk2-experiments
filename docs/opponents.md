@@ -3,20 +3,23 @@
 # Opponents: the computer karts
 
 The page *Opponents* (*Gegner*) sets the computer karts of your championships. *Pace* (*Tempo*) sets how
-fast they drive. *Improved opponents* (*Verbesserte Gegner*) gives them a racing line that a
-player drove. The two values hold in every class.
+fast they drive. *Computer karts* (*Computer-Karts*) sets how many race with you, up to 49.
+*Improved opponents* (*Verbesserte Gegner*) gives them a racing line that a player drove.
+*Starting position* (*Startplatz*) lets you start every race from the last place. The values
+hold in every class.
 
 ## Where to find it
 
 1. Go to the page *Select Championship* (*Meisterschaft wählen*), in any class.
-2. Select the button *Opponents*. The line below the button shows the two values.
+2. Select the button *Opponents*. The line below the button shows *Pace*, *Computer karts* and
+   *Improved opponents*.
 3. Change the values. *Back* (*Zurück*) or Esc takes you back to the championship page.
 
 ![championship page](../screenshots/17-championship-page.png)
 
 The button is there after you unlock the tuning class, or while the switch *Everything
 unlocked* is on (see [Unlocking](engine-classes.md#unlocking-every-class)). Before that,
-the championship page is the game's own page, and the two values are at their defaults.
+the championship page is the game's own page, and the values are at their defaults.
 
 ## The settings
 
@@ -25,7 +28,9 @@ the championship page is the game's own page, and the two values are at their de
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
 | *Pace* | *default* (*Standard*), −100 % to 200 % in steps of 25 % | *default* | How fast the computer karts drive |
+| *Computer karts* | 6 to 49 (two players: 5 to 48) | 6 | How many computer karts race with you |
 | *Improved opponents* | 0 to 6 | 0 | How many of the six computer karts use the better driver |
+| *Starting position* | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) | *by rank* | Where you start in the races of a championship |
 
 Press ← or →, or click an arrow, to change a value. The values hold in both championships of
 every class. In a time trial, they have no effect.
@@ -56,6 +61,32 @@ The value *default* is different in each class:
 Above 100 %, the computer karts are faster out of corners and on straights. At 200 %, they
 reach about 250 km/h in 250 cc. Your kart reaches 220 km/h there.
 
+### Computer karts
+
+The game races with six computer karts, one of each character. With more, copies of these six
+karts join the race. They have the names *Hank 2*, *Snowman 2* (*Schneemann 2*), *Hank 3* and
+so on. A copy drives like its original: the same character, strength and kart colour. With two
+players, the game has five computer karts, and the copies repeat these five.
+
+In a championship with more karts, every kart counts:
+
+- The first race starts you from the last place, as in the game. From the second race on, the
+  grid follows the standings of all karts.
+- More places get points:
+
+  | Karts in the race | Places with points | Points |
+  | --- | --- | --- |
+  | 7 to 12 | 1 to 6 | 10, 8, 6, 4, 2, 1 (as in the game) |
+  | 13 to 24 | 1 to 11 | 15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1 |
+  | 25 to 36 | 1 to 16 | 20, 17, 15, 13, then 12 down to 1 |
+  | 37 to 50 | 1 to 21 | 25, 22, 20, 18, then 17 down to 1 |
+
+- The result pages show you and 6 computer karts at a time. *Page forward* (*Seite vor*) and
+  *Page back* (*Seite zurück*) turn the pages. Your row is green.
+
+Item boxes give a kart the items of its place in a race of 7 karts. The last place of a large
+field gets the items of the seventh place.
+
 ### Improved opponents
 
 The game's computer karts drive along the middle of the road. They take each corner at a speed
@@ -75,6 +106,19 @@ original game.
 The improved karts help most in 200 cc, 250 cc and the tuning class. In 50 cc and 150 cc, they
 are about as fast as the game's karts. But the game must put them back on the track less often.
 
+With more than six computer karts, the value still counts the six original karts. With 1 or more,
+the copies also use the better driver.
+
+### Starting position
+
+- *by rank*: the game's grid. You start the first race of a championship from the last place.
+  From the second race on, the leader of the standings starts first.
+- *at the back*: you start every race from the last place, also when you lead the standings.
+  You must overtake the whole field again in each race. The computer karts start in the order of
+  their standings.
+
+With two players, both start at the back, in the order of their standings.
+
 ## Good to know
 
 - **Stuck karts.** In 200 cc, 250 cc and the tuning class, a computer kart that makes no progress
@@ -85,8 +129,15 @@ are about as fast as the game's karts. But the game must put them back on the tr
   its front wheels are off the ground with the nose up. A computer kart that lies on its back for
   1 second goes back to the road. This matters with strong presets like *Maximum Energy* (*Maximale Energie*). In
   the classes, the karts drive as before.
-- **Pause page.** In a race with computer karts, the pause page (Esc) shows the two values.
-- **Tuning presets** do not change the two values.
+- **Pause page.** In a race with computer karts, the pause page (Esc) shows *Pace*, *Computer
+  karts* and *Improved opponents*.
+- **Tuning presets** do not change the values of *Opponents*.
+- **A long grid.** With many karts, the back of the grid stands behind the start line. Until
+  these karts cross the line, the race counts them as one lap ahead. So your position at the
+  top of the screen is wrong at the start. On Egypt (*Ägypten*) and Island (*Insel*), up to 5
+  karts at the very back of a long grid waited about one lap before they drove.
+- **Frame rate.** More karts need more of your PC. On the test PC, the game ran at 200 FPS with
+  25 karts and at 179 FPS with 49 karts (see *Details*).
 - **Not tested:** improved karts in 100 cc and 200 cc, and in the tuning class with values other
   than those of 250 cc.
 - **Old saves:** a save from patch 1.9 or older starts with *default* and 0.
@@ -94,6 +145,10 @@ are about as fast as the game's karts. But the game must put them back on the tr
 ## Details
 
 This section is for players who want the numbers.
+
+**Computer karts.** Test races on Egypt in 150 cc, 45 seconds each, on one PC: 200 FPS with 25
+karts, 197 FPS with 37 karts and 179 FPS with 49 karts. A race with 50 karts loaded in 1.5
+seconds. The game's physics holds at most 50 karts. So the limit is 49 computer karts and you.
 
 **Pace.** Below 0 %, the karts get less throttle, down to none at −100 %. The game gives every
 kart full throttle below 10 units/s, so they still move at walking pace. At 200 %, they have two

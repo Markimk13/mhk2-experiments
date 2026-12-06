@@ -12,6 +12,7 @@ versions stay.
   game's six, copies of the computer karts join in, with the names *Hank 2*, *Schneemann 2* and
   so on. Item boxes give the back of a large field the same items as the last places of a race
   with 7 karts. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+  → [Opponents](docs/opponents.md#computer-karts)
 - **Championship:** with more karts, the championship counts every kart. You start last in the
   first race, and from the second race on the grid follows the standings. The result pages show
   you and 6 computer karts at a time, and *Seite vor* and *Seite zurück* turn the pages. Your row
@@ -37,7 +38,8 @@ versions stay.
 ### For developers
 
 - `settings.dat`: the row *Computer-Karts* holds the karts of the race (7 to 50), a dword behind
-  *Verbesserte Gegner*, with the marker `KRTS`.
+  *Verbesserte Gegner*, with the marker `KRTS`. The row *Startplatz* is the dword behind it, with
+  the marker `BACK`.
   The patched exe has a second new section, `.mod200d` (4 KB, writable), for the data of every
   kart. The patcher's option `--crash-log` builds an exe that writes crashes into `log.txt`.
 

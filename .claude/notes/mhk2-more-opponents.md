@@ -255,5 +255,8 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
   computer): 0 problems; grid race 1 player last, races 2..4 the standings (player 5th, HUD
   "Position 5"); both pages of 10h / 11h / 12h; trophy "sechsten Platz". Not raced: a final
   place of 8 or lower (text 788) and two players.
-- Open for a real feature: a setting for N; per-copy *Gegner* values (and *Verbesserte Gegner* per
-  character); themes; *Jeder kriegt was* above 8 karts.
+- State 2026-12-06 (user): per-copy *Gegner* values moved to #41; two players with more karts
+  and a final place of 8 or lower tested by the user, fine; themes for the copy groups wait.
+  The user saw on Insel the last 5 karts of a long grid wait about one lap before they drove
+  (as on Ägypten above); in docs/opponents.md *Good to know*, not fixed. Docs (README,
+  opponents.md, how-it-works.md) written the same day.
