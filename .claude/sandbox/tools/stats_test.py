@@ -281,14 +281,14 @@ def run(g, out):
         if f.startswith("phantom-6-"):
             os.remove(os.path.join(T.PH, f))
 
-    # 3. a championship race of the tuning class: Formel 1, Tempo 200 %, won
+    # 3. a championship race of the tuning class: Formel 1, Tempo 150 % (TEMPO_MAX; 200 % up to 1.14-pre9), won
     g = G.Game(g.exe)
     f1 = dict(P.TUNE_PRESETS)["Formel 1"]
     g.write(g.gp + P.TUNE_VALUES, struct.pack("<8i", *f1))
     for mark, magic in ((P.TUNE_MARK, P.TUNE_MAGIC), (P.VALUES8_MARK, P.VALUES8_MAGIC), (P.OPP_MARK, P.OPP_MAGIC),
                         (P.STD_MARK, P.STD_MAGIC)):
         g.write(g.gp + mark, struct.pack("<I", magic))
-    g.write(g.gp + P.OPP_VALUE, struct.pack("<i", 200))
+    g.write(g.gp + P.OPP_VALUE, struct.pack("<i", P.TEMPO_MAX))
     wins0, opp0 = st_i(g, "wins"), st_i(g, "opp_races")
     g.start_time_trial(5, 0, mode=1)
     time.sleep(2.0)
@@ -303,7 +303,7 @@ def run(g, out):
     time.sleep(1.5)
     check("a race against computer karts and a win count", (st_i(g, "opp_races"), st_i(g, "wins"), st_i(g, "places"))
           == (opp0 + 1, wins0 + 1, 1), "%d %d %d" % (st_i(g, "opp_races"), st_i(g, "wins"), st_i(g, "places")))
-    check("'Formel 1' and 'Tempo 200 %'", has(g, "f1") and has(g, "tempo200"))
+    check("'Formel 1' and 'Tempo 150 %'", has(g, "f1") and has(g, "tempo200"))
     check("no power-up picked up: 'Ohne Hilfe'; the tuning class gives no 'Perfektes Rennen' (1.13)",
           has(g, "noitems") and not has(g, "perfect") and not has(g, "photo")
           and not i32(g, P.RT_FLAGS) & (P.RT_CRASH | P.RT_HIT | P.RT_PICKED),

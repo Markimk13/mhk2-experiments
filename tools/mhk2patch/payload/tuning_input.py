@@ -292,7 +292,7 @@ def emit_rows_refresh(a):
     a.raw("0F B7 41 04", "movzx       eax,word ptr [ecx+4]")         # step
     a.raw("0F AF C2", "imul        eax,edx")
     a.call("tune_row_ptr")
-    a.raw("03 02", "add         eax,dword ptr [edx]")
+    a.call("tempo_add")                                             # eax = the new value
     a.raw("52", "push        edx")
     a.raw("0F BF 11", "movsx       edx,word ptr [ecx]")              # minimum (may be negative)
     a.raw("3B C2", "cmp         eax,edx")
@@ -315,6 +315,49 @@ def emit_rows_refresh(a):
     a.label("tune_step_done")
     a.call("play_toggle")
     a.raw("5F", "pop         edi")
+    a.raw("5B", "pop         ebx")
+    a.raw("C3", "ret")
+
+    # The new value of a row: eax = step * (+1 or -1), edx = the value's address, edi = row,
+    # ebp = tune_T. Returns eax = value + eax, or on a "Tempo" row (ROW_OPP, the seven of
+    # "Figuren") the next value of TEMPO_STEPS in eax's direction (model.tempo_step). Keeps the
+    # other registers.
+    a.label("tempo_add")
+    a.raw("83 FF %02X" % ROW_OPP, "cmp         edi,%s" % _imm(ROW_OPP))
+    a.jcc_short("je", "tempo_add_steps")
+    a.raw("57", "push        edi")
+    a.raw("83 EF %02X" % ROW_CHAR_TEMPO, "sub         edi,%s" % _imm(ROW_CHAR_TEMPO))
+    a.raw("83 FF %02X" % CHARS, "cmp         edi,%s" % _imm(CHARS))
+    a.raw("5F", "pop         edi")                                  # keeps the flags
+    a.jcc_short("jb", "tempo_add_steps")
+    a.raw("03 02", "add         eax,dword ptr [edx]")
+    a.raw("C3", "ret")
+    a.label("tempo_add_steps")
+    a.raw("53", "push        ebx")
+    a.raw("51", "push        ecx")
+    a.raw("56", "push        esi")
+    a.raw("8B 1A", "mov         ebx,dword ptr [edx]")                # the value now
+    t_lea(a, "esi", "tempo_steps")
+    a.raw("B9 " + _le(len(TEMPO_STEPS)), "mov         ecx,%s" % _imm(len(TEMPO_STEPS)))
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("js", "tempo_add_down")
+    a.label("tempo_add_up")                                         # the first value above, else the last
+    a.raw("0F BF 06", "movsx       eax,word ptr [esi]")
+    a.raw("3B C3", "cmp         eax,ebx")
+    a.jcc_short("jg", "tempo_add_done")
+    a.raw("83 C6 02", "add         esi,2")
+    a.raw("49", "dec         ecx")
+    a.jcc_short("jne", "tempo_add_up")
+    a.jmp_short("tempo_add_done")
+    a.label("tempo_add_down")                                       # the last value below, else the first
+    a.raw("0F BF 44 4E FE", "movsx       eax,word ptr [esi+ecx*2-2]")
+    a.raw("3B C3", "cmp         eax,ebx")
+    a.jcc_short("jl", "tempo_add_done")
+    a.raw("49", "dec         ecx")
+    a.jcc_short("jne", "tempo_add_down")
+    a.label("tempo_add_done")
+    a.raw("5E", "pop         esi")
+    a.raw("59", "pop         ecx")
     a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")
 

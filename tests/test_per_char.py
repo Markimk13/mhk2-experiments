@@ -61,5 +61,32 @@ class OppTempo(unittest.TestCase):
         self.assertEqual(model.opp_tempo(tempo, 2, 140, 110), 200)
 
 
+class TempoSteps(unittest.TestCase):
+    """The steps of "Tempo" (1.14, user 2026-12-12): Standard, -50..0 by 10, 0..100 by 25, 100..150 by 10."""
+    def test_walk_up_and_down(self):
+        from mhk2patch.consts import TEMPO_STEPS, TUNE_ROWS, ROW_OPP
+        v, seen = OPP_STANDARD, [OPP_STANDARD]
+        while v != TEMPO_STEPS[-1]:
+            v = model.tempo_step(v, 1)
+            seen.append(v)
+        self.assertEqual(tuple(seen), TEMPO_STEPS)
+        self.assertEqual(seen[:3], [OPP_STANDARD, -50, -40])
+        self.assertEqual(seen[-6:], [100, 110, 120, 130, 140, 150])
+        self.assertEqual(model.tempo_step(150, 1), 150)
+        self.assertEqual(model.tempo_step(-50, -1), OPP_STANDARD)
+        self.assertEqual(model.tempo_step(OPP_STANDARD, -1), OPP_STANDARD)
+        lo, hi = TUNE_ROWS[ROW_OPP - 1][:2]
+        self.assertEqual((lo, hi), (TEMPO_STEPS[0], TEMPO_STEPS[-1]))
+
+    def test_old_values_join_the_steps(self):
+        # up to 1.14-pre9: -100..200 by 25
+        self.assertEqual(model.tempo_step(200, -1), 150)
+        self.assertEqual(model.tempo_step(175, 1), 150)
+        self.assertEqual(model.tempo_step(-100, 1), -50)
+        self.assertEqual(model.tempo_step(-75, -1), OPP_STANDARD)
+        self.assertEqual(model.tempo_step(-25, 1), -20)
+        self.assertEqual(model.tempo_step(125, -1), 120)
+
+
 if __name__ == "__main__":
     unittest.main()

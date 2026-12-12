@@ -255,6 +255,14 @@ def opp_tempo(char_tempo, char, row_tempo, class_tempo):
     return class_tempo if char_tempo[char] == OPP_STANDARD else char_tempo[char]
 
 
+def tempo_step(value, d):
+    """One press of left (d = -1) or right (+1) on a "Tempo" row (tempo_add): the next value of
+    TEMPO_STEPS below or above `value`, or the first / last one when there is none."""
+    if d > 0:
+        return next((v for v in TEMPO_STEPS if v > value), TEMPO_STEPS[-1])
+    return next((v for v in reversed(TEMPO_STEPS) if v < value), TEMPO_STEPS[0])
+
+
 def kart_group(kart, humans):
     """A copy's number in its name ("Hank 2"): 2 for the first copies, 3 for the next ...; the
     game's own karts (0..6) have none (1)."""

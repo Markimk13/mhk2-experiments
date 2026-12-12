@@ -481,7 +481,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   achievements are page 25h: 8 rows at full size that scroll (the menu's » « fit only unscaled text), *Zurück*, the explanation and the progress.
   The texts are 600..632 (names), 640..672 (explanations) and 680..698.
 - **Hidden achievements (1.13).** `ach_hidden` says whether an achievement of `ACH_TUNING`
-  (*Tuning-Meister*, *500 km/h*, *Tempo 200 %*, *Formel 1*, *Alle Vorlagen*) is hidden: not
+  (*Tuning-Meister*, *500 km/h*, *Tempo 150 %* (until 1.13 *Tempo 200 %*), *Formel 1*, *Alle Vorlagen*) is hidden: not
   earned, and `unlock_level` below 5. The page then shows text 727 (*?*) as its name and 728 as
   its explanation, without progress. The unlock message of the tuning class (589) names them.
 - **Trophy page labels (1.13).** The game puts its unlock message at y 400, where the labels of
@@ -589,7 +589,7 @@ patch keeps its records.
 - **Stats** (1.12). The highscore entry of 50 cc, track 9, offset 0x7D0, marker `STA2`. See
   [Stats and achievements](#stats-and-achievements).
 
-  *Standard* is saved as −125, one step below −100 %.
+  *Standard* is saved as −125, one step below −50 % (1.14; up to 1.13 below −100 %).
 - **Player name.** A highscore entry that the game never reaches: 50 cc, track 64, rank 5,
   offset 0x2F0C, with the marker `NAME` at 0x2F2C.
 - **Best time of the day.** A highscore entry that the game never reaches: 50 cc, track 60,

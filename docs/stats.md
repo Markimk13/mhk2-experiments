@@ -55,7 +55,7 @@ the selected one is in the list. Below that you see how to earn it, and for a nu
 ![achievements page](../screenshots/22-achievements.png)
 
 Until you unlock the tuning class, the five achievements that need it show as *?*:
-*Tuning champion* (*Tuning-Meister*), *500 km/h*, *Pace 200 %* (*Tempo 200 %*), *Formula 1* (*Formel 1*) and *All presets* (*Alle Vorlagen*). Their explanation
+*Tuning champion* (*Tuning-Meister*), *500 km/h*, *Pace 150 %* (*Tempo 150 %*), *Formula 1* (*Formel 1*) and *All presets* (*Alle Vorlagen*). Their explanation
 says how to unlock them. An achievement that you earned already shows its name. With
 *Everything unlocked* (*Alles freigeschaltet*) on, the page shows all of them.
 
@@ -73,7 +73,7 @@ The page lists the achievements in seven groups, in the order of this table:
 | | *Golden days* (*Goldene Tage*) | Win gold in the daily challenge on 10 days. |
 | | *One week* (*Eine Woche*) | Drive the daily challenge on 7 days in a row. |
 | | *Challenger* (*Herausforderer*) | Finish 50 challenges. |
-| Races | *Pace 200 %* | Win a race against computer karts with *Pace* (*Tempo*) at 200 % ([Opponents](opponents.md)). |
+| Races | *Pace 150 %* | Win a race against computer karts with *Pace* (*Tempo*) at 150 %, the highest value ([Opponents](opponents.md)). |
 | | *No help* (*Ohne Hilfe*) | Win a race without picking up a power-up. |
 | | *Gift collector* (*Geschenkesammler*) | Pick up every item box in each of the three laps of a race. One box of each row is enough. You do not have to win. |
 | | *Perfect race* (*Perfektes Rennen*) | Win a race in 150 cc, 200 cc or 250 cc without a crash and without a power-up that stops your kart. |

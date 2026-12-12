@@ -88,7 +88,7 @@ TEXTS = {
                 "dgold10": ("Goldene Tage", "Gewinne an 10 Tagen Gold in der täglichen Herausforderung."),
                 "week": ("Eine Woche", "Fahre die tägliche Herausforderung an 7 Tagen hintereinander."),
                 "records10": ("Phantomjäger", "Schlage im Zeitfahren 10-mal Dein eigenes Phantom."),
-                "tempo200": ("Tempo 200 %", "Gewinne ein Rennen gegen Computer-Karts mit Tempo 200 %."),
+                "tempo200": ("Tempo 150 %", "Gewinne ein Rennen gegen Computer-Karts mit Tempo 150 %."),
                 "used100": ("Power-up-Profi", "Setze 100 Power-ups ein."),
                 "noitems": ("Ohne Hilfe", "Gewinne ein Rennen, ohne ein Power-up einzusammeln."),
                 "f1": ("Formel 1", "Gewinne ein Rennen in der Tuning-Klasse mit der Vorlage Formel 1."),
@@ -138,7 +138,7 @@ TEXTS = {
         "opp_info": "Wie schnell fahren die Computer-Karts?"
                     "<br>Standard: bis 150 cc 0 %, 200 cc 50 %, ab 250 cc 100 %"
                     "<br>0 %: gebremst wie im Spiel, 100 %: Vollgas wie Du"
-                    "<br>über 100 %: mehr Motorkraft als Du, -100 %: Schritttempo",
+                    "<br>über 100 %: mehr Motorkraft als Du, unter 0 %: langsamer",
         "info": ("Länge der Übersetzung, wie der Faktor einer Klasse:<br>länger: höhere Höchstgeschwindigkeit."
                  "<br>150 cc: 1.30, 200 cc: 1.47, 250 cc: 1.55",
                  "Schub des Motors, und wie viel davon die Reifen<br>auf die Straße bringen."
@@ -239,7 +239,7 @@ TEXTS = {
                 "dgold10": ("Golden days", "Win gold in the daily challenge on 10 days."),
                 "week": ("One week", "Drive the daily challenge on 7 days in a row."),
                 "records10": ("Phantom hunter", "Beat your own phantom 10 times in time trials."),
-                "tempo200": ("Pace 200 %", "Win a race against computer karts at Pace 200 %."),
+                "tempo200": ("Pace 150 %", "Win a race against computer karts at Pace 150 %."),
                 "used100": ("Power-up pro", "Use 100 power-ups."),
                 "noitems": ("No help", "Win a race without picking up a power-up."),
                 "f1": ("Formula 1", "Win a race in the tuning class with the preset Formula 1."),
@@ -288,7 +288,7 @@ TEXTS = {
         "opp_info": "How fast do the computer karts drive?"
                     "<br>Default: up to 150 cc 0 %, 200 cc 50 %, from 250 cc 100 %"
                     "<br>0 %: held back as in the game, 100 %: full throttle like you"
-                    "<br>above 100 %: more engine power than you, -100 %: walking pace",
+                    "<br>above 100 %: more engine power than you, below 0 %: slower",
         "info": ("Length of the gearing, like the factor of a class:<br>longer: higher top speed."
                  "<br>150 cc: 1.30, 200 cc: 1.47, 250 cc: 1.55",
                  "Thrust of the engine, and how much of it the tyres<br>put on the road."

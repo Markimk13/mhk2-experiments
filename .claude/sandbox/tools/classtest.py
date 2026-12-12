@@ -57,12 +57,12 @@ TUNE_LIMITS = ((50, 400, 5), (25, 1000, 25), (25, 400, 25), (25, 400, 25), (25, 
                (25, 300, 25))
 PAGE_TUNING, PAGE_KART, PAGE_OPP = 0x1D, 0x1F, 0x21     # 1.13: the page 'Welt' (20h) is part of the edit page 1Fh
 OPP_STD = -125                                            # "Tempo" at "Standard": its lowest step and its default (patch 1.10)
-OPP_LIMITS, OPP_DEFAULT = (OPP_STD, 200, 25), OPP_STD     # "Gegner": "Tempo", the ninth value; for every class since 1.10
+OPP_LIMITS, OPP_DEFAULT = (OPP_STD, P.TEMPO_MAX, 25), OPP_STD     # "Gegner": "Tempo", the ninth value; for every class since 1.10; steps P.TEMPO_STEPS (1.14)
 TUNE_DEFAULT9 = TUNE_DEFAULT + (OPP_DEFAULT,)
 OPP_INFO = ("Wie schnell fahren die Computer-Karts?"
             "<br>Standard: bis 150 cc 0 %, 200 cc 50 %, ab 250 cc 100 %"
             "<br>0 %: gebremst wie im Spiel, 100 %: Vollgas wie Du"
-            "<br>über 100 %: mehr Motorkraft als Du, -100 %: Schritttempo")
+            "<br>über 100 %: mehr Motorkraft als Du, unter 0 %: langsamer")
 TUNING_UNLOCKED = "Du hast die Tuning-Klasse<br>und 5 versteckte Erfolge freigeschaltet!"   # 1.13: and the hidden achievements
 INFO = ("Länge der Übersetzung, wie der Faktor einer Klasse:<br>länger: höhere Höchstgeschwindigkeit."
         "<br>150 cc: 1.30, 200 cc: 1.47, 250 cc: 1.55",
@@ -1180,7 +1180,8 @@ def scenario_tuning():
             goto(g, page)
             first, second = ("left", "right") if d == hi else ("right", "left")
             press(g, first, item)
-            check("row %d: %s" % (row, first), tune_all(g)[v], d + (step if first == "right" else -step))
+            one = 1 if first == "right" else -1
+            check("row %d: %s" % (row, first), tune_all(g)[v], P.tempo_step(d, one) if row == 9 else d + one * step)
             texts = [t for _, _, t in items(g)]
             want = {PAGE_KART: lambda x: kart_texts(x) + world_texts(x), PAGE_OPP: opp_texts}[page](tune_all(g))
             check("row %d: its page shows the value" % row, texts[item:item + len(want)] if page == PAGE_OPP else texts[:len(want)], want)
@@ -1197,11 +1198,16 @@ def scenario_tuning():
             check("row %d: stops at its minimum" % row, tune_all(g)[v], lo)
             if lo < 0:
                 check("row %d: its lowest step reads 'Standard'" % row, items(g)[item][2], "Tempo: Standard")
-                vals[v] = -100
+                vals[v] = -50
                 set_tune(g, vals)
                 press(g, "left", item)
                 press(g, "right", item)
-                check("row %d: a negative value reads right" % row, (tune_all(g)[v], items(g)[item][2]), (-100, "Tempo: -100 %"))
+                check("row %d: a negative value reads right" % row, (tune_all(g)[v], items(g)[item][2]), (-50, "Tempo: -50 %"))
+                for old, d_, want in ((200, -1, 150), (-100, 1, -50), (-25, 1, -20)):     # values of a save from up to 1.14-pre9
+                    vals[v] = old
+                    set_tune(g, vals)
+                    press(g, ("left", "right")[d_ > 0], item)
+                    check("row %d: an old value %d joins the steps: %d" % (row, old, want), tune_all(g)[v], want)
             vals[v] = d
             set_tune(g, vals)
         check("the other rows kept their values", tune_all(g), TUNE_DEFAULT9)
@@ -1496,7 +1502,7 @@ def scenario_tunemouse():
         if (3, 2) in hits and (3, 1) in hits:
             mouse(*centre(hits, (3, 2)))
             click()
-            check("'Gegner': click on the right arrow of 'Tempo': -100 %", (opp(g), items(g)[3][2]), (-100, "Tempo: -100 %"))
+            check("'Gegner': click on the right arrow of 'Tempo': -50 %", (opp(g), items(g)[3][2]), (-50, "Tempo: -50 %"))
             hits = scan(4)                          # the row is shorter now, its arrows moved
             if (3, 1) in hits:
                 mouse(*centre(hits, (3, 1)))
@@ -1522,8 +1528,9 @@ def scenario_tunemouse():
             click()
             time.sleep(0.3)
         check("a click on it opens the page 'Gegner'", g.menu_state(), PAGE_OPP)
-        hits = scan(4, only=(3,))                     # 'Zurück' is item 3 since "Karts" (issue #16)
-        key = next((k for k in hits if k[0] == 3), None)
+        back = len(P.OPP_ITEM_ROWS) + 1               # 'Zurück' after the rows and 'Figuren' (issue #41)
+        hits = scan(back + 1, only=(back,))
+        key = next((k for k in hits if k[0] == back), None)
         if key:
             mouse(*centre(hits, key))
             click()
@@ -1677,7 +1684,7 @@ def scenario_pause():
                 % ((v[0] // 100, v[0] % 100) + tuple(v[1:8])))
 
     def gegner(scale, tempo, new):             # behind the top speed, in a race with opponents
-        return "<scale %s>, %s %s</scale>" % (scale, orange % "Gegner:", opp_line(tempo, new))
+        return "<scale %s><br>%s %s</scale>" % (scale, orange % "Gegner:", opp_line(tempo, new))   # a row of its own (1.14)
 
     cases = (("250 cc, switch off", 4, None, False, [head(("Klasse", "250 cc"), ("60-FPS-Fahrphysik", "Aus"))
                                                        + top(p9(4), 0, "0.6", "<br>", False)]),
@@ -1814,12 +1821,18 @@ def scenario_gegner():
         press(g, "left", 3)
         check("left on 'Tempo' at 'Standard': stays", (opp(g), items(g)[3][2]), (OPP_STD, "Tempo: Standard"))
         press(g, "right", 3)
-        check("right: -100 %", (opp(g), items(g)[3][2]), (-100, "Tempo: -100 %"))
-        for _ in range(12):
+        check("right: -50 %", (opp(g), items(g)[3][2]), (-50, "Tempo: -50 %"))
+        seen = [opp(g)]
+        for _ in range(14):
             press(g, "right", 3)
-        check("12 more to the right: 200 %", (opp(g), items(g)[3][2]), (200, "Tempo: 200 %"))
+            seen.append(opp(g))
+        check("14 more to the right: by 10 to 0 %, by 25 to 100 %, by 10 to 150 % (1.14)", (seen, items(g)[3][2]),
+              (list(P.TEMPO_STEPS[1:]), "Tempo: 150 %"))
         press(g, "right", 3)
-        check("stops at 200 %", opp(g), 200)
+        check("stops at 150 %", opp(g), 150)
+        press(g, "left", 3)
+        check("left: 140 %", opp(g), 140)
+        press(g, "right", 3)
         press(g, "right", 4)
         check("'Verbesserte Gegner' right: 1, the row shows it", (improved(g), items(g)[4][2]), (1, "Verbesserte Gegner: 1"))
         check("the explanation follows the selected row", items(g)[8][2], NEW_INFO)
@@ -1880,7 +1893,7 @@ def scenario_gegner():
         g.shot(os.path.join(SHOTS, "chars_page.png"))
         press(g, "right", 0)
         press(g, "right", 0)
-        check("'Tempo' of character 0 right twice: -75 %", gp_i32(g, P.CHAR_TEMPO_VALUES), -75)
+        check("'Tempo' of character 0 right twice: -40 %", gp_i32(g, P.CHAR_TEMPO_VALUES), -40)
         press(g, "right", 9)
         check("'Verbessert' of character 2 right: yes", gp_i32(g, P.CHAR_SMART_VALUES + 8), 1)
         g.shot(os.path.join(SHOTS, "chars_page_set.png"))
@@ -1893,15 +1906,15 @@ def scenario_gegner():
         press(g, "left", 2)
         time.sleep(0.4)
         check("'Pro Figur' left: off; the values of 'Figuren' stay",
-              (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHAR_TEMPO_VALUES), gp_i32(g, P.CHAR_SMART_VALUES + 8)), (0, -75, 1))
+              (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHAR_TEMPO_VALUES), gp_i32(g, P.CHAR_SMART_VALUES + 8)), (0, -40, 1))
         check("... 'Tempo' and 'Verbesserte Gegner' are back", [(t, x) for t, _, x in items(g)[3:5]],
-              [(3, "Tempo: 200 %"), (3, "Verbesserte Gegner: 6")])
+              [(3, "Tempo: 150 %"), (3, "Verbesserte Gegner: 6")])
         press(g, "select", 0)
         check("'select' on a row changes nothing", (opp(g), improved(g), karts(g), startpos(g), g.menu_state()),
-              (200, 6, 50, 1, PAGE_OPP))
+              (150, 6, 50, 1, PAGE_OPP))
         press(g, "select", 6)
         check("'Zurück' -> the championship page, on the button, which shows the values",
-              (g.menu_state(), sel(g), items(g)[-1][2]), (PAGE_CHAMP, CHAMP_ITEM_OPP, opp_line(200, 6, 50)))
+              (g.menu_state(), sel(g), items(g)[-1][2]), (PAGE_CHAMP, CHAMP_ITEM_OPP, opp_line(150, 6, 50)))
         check("the tuning values are untouched", tune_values(g), TUNE_DEFAULT)
         # two players (mode 3): the row and the line count one computer kart less (5..48)
         set_i32(g, 0x1C, 3)
@@ -1922,7 +1935,7 @@ def scenario_gegner():
         time.sleep(0.3)
         g.page(PAGE_CHAMP)
         time.sleep(0.8)
-        check("class 5: the same button with the same values", [t for _, _, t in items(g)[9:]], ["Gegner", opp_line(200, 6, 50)])
+        check("class 5: the same button with the same values", [t for _, _, t in items(g)[9:]], ["Gegner", opp_line(150, 6, 50)])
 
         note("-- the values survive the game's own save and load")
         g.page(0)
@@ -1935,7 +1948,7 @@ def scenario_gegner():
     check("settings.dat on disk holds the four values and their markers",
           (struct.unpack_from("<4i", s, TUNE_VALUES - 4 + 32), struct.unpack_from("<2I", s, NEW_MARK - 4),
            struct.unpack_from("<2I", s, KARTS_MARK - 4)),
-          ((200, 6, 50, 1), (NEW_MAGIC, STD_MAGIC), (KARTS_MAGIC, STARTPOS_MAGIC)))
+          ((150, 6, 50, 1), (NEW_MAGIC, STD_MAGIC), (KARTS_MAGIC, STARTPOS_MAGIC)))
 
     note("-- a settings.dat as patch 1.9 left it: 'Tempo' 200 % was the tuning class's")
     s = bytearray(s)
@@ -1949,7 +1962,7 @@ def scenario_gegner():
     open(os.path.join(GAME, "settings.dat"), "wb").write(s)
     g = G.Game(NEW_EXE)
     try:
-        check("loaded as it was", (opp(g), improved(g), g.u32(g.gp + STD_MARK) == STD_MAGIC), (200, 4, False))
+        check("loaded as it was", (opp(g), improved(g), g.u32(g.gp + STD_MARK) == STD_MAGIC), (150, 4, False))
         set_i32(g, 0x10, 2)
         g.page(PAGE_CHAMP)
         time.sleep(0.8)

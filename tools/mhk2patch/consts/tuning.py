@@ -48,8 +48,8 @@ TUNE_ROWS = (
     (25, 200, 25, 100),         # Lenkung: largest steering angle
     (0, 800, 25, 100),          # Anpressdruck: downforce
     (25, 300, 25, 100),         # Schwerkraft: gravity of the physics world, for every kart and object
-    (-125, 200, 25, -125),      # Gegner "Tempo": the computer karts' throttle, above 100 their pull (see AI_CATCHUP);
-)                               # the lowest step is "Standard" (OPP_STANDARD), the class's own pace
+    (-125, 150, 25, -125),      # Gegner "Tempo": the computer karts' throttle, above 100 their pull (see AI_CATCHUP);
+)                               # the lowest step is "Standard" (OPP_STANDARD), the class's own pace; steps: TEMPO_STEPS
 KART_ROWS = 7                   # the first seven values are on the page "Kart"
 PRESET_VALUES = 8               # the values of the tuning class, which a preset (built-in or own slot) holds: "Kart" and "Welt"
 ROW_GRAVITY, ROW_OPP = 8, 9     # rows of the pages "Welt" and "Gegner"
@@ -98,6 +98,14 @@ OPP_HIDDEN_ROWS = (ROW_OPP, ROW_NEW)
 OPP_ITEM_GAP, OPP_Y_GAP = OPP_ITEM_PERCHAR, 16
 OPP_STANDARD = TUNE_ROWS[ROW_OPP - 1][0]
 assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDARD   # geo_driver.asm (TEMPOSTD), imm8
+# The steps of "Tempo" (the row of "Gegner" and the seven of "Figuren"; patch 1.14, user
+# 2026-12-12: "only -50% to 150% is usable ... make the steps below 0% and above 100% smaller"):
+# left / right go to the next of these values (tempo_add, model.tempo_step), so a value of an older
+# save between or outside them (up to 1.14-pre9: -100 to 200 in steps of 25) joins them at the
+# next press. The row's step (25) is not used.
+TEMPO_STEPS = (OPP_STANDARD, -50, -40, -30, -20, -10, 0, 25, 50, 75, 100, 110, 120, 130, 140, 150)
+TEMPO_MAX = TEMPO_STEPS[-1]     # the achievement "Tempo 150 %" (id tempo200, its name up to 1.14-pre9)
+assert TEMPO_STEPS == tuple(sorted(TEMPO_STEPS)) and TEMPO_MAX == TUNE_ROWS[ROW_OPP - 1][1]
 # Computer karts: the game holds them back (throttle cap per class, rubber band, random strength
 # per kart; see .claude/notes/mhk2-computer-kart-ai.md); 200 cc, 250 cc and the tuning class use
 # the 150 cc row. Their throttle t becomes t + (1 - t) * g: g = 0 is the game's handicap, 1 is

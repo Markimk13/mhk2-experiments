@@ -44,6 +44,10 @@ versions stay.
   with 2, the first two computer characters and their copies drive improved. With two players it
   counts the computer karts, no longer kart numbers 1 and 2.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+- **Computer karts:** *Tempo* goes from −50 % to 150 % now, in steps of 10 % below 0 % and
+  above 100 % (25 % between them). Lower and higher values made the karts crawl or race away.
+  A value of an older save outside these steps moves to the next one at the next press. The
+  achievement *Tempo 200 %* is now *Tempo 150 %*.
 - **Race recorder:** after a recording, the window lists the saved files in a box of 8 rows that
   scrolls. Before, a long game with many races made the list longer than the window, and the
   last files were cut off.

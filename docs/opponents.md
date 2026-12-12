@@ -27,7 +27,7 @@ the championship page is the game's own page, and the values are at their defaul
 
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
-| *Pace* | *default* (*Standard*), −100 % to 200 % in steps of 25 % | *default* | How fast the computer karts drive |
+| *Pace* | *default* (*Standard*), −50 % to 150 %: steps of 10 % below 0 % and above 100 %, of 25 % between | *default* | How fast the computer karts drive |
 | *Computer karts* | 6 to 49 (two players: 5 to 48) | 6 | How many computer karts race with you |
 | *Improved opponents* | 0 to 6 | 0 | How many of the six computer karts use the better driver |
 | *Starting position* | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) | *by rank* | Where you start in the races of a championship |
@@ -44,11 +44,11 @@ of this handicap stays:
 | Pace | The computer karts |
 | --- | --- |
 | *default* | Drive with the pace of the class, see the next table |
-| −100 % | Drive at walking pace |
+| −50 % | Drive with half the throttle of 0 % |
 | 0 % | Have the game's full handicap, as in the original game |
 | 50 % | Have half of the handicap |
 | 100 % | Have no handicap. They drive with full throttle, like you. |
-| 200 % | Have full throttle, two times your engine power and a 15 % higher top speed |
+| 150 % | Have full throttle, 1.5 times your engine power and a 7.5 % higher top speed |
 
 The value *default* is different in each class:
 
@@ -58,8 +58,8 @@ The value *default* is different in each class:
 | 200 cc | 50 % |
 | 250 cc, Tuning | 100 % |
 
-Above 100 %, the computer karts are faster out of corners and on straights. At 200 %, they
-reach about 250 km/h in 250 cc. Your kart reaches 220 km/h there.
+Above 100 %, the computer karts are faster out of corners and on straights. Your kart reaches
+220 km/h in 250 cc.
 
 ### Computer karts
 
@@ -150,10 +150,11 @@ This section is for players who want the numbers.
 karts, 197 FPS with 37 karts and 179 FPS with 49 karts. A race with 50 karts loaded in 1.5
 seconds. The game's physics holds at most 50 karts. So the limit is 49 computer karts and you.
 
-**Pace.** Below 0 %, the karts get less throttle, down to none at −100 %. The game gives every
-kart full throttle below 10 units/s, so they still move at walking pace. At 200 %, they have two
-times the pull, on top of the pull of the class and of power-ups. Races on the first track
-(250 cc, mean speed of the six computer karts, units per second):
+**Pace.** Below 0 %, the karts get less throttle: half at −50 %. Above 100 %, they get more
+pull, 1.5 times at 150 %, on top of the pull of the class and of power-ups. Up to version 1.13
+*Pace* went from −100 % to 200 %; at −100 % the karts had no throttle and crept at walking pace.
+Races with those versions on the first track (250 cc, mean speed of the six computer karts,
+units per second):
 
 | Pace | −100 % | −50 % | 0 % | 50 % | 100 % | 150 % | 200 % |
 | --- | --- | --- | --- | --- | --- | --- | --- |

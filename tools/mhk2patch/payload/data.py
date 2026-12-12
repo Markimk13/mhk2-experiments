@@ -241,6 +241,8 @@ def emit_menu_data(a, version, hsv_all):
     assert len(rows) == ROW_LAST
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),
            "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..27 of Figuren)")
+    a.label("tempo_steps")
+    a.data(struct.pack("<%dh" % len(TEMPO_STEPS), *TEMPO_STEPS), "the steps of Tempo (tempo_add): " + ", ".join(map(str, TEMPO_STEPS)))
     a.label("opp_item_rows")
     a.data(bytes(OPP_ITEM_ROWS), "the rows of the items of Gegner (opp_item_map)")
     a.label("hs_bases")
