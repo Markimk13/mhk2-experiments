@@ -180,8 +180,8 @@ TUNE_Y0, TUNE_Y_STEP = 152, 33  # the value rows of the pages "Kart", "Welt" and
 TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: right edge 800 + x), values (centred at 400 + x)
 TUNE_Y_BACK = 526
 TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 355, "chars": 400}     # the explanation of the selected row
-OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Figuren" behind the rows, then "Zurück"
-OPP_Y_CHARS = 490
+OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Figuren" behind the rows (with "Pro Figur" on,
+                                        # in the row below it; else an empty label), then "Zurück"
 # The page "Figuren": the characters' names (right-aligned up to 800 + x), "Tempo" and "Verbessert"
 # in two columns (each centred at 400 + x, a heading above), one row per character.
 CHARS_X_NAMES, CHARS_X_TEMPO, CHARS_X_SMART = -540.0, 0.0, 220.0

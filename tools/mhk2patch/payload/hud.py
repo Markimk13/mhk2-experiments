@@ -135,7 +135,7 @@ def emit_pause_info(a):
     a.jcc_short("je", "pause_opp_done")
     a.raw("83 7B 1C 02", "cmp         dword ptr [ebx+1Ch],2")
     a.jcc_short("je", "pause_opp_done")
-    a.raw("83 EC 40", "sub         esp,40h")
+    a.raw("83 EC %02X" % OPP_TEXT_BUF, "sub         esp,%s" % _imm(OPP_TEXT_BUF))
     a.raw("50", "push        eax")
     a.raw("8D 54 24 04", "lea         edx,[esp+4]")
     a.call("opp_text")
@@ -143,7 +143,7 @@ def emit_pause_info(a):
     a.raw("8B C4", "mov         eax,esp")          # its argument
     a.raw("8B D7", "mov         edx,edi")
     a.call("top_text_end")
-    a.raw("83 C4 40", "add         esp,40h")
+    a.raw("83 C4 %02X" % OPP_TEXT_BUF, "add         esp,%s" % _imm(OPP_TEXT_BUF))
     a.label("pause_opp_done")
     a.raw("C3", "ret")
 

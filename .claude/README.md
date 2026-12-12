@@ -227,6 +227,9 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `race_start_probe.py` (phase, animation and the crash count of player 1 from the load of a race on; a race started by the harness, like a restart, begins with the animation 20, which counted a crash before the 1.13 fix)
 - `challenge_saved.py` (saved challenges, 1.12: saving, the list page and its scrolling, loading, deleting, seed entry: digits only through the call slot, the long form with the draw version, no seed; the draw version in each entry)
 - `draw_snapshot.py` (`write` / `check`: draws and medals of 4920 seeds against a snapshot in `work\chdraw\`; a draw must never change, see the draw versions in [mhk2-challenges](notes/mhk2-challenges.md))
+- `result_pages_look.py <out dir> [karts] [page hex]` (the result pages of a championship with more karts in about 15 s, no race:
+  made-up standings in the kart fields, the page opened from the main menu; pictures of each page and of the page number
+  selected, checks that left / right turn the pages and stop at the ends. `karts_champ.py` is the full check with races, ~10 min)
 - `result_look.py` (pictures of the result overlay in championship, duel and 2P championship with given places, the HUD after the finish, and challenges with a given medal: the medal message at the finish line, 1.13)
 - `challenge_flow.py` (the challenge menu end to end: page 4, page 22h, draw, race, daily phantom and best time, settings swap; `--random`, `--tuned`, `--draws N`: N more random draws against Python)
 - `stretch_pace.py` (the medal measurement: races of computer karts with the learned driver for each challenge set and track, reduced to the crossing time of each 1/64 of the lap per kart; resumable; `--exe` picks the build)

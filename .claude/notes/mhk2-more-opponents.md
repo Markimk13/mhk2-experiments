@@ -146,11 +146,21 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
   page `km_page`. Rows of a page (`model.result_rows`): every human player, plus the next 7 - h
   computer karts in rank order; P = (N + 6 - 2h) / (7 - h) pages. Humans in green (`RES_HL`).
   A copy is named "<character> <group>", group = (k - h) // (7 - h) + 1 ("Hank 2").
-  `kres_build` (0x413E20) adds the label "p / P" (y 425) and the buttons "Seite zurück" /
-  "Seite vor" (x -/+165, texts 785 / 786 / 787; `km_btn` = their item index); `kres_update`
-  (0x4149CC) turns km_page around, plays the click and rebuilds the same page; the selection
-  stays on the button (`km_sel`). Texts 785..788 (789 / 790: the row and its explanation).
-  With 7 karts the pages look as in the game (one page, no buttons) except the green row.
+  `kres_build` (0x413E20) adds the page number "p / P" (y 425, text 787) as an arrow item (kind 3,
+  like the values of *Gegner*; `km_btn` = its item index). `kres_update` (0x4149CC): "menu left" /
+  "menu right" anywhere on the page, or "select" with the mouse on one of its arrows
+  ([menu+14Ch] 1 / 2), turn km_page by one, not past the first or the last page (user
+  2026-12-12: no wrap from 3 / 3 to 1 / 3), play the toggle sound and rebuild the same page; the
+  selection stays where it was (`km_sel`). The result pages are in NAV_NOT_PAGES, or nav_pre
+  (left / right on a button, 1.12) took the key on *Weiter* first and moved the selection. Up to 1.14-pre17 there were two buttons "Seite zurück"
+  / "Seite vor" (texts 785 / 786, now unused) that turned the pages around. The text is
+  "[ %d / %d ]<scale 0.01><marker><marker></scale>": the font draws "[" / "]" as the arrow
+  items' ◀ ▶ (the menu's fn 0x411300 adds "[ " / " ]" to the selected arrow item, "&gt; " / " &lt;",
+  » «, to a button), so the arrows show while "Weiter" is selected, and the menu's own pair goes
+  into the tiny <marker> tags (no second pair when the number is selected). The font has no « ».
+  Quick look without a race: `result_pages_look.py` (13 s). Text 788: the trophy
+  place (789 / 790: the row *Karts* and its explanation).
+  With 7 karts the pages look as in the game (one page, no page number) except the green row.
   The place column has room for one digit, and `<scale>` has no effect in a cell (tried
   2026-12-06: "13." stayed full size; `<color>` works). So from 10 karts on every name cell
   gets RES_NAME_PAD (two spaces) in front (`kres_cell_name`).
@@ -262,7 +272,8 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
   `runs/karts/sweep2/e98`.
 - `karts_champ.py <build dir> <out> <N> <planners hex>`: e2e_race.py's championship plus checks
   of the grid, km_rank, the points, the order and the gp fields after each race, and pictures of
-  every page of each result page (turned with the one-shot "menu select", MENU_INJ + 4).
+  every page of each result page (turned with the one-shot "menu right" / "menu left", MENU_INJ + 12 / + 8;
+  up to 1.14-pre17 "menu select" on the buttons).
   Run 2026-12-06 (`runs/karts/champ1`, 13 karts, 150 cc, Meisterschaft 1, player 1 by the
   computer): 0 problems; grid race 1 player last, races 2..4 the standings (player 5th, HUD
   "Position 5"); both pages of 10h / 11h / 12h; trophy "sechsten Platz". Not raced: a final
@@ -327,3 +338,12 @@ last places could not finish without a crash.
 - **Fix `anim_busy`** (ANIM_BUSY_SITE 0x42D6F0, 5 bytes): in states 10 and 11 the chooser runs
   on while the model blends. `eg50_fix.csv`: every 10 / 11 over by 1.8 s. Other states (24 after
   a hit) are left as they were.
+- Page *Gegner* details (user 2026-12-12, #41): a row of two values (*Startplatz*, *Pro Figur*,
+  the seven *Verbessert* of *Figuren*; max - min = step in `tune_rows`) turns around
+  (`tune_wrap2` in `tune_step`). The button *Figuren* exists only while *Pro Figur* is on, at the
+  y of the hidden *Tempo* (`sub_y` of item OPP_ITEM_PERCHAR + 1); off, an empty label keeps
+  item 5, so *Zurück* stays item 6. Back from *Gegner* selects CHAMP_ITEM_START. The line under
+  the button *Gegner* with *Pro Figur* (`opp_text`, texts 850..852): the tempo range of the
+  characters no human drives (*Standard* as the class's OPP_CLASS_TEMPO; all *Standard*: "Tempo
+  Standard") and how many of them drive improved, `opp_chars_sum` = `model.opp_chars_summary`;
+  its buffer OPP_TEXT_BUF (60h) on the championship page and the pause page.

@@ -226,8 +226,9 @@ NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU = HT + 0x30, HT + 0x34, HT + 0x38, HT + 0
 STR_MENU_PRESELECT = 0x0059562C   # "MENU_preselect": Menu::Navigate's sound of a move
 SOUND_GET, SOUND_START = 0x00401390, 0x00488CA0
 OPTIONS_UPDATE = 0x0041F7B0       # the settings page's input; Menu::Update calls it first (0x4149B2) in every frame
-NAV_NOT_PAGES = (0x0A, 0x0B, 0x13)   # no left / right on buttons: the pause pages (their volumes take left / right
-                                     # after Menu::UpdateMainPages, so a move there would also change one), the name page
+NAV_NOT_PAGES = (0x0A, 0x0B, 0x13, 0x10, 0x11, 0x12)   # no left / right on buttons: the pause pages (their volumes
+                                     # take left / right after Menu::UpdateMainPages, so a move there would also change
+                                     # one), the name page, the result pages (left / right turn their pages, kres_update)
 # The click of a button (1.12): the game's handlers play "MENU_click" themselves when "menu select"
 # takes a button; the patch's handlers did not. SoundManager::Find counts every find of
 # "MENU_click" or "MENU_toggle" (CLK_N); nav_pre notes "menu select" on a button (CLK_PEND, CLK_N

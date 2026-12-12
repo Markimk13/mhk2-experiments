@@ -62,6 +62,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     highscores.emit_champ_tables(a)
     opponents.emit_tempo(a)
     opponents.emit_per_char(a)
+    opponents.emit_chars_sum(a)
     opponents.emit_throttle_sense(a)
     opponents.emit_item_rate(a)
     emit_table(a, "geo_ai", GEO_DRIVER)             # the computer karts' geometric driver
@@ -124,6 +125,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     update_check.emit_update_check(a, version)
     tuning_input.emit_rows_refresh(a)
     tuning_input.emit_chars_names(a)
+    tuning_input.emit_tune_wrap(a)
     menu_input.emit_nav_wrap(a)
     menu_input.emit_held_keys(a)
     menu_input.emit_load_input(a)

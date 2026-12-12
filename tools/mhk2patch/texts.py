@@ -28,7 +28,7 @@ TEXTS = {
         "ph_transfer": "Phantom Kart übertragen", "ph_load": "Lade Phantom Kart",
         "edit_full": "Alle 8 Plätze sind belegt: lösche zuerst eine Eigene Vorlage.",
         "conf_tune": "Werte zurücksetzen?", "conf_tune_info": "Alle Werte gehen zurück auf %s.",
-        "res_prev": "Seite zurück", "res_next": "Seite vor", "kart_place": "Du belegst den %d. Platz!",
+        "kart_place": "Du belegst den %d. Platz!",
         "finish_place": "Du bist %d. geworden!",
         "slot": "Platz", "empty": "(leer)", "load": "Laden", "save": "Speichern",
         "rename": "Umbenennen", "delete": "Löschen", "rename_title": "Vorlage umbenennen",
@@ -119,7 +119,7 @@ TEXTS = {
         "ch_r_medals": ("Goldmedaille!", "Silbermedaille!", "Bronzemedaille!"),
         "ch_r_none": "Keine Medaille",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank"),
-        "new_row": "Verbesserte Gegner", "new_short": "verbessert", "karts_row": "Computer-Karts",
+        "new_row": "Verbesserte Gegner", "new_short": "verbesserte Figuren", "karts_row": "Computer-Karts",
         "startpos_row": "Startplatz", "startpos": ("nach Wertung", "ganz hinten"),
         "startpos_info": "Wo startest Du in einer Meisterschaft?<br>Nach Wertung: wie im Spiel."
                          "<br>Ganz hinten: in jedem Rennen vom letzten Platz.",
@@ -132,7 +132,7 @@ TEXTS = {
                         " Werten der Seite Figuren."
                         "<br>Kopien fahren wie ihre Figur.",
         "chars_button": "Figuren", "chars_title": "Gegner pro Figur", "chars_heads": ("Tempo", "Verbessert"),
-        "yesno": ("Nein", "Ja"), "perchar_short": "Tempo und verbessert pro Figur",
+        "yesno": ("Nein", "Ja"), "perchar_short": "pro Figur",
         "char_tempo_info": "Wie schnell fährt diese Figur? Wie Tempo auf Gegner.<br>Gilt, solange Pro Figur an ist.",
         "char_smart_info": "Fährt diese Figur die gelernte Linie?<br>Gilt, solange Pro Figur an ist.",
         "opp_info": "Wie schnell fahren die Computer-Karts?"
@@ -179,7 +179,7 @@ TEXTS = {
         "ph_transfer": "Transfer Phantom Kart", "ph_load": "Load Phantom Kart",
         "edit_full": "All 8 slots are taken: delete an own preset first.",
         "conf_tune": "Reset the values?", "conf_tune_info": "All values go back to %s.",
-        "res_prev": "Page back", "res_next": "Page forward", "kart_place": "You finished in place %d!",
+        "kart_place": "You finished in place %d!",
         "finish_place": "You finished in place %d!",
         "slot": "Slot", "empty": "(empty)", "load": "Load", "save": "Save",
         "rename": "Rename", "delete": "Delete", "rename_title": "Rename preset",
@@ -269,7 +269,7 @@ TEXTS = {
         "ch_r_medals": ("Gold medal!", "Silver medal!", "Bronze medal!"),
         "ch_r_none": "No medal",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman", "Kröt", "Hank"),
-        "new_row": "Improved opponents", "new_short": "improved", "karts_row": "Computer karts",
+        "new_row": "Improved opponents", "new_short": "improved characters", "karts_row": "Computer karts",
         "startpos_row": "Starting position", "startpos": ("by rank", "at the back"),
         "startpos_info": "Where do you start in a championship?<br>By rank: as in the game."
                          "<br>At the back: from the last place in every race.",
@@ -282,7 +282,7 @@ TEXTS = {
                         " the values of the page Characters."
                         "<br>Copies drive like their character.",
         "chars_button": "Characters", "chars_title": "Opponents per character", "chars_heads": ("Pace", "Improved"),
-        "yesno": ("No", "Yes"), "perchar_short": "Pace and improved per character",
+        "yesno": ("No", "Yes"), "perchar_short": "per character",
         "char_tempo_info": "How fast does this character drive? As Pace on Opponents.<br>Counts while Per character is on.",
         "char_smart_info": "Does this character drive the learned line?<br>Counts while Per character is on.",
         "opp_info": "How fast do the computer karts drive?"
@@ -494,7 +494,14 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CHARS_BUTTON, t["chars_button"]), (TXT_CHARS_TITLE, title % t["chars_title"]),
         (TXT_CHARS_HEAD, "<scale 0.7>" + TXT_GROUP % t["chars_heads"][0] + "</scale>"),
         (TXT_CHARS_HEAD + 1, "<scale 0.7>" + TXT_GROUP % t["chars_heads"][1] + "</scale>"),
-        (TXT_OPP_VALUES_CHAR, "%s, %s %%d" % (t["perchar_short"], t["karts_row"])),
+        # with "Pro Figur": the tempo range of the opponents' characters (one value if they are
+        # the same, "Standard" if each is on it), the karts, the improved characters among them
+        (TXT_OPP_VALUES_CHAR, "%s %%d - %%d %%%%, %s %%d, %s %%d (%s)"
+         % (t["opp_row"], t["karts_row"], t["new_short"], t["perchar_short"])),
+        (TXT_OPP_VALUES_CHAR1, "%s %%d %%%%, %s %%d, %s %%d (%s)"
+         % (t["opp_row"], t["karts_row"], t["new_short"], t["perchar_short"])),
+        (TXT_OPP_VALUES_CHAR_STD, "%s %s, %s %%d, %s %%d (%s)"
+         % (t["opp_row"], t["std"], t["karts_row"], t["new_short"], t["perchar_short"])),
         (TXT_TUNE_NAME, "<halign right>%s"),
         (TXT_TUNE_NAME + 1, "<halign right>" + TXT_GROUP),
         (TXT_NEW_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["new_info"])),
@@ -511,9 +518,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_VERSION, "<scale 0.5><color 200 200 200 255>Patch %s</color></scale>" % (version or PATCH_VERSION)),
     ]
     # more karts (issue #16): the result pages' buttons and page number, the trophy page from place 8
-    lines += [(TXT_RES_PREV, "<scale 0.7><marker> %s <marker></scale>" % t["res_prev"]),
-              (TXT_RES_NEXT, "<scale 0.7><marker> %s <marker></scale>" % t["res_next"]),
-              (TXT_RES_PAGE, "<font 30px_redoutline><scale 0.6>%d / %d</scale></font>"),
+    # an arrow item, as the values of "Gegner". Its arrows (the menu adds "[ " / " ]", the font's
+    # ◀ ▶) show only while it is selected, and "Weiter" is: so the text has them itself, and the
+    # menu's own go to the <marker> tags at a scale too small to see (no second pair)
+    lines += [(TXT_RES_PAGE, "[ %d / %d ]<scale 0.01><marker><marker></scale>"),
               (TXT_KART_PLACE, "<font 30px_redoutline><scale 2.0>%s</scale></font>" % t["kart_place"])]
     # the finish message from place 8, like the game's 140..146 ("Du bist Siebter geworden!")
     lines += [(TXT_FINISH_PLACE + place - 7, "<scale 2>%s</scale>" % (t["finish_place"] % (place + 1)))
@@ -526,8 +534,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
     longest = dict(lines)
     widest = (400, 1000, 400, 400, 400, 200, 800, 300)
     opp_widest = max((longest[TXT_OPP_VALUES] % (-100, KARTS_MAX - 1, 6), longest[TXT_OPP_VALUES_STD] % (KARTS_MAX - 1, 6)), key=len)
-    opp_widest = max(opp_widest, longest[TXT_OPP_VALUES_CHAR] % (KARTS_MAX - 1), key=len)
-    assert len(opp_widest) < 0x40 and len(longest[TXT_CHAMP_OPP_VALUES] % opp_widest) < 0x80
+    opp_widest = max(opp_widest, longest[TXT_OPP_VALUES_CHAR] % (-100, -100, KARTS_MAX - 1, 6),
+                     longest[TXT_OPP_VALUES_CHAR1] % (-100, KARTS_MAX - 1, 6),
+                     longest[TXT_OPP_VALUES_CHAR_STD] % (KARTS_MAX - 1, 6), key=len)
+    assert len(opp_widest) < OPP_TEXT_BUF and len(longest[TXT_CHAMP_OPP_VALUES] % opp_widest) < 0x80
     # a row of "Figuren" (tune_text: the name into 20h bytes, the row into 40h)
     assert max(len(n) for n in t["chars"]) < 0x20
     name = max(t["chars"], key=len)
@@ -562,7 +572,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d") % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 4294967295)) < 0x200
     assert len(longest[TXT_CH_DRAW_DATE] % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 31, 12, 30000)) < 0x200
     assert (len(longest[TXT_PAUSE_PLAIN] % ("x" * 0x1F, "x" * 0x1F)) + len(longest[TXT_TOP_PAUSE[1]] % 999)
-            + len(longest[TXT_PAUSE_OPP[1]] % opp_widest) < OWN_VALUES_BUF)
+            + len(longest[TXT_PAUSE_OPP[1]] % opp_widest) < PAUSE_FRAME - 0x180)   # the text at +180h
     if lines_only:
         return lines
     return ("# Moorhuhn Kart 2 - 200 cc / 250 cc / tuning mod. The game merges this file over text.csv.\r\n"

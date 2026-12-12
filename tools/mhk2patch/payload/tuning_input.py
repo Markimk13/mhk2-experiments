@@ -295,6 +295,8 @@ def emit_rows_refresh(a):
     a.call("tempo_add")                                             # eax = the new value
     a.raw("52", "push        edx")
     a.raw("0F BF 11", "movsx       edx,word ptr [ecx]")              # minimum (may be negative)
+    a.call("tune_wrap2")                                            # a row of two values: the other one
+    a.jcc_short("je", "tune_step_max_ok")
     a.raw("3B C2", "cmp         eax,edx")
     a.jcc_short("jge", "tune_step_min_ok")
     a.raw("8B C2", "mov         eax,edx")
@@ -374,6 +376,35 @@ def emit_rows_refresh(a):
     a.label("tempo_add_done")
     a.raw("5E", "pop         esi")
     a.raw("59", "pop         ecx")
+    a.raw("5B", "pop         ebx")
+    a.raw("C3", "ret")
+
+
+def emit_tune_wrap(a):
+    """A row of two values turns around (tune_wrap2): right on the second gives the first."""
+    # A row of two values (maximum - minimum = step, e.g. "Pro Figur", "Startplatz", "Verbessert"
+    # of "Figuren") turns around, as the game's own switches: below the minimum the maximum,
+    # above the maximum the minimum (user, 2026-12-12). eax = the new value, edx = minimum,
+    # ecx = the row's entry of tune_rows. Returns "equal" and eax = the value if the row has two
+    # values, else "not equal" and eax as it was. Keeps the other registers.
+    a.label("tune_wrap2")
+    a.raw("53", "push        ebx")
+    a.raw("0F B7 59 02", "movzx       ebx,word ptr [ecx+2]")         # maximum
+    a.raw("2B DA", "sub         ebx,edx")
+    a.raw("66 3B 59 04", "cmp         bx,word ptr [ecx+4]")          # = step: two values
+    a.jcc_short("jne", "tune_wrap2_out")
+    a.raw("3B C2", "cmp         eax,edx")
+    a.jcc_short("jge", "tune_wrap2_high")
+    a.raw("0F B7 41 02", "movzx       eax,word ptr [ecx+2]")         # below the minimum: the maximum
+    a.jmp_short("tune_wrap2_yes")
+    a.label("tune_wrap2_high")
+    a.raw("0F B7 59 02", "movzx       ebx,word ptr [ecx+2]")
+    a.raw("3B C3", "cmp         eax,ebx")
+    a.jcc_short("jle", "tune_wrap2_yes")
+    a.raw("8B C2", "mov         eax,edx")                            # above the maximum: the minimum
+    a.label("tune_wrap2_yes")
+    a.raw("33 DB", "xor         ebx,ebx")                            # "equal"
+    a.label("tune_wrap2_out")
     a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")
 
@@ -711,8 +742,8 @@ def emit_pages_input(a):
     select_item(a, OPP_ITEM_CHARS)
     a.jmp("tune_out")
     a.label("tune_sub_back_opp")
-    open_page(a, PAGE_CHAMP)                         # "Gegner": the championship page
-    select_item(a, CHAMP_ITEM_OPP)
+    open_page(a, PAGE_CHAMP)                         # "Gegner": the championship page, the cursor on
+    select_item(a, CHAMP_ITEM_START)                 # "Starte Meisterschaft" (user, 2026-12-12)
     a.jmp("tune_out")
     a.label("tune_no_back")
     t_lea(a, "eax", STR_MENU_SELECT)

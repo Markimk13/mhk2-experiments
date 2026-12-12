@@ -995,10 +995,11 @@ def push_text_id(a, text_id):
 
 
 def emit_result_pages(a):
-    """The buttons that page through the result pages (kres_build, kres_update)."""
+    """The page number of the result pages, an arrow item turned by left / right (kres_build,
+    kres_update)."""
     # In place of page_build (Menu::SetPage, 0x413E20; ecx = menu, [esp+4] = address of the page):
-    # the result pages 10h..12h get the page number and the buttons "Seite zurück" / "Seite vor"
-    # below the rows, when there is more than one page.
+    # the result pages 10h..12h get the page number below the rows, an arrow item as the values of
+    # the tuning pages ("« 1 / 3 »", user 2026-12-12), when there is more than one page.
     a.label("kres_build")
     a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")
     a.raw("8B 00", "mov         eax,dword ptr [eax]")
@@ -1025,30 +1026,19 @@ def emit_result_pages(a):
     a.raw("50", "push        eax")
     a.call("tune_printf")
     a.raw("83 C4 10", "add         esp,10h")
-    a.raw("68 " + _le(RES_Y), "push        %s" % _imm(RES_Y))
-    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(ADD_LABEL)
     a.raw("8B 86 38 01 00 00", "mov         eax,dword ptr [esi+00000138h]")   # the items so far:
-    a.raw("2B 86 34 01 00 00", "sub         eax,dword ptr [esi+00000134h]")   # the first button's number
+    a.raw("2B 86 34 01 00 00", "sub         eax,dword ptr [esi+00000134h]")   # the arrow item's number
     a.raw("99", "cdq")
     a.raw("B9 %s" % _le(MENU_ITEM_SIZE), "mov         ecx,%s" % _imm(MENU_ITEM_SIZE))
     a.raw("F7 F9", "idiv        eax,ecx")
     t_mem(a, "89", 0, "km_btn", "mov         dword ptr %s,eax")
-    for text_id, x in ((TXT_RES_PREV, -RES_X), (TXT_RES_NEXT, RES_X)):
-        push_text_id(a, text_id)
-        a.raw("8D 44 24 04", "lea         eax,[esp+4]")
-        a.raw("50", "push        eax")
-        a.call("tune_printf")
-        a.raw("83 C4 08", "add         esp,8")
-        a.raw("68 " + _le(RES_Y), "push        %s" % _imm(RES_Y))
-        a.raw("8D 44 24 04", "lea         eax,[esp+4]")
-        a.raw("50", "push        eax")
-        a.raw("8B CE", "mov         ecx,esi")
-        a.call(ADD_BUTTON)
-        item_float(a, 0, 0x24, x)
-    t_mov(a, "eax", "km_sel")                                # after a page flip: its button again
+    a.raw("68 " + _le(RES_Y), "push        %s" % _imm(RES_Y))
+    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_BUTTON)
+    a.raw("C7 00 03 00 00 00", "mov         dword ptr [eax],3")   # an arrow item (like "Qualität")
+    t_mov(a, "eax", "km_sel")                                # after a page turn: the item selected before
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "kres_build_sel")
     a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
@@ -1059,9 +1049,9 @@ def emit_result_pages(a):
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
 
-    # In place of result_update (0x4149CC; ecx = menu, [esp+4] = the frame time): "menu select"
-    # on one of the two buttons turns the page (around: from the last to the first) and builds it
-    # again; everything else goes to the game's input of the result pages.
+    # In place of result_update (0x4149CC; ecx = menu, [esp+4] = the frame time): left / right, or
+    # a click on an arrow of the page number, turn the page (not past the first or the last) and
+    # build it again; everything else goes to the game's input of the result pages.
     a.label("kres_update")
     a.raw("8B 81 40 01 00 00", "mov         eax,dword ptr [ecx+00000140h]")
     a.raw("83 E8 %02X" % RES_PAGES[0], "sub         eax,%s" % _imm(RES_PAGES[0]))
@@ -1075,36 +1065,45 @@ def emit_result_pages(a):
     a.raw("83 F8 01", "cmp         eax,1")
     a.jcc_near("jbe", "kres_update_game")
     a.raw("50", "push        eax")                         # the pages
+    t_lea(a, "eax", STR_MENU_LEFT)
+    a.call("tune_pressed")
+    a.jcc_short("je", "kres_update_back")
+    t_lea(a, "eax", STR_MENU_RIGHT)
+    a.call("tune_pressed")
+    a.jcc_short("je", "kres_update_fwd")
     t_lea(a, "eax", STR_MENU_SELECT)
     a.call("tune_pressed")
     a.jcc_near("jne", "kres_update_pop")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
-    t_mem(a, "2B", 0, "km_btn", "sub         eax,dword ptr %s")
-    a.raw("83 F8 01", "cmp         eax,1")
-    a.jcc_near("ja", "kres_update_pop")                   # not one of the buttons
-    a.raw("8D 44 00 FF", "lea         eax,[eax+eax-1]")    # -1 back, +1 forward
-    a.raw("03 04 24", "add         eax,dword ptr [esp]")
-    t_mem(a, "03", 0, "km_page", "add         eax,dword ptr %s")
-    a.raw("33 D2", "xor         edx,edx")
-    a.raw("F7 34 24", "div         eax,dword ptr [esp]")
-    t_mem(a, "89", 2, "km_page", "mov         dword ptr %s,edx")
+    t_mem(a, "3B", 0, "km_btn", "cmp         eax,dword ptr %s")
+    a.jcc_near("jne", "kres_update_pop")                  # not the page number
+    a.raw("8B 96 4C 01 00 00", "mov         edx,dword ptr [esi+0000014Ch]")   # arrow under the mouse: 1 left, 2 right
+    a.raw("8D 54 12 FD", "lea         edx,[edx+edx-3]")    # -1, +1
+    a.raw("83 FA 01", "cmp         edx,1")
+    a.jcc_short("jg", "kres_update_done")                 # "select" on the number itself does nothing
+    a.raw("83 FA FF", "cmp         edx,0FFFFFFFFh")
+    a.jcc_short("jl", "kres_update_done")
+    a.raw("C6 86 9D 01 00 00 01", "mov         byte ptr [esi+0000019Dh],1")   # clicked an arrow: keep the mouse on it
+    a.jmp_short("kres_update_turn")
+    a.label("kres_update_back")
+    a.raw("83 CA FF", "or          edx,0FFFFFFFFh")
+    a.jmp_short("kres_update_turn")
+    a.label("kres_update_fwd")
+    a.raw("BA 01 00 00 00", "mov         edx,1")
+    a.label("kres_update_turn")                           # edx = -1 back, +1 forward
+    t_mov(a, "eax", "km_page")
+    a.raw("03 C2", "add         eax,edx")
+    a.jcc_short("js", "kres_update_done")
+    a.raw("3B 04 24", "cmp         eax,dword ptr [esp]")
+    a.jcc_short("jae", "kres_update_done")
+    t_mem(a, "89", 0, "km_page", "mov         dword ptr %s,eax")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     t_mem(a, "89", 0, "km_sel", "mov         dword ptr %s,eax")
-    a.raw("6A 01", "push        1")                         # the button's click
-    t_lea(a, "eax", STR_MENU_CLICK)
-    a.raw("50", "push        eax")
-    a.call(SOUNDMGR_GET)
-    a.raw("8B C8", "mov         ecx,eax")
-    a.call(FIND_SOUND)
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("je", "kres_update_page")
-    a.raw("8B 10", "mov         edx,dword ptr [eax]")
-    a.raw("8B C8", "mov         ecx,eax")
-    a.raw("FF 52 28", "call        dword ptr [edx+28h]")
-    a.label("kres_update_page")
+    a.call("play_toggle")                                  # the sound of the value arrows
     a.raw("FF B6 40 01 00 00", "push        dword ptr [esi+00000140h]")
     a.raw("8B CE", "mov         ecx,esi")
     a.call(PAGE_SET)
+    a.label("kres_update_done")
     a.raw("58", "pop         eax")
     a.raw("5D", "pop         ebp")
     a.raw("5E", "pop         esi")

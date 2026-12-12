@@ -13,14 +13,14 @@ Per race:
 - the grid: the places at the start (race object +48h) must be the expected order: race 1 the
   kart numbers backwards (player 1 last), then the standings km_order. Picture *_grid.png.
 - the race result page (10h): km_rank and km_time against the race object's places; each page of
-  the result (button "Seite vor", one picture each, around to the first again, and one "Seite
-  zurück"), the rows' texts printed.
+  the result ("menu right", one picture each; it stays on the last page and, by "menu left", on the
+  first), the rows' texts printed.
 - the standings (11h / 12h): km_pts = the points before + model.champ_points by place, km_tot = the
   time before + this race's, km_order sorted by points then time, GameParameters +1E0h / +1C4h
   of slots 0..6 and +1FCh (the first 7 of the order) the same; each page again.
 - the trophy page (1Bh): its picture, the place against km_order.
-The buttons are pressed through prep_class5's one-shot "menu select" (MENU_INJ + 4), which the
-patch's tune_pressed reads in the test build.
+The pages are turned through prep_class5's one-shot "menu left" / "menu right" (MENU_INJ + 8 / + 12),
+which the patch's tune_pressed reads in the test build.
 """
 import os
 import re
@@ -36,7 +36,6 @@ import optest as O
 import pause_look as PL
 import patch_200cc as P
 from mhk2patch import model
-SELECT_INJ = O.MENU_INJ + 4
 
 
 class Km:
@@ -105,44 +104,50 @@ def grid_check(g, km, stem):
     g.shot(os.path.join(stem + "_grid.png"))
 
 
-def press_button(g, item):
-    g.write(g.overlay() + 0x148, struct.pack("<i", item))
-    g.write(SELECT_INJ, struct.pack("<f", 1.0))
+def press_key(g, key):
+    """One-shot 'menu left' / 'menu right' (the test build's MENU_INJ)."""
+    g.write(O.MENU_INJ + 4 * O.KEYS[key], struct.pack("<f", 1.0))
     time.sleep(0.9)
 
 
 def page_through(g, km, out, stem, st, k):
-    """Every page of a result page by "Seite vor" (around to the first), then one "Seite zurück"."""
+    """Every page of a result page by 'menu right', one more right on the last page (it stays),
+    then 'menu left' back to the first and one more left there (it stays)."""
     pages = (km.n - 1 + 5) // 6 if km.i("km_humans") <= 1 else (km.n - 2 + 4) // 5
     shown = []
     btn = km.i("km_btn")
     items = g.overlay_items()
     names = [re.sub(r"<[^>]*>", "", t) for _, t in items]
     if pages > 1:
-        pair = " ".join(names[btn:btn + 2])
-        check("Seite" in pair or "Page" in pair, "%s: no page buttons at item %d (%s)" % (stem, btn, names))
+        check(re.fullmatch(r"\D*1 / %d\D*" % pages, names[btn] if btn < len(names) else ""),
+              "%s: no page number at item %d (%s)" % (stem, btn, names))
     else:
-        check(not any("Seite" in t or "Page" in t for t in names), "%s: page buttons with one page" % stem)
+        check(not any(re.fullmatch(r"\D*\d+ / \d+\D*", t) for t in names), "%s: page number with one page" % stem)
+    sel = g.u32(g.overlay() + 0x148)
     for step in range(pages):
         page = km.i("km_page")
-        check(page == step % pages, "%s: page %d, expected %d" % (stem, page, step % pages))
+        check(page == step, "%s: page %d, expected %d" % (stem, page, step))
         r = rows(g)
         shown.append(r)
         print("   page %02X %d/%d: %s" % (st, page + 1, pages, " | ".join(r)[:400]), flush=True)
         g.shot(os.path.join(out, "%s_r%02d_p%02X_s%d.png" % (stem, k, st, page + 1)))
         if pages == 1:
             break
-        press_button(g, btn + 1)
-        check(g.overlay_state() == st, "%s: page %02X left by 'Seite vor'" % (stem, st))
-        check(g.u32(g.overlay() + 0x148) == btn + 1, "%s: selection %d after the flip, expected %d"
-              % (stem, g.u32(g.overlay() + 0x148), btn + 1))
+        if step == 0:                             # the page number selected: one pair of arrows
+            g.write(g.overlay() + 0x148, struct.pack("<i", btn))
+            time.sleep(0.3)
+            g.shot(os.path.join(out, "%s_r%02d_p%02X_sel.png" % (stem, k, st)))
+            g.write(g.overlay() + 0x148, struct.pack("<i", sel))
+            time.sleep(0.3)
+        press_key(g, "right")
+        check(g.overlay_state() == st, "%s: page %02X left by 'menu right'" % (stem, st))
+        check(g.u32(g.overlay() + 0x148) == sel, "%s: selection %d after the turn, expected %d"
+              % (stem, g.u32(g.overlay() + 0x148), sel))
     if pages > 1:
-        check(km.i("km_page") == 0, "%s: 'Seite vor' did not come around to the first page" % stem)
-        press_button(g, btn)
-        check(km.i("km_page") == pages - 1, "%s: 'Seite zurück' from the first page: page %d"
-              % (stem, km.i("km_page")))
-        press_button(g, btn + 1)
-        check(km.i("km_page") == 0, "%s: back to the first page" % stem)
+        check(km.i("km_page") == pages - 1, "%s: 'menu right' on the last page: page %d" % (stem, km.i("km_page")))
+        for _ in range(pages):
+            press_key(g, "left")
+        check(km.i("km_page") == 0, "%s: 'menu left' on the first page: page %d" % (stem, km.i("km_page")))
     return shown
 
 

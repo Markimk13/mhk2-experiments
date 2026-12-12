@@ -61,6 +61,25 @@ class OppTempo(unittest.TestCase):
         self.assertEqual(model.opp_tempo(tempo, 2, 140, 110), 200)
 
 
+class OppCharsSummary(unittest.TestCase):
+    """The line of "Gegner" with "Pro Figur": the opponents' tempo range and improved characters."""
+    def test_range_without_the_player(self):
+        std = model.OPP_STANDARD
+        tempo = [200, 30, 80, std, 50, 60, 70]
+        smart = [1, 1, 0, 1, 0, 0, 0]
+        # player 1 drives character 0: its 200 % and its "Verbessert" do not count
+        self.assertEqual(model.opp_chars_summary(tempo, smart, [0], 40), ((30, 80), 2))
+        # two players (0 and 1)
+        self.assertEqual(model.opp_chars_summary(tempo, smart, [0, 1], 90), ((50, 90), 1))
+
+    def test_standard(self):
+        std = model.OPP_STANDARD
+        self.assertEqual(model.opp_chars_summary([std] * CHARS, [0] * CHARS, [3], 0), (None, 0))
+        # every opponent on "Standard" but the player's own character: still "Standard"
+        self.assertEqual(model.opp_chars_summary([std] * 3 + [120] + [std] * 3, [1] * CHARS, [3], 0), (None, 6))
+        self.assertEqual(model.opp_chars_summary([70] * CHARS, [0] * CHARS, [2], 0), ((70, 70), 0))
+
+
 class TempoSteps(unittest.TestCase):
     """The steps of "Tempo" (1.14, user 2026-12-12): Standard, then -50..200 by 10."""
     def test_walk_up_and_down(self):

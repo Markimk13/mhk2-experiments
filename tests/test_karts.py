@@ -97,10 +97,10 @@ class ResultPages(unittest.TestCase):
 
     def test_texts(self):
         from mhk2patch.texts import text_overrides
-        from mhk2patch.consts import TXT_FINISH_PLACE, TXT_KART_PLACE, TXT_KARTS_ROW, TXT_OPP_VALUES, TXT_RES_PREV
+        from mhk2patch.consts import TXT_FINISH_PLACE, TXT_KART_PLACE, TXT_KARTS_ROW, TXT_OPP_VALUES, TXT_RES_PAGE
         for lang in ("de", "en"):
             lines = dict(text_overrides(lang, lines_only=True))
-            self.assertIn(TXT_RES_PREV, lines)
+            self.assertIn(TXT_RES_PAGE, lines)
             self.assertIn("%d", lines[TXT_KART_PLACE])
             self.assertIn(": 13", lines[TXT_KARTS_ROW] % 13)
             self.assertEqual(lines[TXT_OPP_VALUES].count("%d"), 3)

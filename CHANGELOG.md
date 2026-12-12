@@ -15,8 +15,8 @@ versions stay.
   → [Opponents](docs/opponents.md#computer-karts)
 - **Championship:** with more karts, the championship counts every kart. You start last in the
   first race, and from the second race on the grid follows the standings. The result pages show
-  you and 6 computer karts at a time, and *Seite vor* and *Seite zurück* turn the pages. Your row
-  is green. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+  you and 6 computer karts at a time; the arrow keys left and right turn the pages (the page
+  number under the rows shows the arrows). Your row is green. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 - **Championship:** with more karts, more places get points: up to 12 karts the first 6 places
   (10 to 1, as in the game), up to 24 karts the first 11 (15 to 1), up to 36 karts the first 16
   (20 to 1), and from 37 karts the first 21 (25 to 1).
@@ -27,8 +27,11 @@ versions stay.
   ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 - **Computer karts:** each character can have its own *Tempo* and drive improved or not. Switch
   on the new row *Pro Figur* on the page *Gegner*, then set the values on the new page
-  *Figuren*. Copies of a character drive with its values. With *Pro Figur* on, the rows *Tempo*
-  and *Verbesserte Gegner* of *Gegner* are hidden; with it off (the default) they count for all.
+  *Figuren*, behind the button right below *Pro Figur*. Copies of a character drive with its
+  values. With *Pro Figur* on, the rows *Tempo* and *Verbesserte Gegner* of *Gegner* are hidden;
+  with it off (the default) they count for all. The line under the button *Gegner* then shows
+  the range of *Tempo* of your opponents and how many of them drive improved, such as *Tempo
+  30 - 80 %, Computer-Karts 6, verbesserte Figuren 2 (pro Figur)*.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 
 ### Changed
@@ -47,6 +50,13 @@ versions stay.
 - **Computer karts:** *Tempo* goes from −50 % to 200 % now, in steps of 10 % (before: −100 %
   to 200 % in steps of 25 %). Lower values made the karts crawl.
   A value of an older save outside these steps moves to the next one at the next press.
+- **Computer karts:** the rows with two values on the pages *Gegner* and *Figuren* (*Startplatz*,
+  *Pro Figur*, *Verbessert*) switch back and forth with the same arrow key, as the game's own
+  switches do. Before, they stopped at the second value.
+- **Computer karts:** the line under the button *Gegner* says *verbesserte Figuren* instead of
+  *verbessert*, because the number counts characters, not karts.
+- **Championship:** back from the page *Gegner*, the cursor is on *Starte Meisterschaft*, the
+  next thing you usually want.
 - **Race recorder:** after a recording, the window lists the saved files in a box of 8 rows that
   scrolls. Before, a long game with many races made the list longer than the window, and the
   last files were cut off.

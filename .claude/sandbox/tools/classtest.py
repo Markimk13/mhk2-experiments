@@ -104,6 +104,7 @@ NEW_LIMITS, NEW_DEFAULT = (0, 6, 1), 0
 STD_MARK, STD_MAGIC = NEW_MARK + 4, 0x47445453                  # "STDG": the two values of "Gegner" count (patch 1.10)
 PAGE_CHAMP = 0x0C                       # the championship page; item 9 is the button "Gegner" (patch 1.10)
 CHAMP_ITEM_OPP = 9
+CHAMP_ITEM_START = P.CHAMP_ITEM_START   # selected after "Gegner" (1.14)
 NAV_INJ = 0x00884FC0                    # the test build's one-shot floats "menu up", "menu down" (prep_class5.py)
 NEW_INFO = ("Wie viele der sechs Figuren fahren die gelernte<br>Linie? Sie bremsen vor Kurven und"
             "<br>kommen seltener von der Strecke ab. 0: wie im Spiel<br>Kopien fahren wie ihre Figur.")
@@ -1010,7 +1011,20 @@ def opp_texts(values):
 def opp_line(tempo=OPP_STD, new=0, karts=7):
     """The three values of "Gegner" in one line, as the championship page's button and the pause page show them."""
     t = "Tempo Standard" if tempo == OPP_STD else "Tempo %d %%" % tempo
-    return "%s, Computer-Karts %d, verbessert %d" % (t, karts - 1, new)     # one player: karts - 1
+    return "%s, Computer-Karts %d, verbesserte Figuren %d" % (t, karts - 1, new)     # one player: karts - 1
+
+
+def opp_line_chars(g):
+    """The line of "Gegner" with "Pro Figur" (1.14): the tempo range and the improved characters of
+    the opponents (model.opp_chars_summary; player 1's character left out)."""
+    from mhk2patch import model
+    tempo = [gp_i32(g, P.CHAR_TEMPO_VALUES + 4 * c) for c in range(7)]
+    smart = [gp_i32(g, P.CHAR_SMART_VALUES + 4 * c) for c in range(7)]
+    rng, n = model.opp_chars_summary(tempo, smart, [gp_i32(g, P.GP_SLOT_CHAR)],
+                                     P.OPP_CLASS_TEMPO[gp_i32(g, 0x10)])
+    t = ("Tempo Standard" if rng is None else "Tempo %d %%" % rng[0] if rng[0] == rng[1]
+         else "Tempo %d - %d %%" % rng)
+    return "%s, Computer-Karts %d, verbesserte Figuren %d (pro Figur)" % (t, karts(g) - 1, n)
 
 
 def karts(g):
@@ -1813,12 +1827,12 @@ def scenario_gegner():
         check("'select' on the button opens page 21h, its first row selected", (g.menu_state(), sel(g)), (PAGE_OPP, 0))
         check("its items and types", its and [(t, s) for t, _, s in its],
               [(3, "Computer-Karts: 6"), (3, STARTPOS_TEXT[0]), (3, "Pro Figur: Aus"), (3, "Tempo: Standard"),
-               (3, "Verbesserte Gegner: 0"), (1, "Figuren"), (1, "Zurück"), (0, ""), (0, KARTS_INFO), (0, "Gegner")])
-        check("the rows (#41: 'Karts', 'Startplatz', a gap, 'Pro Figur', 'Tempo', 'Verbesserte Gegner') and the explanation in this order above 'Figuren'",
+               (3, "Verbesserte Gegner: 0"), (0, ""), (1, "Zurück"), (0, ""), (0, KARTS_INFO), (0, "Gegner")])
+        check("the rows (#41: 'Karts', 'Startplatz', a gap, 'Pro Figur', 'Tempo', 'Verbesserte Gegner') and the explanation in this order above 'Zurück'",
               its and [its[k + 1][1] - its[k][1] for k in range(4)] == [33, 33 + P.OPP_Y_GAP, 33, 33]
-              and its[4][1] < its[8][1] < its[5][1] < its[6][1], True)
-        check("the explanation 4 lines at most: it ends 20 units above 'Figuren' (4 * 20 units of scale 0.6)",
-              its and its[8][1] + 80 + 20 <= its[5][1], True)
+              and its[4][1] < its[8][1] < its[6][1], True)
+        check("the explanation 4 lines at most: it ends 20 units above 'Zurück' (4 * 20 units of scale 0.6)",
+              its and its[8][1] + 80 + 20 <= its[6][1], True)
         g.shot(os.path.join(SHOTS, "gegner_page.png"))
         press(g, "left", 3)
         check("left on 'Tempo' at 'Standard': stays", (opp(g), items(g)[3][2]), (OPP_STD, "Tempo: Standard"))
@@ -1856,16 +1870,14 @@ def scenario_gegner():
         check("from 49 right twice: stops at 50", (karts(g), items(g)[0][2]), (50, "Computer-Karts: 49"))
         g.shot(os.path.join(SHOTS, "gegner_karts.png"))
         press(g, "left", 1)
-        check("'Startplatz' left: stays 'nach Wertung'", (startpos(g), items(g)[1][2]), (0, STARTPOS_TEXT[0]))
-        press(g, "right", 1)
-        check("right: 'ganz hinten'", (startpos(g), items(g)[1][2]), (1, STARTPOS_TEXT[1]))
+        check("'Startplatz' left: around to 'ganz hinten' (a row of two values, 1.14)", (startpos(g), items(g)[1][2]),
+              (1, STARTPOS_TEXT[1]))
         check("... its explanation", items(g)[8][2], STARTPOS_INFO)
-        press(g, "right", 1)
-        check("stops at 'ganz hinten'", startpos(g), 1)
         g.shot(os.path.join(SHOTS, "gegner_startpos.png"))
-        press(g, "left", 1)
-        check("left: 'nach Wertung' again", (startpos(g), items(g)[1][2]), (0, STARTPOS_TEXT[0]))
         press(g, "right", 1)
+        check("right: around to 'nach Wertung'", (startpos(g), items(g)[1][2]), (0, STARTPOS_TEXT[0]))
+        press(g, "right", 1)
+        check("right again: 'ganz hinten'", (startpos(g), items(g)[1][2]), (1, STARTPOS_TEXT[1]))
 
         note("-- 'Pro Figur' and the page 'Figuren' (issue #41)")
         check("'Pro Figur' off by default, with the defaults of 'Figuren' (Standard, no)",
@@ -1880,10 +1892,17 @@ def scenario_gegner():
               (gp_i32(g, P.PERCHAR_VALUE), g.menu_state(), sel(g), its[2][2], its[8][2]), (1, PAGE_OPP, 2, "Pro Figur: An", PERCHAR_INFO))
         check("... 'Tempo' and 'Verbesserte Gegner' are empty labels",
               (its[3][0], its[3][2], its[4][0], its[4][2]), (0, "", 0, ""))
-        check("down from 'Pro Figur' skips them: 'Figuren'", nav(g, "down", 2), 5)
+        raw = items(g, raw=True)                  # (joined, the empty name of 'Tempo' would read ": Figuren")
+        check("... the button 'Figuren' right below 'Pro Figur' (in the place of 'Tempo')",
+              (raw[5][0], raw[5][2], raw[5][1] - raw[2][1]), (1, "Figuren", 33))
+        check("down from 'Pro Figur' skips the empty labels: 'Figuren'", nav(g, "down", 2), 5)
         check("up: 'Pro Figur'", nav(g, "up"), 2)
         press(g, "right", 2)
-        check("stops at on", gp_i32(g, P.PERCHAR_VALUE), 1)
+        time.sleep(0.4)
+        check("right again: around to off, no 'Figuren'", (gp_i32(g, P.PERCHAR_VALUE), items(g)[5][:3:2]), (0, (0, "")))
+        press(g, "right", 2)
+        time.sleep(0.4)
+        check("right: on again", gp_i32(g, P.PERCHAR_VALUE), 1)
         g.shot(os.path.join(SHOTS, "gegner_perchar.png"))
         press(g, "select", 5)
         time.sleep(0.4)
@@ -1905,6 +1924,12 @@ def scenario_gegner():
         press(g, "select", 5)
         press(g, "back")
         check("'menu back' on 'Figuren' -> 'Gegner', on 'Figuren'", (g.menu_state(), sel(g)), (PAGE_OPP, 5))
+        press(g, "select", 6)
+        check("'Zurück' -> the championship page, on 'Starte Meisterschaft'; the line with 'Pro Figur'",
+              (g.menu_state(), sel(g), items(g)[-1][2]), (PAGE_CHAMP, CHAMP_ITEM_START, opp_line_chars(g)))
+        g.shot(os.path.join(SHOTS, "champ_gegner_perchar.png"))
+        press(g, "select", CHAMP_ITEM_OPP)
+        time.sleep(0.4)
         press(g, "left", 2)
         time.sleep(0.4)
         check("'Pro Figur' left: off; the values of 'Figuren' stay",
@@ -1915,8 +1940,8 @@ def scenario_gegner():
         check("'select' on a row changes nothing", (opp(g), improved(g), karts(g), startpos(g), g.menu_state()),
               (200, 6, 50, 1, PAGE_OPP))
         press(g, "select", 6)
-        check("'Zurück' -> the championship page, on the button, which shows the values",
-              (g.menu_state(), sel(g), items(g)[-1][2]), (PAGE_CHAMP, CHAMP_ITEM_OPP, opp_line(150, 6, 50)))
+        check("'Zurück' -> the championship page, on 'Starte Meisterschaft' (1.14); the button shows the values",
+              (g.menu_state(), sel(g), items(g)[-1][2]), (PAGE_CHAMP, CHAMP_ITEM_START, opp_line(150, 6, 50)))
         check("the tuning values are untouched", tune_values(g), TUNE_DEFAULT)
         # two players (mode 3): the row and the line count one computer kart less (5..48)
         set_i32(g, 0x1C, 3)
@@ -1928,7 +1953,8 @@ def scenario_gegner():
         time.sleep(0.6)
         press(g, "select", CHAMP_ITEM_OPP)
         press(g, "back")
-        check("'menu back' on the page -> the championship page, on the button", (g.menu_state(), sel(g)), (PAGE_CHAMP, CHAMP_ITEM_OPP))
+        check("'menu back' on the page -> the championship page, on 'Starte Meisterschaft'", (g.menu_state(), sel(g)),
+              (PAGE_CHAMP, CHAMP_ITEM_START))
         g.shot(os.path.join(SHOTS, "champ_gegner_set.png"))
 
         note("-- the tuning class shows the same page from its championship page")

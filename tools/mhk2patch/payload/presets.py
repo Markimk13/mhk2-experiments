@@ -567,19 +567,38 @@ def emit_value_texts(a):
 
     # The three values of "Gegner" in one line ("Tempo Standard, Karts 7, verbessert 0"), without
     # tags; a save without the marker shows "Standard" and 0, as opp_tempo and the driver take
-    # it (and 7 karts without the marker of "Karts", as kart_count); with "Pro Figur" (#41) one
-    # line for both values and the karts.
-    # edx = buffer (40h bytes), ebp = tune_T. Clobbers eax, ecx, edx.
+    # it (and 7 karts without the marker of "Karts", as kart_count); with "Pro Figur" (#41) the
+    # tempo range and the improved characters of the opponents (opp_chars_sum).
+    # edx = buffer (OPP_TEXT_BUF bytes), ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("opp_text")
     a.raw("57", "push        edi")
     a.raw("8B FC", "mov         edi,esp")
     t_mov(a, "eax", GP_POINTER)
-    a.call("opp_perchar")                         # "Pro Figur": "Tempo und verbessert pro Figur, Karts 6"
+    a.call("opp_perchar")                         # "Pro Figur": "Tempo 30 - 80 %, ... (pro Figur)"
     a.jcc_short("jne", "opp_text_simple")
+    a.raw("52", "push        edx")                # [edi-4] the buffer
     a.call("kart_shown")
+    a.raw("51", "push        ecx")                # [edi-8] the karts
+    a.call("opp_chars_sum")
+    a.raw("52", "push        edx")                # improved
+    a.raw("FF 77 F8", "push        dword ptr [edi-8]")
+    a.raw("83 F8 %02X" % (OPP_STANDARD & 0xFF), "cmp         eax,%s" % _imm(OPP_STANDARD))
+    a.jcc_short("je", "opp_text_char_std")
+    a.raw("3B C1", "cmp         eax,ecx")
+    a.jcc_short("je", "opp_text_char_one")
     a.raw("51", "push        ecx")
+    a.raw("50", "push        eax")
     a.raw("68 " + _le(TXT_OPP_VALUES_CHAR), "push        %s" % _imm(TXT_OPP_VALUES_CHAR))
-    a.jmp_short("opp_text_print")
+    a.jmp_short("opp_text_char_print")
+    a.label("opp_text_char_one")
+    a.raw("50", "push        eax")
+    a.raw("68 " + _le(TXT_OPP_VALUES_CHAR1), "push        %s" % _imm(TXT_OPP_VALUES_CHAR1))
+    a.jmp_short("opp_text_char_print")
+    a.label("opp_text_char_std")
+    a.raw("68 " + _le(TXT_OPP_VALUES_CHAR_STD), "push        %s" % _imm(TXT_OPP_VALUES_CHAR_STD))
+    a.label("opp_text_char_print")
+    a.raw("FF 77 FC", "push        dword ptr [edi-4]")
+    a.jmp_short("opp_text_call")
     a.label("opp_text_simple")
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
@@ -602,6 +621,7 @@ def emit_value_texts(a):
     a.raw("68 " + _le(TXT_OPP_VALUES_STD), "push        %s" % _imm(TXT_OPP_VALUES_STD))
     a.label("opp_text_print")
     a.raw("52", "push        edx")
+    a.label("opp_text_call")
     a.call("tune_printf")
     a.raw("8B E7", "mov         esp,edi")
     a.raw("5F", "pop         edi")

@@ -28,7 +28,10 @@ TXT_CHAR_SMART = 842
 TXT_CHAR_TEMPO_INFO, TXT_CHAR_SMART_INFO = 844, 845
 TXT_CHARS_BUTTON, TXT_CHARS_TITLE = 846, 847
 TXT_CHARS_HEAD = 848            # 848, 849: the headings "Tempo", "Verbessert"
-TXT_OPP_VALUES_CHAR = 850       # the line of "Gegner" while "Pro Figur" is on
+TXT_OPP_VALUES_CHAR = 850       # the line of "Gegner" while "Pro Figur" is on: the opponents' tempo range,
+TXT_OPP_VALUES_CHAR1 = 851      # ... one tempo (every opponent the same),
+TXT_OPP_VALUES_CHAR_STD = 852   # ... "Standard" (every opponent on it; user, 2026-12-12)
+OPP_TEXT_BUF = 0x60             # the buffer of that line (opp_text)
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS
 assert len(TXT_INFO) == ROW_LAST     # explanation of rows 1..27
@@ -184,8 +187,8 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_rank", 4 * KARTS_MAX),   # the last race: the kart of each place (+1A8h)
             ("km_time", 4 * KARTS_MAX),   # the last race: time per kart (float; +74h)
             ("km_page", 4),               # the result pages: the page shown (0 = the first)
-            ("km_sel", 4),                # ... the item to select after a page flip (0 = none)
-            ("km_btn", 4),                # ... the item of the button "back a page" (the next one is "forward")
+            ("km_sel", 4),                # ... the item to select after a page turn (0 = none)
+            ("km_btn", 4),                # ... the item of the page number (an arrow item)
             ("km_place", 4),              # the trophy page: the human players' best place (0 = first)
             # the patch's own per-kart arrays of 8 (achievements), for every kart
             ("km_ram_t", 4 * KARTS_MAX),  # Platz da!: the race clock of the touch (RAM_T)
@@ -228,11 +231,10 @@ CHAMP_POINTS_SAVE = 0x00421664      # the end of fn 0x421220 (points and sort): 
 # karts: every human player and the next 7 - humans computer karts in the order of the list,
 # buttons to page through the rest (user, 2026-12-06).
 RES_PAGES = (0x10, 0x12)            # the first and the last of them
-RES_Y = 425                         # the buttons' and the page number's y (rows to 395, "Weiter" at 490)
-RES_X = 165.0                       # the buttons' x from the middle
+RES_Y = 425                         # the page number's y (an arrow item; rows to 395, "Weiter" at 490)
 RES_HL = "120 255 120 255"          # the colour of a human player's row
 RES_NAME_PAD = "  "                 # from 10 karts on before each name: the place column has room for one digit
-TXT_RES_PREV, TXT_RES_NEXT, TXT_RES_PAGE = 785, 786, 787
+TXT_RES_PAGE = 787                  # (785, 786: the buttons "Seite zurück" / "Seite vor" up to 1.14-pre)
 TXT_KART_PLACE = 788                # the trophy page from the eighth place: "... %d. Platz!"
 CRT_FSEEK, CRT_FREAD = 0x005623D7, 0x005627C6     # the C runtime's locked fseek / fread (cdecl)
 PHYS_OBJECTS = 100                  # RwPhysics::Init's vehicle count (0x468EA0, 50 in the game): karts + props

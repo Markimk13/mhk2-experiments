@@ -313,6 +313,76 @@ def emit_per_char(a):
     a.raw("C3", "ret")
 
 
+def emit_chars_sum(a):
+    """The values of the line of "Gegner" with "Pro Figur" (opp_chars_sum, model.opp_chars_summary)."""
+    # Over the characters no human player drives (player 1's, in a split-screen championship
+    # also player 2's): eax = GameParameters -> eax = the lowest "Tempo" ("Standard" as the
+    # class's own), ecx = the highest, edx = how many drive improved; eax = OPP_STANDARD if each
+    # of them is on "Standard". Keeps the other registers.
+    a.label("opp_chars_sum")
+    a.raw("53", "push        ebx")
+    a.raw("56", "push        esi")
+    a.raw("57", "push        edi")
+    a.raw("8B D8", "mov         ebx,eax")
+    a.raw("6A 00", "push        0")                                     # [esp+8] a character on "Standard"
+    a.raw("83 C8 FF", "or          eax,0FFFFFFFFh")
+    a.raw("83 7B 1C 03", "cmp         dword ptr [ebx+1Ch],3")
+    a.jcc_short("jne", "opp_chars_sum_1p")
+    a.raw("8B 43 %02X" % (GP_SLOT_CHAR + 4), "mov         eax,dword ptr [ebx+%s]" % _imm(GP_SLOT_CHAR + 4))
+    a.label("opp_chars_sum_1p")
+    a.raw("50", "push        eax")                                      # [esp+4] player 2's character (or -1)
+    a.raw("FF 73 %02X" % GP_SLOT_CHAR, "push        dword ptr [ebx+%s]" % _imm(GP_SLOT_CHAR))   # [esp] player 1's
+    a.raw("BE FF FF FF 7F", "mov         esi,7FFFFFFFh")                 # lowest
+    a.raw("BF 00 00 00 80", "mov         edi,80000000h")                 # highest
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("opp_chars_sum_next")
+    a.raw("3B 0C 24", "cmp         ecx,dword ptr [esp]")
+    a.jcc_short("je", "opp_chars_sum_skip")
+    a.raw("3B 4C 24 04", "cmp         ecx,dword ptr [esp+4]")
+    a.jcc_short("je", "opp_chars_sum_skip")
+    a.raw("03 94 8B " + _le(CHAR_SMART_VALUES), "add         edx,dword ptr [ebx+ecx*4+%08Xh]" % CHAR_SMART_VALUES)
+    a.raw("8B 84 8B " + _le(CHAR_TEMPO_VALUES), "mov         eax,dword ptr [ebx+ecx*4+%08Xh]" % CHAR_TEMPO_VALUES)
+    a.raw("83 F8 %02X" % (OPP_STANDARD & 0xFF), "cmp         eax,%s" % _imm(OPP_STANDARD))
+    a.jcc_short("jne", "opp_chars_sum_value")
+    a.raw("C7 44 24 08 01 00 00 00", "mov         dword ptr [esp+8],1")
+    a.jmp_short("opp_chars_sum_skip")
+    a.label("opp_chars_sum_value")
+    a.call("opp_chars_minmax")
+    a.label("opp_chars_sum_skip")
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 %02X" % CHARS, "cmp         ecx,%s" % _imm(CHARS))
+    a.jcc_short("jb", "opp_chars_sum_next")
+    a.raw("B8 " + _le(OPP_STANDARD & 0xFFFFFFFF), "mov         eax,%s" % _imm(OPP_STANDARD))
+    a.raw("81 FF 00 00 00 80", "cmp         edi,80000000h")
+    a.jcc_short("je", "opp_chars_sum_done")                            # each on "Standard"
+    a.raw("83 7C 24 08 00", "cmp         dword ptr [esp+8],0")
+    a.jcc_short("je", "opp_chars_sum_range")
+    a.call("opp_std_tempo")                                            # "Standard": the class's own
+    a.call("opp_chars_minmax")
+    a.label("opp_chars_sum_range")
+    a.raw("8B C6", "mov         eax,esi")
+    a.raw("8B CF", "mov         ecx,edi")
+    a.label("opp_chars_sum_done")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("5F", "pop         edi")
+    a.raw("5E", "pop         esi")
+    a.raw("5B", "pop         ebx")
+    a.raw("C3", "ret")
+
+    # esi = min(esi, eax), edi = max(edi, eax).
+    a.label("opp_chars_minmax")
+    a.raw("3B C6", "cmp         eax,esi")
+    a.jcc_short("jge", "opp_chars_minmax_hi")
+    a.raw("8B F0", "mov         esi,eax")
+    a.label("opp_chars_minmax_hi")
+    a.raw("3B C7", "cmp         eax,edi")
+    a.jcc_short("jle", "opp_chars_minmax_done")
+    a.raw("8B F8", "mov         edi,eax")
+    a.label("opp_chars_minmax_done")
+    a.raw("C3", "ret")
+
+
 def emit_throttle_sense(a):
     """The computer karts' throttle sense (ai_thr): less throttle in the air, in a wheelie and
     on their side."""
@@ -532,22 +602,23 @@ def emit_champ_page(a):
     a.raw("B8 " + _le(TXT_CHAMP_OPP), "mov         eax,%s" % _imm(TXT_CHAMP_OPP))
     a.raw("BA " + _le(CHAMP_Y_OPP), "mov         edx,%s" % _imm(CHAMP_Y_OPP))
     a.call("tune_button")
-    a.raw("81 EC C0 00 00 00", "sub         esp,0C0h")       # +0 the values (40h), +40h the label's text
+    frame = OPP_TEXT_BUF + 0x80                   # +0 the values, +OPP_TEXT_BUF the label's text (80h)
+    a.raw("81 EC " + _le(frame), "sub         esp,%s" % _imm(frame))
     a.raw("8B D4", "mov         edx,esp")
     a.call("opp_text")
     a.raw("8B C4", "mov         eax,esp")
     a.raw("50", "push        eax")
     a.raw("68 " + _le(TXT_CHAMP_OPP_VALUES), "push        %s" % _imm(TXT_CHAMP_OPP_VALUES))
-    a.raw("8D 44 24 48", "lea         eax,[esp+48h]")
+    a.raw("8D 44 24 %02X" % (OPP_TEXT_BUF + 8), "lea         eax,[esp+%s]" % _imm(OPP_TEXT_BUF + 8))
     a.raw("50", "push        eax")
     a.call("tune_printf")
     a.raw("83 C4 0C", "add         esp,0Ch")
     a.raw("68 " + _le(CHAMP_Y_OPP_VALUES), "push        %s" % _imm(CHAMP_Y_OPP_VALUES))
-    a.raw("8D 44 24 44", "lea         eax,[esp+44h]")
+    a.raw("8D 44 24 %02X" % (OPP_TEXT_BUF + 4), "lea         eax,[esp+%s]" % _imm(OPP_TEXT_BUF + 4))
     a.raw("50", "push        eax")
     a.raw("8B CE", "mov         ecx,esi")
     a.call(ADD_LABEL)
-    a.raw("81 C4 C0 00 00 00", "add         esp,0C0h")
+    a.raw("81 C4 " + _le(frame), "add         esp,%s" % _imm(frame))
     a.label("champ_build_done")
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")

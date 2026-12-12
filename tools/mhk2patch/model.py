@@ -255,6 +255,18 @@ def opp_tempo(char_tempo, char, row_tempo, class_tempo):
     return class_tempo if char_tempo[char] == OPP_STANDARD else char_tempo[char]
 
 
+def opp_chars_summary(char_tempo, char_smart, human_chars, class_tempo):
+    """The line of "Gegner" with "Pro Figur" (opp_chars_sum, user 2026-12-12): over the characters
+    no human player drives, ((lowest, highest) "Tempo", "Standard" as the class's own `class_tempo`,
+    or None if each of them is on "Standard"; how many of them drive improved)."""
+    opp = [c for c in range(CHARS) if c not in human_chars]
+    smart = sum(1 for c in opp if char_smart[c])
+    if all(char_tempo[c] == OPP_STANDARD for c in opp):
+        return None, smart
+    tempos = [class_tempo if char_tempo[c] == OPP_STANDARD else char_tempo[c] for c in opp]
+    return (min(tempos), max(tempos)), smart
+
+
 def tempo_step(value, d):
     """One press of left (d = -1) or right (+1) on a "Tempo" row (tempo_add): the next value of
     TEMPO_STEPS below or above `value`, or the first / last one when there is none."""
