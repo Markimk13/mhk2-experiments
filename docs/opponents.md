@@ -27,7 +27,7 @@ the championship page is the game's own page, and the values are at their defaul
 
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
-| *Pace* | *default* (*Standard*), −50 % to 150 %: steps of 10 % below 0 % and above 100 %, of 25 % between | *default* | How fast the computer karts drive |
+| *Pace* | *default* (*Standard*), −50 % to 150 % in steps of 10 % | *default* | How fast the computer karts drive |
 | *Computer karts* | 6 to 49 (two players: 5 to 48) | 6 | How many computer karts race with you |
 | *Improved opponents* | 0 to 6 | 0 | How many of the six computer karts use the better driver |
 | *Starting position* | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) | *by rank* | Where you start in the races of a championship |

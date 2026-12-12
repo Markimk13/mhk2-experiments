@@ -48,7 +48,7 @@ TUNE_ROWS = (
     (25, 200, 25, 100),         # Lenkung: largest steering angle
     (0, 800, 25, 100),          # Anpressdruck: downforce
     (25, 300, 25, 100),         # Schwerkraft: gravity of the physics world, for every kart and object
-    (-125, 150, 25, -125),      # Gegner "Tempo": the computer karts' throttle, above 100 their pull (see AI_CATCHUP);
+    (-125, 150, 10, -125),      # Gegner "Tempo": the computer karts' throttle, above 100 their pull (see AI_CATCHUP);
 )                               # the lowest step is "Standard" (OPP_STANDARD), the class's own pace; steps: TEMPO_STEPS
 KART_ROWS = 7                   # the first seven values are on the page "Kart"
 PRESET_VALUES = 8               # the values of the tuning class, which a preset (built-in or own slot) holds: "Kart" and "Welt"
@@ -103,7 +103,7 @@ assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDAR
 # left / right go to the next of these values (tempo_add, model.tempo_step), so a value of an older
 # save between or outside them (up to 1.14-pre9: -100 to 200 in steps of 25) joins them at the
 # next press. The row's step (25) is not used.
-TEMPO_STEPS = (OPP_STANDARD, -50, -40, -30, -20, -10, 0, 25, 50, 75, 100, 110, 120, 130, 140, 150)
+TEMPO_STEPS = (OPP_STANDARD,) + tuple(range(-50, 151, 10))     # 10 % steps (user 2026-12-12)
 TEMPO_MAX = TEMPO_STEPS[-1]     # the achievement "Tempo 150 %" (id tempo200, its name up to 1.14-pre9)
 assert TEMPO_STEPS == tuple(sorted(TEMPO_STEPS)) and TEMPO_MAX == TUNE_ROWS[ROW_OPP - 1][1]
 # Computer karts: the game holds them back (throttle cap per class, rubber band, random strength

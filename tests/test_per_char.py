@@ -62,7 +62,7 @@ class OppTempo(unittest.TestCase):
 
 
 class TempoSteps(unittest.TestCase):
-    """The steps of "Tempo" (1.14, user 2026-12-12): Standard, -50..0 by 10, 0..100 by 25, 100..150 by 10."""
+    """The steps of "Tempo" (1.14, user 2026-12-12): Standard, then -50..150 by 10."""
     def test_walk_up_and_down(self):
         from mhk2patch.consts import TEMPO_STEPS, TUNE_ROWS, ROW_OPP
         v, seen = OPP_STANDARD, [OPP_STANDARD]
@@ -86,6 +86,9 @@ class TempoSteps(unittest.TestCase):
         self.assertEqual(model.tempo_step(-75, -1), OPP_STANDARD)
         self.assertEqual(model.tempo_step(-25, 1), -20)
         self.assertEqual(model.tempo_step(125, -1), 120)
+        self.assertEqual(model.tempo_step(25, 1), 30)          # the 25 % steps up to 1.14-pre12
+        self.assertEqual(model.tempo_step(75, -1), 70)
+        self.assertEqual(model.tempo_step(0, 1), 10)
 
 
 if __name__ == "__main__":

@@ -57,7 +57,7 @@ TUNE_LIMITS = ((50, 400, 5), (25, 1000, 25), (25, 400, 25), (25, 400, 25), (25, 
                (25, 300, 25))
 PAGE_TUNING, PAGE_KART, PAGE_OPP = 0x1D, 0x1F, 0x21     # 1.13: the page 'Welt' (20h) is part of the edit page 1Fh
 OPP_STD = -125                                            # "Tempo" at "Standard": its lowest step and its default (patch 1.10)
-OPP_LIMITS, OPP_DEFAULT = (OPP_STD, P.TEMPO_MAX, 25), OPP_STD     # "Gegner": "Tempo", the ninth value; for every class since 1.10; steps P.TEMPO_STEPS (1.14)
+OPP_LIMITS, OPP_DEFAULT = (OPP_STD, P.TEMPO_MAX, 10), OPP_STD     # "Gegner": "Tempo", the ninth value; for every class since 1.10; steps P.TEMPO_STEPS (1.14)
 TUNE_DEFAULT9 = TUNE_DEFAULT + (OPP_DEFAULT,)
 OPP_INFO = ("Wie schnell fahren die Computer-Karts?"
             "<br>Standard: bis 150 cc 0 %, 200 cc 50 %, ab 250 cc 100 %"
@@ -1823,10 +1823,10 @@ def scenario_gegner():
         press(g, "right", 3)
         check("right: -50 %", (opp(g), items(g)[3][2]), (-50, "Tempo: -50 %"))
         seen = [opp(g)]
-        for _ in range(14):
+        for _ in range(len(P.TEMPO_STEPS) - 2):
             press(g, "right", 3)
             seen.append(opp(g))
-        check("14 more to the right: by 10 to 0 %, by 25 to 100 %, by 10 to 150 % (1.14)", (seen, items(g)[3][2]),
+        check("%d more to the right: by 10 to 150 %% (1.14)" % (len(P.TEMPO_STEPS) - 2), (seen, items(g)[3][2]),
               (list(P.TEMPO_STEPS[1:]), "Tempo: 150 %"))
         press(g, "right", 3)
         check("stops at 150 %", opp(g), 150)
