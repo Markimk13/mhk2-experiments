@@ -44,6 +44,9 @@ versions stay.
   with 2, the first two computer characters and their copies drive improved. With two players it
   counts the computer karts, no longer kart numbers 1 and 2.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+- **Race recorder:** after a recording, the window lists the saved files in a box of 8 rows that
+  scrolls. Before, a long game with many races made the list longer than the window, and the
+  last files were cut off.
 
 ### For developers
 

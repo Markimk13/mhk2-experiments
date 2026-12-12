@@ -121,20 +121,31 @@ class Window:
         self.clock.grid(row=row, column=0, columnspan=2, pady=(10, 0))
         self.status = ttk.Label(frame, text=T["ready"], wraplength=300, justify="center")
         self.status.grid(row=row + 1, column=0, columnspan=2)
+        # the files of the last game, one per line: a list with a scrollbar, since a long game
+        # leaves one .csv per race; shown only after a save
+        self.files = ttk.Frame(frame)
+        self.files.grid(row=row + 2, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+        self.files.columnconfigure(0, weight=1)
+        self.file_list = tk.Listbox(self.files, width=1, height=1, activestyle="none", borderwidth=1,
+                                    highlightthickness=0, font=("Segoe UI", 9))
+        self.file_list.grid(row=0, column=0, sticky="ew")
+        self.file_scroll = ttk.Scrollbar(self.files, orient="vertical", command=self.file_list.yview)
+        self.file_list.configure(yscrollcommand=self.file_scroll.set)
+        self.files.grid_remove()
         self.button = ttk.Button(frame, text=T["start"], command=self.toggle, width=14)
-        self.button.grid(row=row + 2, column=0, columnspan=2, pady=(10, 4))
+        self.button.grid(row=row + 3, column=0, columnspan=2, pady=(10, 4))
         link = ttk.Label(frame, text=T["folder"], foreground="#0563c1", cursor="hand2", font=("Segoe UI", 9, "underline"))
-        link.grid(row=row + 3, column=0, columnspan=2)
+        link.grid(row=row + 4, column=0, columnspan=2)
         link.bind("<Button-1>", lambda e: self.open_folder())
         self.hint = ttk.Label(frame, text="" if self.ffmpeg else T["no_ffmpeg"], foreground="#a33", justify="center")
-        self.hint.grid(row=row + 4, column=0, columnspan=2, pady=(6, 0))
+        self.hint.grid(row=row + 5, column=0, columnspan=2, pady=(6, 0))
         self.update_widgets()
         # wide enough for the whole title: Windows draws it in Segoe UI 9, with the icon and three
         # buttons (about 170 px) beside it
         root.update_idletasks()
-        width = max(root.winfo_reqwidth(), tkfont.Font(family="Segoe UI", size=9).measure(T["title"]) + 170)
-        root.minsize(width, 0)
-        root.geometry("%dx%d" % (width, root.winfo_reqheight()))
+        self.width = max(root.winfo_reqwidth(), tkfont.Font(family="Segoe UI", size=9).measure(T["title"]) + 170)
+        root.minsize(self.width, 0)
+        self.fit()
         frame.columnconfigure(0, weight=1)
         frame.columnconfigure(1, weight=1)
         root.columnconfigure(0, weight=1)
@@ -189,6 +200,7 @@ class Window:
                               data_dir=os.path.join(OUT, R.DATA_SUB))
         self.button.configure(text=T["stop"])
         self.clock.configure(text="00:00")
+        self.show_files([])
         self.last = None
         self.update_widgets()
         self.rec.start()
@@ -205,8 +217,8 @@ class Window:
             if kind in ("waiting", "recording", "saving"):
                 self.status.configure(text=T[kind])
             elif kind == "saved":
-                self.status.configure(text=T["saved"] + ("\n" + "\n".join(os.path.basename(f) for f in text.split("\n"))
-                                                         if text else ""))
+                self.status.configure(text=T["saved"])
+                self.show_files([os.path.basename(f) for f in text.split("\n")] if text else [])
             elif kind == "error":
                 self.status.configure(text=text)
             elif kind == "idle":
@@ -224,6 +236,29 @@ class Window:
             self.clock.configure(text="%02d:%02d" % divmod(int(t), 60) if t < 3600 else
                                  "%d:%02d:%02d" % (t // 3600, t % 3600 // 60, t % 60))
         self.root.after(250, self.tick)
+
+    FILE_ROWS = 8                    # the list's height; more files scroll
+
+    def show_files(self, names):
+        """The saved files in the list below the status (none: hidden), the window fitted to it."""
+        self.file_list.delete(0, "end")
+        for n in names:
+            self.file_list.insert("end", n)
+        if names:
+            self.file_list.configure(height=min(len(names), self.FILE_ROWS))
+            if len(names) > self.FILE_ROWS:
+                self.file_scroll.grid(row=0, column=1, sticky="ns")
+            else:
+                self.file_scroll.grid_remove()
+            self.files.grid()
+        else:
+            self.files.grid_remove()
+        self.fit()
+
+    def fit(self):
+        """The window as high as its content (it is not resizable, so it does not grow by itself)."""
+        self.root.update_idletasks()
+        self.root.geometry("%dx%d" % (self.width, self.root.winfo_reqheight()))
 
     def open_folder(self):
         os.makedirs(OUT, exist_ok=True)
