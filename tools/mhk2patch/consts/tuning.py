@@ -48,7 +48,7 @@ TUNE_ROWS = (
     (25, 200, 25, 100),         # Lenkung: largest steering angle
     (0, 800, 25, 100),          # Anpressdruck: downforce
     (25, 300, 25, 100),         # Schwerkraft: gravity of the physics world, for every kart and object
-    (-125, 150, 10, -125),      # Gegner "Tempo": the computer karts' throttle, above 100 their pull (see AI_CATCHUP);
+    (-125, 200, 10, -125),      # Gegner "Tempo": the computer karts' throttle, above 100 their pull (see AI_CATCHUP);
 )                               # the lowest step is "Standard" (OPP_STANDARD), the class's own pace; steps: TEMPO_STEPS
 KART_ROWS = 7                   # the first seven values are on the page "Kart"
 PRESET_VALUES = 8               # the values of the tuning class, which a preset (built-in or own slot) holds: "Kart" and "Welt"
@@ -61,12 +61,13 @@ ROW_GRAVITY, ROW_OPP = 8, 9     # rows of the pages "Welt" and "Gegner"
 # table. Neither is a value of a preset, and "Am Limit" counts neither.
 ROW_NEW = 10
 NEW_ROW = (0, 6, 1, 0)          # (minimum, maximum, step, default)
-# The third row (issue #16): the karts of a race with computer karts, 7 (the game's) to 50
-# (KARTS_STOCK, KARTS_MAX in consts/menu.py). Kart numbers 7 and up are copies of the computer
+# The third row (issue #16): the karts of a race with computer karts, 2 to 50 (KARTS_MIN,
+# KARTS_MAX in consts/menu.py; 7 is the game's, KARTS_STOCK; below 7 since 1.14-pre16, user
+# 2026-12-12: "also allow only 1-5 opponents"). Two players race with at least KARTS_MIN_2P. Kart numbers 7 and up are copies of the computer
 # karts ("Hank 2"). Its dword follows the second row's. The page's order is OPP_ITEM_ROWS
 # (tune_item_row and sub_build map item n to it with opp_item_map; rows 9..13 exist only there).
 ROW_KARTS = 11
-KARTS_ROW = (7, 50, 1, 7)
+KARTS_ROW = (2, 50, 1, 7)
 # The fourth row (issue #16, user 2026-12-06): "Startplatz", where the human players start in a
 # championship: 0 by the standings (the game's), 1 at the back of every race. Its dword follows
 # the third row's; the page shows it last (rows 10 and 11 swap, 12 stays).
@@ -103,8 +104,8 @@ assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDAR
 # left / right go to the next of these values (tempo_add, model.tempo_step), so a value of an older
 # save between or outside them (up to 1.14-pre9: -100 to 200 in steps of 25) joins them at the
 # next press. The row's step (25) is not used.
-TEMPO_STEPS = (OPP_STANDARD,) + tuple(range(-50, 151, 10))     # 10 % steps (user 2026-12-12)
-TEMPO_MAX = TEMPO_STEPS[-1]     # the achievement "Tempo 150 %" (id tempo200, its name up to 1.14-pre9)
+TEMPO_STEPS = (OPP_STANDARD,) + tuple(range(-50, 201, 10))     # 10 % steps (user 2026-12-12), up to 200 % again
+TEMPO_MAX = TEMPO_STEPS[-1]     # the achievement "Tempo 200 %" (id tempo200; "Tempo 150 %" in 1.14-pre10..pre15)
 assert TEMPO_STEPS == tuple(sorted(TEMPO_STEPS)) and TEMPO_MAX == TUNE_ROWS[ROW_OPP - 1][1]
 # Computer karts: the game holds them back (throttle cap per class, rubber band, random strength
 # per kart; see .claude/notes/mhk2-computer-kart-ai.md); 200 cc, 250 cc and the tuning class use

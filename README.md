@@ -153,7 +153,7 @@ extreme but still race well. → [Tuning class](docs/tuning-class.md)
 
 **Opponents.** *Select Championship → Opponents* sets the computer karts of every class.
 *Pace* (*Tempo*) sets how fast they drive. *Computer karts* (*Computer-Karts*) sets how many
-race, from 6 to 49. *Improved opponents* (*Verbesserte Gegner*) sets how many drive a racing line that a
+race, from 1 to 49. *Improved opponents* (*Verbesserte Gegner*) sets how many drive a racing line that a
 player drove. → [Opponents](docs/opponents.md)
 
 ![page Opponents](screenshots/13-opponents.png)

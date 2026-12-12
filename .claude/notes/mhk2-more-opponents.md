@@ -112,6 +112,14 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
   setup 0x40977A / 0x40979D / 0x409815, the takeover at the finish 0x406C9F..0x406D3C).
 - The players' input object ([0x5E8528], 0xF0 bytes) has a byte per kart at +48h and strings
   from +4Ch: 0x431F89 wrote it for every kart (`kart_flag`: only for numbers 0..6).
+- **Fewer than 7 karts** (1.14-pre16, user 2026-12-12: "also allow only 1-5 opponents"): the
+  row goes down to KARTS_MIN = 2 (one computer kart; KARTS_MIN_2P = 3 in mode 3, `kart_min`, used
+  by `kart_setting` and by `tempo_add` for the menu step). Kart numbers below N keep their slots.
+  The championship race end read the times of karts 0..6 (0x40757E, `mov ecx,7`, fn 0x4378D0 on
+  the car list without a bound): `kart_ends` gives min(km_n, 7). `kart_champ` fills km_order
+  places N..6 with karts N..6, so gp+1FCh holds no stale kart of an earlier championship.
+  `kart_item` scales the place for every n > 1 (n = 7 unchanged), so the last of 2 draws as the
+  seventh. Raced 2026-12-12 (`runs/karts/few2`, `few3p`): see the result there.
 - **The championship grid** (fn 0x4061E0, 0x40650D, `kart_grid`): place p gets the kart
   `km_order[p]` in modes 1 / 3 (place 7 used to read the strength array and the game closed
   without a word, found with `kart_veh`, below). Race 1 (gp+48h = 0): `kart_char` calls

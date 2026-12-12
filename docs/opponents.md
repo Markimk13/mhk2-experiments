@@ -3,7 +3,7 @@
 # Opponents: the computer karts
 
 The page *Opponents* (*Gegner*) sets the computer karts of your championships. *Pace* (*Tempo*) sets how
-fast they drive. *Computer karts* (*Computer-Karts*) sets how many race with you, up to 49.
+fast they drive. *Computer karts* (*Computer-Karts*) sets how many race with you, from 1 to 49.
 *Improved opponents* (*Verbesserte Gegner*) gives them a racing line that a player drove.
 *Starting position* (*Startplatz*) lets you start every race from the last place. The values
 hold in every class.
@@ -27,8 +27,8 @@ the championship page is the game's own page, and the values are at their defaul
 
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
-| *Pace* | *default* (*Standard*), −50 % to 150 % in steps of 10 % | *default* | How fast the computer karts drive |
-| *Computer karts* | 6 to 49 (two players: 5 to 48) | 6 | How many computer karts race with you |
+| *Pace* | *default* (*Standard*), −50 % to 200 % in steps of 10 % | *default* | How fast the computer karts drive |
+| *Computer karts* | 1 to 49 (two players: 1 to 48) | 6 | How many computer karts race with you |
 | *Improved opponents* | 0 to 6 | 0 | How many of the six computer karts use the better driver |
 | *Starting position* | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) | *by rank* | Where you start in the races of a championship |
 
@@ -49,6 +49,7 @@ of this handicap stays:
 | 50 % | Have half of the handicap |
 | 100 % | Have no handicap. They drive with full throttle, like you. |
 | 150 % | Have full throttle, 1.5 times your engine power and a 7.5 % higher top speed |
+| 200 % | Have full throttle, two times your engine power and a 15 % higher top speed |
 
 The value *default* is different in each class:
 
@@ -63,8 +64,8 @@ Above 100 %, the computer karts are faster out of corners and on straights. Your
 
 ### Computer karts
 
-The game races with six computer karts, one of each character. With more, copies of these six
-karts join the race. They have the names *Hank 2*, *Snowman 2* (*Schneemann 2*), *Hank 3* and
+The game races with six computer karts, one of each character. With fewer, only the first of
+these six race. With more, copies of these six karts join the race. They have the names *Hank 2*, *Snowman 2* (*Schneemann 2*), *Hank 3* and
 so on. A copy drives like its original: the same character, strength and kart colour. With two
 players, the game has five computer karts, and the copies repeat these five.
 
@@ -151,8 +152,8 @@ karts, 197 FPS with 37 karts and 179 FPS with 49 karts. A race with 50 karts loa
 seconds. The game's physics holds at most 50 karts. So the limit is 49 computer karts and you.
 
 **Pace.** Below 0 %, the karts get less throttle: half at −50 %. Above 100 %, they get more
-pull, 1.5 times at 150 %, on top of the pull of the class and of power-ups. Up to version 1.13
-*Pace* went from −100 % to 200 %; at −100 % the karts had no throttle and crept at walking pace.
+pull, two times at 200 %, on top of the pull of the class and of power-ups. Up to version 1.13
+*Pace* went down to −100 %; there the karts had no throttle and crept at walking pace.
 Races with those versions on the first track (250 cc, mean speed of the six computer karts,
 units per second):
 

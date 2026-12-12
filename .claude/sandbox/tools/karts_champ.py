@@ -183,9 +183,13 @@ def standings_check(g, km, stem):
     gp_pts = list(struct.unpack("<7i", g.read(gp + 0x1E0, 28)))
     gp_tot = list(struct.unpack("<7f", g.read(gp + 0x1C4, 28)))
     gp_ord = list(struct.unpack("<7i", g.read(gp + 0x1FC, 28)))
-    check(gp_pts == got_pts[:7], "%s: GameParameters+1E0h %s, expected %s" % (stem, gp_pts, got_pts[:7]))
-    check(gp_tot == got_tot[:7], "%s: GameParameters+1C4h %s" % (stem, gp_tot))
-    check(gp_ord == order[:7], "%s: GameParameters+1FCh %s, expected %s" % (stem, gp_ord, order[:7]))
+    # fewer than 7 karts (1.14-pre16): slots n..6 have no points and no time, places n..6 karts n..6
+    pad = max(0, 7 - len(got_pts))
+    exp_pts, exp_tot = got_pts[:7] + [0] * pad, got_tot[:7] + [0.0] * pad
+    exp_ord = order[:7] + list(range(len(order), 7))
+    check(gp_pts == exp_pts, "%s: GameParameters+1E0h %s, expected %s" % (stem, gp_pts, exp_pts))
+    check(gp_tot == exp_tot, "%s: GameParameters+1C4h %s" % (stem, gp_tot))
+    check(gp_ord == exp_ord, "%s: GameParameters+1FCh %s, expected %s" % (stem, gp_ord, exp_ord))
     print("  points %s" % got_pts, flush=True)
     print("  order  %s" % order, flush=True)
     state["pts"], state["tot"], state["order"] = got_pts, got_tot, order

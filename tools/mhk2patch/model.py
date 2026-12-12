@@ -273,8 +273,8 @@ def kart_group(kart, humans):
 def item_place(place, karts=KARTS_STOCK):
     """The place an item box draws with (kart_item, 0x437C61): the game's chance of the first
     item set is 7 * place + 29 %, made for places 0..6; with more karts the place is scaled to
-    0..6, rounded."""
-    if karts <= KARTS_STOCK:
+    0..6, rounded; with fewer karts too (1.14-pre16), so the last of 3 draws as the seventh."""
+    if karts <= 1:
         return place
     return (place * 6 + (karts - 1) // 2) // (karts - 1)
 

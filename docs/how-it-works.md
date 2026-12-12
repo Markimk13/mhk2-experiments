@@ -123,7 +123,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   puts the button, the tenth item, between the tracks and *Starte Meisterschaft* for ↑ and ↓.
 - **More karts** (1.14). The race setup (fn 0x408540) makes 7 cars when a race has computer
   karts (`mov esi, 7` at 0x409443). The hook `kart_count` takes the value of *Computer-Karts*
-  plus 1 instead, clamped to 7..50. The car list and the ranking of the race object are already
+  plus 1 instead, clamped to 2..50 (3..50 with two players). The car list and the ranking of the race object are already
   vectors. A kart number k ≥ 7 drives as slot h + (k − h) mod (7 − h), with h human players: it
   takes that slot's character (0x409833), strength (0x43A488, 0x43A5A6) and kart sheet
   (0x42FF65). The car keeps its own kart number at car + 304h.
@@ -481,7 +481,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   achievements are page 25h: 8 rows at full size that scroll (the menu's » « fit only unscaled text), *Zurück*, the explanation and the progress.
   The texts are 600..632 (names), 640..672 (explanations) and 680..698.
 - **Hidden achievements (1.13).** `ach_hidden` says whether an achievement of `ACH_TUNING`
-  (*Tuning-Meister*, *500 km/h*, *Tempo 150 %* (until 1.13 *Tempo 200 %*), *Formel 1*, *Alle Vorlagen*) is hidden: not
+  (*Tuning-Meister*, *500 km/h*, *Tempo 200 %*, *Formel 1*, *Alle Vorlagen*) is hidden: not
   earned, and `unlock_level` below 5. The page then shows text 727 (*?*) as its name and 728 as
   its explanation, without progress. The unlock message of the tuning class (589) names them.
 - **Trophy page labels (1.13).** The game puts its unlock message at y 400, where the labels of

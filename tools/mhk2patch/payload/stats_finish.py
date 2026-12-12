@@ -140,7 +140,7 @@ def emit_finish(a):
     a.raw("85 C0", "test        eax,eax")
     a.jcc_near("jne", "st_finish_done")
     st_inc(a, "wins")
-    a.call("opp_all200")                                  # every computer kart at Tempo TEMPO_MAX (150 %)
+    a.call("opp_all200")                                  # every computer kart at Tempo TEMPO_MAX (200 %)
     a.jcc_short("jne", "st_finish_flags")
     st_unlock_id(a, "tempo200")
     a.label("st_finish_flags")

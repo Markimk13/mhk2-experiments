@@ -69,16 +69,20 @@ def emit_more_karts(a, crash_log=False):
     """The routines of the sites in more_karts_sites (sites.py). `crash_log`: test builds
     (--crash-log) install a logger of system exceptions at the first race start."""
     # The row "Karts" of a save: eax = GameParameters -> ecx = the karts, 7 without the marker,
-    # within 7..50. Keeps the other registers.
+    # within kart_min..50. Keeps the other registers.
     a.label("kart_setting")
     a.raw("B9 " + _le(KARTS_STOCK), "mov         ecx,%s" % _imm(KARTS_STOCK))
     a.raw("81 B8 %s %s" % (_le(KARTS_MARK), _le(KARTS_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (KARTS_MARK, _imm(KARTS_MAGIC)))
     a.jcc_short("jne", "kart_setting_done")
-    a.raw("8B 88 " + _le(KARTS_VALUE), "mov         ecx,dword ptr [eax+%08Xh]" % KARTS_VALUE)
-    a.raw("83 F9 %02X" % KARTS_STOCK, "cmp         ecx,%s" % _imm(KARTS_STOCK))
-    a.jcc_short("jge", "kart_setting_low")
-    a.raw("B9 " + _le(KARTS_STOCK), "mov         ecx,%s" % _imm(KARTS_STOCK))
+    a.raw("52", "push        edx")
+    a.raw("8B 90 " + _le(KARTS_VALUE), "mov         edx,dword ptr [eax+%08Xh]" % KARTS_VALUE)
+    a.call("kart_min")
+    a.raw("3B D1", "cmp         edx,ecx")
+    a.jcc_short("jl", "kart_setting_min")
+    a.raw("8B CA", "mov         ecx,edx")
+    a.label("kart_setting_min")
+    a.raw("5A", "pop         edx")
     a.label("kart_setting_low")
     a.raw("83 F9 %02X" % KARTS_MAX, "cmp         ecx,%s" % _imm(KARTS_MAX))
     a.jcc_short("jle", "kart_setting_done")
@@ -110,16 +114,42 @@ def emit_more_karts(a, crash_log=False):
     a.label("kart_shown_done")
     a.raw("C3", "ret")
 
+    # kart_min: eax = GameParameters -> ecx = the fewest karts of a race with computer karts, one
+    # computer kart: KARTS_MIN_2P in a split-screen championship (mode 3), else KARTS_MIN.
+    # Keeps the other registers.
+    a.label("kart_min")
+    a.raw("B9 " + _le(KARTS_MIN), "mov         ecx,%s" % _imm(KARTS_MIN))
+    a.raw("83 78 1C 03", "cmp         dword ptr [eax+1Ch],3")
+    a.jcc_short("jne", "kart_min_done")
+    a.raw("B9 " + _le(KARTS_MIN_2P), "mov         ecx,%s" % _imm(KARTS_MIN_2P))
+    a.label("kart_min_done")
+    a.raw("C3", "ret")
+
+    # kart_ends: the race end of a championship (0x40757E, in place of mov ecx,7) notes the times
+    # of karts 0..6, which a race of fewer karts does not have: ecx = min(km_n, 7). Keeps the
+    # other registers.
+    a.label("kart_ends")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    t_mov(a, "ecx", "km_n")
+    a.raw("5D", "pop         ebp")
+    a.raw("83 F9 07", "cmp         ecx,7")
+    a.jcc_short("jle", "kart_ends_done")
+    a.raw("B9 07 00 00 00", "mov         ecx,7")
+    a.label("kart_ends_done")
+    a.raw("C3", "ret")
+
     # kart_item: a kart takes an item box (0x437C61, ebx = the race, eax = its place array, edi =
     # 4 * kart): esi = 7 * place + 29 is the chance in % of the first item set, so a place
-    # behind the seventh always drew that set. With more karts the place is scaled to 0..6 first
-    # (round(place * 6 / (n - 1)), n from the race's car list). Clobbers eax, ecx, edx.
+    # behind the seventh always drew that set. With more or fewer karts the place is scaled to
+    # 0..6 first (round(place * 6 / (n - 1)), n from the race's car list; n = 7 keeps it).
+    # Clobbers eax, ecx, edx.
     a.label("kart_item")
     a.raw("8B 34 38", "mov         esi,dword ptr [eax+edi]")
     a.raw("8B 4B 10", "mov         ecx,dword ptr [ebx+10h]")
     a.raw("2B 4B 0C", "sub         ecx,dword ptr [ebx+0Ch]")
     a.raw("C1 F9 02", "sar         ecx,2")
-    a.raw("83 F9 07", "cmp         ecx,7")
+    a.raw("83 F9 01", "cmp         ecx,1")
     a.jcc_short("jle", "kart_item_done")
     a.raw("49", "dec         ecx")
     a.raw("6B C6 06", "imul        eax,esi,6")
@@ -661,6 +691,12 @@ def emit_standings(a):
     a.raw("40", "inc         eax")
     t_mem(a, "3B", 0, "km_n", "cmp         eax,dword ptr %s")
     a.jcc_short("jb", "kart_champ_order")
+    a.label("kart_champ_rest")                            # fewer than 7 karts: places km_n..6 get
+    a.raw("83 F8 07", "cmp         eax,7")                # karts km_n..6, no human, no points
+    a.jcc_short("jae", "kart_champ_done")
+    km_op(a, "89", 0, "km_order", "mov         dword ptr %s,eax", "eax")
+    a.raw("40", "inc         eax")
+    a.jmp_short("kart_champ_rest")
     a.label("kart_champ_done")
     a.raw("61", "popad")
     a.raw("C3", "ret")

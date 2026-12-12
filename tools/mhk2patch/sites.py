@@ -258,6 +258,7 @@ def more_karts_sites(L, P, rel):
     call(0x00450492, "E8 40 1F 11 00", "kart_seek", "archive read: no fseek when the file is already there")
     call(0x004504A3, "E8 1E 23 11 00", "kart_fread", "archive read: note where the read left the file")
     call(0x00437C61, "8B 34 38 03 C7 6B F6 07", "kart_item", "item box: the place scaled to 0..6 for the item sets")
+    call(0x0040757E, "B9 07 00 00 00", "kart_ends", "championship race end: the times of at most km_n karts")
     # the physics world's table of active objects holds the karts and the moving props (boxes,
     # the Glibberball): its size is RwPhysics::Init's vehicle count, 50 in the game. With 50 karts
     # nothing else could join, so room for KARTS_MAX karts and the game's 43 more.

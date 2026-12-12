@@ -1828,12 +1828,12 @@ def scenario_gegner():
         for _ in range(len(P.TEMPO_STEPS) - 2):
             press(g, "right", 3)
             seen.append(opp(g))
-        check("%d more to the right: by 10 to 150 %% (1.14)" % (len(P.TEMPO_STEPS) - 2), (seen, items(g)[3][2]),
-              (list(P.TEMPO_STEPS[1:]), "Tempo: 150 %"))
+        check("%d more to the right: by 10 to 200 %% (1.14)" % (len(P.TEMPO_STEPS) - 2), (seen, items(g)[3][2]),
+              (list(P.TEMPO_STEPS[1:]), "Tempo: 200 %"))
         press(g, "right", 3)
-        check("stops at 150 %", opp(g), 150)
+        check("stops at 200 %", opp(g), 200)
         press(g, "left", 3)
-        check("left: 140 %", opp(g), 140)
+        check("left: 190 %", opp(g), 190)
         press(g, "right", 3)
         press(g, "right", 4)
         check("'Verbesserte Gegner' right: 1, the row shows it", (improved(g), items(g)[4][2]), (1, "Verbesserte Gegner: 1"))
@@ -1910,10 +1910,10 @@ def scenario_gegner():
         check("'Pro Figur' left: off; the values of 'Figuren' stay",
               (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHAR_TEMPO_VALUES), gp_i32(g, P.CHAR_SMART_VALUES + 8)), (0, -40, 1))
         check("... 'Tempo' and 'Verbesserte Gegner' are back", [(t, x) for t, _, x in items(g)[3:5]],
-              [(3, "Tempo: 150 %"), (3, "Verbesserte Gegner: 6")])
+              [(3, "Tempo: 200 %"), (3, "Verbesserte Gegner: 6")])
         press(g, "select", 0)
         check("'select' on a row changes nothing", (opp(g), improved(g), karts(g), startpos(g), g.menu_state()),
-              (150, 6, 50, 1, PAGE_OPP))
+              (200, 6, 50, 1, PAGE_OPP))
         press(g, "select", 6)
         check("'Zurück' -> the championship page, on the button, which shows the values",
               (g.menu_state(), sel(g), items(g)[-1][2]), (PAGE_CHAMP, CHAMP_ITEM_OPP, opp_line(150, 6, 50)))

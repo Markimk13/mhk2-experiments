@@ -161,9 +161,10 @@ TXT_GROUP = "<color 255 170 0 255>%s</color>"     # "Kart:" / "Welt:" / "Gegner:
 # GameMK2, see .claude/notes/mhk2-more-opponents.md). A kart number of 7 and up drives as a copy
 # of a slot of the game: kart_slot() in model.py.
 KARTS_STOCK = 7
+KARTS_MIN, KARTS_MIN_2P = 2, 3       # one computer kart with one or two players (kart_min)
 KARTS_MAX = 50                      # the physics world's pool of 50 vehicles (RwPhysics::Init, 0x468EA0);
                                     # user, 2026-12-06: 50 is enough, no bigger pool
-assert KARTS_ROW[:2] == (KARTS_STOCK, KARTS_MAX) and KARTS_ROW[3] == KARTS_STOCK
+assert KARTS_ROW[:2] == (KARTS_MIN, KARTS_MAX) and KARTS_ROW[3] == KARTS_STOCK
 # GameMK2's planners [7] at +E8h move to the planner array of KARTS_MAX. The array and the fields
 # below live in a writable section of their own behind the code (KART_SECTION); the code reaches
 # them by their labels (km_...). Per-kart arrays are indexed by the kart number (car+304h), the

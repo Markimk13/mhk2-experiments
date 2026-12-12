@@ -320,17 +320,33 @@ def emit_rows_refresh(a):
 
     # The new value of a row: eax = step * (+1 or -1), edx = the value's address, edi = row,
     # ebp = tune_T. Returns eax = value + eax, or on a "Tempo" row (ROW_OPP, the seven of
-    # "Figuren") the next value of TEMPO_STEPS in eax's direction (model.tempo_step). Keeps the
-    # other registers.
+    # "Figuren") the next value of TEMPO_STEPS in eax's direction (model.tempo_step); on "Karts"
+    # (ROW_KARTS) at least kart_min, so two players keep a computer kart. Keeps the other
+    # registers.
     a.label("tempo_add")
     a.raw("83 FF %02X" % ROW_OPP, "cmp         edi,%s" % _imm(ROW_OPP))
     a.jcc_short("je", "tempo_add_steps")
+    a.raw("83 FF %02X" % ROW_KARTS, "cmp         edi,%s" % _imm(ROW_KARTS))
+    a.jcc_short("je", "tempo_add_karts")
     a.raw("57", "push        edi")
     a.raw("83 EF %02X" % ROW_CHAR_TEMPO, "sub         edi,%s" % _imm(ROW_CHAR_TEMPO))
     a.raw("83 FF %02X" % CHARS, "cmp         edi,%s" % _imm(CHARS))
     a.raw("5F", "pop         edi")                                  # keeps the flags
     a.jcc_short("jb", "tempo_add_steps")
     a.raw("03 02", "add         eax,dword ptr [edx]")
+    a.raw("C3", "ret")
+    a.label("tempo_add_karts")
+    a.raw("03 02", "add         eax,dword ptr [edx]")
+    a.raw("51", "push        ecx")
+    a.raw("50", "push        eax")
+    t_mov(a, "eax", GP_POINTER)
+    a.call("kart_min")
+    a.raw("58", "pop         eax")
+    a.raw("3B C1", "cmp         eax,ecx")
+    a.jcc_short("jge", "tempo_add_karts_ok")
+    a.raw("8B C1", "mov         eax,ecx")
+    a.label("tempo_add_karts_ok")
+    a.raw("59", "pop         ecx")
     a.raw("C3", "ret")
     a.label("tempo_add_steps")
     a.raw("53", "push        ebx")

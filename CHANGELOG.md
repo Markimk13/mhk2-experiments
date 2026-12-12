@@ -8,10 +8,10 @@ versions stay.
 ### New
 
 - **Computer karts:** a new row *Computer-Karts* on the page *Gegner* sets how many computer
-  karts race with you: from 6 (as in the game) to 49, with two players from 5 to 48. Beyond the
+  karts race with you: from 1 to 49 (the game has 6), with two players from 1 to 48. Beyond the
   game's six, copies of the computer karts join in, with the names *Hank 2*, *Schneemann 2* and
-  so on. Item boxes give the back of a large field the same items as the last places of a race
-  with 7 karts. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+  so on. Item boxes give the back of a large or small field the same items as the last places of
+  a race with 7 karts. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
   → [Opponents](docs/opponents.md#computer-karts)
 - **Championship:** with more karts, the championship counts every kart. You start last in the
   first race, and from the second race on the grid follows the standings. The result pages show
@@ -44,10 +44,9 @@ versions stay.
   with 2, the first two computer characters and their copies drive improved. With two players it
   counts the computer karts, no longer kart numbers 1 and 2.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
-- **Computer karts:** *Tempo* goes from −50 % to 150 % now, in steps of 10 % (before: 25 %).
-  Lower and higher values made the karts crawl or race away.
-  A value of an older save outside these steps moves to the next one at the next press. The
-  achievement *Tempo 200 %* is now *Tempo 150 %*.
+- **Computer karts:** *Tempo* goes from −50 % to 200 % now, in steps of 10 % (before: −100 %
+  to 200 % in steps of 25 %). Lower values made the karts crawl.
+  A value of an older save outside these steps moves to the next one at the next press.
 - **Race recorder:** after a recording, the window lists the saved files in a box of 8 rows that
   scrolls. Before, a long game with many races made the list longer than the window, and the
   last files were cut off.

@@ -42,7 +42,8 @@ class KartsRow(unittest.TestCase):
         self.assertEqual(p.TUNE_Y_LIMIT["opp"], last_y + 51)
 
     def test_row_values(self):
-        self.assertEqual(p.KARTS_ROW, (KARTS_STOCK, KARTS_MAX, 1, KARTS_STOCK))
+        self.assertEqual(p.KARTS_ROW, (p.KARTS_MIN, KARTS_MAX, 1, KARTS_STOCK))
+        self.assertEqual((p.KARTS_MIN, p.KARTS_MIN_2P), (2, 3))   # one computer kart (1.14-pre16)
         self.assertEqual(p.KARTS_VALUE, p.TUNE_VALUES + 4 * (p.ROW_KARTS - 1))
         self.assertEqual(p.STARTPOS_ROW, (0, 1, 1, 0))      # off by default
         self.assertEqual(p.STARTPOS_VALUE, p.KARTS_VALUE + 4)
@@ -114,6 +115,8 @@ class ResultPages(unittest.TestCase):
         self.assertEqual(model.item_place(KARTS_MAX - 1, KARTS_MAX), 6)
         self.assertEqual(model.item_place(12, 13), 6)
         self.assertEqual(model.item_place(6, 13), 3)
+        self.assertEqual([model.item_place(p, 3) for p in range(3)], [0, 3, 6])   # fewer karts (1.14-pre16)
+        self.assertEqual([model.item_place(p, 2) for p in range(2)], [0, 6])
         for karts in range(8, KARTS_MAX + 1):           # the chance of the first set stays within 29..71 %
             self.assertTrue(all(0 <= model.item_place(p, karts) <= 6 for p in range(karts)))
 
