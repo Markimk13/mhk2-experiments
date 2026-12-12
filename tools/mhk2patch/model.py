@@ -255,11 +255,13 @@ def opp_tempo(char_tempo, char, row_tempo, class_tempo):
     return class_tempo if char_tempo[char] == OPP_STANDARD else char_tempo[char]
 
 
-def opp_chars_summary(char_tempo, char_smart, human_chars, class_tempo):
+def opp_chars_summary(char_tempo, char_smart, human_chars, class_tempo, opp=None):
     """The line of "Gegner" with "Pro Figur" (opp_chars_sum, user 2026-12-12): over the characters
-    no human player drives, ((lowest, highest) "Tempo", "Standard" as the class's own `class_tempo`,
-    or None if each of them is on "Standard"; how many of them drive improved)."""
-    opp = [c for c in range(CHARS) if c not in human_chars]
+    of the computer karts (`opp`, from opp_chars; None: those no human player drives),
+    ((lowest, highest) "Tempo", "Standard" as the class's own `class_tempo`, or None if each of
+    them is on "Standard"; how many of them drive improved)."""
+    if opp is None:
+        opp = [c for c in range(CHARS) if c not in human_chars]
     smart = sum(1 for c in opp if char_smart[c])
     if all(char_tempo[c] == OPP_STANDARD for c in opp):
         return None, smart
@@ -280,6 +282,49 @@ def kart_group(kart, humans):
     game's own karts (0..6) have none (1)."""
     humans = humans if humans in (1, 2) else 1
     return 1 if kart < 7 else (kart - humans) // (7 - humans) + 1
+
+
+def char_order(slot_chars, humans, on):
+    """The characters the computer karts take in turn with "Pro Figur" (chars_list; issue #41, the
+    column "An" of "Figuren"): first those that are on and that no human player drives, in the
+    order of their slots (the championship's draw), then the human players' that are on. With
+    every character on, a race of 7 karts has the 6 others, as without "Pro Figur". None on (only
+    a broken save): the slots of the computer karts, as without "Pro Figur"."""
+    humans = humans if humans in (1, 2) else 1
+    first = [slot_chars[s] for s in range(humans, KARTS_STOCK) if on[slot_chars[s]]]
+    then = [slot_chars[s] for s in range(humans) if on[slot_chars[s]]]
+    return first + then or list(slot_chars[humans:KARTS_STOCK])
+
+
+def kart_char(kart, slot_chars, humans, on=None):
+    """The character of kart number `kart` (kart_pick at the race start): the human players and,
+    without "Pro Figur" (`on` None), every kart its slot's (kart_slot); with "Pro Figur" computer
+    kart k takes char_order[(k - humans) % its length], so copies of the characters that are on
+    fill the grid."""
+    humans = humans if humans in (1, 2) else 1
+    if on is None or kart < humans:
+        return slot_chars[kart_slot(kart, humans)]
+    order = char_order(slot_chars, humans, on)
+    return order[(kart - humans) % len(order)]
+
+
+def opp_chars(slot_chars, humans, on, computer=None):
+    """The characters of the line of "Gegner" with "Pro Figur" (opp_chars_sum): the first
+    max(computer, n) of char_order, n = how many of them no human player drives, so a human's
+    character counts only when the grid needs it; `computer` = the computer karts (None:
+    "Zufall", every one). Sorted."""
+    humans = humans if humans in (1, 2) else 1
+    order = char_order(slot_chars, humans, on)
+    if computer is None:
+        return sorted(set(order))
+    n = sum(1 for c in order if c not in slot_chars[:humans])
+    return sorted(set(order[:max(computer, n)]))
+
+
+def char_group(chars, kart):
+    """The number in a computer kart's name on the result pages ("Hank 2", kres_rows): 1 + the karts
+    with a lower number that drive its character (`chars`: the character per kart), shown from 2."""
+    return 1 + sum(1 for c in chars[:kart] if c == chars[kart])
 
 
 def item_place(place, karts=KARTS_STOCK):

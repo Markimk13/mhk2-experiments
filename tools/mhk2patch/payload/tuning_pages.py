@@ -553,14 +553,15 @@ def emit_edit_page(a):
 
 
 def emit_chars_page(a):
-    """The page "Figuren" (chars_build, issue #41): "Tempo" and "Verbessert" of each character in two
+    """The page "Figuren" (chars_build, issue #41): "An", "Tempo" and "Verbessert" of each character in
     columns, one row per character with its name, "Zurück", the explanation of the selected row."""
-    # The page "Figuren" (ecx = menu, eax = the page): items 0..6 "Tempo" and 7..13 "Verbessert" of
-    # the characters (rows 14..27; the keys step down the first column, then the second), "Zurück",
-    # the "Am Limit" line (always empty here), the explanation of the selected row, the seven names
-    # (empty labels: chars_names fills them in), the two headings and the title.
-    X_TEMPO, X_SMART, X_NAMES = (struct.unpack("<I", struct.pack("<f", x))[0]
-                                 for x in (CHARS_X_TEMPO, CHARS_X_SMART, CHARS_X_NAMES))
+    # The page "Figuren" (ecx = menu, eax = the page): items 0..20 the columns of CHARS_COLS ("An",
+    # "Tempo", "Verbessert"), seven each (the rows of CHARS_ITEM_ROWS; the keys step down the first
+    # column, then the next), "Zurück", the "Am Limit" line (always empty here), the explanation of
+    # the selected row, the seven names (empty labels: chars_names fills them in), the headings and
+    # the title.
+    X_COLS = [struct.unpack("<I", struct.pack("<f", x))[0] for x in CHARS_X_COLS]
+    X_NAMES = struct.unpack("<I", struct.pack("<f", CHARS_X_NAMES))[0]
     a.label("chars_build")
     a.raw("60", "pushad")
     a.raw("8B F1", "mov         esi,ecx")
@@ -568,30 +569,30 @@ def emit_chars_page(a):
     a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
     a.call(ITEMS_CLEAR)
     a.call("tune_defaults")
-    a.raw("BF " + _le(ROW_CHAR_TEMPO), "mov         edi,%s" % _imm(ROW_CHAR_TEMPO))
+    a.raw("BF " + _le(ROW_CHAR_TEMPO), "mov         edi,%s" % _imm(ROW_CHAR_TEMPO))   # ROW_CHAR_TEMPO + the item
     a.label("chars_build_row")
     a.raw("83 EC 40", "sub         esp,40h")
     a.raw("8B C7", "mov         eax,edi")
+    a.call("opp_item_map")                        # the row the item shows
     a.raw("8B D4", "mov         edx,esp")
     a.call("tune_text")
     a.raw("8B D4", "mov         edx,esp")
     a.call("tune_cut_value")
     a.raw("8D 47 %02X" % (-ROW_CHAR_TEMPO & 0xFF), "lea         eax,[edi-%s]" % _imm(ROW_CHAR_TEMPO))   # the character
-    a.raw("83 F8 %02X" % CHARS, "cmp         eax,%s" % _imm(CHARS))
-    a.jcc_short("jb", "chars_build_y")
-    a.raw("83 E8 %02X" % CHARS, "sub         eax,%s" % _imm(CHARS))
-    a.label("chars_build_y")
+    char_of(a, "eax", "chars_build_mod")
     a.raw("6B C0 %02X" % TUNE_Y_STEP, "imul        eax,eax,%s" % _imm(TUNE_Y_STEP))
     a.raw("05 " + _le(TUNE_Y0), "add         eax,%s" % _imm(TUNE_Y0))
     arrow_row(a, "50", "push        eax")
-    a.raw("B8 " + _le(X_TEMPO), "mov         eax,%s" % _imm(X_TEMPO))
-    a.raw("83 FF %02X" % ROW_CHAR_SMART, "cmp         edi,%s" % _imm(ROW_CHAR_SMART))
-    a.jcc_short("jb", "chars_build_x")
-    a.raw("B8 " + _le(X_SMART), "mov         eax,%s" % _imm(X_SMART))
+    a.raw("B8 " + _le(X_COLS[0]), "mov         eax,%s" % _imm(X_COLS[0]))   # the x of its column
+    for col in range(1, len(CHARS_COLS)):
+        end = ROW_CHAR_TEMPO + CHARS * col
+        a.raw("83 FF %02X" % end, "cmp         edi,%s" % _imm(end))
+        a.jcc_short("jb", "chars_build_x")
+        a.raw("B8 " + _le(X_COLS[col]), "mov         eax,%s" % _imm(X_COLS[col]))
     a.label("chars_build_x")
     a.call("st_last_x")
     a.raw("47", "inc         edi")
-    a.raw("83 FF %02X" % (ROW_LAST + 1), "cmp         edi,%s" % _imm(ROW_LAST + 1))
+    a.raw("83 FF %02X" % (ROW_CHAR_TEMPO + len(CHARS_ITEM_ROWS)), "cmp         edi,%s" % _imm(ROW_CHAR_TEMPO + len(CHARS_ITEM_ROWS)))
     a.jcc_short("jb", "chars_build_row")
     a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
     a.raw("BA " + _le(TUNE_Y_BACK), "mov         edx,%s" % _imm(TUNE_Y_BACK))
@@ -622,9 +623,9 @@ def emit_chars_page(a):
     a.raw("47", "inc         edi")
     a.raw("83 FF %02X" % CHARS, "cmp         edi,%s" % _imm(CHARS))
     a.jcc_short("jb", "chars_build_name")
-    for k, x in enumerate((X_TEMPO, X_SMART)):      # the headings
+    for text, x in zip(TXT_CHARS_HEADS, X_COLS):      # the headings
         a.raw("83 EC 1C", "sub         esp,1Ch")
-        get_text(a, "68 " + _le(TXT_CHARS_HEAD + k), "push        %s" % _imm(TXT_CHARS_HEAD + k))
+        get_text(a, "68 " + _le(text), "push        %s" % _imm(text))
         a.raw("68 " + _le(CHARS_Y_HEAD), "push        %s" % _imm(CHARS_Y_HEAD))
         a.raw("50", "push        eax")
         a.raw("8B CE", "mov         ecx,esi")

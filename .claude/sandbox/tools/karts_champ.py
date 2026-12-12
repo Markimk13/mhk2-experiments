@@ -1,7 +1,8 @@
 """A championship with more karts (issue #16, the row "Karts" of "Gegner"): e2e_race.py's races
 and result pages, plus checks of the championship of all karts.
 
-usage: karts_champ.py <build dir> <out dir> <karts> <planners hex> [--back] [mode:class:tracks ...]
+usage: karts_champ.py <build dir> <out dir> <karts> <planners hex> [--back] [--chars-on=0010101] [mode:class:tracks ...]
+  --chars-on: "Pro Figur" on, "An" of the seven characters as 0/1 digits (1.14, issue #41)
 
 <karts> goes into the row "Karts" of the save (GameParameters, with its marker) before each spec;
 1 is "Zufall": the karts are the game's draw at race 1 (km_n), which races 2.. must keep.
@@ -286,7 +287,8 @@ def make_drive(km, drive, out):
 
 def main():
     back = "--back" in sys.argv
-    argv = [a for a in sys.argv if a != "--back"]
+    on = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--chars-on=")), None)
+    argv = [a for a in sys.argv if a != "--back" and not a.startswith("--chars-on=")]
     build, out, karts, base = argv[1:5]
     specs = argv[5:] or ["1:2:0,1,2,3"]
     karts, base = int(karts), int(base, 16)
@@ -303,6 +305,13 @@ def main():
         g.write(g.gp + P.KARTS_MARK, struct.pack("<I", P.KARTS_MAGIC))
         g.write(g.gp + P.STARTPOS_VALUE, struct.pack("<i", int(back)))     # the row "Startplatz"
         g.write(g.gp + P.STARTPOS_MARK, struct.pack("<I", P.STARTPOS_MAGIC))
+        if on is not None:                            # "Pro Figur" on with "An" as given (1.14, #41)
+            g.write(g.gp + P.PERCHAR_VALUE, struct.pack("<i", 1))
+            g.write(g.gp + P.CHAR_TEMPO_VALUES, struct.pack("<7i", *[P.OPP_STANDARD] * 7))
+            g.write(g.gp + P.CHAR_SMART_VALUES, struct.pack("<7i", *[0] * 7))
+            g.write(g.gp + P.CHAR_ON_VALUES, struct.pack("<7i", *[int(c) for c in on]))
+            g.write(g.gp + P.CHARS_MARK, struct.pack("<I", P.CHARS_MAGIC))
+            g.write(g.gp + P.CHARS_ON_MARK, struct.pack("<I", P.CHARS_ON_MAGIC))
         state.update(race=0, pts=None, tot=None, order=None, back=back)
         E.overlay_walk = make_walk(km)
         E.drive_race = make_drive(km, real_drive, out_)

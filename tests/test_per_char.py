@@ -23,7 +23,7 @@ class RowOffset(unittest.TestCase):
         for c in range(CHARS):
             self.assertEqual(row_offset(ROW_CHAR_TEMPO + c), CHAR_TEMPO_VALUES + 4 * c)
             self.assertEqual(row_offset(ROW_CHAR_SMART + c), CHAR_SMART_VALUES + 4 * c)
-        self.assertEqual(ROW_LAST, ROW_CHAR_SMART + CHARS - 1)
+        self.assertEqual(ROW_LAST, ROW_CHAR_SMART + 2 * CHARS - 1)     # "An" behind "Verbessert"
         self.assertEqual(row_offset(ROW_LAST) + 4, CHARS_END)
         self.assertLessEqual(CHARS_END - CHARS_BASE, 0xB4)      # one highscore entry
 
@@ -112,3 +112,75 @@ class TempoSteps(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CharOn(unittest.TestCase):
+    """The column "An" of "Figuren": which characters the computer karts take (1.14)."""
+    SLOTS = (0, 4, 2, 6, 1, 5, 3)          # a championship's draw: player 1 drives character 0
+
+    def test_rows_and_offsets(self):
+        from mhk2patch.consts import (CHAR_ON_VALUES, CHARS_ITEM_ROWS, CHARS_ON_MARK, ON_ROW, ROW_CHAR_ON,
+                                      TUNE_LIMIT_ITEM, TXT_INFO, TXT_CHAR_ON_INFO)
+        self.assertEqual(ROW_CHAR_ON, ROW_CHAR_SMART + CHARS)
+        self.assertEqual(ROW_LAST, ROW_CHAR_ON + CHARS - 1)
+        for c in range(CHARS):
+            self.assertEqual(row_offset(ROW_CHAR_ON + c), CHAR_ON_VALUES + 4 * c)
+        self.assertEqual(CHAR_ON_VALUES, CHAR_SMART_VALUES + 4 * CHARS)   # the old values stay where they were
+        self.assertLessEqual(CHARS_END, CHARS_ON_MARK)
+        self.assertEqual(ON_ROW, (0, 1, 1, 1))                            # on by default
+        self.assertEqual(CHARS_ITEM_ROWS[:CHARS], tuple(range(ROW_CHAR_ON, ROW_CHAR_ON + CHARS)))
+        self.assertEqual(CHARS_ITEM_ROWS[CHARS:2 * CHARS], tuple(range(ROW_CHAR_TEMPO, ROW_CHAR_TEMPO + CHARS)))
+        self.assertEqual(TUNE_LIMIT_ITEM["chars"], 3 * CHARS + 1)
+        self.assertEqual(TXT_INFO[ROW_CHAR_ON - 1:], (TXT_CHAR_ON_INFO,) * CHARS)
+
+    def test_all_on_is_as_before_up_to_7_karts(self):
+        on = [1] * CHARS
+        for humans in (1, 2):
+            self.assertEqual(model.char_order(self.SLOTS, humans, on),
+                             list(self.SLOTS[humans:]) + list(self.SLOTS[:humans]))
+            for k in range(7):
+                self.assertEqual(model.kart_char(k, self.SLOTS, humans, on), self.SLOTS[k])
+
+    def test_all_on_the_players_character_from_the_8th_kart(self):
+        on = [1] * CHARS
+        self.assertEqual([model.kart_char(k, self.SLOTS, 1, on) for k in range(7, 14)], [0, 4, 2, 6, 1, 5, 3])
+
+    def test_only_characters_that_are_on(self):
+        on = [0, 0, 1, 0, 1, 0, 1]         # Moorfrosch, Schneemann, Hank
+        chars = [model.kart_char(k, self.SLOTS, 1, on) for k in range(12)]
+        self.assertEqual(chars, [0] + [4, 2, 6] * 3 + [4, 2])
+        self.assertEqual([model.char_group(chars, k) for k in range(12)], [1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4])
+
+    def test_the_players_character_only(self):
+        on = [1, 0, 0, 0, 0, 0, 0]
+        chars = [model.kart_char(k, self.SLOTS, 1, on) for k in range(5)]
+        self.assertEqual(chars, [0] * 5)
+        self.assertEqual([model.char_group(chars, k) for k in range(5)], [1, 2, 3, 4, 5])  # "Moorhuhn 2" ...
+
+    def test_two_players(self):
+        on = [1, 0, 0, 0, 1, 0, 0]         # player 1's and player 2's characters
+        self.assertEqual([model.kart_char(k, self.SLOTS, 2, on) for k in range(6)], [0, 4, 0, 4, 0, 4])
+
+    def test_none_on_falls_back(self):
+        self.assertEqual(model.char_order(self.SLOTS, 1, [0] * CHARS), list(self.SLOTS[1:]))
+
+    def test_without_per_character_the_slots(self):
+        for humans in (1, 2):
+            for k in range(KARTS_MAX):
+                self.assertEqual(model.kart_char(k, self.SLOTS, humans), self.SLOTS[model.kart_slot(k, humans)])
+                chars = [model.kart_char(j, self.SLOTS, humans) for j in range(KARTS_MAX)]
+                if k >= humans:
+                    self.assertEqual(model.char_group(chars, k), model.kart_group(k, humans))
+
+    def test_line_characters(self):
+        on = [1] * CHARS
+        self.assertEqual(model.opp_chars(self.SLOTS, 1, on, 6), [1, 2, 3, 4, 5, 6])
+        self.assertEqual(model.opp_chars(self.SLOTS, 1, on, 2), [1, 2, 3, 4, 5, 6])   # any of them may race
+        self.assertEqual(model.opp_chars(self.SLOTS, 1, on, 7), list(range(7)))
+        self.assertEqual(model.opp_chars(self.SLOTS, 1, on, None), list(range(7)))
+        self.assertEqual(model.opp_chars(self.SLOTS, 1, [1, 0, 1, 0, 0, 0, 0], 1), [2])
+        self.assertEqual(model.opp_chars(self.SLOTS, 1, [1, 0, 1, 0, 0, 0, 0], 2), [0, 2])
+        self.assertEqual(model.opp_chars(self.SLOTS, 2, [1, 0, 0, 0, 1, 0, 0], 3), [0, 4])
+        std = OPP_STANDARD
+        tempo = [50, std, 80, std, std, std, std]
+        self.assertEqual(model.opp_chars_summary(tempo, [1] + [0] * 6, [0], 0, [0, 2]), ((50, 80), 1))

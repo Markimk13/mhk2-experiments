@@ -460,25 +460,15 @@ def emit_hit(a):
     t_mem(a, "3B", 2, hitmask, "cmp         edx,dword ptr %s")
     a.jcc_near("jne", "pu_hit_check")
     a.jmp_short("pu_hit_all")
-    # above JEDER_KARTS karts (issue #16, user 2026-12-06): a kart of every other character
-    # (the characters of slots 1..6, without player 1's own) is enough; a copy has its slot's
-    # character (kart_slot). edi = the kart hit.
+    # above JEDER_KARTS karts (issue #16, user 2026-12-06): a kart of every other character is
+    # enough: the characters of karts 1.. of the race (km_omask; without "Pro Figur" those of slots
+    # 1..6, with it the characters that are on, player 1's too when a computer kart drives it).
+    # km_char = the character of each kart. edi = the kart hit.
     a.label("pu_hit_chars")
-    a.call(GP_GET)
-    a.raw("8B D0", "mov         edx,eax")
-    a.raw("8B C7", "mov         eax,edi")
-    a.call("kart_slot")
-    a.raw("8B 4C 82 %02X" % GP_SLOT_CHAR, "mov         ecx,dword ptr [edx+eax*4+%s]" % _imm(GP_SLOT_CHAR))
+    disp = tdisp(a, "km_char")
+    a.raw("0F B6 8C 3D " + _le(disp), "movzx       ecx,byte ptr [ebp+edi+%08Xh]" % disp)
     t_mem(a, "0F AB", 1, "km_charmask", "bts         dword ptr %s,ecx")
-    a.raw("33 C0", "xor         eax,eax")
-    a.raw("B9 06 00 00 00", "mov         ecx,6")
-    a.label("pu_hit_chars_slot")
-    a.raw("8B 7C 8A %02X" % GP_SLOT_CHAR, "mov         edi,dword ptr [edx+ecx*4+%s]" % _imm(GP_SLOT_CHAR))
-    a.raw("0F AB F8", "bts         eax,edi")
-    a.raw("49", "dec         ecx")
-    a.jcc_short("jne", "pu_hit_chars_slot")
-    a.raw("8B 7A %02X" % GP_SLOT_CHAR, "mov         edi,dword ptr [edx+%s]" % _imm(GP_SLOT_CHAR))
-    a.raw("0F B3 F8", "btr         eax,edi")
+    t_mov(a, "eax", "km_omask")
     a.raw("8B C8", "mov         ecx,eax")
     t_mem(a, "23", 1, "km_charmask", "and         ecx,dword ptr %s")
     a.raw("3B C8", "cmp         ecx,eax")

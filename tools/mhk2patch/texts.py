@@ -136,6 +136,9 @@ TEXTS = {
         "yesno": ("Nein", "Ja"), "perchar_short": "pro Figur",
         "char_tempo_info": "Wie schnell fährt diese Figur? Wie Tempo auf Gegner.<br>Gilt, solange Pro Figur an ist.",
         "char_smart_info": "Fährt diese Figur die gelernte Linie?<br>Gilt, solange Pro Figur an ist.",
+        "chars_head_on": "An",
+        "char_on_info": "Fährt diese Figur als Computer-Kart mit? Auch deine eigene.<br>Eine Figur bleibt immer an."
+                        "<br>Gilt, solange Pro Figur an ist.",
         "opp_info": "Wie schnell fahren die Computer-Karts?"
                     "<br>Standard: bis 150 cc 0 %, 200 cc 50 %, ab 250 cc 100 %"
                     "<br>0 %: gebremst wie im Spiel, 100 %: Vollgas wie Du"
@@ -287,6 +290,9 @@ TEXTS = {
         "yesno": ("No", "Yes"), "perchar_short": "per character",
         "char_tempo_info": "How fast does this character drive? As Pace on Opponents.<br>Counts while Per character is on.",
         "char_smart_info": "Does this character drive the learned line?<br>Counts while Per character is on.",
+        "chars_head_on": "On",
+        "char_on_info": "Does this character race as a computer kart? Yours too.<br>One character always stays on."
+                        "<br>Counts while Per character is on.",
         "opp_info": "How fast do the computer karts drive?"
                     "<br>Default: up to 150 cc 0 %, 200 cc 50 %, from 250 cc 100 %"
                     "<br>0 %: held back as in the game, 100 %: full throttle like you"
@@ -497,6 +503,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CHARS_BUTTON, t["chars_button"]), (TXT_CHARS_TITLE, title % t["chars_title"]),
         (TXT_CHARS_HEAD, "<scale 0.7>" + TXT_GROUP % t["chars_heads"][0] + "</scale>"),
         (TXT_CHARS_HEAD + 1, "<scale 0.7>" + TXT_GROUP % t["chars_heads"][1] + "</scale>"),
+        (TXT_CHARS_HEAD_ON, "<scale 0.7>" + TXT_GROUP % t["chars_head_on"] + "</scale>"),
+        (TXT_CHAR_ON_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_on_info"])),
         # with "Pro Figur": the tempo range of the opponents' characters (one value if they are
         # the same, "Standard" if each is on it), the karts, the improved characters among them
         (TXT_OPP_VALUES_CHAR, "%s %%d - %%d %%%%, %s %%s, %s %%d (%s)"

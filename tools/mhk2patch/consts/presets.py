@@ -163,8 +163,13 @@ CHARS_MAGIC = 0x52474946        # "FIGR"
 PERCHAR_VALUE = CHARS_BASE + 4
 CHAR_TEMPO_VALUES = PERCHAR_VALUE + 4 * (ROW_CHAR_TEMPO - ROW_PERCHAR)
 CHAR_SMART_VALUES = PERCHAR_VALUE + 4 * (ROW_CHAR_SMART - ROW_PERCHAR)
+CHAR_ON_VALUES = PERCHAR_VALUE + 4 * (ROW_CHAR_ON - ROW_PERCHAR)
 CHARS_END = PERCHAR_VALUE + 4 * (ROW_LAST + 1 - ROW_PERCHAR)
-assert CHARS_END <= CHARS_BASE + 0xB4
+# "An" of the characters (1.14): a save without this marker gets every character on once. The
+# marker sits in the entry's last dword, so later rows can follow CHARS_END.
+CHARS_ON_MARK = CHARS_BASE + 0xB0
+CHARS_ON_MAGIC = 0x4E4F4746     # "FGON"
+assert CHARS_END <= CHARS_ON_MARK and CHARS_ON_MARK + 4 == CHARS_BASE + 0xB4
 
 
 def row_offset(row):

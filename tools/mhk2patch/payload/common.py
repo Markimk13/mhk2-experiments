@@ -10,7 +10,7 @@ from ..asm import _imm, _le
 from ..consts import *
 
 
-__all__ = ["c_disp", "ch_page", "ch_select", "dbg_stamp", "emit_tune_base", "esp_op", "fc", "fpu_flags",
+__all__ = ["c_disp", "ch_page", "ch_select", "char_of", "dbg_stamp", "emit_tune_base", "esp_op", "fc", "fpu_flags",
            "get_text", "item_float", "list_side", "medal_strings_free", "medal_times", "open_page",
            "phys_flag", "rt_inc", "select_item", "st_inc", "st_unlock_id", "t_active", "t_call_import",
            "t_lea", "t_mem", "t_mov", "t_store", "tdisp", "upd_off_flag"]
@@ -65,6 +65,21 @@ def upd_off_flag(a):                  # flags: equal = "Nach Updates suchen" is 
     a.call(GP_GET)
     a.raw("81 B8 %s %s" % (_le(UPD_MARK), _le(UPD_OFF_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (UPD_MARK, _imm(UPD_OFF_MAGIC)))
+
+
+REG_NO = {"eax": 0, "ecx": 1, "edx": 2, "ebx": 3, "esi": 6, "edi": 7}
+
+
+def char_of(a, reg, label):
+    """reg = an item or row offset of "Figuren" (column * CHARS + character) -> the character:
+    subtracts CHARS while it is CHARS or more."""
+    r = REG_NO[reg]
+    a.label(label)
+    a.raw("83 %02X %02X" % (0xF8 | r, CHARS), "cmp         %s,%s" % (reg, _imm(CHARS)))
+    a.jcc_short("jb", label + "_done")
+    a.raw("83 %02X %02X" % (0xE8 | r, CHARS), "sub         %s,%s" % (reg, _imm(CHARS)))
+    a.jmp_short(label)
+    a.label(label + "_done")
 
 
 def get_text(a, text_push_hex, text_push_text):

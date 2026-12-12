@@ -1,6 +1,6 @@
 ---
 name: mhk2-more-opponents
-description: "Issue #16, more than six computer karts: where the game fixes the field at 7 karts (arrays of 7 in the game parameters and GameMK2), what is already dynamic (the car list, the ranking), the row "Karts" of "Gegner" (7..50, 1.14; the game's physics holds 50 karts; FPS 200 at 25 karts, 179 at 49), the hooks, the championship of all karts (grid, points tables, result pages with paging, trophy place), the achievements' arrays, and how duplicated karts could look different (the game's own per-kart texture swap, extra textures in an added archive, hats as extra geometry)"
+description: "Issue #16, more than six computer karts: where the game fixes the field at 7 karts (arrays of 7 in the game parameters and GameMK2), what is already dynamic (the car list, the ranking), the row "Karts" of "Gegner" (7..50, 1.14; the game's physics holds 50 karts; FPS 200 at 25 karts, 179 at 49), the hooks, the championship of all karts (grid, points tables, result pages with paging, trophy place), the achievements' arrays, and how duplicated karts could look different (the game's own per-kart texture swap, extra textures in an added archive, hats as extra geometry), the column "An" of "Figuren" (characters on / off, km_char, #41)"
 ---
 
 Traced on 2026-12-06 from the disassembly (`dis.py`); test builds with up to 25 karts raced the
@@ -365,3 +365,44 @@ last places could not finish without a crash.
   characters no human drives (*Standard* as the class's OPP_CLASS_TEMPO; all *Standard*: "Tempo
   Standard") and how many of them drive improved, `opp_chars_sum` = `model.opp_chars_summary`;
   its buffer OPP_TEXT_BUF (60h) on the championship page and the pause page.
+
+## Characters on / off: the column "An" of "Figuren" (1.14-pre22, #41 point 1)
+
+User 2026-12-13 (via the session that split #41 into four): a column *An* per character; with
+*Pro Figur* on the computer karts take only characters that are on, the player's own too (a
+second Moorhuhn), copies fill the grid; at least one stays on; *Pro Figur* off changes nothing;
+default all on. Later sessions of #41: the *Pro Figur* row as presets, six championship lists for
+custom *Gegner*, a column *Größe* and a row *Du* (#19).
+- **Storage:** rows 28..34 (ROW_CHAR_ON, ON_ROW (0, 1, 1, 1)), dwords CHAR_ON_VALUES right behind
+  *Verbessert* in the FIGR entry; marker CHARS_ON_MARK "FGON" in the entry's **last** dword
+  (CHARS_BASE + 0xB0), so later rows can follow CHARS_END (0x40 of 0xB4 used now). tune_defaults
+  sets all on once; chars_add treats every character as on while the marker is missing.
+- **Page:** items 0..20 = CHARS_ITEM_ROWS (columns CHARS_COLS: An, Tempo, Verbessert; 7 each),
+  21 Zurück; sub_rows of PAGE_CHARS still count ROW_CHAR_TEMPO + item, and `opp_item_map` maps
+  rows 9..34 through one table (`opp_item_rows` = OPP_ITEM_ROWS + CHARS_ITEM_ROWS). `char_of`
+  (common.py) = item / row offset mod CHARS. Columns at CHARS_X_COLS (-60, 105, 280), names
+  right edge 800 - 560: "◀ Nein ▶" (~135 units) touched the names at -540. Headings
+  TXT_CHARS_HEADS (855 "An", 848, 849), explanation 856 (three lines at y 400). The values show
+  TXT_CHAR_SMART ("Ja" / "Nein"). `chars_keep_one` (tune_step before the store) keeps the last one
+  on. For a column *Größe*: names would have to go further left or the values get smaller; the
+  widest value is *Tempo*'s "◀ Standard ▶" (~200 units). A row *Du* at y 383 pushes the
+  explanation to ~430 (Zurück 526).
+- **Race start:** `kart_char` (0x409833) at kart 0 calls `chars_list` (model.char_order: slots
+  h..6 that are on, in slot order = the championship's draw, then the humans' slots that are on;
+  none on: slots h..6) into km_clist / km_cn; per kart `kart_pick` (model.kart_char) writes
+  `km_char[k]` (bytes in `.mod200d`) and ORs km_omask for k >= 1: humans and *Pro Figur* off take
+  their slot's character (kart_slot), computer karts with it km_clist[(k - h) % km_cn]. Strength and
+  kart sheet stay per slot. All on: karts 1..6 as before, kart 7 is the player's character.
+- **Readers of km_char:** `opp_car_char` (Tempo / Verbessert per car, also the geo driver),
+  `kart_name` (result pages: the name of the slot that has the character + its count among karts
+  with a lower number, model.char_group; equals the old group rule without *Pro Figur*),
+  *Jeder kriegt was* above 8 karts (needed = km_omask, was slots 1..6 minus player 1's),
+  `opp_all200` (tempo200 over km_omask). The line of *Gegner* (`opp_chars_sum`) takes
+  `opp_chars_mask` = model.opp_chars: the first max(computer karts, non-human on) of the list
+  ("Zufall": all); it rewrites km_clist (harmless after the start).
+- **Tested 2026-12-13** (`runs/an`, `ai_race.py --chars-on`): 13 karts with 0010101 → `0 2 6 4 2 6
+  4 ...`; all on 13 karts → `0 3 1 2 5 4 6 0 3 1 2 5 4`; only Moorhuhn, 5 karts → all 0; mode 3 with
+  1000100 → `0 2 | 4 0 4 0 ...`; *Pro Figur* off 13 karts → slots 1..6 repeated, mode 3 off →
+  slots 2..6 repeated. Careful: ai_race.py keeps the save of the run before (the game saves at the
+  race start), so an "off" run needs `--chars-on off`. `classtest.py gegner` checks the page,
+  `chars_page_look.py` takes its pictures.

@@ -143,6 +143,20 @@ def emit_own_presets(a):
     a.raw("C7 80 %s %s" % (_le(CHARS_MARK), _le(CHARS_MAGIC)),
           "mov         dword ptr [eax+%08Xh],%s" % (CHARS_MARK, _imm(CHARS_MAGIC)))
     a.label("chars_rows_done")
+    # Up to 1.14-pre21 "Figuren" had no column "An": every character on
+    a.raw("81 B8 %s %s" % (_le(CHARS_ON_MARK), _le(CHARS_ON_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (CHARS_ON_MARK, _imm(CHARS_ON_MAGIC)))
+    a.jcc_short("je", "chars_on_done")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("chars_on_next")
+    a.raw("C7 84 88 %s %s" % (_le(CHAR_ON_VALUES), _le(ON_ROW[3])),
+          "mov         dword ptr [eax+ecx*4+%08Xh],%s" % (CHAR_ON_VALUES, _imm(ON_ROW[3])))
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 %02X" % CHARS, "cmp         ecx,%s" % _imm(CHARS))
+    a.jcc_short("jb", "chars_on_next")
+    a.raw("C7 80 %s %s" % (_le(CHARS_ON_MARK), _le(CHARS_ON_MAGIC)),
+          "mov         dword ptr [eax+%08Xh],%s" % (CHARS_ON_MARK, _imm(CHARS_ON_MAGIC)))
+    a.label("chars_on_done")
     # Up to 1.9 "Tempo" was a value of the tuning class: it becomes "Standard" once
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
@@ -402,15 +416,12 @@ def emit_value_texts(a):
     a.raw("5E", "pop         esi")
     a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")
-    # rows 14..27 ("Figuren"): "<character>: <value>"; the name at [esp+4] (20h bytes)
+    # rows 14..34 ("Figuren"): "<character>: <value>"; the name at [esp+4] (20h bytes)
     a.label("tune_text_char")
     a.raw("83 EC 20", "sub         esp,20h")
     a.raw("51", "push        ecx")
     a.raw("8D 47 %02X" % (-ROW_CHAR_TEMPO & 0xFF), "lea         eax,[edi-%s]" % _imm(ROW_CHAR_TEMPO))
-    a.raw("83 F8 %02X" % CHARS, "cmp         eax,%s" % _imm(CHARS))
-    a.jcc_short("jb", "tune_text_char_name")
-    a.raw("83 E8 %02X" % CHARS, "sub         eax,%s" % _imm(CHARS))
-    a.label("tune_text_char_name")
+    char_of(a, "eax", "tune_text_char_mod")
     a.raw("05 " + _le(TXT_CH_CHAR0), "add         eax,%s" % _imm(TXT_CH_CHAR0))
     a.raw("50", "push        eax")
     a.raw("8D 44 24 08", "lea         eax,[esp+8]")
@@ -418,7 +429,7 @@ def emit_value_texts(a):
     a.call("tune_printf")
     a.raw("83 C4 08", "add         esp,8")
     a.raw("59", "pop         ecx")
-    a.raw("B8 " + _le(TXT_CHAR_SMART), "mov         eax,%s" % _imm(TXT_CHAR_SMART))   # "Verbessert": one text per value
+    a.raw("B8 " + _le(TXT_CHAR_SMART), "mov         eax,%s" % _imm(TXT_CHAR_SMART))   # "Verbessert", "An": one text per value
     a.raw("83 FF %02X" % ROW_CHAR_SMART, "cmp         edi,%s" % _imm(ROW_CHAR_SMART))
     a.jcc_short("jb", "tune_text_char_tempo")
     a.raw("03 C1", "add         eax,ecx")

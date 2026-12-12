@@ -91,8 +91,21 @@ PERCHAR_ROW = (0, 1, 1, 0)
 CHARS = 7                       # the characters of the game
 ROW_CHAR_TEMPO = 14             # rows 14..20: "Tempo" of each character
 ROW_CHAR_SMART = ROW_CHAR_TEMPO + CHARS     # rows 21..27: "Verbessert" of each character
-ROW_LAST = ROW_CHAR_SMART + CHARS - 1
 SMART_ROW = (0, 1, 1, 0)
+# "An" of each character (rows 28..34, issue #41, user 2026-12-13: "switch characters on/off"):
+# with "Pro Figur" the computer karts take only characters that are on (model.char_order), a
+# human's character too; the last one that is on cannot be switched off (chars_keep_one). 1 = on,
+# the default. Their dwords follow those of "Verbessert"; a save without them gets the default
+# once (CHARS_ON_MARK).
+ROW_CHAR_ON = ROW_CHAR_SMART + CHARS
+ON_ROW = (0, 1, 1, 1)
+ROW_LAST = ROW_CHAR_ON + CHARS - 1
+# The columns of "Figuren" from left to right, each with the first of its seven rows: item n shows
+# row CHARS_ITEM_ROWS[n] (opp_item_map), so the keys step down "An", then "Tempo", then
+# "Verbessert". The page's sub rows (SUB_PAGES) count ROW_CHAR_TEMPO + n.
+CHARS_COLS = (ROW_CHAR_ON, ROW_CHAR_TEMPO, ROW_CHAR_SMART)
+CHARS_ITEM_ROWS = tuple(first + c for first in CHARS_COLS for c in range(CHARS))
+assert sorted(CHARS_ITEM_ROWS) == list(range(ROW_CHAR_TEMPO, ROW_LAST + 1))
 # The page "Gegner" since #41 (user 2026-12-07: "Computer Karts, Startplatz, then a small space,
 # then Pro Figur, Tempo, Verbesserte Gegner; and Tempo, Verbesserte Gegner should disappear from
 # here when Pro Figur is on"): OPP_HIDDEN_ROWS become empty labels while "Pro Figur" is on, and
@@ -170,10 +183,10 @@ PAGE_CHARS = 0x27               # "Figuren": Tempo and Verbessert of each charac
 # groups, each under its button (the title is the last item).
 # Page "Kart": items 0..6 the kart values, 7 "Zurück"; page "Welt": item 0 "Schwerkraft",
 # 1 "Zurück"; page "Gegner": items 0 "Karts", 1 "Startplatz", 2 "Pro Figur", 3 "Tempo",
-# 4 "Verbesserte Gegner", 5 "Figuren", 6 "Zurück"; page "Figuren": items 0..6 "Tempo" and 7..13 "Verbessert"
-# of the seven characters, 14 "Zurück". Behind "Zurück"
+# 4 "Verbesserte Gegner", 5 "Figuren", 6 "Zurück"; page "Figuren": items 0..6 "An", 7..13 "Tempo" and
+# 14..20 "Verbessert" of the seven characters, 21 "Zurück". Behind "Zurück"
 # each of them has the "Am Limit" line (empty on "Gegner" and "Figuren") and then the explanation of the
-# selected row. A "row" counts 0 "Vorlage", 1..27 the values.
+# selected row. A "row" counts 0 "Vorlage", 1..34 the values.
 (TUNE_ITEM_KART, TUNE_ITEM_WORLD, TUNE_ITEM_RESET, TUNE_ITEM_OWN, TUNE_ITEM_NEXT,
  TUNE_ITEM_BACK) = range(1, 7)
 TUNE_Y_PRESET = 132
@@ -186,10 +199,15 @@ TUNE_Y_BACK = 526
 TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 355, "chars": 400}     # the explanation of the selected row
 OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Figuren" behind the rows (with "Pro Figur" on,
                                         # in the row below it; else an empty label), then "Zurück"
-# The page "Figuren": the characters' names (right-aligned up to 800 + x), "Tempo" and "Verbessert"
-# in two columns (each centred at 400 + x, a heading above), one row per character.
-CHARS_X_NAMES, CHARS_X_TEMPO, CHARS_X_SMART = -540.0, 0.0, 220.0
+# The page "Figuren": the characters' names (right-aligned up to 800 + x), then the columns of
+# CHARS_COLS ("An", "Tempo", "Verbessert"; each centred at 400 + x, a heading above), one row per
+# character. The widest value is "Tempo"'s "Standard", selected with its arrows about 200 units;
+# "An" and "Verbessert" with arrows about 135. Planned for later (#19, #41): a column "Größe" right
+# of "Verbessert" and a row "Du" below the seven (the explanation then moves down a row).
+CHARS_X_NAMES = -560.0
+CHARS_X_COLS = (-60.0, 105.0, 280.0)
 CHARS_Y_HEAD = 118
+assert len(CHARS_X_COLS) == len(CHARS_COLS)
 # The championship page (0Ch; the game builds it anew in every frame): once the tuning class is
 # unlocked it gets a button "Gegner" behind its nine items that opens that page, and a small
 # line with the two values under it, as the tuning page has them under "Kart" and "Welt". For
@@ -297,7 +315,7 @@ EDIT_BUTTONS = (
 )
 EDIT_X_CAPTION = -340.0
 TUNE_LIMIT_ITEM = {"tuning": 7, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": OPP_ITEM_CHARS + 2,
-                   "chars": 2 * CHARS + 1}      # the label's item on each page
+                   "chars": len(CHARS_ITEM_ROWS) + 1}      # the label's item on each page
 TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 351, "chars": 400}
 CHARS_ITEM_HEADS = TUNE_LIMIT_ITEM["chars"] + 2 + CHARS     # behind the explanation and the seven names
 EDIT_ITEM_CAPTIONS = TUNE_LIMIT_ITEM["kart"] + 2 + ROW_GRAVITY     # behind the names of the eight rows

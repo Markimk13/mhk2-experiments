@@ -242,14 +242,15 @@ def emit_menu_data(a, version, hsv_all):
            "top speed: mass and rpm per unit/s in top gear of the seven characters")
     a.label("tune_rows")
     rows = (TUNE_ROWS + (NEW_ROW, KARTS_ROW, STARTPOS_ROW, PERCHAR_ROW) + (TUNE_ROWS[ROW_OPP - 1],) * CHARS
-            + (SMART_ROW,) * CHARS)
+            + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS)
     assert len(rows) == ROW_LAST
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),
-           "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..27 of Figuren)")
+           "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..34 of Figuren)")
     a.label("tempo_steps")
     a.data(struct.pack("<%dh" % len(TEMPO_STEPS), *TEMPO_STEPS), "the steps of Tempo (tempo_add): " + ", ".join(map(str, TEMPO_STEPS)))
     a.label("opp_item_rows")
-    a.data(bytes(OPP_ITEM_ROWS), "the rows of the items of Gegner (opp_item_map)")
+    assert ROW_OPP + len(OPP_ITEM_ROWS) == ROW_CHAR_TEMPO
+    a.data(bytes(OPP_ITEM_ROWS + CHARS_ITEM_ROWS), "the rows of the items of Gegner and Figuren (opp_item_map)")
     a.label("hs_bases")
     a.data(bytes(HS_BASES), "highscore lists of the presets from Rakete on: the first entry (class * 64 + track)")
     a.label("hsv_since")

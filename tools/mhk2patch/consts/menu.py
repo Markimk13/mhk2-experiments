@@ -33,9 +33,14 @@ TXT_OPP_VALUES_CHAR1 = 851      # ... one tempo (every opponent the same),
 TXT_OPP_VALUES_CHAR_STD = 852   # ... "Standard" (every opponent on it; user, 2026-12-12)
 OPP_TEXT_BUF = 0x60             # the buffer of that line (opp_text)
 TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string (kart_text): "%d", "Zufall"
+TXT_CHARS_HEAD_ON = 855        # "Figuren": the heading "An" (its rows show "Ja" / "Nein" as TXT_CHAR_SMART)
+TXT_CHAR_ON_INFO = 856
+TXT_CHARS_HEADS = (TXT_CHARS_HEAD_ON, TXT_CHARS_HEAD, TXT_CHARS_HEAD + 1)   # the headings of CHARS_COLS
+assert len(TXT_CHARS_HEADS) == len(CHARS_COLS)
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
-            TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS
-assert len(TXT_INFO) == ROW_LAST     # explanation of rows 1..27
+            TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
+    + (TXT_CHAR_ON_INFO,) * CHARS
+assert len(TXT_INFO) == ROW_LAST     # explanation of rows 1..34
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
 TXT_TUNING_UNLOCKED = 589  # "tuning class unlocked" (584 + 4 would be 588, taken by 250 cc)
 MAIN_Y_VERSION = 552       # the version line under the main menu's buttons (the last one, "Beenden", is at 470) and the update button
@@ -210,7 +215,13 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_run", 4 * KARTS_MAX),    # per kart: metres driven after the finish (float; runout, cleared by lap_prog)
             # the item boxes of the race for the improved karts (box_reg, box_aim; cleared by pl_clear)
             ("km_box_n", 4),              # boxes in km_boxes
-            ("km_boxes", 12 * BOX_AIM_N))  # per box: the box, path progress, lateral (floats)
+            ("km_boxes", 12 * BOX_AIM_N),  # per box: the box, path progress, lateral (floats)
+            # the character of each kart (kart_pick at the race start; issue #41, "An" of "Figuren")
+            ("km_char", _KM_BYTES),       # per kart: its character (0..6), as the car loads it
+            ("km_omask", 4),              # the characters of karts 1..N-1, one bit each (Jeder kriegt was, tempo200)
+            ("km_clist", 8),              # chars_list: the characters the computer karts take in turn (bytes)
+            ("km_cn", 4))                 # ... how many
+assert CHARS <= 8                   # km_clist
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
 _KM = [name for name, _ in KART_MEM]
 assert all(_KM.index(b) == _KM.index(a) + 1 for a, b in (("km_pts", "km_tot"), ("km_ram_t", "km_ram_anim"),

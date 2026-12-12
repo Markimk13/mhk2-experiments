@@ -110,7 +110,10 @@ NEW_INFO = ("Wie viele der sechs Figuren fahren die gelernte<br>Linie? Sie brems
             "<br>kommen seltener von der Strecke ab. 0: wie im Spiel<br>Kopien fahren wie ihre Figur.")
 PERCHAR_INFO = ("Aus: Tempo und Verbesserte Gegner darunter gelten für alle.<br>An: jede Figur fährt mit den"
                 " Werten der Seite Figuren.<br>Kopien fahren wie ihre Figur.")
-PAGE_CHARS = P.PAGE_CHARS               # "Figuren": "Tempo" and "Verbessert" per character (issue #41)
+PAGE_CHARS = P.PAGE_CHARS               # "Figuren": "An", "Tempo" and "Verbessert" per character (issue #41)
+CHAR_NAMES = ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank")
+CHAR_ON_INFO = ("Fährt diese Figur als Computer-Kart mit? Auch deine eigene.<br>Eine Figur bleibt immer an."
+                "<br>Gilt, solange Pro Figur an ist.")
 KARTS_INFO = ("Wie viele Computer-Karts fahren mit?<br>6 (zu zweit 5): wie im Spiel."
               "<br>Mehr: Kopien der Computer-Karts fahren mit (Hank 2 ...)."
               "<br>Zufall: 1 bis 49, neu für jede Meisterschaft.")
@@ -1017,12 +1020,16 @@ def opp_line(tempo=OPP_STD, new=0, karts=7):
 
 def opp_line_chars(g):
     """The line of "Gegner" with "Pro Figur" (1.14): the tempo range and the improved characters of
-    the opponents (model.opp_chars_summary; player 1's character left out)."""
+    the opponents (model.opp_chars_summary over model.opp_chars: the characters that are on)."""
     from mhk2patch import model
     tempo = [gp_i32(g, P.CHAR_TEMPO_VALUES + 4 * c) for c in range(7)]
     smart = [gp_i32(g, P.CHAR_SMART_VALUES + 4 * c) for c in range(7)]
-    rng, n = model.opp_chars_summary(tempo, smart, [gp_i32(g, P.GP_SLOT_CHAR)],
-                                     P.OPP_CLASS_TEMPO[gp_i32(g, 0x10)])
+    on = [gp_i32(g, P.CHAR_ON_VALUES + 4 * c) for c in range(7)]
+    slots = [gp_i32(g, P.GP_SLOT_CHAR + 4 * s) for s in range(7)]
+    humans = 2 if gp_i32(g, 0x1C) == 3 else 1
+    n_karts = karts(g)
+    opp = model.opp_chars(slots, humans, on, None if n_karts == P.KARTS_RANDOM else n_karts - humans)
+    rng, n = model.opp_chars_summary(tempo, smart, slots[:humans], P.OPP_CLASS_TEMPO[gp_i32(g, 0x10)], opp)
     t = ("Tempo Standard" if rng is None else "Tempo %d %%" % rng[0] if rng[0] == rng[1]
          else "Tempo %d - %d %%" % rng)
     return "%s, Computer-Karts %d, verbesserte Figuren %d (pro Figur)" % (t, karts(g) - 1, n)
@@ -1929,17 +1936,35 @@ def scenario_gegner():
         its = items(g)
         note("   %r" % (its,))
         check("'select' on 'Figuren' opens the page 'Figuren', its first row selected", (g.menu_state(), sel(g)), (PAGE_CHARS, 0))
-        check("20 items (the names joined to the first column): 7 + 7 arrows, 'Zurück', the limit, the explanation, 2 headings, the title",
-              (len(its), its and [t for t, _, _ in its[:15]], its and its[-1][2]), (20, [3] * 14 + [1], "Gegner pro Figur"))
+        n_arrows = 3 * 7
+        check("28 items (the names joined to the first column): 3 x 7 arrows, 'Zurück', the limit, the explanation, 3 headings, the title",
+              (len(its), its and [t for t, _, _ in its[:n_arrows + 1]], its and its[-1][2]), (28, [3] * n_arrows + [1], "Gegner pro Figur"))
+        check("'An' of every character on by default (1.14), the column shows 'Ja'",
+              ([gp_i32(g, P.CHAR_ON_VALUES + 4 * c) for c in range(7)], g.u32(g.gp + P.CHARS_ON_MARK), [x for _, _, x in its[:7]]),
+              ([1] * 7, P.CHARS_ON_MAGIC, ["%s: Ja" % n for n in CHAR_NAMES]))
+        check("... its explanation", its[n_arrows + 2][2], CHAR_ON_INFO)
         g.shot(os.path.join(SHOTS, "chars_page.png"))
+        for c in range(1, 7):
+            press(g, "right", c)
+        check("'An' right on characters 1..6: off", [gp_i32(g, P.CHAR_ON_VALUES + 4 * c) for c in range(7)], [1] + [0] * 6)
         press(g, "right", 0)
+        check("... the last one that is on stays on", gp_i32(g, P.CHAR_ON_VALUES), 1)
+        press(g, "left", 3)
         press(g, "right", 0)
-        check("'Tempo' of character 0 right twice: -40 %", gp_i32(g, P.CHAR_TEMPO_VALUES), -40)
-        press(g, "right", 9)
-        check("'Verbessert' of character 2 right: yes", gp_i32(g, P.CHAR_SMART_VALUES + 8), 1)
+        check("with character 3 on again, character 0 can go off", [gp_i32(g, P.CHAR_ON_VALUES + 4 * c) for c in range(7)],
+              [0, 0, 0, 1, 0, 0, 0])
+        g.shot(os.path.join(SHOTS, "chars_page_on.png"))
+        for c in (0, 1, 2, 4, 5, 6):
+            press(g, "right", c)
+        check("all on again", [gp_i32(g, P.CHAR_ON_VALUES + 4 * c) for c in range(7)], [1] * 7)
+        press(g, "right", 7)
+        press(g, "right", 7)
+        check("'Tempo' of character 0 (item 7) right twice: -40 %", gp_i32(g, P.CHAR_TEMPO_VALUES), -40)
+        press(g, "right", 16)
+        check("'Verbessert' of character 2 (item 16) right: yes", gp_i32(g, P.CHAR_SMART_VALUES + 8), 1)
         g.shot(os.path.join(SHOTS, "chars_page_set.png"))
         note("   %r" % (items(g),))
-        press(g, "select", 14)
+        press(g, "select", n_arrows)
         check("'Zurück' -> 'Gegner', on 'Figuren'", (g.menu_state(), sel(g)), (PAGE_OPP, 5))
         press(g, "select", 5)
         press(g, "back")

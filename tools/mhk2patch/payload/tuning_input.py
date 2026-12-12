@@ -24,12 +24,12 @@ def emit_rows_refresh(a):
     a.raw("3B C2", "cmp         eax,edx")
     a.jcc_short("jge", "tune_item_row_none")
     a.jmp("opp_item_map")                         # "Gegner": in the order of OPP_ITEM_ROWS
-    # The row of "Gegner" that its item n shows: eax = 9 + n -> eax = OPP_ITEM_ROWS[n]; any other
-    # row stays. Keeps the other registers.
+    # The row of "Gegner" that its item n shows: eax = 9 + n -> eax = OPP_ITEM_ROWS[n]; of
+    # "Figuren": eax = 14 + n -> CHARS_ITEM_ROWS[n]; any other row stays. Keeps the other registers.
     a.label("opp_item_map")
     a.raw("83 F8 %02X" % ROW_OPP, "cmp         eax,%s" % _imm(ROW_OPP))
     a.jcc_short("jb", "opp_item_map_done")
-    a.raw("83 F8 %02X" % ROW_PERCHAR, "cmp         eax,%s" % _imm(ROW_PERCHAR))
+    a.raw("83 F8 %02X" % ROW_LAST, "cmp         eax,%s" % _imm(ROW_LAST))
     a.jcc_short("ja", "opp_item_map_done")
     a.raw("55", "push        ebp")
     a.call("tune_base")
@@ -307,6 +307,7 @@ def emit_rows_refresh(a):
     a.raw("8B C2", "mov         eax,edx")
     a.label("tune_step_max_ok")
     a.raw("5A", "pop         edx")
+    a.call("chars_keep_one")                      # "An": the last character that is on stays on
     a.raw("89 02", "mov         dword ptr [edx],eax")
     a.raw("83 FF %02X" % ROW_PERCHAR, "cmp         edi,%s" % _imm(ROW_PERCHAR))
     a.jcc_short("jne", "tune_step_refresh")
@@ -414,24 +415,55 @@ def emit_tune_wrap(a):
     a.raw("C3", "ret")
 
 
+def emit_chars_keep(a):
+    """The last character that is on stays on (chars_keep_one)."""
+    # "An" of "Figuren" (rows ROW_CHAR_ON..ROW_LAST; user 2026-12-13: "at least one character always
+    # stays on"): eax = the new value, edx = its address, edi = row, ebx = GameParameters. Returns eax
+    # = 1 instead of 0 when no other character is on; keeps the other registers.
+    a.label("chars_keep_one")
+    a.raw("83 FF %02X" % ROW_CHAR_ON, "cmp         edi,%s" % _imm(ROW_CHAR_ON))
+    a.jcc_short("jb", "chars_keep_one_done")
+    a.raw("83 FF %02X" % ROW_LAST, "cmp         edi,%s" % _imm(ROW_LAST))
+    a.jcc_short("ja", "chars_keep_one_done")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("jne", "chars_keep_one_done")
+    a.raw("51", "push        ecx")
+    a.raw("B9 " + _le(CHARS - 1), "mov         ecx,%s" % _imm(CHARS - 1))
+    a.label("chars_keep_one_next")
+    a.raw("8D 84 8B " + _le(CHAR_ON_VALUES), "lea         eax,[ebx+ecx*4+%08Xh]" % CHAR_ON_VALUES)
+    a.raw("3B C2", "cmp         eax,edx")
+    a.jcc_short("je", "chars_keep_one_skip")                     # the row itself
+    a.raw("83 38 00", "cmp         dword ptr [eax],0")
+    a.jcc_short("jne", "chars_keep_one_other")                   # another one is on: off is fine
+    a.label("chars_keep_one_skip")
+    a.raw("49", "dec         ecx")
+    a.jcc_short("jns", "chars_keep_one_next")
+    a.raw("B8 01 00 00 00", "mov         eax,1")
+    a.raw("59", "pop         ecx")
+    a.raw("C3", "ret")
+    a.label("chars_keep_one_other")
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("59", "pop         ecx")
+    a.label("chars_keep_one_done")
+    a.raw("C3", "ret")
+
+
 def emit_chars_names(a):
     """The names of the page "Figuren" (chars_names): the row of the selected item in orange."""
     # The seven names of "Figuren" (behind its explanation), the one of the selected item's row in
-    # orange (items 0..6 and 7..13 are the same characters). esi = menu, ebp = tune_T.
+    # orange (items n, n + 7, n + 14 are the same character). esi = menu, ebp = tune_T.
     # Clobbers eax, ecx, edx.
     first = TUNE_LIMIT_ITEM["chars"] + 2
     a.label("chars_names")
     a.raw("53", "push        ebx")
     a.raw("57", "push        edi")
     a.raw("8B 9E 48 01 00 00", "mov         ebx,dword ptr [esi+00000148h]")   # the selected row's character
-    a.raw("83 FB %02X" % (2 * CHARS), "cmp         ebx,%s" % _imm(2 * CHARS))
+    a.raw("83 FB %02X" % len(CHARS_ITEM_ROWS), "cmp         ebx,%s" % _imm(len(CHARS_ITEM_ROWS)))
     a.jcc_short("jb", "chars_names_col")
     a.raw("83 CB FF", "or          ebx,0FFFFFFFFh")             # "Zurück" or none: no row
     a.jmp_short("chars_names_go")
     a.label("chars_names_col")
-    a.raw("83 FB %02X" % CHARS, "cmp         ebx,%s" % _imm(CHARS))
-    a.jcc_short("jb", "chars_names_go")
-    a.raw("83 EB %02X" % CHARS, "sub         ebx,%s" % _imm(CHARS))
+    char_of(a, "ebx", "chars_names_mod")
     a.label("chars_names_go")
     a.raw("33 FF", "xor         edi,edi")
     a.label("chars_names_next")

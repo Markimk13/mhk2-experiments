@@ -34,6 +34,13 @@ versions stay.
   the range of *Tempo* of your opponents and how many of them drive improved, such as *Tempo
   30 - 80 %, Computer-Karts 6, verbesserte Figuren 2 (pro Figur)*.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+- **Computer karts:** the page *Figuren* has a new column *An*. With *Pro Figur* on, the
+  computer karts drive only the characters that are on, your own character too; copies of them
+  fill the rest of the grid, such as four karts each of *Moorfrosch*, *Schneemann* and *Hank*
+  in a race of 13. At least one character stays on. By default all are on: a race of 7 karts
+  then has the 6 other characters as before, and from the 8th kart on your character joins in
+  as *Moorhuhn 2*. With *Pro Figur* off, nothing changes.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 
 ### Changed
 
