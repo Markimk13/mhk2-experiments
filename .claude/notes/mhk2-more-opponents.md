@@ -120,7 +120,7 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
   of the standings of all karts. A long grid reaches behind the start / finish line (Ägypten,
   40 karts: the last 22 of 117 units): the race counts those karts as at the end of a lap, so
   ahead (HUD "Position 17" for place 35), until they cross the line; then the places are right
-  (the lap quirk of [[mhk2-challenges]]). Seen 2026-12-06 in `runs/karts/s40`, race 4.
+  (the lap quirk of [[mhk2-challenges]]). Seen 2026-12-06 in `runs/karts/s40`, race 4. Fixed 2026-12-12 ("A grid across the line").
 - **Points** (`kart_points`, table `kart_points_tab`, CHAMP_POINTS_TABLES; user 2026-12-06): up
   to 12 karts the game's 10 8 6 4 2 1; up to 24 karts 15 12 10 8 7 6 5 4 3 2 1; up to 36 karts
   20 17 15 13..1; from 37 karts 25 22 20 18..1; other places 0. Also the "+ n" of the race page.
@@ -223,7 +223,7 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
   result pages, the final standings and the trophy page ("vierter Platz"), 0 problems.
 - FPS sweep (`runs/karts/sweep`, Ägypten, 150 cc, 45 s, one game at a time, the user working on the
   PC): 25 karts 200 FPS, 37 karts 197, 49 karts 179. At the back of a long grid some karts never
-  moved on Ägypten (2 of 36, 1 of 48; full throttle, speed 0): probably stuck behind the start.
+  moved on Ägypten (2 of 36, 1 of 48; full throttle, speed 0): a failed start out of view, fixed 2026-12-12 ("A grid across the line").
 - **Limits** (bisected on Moorhuhn X, the same on Ägypten):
   - **50 karts in the stock game: the physics world's vehicle pool.** `RwPhysics::Init` (0x468E30,
     object at [0x5E84FC], called from the race setup 0x409048) fills a size block (defaults
@@ -258,5 +258,37 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
 - State 2026-12-06 (user): per-copy *Gegner* values moved to #41; two players with more karts
   and a final place of 8 or lower tested by the user, fine; themes for the copy groups wait.
   The user saw on Insel the last 5 karts of a long grid wait about one lap before they drove
-  (as on Ägypten above); in docs/opponents.md *Good to know*, not fixed. Docs (README,
+  (as on Ägypten above); fixed 2026-12-12, see "A grid across the line" below. Docs (README,
   opponents.md, how-it-works.md) written the same day.
+
+## A grid across the line (fixed 2026-12-12, 1.14-pre12)
+
+The user's Egypt race with 50 karts (2026-12-12): the HUD place wrong all race (32 karts behind
+the line), in an earlier race 1st at the finish while the HUD showed 28th and the "lost" animation
+played; and the last kart of the grid stood at the line for ~8 s.
+
+- **Progress.** The car update (0x432F44..0x433058) keeps car+220h = wraps (car+230h) +
+  frac(path position car+224h + s), s = 0.5 on Sumpf (track 8, [0x5E84A4]). The wraps count only
+  in race phase 2 (car+2D0h): from > 0.8 to < 0.2 +1, back -1. A kart standing behind the line
+  starts at 0.97 with 0 wraps, so after the line it is at 1.0x: a lap ahead of the front, which
+  started at 0.015, for the whole race (in `runs/failstart` the back karts finished at progress
+  4.0, the front at 3.0). The laps (car+264h, from car+234h) were right. The place (fn 0x437A90,
+  the ranking at 0x43784A..0x4381CA) reads car+220h, so the HUD, the finish place and the
+  animation were wrong. The challenge note's "lap quirk" is the same thing.
+- **Fix `lap_prog`** (LAP_PROG_SITE 0x433052, the `fstp [esi+220h]`): before the start (phase
+  0 / 1) each kart stores in `km_lapfix` -1 when its frac(path + s) is more than half a lap above
+  the front's (`km_front`, the grid's start value that `ch_grid` stores every race, also in a
+  challenge), +1 when more than half a lap below, else 0; from phase 2 on the byte is added to the
+  progress. A stock grid (all karts on one side of the line) gets 0 everywhere. Checked: 50 karts,
+  Ägypten, 250 cc (`runs/failstart/laps_fix.txt`, `work/lap_probe.py`): back karts start at -0.03,
+  every finisher has laps 3 and progress 3.017, whether it had 3 or 4 wraps.
+- **Stuck start animation.** The animation chooser fn 0x42D6C0 starts with `call [eax+60h]` on
+  the driver model (car+1C0h, vtable 0x59E37C, +60h = 0x474FE0: `mov al,[ecx+0C8h]`, the blend
+  flag) and skips everything while it is set. The play function 0x474D20 starts a 0.2 s blend at
+  each state change; the blend runs on in fn 0x474BA0, which only runs for a model that is drawn.
+  So a kart out of view kept a failed start (state 10: held at speed 0 with full throttle, and the
+  stuck check skips state 10 at 0x43A71E) or a turbo start (11: the boost) until the player came
+  near. `runs/failstart/eg50.csv`: 7 karts in 10 and 6 in 11 up to the end of 14 s.
+- **Fix `anim_busy`** (ANIM_BUSY_SITE 0x42D6F0, 5 bytes): in states 10 and 11 the chooser runs
+  on while the model blends. `eg50_fix.csv`: every 10 / 11 over by 1.8 s. Other states (24 after
+  a hit) are left as they were.

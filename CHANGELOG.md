@@ -52,6 +52,18 @@ versions stay.
   scrolls. Before, a long game with many races made the list longer than the window, and the
   last files were cut off.
 
+### Fixed
+
+- **Computer karts:** on tracks where a long grid reaches behind the start line, such as
+  *Ägypten*, the karts behind the line no longer count a lap ahead. Before, your position at the
+  top of the screen was wrong all race, and at the finish the game could show a place far behind
+  the real one and play the animation of a lost race.
+  ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+- **Computer karts:** a kart far behind you at the start no longer stays at the line after a
+  failed start, and no longer keeps the boost of a turbo start. Before, such a kart waited until
+  you came near, which on a long grid could be a whole lap.
+  ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+
 ### For developers
 
 - `settings.dat`: the row *Computer-Karts* holds the karts of the race (7 to 50), a dword behind

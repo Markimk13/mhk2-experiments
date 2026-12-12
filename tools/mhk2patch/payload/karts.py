@@ -460,6 +460,86 @@ def emit_more_karts(a, crash_log=False):
     emit_result_data(a)
 
 
+def grid_frac(a, tag):
+    """st0 = frac(st0 + s) as the car update computes the path position from the start line:
+    s = 0.5 on Sumpf, whose path starts half a lap off (0x432F5C). Keeps the registers but eax."""
+    t_cmp_imm8(a, TRACK_NOW, 8)
+    a.jcc_short("jne", "grid_frac_%s" % tag)
+    t_mem(a, "D8", 0, FLOAT_HALF, "fadd        dword ptr %s")
+    a.label("grid_frac_%s" % tag)
+    t_mem(a, "D8", 2, FLOAT_ONE, "fcom        dword ptr %s")
+    fpu_flags(a, 0x41)
+    a.jcc_short("jne", "grid_frac_%s_done" % tag)
+    t_mem(a, "D8", 4, FLOAT_ONE, "fsub        dword ptr %s")
+    a.label("grid_frac_%s_done" % tag)
+
+
+def emit_long_grid(a):
+    """A long grid (issue #16): the karts behind the start line, the start animations of far karts."""
+    # The progress (car+220h) of a kart that starts behind the line, while the front of the grid
+    # stands past it: the game counts it from 0.97, so it was a lap ahead of the front all race
+    # (place on the HUD, the finish place). Before the start (race phase 0 / 1) each kart gets
+    # its laps to add (km_lapfix): -1 when its path position is more than half a lap above the
+    # front's (km_front), +1 when more than half a lap below. Racing, they are added. In place of
+    # "fstp [esi+220h]" at LAP_PROG_SITE: st0 = the progress, st1 = the path position.
+    a.label("lap_prog")
+    a.raw("55", "push        ebp")
+    a.raw("51", "push        ecx")
+    a.raw("52", "push        edx")
+    a.call("tune_base")
+    a.raw("8B 96 " + _le(CAR_KART), "mov         edx,dword ptr [esi+%08Xh]" % CAR_KART)
+    a.raw("83 FA %02X" % KARTS_MAX, "cmp         edx,%s" % _imm(KARTS_MAX))
+    a.jcc_short("jae", "lap_prog_store")
+    a.raw("83 BE %s 02" % _le(CAR_PHASE), "cmp         dword ptr [esi+%08Xh],2" % CAR_PHASE)
+    a.jcc_short("jge", "lap_prog_add")
+    t_mem(a, "D9", 0, "km_front", "fld         dword ptr %s")
+    grid_frac(a, "lap")
+    a.raw("D8 EA", "fsubr       st,st(2)")                     # path position - front
+    a.raw("33 C9", "xor         ecx,ecx")
+    t_mem(a, "D8", 2, FLOAT_HALF, "fcom        dword ptr %s")
+    fpu_flags(a, 0x41)
+    a.jcc_short("jne", "lap_prog_ahead")
+    a.raw("49", "dec         ecx")                             # behind the line: a lap less
+    a.label("lap_prog_ahead")
+    a.raw("D9 E0", "fchs")
+    t_mem(a, "D8", 2, FLOAT_HALF, "fcom        dword ptr %s")
+    fpu_flags(a, 0x41)
+    a.jcc_short("jne", "lap_prog_flag")
+    a.raw("41", "inc         ecx")                             # past the line, the front behind it
+    a.label("lap_prog_flag")
+    a.raw("DD D8", "fstp        st(0)")
+    km_op(a, "88", 1, "km_lapfix", "mov         byte ptr %s,cl", idx="edx", scale=1)
+    a.label("lap_prog_add")
+    km_op(a, "0F BE", 1, "km_lapfix", "movsx       ecx,byte ptr %s", idx="edx", scale=1)
+    a.raw("51", "push        ecx")
+    a.raw("DA 04 24", "fiadd       dword ptr [esp]")
+    a.raw("59", "pop         ecx")
+    a.label("lap_prog_store")
+    a.raw("5A", "pop         edx")
+    a.raw("59", "pop         ecx")
+    a.raw("5D", "pop         ebp")
+    a.raw("D9 9E " + _le(0x220), "fstp        dword ptr [esi+00000220h]")
+    a.raw("C3", "ret")
+
+    # The start animation of a kart far from the camera: the chooser (fn 0x42D6C0) waits while
+    # the driver model blends, and the blend runs on only while the model is drawn. A failed start
+    # (state 10) held the kart at the line until the player came near, a turbo start (11) kept
+    # its boost. In these two states the chooser runs on. In place of "call [eax+60h]; test al,al"
+    # at ANIM_BUSY_SITE (ecx = the model, esi = the car); the flags as there.
+    a.label("anim_busy")
+    a.raw("FF 50 60", "call        dword ptr [eax+60h]")
+    a.raw("84 C0", "test        al,al")
+    a.jcc_short("je", "anim_busy_done")
+    a.raw("83 BE %s 0A" % _le(CAR_ANIM), "cmp         dword ptr [esi+%08Xh],0Ah" % CAR_ANIM)
+    a.jcc_short("je", "anim_busy_free")
+    a.raw("83 BE %s 0B" % _le(CAR_ANIM), "cmp         dword ptr [esi+%08Xh],0Bh" % CAR_ANIM)
+    a.jcc_short("jne", "anim_busy_done")
+    a.label("anim_busy_free")
+    a.raw("32 C0", "xor         al,al")
+    a.label("anim_busy_done")
+    a.raw("C3", "ret")
+
+
 def emit_standings(a):
     """The championship of all karts: its start (kart_champ) and the points after a race
     (kres_points)."""

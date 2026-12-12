@@ -39,7 +39,7 @@ from . import (
     update_check)
 from ..asm import Asm, emit_table
 from ..consts import HSV_ALL, KART_MEM, section_size
-from .karts import emit_more_karts
+from .karts import emit_long_grid, emit_more_karts
 from ..geo_driver import GEO_DRIVER
 from ..hide_faces import HIDE_FACES
 
@@ -139,6 +139,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     phantoms.emit_stamp_promote(a)
     phantoms.emit_names(a)
     phantoms.emit_data_version(a)
+    emit_long_grid(a)
     emit_more_karts(a, crash_log)                   # in front of the data, behind all other code
     data.emit_kart_data(a, factors, pulls)
     data.emit_stats_data(a)

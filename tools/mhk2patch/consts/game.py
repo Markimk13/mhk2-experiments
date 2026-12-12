@@ -12,6 +12,17 @@ RACE_POINTER = 0x005E8520  # the race object (getter 0x4017F0); +10h: the human 
                            # [0] player 1, [4] player 2 (taking part while its byte +308h is set);
                            # a car's vehicle is [car+44h]
 LS_GET = 0x00401940        # LevelSettings*  LevelSettings::Instance()
+TRACK_NOW = 0x005E84A4     # the track of the race (list index; 8 = Sumpf, whose path starts half a lap off)
+FLOAT_ONE = 0x00595EA0     # float 1.0 in the game's constants
+FLOAT_HALF = 0x00596000    # float 0.5 in the game's constants
+# Long grids (issue #16), see .claude/notes/mhk2-more-opponents.md, "A grid across the line":
+ANIM_BUSY_SITE = 0x0042D6F0    # the driver animation chooser (fn 0x42D6C0, esi = car): "call [eax+60h];
+                               # test al,al" = the model still blends, which skips the chooser
+LAP_PROG_SITE = 0x00433052     # car update (esi = car): "fstp [esi+220h]", the progress = wraps (car+230h)
+                               # + path position; st1 = the path position (0..1, from the start line)
+CAR_PHASE = 0x2D0          # car: the race phase (0, 1 = before the start, 2 = racing, 3.. = finished)
+CAR_ANIM = 0x29C           # car: the driver animation state (10 = failed start, 11 = turbo start)
+CAR_KART = 0x304           # car: its kart number
 RAND_MOD = 0x004922D0      # int rand_mod(int n) = rand() % n  (cdecl)
 TEXTMGR_GET = 0x00401710   # TextManager*    TextManager::Instance()
 GET_TEXT = 0x00490C70      # std::string* TextManager::GetText(std::string* out, int id, int line)

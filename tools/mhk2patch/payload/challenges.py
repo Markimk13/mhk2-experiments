@@ -69,6 +69,7 @@ def emit_race(a):
     a.label("ch_grid_stock")
     a.raw("8B 40 50", "mov         eax,dword ptr [eax+50h]")   # displaced: "start spline offset"
     a.label("ch_grid_store")
+    t_mem(a, "89", 0, "km_front", "mov         dword ptr %s,eax")            # for lap_first
     a.raw("59", "pop         ecx")
     a.raw("5D", "pop         ebp")
     a.raw("89 44 24 18", "mov         dword ptr [esp+18h],eax")

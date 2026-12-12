@@ -196,7 +196,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_rd_file", 4),            # the FILE (0 = none)
             ("km_rd_pos", 4),             # its position after the read
             ("km_rd_ptr", 4),             # FILE._ptr and _cnt after the read: any other use of the stream
-            ("km_rd_cnt", 4))             # through the C runtime changes them
+            ("km_rd_cnt", 4),             # through the C runtime changes them
+            # a grid across the start line (ch_grid sets km_front, lap_prog the rest)
+            ("km_front", 4),              # the grid's front: path position (float) of place 1, every race
+            ("km_lapfix", _KM_BYTES))     # per kart: laps added to its progress, -1 behind the line, +1 / 0 (signed byte)
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
 _KM = [name for name, _ in KART_MEM]
 assert all(_KM.index(b) == _KM.index(a) + 1 for a, b in (("km_pts", "km_tot"), ("km_ram_t", "km_ram_anim"),

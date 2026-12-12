@@ -132,10 +132,10 @@ With two players, both start at the back, in the order of their standings.
 - **Pause page.** In a race with computer karts, the pause page (Esc) shows *Pace*, *Computer
   karts* and *Improved opponents*.
 - **Tuning presets** do not change the values of *Opponents*.
-- **A long grid.** With many karts, the back of the grid stands behind the start line. Until
-  these karts cross the line, the race counts them as one lap ahead. So your position at the
-  top of the screen is wrong at the start. On Egypt (*Ägypten*) and Island (*Insel*), up to 5
-  karts at the very back of a long grid waited about one lap before they drove.
+- **A long grid.** With many karts, the back of the grid can stand behind the start line, for
+  example on Egypt (*Ägypten*). The race counts these karts from behind the
+  line, so the positions are right from the start. Before 1.14 the race counted them as one lap ahead, and
+  some karts at the very back waited about one lap before they drove.
 - **Frame rate.** More karts need more of your PC. On the test PC, the game ran at 200 FPS with
   25 karts and at 179 FPS with 49 karts (see *Details*).
 - **Not tested:** improved karts in 100 cc and 200 cc, and in the tuning class with values other
