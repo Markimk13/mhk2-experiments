@@ -164,7 +164,11 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
     duplicates (loop counter at 0x4864B8, fn 0x4862C0). A voice without a buffer asks the sample
     for one every frame (0x487430 -> 0x484CF0), and when all are playing it stops the first one
     and takes it, so 50 engines (car+2E8h, one sample per sound quality) took the 7 buffers
-    from each other. Now KARTS_MAX - 1 duplicates. Measured (`karts_check.py`): the player's
+    from each other. Now KARTS_MAX - 1 duplicates, but only for the three engine samples
+    (`snd_copies` at 0x4864B8: the name, edi, contains "ENGINE"; CAL_ENGINE50 / 100 / 150); all
+    other 236 samples keep the game's 6. The first fix gave all 239 samples 49 copies at the
+    start: 4.9 s instead of 1.7 s to the main menu (2026-12-12, user: "EXE braucht etwas länger
+    zum schliessen/öffnen"; `startclose_time.py`, bisected to 2db5018). Measured (`karts_check.py`): the player's
     engine voice has a buffer in 92..94 % of the samples. The user also heard the engine drop
     for about a second after a reset in 1.13 with 7 karts; whether this fixes that is not
     checked.

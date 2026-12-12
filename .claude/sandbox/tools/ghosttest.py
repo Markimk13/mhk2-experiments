@@ -432,14 +432,17 @@ def scenario_options():
         check("21 items, switch at 8, 'Zurück' at 11, its name at 17",
               (len(items), items[8][0], items[11][1], items[17][1].endswith("60-FPS-Fahrphysik")),
               (21, 3, "Zurück", True))
-        before = g.u32(g.gp + 0x4C) >> 8
+        sys.path.insert(0, os.path.join(ROOT, "..", "..", "tools"))
+        import patch_200cc as P
+        # on unless the bytes are "OFF" (1.14): the fixture save has none of the two markers
+        check("fixture save: on", (g.u32(g.gp + 0x4C) >> 8 != P.PHYS_OFF_MAGIC, items[8][1]), (True, "An"))
         g.write(g.menu + 0x148, struct.pack("<i", 8))
-        time.sleep(0.2)
-        g.write(O.MENU_INJ + 4 * O.KEYS["select"], struct.pack("<f", 1.0))
-        time.sleep(0.5)
-        after = g.u32(g.gp + 0x4C) >> 8
-        check("select flips the switch", {before, after}, {0, 0x463036})
-        check("text follows", g.menu_items()[8][1], "An" if after else "Aus")
+        for want, text in ((P.PHYS_OFF_MAGIC, "Aus"), (P.PHYS_MAGIC, "An")):
+            time.sleep(0.2)
+            g.write(O.MENU_INJ + 4 * O.KEYS["select"], struct.pack("<f", 1.0))
+            time.sleep(0.5)
+            check("select -> %06X" % want, g.u32(g.gp + 0x4C) >> 8, want)
+            check("text follows", g.menu_items()[8][1], text)
     finally:
         g.kill()
 

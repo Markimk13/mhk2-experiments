@@ -124,8 +124,10 @@ V11_FILE_SIZE = 29772          # 42004 in V1.0 (the manager's TODO.txt names the
 # --- "60 FPS physics" switch ---------------------------------------------------
 # Stored in the three padding bytes behind the bool at GameParameters+4Ch, which
 # the game writes to / reads from settings.dat with the rest of the object but
-# never looks at. Only this exact value means "on", so stray bytes in an old
-# settings.dat cannot switch it on by accident.
+# never looks at. The switch is on by default (1.14): only PHYS_OFF_MAGIC means "off", so a new
+# settings.dat and one of an older patch without it drive with the 60 FPS physics. "On" writes
+# PHYS_MAGIC, which older patches (on only with exactly this value) read as on too.
 PHYS_FLAG_OFFSET = 0x4C
-PHYS_MAGIC = 0x463036           # bytes "60F" at +4Dh..+4Fh
+PHYS_MAGIC = 0x463036           # bytes "60F" at +4Dh..+4Fh: on
+PHYS_OFF_MAGIC = 0x46464F       # bytes "OFF" at +4Dh..+4Fh: off
 REFERENCE_STEP = 0x3C888889     # float 1/60 s: the step the suspension was tuned for

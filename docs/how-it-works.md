@@ -563,7 +563,9 @@ patch keeps its records.
   176, 184, 16 and 24 (`class × 64 + track`). A save from before holds the game's default
   entries there.
 - **60 FPS switch.** Three unused padding bytes of the settings object, offset 0x49. The bytes
-  `36 30 46` mean on. The original game saves and loads these bytes but never reads them.
+  `4F 46 46` (`OFF`) mean off, anything else on, so a new save starts with the switch on. The
+  patch writes `36 30 46` (`60F`) for on, which versions before 1.14 also read as on. The
+  original game saves and loads these bytes but never reads them.
 - **Tuning values.** The eight values, and behind them the four values of *Gegner*, are in a
   highscore entry that the game never reaches: 50 cc, track 63, offset 0x2E48, with the marker
   `TUNE` at 0x2E78.

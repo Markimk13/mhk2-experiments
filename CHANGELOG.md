@@ -51,6 +51,9 @@ versions stay.
 - **Race recorder:** after a recording, the window lists the saved files in a box of 8 rows that
   scrolls. Before, a long game with many races made the list longer than the window, and the
   last files were cut off.
+- **60 FPS driving physics:** the switch is on by default now, because it is the setting to
+  drive with. A save of an earlier version has it on after the update, also when you had
+  switched it off; switch it off again in *Einstellungen* if you want the original physics.
 
 ### Fixed
 
@@ -69,6 +72,9 @@ versions stay.
 - `settings.dat`: the row *Computer-Karts* holds the karts of the race (7 to 50), a dword behind
   *Verbesserte Gegner*, with the marker `KRTS`. The row *Startplatz* is the dword behind it, with
   the marker `BACK`.
+- `settings.dat`: the switch *60 FPS driving physics* is on unless the three bytes at offset
+  0x49 are `4F 46 46` (`OFF`). Switched on, the patch still writes `36 30 46` (`60F`), which
+  older versions also read as on.
   *Pro Figur* and the values of *Figuren* (*Tempo*, then *Verbessert* of the seven characters)
   are 15 dwords in highscore entry 58, behind the marker `FIGR`.
   The patched exe has a second new section, `.mod200d` (4 KB, writable), for the data of every

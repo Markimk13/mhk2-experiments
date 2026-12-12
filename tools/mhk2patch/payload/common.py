@@ -196,4 +196,6 @@ def phys_flag(a):                     # flags: equal = switched on; clobbers eax
     a.call(GP_GET)
     a.raw("8B 40 4C", "mov         eax,dword ptr [eax+4Ch]")
     a.raw("C1 E8 08", "shr         eax,8")
-    a.raw("3D " + _le(PHYS_MAGIC), "cmp         eax,%s" % _imm(PHYS_MAGIC))
+    a.raw("3D " + _le(PHYS_OFF_MAGIC), "cmp         eax,%s" % _imm(PHYS_OFF_MAGIC))
+    a.raw("0F 95 C0", "setne       al")                                       # on unless marked off
+    a.raw("3C 01", "cmp         al,1")

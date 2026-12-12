@@ -160,12 +160,17 @@ def emit_options_page(a):
     a.raw("8B D1", "mov         edx,ecx")
     a.raw("C1 EA 08", "shr         edx,8")
     a.raw("81 E1 FF 00 00 00", "and         ecx,0FFh")               # keep the game's own bool
-    a.raw("81 FA " + _le(PHYS_MAGIC), "cmp         edx,%s" % _imm(PHYS_MAGIC))
+    a.raw("81 FA " + _le(PHYS_OFF_MAGIC), "cmp         edx,%s" % _imm(PHYS_OFF_MAGIC))
+    a.raw("BA " + _le(PHYS_MAGIC << 8), "mov         edx,%s" % _imm(PHYS_MAGIC << 8))      # off: on
     a.jcc_short("je", "phys_toggle_store")
-    a.raw("81 C9 " + _le(PHYS_MAGIC << 8), "or          ecx,%s" % _imm(PHYS_MAGIC << 8))
+    a.raw("BA " + _le(PHYS_OFF_MAGIC << 8), "mov         edx,%s" % _imm(PHYS_OFF_MAGIC << 8))  # on: off
     a.label("phys_toggle_store")
+    a.raw("0B CA", "or          ecx,edx")
     a.raw("89 48 4C", "mov         dword ptr [eax+4Ch],ecx")
     a.raw("C1 E9 08", "shr         ecx,8")
+    a.raw("81 F9 " + _le(PHYS_OFF_MAGIC), "cmp         ecx,%s" % _imm(PHYS_OFF_MAGIC))
+    a.raw("0F 95 C1", "setne       cl")                     # switch_text: ecx != 0 is "An"
+    a.raw("0F B6 C9", "movzx       ecx,cl")
     a.raw("BA " + _le(OPTIONS_ITEM_PHYS * MENU_ITEM_SIZE + 8),
           "mov         edx,%s" % _imm(OPTIONS_ITEM_PHYS * MENU_ITEM_SIZE + 8))
     a.raw("B8 " + _le(TXT_PHYS_OPT_OFF), "mov         eax,%s" % _imm(TXT_PHYS_OPT_OFF))

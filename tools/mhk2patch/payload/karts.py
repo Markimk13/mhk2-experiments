@@ -183,6 +183,30 @@ def emit_more_karts(a, crash_log=False):
     a.raw("5D", "pop         ebp")
     a.raw("C3", "ret")
 
+    # snd_copies (in place of "mov dword ptr [esp+14h],6" at 0x4864B8, the copies of a sample's
+    # sound buffer in fn 0x4862C0; edi = the sample's name): KARTS_MAX - 1 copies for the engine
+    # samples (CAL_ENGINE50 / 100 / 150, one voice per kart), the game's 6 for all others. 49
+    # copies of all 239 samples made the start 3 s longer. eax, ecx are free there. A byte is
+    # read only after the one before it matched, so nothing behind the name's end.
+    a.label("snd_copies")
+    a.raw("C7 44 24 18 06 00 00 00", "mov         dword ptr [esp+18h],6")
+    a.raw("8B CF", "mov         ecx,edi")
+    a.label("snd_copies_scan")
+    a.raw("8A 01", "mov         al,byte ptr [ecx]")
+    a.raw("84 C0", "test        al,al")
+    a.jcc_short("je", "snd_copies_done")
+    for k, ch in enumerate(b"ENGINE"):
+        a.raw("80 79 %02X %02X" % (k, ch) if k else "80 39 %02X" % ch,
+              "cmp         byte ptr [ecx%s],%s" % ("+%s" % _imm(k) if k else "", _imm(ch)))
+        a.jcc_short("jne", "snd_copies_next")
+    a.raw("C7 44 24 18 " + _le(KARTS_MAX - 1), "mov         dword ptr [esp+18h],%s" % _imm(KARTS_MAX - 1))
+    a.raw("C3", "ret")
+    a.label("snd_copies_next")
+    a.raw("41", "inc         ecx")
+    a.jmp_short("snd_copies_scan")
+    a.label("snd_copies_done")
+    a.raw("C3", "ret")
+
     # kart_finish: the finish message of a human player (0x419C2A): edx = the place (0 = first)
     # -> edx = its text id, the game's 140 + place up to the seventh, TXT_FINISH_PLACE from the
     # eighth. Keeps the others.

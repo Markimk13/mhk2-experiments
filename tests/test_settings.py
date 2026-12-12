@@ -48,7 +48,7 @@ class SettingsCommands(unittest.TestCase):
         data = self.run_quiet(settings.physics60, "on")
         self.assertEqual(data[PHYS_FLAG_OFFSET + 1 - 4:PHYS_FLAG_OFFSET + 4 - 4], struct.pack("<I", PHYS_MAGIC)[:3])
         data = self.run_quiet(settings.physics60, "off")
-        self.assertEqual(data[PHYS_FLAG_OFFSET + 1 - 4:PHYS_FLAG_OFFSET + 4 - 4], b"\0\0\0")
+        self.assertEqual(data[PHYS_FLAG_OFFSET + 1 - 4:PHYS_FLAG_OFFSET + 4 - 4], b"OFF")
         for fn, mark, magic in ((settings.v11_data, V11_MARK, V11_MAGIC), (settings.debug_hud, DBG_MARK, DBG_MAGIC)):
             self.assertEqual(self.dword(self.run_quiet(fn, "on"), mark), magic)
             self.assertEqual(self.dword(self.run_quiet(fn, "off"), mark), 0)

@@ -708,7 +708,7 @@ def scenario_unlockall():
         time.sleep(0.5)
         its = items(g)
         note("   %r" % (its,))
-        phys_txt = "Aus" if g.u32(g.gp + 0x4C) >> 8 != 0x463036 else "An"
+        phys_txt = "Aus" if g.u32(g.gp + 0x4C) >> 8 == 0x46464F else "An"   # on unless "OFF" (1.14)
         check("options page (1.11): two orange headings, one white line per setting, 'Zurück' last",
               [(typ, t) for typ, _, t in its[:12]],
               [(0, "Ton und Bild"), (3, "Musik: 0 %"), (0, ""), (3, "Effekte: 0 %"),
@@ -731,7 +731,8 @@ def scenario_unlockall():
         check("the physics switch still flips on its own", (g.u32(g.gp + 0x4C) != phys0, unlock_on(g)), (True, True))
         check("... with its text", items(g)[8][2], "60-FPS-Fahrphysik: " + ("An" if phys_txt == "Aus" else "Aus"))
         options_key(g, 8, "select")
-        check("... and back", g.u32(g.gp + 0x4C), phys0)
+        on = lambda v: v >> 8 != 0x46464F                  # on unless "OFF" (1.14): no marker and "60F" are both on
+        check("... and back", (on(g.u32(g.gp + 0x4C)), g.u32(g.gp + 0x4C) & 0xFF), (on(phys0), phys0 & 0xFF))
 
         check("on: every class is a button", class_rows(g), ["button"] * 6)
         g.shot(os.path.join(SHOTS, "unlock_classes_on.png"))
@@ -1703,7 +1704,7 @@ def scenario_pause():
                 if "own slot" in what:
                     g.write(g.gp + OWN_BASE + 2 * 0x20, struct.pack("<8H", *tune[:8]) + b"Meins".ljust(16, b"\0"))
                     g.write(g.gp + OWN_MARK, struct.pack("<I", OWN_MAGIC))
-            g.write(g.gp + 0x4D, b"60F" if phys else bytes(3))
+            g.write(g.gp + 0x4D, b"60F" if phys else b"OFF")
             char = 4 if "snowman" in what else 0
             g.write(g.gp + 0x58, struct.pack("<i", char))
             g.start_time_trial(cls, 0)
@@ -1733,6 +1734,7 @@ def scenario_pause():
             if tempo is not None:
                 set_opp(g, tempo)
                 set_improved(g, new)
+            g.write(g.gp + 0x4D, b"OFF")                 # the switch off (on by default since 1.14)
             g.write(g.gp + 0x58, struct.pack("<i", 0))
             g.start_time_trial(cls, 0, mode=1)
             check("%s: race started" % what, T.wait_racing(g))

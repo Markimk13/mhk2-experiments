@@ -14,7 +14,7 @@ frame rate as it does at 60 FPS.
 
 ![options menu](../screenshots/06-options-60fps-physics.png)
 
-The game saves the switch in `settings.dat` with its other settings. The default is *Off*.
+The game saves the switch in `settings.dat` with its other settings. The default is *On*.
 
 ## The settings
 

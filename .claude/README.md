@@ -212,6 +212,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `challenge_test.py` (a challenge in a test build: writes the patch's challenge block, drives, records progress and "done", pictures of the HUD and the minimap; `--weiter` presses "Weiter" on the result overlay and prints the next page)
 - `nav_test.py` (left / right on buttons of the challenge page, the settings and the tuning page's buttons, and the wrapping list of achievements; 1.12)
 - `load_input_probe.py` (when the frame loop, the menu and the keyboard object start, from the game's start; 1.13)
+- `startclose_time.py` (time from the process start to the main menu and from WM_CLOSE to the end, several builds in turns; found the 3 s of sound buffer copies in 1.14)
 - `load_input_test.py` (a key or mouse button held from the loading must not open *Rennmodus*, a later press must; 1.13)
 - `click_test.py` (the click of a button: the patch's buttons click once, the game's keep their own, arrow items only toggle; counts finds of the menu sounds, 1.12)
 - `ball_flight.py` (how far the player's Glibberkugel flies in a time trial, at any frame cap; 1.12)

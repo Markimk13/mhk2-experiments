@@ -119,7 +119,7 @@ def one(exe, values, seconds, trace=None, cls=5, char=None, phys_off=False):
         if char is not None:
             r.gp_i32(0x58, char)                         # player 1's character (settings.dat 84)
         if phys_off:                                     # the switch 60-FPS-Fahrphysik off (PHYS_FLAG_OFFSET)
-            r.write(r.gp + 0x4D, b"\0\0\0")
+            r.write(r.gp + 0x4D, b"OFF")
         n0 = ghostlib.O.init_count(log)
         r.call(R.START_RACE, ecx=r.menu())
         t0 = time.time()

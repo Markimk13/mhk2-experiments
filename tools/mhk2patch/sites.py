@@ -260,10 +260,9 @@ def more_karts_sites(L, P, rel):
     P.append((0x00468EA0, bytes.fromhex("6A 32"), bytes([0x6A, PHYS_OBJECTS]),
               "RwPhysics::Init: vehicles and active objects %d" % PHYS_OBJECTS))
     # every sample has the original sound buffer and 6 copies, one per kart: with more karts the
-    # engine sounds took the 7 buffers from each other every frame and the player's went quiet
-    P.append((0x004864B8, bytes.fromhex("C7 44 24 14 06 00 00 00"),
-              bytes.fromhex("C7 44 24 14") + (KARTS_MAX - 1).to_bytes(4, "little"),
-              "SampleManager: copies of each sound buffer, one per kart"))
+    # engine sounds took the 7 buffers from each other every frame and the player's went quiet.
+    # Only the engine samples get one copy per kart: copies of all samples cost 3 s at the start.
+    call(0x004864B8, "C7 44 24 14 06 00 00 00", "snd_copies", "SampleManager: copies of a sound buffer, one per kart for the engines")
     call(0x00419C2A, "81 C2 8C 00 00 00", "kart_finish", "finish message: a text for the places from 8 on")
     call(0x00409833, "E8 58 9F FF FF 8B 44 B8 58", "kart_char", "race start: a copy drives its slot's character")
     call(0x0043A488, "8B 91 04 03 00 00", "kart_strength", "computer kart: a copy has its slot's strength")

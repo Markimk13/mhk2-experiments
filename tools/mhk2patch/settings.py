@@ -56,9 +56,8 @@ def physics60(settings_path, state):
     """Set the "60-FPS-Fahrphysik" switch the way the options menu does."""
     data = read_settings(settings_path)
     off = PHYS_FLAG_OFFSET + 1 - 4
-    magic = struct.pack("<I", PHYS_MAGIC)[:3]
-    old = bytes(data[off:off + 3]) == magic
-    data[off:off + 3] = magic if state == "on" else b"\0\0\0"
+    old = bytes(data[off:off + 3]) != struct.pack("<I", PHYS_OFF_MAGIC)[:3]
+    data[off:off + 3] = struct.pack("<I", PHYS_MAGIC if state == "on" else PHYS_OFF_MAGIC)[:3]
     write_settings(settings_path, data)
     print("%s: 60 FPS physics %s -> %s" % (settings_path, "on" if old else "off", state))
 

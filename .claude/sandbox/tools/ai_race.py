@@ -147,7 +147,7 @@ def main():
             r.write(va, bytes([1, 1, 1, 1, 1, 1, 0, 0]) + struct.pack("<f", w[0]) + (struct.pack("<f", -w[1]) if len(w) > 1 else b""))
     # the switch's marker bytes; always written, because the game stores them in settings.dat
     # when a race starts and the next run would inherit them
-    r.write(r.gp + 0x4D, b"60F" if a.physics60 else b"\0\0\0")
+    r.write(r.gp + 0x4D, b"60F" if a.physics60 else b"OFF")     # on unless "OFF" (1.14)
     if a.geo_on is not None or a.geo or a.geo_kart:
         import geo_params as G
         per = {}
