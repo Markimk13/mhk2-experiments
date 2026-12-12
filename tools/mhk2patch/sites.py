@@ -68,7 +68,11 @@ def site_patches(labels):
     retarget(0x0043A504, LS_GET, "ai_class_clamp", "AI speed factors: clamp class")
     retarget(0x0043A5BB, LS_GET, "ai_class_clamp", "AI target ranking: clamp class")
     call(0x0043A5CA, "D8 4C 90 54 8B 46 10", "ai_throttle", "AI throttle: 200 cc, 250 cc and 'Gegner' catch up")
-    call(0x0043AB69, "D9 44 24 20 D8 B6 BC 00 00 00", "ai_thr", "AI throttle sense: no wheelies, no gas in the air")
+    call(0x0043AB69, "D9 44 24 20 D8 B6 BC 00 00 00", "ai_out", "AI throttle sense: no wheelies, no gas in the air; a finished kart's run-out")
+    # a finished kart drives on RUNOUT_M metres before the stock brake: call runout, je to the brake
+    P.append((RUNOUT_SITE, bytes.fromhex("83 F8 03 74 43 83 F8 04 74 3E"),
+              rel(0xE8, RUNOUT_SITE, L["runout"]) + b"\x74" + bytes([RUNOUT_BRAKE - (RUNOUT_SITE + 7)]) + b"\x90" * 3,
+              "AI: a finished kart drives on before it brakes (run-out)"))
     call(0x0043A5E5, "68 20 03 00 00 E8 E1 7C 05 00 83 C4 04", "ai_item_chance",
          "AI fires its power-up with the same chance per second at any frame rate")
     jump(GEO_HOOK, GEO_HOOK_ORIG, "geo_ai", "AI: corner speed from the track's centre line (geometric driver)")

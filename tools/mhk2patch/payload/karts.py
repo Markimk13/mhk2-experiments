@@ -11,6 +11,8 @@ standings of every kart in arrays of its own (km_pts ...; the game's 7 get the v
 the human players and a page of computer karts, with buttons to page. The number of karts is
 read at every race start with computer karts (kart_count, km_n); 7 races as the game does.
 """
+import struct
+
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
@@ -533,6 +535,8 @@ def emit_long_grid(a):
     a.label("lap_prog_flag")
     a.raw("DD D8", "fstp        st(0)")
     km_op(a, "88", 1, "km_lapfix", "mov         byte ptr %s,cl", idx="edx", scale=1)
+    a.raw("D9 EE", "fldz")                                     # no run-out yet (runout)
+    km_op(a, "D9", 3, "km_run", "fstp        dword ptr %s", idx="edx")
     a.label("lap_prog_add")
     km_op(a, "0F BE", 1, "km_lapfix", "movsx       ecx,byte ptr %s", idx="edx", scale=1)
     a.raw("51", "push        ecx")
@@ -562,6 +566,71 @@ def emit_long_grid(a):
     a.raw("32 C0", "xor         al,al")
     a.label("anim_busy_done")
     a.raw("C3", "ret")
+
+    # The run-out after the finish: the computer driver braked a finished kart (state 3 / 4) to a
+    # stop right behind the line, and with 50 karts the last ones hit that wall. Now a finished
+    # kart drives on (ai_out caps its throttle) until it has driven RUNOUT_M metres (km_run +=
+    # speed x frame time), then the stock brake. In place of "cmp eax,3; je; cmp eax,4; je" at
+    # RUNOUT_SITE (eax = the state, ecx = the car); the site's je follows: equal = brake.
+    # Keeps every register but eax.
+    a.label("runout")
+    a.raw("83 F8 03", "cmp         eax,3")
+    a.jcc_short("je", "runout_fin")
+    a.raw("83 F8 04", "cmp         eax,4")                     # not finished: not equal
+    a.jcc_short("je", "runout_fin")
+    a.raw("C3", "ret")
+    a.label("runout_fin")
+    a.raw("55", "push        ebp")
+    a.raw("52", "push        edx")
+    a.call("tune_base")
+    a.raw("8B 91 " + _le(CAR_KART), "mov         edx,dword ptr [ecx+%08Xh]" % CAR_KART)
+    a.raw("83 FA %02X" % KARTS_MAX, "cmp         edx,%s" % _imm(KARTS_MAX))
+    a.jcc_short("jae", "runout_brake")
+    km_op(a, "D9", 0, "km_run", "fld         dword ptr %s", idx="edx")
+    t_mem(a, "D8", 3, "runout_m", "fcomp       dword ptr %s")
+    fpu_flags(a, 0x01)
+    a.jcc_short("je", "runout_brake")                          # RUNOUT_M metres or more
+    a.raw("D9 81 B4 02 00 00", "fld         dword ptr [ecx+000002B4h]")   # |velocity|
+    a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("D9 81 B8 02 00 00", "fld         dword ptr [ecx+000002B8h]")
+    a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("DE C1", "faddp       st(1),st")
+    a.raw("D9 81 BC 02 00 00", "fld         dword ptr [ecx+000002BCh]")
+    a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("DE C1", "faddp       st(1),st")
+    a.raw("D9 FA", "fsqrt")
+    a.raw("D8 8C 24 98 00 00 00", "fmul        dword ptr [esp+00000098h]")  # the frame time (8Ch + 4 + 8)
+    km_op(a, "D8", 0, "km_run", "fadd        dword ptr %s", idx="edx")
+    km_op(a, "D9", 3, "km_run", "fstp        dword ptr %s", idx="edx")
+    a.raw("83 C8 01", "or          eax,1")                     # drive on: not equal
+    a.jmp_short("runout_done")
+    a.label("runout_brake")
+    a.raw("33 C0", "xor         eax,eax")                      # brake: equal
+    a.label("runout_done")
+    a.raw("5A", "pop         edx")
+    a.raw("5D", "pop         ebp")
+    a.raw("C3", "ret")
+
+    # ... and its throttle: at most RUNOUT_THR for a finished kart (a float compared as an int:
+    # both signed, the cap positive). In place of ai_thr's call at 0x43AB69 (esi = the
+    # controller, the throttle at +14h), then on into ai_thr with the same stack.
+    a.label("ai_out")
+    a.raw("50", "push        eax")
+    a.raw("8B 46 10", "mov         eax,dword ptr [esi+10h]")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "ai_out_done")
+    a.raw("83 B8 %s 03" % _le(CAR_PHASE), "cmp         dword ptr [eax+%08Xh],3" % CAR_PHASE)
+    a.jcc_short("je", "ai_out_cap")
+    a.raw("83 B8 %s 04" % _le(CAR_PHASE), "cmp         dword ptr [eax+%08Xh],4" % CAR_PHASE)
+    a.jcc_short("jne", "ai_out_done")
+    a.label("ai_out_cap")
+    thr = struct.unpack("<i", struct.pack("<f", RUNOUT_THR))[0]
+    a.raw("81 7E 14 " + _le(thr), "cmp         dword ptr [esi+14h],%s" % _imm(thr))
+    a.jcc_short("jle", "ai_out_done")
+    a.raw("C7 46 14 " + _le(thr), "mov         dword ptr [esi+14h],%s" % _imm(thr))
+    a.label("ai_out_done")
+    a.raw("58", "pop         eax")
+    a.jmp("ai_thr")
 
 
 def emit_standings(a):

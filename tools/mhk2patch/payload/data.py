@@ -31,6 +31,8 @@ def emit_kart_data(a, factors, pulls):
                         ("thr_vslope", THR_VSLOPE), ("thr_uy", THR_UY), ("thr_tu", THR_TU), ("thr_pmin", THR_PMIN)):
         a.label(name)
         a.data(struct.pack("<f", value), "float %s %g" % (name, value))
+    a.label("runout_m")
+    a.data(struct.pack("<f", RUNOUT_M), "float %g: metres a finished kart drives on before it brakes (runout)" % RUNOUT_M)
     a.label("opp_speed_k")
     a.data(struct.pack("<f", OPP_SPEED_K / 100.0), "float: OPP_SPEED_K / 100 (top speed of the computer karts per percent of Tempo above 100)")
     a.label("hundredth")

@@ -293,6 +293,29 @@ played; and the last kart of the grid stood at the line for ~8 s.
   So a kart out of view kept a failed start (state 10: held at speed 0 with full throttle, and the
   stuck check skips state 10 at 0x43A71E) or a turbo start (11: the boost) until the player came
   near. `runs/failstart/eg50.csv`: 7 karts in 10 and 6 in 11 up to the end of 14 s.
+
+## The run-out after the finish (2026-12-12, 1.14-pre16)
+
+User, 2026-12-12: with 49 opponents all finishers stood right behind the finish line, and the
+last places could not finish without a crash.
+
+- **Stock:** at the finish the race update (0x406D58 / 0x406D72) sets car state (car+2D0h) 3 for
+  places 1..3, else 4 (fn 0x42D230). The computer driver (fn 0x43A5E0, esi = controller, ecx =
+  car) checks those at 0x43AAFE and goes to 0x43AB46: brake (+18h) 0.2 while the speed (fn
+  0x42CE50) is above 0, no throttle. It still steers along the path, so every finisher stops on
+  the racing line a few metres behind the line (the human's kart too: the finish takeover
+  0x406C9F gives it a controller).
+- **Fix `runout` / `ai_out`** (user: "keep driving slowly for about 100m, then set the brake to
+  0.2"): `runout` at RUNOUT_SITE (call + `je 0x43AB46`) lets a finished kart take the racing
+  branch until `km_run[kart]` (metres since the finish: |velocity| x the frame time [esp+8Ch]
+  of the driver) reaches RUNOUT_M = 100, then the stock brake. `ai_out` (in place of ai_thr's
+  call at 0x43AB69, then on into ai_thr) caps the throttle of state 3 / 4 at RUNOUT_THR = 0.4.
+  `lap_prog` clears km_run before each start.
+- **Checked** (`runs/runout`, 50 karts, 250 cc, Moorhuhn X, player standing, `runout_check.py
+  <csv> <ai_race output>`): all 49 computer karts finished (176..200 s); each braked at 100 m
+  and stood 159..183 m past the line; 135..168 km/h between 30 and 90 m of the run-out (from
+  ~250 km/h at the line, so the 0.4 throttle slows them only gradually at 250 cc). Not compared
+  with a stock run; not checked on other tracks or with the human kart's takeover.
 - **Fix `anim_busy`** (ANIM_BUSY_SITE 0x42D6F0, 5 bytes): in states 10 and 11 the chooser runs
   on while the model blends. `eg50_fix.csv`: every 10 / 11 over by 1.8 s. Other states (24 after
   a hit) are left as they were.

@@ -66,6 +66,10 @@ versions stay.
   failed start, and no longer keeps the boost of a turbo start. Before, such a kart waited until
   you came near, which on a long grid could be a whole lap.
   ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+- **Computer karts:** after the finish, a kart drives on slowly for about 100 m before it brakes
+  to a stop. Before, every kart stopped right behind the finish line, and with many karts the
+  last ones crashed into that wall before they could finish.
+  ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 
 ### For developers
 

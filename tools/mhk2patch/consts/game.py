@@ -20,7 +20,15 @@ ANIM_BUSY_SITE = 0x0042D6F0    # the driver animation chooser (fn 0x42D6C0, esi 
                                # test al,al" = the model still blends, which skips the chooser
 LAP_PROG_SITE = 0x00433052     # car update (esi = car): "fstp [esi+220h]", the progress = wraps (car+230h)
                                # + path position; st1 = the path position (0..1, from the start line)
-CAR_PHASE = 0x2D0          # car: the race phase (0, 1 = before the start, 2 = racing, 3.. = finished)
+# The run-out after the finish (issue #16): the computer driver (fn 0x43A5E0, esi = the
+# controller, ecx = the car, eax = car+2D0h) brakes a finished kart (state 3 / 4) with 0.2 to a
+# stop right behind the line (0x43AB46), so 50 karts made a wall there. Now it drives on with the
+# throttle at most RUNOUT_THR for RUNOUT_M metres (speed x frame time, km_run), then brakes.
+RUNOUT_SITE = 0x0043AAFE       # "cmp eax,3; je 0x43AB46; cmp eax,4; je 0x43AB46"
+RUNOUT_BRAKE = 0x0043AB46      # the stock branch of a finished kart: brake 0.2 while it moves
+RUNOUT_M = 100.0
+RUNOUT_THR = 0.4
+CAR_PHASE = 0x2D0         # car: the race phase (0, 1 = before the start, 2 = racing, 3.. = finished)
 CAR_ANIM = 0x29C           # car: the driver animation state (10 = failed start, 11 = turbo start)
 CAR_KART = 0x304           # car: its kart number
 RAND_MOD = 0x004922D0      # int rand_mod(int n) = rand() % n  (cdecl)
