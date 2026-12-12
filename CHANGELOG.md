@@ -73,6 +73,10 @@ versions stay.
 - **Championship:** every free character is equally likely as a computer kart. Before, the
   character after a taken one in the game's list came twice as often: with one computer kart,
   the one after yours.
+- **Race recorder:** `race_recorder.pyw --autostart` opens the window minimized and records at
+  once, with your last choices, every run of the game until you close the window. It records only
+  the game in its own game folder. Put a shortcut with it into the Windows startup folder to
+  record from logon on. → [Race recorder](docs/recording.md#start-it-with-windows)
 - **Race recorder:** after a recording, the window lists the saved files in a box of 8 rows that
   scrolls. Before, a long game with many races made the list longer than the window, and the
   last files were cut off.

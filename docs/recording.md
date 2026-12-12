@@ -40,6 +40,23 @@ German zip, English with the English zip.
 | *Ton* (sound) | on, off | on | Records the sound of the game, and only of the game. Chat and other programs are not in it. |
 | *Qualität* (quality) | *hoch*, *normal*, *klein* (high, normal, small) | *normal* | Sets the video's quality and size. *normal* looks the same as *hoch*. *klein* makes sand and grass a little smoother. |
 
+## Start it with Windows
+
+The recorder can start by itself and record every game, so you never forget it. Start
+`race_recorder.pyw` with `--autostart`: the window opens minimized and records at once, with
+the choices you made last in the window. It keeps recording each time you start the game, until
+you close the window. It records only the game in its own game folder, not another copy.
+
+To start it at each logon, open PowerShell in the game folder and run this command. It puts a
+shortcut into the Windows startup folder:
+
+```powershell
+$s = (New-Object -ComObject WScript.Shell).CreateShortcut("$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\MHK2 race recorder.lnk"); $s.TargetPath = "$PWD\recordings\race_recorder.pyw"; $s.Arguments = "--autostart"; $s.WorkingDirectory = "$PWD\recordings"; $s.Save()
+```
+
+To stop that, delete `MHK2 race recorder.lnk` from the startup folder. Press Windows+R, type
+`shell:startup` and press Enter to open it.
+
 ## Where the files go
 
 The recorder writes into its own folder `recordings` in your game folder:

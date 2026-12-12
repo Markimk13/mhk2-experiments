@@ -7,6 +7,11 @@ last choices are kept in recorder.json beside this file. Texts follow the game's
 German, otherwise English. In the release zip this file lies in recordings\\ of the game folder and records
 into that folder: videos into video\\ (with video and sound, each one .mkv with the sound), the
 race data into data\\.
+
+--autostart (for a shortcut in the Windows startup folder; deploy_build.py makes one): the window
+opens minimized and starts at once with the last choices, records every run of the game until it
+is closed, and records only the game in the folder above recordings\\. If a recorder runs
+already, it ends without a message.
 """
 import ctypes
 import json
@@ -79,8 +84,9 @@ def save_choices(opt):
 
 
 class Window:
-    def __init__(self, root):
+    def __init__(self, root, autostart=False):
         self.root = root
+        self.autostart = autostart
         self.ffmpeg = R.find_ffmpeg()
         self.events = queue.Queue()
         self.rec = None
@@ -151,6 +157,9 @@ class Window:
         root.columnconfigure(0, weight=1)
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.tick()
+        if autostart:
+            root.iconify()
+            self.toggle()
 
     def choices(self):
         opt = {}
@@ -195,9 +204,12 @@ class Window:
         if not (opt["data"] or opt["video"] or opt["audio"]):
             self.status.configure(text=T["nothing"])
             return
-        save_choices(self.choices())
-        self.rec = R.Recorder(OUT, opt, repeat=False, on_event=lambda kind, text: self.events.put((kind, text)),
-                              data_dir=os.path.join(OUT, R.DATA_SUB))
+        if not self.autostart:                 # autostart keeps the choices as they are
+            save_choices(self.choices())
+        # autostart: every run of the game until the window closes, only the game of this folder
+        self.rec = R.Recorder(OUT, opt, repeat=self.autostart, on_event=lambda kind, text: self.events.put((kind, text)),
+                              data_dir=os.path.join(OUT, R.DATA_SUB),
+                              game_dir=R.own_game_dir() if self.autostart else None)
         self.button.configure(text=T["stop"])
         self.clock.configure(text="00:00")
         self.show_files([])
@@ -275,13 +287,15 @@ class Window:
 
 
 def main():
+    autostart = "--autostart" in sys.argv[1:]
     root = tk.Tk()
     lock = R.one_recorder_only()
     if not lock:
         root.withdraw()
-        messagebox.showinfo(T["title"], T["twice"])
+        if not autostart:
+            messagebox.showinfo(T["title"], T["twice"])
         return
-    Window(root)
+    Window(root, autostart)
     root.mainloop()
 
 

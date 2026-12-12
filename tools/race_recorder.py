@@ -170,7 +170,23 @@ class PE32(ctypes.Structure):
                 ("szExeFile", ctypes.c_char * 260)]
 
 
-def find_pid(name):
+def exe_path(pid):
+    """The full path of a process's exe, or None (no rights, or it ended)."""
+    h = k32.OpenProcess(0x1000, False, pid)            # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return None
+    try:
+        buf = ctypes.create_unicode_buffer(1024)
+        n = W.DWORD(len(buf))
+        return buf.value if k32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(n)) else None
+    finally:
+        k32.CloseHandle(h)
+
+
+def find_pid(name, folder=None):
+    """The process id of a running exe of this name, or None. folder: only an exe in that folder
+    (the recorder's own game, not another copy of the game that runs at the same time)."""
+    want = os.path.normcase(os.path.abspath(folder)) if folder else None
     snap = k32.CreateToolhelp32Snapshot(2, 0)
     e = PE32()
     e.dwSize = ctypes.sizeof(PE32)
@@ -178,10 +194,19 @@ def find_pid(name):
     pid = None
     while ok:
         if e.szExeFile.decode("latin-1").lower() == name.lower():
-            pid = e.th32ProcessID
+            path = exe_path(e.th32ProcessID) if want else None
+            if not want or (path and os.path.normcase(os.path.dirname(path)) == want):
+                pid = e.th32ProcessID
         ok = k32.Process32Next(snap, ctypes.byref(e))
     k32.CloseHandle(snap)
     return pid
+
+
+def own_game_dir():
+    """The game folder of a recorder in <game folder>\recordings (the release zip, deploy_build.py):
+    the folder above this file when MHK2-XXL.exe lies there, otherwise None."""
+    up = os.path.dirname(HERE)
+    return up if os.path.isfile(os.path.join(up, "MHK2-XXL.exe")) else None
 
 
 class Proc:
@@ -623,6 +648,7 @@ class Recorder:
     recording (and merges). Used by the command line and by the window race_recorder.pyw.
 
     options: a dict of SETTINGS' keys (missing ones take their command line default).
+    game_dir: record only a game started from this folder (None: any game of the name exe).
     on_event(kind, text): called from the recorder's thread. kinds:
       "waiting"    waiting for the game to start
       "recording"  attached to the game (elapsed() counts from here)
@@ -634,8 +660,9 @@ class Recorder:
     """
 
     def __init__(self, out_dir, options=None, exe="MHK2-XXL.exe", once=False, repeat=True, on_event=None,
-                 data_dir=None):
+                 data_dir=None, game_dir=None):
         self.out_dir, self.exe, self.once, self.repeat = out_dir, exe, once, repeat
+        self.game_dir = game_dir     # only a game whose exe lies in this folder (None: any)
         self.data_dir = data_dir or out_dir      # the race .csv / .json; videos always go to out_dir\video
         self.opt = default_options("cli")
         self.opt.update(options or {})
@@ -702,7 +729,7 @@ class Recorder:
                 self.event("waiting", "waiting for %s" % self.exe)
                 pid = None
                 while not self.stop_event.is_set():
-                    pid = find_pid(self.exe)
+                    pid = find_pid(self.exe, self.game_dir)
                     if pid:
                         break
                     self.stop_event.wait(1.0)
