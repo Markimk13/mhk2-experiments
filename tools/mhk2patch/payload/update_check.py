@@ -68,11 +68,13 @@ def emit_update_check(a, version):
     a.jmp(PAGE_UPDATE_MAIN)
 
     # Starts the update check once (ebp = tune_T): with the switch on, a thread asks GitHub
-    # (upd_thread). Keeps ebx, esi, edi, ebp.
+    # (upd_thread). The first time, it also starts the race recorder (rec_start). Keeps ebx,
+    # esi, edi, ebp.
     a.label("upd_start")
     t_mov(a, "eax", UPD_STATE)
     a.raw("85 C0", "test        eax,eax")
     a.jcc_near("jne", "upd_start_done")
+    a.call("rec_start")
     upd_off_flag(a)
     a.jcc_short("jne", "upd_start_on")
     t_store(a, UPD_STATE, UPD_SWITCHED_OFF)
@@ -113,6 +115,37 @@ def emit_update_check(a, version):
     a.label("upd_start_fail")
     t_store(a, UPD_STATE, UPD_FAILED)
     a.label("upd_start_done")
+    a.raw("C3", "ret")
+
+    # The race recorder with the game (ebp = tune_T), once per game run: when REC_MARKER exists,
+    # ShellExecuteA opens REC_FILE REC_ARGS in REC_DIR, without activating anything. Keeps ebx,
+    # esi, edi, ebp.
+    a.label("rec_start")
+    a.raw("6A 00", "push        0")
+    a.raw("68 80 00 00 00", "push        80h")             # FILE_ATTRIBUTE_NORMAL
+    a.raw("6A 03", "push        3")                   # OPEN_EXISTING
+    a.raw("6A 00", "push        0")
+    a.raw("6A 07", "push        7")                   # share read, write, delete
+    a.raw("6A 00", "push        0")                   # no access: only whether it is there
+    t_lea(a, "eax", "rec_marker")
+    a.raw("50", "push        eax")
+    t_call_import(a, IMP_CREATEFILE)
+    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
+    a.jcc_short("je", "rec_start_done")
+    a.raw("50", "push        eax")
+    t_call_import(a, IMP_CLOSEHANDLE)
+    a.raw("6A %02X" % SW_SHOWMINNOACTIVE, "push        %s" % _imm(SW_SHOWMINNOACTIVE))
+    t_lea(a, "eax", "rec_dir")
+    a.raw("50", "push        eax")
+    t_lea(a, "eax", "rec_args")
+    a.raw("50", "push        eax")
+    t_lea(a, "eax", "rec_file")
+    a.raw("50", "push        eax")
+    t_lea(a, "eax", "upd_open")
+    a.raw("50", "push        eax")
+    a.raw("6A 00", "push        0")
+    t_call_import(a, IMP_SHELLEXECUTE)
+    a.label("rec_start_done")
     a.raw("C3", "ret")
 
     # The thread (stdcall, one argument): GET https://api.github.com<UPD_PATH> into UPD_BUF,

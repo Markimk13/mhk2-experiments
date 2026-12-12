@@ -8,16 +8,18 @@ German, otherwise English. In the release zip this file lies in recordings\\ of 
 into that folder: videos into video\\ (with video and sound, each one .mkv with the sound), the
 race data into data\\.
 
---autostart (for a shortcut in the Windows startup folder; deploy_build.py makes one): the window
-opens minimized and starts at once with the last choices, records every run of the game until it
-is closed, and records only the game in the folder above recordings\\. If a recorder runs
-already, it ends without a message.
+The box "Mit dem Spiel starten" (start with the game) writes autostart.txt beside this file: the
+patched game then starts this file with --with-game when it opens. That mode has no window: it
+records only the game of this folder, with the last choices, and ends after the game (or after
+a minute without it, or at once when a recorder runs already). Its log: with-game.log.
 """
 import ctypes
 import json
 import os
 import queue
 import sys
+import threading
+import time
 import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import messagebox, ttk
@@ -46,16 +48,35 @@ T = {
            "saving": "Speichere …", "saved": "Gespeichert.", "nothing": "Nichts gewählt: Daten, Video oder Ton ankreuzen.",
            "no_ffmpeg": "Video und Ton brauchen ffmpeg:\nwinget install Gyan.FFmpeg",
            "twice": "Die Aufnahme läuft schon (in einem anderen Fenster oder einer Konsole).",
-           "busy": "Die Aufnahme wird noch gespeichert. Das Fenster schließt danach von selbst."},
+           "busy": "Die Aufnahme wird noch gespeichert. Das Fenster schließt danach von selbst.",
+           "with_game": "Mit dem Spiel starten"},
     "en": {"title": "Moorhuhn Kart 2 – recorder", "start": "Start", "stop": "Stop", "folder": "Open recordings folder",
            "ready": "Ready.", "waiting": "Waiting for the game …", "recording": "Recording.",
            "saving": "Saving …", "saved": "Saved.", "nothing": "Nothing chosen: tick data, video or sound.",
            "no_ffmpeg": "Video and sound need ffmpeg:\nwinget install Gyan.FFmpeg",
            "twice": "The recorder runs already (in another window or a console).",
-           "busy": "The recording is still being saved. The window closes by itself afterwards."},
+           "busy": "The recording is still being saved. The window closes by itself afterwards.",
+           "with_game": "Start with the game"},
 }[LANG]
 OUT = R.DEFAULT_OUT
 STORE = os.path.join(OUT, "recorder.json")
+MARKER = os.path.join(OUT, "autostart.txt")      # the patched game starts the recorder while it is there
+MARKER_TEXT = ("While this file is here, the patched game starts race_recorder.pyw --with-game when it\r\n"
+               "opens: it records with the last choices of the window. Untick \"Mit dem Spiel starten\"\r\n"
+               "(\"Start with the game\") in the window, or delete this file, to stop that.\r\n")
+WAIT_FOR_GAME = 60                               # --with-game: seconds to wait for the game, then end
+
+
+def set_with_game(on):
+    """Write or delete the file that makes the patched game start the recorder."""
+    try:
+        if on:
+            with open(MARKER, "w", encoding="ascii", newline="") as f:
+                f.write(MARKER_TEXT)
+        elif os.path.exists(MARKER):
+            os.remove(MARKER)
+    except OSError:
+        pass
 
 
 def choice_labels(s):
@@ -84,9 +105,8 @@ def save_choices(opt):
 
 
 class Window:
-    def __init__(self, root, autostart=False):
+    def __init__(self, root):
         self.root = root
-        self.autostart = autostart
         self.ffmpeg = R.find_ffmpeg()
         self.events = queue.Queue()
         self.rec = None
@@ -143,8 +163,15 @@ class Window:
         link = ttk.Label(frame, text=T["folder"], foreground="#0563c1", cursor="hand2", font=("Segoe UI", 9, "underline"))
         link.grid(row=row + 4, column=0, columnspan=2)
         link.bind("<Button-1>", lambda e: self.open_folder())
+        # the game starts the recorder: only next to a game (the folder above holds MHK2-XXL.exe)
+        self.with_game = tk.BooleanVar(value=os.path.exists(MARKER))
+        box = ttk.Checkbutton(frame, text=T["with_game"], variable=self.with_game,
+                              command=lambda: set_with_game(self.with_game.get()))
+        box.grid(row=row + 5, column=0, columnspan=2, pady=(8, 0))
+        if not R.own_game_dir():
+            box.state(["disabled"])
         self.hint = ttk.Label(frame, text="" if self.ffmpeg else T["no_ffmpeg"], foreground="#a33", justify="center")
-        self.hint.grid(row=row + 5, column=0, columnspan=2, pady=(6, 0))
+        self.hint.grid(row=row + 6, column=0, columnspan=2, pady=(6, 0))
         self.update_widgets()
         # wide enough for the whole title: Windows draws it in Segoe UI 9, with the icon and three
         # buttons (about 170 px) beside it
@@ -157,9 +184,6 @@ class Window:
         root.columnconfigure(0, weight=1)
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.tick()
-        if autostart:
-            root.iconify()
-            self.toggle()
 
     def choices(self):
         opt = {}
@@ -204,12 +228,9 @@ class Window:
         if not (opt["data"] or opt["video"] or opt["audio"]):
             self.status.configure(text=T["nothing"])
             return
-        if not self.autostart:                 # autostart keeps the choices as they are
-            save_choices(self.choices())
-        # autostart: every run of the game until the window closes, only the game of this folder
-        self.rec = R.Recorder(OUT, opt, repeat=self.autostart, on_event=lambda kind, text: self.events.put((kind, text)),
-                              data_dir=os.path.join(OUT, R.DATA_SUB),
-                              game_dir=R.own_game_dir() if self.autostart else None)
+        save_choices(self.choices())
+        self.rec = R.Recorder(OUT, opt, repeat=False, on_event=lambda kind, text: self.events.put((kind, text)),
+                              data_dir=os.path.join(OUT, R.DATA_SUB))
         self.button.configure(text=T["stop"])
         self.clock.configure(text="00:00")
         self.show_files([])
@@ -286,16 +307,47 @@ class Window:
         self.rec.stop(wait=False)
 
 
+def with_game():
+    """--with-game, started by the patched game: no window; record the game of this folder with the
+    last choices until it ends. Ends at once when a recorder runs already, and after
+    WAIT_FOR_GAME seconds when no game of this folder shows up."""
+    lock = R.one_recorder_only()
+    if not lock:
+        return
+    opt = load_choices()
+    if not R.find_ffmpeg():
+        opt["video"] = opt["audio"] = False
+    done = threading.Event()
+    last = {"kind": None}
+    with open(os.path.join(OUT, "with-game.log"), "w", encoding="utf-8") as log:
+        def on_event(kind, text=""):
+            if kind != "info":
+                last["kind"] = kind
+            log.write("%s %-9s %s\n" % (time.strftime("%H:%M:%S"), kind, text.replace("\n", " | ")))
+            log.flush()
+            if kind == "idle":
+                done.set()
+        rec = R.Recorder(OUT, opt, repeat=False, on_event=on_event, data_dir=os.path.join(OUT, R.DATA_SUB),
+                         game_dir=R.own_game_dir())
+        rec.start()
+        start = time.time()
+        while not done.wait(1.0):
+            if last["kind"] == "waiting" and time.time() - start > WAIT_FOR_GAME:
+                on_event("info", "no game of this folder after %d s - ending" % WAIT_FOR_GAME)
+                rec.stop()
+
+
 def main():
-    autostart = "--autostart" in sys.argv[1:]
+    if "--with-game" in sys.argv[1:]:
+        with_game()
+        return
     root = tk.Tk()
     lock = R.one_recorder_only()
     if not lock:
         root.withdraw()
-        if not autostart:
-            messagebox.showinfo(T["title"], T["twice"])
+        messagebox.showinfo(T["title"], T["twice"])
         return
-    Window(root, autostart)
+    Window(root)
     root.mainloop()
 
 

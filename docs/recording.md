@@ -40,22 +40,20 @@ German zip, English with the English zip.
 | *Ton* (sound) | on, off | on | Records the sound of the game, and only of the game. Chat and other programs are not in it. |
 | *Qualität* (quality) | *hoch*, *normal*, *klein* (high, normal, small) | *normal* | Sets the video's quality and size. *normal* looks the same as *hoch*. *klein* makes sand and grass a little smoother. |
 
-## Start it with Windows
+## Start it with the game
 
-The recorder can start by itself and record every game, so you never forget it. Start
-`race_recorder.pyw` with `--autostart`: the window opens minimized and records at once, with
-the choices you made last in the window. It keeps recording each time you start the game, until
-you close the window. It records only the game in its own game folder, not another copy.
+The game can start the recorder itself, so you never forget it. Tick *Mit dem Spiel starten*
+(start with the game) in the recorder's window. From then on, each time you open the game:
 
-To start it at each logon, open PowerShell in the game folder and run this command. It puts a
-shortcut into the Windows startup folder:
+- The recorder starts in the background, without a window, and records with the choices you
+  made last in the window.
+- It records only the game in its own game folder, not another copy of the game.
+- When you close the game, it saves the files and ends.
 
-```powershell
-$s = (New-Object -ComObject WScript.Shell).CreateShortcut("$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\MHK2 race recorder.lnk"); $s.TargetPath = "$PWD\recordings\race_recorder.pyw"; $s.Arguments = "--autostart"; $s.WorkingDirectory = "$PWD\recordings"; $s.Save()
-```
-
-To stop that, delete `MHK2 race recorder.lnk` from the startup folder. Press Windows+R, type
-`shell:startup` and press Enter to open it.
+The box writes the file `recordings\autostart.txt`. The game starts the recorder only while that
+file is there. Untick the box, or delete the file, to stop it. If a recorder runs already, for
+example the window, the one the game starts ends at once. What it did is in
+`recordings\with-game.log`.
 
 ## Where the files go
 

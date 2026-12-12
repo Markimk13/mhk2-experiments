@@ -300,6 +300,10 @@ def emit_menu_data(a, version, hsv_all):
                         ("upd_url", UPD_URL)):
         a.label(label)
         a.data(text.encode() + b"\0", "update check: " + text)
+    for label, text in (("rec_marker", REC_MARKER), ("rec_file", REC_FILE), ("rec_args", REC_ARGS),
+                        ("rec_dir", REC_DIR)):
+        a.label(label)
+        a.data(text.encode() + b"\0", "race recorder with the game: " + text)
     a.data(UPD_TEST_MARK, "update check: the mark of the switch below (test builds set it to 0)")
     a.label("upd_enabled")
     a.data(b"\1", "update check: 1 = ask GitHub")

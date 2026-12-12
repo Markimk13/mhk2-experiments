@@ -680,3 +680,30 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   handler for Enter (or set the left button) through the command slot as soon as the keyboard
   exists, then checks the main menu (page 0) after 3 s and that a later press opens *Rennmodus*
   (page 4). 1.13 without the fix: page 4 at once, with both.
+
+## The race recorder with the game (built 2026-12-13, 1.14; user: "the recorder is started by the German exe when it opens"; test `rec_with_game_test.py`)
+
+- First try (1.14-pre20, commit 6b2ec48): `deploy_build.py` put a launcher into the Windows
+  startup folder that opened the window with `--autostart`. It only ran after the next logon,
+  so the user's first game was not recorded; replaced the next commit.
+- Now the exe starts it. `rec_start` (payload/update_check.py) runs once per game run, from
+  `upd_start` while UPD_STATE is still 0 (the first main menu, update switch on or off, test
+  builds too). It opens `recordings\autostart.txt` with CreateFileA (no access, OPEN_EXISTING;
+  GetFileAttributesA is not imported) and, if it is there, calls ShellExecuteA("open",
+  "race_recorder.pyw", "--with-game", "recordings", SW_SHOWMINNOACTIVE). Relative to the game's
+  current folder, the one it loads `data\` from. The file gate matters: without Python, opening
+  a `.pyw` would show Windows' "open with" dialog.
+- `race_recorder.pyw --with-game`: no Tk window at all (a minimized Tk window could still
+  activate itself or the next window and drop a fullscreen game). One-recorder mutex: ends at
+  once when another recorder runs. `Recorder(game_dir=own_game_dir())`: attaches only to an
+  MHK2-XXL.exe in the folder above `recordings\` (`find_pid(name, folder)`,
+  QueryFullProcessImageNameW), so sandbox test games and the other language's folder are not
+  recorded. repeat=False: ends after the game; ends after 60 s without the game. Log:
+  `recordings\with-game.log` (overwritten each run).
+- The window's box *Mit dem Spiel starten* writes or deletes `autostart.txt` (disabled when the
+  folder above has no MHK2-XXL.exe). `local.json` `"recorder_autostart": "de"` makes
+  `deploy_build.py` write the file in that deploy folder (never deletes it: the box owns it) and
+  remove the old startup launcher.
+- Test (2026-12-13): `rec_with_game_test.py game3`: the test build copied to `MHK2-XXL.exe`
+  starts the recorder at the menu, it attaches, saves and ends when the game is killed; without
+  the file nothing starts. The game never took the focus.

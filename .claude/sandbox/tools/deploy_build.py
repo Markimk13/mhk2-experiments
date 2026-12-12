@@ -16,10 +16,11 @@ exe is replaced only when the folder already has a patched one (a build of this 
 original exe is never lost; nothing else in the folder (records, phantoms, settings) is touched.
 A folder whose game is running keeps its old exe; the script says so.
 
-"recorder_autostart": "de" (a key of "deploy") starts that folder's race recorder at each Windows
-logon: a launcher in the startup folder opens recordings\race_recorder.pyw --autostart, minimized,
-recording with the choices of its recorder.json, only that folder's game. Without the key (or
-false), the script removes the launcher it made.
+"recorder_autostart": "de" (a key of "deploy") makes that folder's game start its race recorder:
+the script writes recordings\autostart.txt there, the file the recorder's box "Mit dem Spiel
+starten" writes (the game then runs race_recorder.pyw --with-game when it opens). Without the key
+the file stays as it is (the box sets it). The launcher in the Windows startup folder of the
+version before (1.14-pre20) is removed.
 
 The version is the one of the commit just made (1.13-pre14 = the 14th commit since v1.12), not
 the next one patch_version() names for a build before a commit. The release commit (the one that
@@ -63,46 +64,37 @@ def write_if_changed(path, data):
     return True
 
 
-STARTUP_NAME = "MHK2 race recorder (deploy_build).pyw"
-LAUNCHER = '''# Made by deploy_build.py (local.json "recorder_autostart"); it removes this file when the key goes.
-# Opens the race recorder of %(folder)s at Windows logon, minimized, recording.
-import runpy
-import sys
-
-sys.argv = [%(pyw)r, "--autostart"]
-runpy.run_path(sys.argv[0], run_name="__main__")
-'''
+OLD_LAUNCHER = "MHK2 race recorder (deploy_build).pyw"     # 1.14-pre20: the recorder at logon
+MARKER_TEXT = ("While this file is here, the patched game starts race_recorder.pyw --with-game when it\r\n"
+               "opens: it records with the last choices of the window. Untick \"Mit dem Spiel starten\"\r\n"
+               "(\"Start with the game\") in the window, or delete this file, to stop that.\r\n")
 
 
-def startup_dir():
-    return os.path.join(os.environ["APPDATA"], "Microsoft", "Windows", "Start Menu", "Programs", "Startup")
-
-
-def autostart(config, folder=None):
-    """Put the recorder's launcher into the startup folder (folder: for tests), or remove it when
-    local.json has no "recorder_autostart". Returns a line for the log, or None when nothing changed."""
-    folder = folder or startup_dir()
-    path = os.path.join(folder, STARTUP_NAME)
+def autostart(config, startup=None):
+    """Write recordings\\autostart.txt into the game folder that "recorder_autostart" names, and
+    remove the old logon launcher (startup: the startup folder, for tests). Returns lines for the log."""
+    lines = []
+    startup = startup or os.path.join(os.environ["APPDATA"], "Microsoft", "Windows", "Start Menu", "Programs",
+                                      "Startup")
+    old = os.path.join(startup, OLD_LAUNCHER)
+    if os.path.exists(old):
+        os.remove(old)
+        lines.append("deploy_build: removed the old recorder launcher %s" % old)
     lang = config.get("recorder_autostart")
-    if not lang:
-        if os.path.exists(path):
-            os.remove(path)
-            return "deploy_build: recorder autostart removed (%s)" % path
-        return None
-    game = (config.get("deploy") or {}).get(lang)
-    if not game:
-        return "deploy_build: recorder_autostart %r is no key of \"deploy\" - no autostart" % lang
-    pyw = os.path.join(paths._path(game), "recordings", "race_recorder.pyw")
-    if write_if_changed(path, (LAUNCHER % {"folder": paths._path(game), "pyw": pyw}).encode("utf-8")):
-        return "deploy_build: recorder autostart -> %s" % pyw
-    return None
+    if lang:
+        game = (config.get("deploy") or {}).get(lang)
+        if not game:
+            lines.append("deploy_build: recorder_autostart %r is no key of \"deploy\" - no autostart" % lang)
+        else:
+            rec = os.path.join(paths._path(game), "recordings")
+            os.makedirs(rec, exist_ok=True)
+            if write_if_changed(os.path.join(rec, "autostart.txt"), MARKER_TEXT.encode("ascii")):
+                lines.append("deploy_build: %s: the game starts the race recorder" % paths._path(game))
+    return lines
 
 
 def deploy():
     config = paths._config()
-    line = autostart(config)
-    if line:
-        print(line)
     targets = config.get("deploy") or {}
     if not targets:
         print("deploy_build: no \"deploy\" in %s - nothing to copy" % paths.CONFIG)
@@ -143,6 +135,8 @@ def deploy():
             continue
         print("deploy_build: %s [%s] %s %s" % (folder, lang, version,
                                                "updated" if new_exe or new_txt else "already current"))
+    for line in autostart(config):            # after the copy: recordings\ exists then
+        print(line)
     return 1 if failed else 0
 
 

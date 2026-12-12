@@ -150,6 +150,15 @@ UPD_AGENT = "MHK2-Patch"
 UPD_PATTERN = '"tag_name":"v'
 UPD_TEST_MARK = b"MHK2UPD"         # test builds set the byte behind it to 0 (pu_noinst.apply)
 UPD_FLAGS = 0x84880200             # INTERNET_FLAG_RELOAD, _NO_CACHE_WRITE, _SECURE, _NO_COOKIES, _NO_UI
+# The race recorder with the game: at the first main menu of a game run, when the switch file
+# REC_MARKER is there (the recorder's window or deploy_build.py writes it), the game opens
+# REC_FILE REC_ARGS in REC_DIR (ShellExecuteA, relative to the game folder). Without the file
+# nothing starts, so a PC without Python never sees an "open with" dialog.
+REC_MARKER = "recordings\\autostart.txt"
+REC_FILE = "race_recorder.pyw"
+REC_ARGS = "--with-game"
+REC_DIR = "recordings"
+SW_SHOWMINNOACTIVE = 7
 MAIN_Y_UPDATE = 515                # the button, with a gap below "Beenden" (470), above the version line
 IMP_LOADLIBRARY = 0x005952F8
 IMP_SETENDOFFILE = 0x005951E0
