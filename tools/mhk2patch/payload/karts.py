@@ -558,6 +558,7 @@ def emit_more_karts(a, crash_log=False):
     t_lea(a, "edi", PU_TAB)
     a.raw("B9 " + _le(PU_N * PU_SIZE // 4), "mov         ecx,%s" % _imm(PU_N * PU_SIZE // 4))
     a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
+    t_store(a, "km_box_n", 0)                             # ... and no item boxes (box_reg)
     a.raw("61", "popad")
     a.raw("C3", "ret")
 

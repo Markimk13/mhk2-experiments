@@ -104,6 +104,9 @@ An improved kart drives differently:
 - It brakes when it is faster than the player was at the same place.
 - It stays on the road at the player's large shortcuts.
 - It brakes and steers around a slow kart in front of it.
+- Without a power-up, it steers through an item box near its line (up to 0.4 road widths away)
+  and does not brake for it. In a row of boxes, each kart has its own box, so karts that arrive
+  together spread over the row.
 
 Example: with 3, three karts use the better driver, and three use the game's driver. 0 is the
 original game.

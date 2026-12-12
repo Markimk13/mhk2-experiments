@@ -82,7 +82,10 @@ def emit_stats_data(a):
                                ("rep_rate", REP_RATE, "held arrow keys: then every (s)"),
                                ("pu_xfield_s", PU_XFIELD_S, "Rückspiegel: seconds"),
                                ("pu_hole_s", PU_HOLE_S, "Volltreffer: seconds"),
-                               ("pu_fake_m2", PU_FAKE_M ** 2, "Täuschung: square of the metres")):
+                               ("pu_fake_m2", PU_FAKE_M ** 2, "Täuschung: square of the metres"),
+                               ("box_aim_ahead", BOX_AIM_AHEAD, "item boxes: a node this many units before a box"),
+                               ("box_aim_behind", -BOX_AIM_BEHIND, "... to this many behind it"),
+                               ("box_aim_lat", BOX_AIM_LAT, "... and the box at most this many road widths beside the line")):
         a.label(label)
         a.data(struct.pack("<f", value), "float %g: %s" % (value, what))
     a.label("ach_order")

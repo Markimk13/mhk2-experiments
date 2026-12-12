@@ -8,7 +8,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     highscores           the highscore lists of the new classes and of the presets, the version in each entry
     phantoms             phantom files, own phantoms, the player's name in them, the data version
     classes              the engine class menu, the unlock chain
-    opponents            the computer karts: Tempo, throttle sense, the championship page's "Gegner"
+    opponents            the computer karts: Tempo, throttle sense, item boxes, the championship page's "Gegner"
     physics              class factor and pull, the tuning values in the kart, the 60 FPS physics
     powerups             faster items, power-up hits, the item boxes of Geschenkesammler
     presets              the tuning class's values, built-in and own presets, their texts
@@ -65,6 +65,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     opponents.emit_chars_sum(a)
     opponents.emit_throttle_sense(a)
     opponents.emit_item_rate(a)
+    opponents.emit_box_aim(a)
     emit_table(a, "geo_ai", GEO_DRIVER)             # the computer karts' geometric driver
     emit_table(a, "hide_faces", HIDE_FACES)         # removes the covered side faces of level.bsp
     physics.emit_engine_sound(a)

@@ -1,9 +1,15 @@
 """Power-ups: faster items above 150 cc, the hits that the stats and achievements count, and
 the item box groups of the achievement Geschenkesammler.
 """
+import struct
+
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+
+
+def _f32(x):                                     # a float's bits as an int
+    return struct.unpack("<I", struct.pack("<f", x))[0]
 
 
 def item_k_check(a, skip):                       # ebp = tune_T; jumps to skip when ITEM_K is 0
@@ -14,7 +20,8 @@ def item_k_check(a, skip):                       # ebp = tune_T; jumps to skip w
 
 def emit_faster_items(a):
     """Faster items above 150 cc (issue #42): ITEM_K for the race (item_factor) and the hooks of
-    rocket, Wurfloch and Glibberkugel (item_rocket, item_arm, item_hole, item_ball)."""
+    rocket and Glibberkugel (item_rocket, item_arm, item_ball); the Wurfloch
+    with the thrower's speed (hole_rear, hole_vel)."""
     # -- faster items above 150 cc (issue #42) ---------------------------------
     # ITEM_K for this race: the top speed of the class / of 150 cc, at most ITEM_K_MAX; 0 when
     # it is not above 1 (and up to 150 cc). ebx = GameParameters, ebp = tune_T.
@@ -93,18 +100,25 @@ def emit_faster_items(a):
     a.raw("89 8E 80 00 00 00", "mov         dword ptr [esi+00000080h],ecx")   # displaced
     a.jmp(ITEM_ARM_BACK)
 
-    # The Wurfloch thrown forward (ITEM_HOLE_HOOK): its 60 m/s times ITEM_K
-    a.label("item_hole")
-    a.raw("68 00 00 70 42", "push        42700000h")                   # displaced
-    a.raw("55", "push        ebp")
-    a.call("tune_base")
-    item_k_check(a, "item_hole_done")
-    a.raw("D9 44 24 04", "fld         dword ptr [esp+4]")
-    t_mem(a, "D8", 1, ITEM_K, "fmul        dword ptr %s")
-    a.raw("D9 5C 24 04", "fstp        dword ptr [esp+4]")
-    a.label("item_hole_done")
-    a.raw("5D", "pop         ebp")
-    a.jmp(ITEM_HOLE_BACK)
+    # The Wurfloch thrown backwards (HOLE_REAR_HOOK, ecx = the vector, z = 0 already pushed):
+    # (-HOLE_THROW, HOLE_UP, 0) in the kart's frame instead of the game's drop (0, -10, 0)
+    a.label("hole_rear")
+    a.raw("68 " + _le(_f32(HOLE_UP)), "push        %s" % _imm(_f32(HOLE_UP)))
+    a.raw("68 " + _le(_f32(-HOLE_THROW)), "push        %s" % _imm(_f32(-HOLE_THROW)))
+    a.call(VEC3_SET)
+    a.jmp(HOLE_REAR_BACK)
+
+    # The Wurfloch's world velocity (HOLE_VEL_HOOK, eax = the vector, esi = the car, ebp = the
+    # hole, ebx = its vtable): plus the car's velocity
+    a.label("hole_vel")
+    for off in (0, 4, 8):
+        a.raw("D9 40 %02X" % off if off else "D9 00", "fld         dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
+        a.raw("D8 86 " + _le(CAR_VELOCITY + off), "fadd        dword ptr [esi+%08Xh]" % (CAR_VELOCITY + off))
+        a.raw("D9 58 %02X" % off if off else "D9 18", "fstp        dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
+    a.raw("8B CD", "mov         ecx,ebp")                    # displaced
+    a.raw("50", "push        eax")
+    a.raw("FF 53 40", "call        dword ptr [ebx+40h]")
+    a.jmp(HOLE_VEL_BACK)
 
     # The Glibberkugel's velocity (ITEM_BALL_HOOK, eax = the vector in world space) times ITEM_K
     a.label("item_ball")
@@ -544,6 +558,7 @@ def emit_rocket_and_boxes(a):
     a.raw("56", "push        esi")
     a.raw("57", "push        edi")
     a.raw("8B F9", "mov         edi,ecx")
+    a.call("box_reg")                                     # the box for the improved karts (box_aim)
     a.raw("80 7F 68 00", "cmp         byte ptr [edi+68h],0")
     a.jcc_short("je", "pu_box_back")
     a.raw("60", "pushad")

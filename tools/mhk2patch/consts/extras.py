@@ -259,6 +259,28 @@ THR_VF, THR_T0, THR_PS, THR_PZ, THR_VSLOPE = 60.0, 1.0, 0.20, 0.40, 3.0
 # ([car+5Ch]+8 = 1, as the watch does); it needs 4 more bytes in the controller (+0C8h, the time).
 THR_FLIP, THR_UY, THR_TU = 1, 0.0, 1.0
 THR_PMIN = 0.10                 # the air and wheelie cuts only while the nose is up this much (about 6 degrees)
+# Item boxes for the improved computer karts (1.14, user 2026-12-12: "opponents should aim for item
+# boxes (without breaking). they miss them too often. only if Verbesserte Gegner"). box_reg (from
+# pu_box, the box update) puts every item box of the race into km_boxes once: the box, its path
+# progress (TrackPath fn PATH_PROG, as car+224h) and lateral (PATH_LAT, as car+22Ch). box_aim runs
+# in the planner's node loop behind geo_line, for the karts that drive the learned way: for a kart
+# that holds no power-up (car+270h < 0), the boxes that lie BOX_AIM_BEHIND units behind to
+# BOX_AIM_AHEAD units before a node and at most BOX_AIM_LAT road widths beside its line are the
+# candidates (a row of boxes, up to BOX_AIM_PICK). The kart picks the one at its own place across
+# the road: the candidate whose rank by lateral is the kart number (car+304h) mod their count, so
+# karts that arrive together spread over the row (user 2026-12-12, "all improved Gegner always aim
+# for the same item box spot or always in between them"). If that box is taken (+68h 0), the
+# nearest candidate that is there. The node goes onto that box's lateral. The speed is not
+# touched; the nodes behind the box go back to the line as geo_line moves them.
+BOX_AIM_N = 64                      # boxes per race (the tracks have 26..44)
+assert BOX_AIM_N < 0x80
+BOX_AIM_AHEAD, BOX_AIM_BEHIND, BOX_AIM_LAT = 25.0, 20.0, 0.4    # BEHIND: hold the line past the box (3: 30 % of the
+                                                                  # passes took a box, 20: 49 %, 35: 50 %, off: 25 %)
+BOX_AIM_PICK = 8                    # candidates kept per node (the rows have up to 4 boxes)
+PATH_PROG = 0x00443D00              # TrackPath (thiscall, ecx = [race+1Ch]): (position) -> st0 = progress 0..1
+PATH_LAT = 0x004439E0               # TrackPath: (position, progress) -> st0 = lateral (0..1 across the road)
+PLAN_NODE_BACK = 0x004395A0         # the planner's node loop behind geo_line (the obstacles)
+CAR_POWERUP = 0x270                 # the power-up a car holds (-1: none)
 PU_AGE = 40.0                       # seconds: an entry older than this is free again
 PU_SNIPER_M = 100.0                 # Scharfschütze: a Glibberkugel hits a kart after flying this far from where it was
                                     # fired (it keeps ~78 m/s until a wall, up to ~6 s; ball_flight.py)
@@ -268,7 +290,8 @@ PU_ESCAPE_M = 15.0                  # Entkommen: a rocket locked onto player 1 e
 PU_FAKE_M = 4.0                     # Täuschung: the fake lies this close to an item box
 # Faster items above 150 cc (1.13, issue #42): the Lenkrakete (70 / 90 m/s from karts.txt, used per
 # second at 0x457CF4), the Wurfloch (thrown forward at 60 m/s: push at 0x402975) and the
-# Glibberkugel (+-80 m/s: its world velocity at 0x402476) were made for 150 cc. At every race start
+# Glibberkugel (+-80 m/s: its world velocity at 0x402476) were made for 150 cc. (Since 1.14 the
+# Wurfloch takes the thrower's speed instead, see HOLE_THROW.) At every race start
 # item_factor sets ITEM_K = the top speed of the class / of 150 cc (tune_top, player 1's character),
 # clamped to ITEM_K_MAX; 0 up to 150 cc and when it is not above 1: the hooks then change nothing.
 # All three items get the same factor (user 2026-12-05, after tries with half the extra speed: "still
@@ -280,7 +303,16 @@ assert ITEM_K + 4 <= CH_DATA
 ITEM_K_MAX = 2.0
 ITEM_ROCKET_HOOK, ITEM_ROCKET_ORIG, ITEM_ROCKET_BACK = 0x00457CF4, "8B 4E 78 8B 44 24 60", 0x00457CFB
 ITEM_ARM_HOOK, ITEM_ARM_ORIG, ITEM_ARM_BACK = 0x00457982, "8B 48 2C 89 8E 80 00 00 00", 0x0045798B
-ITEM_HOLE_HOOK, ITEM_HOLE_ORIG, ITEM_HOLE_BACK = 0x00402975, "68 00 00 70 42", 0x0040297A
+# The Wurfloch (1.14): it flies with the thrower's velocity plus HOLE_THROW units/s along the kart
+# (forward: +, "rear": -) and HOLE_UP upwards, both in the kart's frame (user 2026-12-12: "the hole
+# should rather have my current speed + some constant (resp. minus if thrown backwards)"). The game
+# threw it forward at a fixed (60, 10, 0) and dropped it behind at (0, -10, 0), whatever the speed.
+# hole_rear (fn 0x4022C0's rear branch) builds (-HOLE_THROW, HOLE_UP, 0) instead; hole_vel adds the
+# car's world velocity (car+2B4h) to the rotated vector before the hole's vfunc +40h takes it.
+HOLE_THROW, HOLE_UP = 60.0, 10.0
+HOLE_REAR_HOOK, HOLE_REAR_ORIG, HOLE_REAR_BACK = 0x00402952, "68 00 00 20 C1 6A 00 E8 D2 7A 10 00", 0x0040295E
+HOLE_VEL_HOOK, HOLE_VEL_ORIG, HOLE_VEL_BACK = 0x00402996, "8B CD 50 FF 53 40", 0x0040299C
+VEC3_SET = 0x0050A430           # thiscall (x, y, z): ecx = the vector
 ITEM_BALL_HOOK, ITEM_BALL_ORIG, ITEM_BALL_BACK = 0x00402476, "8B 4C 24 38 50 FF 55 40", 0x0040247E
 PU_CREATE_CALLS = ((0x00402301, PU_MISSILE), (0x0040235E, PU_BALL), (0x004024A2, PU_FAKE),
                    (0x004025E8, PU_XFIELD), (0x00402880, PU_HOLE))      # fn 0x4022C0: new element (esi = the car)

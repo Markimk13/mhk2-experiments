@@ -9,7 +9,8 @@
 ; Hooked at 0x43A9EA in the controller update 0x43A4E0 (esi = controller), after the stock
 ; look-ahead: the stock steering ([esp+20h], the bearing of the planner's near point) stays,
 ; with optional values for it (SF, SN). The second entry, geo_line, gives the path planner a
-; line to the inside of the bends (see there). Defaults: the best set of the tests of
+; line to the inside of the bends (see there); a kart that drives the learned way goes on to the
+; payload's box_aim (item boxes near its line, 1.14). Defaults: the best set of the tests of
 ; 2026-11-23 (runs\geo\b3, b4).
 ; In the classes switched on in geo_on it replaces the stock corner speed (0x43A9F5..0x43AAF4)
 ; by one from the track's own centre line with braking distance:
@@ -77,7 +78,7 @@
 .code
 EXTERN X_403790:NEAR, X_42CE50:NEAR, X_4017F0:NEAR, X_4437F0:NEAR, X_4438D0:NEAR
 EXTERN X_43AAF5:NEAR, X_43A9F5:NEAR, X_4395A0:NEAR, X_43A711:NEAR, X_439972:NEAR
-EXTERN L_opp_smart:NEAR, L_opp_changed:NEAR
+EXTERN L_opp_smart:NEAR, L_opp_changed:NEAR, L_box_aim:NEAR
 PUBLIC geo_line
 PUBLIC geo_watch
 PUBLIC geo_obst
@@ -872,12 +873,12 @@ geo_lcc:
     fmul    dword ptr [edi+P_PL]
     fadd    dword ptr [esp+L_F+10h]
     fstp    dword ptr [esp+L_F+10h]
-    jmp     geo_lstock
+    jmp     geo_lbox
 geo_lnone:
     fstp    st(0)
 geo_lgeo:
     cmp     dword ptr [edi+P_CL], 0
-    je      geo_lstock
+    je      geo_lbox
     mov     ecx, ebp
     call    X_4437F0                          ; lap length
     fstp    dword ptr [esp+L_L]
@@ -977,10 +978,11 @@ geo_lc2:
     fmul    dword ptr [edi+P_LG]
     fadd    dword ptr [esp+L_F+10h]
     fstp    dword ptr [esp+L_F+10h]
+geo_lbox:                                     ; a kart that drives the learned way: item boxes (box_aim)
     add     esp, 40h
     popad
     mov     [esp+18h], edi                    ; displaced
-    jmp     X_4395A0
+    jmp     L_box_aim
 geo_lstock:
     add     esp, 40h
     popad

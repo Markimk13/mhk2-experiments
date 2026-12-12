@@ -20,9 +20,25 @@ and 7700 bytes of data in a new section, `.mod200`.
   the class / the top speed of 150 cc, from the patch's top speed model (`tune_top`, player 1's
   character), at most 2. Up to 150 cc and when k is not above 1, the hooks below change
   nothing. The rocket's speed (70 and, when it locks, 90 from `karts.txt`) is multiplied by k
-  where its step uses it (0x457CF4). Its arm delay (2 s, 0x457982) is divided by k. The forward
-  throw of the black hole (60, an immediate at 0x402975) and the slime ball's world velocity
-  (±80, 0x402476) are multiplied by k. The fake box and the X field do not move.
+  where its step uses it (0x457CF4). Its arm delay (2 s, 0x457982) is divided by k. The slime
+  ball's world velocity (±80, 0x402476) is multiplied by k. The fake box and the X field do not
+  move.
+- **The black hole's throw** (1.14). The game throws it forward at (60, 10, 0) in the kart's
+  frame and drops it behind at (0, -10, 0), whatever the kart's speed (fn 0x4022C0). The patch
+  builds (-60, 10, 0) for the throw backwards (0x402952) and adds the kart's world velocity
+  (car+2B4h) to the rotated vector before the hole takes it (0x402996). So the hole flies at the
+  kart's speed plus or minus 60 units/s, in every class.
+- **Item boxes for the improved karts** (1.14). The item box's update (0x4586D0) puts each box of
+  the race into a table once, with its place on the track: path progress and lateral from the
+  track path's own functions (0x443D00, 0x4439E0), as the game computes them for a kart. For a
+  kart that drives the learned way and holds no power-up, the planner's node loop (behind the
+  learned line at 0x439596) collects the boxes that lie from 20 units behind to 25 units before
+  a node and at most 0.4 road widths beside its line. The kart takes the one whose rank across
+  the road is its kart number mod their count, or the nearest one still there if that box is
+  taken, and the node goes onto that box's lateral. The speed stays as the table says. The game
+  gives a box only within about 1 unit of its centre (0x45882A), so the line must stay on the
+  box until the kart is through: with 3 units behind the box, 30 % of the passes took a box,
+  with 20 units 49 % (25 % without aiming).
 - **Class menu.** The tuning row is a label with an empty text until the class is unlocked. So
   the rows keep their numbers.
 - **Alles freigeschaltet** (1.10) is the marker `FREI` at `settings.dat` offset 0x2D98, behind

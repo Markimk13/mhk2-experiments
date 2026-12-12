@@ -207,7 +207,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # a grid across the start line (ch_grid sets km_front, lap_prog the rest)
             ("km_front", 4),              # the grid's front: path position (float) of place 1, every race
             ("km_lapfix", _KM_BYTES),     # per kart: laps added to its progress, -1 behind the line, +1 / 0 (signed byte)
-            ("km_run", 4 * KARTS_MAX))    # per kart: metres driven after the finish (float; runout, cleared by lap_prog)
+            ("km_run", 4 * KARTS_MAX),    # per kart: metres driven after the finish (float; runout, cleared by lap_prog)
+            # the item boxes of the race for the improved karts (box_reg, box_aim; cleared by pl_clear)
+            ("km_box_n", 4),              # boxes in km_boxes
+            ("km_boxes", 12 * BOX_AIM_N))  # per box: the box, path progress, lateral (floats)
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
 _KM = [name for name, _ in KART_MEM]
 assert all(_KM.index(b) == _KM.index(a) + 1 for a, b in (("km_pts", "km_tot"), ("km_ram_t", "km_ram_anim"),

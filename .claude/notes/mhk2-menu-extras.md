@@ -239,6 +239,15 @@ fedad4f rocket full up to 2.
     - `item_arm` 0x457982: the arm delay / ITEM_K, so the rocket arms after the same 140 m.
     - `item_hole` 0x402975 and `item_ball` 0x402476: × ITEM_K.
   - Each hook does nothing while ITEM_K is 0, so up to 150 cc the result is bit-identical to stock.
+- **Wurfloch since 1.14** (user 2026-12-12: "the hole should rather have my current speed + some
+  constant (resp. minus if thrown backwards)", the constant "about 60 ... the current value for
+  150 cc"): `item_hole` and ITEM_K for the hole are gone. `hole_rear` (0x402952, 12 bytes incl. the
+  Vec3 ctor call 0x50A430) builds (-60, 10, 0) for the rear throw instead of the drop (0, -10, 0);
+  `hole_vel` (0x402996, `mov ecx,ebp; push eax; call [ebx+40h]`; eax = the vector already rotated
+  into the world by the car's vfunc +24h, esi = the car, ebp = the hole) adds car+2B4h. Measured
+  (`hole_box_test.py hole`, 150 cc, player driven by the computer): forward hole - kart = 60.0
+  along the kart's way, backwards -60.0, up 9..9.5 (the y velocity of the kart differs a little
+  between the two reads). The unit is units/s (60 = 216 km/h on the speedometer), not km/h.
 - **Factors** (character 0, from `top_speed()`):
 
   | Class or preset | Top speed / 150 cc | ITEM_K |

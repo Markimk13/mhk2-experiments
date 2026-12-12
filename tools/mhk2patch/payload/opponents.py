@@ -700,3 +700,189 @@ def emit_champ_input(a):
     a.raw("5E", "pop         esi")
     a.raw("5B", "pop         ebx")
     a.jmp(PAGE_UPDATE_MAIN)
+
+
+def emit_box_aim(a):
+    """Item boxes for the improved computer karts (1.14): the boxes of the race with their place
+    on the track (box_reg), and the planner's nodes on a box near the line (box_aim)."""
+    # The item box's update (from pu_box, ecx = the box): a box not yet in km_boxes goes in with
+    # its path progress and lateral. Keeps all registers.
+    a.label("box_reg")
+    a.raw("60", "pushad")
+    a.raw("8B F9", "mov         edi,ecx")
+    a.call("tune_base")
+    t_lea(a, "esi", "km_boxes")
+    t_mov(a, "ecx", "km_box_n")
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("je", "box_reg_new")
+    a.label("box_reg_find")
+    a.raw("39 3E", "cmp         dword ptr [esi],edi")
+    a.jcc_short("je", "box_reg_done")
+    a.raw("83 C6 0C", "add         esi,0Ch")
+    a.raw("49", "dec         ecx")
+    a.jcc_short("jne", "box_reg_find")
+    a.label("box_reg_new")
+    n_disp = tdisp(a, "km_box_n")
+    a.raw("83 BD %s %02X" % (_le(n_disp), BOX_AIM_N), "cmp         dword ptr [ebp+%08Xh],%s" % (n_disp, _imm(BOX_AIM_N)))
+    a.jcc_short("jae", "box_reg_done")
+    a.call(RACE_GET)
+    a.raw("8B 58 1C", "mov         ebx,dword ptr [eax+1Ch]")
+    a.raw("85 DB", "test        ebx,ebx")
+    a.jcc_short("je", "box_reg_done")                     # no track path (yet)
+    a.raw("8D 47 10", "lea         eax,[edi+10h]")
+    a.raw("50", "push        eax")
+    a.raw("8B CB", "mov         ecx,ebx")
+    a.call(PATH_PROG)
+    a.raw("D9 56 04", "fst         dword ptr [esi+4]")
+    a.raw("51", "push        ecx")
+    a.raw("D9 1C 24", "fstp        dword ptr [esp]")
+    a.raw("8D 47 10", "lea         eax,[edi+10h]")
+    a.raw("50", "push        eax")
+    a.raw("8B CB", "mov         ecx,ebx")
+    a.call(PATH_LAT)
+    a.raw("D9 5E 08", "fstp        dword ptr [esi+8]")
+    a.raw("89 3E", "mov         dword ptr [esi],edi")
+    t_mem(a, "FF", 0, "km_box_n", "inc         dword ptr %s")
+    a.label("box_reg_done")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # The planner's node loop (from geo_line for a kart that drives the learned way; esi = the
+    # planner, ebp = the track path, [esp+10h] the node's lateral, [esp+1Ch] its progress; back
+    # to PLAN_NODE_BACK with every register kept). For a kart without a power-up: the candidates
+    # (see BOX_AIM_LAT) go into a list on the stack, lateral and "there" (+68h) per entry; the
+    # kart takes the one whose rank by lateral is its kart number mod their count, or if that one
+    # is taken the nearest one that is there, and puts the node on its lateral.
+    L = 8 * BOX_AIM_PICK                                  # the list; [esp+L] = its count
+    F = 0x20 + L + 4                                      # pushad, the list and the count
+    a.label("box_aim")
+    a.raw("60", "pushad")
+    a.raw("8B 46 10", "mov         eax,dword ptr [esi+10h]")
+    a.raw("83 B8 %s 00" % _le(CAR_POWERUP), "cmp         dword ptr [eax+%08Xh],0" % CAR_POWERUP)
+    a.jcc_near("jge", "box_aim_out")                      # holds a power-up
+    a.raw("8B CD", "mov         ecx,ebp")
+    a.call(PATH_LENGTH)                                   # st0 = the lap's length
+    a.call("tune_base")
+    a.raw("83 EC %02X" % (L + 4), "sub         esp,%s" % _imm(L + 4))
+    esp_op(a, "C7", 0, L, "mov         dword ptr %s,0")
+    a.buf += b"\0\0\0\0"
+    t_lea(a, "esi", "km_boxes")
+    t_mov(a, "ecx", "km_box_n")
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_near("je", "box_aim_end")
+    a.label("box_aim_loop")
+    a.raw("D9 46 04", "fld         dword ptr [esi+4]")
+    esp_op(a, "D8", 4, F + 0x1C, "fsub        dword ptr %s")   # box - node, in laps
+    t_mem(a, "D8", 2, "ch_half", "fcom        dword ptr %s")
+    fpu_flags(a, 0x41)
+    a.jcc_short("jne", "box_aim_w1")
+    t_mem(a, "D8", 4, "ch_one", "fsub        dword ptr %s")
+    a.label("box_aim_w1")
+    t_mem(a, "D8", 2, "ch_mhalf", "fcom        dword ptr %s")
+    fpu_flags(a, 0x01)
+    a.jcc_short("je", "box_aim_w2")
+    t_mem(a, "D8", 0, "ch_one", "fadd        dword ptr %s")
+    a.label("box_aim_w2")
+    a.raw("D8 C9", "fmul        st,st(1)")                # in units
+    t_mem(a, "D8", 2, "box_aim_behind", "fcom        dword ptr %s")
+    fpu_flags(a, 0x01)
+    a.jcc_short("jne", "box_aim_drop")                    # behind the node
+    t_mem(a, "D8", 3, "box_aim_ahead", "fcomp       dword ptr %s")
+    fpu_flags(a, 0x41)
+    a.jcc_short("je", "box_aim_next")                     # too far ahead
+    a.raw("D9 46 08", "fld         dword ptr [esi+8]")
+    esp_op(a, "D8", 4, F + 0x10, "fsub        dword ptr %s")
+    a.raw("D9 E1", "fabs")
+    t_mem(a, "D8", 2, "box_aim_lat", "fcom        dword ptr %s")
+    fpu_flags(a, 0x41)
+    a.jcc_short("je", "box_aim_drop")                     # too far beside the line
+    a.raw("DD D8", "fstp        st(0)")
+    esp_op(a, "8B", 0, L, "mov         eax,dword ptr %s")
+    a.raw("83 F8 %02X" % BOX_AIM_PICK, "cmp         eax,%s" % _imm(BOX_AIM_PICK))
+    a.jcc_short("jae", "box_aim_next")                    # the list is full
+    a.raw("8B 56 08", "mov         edx,dword ptr [esi+8]")
+    a.raw("89 14 C4", "mov         dword ptr [esp+eax*8],edx")
+    a.raw("8B 16", "mov         edx,dword ptr [esi]")
+    a.raw("0F B6 52 68", "movzx       edx,byte ptr [edx+68h]")
+    a.raw("89 54 C4 04", "mov         dword ptr [esp+eax*8+4],edx")
+    esp_op(a, "FF", 0, L, "inc         dword ptr %s")
+    a.jmp_short("box_aim_next")
+    a.label("box_aim_drop")
+    a.raw("DD D8", "fstp        st(0)")
+    a.label("box_aim_next")
+    a.raw("83 C6 0C", "add         esi,0Ch")
+    a.raw("49", "dec         ecx")
+    a.jcc_near("jne", "box_aim_loop")
+    a.label("box_aim_end")
+    a.raw("DD D8", "fstp        st(0)")
+    esp_op(a, "8B", 1, L, "mov         ecx,dword ptr %s")   # the count
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_near("je", "box_aim_none")
+    esp_op(a, "8B", 0, L + 4 + 4, "mov         eax,dword ptr %s")   # the planner (pushad's esi)
+    a.raw("8B 40 10", "mov         eax,dword ptr [eax+10h]")
+    a.raw("8B 80 04 03 00 00", "mov         eax,dword ptr [eax+00000304h]")   # the kart number
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("F7 F1", "div         eax,ecx")                 # edx = the rank to take
+    a.raw("33 FF", "xor         edi,edi")                 # candidate i
+    a.label("box_aim_rank")
+    a.raw("33 DB", "xor         ebx,ebx")                 # its rank
+    a.raw("33 F6", "xor         esi,esi")                 # candidate j
+    a.label("box_aim_rank_j")
+    a.raw("D9 04 F4", "fld         dword ptr [esp+esi*8]")
+    a.raw("D8 1C FC", "fcomp       dword ptr [esp+edi*8]")
+    fpu_flags(a, 0x01)
+    a.jcc_short("je", "box_aim_rank_jn")                  # not lower
+    a.raw("43", "inc         ebx")
+    a.label("box_aim_rank_jn")
+    a.raw("46", "inc         esi")
+    a.raw("3B F1", "cmp         esi,ecx")
+    a.jcc_short("jb", "box_aim_rank_j")
+    a.raw("3B DA", "cmp         ebx,edx")
+    a.jcc_short("je", "box_aim_mine")
+    a.raw("47", "inc         edi")
+    a.raw("3B F9", "cmp         edi,ecx")
+    a.jcc_short("jb", "box_aim_rank")
+    a.jmp_short("box_aim_near")                           # (equal laterals: no rank fits)
+    a.label("box_aim_mine")
+    a.raw("83 7C FC 04 00", "cmp         dword ptr [esp+edi*8+4],0")
+    a.jcc_short("je", "box_aim_near")                     # taken
+    a.raw("8B 04 FC", "mov         eax,dword ptr [esp+edi*8]")
+    a.jmp_short("box_aim_set")
+    # the nearest candidate that is there: edi = the best, st0 = its distance
+    a.label("box_aim_near")
+    a.raw("83 CF FF", "or          edi,0FFFFFFFFh")
+    a.raw("33 F6", "xor         esi,esi")
+    a.label("box_aim_near_loop")
+    a.raw("83 7C F4 04 00", "cmp         dword ptr [esp+esi*8+4],0")
+    a.jcc_short("je", "box_aim_near_next")                # taken
+    a.raw("D9 04 F4", "fld         dword ptr [esp+esi*8]")
+    esp_op(a, "D8", 4, F + 0x10, "fsub        dword ptr %s")
+    a.raw("D9 E1", "fabs")
+    a.raw("85 FF", "test        edi,edi")
+    a.jcc_short("js", "box_aim_near_take")                # the first one
+    a.raw("D8 D1", "fcom        st(1)")
+    fpu_flags(a, 0x01)
+    a.jcc_short("jne", "box_aim_near_swap")               # nearer
+    a.raw("DD D8", "fstp        st(0)")
+    a.jmp_short("box_aim_near_next")
+    a.label("box_aim_near_swap")
+    a.raw("DD D9", "fstp        st(1)")
+    a.raw("8B FE", "mov         edi,esi")
+    a.jmp_short("box_aim_near_next")
+    a.label("box_aim_near_take")
+    a.raw("8B FE", "mov         edi,esi")
+    a.label("box_aim_near_next")
+    a.raw("46", "inc         esi")
+    a.raw("3B F1", "cmp         esi,ecx")
+    a.jcc_short("jb", "box_aim_near_loop")
+    a.raw("85 FF", "test        edi,edi")
+    a.jcc_short("js", "box_aim_none")                     # all taken
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("8B 04 FC", "mov         eax,dword ptr [esp+edi*8]")
+    a.label("box_aim_set")
+    esp_op(a, "89", 0, F + 0x10, "mov         dword ptr %s,eax")
+    a.label("box_aim_none")
+    a.raw("83 C4 %02X" % (L + 4), "add         esp,%s" % _imm(L + 4))
+    a.label("box_aim_out")
+    a.raw("61", "popad")
+    a.jmp(PLAN_NODE_BACK)

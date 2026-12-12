@@ -166,7 +166,7 @@ During a race, press Esc. The pause page shows:
   the tuning page, and last *Tuning: other values* (*Tuning: andere Werte*). The phantoms follow the same
   rule: each of these presets has its own phantom on each track, and all other values share the
   class's phantom (see [Phantom karts](phantom-karts.md)).
-- **Thrown power-ups:** the homing rocket (*Lenkrakete*), the hole (*Wurfloch*) and the slime ball
+- **Thrown power-ups:** the homing rocket (*Lenkrakete*) and the slime ball
   (*Glibberkugel*) get faster with
   the top speed of your values, compared with 150 cc: 1.26 times as fast in *300 cc*, about
   1.8 times in *Rocket*, at most 2 times. Values that are not faster than 150 cc keep the speeds

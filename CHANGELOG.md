@@ -56,6 +56,16 @@ versions stay.
   switches do. Before, they stopped at the second value.
 - **Computer karts:** the line under the button *Gegner* says *verbesserte Figuren* instead of
   *verbessert*, because the number counts characters, not karts.
+- **Computer karts:** improved computer karts (*Verbesserte Gegner*) that hold no power-up
+  steer through an item box near their line. In a row of boxes, each kart has its own box, so
+  karts that arrive together spread over the row instead of all driving into the same box or
+  the same gap. They do not brake for it, and they leave boxes far off their line alone. In test
+  races they took a box at about half of the rows they passed, before at a quarter.
+- **Power-ups:** the *Wurfloch* flies with the speed of the kart that throws it, plus 60 units/s
+  (216 km/h) forward, or minus 60 units/s when thrown backwards. Before, it always flew at
+  60 units/s forward, whatever the kart's speed, and dropped behind the kart when thrown
+  backwards. It no longer gets faster above 150 cc as the other items do: the kart's speed
+  already makes it faster.
 - **Championship:** back from the page *Gegner*, the cursor is on *Starte Meisterschaft*, the
   next thing you usually want.
 - **Finish:** the last place of a race always gets the animation and sound of a lost race,
