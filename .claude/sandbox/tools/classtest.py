@@ -112,7 +112,8 @@ PERCHAR_INFO = ("Aus: Tempo und Verbesserte Gegner darunter gelten für alle.<br
                 " Werten der Seite Figuren.<br>Kopien fahren wie ihre Figur.")
 PAGE_CHARS = P.PAGE_CHARS               # "Figuren": "Tempo" and "Verbessert" per character (issue #41)
 KARTS_INFO = ("Wie viele Computer-Karts fahren mit?<br>6 (zu zweit 5): wie im Spiel."
-              "<br>Mehr: Kopien der Computer-Karts fahren mit (Hank 2 ...).")
+              "<br>Mehr: Kopien der Computer-Karts fahren mit (Hank 2 ...)."
+              "<br>Zufall: 1 bis 49, neu für jede Meisterschaft.")
 KARTS_VALUE, KARTS_MARK, KARTS_MAGIC = P.KARTS_VALUE, P.KARTS_MARK, P.KARTS_MAGIC   # "Karts" (issue #16)
 STARTPOS_INFO = ("Wo startest Du in einer Meisterschaft?<br>Nach Wertung: wie im Spiel."
                  "<br>Ganz hinten: in jedem Rennen vom letzten Platz.")
@@ -1218,7 +1219,7 @@ def scenario_tuning():
                 press(g, "left", item)
                 press(g, "right", item)
                 check("row %d: a negative value reads right" % row, (tune_all(g)[v], items(g)[item][2]), (-50, "Tempo: -50 %"))
-                for old, d_, want in ((200, -1, 150), (-100, 1, -50), (-25, 1, -20)):     # values of a save from up to 1.14-pre9
+                for old, d_, want in ((200, -1, 190), (-100, 1, -50), (-25, 1, -20), (175, 1, 180)):     # values of a save from up to 1.14-pre9
                     vals[v] = old
                     set_tune(g, vals)
                     press(g, ("left", "right")[d_ > 0], item)
@@ -1863,7 +1864,26 @@ def scenario_gegner():
         check("... its explanation", items(g)[8][2], KARTS_INFO)
         press(g, "left", 0)
         press(g, "left", 0)
-        check("left twice: stops at 7", (karts(g), items(g)[0][2]), (7, "Computer-Karts: 6"))
+        check("left twice: 6 (below the game's 7 since 1.14-pre16)", (karts(g), items(g)[0][2]), (6, "Computer-Karts: 5"))
+        g.write(g.gp + KARTS_VALUE, struct.pack("<i", 3))
+        press(g, "left", 0)
+        check("from 3 left: 2, one computer kart", (karts(g), items(g)[0][2]), (2, "Computer-Karts: 1"))
+        press(g, "left", 0)
+        check("left: 'Zufall' (1.14-pre18)", (karts(g), items(g)[0][2]), (P.KARTS_RANDOM, "Computer-Karts: Zufall"))
+        press(g, "left", 0)
+        check("left: stays on 'Zufall'", karts(g), P.KARTS_RANDOM)
+        press(g, "right", 0)
+        check("right: one computer kart again", (karts(g), items(g)[0][2]), (2, "Computer-Karts: 1"))
+        set_i32(g, 0x1C, 3)                            # two players: at least 3 karts
+        g.page(PAGE_OPP)
+        time.sleep(0.6)
+        press(g, "left", 0)
+        check("two players: from one computer kart left: 'Zufall'", (karts(g), items(g)[0][2]), (P.KARTS_RANDOM, "Computer-Karts: Zufall"))
+        press(g, "right", 0)
+        check("... right: 3 karts, one computer kart", (karts(g), items(g)[0][2]), (3, "Computer-Karts: 1"))
+        set_i32(g, 0x1C, 1)
+        g.page(PAGE_OPP)
+        time.sleep(0.6)
         g.write(g.gp + KARTS_VALUE, struct.pack("<i", 49))
         press(g, "right", 0)
         press(g, "right", 0)
@@ -1941,7 +1961,7 @@ def scenario_gegner():
               (200, 6, 50, 1, PAGE_OPP))
         press(g, "select", 6)
         check("'Zurück' -> the championship page, on 'Starte Meisterschaft' (1.14); the button shows the values",
-              (g.menu_state(), sel(g), items(g)[-1][2]), (PAGE_CHAMP, CHAMP_ITEM_START, opp_line(150, 6, 50)))
+              (g.menu_state(), sel(g), items(g)[-1][2]), (PAGE_CHAMP, CHAMP_ITEM_START, opp_line(200, 6, 50)))
         check("the tuning values are untouched", tune_values(g), TUNE_DEFAULT)
         # two players (mode 3): the row and the line count one computer kart less (5..48)
         set_i32(g, 0x1C, 3)
@@ -1963,7 +1983,7 @@ def scenario_gegner():
         time.sleep(0.3)
         g.page(PAGE_CHAMP)
         time.sleep(0.8)
-        check("class 5: the same button with the same values", [t for _, _, t in items(g)[9:]], ["Gegner", opp_line(150, 6, 50)])
+        check("class 5: the same button with the same values", [t for _, _, t in items(g)[9:]], ["Gegner", opp_line(200, 6, 50)])
 
         note("-- the values survive the game's own save and load")
         g.page(0)
@@ -1976,7 +1996,7 @@ def scenario_gegner():
     check("settings.dat on disk holds the four values and their markers",
           (struct.unpack_from("<4i", s, TUNE_VALUES - 4 + 32), struct.unpack_from("<2I", s, NEW_MARK - 4),
            struct.unpack_from("<2I", s, KARTS_MARK - 4)),
-          ((150, 6, 50, 1), (NEW_MAGIC, STD_MAGIC), (KARTS_MAGIC, STARTPOS_MAGIC)))
+          ((200, 6, 50, 1), (NEW_MAGIC, STD_MAGIC), (KARTS_MAGIC, STARTPOS_MAGIC)))
 
     note("-- a settings.dat as patch 1.9 left it: 'Tempo' 200 % was the tuning class's")
     s = bytearray(s)
@@ -1990,7 +2010,7 @@ def scenario_gegner():
     open(os.path.join(GAME, "settings.dat"), "wb").write(s)
     g = G.Game(NEW_EXE)
     try:
-        check("loaded as it was", (opp(g), improved(g), g.u32(g.gp + STD_MARK) == STD_MAGIC), (150, 4, False))
+        check("loaded as it was", (opp(g), improved(g), g.u32(g.gp + STD_MARK) == STD_MAGIC), (200, 4, False))
         set_i32(g, 0x10, 2)
         g.page(PAGE_CHAMP)
         time.sleep(0.8)

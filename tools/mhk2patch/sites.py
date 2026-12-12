@@ -259,6 +259,12 @@ def more_karts_sites(L, P, rel):
     call(0x004504A3, "E8 1E 23 11 00", "kart_fread", "archive read: note where the read left the file")
     call(0x00437C61, "8B 34 38 03 C7 6B F6 07", "kart_item", "item box: the place scaled to 0..6 for the item sets")
     call(0x0040757E, "B9 07 00 00 00", "kart_ends", "championship race end: the times of at most km_n karts")
+    call(FIN_PLACE_SITE, "E8 40 0F 03 00", "fin_place", "finish: the last place of a race boos, also in a small field")
+    # the championship's characters (fn 0x4122E0): rand(7), and when that character is taken the
+    # next free one in the list, so the one after a taken character came twice as often (with one
+    # computer kart: the one after yours). Now it draws again (jmp back to push 7 / rand).
+    P.append((CHAR_DRAW_SITE, bytes.fromhex("40 99"), bytes.fromhex("EB D2"),
+              "championship characters: draw again when taken, every free character equally likely"))
     # the physics world's table of active objects holds the karts and the moving props (boxes,
     # the Glibberball): its size is RwPhysics::Init's vehicle count, 50 in the game. With 50 karts
     # nothing else could join, so room for KARTS_MAX karts and the game's 43 more.

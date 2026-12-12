@@ -8,7 +8,8 @@ versions stay.
 ### New
 
 - **Computer karts:** a new row *Computer-Karts* on the page *Gegner* sets how many computer
-  karts race with you: from 1 to 49 (the game has 6), with two players from 1 to 48. Beyond the
+  karts race with you: from 1 to 49 (the game has 6), with two players from 1 to 48, or
+  *Zufall*: a new number for every race, kept for all races of a championship. Beyond the
   game's six, copies of the computer karts join in, with the names *Hank 2*, *Schneemann 2* and
   so on. Item boxes give the back of a large or small field the same items as the last places of
   a race with 7 karts. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
@@ -57,6 +58,11 @@ versions stay.
   *verbessert*, because the number counts characters, not karts.
 - **Championship:** back from the page *Gegner*, the cursor is on *Starte Meisterschaft*, the
   next thing you usually want.
+- **Finish:** the last place of a race always gets the animation and sound of a lost race,
+  also in a field of 2 or 3 karts. Before, places 1 to 3 always cheered.
+- **Championship:** every free character is equally likely as a computer kart. Before, the
+  character after a taken one in the game's list came twice as often: with one computer kart,
+  the one after yours.
 - **Race recorder:** after a recording, the window lists the saved files in a box of 8 rows that
   scrolls. Before, a long game with many races made the list longer than the window, and the
   last files were cut off.
@@ -66,6 +72,9 @@ versions stay.
 
 ### Fixed
 
+- **Power-ups:** the game no longer crashes when you repeat a race (*Rennen wiederholen*)
+  after you dropped a fake box. The patch's list of your power-ups still held the boxes of the
+  race before.
 - **Computer karts:** on tracks where a long grid reaches behind the start line, such as
   *Ägypten*, the karts behind the line no longer count a lap ahead. Before, your position at the
   top of the screen was wrong all race, and at the finish the game could show a place far behind

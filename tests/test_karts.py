@@ -42,7 +42,7 @@ class KartsRow(unittest.TestCase):
         self.assertEqual(p.TUNE_Y_LIMIT["opp"], last_y + 51)
 
     def test_row_values(self):
-        self.assertEqual(p.KARTS_ROW, (p.KARTS_MIN, KARTS_MAX, 1, KARTS_STOCK))
+        self.assertEqual(p.KARTS_ROW, (p.KARTS_RANDOM, KARTS_MAX, 1, KARTS_STOCK))   # 1 = "Zufall" (1.14-pre18)
         self.assertEqual((p.KARTS_MIN, p.KARTS_MIN_2P), (2, 3))   # one computer kart (1.14-pre16)
         self.assertEqual(p.KARTS_VALUE, p.TUNE_VALUES + 4 * (p.ROW_KARTS - 1))
         self.assertEqual(p.STARTPOS_ROW, (0, 1, 1, 0))      # off by default
@@ -102,8 +102,9 @@ class ResultPages(unittest.TestCase):
             lines = dict(text_overrides(lang, lines_only=True))
             self.assertIn(TXT_RES_PAGE, lines)
             self.assertIn("%d", lines[TXT_KART_PLACE])
-            self.assertIn(": 13", lines[TXT_KARTS_ROW] % 13)
-            self.assertEqual(lines[TXT_OPP_VALUES].count("%d"), 3)
+            self.assertIn(": 13", lines[TXT_KARTS_ROW] % (lines[p.TXT_KARTS_NUM] % 13))   # kart_text (1.14-pre18)
+            self.assertEqual(lines[p.TXT_KARTS_RANDOM], {"de": "Zufall", "en": "Random"}[lang])
+            self.assertEqual((lines[TXT_OPP_VALUES].count("%d"), lines[TXT_OPP_VALUES].count("%s")), (2, 1))
             # the finish message of places 8..50 (the game has 140..146 for places 1..7)
             self.assertIn("8", lines[TXT_FINISH_PLACE])
             self.assertIn("%d" % KARTS_MAX, lines[TXT_FINISH_PLACE + KARTS_MAX - 8])

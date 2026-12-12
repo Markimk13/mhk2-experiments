@@ -119,7 +119,25 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
   the car list without a bound): `kart_ends` gives min(km_n, 7). `kart_champ` fills km_order
   places N..6 with karts N..6, so gp+1FCh holds no stale kart of an earlier championship.
   `kart_item` scales the place for every n > 1 (n = 7 unchanged), so the last of 2 draws as the
-  seventh. Raced 2026-12-12 (`runs/karts/few2`, `few3p`): see the result there.
+  seventh. Raced 2026-12-12 (`runs/karts/few2`, `few3p`): 0 problems apart from the tool's old
+  7-entry check of the gp arrays (fixed in `karts_champ.py`).
+- **Zufall** (1.14-pre18): row value KARTS_RANDOM = 1. `kart_setting` returns 1 for it;
+  `kart_count` draws kart_min + rand(KARTS_MAX - kart_min + 1) into km_rand, and a championship
+  (modes 1 / 3, GP_CHAMP_RACE > 0) takes km_rand again ("Rennen wiederholen" of race 1 draws anew,
+  as kart_champ resets the standings there too). The row and the Gegner lines print the karts as a
+  string (`kart_text` into km_kstr: TXT_KARTS_NUM "%d" or TXT_KARTS_RANDOM). `karts_champ.py ... 1`
+  tests it.
+- **Last place boos** (`fin_place`, FIN_PLACE_SITE 0x406B4B): the game cheers places 0..2 (state
+  3, `winner.anm`, RACE_finish) and boos the others (state 4, RACE_failure); the last of a race of
+  2+ karts now counts as 3.
+- **Characters of a championship** (fn 0x4122E0): rand(7), and when taken the next free one, so
+  the one after a taken character came twice as often. CHAR_DRAW_SITE 0x412360 (`inc eax ; cdq`
+  -> `jmp 0x412334`) draws again.
+- **Crash after "Rennen wiederholen" (user 2026-12-12, deployed 8e29cfd, fault 0x8C8C3A in
+  `pu_box`)**: PU_TAB kept player 1's fake boxes of the race before (pu_clear runs only at the
+  first HUD frame), and the item boxes of the new race read their freed objects. `pl_clear`
+  (race setup 0x4092EA) clears PU_TAB too. Found with the Windows event log (Application, id
+  1000: the fault offset) and a rebuild of that commit (`work/build_at.py`).
 - **The championship grid** (fn 0x4061E0, 0x40650D, `kart_grid`): place p gets the kart
   `km_order[p]` in modes 1 / 3 (place 7 used to read the strength array and the game closed
   without a word, found with `kart_veh`, below). Race 1 (gp+48h = 0): `kart_char` calls

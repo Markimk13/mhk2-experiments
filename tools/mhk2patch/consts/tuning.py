@@ -63,11 +63,15 @@ ROW_NEW = 10
 NEW_ROW = (0, 6, 1, 0)          # (minimum, maximum, step, default)
 # The third row (issue #16): the karts of a race with computer karts, 2 to 50 (KARTS_MIN,
 # KARTS_MAX in consts/menu.py; 7 is the game's, KARTS_STOCK; below 7 since 1.14-pre16, user
-# 2026-12-12: "also allow only 1-5 opponents"). Two players race with at least KARTS_MIN_2P. Kart numbers 7 and up are copies of the computer
+# 2026-12-12: "also allow only 1-5 opponents"). Two players race with at least KARTS_MIN_2P.
+# Below KARTS_MIN the value KARTS_RANDOM, "Zufall" (1.14-pre18, user 2026-12-12): every race
+# start draws 1..49 computer karts (two players 1..48); a championship keeps the draw of its
+# first race (kart_count, km_rand). Kart numbers 7 and up are copies of the computer
 # karts ("Hank 2"). Its dword follows the second row's. The page's order is OPP_ITEM_ROWS
 # (tune_item_row and sub_build map item n to it with opp_item_map; rows 9..13 exist only there).
 ROW_KARTS = 11
-KARTS_ROW = (2, 50, 1, 7)
+KARTS_ROW = (1, 50, 1, 7)
+KARTS_RANDOM = 1
 # The fourth row (issue #16, user 2026-12-06): "Startplatz", where the human players start in a
 # championship: 0 by the standings (the game's), 1 at the back of every race. Its dword follows
 # the third row's; the page shows it last (rows 10 and 11 swap, 12 stays).

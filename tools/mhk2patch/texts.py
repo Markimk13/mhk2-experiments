@@ -40,7 +40,7 @@ TEXTS = {
         "tuning_unlocked": "Du hast die Tuning-Klasse<br>und %d versteckte Erfolge freigeschaltet!",
         "ach_hidden": ("?", "Ein versteckter Erfolg.<br>Gewinne Meisterschaft 2 in 250 cc, um ihn zu sehen."),
         "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte",
-        "opp": "Gegner", "opp_row": "Tempo", "std": "Standard", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
+        "opp": "Gegner", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
         "ch_left": "Noch %d m",
         "ch_mode": "Herausforderung", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
         "ch_draw": "Strecke: %s, %d m ab %d %%<br>Fahrer: %s",
@@ -124,7 +124,8 @@ TEXTS = {
         "startpos_info": "Wo startest Du in einer Meisterschaft?<br>Nach Wertung: wie im Spiel."
                          "<br>Ganz hinten: in jedem Rennen vom letzten Platz.",
         "karts_info": "Wie viele Computer-Karts fahren mit?<br>6 (zu zweit 5): wie im Spiel."
-                      "<br>Mehr: Kopien der Computer-Karts fahren mit (Hank 2 ...).",
+                      "<br>Mehr: Kopien der Computer-Karts fahren mit (Hank 2 ...)."
+                      "<br>Zufall: 1 bis 49, neu für jede Meisterschaft.",
         "new_info": "Wie viele der sechs Figuren fahren die gelernte<br>Linie? Sie bremsen vor Kurven und"
                     "<br>kommen seltener von der Strecke ab. 0: wie im Spiel<br>Kopien fahren wie ihre Figur.",
         "perchar_row": "Pro Figur",
@@ -191,7 +192,7 @@ TEXTS = {
         "tuning_unlocked": "You have unlocked the tuning class<br>and %d hidden achievements!",
         "ach_hidden": ("?", "A hidden achievement.<br>Win championship 2 in 250 cc to see it."),
         "hs_tune": "Tuning: %s", "hs_tune_other": "other values",
-        "opp": "Opponents", "opp_row": "Pace", "std": "default", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
+        "opp": "Opponents", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
         "ch_left": "%d m to go",
         "ch_mode": "Challenge", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
         "ch_draw": "Track: %s, %d m from %d %%<br>Driver: %s",
@@ -274,7 +275,8 @@ TEXTS = {
         "startpos_info": "Where do you start in a championship?<br>By rank: as in the game."
                          "<br>At the back: from the last place in every race.",
         "karts_info": "How many computer karts race with you?<br>6 (5 with two players): as in the game."
-                      "<br>More: copies of the computer karts join in (Hank 2 ...).",
+                      "<br>More: copies of the computer karts join in (Hank 2 ...)."
+                      "<br>Random: 1 to 49, new for every championship.",
         "new_info": "How many of the six characters drive the learned<br>line? They brake before corners and"
                     "<br>leave the track less often. 0: as in the game<br>Copies drive like their character.",
         "perchar_row": "Per character",
@@ -374,8 +376,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_GROUP_TEXTS[0], "<scale 0.6>%s %%d.%%02d, %s %%d %%%%, %s %%d %%%%,<br>" % r[0:3]
          + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%</scale>" % r[3:7]),
         (TXT_GROUP_TEXTS[1], "<scale 0.6>%s %%d %%%%</scale>" % r[7]),
-        (TXT_OPP_VALUES, "%s %%d %%%%, %s %%d, %s %%d" % (t["opp_row"], t["karts_row"], t["new_short"])),
-        (TXT_OPP_VALUES_STD, "%s %s, %s %%d, %s %%d" % (t["opp_row"], t["std"], t["karts_row"], t["new_short"])),
+        (TXT_OPP_VALUES, "%s %%d %%%%, %s %%s, %s %%d" % (t["opp_row"], t["karts_row"], t["new_short"])),
+        (TXT_OPP_VALUES_STD, "%s %s, %s %%s, %s %%d" % (t["opp_row"], t["std"], t["karts_row"], t["new_short"])),
         (TXT_CHAMP_OPP, t["opp"]),
         (TXT_CHAMP_OPP_VALUES, "<scale 0.6>%s</scale>"),
         # on a line of its own: behind the top speed it ran off the page (#16 added the karts)
@@ -479,7 +481,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_OPP_ROW_STD, t["opp_row"] + ": " + t["std"]),
         (TXT_OPP_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["opp_info"])),
         (TXT_NEW_ROW, t["new_row"] + ": %d"),
-        (TXT_KARTS_ROW, t["karts_row"] + ": %d"),
+        (TXT_KARTS_ROW, t["karts_row"] + ": %s"),          # the karts as a string (kart_text)
+        (TXT_KARTS_NUM, "%d"), (TXT_KARTS_RANDOM, t["random"]),
         (TXT_KARTS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["karts_info"])),
         (TXT_STARTPOS_ROW, "%s: %s" % (t["startpos_row"], t["startpos"][0])),
         (TXT_STARTPOS_ROW + 1, "%s: %s" % (t["startpos_row"], t["startpos"][1])),
@@ -496,11 +499,11 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CHARS_HEAD + 1, "<scale 0.7>" + TXT_GROUP % t["chars_heads"][1] + "</scale>"),
         # with "Pro Figur": the tempo range of the opponents' characters (one value if they are
         # the same, "Standard" if each is on it), the karts, the improved characters among them
-        (TXT_OPP_VALUES_CHAR, "%s %%d - %%d %%%%, %s %%d, %s %%d (%s)"
+        (TXT_OPP_VALUES_CHAR, "%s %%d - %%d %%%%, %s %%s, %s %%d (%s)"
          % (t["opp_row"], t["karts_row"], t["new_short"], t["perchar_short"])),
-        (TXT_OPP_VALUES_CHAR1, "%s %%d %%%%, %s %%d, %s %%d (%s)"
+        (TXT_OPP_VALUES_CHAR1, "%s %%d %%%%, %s %%s, %s %%d (%s)"
          % (t["opp_row"], t["karts_row"], t["new_short"], t["perchar_short"])),
-        (TXT_OPP_VALUES_CHAR_STD, "%s %s, %s %%d, %s %%d (%s)"
+        (TXT_OPP_VALUES_CHAR_STD, "%s %s, %s %%s, %s %%d (%s)"
          % (t["opp_row"], t["std"], t["karts_row"], t["new_short"], t["perchar_short"])),
         (TXT_TUNE_NAME, "<halign right>%s"),
         (TXT_TUNE_NAME + 1, "<halign right>" + TXT_GROUP),
@@ -533,10 +536,12 @@ def text_overrides(lang="de", version=None, lines_only=False):
     # the longest values lines must fit their buffers
     longest = dict(lines)
     widest = (400, 1000, 400, 400, 400, 200, 800, 300)
-    opp_widest = max((longest[TXT_OPP_VALUES] % (-100, KARTS_MAX - 1, 6), longest[TXT_OPP_VALUES_STD] % (KARTS_MAX - 1, 6)), key=len)
-    opp_widest = max(opp_widest, longest[TXT_OPP_VALUES_CHAR] % (-100, -100, KARTS_MAX - 1, 6),
-                     longest[TXT_OPP_VALUES_CHAR1] % (-100, KARTS_MAX - 1, 6),
-                     longest[TXT_OPP_VALUES_CHAR_STD] % (KARTS_MAX - 1, 6), key=len)
+    kw = max(str(KARTS_MAX - 1), t["random"], key=len)      # the karts (kart_text): a number or "Zufall"
+    assert len(kw) < 16                                      # km_kstr
+    opp_widest = max((longest[TXT_OPP_VALUES] % (-100, kw, 6), longest[TXT_OPP_VALUES_STD] % (kw, 6)), key=len)
+    opp_widest = max(opp_widest, longest[TXT_OPP_VALUES_CHAR] % (-100, -100, kw, 6),
+                     longest[TXT_OPP_VALUES_CHAR1] % (-100, kw, 6),
+                     longest[TXT_OPP_VALUES_CHAR_STD] % (kw, 6), key=len)
     assert len(opp_widest) < OPP_TEXT_BUF and len(longest[TXT_CHAMP_OPP_VALUES] % opp_widest) < 0x80
     # a row of "Figuren" (tune_text: the name into 20h bytes, the row into 40h)
     assert max(len(n) for n in t["chars"]) < 0x20

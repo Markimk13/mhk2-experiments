@@ -3,7 +3,8 @@ and result pages, plus checks of the championship of all karts.
 
 usage: karts_champ.py <build dir> <out dir> <karts> <planners hex> [--back] [mode:class:tracks ...]
 
-<karts> goes into the row "Karts" of the save (GameParameters, with its marker) before each spec.
+<karts> goes into the row "Karts" of the save (GameParameters, with its marker) before each spec;
+1 is "Zufall": the karts are the game's draw at race 1 (km_n), which races 2.. must keep.
 <planners hex> is the address patch_200cc.py prints (E2E_PLANNERS); the other km_* fields follow
 it in the order of KART_MEM. Default spec 1:2:0,1,2,3 (championship, 150 cc, four tracks).
 --back sets the row "Startplatz" to "ganz hinten": the grid is model.champ_grid(order, humans, True),
@@ -43,6 +44,7 @@ class Km:
 
     def __init__(self, g, base, karts):
         self.g, self.n = g, karts
+        self.random, self.drawn = karts == P.KARTS_RANDOM, None    # "Zufall" (1.14-pre18): the game draws n
         self.at = {}
         for name, size in P.KART_MEM:
             self.at[name] = base
@@ -75,6 +77,15 @@ def rows(g):
 
 def grid_check(g, km, stem):
     """At the race start: the places of the cars against the expected grid."""
+    if km.random:                                # the draw of race 1, kept by the races after it
+        drawn = km.i("km_n")
+        if km.drawn is None:
+            km.drawn = drawn
+            check(km.i("km_humans") + 1 <= drawn <= P.KARTS_MAX, "%s: drawn %d karts" % (stem, drawn))
+            print("  Zufall: %d karts drawn" % drawn, flush=True)
+        else:
+            check(drawn == km.drawn, "%s: Zufall drew %d karts again, the championship had %d" % (stem, drawn, km.drawn))
+        km.n = drawn
     cl = E.cars(g)
     n = len(cl)
     check(n == km.n, "%s: %d cars, expected %d" % (stem, n, km.n))

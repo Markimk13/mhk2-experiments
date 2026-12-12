@@ -32,6 +32,7 @@ TXT_OPP_VALUES_CHAR = 850       # the line of "Gegner" while "Pro Figur" is on: 
 TXT_OPP_VALUES_CHAR1 = 851      # ... one tempo (every opponent the same),
 TXT_OPP_VALUES_CHAR_STD = 852   # ... "Standard" (every opponent on it; user, 2026-12-12)
 OPP_TEXT_BUF = 0x60             # the buffer of that line (opp_text)
+TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string (kart_text): "%d", "Zufall"
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS
 assert len(TXT_INFO) == ROW_LAST     # explanation of rows 1..27
@@ -167,7 +168,7 @@ KARTS_STOCK = 7
 KARTS_MIN, KARTS_MIN_2P = 2, 3       # one computer kart with one or two players (kart_min)
 KARTS_MAX = 50                      # the physics world's pool of 50 vehicles (RwPhysics::Init, 0x468EA0);
                                     # user, 2026-12-06: 50 is enough, no bigger pool
-assert KARTS_ROW[:2] == (KARTS_MIN, KARTS_MAX) and KARTS_ROW[3] == KARTS_STOCK
+assert KARTS_ROW[:2] == (KARTS_RANDOM, KARTS_MAX) and KARTS_RANDOM == KARTS_MIN - 1 and KARTS_ROW[3] == KARTS_STOCK
 # GameMK2's planners [7] at +E8h move to the planner array of KARTS_MAX. The array and the fields
 # below live in a writable section of their own behind the code (KART_SECTION); the code reaches
 # them by their labels (km_...). Per-kart arrays are indexed by the kart number (car+304h), the
@@ -190,6 +191,8 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_sel", 4),                # ... the item to select after a page turn (0 = none)
             ("km_btn", 4),                # ... the item of the page number (an arrow item)
             ("km_place", 4),              # the trophy page: the human players' best place (0 = first)
+            ("km_rand", 4),               # "Zufall": the karts drawn at the last race start (kart_count)
+            ("km_kstr", 16),              # kart_text: the karts of "Gegner" as a string
             # the patch's own per-kart arrays of 8 (achievements), for every kart
             ("km_ram_t", 4 * KARTS_MAX),  # Platz da!: the race clock of the touch (RAM_T)
             ("km_ram_anim", _KM_BYTES),   # ... the animation of the last frame (RAM_ANIM); behind km_ram_t
@@ -250,5 +253,8 @@ GP_SLOT_CHAR = 0x58                 # GameParameters: the character of each of t
 GP_RANK_KART = 0x1A8                # GameParameters: the kart of each of the 7 ranks at the race end
 CAR_KART_NUMBER = 0x304
 RACE_KART_AT_RANK = 0x00437A80      # thiscall (rank): the kart number at this rank
+RACE_PLACE_OF = 0x00437A90          # thiscall (kart): the place of this kart (0 = first)
+CHAR_DRAW_SITE = 0x00412360         # fn 0x4122E0: inc eax ; cdq (the next character when the drawn one is taken)
+FIN_PLACE_SITE = 0x00406B4B         # the race update: a human kart finished; places 0..2 cheer, the others boo
 RACE_END_RANKS_BACK = 0x0040765E    # behind the game's loop over the 7 ranks
 PLAYER_FLAGS_GET = 0x004018D0       # the object of the human players' input; +48h one byte per kart

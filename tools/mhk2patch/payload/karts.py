@@ -69,12 +69,16 @@ def emit_more_karts(a, crash_log=False):
     """The routines of the sites in more_karts_sites (sites.py). `crash_log`: test builds
     (--crash-log) install a logger of system exceptions at the first race start."""
     # The row "Karts" of a save: eax = GameParameters -> ecx = the karts, 7 without the marker,
-    # within kart_min..50. Keeps the other registers.
+    # KARTS_RANDOM for "Zufall", else within kart_min..50. Keeps the other registers.
     a.label("kart_setting")
     a.raw("B9 " + _le(KARTS_STOCK), "mov         ecx,%s" % _imm(KARTS_STOCK))
     a.raw("81 B8 %s %s" % (_le(KARTS_MARK), _le(KARTS_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (KARTS_MARK, _imm(KARTS_MAGIC)))
     a.jcc_short("jne", "kart_setting_done")
+    a.raw("B9 " + _le(KARTS_RANDOM), "mov         ecx,%s" % _imm(KARTS_RANDOM))
+    a.raw("83 B8 %s %02X" % (_le(KARTS_VALUE), KARTS_RANDOM),
+          "cmp         dword ptr [eax+%08Xh],%s" % (KARTS_VALUE, _imm(KARTS_RANDOM)))
+    a.jcc_short("je", "kart_setting_done")
     a.raw("52", "push        edx")
     a.raw("8B 90 " + _le(KARTS_VALUE), "mov         edx,dword ptr [eax+%08Xh]" % KARTS_VALUE)
     a.call("kart_min")
@@ -91,12 +95,42 @@ def emit_more_karts(a, crash_log=False):
     a.raw("C3", "ret")
 
     # Race start with computer karts (0x409443, in place of mov esi,7): esi = the karts of the
-    # race (kart_setting), also into km_n. Keeps the other registers.
+    # race (kart_setting), also into km_n. "Zufall": kart_min + rand(KARTS_MAX - kart_min + 1),
+    # into km_rand; a championship's races after its first take km_rand again. Keeps the other
+    # registers.
     a.label("kart_count")
     a.raw("60", "pushad")
     a.call(GP_GET)
-    a.call("kart_setting")
     a.call("tune_base")
+    a.call("kart_setting")
+    a.raw("83 F9 %02X" % KARTS_RANDOM, "cmp         ecx,%s" % _imm(KARTS_RANDOM))
+    a.jcc_short("jne", "kart_count_set")
+    a.raw("8B D8", "mov         ebx,eax")                 # GameParameters
+    a.call("kart_min")
+    a.raw("8B 53 1C", "mov         edx,dword ptr [ebx+1Ch]")
+    a.raw("83 FA 01", "cmp         edx,1")
+    a.jcc_short("je", "kart_count_champ")
+    a.raw("83 FA 03", "cmp         edx,3")
+    a.jcc_short("jne", "kart_count_draw")
+    a.label("kart_count_champ")
+    a.raw("83 7B %02X 00" % GP_CHAMP_RACE, "cmp         dword ptr [ebx+%s],0" % _imm(GP_CHAMP_RACE))
+    a.jcc_short("je", "kart_count_draw")                  # its first race draws
+    t_mem(a, "3B", 1, "km_rand", "cmp         ecx,dword ptr %s")
+    a.jcc_short("jg", "kart_count_draw")                  # no draw yet (or one for one player)
+    t_mov(a, "ecx", "km_rand")
+    a.raw("83 F9 %02X" % KARTS_MAX, "cmp         ecx,%s" % _imm(KARTS_MAX))
+    a.jcc_short("jle", "kart_count_set")
+    a.label("kart_count_draw")
+    a.raw("51", "push        ecx")                     # kart_min
+    a.raw("B8 " + _le(KARTS_MAX + 1), "mov         eax,%s" % _imm(KARTS_MAX + 1))
+    a.raw("2B C1", "sub         eax,ecx")
+    a.raw("50", "push        eax")
+    a.call(RAND_MOD)
+    a.raw("83 C4 04", "add         esp,4")
+    a.raw("59", "pop         ecx")
+    a.raw("03 C8", "add         ecx,eax")
+    t_mem(a, "89", 1, "km_rand", "mov         dword ptr %s,ecx")
+    a.label("kart_count_set")
     t_mem(a, "89", 1, "km_n", "mov         dword ptr %s,ecx")
     a.raw("89 4C 24 04", "mov         dword ptr [esp+4],ecx")   # esi of the popad
     a.raw("61", "popad")
@@ -114,6 +148,32 @@ def emit_more_karts(a, crash_log=False):
     a.label("kart_shown_done")
     a.raw("C3", "ret")
 
+    # kart_text: eax = GameParameters -> ecx = km_kstr, the computer karts of "Gegner" as a
+    # string: the number kart_shown, or TXT_KARTS_RANDOM ("Zufall"). ebp = tune_T. Keeps the other
+    # registers.
+    a.label("kart_text")
+    a.raw("50", "push        eax")
+    a.raw("52", "push        edx")
+    a.call("kart_setting")
+    a.raw("83 F9 %02X" % KARTS_RANDOM, "cmp         ecx,%s" % _imm(KARTS_RANDOM))
+    a.jcc_short("je", "kart_text_random")
+    a.call("kart_shown")
+    a.raw("51", "push        ecx")
+    a.raw("68 " + _le(TXT_KARTS_NUM), "push        %s" % _imm(TXT_KARTS_NUM))
+    a.jmp_short("kart_text_print")
+    a.label("kart_text_random")
+    a.raw("51", "push        ecx")
+    a.raw("68 " + _le(TXT_KARTS_RANDOM), "push        %s" % _imm(TXT_KARTS_RANDOM))
+    a.label("kart_text_print")
+    t_lea(a, "eax", "km_kstr")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    t_lea(a, "ecx", "km_kstr")
+    a.raw("5A", "pop         edx")
+    a.raw("58", "pop         eax")
+    a.raw("C3", "ret")
+
     # kart_min: eax = GameParameters -> ecx = the fewest karts of a race with computer karts, one
     # computer kart: KARTS_MIN_2P in a split-screen championship (mode 3), else KARTS_MIN.
     # Keeps the other registers.
@@ -124,6 +184,30 @@ def emit_more_karts(a, crash_log=False):
     a.raw("B9 " + _le(KARTS_MIN_2P), "mov         ecx,%s" % _imm(KARTS_MIN_2P))
     a.label("kart_min_done")
     a.raw("C3", "ret")
+
+    # fin_place: in place of the race update's call of RACE_PLACE_OF (FIN_PLACE_SITE, ecx = the
+    # race, [esp+4] = the kart that finished): its place, but the last place of a race of 2 or
+    # more karts counts as 3, so it boos (state 4, RACE_failure) instead of cheering (places
+    # 0..2; user 2026-12-12: "the last place should always get a booh animation"). ret 4.
+    a.label("fin_place")
+    a.raw("51", "push        ecx")
+    a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
+    a.call(RACE_PLACE_OF)
+    a.raw("59", "pop         ecx")
+    a.raw("52", "push        edx")
+    a.raw("8B 51 14", "mov         edx,dword ptr [ecx+14h]")       # the car list: its size
+    a.raw("2B 51 10", "sub         edx,dword ptr [ecx+10h]")
+    a.raw("C1 FA 02", "sar         edx,2")
+    a.raw("4A", "dec         edx")
+    a.jcc_short("jle", "fin_place_done")                  # one kart: no last place
+    a.raw("3B C2", "cmp         eax,edx")
+    a.jcc_short("jne", "fin_place_done")
+    a.raw("83 F8 03", "cmp         eax,3")
+    a.jcc_short("jge", "fin_place_done")
+    a.raw("B8 03 00 00 00", "mov         eax,3")
+    a.label("fin_place_done")
+    a.raw("5A", "pop         edx")
+    a.raw("C2 04 00", "ret         4")
 
     # kart_ends: the race end of a championship (0x40757E, in place of mov ecx,7) notes the times
     # of karts 0..6, which a race of fewer karts does not have: ecx = min(km_n, 7). Keeps the
@@ -467,6 +551,12 @@ def emit_more_karts(a, crash_log=False):
     t_lea(a, "edi", "km_planners")
     a.raw("B9 " + _le(KARTS_MAX), "mov         ecx,%s" % _imm(KARTS_MAX))
     a.raw("33 C0", "xor         eax,eax")
+    a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
+    # ... and no power-ups of the race before: pu_clear runs only at player 1's first HUD frame,
+    # and the item boxes (pu_box) read the fake boxes of PU_TAB before it. After "Rennen
+    # wiederholen" those were freed objects: a crash at pu_box (user 2026-12-12, Moorhuhn X).
+    t_lea(a, "edi", PU_TAB)
+    a.raw("B9 " + _le(PU_N * PU_SIZE // 4), "mov         ecx,%s" % _imm(PU_N * PU_SIZE // 4))
     a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
     a.raw("61", "popad")
     a.raw("C3", "ret")

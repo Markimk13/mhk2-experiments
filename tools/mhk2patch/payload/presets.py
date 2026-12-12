@@ -363,8 +363,8 @@ def emit_value_texts(a):
     a.label("tune_text_percent")
     a.raw("83 FF %02X" % ROW_KARTS, "cmp         edi,%s" % _imm(ROW_KARTS))
     a.jcc_short("jne", "tune_text_shown")
-    t_mov(a, "eax", GP_POINTER)                      # row 11 shows the computer karts
-    a.call("kart_shown")
+    t_mov(a, "eax", GP_POINTER)                      # row 11 shows the computer karts (a string: kart_text)
+    a.call("kart_text")
     a.label("tune_text_shown")
     a.raw("6A 00", "push        0")
     a.raw("51", "push        ecx")
@@ -577,7 +577,7 @@ def emit_value_texts(a):
     a.call("opp_perchar")                         # "Pro Figur": "Tempo 30 - 80 %, ... (pro Figur)"
     a.jcc_short("jne", "opp_text_simple")
     a.raw("52", "push        edx")                # [edi-4] the buffer
-    a.call("kart_shown")
+    a.call("kart_text")
     a.raw("51", "push        ecx")                # [edi-8] the karts
     a.call("opp_chars_sum")
     a.raw("52", "push        edx")                # improved
@@ -604,12 +604,12 @@ def emit_value_texts(a):
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
     a.jcc_short("je", "opp_text_values")
     a.raw("6A 00", "push        0")
-    a.call("kart_shown")
+    a.call("kart_text")
     a.raw("51", "push        ecx")
     a.jmp_short("opp_text_std")
     a.label("opp_text_values")
     a.raw("FF B0 " + _le(NEW_VALUE), "push        dword ptr [eax+%08Xh]" % NEW_VALUE)
-    a.call("kart_shown")
+    a.call("kart_text")
     a.raw("51", "push        ecx")
     a.raw("8B 88 " + _le(OPP_VALUE), "mov         ecx,dword ptr [eax+%08Xh]" % OPP_VALUE)
     a.raw("83 F9 %02X" % (OPP_STANDARD & 0xFF), "cmp         ecx,%s" % _imm(OPP_STANDARD))

@@ -3,7 +3,7 @@
 # Opponents: the computer karts
 
 The page *Opponents* (*Gegner*) sets the computer karts of your championships. *Pace* (*Tempo*) sets how
-fast they drive. *Computer karts* (*Computer-Karts*) sets how many race with you, from 1 to 49.
+fast they drive. *Computer karts* (*Computer-Karts*) sets how many race with you, from 1 to 49 or at random.
 *Improved opponents* (*Verbesserte Gegner*) gives them a racing line that a player drove.
 *Starting position* (*Startplatz*) lets you start every race from the last place. The values
 hold in every class.
@@ -28,7 +28,7 @@ the championship page is the game's own page, and the values are at their defaul
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
 | *Pace* | *default* (*Standard*), −50 % to 200 % in steps of 10 % | *default* | How fast the computer karts drive |
-| *Computer karts* | 1 to 49 (two players: 1 to 48) | 6 | How many computer karts race with you |
+| *Computer karts* | *Random* (*Zufall*), 1 to 49 (two players: 1 to 48) | 6 | How many computer karts race with you |
 | *Improved opponents* | 0 to 6 | 0 | How many of the six computer karts use the better driver |
 | *Starting position* | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) | *by rank* | Where you start in the races of a championship |
 
@@ -64,10 +64,14 @@ Above 100 %, the computer karts are faster out of corners and on straights. Your
 
 ### Computer karts
 
-The game races with six computer karts, one of each character. With fewer, only the first of
-these six race. With more, copies of these six karts join the race. They have the names *Hank 2*, *Snowman 2* (*Schneemann 2*), *Hank 3* and
+The game races with six computer karts, one of each character. With fewer, the characters are
+drawn at random from those six at the start of a championship. With more, copies of these six
+karts join the race. They have the names *Hank 2*, *Snowman 2* (*Schneemann 2*), *Hank 3* and
 so on. A copy drives like its original: the same character, strength and kart colour. With two
 players, the game has five computer karts, and the copies repeat these five.
+
+With *Random* (*Zufall*), every race draws a new number of computer karts, from 1 to 49 (two
+players: 1 to 48). A championship keeps the number of its first race for all its races.
 
 In a championship with more karts, every kart counts:
 
