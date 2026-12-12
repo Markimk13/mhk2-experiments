@@ -241,13 +241,22 @@ fedad4f rocket full up to 2.
   - Each hook does nothing while ITEM_K is 0, so up to 150 cc the result is bit-identical to stock.
 - **Wurfloch since 1.14** (user 2026-12-12: "the hole should rather have my current speed + some
   constant (resp. minus if thrown backwards)", the constant "about 60 ... the current value for
-  150 cc"): `item_hole` and ITEM_K for the hole are gone. `hole_rear` (0x402952, 12 bytes incl. the
-  Vec3 ctor call 0x50A430) builds (-60, 10, 0) for the rear throw instead of the drop (0, -10, 0);
-  `hole_vel` (0x402996, `mov ecx,ebp; push eax; call [ebx+40h]`; eax = the vector already rotated
-  into the world by the car's vfunc +24h, esi = the car, ebp = the hole) adds car+2B4h. Measured
-  (`hole_box_test.py hole`, 150 cc, player driven by the computer): forward hole - kart = 60.0
-  along the kart's way, backwards -60.0, up 9..9.5 (the y velocity of the kart differs a little
-  between the two reads). The unit is units/s (60 = 216 km/h on the speedometer), not km/h.
+  150 cc"): `item_hole` and ITEM_K for the hole are gone. `hole_vel` (0x402996, `mov ecx,ebp;
+  push eax; call [ebx+40h]`; eax = the vector already rotated into the world by the car's vfunc
+  +24h, esi = the car, ebp = the hole) adds car+2B4h. First version (7784a58): 60 forward and a
+  rear throw (-60, 10, 0) (`hole_rear` at 0x402952). User after trying it in 250 cc: "throwing to
+  the front throws it too far, should maybe be 40 instead of 60 ... throwing backward should be as
+  it's in original, throwing right behind myself"; then, after 40: "still too fast. use the
+  unit/s value that is the Loch's speed - 150 cc max. speed of the original game". So now: the
+  push at 0x402975 carries 60 - 50.5 = 9.5, the rear branch is the game's again, and `hole_vel`
+  adds the velocity only when the vector's y is not negative (forward (x, 10, 0), drop (0, -10,
+  0); a length test cannot tell 9.5 / 10 from the drop's 10). Measured (`hole_box_test.py
+  hole`): with 40, forward hole - kart = 40.0 along the kart's way; with 9.5 standing 9.5;
+  backwards the hole moves at 0.0..1.4 u/s, y -7..-10.7, as in the game. **Own hole**: the hole
+  stops where it lands (about 0.5 s), so with +9.5 it lies about 5 units ahead and the kart
+  drives into it unless it steers (`hole_selfhit.py`: 1 of 3 throws, animation 15, speed 33 ->
+  0). The game itself does the same at 150 cc top speed (60 against 50.5). `hole_box_test.py`
+  often reports "no hole found" while driving (its PU_TAB lookup), `hole_selfhit.py` sees them.
 - **Factors** (character 0, from `top_speed()`):
 
   | Class or preset | Top speed / 150 cc | ITEM_K |

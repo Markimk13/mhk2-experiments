@@ -21,7 +21,7 @@ def item_k_check(a, skip):                       # ebp = tune_T; jumps to skip w
 def emit_faster_items(a):
     """Faster items above 150 cc (issue #42): ITEM_K for the race (item_factor) and the hooks of
     rocket and Glibberkugel (item_rocket, item_arm, item_ball); the Wurfloch
-    with the thrower's speed (hole_rear, hole_vel)."""
+    with the thrower's speed (hole_vel)."""
     # -- faster items above 150 cc (issue #42) ---------------------------------
     # ITEM_K for this race: the top speed of the class / of 150 cc, at most ITEM_K_MAX; 0 when
     # it is not above 1 (and up to 150 cc). ebx = GameParameters, ebp = tune_T.
@@ -100,21 +100,17 @@ def emit_faster_items(a):
     a.raw("89 8E 80 00 00 00", "mov         dword ptr [esi+00000080h],ecx")   # displaced
     a.jmp(ITEM_ARM_BACK)
 
-    # The Wurfloch thrown backwards (HOLE_REAR_HOOK, ecx = the vector, z = 0 already pushed):
-    # (-HOLE_THROW, HOLE_UP, 0) in the kart's frame instead of the game's drop (0, -10, 0)
-    a.label("hole_rear")
-    a.raw("68 " + _le(_f32(HOLE_UP)), "push        %s" % _imm(_f32(HOLE_UP)))
-    a.raw("68 " + _le(_f32(-HOLE_THROW)), "push        %s" % _imm(_f32(-HOLE_THROW)))
-    a.call(VEC3_SET)
-    a.jmp(HOLE_REAR_BACK)
-
     # The Wurfloch's world velocity (HOLE_VEL_HOOK, eax = the vector, esi = the car, ebp = the
-    # hole, ebx = its vtable): plus the car's velocity
+    # hole, ebx = its vtable): plus the car's velocity, unless it points down (the drop behind
+    # the kart, (0, -10, 0): as in the game)
     a.label("hole_vel")
+    a.raw("F6 40 07 80", "test        byte ptr [eax+7],80h")
+    a.jcc_short("jne", "hole_vel_set")                     # y < 0: the drop behind
     for off in (0, 4, 8):
         a.raw("D9 40 %02X" % off if off else "D9 00", "fld         dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
         a.raw("D8 86 " + _le(CAR_VELOCITY + off), "fadd        dword ptr [esi+%08Xh]" % (CAR_VELOCITY + off))
         a.raw("D9 58 %02X" % off if off else "D9 18", "fstp        dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
+    a.label("hole_vel_set")
     a.raw("8B CD", "mov         ecx,ebp")                    # displaced
     a.raw("50", "push        eax")
     a.raw("FF 53 40", "call        dword ptr [ebx+40h]")

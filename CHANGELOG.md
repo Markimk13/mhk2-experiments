@@ -61,11 +61,12 @@ versions stay.
   karts that arrive together spread over the row instead of all driving into the same box or
   the same gap. They do not brake for it, and they leave boxes far off their line alone. In test
   races they took a box at about half of the rows they passed, before at a quarter.
-- **Power-ups:** the *Wurfloch* flies with the speed of the kart that throws it, plus 60 units/s
-  (216 km/h) forward, or minus 60 units/s when thrown backwards. Before, it always flew at
-  60 units/s forward, whatever the kart's speed, and dropped behind the kart when thrown
-  backwards. It no longer gets faster above 150 cc as the other items do: the kart's speed
-  already makes it faster.
+- **Power-ups:** the *Wurfloch* thrown forward flies with the speed of the kart that throws it,
+  plus 9.5 units/s (34 km/h): as much as the game's throw (60 units/s) is faster than a 150 cc
+  kart at top speed (50.5 units/s). Before, it always flew at 60 units/s, whatever the kart's
+  speed, so in the faster classes the kart drove into its own hole. It no longer gets faster above 150 cc as the other items
+  do: the kart's speed already makes it faster. Thrown backwards, it still drops right behind
+  the kart.
 - **Championship:** back from the page *Gegner*, the cursor is on *Starte Meisterschaft*, the
   next thing you usually want.
 - **Finish:** the last place of a race always gets the animation and sound of a lost race,

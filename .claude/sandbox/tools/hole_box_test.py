@@ -5,8 +5,9 @@ usage: hole_box_test.py <build dir> <out dir> [km base hex, default 8D1000] [par
 
 hole: time trial alone, 150 cc, track 2, player 1 driven by the game's computer driver
   (e2e_race.take_over). After 8 s it throws a Wurfloch forward, later one backwards (car+31Dh);
-  the hole's velocity (+50h) must be the kart's (car+2B4h) plus 60 units/s along the kart and
-  10 up (backwards: minus 60). Also once standing on the grid.
+  the hole's velocity (+50h) must be the kart's (car+2B4h) plus HOLE_THROW (9.5) units/s along the kart and
+  10 up; backwards the game's drop (0, -10, 0), whatever the kart's speed. Also once standing
+  on the grid.
 aim: championship races with six improved computer karts, box aiming on and off (the test writes
   0 into box_aim_lat): per pass of a row of boxes by a computer kart that holds no power-up and
   finds a box there, whether one of the boxes it found (0.008 laps before the row) is gone 0.6 s later (the item itself

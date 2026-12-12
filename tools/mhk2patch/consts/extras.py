@@ -303,16 +303,19 @@ assert ITEM_K + 4 <= CH_DATA
 ITEM_K_MAX = 2.0
 ITEM_ROCKET_HOOK, ITEM_ROCKET_ORIG, ITEM_ROCKET_BACK = 0x00457CF4, "8B 4E 78 8B 44 24 60", 0x00457CFB
 ITEM_ARM_HOOK, ITEM_ARM_ORIG, ITEM_ARM_BACK = 0x00457982, "8B 48 2C 89 8E 80 00 00 00", 0x0045798B
-# The Wurfloch (1.14): it flies with the thrower's velocity plus HOLE_THROW units/s along the kart
-# (forward: +, "rear": -) and HOLE_UP upwards, both in the kart's frame (user 2026-12-12: "the hole
-# should rather have my current speed + some constant (resp. minus if thrown backwards)"). The game
-# threw it forward at a fixed (60, 10, 0) and dropped it behind at (0, -10, 0), whatever the speed.
-# hole_rear (fn 0x4022C0's rear branch) builds (-HOLE_THROW, HOLE_UP, 0) instead; hole_vel adds the
-# car's world velocity (car+2B4h) to the rotated vector before the hole's vfunc +40h takes it.
-HOLE_THROW, HOLE_UP = 60.0, 10.0
-HOLE_REAR_HOOK, HOLE_REAR_ORIG, HOLE_REAR_BACK = 0x00402952, "68 00 00 20 C1 6A 00 E8 D2 7A 10 00", 0x0040295E
+# The Wurfloch (1.14): thrown forward it flies with the thrower's velocity plus (HOLE_THROW, 10, 0)
+# in the kart's frame (user 2026-12-12: "the hole should rather have my current speed + some
+# constant"; after 60 and 40 in 250 cc: "still too fast. use the unit/s value that is the Loch's
+# speed - 150 cc max. speed of the original game", and "throwing backward should be as it's in
+# original, throwing right behind myself"). The game threw it forward at a fixed (60, 10, 0) and
+# dropped it behind at (0, -10, 0), whatever the speed. The patch writes HOLE_THROW into the forward
+# push (HOLE_THROW_SITE); hole_vel adds the car's world velocity (car+2B4h) to the rotated vector
+# before the hole's vfunc +40h takes it, but only when its y is not negative: the drop (y -10)
+# stays the game's.
+HOLE_GAME, HOLE_TOP_150 = 60.0, 50.5   # the game's forward throw; the top speed of 150 cc on the flat (measured)
+HOLE_THROW = HOLE_GAME - HOLE_TOP_150
+HOLE_THROW_SITE, HOLE_THROW_ORIG = 0x00402975, "68 00 00 70 42"     # push 60.0 (x of the forward throw)
 HOLE_VEL_HOOK, HOLE_VEL_ORIG, HOLE_VEL_BACK = 0x00402996, "8B CD 50 FF 53 40", 0x0040299C
-VEC3_SET = 0x0050A430           # thiscall (x, y, z): ecx = the vector
 ITEM_BALL_HOOK, ITEM_BALL_ORIG, ITEM_BALL_BACK = 0x00402476, "8B 4C 24 38 50 FF 55 40", 0x0040247E
 PU_CREATE_CALLS = ((0x00402301, PU_MISSILE), (0x0040235E, PU_BALL), (0x004024A2, PU_FAKE),
                    (0x004025E8, PU_XFIELD), (0x00402880, PU_HOLE))      # fn 0x4022C0: new element (esi = the car)

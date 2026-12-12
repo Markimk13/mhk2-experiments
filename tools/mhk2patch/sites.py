@@ -203,7 +203,8 @@ def site_patches(labels):
     jump(BOX_HOOK, "83 EC 24 56 57 8B F9", "pu_box", "power-ups: a fake box next to an item box")
     jump(ITEM_ROCKET_HOOK, ITEM_ROCKET_ORIG, "item_rocket", "items above 150 cc: the rocket's speed (#42)")
     jump(ITEM_ARM_HOOK, ITEM_ARM_ORIG, "item_arm", "items above 150 cc: the rocket's arm delay (#42)")
-    jump(HOLE_REAR_HOOK, HOLE_REAR_ORIG, "hole_rear", "Wurfloch: thrown backwards (-60, 10, 0) instead of dropped")
+    data(HOLE_THROW_SITE, HOLE_THROW_ORIG, "68 " + struct.pack("<f", HOLE_THROW).hex(" ").upper(),
+         "Wurfloch: thrown forward at %g (the game: 60), plus the kart's speed (hole_vel)" % HOLE_THROW)
     jump(HOLE_VEL_HOOK, HOLE_VEL_ORIG, "hole_vel", "Wurfloch: plus the thrower's velocity")
     jump(ITEM_BALL_HOOK, ITEM_BALL_ORIG, "item_ball", "items above 150 cc: the Glibberkugel's speed (#42)")
     jump(BOX_TAKE, "8B 48 24 89 4F 6C C6 47 68 00", "box_take", "Geschenkesammler: player 1 took an item box")
