@@ -461,7 +461,9 @@ gleich aufgebaut sein wie die Tuning pages (eine Liste, eine Details-Seite)", wi
   preset ("Gleich schnell, Computer-Karts 12", `opp_text`, TXT_OPP_VALUES_PRESET + k - 1;
   *Eigene* keeps the tempo range line). The row's explanation (839) has three lines.
 - **Values of the old four** (measurements in [[mhk2-computer-kart-ai]], "Pace per character"):
-  Gleich schnell 100/100/150/120/100/180/110 (closest computed top speed), Rivale Schneemann 200 %
+  Gleich schnell 100/100/150/120/100/180/110 in its rows (closest computed top speed in 150..250
+  cc; since 2026-12-13 a race takes km_eqt of chars_equal while it is chosen, per class and
+  tuning, and the column shows "Auto"), Rivale Schneemann 200 %
   improved, others Standard, Umgekehrt 50/70/170/140/100/200/120 (the race order turned around in
   150 cc), Profis 150 % all improved.
 - **Profis and the rubber band:** at *Tempo* >= 100 % `ai_throttle` gives t + (1 - t) * g >= 1, and

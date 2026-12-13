@@ -101,6 +101,7 @@ def main():
     ap.add_argument("--char-tempo", default=None)  # "Tempo" of the 7 characters (one value or 7, "std" = Standard), with "Pro Figur" (#41)
     ap.add_argument("--char-smart", default=None)  # "Verbessert" of the 7 characters as 0/1 digits, with "Pro Figur" (#41)
     ap.add_argument("--karts", type=int, default=None)  # the row "Computer-Karts": karts in the race, 7..50 (issue #16)
+    ap.add_argument("--chars-preset", type=int, default=None)  # the chosen entry of the list of "Figuren" (1 = Gleich schnell)
     a = ap.parse_args()
     exe = os.path.abspath(a.exe)
     log = os.path.join(os.path.dirname(exe), "log.txt")
@@ -156,6 +157,9 @@ def main():
         r.write(r.gp + P.CHARS_MARK, struct.pack("<I", P.CHARS_MAGIC))
         r.write(r.gp + P.CHARS_ON_MARK, struct.pack("<I", P.CHARS_ON_MAGIC))
         print("per character: %s" % ("off" if a.chars_on == "off" else "on %s" % on), flush=True)
+        if a.chars_preset is not None:
+            r.write(r.gp + P.CHARS_PRESET_VALUE, struct.pack("<i", a.chars_preset))
+            print("chars preset %d" % a.chars_preset, flush=True)
     if a.geo_tables:                                   # a table per kart number for this race (7 * 512 bytes)
         import geo_params as G
         blob = open(a.geo_tables, "rb").read()
@@ -254,6 +258,19 @@ def main():
     knum = [H.u32(h, c + 0x304) for c in cars]
     ctls = [H.u32(h, c + 0x1F4) for c in cars]
     print("characters: %s" % " ".join(str(H.u32(h, c + 0x330)) for c in cars), flush=True)
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools"))
+        import patch_200cc as P2
+        from mhk2patch.pe import PE
+        data = open(exe, "rb").read()
+        at = 0x400000 + next(rv for n_, rv, *_ in PE(data).sections() if n_.rstrip(b"\0") == P2.KART_SECTION)
+        for field, size in P2.KART_MEM:
+            if field == "km_eqt":
+                break
+            at += size
+        print("km_eqt: %s" % " ".join(str(x) for x in struct.unpack("<7i", H.read(h, at, 28))), flush=True)
+    except Exception as e:
+        print("km_eqt: ? %s" % e, flush=True)
     par =H.u32(h, phys[0] + 4)                        # the vehicle's parameter object
     print("kart 0: mass %.2f | drag: factor %.3f, coefficient %.3f | downforce: factor %.3f, coefficient %.3f" % (
         mass[0], f32(h, phys[0] + 0x260), f32(h, par + 0x1DC), f32(h, phys[0] + 0x264), f32(h, par + 0x1E0)), flush=True)

@@ -1,6 +1,6 @@
 r"""Race pace of each character as a computer kart, with "Pro Figur" (issue #41, the presets of the row).
 
-usage: char_pace.py <out folder> [--variants "name=T0,..,T6[/smart];..."] [--cls 4] [--tracks 0,1,2,3,4,5,6,7]
+usage: char_pace.py <out folder> [--variants "name=T0,..,T6[/smart];..."] [--cls 4] [--tracks 0,1,2,3,4,5,6,7] [--tune a,b,c,d,e,f,g,h]
                     [--races 2] [--seconds 90] [--exe fps200.exe] [--report]
 
 Every race: 8 karts (the player standing at the start, 7 computer karts with every character once:
@@ -100,6 +100,10 @@ def main():
                 base = os.path.join(out, "%s_t%d_r%d" % (name, t, n))
                 tempo, _, smart = spec.partition("/")
                 more = ["--char-tempo", tempo] + (["--char-smart", smart] if smart else [])
+                if tempo == "eq":                      # "Gleich schnell" chosen: the computed tempos
+                    more = ["--char-tempo", "100,100,150,120,100,180,110", "--chars-preset", "1"]
+                if opt("--tune", ""):
+                    more += ["--tune", opt("--tune", "")]
                 for attempt in range(30):
                     r = subprocess.run([sys.executable, os.path.join(HERE, "ai_race.py"), exe, base + ".part", "--track", str(t),
                                         "--seconds", str(seconds), "--cls", str(cls), "--physics60", "--karts", "8",
