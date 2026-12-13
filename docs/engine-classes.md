@@ -73,8 +73,8 @@ into `settings.dat`, so the switch cannot undo them. `--lock` locks the new clas
 - **Thrown power-ups** are faster. The homing rocket (*Lenkrakete*) and the slime ball
   (*Glibberkugel*) get faster by the same factor as the top speed of the kart: 1.14 times in
   200 cc, 1.22 times in 250 cc. The hole (*Wurfloch*) thrown forward flies with the speed of the
-  kart that throws it, plus 9.5 units/s, in every class: as much as the game's throw is faster
-  than a 150 cc kart at top speed.
+  kart that throws it, plus 19 units/s, in every class: twice as much as the game's throw is
+  faster than a 150 cc kart at top speed. It lands about 12 m ahead of the kart.
 - **Lifting the throttle** slows the kart down faster than in 150 cc.
 - **At the start**, 250 cc is not faster than 200 cc in the first half second. The tyres cannot
   use all the pull. After 1 second, 250 cc is in front.

@@ -327,8 +327,15 @@ ITEM_ARM_HOOK, ITEM_ARM_ORIG, ITEM_ARM_BACK = 0x00457982, "8B 48 2C 89 8E 80 00 
 # push (HOLE_THROW_SITE); hole_vel adds the car's world velocity (car+2B4h) to the rotated vector
 # before the hole's vfunc +40h takes it, but only when its y is not negative: the drop (y -10)
 # stays the game's.
+# HOLE_FWD_K scales the forward push (user 2026-12-13: "Loch etwas schneller/weiter fliegen, also nur
+# bei nach vorne, mach mal doppelt so schnell/weit wie jetzt, muss noch feinjustiert werden"). The
+# flight time stays (the up push 10 and the gravity decide it: 0.57 s on the flat), so the hole lands
+# HOLE_FWD_K times as far ahead of the kart, about 0.6 units per unit/s of push: 6 units ahead at
+# HOLE_FWD_K 1 (push 9.5), 12 at 2 (push 19), in every class (measured 2026-12-13, hole_throw.py).
+# The drop behind does not change.
 HOLE_GAME, HOLE_TOP_150 = 60.0, 50.5   # the game's forward throw; the top speed of 150 cc on the flat (measured)
-HOLE_THROW = HOLE_GAME - HOLE_TOP_150
+HOLE_FWD_K = 2.0                       # the forward push in units of (HOLE_GAME - HOLE_TOP_150); 1.0 = the first 1.14 builds
+HOLE_THROW = (HOLE_GAME - HOLE_TOP_150) * HOLE_FWD_K
 HOLE_THROW_SITE, HOLE_THROW_ORIG = 0x00402975, "68 00 00 70 42"     # push 60.0 (x of the forward throw)
 HOLE_VEL_HOOK, HOLE_VEL_ORIG, HOLE_VEL_BACK = 0x00402996, "8B CD 50 FF 53 40", 0x0040299C
 ITEM_BALL_HOOK, ITEM_BALL_ORIG, ITEM_BALL_BACK = 0x00402476, "8B 4C 24 38 50 FF 55 40", 0x0040247E

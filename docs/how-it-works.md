@@ -25,10 +25,13 @@ and 7700 bytes of data in a new section, `.mod200`.
   move.
 - **The black hole's throw** (1.14). The game throws it forward at (60, 10, 0) in the kart's
   frame and drops it behind at (0, -10, 0), whatever the kart's speed (fn 0x4022C0). The patch
-  writes 9.5 into the forward throw (0x402975): 60 minus the top speed of 150 cc (50.5). It adds
+  writes 19 into the forward throw (0x402975): twice the difference of 60 and the top speed of
+  150 cc (50.5); the factor is `HOLE_FWD_K` in `consts/extras.py`. It adds
   the kart's world velocity (car+2B4h) to the rotated vector before the hole takes it
   (0x402996), unless the vector points down. So the forward throw flies at the kart's speed plus
-  9.5 units/s, in every class, and the drop behind stays the game's.
+  19 units/s, in every class, and the drop behind stays the game's. The up push (10) and the
+  gravity keep the flight at about 0.57 s, so the hole lands about 12 units ahead of the kart
+  (6 with 9.5).
 - **Item boxes for the improved karts** (1.14). The item box's update (0x4586D0) puts each box of
   the race into a table once, with its place on the track: path progress and lateral from the
   track path's own functions (0x443D00, 0x4439E0), as the game computes them for a kart. For a

@@ -49,6 +49,13 @@ class Build(unittest.TestCase):
         for (_, end), (start, _) in zip(spans, spans[1:]):
             self.assertLessEqual(end, start)
 
+    def test_hole_forward_push(self):
+        # the Wurfloch's forward push: the game's 60 minus the 150 cc top speed, times HOLE_FWD_K
+        push = [new for va, orig, new, _ in self.patches if va == p.HOLE_THROW_SITE]
+        self.assertEqual(len(push), 1)
+        self.assertEqual(push[0][:1], b"\x68")
+        self.assertAlmostEqual(struct.unpack("<f", push[0][1:5])[0], (60.0 - 50.5) * p.HOLE_FWD_K, places=5)
+
     def test_build_is_deterministic(self):
         again, _, _ = p.patch_exe(EXE, (FACTOR_200, FACTOR_250), (PULL_200, PULL_250), version="1.13")
         self.assertEqual(again, self.data)
