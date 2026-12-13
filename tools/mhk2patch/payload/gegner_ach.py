@@ -71,7 +71,7 @@ def emit_gegner_ach(a):
     a.label("ach_gegner_rival")
     st_unlock_id(a, "rival200")
     a.label("ach_gegner_rival_done")
-    # Profis: 250 cc, 49 computer karts, the preset PERCHAR_PROS of "Pro Figur"
+    # Profis: 250 cc, 49 computer karts, "Pro Figur" on and the preset CHARS_PROS of "Figuren"
     a.raw("83 7B 10 %02X" % ACH_CLASS, "cmp         dword ptr [ebx+10h],%s" % _imm(ACH_CLASS))
     a.jcc_short("jne", "ach_gegner_pros_done")
     a.raw("83 FF %02X" % ACH_OPP, "cmp         edi,%s" % _imm(ACH_OPP))
@@ -79,8 +79,8 @@ def emit_gegner_ach(a):
     a.raw("8B C3", "mov         eax,ebx")
     a.call("opp_perchar")
     a.jcc_short("jne", "ach_gegner_pros_done")
-    a.raw("83 BB %s %02X" % (_le(PERCHAR_VALUE), PERCHAR_PROS),
-          "cmp         dword ptr [ebx+%08Xh],%s" % (PERCHAR_VALUE, _imm(PERCHAR_PROS)))
+    a.raw("83 BB %s %02X" % (_le(CHARS_PRESET_VALUE), CHARS_PROS),
+          "cmp         dword ptr [ebx+%08Xh],%s" % (CHARS_PRESET_VALUE, _imm(CHARS_PROS)))
     a.jcc_short("jne", "ach_gegner_pros_done")
     st_unlock_id(a, "pros")
     a.label("ach_gegner_pros_done")

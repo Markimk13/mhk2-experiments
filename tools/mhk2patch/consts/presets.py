@@ -170,8 +170,9 @@ CHARS_END = PERCHAR_VALUE + 4 * (ROW_LAST + 1 - ROW_PERCHAR)
 CHARS_ON_MARK = CHARS_BASE + 0xB0
 CHARS_ON_MAGIC = 0x4E4F4746     # "FGON"
 assert CHARS_END <= CHARS_ON_MARK and CHARS_ON_MARK + 4 == CHARS_BASE + 0xB4
-# "Pro Figur" on a preset (#41 point 2): the player's own "Tempo" and "Verbessert" ("Eigene") wait
-# here as 14 words, in the order of the rows, right in front of the marker of "An".
+# A built-in preset of "Figuren" chosen (#41): the player's own "Tempo" and "Verbessert" ("Eigene")
+# wait here as 14 words, in the order of the rows, right in front of the marker of "An" (#41 point 2);
+# the other 15 values ("An", "Größe", "Du") as bytes in CHARS_OWN2 (the rework of 2026-12-13).
 CHARS_OWN_N = 2 * CHARS
 CHARS_OWN_VALUES = CHARS_ON_MARK - 2 * CHARS_OWN_N
 # "Größe" of the characters and "Du" (#41 point 4): rows 35..42 right behind "An" (CHAR_SIZE_VALUES,
@@ -182,6 +183,15 @@ SIZE_DU_VALUE = PERCHAR_VALUE + 4 * (ROW_SIZE_DU - ROW_PERCHAR)
 CHARS_SIZE_MARK = CHARS_OWN_VALUES - 4
 CHARS_SIZE_MAGIC = 0x5A534746   # "FGSZ"
 CHARS_ROOM = (CHARS_SIZE_MARK - CHARS_END) // 4
+# The list of "Figuren" (2026-12-13): the chosen entry (CHARS_OWN or a built-in preset, 1..), then the
+# own values of the rows ROW_CHAR_ON..ROW_LAST as bytes. No marker: a save of 1.14-pre24..pre40 had
+# its preset in PERCHAR_VALUE (2..5, CHARS_OLD_PRESET0) and zeros here; tune_defaults moves such a
+# preset here once (PERCHAR_VALUE 1, the own "An" and "Größe" the rows' values).
+CHARS_PRESET_VALUE = CHARS_END
+CHARS_OWN2 = CHARS_PRESET_VALUE + 4
+CHARS_OWN2_N = ROW_LAST + 1 - ROW_CHAR_ON
+CHARS_OLD_PRESET0 = 2           # PERCHAR_VALUE of the first preset up to 1.14-pre40 (4 presets, like CHAR_PRESETS[:4])
+assert CHARS_OWN2 + CHARS_OWN2_N <= CHARS_SIZE_MARK and CHARS_OWN_N + CHARS_OWN2_N == CHARS_PRESET_ROWS
 assert CHAR_SMART_VALUES == CHAR_TEMPO_VALUES + 4 * CHARS and SIZE_DU_VALUE == CHAR_SIZE_VALUES + 4 * CHARS
 assert CHARS_ROOM >= 0 and SIZE_DU_VALUE + 4 == CHARS_END
 

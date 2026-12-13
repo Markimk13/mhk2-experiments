@@ -6,7 +6,8 @@ import helpers  # noqa: F401  (puts tools/ on the path)
 from mhk2patch import model
 from mhk2patch.consts import (ACH, ACH_MAGIC, ACH_MAGIC_V4, ACH_ORDER, ACH_REMAP4, ACH_TUNING, ACH_V14,
                               ACHIEVEMENTS, CHARS, DAVID_DU, DAVID_MIN, DAVID_OPP, KARTS_MAX, OPP_STANDARD,
-                              PERCHAR_OFF, PERCHAR_OWN, PERCHAR_PRESET0, PERCHAR_PROS, CHAR_PRESETS, SIZE_STD,
+                              PERCHAR_OFF, PERCHAR_ON, CHARS_PROS, CHARS_OWN, CHAR_PRESETS, SIZE_STD,
+                              char_preset_values,
                               TEMPO_MAX)
 from mhk2patch.texts import TEXTS
 
@@ -16,7 +17,7 @@ STD = [OPP_STANDARD] * CHARS
 class Hundred(unittest.TestCase):
     def test_stock(self):
         self.assertTrue(model.ach_hundred(4, 1, 50, 100))
-        self.assertTrue(model.ach_hundred(4, 1, 50, 100, perchar=PERCHAR_OWN, char_tempo=STD, char_on=[1] * CHARS,
+        self.assertTrue(model.ach_hundred(4, 1, 50, 100, perchar=PERCHAR_ON, char_tempo=STD, char_on=[1] * CHARS,
                                           sizes=[SIZE_STD] * 8))
 
     def test_one_part_missing(self):
@@ -25,9 +26,9 @@ class Hundred(unittest.TestCase):
         self.assertFalse(model.ach_hundred(4, 2, 50, 100))          # two players
         self.assertFalse(model.ach_hundred(4, 1, 50, 97))           # one race not won
         self.assertFalse(model.ach_hundred(4, 1, 50, 100, tempo=150))
-        self.assertFalse(model.ach_hundred(4, 1, 50, 100, perchar=PERCHAR_OWN, char_tempo=[OPP_STANDARD] * 6 + [190]))
-        self.assertFalse(model.ach_hundred(4, 1, 50, 100, perchar=PERCHAR_OWN, char_on=[1] * 6 + [0]))
-        self.assertFalse(model.ach_hundred(4, 1, 50, 100, perchar=PERCHAR_OWN, sizes=[SIZE_STD] * 7 + [50]))
+        self.assertFalse(model.ach_hundred(4, 1, 50, 100, perchar=PERCHAR_ON, char_tempo=[OPP_STANDARD] * 6 + [190]))
+        self.assertFalse(model.ach_hundred(4, 1, 50, 100, perchar=PERCHAR_ON, char_on=[1] * 6 + [0]))
+        self.assertFalse(model.ach_hundred(4, 1, 50, 100, perchar=PERCHAR_ON, sizes=[SIZE_STD] * 7 + [50]))
 
     def test_sizes_without_per_character_count_as_stock(self):
         self.assertTrue(model.ach_hundred(4, 1, 50, 100, perchar=PERCHAR_OFF, sizes=[200] * 8))
@@ -45,25 +46,27 @@ class Rival(unittest.TestCase):
     def test_per_character(self):
         tempo, smart = [OPP_STANDARD] * CHARS, [0] * CHARS
         tempo[4], smart[4] = TEMPO_MAX, 1
-        self.assertTrue(model.ach_rival(0, 1, 2, perchar=PERCHAR_OWN, char=4, char_tempo=tempo, char_smart=smart))
-        self.assertFalse(model.ach_rival(0, 1, 2, perchar=PERCHAR_OWN, char=3, char_tempo=tempo, char_smart=smart))
+        self.assertTrue(model.ach_rival(0, 1, 2, perchar=PERCHAR_ON, char=4, char_tempo=tempo, char_smart=smart))
+        self.assertFalse(model.ach_rival(0, 1, 2, perchar=PERCHAR_ON, char=3, char_tempo=tempo, char_smart=smart))
         # the rows do not count with "Pro Figur" on
-        self.assertFalse(model.ach_rival(0, 1, 2, tempo=TEMPO_MAX, new_value=1, perchar=PERCHAR_OWN, char=3,
+        self.assertFalse(model.ach_rival(0, 1, 2, tempo=TEMPO_MAX, new_value=1, perchar=PERCHAR_ON, char=3,
                                          char_tempo=tempo, char_smart=smart))
         # the preset Rival with Schneemann as the one computer kart
-        _, rt, rs = CHAR_PRESETS[[k for k, _, _ in CHAR_PRESETS].index("cp_rival")]
-        self.assertTrue(model.ach_rival(0, 1, 2, perchar=PERCHAR_PRESET0 + 1, char=4, char_tempo=rt, char_smart=rs))
+        v = char_preset_values(1 + [p[0] for p in CHAR_PRESETS].index("cp_rival"))
+        self.assertTrue(model.ach_rival(0, 1, 2, perchar=PERCHAR_ON, char=4, char_tempo=v[:CHARS], char_smart=v[CHARS:2 * CHARS]))
 
 
 class Pros(unittest.TestCase):
     def test_conditions(self):
-        self.assertEqual(CHAR_PRESETS[PERCHAR_PROS - PERCHAR_PRESET0][0], "cp_pros")
-        self.assertTrue(model.ach_pros(0, 4, 1, KARTS_MAX, PERCHAR_PROS))
-        self.assertFalse(model.ach_pros(0, 4, 1, KARTS_MAX - 1, PERCHAR_PROS))     # 48 computer karts
-        self.assertFalse(model.ach_pros(0, 4, 2, KARTS_MAX, PERCHAR_PROS))         # two players: 48
-        self.assertFalse(model.ach_pros(0, 3, 1, KARTS_MAX, PERCHAR_PROS))
-        self.assertFalse(model.ach_pros(1, 4, 1, KARTS_MAX, PERCHAR_PROS))
-        self.assertFalse(model.ach_pros(0, 4, 1, KARTS_MAX, PERCHAR_OWN))
+        self.assertEqual(CHAR_PRESETS[CHARS_PROS - 1][0], "cp_pros")
+        on = PERCHAR_ON
+        self.assertTrue(model.ach_pros(0, 4, 1, KARTS_MAX, on, CHARS_PROS))
+        self.assertFalse(model.ach_pros(0, 4, 1, KARTS_MAX - 1, on, CHARS_PROS))     # 48 computer karts
+        self.assertFalse(model.ach_pros(0, 4, 2, KARTS_MAX, on, CHARS_PROS))         # two players: 48
+        self.assertFalse(model.ach_pros(0, 3, 1, KARTS_MAX, on, CHARS_PROS))
+        self.assertFalse(model.ach_pros(1, 4, 1, KARTS_MAX, on, CHARS_PROS))
+        self.assertFalse(model.ach_pros(0, 4, 1, KARTS_MAX, on, CHARS_OWN))          # own values, even if the same
+        self.assertFalse(model.ach_pros(0, 4, 1, KARTS_MAX, PERCHAR_OFF, CHARS_PROS))  # "Pro Figur" off
 
 
 class David(unittest.TestCase):

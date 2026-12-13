@@ -32,7 +32,7 @@ the championship page is the game's own page, and the values are at their defaul
 | *Computer karts* | *Random* (*Zufall*), 1 to 49 (two players: 1 to 48) | 6 | How many computer karts race with you |
 | *Improved opponents* | 0 to 6 | 0 | How many of the six computer karts use the better driver |
 | *Starting position* | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) | *by rank* | Where you start in the races of a championship |
-| *Per character* | *Off* (*Aus*), *Custom* (*Eigene*), four presets | *Off* | *Off*: *Pace* and *Improved opponents* count for all karts. Else: each character has its own values on the page *Characters* (*Figuren*). |
+| *Per character* | *Off* (*Aus*), *On* (*An*) | *Off* | *Off*: *Pace* and *Improved opponents* count for all karts. *On*: each character has its own values. Choose a preset or set them under *Characters* (*Figuren*). |
 
 Press ← or →, or click an arrow, to change a value. The values hold in both championships of
 every class. In a time trial, they have no effect.
@@ -133,9 +133,19 @@ With two players, both start at the back, in the order of their standings.
 
 Switch *Per character* on to give each character its own values:
 
-1. Set *Per character* to *Custom* or to a preset.
-2. Select the button *Characters* right below it. The page *Characters* opens.
-3. Change the values. *Back* takes you back to *Opponents*.
+1. Set *Per character* to *On*.
+2. Select the button *Characters* right below it. It shows the preset that you chose, for
+   example *Characters: Custom*. The list of presets opens.
+3. Select a preset and press Enter. Or select *Custom* (*Eigene*) and then *Edit*
+   (*Bearbeiten*) to set the values yourself.
+4. Select *Back* (*Zurück*) to go back to *Opponents*.
+
+![list of presets](../screenshots/26-character-presets.png)
+
+The list has four columns: *Custom*, then the presets by what they change: *Pace*, *Size* and
+*Characters*. Your choice is green. Below the list, a text describes the entry under the cursor.
+
+*Edit* opens the page with the values of each character. Its title shows the chosen preset.
 
 ![page Characters](../screenshots/25-characters.png)
 
@@ -154,7 +164,8 @@ players, it sets the size of both players' karts.
 While *Per character* is on, the page *Opponents* hides *Pace* and *Improved opponents*. The
 line below the button *Opponents* then shows the range of *Pace* and the number of improved
 characters, for example *Pace 30 - 80 %, Computer karts 6, improved characters 2 (per
-character)*. Copies of a character drive with its values.
+character)*. With a preset, the line shows its name, for example *Pros, Computer karts 49*.
+Copies of a character drive with its values.
 
 With *On*, the computer karts drive only the characters that are on. Your own character counts
 too. Copies of these characters fill the rest of the grid. For example, with only *Moorfrosch*,
@@ -162,20 +173,25 @@ too. Copies of these characters fill the rest of the grid. For example, with onl
 race of 7 karts has the 6 other characters, as in the game. From the 8th kart, your own
 character also joins, as *Moorhuhn 2*.
 
-**Presets.** The presets set *Pace* and *Improved* of every character. They never change *On*
-and *Size*.
+**Presets.** A preset sets all values of the page: *On*, *Pace*, *Improved*, *Size* and *You*.
 
 | Preset | What it sets |
 | --- | --- |
-| *Custom* (*Eigene*) | Your own values on the page *Characters* |
+| *Custom* (*Eigene*) | Your own values |
 | *Equal pace* (*Gleich schnell*) | Each character gets a *Pace* that brings its top speed close to that of the fastest ones |
 | *Rival* (*Rivale*) | *Snowman* drives at 200 % and improved, the others at *default* |
 | *Reversed* (*Umgekehrt*) | The slow characters drive fast, the fast ones slow: *Kröt* at 200 %, down to *Moorhuhn* at 50 % |
-| *Pros* (*Profis*) | All characters drive at 150 % and improved |
+| *Pros* (*Profis*) | All characters drive at 150 % and improved. This preset is a condition of the achievement *Pros*. |
+| *Giants* (*Riesen*) | All computer karts at size 150 %. Your kart stays at 100 %. |
+| *Dwarfs* (*Zwerge*) | All computer karts at size 50 %. Your kart stays at 100 %. |
+| *David and Goliath* (*David gegen Goliath*) | All computer karts at size 200 %, your kart at 50 %: the sizes of the achievement of the same name |
+| *Snowmen* (*Schneemänner*) | Only *Snowman* is on. All computer karts are snowmen. |
+| *Chaos* | Each character has its own size and *Pace*. Four of them are improved. |
 
-The page *Characters* shows the values of the preset. When you change *Pace* or *Improved*
-there, *Per character* changes to *Custom*. A preset keeps your own values: back on *Custom*,
-they return.
+The presets other than *Custom* set every character on, at *default* and at size 100 %, unless the
+table says otherwise. When you change a value on the page of a preset, your choice changes to
+*Custom*, with the values of the preset and your change. A preset keeps your own values: back
+on *Custom*, they return.
 
 **Size.** *Size* changes how big a kart and its driver look. It also changes the box with which
 the kart hits walls and other karts. The mass, the wheels and the handling of the kart stay as

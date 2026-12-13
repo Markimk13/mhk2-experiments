@@ -28,7 +28,7 @@ versions stay.
   ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 - **Computer karts:** each character can have its own *Tempo* and drive improved or not. Switch
   on the new row *Pro Figur* on the page *Gegner*, then set the values on the new page
-  *Figuren*, behind the button right below *Pro Figur*. Copies of a character drive with its
+  *Figuren* (button *Figuren* right below *Pro Figur*, then *Bearbeiten*). Copies of a character drive with its
   values. With *Pro Figur* on, the rows *Tempo* and *Verbesserte Gegner* of *Gegner* are hidden;
   with it off (the default) they count for all. The line under the button *Gegner* then shows
   the range of *Tempo* of your opponents and how many of them drive improved, such as *Tempo
@@ -41,15 +41,13 @@ versions stay.
   then has the 6 other characters as before, and from the 8th kart on your character joins in
   as *Moorhuhn 2*. With *Pro Figur* off, nothing changes.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
-- **Computer karts:** the row *Pro Figur* has presets: *Aus*, *Eigene* (your own values on
-  *Figuren*, as *An* before), *Gleich schnell* (each character gets a *Tempo* that brings its
-  top speed close to the fastest ones), *Rivale* (*Schneemann* at 200 % and improved, the others
-  at *Standard*), *Umgekehrt* (the slow characters fast, the fast ones slow: *Kröt* 200 % down to
-  *Moorhuhn* 50 %) and *Profis* (all improved at 150 %). A preset sets only *Tempo* and
-  *Verbessert*; *An* stays yours. The page *Figuren* shows the preset's values; change one there
-  and the row becomes *Eigene*. Choosing a preset keeps your own values: back on *Eigene* they
-  return. The line under the button *Gegner* shows the preset, such as *Gleich schnell,
-  Computer-Karts 12*. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+- **Computer karts:** the button *Figuren* opens a list of presets, built like the tuning page:
+  *Eigene* (your own values), *Gleich schnell*, *Rivale*, *Umgekehrt*, *Profis* (*Tempo* and
+  *Verbessert*), *Riesen*, *Zwerge*, *David gegen Goliath* (sizes), *Schneemänner* and *Chaos*.
+  Enter chooses one, *Bearbeiten* shows its values, and a change there makes it *Eigene*; your
+  own values stay kept. The button and the line under *Gegner* show the preset, such as
+  *Figuren: Profis* and *Profis, Computer-Karts 49*.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Opponents](docs/opponents.md#per-character)
 - **Computer karts:** the page *Figuren* has a new column *Größe* (50 to 200 %) and a row *Du*
   for your own kart. The size changes the look of the kart and the box with which it hits walls
   and other karts, not its mass or handling. It counts in championships with *Pro Figur* on, and
@@ -76,7 +74,7 @@ versions stay.
 - **Achievements:** three new ones for the settings of *Gegner*, at the end of the list (39 in
   all): *Hundert gegen 49* (100 points in a 250 cc championship against 49 computer karts, the
   other settings as in the game), *Profis* (win a 250 cc race against 49 computer karts with
-  *Pro Figur* on *Profis*) and *David gegen Goliath* (win a championship race with your kart at
+  the preset *Profis* of *Figuren*) and *David gegen Goliath* (win a championship race with your kart at
   50 % against at least 6 computer karts that are all at 200 %). Like the other achievements
   that need the page *Gegner*, they show as *?* until you unlock the tuning class.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
@@ -177,7 +175,9 @@ versions stay.
   0x49 are `4F 46 46` (`OFF`). Switched on, the patch still writes `36 30 46` (`60F`), which
   older versions also read as on.
   *Pro Figur* and the values of *Figuren* (*Tempo*, then *Verbessert* of the seven characters)
-  are 15 dwords in highscore entry 58, behind the marker `FIGR`.
+  are 15 dwords in highscore entry 58, behind the marker `FIGR`. The chosen entry of the list
+  *Figuren* is a dword behind the sizes (0x2B78), the own values kept during a preset follow it.
+  A save with a preset in *Pro Figur* (2 to 5, up to 1.14-pre40) becomes *An* with that preset.
   The patched exe has a second new section, `.mod200d` (4 KB, writable), for the data of every
   kart. The patcher's option `--crash-log` builds an exe that writes crashes into `log.txt`.
 

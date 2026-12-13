@@ -14,6 +14,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     presets              the tuning class's values, built-in and own presets, their texts
     tuning_pages         the tuning page, the edit page and "Gegner" as the menu builds them
     tuning_input         the input of those pages
+    chars_list           the list of "Figuren" (its presets) and the choice of one
     limit                "Am Limit" and the top speed of a set of values
     hud                  the speed in the race, the pause page's line
     menu                 the main menu, the name page, the result pages; text routines of all pages
@@ -35,7 +36,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     data                 the tables, numbers and strings behind the code
 """
 from . import (
-    challenge_list, challenge_list_page, challenge_pages, challenges, classes, common, data,
+    challenge_list, challenge_list_page, challenge_pages, challenges, chars_list, classes, common, data,
     debug_hud, gegner_ach, highscores, hud, kart_size, limit, menu, menu_input, opponents, options, phantoms, physics,
     powerups, presets, question_page, stats, stats_finish, stats_pages, tuning_input, tuning_pages,
     update_check)
@@ -91,6 +92,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     menu.emit_name_page(a)
     tuning_pages.emit_edit_page(a)
     tuning_pages.emit_chars_page(a)
+    chars_list.emit_figl_page(a)
     hud.emit_pause_info(a)
     menu.emit_action_pressed(a)
     limit.emit_limit(a)
@@ -131,7 +133,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     tuning_input.emit_rows_refresh(a)
     tuning_input.emit_chars_names(a)
     tuning_input.emit_chars_keep(a)
-    tuning_input.emit_chars_preset(a)
+    chars_list.emit_chars_choose(a)
     tuning_input.emit_tune_wrap(a)
     menu_input.emit_nav_wrap(a)
     menu_input.emit_held_keys(a)
@@ -139,6 +141,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     menu_input.emit_read_and_click(a)
     tuning_input.emit_pick_input(a)
     tuning_input.emit_pick_values(a)
+    chars_list.emit_figl_input(a)
     tuning_input.emit_pages_input(a)
     tuning_input.emit_edit_buttons(a)
     opponents.emit_champ_input(a)

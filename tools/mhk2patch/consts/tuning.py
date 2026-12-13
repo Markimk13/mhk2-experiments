@@ -86,16 +86,13 @@ STARTPOS_ROW = (0, 1, 1, 0)
 # Their dwords are not behind the tuning values (no room there) but in a highscore entry of
 # their own (CHARS_BASE). "Verbesserte Gegner" counts characters since then: the computer karts
 # whose slot is among the first N computer slots, with their copies.
-# Since #41 point 2 (user 2026-12-13: "Row on Gegner") the row is a choice of presets: 0 "Aus",
-# 1 "Eigene" (the values of "Figuren" as the player set them; the "An" of 1.14-pre6..pre22), then
-# the built-in presets CHAR_PRESETS from PERCHAR_PRESET0 on. A preset sets only "Tempo" and
-# "Verbessert" of the seven characters ("An" stays the player's): choosing one keeps the player's
-# own values in CHARS_OWN_VALUES and writes the preset's into the rows of "Figuren"; back on "Aus"
-# or "Eigene" they return (chars_preset, model.perchar_choose). A change of "Tempo" or
-# "Verbessert" on "Figuren" while a preset is chosen makes the row "Eigene" with those values
-# (model.perchar_edit), as "Geändert" on the tuning page.
+# Since #41 point 2 there are presets of these values; since the user's rework of 2026-12-13
+# ("doch nur mit An/Aus machen und die Figuren page sollte gleich aufgebaut sein wie die Tuning
+# pages (eine Liste, eine Details-Seite)") the row is 0 "Aus" / 1 "An" again, and the button
+# "Figuren" opens a list of presets (PAGE_FIGL, as the tuning page) with the table of values as its
+# details page (PAGE_CHARS). See CHAR_PRESETS below.
 ROW_PERCHAR = 13
-PERCHAR_OFF, PERCHAR_OWN, PERCHAR_PRESET0 = 0, 1, 2
+PERCHAR_OFF, PERCHAR_ON = 0, 1
 CHARS = 7                       # the characters of the game
 ROW_CHAR_TEMPO = 14             # rows 14..20: "Tempo" of each character
 ROW_CHAR_SMART = ROW_CHAR_TEMPO + CHARS     # rows 21..27: "Verbessert" of each character
@@ -106,8 +103,31 @@ SMART_ROW = (0, 1, 1, 0)
 # the default. Their dwords follow those of "Verbessert"; a save without them gets the default
 # once (CHARS_ON_MARK).
 ROW_CHAR_ON = ROW_CHAR_SMART + CHARS
-# The built-in presets of "Pro Figur": (name key in texts.py, "Tempo" of the seven characters in the
-# order moorhuhn, lesshuhn, moorfrosch, pumpkin, schneemann, kroet, hank, "Verbessert" of each).
+PERCHAR_ROW = (PERCHAR_OFF, PERCHAR_ON, 1, PERCHAR_OFF)
+ON_ROW = (0, 1, 1, 1)
+# "Größe" of each character (rows 35..41) and of the human players' karts, the row "Du" (42)
+# (#41 point 4, a first step of #19; user 2026-12-13: "only the look and the collision box"): the
+# drawn model and the chassis box of the kart in percent, 50 to 200 in steps of 10. Mass, wheels,
+# suspension and handling stay. They count only with "Pro Figur" on and in races with computer
+# karts (championship, single race), never in a time trial or a challenge, so records and
+# phantoms stay clean (kart_size_on). Since the rework of 2026-12-13 the presets set them too.
+# Their dwords follow those of "An"; a save without them gets 100 % once (CHARS_SIZE_MARK).
+ROW_CHAR_SIZE = ROW_CHAR_ON + CHARS
+ROW_SIZE_DU = ROW_CHAR_SIZE + CHARS
+SIZE_STD = 100
+SIZE_ROW = (50, 200, 10, SIZE_STD)
+ROW_LAST = ROW_SIZE_DU
+# The presets of "Figuren" (#41; list page PAGE_FIGL since the rework of 2026-12-13): each sets every
+# value of "Figuren", the 29 rows ROW_CHAR_TEMPO..ROW_LAST in row order (CHARS_PRESET_ROWS): "Tempo"
+# and "Verbessert" of the seven characters, "An", "Größe" and "Du". Entry 0 of the list is "Eigene"
+# (the player's own values, CHARS_OWN); the built-in ones are numbered from 1. Choosing a built-in
+# one keeps the own values (CHARS_OWN_VALUES, CHARS_OWN2) and writes the preset's into the rows;
+# back on "Eigene" they return (chars_choose, model.chars_choose). A change of any value on the
+# details page while a built-in one is chosen makes the choice "Eigene" with the rows as they are
+# (chars_edit, model.chars_edit), as "Geändert" on the tuning page. The rows always hold what a race
+# uses. Per preset: (name key in texts.py, column of the list page, "Tempo" of the seven characters
+# in the order moorhuhn, lesshuhn, moorfrosch, pumpkin, schneemann, kroet, hank, "Verbessert",
+# "An", "Größe" of each, "Größe" of "Du").
 # "Gleich schnell" (user 2026-12-13: "use the computed top speed that they are as close as
 # possible"): each character the step of "Tempo" from 100 % up whose top speed (model.top_speed
 # with the gearing / OPP_SPEED_K and the pull of that tempo) comes closest to Moorhuhn's in 150, 200
@@ -117,29 +137,36 @@ ROW_CHAR_ON = ROW_CHAR_SMART + CHARS
 # improved, the others the class's own; "Umgekehrt": a wide spread against the top speed, the
 # slowest character 200 %, the fastest 50 %; "Profis": all improved at 150 % (above 100 % the
 # throttle is full all the time, so the rubber band on the distance to the player and the random
-# strength per kart have nothing left to hold back).
+# strength per kart have nothing left to hold back; the achievement "Profis" asks for this preset).
+# The rework added presets that use the other columns (user: "Eigene, Tempo, Größe, Kombinationen
+# und wo nur 1 Figur an ist; z.B. auch David gegen Goliath als Preset"): "Riesen" and "Zwerge" (the
+# computer karts at 150 % / 50 %, your kart as it is), "David gegen Goliath" (every computer kart
+# 200 %, your kart 50 %: what the achievement asks for, DAVID_DU / DAVID_OPP), "Schneemänner" (only
+# Schneemann on: every computer kart is one) and "Chaos" (each character another size and tempo,
+# half of them improved).
 _S = -125                       # OPP_STANDARD
+_ALL, _STD7, _NO7 = (1,) * 7, (100,) * 7, (0,) * 7
 CHAR_PRESETS = (
-    ("cp_equal", (100, 100, 150, 120, 100, 180, 110), (0, 0, 0, 0, 0, 0, 0)),
-    ("cp_rival", (_S, _S, _S, _S, 200, _S, _S), (0, 0, 0, 0, 1, 0, 0)),
-    ("cp_reverse", (50, 70, 170, 140, 100, 200, 120), (0, 0, 0, 0, 0, 0, 0)),
-    ("cp_pros", (150,) * 7, (1,) * 7),
+    ("cp_equal", 1, (100, 100, 150, 120, 100, 180, 110), _NO7, _ALL, _STD7, 100),
+    ("cp_rival", 1, (_S, _S, _S, _S, 200, _S, _S), (0, 0, 0, 0, 1, 0, 0), _ALL, _STD7, 100),
+    ("cp_reverse", 1, (50, 70, 170, 140, 100, 200, 120), _NO7, _ALL, _STD7, 100),
+    ("cp_pros", 1, (150,) * 7, _ALL, _ALL, _STD7, 100),
+    ("cp_giants", 2, (_S,) * 7, _NO7, _ALL, (150,) * 7, 100),
+    ("cp_dwarfs", 2, (_S,) * 7, _NO7, _ALL, (50,) * 7, 100),
+    ("cp_david", 2, (_S,) * 7, _NO7, _ALL, (200,) * 7, 50),
+    ("cp_snowmen", 3, (_S,) * 7, _NO7, (0, 0, 0, 0, 1, 0, 0), _STD7, 100),
+    ("cp_chaos", 3, (150, 60, 120, 80, 100, 130, 70), (1, 0, 1, 0, 1, 0, 1), _ALL, (50, 200, 80, 170, 120, 60, 150), 100),
 )
-PERCHAR_ROW = (PERCHAR_OFF, PERCHAR_PRESET0 + len(CHAR_PRESETS) - 1, 1, PERCHAR_OFF)
-ON_ROW = (0, 1, 1, 1)
-# "Größe" of each character (rows 35..41) and of the human players' karts, the row "Du" (42)
-# (#41 point 4, a first step of #19; user 2026-12-13: "only the look and the collision box"): the
-# drawn model and the chassis box of the kart in percent, 50 to 200 in steps of 10. Mass, wheels,
-# suspension and handling stay. They count only with "Pro Figur" on and in races with computer
-# karts (championship, single race), never in a time trial or a challenge, so records and
-# phantoms stay clean (kart_size_on). The presets of "Pro Figur" never change them (chars_preset
-# touches rows ROW_CHAR_TEMPO .. ROW_CHAR_ON - 1). Their dwords follow those of "An"; a save
-# without them gets 100 % once (CHARS_SIZE_MARK).
-ROW_CHAR_SIZE = ROW_CHAR_ON + CHARS
-ROW_SIZE_DU = ROW_CHAR_SIZE + CHARS
-SIZE_STD = 100
-SIZE_ROW = (50, 200, 10, SIZE_STD)
-ROW_LAST = ROW_SIZE_DU
+CHARS_OWN = 0                   # the list's entry "Eigene"; built-in preset k is k + 1
+CHARS_PRESET_ROWS = ROW_LAST + 1 - ROW_CHAR_TEMPO       # 29 values per preset
+
+
+def char_preset_values(k):
+    """The 29 values of built-in preset k (1..), in the order of the rows ROW_CHAR_TEMPO..ROW_LAST."""
+    _, _, tempos, smart, on, sizes, du = CHAR_PRESETS[k - 1]
+    return tuple(tempos) + tuple(smart) + tuple(on) + tuple(sizes) + (du,)
+
+
 # The columns of "Figuren" from left to right, each with the first of its seven rows: item n shows
 # row CHARS_ITEM_ROWS[n] (opp_item_map), so the keys step down "An", then "Tempo", then
 # "Verbessert", then "Größe" with the row "Du" (item CHARS_ITEM_DU) at its end. The page's sub rows
@@ -164,8 +191,10 @@ assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDAR
 # save between or outside them (up to 1.14-pre9: -100 to 200 in steps of 25) joins them at the
 # next press. The row's step (25) is not used.
 TEMPO_STEPS = (OPP_STANDARD,) + tuple(range(-50, 201, 10))     # 10 % steps (user 2026-12-12), up to 200 % again
-assert _S == OPP_STANDARD and all(t in TEMPO_STEPS and len(tempos) == len(smart) == CHARS and set(smart) <= {0, 1}
-                                  for _, tempos, smart in CHAR_PRESETS for t in tempos)
+assert _S == OPP_STANDARD and all(t in TEMPO_STEPS and len(tempos) == len(smart) == len(on) == len(sizes) == CHARS
+                                  and set(smart) <= {0, 1} and set(on) <= {0, 1} and 1 in on
+                                  and all(SIZE_ROW[0] <= v <= SIZE_ROW[1] and v % SIZE_ROW[2] == 0 for v in sizes + (du,))
+                                  for _, _, tempos, smart, on, sizes, du in CHAR_PRESETS for t in tempos)
 TEMPO_MAX = TEMPO_STEPS[-1]     # the achievement "Kopf an Kopf" (rival200; before 1.14 "Tempo 200 %", tempo200)
 assert TEMPO_STEPS == tuple(sorted(TEMPO_STEPS)) and TEMPO_MAX == TUNE_ROWS[ROW_OPP - 1][1]
 # Computer karts: the game holds them back (throttle cap per class, rubber band, random strength
@@ -217,11 +246,55 @@ PHYS_INIT = 0x00468E30
 WORLD_GRAVITY_Y = 0x50
 STOCK_GRAVITY_Y = -19.62
 PAGE_TUNING = 0x1D              # menu page number (the game's own pages end at 1Ch)
-PAGE_KART, PAGE_WORLD = 0x1F, 0x20
+PAGE_KART = 0x1F
+PAGE_FIGL = 0x20                # "Figuren": the list of presets (2026-12-13; the page "Welt" of 1.7 .. 1.12 had this number)
 PAGE_OPTIONS = 0x01             # the settings page ("Einstellungen")
 PAGE_CLASS, PAGE_CHARACTER = 8, 6
 PAGE_OPP = 0x21
 PAGE_CHARS = 0x27               # "Figuren": An, Tempo, Verbessert and Größe of each character (issue #41)
+# The list of "Figuren" (PAGE_FIGL, user 2026-12-13: "gleich aufgebaut wie die Tuning pages (eine
+# Liste, eine Details-Seite)"), built like the tuning page: the entries in four columns with orange
+# headings (Eigene; the presets of "Tempo", of "Größe", of the characters; FIGL_COLUMNS), each a
+# <scale 0.6> button, the chosen one green; then "Bearbeiten" (the details page PAGE_CHARS) and
+# "Zurück" in one row, the headings, the description of the entry under the cursor, the title. The
+# cursor only shows an entry's description; Enter chooses it (chars_choose) and moves to "Zurück".
+FIGL_COLUMNS = tuple((0,) if c == 0 else tuple(k + 1 for k, p in enumerate(CHAR_PRESETS) if p[1] == c) for c in range(4))
+FIGL_ENTRIES = tuple((e, c, 142 + 24 * r) for c, col in enumerate(FIGL_COLUMNS) for r, e in enumerate(col))
+FIGL_N = len(FIGL_ENTRIES)
+assert sorted(e for e, _, _ in FIGL_ENTRIES) == list(range(FIGL_N)) and FIGL_N == len(CHAR_PRESETS) + 1
+FIGL_X = (-300.0, -120.0, 90.0, 300.0)          # the columns' middles ("David gegen Goliath" is the widest entry)
+FIGL_Y_HEAD, FIGL_Y_INFO, FIGL_Y_BUTTONS = 116, 290, 525
+FIGL_X_BUTTONS = (-160.0, 160.0)                # Bearbeiten, Zurück
+FIGL_ITEM_EDIT, FIGL_ITEM_BACK = FIGL_N, FIGL_N + 1
+FIGL_ITEM_HEADS = FIGL_N + 2
+FIGL_ITEM_INFO = FIGL_ITEM_HEADS + len(FIGL_COLUMNS)
+FIGL_NAV_N = FIGL_N + 2         # figl_nav: one byte per item and way (up, down, left, right)
+FIGL_LAST_ITEM = 0xFE           # in figl_nav: the entry selected last (PICK_LAST)
+
+
+def figl_nav():
+    """Where up, down, left and right lead from each item of the list of "Figuren" (a byte each, four
+    rows of FIGL_NAV_N), as pick_nav on the tuning page: up and down in a column (down from the last
+    entry to "Bearbeiten" or "Zurück", up from the first to "Zurück"), left and right to the entry of
+    the next column nearest in height, round; the buttons left / right along the row, up and down
+    back to the entry selected last."""
+    cols = [[k for k, (_, c, _) in enumerate(FIGL_ENTRIES) if c == col] for col in range(len(FIGL_COLUMNS))]
+    nav = [[0] * FIGL_NAV_N for _ in range(4)]
+    for col, items in enumerate(cols):
+        for r, k in enumerate(items):
+            nav[0][k] = items[r - 1] if r else FIGL_ITEM_BACK
+            nav[1][k] = items[r + 1] if r + 1 < len(items) else (FIGL_ITEM_EDIT if col < 2 else FIGL_ITEM_BACK)
+            for way, step in ((2, -1), (3, 1)):
+                other = cols[(col + step) % len(cols)]
+                nav[way][k] = min(other, key=lambda j: (abs(FIGL_ENTRIES[j][2] - FIGL_ENTRIES[k][2]), j))
+    row = (FIGL_ITEM_EDIT, FIGL_ITEM_BACK)
+    for n, k in enumerate(row):
+        nav[0][k] = nav[1][k] = FIGL_LAST_ITEM
+        nav[2][k] = row[n - 1]
+        nav[3][k] = row[(n + 1) % len(row)]
+    return bytes(b for way in nav for b in way)
+
+
 # Items of the tuning page: 0 "Vorlage", 1 "Kart", 2 "Welt", 3 "Zurücksetzen",
 # 4 "Eigene Vorlagen", 5 "Weiter", 6 "Zurück", 7 the "Am Limit" line, 8..9 the values of the two
 # groups, each under its button (the title is the last item).
@@ -370,6 +443,7 @@ TUNE_LIMIT_ITEM = {"tuning": 7, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": O
 TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 351, "chars": 428}
 CHARS_NAMES = CHARS + 1         # the names of "Figuren": the seven characters and "Du"
 CHARS_ITEM_HEADS = TUNE_LIMIT_ITEM["chars"] + 2 + CHARS_NAMES     # behind the explanation and the eight names
+CHARS_ITEM_TITLE = CHARS_ITEM_HEADS + len(CHARS_COLS)              # the title ("Figuren: <the chosen preset>")
 EDIT_ITEM_CAPTIONS = TUNE_LIMIT_ITEM["kart"] + 2 + ROW_GRAVITY     # behind the names of the eight rows
 EDIT_ITEM_TITLE = EDIT_ITEM_CAPTIONS + 2
 

@@ -95,8 +95,8 @@ The page lists the achievements in eight groups, in the order of this table:
 | | *Bull's eye* (*Volltreffer*) | Throw a hole (*Wurfloch*) forwards, and catch a kart with it within 2.5 seconds. |
 | Opponents ([Opponents](opponents.md)) | *A hundred against 49* (*Hundert gegen 49*) | Score 100 points in a 250 cc championship against 49 computer karts: win all four races. The other settings of *Opponents* stay as in the game: *Pace* (*Tempo*) at *default* (*Standard*), and with *Per character* (*Pro Figur*) on every character at *default*, on, and at size 100 %. *Start position* (*Startplatz*) and *Improved opponents* (*Verbesserte Gegner*) can be anything. |
 | | *Head to head* (*Kopf an Kopf*) | Win a race against a single computer kart that drives at *Pace* 200 % and improved. With *Per character* on, the values of its character count. Any class. |
-| | *Pros* (*Profis*) | Win a 250 cc race against 49 computer karts with *Per character* on *Pros* (*Profis*). |
-| | *David and Goliath* (*David gegen Goliath*) | Win a race with your kart at size 50 % (*You*, *Du*) against at least 6 computer karts that are all at 200 %. Sizes count only in a championship with *Per character* on. |
+| | *Pros* (*Profis*) | Win a 250 cc race against 49 computer karts with *Per character* on and the preset *Pros* (*Profis*) chosen under *Characters* (*Figuren*). *Custom* with the same values does not count. |
+| | *David and Goliath* (*David gegen Goliath*) | Win a race with your kart at size 50 % (*You*, *Du*) against at least 6 computer karts that are all at 200 %. Sizes count only in a championship with *Per character* on. The preset *David and Goliath* (*Characters*) sets these sizes. |
 
 "Win a race" means first place in a race against computer karts: a single race or a race of a
 championship, also the championship for two players. A duel has no computer karts, so it gives

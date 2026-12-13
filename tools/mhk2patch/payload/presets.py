@@ -172,6 +172,41 @@ def emit_own_presets(a):
     a.raw("C7 80 %s %s" % (_le(CHARS_SIZE_MARK), _le(CHARS_SIZE_MAGIC)),
           "mov         dword ptr [eax+%08Xh],%s" % (CHARS_SIZE_MARK, _imm(CHARS_SIZE_MAGIC)))
     a.label("chars_size_done")
+    # Up to 1.14-pre40 the row "Pro Figur" held the preset of "Figuren" (CHARS_OLD_PRESET0..): it
+    # becomes "An" with that preset chosen in the list; the own "Tempo" and "Verbessert" were kept
+    # already, "An" and "Größe" of the rows become the own ones, the rows get the preset's values
+    # (model.chars_convert). A chosen entry outside the list (a broken save) becomes "Eigene".
+    a.raw("8B 88 " + _le(PERCHAR_VALUE), "mov         ecx,dword ptr [eax+%08Xh]" % PERCHAR_VALUE)
+    a.raw("83 F9 %02X" % CHARS_OLD_PRESET0, "cmp         ecx,%s" % _imm(CHARS_OLD_PRESET0))
+    a.jcc_short("jb", "chars_old_done")
+    a.raw("83 F9 %02X" % (CHARS_OLD_PRESET0 + 4), "cmp         ecx,%s" % _imm(CHARS_OLD_PRESET0 + 4))
+    a.jcc_short("jae", "chars_old_bad")
+    a.raw("83 E9 %02X" % (CHARS_OLD_PRESET0 - 1), "sub         ecx,%s" % _imm(CHARS_OLD_PRESET0 - 1))
+    a.raw("89 88 " + _le(CHARS_PRESET_VALUE), "mov         dword ptr [eax+%08Xh],ecx" % CHARS_PRESET_VALUE)
+    a.raw("C7 80 %s %s" % (_le(PERCHAR_VALUE), _le(PERCHAR_ON)),
+          "mov         dword ptr [eax+%08Xh],%s" % (PERCHAR_VALUE, _imm(PERCHAR_ON)))
+    a.raw("53", "push        ebx")
+    a.raw("8B D8", "mov         ebx,eax")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("chars_old_own")
+    a.raw("8B 94 8B " + _le(CHAR_ON_VALUES), "mov         edx,dword ptr [ebx+ecx*4+%08Xh]" % CHAR_ON_VALUES)
+    a.raw("88 94 0B " + _le(CHARS_OWN2), "mov         byte ptr [ebx+ecx+%08Xh],dl" % CHARS_OWN2)
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 %02X" % CHARS_OWN2_N, "cmp         ecx,%s" % _imm(CHARS_OWN2_N))
+    a.jcc_short("jb", "chars_old_own")
+    a.raw("8B 83 " + _le(CHARS_PRESET_VALUE), "mov         eax,dword ptr [ebx+%08Xh]" % CHARS_PRESET_VALUE)
+    a.call("chars_load")
+    a.raw("8B C3", "mov         eax,ebx")
+    a.raw("5B", "pop         ebx")
+    a.jmp_short("chars_old_done")
+    a.label("chars_old_bad")                      # not a value of the row: "Aus"
+    a.raw("83 A0 %s 00" % _le(PERCHAR_VALUE), "and         dword ptr [eax+%08Xh],0" % PERCHAR_VALUE)
+    a.label("chars_old_done")
+    a.raw("83 B8 %s %02X" % (_le(CHARS_PRESET_VALUE), FIGL_N),
+          "cmp         dword ptr [eax+%08Xh],%s" % (CHARS_PRESET_VALUE, _imm(FIGL_N)))
+    a.jcc_short("jb", "chars_preset_ok")
+    a.raw("83 A0 %s 00" % _le(CHARS_PRESET_VALUE), "and         dword ptr [eax+%08Xh],0" % CHARS_PRESET_VALUE)
+    a.label("chars_preset_ok")
     # Up to 1.9 "Tempo" was a value of the tuning class: it becomes "Standard" once
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
@@ -405,12 +440,7 @@ def emit_value_texts(a):
     a.raw("8D 87 " + _le(disp), "lea         eax,[edi+%08Xh]" % disp)    # row 8: text 233
     a.raw("83 FF %02X" % ROW_GRAVITY, "cmp         edi,%d" % ROW_GRAVITY)
     a.jcc_short("jbe", "tune_text_id")
-    a.raw("8D 81 " + _le(TXT_PERCHAR_ROW), "lea         eax,[ecx+%08Xh]" % TXT_PERCHAR_ROW)   # row 13: one text per value,
-    a.raw("83 F9 %02X" % PERCHAR_PRESET0, "cmp         ecx,%s" % _imm(PERCHAR_PRESET0))
-    a.jcc_short("jb", "tune_text_perchar")
-    d = TXT_PERCHAR_PRESET - PERCHAR_PRESET0
-    a.raw("8D 81 " + _le(d), "lea         eax,[ecx+%08Xh]" % d)                 # the presets from TXT_PERCHAR_PRESET
-    a.label("tune_text_perchar")
+    a.raw("8D 81 " + _le(TXT_PERCHAR_ROW), "lea         eax,[ecx+%08Xh]" % TXT_PERCHAR_ROW)   # row 13: one text per value
     a.raw("83 FF %02X" % ROW_STARTPOS, "cmp         edi,%s" % _imm(ROW_STARTPOS))
     a.jcc_short("ja", "tune_text_id")
     a.raw("8D 81 " + _le(TXT_STARTPOS_ROW), "lea         eax,[ecx+%08Xh]" % TXT_STARTPOS_ROW)   # row 12: one text per value
@@ -614,12 +644,13 @@ def emit_value_texts(a):
     t_mov(a, "eax", GP_POINTER)
     a.call("opp_perchar")                         # "Pro Figur": "Tempo 30 - 80 %, ... (pro Figur)"
     a.jcc_short("jne", "opp_text_simple")
-    a.raw("8B 88 " + _le(PERCHAR_VALUE), "mov         ecx,dword ptr [eax+%08Xh]" % PERCHAR_VALUE)
-    a.raw("83 F9 %02X" % PERCHAR_PRESET0, "cmp         ecx,%s" % _imm(PERCHAR_PRESET0))
-    a.jcc_short("jb", "opp_text_own")
-    a.raw("8D 89 " + _le(TXT_OPP_VALUES_PRESET - PERCHAR_PRESET0),
-          "lea         ecx,[ecx+%08Xh]" % (TXT_OPP_VALUES_PRESET - PERCHAR_PRESET0))
-    a.raw("51", "push        ecx")                # a preset: "Gleich schnell, Computer-Karts 12"
+    a.raw("8B 88 " + _le(CHARS_PRESET_VALUE), "mov         ecx,dword ptr [eax+%08Xh]" % CHARS_PRESET_VALUE)
+    assert CHARS_OWN == 0
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("je", "opp_text_own")
+    a.raw("8D 89 " + _le(TXT_OPP_VALUES_PRESET - 1),
+          "lea         ecx,[ecx+%08Xh]" % (TXT_OPP_VALUES_PRESET - 1))
+    a.raw("51", "push        ecx")                # a built-in preset of "Figuren": "Gleich schnell, Computer-Karts 12"
     a.call("kart_text")
     a.raw("58", "pop         eax")
     a.raw("51", "push        ecx")

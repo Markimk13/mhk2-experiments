@@ -164,11 +164,15 @@ and 7700 bytes of data in a new section, `.mod200`.
   empties the C runtime's buffer. `kart_seek` skips the fseek while the stream's position,
   `_ptr` and `_cnt` are those of the last read (`kart_fread`). A race with 50 karts loads in 1.5 s
   instead of 24 s.
-- **Pro Figur** (1.14, issue #41). The row's value is 0 *Aus*, 1 *Eigene* or 2..5 a preset.
-  With any value but 0, `opp_perchar` makes the race read the rows of *Figuren*: *Tempo* and
-  *Verbessert* per character instead of the two rows of *Gegner*. A preset writes its values into
-  these rows (`chars_preset`) and keeps the player's own values in the save until *Eigene* comes
-  back. A change of *Tempo* or *Verbessert* on *Figuren* sets the row to *Eigene*.
+- **Pro Figur** (1.14, issue #41). The row's value is 0 *Aus* or 1 *An*. With *An*,
+  `opp_perchar` makes the race read the rows of *Figuren*: *Tempo* and *Verbessert* per character
+  instead of the two rows of *Gegner*. The button *Figuren* opens a list (menu page 0x20,
+  `figl_build` / `figl_update`) of *Eigene* and nine built-in presets, built like the tuning
+  page. Its *Bearbeiten* opens the page with the values. A dword in the save holds the chosen
+  entry. `chars_choose` writes a preset's 29 values (*Tempo*, *Verbessert*, *An*, *Größe*, *Du*)
+  into the rows. It keeps the player's own values in the save until *Eigene* comes back. A change
+  of any value on the page sets the choice to *Eigene* (`chars_edit`). The race reads only the
+  rows.
 - **Characters per kart.** At the race start, `kart_char` (0x409833, before the Car load at
   0x409847) gives each kart number its character: humans and *Pro Figur* off take their slot's
   character, computer karts take the characters that are on (*An*) in turn. The result is the
@@ -463,7 +467,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   bits follow at the end (*Hundert gegen 49*, *Profis*, *David gegen Goliath*). `ach_gegner`
   checks a race won (from `st_finish`): the karts of the race (`km_n`) minus the human players,
   for *Kopf an Kopf* the one computer kart's *Tempo* and *Verbessert* (with *Pro Figur* those of
-  its character in `km_char`), for *Profis* the class and the row *Pro Figur* (value 5), for
+  its character in `km_char`), for *Profis* the class, *Pro Figur* on and the preset *Profis* chosen, for
   *David gegen Goliath* the sizes of every kart in `km_size` (only when `km_szon` is 1).
   `ach_hundred` runs on the trophy page, once per championship: 250 cc, one player, 50 karts,
   `km_pts` of kart 0 at 100, and `ch_opp_stock` (the check of the highscore lists of own
@@ -686,11 +690,13 @@ patch keeps its records.
   | Offset | Content |
   | --- | --- |
   | 0x2AFC | `FIGR`: this save has the rows below. Without it, *Pro Figur* is off, every *Tempo* *Standard*, every *Verbessert* off. |
-  | 0x2B00 | *Pro Figur*: 0 *Aus*, 1 *Eigene*, 2..5 the presets |
+  | 0x2B00 | *Pro Figur*: 0 *Aus*, 1 *An*. Up to 1.14-pre40, 2..5 were the four presets: the game converts them once to *An* with that preset chosen. |
   | 0x2B04 | *Tempo* of the seven characters (dwords, *Standard* = −125) |
   | 0x2B20 | *Verbessert* of the seven characters (0 or 1) |
   | 0x2B3C | *An* of the seven characters (0 or 1) |
   | 0x2B58 | *Größe* of the seven characters, then *Du* at 0x2B74 (percent, 50..200) |
+  | 0x2B78 | The chosen entry of the list *Figuren*: 0 *Eigene*, 1..9 the presets |
+  | 0x2B7C | The player's own *An*, *Größe* and *Du* while a preset is chosen (15 bytes) |
   | 0x2B8C | `FGSZ`: this save has the sizes. Without it, every size is 100. |
   | 0x2B90 | The player's own *Tempo* and *Verbessert* while a preset is chosen (14 words) |
   | 0x2BAC | `FGON`: this save has *An*. Without it, every character is on. |

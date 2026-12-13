@@ -106,6 +106,16 @@ def emit_rows_refresh(a):
     a.raw("8B 84 24 00 01 00 00", "mov         eax,dword ptr [esp+00000100h]")
     a.raw("8B D4", "mov         edx,esp")
     a.call("item_setstr")
+    a.raw("83 BE 40 01 00 00 %02X" % PAGE_CHARS, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_CHARS))
+    a.jcc_short("jne", "tune_refresh_kart")
+    a.raw("8B D4", "mov         edx,esp")         # "Figuren": its title (the chosen preset, "Eigene" after a change)
+    a.raw("B8 " + _le(TXT_CHARS_TITLE_PRESET), "mov         eax,%s" % _imm(TXT_CHARS_TITLE_PRESET))
+    a.call("chars_preset_text")
+    a.raw("B8 " + _le(CHARS_ITEM_TITLE), "mov         eax,%s" % _imm(CHARS_ITEM_TITLE))
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("item_setstr")
+    a.jmp_short("tune_refresh_end")
+    a.label("tune_refresh_kart")
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_KART, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_KART))
     a.jcc_short("jne", "tune_refresh_end")
     a.raw("8B D4", "mov         edx,esp")         # the edit page: its title ("(geändert)")
@@ -308,7 +318,7 @@ def emit_rows_refresh(a):
     a.label("tune_step_max_ok")
     a.raw("5A", "pop         edx")
     a.call("chars_keep_one")                      # "An": the last character that is on stays on
-    a.call("chars_preset")                        # "Pro Figur": a preset's values in, or the own ones back
+    a.call("chars_edit")                          # "Figuren": a change on a preset makes it "Eigene"
     a.raw("89 02", "mov         dword ptr [edx],eax")
     a.raw("83 FF %02X" % ROW_PERCHAR, "cmp         edi,%s" % _imm(ROW_PERCHAR))
     a.jcc_short("jne", "tune_step_refresh")
@@ -446,76 +456,6 @@ def emit_chars_keep(a):
     a.raw("33 C0", "xor         eax,eax")
     a.raw("59", "pop         ecx")
     a.label("chars_keep_one_done")
-    a.raw("C3", "ret")
-
-
-def emit_chars_preset(a):
-    """The presets of "Pro Figur" (chars_preset, #41 point 2; model.perchar_choose, perchar_edit)."""
-    # Before a row's new value is stored (tune_step): eax = the new value, edx = its address,
-    # edi = row, ebx = GameParameters, ebp = tune_T. Row "Pro Figur" from "Aus" / "Eigene" onto a
-    # preset: the 14 values of "Figuren" ("Tempo", "Verbessert") are kept in CHARS_OWN_VALUES (words)
-    # and the preset's go into the rows; from a preset onto another: its values; from a preset back
-    # to "Aus" / "Eigene": the kept ones return. "Tempo" or "Verbessert" of "Figuren" changed while
-    # a preset is chosen: the row becomes "Eigene" (the rows keep the changed values). Keeps every
-    # register.
-    assert CHAR_SMART_VALUES == CHAR_TEMPO_VALUES + 4 * CHARS and CHARS_OWN_N == 2 * CHARS
-    a.label("chars_preset")
-    a.raw("83 FF %02X" % ROW_PERCHAR, "cmp         edi,%s" % _imm(ROW_PERCHAR))
-    a.jcc_short("je", "chars_preset_row")
-    a.raw("83 FF %02X" % ROW_CHAR_TEMPO, "cmp         edi,%s" % _imm(ROW_CHAR_TEMPO))
-    a.jcc_short("jb", "chars_preset_done")
-    a.raw("83 FF %02X" % ROW_CHAR_ON, "cmp         edi,%s" % _imm(ROW_CHAR_ON))
-    a.jcc_short("jae", "chars_preset_done")
-    a.raw("83 BB %s %02X" % (_le(PERCHAR_VALUE), PERCHAR_PRESET0),
-          "cmp         dword ptr [ebx+%08Xh],%s" % (PERCHAR_VALUE, _imm(PERCHAR_PRESET0)))
-    a.jcc_short("jb", "chars_preset_done")
-    a.raw("C7 83 %s %s" % (_le(PERCHAR_VALUE), _le(PERCHAR_OWN)),
-          "mov         dword ptr [ebx+%08Xh],%s" % (PERCHAR_VALUE, _imm(PERCHAR_OWN)))   # edited: "Eigene"
-    a.label("chars_preset_done")
-    a.raw("C3", "ret")
-    a.label("chars_preset_row")
-    a.raw("51", "push        ecx")
-    a.raw("56", "push        esi")
-    a.raw("8B 0A", "mov         ecx,dword ptr [edx]")                  # the value until now
-    a.raw("83 F9 %02X" % PERCHAR_PRESET0, "cmp         ecx,%s" % _imm(PERCHAR_PRESET0))
-    a.jcc_short("jae", "chars_preset_from")
-    a.raw("83 F8 %02X" % PERCHAR_PRESET0, "cmp         eax,%s" % _imm(PERCHAR_PRESET0))
-    a.jcc_short("jb", "chars_preset_out")                              # "Aus" <-> "Eigene": nothing
-    a.raw("33 C9", "xor         ecx,ecx")                              # onto a preset: keep the own values
-    a.label("chars_preset_keep")
-    a.raw("8B B4 8B " + _le(CHAR_TEMPO_VALUES), "mov         esi,dword ptr [ebx+ecx*4+%08Xh]" % CHAR_TEMPO_VALUES)
-    a.raw("66 89 B4 4B " + _le(CHARS_OWN_VALUES), "mov         word ptr [ebx+ecx*2+%08Xh],si" % CHARS_OWN_VALUES)
-    a.raw("41", "inc         ecx")
-    a.raw("83 F9 %02X" % CHARS_OWN_N, "cmp         ecx,%s" % _imm(CHARS_OWN_N))
-    a.jcc_short("jb", "chars_preset_keep")
-    a.jmp_short("chars_preset_load")
-    a.label("chars_preset_from")
-    a.raw("83 F8 %02X" % PERCHAR_PRESET0, "cmp         eax,%s" % _imm(PERCHAR_PRESET0))
-    a.jcc_short("jae", "chars_preset_load")
-    a.raw("33 C9", "xor         ecx,ecx")                              # back from a preset: the own values
-    a.label("chars_preset_back")
-    a.raw("0F BF B4 4B " + _le(CHARS_OWN_VALUES), "movsx       esi,word ptr [ebx+ecx*2+%08Xh]" % CHARS_OWN_VALUES)
-    a.raw("89 B4 8B " + _le(CHAR_TEMPO_VALUES), "mov         dword ptr [ebx+ecx*4+%08Xh],esi" % CHAR_TEMPO_VALUES)
-    a.raw("41", "inc         ecx")
-    a.raw("83 F9 %02X" % CHARS_OWN_N, "cmp         ecx,%s" % _imm(CHARS_OWN_N))
-    a.jcc_short("jb", "chars_preset_back")
-    a.jmp_short("chars_preset_out")
-    a.label("chars_preset_load")                                       # the preset's values (chars_presets)
-    a.raw("50", "push        eax")
-    a.raw("6B F0 %02X" % (2 * CHARS_OWN_N), "imul        esi,eax,%s" % _imm(2 * CHARS_OWN_N))
-    a.raw("03 F5", "add         esi,ebp")
-    a.raw("33 C9", "xor         ecx,ecx")
-    disp = tdisp(a, "chars_presets") - PERCHAR_PRESET0 * 2 * CHARS_OWN_N & 0xFFFFFFFF
-    a.label("chars_preset_next")
-    a.raw("0F BF 84 4E " + _le(disp), "movsx       eax,word ptr [esi+ecx*2+%08Xh]" % disp)
-    a.raw("89 84 8B " + _le(CHAR_TEMPO_VALUES), "mov         dword ptr [ebx+ecx*4+%08Xh],eax" % CHAR_TEMPO_VALUES)
-    a.raw("41", "inc         ecx")
-    a.raw("83 F9 %02X" % CHARS_OWN_N, "cmp         ecx,%s" % _imm(CHARS_OWN_N))
-    a.jcc_short("jb", "chars_preset_next")
-    a.raw("58", "pop         eax")
-    a.label("chars_preset_out")
-    a.raw("5E", "pop         esi")
-    a.raw("59", "pop         ecx")
     a.raw("C3", "ret")
 
 
@@ -822,6 +762,8 @@ def emit_pages_input(a):
     a.jcc_near("je", "champ_update")
     a.raw("83 F8 %02X" % PAGE_TUNING, "cmp         eax,%s" % _imm(PAGE_TUNING))
     a.jcc_near("je", "pick_update")
+    a.raw("83 F8 %02X" % PAGE_FIGL, "cmp         eax,%s" % _imm(PAGE_FIGL))
+    a.jcc_near("je", "figl_update")
     a.raw("83 F8 %02X" % PAGE_KART, "cmp         eax,%s" % _imm(PAGE_KART))
     a.jcc_short("je", "page_update_go")
     a.raw("83 F8 %02X" % PAGE_CHARS, "cmp         eax,%s" % _imm(PAGE_CHARS))
@@ -848,11 +790,11 @@ def emit_pages_input(a):
     a.jcc_short("jne", "tune_sub_back_chars")     # the tuning page (its cursor on the values' entry)
     open_page(a, PAGE_TUNING)
     a.jmp("tune_out")
-    a.label("tune_sub_back_chars")                # "Figuren": "Gegner" (the cursor on "Figuren")
+    a.label("tune_sub_back_chars")                # "Figuren": its list (the cursor on "Bearbeiten")
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_CHARS, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_CHARS))
     a.jcc_short("jne", "tune_sub_back_opp")
-    open_page(a, PAGE_OPP)
-    select_item(a, OPP_ITEM_CHARS)
+    open_page(a, PAGE_FIGL)
+    select_item(a, FIGL_ITEM_EDIT)
     a.jmp("tune_out")
     a.label("tune_sub_back_opp")
     open_page(a, PAGE_CHAMP)                         # "Gegner": the championship page, the cursor on
@@ -893,7 +835,7 @@ def emit_pages_input(a):
     a.jcc_near("jne", "tune_sub_back")
     a.raw("83 BE 48 01 00 00 %02X" % OPP_ITEM_CHARS, "cmp         dword ptr [esi+00000148h],%s" % _imm(OPP_ITEM_CHARS))
     a.jcc_near("jne", "tune_sub_back")
-    open_page(a, PAGE_CHARS)
+    open_page(a, PAGE_FIGL)                       # "Figuren": its list of presets
     a.jmp("tune_out")
     a.label("tune_no_select")
     t_lea(a, "eax", STR_MENU_LEFT)

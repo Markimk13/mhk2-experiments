@@ -254,9 +254,16 @@ def emit_menu_data(a, version, hsv_all):
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),
            "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Figuren)")
     a.label("chars_presets")
-    a.data(b"".join(struct.pack("<%dh" % (2 * CHARS), *(tempos + smart)) for _, tempos, smart in CHAR_PRESETS),
-           "Pro Figur: Tempo and Verbessert of the seven characters in each preset (chars_preset): "
-           + ", ".join(key for key, _, _ in CHAR_PRESETS))
+    a.data(b"".join(struct.pack("<%dh" % CHARS_PRESET_ROWS, *char_preset_values(k)) for k in range(1, FIGL_N)),
+           "Figuren: the 29 values of each built-in preset (chars_choose), rows 14..42: "
+           + ", ".join(p[0] for p in CHAR_PRESETS))
+    a.label("figl_tab")
+    a.data(b"".join(struct.pack("<BBH", e, c, y) for e, c, y in FIGL_ENTRIES),
+           "Figuren list: per item its entry (0 Eigene, k preset k), column and y")
+    a.label("figl_x")
+    a.data(struct.pack("<%df" % len(FIGL_X), *FIGL_X), "Figuren list: the columns' x")
+    a.label("figl_nav")
+    a.data(figl_nav(), "Figuren list: the item up, down, left, right of each item (FEh: the entry selected last)")
     a.label("tempo_steps")
     a.data(struct.pack("<%dh" % len(TEMPO_STEPS), *TEMPO_STEPS), "the steps of Tempo (tempo_add): " + ", ".join(map(str, TEMPO_STEPS)))
     a.label("opp_item_rows")

@@ -35,14 +35,10 @@ OPP_TEXT_BUF = 0x60             # the buffer of that line (opp_text)
 TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string (kart_text): "%d", "Zufall"
 TXT_CHARS_HEAD_ON = 855        # "Figuren": the heading "An" (its rows show "Ja" / "Nein" as TXT_CHAR_SMART)
 TXT_CHAR_ON_INFO = 856
-# The presets of "Pro Figur" (#41 point 2): the row's text of values 2.. ("Pro Figur: Gleich
-# schnell"; values 0, 1 stay TXT_PERCHAR_ROW + value) and the line of "Gegner" with a preset
-# ("Gleich schnell, Computer-Karts 12"), one each per preset
-TXT_PERCHAR_PRESET = 857
-TXT_OPP_VALUES_PRESET = TXT_PERCHAR_PRESET + len(CHAR_PRESETS)
+# (857..864: the presets of the row "Pro Figur" and their lines of "Gegner", 1.14-pre24..pre40; free)
 # The highscore browser's titles of the championship lists of own "Gegner" settings (#41 point 3):
 # class c (0..5) of CH_CUSTOM0 + c, "250 cc: eigene Gegner"
-TXT_CH_CUSTOM0 = TXT_OPP_VALUES_PRESET + len(CHAR_PRESETS)
+TXT_CH_CUSTOM0 = 865
 assert TXT_CH_CUSTOM0 == 865
 # "Größe" of "Figuren" (#41 point 4): the heading, the value ("<character>: 120", a plain number:
 # the column has no room for " %"), the explanations of the seven rows and of "Du", the name "Du"
@@ -51,6 +47,16 @@ TXT_CHAR_SIZE, TXT_CHAR_SIZE_INFO, TXT_SIZE_DU_INFO, TXT_SIZE_DU_NAME = range(TX
 assert TXT_CHARS_HEAD_SIZE == 871
 TXT_CHARS_HEADS = (TXT_CHARS_HEAD_ON, TXT_CHARS_HEAD, TXT_CHARS_HEAD + 1, TXT_CHARS_HEAD_SIZE)   # the headings of CHARS_COLS
 assert len(TXT_CHARS_HEADS) == len(CHARS_COLS)
+# The list of "Figuren" (2026-12-13): the names of its entries ("Eigene", then CHAR_PRESETS), their
+# descriptions, the line of "Gegner" with a built-in preset ("Gleich schnell, Computer-Karts 12"), the
+# four headings, the details page's title ("Figuren: Profis") and the button of "Gegner" (the same)
+TXT_FIGL_NAME0 = 880
+TXT_FIGL_INFO0 = TXT_FIGL_NAME0 + FIGL_N
+TXT_OPP_VALUES_PRESET = TXT_FIGL_INFO0 + FIGL_N        # built-in preset k at + k - 1
+TXT_FIGL_HEAD0 = TXT_OPP_VALUES_PRESET + len(CHAR_PRESETS)
+TXT_CHARS_TITLE_PRESET = TXT_FIGL_HEAD0 + len(FIGL_COLUMNS)
+TXT_CHARS_BUTTON_PRESET = TXT_CHARS_TITLE_PRESET + 1
+assert TXT_CHARS_BUTTON_PRESET < 950
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
     + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,)
@@ -268,15 +274,17 @@ assert [len(p) for _, p in CHAMP_POINTS_TABLES] == [6, 11, 16, 21]
 # and one player that ends with HUNDRED_POINTS (each of the four races won), the other settings
 # stock (ch_opp_stock: ch_custom without the karts). Kopf an Kopf: a race won against exactly one
 # computer kart at TEMPO_MAX and improved. Profis: a race of 250 cc won against 49 computer karts
-# with the preset PERCHAR_PROS. David gegen Goliath: a race won with player 1's kart at DAVID_DU
+# with the preset CHARS_PROS of "Figuren". David gegen Goliath: a race won with player 1's kart at DAVID_DU
 # and every computer kart at DAVID_OPP, at least DAVID_MIN of them (only a championship with "Pro
 # Figur" has sizes, km_szon).
 ACH_CLASS = 4                       # 250 cc
 ACH_OPP = KARTS_MAX - 1             # 49 computer karts
 HUNDRED_POINTS = 100
 assert HUNDRED_POINTS == 4 * CHAMP_POINTS_TABLES[-1][1][0]    # four races of 50 karts, each won
-PERCHAR_PROS = PERCHAR_PRESET0 + [key for key, _, _ in CHAR_PRESETS].index("cp_pros")
+CHARS_PROS = 1 + [p[0] for p in CHAR_PRESETS].index("cp_pros")      # the list's entry of "Profis"
 DAVID_DU, DAVID_OPP = SIZE_ROW[0], SIZE_ROW[1]
+CHARS_DAVID = 1 + [p[0] for p in CHAR_PRESETS].index("cp_david")   # the preset that sets up "David gegen Goliath"
+assert char_preset_values(CHARS_DAVID)[-1] == DAVID_DU and set(char_preset_values(CHARS_DAVID)[3 * CHARS:4 * CHARS]) == {DAVID_OPP}
 DAVID_MIN = 6                       # computer karts (user's choice: "so it is not too easy")
 JEDER_KARTS = 8                     # Jeder kriegt was: up to 8 karts every other kart, above every other character
 GP_CHAMP_RACE = 0x48                # GameParameters: the race of the championship (0 = the first)

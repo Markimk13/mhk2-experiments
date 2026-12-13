@@ -255,39 +255,46 @@ def opp_tempo(char_tempo, char, row_tempo, class_tempo):
     return class_tempo if char_tempo[char] == OPP_STANDARD else char_tempo[char]
 
 
-def char_preset(value):
-    """The "Tempo" and "Verbessert" of the seven characters that preset `value` of the row "Pro
-    Figur" sets (CHAR_PRESETS from PERCHAR_PRESET0 on), or None for "Aus" and "Eigene"."""
-    if value < PERCHAR_PRESET0:
-        return None
-    _, tempos, smart = CHAR_PRESETS[value - PERCHAR_PRESET0]
-    return list(tempos), list(smart)
-
-
-def perchar_choose(old, new, values, own):
-    """The row "Pro Figur" goes from `old` to `new` (chars_preset, #41 point 2): `values` = the 14
-    dwords of "Figuren" ("Tempo", then "Verbessert" of the seven), `own` = the player's own ones kept
-    in CHARS_OWN_VALUES. Returns the new (values, own): onto a preset the preset's values (the own
-    ones kept, if they were in the rows), back from one the own values return; "Aus" <-> "Eigene"
-    changes nothing."""
+def chars_choose(old, new, values, own):
+    """The list of "Figuren" goes from entry `old` to entry `new` (chars_choose, 2026-12-13; entry
+    CHARS_OWN "Eigene", built-in preset k is k + 1): `values` = the 29 values of "Figuren" (rows
+    ROW_CHAR_TEMPO..ROW_LAST), `own` = the player's own ones kept in CHARS_OWN_VALUES / CHARS_OWN2.
+    Returns the new (values, own): onto a built-in preset its values (the own ones kept, if they were
+    in the rows), back on "Eigene" the own values return."""
     values, own = list(values), list(own)
-    if old < PERCHAR_PRESET0 <= new:
+    if old == CHARS_OWN and new != CHARS_OWN:
         own = values
-    if new >= PERCHAR_PRESET0:
-        tempos, smart = char_preset(new)
-        values = tempos + smart
-    elif old >= PERCHAR_PRESET0:
+    if new != CHARS_OWN:
+        values = list(char_preset_values(new))
+    elif old != CHARS_OWN:
         values = own
     return values, own
 
 
-def perchar_edit(value, row):
-    """The row "Pro Figur" after a change of row `row` of "Figuren" (chars_preset): "Tempo" or
-    "Verbessert" on a preset make it "Eigene" (the rows keep the changed values), "An" changes
-    nothing."""
-    if value >= PERCHAR_PRESET0 and ROW_CHAR_TEMPO <= row < ROW_CHAR_ON:
-        return PERCHAR_OWN
-    return value
+def chars_edit(preset, row, old_value, new_value):
+    """The chosen entry of "Figuren" after row `row` went from `old_value` to `new_value` (chars_edit,
+    in tune_step): any change of a value of "Figuren" (rows ROW_CHAR_TEMPO..ROW_LAST) on a built-in
+    preset makes it "Eigene" (the rows keep the changed values); the rows of "Gegner" and a press
+    that changes nothing (the last character that is on) keep it."""
+    if ROW_CHAR_TEMPO <= row <= ROW_LAST and new_value != old_value:
+        return CHARS_OWN
+    return preset
+
+
+def chars_convert(perchar, preset):
+    """A save's "Pro Figur" and chosen entry of "Figuren" after tune_defaults (2026-12-13): up to
+    1.14-pre40 the row "Pro Figur" held the preset (CHARS_OLD_PRESET0.., the first four of
+    CHAR_PRESETS) and nothing was chosen here; that becomes "An" with the preset chosen (tune_defaults
+    then keeps "An" and "Größe" of the rows as the own ones and loads the preset's values). A row value
+    beyond those presets becomes "Aus", an entry outside the list (a broken save) "Eigene". Returns
+    (perchar, preset)."""
+    if CHARS_OLD_PRESET0 <= perchar < CHARS_OLD_PRESET0 + 4:
+        perchar, preset = PERCHAR_ON, perchar - CHARS_OLD_PRESET0 + 1
+    elif not 0 <= perchar < CHARS_OLD_PRESET0:
+        perchar = PERCHAR_OFF
+    if not 0 <= preset < FIGL_N:
+        preset = CHARS_OWN
+    return perchar, preset
 
 
 def opp_chars_summary(char_tempo, char_smart, human_chars, class_tempo, opp=None):
@@ -313,7 +320,7 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
     "Standard" / all on), `sizes` the column "Größe" and the row "Du" (#41 point 4; None: all
     100 %). "Startplatz" and "Verbessert" (the row and the column) count as stock. With "Pro Figur"
     on, only a character's "Tempo" other than "Standard", a character switched off or a size other
-    than 100 % makes it custom: "Eigene" (or a preset) with every "Tempo" on "Standard", every
+    than 100 % makes it custom: any choice of "Figuren" with every "Tempo" on "Standard", every
     character on and every size 100 % races as the stock game."""
     if karts != KARTS_STOCK or tempo != OPP_STANDARD:
         return True
@@ -349,10 +356,12 @@ def ach_rival(place, humans, karts, tempo=OPP_STANDARD, new_value=0, perchar=PER
     return tempo == TEMPO_MAX and opp_smart(humans, humans, new_value)
 
 
-def ach_pros(place, cls, humans, karts, perchar):
+def ach_pros(place, cls, humans, karts, perchar, preset):
     """Profis (1.14, #41 point 6; ach_pros at the finish): player 1 won a race of 250 cc against 49
-    computer karts with the preset "Profis" of "Pro Figur" (`perchar` = PERCHAR_PROS)."""
-    return place == 0 and cls == ACH_CLASS and karts - humans == ACH_OPP and perchar == PERCHAR_PROS
+    computer karts with "Pro Figur" on (`perchar`) and the preset "Profis" of "Figuren" chosen
+    (`preset` = CHARS_PROS)."""
+    return (place == 0 and cls == ACH_CLASS and karts - humans == ACH_OPP and perchar != PERCHAR_OFF
+            and preset == CHARS_PROS)
 
 
 def ach_david(place, humans, sizes):

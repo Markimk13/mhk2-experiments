@@ -116,7 +116,7 @@ TEXTS = {
                           % PHOTO_S),
                 "hundred49": ("Hundert gegen %d" % ACH_OPP, "Hole %d Punkte in einer Meisterschaft in 250 cc gegen %d"
                               " Computer-Karts, sonst mit Gegner wie im Spiel." % (HUNDRED_POINTS, ACH_OPP)),
-                "pros": ("Profis", "Gewinne ein Rennen in 250 cc gegen %d Computer-Karts mit Pro Figur: Profis." % ACH_OPP),
+                "pros": ("Profis", "Gewinne ein Rennen in 250 cc gegen %d Computer-Karts mit der Vorlage Profis von Figuren." % ACH_OPP),
                 "david": ("David gegen Goliath", "Gewinne ein Rennen einer Meisterschaft mit Größe %d %% gegen mindestens"
                           " %d Computer-Karts, alle mit Größe %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP))},
         "medals": ("Gold", "Silber", "Bronze"),
@@ -135,17 +135,31 @@ TEXTS = {
                     "<br>kommen seltener von der Strecke ab. 0: wie im Spiel<br>Kopien fahren wie ihre Figur.",
         "perchar_row": "Pro Figur",
         "perchar_info": "Aus: Tempo und Verbesserte Gegner darunter gelten für alle."
-                        "<br>Eigene: die Werte der Seite Figuren. Gleich schnell: etwa gleiche"
-                        "<br>Höchstgeschwindigkeit. Rivale: Schneemann 200 %, verbessert."
-                        "<br>Umgekehrt: die Langsamen schnell. Profis: alle 150 %, verbessert.",
+                        "<br>An: jede Figur hat eigene Werte: Tempo, Verbessert, An und Größe."
+                        "<br>Unter Figuren: Vorlagen und die Werte jeder Figur.",
         "perchar_own": "Eigene",
         "cp_equal": "Gleich schnell", "cp_rival": "Rivale", "cp_reverse": "Umgekehrt", "cp_pros": "Profis",
+        "cp_giants": "Riesen", "cp_dwarfs": "Zwerge", "cp_david": "David gegen Goliath",
+        "cp_snowmen": "Schneemänner", "cp_chaos": "Chaos",
+        "figl_heads": ("Eigene", "Tempo", "Größe", "Figuren"),
+        "figl_info": {
+            "own": "Deine eigenen Werte. Bearbeiten zeigt und ändert sie.<br>Eine Änderung an einer Vorlage macht sie zu Eigene.",
+            "cp_equal": "Jede Figur mit dem Tempo, das ihre<br>Höchstgeschwindigkeit der von Moorhuhn angleicht.",
+            "cp_rival": "Schneemann fährt mit 200 % und verbessert,<br>die anderen wie im Spiel.",
+            "cp_reverse": "Die Langsamen schnell, die Schnellen langsam:<br>Tempo 50 bis 200 %.",
+            "cp_pros": "Alle Figuren mit 150 % und verbessert.<br>Für den Erfolg Profis.",
+            "cp_giants": "Computer-Karts 150 % groß,<br>dein Kart wie immer.",
+            "cp_dwarfs": "Computer-Karts 50 % groß,<br>dein Kart wie immer.",
+            "cp_david": "Computer-Karts 200 %% groß,<br>dein Kart 50 %%. Für den Erfolg"
+                        "<br>David gegen Goliath ab %d Computer-Karts." % DAVID_MIN,
+            "cp_snowmen": "Nur Schneemann ist an:<br>alle Computer-Karts sind Schneemänner.",
+            "cp_chaos": "Jede Figur mit eigener Größe und eigenem Tempo,<br>die Hälfte verbessert."},
         "chars_button": "Figuren", "chars_title": "Gegner pro Figur", "chars_heads": ("Tempo", "Verbessert"),
         "yesno": ("Nein", "Ja"), "perchar_short": "pro Figur",
         "char_tempo_info": "Wie schnell fährt diese Figur? Wie Tempo auf Gegner.<br>Gilt, solange Pro Figur an ist."
-                           "<br>Ändern stellt Pro Figur auf Eigene.",
+                           "<br>Eine Änderung an einer Vorlage macht sie zu Eigene.",
         "char_smart_info": "Fährt diese Figur die gelernte Linie?<br>Gilt, solange Pro Figur an ist."
-                           "<br>Ändern stellt Pro Figur auf Eigene.",
+                           "<br>Eine Änderung an einer Vorlage macht sie zu Eigene.",
         "chars_head_on": "An",
         "char_on_info": "Fährt diese Figur als Computer-Kart mit? Auch deine eigene.<br>Eine Figur bleibt immer an."
                         "<br>Gilt, solange Pro Figur an ist.",
@@ -285,7 +299,7 @@ TEXTS = {
                           " (Turbodose) on." % PHOTO_S),
                 "hundred49": ("A hundred against %d" % ACH_OPP, "Score %d points in a 250 cc championship against %d"
                               " computer karts, other settings as in the game." % (HUNDRED_POINTS, ACH_OPP)),
-                "pros": ("Pros", "Win a 250 cc race against %d computer karts with Per character: Pros." % ACH_OPP),
+                "pros": ("Pros", "Win a 250 cc race against %d computer karts with the preset Pros of Characters." % ACH_OPP),
                 "david": ("David and Goliath", "Win a championship race at size %d %% against at least %d computer karts,"
                           " all at size %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP))},
         "medals": ("Gold", "Silver", "Bronze"),
@@ -304,17 +318,31 @@ TEXTS = {
                     "<br>leave the track less often. 0: as in the game<br>Copies drive like their character.",
         "perchar_row": "Per character",
         "perchar_info": "Off: Pace and Improved opponents below count for all."
-                        "<br>Custom: the values of the page Characters. Equal pace: about the"
-                        "<br>same top speed. Rival: Snowman 200 %, improved."
-                        "<br>Reversed: the slow ones fast. Pros: all 150 %, improved.",
+                        "<br>On: each character has values of its own: pace, improved, on, size."
+                        "<br>Under Characters: presets and the values of each character.",
         "perchar_own": "Custom",
         "cp_equal": "Equal pace", "cp_rival": "Rival", "cp_reverse": "Reversed", "cp_pros": "Pros",
+        "cp_giants": "Giants", "cp_dwarfs": "Dwarfs", "cp_david": "David and Goliath",
+        "cp_snowmen": "Snowmen", "cp_chaos": "Chaos",
+        "figl_heads": ("Custom", "Pace", "Size", "Characters"),
+        "figl_info": {
+            "own": "Your own values. Edit shows and changes them.<br>A change to a preset makes it Custom.",
+            "cp_equal": "Each character at the pace that brings its top speed<br>to Moorhuhn's.",
+            "cp_rival": "Snowman drives at 200 % and improved,<br>the others as in the game.",
+            "cp_reverse": "The slow ones fast, the fast ones slow:<br>pace 50 to 200 %.",
+            "cp_pros": "All characters at 150 % and improved.<br>For the achievement Pros.",
+            "cp_giants": "Computer karts at size 150 %,<br>your kart as always.",
+            "cp_dwarfs": "Computer karts at size 50 %,<br>your kart as always.",
+            "cp_david": "Computer karts at size 200 %%,<br>your kart at 50 %%. For the achievement"
+                        "<br>David and Goliath with %d computer karts or more." % DAVID_MIN,
+            "cp_snowmen": "Only Snowman is on:<br>every computer kart is a snowman.",
+            "cp_chaos": "Each character with a size and pace of its own,<br>half of them improved."},
         "chars_button": "Characters", "chars_title": "Opponents per character", "chars_heads": ("Pace", "Improved"),
         "yesno": ("No", "Yes"), "perchar_short": "per character",
         "char_tempo_info": "How fast does this character drive? As Pace on Opponents.<br>Counts while Per character is on."
-                           "<br>A change sets Per character to Custom.",
+                           "<br>A change to a preset makes it Custom.",
         "char_smart_info": "Does this character drive the learned line?<br>Counts while Per character is on."
-                           "<br>A change sets Per character to Custom.",
+                           "<br>A change to a preset makes it Custom.",
         "chars_head_on": "On",
         "char_on_info": "Does this character race as a computer kart? Yours too.<br>One character always stays on."
                         "<br>Counts while Per character is on.",
@@ -524,10 +552,16 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_STARTPOS_ROW + 1, "%s: %s" % (t["startpos_row"], t["startpos"][1])),
         (TXT_STARTPOS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["startpos_info"])),
         (TXT_PERCHAR_ROW, "%s: %s" % (t["perchar_row"], t["off"])),
-        (TXT_PERCHAR_ROW + 1, "%s: %s" % (t["perchar_row"], t["perchar_own"])),
-    ] + [(TXT_PERCHAR_PRESET + k, "%s: %s" % (t["perchar_row"], t[key])) for k, (key, _, _) in enumerate(CHAR_PRESETS)] + [
-        # the line of "Gegner" with a preset of "Pro Figur": its name and the karts
-    ] + [(TXT_OPP_VALUES_PRESET + k, "%s, %s %%s" % (t[key], t["karts_row"])) for k, (key, _, _) in enumerate(CHAR_PRESETS)] + [
+        (TXT_PERCHAR_ROW + 1, "%s: %s" % (t["perchar_row"], t["on"])),
+    ] + [(TXT_FIGL_NAME0 + e, t["perchar_own"] if e == CHARS_OWN else t[CHAR_PRESETS[e - 1][0]]) for e in range(FIGL_N)] + [
+        (TXT_FIGL_INFO0 + e, "<scale 0.7>%s %s</scale>" % (TXT_GROUP % ((t["perchar_own"] if e == CHARS_OWN else t[CHAR_PRESETS[e - 1][0]]) + ":"),
+                                                          t["figl_info"]["own" if e == CHARS_OWN else CHAR_PRESETS[e - 1][0]]))
+        for e in range(FIGL_N)] + [
+        (TXT_FIGL_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>") for k, h in enumerate(t["figl_heads"])] + [
+        (TXT_CHARS_TITLE_PRESET, title % ("%s: %%s" % t["chars_button"])),
+        (TXT_CHARS_BUTTON_PRESET, "%s: %%s" % t["chars_button"]),
+        # the line of "Gegner" with a built-in preset of "Figuren": its name and the karts
+    ] + [(TXT_OPP_VALUES_PRESET + k, "%s, %s %%s" % (t[key], t["karts_row"])) for k, (key, *_) in enumerate(CHAR_PRESETS)] + [
         (TXT_PERCHAR_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["perchar_info"])),
         (TXT_CHAR_TEMPO, "%s: %d %%"), (TXT_CHAR_TEMPO_STD, "%s: " + t["std"]),
         (TXT_CHAR_SMART, "%s: " + t["yesno"][0]), (TXT_CHAR_SMART + 1, "%s: " + t["yesno"][1]),
@@ -590,6 +624,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     opp_widest = max(opp_widest, longest[TXT_OPP_VALUES_CHAR] % (-100, -100, kw, 6),
                      longest[TXT_OPP_VALUES_CHAR1] % (-100, kw, 6),
                      longest[TXT_OPP_VALUES_CHAR_STD] % (kw, 6), key=len)
+    opp_widest = max([opp_widest] + [longest[TXT_OPP_VALUES_PRESET + k] % kw for k in range(len(CHAR_PRESETS))], key=len)
     assert len(opp_widest) < OPP_TEXT_BUF and len(longest[TXT_CHAMP_OPP_VALUES] % opp_widest) < 0x80
     # a row of "Figuren" (tune_text: the name into 20h bytes, the row into 40h)
     assert max(len(n) for n in t["chars"]) < 0x20
