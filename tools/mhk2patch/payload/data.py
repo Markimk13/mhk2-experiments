@@ -312,6 +312,9 @@ def emit_menu_data(a, version, hsv_all):
     a.label("tune_apply_table")
     a.data(b"".join(struct.pack("<BH", n, off) for n, off in TUNE_APPLY) + b"\0",
            "tuning: value number and the car field it scales")
+    a.label("kart_scale_table")
+    a.data(b"".join(struct.pack("<HBB", off, n, p < 0) * max(p, 1) for off, n, p in KSIZE_SCALED) + b"\0\0",
+           "kart size: the car values times or divided by the size (offset, floats, 1 = divided; s^2 twice)")
     for label, text in (("upd_kernel32", "kernel32.dll"), ("upd_create_thread", "CreateThread"),
                         ("upd_agent", UPD_AGENT), ("upd_host", UPD_HOST), ("upd_get", "GET"),
                         ("upd_path", UPD_PATH), ("upd_pattern", UPD_PATTERN), ("upd_open", "open"),

@@ -49,9 +49,12 @@ versions stay.
   *Figuren: Profis* and *Profis, Computer-Karts 49*.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Opponents](docs/opponents.md#per-character)
 - **Computer karts:** the page *Figuren* has a new column *Größe* (50 to 200 %) and a row *Du*
-  for your own kart. The size changes the look of the kart and the box with which it hits walls
-  and other karts, not its mass or handling. It counts in championships with *Pro Figur* on, and
-  a size other than 100 % gives the championship its own highscore lists.
+  for your own kart. A kart of another size is bigger or smaller in everything: its look, its
+  wheels and springs, the box with which it hits walls and other karts, and its weight. It sits
+  on the road at every size and is as quick as a kart of normal size; a big kart is heavier and
+  pushes small ones aside. The camera behind your kart moves back and up with its size, so your
+  kart fills as much of the picture as at 100 %. The size counts in championships with *Pro
+  Figur* on, and a size other than 100 % gives the championship its own highscore lists.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#19](https://github.com/Markimk13/mhk2-experiments/issues/19))
   → [Opponents](docs/opponents.md#per-character)
 - **Highscores:** a championship with your own *Gegner* settings gets its own highscore lists,

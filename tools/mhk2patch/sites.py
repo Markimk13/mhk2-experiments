@@ -270,7 +270,15 @@ def kart_size_sites(L, P, rel):
     P.append((KSIZE_LOD_SITE, rel(0xE8, KSIZE_LOD_SITE, FRAME_COPY), rel(0xE8, KSIZE_LOD_SITE, L["kart_lod"]),
               "car update: the LOD model's root frame placed, then scaled to the kart's size (kart_lod)"))
     P.append((KSIZE_MASS_SITE, rel(0xE8, KSIZE_MASS_SITE, BODY_MASS), rel(0xE8, KSIZE_MASS_SITE, L["kart_box"]),
-              "Car load: mass and inertia from the stock box, then the box of the kart's size (kart_box)"))
+              "Car load: mass and inertia, then the inertia of the kart's size (kart_box)"))
+    orig = bytes.fromhex(KSIZE_DRAG_BYTES)
+    P.append((KSIZE_DRAG_SITE, orig, rel(0xE8, KSIZE_DRAG_SITE, L["kart_drag"]) + b"\x90" * (len(orig) - 5),
+              "kart forces: the surface's drag times the kart's size (kart_drag)"))
+    for va, old, label, what in ((KCAM_FOCUS_SITE, VEC_ADD, "cam_focus", "the focus point"),
+                                 (KCAM_OFFSET_SITE, VEC_COPY, "cam_offset", "the offset behind the kart"),
+                                 (KCAM_LENGTH_SITE, VEC_LENGTH, "cam_length", "the longest distance")):
+        P.append((va, rel(0xE8, va, old), rel(0xE8, va, L[label]),
+                  "driver camera: %s times the size of the followed kart (%s)" % (what, label)))
 
 
 def more_karts_sites(L, P, rel):

@@ -387,16 +387,43 @@ def kart_size(kart, humans, chars, sizes, du, counts=True):
     return size if SIZE_ROW[0] <= size <= SIZE_ROW[1] else SIZE_STD
 
 
-def kart_box(size, half, centre):
-    """The chassis box of a kart of `size` percent (kart_box at the Car load): (half extents,
-    centre) from the kart file's `half` ("chassis size") and `centre` ("chassis coll offset"), in
-    the body's axes (x forward, y up, z to the side). Length and width grow around the body's
-    origin, as the model does around its own; the height grows upwards from the box's bottom, so
-    the kart keeps its ground clearance (the hard hits on low edges of #32 stay as they were)."""
-    s = size / 100.0
-    hx, hy, hz = half
-    cx, cy, cz = centre
-    return (hx * s, hy * s, hz * s), (cx * s, cy - hy + hy * s, cz * s)
+def kart_scaled(size, car):
+    """The Car values of a kart of `size` percent (kart_scale, before the Car load builds its physics
+    objects): `car` maps an offset in the Car object to its float, as karts.txt and the class gave
+    it; every float of KSIZE_SCALED (geometry, diff ratio, mass, downforce) times
+    s = size / 100, the torques on the body times s^2 (as the inertia), the springs and dampers
+    (per mass) divided by s, in float32 as the game does.
+    At 100 % nothing changes."""
+    if size == SIZE_STD:
+        return dict(car)
+    f32 = lambda x: struct.unpack("<f", struct.pack("<f", x))[0]
+    s = f32(size / SIZE_STD)
+    out = dict(car)
+    for off, n, power in KSIZE_SCALED:
+        for k in range(n):
+            at = off + 4 * k
+            if at in out:
+                for _ in range(max(power, 1)):              # s^2: two passes, as kart_scale
+                    out[at] = f32(out[at] * s if power > 0 else out[at] / s)
+    return out
+
+
+def kart_inertia(size, inertia):
+    """The body's inertia of a kart of `size` percent (kart_box): the game computes it from the
+    scaled geometry and mass (x s^3); kart_box divides it by s, so it is the stock one x s^2 and the
+    tyres' forces (x s at distances x s: torques x s^2) turn the kart as fast as at 100 %."""
+    if size == SIZE_STD:
+        return tuple(inertia)
+    s = size / SIZE_STD
+    return tuple(i * s ** 3 / s for i in inertia)
+
+
+def kart_camera(size, offset, focus):
+    """The player's camera behind a kart of `size` percent (cam_offset, cam_focus, cam_length): the
+    offset behind the kart, the focus point above it and the longest distance, times s."""
+    s = size / SIZE_STD
+    off = tuple(x * s for x in offset)
+    return off, tuple(x * s for x in focus), math.sqrt(sum(x * x for x in off))
 
 
 def tempo_step(value, d):

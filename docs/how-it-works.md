@@ -184,11 +184,28 @@ and 7700 bytes of data in a new section, `.mod200`.
   - Look: the car update places the models' root frames (the copy of the car's frame at
     0x432840, the turns by −90° at 0x432874 and 0x432C13). Behind each of these calls,
     RwFrameScale (0x53B6C0, preconcat) scales the frame. The model's origin is on the ground
-    under the kart, so the wheels stay on the road.
-  - Collision: the Car load computes mass and inertia from the stock geometry (0x4D5A40 at
-    0x436D94). Then `kart_box` scales the chassis box (primitive 4 of the aggregate, half sizes
-    at +40h, centre at +30h) and computes the aggregate's bound again (0x4D36A0). The box keeps
-    its bottom, so the ground clearance stays. The wheel spheres, the mass and the inertia stay.
+    under the kart, 0.28 under the body (the display offset, inside the scaled frame), so it
+    scales with the kart and the wheels stay on the road of the scaled physics.
+  - Physics: `tune_apply` (in place of the call 0x42BFF0 at 0x437772, right before the Car load
+    builds the physics objects from the kart's values) calls `kart_scale`. For a size other than
+    100 % it multiplies these Car values by s = size / 100: mass (+60h), chassis size (+64h),
+    centre of mass (+70h), chassis coll offset (+84h), wheel radius (+90h), the four wheel
+    offsets (+E0h), diff ratio (+13Ch) and downforce (+180h); the extra steering torque, its impulse and the upright torque factor (+1A8h, +1ACh,
+    +1B0h: torques the force function puts on the body as they are) by s²; it divides the wheel
+    stiffness and damping (+A8h..+B4h, per mass) by s. So the kart stands on wheels of its size
+    and its springs sag s times as far. The engine speed goes with speed × diff ratio / radius
+    and the drive force with torque × diff ratio, so the engine turns as fast at a speed as at
+    100 % and the drive grows with the mass. Then the Car load computes mass and inertia from the
+    scaled geometry (0x4D5A40 at 0x436D94, inertia × s³); `kart_box` divides the inertia (body
+    +14h..+1Ch) by s, so it is the stock one × s². The tyres' forces (× s, at distances × s)
+    then turn every kart as fast as at 100 %. The track's surface drag (*material resistance* ×
+    |v|², 0x43FD4E) is a force that does not grow with the mass: `kart_drag` takes it × s, for
+    the car whose vehicle (car+44h) the force function has.
+  - Camera: the driver cameras (class `DriverCameraControl`, update 0x42A450, `[camera+A4h]` = the
+    car) take their focus point (0x42A478), their offset behind the kart (0x42A4FA) and its
+    length, the longest distance before a wall pulls the camera in (0x42A810), × the size of the
+    car they follow (`cam_focus`, `cam_offset`, `cam_length`). Both players' cameras follow
+    their own car.
   - Items hit by distance to the kart's centre, so the size does not change them.
 - **Highscore lists of own settings** (1.14, issue #41). `ch_custom` decides from the live
   settings whether a championship is custom: karts other than 7, *Tempo* other than *Standard*,

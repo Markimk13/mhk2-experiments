@@ -1,5 +1,6 @@
 """Computer karts per character (issue #41): the row "Pro Figur" of "Gegner", the page "Figuren",
 where their values sit in GameParameters, and which kart drives improved."""
+import math
 import unittest
 
 import helpers  # noqa: F401  (puts tools/ on the path)
@@ -420,16 +421,39 @@ class KartSize(unittest.TestCase):
         self.assertEqual(model.kart_size(0, 1, chars, sizes, 300), 100)
         self.assertEqual(model.kart_size(1, 1, chars, [40] * CHARS, 100), 100)
 
-    def test_kart_box(self):
-        half, centre = (0.625, 0.2, 0.555), (0.0875, 0.0, 0.0)       # karts.txt
-        self.assertEqual(model.kart_box(100, half, centre), (half, centre))
-        for size in (50, 150, 200):
-            (hx, hy, hz), (cx, cy, cz) = model.kart_box(size, half, centre)
+    def test_kart_scaled(self):
+        car = {0x60: 20.0, 0x64: 0.625, 0x68: 0.2, 0x6C: 0.555, 0x90: 0.2, 0x94: 0.2, 0xE0: 0.542,
+               0xE4: -0.1, 0x10C: 0.46, 0x13C: 6.0 / 1.3, 0x154: 1.4 * 1.3, 0x180: 0.5, 0x1F8: 0.0,
+               0x200: -0.28, 0x184: 170.0, 0x110: 1.0, 0xA8: 20000.0, 0x1A8: 3.0, 0x1B0: 100.0}
+        self.assertEqual(model.kart_scaled(100, car), car)
+        for size in (50, 200):
             s = size / 100
-            self.assertAlmostEqual(hx, 0.625 * s)
-            self.assertAlmostEqual(hz, 0.555 * s)
-            self.assertAlmostEqual(cy - hy, -0.2)                        # the bottom stays: same ground clearance
-            self.assertAlmostEqual(cx, 0.0875 * s)
+            new = model.kart_scaled(size, car)
+            for off in (0x60, 0x64, 0x6C, 0x90, 0xE0, 0xE4, 0x10C, 0x13C, 0x180):
+                self.assertAlmostEqual(new[off], car[off] * s, places=5)
+            for off in (0x184, 0x110, 0x154, 0x200):                # steering, brakes, torque, display offset stay
+                self.assertEqual(new[off], car[off])
+            self.assertAlmostEqual(new[0xA8], car[0xA8] / s, places=1)   # springs per mass: sag x s
+            self.assertAlmostEqual(new[0x1A8], car[0x1A8] * s * s, places=4)   # torques as the inertia
+            self.assertAlmostEqual(new[0x1B0], car[0x1B0] * s * s, places=3)
+        # every wheel offset (4 x 3 floats) and nothing past them (the brakes at +110h)
+        wheels = next(n for off, n, _ in model.KSIZE_SCALED if off == 0xE0)
+        self.assertEqual(0xE0 + 4 * wheels, 0x110)
+        # the gearing: engine speed ~ v * diff ratio / radius and drive force ~ torque * diff ratio
+        # per mass stay as at 100 %
+        for size in (50, 200):
+            new = model.kart_scaled(size, car)
+            self.assertAlmostEqual(new[0x13C] / new[0x94], car[0x13C] / car[0x94], places=4)
+            self.assertAlmostEqual(new[0x154] * new[0x13C] / new[0x60], car[0x154] * car[0x13C] / car[0x60], places=4)
+
+    def test_kart_inertia_camera(self):
+        self.assertEqual(model.kart_inertia(100, (1.0, 2.0, 3.0)), (1.0, 2.0, 3.0))
+        for got, want in zip(model.kart_inertia(200, (1.0, 2.0, 3.0)), (4.0, 8.0, 12.0)):
+            self.assertAlmostEqual(got, want)
+        off, focus, far = model.kart_camera(200, (0.0, 0.5, -3.5), (0.0, 0.6, 0.0))
+        self.assertEqual((off, focus), ((0.0, 1.0, -7.0), (0.0, 1.2, 0.0)))
+        self.assertAlmostEqual(far, 2 * math.hypot(0.5, 3.5))
+        self.assertEqual(model.kart_camera(100, (0.0, 0.5, -3.5), (0.0, 0.6, 0.0))[:2], ((0.0, 0.5, -3.5), (0.0, 0.6, 0.0)))
 
     def test_custom(self):
         std = [100] * (CHARS + 1)

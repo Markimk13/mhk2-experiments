@@ -193,12 +193,15 @@ table says otherwise. When you change a value on the page of a preset, your choi
 *Custom*, with the values of the preset and your change. A preset keeps your own values: back
 on *Custom*, they return.
 
-**Size.** *Size* changes how big a kart and its driver look. It also changes the box with which
-the kart hits walls and other karts. The mass, the wheels and the handling of the kart stay as
-they are. A kart at 200 % is twice as long, wide and high. It touches other karts and walls
-earlier. A kart at 50 % is half as big. Items hit a kart at the same distance as before. The
-sizes count only in championships, while *Per character* is on. In time trials and challenges,
-every kart has its normal size.
+**Size.** *Size* makes the whole kart bigger or smaller: the kart and its driver, the wheels and
+springs, the box with which it hits walls and other karts, and its weight. A kart at 200 % is
+twice as long, wide and high, stands on wheels twice as big and weighs twice as much. Its engine
+is twice as strong too, so it accelerates and reaches the same top speed as a kart of normal
+size. In a crash it pushes lighter karts aside. A kart at 50 % is half as
+big and half as heavy. The camera behind your kart moves back and up with its size, so your kart
+fills as much of the picture as at 100 %; the world around it looks smaller or bigger instead.
+Items hit a kart at the same distance as before. The sizes count only in championships, while
+*Per character* is on. In time trials and challenges, every kart has its normal size.
 
 ### Highscores
 
@@ -242,12 +245,10 @@ opponents* (*250 cc, eigene Gegner*).
 - **Not tested:** improved karts in 100 cc and 200 cc, and in the tuning class with values other
   than those of 250 cc.
 - **Old saves:** a save from patch 1.9 or older starts with *default* and 0.
-- **Size and the picture.** The camera stays where it is for a kart of normal size. So your own
-  kart at 200 % fills more of the picture, and a kart at 50 % looks far away. The shadow under a
-  kart keeps its normal size.
-- **Many big karts.** Karts at 200 % get in each other's way. On *Ägypten*, 7 karts at 200 %
-  got stuck and were put back on the track about twice as often as at 100 %. With 2 karts, it
-  happened only a little more often.
+- **Shadow.** The shadow under a kart keeps its normal size, also at 50 % or 200 %.
+- **Many big karts.** Karts at 200 % get in each other's way in narrow parts. In 250 cc, a race
+  of 7 karts all at 200 % covered 6 % to 19 % fewer laps than at 100 %, because more karts got
+  stuck and were put back on the track. In 150 cc, it made no difference.
 
 ## Details
 
@@ -318,6 +319,29 @@ every 3 seconds until the race ended. Now the patch always puts a computer kart 
 road. Test races on Factory (250 cc, 120 seconds): the longest time without progress went from
 82 to 21 seconds. The time that a kart stood still went from 17 to 10 seconds. On the other
 tracks, the rule changes little.
+
+**Size** (1.14). A kart of size s (2 at 200 %) has s times the length, wheel size and weight.
+The diff ratio is s times as long too, so the engine turns as fast at a given speed and the drive
+grows with the weight; the springs sag s times as far, and the kart turns about its axes as fast
+as at 100 %. Test races of 60 seconds with 7 karts, all at one size, every kart driven by the
+computer, on Moorhuhn X, Winter, Island (*Insel*) and Egypt, at 60 FPS. Laps per kart, the
+mean of the four tracks:
+
+| Class | 50 % | 100 % | 200 % |
+| --- | --- | --- | --- |
+| 150 cc | 0.84 | 0.84 | 0.82 |
+| 250 cc | 0.99 | 1.05 | 0.92 |
+
+In 250 cc, the karts at 50 % rolled over more often: 21 times in the four races, against 8 at
+100 % and 3 at 200 %. A small kart feels the bumps of the road more. The karts at 200 % were put
+back on the track 46 times, against 31 at 100 %.
+
+On a standing start in 250 cc (Egypt), the three sizes had the same speed after 0.5, 1, 1.5 and
+2 seconds within 3 units/s, about as much as two starts at 100 % differ, and they lifted the
+nose as often. Before the final version, a kart
+at 200 % stood its nose up much more, and a kart at 50 % reached only 54 instead of 61 units/s,
+because its smaller springs let the chassis drag on the road. With *Maximum Energy*, karts of
+every size flip and crash a lot, as at 100 %.
 
 **Gas** (1.13). With *Maximum Energy*, the game's computer karts gave full gas from the start.
 Below 60 units/s (216 km/h), their nose was up in 50 % to 90 % of the time, and most flips were

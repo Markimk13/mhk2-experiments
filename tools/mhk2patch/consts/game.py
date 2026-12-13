@@ -32,17 +32,23 @@ CAR_PHASE = 0x2D0         # car: the race phase (0, 1 = before the start, 2 = ra
 CAR_ANIM = 0x29C           # car: the driver animation state (10 = failed start, 11 = turbo start)
 CAR_KART = 0x304           # car: its kart number
 # The size of a kart (#41 point 4, a first step of #19; see .claude/notes/mhk2-kart-parameters.md,
-# "Kart size"): the look and the chassis box, nothing else.
+# "Kart size"): the look, the physics (KSIZE_SCALED) and the player's camera (KCAM_*).
 # - Look: the car update (fn 0x4305F0, esi = car, the frame time pushed) calls its model's update
 #   (car+1C0h, or the LOD model car+1C4h while car+34Ch is set; vfunc +30h), which builds the
 #   model's root frame from the body's position and rotation (fn 0x475F30). The model's own origin
 #   lies on the ground under the kart (its wheels end at z 0), so RwFrameScale with "preconcat"
 #   right behind that update grows the kart and its driver upwards, the wheels on the road.
-# - Box: the Car load (fn 0x4343E0, esi = car, edi = the rigid body, ebp = the collision
-#   aggregate of 5 primitives: the 4 wheel spheres and the chassis box, built by fn 0x42C5C0) gives
-#   the body its mass and inertia from that geometry (fn 0x4D5A40 -> 0x4D3AF0). The box is enlarged
-#   right after it, so the inertia stays the stock one; then the aggregate's cached bound
-#   (fn 0x4D36A0) is computed again.
+# - Physics: before the Car load builds the kart's physics objects from its values (tune_apply,
+#   in place of CAR_REBUILD at 0x437772, esi = car), kart_scale multiplies the values of
+#   KSIZE_SCALED by s = size / 100: the geometry (chassis box, centre of mass, the wheels' places
+#   and radius), so the kart stands on wheels of its size; the
+#   diff ratio, so the engine turns as fast at a speed as at 100 % and the drive grows with the
+#   mass; the mass and the downforce, so a big kart is heavier and as quick. The Car load (fn 0x4343E0, esi = car,
+#   edi = the rigid body, ebp = the collision aggregate of 5 primitives: the 4 wheel spheres and
+#   the chassis box, built by fn 0x42C5C0) then gives the body its mass and inertia from that
+#   geometry (fn 0x4D5A40 -> 0x4D3AF0): mass x s times length squared x s^2. kart_box divides the
+#   inertia (body+14h..1Ch) by s, so it is the stock one x s^2: the tyres' forces (x s, at
+#   distances x s, so torques x s^2) turn every kart as fast as at 100 %.
 # The car update (fn 0x4305F0, esi = car; not for a phantom) places the models' root frames after
 # the model's own update (0x432046): both get the car's frame (FRAME_COPY at 0x432828 for the
 # high model, KSIZE_LOD_SITE for the LOD model), the high model's is turned by -90 degrees about x
@@ -59,9 +65,45 @@ RW_FRAME_SCALE = 0x0053B6C0    # RwFrame* RwFrameScale(RwFrame*, const RwV3d*, c
                                # combine 1 = preconcat; 0x53B760 is RwFrameTransform, 0x53B620 RwFrameTranslate)
 CAR_MODEL, CAR_MODEL_LOD, CAR_LOD_FLAG = 0x1C0, 0x1C4, 0x34C
 MODEL_CLUMP = 0x70             # the model's RpClump (its root frame at clump+4)
-CAR_CHASSIS_SIZE, CAR_CHASSIS_POS = 0x64, 0x84     # half extents and centre of the box (karts.txt)
-AGG_BOX = 4 * 0x60             # the box: primitive 4 of the aggregate, 60h bytes each
-PRIM_POS, PRIM_DIMS = 0x30, 0x40   # a primitive: its matrix' position, the box's half extents
+# The Car values times s to a power (offset, number of floats, power: 1, 2 or -1;
+# .claude/notes/mhk2-kart-parameters.md has the table of the Car object).
+KSIZE_SCALED = ((0x60, 1, 1),     # mass
+                (0x64, 3, 1),     # chassis size (half extents of the box)
+                (0x70, 3, 1),     # center of mass
+                (0x84, 3, 1),     # chassis coll offset (centre of the box)
+                (0x90, 2, 1),     # wheels radius front, rear
+                (0xA8, 4, -1),    # wheels stiffness, damping front / rear (per mass: the spring
+                                  # sags by load / (stiffness x mass), so s times as far)
+                (0xE0, 12, 1),    # wheels 0..3 coll offset
+                (0x13C, 1, 1),    # diff ratio: the engine speed goes with speed x diff ratio / radius,
+                                  # the drive force with torque x diff ratio (measured: a kart at
+                                  # 50 % with the torque also x s started 25 % slower), so the
+                                  # torque curve stays and the force grows with the mass
+                (0x180, 1, 1),    # downforce coefficient
+                (0x1A8, 2, 2),    # extra steering torque, its impulse (torques on the body as they
+                (0x1B0, 1, 2))    # are), upright torque factor: x s^2, as the inertia (kart_box)
+# Not the chassis display offset (+1F8h, the model's origin 0.28 under the body): it lies inside
+# the root frame that kart_frame / kart_lod scale, so it grows with the model already (scaled here
+# too, the wheels sank half their height into the road).
+BODY_INERTIA = 0x14            # rigid body: the inertia's diagonal (3 floats, mass included)
+# The force function (fn 0x43F700, edi = the vehicle, car+44h) drags the kart by
+# (drag factor x drag coefficient + X) x |v|^2, X the track surface's "material resistance" under
+# its wheels: a force that does not grow with the mass. At KSIZE_DRAG_SITE (fld, fmul: |v|^2,
+# fmul X) kart_drag takes X x s, so a kart of s times the mass rolls as far.
+KSIZE_DRAG_SITE = 0x0043FD4E
+KSIZE_DRAG_BYTES = "D9 44 24 24 D8 4C 24 24 D8 4C 24 38"
+CAR_VEHICLE = 0x44
+# The player's camera (class DriverCameraControl, vtable 0x597BFC; its update fn 0x42A450, esi =
+# the camera, [esi+A4h] = the car it follows): the focus point (+80h, added to the car's position
+# by fn 0x50A470 at KCAM_FOCUS_SITE) and the offset behind the kart (+58h, copied at
+# KCAM_OFFSET_SITE; its length, the longest distance before a wall pulls the camera in, at
+# KCAM_LENGTH_SITE into +A8h and +ACh) are taken times the size of that car.
+KCAM_FOCUS_SITE = 0x0042A478   # "call 0x50A470" (vector add: ecx = a, args out, b; ret 8)
+KCAM_OFFSET_SITE = 0x0042A4FA  # "call 0x50A450" (vector copy: ecx = destination, arg source; ret 4)
+KCAM_LENGTH_SITE = 0x0042A810  # "call 0x50A660" (vector length: ecx = vector, st(0) = length)
+VEC_ADD, VEC_COPY, VEC_LENGTH = 0x0050A470, 0x0050A450, 0x0050A660
+CAR_VTABLE = 0x0059809C        # class Car
+CAM_TARGET = 0xA4
 RAND_MOD = 0x004922D0      # int rand_mod(int n) = rand() % n  (cdecl)
 TEXTMGR_GET = 0x00401710   # TextManager*    TextManager::Instance()
 GET_TEXT = 0x00490C70      # std::string* TextManager::GetText(std::string* out, int id, int line)

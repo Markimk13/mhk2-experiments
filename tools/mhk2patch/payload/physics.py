@@ -74,6 +74,7 @@ def emit_class_factor(a):
     a.raw("83 C7 03", "add         edi,3")
     a.jmp_short("tune_apply_next")
     a.label("tune_apply_done")
+    a.call("kart_scale")                          # the kart's size (payload/kart_size.py)
     a.raw("61", "popad")
     a.jmp(CAR_REBUILD)
 

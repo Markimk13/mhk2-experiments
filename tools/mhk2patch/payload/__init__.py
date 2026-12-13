@@ -31,7 +31,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     debug_hud            the debug display
     karts                more than 7 karts in a race (the row "Karts" of "Gegner"), the championship of all karts
     gegner_ach           the achievements of the settings of "Gegner" (1.14)
-    kart_size            the size of a kart ("Größe" of "Figuren"): its model and its chassis box
+    kart_size            the size of a kart ("Größe" of "Figuren"): its model, physics and camera
     update_check         the update check and its button
     data                 the tables, numbers and strings behind the code
 """
@@ -154,6 +154,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     phantoms.emit_replay(a)
     emit_long_grid(a)
     kart_size.emit_kart_size(a)
+    kart_size.emit_kart_camera(a)
     emit_more_karts(a, crash_log)                   # in front of the data, behind all other code
     data.emit_kart_data(a, factors, pulls)
     data.emit_stats_data(a)
