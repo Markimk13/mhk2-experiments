@@ -39,7 +39,7 @@ TEXTS = {
         "first": "erste", "second": "zweite",
         "tuning_unlocked": "Du hast die Tuning-Klasse<br>und %d versteckte Erfolge freigeschaltet!",
         "ach_hidden": ("?", "Ein versteckter Erfolg.<br>Gewinne Meisterschaft 2 in 250 cc, um ihn zu sehen."),
-        "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte",
+        "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte", "ch_custom": "%s: eigene Gegner",
         "opp": "Gegner", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
         "ch_left": "Noch %d m",
         "ch_mode": "Herausforderung", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
@@ -199,7 +199,7 @@ TEXTS = {
         "first": "first", "second": "second",
         "tuning_unlocked": "You have unlocked the tuning class<br>and %d hidden achievements!",
         "ach_hidden": ("?", "A hidden achievement.<br>Win championship 2 in 250 cc to see it."),
-        "hs_tune": "Tuning: %s", "hs_tune_other": "other values",
+        "hs_tune": "Tuning: %s", "hs_tune_other": "other values", "ch_custom": "%s: custom opponents",
         "opp": "Opponents", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
         "ch_left": "%d m to go",
         "ch_mode": "Challenge", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
@@ -538,6 +538,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_TUNING_UNLOCKED, t["tuning_unlocked"] % len(ACH_TUNING)),
         (TXT_ACH_HIDDEN, t["ach_hidden"][0]), (TXT_ACH_HIDDEN_DESC, t["ach_hidden"][1]),
         (TXT_HS_TUNE_OTHER, t["hs_tune"] % t["hs_tune_other"]),
+    ] + [(TXT_CH_CUSTOM0 + c, t["ch_custom"] % name) for c, name in enumerate(t["presets"][:5] + (t["tuning"],))] + [
     ] + [(TXT_HS_PRESET0 + k, t["hs_tune"] % t["presets"][p]) for k, p in enumerate(HS_PRESETS)] + [
         (TXT_VERSION, "<scale 0.5><color 200 200 200 255>Patch %s</color></scale>" % (version or PATCH_VERSION)),
     ]

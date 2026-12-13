@@ -476,7 +476,47 @@ HSV_FMT_REL = "%%s<scale %g> (%%d.%%d)</scale>" % HSV_SCALE
 HSV_FMT_PRE = "%%s<scale %g> (%%d.%%d-pre%%d)</scale>" % HSV_SCALE
 assert len(HSV_GREY) - 2 + len(HSV_FMT_PRE) - 8 + 15 + 3 + 3 + 3 < 0x60   # a grey name with the version
 HS_ORDER_LOCKED = 5                 # the classes the browser shows while the tuning class is locked
-CH_ORDER = (0, 1, 2, 3, 4, 5)       # the championship lists
+# The championship lists of races with own "Gegner" settings (issue #41 point 3, user 2026-12-13):
+# one list per class and championship for every setting that differs from the stock race
+# (model.opp_custom, ch_custom; "Startplatz" and "Verbessert" count as stock). The championship
+# tables are [3 classes][20 ids], index class * 20 + id, of which the game uses ids 2 and 3
+# (Meisterschaft 1, 2) and the patch folds classes 3..5 onto ids 10..19 of the stock rows
+# (champ_fold). A custom result takes id + 2 (4, 5) in the same block of its class, an index no
+# list uses (CH_USED). The browser shows these lists as classes CH_CUSTOM0 + class (behind
+# HS_OTHER, so no time trial class has that number), after the six stock lists.
+CH_CUSTOM0 = 22
+CH_CUSTOM_ID = 2                    # added to the championship id (2, 3 -> 4, 5)
+CH_CLASSES = 6
+CH_ORDER = tuple(range(CH_CLASSES)) + tuple(CH_CUSTOM0 + c for c in range(CH_CLASSES))   # the championship lists
+CH_ORDER_LOCKED = 5                 # ... while the tuning class is locked: 50 cc to 250 cc (the page
+                                    # "Gegner" opens with the tuning class too)
+assert CH_CUSTOM0 > HS_OTHER
+
+
+def champ_fold(index):
+    """The game's championship table index (class * 20 + id) after the patch's folding of
+    classes 3..5 onto unused ids of the stock rows (champ_fold in payload/highscores.py)."""
+    for limit, sub in ((60, 10), (70, 40), (50, 40)):     # each step only while not below its limit
+        if index < limit:
+            break
+        index -= sub
+    return index
+
+
+def champ_index(cls, champ, custom=False):
+    """The table entry (0..59) of championship `champ` (2, 3) of class `cls` (0..5); `custom`:
+    the list of own "Gegner" settings (CH_CUSTOM_ID)."""
+    return champ_fold(cls * 20 + champ + (CH_CUSTOM_ID if custom else 0))
+
+
+CH_USED = {champ_index(c, m) for c in range(CH_CLASSES) for m in (2, 3)}
+CH_CUSTOM_USED = {champ_index(c, m, True) for c in range(CH_CLASSES) for m in (2, 3)}
+assert len(CH_USED) == len(CH_CUSTOM_USED) == 12 and not CH_USED & CH_CUSTOM_USED
+assert all(0 <= i < 60 for i in CH_USED | CH_CUSTOM_USED)
+# in the browser (champ_offset_edx): class CH_CUSTOM0 + c, id m -> the index of (c, m, custom)
+CH_BROWSER_SUB = CH_CUSTOM0 * 20 - CH_CUSTOM_ID
+assert all(champ_fold((CH_CUSTOM0 + c) * 20 + m - CH_BROWSER_SUB) == champ_index(c, m, True)
+           for c in range(CH_CLASSES) for m in (2, 3))
 assert len(HS_BASES) == len(HS_PRESETS) and HS_PRESETS == list(range(HS_PRESETS[0], HS_PRESETS[0] + len(HS_PRESETS)))
 assert HS_PRESETS[0] == 5           # browser class c = preset c - 1
 HS_USED = ({c * 64 + t for c in range(3) for t in range(8)} | {0x160 - (c << 6) + t for c in (3, 4, 5) for t in range(8)}

@@ -16,7 +16,7 @@ Steps (pictures in <out dir>):
 2. The highscore browser: with the tuning class locked, left / right show 50 cc .. 250 cc only;
    unlocked, all of HS_ORDER with the names "Tuning: <preset>" and the record of step 1 in
    "Tuning: Rakete"; "Tuning: andere Werte" shows the class's own list also while the values equal
-   a preset. The championship lists: five classes locked, six unlocked. A class the row
+   a preset. The championship lists: five classes locked, twelve unlocked (#41: the lists of own Gegner settings). A class the row
    may not show (the tuning class after the switch went off) becomes 50 cc.
 3. The page of achievements: the tuning class's achievements are "?" with the hint while it is
    locked, their names once it is unlocked, or with "Alles freigeschaltet", or once earned.
@@ -282,11 +282,12 @@ def step2(g, out):
         check("... left %d times" % n, seen == want and shown == [name_of(c, None) for c in want],
               repr((seen, shown)))
         open_browser(g, 0x19, 0)
-        m = 6 if level == 5 else 5
+        ch = list(P.CH_ORDER) if level == 5 else list(P.CH_ORDER[:P.CH_ORDER_LOCKED])   # with the lists of own Gegner settings (#41)
+        m = len(ch)
         seen, shown = step_class(g, 0x19, "right", m)
-        check("championship lists: right %d times" % m, seen == list(range(1, m)) + [0], repr((seen, shown)))
+        check("championship lists: right %d times" % m, seen == ch[1:] + ch[:1], repr((seen, shown)))
         seen, shown = step_class(g, 0x19, "left", m)
-        check("... left %d times" % m, seen == list(range(m - 1, -1, -1)), repr((seen, shown)))
+        check("... left %d times" % m, seen == ch[::-1], repr((seen, shown)))
     # Rakete's list with the record of step 1 (track Winter)
     rakete = [n for n, _ in P.TUNE_PRESETS].index("Rakete")
     g.write(g.gp + UNLOCKED, struct.pack("<i", 5))
@@ -311,6 +312,13 @@ def step2(g, out):
     open_browser(g, 0x19, P.HS_OTHER)
     check("... the championship lists: class %d becomes 5 (Tuning)" % P.HS_OTHER, g.u32(g.menu + 0x1AC) == 5,
           repr(items(g)[:3]))
+    # a championship list of own Gegner settings (#41 point 3) in the time trial lists: its class
+    open_browser(g, 0x17, P.CH_CUSTOM0 + 3)
+    check("time trial lists: class %d (200 cc: eigene Gegner) becomes 3" % (P.CH_CUSTOM0 + 3),
+          g.u32(g.menu + 0x1AC) == 3 and browser_row(g) == "200 cc", repr(items(g)[:3]))
+    open_browser(g, 0x17, P.CH_CUSTOM0 + 5)
+    check("... class %d (Tuning: eigene Gegner) becomes HS_OTHER" % (P.CH_CUSTOM0 + 5),
+          g.u32(g.menu + 0x1AC) == P.HS_OTHER, repr(items(g)[:3]))
     # locked again: the hidden class becomes 50 cc when the page is built
     g.write(g.gp + UNLOCKED, struct.pack("<i", 4))
     open_browser(g, 0x17, rakete + 1)

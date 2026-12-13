@@ -4,7 +4,8 @@ import unittest
 
 import helpers  # noqa: F401  (puts tools/ on the path)
 from mhk2patch import model
-from mhk2patch.consts import (CHAR_SMART_VALUES, CHAR_TEMPO_VALUES, CHARS, CHARS_BASE, CHARS_END, CHARS_MARK,
+from mhk2patch.consts import (CH_CUSTOM0, CH_ORDER, CHAR_PRESETS, HS_OTHER, KARTS_RANDOM, PERCHAR_OFF, PERCHAR_OWN,
+                              PERCHAR_PRESET0, champ_index, CHAR_SMART_VALUES, CHAR_TEMPO_VALUES, CHARS, CHARS_BASE, CHARS_END, CHARS_MARK,
                               KARTS_MAX, OPP_STANDARD, PERCHAR_VALUE, ROW_CHAR_SMART, ROW_CHAR_TEMPO, ROW_LAST,
                               ROW_PERCHAR, ROW_STARTPOS, STARTPOS_VALUE, TUNE_MARK, TUNE_VALUES, row_offset)
 
@@ -276,3 +277,46 @@ class PercharPresets(unittest.TestCase):
         self.assertEqual(de[TXT_PERCHAR_ROW + 1], "Pro Figur: Eigene")
         self.assertEqual(de[TXT_PERCHAR_PRESET], "Pro Figur: Gleich schnell")
         self.assertEqual(de[TXT_OPP_VALUES_PRESET] % "12", "Gleich schnell, Computer-Karts 12")
+
+
+class ChampCustom(unittest.TestCase):
+    """Championship lists of own "Gegner" settings (#41 point 3): model.opp_custom and the table
+    entries they use (champ_index)."""
+    STD = [OPP_STANDARD] * CHARS
+    ON = [1] * CHARS
+
+    def test_stock(self):
+        self.assertFalse(model.opp_custom())
+        self.assertFalse(model.opp_custom(7, OPP_STANDARD, PERCHAR_OFF, [150] * CHARS, [0] * CHARS))  # "Pro Figur" off
+
+    def test_karts_and_tempo(self):
+        self.assertTrue(model.opp_custom(karts=8))
+        self.assertTrue(model.opp_custom(karts=6))
+        self.assertTrue(model.opp_custom(karts=KARTS_RANDOM))
+        self.assertTrue(model.opp_custom(tempo=0))
+        self.assertTrue(model.opp_custom(tempo=100))
+
+    def test_perchar(self):
+        self.assertFalse(model.opp_custom(perchar=PERCHAR_OWN, char_tempo=self.STD, char_on=self.ON))
+        self.assertFalse(model.opp_custom(perchar=PERCHAR_OWN))
+        tempo = list(self.STD)
+        tempo[4] = 100
+        self.assertTrue(model.opp_custom(perchar=PERCHAR_OWN, char_tempo=tempo, char_on=self.ON))
+        off = list(self.ON)
+        off[2] = 0
+        self.assertTrue(model.opp_custom(perchar=PERCHAR_OWN, char_tempo=self.STD, char_on=off))
+        for k, (_, tempos, _) in enumerate(CHAR_PRESETS):    # every preset has a "Tempo" of its own
+            self.assertTrue(model.opp_custom(perchar=PERCHAR_PRESET0 + k, char_tempo=list(tempos), char_on=self.ON))
+
+    def test_entries(self):
+        stock = {champ_index(c, m) for c in range(6) for m in (2, 3)}
+        custom = {champ_index(c, m, True) for c in range(6) for m in (2, 3)}
+        self.assertEqual(sorted(stock), [2, 3, 12, 13, 22, 23, 32, 33, 42, 43, 52, 53])
+        self.assertEqual(sorted(custom), [4, 5, 14, 15, 24, 25, 34, 35, 44, 45, 54, 55])
+        self.assertEqual(champ_index(4, 2, True), 34)       # 250 cc, Meisterschaft 1
+        self.assertEqual(champ_index(5, 3, True), 15)       # the tuning class, Meisterschaft 2
+
+    def test_browser_order(self):
+        self.assertEqual(CH_ORDER[:6], (0, 1, 2, 3, 4, 5))
+        self.assertEqual(CH_ORDER[6:], tuple(range(CH_CUSTOM0, CH_CUSTOM0 + 6)))
+        self.assertGreater(CH_CUSTOM0, HS_OTHER)

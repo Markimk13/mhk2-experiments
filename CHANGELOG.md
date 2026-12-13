@@ -50,6 +50,13 @@ versions stay.
   and the row becomes *Eigene*. Choosing a preset keeps your own values: back on *Eigene* they
   return. The line under the button *Gegner* shows the preset, such as *Gleich schnell,
   Computer-Karts 12*. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+- **Highscores:** a championship with your own *Gegner* settings gets its own highscore lists,
+  one per class and championship, such as *250 cc: eigene Gegner* in the highscore browser
+  (after the six classes). Own settings are any number of computer karts other than 6, a
+  *Tempo* other than *Standard*, and with *Pro Figur* on a character with its own *Tempo* or
+  switched off. *Startplatz* and *Verbesserte Gegner* still count as the game's race, so those
+  results go into the usual lists, as do all records you already have.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 
 ### Changed
 

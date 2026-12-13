@@ -40,6 +40,10 @@ TXT_CHAR_ON_INFO = 856
 # ("Gleich schnell, Computer-Karts 12"), one each per preset
 TXT_PERCHAR_PRESET = 857
 TXT_OPP_VALUES_PRESET = TXT_PERCHAR_PRESET + len(CHAR_PRESETS)
+# The highscore browser's titles of the championship lists of own "Gegner" settings (#41 point 3):
+# class c (0..5) of CH_CUSTOM0 + c, "250 cc: eigene Gegner"
+TXT_CH_CUSTOM0 = TXT_OPP_VALUES_PRESET + len(CHAR_PRESETS)
+assert TXT_CH_CUSTOM0 == 865
 TXT_CHARS_HEADS = (TXT_CHARS_HEAD_ON, TXT_CHARS_HEAD, TXT_CHARS_HEAD + 1)   # the headings of CHARS_COLS
 assert len(TXT_CHARS_HEADS) == len(CHARS_COLS)
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,

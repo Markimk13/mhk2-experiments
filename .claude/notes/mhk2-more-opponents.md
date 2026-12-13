@@ -1,6 +1,6 @@
 ---
 name: mhk2-more-opponents
-description: "Issue #16, more than six computer karts: where the game fixes the field at 7 karts (arrays of 7 in the game parameters and GameMK2), what is already dynamic (the car list, the ranking), the row "Karts" of "Gegner" (7..50, 1.14; the game's physics holds 50 karts; FPS 200 at 25 karts, 179 at 49), the hooks, the championship of all karts (grid, points tables, result pages with paging, trophy place), the achievements' arrays, and how duplicated karts could look different (the game's own per-kart texture swap, extra textures in an added archive, hats as extra geometry), the column "An" of "Figuren" (characters on / off, km_char, #41), the presets of "Pro Figur" (Eigene, Gleich schnell, Rivale, Umgekehrt, Profis; CHARS_OWN_VALUES, chars_preset)"
+description: "Issue #16, more than six computer karts: where the game fixes the field at 7 karts (arrays of 7 in the game parameters and GameMK2), what is already dynamic (the car list, the ranking), the row "Karts" of "Gegner" (7..50, 1.14; the game's physics holds 50 karts; FPS 200 at 25 karts, 179 at 49), the hooks, the championship of all karts (grid, points tables, result pages with paging, trophy place), the achievements' arrays, and how duplicated karts could look different (the game's own per-kart texture swap, extra textures in an added archive, hats as extra geometry), the column "An" of "Figuren" (characters on / off, km_char, #41), the presets of "Pro Figur" (Eigene, Gleich schnell, Rivale, Umgekehrt, Profis; CHARS_OWN_VALUES, chars_preset), the championship highscore lists of own Gegner settings (ch_custom, #41)"
 ---
 
 Traced on 2026-12-06 from the disassembly (`dis.py`); test builds with up to 25 karts raced the
@@ -444,3 +444,11 @@ characters; *An* (and the later *Größe*) stay the player's.
   with the own values kept, the button *Figuren* on every preset, the line, *Rivale* on *Figuren*,
   an edit -> Eigene, *An* keeps the preset, an old save with "An" -> Eigene); `chars_page_look.py`
   also shoots *Gegner* with a preset and the championship page's line.
+
+**Championship highscores of own settings** (#41 point 3, 1.14): a championship whose *Gegner*
+settings differ from the stock race (more or fewer karts, Zufall, *Tempo*, per-character *Tempo*
+or a character off with *Pro Figur*) puts its result into a list of its own per class and
+championship; *Startplatz* and *Verbessert* count as stock. One check, `ch_custom`
+(payload/highscores.py) with the mirror `model.opp_custom`; point 4 (size per character and *Du*)
+adds one condition to each (size != 100 % -> custom). Storage, browser rows and tests:
+[[mhk2-engine-classes]], bullet "Championship lists of own *Gegner* settings".

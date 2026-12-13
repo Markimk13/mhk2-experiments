@@ -25,7 +25,7 @@ def hs_thunk(a, name, reg, tail_hex, tail_text):    # in place of "shl reg,6" + 
 def hsb_args(a, step, champ):             # ebp = tune_T; the arguments of hsb_step
     a.raw("BA " + _le(step & 0xFFFFFFFF), "mov         edx,%s" % _imm(step & 0xFFFFFFFF))
     t_lea(a, "edi", "ch_order" if champ else "hs_order")
-    n, locked = (len(CH_ORDER), len(CH_ORDER) - 1) if champ else (len(HS_ORDER), HS_ORDER_LOCKED)
+    n, locked = (len(CH_ORDER), CH_ORDER_LOCKED) if champ else (len(HS_ORDER), HS_ORDER_LOCKED)
     a.raw("B9 " + _le(n), "mov         ecx,%s" % _imm(n))
     a.raw("BB " + _le(locked), "mov         ebx,%s" % _imm(locked))
 
@@ -475,6 +475,10 @@ def emit_browser(a):
     # the class's name. esi = menu. Time trial: eax = the id (classes 6.. the presets' lists);
     # championships: ecx = the id. Keep every other register.
     a.label("hsb_tt_title")
+    a.raw("83 BE AC 01 00 00 %02X" % CH_CUSTOM0, "cmp         dword ptr [esi+000001ACh],%s" % _imm(CH_CUSTOM0))
+    a.jcc_short("jb", "hsb_tt_title_stock")
+    a.raw("83 AE AC 01 00 00 %02X" % CH_CUSTOM0, "sub         dword ptr [esi+000001ACh],%s" % _imm(CH_CUSTOM0))   # a championship list of own settings: its class
+    a.label("hsb_tt_title_stock")
     a.raw("83 BE AC 01 00 00 05", "cmp         dword ptr [esi+000001ACh],5")
     a.jcc_short("jne", "hsb_tt_title_class")
     a.raw("C7 86 AC 01 00 00 " + _le(HS_OTHER), "mov         dword ptr [esi+000001ACh],%s" % _imm(HS_OTHER))   # from the championship lists
@@ -513,7 +517,12 @@ def emit_browser(a):
     a.raw("61", "popad")
     a.raw("5D", "pop         ebp")
     a.raw("8B 8E AC 01 00 00", "mov         ecx,dword ptr [esi+000001ACh]")
+    a.raw("83 F9 %02X" % CH_CUSTOM0, "cmp         ecx,%s" % _imm(CH_CUSTOM0))
+    a.jcc_short("jae", "hsb_ch_title_custom")
     a.raw("81 C1 4C 01 00 00", "add         ecx,14Ch")
+    a.raw("C3", "ret")
+    a.label("hsb_ch_title_custom")                # the lists of own "Gegner" settings
+    a.raw("81 C1 " + _le(TXT_CH_CUSTOM0 - CH_CUSTOM0), "add         ecx,%s" % _imm(TXT_CH_CUSTOM0 - CH_CUSTOM0))
     a.raw("C3", "ret")
 
 
@@ -571,18 +580,88 @@ def emit_champ_tables(a):
     FOLD_ECX = ("83 F9 3C", "83 E9 0A", "83 F9 46", "83 E9 28", "83 F9 32", "ecx")
     FOLD_EDX = ("83 FA 3C", "83 EA 0A", "83 FA 46", "83 EA 28", "83 FA 32", "edx")
 
+    # The race's result (0x412D0F, the check "a new highscore?" fn 0x412CF0: eax = class, ecx =
+    # championship id; eax is free) and its insert (0x412D9B, fn 0x412D60: ecx = class * 20 + id):
+    # with own "Gegner" settings (ch_custom) the id + CH_CUSTOM_ID, the class's list of own settings.
     a.label("champ_index_ecx")
     a.raw("8D 04 80", "lea         eax,[eax+eax*4]")
     a.raw("8D 0C 81", "lea         ecx,[ecx+eax*4]")
+    a.call("ch_custom_add")
     champ_fold(a, "champ_index_ecx", *FOLD_ECX)
     a.raw("C3", "ret")
 
     a.label("champ_offset_ecx")
+    a.call("ch_custom_add")
     champ_fold(a, "champ_offset_ecx", *FOLD_ECX)
     a.raw("69 C9 8C 00 00 00", "imul        ecx,ecx,8Ch")
     a.raw("C3", "ret")
 
+    # The browser's rows (0x420DDA, fn 0x420D90: edx = class * 20 + id): classes CH_CUSTOM0.. are
+    # the lists of own settings of class - CH_CUSTOM0.
     a.label("champ_offset_edx")
+    a.raw("81 FA " + _le(CH_CUSTOM0 * 20), "cmp         edx,%s" % _imm(CH_CUSTOM0 * 20))
+    a.jcc_short("jb", "champ_offset_edx_fold")
+    a.raw("81 EA " + _le(CH_BROWSER_SUB), "sub         edx,%s" % _imm(CH_BROWSER_SUB))
+    a.label("champ_offset_edx_fold")
     champ_fold(a, "champ_offset_edx", *FOLD_EDX)
     a.raw("69 D2 8C 00 00 00", "imul        edx,edx,8Ch")
+    a.raw("C3", "ret")
+
+    # ecx = a championship's table index (class * 20 + id) of this race -> + CH_CUSTOM_ID when the
+    # race has own "Gegner" settings (ch_custom). Keeps every other register.
+    a.label("ch_custom_add")
+    a.raw("50", "push        eax")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    t_mov(a, "eax", GP_POINTER)
+    a.call("ch_custom")
+    a.jcc_short("je", "ch_custom_add_done")
+    a.raw("83 C1 %02X" % CH_CUSTOM_ID, "add         ecx,%s" % _imm(CH_CUSTOM_ID))
+    a.label("ch_custom_add_done")
+    a.raw("5D", "pop         ebp")
+    a.raw("58", "pop         eax")
+    a.raw("C3", "ret")
+
+    # Do the "Gegner" settings differ from the stock race (issue #41 point 3; model.opp_custom)?
+    # eax = GameParameters. Returns "not equal" if they do; keeps every register. Custom: the
+    # karts (kart_setting) other than 7 ("Zufall" too), "Tempo" other than "Standard" (a save
+    # without STD_MARK has "Standard"), and with "Pro Figur" on (opp_perchar) a character's
+    # "Tempo" other than "Standard" or a character switched off (a save without CHARS_ON_MARK has
+    # every one on). "Startplatz" and "Verbessert" count as stock. A further setting (#41 point 4,
+    # the size per character) adds its condition here, as a jump to ch_custom_yes.
+    a.label("ch_custom")
+    a.raw("51", "push        ecx")
+    a.call("kart_setting")
+    a.raw("83 F9 %02X" % KARTS_STOCK, "cmp         ecx,%s" % _imm(KARTS_STOCK))
+    a.jcc_short("jne", "ch_custom_yes")
+    a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
+    a.jcc_short("jne", "ch_custom_perchar")
+    a.raw("83 B8 %s %02X" % (_le(OPP_VALUE), OPP_STANDARD & 0xFF),
+          "cmp         dword ptr [eax+%08Xh],%s" % (OPP_VALUE, _imm(OPP_STANDARD)))
+    a.jcc_short("jne", "ch_custom_yes")
+    a.label("ch_custom_perchar")
+    a.call("opp_perchar")
+    a.jcc_short("jne", "ch_custom_no")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("ch_custom_char")
+    a.raw("83 BC 88 %s %02X" % (_le(CHAR_TEMPO_VALUES), OPP_STANDARD & 0xFF),
+          "cmp         dword ptr [eax+ecx*4+%08Xh],%s" % (CHAR_TEMPO_VALUES, _imm(OPP_STANDARD)))
+    a.jcc_short("jne", "ch_custom_yes")
+    a.raw("81 B8 %s %s" % (_le(CHARS_ON_MARK), _le(CHARS_ON_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (CHARS_ON_MARK, _imm(CHARS_ON_MAGIC)))
+    a.jcc_short("jne", "ch_custom_next")
+    a.raw("83 BC 88 %s 00" % _le(CHAR_ON_VALUES), "cmp         dword ptr [eax+ecx*4+%08Xh],0" % CHAR_ON_VALUES)
+    a.jcc_short("je", "ch_custom_yes")
+    a.label("ch_custom_next")
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 %02X" % CHARS, "cmp         ecx,%s" % _imm(CHARS))
+    a.jcc_short("jb", "ch_custom_char")
+    a.label("ch_custom_no")
+    a.raw("33 C9", "xor         ecx,ecx")                # "equal": stock
+    a.jmp_short("ch_custom_done")
+    a.label("ch_custom_yes")
+    a.raw("83 C9 01", "or          ecx,1")               # "not equal": custom
+    a.label("ch_custom_done")
+    a.raw("59", "pop         ecx")
     a.raw("C3", "ret")

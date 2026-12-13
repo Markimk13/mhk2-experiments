@@ -304,6 +304,23 @@ def opp_chars_summary(char_tempo, char_smart, human_chars, class_tempo, opp=None
     return (min(tempos), max(tempos)), smart
 
 
+def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None, char_on=None):
+    """Do the "Gegner" settings of a championship differ from the stock race (ch_custom, issue #41
+    point 3)? Then its result goes into the class's list of own settings (champ_index, custom).
+    `karts` the row "Karts" (KARTS_RANDOM: "Zufall"), `tempo` the row "Tempo", `perchar` the row
+    "Pro Figur", `char_tempo` / `char_on` the columns "Tempo" and "An" of "Figuren" (None: all
+    "Standard" / all on). "Startplatz" and "Verbessert" (the row and the column) count as stock.
+    With "Pro Figur" on, only a character's "Tempo" other than "Standard" or a character switched
+    off makes it custom: "Eigene" (or a preset) with every "Tempo" on "Standard" and every
+    character on races as the stock game."""
+    if karts != KARTS_STOCK or tempo != OPP_STANDARD:
+        return True
+    if perchar == PERCHAR_OFF:
+        return False
+    return (any(t != OPP_STANDARD for t in (char_tempo or ()))
+            or any(not on for on in (char_on if char_on is not None else ())))
+
+
 def tempo_step(value, d):
     """One press of left (d = -1) or right (+1) on a "Tempo" row (tempo_add): the next value of
     TEMPO_STEPS below or above `value`, or the first / last one when there is none."""

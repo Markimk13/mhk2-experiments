@@ -634,8 +634,91 @@ def scenario_champ():
         for c in (0, 1, 2, 3, 4):
             check("championship records of class %d untouched" % c, champ_raw(g, c) == before[c])
         g.page(0)
+        champ_custom_cases(g)
     finally:
         g.kill()
+
+
+def entry_at(g, index):
+    """Championship table entry `index` (0..59): points, times, names."""
+    e = g.read(g.gp + CHAMP_TABLE + index * CHAMP_SIZE, CHAMP_SIZE)
+    return (list(struct.unpack_from("<5i", e, 0x14)), [round(x, 2) for x in struct.unpack_from("<5f", e, 0)],
+            [e[0x28 + 16 * i:0x38 + 16 * i].split(b"\0")[0].decode("cp1252") for i in range(5)])
+
+
+def set_gegner(g, karts=7, tempo=OPP_STD, new=0, startpos=0, perchar=0, char_tempo=None, char_on=None):
+    """Write the settings of "Gegner" and "Figuren" with every marker (#41 point 3)."""
+    for off, value in ((P.KARTS_VALUE, karts), (P.KARTS_MARK, P.KARTS_MAGIC), (P.OPP_VALUE, tempo),
+                       (P.STD_MARK, P.STD_MAGIC), (P.NEW_VALUE, new), (P.NEW_MARK, P.NEW_MAGIC),
+                       (P.STARTPOS_VALUE, startpos), (P.STARTPOS_MARK, P.STARTPOS_MAGIC),
+                       (P.PERCHAR_VALUE, perchar), (P.CHARS_MARK, P.CHARS_MAGIC), (P.CHARS_ON_MARK, P.CHARS_ON_MAGIC)):
+        set_i32(g, off, value)
+    for c in range(P.CHARS):
+        set_i32(g, P.CHAR_TEMPO_VALUES + 4 * c, (char_tempo or [OPP_STD] * P.CHARS)[c])
+        set_i32(g, P.CHAR_ON_VALUES + 4 * c, (char_on or [1] * P.CHARS)[c])
+
+
+def champ_custom_cases(g):
+    note("-- championship lists of own Gegner settings (#41 point 3)")
+    std = [OPP_STD] * P.CHARS
+    tempo1 = list(std)
+    tempo1[4] = 100
+    off1 = [1] * P.CHARS
+    off1[2] = 0
+    cases = (
+        # class, championship, settings, custom?, name, points
+        (4, 2, dict(karts=13), True, "Viele13", 61),
+        (4, 2, dict(new=6, startpos=1), False, "Verbess", 38),
+        (2, 3, dict(tempo=100), True, "Tempo100", 39),
+        (2, 3, dict(karts=P.KARTS_RANDOM), True, "Zufall", 44),
+        (5, 2, dict(perchar=P.PERCHAR_OWN, char_tempo=std), False, "EigenStd", 36),
+        (5, 2, dict(perchar=P.PERCHAR_OWN, char_tempo=tempo1), True, "EigenT", 47),
+        (0, 2, dict(perchar=P.PERCHAR_OWN, char_on=off1), True, "OhneFig", 45),
+        (0, 2, dict(perchar=P.PERCHAR_OFF, char_tempo=tempo1, char_on=off1), False, "FigAus", 35),
+        (3, 3, dict(perchar=P.PERCHAR_PRESET0 + 2, char_tempo=list(P.CHAR_PRESETS[2][1])), True, "Umgek", 50),
+    )
+    for k, (cls, champ, settings, custom, name, points) in enumerate(cases):
+        want = P.champ_index(cls, champ, custom)
+        other = P.champ_index(cls, champ, not custom)
+        check("model.opp_custom of case %s" % name,
+              P.opp_custom(settings.get("karts", 7), settings.get("tempo", OPP_STD), settings.get("perchar", 0),
+                           settings.get("char_tempo"), settings.get("char_on")), custom)
+        before = {i: entry_at(g, i) for i in range(60) if i != want}
+        trophy_page(g, cls, champ, 5, 0x3F)
+        set_gegner(g, **settings)
+        t = 400.0 + k
+        g.write(g.gp + 0x1C4, struct.pack("<f", t))
+        set_i32(g, 0x1E0, points)
+        st = menu_select(g, 0)
+        check("%s: 'Weiter' -> name entry" % name, st, 0x13)
+        set_menu_name(g, name)
+        menu_select(g, 0, tries=1)
+        p, ts, ns = entry_at(g, want)
+        note("   %s: class %d, championship %d, %s list (entry %d): %r %r" % (name, cls, champ, "custom" if custom else "stock", want, p, ns))
+        check("%s goes to the %s list (entry %d) once" % (name, "custom" if custom else "stock", want),
+              (p.count(points), ts.count(t), ns.count(name)), (1, 1, 1))
+        check("%s: every other entry untouched (also %d)" % (name, other),
+              [i for i in before if entry_at(g, i) != before[i]], [])
+        g.page(0)
+        time.sleep(0.3)
+    set_gegner(g)
+
+    note("-- the browser shows the custom list of 250 cc")
+    g.page(0x19)
+    time.sleep(0.5)
+    g.write(g.menu + 0x1AC, struct.pack("<i", P.CH_CUSTOM0 + 4))
+    g.write(g.menu + 0x1A8, struct.pack("<i", 0))        # Meisterschaft 1
+    g.page(0)
+    time.sleep(0.3)
+    g.page(0x19)
+    time.sleep(0.8)
+    rows = [plain(t) for _, t in g.menu_items()]
+    note("   items: %r" % (rows,))
+    check("custom list of 250 cc: title and the result with 13 karts",
+          (any("250 cc: eigene Gegner" in t for t in rows), any("Viele13" in t for t in rows),
+           any("Verbess" in t for t in rows)), (True, True, False))
+    g.shot(os.path.join(SHOTS, "c5_champ_browser_250cc_custom.png"))
+    g.page(0)
 
 
 def scenario_oldsave():
@@ -917,6 +1000,8 @@ def scenario_browser():
     note("   time trial lists of its presets and the hidden class: hs_presets_test.py)")
     restore()
     names = ["50 cc", "100 cc", "150 cc", "200 cc", "250 cc", "Tuning"]
+    names = {**dict(enumerate(names)), **{P.CH_CUSTOM0 + c: n + ": eigene Gegner" for c, n in enumerate(names)}}
+    order = list(P.CH_ORDER)            # 0..5, then the lists of own Gegner settings (#41 point 3)
     g = G.Game(NEW_EXE)
     try:
         set_i32(g, UNLOCKED, 5)
@@ -928,16 +1013,16 @@ def scenario_browser():
             time.sleep(0.3)
             g.page(state)
             time.sleep(0.6)
-            for key, want in (("right", [1, 2, 3, 4, 5, 0]), ("left", [5, 4, 3, 2, 1, 0])):
+            for key, want in (("right", order[1:] + order[:1]), ("left", order[::-1])):
                 seen, shown = [], []
-                for _ in range(6):
+                for _ in range(len(order)):
                     g.write(g.menu + 0x148, struct.pack("<i", 1))            # the class row
                     g.write(O.MENU_INJ + 4 * O.KEYS[key], struct.pack("<f", 1.0))
                     time.sleep(0.7)
                     seen.append(struct.unpack("<i", g.read(g.menu + 0x1AC, 4))[0])
                     shown.append(plain(g.menu_items()[1][1]))
-                check("%s, six times %s: class" % (what, key), seen, want)
-                check("%s, six times %s: class name shown" % (what, key), shown, [names[c] for c in want])
+                check("%s, %d times %s: class" % (what, len(order), key), seen, want)
+                check("%s, %d times %s: class name shown" % (what, len(order), key), shown, [names[c] for c in want])
             g.page(0)
             time.sleep(0.3)
     finally:
