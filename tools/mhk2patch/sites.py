@@ -279,6 +279,21 @@ def kart_size_sites(L, P, rel):
                                  (KCAM_LENGTH_SITE, VEC_LENGTH, "cam_length", "the longest distance")):
         P.append((va, rel(0xE8, va, old), rel(0xE8, va, L[label]),
                   "driver camera: %s times the size of the followed kart (%s)" % (what, label)))
+    for va, label, what in KITEM_LEN_SITES:
+        P.append((va, rel(0xE8, va, VEC_LENGTH), rel(0xE8, va, L[label]),
+                  "%s, times the size of the kart (%s)" % (what, label)))
+    for va, what in KITEM_ADD_SITES:
+        P.append((va, rel(0xE8, va, VEC_ADD), rel(0xE8, va, L["kart_add"]),
+                  "%s on a kart: its offset times the kart's size (kart_add)" % what))
+    P.append((KITEM_SCALE_SITE, rel(0xE8, KITEM_SCALE_SITE, VEC_COPY), rel(0xE8, KITEM_SCALE_SITE, L["kart_copy"]),
+              "the shield's scale times the kart's size (kart_copy)"))
+    P.append((KITEM_LIGHT_SITE, bytes.fromhex(KITEM_LIGHT_BYTES),
+              rel(0xE8, KITEM_LIGHT_SITE, L["kart_light"]) + b"\x90",
+              "the siren's light of a car: its scale times the kart's size (kart_light)"))
+    P.append((KSHADOW_SITE, bytes.fromhex(KSHADOW_BYTES), rel(0xE8, KSHADOW_SITE, L["kart_shadow"]) + b"\x90",
+              "car update: the radius of the kart's shadow times its size (kart_shadow)"))
+    P.append((KOBST_SITE, bytes.fromhex(KOBST_BYTES), rel(0xE8, KOBST_SITE, L["kart_obst"]) + b"\x90" * 3,
+              "computer karts' planner: the box round another kart times its size (kart_obst)"))
 
 
 def more_karts_sites(L, P, rel):

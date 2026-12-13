@@ -493,6 +493,37 @@ class KartSize(unittest.TestCase):
         self.assertEqual((off, focus), ((0.0, 1.0, -7.0), (0.0, 1.2, 0.0)))
         self.assertAlmostEqual(far, 2 * math.hypot(0.5, 3.5))
         self.assertEqual(model.kart_camera(100, (0.0, 0.5, -3.5), (0.0, 0.6, 0.0))[:2], ((0.0, 0.5, -3.5), (0.0, 0.6, 0.0)))
+        off, focus, far = model.kart_camera(50, (0.0, 0.5, -3.5), (0.0, 0.6, 0.0))   # smaller: root of s
+        self.assertEqual(off, (0.0, 0.5 * 0.71, -3.5 * 0.71))
+        self.assertAlmostEqual(far, 0.71 * math.hypot(0.5, 3.5), places=5)
+        self.assertAlmostEqual(model.kart_camera(70, (0.0, 0.0, -1.0), (0.0, 0.0, 0.0))[2], 0.84)
+
+    def test_kart_reach_obst(self):
+        self.assertEqual(model.kart_reach(100, 1.6), 1.6)
+        self.assertEqual(model.kart_reach(50, 1.0), 0.5)
+        self.assertEqual(model.kart_reach(200, 2.0), 4.0)
+        self.assertEqual(model.kart_obst(100, 0.5, 0.01, 0.35, 0.3), (0.5, 0.01, 0.35, 0.3))
+        start, length, left, width = model.kart_obst(200, 0.5, 0.01, 0.35, 0.3)
+        self.assertAlmostEqual(start + length / 2, 0.5 + 0.01 / 2)        # the same middle
+        self.assertAlmostEqual(left + width / 2, 0.35 + 0.3 / 2)
+        self.assertAlmostEqual(length, 0.02)
+        self.assertAlmostEqual(width, 0.6)
+        start, length, left, width = model.kart_obst(50, 0.5, 0.01, 0.35, 0.3)
+        self.assertAlmostEqual(left + width / 2, 0.5)
+        self.assertAlmostEqual(width, 0.15)
+
+    def test_kart_steer(self):
+        self.assertEqual(model.kart_steer(100, 40.0, (170.0, 600.0)), (40.0, (170.0, 600.0)))
+        for size in (50, 70, 150, 200):
+            angle, (speed, rest) = model.kart_steer(size, 40.0, (170.0, 600.0))
+            s = size / 100
+            # the curvature at full lock, tan(angle) / wheelbase, as at 100 %
+            self.assertAlmostEqual(math.tan(math.radians(angle)) / s, math.tan(math.radians(40.0)), places=5)
+            self.assertAlmostEqual(speed / angle, 170.0 / 40.0, places=3)       # as long to the lock
+            self.assertAlmostEqual(rest / angle, 600.0 / 40.0, places=3)
+        self.assertAlmostEqual(model.kart_steer(50, 40.0, (170.0, 600.0))[0], 22.76, places=2)
+        self.assertAlmostEqual(model.kart_steer(200, 40.0, (170.0, 600.0))[0], 59.21, places=2)
+        self.assertEqual(model.kart_steer(50, 0.0, (170.0,)), (0.0, (170.0,)))
 
     def test_custom(self):
         std = [100] * (CHARS + 1)

@@ -57,11 +57,15 @@ versions stay.
   column *Tempo* shows *Auto*. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Computer karts:** the page *Figuren* has a new column *Größe* (50 to 200 %) and a row *Du*
   for your own kart. A kart of another size is bigger or smaller in everything: its look, its
-  wheels and springs, the box with which it hits walls and other karts, and its weight. It sits
-  on the road at every size and is as quick as a kart of normal size; a big kart is heavier and
-  pushes small ones aside. The camera behind your kart moves back and up with its size, so your
-  kart fills as much of the picture as at 100 %. The size counts in championships with *Pro
-  Figur* on, and a size other than 100 % gives the championship its own highscore lists.
+  wheels and springs, the box with which it hits walls and other karts, its weight, its shadow,
+  and the shield and siren light on it. It sits on the road at every size and is as quick as a
+  kart of normal size; a big kart is heavier and pushes small ones aside. Every size steers like
+  a kart of normal size. Items hit a big kart from farther away and a small one only from
+  closer, and item boxes are taken at a distance that fits the kart; computer karts steer round
+  a big kart from farther away. The camera behind a bigger kart moves back and up with its size,
+  so your kart fills as much of the picture as at 100 %; behind a smaller kart it comes down
+  less, so you still see the road ahead. The size counts in championships with *Pro Figur* on,
+  and a size other than 100 % gives the championship its own highscore lists.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#19](https://github.com/Markimk13/mhk2-experiments/issues/19))
   → [Opponents](docs/opponents.md#per-character)
 - **Highscores:** a championship with your own *Gegner* settings gets its own highscore lists,

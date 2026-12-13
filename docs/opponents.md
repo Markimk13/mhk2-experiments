@@ -199,9 +199,16 @@ springs, the box with which it hits walls and other karts, and its weight. A kar
 twice as long, wide and high, stands on wheels twice as big and weighs twice as much. Its engine
 is twice as strong too, so it accelerates and reaches the same top speed as a kart of normal
 size. In a crash it pushes lighter karts aside. A kart at 50 % is half as
-big and half as heavy. The camera behind your kart moves back and up with its size, so your kart
-fills as much of the picture as at 100 %; the world around it looks smaller or bigger instead.
-Items hit a kart at the same distance as before. The sizes count only in championships, while
+big and half as heavy. Every size steers like a kart of normal size: a small kart turns in as
+quickly and drives the same curve at full lock, a big one gets more lock to make up for its
+length. The camera behind a bigger kart moves back and up with its size, so your kart fills as
+much of the picture as at 100 %. Behind a smaller kart, the camera comes down and closer less
+than the kart shrinks, so you still see the road ahead: at 50 %, it is at 71 % of its height
+and distance.
+Items hit a kart at a distance that grows with its size: twice as far at 200 %, half as far at
+50 %. The same goes for the item boxes a kart takes. The shield and the siren's light on a kart
+and its shadow have its size too. Computer karts steer round a big kart from farther away. The
+sizes count only in championships, while
 *Per character* is on. In time trials and challenges, every kart has its normal size.
 
 ### Highscores
@@ -246,10 +253,8 @@ opponents* (*250 cc, eigene Gegner*).
 - **Not tested:** improved karts in 100 cc and 200 cc, and in the tuning class with values other
   than those of 250 cc.
 - **Old saves:** a save from patch 1.9 or older starts with *default* and 0.
-- **Shadow.** The shadow under a kart keeps its normal size, also at 50 % or 200 %.
-- **Many big karts.** Karts at 200 % get in each other's way in narrow parts. In 250 cc, a race
-  of 7 karts all at 200 % covered 6 % to 19 % fewer laps than at 100 %, because more karts got
-  stuck and were put back on the track. In 150 cc, it made no difference.
+- **Small karts roll over more.** In 250 cc, 7 karts all at 50 % rolled over 20 times in four
+  races of a minute, against 4 at 100 %: a small kart feels the bumps of the road more.
 
 ## Details
 
@@ -331,11 +336,12 @@ mean of the four tracks:
 | Class | 50 % | 100 % | 200 % |
 | --- | --- | --- | --- |
 | 150 cc | 0.84 | 0.84 | 0.82 |
-| 250 cc | 0.99 | 1.05 | 0.92 |
+| 250 cc | 0.96 | 1.01 | 1.00 |
 
-In 250 cc, the karts at 50 % rolled over more often: 21 times in the four races, against 8 at
-100 % and 3 at 200 %. A small kart feels the bumps of the road more. The karts at 200 % were put
-back on the track 46 times, against 31 at 100 %.
+The 150 cc row is from a test version with the same lock at every size; in 250 cc, that version
+gave 0.99, 1.05 and 0.92: the karts at 200 % lost time in the bends. In 250 cc, the karts at
+50 % rolled over 20 times in the four races, against 4 at 100 % and 1 at 200 %. The karts were
+put back on the track 36, 31 and 36 times.
 
 On a standing start in 250 cc (Egypt), the three sizes had the same speed after 0.5, 1, 1.5 and
 2 seconds within 3 units/s, about as much as two starts at 100 % differ, and they lifted the
@@ -343,6 +349,29 @@ nose as often. Before the final version, a kart
 at 200 % stood its nose up much more, and a kart at 50 % reached only 54 instead of 61 units/s,
 because its smaller springs let the chassis drag on the road. With *Maximum Energy*, karts of
 every size flip and crash a lot, as at 100 %.
+
+The steering, measured on the start of Moorhuhn X in 250 cc: full lock at 30 units/s, the
+turn rate of the kart in the first three tenths of a second (degrees per second):
+
+| Steering | 50 % | 100 % | 200 % |
+| --- | --- | --- | --- |
+| Same lock (40°) at every size | 48, 108, 117 | 25, 87, 116 | 12, 45, 69 |
+| Lock for the size (22.8°, 40°, 59.2°) | 28, 92, 110 | 25, 87, 116 | 18, 66, 125 |
+
+With the same lock, the kart at 200 % also stayed at about 70 degrees per second until 0.6 s;
+with its own lock, it turns like the kart at 100 %.
+
+How near an item box or a Fakebox must come to the side of a kart standing on the grid of Egypt
+(units, in steps of 0.1):
+
+| | 50 % | 100 % | 200 % |
+| --- | --- | --- | --- |
+| Item box, before | 1.0 | 1.0 | 1.0 |
+| Item box, now | 0.5 | 1.0 | 2.0 |
+| Fakebox, before | 1.2 | 1.2 | 1.2 |
+| Fakebox, now | 0.7 | 1.2 | 2.0 |
+
+The Fakebox counts the height between it and the kart's middle too, which rises with the kart.
 
 **Gas** (1.13). With *Maximum Energy*, the game's computer karts gave full gas from the start.
 Below 60 units/s (216 km/h), their nose was up in 50 % to 90 % of the time, and most flips were

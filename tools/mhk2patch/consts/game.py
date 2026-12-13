@@ -85,6 +85,11 @@ KSIZE_SCALED = ((0x60, 1, 1),     # mass
 # Not the chassis display offset (+1F8h, the model's origin 0.28 under the body): it lies inside
 # the root frame that kart_frame / kart_lod scale, so it grows with the model already (scaled here
 # too, the wheels sank half their height into the road).
+# The steering (kart_scale): max steering angle (degrees) -> atan(s * tan(angle)), so the path
+# at full lock is as curved as at 100 %; the steering and rest speeds (degrees per second) times
+# new angle / old angle.
+CAR_STEER_MAX = 0x18C
+CAR_STEER_SPEEDS = (0x184, 0x188)
 BODY_INERTIA = 0x14            # rigid body: the inertia's diagonal (3 floats, mass included)
 # The force function (fn 0x43F700, edi = the vehicle, car+44h) drags the kart by
 # (drag factor x drag coefficient + X) x |v|^2, X the track surface's "material resistance" under
@@ -103,6 +108,36 @@ KCAM_OFFSET_SITE = 0x0042A4FA  # "call 0x50A450" (vector copy: ecx = destination
 KCAM_LENGTH_SITE = 0x0042A810  # "call 0x50A660" (vector length: ecx = vector, st(0) = length)
 VEC_ADD, VEC_COPY, VEC_LENGTH = 0x0050A470, 0x0050A450, 0x0050A660
 CAR_VTABLE = 0x0059809C        # class Car
+# Items and the kart's size (kart_size.py, #41 point 4): every test of an item or an item box
+# against a kart is VEC_LENGTH of the vector between them, then a compare with a fixed reach;
+# the hooks divide the length by the hit kart's size (the reach times s).
+KITEM_LEN_SITES = ((0x00458825, "item_len_box", "item box: a kart takes it within 1"),
+                   (0x00457466, "item_len_edi", "Glibberkugel: hits within 1.3 (height x 0.25)"),
+                   (0x00456357, "item_len_esi", "Fakebox: hits within 1"),
+                   (0x0045C409, "item_len_esi", "X-Feld: hits within 2"),
+                   (0x00455946, "item_len_edi", "Wurfloch: hits within 1.6"),
+                   (0x00457F43, "item_len_rocket", "Lenkrakete: reaches its target within 2 (height x 0.25)"))
+ROCKET_TARGET = 0x6C       # the rocket's locked car
+RACE_CARS = 0x10           # the race object's car list (begin; +14h end)
+# The siren's flashing light (car +314h) and the shield (car +310h): each car has its copy of the
+# model, placed every frame by the car update (esi = car) at the car's position plus a rotated
+# offset (VEC_ADD); the shield's scale (1.1, pulsing) is written to model +2Ch every frame
+# (VEC_COPY), the light keeps the one of its model.
+KITEM_ADD_SITES = ((0x004336B2, "the shield's place"), (0x004338B7, "the siren's light's place"))
+KITEM_SCALE_SITE = 0x0043370F
+KITEM_LIGHT_SITE = 0x00436D1A      # mov [esi+314h],eax (6 bytes) at the Car load
+KITEM_LIGHT_BYTES = "89 86 14 03 00 00"
+CAR_LIGHT = 0x314
+# The shadow: the car update gives the projected shadow (car +1DCh) the model's bounding sphere;
+# its radius, at [esp+5Ch] (x 1.2, or x 3.5 while the kart respawns), was not scaled.
+KSHADOW_SITE = 0x00433A35
+# The planner's box round another kart (fn 0x439740, before the patch's geo_obst at 0x43996A):
+# kart_obst in place of mov dword ptr [esp+5Ch],0.3 (8 bytes).
+KOBST_SITE = 0x00439962
+KOBST_WIDTH_BITS = 0x3E99999A
+KOBST_BYTES = "C7 44 24 5C 9A 99 99 3E"
+KSHADOW_BYTES = "8B 44 24 5C 8B CF"
+MODEL_SCALE = 0x2C
 CAM_TARGET = 0xA4
 RAND_MOD = 0x004922D0      # int rand_mod(int n) = rand() % n  (cdecl)
 TEXTMGR_GET = 0x00401710   # TextManager*    TextManager::Instance()

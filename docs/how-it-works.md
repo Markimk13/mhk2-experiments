@@ -201,15 +201,42 @@ and 7700 bytes of data in a new section, `.mod200`.
     100 % and the drive grows with the mass. Then the Car load computes mass and inertia from the
     scaled geometry (0x4D5A40 at 0x436D94, inertia × s³); `kart_box` divides the inertia (body
     +14h..+1Ch) by s, so it is the stock one × s². The tyres' forces (× s, at distances × s)
-    then turn every kart as fast as at 100 %. The track's surface drag (*material resistance* ×
+    then turn every kart as fast as at 100 %. Last, the steering: at the same wheel angle a
+    kart s times as long drives a path 1/s as curved, so a small kart reached the tyres' limit
+    sooner and turned in twice as quickly. `kart_scale` sets the max steering angle (+18Ch) to
+    atan(s × tan(angle)), 22.8° at 50 % and 59.2° at 200 % for the stock 40°, and multiplies the
+    steering and rest speeds (+184h, +188h, degrees per second) by the same ratio, so the wheel
+    takes as long to the lock. The computer karts' steering (−angle × their steering at
+    0x42CDA1) uses the same angle. The track's surface drag (*material resistance* ×
     |v|², 0x43FD4E) is a force that does not grow with the mass: `kart_drag` takes it × s, for
     the car whose vehicle (car+44h) the force function has.
   - Camera: the driver cameras (class `DriverCameraControl`, update 0x42A450, `[camera+A4h]` = the
     car) take their focus point (0x42A478), their offset behind the kart (0x42A4FA) and its
     length, the longest distance before a wall pulls the camera in (0x42A810), × the size of the
-    car they follow (`cam_focus`, `cam_offset`, `cam_length`). Both players' cameras follow
-    their own car.
-  - Items hit by distance to the kart's centre, so the size does not change them.
+    car they follow (`cam_size`, `cam_focus`, `cam_offset`, `cam_length`), and for a kart smaller
+    than 100 % × the root of its size (0.71 at 50 %): × s put the camera so low that a rise of
+    the road hid the track ahead. Both players' cameras follow their own car.
+  - Items and item boxes: every test of an item against a kart is the length of the vector
+    between them (0x50A660), compared with a fixed reach: item box 1 (0x458825), Glibberkugel 1.3
+    (0x457466, height × 0.25), Fakebox 1 (0x456357), X-Feld 2 (0x45C409), Wurfloch 1.6
+    (0x455946), Lenkrakete 2 to its target (0x457F43, height × 0.25). `item_len_*` divides the
+    length by the size of the kart tested, the same as the reach × s.
+  - Shield and siren light: each car has its own copy of `Sheild3.dff` (car+310h) and
+    `FlashingLight.dff` (car+314h). The car update places them at the car plus a rotated offset
+    (0x4336B2, 0x4338B7) and writes the shield's scale every frame (0x43370F); `kart_add` and
+    `kart_copy` take the offset and the scale × s, `kart_light` the light's scale once at the
+    Car load (0x436D1A).
+  - Shadow: the car update gives the projected shadow (car+1DCh) the bounding sphere of the
+    model; its centre goes through the scaled frame, but its radius, which sets the area the
+    shadow covers, did not, so the shadow of a big kart was cut off. `kart_shadow` (0x433A35)
+    takes the radius × s.
+  - Computer karts: the planner (fn 0x439740) puts a box 3 units long and 0.3 road widths wide
+    round every other kart and steers round it; `kart_obst` (0x439962) makes it s times as long
+    and wide for a kart of size s, round the same middle.
+  - Not scaled: the lock-on distance of the Lenkrakete (20 units ahead on the path, an aiming
+    range), the place and lap counting (progress along the track), the stuck and reset checks
+    (distance moved per second), sparks and dust (they come from the wheels, which already sit
+    at the kart's size).
 - **Highscore lists of own settings** (1.14, issue #41). `ch_custom` decides from the live
   settings whether a championship is custom: karts other than 7, *Tempo* other than *Standard*,
   and with *Pro Figur* on a character's *Tempo* other than *Standard*, a character off or a size

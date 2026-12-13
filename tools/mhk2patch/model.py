@@ -443,6 +443,34 @@ def kart_scaled(size, car):
     return out
 
 
+def kart_steer(size, angle, speeds):
+    """The steering of a kart of `size` percent (the end of kart_scale): the max steering angle
+    (degrees) becomes atan(s x tan(angle)), so the path at full lock is as curved as at 100 % for a
+    wheelbase s times as long; the steering and rest speeds (degrees per second) go with it, so
+    the wheel takes as long to the lock. In float32 as the game stores them."""
+    if size == SIZE_STD or angle == 0:
+        return angle, tuple(speeds)
+    f32 = lambda x: struct.unpack("<f", struct.pack("<f", x))[0]
+    s = f32(size / SIZE_STD)
+    new = f32(math.degrees(math.atan(s * math.tan(math.radians(angle)))))
+    return new, tuple(f32(v * new / angle) for v in speeds)
+
+
+def kart_reach(size, reach):
+    """How near an item or an item box must come to a kart of `size` percent to hit or be taken
+    (item_len_*: the game's length divided by the size, so the reach times s)."""
+    return reach * size / SIZE_STD
+
+
+def kart_obst(size, start, length, left, width):
+    """The computer karts' box round another kart of `size` percent (kart_obst): s times as long
+    and as wide, round the same middle. Returns (start, length, left, width)."""
+    if size == SIZE_STD:
+        return start, length, left, width
+    s = size / SIZE_STD
+    return (start - (length * s - length) / 2, length * s, left - (width * s - width) / 2, width * s)
+
+
 def kart_inertia(size, inertia):
     """The body's inertia of a kart of `size` percent (kart_box): the game computes it from the
     scaled geometry and mass (x s^3); kart_box divides it by s, so it is the stock one x s^2 and the
@@ -454,8 +482,12 @@ def kart_inertia(size, inertia):
 
 
 def kart_camera(size, offset, focus):
-    """The player's camera behind a kart of `size` percent (cam_offset, cam_focus, cam_length): the
-    offset behind the kart, the focus point above it and the longest distance, times s."""
+    """The player's camera behind a kart of `size` percent (cam_size, cam_offset, cam_focus,
+    cam_length): the offset behind the kart, the focus point above it and the longest distance,
+    times s for a bigger kart and times the root of s for a smaller one (cam_size rounds
+    100 x sqrt(s) to a whole percent: 50 % -> 0.71)."""
+    if size < SIZE_STD:
+        size = round(math.sqrt(size * SIZE_STD))
     s = size / SIZE_STD
     off = tuple(x * s for x in offset)
     return off, tuple(x * s for x in focus), math.sqrt(sum(x * x for x in off))

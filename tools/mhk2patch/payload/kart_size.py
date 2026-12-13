@@ -169,7 +169,7 @@ def emit_kart_size(a):
     a.raw("8B C6", "mov         eax,esi")
     a.call("kart_size_of")
     a.raw("3D " + _le(SIZE_STD), "cmp         eax,%s" % _imm(SIZE_STD))
-    a.jcc_short("je", "kart_scale_done")
+    a.jcc_near("je", "kart_scale_done")
     emit_size_factor(a)                                     # st0 = s
     a.raw("55", "push        ebp")
     a.call("tune_base")
@@ -197,6 +197,37 @@ def emit_kart_size(a):
     a.raw("83 C7 04", "add         edi,4")
     a.jmp_short("kart_scale_next")
     a.label("kart_scale_end")
+    # The steering: a kart s times as long follows a path 1/s as curved at the same wheel angle
+    # (tan of the angle / wheelbase), so it reached the tyres' limit sooner and felt twice as
+    # quick at 50 %. The max angle becomes atan(s * tan(angle)), the path's curvature at full
+    # lock as at 100 %; the steering and rest speeds (degrees per second) go with the angle, so
+    # the wheel takes as long to the lock (model.kart_steer). st0 = s.
+    a.raw("83 BE %s 00" % _le(CAR_STEER_MAX), "cmp         dword ptr [esi+%08Xh],0" % CAR_STEER_MAX)
+    a.jcc_short("je", "kart_scale_steer_done")
+    a.raw("68 " + _le(180), "push        0B4h")
+    a.raw("D9 86 " + _le(CAR_STEER_MAX), "fld         dword ptr [esi+%08Xh]" % CAR_STEER_MAX)
+    a.raw("D9 EB", "fldpi")
+    a.raw("DE C9", "fmulp       st(1),st")
+    a.raw("DA 34 24", "fidiv       dword ptr [esp]")        # the angle in radians
+    a.raw("D9 F2", "fptan")
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("D8 C9", "fmul        st,st(1)")                 # s * tan
+    a.raw("D9 E8", "fld1")
+    a.raw("D9 F3", "fpatan")
+    a.raw("DA 0C 24", "fimul       dword ptr [esp]")
+    a.raw("D9 EB", "fldpi")
+    a.raw("DE F9", "fdivp       st(1),st")                 # the new angle in degrees
+    a.raw("D9 C0", "fld         st(0)")
+    a.raw("D8 B6 " + _le(CAR_STEER_MAX), "fdiv        dword ptr [esi+%08Xh]" % CAR_STEER_MAX)
+    a.raw("D9 C9", "fxch        st(1)")
+    a.raw("D9 9E " + _le(CAR_STEER_MAX), "fstp        dword ptr [esi+%08Xh]" % CAR_STEER_MAX)
+    for off in CAR_STEER_SPEEDS:                            # times new angle / old angle
+        a.raw("D9 86 " + _le(off), "fld         dword ptr [esi+%08Xh]" % off)
+        a.raw("D8 C9", "fmul        st,st(1)")
+        a.raw("D9 9E " + _le(off), "fstp        dword ptr [esi+%08Xh]" % off)
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("58", "pop         eax")
+    a.label("kart_scale_steer_done")
     a.raw("DD D8", "fstp        st(0)")
     a.label("kart_scale_done")
     a.raw("C3", "ret")
@@ -234,15 +265,28 @@ def emit_kart_size(a):
 
 def emit_kart_camera(a):
     """The player's camera at the kart's size (KCAM_*_SITE; esi = the camera)."""
-    # eax = the size of the car the camera follows ([esi+CAM_TARGET], a Car by its vtable), or
-    # SIZE_STD. Keeps the other registers.
+    # eax = the camera's size: the size of the car the camera follows ([esi+CAM_TARGET], a Car by
+    # its vtable), or SIZE_STD; below SIZE_STD the root of it (model.kart_camera: 50 % -> 71). At
+    # 50 % times 0.5 the camera sat so low that a rise of the road hid the track ahead. Keeps the
+    # other registers.
     a.label("cam_size")
     a.raw("8B 86 " + _le(CAM_TARGET), "mov         eax,dword ptr [esi+%08Xh]" % CAM_TARGET)
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "cam_size_std")
     a.raw("81 38 " + _le(CAR_VTABLE), "cmp         dword ptr [eax],%s" % _imm(CAR_VTABLE))
     a.jcc_short("jne", "cam_size_std")
-    a.jmp("kart_size_of")
+    a.call("kart_size_of")
+    a.raw("3D " + _le(SIZE_STD), "cmp         eax,%s" % _imm(SIZE_STD))
+    a.jcc_short("jae", "cam_size_ret")
+    a.raw("50", "push        eax")                          # a smaller kart: 100 x sqrt(size / 100),
+    a.raw("DB 04 24", "fild        dword ptr [esp]")         # so the camera stays higher and you
+    a.raw("C7 04 24 " + _le(SIZE_STD), "mov         dword ptr [esp],%s" % _imm(SIZE_STD))
+    a.raw("DA 0C 24", "fimul       dword ptr [esp]")         # still see the road ahead
+    a.raw("D9 FA", "fsqrt")
+    a.raw("DB 1C 24", "fistp       dword ptr [esp]")
+    a.raw("58", "pop         eax")
+    a.label("cam_size_ret")
+    a.raw("C3", "ret")
     a.label("cam_size_std")
     a.raw("B8 " + _le(SIZE_STD), "mov         eax,%s" % _imm(SIZE_STD))
     a.raw("C3", "ret")
@@ -251,10 +295,19 @@ def emit_kart_camera(a):
     # the size. ret 8, as VEC_ADD.
     a.label("cam_focus")
     a.call("cam_size")
+    a.jmp_short("vec_add_sized")
+
+    # The siren's light and the shield on a kart (KITEM_ADD_SITES, esi = the car): VEC_ADD of the
+    # car's position and the rotated offset of the model, the offset times the kart's size.
+    a.label("kart_add")
+    a.raw("8B C6", "mov         eax,esi")
+    a.call("kart_size_of")
+    # VEC_ADD (ecx = a; out, b) with b times eax / SIZE_STD. ret 8, as VEC_ADD.
+    a.label("vec_add_sized")
     a.raw("3D " + _le(SIZE_STD), "cmp         eax,%s" % _imm(SIZE_STD))
-    a.jcc_short("jne", "cam_focus_scaled")
+    a.jcc_short("jne", "vec_add_scaled")
     a.jmp(VEC_ADD)
-    a.label("cam_focus_scaled")
+    a.label("vec_add_scaled")
     a.raw("8B 54 24 08", "mov         edx,dword ptr [esp+8]")   # b
     a.raw("83 EC 0C", "sub         esp,0Ch")
     emit_size_factor(a)
@@ -278,17 +331,150 @@ def emit_kart_camera(a):
     a.call(VEC_COPY)
     a.raw("59", "pop         ecx")
     a.call("cam_size")
+    a.jmp_short("vec_scale_ecx")
+
+    # The shield's scale (KITEM_SCALE_SITE, esi = the car, ecx = the model's scale vector):
+    # VEC_COPY, then the copy times the kart's size.
+    a.label("kart_copy")
+    a.raw("51", "push        ecx")
+    a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
+    a.call(VEC_COPY)
+    a.raw("59", "pop         ecx")
+    a.raw("8B C6", "mov         eax,esi")
+    a.call("kart_size_of")
+    # The vector at ecx times eax / SIZE_STD; eax = ecx. ret 4 (VEC_COPY's).
+    a.label("vec_scale_ecx")
     a.raw("3D " + _le(SIZE_STD), "cmp         eax,%s" % _imm(SIZE_STD))
-    a.jcc_short("je", "cam_offset_done")
+    a.jcc_short("je", "vec_scale_ecx_done")
     emit_size_factor(a)
     for k in range(3):
         a.raw("D9 41 %02X" % (4 * k) if k else "D9 01", "fld         dword ptr [ecx%s]" % ("+" + _imm(4 * k) if k else ""))
         a.raw("D8 C9", "fmul        st,st(1)")
         a.raw("D9 59 %02X" % (4 * k) if k else "D9 19", "fstp        dword ptr [ecx%s]" % ("+" + _imm(4 * k) if k else ""))
     a.raw("DD D8", "fstp        st(0)")
-    a.label("cam_offset_done")
+    a.label("vec_scale_ecx_done")
     a.raw("8B C1", "mov         eax,ecx")
     a.raw("C2 04 00", "ret         4")
+
+    # The siren's flashing light of a car (KITEM_LIGHT_SITE, in place of mov [esi+314h],eax at the
+    # Car load, eax = the car's copy of the model): stored, then its scale (model +2Ch) times the
+    # kart's size. Keeps every register.
+    a.label("kart_light")
+    a.raw("89 86 " + _le(CAR_LIGHT), "mov         dword ptr [esi+%08Xh],eax" % CAR_LIGHT)
+    a.raw("60", "pushad")
+    a.raw("8D 48 %02X" % MODEL_SCALE, "lea         ecx,[eax+%s]" % _imm(MODEL_SCALE))
+    a.raw("8B C6", "mov         eax,esi")
+    a.call("kart_size_of")
+    a.raw("3D " + _le(SIZE_STD), "cmp         eax,%s" % _imm(SIZE_STD))
+    a.jcc_short("je", "kart_light_done")
+    emit_size_factor(a)
+    for k in range(3):
+        a.raw("D9 41 %02X" % (4 * k) if k else "D9 01", "fld         dword ptr [ecx%s]" % ("+" + _imm(4 * k) if k else ""))
+        a.raw("D8 C9", "fmul        st,st(1)")
+        a.raw("D9 59 %02X" % (4 * k) if k else "D9 19", "fstp        dword ptr [ecx%s]" % ("+" + _imm(4 * k) if k else ""))
+    a.raw("DD D8", "fstp        st(0)")
+    a.label("kart_light_done")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # The shadow (KSHADOW_SITE, in place of mov eax,[esp+5Ch]; mov ecx,edi in the car update,
+    # esi = car): the radius of the model's bounding sphere, which sets the area the projected
+    # shadow covers, times the kart's size (the sphere's centre goes through the scaled frame
+    # already; with the radius as it was, the shadow of a big kart was cut off).
+    a.label("kart_shadow")
+    a.raw("8B C6", "mov         eax,esi")
+    a.call("kart_size_of")
+    a.raw("3D " + _le(SIZE_STD), "cmp         eax,%s" % _imm(SIZE_STD))
+    a.jcc_short("je", "kart_shadow_done")
+    emit_size_factor(a)
+    a.raw("D8 4C 24 60", "fmul        dword ptr [esp+60h]")
+    a.raw("D9 5C 24 60", "fstp        dword ptr [esp+60h]")
+    a.label("kart_shadow_done")
+    a.raw("8B 44 24 60", "mov         eax,dword ptr [esp+60h]")
+    a.raw("8B CF", "mov         ecx,edi")
+    a.raw("C3", "ret")
+
+    # The computer karts' planner puts a box around every other kart to steer round it (KOBST_SITE,
+    # in place of mov dword ptr [esp+5Ch],0.3 in fn 0x439740; esi = the other kart): 3 units
+    # long ([esp+18h], [esp+58h], in laps), from [esp+50h], and 0.3 road widths wide from st0 = its
+    # lateral - 0.15. For a kart of size s the box is s times as long and wide, round the same
+    # middle. Clobbers eax (the caller loads it again).
+    a.label("kart_obst")
+    a.raw("C7 44 24 60 " + _le(KOBST_WIDTH_BITS), "mov         dword ptr [esp+60h],%s" % _imm(KOBST_WIDTH_BITS))
+    a.raw("8B C6", "mov         eax,esi")
+    a.call("kart_size_of")
+    a.raw("3D " + _le(SIZE_STD), "cmp         eax,%s" % _imm(SIZE_STD))
+    a.jcc_short("je", "kart_obst_done")
+    a.raw("50", "push        eax")                           # [esp]: scratch; the caller's [esp+X] at [esp+X+8]
+    a.raw("DB 04 24", "fild        dword ptr [esp]")
+    a.raw("C7 04 24 " + _le(SIZE_STD), "mov         dword ptr [esp],%s" % _imm(SIZE_STD))
+    a.raw("DA 34 24", "fidiv       dword ptr [esp]")         # s, left
+    a.raw("D9 44 24 64", "fld         dword ptr [esp+64h]")     # w
+    a.raw("D8 C9", "fmul        st,st(1)")                  # w s
+    a.raw("D9 C0", "fld         st(0)")
+    a.raw("D8 64 24 64", "fsub        dword ptr [esp+64h]")     # w s - w, w s, s, left
+    a.raw("D9 1C 24", "fstp        dword ptr [esp]")
+    a.raw("D9 5C 24 64", "fstp        dword ptr [esp+64h]")     # the width w s; s, left
+    a.raw("D9 04 24", "fld         dword ptr [esp]")
+    a.raw("D9 E8", "fld1")
+    a.raw("D8 C0", "fadd        st,st(0)")
+    a.raw("DE F9", "fdivp       st(1),st")                  # d = (w s - w) / 2, s, left
+    a.raw("D9 CA", "fxch        st(2)")
+    a.raw("D8 E2", "fsub        st,st(2)")                  # left - d, s, d
+    a.raw("D9 CA", "fxch        st(2)")
+    a.raw("DD D8", "fstp        st(0)")                     # s, left
+    a.raw("D9 44 24 20", "fld         dword ptr [esp+20h]")     # L
+    a.raw("D8 C9", "fmul        st,st(1)")                  # L s
+    a.raw("D9 C0", "fld         st(0)")
+    a.raw("D8 64 24 20", "fsub        dword ptr [esp+20h]")
+    a.raw("D9 E8", "fld1")
+    a.raw("D8 C0", "fadd        st,st(0)")
+    a.raw("DE F9", "fdivp       st(1),st")                  # h = (L s - L) / 2, L s, s, left
+    a.raw("D9 44 24 58", "fld         dword ptr [esp+58h]")
+    a.raw("D8 E1", "fsub        st,st(1)")
+    a.raw("D9 5C 24 58", "fstp        dword ptr [esp+58h]")     # the start - h
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("D9 54 24 20", "fst         dword ptr [esp+20h]")
+    a.raw("D9 5C 24 60", "fstp        dword ptr [esp+60h]")     # the length L s
+    a.raw("DD D8", "fstp        st(0)")                     # left
+    a.raw("58", "pop         eax")
+    a.label("kart_obst_done")
+    a.raw("C3", "ret")
+
+    # Items and item boxes reach a kart by distance (KITEM_LEN_SITES): VEC_LENGTH (ecx = the
+    # vector from the item to the car), then the length divided by the car's size, the same as
+    # the reach times the size. The car: edi (Glibberkugel, Wurfloch), esi (Fakebox, X-Feld), the
+    # rocket's target [esi+6Ch], or car ebp of the race's list (item box). Keeps every register
+    # but eax (the sites test the flags with fnstsw ax next).
+    for label, load in (("item_len_edi", ("8B C7", "mov         eax,edi")),
+                        ("item_len_esi", ("8B C6", "mov         eax,esi")),
+                        ("item_len_rocket", ("8B 46 %02X" % ROCKET_TARGET, "mov         eax,dword ptr [esi+%s]" % _imm(ROCKET_TARGET)))):
+        a.label(label)
+        a.call(VEC_LENGTH)
+        a.raw(*load)
+        a.jmp_short("item_len_sized")
+    a.label("item_len_box")
+    a.call(VEC_LENGTH)
+    a.raw("51", "push        ecx")
+    a.raw("52", "push        edx")
+    a.call(RACE_GET)
+    a.raw("8B 40 %02X" % RACE_CARS, "mov         eax,dword ptr [eax+%s]" % _imm(RACE_CARS))
+    a.raw("8B 04 A8", "mov         eax,dword ptr [eax+ebp*4]")
+    a.raw("5A", "pop         edx")
+    a.raw("59", "pop         ecx")
+    a.label("item_len_sized")                               # st0 = the length, eax = the car
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "item_len_done")
+    a.call("kart_size_of")
+    a.raw("3D " + _le(SIZE_STD), "cmp         eax,%s" % _imm(SIZE_STD))
+    a.jcc_short("je", "item_len_done")
+    a.raw("50", "push        eax")
+    a.raw("6A " + "%02X" % SIZE_STD, "push        %s" % _imm(SIZE_STD))
+    a.raw("DA 0C 24", "fimul       dword ptr [esp]")
+    a.raw("DA 74 24 04", "fidiv       dword ptr [esp+4]")
+    a.raw("83 C4 08", "add         esp,8")
+    a.label("item_len_done")
+    a.raw("C3", "ret")
 
     # The offset's length (the camera's longest distance): VEC_LENGTH, times the size.
     a.label("cam_length")
