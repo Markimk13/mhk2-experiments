@@ -118,6 +118,12 @@ A challenge shows the line below your best time. Duels and races with two player
 When you earn an achievement in a race, the line *Achievement: …* (*Erfolg: …*) shows at the bottom
 left for 4 seconds. A championship win shows the line on the trophy page.
 
+With each line in a race, your character shouts (since 1.14), the same voice it has in the
+race. The volume is the one for effects in the options. Several achievements at the same moment
+give one shout; each line that follows gives its own. In a race with two players, it is the
+character of player 1, the player who earns the achievements. The trophy page stays quiet,
+because the game has no voices in its menus.
+
 ![popup in the race](../screenshots/23-achievement-popup.png)
 
 ## Good to know

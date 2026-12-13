@@ -171,7 +171,7 @@ new run becomes the phantom. → [Phantom karts](docs/phantom-karts.md)
 
 **Stats and achievements.** *Highscore → Stats* (*Bestzeiten → Statistik*) shows your race
 time, distance, top speed, wins and medals. *Achievements* (*Erfolge*) lists 36 achievements, from simple goals to special moments in a race. When you
-earn one in a race, a line at the bottom left tells you. → [Stats and achievements](docs/stats.md)
+earn one in a race, a line at the bottom left tells you, and your character shouts. → [Stats and achievements](docs/stats.md)
 
 ![stats page](screenshots/21-stats.png)
 

@@ -123,7 +123,19 @@ TOP_RISE = 15.0
 # "Rennen wiederholen" kept it for the next race. HS_MUSIC = the music object it started (0: none);
 # the restart starts the track's music again while that one still plays.
 HS_MUSIC = RT_VTOP + 4
-assert DBG_GIVEN_T + 4 <= RT_LAPS and HS_MUSIC + 4 <= 0x00885500
+# The cheer of an achievement (1.14, #41 point 5): when a popup shows in the race HUD, the voice of
+# player 1's character (not in a menu: the menu's sound set has no character sounds). The game's
+# "C??_win" events have no sample in any track's misc.txt (silent), so it is the character's
+# shout, its one voice sample (the game plays it at the driver's animations 22 / 23). SND_SHOUT0: "CMH_shout" in the game's
+# table of sound names (0x5C3380); character k (car+330h) at + k * 14h.
+# CHEER_N counts the cheers played, CHEER_OBJ is the last sound object, CHEER_SKIP counts the
+# cheers left out because player 1's kart shouted itself (tests).
+CHEER_N, CHEER_OBJ, CHEER_SKIP = HS_MUSIC + 4, HS_MUSIC + 8, HS_MUSIC + 0x0C
+assert DBG_GIVEN_T + 4 <= RT_LAPS and CHEER_SKIP + 4 <= 0x008854A0
+SND_SHOUT0, SND_CHAR_STEP = 0x005C3434, 0x14     # the game's sound names: 5 per character, from "CMH_horn"
+CAR_CHAR, CAR_ANIM = 0x330, 0x29C                # Car: the character, the driver's animation
+ANIM_SHOUT = (22, 23)                            # shoutleft / shoutright: the game plays the shout
+assert SND_CHAR_STEP == 5 * 4                    # st_cheer_race: lea eax,[eax+eax*4], then [edx+eax*4]
 MUSIC_CUR = 0x005E857C          # the music object playing now
 MUSIC_HIGHSCORE = 0x00420780    # stops it and plays MHK2Highscore.ogg
 MUSIC_STOP = 0x00487260         # SoundManager::(stop and drop)(Sound*), thiscall

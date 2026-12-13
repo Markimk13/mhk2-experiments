@@ -466,6 +466,15 @@ and 7700 bytes of data in a new section, `.mod200`.
   speed, average, crashes) or 118 (with the power-ups) at y 375. In a challenge the label is at y 380
   after gold, else 430. Race modes 2 and 3 (duel, two players) get no label. The average is
   the race's distance / race time × 3.6.
+- **The cheer (1.14).** When `st_pop` takes a new popup from the queue, `st_cheer_race` plays
+  the shout of player 1's character (car + 330h) through the game's sound path
+  (SoundManager::Find 0x488CA0, the sound's place vfunc +4Ch = the kart + 10h, play vfunc +28h),
+  as the game does for its own shout at the driver's animations 22 / 23. While player 1's kart
+  is in one of these, it plays nothing (the same sample would sound twice). The trophy page
+  plays nothing: the menu (rebuilt after a race, fn 0x415E70) loads its own sound set without
+  the character sounds, and Find would only log "AudioEvent … not found". The names come from the game's table at 0x5C3380 (`CMH_shout` at 0x5C3434, + 14h per
+  character). The game also names `C??_win` events, but their sample is empty (or `CMH_WIN`,
+  which no track's `misc.txt` lists), so they are silent.
 - **Challenges.** `ch_promote` calls `st_challenge` at each challenge finish: the medal of the
   run's time, the daily streak and the days with gold (only the daily challenge of today).
 - **Championships.** The trophy page (1Bh) counts a win when kart 0 is first in GameParameters +

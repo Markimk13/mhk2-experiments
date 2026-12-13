@@ -519,6 +519,7 @@ def emit_popup(a):
     t_mem(a, "89", 1, ST_POP_CUR, "mov         dword ptr %s,ecx")
     t_call_import(a, IMP_TICKS)
     t_mem(a, "89", 0, ST_POP_T, "mov         dword ptr %s,eax")
+    a.call("st_cheer_race")                               # a new popup: the cheer (1.14)
     a.label("st_pop_show")
     t_mem(a, "8B", 0, ST_POP_CUR, "mov         eax,dword ptr %s")
     a.raw("48", "dec         eax")
@@ -540,6 +541,59 @@ def emit_popup(a):
         a.raw("C3", "ret")
         a.label("st_pop_next%d" % k)
     a.raw("83 C9 FF", "or          ecx,0FFFFFFFFh")
+    a.raw("C3", "ret")
+
+    # The cheer of an earned achievement (1.14, #41 point 5): the shout of player 1's character,
+    # through the game's sound path (the effects volume applies). st_cheer_race: from the race HUD,
+    # player 1's kart (the first of the car list, as st_hud) gives the character and the place of
+    # the 3D sound; nothing while that kart shouts itself (animation 22 / 23: the same sample).
+    # No cheer in a menu (the trophy page): the menu's sound set has no character sounds, Find
+    # would only log "AudioEvent ... not found".
+    # ebp = tune_T. Keep all registers.
+    a.label("st_cheer_race")
+    a.raw("60", "pushad")
+    t_mov(a, "eax", CAR_MANAGER)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_near("je", "st_cheer_done")
+    a.raw("8B 50 10", "mov         edx,dword ptr [eax+10h]")
+    a.raw("3B 50 14", "cmp         edx,dword ptr [eax+14h]")
+    a.jcc_near("je", "st_cheer_done")
+    a.raw("8B 32", "mov         esi,dword ptr [edx]")
+    a.raw("85 F6", "test        esi,esi")
+    a.jcc_near("je", "st_cheer_done")
+    a.raw("8B 86 " + _le(CAR_ANIM), "mov         eax,dword ptr [esi+%08Xh]" % CAR_ANIM)
+    a.raw("83 E8 %02X" % ANIM_SHOUT[0], "sub         eax,%s" % _imm(ANIM_SHOUT[0]))
+    assert ANIM_SHOUT == (22, 23)
+    a.raw("83 F8 01", "cmp         eax,1")
+    a.jcc_short("ja", "st_cheer_car")
+    t_mem(a, "FF", 0, CHEER_SKIP, "inc         dword ptr %s")
+    a.jmp("st_cheer_done")
+    a.label("st_cheer_car")
+    a.raw("8B 86 " + _le(CAR_CHAR), "mov         eax,dword ptr [esi+%08Xh]" % CAR_CHAR)
+    a.raw("83 F8 06", "cmp         eax,6")
+    a.jcc_short("ja", "st_cheer_done")
+    a.raw("8D 04 80", "lea         eax,[eax+eax*4]")      # 5 sound names per character
+    t_lea(a, "edx", SND_SHOUT0)
+    a.raw("6A 01", "push        1")
+    a.raw("FF 34 82", "push        dword ptr [edx+eax*4]")
+    a.call(SOUNDMGR_GET)
+    a.raw("8B C8", "mov         ecx,eax")
+    a.call(FIND_SOUND)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "st_cheer_done")
+    a.raw("8B F8", "mov         edi,eax")
+    a.raw("8D 46 10", "lea         eax,[esi+10h]")        # the kart's place, as the game's own shout
+    a.raw("50", "push        eax")
+    a.raw("8B 17", "mov         edx,dword ptr [edi]")
+    a.raw("8B CF", "mov         ecx,edi")
+    a.raw("FF 52 4C", "call        dword ptr [edx+4Ch]")
+    a.raw("8B 17", "mov         edx,dword ptr [edi]")
+    a.raw("8B CF", "mov         ecx,edi")
+    a.raw("FF 52 28", "call        dword ptr [edx+28h]")
+    t_mem(a, "FF", 0, CHEER_N, "inc         dword ptr %s")
+    t_mem(a, "89", 7, CHEER_OBJ, "mov         dword ptr %s,edi")
+    a.label("st_cheer_done")
+    a.raw("61", "popad")
     a.raw("C3", "ret")
 
     # The popup line of achievement eax into the text at edi (TXT_ST_POPUP with its name).

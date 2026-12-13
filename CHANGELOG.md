@@ -63,6 +63,11 @@ versions stay.
   switched off. *Startplatz* and *Verbesserte Gegner* still count as the game's race, so those
   results go into the usual lists, as do all records you already have.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+- **Achievements:** when the line of a new achievement shows in a race, your character shouts,
+  with the voice it has in the race. Several achievements at once give one shout, and each later
+  line its own. The game's win cheers have no sound in the game data, so the shout takes their
+  place. The trophy page of a championship stays quiet, because the menu has no voices.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 
 ### Changed
 
