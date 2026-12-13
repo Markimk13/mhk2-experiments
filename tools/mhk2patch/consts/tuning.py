@@ -137,8 +137,8 @@ ROW_LAST = ROW_SIZE_DU
 # Formel 1"): there the drag and not the gearing sets the top speed, the characters are within
 # 2.3 % at 100 %, and Kröt's 180 % made it 30 % faster than Moorhuhn. Measured race pace differs
 # far less than the top speed (a few %, see .claude/notes/mhk2-computer-kart-ai.md, "Pace per
-# character"). "Rivale": Schneemann at 200 % and
-# improved, the others the class's own; "Umgekehrt": a wide spread against the top speed, the
+# character"). "Rivale": Schneemann at 200 %, the others
+# the class's own; "Umgekehrt": a wide spread against the top speed, the
 # slowest character 200 %, the fastest 50 %; "Profis": all improved at 150 % (above 100 % the
 # throttle is full all the time, so the rubber band on the distance to the player and the random
 # strength per kart have nothing left to hold back; the achievement "Profis" asks for this preset).
@@ -146,20 +146,22 @@ ROW_LAST = ROW_SIZE_DU
 # und wo nur 1 Figur an ist; z.B. auch David gegen Goliath als Preset"): "Riesen" and "Zwerge" (the
 # computer karts at 150 % / 50 %, your kart as it is), "David gegen Goliath" (every computer kart
 # 200 %, your kart 50 %: what the achievement asks for, DAVID_DU / DAVID_OPP), "Schneemänner" (only
-# Schneemann on: every computer kart is one) and "Chaos" (each character another size and tempo,
-# half of them improved).
+# Schneemann on: every computer kart is one) and "Chaos" (each character another size and tempo).
+# Every built-in preset drives improved, "Verbessert" on for all seven (user 2026-12-13: "all
+# presets should be with Verbesserte Gegner"): the learned driver is the better opponent. Only
+# "Eigene" holds what the player set there.
 _S = -125                       # OPP_STANDARD
-_ALL, _STD7, _NO7 = (1,) * 7, (100,) * 7, (0,) * 7
+_ALL, _STD7 = (1,) * 7, (100,) * 7
 CHAR_PRESETS = (
-    ("cp_equal", 1, (100, 100, 150, 120, 100, 180, 110), _NO7, _ALL, _STD7, 100),
-    ("cp_rival", 1, (_S, _S, _S, _S, 200, _S, _S), (0, 0, 0, 0, 1, 0, 0), _ALL, _STD7, 100),
-    ("cp_reverse", 1, (50, 70, 170, 140, 100, 200, 120), _NO7, _ALL, _STD7, 100),
+    ("cp_equal", 1, (100, 100, 150, 120, 100, 180, 110), _ALL, _ALL, _STD7, 100),
+    ("cp_rival", 1, (_S, _S, _S, _S, 200, _S, _S), _ALL, _ALL, _STD7, 100),
+    ("cp_reverse", 1, (50, 70, 170, 140, 100, 200, 120), _ALL, _ALL, _STD7, 100),
     ("cp_pros", 1, (150,) * 7, _ALL, _ALL, _STD7, 100),
-    ("cp_giants", 2, (_S,) * 7, _NO7, _ALL, (150,) * 7, 100),
-    ("cp_dwarfs", 2, (_S,) * 7, _NO7, _ALL, (50,) * 7, 100),
-    ("cp_david", 2, (_S,) * 7, _NO7, _ALL, (200,) * 7, 50),
-    ("cp_snowmen", 3, (_S,) * 7, _NO7, (0, 0, 0, 0, 1, 0, 0), _STD7, 100),
-    ("cp_chaos", 3, (150, 60, 120, 80, 100, 130, 70), (1, 0, 1, 0, 1, 0, 1), _ALL, (50, 200, 80, 170, 120, 60, 150), 100),
+    ("cp_giants", 2, (_S,) * 7, _ALL, _ALL, (150,) * 7, 100),
+    ("cp_dwarfs", 2, (_S,) * 7, _ALL, _ALL, (50,) * 7, 100),
+    ("cp_david", 2, (_S,) * 7, _ALL, _ALL, (200,) * 7, 50),
+    ("cp_snowmen", 3, (_S,) * 7, _ALL, (0, 0, 0, 0, 1, 0, 0), _STD7, 100),
+    ("cp_chaos", 3, (150, 60, 120, 80, 100, 130, 70), _ALL, _ALL, (50, 200, 80, 170, 120, 60, 150), 100),
 )
 CHARS_OWN = 0                   # the list's entry "Eigene"; built-in preset k is k + 1
 CHARS_PRESET_ROWS = ROW_LAST + 1 - ROW_CHAR_TEMPO       # 29 values per preset

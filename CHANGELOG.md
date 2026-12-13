@@ -42,8 +42,9 @@ versions stay.
   as *Moorhuhn 2*. With *Pro Figur* off, nothing changes.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Computer karts:** the button *Figuren* opens a list of presets, built like the tuning page:
-  *Eigene* (your own values), *Gleich schnell*, *Rivale*, *Umgekehrt*, *Profis* (*Tempo* and
-  *Verbessert*), *Riesen*, *Zwerge*, *David gegen Goliath* (sizes), *Schneemänner* and *Chaos*.
+  *Eigene* (your own values), *Gleich schnell*, *Rivale*, *Umgekehrt*, *Profis* (*Tempo*),
+  *Riesen*, *Zwerge*, *David gegen Goliath* (sizes), *Schneemänner* and *Chaos*. Every preset
+  drives with *Verbessert* on for all characters.
   Enter chooses one, *Bearbeiten* shows its values, and a change there makes it *Eigene*; your
   own values stay kept. The button and the line under *Gegner* show the preset, such as
   *Figuren: Profis* and *Profis, Computer-Karts 49*.

@@ -179,17 +179,17 @@ character also joins, as *Moorhuhn 2*.
 | --- | --- |
 | *Custom* (*Eigene*) | Your own values |
 | *Equal pace* (*Gleich schnell*) | Each character gets the *Pace* that brings its top speed to that of the fastest one. The game computes it at the start of every race, for the class or the tuning values of that race, so it fits every class and every tuning. The column *Pace* shows *Auto*. In 250 cc the light karts reach the speed wall first and stay up to 6 % apart. |
-| *Rival* (*Rivale*) | *Snowman* drives at 200 % and improved, the others at *default* |
+| *Rival* (*Rivale*) | *Snowman* drives at 200 %, the others at *default* |
 | *Reversed* (*Umgekehrt*) | The slow characters drive fast, the fast ones slow: *Kröt* at 200 %, down to *Moorhuhn* at 50 % |
-| *Pros* (*Profis*) | All characters drive at 150 % and improved. This preset is a condition of the achievement *Pros*. |
+| *Pros* (*Profis*) | All characters drive at 150 %. This preset is a condition of the achievement *Pros*. |
 | *Giants* (*Riesen*) | All computer karts at size 150 %. Your kart stays at 100 %. |
 | *Dwarfs* (*Zwerge*) | All computer karts at size 50 %. Your kart stays at 100 %. |
 | *David and Goliath* (*David gegen Goliath*) | All computer karts at size 200 %, your kart at 50 %: the sizes of the achievement of the same name |
 | *Snowmen* (*Schneemänner*) | Only *Snowman* is on. All computer karts are snowmen. |
-| *Chaos* | Each character has its own size and *Pace*. Four of them are improved. |
+| *Chaos* | Each character has its own size and *Pace*. |
 
-The presets other than *Custom* set every character on, at *default* and at size 100 %, unless the
-table says otherwise. When you change a value on the page of a preset, your choice changes to
+The presets other than *Custom* set every character on, improved, at *default* and at size 100 %,
+unless the table says otherwise. When you change a value on the page of a preset, your choice changes to
 *Custom*, with the values of the preset and your change. For *Equal pace*, the *Pace* values
 are then fixed: 100, 100, 150, 120, 100, 180 and 110 % (*Moorhuhn* to *Hank*), a fit for 150 to
 250 cc. A preset keeps your own values: back on *Custom*, they return.

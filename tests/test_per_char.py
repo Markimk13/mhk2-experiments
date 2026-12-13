@@ -230,7 +230,9 @@ class FiguresList(unittest.TestCase):
         keys = [p[0] for p in CHAR_PRESETS]
         self.assertEqual(keys[:4], ["cp_equal", "cp_rival", "cp_reverse", "cp_pros"])   # the presets of 1.14-pre24..pre40 first
         rival = char_preset_values(2)
-        self.assertEqual(rival[:2 * CHARS], (std,) * 4 + (200,) + (std,) * 2 + (0,) * 4 + (1,) + (0,) * 2)
+        self.assertEqual(rival[:2 * CHARS], (std,) * 4 + (200,) + (std,) * 2 + (1,) * CHARS)
+        for k in range(1, len(CHAR_PRESETS) + 1):                       # every preset drives improved
+            self.assertEqual(char_preset_values(k)[CHARS:2 * CHARS], (1,) * CHARS)
         self.assertEqual(char_preset_values(CHARS_PROS)[:2 * CHARS], (150,) * CHARS + (1,) * CHARS)
         david = char_preset_values(CHARS_DAVID)
         self.assertEqual((set(david[3 * CHARS:4 * CHARS]), david[-1]), ({DAVID_OPP}, DAVID_DU))
