@@ -390,7 +390,12 @@ def emit_value_texts(a):
     a.raw("8D 87 " + _le(disp), "lea         eax,[edi+%08Xh]" % disp)    # row 8: text 233
     a.raw("83 FF %02X" % ROW_GRAVITY, "cmp         edi,%d" % ROW_GRAVITY)
     a.jcc_short("jbe", "tune_text_id")
-    a.raw("8D 81 " + _le(TXT_PERCHAR_ROW), "lea         eax,[ecx+%08Xh]" % TXT_PERCHAR_ROW)   # row 13: one text per value
+    a.raw("8D 81 " + _le(TXT_PERCHAR_ROW), "lea         eax,[ecx+%08Xh]" % TXT_PERCHAR_ROW)   # row 13: one text per value,
+    a.raw("83 F9 %02X" % PERCHAR_PRESET0, "cmp         ecx,%s" % _imm(PERCHAR_PRESET0))
+    a.jcc_short("jb", "tune_text_perchar")
+    d = TXT_PERCHAR_PRESET - PERCHAR_PRESET0
+    a.raw("8D 81 " + _le(d), "lea         eax,[ecx+%08Xh]" % d)                 # the presets from TXT_PERCHAR_PRESET
+    a.label("tune_text_perchar")
     a.raw("83 FF %02X" % ROW_STARTPOS, "cmp         edi,%s" % _imm(ROW_STARTPOS))
     a.jcc_short("ja", "tune_text_id")
     a.raw("8D 81 " + _le(TXT_STARTPOS_ROW), "lea         eax,[ecx+%08Xh]" % TXT_STARTPOS_ROW)   # row 12: one text per value
@@ -587,6 +592,18 @@ def emit_value_texts(a):
     t_mov(a, "eax", GP_POINTER)
     a.call("opp_perchar")                         # "Pro Figur": "Tempo 30 - 80 %, ... (pro Figur)"
     a.jcc_short("jne", "opp_text_simple")
+    a.raw("8B 88 " + _le(PERCHAR_VALUE), "mov         ecx,dword ptr [eax+%08Xh]" % PERCHAR_VALUE)
+    a.raw("83 F9 %02X" % PERCHAR_PRESET0, "cmp         ecx,%s" % _imm(PERCHAR_PRESET0))
+    a.jcc_short("jb", "opp_text_own")
+    a.raw("8D 89 " + _le(TXT_OPP_VALUES_PRESET - PERCHAR_PRESET0),
+          "lea         ecx,[ecx+%08Xh]" % (TXT_OPP_VALUES_PRESET - PERCHAR_PRESET0))
+    a.raw("51", "push        ecx")                # a preset: "Gleich schnell, Computer-Karts 12"
+    a.call("kart_text")
+    a.raw("58", "pop         eax")
+    a.raw("51", "push        ecx")
+    a.raw("50", "push        eax")
+    a.jmp_short("opp_text_print")
+    a.label("opp_text_own")
     a.raw("52", "push        edx")                # [edi-4] the buffer
     a.call("kart_text")
     a.raw("51", "push        ecx")                # [edi-8] the karts

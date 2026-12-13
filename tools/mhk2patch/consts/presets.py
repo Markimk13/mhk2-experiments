@@ -170,6 +170,14 @@ CHARS_END = PERCHAR_VALUE + 4 * (ROW_LAST + 1 - ROW_PERCHAR)
 CHARS_ON_MARK = CHARS_BASE + 0xB0
 CHARS_ON_MAGIC = 0x4E4F4746     # "FGON"
 assert CHARS_END <= CHARS_ON_MARK and CHARS_ON_MARK + 4 == CHARS_BASE + 0xB4
+# "Pro Figur" on a preset (#41 point 2): the player's own "Tempo" and "Verbessert" ("Eigene") wait
+# here as 14 words, in the order of the rows, right in front of the marker of "An"; later rows of
+# "Figuren" can still follow CHARS_END (room for CHARS_ROOM dwords: a column "Größe" and a row
+# "Du" need 8).
+CHARS_OWN_N = 2 * CHARS
+CHARS_OWN_VALUES = CHARS_ON_MARK - 2 * CHARS_OWN_N
+CHARS_ROOM = (CHARS_OWN_VALUES - CHARS_END) // 4
+assert CHAR_SMART_VALUES == CHAR_TEMPO_VALUES + 4 * CHARS and CHARS_ROOM >= 8
 
 
 def row_offset(row):

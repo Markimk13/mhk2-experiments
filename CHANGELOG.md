@@ -41,6 +41,15 @@ versions stay.
   then has the 6 other characters as before, and from the 8th kart on your character joins in
   as *Moorhuhn 2*. With *Pro Figur* off, nothing changes.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+- **Computer karts:** the row *Pro Figur* has presets: *Aus*, *Eigene* (your own values on
+  *Figuren*, as *An* before), *Gleich schnell* (each character gets a *Tempo* that brings its
+  top speed close to the fastest ones), *Rivale* (*Schneemann* at 200 % and improved, the others
+  at *Standard*), *Umgekehrt* (the slow characters fast, the fast ones slow: *Kröt* 200 % down to
+  *Moorhuhn* 50 %) and *Profis* (all improved at 150 %). A preset sets only *Tempo* and
+  *Verbessert*; *An* stays yours. The page *Figuren* shows the preset's values; change one there
+  and the row becomes *Eigene*. Choosing a preset keeps your own values: back on *Eigene* they
+  return. The line under the button *Gegner* shows the preset, such as *Gleich schnell,
+  Computer-Karts 12*. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 
 ### Changed
 

@@ -86,8 +86,16 @@ STARTPOS_ROW = (0, 1, 1, 0)
 # Their dwords are not behind the tuning values (no room there) but in a highscore entry of
 # their own (CHARS_BASE). "Verbesserte Gegner" counts characters since then: the computer karts
 # whose slot is among the first N computer slots, with their copies.
+# Since #41 point 2 (user 2026-12-13: "Row on Gegner") the row is a choice of presets: 0 "Aus",
+# 1 "Eigene" (the values of "Figuren" as the player set them; the "An" of 1.14-pre6..pre22), then
+# the built-in presets CHAR_PRESETS from PERCHAR_PRESET0 on. A preset sets only "Tempo" and
+# "Verbessert" of the seven characters ("An" stays the player's): choosing one keeps the player's
+# own values in CHARS_OWN_VALUES and writes the preset's into the rows of "Figuren"; back on "Aus"
+# or "Eigene" they return (chars_preset, model.perchar_choose). A change of "Tempo" or
+# "Verbessert" on "Figuren" while a preset is chosen makes the row "Eigene" with those values
+# (model.perchar_edit), as "Geändert" on the tuning page.
 ROW_PERCHAR = 13
-PERCHAR_ROW = (0, 1, 1, 0)
+PERCHAR_OFF, PERCHAR_OWN, PERCHAR_PRESET0 = 0, 1, 2
 CHARS = 7                       # the characters of the game
 ROW_CHAR_TEMPO = 14             # rows 14..20: "Tempo" of each character
 ROW_CHAR_SMART = ROW_CHAR_TEMPO + CHARS     # rows 21..27: "Verbessert" of each character
@@ -98,6 +106,26 @@ SMART_ROW = (0, 1, 1, 0)
 # the default. Their dwords follow those of "Verbessert"; a save without them gets the default
 # once (CHARS_ON_MARK).
 ROW_CHAR_ON = ROW_CHAR_SMART + CHARS
+# The built-in presets of "Pro Figur": (name key in texts.py, "Tempo" of the seven characters in the
+# order moorhuhn, lesshuhn, moorfrosch, pumpkin, schneemann, kroet, hank, "Verbessert" of each).
+# "Gleich schnell" (user 2026-12-13: "use the computed top speed that they are as close as
+# possible"): each character the step of "Tempo" from 100 % up whose top speed (model.top_speed
+# with the gearing / OPP_SPEED_K and the pull of that tempo) comes closest to Moorhuhn's in 150, 200
+# and 250 cc: their spread falls from 13 % to 1.6 / 1.4 / 5.6 % (in 250 cc the light karts hit the
+# speed wall at 58). Measured race pace differs far less than the top speed (a few %, see
+# .claude/notes/mhk2-computer-kart-ai.md, "Pace per character"). "Rivale": Schneemann at 200 % and
+# improved, the others the class's own; "Umgekehrt": a wide spread against the top speed, the
+# slowest character 200 %, the fastest 50 %; "Profis": all improved at 150 % (above 100 % the
+# throttle is full all the time, so the rubber band on the distance to the player and the random
+# strength per kart have nothing left to hold back).
+_S = -125                       # OPP_STANDARD
+CHAR_PRESETS = (
+    ("cp_equal", (100, 100, 150, 120, 100, 180, 110), (0, 0, 0, 0, 0, 0, 0)),
+    ("cp_rival", (_S, _S, _S, _S, 200, _S, _S), (0, 0, 0, 0, 1, 0, 0)),
+    ("cp_reverse", (50, 70, 170, 140, 100, 200, 120), (0, 0, 0, 0, 0, 0, 0)),
+    ("cp_pros", (150,) * 7, (1,) * 7),
+)
+PERCHAR_ROW = (PERCHAR_OFF, PERCHAR_PRESET0 + len(CHAR_PRESETS) - 1, 1, PERCHAR_OFF)
 ON_ROW = (0, 1, 1, 1)
 ROW_LAST = ROW_CHAR_ON + CHARS - 1
 # The columns of "Figuren" from left to right, each with the first of its seven rows: item n shows
@@ -122,6 +150,8 @@ assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDAR
 # save between or outside them (up to 1.14-pre9: -100 to 200 in steps of 25) joins them at the
 # next press. The row's step (25) is not used.
 TEMPO_STEPS = (OPP_STANDARD,) + tuple(range(-50, 201, 10))     # 10 % steps (user 2026-12-12), up to 200 % again
+assert _S == OPP_STANDARD and all(t in TEMPO_STEPS and len(tempos) == len(smart) == CHARS and set(smart) <= {0, 1}
+                                  for _, tempos, smart in CHAR_PRESETS for t in tempos)
 TEMPO_MAX = TEMPO_STEPS[-1]     # the achievement "Tempo 200 %" (id tempo200; "Tempo 150 %" in 1.14-pre10..pre15)
 assert TEMPO_STEPS == tuple(sorted(TEMPO_STEPS)) and TEMPO_MAX == TUNE_ROWS[ROW_OPP - 1][1]
 # Computer karts: the game holds them back (throttle cap per class, rubber band, random strength
@@ -195,6 +225,9 @@ TUNE_Y_BUTTONS = (180, 268, 420, 454, 490, 526)        # Kart, Welt, Zurücksetz
 TUNE_Y_GROUPS = (212, 300)                             # the values under "Kart", "Welt"
 TUNE_Y0, TUNE_Y_STEP = 152, 33  # the value rows of the pages "Kart", "Welt" and "Gegner"
 TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: right edge 800 + x), values (centred at 400 + x)
+# "Gegner" further apart (#41 point 2): the widest value, "Pro Figur"'s "◀ Gleich schnell ▶" (about
+# 290 units), touched the names at the columns of "Kart"
+OPP_X_NAMES, OPP_X_VALUES = -445.0, 140.0
 TUNE_Y_BACK = 526
 TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 355, "chars": 400}     # the explanation of the selected row
 OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Figuren" behind the rows (with "Pro Figur" on,

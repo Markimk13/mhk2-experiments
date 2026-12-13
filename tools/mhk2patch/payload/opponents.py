@@ -90,12 +90,19 @@ def emit_per_char(a):
     character of a car, opp_car_char). The geometric driver asks opp_smart and opp_changed."""
     gp = tdisp(a, GP_POINTER)
 
-    # Is "Pro Figur" on? eax = GameParameters. Returns "equal" if it is; keeps every register.
+    # Is "Pro Figur" on ("Eigene" or a preset: anything but "Aus")? eax = GameParameters. Returns
+    # "equal" if it is; keeps every register.
     a.label("opp_perchar")
     a.raw("81 B8 %s %s" % (_le(CHARS_MARK), _le(CHARS_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (CHARS_MARK, _imm(CHARS_MAGIC)))
     a.jcc_short("jne", "opp_perchar_done")
-    a.raw("83 B8 %s 01" % _le(PERCHAR_VALUE), "cmp         dword ptr [eax+%08Xh],1" % PERCHAR_VALUE)
+    assert PERCHAR_OFF == 0
+    a.raw("83 B8 %s 00" % _le(PERCHAR_VALUE), "cmp         dword ptr [eax+%08Xh],0" % PERCHAR_VALUE)
+    a.jcc_short("je", "opp_perchar_off")
+    a.raw("3B C0", "cmp         eax,eax")                                    # "equal": on
+    a.raw("C3", "ret")
+    a.label("opp_perchar_off")
+    a.raw("83 B8 %s 01" % _le(PERCHAR_VALUE), "cmp         dword ptr [eax+%08Xh],1" % PERCHAR_VALUE)   # 0: "not equal"
     a.label("opp_perchar_done")
     a.raw("C3", "ret")
 

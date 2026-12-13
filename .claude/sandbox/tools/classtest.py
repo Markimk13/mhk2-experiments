@@ -108,8 +108,12 @@ CHAMP_ITEM_START = P.CHAMP_ITEM_START   # selected after "Gegner" (1.14)
 NAV_INJ = 0x00884FC0                    # the test build's one-shot floats "menu up", "menu down" (prep_class5.py)
 NEW_INFO = ("Wie viele der sechs Figuren fahren die gelernte<br>Linie? Sie bremsen vor Kurven und"
             "<br>kommen seltener von der Strecke ab. 0: wie im Spiel<br>Kopien fahren wie ihre Figur.")
-PERCHAR_INFO = ("Aus: Tempo und Verbesserte Gegner darunter gelten für alle.<br>An: jede Figur fährt mit den"
-                " Werten der Seite Figuren.<br>Kopien fahren wie ihre Figur.")
+PERCHAR_INFO = ("Aus: Tempo und Verbesserte Gegner darunter gelten für alle.<br>Eigene: die Werte der Seite Figuren."
+                " Gleich schnell: etwa gleiche<br>Höchstgeschwindigkeit. Rivale: Schneemann 200 %, verbessert."
+                "<br>Umgekehrt: die Langsamen schnell. Profis: alle 150 %, verbessert.")
+PERCHAR_TEXT = ("Pro Figur: Aus", "Pro Figur: Eigene", "Pro Figur: Gleich schnell", "Pro Figur: Rivale",
+                "Pro Figur: Umgekehrt", "Pro Figur: Profis")   # the row's values (#41 point 2: presets)
+PRESET_NAMES = ("Gleich schnell", "Rivale", "Umgekehrt", "Profis")
 PAGE_CHARS = P.PAGE_CHARS               # "Figuren": "An", "Tempo" and "Verbessert" per character (issue #41)
 CHAR_NAMES = ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank")
 CHAR_ON_INFO = ("Fährt diese Figur als Computer-Kart mit? Auch deine eigene.<br>Eine Figur bleibt immer an."
@@ -1018,6 +1022,22 @@ def opp_line(tempo=OPP_STD, new=0, karts=7):
     return "%s, Computer-Karts %d, verbesserte Figuren %d" % (t, karts - 1, new)     # one player: karts - 1
 
 
+def chars_values(g):
+    """The 14 values of "Figuren" in the rows: "Tempo", then "Verbessert" of the seven characters."""
+    return [gp_i32(g, P.CHAR_TEMPO_VALUES + 4 * c) for c in range(14)]
+
+
+def chars_own(g):
+    """The player's own values ("Eigene") kept while "Pro Figur" is on a preset (14 words)."""
+    return list(struct.unpack("<14h", g.read(g.gp + P.CHARS_OWN_VALUES, 28)))
+
+
+def preset_values(value):
+    from mhk2patch import model
+    tempos, smart = model.char_preset(value)
+    return tempos + smart
+
+
 def opp_line_chars(g):
     """The line of "Gegner" with "Pro Figur" (1.14): the tempo range and the improved characters of
     the opponents (model.opp_chars_summary over model.opp_chars: the characters that are on)."""
@@ -1916,7 +1936,7 @@ def scenario_gegner():
         its = items(g)
         note("   %r" % (its,))
         check("'Pro Figur' right: on, the page built anew with the cursor on it, its explanation",
-              (gp_i32(g, P.PERCHAR_VALUE), g.menu_state(), sel(g), its[2][2], its[8][2]), (1, PAGE_OPP, 2, "Pro Figur: An", PERCHAR_INFO))
+              (gp_i32(g, P.PERCHAR_VALUE), g.menu_state(), sel(g), its[2][2], its[8][2]), (1, PAGE_OPP, 2, PERCHAR_TEXT[1], PERCHAR_INFO))
         check("... 'Tempo' and 'Verbesserte Gegner' are empty labels",
               (its[3][0], its[3][2], its[4][0], its[4][2]), (0, "", 0, ""))
         raw = items(g, raw=True)                  # (joined, the empty name of 'Tempo' would read ": Figuren")
@@ -1924,12 +1944,33 @@ def scenario_gegner():
               (raw[5][0], raw[5][2], raw[5][1] - raw[2][1]), (1, "Figuren", 33))
         check("down from 'Pro Figur' skips the empty labels: 'Figuren'", nav(g, "down", 2), 5)
         check("up: 'Pro Figur'", nav(g, "up"), 2)
+        own = chars_values(g)
+        for v in range(2, 6):
+            press(g, "right", 2)
+            time.sleep(0.4)
+            raw = items(g, raw=True)
+            check("right: preset %d %r, its values in 'Figuren', the own ones kept; the button 'Figuren' stays" % (v, PERCHAR_TEXT[v]),
+                  (gp_i32(g, P.PERCHAR_VALUE), items(g)[2][2], chars_values(g), chars_own(g), raw[5][2]),
+                  (v, PERCHAR_TEXT[v], preset_values(v), own, "Figuren"))
+            if v == 2:
+                g.shot(os.path.join(SHOTS, "gegner_preset.png"))
         press(g, "right", 2)
         time.sleep(0.4)
-        check("right again: around to off, no 'Figuren'", (gp_i32(g, P.PERCHAR_VALUE), items(g)[5][:3:2]), (0, (0, "")))
+        check("right on 'Profis': stays (six values, no turn-around)", gp_i32(g, P.PERCHAR_VALUE), 5)
+        for _ in range(4):
+            press(g, "left", 2)
+            time.sleep(0.4)
+        check("left four times: 'Eigene' with the own values again", (gp_i32(g, P.PERCHAR_VALUE), items(g)[2][2], chars_values(g)),
+              (1, PERCHAR_TEXT[1], own))
+        press(g, "left", 2)
+        time.sleep(0.4)
+        check("left: off, no 'Figuren'", (gp_i32(g, P.PERCHAR_VALUE), items(g)[5][:3:2], chars_values(g)), (0, (0, ""), own))
+        press(g, "left", 2)
+        time.sleep(0.4)
+        check("left on off: stays", gp_i32(g, P.PERCHAR_VALUE), 0)
         press(g, "right", 2)
         time.sleep(0.4)
-        check("right: on again", gp_i32(g, P.PERCHAR_VALUE), 1)
+        check("right: 'Eigene' again", gp_i32(g, P.PERCHAR_VALUE), 1)
         g.shot(os.path.join(SHOTS, "gegner_perchar.png"))
         press(g, "select", 5)
         time.sleep(0.4)
@@ -1974,6 +2015,50 @@ def scenario_gegner():
               (g.menu_state(), sel(g), items(g)[-1][2]), (PAGE_CHAMP, CHAMP_ITEM_START, opp_line_chars(g)))
         g.shot(os.path.join(SHOTS, "champ_gegner_perchar.png"))
         press(g, "select", CHAMP_ITEM_OPP)
+        time.sleep(0.4)
+
+        note("-- the presets of 'Pro Figur' (#41 point 2)")
+        own = chars_values(g)
+        press(g, "right", 2)
+        time.sleep(0.4)
+        press(g, "select", 6)
+        check("'Gleich schnell': the line under the button shows its name and the karts",
+              (g.menu_state(), items(g)[-1][2]), (PAGE_CHAMP, "Gleich schnell, Computer-Karts %d" % (karts(g) - 1)))
+        g.shot(os.path.join(SHOTS, "champ_gegner_preset.png"))
+        press(g, "select", CHAMP_ITEM_OPP)
+        time.sleep(0.4)
+        press(g, "right", 2)
+        time.sleep(0.4)
+        press(g, "select", 5)
+        time.sleep(0.4)
+        its = items(g)
+        rival = ["200 %" if c == 4 else "Standard" for c in range(7)]          # (the names join the first column only)
+        check("'Rivale', its page 'Figuren': Schneemann 200 % and improved, the others Standard and not; 'An' as it was",
+              (gp_i32(g, P.PERCHAR_VALUE), [x for _, _, x in its[7:21]], [gp_i32(g, P.CHAR_ON_VALUES + 4 * c) for c in range(7)]),
+              (3, rival + ["Ja" if c == 4 else "Nein" for c in range(7)], [1] * 7))
+        g.shot(os.path.join(SHOTS, "chars_page_rival.png"))
+        press(g, "right", 0)
+        check("'An' on a preset: the preset stays", (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHAR_ON_VALUES)), (3, 0))
+        press(g, "left", 0)
+        press(g, "right", 8)
+        want = preset_values(3)
+        want[1] = -50
+        check("'Tempo' of Lesshuhn right on 'Rivale': the row becomes 'Eigene' with the preset's values and the change",
+              (gp_i32(g, P.PERCHAR_VALUE), chars_values(g)), (1, want))
+        press(g, "select", 3 * 7)
+        check("back on 'Gegner': 'Pro Figur: Eigene'", (g.menu_state(), items(g)[2][2]), (PAGE_OPP, PERCHAR_TEXT[1]))
+        for k, v in enumerate(own):                    # the own values of before, for the rest
+            set_i32(g, P.CHAR_TEMPO_VALUES + 4 * k, v)
+        press(g, "right", 2)
+        time.sleep(0.4)
+        press(g, "select", 5)
+        time.sleep(0.4)
+        press(g, "right", 15)
+        check("'Verbessert' of Lesshuhn right on 'Gleich schnell': 'Eigene' too",
+              (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHAR_SMART_VALUES + 4)), (1, 1))
+        for k, v in enumerate(own):
+            set_i32(g, P.CHAR_TEMPO_VALUES + 4 * k, v)
+        press(g, "select", 3 * 7)
         time.sleep(0.4)
         press(g, "left", 2)
         time.sleep(0.4)
@@ -2032,6 +2117,8 @@ def scenario_gegner():
     struct.pack_into("<i", s, KARTS_VALUE - 4, 2)
     struct.pack_into("<I", s, STARTPOS_MARK - 4, 0)            # (up to 1.14-pre4 no "Startplatz")
     struct.pack_into("<i", s, STARTPOS_VALUE - 4, 5)
+    struct.pack_into("<i", s, P.PERCHAR_VALUE - 4, 1)         # "Pro Figur: An" of 1.14-pre6..pre23
+    struct.pack_into("<7i", s, P.CHAR_TEMPO_VALUES - 4, -40, 120, OPP_STD, 80, 200, 50, 100)
     open(os.path.join(GAME, "settings.dat"), "wb").write(s)
     g = G.Game(NEW_EXE)
     try:
@@ -2039,6 +2126,10 @@ def scenario_gegner():
         set_i32(g, 0x10, 2)
         g.page(PAGE_CHAMP)
         time.sleep(0.8)
+        check("'Pro Figur' on of a save before the presets: 'Eigene' with its values",
+              (gp_i32(g, P.PERCHAR_VALUE), chars_values(g)[:7]), (1, [-40, 120, OPP_STD, 80, 200, 50, 100]))
+        g.write(g.gp + P.PERCHAR_VALUE, struct.pack("<i", 0))
+        time.sleep(0.4)
         check("converted once: 'Standard', 0, 7 karts and the grid by the standings, the button shows them",
               (opp(g), improved(g), karts(g), startpos(g), g.u32(g.gp + STD_MARK), g.u32(g.gp + KARTS_MARK),
                g.u32(g.gp + STARTPOS_MARK), items(g)[-1][2]),

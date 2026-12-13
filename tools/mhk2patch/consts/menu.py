@@ -35,6 +35,11 @@ OPP_TEXT_BUF = 0x60             # the buffer of that line (opp_text)
 TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string (kart_text): "%d", "Zufall"
 TXT_CHARS_HEAD_ON = 855        # "Figuren": the heading "An" (its rows show "Ja" / "Nein" as TXT_CHAR_SMART)
 TXT_CHAR_ON_INFO = 856
+# The presets of "Pro Figur" (#41 point 2): the row's text of values 2.. ("Pro Figur: Gleich
+# schnell"; values 0, 1 stay TXT_PERCHAR_ROW + value) and the line of "Gegner" with a preset
+# ("Gleich schnell, Computer-Karts 12"), one each per preset
+TXT_PERCHAR_PRESET = 857
+TXT_OPP_VALUES_PRESET = TXT_PERCHAR_PRESET + len(CHAR_PRESETS)
 TXT_CHARS_HEADS = (TXT_CHARS_HEAD_ON, TXT_CHARS_HEAD, TXT_CHARS_HEAD + 1)   # the headings of CHARS_COLS
 assert len(TXT_CHARS_HEADS) == len(CHARS_COLS)
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,

@@ -184,3 +184,95 @@ class CharOn(unittest.TestCase):
         std = OPP_STANDARD
         tempo = [50, std, 80, std, std, std, std]
         self.assertEqual(model.opp_chars_summary(tempo, [1] + [0] * 6, [0], 0, [0, 2]), ((50, 80), 1))
+
+
+class PercharPresets(unittest.TestCase):
+    """The row "Pro Figur" as presets (#41 point 2): Aus, Eigene, then CHAR_PRESETS."""
+    OWN = [OPP_STANDARD, 120, 80, 100, 150, 90, 70] + [1, 0, 0, 1, 0, 0, 0]
+
+    def test_row_and_storage(self):
+        from mhk2patch.consts import (CHAR_PRESETS, CHARS_OWN_N, CHARS_OWN_VALUES, CHARS_ON_MARK, CHARS_ROOM,
+                                      PERCHAR_OFF, PERCHAR_OWN, PERCHAR_PRESET0, PERCHAR_ROW, TEMPO_STEPS)
+        self.assertEqual((PERCHAR_OFF, PERCHAR_OWN), (0, 1))       # an old save's 1 ("An") is "Eigene"
+        self.assertEqual(PERCHAR_ROW, (0, PERCHAR_PRESET0 + len(CHAR_PRESETS) - 1, 1, 0))
+        self.assertEqual(CHARS_OWN_VALUES + 2 * CHARS_OWN_N, CHARS_ON_MARK)
+        self.assertGreaterEqual(CHARS_OWN_VALUES, CHARS_END + 4 * 8)   # a column "Größe" and a row "Du" still fit
+        self.assertGreaterEqual(CHARS_ROOM, 8)
+        for _, tempos, smart in CHAR_PRESETS:
+            self.assertTrue(all(t in TEMPO_STEPS for t in tempos))
+            self.assertTrue(all(-0x8000 <= t < 0x8000 for t in tempos))   # the own values are kept as words
+
+    def test_presets(self):
+        std = OPP_STANDARD
+        self.assertIsNone(model.char_preset(0))
+        self.assertIsNone(model.char_preset(1))
+        self.assertEqual(model.char_preset(3), ([std] * 4 + [200] + [std] * 2, [0] * 4 + [1] + [0] * 2))  # Rivale
+        self.assertEqual(model.char_preset(5), ([150] * CHARS, [1] * CHARS))                             # Profis
+        self.assertEqual(model.char_preset(2)[1], [0] * CHARS)
+        self.assertEqual(model.char_preset(4)[1], [0] * CHARS)
+
+    def test_equal_pace_evens_the_top_speed(self):
+        """Gleich schnell: the computed top speeds of the characters closer together than at 100 %
+        (Tempo above 100 %: the gearing times 1 + OPP_SPEED_K * (T - 100) / 100, the pull T / 100)."""
+        from mhk2patch.consts import OPP_SPEED_K, TUNE_PRESETS
+        presets = dict(TUNE_PRESETS)
+
+        def top(cls, c, t):
+            v = list(presets[cls])
+            v[0] *= 1 + OPP_SPEED_K * (t - 100) / 100
+            v[1] *= t / 100
+            return model.top_speed(v, c)
+        eq = model.char_preset(2)[0]
+        for cls, most in (("150 cc", 0.02), ("200 cc", 0.02), ("250 cc", 0.06)):
+            tops = [top(cls, c, eq[c]) for c in range(CHARS)]
+            stock = [top(cls, c, 100) for c in range(CHARS)]
+            self.assertLess(max(tops) / min(tops) - 1, most)
+            self.assertGreater(max(stock) / min(stock) - 1, 0.12)
+
+    def test_reverse_turns_the_top_speed_order(self):
+        """Umgekehrt: the slower a character's top speed at 100 %, the higher its Tempo."""
+        from mhk2patch.consts import TUNE_PRESETS
+        stock = [model.top_speed(list(dict(TUNE_PRESETS)["150 cc"]), c) for c in range(CHARS)]
+        rev = model.char_preset(4)[0]
+        for a in range(CHARS):
+            for b in range(CHARS):
+                if stock[a] < stock[b] - 0.01:
+                    self.assertGreater(rev[a], rev[b])
+
+    def test_choose_keeps_the_own_values(self):
+        values, own = self.OWN, [0] * 14
+        values, own = model.perchar_choose(1, 2, values, own)           # Eigene -> Gleich schnell
+        self.assertEqual(own, self.OWN)
+        self.assertEqual(values, sum(model.char_preset(2), []))
+        values, own = model.perchar_choose(2, 5, values, own)           # -> Profis: the own ones stay kept
+        self.assertEqual((values, own), (sum(model.char_preset(5), []), self.OWN))
+        values, own = model.perchar_choose(5, 1, values, own)           # back to Eigene
+        self.assertEqual(values, self.OWN)
+        values, own = model.perchar_choose(1, 0, values, own)           # Aus: nothing changes
+        self.assertEqual(values, self.OWN)
+        values, own = model.perchar_choose(0, 3, values, own)           # Aus -> Rivale -> Aus
+        values, own = model.perchar_choose(3, 0, values, own)
+        self.assertEqual(values, self.OWN)
+
+    def test_edit_makes_it_own(self):
+        from mhk2patch.consts import ROW_CHAR_ON
+        self.assertEqual(model.perchar_edit(3, ROW_CHAR_TEMPO + 2), 1)
+        self.assertEqual(model.perchar_edit(5, ROW_CHAR_SMART + 6), 1)
+        self.assertEqual(model.perchar_edit(5, ROW_CHAR_ON), 5)          # "An" is no value of a preset
+        self.assertEqual(model.perchar_edit(1, ROW_CHAR_TEMPO), 1)
+        self.assertEqual(model.perchar_edit(0, ROW_CHAR_TEMPO), 0)
+
+    def test_texts(self):
+        from mhk2patch.consts import CHAR_PRESETS, TXT_OPP_VALUES_PRESET, TXT_PERCHAR_INFO, TXT_PERCHAR_PRESET, TXT_PERCHAR_ROW
+        from mhk2patch.texts import text_overrides
+        for lang in ("de", "en"):
+            lines = dict(text_overrides(lang, lines_only=True))
+            ids = [TXT_PERCHAR_ROW, TXT_PERCHAR_ROW + 1] + [TXT_PERCHAR_PRESET + k for k in range(len(CHAR_PRESETS))]
+            self.assertEqual(len({lines[i] for i in ids}), len(ids))
+            self.assertNotIn(TXT_PERCHAR_INFO, ids)
+            for k in range(len(CHAR_PRESETS)):
+                self.assertEqual(lines[TXT_OPP_VALUES_PRESET + k].count("%s"), 1)
+        de = dict(text_overrides("de", lines_only=True))
+        self.assertEqual(de[TXT_PERCHAR_ROW + 1], "Pro Figur: Eigene")
+        self.assertEqual(de[TXT_PERCHAR_PRESET], "Pro Figur: Gleich schnell")
+        self.assertEqual(de[TXT_OPP_VALUES_PRESET] % "12", "Gleich schnell, Computer-Karts 12")

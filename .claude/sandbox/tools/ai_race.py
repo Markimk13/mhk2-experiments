@@ -37,6 +37,8 @@ the game counts (car+264h) is printed as "lap: kart K lap N at T".
 The line "characters: ..." gives every kart's character (car+330h), the player's first.
 --chars-on 0010101 switches "Pro Figur" on (every "Tempo" Standard, "Verbessert" no) with "An" of the
 seven characters as given (builds from 1.14-pre22, issue #41); --chars-on off switches it off.
+--char-tempo 100 | t0,..,t6 ("std" = Standard) and --char-smart 0010000 set "Tempo" and "Verbessert" of
+"Figuren" for this run (with --chars-on; without them every "Tempo" is Standard and none improved).
 --watch off switches the watch off (geo_watch in geo_driver.asm: a kart without progress for WT
 seconds goes back to the road), --watch WT[,WA] sets its times and switches it on in every class.
 One row per kart per game frame; the last columns are the kart number, laps + progress
@@ -96,6 +98,8 @@ def main():
     ap.add_argument("--char", type=int, default=None)
     ap.add_argument("--skip-box", action="append", default=[])
     ap.add_argument("--chars-on", default=None)   # "Pro Figur" on, "An" of the 7 characters as 0/1 digits (1.14, #41)
+    ap.add_argument("--char-tempo", default=None)  # "Tempo" of the 7 characters (one value or 7, "std" = Standard), with "Pro Figur" (#41)
+    ap.add_argument("--char-smart", default=None)  # "Verbessert" of the 7 characters as 0/1 digits, with "Pro Figur" (#41)
     ap.add_argument("--karts", type=int, default=None)  # the row "Computer-Karts": karts in the race, 7..50 (issue #16)
     a = ap.parse_args()
     exe = os.path.abspath(a.exe)
@@ -138,8 +142,16 @@ def main():
         import patch_200cc as P                        # and the column "An" as given
         on = [1] * 7 if a.chars_on == "off" else [int(ch) for ch in a.chars_on]
         r.write(r.gp + P.PERCHAR_VALUE, struct.pack("<i", 0 if a.chars_on == "off" else 1))
-        r.write(r.gp + P.CHAR_TEMPO_VALUES, struct.pack("<7i", *[P.OPP_STANDARD] * 7))
-        r.write(r.gp + P.CHAR_SMART_VALUES, struct.pack("<7i", *[0] * 7))
+        ct = [P.OPP_STANDARD] * 7
+        if a.char_tempo:
+            ct = [P.OPP_STANDARD if x == "std" else int(x) for x in a.char_tempo.split(",")]
+            ct = ct * 7 if len(ct) == 1 else ct
+        cs = [int(ch) for ch in a.char_smart] if a.char_smart else [0] * 7
+        assert len(ct) == 7 and len(cs) == 7
+        r.write(r.gp + P.CHAR_TEMPO_VALUES, struct.pack("<7i", *ct))
+        r.write(r.gp + P.CHAR_SMART_VALUES, struct.pack("<7i", *cs))
+        if a.char_tempo or a.char_smart:
+            print("char tempo %s, smart %s" % (ct, cs), flush=True)
         r.write(r.gp + P.CHAR_ON_VALUES, struct.pack("<7i", *on))
         r.write(r.gp + P.CHARS_MARK, struct.pack("<I", P.CHARS_MAGIC))
         r.write(r.gp + P.CHARS_ON_MARK, struct.pack("<I", P.CHARS_ON_MAGIC))

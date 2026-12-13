@@ -129,13 +129,18 @@ TEXTS = {
         "new_info": "Wie viele der sechs Figuren fahren die gelernte<br>Linie? Sie bremsen vor Kurven und"
                     "<br>kommen seltener von der Strecke ab. 0: wie im Spiel<br>Kopien fahren wie ihre Figur.",
         "perchar_row": "Pro Figur",
-        "perchar_info": "Aus: Tempo und Verbesserte Gegner darunter gelten für alle.<br>An: jede Figur fährt mit den"
-                        " Werten der Seite Figuren."
-                        "<br>Kopien fahren wie ihre Figur.",
+        "perchar_info": "Aus: Tempo und Verbesserte Gegner darunter gelten für alle."
+                        "<br>Eigene: die Werte der Seite Figuren. Gleich schnell: etwa gleiche"
+                        "<br>Höchstgeschwindigkeit. Rivale: Schneemann 200 %, verbessert."
+                        "<br>Umgekehrt: die Langsamen schnell. Profis: alle 150 %, verbessert.",
+        "perchar_own": "Eigene",
+        "cp_equal": "Gleich schnell", "cp_rival": "Rivale", "cp_reverse": "Umgekehrt", "cp_pros": "Profis",
         "chars_button": "Figuren", "chars_title": "Gegner pro Figur", "chars_heads": ("Tempo", "Verbessert"),
         "yesno": ("Nein", "Ja"), "perchar_short": "pro Figur",
-        "char_tempo_info": "Wie schnell fährt diese Figur? Wie Tempo auf Gegner.<br>Gilt, solange Pro Figur an ist.",
-        "char_smart_info": "Fährt diese Figur die gelernte Linie?<br>Gilt, solange Pro Figur an ist.",
+        "char_tempo_info": "Wie schnell fährt diese Figur? Wie Tempo auf Gegner.<br>Gilt, solange Pro Figur an ist."
+                           "<br>Ändern stellt Pro Figur auf Eigene.",
+        "char_smart_info": "Fährt diese Figur die gelernte Linie?<br>Gilt, solange Pro Figur an ist."
+                           "<br>Ändern stellt Pro Figur auf Eigene.",
         "chars_head_on": "An",
         "char_on_info": "Fährt diese Figur als Computer-Kart mit? Auch deine eigene.<br>Eine Figur bleibt immer an."
                         "<br>Gilt, solange Pro Figur an ist.",
@@ -283,13 +288,18 @@ TEXTS = {
         "new_info": "How many of the six characters drive the learned<br>line? They brake before corners and"
                     "<br>leave the track less often. 0: as in the game<br>Copies drive like their character.",
         "perchar_row": "Per character",
-        "perchar_info": "Off: Pace and Improved opponents below count for all.<br>On: every character drives with"
-                        " the values of the page Characters."
-                        "<br>Copies drive like their character.",
+        "perchar_info": "Off: Pace and Improved opponents below count for all."
+                        "<br>Custom: the values of the page Characters. Equal pace: about the"
+                        "<br>same top speed. Rival: Snowman 200 %, improved."
+                        "<br>Reversed: the slow ones fast. Pros: all 150 %, improved.",
+        "perchar_own": "Custom",
+        "cp_equal": "Equal pace", "cp_rival": "Rival", "cp_reverse": "Reversed", "cp_pros": "Pros",
         "chars_button": "Characters", "chars_title": "Opponents per character", "chars_heads": ("Pace", "Improved"),
         "yesno": ("No", "Yes"), "perchar_short": "per character",
-        "char_tempo_info": "How fast does this character drive? As Pace on Opponents.<br>Counts while Per character is on.",
-        "char_smart_info": "Does this character drive the learned line?<br>Counts while Per character is on.",
+        "char_tempo_info": "How fast does this character drive? As Pace on Opponents.<br>Counts while Per character is on."
+                           "<br>A change sets Per character to Custom.",
+        "char_smart_info": "Does this character drive the learned line?<br>Counts while Per character is on."
+                           "<br>A change sets Per character to Custom.",
         "chars_head_on": "On",
         "char_on_info": "Does this character race as a computer kart? Yours too.<br>One character always stays on."
                         "<br>Counts while Per character is on.",
@@ -494,7 +504,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_STARTPOS_ROW + 1, "%s: %s" % (t["startpos_row"], t["startpos"][1])),
         (TXT_STARTPOS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["startpos_info"])),
         (TXT_PERCHAR_ROW, "%s: %s" % (t["perchar_row"], t["off"])),
-        (TXT_PERCHAR_ROW + 1, "%s: %s" % (t["perchar_row"], t["on"])),
+        (TXT_PERCHAR_ROW + 1, "%s: %s" % (t["perchar_row"], t["perchar_own"])),
+    ] + [(TXT_PERCHAR_PRESET + k, "%s: %s" % (t["perchar_row"], t[key])) for k, (key, _, _) in enumerate(CHAR_PRESETS)] + [
+        # the line of "Gegner" with a preset of "Pro Figur": its name and the karts
+    ] + [(TXT_OPP_VALUES_PRESET + k, "%s, %s %%s" % (t[key], t["karts_row"])) for k, (key, _, _) in enumerate(CHAR_PRESETS)] + [
         (TXT_PERCHAR_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["perchar_info"])),
         (TXT_CHAR_TEMPO, "%s: %d %%"), (TXT_CHAR_TEMPO_STD, "%s: " + t["std"]),
         (TXT_CHAR_SMART, "%s: " + t["yesno"][0]), (TXT_CHAR_SMART + 1, "%s: " + t["yesno"][1]),

@@ -258,6 +258,7 @@ def emit_edit_page(a):
     a.raw("C3", "ret")
 
     X_VALUES, X_NAMES = (struct.unpack("<I", struct.pack("<f", x))[0] for x in (TUNE_X_VALUES, TUNE_X_NAMES))
+    OPP_X_VALUES_I, OPP_X_NAMES_I = (struct.unpack("<I", struct.pack("<f", x))[0] for x in (OPP_X_VALUES, OPP_X_NAMES))
 
     # The text "Name: value" at edx becomes "value" (from behind the first ": "). Clobbers eax, ecx, edx.
     a.label("tune_cut_value")
@@ -321,6 +322,10 @@ def emit_edit_page(a):
     a.raw("C7 00 00 00 00 00", "mov         dword ptr [eax],0")
     a.label("sub_build_row_x")
     a.raw("B8 " + _le(X_VALUES), "mov         eax,%s" % _imm(X_VALUES))
+    a.raw("83 FB %02X" % PAGE_OPP, "cmp         ebx,%s" % _imm(PAGE_OPP))
+    a.jcc_short("jne", "sub_build_row_set")
+    a.raw("B8 " + _le(OPP_X_VALUES_I), "mov         eax,%s" % _imm(OPP_X_VALUES_I))   # "Gegner": its own columns
+    a.label("sub_build_row_set")
     a.call("st_last_x")
     a.raw("47", "inc         edi")
     a.raw("8B CB", "mov         ecx,ebx")
@@ -417,6 +422,10 @@ def emit_edit_page(a):
     a.raw("8B CE", "mov         ecx,esi")
     a.call(ADD_LABEL)
     a.raw("B8 " + _le(X_NAMES), "mov         eax,%s" % _imm(X_NAMES))
+    a.raw("83 FB %02X" % PAGE_OPP, "cmp         ebx,%s" % _imm(PAGE_OPP))
+    a.jcc_short("jne", "sub_build_name_set")
+    a.raw("B8 " + _le(OPP_X_NAMES_I), "mov         eax,%s" % _imm(OPP_X_NAMES_I))
+    a.label("sub_build_name_set")
     a.call("st_last_x")
     a.raw("58", "pop         eax")
     a.raw("59", "pop         ecx")

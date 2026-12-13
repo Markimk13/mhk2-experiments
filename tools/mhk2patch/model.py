@@ -255,6 +255,41 @@ def opp_tempo(char_tempo, char, row_tempo, class_tempo):
     return class_tempo if char_tempo[char] == OPP_STANDARD else char_tempo[char]
 
 
+def char_preset(value):
+    """The "Tempo" and "Verbessert" of the seven characters that preset `value` of the row "Pro
+    Figur" sets (CHAR_PRESETS from PERCHAR_PRESET0 on), or None for "Aus" and "Eigene"."""
+    if value < PERCHAR_PRESET0:
+        return None
+    _, tempos, smart = CHAR_PRESETS[value - PERCHAR_PRESET0]
+    return list(tempos), list(smart)
+
+
+def perchar_choose(old, new, values, own):
+    """The row "Pro Figur" goes from `old` to `new` (chars_preset, #41 point 2): `values` = the 14
+    dwords of "Figuren" ("Tempo", then "Verbessert" of the seven), `own` = the player's own ones kept
+    in CHARS_OWN_VALUES. Returns the new (values, own): onto a preset the preset's values (the own
+    ones kept, if they were in the rows), back from one the own values return; "Aus" <-> "Eigene"
+    changes nothing."""
+    values, own = list(values), list(own)
+    if old < PERCHAR_PRESET0 <= new:
+        own = values
+    if new >= PERCHAR_PRESET0:
+        tempos, smart = char_preset(new)
+        values = tempos + smart
+    elif old >= PERCHAR_PRESET0:
+        values = own
+    return values, own
+
+
+def perchar_edit(value, row):
+    """The row "Pro Figur" after a change of row `row` of "Figuren" (chars_preset): "Tempo" or
+    "Verbessert" on a preset make it "Eigene" (the rows keep the changed values), "An" changes
+    nothing."""
+    if value >= PERCHAR_PRESET0 and ROW_CHAR_TEMPO <= row < ROW_CHAR_ON:
+        return PERCHAR_OWN
+    return value
+
+
 def opp_chars_summary(char_tempo, char_smart, human_chars, class_tempo, opp=None):
     """The line of "Gegner" with "Pro Figur" (opp_chars_sum, user 2026-12-12): over the characters
     of the computer karts (`opp`, from opp_chars; None: those no human player drives),
