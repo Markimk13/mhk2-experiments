@@ -448,8 +448,11 @@ gleich aufgebaut sein wie die Tuning pages (eine Liste, eine Details-Seite)", wi
   *Gleich schnell*, *Rivale*, *Umgekehrt*, *Profis* (column *Tempo*, values as before, sizes 100,
   all on); *Riesen* (computer karts 150 %), *Zwerge* (50 %), *David gegen Goliath* (computer karts
   200 %, *Du* 50: the achievement's sizes; CHARS_DAVID asserts that) (column *Größe*);
-  *Schneemänner* (only Schneemann on), *Chaos* (each character its own size and tempo, four
-  improved) (column *Figuren*). Names TXT_FIGL_NAME0 880..889 (0 = *Eigene*).
+  *Schneemänner* (only Schneemann on), *Chaos* (each character its own size and tempo) (column
+  *Figuren*). Every built-in preset has *Verbessert* on for all seven (user 2026-12-13: "all
+  presets should be with Verbesserte Gegner"; 1.14-pre49), *Rivale* and the old presets
+  included, so an old save with *Rivale* in *Pro Figur* now loads it all improved. Names
+  TXT_FIGL_NAME0 880..889 (0 = *Eigene*).
 - **Old saves** (`tune_defaults`, model.chars_convert): PERCHAR_VALUE 2..5 (CHARS_OLD_PRESET0..)
   becomes *An* with preset value - 1 chosen; the rows' *An* and *Größe* go into CHARS_OWN2 (the
   old presets left them to the player), CHARS_OWN_VALUES already held the old *Eigene* tempo and
@@ -464,7 +467,7 @@ gleich aufgebaut sein wie die Tuning pages (eine Liste, eine Details-Seite)", wi
   Gleich schnell 100/100/150/120/100/180/110 in its rows (closest computed top speed in 150..250
   cc; since 2026-12-13 a race takes km_eqt of chars_equal while it is chosen, per class and
   tuning, and the column shows "Auto"), Rivale Schneemann 200 %
-  improved, others Standard, Umgekehrt 50/70/170/140/100/200/120 (the race order turned around in
+  (all improved since 1.14-pre49), others Standard, Umgekehrt 50/70/170/140/100/200/120 (the race order turned around in
   150 cc), Profis 150 % all improved.
 - **Profis and the rubber band:** at *Tempo* >= 100 % `ai_throttle` gives t + (1 - t) * g >= 1, and
   the game caps the throttle at 1, so the rubber band (factor by the distance to the player) and the
