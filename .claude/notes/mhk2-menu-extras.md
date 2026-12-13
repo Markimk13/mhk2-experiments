@@ -258,6 +258,30 @@ fedad4f rocket full up to 2.
   drives into it unless it steers (`hole_selfhit.py`: 1 of 3 throws, animation 15, speed 33 ->
   0). The game itself does the same at 150 cc top speed (60 against 50.5). `hole_box_test.py`
   often reports "no hole found" while driving (its PU_TAB lookup), `hole_selfhit.py` sees them.
+- **Wurfloch forward ×2** (user 2026-12-13: "Loch etwas schneller/weiter fliegen, also nur bei
+  nach vorne, mach mal doppelt so schnell/weit wie jetzt, muss noch feinjustiert werden"): the
+  push is `(HOLE_GAME - HOLE_TOP_150) * HOLE_FWD_K` (`consts/extras.py`), HOLE_FWD_K = 2.0, so
+  19 units/s. Only x changes: the up push 10 and the gravity keep the flight time, so twice the
+  push gives twice the distance ahead of the kart. The drop behind is untouched (its push site
+  is a different branch). Measured with `hole_throw.py <build> 2,4 5` (60 FPS, track 2, time trial
+  alone, player 1 driven by the computer; "ahead" = the hole against the kart where the hole
+  last moved):
+
+  | | push | flight (flat) | lands ahead of the kart | from the throw point (kart 40..55 u/s) | thrower hit |
+  | --- | --- | --- | --- | --- | --- |
+  | before, 150 cc | 9.5 | 0.57 s | 5.7 standing, 6.0..6.5 driving | 28..31 | 2 of 5 driving throws |
+  | before, 250 cc | 9.5 | 0.57 s | 5.7 standing, 7.4..8.4 driving | 37..52 | 0 of 4 |
+  | after, 150 cc | 19 | 0.55..0.57 s | 11.1 standing, 11.6..12.0 driving | 34..37 | 0 of 4 |
+  | after, 250 cc | 19 | 0.55..0.60 s | 11.1 standing, 12.3 driving | 40 | 0 of 4 |
+
+  A throw from a slope flies longer (1.0..1.1 s, both builds: 68..79 units from the throw
+  point, 13..18 ahead). About 0.6 units ahead per unit/s of push: HOLE_FWD_K 1.5 gives ~9,
+  2.5 ~15, 3 ~18. `hole_selfhit.py` on the new build: 1 of 3 throws still hit the
+  thrower (at 34..38 u/s, after 0.9 s: the kart reaches the still hole 12 units ahead when it
+  does not steer). That is the same rate as with 9.5. `hole_box_test.py hole`: forward hole - kart = 19.0
+  along the kart's way (standing and at 43.8 u/s), backwards 0.0..0.1 u/s and y -10.7 as in the
+  game. The computer karts throw through the same code (fn 0x4022C0, esi = their car) and get
+  the same push. `box_aim` does not touch the hole.
 - **Factors** (character 0, from `top_speed()`):
 
   | Class or preset | Top speed / 150 cc | ITEM_K |
