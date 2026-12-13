@@ -63,7 +63,7 @@ OPP_INFO = ("Wie schnell fahren die Computer-Karts?"
             "<br>Standard: bis 150 cc 0 %, 200 cc 50 %, ab 250 cc 100 %"
             "<br>0 %: gebremst wie im Spiel, 100 %: Vollgas wie Du"
             "<br>über 100 %: mehr Motorkraft als Du, unter 0 %: langsamer")
-TUNING_UNLOCKED = "Du hast die Tuning-Klasse<br>und 5 versteckte Erfolge freigeschaltet!"   # 1.13: and the hidden achievements
+TUNING_UNLOCKED = P.TEXTS["de"]["tuning_unlocked"] % len(P.ACH_TUNING)   # 1.13: and the hidden achievements (8 since 1.14)
 INFO = ("Länge der Übersetzung, wie der Faktor einer Klasse:<br>länger: höhere Höchstgeschwindigkeit."
         "<br>150 cc: 1.30, 200 cc: 1.47, 250 cc: 1.55",
         "Schub des Motors, und wie viel davon die Reifen<br>auf die Straße bringen."

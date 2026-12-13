@@ -641,8 +641,9 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   without + say so on unlocking tuning). also there's a bug in time trials from the original
   game that the highscore music is played after 1st race and not switched back to the normal
   music when retrying".
-- **Achievements** (`ACH_TUNING`): mtune, kmh500, tempo200 (my addition: *Gegner* opens with the
-  tuning class), f1, presets. *Großmeister* stays visible (its text names no class). `ach_hidden`
+- **Achievements** (`ACH_TUNING`): mtune, kmh500, f1, presets, and since 1.14 the four of *Gegner*
+  (rival200, the bit of the old tempo200, see "Achievements of Gegner" below; *Gegner* opens with
+  the tuning class). *Großmeister* stays visible (its text names no class). `ach_hidden`
   ("below" = hidden: in the mask, not earned, `unlock_level` < 5, so *Alles freigeschaltet*
   shows them); name text 727 "?", explanation 728 (a hint how to unlock, two lines; I read
   "the explanation on selection" as a hint, not the real explanation, which would name the
@@ -757,3 +758,43 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   instead (CHEER_N, the object's event sample `C??_SHOUT`, +14h = 1, +3Ch = the kart's place).
 - Test: `cheer_test.py <build> <out>` (7 characters, two at once, the skip, the quiet trophy
   page without a log line).
+
+## The achievements of *Gegner* (built 2026-12-13, 1.14, #41 point 6; user: new achievements for the Gegner settings, at the end of the list)
+
+- **The four** (keys, page group "Gegner" at the end of ACH_ORDER; hidden "?" with the tuning
+  class locked, ACH_TUNING, because the page *Gegner* opens with it; 589 now says 8):
+  - *Hundert gegen 49* (`hundred49`, new bit 36): a 250 cc championship (ACH_CLASS 4) of one
+    player (kart_h 1) and 50 karts (km_n) that ends with HUNDRED_POINTS 100 for kart 0 (km_pts[0];
+    4 races x 25 from 37 karts on). The rest of *Gegner* stock: `ch_opp_stock`, the second entry of
+    `ch_custom` (payload/highscores.py) behind the karts compare. *Startplatz*, *Verbessert* free,
+    and a Zufall that drew 50 counts (km_n). Checked in `ach_hundred` from `trophy_build` right
+    after `st_inc champs` (once per championship won: RT_TROPHY, kart 0 first in gp+1FCh).
+  - *Kopf an Kopf* (`rival200`, the bit of the old `tempo200`): a race won (st_finish, place 0)
+    with km_n - kart_h = 1. With *Pro Figur* on (opp_perchar) km_char[humans]'s
+    CHAR_TEMPO_VALUES = TEMPO_MAX and CHAR_SMART_VALUES != 0; else STD_MARK, OPP_VALUE = TEMPO_MAX
+    and NEW_VALUE >= 1 (opp_smart: the one computer kart is computer slot 1). Any class, also
+    the championship of two (km_n 3).
+  - *Profis* (`pros`, bit 37): a race won, class 4, km_n - kart_h = 49 (so one player), Pro Figur
+    on and PERCHAR_VALUE = PERCHAR_PROS (5). An edit on *Figuren* makes the row *Eigene*: no longer
+    Profis. Sizes, *An* free.
+  - *David gegen Goliath* (`david`, bit 38): a race won, km_szon 1 (sizes count: championship,
+    *Pro Figur* on, FGSZ), km_n - kart_h >= DAVID_MIN 6 (my choice in the brief), km_size[0] = 50,
+    km_size[k] = 200 for k = kart_h .. km_n - 1 (a never-set byte 0 fails, as wanted).
+  Routines `ach_gegner` (from st_finish in place of the old `opp_all200`, which is gone; km_omask
+  stays for *Jeder kriegt was*) and `ach_hundred`, module `payload/gegner_ach.py`. Mirrors
+  `model.ach_hundred / ach_rival / ach_pros / ach_david`, tests `tests/test_gegner_ach.py`.
+- **The reset of *Tempo 200 %*** (user: "players who have the old Tempo 200 % lose it"): the bit
+  stays (slot 14) for *Kopf an Kopf*; marker ACH_MAGIC is `ACH5` now. `st_init`: an `ACH4` save
+  goes straight to `st_init_bits` with `ach_remap4` (ACH_V14 = the list before, tempo200 -> FFh),
+  without the a_hits copy, so the counters stay; older saves as before (tempo200 is in neither
+  new key list, so ach_remap / ach_remap3 drop it too). Runs once: the marker is ACH5 afterwards.
+- **Texts** 636..638 names / 676..678 explanations (600 + bit, 640 + bit; 40 slots, 39 used).
+  German: *Hundert gegen 49*, *Kopf an Kopf*, *Profis*, *David gegen Goliath*; English *A hundred
+  against 49*, *Head to head*, *Pros*, *David and Goliath*. The explanations take two lines at
+  scale 0.6 on the page (pictures in `runs/gach/look_de`, `look_en`).
+- **Tests** `gegner_ach_test.py <build> <out> [rival pros david hundred reset look]`: races with
+  the places written and the finish forced (as stats_test step 3), each case its own game;
+  Hundert gegen 49 on the trophy page with km_n / km_pts written (as stats_test step 4). A real
+  four-race championship of 50 karts won by player 1 was not raced (the computer driver of
+  player 1 does not win 50-kart races); km_pts of kart 0 are what `kres_points` writes
+  ([[mhk2-more-opponents]], "Standings of all karts").

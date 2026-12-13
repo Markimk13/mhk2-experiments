@@ -397,7 +397,8 @@ custom *Gegner*, a column *Größe* and a row *Du* (#19).
   `kart_name` (result pages: the name of the slot that has the character + its count among karts
   with a lower number, model.char_group; equals the old group rule without *Pro Figur*),
   *Jeder kriegt was* above 8 karts (needed = km_omask, was slots 1..6 minus player 1's),
-  `opp_all200` (tempo200 over km_omask). The line of *Gegner* (`opp_chars_sum`) takes
+  `ach_gegner` (*Kopf an Kopf*; it also reads km_size / km_szon for *David gegen Goliath*; the
+  old `opp_all200` of tempo200 is gone, 1.14). The line of *Gegner* (`opp_chars_sum`) takes
   `opp_chars_mask` = model.opp_chars: the first max(computer karts, non-human on) of the list
   ("Zufall": all); it rewrites km_clist (harmless after the start).
 - **Tested 2026-12-13** (`runs/an`, `ai_race.py --chars-on`): 13 karts with 0010101 → `0 2 6 4 2 6

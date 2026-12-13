@@ -14,7 +14,8 @@ Steps (pictures in <out dir>):
 2. A time trial (250 cc), full throttle: race time, distance and top speed grow; 100 km crossed
    during the race shows the popup bottom left; the finish counts the race and a new record.
 3. A championship race of the tuning class with the preset Formel 1 and Tempo 200 %, won
-   (the places written): a win, the achievements Formel 1 and Tempo 200 %.
+   (the places written): a win, the achievement Formel 1; not Kopf an Kopf, which needs a
+   single computer kart (1.14, #41 point 6: gegner_ach_test.py).
 4. The trophy page of a championship won in 150 cc: "Meister 150 cc" and its label.
 5. The stats page shows the numbers.
 6. Power-up hits (see powerups()): who fired what, "Scharfschütze", "Täuschung", "Entkommen", a hit on the player.
@@ -303,7 +304,7 @@ def run(g, out):
     time.sleep(1.5)
     check("a race against computer karts and a win count", (st_i(g, "opp_races"), st_i(g, "wins"), st_i(g, "places"))
           == (opp0 + 1, wins0 + 1, 1), "%d %d %d" % (st_i(g, "opp_races"), st_i(g, "wins"), st_i(g, "places")))
-    check("'Formel 1' and 'Tempo 200 %'", has(g, "f1") and has(g, "tempo200"))
+    check("'Formel 1'; not 'Kopf an Kopf' with 6 computer karts (1.14)", has(g, "f1") and not has(g, "rival200"))
     check("no power-up picked up: 'Ohne Hilfe'; the tuning class gives no 'Perfektes Rennen' (1.13)",
           has(g, "noitems") and not has(g, "perfect") and not has(g, "photo")
           and not i32(g, P.RT_FLAGS) & (P.RT_CRASH | P.RT_HIT | P.RT_PICKED),

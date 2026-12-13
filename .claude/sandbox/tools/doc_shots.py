@@ -44,7 +44,7 @@ STATS = {
     "streak": 0, "lastday": 0, "beststreak": 9, "used": 640, "records": 23, "dgold": 4,
     "preset_bits": 0, "hits": 158, "crashes": 402, "hits_given": 212,
 }
-EARNED = ("m50", "m100", "m150", "m200", "gold", "tempo200", "km100", "f1", "allhit", "escape", "fake")
+EARNED = ("m50", "m100", "m150", "m200", "gold", "rival200", "km100", "f1", "allhit", "escape", "fake")
 # saved challenges, oldest first: (seed or None for the daily one, best time as a share of the
 # medal times: 0 none, 1 gold, 2 silver, 3 bronze)
 SAVED = ((1834201977, 2), (402917355, 0), (2900417731, 1), (77310452, 3), (3511800967, 0),
