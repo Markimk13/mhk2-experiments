@@ -68,8 +68,21 @@ versions stay.
   line its own. The game's win cheers have no sound in the game data, so the shout takes their
   place. The trophy page of a championship stays quiet, because the menu has no voices.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+- **Achievements:** three new ones for the settings of *Gegner*, at the end of the list (39 in
+  all): *Hundert gegen 49* (100 points in a 250 cc championship against 49 computer karts, the
+  other settings as in the game), *Profis* (win a 250 cc race against 49 computer karts with
+  *Pro Figur* on *Profis*) and *David gegen Goliath* (win a championship race with your kart at
+  50 % against at least 6 computer karts that are all at 200 %). Like the other achievements
+  that need the page *Gegner*, they show as *?* until you unlock the tuning class.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 
 ### Changed
+
+- **Achievements:** *Kopf an Kopf* replaces *Tempo 200 %*: win a race against a single computer
+  kart that drives at *Tempo* 200 % and improved (with *Pro Figur* on, the values of its
+  character count). Any class. It moved to the end of the list, next to the other achievements of
+  *Gegner*. If you had *Tempo 200 %*, it is gone, and *Kopf an Kopf* starts unearned.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 
 - **Loading:** a race loads much faster, because the game no longer reads its archive anew for
   every few bytes. With 50 karts the load took 24 seconds, now 1.5.

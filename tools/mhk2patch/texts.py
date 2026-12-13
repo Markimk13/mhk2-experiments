@@ -88,7 +88,7 @@ TEXTS = {
                 "dgold10": ("Goldene Tage", "Gewinne an 10 Tagen Gold in der täglichen Herausforderung."),
                 "week": ("Eine Woche", "Fahre die tägliche Herausforderung an 7 Tagen hintereinander."),
                 "records10": ("Phantomjäger", "Schlage im Zeitfahren 10-mal Dein eigenes Phantom."),
-                "tempo200": ("Tempo 200 %", "Gewinne ein Rennen gegen Computer-Karts mit Tempo 200 %."),
+                "rival200": ("Kopf an Kopf", "Gewinne ein Rennen gegen nur einen Computer-Kart mit Tempo 200 %, verbessert."),
                 "used100": ("Power-up-Profi", "Setze 100 Power-ups ein."),
                 "noitems": ("Ohne Hilfe", "Gewinne ein Rennen, ohne ein Power-up einzusammeln."),
                 "f1": ("Formel 1", "Gewinne ein Rennen in der Tuning-Klasse mit der Vorlage Formel 1."),
@@ -113,7 +113,12 @@ TEXTS = {
                 "crashes15": ("Stehaufmännchen", "Gewinne ein Rennen in 150 cc bis 250 cc trotz mindestens %d Unfällen."
                               % CRASHES_N),
                 "photo": ("Turbofinish", "Überhole in den letzten %d Sekunden eines Rennens mit der Turbodose zum Sieg."
-                          % PHOTO_S)},
+                          % PHOTO_S),
+                "hundred49": ("Hundert gegen %d" % ACH_OPP, "Hole %d Punkte in einer Meisterschaft in 250 cc gegen %d"
+                              " Computer-Karts, sonst mit Gegner wie im Spiel." % (HUNDRED_POINTS, ACH_OPP)),
+                "pros": ("Profis", "Gewinne ein Rennen in 250 cc gegen %d Computer-Karts mit Pro Figur: Profis." % ACH_OPP),
+                "david": ("David gegen Goliath", "Gewinne ein Rennen einer Meisterschaft mit Größe %d %% gegen mindestens"
+                          " %d Computer-Karts, alle mit Größe %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP))},
         "medals": ("Gold", "Silber", "Bronze"),
         "volumes": ("Lautstärke Musik", "Lautstärke Effekte"),
         "ch_r_medals": ("Goldmedaille!", "Silbermedaille!", "Bronzemedaille!"),
@@ -253,7 +258,7 @@ TEXTS = {
                 "dgold10": ("Golden days", "Win gold in the daily challenge on 10 days."),
                 "week": ("One week", "Drive the daily challenge on 7 days in a row."),
                 "records10": ("Phantom hunter", "Beat your own phantom 10 times in time trials."),
-                "tempo200": ("Pace 200 %", "Win a race against computer karts at Pace 200 %."),
+                "rival200": ("Head to head", "Win a race against a single computer kart at Pace 200 %, improved."),
                 "used100": ("Power-up pro", "Use 100 power-ups."),
                 "noitems": ("No help", "Win a race without picking up a power-up."),
                 "f1": ("Formula 1", "Win a race in the tuning class with the preset Formula 1."),
@@ -277,7 +282,12 @@ TEXTS = {
                 "crashes15": ("Never give up", "Win a race in 150 cc to 250 cc in spite of at least %d crashes."
                               % CRASHES_N),
                 "photo": ("Turbo finish", "Overtake for the win in the last %d seconds of a race, with a turbo can"
-                          " (Turbodose) on." % PHOTO_S)},
+                          " (Turbodose) on." % PHOTO_S),
+                "hundred49": ("A hundred against %d" % ACH_OPP, "Score %d points in a 250 cc championship against %d"
+                              " computer karts, other settings as in the game." % (HUNDRED_POINTS, ACH_OPP)),
+                "pros": ("Pros", "Win a 250 cc race against %d computer karts with Per character: Pros." % ACH_OPP),
+                "david": ("David and Goliath", "Win a championship race at size %d %% against at least %d computer karts,"
+                          " all at size %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP))},
         "medals": ("Gold", "Silver", "Bronze"),
         "volumes": ("Music volume", "Effects volume"),
         "ch_r_medals": ("Gold medal!", "Silver medal!", "Bronze medal!"),

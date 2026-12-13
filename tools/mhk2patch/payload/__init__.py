@@ -29,13 +29,14 @@ the two passes of build_payload resolve labels that are defined further down (a.
     stats_pages          the stats page, the page of achievements, the trophy page
     debug_hud            the debug display
     karts                more than 7 karts in a race (the row "Karts" of "Gegner"), the championship of all karts
+    gegner_ach           the achievements of the settings of "Gegner" (1.14)
     kart_size            the size of a kart ("Größe" of "Figuren"): its model and its chassis box
     update_check         the update check and its button
     data                 the tables, numbers and strings behind the code
 """
 from . import (
     challenge_list, challenge_list_page, challenge_pages, challenges, classes, common, data,
-    debug_hud, highscores, hud, kart_size, limit, menu, menu_input, opponents, options, phantoms, physics,
+    debug_hud, gegner_ach, highscores, hud, kart_size, limit, menu, menu_input, opponents, options, phantoms, physics,
     powerups, presets, question_page, stats, stats_finish, stats_pages, tuning_input, tuning_pages,
     update_check)
 from ..asm import Asm, emit_table
@@ -114,6 +115,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     stats.emit_popup(a)
     debug_hud.emit_debug_hud(a)
     stats_finish.emit_finish(a)
+    gegner_ach.emit_gegner_ach(a)
     stats_pages.emit_trophy_and_highscore_pages(a)
     powerups.emit_fired(a)
     powerups.emit_hit(a)

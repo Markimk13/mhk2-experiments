@@ -324,6 +324,46 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
             or any(size != SIZE_STD for size in (sizes or ())))
 
 
+def ach_hundred(cls, humans, karts, points, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None,
+                char_on=None, sizes=None):
+    """Hundert gegen 49 (1.14, #41 point 6; ach_hundred at the trophy page): a championship of
+    250 cc (`cls`) with one player (`humans`) and 49 computer karts (`karts` of the race, km_n)
+    that ends with HUNDRED_POINTS for player 1 (`points`, km_pts of kart 0). The other settings
+    of "Gegner" must be stock as for the highscores (opp_custom without the karts): "Startplatz"
+    and "Verbessert" may be anything."""
+    return (cls == ACH_CLASS and humans == 1 and karts == ACH_OPP + 1 and points >= HUNDRED_POINTS
+            and not opp_custom(KARTS_STOCK, tempo, perchar, char_tempo, char_on, sizes))
+
+
+def ach_rival(place, humans, karts, tempo=OPP_STANDARD, new_value=0, perchar=PERCHAR_OFF, char=0,
+              char_tempo=None, char_smart=None):
+    """Kopf an Kopf (1.14, #41 point 6; ach_rival at the finish): player 1 won (`place` 0) a race of
+    `karts` karts with exactly one computer kart (kart number `humans`) at "Tempo" TEMPO_MAX that
+    drives improved. With "Pro Figur" on (`perchar`) the values of its character `char` count
+    (`char_tempo`, `char_smart`: the columns of "Figuren"), else the rows "Tempo" (`tempo`) and
+    "Verbesserte Gegner" (`new_value`; the one computer kart is the first, so 1 is enough)."""
+    if place != 0 or karts - humans != 1:
+        return False
+    if perchar != PERCHAR_OFF:
+        return char_tempo[char] == TEMPO_MAX and bool(char_smart[char])
+    return tempo == TEMPO_MAX and opp_smart(humans, humans, new_value)
+
+
+def ach_pros(place, cls, humans, karts, perchar):
+    """Profis (1.14, #41 point 6; ach_pros at the finish): player 1 won a race of 250 cc against 49
+    computer karts with the preset "Profis" of "Pro Figur" (`perchar` = PERCHAR_PROS)."""
+    return place == 0 and cls == ACH_CLASS and karts - humans == ACH_OPP and perchar == PERCHAR_PROS
+
+
+def ach_david(place, humans, sizes):
+    """David gegen Goliath (1.14, #41 point 6; ach_david at the finish): player 1 won with its kart at
+    DAVID_DU while each of at least DAVID_MIN computer karts was at DAVID_OPP. `sizes`: the size of
+    every kart of the race by kart number (km_size; all SIZE_STD when the sizes do not count, see
+    kart_size), the human players first."""
+    opp = sizes[humans:]
+    return place == 0 and sizes[0] == DAVID_DU and len(opp) >= DAVID_MIN and all(s == DAVID_OPP for s in opp)
+
+
 def kart_size(kart, humans, chars, sizes, du, counts=True):
     """The size of kart number `kart` in percent (kart_size_pick at the race start, #41 point 4):
     SIZE_STD unless the sizes count (`counts`: "Pro Figur" on and a race with computer karts,

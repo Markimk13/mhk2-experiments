@@ -42,10 +42,13 @@ assert [ST[k] - ST["a_streak"] for k in ("a_lastday", "a_beststreak")] == [4, 8]
 # copies them from the stats once. A save of 1.12 or of the 1.13 work before the new list (marker
 # ACH_MAGIC_V2) gets the new list's bits (ach_remap), and a_top, a_beats, rec_bits start at zero;
 # a save of the 1.13 work up to 2026-12-03 (ACH_MAGIC_V3) keeps its bits but Power-up-Meister's
-# (ach_remap3). All of them start a_hits from hits_given; then the marker ACH_MAGIC.
+# (ach_remap3). All of them start a_hits from hits_given; then the marker ACH_MAGIC. A save of
+# 1.13 up to 1.14-pre (ACH_MAGIC_V4) keeps its counters and its bits but that of the old *Tempo
+# 200 %* (ach_remap4: the slot now holds *Kopf an Kopf*, which starts unearned; #41 point 6).
 ACH_MAGIC_V2 = 0x32484341           # "ACH2"
 ACH_MAGIC_V3 = 0x33484341           # "ACH3"
-ACH_MAGIC = 0x34484341              # "ACH4"
+ACH_MAGIC_V4 = 0x34484341           # "ACH4"
+ACH_MAGIC = 0x35484341              # "ACH5"
 ST_A_COPY = (("dist", "a_dist"), ("time", "a_time"), ("used", "a_used"),
              ("ch", "a_ch"), ("streak", "a_streak"), ("lastday", "a_lastday"), ("beststreak", "a_beststreak"))
 ST_A_NEW = ("a_top", "a_beats", "rec_bits", "rec_bits2")   # zero after the conversion
@@ -386,7 +389,7 @@ ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or 
     ("kmh500", ("a_top", 500 / 3.6)),
     ("km100", ("a_dist", 100000.0)), ("km1000", ("a_dist", 1000000.0)),
     ("gold", None), ("dgold10", ("dgold", 10)), ("week", ("a_beststreak", 7)), ("records10", ("a_beats", 10)),
-    ("tempo200", None), ("used100", ("a_used", 100)), ("noitems", None),
+    ("rival200", None), ("used100", ("a_used", 100)), ("noitems", None),
     ("f1", None), ("presets", ("presets_n", 15)), ("ch50", ("a_ch", 50)),
     ("perfect", None),
     ("allhit", None), ("lapshit", None), ("escape", None), ("sniper", None), ("xfield", None), ("fake", None),
@@ -395,6 +398,9 @@ ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or 
     ("kmh250", None), ("comeback", None), ("ram", None), ("crashes15", None), ("photo", None),
     # 1.13 (user, 2026-12-03)
     ("boxes", None),
+    # 1.14 (#41 point 6, user 2026-12-13): the settings of "Gegner". "rival200" (Kopf an Kopf) took
+    # the bit of "tempo200" (Tempo 200 %, every computer kart at 200 %), which no save keeps
+    ("hundred49", None), ("pros", None), ("david", None),
 )
 assert all(thr[0] in ST_RESET_ACH for _, thr in ACHIEVEMENTS if thr)    # a reset of the stats keeps them
 ACH = {key: k for k, (key, _) in enumerate(ACHIEVEMENTS)}
@@ -416,15 +422,25 @@ ACH_V13 = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand", "kmh500", "k
            "lapshit", "escape", "sniper", "xfield", "fake", "hole", "shield", "used1000", "kmh250", "comeback", "ram",
            "crashes15", "photo")
 ACH_REMAP3 = bytes(ACH_V13.index(key) if key in ACH_V13 else 0xFF for key, _ in ACHIEVEMENTS)
+# The bits of a save of 1.13 up to 1.14-pre (marker ACH_MAGIC_V4): the list before #41 point 6, with
+# "Tempo 200 %" (tempo200) where "Kopf an Kopf" (rival200) is now. Its bit is dropped (user
+# 2026-12-13: "players who have the old Tempo 200 % achievement lose it"), all others stay.
+ACH_V14 = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand", "kmh500", "km100", "km1000", "gold", "dgold10",
+           "week", "records10", "tempo200", "used100", "noitems", "f1", "presets", "ch50", "perfect", "allhit",
+           "lapshit", "escape", "sniper", "xfield", "fake", "hole", "shield", "hits500", "kmh250", "comeback", "ram",
+           "crashes15", "photo", "boxes")
+ACH_REMAP4 = bytes(ACH_V14.index(key) if key in ACH_V14 else 0xFF for key, _ in ACHIEVEMENTS)
+assert ACH_V14.index("tempo200") == [k for k, _ in ACHIEVEMENTS].index("rival200")
 # The page of achievements lists them in this order
 ACH_ORDER = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand",          # championships
              "kmh250", "kmh500", "km100", "km1000",                              # speed and distance
              "records10",                                                        # time trial
              "gold", "dgold10", "week", "ch50",                                  # challenges
-             "tempo200", "noitems", "boxes", "perfect", "comeback", "photo", "crashes15",  # races
+             "noitems", "boxes", "perfect", "comeback", "photo", "crashes15",    # races
              "f1", "presets",                                                    # the tuning class
              "used100", "hits500", "allhit", "lapshit", "ram", "shield", "escape", "sniper", "xfield",
-             "fake", "hole")                                                     # power-ups
+             "fake", "hole",                                                     # power-ups
+             "hundred49", "rival200", "pros", "david")                           # Gegner (1.14, #41)
 assert sorted(ACH_ORDER) == sorted(ACH)
 ACH_POS = {key: k for k, key in enumerate(ACH_ORDER)}
 PRESETS_OWN = list(range(TUNE_PRESET_DEFAULT + 1, len(TUNE_PRESETS)))   # Alle Vorlagen: no class (300 cc counts)
@@ -433,9 +449,9 @@ assert len(PRESETS_OWN) == dict(ACHIEVEMENTS)["presets"][1]
 assert len(ACHIEVEMENTS) <= 64
 PRESET_F1 = [name for name, _ in TUNE_PRESETS].index("Formel 1")
 # The achievements that need the tuning class (1.13, user 2026-12-04): hidden ("?") on the page of
-# achievements while it is locked, unless earned. 500 km/h is out of reach without it, Tempo 200 %
-# needs the page Gegner, which opens with it.
-ACH_TUNING = ("mtune", "kmh500", "tempo200", "f1", "presets")
+# achievements while it is locked, unless earned. 500 km/h is out of reach without it, the
+# achievements of the settings of "Gegner" (1.14) need that page, which opens with it.
+ACH_TUNING = ("mtune", "kmh500", "f1", "presets", "hundred49", "rival200", "pros", "david")
 ACH_TUNING_MASK = sum(1 << ACH[key] for key in ACH_TUNING)
 # One highscore list per built-in preset from Rakete on (1.13, issue #7): the tuning class's
 # races use the list of the preset whose values equal its eight values; any other values (the

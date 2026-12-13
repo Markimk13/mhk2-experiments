@@ -289,38 +289,6 @@ def emit_per_char(a):
     a.raw("5A", "pop         edx")
     a.raw("C3", "ret")
 
-    # Do the computer karts all drive at the highest "Tempo", TEMPO_MAX (the achievement tempo200)? ebx = GameParameters.
-    # Returns "equal" if they do: the row of "Gegner", or with "Pro Figur" every character of karts
-    # 1.. of the race (km_omask). Clobbers eax, ecx.
-    a.label("opp_all200")
-    a.raw("8B C3", "mov         eax,ebx")
-    a.call("opp_perchar")
-    a.jcc_short("jne", "opp_all200_simple")
-    a.raw("55", "push        ebp")
-    a.call("tune_base")
-    t_mov(a, "eax", "km_omask")
-    a.raw("5D", "pop         ebp")
-    a.raw("33 C9", "xor         ecx,ecx")
-    a.label("opp_all200_next")
-    a.raw("0F A3 C8", "bt          eax,ecx")
-    a.jcc_short("jae", "opp_all200_skip")                                    # (carry clear: not in the race)
-    a.raw("81 BC 8B %s %s" % (_le(CHAR_TEMPO_VALUES), _le(TEMPO_MAX)),
-          "cmp         dword ptr [ebx+ecx*4+%08Xh],%s" % (CHAR_TEMPO_VALUES, _imm(TEMPO_MAX)))
-    a.jcc_short("jne", "opp_all200_done")
-    a.label("opp_all200_skip")
-    a.raw("41", "inc         ecx")
-    a.raw("83 F9 %02X" % CHARS, "cmp         ecx,%s" % _imm(CHARS))
-    a.jcc_short("jb", "opp_all200_next")
-    a.raw("33 C0", "xor         eax,eax")                                     # "equal"
-    a.raw("C3", "ret")
-    a.label("opp_all200_simple")
-    a.raw("81 BB %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
-          "cmp         dword ptr [ebx+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
-    a.jcc_short("jne", "opp_all200_done")
-    a.raw("81 BB %s %s" % (_le(OPP_VALUE), _le(TEMPO_MAX)), "cmp         dword ptr [ebx+%08Xh],%s" % (OPP_VALUE, _imm(TEMPO_MAX)))
-    a.label("opp_all200_done")
-    a.raw("C3", "ret")
-
 
 def emit_chars_sum(a):
     """The values of the line of "Gegner" with "Pro Figur" (opp_chars_sum, model.opp_chars_summary)."""

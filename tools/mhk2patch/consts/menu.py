@@ -241,7 +241,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_boxes", 12 * BOX_AIM_N),  # per box: the box, path progress, lateral (floats)
             # the character of each kart (kart_pick at the race start; issue #41, "An" of "Figuren")
             ("km_char", _KM_BYTES),       # per kart: its character (0..6), as the car loads it
-            ("km_omask", 4),              # the characters of karts 1..N-1, one bit each (Jeder kriegt was, tempo200)
+            ("km_omask", 4),              # the characters of karts 1..N-1, one bit each (Jeder kriegt was)
             ("km_clist", 8),              # chars_list: the characters the computer karts take in turn (bytes)
             ("km_cn", 4),                 # ... how many
             # the size of each kart (#41 point 4, "Größe" of "Figuren"; kart_size_pick at the race start)
@@ -263,6 +263,21 @@ CHAMP_POINTS_TABLES = ((12, (10, 8, 6, 4, 2, 1)),
 CHAMP_POINTS_ROW = 24               # bytes per row of the patch's table (kart_points)
 assert all(len(p) <= CHAMP_POINTS_ROW and max(p) < 256 for _, p in CHAMP_POINTS_TABLES)
 assert [len(p) for _, p in CHAMP_POINTS_TABLES] == [6, 11, 16, 21]
+# The achievements of the settings of "Gegner" (1.14, #41 point 6, user 2026-12-13; model.ach_hundred,
+# ach_rival, ach_pros, ach_david). Hundert gegen 49: a championship of 250 cc with 49 computer karts
+# and one player that ends with HUNDRED_POINTS (each of the four races won), the other settings
+# stock (ch_opp_stock: ch_custom without the karts). Kopf an Kopf: a race won against exactly one
+# computer kart at TEMPO_MAX and improved. Profis: a race of 250 cc won against 49 computer karts
+# with the preset PERCHAR_PROS. David gegen Goliath: a race won with player 1's kart at DAVID_DU
+# and every computer kart at DAVID_OPP, at least DAVID_MIN of them (only a championship with "Pro
+# Figur" has sizes, km_szon).
+ACH_CLASS = 4                       # 250 cc
+ACH_OPP = KARTS_MAX - 1             # 49 computer karts
+HUNDRED_POINTS = 100
+assert HUNDRED_POINTS == 4 * CHAMP_POINTS_TABLES[-1][1][0]    # four races of 50 karts, each won
+PERCHAR_PROS = PERCHAR_PRESET0 + [key for key, _, _ in CHAR_PRESETS].index("cp_pros")
+DAVID_DU, DAVID_OPP = SIZE_ROW[0], SIZE_ROW[1]
+DAVID_MIN = 6                       # computer karts (user's choice: "so it is not too easy")
 JEDER_KARTS = 8                     # Jeder kriegt was: up to 8 karts every other kart, above every other character
 GP_CHAMP_RACE = 0x48                # GameParameters: the race of the championship (0 = the first)
 GP_KART_NAME = 0xE4                 # GameParameters: the driver names of the 7 slots (std::string, 1Ch each)

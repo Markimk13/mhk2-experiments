@@ -47,19 +47,20 @@ The page *Stats* shows these numbers, the names on the left and your numbers on 
 
 ## The achievements
 
-The page *Achievements* lists all 36, seven at a time. An earned achievement has its name in gold. The
-others are grey. Press ↑ and ↓ to scroll. Right below the list, *9 of 36* (*9 von 36*) shows where
+The page *Achievements* lists all 39, seven at a time. An earned achievement has its name in gold. The
+others are grey. Press ↑ and ↓ to scroll. Right below the list, *9 of 39* (*9 von 39*) shows where
 the selected one is in the list. Below that you see how to earn it, and for a number like
 *1000 km* how far you are.
 
 ![achievements page](../screenshots/22-achievements.png)
 
-Until you unlock the tuning class, the five achievements that need it show as *?*:
-*Tuning champion* (*Tuning-Meister*), *500 km/h*, *Pace 200 %* (*Tempo 200 %*), *Formula 1* (*Formel 1*) and *All presets* (*Alle Vorlagen*). Their explanation
+Until you unlock the tuning class, the eight achievements that need it show as *?*:
+*Tuning champion* (*Tuning-Meister*), *500 km/h*, *Formula 1* (*Formel 1*), *All presets* (*Alle Vorlagen*)
+and the four of the page *Opponents* (*Gegner*), which opens with the tuning class. Their explanation
 says how to unlock them. An achievement that you earned already shows its name. With
 *Everything unlocked* (*Alles freigeschaltet*) on, the page shows all of them.
 
-The page lists the achievements in seven groups, in the order of this table:
+The page lists the achievements in eight groups, in the order of this table:
 
 | Group | Achievement | How to earn it |
 | --- | --- | --- |
@@ -73,8 +74,7 @@ The page lists the achievements in seven groups, in the order of this table:
 | | *Golden days* (*Goldene Tage*) | Win gold in the daily challenge on 10 days. |
 | | *One week* (*Eine Woche*) | Drive the daily challenge on 7 days in a row. |
 | | *Challenger* (*Herausforderer*) | Finish 50 challenges. |
-| Races | *Pace 200 %* | Win a race against computer karts with *Pace* (*Tempo*) at 200 %, the highest value ([Opponents](opponents.md)). |
-| | *No help* (*Ohne Hilfe*) | Win a race without picking up a power-up. |
+| Races | *No help* (*Ohne Hilfe*) | Win a race without picking up a power-up. |
 | | *Gift collector* (*Geschenkesammler*) | Pick up every item box in each of the three laps of a race. One box of each row is enough. You do not have to win. |
 | | *Perfect race* (*Perfektes Rennen*) | Win a race in 150 cc, 200 cc or 250 cc without a crash and without a power-up that stops your kart. |
 | | *Comeback* (*Aufholjagd*) | Win a race in which you were last when the last lap started. |
@@ -93,6 +93,10 @@ The page lists the achievements in seven groups, in the order of this table:
 | | *Rear mirror* (*Rückspiegel*) | Hit the kart right behind you with the X field (*X-Feld*): within 1 second after you drop it. |
 | | *Decoy* (*Täuschung*) | Drop a fake box (*Fakebox*) within 4 m of a real item box, and hit a kart with it. |
 | | *Bull's eye* (*Volltreffer*) | Throw a hole (*Wurfloch*) forwards, and catch a kart with it within 2.5 seconds. |
+| Opponents ([Opponents](opponents.md)) | *A hundred against 49* (*Hundert gegen 49*) | Score 100 points in a 250 cc championship against 49 computer karts: win all four races. The other settings of *Opponents* stay as in the game: *Pace* (*Tempo*) at *default* (*Standard*), and with *Per character* (*Pro Figur*) on every character at *default*, on, and at size 100 %. *Start position* (*Startplatz*) and *Improved opponents* (*Verbesserte Gegner*) can be anything. |
+| | *Head to head* (*Kopf an Kopf*) | Win a race against a single computer kart that drives at *Pace* 200 % and improved. With *Per character* on, the values of its character count. Any class. |
+| | *Pros* (*Profis*) | Win a 250 cc race against 49 computer karts with *Per character* on *Pros* (*Profis*). |
+| | *David and Goliath* (*David gegen Goliath*) | Win a race with your kart at size 50 % (*You*, *Du*) against at least 6 computer karts that are all at 200 %. Sizes count only in a championship with *Per character* on. |
 
 "Win a race" means first place in a race against computer karts: a single race or a race of a
 championship, also the championship for two players. A duel has no computer karts, so it gives

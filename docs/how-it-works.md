@@ -433,6 +433,18 @@ and 7700 bytes of data in a new section, `.mod200`.
   the four with a harder rule (`ACH_HARDER`) lose their bit. `a_top`, `a_beats` and `rec_bits`
   start at zero. A save of a 1.13 build before 2026-12-04 (`ACH3`) keeps its bits through
   `ach_remap3`, all but *Power-up-Meister* (then 1000 power-ups used, now 500 hits).
+- **The achievements of *Gegner* (1.14).** *Kopf an Kopf* took the bit of *Tempo 200 %*. The
+  marker is `ACH5` now: a save with `ACH4` (1.13 and the 1.14 builds before) keeps its bits and
+  counters through `ach_remap4`, all but that bit, so *Tempo 200 %* is not carried over. Three new
+  bits follow at the end (*Hundert gegen 49*, *Profis*, *David gegen Goliath*). `ach_gegner`
+  checks a race won (from `st_finish`): the karts of the race (`km_n`) minus the human players,
+  for *Kopf an Kopf* the one computer kart's *Tempo* and *Verbessert* (with *Pro Figur* those of
+  its character in `km_char`), for *Profis* the class and the row *Pro Figur* (value 5), for
+  *David gegen Goliath* the sizes of every kart in `km_size` (only when `km_szon` is 1).
+  `ach_hundred` runs on the trophy page, once per championship: 250 cc, one player, 50 karts,
+  `km_pts` of kart 0 at 100, and `ch_opp_stock` (the check of the highscore lists of own
+  settings, `ch_custom`, without the karts). The Python mirrors are `model.ach_hundred`,
+  `ach_rival`, `ach_pros` and `ach_david`.
 - ***Geschenkesammler* (1.13).** The table `BOX_GROUPS` holds the item boxes of each track in
   groups (x, z and radius of each row or single box; made from the tracks' `objects.txt` by
   `.claude/sandbox/tools/box_groups.py`). A hook where a kart takes a box (0x45889D) puts the
@@ -535,7 +547,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   achievements are page 25h: 8 rows at full size that scroll (the menu's » « fit only unscaled text), *Zurück*, the explanation and the progress.
   The texts are 600..632 (names), 640..672 (explanations) and 680..698.
 - **Hidden achievements (1.13).** `ach_hidden` says whether an achievement of `ACH_TUNING`
-  (*Tuning-Meister*, *500 km/h*, *Tempo 200 %*, *Formel 1*, *Alle Vorlagen*) is hidden: not
+  (*Tuning-Meister*, *500 km/h*, *Formel 1*, *Alle Vorlagen*, and since 1.14 the four of *Gegner*) is hidden: not
   earned, and `unlock_level` below 5. The page then shows text 727 (*?*) as its name and 728 as
   its explanation, without progress. The unlock message of the tuning class (589) names them.
 - **Trophy page labels (1.13).** The game puts its unlock message at y 400, where the labels of

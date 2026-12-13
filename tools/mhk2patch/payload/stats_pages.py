@@ -69,6 +69,7 @@ def emit_trophy_and_highscore_pages(a):
     a.jcc_near("jne", "trophy_build_labels")              # counted already
     t_store(a, RT_TROPHY, 1)
     st_inc(a, "champs")
+    a.call("ach_hundred")                                 # Hundert gegen 49 (1.14)
     a.raw("8B 43 10", "mov         eax,dword ptr [ebx+10h]")
     a.raw("83 F8 06", "cmp         eax,6")
     a.jcc_short("jae", "trophy_build_labels")

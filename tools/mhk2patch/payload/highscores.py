@@ -629,12 +629,17 @@ def emit_champ_tables(a):
     # "Tempo" other than "Standard" or a character switched off (a save without CHARS_ON_MARK has
     # every one on) or a size ("Größe" of a character or "Du", #41 point 4) other than 100 % (a save
     # without CHARS_SIZE_MARK has 100 % everywhere). "Startplatz" and "Verbessert" count as stock.
-    # A further setting adds its condition here, as a jump to ch_custom_yes.
+    # A further setting adds its condition here, as a jump to ch_custom_yes. ch_opp_stock is the
+    # same check without the karts (Hundert gegen 49, #41 point 6; it returns "equal" when stock).
     a.label("ch_custom")
     a.raw("51", "push        ecx")
     a.call("kart_setting")
     a.raw("83 F9 %02X" % KARTS_STOCK, "cmp         ecx,%s" % _imm(KARTS_STOCK))
     a.jcc_short("jne", "ch_custom_yes")
+    a.jmp_short("ch_custom_tempo")
+    a.label("ch_opp_stock")
+    a.raw("51", "push        ecx")
+    a.label("ch_custom_tempo")
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
     a.jcc_short("jne", "ch_custom_perchar")

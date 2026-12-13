@@ -166,7 +166,7 @@ assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDAR
 TEMPO_STEPS = (OPP_STANDARD,) + tuple(range(-50, 201, 10))     # 10 % steps (user 2026-12-12), up to 200 % again
 assert _S == OPP_STANDARD and all(t in TEMPO_STEPS and len(tempos) == len(smart) == CHARS and set(smart) <= {0, 1}
                                   for _, tempos, smart in CHAR_PRESETS for t in tempos)
-TEMPO_MAX = TEMPO_STEPS[-1]     # the achievement "Tempo 200 %" (id tempo200; "Tempo 150 %" in 1.14-pre10..pre15)
+TEMPO_MAX = TEMPO_STEPS[-1]     # the achievement "Kopf an Kopf" (rival200; before 1.14 "Tempo 200 %", tempo200)
 assert TEMPO_STEPS == tuple(sorted(TEMPO_STEPS)) and TEMPO_MAX == TUNE_ROWS[ROW_OPP - 1][1]
 # Computer karts: the game holds them back (throttle cap per class, rubber band, random strength
 # per kart; see .claude/notes/mhk2-computer-kart-ai.md); 200 cc, 250 cc and the tuning class use

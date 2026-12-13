@@ -11,7 +11,7 @@
 | [Opponents](opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, values and kart sizes per character, the highscore lists of your own settings, karts that are stuck |
 | [Challenges](challenges.md) | The page *Challenge*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
 | [Phantom karts](phantom-karts.md) | Your best run as the phantom, the name in phantom files |
-| [Stats and achievements](stats.md) | The page *Stats*: race time, distance, wins, medals; the 36 achievements in seven groups, from championships to power-ups, and the popup in the race |
+| [Stats and achievements](stats.md) | The page *Stats*: race time, distance, wins, medals; the 39 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |
 | [60 FPS physics switch](60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
 | [Race recorder](recording.md) | The window that records your races as video with sound, and the data of every kart; how to report a problem with a recording |
 | [Good to know](good-to-know.md) | Speed display, limits, the V1.1 data, things not tested, mhk2_manager, where to report problems |

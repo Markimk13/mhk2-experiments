@@ -29,11 +29,16 @@ def emit_counters(a):
     # the achievements' own counters (1.13): a save of 1.12 starts them from its stats; a save of
     # 1.12 or of the 1.13 work before the new list gets the new list's bits (ach_remap); a save of
     # the 1.13 work up to 2026-12-03 keeps its bits but Power-up-Meister's (ach_remap3); a_hits
-    # starts from hits_given in all three
+    # starts from hits_given in these three. A save of 1.13 up to 1.14-pre (ACH_MAGIC_V4) keeps its
+    # counters and its bits but that of the old Tempo 200 % (ach_remap4, #41 point 6)
     a.raw("81 BB %s %s" % (_le(ST["a_mark"]), _le(ACH_MAGIC)),
           "cmp         dword ptr [ebx+%08Xh],%s" % (ST["a_mark"], _imm(ACH_MAGIC)))
     a.jcc_near("je", "st_init_ach")
     a.raw("60", "pushad")
+    t_lea(a, "esi", "ach_remap4")
+    a.raw("81 BB %s %s" % (_le(ST["a_mark"]), _le(ACH_MAGIC_V4)),
+          "cmp         dword ptr [ebx+%08Xh],%s" % (ST["a_mark"], _imm(ACH_MAGIC_V4)))
+    a.jcc_near("je", "st_init_bits")
     a.raw("8B 83 " + _le(ST["hits_given"]), "mov         eax,dword ptr [ebx+%08Xh]" % ST["hits_given"])
     a.raw("89 83 " + _le(ST["a_hits"]), "mov         dword ptr [ebx+%08Xh],eax" % ST["a_hits"])
     t_lea(a, "esi", "ach_remap3")

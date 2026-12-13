@@ -102,6 +102,8 @@ def emit_stats_data(a):
            "Geschenkesammler: x, z, radius squared of each group of item boxes (BOX_GROUPS)")
     a.label("ach_remap3")
     a.data(ACH_REMAP3, "achievements: the bit of a save of the 1.13 work up to 2026-12-03 each one keeps (FFh: none)")
+    a.label("ach_remap4")
+    a.data(ACH_REMAP4, "achievements: the bit of a save of 1.13 up to 1.14-pre (ACH4) each one keeps (FFh: none)")
     for label, value, what in (("st_kmh250", 250 / 3.6, "250 km/h: units/s"),
                                ("st_rise", TOP_RISE, "top speeds: the most they rise per second (RT_VTOP)"),
                                ("ram_m2", RAM_M ** 2, "Platz da!: square of the metres"),
