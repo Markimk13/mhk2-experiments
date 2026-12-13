@@ -51,6 +51,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x885430..0x88547F | achievements of one race (1.13): RT_LAPS, RAM_T (8 floats), RAM_ANIM (8 bytes), RT_BEHIND_T, RT_CAN_T, Geschenkesammler BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK |
 | 0x885480 | RT_VTOP (1.13): player 1's speed for the top speeds, its rise limited (TOP_RISE) |
 | 0x885484 | HS_MUSIC (1.13): the highscore music object the result pages started (the restart fix) |
+| 0x885488..0x885493 | the cheer of an achievement (1.14, #41 point 5): CHEER_N (cheers played), CHEER_OBJ (the last sound object), CHEER_SKIP (left out: player 1's kart shouted itself); tests |
 | 0x8854A0..0x8854FF | HSV_BUF (1.13): a highscore row's name with the version, then each grey string of an old row |
 | 0x885500..0x885FFF | update check: GitHub's answer (used once at startup) |
 
@@ -707,3 +708,52 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - Test (2026-12-13): `rec_with_game_test.py game3`: the test build copied to `MHK2-XXL.exe`
   starts the recorder at the menu, it attaches, saves and ends when the game is killed; without
   the file nothing starts. The game never took the focus.
+
+## The cheer of an achievement (built 2026-12-13, 1.14, #41 point 5; user: the win cheer of the player's own character when an achievement is earned)
+
+- **The game's `C??_win` sounds are silent.** The names (one per character, in the table of
+  sound names at 0x5C3380, which the race setup 0x408D68 preloads) are AudioEvents of each
+  track's `settings\misc\misc.txt` (`[SoundEngine]` / `[AudioEvents]`, encrypted,
+  `mhk2crypt.py`). In all 8 tracks `CLH_win`, `CMF_win`, `CML_win`, `CPK_win`, `CSM_win`,
+  `CTL_win` have `"sample name" ""`, and `CMH_win` names `CMH_WIN`, which is none of the 55..60
+  samples (`"sample N"`) and has no wav in `mhk2-00.dat` or `mhk2-01.dat` (`sfx\kart` holds only
+  `cal_*` and `c??_shout.wav`). No code of the exe plays a `_win` name. So the cheer is the
+  character's **shout**, its only voice sample. Decision of the session (no time to ask; user
+  rule "take the recommended option"): shout instead of a silent win.
+- **The game's shout**: fn 0x42D6C0 at 0x42E390: when the driver's animation (car+29Ch) turns 22
+  or 23 (shoutleft / shoutright, chosen in a loop over the other karts at 0x42DDDC) and byte
+  0x5C3E30 (kart sounds on, set at the race setup) is set: `push 1 ; push name[car+330h] ; call
+  0x401390 ; call 0x488CA0 (Find)`, then vfunc +4Ch(car+10h) (the 3D place) and vfunc +28h
+  (play). Its local name table is in character order 0 moorhuhn CMH, 1 lesshuhn CLH,
+  2 moorfrosch CMF, 3 pumpkin CPK, 4 snowman CSM, 5 turtle **CML**, 6 hank **CTL** (car+330h
+  comes from GameParameters +58h + 4 x kart, 0x409838; the race setup's name table 0x40945E has
+  this order). The same names in the global table: `CMH_shout` at 0x5C3434, + 14h per
+  character (5 names each: horn, idle, shout, win, loose). The shout events: 3D, not looping,
+  maxDistance 50, soundGroup 1 (effects).
+- **AudioEvent / sound object**: event +10h sample name (std::string), +2Ch is 3d, +2Dh looping,
+  +30h.. volume, pitch, priority, distances, +48h group. Find (0x488CA0) gives a sound object
+  (class 0x4897C0, vtable 0x59FF0C, 4Ch bytes): +14h playing (set by +28h, cleared at the end),
+  +30h the event, +38h the voice, +3Ch the 3D place (vfunc +4Ch copies a vector there).
+  "AudioEvent %s not found" goes to the log for an unknown name.
+- **Where it plays**: `st_pop` (race HUD of player 1) calls `st_cheer_race` when it takes a new
+  popup from the queue: one shout per popup shown, so several achievements at once give one
+  now and one per later popup (4 s apart). `st_cheer_race` takes player 1's kart (the first of
+  the car list, as `st_hud`): character car+330h, place car+10h; with car+29Ch = 22 / 23 it
+  plays nothing (CHEER_SKIP + 1), because the kart's own shout (the same sample) is playing.
+- **No cheer in a menu (the trophy page)**: the first build also shouted on the trophy page
+  (character of GameParameters +58h). The test showed "AudioEvent CSM_shout not found" in
+  log.txt: the menu (fn 0x415E70, built anew after a race) loads its own sound set
+  (`<PP>\level%02d\settings\misc\` with the menu's level [menu+64h], plus a preload list at
+  0x4175D0), which has no character sounds. The trophy page (1Bh) is a menu page, so it got no
+  sound and only a log line (`e2e_race.py` checks log.txt for errors). Removed: the trophy page
+  lists the popups silently. Achievements earned in a menu wait in the queue for the next race's
+  HUD, as their popup does; the shout comes with the popup there.
+- **Collision with the finish**: the game's finish plays `RACE_finish` (or `RACE_failure`) and
+  the animation 25 `winner.anm` (state 3), not a shout. An achievement of the finish shows its
+  popup in the next HUD frame, so `RACE_finish` and the shout play together: different sounds,
+  accepted (task: "if both play at the finish, that is acceptable").
+- **Two players**: player 1 earns every achievement (1.13 rule), so it is player 1's character.
+- **Not verified by ear**: test games run with volume 0. `cheer_test.py` reads the state
+  instead (CHEER_N, the object's event sample `C??_SHOUT`, +14h = 1, +3Ch = the kart's place).
+- Test: `cheer_test.py <build> <out>` (7 characters, two at once, the skip, the quiet trophy
+  page without a log line).
