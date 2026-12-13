@@ -35,7 +35,9 @@ OPP_TEXT_BUF = 0x60             # the buffer of that line (opp_text)
 TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string (kart_text): "%d", "Zufall"
 TXT_CHARS_HEAD_ON = 855        # "Figuren": the heading "An" (its rows show "Ja" / "Nein" as TXT_CHAR_SMART)
 TXT_CHAR_ON_INFO = 856
-# (857..864: the presets of the row "Pro Figur" and their lines of "Gegner", 1.14-pre24..pre40; free)
+# (857..864: the presets of the row "Pro Figur" and their lines of "Gegner", 1.14-pre24..pre40; free
+# but 857: "Tempo" of a character while "Gleich schnell" is chosen, "<character>: Auto")
+TXT_CHAR_TEMPO_AUTO = 857
 # The highscore browser's titles of the championship lists of own "Gegner" settings (#41 point 3):
 # class c (0..5) of CH_CUSTOM0 + c, "250 cc: eigene Gegner"
 TXT_CH_CUSTOM0 = 865
@@ -252,7 +254,9 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_cn", 4),                 # ... how many
             # the size of each kart (#41 point 4, "Größe" of "Figuren"; kart_size_pick at the race start)
             ("km_size", _KM_BYTES),       # per kart: its size in percent (SIZE_ROW; 0 = never set: 100)
-            ("km_szon", 4))               # 1: the sizes count in this race (kart_size_on, at kart 0)
+            ("km_szon", 4),               # 1: the sizes count in this race (kart_size_on, at kart 0)
+            # "Gleich schnell": the tempo of each character for this race's class / tuning values (chars_equal)
+            ("km_eqt", 4 * CHARS))
 assert CHARS <= 8                   # km_clist
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
 _KM = [name for name, _ in KART_MEM]

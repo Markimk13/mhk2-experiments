@@ -53,9 +53,14 @@ def emit_kart_data(a, factors, pulls):
     a.data(struct.pack("<f", 1.0), "float 1")
     a.label("item_k_max")
     a.data(struct.pack("<f", ITEM_K_MAX), "float %g: the items' speed factor at most (issue #42)" % ITEM_K_MAX)
+    a.label("eq_class_vals")                      # 50 cc .. 250 cc as dwords, for chars_equal; item_vals the last three
+    for name, vals in TUNE_PRESETS[0:2]:
+        a.data(struct.pack("<8i", *vals), "dword %s: %s" % (", ".join(map(str, vals)), name))
     a.label("item_vals")                          # 150 cc, 200 cc, 250 cc as dwords, for tune_top
     for name, vals in TUNE_PRESETS[2:5]:
         a.data(struct.pack("<8i", *vals), "dword %s: %s" % (", ".join(map(str, vals)), name))
+    a.label("eq_wall")
+    a.data(struct.pack("<f", EQ_WALL), "float %g: Gleich schnell, how near a kart's top speed at the most tempo counts as reached (chars_equal)" % EQ_WALL)
     a.label("ch_half")
     a.data(struct.pack("<f", 0.5), "float 0.5")
     a.label("ch_mhalf")

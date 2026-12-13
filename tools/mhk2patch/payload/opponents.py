@@ -153,6 +153,13 @@ def emit_per_char(a):
     a.raw("8B D0", "mov         edx,eax")
     a.raw("8B C1", "mov         eax,ecx")
     a.call("opp_car_char")
+    a.raw("83 BA %s %02X" % (_le(CHARS_PRESET_VALUE), CHARS_EQUAL),
+          "cmp         dword ptr [edx+%08Xh],%s" % (CHARS_PRESET_VALUE, _imm(CHARS_EQUAL)))
+    a.jcc_short("jne", "opp_tempo_car_rows")
+    disp = tdisp(a, "km_eqt")                                                # "Gleich schnell": this race's (chars_equal)
+    a.raw("8B 84 85 " + _le(disp), "mov         eax,dword ptr [ebp+eax*4+%08Xh]" % disp)
+    a.jmp_short("opp_tempo_car_done")
+    a.label("opp_tempo_car_rows")
     a.raw("8B 84 82 " + _le(CHAR_TEMPO_VALUES), "mov         eax,dword ptr [edx+eax*4+%08Xh]" % CHAR_TEMPO_VALUES)
     a.raw("83 F8 %02X" % (OPP_STANDARD & 0xFF), "cmp         eax,%s" % _imm(OPP_STANDARD))
     a.jcc_short("jne", "opp_tempo_car_done")
@@ -287,6 +294,126 @@ def emit_per_char(a):
     a.label("opp_changed_done")
     a.raw("5D", "pop         ebp")
     a.raw("5A", "pop         edx")
+    a.raw("C3", "ret")
+
+
+def emit_chars_equal(a):
+    """"Gleich schnell" for this race's class or tuning values (chars_equal, model.equal_tempos)."""
+    # At the race start (kart_char, kart 0): the tempo of each character into km_eqt. The values:
+    # the class's (eq_class_vals, 50..250 cc) or the tuning values (class 5). Target: the highest
+    # top speed of the seven at 100 % (tune_top_v). Each character: its goal is the target, or
+    # EQ_WALL below its top speed at TEMPO_MAX if that is lower; its tempo the first from
+    # EQ_TEMPO_MIN up whose top speed reaches the goal, TEMPO_MAX at most. Keeps every register.
+    # Locals: +0 the values, +20h the values at a tempo (chars_eq_vals), +40h target, +48h goal,
+    # +4Ch tempo; edi = the character.
+    a.label("chars_equal")
+    a.raw("60", "pushad")
+    a.call("tune_base")
+    a.raw("83 EC 50", "sub         esp,50h")
+    t_mov(a, "ebx", GP_POINTER)
+    a.raw("8B 43 10", "mov         eax,dword ptr [ebx+10h]")                 # class
+    a.raw("8D B3 " + _le(TUNE_VALUES), "lea         esi,[ebx+%08Xh]" % TUNE_VALUES)
+    a.raw("83 F8 05", "cmp         eax,5")
+    a.jcc_short("je", "chars_equal_copy")                                    # the tuning class: its values
+    a.jcc_short("jb", "chars_equal_class")
+    a.raw("B8 04 00 00 00", "mov         eax,4")                             # (no class of the game: 250 cc)
+    a.label("chars_equal_class")
+    a.raw("6B C0 20", "imul        eax,eax,20h")
+    disp = tdisp(a, "eq_class_vals")
+    a.raw("8D B4 05 " + _le(disp), "lea         esi,[ebp+eax+%08Xh]" % disp)
+    a.label("chars_equal_copy")
+    a.raw("8B FC", "mov         edi,esp")
+    a.raw("B9 08 00 00 00", "mov         ecx,8")
+    a.raw("FC", "cld")
+    a.raw("F3 A5", "rep movs    dword ptr es:[edi],dword ptr [esi]")
+    a.raw("D9 EE", "fldz")
+    a.raw("D9 5C 24 40", "fstp        dword ptr [esp+40h]")
+    a.raw("33 FF", "xor         edi,edi")
+    a.label("chars_equal_max")                                               # the target
+    a.raw("8B D4", "mov         edx,esp")
+    a.raw("8B CF", "mov         ecx,edi")
+    a.call("tune_top_v")
+    a.raw("D8 54 24 40", "fcom        dword ptr [esp+40h]")
+    fpu_flags(a, 0x01)
+    a.jcc_short("jne", "chars_equal_less")
+    a.raw("D9 54 24 40", "fst         dword ptr [esp+40h]")
+    a.label("chars_equal_less")
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("47", "inc         edi")
+    a.raw("83 FF %02X" % CHARS, "cmp         edi,%s" % _imm(CHARS))
+    a.jcc_short("jb", "chars_equal_max")
+    a.raw("33 FF", "xor         edi,edi")
+    a.label("chars_equal_char")
+    a.raw("B8 " + _le(TEMPO_MAX), "mov         eax,%s" % _imm(TEMPO_MAX))   # its goal
+    a.raw("8D 5C 24 20", "lea         ebx,[esp+20h]")
+    a.raw("8B F4", "mov         esi,esp")
+    a.call("chars_eq_vals")
+    a.raw("8D 54 24 20", "lea         edx,[esp+20h]")
+    a.raw("8B CF", "mov         ecx,edi")
+    a.call("tune_top_v")
+    t_mem(a, "D8", 4, "eq_wall", "fsub        dword ptr %s")
+    a.raw("D8 54 24 40", "fcom        dword ptr [esp+40h]")
+    fpu_flags(a, 0x01)
+    a.jcc_short("jne", "chars_equal_goal")                                   # below the target
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("D9 44 24 40", "fld         dword ptr [esp+40h]")
+    a.label("chars_equal_goal")
+    a.raw("D9 5C 24 48", "fstp        dword ptr [esp+48h]")
+    a.raw("C7 44 24 4C " + _le(EQ_TEMPO_MIN), "mov         dword ptr [esp+4Ch],%s" % _imm(EQ_TEMPO_MIN))
+    a.label("chars_equal_try")                                               # its tempo
+    a.raw("8B 44 24 4C", "mov         eax,dword ptr [esp+4Ch]")
+    a.raw("81 F8 " + _le(TEMPO_MAX), "cmp         eax,%s" % _imm(TEMPO_MAX))
+    a.jcc_short("jge", "chars_equal_found")
+    a.raw("8D 5C 24 20", "lea         ebx,[esp+20h]")
+    a.raw("8B F4", "mov         esi,esp")
+    a.call("chars_eq_vals")
+    a.raw("8D 54 24 20", "lea         edx,[esp+20h]")
+    a.raw("8B CF", "mov         ecx,edi")
+    a.call("tune_top_v")
+    a.raw("D8 5C 24 48", "fcomp       dword ptr [esp+48h]")
+    fpu_flags(a, 0x01)
+    a.jcc_short("je", "chars_equal_reached")                                 # not below the goal
+    a.raw("FF 44 24 4C", "inc         dword ptr [esp+4Ch]")
+    a.jmp_short("chars_equal_try")
+    a.label("chars_equal_reached")
+    a.raw("8B 44 24 4C", "mov         eax,dword ptr [esp+4Ch]")
+    a.label("chars_equal_found")
+    disp = tdisp(a, "km_eqt")
+    a.raw("89 84 BD " + _le(disp), "mov         dword ptr [ebp+edi*4+%08Xh],eax" % disp)
+    a.raw("47", "inc         edi")
+    a.raw("83 FF %02X" % CHARS, "cmp         edi,%s" % _imm(CHARS))
+    a.jcc_near("jb", "chars_equal_char")
+    a.raw("83 C4 50", "add         esp,50h")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # The values at tempo eax (model.equal_values): esi = the values, ebx = where to put them; the
+    # gearing times 1 + OPP_SPEED_K (eax - 100) / 100 (fistp: rounded), the pull times eax / 100.
+    # ebp = tune_T. Clobbers eax, ecx, edx.
+    a.label("chars_eq_vals")
+    a.raw("B9 07 00 00 00", "mov         ecx,7")
+    a.label("chars_eq_vals_copy")
+    a.raw("8B 14 8E", "mov         edx,dword ptr [esi+ecx*4]")
+    a.raw("89 14 8B", "mov         dword ptr [ebx+ecx*4],edx")
+    a.raw("49", "dec         ecx")
+    a.jcc_short("jns", "chars_eq_vals_copy")
+    a.raw("8B C8", "mov         ecx,eax")
+    a.raw("8B 46 04", "mov         eax,dword ptr [esi+4]")                   # Motorkraft
+    a.raw("0F AF C1", "imul        eax,ecx")
+    a.raw("99", "cdq")
+    a.raw("51", "push        ecx")
+    a.raw("B9 64 00 00 00", "mov         ecx,64h")
+    a.raw("F7 F9", "idiv        eax,ecx")
+    a.raw("59", "pop         ecx")
+    a.raw("89 43 04", "mov         dword ptr [ebx+4],eax")
+    a.raw("83 E9 64", "sub         ecx,64h")                                 # Übersetzung
+    a.raw("51", "push        ecx")
+    a.raw("DB 04 24", "fild        dword ptr [esp]")
+    t_mem(a, "D8", 1, "opp_speed_k", "fmul        dword ptr %s")
+    t_mem(a, "D8", 0, "ch_one", "fadd        dword ptr %s")
+    a.raw("DA 0E", "fimul       dword ptr [esi]")
+    a.raw("DB 1B", "fistp       dword ptr [ebx]")
+    a.raw("59", "pop         ecx")
     a.raw("C3", "ret")
 
 

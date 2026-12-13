@@ -432,6 +432,7 @@ def emit_more_karts(a, crash_log=False):
     a.raw("8B C8", "mov         ecx,eax")
     t_mov(a, "eax", GP_POINTER)
     a.call("chars_list")
+    a.call("chars_equal")                                 # ... and "Gleich schnell" for this class
     t_store(a, "km_omask", 0)
     a.call("kart_size_on")                                # ... and whether the sizes count
     a.label("kart_char_first")

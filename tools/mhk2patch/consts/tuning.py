@@ -129,11 +129,15 @@ ROW_LAST = ROW_SIZE_DU
 # in the order moorhuhn, lesshuhn, moorfrosch, pumpkin, schneemann, kroet, hank, "Verbessert",
 # "An", "Größe" of each, "Größe" of "Du").
 # "Gleich schnell" (user 2026-12-13: "use the computed top speed that they are as close as
-# possible"): each character the step of "Tempo" from 100 % up whose top speed (model.top_speed
-# with the gearing / OPP_SPEED_K and the pull of that tempo) comes closest to Moorhuhn's in 150, 200
-# and 250 cc: their spread falls from 13 % to 1.6 / 1.4 / 5.6 % (in 250 cc the light karts hit the
-# speed wall at 58). Measured race pace differs far less than the top speed (a few %, see
-# .claude/notes/mhk2-computer-kart-ai.md, "Pace per character"). "Rivale": Schneemann at 200 % and
+# possible"): its rows hold the steps of "Tempo" whose top speed comes closest to Moorhuhn's in 150,
+# 200 and 250 cc, but while it is chosen a race does not use them: at the race start chars_equal
+# computes each character's tempo for the class or the tuning values of this race
+# (model.equal_tempos, CHARS_EQUAL), and the page shows "Auto" in the column "Tempo". The fixed
+# steps were far off in the tuning class (user 2026-12-13: "Gleich schnell stimmt nicht bei
+# Formel 1"): there the drag and not the gearing sets the top speed, the characters are within
+# 2.3 % at 100 %, and Kröt's 180 % made it 30 % faster than Moorhuhn. Measured race pace differs
+# far less than the top speed (a few %, see .claude/notes/mhk2-computer-kart-ai.md, "Pace per
+# character"). "Rivale": Schneemann at 200 % and
 # improved, the others the class's own; "Umgekehrt": a wide spread against the top speed, the
 # slowest character 200 %, the fastest 50 %; "Profis": all improved at 150 % (above 100 % the
 # throttle is full all the time, so the rubber band on the distance to the player and the random
@@ -197,6 +201,17 @@ assert _S == OPP_STANDARD and all(t in TEMPO_STEPS and len(tempos) == len(smart)
                                   for _, _, tempos, smart, on, sizes, du in CHAR_PRESETS for t in tempos)
 TEMPO_MAX = TEMPO_STEPS[-1]     # the achievement "Kopf an Kopf" (rival200; before 1.14 "Tempo 200 %", tempo200)
 assert TEMPO_STEPS == tuple(sorted(TEMPO_STEPS)) and TEMPO_MAX == TUNE_ROWS[ROW_OPP - 1][1]
+# "Gleich schnell" per class and tuning (chars_equal at the race start, model.equal_tempos): the
+# target is the highest top speed of the seven characters at 100 % (model.top_speed with the values
+# of the class, TUNE_PRESETS 50..250 cc, or the tuning values). Each character gets the lowest tempo
+# from 100 % in steps of 1 % (gearing x (1 + OPP_SPEED_K (T - 100) / 100) rounded, pull x T / 100)
+# whose top speed reaches that target, or comes within EQ_WALL units/s of its own top speed at
+# TEMPO_MAX (a kart at the speed wall: more tempo only adds pull). Into km_eqt; opp_tempo_car takes
+# them while the chosen entry of "Figuren" is CHARS_EQUAL.
+CHARS_EQUAL = 1                 # the entry of "Gleich schnell" in the list of "Figuren"
+assert CHAR_PRESETS[CHARS_EQUAL - 1][0] == "cp_equal"
+EQ_WALL = 0.05
+EQ_TEMPO_MIN = 100
 # Computer karts: the game holds them back (throttle cap per class, rubber band, random strength
 # per kart; see .claude/notes/mhk2-computer-kart-ai.md); 200 cc, 250 cc and the tuning class use
 # the 150 cc row. Their throttle t becomes t + (1 - t) * g: g = 0 is the game's handicap, 1 is

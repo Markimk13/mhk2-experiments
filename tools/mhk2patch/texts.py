@@ -144,7 +144,7 @@ TEXTS = {
         "figl_heads": ("Eigene", "Tempo", "Größe", "Figuren"),
         "figl_info": {
             "own": "Deine eigenen Werte. Bearbeiten zeigt und ändert sie.<br>Eine Änderung an einer Vorlage macht sie zu Eigene.",
-            "cp_equal": "Jede Figur mit dem Tempo, das ihre<br>Höchstgeschwindigkeit der von Moorhuhn angleicht.",
+            "cp_equal": "Jede Figur mit der Höchstgeschwindigkeit<br>der schnellsten, in jeder Klasse und jedem Tuning.",
             "cp_rival": "Schneemann fährt mit 200 % und verbessert,<br>die anderen wie im Spiel.",
             "cp_reverse": "Die Langsamen schnell, die Schnellen langsam:<br>Tempo 50 bis 200 %.",
             "cp_pros": "Alle Figuren mit 150 % und verbessert.<br>Für den Erfolg Profis.",
@@ -327,7 +327,7 @@ TEXTS = {
         "figl_heads": ("Custom", "Pace", "Size", "Characters"),
         "figl_info": {
             "own": "Your own values. Edit shows and changes them.<br>A change to a preset makes it Custom.",
-            "cp_equal": "Each character at the pace that brings its top speed<br>to Moorhuhn's.",
+            "cp_equal": "Each character at the top speed of the fastest one,<br>in every class and tuning.",
             "cp_rival": "Snowman drives at 200 % and improved,<br>the others as in the game.",
             "cp_reverse": "The slow ones fast, the fast ones slow:<br>pace 50 to 200 %.",
             "cp_pros": "All characters at 150 % and improved.<br>For the achievement Pros.",
@@ -563,7 +563,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         # the line of "Gegner" with a built-in preset of "Figuren": its name and the karts
     ] + [(TXT_OPP_VALUES_PRESET + k, "%s, %s %%s" % (t[key], t["karts_row"])) for k, (key, *_) in enumerate(CHAR_PRESETS)] + [
         (TXT_PERCHAR_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["perchar_info"])),
-        (TXT_CHAR_TEMPO, "%s: %d %%"), (TXT_CHAR_TEMPO_STD, "%s: " + t["std"]),
+        (TXT_CHAR_TEMPO, "%s: %d %%"), (TXT_CHAR_TEMPO_STD, "%s: " + t["std"]), (TXT_CHAR_TEMPO_AUTO, "%s: Auto"),
         (TXT_CHAR_SMART, "%s: " + t["yesno"][0]), (TXT_CHAR_SMART + 1, "%s: " + t["yesno"][1]),
         (TXT_CHAR_TEMPO_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_tempo_info"])),
         (TXT_CHAR_SMART_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_smart_info"])),
@@ -631,7 +631,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     name = max(t["chars"], key=len)
     assert len(longest[TXT_CHAR_TEMPO] % (name, -100)) < 0x40
     assert len(longest[TXT_CHAR_SIZE] % (name, SIZE_ROW[1])) < 0x40 and len(t["size_du_name"]) < 0x20
-    assert all(len(longest[n] % name) < 0x40 for n in (TXT_CHAR_TEMPO_STD, TXT_CHAR_SMART, TXT_CHAR_SMART + 1))
+    assert all(len(longest[n] % name) < 0x40 for n in (TXT_CHAR_TEMPO_STD, TXT_CHAR_TEMPO_AUTO, TXT_CHAR_SMART, TXT_CHAR_SMART + 1))
     assert len(longest[269].replace("%d.%02d", "4.00") % widest[1:]) < OWN_VALUES_BUF
     assert len(longest[TXT_GROUP_TEXTS[0]].replace("%d.%02d", "4.00") % widest[1:7]) < 0x100
     assert all(len(longest[n] % (999, 999)) + len(longest[TXT_TOP] % 999) < 0x100

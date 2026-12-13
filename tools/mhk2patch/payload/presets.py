@@ -492,6 +492,10 @@ def emit_value_texts(a):
     a.raw("03 C1", "add         eax,ecx")
     a.jmp_short("tune_text_char_print")
     a.label("tune_text_char_tempo")
+    a.raw("B8 " + _le(TXT_CHAR_TEMPO_AUTO), "mov         eax,%s" % _imm(TXT_CHAR_TEMPO_AUTO))   # "Gleich schnell": "Auto"
+    a.raw("83 BB %s %02X" % (_le(CHARS_PRESET_VALUE), CHARS_EQUAL),
+          "cmp         dword ptr [ebx+%08Xh],%s" % (CHARS_PRESET_VALUE, _imm(CHARS_EQUAL)))
+    a.jcc_short("je", "tune_text_char_print")
     a.raw("B8 " + _le(TXT_CHAR_TEMPO), "mov         eax,%s" % _imm(TXT_CHAR_TEMPO))
     a.raw("83 F9 %02X" % (OPP_STANDARD & 0xFF), "cmp         ecx,%s" % _imm(OPP_STANDARD))
     a.jcc_short("jne", "tune_text_char_print")
@@ -504,7 +508,7 @@ def emit_value_texts(a):
     a.raw("56", "push        esi")
     a.call("tune_printf")
     a.raw("83 C4 30", "add         esp,30h")
-    a.jmp_short("tune_text_done")
+    a.jmp("tune_text_done")
 
     # Where is the dword of value row edi (1..27)? ebx = GameParameters. Returns edx; keeps the
     # others. Rows 1..12 behind TUNE_VALUES, rows 13.. ("Pro Figur", "Figuren") behind CHARS_MARK.

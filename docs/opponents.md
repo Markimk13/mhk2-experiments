@@ -178,7 +178,7 @@ character also joins, as *Moorhuhn 2*.
 | Preset | What it sets |
 | --- | --- |
 | *Custom* (*Eigene*) | Your own values |
-| *Equal pace* (*Gleich schnell*) | Each character gets a *Pace* that brings its top speed close to that of the fastest ones |
+| *Equal pace* (*Gleich schnell*) | Each character gets the *Pace* that brings its top speed to that of the fastest one. The game computes it at the start of every race, for the class or the tuning values of that race, so it fits every class and every tuning. The column *Pace* shows *Auto*. In 250 cc the light karts reach the speed wall first and stay up to 6 % apart. |
 | *Rival* (*Rivale*) | *Snowman* drives at 200 % and improved, the others at *default* |
 | *Reversed* (*Umgekehrt*) | The slow characters drive fast, the fast ones slow: *Kröt* at 200 %, down to *Moorhuhn* at 50 % |
 | *Pros* (*Profis*) | All characters drive at 150 % and improved. This preset is a condition of the achievement *Pros*. |
@@ -190,8 +190,9 @@ character also joins, as *Moorhuhn 2*.
 
 The presets other than *Custom* set every character on, at *default* and at size 100 %, unless the
 table says otherwise. When you change a value on the page of a preset, your choice changes to
-*Custom*, with the values of the preset and your change. A preset keeps your own values: back
-on *Custom*, they return.
+*Custom*, with the values of the preset and your change. For *Equal pace*, the *Pace* values
+are then fixed: 100, 100, 150, 120, 100, 180 and 110 % (*Moorhuhn* to *Hank*), a fit for 150 to
+250 cc. A preset keeps your own values: back on *Custom*, they return.
 
 **Size.** *Size* makes the whole kart bigger or smaller: the kart and its driver, the wheels and
 springs, the box with which it hits walls and other karts, and its weight. A kart at 200 % is

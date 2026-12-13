@@ -196,16 +196,26 @@ def emit_top_speed(a):
     # Top speed in km/h of a set of values for player 1's character; the model and its numbers
     # are at TOP_CHARS, top_speed() is the same in Python. edx = the values (dwords), ebx =
     # GameParameters, ebp = tune_T. Returns eax. Clobbers ecx, edx.
+    chars = tdisp(a, "top_chars")
+    a.label("tune_top")
+    a.raw("8B 4B 58", "mov         ecx,dword ptr [ebx+58h]")      # player 1's character
+    a.call("tune_top_v")
+    fc(a, "fmul", "kmh")
+    a.raw("50", "push        eax")
+    a.raw("DB 1C 24", "fistp       dword ptr [esp]")
+    a.raw("58", "pop         eax")
+    a.raw("C3", "ret")
+
+    # The same in units/s for character ecx (chars_equal): edx = the values, ebp = tune_T.
+    # Returns st0. Clobbers eax, ecx, edx.
     # Locals: +4 Gewicht, +8 mass, +0Ch rpm per unit/s, +10h high and +14h low end of the
     # bisection, +18h drive per torque, +1Ch largest drive, +20h speed limit of the downforce,
     # +24h load above the chassis' limit at speed 0, +28h rubbing, +2Ch speed, +30h scratch.
-    chars = tdisp(a, "top_chars")
-    a.label("tune_top")
+    a.label("tune_top_v")
     a.raw("83 EC 34", "sub         esp,34h")
     a.raw("DB 42 0C", "fild        dword ptr [edx+0Ch]")         # Gewicht
     fc(a, "fmul", "hundredth")
     fl(a, "fstp", 0x04)
-    a.raw("8B 4B 58", "mov         ecx,dword ptr [ebx+58h]")      # player 1's character
     a.raw("83 F9 %02X" % (len(TOP_CHARS) - 1), "cmp         ecx,%d" % (len(TOP_CHARS) - 1))
     a.jcc_short("jbe", "tune_top_char")
     a.raw("33 C9", "xor         ecx,ecx")
@@ -314,8 +324,5 @@ def emit_top_speed(a):
     a.raw("49", "dec         ecx")
     a.jcc_near("jne", "tune_top_step")
     fl(a, "fld", 0x14)
-    fc(a, "fmul", "kmh")
-    a.raw("DB 5C 24 30", "fistp       dword ptr [esp+30h]")
-    a.raw("8B 44 24 30", "mov         eax,dword ptr [esp+30h]")
     a.raw("83 C4 34", "add         esp,34h")
     a.raw("C3", "ret")

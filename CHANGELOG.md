@@ -48,6 +48,12 @@ versions stay.
   own values stay kept. The button and the line under *Gegner* show the preset, such as
   *Figuren: Profis* and *Profis, Computer-Karts 49*.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Opponents](docs/opponents.md#per-character)
+- **Computer karts:** the preset *Gleich schnell* of *Figuren* sets the *Tempo* of each
+  character at the start of every race, for the class or the tuning values of that race. Each
+  character gets the *Tempo* that brings its top speed to that of the fastest one. In 50 to
+  200 cc and in most tuning presets the top speeds are then within 1 %. In 250 cc the light karts
+  reach the speed wall first, so they stay up to 6 % apart. While *Gleich schnell* is chosen, the
+  column *Tempo* shows *Auto*. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Computer karts:** the page *Figuren* has a new column *Größe* (50 to 200 %) and a row *Du*
   for your own kart. A kart of another size is bigger or smaller in everything: its look, its
   wheels and springs, the box with which it hits walls and other karts, and its weight. It sits

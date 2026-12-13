@@ -62,6 +62,11 @@ class OppTempo(unittest.TestCase):
         self.assertEqual(model.opp_tempo(tempo, 0, 140, 110), 110)
         self.assertEqual(model.opp_tempo(tempo, 2, 140, 110), 200)
 
+    def test_equal_pace_takes_the_computed(self):
+        tempo = (100, 100, 150, 120, 100, 180, 110)
+        self.assertEqual(model.opp_tempo(tempo, 5, 140, 110, equal=(100, 100, 102, 101, 100, 105, 101)), 105)
+        self.assertEqual(model.opp_tempo(None, 5, 140, 110, equal=(100,) * 7), 140)
+
 
 class OppCharsSummary(unittest.TestCase):
     """The line of "Gegner" with "Pro Figur": the opponents' tempo range and improved characters."""
@@ -270,6 +275,38 @@ class FiguresList(unittest.TestCase):
             stock = [top(cls, c, 100) for c in range(CHARS)]
             self.assertLess(max(tops) / min(tops) - 1, most)
             self.assertGreater(max(stock) / min(stock) - 1, 0.12)
+
+    def test_equal_pace_per_class_and_tuning(self):
+        """Gleich schnell computed for the race's values (model.equal_tempos, chars_equal): within 1 %
+        in 50..200 cc and in the tuning presets whose karts are not at the speed wall, 6 % in 250 cc;
+        Formel 1 all near 100 % (there the drag, not the gearing, sets the top speed: the old fixed
+        tempos made Kröt 30 % faster)."""
+        from mhk2patch.consts import EQ_TEMPO_MIN, TEMPO_MAX, TUNE_PRESETS
+        presets = dict(TUNE_PRESETS)
+
+        def spread(values, tempos):
+            tops = [model.top_speed(model.equal_values(values, tempos[c]), c) for c in range(CHARS)]
+            return max(tops) / min(tops) - 1
+        for name, most in (("50 cc", 0.01), ("100 cc", 0.01), ("150 cc", 0.01), ("200 cc", 0.01), ("250 cc", 0.06),
+                           ("Formel 1", 0.01), ("Rakete", 0.01), ("Rallye", 0.01), ("300 cc", 0.01),
+                           ("Maximale Energie", 0.01)):
+            eq = model.equal_tempos(presets[name])
+            self.assertTrue(all(EQ_TEMPO_MIN <= t <= TEMPO_MAX for t in eq), name)
+            self.assertLess(spread(presets[name], eq), most, name)
+        f1 = model.equal_tempos(presets["Formel 1"])
+        self.assertLessEqual(max(f1), 106)
+        self.assertGreater(spread(presets["Formel 1"], preset_tempos(1)), 0.25)
+        self.assertEqual(model.equal_tempos(presets["150 cc"]), [100, 100, 144, 122, 103, 175, 113])
+        self.assertEqual(model.equal_tempos(presets["250 cc"]), [100, 100, 116, 107, 103, 146, 116])
+
+    def test_equal_values_and_class_values(self):
+        from mhk2patch.consts import TUNE_PRESETS
+        self.assertEqual(model.equal_values((155, 200, 1, 2, 3, 4, 5, 6), 100), [155, 200, 1, 2, 3, 4, 5, 6])
+        self.assertEqual(model.equal_values((155, 200, 1, 2, 3, 4, 5, 6), 150)[:2], [167, 300])
+        self.assertEqual(model.equal_values((360, 50, 1, 2, 3, 4, 5, 6), 101)[:2], [361, 50])
+        self.assertEqual(model.class_values(2), list(dict(TUNE_PRESETS)["150 cc"]))
+        self.assertEqual(model.class_values(7), list(dict(TUNE_PRESETS)["250 cc"]))
+        self.assertEqual(model.class_values(5, (1, 2, 3, 4, 5, 6, 7, 8, 9)), [1, 2, 3, 4, 5, 6, 7, 8])
 
     def test_reverse_turns_the_top_speed_order(self):
         """Umgekehrt: the slower a character's top speed at 100 %, the higher its Tempo."""

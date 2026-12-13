@@ -206,6 +206,38 @@ def top_speed(values, char=0):
         else:
             hi = v
     return lo
+def equal_values(values, tempo):
+    """The values a computer kart at `tempo` percent drives with, for its top speed (chars_eq_vals):
+    the gearing times 1 + OPP_SPEED_K (tempo - 100) / 100, rounded to a hundredth (fistp, to the
+    even one at .5), the pull times tempo / 100, cut to a whole percent."""
+    values = list(values)
+    values[0] = round(values[0] * (1 + OPP_SPEED_K * (tempo - 100) / 100))
+    values[1] = values[1] * tempo // 100
+    return values
+
+
+def class_values(cls, tune_values=None):
+    """The eight values top_speed takes for a class: 50..250 cc those of TUNE_PRESETS, the tuning
+    class (5) its own values (chars_equal; a class above 5 counts as 250 cc)."""
+    if cls == 5 and tune_values is not None:
+        return list(tune_values[:8])
+    return list(TUNE_PRESETS[cls if 0 <= cls < 5 else 4][1])
+
+
+def equal_tempos(values):
+    """"Gleich schnell" for a class or tuning values (chars_equal): the tempo of each character.
+    Target: the highest top speed of the seven at 100 %. Each character the lowest tempo from
+    EQ_TEMPO_MIN in steps of 1 whose top speed reaches the target or comes within EQ_WALL of its own
+    top speed at TEMPO_MAX (the speed wall); TEMPO_MAX at most."""
+    target = max(top_speed(values, c) for c in range(CHARS))
+    out = []
+    for c in range(CHARS):
+        goal = min(target, top_speed(equal_values(values, TEMPO_MAX), c) - EQ_WALL)
+        out.append(next((t for t in range(EQ_TEMPO_MIN, TEMPO_MAX)
+                         if top_speed(equal_values(values, t), c) >= goal), TEMPO_MAX))
+    return out
+
+
 def top_const(name):
     return {"hundredth": 0.01, "rpm_max": 6000.0, "drive": TOP_DRIVE, "traction": TOP_TRACTION,
             "drive_max": TOP_DRIVE_MAX, "no_limit": 1e9, "downforce_speed": DOWNFORCE_SPEED,
@@ -246,12 +278,15 @@ def opp_smart(kart, humans, new_value, char_smart=None, char=0):
     return max(1, kart_slot(kart, humans) - humans + 1) <= new_value
 
 
-def opp_tempo(char_tempo, char, row_tempo, class_tempo):
+def opp_tempo(char_tempo, char, row_tempo, class_tempo, equal=None):
     """The "Tempo" of a computer kart (opp_tempo_car): with "Pro Figur" (`char_tempo`: the seven
     values of "Figuren") its character's, "Standard" (OPP_STANDARD) the class's own; else the row
-    of "Gegner" (`row_tempo`, already resolved by opp_tempo)."""
+    of "Gegner" (`row_tempo`, already resolved by opp_tempo). `equal`: the seven tempos of
+    equal_tempos while "Gleich schnell" is chosen (km_eqt), they count in place of `char_tempo`."""
     if char_tempo is None:
         return row_tempo
+    if equal is not None:
+        return equal[char]
     return class_tempo if char_tempo[char] == OPP_STANDARD else char_tempo[char]
 
 
