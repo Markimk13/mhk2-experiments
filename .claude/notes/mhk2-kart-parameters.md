@@ -85,3 +85,68 @@ The first 0.5 s are identical (22.2 units/s² in every class); the classes part 
 **Why:** the user asked on 2026-11-18 how the classes differ in acceleration and other properties, and floated a sixth class "not to take too serious for highscores" whose properties can be changed in the game.
 **How to apply:** the tuning class (patch 1.4, [[mhk2-tuning-class]]) scales fields of this table right before the rebuild; more rows work the same way. A changed value only takes effect through the rebuild (0x42BFF0, then 0x4343E0) at the end of the loader. See [[mhk2-engine-classes]].
 - **Drive force and the wheelie** (traced 2026-11-28): the drive is a force along the forward axis at each driven wheel, `AddForceAtPosition` 0x4D6A00 called at 0x43FB71 (cdecl: body {pool, index}, &force, &point; it adds the force to the body's accumulator +0..8 and (point - centre) x force to +10h..18h, 32 bytes per body at [[pool+10h]+30h]; the centre of mass is the body matrix +30h, matrices at [[pool+10h]] + index*40h). The wheel loop's +20h / +28h writes are friction, not drive. The point lies below the centre, so the force lifts the nose in proportion to it; the pull multiplies it. Measured with `wheelie.py` (60 FPS, Aegypten, first 3 s, share of frames with both front wheels off the ground): 50 / 150 cc 0, 200 cc 0.20, 250 cc 0.37, 150 cc + turbo start (car state 11 held) 0.20, 150 cc + power can 0.41, 250 cc + turbo 0.55, 250 cc + can 0.94. The wheelie holds 250 cc back: speed at 1 s 29.3 with it. A test fix (`drive_force`: the point moved towards the centre along the up axis by 1 - 1/pull, so the torque is the stock one times the power-ups' factor) gave 200 cc 0 % (speeds unchanged), 250 cc 7 % with 33.7 at 1 s, 250 cc + turbo 45 and + can 65 at 1 s (82 peak, then a crash on the straight). Committed 2026-11-28 (a36df6f) and **reverted the same day**: the user tested it in their own races and found the physics better without it ("physic's better without the nose-fix"). So 200 cc, 250 cc and the tuning class lift the nose again as before 1.11. The code is in git history (a36df6f) if it is wanted later; issue #25 got a narrower fix instead (see [[mhk2-tuning-class]]).
+
+**Kart size** (1.14, #41 point 4, first step of #19; built 2026-12-13)
+
+User: size 50..200 % per character (column *Größe* of *Figuren*) and for the human karts (row
+*Du*), only the look and the collision box; mass, wheels, suspension and handling stay.
+
+- **Model space** (the dff of each kart, `dff_bounds` in the session scratchpad): z up, the wheel
+  bottoms at z ≈ 0, the origin on the ground under the kart; moorhuhn's kart length ±0.93,
+  width ±0.64, top 1.215. Kart and driver are one clump. So a uniform scale preconcat to the
+  root frame keeps the wheels on the road. The shadow is separate and keeps its size.
+- **Who places the root frames** (car update fn 0x4305F0, esi = car): first the model's own
+  update (0x432046: vfunc +30h, high model 0x474BA0 -> 0x475F30, LOD 0x475F30 directly; it builds
+  the frame from model+10h / +1Ch and scales it by model+2Ch through 0x53B6C0). For a car that is
+  not a phantom (car+2ACh 0) the same update then overwrites both: 0x491EF0 (frame, from: copies
+  the car frame [car+58h] modelling matrix, RwFrameUpdateObjects) at 0x432828 (high) and
+  0x432840 (LOD), 0x492080 sets the position from car+1Ch, RwFrameRotate (0x53B800) −90° about x
+  at 0x432874 (high only). In most frames 0x432BB6..0x432C1E builds the high frame again
+  (0x492260 from car+10h / car+1Ch, a tilted rotation) and turns it at 0x432C13. The patch hooks
+  0x432840, 0x432874 and 0x432C13 (`kart_lod`, `kart_frame`: the call, then RwFrameScale).
+- **RenderWare addresses**: RwFrameScale 0x53B6C0 (RwMatrixScale 0x53A620; combine 0 replace,
+  1 preconcat, 2 postconcat), RwFrameTranslate 0x53B620 (RwMatrixTranslate 0x53A7B0),
+  RwFrameTransform 0x53B760 (RwMatrixTransform 0x53A900, takes a matrix: a first try passed a
+  vector there and nothing scaled), RwFrameRotate 0x53B800, RwFrameUpdateObjects 0x53B220. Root
+  frame of a model: [[model+70h]+4] (0x475F10). Modelling matrix at frame+10h, LTM at +50h.
+- **Collision box**: the Car load 0x4343E0 builds the aggregate of 5 primitives (0x42C5C0; 0x60
+  bytes each, [agg] = the array; 0..3 the wheel spheres, 4 the chassis box: half sizes +40h
+  (0x4D4500), matrix +0, position +30h). Mass and inertia come from the geometry: 0x4D5A40(body,
+  mass, 1) at 0x436D94 (-> 0x4D3AF0), so the patch calls it first, then scales the box
+  (`kart_box`: half sizes × s; centre x, z × s; y = hy·s + cy − hy, so the bottom 0.1 above the
+  ground stays) and calls 0x4D36A0(agg) for the cached bound (agg+8..38h, flags +68h). At that
+  site esi = car, edi = body, ebp = aggregate. Stock: half sizes 0.625 / 0.2 / 0.555 (car+64h),
+  offset 0.0875 0 0 (car+84h), wheel spheres y −0.1 radius 0.2.
+- **Items** hit by distance to the kart's centre, not by the box: the size does not change them.
+- **Test** `kart_size_test.py <build> <out> [sizes] [tracks] [--secs N]` (size 0 = mixed: the
+  seven characters 50, 80, 120, 150, 200, 70, 180, *Du* 130): km_szon, km_size, the model scale,
+  boxes of each size in the game's memory (a scan for the three half sizes), per kart wheels down,
+  flips, resets, hard hits, blow-ups, a picture after 12 s, then a time trial (must be 100 %).
+
+**Physics check**
+
+Sandbox runs of 2026-12-13 (`kart_size_test.py`, test build of the final code, championship
+races at 150 cc driven by the computer, player 1 too). Counts are for all karts of a race.
+
+| Race | Flips | Resets | Hard hits | Blow-ups |
+| --- | --- | --- | --- | --- |
+| Insel, 7 karts, 90 s: 100 / 50 / 200 % | 2 / 1 / 0 | 11 / 12 / 9 | 8 / 2 / 0 | 0 / 0 / 0 |
+| Ägypten, 7 karts, 90 s: 100 / 50 / 200 % | 6 / 10 / 1 | 14 / 19 / 29 | 6 / 9 / 13 | 0 / 0 / 0 |
+| Ägypten, 2 karts, 90 s, twice: 100 / 200 % | 0+1 / 0+0 | 4+5 / 6+7 | 2+4 / 2+1 | 0 |
+| Mixed sizes (50..200), Insel / Ägypten, 60 s | 0 / 3 | 3 / 12 | 4 / 4 | 0 |
+
+- The model scale read back from each root frame is the kart's size; the pictures show small and
+  big karts with the wheels on the road (no sinking, no floating). The shadow keeps its size.
+- Each kart's chassis box in memory has its own size (mixed race: one box per size).
+- No blow-ups (no speed sample above 150 u/s) at any size. Wheels down 71..95 % at every size,
+  as at 100 %. No fall through the road, no scraping.
+- Insel (#32 bridges, the reset walls): 200 % is as good as 100 % or better (fewer hard hits).
+- Ägypten 200 % with 7 karts: about twice the resets of 100 %. With 2 karts only a little more:
+  big karts block each other in the narrow parts. In the docs as a Good-to-know bullet.
+- 50 %: a bit more flips on Ägypten (10 against 6), within the scatter of single runs.
+- Time trial and challenge with sizes set: km_szon 0, all 100 %. The first version read the race
+  object's +1Ch (as at 0x40943E), which is also set in a time trial: it now reads the game mode
+  GP+1Ch (1 or 3). km_size is also set to 100 for all 50 karts at each race start, so no byte of an
+  earlier race stays.
+- `classtest_new` (= classtest.py with the diff): gegner 102 checks ok, champ all ok (Riese, Klein
+  custom, GrAus stock).

@@ -452,3 +452,38 @@ championship; *Startplatz* and *Verbessert* count as stock. One check, `ch_custo
 (payload/highscores.py) with the mirror `model.opp_custom`; point 4 (size per character and *Du*)
 adds one condition to each (size != 100 % -> custom). Storage, browser rows and tests:
 [[mhk2-engine-classes]], bullet "Championship lists of own *Gegner* settings".
+
+## Column "Größe" and row "Du" of "Figuren" (1.14, #41 point 4)
+
+User 2026-12-13 (brief of the session that split #41): one size per character (computer karts
+and their copies) and a row *Du* for the human karts (both in two-player mode), 50..200 % step 10,
+default 100; only with *Pro Figur* on and only in races with computer karts; the presets never
+touch the sizes; a size != 100 makes the championship custom. Physics: [[mhk2-kart-parameters]],
+"Kart size".
+
+- **Storage:** rows 35..41 (ROW_CHAR_SIZE, SIZE_ROW (50, 200, 10, 100)) and 42 (ROW_SIZE_DU =
+  ROW_LAST) as dwords CHAR_SIZE_VALUES (CHARS_BASE + 5Ch) and SIZE_DU_VALUE (+78h); CHARS_END +7Ch;
+  marker CHARS_SIZE_MARK "FGSZ" at CHARS_BASE + 90h (right in front of CHARS_OWN_VALUES);
+  CHARS_ROOM now 5 dwords. `tune_defaults` writes 100 to the eight and the marker when it is
+  missing. Model: `model.kart_size`, `model.kart_box`, `model.opp_custom(..., sizes)`; tests
+  `tests/test_per_char.py` KartSize.
+- **Page:** items 0..27 the four columns (CHARS_COLS: An, Tempo, Verbessert, Größe; 7 each), item
+  28 (CHARS_ITEM_DU) *Größe* of *Du*, 29 Zurück; 8 name labels (CHARS_NAMES, the 8th "Du",
+  TXT_SIZE_DU_NAME 875). `char_of` maps offset 28 to index 7 (the line below the seven). Values as
+  plain numbers ("%s: %d", TXT_CHAR_SIZE 872; the explanation says percent): "100 %" ran past the
+  right edge. Headings at scale 0.6 (0.7 left 8 units between "Verbessert" and "Größe"), heading
+  TXT_CHARS_HEAD_SIZE 871. Columns CHARS_X_COLS (−98, 60, 218, 333), names at −580 (right
+  aligned). Explanation at y 428 (TUNE_Y_INFO / TUNE_Y_LIMIT "chars"): TXT_CHAR_SIZE_INFO 873,
+  TXT_SIZE_DU_INFO 874 (two lines each). `chars_keep_one` covers only the column *An* (rows
+  ROW_CHAR_ON..+6). `chars_preset` reacts only to *Tempo* and *Verbessert*, so a size change on a
+  preset keeps the preset.
+- **Race start:** `kart_char` at kart 0 calls `kart_size_on` (km_szon), then for each kart
+  `kart_size_pick` (eax = kart, edx = its character from `kart_pick`) writes `km_size[k]`. The
+  Car load runs after it (0x409847), so `kart_box` sees the size. The reset / rebuild Car loads
+  (0x436E70, 0x437080) read the same byte by car+304h.
+- **ch_custom:** inside the *Pro Figur* branch, with the marker FGSZ: any of the eight sizes != 100
+  -> custom. `classtest.py champ` cases *Riese* (Pumpkin 200), *Klein* (*Du* 50), *GrAus* (sizes
+  with *Pro Figur* off -> stock).
+- **Pictures:** `chars_size_look.py` (German; MHK2_GAME=game_en for English).
+
+Tests 2026-12-13: classtest gegner 102 ok and champ ok with the diff in the shared notes; page pictures in German and English (`screenshots/25-characters.png` is the English one).
