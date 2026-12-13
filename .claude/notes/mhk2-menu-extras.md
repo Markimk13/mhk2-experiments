@@ -648,10 +648,24 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   shows them); name text 727 "?", explanation 728 (a hint how to unlock, two lines; I read
   "the explanation on selection" as a hint, not the real explanation, which would name the
   class). Text 589 now "Du hast die Tuning-Klasse<br>und 5 versteckte Erfolge freigeschaltet!".
-- **Trophy page**: the game's unlock message is a label at y 400 (push 190h at 0x4145BF), the
-  patch's achievement labels were at 400 too and overlapped (older than 1.13, seen with the
-  two-line message). `trophy_end` puts them at `TROPHY_Y_POP_MSG` 355 when the last item is a
-  label at y 400. Two labels there would touch the message (355 + 30 + ~22 > 400); not handled. Seen in the real championship of Hundert gegen 49 (2026-12-13): three labels (*Meister 250 cc*, a power-up achievement, *Hundert gegen 49*) with the unlock message of Meisterschaft 2 sit at about y 328 / 355 / 382, across the message's first line (~375) (`.claude/sandbox/h49/win/00_m1_c4_t0-1-2-3_r4_r04_p1B.png`). Hundert gegen 49 makes this common: a first 250 cc win gives *Meister 250 cc* and the unlock at once. Not fixed.
+- **Trophy page** (fixed 2026-12-13, 1.14-pre37): `model.trophy_layout(n, msg_lines)` /
+  `trophy_step(n)`. Measured (688 x 528 picture, y px / 0.88 = units): the title (scale 2)
+  has glyphs from 119, the place line at 300 glyphs 310..331, a 0.75 label y+8..y+26, a full
+  line y+10..y+31, a `<br>` line 50 lower, *Weiter* (item 0, type 1) y+11..y+30. The cup is a
+  3D model that flies in for about 2 s; at rest its foot reaches about y 395 (a picture at
+  1.2 s can show it lower, mid-flight). The stock message at 400 already sits on the foot,
+  so below the cup there is no free band: the labels stay at `TROPHY_Y_POP` 400, 30 apart,
+  and *Weiter* goes to max(500, last label + 35) (n = 4: 525); from 5 labels the step shrinks
+  so *Weiter* stays at or above 540 (table `trophy_rows`, rows 1..`TROPHY_N` 8: float step,
+  float y). With labels and the game's message (the page's last game item, a label at y 400)
+  the message moves above the title: last line at `TROPHY_Y_MSG_LAST` 64, so y 64 for one
+  line, y 14 when the text has a `<br>` (`trophy_end` scans the std::string at item+8 for
+  "<br>"). Every message of the game has two lines (580..589, stock 584 too); a one-line
+  message was tested with text 584 replaced in the test folder. No labels: the page as the
+  game builds it. Before 1.14-pre37 the labels sat at 355 above the message and three of
+  them crossed its first line (seen in the real championship of Hundert gegen 49,
+  `.claude/sandbox/h49/win/00_m1_c4_t0-1-2-3_r4_r04_p1B.png`). Pictures:
+  `.claude/sandbox/trophy_fix/` (before_*, after_*). Tool: `trophy_look.py`.
 - **Music**: [0x5E857C] is the music object; fn 0x420780 stops it (0x487260) and starts
   MHK2Highscore.ogg (load 0x487E30, play [vt+0Ch]); the race setup loads `<LP>\Music\music.ogg`
   (0x408D8E). The restart (result page return value 3, set at 0x421A0D) reuses the level and
