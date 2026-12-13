@@ -1,6 +1,6 @@
 ---
 name: mhk2-tracks-and-championships
-description: "How MHK2 finds its tracks and championships (both come from text ids, not fixed counts), what limits a 9th track, how the track files fit together, and why a reversed track needs no 3D work; how the game counts laps (start box plus path progress wrap; a missed start box stops the lap count for the rest of the race in the original game; 1.11 counts the next lap instead); plan for a first own track (still a TODO)"
+description: "How MHK2 finds its tracks and championships (both come from text ids, not fixed counts), what limits a 9th track, how the track files fit together, and why a reversed track needs no 3D work; how the game counts laps (start box plus path progress wrap; a missed start box stops the lap count for the rest of the race in the original game; 1.11 counts the next lap instead); track variants (reverse, mirror, amplified, distorted) as files or as a load-time setting (estimate 2026-12-14, setting preferred); plan (still a TODO)"
 ---
 
 Traced from the disassembly on 2026-11-19 (user asked whether new tracks and championships are possible). Nothing built or tested in the game yet; the user wants it kept as a TODO. First step the user wants: a new track, from scratch or as a changed copy of an existing one (e.g. reversed). The user could not get a RenderWare SDK running in a VM and does no graphics design, so the first track should need neither.
@@ -87,12 +87,25 @@ Why it was traced: in the user's tuning-class championship of 2026-11-26 (Insel,
 
 ## Archives
 
-- `data\mhk2-NN.dat`, mounted newest first, later files replace earlier ones (V1.1 = `mhk2-01.dat`). Format (`datlist.py`): 0x40 header (magic "Moorhuhn Kart 2" padded to 0x20, count, alignment 0x100), then per entry 0x80 bytes (name to 0x68, offset, size, rest zero), data aligned to 0x100. A writer (`datpack.py`) does not exist yet; it is small.
+- `data\mhk2-NN.dat`, mounted newest first, later files replace earlier ones (V1.1 = `mhk2-01.dat`). Format (`datlist.py`): 0x40 header (magic "Moorhuhn Kart 2" padded to 0x20, count, alignment 0x100), then per entry 0x80 bytes (name to 0x68, offset, size, rest zero), data aligned to 0x100. The writer `datpack.py` exists (used for the Insel post test, see above).
 - Texts: the patch already ships `text-20.csv`; a track or championship name goes there (ids 408.., 484..).
+
+## Track variants: files or settings (2026-12-14, user asked for 1.15)
+
+User: how hard would variants of the existing tracks be (reverse, amplified, distorted, ...); then: can they be settings in the game instead of new track files? Estimate only, nothing built or tested.
+
+- **Variants as files** (a changed copy in a patch archive): the repository is public, so no track data can ship; the patcher would have to build the archive on the player's PC from their own game data (~10 MB per variant, 24 variants ~240 MB). Each variant takes a list position; with the patch only 0..31 are safe, so 24 free = 8 tracks x 3 variants. Code that tests the track id breaks for copies (Sumpf's half-lap offset needs [0x5E84A4] == 8, see "Lap counting"); HUD icons and the browser untested past 8 tracks.
+- **Variants as a setting (preferred):** the patched exe changes the loaded track in memory, like `hide_faces.asm` at 0x408DBF already does for `level.bsp`. No game data in the repository or on disk, only number tables in the patch. Needs: a menu row (e.g. *Variante: Normal / Rückwärts / Gespiegelt*), records and phantoms per variant (map track x variant to a slot like the class folding; 8 x 4 = 32 slots fits), and code for championships of variants (the text-only third championship works only for real extra tracks).
+- **Reverse** (easiest, no geometry): TrackPath::Load (fn 0x445290) already reverses `_rev` splines and swaps left / right (fn 0x444FD0, 0x445A1E); a setting inverts that step (plain-spline tracks 4, 6, 8 then get the reversal). After objects.txt is read, the patch moves `start spline offset`, the `start` box (its rotation too), the respawn boxes and the computer karts' speed-limit boxes (per-track tables, found by trying). Risk per track: one-way spots (drops, jump ramps; Burg's bridge ramp) may make a track undrivable backwards. `LevelSettings` AI values were tuned for the normal direction.
+- **Mirror / amplified (height x k):** one transform over everything loaded: level.bsp vertices, normals, sector planes and bounding boxes (mirror: swap the children of x planes), collision meshes (border, drop, objects), models and `.anm` animations, splines (mirror: swap left / right), object positions and rotations, cameras, light direction; mirror also reverses triangle winding (culling). Edge flags and `hide_faces` run at load after it. Text on textures shows mirrored. Amplified makes slopes steeper: more chassis-box digs and kink kicks of issue #32 (Burg's ramp kicks at a 3.8 degree fold), worst in fast classes.
+- **Distorted (free warp):** hard either way: moved vertices leave their atomic sector's region, so the sector-based collision query can miss them (karts fall through) unless the BSP is rebuilt; no RenderWare world writer exists. A height-only warp might keep the tree valid if it has no y split planes (not checked).
+- **Open risk of the setting route:** whether a change at load reaches the picture. RenderWare may instance world-sector geometry for the graphics card at load, before the hook; then collision would change but not the drawing. `hide_faces` never had to answer this (it removes only hidden faces). First test: scale one track's height at load in the sandbox and check picture and driving. Reverse does not depend on it.
 
 ## Plan when it is picked up
 
-1. `datpack.py` and a check that the game loads an archive that changes one text value.
-2. Reversed track 1 as a replacement in the sandbox: does it load, where is the grid, do laps count, do computer karts drive.
-3. The same as track 9 (folder copy, text 408, pictures). Then records, phantoms, browser, HUD.
-4. Later: Meisterschaft 3 needs four new tracks (reversed 1..4?).
+Variants as a setting (see "Track variants" above; files only if the setting route fails):
+
+1. Reverse as a setting, track 1 first, in the sandbox: inverted spline step, moved grid / start box / respawn boxes; do laps count, do computer karts drive. Then the other tracks (one-way spots?).
+2. Record and phantom slots per variant, the menu row, then browser and HUD.
+3. In parallel: the load test for mirror / amplified (does a vertex change at load reach the picture?).
+4. Later: championships of variants; a real 9th track (text 408, level09 folder, pictures) stays possible as before.
