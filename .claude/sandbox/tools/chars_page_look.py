@@ -32,7 +32,8 @@ def main(out):
         time.sleep(0.6)
         g.shot(os.path.join(out, "chars_smart.png"))
         print("items:", C.items(g))
-        C.set_i32(g, C.P.PERCHAR_VALUE, C.P.PERCHAR_PRESET0)   # the preset "Gleich schnell"
+        C.set_i32(g, C.P.PERCHAR_VALUE, C.P.PERCHAR_ON)
+        C.set_i32(g, C.P.CHARS_PRESET_VALUE, 1)                 # the preset "Gleich schnell"
         g.page(C.PAGE_OPP)
         time.sleep(0.8)
         g.write(g.menu + 0x148, (2).to_bytes(4, "little"))

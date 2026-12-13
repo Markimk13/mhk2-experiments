@@ -64,9 +64,9 @@ def wi(g, off, *values):
 
 
 def gegner(g, karts=7, tempo=STD, new=0, startpos=0, perchar=0, char_tempo=None, char_smart=None, char_on=None,
-           sizes=None):
+           sizes=None, chars_preset=0):
     C.set_gegner(g, karts=karts, tempo=tempo, new=new, startpos=startpos, perchar=perchar, char_tempo=char_tempo,
-                 char_on=char_on, sizes=sizes)
+                 char_on=char_on, sizes=sizes, chars_preset=chars_preset)
     wi(g, P.CHAR_SMART_VALUES, *(char_smart or [0] * P.CHARS))
 
 
@@ -129,49 +129,49 @@ def rival(exe):
     race_case(exe, "rows: not improved", "rival200", False, 2, 0, dict(karts=2, tempo=P.TEMPO_MAX, new=0))
     race_case(exe, "rows: 2 computer karts", "rival200", False, 2, 0, dict(karts=3, tempo=P.TEMPO_MAX, new=6))
     race_case(exe, "Pro Figur Eigene: every character 200 %, improved (50 cc; rows at Standard)", "rival200", True,
-              0, 0, dict(karts=2, perchar=P.PERCHAR_OWN, char_tempo=[P.TEMPO_MAX] * 7, char_smart=[1] * 7))
+              0, 0, dict(karts=2, perchar=P.PERCHAR_ON, char_tempo=[P.TEMPO_MAX] * 7, char_smart=[1] * 7))
     race_case(exe, "Pro Figur Eigene: 200 %, not improved (rows 200 % and 6 improved)", "rival200", False, 0, 0,
-              dict(karts=2, tempo=P.TEMPO_MAX, new=6, perchar=P.PERCHAR_OWN, char_tempo=[P.TEMPO_MAX] * 7))
+              dict(karts=2, tempo=P.TEMPO_MAX, new=6, perchar=P.PERCHAR_ON, char_tempo=[P.TEMPO_MAX] * 7))
     # the preset Rivale: Schneemann 200 % and improved, the others Standard
-    rt, rs = list(P.CHAR_PRESETS[1][1]), list(P.CHAR_PRESETS[1][2])
+    rt, rs = list(P.CHAR_PRESETS[1][2]), list(P.CHAR_PRESETS[1][3])
     info = race_case(exe, "Pro Figur Rivale, only Schneemann on (tuning class)", "rival200", True, 5, 0,
-                     dict(karts=2, perchar=P.PERCHAR_PRESET0 + 1, char_tempo=rt, char_smart=rs,
+                     dict(karts=2, perchar=P.PERCHAR_ON, chars_preset=2, char_tempo=rt, char_smart=rs,
                           char_on=[0, 0, 0, 0, 1, 0, 0]))
     check("... the computer kart is Schneemann", info["chars"][1:] == [4], repr(info["chars"]))
     info = race_case(exe, "Pro Figur Rivale, only Hank on (Standard)", "rival200", False, 5, 0,
-                     dict(karts=2, perchar=P.PERCHAR_PRESET0 + 1, char_tempo=rt, char_smart=rs,
+                     dict(karts=2, perchar=P.PERCHAR_ON, chars_preset=2, char_tempo=rt, char_smart=rs,
                           char_on=[0, 0, 0, 0, 0, 0, 1]))
     check("... the computer kart is Hank", info["chars"][1:] == [6], repr(info["chars"]))
 
 
 def pros(exe):
     print("-- Profis")
-    pt, ps = list(P.CHAR_PRESETS[3][1]), list(P.CHAR_PRESETS[3][2])
+    pt, ps = list(P.CHAR_PRESETS[3][2]), list(P.CHAR_PRESETS[3][3])
     info = race_case(exe, "250 cc, 49 computer karts, Profis", "pros", True, 4, 2,
-                     dict(karts=50, perchar=P.PERCHAR_PROS, char_tempo=pt, char_smart=ps))
+                     dict(karts=50, perchar=P.PERCHAR_ON, chars_preset=P.CHARS_PROS, char_tempo=pt, char_smart=ps))
     check("... 50 karts in the race", info["km_n"] == 50, repr(info["km_n"]))
     race_case(exe, "250 cc, 48 computer karts, Profis", "pros", False, 4, 2,
-              dict(karts=49, perchar=P.PERCHAR_PROS, char_tempo=pt, char_smart=ps))
+              dict(karts=49, perchar=P.PERCHAR_ON, chars_preset=P.CHARS_PROS, char_tempo=pt, char_smart=ps))
     race_case(exe, "250 cc, 49 computer karts, Eigene with the values of Profis", "pros", False, 4, 2,
-              dict(karts=50, perchar=P.PERCHAR_OWN, char_tempo=pt, char_smart=ps))
+              dict(karts=50, perchar=P.PERCHAR_ON, char_tempo=pt, char_smart=ps))
     race_case(exe, "200 cc, 49 computer karts, Profis", "pros", False, 3, 2,
-              dict(karts=50, perchar=P.PERCHAR_PROS, char_tempo=pt, char_smart=ps))
+              dict(karts=50, perchar=P.PERCHAR_ON, chars_preset=P.CHARS_PROS, char_tempo=pt, char_smart=ps))
 
 
 def david(exe):
     print("-- David gegen Goliath")
     big = [200] * 7
     info = race_case(exe, "championship race, Du 50 %, every character 200 %, 6 computer karts", "david", True, 2, 3,
-                     dict(karts=7, perchar=P.PERCHAR_OWN, sizes=big + [50]))
+                     dict(karts=7, perchar=P.PERCHAR_ON, sizes=big + [50]))
     check("... km_szon 1, kart 0 at 50 %, the others at 200 %",
           info["szon"] == 1 and info["sizes"] == [50] + [200] * 6, repr(short(info)))
     one = list(big)
     one[4] = 190
     info = race_case(exe, "8 karts (every character drives), Schneemann 190 %", "david", False, 2, 3,
-                     dict(karts=8, perchar=P.PERCHAR_OWN, sizes=one + [50]))
+                     dict(karts=8, perchar=P.PERCHAR_ON, sizes=one + [50]))
     check("... Schneemann's kart at 190 %", 4 in info["chars"][1:] and 190 in info["sizes"], repr(short(info)))
-    race_case(exe, "5 computer karts", "david", False, 2, 3, dict(karts=6, perchar=P.PERCHAR_OWN, sizes=big + [50]))
-    race_case(exe, "Du 60 %", "david", False, 2, 3, dict(karts=7, perchar=P.PERCHAR_OWN, sizes=big + [60]))
+    race_case(exe, "5 computer karts", "david", False, 2, 3, dict(karts=6, perchar=P.PERCHAR_ON, sizes=big + [50]))
+    race_case(exe, "Du 60 %", "david", False, 2, 3, dict(karts=7, perchar=P.PERCHAR_ON, sizes=big + [60]))
     race_case(exe, "sizes set, Pro Figur off: no sizes in the race", "david", False, 2, 3,
               dict(karts=7, perchar=P.PERCHAR_OFF, sizes=big + [50]))
 
@@ -185,16 +185,16 @@ def hundred(exe):
         cases = (
             ("stock, 49 computer karts, 100 points", True, 4, 50, 100, dict(karts=50)),
             ("Startplatz ganz hinten, Verbessert 6, Pro Figur Eigene at stock values", True, 4, 50, 100,
-             dict(karts=50, startpos=1, new=6, perchar=P.PERCHAR_OWN, char_tempo=std, char_smart=[1] * 7)),
+             dict(karts=50, startpos=1, new=6, perchar=P.PERCHAR_ON, char_tempo=std, char_smart=[1] * 7)),
             ("Pro Figur off with sizes and Tempo per character set", True, 4, 50, 100,
              dict(karts=50, perchar=P.PERCHAR_OFF, char_tempo=[150] * 7, sizes=[200] * 8)),
             ("97 points", False, 4, 50, 97, dict(karts=50)),
             ("48 computer karts", False, 4, 49, 100, dict(karts=49)),
             ("Tempo 100 %", False, 4, 50, 100, dict(karts=50, tempo=100)),
             ("Pro Figur Eigene, one size 190 %", False, 4, 50, 100,
-             dict(karts=50, perchar=P.PERCHAR_OWN, char_tempo=std, sizes=[100] * 6 + [190, 100])),
+             dict(karts=50, perchar=P.PERCHAR_ON, char_tempo=std, sizes=[100] * 6 + [190, 100])),
             ("Pro Figur Eigene, a character off", False, 4, 50, 100,
-             dict(karts=50, perchar=P.PERCHAR_OWN, char_tempo=std, char_on=[1] * 6 + [0])),
+             dict(karts=50, perchar=P.PERCHAR_ON, char_tempo=std, char_on=[1] * 6 + [0])),
             ("200 cc", False, 3, 50, 100, dict(karts=50)),
         )
         for name, want, cls, karts, points, settings in cases:

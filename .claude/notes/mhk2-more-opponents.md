@@ -1,6 +1,6 @@
 ---
 name: mhk2-more-opponents
-description: "Issue #16, more than six computer karts: where the game fixes the field at 7 karts (arrays of 7 in the game parameters and GameMK2), what is already dynamic (the car list, the ranking), the row "Karts" of "Gegner" (7..50, 1.14; the game's physics holds 50 karts; FPS 200 at 25 karts, 179 at 49), the hooks, the championship of all karts (grid, points tables, result pages with paging, trophy place), the achievements' arrays, and how duplicated karts could look different (the game's own per-kart texture swap, extra textures in an added archive, hats as extra geometry), the column "An" of "Figuren" (characters on / off, km_char, #41), the presets of "Pro Figur" (Eigene, Gleich schnell, Rivale, Umgekehrt, Profis; CHARS_OWN_VALUES, chars_preset), the championship highscore lists of own Gegner settings (ch_custom, #41)"
+description: "Issue #16, more than six computer karts: where the game fixes the field at 7 karts (arrays of 7 in the game parameters and GameMK2), what is already dynamic (the car list, the ranking), the row "Karts" of "Gegner" (7..50, 1.14; the game's physics holds 50 karts; FPS 200 at 25 karts, 179 at 49), the hooks, the championship of all karts (grid, points tables, result pages with paging, trophy place), the achievements' arrays, and how duplicated karts could look different (the game's own per-kart texture swap, extra textures in an added archive, hats as extra geometry), the column "An" of "Figuren" (characters on / off, km_char, #41), the list of "Figuren" (Eigene and nine presets, a details page; CHARS_PRESET_VALUE, CHARS_OWN_VALUES / CHARS_OWN2, chars_choose / chars_edit), the championship highscore lists of own Gegner settings (ch_custom, #41)"
 ---
 
 Traced on 2026-12-06 from the disassembly (`dis.py`); test builds with up to 25 karts raced the
@@ -408,43 +408,72 @@ custom *Gegner*, a column *Größe* and a row *Du* (#19).
   race start), so an "off" run needs `--chars-on off`. `classtest.py gegner` checks the page,
   `chars_page_look.py` takes its pictures.
 
-## Presets of "Pro Figur" (1.14-pre24, #41 point 2)
+## The list of "Figuren" (1.14, #41 point 2; reworked 2026-12-13)
 
-User 2026-12-13 (via the session that split #41; UI "Row on Gegner", not a picker page): the row
-*Pro Figur* becomes `Aus / Eigene / Gleich schnell / Rivale / Umgekehrt / Profis` (en Off / Custom
-/ Equal pace / Rival / Reversed / Pros). A preset sets only *Tempo* and *Verbessert* of the seven
-characters; *An* (and the later *Größe*) stay the player's.
-- **Values:** PERCHAR_VALUE 0 Aus, 1 Eigene (= the "An" of 1.14-pre6..pre23, so old saves keep
-  their values), 2..5 CHAR_PRESETS (consts/tuning.py, from PERCHAR_PRESET0). PERCHAR_ROW (0, 5, 1,
-  0): no turn-around (six values). `opp_perchar` is "equal" for every value but 0.
-- **The rows always hold what a race uses.** `chars_preset` (tuning_input.py, in tune_step before
-  the store; model.perchar_choose / perchar_edit): from Aus / Eigene onto a preset the 14 dwords of
-  *Tempo* and *Verbessert* go as words into CHARS_OWN_VALUES (CHARS_BASE + 94h, in front of the FGON
-  marker) and the preset's values (table `chars_presets`, 14 words per preset) into the rows; preset
-  to preset: the new preset's values; back to Aus / Eigene: the kept words return. *Tempo* or
-  *Verbessert* changed on *Figuren* while a preset is chosen: the row becomes Eigene with the rows as
-  they are (the preset's values plus the change; the Eigene kept before is dropped, as *Geändert*
-  on the tuning page). *An* never touches it. So the race code, `opp_all200` and the line read the
-  rows as before.
-- **The FIGR entry:** CHARS_END is CHARS_BASE + 5Ch (rows 13..34); CHARS_ROOM = 14 free dwords up
-  to CHARS_OWN_VALUES for later rows (Größe 7, Du 1).
-- **Texts:** 857..860 the row's preset values ("Pro Figur: Gleich schnell"), 861..864 the line of
-  *Gegner* with a preset ("Gleich schnell, Computer-Karts 12", `opp_text`; Eigene keeps the tempo
-  range line). The explanation of the row (839) has four lines; *Tempo* / *Verbessert* of *Figuren*
-  say that a change makes the row Eigene.
-- **Columns of "Gegner":** OPP_X_NAMES / OPP_X_VALUES (-445 / 140, `sub_build` for PAGE_OPP; the
-  edit page keeps TUNE_X_*): "◀ Gleich schnell ▶" (~290 units) touched the name at -425 / 115.
-- **Values of the presets** (measurements in [[mhk2-computer-kart-ai]], "Pace per character"):
+1.14-pre24..pre40 had the presets in the row *Pro Figur* (Aus / Eigene / Gleich schnell / Rivale /
+Umgekehrt / Profis). User 2026-12-13: "doch nur mit An/Aus machen und die Figuren page sollte
+gleich aufgebaut sein wie die Tuning pages (eine Liste, eine Details-Seite)", with more presets
+(size, one character on, combinations, *David gegen Goliath*). Now:
+
+- **Gegner:** *Pro Figur* is *Aus* / *An* again (PERCHAR_ROW (0, 1, 1, 0); a row of two values
+  toggles on left and right, like *Startplatz*). With *An* the button under it reads
+  "Figuren: <the chosen entry>" (TXT_CHARS_BUTTON_PRESET 914, `chars_preset_text` +
+  `item_setstr(OPP_ITEM_CHARS)` in `page_build`) and opens the list.
+- **The list (PAGE_FIGL 0x20,** the former PAGE_WORLD, unused): built like the tuning pick page
+  (`figl_build` / `figl_update`, payload/chars_list.py). Four columns with orange headings
+  (FIGL_X, y FIGL_Y_HEAD 116; TXT_FIGL_HEAD0 909..912 *Eigene*, *Tempo*, *Größe*, *Figuren*), the
+  entries under them (FIGL_ENTRIES: entry, column, y 142 + 24 r), the chosen one green, a
+  description of the entry under the cursor at y 290 (TXT_FIGL_INFO0 890..899, up to three lines
+  at scale 0.7), *Bearbeiten* and *Zurück* at y 525. Keys from `figl_nav()` (like `pick_nav`).
+  Enter on an entry: `chars_choose`, the click sound, the page anew with the cursor on *Zurück*.
+  *Bearbeiten* -> PAGE_CHARS; *Zurück* / menu back -> *Gegner* on the button *Figuren*. The title
+  stays "Gegner pro Figur" (TXT_CHARS_TITLE).
+- **The details page** is the old *Figuren* page (An, Tempo, Verbessert, Größe, row *Du*); its
+  title is "Figuren: <the chosen entry>" (TXT_CHARS_TITLE_PRESET 913, item CHARS_ITEM_TITLE, set
+  again in `tune_refresh` after each step). Back -> the list with the cursor on *Bearbeiten*.
+- **Storage:** CHARS_PRESET_VALUE = CHARS_END (CHARS_BASE + 7Ch, a dword: 0 *Eigene*, k = built-in
+  preset k, 1..FIGL_N-1); CHARS_OWN2 = + 80h, 15 bytes (the own *An* 7, *Größe* 7, *Du* 1) next to
+  the 14 words of CHARS_OWN_VALUES (+ 94h, own *Tempo* and *Verbessert*). Both in front of FGSZ
+  (+ 90h) / FGON. No new marker: an old save is told by PERCHAR_VALUE.
+- **The rows always hold what a race uses.** `chars_choose` (model.chars_choose): from *Eigene*
+  onto a preset the 29 values (rows ROW_CHAR_TEMPO..ROW_LAST) are kept as the own ones
+  (`chars_keep_own`), the preset's 29 values go into the rows (`chars_load`, table
+  `chars_presets`, 29 words per preset); preset to preset: the new preset's values; back on
+  *Eigene*: the kept ones return (`chars_own_back`). Every preset sets every column now (*An*,
+  *Größe* and *Du* too). `chars_edit` (in `tune_step`, model.chars_edit): any value of *Figuren*
+  that changes while a preset is chosen makes the choice *Eigene* with the rows as they are; the
+  own values kept before are dropped (as *Geändert* on the tuning page). A press that changes
+  nothing (the last character that is on, a size at 200) keeps the preset.
+- **Presets** (CHAR_PRESETS in consts/tuning.py: key, column, tempos, smart, on, sizes, *Du*):
+  *Gleich schnell*, *Rivale*, *Umgekehrt*, *Profis* (column *Tempo*, values as before, sizes 100,
+  all on); *Riesen* (computer karts 150 %), *Zwerge* (50 %), *David gegen Goliath* (computer karts
+  200 %, *Du* 50: the achievement's sizes; CHARS_DAVID asserts that) (column *Größe*);
+  *Schneemänner* (only Schneemann on), *Chaos* (each character its own size and tempo, four
+  improved) (column *Figuren*). Names TXT_FIGL_NAME0 880..889 (0 = *Eigene*).
+- **Old saves** (`tune_defaults`, model.chars_convert): PERCHAR_VALUE 2..5 (CHARS_OLD_PRESET0..)
+  becomes *An* with preset value - 1 chosen; the rows' *An* and *Größe* go into CHARS_OWN2 (the
+  old presets left them to the player), CHARS_OWN_VALUES already held the old *Eigene* tempo and
+  smart, then `chars_load` writes the preset. PERCHAR_VALUE >= 6 or < 0 -> *Aus*;
+  CHARS_PRESET_VALUE outside 0..FIGL_N-1 -> *Eigene*.
+- **Profis:** the achievement needs CHARS_PRESET_VALUE = CHARS_PROS (4) with *Pro Figur* on
+  (`gegner_ach`, model.ach_pros); *Eigene* with the same values does not count.
+- **Texts:** 857..864 are free (the old row values and lines). 900..908 the line of *Gegner* with a
+  preset ("Gleich schnell, Computer-Karts 12", `opp_text`, TXT_OPP_VALUES_PRESET + k - 1;
+  *Eigene* keeps the tempo range line). The row's explanation (839) has three lines.
+- **Values of the old four** (measurements in [[mhk2-computer-kart-ai]], "Pace per character"):
   Gleich schnell 100/100/150/120/100/180/110 (closest computed top speed), Rivale Schneemann 200 %
   improved, others Standard, Umgekehrt 50/70/170/140/100/200/120 (the race order turned around in
   150 cc), Profis 150 % all improved.
 - **Profis and the rubber band:** at *Tempo* >= 100 % `ai_throttle` gives t + (1 - t) * g >= 1, and
   the game caps the throttle at 1, so the rubber band (factor by the distance to the player) and the
   random strength per kart have no effect at all: Profis (150 %) needs no switch of its own.
-- **Tests:** tests/test_per_char.py `PercharPresets`; `classtest.py gegner` (the walk 1..5 and back
-  with the own values kept, the button *Figuren* on every preset, the line, *Rivale* on *Figuren*,
-  an edit -> Eigene, *An* keeps the preset, an old save with "An" -> Eigene); `chars_page_look.py`
-  also shoots *Gegner* with a preset and the championship page's line.
+- **Columns of "Gegner":** OPP_X_NAMES / OPP_X_VALUES (-445 / 140) stay from the preset row.
+- **Tests:** tests/test_per_char.py `FiguresList` (storage, presets, layout and keys, choose, edit,
+  old saves, texts); tests/test_gegner_ach.py (Profis needs the preset); `figl_test.py` (the game:
+  both pages, keys, Enter, edit -> Eigene, own values kept, the championship line, an old save;
+  German and English pictures, `look` for every description); `classtest.py gegner` (the walk
+  through the list); `gegner_ach_test.py rival pros`. Pictures of 2026-12-13:
+  `.claude/sandbox/figlist/` (de, de_look, en).
 
 **Championship highscores of own settings** (#41 point 3, 1.14): a championship whose *Gegner*
 settings differ from the stock race (more or fewer karts, Zufall, *Tempo*, per-character *Tempo*
@@ -458,8 +487,8 @@ adds one condition to each (size != 100 % -> custom). Storage, browser rows and 
 
 User 2026-12-13 (brief of the session that split #41): one size per character (computer karts
 and their copies) and a row *Du* for the human karts (both in two-player mode), 50..200 % step 10,
-default 100; only with *Pro Figur* on and only in races with computer karts; the presets never
-touch the sizes; a size != 100 makes the championship custom. Physics: [[mhk2-kart-parameters]],
+default 100; only with *Pro Figur* on and only in races with computer karts; the presets of 1.14-pre24..pre40 never
+touched the sizes (the list of 2026-12-13 sets them); a size != 100 makes the championship custom. Physics: [[mhk2-kart-parameters]],
 "Kart size".
 
 - **Storage:** rows 35..41 (ROW_CHAR_SIZE, SIZE_ROW (50, 200, 10, 100)) and 42 (ROW_SIZE_DU =
@@ -476,8 +505,8 @@ touch the sizes; a size != 100 makes the championship custom. Physics: [[mhk2-ka
   TXT_CHARS_HEAD_SIZE 871. Columns CHARS_X_COLS (−98, 60, 218, 333), names at −580 (right
   aligned). Explanation at y 428 (TUNE_Y_INFO / TUNE_Y_LIMIT "chars"): TXT_CHAR_SIZE_INFO 873,
   TXT_SIZE_DU_INFO 874 (two lines each). `chars_keep_one` covers only the column *An* (rows
-  ROW_CHAR_ON..+6). `chars_preset` reacts only to *Tempo* and *Verbessert*, so a size change on a
-  preset keeps the preset.
+  ROW_CHAR_ON..+6). Since 2026-12-13 `chars_edit` reacts to every column: a size change on
+  a preset makes it *Eigene*.
 - **Race start:** `kart_char` at kart 0 calls `kart_size_on` (km_szon), then for each kart
   `kart_size_pick` (eax = kart, edx = its character from `kart_pick`) writes `km_size[k]`. The
   Car load runs after it (0x409847), so `kart_box` sees the size. The reset / rebuild Car loads

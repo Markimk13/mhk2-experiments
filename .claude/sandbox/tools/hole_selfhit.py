@@ -22,7 +22,7 @@ P = S.P
 
 def main():
     build = sys.argv[1]
-    os.environ["E2E_PLANNERS"] = sys.argv[2] if len(sys.argv) > 2 else "8D1000"
+    os.environ["E2E_PLANNERS"] = sys.argv[2] if len(sys.argv) > 2 else "8D2000"
     exe = os.path.join(T.GAME, "hb_test.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)

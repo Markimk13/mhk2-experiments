@@ -97,7 +97,7 @@ MIX = [50, 80, 120, 150, 200, 70, 180, 130]     # "mix": the seven characters an
 
 def set_sizes(g, size):
     """"Pro Figur" on (own values: every character "Standard", not improved, on), every size at size."""
-    g.write(g.gp + P.PERCHAR_VALUE, struct.pack("<i", P.PERCHAR_OWN))
+    g.write(g.gp + P.PERCHAR_VALUE, struct.pack("<i", P.PERCHAR_ON))
     g.write(g.gp + P.CHAR_TEMPO_VALUES, struct.pack("<7i", *[P.OPP_STANDARD] * 7))
     g.write(g.gp + P.CHAR_SMART_VALUES, struct.pack("<7i", *[0] * 7))
     g.write(g.gp + P.CHAR_ON_VALUES, struct.pack("<7i", *[1] * 7))
@@ -230,7 +230,7 @@ def main():
     if "--karts" in sys.argv:
         KARTS = int(sys.argv[sys.argv.index("--karts") + 1])
         args.remove(sys.argv[sys.argv.index("--karts") + 1])
-    base = 0x8D1000
+    base = 0x8D2000
     os.makedirs(outdir, exist_ok=True)
     os.environ["E2E_PLANNERS"] = "%X" % base
     out = open(os.path.join(outdir, "result.txt"), "a", encoding="utf-8")

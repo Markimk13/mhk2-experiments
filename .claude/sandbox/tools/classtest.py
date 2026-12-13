@@ -108,12 +108,13 @@ CHAMP_ITEM_START = P.CHAMP_ITEM_START   # selected after "Gegner" (1.14)
 NAV_INJ = 0x00884FC0                    # the test build's one-shot floats "menu up", "menu down" (prep_class5.py)
 NEW_INFO = ("Wie viele der sechs Figuren fahren die gelernte<br>Linie? Sie bremsen vor Kurven und"
             "<br>kommen seltener von der Strecke ab. 0: wie im Spiel<br>Kopien fahren wie ihre Figur.")
-PERCHAR_INFO = ("Aus: Tempo und Verbesserte Gegner darunter gelten für alle.<br>Eigene: die Werte der Seite Figuren."
-                " Gleich schnell: etwa gleiche<br>Höchstgeschwindigkeit. Rivale: Schneemann 200 %, verbessert."
-                "<br>Umgekehrt: die Langsamen schnell. Profis: alle 150 %, verbessert.")
-PERCHAR_TEXT = ("Pro Figur: Aus", "Pro Figur: Eigene", "Pro Figur: Gleich schnell", "Pro Figur: Rivale",
-                "Pro Figur: Umgekehrt", "Pro Figur: Profis")   # the row's values (#41 point 2: presets)
-PRESET_NAMES = ("Gleich schnell", "Rivale", "Umgekehrt", "Profis")
+PERCHAR_INFO = ("Aus: Tempo und Verbesserte Gegner darunter gelten für alle."
+                "<br>An: jede Figur hat eigene Werte: Tempo, Verbessert, An und Größe."
+                "<br>Unter Figuren: Vorlagen und die Werte jeder Figur.")
+PERCHAR_TEXT = ("Pro Figur: Aus", "Pro Figur: An")   # the row's values (a list of presets under "Figuren" since 2026-12-13)
+PRESET_NAMES = ("Eigene", "Gleich schnell", "Rivale", "Umgekehrt", "Profis", "Riesen", "Zwerge", "David gegen Goliath",
+                "Schneemänner", "Chaos")   # the entries of the list "Figuren" (P.FIGL_N), 0 = the own values
+PAGE_FIGL = P.PAGE_FIGL                 # the list of "Figuren" (2026-12-13): Eigene and the presets, "Bearbeiten", "Zurück"
 PAGE_CHARS = P.PAGE_CHARS               # "Figuren": "An", "Tempo" and "Verbessert" per character (issue #41)
 CHAR_NAMES = ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank")
 CHAR_ON_INFO = ("Fährt diese Figur als Computer-Kart mit? Auch deine eigene.<br>Eine Figur bleibt immer an."
@@ -650,9 +651,11 @@ def entry_at(g, index):
             [e[0x28 + 16 * i:0x38 + 16 * i].split(b"\0")[0].decode("cp1252") for i in range(5)])
 
 
-def set_gegner(g, karts=7, tempo=OPP_STD, new=0, startpos=0, perchar=0, char_tempo=None, char_on=None, sizes=None):
+def set_gegner(g, karts=7, tempo=OPP_STD, new=0, startpos=0, perchar=0, char_tempo=None, char_on=None, sizes=None,
+               chars_preset=0):
     """Write the settings of "Gegner" and "Figuren" with every marker (#41 points 3 and 4; sizes:
-    the seven of "Größe" and "Du")."""
+    the seven of "Größe" and "Du"; chars_preset: the entry of the list "Figuren", 0 = Eigene)."""
+    set_i32(g, P.CHARS_PRESET_VALUE, chars_preset)
     for off, value in ((P.KARTS_VALUE, karts), (P.KARTS_MARK, P.KARTS_MAGIC), (P.OPP_VALUE, tempo),
                        (P.STD_MARK, P.STD_MAGIC), (P.NEW_VALUE, new), (P.NEW_MARK, P.NEW_MAGIC),
                        (P.STARTPOS_VALUE, startpos), (P.STARTPOS_MARK, P.STARTPOS_MAGIC),
@@ -682,13 +685,13 @@ def champ_custom_cases(g):
         (4, 2, dict(new=6, startpos=1), False, "Verbess", 38),
         (2, 3, dict(tempo=100), True, "Tempo100", 39),
         (2, 3, dict(karts=P.KARTS_RANDOM), True, "Zufall", 44),
-        (5, 2, dict(perchar=P.PERCHAR_OWN, char_tempo=std), False, "EigenStd", 36),
-        (5, 2, dict(perchar=P.PERCHAR_OWN, char_tempo=tempo1), True, "EigenT", 47),
-        (0, 2, dict(perchar=P.PERCHAR_OWN, char_on=off1), True, "OhneFig", 45),
+        (5, 2, dict(perchar=P.PERCHAR_ON, char_tempo=std), False, "EigenStd", 36),
+        (5, 2, dict(perchar=P.PERCHAR_ON, char_tempo=tempo1), True, "EigenT", 47),
+        (0, 2, dict(perchar=P.PERCHAR_ON, char_on=off1), True, "OhneFig", 45),
         (0, 2, dict(perchar=P.PERCHAR_OFF, char_tempo=tempo1, char_on=off1), False, "FigAus", 35),
-        (3, 3, dict(perchar=P.PERCHAR_PRESET0 + 2, char_tempo=list(P.CHAR_PRESETS[2][1])), True, "Umgek", 50),
-        (4, 3, dict(perchar=P.PERCHAR_OWN, sizes=big), True, "Riese", 52),           # #41 point 4
-        (1, 2, dict(perchar=P.PERCHAR_OWN, sizes=du50), True, "Klein", 41),
+        (3, 3, dict(perchar=P.PERCHAR_ON, char_tempo=list(P.CHAR_PRESETS[2][2])), True, "Umgek", 50),
+        (4, 3, dict(perchar=P.PERCHAR_ON, sizes=big), True, "Riese", 52),           # #41 point 4
+        (1, 2, dict(perchar=P.PERCHAR_ON, sizes=du50), True, "Klein", 41),
         (1, 2, dict(perchar=P.PERCHAR_OFF, sizes=big), False, "GrAus", 37),
     )
     for k, (cls, champ, settings, custom, name, points) in enumerate(cases):
@@ -1131,10 +1134,18 @@ def chars_own(g):
     return list(struct.unpack("<14h", g.read(g.gp + P.CHARS_OWN_VALUES, 28)))
 
 
-def preset_values(value):
-    from mhk2patch import model
-    tempos, smart = model.char_preset(value)
-    return tempos + smart
+def preset_values(entry):
+    """The 14 values of "Tempo" and "Verbessert" of an entry of the list "Figuren" (1.. = the presets)."""
+    return list(P.char_preset_values(entry))[:14]
+
+
+def figl_item(entry):
+    """The menu item of an entry of the list "Figuren"."""
+    return [e for e, _, _ in P.FIGL_ENTRIES].index(entry)
+
+
+def chars_preset(g):
+    return gp_i32(g, P.CHARS_PRESET_VALUE)
 
 
 def opp_line_chars(g):
@@ -2039,46 +2050,31 @@ def scenario_gegner():
         check("... 'Tempo' and 'Verbesserte Gegner' are empty labels",
               (its[3][0], its[3][2], its[4][0], its[4][2]), (0, "", 0, ""))
         raw = items(g, raw=True)                  # (joined, the empty name of 'Tempo' would read ": Figuren")
-        check("... the button 'Figuren' right below 'Pro Figur' (in the place of 'Tempo')",
-              (raw[5][0], raw[5][2], raw[5][1] - raw[2][1]), (1, "Figuren", 33))
+        check("... the button 'Figuren: Eigene' right below 'Pro Figur' (in the place of 'Tempo')",
+              (raw[5][0], re.sub(r"</?marker>", "", raw[5][2]).strip(), raw[5][1] - raw[2][1]), (1, "Figuren: Eigene", 33))
         check("down from 'Pro Figur' skips the empty labels: 'Figuren'", nav(g, "down", 2), 5)
         check("up: 'Pro Figur'", nav(g, "up"), 2)
         own = chars_values(g)
-        for v in range(2, 6):
-            press(g, "right", 2)
-            time.sleep(0.4)
-            raw = items(g, raw=True)
-            check("right: preset %d %r, its values in 'Figuren', the own ones kept; the button 'Figuren' stays" % (v, PERCHAR_TEXT[v]),
-                  (gp_i32(g, P.PERCHAR_VALUE), items(g)[2][2], chars_values(g), chars_own(g), raw[5][2]),
-                  (v, PERCHAR_TEXT[v], preset_values(v), own, "Figuren"))
-            if v == 2:
-                g.shot(os.path.join(SHOTS, "gegner_preset.png"))
-        press(g, "right", 2)
-        time.sleep(0.4)
-        check("right on 'Profis': stays (six values, no turn-around)", gp_i32(g, P.PERCHAR_VALUE), 5)
-        for _ in range(4):
-            press(g, "left", 2)
-            time.sleep(0.4)
-        check("left four times: 'Eigene' with the own values again", (gp_i32(g, P.PERCHAR_VALUE), items(g)[2][2], chars_values(g)),
-              (1, PERCHAR_TEXT[1], own))
         press(g, "left", 2)
         time.sleep(0.4)
         check("left: off, no 'Figuren'", (gp_i32(g, P.PERCHAR_VALUE), items(g)[5][:3:2], chars_values(g)), (0, (0, ""), own))
         press(g, "left", 2)
         time.sleep(0.4)
-        check("left on off: stays", gp_i32(g, P.PERCHAR_VALUE), 0)
-        press(g, "right", 2)
-        time.sleep(0.4)
-        check("right: 'Eigene' again", gp_i32(g, P.PERCHAR_VALUE), 1)
+        check("left on off: on again (a row of two values toggles)", gp_i32(g, P.PERCHAR_VALUE), 1)
         g.shot(os.path.join(SHOTS, "gegner_perchar.png"))
         press(g, "select", 5)
         time.sleep(0.4)
+        check("'select' on 'Figuren' opens the list, the cursor on 'Eigene' (the chosen entry)",
+              (g.menu_state(), sel(g), chars_preset(g)), (PAGE_FIGL, figl_item(0), 0))
+        g.shot(os.path.join(SHOTS, "chars_list.png"))
+        press(g, "select", P.FIGL_ITEM_EDIT)
+        time.sleep(0.4)
         its = items(g)
         note("   %r" % (its,))
-        check("'select' on 'Figuren' opens the page 'Figuren', its first row selected", (g.menu_state(), sel(g)), (PAGE_CHARS, 0))
+        check("'Bearbeiten' opens the page 'Figuren', its first row selected", (g.menu_state(), sel(g)), (PAGE_CHARS, 0))
         n_arrows = 4 * 7 + 1
         check("37 items (the names joined to the first column): 4 x 7 arrows and 'Du', 'Zurück', the limit, the explanation, 4 headings, the title",
-              (len(its), its and [t for t, _, _ in its[:n_arrows + 1]], its and its[-1][2]), (37, [3] * n_arrows + [1], "Gegner pro Figur"))
+              (len(its), its and [t for t, _, _ in its[:n_arrows + 1]], its and its[-1][2]), (37, [3] * n_arrows + [1], "Figuren: Eigene"))
         check("'Größe' and 'Du' at 100 by default (#41 point 4), with the marker; the column shows the numbers",
               ([gp_i32(g, P.CHAR_SIZE_VALUES + 4 * c) for c in range(8)], g.u32(g.gp + P.CHARS_SIZE_MARK),
                [x for _, _, x in its[21:29]]),
@@ -2132,7 +2128,9 @@ def scenario_gegner():
         g.shot(os.path.join(SHOTS, "chars_page_set.png"))
         note("   %r" % (items(g),))
         press(g, "select", n_arrows)
-        check("'Zurück' -> 'Gegner', on 'Figuren'", (g.menu_state(), sel(g)), (PAGE_OPP, 5))
+        check("'Zurück' -> the list, on 'Bearbeiten'", (g.menu_state(), sel(g)), (PAGE_FIGL, P.FIGL_ITEM_EDIT))
+        press(g, "select", P.FIGL_ITEM_BACK)
+        check("its 'Zurück' -> 'Gegner', on 'Figuren'", (g.menu_state(), sel(g)), (PAGE_OPP, 5))
         press(g, "select", 5)
         press(g, "back")
         check("'menu back' on 'Figuren' -> 'Gegner', on 'Figuren'", (g.menu_state(), sel(g)), (PAGE_OPP, 5))
@@ -2143,54 +2141,77 @@ def scenario_gegner():
         press(g, "select", CHAMP_ITEM_OPP)
         time.sleep(0.4)
 
-        note("-- the presets of 'Pro Figur' (#41 point 2)")
+        note("-- the presets of the list 'Figuren' (#41 point 2, the list since 2026-12-13; more: figl_test.py)")
         own = chars_values(g)
-        press(g, "right", 2)
+        press(g, "select", 5)
         time.sleep(0.4)
+        press(g, "select", figl_item(1))
+        check("Enter on 'Gleich schnell': chosen, its values, the own ones kept, the cursor on 'Zurück'",
+              (chars_preset(g), chars_values(g), chars_own(g), sel(g)), (1, preset_values(1), own, P.FIGL_ITEM_BACK))
+        press(g, "select", P.FIGL_ITEM_BACK)
+        time.sleep(0.4)
+        check("... the button on 'Gegner': 'Figuren: Gleich schnell'",
+              re.sub(r"</?marker>", "", items(g, raw=True)[5][2]).strip(), "Figuren: Gleich schnell")
         press(g, "select", 6)
         check("'Gleich schnell': the line under the button shows its name and the karts",
               (g.menu_state(), items(g)[-1][2]), (PAGE_CHAMP, "Gleich schnell, Computer-Karts %d" % (karts(g) - 1)))
         g.shot(os.path.join(SHOTS, "champ_gegner_preset.png"))
         press(g, "select", CHAMP_ITEM_OPP)
         time.sleep(0.4)
-        press(g, "right", 2)
-        time.sleep(0.4)
         press(g, "select", 5)
+        time.sleep(0.4)
+        press(g, "select", figl_item(2))
+        press(g, "select", P.FIGL_ITEM_EDIT)
         time.sleep(0.4)
         its = items(g)
         rival = ["200 %" if c == 4 else "Standard" for c in range(7)]          # (the names join the first column only)
-        check("'Rivale', its page 'Figuren': Schneemann 200 % and improved, the others Standard and not; 'An' as it was",
-              (gp_i32(g, P.PERCHAR_VALUE), [x for _, _, x in its[7:21]], [gp_i32(g, P.CHAR_ON_VALUES + 4 * c) for c in range(7)]),
-              (3, rival + ["Ja" if c == 4 else "Nein" for c in range(7)], [1] * 7))
+        check("'Rivale', its page 'Figuren': Schneemann 200 % and improved, the others Standard and not; all on",
+              (chars_preset(g), [x for _, _, x in its[7:21]], [gp_i32(g, P.CHAR_ON_VALUES + 4 * c) for c in range(7)]),
+              (2, rival + ["Ja" if c == 4 else "Nein" for c in range(7)], [1] * 7))
         g.shot(os.path.join(SHOTS, "chars_page_rival.png"))
         press(g, "right", 0)
-        check("'An' on a preset: the preset stays", (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHAR_ON_VALUES)), (3, 0))
+        check("'An' on a preset: the choice becomes 'Eigene' with the preset's values and the change",
+              (chars_preset(g), chars_values(g), gp_i32(g, P.CHAR_ON_VALUES)), (0, preset_values(2), 0))
         press(g, "left", 0)
+        press(g, "back")
+        time.sleep(0.4)
+        press(g, "select", figl_item(2))
+        press(g, "select", P.FIGL_ITEM_EDIT)
+        time.sleep(0.4)
         press(g, "right", 25)
-        press(g, "right", 28)
-        check("'Größe' and 'Du' on a preset: the preset stays (#41 point 4)",
-              (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHAR_SIZE_VALUES + 16), gp_i32(g, P.SIZE_DU_VALUE)), (3, 110, 110))
+        check("'Größe' on a preset: 'Eigene' too (#41 point 4)",
+              (chars_preset(g), gp_i32(g, P.CHAR_SIZE_VALUES + 16)), (0, 110))
         set_i32(g, P.CHAR_SIZE_VALUES + 16, 100)
-        set_i32(g, P.SIZE_DU_VALUE, 100)
+        press(g, "back")
+        time.sleep(0.4)
+        press(g, "select", figl_item(2))
+        press(g, "select", P.FIGL_ITEM_EDIT)
+        time.sleep(0.4)
         press(g, "right", 8)
-        want = preset_values(3)
+        want = preset_values(2)
         want[1] = -50
-        check("'Tempo' of Lesshuhn right on 'Rivale': the row becomes 'Eigene' with the preset's values and the change",
-              (gp_i32(g, P.PERCHAR_VALUE), chars_values(g)), (1, want))
+        check("'Tempo' of Lesshuhn right on 'Rivale': 'Eigene' with the preset's values and the change",
+              (chars_preset(g), chars_values(g)), (0, want))
         press(g, "select", n_arrows)
-        check("back on 'Gegner': 'Pro Figur: Eigene'", (g.menu_state(), items(g)[2][2]), (PAGE_OPP, PERCHAR_TEXT[1]))
+        press(g, "select", P.FIGL_ITEM_BACK)
+        time.sleep(0.4)
+        check("back on 'Gegner': 'Pro Figur: An', 'Figuren: Eigene'",
+              (g.menu_state(), items(g)[2][2], re.sub(r"</?marker>", "", items(g, raw=True)[5][2]).strip()),
+              (PAGE_OPP, PERCHAR_TEXT[1], "Figuren: Eigene"))
         for k, v in enumerate(own):                    # the own values of before, for the rest
             set_i32(g, P.CHAR_TEMPO_VALUES + 4 * k, v)
-        press(g, "right", 2)
-        time.sleep(0.4)
         press(g, "select", 5)
+        time.sleep(0.4)
+        press(g, "select", figl_item(1))
+        press(g, "select", P.FIGL_ITEM_EDIT)
         time.sleep(0.4)
         press(g, "right", 15)
         check("'Verbessert' of Lesshuhn right on 'Gleich schnell': 'Eigene' too",
-              (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHAR_SMART_VALUES + 4)), (1, 1))
+              (chars_preset(g), gp_i32(g, P.CHAR_SMART_VALUES + 4)), (0, 1))
         for k, v in enumerate(own):
             set_i32(g, P.CHAR_TEMPO_VALUES + 4 * k, v)
         press(g, "select", n_arrows)
+        press(g, "select", P.FIGL_ITEM_BACK)
         time.sleep(0.4)
         press(g, "left", 2)
         time.sleep(0.4)

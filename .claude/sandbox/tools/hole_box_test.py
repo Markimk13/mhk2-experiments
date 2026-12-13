@@ -1,7 +1,7 @@
 """The Wurfloch's speed and the improved karts' item boxes (1.14), in sandbox races (no keyboard,
 focus or mouse).
 
-usage: hole_box_test.py <build dir> <out dir> [km base hex, default 8D1000] [parts: hole boxes]
+usage: hole_box_test.py <build dir> <out dir> [km base hex, default 8D2000] [parts: hole boxes]
 
 hole: time trial alone, 150 cc, track 2, player 1 driven by the game's computer driver
   (e2e_race.take_over). After 8 s it throws a Wurfloch forward, later one backwards (car+31Dh);
@@ -202,7 +202,7 @@ class Tee:
 
 def main():
     build, outdir = sys.argv[1], sys.argv[2]
-    base = int(sys.argv[3], 16) if len(sys.argv) > 3 and not sys.argv[3].isalpha() else 0x8D1000
+    base = int(sys.argv[3], 16) if len(sys.argv) > 3 and not sys.argv[3].isalpha() else 0x8D2000
     parts = [a for a in sys.argv[3:] if a.isalpha()] or ["hole", "boxes"]
     os.makedirs(outdir, exist_ok=True)
     os.environ["E2E_PLANNERS"] = "%X" % base
