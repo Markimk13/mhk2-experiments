@@ -1,6 +1,8 @@
 """Phantom karts: the files of the new classes and presets, own phantoms, the player's name
 in them, and the data version (V1.1).
 """
+import struct
+
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
@@ -397,6 +399,57 @@ def emit_names(a):
     a.call(STR_DTOR)
     a.raw("83 C4 2C", "add         esp,2Ch")
     a.raw("C2 04 00", "ret         4")
+
+
+def emit_replay(a):
+    """The replay at the end of a recording: the kart drives on across the line for
+    PHANTOM_RUN_ON s (ph_run_on) along the spline with a reflected last point (ph_reflect)."""
+    # fn 0x43B8E0, the clock is at or past the last frame: st0 = 0.0, st1 = clock, edi = last
+    # frame, ebx = section, ebp = frame size. Within PHANTOM_RUN_ON s of the last frame, give
+    # back frame n-2 (t runs on past 1); else the stock end (clock 0, end flag, frame 0).
+    a.label("ph_run_on")
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("3B 7B 24", "cmp         edi,dword ptr [ebx+24h]")   # one frame only
+    a.jcc_short("jbe", "ph_run_on_end")
+    a.raw("D9 07", "fld         dword ptr [edi]")
+    run_on = struct.unpack("<I", struct.pack("<f", PHANTOM_RUN_ON))[0]
+    a.raw("68 " + _le(run_on), "push        %s" % _imm(run_on))
+    a.raw("D8 04 24", "fadd        dword ptr [esp]")
+    a.raw("83 C4 04", "add         esp,4")
+    a.raw("D8 D9", "fcomp       st(1)")
+    a.raw("DF E0", "fnstsw      ax")
+    a.raw("F6 C4 41", "test        ah,41h")                        # last + run on <= clock
+    a.jcc_short("jne", "ph_run_on_end")
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("8B C7", "mov         eax,edi")
+    a.raw("2B C5", "sub         eax,ebp")
+    a.jmp(PHANTOM_FINDER_RET)
+    a.label("ph_run_on_end")
+    a.raw("D9 EE", "fldz")
+    a.raw("D9 C9", "fxch        st(1)")
+    a.raw("DA E9", "fucompp")
+    a.raw("DF E0", "fnstsw      ax")
+    a.jmp(PHANTOM_FINDER_ZERO)
+
+    # fn 0x43D0C0, mode 5 (replay), the four points are on the stack (x, y, z at esp+4Ch,
+    # +58h, +64h, +70h), esi = recorder object: when frame i+2 lies behind the recording,
+    # the fourth point becomes 2 * third - second.
+    a.label("ph_reflect")
+    a.raw("83 C5 0C", "add         ebp,0Ch")
+    a.raw("8B 46 08", "mov         eax,dword ptr [esi+8]")
+    a.raw("8B 48 1C", "mov         ecx,dword ptr [eax+1Ch]")
+    a.raw("8B 56 28", "mov         edx,dword ptr [esi+28h]")
+    a.raw("8D 14 4A", "lea         edx,[edx+ecx*2]")
+    a.raw("3B 50 28", "cmp         edx,dword ptr [eax+28h]")
+    a.jcc_short("jb", "ph_reflect_done")
+    for k in (0, 4, 8):
+        a.raw("D9 44 24 %02X" % (0x64 + k), "fld         dword ptr [esp+%s]" % _imm(0x64 + k))
+        a.raw("D8 C0", "fadd        st,st(0)")
+        a.raw("D8 64 24 %02X" % (0x58 + k), "fsub        dword ptr [esp+%s]" % _imm(0x58 + k))
+        a.raw("D9 5C 24 %02X" % (0x70 + k), "fstp        dword ptr [esp+%s]" % _imm(0x70 + k))
+    a.label("ph_reflect_done")
+    a.raw("6A 00", "push        0")
+    a.jmp(PHANTOM_REFLECT_VA + 5)
 
 
 def emit_data_version(a):

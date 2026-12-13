@@ -238,6 +238,11 @@ def site_patches(labels):
     data(0x00409BAF, "74 1E", "90 90", "race start: load the phantom even if it is from this PC")
     data(0x0040736E, "74 1E", "90 90", "race restart: load the phantom even if it is from this PC")
     data(0x0040C406, "0F 84 C1 00 00 00", "90 90 90 90 90 90", "phantom import (MHK2-XXL.exe file.mhk2): accept own files")
+    # The replay's spline ran one recorded frame (about 0.2 s) behind (PHANTOM_SPLINE_FIRST)
+    data(PHANTOM_SPLINE_VA, "BF " + _le(PHANTOM_SPLINE_FIRST_STOCK & 0xFFFFFFFF),
+         "BF " + _le(PHANTOM_SPLINE_FIRST & 0xFFFFFFFF), "phantom replay: the spline from frame i to i+1, not i-1 to i")
+    jump(PHANTOM_RUN_ON_VA, PHANTOM_RUN_ON_ORIG, "ph_run_on", "phantom replay: drives on across the line after its last frame")
+    jump(PHANTOM_REFLECT_VA, PHANTOM_REFLECT_ORIG, "ph_reflect", "phantom replay: the point behind the last frame continues the path")
     jump(0x00406C69, "8B 45 00 6A 6C", "phantom_stamp", "time trial finish: clean header, player name")
     retarget(0x00406C91, FILE_CLOSE, "phantom_promote", "time trial finish: a faster run becomes the phantom")
     retarget(0x00422340, HIGHSCORE_INSERT, "name_confirm", "name entry: remember the name, add it to this run's phantom")

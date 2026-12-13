@@ -34,6 +34,12 @@ py tools\patch_200cc.py --player-name "Name" settings.dat
 
 ## Good to know
 
+- **The phantom is in step with its run.** At every moment it stands where the run stood at
+  that time, and it crosses the finish line at the run's time. The original game showed it
+  about 0.2 s behind, and at the end it stopped short of the line and jumped back to the
+  start. The patch changes only how the game plays a phantom: the files stay as they are, so
+  this works for every phantom, the challenges' phantoms too. A phantom recorded at 200 FPS and
+  played at 60 FPS, or the other way round, is about 0.02 s off.
 - **A replaced phantom is gone**, also an imported phantom or a phantom of the original game.
   Keep copies of the phantoms that you want to race again. `mhk2_manager` keeps the original
   phantoms in `data\Phantom\source`.

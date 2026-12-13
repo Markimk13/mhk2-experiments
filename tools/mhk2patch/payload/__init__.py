@@ -147,6 +147,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     phantoms.emit_stamp_promote(a)
     phantoms.emit_names(a)
     phantoms.emit_data_version(a)
+    phantoms.emit_replay(a)
     emit_long_grid(a)
     kart_size.emit_kart_size(a)
     emit_more_karts(a, crash_log)                   # in front of the data, behind all other code

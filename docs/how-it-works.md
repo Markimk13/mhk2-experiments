@@ -360,6 +360,21 @@ and 7700 bytes of data in a new section, `.mod200`.
   labels now (texts 377 and 531 with a grey colour). The browser calls `AddLabel` in place of
   `AddButton` at 0x41C17A. Outside a challenge, `ch_list` sets the type of the result list's
   item 1 to 0 (label), so the keys skip it.
+- **Replay in step** (1.14). A phantom file holds a frame about every 0.2 s: the recorder's
+  clock, the position and three angles. The replay finds frame i, the last one at or before its
+  clock, and draws the position with a Catmull-Rom spline through four frames (fn 0x492010).
+  Such a spline runs from its second point to its third, but the game handed it frames i-2 to
+  i+1, so the kart showed frame i-1 when it should show frame i: one frame, about 0.2 s, behind
+  its own clock. The patch hands it frames i-1 to i+2 (one byte at 0x43D2A6). The angles were
+  right before. When the clock passes the last frame, which lies up to 0.2 s before the finish
+  line, the game ended the replay and put the kart back on frame 0. The patch lets the replay go
+  on for 0.25 s along the spline (`ph_run_on`), with the point behind the last frame continued
+  as 2 p[n-1] - p[n-2] (`ph_reflect`), so the kart keeps its speed across the line. Measured in
+  the sandbox against the recorded run: the lag fell from 0.20 to 0.22 s to below 1 ms, and the
+  kart passes the finish within 2 ms of the run, at 60 and 200 FPS, with the switch *60 FPS
+  driving physics* on or off. Recorder and replay both run one game frame behind the race
+  clock, so a phantom played at another frame rate than it was recorded is off by about 0.02 s
+  (200 FPS and 60 FPS).
 - **Name.** The name goes into bytes 8 to 19 of every new phantom file. `mhk2_manager` keeps its
   player name there too.
 - **Data version.** At startup, the patch finds the data version from the size of

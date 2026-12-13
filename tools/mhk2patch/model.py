@@ -501,3 +501,35 @@ def result_rows(order, humans, page):
         if len(rows) < 7:
             rows.append((place, kart))
     return rows
+
+
+def catmull_rom(t, a, b, c, d):
+    """fn 0x492010: the Catmull-Rom spline through a, b, c, d; t = 0 gives b, t = 1 gives c."""
+    return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t
+                  + (3 * b - a - 3 * c + d) * t * t * t)
+
+
+def phantom_replay_pos(frames, clock, first=PHANTOM_SPLINE_FIRST, patched=True):
+    """Where the phantom kart stands at the replay clock (None: the replay has ended and the
+    kart stands on frame 0); frames = [(clock, x, y, z)] of the file.
+    Frame i is the last one at or before the clock (fn 0x43B8E0), t = (clock - t[i]) / (t[i+1] -
+    t[i]), the spline through frames i+first .. i+first+3, indices clamped to the recording
+    (fn 0x43B760). The stock game (patched=False, first=PHANTOM_SPLINE_FIRST_STOCK) ends the
+    replay at the last frame; the patch drives on for PHANTOM_RUN_ON s from frame n-2
+    (ph_run_on) and puts 2 p[n-1] - p[n-2] behind the end (ph_reflect)."""
+    n = len(frames)
+    i = 0
+    while i + 1 < n and frames[i + 1][0] <= clock:
+        i += 1
+    if i == n - 1 and clock != 0:
+        if not patched or n < 2 or frames[-1][0] + _f32(PHANTOM_RUN_ON) <= clock:
+            return None
+        i = n - 2
+    j = min(i + 1, n - 1)
+    span = frames[j][0] - frames[i][0]
+    t = (clock - frames[i][0]) / span if span > 0 else 0.0
+    ks = range(i + first, i + first + 4)
+    pts = [frames[min(max(k, 0), n - 1)] for k in ks]
+    if patched and i + 2 >= n:
+        pts[3] = tuple(2 * c - b for b, c in zip(pts[1], pts[2]))
+    return tuple(catmull_rom(t, *(p[c] for p in pts)) for c in (1, 2, 3))

@@ -157,6 +157,35 @@ PHANTOM_TABLE = 0xAA04         # GameParameters: headers of all phantom files, [
 NAME_OFFSET = 0x2F10
 NAME_MARK_OFFSET = 0x2F30
 NAME_MARK = 0x454D414E         # "NAME"
+# The recording: a 20 byte chunk header at 6Ch (1, 3, "car", 22, data size), then frames of
+# 22 bytes from 80h: the recorder's clock (float, s since the green light), x, y, z (floats),
+# three angles (words). The recorder takes a frame when 0.2 s have passed since the last one,
+# so the frames lie 0.2 s plus up to one game frame apart.
+# The replay finds frame i, the last one at or before its clock, and draws the position with a
+# Catmull-Rom spline (fn 0x492010) through four frames, at t = (clock - t[i]) / (t[i+1] - t[i]).
+# Such a spline runs from its second point to its third. The stock game (fn 0x43D0C0, mode 5)
+# hands it frames i-2..i+1, so the kart showed frame i-1 at t = 0: one frame (about 0.2 s)
+# behind its own clock. The patch starts the four at i-1 (PHANTOM_SPLINE_FIRST): i-1..i+2,
+# from frame i to frame i+1. The angles were always right (linear from frame i to i+1).
+PHANTOM_FRAMES = 0x80
+PHANTOM_FRAME_SIZE = 22
+PHANTOM_SPLINE_VA = 0x0043D2A5          # mov edi,<first frame of the four>
+PHANTOM_SPLINE_FIRST_STOCK = -2
+PHANTOM_SPLINE_FIRST = -1
+# The recording stops at the finish, so its last frame lies up to one interval (0.2 s plus a
+# game frame) before the line. When the replay clock passed it, the stock finder (fn 0x43B8E0)
+# set the clock to 0 and the end flag (+32h): the kart jumped to frame 0 on the grid and never
+# crossed the line. The patch lets it drive on for PHANTOM_RUN_ON s (ph_run_on, at 0x43B94A):
+# the finder returns frame n-2, so t runs past 1, and the spline's point behind the last frame
+# is the reflection 2 p[n-1] - p[n-2] (ph_reflect, at 0x43D300), not p[n-1] again; the kart
+# keeps its speed to the end instead of slowing to half, and goes on past the line.
+PHANTOM_RUN_ON = 0.25
+PHANTOM_RUN_ON_VA = 0x0043B94A          # fxch st(1); fucompp; fnstsw ax (the clock is past the last frame)
+PHANTOM_RUN_ON_ORIG = "D9 C9 DA E9 DF E0"
+PHANTOM_FINDER_RET = 0x0043B96B         # pop edi ... ret 4, with eax = the frame
+PHANTOM_FINDER_ZERO = 0x0043B950        # test ah,44h (the stock end: clock 0 or not)
+PHANTOM_REFLECT_VA = 0x0043D300         # add ebp,0Ch; push 0 (the four points of mode 5 are read)
+PHANTOM_REFLECT_ORIG = "83 C5 0C 6A 00"
 V11_FILE = b"data\\mk2\\level01\\objects\\collision_border.dff\0"
 V11_FILE_SIZE = 29772          # 42004 in V1.0 (the manager's TODO.txt names the same file)
 

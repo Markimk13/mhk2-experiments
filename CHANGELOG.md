@@ -134,6 +134,13 @@ versions stay.
 
 ### Fixed
 
+- **Phantom karts:** the phantom now drives exactly in step with the run it was recorded from,
+  and it crosses the finish line at its recorded time. The original game showed every phantom
+  about 0.2 s behind its run, and at the end the phantom stopped short of the line and jumped
+  back to the start. This works for all phantom files, also the game's own phantoms, older
+  files and files of `mhk2_manager`; the files stay as they are. So a phantom now runs about
+  0.2 s further ahead than it used to look. Your times and the times of the phantoms do not
+  change. The same goes for the phantoms of the challenges.
 - **Power-ups:** the game no longer crashes when you repeat a race (*Rennen wiederholen*)
   after you dropped a fake box. The patch's list of your power-ups still held the boxes of the
   race before.
