@@ -31,6 +31,37 @@ RUNOUT_THR = 0.4
 CAR_PHASE = 0x2D0         # car: the race phase (0, 1 = before the start, 2 = racing, 3.. = finished)
 CAR_ANIM = 0x29C           # car: the driver animation state (10 = failed start, 11 = turbo start)
 CAR_KART = 0x304           # car: its kart number
+# The size of a kart (#41 point 4, a first step of #19; see .claude/notes/mhk2-kart-parameters.md,
+# "Kart size"): the look and the chassis box, nothing else.
+# - Look: the car update (fn 0x4305F0, esi = car, the frame time pushed) calls its model's update
+#   (car+1C0h, or the LOD model car+1C4h while car+34Ch is set; vfunc +30h), which builds the
+#   model's root frame from the body's position and rotation (fn 0x475F30). The model's own origin
+#   lies on the ground under the kart (its wheels end at z 0), so RwFrameScale with "preconcat"
+#   right behind that update grows the kart and its driver upwards, the wheels on the road.
+# - Box: the Car load (fn 0x4343E0, esi = car, edi = the rigid body, ebp = the collision
+#   aggregate of 5 primitives: the 4 wheel spheres and the chassis box, built by fn 0x42C5C0) gives
+#   the body its mass and inertia from that geometry (fn 0x4D5A40 -> 0x4D3AF0). The box is enlarged
+#   right after it, so the inertia stays the stock one; then the aggregate's cached bound
+#   (fn 0x4D36A0) is computed again.
+# The car update (fn 0x4305F0, esi = car; not for a phantom) places the models' root frames after
+# the model's own update (0x432046): both get the car's frame (FRAME_COPY at 0x432828 for the
+# high model, KSIZE_LOD_SITE for the LOD model), the high model's is turned by -90 degrees about x
+# (KSIZE_FRAME_SITES[0]); then, in most frames, the high model's is built again from the car's
+# position and a tilted rotation and turned again (0x432BE9, KSIZE_FRAME_SITES[1]).
+KSIZE_FRAME_SITES = (0x00432874, 0x00432C13)   # "call 0x53B800" (RwFrameRotate: frame, axis, angle, combine)
+KSIZE_LOD_SITE = 0x00432840    # "call 0x491EF0" (FRAME_COPY: the LOD model's root frame, the car's frame)
+RW_FRAME_ROTATE = 0x0053B800
+FRAME_COPY = 0x00491EF0        # cdecl (frame, from): the modelling matrix copied, RwFrameUpdateObjects
+KSIZE_MASS_SITE = 0x00436D94   # Car load: "call 0x4D5A40" (mass and inertia from the geometry)
+BODY_MASS = 0x004D5A40         # cdecl (body, mass, 1): mass properties from the body's geometry
+AGG_BOUND = 0x004D36A0         # cdecl (aggregate): its bound, cached in the aggregate
+RW_FRAME_SCALE = 0x0053B6C0    # RwFrame* RwFrameScale(RwFrame*, const RwV3d*, combine) (cdecl; RwMatrixScale 0x53A620,
+                               # combine 1 = preconcat; 0x53B760 is RwFrameTransform, 0x53B620 RwFrameTranslate)
+CAR_MODEL, CAR_MODEL_LOD, CAR_LOD_FLAG = 0x1C0, 0x1C4, 0x34C
+MODEL_CLUMP = 0x70             # the model's RpClump (its root frame at clump+4)
+CAR_CHASSIS_SIZE, CAR_CHASSIS_POS = 0x64, 0x84     # half extents and centre of the box (karts.txt)
+AGG_BOX = 4 * 0x60             # the box: primitive 4 of the aggregate, 60h bytes each
+PRIM_POS, PRIM_DIMS = 0x30, 0x40   # a primitive: its matrix' position, the box's half extents
 RAND_MOD = 0x004922D0      # int rand_mod(int n) = rand() % n  (cdecl)
 TEXTMGR_GET = 0x00401710   # TextManager*    TextManager::Instance()
 GET_TEXT = 0x00490C70      # std::string* TextManager::GetText(std::string* out, int id, int line)

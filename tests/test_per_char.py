@@ -24,7 +24,7 @@ class RowOffset(unittest.TestCase):
         for c in range(CHARS):
             self.assertEqual(row_offset(ROW_CHAR_TEMPO + c), CHAR_TEMPO_VALUES + 4 * c)
             self.assertEqual(row_offset(ROW_CHAR_SMART + c), CHAR_SMART_VALUES + 4 * c)
-        self.assertEqual(ROW_LAST, ROW_CHAR_SMART + 2 * CHARS - 1)     # "An" behind "Verbessert"
+        self.assertEqual(ROW_LAST, ROW_CHAR_SMART + 3 * CHARS)     # "An", "Größe" and "Du" behind "Verbessert"
         self.assertEqual(row_offset(ROW_LAST) + 4, CHARS_END)
         self.assertLessEqual(CHARS_END - CHARS_BASE, 0xB4)      # one highscore entry
 
@@ -123,7 +123,7 @@ class CharOn(unittest.TestCase):
         from mhk2patch.consts import (CHAR_ON_VALUES, CHARS_ITEM_ROWS, CHARS_ON_MARK, ON_ROW, ROW_CHAR_ON,
                                       TUNE_LIMIT_ITEM, TXT_INFO, TXT_CHAR_ON_INFO)
         self.assertEqual(ROW_CHAR_ON, ROW_CHAR_SMART + CHARS)
-        self.assertEqual(ROW_LAST, ROW_CHAR_ON + CHARS - 1)
+        self.assertEqual(ROW_LAST, ROW_CHAR_ON + 2 * CHARS)           # "Größe" and "Du" behind "An"
         for c in range(CHARS):
             self.assertEqual(row_offset(ROW_CHAR_ON + c), CHAR_ON_VALUES + 4 * c)
         self.assertEqual(CHAR_ON_VALUES, CHAR_SMART_VALUES + 4 * CHARS)   # the old values stay where they were
@@ -131,8 +131,8 @@ class CharOn(unittest.TestCase):
         self.assertEqual(ON_ROW, (0, 1, 1, 1))                            # on by default
         self.assertEqual(CHARS_ITEM_ROWS[:CHARS], tuple(range(ROW_CHAR_ON, ROW_CHAR_ON + CHARS)))
         self.assertEqual(CHARS_ITEM_ROWS[CHARS:2 * CHARS], tuple(range(ROW_CHAR_TEMPO, ROW_CHAR_TEMPO + CHARS)))
-        self.assertEqual(TUNE_LIMIT_ITEM["chars"], 3 * CHARS + 1)
-        self.assertEqual(TXT_INFO[ROW_CHAR_ON - 1:], (TXT_CHAR_ON_INFO,) * CHARS)
+        self.assertEqual(TUNE_LIMIT_ITEM["chars"], 4 * CHARS + 2)     # + "Größe" and "Du" (#41 point 4)
+        self.assertEqual(TXT_INFO[ROW_CHAR_ON - 1:ROW_CHAR_ON - 1 + CHARS], (TXT_CHAR_ON_INFO,) * CHARS)
 
     def test_all_on_is_as_before_up_to_7_karts(self):
         on = [1] * CHARS
@@ -197,8 +197,8 @@ class PercharPresets(unittest.TestCase):
         self.assertEqual((PERCHAR_OFF, PERCHAR_OWN), (0, 1))       # an old save's 1 ("An") is "Eigene"
         self.assertEqual(PERCHAR_ROW, (0, PERCHAR_PRESET0 + len(CHAR_PRESETS) - 1, 1, 0))
         self.assertEqual(CHARS_OWN_VALUES + 2 * CHARS_OWN_N, CHARS_ON_MARK)
-        self.assertGreaterEqual(CHARS_OWN_VALUES, CHARS_END + 4 * 8)   # a column "Größe" and a row "Du" still fit
-        self.assertGreaterEqual(CHARS_ROOM, 8)
+        self.assertGreaterEqual(CHARS_OWN_VALUES, CHARS_END + 4)       # "Größe" and "Du" (#41 point 4) and their marker fit
+        self.assertGreaterEqual(CHARS_ROOM, 0)
         for _, tempos, smart in CHAR_PRESETS:
             self.assertTrue(all(t in TEMPO_STEPS for t in tempos))
             self.assertTrue(all(-0x8000 <= t < 0x8000 for t in tempos))   # the own values are kept as words
@@ -320,3 +320,70 @@ class ChampCustom(unittest.TestCase):
         self.assertEqual(CH_ORDER[:6], (0, 1, 2, 3, 4, 5))
         self.assertEqual(CH_ORDER[6:], tuple(range(CH_CUSTOM0, CH_CUSTOM0 + 6)))
         self.assertGreater(CH_CUSTOM0, HS_OTHER)
+
+
+class KartSize(unittest.TestCase):
+    """The column "Größe" and the row "Du" of "Figuren" (#41 point 4, a first step of #19)."""
+    SIZES = [100, 50, 200, 120, 90, 150, 60]
+
+    def test_rows_and_storage(self):
+        from mhk2patch.consts import (CHAR_SIZE_VALUES, CHARS_COLS, CHARS_ITEM_DU, CHARS_ITEM_ROWS, CHARS_OWN_VALUES,
+                                      CHARS_SIZE_MARK, CHARS_X_COLS, ROW_CHAR_ON, ROW_CHAR_SIZE, ROW_SIZE_DU,
+                                      SIZE_DU_VALUE, SIZE_ROW, SIZE_STD, TXT_CHAR_SIZE_INFO, TXT_CHARS_HEADS,
+                                      TXT_INFO, TXT_SIZE_DU_INFO)
+        self.assertEqual(SIZE_ROW, (50, 200, 10, SIZE_STD))
+        self.assertEqual(SIZE_STD, 100)
+        self.assertEqual((ROW_CHAR_SIZE, ROW_SIZE_DU, ROW_LAST), (35, 42, 42))
+        for c in range(CHARS):
+            self.assertEqual(row_offset(ROW_CHAR_SIZE + c), CHAR_SIZE_VALUES + 4 * c)
+        self.assertEqual(row_offset(ROW_SIZE_DU), SIZE_DU_VALUE)
+        self.assertEqual(CHAR_SIZE_VALUES, row_offset(ROW_CHAR_ON) + 4 * CHARS)   # the old rows stay where they were
+        self.assertLessEqual(SIZE_DU_VALUE + 4, CHARS_SIZE_MARK)
+        self.assertEqual(CHARS_SIZE_MARK + 4, CHARS_OWN_VALUES)
+        self.assertEqual(CHARS_COLS[-1], ROW_CHAR_SIZE)                   # right of "Verbessert"
+        self.assertEqual(len(CHARS_X_COLS), len(CHARS_COLS))
+        self.assertEqual(len(TXT_CHARS_HEADS), len(CHARS_COLS))
+        self.assertEqual(CHARS_ITEM_ROWS[3 * CHARS:], tuple(range(ROW_CHAR_SIZE, ROW_SIZE_DU + 1)))
+        self.assertEqual(CHARS_ITEM_ROWS[CHARS_ITEM_DU], ROW_SIZE_DU)    # "Du" the last item, below Hank's "Größe"
+        self.assertEqual(TXT_INFO[ROW_CHAR_SIZE - 1:], (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,))
+
+    def test_presets_leave_the_sizes(self):
+        from mhk2patch.consts import PERCHAR_PRESET0, ROW_CHAR_SIZE, ROW_SIZE_DU
+        for row in range(ROW_CHAR_SIZE, ROW_SIZE_DU + 1):
+            self.assertEqual(model.perchar_edit(PERCHAR_PRESET0, row), PERCHAR_PRESET0)
+
+    def test_kart_size(self):
+        chars = [0, 4, 2, 6, 1, 5, 3, 4, 2]
+        sizes = self.SIZES
+        self.assertEqual([model.kart_size(k, 1, chars, sizes, 130) for k in range(9)],
+                         [130, 90, 200, 60, 50, 150, 120, 90, 200])
+        # two players: both human karts have "Du"
+        self.assertEqual([model.kart_size(k, 2, chars, sizes, 70) for k in range(4)], [70, 70, 200, 60])
+        # not counting (Pro Figur off, a time trial, a challenge): every kart 100 %
+        self.assertEqual({model.kart_size(k, 1, chars, sizes, 130, counts=False) for k in range(9)}, {100})
+        # a broken save
+        self.assertEqual(model.kart_size(0, 1, chars, sizes, 300), 100)
+        self.assertEqual(model.kart_size(1, 1, chars, [40] * CHARS, 100), 100)
+
+    def test_kart_box(self):
+        half, centre = (0.625, 0.2, 0.555), (0.0875, 0.0, 0.0)       # karts.txt
+        self.assertEqual(model.kart_box(100, half, centre), (half, centre))
+        for size in (50, 150, 200):
+            (hx, hy, hz), (cx, cy, cz) = model.kart_box(size, half, centre)
+            s = size / 100
+            self.assertAlmostEqual(hx, 0.625 * s)
+            self.assertAlmostEqual(hz, 0.555 * s)
+            self.assertAlmostEqual(cy - hy, -0.2)                        # the bottom stays: same ground clearance
+            self.assertAlmostEqual(cx, 0.0875 * s)
+
+    def test_custom(self):
+        std = [100] * (CHARS + 1)
+        self.assertFalse(model.opp_custom(perchar=1, sizes=std))
+        self.assertTrue(model.opp_custom(perchar=1, sizes=[100] * CHARS + [120]))       # "Du"
+        self.assertTrue(model.opp_custom(perchar=1, sizes=[100, 50] + [100] * (CHARS - 1)))
+        self.assertTrue(model.opp_custom(perchar=2, sizes=[200] * (CHARS + 1)))         # a preset keeps the sizes
+        self.assertFalse(model.opp_custom(perchar=0, sizes=[200] * (CHARS + 1)))        # "Pro Figur" off: no sizes
+
+
+if __name__ == "__main__":
+    unittest.main()

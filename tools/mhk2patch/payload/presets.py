@@ -157,6 +157,21 @@ def emit_own_presets(a):
     a.raw("C7 80 %s %s" % (_le(CHARS_ON_MARK), _le(CHARS_ON_MAGIC)),
           "mov         dword ptr [eax+%08Xh],%s" % (CHARS_ON_MARK, _imm(CHARS_ON_MAGIC)))
     a.label("chars_on_done")
+    # Up to 1.14-pre27 "Figuren" had no column "Größe" and no row "Du" (#41 point 4): every size 100 %
+    a.raw("81 B8 %s %s" % (_le(CHARS_SIZE_MARK), _le(CHARS_SIZE_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (CHARS_SIZE_MARK, _imm(CHARS_SIZE_MAGIC)))
+    a.jcc_short("je", "chars_size_done")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("chars_size_next")
+    a.raw("C7 84 88 %s %s" % (_le(CHAR_SIZE_VALUES), _le(SIZE_ROW[3])),
+          "mov         dword ptr [eax+ecx*4+%08Xh],%s" % (CHAR_SIZE_VALUES, _imm(SIZE_ROW[3])))
+    a.raw("41", "inc         ecx")
+    assert SIZE_DU_VALUE == CHAR_SIZE_VALUES + 4 * CHARS
+    a.raw("83 F9 %02X" % (CHARS + 1), "cmp         ecx,%s" % _imm(CHARS + 1))      # the seven and "Du"
+    a.jcc_short("jb", "chars_size_next")
+    a.raw("C7 80 %s %s" % (_le(CHARS_SIZE_MARK), _le(CHARS_SIZE_MAGIC)),
+          "mov         dword ptr [eax+%08Xh],%s" % (CHARS_SIZE_MARK, _imm(CHARS_SIZE_MAGIC)))
+    a.label("chars_size_done")
     # Up to 1.9 "Tempo" was a value of the tuning class: it becomes "Standard" once
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
@@ -421,19 +436,26 @@ def emit_value_texts(a):
     a.raw("5E", "pop         esi")
     a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")
-    # rows 14..34 ("Figuren"): "<character>: <value>"; the name at [esp+4] (20h bytes)
+    # rows 14..42 ("Figuren"): "<character>: <value>" ("Du: 120" for row 42); the name at [esp+4] (20h bytes)
     a.label("tune_text_char")
     a.raw("83 EC 20", "sub         esp,20h")
     a.raw("51", "push        ecx")
     a.raw("8D 47 %02X" % (-ROW_CHAR_TEMPO & 0xFF), "lea         eax,[edi-%s]" % _imm(ROW_CHAR_TEMPO))
     char_of(a, "eax", "tune_text_char_mod")
     a.raw("05 " + _le(TXT_CH_CHAR0), "add         eax,%s" % _imm(TXT_CH_CHAR0))
+    a.raw("3D " + _le(TXT_CH_CHAR0 + CHARS), "cmp         eax,%s" % _imm(TXT_CH_CHAR0 + CHARS))
+    a.jcc_short("jne", "tune_text_char_name")
+    a.raw("B8 " + _le(TXT_SIZE_DU_NAME), "mov         eax,%s" % _imm(TXT_SIZE_DU_NAME))   # the row "Du"
+    a.label("tune_text_char_name")
     a.raw("50", "push        eax")
     a.raw("8D 44 24 08", "lea         eax,[esp+8]")
     a.raw("50", "push        eax")
     a.call("tune_printf")
     a.raw("83 C4 08", "add         esp,8")
     a.raw("59", "pop         ecx")
+    a.raw("B8 " + _le(TXT_CHAR_SIZE), "mov         eax,%s" % _imm(TXT_CHAR_SIZE))   # "Größe", "Du": the number
+    a.raw("83 FF %02X" % ROW_CHAR_SIZE, "cmp         edi,%s" % _imm(ROW_CHAR_SIZE))
+    a.jcc_short("jae", "tune_text_char_print")
     a.raw("B8 " + _le(TXT_CHAR_SMART), "mov         eax,%s" % _imm(TXT_CHAR_SMART))   # "Verbessert", "An": one text per value
     a.raw("83 FF %02X" % ROW_CHAR_SMART, "cmp         edi,%s" % _imm(ROW_CHAR_SMART))
     a.jcc_short("jb", "tune_text_char_tempo")

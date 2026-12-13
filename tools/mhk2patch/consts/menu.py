@@ -44,12 +44,17 @@ TXT_OPP_VALUES_PRESET = TXT_PERCHAR_PRESET + len(CHAR_PRESETS)
 # class c (0..5) of CH_CUSTOM0 + c, "250 cc: eigene Gegner"
 TXT_CH_CUSTOM0 = TXT_OPP_VALUES_PRESET + len(CHAR_PRESETS)
 assert TXT_CH_CUSTOM0 == 865
-TXT_CHARS_HEADS = (TXT_CHARS_HEAD_ON, TXT_CHARS_HEAD, TXT_CHARS_HEAD + 1)   # the headings of CHARS_COLS
+# "Größe" of "Figuren" (#41 point 4): the heading, the value ("<character>: 120", a plain number:
+# the column has no room for " %"), the explanations of the seven rows and of "Du", the name "Du"
+TXT_CHARS_HEAD_SIZE = TXT_CH_CUSTOM0 + 6
+TXT_CHAR_SIZE, TXT_CHAR_SIZE_INFO, TXT_SIZE_DU_INFO, TXT_SIZE_DU_NAME = range(TXT_CHARS_HEAD_SIZE + 1, TXT_CHARS_HEAD_SIZE + 5)
+assert TXT_CHARS_HEAD_SIZE == 871
+TXT_CHARS_HEADS = (TXT_CHARS_HEAD_ON, TXT_CHARS_HEAD, TXT_CHARS_HEAD + 1, TXT_CHARS_HEAD_SIZE)   # the headings of CHARS_COLS
 assert len(TXT_CHARS_HEADS) == len(CHARS_COLS)
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
-    + (TXT_CHAR_ON_INFO,) * CHARS
-assert len(TXT_INFO) == ROW_LAST     # explanation of rows 1..34
+    + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,)
+assert len(TXT_INFO) == ROW_LAST     # explanation of rows 1..42
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
 TXT_TUNING_UNLOCKED = 589  # "tuning class unlocked" (584 + 4 would be 588, taken by 250 cc)
 MAIN_Y_VERSION = 552       # the version line under the main menu's buttons (the last one, "Beenden", is at 470) and the update button
@@ -238,7 +243,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_char", _KM_BYTES),       # per kart: its character (0..6), as the car loads it
             ("km_omask", 4),              # the characters of karts 1..N-1, one bit each (Jeder kriegt was, tempo200)
             ("km_clist", 8),              # chars_list: the characters the computer karts take in turn (bytes)
-            ("km_cn", 4))                 # ... how many
+            ("km_cn", 4),                 # ... how many
+            # the size of each kart (#41 point 4, "Größe" of "Figuren"; kart_size_pick at the race start)
+            ("km_size", _KM_BYTES),       # per kart: its size in percent (SIZE_ROW; 0 = never set: 100)
+            ("km_szon", 4))               # 1: the sizes count in this race (kart_size_on, at kart 0)
 assert CHARS <= 8                   # km_clist
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
 _KM = [name for name, _ in KART_MEM]

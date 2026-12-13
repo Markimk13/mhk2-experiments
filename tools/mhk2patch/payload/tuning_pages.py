@@ -562,13 +562,14 @@ def emit_edit_page(a):
 
 
 def emit_chars_page(a):
-    """The page "Figuren" (chars_build, issue #41): "An", "Tempo" and "Verbessert" of each character in
-    columns, one row per character with its name, "Zurück", the explanation of the selected row."""
-    # The page "Figuren" (ecx = menu, eax = the page): items 0..20 the columns of CHARS_COLS ("An",
-    # "Tempo", "Verbessert"), seven each (the rows of CHARS_ITEM_ROWS; the keys step down the first
-    # column, then the next), "Zurück", the "Am Limit" line (always empty here), the explanation of
-    # the selected row, the seven names (empty labels: chars_names fills them in), the headings and
-    # the title.
+    """The page "Figuren" (chars_build, issue #41): "An", "Tempo", "Verbessert" and "Größe" of each
+    character in columns, one row per character with its name, the row "Du" with only "Größe",
+    "Zurück", the explanation of the selected row."""
+    # The page "Figuren" (ecx = menu, eax = the page): items 0..27 the columns of CHARS_COLS ("An",
+    # "Tempo", "Verbessert", "Größe"), seven each, item 28 "Größe" of "Du" (the rows of
+    # CHARS_ITEM_ROWS; the keys step down the first column, then the next), "Zurück", the "Am
+    # Limit" line (always empty here), the explanation of the selected row, the eight names (empty
+    # labels: chars_names fills them in), the headings and the title.
     X_COLS = [struct.unpack("<I", struct.pack("<f", x))[0] for x in CHARS_X_COLS]
     X_NAMES = struct.unpack("<I", struct.pack("<f", CHARS_X_NAMES))[0]
     a.label("chars_build")
@@ -630,7 +631,7 @@ def emit_chars_page(a):
     a.call("st_last_x")
     a.raw("59", "pop         ecx")
     a.raw("47", "inc         edi")
-    a.raw("83 FF %02X" % CHARS, "cmp         edi,%s" % _imm(CHARS))
+    a.raw("83 FF %02X" % CHARS_NAMES, "cmp         edi,%s" % _imm(CHARS_NAMES))
     a.jcc_short("jb", "chars_build_name")
     for text, x in zip(TXT_CHARS_HEADS, X_COLS):      # the headings
         a.raw("83 EC 1C", "sub         esp,1Ch")

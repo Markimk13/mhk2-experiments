@@ -171,13 +171,19 @@ CHARS_ON_MARK = CHARS_BASE + 0xB0
 CHARS_ON_MAGIC = 0x4E4F4746     # "FGON"
 assert CHARS_END <= CHARS_ON_MARK and CHARS_ON_MARK + 4 == CHARS_BASE + 0xB4
 # "Pro Figur" on a preset (#41 point 2): the player's own "Tempo" and "Verbessert" ("Eigene") wait
-# here as 14 words, in the order of the rows, right in front of the marker of "An"; later rows of
-# "Figuren" can still follow CHARS_END (room for CHARS_ROOM dwords: a column "Größe" and a row
-# "Du" need 8).
+# here as 14 words, in the order of the rows, right in front of the marker of "An".
 CHARS_OWN_N = 2 * CHARS
 CHARS_OWN_VALUES = CHARS_ON_MARK - 2 * CHARS_OWN_N
-CHARS_ROOM = (CHARS_OWN_VALUES - CHARS_END) // 4
-assert CHAR_SMART_VALUES == CHAR_TEMPO_VALUES + 4 * CHARS and CHARS_ROOM >= 8
+# "Größe" of the characters and "Du" (#41 point 4): rows 35..42 right behind "An" (CHAR_SIZE_VALUES,
+# SIZE_DU_VALUE); a save without this marker gets 100 % once. The marker sits in front of the own
+# values, so CHARS_ROOM dwords between CHARS_END and it stay free for later rows of "Figuren".
+CHAR_SIZE_VALUES = PERCHAR_VALUE + 4 * (ROW_CHAR_SIZE - ROW_PERCHAR)
+SIZE_DU_VALUE = PERCHAR_VALUE + 4 * (ROW_SIZE_DU - ROW_PERCHAR)
+CHARS_SIZE_MARK = CHARS_OWN_VALUES - 4
+CHARS_SIZE_MAGIC = 0x5A534746   # "FGSZ"
+CHARS_ROOM = (CHARS_SIZE_MARK - CHARS_END) // 4
+assert CHAR_SMART_VALUES == CHAR_TEMPO_VALUES + 4 * CHARS and SIZE_DU_VALUE == CHAR_SIZE_VALUES + 4 * CHARS
+assert CHARS_ROOM >= 0 and SIZE_DU_VALUE + 4 == CHARS_END
 
 
 def row_offset(row):

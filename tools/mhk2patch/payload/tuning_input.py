@@ -418,13 +418,13 @@ def emit_tune_wrap(a):
 
 def emit_chars_keep(a):
     """The last character that is on stays on (chars_keep_one)."""
-    # "An" of "Figuren" (rows ROW_CHAR_ON..ROW_LAST; user 2026-12-13: "at least one character always
+    # "An" of "Figuren" (rows ROW_CHAR_ON..+6; user 2026-12-13: "at least one character always
     # stays on"): eax = the new value, edx = its address, edi = row, ebx = GameParameters. Returns eax
     # = 1 instead of 0 when no other character is on; keeps the other registers.
     a.label("chars_keep_one")
     a.raw("83 FF %02X" % ROW_CHAR_ON, "cmp         edi,%s" % _imm(ROW_CHAR_ON))
     a.jcc_short("jb", "chars_keep_one_done")
-    a.raw("83 FF %02X" % ROW_LAST, "cmp         edi,%s" % _imm(ROW_LAST))
+    a.raw("83 FF %02X" % (ROW_CHAR_ON + CHARS - 1), "cmp         edi,%s" % _imm(ROW_CHAR_ON + CHARS - 1))
     a.jcc_short("ja", "chars_keep_one_done")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("jne", "chars_keep_one_done")
@@ -521,8 +521,9 @@ def emit_chars_preset(a):
 
 def emit_chars_names(a):
     """The names of the page "Figuren" (chars_names): the row of the selected item in orange."""
-    # The seven names of "Figuren" (behind its explanation), the one of the selected item's row in
-    # orange (items n, n + 7, n + 14 are the same character). esi = menu, ebp = tune_T.
+    # The eight names of "Figuren" (behind its explanation: the seven characters and "Du"), the one
+    # of the selected item's row in orange (items n, n + 7, n + 14, n + 21 are the same character,
+    # item CHARS_ITEM_DU is "Du"). esi = menu, ebp = tune_T.
     # Clobbers eax, ecx, edx.
     first = TUNE_LIMIT_ITEM["chars"] + 2
     a.label("chars_names")
@@ -540,6 +541,10 @@ def emit_chars_names(a):
     a.label("chars_names_next")
     a.raw("81 EC 00 01 00 00", "sub         esp,100h")
     a.raw("8D 87 " + _le(TXT_CH_CHAR0), "lea         eax,[edi+%08Xh]" % TXT_CH_CHAR0)
+    a.raw("83 FF %02X" % CHARS, "cmp         edi,%s" % _imm(CHARS))
+    a.jcc_short("jb", "chars_names_char")
+    a.raw("B8 " + _le(TXT_SIZE_DU_NAME), "mov         eax,%s" % _imm(TXT_SIZE_DU_NAME))   # "Du"
+    a.label("chars_names_char")
     a.raw("50", "push        eax")
     a.raw("8D 44 24 04", "lea         eax,[esp+4]")
     a.raw("50", "push        eax")
@@ -562,7 +567,7 @@ def emit_chars_names(a):
     a.call("item_setstr")
     a.raw("81 C4 00 01 00 00", "add         esp,100h")
     a.raw("47", "inc         edi")
-    a.raw("83 FF %02X" % CHARS, "cmp         edi,%s" % _imm(CHARS))
+    a.raw("83 FF %02X" % CHARS_NAMES, "cmp         edi,%s" % _imm(CHARS_NAMES))
     a.jcc_short("jb", "chars_names_next")
     a.raw("5F", "pop         edi")
     a.raw("5B", "pop         ebx")

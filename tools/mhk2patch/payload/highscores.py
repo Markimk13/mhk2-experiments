@@ -627,8 +627,9 @@ def emit_champ_tables(a):
     # karts (kart_setting) other than 7 ("Zufall" too), "Tempo" other than "Standard" (a save
     # without STD_MARK has "Standard"), and with "Pro Figur" on (opp_perchar) a character's
     # "Tempo" other than "Standard" or a character switched off (a save without CHARS_ON_MARK has
-    # every one on). "Startplatz" and "Verbessert" count as stock. A further setting (#41 point 4,
-    # the size per character) adds its condition here, as a jump to ch_custom_yes.
+    # every one on) or a size ("Größe" of a character or "Du", #41 point 4) other than 100 % (a save
+    # without CHARS_SIZE_MARK has 100 % everywhere). "Startplatz" and "Verbessert" count as stock.
+    # A further setting adds its condition here, as a jump to ch_custom_yes.
     a.label("ch_custom")
     a.raw("51", "push        ecx")
     a.call("kart_setting")
@@ -657,6 +658,18 @@ def emit_champ_tables(a):
     a.raw("41", "inc         ecx")
     a.raw("83 F9 %02X" % CHARS, "cmp         ecx,%s" % _imm(CHARS))
     a.jcc_short("jb", "ch_custom_char")
+    a.raw("81 B8 %s %s" % (_le(CHARS_SIZE_MARK), _le(CHARS_SIZE_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (CHARS_SIZE_MARK, _imm(CHARS_SIZE_MAGIC)))
+    a.jcc_short("jne", "ch_custom_no")
+    a.raw("33 C9", "xor         ecx,ecx")                # the seven sizes and "Du"
+    assert SIZE_DU_VALUE == CHAR_SIZE_VALUES + 4 * CHARS
+    a.label("ch_custom_size")
+    a.raw("83 BC 88 %s %02X" % (_le(CHAR_SIZE_VALUES), SIZE_STD),
+          "cmp         dword ptr [eax+ecx*4+%08Xh],%s" % (CHAR_SIZE_VALUES, _imm(SIZE_STD)))
+    a.jcc_short("jne", "ch_custom_yes")
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 %02X" % (CHARS + 1), "cmp         ecx,%s" % _imm(CHARS + 1))
+    a.jcc_short("jb", "ch_custom_size")
     a.label("ch_custom_no")
     a.raw("33 C9", "xor         ecx,ecx")                # "equal": stock
     a.jmp_short("ch_custom_done")

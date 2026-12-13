@@ -50,6 +50,12 @@ versions stay.
   and the row becomes *Eigene*. Choosing a preset keeps your own values: back on *Eigene* they
   return. The line under the button *Gegner* shows the preset, such as *Gleich schnell,
   Computer-Karts 12*. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+- **Computer karts:** the page *Figuren* has a new column *Größe* (50 to 200 %) and a row *Du*
+  for your own kart. The size changes the look of the kart and the box with which it hits walls
+  and other karts, not its mass or handling. It counts in championships with *Pro Figur* on, and
+  a size other than 100 % gives the championship its own highscore lists.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#19](https://github.com/Markimk13/mhk2-experiments/issues/19))
+  → [Opponents](docs/opponents.md#per-character)
 - **Highscores:** a championship with your own *Gegner* settings gets its own highscore lists,
   one per class and championship, such as *250 cc: eigene Gegner* in the highscore browser
   (after the six classes). Own settings are any number of computer karts other than 6, a

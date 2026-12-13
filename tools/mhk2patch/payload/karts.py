@@ -433,6 +433,7 @@ def emit_more_karts(a, crash_log=False):
     t_mov(a, "eax", GP_POINTER)
     a.call("chars_list")
     t_store(a, "km_omask", 0)
+    a.call("kart_size_on")                                # ... and whether the sizes count
     a.label("kart_char_first")
     if crash_log:
         t_cmp_imm8(a, "km_veh", 0)
@@ -442,6 +443,12 @@ def emit_more_karts(a, crash_log=False):
         a.label("kart_char_veh")
     a.raw("8B C7", "mov         eax,edi")
     a.call("kart_pick")
+    a.raw("52", "push        edx")                        # its size (#41 point 4)
+    a.raw("8B D0", "mov         edx,eax")
+    a.raw("8B C7", "mov         eax,edi")
+    a.call("kart_size_pick")
+    a.raw("8B C2", "mov         eax,edx")
+    a.raw("5A", "pop         edx")
     a.raw("5D", "pop         ebp")
     a.raw("C3", "ret")
 

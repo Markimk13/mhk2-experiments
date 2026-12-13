@@ -304,21 +304,50 @@ def opp_chars_summary(char_tempo, char_smart, human_chars, class_tempo, opp=None
     return (min(tempos), max(tempos)), smart
 
 
-def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None, char_on=None):
+def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None, char_on=None,
+               sizes=None):
     """Do the "Gegner" settings of a championship differ from the stock race (ch_custom, issue #41
     point 3)? Then its result goes into the class's list of own settings (champ_index, custom).
     `karts` the row "Karts" (KARTS_RANDOM: "Zufall"), `tempo` the row "Tempo", `perchar` the row
     "Pro Figur", `char_tempo` / `char_on` the columns "Tempo" and "An" of "Figuren" (None: all
-    "Standard" / all on). "Startplatz" and "Verbessert" (the row and the column) count as stock.
-    With "Pro Figur" on, only a character's "Tempo" other than "Standard" or a character switched
-    off makes it custom: "Eigene" (or a preset) with every "Tempo" on "Standard" and every
-    character on races as the stock game."""
+    "Standard" / all on), `sizes` the column "Größe" and the row "Du" (#41 point 4; None: all
+    100 %). "Startplatz" and "Verbessert" (the row and the column) count as stock. With "Pro Figur"
+    on, only a character's "Tempo" other than "Standard", a character switched off or a size other
+    than 100 % makes it custom: "Eigene" (or a preset) with every "Tempo" on "Standard", every
+    character on and every size 100 % races as the stock game."""
     if karts != KARTS_STOCK or tempo != OPP_STANDARD:
         return True
     if perchar == PERCHAR_OFF:
         return False
     return (any(t != OPP_STANDARD for t in (char_tempo or ()))
-            or any(not on for on in (char_on if char_on is not None else ())))
+            or any(not on for on in (char_on if char_on is not None else ()))
+            or any(size != SIZE_STD for size in (sizes or ())))
+
+
+def kart_size(kart, humans, chars, sizes, du, counts=True):
+    """The size of kart number `kart` in percent (kart_size_pick at the race start, #41 point 4):
+    SIZE_STD unless the sizes count (`counts`: "Pro Figur" on and a race with computer karts,
+    kart_size_on); then a human player's kart (kart < humans, both in a split screen) has `du`
+    (the row "Du"), a computer kart the "Größe" of its character (`chars`: the character per kart,
+    as km_char; `sizes`: the column of the seven characters). A value outside SIZE_ROW (a broken
+    save) counts as SIZE_STD."""
+    if not counts:
+        return SIZE_STD
+    humans = humans if humans in (1, 2) else 1
+    size = du if kart < humans else sizes[chars[kart]]
+    return size if SIZE_ROW[0] <= size <= SIZE_ROW[1] else SIZE_STD
+
+
+def kart_box(size, half, centre):
+    """The chassis box of a kart of `size` percent (kart_box at the Car load): (half extents,
+    centre) from the kart file's `half` ("chassis size") and `centre` ("chassis coll offset"), in
+    the body's axes (x forward, y up, z to the side). Length and width grow around the body's
+    origin, as the model does around its own; the height grows upwards from the box's bottom, so
+    the kart keeps its ground clearance (the hard hits on low edges of #32 stay as they were)."""
+    s = size / 100.0
+    hx, hy, hz = half
+    cx, cy, cz = centre
+    return (hx * s, hy * s, hz * s), (cx * s, cy - hy + hy * s, cz * s)
 
 
 def tempo_step(value, d):

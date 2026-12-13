@@ -127,12 +127,26 @@ CHAR_PRESETS = (
 )
 PERCHAR_ROW = (PERCHAR_OFF, PERCHAR_PRESET0 + len(CHAR_PRESETS) - 1, 1, PERCHAR_OFF)
 ON_ROW = (0, 1, 1, 1)
-ROW_LAST = ROW_CHAR_ON + CHARS - 1
+# "Größe" of each character (rows 35..41) and of the human players' karts, the row "Du" (42)
+# (#41 point 4, a first step of #19; user 2026-12-13: "only the look and the collision box"): the
+# drawn model and the chassis box of the kart in percent, 50 to 200 in steps of 10. Mass, wheels,
+# suspension and handling stay. They count only with "Pro Figur" on and in races with computer
+# karts (championship, single race), never in a time trial or a challenge, so records and
+# phantoms stay clean (kart_size_on). The presets of "Pro Figur" never change them (chars_preset
+# touches rows ROW_CHAR_TEMPO .. ROW_CHAR_ON - 1). Their dwords follow those of "An"; a save
+# without them gets 100 % once (CHARS_SIZE_MARK).
+ROW_CHAR_SIZE = ROW_CHAR_ON + CHARS
+ROW_SIZE_DU = ROW_CHAR_SIZE + CHARS
+SIZE_STD = 100
+SIZE_ROW = (50, 200, 10, SIZE_STD)
+ROW_LAST = ROW_SIZE_DU
 # The columns of "Figuren" from left to right, each with the first of its seven rows: item n shows
 # row CHARS_ITEM_ROWS[n] (opp_item_map), so the keys step down "An", then "Tempo", then
-# "Verbessert". The page's sub rows (SUB_PAGES) count ROW_CHAR_TEMPO + n.
-CHARS_COLS = (ROW_CHAR_ON, ROW_CHAR_TEMPO, ROW_CHAR_SMART)
-CHARS_ITEM_ROWS = tuple(first + c for first in CHARS_COLS for c in range(CHARS))
+# "Verbessert", then "Größe" with the row "Du" (item CHARS_ITEM_DU) at its end. The page's sub rows
+# (SUB_PAGES) count ROW_CHAR_TEMPO + n.
+CHARS_COLS = (ROW_CHAR_ON, ROW_CHAR_TEMPO, ROW_CHAR_SMART, ROW_CHAR_SIZE)
+CHARS_ITEM_ROWS = tuple(first + c for first in CHARS_COLS for c in range(CHARS)) + (ROW_SIZE_DU,)
+CHARS_ITEM_DU = len(CHARS_ITEM_ROWS) - 1
 assert sorted(CHARS_ITEM_ROWS) == list(range(ROW_CHAR_TEMPO, ROW_LAST + 1))
 # The page "Gegner" since #41 (user 2026-12-07: "Computer Karts, Startplatz, then a small space,
 # then Pro Figur, Tempo, Verbesserte Gegner; and Tempo, Verbesserte Gegner should disappear from
@@ -207,16 +221,16 @@ PAGE_KART, PAGE_WORLD = 0x1F, 0x20
 PAGE_OPTIONS = 0x01             # the settings page ("Einstellungen")
 PAGE_CLASS, PAGE_CHARACTER = 8, 6
 PAGE_OPP = 0x21
-PAGE_CHARS = 0x27               # "Figuren": Tempo and Verbessert of each character (issue #41)
+PAGE_CHARS = 0x27               # "Figuren": An, Tempo, Verbessert and Größe of each character (issue #41)
 # Items of the tuning page: 0 "Vorlage", 1 "Kart", 2 "Welt", 3 "Zurücksetzen",
 # 4 "Eigene Vorlagen", 5 "Weiter", 6 "Zurück", 7 the "Am Limit" line, 8..9 the values of the two
 # groups, each under its button (the title is the last item).
 # Page "Kart": items 0..6 the kart values, 7 "Zurück"; page "Welt": item 0 "Schwerkraft",
 # 1 "Zurück"; page "Gegner": items 0 "Karts", 1 "Startplatz", 2 "Pro Figur", 3 "Tempo",
-# 4 "Verbesserte Gegner", 5 "Figuren", 6 "Zurück"; page "Figuren": items 0..6 "An", 7..13 "Tempo" and
-# 14..20 "Verbessert" of the seven characters, 21 "Zurück". Behind "Zurück"
+# 4 "Verbesserte Gegner", 5 "Figuren", 6 "Zurück"; page "Figuren": items 0..6 "An", 7..13 "Tempo",
+# 14..20 "Verbessert" and 21..27 "Größe" of the seven characters, 28 "Größe" of "Du", 29 "Zurück". Behind "Zurück"
 # each of them has the "Am Limit" line (empty on "Gegner" and "Figuren") and then the explanation of the
-# selected row. A "row" counts 0 "Vorlage", 1..34 the values.
+# selected row. A "row" counts 0 "Vorlage", 1..42 the values.
 (TUNE_ITEM_KART, TUNE_ITEM_WORLD, TUNE_ITEM_RESET, TUNE_ITEM_OWN, TUNE_ITEM_NEXT,
  TUNE_ITEM_BACK) = range(1, 7)
 TUNE_Y_PRESET = 132
@@ -229,16 +243,20 @@ TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: rig
 # 290 units), touched the names at the columns of "Kart"
 OPP_X_NAMES, OPP_X_VALUES = -445.0, 140.0
 TUNE_Y_BACK = 526
-TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 355, "chars": 400}     # the explanation of the selected row
+TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 355, "chars": 428}     # the explanation of the selected row
 OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Figuren" behind the rows (with "Pro Figur" on,
                                         # in the row below it; else an empty label), then "Zurück"
 # The page "Figuren": the characters' names (right-aligned up to 800 + x), then the columns of
 # CHARS_COLS ("An", "Tempo", "Verbessert"; each centred at 400 + x, a heading above), one row per
-# character. The widest value is "Tempo"'s "Standard", selected with its arrows about 200 units;
-# "An" and "Verbessert" with arrows about 135. Planned for later (#19, #41): a column "Größe" right
-# of "Verbessert" and a row "Du" below the seven (the explanation then moves down a row).
-CHARS_X_NAMES = -560.0
-CHARS_X_COLS = (-60.0, 105.0, 280.0)
+# character, and the row "Du" below the seven with only "Größe" (#41 point 4; the explanation moved
+# down a row). Measured at 800 x 600: "Schneemann" about 206 units, "Standard" 152 (with its arrows
+# 215), "Nein" 76 (140): the four columns fit only with the names near the left edge, gaps of about
+# 12 units between a selected value and its neighbours, and "Größe" as a plain number ("200", about
+# 64 units, 115 with arrows; the explanation says it is percent; "100 %" ran past the right edge).
+# The headings are at scale 0.6 (the other pages' 0.7 left 8 units between "Verbessert" and
+# "Größe"; at 0.6 about 25).
+CHARS_X_NAMES = -580.0
+CHARS_X_COLS = (-98.0, 60.0, 218.0, 333.0)
 CHARS_Y_HEAD = 118
 assert len(CHARS_X_COLS) == len(CHARS_COLS)
 # The championship page (0Ch; the game builds it anew in every frame): once the tuning class is
@@ -349,8 +367,9 @@ EDIT_BUTTONS = (
 EDIT_X_CAPTION = -340.0
 TUNE_LIMIT_ITEM = {"tuning": 7, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": OPP_ITEM_CHARS + 2,
                    "chars": len(CHARS_ITEM_ROWS) + 1}      # the label's item on each page
-TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 351, "chars": 400}
-CHARS_ITEM_HEADS = TUNE_LIMIT_ITEM["chars"] + 2 + CHARS     # behind the explanation and the seven names
+TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 351, "chars": 428}
+CHARS_NAMES = CHARS + 1         # the names of "Figuren": the seven characters and "Du"
+CHARS_ITEM_HEADS = TUNE_LIMIT_ITEM["chars"] + 2 + CHARS_NAMES     # behind the explanation and the eight names
 EDIT_ITEM_CAPTIONS = TUNE_LIMIT_ITEM["kart"] + 2 + ROW_GRAVITY     # behind the names of the eight rows
 EDIT_ITEM_TITLE = EDIT_ITEM_CAPTIONS + 2
 

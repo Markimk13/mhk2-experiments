@@ -144,6 +144,11 @@ TEXTS = {
         "chars_head_on": "An",
         "char_on_info": "Fährt diese Figur als Computer-Kart mit? Auch deine eigene.<br>Eine Figur bleibt immer an."
                         "<br>Gilt, solange Pro Figur an ist.",
+        "chars_head_size": "Größe", "size_du_name": "Du",
+        "char_size_info": "Kartgröße dieser Figur in Prozent: nur Aussehen und Kollision.<br>"
+                          "Gilt mit Pro Figur in Rennen gegen Computer-Karts.",
+        "size_du_info": "Größe deines Karts in Prozent (zu zweit: beide Karts).<br>"
+                        "Gilt mit Pro Figur in Rennen gegen Computer-Karts.",
         "opp_info": "Wie schnell fahren die Computer-Karts?"
                     "<br>Standard: bis 150 cc 0 %, 200 cc 50 %, ab 250 cc 100 %"
                     "<br>0 %: gebremst wie im Spiel, 100 %: Vollgas wie Du"
@@ -303,6 +308,11 @@ TEXTS = {
         "chars_head_on": "On",
         "char_on_info": "Does this character race as a computer kart? Yours too.<br>One character always stays on."
                         "<br>Counts while Per character is on.",
+        "chars_head_size": "Size", "size_du_name": "You",
+        "char_size_info": "Kart size of this character in percent: only look and collision.<br>"
+                          "Counts with Per character in races against computer karts.",
+        "size_du_info": "Size of your kart in percent (two players: both karts).<br>"
+                        "Counts with Per character in races against computer karts.",
         "opp_info": "How fast do the computer karts drive?"
                     "<br>Default: up to 150 cc 0 %, 200 cc 50 %, from 250 cc 100 %"
                     "<br>0 %: held back as in the game, 100 %: full throttle like you"
@@ -514,10 +524,14 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CHAR_TEMPO_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_tempo_info"])),
         (TXT_CHAR_SMART_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_smart_info"])),
         (TXT_CHARS_BUTTON, t["chars_button"]), (TXT_CHARS_TITLE, title % t["chars_title"]),
-        (TXT_CHARS_HEAD, "<scale 0.7>" + TXT_GROUP % t["chars_heads"][0] + "</scale>"),
-        (TXT_CHARS_HEAD + 1, "<scale 0.7>" + TXT_GROUP % t["chars_heads"][1] + "</scale>"),
-        (TXT_CHARS_HEAD_ON, "<scale 0.7>" + TXT_GROUP % t["chars_head_on"] + "</scale>"),
+        (TXT_CHARS_HEAD, "<scale 0.6>" + TXT_GROUP % t["chars_heads"][0] + "</scale>"),
+        (TXT_CHARS_HEAD + 1, "<scale 0.6>" + TXT_GROUP % t["chars_heads"][1] + "</scale>"),
+        (TXT_CHARS_HEAD_ON, "<scale 0.6>" + TXT_GROUP % t["chars_head_on"] + "</scale>"),
         (TXT_CHAR_ON_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_on_info"])),
+        (TXT_CHARS_HEAD_SIZE, "<scale 0.6>" + TXT_GROUP % t["chars_head_size"] + "</scale>"),
+        (TXT_CHAR_SIZE, "%s: %d"), (TXT_SIZE_DU_NAME, t["size_du_name"]),
+        (TXT_CHAR_SIZE_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_size_info"])),
+        (TXT_SIZE_DU_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["size_du_info"])),
         # with "Pro Figur": the tempo range of the opponents' characters (one value if they are
         # the same, "Standard" if each is on it), the karts, the improved characters among them
         (TXT_OPP_VALUES_CHAR, "%s %%d - %%d %%%%, %s %%s, %s %%d (%s)"
@@ -569,6 +583,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert max(len(n) for n in t["chars"]) < 0x20
     name = max(t["chars"], key=len)
     assert len(longest[TXT_CHAR_TEMPO] % (name, -100)) < 0x40
+    assert len(longest[TXT_CHAR_SIZE] % (name, SIZE_ROW[1])) < 0x40 and len(t["size_du_name"]) < 0x20
     assert all(len(longest[n] % name) < 0x40 for n in (TXT_CHAR_TEMPO_STD, TXT_CHAR_SMART, TXT_CHAR_SMART + 1))
     assert len(longest[269].replace("%d.%02d", "4.00") % widest[1:]) < OWN_VALUES_BUF
     assert len(longest[TXT_GROUP_TEXTS[0]].replace("%d.%02d", "4.00") % widest[1:7]) < 0x100

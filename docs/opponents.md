@@ -5,7 +5,8 @@
 The page *Opponents* (*Gegner*) sets the computer karts of your championships. *Pace* (*Tempo*) sets how
 fast they drive. *Computer karts* (*Computer-Karts*) sets how many race with you, from 1 to 49 or at random.
 *Improved opponents* (*Verbesserte Gegner*) gives them a racing line that a player drove.
-*Starting position* (*Startplatz*) lets you start every race from the last place. The values
+*Starting position* (*Startplatz*) lets you start every race from the last place. *Per
+character* (*Pro Figur*) gives each character its own pace and its own kart size. The values
 hold in every class.
 
 ## Where to find it
@@ -31,6 +32,7 @@ the championship page is the game's own page, and the values are at their defaul
 | *Computer karts* | *Random* (*Zufall*), 1 to 49 (two players: 1 to 48) | 6 | How many computer karts race with you |
 | *Improved opponents* | 0 to 6 | 0 | How many of the six computer karts use the better driver |
 | *Starting position* | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) | *by rank* | Where you start in the races of a championship |
+| *Per character* | *Off* (*Aus*), *Custom* (*Eigene*), four presets | *Off* | *Off*: *Pace* and *Improved opponents* count for all karts. Else: each character has its own values on the page *Characters* (*Figuren*). |
 
 Press ← or →, or click an arrow, to change a value. The values hold in both championships of
 every class. In a time trial, they have no effect.
@@ -127,6 +129,75 @@ the copies also use the better driver.
 
 With two players, both start at the back, in the order of their standings.
 
+### Per character
+
+Switch *Per character* on to give each character its own values:
+
+1. Set *Per character* to *Custom* or to a preset.
+2. Select the button *Characters* right below it. The page *Characters* opens.
+3. Change the values. *Back* takes you back to *Opponents*.
+
+![page Characters](../screenshots/25-characters.png)
+
+The page has one row for each character and four columns:
+
+| Column | Values | Default | What it does |
+| --- | --- | --- | --- |
+| *On* (*An*) | *Yes* (*Ja*), *No* (*Nein*) | *Yes* | Whether this character races as a computer kart. One character always stays on. |
+| *Pace* (*Tempo*) | as *Pace* above | *default* | How fast this character drives |
+| *Improved* (*Verbessert*) | *Yes*, *No* | *No* | Whether this character uses the better driver of *Improved opponents* |
+| *Size* (*Größe*) | 50 to 200 (percent), in steps of 10 | 100 | How big the kart of this character is |
+
+The last row, *You* (*Du*), has only *Size*. It sets the size of your own kart. With two
+players, it sets the size of both players' karts.
+
+While *Per character* is on, the page *Opponents* hides *Pace* and *Improved opponents*. The
+line below the button *Opponents* then shows the range of *Pace* and the number of improved
+characters, for example *Pace 30 - 80 %, Computer karts 6, improved characters 2 (per
+character)*. Copies of a character drive with its values.
+
+With *On*, the computer karts drive only the characters that are on. Your own character counts
+too. Copies of these characters fill the rest of the grid. For example, with only *Moorfrosch*,
+*Snowman* and *Hank* on, a race of 13 karts has four karts of each. With all characters on, a
+race of 7 karts has the 6 other characters, as in the game. From the 8th kart, your own
+character also joins, as *Moorhuhn 2*.
+
+**Presets.** The presets set *Pace* and *Improved* of every character. They never change *On*
+and *Size*.
+
+| Preset | What it sets |
+| --- | --- |
+| *Custom* (*Eigene*) | Your own values on the page *Characters* |
+| *Equal pace* (*Gleich schnell*) | Each character gets a *Pace* that brings its top speed close to that of the fastest ones |
+| *Rival* (*Rivale*) | *Snowman* drives at 200 % and improved, the others at *default* |
+| *Reversed* (*Umgekehrt*) | The slow characters drive fast, the fast ones slow: *Kröt* at 200 %, down to *Moorhuhn* at 50 % |
+| *Pros* (*Profis*) | All characters drive at 150 % and improved |
+
+The page *Characters* shows the values of the preset. When you change *Pace* or *Improved*
+there, *Per character* changes to *Custom*. A preset keeps your own values: back on *Custom*,
+they return.
+
+**Size.** *Size* changes how big a kart and its driver look. It also changes the box with which
+the kart hits walls and other karts. The mass, the wheels and the handling of the kart stay as
+they are. A kart at 200 % is twice as long, wide and high. It touches other karts and walls
+earlier. A kart at 50 % is half as big. Items hit a kart at the same distance as before. The
+sizes count only in championships, while *Per character* is on. In time trials and challenges,
+every kart has its normal size.
+
+### Highscores
+
+A championship with your own settings of *Opponents* gets its own highscore lists. There is one
+list for each class and championship, for example *250 cc: custom opponents* in the highscore
+browser, after the six classes. Your own settings are:
+
+- a number of *Computer karts* other than 6,
+- a *Pace* other than *default*,
+- with *Per character* on: a character with its own *Pace*, a character that is off, or a
+  *Size* other than 100.
+
+*Starting position* and *Improved opponents* count as the game's race. Those results go into the
+usual lists, as do all records from earlier versions.
+
 ## Good to know
 
 - **Stuck karts.** In 200 cc, 250 cc and the tuning class, a computer kart that makes no progress
@@ -149,6 +220,12 @@ With two players, both start at the back, in the order of their standings.
 - **Not tested:** improved karts in 100 cc and 200 cc, and in the tuning class with values other
   than those of 250 cc.
 - **Old saves:** a save from patch 1.9 or older starts with *default* and 0.
+- **Size and the picture.** The camera stays where it is for a kart of normal size. So your own
+  kart at 200 % fills more of the picture, and a kart at 50 % looks far away. The shadow under a
+  kart keeps its normal size.
+- **Many big karts.** Karts at 200 % get in each other's way. On *Ägypten*, 7 karts at 200 %
+  got stuck and were put back on the track about twice as often as at 100 %. With 2 karts, it
+  happened only a little more often.
 
 ## Details
 

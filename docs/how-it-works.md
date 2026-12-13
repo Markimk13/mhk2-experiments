@@ -164,6 +164,34 @@ and 7700 bytes of data in a new section, `.mod200`.
   empties the C runtime's buffer. `kart_seek` skips the fseek while the stream's position,
   `_ptr` and `_cnt` are those of the last read (`kart_fread`). A race with 50 karts loads in 1.5 s
   instead of 24 s.
+- **Pro Figur** (1.14, issue #41). The row's value is 0 *Aus*, 1 *Eigene* or 2..5 a preset.
+  With any value but 0, `opp_perchar` makes the race read the rows of *Figuren*: *Tempo* and
+  *Verbessert* per character instead of the two rows of *Gegner*. A preset writes its values into
+  these rows (`chars_preset`) and keeps the player's own values in the save until *Eigene* comes
+  back. A change of *Tempo* or *Verbessert* on *Figuren* sets the row to *Eigene*.
+- **Characters per kart.** At the race start, `kart_char` (0x409833, before the Car load at
+  0x409847) gives each kart number its character: humans and *Pro Figur* off take their slot's
+  character, computer karts take the characters that are on (*An*) in turn. The result is the
+  byte `km_char[k]` in `.mod200d`. *Tempo*, *Verbessert* and the result pages' names read it.
+- **Kart size** (1.14, issues #41 and #19). At the race start `kart_size_pick` writes each kart's
+  size in percent into the byte `km_size[k]`: 100 unless the race has computer karts, *Pro Figur*
+  is on and the save has the sizes (`km_szon`). Humans get the row *Du*, computer karts the
+  *Größe* of their character.
+  - Look: the car update places the models' root frames (the copy of the car's frame at
+    0x432840, the turns by −90° at 0x432874 and 0x432C13). Behind each of these calls,
+    RwFrameScale (0x53B6C0, preconcat) scales the frame. The model's origin is on the ground
+    under the kart, so the wheels stay on the road.
+  - Collision: the Car load computes mass and inertia from the stock geometry (0x4D5A40 at
+    0x436D94). Then `kart_box` scales the chassis box (primitive 4 of the aggregate, half sizes
+    at +40h, centre at +30h) and computes the aggregate's bound again (0x4D36A0). The box keeps
+    its bottom, so the ground clearance stays. The wheel spheres, the mass and the inertia stay.
+  - Items hit by distance to the kart's centre, so the size does not change them.
+- **Highscore lists of own settings** (1.14, issue #41). `ch_custom` decides from the live
+  settings whether a championship is custom: karts other than 7, *Tempo* other than *Standard*,
+  and with *Pro Figur* on a character's *Tempo* other than *Standard*, a character off or a size
+  other than 100. A custom championship adds 2 to its championship index before the game folds
+  it into the class's block, so it uses free entries of the championship tables. The highscore
+  browser shows these lists as classes 22 to 27.
 
 ## Challenges
 
@@ -605,6 +633,20 @@ patch keeps its records.
   | 0x2DA8 | `PE20` (1.13): the number of the preset loaded last counts 20 built-in presets. Without it, an own slot's number (19 to 26) moves up by one. |
   | 0x2DAC | `KRTS` (1.14): *Computer-Karts* is the dword at 0x2E70: the karts of the race, 7 to 50 (the page shows it minus the human players). Without it, 7. |
   | 0x2DB0 | `BACK` (1.14): *Startplatz* is the dword at 0x2E74: 0 *nach Wertung*, 1 *ganz hinten*. Without it, 0. |
+- **Pro Figur and Figuren** (1.14). A highscore entry that the game never reaches: 50 cc, track
+  58, offset 0x2AFC, 0xB4 bytes:
+
+  | Offset | Content |
+  | --- | --- |
+  | 0x2AFC | `FIGR`: this save has the rows below. Without it, *Pro Figur* is off, every *Tempo* *Standard*, every *Verbessert* off. |
+  | 0x2B00 | *Pro Figur*: 0 *Aus*, 1 *Eigene*, 2..5 the presets |
+  | 0x2B04 | *Tempo* of the seven characters (dwords, *Standard* = −125) |
+  | 0x2B20 | *Verbessert* of the seven characters (0 or 1) |
+  | 0x2B3C | *An* of the seven characters (0 or 1) |
+  | 0x2B58 | *Größe* of the seven characters, then *Du* at 0x2B74 (percent, 50..200) |
+  | 0x2B8C | `FGSZ`: this save has the sizes. Without it, every size is 100. |
+  | 0x2B90 | The player's own *Tempo* and *Verbessert* while a preset is chosen (14 words) |
+  | 0x2BAC | `FGON`: this save has *An*. Without it, every character is on. |
 - **Stats** (1.12). The highscore entry of 50 cc, track 9, offset 0x7D0, marker `STA2`. See
   [Stats and achievements](#stats-and-achievements).
 

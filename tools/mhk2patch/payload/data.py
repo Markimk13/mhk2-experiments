@@ -242,10 +242,10 @@ def emit_menu_data(a, version, hsv_all):
            "top speed: mass and rpm per unit/s in top gear of the seven characters")
     a.label("tune_rows")
     rows = (TUNE_ROWS + (NEW_ROW, KARTS_ROW, STARTPOS_ROW, PERCHAR_ROW) + (TUNE_ROWS[ROW_OPP - 1],) * CHARS
-            + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS)
+            + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS + (SIZE_ROW,) * (CHARS + 1))
     assert len(rows) == ROW_LAST
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),
-           "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..34 of Figuren)")
+           "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Figuren)")
     a.label("chars_presets")
     a.data(b"".join(struct.pack("<%dh" % (2 * CHARS), *(tempos + smart)) for _, tempos, smart in CHAR_PRESETS),
            "Pro Figur: Tempo and Verbessert of the seven characters in each preset (chars_preset): "

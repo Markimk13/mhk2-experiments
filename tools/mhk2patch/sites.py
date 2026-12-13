@@ -245,7 +245,19 @@ def site_patches(labels):
     retarget(0x0046F857, SETTINGS_LOAD, "version_detect", "startup: new phantoms say V1.1 with the V1.1 data")
     jump(V11_MOUNT_HOOK, "8D 4C 24 28 8B D8", "v11_mount", "startup: mount mhk2-01.dat only with the switch 'V1.1-Daten'")
     more_karts_sites(L, P, rel)
+    kart_size_sites(L, P, rel)
     return P
+
+
+def kart_size_sites(L, P, rel):
+    """The size of a kart (#41 point 4, "Größe" of "Figuren"; payload/kart_size.py)."""
+    for va in KSIZE_FRAME_SITES:
+        P.append((va, rel(0xE8, va, RW_FRAME_ROTATE), rel(0xE8, va, L["kart_frame"]),
+                  "car update: the model's root frame turned, then scaled to the kart's size (kart_frame)"))
+    P.append((KSIZE_LOD_SITE, rel(0xE8, KSIZE_LOD_SITE, FRAME_COPY), rel(0xE8, KSIZE_LOD_SITE, L["kart_lod"]),
+              "car update: the LOD model's root frame placed, then scaled to the kart's size (kart_lod)"))
+    P.append((KSIZE_MASS_SITE, rel(0xE8, KSIZE_MASS_SITE, BODY_MASS), rel(0xE8, KSIZE_MASS_SITE, L["kart_box"]),
+              "Car load: mass and inertia from the stock box, then the box of the kart's size (kart_box)"))
 
 
 def more_karts_sites(L, P, rel):

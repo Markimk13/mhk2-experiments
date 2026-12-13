@@ -72,8 +72,14 @@ REG_NO = {"eax": 0, "ecx": 1, "edx": 2, "ebx": 3, "esi": 6, "edi": 7}
 
 def char_of(a, reg, label):
     """reg = an item or row offset of "Figuren" (column * CHARS + character) -> the character:
-    subtracts CHARS while it is CHARS or more."""
+    subtracts CHARS while it is CHARS or more. The row "Du" (offset CHARS_ITEM_DU, behind the
+    column "Größe") gives CHARS, its line below the seven."""
     r = REG_NO[reg]
+    assert CHARS_ITEM_DU == ROW_SIZE_DU - ROW_CHAR_TEMPO == 4 * CHARS
+    a.raw("83 %02X %02X" % (0xF8 | r, CHARS_ITEM_DU), "cmp         %s,%s" % (reg, _imm(CHARS_ITEM_DU)))
+    a.jcc_short("jne", label)
+    a.raw("83 %02X %02X" % (0xE8 | r, CHARS_ITEM_DU - CHARS), "sub         %s,%s" % (reg, _imm(CHARS_ITEM_DU - CHARS)))
+    a.jmp_short(label + "_done")
     a.label(label)
     a.raw("83 %02X %02X" % (0xF8 | r, CHARS), "cmp         %s,%s" % (reg, _imm(CHARS)))
     a.jcc_short("jb", label + "_done")
