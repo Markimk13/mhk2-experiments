@@ -5,6 +5,7 @@ import struct
 
 from ..asm import _imm, _le
 from ..consts import *
+from ..model import trophy_layout
 from .common import *
 
 
@@ -96,23 +97,75 @@ def emit_trophy_and_highscore_pages(a):
     a.raw("C2 04 00", "ret         4")
 
     # The end of the trophy page's own build in Menu::SetPage (esi = menu), in place of its
-    # "no item selected": the achievements earned as labels.
+    # "no item selected": the achievements earned as labels below the cup, then the layout of
+    # model.trophy_layout: the labels' step and Weiter's y from the row of their number in
+    # trophy_rows; with labels, the game's message of an unlock (its last item, a label at
+    # TROPHY_Y_MSG) moves above the title, by its number of lines (a "<br>" in it: two).
+    ys1, ys2 = trophy_layout(1, 1)[1], trophy_layout(1, 2)[1]
     a.label("trophy_end")
     a.raw("C7 86 48 01 00 00 9C FF FF FF", "mov         dword ptr [esi+00000148h],0FFFFFF9Ch")   # displaced
     a.raw("60", "pushad")
     a.call("tune_base")
+    a.raw("8B BE 38 01 00 00", "mov         edi,dword ptr [esi+00000138h]")
+    a.raw("2B BE 34 01 00 00", "sub         edi,dword ptr [esi+00000134h]")       # the game's items (bytes)
     a.raw("BA " + _le(TROPHY_Y_POP), "mov         edx,%s" % _imm(TROPHY_Y_POP))
-    # the last item the game's message of an unlock (a label at TROPHY_Y_MSG): the labels above it
-    a.raw("8B 86 38 01 00 00", "mov         eax,dword ptr [esi+00000138h]")
-    a.raw("3B 86 34 01 00 00", "cmp         eax,dword ptr [esi+00000134h]")
-    a.jcc_short("je", "trophy_end_labels")
-    bits = struct.unpack("<I", struct.pack("<f", TROPHY_Y_MSG))[0]
-    off = (0x28 - MENU_ITEM_SIZE) & 0xFFFFFFFF
-    a.raw("81 B8 %s %s" % (_le(off), _le(bits)), "cmp         dword ptr [eax+%08Xh],%s" % (off, _imm(bits)))
-    a.jcc_short("jne", "trophy_end_labels")
-    a.raw("BA " + _le(TROPHY_Y_POP_MSG), "mov         edx,%s" % _imm(TROPHY_Y_POP_MSG))
-    a.label("trophy_end_labels")
     a.call("st_pop_labels")
+    a.raw("8B 9E 34 01 00 00", "mov         ebx,dword ptr [esi+00000134h]")
+    a.raw("8B 86 38 01 00 00", "mov         eax,dword ptr [esi+00000138h]")
+    a.raw("2B C3", "sub         eax,ebx")
+    a.raw("2B C7", "sub         eax,edi")
+    a.jcc_near("je", "trophy_end_done")                    # no labels: the page as the game built it
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("B9 " + _le(MENU_ITEM_SIZE), "mov         ecx,%s" % _imm(MENU_ITEM_SIZE))
+    a.raw("F7 F1", "div         eax,ecx")
+    a.raw("83 F8 %02X" % TROPHY_N, "cmp         eax,%s" % _imm(TROPHY_N))
+    a.jcc_short("jbe", "trophy_end_row")
+    a.raw("B8 " + _le(TROPHY_N), "mov         eax,%s" % _imm(TROPHY_N))
+    a.label("trophy_end_row")
+    t_lea(a, "edx", "trophy_rows")
+    a.raw("8D 54 C2 F8", "lea         edx,[edx+eax*8-8]")             # float step, float Weiter's y
+    a.raw("8D 0C 3B", "lea         ecx,[ebx+edi]")                     # the first label
+    t_mem(a, "D9", 0, "trophy_y_pop", "fld         dword ptr %s")
+    a.label("trophy_end_label")
+    a.raw("D9 51 28", "fst         dword ptr [ecx+28h]")
+    a.raw("D8 02", "fadd        dword ptr [edx]")
+    a.raw("83 C1 %02X" % MENU_ITEM_SIZE, "add         ecx,%s" % _imm(MENU_ITEM_SIZE))
+    a.raw("3B 8E 38 01 00 00", "cmp         ecx,dword ptr [esi+00000138h]")
+    a.jcc_short("jb", "trophy_end_label")
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("83 3B 01", "cmp         dword ptr [ebx],1")             # item 0 the button Weiter
+    a.jcc_short("jne", "trophy_end_msg")
+    a.raw("8B 42 04", "mov         eax,dword ptr [edx+4]")
+    a.raw("89 43 28", "mov         dword ptr [ebx+28h],eax")
+    a.label("trophy_end_msg")
+    a.raw("85 FF", "test        edi,edi")
+    a.jcc_short("je", "trophy_end_done")
+    a.raw("8D 4C 3B %02X" % (-MENU_ITEM_SIZE & 0xFF), "lea         ecx,[ebx+edi-%Xh]" % MENU_ITEM_SIZE)   # the game's last item
+    bits = struct.unpack("<I", struct.pack("<f", TROPHY_Y_MSG))[0]
+    a.raw("81 79 28 " + _le(bits), "cmp         dword ptr [ecx+28h],%s" % _imm(bits))
+    a.jcc_short("jne", "trophy_end_done")
+    a.raw("8B 41 0C", "mov         eax,dword ptr [ecx+0Ch]")       # its text (std::string at +8)
+    a.raw("83 79 20 10", "cmp         dword ptr [ecx+20h],10h")
+    a.jcc_short("jae", "trophy_end_buf")
+    a.raw("8D 41 0C", "lea         eax,[ecx+0Ch]")
+    a.label("trophy_end_buf")
+    a.raw("8B 51 1C", "mov         edx,dword ptr [ecx+1Ch]")
+    a.raw("83 EA 03", "sub         edx,3")
+    a.jcc_short("jle", "trophy_end_one")
+    a.label("trophy_end_scan")
+    a.raw("81 38 3C 62 72 3E", "cmp         dword ptr [eax],3E72623Ch")      # "<br>"
+    a.jcc_short("je", "trophy_end_two")
+    a.raw("40", "inc         eax")
+    a.raw("4A", "dec         edx")
+    a.jcc_short("jne", "trophy_end_scan")
+    a.label("trophy_end_one")
+    bits = struct.unpack("<I", struct.pack("<f", ys1))[0]
+    a.raw("C7 41 28 " + _le(bits), "mov         dword ptr [ecx+28h],%s" % _imm(bits))
+    a.jmp_short("trophy_end_done")
+    a.label("trophy_end_two")
+    bits = struct.unpack("<I", struct.pack("<f", ys2))[0]
+    a.raw("C7 41 28 " + _le(bits), "mov         dword ptr [ecx+28h],%s" % _imm(bits))
+    a.label("trophy_end_done")
     a.raw("61", "popad")
     a.jmp(TROPHY_END_BACK)
 

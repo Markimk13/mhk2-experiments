@@ -605,9 +605,18 @@ TXT_TUNE_NAME = 699                 # 699, 700: a row's name on the pages Kart, 
 ACH_UNITS = ("", "km", "km/h", "h")
 # the page of achievements shows the progress of these: (field, factor, unit) for the threshold
 ACH_PROGRESS = {"a_top": (3.6, 2), "a_dist": (0.001, 1), "a_time": (1 / 3600.0, 3)}
-TROPHY_Y_POP = 400                  # the trophy page: the achievements a championship gave, as labels
-TROPHY_Y_MSG = 400                  # ... where the game puts its message of an unlock (push 190h at 0x4145BF)
-TROPHY_Y_POP_MSG = 355              # ... the labels' place above that message (1.13: they overlapped it)
+# The trophy page (1Bh), 800 x 600 menu units (model.trophy_layout). The game's items: the title
+# at 100 (scale 2, glyphs from 119), the place at 300, the cup below it (down to about 383),
+# "Weiter" at 500 (glyphs 511..530). A 0.75 label's glyphs are y+8..y+26, a full line's y+10..y+31.
+TROPHY_Y_POP = 400                  # the achievements a championship gave, as labels below the cup
+TROPHY_POP_STEP = 30                # ... this far apart (st_pop_labels adds 1Eh)
+TROPHY_Y_MSG = 400                  # where the game puts its message of an unlock (push 190h at 0x4145BF)
+TROPHY_Y_BACK = 500                 # "Weiter" (item 0), the game's place
+TROPHY_Y_BACK_MAX = 540             # ... moved down for more labels at most to here
+TROPHY_BACK_BELOW = 35              # ... its y below the last label's y (20 units between the glyphs)
+TROPHY_Y_MSG_LAST = 64              # with labels the message goes above the title: its last line's y
+TROPHY_MSG_LINE = 50                # (glyphs to 95, 24 above the title's); the step of a <br> line
+TROPHY_N = 8                        # rows of the table trophy_rows (n labels 1..8; more use row 8)
 TROPHY_END_HOOK, TROPHY_END_BACK = 0x004146CC, 0x004146D6     # Menu::SetPage, the end of the trophy page
 PAGE_OWN = 0x1E
 PAGE_NAME = 0x13                # the game's name entry page; renames a slot while OWN_FLAG is set

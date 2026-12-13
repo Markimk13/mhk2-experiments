@@ -1,9 +1,12 @@
-"""The patch's texts (text-20.csv), the preset names and the tuning page's navigation table."""
+"""The patch's texts (text-20.csv), the preset names, the tuning page's navigation table and the
+trophy page's layout."""
 import re
 import unittest
 
 import helpers  # noqa: F401 - puts tools on sys.path
 from mhk2patch.consts import PICK_LAST_ITEM, PICK_NAV_N, TUNE_PRESETS, hsv_key, pick_nav, preset_text_id
+from mhk2patch.consts import TROPHY_MSG_LINE, TROPHY_N, TROPHY_Y_BACK, TROPHY_Y_BACK_MAX, TROPHY_Y_MSG
+from mhk2patch.model import trophy_layout, trophy_step
 from mhk2patch.texts import TEXTS, text_overrides
 
 
@@ -50,3 +53,39 @@ class Menu(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TrophyPage(unittest.TestCase):
+    """model.trophy_layout: the championship trophy page with achievement labels and the game's
+    unlock message (glyphs: a 0.75 label y+8..y+26, a full line y+10..y+31, Weiter y+11..y+30;
+    the title's glyphs from 119)."""
+
+    def test_stock_without_labels(self):
+        for lines in (0, 1, 2):
+            ys, msg, back = trophy_layout(0, lines)
+            self.assertEqual(ys, [])
+            self.assertEqual(msg, TROPHY_Y_MSG if lines else None)
+            self.assertEqual(back, TROPHY_Y_BACK)
+
+    def test_one_to_four_labels(self):
+        for n in range(1, 5):
+            for lines in (0, 1, 2):
+                ys, msg, back = trophy_layout(n, lines)
+                self.assertEqual(ys, [400 + 30 * k for k in range(n)])
+                self.assertGreaterEqual(back + 11 - (ys[-1] + 26), 20, (n, lines))   # Weiter clear
+                self.assertLessEqual(back, TROPHY_Y_BACK_MAX)
+                if lines:
+                    bottom = msg + 31 + TROPHY_MSG_LINE * (lines - 1)
+                    self.assertGreaterEqual(msg + 10, 20)                       # on the screen
+                    self.assertGreaterEqual(119 - bottom, 20, (n, lines))       # clear of the title
+                    self.assertLess(bottom, ys[0])
+        self.assertEqual(trophy_layout(3, 2), ([400, 430, 460], 14, 500))
+        self.assertEqual(trophy_layout(4, 1), ([400, 430, 460, 490], 64, 525))
+
+    def test_more_labels_closer(self):
+        for n in range(5, TROPHY_N + 1):
+            ys, _, back = trophy_layout(n, 2)
+            self.assertLessEqual(back, TROPHY_Y_BACK_MAX)
+            self.assertGreaterEqual(back + 11 - (ys[-1] + 26), 20, n)
+            self.assertEqual(trophy_step(n), (ys[1] - ys[0], back))
+        self.assertEqual(trophy_step(5), (26, 539))

@@ -565,9 +565,11 @@ and 7700 bytes of data in a new section, `.mod200`.
   (*Tuning-Meister*, *500 km/h*, *Formel 1*, *Alle Vorlagen*, and since 1.14 the four of *Gegner*) is hidden: not
   earned, and `unlock_level` below 5. The page then shows text 727 (*?*) as its name and 728 as
   its explanation, without progress. The unlock message of the tuning class (589) names them.
-- **Trophy page labels (1.13).** The game puts its unlock message at y 400, where the labels of
-  new achievements went. When the page's last item is a label at y 400, `trophy_end` puts the
-  labels at y 355.
+- **Trophy page labels (1.13, 1.14).** The labels of new achievements start at y 400 below the
+  cup, 30 apart; `trophy_end` places them and *Weiter* by `model.trophy_layout` (from five
+  labels on they come closer, *Weiter* at most at y 540). The game puts its unlock message at
+  y 400 too. When the page's last item is a label at y 400 and there are labels, `trophy_end`
+  moves that message above the title: its last line at y 64, so y 14 when the text has a `<br>`.
 - **Debug display (1.13).** `patch_200cc.py --debug-hud on settings.dat` writes the marker
   `DBGH` at GameParameters + 2DA8h (file offset 0x2DA4). No menu sets it. With the marker,
   `st_hud` calls `dbg_hud` after `st_frame`, so the numbers include the current frame.

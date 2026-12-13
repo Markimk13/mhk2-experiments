@@ -157,6 +157,11 @@ versions stay.
   to a stop. Before, every kart stopped right behind the finish line, and with many karts the
   last ones crashed into that wall before they could finish.
   ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+- **Trophy page:** the achievements of a championship no longer cover the game's message of
+  an unlock (*Du hast die zweite Meisterschaft … freigeschaltet!*). The achievements stay below
+  the cup, and the message moves to the top of the page, above *Du belegst den … Platz!*. With
+  four or more achievements, *Weiter* moves down a little.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 
 ### For developers
 

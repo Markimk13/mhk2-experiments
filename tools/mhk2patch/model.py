@@ -533,3 +533,30 @@ def phantom_replay_pos(frames, clock, first=PHANTOM_SPLINE_FIRST, patched=True):
     if patched and i + 2 >= n:
         pts[3] = tuple(2 * c - b for b, c in zip(pts[1], pts[2]))
     return tuple(catmull_rom(t, *(p[c] for p in pts)) for c in (1, 2, 3))
+
+
+def trophy_step(n):
+    """The trophy page with n achievement labels (trophy_rows): (the labels' step, Weiter's y).
+    The labels stay TROPHY_POP_STEP apart while Weiter, below them, stays at TROPHY_Y_BACK_MAX or
+    higher; more labels come closer together."""
+    step = TROPHY_POP_STEP
+    if n > 1:
+        step = min(step, (TROPHY_Y_BACK_MAX - TROPHY_BACK_BELOW - TROPHY_Y_POP) // (n - 1))
+    back = TROPHY_Y_BACK
+    if n:
+        back = max(back, TROPHY_Y_POP + step * (n - 1) + TROPHY_BACK_BELOW)
+    return step, back
+
+
+def trophy_layout(n, msg_lines=0):
+    """The championship trophy page (1Bh, trophy_end) with n achievement labels and the game's
+    message of an unlock of msg_lines lines (0: none): (the labels' y, the message's y or None,
+    Weiter's y). The labels sit below the cup (TROPHY_Y_POP), Weiter below them; with labels the
+    message moves above the title, its last line at TROPHY_Y_MSG_LAST (the game's messages have
+    one or two lines; more count as two)."""
+    step, back = trophy_step(min(n, TROPHY_N))
+    ys = [TROPHY_Y_POP + k * step for k in range(n)]
+    msg = None
+    if msg_lines:
+        msg = TROPHY_Y_MSG if not n else TROPHY_Y_MSG_LAST - TROPHY_MSG_LINE * (min(msg_lines, 2) - 1)
+    return ys, msg, back

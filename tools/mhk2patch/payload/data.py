@@ -2,7 +2,7 @@
 import struct
 
 from ..consts import *
-from ..model import challenge_pace_cum, challenge_sets, limit_table, top_const
+from ..model import challenge_pace_cum, challenge_sets, limit_table, top_const, trophy_step
 from ..version import PATCH_VERSION
 from .common import *
 
@@ -131,6 +131,11 @@ def emit_stats_data(a):
     a.data(struct.pack("<f", ST_POP_Y), "float %g: the y of the popup (times the HUD's y scale)" % ST_POP_Y)
     a.label("st_pop_y2")
     a.data(struct.pack("<f", ST_POP_Y_2P), "float %g: ... in a two-player race" % ST_POP_Y_2P)
+    a.label("trophy_y_pop")
+    a.data(struct.pack("<f", TROPHY_Y_POP), "float %g: the trophy page's first achievement label" % TROPHY_Y_POP)
+    a.label("trophy_rows")
+    a.data(b"".join(struct.pack("<2f", *trophy_step(n)) for n in range(1, TROPHY_N + 1)),
+           "the trophy page with 1..%d labels: float step, float Weiter's y (model.trophy_step)" % TROPHY_N)
 
 
 def emit_debug_data(a):
