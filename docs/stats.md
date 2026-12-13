@@ -3,7 +3,7 @@
 # Stats and achievements
 
 The game counts your races: race time, distance, top speed, wins, medals and more. It also has
-36 achievements. Some are goals that you reach over time, such as 1000 km. Others ask for a
+39 achievements. Some are goals that you reach over time, such as 1000 km. Others ask for a
 special moment in one race, such as a win in the last seconds. When you earn one in a race, a
 line at the bottom left tells you.
 

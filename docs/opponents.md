@@ -211,6 +211,9 @@ usual lists, as do all records from earlier versions.
 - **Pause page.** In a race with computer karts, the pause page (Esc) shows *Pace*, *Computer
   karts* and *Improved opponents*.
 - **Tuning presets** do not change the values of *Opponents*.
+- **Achievements.** Four achievements belong to this page: *A hundred against 49* (*Hundert gegen
+  49*), *Head to head* (*Kopf an Kopf*), *Pros* (*Profis*) and *David and Goliath* (*David gegen
+  Goliath*). What each one asks for: [Stats and achievements](stats.md).
 - **A long grid.** With many karts, the back of the grid can stand behind the start line, for
   example on Egypt (*Ägypten*). The race counts these karts from behind the
   line, so the positions are right from the start. Before 1.14 the race counted them as one lap ahead, and
