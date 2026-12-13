@@ -495,7 +495,7 @@ touched the sizes (the list of 2026-12-13 sets them); a size != 100 makes the ch
   ROW_LAST) as dwords CHAR_SIZE_VALUES (CHARS_BASE + 5Ch) and SIZE_DU_VALUE (+78h); CHARS_END +7Ch;
   marker CHARS_SIZE_MARK "FGSZ" at CHARS_BASE + 90h (right in front of CHARS_OWN_VALUES);
   CHARS_ROOM now 5 dwords. `tune_defaults` writes 100 to the eight and the marker when it is
-  missing. Model: `model.kart_size`, `model.kart_box`, `model.opp_custom(..., sizes)`; tests
+  missing. Model: `model.kart_size`, `model.kart_scaled`, `model.kart_inertia`, `model.kart_camera`, `model.opp_custom(..., sizes)`; tests
   `tests/test_per_char.py` KartSize.
 - **Page:** items 0..27 the four columns (CHARS_COLS: An, Tempo, Verbessert, Größe; 7 each), item
   28 (CHARS_ITEM_DU) *Größe* of *Du*, 29 Zurück; 8 name labels (CHARS_NAMES, the 8th "Du",
@@ -509,7 +509,7 @@ touched the sizes (the list of 2026-12-13 sets them); a size != 100 makes the ch
   a preset makes it *Eigene*.
 - **Race start:** `kart_char` at kart 0 calls `kart_size_on` (km_szon), then for each kart
   `kart_size_pick` (eax = kart, edx = its character from `kart_pick`) writes `km_size[k]`. The
-  Car load runs after it (0x409847), so `kart_box` sees the size. The reset / rebuild Car loads
+  Car load runs after it (0x409847), so `kart_scale` and `kart_box` see the size. The reset / rebuild Car loads
   (0x436E70, 0x437080) read the same byte by car+304h.
 - **ch_custom:** inside the *Pro Figur* branch, with the marker FGSZ: any of the eight sizes != 100
   -> custom. `classtest.py champ` cases *Riese* (Pumpkin 200), *Klein* (*Du* 50), *GrAus* (sizes

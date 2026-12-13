@@ -1,7 +1,12 @@
 """The kart size of "Figuren" (#41 point 4): races with every kart at one size, in the sandbox
 (no keyboard, focus or mouse). Belongs in .claude/sandbox/tools/ (set TOOLS below to its folder).
+Since the size scales the physics and the camera too (1.14, model.kart_scaled): per kart its mass
+and wheel radius from the Car object, the speed 2 s and 4 s after the start, the camera's longest
+distance (driver cameras of player 1, +A8h), a picture of the grid at the start.
 
-usage: kart_size_test.py <build dir> <out dir> [size,size,...] [track,track,...] [--secs N]
+usage: kart_size_test.py <build dir> <out dir> [size,size,...] [track,track,...] [--secs N] [--karts N]
+                         [--cls N] [--preset NAME]   (class 0..5, default 4 = 250 cc; --preset: a tuning
+                                                      preset for class 5, such as "Maximale Energie")
 
 For each track and size (default 100, 50, 200 on Insel and Ägypten): "Pro Figur" on, every
 character and "Du" at that size, a single championship race at 250 cc with six computer karts,
@@ -68,6 +73,36 @@ def count_boxes(g, size):
     return n
 
 
+CAM_VT = 0x597BFC                               # class DriverCameraControl
+
+
+def find_values(g, val):
+    """Addresses of the dword val in the game's private memory (4-aligned)."""
+    k32 = ctypes.windll.kernel32
+    k32.VirtualQueryEx.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(MBI), ctypes.c_size_t]
+    k32.VirtualQueryEx.restype = ctypes.c_size_t
+    addr, mbi, hits, pat = 0x10000, MBI(), [], struct.pack("<I", val)
+    while addr < 0x7FFF0000 and k32.VirtualQueryEx(g.h, ctypes.c_void_p(addr), ctypes.byref(mbi), ctypes.sizeof(mbi)):
+        base, rs = mbi.BaseAddress or 0, mbi.RegionSize
+        if mbi.State == 0x1000 and mbi.Type == 0x20000 and mbi.Protect in (0x04, 0x40):
+            try:
+                d = g.read(base, rs)
+                i = d.find(pat)
+                while i >= 0:
+                    if i % 4 == 0:
+                        hits.append(base + i)
+                    i = d.find(pat, i + 4)
+            except OSError:
+                pass
+        addr = base + rs
+    return hits
+
+
+def cam_far(g, car):
+    """The longest distance (+A8h) of the driver cameras that follow car and have one (0 if none)."""
+    return [round(f32(g, c + 0xA8), 3) for c in find_values(g, CAM_VT) if g.u32(c + 0xA4) == car and f32(g, c + 0xA8) > 0]
+
+
 def km(base, name):
     at = base
     for n, size in P.KART_MEM:
@@ -108,6 +143,8 @@ def set_sizes(g, size):
 
 
 KARTS = 7                                       # --karts N: the karts of the race (row "Computer-Karts" + 1)
+CLS = 4                                         # --cls N
+PRESET = None                                   # --preset NAME (class 5)
 
 
 def race(g, out, base, track, size, secs, shots):
@@ -120,7 +157,9 @@ def race(g, out, base, track, size, secs, shots):
     for i in range(4):                                  # a championship takes its track from its list
         g.write(g.gp + 0x28 + 4 * i, struct.pack("<i", track))
     g.write(g.gp + 0x48, struct.pack("<i", 0))
-    g.start_time_trial(4, track, mode=1)                # 250 cc, championship race
+    if PRESET:
+        S.tuning(g, dict(P.TUNE_PRESETS)[PRESET])
+    g.start_time_trial(CLS, track, mode=1)              # a championship race (250 cc unless --cls)
     time.sleep(0.5)
     cs = cars(g)
     szon = g.u32(km(base, "km_szon"))
@@ -133,11 +172,16 @@ def race(g, out, base, track, size, secs, shots):
         want = [MIX[7] if k == 0 else MIX[c] for k, c in enumerate(chars)]
         boxes = "characters %s, sizes wanted %s, boxes in memory per size %s" % (
             chars, want, {v: count_boxes(g, v) for v in sorted(set(want))})
-    print("%s, size %s: %d karts, km_szon %d, km_size %s, model scale %s, %s"
-          % (TRACKS[track], size or "mix", len(cs), szon, sizes, " ".join("%.2f" % s for s in scales), boxes), file=out, flush=True)
+    print("%s, class %d%s, size %s: %d karts, km_szon %d, km_size %s, model scale %s, %s"
+          % (TRACKS[track], CLS, " " + PRESET if PRESET else "", size or "mix", len(cs), szon, sizes, " ".join("%.2f" % s for s in scales), boxes), file=out, flush=True)
+    print("  mass %s, wheel radius %s, camera of player 1: longest distance %s (3.536 at 100 %%)"
+          % (" ".join("%.1f" % f32(g, c + 0x60) for c in cs), " ".join("%.2f" % f32(g, c + 0x90) for c in cs),
+             cam_far(g, cs[0])), file=out, flush=True)
+    tag = "%s_c%d_%s" % (TRACKS[track].replace("Ä", "Ae").replace(" ", ""), CLS, size or "mix")
+    g.shot(os.path.join(shots, tag + "_grid.png"))
     E.take_over(g, 0)
     st = {c: dict(laps0=f32(g, c + 0x220), n=0, ground=0, flips=0, resets=0, hits=0, blow=0, top=0.0,
-                  v=None, anim=0, up=False) for c in cs}
+                  v=None, anim=0, up=False, v2=None, v4=None) for c in cs}
     t0, shot = g.race_time(), False
     while g.race_time() - t0 < secs:
         for c in cs:
@@ -163,17 +207,24 @@ def race(g, out, base, track, size, secs, shots):
                 s["blow"] += 1
             s["top"] = max(s["top"], sp)
             s["v"] = sp
+            rt = g.race_time()
+            if s["v2"] is None and rt >= 2.0:
+                s["v2"] = sp
+            if s["v4"] is None and rt >= 4.0:
+                s["v4"] = sp
         if not shot and g.race_time() - t0 > 12:
-            g.shot(os.path.join(shots, "%s_%s.png" % (TRACKS[track].replace("Ä", "Ae"), size or "mix")))
+            g.shot(os.path.join(shots, tag + ".png"))
             shot = True
         time.sleep(0.05)
     mins = (g.race_time() - t0) / 60
     for k, c in enumerate(cs):
         s = st[c]
         print("  kart %d (size %3d): %.2f laps, wheels down %3.0f %%, flips %d, resets %d, hard hits %d (%.1f/min), "
-              "samples > 150 u/s %d, top %.1f"
+              "samples > 150 u/s %d, top %.1f, speed at 2 s / 4 s %s / %s"
               % (k, sizes[k], f32(g, c + 0x220) - s["laps0"], 100.0 * s["ground"] / max(s["n"], 1), s["flips"],
-                 s["resets"], s["hits"], s["hits"] / mins, s["blow"], s["top"]), file=out, flush=True)
+                 s["resets"], s["hits"], s["hits"] / mins, s["blow"], s["top"],
+                 "%.1f" % s["v2"] if s["v2"] is not None else "-", "%.1f" % s["v4"] if s["v4"] is not None else "-"),
+              file=out, flush=True)
     tot = {key: sum(st[c][key] for c in cs) for key in ("flips", "resets", "hits", "blow")}
     print("  all karts: flips %d, resets %d, hard hits %d, blow-up samples %d"
           % (tot["flips"], tot["resets"], tot["hits"], tot["blow"]), file=out, flush=True)
@@ -226,10 +277,16 @@ def main():
     sizes = [int(x) for x in args[2].split(",")] if len(args) > 2 else [100, 50, 200]
     tracks = [int(x) for x in args[3].split(",")] if len(args) > 3 else [2, 3]
     secs = float(sys.argv[sys.argv.index("--secs") + 1]) if "--secs" in sys.argv else 90.0
-    global KARTS
+    global KARTS, CLS, PRESET
     if "--karts" in sys.argv:
         KARTS = int(sys.argv[sys.argv.index("--karts") + 1])
         args.remove(sys.argv[sys.argv.index("--karts") + 1])
+    if "--cls" in sys.argv:
+        CLS = int(sys.argv[sys.argv.index("--cls") + 1])
+        args.remove(sys.argv[sys.argv.index("--cls") + 1])
+    if "--preset" in sys.argv:
+        PRESET = sys.argv[sys.argv.index("--preset") + 1]
+        args.remove(PRESET)
     base = 0x8D2000
     os.makedirs(outdir, exist_ok=True)
     os.environ["E2E_PLANNERS"] = "%X" % base

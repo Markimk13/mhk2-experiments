@@ -89,7 +89,10 @@ The first 0.5 s are identical (22.2 units/s² in every class); the classes part 
 **Kart size** (1.14, #41 point 4, first step of #19; built 2026-12-13)
 
 User: size 50..200 % per character (column *Größe* of *Figuren*) and for the human karts (row
-*Du*), only the look and the collision box; mass, wheels, suspension and handling stay.
+*Du*). First step (1.14-pre41): only the look and the collision box. The user's test of that
+(2026-12-13, video 17:22): "große Karts hängen in der Strecke drin, sollten stärker sein, Kamera
+muss weiter weg ...; genau das Gegenteilige für kleine Karts, sind z.B. in der Luft". Second
+step (same day): the whole physics and the camera scale, see "Size physics" below.
 
 - **Model space** (the dff of each kart, `dff_bounds` in the session scratchpad): z up, the wheel
   bottoms at z ≈ 0, the origin on the ground under the kart; moorhuhn's kart length ±0.93,
@@ -111,19 +114,26 @@ User: size 50..200 % per character (column *Größe* of *Figuren*) and for the h
   frame of a model: [[model+70h]+4] (0x475F10). Modelling matrix at frame+10h, LTM at +50h.
 - **Collision box**: the Car load 0x4343E0 builds the aggregate of 5 primitives (0x42C5C0; 0x60
   bytes each, [agg] = the array; 0..3 the wheel spheres, 4 the chassis box: half sizes +40h
-  (0x4D4500), matrix +0, position +30h). Mass and inertia come from the geometry: 0x4D5A40(body,
-  mass, 1) at 0x436D94 (-> 0x4D3AF0), so the patch calls it first, then scales the box
-  (`kart_box`: half sizes × s; centre x, z × s; y = hy·s + cy − hy, so the bottom 0.1 above the
-  ground stays) and calls 0x4D36A0(agg) for the cached bound (agg+8..38h, flags +68h). At that
-  site esi = car, edi = body, ebp = aggregate. Stock: half sizes 0.625 / 0.2 / 0.555 (car+64h),
-  offset 0.0875 0 0 (car+84h), wheel spheres y −0.1 radius 0.2.
+  (0x4D4500), matrix +0, position +30h) from the Car values, which `kart_scale` has already
+  scaled (see "Size physics"). Mass and inertia come from the geometry: 0x4D5A40(body, mass, 1)
+  at 0x436D94 (-> 0x4D3AF0; body +4..+0Ch from the geometry, +10h mass, +14h..+1Ch the inertia's
+  diagonal times the mass). `kart_box` calls it, then divides the inertia by s. At that site
+  esi = car, edi = body, ebp = aggregate. Stock: half sizes 0.625 / 0.2 / 0.555 (car+64h),
+  offset 0.0875 0 0 (car+84h), wheel spheres y −0.1 radius 0.2. (The first step scaled only the
+  box after the mass call, keeping its bottom; gone.)
 - **Items** hit by distance to the kart's centre, not by the box: the size does not change them.
 - **Test** `kart_size_test.py <build> <out> [sizes] [tracks] [--secs N]` (size 0 = mixed: the
   seven characters 50, 80, 120, 150, 200, 70, 180, *Du* 130): km_szon, km_size, the model scale,
   boxes of each size in the game's memory (a scan for the three half sizes), per kart wheels down,
-  flips, resets, hard hits, blow-ups, a picture after 12 s, then a time trial (must be 100 %).
+  flips, resets, hard hits, blow-ups, a picture after 12 s, then a time trial (must be 100 %). Since the second step
+  also `--cls`, `--preset`, mass, wheel radius, the camera's longest distance, speed at 2 s / 4 s;
+  `size_start.py` for standing starts.
 
 **Physics check**
+
+(First step, look and box only. Its claim "wheels on the road" was wrong: the model was 0.28·s
+below the body with the body at stock height, so 200 % karts sank 0.28 into the road and 50 %
+karts floated 0.14 above it, which is what the user saw. Fixed by the second step.)
 
 Sandbox runs of 2026-12-13 (`kart_size_test.py`, test build of the final code, championship
 races at 150 cc driven by the computer, player 1 too). Counts are for all karts of a race.
@@ -150,3 +160,60 @@ races at 150 cc driven by the computer, player 1 too). Counts are for all karts 
   earlier race stays.
 - `classtest_new` (= classtest.py with the diff): gegner 102 checks ok, champ all ok (Riese, Klein
   custom, GrAus stock).
+
+**Size physics and camera** (1.14, #41 point 4 second step; built 2026-12-13)
+
+s = size / 100. All in `payload/kart_size.py`, constants `KSIZE_*`, `KCAM_*` in `consts/game.py`,
+Python mirror `model.kart_scaled`, `model.kart_inertia`, `model.kart_camera`.
+
+- **kart_scale** (called from `tune_apply` at 0x437772 before CAR_REBUILD, after the tuning
+  values; the Car load reads karts.txt again for every race, so values never stack). Table
+  `KSIZE_SCALED` (offset, floats, power), as data `kart_scale_table` in data.py (inside the code
+  it desynced dumpbin; a power 2 is two passes):
+  - × s: mass +60h, chassis size +64h, centre of mass +70h, chassis coll offset +84h, wheel
+    radius +90h/+94h, wheel offsets +E0h (4 × 3), diff ratio +13Ch, downforce +180h.
+  - × s²: extra steering torque +1A8h, its impulse +1ACh, upright torque factor +1B0h (copied to
+    params +1D4h, +1D8h, +1E4h at 0x42C594..0x42C5AC; the force fn adds them as torques: steering
+    0x43F848, upright 0x43F8BA).
+  - ÷ s: wheel stiffness, damping +A8h..+B4h (per mass: k = stiffness × mass, sag = load / k).
+  - Not: torque +154h (see below), brakes (+110h.., they blend the roll friction coefficients
+    0x43F9DD, ∝ load), angular velocity damping +19Ch (params +1C8h -> body +18h at 0x43F816, a
+    damping of the body, not a torque), steering, the display offset +1F8h (it lies inside the
+    root frame that kart_frame scales: scaled here too it sank the wheels half their height —
+    the user saw it live in a Winter test race).
+- **Measured why** (`size_start.py`, Ägypten start, 250 cc, player 1 by the computer; speed at
+  0.5 / 1 / 1.5 / 2 s; 100 %: 13.8..14.7 / 27.9..29.1 / 40.8..41.5 / 48.6..49.1):
+  - torque × s too: 50 % 12.9 / 23.7 / 30.8 / 36.3, 200 % jumped ahead. So the drive force goes
+    with torque × diff ratio (not / radius), the engine speed with v × diff / radius; with the
+    diff × s the drive grows with the mass and the torque stays.
+  - inertia × s (first try): 200 % lifted the nose to up.y 0.40 (front wheels off 61 % of the
+    first 3 s, 100 %: 36 %, 0.86). Tyre forces × s at levers × s are torques × s², so the inertia
+    must be × s² (body ÷ s after BODY_MASS) and the absolute torques × s². Then 200 % / 50 % /
+    100 %: 15.1 31.0 42.0 48.0 / 13.4 25.9 38.8 47.3 / 13.8 27.9 40.8 48.6, front wheels off
+    32 / 34 / 36 %, up.y min 0.865 / 0.808 / 0.862.
+  - springs stock (k per mass): a 50 % kart topped at ~41 u/s instead of 61 on Insel: the sag
+    under downforce (absolute, ~7 cm at 60 u/s) ate its 0.05 clearance and the chassis dragged.
+    ÷ s: 54, then with the rest ~60.
+- **kart_drag** at 0x43FD4E (12 bytes: fld/fmul |v|², fmul X [esp+38h]): the track surface's
+  *material resistance* X × |v|² is a force not ∝ mass, so × s. The force fn has only the vehicle
+  (edi = car+44h; the vehicle has no pointer back to the car, `veh_probe.py`), so it looks the car
+  up in CarManager's list (0x5E8520 +10h..14h); first `km_szon`, 0 = done (time trials).
+- **Camera** (`DriverCameraControl`, vtable 0x597BFC, reader 0x429CD0: +28h Position, +58h
+  Driver Offset, +64h Position Smoothing, +70h Orientation Smoothing, +80h Focus Point, +75h car
+  visible; target [+A4h] = the Car itself (vtable 0x59809C), `cam_probe.py`). Update 0x42A450:
+  focus = car+10h + focus point (0x50A470 vector add at 0x42A478), offset copied at 0x42A4FA
+  (0x50A450), and at its end +A8h = +ACh = |offset| (0x50A660 at 0x42A810; +ACh shrinks when a
+  wall is between, 0x42A830). `cam_focus`, `cam_offset`, `cam_length` multiply each by the
+  followed car's size (`cam_size`: 100 unless the target has the Car vtable). Camera 1 of
+  karts.txt: offset 0 0.5 −3.5, focus 0 0.6 0 -> longest distance 3.536, 7.071 at 200 %, 1.768
+  at 50 %. All five driver cameras of a player (incl. cockpit, rear view, finish) follow the same
+  car. The player's kart then fills the picture as at 100 % (pictures `size_phys/p8`).
+- **Races** (`kart_size_test.py`, 7 karts all at one size, 60 s, 60 FPS, tracks 0..3; laps per
+  kart, mean of the 4 tracks; build sizephys6 = final physics, display offset still scaled):
+  150 cc 50 / 100 / 200 %: 0.84 / 0.84 / 0.82, flips 1 / 0 / 1, hard hits 1 / 1 / 0. 250 cc:
+  0.99 / 1.05 / 0.92; resets 30 / 31 / 46 (big karts block each other), flips 21 / 8 / 3, no
+  sample above 150 u/s. Mixed sizes 250 cc: laps 1.03, flips 7. Maximale Energie (class 5):
+  chaotic at every size (flips 19..102 per race at 100 / 50 %, 14..82 at 200 %; samples above
+  150 u/s 13 at 100 % Winter, 19 at 200 % Moorhuhn X): no new failure.
+- 100 % stays bit-identical: kart_scale and kart_box do nothing at 100, kart_drag does the same
+  three FPU instructions, the camera hooks make the same calls.
