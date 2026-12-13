@@ -237,6 +237,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `challenge_saved.py` (saved challenges, 1.12: saving, the list page and its scrolling, loading, deleting, seed entry: digits only through the call slot, the long form with the draw version, no seed; the draw version in each entry)
 - `draw_snapshot.py` (`write` / `check`: draws and medals of 4920 seeds against a snapshot in `work\chdraw\`; a draw must never change, see the draw versions in [mhk2-challenges](notes/mhk2-challenges.md))
 - `result_pages_look.py <out dir> [karts] [page hex]` (the result pages of a championship with more karts in about 15 s, no race:
+- `result_class_look.py <build dir> <out dir> [name:class:preset:custom[:page[:mode]] ...]` (the class line of the championship result pages, 1.14: "Tuning: <preset>", ", eigene Gegner"; opened straight from the main menu with made-up standings; one picture per case; `MHK2_GAME=game_en` for an English build)
   made-up standings in the kart fields, the page opened from the main menu; pictures of each page and of the page number
   selected, checks that left / right turn the pages and stop at the ends. `karts_champ.py` is the full check with races, ~10 min)
 - `result_look.py` (pictures of the result overlay in championship, duel and 2P championship with given places, the HUD after the finish, and challenges with a given medal: the medal message at the finish line, 1.13)
