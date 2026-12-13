@@ -158,6 +158,14 @@ def site_patches(labels):
     P.append((0x0041CBE8, bytes.fromhex("8B 8E AC 01 00 00 53 81 C1 4C 01 00 00"),
               rel(0xE8, 0x0041CBE8, L["hsb_ch_title"]) + bytes.fromhex("53") + b"\x90" * 7,
               "championship lists: the class row's text (the hidden tuning class)"))
+    # the class line of the championship result pages: the tuning class's preset, own "Gegner"
+    # settings, right-aligned to the end of the line under it
+    for va in RES_CLASS_SITES:
+        retarget(va, STR_FORMAT, "res_class", "result pages: the class line (preset, own Gegner settings)")
+    for va, x in zip(RES_CLASS_X_SITES, RES_CLASS_X_ORIG):
+        data(va, "68 " + _le(x), "68 " + _le(RES_CLASS_RIGHT - 800), "result pages: the class line right-aligned")
+    for va in RES_CLASS_LABEL_SITES:
+        retarget(va, ADD_LABEL_XY, "res_class_label", "result pages: the class line, one line higher with two")
     # the game's bug: "Rennen wiederholen" after a new highscore kept the highscore music
     retarget(0x00421A3A, MUSIC_HIGHSCORE, "hs_music_on", "result pages: the highscore music, noted")
     jump(0x00421A0D, "C7 44 24 0C 03 00 00 00", "hs_retry", "result pages: a restart brings the track's music back")

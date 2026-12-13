@@ -6,6 +6,7 @@ import unittest
 import helpers  # noqa: F401 - puts tools on sys.path
 from mhk2patch.consts import PICK_LAST_ITEM, PICK_NAV_N, TUNE_PRESETS, hsv_key, pick_nav, preset_text_id
 from mhk2patch.consts import TROPHY_MSG_LINE, TROPHY_N, TROPHY_Y_BACK, TROPHY_Y_BACK_MAX, TROPHY_Y_MSG
+from mhk2patch.consts import RES_CLASS_FRAME, RES_CLASS_RIGHT, TXT_RES_CLASS, TXT_RES_CUSTOM, TXT_RES_CUSTOM2, TXT_RES_TUNE
 from mhk2patch.model import trophy_layout, trophy_step
 from mhk2patch.texts import TEXTS, text_overrides
 
@@ -34,6 +35,20 @@ class Texts(unittest.TestCase):
                     self.assertEqual(len(re.findall("<%s[ >]" % tag, text)), text.count("</%s>" % tag),
                                      (lang, i, tag, text))
                 self.assertEqual(text.count("<marker>") % 2, 0, (lang, i, text))
+
+
+    def test_result_class_line_fits(self):
+        # res_class: the formats take one or two %s, and the longest line (an own slot's name of
+        # 15 characters or the longest preset name, two lines of "Gegner") fits its buffer of 80h
+        for lang, t in TEXTS.items():
+            texts = dict(text_overrides(lang, "1.13", lines_only=True))
+            cls, tune, custom, custom2 = (texts[i] for i in (TXT_RES_CLASS, TXT_RES_TUNE, TXT_RES_CUSTOM, TXT_RES_CUSTOM2))
+            self.assertEqual([s.count("%s") for s in (cls, tune, custom, custom2)], [1, 2, 1, 1], lang)
+            self.assertIn("<br>", custom2)
+            names = list(t["presets"]) + ["W" * 15, t["pick_changed"]]
+            longest = max(len((cls % (custom2 % (tune % (t["tuning"], n)))).encode("cp1252")) for n in names)
+            self.assertLess(longest, RES_CLASS_FRAME // 2, lang)
+        self.assertLess(RES_CLASS_RIGHT, 800)          # the label's x (the right edge - 800) is negative
 
 
 class Menu(unittest.TestCase):

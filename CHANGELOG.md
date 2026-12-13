@@ -63,6 +63,11 @@ versions stay.
   switched off. *Startplatz* and *Verbesserte Gegner* still count as the game's race, so those
   results go into the usual lists, as do all records you already have.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+- **Championship:** the result pages name the tuning preset next to the class, such as *Tuning:
+  Rakete*, the name of your own preset, or *Tuning: Geändert* when your values equal no preset.
+  Before, they showed only *Tuning*. A championship with your own *Gegner* settings shows
+  *eigene Gegner* there too, such as *250 cc, eigene Gegner*.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Achievements:** when the line of a new achievement shows in a race, your character shouts,
   with the voice it has in the race. Several achievements at once give one shout, and each later
   line its own. The game's win cheers have no sound in the game data, so the shout takes their

@@ -60,6 +60,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     highscores.emit_rows(a)
     highscores.emit_versions(a, version)
     highscores.emit_browser(a)
+    highscores.emit_result_class(a)
     highscores.emit_music(a)
     highscores.emit_champ_tables(a)
     opponents.emit_tempo(a)

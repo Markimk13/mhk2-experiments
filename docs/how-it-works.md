@@ -192,6 +192,15 @@ and 7700 bytes of data in a new section, `.mod200`.
   other than 100. A custom championship adds 2 to its championship index before the game folds
   it into the class's block, so it uses free entries of the championship tables. The highscore
   browser shows these lists as classes 22 to 27.
+- **The class line of the result pages** (1.14). The championship result pages 10h, 11h and 12h
+  show text 393 with the class's name (332 + class), formatted by STR_FORMAT at 0x4240D7 and
+  0x4248B8 and placed by AddLabel(text, x, y) 0x413B10 at x 580 / 620, y 180. `res_class` builds
+  the name instead: in the tuning class *Tuning: <preset>* (the preset the values equal, as the
+  tuning page's *Vorlage* row, or *Geändert*), with own settings (`ch_custom`) *, eigene Gegner*,
+  in the tuning class as a second line. The text starts with `<halign right>` and the label's x is
+  678 − 800, so it ends at the line under it. With two lines, `res_class_label` (at the two
+  AddLabel calls) puts the label 22 units higher, so the second line stays in the row of the
+  track's name. Texts 876 to 879.
 
 ## Challenges
 

@@ -294,6 +294,22 @@ RES_HL = "120 255 120 255"          # the colour of a human player's row
 RES_NAME_PAD = "  "                 # from 10 karts on before each name: the place column has room for one digit
 TXT_RES_PAGE = 787                  # (785, 786: the buttons "Seite zurück" / "Seite vor" up to 1.14-pre)
 TXT_KART_PLACE = 788                # the trophy page from the eighth place: "... %d. Platz!"
+# The class line of the result pages 10h..12h (the game: text 393 with the class's name at x 580
+# on page 10h, 620 on 11h / 12h, y 180): the tuning class with its preset ("Tuning: Rakete", an
+# own slot's name, "Geändert"), a championship with own "Gegner" settings (ch_custom) with
+# ", eigene Gegner"; right-aligned to the end of the line under it (`res_class`).
+RES_CLASS_SITES = (0x004240D7, 0x004248B8)    # call STR_FORMAT (text 393 with the class's name)
+RES_CLASS_X_SITES = (0x00424125, 0x00424906)  # push x of the class line's AddLabel: 244h, 26Ch
+RES_CLASS_X_ORIG = (0x244, 0x26C)
+RES_CLASS_RIGHT = 678               # the right end of the line under it (the game's 620 + "Tuning" ends there)
+RES_CLASS_LABEL_SITES = (0x00424139, 0x0042491A)  # call ADD_LABEL_XY of the class line (y 180)
+RES_CLASS_LINE = 22                 # two lines (res_class_label): the label one line higher, so
+                                    # its second line stays in the row of the track's name
+# "<halign right>%s", "%s: %s", "%s, eigene Gegner", the same in two lines for the tuning class
+# ("Tuning: <preset><br>eigene Gegner": an own slot's name has up to 15 characters, and in one
+# line 15 wide letters ran into "Meisterschaft 2")
+TXT_RES_CLASS, TXT_RES_TUNE, TXT_RES_CUSTOM, TXT_RES_CUSTOM2 = 876, 877, 878, 879
+RES_CLASS_FRAME = 0x100             # two text buffers of 80h
 CRT_FSEEK, CRT_FREAD = 0x005623D7, 0x005627C6     # the C runtime's locked fseek / fread (cdecl)
 PHYS_OBJECTS = 100                  # RwPhysics::Init's vehicle count (0x468EA0, 50 in the game): karts + props
 assert KARTS_MAX + 43 <= PHYS_OBJECTS < 0x80     # the game's 7 karts left 43 for props; push imm8

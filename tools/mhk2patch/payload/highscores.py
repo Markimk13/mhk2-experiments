@@ -526,6 +526,106 @@ def emit_browser(a):
     a.raw("C3", "ret")
 
 
+def emit_result_class(a):
+    """The class line of the championship result pages: the tuning class's preset, own "Gegner"
+    settings (res_class, res_class_label)."""
+    # In place of the call STR_FORMAT(out, text 393, class name) of the result pages 10h..12h
+    # (RES_CLASS_SITES; cdecl, the caller removes the three arguments): the class's name, in the
+    # tuning class "Tuning: <preset>" (the preset the values match, as the tuning page's "Vorlage"
+    # row: tune_match, tune_preset_name; "Geändert" when none does), with own "Gegner" settings
+    # (ch_custom; the pages exist only in championships, which have computer karts)
+    # "<name>, eigene Gegner" (the tuning class: "Tuning: <preset><br>eigene Gegner", and
+    # res_class_label puts the label one line higher); then "<halign right>": the label's x is
+    # the right edge - 800 (RES_CLASS_RIGHT).
+    # Stack after the pushad and the frame: two buffers of 80h at +0 and +80h, the return address
+    # at +120h, out at +124h, the format at +128h, the name at +12Ch. Returns eax as STR_FORMAT.
+    F = RES_CLASS_FRAME
+    assert F == 0x100
+    a.label("res_class")
+    a.raw("60", "pushad")
+    a.raw("81 EC " + _le(F), "sub         esp,%s" % _imm(F))
+    a.call("tune_base")
+    t_mov(a, "ebx", GP_POINTER)
+    a.raw("8B B4 24 2C 01 00 00", "mov         esi,dword ptr [esp+0000012Ch]")     # the class's name
+    a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
+    a.jcc_short("jne", "res_class_opp")
+    a.call("tune_match")
+    a.raw("8D 94 24 80 00 00 00", "lea         edx,[esp+00000080h]")
+    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
+    a.jcc_short("jne", "res_class_named")
+    a.raw("68 " + _le(TXT_PICK_CHANGED), "push        %s" % _imm(TXT_PICK_CHANGED))
+    a.raw("52", "push        edx")
+    a.call("tune_printf")
+    a.raw("83 C4 08", "add         esp,8")
+    a.jmp_short("res_class_tune")
+    a.label("res_class_named")
+    a.call("tune_preset_name")
+    a.label("res_class_tune")
+    a.raw("8D 84 24 80 00 00 00", "lea         eax,[esp+00000080h]")             # "Tuning: <preset>" at +0
+    a.raw("50", "push        eax")
+    a.raw("56", "push        esi")
+    a.raw("68 " + _le(TXT_RES_TUNE), "push        %s" % _imm(TXT_RES_TUNE))
+    a.raw("8D 44 24 0C", "lea         eax,[esp+0Ch]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 10", "add         esp,10h")
+    a.raw("8B F4", "mov         esi,esp")
+    a.label("res_class_opp")
+    a.raw("8B C3", "mov         eax,ebx")
+    a.call("ch_custom")
+    a.jcc_short("je", "res_class_align")
+    a.raw("56", "push        esi")                                               # "<name>, eigene Gegner" at +80h
+    a.raw("B8 " + _le(TXT_RES_CUSTOM), "mov         eax,%s" % _imm(TXT_RES_CUSTOM))
+    a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
+    a.jcc_short("jne", "res_class_custom")
+    a.raw("B8 " + _le(TXT_RES_CUSTOM2), "mov         eax,%s" % _imm(TXT_RES_CUSTOM2))   # the tuning class: two lines
+    a.label("res_class_custom")
+    a.raw("50", "push        eax")
+    a.raw("8D 84 24 88 00 00 00", "lea         eax,[esp+00000088h]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("8D B4 24 80 00 00 00", "lea         esi,[esp+00000080h]")
+    a.label("res_class_align")
+    a.raw("8B FC", "mov         edi,esp")                                        # into the buffer esi is not
+    a.raw("3B F7", "cmp         esi,edi")
+    a.jcc_short("jne", "res_class_align_put")
+    a.raw("8D BC 24 80 00 00 00", "lea         edi,[esp+00000080h]")
+    a.label("res_class_align_put")
+    a.raw("56", "push        esi")
+    a.raw("68 " + _le(TXT_RES_CLASS), "push        %s" % _imm(TXT_RES_CLASS))
+    a.raw("57", "push        edi")
+    a.call("tune_printf")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("57", "push        edi")
+    a.raw("FF B4 24 2C 01 00 00", "push        dword ptr [esp+0000012Ch]")      # the format
+    a.raw("FF B4 24 2C 01 00 00", "push        dword ptr [esp+0000012Ch]")      # out
+    a.call(STR_FORMAT)
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("89 84 24 1C 01 00 00", "mov         dword ptr [esp+0000011Ch],eax")  # eax of the pushad
+    a.raw("81 C4 " + _le(F), "add         esp,%s" % _imm(F))
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # In place of the class line's AddLabel (ADD_LABEL_XY, thiscall: text, x, y at [esp+4]..):
+    # with two lines (the tuning class and own "Gegner" settings, as res_class) RES_CLASS_LINE
+    # higher, so the second line stays in the row of the track's name.
+    a.label("res_class_label")
+    a.raw("50", "push        eax")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    t_mov(a, "eax", GP_POINTER)
+    a.raw("83 78 10 05", "cmp         dword ptr [eax+10h],5")
+    a.jcc_short("jne", "res_class_label_done")
+    a.call("ch_custom")
+    a.jcc_short("je", "res_class_label_done")
+    a.raw("83 6C 24 14 %02X" % RES_CLASS_LINE, "sub         dword ptr [esp+14h],%s" % _imm(RES_CLASS_LINE))   # y
+    a.label("res_class_label_done")
+    a.raw("5D", "pop         ebp")
+    a.raw("58", "pop         eax")
+    a.jmp(ADD_LABEL_XY)
+
+
 def emit_music(a):
     """The highscore music: the result pages start it, "Rennen wiederholen" stops it
     (hs_music_on, hs_retry)."""

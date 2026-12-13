@@ -198,6 +198,9 @@ browser, after the six classes. Your own settings are:
 *Starting position* and *Improved opponents* count as the game's race. Those results go into the
 usual lists, as do all records from earlier versions.
 
+The result pages of such a championship say so next to the class, such as *250 cc, custom
+opponents* (*250 cc, eigene Gegner*).
+
 ## Good to know
 
 - **Stuck karts.** In 200 cc, 250 cc and the tuning class, a computer kart that makes no progress
