@@ -1,4 +1,5 @@
 """The data behind the code: tables, numbers and strings the routines read (by their labels)."""
+import math
 import struct
 
 from ..consts import *
@@ -254,10 +255,10 @@ def emit_menu_data(a, version, hsv_all):
            "top speed: mass and rpm per unit/s in top gear of the seven characters")
     a.label("tune_rows")
     rows = (TUNE_ROWS + (NEW_ROW, KARTS_ROW, STARTPOS_ROW, PERCHAR_ROW) + (TUNE_ROWS[ROW_OPP - 1],) * CHARS
-            + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS + (SIZE_ROW,) * (CHARS + 1))
-    assert len(rows) == ROW_LAST
+            + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS + (SIZE_ROW,) * (CHARS + 1) + (RESPAWN_ROW, SPECIAL_ROW))
+    assert len(rows) == ROW_ITEM_LAST
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),
-           "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Figuren)")
+           "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Figuren, 43..44 of Items)")
     a.label("chars_presets")
     a.data(b"".join(struct.pack("<%dh" % CHARS_PRESET_ROWS, *char_preset_values(k)) for k in range(1, FIGL_N)),
            "Figuren: the 29 values of each built-in preset (chars_choose), rows 14..42: "
@@ -312,8 +313,14 @@ def emit_menu_data(a, version, hsv_all):
     a.label("tune_limit_tab")
     a.data(b"".join(struct.pack("<%db" % len(LIMIT_CHANNELS), *pts) for steps in tab for pts in steps),
            "Am Limit: points of %s per grid step of every row" % ", ".join(LIMIT_CHANNELS))
+    for label, value in (("spec_k", SPECIAL_K), ("glow_k", GLOW_GROW), ("glow_w", 2 * math.pi * GLOW_HZ),
+                         ("glow_pulse", GLOW_PULSE), ("glow_alpha", GLOW_ALPHA)):
+        a.label(label)
+        a.data(struct.pack("<f", value), "Items (#43): %s %g" % (label, value))
+    a.label("glow_uv")
+    a.data(struct.pack("<4f", *GLOW_UV), "Items (#43): the glow's UV rectangle (the white middle of the minimap line)")
     a.label("tune_info_texts")
-    a.data(struct.pack("<%dH" % len(TXT_INFO), *TXT_INFO), "text ids of the explanations of rows 1..27")
+    a.data(struct.pack("<%dH" % len(TXT_INFO), *TXT_INFO), "text ids of the explanations of rows 1..%d" % len(TXT_INFO))
     a.label("tune_apply_table")
     a.data(b"".join(struct.pack("<BH", n, off) for n, off in TUNE_APPLY) + b"\0",
            "tuning: value number and the car field it scales")

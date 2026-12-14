@@ -207,6 +207,24 @@ def emit_own_presets(a):
     a.jcc_short("jb", "chars_preset_ok")
     a.raw("83 A0 %s 00" % _le(CHARS_PRESET_VALUE), "and         dword ptr [eax+%08Xh],0" % CHARS_PRESET_VALUE)
     a.label("chars_preset_ok")
+    # Up to 1.14-pre there was no page "Items" (#43): the game's values, the room of #43 point 3 zero
+    a.raw("81 B8 %s %s" % (_le(ITEMS_MARK), _le(ITEMS_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (ITEMS_MARK, _imm(ITEMS_MAGIC)))
+    a.jcc_short("je", "items_rows_done")
+    a.raw("57", "push        edi")
+    a.raw("8D B8 " + _le(ITEMS_BASE), "lea         edi,[eax+%08Xh]" % ITEMS_BASE)
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("B9 " + _le((ITEMS_END - ITEMS_BASE) // 4), "mov         ecx,%s" % _imm((ITEMS_END - ITEMS_BASE) // 4))
+    a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
+    a.raw("5F", "pop         edi")
+    t_mov(a, "eax", GP_POINTER)
+    a.raw("C7 80 %s %s" % (_le(ITEM_RESPAWN_VALUE), _le(RESPAWN_ROW[3])),
+          "mov         dword ptr [eax+%08Xh],%s" % (ITEM_RESPAWN_VALUE, _imm(RESPAWN_ROW[3])))
+    a.raw("C7 80 %s %s" % (_le(ITEM_SPECIAL_VALUE), _le(SPECIAL_ROW[3])),
+          "mov         dword ptr [eax+%08Xh],%s" % (ITEM_SPECIAL_VALUE, _imm(SPECIAL_ROW[3])))
+    a.raw("C7 80 %s %s" % (_le(ITEMS_MARK), _le(ITEMS_MAGIC)),
+          "mov         dword ptr [eax+%08Xh],%s" % (ITEMS_MARK, _imm(ITEMS_MAGIC)))
+    a.label("items_rows_done")
     # Up to 1.9 "Tempo" was a value of the tuning class: it becomes "Standard" once
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
@@ -413,6 +431,8 @@ def emit_value_texts(a):
     a.label("tune_text_value")
     a.call("tune_row_ptr")
     a.raw("8B 0A", "mov         ecx,dword ptr [edx]")
+    a.raw("83 FF %02X" % ROW_ITEM_RESPAWN, "cmp         edi,%s" % _imm(ROW_ITEM_RESPAWN))
+    a.jcc_near("jae", "tune_text_item")
     a.raw("83 FF %02X" % ROW_CHAR_TEMPO, "cmp         edi,%s" % _imm(ROW_CHAR_TEMPO))
     a.jcc_near("jae", "tune_text_char")
     a.raw("83 FF 01", "cmp         edi,1")
@@ -509,14 +529,41 @@ def emit_value_texts(a):
     a.call("tune_printf")
     a.raw("83 C4 30", "add         esp,30h")
     a.jmp("tune_text_done")
+    # rows 43.. ("Items", #43): "Neue Box: 2,5 s" (the time as a string, items_secs), "Spezial-Items: 30 %"
+    a.label("tune_text_item")
+    a.raw("83 FF %02X" % ROW_ITEM_RESPAWN, "cmp         edi,%s" % _imm(ROW_ITEM_RESPAWN))
+    a.jcc_short("jne", "tune_text_item_pct")
+    a.raw("83 EC 20", "sub         esp,20h")
+    a.raw("8B C1", "mov         eax,ecx")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("items_secs")
+    a.raw("8B C4", "mov         eax,esp")
+    a.raw("50", "push        eax")
+    a.raw("68 " + _le(TXT_ITEM_RESPAWN_ROW), "push        %s" % _imm(TXT_ITEM_RESPAWN_ROW))
+    a.raw("56", "push        esi")
+    a.call("tune_printf")
+    a.raw("83 C4 2C", "add         esp,2Ch")
+    a.jmp("tune_text_done")
+    a.label("tune_text_item_pct")
+    a.raw("51", "push        ecx")
+    a.raw("68 " + _le(TXT_ITEM_SPECIAL_ROW), "push        %s" % _imm(TXT_ITEM_SPECIAL_ROW))
+    a.raw("56", "push        esi")
+    a.call("tune_printf")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.jmp("tune_text_done")
 
-    # Where is the dword of value row edi (1..27)? ebx = GameParameters. Returns edx; keeps the
-    # others. Rows 1..12 behind TUNE_VALUES, rows 13.. ("Pro Figur", "Figuren") behind CHARS_MARK.
+    # Where is the dword of value row edi (1..44)? ebx = GameParameters. Returns edx; keeps the
+    # others. Rows 1..12 behind TUNE_VALUES, rows 13..42 ("Pro Figur", "Figuren") behind CHARS_MARK,
+    # rows 43.. ("Items") behind ITEMS_MARK.
     a.label("tune_row_ptr")
     a.raw("8D 94 BB " + _le(TUNE_VALUES - 4), "lea         edx,[ebx+edi*4+%08Xh]" % (TUNE_VALUES - 4))
     a.raw("83 FF %02X" % ROW_PERCHAR, "cmp         edi,%s" % _imm(ROW_PERCHAR))
     a.jcc_short("jb", "tune_row_ptr_done")
     d = PERCHAR_VALUE - 4 * ROW_PERCHAR
+    a.raw("8D 94 BB " + _le(d), "lea         edx,[ebx+edi*4+%08Xh]" % d)
+    a.raw("83 FF %02X" % ROW_ITEM_RESPAWN, "cmp         edi,%s" % _imm(ROW_ITEM_RESPAWN))
+    a.jcc_short("jb", "tune_row_ptr_done")
+    d = ITEM_RESPAWN_VALUE - 4 * ROW_ITEM_RESPAWN       # "Items" (#43): rows 43.. in their own entry
     a.raw("8D 94 BB " + _le(d), "lea         edx,[ebx+edi*4+%08Xh]" % d)
     a.label("tune_row_ptr_done")
     a.raw("C3", "ret")

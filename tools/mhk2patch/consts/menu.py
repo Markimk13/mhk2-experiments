@@ -59,10 +59,18 @@ TXT_FIGL_HEAD0 = TXT_OPP_VALUES_PRESET + len(CHAR_PRESETS)
 TXT_CHARS_TITLE_PRESET = TXT_FIGL_HEAD0 + len(FIGL_COLUMNS)
 TXT_CHARS_BUTTON_PRESET = TXT_CHARS_TITLE_PRESET + 1
 assert TXT_CHARS_BUTTON_PRESET < 950
+# The page "Items" (#43): the championship page's button and its line, the title, the two rows (the
+# time as "%d s" or "%d,%d s" first, items_secs), their explanations. 930.. stay free for #43 point 3.
+TXT_ITEMS_BUTTON, TXT_ITEMS_LINE, TXT_ITEMS_TITLE = 920, 921, 922
+TXT_ITEMS_SECS = 923            # 923 whole seconds, 924 with a tenth
+TXT_ITEM_RESPAWN_ROW, TXT_ITEM_SPECIAL_ROW = 925, 926
+TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO = 927, 928
+assert TXT_CHARS_BUTTON_PRESET < TXT_ITEMS_BUTTON
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
-    + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,)
-assert len(TXT_INFO) == ROW_LAST     # explanation of rows 1..42
+    + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,) \
+    + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO)
+assert len(TXT_INFO) == ROW_ITEM_LAST     # explanation of rows 1..44
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
 TXT_TUNING_UNLOCKED = 589  # "tuning class unlocked" (584 + 4 would be 588, taken by 250 cc)
 MAIN_Y_VERSION = 552       # the version line under the main menu's buttons (the last one, "Beenden", is at 470) and the update button
@@ -256,7 +264,13 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_size", _KM_BYTES),       # per kart: its size in percent (SIZE_ROW; 0 = never set: 100)
             ("km_szon", 4),               # 1: the sizes count in this race (kart_size_on, at kart 0)
             # "Gleich schnell": the tempo of each character for this race's class / tuning values (chars_equal)
-            ("km_eqt", 4 * CHARS))
+            ("km_eqt", 4 * CHARS),
+            # the page "Items" in this race (#43; items_on at the race start, payload/items.py)
+            ("km_respawn", 4),            # the item boxes' respawn time in s (float; 0 before the first race: the game's)
+            ("km_special", 4),            # the chance of a special item in % (0 outside championships)
+            ("km_spec", _KM_BYTES),       # per kart: the held item is special (1; the draw sets it, ActivatePowerUp takes it)
+            ("km_spact", _KM_BYTES),      # per kart: the item used last was special (its time, the elements it made)
+            ("km_gs3", GS_ITEMS_END))     # spec_gs: GameSettings' [PowerUpInfo] x SPECIAL_K (offsets as in GameSettings)
 assert CHARS <= 8                   # km_clist
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
 _KM = [name for name, _ in KART_MEM]

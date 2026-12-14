@@ -445,7 +445,7 @@ class KartSize(unittest.TestCase):
         self.assertEqual(len(TXT_CHARS_HEADS), len(CHARS_COLS))
         self.assertEqual(CHARS_ITEM_ROWS[3 * CHARS:], tuple(range(ROW_CHAR_SIZE, ROW_SIZE_DU + 1)))
         self.assertEqual(CHARS_ITEM_ROWS[CHARS_ITEM_DU], ROW_SIZE_DU)    # "Du" the last item, below Hank's "Größe"
-        self.assertEqual(TXT_INFO[ROW_CHAR_SIZE - 1:], (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,))
+        self.assertEqual(TXT_INFO[ROW_CHAR_SIZE - 1:ROW_LAST], (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,))
 
     def test_kart_size(self):
         chars = [0, 4, 2, 6, 1, 5, 3, 4, 2]

@@ -216,6 +216,15 @@ def site_patches(labels):
     jump(HOLE_VEL_HOOK, HOLE_VEL_ORIG, "hole_vel", "Wurfloch: plus the thrower's velocity")
     jump(ITEM_BALL_HOOK, ITEM_BALL_ORIG, "item_ball", "items above 150 cc: the Glibberkugel's speed (#42)")
     jump(BOX_TAKE, "8B 48 24 89 4F 6C C6 47 68 00", "box_take", "Geschenkesammler: player 1 took an item box")
+    # the page "Items" (#43, payload/items.py)
+    call(ITEM_DRAW_STORE, ITEM_DRAW_STORE_ORIG, "item_got", "item draw: the item, then whether it is special (Items)")
+    jump(ITEM_ACTIVATE, ITEM_ACTIVATE_ORIG, "item_act", "ActivatePowerUp: the held item's special flag is in use now (Items)")
+    for va, orig, kind, size in ITEM_ALLOCS:
+        new = orig[:-2] + "%02X" % (size + ITEM_GROW) if orig.startswith("6A") else "68 " + _le(size + ITEM_GROW)
+        data(va, orig, new, "item element (kind %d): %Xh bytes, + factor, owner and birth time (Items)" % (kind, size + ITEM_GROW))
+    for va, label, what in SPEC_GS_CALLS:
+        retarget(va, GS_GET, label, what + " x %g when special (Items)" % SPECIAL_K)
+    retarget(HUD_ICON_CALL, SPRITE_DRAW, "glow_icon", "HUD item icon: a gold glow behind a special item (Items)")
     jump(TROPHY_END_HOOK, "C7 86 48 01 00 00 9C FF FF FF", "trophy_end", "trophy page: the achievements a championship gave")
     jump(CH_FINISH_HOOK, "83 BE 64 02 00 00 03 0F 8C 71 02 00 00", "ch_finish",
          "challenge: finished after the challenge's stretch instead of 3 laps")
@@ -279,7 +288,11 @@ def kart_size_sites(L, P, rel):
                                  (KCAM_LENGTH_SITE, VEC_LENGTH, "cam_length", "the longest distance")):
         P.append((va, rel(0xE8, va, old), rel(0xE8, va, L[label]),
                   "driver camera: %s times the size of the followed kart (%s)" % (what, label)))
+    spec = {va: kind for kind, va in SPEC_LEN_SITES.items()}
     for va, label, what in KITEM_LEN_SITES:
+        if va in spec:                      # "Items" (#43): spec_len calls item_len_*, then the special reach
+            label = "spec_len%d" % spec[va]
+            what += ", x %g when special" % SPECIAL_K
         P.append((va, rel(0xE8, va, VEC_LENGTH), rel(0xE8, va, L[label]),
                   "%s, times the size of the kart (%s)" % (what, label)))
     for va, what in KITEM_ADD_SITES:

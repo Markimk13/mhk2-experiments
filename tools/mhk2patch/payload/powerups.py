@@ -212,6 +212,7 @@ def emit_fired(a):
     a.raw("8B F8", "mov         edi,eax")
     a.raw("85 FF", "test        edi,edi")
     a.jcc_near("je", "pu_create_done")
+    a.call("spec_mark")                                       # a special item ("Items", #43)
     a.raw("8B CF", "mov         ecx,edi")
     a.call("pu_find")                                         # an old entry of this address
     a.raw("85 C0", "test        eax,eax")
@@ -629,7 +630,7 @@ def emit_rocket_and_boxes(a):
     # A kart took an item box (BOX_TAKE, edi = the box, ebp = the kart's index): if it is player 1,
     # the box's group goes into BOX_MASK.
     a.label("box_take")
-    a.raw("8B 48 24", "mov         ecx,dword ptr [eax+24h]")   # the game's code: the box's respawn time
+    a.call("box_respawn")                                 # the box's respawn time ("Items", #43)
     a.raw("89 4F 6C", "mov         dword ptr [edi+6Ch],ecx")
     a.raw("C6 47 68 00", "mov         byte ptr [edi+68h],0")
     a.raw("60", "pushad")

@@ -92,7 +92,7 @@ def emit_rows_refresh(a):
     a.label("tune_refresh_done")
     a.raw("B8 " + _le(TUNE_LIMIT_ITEM["tuning"]), "mov         eax,%s" % _imm(TUNE_LIMIT_ITEM["tuning"]))   # the "Am Limit" label
     a.raw("8B 8E 40 01 00 00", "mov         ecx,dword ptr [esi+00000140h]")
-    for name, page in (("kart", PAGE_KART), ("opp", PAGE_OPP), ("chars", PAGE_CHARS)):
+    for name, page in (("kart", PAGE_KART), ("opp", PAGE_OPP), ("chars", PAGE_CHARS), ("items", PAGE_ITEMS)):
         a.raw("83 F9 %02X" % page, "cmp         ecx,%s" % _imm(page))
         a.jcc_short("jne", "tune_refresh_not_" + name)
         a.raw("B8 " + _le(TUNE_LIMIT_ITEM[name]), "mov         eax,%s" % _imm(TUNE_LIMIT_ITEM[name]))
@@ -134,7 +134,7 @@ def emit_rows_refresh(a):
     a.label("tune_info")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     a.raw("3B 83 " + _le(INFO_SHOWN), "cmp         eax,dword ptr [ebx+%08Xh]" % INFO_SHOWN)
-    a.jcc_short("je", "tune_info_done")
+    a.jcc_near("je", "tune_info_done")
     a.raw("89 83 " + _le(INFO_SHOWN), "mov         dword ptr [ebx+%08Xh],eax" % INFO_SHOWN)
     a.call("tune_names")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
@@ -148,7 +148,7 @@ def emit_rows_refresh(a):
     a.raw("83 EC 1C", "sub         esp,1Ch")
     get_text(a, "51", "push        ecx")
     a.raw("8B D0", "mov         edx,eax")
-    for name, page in (("kart", PAGE_KART), ("chars", PAGE_CHARS)):
+    for name, page in (("kart", PAGE_KART), ("chars", PAGE_CHARS), ("items", PAGE_ITEMS)):
         a.raw("B8 " + _le(TUNE_LIMIT_ITEM[name] + 1), "mov         eax,%s" % _imm(TUNE_LIMIT_ITEM[name] + 1))
         a.raw("83 BE 40 01 00 00 %02X" % page, "cmp         dword ptr [esi+00000140h],%s" % _imm(page))
         a.jcc_short("je", "tune_info_item")
@@ -167,7 +167,7 @@ def emit_rows_refresh(a):
     a.raw("53", "push        ebx")
     a.raw("57", "push        edi")
     a.raw("8B 8E 40 01 00 00", "mov         ecx,dword ptr [esi+00000140h]")
-    for name, page in (("kart", PAGE_KART), ("opp", PAGE_OPP)):
+    for name, page in (("kart", PAGE_KART), ("opp", PAGE_OPP), ("items", PAGE_ITEMS)):
         a.raw("BB " + _le(TUNE_LIMIT_ITEM[name] + 2), "mov         ebx,%s" % _imm(TUNE_LIMIT_ITEM[name] + 2))
         a.raw("83 F9 %02X" % page, "cmp         ecx,%s" % _imm(page))
         a.jcc_short("je", "tune_names_go")
@@ -768,6 +768,8 @@ def emit_pages_input(a):
     a.jcc_short("je", "page_update_go")
     a.raw("83 F8 %02X" % PAGE_CHARS, "cmp         eax,%s" % _imm(PAGE_CHARS))
     a.jcc_short("je", "page_update_go")
+    a.raw("83 F8 %02X" % PAGE_ITEMS, "cmp         eax,%s" % _imm(PAGE_ITEMS))
+    a.jcc_short("je", "page_update_go")
     a.raw("83 F8 %02X" % PAGE_OPP, "cmp         eax,%s" % _imm(PAGE_OPP))
     a.jcc_near("jne", PAGE_UPDATE_MAIN)
     a.label("page_update_go")
@@ -797,7 +799,7 @@ def emit_pages_input(a):
     select_item(a, FIGL_ITEM_EDIT)
     a.jmp("tune_out")
     a.label("tune_sub_back_opp")
-    open_page(a, PAGE_CHAMP)                         # "Gegner": the championship page, the cursor on
+    open_page(a, PAGE_CHAMP)                         # "Gegner", "Items": the championship page, the cursor on
     select_item(a, CHAMP_ITEM_START)                 # "Starte Meisterschaft" (user, 2026-12-12)
     a.jmp("tune_out")
     a.label("tune_no_back")

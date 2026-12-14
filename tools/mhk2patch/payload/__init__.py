@@ -32,12 +32,13 @@ the two passes of build_payload resolve labels that are defined further down (a.
     karts                more than 7 karts in a race (the row "Karts" of "Gegner"), the championship of all karts
     gegner_ach           the achievements of the settings of "Gegner" (1.14)
     kart_size            the size of a kart ("Größe" of "Figuren"): its model, physics and camera
+    items                the page "Items" in the race: respawn time, special items, the gold tile behind the HUD icon
     update_check         the update check and its button
     data                 the tables, numbers and strings behind the code
 """
 from . import (
     challenge_list, challenge_list_page, challenge_pages, challenges, chars_list, classes, common, data,
-    debug_hud, gegner_ach, highscores, hud, kart_size, limit, menu, menu_input, opponents, options, phantoms, physics,
+    debug_hud, gegner_ach, highscores, hud, items, kart_size, limit, menu, menu_input, opponents, options, phantoms, physics,
     powerups, presets, question_page, stats, stats_finish, stats_pages, tuning_input, tuning_pages,
     update_check)
 from ..asm import Asm, emit_table
@@ -156,6 +157,10 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     emit_long_grid(a)
     kart_size.emit_kart_size(a)
     kart_size.emit_kart_camera(a)
+    items.emit_items_texts(a)
+    items.emit_items_race(a)
+    items.emit_items_special(a)
+    items.emit_items_glow(a)
     emit_more_karts(a, crash_log)                   # in front of the data, behind all other code
     data.emit_kart_data(a, factors, pulls)
     data.emit_stats_data(a)

@@ -342,6 +342,59 @@ ITEM_BALL_HOOK, ITEM_BALL_ORIG, ITEM_BALL_BACK = 0x00402476, "8B 4C 24 38 50 FF 
 PU_CREATE_CALLS = ((0x00402301, PU_MISSILE), (0x0040235E, PU_BALL), (0x004024A2, PU_FAKE),
                    (0x004025E8, PU_XFIELD), (0x00402880, PU_HOLE))      # fn 0x4022C0: new element (esi = the car)
 OBJ_CREATE = 0x0040E7D0
+# The page "Items" in the race (issue #43, payload/items.py; .claude/notes/mhk2-items.md). Respawn:
+# box_take stores km_respawn in place of GameSettings +24h. Special items: the draw (ITEM_DRAW_STORE,
+# the store of the drawn item into car+270h; ecx = the car) draws rand(100) < km_special into a byte
+# per kart (km_spec, by car+304h); ActivatePowerUp (ITEM_ACTIVATE, ecx = the car) moves it to
+# km_spact and clears it. Every element of the five placed or flying items is ITEM_GROW bytes longer
+# (the allocators' sizes, ITEM_ALLOCS): at its old size a factor (float, SPECIAL_K or 1.0; pu_create
+# writes it from km_spact of the car that fired), behind it that car (ITEM_OWNER), then a birth
+# time for #43 point 4 (not written yet). The readers: the hit reach (item_len_* plus SPEC_LEN: the
+# item's part of the reach x SPECIAL_K, but not for the car that fired it: the game keeps an item
+# away from its own kart only by the distance it drops or fires it at, within the stock reach),
+# and the calls of GameSettings (GS_GET) whose value a special item takes x SPECIAL_K
+# (spec_gs: a copy of the [PowerUpInfo] block x SPECIAL_K, km_gs3): the rocket's life and search,
+# the Wurfloch's look, the time of Blaulicht, Schutzschild and Turbodose and the shield's grow-in.
+GS_GET = 0x0040B7B0
+GS_ITEMS_FIRST, GS_ITEMS_END = 0x24, 0x70          # GameSettings: the block [PowerUpInfo]
+ITEM_DRAW_STORE, ITEM_DRAW_STORE_ORIG = 0x00437CDA, "89 81 70 02 00 00"
+ITEM_ACTIVATE, ITEM_ACTIVATE_ORIG, ITEM_ACTIVATE_BACK = 0x0042D320, "56 57 8B F1 E8 87 FB FF FF", 0x0042D329
+ITEM_ACTIVATE_CALL = 0x0042CEB0                     # the call inside those bytes
+ITEM_GROW = 12                                      # the factor, the owner, the birth time
+ITEM_OWNER = 4                                      # the owner: behind the factor
+ITEM_ALLOCS = ((0x00458216, "68 8C 00 00 00", PU_MISSILE, 0x8C), (0x00457756, "6A 5C", PU_BALL, 0x5C),
+               (0x00455BB6, "6A 6C", PU_HOLE, 0x6C), (0x00456786, "6A 54", PU_FAKE, 0x54),
+               (0x0045C776, "6A 50", PU_XFIELD, 0x50))
+ITEM_FACTOR = {kind: size for _, _, kind, size in ITEM_ALLOCS}   # where an element's factor is
+assert all(size + ITEM_GROW < 0x80 or kind == PU_MISSILE for _, _, kind, size in ITEM_ALLOCS)
+# (call site of GS_GET, the routine, what) with esi = the car or the element
+SPEC_GS_CALLS = ((0x0042D3B3, "spec_gs_car", "Blaulicht: its time (GS+48h)"),
+                 (0x0042D404, "spec_gs_car", "Schutzschild: its time (GS+54h)"),
+                 (0x0042D4BA, "spec_gs_car", "Turbodose: its time (GS+64h)"),
+                 (0x004335FD, "spec_gs_car", "Schutzschild: the grow-in, the time since its start (GS+54h)"),
+                 (0x0045798B, "spec_gs_rocket", "Lenkrakete: its life (GS+30h)"),
+                 (0x00457BF6, "spec_gs_rocket", "Lenkrakete: its search for a target ahead (GS+34h)"),
+                 (0x004556C0, "spec_gs_hole", "Wurfloch: its size while it closes (GS+60h)"),
+                 (0x00455840, "spec_gs_hole", "Wurfloch: its size grows (GS+60h)"),
+                 (0x00455862, "spec_gs_hole", "Wurfloch: its size grows (GS+60h)"),
+                 (0x00455874, "spec_gs_hole", "Wurfloch: its full size (GS+60h)"))
+# The hit reach of the four items with a "Größe" (KITEM_LEN_SITES): the element's register, the
+# hit car's register and the item's part of the reach (the game's constants 1.3, 1.0, 2.0, 1.6)
+SPEC_LEN = {PU_BALL: ("esi", "edi", 1.3), PU_FAKE: ("edi", "esi", 1.0), PU_XFIELD: ("ebx", "esi", 2.0),
+            PU_HOLE: ("esi", "edi", 1.6)}
+SPEC_LEN_SITES = {PU_BALL: 0x00457466, PU_FAKE: 0x00456357, PU_XFIELD: 0x0045C409, PU_HOLE: 0x00455946}
+# The HUD's item icon (Hud::Draw 0x418EF0, esi = the Hud, [Hud+4] = its player): the call of the
+# sprite draw (cdecl: raster, screen rectangle x y w h, UV rectangle, colour R G B A flag) gets a
+# gold tile behind it while the player holds a special item (glow_icon): the white middle of the
+# HUD's own texture trackline.png, tinted gold, a little larger than the icon. (A gold copy of the
+# icon itself came out dark: the colour multiplies the texture, and the icons are mostly dark.)
+HUD_ICON_CALL, SPRITE_DRAW = 0x0041902F, 0x0047BB50
+HUD_PLAYER, HUD_SHOWN = 0x04, 0x38                  # Hud: its player; the item shown per player (+4 each)
+HUD_LINE_TEX, TEX_RASTER = 0xC0, 0x10               # Hud: the texture trackline.png (the minimap's line); a texture's raster
+GLOW_UV = (0.4, 0.0, 0.2, 1.0)                      # its white middle (u, v, width, height): a plain white quad
+GLOW_GROW = 6.0 / 80                                # the icon (80 units) grows 6 units on each side
+GLOW_RGB = (1.0, 0.8, 0.2)
+GLOW_ALPHA, GLOW_PULSE, GLOW_HZ = 0.55, 0.2, 1.5   # alpha 0.35..0.75, 1.5 times a second
 MSG_NAME, MSG_SEND = 0x004012B0, 0x00463BA0
 # the hit messages: (va, end, type, the original instructions, object register, car)
 _PUSH_ESI, _PUSH_EDI = ("56", "push        esi"), ("57", "push        edi")
@@ -556,7 +609,7 @@ assert len(HS_BASES) == len(HS_PRESETS) and HS_PRESETS == list(range(HS_PRESETS[
 assert HS_PRESETS[0] == 5           # browser class c = preset c - 1
 HS_USED = ({c * 64 + t for c in range(3) for t in range(8)} | {0x160 - (c << 6) + t for c in (3, 4, 5) for t in range(8)}
            | {(e - 0x234) // 0xB4 for e in (STATS, REC, DAILY_ENTRY, OWN_BASE, OWN_BASE + 0xB4, TUNE_VALUES, 0x2F10,
-                                             CHARS_BASE)})   # 2F10h: NAME_OFFSET
+                                             CHARS_BASE, ITEMS_BASE)})   # 2F10h: NAME_OFFSET
 assert all(b + t < 192 and b + t not in HS_USED for b in HS_BASES for t in range(8)) and len(set(HS_BASES)) == len(HS_BASES)
 # The phantoms of these presets (1.13, #7): data\Phantom\phantom-6-<slug>-<track>.mhk2, header class 5
 # (mhk2_manager knows classes 0..5 only), bytes 5, 6 = "P" and the preset (for the import). The

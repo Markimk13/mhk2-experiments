@@ -117,6 +117,20 @@ ROW_SIZE_DU = ROW_CHAR_SIZE + CHARS
 SIZE_STD = 100
 SIZE_ROW = (50, 200, 10, SIZE_STD)
 ROW_LAST = ROW_SIZE_DU
+# The page "Items" (issue #43, PAGE_ITEMS, opened by a button of the championship page under
+# "Gegner"): rows 43.. behind the rows of "Figuren", in a highscore entry of their own (ITEMS_BASE).
+# "Neue Box" (43): the time until a taken item box comes back, in tenths of a second, 1 to 5 s in
+# steps of 0.5 s; the game's own is 3.0 s (GameSettings +24h, measured 2026-12-14). "Spezial-Items"
+# (44): the chance in percent that an item a kart draws is a special one, SPECIAL_K times as strong
+# (Größe: Wurfloch, X-Feld, Fakebox, Glibberkugel; Dauer: Schutzschild, Turbodose, Blaulicht;
+# Reichweite: Lenkrakete). Both count only where "Gegner" counts, in championships (items_on).
+ROW_ITEM_RESPAWN = ROW_LAST + 1
+ROW_ITEM_SPECIAL = ROW_ITEM_RESPAWN + 1
+ROW_ITEM_LAST = ROW_ITEM_SPECIAL
+RESPAWN_STD = 30                # the game's 3.0 s
+RESPAWN_ROW = (10, 50, 5, RESPAWN_STD)
+SPECIAL_ROW = (0, 100, 10, 0)
+SPECIAL_K = 3.0
 # The presets of "Figuren" (#41; list page PAGE_FIGL since the rework of 2026-12-13): each sets every
 # value of "Figuren", the 29 rows ROW_CHAR_TEMPO..ROW_LAST in row order (CHARS_PRESET_ROWS): "Tempo"
 # and "Verbessert" of the seven characters, "An", "Größe" and "Du". Entry 0 of the list is "Eigene"
@@ -269,6 +283,7 @@ PAGE_OPTIONS = 0x01             # the settings page ("Einstellungen")
 PAGE_CLASS, PAGE_CHARACTER = 8, 6
 PAGE_OPP = 0x21
 PAGE_CHARS = 0x27               # "Figuren": An, Tempo, Verbessert and Größe of each character (issue #41)
+PAGE_ITEMS = 0x28               # "Items" (issue #43): the rows ROW_ITEM_RESPAWN..ROW_ITEM_LAST, then "Zurück"
 # The list of "Figuren" (PAGE_FIGL, user 2026-12-13: "gleich aufgebaut wie die Tuning pages (eine
 # Liste, eine Details-Seite)"), built like the tuning page: the entries in four columns with orange
 # headings (Eigene; the presets of "Tempo", of "Größe", of the characters; FIGL_COLUMNS), each a
@@ -333,7 +348,7 @@ TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: rig
 # 290 units), touched the names at the columns of "Kart"
 OPP_X_NAMES, OPP_X_VALUES = -445.0, 140.0
 TUNE_Y_BACK = 526
-TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 355, "chars": 428}     # the explanation of the selected row
+TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 355, "chars": 428, "items": 240}     # the explanation of the selected row
 OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Figuren" behind the rows (with "Pro Figur" on,
                                         # in the row below it; else an empty label), then "Zurück"
 # The page "Figuren": the characters' names (right-aligned up to 800 + x), then the columns of
@@ -366,13 +381,19 @@ CHAMP_PICTURE = (148.0, 170.0, 225.0, 170.0)
 CHAMP_X_TRACKS = 140.0          # the track rows' middle, from the middle of the page (the picture's is at -140)
 CHAMP_Y_TRACKS = (177, 215, 253, 291)
 CHAMP_Y_OPP, CHAMP_Y_OPP_VALUES = 356, 388
+# The button "Items" (#43) and its line under the one of "Gegner" (items 11 and 12; only together
+# with "Gegner"). The line ends about 20 units above the game's line at 505.
+CHAMP_ITEM_ITEMS = CHAMP_ITEM_OPP + 2
+CHAMP_Y_ITEMS, CHAMP_Y_ITEMS_VALUES = 420, 452
+CHAMP_ITEMS_ALL = CHAMP_ITEM_ITEMS + 2      # the page's items with both buttons and their lines
 # Menu::Draw pushes the picture's rectangle (height, width, y, x) at CHAMP_RECT_HOOK; esi = menu.
 CHAMP_RECT_HOOK, CHAMP_RECT_BACK = 0x004158E7, 0x004158FB
 CHAMP_RECT_ORIG = "68 00 00 2A 43 68 00 00 61 43 68 00 00 02 43 68 00 00 90 43"
 assert bytes.fromhex(CHAMP_RECT_ORIG) == b"".join(b"\x68" + struct.pack("<f", v) for v in reversed(CHAMP_PICTURE_STOCK))
 SUB_PAGES = ((PAGE_KART, 1, ROW_GRAVITY + 1),   # (1.13: "Kart" has the eight values, "Welt" is gone)
              (PAGE_OPP, ROW_OPP, ROW_PERCHAR + 1),   # page, first row, row behind the last
-             (PAGE_CHARS, ROW_CHAR_TEMPO, ROW_LAST + 1))
+             (PAGE_CHARS, ROW_CHAR_TEMPO, ROW_LAST + 1),
+             (PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_LAST + 1))
 # "Am Limit": a green line on the tuning page and its two detail pages for value sets that
 # are far from the defaults in a way that makes the race harder, and that the game still handles
 # (patch 1.9; from 1.7 to 1.8 there were yellow warnings for three bad combinations instead).
@@ -456,8 +477,10 @@ EDIT_BUTTONS = (
 )
 EDIT_X_CAPTION = -340.0
 TUNE_LIMIT_ITEM = {"tuning": 7, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": OPP_ITEM_CHARS + 2,
-                   "chars": len(CHARS_ITEM_ROWS) + 1}      # the label's item on each page
-TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 351, "chars": 428}
+                   "chars": len(CHARS_ITEM_ROWS) + 1,
+                   "items": ROW_ITEM_LAST + 1 - ROW_ITEM_RESPAWN + 1}      # the label's item on each page
+TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 351, "chars": 428, "items": 351}
+ITEMS_ITEM_TITLE = TUNE_LIMIT_ITEM["items"] + 2 + ROW_ITEM_LAST + 1 - ROW_ITEM_RESPAWN   # behind the explanation and the names
 CHARS_NAMES = CHARS + 1         # the names of "Figuren": the seven characters and "Du"
 CHARS_ITEM_HEADS = TUNE_LIMIT_ITEM["chars"] + 2 + CHARS_NAMES     # behind the explanation and the eight names
 CHARS_ITEM_TITLE = CHARS_ITEM_HEADS + len(CHARS_COLS)              # the title ("Figuren: <the chosen preset>")

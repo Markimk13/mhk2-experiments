@@ -347,7 +347,7 @@ def opp_chars_summary(char_tempo, char_smart, human_chars, class_tempo, opp=None
 
 
 def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None, char_on=None,
-               sizes=None):
+               sizes=None, respawn=RESPAWN_STD, special=0):
     """Do the "Gegner" settings of a championship differ from the stock race (ch_custom, issue #41
     point 3)? Then its result goes into the class's list of own settings (champ_index, custom).
     `karts` the row "Karts" (KARTS_RANDOM: "Zufall"), `tempo` the row "Tempo", `perchar` the row
@@ -356,8 +356,9 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
     100 %). "Startplatz" and "Verbessert" (the row and the column) count as stock. With "Pro Figur"
     on, only a character's "Tempo" other than "Standard", a character switched off or a size other
     than 100 % makes it custom: any choice of "Figuren" with every "Tempo" on "Standard", every
-    character on and every size 100 % races as the stock game."""
-    if karts != KARTS_STOCK or tempo != OPP_STANDARD:
+    character on and every size 100 % races as the stock game. Since #43 the page "Items" counts
+    too: `respawn` (tenths of a second) other than RESPAWN_STD or `special` (%) other than 0."""
+    if karts != KARTS_STOCK or tempo != OPP_STANDARD or respawn != RESPAWN_STD or special:
         return True
     if perchar == PERCHAR_OFF:
         return False
@@ -367,14 +368,14 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
 
 
 def ach_hundred(cls, humans, karts, points, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None,
-                char_on=None, sizes=None):
+                char_on=None, sizes=None, respawn=RESPAWN_STD, special=0):
     """Hundert gegen 49 (1.14, #41 point 6; ach_hundred at the trophy page): a championship of
     250 cc (`cls`) with one player (`humans`) and 49 computer karts (`karts` of the race, km_n)
     that ends with HUNDRED_POINTS for player 1 (`points`, km_pts of kart 0). The other settings
     of "Gegner" must be stock as for the highscores (opp_custom without the karts): "Startplatz"
     and "Verbessert" may be anything."""
     return (cls == ACH_CLASS and humans == 1 and karts == ACH_OPP + 1 and points >= HUNDRED_POINTS
-            and not opp_custom(KARTS_STOCK, tempo, perchar, char_tempo, char_on, sizes))
+            and not opp_custom(KARTS_STOCK, tempo, perchar, char_tempo, char_on, sizes, respawn, special))
 
 
 def ach_rival(place, humans, karts, tempo=OPP_STANDARD, new_value=0, perchar=PERCHAR_OFF, char=0,

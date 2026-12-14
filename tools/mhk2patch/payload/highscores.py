@@ -731,21 +731,34 @@ def emit_champ_tables(a):
     # without CHARS_SIZE_MARK has 100 % everywhere). "Startplatz" and "Verbessert" count as stock.
     # A further setting adds its condition here, as a jump to ch_custom_yes. ch_opp_stock is the
     # same check without the karts (Hundert gegen 49, #41 point 6; it returns "equal" when stock).
+    # Since #43 the settings of "Items" count too (both checks): a respawn time other than 3 s or
+    # special items make a race one of own settings.
     a.label("ch_custom")
     a.raw("51", "push        ecx")
     a.call("kart_setting")
     a.raw("83 F9 %02X" % KARTS_STOCK, "cmp         ecx,%s" % _imm(KARTS_STOCK))
-    a.jcc_short("jne", "ch_custom_yes")
+    a.jcc_near("jne", "ch_custom_yes")
     a.jmp_short("ch_custom_tempo")
     a.label("ch_opp_stock")
     a.raw("51", "push        ecx")
     a.label("ch_custom_tempo")
+    # "Items" (#43): a respawn time or a chance of special items other than the game's (a save
+    # without ITEMS_MARK has the game's)
+    a.raw("81 B8 %s %s" % (_le(ITEMS_MARK), _le(ITEMS_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (ITEMS_MARK, _imm(ITEMS_MAGIC)))
+    a.jcc_short("jne", "ch_custom_items_std")
+    a.raw("83 B8 %s %02X" % (_le(ITEM_RESPAWN_VALUE), RESPAWN_STD),
+          "cmp         dword ptr [eax+%08Xh],%s" % (ITEM_RESPAWN_VALUE, _imm(RESPAWN_STD)))
+    a.jcc_near("jne", "ch_custom_yes")
+    a.raw("83 B8 %s 00" % _le(ITEM_SPECIAL_VALUE), "cmp         dword ptr [eax+%08Xh],0" % ITEM_SPECIAL_VALUE)
+    a.jcc_near("jne", "ch_custom_yes")
+    a.label("ch_custom_items_std")
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
     a.jcc_short("jne", "ch_custom_perchar")
     a.raw("83 B8 %s %02X" % (_le(OPP_VALUE), OPP_STANDARD & 0xFF),
           "cmp         dword ptr [eax+%08Xh],%s" % (OPP_VALUE, _imm(OPP_STANDARD)))
-    a.jcc_short("jne", "ch_custom_yes")
+    a.jcc_near("jne", "ch_custom_yes")
     a.label("ch_custom_perchar")
     a.call("opp_perchar")
     a.jcc_short("jne", "ch_custom_no")
@@ -753,12 +766,12 @@ def emit_champ_tables(a):
     a.label("ch_custom_char")
     a.raw("83 BC 88 %s %02X" % (_le(CHAR_TEMPO_VALUES), OPP_STANDARD & 0xFF),
           "cmp         dword ptr [eax+ecx*4+%08Xh],%s" % (CHAR_TEMPO_VALUES, _imm(OPP_STANDARD)))
-    a.jcc_short("jne", "ch_custom_yes")
+    a.jcc_near("jne", "ch_custom_yes")
     a.raw("81 B8 %s %s" % (_le(CHARS_ON_MARK), _le(CHARS_ON_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (CHARS_ON_MARK, _imm(CHARS_ON_MAGIC)))
     a.jcc_short("jne", "ch_custom_next")
     a.raw("83 BC 88 %s 00" % _le(CHAR_ON_VALUES), "cmp         dword ptr [eax+ecx*4+%08Xh],0" % CHAR_ON_VALUES)
-    a.jcc_short("je", "ch_custom_yes")
+    a.jcc_near("je", "ch_custom_yes")
     a.label("ch_custom_next")
     a.raw("41", "inc         ecx")
     a.raw("83 F9 %02X" % CHARS, "cmp         ecx,%s" % _imm(CHARS))
@@ -771,7 +784,7 @@ def emit_champ_tables(a):
     a.label("ch_custom_size")
     a.raw("83 BC 88 %s %02X" % (_le(CHAR_SIZE_VALUES), SIZE_STD),
           "cmp         dword ptr [eax+ecx*4+%08Xh],%s" % (CHAR_SIZE_VALUES, _imm(SIZE_STD)))
-    a.jcc_short("jne", "ch_custom_yes")
+    a.jcc_near("jne", "ch_custom_yes")
     a.raw("41", "inc         ecx")
     a.raw("83 F9 %02X" % (CHARS + 1), "cmp         ecx,%s" % _imm(CHARS + 1))
     a.jcc_short("jb", "ch_custom_size")

@@ -69,16 +69,17 @@ versions stay.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#19](https://github.com/Markimk13/mhk2-experiments/issues/19))
   → [Opponents](docs/opponents.md#per-character)
 - **Highscores:** a championship with your own *Gegner* settings gets its own highscore lists,
-  one per class and championship, such as *250 cc: eigene Gegner* in the highscore browser
-  (after the six classes). Own settings are any number of computer karts other than 6, a
-  *Tempo* other than *Standard*, and with *Pro Figur* on a character with its own *Tempo* or
-  switched off. *Startplatz* and *Verbesserte Gegner* still count as the game's race, so those
-  results go into the usual lists, as do all records you already have.
+  one per class and championship, such as *250 cc: eigene Einstellungen* in the highscore
+  browser (after the six classes). Own settings are any number of computer karts other than 6, a
+  *Tempo* other than *Standard*, with *Pro Figur* on a character with its own *Tempo* or
+  switched off, and *Items* other than the game's. *Startplatz* and *Verbesserte Gegner* still
+  count as the game's race, so those results go into the usual lists, as do all records you
+  already have.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Championship:** the result pages name the tuning preset next to the class, such as *Tuning:
   Rakete*, the name of your own preset, or *Tuning: Geändert* when your values equal no preset.
   Before, they showed only *Tuning*. A championship with your own *Gegner* settings shows
-  *eigene Gegner* there too, such as *250 cc, eigene Gegner*.
+  *eigene Einstellungen* there too, such as *250 cc, eigene Einstellungen*.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Achievements:** when the line of a new achievement shows in a race, your character shouts,
   with the voice it has in the race. Several achievements at once give one shout, and each later
@@ -92,6 +93,18 @@ versions stay.
   50 % against at least 6 computer karts that are all at 200 %). Like the other achievements
   that need the page *Gegner*, they show as *?* until you unlock the tuning class.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+- **Items:** a new page *Items*, with its button under *Gegner* on the championship page. The
+  row *Neue Box* sets how soon an item box comes back after a kart took it: 1 s to 5 s, in steps
+  of 0.5 s (the game has 3 s). The row *Spezial-Items* sets how often an item is a special one:
+  0 % (the default) to 100 %, for you and the computer karts. A special item is three times as
+  strong. *Wurfloch*, *X-Feld*, *Fakebox* and *Glibberkugel* hit from three times as far (the
+  *Wurfloch* is three times as wide too), *Schutzschild*, *Turbodose* and *Blaulicht* last three
+  times as long, and the *Lenkrakete* flies three times as long and looks for a kart from three
+  times as far. A special item hits the kart that used it only from the usual distance. While
+  you hold a special item, a gold square pulses behind its icon. The line under the button shows
+  the two values, such as *Neue Box: 3 s, Spezial: 0 %*. The item settings count in
+  championships, and values other than the game's give the championship its own highscore lists.
+  ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
 
 ### Changed
 
@@ -192,6 +205,9 @@ versions stay.
   A save with a preset in *Pro Figur* (2 to 5, up to 1.14-pre40) becomes *An* with that preset.
   The patched exe has a second new section, `.mod200d` (4 KB, writable), for the data of every
   kart. The patcher's option `--crash-log` builds an exe that writes crashes into `log.txt`.
+- `settings.dat`: the page *Items* is in highscore entry 57, behind the marker `ITEM`: *Neue
+  Box* in tenths of a second, then *Spezial-Items* in %. The rest of the entry is kept free for
+  more item settings.
 
 ## 1.13
 

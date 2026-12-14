@@ -435,6 +435,7 @@ def emit_more_karts(a, crash_log=False):
     a.call("chars_equal")                                 # ... and "Gleich schnell" for this class
     t_store(a, "km_omask", 0)
     a.call("kart_size_on")                                # ... and whether the sizes count
+    a.call("items_on")                                    # ... and the settings of "Items" (#43)
     a.label("kart_char_first")
     if crash_log:
         t_cmp_imm8(a, "km_veh", 0)

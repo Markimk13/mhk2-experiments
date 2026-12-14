@@ -39,7 +39,7 @@ TEXTS = {
         "first": "erste", "second": "zweite",
         "tuning_unlocked": "Du hast die Tuning-Klasse<br>und %d versteckte Erfolge freigeschaltet!",
         "ach_hidden": ("?", "Ein versteckter Erfolg.<br>Gewinne Meisterschaft 2 in 250 cc, um ihn zu sehen."),
-        "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte", "ch_custom": "%s: eigene Gegner", "res_custom": "%s, eigene Gegner", "res_custom2": "%s<br>eigene Gegner",
+        "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte", "ch_custom": "%s: eigene Einstellungen", "res_custom": "%s, eigene Einstellungen", "res_custom2": "%s<br>eigene Einstellungen",
         "opp": "Gegner", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
         "ch_left": "Noch %d m",
         "ch_mode": "Herausforderung", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
@@ -125,6 +125,13 @@ TEXTS = {
         "ch_r_none": "Keine Medaille",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank"),
         "new_row": "Verbesserte Gegner", "new_short": "verbesserte Figuren", "karts_row": "Computer-Karts",
+        "decimal": ",", "items": "Items", "item_respawn": "Neue Box", "item_special": "Spezial-Items", "item_special_short": "Spezial",
+        "item_respawn_info": "Wie schnell kommt eine Item-Box wieder,<br>nachdem ein Kart sie genommen hat?"
+                             "<br>3 s: wie im Spiel.",
+        "item_special_info": "Wie oft ist ein Item ein Spezial-Item, dreimal so stark?"
+                             "<br>Größer: Wurfloch, X-Feld, Fakebox, Glibberkugel."
+                             "<br>Länger: Schutzschild, Turbodose, Blaulicht."
+                             "<br>Weiter: Lenkrakete. Für alle Karts. Dein Item leuchtet golden.",
         "startpos_row": "Startplatz", "startpos": ("nach Wertung", "ganz hinten"),
         "startpos_info": "Wo startest Du in einer Meisterschaft?<br>Nach Wertung: wie im Spiel."
                          "<br>Ganz hinten: in jedem Rennen vom letzten Platz.",
@@ -223,7 +230,7 @@ TEXTS = {
         "first": "first", "second": "second",
         "tuning_unlocked": "You have unlocked the tuning class<br>and %d hidden achievements!",
         "ach_hidden": ("?", "A hidden achievement.<br>Win championship 2 in 250 cc to see it."),
-        "hs_tune": "Tuning: %s", "hs_tune_other": "other values", "ch_custom": "%s: custom opponents", "res_custom": "%s, custom opponents", "res_custom2": "%s<br>custom opponents",
+        "hs_tune": "Tuning: %s", "hs_tune_other": "other values", "ch_custom": "%s: custom settings", "res_custom": "%s, custom settings", "res_custom2": "%s<br>custom settings",
         "opp": "Opponents", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
         "ch_left": "%d m to go",
         "ch_mode": "Challenge", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
@@ -308,6 +315,13 @@ TEXTS = {
         "ch_r_none": "No medal",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman", "Kröt", "Hank"),
         "new_row": "Improved opponents", "new_short": "improved characters", "karts_row": "Computer karts",
+        "decimal": ".", "items": "Items", "item_respawn": "Box respawn", "item_special": "Special items", "item_special_short": "special",
+        "item_respawn_info": "How soon does an item box come back<br>after a kart took it?"
+                             "<br>3 s: as in the game.",
+        "item_special_info": "How often is an item a special one, three times as strong?"
+                             "<br>Bigger: black hole, X-field, fake box, slime ball."
+                             "<br>Longer: shield, power can, siren."
+                             "<br>Further: homing missile. For all karts. Yours glows gold.",
         "startpos_row": "Starting position", "startpos": ("by rank", "at the back"),
         "startpos_info": "Where do you start in a championship?<br>By rank: as in the game."
                          "<br>At the back: from the last place in every race.",
@@ -545,6 +559,13 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_OPP_ROW_STD, t["opp_row"] + ": " + t["std"]),
         (TXT_OPP_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["opp_info"])),
         (TXT_NEW_ROW, t["new_row"] + ": %d"),
+        # the page "Items" (#43)
+        (TXT_ITEMS_BUTTON, t["items"]), (TXT_ITEMS_TITLE, title % t["items"]),
+        (TXT_ITEMS_LINE, "<scale 0.6>%s %%s, %s %%d %%%%</scale>" % (t["item_respawn"] + ":", t["item_special_short"] + ":")),
+        (TXT_ITEMS_SECS, "%d s"), (TXT_ITEMS_SECS + 1, "%d" + t["decimal"] + "%d s"),
+        (TXT_ITEM_RESPAWN_ROW, t["item_respawn"] + ": %s"), (TXT_ITEM_SPECIAL_ROW, t["item_special"] + ": %d %%"),
+        (TXT_ITEM_RESPAWN_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["item_respawn_info"])),
+        (TXT_ITEM_SPECIAL_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["item_special_info"])),
         (TXT_KARTS_ROW, t["karts_row"] + ": %s"),          # the karts as a string (kart_text)
         (TXT_KARTS_NUM, "%d"), (TXT_KARTS_RANDOM, t["random"]),
         (TXT_KARTS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["karts_info"])),

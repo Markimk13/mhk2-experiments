@@ -334,6 +334,8 @@ def emit_edit_page(a):
     a.call("sub_rows")
     a.raw("3B FA", "cmp         edi,edx")
     a.jcc_short("jb", "sub_build_row")
+    a.raw("83 FB %02X" % PAGE_ITEMS, "cmp         ebx,%s" % _imm(PAGE_ITEMS))
+    a.jcc_near("je", "sub_build_items")
     a.raw("83 FB %02X" % PAGE_KART, "cmp         ebx,%s" % _imm(PAGE_KART))
     a.jcc_near("jne", "sub_build_back")
     a.call("edit_own")                            # the edit page's buttons: an own preset has five
@@ -402,6 +404,12 @@ def emit_edit_page(a):
     a.raw("BA " + _le(TUNE_Y_BACK), "mov         edx,%s" % _imm(TUNE_Y_BACK))
     a.call("tune_button")
     a.raw("BF " + _le(TUNE_Y_LIMIT["opp"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["opp"]))
+    a.jmp_short("sub_build_limit")
+    a.label("sub_build_items")                    # "Items" (#43): "Zurück"
+    a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
+    a.raw("BA " + _le(TUNE_Y_BACK), "mov         edx,%s" % _imm(TUNE_Y_BACK))
+    a.call("tune_button")
+    a.raw("BF " + _le(TUNE_Y_LIMIT["items"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["items"]))
     a.label("sub_build_limit")
     limit_label(a, "57", "push        edi", "8B C3", "mov         eax,ebx")   # behind the buttons
     # the explanation of the selected row: empty here, page_update fills it in
@@ -409,6 +417,9 @@ def emit_edit_page(a):
     a.raw("83 FB %02X" % PAGE_KART, "cmp         ebx,%s" % _imm(PAGE_KART))
     a.jcc_short("je", "sub_build_info")
     a.raw("BF " + _le(TUNE_Y_INFO["opp"]), "mov         edi,%s" % _imm(TUNE_Y_INFO["opp"]))
+    a.raw("83 FB %02X" % PAGE_ITEMS, "cmp         ebx,%s" % _imm(PAGE_ITEMS))
+    a.jcc_short("jne", "sub_build_info")
+    a.raw("BF " + _le(TUNE_Y_INFO["items"]), "mov         edi,%s" % _imm(TUNE_Y_INFO["items"]))
     a.label("sub_build_info")
     a.raw("6A 00", "push        0")
     a.raw("57", "push        edi")
@@ -474,6 +485,10 @@ def emit_edit_page(a):
     a.jmp_short("sub_build_done")
     a.label("sub_build_opp_title")
     a.raw("B8 " + _le(TXT_OPP_TITLE), "mov         eax,%s" % _imm(TXT_OPP_TITLE))
+    a.raw("83 FB %02X" % PAGE_ITEMS, "cmp         ebx,%s" % _imm(PAGE_ITEMS))
+    a.jcc_short("jne", "sub_build_opp_title_go")
+    a.raw("B8 " + _le(TXT_ITEMS_TITLE), "mov         eax,%s" % _imm(TXT_ITEMS_TITLE))
+    a.label("sub_build_opp_title_go")
     a.call("tune_title")
     a.label("sub_build_done")
     a.raw("C7 86 48 01 00 00 00 00 00 00", "mov         dword ptr [esi+00000148h],0")

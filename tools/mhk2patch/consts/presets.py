@@ -196,13 +196,35 @@ assert CHAR_SMART_VALUES == CHAR_TEMPO_VALUES + 4 * CHARS and SIZE_DU_VALUE == C
 assert CHARS_ROOM >= 0 and SIZE_DU_VALUE + 4 == CHARS_END
 
 
+# The page "Items" (issue #43): a highscore entry the game never reaches (50 cc, track 57; HS_USED),
+# next to the one of "Figuren": the marker, then one dword per row from ROW_ITEM_RESPAWN on. A save
+# without the marker gets the game's values once (tune_defaults). Point 3 of #43 (presets, own slots,
+# "Pro Item", the list per item) has the room behind them: the row "Pro Item" (ITEM_PERITEM_VALUE),
+# the chosen preset (ITEM_PRESET_VALUE) and per item its share, special chance and up to four
+# strengths as bytes (ITEM_PER_ITEM, 8 x 6), the own values behind them.
+ITEMS_BASE = 0x234 + 57 * 0xB4  # 2A48h
+ITEMS_MARK = ITEMS_BASE
+ITEMS_MAGIC = 0x4D455449        # "ITEM"
+ITEM_RESPAWN_VALUE = ITEMS_BASE + 4
+ITEM_SPECIAL_VALUE = ITEM_RESPAWN_VALUE + 4 * (ROW_ITEM_SPECIAL - ROW_ITEM_RESPAWN)
+ITEM_PERITEM_VALUE = ITEMS_BASE + 0x0C
+ITEM_PRESET_VALUE = ITEMS_BASE + 0x10
+ITEM_PER_ITEM, ITEM_PER_ITEM_N = ITEMS_BASE + 0x14, 8 * 6
+ITEMS_END = ITEMS_BASE + 0xB4
+assert ITEMS_END == CHARS_BASE and ITEM_SPECIAL_VALUE + 4 <= ITEM_PERITEM_VALUE
+assert ITEM_PER_ITEM + ITEM_PER_ITEM_N <= ITEMS_END
+
+
 def row_offset(row):
-    """Where the dword of value row `row` (1..ROW_LAST) is in GameParameters (tune_row_ptr)."""
+    """Where the dword of value row `row` (1..ROW_ITEM_LAST) is in GameParameters (tune_row_ptr)."""
+    if row >= ROW_ITEM_RESPAWN:
+        return ITEM_RESPAWN_VALUE + 4 * (row - ROW_ITEM_RESPAWN)
     return TUNE_VALUES + 4 * (row - 1) if row < ROW_PERCHAR else PERCHAR_VALUE + 4 * (row - ROW_PERCHAR)
 
 
 assert row_offset(ROW_STARTPOS) == STARTPOS_VALUE and row_offset(ROW_PERCHAR) == PERCHAR_VALUE
 assert row_offset(ROW_PERCHAR - 1) + 4 <= TUNE_MARK and row_offset(ROW_LAST) + 4 == CHARS_END
+assert row_offset(ROW_ITEM_SPECIAL) == ITEM_SPECIAL_VALUE
 PRESETS_ALL = len(TUNE_PRESETS) + OWN_SLOTS    # numbers of the "Vorlage" row: built-in, then own slots
 # The tuning page since 1.13 (user 2026-12-05: "1 just for selection and seeing the values and
 # another where the selected value of the 1st page can be modified, saved as Eigene Vorlage"):
