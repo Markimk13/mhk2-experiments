@@ -30,17 +30,116 @@ def emit_items_choose(a):
     """The chosen entry of "Items" (ITEM_PRESET_VALUE): items_edit, items_choose, items_load,
     items_keep_own, items_own_back, items_preset_text (model.items_choose, items_edit)."""
     # Before a row's new value is stored (tune_step): eax = the new value, edx = its address,
-    # edi = row, ebx = GameParameters. A cell of the grid that changes while a built-in preset is
-    # chosen makes the choice "Eigene" (the cells keep the values). Keeps every register.
+    # edi = row, ebx = GameParameters, ebp = tune_T. A cell of the grid that changes while a built-in
+    # preset is chosen makes the choice "Eigene" (the cells keep the values). A row of "Alle Items"
+    # writes the value into every cell of its column; any cell that changes makes it "Eigene"
+    # (model.items_set_all). Keeps every register.
     a.label("items_edit")
     a.raw("83 FF %02X" % ROW_ITEM_CELL0, "cmp         edi,%s" % _imm(ROW_ITEM_CELL0))
     a.jcc_short("jb", "items_edit_done")
-    a.raw("83 FF %02X" % ROW_ITEM_LAST, "cmp         edi,%s" % _imm(ROW_ITEM_LAST))
-    a.jcc_short("ja", "items_edit_done")
+    a.raw("83 FF %02X" % ROW_ITEM_ALL0, "cmp         edi,%s" % _imm(ROW_ITEM_ALL0))
+    a.jcc_short("jae", "items_edit_all")
     a.raw("3B 02", "cmp         eax,dword ptr [edx]")
     a.jcc_short("je", "items_edit_done")
+    a.label("items_edit_own")
     a.raw("83 A3 %s 00" % _le(ITEM_PRESET_VALUE), "and         dword ptr [ebx+%08Xh],0" % ITEM_PRESET_VALUE)
     a.label("items_edit_done")
+    a.raw("C3", "ret")
+    a.label("items_edit_all")
+    a.raw("83 FF %02X" % ROW_VALUE_LAST, "cmp         edi,%s" % _imm(ROW_VALUE_LAST))
+    a.jcc_short("ja", "items_edit_done")
+    a.raw("51", "push        ecx")
+    a.raw("52", "push        edx")
+    a.raw("56", "push        esi")
+    d = tdisp(a, "itemd_cells") - 2 * ROW_ITEM_CELL0 & 0xFFFFFFFF
+    a.raw("0F B6 8C 7D " + _le(d), "movzx       ecx,byte ptr [ebp+edi*2+%08Xh]" % d)    # its column
+    a.raw("33 F6", "xor         esi,esi")
+    a.label("items_edit_all_next")
+    d = tdisp(a, "itemd_cells")
+    a.raw("0F B6 94 75 " + _le(d), "movzx       edx,byte ptr [ebp+esi*2+%08Xh]" % d)
+    a.raw("3B D1", "cmp         edx,ecx")
+    a.jcc_short("jne", "items_edit_all_skip")
+    a.raw("39 84 B3 " + _le(ITEM_CELL_VALUES), "cmp         dword ptr [ebx+esi*4+%08Xh],eax" % ITEM_CELL_VALUES)
+    a.jcc_short("je", "items_edit_all_skip")
+    a.raw("89 84 B3 " + _le(ITEM_CELL_VALUES), "mov         dword ptr [ebx+esi*4+%08Xh],eax" % ITEM_CELL_VALUES)
+    a.raw("83 A3 %s 00" % _le(ITEM_PRESET_VALUE), "and         dword ptr [ebx+%08Xh],0" % ITEM_PRESET_VALUE)
+    a.label("items_edit_all_skip")
+    a.raw("46", "inc         esi")
+    a.raw("83 FE %02X" % CELLS_N, "cmp         esi,%s" % _imm(CELLS_N))
+    a.jcc_short("jb", "items_edit_all_next")
+    a.raw("5E", "pop         esi")
+    a.raw("5A", "pop         edx")
+    a.raw("59", "pop         ecx")
+    a.raw("C3", "ret")
+
+    # Is every cell of column ecx equal to edx? ebx = GameParameters, ebp = tune_T. Returns "equal"
+    # if so. Clobbers eax.
+    a.label("item_col_eq")
+    a.raw("56", "push        esi")
+    a.raw("33 F6", "xor         esi,esi")
+    a.label("item_col_eq_next")
+    a.raw("0F B6 84 75 " + _le(d), "movzx       eax,byte ptr [ebp+esi*2+%08Xh]" % d)
+    a.raw("3B C1", "cmp         eax,ecx")
+    a.jcc_short("jne", "item_col_eq_skip")
+    a.raw("39 94 B3 " + _le(ITEM_CELL_VALUES), "cmp         dword ptr [ebx+esi*4+%08Xh],edx" % ITEM_CELL_VALUES)
+    a.jcc_short("jne", "item_col_eq_out")
+    a.label("item_col_eq_skip")
+    a.raw("46", "inc         esi")
+    a.raw("83 FE %02X" % CELLS_N, "cmp         esi,%s" % _imm(CELLS_N))
+    a.jcc_short("jb", "item_col_eq_next")
+    a.raw("3B F6", "cmp         esi,esi")                       # "equal"
+    a.label("item_col_eq_out")
+    a.raw("5E", "pop         esi")
+    a.raw("C3", "ret")
+
+    # Does row edi (a cell, or a row of "Alle Items") hold the game's value (every cell of the
+    # column)? ebx = GameParameters, ebp = tune_T. Returns "equal" if so. Clobbers eax.
+    a.label("itemx_std")
+    a.raw("51", "push        ecx")
+    a.raw("52", "push        edx")
+    d2 = tdisp(a, "itemd_cells") - 2 * ROW_ITEM_CELL0 & 0xFFFFFFFF
+    a.raw("0F B6 8C 7D " + _le(d2), "movzx       ecx,byte ptr [ebp+edi*2+%08Xh]" % d2)
+    d3 = tdisp(a, "item_std")
+    a.raw("0F BF 94 4D " + _le(d3), "movsx       edx,word ptr [ebp+ecx*2+%08Xh]" % d3)
+    a.raw("83 FF %02X" % ROW_ITEM_ALL0, "cmp         edi,%s" % _imm(ROW_ITEM_ALL0))
+    a.jcc_short("jae", "itemx_std_all")
+    d4 = ITEM_CELL_VALUES - 4 * ROW_ITEM_CELL0 & 0xFFFFFFFF
+    a.raw("39 94 BB " + _le(d4), "cmp         dword ptr [ebx+edi*4+%08Xh],edx" % d4)
+    a.jmp_short("itemx_std_out")
+    a.label("itemx_std_all")
+    a.call("item_col_eq")
+    a.label("itemx_std_out")
+    a.raw("5A", "pop         edx")
+    a.raw("59", "pop         ecx")
+    a.raw("C3", "ret")
+
+    # Has item eax (0..7, or ITEMX_ALL) a strength other than the game's (model.item_changed)?
+    # ebx = GameParameters, ebp = tune_T. Returns "not equal" if so. Clobbers eax.
+    a.label("item_changed")
+    a.raw("56", "push        esi")
+    a.raw("57", "push        edi")
+    assert ITEMX_STRIDE == 8
+    a.raw("8D 34 C5 00 00 00 00", "lea         esi,[eax*8+00000000h]")
+    a.label("item_changed_next")
+    d5 = tdisp(a, "itemx_tab")
+    a.raw("0F B6 BC 2E " + _le(d5), "movzx       edi,byte ptr [esi+ebp+%08Xh]" % d5)
+    a.raw("85 FF", "test        edi,edi")
+    a.jcc_short("je", "item_changed_out")                      # the end: "equal" (test of 0)
+    a.raw("46", "inc         esi")
+    a.call("itemx_std")
+    a.jcc_short("je", "item_changed_next")
+    a.label("item_changed_out")
+    a.raw("5F", "pop         edi")
+    a.raw("5E", "pop         esi")
+    a.raw("C3", "ret")
+
+    # edx moves to the end (the 0) of the text at edx. Keeps the other registers.
+    a.label("str_end")
+    a.raw("80 3A 00", "cmp         byte ptr [edx],0")
+    a.jcc_short("je", "str_end_done")
+    a.raw("42", "inc         edx")
+    a.jmp_short("str_end")
+    a.label("str_end_done")
     a.raw("C3", "ret")
 
     # The list's entry eax is chosen (0 "Eigene", k the built-in preset k): from "Eigene" onto a
@@ -113,12 +212,42 @@ def emit_itml_input(a):
     list_input(a, ITML_LIST)
 
 
+def name_label(a):
+    """A label with an item's name for the grid's row edi (TXT_ITEMD_NAME_FMT around the plain name of
+    the text id in eax). esi = menu, ebp = tune_T. Clobbers eax, ecx, edx."""
+    a.raw("81 EC 80 00 00 00", "sub         esp,80h")
+    a.raw("50", "push        eax")                       # the plain name into +40h
+    a.raw("8D 44 24 44", "lea         eax,[esp+44h]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 08", "add         esp,8")
+    a.raw("8D 44 24 40", "lea         eax,[esp+40h]")
+    a.raw("50", "push        eax")
+    a.raw("68 " + _le(TXT_ITEMD_NAME_FMT), "push        %s" % _imm(TXT_ITEMD_NAME_FMT))
+    a.raw("8D 44 24 08", "lea         eax,[esp+8]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("6B C7 %02X" % ITEMD_Y_STEP, "imul        eax,edi,%s" % _imm(ITEMD_Y_STEP))
+    a.raw("05 " + _le(ITEMD_Y0), "add         eax,%s" % _imm(ITEMD_Y0))
+    a.raw("50", "push        eax")
+    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_LABEL)
+    a.raw("81 C4 80 00 00 00", "add         esp,80h")
+    a.raw("B8 " + _le(f32(ITEMD_X_NAMES)), "mov         eax,%s" % _imm(f32(ITEMD_X_NAMES)))
+    a.call("st_last_x")
+
+
 def emit_itemd_page(a):
-    """The grid of "Items" (itemd_build): one arrow item per cell, "Zurück", the "Am Limit" line
-    (empty), the explanation of the selected cell, the items' names, the headings, the title."""
+    """The grid of "Items" (itemd_build): the arrow cells of "Anteil" and "Spezial", a button
+    "Stärken" per item and for "Alle Items", "Zurück", the "Am Limit" line (empty), the explanation,
+    the names, the headings, the title. The line of a selected button (itemd_line)."""
     # ecx = menu, eax = the page. Items: the cells (ROW_ITEM_CELL0 + n, column by column; the keys
-    # step down a column, then the next), "Zurück", the empty "Am Limit" line, the explanation (empty
-    # here: page_update fills it in), the eight names, the headings, the title "Items: <entry>".
+    # step down a column, then the next), the buttons "Stärken" (ITEMD_ITEM_STR0 + item), "Zurück",
+    # the empty "Am Limit" line, the explanation (empty here: page_update fills it in), the nine
+    # names, the headings, the title "Items: <entry>".
     cells = tdisp(a, "itemd_cells")
     xs = tdisp(a, "itemd_x")
     a.label("itemd_build")
@@ -128,6 +257,7 @@ def emit_itemd_page(a):
     a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
     a.call(ITEMS_CLEAR)
     a.call("tune_defaults")
+    t_mov(a, "ebx", GP_POINTER)
     a.raw("BF " + _le(ROW_ITEM_CELL0), "mov         edi,%s" % _imm(ROW_ITEM_CELL0))
     a.label("itemd_build_cell")
     a.raw("83 EC 40", "sub         esp,40h")
@@ -146,8 +276,24 @@ def emit_itemd_page(a):
     a.raw("8B 84 8D " + _le(xs), "mov         eax,dword ptr [ebp+ecx*4+%08Xh]" % xs)
     a.call("st_last_x")
     a.raw("47", "inc         edi")
-    a.raw("83 FF %02X" % (ROW_ITEM_LAST + 1), "cmp         edi,%s" % _imm(ROW_ITEM_LAST + 1))
+    a.raw("83 FF %02X" % ROW_ITEMD_END, "cmp         edi,%s" % _imm(ROW_ITEMD_END))
     a.jcc_short("jb", "itemd_build_cell")
+    a.raw("33 FF", "xor         edi,edi")             # the buttons "Stärken": "geändert" or "wie im Spiel"
+    a.label("itemd_build_str")
+    a.raw("8B C7", "mov         eax,edi")
+    a.call("item_changed")
+    a.raw("B8 " + _le(TXT_ITEMD_STR_STD), "mov         eax,%s" % _imm(TXT_ITEMD_STR_STD))
+    a.jcc_short("je", "itemd_build_str_go")
+    a.raw("B8 " + _le(TXT_ITEMD_STR_CHANGED), "mov         eax,%s" % _imm(TXT_ITEMD_STR_CHANGED))
+    a.label("itemd_build_str_go")
+    a.raw("6B D7 %02X" % ITEMD_Y_STEP, "imul        edx,edi,%s" % _imm(ITEMD_Y_STEP))
+    a.raw("81 C2 " + _le(ITEMD_Y0), "add         edx,%s" % _imm(ITEMD_Y0))
+    a.call("tune_button")
+    a.raw("B8 " + _le(f32(ITEMD_X_COLS[2])), "mov         eax,%s" % _imm(f32(ITEMD_X_COLS[2])))
+    a.call("st_last_x")
+    a.raw("47", "inc         edi")
+    a.raw("83 FF %02X" % ITEMD_ROWS, "cmp         edi,%s" % _imm(ITEMD_ROWS))
+    a.jcc_short("jb", "itemd_build_str")
     a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
     a.raw("BA " + _le(TUNE_Y_BACK), "mov         edx,%s" % _imm(TUNE_Y_BACK))
     a.call("tune_button")
@@ -161,18 +307,18 @@ def emit_itemd_page(a):
     a.raw("8B CE", "mov         ecx,esi")
     a.call(ADD_LABEL)
     a.raw("59", "pop         ecx")
-    a.raw("33 FF", "xor         edi,edi")             # the names (each text right-aligned, the name in it)
+    a.raw("33 FF", "xor         edi,edi")             # the names (right-aligned) and "Alle Items"
     a.label("itemd_build_name")
-    a.raw("6B D7 %02X" % ITEMD_Y_STEP, "imul        edx,edi,%s" % _imm(ITEMD_Y_STEP))
-    a.raw("81 C2 " + _le(ITEMD_Y0 + ITEMD_NAME_DY), "add         edx,%s" % _imm(ITEMD_Y0 + ITEMD_NAME_DY))
     a.raw("8D 87 " + _le(TXT_ITEM_NAME0), "lea         eax,[edi+%08Xh]" % TXT_ITEM_NAME0)
-    a.call("tune_label")
-    a.raw("B8 " + _le(f32(ITEMD_X_NAMES)), "mov         eax,%s" % _imm(f32(ITEMD_X_NAMES)))
-    a.call("st_last_x")
+    a.raw("83 FF %02X" % ITEMX_ALL, "cmp         edi,%s" % _imm(ITEMX_ALL))
+    a.jcc_short("jne", "itemd_build_name_go")
+    a.raw("B8 " + _le(TXT_ITEM_NAME_ALL), "mov         eax,%s" % _imm(TXT_ITEM_NAME_ALL))
+    a.label("itemd_build_name_go")
+    name_label(a)
     a.raw("47", "inc         edi")
-    a.raw("83 FF %02X" % ITEMS_N, "cmp         edi,%s" % _imm(ITEMS_N))
+    a.raw("83 FF %02X" % ITEMD_ROWS, "cmp         edi,%s" % _imm(ITEMD_ROWS))
     a.jcc_short("jb", "itemd_build_name")
-    for c in range(len(ITEM_COLS)):                     # the headings
+    for c in range(ITEMD_HEADS):                         # the headings
         a.raw("B8 " + _le(TXT_ITEMD_HEAD0 + c), "mov         eax,%s" % _imm(TXT_ITEMD_HEAD0 + c))
         a.raw("BA " + _le(ITEMD_Y_HEAD), "mov         edx,%s" % _imm(ITEMD_Y_HEAD))
         a.call("tune_label")
@@ -187,8 +333,196 @@ def emit_itemd_page(a):
     a.raw("8B CE", "mov         ecx,esi")
     a.call(SET_TITLE)
     a.raw("81 C4 00 01 00 00", "add         esp,100h")
-    t_mov(a, "eax", GP_POINTER)
-    a.raw("83 88 %s FF" % _le(INFO_SHOWN), "or          dword ptr [eax+%08Xh],0FFFFFFFFh" % INFO_SHOWN)
+    a.raw("83 8B %s FF" % _le(INFO_SHOWN), "or          dword ptr [ebx+%08Xh],0FFFFFFFFh" % INFO_SHOWN)
+    a.raw("C7 86 48 01 00 00 00 00 00 00", "mov         dword ptr [esi+00000148h],0")
+    a.raw("61", "popad")
+    a.raw("C2 04 00", "ret         4")
+
+    # The explanation while a button "Stärken" is selected (from tune_info; ecx = its item, 0..7 or
+    # ITEMX_ALL): TXT_ITEMD_LINE with the item's name and its strengths other than the game's, each
+    # "Größe 200 %" (the row's text without its colon), ", " between them and a new line after the
+    # third, or "alle Stärken wie im Spiel" (model.itemd_line). esi = menu, ebx = GameParameters,
+    # ebp = tune_T. Frame: the line, the parts, a part, the name, then the dwords.
+    LN_PARTS, LN_PART, LN_NAME, LN_N, LN_TAB, LN = 0x200, 0x380, 0x400, 0x440, 0x444, 0x448
+    a.label("itemd_line")
+    a.raw("60", "pushad")
+    a.raw("81 EC " + _le(LN), "sub         esp,%s" % _imm(LN))
+    a.raw("8D 81 " + _le(TXT_ITEM_NAME0), "lea         eax,[ecx+%08Xh]" % TXT_ITEM_NAME0)
+    a.raw("83 F9 %02X" % ITEMX_ALL, "cmp         ecx,%s" % _imm(ITEMX_ALL))
+    a.jcc_short("jne", "itemd_line_name")
+    a.raw("B8 " + _le(TXT_ITEM_NAME_ALL), "mov         eax,%s" % _imm(TXT_ITEM_NAME_ALL))
+    a.label("itemd_line_name")
+    a.raw("C1 E1 03", "shl         ecx,3")
+    assert ITEMX_STRIDE == 8
+    a.raw("89 8C 24 " + _le(LN_TAB), "mov         dword ptr [esp+%08Xh],ecx" % LN_TAB)
+    a.raw("83 A4 24 %s 00" % _le(LN_N), "and         dword ptr [esp+%08Xh],0" % LN_N)
+    a.raw("C6 84 24 %s 00" % _le(LN_PARTS), "mov         byte ptr [esp+%08Xh],0" % LN_PARTS)
+    a.raw("50", "push        eax")                       # the plain name
+    a.raw("8D 84 24 " + _le(LN_NAME + 4), "lea         eax,[esp+%08Xh]" % (LN_NAME + 4))
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 08", "add         esp,8")
+    a.label("itemd_line_next")
+    a.raw("8B 8C 24 " + _le(LN_TAB), "mov         ecx,dword ptr [esp+%08Xh]" % LN_TAB)
+    d5 = tdisp(a, "itemx_tab")
+    a.raw("0F B6 BC 29 " + _le(d5), "movzx       edi,byte ptr [ecx+ebp+%08Xh]" % d5)
+    a.raw("85 FF", "test        edi,edi")
+    a.jcc_near("je", "itemd_line_end")
+    a.raw("FF 84 24 " + _le(LN_TAB), "inc         dword ptr [esp+%08Xh]" % LN_TAB)
+    a.call("itemx_std")
+    a.jcc_short("je", "itemd_line_next")                 # the game's value: not in the line
+    a.raw("8D 94 24 " + _le(LN_PARTS), "lea         edx,[esp+%08Xh]" % LN_PARTS)
+    a.call("str_end")
+    a.raw("8B 84 24 " + _le(LN_N), "mov         eax,dword ptr [esp+%08Xh]" % LN_N)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "itemd_line_part")
+    a.raw("83 F8 03", "cmp         eax,3")
+    a.jcc_short("jne", "itemd_line_comma")
+    a.raw("C7 02 3C 62 72 3E", "mov         dword ptr [edx],3E72623Ch")      # "<br>"
+    a.raw("83 C2 04", "add         edx,4")
+    a.jmp_short("itemd_line_sep")
+    a.label("itemd_line_comma")
+    a.raw("66 C7 02 2C 20", "mov         word ptr [edx],202Ch")            # ", "
+    a.raw("83 C2 02", "add         edx,2")
+    a.label("itemd_line_sep")
+    a.raw("C6 02 00", "mov         byte ptr [edx],0")
+    a.label("itemd_line_part")
+    a.raw("FF 84 24 " + _le(LN_N), "inc         dword ptr [esp+%08Xh]" % LN_N)
+    a.raw("8B C7", "mov         eax,edi")                # the row's text ("Größe: 200 %") into the part
+    a.raw("8D 94 24 " + _le(LN_PART), "lea         edx,[esp+%08Xh]" % LN_PART)
+    a.call("tune_text")
+    a.raw("8D 94 24 " + _le(LN_PARTS), "lea         edx,[esp+%08Xh]" % LN_PARTS)
+    a.call("str_end")
+    a.raw("8D 8C 24 " + _le(LN_PART), "lea         ecx,[esp+%08Xh]" % LN_PART)
+    a.label("itemd_line_copy")                           # appended without its colon
+    a.raw("8A 01", "mov         al,byte ptr [ecx]")
+    a.raw("41", "inc         ecx")
+    a.raw("3C 3A", "cmp         al,3Ah")
+    a.jcc_short("je", "itemd_line_copy")
+    a.raw("88 02", "mov         byte ptr [edx],al")
+    a.raw("42", "inc         edx")
+    a.raw("84 C0", "test        al,al")
+    a.jcc_short("jne", "itemd_line_copy")
+    a.jmp("itemd_line_next")
+    a.label("itemd_line_end")
+    a.raw("83 BC 24 %s 00" % _le(LN_N), "cmp         dword ptr [esp+%08Xh],0" % LN_N)
+    a.jcc_short("jne", "itemd_line_join")
+    a.raw("68 " + _le(TXT_ITEMD_LINE_NONE), "push        %s" % _imm(TXT_ITEMD_LINE_NONE))
+    a.raw("8D 84 24 " + _le(LN_PARTS + 4), "lea         eax,[esp+%08Xh]" % (LN_PARTS + 4))
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 08", "add         esp,8")
+    a.label("itemd_line_join")
+    a.raw("8D 84 24 " + _le(LN_PARTS), "lea         eax,[esp+%08Xh]" % LN_PARTS)
+    a.raw("50", "push        eax")
+    a.raw("8D 84 24 " + _le(LN_NAME + 4), "lea         eax,[esp+%08Xh]" % (LN_NAME + 4))
+    a.raw("50", "push        eax")
+    a.raw("68 " + _le(TXT_ITEMD_LINE), "push        %s" % _imm(TXT_ITEMD_LINE))
+    a.raw("8D 44 24 0C", "lea         eax,[esp+0Ch]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 10", "add         esp,10h")
+    a.raw("B8 " + _le(TUNE_LIMIT_ITEM["itemd"] + 1), "mov         eax,%s" % _imm(TUNE_LIMIT_ITEM["itemd"] + 1))
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("item_setstr")
+    a.raw("81 C4 " + _le(LN), "add         esp,%s" % _imm(LN))
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+
+def emit_itemx_page(a):
+    """The strengths of one item, or of "Alle Items" (itemx_build): a row per strength the item has
+    (ITEMX_SEL, itemx_tab; empty labels in the rest of the ITEMX_SLOTS), "Zurück", the "Am Limit"
+    line (empty), the explanation, the names, the title "Stärken: <item>"."""
+    X_VALUES, X_NAMES = f32(TUNE_X_VALUES), f32(TUNE_X_NAMES)
+    a.label("itemx_build")
+    a.raw("60", "pushad")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.call("tune_base")
+    a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
+    a.call(ITEMS_CLEAR)
+    a.call("tune_defaults")
+    t_mov(a, "ebx", GP_POINTER)
+    a.raw("33 FF", "xor         edi,edi")
+    a.label("itemx_build_row")
+    a.raw("8D 47 %02X" % ROW_ITEMX0, "lea         eax,[edi+%s]" % _imm(ROW_ITEMX0))
+    a.call("opp_item_map")                        # the row of slot edi, or -1
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("jle", "itemx_build_empty")
+    a.raw("83 EC 40", "sub         esp,40h")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("tune_text")
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("tune_cut_value")
+    a.raw("6B C7 %02X" % TUNE_Y_STEP, "imul        eax,edi,%s" % _imm(TUNE_Y_STEP))
+    a.raw("05 " + _le(TUNE_Y0), "add         eax,%s" % _imm(TUNE_Y0))
+    arrow_row(a, "50", "push        eax")
+    a.raw("B8 " + _le(X_VALUES), "mov         eax,%s" % _imm(X_VALUES))
+    a.call("st_last_x")
+    a.jmp_short("itemx_build_next")
+    a.label("itemx_build_empty")                  # an empty label: the item has no more strengths
+    a.raw("B8 " + _le(TXT_TUNING_HIDDEN), "mov         eax,%s" % _imm(TXT_TUNING_HIDDEN))
+    a.raw("6B D7 %02X" % TUNE_Y_STEP, "imul        edx,edi,%s" % _imm(TUNE_Y_STEP))
+    a.raw("81 C2 " + _le(TUNE_Y0), "add         edx,%s" % _imm(TUNE_Y0))
+    a.call("tune_label")
+    a.label("itemx_build_next")
+    a.raw("47", "inc         edi")
+    a.raw("83 FF %02X" % ITEMX_SLOTS, "cmp         edi,%s" % _imm(ITEMX_SLOTS))
+    a.jcc_short("jb", "itemx_build_row")
+    a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
+    a.raw("BA " + _le(TUNE_Y_BACK), "mov         edx,%s" % _imm(TUNE_Y_BACK))
+    a.call("tune_button")
+    y = TUNE_Y_LIMIT["itemx"]
+    limit_label(a, "68 " + _le(y), "push        %s" % _imm(y),
+                "B8 " + _le(PAGE_ITEMX), "mov         eax,%s" % _imm(PAGE_ITEMX))
+    a.raw("6A 00", "push        0")                  # the explanation: page_update fills it in
+    a.raw("68 " + _le(TUNE_Y_INFO["itemx"]), "push        %s" % _imm(TUNE_Y_INFO["itemx"]))
+    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_LABEL)
+    a.raw("59", "pop         ecx")
+    a.raw("33 FF", "xor         edi,edi")             # the names: empty labels, tune_names fills them in
+    a.label("itemx_build_name")
+    a.raw("6A 00", "push        0")
+    a.raw("6B C7 %02X" % TUNE_Y_STEP, "imul        eax,edi,%s" % _imm(TUNE_Y_STEP))
+    a.raw("05 " + _le(TUNE_Y0), "add         eax,%s" % _imm(TUNE_Y0))
+    a.raw("50", "push        eax")
+    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ADD_LABEL)
+    a.raw("59", "pop         ecx")
+    a.raw("B8 " + _le(X_NAMES), "mov         eax,%s" % _imm(X_NAMES))
+    a.call("st_last_x")
+    a.raw("47", "inc         edi")
+    a.raw("83 FF %02X" % ITEMX_SLOTS, "cmp         edi,%s" % _imm(ITEMX_SLOTS))
+    a.jcc_short("jb", "itemx_build_name")
+    a.raw("81 EC 00 01 00 00", "sub         esp,100h")      # the title: "Stärken: <item>"
+    a.raw("A1 " + _le(ITEMX_SEL), "mov         eax,dword ptr ds:[%08Xh]" % ITEMX_SEL)
+    a.raw("83 F8 %02X" % ITEMX_ALL, "cmp         eax,%s" % _imm(ITEMX_ALL))
+    a.raw("8D 80 " + _le(TXT_ITEM_NAME0), "lea         eax,[eax+%08Xh]" % TXT_ITEM_NAME0)
+    a.jcc_short("jne", "itemx_build_title")
+    a.raw("B8 " + _le(TXT_ITEM_NAME_ALL), "mov         eax,%s" % _imm(TXT_ITEM_NAME_ALL))
+    a.label("itemx_build_title")
+    a.raw("50", "push        eax")                       # the plain name into +80h
+    a.raw("8D 84 24 84 00 00 00", "lea         eax,[esp+00000084h]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 08", "add         esp,8")
+    a.raw("8D 84 24 80 00 00 00", "lea         eax,[esp+00000080h]")
+    a.raw("50", "push        eax")
+    a.raw("68 " + _le(TXT_ITEMX_TITLE), "push        %s" % _imm(TXT_ITEMX_TITLE))
+    a.raw("8D 44 24 08", "lea         eax,[esp+8]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("8B C4", "mov         eax,esp")
+    a.raw("50", "push        eax")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(SET_TITLE)
+    a.raw("81 C4 00 01 00 00", "add         esp,100h")
+    a.raw("83 8B %s FF" % _le(INFO_SHOWN), "or          dword ptr [ebx+%08Xh],0FFFFFFFFh" % INFO_SHOWN)
     a.raw("C7 86 48 01 00 00 00 00 00 00", "mov         dword ptr [esi+00000148h],0")
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")

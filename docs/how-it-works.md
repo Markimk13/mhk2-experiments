@@ -268,7 +268,12 @@ and 7700 bytes of data in a new section, `.mod200`.
 
 ## Items
 
-The page *Items* (1.14, issue #43) is menu page 28h, the list of presets 29h, the grid 2Ah. Its
+The page *Items* (1.14, issue #43) is menu page 28h, the list of presets 29h, the grid 2Ah and
+the strengths of one item 2Bh. The grid shows the cells of *Anteil* and *Spezial* (rows 46..61)
+and a button per item; the strengths page shows the item's cells in up to six slots (rows
+88..93, mapped through `itemx_tab` by the chosen item, a dword at 0x8850C0). Its row *Alle
+Items* (rows 82..87) has no cell of its own: it shows the first item's value or *verschieden*,
+and a step writes every cell of the column. Its
 values are in `settings.dat` (see [Save file](#save-file)). `items_on` (at the race start, from
 `kart_char`) reads them only in championships (GameParameters +1Ch 1 or 3) and writes this
 race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every value is the game's.

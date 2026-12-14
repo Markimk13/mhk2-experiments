@@ -100,7 +100,9 @@ versions stay.
   icon while you hold one; your own special item cannot hit you in its first 1.5 s). With *Pro Item* on,
   each item gets its own share, special chance and strengths (*Größe*, *Dauer*, *Schub*,
   *Treffer*, *Reichweite*, and *Liegezeit*: how long a placed *Wurfloch*, *Fakebox* or *X-Feld*
-  stays before it goes away), from seven presets or your own values. The settings count in
+  stays before it goes away), from seven presets or your own values: a grid of share, special
+  chance and a button *Stärken* per item, which opens the item's strengths, and *Alle Items* for
+  all of them at once. The settings count in
   championships, and values other than the game's put the result into the lists of own settings.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md)
 - **Presets:** *Zufall* picks a preset at random in the three lists of presets: the tuning

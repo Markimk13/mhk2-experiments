@@ -140,7 +140,13 @@ TEXTS = {
         "item_names": ("Lenkrakete", "Glibberkugel", "Blaulicht", "Schutzschild", "Wurfloch", "Fakebox", "X-Feld",
                        "Turbodose"),
         "itemd_cols": ("Anteil", "Spezial", "Größe", "Dauer", "Schub", "Treffer", "Reichweite", "Liegezeit"),
-        "itemd_heads": ("Anteil", "Spezial", "Größe", "Dauer", "Schub", "Treffer", "Reichweite", "Liegezeit"),
+        "itemd_heads": ("Anteil", "Spezial", "Stärken"),
+        "item_all": "Alle Items",
+        "itemd_str": ("wie im Spiel", "geändert"),
+        "itemd_mixed": "verschieden",
+        "itemd_line_none": "alle Stärken wie im Spiel",
+        "itemd_line_end": "Enter oder Klick: die Stärken ändern",
+        "itemx_title": "Stärken: %s",
         "itemd_place": "Platz",
         "itemd_never": "Nie",
         "itemd_info": ("Wie oft bekommt ein Kart dieses Item? Die Anteile zählen zueinander,"
@@ -369,8 +375,14 @@ TEXTS = {
         "itml_title": "Items per item",
         "item_names": ("Homing missile", "Slime ball", "Siren", "Shield", "Black hole", "Fake box", "X-field",
                        "Power can"),
-        "itemd_cols": ("Share", "Special", "Size", "Duration", "Push", "Hit", "Reach", "Lying"),
-        "itemd_heads": ("Share", "Special", "Size", "Time", "Push", "Hit", "Reach", "Lying"),
+        "itemd_cols": ("Share", "Special", "Size", "Time", "Push", "Hit", "Reach", "Lying"),
+        "itemd_heads": ("Share", "Special", "Strengths"),
+        "item_all": "All items",
+        "itemd_str": ("as in the game", "changed"),
+        "itemd_mixed": "mixed",
+        "itemd_line_none": "every strength as in the game",
+        "itemd_line_end": "Enter or click: change the strengths",
+        "itemx_title": "Strengths: %s",
         "itemd_place": "rank",
         "itemd_never": "Never",
         "itemd_info": ("How often does a kart get this item? The shares count against each other,"
@@ -673,15 +685,25 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ITEMS_LIST_BUTTON, "%s: %%s" % t["items"]),
         (TXT_ITEMD_TITLE, title % ("%s: %%s" % t["items"])),
         (TXT_ITML_TITLE, title % t["itml_title"]),
-        (TXT_ITEMD_PLACE, "%s: <scale 0.6>%s</scale>" % (t["itemd_cols"][0], t["itemd_place"])),
+        (TXT_ITEMD_PLACE, "%s: <scale 0.7>%s</scale>" % (t["itemd_cols"][0], t["itemd_place"])),
         (TXT_ITEMS_LINE_PRESET, "<scale 0.6>%s %%s, %s %%s</scale>" % (t["item_respawn"] + ":", t["items"] + ":")),
-        (TXT_ITEMD_NEVER, "%s: <scale 0.6>%s</scale>" % (t["itemd_cols"][ITEM_COL_LIFE], t["itemd_never"])),
-    ] + [(TXT_ITEMD_FMT0 + c, "%s: <scale 0.6>%s</scale>" % (
-        name, "%d" if c == ITEM_COL_SHARE else "%d s" if c == ITEM_COL_LIFE else "%d %%"))
+        (TXT_ITEMD_NEVER, "%s: %s" % (t["itemd_cols"][ITEM_COL_LIFE], t["itemd_never"])),
+        # the grid's follow-up (proposal C): the button "Stärken", the details page, the line
+        (TXT_ITEMD_STR_STD, "<scale 0.7><color 160 160 160 255><marker> %s <marker></color></scale>" % t["itemd_str"][0]),
+        (TXT_ITEMD_STR_CHANGED, "<scale 0.7><marker> %s <marker></scale>" % t["itemd_str"][1]),
+        (TXT_ITEMD_MIXED, t["itemd_mixed"]),
+        (TXT_ITEMD_LINE, "<scale 0.6>%s %%s<br>%s</scale>" % (TXT_GROUP % "%s:", DESC_GREY % t["itemd_line_end"])),
+        (TXT_ITEMD_LINE_NONE, t["itemd_line_none"]),
+        (TXT_ITEM_NAME_ALL, t["item_all"]),
+        (TXT_ITEMD_NAME_FMT, "<halign right><scale 0.8>%s</scale>"),
+        (TXT_ITEMX_TITLE, title % t["itemx_title"]),
+    ] + [(TXT_ITEMD_FMT0 + c, "%s: %s" % (name, "<scale 0.7>%d  (%d %%)</scale>" if c == ITEM_COL_SHARE
+                                          else "<scale 0.7>%d %%</scale>" if c == ITEM_COL_SPECIAL
+                                          else "%d s" if c == ITEM_COL_LIFE else "%d %%"))
          for c, name in enumerate(t["itemd_cols"])] + [
-        (TXT_ITEMD_HEAD0 + c, "<scale 0.5>" + TXT_GROUP % head + "</scale>") for c, head in enumerate(t["itemd_heads"])] + [
+        (TXT_ITEMD_HEAD0 + c, "<scale 0.6>" + TXT_GROUP % head + "</scale>") for c, head in enumerate(t["itemd_heads"])] + [
         (TXT_ITEMD_INFO0 + c, "<scale 0.6>%s</scale>" % (DESC_GREY % info)) for c, info in enumerate(t["itemd_info"])] + [
-        (TXT_ITEM_NAME0 + i, "<halign right><scale 0.7>%s</scale>" % name) for i, name in enumerate(t["item_names"])] + [
+        (TXT_ITEM_NAME0 + i, name) for i, name in enumerate(t["item_names"])] + [
         (TXT_ITML_NAME0 + e, itml_name(t, e)) for e in range(ITML_ITEMS)] + [
         (TXT_ITML_INFO0 + e, "<scale 0.7>%s %s</scale>" % (TXT_GROUP % (itml_name(t, e) + ":"), t["itml_info"][itml_key(e)]))
         for e in range(ITML_ITEMS)] + [

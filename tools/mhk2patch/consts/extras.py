@@ -315,6 +315,10 @@ PU_FAKE_M = 4.0                     # Täuschung: the fake lies this close to an
 # The rocket's arm delay (2 s, set at 0x457982) is divided by ITEM_K, so it arms after the same 140 m.
 ITEM_K = CLK + 0x14
 assert ITEM_K + 4 <= CH_DATA
+# The details page of "Items" (PAGE_ITEMX): the item whose strengths it shows (0..7, ITEMX_ALL "Alle
+# Items"), set by the grid's button "Stärken" (runtime only; behind INPUT_SYNC at CLK + 18h)
+ITEMX_SEL = CLK + 0x1C
+assert ITEMX_SEL + 4 <= CH_DATA
 ITEM_K_MAX = 2.0
 ITEM_ROCKET_HOOK, ITEM_ROCKET_ORIG, ITEM_ROCKET_BACK = 0x00457CF4, "8B 4E 78 8B 44 24 60", 0x00457CFB
 ITEM_ARM_HOOK, ITEM_ARM_ORIG, ITEM_ARM_BACK = 0x00457982, "8B 48 2C 89 8E 80 00 00 00", 0x0045798B

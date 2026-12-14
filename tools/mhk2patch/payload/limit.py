@@ -117,6 +117,8 @@ def emit_limit(a):
     a.jcc_short("je", "tune_limit_text_none")
     a.raw("83 F8 %02X" % PAGE_ITEMD, "cmp         eax,%s" % _imm(PAGE_ITEMD))
     a.jcc_short("je", "tune_limit_text_none")
+    a.raw("83 F8 %02X" % PAGE_ITEMX, "cmp         eax,%s" % _imm(PAGE_ITEMX))
+    a.jcc_short("je", "tune_limit_text_none")
     a.raw("83 F8 %02X" % PAGE_CHARS, "cmp         eax,%s" % _imm(PAGE_CHARS))
     a.jcc_short("jne", "tune_limit_text_go")
     a.label("tune_limit_text_none")

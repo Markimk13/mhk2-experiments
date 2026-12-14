@@ -172,6 +172,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     items_list.emit_itml_page(a)
     items_list.emit_itml_input(a)
     items_list.emit_itemd_page(a)
+    items_list.emit_itemx_page(a)
     emit_more_karts(a, crash_log)                   # in front of the data, behind all other code
     data.emit_kart_data(a, factors, pulls)
     data.emit_stats_data(a)

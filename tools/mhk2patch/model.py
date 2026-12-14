@@ -349,6 +349,44 @@ def items_edit(preset, row, old_value, new_value):
     return preset
 
 
+def share_pct(shares, item):
+    """The part of item `item` in the sum of the shares in %, rounded, as the grid shows it beside the
+    share ("10  (9 %)"; tune_text_item_share); None while every share is 0 ("Platz")."""
+    total = sum(shares)
+    return None if total == 0 else (shares[item] * 100 + total // 2) // total
+
+
+def items_all_value(values, col):
+    """What a row of "Alle Items" shows (the grid's follow-up): the value of column `col` if every item
+    that has it holds the same one, else None ("verschieden"). `values` = the cells."""
+    found = {v for (c, _), v in zip(ITEM_CELLS, values) if c == col}
+    return found.pop() if len(found) == 1 else None
+
+
+def items_set_all(preset, values, col, value):
+    """A step on a row of "Alle Items" (items_edit): every cell of column `col` gets `value`; a cell
+    that changes makes the entry "Eigene". Returns the entry and the cells."""
+    out = list(values)
+    for k, (c, _) in enumerate(ITEM_CELLS):
+        if c == col and out[k] != value:
+            out[k] = value
+            preset = ITEMS_OWN
+    return preset, out
+
+
+def item_changed(values, item):
+    """Has item `item` (0..7, or ITEMX_ALL) a strength other than the game's (the grid's button
+    "Stärken": "geändert", else "wie im Spiel")? `values` = the cells."""
+    for row in itemx_rows(item):
+        col = item_row_col(row)
+        if row >= ROW_ITEM_ALL0:
+            if any(v != ITEM_STD[col] for (c, _), v in zip(ITEM_CELLS, values) if c == col):
+                return True
+        elif values[row - ROW_ITEM_CELL0] != ITEM_STD[col]:
+            return True
+    return False
+
+
 def item_draw(shares, r):
     """The item a kart draws with own shares (item_got, #43 point 3): `shares` per item 0..7 (weights),
     `r` = rand(sum of the shares). The first item whose running sum passes r."""

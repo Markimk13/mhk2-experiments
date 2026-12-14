@@ -257,10 +257,12 @@ def emit_menu_data(a, version, hsv_all):
     rows = (TUNE_ROWS + (NEW_ROW, KARTS_ROW, STARTPOS_ROW, PERCHAR_ROW) + (TUNE_ROWS[ROW_OPP - 1],) * CHARS
             + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS + (SIZE_ROW,) * (CHARS + 1) + (RESPAWN_ROW, SPECIAL_ROW)
             + (PERITEM_ROW,) + tuple(SHARE_ROW if c == ITEM_COL_SHARE else SPECIAL_ROW if c == ITEM_COL_SPECIAL
-                                     else LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c, _ in ITEM_CELLS))
-    assert len(rows) == ROW_ITEM_LAST
+                                     else LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c, _ in ITEM_CELLS)
+            + tuple(LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c in ITEM_STR_COLS))
+    assert len(rows) == ROW_VALUE_LAST
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),
-           "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Figuren, 43..%d of Items)" % ROW_ITEM_LAST)
+           "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Figuren, 43..%d of Items, "
+           "%d..%d of Alle Items)" % (ROW_ITEM_LAST, ROW_ITEM_ALL0, ROW_VALUE_LAST))
     a.label("chars_presets")
     a.data(b"".join(struct.pack("<%dh" % CHARS_PRESET_ROWS, *char_preset_values(k)) for k in range(1, FIGL_N)),
            "Figuren: the 29 values of each built-in preset (chars_choose), rows 14..42: "
@@ -285,9 +287,16 @@ def emit_menu_data(a, version, hsv_all):
     a.label("itml_nav")
     a.data(itml_nav(), "Items list: the item up, down, left, right of each item (FEh: the entry selected last)")
     a.label("itemd_cells")
-    a.data(b"".join(struct.pack("<BB", c, item) for c, item in ITEM_CELLS), "Items grid: per cell its column and item")
+    a.data(b"".join(struct.pack("<BB", c, item) for c, item in ITEM_CELLS)
+           + b"".join(struct.pack("<BB", c, ITEMX_ALL) for c in ITEM_STR_COLS),
+           "Items grid: per cell its column and item, then the rows of Alle Items (item %d)" % ITEMX_ALL)
     a.label("itemd_x")
     a.data(struct.pack("<%df" % len(ITEMD_X_COLS), *ITEMD_X_COLS), "Items grid: the columns' x")
+    a.label("item_std")
+    a.data(struct.pack("<%dh" % len(ITEM_STD), *ITEM_STD), "Items: the game's value per column (itemx_std)")
+    a.label("itemx_tab")
+    a.data(b"".join(bytes(itemx_rows(i)).ljust(ITEMX_STRIDE, b"\0") for i in range(ITEMD_ROWS)),
+           "Items: the rows of the details page of each item and of Alle Items, 0-terminated (opp_item_map)")
     a.label("item_fx")
     fx = b""
     for mode, target, cell, fa, fb in ITEM_FX:

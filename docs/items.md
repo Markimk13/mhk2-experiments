@@ -79,12 +79,26 @@ see. Your own values stay while you try a preset: select *Custom* to get them ba
 
 ![grid of the items](../screenshots/29-item-grid.png)
 
-The grid has these columns. An item has only the strengths that fit it:
+The grid has three columns:
 
-| Column | Values | Default | What it does | Items |
+| Column | Values | Default | What it does |
+| --- | --- | --- | --- |
+| *Share* (*Anteil*) | 0 to 100 in steps of 5 | 0 | How often a kart gets this item. The shares count against each other: 10 and 30 give the second item three times as often. The % behind the share is the item's part of all items. With all shares 0, the game draws the item by your place, and the column shows *rank* (*Platz*). |
+| *Special* (*Spezial*) | 0 % to 100 % in steps of 10 % | 0 % | How often this item is a special one. It takes the place of *Special items*. |
+| *Strengths* (*Stärken*) | *as in the game* (*wie im Spiel*), *changed* (*geändert*) | *as in the game* | A button: Enter or a click opens the item's strengths. |
+
+The line under the grid names the strengths of the selected item that differ from the game's,
+such as *Fake box: Size 200 %, Hit 50 %*.
+
+#### Strengths
+
+The page of an item's strengths has one row for each strength that fits the item, and explains
+the selected one below the rows. *Back* or Esc takes you back to the grid, on the same item.
+
+![strengths of an item](../screenshots/30-item-strengths.png)
+
+| Strength | Values | Default | What it does | Items |
 | --- | --- | --- | --- | --- |
-| *Share* (*Anteil*) | 0 to 100 in steps of 5 | 0 | How often a kart gets this item. The shares count against each other: 10 and 30 give the second item three times as often. With all shares 0, the game draws the item by your place, and the column shows *rank* (*Platz*). | All |
-| *Special* (*Spezial*) | 0 % to 100 % in steps of 10 % | 0 % | How often this item is a special one. It takes the place of *Special items*. | All |
 | *Size* (*Größe*) | 0 % to 400 % in steps of 25 % | 100 % | How far the hit reaches and how large the item looks | Slime ball, black hole, fake box, X-field |
 | *Time* (*Dauer*) | 0 % to 400 % | 100 % | How long the item works for your kart | Siren, shield, power can |
 | *Push* (*Schub*) | 0 % to 400 % | 100 % | How much faster the item makes your kart | Siren, power can |
@@ -92,8 +106,12 @@ The grid has these columns. An item has only the strengths that fit it:
 | *Reach* (*Reichweite*) | 0 % to 400 % | 100 % | How far the item flies or looks for a kart | Homing missile, slime ball, black hole |
 | *Lying* (*Liegezeit*) | *Never* (*Nie*), 5 s to 60 s in steps of 5 s | *Never* (as in the game) | How long a placed item stays on the track. *Never*: until a kart drives into it. | Black hole, fake box, X-field |
 
-A special item is three times as strong as its strengths in the grid. With *Size* 200 %, a
-special fake box hits from six times as far as the game's.
+The last row of the grid, *All items* (*Alle Items*), opens the same page for all items at once.
+A change there sets the strength of every item that has it. Where the items differ, the row shows
+*mixed* (*verschieden*), and the first ← or → gives all of them the same value.
+
+A special item is three times as strong as its strengths. With *Size* 200 %, a special fake box
+hits from six times as far as the game's.
 
 ### Lying
 

@@ -78,6 +78,12 @@ ITEMD_COLS_ALL = len(ITEM_COLS)
 TXT_ITEMD_FMT0 = 936
 TXT_ITEMD_PLACE = TXT_ITEMD_FMT0 + ITEMD_COLS_ALL
 TXT_ITEMD_HEAD0 = TXT_ITEMD_PLACE + 1
+# (since the grid's follow-up it has three headings: "Anteil", "Spezial", "Stärken"; the block's rest:
+# the button "Stärken" as in the game / changed, "verschieden", the line's "alle Stärken wie im
+# Spiel"; one free)
+TXT_ITEMD_STR_STD, TXT_ITEMD_STR_CHANGED, TXT_ITEMD_MIXED, TXT_ITEMD_LINE_NONE = \
+    range(TXT_ITEMD_HEAD0 + ITEMD_HEADS, TXT_ITEMD_HEAD0 + ITEMD_HEADS + 4)
+assert TXT_ITEMD_LINE_NONE < TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
 TXT_ITEMD_INFO0 = TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
 TXT_ITEM_NAME0 = TXT_ITEMD_INFO0 + ITEMD_COLS_ALL
 ITML_ROOM = 10
@@ -86,12 +92,17 @@ TXT_ITML_INFO0 = TXT_ITML_NAME0 + ITML_ROOM
 TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
 TXT_ITEMS_LINE_PRESET = TXT_ITML_HEAD0 + len(ITML_COLUMNS)
 TXT_ITEMD_NEVER = TXT_ITEMS_LINE_PRESET + 1     # #43 point 4: "Liegezeit: Nie" (the cell's value 0)
-assert ITML_ITEMS <= ITML_ROOM and TXT_ITEMD_NEVER < 1000
+# The grid's follow-up: the items' names are plain (TXT_ITEM_NAME0..), the grid shows them through
+# TXT_ITEMD_NAME_FMT; "Alle Items"; the details page's title "Stärken: %s"; the line of a button
+# "Stärken" ("<item>: <its strengths>", then "Enter oder Klick: ...").
+TXT_ITEM_NAME_ALL, TXT_ITEMD_NAME_FMT, TXT_ITEMX_TITLE, TXT_ITEMD_LINE = range(TXT_ITEMD_NEVER + 1, TXT_ITEMD_NEVER + 5)
+assert ITML_ITEMS <= ITML_ROOM and TXT_ITEMD_LINE < 1000
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
     + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,) \
-    + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO, TXT_PERITEM_INFO) + tuple(TXT_ITEMD_INFO0 + c for c, _ in ITEM_CELLS)
-assert len(TXT_INFO) == ROW_ITEM_LAST     # explanation of rows 1..78
+    + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO, TXT_PERITEM_INFO) + tuple(TXT_ITEMD_INFO0 + c for c, _ in ITEM_CELLS) \
+    + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS)
+assert len(TXT_INFO) == ROW_VALUE_LAST     # explanation of rows 1.. (the cells, then the rows of "Alle Items")
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
 TXT_TUNING_UNLOCKED = 589  # "tuning class unlocked" (584 + 4 would be 588, taken by 250 cc)
 MAIN_Y_VERSION = 552       # the version line under the main menu's buttons (the last one, "Beenden", is at 470) and the update button

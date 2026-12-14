@@ -27,7 +27,14 @@ from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_PULSE, GLOW_UV, HS_US
                               BALL_FRONT_JE, BALL_FRONT_ORIG, BALL_ROOM_HOOK, BALL_ROOM_ORIG, BALL_MAKE, BALL_NONE,
                               BODY_SLOTS_SITE, BODY_SLOTS, BALL_RESERVE, MARK_SCALE, MARK_DRAW_HOOKS, MARK_CAR_HOOK,
                               MARK_FREE, MARK_CAR_ITEMS, MARK_POOL, PU_MISSILE, PU_SHIELD, SPEC_DROP, SPECIAL_K,
-                              OWNER_GRACE)
+                              OWNER_GRACE, PAGE_ITEMX, ROW_ITEMD_END, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_ITEMX0,
+                              ITEMX_ALL, ITEMX_SLOTS, ITEMD_CELLS, ITEMD_ROWS, ITEMD_ITEM_STR0, ITEMD_X_NAMES,
+                              ITEMD_Y0, ITEMD_Y_STEP, ITEM_STR_COLS, ITEM_STD, TUNE_Y_INFO, TUNE_Y_BACK, ITEMX_SEL,
+                              CH_DATA, itemx_rows, item_row_col, item_all_first, item_cell_row, ITEMD_ITEM_NAMES,
+                              ITEMD_ITEM_TITLE, ITEMX_ITEM_NAMES, ITEMX_ITEM_TITLE, TXT_ITEMD_STR_STD,
+                              TXT_ITEMD_STR_CHANGED, TXT_ITEMD_MIXED, TXT_ITEMD_LINE, TXT_ITEMD_LINE_NONE,
+                              TXT_ITEM_NAME_ALL, TXT_ITEMD_NAME_FMT, TXT_ITEMX_TITLE, TXT_ITEMD_HEAD0, ITEMD_HEADS,
+                              ITEM_COL_SIZE, ITEM_COL_HIT, ITEM_COL_SHARE)
 from mhk2patch.texts import text_overrides
 
 EXE = helpers.original_exe()
@@ -39,8 +46,9 @@ class Rows(unittest.TestCase):
         self.assertEqual((ROW_ITEM_PERITEM, ROW_ITEM_CELL0), (ROW_ITEM_SPECIAL + 1, ROW_ITEM_SPECIAL + 2))
         self.assertEqual(ROW_ITEM_LAST, ROW_ITEM_CELL0 + len(ITEM_CELLS) - 1)
         self.assertIn((PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_CELL0), SUB_PAGES)
-        self.assertIn((PAGE_ITEMD, ROW_ITEM_CELL0, ROW_ITEM_LAST + 1), SUB_PAGES)
-        self.assertEqual(len(TXT_INFO), ROW_ITEM_LAST)
+        self.assertIn((PAGE_ITEMD, ROW_ITEM_CELL0, ROW_ITEMD_END), SUB_PAGES)
+        self.assertIn((PAGE_ITEMX, ROW_ITEMX0, ROW_ITEMX0 + ITEMX_SLOTS), SUB_PAGES)
+        self.assertEqual(len(TXT_INFO), ROW_VALUE_LAST)
         self.assertEqual(TXT_INFO[ROW_ITEM_RESPAWN - 1:ROW_ITEM_SPECIAL], (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO))
         # "Neue Box", "Pro Item", "Spezial-Items" (or the button "Items" in its place), "Zurück", then
         # the label of "Am Limit" (empty here)
@@ -132,7 +140,7 @@ class PerItem(unittest.TestCase):
         self.assertEqual(ITEM_CELLS[-ITEM_CELLS_LIFE:], ((ITEM_COL_LIFE, 4), (ITEM_COL_LIFE, 5), (ITEM_COL_LIFE, 6)))
         self.assertEqual(LIFE_ROW, (0, 60, 5, 0))
         self.assertEqual(item_std_values()[-ITEM_CELLS_LIFE:], (0, 0, 0))
-        self.assertEqual(len(ITEMD_X_COLS), len(ITEM_COLS))
+        self.assertEqual(len(ITEMD_X_COLS), 3)          # Anteil, Spezial, Stärken (the grid's follow-up)
         # shares and specials for every item; a strength only where the item has that effect
         self.assertEqual(ITEM_COL_ITEMS[0], tuple(range(8)))
         self.assertEqual(ITEM_COL_ITEMS[1], tuple(range(8)))
@@ -246,15 +254,29 @@ class PerItem(unittest.TestCase):
             self.assertIn("%s", t[TXT_ITEMS_LIST_BUTTON])
             self.assertLess(len(t[TXT_ITEMS_LINE_PRESET] % ("x" * 0x1F, "y" * 0x20)), 0x80)
             for c in range(len(ITEM_COLS)):
-                text = t[TXT_ITEMD_FMT0 + c] % 400
+                text = t[TXT_ITEMD_FMT0 + c] % ((100, 100) if c == ITEM_COL_SHARE else 400)
                 self.assertLess(len(text), 0x40)
                 self.assertIn(": ", text)
-            self.assertTrue(t[TXT_ITEMD_FMT0 + ITEM_COL_LIFE].endswith(" s</scale>"))
+                self.assertEqual(text.count(":"), 1)            # the line drops it (itemd_line)
+                if c in ITEM_STR_COLS:
+                    self.assertNotIn("<", text)                 # the details page: full size
+            self.assertTrue(t[TXT_ITEMD_FMT0 + ITEM_COL_LIFE].endswith(" s"))
             self.assertIn({"de": "Nie", "en": "Never"}[lang], t[TXT_ITEMD_NEVER])
             self.assertIn(": ", t[TXT_ITEMD_PLACE])
-            for i in range(ITEMS_N):
-                self.assertTrue(t[TXT_ITEM_NAME0 + i].startswith("<halign right>"))
-                self.assertLess(len(t[TXT_ITEM_NAME0 + i]), 0x40)
+            for i in range(ITEMS_N):                                     # plain names, the grid's format around them
+                self.assertNotIn("<", t[TXT_ITEM_NAME0 + i])
+                self.assertLess(len(t[TXT_ITEMD_NAME_FMT] % t[TXT_ITEM_NAME0 + i]), 0x40)
+                self.assertLess(len(t[TXT_ITEMX_TITLE] % t[TXT_ITEM_NAME0 + i]), 0x100)
+            self.assertTrue(t[TXT_ITEMD_NAME_FMT].startswith("<halign right>"))
+            self.assertNotIn("<", t[TXT_ITEM_NAME_ALL])
+            self.assertNotIn("<", t[TXT_ITEMD_MIXED] + t[TXT_ITEMD_LINE_NONE])
+            for k in (TXT_ITEMD_STR_STD, TXT_ITEMD_STR_CHANGED):          # buttons with <scale> need <marker>
+                self.assertEqual(t[k].count("<marker>"), 2)
+            self.assertEqual(t[TXT_ITEMD_LINE].count("%s"), 2)
+            # the longest line: "Alle Items" with every strength "verschieden", two lines of three
+            parts = ", ".join(["Reichweite " + t[TXT_ITEMD_MIXED]] * 3)
+            line = t[TXT_ITEMD_LINE] % (t[TXT_ITEM_NAME_ALL], parts + "<br>" + parts)
+            self.assertLess(len(line), 0x200)
             for e in range(ITML_N + 1):                                 # the presets and "Zufall"
                 self.assertTrue(t[TXT_ITML_NAME0 + e])
                 self.assertIn(t[TXT_ITML_NAME0 + e] + ":", t[TXT_ITML_INFO0 + e])
@@ -410,3 +432,93 @@ class Build(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GridC(unittest.TestCase):
+    """The grid's follow-up (2026-12-14, proposal C): the grid with "Anteil", "Spezial" and a button
+    "Stärken" per item, the details page of one item or of "Alle Items"."""
+    def test_rows(self):
+        self.assertEqual(ITEMD_CELLS, 16)
+        self.assertEqual(ROW_ITEMD_END, ROW_ITEM_CELL0 + 16)
+        self.assertEqual(ROW_ITEM_ALL0, ROW_ITEM_LAST + 1)
+        self.assertEqual(ROW_VALUE_LAST - ROW_ITEM_ALL0 + 1, len(ITEM_STR_COLS))
+        self.assertEqual(ROW_ITEMX0, ROW_VALUE_LAST + 1)
+        self.assertLessEqual(ROW_ITEMX0 + ITEMX_SLOTS, 0x80)
+        # every strength cell is on exactly one item's page, in column order
+        rows = [r for i in range(ITEMS_N) for r in itemx_rows(i)]
+        self.assertEqual(sorted(rows), list(range(ROW_ITEMD_END, ROW_ITEM_LAST + 1)))
+        for i in range(ITEMS_N):
+            cols = [item_row_col(r) for r in itemx_rows(i)]
+            self.assertEqual(cols, sorted(cols))
+            self.assertTrue(cols)
+        self.assertEqual(itemx_rows(5), (item_cell_row(2, 5), item_cell_row(5, 5), item_cell_row(7, 5)))  # Fakebox
+        self.assertEqual(len(itemx_rows(ITEMX_ALL)), ITEMX_SLOTS)
+        for row in itemx_rows(ITEMX_ALL):
+            col = item_row_col(row)
+            self.assertEqual(item_row_col(item_all_first(row)), col)
+            self.assertEqual(ITEM_CELLS[item_all_first(row) - ROW_ITEM_CELL0], (col, ITEM_COL_ITEMS[col][0]))
+        self.assertEqual(TXT_INFO[ROW_ITEM_ALL0 - 1:], tuple(TXT_INFO[item_all_first(r) - 1] for r in itemx_rows(ITEMX_ALL)))
+
+    def test_items(self):
+        # grid: 16 cells, 9 buttons, Zurück, the limit line, the explanation, 9 names, 3 heads, the title
+        self.assertEqual(ITEMD_ITEM_STR0, 16)
+        self.assertEqual(TUNE_LIMIT_ITEM["itemd"], 16 + ITEMD_ROWS + 1)
+        self.assertEqual(ITEMD_ITEM_NAMES, TUNE_LIMIT_ITEM["itemd"] + 2)
+        self.assertEqual(ITEMD_ITEM_TITLE, ITEMD_ITEM_NAMES + ITEMD_ROWS + ITEMD_HEADS)
+        # details: 6 rows (an empty label where the item has fewer), Zurück, limit, explanation, 6 names, title
+        self.assertEqual(TUNE_LIMIT_ITEM["itemx"], ITEMX_SLOTS + 1)
+        self.assertEqual(ITEMX_ITEM_TITLE, ITEMX_ITEM_NAMES + ITEMX_SLOTS)
+        self.assertLessEqual(ITEMX_SEL + 4, CH_DATA)
+
+    def test_layout(self):
+        # the last row ("Alle Items") about 20 units above the explanation, which ends above "Zurück"
+        self.assertGreaterEqual(TUNE_Y_INFO["itemd"] - (ITEMD_Y0 + ITEMD_Y_STEP * ITEMX_ALL + 24), 20)
+        self.assertLessEqual(TUNE_Y_INFO["itemd"] + 3 * 22, TUNE_Y_BACK - 20)
+        self.assertEqual(ITEMD_X_COLS, tuple(sorted(ITEMD_X_COLS)))
+
+    def test_model(self):
+        std = list(item_std_values())
+        self.assertEqual(model.share_pct([0] * 8, 3), None)
+        shares = [20, 15, 10, 5, 15, 10, 15, 10]
+        self.assertEqual([model.share_pct(shares, i) for i in range(8)], [20, 15, 10, 5, 15, 10, 15, 10])
+        self.assertEqual(model.share_pct([10, 30, 0, 0, 0, 0, 0, 0], 0), 25)
+        self.assertEqual(model.share_pct([1, 2, 0, 0, 0, 0, 0, 0], 0), 33)
+        self.assertEqual(model.share_pct([1, 1, 1, 0, 0, 0, 0, 0], 0), 33)
+        self.assertEqual(model.items_all_value(std, ITEM_COL_SIZE), 100)
+        self.assertEqual(model.items_all_value(std, ITEM_COL_LIFE), 0)
+        changed = list(std)
+        changed[item_cell_row(ITEM_COL_HIT, 5) - ROW_ITEM_CELL0] = 50
+        self.assertIsNone(model.items_all_value(changed, ITEM_COL_HIT))
+        self.assertTrue(model.item_changed(changed, 5))
+        self.assertTrue(model.item_changed(changed, ITEMX_ALL))
+        self.assertFalse(model.item_changed(changed, 4))
+        self.assertFalse(model.item_changed(std, ITEMX_ALL))
+        # shares and specials do not count as strengths
+        changed2 = list(std)
+        changed2[0] = 50
+        self.assertFalse(model.item_changed(changed2, 0))
+        # "Alle Items" 200 % on Größe: every cell of the column, the entry becomes "Eigene"
+        preset, cells = model.items_set_all(ITEMS_STD, std, ITEM_COL_SIZE, 200)
+        self.assertEqual(preset, ITEMS_OWN)
+        self.assertEqual(model.items_all_value(cells, ITEM_COL_SIZE), 200)
+        self.assertEqual(sum(1 for a, b in zip(cells, std) if a != b), len(ITEM_COL_ITEMS[ITEM_COL_SIZE]))
+        self.assertEqual(model.items_set_all(ITEMS_STD, std, ITEM_COL_SIZE, 100), (ITEMS_STD, std))
+
+    def test_tables_in_build(self):
+        if EXE is None:
+            self.skipTest("no original exe")
+        import patch_200cc as p
+        data, _, _ = p.patch_exe(EXE, (p.FACTOR_200, p.FACTOR_250), (p.PULL_200, p.PULL_250), version="1.14")
+        labels, pe = p.patch_exe.labels, p.PE(data)
+
+        def at(label, n):
+            off = pe.va_to_off(labels[label])
+            return data[off:off + n]
+        tab = at("itemx_tab", 8 * ITEMD_ROWS)
+        for i in range(ITEMD_ROWS):
+            self.assertEqual(tuple(b for b in tab[8 * i:8 * i + 8] if b), itemx_rows(i))
+            self.assertEqual(tab[8 * i + len(itemx_rows(i))], 0)
+        n = len(ITEM_CELLS) + len(ITEM_STR_COLS)
+        cells = at("itemd_cells", 2 * n)
+        self.assertEqual(list(cells[0::2]), [c for c, _ in ITEM_CELLS] + list(ITEM_STR_COLS))
+        self.assertEqual(struct.unpack("<8h", at("item_std", 16)), ITEM_STD)

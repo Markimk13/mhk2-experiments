@@ -171,6 +171,53 @@ def item_cell_row(col, item):
     return ROW_ITEM_CELL0 + ITEM_CELLS.index((col, item)) if (col, item) in ITEM_CELLS else None
 
 
+# The grid since the follow-up of 2026-12-14 (user: "item settings page is too full. too many values
+# on one page"; proposal C, user: "Build C"): it keeps the arrow cells of "Anteil" and "Spezial"
+# (ITEMD_CELLS, rows ROW_ITEM_CELL0 .. ROW_ITEMD_END - 1) and gets a column "Stärken": per item a
+# button, "geändert" or "wie im Spiel", that opens the details page PAGE_ITEMX with the item's
+# strengths as rows (itemx_rows), and a last row "Alle Items" (ITEMX_ALL) whose button opens the
+# same page with one row per strength for every item that has it: rows ROW_ITEM_ALL0 .. ROW_VALUE_LAST,
+# without storage of their own. Such a row shows the value of its column's first item
+# (item_all_first), or "verschieden" while the column's values differ, and a step writes the new
+# value into every cell of the column (items_edit). The details page's items 0 .. ITEMX_SLOTS - 1
+# show the sub rows ROW_ITEMX0 + k, which opp_item_map turns into the k-th row of itemx_rows(the
+# chosen item, ITEMX_SEL); an item with fewer strengths has empty labels in the rest.
+ITEMD_CELLS = 2 * ITEMS_N
+assert ITEM_CELLS[:ITEMD_CELLS] == tuple((c, i) for c in (ITEM_COL_SHARE, ITEM_COL_SPECIAL) for i in range(ITEMS_N))
+ROW_ITEMD_END = ROW_ITEM_CELL0 + ITEMD_CELLS
+ITEM_STR_COLS = tuple(range(ITEM_COL_SIZE, len(ITEM_COLS)))
+ROW_ITEM_ALL0 = ROW_ITEM_LAST + 1
+ROW_VALUE_LAST = ROW_ITEM_ALL0 + len(ITEM_STR_COLS) - 1     # the last row with a value (tune_rows, TXT_INFO)
+ITEMX_ALL = ITEMS_N             # "Alle Items": the ninth row of the grid
+ITEMD_ROWS = ITEMS_N + 1
+ITEMX_SLOTS = len(ITEM_STR_COLS)
+ITEMX_STRIDE = 8                # itemx_tab: the rows of each item, 0-terminated
+ROW_ITEMX0 = ROW_VALUE_LAST + 1
+assert ROW_ITEMX0 + ITEMX_SLOTS <= 0x80 and ITEMX_SLOTS < ITEMX_STRIDE
+
+
+def item_row_col(row):
+    """The column of a cell row or of a row of "Alle Items" (None for any other row)."""
+    if ROW_ITEM_CELL0 <= row <= ROW_ITEM_LAST:
+        return ITEM_CELLS[row - ROW_ITEM_CELL0][0]
+    if ROW_ITEM_ALL0 <= row <= ROW_VALUE_LAST:
+        return ITEM_STR_COLS[row - ROW_ITEM_ALL0]
+    return None
+
+
+def itemx_rows(item):
+    """The rows of the details page of item `item` (0..7), or of "Alle Items" (ITEMX_ALL)."""
+    if item == ITEMX_ALL:
+        return tuple(range(ROW_ITEM_ALL0, ROW_VALUE_LAST + 1))
+    return tuple(r for r in (item_cell_row(c, item) for c in ITEM_STR_COLS) if r is not None)
+
+
+def item_all_first(row):
+    """The cell whose value a row of "Alle Items" shows (and steps from): its column's first item."""
+    col = item_row_col(row)
+    return item_cell_row(col, ITEM_COL_ITEMS[col][0])
+
+
 SHARE_ROW = (0, 100, 5, 0)
 FACTOR_ROW = (0, 400, 25, 100)  # the strengths in % of the game's value
 LIFE_ROW = (0, 60, 5, 0)        # "Liegezeit" in s: 0 "Nie" (the game's), 5 .. 60
@@ -383,6 +430,7 @@ PAGE_CHARS = 0x27               # "Figuren": An, Tempo, Verbessert and Größe o
 PAGE_ITEMS = 0x28               # "Items" (issue #43): Neue Box, Pro Item, Spezial-Items or the button "Items", "Zurück"
 PAGE_ITML = 0x29                # "Items": the list of presets (#43 point 3)
 PAGE_ITEMD = 0x2A               # "Items": the grid of the settings per item (#43 point 3)
+PAGE_ITEMX = 0x2B               # "Items": the strengths of one item, or of all (the grid's follow-up)
 # The list of "Figuren" (PAGE_FIGL, user 2026-12-13: "gleich aufgebaut wie die Tuning pages (eine
 # Liste, eine Details-Seite)"), built like the tuning page: the entries in four columns with orange
 # headings (Eigene; the presets of "Tempo", of "Größe", of the characters; FIGL_COLUMNS), each a
@@ -484,7 +532,7 @@ TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: rig
 # 290 units), touched the names at the columns of "Kart"
 OPP_X_NAMES, OPP_X_VALUES = -445.0, 140.0
 TUNE_Y_BACK = 526
-TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 355, "chars": 428, "items": 272, "itemd": 428}     # the explanation of the selected row
+TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 355, "chars": 428, "items": 272, "itemd": 432, "itemx": 372}     # the explanation of the selected row
 OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Figuren" behind the rows (with "Pro Figur" on,
                                         # in the row below it; else an empty label), then "Zurück"
 # The page "Figuren": the characters' names (right-aligned up to 800 + x), then the columns of
@@ -500,22 +548,25 @@ CHARS_X_NAMES = -580.0
 CHARS_X_COLS = (-98.0, 60.0, 218.0, 333.0)
 CHARS_Y_HEAD = 118
 assert len(CHARS_X_COLS) == len(CHARS_COLS)
-# The grid of "Items" (PAGE_ITEMD, #43 point 3): the items' names (right-aligned up to 800 + x,
-# scale 0.7), one row per item (game order; ITEMD_Y0 + ITEMD_Y_STEP * item), one column per setting
-# (ITEM_COLS, each centred at 400 + x, a heading above at scale 0.5),
-# the values at scale 0.6; the column of point 4 ("Liegezeit") last, at 730: a selected "Nie" / "Never"
-# has its arrows about 58 units left and right of the centre, so the right one ends at 788 (at 758 it
-# was cut at the screen edge). The distances keep 10 units between the German headings (widths about
-# 50, 62, 51, 50, 49, 52, 87, 78: "Reichweite" and "Liegezeit" are the wide ones) and between the
-# values ("200 %" about 59).
-# Items: the cells (ITEM_CELLS), "Zurück", the "Am Limit" line (empty), the explanation of the
-# selected cell's column, the eight names, the headings, the title "Items: <the chosen entry>".
-ITEMD_X_NAMES = -612.0
-ITEMD_X_COLS = tuple(x - 400.0 for x in (222, 288, 355, 424, 493, 557, 637, 730))
-ITEMD_Y_HEAD = 134
-ITEMD_Y0, ITEMD_Y_STEP = 176, 30
-ITEMD_NAME_DY = 0               # the names (scale 0.7) beside their row (values at scale 0.6)
-assert len(ITEMD_X_COLS) == len(ITEM_COLS)
+# The grid of "Items" (PAGE_ITEMD, #43 point 3; since the follow-up three columns, proposal C): the
+# items' names and "Alle Items" (scale 0.8, right-aligned up to 800 + x), one row per item (game
+# order; ITEMD_Y0 + ITEMD_Y_STEP * item), the columns "Anteil" (the share and its part of the sum,
+# "10  (9 %)"), "Spezial" (both arrow cells at scale 0.7) and "Stärken" (a button per row, scale
+# 0.7), each centred at 400 + x with an orange heading above (scale 0.6). A selected share
+# "◀ 100  (100 %) ▶" is about 170 units wide, a selected special "◀ 100 % ▶" about 120, the
+# button "» wie im Spiel «" about 170.
+# Items: the cells (ITEMD_CELLS), the nine buttons "Stärken" (ITEMD_ITEM_STR0..), "Zurück", the "Am
+# Limit" line (empty), the explanation (the selected cell's column, or the selected button's item:
+# its strengths other than the game's, itemd_line), the nine names, the three headings, the title.
+ITEMD_X_NAMES = -490.0
+ITEMD_X_COLS = (0.0, 140.0, 290.0)
+ITEMD_Y_HEAD = 116
+ITEMD_Y0, ITEMD_Y_STEP = 148, 30
+ITEMD_ITEM_STR0 = ITEMD_CELLS
+ITEMD_HEADS = len(ITEMD_X_COLS)
+# The details page (PAGE_ITEMX): the rows as on "Items" (names right-aligned up to 800 +
+# TUNE_X_NAMES, values at TUNE_X_VALUES, TUNE_Y0 + TUNE_Y_STEP * k), "Zurück", the "Am Limit" line
+# (empty), the explanation of the selected row, the names, the title "Stärken: <item>".
 # The championship page (0Ch; the game builds it anew in every frame): once the tuning class is
 # unlocked it gets a button "Gegner" behind its nine items that opens that page, and a small
 # line with the two values under it, as the tuning page has them under "Kart" and "Welt". For
@@ -546,7 +597,8 @@ SUB_PAGES = ((PAGE_KART, 1, ROW_GRAVITY + 1),   # (1.13: "Kart" has the eight va
              (PAGE_OPP, ROW_OPP, ROW_PERCHAR + 1),   # page, first row, row behind the last
              (PAGE_CHARS, ROW_CHAR_TEMPO, ROW_LAST + 1),
              (PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM + 1),
-             (PAGE_ITEMD, ROW_ITEM_CELL0, ROW_ITEM_LAST + 1))
+             (PAGE_ITEMD, ROW_ITEM_CELL0, ROW_ITEMD_END),
+             (PAGE_ITEMX, ROW_ITEMX0, ROW_ITEMX0 + ITEMX_SLOTS))
 # "Am Limit": a green line on the tuning page and its two detail pages for value sets that
 # are far from the defaults in a way that makes the race harder, and that the game still handles
 # (patch 1.9; from 1.7 to 1.8 there were yellow warnings for three bad combinations instead).
@@ -632,8 +684,10 @@ EDIT_X_CAPTION = -340.0
 TUNE_LIMIT_ITEM = {"tuning": 7, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": OPP_ITEM_CHARS + 2,
                    "chars": len(CHARS_ITEM_ROWS) + 1,
                    "items": ITEMS_ITEM_LIST + 2,                  # the rows, the button "Items", "Zurück"
-                   "itemd": len(ITEM_CELLS) + 1}      # the label's item on each page
-TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 351, "chars": 428, "items": 351, "itemd": 428}
+                   "itemd": ITEMD_CELLS + ITEMD_ROWS + 1,          # the cells, the buttons "Stärken", "Zurück"
+                   "itemx": ITEMX_SLOTS + 1}      # the label's item on each page
+TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 351, "chars": 428, "items": 351, "itemd": 432,
+                "itemx": 372}
 ITEMS_ITEM_TITLE = TUNE_LIMIT_ITEM["items"] + 2 + len(ITEMS_ITEM_ROWS)   # behind the explanation and the names
 CHARS_NAMES = CHARS + 1         # the names of "Figuren": the seven characters and "Du"
 CHARS_ITEM_HEADS = TUNE_LIMIT_ITEM["chars"] + 2 + CHARS_NAMES     # behind the explanation and the eight names
@@ -641,8 +695,10 @@ CHARS_ITEM_TITLE = CHARS_ITEM_HEADS + len(CHARS_COLS)              # the title (
 EDIT_ITEM_CAPTIONS = TUNE_LIMIT_ITEM["kart"] + 2 + ROW_GRAVITY     # behind the names of the eight rows
 EDIT_ITEM_TITLE = EDIT_ITEM_CAPTIONS + 2
 ITEMD_ITEM_NAMES = TUNE_LIMIT_ITEM["itemd"] + 2                    # behind the explanation
-ITEMD_ITEM_HEADS = ITEMD_ITEM_NAMES + ITEMS_N
-ITEMD_ITEM_TITLE = ITEMD_ITEM_HEADS + len(ITEM_COLS)
+ITEMD_ITEM_HEADS = ITEMD_ITEM_NAMES + ITEMD_ROWS
+ITEMD_ITEM_TITLE = ITEMD_ITEM_HEADS + ITEMD_HEADS
+ITEMX_ITEM_NAMES = TUNE_LIMIT_ITEM["itemx"] + 2
+ITEMX_ITEM_TITLE = ITEMX_ITEM_NAMES + ITEMX_SLOTS
 
 # Top speed (1.9, the user asked on 2026-11-23): the tuning pages and the pause page show the
 # top speed the values give, in km/h (1 unit/s = 3.6 km/h). Measured on an endless straight
