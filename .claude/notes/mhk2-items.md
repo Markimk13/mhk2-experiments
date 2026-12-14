@@ -266,6 +266,16 @@ of 2 karts, 150 cc, player 1 standing; runs `runs\items43c` .. `items43f`):
     text "x3" and a pickup sound stay optional (not planned; decide after pictures).
 - Risk: the glow relies on [0x5C5197] = 1 during the HUD (otherwise the alpha state is not set
   per draw); seen in the code only, check on a picture.
+- **Built (1.14, point 2): a gold tile, not a gold copy of the icon.** The copy of the icon came
+  out dark olive, not gold (pictures 2026-12-14): the colour multiplies the texture, and the
+  icons are mostly dark (the ball, the rocket's body). `glow_icon` now draws the white middle
+  of the HUD's own texture **trackline.png** (Hud+C0h, raster = [texture+10h], UV (0.4, 0, 0.2,
+  1): `GLOW_UV`) tinted gold (R 1, G 0.8, B 0.2), as large as the icon's rectangle grown by 6
+  units × scale on each side, alpha 0.35..0.75 at 1.5 Hz. The gold shows through the icon's
+  transparent parts and as a 6-unit border: a pulsing gold square behind the icon. The alpha
+  path works ([0x5C5197] is set during the HUD). trackIcons.png (Hud+C4h) holds only coloured
+  dots (red, blue, green), no white. Pictures: 1P, the split screen (each player's own icon),
+  and none while only a computer kart holds a special item.
 
 ## The menu
 
@@ -285,3 +295,74 @@ of 2 karts, 150 cc, player 1 standing; runs `runs\items43c` .. `items43f`):
   CHARS_OWN2. Own slots need one more entry (56).
 - Highscores: `ch_custom` (fn on 0x412D0F / 0x412D9B, mirror `model.opp_custom`) decides "own
   settings"; it gets one more OR: the item settings are not the stock ones. No new lists.
+
+## Built: the page *Items* (1.14, point 2)
+
+Code: `payload/items.py` (`emit_items_texts`, `emit_items_race`, `emit_items_special`,
+`emit_items_glow`), constants in `consts/extras.py` (from "The page "Items" in the race"),
+`consts/tuning.py` (rows 43, 44, PAGE_ITEMS 28h), `consts/presets.py` (entry 57), text ids
+920..928 (`consts/menu.py`; 930.. free for point 3). Tests: `tests/test_items.py`.
+
+- **Page and storage:** page 28h, built by `sub_build` like *Gegner* (rows `ROW_ITEM_RESPAWN` 43,
+  `ROW_ITEM_SPECIAL` 44, then *Zurück*); the button *Items* (CHAMP_ITEM_ITEMS 11) at y 420 and
+  its line (`items_line`) at 452 on the championship page, shown where *Gegner* shows. Leaving
+  the page goes back to the championship page. Highscore entry 57 (2A48h): marker `ITEM`, then
+  *Neue Box* in tenths (10..50, step 5, default 30), *Spezial-Items* in % (0..100, step 10),
+  then room for point 3 (+0Ch *Pro Item*, +10h preset, +14h 48 bytes per item). `tune_defaults`
+  clears the entry and writes the stock values when the marker is missing.
+- **Where it counts:** `items_on` (called by `kart_char` at every race start) sets km_respawn
+  (float s) and km_special only in championships (GP+1Ch 1 or 3) with the marker; elsewhere the
+  stock 3 s and 0 %. `ch_custom` (and `model.opp_custom`, `ach_hundred`) count items other than
+  stock as own settings; *Hundert gegen 49* needs stock items. The labels of the custom lists
+  say "eigene Einstellungen" / "custom settings".
+- **Respawn:** `box_respawn` in `box_take` (km_respawn, or GS+24h when 0). Measured 1.016 s and
+  5.014 s from the take to the box back (two each).
+- **Special flag:** the draw's store (0x437CDA, `item_got`) draws rand(100) < km_special into
+  km_spec[car+304h] (no rand call at 0 % and 100 %, so 0 % draws as the game does);
+  ActivatePowerUp (0x42D320, `item_act`) moves it to km_spact and clears km_spec. Measured at 50 %:
+  3 of 6 takes special.
+- **Elements:** the five allocators are ITEM_GROW = 12 bytes larger: at the old size the factor
+  (3.0 or 1.0), +4 the owner (the car that fired, written by `spec_mark` in `pu_create`), +8 a
+  birth time for point 4 (not written). The readers compare the factor with exactly 3.0f.
+- **Owner:** a special item hits its owner only from the stock reach (`spec_len*`: the extra
+  reach needs the hit car ≠ the owner). Without that, the first build's special X-Feld, Fakebox
+  and Glibberkugel hit the kart that dropped them about 0.3 s after the drop: the game keeps an
+  item away from its own kart only by the distance it drops it at, which lies inside 3x reach.
+- **GameSettings x3:** the calls of GS_GET in SPEC_GS_CALLS return `km_gs3`, a copy of
+  [PowerUpInfo] x 3, for a special item: Blaulicht, Schutzschild, Turbodose time and the
+  shield's grow-in (by km_spact of the car esi), the rocket's life and search and the
+  Wurfloch's size (by the element's factor, esi). Measured car+278h right after the fire:
+  Schutzschild 14.88 → 44.88, Turbodose 4.88 → 14.88, Blaulicht 7.88 → 23.88; the rocket's
+  +84h 14.98 → 45.00 (speed 70 both). The special shield looks right for all 45 s (it grows in,
+  stays, shrinks at the end).
+- **Bug found in the test, fixed:** `spec_gs_rocket` fell through into `spec_gs_hole`'s check
+  with ebp pushed; for a special rocket that jumped to GS_GET with the stack one dword off, and
+  the game died at the rocket's init (crash log: ebx = the rocket's vtable 59B324h, the return
+  address 0x457990). Every crash of the first runs (the timers race, the 50-kart race) was this.
+- **Reach** (kart 1 driving, the item held at a distance every 0.02 s, so ±0.3 units of lag):
+  stock hits at 0.5× its reach, not at 2×; special hits at 2× (X-Feld also 2.8×), not at 3.3×;
+  the owner is not hit at 2×.
+- **Look (the user, 2026-12-14: "make the special Fakebox, X-Feld etc look bigger too"):** each
+  element has its own model (the ctor clones the kind's model through vfunc +40h, copy ctor
+  0x476880, which copies the scale), and the model's update (vfunc +30h, fn 0x475F30) builds its
+  root frame from its position +10h and rotation +1Ch every frame and then scales it by the
+  model's vector +2Ch (RwFrameScale, preconcat). So `spec_mark` multiplies +2Ch of a special
+  Fakebox's, X-Feld's (element +48h) or Glibberkugel's (+4Ch) model by 3 once, when the element
+  is made (`ITEM_MODEL`, `MODEL_SCALE`); nothing writes it again. No per-frame hook was needed.
+  Measured: Fakebox scale 1 → 3, X-Feld 3 (the game's own) → 9. Pictures (`ahead`): the special
+  X-Feld lies flat on the road, three times as wide; the special Fakebox stands where the stock
+  one does, three times as large, its bottom at the road surface (the stock box hovers a little,
+  the special one reaches down to the road; it is translucent, so the touch does not show);
+  stock items unchanged. Kart 1 drove into a special Fakebox 5 units to its side of the road
+  and was hit as soon as it touched the box. The special Wurfloch is three times as wide (GS+60h,
+  already in the first commit); the special Glibberkugel is larger in flight. Dropped behind the
+  kart, a special Fakebox or X-Feld fills the camera's view for a moment (the camera is inside
+  it) until the kart drives on.
+- **Rocket backwards:** in one race each, player 1's stock rocket turned back (+7Ch = −1) for
+  kart 1 56 units behind and hit it; the special rocket flew forward for its whole life and did
+  not turn back. No sign that the x3 search makes it worse; not tested on many tracks.
+- **Custom list:** a 150 cc championship (4 races, karts_champ.py) with *Gegner* stock and only
+  *Neue Box* 1 s put player 1's entry into the custom list (entry 44 = championship 2, custom),
+  not the usual one; the result page says "150 cc, eigene Einstellungen" (`items_custom.py`).
+- **50 karts, 100 % special, 1 s respawn:** 90 s of a championship race on track 0 with player 1
+  driven by the computer driver, no crash; up to 42 karts had a special item in use at once.
