@@ -506,7 +506,8 @@ the layout), `consts/presets.py` (ITEMS3_MAGIC `ITM4`, ITEMS3_OLD `ITM3`), `cons
     little. `scratch_pool.py` (sandbox root, test only) writes these fields into a copy of an exe.
   **Found and fixed (1.14, `ball_room`, 2026-12-14):** the pool is the physics world's table of
   bodies, not the active table: world = [[PHYS_MANAGER]+4], its table at +0 (made by 0x4D1D80
-  from the size block: +44h the slots = block +8 (0 + 100 from 0x43EB00, `push 64h` at 0x468EA7),
+  from the size block: +44h the slots = block +8 (104 read in every race: 100 from 0x43EB00,
+  `push 64h` at 0x468EA7, and 4 from elsewhere, not traced),
   +4 the slot-bit dwords, +58h the slot bits; +48h / +4Ch are the enabled bodies, block +10h, 50,
   the karts' limit of #16). The sphere body (0x469A40) gets its slot in 0x468F80 → 0x4D23B0, which
   takes the first 0 bit and fails (returns 0, body +24h stays 0) when there is none below +44h;
@@ -516,8 +517,61 @@ the layout), `consts/presets.py` (ITEMS3_MAGIC `ITM4`, ITEMS3_OLD `ITM3`), `cons
   goes there too) finds the first free slot the same way; without one it goes on at 0x40247E (the
   next message), so the kart's item is used up and no ball is made. `balls` with VOLLEYS 3,
   VOLLEY_GAP 1, MANY_S 45 (`runs/ballroom`, 3 games at once): 12 of 12 runs alive, each with a peak
-  of exactly 43 balls (100 slots: 57 taken by the 50 karts and the track, computed, not read), physics count 92..93.
-  Other bodies made during a race (the 99-kart track prop of mhk2-more-opponents) have no guard.
+  of exactly 43 balls (104 slots − 61 used by the 50 karts and 11 props, read with `body_slots.py`),
+  physics count 92..93. Slots per track, the items, and the oldest ball instead of no ball: see
+  "Body slots per track" below. Other bodies made during a race (the 99-kart track prop of
+  mhk2-more-opponents) have no guard.
+- **Body slots per track (`body_slots.py`, 2026-12-14, build of 812fa2c, 150 cc, `runs/bodyslots`):**
+  the table has **104** slots on every track, with 8 or 50 karts. Each kart takes 1 slot (8 and 50
+  karts differ by exactly 42 everywhere); "props" = used − karts at race clock 1 s.
+
+  | Track | Props | Used, 8 karts | Free, 8 karts | Used, 50 karts | Free, 50 karts |
+  | --- | --- | --- | --- | --- | --- |
+  | 0 Moorhuhn X | 11 | 19 | 85 | 61 | 43 |
+  | 1 Winter | 9 | 17 | 87 | 59 | 45 |
+  | 2 Insel | 10 | 18 | 86 | 60 | 44 |
+  | 3 Ägypten | 5 | 13 | 91 | 55 | 49 |
+  | 4 Fabrik | 34 | 42 | 62 | 84 | 20 |
+  | 5 Bergwerk | 5 | 13 | 91 | 55 | 49 |
+  | 6 Burg | 6 | 14 | 90 | 56 | 48 |
+  | 7 Sumpf | 10 | 18 | 86 | 60 | 44 |
+
+  - All props are made at the load: with 8 karts the count did not move in 30 s; with 50 it rose
+    by 1..3 (the computer karts' own balls). No reverse / mirror variants exist yet.
+  - Items (8 karts, track 3, used before → 0.3 s → 2 s): only the Glibberkugel takes a slot (+1
+    each, rear and special too). Lenkrakete (special too), Wurfloch (thrown, dropped), Fakebox,
+    X-Feld, Blaulicht, Schutzschild, Turbodose: none. From the code, only three places insert a
+    body: the car load (0x42C690 → 0x4D23B0), the track's `RigidBodyElement` (0x459080 →
+    0x468F80) and the ball's ctor (0x457550 → 0x468F80).
+  - How a ball goes: at its life's end (GS+44h, 20 s × *Reichweite*) or on a hit, its update posts
+    "delete game element" (0x457343 / 0x4574E9) and clears +44h. The world's handler 0x40E1A0 only
+    queues it (world +B8h); the world update 0x40CBF0 deletes the queue at its end (0x40CE00 →
+    0x40C500), and the dtor 0x457650 takes the body out (0x468FC0 → 0x4D2650, which clears the
+    slot bit at once and sets body +20h = FFFFh, +24h = 0). So a slot frees only after that
+    frame's world update. At 8 s (move time + 3) the body is only disabled (0x468DF0) and keeps
+    its slot.
+  - Order: the world's element vector (+44h) is push_back order, the ball's age at +48h; the first
+    GlibberBall (vtable 0x59B2BC) with +44h ≠ 0 is the oldest live one.
+  - The oldest ball instead of no ball (idea, not built): a reserve. When a ball is made and the
+    free slots fall below R (8..10), post the game's delete for the oldest live ball (as `life_*`
+    does: message, +44h = 0, `life_unlist`); it frees at the end of the frame, `ball_room` stays
+    the last guard. About 40 lines of asm. Risks: a hit in the same frame posting a second delete
+    (double free) unless the update skips hits once +44h is 0; a long *Reichweite* cut short. On
+    Fabrik with 50 karts only 20 balls fit before the reserve starts. Freeing the slot in the same
+    frame (calling 0x468FC0 on the live ball) is not recommended: its update uses +50h unchecked
+    (0x457268).
+  - More slots: block +8 is `push 64h` at 0x468EA7 (imm8, at most 127; more needs a hook). With the
+    guard a bigger table cannot crash; the sizes that scale with it (0x4D1D80, 0x4EABE0) were not
+    checked for memory or speed.
+  - Race conditions (can the last slot be used twice?): no. The exe starts no threads (no
+    CreateThread, _beginthread(ex), CreateTimerQueueTimer, QueueUserWorkItem); its `timeSetEvent`
+    (0x48937D, 100 ms, callback 0x4890E0) only refills the streamed music; `SetTimer` (0x473628)
+    has no callback. ball_room leads straight to 0x402353 → 0x457740 → 0x457550 → 0x469A40 →
+    0x468F80 → 0x4D23B0 without a return to the game loop; the messages are handled one after the
+    other (0x463BA0 calls the handler directly). `onefree` (`runs/bodyslots/of1..of4`): table at
+    103 of 104, then 10 or 20 karts fire in one frame: 19 rounds, no crash, never more than 104
+    used, the table consistent, new bodies never more than 1 + the ones gone meanwhile (a lower
+    bound when the allocator reuses an address).
 - **Not checked:** two players, *Liegezeit* together with *Spezial* (a special item's birth is
   written the same way), the Wurfloch's close sound, a placed item in a time trial (km_life is
   0 there: no change by construction).
