@@ -187,8 +187,9 @@ achievement for each item"; names from the user: the Moorhuhn wiki's German name
   A brake hook "per time" was built and dropped again: nothing to fix. Up to then *Scharfschütze*
   counted the distance between the hit kart and the player
   (100 m, about Ägypten's start straight; first 200 m, the user found it too much), not the flight. Measured on the grid: the ball hits the kart 3 m behind at once.
-- **Item boxes**: update 0x4586D0 (ecx box, +10h position, +68h 1 = there, +6Ch respawn timer);
-  `pu_box` at its entry marks the player's Fakebox within 4 m. No list of boxes in memory.
+- **Item boxes**: update 0x4586D0 (ecx box, +10h position, +68h 1 = there, +6Ch respawn timer =
+  GS+24h, 3 s, see [[mhk2-items]]); `pu_box` at its entry marks the player's Fakebox within 4 m.
+  No list of boxes in memory.
 - **Achievement rules** (my choices, the user named the ideas): Jeder kriegt was = every other
   kart index hit in one race; Erzfeind = one kart hit in laps 0, 1 and 2 (player's car+264h);
   Entkommen (first version; since 2026-11-30 a near miss, see the section below) = a rocket locked onto the player ends without reaching it and without a player

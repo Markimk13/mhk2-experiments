@@ -1,0 +1,287 @@
+---
+name: mhk2-items
+description: The items (power-ups) of Moorhuhn Kart 2 for issue #43: every value behind them (karts.txt [PowerUpInfo] in GameSettings, immediates, shared .rdata constants), the item box respawn (3 s), the item draw, the hit times per kind, the element objects (sizes, fields, how long they stay), where placed items are kept, where a per-instance "special" flag fits, what the patch already changes there, and the plan for the page *Items*.
+---
+
+Research of 2026-12-14 (#43 point 1) on the original V1.0 exe and build 1.14-pre (HEAD f38605a).
+Item numbers (car+270h held, car+274h active, jump table 0x42D534 of ActivatePowerUp 0x42D320):
+0 Lenkrakete, 1 Glibberkugel, 2 Blaulicht, 3 Schutzschild, 4 Wurfloch, 5 Fakebox, 6 X-Feld,
+7 Turbodose. Earlier findings: [[mhk2-menu-extras]] (power-up hits, #42 faster items, Wurfloch),
+[[mhk2-kart-parameters]] (item reach by kart size), [[mhk2-powerups-and-class-factors]] (the
+two speed power-ups), [[mhk2-more-opponents]] (the draw by place with 50 karts).
+
+## GameSettings [PowerUpInfo]
+
+`karts.txt` (in mhk2-00.dat), block `[PowerUpInfo] "power up"`, read into the GameSettings
+singleton [0x5E8588] (accessor fn 0x40B7B0, no argument, returns GS). Every value has exactly
+the readers in the table (all 25 calls of 0x40B7B0 checked); nothing else reads them, so a
+patch can write GS once per race (race start) and every reader follows.
+
+| GS+ | karts.txt name | value | read at | use |
+| --- | --- | --- | --- | --- |
+| 24h | respawn delay | 3.0 | 0x45889D (box update, the take) | box timer +6Ch = it |
+| 28h | homing missile speed | 70 | 0x457970 | rocket+78h (patch: × ITEM_K at 0x457CF4) |
+| 2Ch | homing missile arm delay | 2.0 | 0x457982 | rocket+80h (patch: / ITEM_K) |
+| 30h | homing missile life time | 15 | 0x457990 | rocket+84h, the rocket ends at 0 |
+| 34h | homing missile activation distance | 100 | 0x457BFF | × 1 / path length: a target within 100 units ahead / behind on the path sets the direction rocket+7Ch |
+| 38h | homing missile lock distance | 20 | 0x457E28 | lock rocket+6Ch onto a car within 20 units |
+| 3Ch | homing missile locked speed | 90 | 0x457E8D | speed once locked |
+| 40h | glibber ball move time | 5.0 | 0x4571D7, 0x457255 | damping × 0.95 per frame while age < 5 s; at 5 + 3 s its physics link +54h is dropped |
+| 44h | glibber ball timeout | 20 | 0x457293 | deleted at age 20 s |
+| 48h | blue light time | 8.0 | 0x42D3B8 | car+278h at activation |
+| 4Ch | blue light accel factor | 2.5 | 0x43386B | vehicle+268h every frame |
+| 50h | blue light max. speed factor | 1.1 | 0x433879 | vehicle+26Ch every frame |
+| 54h | shield time | 15 | 0x42D409, **0x433602** | car+278h at activation; 0x433602: the shield's grow-in uses GS+54h − car+278h (time since the start) |
+| 58h | black hole throwingTimer | 5.0 | 0x455A89 | hole+4Ch at creation: the longest flight |
+| 5Ch | black hole gravity | 40 | 0x4557DD | flight |
+| 60h | black hole size | 2.5 | 0x4556C5, 0x455848, 0x45586A, 0x455879 | the hole's look only: +5Ch grows by 10/s up to it, written to the model's +54h; the last 0.25 s of closing shrink it |
+| 64h | turbo can time | 5.0 | 0x42D4BF | car+278h at activation |
+| 68h | turbo can accel factor | 5.0 | 0x43346C | vehicle+268h every frame |
+| 6Ch | turbo can max. speed factor | 1.15 | 0x43347D | vehicle+26Ch every frame |
+
+The vehicle is [car+44h]. Car update 0x4332A1 sets vehicle+268h / +26Ch to 1.0 every frame (1.5 /
+1.1 while car+29Ch = 11, the turbo start), then the active power-up's pair. +268h multiplies the
+drive torque (0x43F7F4) and the traction limit (0x43FAFF), +26Ch divides the engine speed
+(0x43F7A1), see [[mhk2-powerups-and-class-factors]]. The Turbodose only pushes above 15 units/s
+(car+27Ch).
+
+## Item box respawn
+
+Box update 0x4586D0 (PowerUpElement, vtable 0x59B41C, object 70h bytes, ctor 0x4589A0 from the
+allocator at 0x458C36): +68h 1 = there; when a car (any car, whatever it holds; not while
+car+2ACh) comes within 1.0 (0x45882A, the shared float 1.0 at 0x595EA0) it sends "powerup" to
+the race with the kart index (0x463BA0 at 0x458893), then **+6Ch = GS+24h (3.0 s) at
+0x45889D**, +68h = 0. While +68h is 0, +6Ch −= dt each frame; at ≤ 0 "PU_respawn" and +68h = 1.
+One value for all boxes and tracks, in seconds of race time (dt), so the same at 60 and 200 FPS.
+The patch's `box_take` already sits on 0x45889D (BOX_TAKE, the 10 bytes `mov ecx,[eax+24h]; mov
+[edi+6Ch],ecx; mov byte [edi+68h],0`, payload/powerups.py), so an own respawn time is one store
+there. Measured: see "Measured".
+
+## The item draw
+
+The race's message handler fn 0x437BE0 (ebx = the race state; [ebx+0Ch] the car list, [ebx+44h]
+the places by kart index) on "powerup" (kart index = 2nd arg): `rand(100)` (0x4922D0 = rand() %
+n) < 7 × place + 29 → one of {2 Blaulicht, 7 Turbodose, 0 Lenkrakete, 1 Glibberkugel} (rand(4)),
+else one of {5 Fakebox, 3 Schutzschild, 6 X-Feld, 4 Wurfloch}; stores car+270h at 0x437CDA
+(overwrites a held item). Both sets are dwords on the stack (immediates 0x437C6B..0x437CA3), the
+29 and 7 are immediates (0x437CAB `add esi,1Dh`, `imul esi,esi,7`). Place 0 (first): 29 %
+attack set; place 6 (seventh): 71 %. The patch's `kart_item` (KARTS, 0x437C61) scales the place
+to 0..6 for n ≠ 7 karts (`model.item_place`). Players and computer karts go through the same
+draw. **Where own shares go:** one hook over 0x437C61..0x437CDA (the place read, the two sets,
+both rand calls; `kart_item` is in it already): with own shares a weighted draw over the 8 items
+(rand(sum of shares), a table of 8 shares), else the stock draw with `kart_item`; the special
+draw (rand(100) < special %) right there, into a per-kart byte.
+
+The computer karts fire a held item when rand(800) == 0 per frame (0x43A5E5, see
+[[mhk2-computer-kart-ai]]); the item they fire is whatever the draw gave them.
+
+## The hit
+
+All five hit messages end in the car's message handler (in fn 0x4305F0, esi = car+2Ch, so
+[esi+X] = car+2Ch+X): refused while car+274h is 2 (Blaulicht) or 3 (shield) or car+29Ch is 20
+(respawn, **also the start animation of the first 0..3 s of a race**); a refused hit still uses
+the item up. Otherwise each kind stores a hit time into **car+268h** (an immediate, 10 bytes
+`C7 86 3C 02 00 00 <float>`):
+
+| Kind | store | car+268h | animation | what the time does |
+| --- | --- | --- | --- | --- |
+| Fakebox | 0x431161 | 1.0 | 24 (spin, 0x43118C) | velocities zeroed |
+| Lenkrakete | 0x431391 | 1.0 | 24 (0x4313BC) | velocities zeroed |
+| Glibberkugel | 0x4315B5 | 1.0 | 24 (0x4315E0) | velocities zeroed |
+| X-Feld | 0x4316E9 | 2.0 | none ("PXF_scratch"), car+26Ch = 1 (0x4316F3) | both velocity vectors × 0.96 per frame (0x431CFA..0x431DC4, f64 0x5983A0: per frame, so stronger at 200 FPS) |
+| Wurfloch | 0x43181A | 1.0 | 15 (drop, 0x431879) | velocities zeroed |
+
+The car update (0x431C13..0x431E7A) counts car+268h down while it is > 0 or the animation is 15
+/ 24: with car+26Ch it damps × 0.96, else it holds the velocities at 0 (and car+35Ch = 0.2);
+at 0 it zeroes them once more. While the animation is 24 the car update also skips its drive
+part (0x432D3C: 24, 20 or phase 5 → 0x432EE7), so a spun kart cannot drive until the spin
+animation ends (3.0 s, the length of the animation; fn 0x42D6C0 skips its chooser while the
+model still plays). The falling-off drop (0x431B97) uses the same car+268h = 1.0 with
+animation 15.
+
+## The elements
+
+Created by fn 0x4022C0 (the world's message handler: "create homing missile" etc., esi = the
+car) through the class factory fn 0x40E7D0 (ecx = the world), which pushes the new element into
+the world's element vector at [world+44h] with fn 0x413370 (std::vector push_back; full → grow
+through 0x4044B0). Deleted by the message "delete game element" (0x463BA0 to [0x401780()+4]).
+
+| Item | class, vtable | size (allocator) | update (vfunc +30h) | hit test | stays |
+| --- | --- | --- | --- | --- | --- |
+| Lenkrakete | HomingMissile 0x59B324 | 8Ch (`68 8C 00 00 00` at 0x458216) | 0x457B30 | 2.0 to its locked car (0x457F43, y × 0.25) | life GS+30h 15 s, or until it reaches its point |
+| Glibberkugel | GlibberBall 0x59B2BC | 5Ch (`6A 5C` at 0x457756) | 0x457160 | 1.3 (0x457466, y × 0.25) | GS+44h 20 s, or a hit |
+| Wurfloch | BlackHole 0x59AFBC | 6Ch (`6A 6C` at 0x455BB6) | 0x4555B0 | 1.6 (0x45594B, f64 0x59AFA0, only reader) | until hit; then closes 2 s (+48h = 2.0, shrinks the last 0.25 s) and is deleted. Lands on a slope (normal y < 0.85, f64 0x59AFA8): +4Ch = −99, not armed, deleted after +48h |
+| Fakebox | FakePowerUp 0x59B0A4 | 54h (`6A 54` at 0x456786) | 0x456220 | 1.0 (0x456357, shared 0x595EA0) | until hit (deleted at 0x4563E0) |
+| X-Feld | XField 0x59B704 | 50h (`6A 50` at 0x45C776) | 0x45C320 | 2.0 (0x45C409, shared f32 0x597310, 20+ readers) | until hit (deleted at 0x45C4AF; "PXF_dissolve" if the car was shielded) |
+
+Fields seen: +10h position, +44h armed (byte; the Wurfloch on landing), Wurfloch +48h close
+timer, +4Ch flight timer (GS+58h), +50h velocity, +5Ch size, +60h model, +68h sound flag;
+Glibberkugel +48h age, +50h / +54h physics, +58h sound flag; X-Feld +48h its model, +4Ch sound
+flag; Fakebox +50h sound flag; rocket +6Ch locked car, +78h speed, +7Ch direction, +80h arm,
++84h life. The patch's `item_len_*` hooks (kart size) sit on all five hit tests and on the box.
+
+Drop places (0x4022C0, car-local): Fakebox (−2, 0, 0) and X-Feld (−3, −0.2, 0), both put on the
+ground by a ray 15 down (0x402000 / 0x4923C0); Wurfloch thrown (HOLE_THROW, 10, 0) + the car's
+velocity (patch `hole_vel`) or dropped (0, −10, 0) at (−3, 0.5, 0); Glibberkugel (±80, 1, 0)
+(patch × ITEM_K), rear at (−3, 1, 0).
+
+### Placed items: where, how many
+
+No fixed array: every element is in the world's std::vector, which grows. Fakebox, X-Feld and
+Wurfloch have no timer once they lie: they stay until a kart drives into them, for the whole
+race. Each one costs an update per frame with a loop over all cars (distance test), so 500
+items × 50 karts = 25 000 tests a frame: no problem. The one table with a limit that a moving
+element uses is the physics world's table of active objects (#16, PHYS_OBJECTS = 100 since
+1.14): the Glibberkugel takes a slot while it moves. Measured with many placed items: see
+"Measured". The patch's PU_TAB (12 entries, an entry is free again after PU_AGE 40 s) only
+serves the achievements: with many items the old entries are reused, nothing breaks.
+
+## What has a value in the game (the issue's settings)
+
+| Setting | Lenkrakete | Glibberkugel | Wurfloch | Fakebox | X-Feld | Blaulicht | Schutzschild | Turbodose |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| *Größe* | – | hit 1.3 (look: none) | hit 1.6 + look GS+60h 2.5 | hit 1.0 (look: none) | hit 2.0 (look: none) | – | – | – |
+| *Dauer* | – | – | – | – | – | GS+48h 8 s | GS+54h 15 s | GS+64h 5 s |
+| *Schub* | – | – | – | – | – | GS+4Ch 2.5, GS+50h 1.1 | – | GS+68h 5.0, GS+6Ch 1.15 |
+| *Treffer* | 1.0 s hold (0x431391) + spin 3 s | 1.0 s (0x4315B5) + spin 3 s | 1.0 s hold (0x43181A) + drop anim | 1.0 s (0x431161) + spin 3 s | 2.0 s × 0.96 per frame (0x4316E9) | – | – | – |
+| *Reichweite* | GS+30h life 15 s, GS+34h search 100 | GS+40h move time 5 s (speed 80 × ITEM_K) | forward push HOLE_THROW (patch) | – | – | – | – | – |
+| *Liegezeit* | – | GS+44h 20 s | none (until hit) | none | none | – | – | – |
+
+- **No value in the game:** *Liegezeit* of Wurfloch, Fakebox, X-Feld (they stay until hit: *Liegezeit* can only be
+  shorter times and *Nie* = stock); the look of Fakebox, X-Feld and Glibberkugel (only their hit
+  radius has a value; growing the model needs RwFrameScale on the element's frame every frame,
+  as the kart size does for karts).
+- The Glibberkugel has a *Liegezeit* (20 s) the issue does not list.
+- *Treffer* has a value per kind (car+268h, above), but for the three spinning items the spin
+  animation (3 s, no drive) is longer than the 1 s hold: scaling the hold alone changes their
+  stop only above 3 s. A *Treffer* factor for them = hold × f and the spin kept (f ≤ 3 changes
+  nothing visible) unless the patch ends animation 24 early or holds after it.
+- *Schub* has two values per item (acceleration factor and top speed factor); one setting can
+  scale both factors' part above 1 (factor f: 1 + (v − 1) × f).
+- Hit radii are reaches from the kart's centre (`item_len_*`, [[mhk2-kart-parameters]]); a
+  *Größe* factor multiplies the item's part of the reach (the 1.0 / 1.3 / 1.6 / 2.0), not the
+  kart's.
+
+## Scaling per race and per instance
+
+- **Per race (all karts):** write the GS values at the race start (with ITEM_K in the hook
+  `world_gravity` / `item_factor`): keep the stock values once (first race start copies GS+24h..
+  +6Ch, 19 dwords, into patch memory), then GS = stock × the setting. Covers respawn, *Dauer*
+  (3), *Schub* (4), rocket life / search, ball move time / timeout, Wurfloch look. Hit radii:
+  the `item_len_*` routines take a factor per kind. Wurfloch push: HOLE_THROW × factor in
+  `hole_vel` / the push site. Respawn: `box_take` stores the own time instead of GS+24h.
+- **Per instance (special item):** the elements keep no owner except the rocket. Give each
+  element class one more dword: the allocator's size + 4 (`6A 6C` → `6A 70` etc., five byte
+  patches), the new dword at the old size = the element's factor (0 = stock), set in
+  `pu_create` (the patch's hook on the five create calls in 0x4022C0 has the car and the new
+  element). The flag comes from a byte per kart (KARTS_MAX bytes, by car+304h) set by the draw
+  and taken (cleared) in ActivatePowerUp 0x42D320 ([esp+0Ch] = the item, ecx = the car).
+  Readers: the `item_len_*` hooks (reach × factor), the rocket's life (+84h × 3 after
+  0x457993) and search (hook 0x457BFF), the ball's move time / timeout (hooks 0x4571D7,
+  0x457255, 0x457293: GS + 40h / 44h × factor), the Wurfloch's size (hooks on the four GS+60h
+  reads). Placed items' look: RwFrameScale per frame, only if the look should grow too.
+- **Per kart (Blaulicht, Schutzschild, Turbodose):** car+278h × 3 right after the stores at
+  0x42D3C2 / 0x42D413 / 0x42D4C9; the shield also needs **0x433602** (it computes the time since
+  the start as GS+54h − car+278h; with 45 s left that is negative and the grow-in scale at
+  0x43360B..0x43363A goes wrong): a per-kart byte "special" (or the start duration) read there.
+  *Schub* per kart: hooks on 0x43346C..0x433480 and 0x43386B..0x43387F (esi = car).
+
+## Measured
+
+`items_probe.py` (2026-12-14, build of HEAD f38605a, 60 FPS test build, track 3, championship
+of 2 karts, 150 cc, player 1 standing; runs `runs\items43c` .. `items43f`):
+
+- **Respawn: 3.0 s** (6 boxes in two runs: timer 3.000 right after the take, the box back after
+  3.015 s of race clock, one frame more).
+- **Hit** (two of each, every one in a new race, full throttle from the hit on):
+
+  | Kind | hit state | 5 units/s again after |
+  | --- | --- | --- |
+  | Fakebox | animation 24 for 3.01 s | 3.73 s |
+  | X-Feld | timer car+268h 2.0 → 2.02 s, animation stays 6 | 2.73 s |
+  | Wurfloch | animation 15, timer 0.98 → 1.27 s | 1.98 s |
+
+  Lenkrakete and Glibberkugel run the Fakebox's code (1.0 + animation 24), not measured.
+- **Lying:** lifted 50 units out of the computer kart's way, a Fakebox still hit after 67 s, an
+  X-Feld after 78 s (no +44h loss during the 60 s); a Wurfloch left beside the track still hit
+  after 64 s. Items left near the track were taken by the computer kart (kart 1) during its laps.
+  One lifted Wurfloch was used up between the end of the wait and its hit test (not explained;
+  it was armed for the whole 60 s).
+- **Many:** 35 items lying at once (12 Fakebox, 12 X-Feld, 11 Wurfloch, lifted 50 units; run
+  `items43f`): the physics world's table of active objects stayed at 2 of 100 (the two karts),
+  so placed items take no physics slot. Of the first and last of each kind, 4 of 6 still hit;
+  the other two (a Fakebox, a Wurfloch) were used up at the hit step without a hit state (the
+  same unexplained case as the lying Wurfloch: the item is consumed while the kart shows
+  animation 7). The cap of about 12 per kind is the test's: `drop()` finds a new item through the
+  patch's PU_TAB (12 entries, free again after 40 s), not a limit of the game.
+- **Test pitfalls:** a race's first 0..3 s are animation 20, which refuses hits but uses the item
+  up (wait for the animation to change); after one hit and a full-throttle run, later hits of
+  the same race failed (start every hit in a new race); the X-Feld and the Wurfloch are not
+  animation 24 (test car+268h and animation 15 too); an item left within reach of the track is
+  taken by the computer kart.
+
+## The HUD's item icon (special marker)
+
+- Textures: `<PP>\Misc\Hud\<TP>\pu_%d.png`, %d = 0..8, loaded by the HUD's init (0x419E25,
+  loop to 9 at 0x419EAF) into Hud+C8h..+E8h. Texture = Hud+CCh + 4 × the shown item, so pu_(item + 1); the shown item −1 gives pu_0 = none (the
+  crossed-out icon), pu_1..pu_8 = items 0..7.
+- Drawn in Hud::Draw (fn 0x418EF0, esi = Hud, [Hud+4] = the player of this view) at **0x41902F
+  `call 0x47BB50`**, cdecl, the caller pops 20h at 0x419034. Arguments: the raster (0x478630 of
+  [Hud + 4 × [Hud+38h + 4 × player] + CCh]), the UV rectangle (0, 0)..(1, 1) (first 0x50A800 at
+  0x418F82), the screen rectangle (10, 10)..(80, 80) × the HUD scale (second 0x50A800 at
+  0x418FC8, scales [esp+10h] / [esp+2Ch], doubled at 0x418F55 for the split screens), and a
+  colour struct of 5 dwords copied on the stack. The colour comes from **four `push 3F800000h`
+  at 0x418FCD..0x418FDC** into fn 0x491DD0: struct +0 R, +4 G, +8 B, +0Ch A (the first float
+  argument is R, so the last push; +10h = 1 "set"). fn 0x47B9A0 packs it into the vertex
+  colour as ARGB (A × 255 << 24 | R << 16 | G << 8 | B). Hud+38h+4 × player is the HUD's own
+  copy of the shown item (the roulette writes it; the writer was not traced).
+- fn 0x47BB50 (the 2D sprite draw of the HUD and the menus): 4 vertices from the two
+  rectangles and the colour (0x47B8A0, 0x47B940, 0x47B9A0), then, when byte [0x5C5197] is set
+  (set to 1 at 0x477B6B, the 2D pass), the render states through 0x47CDB0: texture = the raster,
+  blend 5 / 6 (source alpha, inverse source alpha) and **alpha blending on only when the
+  colour's alpha ≠ 1.0** (0x47BC00..0x47BC21); draws with [0x87CB40]->vfunc+34h. The vertex
+  colour multiplies the texture, so a colour below 1.0 tints the icon.
+- **Frame or glow for a special item: the glow.** (User 2026-12-14: "prefer the frame or glow
+  on the icon".)
+  - **Glow (chosen):** a second call of fn 0x47BB50 with the same raster and UV rectangle, the
+    screen rectangle grown by about 6 units × scale on each side ((4, 4)..(86, 86)), and a gold
+    colour with alpha below 1 (for example R 1.0, G 0.8, B 0.2, A 0.55), drawn **before** the
+    icon, so the icon sits on a gold, soft copy of its own shape. The alpha can pulse with the
+    race clock (for example 0.35..0.75, 1.5 Hz) to catch the eye. It needs no new texture, uses
+    only the draw call the icon already uses and the alpha path that fn 0x47BB50 already has,
+    and touches no game data. Hook: replace the call at 0x41902F with `call glow_icon`; the
+    stub reads its arguments from [esp+4..], and when the player's car (race list [Hud+4]) has
+    its special byte set and the shown item [Hud+38h + 4 × player] equals car+270h (so the
+    roulette's changing icons stay plain), it pushes a copy with the grown rectangle and the
+    gold colour, calls 0x47BB50, pops 20h, then jumps to 0x47BB50 with the original arguments
+    (the caller still pops them). esi = Hud is still valid there.
+  - **Frame (not chosen):** needs a frame-shaped or a plain white texture. The HUD loads none:
+    trackline.png and trackIcons.png (Hud+C4h, 16 px cells) are drawn shapes, and a new
+    texture is game data that cannot ship with the patch unless the patcher writes it at
+    install (a new file next to the game's). Four thin quads from a sub-rectangle of an
+    existing texture would work only where it has a flat-coloured area, which was not found.
+    More code, more risk, and a hard square frame fits the game's round, cartoon icons worse
+    than a soft glow.
+  - A tint of the icon itself (the four pushes) is the fallback if the glow looks blurred; the
+    text "x3" and a pickup sound stay optional (not planned; decide after pictures).
+- Risk: the glow relies on [0x5C5197] = 1 during the HUD (otherwise the alpha state is not set
+  per draw); seen in the code only, check on a picture.
+
+## The menu
+
+- The championship page (0Ch) has the button *Gegner* (CHAMP_ITEM_OPP 9) at y 356 and its values
+  line at 388 (`champ_build`, payload/opponents.py), the game's line at 505, *Starte* at 510. A
+  button *Items* at about y 420 with its line at about 452 fits above the line (≥ 20 units).
+  The button appears only where *Gegner* does (tuning class unlocked, `unlock_level` ≥ 5).
+- Free page numbers: 28h, 29h (used: 1Dh tuning, 1Eh own presets, 1Fh kart, 20h *Figuren* list,
+  21h *Gegner*, 22h challenge, 23h challenge list, 24h stats, 25h achievements, 26h question,
+  27h *Figuren* details). *Items* = 28h (main page with *Pro Item*, respawn, special, presets),
+  the list per item = 29h, like PAGE_FIGL / PAGE_CHARS (`figl_build` / `figl_update`,
+  `chars_choose` / `chars_edit`, CHAR_PRESETS).
+- Storage in settings.dat: highscore entries the game never reaches. Free (not in HS_USED or
+  HS_BASES): entries 10..15 and 48..57; 57 (2A48h) sits next to CHARS_BASE (58). One entry is 45
+  dwords: marker, respawn, special, *Pro Item*, chosen preset, then per item share, special and
+  up to four strengths as bytes (8 × 6 = 48 bytes), the own values behind them as with
+  CHARS_OWN2. Own slots need one more entry (56).
+- Highscores: `ch_custom` (fn on 0x412D0F / 0x412D9B, mirror `model.opp_custom`) decides "own
+  settings"; it gets one more OR: the item settings are not the stock ones. No new lists.
