@@ -303,7 +303,7 @@ of 2 karts, 150 cc, player 1 standing; runs `runs\items43c` .. `items43f`):
 Code: `payload/items.py` (`emit_items_texts`, `emit_items_race`, `emit_items_special`,
 `emit_items_glow`), constants in `consts/extras.py` (from "The page "Items" in the race"),
 `consts/tuning.py` (rows 43, 44, PAGE_ITEMS 28h), `consts/presets.py` (entry 57), text ids
-920..928 (`consts/menu.py`; point 3 uses 930..992, point 4 adds 993 *Nie*). Tests: `tests/test_items.py`.
+920..928 (`consts/menu.py`; point 3 uses 930..992, point 4 adds 993 *Nie*, the grid's follow-up 994..997 and reuses 945..951). Tests: `tests/test_items.py`.
 
 - **Page and storage:** page 28h, built by `sub_build` like *Gegner* (rows `ROW_ITEM_RESPAWN` 43,
   `ROW_ITEM_SPECIAL` 44, then *Zurück*); the button *Items* (CHAMP_ITEM_ITEMS 11) at y 420 and
@@ -386,7 +386,8 @@ Model: `model.items_choose`, `items_edit`, `item_draw`, `item_fx`, `opp_custom(p
   *Figuren* list's code with ITML_LIST: *Eigene* | *Standard*, *Alle gleich*, *Nur Angriff*, *Nur
   Tempo* | *Starke Items*, *Schwache Items*, *Chaos*; point 5's *Zufall* under *Eigene*, see
   "Built: *Zufall*").
-  *Bearbeiten* opens the grid (2Ah, `itemd_build`): 33 arrow cells (rows 46..78, column by
+  *Bearbeiten* opens the grid (2Ah, `itemd_build`; since the follow-up below only *Anteil*,
+  *Spezial* and a button per item): 33 arrow cells (rows 46..78, column by
   column: share 8, special 8, then only where the item has the effect: *Größe* 1,4,5,6, *Dauer*
   2,3,7, *Schub* 2,7, *Treffer* 0,1,4,5,6, *Reichweite* 0,1,4), names right-aligned at 188
   (scale 0.7), columns at x 222, 288, 355, 424, 493, 557, 637 and 730 for point 4's *Liegezeit*
@@ -441,6 +442,44 @@ Model: `model.items_choose`, `items_edit`, `item_draw`, `item_fx`, `opp_custom(p
   their km_hit values), the Wurfloch's and the Glibberkugel's look and the Wurfloch's throw at
   other factors (values only), a championship with *Pro Item* landing in the custom list
   (`ch_custom` only in unit tests), two players.
+
+## Built: the slim grid and the page of strengths (1.14, the grid's follow-up)
+
+The user found the grid of 36 cells "too full" (2026-12-14). Of three drawn proposals (A: two
+pages; B: a page per item; C: an overview plus a details page) the user picked C.
+
+- **Grid (2Ah, `itemd_build`):** names right-aligned at x −490 (`TXT_ITEMD_NAME_FMT`, scale 0.8),
+  three columns at x 0 / 140 / 290 (ITEMD_X_COLS), heads at y 116 (scale 0.6), rows from y 148,
+  30 apart. Cells: *Anteil* (rows 46..53, `20  (22 %)`: the share and its part of the sum,
+  rounded, `tune_text_item_share`; all 0 → *Platz*) and *Spezial* (54..61). Column 3: nine buttons
+  (items 16..24, ITEMD_ITEM_STR0), *wie im Spiel* (grey 160) or *geändert* (`item_changed`:
+  any strength cell other than ITEM_STD); the ninth is *Alle Items*. The explanation label
+  (y 432, TUNE_LIMIT_ITEM itemd = 26) shows, on a button, `itemd_line`: "<name>: <the changed
+  strengths, without colons, ", " between them, `<br>` after three>" + the hint, or
+  *alle Stärken wie im Spiel*; on a cell the row's explanation as before.
+- **Strengths (2Bh, PAGE_ITEMX, `itemx_build`):** opened by Enter or a click on a button
+  (`tune_sub_button`: ITEMX_SEL = item − 16). Six slots, rows 88..93 (ROW_ITEMX0); `opp_item_map`
+  maps slot k to `itemx_tab[ITEMX_SEL*8 + k]` (0 → none, an empty label). The rows and
+  explanations are those of the grid's old cells; title "Stärken: <name>". *Zurück* / Esc
+  (`tune_sub_back`): the grid, the cursor on the item's button ([esi+148h] = ITEMX_SEL + 16).
+- **ITEMX_SEL** = 0x8850C0 (CLK + 1Ch, runtime memory, not saved): the item of the page, 8 =
+  *Alle Items*.
+- **Alle Items:** rows 82..87 (ROW_ITEM_ALL0..ROW_VALUE_LAST), one per strength column
+  (ITEM_STR_COLS 2..7). No cell of their own: `tune_row_ptr` points them at the column's first
+  cell (`item_all_first`); `tune_text` shows that value, or *verschieden* when the column differs
+  (`item_col_eq`). A step goes from the first item's value; `items_edit` then writes it to every
+  cell of the column (and the entry becomes *Eigene*). Model: `items_all_value`, `items_set_all`.
+- **Storage:** unchanged (`ITM4`, the 36 cells); saves and presets of point 3 / 4 stay valid.
+- **Texts:** 945..947 the three heads, 948 / 949 *wie im Spiel* / *geändert*, 950 *verschieden*,
+  951 the empty line; 952 free; 994 *Alle Items*, 995 the name format, 996 the title, 997 the line.
+  The item names 930.. are plain now (the format adds the tags). English: "Duration" → "Time".
+- **Measured** (`items_gridc_look.py`, German and English, `RESULT ok` both): *Fakebox Anteil
+  10 → 0* 7 keys (5 ↓, 2 ←); *Fakebox Treffer 50 → 200 %* 13 keys (5 ↑ to the button, Enter,
+  1 ↓, 6 →), then Esc on the button; every strength 200 % with the shares kept: 27 keys (2 ↑ to
+  *Alle Items*, Enter, 4 →, four times 1 ↓ + 4 →), 17 cells, *Liegezeit* stays *Nie*; a preset 2
+  (unchanged list). A → on a *verschieden* row sets one value for all (75 from the first's 50).
+  Mouse: shares, specials and buttons hover, the cells with both arrows; a click on a button
+  opens its page, on an arrow steps (+25), on *Zurück* goes back.
 
 ## Built: *Liegezeit* (1.14, point 4)
 
