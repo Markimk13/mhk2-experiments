@@ -267,7 +267,7 @@ def emit_menu_data(a, version, hsv_all):
            + ", ".join(p[0] for p in CHAR_PRESETS))
     a.label("figl_tab")
     a.data(b"".join(struct.pack("<BBH", e, c, y) for e, c, y in FIGL_ENTRIES),
-           "Figuren list: per item its entry (0 Eigene, k preset k), column and y")
+           "Figuren list: per item its entry (0 Eigene, k preset k, %d Zufall), column and y" % FIGL_RANDOM)
     a.label("figl_x")
     a.data(struct.pack("<%df" % len(FIGL_X), *FIGL_X), "Figuren list: the columns' x")
     a.label("figl_nav")
@@ -279,7 +279,7 @@ def emit_menu_data(a, version, hsv_all):
            % (ROW_ITEM_CELL0, ROW_ITEM_LAST, ", ".join(p[0] for p in ITEM_PRESETS)))
     a.label("itml_tab")
     a.data(b"".join(struct.pack("<BBH", e, c, y) for e, c, y in ITML_ENTRIES),
-           "Items list: per item its entry (0 Eigene, k preset k), column and y")
+           "Items list: per item its entry (0 Eigene, k preset k, %d Zufall), column and y" % ITML_RANDOM)
     a.label("itml_x")
     a.data(struct.pack("<%df" % len(ITML_X), *ITML_X), "Items list: the columns' x")
     a.label("itml_nav")

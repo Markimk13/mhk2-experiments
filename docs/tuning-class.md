@@ -24,6 +24,10 @@ columns: *Own* (*Eigene*), *Fast* (*Schnell*), *Different* (*Anders fahren*) and
 
 When your values match no preset, the column *Own* shows *Changed* (*Geändert*).
 
+*Random* (*Zufall*), left of *Edit*, loads one of the 20 built-in presets at random, never the one
+that your values match. The cursor jumps to it, and the lines below show its values. Press
+*Random* again for another one, or *Next* to drive it.
+
 *Edit* (*Bearbeiten*) opens the page with all eight values:
 
 1. Press ↑ or ↓ to select a row. A short text below the rows explains it.

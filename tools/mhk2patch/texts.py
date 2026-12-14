@@ -162,6 +162,7 @@ TEXTS = {
                        "ip_chaos": "Chaos"},
         "itml_info": {
             "own": "Deine eigenen Werte. Bearbeiten zeigt und ändert sie.<br>Eine Änderung an einer Vorlage macht sie zu Eigene.",
+            "random": "Eine der Vorlagen, zufällig gezogen,<br>nie die gewählte. Die Liste springt gleich zu ihr.",
             "ip_std": "Die Items wie im Spiel: nach Platz gezogen,<br>jede Stärke 100 %.",
             "ip_equal": "Jedes Item gleich oft,<br>egal auf welchem Platz.",
             "ip_attack": "Nur Lenkrakete, Glibberkugel, Wurfloch,<br>Fakebox und X-Feld.",
@@ -189,6 +190,7 @@ TEXTS = {
         "figl_heads": ("Eigene", "Tempo", "Größe", "Figuren"),
         "figl_info": {
             "own": "Deine eigenen Werte. Bearbeiten zeigt und ändert sie.<br>Eine Änderung an einer Vorlage macht sie zu Eigene.",
+            "random": "Eine der Vorlagen, zufällig gezogen,<br>nie die gewählte. Die Liste springt gleich zu ihr.",
             "cp_equal": "Jede Figur mit der Höchstgeschwindigkeit<br>der schnellsten, in jeder Klasse und jedem Tuning.",
             "cp_rival": "Schneemann fährt mit 200 %,<br>die anderen im Tempo des Spiels.",
             "cp_reverse": "Die Langsamen schnell, die Schnellen langsam:<br>Tempo 50 bis 200 %.",
@@ -390,6 +392,7 @@ TEXTS = {
                        "ip_chaos": "Chaos"},
         "itml_info": {
             "own": "Your own values. Edit shows and changes them.<br>A change to a preset makes it Custom.",
+            "random": "One of the presets, drawn at random,<br>never the chosen one. The list jumps right to it.",
             "ip_std": "The items as in the game: drawn by rank,<br>every strength 100 %.",
             "ip_equal": "Every item equally often,<br>on any rank.",
             "ip_attack": "Only homing missile, slime ball, black hole,<br>fake box and X-field.",
@@ -417,6 +420,7 @@ TEXTS = {
         "figl_heads": ("Custom", "Pace", "Size", "Characters"),
         "figl_info": {
             "own": "Your own values. Edit shows and changes them.<br>A change to a preset makes it Custom.",
+            "random": "One of the presets, drawn at random,<br>never the chosen one. The list jumps right to it.",
             "cp_equal": "Each character at the top speed of the fastest one,<br>in every class and tuning.",
             "cp_rival": "Snowman drives at 200 %,<br>the others at the game's pace.",
             "cp_reverse": "The slow ones fast, the fast ones slow:<br>pace 50 to 200 %.",
@@ -467,6 +471,26 @@ assert all(len(TEXTS[lang]["presets"]) == len(TUNE_PRESETS) and len(TEXTS[lang][
            and len(TEXTS[lang]["rows"]) == PRESET_VALUES for lang in TEXTS)
 
 
+def figl_key(e):
+    """The key of entry e of the list of "Figuren" in figl_info: "own", a preset's, "random" (#43 point 5)."""
+    return "own" if e == CHARS_OWN else "random" if e == FIGL_RANDOM else CHAR_PRESETS[e - 1][0]
+
+
+def figl_name(t, e):
+    """The name of entry e of the list of "Figuren"."""
+    return t["perchar_own"] if e == CHARS_OWN else t["random"] if e == FIGL_RANDOM else t[CHAR_PRESETS[e - 1][0]]
+
+
+def itml_key(e):
+    """The key of entry e of the list of "Items" in itml_names and itml_info."""
+    return "own" if e == ITEMS_OWN else "random" if e == ITML_RANDOM else ITEM_PRESETS[e - 1][0]
+
+
+def itml_name(t, e):
+    """The name of entry e of the list of "Items"."""
+    return t["random"] if e == ITML_RANDOM else t["itml_names"][itml_key(e)]
+
+
 def text_overrides(lang="de", version=None, lines_only=False):
     """The contents of text-20.csv in one language; version = the patch version on the main menu.
     lines_only: the (id, text) pairs instead."""
@@ -512,7 +536,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_PICK, "<scale 0.6><marker> %s <marker></scale>"),
         (TXT_PICK_ON, "<scale 0.6><color 120 230 120 255><marker> %s <marker></color></scale>"),
         (TXT_PICK_NONE, "<scale 0.6><color 150 150 150 255>%s</color></scale>" % t["empty"]),
-        (TXT_PICK_CHANGED, t["pick_changed"]), (TXT_PICK_EDIT, t["edit"]),
+        (TXT_PICK_CHANGED, t["pick_changed"]), (TXT_PICK_EDIT, t["edit"]), (TXT_PICK_RANDOM, t["random"]),
     ] + [(TXT_PICK_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>")
          for k, h in enumerate(t["pick_heads"])] + [
         (TXT_EDIT_TITLE, title % t["edit_title"]),
@@ -658,10 +682,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ITEMD_HEAD0 + c, "<scale 0.5>" + TXT_GROUP % head + "</scale>") for c, head in enumerate(t["itemd_heads"])] + [
         (TXT_ITEMD_INFO0 + c, "<scale 0.6>%s</scale>" % (DESC_GREY % info)) for c, info in enumerate(t["itemd_info"])] + [
         (TXT_ITEM_NAME0 + i, "<halign right><scale 0.7>%s</scale>" % name) for i, name in enumerate(t["item_names"])] + [
-        (TXT_ITML_NAME0 + e, t["itml_names"]["own" if e == ITEMS_OWN else ITEM_PRESETS[e - 1][0]]) for e in range(ITML_N)] + [
-        (TXT_ITML_INFO0 + e, "<scale 0.7>%s %s</scale>" % (
-            TXT_GROUP % (t["itml_names"]["own" if e == ITEMS_OWN else ITEM_PRESETS[e - 1][0]] + ":"),
-            t["itml_info"]["own" if e == ITEMS_OWN else ITEM_PRESETS[e - 1][0]])) for e in range(ITML_N)] + [
+        (TXT_ITML_NAME0 + e, itml_name(t, e)) for e in range(ITML_ITEMS)] + [
+        (TXT_ITML_INFO0 + e, "<scale 0.7>%s %s</scale>" % (TXT_GROUP % (itml_name(t, e) + ":"), t["itml_info"][itml_key(e)]))
+        for e in range(ITML_ITEMS)] + [
         (TXT_ITML_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>") for k, h in enumerate(t["itml_heads"])] + [
         (TXT_KARTS_ROW, t["karts_row"] + ": %s"),          # the karts as a string (kart_text)
         (TXT_KARTS_NUM, "%d"), (TXT_KARTS_RANDOM, t["random"]),
@@ -671,10 +694,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_STARTPOS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["startpos_info"])),
         (TXT_PERCHAR_ROW, "%s: %s" % (t["perchar_row"], t["off"])),
         (TXT_PERCHAR_ROW + 1, "%s: %s" % (t["perchar_row"], t["on"])),
-    ] + [(TXT_FIGL_NAME0 + e, t["perchar_own"] if e == CHARS_OWN else t[CHAR_PRESETS[e - 1][0]]) for e in range(FIGL_N)] + [
-        (TXT_FIGL_INFO0 + e, "<scale 0.7>%s %s</scale>" % (TXT_GROUP % ((t["perchar_own"] if e == CHARS_OWN else t[CHAR_PRESETS[e - 1][0]]) + ":"),
-                                                          t["figl_info"]["own" if e == CHARS_OWN else CHAR_PRESETS[e - 1][0]]))
-        for e in range(FIGL_N)] + [
+    ] + [(TXT_FIGL_NAME0 + e, figl_name(t, e)) for e in range(FIGL_ITEMS)] + [
+        (TXT_FIGL_INFO0 + e, "<scale 0.7>%s %s</scale>" % (TXT_GROUP % (figl_name(t, e) + ":"), t["figl_info"][figl_key(e)]))
+        for e in range(FIGL_ITEMS)] + [
         (TXT_FIGL_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>") for k, h in enumerate(t["figl_heads"])] + [
         (TXT_CHARS_TITLE_PRESET, title % ("%s: %%s" % t["chars_button"])),
         (TXT_CHARS_BUTTON_PRESET, "%s: %%s" % t["chars_button"]),

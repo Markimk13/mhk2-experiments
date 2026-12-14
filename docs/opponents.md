@@ -145,6 +145,10 @@ Switch *Per character* on to give each character its own values:
 The list has four columns: *Custom*, then the presets by what they change: *Pace*, *Size* and
 *Characters*. Your choice is green. Below the list, a text describes the entry under the cursor.
 
+*Random* (*Zufall*), under *Custom*, picks one of the presets at random, never the one that you
+have now. The list jumps right to it, and it is your choice as if you had selected it. Select
+*Random* again for another one.
+
 *Edit* opens the page with the values of each character. Its title shows the chosen preset.
 
 ![page Characters](../screenshots/25-characters.png)

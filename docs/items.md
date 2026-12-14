@@ -63,6 +63,10 @@ list of presets and your own values (*Custom*, *Eigene*):
 | *Weak items* (*Schwache Items*) | Every strength 50 %, the items by place |
 | *Chaos* | Every item equally often, 30 % special items, large items that reach far and last long, short hits |
 
+*Random* (*Zufall*), under *Custom*, picks one of the presets at random, never the one that you
+have now. The list jumps right to it, and it is your choice as if you had selected it. Select
+*Random* again for another one.
+
 Select a preset to use it. Select *Edit* (*Bearbeiten*) to see and change the values in a grid
 with one row for each item. A change to a preset makes it *Custom*, with the values that you
 see. Your own values stay while you try a preset: select *Custom* to get them back.

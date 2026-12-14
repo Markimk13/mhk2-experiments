@@ -185,7 +185,7 @@ ITEMS_HIDDEN_ROW = ROW_ITEM_SPECIAL
 # The presets of the list (ITEM_PRESETS; entry 0 "Eigene", the built-in ones from 1, as "Figuren"):
 # (name key in texts.py, column of the list, the shares of items 0..7, the special chances, the
 # strength in % of every strength cell). "Standard": the game (draw by place, no special items,
-# all strengths 100 %). Point 5 adds "Zufall" to the column "Eigene".
+# all strengths 100 %). Point 5's "Zufall" is an item of the list, not a preset (ITML_RANDOM).
 _P = (0,) * ITEMS_N
 ITEM_PRESETS = (
     ("ip_std", 1, _P, _P, 100),
@@ -389,17 +389,26 @@ PAGE_ITEMD = 0x2A               # "Items": the grid of the settings per item (#4
 # <scale 0.6> button, the chosen one green; then "Bearbeiten" (the details page PAGE_CHARS) and
 # "Zurück" in one row, the headings, the description of the entry under the cursor, the title. The
 # cursor only shows an entry's description; Enter chooses it (chars_choose) and moves to "Zurück".
-FIGL_COLUMNS = tuple((0,) if c == 0 else tuple(k + 1 for k, p in enumerate(CHAR_PRESETS) if p[1] == c) for c in range(4))
+# "Zufall" (#43 point 5, user 2026-12-14: "like the Zufall Meisterschaft, so it just selects a random
+# one ... right after selecting Zufall it jumps to the randomly chosen one") stands under "Eigene", as
+# the stock championship list has it after "Benutzerdefiniert": Enter on it chooses a built-in preset
+# at random, never the one chosen now (list_random, model.random_preset), and the cursor lands on it.
+# It is an item of the list, never a value: FIGL_N counts the entries a choice can hold (Eigene and
+# the presets), FIGL_RANDOM = FIGL_N is the number of "Zufall" in figl_tab, FIGL_ITEMS the items.
+FIGL_N = len(CHAR_PRESETS) + 1
+FIGL_RANDOM = FIGL_N
+FIGL_COLUMNS = tuple((0, FIGL_RANDOM) if c == 0 else tuple(k + 1 for k, p in enumerate(CHAR_PRESETS) if p[1] == c)
+                     for c in range(4))
 FIGL_ENTRIES = tuple((e, c, 142 + 24 * r) for c, col in enumerate(FIGL_COLUMNS) for r, e in enumerate(col))
-FIGL_N = len(FIGL_ENTRIES)
-assert sorted(e for e, _, _ in FIGL_ENTRIES) == list(range(FIGL_N)) and FIGL_N == len(CHAR_PRESETS) + 1
+FIGL_ITEMS = len(FIGL_ENTRIES)
+assert sorted(e for e, _, _ in FIGL_ENTRIES) == list(range(FIGL_ITEMS)) and FIGL_ITEMS == FIGL_N + 1
 FIGL_X = (-300.0, -120.0, 90.0, 300.0)          # the columns' middles ("David gegen Goliath" is the widest entry)
 FIGL_Y_HEAD, FIGL_Y_INFO, FIGL_Y_BUTTONS = 116, 290, 525
 FIGL_X_BUTTONS = (-160.0, 160.0)                # Bearbeiten, Zurück
-FIGL_ITEM_EDIT, FIGL_ITEM_BACK = FIGL_N, FIGL_N + 1
-FIGL_ITEM_HEADS = FIGL_N + 2
+FIGL_ITEM_EDIT, FIGL_ITEM_BACK = FIGL_ITEMS, FIGL_ITEMS + 1
+FIGL_ITEM_HEADS = FIGL_ITEMS + 2
 FIGL_ITEM_INFO = FIGL_ITEM_HEADS + len(FIGL_COLUMNS)
-FIGL_NAV_N = FIGL_N + 2         # figl_nav: one byte per item and way (up, down, left, right)
+FIGL_NAV_N = FIGL_ITEMS + 2         # figl_nav: one byte per item and way (up, down, left, right)
 FIGL_LAST_ITEM = 0xFE           # in figl_nav: the entry selected last (PICK_LAST)
 
 
@@ -432,18 +441,21 @@ def figl_nav():
 
 
 # The list of "Items" (PAGE_ITML, #43 point 3), built as the list of "Figuren" (list_build): the
-# columns "Eigene" (room for point 5's "Zufall" below it), "Anteile" (the presets that change the
-# shares) and "Stärke" (the ones that change the strengths), "Bearbeiten" (PAGE_ITEMD) and "Zurück".
-ITML_COLUMNS = tuple((ITEMS_OWN,) if c == 0 else tuple(k + 1 for k, p in enumerate(ITEM_PRESETS) if p[1] == c)
+# columns "Eigene" (with point 5's "Zufall" below it, ITML_RANDOM, as in "Figuren"), "Anteile" (the
+# presets that change the shares) and "Stärke" (the ones that change the strengths), "Bearbeiten"
+# (PAGE_ITEMD) and "Zurück". ITML_N counts the entries a choice can hold, ITML_ITEMS the items.
+ITML_N = len(ITEM_PRESETS) + 1
+ITML_RANDOM = ITML_N
+ITML_COLUMNS = tuple((ITEMS_OWN, ITML_RANDOM) if c == 0 else tuple(k + 1 for k, p in enumerate(ITEM_PRESETS) if p[1] == c)
                      for c in range(3))
 ITML_ENTRIES = tuple((e, c, 142 + 24 * r) for c, col in enumerate(ITML_COLUMNS) for r, e in enumerate(col))
-ITML_N = len(ITML_ENTRIES)
-assert sorted(e for e, _, _ in ITML_ENTRIES) == list(range(ITML_N)) and ITML_N == len(ITEM_PRESETS) + 1
+ITML_ITEMS = len(ITML_ENTRIES)
+assert sorted(e for e, _, _ in ITML_ENTRIES) == list(range(ITML_ITEMS)) and ITML_ITEMS == ITML_N + 1
 ITML_X = (-260.0, 0.0, 260.0)
-ITML_ITEM_EDIT, ITML_ITEM_BACK = ITML_N, ITML_N + 1
-ITML_ITEM_HEADS = ITML_N + 2
+ITML_ITEM_EDIT, ITML_ITEM_BACK = ITML_ITEMS, ITML_ITEMS + 1
+ITML_ITEM_HEADS = ITML_ITEMS + 2
 ITML_ITEM_INFO = ITML_ITEM_HEADS + len(ITML_COLUMNS)
-ITML_NAV_N = ITML_N + 2
+ITML_NAV_N = ITML_ITEMS + 2
 
 
 def itml_nav():

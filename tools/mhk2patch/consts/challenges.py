@@ -93,9 +93,10 @@ TXT_ACH_HIDDEN, TXT_ACH_HIDDEN_DESC = 727, 728
 TXT_HS_TUNE_OTHER = 729         # 729: the tuning class's own list (730..743 the presets' lists up to 1.13-pre33)
 TXT_HS_PRESET0 = 770            # 770..784: the presets' lists
 # The tuning page's entries (1.13 redesign): a name, the loaded one in green, "(leer)" for an empty
-# own column, the column headings, "Geändert", the button "Bearbeiten"
+# own column, the column headings, the button "Zufall", "Geändert", the button "Bearbeiten"
 TXT_PICK, TXT_PICK_ON, TXT_PICK_NONE = 744, 745, 746
-TXT_PICK_HEAD0 = 747            # 747..750 (751 free)
+TXT_PICK_HEAD0 = 747            # 747..750
+TXT_PICK_RANDOM = 751           # the button "Zufall" (#43 point 5)
 TXT_PICK_CHANGED, TXT_PICK_EDIT = 752, 753
 # The edit page: the title (with the preset, and its "(geändert)"), the five small buttons, the note
 # that every slot is taken, the captions "Kart" and "Welt"; the question before Zurücksetzen

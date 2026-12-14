@@ -49,12 +49,12 @@ TXT_CHAR_SIZE, TXT_CHAR_SIZE_INFO, TXT_SIZE_DU_INFO, TXT_SIZE_DU_NAME = range(TX
 assert TXT_CHARS_HEAD_SIZE == 871
 TXT_CHARS_HEADS = (TXT_CHARS_HEAD_ON, TXT_CHARS_HEAD, TXT_CHARS_HEAD + 1, TXT_CHARS_HEAD_SIZE)   # the headings of CHARS_COLS
 assert len(TXT_CHARS_HEADS) == len(CHARS_COLS)
-# The list of "Figuren" (2026-12-13): the names of its entries ("Eigene", then CHAR_PRESETS), their
+# The list of "Figuren" (2026-12-13): the names of its entries ("Eigene", CHAR_PRESETS, "Zufall"), their
 # descriptions, the line of "Gegner" with a built-in preset ("Gleich schnell, Computer-Karts 12"), the
 # four headings, the details page's title ("Figuren: Profis") and the button of "Gegner" (the same)
 TXT_FIGL_NAME0 = 880
-TXT_FIGL_INFO0 = TXT_FIGL_NAME0 + FIGL_N
-TXT_OPP_VALUES_PRESET = TXT_FIGL_INFO0 + FIGL_N        # built-in preset k at + k - 1
+TXT_FIGL_INFO0 = TXT_FIGL_NAME0 + FIGL_ITEMS
+TXT_OPP_VALUES_PRESET = TXT_FIGL_INFO0 + FIGL_ITEMS        # built-in preset k at + k - 1
 TXT_FIGL_HEAD0 = TXT_OPP_VALUES_PRESET + len(CHAR_PRESETS)
 TXT_CHARS_TITLE_PRESET = TXT_FIGL_HEAD0 + len(FIGL_COLUMNS)
 TXT_CHARS_BUTTON_PRESET = TXT_CHARS_TITLE_PRESET + 1
@@ -69,8 +69,8 @@ assert TXT_CHARS_BUTTON_PRESET < TXT_ITEMS_BUTTON
 # #43 point 3: the row "Pro Item" (Aus, An) and its explanation, the button of "Items" and the grid's
 # title ("Items: Standard"), the list's title, per column of the grid (point 4's "Liegezeit"
 # included) the value format, the heading and the explanation, the share "Platz" (all shares 0:
-# the game's draw by place), the items' names, the list's entry names (room for ITML_ROOM: point 5
-# adds "Zufall"), their descriptions and the three headings, the championship page's line with
+# the game's draw by place), the items' names, the list's entry names (room for ITML_ROOM; point 5's
+# "Zufall" is entry ITML_RANDOM), their descriptions and the three headings, the championship page's line with
 # "Pro Item" on ("Neue Box: 3 s, Items: Standard").
 TXT_PERITEM_ROW = 930           # 930 Aus, 931 An
 TXT_PERITEM_INFO, TXT_ITEMS_LIST_BUTTON, TXT_ITEMD_TITLE, TXT_ITML_TITLE = 932, 933, 934, 935
@@ -86,7 +86,7 @@ TXT_ITML_INFO0 = TXT_ITML_NAME0 + ITML_ROOM
 TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
 TXT_ITEMS_LINE_PRESET = TXT_ITML_HEAD0 + len(ITML_COLUMNS)
 TXT_ITEMD_NEVER = TXT_ITEMS_LINE_PRESET + 1     # #43 point 4: "Liegezeit: Nie" (the cell's value 0)
-assert ITML_N < ITML_ROOM and TXT_ITEMD_NEVER < 1000
+assert ITML_ITEMS <= ITML_ROOM and TXT_ITEMD_NEVER < 1000
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
     + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,) \

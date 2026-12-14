@@ -176,6 +176,13 @@ and 7700 bytes of data in a new section, `.mod200`.
   into the rows. It keeps the player's own values in the save until *Eigene* comes back. A change
   of any value on the page sets the choice to *Eigene* (`chars_edit`). The race reads only the
   rows.
+- **Zufall** (1.14, issue #43). The tuning page has a fourth button, *Zufall*, and the lists of
+  *Figuren* and *Items* an entry *Zufall* under *Eigene*. It is an item of the page, never a value
+  in the save. Enter on it calls `random_preset`: rand(n − 1) over the n built-in presets,
+  stepping over the one chosen now (rand(n) when *Eigene*, an own slot or nothing is chosen;
+  `rand` is the game's 0x4922D0). The preset drawn goes through the same code as Enter on it
+  (`preset_load` with `TUNE_LAST`, `chars_choose`, `items_choose`), and the page is built anew with
+  the cursor on it. Nothing is drawn at the race start.
 - **Characters per kart.** At the race start, `kart_char` (0x409833, before the Car load at
   0x409847) gives each kart number its character: humans and *Pro Figur* off take their slot's
   character, computer karts take the characters that are on (*An*) in turn. The result is the

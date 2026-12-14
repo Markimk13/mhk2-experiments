@@ -150,8 +150,8 @@ class PerItem(unittest.TestCase):
                 lo, hi, step, _ = (SHARE_ROW if c == 0 else LIFE_ROW if c == ITEM_COL_LIFE
                                    else FACTOR_ROW if c >= 2 else SPECIAL_ROW)
                 self.assertTrue(lo <= v <= hi and (v - lo) % step == 0, (k, c, v))
-        self.assertEqual(sorted(e for col in ITML_COLUMNS for e in col), list(range(ITML_N)))
-        self.assertEqual(ITML_COLUMNS[0], (ITEMS_OWN,))
+        self.assertEqual(sorted(e for col in ITML_COLUMNS for e in col), list(range(ITML_N + 1)))
+        self.assertEqual(ITML_COLUMNS[0], (ITEMS_OWN, ITML_N))         # "Eigene", then "Zufall" (#43 point 5)
 
     def test_nav(self):
         nav = itml_nav()
@@ -251,7 +251,7 @@ class PerItem(unittest.TestCase):
             for i in range(ITEMS_N):
                 self.assertTrue(t[TXT_ITEM_NAME0 + i].startswith("<halign right>"))
                 self.assertLess(len(t[TXT_ITEM_NAME0 + i]), 0x40)
-            for e in range(ITML_N):
+            for e in range(ITML_N + 1):                                 # the presets and "Zufall"
                 self.assertTrue(t[TXT_ITML_NAME0 + e])
                 self.assertIn(t[TXT_ITML_NAME0 + e] + ":", t[TXT_ITML_INFO0 + e])
                 self.assertLess(len(t[TXT_ITEMS_LIST_BUTTON] % t[TXT_ITML_NAME0 + e]), 0x40)

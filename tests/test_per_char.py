@@ -243,17 +243,18 @@ class FiguresList(unittest.TestCase):
             self.assertEqual(char_preset_values(k)[2 * CHARS:], (1,) * CHARS + (100,) * (CHARS + 1))
 
     def test_list_layout(self):
-        from mhk2patch.consts import (FIGL_COLUMNS, FIGL_ENTRIES, FIGL_ITEM_BACK, FIGL_ITEM_EDIT, FIGL_LAST_ITEM,
-                                      FIGL_N, FIGL_NAV_N, figl_nav)
-        self.assertEqual(FIGL_COLUMNS[0], (0,))                         # "Eigene" alone in the first column
+        from mhk2patch.consts import (FIGL_COLUMNS, FIGL_ENTRIES, FIGL_ITEM_BACK, FIGL_ITEM_EDIT, FIGL_ITEMS,
+                                      FIGL_LAST_ITEM, FIGL_N, FIGL_NAV_N, FIGL_RANDOM, figl_nav)
+        self.assertEqual(FIGL_COLUMNS[0], (0, FIGL_RANDOM))             # "Eigene", then "Zufall" (#43 point 5)
         self.assertEqual(FIGL_N, len(CHAR_PRESETS) + 1)
-        self.assertEqual(sorted(e for e, _, _ in FIGL_ENTRIES), list(range(FIGL_N)))
+        self.assertEqual(FIGL_RANDOM, FIGL_N)                          # never a value a choice holds
+        self.assertEqual(sorted(e for e, _, _ in FIGL_ENTRIES), list(range(FIGL_ITEMS)))
         nav = figl_nav()
         self.assertEqual(len(nav), 4 * FIGL_NAV_N)
         up, down, left, right = (nav[w * FIGL_NAV_N:(w + 1) * FIGL_NAV_N] for w in range(4))
         for k, (_, col, y) in enumerate(FIGL_ENTRIES):
             for way in (left, right):                                   # left / right: another column, an entry
-                self.assertLess(way[k], FIGL_N)
+                self.assertLess(way[k], FIGL_ITEMS)
                 self.assertNotEqual(FIGL_ENTRIES[way[k]][1], col)
             self.assertIn(down[k], range(FIGL_NAV_N))
         for k in (FIGL_ITEM_EDIT, FIGL_ITEM_BACK):

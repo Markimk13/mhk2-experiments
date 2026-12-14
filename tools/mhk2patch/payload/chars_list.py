@@ -143,15 +143,48 @@ def emit_chars_choose(a):
     preset_text(a, "chars_preset_text", CHARS_PRESET_VALUE, TXT_FIGL_NAME0)
 
 
+def emit_random_preset(a):
+    """The draw of "Zufall" (#43 point 5, model.random_preset): random_preset."""
+    # A built-in preset at random, never the one chosen now: eax = the number of presets n, edx = the
+    # one chosen now (0..n-1; anything else: none). Returns eax = 0..n-1: rand(n - 1), and from the
+    # chosen one on one more; rand(n) when none is chosen (or n < 2). Clobbers ecx, edx.
+    a.label("random_preset")
+    a.raw("56", "push        esi")
+    a.raw("57", "push        edi")
+    a.raw("8B F0", "mov         esi,eax")
+    a.raw("8B FA", "mov         edi,edx")
+    a.raw("3B FE", "cmp         edi,esi")
+    a.jcc_short("jae", "random_preset_any")
+    a.raw("83 FE 02", "cmp         esi,2")
+    a.jcc_short("jb", "random_preset_any")
+    a.raw("8D 46 FF", "lea         eax,[esi-1]")
+    a.raw("50", "push        eax")
+    a.call(RAND_MOD)
+    a.raw("83 C4 04", "add         esp,4")
+    a.raw("3B C7", "cmp         eax,edi")
+    a.jcc_short("jb", "random_preset_done")
+    a.raw("40", "inc         eax")
+    a.jmp_short("random_preset_done")
+    a.label("random_preset_any")
+    a.raw("56", "push        esi")
+    a.call(RAND_MOD)
+    a.raw("83 C4 04", "add         esp,4")
+    a.label("random_preset_done")
+    a.raw("5F", "pop         edi")
+    a.raw("5E", "pop         esi")
+    a.raw("C3", "ret")
+
+
 LIST_FIELDS = ("p", "tab", "xs", "nav", "N", "TXT_NAME0", "TXT_INFO0", "TXT_HEAD0", "TXT_TITLE", "PRESET", "X",
                "X_BUTTONS", "Y_BUTTONS", "Y_HEAD", "Y_INFO", "ITEM_EDIT", "ITEM_BACK", "ITEM_HEADS", "ITEM_INFO",
-               "NAV_N", "LAST_ITEM", "choose", "PAGE", "PAGE_EDIT", "PAGE_BACK", "ITEM_BACK_TO")
+               "NAV_N", "LAST_ITEM", "choose", "PAGE", "PAGE_EDIT", "PAGE_BACK", "ITEM_BACK_TO", "RANDOM", "PRESETS")
 FIGL_LIST = SimpleNamespace(
-    p="figl", tab="figl_tab", xs="figl_x", nav="figl_nav", N=FIGL_N, TXT_NAME0=TXT_FIGL_NAME0, TXT_INFO0=TXT_FIGL_INFO0,
+    p="figl", tab="figl_tab", xs="figl_x", nav="figl_nav", N=FIGL_ITEMS, TXT_NAME0=TXT_FIGL_NAME0, TXT_INFO0=TXT_FIGL_INFO0,
     TXT_HEAD0=TXT_FIGL_HEAD0, TXT_TITLE=TXT_CHARS_TITLE, PRESET=CHARS_PRESET_VALUE, X=FIGL_X, X_BUTTONS=FIGL_X_BUTTONS,
     Y_BUTTONS=FIGL_Y_BUTTONS, Y_HEAD=FIGL_Y_HEAD, Y_INFO=FIGL_Y_INFO, ITEM_EDIT=FIGL_ITEM_EDIT, ITEM_BACK=FIGL_ITEM_BACK,
     ITEM_HEADS=FIGL_ITEM_HEADS, ITEM_INFO=FIGL_ITEM_INFO, NAV_N=FIGL_NAV_N, LAST_ITEM=FIGL_LAST_ITEM,
-    choose="chars_choose", PAGE=PAGE_FIGL, PAGE_EDIT=PAGE_CHARS, PAGE_BACK=PAGE_OPP, ITEM_BACK_TO=OPP_ITEM_CHARS)
+    choose="chars_choose", PAGE=PAGE_FIGL, PAGE_EDIT=PAGE_CHARS, PAGE_BACK=PAGE_OPP, ITEM_BACK_TO=OPP_ITEM_CHARS,
+    RANDOM=FIGL_RANDOM, PRESETS=len(CHAR_PRESETS))
 assert sorted(vars(FIGL_LIST)) == sorted(LIST_FIELDS)
 
 
@@ -265,8 +298,9 @@ def list_input(a, L):
     tab = tdisp(a, L.tab)
     # ecx = menu, [esp+4] = frame time. Up, down, left and right go where figl_nav says (the game's
     # Navigate steps by item number and still serves the mouse); the entry under the cursor shows its
-    # description; Enter on an entry chooses it and moves on to "Zurück"; "Bearbeiten" opens the
-    # details page, "Zurück" and back go to "Gegner" (the cursor on "Figuren").
+    # description; Enter on an entry chooses it and moves on to "Zurück"; Enter on "Zufall" (L.RANDOM,
+    # #43 point 5) chooses a built-in preset at random and the cursor lands on it; "Bearbeiten" opens
+    # the details page, "Zurück" and back go to "Gegner" (the cursor on "Figuren").
     a.label(L.p + "_update")
     a.raw("53", "push        ebx")
     a.raw("56", "push        esi")
@@ -350,6 +384,18 @@ def list_input(a, L):
     a.jmp("tune_out")
     a.label(L.p + "_update_choose")                         # an entry: chosen, then "Zurück"
     a.raw("0F B6 84 85 " + _le(tab), "movzx       eax,byte ptr [ebp+eax*4+%08Xh]" % tab)
+    a.raw("83 F8 %02X" % L.RANDOM, "cmp         eax,%s" % _imm(L.RANDOM))
+    a.jcc_short("jne", L.p + "_update_entry")
+    a.raw("8B 93 " + _le(L.PRESET), "mov         edx,dword ptr [ebx+%08Xh]" % L.PRESET)
+    a.raw("4A", "dec         edx")                          # the built-in one chosen now (Eigene: none)
+    a.raw("B8 " + _le(L.PRESETS), "mov         eax,%s" % _imm(L.PRESETS))
+    a.call("random_preset")
+    a.raw("40", "inc         eax")
+    a.call(L.choose)
+    a.call("play_toggle")
+    open_page(a, L.PAGE)                                    # (the cursor on the chosen entry)
+    a.jmp("tune_out")
+    a.label(L.p + "_update_entry")
     a.call(L.choose)
     a.call("play_toggle")
     open_page(a, L.PAGE)

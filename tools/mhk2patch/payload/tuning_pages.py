@@ -192,7 +192,8 @@ def emit_page_builder(a):
     bits = struct.unpack("<I", struct.pack("<f", PICK_Y0))[0]
     a.raw("C7 40 28 " + _le(bits), "mov         dword ptr [eax+28h],%s" % _imm(bits))
     a.label("pick_build_buttons")
-    for text_id, x in zip((TXT_PICK_EDIT, TXT_NEXT, TXT_BACK), PICK_X_BUTTONS):
+    assert PICK_ITEM_RANDOM == PICK_ITEM_BACK + 1           # "Zufall" last in item order, first in the row
+    for text_id, x in zip((TXT_PICK_EDIT, TXT_NEXT, TXT_BACK, TXT_PICK_RANDOM), PICK_X_BUTTONS + (PICK_X_RANDOM,)):
         a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
         a.raw("BA " + _le(PICK_Y_BUTTONS), "mov         edx,%s" % _imm(PICK_Y_BUTTONS))
         a.call("tune_button")

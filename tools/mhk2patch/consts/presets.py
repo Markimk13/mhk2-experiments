@@ -260,15 +260,21 @@ PICK_COLUMNS = (                # heading, entries
 PICK_X = (-300.0, -100.0, 100.0, 300.0)         # the columns' middles, from the middle of the page
 PICK_Y_HEAD, PICK_Y0, PICK_Y_STEP = 116, 142, 24   # (the logo reaches down to about y 110 on the right)
 PICK_Y_VALUES, PICK_Y_LIMIT, PICK_Y_BUTTONS = 372, 456, 525
-PICK_X_BUTTONS = (-240.0, 0.0, 240.0)           # Bearbeiten, Weiter, Zurück
+# The buttons left to right: "Zufall" (#43 point 5: a built-in preset at random, never the one the
+# values equal; random_preset, model.random_preset), "Bearbeiten", "Weiter", "Zurück", 180 apart
+# (at the columns' x ±300 the » « of a selected end button came within 8 px of the screen's edge).
+# "Zufall" is the last item of the row (PICK_ITEM_RANDOM) and the first in the row's order. It has
+# no room as an entry: the own column holds up to nine (eight slots and "Geändert").
+PICK_X_BUTTONS = (-90.0, 90.0, 270.0)           # Bearbeiten, Weiter, Zurück
+PICK_X_RANDOM = -270.0
 PICK_ENTRIES = tuple((p, c, PICK_Y0 + PICK_Y_STEP * r) for c, (_, col) in enumerate(PICK_COLUMNS)
                      for r, p in enumerate(col))
 PICK_N = len(PICK_ENTRIES)
-PICK_ITEM_EDIT, PICK_ITEM_NEXT, PICK_ITEM_BACK = PICK_N, PICK_N + 1, PICK_N + 2
-PICK_ITEM_HEADS = PICK_N + 3    # the four headings
+PICK_ITEM_EDIT, PICK_ITEM_NEXT, PICK_ITEM_BACK, PICK_ITEM_RANDOM = PICK_N, PICK_N + 1, PICK_N + 2, PICK_N + 3
+PICK_ITEM_HEADS = PICK_N + 4    # the four headings
 PICK_ITEM_VALUES = PICK_ITEM_HEADS + len(PICK_COLUMNS)
 PICK_ITEM_LIMIT = PICK_ITEM_VALUES + 1
-PICK_NAV_N = PICK_N + 3         # pick_nav: one byte per item and way (up, down, left, right)
+PICK_NAV_N = PICK_N + 4         # pick_nav: one byte per item and way (up, down, left, right)
 assert sorted(p for p, _, _ in PICK_ENTRIES) == list(range(PRESETS_ALL)) + [PICK_CHANGED]
 assert all(p == len(TUNE_PRESETS) + k for k, (p, c, _) in enumerate(PICK_ENTRIES[:OWN_SLOTS]))   # slots 0..7 = items 0..7
 
@@ -288,7 +294,7 @@ def pick_nav():
             for way, step in ((2, -1), (3, 1)):
                 other = cols[(col + step) % len(cols)]
                 nav[way][k] = min(other, key=lambda j: (abs(PICK_ENTRIES[j][2] - PICK_ENTRIES[k][2]), j))
-    row = (PICK_ITEM_EDIT, PICK_ITEM_NEXT, PICK_ITEM_BACK)
+    row = (PICK_ITEM_RANDOM, PICK_ITEM_EDIT, PICK_ITEM_NEXT, PICK_ITEM_BACK)
     for n, k in enumerate(row):
         nav[0][k] = nav[1][k] = PICK_LAST_ITEM
         nav[2][k] = row[n - 1]

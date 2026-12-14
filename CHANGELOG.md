@@ -102,6 +102,11 @@ versions stay.
   stays before it goes away), from seven presets or your own values. The settings count in
   championships, and values other than the game's put the result into the lists of own settings.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md)
+- **Presets:** *Zufall* picks a preset at random in the three lists of presets: the tuning
+  page (a button next to *Bearbeiten*), *Figuren* and *Items* (an entry under *Eigene*). The list
+  jumps right to the preset drawn, which is then your choice as if you had picked it, so you see
+  it before the race. It draws among the built-in presets, never the one you have now. Select
+  *Zufall* again for another one. ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
 
 ### Changed
 

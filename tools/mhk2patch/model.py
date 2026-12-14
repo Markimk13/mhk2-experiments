@@ -306,6 +306,17 @@ def chars_choose(old, new, values, own):
     return values, own
 
 
+def random_preset(n, chosen, rand_mod):
+    """The draw of "Zufall" (random_preset, #43 point 5): one of n built-in presets (0..n-1), never
+    `chosen` when it is one of them and n >= 2. rand_mod(m) is the game's rand() % m. The lists of
+    "Figuren" and "Items" number their presets from 1 (chosen = entry - 1, "Eigene" none); the
+    tuning page passes the preset the values equal (tune_match; an own slot or -1: none)."""
+    if 0 <= chosen < n and n >= 2:
+        r = rand_mod(n - 1)
+        return r + 1 if r >= chosen else r
+    return rand_mod(n)
+
+
 def chars_edit(preset, row, old_value, new_value):
     """The chosen entry of "Figuren" after row `row` went from `old_value` to `new_value` (chars_edit,
     in tune_step): any change of a value of "Figuren" (rows ROW_CHAR_TEMPO..ROW_LAST) on a built-in

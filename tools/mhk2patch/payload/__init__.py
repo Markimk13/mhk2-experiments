@@ -138,6 +138,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     tuning_input.emit_chars_names(a)
     tuning_input.emit_chars_keep(a)
     chars_list.emit_chars_choose(a)
+    chars_list.emit_random_preset(a)
     tuning_input.emit_tune_wrap(a)
     menu_input.emit_nav_wrap(a)
     menu_input.emit_held_keys(a)
