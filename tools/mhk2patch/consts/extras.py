@@ -434,6 +434,19 @@ SPEC_GS_CALLS = ((0x0042D3B3, "spec_gs_car", "Blaulicht: its time (GS+48h)"),
 # hit car's register and the item's part of the reach (the game's constants 1.3, 1.0, 2.0, 1.6)
 SPEC_LEN = {PU_BALL: ("esi", "edi", 1.3), PU_FAKE: ("edi", "esi", 1.0), PU_XFIELD: ("ebx", "esi", 2.0),
             PU_HOLE: ("esi", "edi", 1.6)}
+# The owner and its special item (#43, the user 2026-12-14: "maybe the position to put it must be
+# changed that I'm not hit immediately by putting my own item"): a special element cannot hit the
+# kart that fired it in its first OWNER_GRACE s (spec_len: the distance + OWNER_FAR), after that
+# it hits it with the special reach like every kart; a normal element keeps the game's rule (its
+# owner with the game's reach, kept away only by the distance it is put at). And a special item
+# that is put behind goes SPEC_DROP farther back (in place of the push of the x of its offset in
+# the drop code fn 0x4022C0, esi = the car; the kart's x is its forward axis): out of its special
+# reach when the kart stands, and the camera (about 5 behind) not inside it.
+OWNER_GRACE, OWNER_FAR = 1.5, 10000.0
+SPEC_DROP = ((0x004023CD, PU_BALL, -3.0, -8.0),        # Glibberkugel rear
+             (0x004024BE, PU_FAKE, -2.0, -7.0),        # Fakebox
+             (0x00402607, PU_XFIELD, -3.0, -8.0),      # X-Feld
+             (0x004028C6, PU_HOLE, -3.0, -10.0))       # Wurfloch rear (a sphere of 0.45 x 7.5)
 SPEC_LEN_SITES = {PU_BALL: 0x00457466, PU_FAKE: 0x00456357, PU_XFIELD: 0x0045C409, PU_HOLE: 0x00455946}
 # #43 point 3, the strengths per item (payload/items.py). "Treffer": the five stores of the hit time
 # into car+268h (car message handler, esi = car+2Ch; the 10 bytes "mov dword ptr [esi+23Ch],<float>")
@@ -491,6 +504,51 @@ GLOW_UV = (0.4, 0.0, 0.2, 1.0)                      # its white middle (u, v, wi
 GLOW_GROW = 6.0 / 80                                # the icon (80 units) grows 6 units on each side
 GLOW_RGB = (1.0, 0.8, 0.2)
 GLOW_ALPHA, GLOW_PULSE, GLOW_HZ = 0.55, 0.2, 1.5   # alpha 0.35..0.75, 1.5 times a second
+# The marker on the special item itself (#43, the user 2026-12-14: "use a more prominent way, maybe
+# to glow special items themselves"): the Schutzschild's bubble (its prototype model [MARK_PROTO],
+# made at the race load 0x43414C, freed at the race end 0x42BFA0) around the special element and
+# around a kart using a special Schutzschild (a second, larger bubble), pulsing. Clones of the
+# prototype (vfunc +40h) in a pool of MARK_POOL (km_mpool: clone, owner, the race clock of its
+# last draw; a slot whose owner was not drawn for MARK_STALE s is free again; km_mproto: the
+# prototype they were made of, a new one empties the pool), freed before the prototypes at the
+# race end (MARK_FREE, the call at 0x403999 retargeted; vfunc 0 with 1, as the car does with its
+# own at 0x42C05B). Drawn the way the car draws its shield (0x42E6CA): the model's update (vfunc
+# +30h, fn 0x475F30) builds the frame from its position +10h and scale +2Ch, vfunc +28h gives
+# its distance to the camera, MODEL_QUEUE puts it in the renderer's queue of see-through models
+# (the renderer: the cast of MODEL_RENDERER, +10h). From the draw of each kind (MARK_DRAW_HOOKS,
+# vfunc +2Ch; Lenkrakete and X-Feld share one) and of the kart (MARK_CAR_HOOK). The shield model
+# hangs below its origin (y -1.99..0, radius 1.44..1.71): MARK_LIFT x its scale centres it.
+# Tried and not taken (pictures in the hand-over of 2026-12-14): particles of the race's
+# particle systems "explosion1", "explosion2", "slime" ([0x5E87F8], [0x5E87F4], [0x5E87FC]) at
+# 12 a second, hardly visible; the Blaulicht's light [0x5E8804], not drawn this way. Not on a kart
+# with a special Turbodose or Blaulicht: the bubble would look like a Schutzschild.
+MARK_PROTO, MARK_LIFT = 0x005E8800, 1.0
+MARK_POOL, MARK_STALE = 32, 0.3
+MARK_PULSE, MARK_HZ = 0.12, 2.0                      # the bubble's scale +-12 %, twice a second
+# the bubble's scale per kind (index: the item number; a kart's: its item in use), a little larger
+# than the special item looks (the model x 3: Fakebox 0.35 x 3 half a side, X-Feld 0.46 x 9, Glibberkugel
+# 0.51 x 3 radius)
+MARK_SCALE = {PU_MISSILE: 0.8, PU_BALL: 1.3, PU_SHIELD: 1.5, PU_HOLE: 1.6, PU_FAKE: 1.2, PU_XFIELD: 3.0}
+M_CLONE, M_UPDATE, M_DIST, M_POS, M_SCALE = 0x40, 0x30, 0x28, 0x10, 0x2C     # model: vfuncs, fields
+MODEL_QUEUE = 0x0047C650                             # thiscall (renderer; model, distance), ret 8
+MODEL_RENDERER = (0x00401780, 0x0056011B, 0x005C3718, 0x005C3730)   # getter, __RTDynamicCast, from, to (+10h)
+CAR_ACTIVE = 0x274                                   # car: the item in use (-1 none)
+MARK_CAR_ITEMS = (PU_SHIELD,)
+ELEM_ACTIVE = 0x44                                   # Lenkrakete, Fakebox, X-Feld: drawn only while this byte is set
+VT_XFIELD, VT_MISSILE = 0x0059B704, 0x0059B324
+# the draws (vfunc +2Ch): (kinds, va, the original instructions, back)
+MARK_DRAW_HOOKS = (((PU_HOLE,), 0x00455480, (("D9 41 4C", "fld         dword ptr [ecx+4Ch]"),
+                                             ("D8 1D 10 5D 59 00", "fcomp       dword ptr ds:[00595D10h]")), 0x00455489),
+                   ((PU_FAKE,), 0x00456120, (("56", "push        esi"), ("8B F1", "mov         esi,ecx"),
+                                             ("8A 46 44", "mov         al,byte ptr [esi+44h]")), 0x00456126),
+                   ((PU_BALL,), 0x00456EC0, (("8B 49 4C", "mov         ecx,dword ptr [ecx+4Ch]"),
+                                             ("8B 01", "mov         eax,dword ptr [ecx]")), 0x00456EC5),
+                   ((PU_XFIELD, PU_MISSILE), 0x004577C0, (("8A 41 44", "mov         al,byte ptr [ecx+44h]"),
+                                                          ("84 C0", "test        al,al")), 0x004577C5))
+MARK_CAR_HOOK = (0x0042E6BD, (("8B 86 74 02 00 00", "mov         eax,dword ptr [esi+00000274h]"),), 0x0042E6C3)
+MARK_FREE = (0x00403999, 0x0042BFA0)               # the race end's call of the prototypes' free: first the pool's
+assert all(va + sum(len(bytes.fromhex(h)) for h, _ in orig) == back >= va + 5
+           for _, va, orig, back in MARK_DRAW_HOOKS + ((None,) + MARK_CAR_HOOK,))
 MSG_NAME, MSG_SEND = 0x004012B0, 0x00463BA0
 # the hit messages: (va, end, type, the original instructions, object register, car)
 _PUSH_ESI, _PUSH_EDI = ("56", "push        esi"), ("57", "push        edi")

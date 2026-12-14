@@ -96,7 +96,8 @@ versions stay.
 - **Items:** a new page *Items*, with its button under *Gegner* on the championship page, sets
   the items of your championships: how soon an item box comes back (*Neue Box*, 1 s to 5 s, the
   game has 3 s) and how often an item is a special one, three times as large, long or far
-  (*Spezial-Items*; a gold square pulses behind its icon while you hold one). With *Pro Item* on,
+  (*Spezial-Items*: such an item sits in a pulsing bubble, and a gold square pulses behind its
+  icon while you hold one; your own special item cannot hit you in its first 1.5 s). With *Pro Item* on,
   each item gets its own share, special chance and strengths (*Größe*, *Dauer*, *Schub*,
   *Treffer*, *Reichweite*, and *Liegezeit*: how long a placed *Wurfloch*, *Fakebox* or *X-Feld*
   stays before it goes away), from seven presets or your own values. The settings count in

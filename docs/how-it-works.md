@@ -302,6 +302,16 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The gold square.** The HUD draws the item icon with fn 0x47BB50 (0x41902F). `glow_icon` first
   draws the white middle of the HUD's texture `trackline.png` in gold, 6 units larger on each side,
   with an alpha that pulses with the race clock.
+- **The bubble.** The draw of each kind (vfunc +2Ch: 0x455480, 0x456120, 0x456EC0, 0x4577C0) and
+  of the kart (0x42E6BD) calls `mark_draw` for a special element or a kart with a special shield.
+  It takes a clone of the shield's prototype model ([0x5E8800], vfunc +40h) from a pool of 32
+  (a slot is free again when its owner was not drawn for 0.3 s), sets its position and its pulsing
+  scale, and puts it into the renderer's queue of see-through models (fn 0x47C650), as the car
+  does with its own shield (0x42E6CA). Before the race end frees the prototypes (the call at
+  0x403999), the pool frees its clones.
+- **The owner.** In the hit reach, a special element ignores the kart that fired it while the race
+  clock minus its birth time is below 1.5 s. A special item dropped behind takes another x in its
+  offset in fn 0x4022C0 (the pushes at 0x4023CD, 0x4024BE, 0x402607, 0x4028C6).
 - **Highscores.** `ch_custom` counts *Neue Box* other than 3 s and *Spezial-Items* other than
   0 %, or with *Pro Item* on any cell other than *Standard*, as own settings.
 

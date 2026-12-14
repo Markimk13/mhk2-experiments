@@ -341,9 +341,14 @@ def emit_menu_data(a, version, hsv_all):
            "Am Limit: points of %s per grid step of every row" % ", ".join(LIMIT_CHANNELS))
     for label, value in (("spec_k", SPECIAL_K), ("glow_k", GLOW_GROW), ("glow_w", 2 * math.pi * GLOW_HZ),
                          ("glow_pulse", GLOW_PULSE), ("glow_alpha", GLOW_ALPHA),
-                         ("item_pct", 0.01), ("item_spin", ITEM_SPIN), ("item_one", 1.0)):
+                         ("item_pct", 0.01), ("item_spin", ITEM_SPIN), ("item_one", 1.0),
+                         ("owner_grace", OWNER_GRACE), ("owner_far", OWNER_FAR),
+                         ("mark_lift", MARK_LIFT), ("mark_stale", MARK_STALE), ("mark_w", 2 * math.pi * MARK_HZ), ("mark_pulse", MARK_PULSE)):
         a.label(label)
         a.data(struct.pack("<f", value), "Items (#43): %s %g" % (label, value))
+    a.label("mark_scale")
+    a.data(struct.pack("<8f", *(MARK_SCALE.get(k, 1.0) for k in range(8))),
+           "Items (#43): the marker's scale per item (MARK_SCALE)")
     a.label("glow_uv")
     a.data(struct.pack("<4f", *GLOW_UV), "Items (#43): the glow's UV rectangle (the white middle of the minimap line)")
     a.label("tune_info_texts")

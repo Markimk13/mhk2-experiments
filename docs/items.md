@@ -42,9 +42,15 @@ A special item is three times as strong as the normal item:
 - The homing missile (*Lenkrakete*) flies three times as long and looks for a kart from three
   times as far.
 
-A special item hits the kart that used it only from the usual distance. While you hold a special
-item, a gold square pulses behind its icon at the top left. The roulette of the icon stays
-plain until it stops.
+A special item sits in a bubble that pulses, so you see it from afar: the black hole, the
+X-field, the fake box, the slime ball and the homing missile. A kart with a special shield has a
+second, larger bubble around its shield. While you hold a special item, a gold square pulses
+behind its icon at the top left.
+
+Your own special item cannot hit you in its first 1.5 s, so you can drive through the black hole
+you just threw. After that it hits you like every other kart. A special item that you drop
+behind you lands farther back: 7 to 10 units instead of 2 to 3, out of its reach and behind the
+camera. A normal item works as in the game.
 
 ### Per item
 
@@ -135,6 +141,8 @@ of 2 karts.
 | *Lying* 5 s and 10 s | 5.01 s and 10.01 s for the black hole, the fake box and the X-field; the black hole then shrinks for 0.25 s |
 | *Lying* during a pause | 10 s of pause: the item 0 s older |
 | A special shield, power can, siren | 45 s, 15 s, 24 s instead of 15 s, 5 s, 8 s |
+| How far beside a kart's centre an item hits it, normal and special | About 0.4 and 2.5 units for the fake box, 1.8 and 5.5 for the X-field, 1.2 and 4.4 for the black hole |
+| Your own special item on your kart | No hit 0.5 s after the drop, a hit after 2 s (fake box, X-field, black hole) |
 | *Hit* 200 % for the X-field and the fake box | 4.7 s and 6.6 s until the kart drives faster than 18 km/h again, instead of 2.7 s and 3.7 s |
 | *Push* 300 % for the power can | 373 km/h instead of 219 km/h after 5 s from a standing start, in 150 cc |
 
