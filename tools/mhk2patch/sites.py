@@ -235,14 +235,6 @@ def site_patches(labels):
     for va, kind, stock, special in SPEC_DROP:          # #43: a special item put farther back
         jump(va, "68 " + struct.pack("<f", stock).hex(" ").upper(), "spec_drop_%X" % va,
              "the drop of item %d: a special one farther back (Items)" % kind)
-    for kinds, va, orig, back in MARK_DRAW_HOOKS:        # #43: the marker's model around a special item
-        # only the jump's 5 bytes (the Wurfloch's next ones hold a relocated address; the routine
-        # runs the whole instructions and comes back behind them)
-        P.append((va, bytes.fromhex(" ".join(h for h, _ in orig))[:5], rel(0xE9, va, L["mark_draw_%X" % va]),
-                  "the draw of item %s: the marker around a special one (Items)" % "/".join(map(str, kinds))))
-    jump(MARK_CAR_HOOK[0], " ".join(h for h, _ in MARK_CAR_HOOK[1]), "mark_car",
-         "the kart's draw: the marker around a kart with a special item in use (Items)")
-    retarget(MARK_FREE[0], MARK_FREE[1], "mark_free_all", "the race end: free the marker's models first (Items)")
     jump(BALL_ROOM_HOOK, BALL_ROOM_ORIG, "ball_room", "Glibberkugel: only with a free body slot in the physics world")
     data(BODY_SLOTS_SITE, "6A 64", "6A %02X" % BODY_SLOTS, "RwPhysics::Init: body slots %d (Glibberkugeln)" % BODY_SLOTS)
     data(BALL_FRONT_JE, BALL_FRONT_ORIG, "74 %02X" % (BALL_ROOM_HOOK - BALL_FRONT_JE - 2),

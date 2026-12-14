@@ -7,7 +7,7 @@ import unittest
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_PULSE, GLOW_UV, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
+from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_GROW, GLOW_UV, HOLE_RADIUS, HOLE_SIZE, ICON_SPECIAL, ICON_LEFT, GLOW_BOX, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
                               ITEM_RESPAWN_VALUE, ITEM_SPECIAL_VALUE, ITEMS_BASE,
                               ITEMS_END, ITEMS_MARK, KITEM_LEN_SITES, PAGE_ITEMS, RESPAWN_ROW, RESPAWN_STD,
                               ROW_ITEM_LAST, ROW_ITEM_RESPAWN, ROW_ITEM_SPECIAL, ROW_LAST, SPEC_GS_CALLS, SPEC_LEN,
@@ -25,8 +25,7 @@ from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_PULSE, GLOW_UV, HS_US
                               ITEM_COL_LIFE, LIFE_ROW, ITEMD_X_COLS, TXT_ITEMD_NEVER, ITEM_CELL_LIFE0, ITEMS3_MAGIC,
                               ITEMS3_OLD, LIFE_HOOKS, ITEM_BIRTH, KART_MEM, PU_HOLE, LIFE_HOLE_CLOSE,
                               BALL_FRONT_JE, BALL_FRONT_ORIG, BALL_ROOM_HOOK, BALL_ROOM_ORIG, BALL_MAKE, BALL_NONE,
-                              BODY_SLOTS_SITE, BODY_SLOTS, BALL_RESERVE, MARK_SCALE, MARK_DRAW_HOOKS, MARK_CAR_HOOK,
-                              MARK_FREE, MARK_CAR_ITEMS, MARK_POOL, PU_MISSILE, PU_SHIELD, SPEC_DROP, SPECIAL_K,
+                              BODY_SLOTS_SITE, BODY_SLOTS, BALL_RESERVE, SPEC_DROP, SPECIAL_K,
                               OWNER_GRACE, PAGE_ITEMX, ROW_ITEMD_END, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_ITEMX0,
                               ITEMX_ALL, ITEMX_SLOTS, ITEMD_CELLS, ITEMD_ROWS, ITEMD_ITEM_STR0, ITEMD_X_NAMES,
                               ITEMD_Y0, ITEMD_Y_STEP, ITEM_STR_COLS, ITEM_STD, TUNE_Y_INFO, TUNE_Y_BACK, ITEMX_SEL,
@@ -305,9 +304,24 @@ class Special(unittest.TestCase):
             self.assertNotEqual(elem, car)
             self.assertTrue(labels[SPEC_LEN_SITES[kind]].startswith("item_len_" + car), kind)
 
-    def test_glow_alpha(self):
-        self.assertAlmostEqual(GLOW_ALPHA - GLOW_PULSE, 0.35)
-        self.assertAlmostEqual(GLOW_ALPHA + GLOW_PULSE, 0.75)
+    def test_glow(self):
+        # a steady tile (no pulse), the icon of a special item 1.5 x, the tile a frame around it
+        self.assertTrue(0.5 <= GLOW_ALPHA <= 1.0)
+        self.assertEqual(ICON_SPECIAL, 1.5)
+        self.assertTrue(0 < GLOW_GROW < 0.1)
+        self.assertTrue(0 <= ICON_LEFT <= 0.5)
+        # the grown box stays left of the texts (x 103.5) and inside the screen
+        x, w = 10 - 80 * (ICON_SPECIAL - 1) * ICON_LEFT, 80 * ICON_SPECIAL
+        self.assertGreater(x + w * (GLOW_BOX[0] - GLOW_GROW), -2.0)
+        self.assertLess(x + w * GLOW_BOX[2], 103.5)
+
+    def test_hole_reach(self):
+        # the Wurfloch hits as far as it looks: the disc of hole_alpha.bmp (60..62 of 64 px) x its
+        # size (hole+5Ch), for the stock size 2.5, the special one and any "Größe"
+        self.assertEqual(HOLE_SIZE, 0x5C)
+        self.assertTrue(60 / 64 <= HOLE_RADIUS <= 62 / 64)
+        self.assertAlmostEqual(HOLE_RADIUS * 2.5, 2.375)
+        self.assertAlmostEqual(HOLE_RADIUS * 2.5 * SPECIAL_K, 7.125)
 
     def test_item_model(self):
         # the models of the kinds whose look grows: no Wurfloch (GS+60h) and no rocket; each
@@ -317,18 +331,6 @@ class Special(unittest.TestCase):
             self.assertLess(off + 4, ITEM_FACTOR[kind] + 1)
         self.assertEqual(MODEL_SCALE, 0x2C)
 
-    def test_marker(self):
-        # a bubble for each element kind and for a kart's special Schutzschild only (one around a
-        # Turbodose or Blaulicht would look like a shield)
-        self.assertEqual(set(MARK_SCALE), {PU_MISSILE, PU_BALL, PU_HOLE, PU_FAKE, PU_XFIELD, PU_SHIELD})
-        self.assertEqual(MARK_CAR_ITEMS, (PU_SHIELD,))
-        self.assertEqual({k for kinds, *_ in MARK_DRAW_HOOKS for k in kinds},
-                         {PU_MISSILE, PU_BALL, PU_HOLE, PU_FAKE, PU_XFIELD})
-        self.assertGreaterEqual(MARK_POOL, 16)
-        # the bubble (radius about 1.6 x its scale) is larger than the special item looks
-        for kind, half in ((PU_FAKE, 0.35), (PU_XFIELD, 0.46 * 3), (PU_BALL, 0.51)):
-            self.assertGreater(1.6 * MARK_SCALE[kind], half * SPECIAL_K)
-
     def test_spec_drop(self):
         # behind the kart (x < 0), a special one farther than the stock one, out of the special
         # reach (SPEC_LEN x SPECIAL_K plus the kart's part) and behind the camera (about 5)
@@ -336,9 +338,19 @@ class Special(unittest.TestCase):
         for va, kind, stock, special in SPEC_DROP:
             self.assertLess(stock, 0)
             self.assertLess(special, stock)
-            self.assertGreater(-special, SPEC_LEN[kind][2] * SPECIAL_K + 0.6)
+            reach = HOLE_RADIUS * 2.5 if kind == PU_HOLE else SPEC_LEN[kind][2]   # the hole: its disc
+            self.assertGreater(-special, reach * SPECIAL_K + 0.6)
             self.assertGreater(-special, 5.0)
         self.assertTrue(0.5 <= OWNER_GRACE <= 3.0)
+        # a Wurfloch: at least its disc's radius + the gap back; the game's 3 for the normal one
+        # (radius 2.375 + 0.6 > 3 only above "Größe" 100 %), 10 for a special one up to 130 %
+        from mhk2patch.consts import HOLE_DROP, HOLE_DROP_GAP
+        _, _, stock, special = HOLE_DROP
+        drop = lambda size, k: max(-stock if k == 1 else -special, HOLE_RADIUS * 2.5 * size * k + HOLE_DROP_GAP)
+        self.assertEqual(drop(1.0, 1), 3.0)
+        self.assertEqual(drop(1.0, SPECIAL_K), 10.0)
+        self.assertAlmostEqual(drop(2.0, 1), 5.35)
+        self.assertGreater(drop(4.0, SPECIAL_K), HOLE_RADIUS * 2.5 * 4.0 * SPECIAL_K)
 
     def test_glow_uv(self):
         u, v, w, h = GLOW_UV                              # inside the white middle of trackline.png
@@ -382,17 +394,11 @@ class Build(unittest.TestCase):
             self.assertEqual(new[0], 0xE9)
             self.assertEqual(len(new), back - va)
 
-    def test_marker_sites(self):
-        p = self.p
-        for kinds, va, orig, back in MARK_DRAW_HOOKS:          # only the jump's 5 bytes
-            old, new = self.by_va[va]
-            self.assertEqual(old, bytes.fromhex(" ".join(h for h, _ in orig))[:5])
-            self.assertEqual(new[0], 0xE9)
-        va, orig, back = MARK_CAR_HOOK
-        self.assertEqual(self.by_va[va][0], bytes.fromhex(orig[0][0]))
-        old, new = self.by_va[MARK_FREE[0]]
-        self.assertEqual(MARK_FREE[0] + 5 + struct.unpack("<i", old[1:5])[0], MARK_FREE[1])
-        self.assertEqual(MARK_FREE[0] + 5 + struct.unpack("<i", new[1:5])[0], self.labels["mark_free_all"])
+    def test_drop_sites(self):
+        # no bubble any more: the draws of the elements and the kart and the race end's call are
+        # the game's
+        for va in (0x00455480, 0x00456120, 0x00456EC0, 0x004577C0, 0x0042E6BD, 0x00403999):
+            self.assertNotIn(va, self.by_va)
         for va, kind, stock, special in SPEC_DROP:              # push <stock x>
             old, new = self.by_va[va]
             self.assertEqual(old, b"\x68" + struct.pack("<f", stock))

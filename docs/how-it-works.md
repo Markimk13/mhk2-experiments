@@ -304,16 +304,19 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **No limit.** The race keeps its elements in a `std::vector` (race state +44h), which grows.
   Placed items take no slot in the physics world's table of active objects (100 since 1.14). A
   slime ball takes one while it moves.
-- **The gold square.** The HUD draws the item icon with fn 0x47BB50 (0x41902F). `glow_icon` first
-  draws the white middle of the HUD's texture `trackline.png` in gold, 6 units larger on each side,
-  with an alpha that pulses with the race clock.
-- **The bubble.** The draw of each kind (vfunc +2Ch: 0x455480, 0x456120, 0x456EC0, 0x4577C0) and
-  of the kart (0x42E6BD) calls `mark_draw` for a special element or a kart with a special shield.
-  It takes a clone of the shield's prototype model ([0x5E8800], vfunc +40h) from a pool of 32
-  (a slot is free again when its owner was not drawn for 0.3 s), sets its position and its pulsing
-  scale, and puts it into the renderer's queue of see-through models (fn 0x47C650), as the car
-  does with its own shield (0x42E6CA). Before the race end frees the prototypes (the call at
-  0x403999), the pool frees its clones.
+- **The gold square.** The HUD draws the item icon with fn 0x47BB50 (0x41902F). For a special
+  item, `glow_icon` grows the icon's screen rectangle (the caller's, built anew each frame) to 1.5
+  times its size, a quarter of the growth to the left and up and the rest to the right and down,
+  so it stays on the screen and left of the texts. Then it draws the white middle of the HUD's
+  texture `trackline.png` in gold behind it, 4 units around the icon's black box, with a steady
+  alpha of 0.9.
+- **The black hole's reach.** The black disc is the texture `hole.bmp` (alpha `hole_alpha.bmp`, a
+  disc of 0.95 of the texture's half width) projected onto the road by the hole's
+  ProjectedTexture (+60h, vtable 0x59EA2C), over its size (+5Ch: 2.5, times 3 for a special one,
+  times *Size*) on each side. Its hit test (0x455946) zeroes the height of the vector from the hole
+  to the kart and compares its length with 0.95 times the size, in place of the game's 1.6 in 3D.
+  A hole dropped behind lands at least its radius + 0.6 back (the push at 0x4028C6): 3 for the
+  normal one, as in the game; 10 for a special one.
 - **The owner.** In the hit reach, a special element ignores the kart that fired it while the race
   clock minus its birth time is below 1.5 s. A special item dropped behind takes another x in its
   offset in fn 0x4022C0 (the pushes at 0x4023CD, 0x4024BE, 0x402607, 0x4028C6).

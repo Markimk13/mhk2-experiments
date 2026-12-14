@@ -348,16 +348,14 @@ def emit_menu_data(a, version, hsv_all):
     a.label("tune_limit_tab")
     a.data(b"".join(struct.pack("<%db" % len(LIMIT_CHANNELS), *pts) for steps in tab for pts in steps),
            "Am Limit: points of %s per grid step of every row" % ", ".join(LIMIT_CHANNELS))
-    for label, value in (("spec_k", SPECIAL_K), ("glow_k", GLOW_GROW), ("glow_w", 2 * math.pi * GLOW_HZ),
-                         ("glow_pulse", GLOW_PULSE), ("glow_alpha", GLOW_ALPHA),
+    for label, value in (("spec_k", SPECIAL_K), ("glow_x0", GLOW_BOX[0] - GLOW_GROW), ("glow_xw", GLOW_BOX[2] - GLOW_BOX[0] + 2 * GLOW_GROW),
+                         ("glow_y0", GLOW_BOX[1] - GLOW_GROW), ("glow_yw", GLOW_BOX[3] - GLOW_BOX[1] + 2 * GLOW_GROW),
+                         ("icon_k", ICON_SPECIAL), ("icon_shift", (ICON_SPECIAL - 1) * ICON_LEFT), ("hole_r", HOLE_RADIUS), ("hole_reach", SPEC_LEN[PU_HOLE][2]), ("hole_gap", HOLE_DROP_GAP),
+                         ("hole_min", -HOLE_DROP[2]), ("hole_mins", -HOLE_DROP[3]),
                          ("item_pct", 0.01), ("item_spin", ITEM_SPIN), ("item_one", 1.0),
-                         ("owner_grace", OWNER_GRACE), ("owner_far", OWNER_FAR),
-                         ("mark_lift", MARK_LIFT), ("mark_stale", MARK_STALE), ("mark_w", 2 * math.pi * MARK_HZ), ("mark_pulse", MARK_PULSE)):
+                         ("owner_grace", OWNER_GRACE), ("owner_far", OWNER_FAR)):
         a.label(label)
         a.data(struct.pack("<f", value), "Items (#43): %s %g" % (label, value))
-    a.label("mark_scale")
-    a.data(struct.pack("<8f", *(MARK_SCALE.get(k, 1.0) for k in range(8))),
-           "Items (#43): the marker's scale per item (MARK_SCALE)")
     a.label("glow_uv")
     a.data(struct.pack("<4f", *GLOW_UV), "Items (#43): the glow's UV rectangle (the white middle of the minimap line)")
     a.label("tune_info_texts")

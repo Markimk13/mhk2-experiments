@@ -313,10 +313,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_look", 4 * ITEMS_N),     # per item: the scale of its model ("Größe"; Fakebox, X-Feld, Glibberkugel)
             ("km_ballk", 4),              # the Glibberkugel's throw ("Reichweite"; float)
             ("km_holek", 4),              # the Wurfloch's throw forward ("Reichweite"; float)
-            ("km_life", 4 * ITEMS_N),     # #43 point 4, per item: "Liegezeit" in s (float; 0 "Nie": Wurfloch, Fakebox, X-Feld)
-            ("km_mark", 4),               # the marker of special items: the address of its prototype's pointer (0 none)
-            ("km_mproto", 4),             # the prototype the pool's clones were made of
-            ("km_mpool", 12 * MARK_POOL))  # the marker's models: (clone, owner, the race clock of its last draw)
+            ("km_life", 4 * ITEMS_N))     # #43 point 4, per item: "Liegezeit" in s (float; 0 "Nie": Wurfloch, Fakebox, X-Feld)
 assert CHARS <= 8                   # km_clist
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
 _KM = [name for name, _ in KART_MEM]

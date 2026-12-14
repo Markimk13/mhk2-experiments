@@ -126,7 +126,6 @@ def emit_items_race(a):
     a.raw("B9 " + _le(2 * KM_SIZE["km_spec"] // 4), "mov         ecx,%s" % _imm(2 * KM_SIZE["km_spec"] // 4))
     a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
     t_store(a, "km_special", 0)
-    t_store(a, "km_mark", MARK_PROTO)
     t_store(a, "km_peritem", 0)
     t_lea(a, "edi", "km_life")                            # "Liegezeit": "Nie" (#43 point 4)
     a.raw("B9 " + _le(ITEMS_N), "mov         ecx,%s" % _imm(ITEMS_N))
@@ -413,6 +412,8 @@ def emit_items_special(a):
     sites = {va: label for va, label, _ in KITEM_LEN_SITES}
     for kind, (reg, car, reach) in sorted(SPEC_LEN.items()):
         a.label("spec_len%d" % kind)
+        if kind == PU_HOLE:                                 # the Wurfloch: on the road, the height does not count
+            a.raw("C7 41 04 00 00 00 00", "mov         dword ptr [ecx+4],0")
         a.call(sites[SPEC_LEN_SITES[kind]])
         a.raw("55", "push        ebp")
         a.call("tune_base")
@@ -430,12 +431,19 @@ def emit_items_special(a):
         t_mem(a, "D8", 0, "owner_far", "fadd        dword ptr %s")
         a.jmp_short("spec_len%d_out" % kind)
         a.label("spec_len%d_spec" % kind)
-        t_mem(a, "D8", 4, a.later("km_lensx") + 4 * kind, "fsub        dword ptr %s")
-        a.jmp_short("spec_len%d_out" % kind)
-        a.label("spec_len%d_stock" % kind)
-        owner_cmp(a, reg, car, ITEM_FACTOR[kind] + ITEM_OWNER)
-        a.jcc_short("je", "spec_len%d_out" % kind)          # its owner: the game's reach
-        t_mem(a, "D8", 4, a.later("km_lenx") + 4 * kind, "fsub        dword ptr %s")
+        if kind == PU_HOLE:                                 # the Wurfloch: as far as it looks, every kart
+            a.label("spec_len%d_stock" % kind)
+            a.raw("D9 %02X %02X" % (0x40 | REGS[reg], HOLE_SIZE), "fld         dword ptr [%s+%s]" % (reg, _imm(HOLE_SIZE)))
+            t_mem(a, "D8", 1, "hole_r", "fmul        dword ptr %s")
+            a.raw("DE E9", "fsubp       st(1),st")
+            t_mem(a, "D8", 0, "hole_reach", "fadd        dword ptr %s")
+        else:
+            t_mem(a, "D8", 4, a.later("km_lensx") + 4 * kind, "fsub        dword ptr %s")
+            a.jmp_short("spec_len%d_out" % kind)
+            a.label("spec_len%d_stock" % kind)
+            owner_cmp(a, reg, car, ITEM_FACTOR[kind] + ITEM_OWNER)
+            a.jcc_short("je", "spec_len%d_out" % kind)      # its owner: the game's reach
+            t_mem(a, "D8", 4, a.later("km_lenx") + 4 * kind, "fsub        dword ptr %s")
         a.label("spec_len%d_out" % kind)
         a.raw("5D", "pop         ebp")
         a.raw("C3", "ret")
@@ -444,6 +452,9 @@ def emit_items_special(a):
     # a special item (km_spact of the car). Keeps every register and the stack but the pushed x.
     for va, kind, stock, special in SPEC_DROP:
         a.label("spec_drop_%X" % va)
+        if kind == PU_HOLE:
+            emit_hole_drop(a, va, stock)
+            continue
         a.raw("68 " + _le(_f32(stock)), "push        %s" % _imm(_f32(stock)))
         a.raw("50", "push        eax")
         a.raw("55", "push        ebp")
@@ -460,14 +471,57 @@ def emit_items_special(a):
         a.jmp(va + 5)
 
 
+def emit_hole_drop(a, va, stock):
+    """The x of a Wurfloch dropped behind (in place of its push at va; esi = the car): -max(the
+    game's 3 or SPEC_DROP's special 10, its disc's radius + HOLE_DROP_GAP), its radius HOLE_RADIUS x
+    GS+60h (the race's size, "Größe" in it) x SPECIAL_K for a special one: a large hole is not put
+    onto its owner. Keeps every register and the stack but the pushed x."""
+    a.raw("68 " + _le(_f32(stock)), "push        %s" % _imm(_f32(stock)))
+    for r in ("50 eax", "51 ecx", "52 edx", "55 ebp"):
+        a.raw(r[:2], "push        " + r[3:])
+    a.call("tune_base")
+    a.call(GS_GET)
+    a.raw("D9 40 60", "fld         dword ptr [eax+60h]")
+    t_mem(a, "D8", 1, "hole_r", "fmul        dword ptr %s")
+    a.raw("8B 86 " + _le(CAR_KART), "mov         eax,dword ptr [esi+%08Xh]" % CAR_KART)
+    a.raw("83 F8 %02X" % KARTS_MAX, "cmp         eax,%s" % _imm(KARTS_MAX))
+    a.jcc_short("jae", "hole_drop_stock")
+    km_byte_cmp0(a, "eax", "km_spact")
+    a.jcc_short("je", "hole_drop_stock")
+    t_mem(a, "D8", 1, "spec_k", "fmul        dword ptr %s")
+    t_mem(a, "D8", 0, "hole_gap", "fadd        dword ptr %s")
+    t_mem(a, "D9", 0, "hole_mins", "fld         dword ptr %s")
+    a.jmp_short("hole_drop_max")
+    a.label("hole_drop_stock")
+    t_mem(a, "D8", 0, "hole_gap", "fadd        dword ptr %s")
+    t_mem(a, "D9", 0, "hole_min", "fld         dword ptr %s")
+    a.label("hole_drop_max")                         # the least distance, the radius + the gap
+    a.raw("D8 D1", "fcom        st(1)")
+    fpu_flags(a, 0x01)
+    a.jcc_short("je", "hole_drop_min")
+    a.raw("DD D8", "fstp        st(0)")
+    a.jmp_short("hole_drop_set")
+    a.label("hole_drop_min")
+    a.raw("DD D9", "fstp        st(1)")
+    a.label("hole_drop_set")
+    a.raw("D9 E0", "fchs")
+    a.raw("D9 5C 24 10", "fstp        dword ptr [esp+10h]")
+    for r in ("5D ebp", "5A edx", "59 ecx", "58 eax"):
+        a.raw(r[:2], "pop         " + r[3:])
+    a.jmp(va + 5)
+
+
 def emit_items_glow(a):
     """The gold tile behind the HUD's item icon while the player holds a special item (glow_icon)."""
     # In place of the call of the sprite draw for the item icon (HUD_ICON_CALL; esi = the Hud;
     # [esp+4] the raster, [esp+8] the screen rectangle x y w h, [esp+0Ch] the UV rectangle,
     # [esp+10h] the colour R G B A flag): while the Hud's player holds a special item (km_spec of
-    # its car) and the icon shows that item (the roulette has stopped), first a gold tile (the
-    # white middle of trackline.png, GLOW_UV) as large as the icon grown by GLOW_GROW of its size
-    # on each side, its alpha pulsing with the race clock; then the icon as the game draws it.
+    # its car) and the icon shows that item (the roulette has stopped), the icon's screen rectangle
+    # (the caller's, built anew each frame) grows to ICON_SPECIAL x its size, ICON_LEFT of the growth
+    # to the left and up (the icon sits in the corner, the texts to its right); then
+    # a gold tile (the white middle of trackline.png, GLOW_UV, steady alpha GLOW_ALPHA) around the
+    # icon's black box (GLOW_BOX of its rectangle) with GLOW_GROW of its size on each side; then the
+    # icon as the game draws it.
     a.label("glow_icon")
     a.raw("60", "pushad")
     a.call("tune_base")
@@ -494,6 +548,16 @@ def emit_items_glow(a):
     a.jcc_near("jae", "glow_icon_done")
     km_byte_cmp0(a, "edx", "km_spec")
     a.jcc_near("je", "glow_icon_done")
+    a.raw("8B 44 24 28", "mov         eax,dword ptr [esp+28h]")       # the icon's rectangle
+    for x, w in ((0, 8), (4, 0x0C)):              # x, w and y, h: x - w (k - 1) l, w k
+        mx = "[eax+%s]" % _imm(x) if x else "[eax]"
+        a.raw("D9 40 %02X" % w, "fld         dword ptr [eax+%s]" % _imm(w))
+        a.raw("D9 C0", "fld         st(0)")
+        t_mem(a, "D8", 1, "icon_shift", "fmul        dword ptr %s")  # w (k - 1) l
+        a.raw("D8 68 %02X" % x if x else "D8 28", "fsubr       dword ptr %s" % mx)
+        a.raw("D9 58 %02X" % x if x else "D9 18", "fstp        dword ptr %s" % mx)
+        t_mem(a, "D8", 1, "icon_k", "fmul        dword ptr %s")      # w k
+        a.raw("D9 58 %02X" % w, "fstp        dword ptr [eax+%s]" % _imm(w))
     a.raw("8B BE " + _le(HUD_LINE_TEX), "mov         edi,dword ptr [esi+%08Xh]" % HUD_LINE_TEX)
     a.raw("85 FF", "test        edi,edi")
     a.jcc_near("je", "glow_icon_done")
@@ -502,26 +566,17 @@ def emit_items_glow(a):
     a.jcc_near("je", "glow_icon_done")
     a.raw("83 EC 10", "sub         esp,10h")       # the grown rectangle at [esp]; the arguments from [esp+34h]
     a.raw("8B 44 24 38", "mov         eax,dword ptr [esp+38h]")
-    for x, w in ((0, 8), (4, 0x0C)):              # x, w and y, h
+    for x, w, axis in ((0, 8, "x"), (4, 0x0C, "y")):   # x, w and y, h: the box of the icon + the frame
+        mx = "[eax+%s]" % _imm(x) if x else "[eax]"
         a.raw("D9 40 %02X" % w, "fld         dword ptr [eax+%s]" % _imm(w))
-        t_mem(a, "D8", 1, "glow_k", "fmul        dword ptr %s")      # d
-        a.raw("D9 40 %02X" % x if x else "D9 00", "fld         dword ptr [eax%s]" % ("+%s" % _imm(x) if x else ""))
-        a.raw("D8 E1", "fsub        st,st(1)")
+        a.raw("D9 C0", "fld         st(0)")
+        t_mem(a, "D8", 1, "glow_%s0" % axis, "fmul        dword ptr %s")      # w (box0 - g)
+        a.raw("D8 40 %02X" % x if x else "D8 00", "fadd        dword ptr %s" % mx)
         a.raw("D9 5C 24 %02X" % x if x else "D9 1C 24", "fstp        dword ptr [esp%s]" % ("+%s" % _imm(x) if x else ""))
-        a.raw("D9 40 %02X" % w, "fld         dword ptr [eax+%s]" % _imm(w))
-        a.raw("D8 C1", "fadd        st,st(1)")
-        a.raw("D8 C1", "fadd        st,st(1)")
+        t_mem(a, "D8", 1, "glow_%sw" % axis, "fmul        dword ptr %s")      # w (box1 - box0 + 2 g)
         a.raw("D9 5C 24 %02X" % w, "fstp        dword ptr [esp+%s]" % _imm(w))
-        a.raw("DD D8", "fstp        st(0)")
     a.raw("FF 74 24 50", "push        dword ptr [esp+50h]")        # the colour's flag
-    t_mov(a, "ecx", CAR_MANAGER)
-    a.raw("D9 41 20", "fld         dword ptr [ecx+20h]")             # the race clock
-    t_mem(a, "D8", 1, "glow_w", "fmul        dword ptr %s")
-    a.raw("D9 FE", "fsin")
-    t_mem(a, "D8", 1, "glow_pulse", "fmul        dword ptr %s")
-    t_mem(a, "D8", 0, "glow_alpha", "fadd        dword ptr %s")
-    a.raw("51", "push        ecx")
-    a.raw("D9 1C 24", "fstp        dword ptr [esp]")                  # A
+    a.raw("68 " + _le(_f32(GLOW_ALPHA)), "push        %s" % _imm(_f32(GLOW_ALPHA)))   # A
     for v in reversed(GLOW_RGB):                                     # B, G, R
         a.raw("68 " + _le(_f32(v)), "push        %s" % _imm(_f32(v)))
     t_lea(a, "eax", "glow_uv")
@@ -820,197 +875,3 @@ def emit_ball_room(a):
     a.raw("5E", "pop         esi")
     a.raw("5D", "pop         ebp")
     a.jmp(BALL_NONE)
-
-
-def emit_items_bubble(a):
-    """The marker (MARK_PROTO): a pooled clone of the Schutzschild's bubble around each special
-    element and each kart using a special Schutzschild, drawn from their draws the way the car
-    draws its shield."""
-    pool = "km_mpool"
-
-    # The object esi's model (edi = its MARK_SCALE index): find its slot or take a free one,
-    # clone the prototype for it once, place, scale and queue it. Keeps every register.
-    a.label("mark_draw")
-    a.raw("60", "pushad")
-    a.raw("8B F1", "mov         esi,ecx")
-    a.raw("8B F8", "mov         edi,eax")
-    a.call("tune_base")
-    t_mov(a, "eax", "km_mark")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_near("je", "mark_draw_done")
-    a.raw("8B 00", "mov         eax,dword ptr [eax]")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_near("je", "mark_draw_done")                         # no prototype (yet)
-    t_mem(a, "3B", 0, "km_mproto", "cmp         eax,dword ptr %s")
-    a.jcc_short("je", "mark_same")
-    a.call("mark_free_pool")                                   # a new prototype: the old clones go
-    t_mem(a, "89", 0, "km_mproto", "mov         dword ptr %s,eax")
-    a.label("mark_same")
-    t_mov(a, "ecx", CAR_MANAGER)
-    a.raw("85 C9", "test        ecx,ecx")
-    a.jcc_near("je", "mark_draw_done")
-    a.raw("D9 41 20", "fld         dword ptr [ecx+20h]")    # st0 = the race clock (kept until the scale)
-    d_clone, d_owner, d_last = tdisp(a, pool), tdisp(a, pool) + 4, tdisp(a, pool) + 8
-    a.raw("33 DB", "xor         ebx,ebx")
-    a.raw("83 CA FF", "or          edx,0FFFFFFFFh")             # the first free slot (-1 none)
-    a.label("mark_find")
-    a.raw("39 B4 1D " + _le(d_owner), "cmp         dword ptr [ebp+ebx+%08Xh],esi" % d_owner)
-    a.jcc_near("je", "mark_have")
-    a.raw("83 FA FF", "cmp         edx,0FFFFFFFFh")
-    a.jcc_short("jne", "mark_next")
-    a.raw("83 BC 1D %s 00" % _le(d_owner), "cmp         dword ptr [ebp+ebx+%08Xh],0" % d_owner)
-    a.jcc_short("je", "mark_free")
-    a.raw("D9 C0", "fld         st(0)")
-    a.raw("D8 A4 1D " + _le(d_last), "fsub        dword ptr [ebp+ebx+%08Xh]" % d_last)
-    a.raw("D9 E1", "fabs")
-    t_mem(a, "D8", 3, "mark_stale", "fcomp       dword ptr %s")
-    fpu_flags(a, 0x01)
-    a.jcc_short("jne", "mark_next")                            # drawn lately: in use
-    a.label("mark_free")
-    a.raw("8B D3", "mov         edx,ebx")
-    a.label("mark_next")
-    a.raw("83 C3 0C", "add         ebx,0Ch")
-    a.raw("81 FB " + _le(12 * MARK_POOL), "cmp         ebx,%s" % _imm(12 * MARK_POOL))
-    a.jcc_short("jb", "mark_find")
-    a.raw("83 FA FF", "cmp         edx,0FFFFFFFFh")
-    a.jcc_near("je", "mark_draw_pop")                         # the pool is full
-    a.raw("8B DA", "mov         ebx,edx")
-    a.raw("89 B4 1D " + _le(d_owner), "mov         dword ptr [ebp+ebx+%08Xh],esi" % d_owner)
-    a.label("mark_have")
-    a.raw("D9 94 1D " + _le(d_last), "fst         dword ptr [ebp+ebx+%08Xh]" % d_last)
-    a.raw("8B 8C 1D " + _le(d_clone), "mov         ecx,dword ptr [ebp+ebx+%08Xh]" % d_clone)
-    a.raw("85 C9", "test        ecx,ecx")
-    a.jcc_short("jne", "mark_placed")
-    t_mov(a, "ecx", "km_mproto")
-    a.raw("8B 01", "mov         eax,dword ptr [ecx]")
-    a.raw("FF 50 %02X" % M_CLONE, "call        dword ptr [eax+%s]" % _imm(M_CLONE))
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_near("je", "mark_draw_pop")
-    a.raw("89 84 1D " + _le(d_clone), "mov         dword ptr [ebp+ebx+%08Xh],eax" % d_clone)
-    a.raw("8B C8", "mov         ecx,eax")
-    a.label("mark_placed")
-    # the scale: MARK_SCALE[edi] x (1 + MARK_PULSE sin(clock x 2 pi MARK_HZ))
-    t_mem(a, "D8", 1, "mark_w", "fmul        dword ptr %s")
-    a.raw("D9 FE", "fsin")
-    t_mem(a, "D8", 1, "mark_pulse", "fmul        dword ptr %s")
-    t_mem(a, "D8", 0, "item_one", "fadd        dword ptr %s")
-    d = tdisp(a, "mark_scale")
-    a.raw("D8 8C BD " + _le(d), "fmul        dword ptr [ebp+edi*4+%08Xh]" % d)
-    for i in range(3):
-        a.raw("D9 51 %02X" % (M_SCALE + 4 * i), "fst         dword ptr [ecx+%s]" % _imm(M_SCALE + 4 * i))
-    a.raw("8B 46 10", "mov         eax,dword ptr [esi+10h]")
-    a.raw("89 41 %02X" % M_POS, "mov         dword ptr [ecx+%s],eax" % _imm(M_POS))
-    a.raw("8B 46 18", "mov         eax,dword ptr [esi+18h]")
-    a.raw("89 41 %02X" % (M_POS + 8), "mov         dword ptr [ecx+%s],eax" % _imm(M_POS + 8))
-    t_mem(a, "D8", 1, "mark_lift", "fmul        dword ptr %s")
-    a.raw("D8 46 14", "fadd        dword ptr [esi+14h]")
-    a.raw("D9 59 %02X" % (M_POS + 4), "fstp        dword ptr [ecx+%s]" % _imm(M_POS + 4))
-    a.raw("6A 00", "push        0")
-    a.raw("8B 01", "mov         eax,dword ptr [ecx]")
-    a.raw("FF 50 %02X" % M_UPDATE, "call        dword ptr [eax+%s]" % _imm(M_UPDATE))
-    getter, cast, frm, to = MODEL_RENDERER
-    a.call(getter)
-    a.raw("8B 40 04", "mov         eax,dword ptr [eax+4]")
-    a.raw("6A 00", "push        0")
-    a.raw("68 " + _le(to), "push        %s" % _imm(to))
-    a.raw("68 " + _le(frm), "push        %s" % _imm(frm))
-    a.raw("6A 00", "push        0")
-    a.raw("50", "push        eax")
-    a.call(cast)
-    a.raw("83 C4 14", "add         esp,14h")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("je", "mark_draw_done")
-    a.raw("8B 78 10", "mov         edi,dword ptr [eax+10h]")
-    a.raw("8B 8C 1D " + _le(d_clone), "mov         ecx,dword ptr [ebp+ebx+%08Xh]" % d_clone)
-    a.raw("8B 01", "mov         eax,dword ptr [ecx]")
-    a.raw("FF 50 %02X" % M_DIST, "call        dword ptr [eax+%s]" % _imm(M_DIST))
-    a.raw("51", "push        ecx")
-    a.raw("D9 1C 24", "fstp        dword ptr [esp]")
-    a.raw("FF B4 1D " + _le(d_clone), "push        dword ptr [ebp+ebx+%08Xh]" % d_clone)
-    a.raw("8B CF", "mov         ecx,edi")
-    a.call(MODEL_QUEUE)
-    a.jmp_short("mark_draw_done")
-    a.label("mark_draw_pop")
-    a.raw("DD D8", "fstp        st(0)")
-    a.label("mark_draw_done")
-    a.raw("61", "popad")
-    a.raw("C3", "ret")
-
-    # The draws of the elements (MARK_DRAW_HOOKS, ecx = the element).
-    for kinds, va, orig, back in MARK_DRAW_HOOKS:
-        a.label("mark_draw_%X" % va)
-        a.raw("50", "push        eax")
-        for i, kind in enumerate(kinds):
-            nxt = "mark_draw_%X_%d" % (va, i)
-            if len(kinds) > 1:
-                vt = VT_XFIELD if kind == PU_XFIELD else VT_MISSILE
-                a.raw("81 39 " + _le(vt), "cmp         dword ptr [ecx],%s" % _imm(vt))
-                a.jcc_short("jne", nxt)
-            if kind in (PU_FAKE, PU_XFIELD, PU_MISSILE):
-                a.raw("80 79 %02X 00" % ELEM_ACTIVE, "cmp         byte ptr [ecx+%s],0" % _imm(ELEM_ACTIVE))
-                a.jcc_short("je", nxt)
-            special_cmp(a, "ecx", ITEM_FACTOR[kind])
-            a.jcc_short("jne", nxt)
-            a.raw("B8 " + _le(kind), "mov         eax,%s" % _imm(kind))
-            a.call("mark_draw")
-            a.label(nxt)
-        a.raw("58", "pop         eax")
-        for hexb, text in orig:
-            a.raw(hexb, text)
-        a.jmp(back)
-
-    # The kart's draw (MARK_CAR_HOOK, esi = the car): a special Schutzschild in use (MARK_CAR_ITEMS).
-    va, orig, back = MARK_CAR_HOOK
-    a.label("mark_car")
-    a.raw("60", "pushad")
-    a.call("tune_base")
-    a.raw("8B 9E " + _le(CAR_KART), "mov         ebx,dword ptr [esi+%08Xh]" % CAR_KART)
-    a.raw("83 FB %02X" % KARTS_MAX, "cmp         ebx,%s" % _imm(KARTS_MAX))
-    a.jcc_short("jae", "mark_car_done")
-    km_byte_cmp0(a, "ebx", "km_spact")
-    a.jcc_short("je", "mark_car_done")
-    a.raw("8B 86 " + _le(CAR_ACTIVE), "mov         eax,dword ptr [esi+%08Xh]" % CAR_ACTIVE)
-    for i, item in enumerate(MARK_CAR_ITEMS):
-        a.raw("83 F8 %02X" % item, "cmp         eax,%s" % _imm(item))
-        if i < len(MARK_CAR_ITEMS) - 1:
-            a.jcc_short("je", "mark_car_use")
-        else:
-            a.jcc_short("jne", "mark_car_done")
-    a.label("mark_car_use")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call("mark_draw")
-    a.label("mark_car_done")
-    a.raw("61", "popad")
-    for hexb, text in orig:
-        a.raw(hexb, text)
-    a.jmp(back)
-
-    # The race end (MARK_FREE, before the prototypes go): free the clones, empty the pool.
-    a.label("mark_free_all")
-    a.raw("60", "pushad")
-    a.call("tune_base")
-    a.call("mark_free_pool")
-    t_store(a, "km_mproto", 0)
-    a.raw("61", "popad")
-    a.jmp(MARK_FREE[1])
-
-    # Free the pool's clones, empty it (ebp = tune_T). Keeps every register.
-    a.label("mark_free_pool")
-    a.raw("60", "pushad")
-    a.raw("33 DB", "xor         ebx,ebx")
-    a.label("mark_free_loop")
-    a.raw("8B 8C 1D " + _le(d_clone), "mov         ecx,dword ptr [ebp+ebx+%08Xh]" % d_clone)
-    a.raw("85 C9", "test        ecx,ecx")
-    a.jcc_short("je", "mark_free_next")
-    a.raw("8B 01", "mov         eax,dword ptr [ecx]")
-    a.raw("6A 01", "push        1")
-    a.raw("FF 10", "call        dword ptr [eax]")
-    a.label("mark_free_next")
-    a.raw("33 C0", "xor         eax,eax")
-    for off in (d_clone, d_owner, d_last):
-        a.raw("89 84 1D " + _le(off), "mov         dword ptr [ebp+ebx+%08Xh],eax" % off)
-    a.raw("83 C3 0C", "add         ebx,0Ch")
-    a.raw("81 FB " + _le(12 * MARK_POOL), "cmp         ebx,%s" % _imm(12 * MARK_POOL))
-    a.jcc_short("jb", "mark_free_loop")
-    a.raw("61", "popad")
-    a.raw("C3", "ret")

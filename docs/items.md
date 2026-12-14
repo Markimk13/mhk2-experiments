@@ -42,10 +42,8 @@ A special item is three times as strong as the normal item:
 - The homing missile (*Lenkrakete*) flies three times as long and looks for a kart from three
   times as far.
 
-A special item sits in a bubble that pulses, so you see it from afar: the black hole, the
-X-field, the fake box, the slime ball and the homing missile. A kart with a special shield has a
-second, larger bubble around its shield. While you hold a special item, a gold square pulses
-behind its icon at the top left.
+While you hold a special item, its icon at the top left is 1.5 times as large and sits on a gold
+square. On the track, a special item looks as the normal one, three times as large.
 
 Your own special item cannot hit you in its first 1.5 s, so you can drive through the black hole
 you just threw. After that it hits you like every other kart. A special item that you drop
@@ -113,6 +111,10 @@ A change there sets the strength of every item that has it. Where the items diff
 A special item is three times as strong as its strengths. With *Size* 200 %, a special fake box
 hits from six times as far as the game's.
 
+A black hole swallows a kart once the kart's centre is on its black disc, at every size: normal,
+special, and any *Size*. A black hole that you drop behind you lands outside its own disc, so a
+large one does not swallow you at once.
+
 ### Lying
 
 In the game, a black hole, a fake box or an X-field stays on the track until a kart drives into
@@ -159,7 +161,9 @@ of 2 karts.
 | *Lying* 5 s and 10 s | 5.01 s and 10.01 s for the black hole, the fake box and the X-field; the black hole then shrinks for 0.25 s |
 | *Lying* during a pause | 10 s of pause: the item 0 s older |
 | A special shield, power can, siren | 45 s, 15 s, 24 s instead of 15 s, 5 s, 8 s |
-| How far beside a kart's centre an item hits it, normal and special | About 0.4 and 2.5 units for the fake box, 1.8 and 5.5 for the X-field, 1.2 and 4.4 for the black hole |
+| How far beside a kart's centre an item hits it, normal and special | About 0.4 and 2.5 units for the fake box, 1.8 and 5.5 for the X-field |
+| How far beside a black hole's middle a kart falls in, and the radius of its black disc | 2.34 and 2.38 normal, 6.91 and 7.12 special, 1.16 and 1.19 with *Size* 50 %, 4.59 and 4.75 with *Size* 200 % |
+| A black hole dropped behind you, standing | 2.9 units back normal, 9.9 special; with *Size* 200 % and 400 % 10 to 29 units back; you do not fall in |
 | Your own special item on your kart | No hit 0.5 s after the drop, a hit after 2 s (fake box, X-field, black hole) |
 | *Hit* 200 % for the X-field and the fake box | 4.7 s and 6.6 s until the kart drives faster than 18 km/h again, instead of 2.7 s and 3.7 s |
 | *Push* 300 % for the power can | 373 km/h instead of 219 km/h after 5 s from a standing start, in 150 cc |
