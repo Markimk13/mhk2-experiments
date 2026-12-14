@@ -205,8 +205,10 @@ length. The camera behind a bigger kart moves back and up with its size, so your
 much of the picture as at 100 %. Behind a smaller kart, the camera comes down and closer less
 than the kart shrinks, so you still see the road ahead: at 50 %, it is at 71 % of its height
 and distance.
-Items hit a kart at a distance that grows with its size: twice as far at 200 %, half as far at
-50 %. The same goes for the item boxes a kart takes. The shield and the siren's light on a kart
+Items hit a kart, and a kart takes item boxes, at a distance that grows with its size: the
+item's own part of that distance stays, the kart's part changes with the size. A kart of any
+size can take every item box and is hit by every item, and a big kart is not hit by the items
+it drops itself. The shield and the siren's light on a kart
 and its shadow have its size too. Computer karts steer round a big kart from farther away. The
 sizes count only in championships, while
 *Per character* is on. In time trials and challenges, every kart has its normal size.
@@ -361,17 +363,31 @@ turn rate of the kart in the first three tenths of a second (degrees per second)
 With the same lock, the kart at 200 % also stayed at about 70 degrees per second until 0.6 s;
 with its own lock, it turns like the kart at 100 %.
 
-How near an item box or a Fakebox must come to the side of a kart standing on the grid of Egypt
-(units, in steps of 0.1):
+How near (from the kart's centre, along the road, in steps of 0.1 units) an item box or an item
+must come to a kart standing on the grid of Egypt, at the height where each lies in the game. In
+front of the kart and beside it gave the same distance, ±0.1. *Own* means that the kart was hit
+by the item it dropped itself:
 
 | | 50 % | 100 % | 200 % |
 | --- | --- | --- | --- |
-| Item box, before | 1.0 | 1.0 | 1.0 |
-| Item box, now | 0.5 | 1.0 | 2.0 |
-| Fakebox, before | 1.2 | 1.2 | 1.2 |
-| Fakebox, now | 0.7 | 1.2 | 2.0 |
+| Item box: normal reach | 0.7 | 0.8 | 0.9 |
+| Item box: reach × size | never | 0.8 | 1.9 |
+| Item box: now | 0.5 | 0.8 | 1.5 |
+| Fakebox: normal reach | 0.7 | 0.8 | 0.9 |
+| Fakebox: reach × size | never | 0.8 | own |
+| Fakebox: now | 0.4 | 0.8 | 1.5 |
+| X-Feld: normal reach | 1.9 | 1.9 | 1.9 |
+| X-Feld: reach × size | 0.9 | 1.9 | own |
+| X-Feld: now | 1.6 | 1.9 | 2.5 |
+| Wurfloch: normal reach | 1.5 | 1.5 | 1.5 |
+| Wurfloch: reach × size | 0.5 | 1.5 | own |
+| Wurfloch: now | 1.2 | 1.5 | 2.1 |
 
-The Fakebox counts the height between it and the kart's middle too, which rises with the kart.
+*Reach × size* was the first version (1.14-pre52 and 53). Driving at 27 units/s, no kart was hit
+by its own Fakebox, X-Feld, or the Wurfloch or Glibberkugel thrown back, at any size; the
+first version's kart at 200 % was hit by its own X-Feld after 2 seconds. A Wurfloch thrown
+forward lands in front of the kart, which drives into it after 0.8 seconds at every size, as
+at 100 %.
 
 **Gas** (1.13). With *Maximum Energy*, the game's computer karts gave full gas from the start.
 Below 60 units/s (216 km/h), their nose was up in 50 % to 90 % of the time, and most flips were

@@ -457,9 +457,10 @@ def kart_steer(size, angle, speeds):
 
 
 def kart_reach(size, reach):
-    """How near an item or an item box must come to a kart of `size` percent to hit or be taken
-    (item_len_*: the game's length divided by the size, so the reach times s)."""
-    return reach * size / SIZE_STD
+    """How near (from the centre a kart of normal size would have) an item or an item box must
+    come to a kart of `size` percent to hit or be taken (item_len_*): the item's part of `reach`
+    stays, the kart's part KITEM_KART grows with the size."""
+    return reach + KITEM_KART * (size / SIZE_STD - 1)
 
 
 def kart_obst(size, start, length, left, width):

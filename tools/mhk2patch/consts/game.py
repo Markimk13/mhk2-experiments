@@ -112,11 +112,16 @@ CAR_VTABLE = 0x0059809C        # class Car
 # against a kart is VEC_LENGTH of the vector between them, then a compare with a fixed reach;
 # the hooks divide the length by the hit kart's size (the reach times s).
 KITEM_LEN_SITES = ((0x00458825, "item_len_box", "item box: a kart takes it within 1"),
-                   (0x00457466, "item_len_edi", "Glibberkugel: hits within 1.3 (height x 0.25)"),
+                   (0x00457466, "item_len_edi_q", "Glibberkugel: hits within 1.3 (height x 0.25)"),
                    (0x00456357, "item_len_esi", "Fakebox: hits within 1"),
                    (0x0045C409, "item_len_esi", "X-Feld: hits within 2"),
                    (0x00455946, "item_len_edi", "Wurfloch: hits within 1.6"),
                    (0x00457F43, "item_len_rocket", "Lenkrakete: reaches its target within 2 (height x 0.25)"))
+# The kart's part of those reaches (about the chassis box's half length 0.625 and width 0.555),
+# the part that grows with its size, and its centre's height above the road at 100 % (measured:
+# 0.285 at 100 %, 0.142 at 50 %, 0.570 at 200 %).
+KITEM_KART = 0.6
+KITEM_CENTRE_H = 0.285
 ROCKET_TARGET = 0x6C       # the rocket's locked car
 RACE_CARS = 0x10           # the race object's car list (begin; +14h end)
 # The siren's flashing light (car +314h) and the shield (car +310h): each car has its copy of the

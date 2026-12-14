@@ -60,8 +60,8 @@ versions stay.
   wheels and springs, the box with which it hits walls and other karts, its weight, its shadow,
   and the shield and siren light on it. It sits on the road at every size and is as quick as a
   kart of normal size; a big kart is heavier and pushes small ones aside. Every size steers like
-  a kart of normal size. Items hit a big kart from farther away and a small one only from
-  closer, and item boxes are taken at a distance that fits the kart; computer karts steer round
+  a kart of normal size. Items hit a big kart from a little farther away and a small one only
+  from a little closer, and item boxes are taken at a distance that fits the kart; computer karts steer round
   a big kart from farther away. The camera behind a bigger kart moves back and up with its size,
   so your kart fills as much of the picture as at 100 %; behind a smaller kart it comes down
   less, so you still see the road ahead. The size counts in championships with *Pro Figur* on,

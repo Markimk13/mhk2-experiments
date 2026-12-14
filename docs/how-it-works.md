@@ -219,8 +219,14 @@ and 7700 bytes of data in a new section, `.mod200`.
   - Items and item boxes: every test of an item against a kart is the length of the vector
     between them (0x50A660), compared with a fixed reach: item box 1 (0x458825), Glibberkugel 1.3
     (0x457466, height × 0.25), Fakebox 1 (0x456357), X-Feld 2 (0x45C409), Wurfloch 1.6
-    (0x455946), Lenkrakete 2 to its target (0x457F43, height × 0.25). `item_len_*` divides the
-    length by the size of the kart tested, the same as the reach × s.
+    (0x455946), Lenkrakete 2 to its target (0x457F43, height × 0.25). The reach is the item's
+    part plus the kart's part, and the kart's centre sits 0.285 × s above the road. So
+    `item_len_*` takes the length to the centre at the height of a kart of normal size (the
+    vector's height − 0.285 (s − 1), × 0.25 where the game weights it), minus 0.6 (s − 1): the
+    reach + 0.6 (s − 1), about the half length of the chassis box. A first version took the
+    whole reach × s: a kart at 50 % could not reach most boxes and items floating above its
+    centre, and one at 200 % was hit by the Fakebox and X-Feld it dropped itself, which the game
+    puts 2 and 3 units behind the kart.
   - Shield and siren light: each car has its own copy of `Sheild3.dff` (car+310h) and
     `FlashingLight.dff` (car+314h). The car update places them at the car plus a rotated offset
     (0x4336B2, 0x4338B7) and writes the shield's scale every frame (0x43370F); `kart_add` and

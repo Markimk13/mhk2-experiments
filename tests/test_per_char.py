@@ -500,8 +500,10 @@ class KartSize(unittest.TestCase):
 
     def test_kart_reach_obst(self):
         self.assertEqual(model.kart_reach(100, 1.6), 1.6)
-        self.assertEqual(model.kart_reach(50, 1.0), 0.5)
-        self.assertEqual(model.kart_reach(200, 2.0), 4.0)
+        self.assertAlmostEqual(model.kart_reach(50, 1.0), 0.7)
+        self.assertAlmostEqual(model.kart_reach(200, 2.0), 2.6)
+        for drop, reach in ((2.0, 1.0), (3.0, 2.0), (3.0, 1.6), (3.0, 1.3)):
+            self.assertLess(model.kart_reach(200, reach), drop)     # not hit by its own item
         self.assertEqual(model.kart_obst(100, 0.5, 0.01, 0.35, 0.3), (0.5, 0.01, 0.35, 0.3))
         start, length, left, width = model.kart_obst(200, 0.5, 0.01, 0.35, 0.3)
         self.assertAlmostEqual(start + length / 2, 0.5 + 0.01 / 2)        # the same middle

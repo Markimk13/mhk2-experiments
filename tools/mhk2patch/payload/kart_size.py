@@ -11,9 +11,15 @@ one times the size (model.kart_inertia). kart_frame and kart_lod scale the model
 where the car update places them, in every frame; cam_focus, cam_offset and cam_length move the
 player's camera back and up by the size. Addresses: consts/game.py, KSIZE_*, KCAM_*.
 """
+import struct
+
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+
+
+def _f32_bits(x):
+    return struct.unpack("<I", struct.pack("<f", x))[0]
 
 
 def emit_size_factor(a):
@@ -441,20 +447,26 @@ def emit_kart_camera(a):
     a.label("kart_obst_done")
     a.raw("C3", "ret")
 
-    # Items and item boxes reach a kart by distance (KITEM_LEN_SITES): VEC_LENGTH (ecx = the
-    # vector from the item to the car), then the length divided by the car's size, the same as
-    # the reach times the size. The car: edi (Glibberkugel, Wurfloch), esi (Fakebox, X-Feld), the
-    # rocket's target [esi+6Ch], or car ebp of the race's list (item box). Keeps every register
-    # but eax (the sites test the flags with fnstsw ax next).
-    for label, load in (("item_len_edi", ("8B C7", "mov         eax,edi")),
-                        ("item_len_esi", ("8B C6", "mov         eax,esi")),
-                        ("item_len_rocket", ("8B 46 %02X" % ROCKET_TARGET, "mov         eax,dword ptr [esi+%s]" % _imm(ROCKET_TARGET)))):
+    # Items and item boxes reach a kart by distance (KITEM_LEN_SITES): VEC_LENGTH of the vector
+    # d = car - item (ecx), against a fixed reach. The reach is the item's part plus the kart's
+    # part, and only the kart's part grows with the size; the car's centre sits h s above the
+    # road. So for a kart of size s the length is taken to the centre at the height of a kart of
+    # normal size (d's height - h f (s - 1); f = 0.25 where the site weights the height so), and
+    # then shortened by KITEM_KART (s - 1): the same as a reach + KITEM_KART (s - 1). The car: edi
+    # (Glibberkugel, Wurfloch), esi (Fakebox, X-Feld), the rocket's target [esi+6Ch], or car ebp
+    # of the race's list (item box). Keeps every register but eax (the sites test the flags with
+    # fnstsw ax next) and the vector.
+    h1, hq = _f32_bits(KITEM_CENTRE_H), _f32_bits(KITEM_CENTRE_H * 0.25)
+    for label, load, hf in (("item_len_edi", ("8B C7", "mov         eax,edi"), h1),
+                            ("item_len_edi_q", ("8B C7", "mov         eax,edi"), hq),
+                            ("item_len_esi", ("8B C6", "mov         eax,esi"), h1),
+                            ("item_len_rocket", ("8B 46 %02X" % ROCKET_TARGET, "mov         eax,dword ptr [esi+%s]" % _imm(ROCKET_TARGET)), hq)):
         a.label(label)
-        a.call(VEC_LENGTH)
+        a.raw("68 " + _le(hf), "push        %s" % _imm(hf))
         a.raw(*load)
         a.jmp_short("item_len_sized")
     a.label("item_len_box")
-    a.call(VEC_LENGTH)
+    a.raw("68 " + _le(h1), "push        %s" % _imm(h1))
     a.raw("51", "push        ecx")
     a.raw("52", "push        edx")
     a.call(RACE_GET)
@@ -462,19 +474,34 @@ def emit_kart_camera(a):
     a.raw("8B 04 A8", "mov         eax,dword ptr [eax+ebp*4]")
     a.raw("5A", "pop         edx")
     a.raw("59", "pop         ecx")
-    a.label("item_len_sized")                               # st0 = the length, eax = the car
+    a.label("item_len_sized")                               # eax = the car, [esp] = h f
     a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("je", "item_len_done")
+    a.jcc_short("je", "item_len_std")
     a.call("kart_size_of")
     a.raw("3D " + _le(SIZE_STD), "cmp         eax,%s" % _imm(SIZE_STD))
-    a.jcc_short("je", "item_len_done")
+    a.jcc_short("je", "item_len_std")
     a.raw("50", "push        eax")
-    a.raw("6A " + "%02X" % SIZE_STD, "push        %s" % _imm(SIZE_STD))
-    a.raw("DA 0C 24", "fimul       dword ptr [esp]")
-    a.raw("DA 74 24 04", "fidiv       dword ptr [esp+4]")
+    a.raw("DB 04 24", "fild        dword ptr [esp]")
+    a.raw("C7 04 24 " + _le(SIZE_STD), "mov         dword ptr [esp],%s" % _imm(SIZE_STD))
+    a.raw("DA 24 24", "fisub       dword ptr [esp]")
+    a.raw("DA 34 24", "fidiv       dword ptr [esp]")         # s - 1
+    a.raw("D9 C0", "fld         st(0)")
+    a.raw("D8 4C 24 04", "fmul        dword ptr [esp+4]")       # h f (s - 1), s - 1
+    a.raw("FF 71 04", "push        dword ptr [ecx+4]")       # d's height, given back below
+    a.raw("D8 69 04", "fsubr       dword ptr [ecx+4]")
+    a.raw("D9 59 04", "fstp        dword ptr [ecx+4]")
+    a.call(VEC_LENGTH)                                      # the length, s - 1
+    a.raw("8F 41 04", "pop         dword ptr [ecx+4]")
+    a.raw("D9 C9", "fxch        st(1)")
+    a.raw("C7 04 24 " + _le(_f32_bits(KITEM_KART)), "mov         dword ptr [esp],%s" % _imm(_f32_bits(KITEM_KART)))
+    a.raw("D8 0C 24", "fmul        dword ptr [esp]")
+    a.raw("D9 1C 24", "fstp        dword ptr [esp]")
+    a.raw("D8 24 24", "fsub        dword ptr [esp]")         # the length - KITEM_KART (s - 1)
     a.raw("83 C4 08", "add         esp,8")
-    a.label("item_len_done")
     a.raw("C3", "ret")
+    a.label("item_len_std")
+    a.raw("83 C4 04", "add         esp,4")
+    a.jmp(VEC_LENGTH)
 
     # The offset's length (the camera's longest distance): VEC_LENGTH, times the size.
     a.label("cam_length")
