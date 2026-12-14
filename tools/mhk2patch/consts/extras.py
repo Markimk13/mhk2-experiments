@@ -366,6 +366,14 @@ ITEM_ALLOCS = ((0x00458216, "68 8C 00 00 00", PU_MISSILE, 0x8C), (0x00457756, "6
                (0x00455BB6, "6A 6C", PU_HOLE, 0x6C), (0x00456786, "6A 54", PU_FAKE, 0x54),
                (0x0045C776, "6A 50", PU_XFIELD, 0x50))
 ITEM_FACTOR = {kind: size for _, _, kind, size in ITEM_ALLOCS}   # where an element's factor is
+# The look of a special Fakebox, X-Feld and Glibberkugel x SPECIAL_K (the user, 2026-12-14: "make the
+# special Fakebox, X-Feld etc look bigger too"). Each element has its own model (the ctor clones
+# the kind's model with its copy ctor 0x476880, which copies the scale), and the model's update
+# (vfunc +30h, fn 0x475F30) builds its root frame from the position and rotation every frame and
+# then scales it by the model's vector +2Ch (RwFrameScale, preconcat). So spec_mark multiplies
+# that vector once, when the element is made. The Wurfloch grows through GS+60h (spec_gs_hole).
+ITEM_MODEL = {PU_FAKE: 0x48, PU_XFIELD: 0x48, PU_BALL: 0x4C}     # element -> its model
+MODEL_SCALE = 0x2C                                                # model: its scale (3 floats)
 assert all(size + ITEM_GROW < 0x80 or kind == PU_MISSILE for _, _, kind, size in ITEM_ALLOCS)
 # (call site of GS_GET, the routine, what) with esi = the car or the element
 SPEC_GS_CALLS = ((0x0042D3B3, "spec_gs_car", "Blaulicht: its time (GS+48h)"),

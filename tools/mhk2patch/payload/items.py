@@ -201,8 +201,9 @@ def emit_items_race(a):
     a.jmp(ITEM_ACTIVATE_BACK)
 
     # pu_create: a new element (edi) of kind ebx that car esi made, ebp = tune_T: its factor at its
-    # old size (ITEM_FACTOR) is SPECIAL_K when the car's item in use is special, else 1.0. Keeps
-    # every register.
+    # old size (ITEM_FACTOR) is SPECIAL_K when the car's item in use is special, else 1.0, and
+    # behind it the car. A special Fakebox, X-Feld or Glibberkugel gets its model's scale x
+    # SPECIAL_K (ITEM_MODEL). Keeps every register.
     a.label("spec_mark")
     a.raw("50", "push        eax")
     a.raw("52", "push        edx")
@@ -219,6 +220,17 @@ def emit_items_race(a):
         a.jcc_short("jne", "spec_mark_not%d" % kind)
         a.raw("89 87 " + _le(off), "mov         dword ptr [edi+%08Xh],eax" % off)
         a.raw("89 B7 " + _le(off + ITEM_OWNER), "mov         dword ptr [edi+%08Xh],esi" % (off + ITEM_OWNER))
+        if kind in ITEM_MODEL:                              # a special one looks bigger
+            a.raw("3D " + _le(F_SPECIAL), "cmp         eax,%s" % _imm(F_SPECIAL))
+            a.jcc_short("jne", "spec_mark_not%d" % kind)
+            a.raw("8B 57 %02X" % ITEM_MODEL[kind], "mov         edx,dword ptr [edi+%s]" % _imm(ITEM_MODEL[kind]))
+            a.raw("85 D2", "test        edx,edx")
+            a.jcc_short("je", "spec_mark_not%d" % kind)
+            for i in range(3):
+                d = MODEL_SCALE + 4 * i
+                a.raw("D9 42 %02X" % d, "fld         dword ptr [edx+%s]" % _imm(d))
+                t_mem(a, "D8", 1, "spec_k", "fmul        dword ptr %s")
+                a.raw("D9 5A %02X" % d, "fstp        dword ptr [edx+%s]" % _imm(d))
         a.label("spec_mark_not%d" % kind)
     a.raw("5A", "pop         edx")
     a.raw("58", "pop         eax")

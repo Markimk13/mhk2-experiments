@@ -97,13 +97,13 @@ versions stay.
   row *Neue Box* sets how soon an item box comes back after a kart took it: 1 s to 5 s, in steps
   of 0.5 s (the game has 3 s). The row *Spezial-Items* sets how often an item is a special one:
   0 % (the default) to 100 %, for you and the computer karts. A special item is three times as
-  strong. *Wurfloch*, *X-Feld*, *Fakebox* and *Glibberkugel* hit from three times as far (the
-  *Wurfloch* is three times as wide too), *Schutzschild*, *Turbodose* and *Blaulicht* last three
-  times as long, and the *Lenkrakete* flies three times as long and looks for a kart from three
-  times as far. A special item hits the kart that used it only from the usual distance. While
-  you hold a special item, a gold square pulses behind its icon. The line under the button shows
-  the two values, such as *Neue Box: 3 s, Spezial: 0 %*. The item settings count in
-  championships, and values other than the game's give the championship its own highscore lists.
+  strong. *Wurfloch*, *X-Feld*, *Fakebox* and *Glibberkugel* look three times as large and hit
+  from three times as far, *Schutzschild*, *Turbodose* and *Blaulicht* last three times as long,
+  and the *Lenkrakete* flies three times as long and looks for a kart from three times as far. A
+  special item hits the kart that used it only from the usual distance. While you hold a special
+  item, a gold square pulses behind its icon. The line under the button shows the two values,
+  such as *Neue Box: 3 s, Spezial: 0 %*. The item settings count in championships, and values
+  other than the game's give the championship its own highscore lists.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
 
 ### Changed

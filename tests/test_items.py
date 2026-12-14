@@ -6,7 +6,7 @@ import unittest
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_PULSE, GLOW_UV, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_OWNER,
+from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_PULSE, GLOW_UV, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
                               ITEM_PER_ITEM, ITEM_PER_ITEM_N, ITEM_RESPAWN_VALUE, ITEM_SPECIAL_VALUE, ITEMS_BASE,
                               ITEMS_END, ITEMS_MARK, KITEM_LEN_SITES, PAGE_ITEMS, RESPAWN_ROW, RESPAWN_STD,
                               ROW_ITEM_LAST, ROW_ITEM_RESPAWN, ROW_ITEM_SPECIAL, ROW_LAST, SPEC_GS_CALLS, SPEC_LEN,
@@ -114,6 +114,14 @@ class Special(unittest.TestCase):
     def test_glow_alpha(self):
         self.assertAlmostEqual(GLOW_ALPHA - GLOW_PULSE, 0.35)
         self.assertAlmostEqual(GLOW_ALPHA + GLOW_PULSE, 0.75)
+
+    def test_item_model(self):
+        # the models of the kinds whose look grows: no Wurfloch (GS+60h) and no rocket; each
+        # offset inside the element's stock size, below its factor
+        self.assertEqual(set(ITEM_MODEL), {PU_FAKE, PU_XFIELD, PU_BALL})
+        for kind, off in ITEM_MODEL.items():
+            self.assertLess(off + 4, ITEM_FACTOR[kind] + 1)
+        self.assertEqual(MODEL_SCALE, 0x2C)
 
     def test_glow_uv(self):
         u, v, w, h = GLOW_UV                              # inside the white middle of trackline.png
