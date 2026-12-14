@@ -217,3 +217,65 @@ Python mirror `model.kart_scaled`, `model.kart_inertia`, `model.kart_camera`.
   150 u/s 13 at 100 % Winter, 19 at 200 % Moorhuhn X): no new failure.
 - 100 % stays bit-identical: kart_scale and kart_box do nothing at 100, kart_drag does the same
   three FPU instructions, the camera hooks make the same calls.
+- **Steering** (third step, user 2026-12-13 23:37 video: "I'm not sure about the Lenkung, for
+  me it's more sensitive than for normal-size karts"). The player's steering is digital
+  (0x42C8E0: wheel angle car+1E4h moves at +184h degrees/s while the input is non-zero, to
+  ±+18Ch; an injected 0.3 gives the same as 1.0); computer karts set −(+18Ch) × their analog
+  steering (0x42CDA1); the driver animation divides +1E4h by +18Ch (0x42DF89). Karma contacts:
+  per wheel the lateral friction coefficient (wheel +74h, from car +B8h/+BCh at 0x42C690, ×
+  surface) goes into contact +20h, the roll friction into +28h × a load-like value: grip goes
+  with the load, so at speed all sizes reach about the same turn rate (110..125 deg/s at
+  30 u/s). The difference was the turn-in: same 40° wheel angle, wheelbase × s -> kinematic
+  curvature / s, so a short kart reaches the grip limit while the wheel is still turning.
+  Measured (`size_steer.py`, Moorhuhn X start, 250 cc, full lock at 30 u/s, turn rate in the
+  first three 0.1 s): old 50 / 100 / 200 %: 48 108 117 / 25 87 116 / 12 45 69 (200 % stuck at
+  ~72 until 0.6 s). Fix in `kart_scale` (after the table, st0 = s): +18Ch = atan(s·tan(angle))
+  (22.76° at 50 %, 59.21° at 200 %), +184h and +188h × new / old angle (same time to the lock);
+  skipped when the angle is 0. Then 28 92 110 / 25 87 116 / 18 66 125; at 15 u/s 50 % 3 119
+  121 (old 5 170 113), 200 % 22 76 115 (old 15 53 80), 100 % 4 103 128. Model
+  `model.kart_steer`. A variant with the lateral friction × s (build steer1) made small karts
+  slide wide (radius 33 against 18 at 20 u/s): wrong, the friction already goes with the load.
+  The Egypt start is too bumpy for this test (turn rate drops to ~0 for tenths of a second).
+- **Camera of small karts** (same video: "the camera of small karts is too low, I don't see
+  much"). `cam_size` returns round(100·sqrt(size/100)) below 100 (50 -> 71, 70 -> 84), so
+  focus, offset and longest distance go × sqrt(s) for small karts and × s for big ones
+  (`model.kart_camera`). Compared by pictures at 50 / 70 % on Moorhuhn X (`size_cam/cmp50.jpg`,
+  `cmp70.jpg`): × s hid the road ahead behind a rise; stock made the own kart tiny like a
+  computer kart far ahead; sqrt in between, the road ahead visible and the kart still clear.
+  Longest distance 2.51 at 50 %, 2.97 at 70 %, 7.07 at 200 %.
+- **Everything that tests a kart's extent** (user 2026-12-14: "the sirene, shield should be
+  resized to the real kart. also the reach when collecting an item", "also when items hit me",
+  "so basically everything about the hitbox"; "the shadow in the winter race of double size
+  looks wrong and also the shield was too small").
+  - Items and boxes: all are VEC_LENGTH (0x50A660) of item - car, then fcomp with a reach:
+    box 0x458825 (1.0; the car is the race list [0x4017F0()+10h][ebp*4]), Glibberkugel
+    0x457466 (1.3, y × 0.25; edi), Fakebox 0x456357 (1.0; esi), X-Feld 0x45C409 (2.0; esi),
+    Wurfloch 0x455946 (1.6; edi), Lenkrakete 0x457F43 (2.0 to [esi+6Ch], y × 0.25; the
+    0x457F06 test before it is the rocket against its waypoint). `item_len_*` call VEC_LENGTH,
+    then length × 100 / size. Measured (`size_items.py`, Ägypten grid, step 0.1): box 0.5 /
+    1.0 / 2.0 at 50 / 100 / 200 % (before 1.0 everywhere); Fakebox 0.7 / 1.2 / 2.0 (before
+    1.2; it is 3D, the kart's middle rises with the size).
+  - Shield `Items\Sheild3.dff` (global model [0x5E8800], per car a copy via vfunc +40h at
+    car+310h, 0x436D07) and siren `Items\FlashingLight.dff` ([0x5E8804], car+314h, 0x436D1A;
+    Spin.anm). Drawn at 0x42E6BD (car+274h 2 -> +314h, 3 -> +310h). Car update: shield place
+    = VEC_ADD at 0x4336B2 (ecx = car position, b = offset rotated by car+1Ch), scale (1.1,
+    pulsing) VEC_COPY to model+2Ch at 0x43370F every frame; light place VEC_ADD 0x4338B7 with
+    (0, height, 0). Hooks `kart_add` (offset × s), `kart_copy` (scale × s), `kart_light` (the
+    copy's +2Ch × s once at the Car load). Pictures `size_cam/ss.jpg` (Winter, 50/100/200).
+    The shield has no hit radius: the car's message fn refuses hits while car+274h is 2 or 3.
+  - Shadow: `ProjectedShadow` at car+1DCh (init 0x479870: camera view window 5 × 5, far clip
+    10, raster 0x80). The car update (0x433947..0x433ACA) takes the model's bounding sphere,
+    radius × 1.2 (× 3.5 while respawning, anim 20/15), transforms only the centre by the frame
+    (0x53D270) and calls 0x479A50 with it; the radius stayed unscaled, so the 200 % shadow was
+    cut into pieces with straight edges. `kart_shadow` (0x433A35, 6 bytes) takes it × s.
+    Pictures `size_cam/shadow.jpg` (before / after, Winter and Moorhuhn X).
+  - Planner box round other karts (fn 0x439740, esi = the other car): progress ± 1.5 units
+    ([esp+18h] = [esp+58h] = 3 units in laps, start [esp+50h]), lateral − 0.15, width 0.3 at
+    [esp+5Ch]. `kart_obst` in place of the width's mov at 0x439962 (before geo_obst at
+    0x43996A) makes it s times as long and wide round the same middle (`model.kart_obst`).
+    Encodings checked by dumpbin: D8 E0+i = fsub st,st(i) (st0 − st(i)), DE F9 = fdivp
+    st(1),st (st1 / st0, as in the steering code).
+  - Left as they are: rocket lock-on 20 units ahead on the path (aiming range), places / laps
+    (progress), stuck and reset checks (distance per second), sparks and dust (at the wheels,
+    already scaled), sounds, the achievement test Täuschung (Fakebox 4 m from a box), the
+    camera's wall test (it uses the scaled offset already).

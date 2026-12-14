@@ -2165,9 +2165,9 @@ def scenario_gegner():
         time.sleep(0.4)
         its = items(g)
         rival = ["200 %" if c == 4 else "Standard" for c in range(7)]          # (the names join the first column only)
-        check("'Rivale', its page 'Figuren': Schneemann 200 % and improved, the others Standard and not; all on",
+        check("'Rivale', its page 'Figuren': Schneemann 200 %, the others Standard; all improved (1.14-pre49), all on",
               (chars_preset(g), [x for _, _, x in its[7:21]], [gp_i32(g, P.CHAR_ON_VALUES + 4 * c) for c in range(7)]),
-              (2, rival + ["Ja" if c == 4 else "Nein" for c in range(7)], [1] * 7))
+              (2, rival + ["Ja"] * 7, [1] * 7))
         g.shot(os.path.join(SHOTS, "chars_page_rival.png"))
         press(g, "right", 0)
         check("'An' on a preset: the choice becomes 'Eigene' with the preset's values and the change",
@@ -2205,9 +2205,9 @@ def scenario_gegner():
         press(g, "select", figl_item(1))
         press(g, "select", P.FIGL_ITEM_EDIT)
         time.sleep(0.4)
-        press(g, "right", 15)
-        check("'Verbessert' of Lesshuhn right on 'Gleich schnell': 'Eigene' too",
-              (chars_preset(g), gp_i32(g, P.CHAR_SMART_VALUES + 4)), (0, 1))
+        press(g, "left", 15)                          # every preset is improved (1.14-pre49): left turns it off
+        check("'Verbessert' of Lesshuhn left on 'Gleich schnell': 'Eigene' too",
+              (chars_preset(g), gp_i32(g, P.CHAR_SMART_VALUES + 4)), (0, 0))
         for k, v in enumerate(own):
             set_i32(g, P.CHAR_TEMPO_VALUES + 4 * k, v)
         press(g, "select", n_arrows)

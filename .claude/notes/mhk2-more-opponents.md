@@ -500,7 +500,7 @@ touched the sizes (the list of 2026-12-13 sets them); a size != 100 makes the ch
   ROW_LAST) as dwords CHAR_SIZE_VALUES (CHARS_BASE + 5Ch) and SIZE_DU_VALUE (+78h); CHARS_END +7Ch;
   marker CHARS_SIZE_MARK "FGSZ" at CHARS_BASE + 90h (right in front of CHARS_OWN_VALUES);
   CHARS_ROOM now 5 dwords. `tune_defaults` writes 100 to the eight and the marker when it is
-  missing. Model: `model.kart_size`, `model.kart_scaled`, `model.kart_inertia`, `model.kart_camera`, `model.opp_custom(..., sizes)`; tests
+  missing. Model: `model.kart_size`, `model.kart_scaled`, `model.kart_steer`, `model.kart_inertia`, `model.kart_camera`, `model.opp_custom(..., sizes)`; tests
   `tests/test_per_char.py` KartSize.
 - **Page:** items 0..27 the four columns (CHARS_COLS: An, Tempo, Verbessert, Größe; 7 each), item
   28 (CHARS_ITEM_DU) *Größe* of *Du*, 29 Zurück; 8 name labels (CHARS_NAMES, the 8th "Du",
