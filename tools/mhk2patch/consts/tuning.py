@@ -126,11 +126,100 @@ ROW_LAST = ROW_SIZE_DU
 # Reichweite: Lenkrakete). Both count only where "Gegner" counts, in championships (items_on).
 ROW_ITEM_RESPAWN = ROW_LAST + 1
 ROW_ITEM_SPECIAL = ROW_ITEM_RESPAWN + 1
-ROW_ITEM_LAST = ROW_ITEM_SPECIAL
 RESPAWN_STD = 30                # the game's 3.0 s
 RESPAWN_ROW = (10, 50, 5, RESPAWN_STD)
 SPECIAL_ROW = (0, 100, 10, 0)
 SPECIAL_K = 3.0
+# #43 point 3: the row "Pro Item" (45, Aus / An) and the settings per item. With "Pro Item" on, the
+# page "Items" shows a button "Items: <the chosen entry>" in the place of "Spezial-Items"; it opens
+# the list of presets (PAGE_ITML), "Bearbeiten" there the grid of the settings per item (PAGE_ITEMD).
+# The grid's cells are rows 46.. (ROW_ITEM_CELL0), one per column and item that has the setting,
+# column by column (ITEM_COLS, ITEM_COL_ITEMS): "Anteil" (how often a kart draws the item; the
+# shares are weights, 0..100 in steps of 5, the patch draws rand(sum); all 0 = the game's draw by
+# place), "Spezial" (the chance in % that the item is a special one, in place of "Spezial-Items"),
+# then the strengths in % of the game's value: "Größe" (the hit reach and the look), "Dauer" (the
+# own kart's effect), "Schub" (the part of the speed factors above 1), "Treffer" (how long a hit
+# kart stops, spins or stays slow), "Reichweite" (the rocket's life and search, the Glibberkugel's
+# and the Wurfloch's throw). "Liegezeit" (point 4) gets a column of its own behind them
+# (ITEM_COL_LIFE: the room is kept in the layout, the storage and the text ids).
+ROW_ITEM_PERITEM = ROW_ITEM_SPECIAL + 1
+PERITEM_ROW = (0, 1, 1, 0)
+ITEMS_N = 8                     # the game's items 0 Lenkrakete .. 7 Turbodose (PU_*)
+ITEM_COLS = ("share", "special", "size", "dur", "push", "hit", "reach")
+ITEM_COL_SHARE, ITEM_COL_SPECIAL, ITEM_COL_SIZE, ITEM_COL_DUR, ITEM_COL_PUSH, ITEM_COL_HIT, ITEM_COL_REACH = range(7)
+ITEM_COL_LIFE = len(ITEM_COLS)  # point 4
+ITEM_COL_ITEMS = (tuple(range(ITEMS_N)), tuple(range(ITEMS_N)),
+                  (1, 4, 5, 6),         # Größe: Glibberkugel, Wurfloch, Fakebox, X-Feld
+                  (2, 3, 7),            # Dauer: Blaulicht, Schutzschild, Turbodose
+                  (2, 7),               # Schub: Blaulicht, Turbodose
+                  (0, 1, 4, 5, 6),      # Treffer: Lenkrakete, Glibberkugel, Wurfloch, Fakebox, X-Feld
+                  (0, 1, 4))            # Reichweite: Lenkrakete, Glibberkugel, Wurfloch
+ITEM_CELLS = tuple((c, item) for c, items in enumerate(ITEM_COL_ITEMS) for item in items)
+ROW_ITEM_CELL0 = ROW_ITEM_PERITEM + 1
+ROW_ITEM_LAST = ROW_ITEM_CELL0 + len(ITEM_CELLS) - 1
+ITEM_CELLS_LIFE = 3             # point 4: Liegezeit of Wurfloch, Fakebox, X-Feld (rows behind ROW_ITEM_LAST)
+assert ROW_ITEM_LAST + ITEM_CELLS_LIFE < 0x80        # rows are compared as imm8
+
+
+def item_cell_row(col, item):
+    """The row of the cell of column `col` and item `item` of the grid (None: the item has no such setting)."""
+    return ROW_ITEM_CELL0 + ITEM_CELLS.index((col, item)) if (col, item) in ITEM_CELLS else None
+
+
+SHARE_ROW = (0, 100, 5, 0)
+FACTOR_ROW = (0, 400, 25, 100)  # the strengths in % of the game's value
+ITEM_STD = (0, 0) + (100,) * 5  # per column: the game's value
+# The page "Items": item 0 "Neue Box", 1 "Pro Item", 2 "Spezial-Items" (an empty label while "Pro
+# Item" is on), 3 the button "Items: <the chosen entry>" in its place (an empty label while "Pro
+# Item" is off), 4 "Zurück". Rows 43..45 in this order (opp_item_map, ITEMS_ITEM_ROWS).
+ITEMS_ITEM_ROWS = (ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM, ROW_ITEM_SPECIAL)
+ITEMS_ITEM_PERITEM = ITEMS_ITEM_ROWS.index(ROW_ITEM_PERITEM)
+ITEMS_ITEM_LIST = len(ITEMS_ITEM_ROWS)
+ITEMS_HIDDEN_ROW = ROW_ITEM_SPECIAL
+# The presets of the list (ITEM_PRESETS; entry 0 "Eigene", the built-in ones from 1, as "Figuren"):
+# (name key in texts.py, column of the list, the shares of items 0..7, the special chances, the
+# strength in % of every strength cell). "Standard": the game (draw by place, no special items,
+# all strengths 100 %). Point 5 adds "Zufall" to the column "Eigene".
+_P = (0,) * ITEMS_N
+ITEM_PRESETS = (
+    ("ip_std", 1, _P, _P, 100),
+    ("ip_equal", 1, (10,) * ITEMS_N, _P, 100),
+    ("ip_attack", 1, (20, 20, 0, 0, 20, 20, 20, 0), _P, 100),
+    ("ip_speed", 1, (0, 0, 50, 0, 0, 0, 0, 50), _P, 100),
+    ("ip_strong", 2, _P, _P, 200),
+    ("ip_weak", 2, _P, _P, 50),
+    ("ip_chaos", 2, (20, 15, 10, 5, 15, 10, 15, 10), (30,) * ITEMS_N,
+     {ITEM_COL_SIZE: 200, ITEM_COL_DUR: 150, ITEM_COL_PUSH: 200, ITEM_COL_HIT: 50, ITEM_COL_REACH: 200}),
+)
+ITEMS_OWN = 0                   # the list's entry "Eigene"
+ITEMS_STD = 1                   # "Standard": the entry a new save chooses
+ITEM_PRESET_ROWS = len(ITEM_CELLS)
+
+
+def item_preset_values(k):
+    """The values of the grid's cells (rows ROW_ITEM_CELL0..ROW_ITEM_LAST) of built-in preset k (1..)."""
+    _, _, shares, specials, strength = ITEM_PRESETS[k - 1]
+    out = []
+    for col, item in ITEM_CELLS:
+        if col == ITEM_COL_SHARE:
+            out.append(shares[item])
+        elif col == ITEM_COL_SPECIAL:
+            out.append(specials[item])
+        else:
+            out.append(strength[col] if isinstance(strength, dict) else strength)
+    return tuple(out)
+
+
+def item_std_values():
+    """The values of the cells as the game has them (every row's default)."""
+    return tuple(ITEM_STD[col] for col, _ in ITEM_CELLS)
+
+
+assert item_preset_values(ITEMS_STD) == item_std_values()
+assert all(SHARE_ROW[0] <= v <= SHARE_ROW[1] and v % SHARE_ROW[2] == 0 for k in range(1, len(ITEM_PRESETS) + 1)
+           for (col, _), v in zip(ITEM_CELLS, item_preset_values(k)) if col == ITEM_COL_SHARE)
+assert all(FACTOR_ROW[0] <= v <= FACTOR_ROW[1] and v % FACTOR_ROW[2] == 0 for k in range(1, len(ITEM_PRESETS) + 1)
+           for (col, _), v in zip(ITEM_CELLS, item_preset_values(k)) if col > ITEM_COL_SPECIAL)
 # The presets of "Figuren" (#41; list page PAGE_FIGL since the rework of 2026-12-13): each sets every
 # value of "Figuren", the 29 rows ROW_CHAR_TEMPO..ROW_LAST in row order (CHARS_PRESET_ROWS): "Tempo"
 # and "Verbessert" of the seven characters, "An", "Größe" and "Du". Entry 0 of the list is "Eigene"
@@ -283,7 +372,9 @@ PAGE_OPTIONS = 0x01             # the settings page ("Einstellungen")
 PAGE_CLASS, PAGE_CHARACTER = 8, 6
 PAGE_OPP = 0x21
 PAGE_CHARS = 0x27               # "Figuren": An, Tempo, Verbessert and Größe of each character (issue #41)
-PAGE_ITEMS = 0x28               # "Items" (issue #43): the rows ROW_ITEM_RESPAWN..ROW_ITEM_LAST, then "Zurück"
+PAGE_ITEMS = 0x28               # "Items" (issue #43): Neue Box, Pro Item, Spezial-Items or the button "Items", "Zurück"
+PAGE_ITML = 0x29                # "Items": the list of presets (#43 point 3)
+PAGE_ITEMD = 0x2A               # "Items": the grid of the settings per item (#43 point 3)
 # The list of "Figuren" (PAGE_FIGL, user 2026-12-13: "gleich aufgebaut wie die Tuning pages (eine
 # Liste, eine Details-Seite)"), built like the tuning page: the entries in four columns with orange
 # headings (Eigene; the presets of "Tempo", of "Größe", of the characters; FIGL_COLUMNS), each a
@@ -304,27 +395,52 @@ FIGL_NAV_N = FIGL_N + 2         # figl_nav: one byte per item and way (up, down,
 FIGL_LAST_ITEM = 0xFE           # in figl_nav: the entry selected last (PICK_LAST)
 
 
-def figl_nav():
-    """Where up, down, left and right lead from each item of the list of "Figuren" (a byte each, four
-    rows of FIGL_NAV_N), as pick_nav on the tuning page: up and down in a column (down from the last
+def list_nav(entries, ncols, item_edit, item_back, nav_n):
+    """Where up, down, left and right lead from each item of a list of presets (a byte each, four
+    rows of nav_n), as pick_nav on the tuning page: up and down in a column (down from the last
     entry to "Bearbeiten" or "Zurück", up from the first to "Zurück"), left and right to the entry of
     the next column nearest in height, round; the buttons left / right along the row, up and down
-    back to the entry selected last."""
-    cols = [[k for k, (_, c, _) in enumerate(FIGL_ENTRIES) if c == col] for col in range(len(FIGL_COLUMNS))]
-    nav = [[0] * FIGL_NAV_N for _ in range(4)]
+    back to the entry selected last. entries: (entry, column, y) per item."""
+    cols = [[k for k, (_, c, _) in enumerate(entries) if c == col] for col in range(ncols)]
+    nav = [[0] * nav_n for _ in range(4)]
     for col, items in enumerate(cols):
         for r, k in enumerate(items):
-            nav[0][k] = items[r - 1] if r else FIGL_ITEM_BACK
-            nav[1][k] = items[r + 1] if r + 1 < len(items) else (FIGL_ITEM_EDIT if col < 2 else FIGL_ITEM_BACK)
+            nav[0][k] = items[r - 1] if r else item_back
+            nav[1][k] = items[r + 1] if r + 1 < len(items) else (item_edit if col < 2 else item_back)
             for way, step in ((2, -1), (3, 1)):
                 other = cols[(col + step) % len(cols)]
-                nav[way][k] = min(other, key=lambda j: (abs(FIGL_ENTRIES[j][2] - FIGL_ENTRIES[k][2]), j))
-    row = (FIGL_ITEM_EDIT, FIGL_ITEM_BACK)
+                nav[way][k] = min(other, key=lambda j: (abs(entries[j][2] - entries[k][2]), j))
+    row = (item_edit, item_back)
     for n, k in enumerate(row):
         nav[0][k] = nav[1][k] = FIGL_LAST_ITEM
         nav[2][k] = row[n - 1]
         nav[3][k] = row[(n + 1) % len(row)]
     return bytes(b for way in nav for b in way)
+
+
+def figl_nav():
+    """Where up, down, left and right lead from each item of the list of "Figuren" (list_nav)."""
+    return list_nav(FIGL_ENTRIES, len(FIGL_COLUMNS), FIGL_ITEM_EDIT, FIGL_ITEM_BACK, FIGL_NAV_N)
+
+
+# The list of "Items" (PAGE_ITML, #43 point 3), built as the list of "Figuren" (list_build): the
+# columns "Eigene" (room for point 5's "Zufall" below it), "Anteile" (the presets that change the
+# shares) and "Stärke" (the ones that change the strengths), "Bearbeiten" (PAGE_ITEMD) and "Zurück".
+ITML_COLUMNS = tuple((ITEMS_OWN,) if c == 0 else tuple(k + 1 for k, p in enumerate(ITEM_PRESETS) if p[1] == c)
+                     for c in range(3))
+ITML_ENTRIES = tuple((e, c, 142 + 24 * r) for c, col in enumerate(ITML_COLUMNS) for r, e in enumerate(col))
+ITML_N = len(ITML_ENTRIES)
+assert sorted(e for e, _, _ in ITML_ENTRIES) == list(range(ITML_N)) and ITML_N == len(ITEM_PRESETS) + 1
+ITML_X = (-260.0, 0.0, 260.0)
+ITML_ITEM_EDIT, ITML_ITEM_BACK = ITML_N, ITML_N + 1
+ITML_ITEM_HEADS = ITML_N + 2
+ITML_ITEM_INFO = ITML_ITEM_HEADS + len(ITML_COLUMNS)
+ITML_NAV_N = ITML_N + 2
+
+
+def itml_nav():
+    """Where up, down, left and right lead from each item of the list of "Items" (list_nav)."""
+    return list_nav(ITML_ENTRIES, len(ITML_COLUMNS), ITML_ITEM_EDIT, ITML_ITEM_BACK, ITML_NAV_N)
 
 
 # Items of the tuning page: 0 "Vorlage", 1 "Kart", 2 "Welt", 3 "Zurücksetzen",
@@ -348,7 +464,7 @@ TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: rig
 # 290 units), touched the names at the columns of "Kart"
 OPP_X_NAMES, OPP_X_VALUES = -445.0, 140.0
 TUNE_Y_BACK = 526
-TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 355, "chars": 428, "items": 240}     # the explanation of the selected row
+TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 355, "chars": 428, "items": 272, "itemd": 428}     # the explanation of the selected row
 OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Figuren" behind the rows (with "Pro Figur" on,
                                         # in the row below it; else an empty label), then "Zurück"
 # The page "Figuren": the characters' names (right-aligned up to 800 + x), then the columns of
@@ -364,6 +480,19 @@ CHARS_X_NAMES = -580.0
 CHARS_X_COLS = (-98.0, 60.0, 218.0, 333.0)
 CHARS_Y_HEAD = 118
 assert len(CHARS_X_COLS) == len(CHARS_COLS)
+# The grid of "Items" (PAGE_ITEMD, #43 point 3): the items' names (right-aligned up to 800 + x,
+# scale 0.7), one row per item (game order; ITEMD_Y0 + ITEMD_Y_STEP * item), one column per setting
+# (ITEM_COLS, each centred at 400 + x, about 70 units apart, 80 around "Reichweite", a heading above
+# at scale 0.5),
+# the values at scale 0.6; the column of point 4 ("Liegezeit") at ITEMD_X_COLS[ITEM_COL_LIFE].
+# Items: the cells (ITEM_CELLS), "Zurück", the "Am Limit" line (empty), the explanation of the
+# selected cell's column, the eight names, the headings, the title "Items: <the chosen entry>".
+ITEMD_X_NAMES = -600.0
+ITEMD_X_COLS = tuple(x - 400.0 for x in (252, 318, 388, 458, 528, 598, 678, 758))
+ITEMD_Y_HEAD = 134
+ITEMD_Y0, ITEMD_Y_STEP = 176, 30
+ITEMD_NAME_DY = 0               # the names (scale 0.7) beside their row (values at scale 0.6)
+assert len(ITEMD_X_COLS) == len(ITEM_COLS) + 1
 # The championship page (0Ch; the game builds it anew in every frame): once the tuning class is
 # unlocked it gets a button "Gegner" behind its nine items that opens that page, and a small
 # line with the two values under it, as the tuning page has them under "Kart" and "Welt". For
@@ -393,7 +522,8 @@ assert bytes.fromhex(CHAMP_RECT_ORIG) == b"".join(b"\x68" + struct.pack("<f", v)
 SUB_PAGES = ((PAGE_KART, 1, ROW_GRAVITY + 1),   # (1.13: "Kart" has the eight values, "Welt" is gone)
              (PAGE_OPP, ROW_OPP, ROW_PERCHAR + 1),   # page, first row, row behind the last
              (PAGE_CHARS, ROW_CHAR_TEMPO, ROW_LAST + 1),
-             (PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_LAST + 1))
+             (PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM + 1),
+             (PAGE_ITEMD, ROW_ITEM_CELL0, ROW_ITEM_LAST + 1))
 # "Am Limit": a green line on the tuning page and its two detail pages for value sets that
 # are far from the defaults in a way that makes the race harder, and that the game still handles
 # (patch 1.9; from 1.7 to 1.8 there were yellow warnings for three bad combinations instead).
@@ -478,14 +608,18 @@ EDIT_BUTTONS = (
 EDIT_X_CAPTION = -340.0
 TUNE_LIMIT_ITEM = {"tuning": 7, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": OPP_ITEM_CHARS + 2,
                    "chars": len(CHARS_ITEM_ROWS) + 1,
-                   "items": ROW_ITEM_LAST + 1 - ROW_ITEM_RESPAWN + 1}      # the label's item on each page
-TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 351, "chars": 428, "items": 351}
-ITEMS_ITEM_TITLE = TUNE_LIMIT_ITEM["items"] + 2 + ROW_ITEM_LAST + 1 - ROW_ITEM_RESPAWN   # behind the explanation and the names
+                   "items": ITEMS_ITEM_LIST + 2,                  # the rows, the button "Items", "Zurück"
+                   "itemd": len(ITEM_CELLS) + 1}      # the label's item on each page
+TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 351, "chars": 428, "items": 351, "itemd": 428}
+ITEMS_ITEM_TITLE = TUNE_LIMIT_ITEM["items"] + 2 + len(ITEMS_ITEM_ROWS)   # behind the explanation and the names
 CHARS_NAMES = CHARS + 1         # the names of "Figuren": the seven characters and "Du"
 CHARS_ITEM_HEADS = TUNE_LIMIT_ITEM["chars"] + 2 + CHARS_NAMES     # behind the explanation and the eight names
 CHARS_ITEM_TITLE = CHARS_ITEM_HEADS + len(CHARS_COLS)              # the title ("Figuren: <the chosen preset>")
 EDIT_ITEM_CAPTIONS = TUNE_LIMIT_ITEM["kart"] + 2 + ROW_GRAVITY     # behind the names of the eight rows
 EDIT_ITEM_TITLE = EDIT_ITEM_CAPTIONS + 2
+ITEMD_ITEM_NAMES = TUNE_LIMIT_ITEM["itemd"] + 2                    # behind the explanation
+ITEMD_ITEM_HEADS = ITEMD_ITEM_NAMES + ITEMS_N
+ITEMD_ITEM_TITLE = ITEMD_ITEM_HEADS + len(ITEM_COLS)
 
 # Top speed (1.9, the user asked on 2026-11-23): the tuning pages and the pause page show the
 # top speed the values give, in km/h (1 unit/s = 3.6 km/h). Measured on an endless straight

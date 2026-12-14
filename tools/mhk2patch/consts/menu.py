@@ -66,11 +66,31 @@ TXT_ITEMS_SECS = 923            # 923 whole seconds, 924 with a tenth
 TXT_ITEM_RESPAWN_ROW, TXT_ITEM_SPECIAL_ROW = 925, 926
 TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO = 927, 928
 assert TXT_CHARS_BUTTON_PRESET < TXT_ITEMS_BUTTON
+# #43 point 3: the row "Pro Item" (Aus, An) and its explanation, the button of "Items" and the grid's
+# title ("Items: Standard"), the list's title, per column of the grid (point 4's "Liegezeit"
+# included) the value format, the heading and the explanation, the share "Platz" (all shares 0:
+# the game's draw by place), the items' names, the list's entry names (room for ITML_ROOM: point 5
+# adds "Zufall"), their descriptions and the three headings, the championship page's line with
+# "Pro Item" on ("Neue Box: 3 s, Items: Standard").
+TXT_PERITEM_ROW = 930           # 930 Aus, 931 An
+TXT_PERITEM_INFO, TXT_ITEMS_LIST_BUTTON, TXT_ITEMD_TITLE, TXT_ITML_TITLE = 932, 933, 934, 935
+ITEMD_COLS_ALL = len(ITEM_COLS) + 1
+TXT_ITEMD_FMT0 = 936
+TXT_ITEMD_PLACE = TXT_ITEMD_FMT0 + ITEMD_COLS_ALL
+TXT_ITEMD_HEAD0 = TXT_ITEMD_PLACE + 1
+TXT_ITEMD_INFO0 = TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
+TXT_ITEM_NAME0 = TXT_ITEMD_INFO0 + ITEMD_COLS_ALL
+ITML_ROOM = 10
+TXT_ITML_NAME0 = TXT_ITEM_NAME0 + ITEMS_N
+TXT_ITML_INFO0 = TXT_ITML_NAME0 + ITML_ROOM
+TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
+TXT_ITEMS_LINE_PRESET = TXT_ITML_HEAD0 + len(ITML_COLUMNS)
+assert ITML_N < ITML_ROOM and TXT_ITEMS_LINE_PRESET < 1000
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
     + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,) \
-    + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO)
-assert len(TXT_INFO) == ROW_ITEM_LAST     # explanation of rows 1..44
+    + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO, TXT_PERITEM_INFO) + tuple(TXT_ITEMD_INFO0 + c for c, _ in ITEM_CELLS)
+assert len(TXT_INFO) == ROW_ITEM_LAST     # explanation of rows 1..78
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
 TXT_TUNING_UNLOCKED = 589  # "tuning class unlocked" (584 + 4 would be 588, taken by 250 cc)
 MAIN_Y_VERSION = 552       # the version line under the main menu's buttons (the last one, "Beenden", is at 470) and the update button
@@ -270,7 +290,17 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_special", 4),            # the chance of a special item in % (0 outside championships)
             ("km_spec", _KM_BYTES),       # per kart: the held item is special (1; the draw sets it, ActivatePowerUp takes it)
             ("km_spact", _KM_BYTES),      # per kart: the item used last was special (its time, the elements it made)
-            ("km_gs3", GS_ITEMS_END))     # spec_gs: GameSettings' [PowerUpInfo] x SPECIAL_K (offsets as in GameSettings)
+            ("km_gs3", GS_ITEMS_END),     # spec_gs: GameSettings' [PowerUpInfo] x SPECIAL_K (offsets as in GameSettings)
+            # #43 point 3, the settings per item in this race (items_on)
+            ("km_peritem", 4),            # 1: "Pro Item" counts in this race (the shares and the special chances per item)
+            ("km_gs0", GS_ITEMS_END),     # GameSettings' [PowerUpInfo] as the game loaded it (copied once)
+            ("km_gs0ok", 4),              # 1: km_gs0 holds it
+            ("km_hit", 4 * ITEMS_N),      # per item: the time a hit car gets at car+268h (float; the five hit items)
+            ("km_lenx", 4 * ITEMS_N),     # per item: what the hit reach grows by ("Größe"; float, subtracted from the length)
+            ("km_lensx", 4 * ITEMS_N),    # ... for a special item
+            ("km_look", 4 * ITEMS_N),     # per item: the scale of its model ("Größe"; Fakebox, X-Feld, Glibberkugel)
+            ("km_ballk", 4),              # the Glibberkugel's throw ("Reichweite"; float)
+            ("km_holek", 4))              # the Wurfloch's throw forward ("Reichweite"; float)
 assert CHARS <= 8                   # km_clist
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
 _KM = [name for name, _ in KART_MEM]

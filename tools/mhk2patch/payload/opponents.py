@@ -253,8 +253,20 @@ def emit_per_char(a):
 
     # Is row eax hidden on the page "Gegner" ("Tempo" and "Verbesserte Gegner" while "Pro Figur" is
     # on, OPP_HIDDEN_ROWS)? Returns "equal" if it is; keeps every register.
+    # "Items" (#43 point 3): "Spezial-Items" while "Pro Item" is on (ITEMS_HIDDEN_ROW).
     assert OPP_HIDDEN_ROWS == (ROW_OPP, ROW_NEW)
     a.label("opp_hidden")
+    a.raw("83 F8 %02X" % ITEMS_HIDDEN_ROW, "cmp         eax,%s" % _imm(ITEMS_HIDDEN_ROW))
+    a.jcc_short("jne", "opp_hidden_opp")
+    a.raw("50", "push        eax")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("8B 85 " + _le(gp), "mov         eax,dword ptr [ebp+%08Xh]" % gp)
+    a.call("items_peritem")
+    a.raw("5D", "pop         ebp")
+    a.raw("58", "pop         eax")
+    a.raw("C3", "ret")
+    a.label("opp_hidden_opp")
     a.raw("83 F8 %02X" % ROW_OPP, "cmp         eax,%s" % _imm(ROW_OPP))
     a.jcc_short("je", "opp_hidden_check")
     a.raw("83 F8 %02X" % ROW_NEW, "cmp         eax,%s" % _imm(ROW_NEW))

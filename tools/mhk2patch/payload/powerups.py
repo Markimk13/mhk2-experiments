@@ -106,6 +106,13 @@ def emit_faster_items(a):
     a.label("hole_vel")
     a.raw("F6 40 07 80", "test        byte ptr [eax+7],80h")
     a.jcc_short("jne", "hole_vel_set")                     # y < 0: the drop behind
+    a.raw("55", "push        ebp")                        # "Reichweite" of the Wurfloch (#43 point 3): the
+    a.call("tune_base")                                    # throw's x and z x km_holek
+    for off in (0, 8):
+        a.raw("D9 40 %02X" % off if off else "D9 00", "fld         dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
+        t_mem(a, "D8", 1, "km_holek", "fmul        dword ptr %s")
+        a.raw("D9 58 %02X" % off if off else "D9 18", "fstp        dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
+    a.raw("5D", "pop         ebp")
     for off in (0, 4, 8):
         a.raw("D9 40 %02X" % off if off else "D9 00", "fld         dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
         a.raw("D8 86 " + _le(CAR_VELOCITY + off), "fadd        dword ptr [esi+%08Xh]" % (CAR_VELOCITY + off))
@@ -126,6 +133,10 @@ def emit_faster_items(a):
         t_mem(a, "D8", 1, ITEM_K, "fmul        dword ptr %s")
         a.raw("D9 58 %02X" % off if off else "D9 18", "fstp        dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
     a.label("item_ball_done")
+    for off in (0, 8):                                     # "Reichweite" (#43 point 3): x and z x km_ballk
+        a.raw("D9 40 %02X" % off if off else "D9 00", "fld         dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
+        t_mem(a, "D8", 1, "km_ballk", "fmul        dword ptr %s")
+        a.raw("D9 58 %02X" % off if off else "D9 18", "fstp        dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
     a.raw("5D", "pop         ebp")
     a.raw("8B 4C 24 38", "mov         ecx,dword ptr [esp+38h]")    # displaced
     a.raw("50", "push        eax")

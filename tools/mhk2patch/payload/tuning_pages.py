@@ -81,7 +81,9 @@ def emit_page_builder(a):
     a.jcc_near("je", "class_build")
     for page, _, _ in SUB_PAGES:
         a.raw("83 F8 %02X" % page, "cmp         eax,%s" % _imm(page))
-        a.jcc_near("je", "chars_build" if page == PAGE_CHARS else "sub_build")
+        a.jcc_near("je", {PAGE_CHARS: "chars_build", PAGE_ITEMD: "itemd_build"}.get(page, "sub_build"))
+    a.raw("83 F8 %02X" % PAGE_ITML, "cmp         eax,%s" % _imm(PAGE_ITML))
+    a.jcc_near("je", "itml_build")
     a.raw("83 F8 %02X" % PAGE_FIGL, "cmp         eax,%s" % _imm(PAGE_FIGL))
     a.jcc_near("je", "figl_build")
     a.raw("83 F8 %02X" % PAGE_TUNING, "cmp         eax,%s" % _imm(PAGE_TUNING))
@@ -375,7 +377,7 @@ def emit_edit_page(a):
         a.call("st_last_x")
         a.label("sub_build_btn%d_done" % k)
     a.raw("BF " + _le(TUNE_Y_LIMIT["kart"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["kart"]))   # (the text routine clobbers eax)
-    a.jmp_short("sub_build_limit")
+    a.jmp("sub_build_limit")
     a.label("sub_build_back")                     # "Gegner": "Figuren", "Zurück"
     # "Figuren" only while "Pro Figur" is on, right below it (in the place of the hidden "Tempo");
     # else an empty label, so the items keep their numbers (user, 2026-12-12)
@@ -404,8 +406,31 @@ def emit_edit_page(a):
     a.raw("BA " + _le(TUNE_Y_BACK), "mov         edx,%s" % _imm(TUNE_Y_BACK))
     a.call("tune_button")
     a.raw("BF " + _le(TUNE_Y_LIMIT["opp"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["opp"]))
-    a.jmp_short("sub_build_limit")
-    a.label("sub_build_items")                    # "Items" (#43): "Zurück"
+    a.jmp("sub_build_limit")
+    a.label("sub_build_items")                    # "Items" (#43): the button "Items", "Zurück"
+    # the button "Items: <the chosen entry>" only while "Pro Item" is on, in the place of the hidden
+    # "Spezial-Items"; else an empty label (#43 point 3)
+    a.raw("B8 " + _le(ITEMS_ITEM_ROWS.index(ITEMS_HIDDEN_ROW)), "mov         eax,%s" % _imm(ITEMS_ITEM_ROWS.index(ITEMS_HIDDEN_ROW)))
+    a.call("sub_y")
+    a.raw("8B D0", "mov         edx,eax")
+    t_mov(a, "eax", GP_POINTER)
+    a.call("items_peritem")
+    a.raw("B8 " + _le(TXT_ITEMS_BUTTON), "mov         eax,%s" % _imm(TXT_ITEMS_BUTTON))
+    a.jcc_short("jne", "sub_build_list_off")
+    a.call("tune_button")
+    a.raw("81 EC 80 00 00 00", "sub         esp,80h")      # its text: "Items: <the chosen entry>"
+    a.raw("8B D4", "mov         edx,esp")
+    a.raw("B8 " + _le(TXT_ITEMS_LIST_BUTTON), "mov         eax,%s" % _imm(TXT_ITEMS_LIST_BUTTON))
+    a.call("items_preset_text")
+    a.raw("B8 " + _le(ITEMS_ITEM_LIST), "mov         eax,%s" % _imm(ITEMS_ITEM_LIST))
+    a.raw("8B D4", "mov         edx,esp")
+    a.call("item_setstr")
+    a.raw("81 C4 80 00 00 00", "add         esp,80h")
+    a.jmp_short("sub_build_list_done")
+    a.label("sub_build_list_off")
+    a.raw("B8 " + _le(TXT_TUNING_HIDDEN), "mov         eax,%s" % _imm(TXT_TUNING_HIDDEN))
+    a.call("tune_label")
+    a.label("sub_build_list_done")
     a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
     a.raw("BA " + _le(TUNE_Y_BACK), "mov         edx,%s" % _imm(TUNE_Y_BACK))
     a.call("tune_button")

@@ -316,6 +316,50 @@ def chars_edit(preset, row, old_value, new_value):
     return preset
 
 
+def items_choose(old, new, values, own):
+    """The list of "Items" goes from entry `old` to entry `new` (items_choose, #43 point 3; entry
+    ITEMS_OWN "Eigene", built-in preset k is k): `values` = the grid's cells (rows
+    ROW_ITEM_CELL0..ROW_ITEM_LAST), `own` = the own ones kept in ITEM_OWN_VALUES. As chars_choose."""
+    values, own = list(values), list(own)
+    if old == ITEMS_OWN and new != ITEMS_OWN:
+        own = values
+    if new != ITEMS_OWN:
+        values = list(item_preset_values(new))
+    elif old != ITEMS_OWN:
+        values = own
+    return values, own
+
+
+def items_edit(preset, row, old_value, new_value):
+    """The chosen entry of "Items" after row `row` went from `old_value` to `new_value` (items_edit, in
+    tune_step): a change of a cell on a built-in preset makes it "Eigene"."""
+    if ROW_ITEM_CELL0 <= row <= ROW_ITEM_LAST and new_value != old_value:
+        return ITEMS_OWN
+    return preset
+
+
+def item_draw(shares, r):
+    """The item a kart draws with own shares (item_got, #43 point 3): `shares` per item 0..7 (weights),
+    `r` = rand(sum of the shares). The first item whose running sum passes r."""
+    for item, share in enumerate(shares):
+        if r < share:
+            return item
+        r -= share
+    raise ValueError("r beyond the sum of the shares")
+
+
+def item_fx(mode, f, game=0.0, a=0.0, b=0.0):
+    """The value items_on writes for an entry of ITEM_FX at factor f (a cell / 100, or 1.0): `game`
+    the game's value in GameSettings, a and b the entry's constants."""
+    if mode == FX_GS_MUL:
+        return game * f
+    if mode == FX_GS_PUSH:
+        return 1 + (game - 1) * f
+    if mode == FX_KM_SPIN:
+        return ITEM_SPIN * f if f > 1 else a * f
+    return a * f + b
+
+
 def chars_convert(perchar, preset):
     """A save's "Pro Figur" and chosen entry of "Figuren" after tune_defaults (2026-12-13): up to
     1.14-pre40 the row "Pro Figur" held the preset (CHARS_OLD_PRESET0.., the first four of
@@ -347,7 +391,7 @@ def opp_chars_summary(char_tempo, char_smart, human_chars, class_tempo, opp=None
 
 
 def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None, char_on=None,
-               sizes=None, respawn=RESPAWN_STD, special=0):
+               sizes=None, respawn=RESPAWN_STD, special=0, peritem=0, cells=None):
     """Do the "Gegner" settings of a championship differ from the stock race (ch_custom, issue #41
     point 3)? Then its result goes into the class's list of own settings (champ_index, custom).
     `karts` the row "Karts" (KARTS_RANDOM: "Zufall"), `tempo` the row "Tempo", `perchar` the row
@@ -357,8 +401,15 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
     on, only a character's "Tempo" other than "Standard", a character switched off or a size other
     than 100 % makes it custom: any choice of "Figuren" with every "Tempo" on "Standard", every
     character on and every size 100 % races as the stock game. Since #43 the page "Items" counts
-    too: `respawn` (tenths of a second) other than RESPAWN_STD or `special` (%) other than 0."""
-    if karts != KARTS_STOCK or tempo != OPP_STANDARD or respawn != RESPAWN_STD or special:
+    too: `respawn` (tenths of a second) other than RESPAWN_STD or `special` (%) other than 0; with
+    "Pro Item" on (`peritem`, #43 point 3) not "Spezial-Items" but the grid's cells (`cells`, in the
+    order of ITEM_CELLS; None: the game's): any cell other than the game's value."""
+    if karts != KARTS_STOCK or tempo != OPP_STANDARD or respawn != RESPAWN_STD:
+        return True
+    if peritem:
+        if cells is not None and tuple(cells) != item_std_values():
+            return True
+    elif special:
         return True
     if perchar == PERCHAR_OFF:
         return False
@@ -368,14 +419,14 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
 
 
 def ach_hundred(cls, humans, karts, points, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None,
-                char_on=None, sizes=None, respawn=RESPAWN_STD, special=0):
+                char_on=None, sizes=None, respawn=RESPAWN_STD, special=0, peritem=0, cells=None):
     """Hundert gegen 49 (1.14, #41 point 6; ach_hundred at the trophy page): a championship of
     250 cc (`cls`) with one player (`humans`) and 49 computer karts (`karts` of the race, km_n)
     that ends with HUNDRED_POINTS for player 1 (`points`, km_pts of kart 0). The other settings
     of "Gegner" must be stock as for the highscores (opp_custom without the karts): "Startplatz"
     and "Verbessert" may be anything."""
     return (cls == ACH_CLASS and humans == 1 and karts == ACH_OPP + 1 and points >= HUNDRED_POINTS
-            and not opp_custom(KARTS_STOCK, tempo, perchar, char_tempo, char_on, sizes, respawn, special))
+            and not opp_custom(KARTS_STOCK, tempo, perchar, char_tempo, char_on, sizes, respawn, special, peritem, cells))
 
 
 def ach_rival(place, humans, karts, tempo=OPP_STANDARD, new_value=0, perchar=PERCHAR_OFF, char=0,

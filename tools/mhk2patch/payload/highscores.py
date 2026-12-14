@@ -750,6 +750,12 @@ def emit_champ_tables(a):
     a.raw("83 B8 %s %02X" % (_le(ITEM_RESPAWN_VALUE), RESPAWN_STD),
           "cmp         dword ptr [eax+%08Xh],%s" % (ITEM_RESPAWN_VALUE, _imm(RESPAWN_STD)))
     a.jcc_near("jne", "ch_custom_yes")
+    a.call("items_peritem")                       # "Pro Item" (#43 point 3): a cell of the grid
+    a.jcc_short("jne", "ch_custom_special")       # other than "Standard"'s
+    a.call("items_custom")
+    a.jcc_near("jne", "ch_custom_yes")
+    a.jmp_short("ch_custom_items_std")
+    a.label("ch_custom_special")
     a.raw("83 B8 %s 00" % _le(ITEM_SPECIAL_VALUE), "cmp         dword ptr [eax+%08Xh],0" % ITEM_SPECIAL_VALUE)
     a.jcc_near("jne", "ch_custom_yes")
     a.label("ch_custom_items_std")

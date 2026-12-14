@@ -391,6 +391,50 @@ SPEC_GS_CALLS = ((0x0042D3B3, "spec_gs_car", "Blaulicht: its time (GS+48h)"),
 SPEC_LEN = {PU_BALL: ("esi", "edi", 1.3), PU_FAKE: ("edi", "esi", 1.0), PU_XFIELD: ("ebx", "esi", 2.0),
             PU_HOLE: ("esi", "edi", 1.6)}
 SPEC_LEN_SITES = {PU_BALL: 0x00457466, PU_FAKE: 0x00456357, PU_XFIELD: 0x0045C409, PU_HOLE: 0x00455946}
+# #43 point 3, the strengths per item (payload/items.py). "Treffer": the five stores of the hit time
+# into car+268h (car message handler, esi = car+2Ch; the 10 bytes "mov dword ptr [esi+23Ch],<float>")
+# call hit_t<kind>, which stores km_hit[kind] (items_on): the game's time x the factor; for the
+# three items that spin the hit kart (animation 24, ITEM_SPIN s without drive), a factor above 1
+# holds the kart (f - 1) x ITEM_SPIN s after the spin (car+268h = ITEM_SPIN x f) and one below 1
+# shortens only the hold inside the spin (the spin stays).
+# The game reads [PowerUpInfo] of karts.txt anew while a race loads, after kart 0's race start
+# (items_on): the end of that reader (fn 0x417A90, `pop edi; pop esi; ret 8`) applies the factors
+# again (items_gs_read -> items_fx), so the last write of a race is always the patch's.
+# The read also runs while the singleton is built (GS_SINGLETON still 0): then nothing.
+GS_READ_END, GS_READ_END_ORIG = 0x00417BE0, "5F 5E C2 08 00"
+GS_SINGLETON = 0x005E8588
+ITEM_HIT_SITES = ((0x00431161, PU_FAKE, 1.0), (0x00431391, PU_MISSILE, 1.0), (0x004315B5, PU_BALL, 1.0),
+                  (0x004316E9, PU_XFIELD, 2.0), (0x0043181A, PU_HOLE, 1.0))
+ITEM_HIT_STORE = "C7 86 3C 02 00 00"
+ITEM_SPIN = 3.0
+ITEM_SPINNERS = (PU_MISSILE, PU_BALL, PU_FAKE)
+PU_BLUE, PU_SHIELD, PU_TURBO = 2, 3, 7
+# At every race start items_on writes, per entry of ITEM_FX, a value from the factor f of a cell of
+# the grid (its % / 100 while "Pro Item" counts, else 1.0): FX_GS_MUL GameSettings + target = the
+# game's value (km_gs0) x f; FX_GS_PUSH: 1 + (the game's value - 1) x f ("Schub": the part above 1);
+# FX_KM: the float km_<name>[item] = a x f + b; FX_KM_SPIN: a x f, or ITEM_SPIN x f above 1.
+FX_GS_MUL, FX_GS_PUSH, FX_KM, FX_KM_SPIN = range(4)
+ITEM_FX = (
+    (FX_GS_MUL, 0x48, (ITEM_COL_DUR, PU_BLUE), 0.0, 0.0),        # Blaulicht: its time
+    (FX_GS_MUL, 0x54, (ITEM_COL_DUR, PU_SHIELD), 0.0, 0.0),      # Schutzschild: its time (and the grow-in)
+    (FX_GS_MUL, 0x64, (ITEM_COL_DUR, PU_TURBO), 0.0, 0.0),       # Turbodose: its time
+    (FX_GS_PUSH, 0x4C, (ITEM_COL_PUSH, PU_BLUE), 0.0, 0.0),      # Blaulicht: accel factor
+    (FX_GS_PUSH, 0x50, (ITEM_COL_PUSH, PU_BLUE), 0.0, 0.0),      # ... top speed factor
+    (FX_GS_PUSH, 0x68, (ITEM_COL_PUSH, PU_TURBO), 0.0, 0.0),     # Turbodose: accel factor
+    (FX_GS_PUSH, 0x6C, (ITEM_COL_PUSH, PU_TURBO), 0.0, 0.0),     # ... top speed factor
+    (FX_GS_MUL, 0x30, (ITEM_COL_REACH, PU_MISSILE), 0.0, 0.0),   # Lenkrakete: its life
+    (FX_GS_MUL, 0x34, (ITEM_COL_REACH, PU_MISSILE), 0.0, 0.0),   # ... its search ahead
+    (FX_GS_MUL, 0x60, (ITEM_COL_SIZE, PU_HOLE), 0.0, 0.0),       # Wurfloch: its look
+    (FX_KM, ("km_ballk", 0), (ITEM_COL_REACH, PU_BALL), 1.0, 0.0),
+    (FX_KM, ("km_holek", 0), (ITEM_COL_REACH, PU_HOLE), 1.0, 0.0),
+) + tuple((FX_KM_SPIN if kind in ITEM_SPINNERS else FX_KM, ("km_hit", kind), (ITEM_COL_HIT, kind), t, 0.0)
+          for _, kind, t in ITEM_HIT_SITES) \
+  + tuple(fx for kind, (_, _, r) in sorted(SPEC_LEN.items())
+          for fx in ((FX_KM, ("km_lenx", kind), (ITEM_COL_SIZE, kind), r, -r),
+                     (FX_KM, ("km_lensx", kind), (ITEM_COL_SIZE, kind), SPECIAL_K * r, -r))) \
+  + tuple((FX_KM, ("km_look", kind), (ITEM_COL_SIZE, kind), 1.0, 0.0) for kind in (PU_BALL, PU_FAKE, PU_XFIELD))
+assert all(cell in ITEM_CELLS for _, _, cell, _, _ in ITEM_FX)
+assert {cell for _, _, cell, _, _ in ITEM_FX} == {cell for cell in ITEM_CELLS if cell[0] > ITEM_COL_SPECIAL}
 # The HUD's item icon (Hud::Draw 0x418EF0, esi = the Hud, [Hud+4] = its player): the call of the
 # sprite draw (cdecl: raster, screen rectangle x y w h, UV rectangle, colour R G B A flag) gets a
 # gold tile behind it while the player holds a special item (glow_icon): the white middle of the
@@ -617,7 +661,7 @@ assert len(HS_BASES) == len(HS_PRESETS) and HS_PRESETS == list(range(HS_PRESETS[
 assert HS_PRESETS[0] == 5           # browser class c = preset c - 1
 HS_USED = ({c * 64 + t for c in range(3) for t in range(8)} | {0x160 - (c << 6) + t for c in (3, 4, 5) for t in range(8)}
            | {(e - 0x234) // 0xB4 for e in (STATS, REC, DAILY_ENTRY, OWN_BASE, OWN_BASE + 0xB4, TUNE_VALUES, 0x2F10,
-                                             CHARS_BASE, ITEMS_BASE)})   # 2F10h: NAME_OFFSET
+                                             CHARS_BASE, ITEMS_BASE, ITEM_OWN_VALUES)})   # 2F10h: NAME_OFFSET
 assert all(b + t < 192 and b + t not in HS_USED for b in HS_BASES for t in range(8)) and len(set(HS_BASES)) == len(HS_BASES)
 # The phantoms of these presets (1.13, #7): data\Phantom\phantom-6-<slug>-<track>.mhk2, header class 5
 # (mhk2_manager knows classes 0..5 only), bytes 5, 6 = "P" and the preset (for the import). The

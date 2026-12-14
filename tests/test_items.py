@@ -1,18 +1,27 @@
 """The page "Items" (issue #43 point 2): its rows and where they are stored, its texts, the
 highscore check of own settings, and the patch sites of the respawn time, the special items and
-the glow of the HUD icon."""
+the glow of the HUD icon. Point 3: "Pro Item", the list of entries, the grid of the settings per
+item (shares, specials, strengths) and how the race uses them."""
 import struct
 import unittest
 
 import helpers
 from mhk2patch import model
 from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_PULSE, GLOW_UV, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
-                              ITEM_PER_ITEM, ITEM_PER_ITEM_N, ITEM_RESPAWN_VALUE, ITEM_SPECIAL_VALUE, ITEMS_BASE,
+                              ITEM_RESPAWN_VALUE, ITEM_SPECIAL_VALUE, ITEMS_BASE,
                               ITEMS_END, ITEMS_MARK, KITEM_LEN_SITES, PAGE_ITEMS, RESPAWN_ROW, RESPAWN_STD,
                               ROW_ITEM_LAST, ROW_ITEM_RESPAWN, ROW_ITEM_SPECIAL, ROW_LAST, SPEC_GS_CALLS, SPEC_LEN,
                               SPEC_LEN_SITES, SPECIAL_ROW, SUB_PAGES, TUNE_LIMIT_ITEM, TXT_INFO, TXT_ITEM_RESPAWN_INFO,
                               TXT_ITEM_RESPAWN_ROW, TXT_ITEM_SPECIAL_INFO, TXT_ITEM_SPECIAL_ROW, TXT_ITEMS_BUTTON,
-                              TXT_ITEMS_LINE, TXT_ITEMS_SECS, TXT_ITEMS_TITLE, row_offset)
+                              TXT_ITEMS_LINE, TXT_ITEMS_SECS, TXT_ITEMS_TITLE, row_offset,
+                              ROW_ITEM_PERITEM, ROW_ITEM_CELL0, ITEM_CELLS, ITEM_COL_ITEMS, ITEM_COLS, ITEMS_N,
+                              ITEM_PERITEM_VALUE, ITEM_CELL_VALUES, ITEM_PRESET_VALUE, ITEMS3_MARK, ITEM_OWN_VALUES,
+                              ITEM_CELLS_LIFE, ITEM_PRESETS, ITEMS_OWN, ITEMS_STD, ITML_N, ITML_COLUMNS, ITEMS_ITEM_ROWS,
+                              ITEMS_HIDDEN_ROW, ITEMS_ITEM_LIST, PAGE_ITEMD, ITEM_HIT_SITES, ITEM_HIT_STORE, ITEM_SPINNERS,
+                              ITEM_FX, FX_GS_MUL, FX_GS_PUSH, FX_KM_SPIN, TXT_PERITEM_ROW, TXT_ITEMS_LINE_PRESET,
+                              TXT_ITEMD_FMT0, TXT_ITEMD_PLACE, TXT_ITEM_NAME0, TXT_ITML_NAME0, TXT_ITML_INFO0,
+                              TXT_ITEMS_LIST_BUTTON, SHARE_ROW, FACTOR_ROW, PERITEM_ROW, item_preset_values,
+                              item_std_values, itml_nav, ITML_ITEM_EDIT, ITML_ITEM_BACK)
 from mhk2patch.texts import text_overrides
 
 EXE = helpers.original_exe()
@@ -21,12 +30,18 @@ EXE = helpers.original_exe()
 class Rows(unittest.TestCase):
     def test_rows_behind_figuren(self):
         self.assertEqual((ROW_ITEM_RESPAWN, ROW_ITEM_SPECIAL), (ROW_LAST + 1, ROW_LAST + 2))
-        self.assertEqual(ROW_ITEM_LAST, ROW_ITEM_SPECIAL)
-        self.assertIn((PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_LAST + 1), SUB_PAGES)
+        self.assertEqual((ROW_ITEM_PERITEM, ROW_ITEM_CELL0), (ROW_ITEM_SPECIAL + 1, ROW_ITEM_SPECIAL + 2))
+        self.assertEqual(ROW_ITEM_LAST, ROW_ITEM_CELL0 + len(ITEM_CELLS) - 1)
+        self.assertIn((PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_CELL0), SUB_PAGES)
+        self.assertIn((PAGE_ITEMD, ROW_ITEM_CELL0, ROW_ITEM_LAST + 1), SUB_PAGES)
         self.assertEqual(len(TXT_INFO), ROW_ITEM_LAST)
-        self.assertEqual(TXT_INFO[ROW_ITEM_RESPAWN - 1:], (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO))
-        # rows, "Zurück", then the label of "Am Limit" (empty here)
-        self.assertEqual(TUNE_LIMIT_ITEM["items"], ROW_ITEM_LAST - ROW_ITEM_RESPAWN + 2)
+        self.assertEqual(TXT_INFO[ROW_ITEM_RESPAWN - 1:ROW_ITEM_SPECIAL], (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO))
+        # "Neue Box", "Pro Item", "Spezial-Items" (or the button "Items" in its place), "Zurück", then
+        # the label of "Am Limit" (empty here)
+        self.assertEqual(ITEMS_ITEM_ROWS, (ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM, ROW_ITEM_SPECIAL))
+        self.assertEqual(ITEMS_HIDDEN_ROW, ROW_ITEM_SPECIAL)
+        self.assertEqual(ITEMS_ITEM_LIST, len(ITEMS_ITEM_ROWS))
+        self.assertEqual(TUNE_LIMIT_ITEM["items"], ITEMS_ITEM_LIST + 2)
 
     def test_values(self):
         # 1 to 5 s in steps of 0.5 s, the game's 3 s; 0 to 100 % in steps of 10 %, none by default
@@ -42,9 +57,17 @@ class Rows(unittest.TestCase):
         self.assertEqual(ITEMS_MARK, ITEMS_BASE)
         self.assertEqual(row_offset(ROW_ITEM_RESPAWN), ITEM_RESPAWN_VALUE)
         self.assertEqual(row_offset(ROW_ITEM_SPECIAL), ITEM_SPECIAL_VALUE)
-        # the room of #43 point 3 behind them, inside the entry
-        self.assertLess(ITEM_SPECIAL_VALUE, ITEM_PER_ITEM)
-        self.assertLessEqual(ITEM_PER_ITEM + ITEM_PER_ITEM_N, ITEMS_END)
+        # point 3: "Pro Item", the cells (room for point 4's "Liegezeit"), the entry, the marker
+        self.assertEqual(row_offset(ROW_ITEM_PERITEM), ITEM_PERITEM_VALUE)
+        self.assertEqual(row_offset(ROW_ITEM_CELL0), ITEM_CELL_VALUES)
+        self.assertEqual(row_offset(ROW_ITEM_LAST) + 4 + 4 * ITEM_CELLS_LIFE, ITEM_CELL_VALUES + 4 * (len(ITEM_CELLS) + ITEM_CELLS_LIFE))
+        self.assertLessEqual(ITEM_CELL_VALUES + 4 * (len(ITEM_CELLS) + ITEM_CELLS_LIFE), ITEM_PRESET_VALUE)
+        self.assertLess(ITEM_PRESET_VALUE, ITEMS3_MARK)
+        self.assertLessEqual(ITEMS3_MARK + 4, ITEMS_END)
+        # the own cells in the free entry 56, below "Items"
+        self.assertEqual(ITEM_OWN_VALUES, 0x234 + 56 * 0xB4)
+        self.assertIn(56, HS_USED)
+        self.assertLessEqual(ITEM_OWN_VALUES + 4 * (len(ITEM_CELLS) + ITEM_CELLS_LIFE), ITEMS_BASE)
 
 
 class Texts(unittest.TestCase):
@@ -90,6 +113,121 @@ class Custom(unittest.TestCase):
         self.assertTrue(model.ach_hundred(4, 1, 50, 100))
         self.assertFalse(model.ach_hundred(4, 1, 50, 100, special=50))
         self.assertFalse(model.ach_hundred(4, 1, 50, 100, respawn=20))
+
+
+class PerItem(unittest.TestCase):
+    def test_grid(self):
+        self.assertEqual(ITEMS_N, 8)
+        self.assertEqual(ITEM_COLS, ("share", "special", "size", "dur", "push", "hit", "reach"))
+        # shares and specials for every item; a strength only where the item has that effect
+        self.assertEqual(ITEM_COL_ITEMS[0], tuple(range(8)))
+        self.assertEqual(ITEM_COL_ITEMS[1], tuple(range(8)))
+        self.assertEqual(ITEM_CELLS, tuple((c, i) for c, items in enumerate(ITEM_COL_ITEMS) for i in items))
+        self.assertEqual(PERITEM_ROW, (0, 1, 1, 0))
+        self.assertEqual(SHARE_ROW[:2], (0, 100))
+        self.assertEqual(FACTOR_ROW[3], 100)
+        self.assertGreaterEqual(FACTOR_ROW[1], 200)
+
+    def test_presets(self):
+        self.assertEqual(ITML_N, len(ITEM_PRESETS) + 1)
+        self.assertEqual(ITEMS_OWN, 0)
+        self.assertEqual(ITEM_PRESETS[ITEMS_STD - 1][0], "ip_std")
+        self.assertEqual(tuple(item_preset_values(ITEMS_STD)), item_std_values())
+        for k in range(1, ITML_N):
+            values = item_preset_values(k)
+            self.assertEqual(len(values), len(ITEM_CELLS))
+            for (c, _), v in zip(ITEM_CELLS, values):
+                lo, hi, step, _ = SHARE_ROW if c == 0 else FACTOR_ROW if c >= 2 else SPECIAL_ROW
+                self.assertTrue(lo <= v <= hi and (v - lo) % step == 0, (k, c, v))
+        self.assertEqual(sorted(e for col in ITML_COLUMNS for e in col), list(range(ITML_N)))
+        self.assertEqual(ITML_COLUMNS[0], (ITEMS_OWN,))
+
+    def test_nav(self):
+        nav = itml_nav()
+        self.assertEqual(len(nav) % 4, 0)
+        n = len(nav) // 4
+        self.assertGreater(n, ITML_ITEM_BACK)
+        for b in nav:
+            self.assertTrue(b < n or b == 0xFE, b)
+        self.assertNotEqual(ITML_ITEM_EDIT, ITML_ITEM_BACK)
+
+    def test_choose_edit(self):
+        std = list(item_std_values())
+        own = [5] * len(ITEM_CELLS)
+        mine = [7] * len(ITEM_CELLS)
+        # "Eigene" onto a preset keeps the own values, back on "Eigene" brings them back
+        values, own2 = model.items_choose(ITEMS_OWN, 2, mine, own)
+        self.assertEqual(values, list(item_preset_values(2)))
+        self.assertEqual(own2, mine)
+        values, own3 = model.items_choose(2, ITEMS_OWN, values, own2)
+        self.assertEqual(values, mine)
+        values, _ = model.items_choose(2, 3, std, own2)
+        self.assertEqual(values, list(item_preset_values(3)))
+        self.assertEqual(model.items_edit(3, ROW_ITEM_CELL0, 0, 5), ITEMS_OWN)
+        self.assertEqual(model.items_edit(3, ROW_ITEM_CELL0, 5, 5), 3)
+        self.assertEqual(model.items_edit(3, ROW_ITEM_RESPAWN, 30, 25), 3)
+        self.assertEqual(model.items_edit(3, ROW_ITEM_PERITEM, 0, 1), 3)
+
+    def test_draw(self):
+        shares = (20, 0, 50, 0, 0, 0, 0, 30)
+        counts = [0] * 8
+        for r in range(sum(shares)):
+            counts[model.item_draw(shares, r)] += 1
+        self.assertEqual(tuple(counts), shares)
+        with self.assertRaises(ValueError):
+            model.item_draw(shares, 100)
+
+    def test_fx(self):
+        self.assertAlmostEqual(model.item_fx(FX_GS_MUL, 2.0, game=3.0), 6.0)
+        self.assertAlmostEqual(model.item_fx(FX_GS_PUSH, 2.0, game=1.5), 2.0)     # Schub: 1 + (v - 1) * f
+        self.assertAlmostEqual(model.item_fx(FX_GS_PUSH, 0.0, game=1.5), 1.0)
+        self.assertAlmostEqual(model.item_fx(FX_GS_PUSH, 1.0, game=1.5), 1.5)
+        # a spinner: the 3 s spin stays, more adds a hold after it, never shorter than the spin
+        self.assertAlmostEqual(model.item_fx(FX_KM_SPIN, 2.0, a=1.0), 6.0)
+        self.assertAlmostEqual(model.item_fx(FX_KM_SPIN, 0.5, a=1.0), 0.5)
+        self.assertAlmostEqual(model.item_fx(FX_KM_SPIN, 1.0, a=1.0), 1.0)
+        for mode, target, cell, a, b in ITEM_FX:
+            # at 100 % every value is the game's
+            if mode in (FX_GS_MUL, FX_GS_PUSH):
+                self.assertAlmostEqual(model.item_fx(mode, 1.0, game=1.7, a=a, b=b), 1.7)
+
+    def test_hit_sites(self):
+        self.assertEqual([va for va, _, _ in ITEM_HIT_SITES], [0x431161, 0x431391, 0x4315B5, 0x4316E9, 0x43181A])
+        self.assertEqual(ITEM_HIT_STORE, "C7 86 3C 02 00 00")
+        self.assertEqual({k for _, k, _ in ITEM_HIT_SITES} >= set(ITEM_SPINNERS), True)
+
+    def test_custom(self):
+        std = item_std_values()
+        self.assertFalse(model.opp_custom(peritem=1, cells=std))
+        self.assertFalse(model.opp_custom(peritem=1, cells=std, special=50))   # the hidden row counts no more
+        changed = list(std)
+        changed[0] = 10
+        self.assertTrue(model.opp_custom(peritem=1, cells=changed))
+        self.assertFalse(model.opp_custom(peritem=0, cells=changed))
+        self.assertFalse(model.ach_hundred(4, 1, 50, 100, peritem=1, cells=changed))
+
+    def test_texts(self):
+        for lang in ("de", "en"):
+            t = dict(text_overrides(lang, lines_only=True))
+            self.assertIn(":", t[TXT_PERITEM_ROW])
+            self.assertIn(":", t[TXT_PERITEM_ROW + 1])
+            self.assertIn("%s", t[TXT_ITEMS_LIST_BUTTON])
+            self.assertLess(len(t[TXT_ITEMS_LINE_PRESET] % ("x" * 0x1F, "y" * 0x20)), 0x80)
+            for c in range(len(ITEM_COLS) + 1):
+                text = t[TXT_ITEMD_FMT0 + c] % 400
+                self.assertLess(len(text), 0x40)
+                self.assertIn(": ", text)
+            self.assertIn(": ", t[TXT_ITEMD_PLACE])
+            for i in range(ITEMS_N):
+                self.assertTrue(t[TXT_ITEM_NAME0 + i].startswith("<halign right>"))
+                self.assertLess(len(t[TXT_ITEM_NAME0 + i]), 0x40)
+            for e in range(ITML_N):
+                self.assertTrue(t[TXT_ITML_NAME0 + e])
+                self.assertIn(t[TXT_ITML_NAME0 + e] + ":", t[TXT_ITML_INFO0 + e])
+                self.assertLess(len(t[TXT_ITEMS_LIST_BUTTON] % t[TXT_ITML_NAME0 + e]), 0x40)
+            for k, v in t.items():
+                if TXT_PERITEM_ROW <= k <= TXT_ITEMS_LINE_PRESET:
+                    self.assertNotIn(";", v, (lang, k))
 
 
 class Special(unittest.TestCase):
@@ -156,6 +294,13 @@ class Build(unittest.TestCase):
         self.assertEqual(p.HUD_ICON_CALL + 5 + struct.unpack("<i", old[1:5])[0], p.SPRITE_DRAW)
         for va in SPEC_LEN_SITES.values():
             self.assertIn(va, self.by_va)
+
+    def test_hit_stores(self):
+        for va, kind, secs in ITEM_HIT_SITES:
+            old, new = self.by_va[va]
+            self.assertEqual(old, bytes.fromhex(ITEM_HIT_STORE) + struct.pack("<f", secs))
+            self.assertEqual(new[0], 0xE8)
+            self.assertEqual(new[5:], b"\x90" * 5)
 
 
 if __name__ == "__main__":

@@ -132,6 +132,42 @@ TEXTS = {
                              "<br>Größer: Wurfloch, X-Feld, Fakebox, Glibberkugel."
                              "<br>Länger: Schutzschild, Turbodose, Blaulicht."
                              "<br>Weiter: Lenkrakete. Für alle Karts. Dein Item leuchtet golden.",
+        "peritem_row": "Pro Item",
+        "peritem_info": "Aus: Spezial-Items gilt für jedes Item, die Items wie im Spiel."
+                        "<br>An: jedes Item hat eigene Werte: Anteil, Spezial und Stärke."
+                        "<br>Unter Items: Vorlagen und die Werte jedes Items.",
+        "itml_title": "Items pro Item",
+        "item_names": ("Lenkrakete", "Glibberkugel", "Blaulicht", "Schutzschild", "Wurfloch", "Fakebox", "X-Feld",
+                       "Turbodose"),
+        "itemd_cols": ("Anteil", "Spezial", "Größe", "Dauer", "Schub", "Treffer", "Reichweite", "Liegezeit"),
+        "itemd_heads": ("Anteil", "Spezial", "Größe", "Dauer", "Schub", "Treffer", "Reichweite", "Liegezeit"),
+        "itemd_place": "Platz",
+        "itemd_info": ("Wie oft bekommt ein Kart dieses Item? Die Anteile zählen zueinander,"
+                       "<br>ihre Summe muss nicht 100 sein. Mit eigenen Anteilen hängt das Item"
+                       "<br>nicht mehr vom Platz ab. Alle 0 (Platz): wie im Spiel.",
+                       "Wie oft ist dieses Item ein Spezial-Item, dreimal so stark?"
+                       "<br>Gilt in Prozent, für jedes Kart.",
+                       "Wie groß ist das Item: wie weit reicht sein Treffer, wie groß sieht es aus?"
+                       "<br>100 %: wie im Spiel.",
+                       "Wie lange wirkt das Item?<br>100 %: wie im Spiel.",
+                       "Wie stark schiebt das Item Dein Kart an?<br>100 %: wie im Spiel.",
+                       "Wie lange hält ein Treffer das Kart auf? Über 100 % hält es nach dem"
+                       "<br>Schleudern noch fest. 100 %: wie im Spiel.",
+                       "Wie weit fliegt oder sucht das Item?<br>100 %: wie im Spiel.",
+                       "Wie lange bleibt das Item liegen?<br>100 %: wie im Spiel."),
+        "itml_names": {"own": "Eigene", "ip_std": "Standard", "ip_equal": "Alle gleich", "ip_attack": "Nur Angriff",
+                       "ip_speed": "Nur Tempo", "ip_strong": "Starke Items", "ip_weak": "Schwache Items",
+                       "ip_chaos": "Chaos"},
+        "itml_info": {
+            "own": "Deine eigenen Werte. Bearbeiten zeigt und ändert sie.<br>Eine Änderung an einer Vorlage macht sie zu Eigene.",
+            "ip_std": "Die Items wie im Spiel: nach Platz gezogen,<br>jede Stärke 100 %.",
+            "ip_equal": "Jedes Item gleich oft,<br>egal auf welchem Platz.",
+            "ip_attack": "Nur Lenkrakete, Glibberkugel, Wurfloch,<br>Fakebox und X-Feld.",
+            "ip_speed": "Nur Blaulicht und Turbodose.",
+            "ip_strong": "Jede Stärke 200 %,<br>die Items nach Platz.",
+            "ip_weak": "Jede Stärke 50 %,<br>die Items nach Platz.",
+            "ip_chaos": "Jedes Item gleich oft, 30 % Spezial-Items,<br>große, weite, lange Items mit kurzen Treffern."},
+        "itml_heads": ("Eigene", "Anteile", "Stärke"),
         "startpos_row": "Startplatz", "startpos": ("nach Wertung", "ganz hinten"),
         "startpos_info": "Wo startest Du in einer Meisterschaft?<br>Nach Wertung: wie im Spiel."
                          "<br>Ganz hinten: in jedem Rennen vom letzten Platz.",
@@ -322,6 +358,42 @@ TEXTS = {
                              "<br>Bigger: black hole, X-field, fake box, slime ball."
                              "<br>Longer: shield, power can, siren."
                              "<br>Further: homing missile. For all karts. Yours glows gold.",
+        "peritem_row": "Per item",
+        "peritem_info": "Off: special items applies to every item, the items as in the game."
+                        "<br>On: each item has its own values: share, special and strength."
+                        "<br>Under Items: presets and the values of each item.",
+        "itml_title": "Items per item",
+        "item_names": ("Homing missile", "Slime ball", "Siren", "Shield", "Black hole", "Fake box", "X-field",
+                       "Power can"),
+        "itemd_cols": ("Share", "Special", "Size", "Duration", "Push", "Hit", "Reach", "Lying"),
+        "itemd_heads": ("Share", "Special", "Size", "Time", "Push", "Hit", "Reach", "Lying"),
+        "itemd_place": "rank",
+        "itemd_info": ("How often does a kart get this item? The shares count against each other,"
+                       "<br>their sum need not be 100. With own shares the item no longer"
+                       "<br>depends on the rank. All 0 (rank): as in the game.",
+                       "How often is this item a special one, three times as strong?"
+                       "<br>In percent, for every kart.",
+                       "How big is the item: how far does its hit reach, how big does it look?"
+                       "<br>100 %: as in the game.",
+                       "How long does the item last?<br>100 %: as in the game.",
+                       "How hard does the item push your kart?<br>100 %: as in the game.",
+                       "How long does a hit hold the kart? Above 100 % it holds the kart"
+                       "<br>after the spin too. 100 %: as in the game.",
+                       "How far does the item fly or search?<br>100 %: as in the game.",
+                       "How long does the item stay on the track?<br>100 %: as in the game."),
+        "itml_names": {"own": "Custom", "ip_std": "Standard", "ip_equal": "All equal", "ip_attack": "Attack only",
+                       "ip_speed": "Speed only", "ip_strong": "Strong items", "ip_weak": "Weak items",
+                       "ip_chaos": "Chaos"},
+        "itml_info": {
+            "own": "Your own values. Edit shows and changes them.<br>A change to a preset makes it Custom.",
+            "ip_std": "The items as in the game: drawn by rank,<br>every strength 100 %.",
+            "ip_equal": "Every item equally often,<br>on any rank.",
+            "ip_attack": "Only homing missile, slime ball, black hole,<br>fake box and X-field.",
+            "ip_speed": "Only siren and power can.",
+            "ip_strong": "Every strength 200 %,<br>the items by rank.",
+            "ip_weak": "Every strength 50 %,<br>the items by rank.",
+            "ip_chaos": "Every item equally often, 30 % special items,<br>big, far, long items with short hits."},
+        "itml_heads": ("Custom", "Shares", "Strength"),
         "startpos_row": "Starting position", "startpos": ("by rank", "at the back"),
         "startpos_info": "Where do you start in a championship?<br>By rank: as in the game."
                          "<br>At the back: from the last place in every race.",
@@ -566,6 +638,25 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ITEM_RESPAWN_ROW, t["item_respawn"] + ": %s"), (TXT_ITEM_SPECIAL_ROW, t["item_special"] + ": %d %%"),
         (TXT_ITEM_RESPAWN_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["item_respawn_info"])),
         (TXT_ITEM_SPECIAL_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["item_special_info"])),
+        # #43 point 3: "Pro Item", the list of entries, the grid
+        (TXT_PERITEM_ROW, "%s: %s" % (t["peritem_row"], t["off"])),
+        (TXT_PERITEM_ROW + 1, "%s: %s" % (t["peritem_row"], t["on"])),
+        (TXT_PERITEM_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["peritem_info"])),
+        (TXT_ITEMS_LIST_BUTTON, "%s: %%s" % t["items"]),
+        (TXT_ITEMD_TITLE, title % ("%s: %%s" % t["items"])),
+        (TXT_ITML_TITLE, title % t["itml_title"]),
+        (TXT_ITEMD_PLACE, "%s: <scale 0.6>%s</scale>" % (t["itemd_cols"][0], t["itemd_place"])),
+        (TXT_ITEMS_LINE_PRESET, "<scale 0.6>%s %%s, %s %%s</scale>" % (t["item_respawn"] + ":", t["items"] + ":")),
+    ] + [(TXT_ITEMD_FMT0 + c, "%s: <scale 0.6>%s</scale>" % (name, "%d" if c == ITEM_COL_SHARE else "%d %%"))
+         for c, name in enumerate(t["itemd_cols"])] + [
+        (TXT_ITEMD_HEAD0 + c, "<scale 0.5>" + TXT_GROUP % head + "</scale>") for c, head in enumerate(t["itemd_heads"])] + [
+        (TXT_ITEMD_INFO0 + c, "<scale 0.6>%s</scale>" % (DESC_GREY % info)) for c, info in enumerate(t["itemd_info"])] + [
+        (TXT_ITEM_NAME0 + i, "<halign right><scale 0.7>%s</scale>" % name) for i, name in enumerate(t["item_names"])] + [
+        (TXT_ITML_NAME0 + e, t["itml_names"]["own" if e == ITEMS_OWN else ITEM_PRESETS[e - 1][0]]) for e in range(ITML_N)] + [
+        (TXT_ITML_INFO0 + e, "<scale 0.7>%s %s</scale>" % (
+            TXT_GROUP % (t["itml_names"]["own" if e == ITEMS_OWN else ITEM_PRESETS[e - 1][0]] + ":"),
+            t["itml_info"]["own" if e == ITEMS_OWN else ITEM_PRESETS[e - 1][0]])) for e in range(ITML_N)] + [
+        (TXT_ITML_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>") for k, h in enumerate(t["itml_heads"])] + [
         (TXT_KARTS_ROW, t["karts_row"] + ": %s"),          # the karts as a string (kart_text)
         (TXT_KARTS_NUM, "%d"), (TXT_KARTS_RANDOM, t["random"]),
         (TXT_KARTS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["karts_info"])),

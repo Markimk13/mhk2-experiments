@@ -105,6 +105,17 @@ versions stay.
   such as *Neue Box: 3 s, Spezial: 0 %*. The item settings count in championships, and values
   other than the game's give the championship its own highscore lists.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
+- **Items:** each item can have its own settings. Switch on the new row *Pro Item* on the page
+  *Items*; in place of *Spezial-Items* a button *Items* opens a list of presets (*Standard*,
+  *Alle gleich*, *Nur Angriff*, *Nur Tempo*, *Starke Items*, *Schwache Items*, *Chaos*) and your
+  own values (*Eigene*). *Bearbeiten* shows a grid with one row per item: *Anteil* sets how often
+  a kart gets the item (the shares count against each other; with all 0, the default, the game
+  draws by place), *Spezial* the chance of a special item, and the strengths *Größe*, *Dauer*,
+  *Schub*, *Treffer* and *Reichweite* each a factor on the game's value, 0 % to 400 %. An item
+  has only the strengths that fit it. *Treffer* above 100 % holds a spun kart after the spin. The
+  line under the button shows the chosen entry, such as *Neue Box: 3 s, Items: Chaos*. With *Pro
+  Item* on, any value other than the game's gives the championship its own highscore lists.
+  ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
 
 ### Changed
 
@@ -206,8 +217,11 @@ versions stay.
   The patched exe has a second new section, `.mod200d` (4 KB, writable), for the data of every
   kart. The patcher's option `--crash-log` builds an exe that writes crashes into `log.txt`.
 - `settings.dat`: the page *Items* is in highscore entry 57, behind the marker `ITEM`: *Neue
-  Box* in tenths of a second, then *Spezial-Items* in %. The rest of the entry is kept free for
-  more item settings.
+  Box* in tenths of a second, then *Spezial-Items* in %. Behind them *Pro Item* (0x2A54) and the
+  33 values of the grid as dwords, column by column (0x2A58; room for three more), the chosen
+  entry of the list (0x2AF0) and the marker `ITM3` (0x2AF4). The own values kept during a preset
+  are in the free highscore entry 56 (0x2994). A save without `ITM3` gets *Pro Item* off and
+  *Standard*.
 
 ## 1.13
 

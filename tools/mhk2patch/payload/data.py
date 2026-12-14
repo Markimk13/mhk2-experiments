@@ -255,10 +255,12 @@ def emit_menu_data(a, version, hsv_all):
            "top speed: mass and rpm per unit/s in top gear of the seven characters")
     a.label("tune_rows")
     rows = (TUNE_ROWS + (NEW_ROW, KARTS_ROW, STARTPOS_ROW, PERCHAR_ROW) + (TUNE_ROWS[ROW_OPP - 1],) * CHARS
-            + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS + (SIZE_ROW,) * (CHARS + 1) + (RESPAWN_ROW, SPECIAL_ROW))
+            + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS + (SIZE_ROW,) * (CHARS + 1) + (RESPAWN_ROW, SPECIAL_ROW)
+            + (PERITEM_ROW,) + tuple(SHARE_ROW if c == ITEM_COL_SHARE else SPECIAL_ROW if c == ITEM_COL_SPECIAL
+                                     else FACTOR_ROW for c, _ in ITEM_CELLS))
     assert len(rows) == ROW_ITEM_LAST
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),
-           "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Figuren, 43..44 of Items)")
+           "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Figuren, 43..78 of Items)")
     a.label("chars_presets")
     a.data(b"".join(struct.pack("<%dh" % CHARS_PRESET_ROWS, *char_preset_values(k)) for k in range(1, FIGL_N)),
            "Figuren: the 29 values of each built-in preset (chars_choose), rows 14..42: "
@@ -270,11 +272,35 @@ def emit_menu_data(a, version, hsv_all):
     a.data(struct.pack("<%df" % len(FIGL_X), *FIGL_X), "Figuren list: the columns' x")
     a.label("figl_nav")
     a.data(figl_nav(), "Figuren list: the item up, down, left, right of each item (FEh: the entry selected last)")
+    # "Items" (#43 point 3)
+    a.label("item_presets")
+    a.data(b"".join(struct.pack("<%dh" % ITEM_PRESET_ROWS, *item_preset_values(k)) for k in range(1, ITML_N)),
+           "Items: the values of the grid's cells of each built-in preset (items_choose), rows %d..%d: %s"
+           % (ROW_ITEM_CELL0, ROW_ITEM_LAST, ", ".join(p[0] for p in ITEM_PRESETS)))
+    a.label("itml_tab")
+    a.data(b"".join(struct.pack("<BBH", e, c, y) for e, c, y in ITML_ENTRIES),
+           "Items list: per item its entry (0 Eigene, k preset k), column and y")
+    a.label("itml_x")
+    a.data(struct.pack("<%df" % len(ITML_X), *ITML_X), "Items list: the columns' x")
+    a.label("itml_nav")
+    a.data(itml_nav(), "Items list: the item up, down, left, right of each item (FEh: the entry selected last)")
+    a.label("itemd_cells")
+    a.data(b"".join(struct.pack("<BB", c, item) for c, item in ITEM_CELLS), "Items grid: per cell its column and item")
+    a.label("itemd_x")
+    a.data(struct.pack("<%df" % len(ITEMD_X_COLS), *ITEMD_X_COLS), "Items grid: the columns' x")
+    a.label("item_fx")
+    fx = b""
+    for mode, target, cell, fa, fb in ITEM_FX:
+        if mode in (FX_KM, FX_KM_SPIN):
+            target = tdisp(a, a.later(target[0]) + 4 * target[1])
+        fx += struct.pack("<IHBBff", target, row_offset(item_cell_row(*cell)), mode, 0, fa, fb)
+    a.data(fx, "Items: per strength its target (GameSettings offset or km_*), its cell, mode, a, b (items_on, ITEM_FX)")
     a.label("tempo_steps")
     a.data(struct.pack("<%dh" % len(TEMPO_STEPS), *TEMPO_STEPS), "the steps of Tempo (tempo_add): " + ", ".join(map(str, TEMPO_STEPS)))
     a.label("opp_item_rows")
-    assert ROW_OPP + len(OPP_ITEM_ROWS) == ROW_CHAR_TEMPO
-    a.data(bytes(OPP_ITEM_ROWS + CHARS_ITEM_ROWS), "the rows of the items of Gegner and Figuren (opp_item_map)")
+    assert ROW_OPP + len(OPP_ITEM_ROWS) == ROW_CHAR_TEMPO and ROW_CHAR_TEMPO + len(CHARS_ITEM_ROWS) == ROW_ITEM_RESPAWN
+    a.data(bytes(OPP_ITEM_ROWS + CHARS_ITEM_ROWS + ITEMS_ITEM_ROWS),
+           "the rows of the items of Gegner, Figuren and Items (opp_item_map)")
     a.label("hs_bases")
     a.data(bytes(HS_BASES), "highscore lists of the presets from Rakete on: the first entry (class * 64 + track)")
     a.label("hsv_since")
@@ -314,7 +340,8 @@ def emit_menu_data(a, version, hsv_all):
     a.data(b"".join(struct.pack("<%db" % len(LIMIT_CHANNELS), *pts) for steps in tab for pts in steps),
            "Am Limit: points of %s per grid step of every row" % ", ".join(LIMIT_CHANNELS))
     for label, value in (("spec_k", SPECIAL_K), ("glow_k", GLOW_GROW), ("glow_w", 2 * math.pi * GLOW_HZ),
-                         ("glow_pulse", GLOW_PULSE), ("glow_alpha", GLOW_ALPHA)):
+                         ("glow_pulse", GLOW_PULSE), ("glow_alpha", GLOW_ALPHA),
+                         ("item_pct", 0.01), ("item_spin", ITEM_SPIN), ("item_one", 1.0)):
         a.label(label)
         a.data(struct.pack("<f", value), "Items (#43): %s %g" % (label, value))
     a.label("glow_uv")

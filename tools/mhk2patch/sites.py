@@ -225,6 +225,10 @@ def site_patches(labels):
     for va, label, what in SPEC_GS_CALLS:
         retarget(va, GS_GET, label, what + " x %g when special (Items)" % SPECIAL_K)
     retarget(HUD_ICON_CALL, SPRITE_DRAW, "glow_icon", "HUD item icon: a gold glow behind a special item (Items)")
+    jump(GS_READ_END, GS_READ_END_ORIG, "items_gs_read", "karts.txt [PowerUpInfo] read: the strengths per item again (Items)")
+    for va, kind, t in ITEM_HIT_SITES:                  # #43 point 3: "Treffer"
+        call(va, ITEM_HIT_STORE + " " + _le(struct.unpack("<I", struct.pack("<f", t))[0]), "hit_t%d" % kind,
+             "hit by item %d: the hit time of this race (Items, Treffer)" % kind)
     jump(TROPHY_END_HOOK, "C7 86 48 01 00 00 9C FF FF FF", "trophy_end", "trophy page: the achievements a championship gave")
     jump(CH_FINISH_HOOK, "83 BE 64 02 00 00 03 0F 8C 71 02 00 00", "ch_finish",
          "challenge: finished after the challenge's stretch instead of 3 laps")
