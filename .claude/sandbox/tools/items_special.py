@@ -27,6 +27,14 @@ them at the start. Steps:
   ahead     a stock and a special Fakebox and X-Feld dropped by player 1, then moved 6, 10 and 16
             units ahead of the kart (element and model +10h), AHEAD_SIDE units to the side (env,
             default 0): pictures, the model's scale (+2Ch).
+  edge      the hit distance of Fakebox, X-Feld, Wurfloch, Glibberkugel on kart 1, stock and special, by
+            halving (EDGE_TRIES, default 6; EDGE_KINDS: a comma list of names), with the model scale.
+  owner     player 1 drops or throws each item with a size, stock and special, standing and at
+            speed (OWNER_RUN s of full throttle first, env, default 3): hit by its own item?
+  mark      the marker of special items (env MARK: bubble (default), none):
+            Fakebox, X-Feld put ahead, Glibberkugel, Lenkrakete fired, Turbodose at full throttle,
+            kart 1's Schutzschild: pictures.
+  hudprobe  the HUD's item fields of player 0 every few ms after a box take ([0x5E8528]).
   glow2p    the same in a championship of two (mode 3): both players take a box.
   many      50 karts, 100 % special, 1 s respawn, player 1 driven by the game's computer driver,
             90 s of race time: the game must stay alive (laps, items fired by kind).
@@ -323,6 +331,111 @@ def step_reach(g):
     next_race(g)
 
 
+def step_edge(g):
+    """The hit distance of each item on kart 1 (the item put beside its centre, EDGE_TRIES halvings
+    between 0 and 4 x SPEC_LEN, a new race per try), stock and special, with the item's model
+    scale (+2Ch of its model; the Wurfloch's GS+60h size is in its own field +4Ch)."""
+    tries = int(os.environ.get("EDGE_TRIES", "6"))
+    kinds = ((P.PU_FAKE, "Fakebox", 0.80, 0), (P.PU_XFIELD, "X-Feld", 0.02, 0), (P.PU_HOLE, "Wurfloch", 0.70, 1),
+             (P.PU_BALL, "Glibberkugel", 0.60, 1))
+    only = os.environ.get("EDGE_KINDS")
+    for kind, name, y, rear in kinds:
+        if only and name not in only.split(","):
+            continue
+        for special in (0, 1):
+            lo, hi = 0.0, 4.0 * P.SPEC_LEN[kind][2] * (3 if special else 1)
+            scale = None
+            for _ in range(tries):
+                mid = (lo + hi) / 2
+                cs = race(g, special=100)
+                calm(g, cs[0])
+                item = drop(g, cs[0], kind, special, rear)
+                if item is None:
+                    say("edge %s: no item" % name)
+                    next_race(g)
+                    continue
+                if kind in P.ITEM_MODEL:
+                    scale = f32(g, g.u32(item + P.ITEM_MODEL[kind]) + P.MODEL_SCALE)
+                elif kind == P.PU_HOLE:
+                    scale = f32(g, item + 0x4C)
+                time.sleep(0.4)
+                if try_hit(g, cs[1], item, y, mid):
+                    lo = mid
+                else:
+                    hi = mid
+                next_race(g)
+            say("edge %s %s: hit up to %.2f, not from %.2f units beside the kart's centre (model scale %s)" % (
+                name, "special" if special else "stock", lo, hi, scale and round(scale, 2)))
+
+
+def step_pivot(g):
+    """Where each item's model is drawn against the element: the element's position, its model's
+    position +10h, offset +74h and +80h (fn 0x475F30 adds the rotated offset to the position)."""
+    for kind, name, rear in ((P.PU_FAKE, "Fakebox", 0), (P.PU_XFIELD, "X-Feld", 0), (P.PU_BALL, "Glibberkugel", 1)):
+        for special in (0, 1):
+            cs = race(g, special=100)
+            calm(g, cs[0])
+            item = drop(g, cs[0], kind, special, rear)
+            time.sleep(0.5)
+            mdl = g.u32(item + P.ITEM_MODEL[kind])
+            say("pivot %s %s: element %s, model pos %s, +74h %s, +80h %s, scale %s" % (
+                name, "special" if special else "stock", fmt(vec(g, item + 0x10)), fmt(vec(g, mdl + 0x10)),
+                fmt(vec(g, mdl + 0x74)), fmt(vec(g, mdl + 0x80)), fmt(vec(g, mdl + 0x2C))))
+            next_race(g)
+
+
+def step_holescale(g):
+    """The Wurfloch's two models (+60h, +64h): their scale +2Ch, stock and special, 2 s after a drop."""
+    for special in (0, 1):
+        cs = race(g, special=100)
+        calm(g, cs[0])
+        item = drop(g, cs[0], P.PU_HOLE, special, 1)
+        time.sleep(2.0)
+        say("holescale %s: +4Ch %.2f, model +60h scale %s, model +64h scale %s, element %s" % (
+            "special" if special else "stock", f32(g, item + 0x4C), fmt(vec(g, g.u32(item + 0x60) + 0x2C)),
+            fmt(vec(g, g.u32(item + 0x64) + 0x2C)), fmt(vec(g, item + 0x10))) + ", +64h model +54h %.2f, +60h model +54h %.2f" % (f32(g, g.u32(item + 0x64) + 0x54), f32(g, g.u32(item + 0x60) + 0x54)))
+        next_race(g)
+
+
+def step_blink(g):
+    """The gold tile behind the HUD's icon with km_spec of player 1 set: with no item held (car+270h
+    -1, as after the finish, the blink of 1.14-pre) and with a Fakebox held: a picture of each."""
+    cs = race(g, special=100)
+    calm(g, cs[0])
+    k = kno(g, cs[0])
+    for held, tag in ((-1, "none"), (P.PU_FAKE, "fakebox"), (-1, "none_again")):
+        for _ in range(20):
+            g.write(km("km_spec") + k, b"\1")
+            g.write(cs[0] + 0x270, struct.pack("<i", held))
+            time.sleep(0.02)
+        g.shot(os.path.join(outdir, "blink_%s.png" % tag))
+        say("blink: held %d, km_spec 1: picture blink_%s.png" % (held, tag))
+    next_race(g)
+
+
+def step_grace(g):
+    """The owner's grace: player 1 drops a special Fakebox, X-Feld and Wurfloch (and a stock one);
+    the tool puts it on player 1 (0.5 units beside) at 0.5 s and, in a second race, at 2.0 s after
+    the drop: hit or not (P.OWNER_GRACE)."""
+    for kind, name, y, rear in ((P.PU_FAKE, "Fakebox", 0.80, 0), (P.PU_XFIELD, "X-Feld", 0.02, 0), (P.PU_HOLE, "Wurfloch", 0.70, 1)):
+        for special in (1, 0):
+            for at in (0.5, 2.0):
+                cs = race(g, special=100)
+                calm(g, cs[0])
+                t0 = time.time()
+                item = drop(g, cs[0], kind, special, rear)
+                while time.time() - t0 < at:
+                    time.sleep(0.01)
+                hit = try_hit(g, cs[0], item, y, 0.5)
+                say("grace %s %s on its owner %.1f s after the drop: %s" % (
+                    name, "special" if special else "stock", at, "hit" if hit else "no hit"))
+                next_race(g)
+
+
+def fmt(v):
+    return "(%s)" % ", ".join("%.2f" % x for x in v)
+
+
 def step_look(g):
     """Each item with a "Größe" dropped or thrown forward by player 1 standing on the grid, stock
     and special in two races, left where the game puts it: a picture 2.5 s later (the Wurfloch's
@@ -373,6 +486,153 @@ def step_ahead(g):
                 say("ahead %s %s at %.0f units: model scale %s, the item at y %.2f, the kart at y %.2f, kart hit %s" % (
                     name, tag, dist, tuple(round(x, 2) for x in scale), ip[1], kp[1], hit_state(g, cs[0])))
                 next_race(g)
+
+
+def step_owner(g):
+    """Does player 1 get hit by its own item? Fakebox, X-Feld, Wurfloch dropped (rear) and thrown,
+    Glibberkugel rear and front, stock and special, standing and at speed (full throttle for
+    OWNER_RUN s before the fire and on after it): player 1's hit state for 3 s after the fire, the
+    closest distance between it and the item, and a picture 0.3 s after the fire."""
+    run = float(os.environ.get("OWNER_RUN", "3"))
+    kinds = ((P.PU_FAKE, "Fakebox", 0), (P.PU_XFIELD, "X-Feld", 0), (P.PU_HOLE, "Wurfloch-drop", 1),
+             (P.PU_HOLE, "Wurfloch-throw", 0), (P.PU_BALL, "Glibberkugel-rear", 1), (P.PU_BALL, "Glibberkugel-front", 0))
+    only = os.environ.get("OWNER_KINDS")
+    for kind, name, rear in kinds:
+        if only and name not in only.split(","):
+            continue
+        for special in (0, 1):
+            for speed in (0, 1):
+                cs = race(g, special=100)
+                calm(g, cs[0])
+                if speed:
+                    g.write(INJECT, struct.pack("<3f", 0, 0, 1))
+                    time.sleep(run)
+                v0 = math.hypot(*vec(g, cs[0] + P.CAR_VELOCITY)[::2])
+                item = drop(g, cs[0], kind, special, rear)
+                hit, closest, t0, shot = False, 1e9, time.time(), False
+                while time.time() - t0 < 3.0:
+                    if item and g.read(item + 0x44, 1)[0]:
+                        kp, ip = vec(g, cs[0] + 0x10), vec(g, item + 0x10)
+                        closest = min(closest, math.dist(kp, ip))
+                    hit = hit or hit_state(g, cs[0])
+                    if not shot and time.time() - t0 > 0.3:
+                        g.shot(os.path.join(outdir, "owner_%s_%s_%s.png" % (name, "special" if special else "stock", "speed" if speed else "stand")))
+                        shot = True
+                    time.sleep(0.01)
+                g.write(INJECT, struct.pack("<3f", 0, 0, 0))
+                say("owner %s %s %s (%.0f u/s): %s, closest %.2f" % (
+                    name, "special" if special else "stock", "at speed" if speed else "standing", v0,
+                    "HIT" if hit else "not hit", closest))
+                next_race(g)
+
+
+def place_ahead(g, car, item, kind, dist, side=0.0):
+    kp, ip = vec(g, car + 0x10), vec(g, item + 0x10)
+    fx, fz = kp[0] - ip[0], kp[2] - ip[2]
+    n = math.hypot(fx, fz) or 1.0
+    fx, fz = fx / n, fz / n
+    pos = struct.pack("<3f", kp[0] + fx * dist - fz * side, ip[1], kp[2] + fz * dist + fx * side)
+    mdl = g.u32(item + P.ITEM_MODEL[kind]) if kind in P.ITEM_MODEL else 0
+    for _ in range(10):
+        g.write(item + 0x10, pos)
+        if mdl:
+            g.write(mdl + 0x10, pos)
+        time.sleep(0.02)
+
+
+def step_mark(g):
+    """The marker of special items (MARK env: "bubble" (default) and / or "none", km_mark 0):
+    a special Fakebox, X-Feld and Wurfloch put 10 units ahead (5 to the side), a special
+    Glibberkugel and Lenkrakete fired forward, a special Turbodose at full throttle (no bubble
+    expected), kart 1 with a special Schutzschild; then at race speed: player 1 drives at full
+    throttle at a special Fakebox, X-Feld, Wurfloch put 45 units ahead, 3 to the side (pictures
+    every 0.25 s)."""
+    names = os.environ.get("MARK", "bubble").split(",")
+    for name in names:
+        proto = P.MARK_PROTO if name == "bubble" else 0
+        def setup():
+            cs = race(g, special=100)
+            g.write(km("km_mark"), struct.pack("<I", proto))
+            calm(g, cs[0])
+            return cs
+        for kind, kname, rear in ((P.PU_FAKE, "Fakebox", 0), (P.PU_XFIELD, "X-Feld", 0), (P.PU_HOLE, "Wurfloch", 1)):
+            cs = setup()
+            item = drop(g, cs[0], kind, 1, rear)
+            if item:
+                place_ahead(g, cs[0], item, kind, 10.0, -5.0)
+            for k in range(2):
+                time.sleep(0.35)
+                g.shot(os.path.join(outdir, "mark_%s_%s_%d.png" % (name, kname, k)))
+            say("mark %s %s: pictures" % (name, kname))
+            next_race(g)
+        for kind, kname, waits in ((P.PU_BALL, "Glibberkugel", (0.15, 0.35, 0.6)), (P.PU_MISSILE, "Lenkrakete", (0.3, 0.7, 1.2))):
+            cs = setup()
+            fire(g, cs[0], kind, 1)
+            t0 = time.time()
+            for k, w in enumerate(waits):
+                while time.time() - t0 < w:
+                    time.sleep(0.005)
+                g.shot(os.path.join(outdir, "mark_%s_%s_%d.png" % (name, kname, k)))
+            say("mark %s %s: pictures" % (name, kname))
+            next_race(g)
+        cs = setup()
+        g.write(INJECT, struct.pack("<3f", 0, 0, 1))
+        time.sleep(2.0)
+        fire(g, cs[0], 7, 1)
+        time.sleep(0.4)
+        g.shot(os.path.join(outdir, "mark_%s_Turbodose.png" % name))
+        g.write(INJECT, struct.pack("<3f", 0, 0, 0))
+        say("mark %s Turbodose: picture, speed %.0f u/s" % (name, math.hypot(*vec(g, cs[0] + P.CAR_VELOCITY)[::2])))
+        next_race(g)
+        cs = setup()
+        fire(g, cs[1], P.PU_SHIELD, 1)
+        for k in range(2):
+            time.sleep(0.5)
+            g.shot(os.path.join(outdir, "mark_%s_Schutzschild_%d.png" % (name, k)))
+        say("mark %s Schutzschild: pictures" % name)
+        next_race(g)
+        for kind, kname, rear in ((P.PU_FAKE, "Fakebox", 0), (P.PU_XFIELD, "X-Feld", 0), (P.PU_HOLE, "Wurfloch", 1)):
+            cs = setup()
+            item = drop(g, cs[0], kind, 1, rear)
+            if item:
+                place_ahead(g, cs[0], item, kind, 45.0, 3.0)
+            g.write(INJECT, struct.pack("<3f", 0, 0, 1))
+            for k in range(6):
+                time.sleep(0.25)
+                g.shot(os.path.join(outdir, "mark_%s_speed_%s_%d.png" % (name, kname, k)))
+            g.write(INJECT, struct.pack("<3f", 0, 0, 0))
+            say("mark %s at speed %s: pictures, %.0f u/s" % (name, kname, math.hypot(*vec(g, cs[0] + P.CAR_VELOCITY)[::2])))
+            next_race(g)
+
+
+def step_hudprobe(g):
+    """The HUD's roulette: player 1 takes a box (Spezial-Items 100 %), then for 4 s every few ms
+    the Hud's fields of player 0 ([0x5E8528]: +8, +10h, +18h floats, +20h, +28h, +30h, +38h the
+    shown item, +40h, +84h dwords, +48h byte), car+270h and km_spec; a line at each change."""
+    cs = race(g, special=100)
+    calm(g, cs[0])
+    for take in range(2):
+        box, home = a_box(g)
+        took = take_box(g, cs[0], box, home)
+        say("hudprobe take %d at race clock %s" % (take, took))
+        last, t0 = None, time.time()
+        while time.time() - t0 < 4.0:
+            hud = g.u32(0x5E8528)
+            if hud:
+                fl = [round(f32(g, hud + o), 3) for o in (0x8, 0x10, 0x18)]
+                dw = [i32(g, hud + o) for o in (0x20, 0x28, 0x30, 0x38, 0x40, 0x84)]
+                by = g.read(hud + 0x48, 1)[0]
+                cur = (fl, dw, by, i32(g, cs[0] + 0x270), g.read(km("km_spec") + kno(g, cs[0]), 1)[0])
+                if cur != last:
+                    say("  %.3f s: floats +8/+10/+18 %s, +20/+28/+30/+38/+40/+84 %s, +48 %d, car+270h %d, km_spec %d" % (
+                        time.time() - t0, cur[0], cur[1], cur[2], cur[3], cur[4]))
+                    last = cur
+            time.sleep(0.003)
+        S.fire(g, cs[0], i32(g, cs[0] + 0x270)) if i32(g, cs[0] + 0x270) >= 0 else None
+        time.sleep(1.0)
+        say("  after the fire: car+270h %d, km_spec %d, shown %d" % (
+            i32(g, cs[0] + 0x270), g.read(km("km_spec") + kno(g, cs[0]), 1)[0], i32(g, g.u32(0x5E8528) + 0x38)))
+    next_race(g)
 
 
 def hud_shots(g, tag, n=5):
