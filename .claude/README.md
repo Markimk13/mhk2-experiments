@@ -261,7 +261,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `datpack.py` (writes a .dat archive; as `data\mhk2-02.dat` in a sandbox game it replaces entries of the game's archives)
 - `startpos_test.py` (time trial from a moved start: position, path progress, wraps and laps per frame; see [mhk2-challenges](notes/mhk2-challenges.md))
 - `challenge_test.py` (a challenge in a test build: writes the patch's challenge block, drives, records progress and "done", pictures of the HUD and the minimap; `--weiter` presses "Weiter" on the result overlay and prints the next page)
-- `nav_test.py` (left / right on buttons of the challenge page, the settings and the tuning page's buttons, and the wrapping list of achievements; 1.12)
+- `nav_test.py` (left / right on buttons of the challenge page (since 1.14 its tab row), the settings and the tuning page's buttons, and the wrapping list of achievements; 1.12)
 - `load_input_probe.py` (when the frame loop, the menu and the keyboard object start, from the game's start; 1.13)
 - `startclose_time.py` (time from the process start to the main menu and from WM_CLOSE to the end, several builds in turns; found the 3 s of sound buffer copies in 1.14)
 - `load_input_test.py` (a key or mouse button held from the loading must not open *Rennmodus*, a later press must; 1.13)
@@ -281,7 +281,8 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `crash_reset_test.py` (a set-back by the game's "reset car" counts as a crash, 1.12)
 - `debug_hud_test.py` (the debug display of `--debug-hud`: pictures with the switch off and on, and the race clock of a counted crash, 1.13)
 - `race_start_probe.py` (phase, animation and the crash count of player 1 from the load of a race on; a race started by the harness, like a restart, begins with the animation 20, which counted a crash before the 1.13 fix)
-- `challenge_saved.py` (saved challenges, 1.12: saving, the list page and its scrolling, loading, deleting, seed entry: digits only through the call slot, the long form with the draw version, no seed; the draw version in each entry)
+- `challenge_saved.py` (saved challenges, 1.12: saving, the list page and its scrolling, loading, deleting, seed entry: digits only through the call slot, the long form with the draw version, no seed; the draw version in each entry; since 1.14 with the tab row: 4 rows, *Zurück* to page 4)
+- `challenge_tabs.py` (the tab row of the challenge pages, 1.14: *Täglich* preselected, left / right round the row, *Zufall* draws on every choice, up / down between the tab row and the buttons on both pages, hover and click with the simulated mouse (`prep_class5.py --mouse`), a race from each tab; `<build dir> <out dir>`, German or English build)
 - `draw_snapshot.py` (`write` / `check`: draws and medals of 4920 seeds against a snapshot in `work\chdraw\`; a draw must never change, see the draw versions in [mhk2-challenges](notes/mhk2-challenges.md))
 - `result_pages_look.py <out dir> [karts] [page hex]` (the result pages of a championship with more karts in about 15 s, no race:
 - `result_class_look.py <build dir> <out dir> [name:class:preset:custom[:page[:mode]] ...]` (the class line of the championship result pages, 1.14: "Tuning: <preset>", ", eigene Gegner"; opened straight from the main menu with made-up standings; one picture per case; `MHK2_GAME=game_en` for an English build)

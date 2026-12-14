@@ -137,7 +137,7 @@ def run(g, out, ach_sel, only_ach=False, only_ch=False, only_race=False):
     time.sleep(0.5)
     F.press(g, P.MODE_ITEM_CH)
     F.press(g, P.CH_ITEM_LIST, wait=1.0)
-    for _ in range(3):              # down to the fourth row (silver), so the gold row above shows its colour
+    for _ in range(4):              # from the tab down to the fourth row (silver), so the gold row above shows its colour
         g.write(C.NAV_INJ + 4, struct.pack("<f", 1.0))
         time.sleep(0.8)
     print("saved:", [s for _, _, s in C.items(g)])

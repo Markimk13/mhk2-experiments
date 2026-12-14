@@ -12,8 +12,9 @@ for the run, and restores the fixtures (settings.dat, phantoms) before and after
 
 Steps (pictures in <out dir>):
 1. Page 4 ("Rennmodus"): item 3 must be the button "Herausforderung".
-2. "Herausforderung" -> page 22h. "Täglich" (--random: "Zufall") -> the draw: compares GameParameters
-   and the challenge block with the patcher's challenge_draw() for the seed.
+2. "Herausforderung" -> page 22h on the tab Täglich, today's challenge drawn (since 1.14). "Täglich"
+   (--random: "Zufall") -> the draw: compares GameParameters and the challenge block with the
+   patcher's challenge_draw() for the seed.
 3. "Weiter" -> the race. The stretch is shortened to 0.006 of the path (8 to 20 m), so full throttle finishes before a bend.
    Checks: settings.dat written at the race start holds the player's own settings.
 4. After the finish: the result overlay's "Weiter" leads to the result list (no name entry); daily:
@@ -280,6 +281,10 @@ def run(g, out, daily):
     check("'Herausforderung' opens page 22h", g.menu_state() == P.PAGE_CH, "page %02X" % g.menu_state())
     show(g, "challenge page")
     g.shot(os.path.join(out, "2_page.png"))
+    now_day = int((time.time() + 11644473600) // 86400)
+    check("the page opens on the tab Täglich with today's challenge drawn (1.14)",
+          (i32(g, g.menu + 0x148), i32(g, P.CH_ACTIVE), i32(g, P.CH_DAY)) == (P.CH_ITEM_DAILY, 1, now_day),
+          "sel %d active %d day %d" % (i32(g, g.menu + 0x148), i32(g, P.CH_ACTIVE), i32(g, P.CH_DAY)))
     press(g, P.CH_ITEM_DAILY if daily else P.CH_ITEM_RANDOM)
     show(g, "after the draw")
     g.shot(os.path.join(out, "3_draw.png"))
@@ -291,7 +296,8 @@ def run(g, out, daily):
         check("the day is today (UTC)", day == now_day, "%d / %d" % (day, now_day))
     drawn = settings_of(g)
     check("a draw arms the challenge", active == 1)
-    check("selection is 'Weiter' after the draw", i32(g, g.menu + 0x148) == P.CH_ITEM_NEXT)
+    check("the selection stays on the tab after the draw (1.14)",
+          i32(g, g.menu + 0x148) == (P.CH_ITEM_DAILY if daily else P.CH_ITEM_RANDOM))
     check("class 5, time trial, 60 FPS physics", drawn["class"] == 5 and drawn["mode"] == 0
           and drawn["phys"] >> 8 == P.PHYS_MAGIC, str(drawn))
     if daily:

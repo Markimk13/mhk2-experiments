@@ -7,15 +7,16 @@ of it (prep_class5.py) in a free game folder, puts the build's text-20.csv there
 and restores the fixtures before and after.
 
 Steps (pictures in <out dir>):
-1. The challenge page: six items (three on top side by side, "Speichern" and "Weiter" side by
-   side), "Speichern" only after a draw.
+1. The challenge page: six items (the tab row Täglich, Zufall, Gespeicherte, then "Speichern" and
+   "Weiter" side by side, "Zurück"); it opens on Täglich with today's challenge drawn (1.14).
 2. Eight random draws and one daily draw, each saved with "Speichern": the list file grows by one
    entry each, the item becomes "Gespeichert".
-3. "Gespeicherte": the list page, newest first, six rows, "1 von 9", the newest entry drawn.
+3. "Gespeicherte": the list page, newest first, four rows (six before the tab row of 1.14),
+   "1 von 9", the newest entry drawn, the tab row behind "Zurück".
 4. "menu down" to the last row and once more scrolls the list; "menu up" on the first row
    scrolls back. Each selected row draws its challenge (seed, day). Since 1.12 the page acts as
-   if all entries were visible: the entries, Spielen, Löschen, Seed eingeben, Zurück, round
-   (right / left as down / up).
+   if all entries were visible: the tab, the entries, Spielen, Löschen, Seed eingeben, Zurück,
+   round (right / left as down / up on the buttons and entries).
 5. A saved entry with a best time shows it on the page, and its row is in its medal's colour
    (the others plain; drawing the rows leaves the selected challenge drawn). "Löschen" asks
    first (page 26h, issue #22): "Abbrechen" keeps the entry, "Ja, löschen" removes it and the
@@ -26,7 +27,8 @@ Steps (pictures in <out dir>):
    of version 1 draws the same; after a number above 2^32 - 1 or an unknown version the prompt
    says so (text 726) and the typed text stays.
    Every saved entry carries the draw version in bits 8..15 of its "char" field.
-7. "Zurück" leads to the challenge page with "Gespeicherte" selected.
+7. "Zurück" leads to page 4 with "Herausforderung" selected, the challenge off (as from the other
+   tabs, 1.14).
 """
 import os
 import re
@@ -50,7 +52,7 @@ NAV_INJ = C.NAV_INJ
 
 def items(g):
     """(type, y, text) of every item, without the colour tags."""
-    return [(t, y, re.sub(r"<[^>]*>", "", s)) for t, y, s in C.items(g)]
+    return [(t, y, re.sub(r"<[^>]*>", "", s).strip()) for t, y, s in C.items(g)]
 
 
 def entries():
@@ -103,18 +105,20 @@ def run(g, out, build):
     press(g, P.MODE_ITEM_CH)
     check("the challenge page", g.menu_state() == P.PAGE_CH, "page %02X" % g.menu_state())
     its = items(g)
-    check("before a draw: item 3 is an empty label", its[P.CH_ITEM_SAVE][0] == 0 and its[P.CH_ITEM_SAVE][2] == "", repr(its[3]))
+    check("it opens on Täglich, today's challenge drawn, 'Speichern' offered",
+          (C.sel(g), i32(g, P.CH_ACTIVE), g.u32(P.CH_DAY) > 0, its[P.CH_ITEM_SAVE][:3:2]) == (P.CH_ITEM_DAILY, 1, True, (1, "Speichern")),
+          repr(its[:6]))
     seeds = []
     for k in range(8):
         press(g, P.CH_ITEM_RANDOM, wait=0.4)
         if k == 0:
             F.show(g, "after a random draw")
             its = items(g)
-            check("six items: Zufall, Täglich, Gespeicherte, Speichern, Weiter, Zurück",
-                  [(t, s) for t, _, s in its[:6]] == [(1, "Zufall"), (1, "Täglich"), (1, "Gespeicherte"), (1, "Speichern"),
+            check("six items: Täglich, Zufall, Gespeicherte, Speichern, Weiter, Zurück",
+                  [(t, s) for t, _, s in its[:6]] == [(1, "Täglich"), (1, "Zufall"), (1, "Gespeicherte"), (1, "Speichern"),
                                                        (1, "Weiter"), (1, "Zurück")], repr(its[:6]))
             check("side by side: x of the items 0..4", [C.item_x(g, n) for n in range(5)]
-                  == list(P.CH_X_TOP + P.CH_X_BOTTOM), repr([C.item_x(g, n) for n in range(5)]))
+                  == list(P.CH_X_TABS + P.CH_X_BOTTOM), repr([C.item_x(g, n) for n in range(5)]))
             check("a random draw shows its seed", any("Seed %d" % g.u32(P.CH_SEED0) in s for _, _, s in its))
             g.shot(os.path.join(out, "1_page.png"))
         check("draw %d: not saved yet" % k, i32(g, P.CH_SAVED) == -1)
@@ -153,30 +157,34 @@ def run(g, out, build):
     g.shot(os.path.join(out, "3_list.png"))
     check("'Gespeicherte' opens the list page", g.menu_state() == P.PAGE_CHL, "page %02X" % g.menu_state())
     rows = row_texts(g)
-    check("six rows, the newest first (the daily one with its date)", len(rows) == 6 and rows[0].count(".") >= 2
+    check("four rows, the newest first (the daily one with its date)", len(rows) == 4 and rows[0].count(".") >= 2
           and "km/h" in rows[1], repr(rows))
     its = items(g)
     check("'1 von 9'", any(s == "1 von 9" for _, _, s in its), repr([s for _, _, s in its]))
     check("the newest entry is drawn (the daily one)", g.u32(P.CH_DAY) == day and g.u32(P.CH_SAVED) == 8)
     check("its lines below the list", any("Strecke" in s for _, _, s in its) and any("Gold" in s for _, _, s in its))
-    check("buttons Spielen, Löschen, Seed eingeben side by side, then Zurück",
-          [s for _, _, s in its[6:10]] == ["Spielen", "Löschen", "Seed eingeben", "Zurück"]
-          and [C.item_x(g, n) for n in range(6, 9)] == list(P.CHL_X_BUTTONS), repr(its[6:10]))
+    R, T0 = P.CHL_ROWS, P.CHL_ITEM_TAB0
+    check("buttons Spielen, Löschen, Seed eingeben side by side, then Zurück, the tab row",
+          [s for _, _, s in its[R:R + 7]] == ["Spielen", "Löschen", "Seed eingeben", "Zurück", "Täglich", "Zufall", "Gespeicherte"]
+          and [C.item_x(g, n) for n in range(R, R + 3)] == list(P.CHL_X_BUTTONS), repr(its[R:R + 7]))
+    check("the tab Gespeicherte selected", C.sel(g) == T0 + P.CH_TAB_LIST, "sel %d" % C.sel(g))
+    nav(g, "down")
+    check("down from the tab: the first entry", C.sel(g) == 0 and g.u32(P.CHL_SEL) == 0, "sel %d" % C.sel(g))
     # 4. scrolling
-    for k in range(1, 6):
+    for k in range(1, R):
         nav(g, "down")
         check("down: row %d selected and drawn" % k, C.sel(g) == k and g.u32(P.CHL_SEL) == k
               and g.u32(P.CH_SEED0) == seeds[7 - k + 1] and g.u32(P.CH_DAY) == 0,
               "sel %d, CHL_SEL %d, seed %d" % (C.sel(g), g.u32(P.CHL_SEL), g.u32(P.CH_SEED0)))
     before = row_texts(g)
     nav(g, "down")
-    check("down on the last row scrolls: top 1, the last row selected, entry 6 drawn",
-          g.u32(P.CHL_TOP) == 1 and C.sel(g) == 5 and g.u32(P.CHL_SEL) == 6 and g.u32(P.CH_SEED0) == seeds[2]
-          and row_texts(g)[:5] == before[1:], "top %d sel %d CHL_SEL %d" % (g.u32(P.CHL_TOP), C.sel(g), g.u32(P.CHL_SEL)))
-    nav(g, "down")
-    nav(g, "down")
-    check("down twice more: top 3, the oldest entry with its best time",
-          g.u32(P.CHL_TOP) == 3 and g.u32(P.CHL_SEL) == 8 and g.u32(P.CH_SEED0) == seeds[0]
+    check("down on the last row scrolls: top 1, the last row selected, entry %d drawn" % R,
+          g.u32(P.CHL_TOP) == 1 and C.sel(g) == R - 1 and g.u32(P.CHL_SEL) == R and g.u32(P.CH_SEED0) == seeds[8 - R]
+          and row_texts(g)[:R - 1] == before[1:], "top %d sel %d CHL_SEL %d" % (g.u32(P.CHL_TOP), C.sel(g), g.u32(P.CHL_SEL)))
+    for _ in range(8 - R):
+        nav(g, "down")
+    check("down %d times more: top %d, the oldest entry with its best time" % (8 - R, 9 - R),
+          g.u32(P.CHL_TOP) == 9 - R and g.u32(P.CHL_SEL) == 8 and g.u32(P.CH_SEED0) == seeds[0]
           and abs(f32(g, P.CH_BEST) - 12.34) < 1e-4, "top %d sel %d best %.2f" % (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), f32(g, P.CH_BEST)))
     check("the page shows 'Deine Bestzeit: 00:12:34'", any("Deine Bestzeit: 00:12:34" in s for _, _, s in items(g)),
           repr([s for _, _, s in items(g) if "Bestzeit" in s]))
@@ -197,7 +205,7 @@ def run(g, out, build):
     nav(g, "down")
     check("down: the oldest entry again", g.u32(P.CHL_SEL) == 8 and g.u32(P.CH_SEED0) == seeds[0])
     nav(g, "down")
-    check("down at the end leaves the rows (Spielen)", C.sel(g) == P.CHL_ITEM_PLAY and g.u32(P.CHL_TOP) == 3)
+    check("down at the end leaves the rows (Spielen)", C.sel(g) == P.CHL_ITEM_PLAY and g.u32(P.CHL_TOP) == 9 - R)
     # 5. delete the oldest (selected) entry: the question first (issue #22)
     press(g, P.CHL_ITEM_DELETE, wait=1.0)
     its = items(g)
@@ -218,10 +226,10 @@ def run(g, out, build):
     ent = entries()
     check("'Löschen' removes the oldest entry and its phantom", len(ent) == 8 and ent[0][1] == seeds[1]
           and not os.path.exists(fake), "%d entries, first seed %d" % (len(ent), ent[0][1] if ent else -1))
-    check("the selection moves to the last entry left, the list shows 6 rows from top 2",
-          g.u32(P.CHL_SEL) == 7 and g.u32(P.CHL_TOP) == 2 and g.u32(P.CH_SEED0) == seeds[1] and g.u32(P.CH_SAVED) == 0,
+    check("the selection moves to the last entry left, the list shows %d rows from top %d" % (R, 8 - R),
+          g.u32(P.CHL_SEL) == 7 and g.u32(P.CHL_TOP) == 8 - R and g.u32(P.CH_SEED0) == seeds[1] and g.u32(P.CH_SAVED) == 0,
           "sel %d top %d seed %d saved %d" % (g.u32(P.CHL_SEL), g.u32(P.CHL_TOP), g.u32(P.CH_SEED0), i32(g, P.CH_SAVED)))
-    for _ in range(7):                     # row 5 at top 2: five rows up, then two scrolls
+    for _ in range(7):                     # the last row: R - 1 rows up, then 8 - R scrolls
         nav(g, "up")
     check("up to the first row and on: scrolled back to the top", g.u32(P.CHL_TOP) == 0 and g.u32(P.CHL_SEL) == 0
           and C.sel(g) == 0 and g.u32(P.CH_DAY) == day, "top %d sel %d" % (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL)))
@@ -229,13 +237,15 @@ def run(g, out, build):
     # eingeben, Zurück, round; right / left go the same way as down / up
     cur = lambda: (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), C.sel(g))
     nav(g, "up")
-    check("up on the first entry: 'Zurück'", C.sel(g) == P.CHL_ITEM_BACK and g.u32(P.CHL_TOP) == 0, repr(cur()))
+    check("up on the first entry: the tab Gespeicherte", C.sel(g) == T0 + P.CH_TAB_LIST and g.u32(P.CHL_TOP) == 0, repr(cur()))
+    nav(g, "up")
+    check("up on the tab: 'Zurück'", C.sel(g) == P.CHL_ITEM_BACK and g.u32(P.CHL_TOP) == 0, repr(cur()))
     for _ in range(3):
         nav(g, "up")
     check("up three times: 'Spielen'", C.sel(g) == P.CHL_ITEM_PLAY, repr(cur()))
     nav(g, "up")
-    check("up on 'Spielen': the last entry (8 entries: top 2, row 5), drawn",
-          cur() == (2, 7, 5) and g.u32(P.CH_SEED0) == ent[0][1], repr(cur()))   # (the list: newest first)
+    check("up on 'Spielen': the last entry (8 entries: top %d, row %d), drawn" % (8 - R, R - 1),
+          cur() == (8 - R, 7, R - 1) and g.u32(P.CH_SEED0) == ent[0][1], repr(cur()))   # (the list: newest first)
     nav(g, "down")
     seen = [C.sel(g)]
     for _ in range(3):
@@ -244,18 +254,24 @@ def run(g, out, build):
     check("down: Spielen; right: Löschen, Seed eingeben, Zurück", seen == [P.CHL_ITEM_PLAY, P.CHL_ITEM_DELETE,
                                                                      P.CHL_ITEM_SEED, P.CHL_ITEM_BACK], repr(seen))
     side(g, "right")
-    check("right on 'Zurück': the first entry, the list from its top",
+    check("right on 'Zurück': the tab Gespeicherte", C.sel(g) == T0 + P.CH_TAB_LIST and g.menu_state() == P.PAGE_CHL,
+          repr(cur()))
+    nav(g, "down")
+    check("down on the tab: the first entry, the list from its top",
           cur() == (0, 0, 0) and g.u32(P.CH_SEED0) == ent[7][1], repr(cur()))
     side(g, "left")
-    check("left on the first entry: 'Zurück'", C.sel(g) == P.CHL_ITEM_BACK, repr(cur()))
+    check("left on the first entry: the tab", C.sel(g) == T0 + P.CH_TAB_LIST, repr(cur()))
+    nav(g, "up")
     for _ in range(4):
         side(g, "left")
-    check("left four times more: the last entry", cur() == (2, 7, 5), repr(cur()))
+    check("up to 'Zurück', left four times more: the last entry", cur() == (8 - R, 7, R - 1), repr(cur()))
     for _ in range(4):
         nav(g, "down")
+    check("down four times: 'Zurück'", C.sel(g) == P.CHL_ITEM_BACK, repr(cur()))
     nav(g, "down")
-    check("down five times: 'Zurück', once more: the first entry, the list from its top", cur() == (0, 0, 0),
-          repr(cur()))
+    check("once more: the tab", C.sel(g) == T0 + P.CH_TAB_LIST, repr(cur()))
+    nav(g, "down")
+    check("once more: the first entry, the list from its top", cur() == (0, 0, 0), repr(cur()))
     # 5b. Enter on a row only moves to 'Spielen' (user 2026-12-01), so a middle entry can be
     # deleted with the keyboard (before, every way to 'Löschen' passed the other rows)
     for _ in range(3):
@@ -316,11 +332,15 @@ def run(g, out, build):
           and F.settings_of(g)["track"] == track and abs(f32(g, P.CH_START) - start) < 1e-6,
           "page %02X seed %d version %d" % (g.menu_state(), g.u32(P.CH_SEED0), g.u32(P.CH_VER)))
     check("... not saved, 'Speichern' offered", i32(g, P.CH_SAVED) == -1 and items(g)[P.CH_ITEM_SAVE][2] == "Speichern")
+    check("... on the tab Zufall (orange), 'Weiter' selected", C.sel(g) == P.CH_ITEM_NEXT
+          and "<color %s>" % P.CH_TAB_GREY not in C.items(g)[P.CH_ITEM_RANDOM][2]
+          and "<color %s>" % P.CH_TAB_GREY in C.items(g)[P.CH_ITEM_DAILY][2], repr(C.items(g)[:3]))
     # 7. back from the list page
     press(g, P.CH_ITEM_LIST, wait=1.0)
     press(g, P.CHL_ITEM_BACK, wait=1.0)
-    check("'Zurück': the challenge page, 'Gespeicherte' selected", g.menu_state() == P.PAGE_CH
-          and C.sel(g) == P.CH_ITEM_LIST, "page %02X sel %d" % (g.menu_state(), C.sel(g)))
+    check("'Zurück': page 4, 'Herausforderung' selected, the challenge off",
+          (g.menu_state(), C.sel(g), i32(g, P.CH_ACTIVE)) == (P.PAGE_MODE, P.MODE_ITEM_CH, 0),
+          "page %02X sel %d" % (g.menu_state(), C.sel(g)))
 
 
 def main():

@@ -6,8 +6,8 @@ usage: nav_test.py <build dir> <out dir>
 <build dir>: a patcher output. The tool makes a test build of it (prep_class5.py) in a free game
 folder, puts the build's text-20.csv there, and restores the fixtures before and after.
 
-1. The challenge page (22h): right / left move between the buttons Zufall, Täglich, Gespeicherte,
-   Weiter (the empty label between is skipped).
+1. The challenge page (22h): right on the buttons below the tab row moves on and from "Zurück" to
+   the active tab; left on a tab chooses the tab before it (round).
 2. The settings page (1): left on "Wählen" (a button) moves to "Effekte" and leaves its volume;
    left on "Effekte" (an arrow item) still changes the volume and keeps the selection.
 3. The tuning page (1Dh): left on "Kart" moves to "Vorlage" and leaves the values.
@@ -49,23 +49,22 @@ def select(g, item):
 
 
 def run(g, out):
-    # 1. the challenge page
-    g.page(P.PAGE_CH)
-    time.sleep(0.6)
-    select(g, 0)
-    seen = []
-    for _ in range(4):
+    # 1. the challenge page (since 1.14 with its tab row: challenge_tabs.py checks it in full)
+    g.page(P.PAGE_MODE)
+    time.sleep(0.5)
+    F.press(g, P.MODE_ITEM_CH)
+    check("challenge page: opens on the tab Täglich", (g.menu_state(), C.sel(g)) == (P.PAGE_CH, P.CH_ITEM_DAILY),
+          "page %02X sel %d" % (g.menu_state(), C.sel(g)))
+    key(g, "down")
+    seen = [C.sel(g)]
+    for _ in range(3):
         key(g, "right")
         seen.append(C.sel(g))
-    check("challenge page: right moves Zufall -> Täglich -> Gespeicherte -> Weiter -> Zurück",
-          seen == [1, 2, 4, 5], repr(seen))
-    key(g, "right")
-    check("... right on the last one wraps to the first", C.sel(g) == 0, "%d" % C.sel(g))
+    check("challenge page: down to Speichern, right moves Weiter -> Zurück -> the active tab",
+          seen == [P.CH_ITEM_SAVE, P.CH_ITEM_NEXT, P.CH_ITEM_BACK, P.CH_ITEM_DAILY], repr(seen))
     key(g, "left")
-    check("... left on the first one wraps to the last", C.sel(g) == 5, "%d" % C.sel(g))
-    key(g, "left")
-    key(g, "left")
-    check("... left moves back (Zurück -> Weiter -> Gespeicherte)", (g.menu_state(), C.sel(g)) == (P.PAGE_CH, 2),
+    check("... left on the tab Täglich: round to the tab Gespeicherte (the list page)",
+          (g.menu_state(), C.sel(g)) == (P.PAGE_CHL, P.CHL_ITEM_TAB0 + P.CH_TAB_LIST),
           "page %02X sel %d" % (g.menu_state(), C.sel(g)))
     g.page(0)
     time.sleep(0.4)

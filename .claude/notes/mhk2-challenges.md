@@ -469,11 +469,13 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   daily entry stores its derived seed), best, track, metres, start %, km/h (`tune_top`), char.
   Opened per use with OPEN_ALWAYS (creates an empty file). Delete shifts later entries,
   SetEndOfFile (imported, 0x5951E0), DeleteFileA via GetProcAddress for random phantoms.
-- **Page 22h items since 1.12**: 0 Zufall, 1 Täglich, 2 Gespeicherte (y 140, x -220/0/220),
+- **Page 22h items since 1.12** (1.14: the tabs, see "The tab row" below): 0 Zufall, 1 Täglich,
+  2 Gespeicherte (y 140, x -220/0/220),
   3 Speichern (button; label "Gespeichert" once saved; empty label before a draw, so item numbers
   never change), 4 Weiter (y 480, x -150/150), 5 Zurück. Item x = MenuItem+24h, set after the
   buttons (`item_float`); hit-testing and the » « markers follow it.
-- **Page 23h (list)**: rows 0..5 (y 96 + 26k, scale 0.6), 6 Spielen, 7 Löschen, 8 Seed eingeben
+- **Page 23h (list)** (1.14: 4 rows from y 156, count at 256, the tab row as items 8..10): rows
+  0..5 (y 96 + 26k, scale 0.6), 6 Spielen, 7 Löschen, 8 Seed eingeben
   (y 510), 9 Zurück (550), then "n von m" (252), the challenge lines via `ch_lines` with
   `CH_LINES_DY` = 30, the title. CHL_TOP/SEL/COUNT/PREV at CH_DATA+98h..A4h. A row that gets the
   selection (keys or mouse) runs `chl_load` (arm + draw + chl_find) and rebuilds the page. Scroll:
@@ -546,6 +548,59 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   TXT_CHL_TIME `<halign left>`, x CHL_X_TIME 622; behind all items, so item numbers and tests
   stay). The selected row's « needs the gap: at x 605 it nearly touched the time. Checked de /
   en with `doc_shots.py`; `challenge_saved.py` reads the labels (`time_labels`).
+
+## The tab row (user 2026-12-14; 1.14, issue #35 point 6)
+
+User, after a drawn mock of a two-tab layout for the items page: "that's interesting for the 3
+points in Täglich, Zufall, Saved challenges. so they should be 3 tabs, täglich first and
+pre-selected, zufalls draws on every select again as before". Built as follows (patcher
+`ch_tabs`, `ch_tab_active`, `ch_tab_select`, `ch_tab_go`, `nav_keys`, `tab_side`; test
+`challenge_tabs.py`):
+
+- **Two pages that look like one.** Page 22h shows the tabs *Täglich* and *Zufall*, page 23h
+  *Gespeicherte*; both build the same tab row (`ch_tabs`, eax = the active tab): three buttons
+  at y `CH_Y_TABS` 116, x `CH_X_TABS` -200/0/200, texts 730..732 (grey 160, `<scale 0.8>` with
+  `<marker>`) and 733..735 (the active one, orange 255 170 0); the selection adds » « and the
+  game's red-orange. Both pages have the title *Herausforderung* (TXT_CHL_TITLE is unused since).
+  Why two pages and not one: the list's build and input (its item numbers, scrolling, CHL_PREV,
+  the question page 26h and the seed page 13h returning to 23h) stay as they were; a merged page
+  would branch into two different builds anyway. The room is the same either way: the tab row
+  needs about 50 units above the rows.
+- **Page 22h**: items 0 Täglich, 1 Zufall, 2 Gespeicherte (the tabs, CH_ITEM_DAILY/RANDOM/LIST
+  renumbered: Täglich is 0 now), 3 Speichern, 4 Weiter, 5 Zurück. The active tab follows CH_DAY:
+  a daily challenge drawn → Täglich, else Zufall (also after a seed typed in: decision, the seed
+  page's challenge is a seed like Zufall's). `mode_update` ("Herausforderung" on page 4) jumps
+  into `ch_update_daily`: the page opens with today's challenge drawn and armed, the tab
+  selected. A tab chosen (`ch_tab_go`, ecx = tab) → Täglich `ch_update_daily`, Zufall
+  `ch_update_random` (a new seed every time, also Enter on the active Zufall tab), Gespeicherte
+  `ch_update_list` (CHL_TOP = CHL_SEL = 0, newest entry drawn, page 23h, its tab selected). The
+  selection stays on the tab after a switch (before 1.14 a draw selected *Weiter*); `ch_build`
+  still selects *Weiter* when it is built with a challenge drawn (after *Speichern*, after a seed).
+- **Page 23h**: rows 0..3 (`CHL_ROWS` 4, y 156 + 26k; 6 rows from y 96 before), 4 Spielen,
+  5 Löschen, 6 Seed eingeben, 7 Zurück, 8..10 the tabs (`CHL_ITEM_TAB0`, behind Zurück so the rows
+  keep their numbers), then the labels. "n von m" at 256, the lines with `CHL_LINES_DY` 30 as
+  before. *Zurück* and Esc leave to page 4 like 22h (`chl_update_back` → `ch_update_back`:
+  disarm, CH_FROM, page 4); before, they led to 22h.
+- **Keys.** `nav_keys` reads down / up into edi before Menu::Navigate (both pages; 22h did not
+  before). `tab_side` (after Navigate): a pending NAV_PEND with the item before this frame's input
+  (CHL_PREV; 22h writes it before its Navigate) on a tab → the neighbour tab round the row, the
+  toggle sound, `ch_tab_go`. Otherwise `list_side` (22h uses it too now): left / right on the
+  other buttons move like up / down. Then the fix-ups: from a tab, down → the first item below
+  (22h: Speichern, or Weiter when Speichern is a label; 23h: CHL_TOP = CHL_SEL = 0 and reload, or
+  Spielen with no entry), up → Zurück; a key move from below onto any tab (22h: up from
+  Speichern / Weiter, down from Zurück; 23h: up on row 0 at top 0, down from Zurück) → the active
+  tab. The mouse is left alone: hovering a tab only selects it, a click chooses it. 23h's old
+  "down on Zurück → top of the list" is now "down on the tab".
+- **Trap found by patch-check:** `CHL_Y_ROW0` 156 no longer fits `add eax,imm8` (83 C0 9C is
+  -100); the three adds are `05 imm32` now. A unit test keeps CHL_ITEM_TAB0 + 3 below 80h for the
+  8-bit compares.
+- Layout checked de / en (`doc_shots.py`): the tab *Gespeicherte* ends about 5 px below the logo's
+  »KART2«; the gap tab row → first row is about 14 units.
+- Tests (2026-12-14, build 1.14-pre79): `challenge_tabs.py` 45 checks de (game) and 45 en
+  (game_en), `challenge_saved.py` 74, `challenge_flow.py` daily 53 and `--random` 46, `nav_test.py`
+  24, `click_test.py` 5 (unchanged tool); all passed. Trap in the test: the simulated mouse
+  moved off every item clears the selection each frame, so the keys find none; stop it with
+  moved 0 (`MOUSE_INJ` 0, 0, 0) before keys.
 
 ## Fabrik always 882 m, and the daily of 2026-12-12 (analysis 2026-12-14, queued as an issue for 2.0)
 

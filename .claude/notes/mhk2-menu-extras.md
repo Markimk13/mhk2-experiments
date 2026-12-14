@@ -404,7 +404,8 @@ went full size before this was known; with the tag they could be scaled again.
   (0x411835, 0x4118E8) belong to the test builds (NAV_INJ), so the patch does not touch them.
 - **Lists**: `ach_update` / `chl_update` take NAV_PEND after their Menu::Navigate (`list_side`:
   the move and the down / up bit for their scrolling) and clear it, so nav_wrap does not move
-  again. Down with the previous item "Zurück" -> top 0, sel 0 (rebuild / reload); up on the
+  again. Down with the previous item "Zurück" -> top 0, sel 0 (rebuild / reload; on the saved
+  challenges since 1.14: down on the tab row, which "Zurück" leads to); up on the
   first row at top 0 -> the last entry (achievements: top N-8, sel N-1; saved: top
   max(0, count-6), sel count-1).
 - Tests: `nav_test.py` (challenge page, settings, tuning page, achievements), `challenge_saved.py`
