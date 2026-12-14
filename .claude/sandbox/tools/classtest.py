@@ -104,6 +104,8 @@ NEW_LIMITS, NEW_DEFAULT = (0, 6, 1), 0
 STD_MARK, STD_MAGIC = NEW_MARK + 4, 0x47445453                  # "STDG": the two values of "Gegner" count (patch 1.10)
 PAGE_CHAMP = 0x0C                       # the championship page; item 9 is the button "Gegner" (patch 1.10)
 CHAMP_ITEM_OPP = 9
+CHAMP_ITEM_ITEMS = P.CHAMP_ITEM_ITEMS  # the button "Items" and its line, after "Gegner" (issue #43)
+OPP_LINE = CHAMP_ITEM_OPP + 1           # the line of "Gegner" under its button
 CHAMP_ITEM_START = P.CHAMP_ITEM_START   # selected after "Gegner" (1.14)
 NAV_INJ = 0x00884FC0                    # the test build's one-shot floats "menu up", "menu down" (prep_class5.py)
 NEW_INFO = ("Wie viele der sechs Figuren fahren die gelernte<br>Linie? Sie bremsen vor Kurven und"
@@ -1928,8 +1930,9 @@ def scenario_gegner():
         time.sleep(0.8)
         its = items(g)
         note("   %r" % (its,))
-        check("unlocked: behind the title a button 'Gegner' and a label with its three values",
-              (len(its), its[9:]), (11, [(1, 356, "Gegner"), (0, 388, opp_line())]))
+        check("unlocked: behind the title a button 'Gegner' and a label with its three values, then 'Items' and its line (#43)",
+              (len(its), its[9:]), (13, [(1, 356, "Gegner"), (0, 388, opp_line()), (1, 420, "Items"),
+                                         (0, 452, "Neue Box: 3 s, Spezial: 0 %")]))
         check("two columns: the championship row on top, the track rows beside the picture; the rest stayed",
               [y for _, y, _ in its[:9]], [126, 177, 215, 253, 291, 510, 550, 505, 20])
         check("the track rows are 140 to the right of the middle, the other items where they were",
@@ -1948,11 +1951,13 @@ def scenario_gegner():
         note("-- up / down: the button comes between the tracks and 'Starte Meisterschaft'")
         check("down from the championship (the tracks are labels): the button", nav(g, "down", 0), CHAMP_ITEM_OPP)
         g.shot(os.path.join(SHOTS, "champ_gegner_selected.png"))
+        check("down: 'Items' (#43)", nav(g, "down"), CHAMP_ITEM_ITEMS)
         check("down: 'Starte Meisterschaft'", nav(g, "down"), 5)
         check("down: 'Zurück'", nav(g, "down"), 6)
         check("down: round to the championship", nav(g, "down"), 0)
         check("up from the championship: 'Zurück'", nav(g, "up"), 6)
         check("up: 'Starte Meisterschaft'", nav(g, "up"), 5)
+        check("up: 'Items' (#43)", nav(g, "up"), CHAMP_ITEM_ITEMS)
         check("up: the button", nav(g, "up"), CHAMP_ITEM_OPP)
         check("up: the championship", nav(g, "up"), 0)
         # (left / right on the button: the game's own handler reads them, from the real keyboard, and
@@ -2136,7 +2141,7 @@ def scenario_gegner():
         check("'menu back' on 'Figuren' -> 'Gegner', on 'Figuren'", (g.menu_state(), sel(g)), (PAGE_OPP, 5))
         press(g, "select", 6)
         check("'Zurück' -> the championship page, on 'Starte Meisterschaft'; the line with 'Pro Figur'",
-              (g.menu_state(), sel(g), items(g)[-1][2]), (PAGE_CHAMP, CHAMP_ITEM_START, opp_line_chars(g)))
+              (g.menu_state(), sel(g), items(g)[OPP_LINE][2]), (PAGE_CHAMP, CHAMP_ITEM_START, opp_line_chars(g)))
         g.shot(os.path.join(SHOTS, "champ_gegner_perchar.png"))
         press(g, "select", CHAMP_ITEM_OPP)
         time.sleep(0.4)
@@ -2154,7 +2159,7 @@ def scenario_gegner():
               re.sub(r"</?marker>", "", items(g, raw=True)[5][2]).strip(), "Figuren: Gleich schnell")
         press(g, "select", 6)
         check("'Gleich schnell': the line under the button shows its name and the karts",
-              (g.menu_state(), items(g)[-1][2]), (PAGE_CHAMP, "Gleich schnell, Computer-Karts %d" % (karts(g) - 1)))
+              (g.menu_state(), items(g)[OPP_LINE][2]), (PAGE_CHAMP, "Gleich schnell, Computer-Karts %d" % (karts(g) - 1)))
         g.shot(os.path.join(SHOTS, "champ_gegner_preset.png"))
         press(g, "select", CHAMP_ITEM_OPP)
         time.sleep(0.4)
@@ -2224,7 +2229,7 @@ def scenario_gegner():
               (200, 6, 50, 1, PAGE_OPP))
         press(g, "select", 6)
         check("'Zurück' -> the championship page, on 'Starte Meisterschaft' (1.14); the button shows the values",
-              (g.menu_state(), sel(g), items(g)[-1][2]), (PAGE_CHAMP, CHAMP_ITEM_START, opp_line(200, 6, 50)))
+              (g.menu_state(), sel(g), items(g)[OPP_LINE][2]), (PAGE_CHAMP, CHAMP_ITEM_START, opp_line(200, 6, 50)))
         check("the tuning values are untouched", tune_values(g), TUNE_DEFAULT)
         # two players (mode 3): the row and the line count one computer kart less (5..48)
         set_i32(g, 0x1C, 3)
@@ -2246,7 +2251,8 @@ def scenario_gegner():
         time.sleep(0.3)
         g.page(PAGE_CHAMP)
         time.sleep(0.8)
-        check("class 5: the same button with the same values", [t for _, _, t in items(g)[9:]], ["Gegner", opp_line(200, 6, 50)])
+        check("class 5: the same buttons with the same values", [t for _, _, t in items(g)[9:]],
+              ["Gegner", opp_line(200, 6, 50), "Items", "Neue Box: 3 s, Spezial: 0 %"])
 
         note("-- the values survive the game's own save and load")
         g.page(0)
@@ -2285,7 +2291,7 @@ def scenario_gegner():
         time.sleep(0.4)
         check("converted once: 'Standard', 0, 7 karts and the grid by the standings, the button shows them",
               (opp(g), improved(g), karts(g), startpos(g), g.u32(g.gp + STD_MARK), g.u32(g.gp + KARTS_MARK),
-               g.u32(g.gp + STARTPOS_MARK), items(g)[-1][2]),
+               g.u32(g.gp + STARTPOS_MARK), items(g)[OPP_LINE][2]),
               (OPP_STD, 0, 7, 0, STD_MAGIC, KARTS_MAGIC, STARTPOS_MAGIC, opp_line()))
         set_opp(g, 50)
         g.page(0)
