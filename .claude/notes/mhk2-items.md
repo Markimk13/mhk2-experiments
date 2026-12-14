@@ -135,6 +135,7 @@ element uses is the physics world's table of active objects (#16, PHYS_OBJECTS =
 1.14): the Glibberkugel takes a slot while it moves. Measured with many placed items: see
 "Measured". The patch's PU_TAB (12 entries, an entry is free again after PU_AGE 40 s) only
 serves the achievements: with many items the old entries are reused, nothing breaks.
+With 50 karts (point 4, `items_life.py many` / `flood`): see "Built: *Liegezeit*".
 
 ## What has a value in the game (the issue's settings)
 
@@ -301,7 +302,7 @@ of 2 karts, 150 cc, player 1 standing; runs `runs\items43c` .. `items43f`):
 Code: `payload/items.py` (`emit_items_texts`, `emit_items_race`, `emit_items_special`,
 `emit_items_glow`), constants in `consts/extras.py` (from "The page "Items" in the race"),
 `consts/tuning.py` (rows 43, 44, PAGE_ITEMS 28h), `consts/presets.py` (entry 57), text ids
-920..928 (`consts/menu.py`; point 3 uses 930..992). Tests: `tests/test_items.py`.
+920..928 (`consts/menu.py`; point 3 uses 930..992, point 4 adds 993 *Nie*). Tests: `tests/test_items.py`.
 
 - **Page and storage:** page 28h, built by `sub_build` like *Gegner* (rows `ROW_ITEM_RESPAWN` 43,
   `ROW_ITEM_SPECIAL` 44, then *Zurück*); the button *Items* (CHAMP_ITEM_ITEMS 11) at y 420 and
@@ -385,15 +386,18 @@ Model: `model.items_choose`, `items_edit`, `item_draw`, `item_fx`, `opp_custom(p
   Tempo* | *Starke Items*, *Schwache Items*, *Chaos*; ITML_ROOM 10 names for point 5's *Zufall*).
   *Bearbeiten* opens the grid (2Ah, `itemd_build`): 33 arrow cells (rows 46..78, column by
   column: share 8, special 8, then only where the item has the effect: *Größe* 1,4,5,6, *Dauer*
-  2,3,7, *Schub* 2,7, *Treffer* 0,1,4,5,6, *Reichweite* 0,1,4), names right-aligned at 200
-  (scale 0.7), columns at x 252, 318, 388, 458, 528, 598, 678 and 758 for point 4's *Liegezeit*
-  (scale 0.5 headings at y 134, values at scale 0.6, rows from y 176, 30 apart). Back: grid →
+  2,3,7, *Schub* 2,7, *Treffer* 0,1,4,5,6, *Reichweite* 0,1,4), names right-aligned at 188
+  (scale 0.7), columns at x 222, 288, 355, 424, 493, 557, 637 and 730 for point 4's *Liegezeit*
+  (scale 0.5 headings at y 134, values at scale 0.6, rows from y 176, 30 apart; point 3 had 200
+  and 252 .. 758: a selected *Nie* had its right arrow cut at the screen edge, and the German
+  headings *Treffer*, *Reichweite*, *Liegezeit* touched). Back: grid →
   list (cursor on *Bearbeiten*) → *Items* (cursor on the button) → the championship page. A change
   of a cell on a built-in entry makes it *Eigene* (as *Figuren*).
-- **Storage (entry 57):** +0Ch *Pro Item*, +10h the 33 cells as dwords (+94h..+A3h room for three
-  *Liegezeit* cells), +A8h the chosen entry, +ACh marker `ITM3`. The own cells in entry 56
-  (2994h). A save without `ITM3` (point 2's) gets *Pro Item* off, the cells and the own ones as
-  *Standard*, entry *Standard*.
+- **Storage (entry 57):** +0Ch *Pro Item*, +10h the cells as dwords (33 in point 3; since point 4
+  the three *Liegezeit* cells at +94h..+9Fh), +A8h the chosen entry, +ACh the marker (`ITM3` in
+  point 3, `ITM4` since point 4). The own cells in entry 56 (2994h; settings.dat 0x2990, file =
+  gp − 4). A save without either marker (point 2's) gets *Pro Item* off, the cells and the own
+  ones as *Standard*, entry *Standard*.
 - **Values:** shares 0..100 step 5 (weights; all 0 = the game's draw by place, shown as
   *Platz*), *Spezial* 0..100 step 10, strengths 0..400 % step 25.
 - **Where it counts:** `items_on` sets km_peritem only in championships with `ITM3` and *Pro Item*
@@ -435,3 +439,76 @@ Model: `model.items_choose`, `items_edit`, `item_draw`, `item_fx`, `opp_custom(p
   their km_hit values), the Wurfloch's and the Glibberkugel's look and the Wurfloch's throw at
   other factors (values only), a championship with *Pro Item* landing in the custom list
   (`ch_custom` only in unit tests), two players.
+
+## Built: *Liegezeit* (1.14, point 4)
+
+Code: `payload/items.py` (`emit_items_life`: `item_born`, `life_check`, `life_unlist`, the hooks
+`life_<kind>`; `items_on` fills km_life; `items_custom` counts the column), `payload/powerups.py`
+(`pu_create` calls `item_born` after `spec_mark`), `payload/presets.py` (`tune_text_item_fmt`:
+0 → text 993 *Nie*; `tune_defaults`: ITM3 → ITM4), `sites.py` (the three hooks), constants in
+`consts/tuning.py` (ITEM_COL_LIFE 7, ITEM_COL_ITEMS (4, 5, 6), LIFE_ROW (0, 60, 5, 0), ITEM_STD,
+the layout), `consts/presets.py` (ITEMS3_MAGIC `ITM4`, ITEMS3_OLD `ITM3`), `consts/extras.py`
+(ITEM_BIRTH, ITEM_ARMED, HOLE_CLOSE, LIFE_HOLE_CLOSE, STR_DELETE_ELEMENT, MSG_ID, LIFE_HOOKS),
+`consts/menu.py` (TXT_ITEMD_NEVER 993, km_life). Tests: `tests/test_items.py` (`test_life`,
+`test_life_hooks`, the grid and texts tests).
+
+- **Column:** *Liegezeit* (grid column 7, cells 33..35 for Wurfloch, Fakebox, X-Feld; rows 79..81,
+  ROW_ITEM_LAST 81). Values 0 (*Nie*, the game's) and 5..60 s in steps of 5. Every built-in preset
+  is *Nie*. A value other than *Nie* makes the settings own (`items_custom`, `model.opp_custom`).
+  Only with *Pro Item* on: `items_on` writes km_life[kind] (float s) from the cells, else 0.
+- **Storage:** the three cells at entry 57 +94h (point 3's room), the own ones in entry 56 behind
+  the other own cells. ITM3 builds never wrote the own three (garbage possible), so the marker
+  went to `ITM4`: `tune_defaults` clears the six dwords of a save with `ITM3` once and sets
+  `ITM4` (`items_life_look.py`: 77 in all six → 0, every other cell kept, *Pro Item* and the
+  entry kept).
+- **Birth:** ITEM_GROW (12 bytes) behind each element: factor, owner, and now the birth at +8
+  (ITEM_BIRTH): `item_born` writes the race clock ([CarManager 0x5E8520]+20h, 0 outside a race).
+  The race clock stands still in the pause (measured), so a pause does not age an item.
+- **Removal:** a hook at the start of each update (0x4555B0 Wurfloch, 0x456220 Fakebox, 0x45C320
+  X-Feld; LIFE_HOOKS, the original 6 bytes `sub esp,N; push; mov` replayed): `life_check` with the
+  element armed (+44h) and km_life > 0: clock − birth ≥ km_life → old. Fakebox / X-Feld: drop the
+  PU_TAB entry (`life_unlist`, so `pu_box` never reads a freed element), post "delete game
+  element" (0x596748 through MSG_NAME / MSG_ID / MSG_SEND to [GAME_ELEMENTS()+4]) as the game does
+  after a hit, +44h = 0, `ret 4`. Wurfloch: drop the entry, +44h = 0 and +48h = 0.25 (the close
+  timer), then its own update: it shrinks in 0.25 s and deletes itself, as after a hit.
+- **Measured** (`items_life.py`, 60 FPS test build, track 3, 2 karts, `runs/life43`): Wurfloch
+  closes at age 5.014 / 10.011 s, leaves the vector at 5.264 / 10.261 (size 2.333 → 0 in 0.25 s;
+  pictures `close_1..5`, `close_strip.png`); Fakebox and X-Feld leave the vector at 5.014 / 10.011
+  (+44h 0 never seen: the same frame); the PU_TAB entry gone each time. *Nie*: each kind armed and
+  in the vector at 20 s, and each still hits player 1 (one race per kind: a Fakebox hit after a
+  Wurfloch hit in the same race fails, the known pitfall). Pause: a 5 s Fakebox paused at age
+  2.02 for 10 s of wall time: the clock 4.764 → 4.764, the item armed and in the vector.
+- **Many** (50 karts, track 0 *Moorhuhn X*, 150 cc, *Nie*, *Neue Box* 1 s, shares only on
+  Wurfloch / Fakebox / X-Feld, `runs/life43_m.log`): the whole race (player 1 driven, 3:44.48),
+  at most 53 items at once (48 Wurfloch, 3 X-Feld, 3 Fakebox; 67 elements exist without items),
+  physics 50 of 100, 60 frames/s, longest frame 16.7 ms. `flood` (`runs/life43_f.log`): 10
+  rounds of 50 drops in 28 s, 203 items (95 Fakebox, 47 X-Feld, 61 Wurfloch), 270 elements, still
+  60 frames/s 30 s later.
+- **Glibberkugeln and the physics world (a limit of #16's 50 karts, not of point 4).** `ballrace`
+  (50 karts, only the Glibberkugel, *Neue Box* 1 s, a whole race, `runs/life43_br_no.log`): at
+  most 23 balls in the air, physics peak 63 of 100, no crash. But `balls` with every kart firing
+  twice or three times 1 s apart (25 to 45 balls in the air, physics 71..93 of 100) crashed about
+  every second run: C0000005 at 0x4D31F7, from 0x457776 (factory 0x457740) → 0x4575FB (ctor
+  0x457550) → 0x468DE3 (0x468DB0): the ball's body has no world (body +24h = 0), and 0x468DB0
+  adds it with world = null. The same crash as from 99 karts (mhk2-more-opponents). Tried in
+  test builds, not shipped:
+  - PHYS_OBJECTS 127: crashed at 71..78 of 127, so the active table is not the limit (when it is
+    full at 100, its add refuses cleanly: seen at 100 of 100 without a crash).
+  - 0x468DB7 `je` → the `ret` (no add without a world): the crash moved to 0x4D3313 (from
+    0x469ABE, the sphere body 0x469A40, and 0x468FAC).
+  - World sizes (RwPhysics::Init 0x468E30: defaults 0x4D6D70 into a struct at [esp+38h], then
+    0x43EB00(struct, 100, 50) adds +4 += 1, +8 += 100, +10/+14 += 50, +1C/+20 += 250; defaults
+    +0 −1, +4 3, +1C/+20/+34 100, +24 10, +28/+2C 400, +30/+38 1000, +3C 40; then 0x4D1320
+    makes the world): +34 → 200 crashed; +3C 200, +24 64 and +8 127 together passed twice
+    (68 and 59 balls, the active table full); +3C with +8, +3C with +24, +24 alone (64 and 20),
+    +8 alone and +24 with +8 all crashed. With a crash about every second run, two passes prove
+    little. `scratch_pool.py` (sandbox root, test only) writes these fields into a copy of an exe.
+  Open (a follow-up of #16): which pool runs out, and a guard against it.
+- **Not checked:** two players, *Liegezeit* together with *Spezial* (a special item's birth is
+  written the same way), the Wurfloch's close sound, a placed item in a time trial (km_life is
+  0 there: no change by construction).
+- **Pictures:** `items_life_look.py` in German and English (`runs/life43_look_de`, `_en`); the
+  English ones are `screenshots/27-items.png`, `28-item-presets.png`, `29-item-grid.png`.
+- **Tools that still say ITM3:** `items_peritem.py` and `items_peritem_look.py` check
+  `P.ITEMS3_MAGIC` and print "ITM3" in their messages; the constant is `ITM4` now, so they still
+  pass, only the text is old.

@@ -283,6 +283,11 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
     size runs out is not found; raising the 100 of 0x43EB00 (0x468EA6) as well did not help.
     `karts_world.py` (watches RwPhysics during the load; the world is [[phys+4]+0]) is the
     start for the next look.
+  - **The same crash with 50 karts and many Glibberkugeln (#43 point 4, 2026-12-14):** about
+    25 to 45 balls fired within 1..2 s (the test `items_life.py balls`) crash about every second
+    run; a real race of 50 karts with only Glibberkugeln reached 23 in the air without a crash.
+    What was tried (PHYS_OBJECTS 127, a guard at 0x468DB7, the world sizes of 0x4D6D70 /
+    0x43EB00): [[mhk2-items]] "Built: *Liegezeit*".
   - Not found from these: the replay channels (a map by name, 0x43E0A0), our planner array and
     the grid room are not limits.
 - FPS with more karts (with the removed pool change; Moorhuhn X, 150 cc, 30 s): 61 karts 138 FPS (a test game was still
