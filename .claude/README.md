@@ -8,7 +8,7 @@ here, next to the project, instead of in Claude's private memory folder and in t
 | --- | --- | --- |
 | `notes/` | When a task needs a note | What Claude found out about the game and the patch: addresses, file formats, measurements, decisions. The index is the list *Notes* in `CLAUDE.md`. |
 | `rules/` | Automatically, when a session works on the files a rule names (`paths:`) | Rules for one part of the project, for example `patcher.md` for the patcher (`tools/patch_200cc.py`, `tools/mhk2patch/`) |
-| `skills/` | When a task matches a skill's description | Procedures: `game-test`, `patch-check`, `showcase-video`, `public-docs`, `release` |
+| `skills/` | When a task matches a skill's description | Procedures: `game-test`, `patch-check`, `showcase-video`, `public-docs`, `release`, `orchestrator` |
 | `sandbox/` | No | Test tools, fixtures and the test game copies, see below |
 
 ## notes/

@@ -1,0 +1,95 @@
+---
+name: orchestrator
+description: Work through a list of points the user gives (features, fixes, follow-ups from a test video), each in its own sub-session that builds, tests and commits it on main, one after another, while this session coordinates: briefs, hand-overs of .claude files, questions, reports. Use when the user gives several points and asks for sub-sessions ("mach N sub-sessions", "each point in its own session"), or sends follow-ups to points already done.
+---
+
+# Orchestrator: points in sub-sessions
+
+The user collects points (often after a test with the race recorder) and wants each one built
+in its own sub-session. This session is the orchestrator: it writes the briefs, starts the
+sessions one by one, applies what they cannot write, checks and reports. It does not build the
+points itself.
+
+**Name:** the orchestrator session's title contains "Orchestrator" (for example
+"Orchestrator: Gegner settings"), so the user finds it among the sub-sessions in the sidebar. Set
+it with `set_session_title` when the skill starts, if the title doesn't have it yet.
+
+## Rules the user set
+
+- **One sub-session per point**, started with `start_session` (`user_asked`, `fresh`,
+  `use_worktree: false`, `wake_when_done: true`). **No worktree, never in parallel:** the next
+  point starts only after the one before has committed, so every session has the checkout to
+  itself.
+- **Each sub-session commits its point on `main`** (the user authorized these commits when they
+  asked for the sub-sessions). **Nothing is pushed.** The post-commit hook deploys each build.
+- **Open questions:** a sub-session does not stop to ask. It takes the recommended option and
+  lists the decision in its report. The orchestrator collects the decisions for the user.
+- **Order and waits:** keep the user's order. When the user says "wait before point N" or "let
+  session X take its turn first", hold the next start until they say go.
+- **Follow-ups to a point already done** go to the session that built it (`SendMessage` with its
+  `local_…` id), not to a new one. Several follow-ups in a row may be queued to the same session.
+
+## Before the first brief
+
+- **Test video:** when the user says "see video of 17:22" or "my latest video", find it in the
+  game folder's `recordings/video/` (the newest `.mkv`, or the one named by the time). The JSON
+  next to each race in `recordings/data/` gives class, track, karts, tuning and `video_t`, the
+  second in the video. Make contact sheets into `.claude/sandbox/video_<time>/` (ffmpeg, one frame
+  per 15..20 s, `tile=4x4`, 320x240) and look at them, so each brief can name the right seconds.
+  The video and the data are read only.
+- Give each point's brief the video path, the seconds of its scenes and the data files.
+
+## The brief
+
+`prompt` (the task) and `background` (at least 80 characters) of `start_session`:
+
+- The user's words, quoted (they are often German), and what they mean in the patch.
+- What is known: the notes and tools that cover the area (see the note list in `CLAUDE.md`).
+- What done means: patcher change, unit tests, the skill patch-check (0 mismatches), a sandbox
+  test with the skill game-test (pictures it looked at, measurements with numbers), the
+  `CHANGELOG.md` bullet of the next release, `README.md` / `docs/` when the point finishes a
+  feature, then the commit on `main` with `Refs #N` (the issue of the point; `Refs #41, #19` and
+  so on).
+- The rules: read `CLAUDE.md` and `.claude/rules/patcher.md`; never touch the user's game folders
+  or `mhk2-originals/`; test games only through `gameslot.spawn`, at most three, never take
+  focus, keys or the mouse; stop only its own processes; never run `deploy_build.py` or the hook
+  by hand; open questions take the recommended option.
+- Which commits landed on `main` since the area was last touched, so it reads the current state.
+- **The hand-over:** a sub-session cannot write under `.claude/`. It puts every file meant for
+  `.claude/` (notes, sandbox tools, `.claude/README.md` lines) and the `CLAUDE.md` note line into
+  the orchestrator's shared notes folder (the app's `side-session-notes/<orchestrator session id>/`
+  folder, whose path the orchestrator gives in the brief) with a hand-over file named after the
+  point (`<point>-handover.md`): where each file goes, and the exact old and new text of each
+  note edit.
+
+## When a sub-session reports
+
+1. `git log` / `git status`: the commit is there, the tree is clean.
+2. Read the hand-over file. Copy the tools into `.claude/sandbox/tools/`. Apply the note edits
+   with a small Python script in `.claude/sandbox/` (deleted after use):
+   - read and write UTF-8 with `newline=""` and keep each file's line ending (CRLF or LF);
+   - take the new text from the hand-over's fenced blocks with a line-based parser (fences may be
+     indented or carry a language: a regex over the whole file mismatches them);
+   - assert that each old text occurs exactly once before replacing; when it fails, look at the
+     file (the text is often wrapped differently) and fix the anchor, not the assert;
+   - copies of tracked tools that a session left with absolute paths are never copied: apply
+     their diff (`diff --strip-trailing-cr`) to the tracked file instead.
+3. `py -m unittest discover -s tests`, then commit the `.claude/` files (and `CLAUDE.md`) with a
+   short message and the same `Refs`. The hook deploys again.
+4. Start the next point, then tell the user: what the point changed, the numbers measured, the
+   decisions taken, what was not checked, the commits, the deployed build, nothing pushed.
+
+A note that a session "finished a turn" is not the end of its point: it may be waiting for test
+races. Say so in a line and wait for the next note.
+
+## Sandbox slots
+
+Leftover test games of a finished sub-session block the three slots. When a sub-session asks,
+check the process (`Get-CimInstance Win32_Process`: path under `.claude\sandbox\game*`, started
+by a session of this orchestrator) and stop it by its pid only then. Never stop the user's game.
+
+## At the end
+
+When all points are in, list per point: the commits, the decisions taken, and what is left (not
+measured, known limits). The user tests the deployed build and sends follow-ups, which go back
+to the session of that point.
