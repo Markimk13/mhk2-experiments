@@ -546,3 +546,23 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   TXT_CHL_TIME `<halign left>`, x CHL_X_TIME 622; behind all items, so item numbers and tests
   stay). The selected row's « needs the gap: at x 605 it nearly touched the time. Checked de /
   en with `doc_shots.py`; `challenge_saved.py` reads the labels (`time_labels`).
+
+## Fabrik always 882 m, and the daily of 2026-12-12 (analysis 2026-12-14, queued as an issue for 2.0)
+
+- **882 m**: the draw's metres 1000..1600 / `CH_PATHS[t]`, clamped to `CH_LEN_MIN/MAX` 0.3..0.7
+  (`model.py` challenge_draw). Fabrik's 1260 makes every share 0.7 = 882 m; the snow track (1799)
+  sits at 1259 m in 342 of 601 metres values, Moorhuhn X at 1555 m in 46, Ägypten at the 0.3
+  floor (1020 m) in 21. Frozen by draw version 1; the user wants the fix in a draw v2 for 2.0,
+  together with the online challenges (#36, #37).
+- **Daily 2026-12-12** (seed 1721586704, Sumpf, 1245 m, set 39, Schneemann; medals 16.80 / 18.67 /
+  20.91): 44 tries in the user's recordings (`recordings\data\20261212_231550..232433`), 3
+  finished (23.24, 21.00, 21.47, all with the can). The best 10 % pieces of all runs add up to
+  about 18.8 s; the user was ahead of the reference for the first 30 % (without the can) and lost
+  at a rock (x -260 z 121, 6 hits) and a respawn near the finish. Early ends: the wooden arrow
+  sign at the inside of the first bend (x -173.7 z -64.6, a 0.8-unit post at lat about 1.1, 6
+  hits at 230..245 km/h, visible in the video) and 17 falls into the slime (11 in the bend after
+  the sign). User: the Schneemann on Sumpf (heaviest, weakest brakes, slowest steering) is the
+  main problem, with set 39 slow on Sumpf anyway (#40). `CH_PACE_CHAR` is one factor per
+  character for all tracks (Schneemann 0.983, the fastest). Not checked: the pace runs' items and
+  resets on Sumpf. The user will label the "invisible pixel" timestamps of the video
+  `2026-12-12 23-15-38.mkv` later; none of the repeated hits here was invisible.
