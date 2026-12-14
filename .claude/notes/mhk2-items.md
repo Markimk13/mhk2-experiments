@@ -278,6 +278,19 @@ of 2 karts, 150 cc, player 1 standing; runs `runs\items43c` .. `items43f`):
   path works ([0x5C5197] is set during the HUD). trackIcons.png (Hud+C4h) holds only coloured
   dots (red, blue, green), no white. Pictures: 1P, the split screen (each player's own icon),
   and none while only a computer kart holds a special item.
+- **Since 77adb8e: larger and steady.** (User 2026-12-14: "the HUD should show it somehow, e.g.
+  larger, the blinking can be removed", "1.5x is fine, keep the gold square without blinking".)
+  `glow_icon` grows the icon's own rectangle in place (a stack local of Hud::Draw, built anew
+  each frame): w, h x ICON_SPECIAL 1.5, x and y moved by (1.5 - 1) x ICON_LEFT 0.235 x w, so
+  only a quarter of the growth goes left and up and the icon is not cut at the screen's corner
+  (grown about its middle it was). The rectangle is 10, 10, 80, 80 units (x / 800 x W, y / 600
+  x H; 0x596D3C = 10, 0x59733C = 80). The tile now fits the icon's black box, which fills
+  GLOW_BOX (0.02, 0.115, 0.85, 0.955) of the rectangle (measured on pictures: x 11.6..77.9,
+  y 19.3..86.4), grown by GLOW_GROW 0.035 (4 units) on each side, so it shows as a gold frame.
+  The alpha is a steady 0.9 (no pulse). The grown box spans about 3..103 units; the texts start
+  at 103.5. In `[esp+28h]` inside glow_icon (after its pushad) is the rectangle's pointer.
+  Pictures `results/items43h/hud4_de`, `hud4_en`: 1P, 2P (each player's own), no frame for a
+  stock item, none with km_spec 1 and no item held.
 
 ## The menu
 
@@ -704,7 +717,7 @@ race starts. right after selecting Zufall it jumps to the randomly chosen one".
   `26-character-presets.png` and `28-item-presets.png` (zufall_test's `figl_on_zufall.png`,
   `itml_on_zufall.png`, English).
 
-## Built: the bubble, the blink, the owner (1.14, follow-up of point 2, 2026-12-14)
+## Built: the blink, the owner, the Wurfloch's disc (1.14, follow-up of point 2, 2026-12-14)
 
 The user, 2026-12-14: "use a more prominent way, maybe to glow special items themselves. the
 current way is not obvios enough. also it still blinked when no item was there sometimes" and
@@ -715,28 +728,20 @@ it much be changed that I'm not hit immediately by putting my own item".
   (fn 0x42D230) writes car+270h / +274h = -1 without ActivatePowerUp (0x42D320), which would
   clear it. With Hud+38h (shown) = car+270h = -1, `glow_icon` drew the tile. It now also needs
   car+270h >= 0. Checked with `blink`: km_spec 1 and car+270h -1: no tile; with a Fakebox: the tile.
-- **The bubble (chosen).** The Schutzschild's model around every special element and around a
-  kart with a special Schutzschild (a second, larger bubble). The model class (ctor 0x4767A0,
-  size 94h, vtable 0x59E524): +10h position, +1Ch rotation, +2Ch scale (3 floats), +70h the
-  clump; vfuncs +18h set position (0x440C20), +20h set rotation, +28h distance to the camera
-  (0x475FB0, a float in st0), +2Ch draw (0x476580, opaque, at once), +30h update (0x475F30,
-  ret 4: the frame from position, rotation, scale), +40h clone (0x476950), +0 delete (with 1).
-  Prototypes, made at the race load (0x43414C, 0x43433D) and freed at the race end (fn
-  0x42BFA0, called at 0x403999 after 0x441260, before the cars go): [0x5E8800] Sheild3.dff
-  (scale 1.1), [0x5E8804] FlashingLight.dff, [0x5E8808] a shared UV matrix (the shield's
-  texture turns with the shield's timer, 0x43371A..). The car clones both (0x436CFC) and
-  draws its shield through the renderer's queue of see-through models: renderer =
-  __RTDynamicCast([0x401780()+4], 0x5C3718 -> 0x5C3730)+10h, then fn 0x47C650 (ecx =
-  renderer; model, distance; ret 8; a sorted insert at renderer+14h). The element kinds draw
-  with vfunc +2Ch (hole 0x455480, Fakebox 0x456120, ball 0x456EC0, X-Feld and rocket share
-  0x4577C0, by vtable 0x59B704 / 0x59B324; vtables of hole 0x59AFBC, Fakebox 0x59B0A4, ball
-  0x59B2BC). Sheild3.dff: y -1.99..0, x +-1.44, z +-1.71 (hangs below its origin; lift = scale).
-  `mark_draw` keeps a pool of 32 clones (km_mpool: clone, owner, the last draw's clock; free
-  after 0.3 s without a draw; km_mproto: the prototype they came from, a new one frees them),
-  sets position, scale (MARK_SCALE x (1 + 0.12 sin(2 pi 2 Hz clock))), runs the update, and
-  queues it. `mark_free_all` (the call at 0x403999 retargeted) frees them before the
-  prototypes. Hooks write only the jump's 5 bytes: at 0x455480 the next 4 bytes are a
-  relocated address (and 0x42BFA0's own first bytes too, hence the call site).
+- **The bubble (built in 9c02799, removed in 77adb8e).** The user, 2026-12-14: "for special
+  items, I just meant the HUD, not how they look like on the track". It was the Schutzschild's
+  model around every special element and around a kart with a special Schutzschild. Its
+  findings stay useful for a model drawn on the track. The model class: ctor 0x4767A0, size 94h,
+  vtable 0x59E524. Its fields: +10h position, +1Ch rotation, +2Ch scale (3 floats), +70h the
+  clump. Its vfuncs: +18h set position, +20h set rotation, +28h distance to the camera, +2Ch
+  draw, +30h update (ret 4), +40h clone, +0 delete. Prototypes: [0x5E8800] Sheild3.dff,
+  [0x5E8804] FlashingLight.dff, [0x5E8808] the UV matrix. They are made at the race load and
+  freed at the race end (fn 0x42BFA0, called at 0x403999). See-through models go into the
+  renderer's queue through fn 0x47C650. The elements' draws: hole 0x455480, Fakebox 0x456120,
+  ball 0x456EC0, X-Feld and rocket 0x4577C0. The code was `mark_draw` with a pool of 32 clones
+  (km_mark, km_mproto, km_mpool) and `mark_free_all` at 0x403999. It is all gone; the call at
+  0x403999 is the game's again. The step `mark` of items_special.py needs a build from before
+  77adb8e.
 - **Tried, not taken** (pictures in `.claude/sandbox/results/items43s/mark` and `mark2`):
   particles of the race's particle systems ([0x5E87F8] "explosion1", [0x5E87F4]
   "explosion2", [0x5E87FC] "slime"; the game's emit pattern of 0x4311DE: system vfunc +40h ->
@@ -747,8 +752,8 @@ it much be changed that I'm not hit immediately by putting my own item".
 - **The hit (measured with `edge`, units beside kart 1's centre, the item put there):**
   Fakebox 0.31..0.5 stock, 2.4..3.0 special (look: 0.35 and 1.05 half a side + about 0.6 of the
   kart); X-Feld 1.5..2.0 stock, 5.25..6.0 special (look 1.38 and 4.14); Wurfloch 0.9..1.4 stock,
-  3.9..4.8 special (its sphere 0.45 x size, size at model +54h of its +60h model: 2.5 stock,
-  7.5 special, so radius 1.1 and 3.4). The special reach is the stock one plus reach x (3f-1)
+  3.9..4.8 special (the game's 1.6 in 3D on the element's +10h, 0.56 above the kart's centre;
+  since 77adb8e the hole's disc, see below). The special reach is the stock one plus reach x (3f-1)
   (km_lensx): already larger than the look, no change. The race has items of the computer
   karts too, so a try can miss by chance (one run gave 1.31..1.5 for the special Fakebox, a
   repeat 2.44..2.62); repeat a bisection before trusting it. The Glibberkugel's edge cannot be
@@ -759,7 +764,7 @@ it much be changed that I'm not hit immediately by putting my own item".
   game's rule (the owner with the stock reach). Special drops behind go farther back
   (SPEC_DROP: the x of the offset pushed in fn 0x4022C0: ball rear 0x4023CD -3 -> -8, Fakebox
   0x4024BE -2 -> -7, X-Feld 0x402607 -3 -> -8, hole rear 0x4028C6 -3 -> -10; the kart's x is
-  its forward axis). At -7 the special hole's sphere (radius 3.4) still held the camera (about
+  its forward axis). At -7 the special hole still held the camera (about
   5 behind, 2 up): the lower third of the picture black; at -10 it is clear.
 - **Measured (`owner`, `grace`):** no own hit from any special item, standing or at 40 u/s
   (closest: Fakebox 6.9, X-Feld 7.9, hole dropped 9.9, ball rear 8.1; a special hole thrown
@@ -769,3 +774,53 @@ it much be changed that I'm not hit immediately by putting my own item".
   its owner (closest 1.8; the owner drives into it). Once (of three runs) a stock Wurfloch
   dropped behind at 40 u/s hit its owner too (closest 1.85) - possibly the thrower's speed of
   1.14 (HOLE_FWD_K) also given to the rear drop; not traced.
+- **The Wurfloch's disc (77adb8e).** The user: "as soon as the center of my kart touches it, I'd
+  fall into it in normal physics. so it should be here too". The drawn hole is not the 0.45
+  sphere blackhole.dff (that is hole+64h, a small model in the middle, scale 1, constant). It
+  is hole+60h, a **ProjectedTexture** (vtable 0x59EA2C, ctor 0x47A860, size 60h, draw 0x47A600,
+  set-up 0x47A300), which projects hole.bmp (alpha hole_alpha.bmp, 128 px, a disc of radius
+  60..62 px, so 0.95 of the half width) onto the road. Its fields: +2Ch the texture, +30h = 1,
+  +31h 0 = rebuild the frame (the game writes it at 0x45588B), +44h 1.0, +48h 15, +4Ch 50,
+  +50h 10, +54h the size. The texture matrix at 0x47A40F scales x and z by -0.5 / size, plus
+  0.5, so the square spans +-size and the disc's radius is 0.95 x size. The size is hole+5Ch,
+  written to +60h's +54h. It grows 10 a second up to GS+60h: 2.5 stock; x 3 special; x *Größe*
+  through the GameSettings copy. The hit (0x455946, spec_len4 -> item_len_edi) now zeroes the y
+  of the vector hole - kart (built anew per kart, unused after the compare) and compares its
+  length with HOLE_RADIUS 0.95 x hole+5Ch (`hole_r`, the label `spec_len4_stock` for both),
+  in place of 1.6 / km_lensx. The owner of a special hole keeps the 1.5 s grace; a stock owner
+  has none, as in the game.
+  - Measured with `holeedge`. The hole is moved beside player 1 after it has grown and after
+    the grace: its +10h, and +10h of both models with +31h = 0. Then the distance is halved
+    (EDGE_TRIES 6).
+
+    | Case | Falls up to | No fall from | Disc radius |
+    | --- | --- | --- | --- |
+    | Stock | 2.34 | 2.43 | 2.38 |
+    | Special | 6.91 | 7.15 | 7.12 |
+    | *Größe* 50 % | 1.16 | 1.21 | 1.19 |
+    | *Größe* 200 % | 4.59 | 4.76 | 4.75 |
+
+    The fall picture `hole_200_stock_player_fall_4.59.png` shows the kart's centre on the disc's
+    edge. `holeside` + `disc_ratio.py` (a special hole beside the kart, size 2.25 and 3.0): the
+    black runs give R = 0.94..0.97 x size. At small sizes the disc is cut off by the kart in
+    the picture (R/d too low), so use 30 % and up.
+  - **The drop (hole_drop, in place of SPEC_DROP's push at 0x4028C6):** x = -max(3 stock /
+    10 special, HOLE_RADIUS x GS+60h x (3 if special) + HOLE_DROP_GAP 0.6). With *Größe* 200 %
+    a stock hole (radius 4.75) at the game's 3 swallowed its own kart at once, because a stock
+    item has no grace. The stock hole at 100 % keeps the game's 3 (2.375 + 0.6 < 3).
+    `holedrop`, player 1 standing, each case "no fall":
+
+    | *Größe* | Stock | Special |
+    | --- | --- | --- |
+    | 100 % | 2.88 back | 9.92 back |
+    | 200 % | 11.32 back (radius 4.75) | 14.94 back (radius 14.25) |
+    | 400 % | 10.04 back (radius 9.5) | 29.19 back (radius 24.21) |
+
+    The distances are larger than the drop's x because the hole rolls on after the drop.
+  - **Changed for the stock game too:** the original reach is 1.6 in 3D, about 1.5 on the
+    road. The new one is 2.38. Computer karts that cross a hole fall in more often. In the
+    `holeedge` runs with 18 karts, kart 1 behind player 1 on the grid fell into the dropped
+    stock hole: the hole closed, and the tool's write failed. Hence `holeedge` races alone
+    (karts 1, which the game takes as its own count).
+  - Not checked: other tracks, slopes (the height is ignored; on a slope the projected disc and
+    the flat test may differ a little), the 2P split screen with a hole.

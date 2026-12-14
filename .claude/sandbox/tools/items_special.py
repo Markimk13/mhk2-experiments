@@ -34,6 +34,13 @@ them at the start. Steps:
   mark      the marker of special items (env MARK: bubble (default), none):
             Fakebox, X-Feld put ahead, Glibberkugel, Lenkrakete fired, Turbodose at full throttle,
             kart 1's Schutzschild: pictures.
+  holeedge  the Wurfloch's reach on player 1 (its owner, after the grace) or kart 1 (HOLE_WHO
+            player / kart), per "size:special" of HOLE_CASES (default 100:0,100:1,50:0,200:0;
+            size the "Größe" cell of "Pro Item" in %): the hole dropped, grown to its full size
+            (+5Ch), then moved to the kart's side at its own height, with its models (+60h the
+            black disc, +64h; their frame rebuilt: +31h = 0), by halving (EDGE_TRIES): the edge
+            against the disc's radius (HOLE_RADIUS x +5Ch); a picture of it beside the kart
+            (_look), at each fall and at each miss.
   hudprobe  the HUD's item fields of player 0 every few ms after a box take ([0x5E8528]).
   glow2p    the same in a championship of two (mode 3): both players take a box.
   many      50 karts, 100 % special, 1 s respawn, player 1 driven by the game's computer driver,
@@ -602,6 +609,179 @@ def step_mark(g):
                 g.shot(os.path.join(outdir, "mark_%s_speed_%s_%d.png" % (name, kname, k)))
             g.write(INJECT, struct.pack("<3f", 0, 0, 0))
             say("mark %s at speed %s: pictures, %.0f u/s" % (name, kname, math.hypot(*vec(g, cs[0] + P.CAR_VELOCITY)[::2])))
+            next_race(g)
+
+
+def hole_race(g, size, special):
+    """A race with the Wurfloch's "Größe" cell at size % ("Pro Item" on) and "Spezial-Items" 100 %."""
+    cells = list(P.item_std_values())
+    cells[{c: k for k, c in enumerate(P.ITEM_CELLS)}[(P.ITEM_COL_SIZE, P.PU_HOLE)]] = size
+    g.write(g.gp + P.ITEM_PERITEM_VALUE, struct.pack("<i", 1))
+    g.write(g.gp + P.ITEM_CELL_VALUES, struct.pack("<%di" % len(cells), *cells))
+    g.write(g.gp + P.ITEMS3_MARK, struct.pack("<I", P.ITEMS3_MAGIC))
+    return race(g, special=100, karts=int(os.environ.get("HOLE_KARTS", "1")))   # 1 is not a valid count: the game takes its own, player 1 near the back of the grid, so no kart behind falls in first
+
+
+def step_holeedge(g):
+    tries = int(os.environ.get("EDGE_TRIES", "6"))
+    who = os.environ.get("HOLE_WHO", "player")
+    for case in os.environ.get("HOLE_CASES", "100:0,100:1,50:0,200:0").split(","):
+        size, special = (int(x) for x in case.split(":"))
+        tag = "hole_%d_%s_%s" % (size, "special" if special else "stock", who)
+        lo, hi, r, dy = 0.0, None, None, None
+        for k in range(tries):
+            cs = hole_race(g, size, special)
+            calm(g, cs[0])
+            target = cs[0] if who == "player" else cs[1]
+            item = drop(g, cs[0], P.PU_HOLE, special, 1)
+            if item is None:
+                say("holeedge %s: no item" % tag)
+                next_race(g)
+                continue
+            t0 = time.time()                                   # grown to its full size, past the owner's grace
+            last = -1
+            while time.time() - t0 < 4:
+                cur = f32(g, item + P.HOLE_SIZE)
+                if cur == last and time.time() - t0 > 1.8:
+                    break
+                last = cur
+                time.sleep(0.1)
+            r = P.HOLE_RADIUS * f32(g, item + P.HOLE_SIZE)
+            if hi is None:
+                hi = 2.0 * r + 1.0
+            mid = (lo + hi) / 2
+            calm(g, target)
+            hp, cp = vec(g, item + 0x10), vec(g, target + 0x10)
+            dy = hp[1] - cp[1]
+            fx, fz = cp[0] - hp[0], cp[2] - hp[2]               # the hole lies behind: the kart's forward
+            n = math.hypot(fx, fz) or 1.0
+            sx, sz = -fz / n, fx / n                            # its side
+            hit = False
+            mdls = [m for m in (g.u32(item + 0x60), g.u32(item + 0x64)) if m]   # its models: the look goes along
+            if k == 0:                                          # a look at it beside the kart, out of reach
+                for _ in range(10):
+                    cp = vec(g, target + 0x10)
+                    pos = struct.pack("<3f", cp[0] + sx * (r + 2.5) + fx / n * 2, hp[1], cp[2] + sz * (r + 2.5) + fz / n * 2)
+                    for m in mdls:
+                        g.write(m + 0x10, pos)
+                        g.write(m + 0x31, b"\0")              # its frame: rebuilt from +10h (as 0x45588B does)
+                    g.write(item + 0x10, pos)
+                    time.sleep(0.02)
+                g.shot(os.path.join(outdir, "%s_look.png" % tag))
+            for _ in range(25):
+                cp = vec(g, target + 0x10)
+                pos = struct.pack("<3f", cp[0] + sx * mid, hp[1], cp[2] + sz * mid)
+                for m in mdls:
+                    g.write(m + 0x10, pos)
+                    g.write(m + 0x31, b"\0")
+                g.write(item + 0x10, pos)
+                time.sleep(0.02)
+                if hit_state(g, target):
+                    hit = True
+                    g.shot(os.path.join(outdir, "%s_fall_%.2f.png" % (tag, mid)))
+                    break
+            if hit:
+                lo = mid
+            else:
+                g.shot(os.path.join(outdir, "%s_miss_%.2f.png" % (tag, mid)))
+                hi = mid
+            say("  %s try %d: %.2f beside, height %+.2f: %s" % (tag, k, mid, dy, "fall" if hit else "no fall"))
+            next_race(g)
+        say("holeedge %s: falls up to %.2f, not from %.2f units beside (the disc's radius %.2f = %.2f x the size; "
+            "the hole %+.2f above the kart's centre)" % (tag, lo, hi or 0, r or 0, P.HOLE_RADIUS, dy or 0))
+
+
+def step_holedisc(g):
+    """The black disc's size on the road: a special Wurfloch (no hit on its owner for 1.5 s) of
+    "Größe" HOLE_DISC % (default 20,30) put on player 1's centre 0.6 s after the drop, with its
+    models; pictures, the size +5Ch."""
+    for size in (int(x) for x in os.environ.get("HOLE_DISC", "20,30").split(",")):
+        cs = hole_race(g, size, 1)
+        calm(g, cs[0])
+        item = drop(g, cs[0], P.PU_HOLE, 1, 1)
+        if item is None:
+            say("holedisc %d: no item" % size)
+            next_race(g)
+            continue
+        hp = vec(g, item + 0x10)
+        mdls = [m for m in (g.u32(item + 0x60), g.u32(item + 0x64)) if m]
+        for k in range(12):
+            cp = vec(g, cs[0] + 0x10)
+            pos = struct.pack("<3f", cp[0], hp[1], cp[2])
+            for m in mdls:
+                g.write(m + 0x10, pos)
+                g.write(m + 0x31, b"\0")
+            g.write(item + 0x10, pos)
+            time.sleep(0.05)
+            if k in (6, 11):
+                g.shot(os.path.join(outdir, "holedisc_%d_%d.png" % (size, k)))
+        say("holedisc %d %%: size %.2f, hit %s" % (size, f32(g, item + P.HOLE_SIZE), hit_state(g, cs[0])))
+        next_race(g)
+
+
+def step_holeside(g):
+    """Where the black disc's edge is: a special Wurfloch of "Größe" HOLE_SIDE_SIZE % (default 20)
+    on its owner in its grace, put beside player 1's centre at HOLE_SIDE_K x its size (default
+    0.65, 0.72, 0.79, 0.86, 0.93) to the kart's side, both sides; a picture each."""
+    size = int(os.environ.get("HOLE_SIDE_SIZE", "20"))
+    ks = [float(x) for x in os.environ.get("HOLE_SIDE_K", "0.65,0.72,0.79,0.86,0.93").split(",")]
+    ahead = float(os.environ.get("HOLE_SIDE_AHEAD", "0"))   # units ahead of the kart (the disc whole on the picture)
+    for side in (1, -1):
+        cs = hole_race(g, size, 1)
+        calm(g, cs[0])
+        item = drop(g, cs[0], P.PU_HOLE, 1, 1)
+        if item is None:
+            say("holeside: no item")
+            next_race(g)
+            continue
+        hp, cp = vec(g, item + 0x10), vec(g, cs[0] + 0x10)
+        fx, fz = cp[0] - hp[0], cp[2] - hp[2]
+        n = math.hypot(fx, fz) or 1.0
+        sx, sz = -fz / n * side, fx / n * side
+        mdls = [m for m in (g.u32(item + 0x60), g.u32(item + 0x64)) if m]
+        t0 = time.time()                                    # grown (10 units a second)
+        while f32(g, item + P.HOLE_SIZE) < 0.01 * size * 2.5 * 3 - 0.01 and time.time() - t0 < 1.0:
+            time.sleep(0.02)
+        sz_now = f32(g, item + P.HOLE_SIZE)
+        for k in ks:
+            d = k * sz_now
+            for _ in range(4):
+                cp = vec(g, cs[0] + 0x10)
+                pos = struct.pack("<3f", cp[0] + sx * d + fx / n * ahead, hp[1], cp[2] + sz * d + fz / n * ahead)
+                for m in mdls:
+                    g.write(m + 0x10, pos)
+                    g.write(m + 0x31, b"\0")
+                g.write(item + 0x10, pos)
+                time.sleep(0.03)
+            time.sleep(0.3)
+            g.shot(os.path.join(outdir, "holeside_%d_%s_%.2f.png" % (size, "r" if side > 0 else "l", k)))
+        say("holeside %d %% side %d: size %.2f, hit %s" % (size, side, sz_now, hit_state(g, cs[0])))
+        next_race(g)
+
+
+def step_holedrop(g):
+    """A Wurfloch dropped behind by player 1 standing, normal and special, "Größe" HOLE_DROP_SIZES %
+    (default 100,200,400): its distance from the kart (horizontal), its size, the disc's radius,
+    and whether its owner falls in within 2.5 s; a picture."""
+    for size in (int(x) for x in os.environ.get("HOLE_DROP_SIZES", "100,200,400").split(",")):
+        for special in (0, 1):
+            cs = hole_race(g, size, special)
+            calm(g, cs[0])
+            item = drop(g, cs[0], P.PU_HOLE, special, 1)
+            if item is None:
+                say("holedrop %d %% %d: no item" % (size, special))
+                next_race(g)
+                continue
+            hit, t0 = False, time.time()
+            while time.time() - t0 < 2.5 and not hit:
+                hit = hit_state(g, cs[0])
+                time.sleep(0.05)
+            hp, cp = vec(g, item + 0x10), vec(g, cs[0] + 0x10)
+            g.shot(os.path.join(outdir, "holedrop_%d_%s.png" % (size, "special" if special else "stock")))
+            sz = f32(g, item + P.HOLE_SIZE)
+            say("holedrop %d %% %s: %.2f units behind, size %.2f, disc radius %.2f: %s" % (
+                size, "special" if special else "stock", math.hypot(hp[0] - cp[0], hp[2] - cp[2]), sz,
+                P.HOLE_RADIUS * sz, "its owner fell in" if hit else "no fall"))
             next_race(g)
 
 
