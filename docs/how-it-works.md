@@ -253,11 +253,50 @@ and 7700 bytes of data in a new section, `.mod200`.
   show text 393 with the class's name (332 + class), formatted by STR_FORMAT at 0x4240D7 and
   0x4248B8 and placed by AddLabel(text, x, y) 0x413B10 at x 580 / 620, y 180. `res_class` builds
   the name instead: in the tuning class *Tuning: <preset>* (the preset the values equal, as the
-  tuning page's *Vorlage* row, or *Geändert*), with own settings (`ch_custom`) *, eigene Gegner*,
+  tuning page's *Vorlage* row, or *Geändert*), with own settings (`ch_custom`) *, eigene Einstellungen*,
   in the tuning class as a second line. The text starts with `<halign right>` and the label's x is
   678 − 800, so it ends at the line under it. With two lines, `res_class_label` (at the two
   AddLabel calls) puts the label 22 units higher, so the second line stays in the row of the
   track's name. Texts 876 to 879.
+
+## Items
+
+The page *Items* (1.14, issue #43) is menu page 28h, the list of presets 29h, the grid 2Ah. Its
+values are in `settings.dat` (see [Save file](#save-file)). `items_on` (at the race start, from
+`kart_char`) reads them only in championships (GameParameters +1Ch 1 or 3) and writes this
+race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every value is the game's.
+
+- **Box respawn.** The item box's update stores GameSettings +24h (3.0 s, `karts.txt`
+  [PowerUpInfo]) as its timer when a kart takes it (0x45889D). `box_respawn` stores the race's
+  time there instead.
+- **The draw and special items.** The draw's store of the item into car+270h (0x437CDA, race
+  message handler fn 0x437BE0) calls `item_got`. With *Pro Item* and a share sum above 0, it draws
+  rand(sum) over the eight shares instead of the game's draw by place. Then rand(100) below the
+  special chance sets a byte per kart. ActivatePowerUp (0x42D320) moves the byte to the item in use.
+- **Elements.** The allocators of the five thrown or placed items allocate 12 bytes more. At the
+  old size: the factor (3.0 for a special element, else 1.0), the car that fired it, and its
+  birth time (the race clock, CarManager +20h). `pu_create` (the five create calls in fn
+  0x4022C0) writes them. The hit reach (`item_len_*`), the GameSettings reads of the special
+  items (a copy of [PowerUpInfo] × 3) and the model's scale (+2Ch, × 3 once) read the factor.
+- **Strengths.** `items_fx` writes every value of [PowerUpInfo] from the game's value and the
+  factor of its cell, at the race start and again at the end of the game's read of `karts.txt`
+  (0x417BE0), which a race runs after `items_on`. The five hit stores of car+268h (0x431161 and
+  four more) take the hit time of the race.
+- **Lying.** A jump on the first bytes of the updates of the black hole (0x4555B0), the fake box
+  (0x456220) and the X-field (0x45C320) compares the race clock minus the birth time with the
+  race's time of the kind, while the element is armed (+44h). An old fake box or X-field posts
+  "delete game element" and clears +44h, as its own hit does (0x4563E0, 0x45C4AF). An old black
+  hole gets +44h 0 and its close timer +48h 0.25: the last 0.25 s of the game's close after a hit
+  (sound, shrink, delete). The element's entry in the table of fired items (`PU_TAB`, for the
+  achievements) goes too. The race clock stands while the game is paused.
+- **No limit.** The race keeps its elements in a `std::vector` (race state +44h), which grows.
+  Placed items take no slot in the physics world's table of active objects (100 since 1.14). A
+  slime ball takes one while it moves.
+- **The gold square.** The HUD draws the item icon with fn 0x47BB50 (0x41902F). `glow_icon` first
+  draws the white middle of the HUD's texture `trackline.png` in gold, 6 units larger on each side,
+  with an alpha that pulses with the race clock.
+- **Highscores.** `ch_custom` counts *Neue Box* other than 3 s and *Spezial-Items* other than
+  0 %, or with *Pro Item* on any cell other than *Standard*, as own settings.
 
 ## Challenges
 
@@ -753,6 +792,21 @@ patch keeps its records.
   | 0x2B8C | `FGSZ`: this save has the sizes. Without it, every size is 100. |
   | 0x2B90 | The player's own *Tempo* and *Verbessert* while a preset is chosen (14 words) |
   | 0x2BAC | `FGON`: this save has *An*. Without it, every character is on. |
+- **Items** (1.14). A highscore entry that the game never reaches: 50 cc, track 57, offset
+  0x2A44, 0xB4 bytes:
+
+  | Offset | Content |
+  | --- | --- |
+  | 0x2A44 | `ITEM`: this save has the rows below. Without it, the game's values. |
+  | 0x2A48 | *Neue Box* in tenths of a second (10..50) |
+  | 0x2A4C | *Spezial-Items* in % (0..100) |
+  | 0x2A50 | *Pro Item*: 0 *Aus*, 1 *An* |
+  | 0x2A54 | The 36 cells of the grid as dwords, column by column: *Anteil* and *Spezial* of the eight items, then *Größe*, *Dauer*, *Schub*, *Treffer*, *Reichweite* in % of the items that have them, then *Liegezeit* in s (0 *Nie*) of Wurfloch, Fakebox and X-Feld at 0x2AD8 |
+  | 0x2AEC | The chosen entry of the list: 0 *Eigene*, 1..7 the presets |
+  | 0x2AF0 | `ITM4`: this save has the cells. With `ITM3` (1.14-pre), the three cells of *Liegezeit* become *Nie*. Without either, *Pro Item* is off and *Standard* chosen. |
+
+  The player's own cells while a preset is chosen are in the free highscore entry 56, offset
+  0x2990, in the same order.
 - **Stats** (1.12). The highscore entry of 50 cc, track 9, offset 0x7D0, marker `STA2`. See
   [Stats and achievements](#stats-and-achievements).
 

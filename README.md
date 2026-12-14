@@ -1,4 +1,4 @@
-# Moorhuhn Kart 2 – 200 cc, 250 cc, a tuning class, better computer karts, daily challenges, own phantoms, achievements
+# Moorhuhn Kart 2 – 200 cc, 250 cc, a tuning class, better computer karts, item settings, daily challenges, own phantoms, achievements
 
 A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004. It adds:
 
@@ -6,6 +6,8 @@ A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004
 - **Tuning**: a sixth class. You set the kart and the gravity yourself in the game.
 - **Opponents** (*Gegner*): a page that sets the pace of the computer karts in every class. It
   also gives them a better way to drive, and races you against up to 49 of them.
+- **Items**: a page for the items of your championships. It sets how soon item boxes come back,
+  special items three times as strong, and the share and strength of each item.
 - **Challenge** (*Herausforderung*): a short race over one stretch of a track, with a random kart.
   You can save challenges and share their seed.
   The daily challenge is the same for all players on the same day.
@@ -22,9 +24,9 @@ It also has a few switches for convenience:
 - *Check for updates* (*Nach Updates suchen*): the main menu tells you when a newer version of the patch is out.
 
 > **Kurz auf Deutsch:** Ein Fan-Patch für Moorhuhn Kart 2 XXL: die Klassen 200 cc und 250 cc,
-> eine Tuning-Klasse mit eigenen Fahrwerten, die Seite *Gegner* für bis zu 49 Computer-Karts, kurze
-> Rennen unter *Rennmodus → Herausforderung* (auch täglich, mit Phantom des Tages), eigene
-> Phantom-Karts sowie Statistik und 39 Erfolge unter *Bestzeiten → Statistik*.
+> eine Tuning-Klasse, die Seiten *Gegner* (bis zu 49 Computer-Karts) und *Items* (Spezial-Items,
+> Anteil und Stärke jedes Items), kurze Rennen unter *Rennmodus → Herausforderung* (auch täglich),
+> eigene Phantom-Karts sowie Statistik und 39 Erfolge unter *Bestzeiten → Statistik*.
 > Dazu kleine Schalter für die Bequemlichkeit: *60-FPS-Fahrphysik*, *Alles freigeschaltet*,
 > *V1.1-Daten* (die Streckendaten des Updates V1.1 liegen im ZIP) und *Nach Updates suchen*
 > (der Knopf *Update auf … verfügbar* im Hauptmenü).
@@ -158,6 +160,13 @@ player drove. *Per character* (*Pro Figur*) gives each character its own pace an
 
 ![page Opponents](screenshots/13-opponents.png)
 
+**Items.** *Select Championship → Items* sets the items of your championships. *Box respawn*
+(*Neue Box*) sets how soon an item box comes back. *Special items* (*Spezial-Items*) makes items
+three times as strong, and a gold square shows that you hold one. *Per item* (*Pro Item*) gives
+each item its own share, strengths and lying time, from presets or set by you. → [Items](docs/items.md)
+
+![grid of the items](screenshots/29-item-grid.png)
+
 **Challenges.** *Race Mode → Challenge* (*Rennmodus → Herausforderung*) draws a short race: a
 stretch of a track, a driver and tuning values. *Daily* (*Täglich*) gives the same challenge to
 all players on one day, and your best run of the day becomes the phantom. *Save* (*Speichern*)
@@ -211,6 +220,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [200 cc, 250 cc and unlocking](docs/engine-classes.md) | How to unlock every class, the switch *Everything unlocked*, what 200 cc and 250 cc change |
 | [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
 | [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, values and kart sizes per character with nine presets, the highscore lists of your own settings, karts that are stuck |
+| [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with seven presets, how long placed items stay |
 | [Challenges](docs/challenges.md) | The page *Challenge*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
 | [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |
 | [Stats and achievements](docs/stats.md) | The page *Stats*: race time, distance, wins, medals; the 39 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |

@@ -229,6 +229,9 @@ def site_patches(labels):
     for va, kind, t in ITEM_HIT_SITES:                  # #43 point 3: "Treffer"
         call(va, ITEM_HIT_STORE + " " + _le(struct.unpack("<I", struct.pack("<f", t))[0]), "hit_t%d" % kind,
              "hit by item %d: the hit time of this race (Items, Treffer)" % kind)
+    for kind, va, orig, back in LIFE_HOOKS:              # #43 point 4: "Liegezeit"
+        jump(va, " ".join(h for h, _ in orig), "life_%d" % kind,
+             "item %d's update: taken away when older than its Liegezeit (Items)" % kind)
     jump(TROPHY_END_HOOK, "C7 86 48 01 00 00 9C FF FF FF", "trophy_end", "trophy page: the achievements a championship gave")
     jump(CH_FINISH_HOOK, "83 BE 64 02 00 00 03 0F 8C 71 02 00 00", "ch_finish",
          "challenge: finished after the challenge's stretch instead of 3 laps")

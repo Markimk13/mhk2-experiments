@@ -169,7 +169,7 @@ During a race, press Esc. The pause page shows:
 - **Championship results:** the result pages of a championship name the preset that your
   values equal, such as *Tuning: Rocket* (*Tuning: Rakete*), the name of your own preset, or
   *Tuning: Changed* (*Tuning: Geändert*) when they equal none. With your own settings of
-  *Opponents*, a second line says *custom opponents* (*eigene Gegner*).
+  *Opponents* or *Items*, a second line says *custom settings* (*eigene Einstellungen*).
 - **Thrown power-ups:** the homing rocket (*Lenkrakete*) and the slime ball
   (*Glibberkugel*) get faster with
   the top speed of your values, compared with 150 cc: 1.26 times as fast in *300 cc*, about

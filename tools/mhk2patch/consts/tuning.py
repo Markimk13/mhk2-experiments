@@ -140,25 +140,30 @@ SPECIAL_K = 3.0
 # then the strengths in % of the game's value: "Größe" (the hit reach and the look), "Dauer" (the
 # own kart's effect), "Schub" (the part of the speed factors above 1), "Treffer" (how long a hit
 # kart stops, spins or stays slow), "Reichweite" (the rocket's life and search, the Glibberkugel's
-# and the Wurfloch's throw). "Liegezeit" (point 4) gets a column of its own behind them
-# (ITEM_COL_LIFE: the room is kept in the layout, the storage and the text ids).
+# and the Wurfloch's throw). "Liegezeit" (point 4, ITEM_COL_LIFE): how long a placed Wurfloch,
+# Fakebox or X-Feld stays on the track before it goes away, in seconds (LIFE_ROW); 0 is "Nie", the
+# game's own (they stay until a kart drives into them). Its cells are the last three, in the room
+# point 3 kept (the storage, the text ids, the layout).
 ROW_ITEM_PERITEM = ROW_ITEM_SPECIAL + 1
 PERITEM_ROW = (0, 1, 1, 0)
 ITEMS_N = 8                     # the game's items 0 Lenkrakete .. 7 Turbodose (PU_*)
-ITEM_COLS = ("share", "special", "size", "dur", "push", "hit", "reach")
-ITEM_COL_SHARE, ITEM_COL_SPECIAL, ITEM_COL_SIZE, ITEM_COL_DUR, ITEM_COL_PUSH, ITEM_COL_HIT, ITEM_COL_REACH = range(7)
-ITEM_COL_LIFE = len(ITEM_COLS)  # point 4
+ITEM_COLS = ("share", "special", "size", "dur", "push", "hit", "reach", "life")
+ITEM_COL_SHARE, ITEM_COL_SPECIAL, ITEM_COL_SIZE, ITEM_COL_DUR, ITEM_COL_PUSH, ITEM_COL_HIT, ITEM_COL_REACH, \
+    ITEM_COL_LIFE = range(8)
 ITEM_COL_ITEMS = (tuple(range(ITEMS_N)), tuple(range(ITEMS_N)),
                   (1, 4, 5, 6),         # Größe: Glibberkugel, Wurfloch, Fakebox, X-Feld
                   (2, 3, 7),            # Dauer: Blaulicht, Schutzschild, Turbodose
                   (2, 7),               # Schub: Blaulicht, Turbodose
                   (0, 1, 4, 5, 6),      # Treffer: Lenkrakete, Glibberkugel, Wurfloch, Fakebox, X-Feld
-                  (0, 1, 4))            # Reichweite: Lenkrakete, Glibberkugel, Wurfloch
+                  (0, 1, 4),            # Reichweite: Lenkrakete, Glibberkugel, Wurfloch
+                  (4, 5, 6))            # Liegezeit: Wurfloch, Fakebox, X-Feld
 ITEM_CELLS = tuple((c, item) for c, items in enumerate(ITEM_COL_ITEMS) for item in items)
 ROW_ITEM_CELL0 = ROW_ITEM_PERITEM + 1
 ROW_ITEM_LAST = ROW_ITEM_CELL0 + len(ITEM_CELLS) - 1
-ITEM_CELLS_LIFE = 3             # point 4: Liegezeit of Wurfloch, Fakebox, X-Feld (rows behind ROW_ITEM_LAST)
-assert ROW_ITEM_LAST + ITEM_CELLS_LIFE < 0x80        # rows are compared as imm8
+ITEM_CELLS_LIFE = len(ITEM_COL_ITEMS[ITEM_COL_LIFE])   # the last cells: "Liegezeit" (point 4)
+ITEM_CELL_LIFE0 = len(ITEM_CELLS) - ITEM_CELLS_LIFE
+assert ITEM_CELLS[ITEM_CELL_LIFE0:] == tuple((ITEM_COL_LIFE, i) for i in ITEM_COL_ITEMS[ITEM_COL_LIFE])
+assert ROW_ITEM_LAST < 0x80     # rows are compared as imm8
 
 
 def item_cell_row(col, item):
@@ -168,7 +173,8 @@ def item_cell_row(col, item):
 
 SHARE_ROW = (0, 100, 5, 0)
 FACTOR_ROW = (0, 400, 25, 100)  # the strengths in % of the game's value
-ITEM_STD = (0, 0) + (100,) * 5  # per column: the game's value
+LIFE_ROW = (0, 60, 5, 0)        # "Liegezeit" in s: 0 "Nie" (the game's), 5 .. 60
+ITEM_STD = (0, 0) + (100,) * 5 + (0,)   # per column: the game's value
 # The page "Items": item 0 "Neue Box", 1 "Pro Item", 2 "Spezial-Items" (an empty label while "Pro
 # Item" is on), 3 the button "Items: <the chosen entry>" in its place (an empty label while "Pro
 # Item" is off), 4 "Zurück". Rows 43..45 in this order (opp_item_map, ITEMS_ITEM_ROWS).
@@ -205,6 +211,8 @@ def item_preset_values(k):
             out.append(shares[item])
         elif col == ITEM_COL_SPECIAL:
             out.append(specials[item])
+        elif col == ITEM_COL_LIFE:
+            out.append(ITEM_STD[col])   # every built-in preset: "Nie", as the game
         else:
             out.append(strength[col] if isinstance(strength, dict) else strength)
     return tuple(out)
@@ -219,7 +227,7 @@ assert item_preset_values(ITEMS_STD) == item_std_values()
 assert all(SHARE_ROW[0] <= v <= SHARE_ROW[1] and v % SHARE_ROW[2] == 0 for k in range(1, len(ITEM_PRESETS) + 1)
            for (col, _), v in zip(ITEM_CELLS, item_preset_values(k)) if col == ITEM_COL_SHARE)
 assert all(FACTOR_ROW[0] <= v <= FACTOR_ROW[1] and v % FACTOR_ROW[2] == 0 for k in range(1, len(ITEM_PRESETS) + 1)
-           for (col, _), v in zip(ITEM_CELLS, item_preset_values(k)) if col > ITEM_COL_SPECIAL)
+           for (col, _), v in zip(ITEM_CELLS, item_preset_values(k)) if ITEM_COL_SPECIAL < col < ITEM_COL_LIFE)
 # The presets of "Figuren" (#41; list page PAGE_FIGL since the rework of 2026-12-13): each sets every
 # value of "Figuren", the 29 rows ROW_CHAR_TEMPO..ROW_LAST in row order (CHARS_PRESET_ROWS): "Tempo"
 # and "Verbessert" of the seven characters, "An", "Größe" and "Du". Entry 0 of the list is "Eigene"
@@ -482,17 +490,20 @@ CHARS_Y_HEAD = 118
 assert len(CHARS_X_COLS) == len(CHARS_COLS)
 # The grid of "Items" (PAGE_ITEMD, #43 point 3): the items' names (right-aligned up to 800 + x,
 # scale 0.7), one row per item (game order; ITEMD_Y0 + ITEMD_Y_STEP * item), one column per setting
-# (ITEM_COLS, each centred at 400 + x, about 70 units apart, 80 around "Reichweite", a heading above
-# at scale 0.5),
-# the values at scale 0.6; the column of point 4 ("Liegezeit") at ITEMD_X_COLS[ITEM_COL_LIFE].
+# (ITEM_COLS, each centred at 400 + x, a heading above at scale 0.5),
+# the values at scale 0.6; the column of point 4 ("Liegezeit") last, at 730: a selected "Nie" / "Never"
+# has its arrows about 58 units left and right of the centre, so the right one ends at 788 (at 758 it
+# was cut at the screen edge). The distances keep 10 units between the German headings (widths about
+# 50, 62, 51, 50, 49, 52, 87, 78: "Reichweite" and "Liegezeit" are the wide ones) and between the
+# values ("200 %" about 59).
 # Items: the cells (ITEM_CELLS), "Zurück", the "Am Limit" line (empty), the explanation of the
 # selected cell's column, the eight names, the headings, the title "Items: <the chosen entry>".
-ITEMD_X_NAMES = -600.0
-ITEMD_X_COLS = tuple(x - 400.0 for x in (252, 318, 388, 458, 528, 598, 678, 758))
+ITEMD_X_NAMES = -612.0
+ITEMD_X_COLS = tuple(x - 400.0 for x in (222, 288, 355, 424, 493, 557, 637, 730))
 ITEMD_Y_HEAD = 134
 ITEMD_Y0, ITEMD_Y_STEP = 176, 30
 ITEMD_NAME_DY = 0               # the names (scale 0.7) beside their row (values at scale 0.6)
-assert len(ITEMD_X_COLS) == len(ITEM_COLS) + 1
+assert len(ITEMD_X_COLS) == len(ITEM_COLS)
 # The championship page (0Ch; the game builds it anew in every frame): once the tuning class is
 # unlocked it gets a button "Gegner" behind its nine items that opens that page, and a small
 # line with the two values under it, as the tuning page has them under "Kart" and "Welt". For

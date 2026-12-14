@@ -127,6 +127,9 @@ def emit_items_race(a):
     a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
     t_store(a, "km_special", 0)
     t_store(a, "km_peritem", 0)
+    t_lea(a, "edi", "km_life")                            # "Liegezeit": "Nie" (#43 point 4)
+    a.raw("B9 " + _le(ITEMS_N), "mov         ecx,%s" % _imm(ITEMS_N))
+    a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
     a.call(GS_GET)
     a.raw("8B 48 24", "mov         ecx,dword ptr [eax+24h]")
     t_mem(a, "89", 1, "km_respawn", "mov         dword ptr %s,ecx")
@@ -151,6 +154,10 @@ def emit_items_race(a):
     a.call("items_peritem")                               # "Pro Item" (#43 point 3)
     a.jcc_short("jne", "items_on_done")
     t_store(a, "km_peritem", 1)
+    for k, item in enumerate(ITEM_COL_ITEMS[ITEM_COL_LIFE]):   # "Liegezeit" in s (#43 point 4)
+        d = ITEM_CELL_VALUES + 4 * (ITEM_CELL_LIFE0 + k)
+        a.raw("DB 80 " + _le(d), "fild        dword ptr [eax+%08Xh]" % d)
+        t_mem(a, "D9", 3, a.later("km_life") + 4 * item, "fstp        dword ptr %s")
     a.label("items_on_done")
     a.call("items_fx")
     a.raw("61", "popad")
@@ -166,19 +173,22 @@ def emit_items_race(a):
     a.label("items_peritem_done")
     a.raw("C3", "ret")
 
-    # Do the grid's cells differ from "Standard" (shares and specials 0, factors 100 %)? eax =
-    # GameParameters. Returns "not equal" if one does (model.opp_custom). Keeps every register.
+    # Do the grid's cells differ from "Standard" (shares and specials 0, factors 100 %, "Liegezeit"
+    # 0 "Nie")? eax = GameParameters. Returns "not equal" if one does (model.opp_custom). Keeps every
+    # register.
     assert ITEM_CELLS[:2 * ITEMS_N] == tuple((c, i) for c in (ITEM_COL_SHARE, ITEM_COL_SPECIAL) for i in range(ITEMS_N))
-    assert all(v == (0 if k < 2 * ITEMS_N else 100) for k, v in enumerate(item_std_values()))
+    assert all(v == (0 if k < 2 * ITEMS_N or k >= ITEM_CELL_LIFE0 else 100) for k, v in enumerate(item_std_values()))
     a.label("items_custom")
     a.raw("51", "push        ecx")
     a.raw("52", "push        edx")
     a.raw("33 C9", "xor         ecx,ecx")
     a.label("items_custom_next")
-    a.raw("BA 64 00 00 00", "mov         edx,64h")
-    a.raw("83 F9 %02X" % (2 * ITEMS_N), "cmp         ecx,%s" % _imm(2 * ITEMS_N))
-    a.jcc_short("jae", "items_custom_cmp")
     a.raw("33 D2", "xor         edx,edx")
+    a.raw("83 F9 %02X" % (2 * ITEMS_N), "cmp         ecx,%s" % _imm(2 * ITEMS_N))
+    a.jcc_short("jb", "items_custom_cmp")
+    a.raw("83 F9 %02X" % ITEM_CELL_LIFE0, "cmp         ecx,%s" % _imm(ITEM_CELL_LIFE0))
+    a.jcc_short("jae", "items_custom_cmp")
+    a.raw("B2 64", "mov         dl,64h")
     a.label("items_custom_cmp")
     a.raw("39 94 88 " + _le(ITEM_CELL_VALUES), "cmp         dword ptr [eax+ecx*4+%08Xh],edx" % ITEM_CELL_VALUES)
     a.jcc_short("jne", "items_custom_done")
@@ -592,3 +602,118 @@ def emit_items_strengths(a):
         a.raw("58", "pop         eax")
         a.raw("5D", "pop         ebp")
         a.raw("C3", "ret")
+
+
+def emit_items_life(a):
+    """"Liegezeit" (#43 point 4): the birth time of a placed item (item_born) and the check in the
+    updates of Wurfloch, Fakebox and X-Feld (life_<kind>, LIFE_HOOKS) that takes away an item older
+    than km_life of its kind, the game's way."""
+    # pu_create, behind spec_mark: the new element edi of kind ebx gets the race clock (CarManager
+    # +20h, 0 without a race) at ITEM_BIRTH. ebp = tune_T. Keeps every register.
+    a.label("item_born")
+    a.raw("50", "push        eax")
+    a.raw("51", "push        ecx")
+    a.raw("33 C0", "xor         eax,eax")
+    t_mov(a, "ecx", CAR_MANAGER)
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("je", "item_born_set")
+    a.raw("8B 41 20", "mov         eax,dword ptr [ecx+20h]")
+    a.label("item_born_set")
+    for kind, _, _, _ in LIFE_HOOKS:
+        off = ITEM_FACTOR[kind] + ITEM_BIRTH
+        a.raw("83 FB %02X" % kind, "cmp         ebx,%s" % _imm(kind))
+        a.jcc_short("jne", "item_born_not%d" % kind)
+        a.raw("89 47 %02X" % off, "mov         dword ptr [edi+%s],eax" % _imm(off))
+        a.label("item_born_not%d" % kind)
+    a.raw("59", "pop         ecx")
+    a.raw("58", "pop         eax")
+    a.raw("C3", "ret")
+
+    # Is the element ecx of kind eax too old? edx = its birth time (the address). Only while it is
+    # armed (+44h) and its kind has a "Liegezeit" (km_life > 0): the race clock - the birth time >=
+    # km_life. Returns eax = 1 (take it away) or 0; keeps the other registers.
+    life = a.later("km_life")
+    a.label("life_check")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("80 79 %02X 00" % ITEM_ARMED, "cmp         byte ptr [ecx+%s],0" % _imm(ITEM_ARMED))
+    a.jcc_short("je", "life_check_no")
+    d = tdisp(a, life)
+    a.raw("83 BC 85 %s 00" % _le(d), "cmp         dword ptr [ebp+eax*4+%08Xh],0" % d)
+    a.jcc_short("je", "life_check_no")
+    a.raw("51", "push        ecx")
+    t_mov(a, "ecx", CAR_MANAGER)
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("je", "life_check_none")
+    a.raw("D9 41 20", "fld         dword ptr [ecx+20h]")
+    a.raw("D8 22", "fsub        dword ptr [edx]")
+    a.raw("D8 9C 85 " + _le(d), "fcomp       dword ptr [ebp+eax*4+%08Xh]" % d)
+    a.raw("59", "pop         ecx")
+    fpu_flags(a, 0x01)
+    a.jcc_short("jne", "life_check_no")                   # younger
+    a.raw("B8 01 00 00 00", "mov         eax,1")
+    a.raw("5D", "pop         ebp")
+    a.raw("C3", "ret")
+    a.label("life_check_none")
+    a.raw("59", "pop         ecx")
+    a.label("life_check_no")
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("5D", "pop         ebp")
+    a.raw("C3", "ret")
+
+    # The element edi goes: its PU_TAB entry too (pu_box reads player 1's Fakeboxes there, the hits
+    # look them up). ebp = tune_T. Clobbers eax, ecx.
+    a.label("life_unlist")
+    a.raw("8B CF", "mov         ecx,edi")
+    a.call("pu_find")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "life_unlist_done")
+    a.raw("C7 00 00 00 00 00", "mov         dword ptr [eax],0")
+    a.label("life_unlist_done")
+    a.raw("C3", "ret")
+
+    # On the first bytes of each kind's update (LIFE_HOOKS; ecx = the element, [esp+4] = dt; eax and
+    # edx are free there): a Fakebox or an X-Feld too old posts "delete game element" and clears
+    # +44h as its hit does, and the update returns (ret 4); a Wurfloch too old closes the game's
+    # way (+44h = 0, +48h = LIFE_HOLE_CLOSE: the sound, the shrink, its own delete) and the update
+    # runs on.
+    for kind, va, orig, back in LIFE_HOOKS:
+        off = ITEM_FACTOR[kind] + ITEM_BIRTH
+        a.label("life_%d" % kind)
+        a.raw("B8 " + _le(kind), "mov         eax,%s" % _imm(kind))
+        a.raw("8D 51 %02X" % off, "lea         edx,[ecx+%s]" % _imm(off))
+        a.call("life_check")
+        a.raw("85 C0", "test        eax,eax")
+        a.jcc_short("jne", "life_%d_old" % kind)
+        a.label("life_%d_run" % kind)
+        for hexb, text in orig:
+            a.raw(hexb, text)
+        a.jmp(back)
+        a.label("life_%d_old" % kind)
+        a.raw("60", "pushad")
+        a.raw("8B F9", "mov         edi,ecx")
+        a.call("tune_base")
+        a.call("life_unlist")
+        if kind == PU_HOLE:
+            a.raw("61", "popad")
+            a.raw("C6 41 %02X 00" % ITEM_ARMED, "mov         byte ptr [ecx+%s],0" % _imm(ITEM_ARMED))
+            a.raw("C7 41 %02X %s" % (HOLE_CLOSE, _le(_f32(LIFE_HOLE_CLOSE))),
+                  "mov         dword ptr [ecx+%s],%s" % (_imm(HOLE_CLOSE), _imm(_f32(LIFE_HOLE_CLOSE))))
+            a.jmp_short("life_%d_run" % kind)
+            continue
+        a.call(GAME_ELEMENTS)
+        a.raw("8B 70 04", "mov         esi,dword ptr [eax+4]")
+        a.raw("57", "push        edi")
+        t_lea(a, "eax", STR_DELETE_ELEMENT)
+        a.raw("50", "push        eax")
+        a.call(MSG_NAME)
+        a.raw("8B C8", "mov         ecx,eax")
+        a.call(MSG_ID)
+        a.raw("50", "push        eax")
+        a.raw("56", "push        esi")
+        a.call(MSG_NAME)
+        a.raw("8B C8", "mov         ecx,eax")
+        a.call(MSG_SEND)
+        a.raw("C6 47 %02X 00" % ITEM_ARMED, "mov         byte ptr [edi+%s],0" % _imm(ITEM_ARMED))
+        a.raw("61", "popad")
+        a.raw("C2 04 00", "ret         4")

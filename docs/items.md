@@ -1,0 +1,138 @@
+[← Overview](../README.md) · [All documents](README.md)
+
+# Items
+
+The page *Items* changes the items (power-ups) of your championships. You set how soon an item
+box comes back, how often an item is a special one, three times as strong, and how long placed
+items stay on the track. With *Per item* (*Pro Item*), each item gets its own share and
+strengths. The settings hold for you and for the computer karts.
+
+## Where to find it
+
+1. Go to the page *Select Championship* (*Meisterschaft wählen*), in any class.
+2. Select the button *Items*, below *Opponents* (*Gegner*). The line below the button shows
+   *Box respawn* and *Special items*, such as *Box respawn: 3 s, special: 0 %*.
+3. Change the values. *Back* (*Zurück*) or Esc takes you back to the championship page.
+
+The button is there when the button *Opponents* is there: after you unlock the tuning class, or
+while the switch *Everything unlocked* is on (see
+[Unlocking](engine-classes.md#unlocking-every-class)).
+
+![page Items](../screenshots/27-items.png)
+
+## The settings
+
+| Setting | Values | Default | What it does |
+| --- | --- | --- | --- |
+| *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s | 3 s (as in the game) | How soon an item box comes back after a kart took it |
+| *Per item* (*Pro Item*) | *Off* (*Aus*), *On* (*An*) | *Off* | *On*: each item has its own settings. A button *Items* replaces *Special items*. |
+| *Special items* (*Spezial-Items*) | 0 % to 100 % in steps of 10 % | 0 % (as in the game) | How often an item that a kart gets is a special one |
+
+Press ← or →, or click an arrow, to change a value. The values hold in both championships of
+every class.
+
+### Special items
+
+A special item is three times as strong as the normal item:
+
+- The black hole (*Wurfloch*), the X-field (*X-Feld*), the fake box (*Fakebox*) and the slime
+  ball (*Glibberkugel*) look three times as large and hit from three times as far.
+- The shield (*Schutzschild*), the power can (*Turbodose*) and the siren (*Blaulicht*) last three
+  times as long.
+- The homing missile (*Lenkrakete*) flies three times as long and looks for a kart from three
+  times as far.
+
+A special item hits the kart that used it only from the usual distance. While you hold a special
+item, a gold square pulses behind its icon at the top left. The roulette of the icon stays
+plain until it stops.
+
+### Per item
+
+With *Per item* on, the button *Items: Standard* takes the place of *Special items*. It opens a
+list of presets and your own values (*Custom*, *Eigene*):
+
+![list of item presets](../screenshots/28-item-presets.png)
+
+| Preset | What it does |
+| --- | --- |
+| *Standard* | The items as in the game: drawn by place, every strength 100 % |
+| *All equal* (*Alle gleich*) | Every item equally often, on any place |
+| *Attack only* (*Nur Angriff*) | Only homing missile, slime ball, black hole, fake box and X-field |
+| *Speed only* (*Nur Tempo*) | Only siren and power can |
+| *Strong items* (*Starke Items*) | Every strength 200 %, the items by place |
+| *Weak items* (*Schwache Items*) | Every strength 50 %, the items by place |
+| *Chaos* | Every item equally often, 30 % special items, large items that reach far and last long, short hits |
+
+Select a preset to use it. Select *Edit* (*Bearbeiten*) to see and change the values in a grid
+with one row for each item. A change to a preset makes it *Custom*, with the values that you
+see. Your own values stay while you try a preset: select *Custom* to get them back.
+
+![grid of the items](../screenshots/29-item-grid.png)
+
+The grid has these columns. An item has only the strengths that fit it:
+
+| Column | Values | Default | What it does | Items |
+| --- | --- | --- | --- | --- |
+| *Share* (*Anteil*) | 0 to 100 in steps of 5 | 0 | How often a kart gets this item. The shares count against each other: 10 and 30 give the second item three times as often. With all shares 0, the game draws the item by your place, and the column shows *rank* (*Platz*). | All |
+| *Special* (*Spezial*) | 0 % to 100 % in steps of 10 % | 0 % | How often this item is a special one. It takes the place of *Special items*. | All |
+| *Size* (*Größe*) | 0 % to 400 % in steps of 25 % | 100 % | How far the hit reaches and how large the item looks | Slime ball, black hole, fake box, X-field |
+| *Time* (*Dauer*) | 0 % to 400 % | 100 % | How long the item works for your kart | Siren, shield, power can |
+| *Push* (*Schub*) | 0 % to 400 % | 100 % | How much faster the item makes your kart | Siren, power can |
+| *Hit* (*Treffer*) | 0 % to 400 % | 100 % | How long a hit kart stops, spins or stays slow. Above 100 %, a spun kart is held after the spin. | Homing missile, slime ball, black hole, fake box, X-field |
+| *Reach* (*Reichweite*) | 0 % to 400 % | 100 % | How far the item flies or looks for a kart | Homing missile, slime ball, black hole |
+| *Lying* (*Liegezeit*) | *Never* (*Nie*), 5 s to 60 s in steps of 5 s | *Never* (as in the game) | How long a placed item stays on the track. *Never*: until a kart drives into it. | Black hole, fake box, X-field |
+
+A special item is three times as strong as its strengths in the grid. With *Size* 200 %, a
+special fake box hits from six times as far as the game's.
+
+### Lying
+
+In the game, a black hole, a fake box or an X-field stays on the track until a kart drives into
+it. With a time in *Lying*, it goes away after that time:
+
+- The fake box and the X-field disappear, as after a hit.
+- The black hole closes, as after a hit: it shrinks and makes its sound.
+
+The time counts from the moment the item is placed. It stands still while the game is paused.
+
+### Where the settings count
+
+The settings count only in championships, for one player and for two players. Time trials,
+duels and challenges have the game's items.
+
+A championship with item settings other than the game's goes into the highscore lists of your
+own settings, the same lists as your own settings of *Opponents* (see
+[Highscores](opponents.md#highscores)). The game's values are *Box respawn* 3 s and *Special
+items* 0 %. With *Per item* on, *Special items* does not count, and every cell of the grid must
+have its default.
+
+## Good to know
+
+- **Many items on the track.** With *Lying* on *Never*, many karts and a short *Box respawn*,
+  200 items and more can lie on the track. The game has room for all of them.
+- **Achievements.** *A hundred against 49* (*Hundert gegen 49*) needs the game's items. See
+  [Stats and achievements](stats.md).
+
+## Details
+
+This section is for players who want the numbers.
+
+The tests ran in a test build at 60 FPS, on the flat track *Egypt* (*Ägypten*), in championships
+of 2 karts.
+
+| What | Measured |
+| --- | --- |
+| *Box respawn* of the game | 3.0 s (6 boxes) |
+| *Box respawn* 1 s and 5 s | 1.02 s and 5.01 s |
+| *Lying* 5 s and 10 s | 5.01 s and 10.01 s for the black hole, the fake box and the X-field; the black hole then shrinks for 0.25 s |
+| *Lying* during a pause | 10 s of pause: the item 0 s older |
+| A special shield, power can, siren | 45 s, 15 s, 24 s instead of 15 s, 5 s, 8 s |
+| *Hit* 200 % for the X-field and the fake box | 4.7 s and 6.6 s until the kart drives faster than 18 km/h again, instead of 2.7 s and 3.7 s |
+| *Push* 300 % for the power can | 373 km/h instead of 219 km/h after 5 s from a standing start, in 150 cc |
+
+A championship race of 50 karts on *Moorhuhn X* (150 cc), with only black holes, fake boxes and
+X-fields (*Share* 10 each), *Lying* on *Never* and *Box respawn* 1 s: up to 53 items lay on the
+track at once, the race ran its three laps (3:44) at 60 FPS, the longest frame 16.7 ms. With 50
+karts each dropping an item about every 3 s for 30 s, 203 items lay on the track, still at 60 FPS.
+
+How the patch does it: [How it works](how-it-works.md#items).

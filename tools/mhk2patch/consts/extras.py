@@ -349,7 +349,7 @@ OBJ_CREATE = 0x0040E7D0
 # km_spact and clears it. Every element of the five placed or flying items is ITEM_GROW bytes longer
 # (the allocators' sizes, ITEM_ALLOCS): at its old size a factor (float, SPECIAL_K or 1.0; pu_create
 # writes it from km_spact of the car that fired), behind it that car (ITEM_OWNER), then a birth
-# time for #43 point 4 (not written yet). The readers: the hit reach (item_len_* plus SPEC_LEN: the
+# time for #43 point 4 (ITEM_BIRTH, see LIFE_HOOKS). The readers: the hit reach (item_len_* plus SPEC_LEN: the
 # item's part of the reach x SPECIAL_K, but not for the car that fired it: the game keeps an item
 # away from its own kart only by the distance it drops or fires it at, within the stock reach),
 # and the calls of GameSettings (GS_GET) whose value a special item takes x SPECIAL_K
@@ -375,6 +375,29 @@ ITEM_FACTOR = {kind: size for _, _, kind, size in ITEM_ALLOCS}   # where an elem
 ITEM_MODEL = {PU_FAKE: 0x48, PU_XFIELD: 0x48, PU_BALL: 0x4C}     # element -> its model
 MODEL_SCALE = 0x2C                                                # model: its scale (3 floats)
 assert all(size + ITEM_GROW < 0x80 or kind == PU_MISSILE for _, _, kind, size in ITEM_ALLOCS)
+# "Liegezeit" (#43 point 4): a placed Wurfloch, Fakebox or X-Feld goes away once it is km_life seconds
+# old (0: "Nie", the game's: it stays until a kart drives into it). pu_create writes the race clock
+# (CarManager +20h; it stands while the game is paused) into the element's third dword (ITEM_BIRTH);
+# a jump on the first bytes of each kind's update (LIFE_HOOKS: the vfunc +30h, ecx = the element,
+# [esp+4] = dt) compares the age while the element is armed (+44h, ITEM_ARMED): the Fakebox and the
+# X-Feld post "delete game element" (STR_DELETE_ELEMENT) and clear +44h, as their own hit does
+# (0x4563E0, 0x45C4AF); the Wurfloch closes the game's way: +44h = 0 and its close timer +48h =
+# LIFE_HOLE_CLOSE, the last part of the 2 s it closes after a hit (the sound, the shrink, then its
+# own delete). The element's PU_TAB entry goes (pu_box reads a Fakebox of player 1 there).
+ITEM_BIRTH = 8                                      # behind the factor and the owner
+ITEM_ARMED = 0x44
+HOLE_CLOSE = 0x48
+LIFE_HOLE_CLOSE = 0.25
+STR_DELETE_ELEMENT = 0x00596748                     # "delete game element"
+MSG_ID = 0x00465380                                 # (ecx = MSG_NAME(), the name) -> the message's id
+LIFE_HOOKS = ((PU_HOLE, 0x004555B0, (("83 EC 34", "sub         esp,34h"), ("56", "push        esi"),
+                                     ("8B F1", "mov         esi,ecx")), 0x004555B6),
+              (PU_FAKE, 0x00456220, (("83 EC 24", "sub         esp,24h"), ("57", "push        edi"),
+                                     ("8B F9", "mov         edi,ecx")), 0x00456226),
+              (PU_XFIELD, 0x0045C320, (("83 EC 18", "sub         esp,18h"), ("53", "push        ebx"),
+                                       ("8B D9", "mov         ebx,ecx")), 0x0045C326))
+assert all(va + sum(len(bytes.fromhex(h)) for h, _ in orig) == back for _, va, orig, back in LIFE_HOOKS)
+assert ITEM_OWNER + 4 == ITEM_BIRTH and ITEM_BIRTH + 4 == ITEM_GROW
 # (call site of GS_GET, the routine, what) with esi = the car or the element
 SPEC_GS_CALLS = ((0x0042D3B3, "spec_gs_car", "Blaulicht: its time (GS+48h)"),
                  (0x0042D404, "spec_gs_car", "Schutzschild: its time (GS+54h)"),
@@ -434,7 +457,7 @@ ITEM_FX = (
                      (FX_KM, ("km_lensx", kind), (ITEM_COL_SIZE, kind), SPECIAL_K * r, -r))) \
   + tuple((FX_KM, ("km_look", kind), (ITEM_COL_SIZE, kind), 1.0, 0.0) for kind in (PU_BALL, PU_FAKE, PU_XFIELD))
 assert all(cell in ITEM_CELLS for _, _, cell, _, _ in ITEM_FX)
-assert {cell for _, _, cell, _, _ in ITEM_FX} == {cell for cell in ITEM_CELLS if cell[0] > ITEM_COL_SPECIAL}
+assert {cell for _, _, cell, _, _ in ITEM_FX} == {cell for cell in ITEM_CELLS if ITEM_COL_SPECIAL < cell[0] < ITEM_COL_LIFE}
 # The HUD's item icon (Hud::Draw 0x418EF0, esi = the Hud, [Hud+4] = its player): the call of the
 # sprite draw (cdecl: raster, screen rectangle x y w h, UV rectangle, colour R G B A flag) gets a
 # gold tile behind it while the player holds a special item (glow_icon): the white middle of the

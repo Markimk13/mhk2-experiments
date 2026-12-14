@@ -93,29 +93,15 @@ versions stay.
   50 % against at least 6 computer karts that are all at 200 %). Like the other achievements
   that need the page *Gegner*, they show as *?* until you unlock the tuning class.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
-- **Items:** a new page *Items*, with its button under *Gegner* on the championship page. The
-  row *Neue Box* sets how soon an item box comes back after a kart took it: 1 s to 5 s, in steps
-  of 0.5 s (the game has 3 s). The row *Spezial-Items* sets how often an item is a special one:
-  0 % (the default) to 100 %, for you and the computer karts. A special item is three times as
-  strong. *Wurfloch*, *X-Feld*, *Fakebox* and *Glibberkugel* look three times as large and hit
-  from three times as far, *Schutzschild*, *Turbodose* and *Blaulicht* last three times as long,
-  and the *Lenkrakete* flies three times as long and looks for a kart from three times as far. A
-  special item hits the kart that used it only from the usual distance. While you hold a special
-  item, a gold square pulses behind its icon. The line under the button shows the two values,
-  such as *Neue Box: 3 s, Spezial: 0 %*. The item settings count in championships, and values
-  other than the game's give the championship its own highscore lists.
-  ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
-- **Items:** each item can have its own settings. Switch on the new row *Pro Item* on the page
-  *Items*; in place of *Spezial-Items* a button *Items* opens a list of presets (*Standard*,
-  *Alle gleich*, *Nur Angriff*, *Nur Tempo*, *Starke Items*, *Schwache Items*, *Chaos*) and your
-  own values (*Eigene*). *Bearbeiten* shows a grid with one row per item: *Anteil* sets how often
-  a kart gets the item (the shares count against each other; with all 0, the default, the game
-  draws by place), *Spezial* the chance of a special item, and the strengths *Größe*, *Dauer*,
-  *Schub*, *Treffer* and *Reichweite* each a factor on the game's value, 0 % to 400 %. An item
-  has only the strengths that fit it. *Treffer* above 100 % holds a spun kart after the spin. The
-  line under the button shows the chosen entry, such as *Neue Box: 3 s, Items: Chaos*. With *Pro
-  Item* on, any value other than the game's gives the championship its own highscore lists.
-  ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
+- **Items:** a new page *Items*, with its button under *Gegner* on the championship page, sets
+  the items of your championships: how soon an item box comes back (*Neue Box*, 1 s to 5 s, the
+  game has 3 s) and how often an item is a special one, three times as large, long or far
+  (*Spezial-Items*; a gold square pulses behind its icon while you hold one). With *Pro Item* on,
+  each item gets its own share, special chance and strengths (*Größe*, *Dauer*, *Schub*,
+  *Treffer*, *Reichweite*, and *Liegezeit*: how long a placed *Wurfloch*, *Fakebox* or *X-Feld*
+  stays before it goes away), from seven presets or your own values. The settings count in
+  championships, and values other than the game's put the result into the lists of own settings.
+  ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md)
 
 ### Changed
 
@@ -217,11 +203,11 @@ versions stay.
   The patched exe has a second new section, `.mod200d` (4 KB, writable), for the data of every
   kart. The patcher's option `--crash-log` builds an exe that writes crashes into `log.txt`.
 - `settings.dat`: the page *Items* is in highscore entry 57, behind the marker `ITEM`: *Neue
-  Box* in tenths of a second, then *Spezial-Items* in %. Behind them *Pro Item* (0x2A54) and the
-  33 values of the grid as dwords, column by column (0x2A58; room for three more), the chosen
-  entry of the list (0x2AF0) and the marker `ITM3` (0x2AF4). The own values kept during a preset
-  are in the free highscore entry 56 (0x2994). A save without `ITM3` gets *Pro Item* off and
-  *Standard*.
+  Box* in tenths of a second, then *Spezial-Items* in %. Behind them *Pro Item* (0x2A50) and the
+  36 values of the grid as dwords, column by column (0x2A54; *Liegezeit* in s, 0 *Nie*, at
+  0x2AD8), the chosen entry of the list (0x2AEC) and the marker `ITM4` (0x2AF0). The own values
+  kept during a preset are in the free highscore entry 56 (0x2990). A save with `ITM3`
+  (1.14-pre) gets *Nie* in *Liegezeit*, a save without either *Pro Item* off and *Standard*.
 
 ## 1.13
 

@@ -199,11 +199,11 @@ assert CHARS_ROOM >= 0 and SIZE_DU_VALUE + 4 == CHARS_END
 # The page "Items" (issue #43): a highscore entry the game never reaches (50 cc, track 57; HS_USED),
 # next to the one of "Figuren": the marker, then one dword per row from ROW_ITEM_RESPAWN on: "Neue
 # Box", "Spezial-Items", "Pro Item" (+0Ch) and the cells of the grid (point 3, +10h on, in the order
-# of ITEM_CELLS), room for point 4's three cells of "Liegezeit" behind them, then the chosen entry of
+# of ITEM_CELLS; point 4's three cells of "Liegezeit" last, where point 3 kept room), then the chosen entry of
 # the list (ITEM_PRESET_VALUE: 0 "Eigene", k built-in preset k) and the marker of point 3
 # (ITEMS3_MARK). A save without ITEMS_MARK gets the game's values once, a save without ITEMS3_MARK
 # (point 2's builds) "Pro Item" off, "Standard" chosen and the game's values in the cells
-# (tune_defaults). The own values ("Eigene", kept while a built-in preset is chosen) are in entry
+# (tune_defaults); a save with point 3's marker (ITEMS3_OLD) keeps them and gets "Nie" in "Liegezeit". The own values ("Eigene", kept while a built-in preset is chosen) are in entry
 # 56 (ITEM_OWN_VALUES), one dword per cell, as the rows.
 ITEMS_BASE = 0x234 + 57 * 0xB4  # 2A48h
 ITEMS_MARK = ITEMS_BASE
@@ -214,12 +214,15 @@ ITEM_PERITEM_VALUE = ITEMS_BASE + 0x0C
 ITEM_CELL_VALUES = ITEMS_BASE + 0x10
 ITEM_PRESET_VALUE = ITEMS_BASE + 0xA8
 ITEMS3_MARK = ITEMS_BASE + 0xAC
-ITEMS3_MAGIC = 0x334D5449       # "ITM3"
+ITEMS3_MAGIC = 0x344D5449       # "ITM4" (#43 point 4: the cells of "Liegezeit" are valid)
+ITEMS3_OLD = 0x334D5449         # "ITM3" (point 3's builds): every cell but "Liegezeit"; its three cells and
+                                # the three own ones become "Nie" once (the own ones were never written)
 ITEMS_END = ITEMS_BASE + 0xB4
-ITEM_OWN_VALUES = 0x234 + 56 * 0xB4   # 298Ch: entry 56
+ITEM_OWN_VALUES = 0x234 + 56 * 0xB4   # 2994h: entry 56
 assert ITEMS_END == CHARS_BASE and ITEM_SPECIAL_VALUE + 4 <= ITEM_PERITEM_VALUE
-assert ITEM_CELL_VALUES + 4 * (len(ITEM_CELLS) + ITEM_CELLS_LIFE) <= ITEM_PRESET_VALUE < ITEMS3_MARK < ITEMS_END
-assert ITEM_OWN_VALUES + 4 * (len(ITEM_CELLS) + ITEM_CELLS_LIFE) <= ITEMS_BASE
+assert ITEM_CELL_VALUES + 4 * len(ITEM_CELLS) <= ITEM_PRESET_VALUE < ITEMS3_MARK < ITEMS_END
+assert ITEM_OWN_VALUES + 4 * len(ITEM_CELLS) <= ITEMS_BASE
+assert ITEM_CELL_VALUES + 4 * ITEM_CELL_LIFE0 == ITEMS_BASE + 0x94   # point 3's room for them: +94h..+A3h
 
 
 def row_offset(row):

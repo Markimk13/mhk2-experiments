@@ -224,6 +224,7 @@ def emit_fired(a):
     a.raw("85 FF", "test        edi,edi")
     a.jcc_near("je", "pu_create_done")
     a.call("spec_mark")                                       # a special item ("Items", #43)
+    a.call("item_born")                                       # its birth time ("Liegezeit", #43 point 4)
     a.raw("8B CF", "mov         ecx,edi")
     a.call("pu_find")                                         # an old entry of this address
     a.raw("85 C0", "test        eax,eax")

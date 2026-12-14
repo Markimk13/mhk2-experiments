@@ -225,6 +225,18 @@ def emit_own_presets(a):
     a.raw("C7 80 %s %s" % (_le(ITEMS_MARK), _le(ITEMS_MAGIC)),
           "mov         dword ptr [eax+%08Xh],%s" % (ITEMS_MARK, _imm(ITEMS_MAGIC)))
     a.label("items_rows_done")
+    # #43 point 3's builds (ITEMS3_OLD): the cells of "Liegezeit" were room, the own ones never
+    # written: "Nie" in both, the marker of point 4
+    a.raw("81 B8 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS3_OLD)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS3_OLD)))
+    a.jcc_short("jne", "items4_done")
+    for base in (ITEM_CELL_VALUES, ITEM_OWN_VALUES):
+        for k in range(ITEM_CELL_LIFE0, len(ITEM_CELLS)):
+            d = base + 4 * k
+            a.raw("83 A0 %s 00" % _le(d), "and         dword ptr [eax+%08Xh],0" % d)
+    a.raw("C7 80 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS3_MAGIC)),
+          "mov         dword ptr [eax+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS3_MAGIC)))
+    a.label("items4_done")
     # Up to 1.14-pre (#43 point 2) no "Pro Item" and no grid: "Aus", the cells and the own ones as
     # "Standard", the entry "Standard" (#43 point 3)
     a.raw("81 B8 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS3_MAGIC)),
@@ -611,6 +623,16 @@ def emit_value_texts(a):
     a.raw("83 C4 08", "add         esp,8")
     a.jmp("tune_text_done")
     a.label("tune_text_item_fmt")
+    a.raw("83 F8 %02X" % ITEM_COL_LIFE, "cmp         eax,%s" % _imm(ITEM_COL_LIFE))   # "Liegezeit: Nie" (0, #43 point 4)
+    a.jcc_short("jne", "tune_text_item_num")
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("jne", "tune_text_item_num")
+    a.raw("68 " + _le(TXT_ITEMD_NEVER), "push        %s" % _imm(TXT_ITEMD_NEVER))
+    a.raw("56", "push        esi")
+    a.call("tune_printf")
+    a.raw("83 C4 08", "add         esp,8")
+    a.jmp("tune_text_done")
+    a.label("tune_text_item_num")
     a.raw("05 " + _le(TXT_ITEMD_FMT0), "add         eax,%s" % _imm(TXT_ITEMD_FMT0))
     a.raw("51", "push        ecx")
     a.raw("50", "push        eax")

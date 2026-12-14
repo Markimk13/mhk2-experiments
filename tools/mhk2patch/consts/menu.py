@@ -74,7 +74,7 @@ assert TXT_CHARS_BUTTON_PRESET < TXT_ITEMS_BUTTON
 # "Pro Item" on ("Neue Box: 3 s, Items: Standard").
 TXT_PERITEM_ROW = 930           # 930 Aus, 931 An
 TXT_PERITEM_INFO, TXT_ITEMS_LIST_BUTTON, TXT_ITEMD_TITLE, TXT_ITML_TITLE = 932, 933, 934, 935
-ITEMD_COLS_ALL = len(ITEM_COLS) + 1
+ITEMD_COLS_ALL = len(ITEM_COLS)
 TXT_ITEMD_FMT0 = 936
 TXT_ITEMD_PLACE = TXT_ITEMD_FMT0 + ITEMD_COLS_ALL
 TXT_ITEMD_HEAD0 = TXT_ITEMD_PLACE + 1
@@ -85,7 +85,8 @@ TXT_ITML_NAME0 = TXT_ITEM_NAME0 + ITEMS_N
 TXT_ITML_INFO0 = TXT_ITML_NAME0 + ITML_ROOM
 TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
 TXT_ITEMS_LINE_PRESET = TXT_ITML_HEAD0 + len(ITML_COLUMNS)
-assert ITML_N < ITML_ROOM and TXT_ITEMS_LINE_PRESET < 1000
+TXT_ITEMD_NEVER = TXT_ITEMS_LINE_PRESET + 1     # #43 point 4: "Liegezeit: Nie" (the cell's value 0)
+assert ITML_N < ITML_ROOM and TXT_ITEMD_NEVER < 1000
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
     + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,) \
@@ -300,7 +301,8 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_lensx", 4 * ITEMS_N),    # ... for a special item
             ("km_look", 4 * ITEMS_N),     # per item: the scale of its model ("Größe"; Fakebox, X-Feld, Glibberkugel)
             ("km_ballk", 4),              # the Glibberkugel's throw ("Reichweite"; float)
-            ("km_holek", 4))              # the Wurfloch's throw forward ("Reichweite"; float)
+            ("km_holek", 4),              # the Wurfloch's throw forward ("Reichweite"; float)
+            ("km_life", 4 * ITEMS_N))     # #43 point 4, per item: "Liegezeit" in s (float; 0 "Nie": Wurfloch, Fakebox, X-Feld)
 assert CHARS <= 8                   # km_clist
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
 _KM = [name for name, _ in KART_MEM]

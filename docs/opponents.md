@@ -216,19 +216,20 @@ sizes count only in championships, while
 ### Highscores
 
 A championship with your own settings of *Opponents* gets its own highscore lists. There is one
-list for each class and championship, for example *250 cc: custom opponents* in the highscore
-browser, after the six classes. Your own settings are:
+list for each class and championship, for example *250 cc: custom settings* (*250 cc: eigene
+Einstellungen*) in the highscore browser, after the six classes. Your own settings are:
 
 - a number of *Computer karts* other than 6,
 - a *Pace* other than *default*,
 - with *Per character* on: a character with its own *Pace*, a character that is off, or a
-  *Size* other than 100.
+  *Size* other than 100,
+- item settings other than the game's (see [Items](items.md#where-the-settings-count)).
 
 *Starting position* and *Improved opponents* count as the game's race. Those results go into the
 usual lists, as do all records from earlier versions.
 
 The result pages of such a championship say so next to the class, such as *250 cc, custom
-opponents* (*250 cc, eigene Gegner*).
+settings* (*250 cc, eigene Einstellungen*).
 
 ## Good to know
 

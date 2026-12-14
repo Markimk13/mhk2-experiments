@@ -257,10 +257,10 @@ def emit_menu_data(a, version, hsv_all):
     rows = (TUNE_ROWS + (NEW_ROW, KARTS_ROW, STARTPOS_ROW, PERCHAR_ROW) + (TUNE_ROWS[ROW_OPP - 1],) * CHARS
             + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS + (SIZE_ROW,) * (CHARS + 1) + (RESPAWN_ROW, SPECIAL_ROW)
             + (PERITEM_ROW,) + tuple(SHARE_ROW if c == ITEM_COL_SHARE else SPECIAL_ROW if c == ITEM_COL_SPECIAL
-                                     else FACTOR_ROW for c, _ in ITEM_CELLS))
+                                     else LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c, _ in ITEM_CELLS))
     assert len(rows) == ROW_ITEM_LAST
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),
-           "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Figuren, 43..78 of Items)")
+           "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Figuren, 43..%d of Items)" % ROW_ITEM_LAST)
     a.label("chars_presets")
     a.data(b"".join(struct.pack("<%dh" % CHARS_PRESET_ROWS, *char_preset_values(k)) for k in range(1, FIGL_N)),
            "Figuren: the 29 values of each built-in preset (chars_choose), rows 14..42: "

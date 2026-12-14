@@ -21,7 +21,9 @@ from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_PULSE, GLOW_UV, HS_US
                               ITEM_FX, FX_GS_MUL, FX_GS_PUSH, FX_KM_SPIN, TXT_PERITEM_ROW, TXT_ITEMS_LINE_PRESET,
                               TXT_ITEMD_FMT0, TXT_ITEMD_PLACE, TXT_ITEM_NAME0, TXT_ITML_NAME0, TXT_ITML_INFO0,
                               TXT_ITEMS_LIST_BUTTON, SHARE_ROW, FACTOR_ROW, PERITEM_ROW, item_preset_values,
-                              item_std_values, itml_nav, ITML_ITEM_EDIT, ITML_ITEM_BACK)
+                              item_std_values, itml_nav, ITML_ITEM_EDIT, ITML_ITEM_BACK,
+                              ITEM_COL_LIFE, LIFE_ROW, ITEMD_X_COLS, TXT_ITEMD_NEVER, ITEM_CELL_LIFE0, ITEMS3_MAGIC,
+                              ITEMS3_OLD, LIFE_HOOKS, ITEM_BIRTH, KART_MEM, PU_HOLE, LIFE_HOLE_CLOSE)
 from mhk2patch.texts import text_overrides
 
 EXE = helpers.original_exe()
@@ -57,17 +59,19 @@ class Rows(unittest.TestCase):
         self.assertEqual(ITEMS_MARK, ITEMS_BASE)
         self.assertEqual(row_offset(ROW_ITEM_RESPAWN), ITEM_RESPAWN_VALUE)
         self.assertEqual(row_offset(ROW_ITEM_SPECIAL), ITEM_SPECIAL_VALUE)
-        # point 3: "Pro Item", the cells (room for point 4's "Liegezeit"), the entry, the marker
+        # point 3: "Pro Item", the cells (point 4's "Liegezeit" last, at +94h..+A3h), the entry, the marker
         self.assertEqual(row_offset(ROW_ITEM_PERITEM), ITEM_PERITEM_VALUE)
         self.assertEqual(row_offset(ROW_ITEM_CELL0), ITEM_CELL_VALUES)
-        self.assertEqual(row_offset(ROW_ITEM_LAST) + 4 + 4 * ITEM_CELLS_LIFE, ITEM_CELL_VALUES + 4 * (len(ITEM_CELLS) + ITEM_CELLS_LIFE))
-        self.assertLessEqual(ITEM_CELL_VALUES + 4 * (len(ITEM_CELLS) + ITEM_CELLS_LIFE), ITEM_PRESET_VALUE)
+        self.assertEqual(row_offset(ROW_ITEM_LAST) + 4, ITEM_CELL_VALUES + 4 * len(ITEM_CELLS))
+        self.assertEqual(row_offset(ROW_ITEM_LAST - ITEM_CELLS_LIFE + 1), ITEMS_BASE + 0x94)
+        self.assertLessEqual(ITEM_CELL_VALUES + 4 * len(ITEM_CELLS), ITEMS_BASE + 0xA4)
+        self.assertLessEqual(ITEM_CELL_VALUES + 4 * len(ITEM_CELLS), ITEM_PRESET_VALUE)
         self.assertLess(ITEM_PRESET_VALUE, ITEMS3_MARK)
         self.assertLessEqual(ITEMS3_MARK + 4, ITEMS_END)
         # the own cells in the free entry 56, below "Items"
         self.assertEqual(ITEM_OWN_VALUES, 0x234 + 56 * 0xB4)
         self.assertIn(56, HS_USED)
-        self.assertLessEqual(ITEM_OWN_VALUES + 4 * (len(ITEM_CELLS) + ITEM_CELLS_LIFE), ITEMS_BASE)
+        self.assertLessEqual(ITEM_OWN_VALUES + 4 * len(ITEM_CELLS), ITEMS_BASE)
 
 
 class Texts(unittest.TestCase):
@@ -118,7 +122,13 @@ class Custom(unittest.TestCase):
 class PerItem(unittest.TestCase):
     def test_grid(self):
         self.assertEqual(ITEMS_N, 8)
-        self.assertEqual(ITEM_COLS, ("share", "special", "size", "dur", "push", "hit", "reach"))
+        self.assertEqual(ITEM_COLS, ("share", "special", "size", "dur", "push", "hit", "reach", "life"))
+        # "Liegezeit" (point 4): Wurfloch, Fakebox, X-Feld, the last three cells; 0 = "Nie" (the game's)
+        self.assertEqual(ITEM_COL_ITEMS[ITEM_COL_LIFE], (4, 5, 6))
+        self.assertEqual(ITEM_CELLS[-ITEM_CELLS_LIFE:], ((ITEM_COL_LIFE, 4), (ITEM_COL_LIFE, 5), (ITEM_COL_LIFE, 6)))
+        self.assertEqual(LIFE_ROW, (0, 60, 5, 0))
+        self.assertEqual(item_std_values()[-ITEM_CELLS_LIFE:], (0, 0, 0))
+        self.assertEqual(len(ITEMD_X_COLS), len(ITEM_COLS))
         # shares and specials for every item; a strength only where the item has that effect
         self.assertEqual(ITEM_COL_ITEMS[0], tuple(range(8)))
         self.assertEqual(ITEM_COL_ITEMS[1], tuple(range(8)))
@@ -137,7 +147,8 @@ class PerItem(unittest.TestCase):
             values = item_preset_values(k)
             self.assertEqual(len(values), len(ITEM_CELLS))
             for (c, _), v in zip(ITEM_CELLS, values):
-                lo, hi, step, _ = SHARE_ROW if c == 0 else FACTOR_ROW if c >= 2 else SPECIAL_ROW
+                lo, hi, step, _ = (SHARE_ROW if c == 0 else LIFE_ROW if c == ITEM_COL_LIFE
+                                   else FACTOR_ROW if c >= 2 else SPECIAL_ROW)
                 self.assertTrue(lo <= v <= hi and (v - lo) % step == 0, (k, c, v))
         self.assertEqual(sorted(e for col in ITML_COLUMNS for e in col), list(range(ITML_N)))
         self.assertEqual(ITML_COLUMNS[0], (ITEMS_OWN,))
@@ -205,6 +216,23 @@ class PerItem(unittest.TestCase):
         self.assertTrue(model.opp_custom(peritem=1, cells=changed))
         self.assertFalse(model.opp_custom(peritem=0, cells=changed))
         self.assertFalse(model.ach_hundred(4, 1, 50, 100, peritem=1, cells=changed))
+        for k in range(ITEM_CELL_LIFE0, len(ITEM_CELLS)):     # any "Liegezeit" other than "Nie" (point 4)
+            life = list(std)
+            life[k] = 5
+            self.assertTrue(model.opp_custom(peritem=1, cells=life))
+
+    def test_life(self):
+        # point 4: the marker; a save of point 3 (ITM3) keeps its cells and gets "Nie" in "Liegezeit"
+        self.assertEqual(struct.pack("<I", ITEMS3_MAGIC), b"ITM4")
+        self.assertEqual(struct.pack("<I", ITEMS3_OLD), b"ITM3")
+        self.assertEqual([k for k, _, _, _ in LIFE_HOOKS], [PU_HOLE, PU_FAKE, PU_XFIELD])
+        self.assertEqual(ITEM_BIRTH, ITEM_GROW - 4)
+        self.assertEqual(dict(KART_MEM)["km_life"], 4 * ITEMS_N)
+        self.assertGreater(LIFE_HOLE_CLOSE, 0)
+        self.assertLessEqual(LIFE_HOLE_CLOSE, 0.25)    # the part of the close in which the hole shrinks
+        for kind, va, orig, back in LIFE_HOOKS:
+            self.assertGreaterEqual(back - va, 5)
+            self.assertLess(ITEM_FACTOR[kind] + ITEM_BIRTH, 0x80)
 
     def test_texts(self):
         for lang in ("de", "en"):
@@ -213,10 +241,12 @@ class PerItem(unittest.TestCase):
             self.assertIn(":", t[TXT_PERITEM_ROW + 1])
             self.assertIn("%s", t[TXT_ITEMS_LIST_BUTTON])
             self.assertLess(len(t[TXT_ITEMS_LINE_PRESET] % ("x" * 0x1F, "y" * 0x20)), 0x80)
-            for c in range(len(ITEM_COLS) + 1):
+            for c in range(len(ITEM_COLS)):
                 text = t[TXT_ITEMD_FMT0 + c] % 400
                 self.assertLess(len(text), 0x40)
                 self.assertIn(": ", text)
+            self.assertTrue(t[TXT_ITEMD_FMT0 + ITEM_COL_LIFE].endswith(" s</scale>"))
+            self.assertIn({"de": "Nie", "en": "Never"}[lang], t[TXT_ITEMD_NEVER])
             self.assertIn(": ", t[TXT_ITEMD_PLACE])
             for i in range(ITEMS_N):
                 self.assertTrue(t[TXT_ITEM_NAME0 + i].startswith("<halign right>"))
@@ -294,6 +324,13 @@ class Build(unittest.TestCase):
         self.assertEqual(p.HUD_ICON_CALL + 5 + struct.unpack("<i", old[1:5])[0], p.SPRITE_DRAW)
         for va in SPEC_LEN_SITES.values():
             self.assertIn(va, self.by_va)
+
+    def test_life_hooks(self):
+        for kind, va, orig, back in LIFE_HOOKS:
+            old, new = self.by_va[va]
+            self.assertEqual(old, bytes.fromhex(" ".join(h for h, _ in orig)))
+            self.assertEqual(new[0], 0xE9)
+            self.assertEqual(len(new), back - va)
 
     def test_hit_stores(self):
         for va, kind, secs in ITEM_HIT_SITES:

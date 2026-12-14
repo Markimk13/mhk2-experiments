@@ -9,6 +9,7 @@
 | [200 cc, 250 cc and unlocking](engine-classes.md) | How to unlock every class, the switch *Everything unlocked*, what 200 cc and 250 cc change |
 | [Tuning class](tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
 | [Opponents](opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, values and kart sizes per character with nine presets, the highscore lists of your own settings, karts that are stuck |
+| [Items](items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with seven presets, how long placed items stay |
 | [Challenges](challenges.md) | The page *Challenge*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
 | [Phantom karts](phantom-karts.md) | Your best run as the phantom, the name in phantom files |
 | [Stats and achievements](stats.md) | The page *Stats*: race time, distance, wins, medals; the 39 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |
