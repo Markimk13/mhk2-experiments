@@ -247,14 +247,30 @@ Python mirror `model.kart_scaled`, `model.kart_inertia`, `model.kart_camera`.
   resized to the real kart. also the reach when collecting an item", "also when items hit me",
   "so basically everything about the hitbox"; "the shadow in the winter race of double size
   looks wrong and also the shield was too small").
-  - Items and boxes: all are VEC_LENGTH (0x50A660) of item - car, then fcomp with a reach:
-    box 0x458825 (1.0; the car is the race list [0x4017F0()+10h][ebp*4]), Glibberkugel
-    0x457466 (1.3, y × 0.25; edi), Fakebox 0x456357 (1.0; esi), X-Feld 0x45C409 (2.0; esi),
-    Wurfloch 0x455946 (1.6; edi), Lenkrakete 0x457F43 (2.0 to [esi+6Ch], y × 0.25; the
-    0x457F06 test before it is the rocket against its waypoint). `item_len_*` call VEC_LENGTH,
-    then length × 100 / size. Measured (`size_items.py`, Ägypten grid, step 0.1): box 0.5 /
-    1.0 / 2.0 at 50 / 100 / 200 % (before 1.0 everywhere); Fakebox 0.7 / 1.2 / 2.0 (before
-    1.2; it is 3D, the kart's middle rises with the size).
+  - Items and boxes: all are VEC_LENGTH (0x50A660) of d = car − item (vfunc 1Ch = car+10h),
+    then fcomp with a reach: box 0x458825 (1.0; car = race list [0x4017F0()+10h][ebp*4]),
+    Glibberkugel 0x457466 (1.3, d.y × 0.25; edi), Fakebox 0x456357 (1.0; esi), X-Feld 0x45C409
+    (2.0; esi), Wurfloch 0x455946 (1.6; edi), Lenkrakete 0x457F43 (2.0 to [esi+6Ch], y × 0.25).
+    No owner exemption anywhere: only the item's +44h (armed; the Wurfloch arms on landing)
+    and the car's +2ACh. Drop places (0x4022C0, car-local): Fakebox (−2, 0, 0), X-Feld
+    (−3, −0.2, 0), Wurfloch rear (−3, 0.5, 0), Glibberkugel rear (−3, 1, 0); rest heights over
+    the road: box 0.755, Fakebox 0.80, X-Feld 0.02, Wurfloch 0.70. Kart centre over the road
+    0.285 × s (`size_probe.py`); computer karts take boxes with their centre 0.33..0.72 below the
+    box (median 0.47).
+  - First version (d87fa85, 1.14-pre52/53): length / s = reach × s. User 2026-12-14: "most
+    items + fake box are not reachable for 50% size, also I cannot get hit by hole, it's harder
+    to get hit by glibberball ... for 200% I get hit by my own X field immediately, the hole
+    already hits me too early". Cause: the item's own part of the reach was scaled too, and
+    the centre's height (box above a 50 % kart: 0.61 > 0.5) never came under the reach; at
+    200 % reaches 2.0 / 3.2 / 4.0 passed the drop places 2 / 3.
+  - Now `item_len_*`: d.y − 0.285 (s − 1) (× 0.25 at the Glibberkugel / rocket sites:
+    `item_len_edi_q`, `item_len_rocket`), VEC_LENGTH, − 0.6 (s − 1) (KITEM_CENTRE_H,
+    KITEM_KART in consts/game.py; model.kart_reach). Measured (`size_items2.py`, Ägypten grid,
+    horizontal from the centre, front = side ±0.1), 50 / 100 / 200 %: box 0.5 / 0.8 / 1.5,
+    Fakebox 0.4 / 0.8 / 1.5, X-Feld 1.6 / 1.9 / 2.5, Wurfloch 1.2 / 1.5 / 2.1; first version:
+    box never / 0.8 / 1.9, Fakebox never / 0.8 / own hit, X-Feld 0.9 / 1.9 / own, Wurfloch
+    0.5 / 1.5 / own. Driving at 27 u/s: no own hit at any size (first version: 200 % own X-Feld
+    after 2 s); a Wurfloch thrown forward is driven into after 0.83 s at every size, 100 % too.
   - Shield `Items\Sheild3.dff` (global model [0x5E8800], per car a copy via vfunc +40h at
     car+310h, 0x436D07) and siren `Items\FlashingLight.dff` ([0x5E8804], car+314h, 0x436D1A;
     Spin.anm). Drawn at 0x42E6BD (car+274h 2 -> +314h, 3 -> +310h). Car update: shield place
