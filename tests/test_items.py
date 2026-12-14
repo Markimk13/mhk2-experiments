@@ -24,7 +24,8 @@ from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_PULSE, GLOW_UV, HS_US
                               item_std_values, itml_nav, ITML_ITEM_EDIT, ITML_ITEM_BACK,
                               ITEM_COL_LIFE, LIFE_ROW, ITEMD_X_COLS, TXT_ITEMD_NEVER, ITEM_CELL_LIFE0, ITEMS3_MAGIC,
                               ITEMS3_OLD, LIFE_HOOKS, ITEM_BIRTH, KART_MEM, PU_HOLE, LIFE_HOLE_CLOSE,
-                              BALL_FRONT_JE, BALL_FRONT_ORIG, BALL_ROOM_HOOK, BALL_ROOM_ORIG, BALL_MAKE, BALL_NONE)
+                              BALL_FRONT_JE, BALL_FRONT_ORIG, BALL_ROOM_HOOK, BALL_ROOM_ORIG, BALL_MAKE, BALL_NONE,
+                              BODY_SLOTS_SITE, BODY_SLOTS, BALL_RESERVE)
 from mhk2patch.texts import text_overrides
 
 EXE = helpers.original_exe()
@@ -351,6 +352,12 @@ class Build(unittest.TestCase):
         self.assertEqual(new[0], 0xE9)
         self.assertEqual(new[5:], b"\x90" * 3)
         self.assertEqual(BALL_ROOM_HOOK + 5 + struct.unpack("<i", new[1:5])[0], self.labels["ball_room"])
+
+    def test_body_slots(self):
+        old, new = self.by_va[BODY_SLOTS_SITE]
+        self.assertEqual(old, bytes.fromhex("6A 64"))
+        self.assertEqual(new, bytes([0x6A, BODY_SLOTS]))
+        self.assertGreater(BODY_SLOTS + 4 - 50 - 34, 2 * BALL_RESERVE)     # 50 karts on Fabrik still fire balls
 
     def test_hit_stores(self):
         for va, kind, secs in ITEM_HIT_SITES:

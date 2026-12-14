@@ -114,6 +114,10 @@ have its default.
 
 - **Many items on the track.** With *Lying* on *Never*, many karts and a short *Box respawn*,
   200 items and more can lie on the track. The game has room for all of them.
+- **Many slime balls.** Slime balls (*Glibberkugel*) are different: each one takes room in the
+  game's physics, and so do the karts and some parts of the track. With 50 karts, about 60 to 70
+  balls fit at once, and about 40 on *Factory* (*Fabrik*). When the room is almost full, the oldest
+  ball bursts, as at the end of its life, to make room for the new one.
 - **Achievements.** *A hundred against 49* (*Hundert gegen 49*) needs the game's items. See
   [Stats and achievements](stats.md).
 

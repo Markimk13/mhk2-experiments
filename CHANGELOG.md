@@ -189,8 +189,12 @@ versions stay.
   ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 - **Computer karts:** the game no longer crashes when many karts fire a Glibberkugel at the same
   time, such as 40 balls within two seconds in a race of 50 karts. The game's physics has room
-  for about 100 moving objects, and the karts already take half of it. When it is full, a kart
-  that fires a Glibberkugel now uses up the item without a ball. Before, the game crashed.
+  for a fixed number of objects: each kart and some parts of the track take one, and so does
+  each Glibberkugel. The patch makes that room larger, from 104 to 131, and when it gets almost
+  full, the oldest Glibberkugel bursts as at the end of its life, to make room for the new one.
+  With 50 karts, about 60 to 70 balls fit at once, and about 40 on *Fabrik*, whose parts take
+  the most room.
+  Before, the game crashed.
   ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16),
   [#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
 - **Trophy page:** the achievements of a championship no longer cover the game's message of

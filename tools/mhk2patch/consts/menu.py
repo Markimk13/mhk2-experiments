@@ -369,7 +369,9 @@ RES_CLASS_LINE = 22                 # two lines (res_class_label): the label one
 TXT_RES_CLASS, TXT_RES_TUNE, TXT_RES_CUSTOM, TXT_RES_CUSTOM2 = 876, 877, 878, 879
 RES_CLASS_FRAME = 0x100             # two text buffers of 80h
 CRT_FSEEK, CRT_FREAD = 0x005623D7, 0x005627C6     # the C runtime's locked fseek / fread (cdecl)
-PHYS_OBJECTS = 100                  # RwPhysics::Init's vehicle count (0x468EA0, 50 in the game): karts + props
+PHYS_OBJECTS = 127                  # RwPhysics::Init's vehicle count (0x468EA0, 50 in the game): the moving
+                                    # bodies (karts, flying Glibberkugeln); 100 up to 1.14-pre70, full with 50 karts
+                                    # and 50 balls (a ball then never moved); 127 so the body table (131) is the limit
 assert KARTS_MAX + 43 <= PHYS_OBJECTS < 0x80     # the game's 7 karts left 43 for props; push imm8
 TXT_FINISH0 = 140                   # the finish message: 140 + the place (0 = first), stock up to 146
 TXT_FINISH_PLACE = 791              # ... from the eighth place: 791 + place - 7, up to KARTS_MAX
