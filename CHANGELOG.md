@@ -187,6 +187,12 @@ versions stay.
   to a stop. Before, every kart stopped right behind the finish line, and with many karts the
   last ones crashed into that wall before they could finish.
   ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+- **Computer karts:** the game no longer crashes when many karts fire a Glibberkugel at the same
+  time, such as 40 balls within two seconds in a race of 50 karts. The game's physics has room
+  for about 100 moving objects, and the karts already take half of it. When it is full, a kart
+  that fires a Glibberkugel now uses up the item without a ball. Before, the game crashed.
+  ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16),
+  [#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
 - **Trophy page:** the achievements of a championship no longer cover the game's message of
   an unlock (*Du hast die zweite Meisterschaft … freigeschaltet!*). The achievements stay below
   the cup, and the message moves to the top of the page, above *Du belegst den … Platz!*. With

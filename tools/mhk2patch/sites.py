@@ -232,6 +232,9 @@ def site_patches(labels):
     for kind, va, orig, back in LIFE_HOOKS:              # #43 point 4: "Liegezeit"
         jump(va, " ".join(h for h, _ in orig), "life_%d" % kind,
              "item %d's update: taken away when older than its Liegezeit (Items)" % kind)
+    jump(BALL_ROOM_HOOK, BALL_ROOM_ORIG, "ball_room", "Glibberkugel: only with a free body slot in the physics world")
+    data(BALL_FRONT_JE, BALL_FRONT_ORIG, "74 %02X" % (BALL_ROOM_HOOK - BALL_FRONT_JE - 2),
+         "Glibberkugel: the front ball through ball_room too")
     jump(TROPHY_END_HOOK, "C7 86 48 01 00 00 9C FF FF FF", "trophy_end", "trophy page: the achievements a championship gave")
     jump(CH_FINISH_HOOK, "83 BE 64 02 00 00 03 0F 8C 71 02 00 00", "ch_finish",
          "challenge: finished after the challenge's stretch instead of 3 laps")

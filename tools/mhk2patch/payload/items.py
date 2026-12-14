@@ -717,3 +717,42 @@ def emit_items_life(a):
         a.raw("C6 47 %02X 00" % ITEM_ARMED, "mov         byte ptr [edi+%s],0" % _imm(ITEM_ARMED))
         a.raw("61", "popad")
         a.raw("C2 04 00", "ret         4")
+
+
+def emit_ball_room(a):
+    """A Glibberkugel only when the physics world has a free body slot (#16 / #43: many balls at once
+    with 50 karts crashed at 0x4D31F7). On BALL_ROOM_HOOK (ebx = the message, eax = the id of a
+    "create glibber ball" message; eax, ecx and edx are free there)."""
+    a.label("ball_room")
+    a.raw("3B D8", "cmp         ebx,eax")
+    a.jcc_near("jne", BALL_NONE)
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    t_mov(a, "eax", PHYS_MANAGER)
+    a.raw("5D", "pop         ebp")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "ball_room_yes")
+    a.raw("8B 40 04", "mov         eax,dword ptr [eax+4]")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "ball_room_yes")
+    a.raw("8B 00", "mov         eax,dword ptr [eax]")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "ball_room_yes")
+    # the first slot bit that is 0, as 0x4D23B0 finds it: none, or not below the slots -> no ball
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("ball_room_word")
+    a.raw("3B 48 %02X" % BODY_TAB_WORDS, "cmp         ecx,dword ptr [eax+%s]" % _imm(BODY_TAB_WORDS))
+    a.jcc_near("jae", BALL_NONE)
+    a.raw("8B 50 %02X" % BODY_TAB_BITS, "mov         edx,dword ptr [eax+%s]" % _imm(BODY_TAB_BITS))
+    a.raw("8B 14 8A", "mov         edx,dword ptr [edx+ecx*4]")
+    a.raw("41", "inc         ecx")
+    a.raw("83 FA FF", "cmp         edx,0FFFFFFFFh")
+    a.jcc_short("je", "ball_room_word")
+    a.raw("F7 D2", "not         edx")
+    a.raw("0F BC D2", "bsf         edx,edx")
+    a.raw("C1 E1 05", "shl         ecx,5")
+    a.raw("8D 4C 0A E0", "lea         ecx,[edx+ecx-20h]")
+    a.raw("3B 48 %02X" % BODY_TAB_MAX, "cmp         ecx,dword ptr [eax+%s]" % _imm(BODY_TAB_MAX))
+    a.jcc_near("jae", BALL_NONE)
+    a.label("ball_room_yes")
+    a.jmp(BALL_MAKE)

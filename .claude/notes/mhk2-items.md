@@ -504,7 +504,20 @@ the layout), `consts/presets.py` (ITEMS3_MAGIC `ITM4`, ITEMS3_OLD `ITM3`), `cons
     (68 and 59 balls, the active table full); +3C with +8, +3C with +24, +24 alone (64 and 20),
     +8 alone and +24 with +8 all crashed. With a crash about every second run, two passes prove
     little. `scratch_pool.py` (sandbox root, test only) writes these fields into a copy of an exe.
-  Open (a follow-up of #16): which pool runs out, and a guard against it.
+  **Found and fixed (1.14, `ball_room`, 2026-12-14):** the pool is the physics world's table of
+  bodies, not the active table: world = [[PHYS_MANAGER]+4], its table at +0 (made by 0x4D1D80
+  from the size block: +44h the slots = block +8 (0 + 100 from 0x43EB00, `push 64h` at 0x468EA7),
+  +4 the slot-bit dwords, +58h the slot bits; +48h / +4Ch are the enabled bodies, block +10h, 50,
+  the karts' limit of #16). The sphere body (0x469A40) gets its slot in 0x468F80 → 0x4D23B0, which
+  takes the first 0 bit and fails (returns 0, body +24h stays 0) when there is none below +44h;
+  then 0x468DB0 adds it with world 0. Raising block +8 would only move the limit (the test fires 150 balls; not tried again).
+  The fix: `ball_room` (payload/items.py, BALL_* / BODY_TAB_* in consts/extras.py) at 0x40234B
+  (the rear ball's `cmp ebx,eax; jne 0x40247E`; the front ball's `je 0x402353` at 0x402338 now
+  goes there too) finds the first free slot the same way; without one it goes on at 0x40247E (the
+  next message), so the kart's item is used up and no ball is made. `balls` with VOLLEYS 3,
+  VOLLEY_GAP 1, MANY_S 45 (`runs/ballroom`, 3 games at once): 12 of 12 runs alive, each with a peak
+  of exactly 43 balls (100 slots: 57 taken by the 50 karts and the track, computed, not read), physics count 92..93.
+  Other bodies made during a race (the 99-kart track prop of mhk2-more-opponents) have no guard.
 - **Not checked:** two players, *Liegezeit* together with *Spezial* (a special item's birth is
   written the same way), the Wurfloch's close sound, a placed item in a time trial (km_life is
   0 there: no change by construction).

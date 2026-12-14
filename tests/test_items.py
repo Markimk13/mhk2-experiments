@@ -23,7 +23,8 @@ from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_PULSE, GLOW_UV, HS_US
                               TXT_ITEMS_LIST_BUTTON, SHARE_ROW, FACTOR_ROW, PERITEM_ROW, item_preset_values,
                               item_std_values, itml_nav, ITML_ITEM_EDIT, ITML_ITEM_BACK,
                               ITEM_COL_LIFE, LIFE_ROW, ITEMD_X_COLS, TXT_ITEMD_NEVER, ITEM_CELL_LIFE0, ITEMS3_MAGIC,
-                              ITEMS3_OLD, LIFE_HOOKS, ITEM_BIRTH, KART_MEM, PU_HOLE, LIFE_HOLE_CLOSE)
+                              ITEMS3_OLD, LIFE_HOOKS, ITEM_BIRTH, KART_MEM, PU_HOLE, LIFE_HOLE_CLOSE,
+                              BALL_FRONT_JE, BALL_FRONT_ORIG, BALL_ROOM_HOOK, BALL_ROOM_ORIG, BALL_MAKE, BALL_NONE)
 from mhk2patch.texts import text_overrides
 
 EXE = helpers.original_exe()
@@ -305,6 +306,7 @@ class Build(unittest.TestCase):
         cls.p = p
         cls.data, cls.listing, cls.patches = p.patch_exe(EXE, (p.FACTOR_200, p.FACTOR_250), (p.PULL_200, p.PULL_250),
                                                          version="1.14")
+        cls.labels = p.patch_exe.labels
         cls.by_va = {va: (orig, new) for va, orig, new, _ in cls.patches}
 
     def test_allocators(self):
@@ -331,6 +333,24 @@ class Build(unittest.TestCase):
             self.assertEqual(old, bytes.fromhex(" ".join(h for h, _ in orig)))
             self.assertEqual(new[0], 0xE9)
             self.assertEqual(len(new), back - va)
+
+    def test_ball_room(self):
+        # the game's branches: the front ball's je and the rear one's jne lead to BALL_MAKE / BALL_NONE
+        front = bytes.fromhex(BALL_FRONT_ORIG)
+        self.assertEqual(BALL_FRONT_JE + 2 + front[1], BALL_MAKE)
+        rear = bytes.fromhex(BALL_ROOM_ORIG)
+        self.assertEqual(rear[2:4], b"\x0F\x85")
+        self.assertEqual(BALL_ROOM_HOOK + 8 + struct.unpack("<i", rear[4:8])[0], BALL_NONE)
+        self.assertEqual(BALL_ROOM_HOOK + 8, BALL_MAKE)
+        # patched: the front je goes to the hook, the hook jumps to ball_room
+        old, new = self.by_va[BALL_FRONT_JE]
+        self.assertEqual(old, front)
+        self.assertEqual(BALL_FRONT_JE + 2 + new[1], BALL_ROOM_HOOK)
+        old, new = self.by_va[BALL_ROOM_HOOK]
+        self.assertEqual(old, rear)
+        self.assertEqual(new[0], 0xE9)
+        self.assertEqual(new[5:], b"\x90" * 3)
+        self.assertEqual(BALL_ROOM_HOOK + 5 + struct.unpack("<i", new[1:5])[0], self.labels["ball_room"])
 
     def test_hit_stores(self):
         for va, kind, secs in ITEM_HIT_SITES:

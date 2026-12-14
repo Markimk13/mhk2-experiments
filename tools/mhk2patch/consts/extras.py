@@ -339,6 +339,17 @@ HOLE_THROW = (HOLE_GAME - HOLE_TOP_150) * HOLE_FWD_K
 HOLE_THROW_SITE, HOLE_THROW_ORIG = 0x00402975, "68 00 00 70 42"     # push 60.0 (x of the forward throw)
 HOLE_VEL_HOOK, HOLE_VEL_ORIG, HOLE_VEL_BACK = 0x00402996, "8B CD 50 FF 53 40", 0x0040299C
 ITEM_BALL_HOOK, ITEM_BALL_ORIG, ITEM_BALL_BACK = 0x00402476, "8B 4C 24 38 50 FF 55 40", 0x0040247E
+# A Glibberkugel needs a free slot in the physics world's table of bodies (the world at [[PHYS_MANAGER]+4],
+# its table at +0: BODY_TAB_WORDS dwords of slot bits at BODY_TAB_BITS, the slots BODY_TAB_MAX, 100 with
+# 50 karts' bodies and the track's props in it). When none is free, the insert 0x4D23B0 fails, the ball's
+# body keeps world 0 and the game adds it anyway: C0000005 at 0x4D31F7 (many balls at once with 50
+# karts, #16 / #43). ball_room checks the slot the way 0x4D23B0 finds it; without one, no ball is made.
+# Both "create glibber ball" messages of fn 0x4022C0 reach it: the front one's `je BALL_MAKE`
+# (BALL_FRONT_JE, a short jump) goes to BALL_ROOM_HOOK, which repeats the rear one's compare.
+BALL_FRONT_JE, BALL_FRONT_ORIG = 0x00402338, "74 19"        # je 0x402353
+BALL_ROOM_HOOK, BALL_ROOM_ORIG = 0x0040234B, "3B D8 0F 85 2B 01 00 00"     # cmp ebx,eax; jne 0x40247E
+BALL_MAKE, BALL_NONE = 0x00402353, 0x0040247E               # the ball's creation; the next message
+BODY_TAB_WORDS, BODY_TAB_MAX, BODY_TAB_BITS = 0x04, 0x44, 0x58
 PU_CREATE_CALLS = ((0x00402301, PU_MISSILE), (0x0040235E, PU_BALL), (0x004024A2, PU_FAKE),
                    (0x004025E8, PU_XFIELD), (0x00402880, PU_HOLE))      # fn 0x4022C0: new element (esi = the car)
 OBJ_CREATE = 0x0040E7D0
