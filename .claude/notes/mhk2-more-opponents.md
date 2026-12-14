@@ -426,11 +426,13 @@ gleich aufgebaut sein wie die Tuning pages (eine Liste, eine Details-Seite)", wi
   `item_setstr(OPP_ITEM_CHARS)` in `page_build`) and opens the list.
 - **The list (PAGE_FIGL 0x20,** the former PAGE_WORLD, unused): built like the tuning pick page
   (`figl_build` / `figl_update`, payload/chars_list.py). Four columns with orange headings
-  (FIGL_X, y FIGL_Y_HEAD 116; TXT_FIGL_HEAD0 909..912 *Eigene*, *Tempo*, *Größe*, *Figuren*), the
-  entries under them (FIGL_ENTRIES: entry, column, y 142 + 24 r), the chosen one green, a
-  description of the entry under the cursor at y 290 (TXT_FIGL_INFO0 890..899, up to three lines
-  at scale 0.7), *Bearbeiten* and *Zurück* at y 525. Keys from `figl_nav()` (like `pick_nav`).
-  Enter on an entry: `chars_choose`, the click sound, the page anew with the cursor on *Zurück*.
+  (FIGL_X, y FIGL_Y_HEAD 116; TXT_FIGL_HEAD0 911..914 *Eigene*, *Tempo*, *Größe*, *Figuren*), the
+  entries under them (FIGL_ENTRIES: entry, column, y 142 + 24 r; since #43 point 5 *Zufall*
+  under *Eigene*, see [[mhk2-items]] "Built: *Zufall*"), the chosen one green, a description of
+  the entry under the cursor at y 290 (TXT_FIGL_INFO0 891..901, up to three lines at scale 0.7),
+  *Bearbeiten* and *Zurück* at y 525. Keys from `figl_nav()` (like `pick_nav`).
+  Enter on an entry: `chars_choose`, the click sound, the page anew with the cursor on *Zurück*;
+  on *Zufall*: a preset at random (`random_preset`), the cursor on it.
   *Bearbeiten* -> PAGE_CHARS; *Zurück* / menu back -> *Gegner* on the button *Figuren*. The title
   stays "Gegner pro Figur" (TXT_CHARS_TITLE).
 - **The details page** is the old *Figuren* page (An, Tempo, Verbessert, Größe, row *Du*); its

@@ -383,7 +383,8 @@ Model: `model.items_choose`, `items_edit`, `item_draw`, `item_fx`, `opp_custom(p
   (`opp_hidden`) and the button *Items: <entry>* (ITEMS_ITEM_LIST 3) sits in its place. A change
   of *Pro Item* builds the page anew with the cursor on it. The button opens the list (29h, the
   *Figuren* list's code with ITML_LIST: *Eigene* | *Standard*, *Alle gleich*, *Nur Angriff*, *Nur
-  Tempo* | *Starke Items*, *Schwache Items*, *Chaos*; ITML_ROOM 10 names for point 5's *Zufall*).
+  Tempo* | *Starke Items*, *Schwache Items*, *Chaos*; point 5's *Zufall* under *Eigene*, see
+  "Built: *Zufall*").
   *Bearbeiten* opens the grid (2Ah, `itemd_build`): 33 arrow cells (rows 46..78, column by
   column: share 8, special 8, then only where the item has the effect: *Größe* 1,4,5,6, *Dauer*
   2,3,7, *Schub* 2,7, *Treffer* 0,1,4,5,6, *Reichweite* 0,1,4), names right-aligned at 188
@@ -512,3 +513,45 @@ the layout), `consts/presets.py` (ITEMS3_MAGIC `ITM4`, ITEMS3_OLD `ITM3`), `cons
 - **Tools that still say ITM3:** `items_peritem.py` and `items_peritem_look.py` check
   `P.ITEMS3_MAGIC` and print "ITM3" in their messages; the constant is `ITM4` now, so they still
   pass, only the text is old.
+
+## Built: *Zufall* (1.14, point 5)
+
+The user (2026-12-14): "allow to pick a random preset (should be added to all 3 places: tuning,
+Gegner, Items)", "like the Zufall Meisterschaft, so it just selects a random one", "not when the
+race starts. right after selecting Zufall it jumps to the randomly chosen one".
+
+- **Where:** the lists of *Figuren* and *Items* get an entry *Zufall* under *Eigene* (as the
+  stock championship list has *Zufall* after *Benutzerdefiniert*). The tuning page gets a fourth
+  button, left of *Bearbeiten*: its own column holds up to nine entries (eight slots and
+  *Geändert*), a tenth would sit at y 358 on the values line at 372. The row is *Zufall*,
+  *Bearbeiten*, *Weiter*, *Zurück* at x −270, −90, 90, 270 (at ±300 a selected end button's » «
+  came within 8 px of the screen's edge). Texts: 751 the button (`t["random"]`, *Zufall* /
+  *Random*); the lists' names and descriptions at NAME0 / INFO0 + the *Zufall* entry.
+- **An item, never a value:** FIGL_N / ITML_N still count the entries a choice can hold (*Eigene*
+  and the presets: the save's checks, the preset tables, `chars_convert`). FIGL_RANDOM = FIGL_N
+  and ITML_RANDOM = ITML_N are the numbers of *Zufall* in figl_tab / itml_tab, FIGL_ITEMS /
+  ITML_ITEMS the items (`list_build` / `list_input` count these: L.N). PICK_ITEM_RANDOM =
+  PICK_ITEM_BACK + 1 (last in item order, first in the row; PICK_ITEM_HEADS and on moved up one,
+  PICK_NAV_N + 1). The texts of *Figuren* moved: names 880..890, descriptions 891..901, the line
+  902..910, headings 911..914, title 915, button 916 (was 890.., 900.., 909..).
+- **The draw:** `random_preset` (payload/chars_list.py, `emit_random_preset`; model.random_preset):
+  eax = n built-in presets, edx = the one chosen now; rand(n − 1) (RAND_MOD 0x4922D0), and from the
+  chosen one on +1; rand(n) when none is chosen (*Eigene*, an own slot, −1). The lists pass
+  entry − 1 and add 1 back; the tuning page passes `tune_match` (n = 20).
+- **What Enter does:** lists: `list_input` checks the entry for L.RANDOM before `L.choose`, then
+  `chars_choose` / `items_choose` with the preset drawn, the click, the page anew; without a
+  `select_item` the build's own search puts the cursor on the chosen entry. Tuning:
+  `pick_update_random` → `tune_preset_ptr`, `TUNE_LAST`, `preset_load`, the click, the page anew
+  (`tune_match` prefers `TUNE_LAST`, so the cursor lands on the one drawn even if another preset
+  had the same values). The same code as Enter on the preset: achievements (*Profis*,
+  *David gegen Goliath*), the highscore lists of own settings and of the presets, the preset
+  phantoms see only the preset drawn.
+- **Measured** (`zufall_test.py`, runs/zufall_de, zufall_en; 6 to 9 draws per list): never the
+  same one twice in a row, the cursor on it, green, its description or values line; *Eigene*
+  after the draws brings the own values back. Races: tuning *Federleicht* gravity −29.43, *Wahnsinn*
+  −58.86, *Mondrakete* −9.81 (as the preset); *Figuren* *Chaos* and *David gegen Goliath*: every
+  kart's km_size as the preset (yours: *Du*); *Items* *Chaos* and *Schwache Items*: all 28 ITEM_FX
+  values as `model.item_fx`. No game took the focus.
+- **Pictures:** `screenshots/08-tuning-page.png` (pick_test.py's `pick_rakete.png`, English),
+  `26-character-presets.png` and `28-item-presets.png` (zufall_test's `figl_on_zufall.png`,
+  `itml_on_zufall.png`, English).

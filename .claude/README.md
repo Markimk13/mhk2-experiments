@@ -193,6 +193,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
   Glibberkugel, a whole race), `balls` (every kart fires a Glibberkugel VOLLEYS times,
   VOLLEY_GAP s apart). E2E_PLANNERS, MANY_S as in the other race tools.
 - `items_life_look.py <out>` (#43 point 4): no race. Writes a point-3 save (ITM3, 77 in the six
+- `zufall_test.py <out dir> [tuning] [figl] [itml]` (#43 point 5: *Zufall* on the tuning page and in the lists of *Figuren* and *Items*, each part in a game of its own: the button / entry, its description, ZUFALL_DRAWS (6) presses and on until a preset that a race can show, after each: another built-in preset, the cursor on it, green, its values in the rows; *Eigene* brings the own values back; then a race: the gravity (tuning), the size of every kart (*Figuren*), every strength of ITEM_FX against `model.item_fx` (*Items*); pictures; `MHK2_GAME=game_en` with the build's `ghost_new.exe` and an English `text-20.csv`; `E2E_PLANNERS`, default 8D4000)
   *Liegezeit* dwords) and checks the conversion to ITM4; pictures of *Items*, the list and the
   grid; steps the X-Feld's *Liegezeit* cell Nie → 5 → 10 → 5 → Nie → Nie (clamp) → 5 → 10.
   `MHK2_GAME=game_en` (with the build's `ghost_new.exe` and an English `text-20.csv`) for English.

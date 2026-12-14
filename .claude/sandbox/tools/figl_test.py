@@ -62,7 +62,7 @@ def lines():
 def main(out, look=False):
     os.makedirs(out, exist_ok=True)
     L = lines()
-    name = [L[P.TXT_FIGL_NAME0 + e] for e in range(P.FIGL_N)]
+    name = [L[P.TXT_FIGL_NAME0 + e] for e in range(P.FIGL_ITEMS)]      # the presets and "Zufall" (#43 point 5)
     C.restore()
     g = C.G.Game(C.NEW_EXE)
     try:
@@ -88,7 +88,7 @@ def main(out, look=False):
         time.sleep(0.4)
         t = texts(g)
         check("Figuren opens the list, the cursor on 'Eigene' (green), its description",
-              (g.menu_state(), C.sel(g), [t[k] for k in range(P.FIGL_N)][1:3], name[0] + ":" in t[P.FIGL_ITEM_INFO]),
+              (g.menu_state(), C.sel(g), [t[k] for k in range(P.FIGL_ITEMS)][1:3], name[0] + ":" in t[P.FIGL_ITEM_INFO]),
               (P.PAGE_FIGL, item_of(0), [name[e] for e, _, _ in P.FIGL_ENTRIES[1:3]], True))
         g.shot(os.path.join(out, "list_own.png"))
         david = item_of(P.CHARS_DAVID)

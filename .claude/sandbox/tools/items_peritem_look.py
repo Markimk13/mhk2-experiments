@@ -30,6 +30,11 @@ def cells(g):
     return list(struct.unpack("<%di" % len(P.ITEM_CELLS), g.read(g.gp + P.ITEM_CELL_VALUES, 4 * len(P.ITEM_CELLS))))
 
 
+def item_of(entry):
+    """The list's item of an entry (since #43 point 5 "Zufall" is item 1, so items and entries differ)."""
+    return [e for e, _, _ in P.ITML_ENTRIES].index(entry)
+
+
 def select(g, item):
     g.write(g.menu + 0x148, struct.pack("<i", item))
     time.sleep(0.5)
@@ -76,7 +81,7 @@ def main(out):
         print("list:", C.items(g))
         g.shot(os.path.join(out, "list.png"))
         chaos = len(P.ITEM_PRESETS)
-        C.press(g, "select", chaos)
+        C.press(g, "select", item_of(chaos))
         time.sleep(0.6)
         check(C.gp_i32(g, P.ITEM_PRESET_VALUE) == chaos, "entry Chaos")
         check(cells(g) == list(P.item_preset_values(chaos)), "cells of Chaos")
@@ -116,7 +121,7 @@ def main(out):
         C.set_i32(g, P.ITEM_PRESET_VALUE, P.ITEMS_OWN)
         g.page(P.PAGE_ITML)
         time.sleep(0.6)
-        C.press(g, "select", P.ITEMS_STD)
+        C.press(g, "select", item_of(P.ITEMS_STD))
         time.sleep(0.4)
         C.press(g, "select", P.ITML_ITEM_EDIT)
         time.sleep(0.6)
@@ -125,7 +130,7 @@ def main(out):
         # "Eigene" again: the own values with the +5
         g.page(P.PAGE_ITML)
         time.sleep(0.6)
-        C.press(g, "select", P.ITEMS_OWN)
+        C.press(g, "select", item_of(P.ITEMS_OWN))
         time.sleep(0.4)
         check(cells(g) == after, "Eigene brings the own cells back")
         C.set_i32(g, P.ITEM_PERITEM_VALUE, 0)
