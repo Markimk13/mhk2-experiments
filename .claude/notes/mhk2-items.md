@@ -301,15 +301,15 @@ of 2 karts, 150 cc, player 1 standing; runs `runs\items43c` .. `items43f`):
 Code: `payload/items.py` (`emit_items_texts`, `emit_items_race`, `emit_items_special`,
 `emit_items_glow`), constants in `consts/extras.py` (from "The page "Items" in the race"),
 `consts/tuning.py` (rows 43, 44, PAGE_ITEMS 28h), `consts/presets.py` (entry 57), text ids
-920..928 (`consts/menu.py`; 930.. free for point 3). Tests: `tests/test_items.py`.
+920..928 (`consts/menu.py`; point 3 uses 930..992). Tests: `tests/test_items.py`.
 
 - **Page and storage:** page 28h, built by `sub_build` like *Gegner* (rows `ROW_ITEM_RESPAWN` 43,
   `ROW_ITEM_SPECIAL` 44, then *Zurück*); the button *Items* (CHAMP_ITEM_ITEMS 11) at y 420 and
   its line (`items_line`) at 452 on the championship page, shown where *Gegner* shows. Leaving
   the page goes back to the championship page. Highscore entry 57 (2A48h): marker `ITEM`, then
   *Neue Box* in tenths (10..50, step 5, default 30), *Spezial-Items* in % (0..100, step 10),
-  then room for point 3 (+0Ch *Pro Item*, +10h preset, +14h 48 bytes per item). `tune_defaults`
-  clears the entry and writes the stock values when the marker is missing.
+  then point 3's values (see "Built: *Pro Item*"). `tune_defaults` clears the entry and writes
+  the stock values when the marker is missing.
 - **Where it counts:** `items_on` (called by `kart_char` at every race start) sets km_respawn
   (float s) and km_special only in championships (GP+1Ch 1 or 3) with the marker; elsewhere the
   stock 3 s and 0 %. `ch_custom` (and `model.opp_custom`, `ach_hundred`) count items other than
@@ -366,3 +366,72 @@ Code: `payload/items.py` (`emit_items_texts`, `emit_items_race`, `emit_items_spe
   not the usual one; the result page says "150 cc, eigene Einstellungen" (`items_custom.py`).
 - **50 karts, 100 % special, 1 s respawn:** 90 s of a championship race on track 0 with player 1
   driven by the computer driver, no crash; up to 42 karts had a special item in use at once.
+
+## Built: *Pro Item* (1.14, point 3)
+
+Code: `payload/items_list.py` (list and grid pages, `items_choose` / `items_edit`),
+`payload/items.py` (`items_peritem`, `items_custom`, the draw in `item_got`, `emit_items_strengths`:
+`items_fx`, `items_gs_read`, `hit_t<kind>`), `payload/chars_list.py` (`list_build` / `list_input`
+now shared by *Figuren* and *Items*, `preset_text`), constants in `consts/tuning.py` (rows,
+ITEM_CELLS, ITEM_PRESETS, pages 29h / 2Ah, layout), `consts/presets.py` (storage),
+`consts/extras.py` (ITEM_FX, ITEM_HIT_SITES, GS_READ_END), `consts/menu.py` (texts 930..992).
+Model: `model.items_choose`, `items_edit`, `item_draw`, `item_fx`, `opp_custom(peritem, cells)`.
+
+- **Rows and pages:** *Items* (28h) has *Neue Box* (43), *Pro Item* (45, Aus/An) and
+  *Spezial-Items* (44) in that order (ITEMS_ITEM_ROWS); with *Pro Item* on, row 44 is hidden
+  (`opp_hidden`) and the button *Items: <entry>* (ITEMS_ITEM_LIST 3) sits in its place. A change
+  of *Pro Item* builds the page anew with the cursor on it. The button opens the list (29h, the
+  *Figuren* list's code with ITML_LIST: *Eigene* | *Standard*, *Alle gleich*, *Nur Angriff*, *Nur
+  Tempo* | *Starke Items*, *Schwache Items*, *Chaos*; ITML_ROOM 10 names for point 5's *Zufall*).
+  *Bearbeiten* opens the grid (2Ah, `itemd_build`): 33 arrow cells (rows 46..78, column by
+  column: share 8, special 8, then only where the item has the effect: *Größe* 1,4,5,6, *Dauer*
+  2,3,7, *Schub* 2,7, *Treffer* 0,1,4,5,6, *Reichweite* 0,1,4), names right-aligned at 200
+  (scale 0.7), columns at x 252, 318, 388, 458, 528, 598, 678 and 758 for point 4's *Liegezeit*
+  (scale 0.5 headings at y 134, values at scale 0.6, rows from y 176, 30 apart). Back: grid →
+  list (cursor on *Bearbeiten*) → *Items* (cursor on the button) → the championship page. A change
+  of a cell on a built-in entry makes it *Eigene* (as *Figuren*).
+- **Storage (entry 57):** +0Ch *Pro Item*, +10h the 33 cells as dwords (+94h..+A3h room for three
+  *Liegezeit* cells), +A8h the chosen entry, +ACh marker `ITM3`. The own cells in entry 56
+  (2994h). A save without `ITM3` (point 2's) gets *Pro Item* off, the cells and the own ones as
+  *Standard*, entry *Standard*.
+- **Values:** shares 0..100 step 5 (weights; all 0 = the game's draw by place, shown as
+  *Platz*), *Spezial* 0..100 step 10, strengths 0..400 % step 25.
+- **Where it counts:** `items_on` sets km_peritem only in championships with `ITM3` and *Pro Item*
+  on. `ch_custom` with *Pro Item* on: any cell other than *Standard* (`items_custom`) instead of
+  *Spezial-Items*.
+- **Draw:** `item_got` (the store at 0x437CDA): with km_peritem and a share sum > 0, rand(sum)
+  over the 8 shares replaces the game's item; the special chance is then the item's *Spezial*
+  cell. Measured, 60 takes at 10 / 0 / 30 / 0 / 0 / 0 / 0 / 60 with *Spezial* 100 % for the
+  Turbodose only: 8 / 0 / 17 / 0 / 0 / 0 / 0 / 35 (expected 6 / 18 / 36), all 35 Turbodosen
+  special, the others never.
+- **Strengths:** `items_fx` copies [PowerUpInfo] once (km_gs0, as the game loaded it) and writes
+  every entry of ITEM_FX from its cell's factor (1.0 without *Pro Item*): GS times × f, the speed
+  items' accel and top speed factors 1 + (v − 1) × f, the rocket's life and search × f, the
+  Wurfloch's size × f; the patch's floats km_ballk / km_holek (the throw's x and z in
+  `item_ball` / `hole_vel`), km_hit per kind, km_lenx / km_lensx (the extra hit reach of a stock
+  / special element in `spec_len`), km_look (the model's scale in `spec_mark`, ball, Fakebox,
+  X-Feld). The special x3 (`km_gs3`) copies the written GS, so a special item is 3 × (game × f).
+  **The game reads [PowerUpInfo] from karts.txt again while a race loads, after kart 0's
+  `items_on`**: the first test showed every GS value at the game's while the patch's floats were
+  right. So `items_gs_read` sits on the end of that reader (fn 0x417A90, GS_READ_END 0x417BE0,
+  `pop edi; pop esi; ret 8`) and calls `items_fx` again (only once the singleton [0x5E8588]
+  exists). Measured (`fx`): all 28 values as `model.item_fx` in a championship, the game's with
+  *Pro Item* off and in a time trial.
+- **Treffer:** the five stores of car+268h (ITEM_HIT_SITES) call `hit_t<kind>`, which stores
+  km_hit[kind]: the game's time × f; for the spinners (Fakebox, Lenkrakete, Glibberkugel) above
+  1 it is 3 × f, so the kart is held (f − 1) × 3 s after the 3 s spin; below 1 the spin stays.
+  Measured (full throttle from the hit, time until faster than 5 u/s): X-Feld 100 % 2.73 s, 200 %
+  4.73 s (car+268h 2 → 4); Fakebox 100 % 3.73 s, 200 % 6.55 s (car+268h 6), 50 % 3.73 s.
+- **Dauer / Schub / Reichweite / Größe measured:** car+278h right after the fire at 100 / 200 %:
+  Turbodose 4.93 / 9.93, Blaulicht 7.95 / 15.93, Schutzschild 14.93 / 29.93. *Schub* 300 %:
+  Turbodose accel 5 → 13, top factor 1.15 → 1.45, top speed in 5 s from a standing start 60.7 →
+  103.6 u/s (150 cc, track 3). *Reichweite* 200 %: rocket life 14.98 → 29.98, the Glibberkugel
+  twice as fast after the throw. *Größe* 200 % Fakebox (reach 1): stock misses at 1.3×, 200 % hits
+  at 1.3× and misses at 2.6×, model scale 2; special on top: hits at 4.5×, misses at 6.5×, scale 6.
+- **Extreme:** *Schub* 400 % and *Dauer* 200 % for Turbodose and Blaulicht, full throttle 10 s:
+  250 cc and the tuning class with *Maximale Energie*: no blow-up, the game alive, the kart
+  upright (in 250 cc it ran off the road onto the dunes of track 3, y up to 33 there).
+- **Not checked in the game:** the hit times of Lenkrakete, Glibberkugel and Wurfloch (only
+  their km_hit values), the Wurfloch's and the Glibberkugel's look and the Wurfloch's throw at
+  other factors (values only), a championship with *Pro Item* landing in the custom list
+  (`ch_custom` only in unit tests), two players.
