@@ -115,6 +115,13 @@ versions stay.
 
 ### Changed
 
+- **Challenges:** the challenge page has three tabs at the top: *Täglich* (daily), *Zufall*
+  (random) and *Gespeicherte* (saved list). The page opens on *Täglich* with the challenge of
+  the day. ← and → switch to the next tab, and a click on a tab works too. *Zufall* draws a new
+  challenge each time you choose it. The saved challenges are the third tab, with 4 rows at a
+  time (before: 6 rows on a page of their own). *Zurück* goes back to *Rennmodus* from every
+  tab. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
+  → [Challenges](docs/challenges.md#how-to-use-it)
 - **Achievements:** *Kopf an Kopf* replaces *Tempo 200 %*: win a race against a single computer
   kart that drives at *Tempo* 200 % and improved (with *Pro Figur* on, the values of its
   character count). Any class. It moved to the end of the list, next to the other achievements of

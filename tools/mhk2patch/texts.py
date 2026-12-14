@@ -595,6 +595,13 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CH_BEST_ANY_NONE, "<scale 0.7>%s</scale>" % t["ch_best_any_none"]),
         (TXT_CH_SAVE, t["ch_save"]), (TXT_CH_SAVED, "<color 160 160 160 255>%s</color>" % t["ch_saved"]),
         (TXT_CH_LIST, t["ch_list"]), (TXT_CHL_TITLE, title % t["chl_title"]),
+    ] + [
+        # the tab row of the challenge pages: grey, the active tab orange; the selection's » « at
+        # the tabs' scale (<marker>)
+        (base + k, "<scale %s><marker> <color %s>%s</color> <marker></scale>" % (CH_TAB_SCALE, color, t[name]))
+        for base, color in ((TXT_CH_TAB, CH_TAB_GREY), (TXT_CH_TAB_ON, CH_TAB_ORANGE))
+        for k, name in enumerate(("ch_daily", "ch_random", "ch_list"))
+    ] + [
         # <marker>: the menu puts its » « there for the selected row (fn 0x411300), so they take the
         # row's scale (without the tag it adds them around the text, at full size)
         (TXT_CHL_ROW, "<halign right><scale 0.6><marker> %s <marker></scale></halign>" % t["chl_row"]),

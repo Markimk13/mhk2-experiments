@@ -16,21 +16,25 @@ third button under *One Player* (*Ein Spieler*). You need nothing to unlock it.
 
 ## How to use it
 
-1. Press *Random* (*Zufall*) for a new challenge, or *Daily* (*Täglich*) for the challenge of the day.
+The page has three tabs at the top: *Daily* (*Täglich*), *Random* (*Zufall*) and *Saved list*
+(*Gespeicherte*). The chosen tab is orange, the others are grey. The page opens on *Daily*.
+
+1. Choose a tab with ← and →, or click it. *Daily* shows the challenge of the day, *Random* draws
+   a new challenge.
 2. Read the challenge on the page: the track, the length of the stretch, where it starts, your
    driver, the tuning values and the three medal times.
-3. Press *Next* (*Weiter*) to start the race.
+3. Press ↓ to go to the buttons, then *Next* (*Weiter*) to start the race.
 
-Press *Random* again to draw a new challenge. *Back* (*Zurück*) leaves the page. Your own class,
-track, driver and tuning values are back when you leave.
+Press ↑ from the buttons to go back to the tabs. *Back* (*Zurück*) leaves the page. Your own
+class, track, driver and tuning values are back when you leave.
 
-| Button | What it does |
+| Tab or button | What it does |
 | --- | --- |
-| *Random* | Draws a new random challenge. Every press gives another one. The page shows its seed. |
-| *Daily* | Draws the challenge of the day. All players get the same one on the same day. It changes at midnight UTC (1:00 in Germany in winter, 2:00 in summer). The page shows its date. |
-| *Saved list* (*Gespeicherte*) | Opens the list of your saved challenges. See [Saved challenges](#saved-challenges). |
+| *Daily* | Shows the challenge of the day. All players get the same one on the same day. It changes at midnight UTC (1:00 in Germany in winter, 2:00 in summer). The page shows its date. |
+| *Random* | Draws a new random challenge each time you choose the tab, and each time you press Enter on it. The page shows its seed. |
+| *Saved list* | Shows the list of your saved challenges. See [Saved challenges](#saved-challenges). |
 | *Save* (*Speichern*) | Saves the challenge on the page. After that, the button says *Saved* (*Gespeichert*). |
-| *Next* | Starts the race. It works after a press of *Random* or *Daily*. |
+| *Next* | Starts the race. |
 | *Back* | Goes back to the page *Race Mode* (*Rennmodus*). |
 
 ## The race
@@ -111,9 +115,10 @@ saved challenges.
 
 ![saved challenges](../screenshots/20-challenge-saved.png)
 
-Press *Saved list* on the challenge page to see them. The newest is at the top.
+Choose the tab *Saved list* on the challenge page to see them. The newest is at the top.
 
-1. Press ↑ and ↓ to choose a challenge. The list scrolls when you go past its first or last row.
+1. Press ↓ to go from the tab into the list. Press ↑ and ↓ to choose a challenge. The list shows
+   4 rows and scrolls when you go past its first or last row.
 2. Read the challenge below the list: its values, medal times and your best time.
 3. Press Enter. The selection moves to *Play* (*Spielen*), and the challenge stays chosen.
 4. Press Enter again to start the race, or → for *Delete* (*Löschen*).
@@ -126,11 +131,11 @@ the row, in the colour of its medal: gold, silver or bronze.
 | --- | --- |
 | *Play* | Starts the race of the chosen challenge. |
 | *Delete* | Deletes the chosen challenge and the phantom of a random one. The game asks first: press *Yes, delete* (*Ja, löschen*) or *Cancel* (*Abbrechen*). |
-| *Enter seed* (*Seed eingeben*) | Type the seed of a random challenge, then press *Next*. The challenge page shows that challenge. A seed is a number from 0 to 4294967295. For any other number, the page says so in orange above the field and keeps your digits. |
-| *Back* | Goes back to the challenge page, with the chosen challenge on it. |
+| *Enter seed* (*Seed eingeben*) | Type the seed of a random challenge, then press *Next*. The tab *Random* shows that challenge. A seed is a number from 0 to 4294967295. For any other number, the page says so in orange above the field and keeps your digits. |
+| *Back* | Goes back to the page *Race Mode*, as on the other tabs. |
 
 **Challenges with friends.** The challenge page shows the seed of a random challenge, for
-example *seed 532718*. Give this number to a friend. Your friend presses *Saved list → Enter
+example *seed 532718*. Give this number to a friend. Your friend chooses *Saved list → Enter
 seed* and types it. Then you both drive the same challenge.
 
 A seed gives the same challenge in every later version of the patch. The field takes only

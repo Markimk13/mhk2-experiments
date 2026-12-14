@@ -54,9 +54,9 @@ STR_CHL_FILE = "data\\Phantom\\challenges.dat"
 STR_CHAL_FMT = "data\\Phantom\\chal-%u.mhk2"
 STR_CHAL_CUR = "data\\Phantom\\chal-current.mhk2"
 PAGE_CHL = 0x23
-CHL_ROWS = 6
-CHL_Y_ROW0, CHL_Y_ROW_STEP = 96, 26
-CHL_Y_COUNT = 252
+CHL_ROWS = 4                  # 6 until the tab row (1.14) took the room above them
+CHL_Y_ROW0, CHL_Y_ROW_STEP = 156, 26
+CHL_Y_COUNT = 256
 CHL_LINES_DY = 30
 CHL_Y_BUTTONS, CHL_Y_BACK = 510, 550
 CHL_X_BUTTONS = (-230.0, 0.0, 230.0)          # Spielen, Löschen, Seed eingeben
@@ -66,7 +66,17 @@ CHL_X_BUTTONS = (-230.0, 0.0, 230.0)          # Spielen, Löschen, Seed eingeben
 CHL_X_ROWS, CHL_X_TIME = -210.0, 622.0
 TXT_CHL_TIME = 119
 CHL_ITEM_PLAY, CHL_ITEM_DELETE, CHL_ITEM_SEED, CHL_ITEM_BACK = range(CHL_ROWS, CHL_ROWS + 4)
-CH_X_TOP = (-220.0, 0.0, 220.0)               # Zufall, Täglich, Gespeicherte
+# The tab row (1.14, user 2026-12-14: "they should be 3 tabs, täglich first and pre-selected"):
+# Täglich | Zufall | Gespeicherte on top of both challenge pages. Page 22h shows the first two (its
+# items 0..2 are the tabs), the list page 23h the third (the tabs follow its Zurück, so its rows keep
+# their item numbers). The active tab is orange, the others grey; the selection shows » «.
+CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST = range(3)
+CH_TABS = 3
+CH_Y_TABS = 116
+CH_X_TABS = (-200.0, 0.0, 200.0)
+CHL_ITEM_TAB0 = CHL_ITEM_BACK + 1             # the list page's tabs
+TXT_CH_TAB, TXT_CH_TAB_ON = 730, 733          # 730..732 the tabs, 733..735 the active one
+CH_TAB_SCALE, CH_TAB_GREY, CH_TAB_ORANGE = 0.8, "160 160 160 255", "255 170 0 255"
 # The question before a delete or an overwrite (issue #22): page 26h, built for CONF_KIND. Item 0
 # "Ja, löschen" / "Ja, überschreiben", item 1 "Abbrechen" (selected), then what it is about (the
 # challenge's lines, or the slot and its values) and the question as the title.
@@ -116,16 +126,16 @@ CH_SWAP = (0x10, 0x1C, 0x20, 0x4C, 0x58) + tuple(0x2E4C + 4 * k for k in range(8
 # the 60 FPS switch, player 1's character, the eight tuning values (TUNE_VALUES)
 # The menu: page 4 ("Rennmodus") gets the button "Herausforderung" as its item 3 (the game's
 # label "Zwei Spieler" there becomes it, and the label comes again behind the game's items), which
-# opens the challenge page 22h: "Zufall", "Täglich", "Weiter", "Zurück", and after a draw the
-# lines with the challenge. "Weiter" starts the race with the game's own start (0x4122E0).
+# opens the challenge page 22h with today's daily challenge drawn: the tabs, "Speichern", "Weiter",
+# "Zurück" and the lines with the challenge. "Weiter" starts the race with the game's own start (0x4122E0).
 PAGE_MODE, PAGE_CH = 4, 0x22
 MODE_ITEM_CH, MODE_Y_CH, MODE_Y_TWO = 3, 300, 350
 TXT_TWO_PLAYERS = 284
 # The two-player mode "Duell" (stock 285) is "Challenge" in the English game's text.csv, the name
 # of the patch's mode: the patch names it "Duel" (user, 2026-12-02)
 TXT_DUEL = 285
-CH_ITEM_RANDOM, CH_ITEM_DAILY, CH_ITEM_LIST, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(6)
-CH_Y_BUTTONS = (140, 140, 140, 480, 480, 526)   # since 1.12 three and two items side by side (CH_X_TOP, CH_X_BOTTOM)
+CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(6)   # 0..2 the tabs
+CH_Y_BUTTONS = (CH_Y_TABS,) * 3 + (480, 480, 526)   # Speichern and Weiter side by side (CH_X_BOTTOM)
 CH_Y_LINES = (250, 310, 400, 440)    # track and driver, the values, the medals, the best time of the day
 (TXT_CH_MODE, TXT_CH_TITLE, TXT_CH_RANDOM, TXT_CH_DAILY, TXT_CH_DRAW, TXT_CH_BEST,
  TXT_CH_BEST_NONE) = range(150, 157)

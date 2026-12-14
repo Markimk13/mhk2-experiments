@@ -69,3 +69,41 @@ class Dates(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Tabs(unittest.TestCase):
+    """The tab row of the challenge pages (1.14): Täglich | Zufall | Gespeicherte."""
+
+    def test_texts(self):
+        from mhk2patch.consts import CH_TAB_GREY, CH_TAB_ORANGE, CH_TABS, TXT_CH_TAB, TXT_CH_TAB_ON
+        from mhk2patch.texts import TEXTS, text_overrides
+        self.assertEqual(TXT_CH_TAB_ON, TXT_CH_TAB + CH_TABS)          # ch_tabs adds CH_TABS for the active one
+        for lang, t in TEXTS.items():
+            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            for k, name in enumerate(("ch_daily", "ch_random", "ch_list")):
+                for base, color in ((TXT_CH_TAB, CH_TAB_GREY), (TXT_CH_TAB_ON, CH_TAB_ORANGE)):
+                    text = texts[base + k]
+                    self.assertIn(t[name], text, lang)
+                    self.assertIn("<color %s>" % color, text, lang)
+                    self.assertEqual(text.count("<marker>"), 2, lang)   # scaled: the » « need the tags
+
+    def test_items(self):
+        from mhk2patch.consts import (CH_ITEM_DAILY, CH_ITEM_LIST, CH_ITEM_RANDOM, CH_TAB_DAILY, CH_TAB_LIST,
+                                      CH_TAB_RANDOM, CH_TABS, CH_X_TABS, CHL_ITEM_BACK, CHL_ITEM_TAB0)
+        # page 22h: the tabs are items 0..2 in the order of the row (ch_tab_go, tab_side)
+        self.assertEqual((CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST), (CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST))
+        self.assertEqual((CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST, CH_TABS), (0, 1, 2, 3))
+        self.assertEqual(list(CH_X_TABS), sorted(CH_X_TABS))
+        # page 23h: behind "Zurück"; the input compares with 8-bit immediates
+        self.assertEqual(CHL_ITEM_TAB0, CHL_ITEM_BACK + 1)
+        self.assertLess(CHL_ITEM_TAB0 + CH_TABS, 0x80)
+
+    def test_list_layout(self):
+        from mhk2patch.consts import (CH_Y_TABS, CHL_LINES_DY, CHL_ROWS, CHL_Y_BUTTONS, CHL_Y_COUNT, CHL_Y_ROW0,
+                                      CHL_Y_ROW_STEP, CH_Y_LINES)
+        # glyphs: a 0.8 tab about 22 units high, a 0.6 row or count 17; ≥ 14 units between them
+        self.assertGreaterEqual(CHL_Y_ROW0 - (CH_Y_TABS + 22), 14)
+        last_row = CHL_Y_ROW0 + (CHL_ROWS - 1) * CHL_Y_ROW_STEP
+        self.assertGreaterEqual(CHL_Y_COUNT - (last_row + 17), 0)
+        self.assertGreaterEqual(CH_Y_LINES[0] + CHL_LINES_DY - (CHL_Y_COUNT + 17), 5)
+        self.assertGreaterEqual(CHL_Y_BUTTONS - (CH_Y_LINES[-1] + CHL_LINES_DY + 28), 10)   # the best-time line

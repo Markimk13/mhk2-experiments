@@ -90,7 +90,7 @@ def emit_list_page(a):
     a.raw("C3", "ret")
 
     # The list page (ecx = menu): CHL_ROWS rows from CHL_TOP (buttons; labels behind the last
-    # entry), "Spielen", "Löschen", "Seed eingeben", "Zurück", then "n von m", the lines of the
+    # entry), "Spielen", "Löschen", "Seed eingeben", "Zurück", the tab row, then "n von m", the lines of the
     # challenge drawn (the selected one) and the title. Frame: +0 a std::string, +20h an entry,
     # +40h the handle, +44h the number of entries, +48h the seed drawn before, +4Ch / +50h the
     # row's colour tags, +80h the text, from CHL_F_BEST per row its best time (0: none), opening
@@ -181,7 +181,7 @@ def emit_list_page(a):
     a.raw("8B CC", "mov         ecx,esp")
     a.call(STR_DTOR)
     a.raw("6B C7 %02X" % CHL_Y_ROW_STEP, "imul        eax,edi,%s" % _imm(CHL_Y_ROW_STEP))
-    a.raw("83 C0 %02X" % CHL_Y_ROW0, "add         eax,%s" % _imm(CHL_Y_ROW0))
+    a.raw("05 " + _le(CHL_Y_ROW0), "add         eax,%s" % _imm(CHL_Y_ROW0))
     a.raw("50", "push        eax")
     a.raw("8D 84 24 84 00 00 00", "lea         eax,[esp+00000084h]")
     a.raw("50", "push        eax")
@@ -191,7 +191,7 @@ def emit_list_page(a):
     a.label("chl_build_empty")                                           # no entry: an empty label
     a.raw("C7 84 BC %s 00 00 00 00" % _le(CHL_F_BEST), "mov         dword ptr [esp+edi*4+%08Xh],0" % CHL_F_BEST)
     a.raw("6B C7 %02X" % CHL_Y_ROW_STEP, "imul        eax,edi,%s" % _imm(CHL_Y_ROW_STEP))
-    a.raw("83 C0 %02X" % CHL_Y_ROW0, "add         eax,%s" % _imm(CHL_Y_ROW0))
+    a.raw("05 " + _le(CHL_Y_ROW0), "add         eax,%s" % _imm(CHL_Y_ROW0))
     a.raw("50", "push        eax")
     t_lea(a, "eax", "ch_no_file")
     a.raw("50", "push        eax")
@@ -217,6 +217,8 @@ def emit_list_page(a):
     a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
     a.raw("BA " + _le(CHL_Y_BACK), "mov         edx,%s" % _imm(CHL_Y_BACK))
     a.call("tune_button")
+    a.raw("B8 " + _le(CH_TAB_LIST), "mov         eax,%s" % _imm(CH_TAB_LIST))   # the tab row, Gespeicherte active
+    a.call("ch_tabs")
     a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
     for k, x in enumerate(CHL_X_BUTTONS):
         item_float(a, CHL_ITEM_PLAY + k, 0x24, x)
@@ -278,7 +280,7 @@ def emit_list_page(a):
     a.raw("8B CC", "mov         ecx,esp")
     a.call(STR_DTOR)
     a.raw("6B C7 %02X" % CHL_Y_ROW_STEP, "imul        eax,edi,%s" % _imm(CHL_Y_ROW_STEP))
-    a.raw("83 C0 %02X" % CHL_Y_ROW0, "add         eax,%s" % _imm(CHL_Y_ROW0))
+    a.raw("05 " + _le(CHL_Y_ROW0), "add         eax,%s" % _imm(CHL_Y_ROW0))
     a.raw("50", "push        eax")
     a.raw("8D 84 24 84 00 00 00", "lea         eax,[esp+00000084h]")
     a.raw("50", "push        eax")
@@ -296,7 +298,7 @@ def emit_list_page(a):
     t_mem(a, "2B", 0, CHL_TOP, "sub         eax,dword ptr %s")
     a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
     a.label("chl_build_title")
-    a.raw("B8 " + _le(TXT_CHL_TITLE), "mov         eax,%s" % _imm(TXT_CHL_TITLE))
+    a.raw("B8 " + _le(TXT_CH_TITLE), "mov         eax,%s" % _imm(TXT_CH_TITLE))   # a tab of the challenge page
     a.call("tune_title")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     t_mem(a, "89", 0, CHL_PREV, "mov         dword ptr %s,eax")
@@ -318,36 +320,23 @@ def emit_list_input(a):
     a.raw("8B F1", "mov         esi,ecx")
     a.call("tune_base")
     t_mov(a, "ebx", GP_POINTER)
-    a.raw("33 FF", "xor         edi,edi")                  # bit 0 "menu down", bit 1 "menu up"
-    t_lea(a, "eax", STR_MENU_DOWN)
-    a.call("tune_pressed")
-    a.jcc_short("jne", "chl_update_nodown")
-    a.raw("83 CF 01", "or          edi,1")
-    a.label("chl_update_nodown")
-    t_lea(a, "eax", STR_MENU_UP)
-    a.call("tune_pressed")
-    a.jcc_short("jne", "chl_update_noup")
-    a.raw("83 CF 02", "or          edi,2")
-    a.label("chl_update_noup")
+    nav_keys(a, "chl_update")
     a.raw("FF 74 24 14", "push        dword ptr [esp+14h]")
     a.raw("8B CE", "mov         ecx,esi")
     a.call(MENU_NAVIGATE)
+    tab_side(a, "chl_update", CHL_ITEM_TAB0)
     list_side(a, "chl_update")
     t_lea(a, "eax", STR_MENU_BACK)
     a.call("tune_pressed")
     a.jcc_near("je", "chl_update_back")
     t_mem(a, "8B", 1, CHL_COUNT, "mov         ecx,dword ptr %s")
-    a.raw("85 C9", "test        ecx,ecx")
-    a.jcc_near("je", "chl_update_input")
     t_mem(a, "8B", 0, CHL_PREV, "mov         eax,dword ptr %s")
+    a.raw("83 F8 %02X" % CHL_ITEM_TAB0, "cmp         eax,%s" % _imm(CHL_ITEM_TAB0))
+    a.jcc_near("jae", "chl_update_fromtab")
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_near("je", "chl_update_totab")
     a.raw("F7 C7 01 00 00 00", "test        edi,1")
     a.jcc_short("je", "chl_update_up")
-    a.raw("83 F8 %02X" % CHL_ITEM_BACK, "cmp         eax,%s" % _imm(CHL_ITEM_BACK))
-    a.jcc_short("jne", "chl_update_notback")
-    t_store(a, CHL_TOP, 0)                                # down on "Zurück": the list from its top
-    t_store(a, CHL_SEL, 0)
-    a.jmp("chl_update_reload")
-    a.label("chl_update_notback")
     a.raw("83 F8 %02X" % (CHL_ROWS - 1), "cmp         eax,%s" % _imm(CHL_ROWS - 1))
     a.jcc_short("jne", "chl_update_up")
     t_mem(a, "8B", 2, CHL_SEL, "mov         edx,dword ptr %s")
@@ -356,21 +345,21 @@ def emit_list_input(a):
     a.jcc_short("jae", "chl_update_up")
     t_mem(a, "89", 2, CHL_SEL, "mov         dword ptr %s,edx")
     t_mem(a, "FF", 0, CHL_TOP, "inc         dword ptr %s")
-    a.jmp_short("chl_update_reload")
+    a.jmp("chl_update_reload")
     a.label("chl_update_up")
     a.raw("F7 C7 02 00 00 00", "test        edi,2")
-    a.jcc_short("je", "chl_update_moved")
+    a.jcc_short("je", "chl_update_totab")
     a.raw("83 F8 %02X" % CHL_ITEM_PLAY, "cmp         eax,%s" % _imm(CHL_ITEM_PLAY))
     a.jcc_short("je", "chl_update_last")                   # up on the first button below the list: the last entry
     a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("jne", "chl_update_moved")
+    a.jcc_short("jne", "chl_update_totab")
     t_mem(a, "8B", 2, CHL_TOP, "mov         edx,dword ptr %s")
     a.raw("85 D2", "test        edx,edx")
-    a.jcc_short("je", "chl_update_moved")                  # up on the first entry: the game's wrap to the last item
+    a.jcc_short("je", "chl_update_totab")                  # up on the first entry: the tab row
     a.raw("4A", "dec         edx")
     t_mem(a, "89", 2, CHL_TOP, "mov         dword ptr %s,edx")
     t_mem(a, "89", 2, CHL_SEL, "mov         dword ptr %s,edx")
-    a.jmp_short("chl_update_reload")
+    a.jmp("chl_update_reload")
     a.label("chl_update_last")                          # the last entry
     a.raw("8D 41 FF", "lea         eax,[ecx-1]")
     t_mem(a, "89", 0, CHL_SEL, "mov         dword ptr %s,eax")
@@ -379,7 +368,34 @@ def emit_list_input(a):
     a.raw("33 C9", "xor         ecx,ecx")
     a.label("chl_update_lasttop")
     t_mem(a, "89", 1, CHL_TOP, "mov         dword ptr %s,ecx")
-    a.jmp_short("chl_update_reload")
+    a.jmp("chl_update_reload")
+    # A key moved the selection from below onto the tab row (up on the first entry, down on
+    # "Zurück"): the active tab, Gespeicherte.
+    a.label("chl_update_totab")
+    a.raw("F7 C7 03 00 00 00", "test        edi,3")
+    a.jcc_short("je", "chl_update_moved")
+    a.raw("83 BE 48 01 00 00 %02X" % CHL_ITEM_TAB0, "cmp         dword ptr [esi+00000148h],%s" % _imm(CHL_ITEM_TAB0))
+    a.jcc_short("jb", "chl_update_moved")
+    a.raw("B8 " + _le(CHL_ITEM_TAB0 + CH_TAB_LIST), "mov         eax,%s" % _imm(CHL_ITEM_TAB0 + CH_TAB_LIST))
+    a.jmp_short("chl_update_to")
+    # From a tab: down to the first entry (the list from its top), up to "Zurück"
+    a.label("chl_update_fromtab")
+    a.raw("F7 C7 01 00 00 00", "test        edi,1")
+    a.jcc_short("je", "chl_update_fromtab_up")
+    t_store(a, CHL_TOP, 0)
+    t_store(a, CHL_SEL, 0)
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_near("jne", "chl_update_reload")
+    a.raw("B8 " + _le(CHL_ITEM_PLAY), "mov         eax,%s" % _imm(CHL_ITEM_PLAY))   # no entry: the first button
+    a.jmp_short("chl_update_to")
+    a.label("chl_update_fromtab_up")
+    a.raw("F7 C7 02 00 00 00", "test        edi,2")
+    a.jcc_short("je", "chl_update_moved")
+    a.raw("B8 " + _le(CHL_ITEM_BACK), "mov         eax,%s" % _imm(CHL_ITEM_BACK))
+    a.label("chl_update_to")
+    a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
+    t_mem(a, "89", 0, CHL_PREV, "mov         dword ptr %s,eax")
+    a.jmp("tune_out")
     a.label("chl_update_moved")
     a.raw("8B 96 48 01 00 00", "mov         edx,dword ptr [esi+00000148h]")
     a.raw("3B D0", "cmp         edx,eax")
@@ -410,6 +426,9 @@ def emit_list_input(a):
     a.jcc_near("je", "chl_update_seed")
     a.raw("83 F8 %02X" % CHL_ITEM_BACK, "cmp         eax,%s" % _imm(CHL_ITEM_BACK))
     a.jcc_near("je", "chl_update_back")
+    a.raw("8D 48 %02X" % (-CHL_ITEM_TAB0 & 0xFF), "lea         ecx,[eax-%s]" % _imm(CHL_ITEM_TAB0))
+    a.raw("83 F9 %02X" % CH_TABS, "cmp         ecx,%s" % _imm(CH_TABS))
+    a.jcc_near("jb", "ch_tab_go")                         # a tab
     a.jmp("tune_out")
     # Enter on a row (user 2026-12-01): only the focus moves to "Spielen" (the entry stays drawn),
     # a second Enter starts. Without it the keyboard reached "Löschen" only with the newest or the
@@ -489,10 +508,8 @@ def emit_list_input(a):
         a.call("item_setstr")
     a.raw("81 C4 00 01 00 00", "add         esp,100h")
     a.jmp("tune_out")
-    a.label("chl_update_back")
-    ch_page(a, PAGE_CH)
-    ch_select(a, CH_ITEM_LIST)
-    a.jmp("tune_out")
+    a.label("chl_update_back")                           # back as from the other tabs: page 4
+    a.jmp("ch_update_back")
 
 
 def emit_seed_page(a):

@@ -295,10 +295,8 @@ def emit_pages(a):
     t_mov(a, "ebx", GP_POINTER)
     a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
     a.call(ITEMS_CLEAR)
-    for text_id, y in zip((TXT_CH_RANDOM, TXT_CH_DAILY, TXT_CH_LIST), CH_Y_BUTTONS):   # items 0..2
-        a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
-        a.raw("BA " + _le(y), "mov         edx,%s" % _imm(y))
-        a.call("tune_button")
+    a.call("ch_tab_active")                            # items 0..2: the tabs
+    a.call("ch_tabs")
     # item 3: "Speichern" after a draw, "Gespeichert" (a label) once saved, else an empty label
     a.raw("BA " + _le(CH_Y_BUTTONS[CH_ITEM_SAVE]), "mov         edx,%s" % _imm(CH_Y_BUTTONS[CH_ITEM_SAVE]))
     a.raw("B8 " + _le(TXT_OPT_EMPTY), "mov         eax,%s" % _imm(TXT_OPT_EMPTY))
@@ -319,7 +317,7 @@ def emit_pages(a):
         a.raw("BA " + _le(y), "mov         edx,%s" % _imm(y))
         a.call("tune_button")
     a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
-    for item, x in zip((CH_ITEM_RANDOM, CH_ITEM_DAILY, CH_ITEM_LIST, CH_ITEM_SAVE, CH_ITEM_NEXT), CH_X_TOP + CH_X_BOTTOM):
+    for item, x in zip((CH_ITEM_SAVE, CH_ITEM_NEXT), CH_X_BOTTOM):
         item_float(a, item, 0x24, x)
     t_active(a)
     a.jcc_near("je", "ch_build_title")
@@ -451,18 +449,63 @@ def emit_pages(a):
     a.label("ch_build_title")
     a.raw("B8 " + _le(TXT_CH_TITLE), "mov         eax,%s" % _imm(TXT_CH_TITLE))
     a.call("tune_title")
-    ch_select(a, CH_ITEM_RANDOM)
+    a.call("ch_tab_select")
     t_active(a)
     a.jcc_short("je", "ch_build_done")
-    ch_select(a, CH_ITEM_NEXT)                         # after a draw: "Weiter"
+    ch_select(a, CH_ITEM_NEXT)                         # with a challenge drawn: "Weiter"
     a.label("ch_build_done")
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
+
+    # The tab row (esi = menu, eax = the active tab): three buttons at CH_Y_TABS, behind the items
+    # so far, the active one orange. ebp = tune_T. Keeps ebx, esi, ebp.
+    a.label("ch_tabs")
+    a.raw("53", "push        ebx")
+    a.raw("57", "push        edi")
+    a.raw("8B F8", "mov         edi,eax")
+    a.raw("33 DB", "xor         ebx,ebx")
+    a.label("ch_tabs_one")
+    a.raw("8D 83 " + _le(TXT_CH_TAB), "lea         eax,[ebx+%08Xh]" % TXT_CH_TAB)
+    a.raw("3B DF", "cmp         ebx,edi")
+    a.jcc_short("jne", "ch_tabs_add")
+    a.raw("83 C0 %02X" % CH_TABS, "add         eax,%s" % _imm(CH_TABS))   # the active one: TXT_CH_TAB_ON
+    a.label("ch_tabs_add")
+    a.raw("BA " + _le(CH_Y_TABS), "mov         edx,%s" % _imm(CH_Y_TABS))
+    a.call("tune_button")
+    a.raw("43", "inc         ebx")
+    a.raw("83 FB %02X" % CH_TABS, "cmp         ebx,%s" % _imm(CH_TABS))
+    a.jcc_short("jb", "ch_tabs_one")
+    a.raw("8B 86 38 01 00 00", "mov         eax,dword ptr [esi+00000138h]")   # behind the last item
+    a.raw("2D " + _le(CH_TABS * MENU_ITEM_SIZE), "sub         eax,%s" % _imm(CH_TABS * MENU_ITEM_SIZE))
+    for k, x in enumerate(CH_X_TABS):
+        item_float(a, k, 0x24, x)
+    a.raw("5F", "pop         edi")
+    a.raw("5B", "pop         ebx")
+    a.raw("C3", "ret")
+
+    # eax = the active tab of page 22h: Täglich with a daily challenge drawn, else Zufall (a random
+    # draw or a seed typed in). ebp = tune_T.
+    a.label("ch_tab_active")
+    a.raw("33 C0", "xor         eax,eax")
+    disp = tdisp(a, CH_DAY)
+    a.raw("39 85 " + _le(disp), "cmp         dword ptr [ebp+%08Xh],eax" % disp)
+    a.raw("0F 94 C0", "sete        al")
+    a.raw("C3", "ret")
+
+    # Page 22h (esi = menu): the selection on the active tab.
+    a.label("ch_tab_select")
+    a.call("ch_tab_active")
+    a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
+    a.raw("C3", "ret")
 
 
 def emit_input(a):
     """The input of the challenge page and of the race mode page (ch_update, mode_update)."""
     # The challenge page's input (ecx = menu, [esp+4] = frame time).
+    # The tabs: left / right on a tab selects its neighbour (tab_side); up / down (and left /
+    # right on the other buttons) move between the tab row and the buttons below it, as if the
+    # active tab stood alone above them: down from a tab to the first button, up from a tab to
+    # "Zurück", from below onto the tab row to the active tab.
     a.label("ch_update")
     a.raw("53", "push        ebx")
     a.raw("56", "push        esi")
@@ -470,10 +513,36 @@ def emit_input(a):
     a.raw("55", "push        ebp")
     a.raw("8B F1", "mov         esi,ecx")
     a.call("tune_base")
+    nav_keys(a, "ch_update")
+    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
+    t_mem(a, "89", 0, CHL_PREV, "mov         dword ptr %s,eax")      # the item before this frame's move
     a.raw("FF 74 24 14", "push        dword ptr [esp+14h]")
     a.raw("8B CE", "mov         ecx,esi")
     a.call(MENU_NAVIGATE)
     t_mov(a, "ebx", GP_POINTER)
+    tab_side(a, "ch_update", CH_ITEM_DAILY)
+    list_side(a, "ch_update")
+    a.raw("F7 C7 03 00 00 00", "test        edi,3")
+    a.jcc_short("je", "ch_update_keys_done")
+    t_mem(a, "8B", 0, CHL_PREV, "mov         eax,dword ptr %s")
+    a.raw("83 F8 %02X" % CH_TABS, "cmp         eax,%s" % _imm(CH_TABS))
+    a.jcc_short("jae", "ch_update_below")
+    a.raw("F7 C7 01 00 00 00", "test        edi,1")
+    a.jcc_short("je", "ch_update_tab_up")
+    ch_select(a, CH_ITEM_SAVE)                            # down from a tab: "Speichern", or "Weiter"
+    a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")   # when it is a label
+    a.raw("83 B8 %s 01" % _le(CH_ITEM_SAVE * MENU_ITEM_SIZE), "cmp         dword ptr [eax+%08Xh],1" % (CH_ITEM_SAVE * MENU_ITEM_SIZE))
+    a.jcc_short("je", "ch_update_keys_done")
+    ch_select(a, CH_ITEM_NEXT)
+    a.jmp_short("ch_update_keys_done")
+    a.label("ch_update_tab_up")
+    ch_select(a, CH_ITEM_BACK)
+    a.jmp_short("ch_update_keys_done")
+    a.label("ch_update_below")
+    a.raw("83 BE 48 01 00 00 %02X" % CH_TABS, "cmp         dword ptr [esi+00000148h],%s" % _imm(CH_TABS))
+    a.jcc_short("jae", "ch_update_keys_done")
+    a.call("ch_tab_select")                               # onto the tab row: the active tab
+    a.label("ch_update_keys_done")
     t_lea(a, "eax", STR_MENU_BACK)
     a.call("tune_pressed")
     a.jcc_near("je", "ch_update_back")
@@ -510,13 +579,26 @@ def emit_input(a):
     a.call("ch_draw")
     a.call("chl_find")
     ch_page(a, PAGE_CH)
+    a.call("ch_tab_select")
     a.jmp("tune_out")
     a.label("ch_update_list")                      # the list page, its newest entry drawn
     t_store(a, CHL_TOP, 0)
     t_store(a, CHL_SEL, 0)
     a.call("chl_load")
     ch_page(a, PAGE_CHL)
+    ch_select(a, CHL_ITEM_TAB0 + CH_TAB_LIST)
+    t_store(a, CHL_PREV, CHL_ITEM_TAB0 + CH_TAB_LIST)
     a.jmp("tune_out")
+
+    # A tab chosen (ecx = the tab; ebx = GameParameters, esi = menu, ebp = tune_T, the registers of
+    # a page input pushed): Täglich draws today's challenge, Zufall a new one each time, Gespeicherte
+    # opens the list page.
+    a.label("ch_tab_go")
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_near("je", "ch_update_daily")
+    a.raw("49", "dec         ecx")
+    a.jcc_near("je", "ch_update_random")
+    a.jmp("ch_update_list")
     a.label("ch_update_save")
     a.call("ch_save")
     a.call("play_toggle")
@@ -548,8 +630,8 @@ def emit_input(a):
     t_lea(a, "eax", STR_MENU_SELECT)
     a.call("tune_pressed")
     a.jcc_short("jne", "mode_update_game")
-    ch_page(a, PAGE_CH)
-    a.jmp("tune_out")
+    t_mov(a, "ebx", GP_POINTER)
+    a.jmp("ch_update_daily")                       # the page opens on Täglich, today's challenge drawn
     a.label("mode_update_game")
     a.raw("8B CE", "mov         ecx,esi")
     a.raw("5D", "pop         ebp")

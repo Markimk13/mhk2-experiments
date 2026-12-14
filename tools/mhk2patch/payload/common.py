@@ -11,8 +11,8 @@ from ..consts import *
 
 
 __all__ = ["c_disp", "ch_page", "ch_select", "char_of", "dbg_stamp", "emit_tune_base", "esp_op", "fc", "fpu_flags",
-           "get_text", "item_float", "list_side", "medal_strings_free", "medal_times", "open_page",
-           "phys_flag", "rt_inc", "select_item", "st_inc", "st_unlock_id", "t_active", "t_call_import",
+           "get_text", "item_float", "list_side", "nav_keys", "medal_strings_free", "medal_times", "open_page",
+           "phys_flag", "rt_inc", "select_item", "st_inc", "st_unlock_id", "t_active", "tab_side", "t_call_import",
            "t_lea", "t_mem", "t_mov", "t_store", "tdisp", "upd_off_flag"]
 
 
@@ -183,6 +183,50 @@ def list_side(a, prefix):
     a.label(prefix + "_side")
     a.call("nav_move")
     a.label(prefix + "_noside")
+
+
+# A page that moves its selection itself reads "menu down" / "menu up" before its Menu::Navigate
+# (a test build's one-shot keys are seen there too): edi bit 0 "down", bit 1 "up".
+def nav_keys(a, prefix):
+    a.raw("33 FF", "xor         edi,edi")
+    t_lea(a, "eax", STR_MENU_DOWN)
+    a.call("tune_pressed")
+    a.jcc_short("jne", prefix + "_nodown")
+    a.raw("83 CF 01", "or          edi,1")
+    a.label(prefix + "_nodown")
+    t_lea(a, "eax", STR_MENU_UP)
+    a.call("tune_pressed")
+    a.jcc_short("jne", prefix + "_noup")
+    a.raw("83 CF 02", "or          edi,2")
+    a.label(prefix + "_noup")
+
+
+# The challenge pages' tab row (items tab0..tab0+2): a pending left / right on a tab (CHL_PREV, the
+# item before this frame's input) chooses its neighbour, round the row, with the toggle sound
+# (ch_tab_go). After the page's Menu::Navigate; ebx = GameParameters.
+def tab_side(a, prefix, tab0):
+    t_mem(a, "8B", 0, NAV_PEND, "mov         eax,dword ptr %s")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", prefix + "_notab")
+    t_mem(a, "8B", 1, CHL_PREV, "mov         ecx,dword ptr %s")
+    if tab0:
+        a.raw("83 E9 %02X" % tab0, "sub         ecx,%s" % _imm(tab0))
+    a.raw("83 F9 %02X" % CH_TABS, "cmp         ecx,%s" % _imm(CH_TABS))
+    a.jcc_short("jae", prefix + "_notab")
+    t_store(a, NAV_PEND, 0)
+    a.raw("03 C8", "add         ecx,eax")
+    a.jcc_short("jns", prefix + "_tab_hi")
+    a.raw("B9 %s" % _le(CH_TABS - 1), "mov         ecx,%s" % _imm(CH_TABS - 1))
+    a.label(prefix + "_tab_hi")
+    a.raw("83 F9 %02X" % CH_TABS, "cmp         ecx,%s" % _imm(CH_TABS))
+    a.jcc_short("jb", prefix + "_tab_go")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label(prefix + "_tab_go")
+    a.raw("51", "push        ecx")
+    a.call("play_toggle")
+    a.raw("59", "pop         ecx")
+    a.jmp("ch_tab_go")
+    a.label(prefix + "_notab")
 
 
 def st_inc(a, name):                    # inc dword ptr [ebx+ST[name]] (ebx = GameParameters)

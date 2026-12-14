@@ -328,7 +328,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Menu.** The page *Rennmodus* (menu page 4) is built by the game from a table. After that, the
   patch turns its item 3, the label *Zwei Spieler*, into the button *Herausforderung* and adds
   the label again behind the items. So the item numbers of the game's buttons stay the same. The
-  button opens the new menu page 22h. Its texts are 150 to 176 in `text-20.csv`.
+  button draws the daily challenge and opens the new menu page 22h on the tab *Täglich*. Its
+  texts are 150 to 176 in `text-20.csv`.
 - **The draw.** A seed starts an xorshift32 generator: `x ^= x << 13; x ^= x >> 17;
   x ^= x << 5`. Five numbers follow, in this order: the track (% 8), the start (% 1000, per
   mille of the track's path), the length (1000 + % 601 metres, as a share of the path, kept in
@@ -436,13 +437,20 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   the challenge that was drawn before once more. The rows are right-aligned (`<halign right>`,
   right edge at x 590); each best time is a label behind all other items (text 119,
   `<halign left>` at x 622), so the item numbers stay.
-- **List page** (menu page 23h). Items 0 to 5 are the rows (buttons, or empty labels behind the
-  last entry), 6 *Spielen*, 7 *Löschen*, 8 *Seed eingeben*, 9 *Zurück*. A row that gets the
-  selection draws its challenge, and the page is built again with that challenge's lines. The
-  patch looks at *menu down* on row 5 and *menu up* on row 0 before `Menu::Navigate`: with more
-  entries, they move the first row shown instead. The challenge page (22h) has six items since
-  1.12: *Zufall*, *Täglich*, *Gespeicherte* (x −220, 0, 220), *Speichern* (a label once saved or
-  before a draw), *Weiter* (x −150, 150), *Zurück*.
+- **List page** (menu page 23h). Items 0 to 3 are the rows (buttons, or empty labels behind the
+  last entry), 4 *Spielen*, 5 *Löschen*, 6 *Seed eingeben*, 7 *Zurück*, 8 to 10 the tab row. A
+  row that gets the selection draws its challenge, and the page is built again with that
+  challenge's lines. The patch looks at *menu down* on row 3 and *menu up* on row 0 before
+  `Menu::Navigate`: with more entries, they move the first row shown instead.
+- **Tabs** (1.14). The pages 22h and 23h look like one page with three tabs (`ch_tabs`, texts 730
+  to 735: grey, and orange for the active tab, at y 116 and x −200, 0, 200). Page 22h has six
+  items: the tabs *Täglich*, *Zufall*, *Gespeicherte*, then *Speichern* (a label once saved),
+  *Weiter* (x −150, 150) and *Zurück*. Its active tab is *Täglich* while a daily challenge is
+  drawn, else *Zufall*. On 23h the tabs follow *Zurück*, so the rows keep their item numbers.
+  Left or right on a tab chooses the next tab, round the row (`tab_side`); Enter or a click
+  chooses the tab under the selection (`ch_tab_go`). After `Menu::Navigate`, up or down from a
+  tab goes to the first item below it or to *Zurück*, and a key move from below onto the tab
+  row lands on the active tab. *Zurück* on 23h leaves to page 4, like *Zurück* on 22h.
 - **Seed entry.** *Seed eingeben* opens the game's name page (13h) with `OWN_FLAG` = 2 and an
   empty field. The game tests each typed character with `strchr` at 0x421DA7. The patch calls
   `name_char` there, which takes only digits while `OWN_FLAG` = 2. On *Weiter*, `ch_parse`
@@ -724,8 +732,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   handler (0x414D64) comes later and would change a volume on the item the move selected.
 - **Lists.** The pages of achievements (25h) and saved challenges (23h) take left and right as
   up and down in their own input. They act as if all entries were visible: ↑ on the first entry
-  goes to the page's last item (*Zurück*), ↑ on the first button below the list goes to the last
-  entry, and ↓ on *Zurück* starts the list at its top.
+  goes to the page's last item (*Zurück*; on 23h, since 1.14, to the tab row first), ↑ on the
+  first button below the list goes to the last entry, and ↓ on *Zurück* starts the list at its
+  top (on 23h: ↓ on the tab row).
 - **Held keys.** The keyboard object (fn 0x401A20, which the keyboard device's Read 0x45DB70
   also takes) keeps a map of held keys (fn 0x45FEF0). In each menu frame the patch adds the frame time to a timer per arrow key
   while it is held and the game's window is active. At 0.4 s the key fires, then every 0.1 s.
