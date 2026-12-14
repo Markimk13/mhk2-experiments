@@ -302,7 +302,7 @@ VOLLEY_GAP = float(os.environ.get("VOLLEY_GAP", "3"))    # and how many seconds 
 
 def run_many(g, cells, tag, fire_all=False):
     import e2e_race as E
-    cs = race(g, cells, respawn=10, karts=50, track=0)
+    cs = race(g, cells, respawn=10, karts=50, track=int(os.environ.get("MANY_TRACK", "0")))
     E.take_over(g, 0)
     limit = float(os.environ.get("MANY_S", "300"))
     t_start = g.race_time()

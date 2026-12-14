@@ -15,6 +15,10 @@ dwords, +44h the slots (100), +58h the slot bits, +48h / +4Ch the enabled bodies
           and fire key written in one tight loop): how many fired, how many slots were taken, and
           the table's consistency (each used slot has its own body, whose +20h is that slot and +24h
           the table).
+  endlook 50 karts, track 3, player 1 standing: once the field has driven off, player 1 fires a
+          Glibberkugel forward and it ends at its life (GS+44h); then another one, the table is
+          filled by the other karts until the reserve ends it. Pictures as fast as possible around
+          each end (end_life_*.png, end_reserve_*.png) with the ball's age and +44h.
 """
 import os
 import struct
@@ -151,22 +155,148 @@ def check_table(g):
     return bad
 
 
-def step_onefree(g):
+BALL_VT = 0x59B2BC
+
+
+def elements(g):
+    st = g.race_state()
+    begin, end = struct.unpack("<II", g.read(st + 0x48, 8))
+    if not begin or end < begin or end - begin > 0x40000:
+        return []
+    return list(struct.unpack("<%dI" % ((end - begin) // 4), g.read(begin, end - begin)))
+
+
+def balls(g):
+    return [e for e in elements(g) if g.u32(e) == BALL_VT]
+
+
+def ball_state(g, b):
+    if b not in balls(g):
+        return "gone"
+    return "age %.3f, +44h %d" % (f32(g, b + 0x48), g.read(b + 0x44, 1)[0])
+
+
+def shots(g, b, tag, secs, after=15):
+    t0 = time.time()
+    n = gone = 0
+    while time.time() - t0 < secs:
+        st = ball_state(g, b)
+        path = os.path.join(outdir, "%s_%02d.png" % (tag, n))
+        g.shot(path)
+        say("  %s_%02d: race %.3f s, ball %s" % (tag, n, g.race_time(), st))
+        n += 1
+        gone += st == "gone"
+        if gone > after:
+            break
+
+
+def vel_addr(g, b):
+    """the ball body's linear velocity (angular at +10h), as 0x468BC0 / 0x468C80 write them"""
+    x = g.u32(g.u32(g.u32(b + 0x50)) + 0x10)
+    e = g.u32(x + 4)
+    if not e:
+        return None
+    return g.u32(g.u32(g.u32(e) + 0x10) + 8) + 32 * g.u32(e + 4)
+
+
+def fire_one(g, car, freeze=0.0):
+    """fire a ball; with freeze > 0 its velocity is held at 0 from the first sight for that long, so
+    it stays a few units in front of the kart, in the camera's view"""
+    before = set(balls(g))
+    S.fire(g, car, P.PU_BALL)
+    t0 = time.time()
+    new = []
+    while not new and time.time() - t0 < 1.0:
+        new = [b for b in balls(g) if b not in before]
+    if not new:
+        return None
+    b = new[0]
+    t1 = time.time()
+    while time.time() - t1 < freeze:
+        v = vel_addr(g, b)
+        if v:
+            g.write(v, b"\0" * 12)
+            g.write(v + 0x10, b"\0" * 12)
+    return b
+
+
+def step_endlook(g):
     cs = race(g, 50, 3)
+    time.sleep(12)                                    # the field drives off; player 1 stands
+    life = 20.0
+    a = fire_one(g, cs[0], 1.5)
+    say("life end: ball %08X at %s, kart at %s" % (a or 0, a and [round(v, 1) for v in struct.unpack("<3f", g.read(a + 0x10, 12))],
+                                                   [round(v, 1) for v in struct.unpack("<3f", g.read(cs[0] + 0x10, 12))]))
+    while a and ball_state(g, a) != "gone" and f32(g, a + 0x48) < life - 0.25:
+        time.sleep(0.05)
+    if a:
+        shots(g, a, "end_life", 3.0)
+    t0 = time.time()
+    while balls(g) and time.time() - t0 < 30:          # no older live ball than the next one
+        time.sleep(0.5)
+    b = fire_one(g, cs[0], 1.5)
+    say("reserve: ball %08X, %s, at %s" % (b or 0, ball_state(g, b) if b else "-",
+                                           b and [round(v, 1) for v in struct.unpack("<3f", g.read(b + 0x10, 12))]))
+    time.sleep(1.5)
+    k = 1
+    while slots(g)[1] - slots(g)[0] > 11 and k < 400:
+        S.fire(g, cs[k % len(cs) or 1], P.PU_BALL)
+        k += 1
+    say("  filled: used %d of %d, ball %s" % (slots(g)[0], slots(g)[1], ball_state(g, b)))
+    g.shot(os.path.join(outdir, "end_reserve_before.png"))
+    for j in range(60):                                    # until a fire finds 8 or fewer free
+        u, top, _ = slots(g)
+        S.fire(g, cs[1 + (k + j) % (len(cs) - 1)], P.PU_BALL)
+        if ball_state(g, b) == "gone" or f32(g, b + 0x48) > 1e8:
+            say("  fire %d at used %d of %d (free %d before it) marked the ball" % (j + 1, u, top, top - u))
+            break
+    shots(g, b, "end_reserve", 3.0)
+    say("  after: used %d of %d" % slots(g)[:2])
+    next_race(g)
+
+
+def step_where(g):
+    """where a ball fired forward / backward goes, relative to the standing player 1 (2 karts)"""
+    cs = race(g, 2, 3)
+    time.sleep(12)
+    for rear in (0, 1):
+        g.write(cs[0] + 0x31D, bytes([rear]))
+        b = fire_one(g, cs[0])
+        g.write(cs[0] + 0x31D, b"\0")
+        for t in (0.3, 1, 2, 4, 6):
+            time.sleep(t - (0.3 if t > 0.3 else 0) if False else 0)
+        t0 = time.time()
+        for t in (0.5, 1.5, 3, 6):
+            while time.time() - t0 < t:
+                time.sleep(0.02)
+            c = struct.unpack("<3f", g.read(cs[0] + 0x10, 12))
+            p_ = struct.unpack("<3f", g.read(b + 0x10, 12)) if ball_state(g, b) != "gone" else None
+            say("rear %d, %.1f s: kart %s ball %s" % (rear, t, [round(x, 1) for x in c], p_ and [round(x, 1) for x in p_]))
+            g.shot(os.path.join(outdir, "where_%d_%.1f.png" % (rear, t)))
+        time.sleep(15)
+    next_race(g)
+
+
+def step_onefree(g):
+    """FREE (default 1) slots left, then BURST karts fire in the same frame. With the reserve
+    (ball_room ends the oldest ball at BALL_RESERVE or fewer free) the table no longer fills to one
+    free slot: take FREE = 9 there."""
+    cs = race(g, 50, int(os.environ.get("TRACK", "3")))
     burst = int(os.environ.get("BURST", "10"))
+    want = int(os.environ.get("FREE", "1"))
     time.sleep(2)
     for r in range(int(os.environ.get("ROUNDS", "5"))):
         cs = K.cars(g)
         k = 1
-        while True:
+        while k < 400:
             used, top, _ = slots(g)
-            if used >= top - 1:
+            if top - used <= want:
                 break
             S.fire(g, cs[k % len(cs)], P.PU_BALL)
             k += 1
         used, top, _ = slots(g)
-        if used != top - 1:
-            say("round %d: could not stop at one free slot (used %d of %d)" % (r + 1, used, top))
+        if top - used > want:
+            say("round %d: could not get to %d free (used %d of %d)" % (r + 1, want, used, top))
             time.sleep(25)
             continue
         group = [cs[(k + j) % len(cs)] for j in range(burst)]
@@ -184,9 +314,10 @@ def step_onefree(g):
         b1 = bodies(g)
         bad = check_table(g)
         new, gone = len(b1 - b0), len(b0 - b1)
-        say("round %d: one free slot (used %d of %d); %d of %d karts fired at once; used after %d: %d new "
-            "bodies, %d gone (new <= 1 + gone: %s); table %s" % (
-            r + 1, used, top, fired, burst, after, new, gone, new <= 1 + gone, "; ".join(bad) if bad else "consistent"))
+        say("round %d: %d free (used %d of %d); %d of %d karts fired at once; used after %d: %d new "
+            "bodies, %d gone (new <= free + gone: %s); table %s" % (
+            r + 1, top - used, used, top, fired, burst, after, new, gone, new <= top - used + gone,
+            "; ".join(bad) if bad else "consistent"))
         time.sleep(25)                       # the balls die (20 s), the table empties again
     next_race(g)
 
@@ -198,7 +329,11 @@ T.restore()
 g = G.Game(exe)
 try:
     say("== %s %s" % (step, " ".join(sys.argv[4:])))
-    if step == "onefree":
+    if step == "where":
+        step_where(g)
+    elif step == "endlook":
+        step_endlook(g)
+    elif step == "onefree":
         step_onefree(g)
     elif step == "tracks":
         step_tracks(g, [int(x) for x in sys.argv[4].split(",")], [int(x) for x in sys.argv[5].split(",")])

@@ -552,17 +552,8 @@ the layout), `consts/presets.py` (ITEMS3_MAGIC `ITM4`, ITEMS3_OLD `ITM3`), `cons
     its slot.
   - Order: the world's element vector (+44h) is push_back order, the ball's age at +48h; the first
     GlibberBall (vtable 0x59B2BC) with +44h ≠ 0 is the oldest live one.
-  - The oldest ball instead of no ball (idea, not built): a reserve. When a ball is made and the
-    free slots fall below R (8..10), post the game's delete for the oldest live ball (as `life_*`
-    does: message, +44h = 0, `life_unlist`); it frees at the end of the frame, `ball_room` stays
-    the last guard. About 40 lines of asm. Risks: a hit in the same frame posting a second delete
-    (double free) unless the update skips hits once +44h is 0; a long *Reichweite* cut short. On
-    Fabrik with 50 karts only 20 balls fit before the reserve starts. Freeing the slot in the same
-    frame (calling 0x468FC0 on the live ball) is not recommended: its update uses +50h unchecked
-    (0x457268).
-  - More slots: block +8 is `push 64h` at 0x468EA7 (imm8, at most 127; more needs a hook). With the
-    guard a bigger table cannot crash; the sizes that scale with it (0x4D1D80, 0x4EABE0) were not
-    checked for memory or speed.
+  - The oldest ball instead of no ball: built, see "Built: the reserve" below.
+  - More slots: built (BODY_SLOTS 127 at 0x468EA6, the table then has 131), see below.
   - Race conditions (can the last slot be used twice?): no. The exe starts no threads (no
     CreateThread, _beginthread(ex), CreateTimerQueueTimer, QueueUserWorkItem); its `timeSetEvent`
     (0x48937D, 100 ms, callback 0x4890E0) only refills the streamed music; `SetTimer` (0x473628)
@@ -580,6 +571,56 @@ the layout), `consts/presets.py` (ITEMS3_MAGIC `ITM4`, ITEMS3_OLD `ITM3`), `cons
 - **Tools that still say ITM3:** `items_peritem.py` and `items_peritem_look.py` check
   `P.ITEMS3_MAGIC` and print "ITM3" in their messages; the constant is `ITM4` now, so they still
   pass, only the text is old.
+
+## Built: the reserve and 131 body slots (1.14, after point 4, 2026-12-14)
+
+The user: "yes, build it. also check for 127 (or maybe 120 if it makes problems). and does that
+removal also result in the disappear-animation when usually the Liegezeit is over? it should be".
+Code: `emit_ball_room` (payload/items.py), constants BALL_RESERVE, BALL_VTABLE, BALL_AGE,
+BALL_GONE_AGE, ELEMENTS, BODY_SLOTS(_SITE) in consts/extras.py, PHYS_OBJECTS in consts/menu.py;
+tests `test_ball_room`, `test_body_slots` (tests/test_items.py).
+
+- **The ball's end of life (0x457160):** age +48h += dt every update. Age ≥ GS+40h (move time, 5 s)
+  stops the damping; age > move time + 3 disables the body (0x468DF0) and drops the sound +54h;
+  age ≥ GS+44h (life, 20 s × *Reichweite*): particles from [0x5E87FC] at the ball (the green slime
+  burst), "PGB_fail" if the sound is on, "delete game element", +44h = 0, and the update returns
+  (0x45736D) before the hit test. The hit test (0x4573C3) runs only with +44h ≠ 0; a hit: "PGB_hit",
+  "glibber ball powerup" to the car, delete, +44h = 0. The ctor sets +44h = 1 at once (0x457582).
+- **The reserve (ball_room):** counts the used slots below +44h (bt over the bits); none free → no
+  ball (as before); BALL_RESERVE (8) or fewer free → walks the world's element vector (edi = the
+  world in fn 0x4022C0, vector at +44h: begin +48h, end +4Ch, push_back order) for the first
+  GlibberBall (vtable 0x59B2BC, compared through tune_T) with +44h ≠ 0 and age < BALL_GONE_AGE,
+  and writes BALL_GONE_AGE (1e9) into its age. Its next update ends it on the life path above:
+  the same burst and sound as at 20 s, no second delete (the life path returns before the hit
+  test, and +44h = 0 after it), and a later ball skips it (age ≥ 1e9). The slot frees when the
+  world update deletes it (end of that frame or the next), so the reserve keeps 8 slots for
+  the balls of those frames; ball_room's "no ball" stays the last guard for a bigger burst.
+  PU_TAB: the removed ball goes the way of its normal end (the patch does nothing for a ball's
+  end either; entries are reused after PU_AGE), so `life_unlist` is not needed.
+- **131 slots:** BODY_SLOTS 127 (`push 7Fh` at 0x468EA6, 64h in the game; imm8, so 127 is the most
+  without a hook); the table then has 131 (the game's 104 = 100 + 4). PHYS_OBJECTS (the moving
+  bodies, +48h / +4Ch, 0x468EA0) 100 → 127 too: with 131 slots, `balls` on Moorhuhn X reached
+  100 of 100 moving bodies (50 karts and 50 balls in flight), and the add 0x4D31C0 refuses a body
+  then (cleanly: the ball would hang where it was made); at 127 the peak was 108..112.
+- **Measured (60 FPS test build, 150 cc, `runs/reserve`):**
+  - Free slots at the start with 50 karts (`tracks`, build with the reserve): 0 Moorhuhn X 70,
+    1 Winter 72, 2 Insel 71, 3 Ägypten 76, 4 Fabrik 47, 5 Bergwerk 76, 6 Burg 75, 7 Sumpf 71 (each
+    the 104-slot number + 27); with the reserve 8 of them stay free.
+  - `balls` (VOLLEYS 3, VOLLEY_GAP 1, MANY_S 45), with PHYS_OBJECTS 100: Moorhuhn X 6 of 6 alive
+    (peak 60..63 balls, moving 100 of 100), Fabrik 6 of 6 (28..39 balls); with PHYS_OBJECTS 127
+    (the commit): Moorhuhn X 6 of 6 (58..62 balls, moving 108..112 of 127), Fabrik 4 of 4
+    (26..39): 10 in a row. Frames at least 55..60 per second, longest frame up to 50 ms (three
+    games at once on the user's PC).
+  - `ballrace` (a whole race): Fabrik 19 balls at most, Moorhuhn X 30 and 26 (two builds).
+  - `onefree` FREE 9, BURST 20: Fabrik 5 rounds and Moorhuhn X 5 rounds; 18..20 of 20 fired, new
+    bodies 4..15, never more than the 9 free + the ones gone, the table consistent, no crash.
+  - `endlook` (`runs/reserve/look3`): a ball held 3 units in front of player 1. At its life: age
+    19.989 in `end_life_06`, gone in `_07`; a ball the reserve ended (fire 9 of the fill, at 123
+    of 131 used, 8 free): age 1e9 in `end_reserve_00`, gone in `_01`. Both show the same green
+    slime burst over the camera for about 0.3 s (`life_strip.png`, `reserve_strip.png`: the area
+    around the ball, before and after).
+- **Not checked:** two players; the sound by ear (the same code path plays "PGB_fail"); a ball of a
+  long *Reichweite* cut short in a real race (only when the table is almost full).
 
 ## Built: *Zufall* (1.14, point 5)
 

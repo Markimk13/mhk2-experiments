@@ -190,7 +190,8 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
   - Boxes in Moorhuhn X's shortcut and the Glibberball did not move: cars and moving props share
     the physics world's table of active objects ([obj+24h] = the world, +48h size, +4Ch count;
     add 0x4D31C0 refuses when full). Its size is RwPhysics::Init's vehicle count (push 32h at
-    0x468EA0), so 50 karts filled it. Now PHYS_OBJECTS = 100. Measured with 50 karts: up to 53
+    0x468EA0), so 50 karts filled it. Now PHYS_OBJECTS = 100 (127 since 1.14-pre71: 50 balls in
+    flight filled 100, see [[mhk2-items]] "Built: the reserve"). Measured with 50 karts: up to 53
     objects in a race (Moorhuhn X and Insel).
   - Items: a kart taking a box (0x437C61, fn 0x437BE0) draws the first set {2, 7, 0, 1} with
     7 * place + 29 % (rand(100), 0x4922D0), else {5, 3, 6, 4} (Wurfloch, X-Feld, Fakebox among

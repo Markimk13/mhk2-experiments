@@ -191,14 +191,20 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
   X-Feld, *Neue Box* 1 s, a whole race: elements by kind, physics count, frames/s), `flood`
   (FLOOD_ROUNDS rounds, every kart drops an item, lifted), `ballrace` (50 karts, only the
   Glibberkugel, a whole race), `balls` (every kart fires a Glibberkugel VOLLEYS times,
-  VOLLEY_GAP s apart). E2E_PLANNERS, MANY_S as in the other race tools.
-- `body_slots.py <build dir> <out> tracks <t,t,..> <karts,karts,..>` / `... items` / `... onefree` (ball_room, #16 /
-  #43): the physics world's body table ([[car+44h]+24h]: +44h slots, +58h slot bits) in races.
+  VOLLEY_GAP s apart). E2E_PLANNERS, MANY_S as in the other race tools. MANY_TRACK (0) the track of
+  many / flood-free steps (balls, ballrace, many).
+- `body_slots.py <build dir> <out> tracks <t,t,..> <karts,karts,..>` / `... items` / `... onefree` /
+  `... endlook` / `... where` (ball_room, #16 / #43): the physics world's body table
+  ([[car+44h]+24h]: +44h slots, +58h slot bits, +50h the body per slot) in races.
   `tracks`: used slots at race clock 1 s and their range over HOLD_S s (default 30), player 1 driven,
   per track and kart count. `items`: 8 karts on track 3, player 1 fires each item (the special
   Lenkrakete and Glibberkugel too, by km_spec): used slots before, 0.3 s and 2 s after.
-  `onefree`: 50 karts on track 3, the table filled to one free slot, then BURST karts (10) fire in
-  the same frame, ROUNDS (5) times: fired, new and gone bodies, the table's consistency.
+  `onefree`: 50 karts on TRACK (3), the table filled to FREE free slots (1; take 9 with the
+  reserve), then BURST karts (10) fire in the same frame, ROUNDS (5) times: fired, new and gone
+  bodies, the table's consistency. `endlook`: 50 karts on track 3, player 1 standing; a ball held
+  still in front of the kart (its body's velocity zeroed for 1.5 s) ends at its life, a second one
+  is ended by the reserve while the other karts fill the table; pictures around each end
+  (`end_life_*`, `end_reserve_*`). `where`: 2 karts, where a ball fired forward / backward goes.
   E2E_PLANNERS as in the other race tools.
 - `items_life_look.py <out>` (#43 point 4): no race. Writes a point-3 save (ITM3, 77 in the six
 - `zufall_test.py <out dir> [tuning] [figl] [itml]` (#43 point 5: *Zufall* on the tuning page and in the lists of *Figuren* and *Items*, each part in a game of its own: the button / entry, its description, ZUFALL_DRAWS (6) presses and on until a preset that a race can show, after each: another built-in preset, the cursor on it, green, its values in the rows; *Eigene* brings the own values back; then a race: the gravity (tuning), the size of every kart (*Figuren*), every strength of ITEM_FX against `model.item_fx` (*Items*); pictures; `MHK2_GAME=game_en` with the build's `ghost_new.exe` and an English `text-20.csv`; `E2E_PLANNERS`, default 8D4000)
