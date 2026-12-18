@@ -43,6 +43,12 @@ them at the start. Steps:
             (_look), at each fall and at each miss.
   hudprobe  the HUD's item fields of player 0 every few ms after a box take ([0x5E8528]).
   glow2p    the same in a championship of two (mode 3): both players take a box.
+  gold      the gold layer over the icon of a special item: each of the eight items held by player 1
+            (car+270h, the Hud's shown item and km_spec written), special, then stock; three items
+            with the layer's alpha 0, 0.15, 0.2, 0.25, 0.3 (GOLD_PUSH: the hex address of the layer's
+            `push alpha` in the build's listing, the second `push 3E4CCCCDh` there (the first is the
+            tile's blue); without it only the build's own alpha); no item held with km_spec 1.
+  gold2p    the same in a championship of two: both special, player 2 stock, player 1 stock, none.
   many      50 karts, 100 % special, 1 s respawn, player 1 driven by the game's computer driver,
             90 s of race time: the game must stay alive (laps, items fired by kind).
 """
@@ -850,6 +856,52 @@ def step_glow(g, mode=1):
     next_race(g)
 
 
+def hold(g, player, car, kind, special):
+    """Player <player> holds <kind> (-1 none): the car's item, the Hud's shown one, km_spec."""
+    g.write(car + P.CAR_HELD_POWERUP, struct.pack("<i", kind))
+    g.write(g.u32(0x5E8528) + P.HUD_SHOWN + 4 * player, struct.pack("<i", kind))
+    g.write(km("km_spec") + kno(g, car), bytes([special]))
+
+
+def step_gold(g, mode=1):
+    cs = race(g, special=100, mode=mode)
+    tag = "gold2p" if mode == 3 else "gold"
+
+    def shot(name):
+        time.sleep(0.25)
+        g.shot(os.path.join(outdir, "%s_%s.png" % (tag, name)))
+        say("%s %s: held %s, shown %s, km_spec %s" % (
+            tag, name, [i32(g, c + P.CAR_HELD_POWERUP) for c in cs[:2]],
+            [i32(g, g.u32(0x5E8528) + P.HUD_SHOWN + 4 * k) for k in (0, 1)],
+            [g.read(km("km_spec") + kno(g, c), 1)[0] for c in cs[:2]]))
+    if mode == 3:
+        for name, (k1, s1), (k2, s2) in (("both", (0, 1), (5, 1)), ("p2stock", (2, 1), (3, 0)),
+                                         ("p1stock", (4, 0), (6, 1)), ("p2none", (7, 1), (-1, 1)),
+                                         ("none", (-1, 1), (-1, 1))):
+            hold(g, 0, cs[0], k1, s1)
+            hold(g, 1, cs[1], k2, s2)
+            shot(name)
+        return next_race(g)
+    for kind in range(8):
+        for special in (1, 0):
+            hold(g, 0, cs[0], kind, special)
+            shot("%d_%s" % (kind, "special" if special else "stock"))
+    hold(g, 0, cs[0], -1, 1)
+    shot("none")
+    push = int(os.environ.get("GOLD_PUSH", "0"), 16)
+    if push:
+        code = g.read(push, 5)
+        # alpha and blue are both 0.2 here: two equal pushes in a row
+        assert code[0] == 0x68 and g.read(push + 5, 5) == code and abs(struct.unpack("<f", code[1:])[0] - P.GOLD_ALPHA) < 1e-6, code.hex()
+        for kind in (0, 3, 5):
+            hold(g, 0, cs[0], kind, 1)
+            for alpha in (0.0, 0.15, 0.2, 0.25, 0.3):
+                g.write(push + 1, struct.pack("<f", alpha))
+                shot("a%02d_%d" % (round(alpha * 100), kind))
+        g.write(push, code)
+    next_race(g)
+
+
 def step_many(g):
     import e2e_race as E
     cs = race(g, respawn=10, special=100, karts=50, track=0)
@@ -882,6 +934,8 @@ try:
         say("== " + st)
         if st == "glow2p":
             step_glow(g, mode=3)
+        elif st == "gold2p":
+            step_gold(g, mode=3)
         else:
             globals()["step_" + st](g)
 finally:

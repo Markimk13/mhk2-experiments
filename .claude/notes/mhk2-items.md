@@ -291,6 +291,17 @@ of 2 karts, 150 cc, player 1 standing; runs `runs\items43c` .. `items43f`):
   at 103.5. In `[esp+28h]` inside glow_icon (after its pushad) is the rectangle's pointer.
   Pictures `results/items43h/hud4_de`, `hud4_en`: 1P, 2P (each player's own), no frame for a
   stock item, none with km_spec 1 and no item held.
+- **Since af3f74f: a gold layer over the icon too.** (User 2026-12-18: "can you show an about 20%
+  opacity Golden foreground for them?") `glow_icon` draws the tile (`glow_quad`, alpha
+  GLOW_ALPHA 0.9), then the icon (a copy of the caller's eight argument dwords), then the same
+  tile again with GOLD_ALPHA 0.2, and returns; the caller pops its arguments. Without a special
+  item it still jumps to 0x47BB50. The layer has the tile's rectangle, not GLOW_BOX alone: that
+  left a thin black line between the layer and the frame. The parts of an icon that reach over
+  the tile (the rocket's tip, the Fakebox's edge) have no tint there. Compared 0 / 0.15 / 0.2 /
+  0.25 / 0.3: black turns dark olive, white cream; 0.2 is clear to see and every icon stays
+  readable. Test: `items_special.py` steps `gold` (GOLD_PUSH for other alphas) and `gold2p`,
+  pictures `results/items43g`. Writing car+270h, Hud+38h + 4 x player and km_spec is enough to
+  show any item in the HUD, no box needed.
 
 ## The menu
 
