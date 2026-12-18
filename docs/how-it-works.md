@@ -756,7 +756,10 @@ button are scaled, so their texts carry the tags: then the markers take the row'
 
 The pause page shows the volumes as one line each (1.11): the headings (texts 131 and 133) are
 empty, and the value texts 132 and 134 carry the names, as in *Lautstärke Musik: 50 %*. The patch
-moves the pause items to the new rows (the y values at 0x413E92 and the three buttons).
+moves the pause items to the new rows (the y values at 0x413E92 and the three buttons). In a
+championship, `pause_opp` adds the lines of *Gegner* and *Items* (1.14) and moves the volumes and
+the buttons 48 units further down. `items_text` writes the line of *Items* for this page and for
+the championship page.
 
 The options menu (1.11) keeps the game's items 0 to 6 and changes their texts: 211 and 216
 (the headings of the music volume and the quality) become the group headings *Ton und Bild* and

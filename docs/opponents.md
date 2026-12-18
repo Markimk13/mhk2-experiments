@@ -246,7 +246,7 @@ settings* (*250 cc, eigene Einstellungen*).
   1 second goes back to the road. This matters with strong presets like *Maximum Energy* (*Maximale Energie*). In
   the classes, the karts drive as before.
 - **Pause page.** In a race with computer karts, the pause page (Esc) shows *Pace*, *Computer
-  karts* and *Improved opponents*.
+  karts* and *Improved opponents*, and below them the settings of the page [Items](items.md).
 - **Tuning presets** do not change the values of *Opponents*.
 - **Achievements.** Four achievements belong to this page: *A hundred against 49* (*Hundert gegen
   49*), *Head to head* (*Kopf an Kopf*), *Pros* (*Profis*) and *David and Goliath* (*David gegen

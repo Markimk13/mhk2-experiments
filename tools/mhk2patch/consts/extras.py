@@ -830,4 +830,8 @@ PAUSE_Y_STOCK = (180, 220, 270, 310, 390, 430, 470)   # music, value, effects, v
 PAUSE_Y_NEW = (262, 262, 298, 298, 370, 410, 450)
 PAUSE_Y_HEAD, PAUSE_Y_VALUES = 111, 144               # the line with class and switch, the values
 TXT_PAUSE_MUSIC = 131      # 131..134: heading and value of the music volume, then of the effects
-assert PAUSE_Y_NEW[-1] <= 550
+# In a championship the lines of "Gegner" and "Items" (#43) follow the top speed: the volumes and
+# the buttons go this much further down (pause_opp), so that the lines keep clear of them in the
+# tuning class too, with the line of "Gegner" in two rows.
+PAUSE_Y_CHAMP = 48
+assert PAUSE_Y_NEW[-1] + PAUSE_Y_CHAMP <= 550

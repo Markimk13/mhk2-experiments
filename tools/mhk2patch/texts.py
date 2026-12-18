@@ -361,7 +361,7 @@ TEXTS = {
         "ch_r_none": "No medal",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman", "Kröt", "Hank"),
         "new_row": "Improved opponents", "new_short": "improved characters", "karts_row": "Computer karts",
-        "decimal": ".", "items": "Items", "item_respawn": "Box respawn", "item_special": "Special items", "item_special_short": "special",
+        "decimal": ".", "items": "Items", "item_respawn": "Box respawn", "item_special": "Special items", "item_special_short": "Special",
         "item_respawn_info": "How soon does an item box come back<br>after a kart took it?"
                              "<br>3 s: as in the game.",
         "item_special_info": "How often is an item a special one, three times as strong?"
@@ -573,6 +573,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         # on a line of its own: behind the top speed it ran off the page (#16 added the karts)
         (TXT_PAUSE_OPP[0], "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
         (TXT_PAUSE_OPP[1], "<scale 0.6><br>%s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
+        (TXT_PAUSE_ITEMS[0], "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % (t["items"] + ":"))),
+        (TXT_PAUSE_ITEMS[1], "<scale 0.6><br>%s %%s</scale>" % (TXT_GROUP % (t["items"] + ":"))),
         (271, "<scale 0.6>%s</scale>" % t["empty"]),
         (TXT_PAUSE_PLAIN, "<scale 0.6>%s %%s, %s %%s</scale>" % (TXT_GROUP % (t["class"] + ":"),
                                                                     TXT_GROUP % (t["phys"] + ":"))),
@@ -680,7 +682,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_NEW_ROW, t["new_row"] + ": %d"),
         # the page "Items" (#43)
         (TXT_ITEMS_BUTTON, t["items"]), (TXT_ITEMS_TITLE, title % t["items"]),
-        (TXT_ITEMS_LINE, "<scale 0.6>%s %%s, %s %%d %%%%</scale>" % (t["item_respawn"] + ":", t["item_special_short"] + ":")),
+        (TXT_ITEMS_LINE, "%s: %%d %%%%, %s: %%s" % (t["item_special_short"], t["item_respawn"])),
         (TXT_ITEMS_SECS, "%d s"), (TXT_ITEMS_SECS + 1, "%d" + t["decimal"] + "%d s"),
         (TXT_ITEM_RESPAWN_ROW, t["item_respawn"] + ": %s"), (TXT_ITEM_SPECIAL_ROW, t["item_special"] + ": %d %%"),
         (TXT_ITEM_RESPAWN_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["item_respawn_info"])),
@@ -693,7 +695,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ITEMD_TITLE, title % ("%s: %%s" % t["items"])),
         (TXT_ITML_TITLE, title % t["itml_title"]),
         (TXT_ITEMD_PLACE, "%s: <scale 0.7>%s</scale>" % (t["itemd_cols"][0], t["itemd_place"])),
-        (TXT_ITEMS_LINE_PRESET, "<scale 0.6>%s %%s, %s %%s</scale>" % (t["item_respawn"] + ":", t["items"] + ":")),
+        (TXT_ITEMS_LINE_PRESET, "%%s, %s: %%s" % t["item_respawn"]),
         (TXT_ITEMD_NEVER, "%s: %s" % (t["itemd_cols"][ITEM_COL_LIFE], t["itemd_never"])),
         # the grid's follow-up (proposal C): the button "Stärken", the details page, the line
         (TXT_ITEMD_STR_STD, "<scale 0.7><color 160 160 160 255><marker> %s <marker></color></scale>" % t["itemd_str"][0]),
@@ -795,6 +797,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
                      longest[TXT_OPP_VALUES_CHAR_STD] % (kw, 6), key=len)
     opp_widest = max([opp_widest] + [longest[TXT_OPP_VALUES_PRESET + k] % kw for k in range(len(CHAR_PRESETS))], key=len)
     assert len(opp_widest) < OPP_TEXT_BUF and len(longest[TXT_CHAMP_OPP_VALUES] % opp_widest) < 0x80
+    # the line of "Items" (items_text): an entry's name of up to 1Fh characters, the longest time
+    items_widest = max(longest[TXT_ITEMS_LINE] % (100, longest[TXT_ITEMS_SECS + 1] % (4, 5)),
+                       longest[TXT_ITEMS_LINE_PRESET] % ("x" * 0x1F, longest[TXT_ITEMS_SECS + 1] % (4, 5)), key=len)
+    assert len(items_widest) < OPP_TEXT_BUF and len(longest[TXT_CHAMP_OPP_VALUES] % items_widest) < 0x80
     # a row of "Figuren" (tune_text: the name into 20h bytes, the row into 40h)
     assert max(len(n) for n in t["chars"]) < 0x20
     name = max(t["chars"], key=len)
@@ -806,7 +812,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert all(len(longest[n] % (999, 999)) + len(longest[TXT_TOP] % 999) < 0x100
                for n in TXT_LIMIT + (TXT_LIMIT_LOW, TXT_LIMIT_OVER))
     assert (len(longest[TXT_PAUSE_VALUES].replace("%d.%02d", "4.00") % widest[1:]) + len(longest[TXT_TOP_PAUSE[0]] % 999)
-            + len(longest[TXT_PAUSE_OPP[0]] % opp_widest) < OWN_VALUES_BUF)
+            + len(longest[TXT_PAUSE_OPP[0]] % opp_widest) + len(longest[TXT_PAUSE_ITEMS[0]] % items_widest)
+            < PAUSE_FRAME - 0x180)   # the text at +180h
     assert (len(longest[TXT_PAUSE_VALUES].replace("%d.%02d", "4.00") % widest[1:]) + len(longest[TXT_TOP_PAUSE[0]] % 999)
             + len(longest[TXT_CH_P_DRAW] % ("x" * 0x1F, 9999, 100, "x" * 0x1F))
             + len(longest[TXT_CH_P_MEDALS] % (("99:99:99",) * 3)) < PAUSE_FRAME - 0x180)
@@ -830,7 +837,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d") % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 4294967295)) < 0x200
     assert len(longest[TXT_CH_DRAW_DATE] % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 31, 12, 30000)) < 0x200
     assert (len(longest[TXT_PAUSE_PLAIN] % ("x" * 0x1F, "x" * 0x1F)) + len(longest[TXT_TOP_PAUSE[1]] % 999)
-            + len(longest[TXT_PAUSE_OPP[1]] % opp_widest) < PAUSE_FRAME - 0x180)   # the text at +180h
+            + len(longest[TXT_PAUSE_OPP[1]] % opp_widest) + len(longest[TXT_PAUSE_ITEMS[1]] % items_widest)
+            < PAUSE_FRAME - 0x180)   # the text at +180h
     if lines_only:
         return lines
     return ("# Moorhuhn Kart 2 - 200 cc / 250 cc / tuning mod. The game merges this file over text.csv.\r\n"

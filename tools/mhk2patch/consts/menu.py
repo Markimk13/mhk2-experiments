@@ -14,6 +14,7 @@ TXT_CHAMP_OPP_VALUES = 319  # ... and the small line under the button
 TXT_OPP_ROW_STD = 355       # row 9 at its lowest step: "Tempo: Standard"
 TXT_OPP_VALUES, TXT_OPP_VALUES_STD = 308, 309     # the two values of "Gegner" in one line, the second with "Standard"
 TXT_PAUSE_OPP = (317, 318)  # ... on the pause page: behind the top speed, in the tuning class / in the others
+TXT_PAUSE_ITEMS = (917, 918)  # ... and below that line: the line of "Items" (#43), the same way
 TXT_GROUP_TEXTS = (347, 349)           # the tuning page's values of "Kart", "Welt"
 TXT_NEW_ROW, TXT_NEW_INFO = 356, 357   # the second row of "Gegner" (row 10); 350..354 and 358.. are the game's
 TXT_KARTS_ROW, TXT_KARTS_INFO = 789, 790   # the third row of "Gegner" (row 11, issue #16)
@@ -59,19 +60,20 @@ TXT_FIGL_HEAD0 = TXT_OPP_VALUES_PRESET + len(CHAR_PRESETS)
 TXT_CHARS_TITLE_PRESET = TXT_FIGL_HEAD0 + len(FIGL_COLUMNS)
 TXT_CHARS_BUTTON_PRESET = TXT_CHARS_TITLE_PRESET + 1
 assert TXT_CHARS_BUTTON_PRESET < 950
-# The page "Items" (#43): the championship page's button and its line, the title, the two rows (the
-# time as "%d s" or "%d,%d s" first, items_secs), their explanations. 930.. stay free for #43 point 3.
+# The page "Items" (#43): the championship page's button, its line without tags
+# (items_text), the title, the two rows (the time as "%d s" or "%d,%d s" first, items_secs), their
+# explanations. 930.. stay free for #43 point 3.
 TXT_ITEMS_BUTTON, TXT_ITEMS_LINE, TXT_ITEMS_TITLE = 920, 921, 922
 TXT_ITEMS_SECS = 923            # 923 whole seconds, 924 with a tenth
 TXT_ITEM_RESPAWN_ROW, TXT_ITEM_SPECIAL_ROW = 925, 926
 TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO = 927, 928
-assert TXT_CHARS_BUTTON_PRESET < TXT_ITEMS_BUTTON
+assert TXT_CHARS_BUTTON_PRESET < TXT_PAUSE_ITEMS[0] and TXT_PAUSE_ITEMS[-1] < TXT_ITEMS_BUTTON
 # #43 point 3: the row "Pro Item" (Aus, An) and its explanation, the button of "Items" and the grid's
 # title ("Items: Standard"), the list's title, per column of the grid (point 4's "Liegezeit"
 # included) the value format, the heading and the explanation, the share "Platz" (all shares 0:
 # the game's draw by place), the items' names, the list's entry names (room for ITML_ROOM; point 5's
 # "Zufall" is entry ITML_RANDOM), their descriptions and the three headings, the championship page's line with
-# "Pro Item" on ("Neue Box: 3 s, Items: Standard").
+# "Pro Item" on ("Standard, Neue Box: 3 s").
 TXT_PERITEM_ROW = 930           # 930 Aus, 931 An
 TXT_PERITEM_INFO, TXT_ITEMS_LIST_BUTTON, TXT_ITEMD_TITLE, TXT_ITML_TITLE = 932, 933, 934, 935
 ITEMD_COLS_ALL = len(ITEM_COLS)

@@ -40,8 +40,8 @@ def owner_cmp(a, reg, car, off):                 # cmp car,dword ptr [reg+off]: 
 
 
 def emit_items_texts(a):
-    """The texts of "Items": a time in tenths of a second (items_secs), the championship page's line
-    under the button (items_line)."""
+    """The texts of "Items": a time in tenths of a second (items_secs), the settings in one line
+    for the championship page and the pause page (items_text)."""
     # eax = a time in tenths of a second, edx = buffer (20h bytes), ebp = tune_T: "3 s" or "2,5 s".
     # Clobbers eax, ecx, edx.
     a.label("items_secs")
@@ -69,42 +69,51 @@ def emit_items_texts(a):
     a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")
 
-    # The line under the button "Items": "Neue Box: 3 s, Spezial: 0 %". edx = buffer (80h bytes),
-    # ebp = tune_T (tune_defaults has run). Clobbers eax, ecx, edx.
-    a.label("items_line")
+    # The settings of "Items" in one line, without tags: "Spezial: 0 %, Neue Box: 3 s", with "Pro
+    # Item" on "Eigene, Neue Box: 1 s" (the list's entry first, as opp_text). A save without the
+    # marker shows the game's values, as items_on takes it. edx = buffer (OPP_TEXT_BUF bytes),
+    # ebp = tune_T. Clobbers eax, ecx, edx.
+    a.label("items_text")
     a.raw("53", "push        ebx")
     a.raw("56", "push        esi")
+    a.raw("57", "push        edi")
     a.raw("8B F2", "mov         esi,edx")
     t_mov(a, "ebx", GP_POINTER)
-    a.raw("83 EC 60", "sub         esp,60h")      # [esp] the time, [esp+20h] the entry's name
+    a.raw("83 EC 40", "sub         esp,40h")      # [esp] the time, [esp+20h] the entry's name
+    a.raw("B8 " + _le(RESPAWN_STD), "mov         eax,%s" % _imm(RESPAWN_STD))
+    a.raw("33 FF", "xor         edi,edi")         # the special items in percent
+    a.raw("81 BB %s %s" % (_le(ITEMS_MARK), _le(ITEMS_MAGIC)),
+          "cmp         dword ptr [ebx+%08Xh],%s" % (ITEMS_MARK, _imm(ITEMS_MAGIC)))
+    a.jcc_short("jne", "items_text_secs")
     a.raw("8B 83 " + _le(ITEM_RESPAWN_VALUE), "mov         eax,dword ptr [ebx+%08Xh]" % ITEM_RESPAWN_VALUE)
+    a.raw("8B BB " + _le(ITEM_SPECIAL_VALUE), "mov         edi,dword ptr [ebx+%08Xh]" % ITEM_SPECIAL_VALUE)
+    a.label("items_text_secs")
     a.raw("8B D4", "mov         edx,esp")
     a.call("items_secs")
     a.raw("8B C3", "mov         eax,ebx")
-    a.call("items_peritem")                       # "Pro Item" (#43 point 3): "Neue Box: 3 s, Items: Standard"
-    a.jcc_short("jne", "items_line_special")
-    a.raw("8B 83 " + _le(ITEM_PRESET_VALUE), "mov         eax,dword ptr [ebx+%08Xh]" % ITEM_PRESET_VALUE)
-    a.raw("05 " + _le(TXT_ITML_NAME0), "add         eax,%s" % _imm(TXT_ITML_NAME0))
-    a.raw("50", "push        eax")
-    a.raw("8D 44 24 24", "lea         eax,[esp+24h]")
-    a.raw("50", "push        eax")
+    a.call("items_peritem")                       # "Pro Item" (#43 point 3)
+    a.raw("8B C4", "mov         eax,esp")
+    a.jcc_short("jne", "items_text_special")
+    a.raw("8B 8B " + _le(ITEM_PRESET_VALUE), "mov         ecx,dword ptr [ebx+%08Xh]" % ITEM_PRESET_VALUE)
+    a.raw("81 C1 " + _le(TXT_ITML_NAME0), "add         ecx,%s" % _imm(TXT_ITML_NAME0))
+    a.raw("8D 7C 24 20", "lea         edi,[esp+20h]")
+    a.raw("50", "push        eax")                # the time, the last argument of the line
+    a.raw("51", "push        ecx")
+    a.raw("57", "push        edi")
     a.call("tune_printf")
     a.raw("83 C4 08", "add         esp,8")
-    a.raw("8D 44 24 20", "lea         eax,[esp+20h]")
-    a.raw("50", "push        eax")
-    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
-    a.raw("50", "push        eax")
+    a.raw("57", "push        edi")
     a.raw("68 " + _le(TXT_ITEMS_LINE_PRESET), "push        %s" % _imm(TXT_ITEMS_LINE_PRESET))
-    a.jmp_short("items_line_print")
-    a.label("items_line_special")
-    a.raw("FF B3 " + _le(ITEM_SPECIAL_VALUE), "push        dword ptr [ebx+%08Xh]" % ITEM_SPECIAL_VALUE)
-    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+    a.jmp_short("items_text_print")
+    a.label("items_text_special")
     a.raw("50", "push        eax")
+    a.raw("57", "push        edi")
     a.raw("68 " + _le(TXT_ITEMS_LINE), "push        %s" % _imm(TXT_ITEMS_LINE))
-    a.label("items_line_print")
+    a.label("items_text_print")
     a.raw("56", "push        esi")
     a.call("tune_printf")
-    a.raw("83 C4 70", "add         esp,70h")
+    a.raw("83 C4 50", "add         esp,50h")
+    a.raw("5F", "pop         edi")
     a.raw("5E", "pop         esi")
     a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")

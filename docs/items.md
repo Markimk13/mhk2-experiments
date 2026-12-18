@@ -11,7 +11,9 @@ strengths. The settings hold for you and for the computer karts.
 
 1. Go to the page *Select Championship* (*Meisterschaft wählen*), in any class.
 2. Select the button *Items*, below *Opponents* (*Gegner*). The line below the button shows
-   *Box respawn* and *Special items*, such as *Box respawn: 3 s, special: 0 %*.
+   *Special items* and *Box respawn*, such as *Special: 0 %, Box respawn: 3 s*. With
+   [*Per item*](#per-item) on, it shows the chosen preset or *Custom* (*Eigene*) first, such as
+   *Custom, Box respawn: 1 s*.
 3. Change the values. *Back* (*Zurück*) or Esc takes you back to the championship page.
 
 The button is there when the button *Opponents* is there: after you unlock the tuning class, or
@@ -130,6 +132,9 @@ The time counts from the moment the item is placed. It stands still while the ga
 
 The settings count only in championships, for one player and for two players. Time trials,
 duels and challenges have the game's items.
+
+In a championship race, the pause page (Esc) shows the settings in the line *Items*, below the
+line *Opponents* (*Gegner*).
 
 A championship with item settings other than the game's goes into the highscore lists of your
 own settings, the same lists as your own settings of *Opponents* (see

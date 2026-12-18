@@ -2,6 +2,7 @@
 highscore check of own settings, and the patch sites of the respawn time, the special items and
 the glow of the HUD icon. Point 3: "Pro Item", the list of entries, the grid of the settings per
 item (shares, specials, strengths) and how the race uses them."""
+import re
 import struct
 import unittest
 
@@ -19,6 +20,7 @@ from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_A
                               ITEM_CELLS_LIFE, ITEM_PRESETS, ITEMS_OWN, ITEMS_STD, ITML_N, ITML_COLUMNS, ITEMS_ITEM_ROWS,
                               ITEMS_HIDDEN_ROW, ITEMS_ITEM_LIST, PAGE_ITEMD, ITEM_HIT_SITES, ITEM_HIT_STORE, ITEM_SPINNERS,
                               ITEM_FX, FX_GS_MUL, FX_GS_PUSH, FX_KM_SPIN, TXT_PERITEM_ROW, TXT_ITEMS_LINE_PRESET,
+                              TXT_PAUSE_ITEMS, TXT_PAUSE_OPP, TXT_CHAMP_OPP_VALUES, OPP_TEXT_BUF,
                               TXT_ITEMD_FMT0, TXT_ITEMD_PLACE, TXT_ITEM_NAME0, TXT_ITML_NAME0, TXT_ITML_INFO0,
                               TXT_ITEMS_LIST_BUTTON, SHARE_ROW, FACTOR_ROW, PERITEM_ROW, item_preset_values,
                               item_std_values, itml_nav, ITML_ITEM_EDIT, ITML_ITEM_BACK,
@@ -87,8 +89,8 @@ class Rows(unittest.TestCase):
 
 class Texts(unittest.TestCase):
     def test_both_languages(self):
-        for lang, secs, half, respawn, line in (("de", "3 s", "2,5 s", "Neue Box: 2,5 s", "Neue Box: 3 s, Spezial: 0 %"),
-                                                ("en", "3 s", "2.5 s", "Box respawn: 2.5 s", "Box respawn: 3 s, special: 0 %")):
+        for lang, secs, half, respawn, line in (("de", "3 s", "2,5 s", "Neue Box: 2,5 s", "Spezial: 0 %, Neue Box: 3 s"),
+                                                ("en", "3 s", "2.5 s", "Box respawn: 2.5 s", "Special: 0 %, Box respawn: 3 s")):
             t = dict(text_overrides(lang, lines_only=True))
             self.assertEqual(t[TXT_ITEMS_BUTTON], "Items")
             self.assertIn("Items", t[TXT_ITEMS_TITLE])
@@ -96,14 +98,33 @@ class Texts(unittest.TestCase):
             self.assertEqual(t[TXT_ITEMS_SECS + 1] % (2, 5), half)
             self.assertEqual(t[TXT_ITEM_RESPAWN_ROW] % half, respawn)
             self.assertEqual(t[TXT_ITEM_SPECIAL_ROW] % 30, ("Spezial-Items" if lang == "de" else "Special items") + ": 30 %")
-            self.assertIn(line, t[TXT_ITEMS_LINE] % (secs, 0))
-            self.assertLess(len(t[TXT_ITEMS_LINE] % ("x" * 0x1F, 100)), 0x80)       # items_line's buffer
+            self.assertEqual(t[TXT_ITEMS_LINE] % (0, secs), line)
+
+    def test_line(self):
+        """The line of "Items" on the championship page and, behind "Items:", on the pause page: the
+        list's entry first, then the box, as the line of "Gegner" (items_text)."""
+        for lang, own, box, stock in (("de", "Eigene", "Neue Box: 1 s", "Spezial: 0 %, Neue Box: 3 s"),
+                                      ("en", "Custom", "Box respawn: 1 s", "Special: 0 %, Box respawn: 3 s")):
+            t = dict(text_overrides(lang, lines_only=True))
+            line = t[TXT_ITEMS_LINE_PRESET] % (t[TXT_ITML_NAME0], t[TXT_ITEMS_SECS] % 1)
+            self.assertEqual(line, "%s, %s" % (own, box))
+            self.assertEqual(t[TXT_CHAMP_OPP_VALUES] % line, "<scale 0.6>%s</scale>" % line)
+            for k, scale in zip(TXT_PAUSE_ITEMS, ("0.5", "0.6")):
+                for text in (line, stock):
+                    self.assertEqual(re.sub("</?(color|scale)[^>]*>", "", t[k] % text), "<br>Items: " + text)
+                self.assertTrue(t[k].startswith("<scale %s><br>" % scale))
+                self.assertEqual(t[k].replace("Items", ""), t[TXT_PAUSE_OPP[TXT_PAUSE_ITEMS.index(k)]].replace(
+                    {"de": "Gegner", "en": "Opponents"}[lang], ""))           # looks like the line of "Gegner"
+            # the buffers: the line (a name of up to 1Fh characters, as own slots may have), the label
+            longest = max(t[TXT_ITEMS_LINE] % (100, "4.5 s"), t[TXT_ITEMS_LINE_PRESET] % ("x" * 0x1F, "4.5 s"), key=len)
+            self.assertLess(len(longest), OPP_TEXT_BUF)
+            self.assertLess(len(t[TXT_CHAMP_OPP_VALUES] % longest), 0x80)
 
     def test_no_semicolon(self):
         """text-20.csv splits at ';': a text with one is cut there in the game."""
         for lang in ("de", "en"):
             for k, v in text_overrides(lang, lines_only=True):
-                if TXT_ITEMS_BUTTON <= k <= TXT_ITEM_SPECIAL_INFO:
+                if TXT_PAUSE_ITEMS[0] <= k <= TXT_ITEM_SPECIAL_INFO:
                     self.assertNotIn(";", v, (lang, k))
 
     def test_custom_lists_say_settings(self):
@@ -251,7 +272,6 @@ class PerItem(unittest.TestCase):
             self.assertIn(":", t[TXT_PERITEM_ROW])
             self.assertIn(":", t[TXT_PERITEM_ROW + 1])
             self.assertIn("%s", t[TXT_ITEMS_LIST_BUTTON])
-            self.assertLess(len(t[TXT_ITEMS_LINE_PRESET] % ("x" * 0x1F, "y" * 0x20)), 0x80)
             for c in range(len(ITEM_COLS)):
                 text = t[TXT_ITEMD_FMT0 + c] % ((100, 100) if c == ITEM_COL_SHARE else 400)
                 self.assertLess(len(text), 0x40)

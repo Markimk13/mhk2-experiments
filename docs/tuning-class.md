@@ -151,7 +151,7 @@ During a race, press Esc. The pause page shows:
 
 - the class and the switch *60 FPS driving physics* (*60-FPS-Fahrphysik*),
 - in the tuning class: the preset that your values match, all 8 values and the top speed,
-- in a race with computer karts: the two values of the page *Opponents*.
+- in a race with computer karts: the values of the pages *Opponents* and [*Items*](items.md).
 
 ![pause page in the tuning class](../screenshots/15-pause-info.png)
 
