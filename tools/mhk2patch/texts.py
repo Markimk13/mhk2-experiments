@@ -158,8 +158,8 @@ TEXTS = {
                        "<br>100 %: wie im Spiel.",
                        "Wie lange wirkt das Item?<br>100 %: wie im Spiel.",
                        "Wie stark schiebt das Item Dein Kart an?<br>100 %: wie im Spiel.",
-                       "Wie lange hält ein Treffer das Kart auf? Über 100 % hält es nach dem"
-                       "<br>Schleudern noch fest. 100 %: wie im Spiel.",
+                       "Wie lange hält ein Treffer das Kart auf? Über 100 % bleibt es länger"
+                       "<br>verbrannt stehen, im Wurfloch länger weg. 100 %: wie im Spiel.",
                        "Wie weit fliegt oder sucht das Item?<br>100 %: wie im Spiel.",
                        "Wie lange bleibt das Item liegen, bis es verschwindet?"
                        "<br>Nie: bis ein Kart hineinfährt, wie im Spiel."),
@@ -394,8 +394,8 @@ TEXTS = {
                        "<br>100 %: as in the game.",
                        "How long does the item last?<br>100 %: as in the game.",
                        "How hard does the item push your kart?<br>100 %: as in the game.",
-                       "How long does a hit hold the kart? Above 100 % it holds the kart"
-                       "<br>after the spin too. 100 %: as in the game.",
+                       "How long does a hit stop the kart? Above 100 % it stays burned for"
+                       "<br>longer, or gone for longer in a black hole. 100 %: as in the game.",
                        "How far does the item fly or search?<br>100 %: as in the game.",
                        "How long does the item stay on the track before it goes away?"
                        "<br>Never: until a kart drives into it, as in the game."),

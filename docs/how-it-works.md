@@ -292,8 +292,19 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   items (a copy of [PowerUpInfo] × 3) and the model's scale (+2Ch, × 3 once) read the factor.
 - **Strengths.** `items_fx` writes every value of [PowerUpInfo] from the game's value and the
   factor of its cell, at the race start and again at the end of the game's read of `karts.txt`
-  (0x417BE0), which a race runs after `items_on`. The five hit stores of car+268h (0x431161 and
-  four more) take the hit time of the race.
+  (0x417BE0), which a race runs after `items_on`.
+- **Hit.** The five hit stores of car+268h (0x431161 and four more) take the hit time of the race.
+  Only the X-field's hit ends with that time. The other four end with the animation of the hit
+  (car+29Ch: 24 for the homing missile, the slime ball and the fake box, 15 for the black hole),
+  whose length depends on the character. The stores also write `km_hitleft`: how many more
+  lengths of the animation the kart has to wait, the factor minus 1. `spin_step` and `hole_step`
+  replace the calls that advance these two animations (0x42E1B1, 0x42E0EC). Above 100 %,
+  `spin_step` slows the animation down from 1.0 s on, when the kart sits on the road, and
+  `hole_step` holds it at its end. Below 100 %, `spin_step` ends it earlier and `hole_step` runs
+  it faster. At 100 %, both run as in the game.
+- **A hit in the air.** The car update sets the velocities of a hit kart to 0 in every frame, so a
+  kart hit in a jump hangs in the air until the hit ends. Above 100 %, `hold_y` (0x431C95,
+  0x431E38) lets it fall to the road.
 - **Lying.** A jump on the first bytes of the updates of the black hole (0x4555B0), the fake box
   (0x456220) and the X-field (0x45C320) compares the race clock minus the birth time with the
   race's time of the kind, while the element is armed (+44h). An old fake box or X-field posts

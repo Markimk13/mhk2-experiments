@@ -471,10 +471,26 @@ HOLE_DROP = next(d for d in SPEC_DROP if d[1] == PU_HOLE)
 SPEC_LEN_SITES = {PU_BALL: 0x00457466, PU_FAKE: 0x00456357, PU_XFIELD: 0x0045C409, PU_HOLE: 0x00455946}
 # #43 point 3, the strengths per item (payload/items.py). "Treffer": the five stores of the hit time
 # into car+268h (car message handler, esi = car+2Ch; the 10 bytes "mov dword ptr [esi+23Ch],<float>")
-# call hit_t<kind>, which stores km_hit[kind] (items_on): the game's time x the factor; for the
-# three items that spin the hit kart (animation 24, ITEM_SPIN s without drive), a factor above 1
-# holds the kart (f - 1) x ITEM_SPIN s after the spin (car+268h = ITEM_SPIN x f) and one below 1
-# shortens only the hold inside the spin (the spin stays).
+# call hit_t<kind>, which stores km_hit[kind] (items_on). Only the X-Feld's hit ends with that time
+# (then the game sets the kart back on the track). A hit by the other four ends with its animation
+# (HIT_ANIM: 24 for Lenkrakete, Glibberkugel, Fakebox: a flight of about 0.5 s, then the burned driver
+# in the kart on the road; 15 for the Wurfloch: the driver and the kart drop, nothing is left to see
+# from 1.22 s on), then the kart is set back too, 1.6 units above the road; a time car+268h that still
+# runs then holds it up there (1.14-pre85 and before: "we fly the additional time in the air"). So
+# their km_hit is the game's, shorter below 100 % and never longer, and "Treffer" changes the
+# animation: km_hitadd[kind] = f - 1, which hit_t<kind> gives the hit kart (km_hitleft, in lengths of
+# the animation; 0: the game's animation), read by the two steps of these animations (SPIN_STEP,
+# HOLE_STEP: calls of ANIM_STEP, thiscall (dt), al = 1 at the end). The length is the character's
+# own (HIT_ANIM_LEN), so every kart is stopped f x as long as in the game:
+# spin_step  above 100 %: from SPIN_BURNED on (the kart sits on the road) the animation runs slower,
+#            just so much that the rest takes the added time too; below: it ends that much earlier.
+# hole_step  above: it stays at its end, with nothing to see, for the added time; below: it runs faster.
+# An X-Feld's brake sets the byte CAR_XFIELD; while it is set the time car+268h ends every hit, so in the
+# game a Fakebox during the brake stops the kart for 1 s, not 3. Away from 100 % hit_t<kind> clears it.
+# The game's own drop off the track (FALL_STORE, animation 15 too) sets km_hitleft to 0 (fall_t).
+# During both animations the car update zeroes the kart's velocities in every frame, so a kart hit in a
+# jump hangs there for the whole hit. While km_hitleft > 0 in animation 24 hold_y keeps a downward
+# velocity (HOLD_Y_SITES: the write of y = 0), so it falls to the road.
 # The game reads [PowerUpInfo] of karts.txt anew while a race loads, after kart 0's race start
 # (items_on): the end of that reader (fn 0x417A90, `pop edi; pop esi; ret 8`) applies the factors
 # again (items_gs_read -> items_fx), so the last write of a race is always the patch's.
@@ -484,14 +500,23 @@ GS_SINGLETON = 0x005E8588
 ITEM_HIT_SITES = ((0x00431161, PU_FAKE, 1.0), (0x00431391, PU_MISSILE, 1.0), (0x004315B5, PU_BALL, 1.0),
                   (0x004316E9, PU_XFIELD, 2.0), (0x0043181A, PU_HOLE, 1.0))
 ITEM_HIT_STORE = "C7 86 3C 02 00 00"
-ITEM_SPIN = 3.0
 ITEM_SPINNERS = (PU_MISSILE, PU_BALL, PU_FAKE)
+HIT_ANIM = {PU_MISSILE: 24, PU_BALL: 24, PU_FAKE: 24, PU_HOLE: 15}
+# the lengths in s per character (0 Moorhuhn .. 6; measured: [[[model+9Ch]+8 x animation]+0Ch]); 15
+# runs HOLE_ANIM_RATE x as fast
+HIT_ANIM_LEN = {24: (3.0, 3.0, 2.8, 2.8, 1.8, 2.0, 2.8), 15: (1.6, 1.6, 1.4, 1.6, 1.8, 1.6, 1.4)}
+HOLE_ANIM_RATE = 1.25
+SPIN_BURNED = 1.0
+ANIM_STEP, SPIN_STEP, HOLE_STEP = 0x0042C120, 0x0042E1B1, 0x0042E0EC
+FALL_STORE, FALL_STORE_ORIG = 0x00431B97, "C7 86 68 02 00 00 00 00 80 3F"
+HOLD_Y_SITES, HOLD_Y_ORIG = (0x00431C95, 0x00431E38), "89 50 04 C7 44 24 34 00 00 00 00"
+CAR_ANIM_T, CAR_INDEX, CAR_XFIELD = 0x2A0, 0x304, 0x26C
 PU_BLUE, PU_SHIELD, PU_TURBO = 2, 3, 7
 # At every race start items_on writes, per entry of ITEM_FX, a value from the factor f of a cell of
 # the grid (its % / 100 while "Pro Item" counts, else 1.0): FX_GS_MUL GameSettings + target = the
 # game's value (km_gs0) x f; FX_GS_PUSH: 1 + (the game's value - 1) x f ("Schub": the part above 1);
-# FX_KM: the float km_<name>[item] = a x f + b; FX_KM_SPIN: a x f, or ITEM_SPIN x f above 1.
-FX_GS_MUL, FX_GS_PUSH, FX_KM, FX_KM_SPIN = range(4)
+# FX_KM: the float km_<name>[item] = a x f + b; FX_KM_MIN: the same with f at most 1.
+FX_GS_MUL, FX_GS_PUSH, FX_KM, FX_KM_MIN = range(4)
 ITEM_FX = (
     (FX_GS_MUL, 0x48, (ITEM_COL_DUR, PU_BLUE), 0.0, 0.0),        # Blaulicht: its time
     (FX_GS_MUL, 0x54, (ITEM_COL_DUR, PU_SHIELD), 0.0, 0.0),      # Schutzschild: its time (and the grow-in)
@@ -505,8 +530,9 @@ ITEM_FX = (
     (FX_GS_MUL, 0x60, (ITEM_COL_SIZE, PU_HOLE), 0.0, 0.0),       # Wurfloch: its look
     (FX_KM, ("km_ballk", 0), (ITEM_COL_REACH, PU_BALL), 1.0, 0.0),
     (FX_KM, ("km_holek", 0), (ITEM_COL_REACH, PU_HOLE), 1.0, 0.0),
-) + tuple((FX_KM_SPIN if kind in ITEM_SPINNERS else FX_KM, ("km_hit", kind), (ITEM_COL_HIT, kind), t, 0.0)
+) + tuple((FX_KM_MIN if kind in HIT_ANIM else FX_KM, ("km_hit", kind), (ITEM_COL_HIT, kind), t, 0.0)
           for _, kind, t in ITEM_HIT_SITES) \
+  + tuple((FX_KM, ("km_hitadd", kind), (ITEM_COL_HIT, kind), 1.0, -1.0) for kind in sorted(HIT_ANIM)) \
   + tuple(fx for kind, (_, _, r) in sorted(SPEC_LEN.items())
           for fx in ((FX_KM, ("km_lenx", kind), (ITEM_COL_SIZE, kind), r, -r),
                      (FX_KM, ("km_lensx", kind), (ITEM_COL_SIZE, kind), SPECIAL_K * r, -r))) \

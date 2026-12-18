@@ -663,7 +663,7 @@ def emit_items_strengths(a):
     a.raw("DD D8", "fstp        st(0)")
     a.raw("0F B7 56 04", "movzx       edx,word ptr [esi+4]")
     a.raw("DB 04 13", "fild        dword ptr [ebx+edx]")
-    t_mem(a, "D8", 1, "item_pct", "fmul        dword ptr %s")
+    t_mem(a, "D8", 6, "item_100", "fdiv        dword ptr %s")     # 100 % is exactly 1
     a.label("items_fx_f")                                  # st0 = f
     a.raw("0F B6 56 06", "movzx       edx,byte ptr [esi+6]")
     a.raw("8B 06", "mov         eax,dword ptr [esi]")
@@ -683,18 +683,17 @@ def emit_items_strengths(a):
     a.raw("D9 1C 07", "fstp        dword ptr [edi+eax]")
     a.jmp_short("items_fx_step")
     a.label("items_fx_km")
-    a.raw("83 FA %02X" % FX_KM_SPIN, "cmp         edx,%s" % _imm(FX_KM_SPIN))
+    a.raw("83 FA %02X" % FX_KM_MIN, "cmp         edx,%s" % _imm(FX_KM_MIN))
     a.jcc_short("jne", "items_fx_lin")
     t_mem(a, "D8", 2, "item_one", "fcom        dword ptr %s")
     a.raw("DF E0", "fnstsw      ax")
     a.raw("9E", "sahf")
     a.jcc_short("jbe", "items_fx_lin")
-    t_mem(a, "D8", 1, "item_spin", "fmul        dword ptr %s")    # above 1: the spin and the hold after it
-    a.jmp_short("items_fx_km_set")
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("D9 E8", "fld1")
     a.label("items_fx_lin")
     a.raw("D8 4E 08", "fmul        dword ptr [esi+8]")
     a.raw("D8 46 0C", "fadd        dword ptr [esi+0Ch]")
-    a.label("items_fx_km_set")
     a.raw("8B 06", "mov         eax,dword ptr [esi]")
     a.raw("D9 1C 28", "fstp        dword ptr [eax+ebp]")
     a.label("items_fx_step")
@@ -704,7 +703,10 @@ def emit_items_strengths(a):
     a.raw("C3", "ret")
 
     # In place of the store of the hit time into car+268h (ITEM_HIT_SITES, esi = car+2Ch): the
-    # time of this race (km_hit of the kind). Keeps every register.
+    # time of this race (km_hit of the kind), and what "Treffer" adds to the hit's animation for this
+    # kart (km_hitadd of the kind -> km_hitleft; not for the X-Feld, which has none); not at 100 %, it also
+    # ends the brake of an X-Feld that still runs (CAR_XFIELD). Keeps every register.
+    left = tdisp(a, "km_hitleft")
     for _, kind, _ in ITEM_HIT_SITES:
         a.label("hit_t%d" % kind)
         a.raw("55", "push        ebp")
@@ -712,9 +714,158 @@ def emit_items_strengths(a):
         a.raw("50", "push        eax")
         t_mov(a, "eax", a.later("km_hit") + 4 * kind)
         a.raw("89 86 3C 02 00 00", "mov         dword ptr [esi+0000023Ch],eax")
+        if kind in HIT_ANIM:
+            a.raw("51", "push        ecx")
+            t_mov(a, "eax", a.later("km_hitadd") + 4 * kind)
+            a.raw("8B 8E " + _le(CAR_INDEX - 0x2C), "mov         ecx,dword ptr [esi+%08Xh]" % (CAR_INDEX - 0x2C))
+            a.raw("89 84 8D " + _le(left), "mov         dword ptr [ebp+ecx*4+%08Xh],eax" % left)
+            a.raw("59", "pop         ecx")
+            a.raw("85 C0", "test        eax,eax")
+            a.jcc_short("je", "hit_t%d_out" % kind)           # 100 %: as in the game
+            a.raw("C6 86 %s 00" % _le(CAR_XFIELD - 0x2C), "mov         byte ptr [esi+%08Xh],0" % (CAR_XFIELD - 0x2C))
+            a.label("hit_t%d_out" % kind)
         a.raw("58", "pop         eax")
         a.raw("5D", "pop         ebp")
         a.raw("C3", "ret")
+
+
+def hit_step_in(a):
+    """The start of spin_step and hole_step (in place of ANIM_STEP: ecx = the car, [esp+4] = dt; `ret
+    4`): ebp = tune_T, esi = the car, ebx = its km_hitleft; [esp] is then the length of the running
+    animation (as ANIM_STEP asks for it), [esp+14h] dt. Flags: km_hitleft against 0."""
+    left = tdisp(a, "km_hitleft")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("53", "push        ebx")
+    a.raw("56", "push        esi")
+    a.raw("51", "push        ecx")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.raw("8B 9E " + _le(CAR_INDEX), "mov         ebx,dword ptr [esi+%08Xh]" % CAR_INDEX)
+    a.raw("8D 9C 9D " + _le(left), "lea         ebx,[ebp+ebx*4+%08Xh]" % left)
+    a.raw("8B 86 " + _le(CAR_MODEL), "mov         eax,dword ptr [esi+%08Xh]" % CAR_MODEL)
+    a.raw("8D 88 94 00 00 00", "lea         ecx,[eax+00000094h]")
+    a.raw("8B 01", "mov         eax,dword ptr [ecx]")
+    a.raw("FF 50 08", "call        dword ptr [eax+8]")
+    a.raw("D9 1C 24", "fstp        dword ptr [esp]")
+    a.raw("83 3B 00", "cmp         dword ptr [ebx],0")           # a float: the sign as of an integer
+
+
+def hit_step_game(a):                                     # ANIM_STEP with dt; al = 1 at the end
+    a.raw("FF 74 24 14", "push        dword ptr [esp+14h]")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.call(ANIM_STEP)
+    a.raw("84 C0", "test        al,al")
+
+
+def hit_step_out(a):
+    a.raw("59", "pop         ecx")
+    a.raw("5E", "pop         esi")
+    a.raw("5B", "pop         ebx")
+    a.raw("5D", "pop         ebp")
+    a.raw("C2 04 00", "ret         4")
+
+
+def emit_items_hit(a):
+    """"Treffer" of the hits that end with their animation (model.hit_step; what and why: ITEM_HIT_SITES
+    in consts/extras.py): the steps of the animations 24 and 15, the drop off the track, the fall of a
+    kart hit in a jump."""
+    t_at = ("%s " + _le(CAR_ANIM_T), "dword ptr [esi+%08Xh]" % CAR_ANIM_T)
+    a.label("spin_step")
+    hit_step_in(a)
+    a.jcc_short("jle", "spin_step_go")
+    a.raw(t_at[0] % "D9 86", "fld         " + t_at[1])
+    t_mem(a, "D8", 3, "spin_burned", "fcomp       dword ptr %s")
+    fpu_flags(a, 0x01)
+    a.jcc_short("jne", "spin_step_go")                     # still in the air
+    # part = dt x rest / (rest + left x length) with rest = length - t; left -= (dt - part) / length; dt = part
+    a.raw("D9 04 24", "fld         dword ptr [esp]")
+    a.raw(t_at[0] % "D8 A6", "fsub        " + t_at[1])
+    a.raw("D9 03", "fld         dword ptr [ebx]")
+    a.raw("D8 0C 24", "fmul        dword ptr [esp]")
+    a.raw("D8 C1", "fadd        st,st(1)")
+    a.raw("DE F9", "fdivp       st(1),st")
+    a.raw("D8 4C 24 14", "fmul        dword ptr [esp+14h]")
+    a.raw("D9 44 24 14", "fld         dword ptr [esp+14h]")
+    a.raw("D8 E1", "fsub        st,st(1)")
+    a.raw("D8 34 24", "fdiv        dword ptr [esp]")
+    a.raw("D8 2B", "fsubr       dword ptr [ebx]")
+    a.raw("D9 1B", "fstp        dword ptr [ebx]")
+    a.raw("D9 5C 24 14", "fstp        dword ptr [esp+14h]")
+    a.label("spin_step_go")
+    hit_step_game(a)
+    a.jcc_short("jne", "spin_step_out")
+    a.raw("83 3B 00", "cmp         dword ptr [ebx],0")
+    a.jcc_short("jge", "spin_step_out")
+    a.raw("D9 03", "fld         dword ptr [ebx]")         # below 100 %: the end at length x (1 + left)
+    t_mem(a, "D8", 0, "item_one", "fadd        dword ptr %s")
+    a.raw("D8 0C 24", "fmul        dword ptr [esp]")
+    a.raw(t_at[0] % "D8 9E", "fcomp       " + t_at[1])
+    fpu_flags(a, 0x41)
+    a.raw("0F 95 C0", "setne       al")
+    a.label("spin_step_out")
+    hit_step_out(a)
+
+    a.label("hole_step")
+    hit_step_in(a)
+    a.jcc_short("jge", "hole_step_go")
+    a.raw("D9 03", "fld         dword ptr [ebx]")
+    t_mem(a, "D8", 0, "item_one", "fadd        dword ptr %s")
+    t_mem(a, "D8", 2, "item_pct", "fcom        dword ptr %s")
+    fpu_flags(a, 0x41)
+    a.jcc_short("je", "hole_step_fast")
+    a.raw("DD D8", "fstp        st(0)")                   # 0 %: at its end at once
+    a.raw("B0 01", "mov         al,1")
+    a.jmp_short("hole_step_out")
+    a.label("hole_step_fast")                             # dt / (1 + left)
+    a.raw("D8 7C 24 14", "fdivr       dword ptr [esp+14h]")
+    a.raw("D9 5C 24 14", "fstp        dword ptr [esp+14h]")
+    a.label("hole_step_go")
+    hit_step_game(a)
+    a.jcc_short("je", "hole_step_out")
+    a.raw("83 3B 00", "cmp         dword ptr [ebx],0")
+    a.jcc_short("jle", "hole_step_out")
+    a.raw("D9 44 24 14", "fld         dword ptr [esp+14h]")     # the end: stay there for the added time
+    a.raw("D8 34 24", "fdiv        dword ptr [esp]")
+    a.raw("D8 2B", "fsubr       dword ptr [ebx]")
+    a.raw("D9 1B", "fstp        dword ptr [ebx]")
+    a.raw("83 3B 00", "cmp         dword ptr [ebx],0")
+    a.raw("0F 9E C0", "setle       al")
+    a.label("hole_step_out")
+    hit_step_out(a)
+
+    # In place of FALL_STORE (esi = the car): the game's 1 s, and the game's animation. Keeps every register.
+    left = tdisp(a, "km_hitleft")
+    a.label("fall_t")
+    a.raw("C7 86 68 02 00 00 00 00 80 3F", "mov         dword ptr [esi+00000268h],3F800000h")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("50", "push        eax")
+    a.raw("8B 86 " + _le(CAR_INDEX), "mov         eax,dword ptr [esi+%08Xh]" % CAR_INDEX)
+    a.raw("C7 84 85 " + _le(left) + " 00 00 00 00", "mov         dword ptr [ebp+eax*4+%08Xh],0" % left)
+    a.raw("58", "pop         eax")
+    a.raw("5D", "pop         ebp")
+    a.raw("C3", "ret")
+
+    # In place of HOLD_Y_SITES (esi = the car, eax = its velocity, edx = 0): y = 0, except for a fall
+    # during a longer hit. Then the game's next instruction ([esp+34h] = 0). Keeps every register.
+    a.label("hold_y")
+    a.raw("83 BE %s %02X" % (_le(CAR_ANIM), CAR_ANIM_HIT), "cmp         dword ptr [esi+%08Xh],%s" % (CAR_ANIM, _imm(CAR_ANIM_HIT)))
+    a.jcc_short("jne", "hold_y_0")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("51", "push        ecx")
+    a.raw("8B 8E " + _le(CAR_INDEX), "mov         ecx,dword ptr [esi+%08Xh]" % CAR_INDEX)
+    a.raw("83 BC 8D %s 00" % _le(left), "cmp         dword ptr [ebp+ecx*4+%08Xh],0" % left)
+    a.raw("59", "pop         ecx")
+    a.raw("5D", "pop         ebp")
+    a.jcc_short("jle", "hold_y_0")
+    a.raw("83 78 04 00", "cmp         dword ptr [eax+4],0")
+    a.jcc_short("jl", "hold_y_keep")
+    a.label("hold_y_0")
+    a.raw("89 50 04", "mov         dword ptr [eax+4],edx")
+    a.label("hold_y_keep")
+    a.raw("C7 44 24 38 00 00 00 00", "mov         dword ptr [esp+38h],0")
+    a.raw("C3", "ret")
 
 
 def emit_items_life(a):

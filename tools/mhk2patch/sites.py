@@ -229,6 +229,11 @@ def site_patches(labels):
     for va, kind, t in ITEM_HIT_SITES:                  # #43 point 3: "Treffer"
         call(va, ITEM_HIT_STORE + " " + _le(struct.unpack("<I", struct.pack("<f", t))[0]), "hit_t%d" % kind,
              "hit by item %d: the hit time of this race (Items, Treffer)" % kind)
+    retarget(SPIN_STEP, ANIM_STEP, "spin_step", "the spin of a hit kart: longer or shorter (Items, Treffer)")
+    retarget(HOLE_STEP, ANIM_STEP, "hole_step", "the drop into a Wurfloch: longer or shorter (Items, Treffer)")
+    call(FALL_STORE, FALL_STORE_ORIG, "fall_t", "the drop off the track keeps the game's time (Items, Treffer)")
+    for va in HOLD_Y_SITES:
+        call(va, HOLD_Y_ORIG, "hold_y", "a kart hit in a jump falls during a longer hit (Items, Treffer)")
     for kind, va, orig, back in LIFE_HOOKS:              # #43 point 4: "Liegezeit"
         jump(va, " ".join(h for h, _ in orig), "life_%d" % kind,
              "item %d's update: taken away when older than its Liegezeit (Items)" % kind)

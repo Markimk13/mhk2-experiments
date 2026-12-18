@@ -310,6 +310,8 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_gs0", GS_ITEMS_END),     # GameSettings' [PowerUpInfo] as the game loaded it (copied once)
             ("km_gs0ok", 4),              # 1: km_gs0 holds it
             ("km_hit", 4 * ITEMS_N),      # per item: the time a hit car gets at car+268h (float; the five hit items)
+            ("km_hitadd", 4 * ITEMS_N),   # per item: what "Treffer" adds to the hit's animation, in its lengths (float; -: less)
+            ("km_hitleft", 4 * KARTS_MAX),  # per kart: ... of its last hit, what is left of it (hit_t<kind>, spin_step, hole_step)
             ("km_lenx", 4 * ITEMS_N),     # per item: what the hit reach grows by ("Größe"; float, subtracted from the length)
             ("km_lensx", 4 * ITEMS_N),    # ... for a special item
             ("km_look", 4 * ITEMS_N),     # per item: the scale of its model ("Größe"; Fakebox, X-Feld, Glibberkugel)

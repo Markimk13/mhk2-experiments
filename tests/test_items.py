@@ -2,6 +2,7 @@
 highscore check of own settings, and the patch sites of the respawn time, the special items and
 the glow of the HUD icon. Point 3: "Pro Item", the list of entries, the grid of the settings per
 item (shares, specials, strengths) and how the race uses them."""
+import itertools
 import re
 import struct
 import unittest
@@ -19,7 +20,8 @@ from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_A
                               ITEM_PERITEM_VALUE, ITEM_CELL_VALUES, ITEM_PRESET_VALUE, ITEMS3_MARK, ITEM_OWN_VALUES,
                               ITEM_CELLS_LIFE, ITEM_PRESETS, ITEMS_OWN, ITEMS_STD, ITML_N, ITML_COLUMNS, ITEMS_ITEM_ROWS,
                               ITEMS_HIDDEN_ROW, ITEMS_ITEM_LIST, PAGE_ITEMD, ITEM_HIT_SITES, ITEM_HIT_STORE, ITEM_SPINNERS,
-                              ITEM_FX, FX_GS_MUL, FX_GS_PUSH, FX_KM_SPIN, TXT_PERITEM_ROW, TXT_ITEMS_LINE_PRESET,
+                              ITEM_FX, FX_GS_MUL, FX_GS_PUSH, FX_KM, FX_KM_MIN, HIT_ANIM,
+                              HIT_ANIM_LEN, HOLE_ANIM_RATE, SPIN_STEP, HOLE_STEP, FALL_STORE, HOLD_Y_SITES, KARTS_MAX, TXT_PERITEM_ROW, TXT_ITEMS_LINE_PRESET,
                               TXT_PAUSE_ITEMS, TXT_PAUSE_OPP, TXT_CHAMP_OPP_VALUES, OPP_TEXT_BUF,
                               TXT_ITEMD_FMT0, TXT_ITEMD_PLACE, TXT_ITEM_NAME0, TXT_ITML_NAME0, TXT_ITML_INFO0,
                               TXT_ITEMS_LIST_BUTTON, SHARE_ROW, FACTOR_ROW, PERITEM_ROW, item_preset_values,
@@ -225,14 +227,38 @@ class PerItem(unittest.TestCase):
         self.assertAlmostEqual(model.item_fx(FX_GS_PUSH, 2.0, game=1.5), 2.0)     # Schub: 1 + (v - 1) * f
         self.assertAlmostEqual(model.item_fx(FX_GS_PUSH, 0.0, game=1.5), 1.0)
         self.assertAlmostEqual(model.item_fx(FX_GS_PUSH, 1.0, game=1.5), 1.5)
-        # a spinner: the 3 s spin stays, more adds a hold after it, never shorter than the spin
-        self.assertAlmostEqual(model.item_fx(FX_KM_SPIN, 2.0, a=1.0), 6.0)
-        self.assertAlmostEqual(model.item_fx(FX_KM_SPIN, 0.5, a=1.0), 0.5)
-        self.assertAlmostEqual(model.item_fx(FX_KM_SPIN, 1.0, a=1.0), 1.0)
+        # the hold of a hit that ends with its animation: never longer than the game's
+        self.assertAlmostEqual(model.item_fx(FX_KM_MIN, 2.0, a=1.0), 1.0)
+        self.assertAlmostEqual(model.item_fx(FX_KM_MIN, 0.5, a=1.0), 0.5)
+        self.assertAlmostEqual(model.item_fx(FX_KM_MIN, 1.0, a=1.0), 1.0)
         for mode, target, cell, a, b in ITEM_FX:
             # at 100 % every value is the game's
             if mode in (FX_GS_MUL, FX_GS_PUSH):
                 self.assertAlmostEqual(model.item_fx(mode, 1.0, game=1.7, a=a, b=b), 1.7)
+
+    def test_hit_length(self):
+        # "Treffer": the hit lasts the game's time x the factor, for every character and frame rate
+        add = {t[1]: (a, b) for _, t, _, a, b in ITEM_FX if isinstance(t, tuple) and t[0] == "km_hitadd"}
+        self.assertEqual(set(add), set(HIT_ANIM))
+        self.assertEqual(set(HIT_ANIM), set(ITEM_SPINNERS) | {PU_HOLE})
+        for kind, fps, char in itertools.product(HIT_ANIM, (60, 200), range(7)):
+            rate = HOLE_ANIM_RATE if kind == PU_HOLE else 1.0
+            length = HIT_ANIM_LEN[HIT_ANIM[kind]][char]
+            for percent in range(0, 425, 25):
+                f = percent / 100
+                t, secs, done, left = 0.0, 0.0, False, model.item_fx(FX_KM, f, a=add[kind][0], b=add[kind][1])
+                if percent == 100:
+                    self.assertEqual(left, 0.0)
+                while not done:
+                    t, left, done = model.hit_step(kind, length, t, left, rate / fps)
+                    secs += 1 / fps
+                self.assertLess(abs(secs - model.hit_seconds(kind, f, char)), 2.1 / fps, (kind, fps, percent, char))
+                # the game's hold ends before the hit does, so nothing holds the kart once it is set back
+                self.assertLessEqual(model.item_fx(FX_KM_MIN, f, a=1.0), model.hit_seconds(kind, f, char))
+        self.assertAlmostEqual(model.hit_seconds(PU_FAKE, 2.0), 6.0)
+        self.assertAlmostEqual(model.hit_seconds(PU_HOLE, 1.0), 1.28)
+        self.assertAlmostEqual(model.hit_seconds(PU_XFIELD, 0.5), 1.0)
+        self.assertEqual(dict(KART_MEM)["km_hitleft"], 4 * KARTS_MAX)
 
     def test_hit_sites(self):
         self.assertEqual([va for va, _, _ in ITEM_HIT_SITES], [0x431161, 0x431391, 0x4315B5, 0x4316E9, 0x43181A])
@@ -455,6 +481,13 @@ class Build(unittest.TestCase):
             self.assertEqual(old, bytes.fromhex(ITEM_HIT_STORE) + struct.pack("<f", secs))
             self.assertEqual(new[0], 0xE8)
             self.assertEqual(new[5:], b"\x90" * 5)
+
+    def test_hit_steps(self):
+        for va, label in ((SPIN_STEP, "spin_step"), (HOLE_STEP, "hole_step"), (FALL_STORE, "fall_t"),
+                          (HOLD_Y_SITES[0], "hold_y"), (HOLD_Y_SITES[1], "hold_y")):
+            _, new = self.by_va[va]
+            self.assertEqual(new[0], 0xE8)
+            self.assertEqual(va + 5 + struct.unpack("<i", new[1:5])[0], self.labels[label])
 
 
 if __name__ == "__main__":

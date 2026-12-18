@@ -105,8 +105,9 @@ versions stay.
   *Treffer*, *Reichweite*, and *Liegezeit*: how long a placed *Wurfloch*, *Fakebox* or *X-Feld*
   stays before it goes away), from seven presets or your own values: a grid of share, special
   chance and a button *Stärken* per item, which opens the item's strengths, and *Alle Items* for
-  all of them at once. The line under the button and the pause page of a championship show the
-  settings, such as *Eigene, Neue Box: 1 s*. The settings count in
+  all of them at once. With *Treffer* above 100 %, a hit kart sits burned on the road for longer,
+  or stays away for longer in the *Wurfloch*. The line under the button and the pause page of a
+  championship show the settings, such as *Eigene, Neue Box: 1 s*. The settings count in
   championships, and values other than the game's put the result into the lists of own settings.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md)
 - **Presets:** *Zufall* picks a preset at random in the three lists of presets: the tuning

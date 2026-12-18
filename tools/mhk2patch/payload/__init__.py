@@ -165,6 +165,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     items.emit_items_special(a)
     items.emit_items_glow(a)
     items.emit_items_strengths(a)
+    items.emit_items_hit(a)
     items.emit_items_life(a)
     items.emit_ball_room(a)
     items_list.emit_items_choose(a)

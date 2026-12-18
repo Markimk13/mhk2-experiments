@@ -404,9 +404,43 @@ def item_fx(mode, f, game=0.0, a=0.0, b=0.0):
         return game * f
     if mode == FX_GS_PUSH:
         return 1 + (game - 1) * f
-    if mode == FX_KM_SPIN:
-        return ITEM_SPIN * f if f > 1 else a * f
+    if mode == FX_KM_MIN:
+        f = min(f, 1.0)
     return a * f + b
+
+
+def hit_seconds(kind, f, char=0):
+    """How long a hit by item kind lasts at "Treffer" f (1.0 = 100 %), in s from the hit until the
+    game sets the kart back on the track (it then drops 0.4 s to the road and drives on): the length
+    of the hit's animation of the kart's character, for the X-Feld the time of its brake."""
+    if kind not in HIT_ANIM:
+        return 2.0 * f
+    return HIT_ANIM_LEN[HIT_ANIM[kind]][char] / (HOLE_ANIM_RATE if kind == PU_HOLE else 1.0) * f
+
+
+def hit_step(kind, length, t, left, dt):
+    """One frame of a hit's animation (spin_step, hole_step): length its length, t its time, left =
+    km_hitleft of the kart, dt the frame's time (x HOLE_ANIM_RATE for the Wurfloch, as the game passes
+    it). Returns (t, left, done)."""
+    def game(t, dt):                                # ANIM_STEP
+        t += dt
+        return (length - 1e-5, True) if t >= length else (t, False)
+    if kind == PU_HOLE:
+        if left < 0:
+            if 1 + left <= 0.01:
+                return t, left, True
+            dt /= 1 + left
+        t, done = game(t, dt)
+        if done and left > 0:
+            left -= dt / length
+            done = left <= 0
+        return t, left, done
+    if left > 0 and t >= SPIN_BURNED:
+        rest = length - t
+        part = dt * rest / (rest + left * length)
+        left, dt = left - (dt - part) / length, part
+    t, done = game(t, dt)
+    return t, left, done or (left < 0 and t >= length * (1 + left))
 
 
 def chars_convert(perchar, preset):

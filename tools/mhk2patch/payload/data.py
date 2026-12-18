@@ -300,7 +300,7 @@ def emit_menu_data(a, version, hsv_all):
     a.label("item_fx")
     fx = b""
     for mode, target, cell, fa, fb in ITEM_FX:
-        if mode in (FX_KM, FX_KM_SPIN):
+        if mode in (FX_KM, FX_KM_MIN):
             target = tdisp(a, a.later(target[0]) + 4 * target[1])
         fx += struct.pack("<IHBBff", target, row_offset(item_cell_row(*cell)), mode, 0, fa, fb)
     a.data(fx, "Items: per strength its target (GameSettings offset or km_*), its cell, mode, a, b (items_on, ITEM_FX)")
@@ -352,7 +352,7 @@ def emit_menu_data(a, version, hsv_all):
                          ("glow_y0", GLOW_BOX[1] - GLOW_GROW), ("glow_yw", GLOW_BOX[3] - GLOW_BOX[1] + 2 * GLOW_GROW),
                          ("icon_k", ICON_SPECIAL), ("icon_shift", (ICON_SPECIAL - 1) * ICON_LEFT), ("hole_r", HOLE_RADIUS), ("hole_reach", SPEC_LEN[PU_HOLE][2]), ("hole_gap", HOLE_DROP_GAP),
                          ("hole_min", -HOLE_DROP[2]), ("hole_mins", -HOLE_DROP[3]),
-                         ("item_pct", 0.01), ("item_spin", ITEM_SPIN), ("item_one", 1.0),
+                         ("item_pct", 0.01), ("item_100", 100.0), ("spin_burned", SPIN_BURNED), ("item_one", 1.0),
                          ("owner_grace", OWNER_GRACE), ("owner_far", OWNER_FAR)):
         a.label(label)
         a.data(struct.pack("<f", value), "Items (#43): %s %g" % (label, value))
