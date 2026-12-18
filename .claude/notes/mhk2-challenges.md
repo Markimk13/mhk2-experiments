@@ -318,7 +318,8 @@ stretch from them at the draw.
 - **Pause page compacted for room**: texts 131/133 (volume headings) empty, 132/134 carry the name
   ("Lautstärke Musik: %d %%"); PAUSE_Y_NEW moves all seven items (data patches at 0x413E92 +
   8 x row, buttons at 0x413FE1, 0x41405B, 0x4140D2). Empty texts are fine: the game shows
-  nothing, no fallback. `classtest.py pause` expects the new stock list.
+  nothing, no fallback. `classtest.py pause` expects the new stock list. (In championships
+  `pause_opp` moves them 48 further down since the line of *Items*, PAUSE_Y_CHAMP.)
 - **Measurement** (`stretch_pace.py` -> `pace_sNN_tN.json` in `runs\medals\pace`):
   `ai_race.py` championship race, class 5 with the set's values, `--tempo 100 --improved 6
   --physics60 --char (s+t)%7`, `--seconds auto` = max(75, path/2222 x 100). Per kart the

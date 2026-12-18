@@ -10,7 +10,7 @@ text-20.csv) for the English pages. usage: items_peritem_look.py <out dir>
 3. "select" on "Bearbeiten": the grid (2Ah); pictures with a share, a factor selected;
    "right" on the first share: the entry becomes "Eigene", the cell +5.
 4. "back": the list, the cursor on "Bearbeiten"; "back": "Items", the cursor on the button;
-   "back": the championship page with "Neue Box: 3 s, Items: Eigene"; pictures.
+   "back": the championship page with "Eigene, Neue Box: 3 s"; pictures.
 5. All shares 0 (the preset "Standard"): the grid's share column shows "Platz"; a picture."""
 import os
 import struct

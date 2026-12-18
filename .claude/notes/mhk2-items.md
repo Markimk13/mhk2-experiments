@@ -331,7 +331,7 @@ Code: `payload/items.py` (`emit_items_texts`, `emit_items_race`, `emit_items_spe
 
 - **Page and storage:** page 28h, built by `sub_build` like *Gegner* (rows `ROW_ITEM_RESPAWN` 43,
   `ROW_ITEM_SPECIAL` 44, then *Zurück*); the button *Items* (CHAMP_ITEM_ITEMS 11) at y 420 and
-  its line (`items_line`) at 452 on the championship page, shown where *Gegner* shows. Leaving
+  its line (`items_text`) at 452 on the championship page, shown where *Gegner* shows. Leaving
   the page goes back to the championship page. Highscore entry 57 (2A48h): marker `ITEM`, then
   *Neue Box* in tenths (10..50, step 5, default 30), *Spezial-Items* in % (0..100, step 10),
   then point 3's values (see "Built: *Pro Item*"). `tune_defaults` clears the entry and writes
@@ -727,6 +727,30 @@ race starts. right after selecting Zufall it jumps to the randomly chosen one".
 - **Pictures:** `screenshots/08-tuning-page.png` (pick_test.py's `pick_rakete.png`, English),
   `26-character-presets.png` and `28-item-presets.png` (zufall_test's `figl_on_zufall.png`,
   `itml_on_zufall.png`, English).
+
+## Built: the line of *Items* on the pause page (1.14, follow-up, 2026-12-18)
+
+User: "add items in the pause menu too and swap the order in the description to "Eigene, Neue
+Box: 1s" (same order as Gegner)".
+
+- **One text builder:** `items_text` (payload/items.py; was `items_line`) writes the line without
+  tags into a buffer of OPP_TEXT_BUF bytes, like `opp_text`: *Pro Item* on "Eigene, Neue Box: 1 s"
+  (text 992), off "Spezial: 0 %, Neue Box: 3 s" (921). An entry's name may have up to 1Fh
+  characters (buffer, asserts in texts.py). Without the marker `ITEM` it shows 0 % and 3 s, as
+  `items_on` takes it. The championship page prints both lines with `champ_line`
+  (opponents.py, text 319).
+- **Pause page:** `pause_opp` (hud.py) takes the two formats in eax and edx (TXT_PAUSE_OPP,
+  TXT_PAUSE_ITEMS 917 / 918: "<br>Items: %s" in orange, scale 0.5 in the tuning class, 0.6 else) and
+  adds both lines, only with GP+1Ch other than 0 and 2, the same races as `items_on`. Challenges
+  go to `pause_ch` before that.
+- **Layout:** the new line touched *Lautstärke Musik* in the tuning class, and lay on it in
+  English, where the longest line of *Gegner* wraps. So `pause_opp` also moves every item from
+  y 262 on down by PAUSE_Y_CHAMP (48): volumes 310 / 346, buttons 418 / 458 / 498. Time trial,
+  duel and challenge keep 262..450. The mouse follows (it reads the items' y).
+- **Tests:** `items_pause_look.py` (texts, rows and pictures: class, tuning, two players, time
+  trial, duel, championship page; `--lang en`), `classtest.py` pause and gegner,
+  `tests/test_items.py` test_line. Pictures `results/items43p`. Step `doc` makes
+  `screenshots/15-pause-info.png`; `champ_own.png` is `17-championship-page.png`.
 
 ## Built: the blink, the owner, the Wurfloch's disc (1.14, follow-up of point 2, 2026-12-14)
 

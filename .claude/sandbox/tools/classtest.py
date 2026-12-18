@@ -1838,8 +1838,9 @@ def scenario_pause():
                 "Bremsen %d %%, Lenkung %d %%, Anpressdruck %d %%, Schwerkraft %d %%</scale>"
                 % ((v[0] // 100, v[0] % 100) + tuple(v[1:8])))
 
-    def gegner(scale, tempo, new):             # behind the top speed, in a race with opponents
-        return "<scale %s><br>%s %s</scale>" % (scale, orange % "Gegner:", opp_line(tempo, new))   # a row of its own (1.14)
+    def gegner(scale, tempo, new):             # behind the top speed, in a championship: and "Items" (#43)
+        return ("<scale %s><br>%s %s</scale>" * 2) % (scale, orange % "Gegner:", opp_line(tempo, new),   # a row each (1.14)
+                                                      scale, orange % "Items:", "Spezial: 0 %, Neue Box: 3 s")
 
     cases = (("250 cc, switch off", 4, None, False, [head(("Klasse", "250 cc"), ("60-FPS-Fahrphysik", "Aus"))
                                                        + top(p9(4), 0, "0.6", "<br>", False)]),
@@ -1878,7 +1879,7 @@ def scenario_pause():
                 g.shot(os.path.join(SHOTS, "pause_tuning.png"))
         finally:
             g.kill()
-    note("-- races with opponents: 'Gegner' follows the top speed (a time trial, above, has none)")
+    note("-- championships: 'Gegner' and 'Items' follow the top speed (a time trial, above, has none)")
     for what, cls, tempo, new in (("150 cc, 'Gegner' untouched (a save without its marker)", 2, None, 0),
                                   ("150 cc, Tempo 150 %, 3 improved", 2, 150, 3),
                                   ("tuning class, Tempo -100 %, 6 improved", 5, -100, 6)):
@@ -1901,7 +1902,7 @@ def scenario_pause():
                         + gegner("0.6", OPP_STD if tempo is None else tempo, new))
             else:
                 want = values(vals) + top(vals, 0, "0.5", "<br>", False) + gegner("0.5", tempo, new)
-            check("%s: the last line ends with the two values" % what, texts[-1], want)
+            check("%s: the last lines are 'Gegner' and 'Items'" % what, texts[-1], want)
             if cls == 5:
                 g.shot(os.path.join(SHOTS, "pause_gegner.png"))
         finally:
@@ -1932,7 +1933,7 @@ def scenario_gegner():
         note("   %r" % (its,))
         check("unlocked: behind the title a button 'Gegner' and a label with its three values, then 'Items' and its line (#43)",
               (len(its), its[9:]), (13, [(1, 356, "Gegner"), (0, 388, opp_line()), (1, 420, "Items"),
-                                         (0, 452, "Neue Box: 3 s, Spezial: 0 %")]))
+                                         (0, 452, "Spezial: 0 %, Neue Box: 3 s")]))
         check("two columns: the championship row on top, the track rows beside the picture; the rest stayed",
               [y for _, y, _ in its[:9]], [126, 177, 215, 253, 291, 510, 550, 505, 20])
         check("the track rows are 140 to the right of the middle, the other items where they were",
@@ -2252,7 +2253,7 @@ def scenario_gegner():
         g.page(PAGE_CHAMP)
         time.sleep(0.8)
         check("class 5: the same buttons with the same values", [t for _, _, t in items(g)[9:]],
-              ["Gegner", opp_line(200, 6, 50), "Items", "Neue Box: 3 s, Spezial: 0 %"])
+              ["Gegner", opp_line(200, 6, 50), "Items", "Spezial: 0 %, Neue Box: 3 s"])
 
         note("-- the values survive the game's own save and load")
         g.page(0)
