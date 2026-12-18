@@ -96,8 +96,9 @@ versions stay.
 - **Items:** a new page *Items*, with its button under *Gegner* on the championship page, sets
   the items of your championships: how soon an item box comes back (*Neue Box*, 1 s to 5 s, the
   game has 3 s) and how often an item is a special one, three times as large, long or far
-  (*Spezial-Items*: while you hold one, its icon is 1.5 times as large, on a gold square; your
-  own special item cannot hit you in its first 1.5 s). A *Wurfloch* of any size swallows a kart
+  (*Spezial-Items*: while you hold one, its icon is 1.5 times as large, on a gold square
+  and with a light gold tint; your own special item cannot hit you in its first 1.5 s).
+  A *Wurfloch* of any size swallows a kart
   once the kart's centre is on its black disc, and one dropped behind lands outside its own disc.
   With *Pro Item* on,
   each item gets its own share, special chance and strengths (*Größe*, *Dauer*, *Schub*,

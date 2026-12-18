@@ -162,7 +162,7 @@ player drove. *Per character* (*Pro Figur*) gives each character its own pace an
 
 **Items.** *Select Championship → Items* sets the items of your championships. *Box respawn*
 (*Neue Box*) sets how soon an item box comes back. *Special items* (*Spezial-Items*) makes items
-three times as strong, and a gold square shows that you hold one. *Per item* (*Pro Item*) gives
+three times as strong, and a gold icon shows that you hold one. *Per item* (*Pro Item*) gives
 each item its own share, strengths and lying time, from presets or set by you. → [Items](docs/items.md)
 
 ![grid of the items](screenshots/29-item-grid.png)

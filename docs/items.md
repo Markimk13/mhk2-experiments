@@ -42,8 +42,9 @@ A special item is three times as strong as the normal item:
 - The homing missile (*Lenkrakete*) flies three times as long and looks for a kart from three
   times as far.
 
-While you hold a special item, its icon at the top left is 1.5 times as large and sits on a gold
-square. On the track, a special item looks as the normal one, three times as large.
+While you hold a special item, its icon at the top left is 1.5 times as large. It sits on a gold
+square and has a light gold tint. On the track, a special item looks as the normal one, three times
+as large.
 
 Your own special item cannot hit you in its first 1.5 s, so you can drive through the black hole
 you just threw. After that it hits you like every other kart. A special item that you drop

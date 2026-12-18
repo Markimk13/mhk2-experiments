@@ -532,6 +532,7 @@ GLOW_BOX = (0.02, 0.115, 0.85, 0.955)
 GLOW_GROW = 0.035                                   # the tile: the box + 3.5 % of the grown icon (4 units) on each side
 GLOW_RGB = (1.0, 0.8, 0.2)
 GLOW_ALPHA = 0.9
+GOLD_ALPHA = 0.2                                    # the same tile once more over the icon (the user 2026-12-18: "about 20% opacity")
 ICON_SPECIAL, ICON_LEFT = 1.5, 0.235
 MSG_NAME, MSG_SEND = 0x004012B0, 0x00463BA0
 # the hit messages: (va, end, type, the original instructions, object register, car)

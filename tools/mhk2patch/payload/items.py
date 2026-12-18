@@ -1,6 +1,6 @@
 """The page "Items" (issue #43): its texts, the settings in the race (items_on), the respawn time of
 the item boxes, the special items (the draw, the element's factor and owner, its readers) and the gold tile
-behind the HUD's item icon while the player holds a special item.
+behind the HUD's item icon and the gold layer over it while the player holds a special item.
 """
 import struct
 
@@ -511,8 +511,36 @@ def emit_hole_drop(a, va, stock):
     a.jmp(va + 5)
 
 
+def glow_quad(a, alpha):
+    """The gold tile: the icon's black box (GLOW_BOX of its rectangle) with GLOW_GROW of its size on
+    each side, drawn with the sprite draw. Inside glow_icon: edi = the raster of trackline.png,
+    [esp] = 10h bytes for the tile's rectangle, [esp+34h] = the caller's arguments. Clobbers eax,
+    ecx, edx."""
+    a.raw("8B 44 24 38", "mov         eax,dword ptr [esp+38h]")    # the icon's rectangle
+    for x, w, axis in ((0, 8, "x"), (4, 0x0C, "y")):   # x, w and y, h
+        mx = "[eax+%s]" % _imm(x) if x else "[eax]"
+        a.raw("D9 40 %02X" % w, "fld         dword ptr [eax+%s]" % _imm(w))
+        a.raw("D9 C0", "fld         st(0)")
+        t_mem(a, "D8", 1, "glow_%s0" % axis, "fmul        dword ptr %s")      # w (box0 - g)
+        a.raw("D8 40 %02X" % x if x else "D8 00", "fadd        dword ptr %s" % mx)
+        a.raw("D9 5C 24 %02X" % x if x else "D9 1C 24", "fstp        dword ptr [esp%s]" % ("+%s" % _imm(x) if x else ""))
+        t_mem(a, "D8", 1, "glow_%sw" % axis, "fmul        dword ptr %s")      # w (box1 - box0 + 2 g)
+        a.raw("D9 5C 24 %02X" % w, "fstp        dword ptr [esp+%s]" % _imm(w))
+    a.raw("FF 74 24 50", "push        dword ptr [esp+50h]")        # the colour's flag
+    for v in (alpha,) + GLOW_RGB[::-1]:                             # A, B, G, R
+        a.raw("68 " + _le(_f32(v)), "push        %s" % _imm(_f32(v)))
+    t_lea(a, "eax", "glow_uv")
+    a.raw("50", "push        eax")                              # the UV rectangle
+    a.raw("8D 44 24 18", "lea         eax,[esp+18h]")              # the tile's rectangle
+    a.raw("50", "push        eax")
+    a.raw("57", "push        edi")                              # the raster of trackline.png
+    a.call(SPRITE_DRAW)
+    a.raw("83 C4 20", "add         esp,20h")
+
+
 def emit_items_glow(a):
-    """The gold tile behind the HUD's item icon while the player holds a special item (glow_icon)."""
+    """The gold tile behind the HUD's item icon and the gold layer over it while the player holds a
+    special item (glow_icon)."""
     # In place of the call of the sprite draw for the item icon (HUD_ICON_CALL; esi = the Hud;
     # [esp+4] the raster, [esp+8] the screen rectangle x y w h, [esp+0Ch] the UV rectangle,
     # [esp+10h] the colour R G B A flag): while the Hud's player holds a special item (km_spec of
@@ -521,7 +549,7 @@ def emit_items_glow(a):
     # to the left and up (the icon sits in the corner, the texts to its right); then
     # a gold tile (the white middle of trackline.png, GLOW_UV, steady alpha GLOW_ALPHA) around the
     # icon's black box (GLOW_BOX of its rectangle) with GLOW_GROW of its size on each side; then the
-    # icon as the game draws it.
+    # icon as the game draws it; then the same tile over it, GOLD_ALPHA.
     a.label("glow_icon")
     a.raw("60", "pushad")
     a.call("tune_base")
@@ -565,27 +593,15 @@ def emit_items_glow(a):
     a.raw("85 FF", "test        edi,edi")
     a.jcc_near("je", "glow_icon_done")
     a.raw("83 EC 10", "sub         esp,10h")       # the grown rectangle at [esp]; the arguments from [esp+34h]
-    a.raw("8B 44 24 38", "mov         eax,dword ptr [esp+38h]")
-    for x, w, axis in ((0, 8, "x"), (4, 0x0C, "y")):   # x, w and y, h: the box of the icon + the frame
-        mx = "[eax+%s]" % _imm(x) if x else "[eax]"
-        a.raw("D9 40 %02X" % w, "fld         dword ptr [eax+%s]" % _imm(w))
-        a.raw("D9 C0", "fld         st(0)")
-        t_mem(a, "D8", 1, "glow_%s0" % axis, "fmul        dword ptr %s")      # w (box0 - g)
-        a.raw("D8 40 %02X" % x if x else "D8 00", "fadd        dword ptr %s" % mx)
-        a.raw("D9 5C 24 %02X" % x if x else "D9 1C 24", "fstp        dword ptr [esp%s]" % ("+%s" % _imm(x) if x else ""))
-        t_mem(a, "D8", 1, "glow_%sw" % axis, "fmul        dword ptr %s")      # w (box1 - box0 + 2 g)
-        a.raw("D9 5C 24 %02X" % w, "fstp        dword ptr [esp+%s]" % _imm(w))
-    a.raw("FF 74 24 50", "push        dword ptr [esp+50h]")        # the colour's flag
-    a.raw("68 " + _le(_f32(GLOW_ALPHA)), "push        %s" % _imm(_f32(GLOW_ALPHA)))   # A
-    for v in reversed(GLOW_RGB):                                     # B, G, R
-        a.raw("68 " + _le(_f32(v)), "push        %s" % _imm(_f32(v)))
-    t_lea(a, "eax", "glow_uv")
-    a.raw("50", "push        eax")                              # the UV rectangle
-    a.raw("8D 44 24 18", "lea         eax,[esp+18h]")              # the grown rectangle
-    a.raw("50", "push        eax")
-    a.raw("57", "push        edi")                              # the raster of trackline.png
+    glow_quad(a, GLOW_ALPHA)                       # the tile behind the icon
+    for _ in range(8):                             # the icon: the caller's eight arguments again
+        a.raw("FF 74 24 50", "push        dword ptr [esp+50h]")
     a.call(SPRITE_DRAW)
-    a.raw("83 C4 30", "add         esp,30h")
+    a.raw("83 C4 20", "add         esp,20h")
+    glow_quad(a, GOLD_ALPHA)                       # the gold layer over the icon
+    a.raw("83 C4 10", "add         esp,10h")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")                             # the caller pops the arguments
     a.label("glow_icon_done")
     a.raw("61", "popad")
     a.jmp(SPRITE_DRAW)

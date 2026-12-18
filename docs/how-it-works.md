@@ -309,7 +309,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   times its size, a quarter of the growth to the left and up and the rest to the right and down,
   so it stays on the screen and left of the texts. Then it draws the white middle of the HUD's
   texture `trackline.png` in gold behind it, 4 units around the icon's black box, with a steady
-  alpha of 0.9.
+  alpha of 0.9. After the icon it draws the same gold square again over it, with an alpha of 0.2.
 - **The black hole's reach.** The black disc is the texture `hole.bmp` (alpha `hole_alpha.bmp`, a
   disc of 0.95 of the texture's half width) projected onto the road by the hole's
   ProjectedTexture (+60h, vtable 0x59EA2C), over its size (+5Ch: 2.5, times 3 for a special one,

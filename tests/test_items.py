@@ -7,7 +7,7 @@ import unittest
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_GROW, GLOW_UV, HOLE_RADIUS, HOLE_SIZE, ICON_SPECIAL, ICON_LEFT, GLOW_BOX, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
+from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_ALPHA, HOLE_RADIUS, HOLE_SIZE, ICON_SPECIAL, ICON_LEFT, GLOW_BOX, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
                               ITEM_RESPAWN_VALUE, ITEM_SPECIAL_VALUE, ITEMS_BASE,
                               ITEMS_END, ITEMS_MARK, KITEM_LEN_SITES, PAGE_ITEMS, RESPAWN_ROW, RESPAWN_STD,
                               ROW_ITEM_LAST, ROW_ITEM_RESPAWN, ROW_ITEM_SPECIAL, ROW_LAST, SPEC_GS_CALLS, SPEC_LEN,
@@ -307,6 +307,7 @@ class Special(unittest.TestCase):
     def test_glow(self):
         # a steady tile (no pulse), the icon of a special item 1.5 x, the tile a frame around it
         self.assertTrue(0.5 <= GLOW_ALPHA <= 1.0)
+        self.assertTrue(0.15 <= GOLD_ALPHA <= 0.3)           # the layer over the icon: the icon stays readable
         self.assertEqual(ICON_SPECIAL, 1.5)
         self.assertTrue(0 < GLOW_GROW < 0.1)
         self.assertTrue(0 <= ICON_LEFT <= 0.5)
