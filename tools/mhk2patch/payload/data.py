@@ -256,8 +256,7 @@ def emit_menu_data(a, version, hsv_all):
     a.label("tune_rows")
     rows = (TUNE_ROWS + (NEW_ROW, KARTS_ROW, STARTPOS_ROW, PERCHAR_ROW) + (TUNE_ROWS[ROW_OPP - 1],) * CHARS
             + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS + (SIZE_ROW,) * (CHARS + 1) + (RESPAWN_ROW, SPECIAL_ROW)
-            + (PERITEM_ROW,) + tuple(SHARE_ROW if c == ITEM_COL_SHARE else SPECIAL_ROW if c == ITEM_COL_SPECIAL
-                                     else LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c, _ in ITEM_CELLS)
+            + (PERITEM_ROW,) + tuple(item_cell_table(cell) for cell in ITEM_CELLS)
             + tuple(LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c in ITEM_STR_COLS))
     assert len(rows) == ROW_VALUE_LAST
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),
@@ -292,8 +291,6 @@ def emit_menu_data(a, version, hsv_all):
            "Items grid: per cell its column and item, then the rows of Alle Items (item %d)" % ITEMX_ALL)
     a.label("itemd_x")
     a.data(struct.pack("<%df" % len(ITEMD_X_COLS), *ITEMD_X_COLS), "Items grid: the columns' x")
-    a.label("item_std")
-    a.data(struct.pack("<%dh" % len(ITEM_STD), *ITEM_STD), "Items: the game's value per column (itemx_std)")
     a.label("itemx_tab")
     a.data(b"".join(bytes(itemx_rows(i)).ljust(ITEMX_STRIDE, b"\0") for i in range(ITEMD_ROWS)),
            "Items: the rows of the details page of each item and of Alle Items, 0-terminated (opp_item_map)")
@@ -302,8 +299,8 @@ def emit_menu_data(a, version, hsv_all):
     for mode, target, cell, fa, fb in ITEM_FX:
         if mode in (FX_KM, FX_KM_MIN):
             target = tdisp(a, a.later(target[0]) + 4 * target[1])
-        fx += struct.pack("<IHBBff", target, row_offset(item_cell_row(*cell)), mode, 0, fa, fb)
-    a.data(fx, "Items: per strength its target (GameSettings offset or km_*), its cell, mode, a, b (items_on, ITEM_FX)")
+        fx += struct.pack("<IHBBff", target, row_offset(item_cell_row(*cell)), mode, item_cell_row(*cell), fa, fb)
+    a.data(fx, "Items: per strength its target (GameSettings offset or km_*), its cell, mode, row, a, b (items_on, ITEM_FX)")
     a.label("tempo_steps")
     a.data(struct.pack("<%dh" % len(TEMPO_STEPS), *TEMPO_STEPS), "the steps of Tempo (tempo_add): " + ", ".join(map(str, TEMPO_STEPS)))
     a.label("opp_item_rows")
@@ -352,7 +349,7 @@ def emit_menu_data(a, version, hsv_all):
                          ("glow_y0", GLOW_BOX[1] - GLOW_GROW), ("glow_yw", GLOW_BOX[3] - GLOW_BOX[1] + 2 * GLOW_GROW),
                          ("icon_k", ICON_SPECIAL), ("icon_shift", (ICON_SPECIAL - 1) * ICON_LEFT), ("hole_r", HOLE_RADIUS), ("hole_reach", SPEC_LEN[PU_HOLE][2]), ("hole_gap", HOLE_DROP_GAP),
                          ("hole_min", -HOLE_DROP[2]), ("hole_mins", -HOLE_DROP[3]),
-                         ("item_pct", 0.01), ("item_100", 100.0), ("spin_burned", SPIN_BURNED), ("item_one", 1.0),
+                         ("item_pct", 0.01), ("spin_burned", SPIN_BURNED), ("item_one", 1.0),
                          ("owner_grace", OWNER_GRACE), ("owner_far", OWNER_FAR)):
         a.label(label)
         a.data(struct.pack("<f", value), "Items (#43): %s %g" % (label, value))

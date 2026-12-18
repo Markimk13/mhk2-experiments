@@ -357,19 +357,50 @@ def share_pct(shares, item):
 
 
 def items_all_value(values, col):
-    """What a row of "Alle Items" shows (the grid's follow-up): the value of column `col` if every item
-    that has it holds the same one, else None ("verschieden"). `values` = the cells."""
-    found = {v for (c, _), v in zip(ITEM_CELLS, values) if c == col}
-    return found.pop() if len(found) == 1 else None
+    """What a row of "Alle Items" shows (the grid's follow-up): the value of column `col` in % of each
+    item's own ("Liegezeit": in s) if it is the same for every item that has it, else None
+    ("verschieden"). `values` = the cells."""
+    cells = [(cell, v) for cell, v in zip(ITEM_CELLS, values) if cell[0] == col]
+    pct = item_pct(*cells[0])
+    return pct if all(v == item_from_pct(cell, pct) for cell, v in cells) else None
+
+
+def item_step(row, values, way):
+    """The new value of row `row` (a cell, or a row of "Alle Items") after right (way 1) or left (-1)
+    (tempo_add_item, the limits in tune_step): the next multiple of the row's step, the game's value
+    if it lies before that, within minimum and maximum. A row of "Alle Items" steps from the % of
+    its first item. `values` = the cells."""
+    cell = ITEM_CELLS[(item_all_first(row) if row >= ROW_ITEM_ALL0 else row) - ROW_ITEM_CELL0]
+    lo, hi, step, std = item_cell_table(cell)
+    v = values[ITEM_CELLS.index(cell)]
+    if row >= ROW_ITEM_ALL0:
+        v = item_pct(cell, v)
+        lo, hi, step, std = LIFE_ROW if cell[0] == ITEM_COL_LIFE else FACTOR_ROW
+    new = (v // step + 1) * step if way > 0 else ((v + step - 1) // step - 1) * step
+    if min(v, new) < std < max(v, new):
+        new = std
+    return max(lo, min(hi, new))
+
+
+def item_secs(value):
+    """A cell in hundredths of a second as the page shows it: (seconds, tenths), rounded."""
+    return divmod((value + 5) // 10, 10)
+
+
+def items_convert(cells):
+    """The cells of a save with the marker ITEMS4_OLD ("Dauer" and "Treffer" in %) as they are now
+    (tune_defaults)."""
+    return [item_from_pct(cell, v) for cell, v in zip(ITEM_CELLS, cells)]
 
 
 def items_set_all(preset, values, col, value):
-    """A step on a row of "Alle Items" (items_edit): every cell of column `col` gets `value`; a cell
-    that changes makes the entry "Eigene". Returns the entry and the cells."""
+    """A step on a row of "Alle Items" (items_edit): every cell of column `col` gets `value`, in % of
+    the item's own one (item_from_pct); a cell that changes makes the entry "Eigene". Returns the
+    entry and the cells."""
     out = list(values)
-    for k, (c, _) in enumerate(ITEM_CELLS):
-        if c == col and out[k] != value:
-            out[k] = value
+    for k, cell in enumerate(ITEM_CELLS):
+        if cell[0] == col and out[k] != item_from_pct(cell, value):
+            out[k] = item_from_pct(cell, value)
             preset = ITEMS_OWN
     return preset, out
 
@@ -377,14 +408,8 @@ def items_set_all(preset, values, col, value):
 def item_changed(values, item):
     """Has item `item` (0..7, or ITEMX_ALL) a strength other than the game's (the grid's button
     "Stärken": "geändert", else "wie im Spiel")? `values` = the cells."""
-    for row in itemx_rows(item):
-        col = item_row_col(row)
-        if row >= ROW_ITEM_ALL0:
-            if any(v != ITEM_STD[col] for (c, _), v in zip(ITEM_CELLS, values) if c == col):
-                return True
-        elif values[row - ROW_ITEM_CELL0] != ITEM_STD[col]:
-            return True
-    return False
+    return any(v != item_cell_table(cell)[3] for cell, v in zip(ITEM_CELLS, values)
+               if cell[0] in ITEM_STR_COLS and item in (cell[1], ITEMX_ALL))
 
 
 def item_draw(shares, r):
@@ -398,8 +423,8 @@ def item_draw(shares, r):
 
 
 def item_fx(mode, f, game=0.0, a=0.0, b=0.0):
-    """The value items_on writes for an entry of ITEM_FX at factor f (a cell / 100, or 1.0): `game`
-    the game's value in GameSettings, a and b the entry's constants."""
+    """The value items_on writes for an entry of ITEM_FX at factor f (a cell / the game's value of
+    item_cell_table, or 1.0): `game` the game's value in GameSettings, a and b the entry's constants."""
     if mode == FX_GS_MUL:
         return game * f
     if mode == FX_GS_PUSH:
@@ -410,7 +435,7 @@ def item_fx(mode, f, game=0.0, a=0.0, b=0.0):
 
 
 def hit_seconds(kind, f, char=0):
-    """How long a hit by item kind lasts at "Treffer" f (1.0 = 100 %), in s from the hit until the
+    """How long a hit by item kind lasts at "Treffer" f (1.0: the game's time), in s from the hit until the
     game sets the kart back on the track (it then drops 0.4 s to the road and drives on): the length
     of the hit's animation of the kart's character, for the X-Feld the time of its brake."""
     if kind not in HIT_ANIM:

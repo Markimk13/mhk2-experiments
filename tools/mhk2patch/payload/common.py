@@ -10,7 +10,7 @@ from ..asm import _imm, _le
 from ..consts import *
 
 
-__all__ = ["c_disp", "ch_page", "ch_select", "char_of", "dbg_stamp", "emit_tune_base", "esp_op", "fc", "fpu_flags",
+__all__ = ["c_disp", "cell_std", "ch_page", "ch_select", "char_of", "dbg_stamp", "emit_tune_base", "esp_op", "fc", "fpu_flags",
            "get_text", "item_float", "list_side", "nav_keys", "medal_strings_free", "medal_times", "open_page",
            "phys_flag", "rt_inc", "select_item", "st_inc", "st_unlock_id", "t_active", "tab_side", "t_call_import",
            "t_lea", "t_mem", "t_mov", "t_store", "tdisp", "upd_off_flag"]
@@ -51,6 +51,10 @@ def t_call_import(a, slot):
 
 
 # x87 or plain ops on [ebp+disp] (ebp = tune_T): op = opcode hex, r = ModRM reg field.
+def cell_std(a):                        # displacement of item cell 0's default in tune_rows (the game's value; 8 a row)
+    return tdisp(a, "tune_rows") + 8 * (ROW_ITEM_CELL0 - 1) + 6 & 0xFFFFFFFF
+
+
 def t_mem(a, op, r, target, text):
     disp = tdisp(a, target)
     a.raw("%s %02X %s" % (op, 0x85 | r << 3, _le(disp)), text % ("[ebp+%08Xh]" % disp))

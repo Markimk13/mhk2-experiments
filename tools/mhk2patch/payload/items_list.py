@@ -32,8 +32,9 @@ def emit_items_choose(a):
     # Before a row's new value is stored (tune_step): eax = the new value, edx = its address,
     # edi = row, ebx = GameParameters, ebp = tune_T. A cell of the grid that changes while a built-in
     # preset is chosen makes the choice "Eigene" (the cells keep the values). A row of "Alle Items"
-    # writes the value into every cell of its column; any cell that changes makes it "Eigene"
-    # (model.items_set_all). Keeps every register.
+    # writes that % of the item's own value into every cell of its column (item_from_pct); any cell that
+    # changes makes it "Eigene" (model.items_set_all), and eax becomes the first item's value, which
+    # tune_step stores. Keeps the other registers.
     a.label("items_edit")
     a.raw("83 FF %02X" % ROW_ITEM_CELL0, "cmp         edi,%s" % _imm(ROW_ITEM_CELL0))
     a.jcc_short("jb", "items_edit_done")
@@ -51,6 +52,7 @@ def emit_items_choose(a):
     a.raw("51", "push        ecx")
     a.raw("52", "push        edx")
     a.raw("56", "push        esi")
+    a.raw("50", "push        eax")
     d = tdisp(a, "itemd_cells") - 2 * ROW_ITEM_CELL0 & 0xFFFFFFFF
     a.raw("0F B6 8C 7D " + _le(d), "movzx       ecx,byte ptr [ebp+edi*2+%08Xh]" % d)    # its column
     a.raw("33 F6", "xor         esi,esi")
@@ -59,6 +61,8 @@ def emit_items_choose(a):
     a.raw("0F B6 94 75 " + _le(d), "movzx       edx,byte ptr [ebp+esi*2+%08Xh]" % d)
     a.raw("3B D1", "cmp         edx,ecx")
     a.jcc_short("jne", "items_edit_all_skip")
+    a.raw("8B 04 24", "mov         eax,dword ptr [esp]")
+    a.call("item_from_pct")
     a.raw("39 84 B3 " + _le(ITEM_CELL_VALUES), "cmp         dword ptr [ebx+esi*4+%08Xh],eax" % ITEM_CELL_VALUES)
     a.jcc_short("je", "items_edit_all_skip")
     a.raw("89 84 B3 " + _le(ITEM_CELL_VALUES), "mov         dword ptr [ebx+esi*4+%08Xh],eax" % ITEM_CELL_VALUES)
@@ -67,21 +71,64 @@ def emit_items_choose(a):
     a.raw("46", "inc         esi")
     a.raw("83 FE %02X" % CELLS_N, "cmp         esi,%s" % _imm(CELLS_N))
     a.jcc_short("jb", "items_edit_all_next")
+    a.raw("58", "pop         eax")
     a.raw("5E", "pop         esi")
+    a.raw("5A", "pop         edx")
+    a.raw("59", "pop         ecx")
+    a.raw("8B 02", "mov         eax,dword ptr [edx]")
+    a.raw("C3", "ret")
+
+    # The value of cell esi at eax % of the game's, or eax itself where the game's value is 0 (the
+    # shares, the special chances, "Liegezeit"; model.item_from_pct). ebp = tune_T. Keeps the other
+    # registers.
+    a.label("item_from_pct")
+    a.raw("51", "push        ecx")
+    a.raw("52", "push        edx")
+    std = cell_std(a)
+    a.raw("0F BF 8C F5 " + _le(std), "movsx       ecx,word ptr [ebp+esi*8+%08Xh]" % std)
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("je", "item_from_pct_out")
+    a.raw("0F AF C1", "imul        eax,ecx")
+    a.raw("B9 64 00 00 00", "mov         ecx,64h")
+    a.raw("99", "cdq")
+    a.raw("F7 F9", "idiv        eax,ecx")
+    a.label("item_from_pct_out")
     a.raw("5A", "pop         edx")
     a.raw("59", "pop         ecx")
     a.raw("C3", "ret")
 
-    # Is every cell of column ecx equal to edx? ebx = GameParameters, ebp = tune_T. Returns "equal"
-    # if so. Clobbers eax.
+    # The cell at the address edx in % of the game's value, rounded down, or itself where that is 0
+    # (model.item_pct). ebx = GameParameters, ebp = tune_T. Returns eax; keeps the other registers.
+    a.label("item_pct_of")
+    a.raw("51", "push        ecx")
+    a.raw("52", "push        edx")
+    a.raw("8B 02", "mov         eax,dword ptr [edx]")
+    a.raw("2B D3", "sub         edx,ebx")
+    d = std - 2 * ITEM_CELL_VALUES & 0xFFFFFFFF                  # 4 bytes a cell, 8 a row
+    a.raw("0F BF 8C 55 " + _le(d), "movsx       ecx,word ptr [ebp+edx*2+%08Xh]" % d)
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("je", "item_pct_of_out")
+    a.raw("6B C0 64", "imul        eax,eax,64h")
+    a.raw("99", "cdq")
+    a.raw("F7 F9", "idiv        eax,ecx")
+    a.label("item_pct_of_out")
+    a.raw("5A", "pop         edx")
+    a.raw("59", "pop         ecx")
+    a.raw("C3", "ret")
+
+    # Is every cell of column ecx at edx % of its item's own value (item_from_pct)?
+    # ebx = GameParameters, ebp = tune_T. Returns "equal" if so. Clobbers eax.
     a.label("item_col_eq")
     a.raw("56", "push        esi")
     a.raw("33 F6", "xor         esi,esi")
     a.label("item_col_eq_next")
+    d = tdisp(a, "itemd_cells")
     a.raw("0F B6 84 75 " + _le(d), "movzx       eax,byte ptr [ebp+esi*2+%08Xh]" % d)
     a.raw("3B C1", "cmp         eax,ecx")
     a.jcc_short("jne", "item_col_eq_skip")
-    a.raw("39 94 B3 " + _le(ITEM_CELL_VALUES), "cmp         dword ptr [ebx+esi*4+%08Xh],edx" % ITEM_CELL_VALUES)
+    a.raw("8B C2", "mov         eax,edx")
+    a.call("item_from_pct")
+    a.raw("39 84 B3 " + _le(ITEM_CELL_VALUES), "cmp         dword ptr [ebx+esi*4+%08Xh],eax" % ITEM_CELL_VALUES)
     a.jcc_short("jne", "item_col_eq_out")
     a.label("item_col_eq_skip")
     a.raw("46", "inc         esi")
@@ -99,8 +146,8 @@ def emit_items_choose(a):
     a.raw("52", "push        edx")
     d2 = tdisp(a, "itemd_cells") - 2 * ROW_ITEM_CELL0 & 0xFFFFFFFF
     a.raw("0F B6 8C 7D " + _le(d2), "movzx       ecx,byte ptr [ebp+edi*2+%08Xh]" % d2)
-    d3 = tdisp(a, "item_std")
-    a.raw("0F BF 94 4D " + _le(d3), "movsx       edx,word ptr [ebp+ecx*2+%08Xh]" % d3)
+    d3 = cell_std(a) - 8 * ROW_ITEM_CELL0 & 0xFFFFFFFF           # the row's default
+    a.raw("0F BF 94 FD " + _le(d3), "movsx       edx,word ptr [ebp+edi*8+%08Xh]" % d3)
     a.raw("83 FF %02X" % ROW_ITEM_ALL0, "cmp         edi,%s" % _imm(ROW_ITEM_ALL0))
     a.jcc_short("jae", "itemx_std_all")
     d4 = ITEM_CELL_VALUES - 4 * ROW_ITEM_CELL0 & 0xFFFFFFFF

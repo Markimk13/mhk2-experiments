@@ -272,8 +272,8 @@ The page *Items* (1.14, issue #43) is menu page 28h, the list of presets 29h, th
 the strengths of one item 2Bh. The grid shows the cells of *Anteil* and *Spezial* (rows 46..61)
 and a button per item; the strengths page shows the item's cells in up to six slots (rows
 88..93, mapped through `itemx_tab` by the chosen item, a dword at 0x8850C0). Its row *Alle
-Items* (rows 82..87) has no cell of its own: it shows the first item's value or *verschieden*,
-and a step writes every cell of the column. Its
+Items* (rows 82..87) has no cell of its own: it shows the items' common value or *verschieden*,
+and a step writes every cell of the column. The page's
 values are in `settings.dat` (see [Save file](#save-file)). `items_on` (at the race start, from
 `kart_char`) reads them only in championships (GameParameters +1Ch 1 or 3) and writes this
 race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every value is the game's.
@@ -293,6 +293,14 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Strengths.** `items_fx` writes every value of [PowerUpInfo] from the game's value and the
   factor of its cell, at the race start and again at the end of the game's read of `karts.txt`
   (0x417BE0), which a race runs after `items_on`.
+- **Seconds.** The cells of *Dauer* and *Treffer* hold hundredths of a second. Every 25 % of each
+  item's time in the game is a whole number of them, so the way between % and seconds never rounds
+  (presets, *Alle Items*, old saves). The page shows tenths. `tune_rows` has the range, the step
+  (100 and 50) and the game's value of each cell. The factor is the cell divided by the game's
+  value, exactly 1.0 at that value. `tempo_add_item` steps to the next multiple of the step. It
+  stops at the game's value and at the ends, because the black hole's 1.28 s is no multiple of
+  0.5 s. *Alle Items* compares and writes the cells in % of the game's values (`item_pct_of`,
+  `item_from_pct`).
 - **Hit.** The five hit stores of car+268h (0x431161 and four more) take the hit time of the race.
   Only the X-field's hit ends with that time. The other four end with the animation of the hit
   (car+29Ch: 24 for the homing missile, the slime ball and the fake box, 15 for the black hole),
@@ -849,9 +857,9 @@ patch keeps its records.
   | 0x2A48 | *Neue Box* in tenths of a second (10..50) |
   | 0x2A4C | *Spezial-Items* in % (0..100) |
   | 0x2A50 | *Pro Item*: 0 *Aus*, 1 *An* |
-  | 0x2A54 | The 36 cells of the grid as dwords, column by column: *Anteil* and *Spezial* of the eight items, then *Größe*, *Dauer*, *Schub*, *Treffer*, *Reichweite* in % of the items that have them, then *Liegezeit* in s (0 *Nie*) of Wurfloch, Fakebox and X-Feld at 0x2AD8 |
+  | 0x2A54 | The 36 cells of the grid as dwords, column by column: *Anteil* and *Spezial* of the eight items, then *Größe*, *Dauer*, *Schub*, *Treffer*, *Reichweite* of the items that have them (*Dauer* and *Treffer* in hundredths of a second, the others in %), then *Liegezeit* in s (0 *Nie*) of Wurfloch, Fakebox and X-Feld at 0x2AD8 |
   | 0x2AEC | The chosen entry of the list: 0 *Eigene*, 1..7 the presets |
-  | 0x2AF0 | `ITM4`: this save has the cells. With `ITM3` (1.14-pre), the three cells of *Liegezeit* become *Nie*. Without either, *Pro Item* is off and *Standard* chosen. |
+  | 0x2AF0 | `ITM5`: this save has the cells. With `ITM4` (1.14-pre), *Dauer* and *Treffer* are in % and become hundredths of a second, once, in both copies of the cells. With `ITM3` (1.14-pre), the three cells of *Liegezeit* become *Nie* first. Without any of them, *Pro Item* is off and *Standard* chosen. |
 
   The player's own cells while a preset is chosen are in the free highscore entry 56, offset
   0x2990, in the same order.

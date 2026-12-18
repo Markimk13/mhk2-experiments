@@ -137,10 +137,10 @@ SPECIAL_K = 3.0
 # column by column (ITEM_COLS, ITEM_COL_ITEMS): "Anteil" (how often a kart draws the item; the
 # shares are weights, 0..100 in steps of 5, the patch draws rand(sum); all 0 = the game's draw by
 # place), "Spezial" (the chance in % that the item is a special one, in place of "Spezial-Items"),
-# then the strengths in % of the game's value: "Größe" (the hit reach and the look), "Dauer" (the
-# own kart's effect), "Schub" (the part of the speed factors above 1), "Treffer" (how long a hit
-# kart stops, spins or stays slow), "Reichweite" (the rocket's life and search, the Glibberkugel's
-# and the Wurfloch's throw). "Liegezeit" (point 4, ITEM_COL_LIFE): how long a placed Wurfloch,
+# then the strengths: in % of the game's value "Größe" (the hit reach and the look), "Schub" (the
+# part of the speed factors above 1) and "Reichweite" (the rocket's life and search, the
+# Glibberkugel's and the Wurfloch's throw); in seconds (ITEM_SECS_STD) "Dauer" (the own kart's
+# effect) and "Treffer" (how long a hit kart stops, spins or stays slow). "Liegezeit" (point 4, ITEM_COL_LIFE): how long a placed Wurfloch,
 # Fakebox or X-Feld stays on the track before it goes away, in seconds (LIFE_ROW); 0 is "Nie", the
 # game's own (they stay until a kart drives into them). Its cells are the last three, in the room
 # point 3 kept (the storage, the text ids, the layout).
@@ -181,7 +181,8 @@ def item_cell_row(col, item):
 # (item_all_first), or "verschieden" while the column's values differ, and a step writes the new
 # value into every cell of the column (items_edit). The details page's items 0 .. ITEMX_SLOTS - 1
 # show the sub rows ROW_ITEMX0 + k, which opp_item_map turns into the k-th row of itemx_rows(the
-# chosen item, ITEMX_SEL); an item with fewer strengths has empty labels in the rest.
+# chosen item, ITEMX_SEL); an item with fewer strengths has empty labels in the rest. "Alle Items"
+# is in % of each item's own value in every column but "Liegezeit", also where the cells hold seconds.
 ITEMD_CELLS = 2 * ITEMS_N
 assert ITEM_CELLS[:ITEMD_CELLS] == tuple((c, i) for c in (ITEM_COL_SHARE, ITEM_COL_SPECIAL) for i in range(ITEMS_N))
 ROW_ITEMD_END = ROW_ITEM_CELL0 + ITEMD_CELLS
@@ -221,7 +222,44 @@ def item_all_first(row):
 SHARE_ROW = (0, 100, 5, 0)
 FACTOR_ROW = (0, 400, 25, 100)  # the strengths in % of the game's value
 LIFE_ROW = (0, 60, 5, 0)        # "Liegezeit" in s: 0 "Nie" (the game's), 5 .. 60
-ITEM_STD = (0, 0) + (100,) * 5 + (0,)   # per column: the game's value
+# "Dauer" and "Treffer" in seconds (user 2026-12-18: "change the values for items from relative to
+# absolute", "Dauer+Liegezeit should be seconds", "Treffer in seconds is fine, keep Alle Items in
+# %"): the cells hold hundredths of a second, because every 25 % of each of the game's times
+# (ITEM_SECS_STD) is a whole number of them: no conversion between % and seconds rounds (the presets,
+# "Alle Items", the saves of ITEMS4_OLD with % in these cells). Shown in tenths (item_secs). 0 to 4
+# times the game's time, in steps of ITEM_SECS_STEP: a step goes to the next multiple, and to the
+# game's own time or the maximum where that lies in between (Wurfloch 1.28 s; item_step). The times of
+# "Treffer" are Moorhuhn's: a race takes the part cell / game's time, so the characters keep
+# their own lengths of a hit (HIT_ANIM_LEN) in proportion.
+ITEM_SECS_STD = {(ITEM_COL_DUR, 2): 800, (ITEM_COL_DUR, 3): 1500, (ITEM_COL_DUR, 7): 500,
+                 (ITEM_COL_HIT, 0): 300, (ITEM_COL_HIT, 1): 300, (ITEM_COL_HIT, 4): 128, (ITEM_COL_HIT, 5): 300,
+                 (ITEM_COL_HIT, 6): 200}
+ITEM_SECS_STEP = {ITEM_COL_DUR: 100, ITEM_COL_HIT: 50}
+
+
+def item_cell_table(cell):
+    """Minimum, maximum, step and the game's value of cell (column, item) (its entry in tune_rows)."""
+    col = cell[0]
+    if col in ITEM_SECS_STEP:
+        return 0, 4 * ITEM_SECS_STD[cell], ITEM_SECS_STEP[col], ITEM_SECS_STD[cell]
+    return {ITEM_COL_SHARE: SHARE_ROW, ITEM_COL_SPECIAL: SPECIAL_ROW, ITEM_COL_LIFE: LIFE_ROW}.get(col, FACTOR_ROW)
+
+
+def item_from_pct(cell, value):
+    """The value of cell (column, item) at `value` % of the game's (item_from_pct); in a column whose
+    game's value is 0 (the shares, the special chances, "Liegezeit") the value itself."""
+    std = item_cell_table(cell)[3]
+    return value * std // 100 if std else value
+
+
+def item_pct(cell, value):
+    """The cell's value in % of the game's, rounded down (item_pct_of); "Liegezeit" and so on: itself."""
+    std = item_cell_table(cell)[3]
+    return value * 100 // std if std else value
+
+
+assert set(ITEM_SECS_STD) == {cell for cell in ITEM_CELLS if cell[0] in ITEM_SECS_STEP}
+assert all(std * FACTOR_ROW[2] % 100 == 0 and 4 * std < 0x8000 for std in ITEM_SECS_STD.values())
 # The page "Items": item 0 "Neue Box", 1 "Pro Item", 2 "Spezial-Items" (an empty label while "Pro
 # Item" is on), 3 the button "Items: <the chosen entry>" in its place (an empty label while "Pro
 # Item" is off), 4 "Zurück". Rows 43..45 in this order (opp_item_map, ITEMS_ITEM_ROWS).
@@ -259,22 +297,23 @@ def item_preset_values(k):
         elif col == ITEM_COL_SPECIAL:
             out.append(specials[item])
         elif col == ITEM_COL_LIFE:
-            out.append(ITEM_STD[col])   # every built-in preset: "Nie", as the game
+            out.append(LIFE_ROW[3])     # every built-in preset: "Nie", as the game
         else:
-            out.append(strength[col] if isinstance(strength, dict) else strength)
+            out.append(item_from_pct((col, item), strength[col] if isinstance(strength, dict) else strength))
     return tuple(out)
 
 
 def item_std_values():
     """The values of the cells as the game has them (every row's default)."""
-    return tuple(ITEM_STD[col] for col, _ in ITEM_CELLS)
+    return tuple(item_cell_table(cell)[3] for cell in ITEM_CELLS)
 
 
 assert item_preset_values(ITEMS_STD) == item_std_values()
 assert all(SHARE_ROW[0] <= v <= SHARE_ROW[1] and v % SHARE_ROW[2] == 0 for k in range(1, len(ITEM_PRESETS) + 1)
            for (col, _), v in zip(ITEM_CELLS, item_preset_values(k)) if col == ITEM_COL_SHARE)
-assert all(FACTOR_ROW[0] <= v <= FACTOR_ROW[1] and v % FACTOR_ROW[2] == 0 for k in range(1, len(ITEM_PRESETS) + 1)
-           for (col, _), v in zip(ITEM_CELLS, item_preset_values(k)) if ITEM_COL_SPECIAL < col < ITEM_COL_LIFE)
+assert all(0 <= p <= FACTOR_ROW[1] and p % FACTOR_ROW[2] == 0 and item_from_pct(cell, p) == v
+           for k in range(1, len(ITEM_PRESETS) + 1) for cell, v in zip(ITEM_CELLS, item_preset_values(k))
+           if ITEM_COL_SPECIAL < cell[0] < ITEM_COL_LIFE for p in [item_pct(cell, v)])
 # The presets of "Figuren" (#41; list page PAGE_FIGL since the rework of 2026-12-13): each sets every
 # value of "Figuren", the 29 rows ROW_CHAR_TEMPO..ROW_LAST in row order (CHARS_PRESET_ROWS): "Tempo"
 # and "Verbessert" of the seven characters, "An", "Größe" and "Du". Entry 0 of the list is "Eigene"

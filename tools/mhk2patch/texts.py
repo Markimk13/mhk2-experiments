@@ -156,13 +156,23 @@ TEXTS = {
                        "<br>Gilt in Prozent, für jedes Kart.",
                        "Wie groß ist das Item: wie weit reicht sein Treffer, wie groß sieht es aus?"
                        "<br>100 %: wie im Spiel.",
-                       "Wie lange wirkt das Item?<br>100 %: wie im Spiel.",
+                       "Wie lange wirken die Items, in % ihrer eigenen Zeit?"
+                       "<br>100 %: wie im Spiel, Blaulicht 8 s, Schutzschild 15 s, Turbodose 5 s.",
                        "Wie stark schiebt das Item Dein Kart an?<br>100 %: wie im Spiel.",
-                       "Wie lange hält ein Treffer das Kart auf? Über 100 % bleibt es länger"
-                       "<br>verbrannt stehen, im Wurfloch länger weg. 100 %: wie im Spiel.",
+                       "Wie lange hält ein Treffer das Kart auf, in % der Zeit jedes Items?"
+                       "<br>100 %: wie im Spiel, Wurfloch 1,3 s, X-Feld 2 s, die anderen 3 s.",
                        "Wie weit fliegt oder sucht das Item?<br>100 %: wie im Spiel.",
                        "Wie lange bleibt das Item liegen, bis es verschwindet?"
                        "<br>Nie: bis ein Kart hineinfährt, wie im Spiel."),
+        # of one item, in seconds (%s: the game's time): "Dauer", "Treffer" (a burned kart, Wurfloch, X-Feld)
+        "itemd_secs_info": ("Wie lange wirkt das Item?<br>%s: wie im Spiel.",
+                            "Wie lange hält ein Treffer das Kart auf? Danach fährt es weiter."
+                            "<br>%s: wie im Spiel. Mit mehr bleibt es länger verbrannt stehen."
+                            "<br>Die Zeit gilt für Moorhuhn, bei anderen Figuren im Verhältnis.",
+                            "Wie lange ist ein Kart weg, das ins Wurfloch fällt?"
+                            "<br>%s: wie im Spiel."
+                            "<br>Die Zeit gilt für Moorhuhn, bei anderen Figuren im Verhältnis.",
+                            "Wie lange bremst das X-Feld ein Kart?<br>%s: wie im Spiel."),
         "itml_names": {"own": "Eigene", "ip_std": "Standard", "ip_equal": "Alle gleich", "ip_attack": "Nur Angriff",
                        "ip_speed": "Nur Tempo", "ip_strong": "Starke Items", "ip_weak": "Schwache Items",
                        "ip_chaos": "Chaos"},
@@ -392,13 +402,22 @@ TEXTS = {
                        "<br>In percent, for every kart.",
                        "How big is the item: how far does its hit reach, how big does it look?"
                        "<br>100 %: as in the game.",
-                       "How long does the item last?<br>100 %: as in the game.",
+                       "How long do the items last, in % of their own time?"
+                       "<br>100 %: as in the game, siren 8 s, shield 15 s, power can 5 s.",
                        "How hard does the item push your kart?<br>100 %: as in the game.",
-                       "How long does a hit stop the kart? Above 100 % it stays burned for"
-                       "<br>longer, or gone for longer in a black hole. 100 %: as in the game.",
+                       "How long does a hit stop the kart, in % of each item's time?"
+                       "<br>100 %: as in the game, black hole 1.3 s, X-field 2 s, the others 3 s.",
                        "How far does the item fly or search?<br>100 %: as in the game.",
                        "How long does the item stay on the track before it goes away?"
                        "<br>Never: until a kart drives into it, as in the game."),
+        "itemd_secs_info": ("How long does the item last?<br>%s: as in the game.",
+                            "How long does a hit stop the kart? Then it drives on."
+                            "<br>%s: as in the game. With more it stays burned for longer."
+                            "<br>The time is Moorhuhn's, other characters keep their proportion.",
+                            "How long is a kart gone that falls into the black hole?"
+                            "<br>%s: as in the game."
+                            "<br>The time is Moorhuhn's, other characters keep their proportion.",
+                            "How long does the X-field brake a kart?<br>%s: as in the game."),
         "itml_names": {"own": "Custom", "ip_std": "Standard", "ip_equal": "All equal", "ip_attack": "Attack only",
                        "ip_speed": "Speed only", "ip_strong": "Strong items", "ip_weak": "Weak items",
                        "ip_chaos": "Chaos"},
@@ -501,6 +520,12 @@ def itml_key(e):
 def itml_name(t, e):
     """The name of entry e of the list of "Items"."""
     return t["random"] if e == ITML_RANDOM else t["itml_names"][itml_key(e)]
+
+
+def secs_text(value, decimal):
+    """Hundredths of a second as the pages of "Items" show them ("8 s", "1,3 s"; model.item_secs)."""
+    secs, tenths = divmod((value + 5) // 10, 10)
+    return "%d%s%d s" % (secs, decimal, tenths) if tenths else "%d s" % secs
 
 
 def text_overrides(lang="de", version=None, lines_only=False):
@@ -712,6 +737,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
          for c, name in enumerate(t["itemd_cols"])] + [
         (TXT_ITEMD_HEAD0 + c, "<scale 0.6>" + TXT_GROUP % head + "</scale>") for c, head in enumerate(t["itemd_heads"])] + [
         (TXT_ITEMD_INFO0 + c, "<scale 0.6>%s</scale>" % (DESC_GREY % info)) for c, info in enumerate(t["itemd_info"])] + [
+        (n, "%s: %%s" % t["itemd_cols"][c]) for c, n in TXT_ITEMD_SECS.items()] + [
+        (TXT_ITEMD_SECS_INFO[cell], "<scale 0.6>%s</scale>" % (DESC_GREY % (
+            t["itemd_secs_info"][0 if cell[0] == ITEM_COL_DUR else 2 if cell[1] == PU_HOLE else 3 if cell[1] == PU_XFIELD else 1]
+            % secs_text(std, t["decimal"])))) for cell, std in ITEM_SECS_STD.items()] + [
         (TXT_ITEM_NAME0 + i, name) for i, name in enumerate(t["item_names"])] + [
         (TXT_ITML_NAME0 + e, itml_name(t, e)) for e in range(ITML_ITEMS)] + [
         (TXT_ITML_INFO0 + e, "<scale 0.7>%s %s</scale>" % (TXT_GROUP % (itml_name(t, e) + ":"), t["itml_info"][itml_key(e)]))

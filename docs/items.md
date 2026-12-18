@@ -89,7 +89,7 @@ The grid has three columns:
 | *Strengths* (*Stärken*) | *as in the game* (*wie im Spiel*), *changed* (*geändert*) | *as in the game* | A button: Enter or a click opens the item's strengths. |
 
 The line under the grid names the strengths of the selected item that differ from the game's,
-such as *Fake box: Size 200 %, Hit 50 %*.
+such as *Fake box: Size 200 %, Hit 1.5 s*.
 
 #### Strengths
 
@@ -101,15 +101,28 @@ the selected one below the rows. *Back* or Esc takes you back to the grid, on th
 | Strength | Values | Default | What it does | Items |
 | --- | --- | --- | --- | --- |
 | *Size* (*Größe*) | 0 % to 400 % in steps of 25 % | 100 % | How far the hit reaches and how large the item looks | Slime ball, black hole, fake box, X-field |
-| *Time* (*Dauer*) | 0 % to 400 % | 100 % | How long the item works for your kart | Siren, shield, power can |
+| *Time* (*Dauer*) | Seconds, in steps of 1 s, see the next table | As in the game | How long the item works for your kart | Siren, shield, power can |
 | *Push* (*Schub*) | 0 % to 400 % | 100 % | How much faster the item makes your kart | Siren, power can |
-| *Hit* (*Treffer*) | 0 % to 400 % | 100 % | How long a hit stops a kart, see [Hit](#hit). | Homing missile, slime ball, black hole, fake box, X-field |
+| *Hit* (*Treffer*) | Seconds, in steps of 0.5 s, see the next table | As in the game | How long a hit stops a kart, see [Hit](#hit). | Homing missile, slime ball, black hole, fake box, X-field |
 | *Reach* (*Reichweite*) | 0 % to 400 % | 100 % | How far the item flies or looks for a kart | Homing missile, slime ball, black hole |
 | *Lying* (*Liegezeit*) | *Never* (*Nie*), 5 s to 60 s in steps of 5 s | *Never* (as in the game) | How long a placed item stays on the track. *Never*: until a kart drives into it. | Black hole, fake box, X-field |
 
+Each item has its own time in the game. You can set it from 0 s to four times that time:
+
+| Item | Strength | As in the game | Longest |
+| --- | --- | --- | --- |
+| Siren | *Time* | 8 s | 32 s |
+| Shield | *Time* | 15 s | 60 s |
+| Power can | *Time* | 5 s | 20 s |
+| Homing missile, slime ball, fake box | *Hit* | 3 s | 12 s |
+| Black hole | *Hit* | 1.3 s | 5.1 s |
+| X-field | *Hit* | 2 s | 8 s |
+
 The last row of the grid, *All items* (*Alle Items*), opens the same page for all items at once.
-A change there sets the strength of every item that has it. Where the items differ, the row shows
-*mixed* (*verschieden*), and the first ← or → gives all of them the same value.
+A change there sets the strength of every item that has it. *Time* and *Hit* are in % there,
+0 % to 400 % in steps of 25 %, because each item has its own time. With *Time* 200 %, the siren
+works for 16 s and the shield for 30 s. Where the items differ, the row shows *mixed*
+(*verschieden*), and the first ← or → gives all of them the same %.
 
 A special item is three times as strong as its strengths. With *Size* 200 %, a special fake box
 hits from six times as far as the game's.
@@ -120,13 +133,17 @@ large one does not swallow you at once.
 
 ### Hit
 
-With *Hit* 200 %, a hit stops the kart twice as long as in the game, and with 50 % half as long:
+*Hit* is the time from the hit until the game puts the kart back on the track:
 
-- **Homing missile, slime ball, fake box.** The kart flies up as in the game. Then it stays on the
-  road for longer, with the burned driver in it. Below 100 %, it drives on sooner.
-- **Black hole.** The kart stays away for longer before it comes back. Below 100 %, it falls in
-  faster.
+- **Homing missile, slime ball, fake box.** The kart flies up as in the game. With more than 3 s, it
+  stays on the road for longer, with the burned driver in it. With less, it drives on sooner.
+- **Black hole.** With more than 1.3 s, the kart stays away for longer before it comes back. With
+  less, it falls in faster.
 - **X-field.** The kart brakes for a longer or shorter time.
+
+The seconds are the time for Moorhuhn. In the game, some characters have a shorter or longer time
+for the homing missile, the slime ball, the fake box and the black hole. Each character keeps its
+proportion. With 6 s instead of 3 s, every character's hit takes twice as long as in the game.
 
 After each hit, the game puts the kart back on the track, as always. When a second item hits a
 kart during a hit, the time starts again with the second hit.
@@ -179,6 +196,7 @@ of 2 karts.
 | *Box respawn* 1 s and 5 s | 1.02 s and 5.01 s |
 | *Lying* 5 s and 10 s | 5.01 s and 10.01 s for the black hole, the fake box and the X-field; the black hole then shrinks for 0.25 s |
 | *Lying* during a pause | 10 s of pause: the item 0 s older |
+| *Time* at half, one and two times the game's time, right after the start of the item | 2.4 s, 4.9 s and 9.9 s left for the power can; 3.9 s, 7.9 s and 15.9 s for the siren; 7.4 s, 14.9 s and 29.9 s for the shield |
 | A special shield, power can, siren | 45 s, 15 s, 24 s instead of 15 s, 5 s, 8 s |
 | How far beside a kart's centre an item hits it, normal and special | About 0.4 and 2.5 units for the fake box, 1.8 and 5.5 for the X-field |
 | How far beside a black hole's middle a kart falls in, and the radius of its black disc | 2.34 and 2.38 normal, 6.91 and 7.12 special, 1.16 and 1.19 with *Size* 50 %, 4.59 and 4.75 with *Size* 200 % |
@@ -187,7 +205,7 @@ of 2 karts.
 | A hit by the homing missile, the slime ball or the fake box, until the game puts the kart back | 3.0 s for Moorhuhn; 1.8 s to 3.0 s for the others, because each character has its own animation |
 | A hit by the black hole, until the game puts the kart back | 1.3 s for Moorhuhn; 1.1 s to 1.4 s for the others |
 | A hit by the X-field, until the game puts the kart back | 2.0 s |
-| *Hit* 50 %, 200 % and 400 % for Moorhuhn | 1.5 s, 6.0 s and 12.0 s for the fake box; 0.6 s, 2.6 s and 5.1 s for the black hole |
+| *Hit* at half, twice and four times the game's time for Moorhuhn | 1.5 s, 6.0 s and 12.0 s for the fake box; 0.6 s, 2.6 s and 5.1 s for the black hole |
 | After the game puts the kart back, until it drives faster than 18 km/h | 0.7 s, at every *Hit* |
 | *Push* 300 % for the power can | 373 km/h instead of 219 km/h after 5 s from a standing start, in 150 cc |
 

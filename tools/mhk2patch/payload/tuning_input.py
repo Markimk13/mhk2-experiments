@@ -383,8 +383,11 @@ def emit_rows_refresh(a):
     # ebp = tune_T. Returns eax = value + eax, or on a "Tempo" row (ROW_OPP, the seven of
     # "Figuren") the next value of TEMPO_STEPS in eax's direction (model.tempo_step); on "Karts"
     # (ROW_KARTS) at least kart_min, so two players keep a computer kart; below it KARTS_RANDOM
-    # ("Zufall"), and right from there kart_min again. Keeps the other registers.
+    # ("Zufall"), and right from there kart_min again; on the items' cells the next multiple of the
+    # step (tempo_add_item). ebx = GameParameters. Keeps the other registers.
     a.label("tempo_add")
+    a.raw("83 FF %02X" % ROW_ITEM_CELL0, "cmp         edi,%s" % _imm(ROW_ITEM_CELL0))
+    a.jcc_near("jae", "tempo_add_item")
     a.raw("83 FF %02X" % ROW_OPP, "cmp         edi,%s" % _imm(ROW_OPP))
     a.jcc_short("je", "tempo_add_steps")
     a.raw("83 FF %02X" % ROW_KARTS, "cmp         edi,%s" % _imm(ROW_KARTS))
@@ -438,6 +441,56 @@ def emit_rows_refresh(a):
     a.raw("49", "dec         ecx")
     a.jcc_short("jne", "tempo_add_down")
     a.label("tempo_add_done")
+    a.raw("5E", "pop         esi")
+    a.raw("59", "pop         ecx")
+    a.raw("5B", "pop         ebx")
+    a.raw("C3", "ret")
+
+    # A cell of "Items" or a row of "Alle Items" (there in % of its first item's own value): the next
+    # multiple of the step in eax's direction, or the game's value if it lies before that (the
+    # Wurfloch's "Treffer" 1.28 s); model.item_step.
+    a.label("tempo_add_item")
+    a.raw("53", "push        ebx")
+    a.raw("51", "push        ecx")
+    a.raw("56", "push        esi")
+    a.raw("52", "push        edx")
+    a.raw("8B F0", "mov         esi,eax")                              # the step, its sign the direction
+    a.raw("8B C8", "mov         ecx,eax")
+    a.raw("8B 02", "mov         eax,dword ptr [edx]")
+    a.raw("83 FF %02X" % ROW_ITEM_ALL0, "cmp         edi,%s" % _imm(ROW_ITEM_ALL0))
+    a.jcc_short("jb", "tempo_add_item_cell")
+    a.call("item_pct_of")
+    a.label("tempo_add_item_cell")
+    a.raw("8B D8", "mov         ebx,eax")                              # the value now
+    a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_short("jg", "tempo_add_item_div")
+    a.raw("F7 D9", "neg         ecx")
+    a.raw("8D 44 08 FF", "lea         eax,[eax+ecx-1]")                # left: rounded up, then one down
+    a.label("tempo_add_item_div")
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("F7 F1", "div         eax,ecx")
+    a.raw("8B D6", "mov         edx,esi")
+    a.raw("C1 FA 1F", "sar         edx,1Fh")
+    a.raw("8D 44 50 01", "lea         eax,[eax+edx*2+1]")              # + 1 or - 1
+    a.raw("0F AF C1", "imul        eax,ecx")
+    d = cell_std(a) - 8 * ROW_ITEM_CELL0 & 0xFFFFFFFF
+    a.raw("0F BF 94 FD " + _le(d), "movsx       edx,word ptr [ebp+edi*8+%08Xh]" % d)
+    a.raw("85 F6", "test        esi,esi")
+    a.jcc_short("js", "tempo_add_item_down")
+    a.raw("3B DA", "cmp         ebx,edx")
+    a.jcc_short("jge", "tempo_add_item_done")
+    a.raw("3B C2", "cmp         eax,edx")
+    a.jcc_short("jle", "tempo_add_item_done")
+    a.raw("8B C2", "mov         eax,edx")
+    a.jmp_short("tempo_add_item_done")
+    a.label("tempo_add_item_down")
+    a.raw("3B DA", "cmp         ebx,edx")
+    a.jcc_short("jle", "tempo_add_item_done")
+    a.raw("3B C2", "cmp         eax,edx")
+    a.jcc_short("jge", "tempo_add_item_done")
+    a.raw("8B C2", "mov         eax,edx")
+    a.label("tempo_add_item_done")
+    a.raw("5A", "pop         edx")
     a.raw("5E", "pop         esi")
     a.raw("59", "pop         ecx")
     a.raw("5B", "pop         ebx")

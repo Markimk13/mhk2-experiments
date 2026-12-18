@@ -513,7 +513,7 @@ HOLD_Y_SITES, HOLD_Y_ORIG = (0x00431C95, 0x00431E38), "89 50 04 C7 44 24 34 00 0
 CAR_ANIM_T, CAR_INDEX, CAR_XFIELD = 0x2A0, 0x304, 0x26C
 PU_BLUE, PU_SHIELD, PU_TURBO = 2, 3, 7
 # At every race start items_on writes, per entry of ITEM_FX, a value from the factor f of a cell of
-# the grid (its % / 100 while "Pro Item" counts, else 1.0): FX_GS_MUL GameSettings + target = the
+# the grid (the cell / the game's value, % or seconds, while "Pro Item" counts, else 1.0): FX_GS_MUL GameSettings + target = the
 # game's value (km_gs0) x f; FX_GS_PUSH: 1 + (the game's value - 1) x f ("Schub": the part above 1);
 # FX_KM: the float km_<name>[item] = a x f + b; FX_KM_MIN: the same with f at most 1.
 FX_GS_MUL, FX_GS_PUSH, FX_KM, FX_KM_MIN = range(4)

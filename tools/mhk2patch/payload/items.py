@@ -182,23 +182,17 @@ def emit_items_race(a):
     a.label("items_peritem_done")
     a.raw("C3", "ret")
 
-    # Do the grid's cells differ from "Standard" (shares and specials 0, factors 100 %, "Liegezeit"
-    # 0 "Nie")? eax = GameParameters. Returns "not equal" if one does (model.opp_custom). Keeps every
-    # register.
-    assert ITEM_CELLS[:2 * ITEMS_N] == tuple((c, i) for c in (ITEM_COL_SHARE, ITEM_COL_SPECIAL) for i in range(ITEMS_N))
-    assert all(v == (0 if k < 2 * ITEMS_N or k >= ITEM_CELL_LIFE0 else 100) for k, v in enumerate(item_std_values()))
+    # Do the grid's cells differ from "Standard" (each its row's default in tune_rows)?
+    # eax = GameParameters. Returns "not equal" if one does (model.opp_custom). Keeps every register.
     a.label("items_custom")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
     a.raw("51", "push        ecx")
     a.raw("52", "push        edx")
     a.raw("33 C9", "xor         ecx,ecx")
     a.label("items_custom_next")
-    a.raw("33 D2", "xor         edx,edx")
-    a.raw("83 F9 %02X" % (2 * ITEMS_N), "cmp         ecx,%s" % _imm(2 * ITEMS_N))
-    a.jcc_short("jb", "items_custom_cmp")
-    a.raw("83 F9 %02X" % ITEM_CELL_LIFE0, "cmp         ecx,%s" % _imm(ITEM_CELL_LIFE0))
-    a.jcc_short("jae", "items_custom_cmp")
-    a.raw("B2 64", "mov         dl,64h")
-    a.label("items_custom_cmp")
+    d = cell_std(a)
+    a.raw("0F BF 94 CD " + _le(d), "movsx       edx,word ptr [ebp+ecx*8+%08Xh]" % d)
     a.raw("39 94 88 " + _le(ITEM_CELL_VALUES), "cmp         dword ptr [eax+ecx*4+%08Xh],edx" % ITEM_CELL_VALUES)
     a.jcc_short("jne", "items_custom_done")
     a.raw("41", "inc         ecx")
@@ -207,6 +201,7 @@ def emit_items_race(a):
     a.label("items_custom_done")
     a.raw("5A", "pop         edx")
     a.raw("59", "pop         ecx")
+    a.raw("5D", "pop         ebp")
     a.raw("C3", "ret")
 
     # The respawn time of a box a kart took (box_take, in place of GameSettings +24h; eax =
@@ -621,8 +616,8 @@ def emit_items_strengths(a):
     (hit_t<kind>, #43 point 3)."""
     # At the race start (items_on, inside its pushad; ebp = tune_T): GameSettings' [PowerUpInfo] is
     # copied once as the game loaded it (km_gs0); then every entry of ITEM_FX gets its value from the
-    # factor f of its cell (the cell's % / 100 while "Pro Item" counts in this race, else 1.0, so a
-    # race without it has the game's values again): model.item_fx. Clobbers eax, ebx, ecx, edx,
+    # factor f of its cell (the cell / its row's default, % or seconds, while "Pro Item" counts in this
+    # race, else 1.0, so a race without it has the game's values again): model.item_fx. Clobbers eax, ebx, ecx, edx,
     # esi, edi.
     # The end of the game's read of [PowerUpInfo] (GS_READ_END, in place of `pop edi; pop esi;
     # ret 8`): the values of this race again (a race loads karts.txt after items_on).
@@ -663,7 +658,9 @@ def emit_items_strengths(a):
     a.raw("DD D8", "fstp        st(0)")
     a.raw("0F B7 56 04", "movzx       edx,word ptr [esi+4]")
     a.raw("DB 04 13", "fild        dword ptr [ebx+edx]")
-    t_mem(a, "D8", 6, "item_100", "fdiv        dword ptr %s")     # 100 % is exactly 1
+    a.raw("0F B6 56 07", "movzx       edx,byte ptr [esi+7]")
+    d = cell_std(a) - 8 * ROW_ITEM_CELL0 & 0xFFFFFFFF
+    a.raw("DE B4 D5 " + _le(d), "fidiv       word ptr [ebp+edx*8+%08Xh]" % d)     # the game's value is exactly 1
     a.label("items_fx_f")                                  # st0 = f
     a.raw("0F B6 56 06", "movzx       edx,byte ptr [esi+6]")
     a.raw("8B 06", "mov         eax,dword ptr [esi]")

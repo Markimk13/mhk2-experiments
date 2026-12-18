@@ -226,7 +226,7 @@ def emit_own_presets(a):
           "mov         dword ptr [eax+%08Xh],%s" % (ITEMS_MARK, _imm(ITEMS_MAGIC)))
     a.label("items_rows_done")
     # #43 point 3's builds (ITEMS3_OLD): the cells of "Liegezeit" were room, the own ones never
-    # written: "Nie" in both, the marker of point 4
+    # written: "Nie" in both, then as a save with ITEMS4_OLD
     a.raw("81 B8 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS3_OLD)),
           "cmp         dword ptr [eax+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS3_OLD)))
     a.jcc_short("jne", "items4_done")
@@ -234,9 +234,32 @@ def emit_own_presets(a):
         for k in range(ITEM_CELL_LIFE0, len(ITEM_CELLS)):
             d = base + 4 * k
             a.raw("83 A0 %s 00" % _le(d), "and         dword ptr [eax+%08Xh],0" % d)
-    a.raw("C7 80 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS3_MAGIC)),
-          "mov         dword ptr [eax+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS3_MAGIC)))
+    a.raw("C7 80 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS4_OLD)),
+          "mov         dword ptr [eax+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS4_OLD)))
     a.label("items4_done")
+    # ITEMS4_OLD: "Dauer" and "Treffer" were in %: every cell and own one becomes that % of its game's
+    # value (model.items_convert; the other columns stay as they are: 100 or 0 there)
+    a.raw("81 B8 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS4_OLD)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS4_OLD)))
+    a.jcc_short("jne", "items5_done")
+    a.raw("53", "push        ebx")
+    a.raw("56", "push        esi")
+    a.raw("8B D8", "mov         ebx,eax")
+    a.raw("33 F6", "xor         esi,esi")
+    a.label("items5_next")
+    for base in (ITEM_CELL_VALUES, ITEM_OWN_VALUES):
+        a.raw("8B 84 B3 " + _le(base), "mov         eax,dword ptr [ebx+esi*4+%08Xh]" % base)
+        a.call("item_from_pct")
+        a.raw("89 84 B3 " + _le(base), "mov         dword ptr [ebx+esi*4+%08Xh],eax" % base)
+    a.raw("46", "inc         esi")
+    a.raw("83 FE %02X" % len(ITEM_CELLS), "cmp         esi,%s" % _imm(len(ITEM_CELLS)))
+    a.jcc_short("jb", "items5_next")
+    a.raw("C7 83 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS3_MAGIC)),
+          "mov         dword ptr [ebx+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS3_MAGIC)))
+    a.raw("8B C3", "mov         eax,ebx")
+    a.raw("5E", "pop         esi")
+    a.raw("5B", "pop         ebx")
+    a.label("items5_done")
     # Up to 1.14-pre (#43 point 2) no "Pro Item" and no grid: "Aus", the cells and the own ones as
     # "Standard", the entry "Standard" (#43 point 3)
     a.raw("81 B8 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS3_MAGIC)),
@@ -599,16 +622,18 @@ def emit_value_texts(a):
     a.raw("83 C4 08", "add         esp,8")
     a.jmp("tune_text_done")
     # a cell of the items' grid: the format of its column; a share with its part of the sum ("Anteil:
-    # 10  (9 %)"), or "Anteil: Platz" while every share is 0 (the game's draw by place); a row of
-    # "Alle Items" while its column's values differ: "Größe: verschieden" (the grid's follow-up)
+    # 10  (9 %)"), or "Anteil: Platz" while every share is 0 (the game's draw by place); "Dauer" and
+    # "Treffer" of an item in seconds ("Dauer: 7,5 s"); a row of "Alle Items" in % of each item's own
+    # value, or while these differ "Größe: verschieden" (the grid's follow-up)
     a.label("tune_text_item_cell")
     disp = tdisp(a, "itemd_cells") - 2 * ROW_ITEM_CELL0 & 0xFFFFFFFF
     a.raw("0F B6 84 7D " + _le(disp), "movzx       eax,byte ptr [ebp+edi*2+%08Xh]" % disp)
     a.raw("83 FF %02X" % ROW_ITEM_ALL0, "cmp         edi,%s" % _imm(ROW_ITEM_ALL0))
     a.jcc_short("jb", "tune_text_item_one")
     a.raw("50", "push        eax")
-    a.raw("8B D1", "mov         edx,ecx")
     a.raw("8B C8", "mov         ecx,eax")
+    a.call("item_pct_of")                                       # (edx = the first item's cell)
+    a.raw("8B D0", "mov         edx,eax")
     a.call("item_col_eq")
     a.raw("8B CA", "mov         ecx,edx")                       # (keeps the flags)
     a.raw("58", "pop         eax")
@@ -681,12 +706,36 @@ def emit_value_texts(a):
     a.raw("83 C4 08", "add         esp,8")
     a.jmp("tune_text_done")
     a.label("tune_text_item_num")
+    a.raw("83 FF %02X" % ROW_ITEM_ALL0, "cmp         edi,%s" % _imm(ROW_ITEM_ALL0))
+    a.jcc_short("jae", "tune_text_item_plain")
+    for c, text in sorted(TXT_ITEMD_SECS.items()):
+        a.raw("BA " + _le(text), "mov         edx,%s" % _imm(text))
+        a.raw("83 F8 %02X" % c, "cmp         eax,%s" % _imm(c))
+        a.jcc_short("je", "tune_text_item_secs")
+    a.label("tune_text_item_plain")
     a.raw("05 " + _le(TXT_ITEMD_FMT0), "add         eax,%s" % _imm(TXT_ITEMD_FMT0))
     a.raw("51", "push        ecx")
     a.raw("50", "push        eax")
     a.raw("56", "push        esi")
     a.call("tune_printf")
     a.raw("83 C4 0C", "add         esp,0Ch")
+    a.jmp("tune_text_done")
+    a.label("tune_text_item_secs")                        # edx = the format; hundredths shown in tenths (model.item_secs)
+    a.raw("83 EC 20", "sub         esp,20h")
+    a.raw("52", "push        edx")
+    a.raw("8D 41 05", "lea         eax,[ecx+5]")
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("B9 0A 00 00 00", "mov         ecx,0Ah")
+    a.raw("F7 F1", "div         eax,ecx")
+    a.raw("8D 54 24 04", "lea         edx,[esp+4]")
+    a.call("items_secs")
+    a.raw("58", "pop         eax")
+    a.raw("8B CC", "mov         ecx,esp")
+    a.raw("51", "push        ecx")
+    a.raw("50", "push        eax")
+    a.raw("56", "push        esi")
+    a.call("tune_printf")
+    a.raw("83 C4 2C", "add         esp,2Ch")
     a.jmp("tune_text_done")
 
     # Where is the dword of value row edi (1..44)? ebx = GameParameters. Returns edx; keeps the

@@ -98,11 +98,18 @@ TXT_ITEMD_NEVER = TXT_ITEMS_LINE_PRESET + 1     # #43 point 4: "Liegezeit: Nie" 
 # TXT_ITEMD_NAME_FMT; "Alle Items"; the details page's title "Stärken: %s"; the line of a button
 # "Stärken" ("<item>: <its strengths>", then "Enter oder Klick: ...").
 TXT_ITEM_NAME_ALL, TXT_ITEMD_NAME_FMT, TXT_ITEMX_TITLE, TXT_ITEMD_LINE = range(TXT_ITEMD_NEVER + 1, TXT_ITEMD_NEVER + 5)
-assert ITML_ITEMS <= ITML_ROOM and TXT_ITEMD_LINE < 1000
+assert ITML_ITEMS <= ITML_ROOM and TXT_ITEMD_LINE < 998
+# "Dauer" and "Treffer" in seconds: the formats of an item's rows ("Dauer: %s", the time as a string;
+# TXT_ITEMD_FMT0 + column is the one in % of "Alle Items"), and an explanation per item with the
+# game's time (TXT_ITEMD_INFO0 + column: "Alle Items"), in the order of ITEM_SECS_STD.
+TXT_ITEMD_SECS = {ITEM_COL_DUR: 998, ITEM_COL_HIT: 999}
+TXT_ITEMD_SECS_INFO = {cell: 736 + k for k, cell in enumerate(ITEM_SECS_STD)}      # 736..743
+assert max(TXT_ITEMD_SECS_INFO.values()) < TXT_PICK
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
     + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,) \
-    + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO, TXT_PERITEM_INFO) + tuple(TXT_ITEMD_INFO0 + c for c, _ in ITEM_CELLS) \
+    + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO, TXT_PERITEM_INFO) + tuple(TXT_ITEMD_SECS_INFO.get(cell, TXT_ITEMD_INFO0 + cell[0])
+                                                                                       for cell in ITEM_CELLS) \
     + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS)
 assert len(TXT_INFO) == ROW_VALUE_LAST     # explanation of rows 1.. (the cells, then the rows of "Alle Items")
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
