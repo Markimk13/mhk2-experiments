@@ -100,7 +100,8 @@ def main(out):
         n += keys(g, seq[3:])
         v = cells(g)
         strengths = [x for (c, _), x in zip(P.ITEM_CELLS, v) if c in P.ITEM_STR_COLS and c != P.ITEM_COL_LIFE]
-        check(strengths == [200] * len(strengths), "edit 3 in %d keys: every strength 200 %% (%d cells)" % (n, len(strengths)))
+        pcts = [P.item_pct(c, x) for c, x in zip(P.ITEM_CELLS, v) if c[0] in P.ITEM_STR_COLS and c[0] != P.ITEM_COL_LIFE]
+        check(pcts == [200] * len(strengths), "edit 3 in %d keys: every strength 200 %% (%d cells)" % (n, len(strengths)))
         check([x for (c, _), x in zip(P.ITEM_CELLS, v) if c == P.ITEM_COL_LIFE] == [0, 0, 0], "Liegezeit stays Nie")
         check(v[:P.ITEMD_CELLS] == [0] * P.ITEMD_CELLS, "shares and specials stay")
         check(C.gp_i32(g, P.ITEM_PRESET_VALUE) == P.ITEMS_OWN, "entry Eigene")
@@ -153,8 +154,8 @@ def main(out):
         hit_row = P.itemx_rows(P.ITEMX_ALL).index(P.ROW_ITEM_ALL0 + P.ITEM_STR_COLS.index(P.ITEM_COL_HIT))
         C.press(g, "right", hit_row)
         time.sleep(0.3)
-        hits = [x for (c, _), x in zip(P.ITEM_CELLS, cells(g)) if c == P.ITEM_COL_HIT]
-        check(len(set(hits)) == 1, "right on the mixed Treffer: one value for all (%s)" % hits)
+        hits = [P.item_pct(c, x) for c, x in zip(P.ITEM_CELLS, cells(g)) if c[0] == P.ITEM_COL_HIT]
+        check(len(set(hits)) == 1, "right on the mixed Treffer: one %% for all (%s)" % hits)
         C.set_i32(g, P.ITEM_PERITEM_VALUE, 0)
     finally:
         g.kill()

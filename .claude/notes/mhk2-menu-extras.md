@@ -357,6 +357,23 @@ tag as nothing. So a scaled button gets markers of its own size: `<scale 0.6><ma
 <marker></scale>` (saved challenges' rows, the main menu's update button). The achievement rows
 went full size before this was known; with the tag they could be scaled again.
 
+- **It holds for arrow items (type 3, ◀ ▶) as for buttons (type 1).** The cells of the *Items* grid
+  (936 *Anteil*, 937 *Spezial*, 944 *Platz*) had `<scale 0.7>` without the tags until 54e503e
+  (2026-12-19; user: "the arrows in the anteil column do not fit the size of the text. this error
+  happened already the 3rd or 4th time, so how to avoid it in future?"). The rule and the tests had
+  named only buttons.
+- **Text of a value cell:** `Anteil: <scale 0.7><marker> %d  (%d %%) <marker></scale>`. The name and
+  its colon stay in front of the scale (`tune_cut_value`). The tags add 18 characters to the
+  row's buffer of 40h.
+- **Unit test for all texts** (`test_scaled_markers` in `tests/test_texts_and_menu.py`): a text with a
+  `<scale>` has both tags inside it, or stands in NOT_SELECTABLE (headings, explanations, race, pause).
+  A new scaled text in neither fails the test. An id in the list that is no scaled text
+  without tags fails it too. TXT_RES_PAGE is the one special case.
+- **In the game** (`menu_markers.py`): it reads every item of 51 page states and names each button or arrow
+  item with a `<scale>` without the tags. With the texts before the fix: 32 faults, the 16 cells in two states;
+  since the fix: none. The game's own text cursor on the name page (`<scale 0.5 1.0>I`) is a button without
+  tags, and the tool leaves it out.
+
 ## The click of a button (built 2026-12-01; user: "the new added buttons of this whole patch don't have the same sound effect of clicking the original buttons, can you add it for all buttons?")
 
 - **The game's sounds** (names at 0x595614 "MENU_click", 0x595620 "MENU_toggle", 0x59562C

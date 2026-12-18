@@ -18,9 +18,13 @@ paths:
   A label's y is its top, and a text with `<br>` grows downward. Check every changed page on a
   screenshot of a test build before showing it, in each state that changes the height (one or
   two lines, German and English).
-- A button with `<scale>` needs `<marker>` tags around its text, or the menu draws its » « at
-  full size and far out. Numbers: [Menu extras](../notes/mhk2-menu-extras.md), "Spacing",
-  "The <marker> tag".
+- Every text that a player can select and that has a `<scale>` needs two `<marker>` tags inside the
+  scale: buttons (» «) and arrow items (◀ ▶, the value cells of a page) alike. Without them the menu
+  draws its arrows at full size and far out. `test_scaled_markers` checks every text; put an id into its
+  list NOT_SELECTABLE only when no player can select the text. After a new or changed page, add
+  its states to `menu_markers.py` and run it (it reads the items in the game), and look at a
+  picture of a *selected* cell of each column. Numbers:
+  [Menu extras](../notes/mhk2-menu-extras.md), "Spacing", "The <marker> tag".
 
 ## Where the code is
 

@@ -242,7 +242,7 @@ def test_list(g, out, L, kind):
         gs = g.u32(GS_PTR)
         bad = 0
         for mode, target, cl, a, b in P.ITEM_FX:
-            f = cells[cell[cl]] / 100.0
+            f = P.item_pct(cl, cells[cell[cl]]) / 100.0
             if mode in (P.FX_GS_MUL, P.FX_GS_PUSH):
                 v, game = f32(g, gs + target), f32(g, km("km_gs0") + target)
             else:

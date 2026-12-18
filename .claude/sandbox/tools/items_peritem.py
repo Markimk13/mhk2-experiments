@@ -13,7 +13,7 @@ items_on reads them at the start. Steps:
           respawn 1 s: player 1 takes a box N times (DRAW_N, default 60): the items drawn per kind
           (expected about 6 / 18 / 36) and whether each special one was a Turbodose.
   dur     Turbodose, Blaulicht, Schutzschild fired by player 1 at "Dauer" 100 % and 200 %: car+278h
-          right after the fire.
+          right after the fire ("Dauer" 50 % too).
   push    a standing start with full throttle and a Turbodose (kept alive) at "Schub" 100 % and
           300 %: the top speed in 6 s.
   hit     a Fakebox and an X-Feld moved onto player 1 at "Treffer" 100 % and 200 % (the Fakebox also
@@ -85,7 +85,7 @@ def std_cells():
 def set_cells(cells, col=None, items=None, value=None):
     for (c, i), k in CELL.items():
         if (col is None or c == col) and (items is None or i in items):
-            cells[k] = value
+            cells[k] = P.item_from_pct((c, i), value)    # value in %: "Dauer" holds 1/100 s
     return cells
 
 
@@ -196,7 +196,7 @@ def fx_values(g):
 def check_fx(g, cells, on):
     bad = 0
     for (mode, target, cell, a, b), (v, game) in zip(P.ITEM_FX, fx_values(g)):
-        f = cells[CELL[cell]] / 100.0 if on else 1.0
+        f = P.item_pct(cell, cells[CELL[cell]]) / 100.0 if on else 1.0
         want = model.item_fx(mode, f, game=game or 0.0, a=a, b=b)
         ok = abs(v - want) < 1e-4 * max(1.0, abs(want))
         bad += not ok
@@ -259,7 +259,7 @@ def step_draw(g):
 
 
 def step_dur(g):
-    for f in (100, 200):
+    for f in (50, 100, 200):
         cells = set_cells(std_cells(), P.ITEM_COL_DUR, value=f)
         cs = race(g, cells)
         for kind, name in ((P.PU_TURBO, "Turbodose"), (P.PU_BLUE, "Blaulicht"), (P.PU_SHIELD, "Schutzschild")):

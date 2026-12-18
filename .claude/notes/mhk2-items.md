@@ -440,11 +440,12 @@ Model: `model.items_choose`, `items_edit`, `item_draw`, `item_fx`, `opp_custom(p
   of a cell on a built-in entry makes it *Eigene* (as *Figuren*).
 - **Storage (entry 57):** +0Ch *Pro Item*, +10h the cells as dwords (33 in point 3; since point 4
   the three *Liegezeit* cells at +94h..+9Fh), +A8h the chosen entry, +ACh the marker (`ITM3` in
-  point 3, `ITM4` since point 4). The own cells in entry 56 (2994h; settings.dat 0x2990, file =
+  point 3, `ITM4` since point 4, `ITM6` since *Dauer* is in seconds, see "Built: *Dauer* in seconds"). The own cells in entry 56 (2994h; settings.dat 0x2990, file =
   gp − 4). A save without either marker (point 2's) gets *Pro Item* off, the cells and the own
   ones as *Standard*, entry *Standard*.
 - **Values:** shares 0..100 step 5 (weights; all 0 = the game's draw by place, shown as
-  *Platz*), *Spezial* 0..100 step 10, strengths 0..400 % step 25.
+  *Platz*), *Spezial* 0..100 step 10, strengths 0..400 % step 25 (*Dauer* in seconds
+  since 2026-12-19).
 - **Where it counts:** `items_on` sets km_peritem only in championships with `ITM3` and *Pro Item*
   on. `ch_custom` with *Pro Item* on: any cell other than *Standard* (`items_custom`) instead of
   *Spezial-Items*.
@@ -479,15 +480,15 @@ Model: `model.items_choose`, `items_edit`, `item_draw`, `item_fx`, `opp_custom(p
   250 cc and the tuning class with *Maximale Energie*: no blow-up, the game alive, the kart
   upright (in 250 cc it ran off the road onto the dunes of track 3, y up to 33 there).
 - **Not checked in the game:** the Wurfloch's and the Glibberkugel's look and the Wurfloch's throw at
-  other factors (values only), a championship with *Pro Item* landing in the custom list
-  (`ch_custom` only in unit tests), two players.
+  other factors (values only), two players. A championship with *Pro Item* and the custom list:
+  see "Built: *Dauer* in seconds".
 
 ## Built: the slim grid and the page of strengths (1.14, the grid's follow-up)
 
 The user found the grid of 36 cells "too full" (2026-12-14). Of three drawn proposals (A: two
 pages; B: a page per item; C: an overview plus a details page) the user picked C.
 
-- **Grid (2Ah, `itemd_build`):** names right-aligned at x −490 (`TXT_ITEMD_NAME_FMT`, scale 0.8),
+- **Grid (2Ah, `itemd_build`):** names right-aligned at x −508 (−490 until 54e503e, where the ◀ of "100  (100 %)" touched them) (`TXT_ITEMD_NAME_FMT`, scale 0.8),
   three columns at x 0 / 140 / 290 (ITEMD_X_COLS), heads at y 116 (scale 0.6), rows from y 148,
   30 apart. Cells: *Anteil* (rows 46..53, `20  (22 %)`: the share and its part of the sum,
   rounded, `tune_text_item_share`; all 0 → *Platz*) and *Spezial* (54..61). Column 3: nine buttons
@@ -507,7 +508,8 @@ pages; B: a page per item; C: an overview plus a details page) the user picked C
   (ITEM_STR_COLS 2..7). No cell of their own: `tune_row_ptr` points them at the column's first
   cell (`item_all_first`); `tune_text` shows that value, or *verschieden* when the column differs
   (`item_col_eq`). A step goes from the first item's value; `items_edit` then writes it to every
-  cell of the column (and the entry becomes *Eigene*). Model: `items_all_value`, `items_set_all`.
+  cell of the column (and the entry becomes *Eigene*). Since 2026-12-19 all of it in % of each
+  item's own time for *Dauer*. Model: `items_all_value`, `items_set_all`.
 - **Storage:** unchanged (`ITM4`, the 36 cells); saves and presets of point 3 / 4 stay valid.
 - **Texts:** 945..947 the three heads, 948 / 949 *wie im Spiel* / *geändert*, 950 *verschieden*,
   951 the empty line; 952 free; 994 *Alle Items*, 995 the name format, 996 the title, 997 the line.
@@ -647,9 +649,8 @@ the layout), `consts/presets.py` (ITEMS3_MAGIC `ITM4`, ITEMS3_OLD `ITM3`), `cons
   0 there: no change by construction).
 - **Pictures:** `items_life_look.py` in German and English (`runs/life43_look_de`, `_en`); the
   English ones are `screenshots/27-items.png`, `28-item-presets.png`, `29-item-grid.png`.
-- **Tools that still say ITM3:** `items_peritem.py` and `items_peritem_look.py` check
-  `P.ITEMS3_MAGIC` and print "ITM3" in their messages; the constant is `ITM4` now, so they still
-  pass, only the text is old.
+- **`P.ITEMS3_MAGIC`** is the marker of today's cells, whatever its name says: `ITM6` since
+  2026-12-19. ITEMS3_OLD is `ITM3`, ITEMS4_OLD `ITM4`, ITEMS5_OLD `ITM5`.
 
 ## Built: the reserve and 131 body slots (1.14, after point 4, 2026-12-14)
 
@@ -795,10 +796,44 @@ that still ran after the animation held the kart where the reset had put it, 1.6
   5.9 s), every hit within 0.03 s of `hit_seconds`, but for two: one ended by the X-Feld's flag (then
   fixed), one Wurfloch hit of a computer kart after 2.07 instead of 4.48 s, most likely the
   wrong-way reset (0x438807), seen once in about 240 hits and left as it is. Tracks 0 and 8 ran on the build before the flag fix.
-- **For the seconds on the page (next point):** the seconds are per character. Exact for Moorhuhn,
-  in proportion for the others.
+- **The seconds on the page:** *Treffer* stays in %, its explanation has the range: see the next section.
 - **Not checked:** slopes on purpose (only as they come up in the long races), a finished 3-lap race
   at 400 %, 50 karts at 200 FPS.
+
+## Built: *Dauer* in seconds, *Treffer*'s range (1.14, follow-up, 2026-12-18 / 19, 4cacc50 and 26db4b1)
+
+The user: "change the values for items from relative to absolute. is this possible for all values?", "Dauer+Liegezeit
+should be seconds [...] Grösse, Schub stays in %.", "keep Alle Items in %". 4cacc50 had *Treffer* in seconds too
+(Moorhuhn's, the others in proportion). After hearing that the times differ per character: "then we should keep
+percentage for it and show a short description about the 100% time in there (not all characters in detail, just the
+range". So only *Dauer* (and *Liegezeit*) is in seconds.
+
+- **The cells of *Dauer* hold hundredths of a second** (`ITEM_SECS_STD` in `consts/tuning.py`): Blaulicht 800,
+  Schutzschild 1500, Turbodose 500. Every 25 % is a whole number, so % → cell (`item_from_pct`) → % (`item_pct`)
+  never rounds. The page shows tenths (`secs_text`, `model.item_secs`): the Turbodose of *Chaos* "7,5 s".
+- **Range and steps:** 0 .. 4 x the game's time, 1 s. `tempo_add_item` (`model.item_step`) steps every cell and row of
+  *Alle Items* to the next multiple of its step.
+- **tune_rows** has each cell's range, step and game's value (`item_cell_table`); `cell_std(a)` gives the offset.
+  `item_std` and `item_100` are gone. `items_fx`: f = cell / the row's default (`fidiv`), exactly 1.0 at the game's value.
+- **Alle Items** is in %: `item_pct_of`, `item_col_eq` and `items_edit` (each cell = its own time x the %).
+- ***Treffer*'s explanation** names 100 % as a range over the characters: "100 %: wie im Spiel, 1,8 bis 3 s, je nach
+  Figur." (Wurfloch 1,1 bis 1,4 s, X-Feld 2 s, *Alle Items* 1,1 bis 3 s, "je nach Item und Figur"). `hit_range` takes it
+  from `hit_time` (HIT_ANIM_LEN, HIT_XFIELD_S), which `model.hit_seconds` uses too.
+- **Save:** `ITM6`. `tune_defaults` converts the cells and the own ones once: `ITM3` gets *Nie* in *Liegezeit*, then as
+  `ITM4`: *Dauer* from %; `ITM5` (only the build of 4cacc50, which the hook put into the user's games): *Treffer* from
+  hundredths to the nearest 25 % (`item_unsecs`, ITEM5_HIT_STD). Presets are in % (`item_preset_values` converts).
+- **Size:** 36 cells in one block, dwords: 144 bytes, twice (entry 57 +10h, own copy in entry 56). No value is above
+  6000, so a slot needs 36 words = 72 bytes.
+- **Texts:** 998 the format "Dauer: %s", 999 free again, 736..743 the explanation per item of *Dauer* and *Treffer*
+  (`TXT_ITEMD_TIME_INFO`); `TXT_ITEMD_INFO0` + column is *Alle Items*' for these two.
+- **Measured** (60 FPS test build): car+278h right after the fire at half / the game's / twice: Turbodose
+  2.43 / 4.93 / 9.93, Blaulicht 3.93 / 7.93 / 15.93, Schutzschild 7.43 / 14.93 / 29.93. Hits until the reset at 50 / 100 /
+  200 %: Fakebox 1.52 / 3.01 / 6.01, Wurfloch 0.65 / 1.28 / 2.55, X-Feld 1.02 / 2.02 / 4.01, at 100 % the same as with
+  *Pro Item* off. `fx`: every value as `model.item_fx`.
+- **Checked without a race:** the pages in German and English, the steps to both ends, the presets, *Alle Items*, saves
+  written by 18b1d61 (`ITM4`) and 4cacc50 (`ITM5`) (`items_secs_save.py`), one of `ITM3`.
+- **Highscore lists:** `items_custom.py` with `--peritem` (150 cc championships of 4 races, run on the build of 4cacc50, `items_custom` did not change since): the Wurfloch's *Treffer* away from the game's put the 10 points into the custom list (44). At *Standard* the custom list stayed empty (10 points do not enter the usual list, full with 40 each in the fixture).
+- **Not checked:** two players, 200 FPS (the effects behind f did not change).
 
 ## Built: the blink, the owner, the Wurfloch's disc (1.14, follow-up of point 2, 2026-12-14)
 

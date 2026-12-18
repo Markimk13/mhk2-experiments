@@ -2,6 +2,7 @@
 own settings ("eigene Einstellungen"), not in the usual one. Belongs in .claude/sandbox/tools/.
 
 usage: items_custom.py <build dir> <out dir> <planners hex> [--respawn N] [--special N] [--tracks 0,1,2,3]
+       [--peritem [col:item:value]]   ("Pro Item" on: the cells of "Standard", or one cell changed; a time in 1/100 s)
 
 karts_champ.py's championship (e2e_race.py: player 1 driven by the game's computer driver, every
 result page): 150 cc, 6 computer karts, every row of "Gegner" stock, "Items" with "Neue Box" N
@@ -26,6 +27,14 @@ import patch_200cc as P
 def main():
     args = sys.argv[1:]
     respawn, special, tracks = 10, 0, "0,1,2,3"
+    cells = None
+    if "--peritem" in args:
+        i = args.index("--peritem")
+        cells = list(P.item_std_values())
+        if i + 1 < len(args) and args[i + 1].count(":") == 2:
+            c, k, v = (int(x) for x in args.pop(i + 1).split(":"))
+            cells[P.ITEM_CELLS.index((c, k))] = v
+        del args[i]
     for flag in ("--respawn", "--special", "--tracks"):
         if flag in args:
             i = args.index(flag)
@@ -47,6 +56,10 @@ def main():
         C.set_gegner(g, karts=7)                           # every row of Gegner stock
         g.write(g.gp + P.ITEM_RESPAWN_VALUE, struct.pack("<2i", respawn, special))
         g.write(g.gp + P.ITEMS_MARK, struct.pack("<I", P.ITEMS_MAGIC))
+        if cells:
+            g.write(g.gp + P.ITEM_PERITEM_VALUE, struct.pack("<i", 1))
+            g.write(g.gp + P.ITEM_CELL_VALUES, struct.pack("<%di" % len(cells), *cells))
+            g.write(g.gp + P.ITEMS3_MARK, struct.pack("<I", P.ITEMS3_MAGIC))
         print("  Gegner stock; Items: respawn %d, special %d" % (respawn, special), flush=True)
 
     real_stats = E.stats

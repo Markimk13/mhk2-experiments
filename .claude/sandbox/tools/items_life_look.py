@@ -1,17 +1,18 @@
 """Pictures and checks of "Liegezeit" (#43 point 4) without a race: the conversion of a point-3 save
-(ITM3), the page "Items" with "Pro Item" on, the list, the grid with a cell of "Liegezeit". Belongs in
+(ITM3), the page "Items" with "Pro Item" on, the list, the pages with the row "Liegezeit". Belongs in
 .claude/sandbox/tools/. MHK2_GAME=game_en (with the build's ghost_new.exe and an English
 text-20.csv) for the English pages. usage: items_life_look.py <out dir>
 
 1. Before the start, settings.dat gets a save as point 3's builds wrote it: ITEM, "Pro Item" on, the
    cells of "Chaos" with 77 in the three cells of "Liegezeit" and in the three own ones of entry 56
    (never written by ITM3 builds), the entry "Eigene", the marker ITM3. The championship page runs
-   tune_defaults: the six cells become 0 ("Nie"), every other cell stays, the marker becomes ITM4.
+   tune_defaults: the six cells become 0 ("Nie"), every other cell stays, the marker becomes ITM6
+   (and "Dauer" goes from % to hundredths of a second).
 2. Page "Items" (28h), the cursor on the button "Items": items.png.
 3. The list (29h), the cursor on "Chaos": list.png.
-4. The grid (2Ah): each cell of "Liegezeit" shows "Nie"; "right" on the X-Feld's: 5 s, 10 s;
-   "left" twice: Nie; "left" at Nie stays Nie; "right" twice again: 10 s, the entry "Eigene";
-   grid.png with that cell selected; grid_wurfloch.png with the Wurfloch's cell selected.
+4. The grid (2Ah), then the page of strengths (2Bh) of each item with "Liegezeit": it shows "Nie"
+   (a picture each); "right" on the X-Feld's: 5 s, 10 s; "left" twice: Nie; "left" at Nie stays
+   Nie; "right" twice again: 10 s, the entry "Eigene"; xfield10.png.
 The settings.dat offsets: the file starts 4 bytes after GameParameters (file = gp - 4)."""
 import os
 import struct
@@ -49,8 +50,8 @@ def write_itm3_save(path):
         struct.pack_into("<%di" % len(values), d, gp_off - 4, *values)
 
     chaos = len(P.ITEM_PRESETS)
-    main = list(P.item_preset_values(chaos))
-    own = list(P.item_std_values())
+    main = [P.item_pct(c, v) for c, v in zip(P.ITEM_CELLS, P.item_preset_values(chaos))]      # ITM3: all in %
+    own = [P.item_pct(c, v) for c, v in zip(P.ITEM_CELLS, P.item_std_values())]
     for k in range(P.ITEM_CELLS_LIFE):
         main[LIFE0 + k] = GARBAGE
         own[LIFE0 + k] = GARBAGE
@@ -84,9 +85,9 @@ def main(out):
         g.page(C.PAGE_CHAMP)
         time.sleep(0.8)
         mark = C.gp_i32(g, P.ITEMS3_MARK) & 0xFFFFFFFF
-        check(mark == P.ITEMS3_MAGIC, "ITM3 save: marker now ITM4 (%08X)" % mark)
-        want_main = [0 if i >= LIFE0 else v for i, v in enumerate(main_cells)]
-        want_own = [0 if i >= LIFE0 else v for i, v in enumerate(own_cells)]
+        check(mark == P.ITEMS3_MAGIC, "ITM3 save: marker now ITM6 (%08X)" % mark)
+        want_main = [0 if i >= LIFE0 else P.item_from_pct(P.ITEM_CELLS[i], v) for i, v in enumerate(main_cells)]
+        want_own = [0 if i >= LIFE0 else P.item_from_pct(P.ITEM_CELLS[i], v) for i, v in enumerate(own_cells)]
         check(cells(g) == want_main, "cells: Liegezeit Nie, the rest kept")
         check(cells(g, P.ITEM_OWN_VALUES) == want_own, "own cells (entry 56): Liegezeit Nie, the rest kept")
         check(C.gp_i32(g, P.ITEM_PERITEM_VALUE) == 1 and C.gp_i32(g, P.ITEM_PRESET_VALUE) == P.ITEMS_OWN,
@@ -106,24 +107,32 @@ def main(out):
         C.press(g, "select", P.ITML_ITEM_EDIT)
         time.sleep(0.6)
         check(g.menu_state() == P.PAGE_ITEMD, "grid page")
-        its = C.items(g, raw=True)
-        print("grid:", its)
-        never = sum(1 for t in its[:N] if t[2].strip() == T["itemd_never"])
-        check(never == P.ITEM_CELLS_LIFE, "%d cells show %r (%d)" % (P.ITEM_CELLS_LIFE, T["itemd_never"], never))
+        print("grid:", C.items(g))
         life_items = P.ITEM_COL_ITEMS[P.ITEM_COL_LIFE]
-        xf = LIFE0 + life_items.index(P.PU_XFIELD)                  # the cells: menu items 0..N-1
+        xf = LIFE0 + life_items.index(P.PU_XFIELD)
+        for item in life_items:                                     # each item's page of strengths
+            g.page(P.PAGE_ITEMD)
+            time.sleep(0.4)
+            C.press(g, "select", P.ITEMD_ITEM_STR0 + item)
+            time.sleep(0.5)
+            at = P.itemx_rows(item).index(P.item_cell_row(P.ITEM_COL_LIFE, item))
+            shown = C.items(g)[at][2]
+            check(shown.endswith(": " + T["itemd_never"]), "item %d: %r" % (item, shown))
+            select(g, at)
+            g.shot(os.path.join(out, "item%d.png" % item))
+        g.page(P.PAGE_ITEMD)
+        time.sleep(0.4)
+        C.press(g, "select", P.ITEMD_ITEM_STR0 + P.PU_XFIELD)
+        time.sleep(0.5)
+        at = P.itemx_rows(P.PU_XFIELD).index(P.item_cell_row(P.ITEM_COL_LIFE, P.PU_XFIELD))
         steps = (("right", 5), ("right", 10), ("left", 5), ("left", 0), ("left", 0), ("right", 5), ("right", 10))
         for key, want in steps:
-            C.press(g, key, xf)
+            C.press(g, key, at)
             time.sleep(0.3)
-            got = cells(g)[xf]
-            shown = C.items(g, raw=True)[xf][2].strip()
-            check(got == want and shown == life_text(want), "%s: %d (%r)" % (key, got, shown))
+            got, shown = cells(g)[xf], C.items(g)[at][2]
+            check(got == want and shown.endswith(": " + life_text(want)), "%s: %d (%r)" % (key, got, shown))
         check(C.gp_i32(g, P.ITEM_PRESET_VALUE) == P.ITEMS_OWN, "entry Eigene")
-        select(g, xf)
-        g.shot(os.path.join(out, "grid.png"))
-        select(g, LIFE0)
-        g.shot(os.path.join(out, "grid_wurfloch.png"))
+        g.shot(os.path.join(out, "xfield10.png"))
         C.set_i32(g, P.ITEM_CELL_VALUES + 4 * xf, 0)
         C.set_i32(g, P.ITEM_PERITEM_VALUE, 0)
     finally:

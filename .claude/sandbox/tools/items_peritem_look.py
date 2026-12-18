@@ -57,7 +57,7 @@ def main(out):
         g.page(C.PAGE_CHAMP)
         time.sleep(0.8)
         mark = C.gp_i32(g, P.ITEMS3_MARK) & 0xFFFFFFFF
-        check(mark == P.ITEMS3_MAGIC, "marker ITM3 after tune_defaults (%08X)" % mark)
+        check(mark == P.ITEMS3_MAGIC, "marker ITM6 after tune_defaults (%08X)" % mark)
         check(C.gp_i32(g, P.ITEM_PRESET_VALUE) == P.ITEMS_STD, "entry Standard")
         check(cells(g) == list(P.item_std_values()), "cells Standard")
         C.press(g, "select", P.CHAMP_ITEM_ITEMS)
