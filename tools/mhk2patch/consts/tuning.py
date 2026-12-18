@@ -138,12 +138,12 @@ SPECIAL_K = 3.0
 # shares are weights, 0..100 in steps of 5, the patch draws rand(sum); all 0 = the game's draw by
 # place), "Spezial" (the chance in % that the item is a special one, in place of "Spezial-Items"),
 # then the strengths: in % of the game's value "Größe" (the hit reach and the look), "Schub" (the
-# part of the speed factors above 1) and "Reichweite" (the rocket's life and search, the
-# Glibberkugel's and the Wurfloch's throw); in seconds (ITEM_SECS_STD) "Dauer" (the own kart's
-# effect) and "Treffer" (how long a hit kart stops, spins or stays slow). "Liegezeit" (point 4, ITEM_COL_LIFE): how long a placed Wurfloch,
-# Fakebox or X-Feld stays on the track before it goes away, in seconds (LIFE_ROW); 0 is "Nie", the
-# game's own (they stay until a kart drives into them). Its cells are the last three, in the room
-# point 3 kept (the storage, the text ids, the layout).
+# part of the speed factors above 1), "Treffer" (how long a hit kart stops, spins or stays slow) and
+# "Reichweite" (the rocket's life and search, the Glibberkugel's and the Wurfloch's throw); in seconds
+# (ITEM_SECS_STD) "Dauer" (the own kart's effect). "Liegezeit" (point 4, ITEM_COL_LIFE): how long a
+# placed Wurfloch, Fakebox or X-Feld stays on the track before it goes away, in seconds (LIFE_ROW); 0
+# is "Nie", the game's own (they stay until a kart drives into them). Its cells are the last three, in
+# the room point 3 kept (the storage, the text ids, the layout).
 ROW_ITEM_PERITEM = ROW_ITEM_SPECIAL + 1
 PERITEM_ROW = (0, 1, 1, 0)
 ITEMS_N = 8                     # the game's items 0 Lenkrakete .. 7 Turbodose (PU_*)
@@ -182,7 +182,7 @@ def item_cell_row(col, item):
 # value into every cell of the column (items_edit). The details page's items 0 .. ITEMX_SLOTS - 1
 # show the sub rows ROW_ITEMX0 + k, which opp_item_map turns into the k-th row of itemx_rows(the
 # chosen item, ITEMX_SEL); an item with fewer strengths has empty labels in the rest. "Alle Items"
-# is in % of each item's own value in every column but "Liegezeit", also where the cells hold seconds.
+# is in % of each item's own value in every column but "Liegezeit", also for "Dauer", whose cells hold seconds.
 ITEMD_CELLS = 2 * ITEMS_N
 assert ITEM_CELLS[:ITEMD_CELLS] == tuple((c, i) for c in (ITEM_COL_SHARE, ITEM_COL_SPECIAL) for i in range(ITEMS_N))
 ROW_ITEMD_END = ROW_ITEM_CELL0 + ITEMD_CELLS
@@ -222,19 +222,19 @@ def item_all_first(row):
 SHARE_ROW = (0, 100, 5, 0)
 FACTOR_ROW = (0, 400, 25, 100)  # the strengths in % of the game's value
 LIFE_ROW = (0, 60, 5, 0)        # "Liegezeit" in s: 0 "Nie" (the game's), 5 .. 60
-# "Dauer" and "Treffer" in seconds (user 2026-12-18: "change the values for items from relative to
-# absolute", "Dauer+Liegezeit should be seconds", "Treffer in seconds is fine, keep Alle Items in
-# %"): the cells hold hundredths of a second, because every 25 % of each of the game's times
-# (ITEM_SECS_STD) is a whole number of them: no conversion between % and seconds rounds (the presets,
-# "Alle Items", the saves of ITEMS4_OLD with % in these cells). Shown in tenths (item_secs). 0 to 4
-# times the game's time, in steps of ITEM_SECS_STEP: a step goes to the next multiple, and to the
-# game's own time or the maximum where that lies in between (Wurfloch 1.28 s; item_step). The times of
-# "Treffer" are Moorhuhn's: a race takes the part cell / game's time, so the characters keep
-# their own lengths of a hit (HIT_ANIM_LEN) in proportion.
-ITEM_SECS_STD = {(ITEM_COL_DUR, 2): 800, (ITEM_COL_DUR, 3): 1500, (ITEM_COL_DUR, 7): 500,
-                 (ITEM_COL_HIT, 0): 300, (ITEM_COL_HIT, 1): 300, (ITEM_COL_HIT, 4): 128, (ITEM_COL_HIT, 5): 300,
-                 (ITEM_COL_HIT, 6): 200}
-ITEM_SECS_STEP = {ITEM_COL_DUR: 100, ITEM_COL_HIT: 50}
+# "Dauer" in seconds (user 2026-12-18: "change the values for items from relative to absolute",
+# "Dauer+Liegezeit should be seconds", "keep Alle Items in %"): the cells hold hundredths of a second,
+# because every 25 % of each of the game's times (ITEM_SECS_STD) is a whole number of them: no
+# conversion between % and seconds rounds (the presets, "Alle Items", the saves of ITEMS4_OLD with %
+# in these cells). Shown in tenths (item_secs). 0 to 4 times the game's time; a step goes to the next
+# multiple of ITEM_SECS_STEP (item_step). "Treffer" stays in % (user 2026-12-19: "we should keep
+# percentage for it and show a short description about the 100% time in there"), because the
+# characters have their own lengths of a hit (hit_time).
+ITEM_SECS_STD = {(ITEM_COL_DUR, 2): 800, (ITEM_COL_DUR, 3): 1500, (ITEM_COL_DUR, 7): 500}
+ITEM_SECS_STEP = {ITEM_COL_DUR: 100}
+# The builds with ITEMS5_OLD had "Treffer" in hundredths of a second too, with these as the game's.
+ITEM5_HIT_STD = {0: 300, 1: 300, 4: 128, 5: 300, 6: 200}
+assert tuple(ITEM5_HIT_STD) == ITEM_COL_ITEMS[ITEM_COL_HIT]
 
 
 def item_cell_table(cell):

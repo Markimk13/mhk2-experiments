@@ -447,10 +447,8 @@ def emit_rows_refresh(a):
     a.raw("C3", "ret")
 
     # A cell of "Items" or a row of "Alle Items" (there in % of its first item's own value): the next
-    # multiple of the step in eax's direction, or the game's value if it lies before that (the
-    # Wurfloch's "Treffer" 1.28 s); model.item_step.
+    # multiple of the step in eax's direction; model.item_step.
     a.label("tempo_add_item")
-    a.raw("53", "push        ebx")
     a.raw("51", "push        ecx")
     a.raw("56", "push        esi")
     a.raw("52", "push        edx")
@@ -461,7 +459,6 @@ def emit_rows_refresh(a):
     a.jcc_short("jb", "tempo_add_item_cell")
     a.call("item_pct_of")
     a.label("tempo_add_item_cell")
-    a.raw("8B D8", "mov         ebx,eax")                              # the value now
     a.raw("85 C9", "test        ecx,ecx")
     a.jcc_short("jg", "tempo_add_item_div")
     a.raw("F7 D9", "neg         ecx")
@@ -473,27 +470,9 @@ def emit_rows_refresh(a):
     a.raw("C1 FA 1F", "sar         edx,1Fh")
     a.raw("8D 44 50 01", "lea         eax,[eax+edx*2+1]")              # + 1 or - 1
     a.raw("0F AF C1", "imul        eax,ecx")
-    d = cell_std(a) - 8 * ROW_ITEM_CELL0 & 0xFFFFFFFF
-    a.raw("0F BF 94 FD " + _le(d), "movsx       edx,word ptr [ebp+edi*8+%08Xh]" % d)
-    a.raw("85 F6", "test        esi,esi")
-    a.jcc_short("js", "tempo_add_item_down")
-    a.raw("3B DA", "cmp         ebx,edx")
-    a.jcc_short("jge", "tempo_add_item_done")
-    a.raw("3B C2", "cmp         eax,edx")
-    a.jcc_short("jle", "tempo_add_item_done")
-    a.raw("8B C2", "mov         eax,edx")
-    a.jmp_short("tempo_add_item_done")
-    a.label("tempo_add_item_down")
-    a.raw("3B DA", "cmp         ebx,edx")
-    a.jcc_short("jle", "tempo_add_item_done")
-    a.raw("3B C2", "cmp         eax,edx")
-    a.jcc_short("jge", "tempo_add_item_done")
-    a.raw("8B C2", "mov         eax,edx")
-    a.label("tempo_add_item_done")
     a.raw("5A", "pop         edx")
     a.raw("5E", "pop         esi")
     a.raw("59", "pop         ecx")
-    a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")
 
 

@@ -237,8 +237,22 @@ def emit_own_presets(a):
     a.raw("C7 80 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS4_OLD)),
           "mov         dword ptr [eax+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS4_OLD)))
     a.label("items4_done")
-    # ITEMS4_OLD: "Dauer" and "Treffer" were in %: every cell and own one becomes that % of its game's
-    # value (model.items_convert; the other columns stay as they are: 100 or 0 there)
+    # ITEMS5_OLD: "Treffer" was in hundredths of a second, in both: % again, to the nearest step
+    # (model.items_convert)
+    a.raw("81 B8 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS5_OLD)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS5_OLD)))
+    a.jcc_near("jne", "items6_done")
+    for base in (ITEM_CELL_VALUES, ITEM_OWN_VALUES):
+        for item, std in ITEM5_HIT_STD.items():
+            d = base + 4 * ITEM_CELLS.index((ITEM_COL_HIT, item))
+            a.raw("8D 90 " + _le(d), "lea         edx,[eax+%08Xh]" % d)
+            a.raw("B9 " + _le(std), "mov         ecx,%s" % _imm(std))
+            a.call("item_unsecs")
+    a.raw("C7 80 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS3_MAGIC)),
+          "mov         dword ptr [eax+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS3_MAGIC)))
+    a.label("items6_done")
+    # ITEMS4_OLD: "Dauer" was in %: every cell and own one becomes that % of its game's value
+    # (model.items_convert; the other columns stay as they are: 100 or 0 there)
     a.raw("81 B8 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS4_OLD)),
           "cmp         dword ptr [eax+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS4_OLD)))
     a.jcc_short("jne", "items5_done")
@@ -622,8 +636,8 @@ def emit_value_texts(a):
     a.raw("83 C4 08", "add         esp,8")
     a.jmp("tune_text_done")
     # a cell of the items' grid: the format of its column; a share with its part of the sum ("Anteil:
-    # 10  (9 %)"), or "Anteil: Platz" while every share is 0 (the game's draw by place); "Dauer" and
-    # "Treffer" of an item in seconds ("Dauer: 7,5 s"); a row of "Alle Items" in % of each item's own
+    # 10  (9 %)"), or "Anteil: Platz" while every share is 0 (the game's draw by place); "Dauer"
+    # of an item in seconds ("Dauer: 7,5 s"); a row of "Alle Items" in % of each item's own
     # value, or while these differ "Größe: verschieden" (the grid's follow-up)
     a.label("tune_text_item_cell")
     disp = tdisp(a, "itemd_cells") - 2 * ROW_ITEM_CELL0 & 0xFFFFFFFF
@@ -737,6 +751,22 @@ def emit_value_texts(a):
     a.call("tune_printf")
     a.raw("83 C4 2C", "add         esp,2Ch")
     a.jmp("tune_text_done")
+
+    # The hundredths of a second at the address edx in % of ecx of them, to the nearest 25 %
+    # (tune_defaults, ITEMS5_OLD). Clobbers ecx; keeps the other registers.
+    a.label("item_unsecs")
+    a.raw("50", "push        eax")
+    a.raw("52", "push        edx")
+    a.raw("8B 02", "mov         eax,dword ptr [edx]")
+    a.raw("8D 04 C1", "lea         eax,[ecx+eax*8]")
+    a.raw("03 C9", "add         ecx,ecx")
+    a.raw("33 D2", "xor         edx,edx")
+    a.raw("F7 F1", "div         eax,ecx")
+    a.raw("6B C0 19", "imul        eax,eax,19h")
+    a.raw("5A", "pop         edx")
+    a.raw("89 02", "mov         dword ptr [edx],eax")
+    a.raw("58", "pop         eax")
+    a.raw("C3", "ret")
 
     # Where is the dword of value row edi (1..44)? ebx = GameParameters. Returns edx; keeps the
     # others. Rows 1..12 behind TUNE_VALUES, rows 13..42 ("Pro Figur", "Figuren") behind CHARS_MARK,

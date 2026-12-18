@@ -27,7 +27,7 @@ from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_A
                               TXT_ITEMS_LIST_BUTTON, SHARE_ROW, FACTOR_ROW, PERITEM_ROW, item_preset_values,
                               item_std_values, itml_nav, ITML_ITEM_EDIT, ITML_ITEM_BACK,
                               ITEM_COL_LIFE, LIFE_ROW, ITEMD_X_COLS, TXT_ITEMD_NEVER, ITEM_CELL_LIFE0, ITEMS3_MAGIC,
-                              ITEMS3_OLD, ITEMS4_OLD, LIFE_HOOKS, ITEM_BIRTH, KART_MEM, PU_HOLE, LIFE_HOLE_CLOSE,
+                              ITEMS3_OLD, ITEMS4_OLD, ITEMS5_OLD, LIFE_HOOKS, ITEM_BIRTH, KART_MEM, PU_HOLE, LIFE_HOLE_CLOSE,
                               BALL_FRONT_JE, BALL_FRONT_ORIG, BALL_ROOM_HOOK, BALL_ROOM_ORIG, BALL_MAKE, BALL_NONE,
                               BODY_SLOTS_SITE, BODY_SLOTS, BALL_RESERVE, SPEC_DROP, SPECIAL_K,
                               OWNER_GRACE, PAGE_ITEMX, ROW_ITEMD_END, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_ITEMX0,
@@ -38,7 +38,7 @@ from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_A
                               TXT_ITEMD_STR_CHANGED, TXT_ITEMD_MIXED, TXT_ITEMD_LINE, TXT_ITEMD_LINE_NONE,
                               TXT_ITEM_NAME_ALL, TXT_ITEMD_NAME_FMT, TXT_ITEMX_TITLE, TXT_ITEMD_HEAD0, ITEMD_HEADS,
                               ITEM_COL_SIZE, ITEM_COL_DUR, ITEM_COL_HIT, ITEM_COL_SHARE, ITEM_SECS_STD, ITEM_SECS_STEP,
-                              TXT_ITEMD_SECS, TXT_ITEMD_SECS_INFO, TXT_ITEMD_INFO0, item_cell_table, item_from_pct,
+                              TXT_ITEMD_SECS, TXT_ITEMD_TIME_INFO, TXT_ITEMD_INFO0, ITEM5_HIT_STD, hit_range, item_cell_table, item_from_pct,
                               item_pct)
 from mhk2patch.texts import secs_text, text_overrides
 
@@ -284,8 +284,9 @@ class PerItem(unittest.TestCase):
 
     def test_life(self):
         # the markers; a save of point 3 (ITM3) keeps its cells and gets "Nie" in "Liegezeit", one of
-        # point 4 (ITM4) gets seconds (Seconds.test_convert)
-        self.assertEqual(struct.pack("<I", ITEMS3_MAGIC), b"ITM5")
+        # point 4 (ITM4) gets seconds in "Dauer", one of ITM5 % in "Treffer" (Seconds.test_convert)
+        self.assertEqual(struct.pack("<I", ITEMS3_MAGIC), b"ITM6")
+        self.assertEqual(struct.pack("<I", ITEMS5_OLD), b"ITM5")
         self.assertEqual(struct.pack("<I", ITEMS4_OLD), b"ITM4")
         self.assertEqual(struct.pack("<I", ITEMS3_OLD), b"ITM3")
         self.assertEqual([k for k, _, _, _ in LIFE_HOOKS], [PU_HOLE, PU_FAKE, PU_XFIELD])
@@ -592,15 +593,16 @@ class GridC(unittest.TestCase):
 
 
 class Seconds(unittest.TestCase):
-    """"Dauer" and "Treffer" in hundredths of a second, "Alle Items" in % of each item's own time."""
+    """"Dauer" in hundredths of a second, "Alle Items" in % of each item's own time; "Treffer" in % with the
+    game's times in its explanation."""
     OLD = [100 if 2 <= c < ITEM_COL_LIFE else 0 for c, _ in ITEM_CELLS]       # the cells of "Standard" in %
 
     def test_rows(self):
-        self.assertEqual({c for c, _ in ITEM_SECS_STD}, {ITEM_COL_DUR, ITEM_COL_HIT})
+        self.assertEqual({c for c, _ in ITEM_SECS_STD}, {ITEM_COL_DUR})
+        for item in ITEM_COL_ITEMS[ITEM_COL_HIT]:
+            self.assertEqual(item_cell_table((ITEM_COL_HIT, item)), FACTOR_ROW)
         for (col, item), std in ITEM_SECS_STD.items():
             self.assertEqual(item_cell_table((col, item)), (0, 4 * std, ITEM_SECS_STEP[col], std))
-            if col == ITEM_COL_HIT:                      # what a hit lasts for Moorhuhn
-                self.assertAlmostEqual(model.hit_seconds(item, 1.0), std / 100)
             for pct in range(0, 401, 25):                # no rounding, both ways
                 self.assertEqual(item_from_pct((col, item), pct) * 100, std * pct)
                 self.assertEqual(item_pct((col, item), item_from_pct((col, item), pct)), pct)
@@ -611,7 +613,7 @@ class Seconds(unittest.TestCase):
         for cell, s, up, down, c in zip(ITEM_CELLS, std, strong, weak, chaos):
             if cell in ITEM_SECS_STD:
                 self.assertEqual((s, up, down), (ITEM_SECS_STD[cell], 2 * s, s / 2))
-                self.assertEqual(c * 100, s * (150 if cell[0] == ITEM_COL_DUR else 50))
+                self.assertEqual(c * 100, s * 150)
         for values, pcts in ((std, (100, 100)), (strong, (200, 200)), (weak, (50, 50)), (chaos, (150, 50))):
             self.assertEqual(tuple(model.items_all_value(values, c) for c in (ITEM_COL_DUR, ITEM_COL_HIT)), pcts)
 
@@ -624,6 +626,13 @@ class Seconds(unittest.TestCase):
                     self.assertEqual(v / ITEM_SECS_STD[cell], pct / 100)
                 else:
                     self.assertEqual(v, pct if cell[0] in range(2, ITEM_COL_LIFE) else 5)
+            # ITM5: "Treffer" in hundredths of a second (here the % of a preset), the rest as it is
+            old5 = [pct * ITEM5_HIT_STD[i] // 100 if c == ITEM_COL_HIT else 7 for c, i in ITEM_CELLS]
+            self.assertEqual(model.items_convert(old5, ITEMS5_OLD), [pct if c == ITEM_COL_HIT else 7 for c, _ in ITEM_CELLS])
+        # its steps of 0.5 s in between go to the nearest 25 %
+        for item, v, want in ((0, 50, 25), (0, 350, 125), (0, 1200, 400), (4, 150, 125), (4, 500, 400), (6, 250, 125), (6, 0, 0)):
+            old5 = [v if c == ITEM_COL_HIT and i == item else 0 for c, i in ITEM_CELLS]
+            self.assertEqual(sum(model.items_convert(old5, ITEMS5_OLD)), want)
 
     def test_step(self):
         def walk(row, way, start=None):
@@ -643,12 +652,11 @@ class Seconds(unittest.TestCase):
             self.assertEqual((walk(row, 1)[-1], walk(row, -1)[-1]), (4 * std, 0))
             self.assertIn(std, walk(row, 1, 0))          # the game's value is a step from both ends
             self.assertIn(std, walk(row, -1, 4 * std))
-            self.assertTrue(all(v % step == 0 or v in (std, 4 * std) for v in walk(row, 1, 0) + walk(row, -1, 4 * std)))
-        hole = item_cell_row(ITEM_COL_HIT, PU_HOLE)
-        self.assertEqual(walk(hole, 1, 0), [50, 100, 128, 150, 200, 250, 300, 350, 400, 450, 500, 512])
-        self.assertEqual(walk(hole, -1, 150), [128, 100, 50, 0])
-        self.assertEqual(walk(hole, 1, 64)[0], 100)      # a value of a preset goes on to the next half second
-        self.assertEqual(walk(hole, -1, 64)[0], 50)
+            self.assertTrue(all(v % step == 0 for v in walk(row, 1, 0) + walk(row, -1, 4 * std)))
+        turbo = item_cell_row(ITEM_COL_DUR, 7)
+        self.assertEqual(walk(turbo, 1, 750)[0], 800)    # a value of a preset goes on to the next second
+        self.assertEqual(walk(turbo, -1, 750)[0], 700)
+        self.assertEqual(walk(item_cell_row(ITEM_COL_HIT, PU_HOLE), 1, 0), list(range(25, 401, 25)))
         # the other cells as before: plain steps
         self.assertEqual(walk(item_cell_row(ITEM_COL_SIZE, PU_HOLE), -1), [75, 50, 25, 0])
         self.assertEqual(walk(item_cell_row(ITEM_COL_SHARE, 0), 1), list(range(5, 101, 5)))
@@ -665,14 +673,14 @@ class Seconds(unittest.TestCase):
                     seen.append(model.items_all_value(values, col))
             self.assertEqual(sorted(set(seen)), list(range(0, 61, 5)) if col == ITEM_COL_LIFE else list(range(0, 401, 25)))
         # one item differs: "verschieden", a step sets one % for all from the first item's
-        for start, way, want in ((50, 1, 25), (50, -1, 0), (350, 1, 125), (350, -1, 100), (300, 1, 125)):
+        for start, way, want in ((100, 1, 25), (100, -1, 0), (900, 1, 125), (900, -1, 100), (800, 1, 125)):
             values = list(item_std_values())
-            values[ITEM_CELLS.index((ITEM_COL_HIT, 0))] = start
-            values[ITEM_CELLS.index((ITEM_COL_HIT, 5))] = 450
-            self.assertIsNone(model.items_all_value(values, ITEM_COL_HIT))
-            self.assertEqual(model.item_step(ROW_ITEM_ALL0 + ITEM_STR_COLS.index(ITEM_COL_HIT), values, way), want)
+            values[ITEM_CELLS.index((ITEM_COL_DUR, 2))] = start
+            values[ITEM_CELLS.index((ITEM_COL_DUR, 7))] = 600
+            self.assertIsNone(model.items_all_value(values, ITEM_COL_DUR))
+            self.assertEqual(model.item_step(ROW_ITEM_ALL0 + ITEM_STR_COLS.index(ITEM_COL_DUR), values, way), want)
         # no value a step can reach on the first item lies between a multiple of 25 % and the next whole %
-        for cell in ((ITEM_COL_DUR, 2), (ITEM_COL_HIT, 0)):
+        for cell in ((ITEM_COL_DUR, 2),):
             for v in range(0, 4 * ITEM_SECS_STD[cell] + 1, ITEM_SECS_STEP[cell[0]]):
                 if item_pct(cell, v) % 25 == 0:
                     self.assertEqual(item_from_pct(cell, item_pct(cell, v)), v)
@@ -683,24 +691,23 @@ class Seconds(unittest.TestCase):
             self.assertEqual(secs_text(value, ","), de)
             whole, tenth = model.item_secs(value)
             self.assertEqual(de, "%d,%d s" % (whole, tenth) if tenth else "%d s" % whole)
-        for lang, dur, hit, point in (("de", "Dauer", "Treffer", ","), ("en", "Time", "Hit", ".")):
+        for lang, dur, point in (("de", "Dauer", ","), ("en", "Time", ".")):
             t = dict(text_overrides(lang, lines_only=True))
             self.assertEqual(t[TXT_ITEMD_SECS[ITEM_COL_DUR]], dur + ": %s")
-            self.assertEqual(t[TXT_ITEMD_SECS[ITEM_COL_HIT]], hit + ": %s")
+            self.assertEqual(set(TXT_ITEMD_TIME_INFO), {c for c in ITEM_CELLS if c[0] in (ITEM_COL_DUR, ITEM_COL_HIT)})
+            for cell, text in TXT_ITEMD_TIME_INFO.items():
+                self.assertEqual(TXT_INFO[item_cell_row(*cell) - 1], text)
+                self.assertNotIn("{", t[text])
+                self.assertLessEqual(t[text].count("<br>"), 2)
             for cell, std in ITEM_SECS_STD.items():
-                info = t[TXT_ITEMD_SECS_INFO[cell]]
-                self.assertEqual(TXT_INFO[item_cell_row(*cell) - 1], TXT_ITEMD_SECS_INFO[cell])
-                self.assertIn(">%s: " % secs_text(std, point), info)
-                self.assertNotIn(";", info)
-                self.assertLessEqual(info.count("<br>"), 2)
-                self.assertNotIn("%", info)
-                for text in (t[TXT_ITEMD_INFO0 + cell[0]],):                  # "Alle Items": each item's time
-                    self.assertIn("%", text)
-                    self.assertIn(secs_text(std, point), text)
-
-    def test_effect(self):
-        # a time away from the game's keeps the characters' proportion, without a jump next to it
-        for char in range(7):
-            game = model.hit_seconds(PU_FAKE, 1.0, char)
-            for v in (250, 350):
-                self.assertAlmostEqual(model.hit_seconds(PU_FAKE, v / 300, char), game * v / 300)
+                self.assertIn(">%s: " % secs_text(std, point), t[TXT_ITEMD_TIME_INFO[cell]])
+                self.assertNotIn("%", t[TXT_ITEMD_TIME_INFO[cell]])
+                self.assertIn(secs_text(std, point), t[TXT_ITEMD_INFO0 + ITEM_COL_DUR])     # "Alle Items": each item's time
+            # "Treffer": 100 % as the range over the characters
+            for item, de in ((0, "1,8 bis 3 s"), (1, "1,8 bis 3 s"), (4, "1,1 bis 1,4 s"), (5, "1,8 bis 3 s"), (6, "2 s")):
+                times = [model.hit_seconds(item, 1.0, char) for char in range(7)]
+                self.assertEqual(hit_range((item,)), (round(100 * min(times)), round(100 * max(times))))
+                want = de if lang == "de" else de.replace(",", ".").replace("bis", "to")
+                self.assertIn("100 %: ", t[TXT_ITEMD_TIME_INFO[(ITEM_COL_HIT, item)]])
+                self.assertIn(", " + want, t[TXT_ITEMD_TIME_INFO[(ITEM_COL_HIT, item)]])
+            self.assertIn("1,1 bis 3 s" if lang == "de" else "1.1 to 3 s", t[TXT_ITEMD_INFO0 + ITEM_COL_HIT])

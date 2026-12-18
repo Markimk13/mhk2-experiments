@@ -204,8 +204,9 @@ assert CHARS_ROOM >= 0 and SIZE_DU_VALUE + 4 == CHARS_END
 # (ITEMS3_MARK). A save without ITEMS_MARK gets the game's values once, a save without ITEMS3_MARK
 # (point 2's builds) "Pro Item" off, "Standard" chosen and the game's values in the cells
 # (tune_defaults); a save with point 3's marker (ITEMS3_OLD) keeps them and gets "Nie" in "Liegezeit";
-# one with ITEMS4_OLD had "Dauer" and "Treffer" in %, they become seconds. The own values ("Eigene", kept while a built-in preset is chosen) are in entry
-# 56 (ITEM_OWN_VALUES), one dword per cell, as the rows.
+# one with ITEMS4_OLD had "Dauer" in %, it becomes seconds; one with ITEMS5_OLD had "Treffer" in seconds,
+# it becomes %. The own values ("Eigene", kept while a built-in preset is chosen) are in entry 56
+# (ITEM_OWN_VALUES), one dword per cell, as the rows.
 ITEMS_BASE = 0x234 + 57 * 0xB4  # 2A48h
 ITEMS_MARK = ITEMS_BASE
 ITEMS_MAGIC = 0x4D455449        # "ITEM"
@@ -215,8 +216,9 @@ ITEM_PERITEM_VALUE = ITEMS_BASE + 0x0C
 ITEM_CELL_VALUES = ITEMS_BASE + 0x10
 ITEM_PRESET_VALUE = ITEMS_BASE + 0xA8
 ITEMS3_MARK = ITEMS_BASE + 0xAC
-ITEMS3_MAGIC = 0x354D5449       # "ITM5" ("Dauer" and "Treffer" in hundredths of a second)
-ITEMS4_OLD = 0x344D5449         # "ITM4" (#43 point 4: the cells of "Liegezeit" are valid): "Dauer" and "Treffer" in %
+ITEMS3_MAGIC = 0x364D5449       # "ITM6" ("Dauer" in hundredths of a second)
+ITEMS5_OLD = 0x354D5449         # "ITM5" (1.14-pre87): "Treffer" in hundredths of a second too (ITEM5_HIT_STD)
+ITEMS4_OLD = 0x344D5449         # "ITM4" (#43 point 4: the cells of "Liegezeit" are valid): "Dauer" in %
 ITEMS3_OLD = 0x334D5449         # "ITM3" (point 3's builds): every cell but "Liegezeit"; its three cells and
                                 # the three own ones become "Nie" once (the own ones were never written)
 ITEMS_END = ITEMS_BASE + 0xB4

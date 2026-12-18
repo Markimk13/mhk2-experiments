@@ -105,12 +105,12 @@ versions stay.
   *Treffer*, *Reichweite*, and *Liegezeit*: how long a placed *Wurfloch*, *Fakebox* or *X-Feld*
   stays before it goes away), from seven presets or your own values: a grid of share, special
   chance and a button *Stärken* per item, which opens the item's strengths, and *Alle Items* for
-  all of them at once. *Dauer* and *Treffer* are in seconds, such as 8 s for the *Blaulicht* and 3 s
-  for the *Fakebox* as in the game, and in % for *Alle Items*. With a longer *Treffer*, a hit kart
-  sits burned on the road for longer, or stays away for longer in the *Wurfloch*. The line under
-  the button and the pause page of a championship show the settings, such as *Eigene, Neue Box:
-  1 s*. The settings count in championships, and values other than the game's put the result into
-  the lists of own settings.
+  all of them at once. *Dauer* is in seconds, such as 8 s for the *Blaulicht* as in the game, and
+  in % for *Alle Items*. With *Treffer* above 100 %, a hit kart sits burned on the road for longer,
+  or stays away for longer in the *Wurfloch*. The page says how long 100 % is. The line under the
+  button and the pause page of a championship show the settings, such as *Eigene, Neue Box: 1 s*.
+  The settings count in championships, and values other than the game's put the result into the
+  lists of own settings.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md)
 - **Presets:** *Zufall* picks a preset at random in the three lists of presets: the tuning
   page (a button next to *Bearbeiten*), *Figuren* and *Items* (an entry under *Eigene*). The list
@@ -236,12 +236,12 @@ versions stay.
   kart. The patcher's option `--crash-log` builds an exe that writes crashes into `log.txt`.
 - `settings.dat`: the page *Items* is in highscore entry 57, behind the marker `ITEM`: *Neue
   Box* in tenths of a second, then *Spezial-Items* in %. Behind them *Pro Item* (0x2A50) and the
-  36 values of the grid as dwords, column by column (0x2A54; *Dauer* and *Treffer* in hundredths
-  of a second, *Liegezeit* in s, 0 *Nie*, at 0x2AD8), the chosen entry of the list (0x2AEC) and the
-  marker `ITM5` (0x2AF0). The own values kept during a preset are in the free highscore entry 56
-  (0x2990). A save with `ITM4` (1.14-pre) has *Dauer* and *Treffer* in %, which the patch converts
-  once. A save with `ITM3` (1.14-pre) also gets *Nie* in *Liegezeit*. A save without any of these
-  markers gets *Pro Item* off and *Standard*.
+  36 values of the grid as dwords, column by column (0x2A54; *Dauer* in hundredths of a
+  second, *Liegezeit* in s, 0 *Nie*, at 0x2AD8), the chosen entry of the list (0x2AEC) and the
+  marker `ITM6` (0x2AF0). The own values kept during a preset are in the free highscore entry 56
+  (0x2990). The patch converts the saves of 1.14-pre once: `ITM5` has *Treffer* in hundredths of a
+  second too, `ITM4` has *Dauer* in %, and `ITM3` also gets *Nie* in *Liegezeit*. A save without any
+  of these markers gets *Pro Item* off and *Standard*.
 
 ## 1.13
 

@@ -293,18 +293,17 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Strengths.** `items_fx` writes every value of [PowerUpInfo] from the game's value and the
   factor of its cell, at the race start and again at the end of the game's read of `karts.txt`
   (0x417BE0), which a race runs after `items_on`.
-- **Seconds.** The cells of *Dauer* and *Treffer* hold hundredths of a second. Every 25 % of each
-  item's time in the game is a whole number of them, so the way between % and seconds never rounds
-  (presets, *Alle Items*, old saves). The page shows tenths. `tune_rows` has the range, the step
-  (100 and 50) and the game's value of each cell. The factor is the cell divided by the game's
-  value, exactly 1.0 at that value. `tempo_add_item` steps to the next multiple of the step. It
-  stops at the game's value and at the ends, because the black hole's 1.28 s is no multiple of
-  0.5 s. *Alle Items* compares and writes the cells in % of the game's values (`item_pct_of`,
-  `item_from_pct`).
+- **Seconds.** The cells of *Dauer* hold hundredths of a second. Every 25 % of each item's time in
+  the game is a whole number of them, so the way between % and seconds never rounds (presets, *Alle
+  Items*, old saves). The page shows tenths. `tune_rows` has the range, the step and the game's value
+  of each cell. The factor of every strength is the cell divided by the game's value, exactly 1.0 at
+  that value. `tempo_add_item` steps to the next multiple of the step. *Alle Items* compares and
+  writes the cells in % of the game's values (`item_pct_of`, `item_from_pct`).
 - **Hit.** The five hit stores of car+268h (0x431161 and four more) take the hit time of the race.
   Only the X-field's hit ends with that time. The other four end with the animation of the hit
   (car+29Ch: 24 for the homing missile, the slime ball and the fake box, 15 for the black hole),
-  whose length depends on the character. The stores also write `km_hitleft`: how many more
+  whose length depends on the character (`HIT_ANIM_LEN`, also the source of the range in the
+  explanation of *Treffer*). The stores also write `km_hitleft`: how many more
   lengths of the animation the kart has to wait, the factor minus 1. `spin_step` and `hole_step`
   replace the calls that advance these two animations (0x42E1B1, 0x42E0EC). Above 100 %,
   `spin_step` slows the animation down from 1.0 s on, when the kart sits on the road, and
@@ -857,9 +856,9 @@ patch keeps its records.
   | 0x2A48 | *Neue Box* in tenths of a second (10..50) |
   | 0x2A4C | *Spezial-Items* in % (0..100) |
   | 0x2A50 | *Pro Item*: 0 *Aus*, 1 *An* |
-  | 0x2A54 | The 36 cells of the grid as dwords, column by column: *Anteil* and *Spezial* of the eight items, then *Größe*, *Dauer*, *Schub*, *Treffer*, *Reichweite* of the items that have them (*Dauer* and *Treffer* in hundredths of a second, the others in %), then *Liegezeit* in s (0 *Nie*) of Wurfloch, Fakebox and X-Feld at 0x2AD8 |
+  | 0x2A54 | The 36 cells of the grid as dwords, column by column: *Anteil* and *Spezial* of the eight items, then *Größe*, *Dauer*, *Schub*, *Treffer*, *Reichweite* of the items that have them (*Dauer* in hundredths of a second, the others in %), then *Liegezeit* in s (0 *Nie*) of Wurfloch, Fakebox and X-Feld at 0x2AD8 |
   | 0x2AEC | The chosen entry of the list: 0 *Eigene*, 1..7 the presets |
-  | 0x2AF0 | `ITM5`: this save has the cells. With `ITM4` (1.14-pre), *Dauer* and *Treffer* are in % and become hundredths of a second, once, in both copies of the cells. With `ITM3` (1.14-pre), the three cells of *Liegezeit* become *Nie* first. Without any of them, *Pro Item* is off and *Standard* chosen. |
+  | 0x2AF0 | `ITM6`: this save has the cells. With `ITM5` (1.14-pre), *Treffer* is in hundredths of a second and becomes %, to the nearest 25 %. With `ITM4` (1.14-pre), *Dauer* is in % and becomes hundredths of a second. Both happen once, in both copies of the cells. With `ITM3` (1.14-pre), the three cells of *Liegezeit* become *Nie* first. Without any of them, *Pro Item* is off and *Standard* chosen. |
 
   The player's own cells while a preset is chosen are in the free highscore entry 56, offset
   0x2990, in the same order.

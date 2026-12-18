@@ -506,6 +506,24 @@ HIT_ANIM = {PU_MISSILE: 24, PU_BALL: 24, PU_FAKE: 24, PU_HOLE: 15}
 # runs HOLE_ANIM_RATE x as fast
 HIT_ANIM_LEN = {24: (3.0, 3.0, 2.8, 2.8, 1.8, 2.0, 2.8), 15: (1.6, 1.6, 1.4, 1.6, 1.8, 1.6, 1.4)}
 HOLE_ANIM_RATE = 1.25
+HIT_XFIELD_S = 2.0              # the X-Feld's brake (car+268h), for every character
+
+
+def hit_time(kind, char):
+    """How long a hit by item kind lasts in the game for a character, in s until the kart is set back on
+    the track: the length of its animation, for the X-Feld the time of its brake."""
+    if kind not in HIT_ANIM:
+        return HIT_XFIELD_S
+    return HIT_ANIM_LEN[HIT_ANIM[kind]][char] / (HOLE_ANIM_RATE if kind == PU_HOLE else 1.0)
+
+
+def hit_range(kinds):
+    """The shortest and the longest hit_time of these items over the characters, in hundredths of a
+    second (the explanations of "Treffer")."""
+    times = [round(100 * hit_time(kind, char)) for kind in kinds for char in range(CHARS)]
+    return min(times), max(times)
+
+
 SPIN_BURNED = 1.0
 ANIM_STEP, SPIN_STEP, HOLE_STEP = 0x0042C120, 0x0042E1B1, 0x0042E0EC
 FALL_STORE, FALL_STORE_ORIG = 0x00431B97, "C7 86 68 02 00 00 00 00 80 3F"

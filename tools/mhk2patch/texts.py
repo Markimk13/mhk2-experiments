@@ -140,6 +140,7 @@ TEXTS = {
         "item_names": ("Lenkrakete", "Glibberkugel", "Blaulicht", "Schutzschild", "Wurfloch", "Fakebox", "X-Feld",
                        "Turbodose"),
         "itemd_cols": ("Anteil", "Spezial", "Größe", "Dauer", "Schub", "Treffer", "Reichweite", "Liegezeit"),
+        "range_to": " bis ",
         "itemd_heads": ("Anteil", "Spezial", "Stärken"),
         "item_all": "Alle Items",
         "itemd_str": ("wie im Spiel", "geändert"),
@@ -159,20 +160,19 @@ TEXTS = {
                        "Wie lange wirken die Items, in % ihrer eigenen Zeit?"
                        "<br>100 %: wie im Spiel, Blaulicht 8 s, Schutzschild 15 s, Turbodose 5 s.",
                        "Wie stark schiebt das Item Dein Kart an?<br>100 %: wie im Spiel.",
-                       "Wie lange hält ein Treffer das Kart auf, in % der Zeit jedes Items?"
-                       "<br>100 %: wie im Spiel, Wurfloch 1,3 s, X-Feld 2 s, die anderen 3 s.",
+                       "Wie lange hält ein Treffer das Kart auf?"
+                       "<br>100 %: wie im Spiel, {} s, je nach Item und Figur.",
                        "Wie weit fliegt oder sucht das Item?<br>100 %: wie im Spiel.",
                        "Wie lange bleibt das Item liegen, bis es verschwindet?"
                        "<br>Nie: bis ein Kart hineinfährt, wie im Spiel."),
-        # of one item, in seconds (%s: the game's time): "Dauer", "Treffer" (a burned kart, Wurfloch, X-Feld)
-        "itemd_secs_info": ("Wie lange wirkt das Item?<br>%s: wie im Spiel.",
+        # of one item, {}: the game's time in s (hit_text): "Dauer", "Treffer" (a burned kart, Wurfloch, X-Feld)
+        "itemd_time_info": ("Wie lange wirkt das Item?<br>{} s: wie im Spiel.",
                             "Wie lange hält ein Treffer das Kart auf? Danach fährt es weiter."
-                            "<br>%s: wie im Spiel. Mit mehr bleibt es länger verbrannt stehen."
-                            "<br>Die Zeit gilt für Moorhuhn, bei anderen Figuren im Verhältnis.",
+                            "<br>100 %: wie im Spiel, {} s, je nach Figur."
+                            "<br>Mit mehr bleibt es länger verbrannt stehen.",
                             "Wie lange ist ein Kart weg, das ins Wurfloch fällt?"
-                            "<br>%s: wie im Spiel."
-                            "<br>Die Zeit gilt für Moorhuhn, bei anderen Figuren im Verhältnis.",
-                            "Wie lange bremst das X-Feld ein Kart?<br>%s: wie im Spiel."),
+                            "<br>100 %: wie im Spiel, {} s, je nach Figur.",
+                            "Wie lange bremst das X-Feld ein Kart?<br>100 %: wie im Spiel, {} s."),
         "itml_names": {"own": "Eigene", "ip_std": "Standard", "ip_equal": "Alle gleich", "ip_attack": "Nur Angriff",
                        "ip_speed": "Nur Tempo", "ip_strong": "Starke Items", "ip_weak": "Schwache Items",
                        "ip_chaos": "Chaos"},
@@ -386,6 +386,7 @@ TEXTS = {
         "item_names": ("Homing missile", "Slime ball", "Siren", "Shield", "Black hole", "Fake box", "X-field",
                        "Power can"),
         "itemd_cols": ("Share", "Special", "Size", "Time", "Push", "Hit", "Reach", "Lying"),
+        "range_to": " to ",
         "itemd_heads": ("Share", "Special", "Strengths"),
         "item_all": "All items",
         "itemd_str": ("as in the game", "changed"),
@@ -405,19 +406,18 @@ TEXTS = {
                        "How long do the items last, in % of their own time?"
                        "<br>100 %: as in the game, siren 8 s, shield 15 s, power can 5 s.",
                        "How hard does the item push your kart?<br>100 %: as in the game.",
-                       "How long does a hit stop the kart, in % of each item's time?"
-                       "<br>100 %: as in the game, black hole 1.3 s, X-field 2 s, the others 3 s.",
+                       "How long does a hit stop the kart?"
+                       "<br>100 %: as in the game, {} s, depending on item and character.",
                        "How far does the item fly or search?<br>100 %: as in the game.",
                        "How long does the item stay on the track before it goes away?"
                        "<br>Never: until a kart drives into it, as in the game."),
-        "itemd_secs_info": ("How long does the item last?<br>%s: as in the game.",
+        "itemd_time_info": ("How long does the item last?<br>{} s: as in the game.",
                             "How long does a hit stop the kart? Then it drives on."
-                            "<br>%s: as in the game. With more it stays burned for longer."
-                            "<br>The time is Moorhuhn's, other characters keep their proportion.",
+                            "<br>100 %: as in the game, {} s, depending on the character."
+                            "<br>With more it stays burned for longer.",
                             "How long is a kart gone that falls into the black hole?"
-                            "<br>%s: as in the game."
-                            "<br>The time is Moorhuhn's, other characters keep their proportion.",
-                            "How long does the X-field brake a kart?<br>%s: as in the game."),
+                            "<br>100 %: as in the game, {} s, depending on the character.",
+                            "How long does the X-field brake a kart?<br>100 %: as in the game, {} s."),
         "itml_names": {"own": "Custom", "ip_std": "Standard", "ip_equal": "All equal", "ip_attack": "Attack only",
                        "ip_speed": "Speed only", "ip_strong": "Strong items", "ip_weak": "Weak items",
                        "ip_chaos": "Chaos"},
@@ -526,6 +526,20 @@ def secs_text(value, decimal):
     """Hundredths of a second as the pages of "Items" show them ("8 s", "1,3 s"; model.item_secs)."""
     secs, tenths = divmod((value + 5) // 10, 10)
     return "%d%s%d s" % (secs, decimal, tenths) if tenths else "%d s" % secs
+
+
+def range_text(times, decimal, to):
+    """The shortest and longest time (hundredths of a second) without the unit: "1,8 bis 3", "2"."""
+    return to.join(dict.fromkeys(secs_text(v, decimal)[:-2] for v in times))
+
+
+def itemd_time_info(t, cell):
+    """The explanation of "Dauer" or "Treffer" on an item's page, with how long it is in the game."""
+    col, item = cell
+    if col == ITEM_COL_DUR:
+        return t["itemd_time_info"][0].format(secs_text(ITEM_SECS_STD[cell], t["decimal"])[:-2])
+    return t["itemd_time_info"][2 if item == PU_HOLE else 3 if item == PU_XFIELD else 1].format(
+        range_text(hit_range((item,)), t["decimal"], t["range_to"]))
 
 
 def text_overrides(lang="de", version=None, lines_only=False):
@@ -736,11 +750,11 @@ def text_overrides(lang="de", version=None, lines_only=False):
                                           else "%d s" if c == ITEM_COL_LIFE else "%d %%"))
          for c, name in enumerate(t["itemd_cols"])] + [
         (TXT_ITEMD_HEAD0 + c, "<scale 0.6>" + TXT_GROUP % head + "</scale>") for c, head in enumerate(t["itemd_heads"])] + [
-        (TXT_ITEMD_INFO0 + c, "<scale 0.6>%s</scale>" % (DESC_GREY % info)) for c, info in enumerate(t["itemd_info"])] + [
+        (TXT_ITEMD_INFO0 + c, "<scale 0.6>%s</scale>" % (DESC_GREY % info.replace(
+            "{}", range_text(hit_range(ITEM_COL_ITEMS[ITEM_COL_HIT]), t["decimal"], t["range_to"]))))
+        for c, info in enumerate(t["itemd_info"])] + [
         (n, "%s: %%s" % t["itemd_cols"][c]) for c, n in TXT_ITEMD_SECS.items()] + [
-        (TXT_ITEMD_SECS_INFO[cell], "<scale 0.6>%s</scale>" % (DESC_GREY % (
-            t["itemd_secs_info"][0 if cell[0] == ITEM_COL_DUR else 2 if cell[1] == PU_HOLE else 3 if cell[1] == PU_XFIELD else 1]
-            % secs_text(std, t["decimal"])))) for cell, std in ITEM_SECS_STD.items()] + [
+        (text, "<scale 0.6>%s</scale>" % (DESC_GREY % itemd_time_info(t, cell))) for cell, text in TXT_ITEMD_TIME_INFO.items()] + [
         (TXT_ITEM_NAME0 + i, name) for i, name in enumerate(t["item_names"])] + [
         (TXT_ITML_NAME0 + e, itml_name(t, e)) for e in range(ITML_ITEMS)] + [
         (TXT_ITML_INFO0 + e, "<scale 0.7>%s %s</scale>" % (TXT_GROUP % (itml_name(t, e) + ":"), t["itml_info"][itml_key(e)]))

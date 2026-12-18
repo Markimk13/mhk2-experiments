@@ -367,18 +367,15 @@ def items_all_value(values, col):
 
 def item_step(row, values, way):
     """The new value of row `row` (a cell, or a row of "Alle Items") after right (way 1) or left (-1)
-    (tempo_add_item, the limits in tune_step): the next multiple of the row's step, the game's value
-    if it lies before that, within minimum and maximum. A row of "Alle Items" steps from the % of
-    its first item. `values` = the cells."""
+    (tempo_add_item, the limits in tune_step): the next multiple of the row's step, within minimum
+    and maximum. A row of "Alle Items" steps from the % of its first item. `values` = the cells."""
     cell = ITEM_CELLS[(item_all_first(row) if row >= ROW_ITEM_ALL0 else row) - ROW_ITEM_CELL0]
-    lo, hi, step, std = item_cell_table(cell)
+    lo, hi, step, _ = item_cell_table(cell)
     v = values[ITEM_CELLS.index(cell)]
     if row >= ROW_ITEM_ALL0:
         v = item_pct(cell, v)
-        lo, hi, step, std = LIFE_ROW if cell[0] == ITEM_COL_LIFE else FACTOR_ROW
+        lo, hi, step, _ = LIFE_ROW if cell[0] == ITEM_COL_LIFE else FACTOR_ROW
     new = (v // step + 1) * step if way > 0 else ((v + step - 1) // step - 1) * step
-    if min(v, new) < std < max(v, new):
-        new = std
     return max(lo, min(hi, new))
 
 
@@ -387,9 +384,12 @@ def item_secs(value):
     return divmod((value + 5) // 10, 10)
 
 
-def items_convert(cells):
-    """The cells of a save with the marker ITEMS4_OLD ("Dauer" and "Treffer" in %) as they are now
-    (tune_defaults)."""
+def items_convert(cells, mark=ITEMS4_OLD):
+    """The cells of a save with an old marker as they are now (tune_defaults): ITEMS4_OLD had "Dauer" in
+    %, ITEMS5_OLD "Treffer" in hundredths of a second (to the nearest step of 25 %)."""
+    if mark == ITEMS5_OLD:
+        return [25 * ((8 * v + ITEM5_HIT_STD[item]) // (2 * ITEM5_HIT_STD[item])) if col == ITEM_COL_HIT else v
+                for (col, item), v in zip(ITEM_CELLS, cells)]
     return [item_from_pct(cell, v) for cell, v in zip(ITEM_CELLS, cells)]
 
 
@@ -438,9 +438,7 @@ def hit_seconds(kind, f, char=0):
     """How long a hit by item kind lasts at "Treffer" f (1.0: the game's time), in s from the hit until the
     game sets the kart back on the track (it then drops 0.4 s to the road and drives on): the length
     of the hit's animation of the kart's character, for the X-Feld the time of its brake."""
-    if kind not in HIT_ANIM:
-        return 2.0 * f
-    return HIT_ANIM_LEN[HIT_ANIM[kind]][char] / (HOLE_ANIM_RATE if kind == PU_HOLE else 1.0) * f
+    return hit_time(kind, char) * f
 
 
 def hit_step(kind, length, t, left, dt):
