@@ -95,9 +95,27 @@ The car update (0x431C13..0x431E7A) counts car+268h down while it is > 0 or the 
 / 24: with car+26Ch it damps × 0.96, else it holds the velocities at 0 (and car+35Ch = 0.2);
 at 0 it zeroes them once more. While the animation is 24 the car update also skips its drive
 part (0x432D3C: 24, 20 or phase 5 → 0x432EE7), so a spun kart cannot drive until the spin
-animation ends (3.0 s, the length of the animation; fn 0x42D6C0 skips its chooser while the
-model still plays). The falling-off drop (0x431B97) uses the same car+268h = 1.0 with
-animation 15.
+animation ends (fn 0x42D6C0 skips its chooser while the model still plays). The falling-off drop
+(0x431B97) uses the same car+268h = 1.0 with animation 15.
+
+**What ends a hit** is the animation, not car+268h (2026-12-18): at its end (the calls of the step fn
+0x42C120 at 0x42E1B1 for 24 and 0x42E0EC for 15, the latter with dt x 1.25) the game posts "reset
+car": the kart is set back on the track 1.64 units above the road, animation 20, falls for 0.42 s and
+drives (faster than 5 u/s about 0.7 s after the reset). Only the X-Feld's hit ends with car+268h
+(then the same reset). Seconds from the hit to the reset, per character 0 (Moorhuhn) .. 6, from the
+model's length `[[[model+9Ch]+8 x animation]+0Ch]`:
+
+| Hit | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lenkrakete, Glibberkugel, Fakebox (24) | 3.0 | 3.0 | 2.8 | 2.8 | 1.8 | 2.0 | 2.8 |
+| Wurfloch (15, its length / 1.25) | 1.28 | 1.28 | 1.12 | 1.28 | 1.44 | 1.28 | 1.12 |
+| X-Feld (car+268h) | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 | 2.0 |
+
+Animation 24: flight 0..0.5 s, from about 0.7 s the burned driver sits on the road. 15: nothing is
+left to see from 1.22 s on (Moorhuhn). The game's own oddities: a kart hit in a jump hangs in the air
+for the whole hit (the velocities are zeroed in every frame); a hit during an X-Feld's brake ends
+after 1.0 s, because car+26Ch is still set and the timer then decides; a computer kart that faces the
+wrong way for 1.5 s is set back even during a hit (0x438807..0x43883A).
 
 ## The elements
 
@@ -449,10 +467,8 @@ Model: `model.items_choose`, `items_edit`, `item_draw`, `item_fx`, `opp_custom(p
   exists). Measured (`fx`): all 28 values as `model.item_fx` in a championship, the game's with
   *Pro Item* off and in a time trial.
 - **Treffer:** the five stores of car+268h (ITEM_HIT_SITES) call `hit_t<kind>`, which stores
-  km_hit[kind]: the game's time × f; for the spinners (Fakebox, Lenkrakete, Glibberkugel) above
-  1 it is 3 × f, so the kart is held (f − 1) × 3 s after the 3 s spin; below 1 the spin stays.
-  Measured (full throttle from the hit, time until faster than 5 u/s): X-Feld 100 % 2.73 s, 200 %
-  4.73 s (car+268h 2 → 4); Fakebox 100 % 3.73 s, 200 % 6.55 s (car+268h 6), 50 % 3.73 s.
+  km_hit[kind]. Since 2026-12-18 the hit itself is longer or shorter, see "Built: *Treffer* changes
+  the hit's animation" (before, a spun kart was held in the air after the reset).
 - **Dauer / Schub / Reichweite / Größe measured:** car+278h right after the fire at 100 / 200 %:
   Turbodose 4.93 / 9.93, Blaulicht 7.95 / 15.93, Schutzschild 14.93 / 29.93. *Schub* 300 %:
   Turbodose accel 5 → 13, top factor 1.15 → 1.45, top speed in 5 s from a standing start 60.7 →
@@ -462,8 +478,7 @@ Model: `model.items_choose`, `items_edit`, `item_draw`, `item_fx`, `opp_custom(p
 - **Extreme:** *Schub* 400 % and *Dauer* 200 % for Turbodose and Blaulicht, full throttle 10 s:
   250 cc and the tuning class with *Maximale Energie*: no blow-up, the game alive, the kart
   upright (in 250 cc it ran off the road onto the dunes of track 3, y up to 33 there).
-- **Not checked in the game:** the hit times of Lenkrakete, Glibberkugel and Wurfloch (only
-  their km_hit values), the Wurfloch's and the Glibberkugel's look and the Wurfloch's throw at
+- **Not checked in the game:** the Wurfloch's and the Glibberkugel's look and the Wurfloch's throw at
   other factors (values only), a championship with *Pro Item* landing in the custom list
   (`ch_custom` only in unit tests), two players.
 
@@ -751,6 +766,39 @@ Box: 1s" (same order as Gegner)".
   trial, duel, championship page; `--lang en`), `classtest.py` pause and gegner,
   `tests/test_items.py` test_line. Pictures `results/items43p`. Step `doc` makes
   `screenshots/15-pause-info.png`; `champ_own.png` is `17-championship-page.png`.
+
+## Built: *Treffer* changes the hit's animation (1.14, follow-up, 2026-12-18, 01afb43)
+
+The user: "when an item increases the time being slowed down, we fly the additional time in the air,
+but the burned animation should be longer instead. (or not visible if hole)". The cause: a car+268h
+that still ran after the animation held the kart where the reset had put it, 1.64 units up.
+
+- **How:** km_hit of the four items with an animation (HIT_ANIM) is now at most the game's 1.0 s;
+  km_hitadd[kind] = f - 1 goes into km_hitleft[kart] at the hit, in lengths of the animation.
+  `spin_step` (24): above 100 % the animation runs slower from SPIN_BURNED = 1.0 s on, so the burned
+  driver sits on the road for the added time; below, it ends at length x f. `hole_step` (15): above,
+  it stays at its empty end; below, it runs faster. The length is read from the model, so it fits
+  every character. `model.hit_seconds` / `hit_step` mirror it. The X-Feld needed nothing (2.0 s x f).
+- **`fall_t`** sets km_hitleft to 0 at a drop off the track, so that keeps the game's time.
+- **`hold_y`:** above 100 % a kart hit in a jump falls to the road; at 100 % and below it hangs as in
+  the game.
+- **The X-Feld's flag:** away from 100 % `hit_t<kind>` clears car+26Ch, or a Fakebox during an
+  X-Feld's brake would end after 1.0 s at any *Treffer*. At 100 % that stays as in the game.
+- **Measured** (`items_hit.py`, 60 and 200 FPS the same within a frame), until the reset, Moorhuhn:
+  Fakebox 50 / 100 / 200 / 400 % 1.5 / 3.0 / 6.0 / 12.0 s, Wurfloch 0.64 / 1.28 / 2.56 / 5.12 s;
+  Lenkrakete and Glibberkugel 100 / 200 % 3.0 / 6.0 s; X-Feld 50 / 200 % 1.0 / 4.0 s. 0 %: 0.02 s.
+  Characters 1..6 at 200 %: 2 x their own length. Never more than the reset's 0.33 s above the road.
+  Also right: the computer kart, player 2, a special item, a second hit (its time starts anew), a hit
+  while driving, in a jump, right before the race end.
+- **Long races** at 400 %, five attack items only, *Neue Box* 1 s, 55 to 75 s: 50 karts on tracks 0,
+  2, 5, 11, 30 on track 8: no crash, no stuck kart (standing in traffic at most 5.4 s, at 100 %
+  5.9 s), every hit within 0.03 s of `hit_seconds`, but for two: one ended by the X-Feld's flag (then
+  fixed), one Wurfloch hit of a computer kart after 2.07 instead of 4.48 s, most likely the
+  wrong-way reset (0x438807), seen once in about 240 hits and left as it is. Tracks 0 and 8 ran on the build before the flag fix.
+- **For the seconds on the page (next point):** the seconds are per character. Exact for Moorhuhn,
+  in proportion for the others.
+- **Not checked:** slopes on purpose (only as they come up in the long races), a finished 3-lap race
+  at 400 %, 50 karts at 200 FPS.
 
 ## Built: the blink, the owner, the Wurfloch's disc (1.14, follow-up of point 2, 2026-12-14)
 
