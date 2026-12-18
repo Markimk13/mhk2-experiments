@@ -733,7 +733,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ITEMS_LIST_BUTTON, "%s: %%s" % t["items"]),
         (TXT_ITEMD_TITLE, title % ("%s: %%s" % t["items"])),
         (TXT_ITML_TITLE, title % t["itml_title"]),
-        (TXT_ITEMD_PLACE, "%s: <scale 0.7>%s</scale>" % (t["itemd_cols"][0], t["itemd_place"])),
+        (TXT_ITEMD_PLACE, "%s: <scale 0.7><marker> %s <marker></scale>" % (t["itemd_cols"][0], t["itemd_place"])),
         (TXT_ITEMS_LINE_PRESET, "%%s, %s: %%s" % t["item_respawn"]),
         (TXT_ITEMD_NEVER, "%s: %s" % (t["itemd_cols"][ITEM_COL_LIFE], t["itemd_never"])),
         # the grid's follow-up (proposal C): the button "Stärken", the details page, the line
@@ -745,8 +745,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ITEM_NAME_ALL, t["item_all"]),
         (TXT_ITEMD_NAME_FMT, "<halign right><scale 0.8>%s</scale>"),
         (TXT_ITEMX_TITLE, title % t["itemx_title"]),
-    ] + [(TXT_ITEMD_FMT0 + c, "%s: %s" % (name, "<scale 0.7>%d  (%d %%)</scale>" if c == ITEM_COL_SHARE
-                                          else "<scale 0.7>%d %%</scale>" if c == ITEM_COL_SPECIAL
+    ] + [(TXT_ITEMD_FMT0 + c, "%s: %s" % (name, "<scale 0.7><marker> %d  (%d %%) <marker></scale>" if c == ITEM_COL_SHARE
+                                          else "<scale 0.7><marker> %d %% <marker></scale>" if c == ITEM_COL_SPECIAL
                                           else "%d s" if c == ITEM_COL_LIFE else "%d %%"))
          for c, name in enumerate(t["itemd_cols"])] + [
         (TXT_ITEMD_HEAD0 + c, "<scale 0.6>" + TXT_GROUP % head + "</scale>") for c, head in enumerate(t["itemd_heads"])] + [

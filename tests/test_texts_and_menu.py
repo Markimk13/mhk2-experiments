@@ -4,11 +4,59 @@ import re
 import unittest
 
 import helpers  # noqa: F401 - puts tools on sys.path
+import mhk2patch.consts as K
 from mhk2patch.consts import PICK_LAST_ITEM, PICK_NAV_N, TUNE_PRESETS, hsv_key, pick_nav, preset_text_id
 from mhk2patch.consts import TROPHY_MSG_LINE, TROPHY_N, TROPHY_Y_BACK, TROPHY_Y_BACK_MAX, TROPHY_Y_MSG
 from mhk2patch.consts import RES_CLASS_FRAME, RES_CLASS_RIGHT, TXT_RES_CLASS, TXT_RES_CUSTOM, TXT_RES_CUSTOM2, TXT_RES_TUNE
 from mhk2patch.model import trophy_layout, trophy_step
 from mhk2patch.texts import TEXTS, text_overrides
+
+
+# The scaled texts that the menu never selects, so they need no <marker> tags (test_scaled_markers):
+# a constant of consts/ (an id or several), (constant, n) for n ids from it on, or a range of ids.
+NOT_SELECTABLE = {
+    "titles, headings and names beside the items": [
+        ("TXT_PICK_HEAD0", 4), ("TXT_EDIT_CAPTION0", 2), "TXT_EDIT_CHANGED", "TXT_CHARS_HEADS",
+        ("TXT_FIGL_HEAD0", 4), ("TXT_ITML_HEAD0", 3), ("TXT_ITEMD_HEAD0", 3), "TXT_ITEMD_NAME_FMT", "TXT_VERSION",
+        "TXT_PICK_NONE", "TXT_OWN_EMPTY", "TXT_CHL_EMPTY", "TXT_CHL_COUNT", "TXT_CHL_TIME"],
+    "explanations and lines of values": [
+        "TXT_INFO", "TXT_HINT", ("TXT_FIGL_INFO0", K.FIGL_N + 1), ("TXT_ITML_INFO0", K.ITML_N + 1), "TXT_ITEMD_LINE",
+        "TXT_ITEMD_TIME_INFO", "TXT_SIZE_DU_INFO", "TXT_OWN_VALUES", "TXT_GROUP_TEXTS", "TXT_LIMIT", "TXT_LIMIT_LOW",
+        "TXT_LIMIT_OVER", "TXT_TOP", "TXT_CHAMP_OPP_VALUES", "TXT_EDIT_FULL", "TXT_CONF_TUNE_INFO",
+        ("TXT_CONF_RESET_INFO0", 2)],
+    "challenges: the draw, the best time, the medals": [
+        "TXT_CH_DRAW", "TXT_CH_DRAW_SEED", "TXT_CH_DRAW_DATE", "TXT_CH_BEST", "TXT_CH_BEST_NONE", "TXT_CH_BEST_ANY",
+        "TXT_CH_BEST_ANY_NONE", "TXT_CH_MEDALS", range(K.TXT_CH_R_GOLD + 1, K.TXT_CH_R_NONE + 1)],
+    "stats and achievements": [
+        "TXT_ST_L1", "TXT_ST_L2", "TXT_ST_L3", "TXT_ST_N1", "TXT_ST_N2", "TXT_ST_N3", "TXT_ACH_DONE", "TXT_ACH_DESCF",
+        ("TXT_ACH_PROG0", 4), "TXT_ACH_PRESETS"],
+    "the race's display and messages, the results": [
+        "TXT_CH_LEFT", "TXT_SPEED", "TXT_ST_POPUP", ("TXT_CH_FIN_GOLD", 3), ("TXT_FINISH_PLACE", K.KARTS_MAX - 7),
+        "TXT_KART_PLACE", "TXT_RS_TT", "TXT_RS_RACE"],
+    "lines on the pause page": [
+        "TXT_PAUSE_VALUES", "TXT_PAUSE_PLAIN", "TXT_PAUSE_TUNING", "TXT_PAUSE_OPP", "TXT_PAUSE_ITEMS", "TXT_TOP_PAUSE",
+        "TXT_CH_P_DAILY", "TXT_CH_P_DAILY_NONE", "TXT_CH_P_RANDOM", "TXT_CH_P_DRAW", "TXT_CH_P_MEDALS"],
+}
+# Its arrows are its own, at full size; the menu's go to <marker> tags too small to see (texts.py).
+SCALED_SPECIAL = {K.TXT_RES_PAGE}
+
+
+def not_selectable():
+    ids = set()
+    for names in NOT_SELECTABLE.values():
+        for name in names:
+            name, n = name if isinstance(name, tuple) else (name, 1)
+            v = getattr(K, name) if isinstance(name, str) else tuple(name)
+            ids.update(v.values() if isinstance(v, dict) else v if isinstance(v, (tuple, list)) else range(v, v + n))
+    return ids
+
+
+def markers_fit(text):
+    """The text's one <scale> holds both <marker> tags and all the text a player sees. In front of it
+    only a name with its colon may stand, which tune_cut_value drops."""
+    m = re.fullmatch(r"(?:[^<>:]+: )?((?:<[^>]*>)*)<scale [^>]*>(.*)</scale>((?:</[^>]*>)*)", text)
+    return bool(m) and "scale" not in m[2] and m[2].count("<marker>") == text.count("<marker>") == 2 \
+        and not re.sub("<[^>]*>", "", m[2].split("<marker>")[0] + m[2].split("<marker>")[2])
 
 
 class Texts(unittest.TestCase):
@@ -36,6 +84,21 @@ class Texts(unittest.TestCase):
                                      (lang, i, tag, text))
                 self.assertEqual(text.count("<marker>") % 2, 0, (lang, i, text))
 
+    def test_scaled_markers(self):
+        # the menu writes the arrows of the selected item in place of the <marker> tags; without the
+        # tags they stand outside the text, at full size (fn 0x411300: buttons and arrow items)
+        labels = not_selectable()
+        for lang in TEXTS:
+            texts = dict(text_overrides(lang, "1.13", lines_only=True))
+            scaled = {i for i, text in texts.items() if "<scale" in text} - SCALED_SPECIAL
+            wrong = sorted(i for i in scaled - labels if not markers_fit(texts[i]))
+            self.assertFalse(wrong, "\n%s: scaled texts without <marker> tags around the text:\n%s\n"
+                             "Can the player select it (a button or an arrow item)? Write "
+                             "<scale 0.7><marker> text <marker></scale>.\nIs it never selected (a label, an explanation, "
+                             "the race, the pause)? Add its id to NOT_SELECTABLE."
+                             % (lang, "\n".join("  %d  %s" % (i, texts[i]) for i in wrong)))
+            old = sorted(i for i in labels if i not in scaled or "<marker>" in texts[i])
+            self.assertFalse(old, "%s: ids in NOT_SELECTABLE that are no scaled text without <marker> tags" % lang)
 
     def test_result_class_line_fits(self):
         # res_class: the formats take one or two %s, and the longest line (an own slot's name of

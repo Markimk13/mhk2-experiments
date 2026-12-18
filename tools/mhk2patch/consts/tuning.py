@@ -597,7 +597,7 @@ assert len(CHARS_X_COLS) == len(CHARS_COLS)
 # Items: the cells (ITEMD_CELLS), the nine buttons "Stärken" (ITEMD_ITEM_STR0..), "Zurück", the "Am
 # Limit" line (empty), the explanation (the selected cell's column, or the selected button's item:
 # its strengths other than the game's, itemd_line), the nine names, the three headings, the title.
-ITEMD_X_NAMES = -490.0
+ITEMD_X_NAMES = -508.0
 ITEMD_X_COLS = (0.0, 140.0, 290.0)
 ITEMD_Y_HEAD = 116
 ITEMD_Y0, ITEMD_Y_STEP = 148, 30
