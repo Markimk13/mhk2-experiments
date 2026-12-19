@@ -241,6 +241,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `loss_sectors.py` (hits where a kart reaches another world sector's triangles)
 - `box_clear.py` (the lowest corner of the chassis box above the road, before hits and in all frames)
 - `hit_tris.py` (per hard hit what the chassis box and the wheels touch in level.bsp and the collision meshes, after setting aside power-up freezes, computer karts braking, landings, placed objects and other karts; issue #32)
+- `seam_kicks.py` (per recording of race_recorder.py the kicks out of steady driving, with video time, and whether a corner of the chassis box was just before a seam between two road triangles; issue #32)
 - `cut_steps.py` (the step length right after each hard hit)
 - `reset_walls.py` (which respawns of the player touched the track's reset mesh `collision_border.dff`, V1.1 by default, and whether there is floor on either side of the wall; issue #32)
 - `hide_faces.asm` (the patch's pass that removes the covered side faces of level.bsp before a race; `asm2py.py tools\hide_faces.asm HIDE_FACES ..\..\tools\mhk2patch\hide_faces.py`)
