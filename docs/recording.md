@@ -38,6 +38,7 @@ German zip, English with the English zip.
 | *Daten* (data) | on, off | off | Writes the position, speed and more of every kart in every frame, as a `.csv` file for each race. |
 | *Video* | on, off | on | Films the game window, menus included. |
 | *Ton* (sound) | on, off | on | Records the sound of the game, and only of the game. Chat and other programs are not in it. |
+| *Aufnahmen löschen nach* (delete recordings after) | 0 to 9999 days | 0 (never) | Deletes videos and data that are older than this. See [Delete old recordings](#delete-old-recordings). |
 | *Qualität* (quality) | *hoch*, *normal*, *klein* (high, normal, small) | *normal* | Sets the video's quality and size. *normal* looks the same as *hoch*. *klein* makes sand and grass a little smoother. |
 
 ## Start it with the game
@@ -54,6 +55,36 @@ The box writes the file `recordings\autostart.txt`. The game starts the recorder
 file is there. Untick the box, or delete the file, to stop it. If a recorder runs already, for
 example the window, the one the game starts ends at once. What it did is in
 `recordings\with-game.log`.
+
+## Delete old recordings
+
+The recorder can delete old recordings itself. Set the number of days in *Aufnahmen löschen nach*
+(delete recordings after). With 0, it keeps all recordings.
+
+The recorder checks the files after each recording, also when the game started it. It uses the
+date in the file name. It deletes the files permanently, not into the recycle bin. The data of a
+race is deleted together with its video.
+
+To keep a video and the data of its races longer, add the video's name to the list `keep`:
+
+1. Open `recordings\recorder.json` in a text editor. If the file is not there, change the number
+   of days in the window once.
+2. Add the list `keep` with the names of the videos, without `.mkv`:
+
+```json
+{
+ "delete_after_days": 7,
+ "keep": ["2026-12-12 23-15-38", "2026-12-19 01-46-02"]
+}
+```
+
+3. Leave the other lines in the file as they are. Put a comma between two entries.
+
+If you recorded a race without video, use the name of its data file, such as
+`20261219_014755_c0_t0`.
+
+To let the recorder delete a recording again, remove its name from the list. If the recorder cannot
+read the file or a name in it, it deletes nothing and says so.
 
 ## Where the files go
 

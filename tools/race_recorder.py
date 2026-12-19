@@ -285,6 +285,81 @@ def remove(*paths):
             pass
 
 
+# the files a recording leaves: in video\ named after the second it started, in data\ after the race's
+VIDEO_FILE = re.compile(r"(\d{4}-\d\d-\d\d \d\d-\d\d-\d\d)(?: \(\d+\))?(?:\.merge|\.repair|\.audio)?\.(?:mkv|m4a|json|log)")
+DATA_FILE = re.compile(r"(\d{8}_\d{6})_c-?\d+_t-?\d+\.(?:csv|json)")
+KEEP_SPAN = 10                       # s: a separate sound file can start a little before its video
+
+
+def recording_time(name):
+    """When a recording started, from a name that begins like a video's (2026-12-12 23-15-38) or a
+    race's (20261212_231550); None for any other text."""
+    for n, fmt in ((19, "%Y-%m-%d %H-%M-%S"), (15, "%Y%m%d_%H%M%S")):
+        try:
+            return datetime.datetime.strptime(name[:n], fmt)
+        except ValueError:
+            pass
+    return None
+
+
+def delete_old_recordings(media, data_dir, days, keep=(), now=None):
+    """Delete the recordings that started more than `days` days ago: the videos in `media` and the race
+    data in `data_dir`; returns the names of the deleted files. days 0: nothing. keep: names that stay
+    ("2026-12-12 23-15-38", with or without .mkv). A race goes and stays with its video (its .json
+    names it), so it counts from the video's start; a race without a video goes by its own date, and
+    its own name in keep holds it. Only files named like a recording count. ValueError, and nothing
+    deleted, when days or an entry of keep is not readable."""
+    if isinstance(days, bool) or not isinstance(days, int) or days < 0:
+        raise ValueError("delete_after_days: a whole number of days, 0 = never")
+    if not isinstance(keep, (list, tuple)):
+        raise ValueError('keep: a list of names, such as ["2026-12-12 23-15-38"]')
+    kept = []
+    for k in keep:
+        t = recording_time(str(k).strip())
+        if not t:
+            raise ValueError("keep: %r is not the name of a recording (2026-12-12 23-15-38)" % (k,))
+        kept.append(t)
+    if not days:
+        return []
+    now = now or datetime.datetime.now()
+
+    def held(t):
+        return any(abs((t - k).total_seconds()) <= KEEP_SPAN for k in kept)
+
+    def old(t):
+        return t is not None and (now - t).total_seconds() > days * 86400 and not held(t)
+
+    gone = []
+
+    def delete(folder, name):
+        path = os.path.join(folder, name)
+        remove(path)
+        if os.path.exists(path):             # open in a player or an editor: stays until the next time
+            return False
+        gone.append(name)
+        return True
+
+    for name in sorted(os.listdir(media)) if os.path.isdir(media) else []:
+        if VIDEO_FILE.fullmatch(name) and old(recording_time(name)):
+            delete(media, name)
+    names = sorted(os.listdir(data_dir)) if os.path.isdir(data_dir) else []
+    for base in sorted({os.path.splitext(n)[0] for n in names if DATA_FILE.fullmatch(n)}):
+        own = start = recording_time(base)
+        if base + ".json" in names:
+            try:
+                with open(os.path.join(data_dir, base + ".json")) as f:
+                    start = recording_time(str(json.load(f).get("video") or "")) or own
+            except (OSError, ValueError, AttributeError):
+                continue                     # its video is not known, perhaps a kept one: it stays
+        if not old(start) or (start != own and own in kept):
+            continue
+        # the .json last: without it the .csv would lose the name of its video
+        if base + ".csv" not in names or delete(data_dir, base + ".csv"):
+            if base + ".json" in names:
+                delete(data_dir, base + ".json")
+    return gone
+
+
 def probe(ffmpeg, path):
     """(duration in s or None, number of video streams, number of audio streams) of a media file,
     read from ffmpeg's own report (works without ffprobe)."""

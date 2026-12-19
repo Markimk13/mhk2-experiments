@@ -194,6 +194,10 @@ versions stay.
 - **Race recorder:** after a recording, the window lists the saved files in a box of 8 rows that
   scrolls. Before, a long game with many races made the list longer than the window, and the
   last files were cut off.
+- **Race recorder:** it can delete old videos and their race data itself. Set the number of days in
+  the new field *Aufnahmen löschen nach* (delete recordings after; 0, the default, keeps them all),
+  and name the videos that must stay in `recorder.json`.
+  → [Race recorder](docs/recording.md#delete-old-recordings)
 - **60 FPS driving physics:** the switch is on by default now, because it is the setting to
   drive with. A save of an earlier version has it on after the update, also when you had
   switched it off; switch it off again in *Einstellungen* if you want the original physics.

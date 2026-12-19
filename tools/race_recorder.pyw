@@ -12,6 +12,10 @@ The box "Mit dem Spiel starten" (start with the game) writes autostart.txt besid
 patched game then starts this file with --with-game when it opens. That mode has no window: it
 records only the game of this folder, with the last choices, and ends after the game (or after
 a minute without it, or at once when a recorder runs already). Its log: with-game.log.
+
+Old recordings: "delete_after_days" in recorder.json (the window's field "Aufnahmen löschen nach";
+0 = never, the default) deletes the videos older than that and their race data after each recording,
+in both modes. The videos in its list "keep" stay, with their data: "keep": ["2026-12-12 23-15-38"].
 """
 import ctypes
 import json
@@ -49,14 +53,18 @@ T = {
            "no_ffmpeg": "Video und Ton brauchen ffmpeg:\nwinget install Gyan.FFmpeg",
            "twice": "Die Aufnahme läuft schon (in einem anderen Fenster oder einer Konsole).",
            "busy": "Die Aufnahme wird noch gespeichert. Das Fenster schließt danach von selbst.",
-           "with_game": "Mit dem Spiel starten"},
+           "with_game": "Mit dem Spiel starten",
+           "delete": "Aufnahmen löschen nach:", "days": "Tagen (0 = nie)", "deleted": "Alte Dateien gelöscht: %d.",
+           "not_deleted": "Keine alten Aufnahmen gelöscht, recorder.json prüfen:\n%s"},
     "en": {"title": "Moorhuhn Kart 2 – recorder", "start": "Start", "stop": "Stop", "folder": "Open recordings folder",
            "ready": "Ready.", "waiting": "Waiting for the game …", "recording": "Recording.",
            "saving": "Saving …", "saved": "Saved.", "nothing": "Nothing chosen: tick data, video or sound.",
            "no_ffmpeg": "Video and sound need ffmpeg:\nwinget install Gyan.FFmpeg",
            "twice": "The recorder runs already (in another window or a console).",
            "busy": "The recording is still being saved. The window closes by itself afterwards.",
-           "with_game": "Start with the game"},
+           "with_game": "Start with the game",
+           "delete": "Delete recordings after:", "days": "days (0 = never)", "deleted": "Old files deleted: %d.",
+           "not_deleted": "No old recordings deleted, check recorder.json:\n%s"},
 }[LANG]
 OUT = R.DEFAULT_OUT
 STORE = os.path.join(OUT, "recorder.json")
@@ -84,24 +92,51 @@ def choice_labels(s):
     return [c[1 if LANG == "de" else 2] + (" (%s)" % c[3] if len(c) > 3 else "") for c in s["choices"]]
 
 
+def read_store():
+    """What recorder.json holds ({} without the file); ValueError when it is not readable."""
+    try:
+        with open(STORE, encoding="utf-8-sig") as f:
+            saved = json.load(f)
+    except FileNotFoundError:
+        return {}
+    except OSError as e:
+        raise ValueError(str(e)) from None
+    if not isinstance(saved, dict):
+        raise ValueError("recorder.json: not a JSON object")
+    return saved
+
+
 def load_choices():
     opt = R.default_options("ui")
     try:
-        with open(STORE, encoding="utf-8") as f:
-            saved = json.load(f)
-        opt.update({k: v for k, v in saved.items() if k in opt})
-    except (OSError, ValueError):
+        opt.update({k: v for k, v in read_store().items() if k in opt})
+    except ValueError:
         pass
     return opt
 
 
 def save_choices(opt):
+    """Write these values into recorder.json; the others in it stay ("keep" is edited by hand). A
+    file with a typing mistake stays as it is, so the list in it is not lost."""
     try:
+        saved = read_store()
+        saved.update(opt)
         os.makedirs(OUT, exist_ok=True)
         with open(STORE, "w", encoding="utf-8") as f:
-            json.dump(opt, f, indent=1)
-    except OSError:
+            json.dump(saved, f, indent=1, ensure_ascii=False)
+    except (OSError, ValueError):
         pass
+
+
+def delete_old():
+    """Delete the old recordings as recorder.json says (read now, so an edit by hand counts at once).
+    Returns (names of the deleted files, error text or None)."""
+    try:
+        saved = read_store()
+        return R.delete_old_recordings(os.path.join(OUT, "video"), os.path.join(OUT, R.DATA_SUB),
+                                       saved.get("delete_after_days", 0), saved.get("keep", [])), None
+    except (OSError, ValueError) as e:
+        return [], str(e)
 
 
 class Window:
@@ -142,6 +177,23 @@ class Window:
                 w.bind("<<ComboboxSelected>>", lambda e: self.update_widgets())
             row += 1
             self.vars[s["key"]], self.widgets[s["key"]] = v, w
+
+        # after how many days a recording goes (0: never); saved at once, it counts after the next recording
+        ttk.Label(frame, text=T["delete"]).grid(row=row, column=0, sticky="w", pady=(6, 0))
+        days = ttk.Frame(frame)
+        days.grid(row=row, column=1, sticky="w", padx=(10, 0), pady=(6, 0))
+        try:
+            saved_days = read_store().get("delete_after_days", 0)
+        except ValueError:
+            saved_days = 0
+        self.days = tk.StringVar(value=str(saved_days))
+        digits = root.register(lambda text: text == "" or (text.isascii() and text.isdigit() and len(text) <= 4))
+        ttk.Spinbox(days, from_=0, to=9999, width=5, textvariable=self.days, validate="key",
+                    validatecommand=(digits, "%P")).grid(row=0, column=0)
+        ttk.Label(days, text=T["days"]).grid(row=0, column=1, padx=(6, 0))
+        self.days.trace_add("write", lambda *a: self.days.get().isdigit() and
+                            save_choices({"delete_after_days": int(self.days.get())}))
+        row += 1
 
         self.clock = ttk.Label(frame, text="00:00", font=("Segoe UI", 26))
         self.clock.grid(row=row, column=0, columnspan=2, pady=(10, 0))
@@ -250,7 +302,9 @@ class Window:
             if kind in ("waiting", "recording", "saving"):
                 self.status.configure(text=T[kind])
             elif kind == "saved":
-                self.status.configure(text=T["saved"])
+                gone, err = delete_old()
+                note = T["not_deleted"] % err if err else T["deleted"] % len(gone) if gone else ""
+                self.status.configure(text=T["saved"] + ("\n" + note if note else ""))
                 self.show_files([os.path.basename(f) for f in text.split("\n")] if text else [])
             elif kind == "error":
                 self.status.configure(text=text)
@@ -335,6 +389,11 @@ def with_game():
             if last["kind"] == "waiting" and time.time() - start > WAIT_FOR_GAME:
                 on_event("info", "no game of this folder after %d s - ending" % WAIT_FOR_GAME)
                 rec.stop()
+        gone, err = delete_old()
+        if err:
+            on_event("error", "no old recordings deleted: %s" % err)
+        elif gone:
+            on_event("info", "old files deleted: %s" % ", ".join(gone))
 
 
 def main():
