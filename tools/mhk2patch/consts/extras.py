@@ -103,6 +103,7 @@ assert DBG_GIVEN_T + 4 <= 0x00885500        # UPD_BUF
 # The achievements of one race (1.13): player 1's laps of the last frame (Aufholjagd), and for
 # Platz da! per kart of the race the race clock when player 1 touched it with the Blaulicht on
 # (RAM_T, 8 floats) and its animation of the last frame (RAM_ANIM, 8 bytes). Cleared at a new race.
+# Since 1.14 RAM_T and RAM_ANIM are only cleared: km_ram_t and km_ram_anim (KART_MEM) hold every kart.
 RT_LAPS = 0x00885430
 RAM_T = 0x00885440
 RAM_ANIM = RAM_T + 0x20
@@ -230,8 +231,8 @@ TXT_RS_TT, TXT_RS_RACE = 117, 118
 # places where a power-up hits a kart look the object up there.
 HT = 0x00885220                     # up to 0x8853FF (the hide_faces counter is at 0x885404)
 ST_POP_Q = HT                       # 8 bytes: the popups waiting, one bit per achievement
-RT_HITMASK = HT + 0x08              # the karts the player hit in this race, one bit per kart index
-RT_LAPMASK = HT + 0x0C              # 8 bytes, one per kart: the player's laps (bits) in which the player hit it
+RT_HITMASK = HT + 0x08              # the karts the player hit in this race, one bit per kart index (0..31, for the debug display; all: km_hitmask)
+RT_LAPMASK = HT + 0x0C              # unused since 1.14 (stays 0; up to 1.13 8 bytes, the laps of the hits per kart): km_lapmask
 MSL_HITOBJ = HT + 0x14              # the last rocket that reached the player (hit or blocked)
 RT_LAST_TYPE, RT_LAST_DIST, RT_LAST_DT = HT + 0x18, HT + 0x1C, HT + 0x20   # the player's last hit (for tests)
 ACH_TOP, ACH_SEL, ACH_PREV = HT + 0x24, HT + 0x28, HT + 0x2C          # the page of achievements

@@ -46,10 +46,10 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x8850C0 | ITEMX_SEL (1.14, #43): the item of the page of strengths 2Bh, 8 = *Alle Items* |
 | 0x885100..0x8851FF | challenge block CH_DATA (1.12: +90h..+ACh saved challenges, +B0h..+DCh stats runtime RT_*, ST_POP_*, +E0h..+F0h this race for the result line RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT) |
 | 0x885200..0x88521F | update check |
-| 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit, +0Ch laps per kart, +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
+| 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit (0..31, debug display), +0Ch unused since 1.14 (laps per kart: `km_lapmask`), +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
 | 0x885404 | hide_faces counter (tests) |
 | 0x885410..0x88542F | debug display (1.13): DBG_CRASH_T, _ANIM, _PREV, DBG_USED_T, _ITEM, DBG_HIT_T, _TYPE, DBG_GIVEN_T (race clocks of the last counted event; the race recorder reads them) |
-| 0x885430..0x88547F | achievements of one race (1.13): RT_LAPS, RAM_T (8 floats), RAM_ANIM (8 bytes), RT_BEHIND_T, RT_CAN_T, Geschenkesammler BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK |
+| 0x885430..0x88547F | achievements of one race (1.13): RT_LAPS, RAM_T and RAM_ANIM (unused since 1.14: `km_ram_t`, `km_ram_anim`), RT_BEHIND_T, RT_CAN_T, Geschenkesammler BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK |
 | 0x885480 | RT_VTOP (1.13): player 1's speed for the top speeds, its rise limited (TOP_RISE) |
 | 0x885484 | HS_MUSIC (1.13): the highscore music object the result pages started (the restart fix) |
 | 0x885488..0x885493 | the cheer of an achievement (1.14, #41 point 5): CHEER_N (cheers played), CHEER_OBJ (the last sound object), CHEER_SKIP (left out: player 1's kart shouted itself); tests |
@@ -202,6 +202,13 @@ achievement for each item"; names from the user: the Moorhuhn wiki's German name
   fire byte ctl+22h works for computer karts too), the test sets the lock and the life:
   Entkommen; with only the lock set the rocket reaches the player: a hit. A natural lock did not
   happen with the player standing on the grid (the rocket flies along the path past it).
+- **The three failures of 1.14** (Blaulicht touch, *Platz da!*, Glibberkugel on the grid; found
+  2026-12-19): the patch was right, the test read the arrays of 8 (RAM_T, RT_LAPMASK) that nothing
+  writes since the karts of issue #16. It reads `km_ram_t`, `km_hitmask`, `km_lapmask` now
+  (`classtest.km_field(name, exe)`). Which kart the grid ball hits varies (kart 1 or 2, 3 to 10 m):
+  the nearest in its way, and the start animations are random; 1.13 and 1.14 hit kart 1 alike in
+  three traced races each. The test's parts run on their own since then, each from the restored
+  save (before, the Tempo of 200 % of step 3 stayed in the save for the steps after it).
 - User additions (2026-11-30): highest average speed with its track; achievements for items, a
   race without wall hits, without using / being hit by items; win with Formel 1 or every preset.
 
@@ -557,8 +564,8 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   RT_LASTLAP when car+264h turns 2 with place = karts - 1 and at least 3 karts; Platz da!),
   `st_finish` (win: Ohne Hilfe, Aufholjagd; in WIN_CLASSES Perfektes Rennen and RT_N_CRASH >= 15),
   `st_record` (rec_bits, a_beats).
-- **Platz da!**: per kart RAM_T (race clock when player 1 had the Blaulicht on, car+274h = 2,
-  and the centres were within RAM_M 3.5 m) and RAM_ANIM (its animation of the last frame); a kart
+- **Platz da!**: per kart `km_ram_t` (up to 1.13 RAM_T; race clock when player 1 had the Blaulicht on, car+274h = 2,
+  and the centres were within RAM_M 3.5 m) and `km_ram_anim` (its animation of the last frame); a kart
   whose animation turns into 16..20 from something else within RAM_S 4 s of its stamp earns it.
 - **Turbofinish** (named Fotofinish until the user renamed it, 2026-12-04, because the rule asks for the Turbodose, not a close finish; user, 2026-12-03: "space for one more. maybe one where you overtook the win in
   the last second using a power can or so"; name, 3 s and the rule my choice): `st_race` keeps the
@@ -574,7 +581,8 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   and "Stand": "Gewinne noch mit jeder dieser %d Vorlagen ein Rennen: %s." at scale 0.55, three
   lines with all 14 (explanation plus a list at 0.6 took four and touched *Erfolge
   zurücksetzen*). `.mod200` grew to 56 KB (0xE000) for it.
-- Runtime memory: RT_LAPS 0x885430, RAM_T 0x885440 (8 floats), RAM_ANIM 0x885460 (8 bytes),
+- Runtime memory: RT_LAPS 0x885430, RAM_T 0x885440 (8 floats) and RAM_ANIM 0x885460 (8 bytes; both
+  unused since 1.14, see [[mhk2-more-opponents]]),
   RT_BEHIND_T 0x885468, RT_CAN_T 0x88546C.
 
 ## Geschenkesammler and Power-up-Meister (built 2026-12-03, 1.13; 36 achievements)

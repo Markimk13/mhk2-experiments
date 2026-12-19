@@ -1,8 +1,11 @@
 """Stats and achievements (patch 1.12) in a sandbox game (no keyboard, focus or mouse).
 
-usage: stats_test.py <build dir> <out dir> [boxes]
+usage: stats_test.py <build dir> <out dir> [part ...]
 
-boxes: only step 10.
+Parts (default: all, one after another): pages (steps 1 to 5), resets (7), players (8), list (9),
+boxes (10), hits (6). Each part starts from the restored fixtures, so nothing of one part (a
+Tempo of 200 %, say) is left in settings.dat for the next. Calls with different parts can run at
+the same time, three at most: each takes its own game folder.
 
 <build dir>: a patcher output. The tool makes a test build of it (prep_class5.py) in a free game
 folder, puts the build's text-20.csv there, and restores the fixtures before and after.
@@ -111,6 +114,11 @@ def st_f(g, name):
 
 def ach_bits(g):
     return g.u32(g.gp + ST["ach"]) | g.u32(g.gp + ST["ach2"]) << 32
+
+
+def km(g, name):
+    """The address of one of the patch's arrays with an entry per kart (.mod200d, issue #16)."""
+    return C.km_field(name, g.exe)
 
 
 def has(g, key):
@@ -349,13 +357,6 @@ def run(g, out):
           any(t == "Gewinne noch mit jeder dieser %d Vorlagen ein Rennen: %s." % (len(P.PRESETS_OWN) - 1, names)
               for _, _, t in items(g)), repr(items(g)))
     g.kill()
-    g = G.Game(g.exe)
-    resets(g, out)
-    g.kill()
-    two_players(g.exe, out)
-    new_list(g.exe, out)
-    gift_boxes(g.exe, out)
-    return powerups(G.Game(g.exe), out)
 
 
 def fields(g, names):
@@ -527,7 +528,7 @@ def two_players(exe, out):
 
 def new_list(exe, out):
     """9. The achievements of the new list (1.13) in a race of 150 cc against computer karts on
-    Ägypten: the Blaulicht on the grid touches the karts next to the player (RAM_T); a kart that
+    Ägypten: the Blaulicht on the grid touches the karts next to the player (km_ram_t); a kart that
     was touched and is then set back (the test writes its animation 20) gives 'Platz da!', one that
     was not touched does not. Then the player is last when the last lap starts (the test writes the
     place and the laps), 25 crashes (CRASHES_N), a win: 'Aufholjagd', 'Stehaufmännchen', 'Perfektes Rennen'
@@ -544,7 +545,7 @@ def new_list(exe, out):
         fire(g, cars[0], P.PU_SIREN)
         on = i32(g, cars[0] + P.CAR_ACTIVE_POWERUP) == P.PU_SIREN
         time.sleep(1.0)
-        stamps = struct.unpack("<7f", g.read(P.RAM_T, 28))
+        stamps = struct.unpack("<7f", g.read(km(g, "km_ram_t"), 28))
         touched = [k for k in range(1, 7) if stamps[k]]
         check("the Blaulicht on (%s) touches the karts next to the player on the grid: %s (metres %s)"
               % (on, touched, ["%.1f" % d for d in dist]), on and touched)
@@ -768,12 +769,13 @@ def powerups(g, out):
     time.sleep(1.0)
     check("the hit is number %d: 'Power-up-Meister' (1.13)" % P.HITS_N, st_i(g, "a_hits") == P.HITS_N and has(g, "hits500"),
           "a_hits %d" % st_i(g, "a_hits"))
-    mask = g.u32(P.RT_HITMASK)
+    mask = g.u32(km(g, "km_hitmask"))                     # (which kart: the nearest in the ball's way)
     k = mask.bit_length() - 1
     check("a Glibberkugel on the grid hits a kart: counted, its bit, the lap of the hit",
-          st_i(g, "hits_given") == given0 + 1 and mask and not mask & 1 and g.read(P.RT_LAPMASK + k, 1)[0] == 1
+          st_i(g, "hits_given") == given0 + 1 and mask and not mask & 1 and g.read(km(g, "km_lapmask") + k, 1)[0] == 1
           and i32(g, P.RT_LAST_TYPE) == P.PU_BALL and 0 < f32(g, P.RT_LAST_DIST) < 20,          # a short flight (Scharfschütze: 100 m)
-          "given %d, mask %s, dist %.1f" % (st_i(g, "hits_given"), bin(mask), f32(g, P.RT_LAST_DIST)))
+          "given %d, mask %s, laps %s, dist %.1f" % (st_i(g, "hits_given"), bin(mask),
+                                                     g.read(km(g, "km_lapmask"), 7).hex(), f32(g, P.RT_LAST_DIST)))
     check("... and its entry is free again", not any(e[0] and e[1] == P.PU_BALL for e in entries(g)))
     check("a hit after a short flight is no 'Scharfschütze'", not has(g, "sniper"))
     # Scharfschütze (1.12): the ball must fly PU_SNIPER_M from where it was fired. A ball fired on
@@ -847,7 +849,6 @@ def powerups(g, out):
           "shield %s, hits %d -> %d" % (has(g, "shield"), hits2, st_i(g, "hits")))
     check("... and %d hits gave 'Power-up-Meister' (1.13, at the start of this step)" % P.HITS_N, has(g, "hits500"))
     g.shot(os.path.join(out, "7_powerups.png"))
-    return g
 
 
 BOXES = []                    # the item boxes of all tracks (x, z), from the decrypted objects.txt in work\lNN
@@ -864,8 +865,26 @@ for _n in range(1, 9):
                     break
 
 
+def in_game(part):
+    """A part that takes a running game: starts it and stops it after."""
+    def go(exe, out):
+        g = G.Game(exe)
+        try:
+            part(g, out)
+        finally:
+            g.kill()
+    return go
+
+
+PARTS = {"pages": in_game(run), "resets": in_game(resets), "players": two_players, "list": new_list,
+         "boxes": gift_boxes, "hits": in_game(powerups)}
+
+
 def main():
-    build, out = sys.argv[1], sys.argv[2]
+    build, out, parts = sys.argv[1], sys.argv[2], sys.argv[3:] or list(PARTS)
+    unknown = [n for n in parts if n not in PARTS]
+    if unknown:
+        raise SystemExit("unknown part %s; there are %s" % (", ".join(unknown), ", ".join(PARTS)))
     os.makedirs(out, exist_ok=True)
     exe = os.path.join(T.GAME, "st_test.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
@@ -873,23 +892,12 @@ def main():
     texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
     shutil.copyfile(texts, texts + ".bak_st")
     shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
-    T.restore()
-    if sys.argv[3:] == ["boxes"]:
-        try:
-            gift_boxes(exe, out)
-        finally:
-            shutil.copyfile(texts + ".bak_st", texts)
-            os.remove(texts + ".bak_st")
-            T.restore()
-        bad = [n for n, ok in F.results if not ok]
-        print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))
-        sys.exit(1 if bad else 0)
-    g = G.Game(exe)
     try:
-        g = run(g, out)
+        for name in parts:
+            T.restore()
+            PARTS[name](exe, out)
+            time.sleep(1.0)
     finally:
-        g.kill()
-        time.sleep(1.0)
         shutil.copyfile(texts + ".bak_st", texts)
         os.remove(texts + ".bak_st")
         T.restore()

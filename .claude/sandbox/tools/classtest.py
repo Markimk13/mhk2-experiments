@@ -503,10 +503,10 @@ def scenario_namefill():
         g.kill()
 
 
-def km_field(name):
-    """The address of a field of the section .mod200d (KART_MEM) in the test build (patch 1.14)."""
+def km_field(name, exe=None):
+    """The address of a field of the section .mod200d (KART_MEM) in the test build (patch 1.14) or in exe."""
     from mhk2patch.pe import PE
-    data = open(NEW_EXE, "rb").read()
+    data = open(exe or NEW_EXE, "rb").read()
     rva = next(r for n, r, *_ in PE(data).sections() if n.rstrip(b"\0") == P.KART_SECTION)
     at = 0x400000 + rva
     for field, size in P.KART_MEM:
