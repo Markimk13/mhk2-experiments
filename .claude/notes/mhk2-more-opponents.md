@@ -147,9 +147,13 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
   40 karts: the last 22 of 117 units): the race counts those karts as at the end of a lap, so
   ahead (HUD "Position 17" for place 35), until they cross the line; then the places are right
   (the lap quirk of [[mhk2-challenges]]). Seen 2026-12-06 in `runs/karts/s40`, race 4. Fixed 2026-12-12 ("A grid across the line").
-- **Points** (`kart_points`, table `kart_points_tab`, CHAMP_POINTS_TABLES; user 2026-12-06): up
-  to 12 karts the game's 10 8 6 4 2 1; up to 24 karts 15 12 10 8 7 6 5 4 3 2 1; up to 36 karts
-  20 17 15 13..1; from 37 karts 25 22 20 18..1; other places 0. Also the "+ n" of the race page.
+- **Points** (`kart_points`, table `kart_points_tab`, CHAMP_POINTS_TABLES; user 2026-12-06, the
+  limits 2026-12-19): up to 11 karts the game's 10 8 6 4 2 1; 12 to 23 karts 15 12 10 8 7 6 5 4 3 2 1
+  (with 12 karts only the last place has 0); 24 to 49 karts 20 17 15 13..1; only 50 karts
+  25 22 20 18..1; other places 0. The level goes by all karts: with two players 48 computer karts are
+  50 karts. Also the "+ n" of the race page. Up to 1.14-pre92 the limits were 12, 24 and 36 karts.
+  Run 2026-12-19 (`runs/champ_points`, `champ_one_race.py`, 250 cc, one player, the first race with 11, 12, 23, 24,
+  49 and 50 karts): the points equal `model.champ_points`. Not raced: two players.
 - **Standings of all karts** (in `.mod200d`): `km_pts` / `km_tot` (points, total time per kart
   number), `km_order` (kart per place), `km_rank` / `km_time` (this race's kart per rank, race
   time per kart). End of race (0x40760B, `kart_ranks`): km_rank from the race's places, km_time

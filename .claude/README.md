@@ -294,6 +294,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `result_class_look.py <build dir> <out dir> [name:class:preset:custom[:page[:mode]] ...]` (the class line of the championship result pages, 1.14: "Tuning: <preset>", ", eigene Gegner"; opened straight from the main menu with made-up standings; one picture per case; `MHK2_GAME=game_en` for an English build)
   made-up standings in the kart fields, the page opened from the main menu; pictures of each page and of the page number
   selected, checks that left / right turn the pages and stop at the ends. `karts_champ.py` is the full check with races, ~10 min)
+- `champ_one_race.py <build dir> <out dir> <karts> <planners hex> [mode:class:tracks]` (`karts_champ.py` up to the standings of the first race: the points, the order and every result page for one number of karts; run three numbers side by side)
 - `result_look.py` (pictures of the result overlay in championship, duel and 2P championship with given places, the HUD after the finish, and challenges with a given medal: the medal message at the finish line, 1.13)
 - `challenge_flow.py` (the challenge menu end to end: page 4, page 22h, draw, race, daily phantom and best time, settings swap; `--random`, `--tuned`, `--draws N`: N more random draws against Python)
 - `stretch_pace.py` (the medal measurement: races of computer karts with the learned driver for each challenge set and track, reduced to the crossing time of each 1/64 of the lap per kart; resumable; `--exe` picks the build)

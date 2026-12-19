@@ -823,7 +823,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   class locked, ACH_TUNING, because the page *Gegner* opens with it; 589 now says 8):
   - *Hundert gegen 49* (`hundred49`, new bit 36): a 250 cc championship (ACH_CLASS 4) of one
     player (kart_h 1) and 50 karts (km_n) that ends with HUNDRED_POINTS 100 for kart 0 (km_pts[0];
-    4 races x 25 from 37 karts on). The rest of *Gegner* stock: `ch_opp_stock`, the second entry of
+    4 races x 25, which only 50 karts give). The rest of *Gegner* stock: `ch_opp_stock`, the second entry of
     `ch_custom` (payload/highscores.py) behind the karts compare. *Startplatz*, *Verbessert* free,
     and a Zufall that drew 50 counts (km_n). Checked in `ach_hundred` from `trophy_build` right
     after `st_inc champs` (once per championship won: RT_TROPHY, kart 0 first in gp+1FCh).
