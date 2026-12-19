@@ -295,3 +295,12 @@ Python mirror `model.kart_scaled`, `model.kart_inertia`, `model.kart_camera`.
     (progress), stuck and reset checks (distance per second), sparks and dust (at the wheels,
     already scaled), sounds, the achievement test Täuschung (Fakebox 4 m from a box), the
     camera's wall test (it uses the scaled offset already).
+
+## Bergwerk: a small kart jerks and loses speed, not the size's fault (2026-12-19, no change)
+
+- **Seen by the user** (video of 2026-12-17, 33:43, own kart 50 %, the others 200 %): "the camera moves to left and right a bit weird". In the recording (race time 53.55..53.80, x 226, z 91, path 0.673, about 85 FPS) the kart is at full lock at 47.6 units/s; the throttle goes off, and in the next 0.2 s the speed falls to 36 and the heading goes 132 -> 136 -> 125 degrees. The camera only follows the kart. No item hit, no brake, the nearest kart 3.2 units away at unchanged speed.
+- **Suspicion**: small karts lose speed like this more often (above 40 units/s without brake, more than 20 u/s²: the player at 50 % 17.8 % of the samples, 200 % karts 1.8 %). That compared a human driver with computer drivers.
+- **Test** (`size_jerk.py race`, Bergwerk, the user's tuning, Tempo 200 %, 7 karts all at one size, computer drivers only, 50 to 55 s; windows of 0.1 s above 40 units/s, no brake, no kart within 5 units; about 1300 to 1600 windows per run). Share with a loss of more than 4 units/s: 60 FPS 50 % 3.1 %, 100 % 2.8 %, 200 % 2.6 %; 85 FPS 50 % 2.4 %, 100 % 2.3 %. **The size makes no difference.** At the user's place 1 loss in 104 windows over all five runs.
+- What does make the difference is **off the throttle at full lock**: 19 to 62 % of those windows lose more than 4 units/s at every size (few windows, 12 to 43 per run), with the throttle on and the wheel not at the lock 0.3 to 1.2 %.
+- The same move on purpose (`size_jerk.py lift`, full lock at 47 units/s, off the throttle after 0.3 s; speed at the lift -> 0.5 s later, left / right): 50 % 52 -> 44 / 30, 100 % 54 -> 36 / 30, 200 % 54 -> 36 / 27. The small kart loses no more than the normal one. So the kart slides, as the game's kart does. This fits the recording, but the swing back of the heading by 11 degrees was not reproduced at 50 %, so the exact cause at that place is not proven.
+- **Nothing was changed**: there is no effect of the size to take away, and a softer lift-off would change the handling of every kart.
