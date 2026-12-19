@@ -317,6 +317,8 @@ def kart_size_sites(L, P, rel):
                                  (KCAM_LENGTH_SITE, VEC_LENGTH, "cam_length", "the longest distance")):
         P.append((va, rel(0xE8, va, old), rel(0xE8, va, L[label]),
                   "driver camera: %s times the size of the followed kart (%s)" % (what, label)))
+    P.append((WATER_SITE, rel(0xE8, WATER_SITE, EDGE_FLAGS), rel(0xE8, WATER_SITE, L["water_low"]),
+              "track load: the invisible water of Sumpf lower in a race with big karts (water_low)"))
     spec = {va: kind for kind, va in SPEC_LEN_SITES.items()}
     for va, label, what in KITEM_LEN_SITES:
         if va in spec:                      # "Items" (#43): spec_len calls item_len_*, then the special reach

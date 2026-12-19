@@ -438,6 +438,18 @@ class KartSize(unittest.TestCase):
         self.assertEqual(model.kart_size(0, 1, chars, sizes, 300), 100)
         self.assertEqual(model.kart_size(1, 1, chars, [40] * CHARS, 100), 100)
 
+    def test_water_low(self):
+        from mhk2patch.consts import LEVEL_SUMPF, WATER_LOW
+        on, std, big = [1] * CHARS, [100] * CHARS, [100, 100, 100, 110, 100, 100, 100]
+        self.assertEqual(model.water_low(LEVEL_SUMPF, True, on, big, 100), WATER_LOW)
+        self.assertEqual(model.water_low(LEVEL_SUMPF, True, on, std, 200), WATER_LOW)     # "Du"
+        self.assertEqual(model.water_low(LEVEL_SUMPF, True, on, std, 100), 0)
+        self.assertEqual(model.water_low(LEVEL_SUMPF, True, on, [50] * CHARS, 50), 0)
+        self.assertEqual(model.water_low(LEVEL_SUMPF, False, on, big, 200), 0)            # a time trial
+        self.assertEqual(model.water_low(LEVEL_SUMPF, True, [1, 1, 1, 0, 1, 1, 1], big, 100), 0)   # switched off
+        self.assertEqual(model.water_low(LEVEL_SUMPF, True, on, std, 300), 0)             # a broken save
+        self.assertEqual(model.water_low(6, True, on, [200] * CHARS, 200), 0)             # another track
+
     def test_kart_scaled(self):
         car = {0x60: 20.0, 0x64: 0.625, 0x68: 0.2, 0x6C: 0.555, 0x90: 0.2, 0x94: 0.2, 0xE0: 0.542,
                0xE4: -0.1, 0x10C: 0.46, 0x13C: 6.0 / 1.3, 0x154: 1.4 * 1.3, 0x180: 0.5, 0x1F8: 0.0,

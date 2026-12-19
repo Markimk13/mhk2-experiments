@@ -38,6 +38,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
                          the settings per item (draw, strengths, hit times), "Liegezeit" of placed items
     items_list           the settings per item of "Items": its list of presets, the grid
     tour                 the walkthrough: the settings open step by step, its pages, the short tuning page
+    water                the invisible water of Sumpf, lower in a race with karts above 100 %
     update_check         the update check and its button
     logo                 the word EXPERIMENTS on the main menu's logo and the loading screens
     data                 the tables, numbers and strings behind the code
@@ -46,7 +47,7 @@ from . import (
     advanced, challenge_list, challenge_list_page, challenge_pages, challenges, chars_list, classes, common, data,
     debug_hud, gegner_ach, highscores, hud, items, items_list, kart_size, limit, list_slots, logo, menu,
     menu_input, opponents, options, phantoms, physics, powerups, presets, question_page, stats,
-    stats_finish, stats_pages, tour, tuning_input, tuning_pages, update_check)
+    stats_finish, stats_pages, tour, tuning_input, tuning_pages, update_check, water)
 from ..asm import Asm, emit_table
 from ..consts import HSV_ALL, KART_MEM, section_size
 from .karts import emit_long_grid, emit_more_karts
@@ -177,6 +178,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     emit_long_grid(a)
     kart_size.emit_kart_size(a)
     kart_size.emit_kart_camera(a)
+    water.emit_water(a)
     items.emit_items_texts(a)
     items.emit_items_race(a)
     items.emit_items_special(a)

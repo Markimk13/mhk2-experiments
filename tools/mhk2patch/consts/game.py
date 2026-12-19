@@ -98,6 +98,16 @@ BODY_INERTIA = 0x14            # rigid body: the inertia's diagonal (3 floats, m
 KSIZE_DRAG_SITE = 0x0043FD4E
 KSIZE_DRAG_BYTES = "D9 44 24 24 D8 4C 24 24 D8 4C 24 38"
 CAR_VEHICLE = 0x44
+# The invisible water of Sumpf (payload/water.py): the track's load (fn 0x4428E0) builds a
+# collision object for every atomic of collision_drop.dff; at WATER_SITE it first calls
+# EDGE_FLAGS(atomic) (cdecl). With karts above 100 % water_low lowers the mesh there by WATER_LOW.
+# The ponds are shallow in places (0.4 near the shortcut): much lower, and a small kart would
+# stand on the bed without touching the water.
+WATER_SITE = 0x00442D45
+EDGE_FLAGS = 0x00469FA0
+LEVEL_NUMBER = 0x005E84A4      # the number of the level that loads or runs (level01 = 1)
+LEVEL_SUMPF = 8
+WATER_LOW = 0.25
 # The player's camera (class DriverCameraControl, vtable 0x597BFC; its update fn 0x42A450, esi =
 # the camera, [esi+A4h] = the car it follows): the focus point (+80h, added to the car's position
 # by fn 0x50A470 at KCAM_FOCUS_SITE) and the offset behind the kart (+58h, copied at

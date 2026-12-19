@@ -598,6 +598,15 @@ def kart_size(kart, humans, chars, sizes, du, counts=True):
     return size if SIZE_ROW[0] <= size <= SIZE_ROW[1] else SIZE_STD
 
 
+def water_low(level, counts, on, sizes, du):
+    """How far the invisible water lies lower in this race (water_low at the track's load,
+    payload/water.py): WATER_LOW on Sumpf when the sizes count (`counts`, as kart_size) and the
+    player's kart (`du`) or a character that is on (`on`, `sizes`: the seven characters) is above
+    100 %. A value outside SIZE_ROW counts as SIZE_STD."""
+    big = [s for s, o in zip(sizes, on) if o] + [du]
+    return WATER_LOW if level == LEVEL_SUMPF and counts and any(SIZE_STD < s <= SIZE_ROW[1] for s in big) else 0.0
+
+
 def kart_scaled(size, car):
     """The Car values of a kart of `size` percent (kart_scale, before the Car load builds its physics
     objects): `car` maps an offset in the Car object to its float, as karts.txt and the class gave

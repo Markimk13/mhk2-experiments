@@ -115,3 +115,15 @@ Variants as a setting (see "Track variants" above; files only if the setting rou
 2. Record and phantom slots per variant, the menu row, then browser and HUD.
 3. In parallel: the load test for mirror / amplified (does a vertex change at load reach the picture?).
 4. Later: championships of variants; a real 9th track (text 408, level09 folder, pictures) stays possible as before.
+
+## Sumpf: big karts fell through the road, the water lowered (1.14, 2026-12-19)
+
+- **Seen by the user** (video of 2026-12-17, 42:40: nearly all 200 % karts "crash down" at the low bridge; "in the sumpf shortcut, there is another such (smaller spot)"). It is a drop reset (car state 15), not physics: the invisible mesh `collision_drop.dff` lies just under the road. Gap between road and mesh (V1.0 / V1.1 data): low bridge (x -385..-335, z -65..-10, path 0.41) 0.10 / 0.14, shortcut (x -196..-164, z 180..216, path 0.60..0.62) 0.08 / 0.02..0.1, near the start (x 160..195, z 0..30) 0.2 / 0.4. A wheel's bottom is centre - 0.3 s, so a 200 % kart dips twice as far into the road and touches the mesh.
+- **The user's choice**: no "ignore the water while the kart stands on the road", fix the track, without touching 00.dat. Built: `payload/water.py` `water_low` at 0x442D45 (the track's load, per atomic of the drop mesh, in front of 0x469FA0): all vertices and the bounding sphere 0.25 (`WATER_LOW`) down, only level08, only when `kart_size_on` says the sizes count and "Du" or a character that is on is above 100 % (`model.water_low`). The track loads BEFORE the karts (0x40909F against 0x409833), so km_size is not set yet: it reads the settings.
+- The mesh has no collision tree (no RpCollision plugin), so moving the vertices is enough; the trilist object reads them live. The archive is read again for every race: nothing adds up, a time trial after a 200 % race has the game's heights (`water_test.py mesh`).
+- Why 0.25 and not more: the water beside the road is shallow in places (0.4 near the shortcut and at path 0.88). Lowered below the bed, small karts would stand in it and never come back. Under 1 % of the water is shallower than 0.25, at its banks.
+- **Measured** (`water_test.py`, the user's tuning, Tempo 200 %, 60 FPS, 60 s, all 200 %; same build with the call at 0x442D45 put back = the game's water):
+  - race, 25 karts, falls at the bridge: V1.0 117 -> 0 (karts coming there 23 -> 47), V1.1 220 -> 4 (50 -> 41); elsewhere V1.0 225 -> 54 (most of the 225 near the start).
+  - karts set down on the road, fell: bridge 40 of 50 -> 0 of 30; shortcut 16 of 31 (the mesh raised back only there, `--raise`) -> 0 of 15 to 26 per run.
+  - 50 % karts set down in open water (7 places): put back 57 of 67 -> 61 of 65, so small karts are still put back. The falls left with the lowered mesh were over open water, off the road (checked against level.bsp).
+  - no change on the plank bridge at path 0.85: big karts leave its deck over the outer edge (steering).

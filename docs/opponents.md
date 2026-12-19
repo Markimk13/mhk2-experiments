@@ -225,7 +225,10 @@ Items hit a kart, and a kart takes item boxes, at a distance that grows with its
 item's own part of that distance stays, the kart's part changes with the size. A kart of any
 size can take every item box and is hit by every item, and a big kart is not hit by the items
 it drops itself. The shield and the siren's light on a kart
-and its shadow have its size too. Computer karts steer round a big kart from farther away. The
+and its shadow have its size too. Computer karts steer round a big kart from farther away.
+On *Sumpf*, the water lies close under the road at the low bridge, in the shortcut and near the
+start. In a championship with a kart above 100 %, it counts as a little deeper there, so big
+karts do not fall through the road. A kart that leaves the road still goes into the water. The
 sizes count only in championships, while
 *Per character* is on. In time trials and challenges, every kart has its normal size.
 
