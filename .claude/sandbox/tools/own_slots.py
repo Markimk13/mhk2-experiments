@@ -263,7 +263,10 @@ def test_list(kind, out):
               (C.PAGE_OPP if L.F else P.PAGE_ITEMS, True))
         shot("settings_page")
         press(g, "back")
-        check("the championship page's line has the name", any(WIDE.decode() + "," in x for x in texts(g)), True)
+        check("Erweitert: the line has the name", (g.menu_state(), any(x.startswith(WIDE.decode() + ",") for x in texts(g))), (P.PAGE_ERW, True))
+        shot("erw")
+        press(g, "back")
+        check("the championship page's line has it too", WIDE.decode() in texts(g)[P.CHAMP_ITEM_ERW + 1], True)
         shot("champ")
         g.start_time_trial(2, 3, mode=1)                 # writes settings.dat
         time.sleep(1.5)

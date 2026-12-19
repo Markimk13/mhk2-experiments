@@ -12,13 +12,11 @@ hold in every class.
 ## Where to find it
 
 1. Go to the page *Select Championship* (*Meisterschaft wählen*), in any class.
-2. Select the button *Opponents*. The line below the button shows *Pace*, *Computer karts* and
-   *Improved opponents*.
-3. Change the values. *Back* (*Zurück*) or Esc takes you back to the championship page.
+2. Select the button [*Advanced*](advanced.md) (*Erweitert*), then *Opponents*. The line below the
+   button shows *Pace*, *Computer karts* and *Improved opponents*.
+3. Change the values. *Back* (*Zurück*) or Esc takes you back to *Advanced*.
 
-![championship page](../screenshots/17-championship-page.png)
-
-The button is there after you unlock the tuning class, or while the switch *Everything
+The button *Advanced* is there after you unlock the tuning class, or while the switch *Everything
 unlocked* is on (see [Unlocking](engine-classes.md#unlocking-every-class)). Before that,
 the championship page is the game's own page, and the values are at their defaults.
 

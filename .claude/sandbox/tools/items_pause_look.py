@@ -13,7 +13,7 @@ usage: items_pause_look.py <build dir> <out dir> [--lang de|en] [step ...]
   tuning   championship in the tuning class with the longest tuning values: the same sets
   two      championship of two players (mode 3), 250 cc
   off      a time trial (mode 0) and a duel (mode 2): no line of "Gegner", none of "Items"
-  champ    the championship page: the line under the button "Items", the same text
+  champ    the page "Erweitert": the line under the button "Items", the same text
   doc      (only when named) screenshots/15-pause-info.png: the tuning class with the preset 250 cc,
            track 4, "Geändert" with 1 s; MHK2_GAME=game_en and an English build for the docs
 """
@@ -128,13 +128,13 @@ def run(exe, t, out, step):
         C.set_tune(g, WIDE_TUNE)
         if step == "champ":
             i32w(g, 0x10, 2)
-            g.page(C.PAGE_CHAMP)
             for name, args, wide, want in cases(t)[:-1]:         # (without the marker the page writes the stock values)
                 set_items(g, *args)
                 set_opp(g, wide)
+                g.page(P.PAGE_ERW)
                 time.sleep(0.6)
                 its = C.items(g)
-                check("champ, %s: '%s'" % (name, want), C.plain(its[12][2]) == want, repr(its[9:]))
+                check("champ, %s: '%s'" % (name, want), C.plain(its[P.ERW_ITEM_ITEMS_LINE][2]) == want, repr(its))
                 g.shot(os.path.join(out, "champ_%s.png" % name))
         elif step == "doc":
             C.set_tune(g, C.TUNE_DEFAULT)

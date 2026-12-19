@@ -92,7 +92,7 @@ def main(out):
         check(cells(g, P.ITEM_OWN_VALUES) == want_own, "own cells (entry 56): Liegezeit Nie, the rest kept")
         check(C.gp_i32(g, P.ITEM_PERITEM_VALUE) == 1 and C.gp_i32(g, P.ITEM_PRESET_VALUE) == P.LIST_OWN0,
               "Pro Item on, Eigene is own slot 1 now")
-        C.press(g, "select", P.CHAMP_ITEM_ITEMS)
+        C.open_items(g)
         time.sleep(0.5)
         check(g.menu_state() == P.PAGE_ITEMS, "Items page")
         select(g, P.ITEMS_ITEM_LIST)

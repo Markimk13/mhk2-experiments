@@ -24,8 +24,8 @@ It also has a few switches for convenience:
 - *Check for updates* (*Nach Updates suchen*): the main menu tells you when a newer version of the patch is out.
 
 > **Kurz auf Deutsch:** Ein Fan-Patch für Moorhuhn Kart 2 XXL: die Klassen 200 cc und 250 cc,
-> eine Tuning-Klasse, die Seiten *Gegner* (bis zu 49 Computer-Karts) und *Items* (Spezial-Items,
-> Anteil und Stärke jedes Items), kurze Rennen unter *Rennmodus → Herausforderung* (auch täglich),
+> eine Tuning-Klasse, unter *Meisterschaft wählen → Erweitert* die Seiten *Gegner* (bis zu 49
+> Computer-Karts) und *Items* (Spezial-Items, Anteil und Stärke jedes Items), kurze Rennen unter *Rennmodus → Herausforderung* (auch täglich),
 > eigene Phantom-Karts sowie Statistik und 39 Erfolge unter *Bestzeiten → Statistik*.
 > Dazu kleine Schalter für die Bequemlichkeit: *60-FPS-Fahrphysik*, *Alles freigeschaltet*,
 > *V1.1-Daten* (die Streckendaten des Updates V1.1 liegen im ZIP) und *Nach Updates suchen*
@@ -153,14 +153,21 @@ extreme but still race well. → [Tuning class](docs/tuning-class.md)
 
 ![tuning page](screenshots/08-tuning-page.png)
 
-**Opponents.** *Select Championship → Opponents* sets the computer karts of every class.
+**Advanced.** The button *Advanced* (*Erweitert*) on the page *Select Championship* shows the settings
+of your championship at a glance: tuning, opponents and items. *Randomize all* (*Alles zufällig*) draws
+a preset for each of them, and *All default* (*Alles Standard*) goes back to the original game.
+→ [Advanced](docs/advanced.md)
+
+![page Advanced](screenshots/31-advanced.png)
+
+**Opponents.** *Select Championship → Advanced → Opponents* sets the computer karts of every class.
 *Pace* (*Tempo*) sets how fast they drive. *Computer karts* (*Computer-Karts*) sets how many
 race, from 1 to 49 or at random. *Improved opponents* (*Verbesserte Gegner*) sets how many drive a racing line that a
 player drove. *Per character* (*Pro Figur*) gives each character its own pace and kart size, from a list of presets or 8 of your own. → [Opponents](docs/opponents.md)
 
 ![page Opponents](screenshots/13-opponents.png)
 
-**Items.** *Select Championship → Items* sets the items of your championships. *Box respawn*
+**Items.** *Select Championship → Advanced → Items* sets the items of your championships. *Box respawn*
 (*Neue Box*) sets how soon an item box comes back. *Special items* (*Spezial-Items*) makes items
 three times as strong, and a gold icon shows that you hold one. *Per item* (*Pro Item*) gives
 each item its own share, strengths and lying time, from presets or 8 of your own. → [Items](docs/items.md)
@@ -219,6 +226,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | --- | --- |
 | [200 cc, 250 cc and unlocking](docs/engine-classes.md) | How to unlock every class, the switch *Everything unlocked*, what 200 cc and 250 cc change |
 | [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
+| [Advanced](docs/advanced.md) | The page *Advanced*: all settings of a championship at a glance, *Randomize all*, *All default* |
 | [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, values and kart sizes per character with ten presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
 | [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with seven presets and 8 of your own, how long placed items stay |
 | [Challenges](docs/challenges.md) | The page *Challenge*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |

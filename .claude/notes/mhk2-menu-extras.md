@@ -875,3 +875,21 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - Checked (`logo_look.py`, `page_tour.py` German and English): all ten loading screens, pages 0
   and 3; the small logo of 11 sub-menu pages against the build before: 8581 solid pixels each,
   differences at most 1 of 255.
+
+## The page Erweitert (built 2026-12-19, 1.14)
+- User: "another point would be a randomizer that does it for all 3 things together ... maybe in
+  settings as a new button Erweiterte and in there we see all 3 things with the currently selected
+  details". The button *Erweitert* replaces *Gegner* and *Items* on the championship page (item 9,
+  its line item 10). Planned on top of it: the walkthrough that opens the settings step by step.
+- Page 2Ch, `payload/advanced.py`; items ERW_ITEM_*: the row *Tuning* (0, 1) is two empty labels
+  outside the tuning class. Texts 1000..1010: ids above 999 work in `text-20.csv`.
+- `km_erw` = 1 while the tuning page was opened from there (*Weiter* / *Zurück* come back);
+  `class_selected` clears it, so the way over the class menu stays as it was.
+- The champ line has one name per page (`model.erw_entry`, `erw_opp`, `erw_items`): the preset with
+  *Pro Figur* / *Pro Item* on, *Standard* when every row is the game's, else *Geändert*. With three
+  names of 15 wide letters it takes two lines and still keeps clear of the line at 505.
+- *Alles zufällig*: the lists' own draws (`tune_random`, `random_preset`); *Computer-Karts*, *Startplatz*,
+  *Neue Box* and the class stay. Since the own slots a list does not keep the values of *Geändert*,
+  so it asks first when any of the three is *Geändert* without being saved. *Alles Standard* leaves the
+  rows of *Figuren* and *Items* alone (it only switches them off), so it asks only for tuning values.
+- Tests: `erw_page.py` (all ok, German and English), classtest gegner, tunemouse, unlockall, `menu_markers.py`.

@@ -85,6 +85,7 @@ CONF_KIND = 0x008850A0          # 1 delete the saved challenge, 2 delete the own
                                 # 4 reset the stats, 5 reset the achievements (1.13), 6 reset the
                                 # tuning values to their preset (1.13)
 CONF_CHL, CONF_OWN_DELETE, CONF_OWN_SAVE, CONF_ST_RESET, CONF_ACH_RESET, CONF_TUNE_RESET = 1, 2, 3, 4, 5, 6
+CONF_ERW_RANDOM, CONF_ERW_STD = 7, 8      # "Alles zufällig", "Alles Standard" over values that no preset has (1.14)
 CONF_ITEM_YES, CONF_ITEM_NO = 0, 1
 CONF_Y_CHL = (480, 526)         # the buttons below the challenge's lines (as on the challenge page)
 CONF_Y_OWN = (290, 330)         # ... below the slot and its values (as on the page of own presets)

@@ -52,7 +52,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   - the class menu: the 100 cc and 150 cc rows of the game, the 200 cc, 250 cc and Tuning rows
     of the patch,
   - the track lock, which also locks Meisterschaft 2,
-  - the *Gegner* button of the championship page.
+  - the *Erweitert* button of the championship page.
 
   The code that records a won championship reads the real progress.
 
@@ -64,7 +64,7 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Gravity.** The game builds a new physics world at every race start with the gravity
   (0, −19.62, 0). In the tuning class, a hook right behind that scales it.
 - **Pages.** The tuning pages are new menu pages with their own builder and input handling:
-  1Dh (pick a preset), 1Fh (edit the values) and 21h (*Gegner*). The game's own pages end at
+  1Dh (pick a preset), 1Fh (edit the values), 21h (*Gegner*) and 2Ch (*Erweitert*, 1.14). The game's own pages end at
   1Ch. Up to 1.12, 1Eh held the own presets and 20h the gravity.
 - **Pick page** (1.13). Page 1Dh has one button per preset, in four columns, from a table
   behind the code. Hidden entries (empty own slots, *Geändert* while the values equal a preset)
@@ -141,6 +141,12 @@ and 7700 bytes of data in a new section, `.mod200`.
   button and its line of values. A hook in the menu's drawing moves the picture. The game steps
   through the items of a page by their number. So a hook in front of the page's input handler
   puts the button, the tenth item, between the tracks and *Starte Meisterschaft* for ↑ and ↓.
+- **Erweitert** (1.14). Menu page 2Ch (`payload/advanced.py`). Outside the tuning class its row *Tuning*
+  is two empty labels, which the game's ↑ and ↓ skip, so every item keeps its number. The field
+  `km_erw` in memory tells the tuning page who opened it: *Weiter* and *Zurück* then lead back to
+  *Erweitert*. *Alles zufällig* uses the draws of the three lists' own *Zufall*. The line on the
+  championship page names one entry per page (`model.erw_entry`): the chosen preset, *Standard*
+  or *Geändert*.
 - **More karts** (1.14). The race setup (fn 0x408540) makes 7 cars when a race has computer
   karts (`mov esi, 7` at 0x409443). The hook `kart_count` takes the value of *Computer-Karts*
   plus 1 instead, clamped to 2..50 (3..50 with two players). The car list and the ranking of the race object are already

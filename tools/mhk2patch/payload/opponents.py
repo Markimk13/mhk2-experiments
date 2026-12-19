@@ -751,12 +751,12 @@ def champ_line(a, text, y):
 
 
 def emit_champ_page(a):
-    """The championship page with the button "Gegner" (champ_build) and its picture on the left
+    """The championship page with the button "Erweitert" (champ_build) and its picture on the left
     (champ_rect)."""
     # The championship page, after the game built it (ecx = menu): with the tuning class unlocked
     # the championship row moves to the top and the four track rows to the right column (the
-    # picture goes left in champ_rect), and the button "Gegner" (CHAMP_ITEM_OPP) and a label with
-    # its two values follow as the last items. The game builds this page in every frame it shows.
+    # picture goes left in champ_rect), and the button "Erweitert" (CHAMP_ITEM_ERW) and a label with
+    # what is chosen there follow as the last items. The game builds this page in every frame it shows.
     a.label("champ_build")
     a.raw("51", "push        ecx")
     a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
@@ -782,21 +782,16 @@ def emit_champ_page(a):
         item_float(a, k + 1, 0x24, CHAMP_X_TRACKS)
         item_float(a, k + 1, 0x28, y)
     a.call("tune_defaults")
-    a.raw("B8 " + _le(TXT_CHAMP_OPP), "mov         eax,%s" % _imm(TXT_CHAMP_OPP))
-    a.raw("BA " + _le(CHAMP_Y_OPP), "mov         edx,%s" % _imm(CHAMP_Y_OPP))
+    a.raw("B8 " + _le(TXT_ERW_BUTTON), "mov         eax,%s" % _imm(TXT_ERW_BUTTON))
+    a.raw("BA " + _le(CHAMP_Y_ERW), "mov         edx,%s" % _imm(CHAMP_Y_ERW))
     a.call("tune_button")
-    champ_line(a, "opp_text", CHAMP_Y_OPP_VALUES)
-    # the button "Items" (#43) and its line, "Spezial: 0 %, Neue Box: 3 s" (items 11, 12)
-    a.raw("B8 " + _le(TXT_ITEMS_BUTTON), "mov         eax,%s" % _imm(TXT_ITEMS_BUTTON))
-    a.raw("BA " + _le(CHAMP_Y_ITEMS), "mov         edx,%s" % _imm(CHAMP_Y_ITEMS))
-    a.call("tune_button")
-    champ_line(a, "items_text", CHAMP_Y_ITEMS_VALUES)
+    champ_line(a, "erw_text", CHAMP_Y_ERW_LINE)
     a.label("champ_build_done")
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
 
     # In place of the four pushes of the championship page's picture (height, width, y, x; esi =
-    # menu): on the left while the page has the button "Gegner", else where the game has it.
+    # menu): on the left while the page has the button "Erweitert", else where the game has it.
     a.label("champ_rect")
     a.raw("8B 86 38 01 00 00", "mov         eax,dword ptr [esi+00000138h]")
     a.raw("2B 86 34 01 00 00", "sub         eax,dword ptr [esi+00000134h]")
@@ -815,13 +810,13 @@ def emit_champ_page(a):
 
 
 def emit_champ_input(a):
-    """The championship page's input with the button "Gegner" (champ_update)."""
-    # The championship page (ecx = menu, [esp+4] = frame time) with the button "Gegner" behind
+    """The championship page's input with the button "Erweitert" (champ_update)."""
+    # The championship page (ecx = menu, [esp+4] = frame time) with the button "Erweitert" behind
     # the game's items (and a label behind it). The game steps through the items by their number, so "menu down" would reach
     # the button behind "Zurück". Before the game's handler runs, the selected item is set so
     # that the game's step lands where the page shows it: the last track row (the championship,
     # while the tracks are labels) -> the button -> "Starte Meisterschaft". "menu select" on the
-    # button opens the page "Gegner"; the game's handler does nothing for that item.
+    # button opens the page "Erweitert"; the game's handler does nothing for that item.
     a.label("champ_update")
     a.raw("53", "push        ebx")
     a.raw("56", "push        esi")
@@ -838,10 +833,9 @@ def emit_champ_input(a):
     t_lea(a, "eax", STR_MENU_DOWN)
     a.call("tune_pressed")
     a.jcc_short("jne", "champ_no_down")
-    champ_step(a, CHAMP_ITEM_OPP, CHAMP_ITEM_ITEMS - 1, "champ_set")
-    champ_step(a, CHAMP_ITEM_ITEMS, CHAMP_ITEM_START - 1, "champ_set")
+    champ_step(a, CHAMP_ITEM_ERW, CHAMP_ITEM_START - 1, "champ_set")
     champ_step(a, CHAMP_ITEM_BACK, -1, "champ_set")
-    champ_step(a, 4, CHAMP_ITEM_OPP - 1, "champ_set")
+    champ_step(a, 4, CHAMP_ITEM_ERW - 1, "champ_set")
     a.raw("85 FF", "test        edi,edi")
     a.jcc_short("jne", "champ_select")
     a.raw("8B 8E 34 01 00 00", "mov         ecx,dword ptr [esi+00000134h]")
@@ -852,9 +846,8 @@ def emit_champ_input(a):
     t_lea(a, "eax", STR_MENU_UP)
     a.call("tune_pressed")
     a.jcc_short("jne", "champ_select")
-    champ_step(a, CHAMP_ITEM_START, CHAMP_ITEM_ITEMS + 1, "champ_set")
-    champ_step(a, CHAMP_ITEM_ITEMS, CHAMP_ITEM_OPP + 1, "champ_set")
-    champ_step(a, CHAMP_ITEM_OPP, CHAMP_ITEM_START, "champ_set")   # (the game skips the tracks while they are labels)
+    champ_step(a, CHAMP_ITEM_START, CHAMP_ITEM_ERW + 1, "champ_set")
+    champ_step(a, CHAMP_ITEM_ERW, CHAMP_ITEM_START, "champ_set")   # (the game skips the tracks while they are labels)
     champ_step(a, 0, CHAMP_ITEM_BACK + 1, "champ_set")
     a.jmp_short("champ_select")
     a.label("champ_set")
@@ -863,14 +856,9 @@ def emit_champ_input(a):
     t_lea(a, "eax", STR_MENU_SELECT)
     a.call("tune_pressed")
     a.jcc_short("jne", "champ_update_game")
-    a.raw("83 BE 48 01 00 00 %02X" % CHAMP_ITEM_ITEMS, "cmp         dword ptr [esi+00000148h],%s" % _imm(CHAMP_ITEM_ITEMS))
-    a.jcc_short("jne", "champ_select_opp")
-    open_page(a, PAGE_ITEMS)                      # "Items" (#43)
-    a.jmp("tune_out")
-    a.label("champ_select_opp")
-    a.raw("83 BE 48 01 00 00 %02X" % CHAMP_ITEM_OPP, "cmp         dword ptr [esi+00000148h],%s" % _imm(CHAMP_ITEM_OPP))
+    a.raw("83 BE 48 01 00 00 %02X" % CHAMP_ITEM_ERW, "cmp         dword ptr [esi+00000148h],%s" % _imm(CHAMP_ITEM_ERW))
     a.jcc_short("jne", "champ_update_game")
-    open_page(a, PAGE_OPP)
+    open_page(a, PAGE_ERW)
     a.jmp("tune_out")
     a.label("champ_update_game")
     a.raw("8B CE", "mov         ecx,esi")

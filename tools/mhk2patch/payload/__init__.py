@@ -21,6 +21,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     menu                 the main menu, the name page, the result pages; text routines of all pages
     menu_input           held keys, no input from the loading, left / right on buttons, the click
     options              the settings page and its switches
+    advanced             the page "Erweitert": "Tuning", "Gegner", "Items" with their values, all at random, all standard
     question_page        the question before a delete, an overwrite or a reset
     challenges           a challenge in the race: the stretch, HUD, result, pause page, phantom
     challenge_pages      the draw, the medal times, the challenge page
@@ -41,7 +42,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     data                 the tables, numbers and strings behind the code
 """
 from . import (
-    challenge_list, challenge_list_page, challenge_pages, challenges, chars_list, classes, common, data,
+    advanced, challenge_list, challenge_list_page, challenge_pages, challenges, chars_list, classes, common, data,
     debug_hud, gegner_ach, highscores, hud, items, items_list, kart_size, limit, list_slots, logo, menu,
     menu_input, opponents, options, phantoms, physics, powerups, presets, question_page, stats,
     stats_finish, stats_pages, tuning_input, tuning_pages, update_check)
@@ -157,6 +158,10 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     tuning_input.emit_pages_input(a)
     tuning_input.emit_edit_buttons(a)
     opponents.emit_champ_input(a)
+    advanced.emit_erw_texts(a)
+    advanced.emit_erw_page(a)
+    advanced.emit_erw_input(a)
+    advanced.emit_erw_question(a)
     menu.emit_result_input(a)
     physics.emit_phys60(a)
     options.emit_options_page(a)

@@ -10,13 +10,13 @@ strengths. The settings hold for you and for the computer karts.
 ## Where to find it
 
 1. Go to the page *Select Championship* (*Meisterschaft wählen*), in any class.
-2. Select the button *Items*, below *Opponents* (*Gegner*). The line below the button shows
+2. Select the button [*Advanced*](advanced.md) (*Erweitert*), then *Items*. The line below the button shows
    *Special items* and *Box respawn*, such as *Special: 0 %, Box respawn: 3 s*. With
    [*Per item*](#per-item) on, it shows the chosen preset first, such as
    *Strong items, Box respawn: 1 s*.
-3. Change the values. *Back* (*Zurück*) or Esc takes you back to the championship page.
+3. Change the values. *Back* (*Zurück*) or Esc takes you back to *Advanced*.
 
-The button is there when the button *Opponents* is there: after you unlock the tuning class, or
+The button *Advanced* is there after you unlock the tuning class, or
 while the switch *Everything unlocked* is on (see
 [Unlocking](engine-classes.md#unlocking-every-class)).
 

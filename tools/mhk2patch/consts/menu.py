@@ -32,6 +32,11 @@ TXT_CHARS_HEAD = 848            # 848, 849: the headings "Tempo", "Verbessert"
 TXT_OPP_VALUES_CHAR = 850       # the line of "Gegner" while "Pro Figur" is on: the opponents' tempo range,
 TXT_OPP_VALUES_CHAR1 = 851      # ... one tempo (every opponent the same),
 TXT_OPP_VALUES_CHAR_STD = 852   # ... "Standard" (every opponent on it; user, 2026-12-12)
+# The page "Erweitert" (PAGE_ERW): the button on the championship page, the title, the line under the
+# button (without and with the tuning class), the line of "Tuning", the two buttons, their questions
+# (1007, 1008) and what gets lost, the button "Tuning"
+TXT_ERW_BUTTON, TXT_ERW_TITLE, TXT_ERW_LINE, TXT_ERW_LINE_TUNE, TXT_ERW_TUNE_LINE = 1000, 1001, 1002, 1003, 1004
+TXT_ERW_RANDOM, TXT_ERW_STD, TXT_ERW_CONF0, TXT_ERW_CONF_INFO, TXT_ERW_TUNE = 1005, 1006, 1007, 1009, 1010
 OPP_TEXT_BUF = 0x60             # the buffer of that line (opp_text)
 TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string (kart_text): "%d", "Zufall"
 TXT_CHARS_HEAD_ON = 855        # "Figuren": the heading "An" (its rows show "Ja" / "Nein" as TXT_CHAR_SMART)
@@ -328,7 +333,9 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_look", 4 * ITEMS_N),     # per item: the scale of its model ("Größe"; Fakebox, X-Feld, Glibberkugel)
             ("km_ballk", 4),              # the Glibberkugel's throw ("Reichweite"; float)
             ("km_holek", 4),              # the Wurfloch's throw forward ("Reichweite"; float)
-            ("km_life", 4 * ITEMS_N))     # #43 point 4, per item: "Liegezeit" in s (float; 0 "Nie": Wurfloch, Fakebox, X-Feld)
+            ("km_life", 4 * ITEMS_N),     # #43 point 4, per item: "Liegezeit" in s (float; 0 "Nie": Wurfloch, Fakebox, X-Feld)
+            # the menu
+            ("km_erw", 4))                # 1: the tuning page was opened by "Erweitert" (it goes back there)
 assert CHARS <= 8                   # km_clist
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
 _KM = [name for name, _ in KART_MEM]

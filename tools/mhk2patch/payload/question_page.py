@@ -19,6 +19,8 @@ def emit_question_page(a):
     a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
     a.call(ITEMS_CLEAR)
     t_mem(a, "8B", 7, CONF_KIND, "mov         edi,dword ptr %s")
+    a.raw("83 FF %02X" % CONF_ERW_RANDOM, "cmp         edi,%s" % _imm(CONF_ERW_RANDOM))
+    a.jcc_near("jae", "erw_conf_build")                   # "Alles zufällig", "Alles Standard" (advanced.py)
     a.raw("83 FF %02X" % CONF_TUNE_RESET, "cmp         edi,%s" % _imm(CONF_TUNE_RESET))
     a.jcc_near("je", "conf_build_tune")
     a.raw("83 FF %02X" % CONF_CHL, "cmp         edi,%s" % _imm(CONF_CHL))
@@ -140,6 +142,8 @@ def emit_question_page(a):
     a.raw("83 BE 48 01 00 00 %02X" % CONF_ITEM_YES, "cmp         dword ptr [esi+00000148h],%s" % _imm(CONF_ITEM_YES))
     a.jcc_near("jne", "conf_no")
     t_mem(a, "8B", 0, CONF_KIND, "mov         eax,dword ptr %s")
+    a.raw("83 F8 %02X" % CONF_ERW_RANDOM, "cmp         eax,%s" % _imm(CONF_ERW_RANDOM))
+    a.jcc_near("jae", "erw_conf_yes")
     a.raw("83 F8 %02X" % CONF_TUNE_RESET, "cmp         eax,%s" % _imm(CONF_TUNE_RESET))
     a.jcc_short("jne", "conf_yes_nottune")
     a.call("lst_reset")                                   # the preset's values
@@ -174,6 +178,8 @@ def emit_question_page(a):
     a.call("play_toggle")
     a.label("conf_no")
     t_mem(a, "8B", 0, CONF_KIND, "mov         eax,dword ptr %s")
+    a.raw("83 F8 %02X" % CONF_ERW_RANDOM, "cmp         eax,%s" % _imm(CONF_ERW_RANDOM))
+    a.jcc_near("jae", "erw_conf_no")
     a.raw("83 F8 %02X" % CONF_ST_RESET, "cmp         eax,%s" % _imm(CONF_ST_RESET))
     a.jcc_short("jne", "conf_no_notstats")
     ch_page(a, PAGE_STATS)                                   # back to the button that asked

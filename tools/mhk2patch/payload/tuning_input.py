@@ -671,6 +671,10 @@ def emit_pick_input(a):
     for item, page in ((PICK_ITEM_EDIT, PAGE_KART), (PICK_ITEM_NEXT, PAGE_CHARACTER)):
         a.raw("83 F8 %02X" % item, "cmp         eax,%s" % _imm(item))
         a.jcc_short("jne", "pick_update_not%d" % item)
+        if item == PICK_ITEM_NEXT:
+            t_mem(a, "83", 7, "km_erw", "cmp         dword ptr %s,0")
+            a.buf += b"\0"
+            a.jcc_short("jne", "pick_update_erw")
         open_page(a, page)
         a.jmp("tune_out")
         a.label("pick_update_not%d" % item)
@@ -679,18 +683,18 @@ def emit_pick_input(a):
     a.raw("83 F8 %02X" % PICK_ITEM_BACK, "cmp         eax,%s" % _imm(PICK_ITEM_BACK))
     a.jcc_near("jne", "tune_out")
     a.label("pick_update_back")
+    t_mem(a, "83", 7, "km_erw", "cmp         dword ptr %s,0")
+    a.buf += b"\0"
+    a.jcc_short("jne", "pick_update_erw")
     open_page(a, PAGE_CLASS)
+    a.jmp("tune_out")
+    a.label("pick_update_erw")                    # opened by "Erweitert": back there
+    open_page(a, PAGE_ERW)
     a.jmp("tune_out")
     # "Zufall" (#43 point 5): a built-in preset at random, never the one the values equal now; it is
     # loaded as if picked, and the page built anew puts the cursor on it (its values and line show).
     a.label("pick_update_random")
-    a.call("tune_match")
-    a.raw("8B D0", "mov         edx,eax")
-    a.raw("B8 " + _le(len(TUNE_PRESETS)), "mov         eax,%s" % _imm(len(TUNE_PRESETS)))
-    a.call("random_preset")
-    a.call("tune_preset_ptr")
-    a.raw("89 83 " + _le(TUNE_LAST), "mov         dword ptr [ebx+%08Xh],eax" % TUNE_LAST)
-    a.call("preset_load")
+    a.call("tune_random")
     a.call("play_toggle")
     open_page(a, PAGE_TUNING)
     a.jmp("tune_out")
@@ -709,6 +713,17 @@ def emit_pick_input(a):
     a.jmp("tune_out")
 
     nav_target(a, "pick_target", "pick_nav", PICK_NAV_N, PICK_LAST_ITEM)
+
+    # The draw of "Zufall" (also of "Alles zufällig", advanced.py): the values of a built-in preset other
+    # than the one they equal now. ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx, edi.
+    a.label("tune_random")
+    a.call("tune_match")
+    a.raw("8B D0", "mov         edx,eax")
+    a.raw("B8 " + _le(len(TUNE_PRESETS)), "mov         eax,%s" % _imm(len(TUNE_PRESETS)))
+    a.call("random_preset")
+    a.call("tune_preset_ptr")
+    a.raw("89 83 " + _le(TUNE_LAST), "mov         dword ptr [ebx+%08Xh],eax" % TUNE_LAST)
+    a.jmp("preset_load")
 
     # Menu::Navigate's sound of a move. Clobbers eax, ecx, edx.
     a.label("pick_sound")
@@ -821,6 +836,8 @@ def emit_pages_input(a):
     a.jcc_near("je", "figl_update")
     a.raw("83 F8 %02X" % PAGE_ITML, "cmp         eax,%s" % _imm(PAGE_ITML))
     a.jcc_near("je", "itml_update")
+    a.raw("83 F8 %02X" % PAGE_ERW, "cmp         eax,%s" % _imm(PAGE_ERW))
+    a.jcc_near("je", "erw_update")
     a.raw("83 F8 %02X" % PAGE_KART, "cmp         eax,%s" % _imm(PAGE_KART))
     a.jcc_short("je", "page_update_go")
     a.raw("83 F8 %02X" % PAGE_CHARS, "cmp         eax,%s" % _imm(PAGE_CHARS))
@@ -872,8 +889,14 @@ def emit_pages_input(a):
     a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
     a.jmp("tune_out")
     a.label("tune_sub_back_opp")
-    open_page(a, PAGE_CHAMP)                         # "Gegner", "Items": the championship page, the cursor on
-    select_item(a, CHAMP_ITEM_START)                 # "Starte Meisterschaft" (user, 2026-12-12)
+    a.raw("8B BE 40 01 00 00", "mov         edi,dword ptr [esi+00000140h]")
+    open_page(a, PAGE_ERW)                        # "Gegner", "Items": the page "Erweitert", the cursor on
+    a.raw("B8 " + _le(ERW_ITEM_OPP), "mov         eax,%s" % _imm(ERW_ITEM_OPP))     # the button that opened them
+    a.raw("83 FF %02X" % PAGE_ITEMS, "cmp         edi,%s" % _imm(PAGE_ITEMS))
+    a.jcc_short("jne", "tune_sub_back_item")
+    a.raw("B8 " + _le(ERW_ITEM_ITEMS), "mov         eax,%s" % _imm(ERW_ITEM_ITEMS))
+    a.label("tune_sub_back_item")
+    a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
     a.jmp("tune_out")
     a.label("tune_no_back")
     t_lea(a, "eax", STR_MENU_SELECT)

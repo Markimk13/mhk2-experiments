@@ -55,7 +55,7 @@ def opponents(g):                    # 13: the page Gegner, the first row select
     g.write(g.menu + 0x148, struct.pack("<i", 0))
 
 
-def champ_page(g):                   # 17-championship-page: championship 2 of 150 cc, button Gegner
+def champ_page(g):                   # 17-championship-page: championship 2 of 150 cc, button Erweitert
     C.set_i32(g, 0x10, 2)
     g.page(P.PAGE_CHAMP)
     time.sleep(1.0)
@@ -66,6 +66,22 @@ def champ_page(g):                   # 17-championship-page: championship 2 of 1
         C.press(g, "right", item=0)
         time.sleep(0.4)
     print("championship row: %r" % title)
+
+
+def advanced(g):                     # 31: the page Erweitert in the tuning class, presets in all three rows
+    C.set_i32(g, 0x10, 5)
+    g.page(P.PAGE_ERW)               # the first visit writes the defaults
+    time.sleep(0.5)
+    C.set_tune(g, dict((n, p) for n, p in P.TUNE_PRESETS)["Mondfahrt"])
+    for name, value in (("PERCHAR_VALUE", 1), ("ITEM_PERITEM_VALUE", 1), ("KARTS_VALUE", 13), ("ITEM_RESPAWN_VALUE", 10)):
+        C.set_i32(g, getattr(P, name), value)
+    for first, off, values in ((P.CHARS_PRESET_VALUE, P.CHAR_TEMPO_VALUES, P.char_preset_values),
+                               (P.ITEM_PRESET_VALUE, P.ITEM_CELL_VALUES, P.item_preset_values)):
+        entry = 6 if first == P.CHARS_PRESET_VALUE else 5        # Zwerge, Starke Items
+        C.set_i32(g, first, entry)
+        for k, v in enumerate(values(entry)):
+            C.set_i32(g, off + 4 * k, v)
+    g.page(P.PAGE_ERW)
 
 
 def unlock_tuning(g):                # 14: championship 2 won in 250 cc, the tuning class unlocked
@@ -148,6 +164,7 @@ SHOTS = {
     "opp": ("13-opponents.png", "", opponents),
     "trophy": ("14-unlock-tuning.png", "", unlock_tuning),
     "champ": ("17-championship-page.png", "unlocktuning", champ_page),
+    "erw": ("31-advanced.png", "unlocktuning", advanced),
     "unlock": ("17-options-unlock.png", "unlockall", options_unlock),
     "tuning": ("08-tuning-page.png", "unlocktuning", tuning_page),
     "edit": ("09-tuning-edit.png", "unlocktuning", edit_changed),

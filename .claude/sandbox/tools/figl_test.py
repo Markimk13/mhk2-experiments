@@ -65,7 +65,7 @@ def main(out, look=False):
         C.set_i32(g, C.UNLOCKED, 5)
         g.page(C.PAGE_CHAMP)
         time.sleep(0.8)
-        C.press(g, "select", C.CHAMP_ITEM_OPP)
+        C.open_opp(g)
         time.sleep(0.4)
         mine = [C.OPP_STD, 120, 80, 100, 150, 90, 70] + [1, 0, 0, 1, 0, 0, 0] + [1, 1, 0, 1, 1, 1, 1] \
             + [100, 60, 200, 100, 100, 150, 100] + [80]
@@ -149,7 +149,7 @@ def main(out, look=False):
         C.press(g, "back")
         time.sleep(0.6)
         line = [x for x in texts(g) if x.startswith(name[P.CHARS_PROS] + ", ")]
-        check("the championship page's line: 'Profis, Computer-Karts 6'", len(line), 1)
+        check("the line of 'Gegner' on 'Erweitert': 'Profis, Computer-Karts 6'", (g.menu_state(), len(line)), (P.PAGE_ERW, 1))
         g.shot(os.path.join(out, "champ_profis.png"))
         # a save of 1.14-pre24..pre40: "Pro Figur" = 3 (Rivale), Moorfrosch off, Pumpkin 150 %
         C.set_i32(g, P.PERCHAR_VALUE, 3)

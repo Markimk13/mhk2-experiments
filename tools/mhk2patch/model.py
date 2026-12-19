@@ -309,6 +309,15 @@ def list_match(values, last, presets, slots):
     return 0
 
 
+def erw_entry(on, preset, std, rows_std, more_std):
+    """The entry whose name stands for the whole page "Gegner" or "Items" in the line under the button
+    "Erweitert" (erw_opp, erw_items). on: "Pro Figur" / "Pro Item"; preset: the chosen entry; rows_std: the
+    rows that "on" hides are standard; more_std: the page's other rows are. 0 is "Geändert"."""
+    if on and preset != std:
+        return preset
+    return std if more_std and (on or rows_std) else 0
+
+
 def list_base(last, std, presets, slots):
     """The entry the values came from (figl_base, itml_base): the base of "(geändert)", "Speichern" and
     "Zurücksetzen". Gone (a deleted slot): "Standard"."""

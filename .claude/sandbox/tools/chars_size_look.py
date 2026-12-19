@@ -31,7 +31,7 @@ def main(out):
 
         time.sleep(0.8)
 
-        C.press(g, "select", C.CHAMP_ITEM_OPP)
+        C.open_opp(g)
 
         time.sleep(0.4)
 

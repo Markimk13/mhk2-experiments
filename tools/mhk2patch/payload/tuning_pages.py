@@ -86,6 +86,8 @@ def emit_page_builder(a):
     a.jcc_near("je", "itml_build")
     a.raw("83 F8 %02X" % PAGE_FIGL, "cmp         eax,%s" % _imm(PAGE_FIGL))
     a.jcc_near("je", "figl_build")
+    a.raw("83 F8 %02X" % PAGE_ERW, "cmp         eax,%s" % _imm(PAGE_ERW))
+    a.jcc_near("je", "erw_build")
     a.raw("83 F8 %02X" % PAGE_TUNING, "cmp         eax,%s" % _imm(PAGE_TUNING))
     a.jcc_near("jne", PAGE_BUILD_LAST)
     # The tuning page (1.13): the entries of PICK_ENTRIES (a name each, the one the values equal in

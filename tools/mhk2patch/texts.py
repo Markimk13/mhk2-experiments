@@ -23,6 +23,9 @@ TEXTS = {
         "unsaved": "Ungespeichert", "own_default": "Eigene", "own": "Eigene Vorlagen",
         "pick_heads": ("Eigene", "Schnell", "Anders fahren", "Klassen"),
         "pick_changed": "Geändert", "edit": "Bearbeiten",
+        "erw": "Erweitert", "erw_random": "Alles zufällig", "erw_std": "Alles Standard", "erw_top": "Spitze etwa %d km/h",
+        "erw_conf": ("Alles zufällig wählen?", "Alles auf Standard stellen?"),
+        "erw_conf_info": "Deine geänderten Werte sind in keiner Vorlage gespeichert<br>und gehen verloren.",
         "edit_title": "%s", "edit_changed": " (geändert)",
         "edit_buttons": ("Speichern", "Umbenennen", "Löschen", "Zurücksetzen", "Zurück"),
         "ph_transfer": "Phantom Kart übertragen", "ph_load": "Lade Phantom Kart",
@@ -268,6 +271,9 @@ TEXTS = {
         "unsaved": "Unsaved", "own_default": "Custom", "own": "Own presets",
         "pick_heads": ("Own", "Fast", "Different", "Classes"),
         "pick_changed": "Changed", "edit": "Edit",
+        "erw": "Advanced", "erw_random": "Randomize all", "erw_std": "All default", "erw_top": "top speed about %d km/h",
+        "erw_conf": ("Randomize everything?", "Set everything to default?"),
+        "erw_conf_info": "Your changed values are not saved in any preset<br>and will be lost.",
         "edit_title": "%s", "edit_changed": " (changed)",
         "edit_buttons": ("Save", "Rename", "Delete", "Reset", "Back"),
         "ph_transfer": "Transfer Phantom Kart", "ph_load": "Load Phantom Kart",
@@ -607,6 +613,14 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_OPP_VALUES, "%s %%d %%%%, %s %%s, %s %%d" % (t["opp_row"], t["karts_row"], t["new_short"])),
         (TXT_OPP_VALUES_STD, "%s %s, %s %%s, %s %%d" % (t["opp_row"], t["std"], t["karts_row"], t["new_short"])),
         (TXT_CHAMP_OPP, t["opp"]),
+        # the page "Erweitert": its button on the championship page and the line under it
+        (TXT_ERW_BUTTON, t["erw"]), (TXT_ERW_TITLE, title % t["erw"]),
+        (TXT_ERW_LINE, "%s: %%s, %s: %%s" % (t["opp"], t["items"])),
+        (TXT_ERW_LINE_TUNE, "%s: %%s, %s: %%s, %s: %%s" % (t["tuning"], t["opp"], t["items"])),
+        (TXT_ERW_TUNE_LINE, "%s, " + t["erw_top"]), (TXT_ERW_TUNE, t["tuning"]),
+        (TXT_ERW_RANDOM, t["erw_random"]), (TXT_ERW_STD, t["erw_std"]),
+        (TXT_ERW_CONF0, title % t["erw_conf"][0]), (TXT_ERW_CONF0 + 1, title % t["erw_conf"][1]),
+        (TXT_ERW_CONF_INFO, "<scale 0.7>%s</scale>" % t["erw_conf_info"]),
         (TXT_CHAMP_OPP_VALUES, "<scale 0.6>%s</scale>"),
         # on a line of its own: behind the top speed it ran off the page (#16 added the karts)
         (TXT_PAUSE_OPP[0], "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
@@ -844,6 +858,12 @@ def text_overrides(lang="de", version=None, lines_only=False):
     items_widest = max(longest[TXT_ITEMS_LINE] % (100, longest[TXT_ITEMS_SECS + 1] % (4, 5)),
                        longest[TXT_ITEMS_LINE_PRESET] % ("x" * 0x1F, longest[TXT_ITEMS_SECS + 1] % (4, 5)), key=len)
     assert len(items_widest) < OPP_TEXT_BUF and len(longest[TXT_CHAMP_OPP_VALUES] % items_widest) < 0x80
+    # the lines of "Erweitert": a name of each list (20h bytes each; an own name: 15 characters)
+    tune_names = [longest[preset_text_id(k)] for k in range(len(TUNE_PRESETS))]
+    assert max(map(len, tune_names + [t["pick_changed"]])) < 0x20
+    assert len(longest[TXT_ERW_LINE_TUNE] % ((max(tune_names + ["x" * 15], key=len),)
+                                             + (max(list_names + ["x" * 15], key=len),) * 2)) < OPP_TEXT_BUF
+    assert len(longest[TXT_ERW_TUNE_LINE] % ("x" * 0x1F, 9999)) < OPP_TEXT_BUF
     # a row of "Figuren" (tune_text: the name into 20h bytes, the row into 40h)
     assert max(len(n) for n in t["chars"]) < 0x20
     name = max(t["chars"], key=len)

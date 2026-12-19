@@ -28,7 +28,7 @@ def main(out):
         time.sleep(0.8)
         C.set_i32(g, P.PERCHAR_VALUE, 1)
         C.set_i32(g, P.CHARS_PRESET_VALUE, 0)
-        C.press(g, "select", C.CHAMP_ITEM_OPP)
+        C.open_opp(g)
         time.sleep(0.4)
         C.press(g, "select", P.OPP_ITEM_CHARS)
         time.sleep(0.4)

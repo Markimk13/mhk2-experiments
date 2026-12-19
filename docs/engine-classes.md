@@ -50,7 +50,7 @@ While the switch is on:
 
 - The class menu shows all six classes, also Tuning.
 - Every class has *Championship 2* and tracks 5 to 8.
-- The championship page has the button *Opponents* (*Gegner*, see [Opponents](opponents.md)).
+- The championship page has the button *Advanced* (*Erweitert*, see [Advanced](advanced.md)).
 
 The switch does not change your progress. Set it to *Off* (*Aus*), and the classes and tracks that
 you did not win are locked again. A championship that you win while the switch is on counts as

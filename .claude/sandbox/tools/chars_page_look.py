@@ -18,7 +18,7 @@ def main(out):
         C.set_i32(g, C.UNLOCKED, 5)
         g.page(C.PAGE_CHAMP)
         time.sleep(0.8)
-        C.press(g, "select", C.CHAMP_ITEM_OPP)
+        C.open_opp(g)
         time.sleep(0.4)
         C.set_i32(g, C.P.PERCHAR_VALUE, 1)
         g.page(C.PAGE_CHARS)

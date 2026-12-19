@@ -123,8 +123,10 @@ def part_menu(g):
         page(g, name, number)
     put(g, 0x10, 2)
     page(g, "championship", P.PAGE_CHAMP, 0.8)
+    page(g, "Erweitert", P.PAGE_ERW)
     # the tuning class: no own preset, then a filled one
     put(g, 0x10, 5)
+    page(g, "Erweitert, tuning class", P.PAGE_ERW)
     page(g, "tuning: presets, no own one", P.PAGE_TUNING)
     page(g, "tuning: values", P.PAGE_KART)
     g.write(g.gp + P.OWN_BASE, struct.pack("<8h", *VALUES))
@@ -132,7 +134,8 @@ def part_menu(g):
     put(g, P.TUNE_LAST, len(P.TUNE_PRESETS))
     put(g, P.TUNE_VALUES, *VALUES)
     page(g, "tuning: values of the own preset", P.PAGE_KART)
-    for kind in (P.CONF_OWN_DELETE, P.CONF_OWN_SAVE, P.CONF_TUNE_RESET, P.CONF_ST_RESET, P.CONF_ACH_RESET):
+    for kind in (P.CONF_OWN_DELETE, P.CONF_OWN_SAVE, P.CONF_TUNE_RESET, P.CONF_ST_RESET, P.CONF_ACH_RESET,
+                 P.CONF_ERW_RANDOM, P.CONF_ERW_STD):
         g.write(P.CONF_KIND, struct.pack("<I", kind))
         page(g, "question %d" % kind, P.PAGE_CONF)
     # "Gegner" and "Figuren"

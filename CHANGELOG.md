@@ -93,7 +93,7 @@ versions stay.
   50 % against at least 6 computer karts that are all at 200 %). Like the other achievements
   that need the page *Gegner*, they show as *?* until you unlock the tuning class.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
-- **Items:** a new page *Items*, with its button under *Gegner* on the championship page, sets
+- **Items:** a new page *Items*, with its button under *Gegner* on the page *Erweitert*, sets
   the items of your championships: how soon an item box comes back (*Neue Box*, 1 s to 5 s, the
   game has 3 s) and how often an item is a special one, three times as large, long or far
   (*Spezial-Items*: while you hold one, its icon is 1.5 times as large, on a gold square
@@ -113,6 +113,12 @@ versions stay.
   The settings count in championships, and values other than the game's put the result into the
   lists of own settings.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md)
+- **Championship:** a new page *Erweitert*, with its button on the championship page, shows the settings
+  of your championship at a glance: *Gegner*, *Items* and, in the tuning class, *Tuning*. The line
+  under the button names them, such as *Gegner: Riesen, Items: Standard*. *Alles zufällig* draws a
+  preset for all of them at once, and you see what you got before the race. *Alles Standard* goes
+  back to the original game. If values that you did not save would be lost, the game asks first.
+  → [Advanced](docs/advanced.md)
 - **Presets:** the button *Zufall* picks a preset at random in the three lists of presets: the
   tuning page, *Figuren* and *Items*. The list
   jumps right to the preset drawn, which is then your choice as if you had picked it, so you see
@@ -164,8 +170,9 @@ versions stay.
   plus 19 units/s (68 km/h), and lands about 12 m ahead of the kart, in every class. Before, it
   always flew at 60 units/s and got faster above 150 cc, so in the faster classes the kart drove
   into its own hole; thrown backwards, it still drops right behind the kart.
-- **Championship:** back from the page *Gegner*, the cursor is on *Starte Meisterschaft*, the
-  next thing you usually want.
+- **Championship:** the button *Gegner* moved from the championship page to the new page
+  *Erweitert*. Back from *Erweitert*, the cursor is on *Starte Meisterschaft*, the next thing you
+  usually want.
 - **Finish:** the last place of a race always gets the animation and sound of a lost race,
   also in a field of 2 or 3 karts. Before, places 1 to 3 always cheered.
 - **Championship:** every free character is equally likely as a computer kart. Before, the

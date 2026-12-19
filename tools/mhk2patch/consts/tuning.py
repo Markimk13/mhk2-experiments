@@ -474,6 +474,7 @@ PAGE_ITEMS = 0x28               # "Items" (issue #43): Neue Box, Pro Item, Spezi
 PAGE_ITML = 0x29                # "Items": the list of presets (#43 point 3)
 PAGE_ITEMD = 0x2A               # "Items": the grid of the settings per item (#43 point 3)
 PAGE_ITEMX = 0x2B               # "Items": the strengths of one item, or of all (the grid's follow-up)
+PAGE_ERW = 0x2C                 # "Erweitert" (1.14): "Tuning", "Gegner" and "Items" with their values, all at random, all standard
 # The lists of presets of "Figuren" (PAGE_FIGL) and "Items" (PAGE_ITML), built like the tuning page
 # (PICK_ENTRIES in presets.py; user 2026-12-13: "gleich aufgebaut wie die Tuning pages (eine Liste, eine
 # Details-Seite)", 2026-12-19: "make tuning, gegner and items settings more similar", with eight own
@@ -650,8 +651,8 @@ CHARS_ITEM_SAVE = len(CHARS_ITEM_ROWS)            # ... of "Figuren"
 # TUNE_X_NAMES, values at TUNE_X_VALUES, TUNE_Y0 + TUNE_Y_STEP * k), "Zurück", the "Am Limit" line
 # (empty), the explanation of the selected row, the names, the title "Stärken: <item>".
 # The championship page (0Ch; the game builds it anew in every frame): once the tuning class is
-# unlocked it gets a button "Gegner" behind its nine items that opens that page, and a small
-# line with the two values under it, as the tuning page has them under "Kart" and "Welt". For
+# unlocked it gets a button "Erweitert" behind its nine items that opens that page, and a small
+# line under it that names what is chosen there (before 2026-12-19 two buttons, "Gegner" and "Items"). For
 # the room the page gets two columns (user, 2026-11-24: "image on the left, the 4 track names on
 # the right ... as there will be added more Gegner settings later"): the championship row moves
 # to the top, the picture to the left, the track rows to its right. Stock: the picture at
@@ -659,18 +660,23 @@ CHARS_ITEM_SAVE = len(CHARS_ITEM_ROWS)            # ... of "Figuren"
 # 350, 385, 420, 455 in the middle, the line at 505, "Starte Meisterschaft" at 510.
 PAGE_CHAMP = 0x0C
 CHAMP_ITEMS = 9                 # 0 championship, 1..4 tracks, 5 start, 6 back, 7 the line, 8 the title
-CHAMP_ITEM_START, CHAMP_ITEM_BACK, CHAMP_ITEM_OPP = 5, 6, 9      # item 10: the values under the button
+CHAMP_ITEM_START, CHAMP_ITEM_BACK, CHAMP_ITEM_ERW = 5, 6, 9      # item 10: the line under the button
 CHAMP_Y_CHAMP = 126
 CHAMP_PICTURE_STOCK = (288.0, 130.0, 225.0, 170.0)               # x, y, width, height
 CHAMP_PICTURE = (148.0, 170.0, 225.0, 170.0)
 CHAMP_X_TRACKS = 140.0          # the track rows' middle, from the middle of the page (the picture's is at -140)
 CHAMP_Y_TRACKS = (177, 215, 253, 291)
-CHAMP_Y_OPP, CHAMP_Y_OPP_VALUES = 356, 388
-# The button "Items" (#43) and its line under the one of "Gegner" (items 11 and 12; only together
-# with "Gegner"). The line ends about 20 units above the game's line at 505.
-CHAMP_ITEM_ITEMS = CHAMP_ITEM_OPP + 2
-CHAMP_Y_ITEMS, CHAMP_Y_ITEMS_VALUES = 420, 452
-CHAMP_ITEMS_ALL = CHAMP_ITEM_ITEMS + 2      # the page's items with both buttons and their lines
+CHAMP_Y_ERW, CHAMP_Y_ERW_LINE = 388, 422
+CHAMP_ITEMS_ALL = CHAMP_ITEM_ERW + 2        # the page's items with the button and its line
+# The page "Erweitert" (PAGE_ERW, user 2026-12-19): the buttons "Tuning" (only in the tuning class; in
+# the others two empty labels, and the rows below move up), "Gegner" and "Items", each with its values in
+# a small line below, then "Alles zufällig", "Alles Standard", "Zurück" and the title.
+(ERW_ITEM_TUNE, ERW_ITEM_TUNE_LINE, ERW_ITEM_OPP, ERW_ITEM_OPP_LINE, ERW_ITEM_ITEMS, ERW_ITEM_ITEMS_LINE,
+ ERW_ITEM_RANDOM, ERW_ITEM_STD, ERW_ITEM_BACK, ERW_ITEM_TITLE) = range(10)
+ERW_Y_ROWS = (136, 212, 288)    # the three buttons in the tuning class
+ERW_Y_ROWS_PLAIN = (160, 250)   # "Gegner" and "Items" in the other classes
+ERW_Y_LINE = 32                 # a line below its button
+ERW_Y_RANDOM, ERW_Y_STD = 388, 428
 # Menu::Draw pushes the picture's rectangle (height, width, y, x) at CHAMP_RECT_HOOK; esi = menu.
 CHAMP_RECT_HOOK, CHAMP_RECT_BACK = 0x004158E7, 0x004158FB
 CHAMP_RECT_ORIG = "68 00 00 2A 43 68 00 00 61 43 68 00 00 02 43 68 00 00 90 43"

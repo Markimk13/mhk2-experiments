@@ -3,9 +3,9 @@ values line, without a race. Belongs in .claude/sandbox/tools/. MHK2_GAME=game_e
 text-20.csv) for the English pages. usage: items_page_look.py <out dir>
 
 1. The championship page in stock (3 s, 0 %): its items, a picture.
-2. "select" on its button "Items" (CHAMP_ITEM_ITEMS): must open page 28h; a picture.
+2. Through "Erweitert" to "Items": must open page 28h; a picture.
 3. "right" on both rows (3,5 s, 10 %), "left" twice on the first (2,5 s): the stored values.
-4. "back": must go to the championship page with the new values in its line; a picture.
+4. "back": must go to "Erweitert" with the new values in its line; a picture.
 5. Steps at the ends: respawn stops at 1 s and 5 s, special at 0 % and 100 %."""
 import os
 import struct
@@ -38,14 +38,14 @@ def main(out):
         print("marker %08X, values %s" % (C.gp_i32(g, P.ITEMS_MARK) & 0xFFFFFFFF, vals(g)))
         print("champ:", C.items(g))
         g.shot(os.path.join(out, "champ_stock.png"))
-        C.press(g, "select", P.CHAMP_ITEM_ITEMS)
+        C.open_items(g)
         time.sleep(0.4)
         print("after select on Items: page %Xh" % g.menu_state())
         ok &= g.menu_state() == P.PAGE_ITEMS
         print("items page:", C.items(g))
         g.shot(os.path.join(out, "items_stock.png"))
         C.press(g, "right", 0)
-        C.press(g, "right", 1)
+        C.press(g, "right", P.ITEMS_ITEM_ROWS.index(P.ROW_ITEM_SPECIAL))
         print("right on both: %s" % (vals(g),))
         ok &= vals(g) == (35, 10)
         C.press(g, "left", 0)
@@ -53,30 +53,30 @@ def main(out):
         print("left twice on the first: %s" % (vals(g),))
         ok &= vals(g) == (25, 10)
         g.shot(os.path.join(out, "items_changed.png"))
-        g.write(g.menu + 0x148, struct.pack("<i", 1))
+        g.write(g.menu + 0x148, struct.pack("<i", P.ITEMS_ITEM_ROWS.index(P.ROW_ITEM_SPECIAL)))
         time.sleep(0.5)
         g.shot(os.path.join(out, "items_info_special.png"))
         print("items page (special selected):", C.items(g))
         for _ in range(12):
-            C.press(g, "right", 1)
+            C.press(g, "right", P.ITEMS_ITEM_ROWS.index(P.ROW_ITEM_SPECIAL))
         for _ in range(8):
             C.press(g, "right", 0)
         print("right at the ends: %s" % (vals(g),))
         ok &= vals(g) == (50, 100)
         g.shot(os.path.join(out, "items_max.png"))
         for _ in range(12):
-            C.press(g, "left", 1)
+            C.press(g, "left", P.ITEMS_ITEM_ROWS.index(P.ROW_ITEM_SPECIAL))
         for _ in range(10):
             C.press(g, "left", 0)
         print("left at the ends: %s" % (vals(g),))
         ok &= vals(g) == (10, 0)
-        C.press(g, "right", 1)
-        C.press(g, "right", 1)
+        C.press(g, "right", P.ITEMS_ITEM_ROWS.index(P.ROW_ITEM_SPECIAL))
+        C.press(g, "right", P.ITEMS_ITEM_ROWS.index(P.ROW_ITEM_SPECIAL))
         C.press(g, "back")
         time.sleep(0.4)
         print("after back: page %Xh, selected %d" % (g.menu_state(), C.sel(g)))
-        ok &= g.menu_state() == C.PAGE_CHAMP
-        print("champ:", C.items(g))
+        ok &= (g.menu_state(), C.sel(g)) == (P.PAGE_ERW, P.ERW_ITEM_ITEMS)
+        print("Erweitert:", C.items(g))
         g.shot(os.path.join(out, "champ_changed.png"))
         C.set_i32(g, P.ITEM_RESPAWN_VALUE, 30)
         C.set_i32(g, P.ITEM_SPECIAL_VALUE, 0)
