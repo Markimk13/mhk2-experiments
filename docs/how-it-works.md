@@ -598,6 +598,16 @@ and `tour_goal`.
   chassis box caught on these faces, and the kart stopped with nothing in sight. Before each
   race, a pass removes the steep faces whose front the road covers. The hook is at 0x408DBF, in
   front of the game's edge flags. The pass writes the count of removed faces to 0x885404.
+- **Seams between road pieces** (1.14, issue #32). The game switches off the edges between
+  triangles that continue each other. A contact at such an edge gets the direction of the
+  triangle. The contact code (0x4EF7C0) did not see this when the kart's body was almost flat
+  above the road, because the support function 0x4F5800 named no edge. The contact then pointed
+  from the seam to the corner of the body, up to 45° against the road. At high speed, the kart
+  hit it like a ramp. Now each corner of the triangle carries the bit of its edge (0x4F5AFE).
+  At 0x4EF9CC and 0x4EFA2A, the patch finds the edge at which the contact lies. If the game has
+  switched this edge off, the contact gets the direction of the triangle. Real edges, walls,
+  posts and the wheels keep their contacts. The patch does this in every race, also in time
+  trials.
 - **Lap count** (1.11, issue #34). The game counts a lap when the kart passes the start box
   and its wrap counter car+230h has the expected value. A kart that flew over the start box
   never had this value again. So the lap count stopped for the rest of the race. At 0x43068E,

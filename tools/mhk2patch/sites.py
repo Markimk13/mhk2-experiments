@@ -177,6 +177,11 @@ def site_patches(labels):
 
     # hidden side faces of the level (issue #32): a pass before the edge flags are built
     retarget(0x00408DBF, 0x004D1BE0, "hide_faces", "race setup: remove the hidden side faces of level.bsp")
+    # the seam between two road pieces does not push (issue #32): a contact at a switched-off edge gets
+    # the triangle's own normal also when the axis was near the triangle's normal (seam_normal.asm)
+    jump(0x004F5AFE, "66 C7 46 54 03 00 66 C7 46 56 00 00", "seam_mask", "contacts: which edge starts at each corner")
+    jump(0x004EF9CC, "83 7C 24 10 02 75 78", "seam_a", "contacts: the edge the contact lies at, first shape")
+    jump(0x004EFA2A, "83 7C 24 14 02 75 1A", "seam_b", "contacts: the edge the contact lies at, second shape")
 
     # issue #25: Haftung above 100 % does not lift the nose more than 100 % would
     retarget(0x0043FB71, 0x004D6A00, "drive_grip", "drive force: more grip does not lift the nose more")

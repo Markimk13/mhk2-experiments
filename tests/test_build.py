@@ -56,6 +56,28 @@ class Build(unittest.TestCase):
         self.assertEqual(push[0][:1], b"\x68")
         self.assertAlmostEqual(struct.unpack("<f", push[0][1:5])[0], (60.0 - 50.5) * p.HOLE_FWD_K, places=5)
 
+    def test_seam_normal(self):
+        # issue #32: three jumps from the game's contact code into seam_normal.asm, and only jumps back into it
+        labels = {}
+        for va, text in self.listing:
+            labels.setdefault(va, text)
+        rva, vsize, _, _ = self.section()[SECTION_NAME]
+        targets = []
+        for site, size in ((0x4F5AFE, 12), (0x4EF9CC, 7), (0x4EFA2A, 7)):
+            orig, new = next((o, n) for va, o, n, _ in self.patches if va == site)
+            self.assertEqual((len(orig), len(new), new[0]), (size, size, 0xE9))
+            self.assertEqual(new[5:], b"\x90" * (size - 5))
+            target = site + 5 + struct.unpack("<i", new[1:5])[0]
+            self.assertTrue(IMAGE_BASE + rva <= target < IMAGE_BASE + rva + vsize)
+            self.assertIn(target, labels)
+            targets.append(target)
+        self.assertLess(targets[0], targets[1])
+        self.assertLess(targets[1], targets[2])
+        pe = p.PE(self.data)
+        off = next(roff + targets[0] - IMAGE_BASE - r for r, _, roff, _ in [self.section()[SECTION_NAME]])
+        # the two instructions the first jump replaces come first
+        self.assertEqual(bytes(pe.data[off:off + 12]), bytes.fromhex("66C746540300" "66C746560000"))
+
     def test_build_is_deterministic(self):
         again, _, _ = p.patch_exe(EXE, (FACTOR_200, FACTOR_250), (PULL_200, PULL_250), version="1.13")
         self.assertEqual(again, self.data)

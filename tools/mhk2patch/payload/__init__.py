@@ -53,6 +53,7 @@ from ..consts import HSV_ALL, KART_MEM, section_size
 from .karts import emit_long_grid, emit_more_karts
 from ..geo_driver import GEO_DRIVER
 from ..hide_faces import HIDE_FACES
+from ..seam_normal import SEAM_NORMAL
 
 
 def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_ALL, crash_log=False):
@@ -81,6 +82,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     opponents.emit_box_aim(a)
     emit_table(a, "geo_ai", GEO_DRIVER)             # the computer karts' geometric driver
     emit_table(a, "hide_faces", HIDE_FACES)         # removes the covered side faces of level.bsp
+    emit_table(a, "seam_mask", SEAM_NORMAL)         # no push from the seam between two road pieces (#32)
     physics.emit_engine_sound(a)
     physics.emit_class_factor(a)
     powerups.emit_faster_items(a)
