@@ -35,6 +35,8 @@ def emit_tempo(a):
     t_mov(a, "eax", GP_POINTER)
     a.raw("51", "push        ecx")
     a.raw("8B 88 " + _le(OPP_VALUE), "mov         ecx,dword ptr [eax+%08Xh]" % OPP_VALUE)
+    t_tour(a, TOUR_OPP)                           # a setting the walkthrough has not opened counts as the game's
+    a.jcc_short("jb", "opp_tempo_class")
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
     a.jcc_short("jne", "opp_tempo_class")
@@ -99,7 +101,12 @@ def emit_per_char(a):
     assert PERCHAR_OFF == 0
     a.raw("83 B8 %s 00" % _le(PERCHAR_VALUE), "cmp         dword ptr [eax+%08Xh],0" % PERCHAR_VALUE)
     a.jcc_short("je", "opp_perchar_off")
+    t_tour(a, TOUR_CHARS)
+    a.jcc_short("jb", "opp_perchar_locked")
     a.raw("3B C0", "cmp         eax,eax")                                    # "equal": on
+    a.raw("C3", "ret")
+    a.label("opp_perchar_locked")
+    a.raw("85 E4", "test        esp,esp")                                    # "not equal"
     a.raw("C3", "ret")
     a.label("opp_perchar_off")
     a.raw("83 B8 %s 01" % _le(PERCHAR_VALUE), "cmp         dword ptr [eax+%08Xh],1" % PERCHAR_VALUE)   # 0: "not equal"
@@ -228,6 +235,8 @@ def emit_per_char(a):
     a.jmp_short("opp_smart_done")
     a.label("opp_smart_simple")
     a.raw("33 C0", "xor         eax,eax")
+    t_tour(a, TOUR_OPP)
+    a.jcc_short("jb", "opp_smart_done")
     a.raw("81 BA %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [edx+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
     a.jcc_short("jne", "opp_smart_done")
@@ -255,7 +264,15 @@ def emit_per_char(a):
     # on, OPP_HIDDEN_ROWS)? Returns "equal" if it is; keeps every register.
     # "Items" (#43 point 3): "Spezial-Items" while "Pro Item" is on (ITEMS_HIDDEN_ROW).
     assert OPP_HIDDEN_ROWS == (ROW_OPP, ROW_NEW)
+    # The rows the walkthrough has not opened yet are hidden too.
     a.label("opp_hidden")
+    for row, step in ((ROW_KARTS, TOUR_KARTS), (ROW_STARTPOS, TOUR_KARTS), (ROW_PERCHAR, TOUR_CHARS),
+                      (ROW_ITEM_PERITEM, TOUR_PERITEM)):
+        a.raw("83 F8 %02X" % row, "cmp         eax,%s" % _imm(row))
+        a.jcc_short("jne", "opp_hidden_not%d" % row)
+        t_tour(a, step)
+        a.jmp_short("opp_hidden_step")
+        a.label("opp_hidden_not%d" % row)
     a.raw("83 F8 %02X" % ITEMS_HIDDEN_ROW, "cmp         eax,%s" % _imm(ITEMS_HIDDEN_ROW))
     a.jcc_short("jne", "opp_hidden_opp")
     a.raw("50", "push        eax")
@@ -264,6 +281,12 @@ def emit_per_char(a):
     a.raw("8B 85 " + _le(gp), "mov         eax,dword ptr [ebp+%08Xh]" % gp)
     a.call("items_peritem")
     a.raw("5D", "pop         ebp")
+    a.raw("58", "pop         eax")
+    a.raw("C3", "ret")
+    a.label("opp_hidden_step")                    # "below" becomes "equal"
+    a.raw("50", "push        eax")
+    a.raw("1B C0", "sbb         eax,eax")
+    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
     a.raw("58", "pop         eax")
     a.raw("C3", "ret")
     a.label("opp_hidden_opp")
@@ -293,6 +316,8 @@ def emit_per_char(a):
     a.call("opp_perchar")
     a.jcc_short("je", "opp_changed_yes")
     a.raw("33 C0", "xor         eax,eax")
+    t_tour(a, TOUR_OPP)
+    a.jcc_short("jb", "opp_changed_done")
     a.raw("81 BA %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [edx+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
     a.jcc_short("jne", "opp_changed_done")
@@ -753,10 +778,10 @@ def champ_line(a, text, y):
 def emit_champ_page(a):
     """The championship page with the button "Erweitert" (champ_build) and its picture on the left
     (champ_rect)."""
-    # The championship page, after the game built it (ecx = menu): with the tuning class unlocked
-    # the championship row moves to the top and the four track rows to the right column (the
-    # picture goes left in champ_rect), and the button "Erweitert" (CHAMP_ITEM_ERW) and a label with
-    # what is chosen there follow as the last items. The game builds this page in every frame it shows.
+    # The championship page, after the game built it (ecx = menu): the
+    # championship row moves to the top and the four track rows to the right column (the
+    # picture goes left in champ_rect), and the button "Erweitert" (CHAMP_ITEM_ERW) a label with
+    # what is chosen there and the walkthrough's next goal (tour_goal) follow as the last items. The game builds this page in every frame it shows.
     a.label("champ_build")
     a.raw("51", "push        ecx")
     a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
@@ -768,10 +793,6 @@ def emit_champ_page(a):
     t_mov(a, "ebx", GP_POINTER)
     a.raw("85 DB", "test        ebx,ebx")
     a.jcc_near("je", "champ_build_done")
-    a.raw("8B C3", "mov         eax,ebx")
-    a.call("unlock_level")
-    a.raw("83 F9 05", "cmp         ecx,5")
-    a.jcc_near("jl", "champ_build_done")
     a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
     a.raw("8B 8E 38 01 00 00", "mov         ecx,dword ptr [esi+00000138h]")
     a.raw("2B C8", "sub         ecx,eax")
@@ -786,6 +807,16 @@ def emit_champ_page(a):
     a.raw("BA " + _le(CHAMP_Y_ERW), "mov         edx,%s" % _imm(CHAMP_Y_ERW))
     a.call("tune_button")
     champ_line(a, "erw_text", CHAMP_Y_ERW_LINE)
+    a.call("tour_goal")
+    a.raw("BA " + _le(CHAMP_Y_GOAL), "mov         edx,%s" % _imm(CHAMP_Y_GOAL))
+    a.call("tune_label")
+    t_tour(a, TOUR_OPP)
+    a.jcc_short("jae", "champ_build_done")        # before the first win: no button, the goal in its place
+    for item in (CHAMP_ITEM_ERW, CHAMP_ITEM_ERW + 1):
+        a.raw("B8 " + _le(item), "mov         eax,%s" % _imm(item))
+        a.call("tour_hide")
+    a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
+    item_float(a, CHAMP_ITEM_ERW + 2, 0x28, CHAMP_Y_GOAL_FIRST)
     a.label("champ_build_done")
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
@@ -828,7 +859,11 @@ def emit_champ_input(a):
     a.raw("2B 86 34 01 00 00", "sub         eax,dword ptr [esi+00000134h]")
     size = CHAMP_ITEMS_ALL * MENU_ITEM_SIZE
     a.raw("3D " + _le(size), "cmp         eax,%s" % _imm(size))
-    a.jcc_near("jne", "champ_update_game")        # no button (the tuning class is locked)
+    a.jcc_near("jne", "champ_update_game")
+    a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
+    d = CHAMP_ITEM_ERW * MENU_ITEM_SIZE
+    a.raw("83 B8 %s 00" % _le(d), "cmp         dword ptr [eax+%08Xh],0" % d)
+    a.jcc_near("je", "champ_update_game")         # no button yet (walkthrough)
     a.raw("8B BE 48 01 00 00", "mov         edi,dword ptr [esi+00000148h]")   # the selected item
     t_lea(a, "eax", STR_MENU_DOWN)
     a.call("tune_pressed")

@@ -37,6 +37,16 @@ TXT_OPP_VALUES_CHAR_STD = 852   # ... "Standard" (every opponent on it; user, 20
 # (1007, 1008) and what gets lost, the button "Tuning"
 TXT_ERW_BUTTON, TXT_ERW_TITLE, TXT_ERW_LINE, TXT_ERW_LINE_TUNE, TXT_ERW_TUNE_LINE = 1000, 1001, 1002, 1003, 1004
 TXT_ERW_RANDOM, TXT_ERW_STD, TXT_ERW_CONF0, TXT_ERW_CONF_INFO, TXT_ERW_TUNE = 1005, 1006, 1007, 1009, 1010
+# The walkthrough: per page (1..TOUR_PAGES) its title and text, per step reached the next goal (the line on
+# the championship page; the last one is the tuning class's), the sentences of TOUR_PRESETS, the line under
+# "Erweitert" before "Items" is open (without and with the tuning class)
+TXT_TOUR_TITLE0 = 1011
+TXT_TOUR_TEXT0 = TXT_TOUR_TITLE0 + TOUR_PAGES
+TXT_TOUR_GOAL0 = TXT_TOUR_TEXT0 + TOUR_PAGES
+TXT_TOUR_GOAL_TUNE = TXT_TOUR_GOAL0 + TOUR_STEPS
+TXT_TOUR_PICK0 = TXT_TOUR_GOAL_TUNE + 1
+TXT_TOUR_LINE = TXT_TOUR_PICK0 + len(TOUR_PRESETS)
+TXT_TOUR_LINE_TUNE = TXT_TOUR_LINE + 1
 OPP_TEXT_BUF = 0x60             # the buffer of that line (opp_text)
 TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string (kart_text): "%d", "Zufall"
 TXT_CHARS_HEAD_ON = 855        # "Figuren": the heading "An" (its rows show "Ja" / "Nein" as TXT_CHAR_SMART)
@@ -335,7 +345,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_holek", 4),              # the Wurfloch's throw forward ("Reichweite"; float)
             ("km_life", 4 * ITEMS_N),     # #43 point 4, per item: "Liegezeit" in s (float; 0 "Nie": Wurfloch, Fakebox, X-Feld)
             # the menu
-            ("km_erw", 4))                # 1: the tuning page was opened by "Erweitert" (it goes back there)
+            ("km_erw", 4),                # 1: the tuning page was opened by "Erweitert" (it goes back there)
+            ("km_tour", 4),               # the walkthrough: the page shown (1..TOUR_PAGES)
+            ("km_tseen", 4),              # ... 1: one was shown since the last race
+            ("km_tnew", 4))               # ... 1: the short tuning page chose its first preset just now
 assert CHARS <= 8                   # km_clist
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
 _KM = [name for name, _ in KART_MEM]

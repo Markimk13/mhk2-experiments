@@ -154,6 +154,19 @@ STARTPOS_MARK = KARTS_MARK + 4
 STARTPOS_MAGIC = 0x4B434142     # "BACK"
 assert STARTPOS_VALUE == KARTS_VALUE + 4 and STARTPOS_VALUE + 4 <= TUNE_MARK
 assert STARTPOS_MARK + 4 <= TUNE_VALUES - 0x80
+# The walkthrough (1.14, user 2026-12-19: "more like a walkthrough to introduce all new features"): the
+# step reached, the bits of what was presented or noticed (bit n = page n below), the pages still to show.
+# A save without the marker: model.tour_start. Pages 1..6 are the steps, then the tuning class, its whole
+# page and the tips behind the first achievement and the first record.
+TOUR_MARK = STARTPOS_MARK + 4
+TOUR_MAGIC = 0x52554F54         # "TOUR"
+TOUR_STEP, TOUR_DONE, TOUR_PEND = TOUR_MARK + 4, TOUR_MARK + 8, TOUR_MARK + 12
+assert TOUR_PEND + 4 <= TUNE_VALUES - 0x80
+(TOUR_OPP, TOUR_KARTS, TOUR_ITEMS, TOUR_CHARS, TOUR_PERITEM, TOUR_EVERYTHING, TOUR_TUNE, TOUR_TUNE_ALL,
+ TOUR_TIP_ACH, TOUR_TIP_REC) = range(1, 11)
+TOUR_STEPS = TOUR_EVERYTHING    # the steps of "Erweitert"
+TOUR_PAGES = TOUR_TIP_REC
+TOUR_DONE_ALL = sum(1 << n for n in range(TOUR_TUNE, TOUR_PAGES + 1))
 # Per character (issue #41): the row "Pro Figur" and the 14 rows of the page "Figuren" in a
 # highscore entry the game never reaches (50 cc, track 59; HS_USED): the marker, then one dword
 # per row from row 13 on. A save without the marker gets the defaults once (tune_defaults).
@@ -305,6 +318,12 @@ PICK_ITEM_HEADS = PICK_N + 4    # the four headings
 PICK_ITEM_VALUES = PICK_ITEM_HEADS + len(PICK_COLUMNS)
 PICK_ITEM_LIMIT = PICK_ITEM_VALUES + 1
 PICK_NAV_N = PICK_N + 4         # pick_nav: one byte per item and way (up, down, left, right)
+# The short tuning page of the walkthrough (until a championship is won in the tuning class): five
+# presets that differ clearly, one below the other, the first one chosen at the first visit; a sentence
+# in place of the eight values, no "Bearbeiten".
+TOUR_PRESETS = tuple(_PRESET_NO[n] for n in ("300 cc", "Rakete", "Glatteis", "Mondfahrt", "Schnecke"))
+TOUR_PICK_Y0, TOUR_PICK_Y_STEP = 170, 32
+TOUR_PICK_X_BUTTONS = (-200.0, 0.0, 200.0)      # Zufall, Weiter, Zurück
 assert sorted(p for p, _, _ in PICK_ENTRIES) == list(range(PRESETS_ALL)) + [PICK_CHANGED]
 assert all(p == len(TUNE_PRESETS) + k for k, (p, c, _) in enumerate(PICK_ENTRIES[:OWN_SLOTS]))   # slots 0..7 = items 0..7
 
@@ -325,6 +344,28 @@ def pick_nav():
                 other = cols[(col + step) % len(cols)]
                 nav[way][k] = min(other, key=lambda j: (abs(PICK_ENTRIES[j][2] - PICK_ENTRIES[k][2]), j))
     row = (PICK_ITEM_RANDOM, PICK_ITEM_EDIT, PICK_ITEM_NEXT, PICK_ITEM_BACK)
+    for n, k in enumerate(row):
+        nav[0][k] = nav[1][k] = PICK_LAST_ITEM
+        nav[2][k] = row[n - 1]
+        nav[3][k] = row[(n + 1) % len(row)]
+    return bytes(b for way in nav for b in way)
+
+
+def tour_pick_ys():
+    """The y of each entry on the short tuning page; 0: hidden."""
+    return [float(TOUR_PICK_Y0 + TOUR_PICK_Y_STEP * TOUR_PRESETS.index(p)) if p in TOUR_PRESETS else 0.0
+            for p, _, _ in PICK_ENTRIES]
+
+
+def tour_nav():
+    """pick_nav of the short tuning page: one column, then "Zufall", "Weiter", "Zurück" in a row."""
+    items = [next(k for k, (p, _, _) in enumerate(PICK_ENTRIES) if p == t) for t in TOUR_PRESETS]
+    nav = [[PICK_ITEM_NEXT] * PICK_NAV_N for _ in range(4)]
+    for r, k in enumerate(items):
+        nav[0][k] = items[r - 1] if r else PICK_ITEM_NEXT
+        nav[1][k] = items[r + 1] if r + 1 < len(items) else PICK_ITEM_NEXT
+        nav[2][k] = nav[3][k] = k
+    row = (PICK_ITEM_RANDOM, PICK_ITEM_NEXT, PICK_ITEM_BACK)
     for n, k in enumerate(row):
         nav[0][k] = nav[1][k] = PICK_LAST_ITEM
         nav[2][k] = row[n - 1]

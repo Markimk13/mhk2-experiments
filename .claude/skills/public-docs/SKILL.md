@@ -59,6 +59,7 @@ Keep the file names. Release pages and issues link to them.
 | `docs/README.md` | All | The index: the same two tables as in `README.md` |
 | `docs/engine-classes.md` | Player | 200 cc and 250 cc, how to unlock every class |
 | `docs/tuning-class.md` | Player | The tuning class: pages, values, presets, *Pushing the limits*, *Top speed* |
+| `docs/walkthrough.md` | Player | The walkthrough (1.14): how the new settings open step by step |
 | `docs/advanced.md` | Player | The page *Advanced* (1.14): the settings of a championship at a glance, *Randomize all*, *All default* |
 | `docs/opponents.md` | Player | The page *Opponents* (since 1.10): *Pace*, *Improved opponents*, how the computer karts drive in each class |
 | `docs/60fps-physics.md` | Player | The switch *60 FPS driving physics* |

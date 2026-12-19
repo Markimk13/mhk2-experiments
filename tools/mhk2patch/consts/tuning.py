@@ -284,6 +284,7 @@ ITEM_PRESETS = (
 )
 ITEMS_CHANGED = 0               # the list's entry "Geändert": the cells equal no preset
 ITEMS_STD = 1                   # "Standard": the entry a new save chooses
+ITEMS_EQUAL = 2                 # "Alle gleich": the entry the walkthrough starts "Pro Item" with
 ITEM_PRESET_ROWS = len(ITEM_CELLS)
 
 
@@ -475,6 +476,8 @@ PAGE_ITML = 0x29                # "Items": the list of presets (#43 point 3)
 PAGE_ITEMD = 0x2A               # "Items": the grid of the settings per item (#43 point 3)
 PAGE_ITEMX = 0x2B               # "Items": the strengths of one item, or of all (the grid's follow-up)
 PAGE_ERW = 0x2C                 # "Erweitert" (1.14): "Tuning", "Gegner" and "Items" with their values, all at random, all standard
+PAGE_TOUR = 0x2D                # the walkthrough: what a step opened (in place of the main menu, once)
+TOUR_Y_TEXT, TOUR_Y_NEXT = 150, 500
 # The lists of presets of "Figuren" (PAGE_FIGL) and "Items" (PAGE_ITML), built like the tuning page
 # (PICK_ENTRIES in presets.py; user 2026-12-13: "gleich aufgebaut wie die Tuning pages (eine Liste, eine
 # Details-Seite)", 2026-12-19: "make tuning, gegner and items settings more similar", with eight own
@@ -667,7 +670,8 @@ CHAMP_PICTURE = (148.0, 170.0, 225.0, 170.0)
 CHAMP_X_TRACKS = 140.0          # the track rows' middle, from the middle of the page (the picture's is at -140)
 CHAMP_Y_TRACKS = (177, 215, 253, 291)
 CHAMP_Y_ERW, CHAMP_Y_ERW_LINE = 388, 422
-CHAMP_ITEMS_ALL = CHAMP_ITEM_ERW + 2        # the page's items with the button and its line
+CHAMP_Y_GOAL, CHAMP_Y_GOAL_FIRST = 456, 400  # item 11: the walkthrough's next goal (without the button: higher)
+CHAMP_ITEMS_ALL = CHAMP_ITEM_ERW + 3        # the page's items with the button, its line and the goal
 # The page "Erweitert" (PAGE_ERW, user 2026-12-19): the buttons "Tuning" (only in the tuning class; in
 # the others two empty labels, and the rows below move up), "Gegner" and "Items", each with its values in
 # a small line below, then "Alles zufällig", "Alles Standard", "Zurück" and the title.
@@ -675,6 +679,8 @@ CHAMP_ITEMS_ALL = CHAMP_ITEM_ERW + 2        # the page's items with the button a
  ERW_ITEM_RANDOM, ERW_ITEM_STD, ERW_ITEM_BACK, ERW_ITEM_TITLE) = range(10)
 ERW_Y_ROWS = (136, 212, 288)    # the three buttons in the tuning class
 ERW_Y_ROWS_PLAIN = (160, 250)   # "Gegner" and "Items" in the other classes
+ERW_Y_ONE = 200                 # "Gegner" alone (walkthrough: "Items" not open yet)
+ERW_Y_STD_ALONE = 408           # "Alles Standard" without "Alles zufällig"
 ERW_Y_LINE = 32                 # a line below its button
 ERW_Y_RANDOM, ERW_Y_STD = 388, 428
 # Menu::Draw pushes the picture's rectangle (height, width, y, x) at CHAMP_RECT_HOOK; esi = menu.

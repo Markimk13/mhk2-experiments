@@ -43,17 +43,55 @@ def emit_random_preset(a):
 
 
 LIST_FIELDS = ("p", "ITEMS", "N", "TXT_INFO0", "TXT_HEAD0", "TXT_TITLE", "PRESET", "X", "ITEM_EDIT", "ITEM_BACK",
-               "ITEM_RANDOM", "ITEM_HEADS", "ITEM_INFO", "NAV_N", "PAGE", "PAGE_EDIT", "PAGE_BACK", "ITEM_BACK_TO")
+               "ITEM_RANDOM", "ITEM_HEADS", "ITEM_INFO", "NAV_N", "PAGE", "PAGE_EDIT", "PAGE_BACK", "ITEM_BACK_TO",
+               "STEP", "SHIFT")
 FIGL_LIST = SimpleNamespace(
     p="figl", ITEMS=FIGL_ITEMS, N=FIGL_N, TXT_INFO0=TXT_FIGL_INFO0, TXT_HEAD0=TXT_FIGL_HEAD0, TXT_TITLE=TXT_CHARS_TITLE,
     PRESET=CHARS_PRESET_VALUE, X=FIGL_X, ITEM_EDIT=FIGL_ITEM_EDIT, ITEM_BACK=FIGL_ITEM_BACK, ITEM_RANDOM=FIGL_ITEM_RANDOM,
     ITEM_HEADS=FIGL_ITEM_HEADS, ITEM_INFO=FIGL_ITEM_INFO, NAV_N=FIGL_NAV_N, PAGE=PAGE_FIGL, PAGE_EDIT=PAGE_CHARS,
-    PAGE_BACK=PAGE_OPP, ITEM_BACK_TO=OPP_ITEM_CHARS)
+    PAGE_BACK=PAGE_OPP, ITEM_BACK_TO=OPP_ITEM_CHARS, STEP=TOUR_PERITEM, SHIFT=-100.0)
 assert sorted(vars(FIGL_LIST)) == sorted(LIST_FIELDS)
 
 
 def f32(x):
     return struct.unpack("<I", struct.pack("<f", x))[0]
+
+
+def list_short(a, L):
+    """The end of a list's build in the walkthrough, before step L.STEP is open: only the built-in presets,
+    without the own column and "Bearbeiten", the other columns moved by L.SHIFT. esi = menu, ebp = tune_T.
+    Clobbers eax, ecx, edx, edi."""
+    p, own = L.p + "_short", LIST_SLOTS + 1               # the own column: the slots, "Geändert"
+    t_tour(a, L.STEP)
+    a.jcc_near("jae", p + "_done")
+    a.raw("33 FF", "xor         edi,edi")
+    a.label(p + "_own")
+    a.raw("8B C7", "mov         eax,edi")
+    a.call("tour_hide")
+    a.raw("47", "inc         edi")
+    a.raw("83 FF %02X" % own, "cmp         edi,%s" % _imm(own))
+    a.jcc_short("jb", p + "_own")
+    for item in (L.ITEM_EDIT, L.ITEM_HEADS):
+        a.raw("B8 " + _le(item), "mov         eax,%s" % _imm(item))
+        a.call("tour_hide")
+    a.raw("68 " + _le(f32(L.SHIFT)), "push        %s" % _imm(f32(L.SHIFT)))
+    for k, (first, n) in enumerate(((own, L.ITEMS - own), (L.ITEM_HEADS + 1, len(L.X) - 1))):
+        a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
+        a.raw("05 " + _le(first * MENU_ITEM_SIZE), "add         eax,%s" % _imm(first * MENU_ITEM_SIZE))
+        a.raw("B9 " + _le(n), "mov         ecx,%s" % _imm(n))
+        a.label(p + "_x%d" % k)
+        a.raw("D9 40 24", "fld         dword ptr [eax+24h]")
+        a.raw("D8 04 24", "fadd        dword ptr [esp]")
+        a.raw("D9 58 24", "fstp        dword ptr [eax+24h]")
+        a.raw("83 C0 %02X" % MENU_ITEM_SIZE, "add         eax,%s" % _imm(MENU_ITEM_SIZE))
+        a.raw("49", "dec         ecx")
+        a.jcc_short("jne", p + "_x%d" % k)
+    a.raw("59", "pop         ecx")
+    a.raw("83 BE 48 01 00 00 %02X" % own, "cmp         dword ptr [esi+00000148h],%s" % _imm(own))
+    a.jcc_short("jae", p + "_done")                       # the cursor on a hidden entry: the first preset
+    select_item(a, own)
+    t_store(a, PICK_LAST, own)
+    a.label(p + "_done")
 
 
 def list_build(a, L):
@@ -190,6 +228,7 @@ def list_build(a, L):
     a.raw("89 8E 48 01 00 00", "mov         dword ptr [esi+00000148h],ecx")
     t_mem(a, "89", 1, PICK_LAST, "mov         dword ptr %s,ecx")
     a.raw("83 8B %s FF" % _le(INFO_SHOWN), "or          dword ptr [ebx+%08Xh],0FFFFFFFFh" % INFO_SHOWN)
+    list_short(a, L)
     a.raw("81 C4 " + _le(FB), "add         esp,%s" % _imm(FB))
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
@@ -305,7 +344,7 @@ def list_input(a, L):
     select_item(a, L.ITEM_BACK)
     a.jmp("tune_out")
 
-    nav_target(a, L.p + "_target", L.p + "_nav", L.NAV_N, LIST_LAST_ITEM)
+    nav_target(a, L.p + "_target", L.p + "_nav", L.NAV_N, LIST_LAST_ITEM, L.ITEM_EDIT)
 
     # The description of the entry under the cursor (on the buttons: of the chosen one); an own slot's
     # has its name. esi = menu, ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.

@@ -341,19 +341,24 @@ def ach_rows(g, key):
 
 
 def step3(g, out):
-    hint = "Ein versteckter Erfolg.Gewinne Meisterschaft 2 in 250 cc, um ihn zu sehen."
+    from mhk2patch import model
+    hint = P.TEXTS["de"]["ach_hidden"][1].replace("<br>", "")
     g.write(g.gp + ST["ach"], struct.pack("<II", 0, 0))
-    for level, unlock_all, want_hidden in ((4, False, True), (5, False, False), (4, True, False)):
+    # (since 1.14 each shows with the step of the walkthrough it needs; step, done: the save's)
+    for level, unlock_all, step, done in ((2, False, 0, 0), (2, False, 2, 0), (4, False, 6, 0), (5, False, 0, 0),
+                                          (5, False, 6, P.TOUR_DONE_ALL), (4, True, 0, 0)):
+        g.write(g.gp + P.TOUR_MARK, struct.pack("<4I", P.TOUR_MAGIC, step, done, 0))
         g.write(g.gp + UNLOCKED, struct.pack("<i", level))
         g.write(g.gp + P.UNLOCK_MARK, struct.pack("<I", P.UNLOCK_MAGIC if unlock_all else 0))
         for key in P.ACH_TUNING:
             its = ach_rows(g, key)
             name = P.TEXTS["de"]["ach"][key][0]
             desc = its[P.ACH_ITEM_BACK + 1][2]
+            want_hidden = not model.tour_open(P.ACH_NEED[key], step, done, level, unlock_all)
             ok = (its[0][2] == "?" and desc == hint) if want_hidden else (its[0][2] == name and desc != hint)
-            check("level %d%s: %s %s" % (level, ", Alles freigeschaltet" if unlock_all else "", key,
+            check("level %d, step %d%s: %s %s" % (level, step, ", Alles freigeschaltet" if unlock_all else "", key,
                                          "hidden" if want_hidden else "shown"), ok, repr(its[:1] + its[P.ACH_ITEM_BACK + 1:]))
-        if want_hidden:
+        if (level, step) == (2, 0):
             g.shot(os.path.join(out, "3_ach_hidden.png"))
             its = ach_rows(g, "kmh250")
             check("... the others stay: 250 km/h", its[0][2] == "250 km/h", repr(its[:1]))
@@ -383,10 +388,10 @@ def step4(g, out):
     its = items(g)
     pops = [y for _, y, s in its if s.startswith(("Erfolg:", "Achievement:"))]
     msg = [y for _, y, s in its if s.startswith(t["tuning_unlocked"].split("<br>")[0][:12])]
-    check("trophy page: the achievement's label above the unlock message (y %s, message %s)" % (pops, msg),
-          pops and msg and max(pops) + 30 <= msg[0], repr(its))
-    check("trophy page: the tuning class and the hidden achievements unlocked",
-          any(t["tuning_unlocked"] % len(P.ACH_TUNING) in s for s in texts), repr(texts))
+    check("trophy page: the unlock message above the title, the achievement's label below the cup (y %s, message %s)" % (pops, msg),
+          pops == [400] and msg == [P.TROPHY_Y_MSG_LAST], repr(its))
+    check("trophy page: the tuning class unlocked",
+          any(t["tuning_unlocked"] in s for s in texts), repr(texts))
     g.write(g.gp + UNLOCKED, struct.pack("<i", 4))
     ach_rows(g, "mtune")
     g.shot(os.path.join(out, "4_ach_hidden_%s.png" % LANG))

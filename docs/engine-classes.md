@@ -25,9 +25,9 @@ Each class opens when you win *Championship 2* (*Meisterschaft 2*) in the class 
 1. Win *Championship 2* in 150 cc. This opens 200 cc.
 2. Win *Championship 2* in 200 cc. This opens 250 cc.
 3. Win *Championship 2* in 250 cc. This opens the tuning class. The game shows
-   *You have unlocked the tuning class and 5 hidden achievements!* Until then, *Highscore*
-   (*Bestzeiten*) leaves out the lists of the tuning class. The page *Achievements* (*Erfolge*)
-   shows its achievements as *?*.
+   *You have unlocked the tuning class!* Until then, *Highscore* (*Bestzeiten*) leaves out the
+   lists of the tuning class. The class starts with five presets (see
+   [Walkthrough](walkthrough.md)).
 
 ![tuning class unlocked](../screenshots/14-unlock-tuning.png)
 

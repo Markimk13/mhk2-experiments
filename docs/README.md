@@ -8,6 +8,7 @@
 | --- | --- |
 | [200 cc, 250 cc and unlocking](engine-classes.md) | How to unlock every class, the switch *Everything unlocked*, what 200 cc and 250 cc change |
 | [Tuning class](tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
+| [Walkthrough](walkthrough.md) | How the new settings open step by step, what to win for each step, how to skip it |
 | [Advanced](advanced.md) | The page *Advanced*: all settings of a championship at a glance, *Randomize all*, *All default* |
 | [Opponents](opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, values and kart sizes per character with nine presets, the highscore lists of your own settings, karts that are stuck |
 | [Items](items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with seven presets, how long placed items stay |

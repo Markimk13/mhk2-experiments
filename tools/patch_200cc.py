@@ -103,7 +103,7 @@ def main():
     ap.add_argument("--unlock-tuning", metavar="SETTINGS.DAT",
                     help="the same, and the tuning class too")
     ap.add_argument("--lock", metavar="SETTINGS.DAT",
-                    help="lock 200 cc, 250 cc and the tuning class again in a settings.dat and exit")
+                    help="lock 200 cc, 250 cc and the tuning class again in a settings.dat, start the walkthrough again, and exit")
     ap.add_argument("--physics60", nargs=2, metavar=("on|off", "SETTINGS.DAT"),
                     help="set the 60 FPS physics switch in a settings.dat and exit")
     ap.add_argument("--v11-data", nargs=2, metavar=("on|off", "SETTINGS.DAT"),

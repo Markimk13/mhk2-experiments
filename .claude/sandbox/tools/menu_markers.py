@@ -138,6 +138,28 @@ def part_menu(g):
                  P.CONF_ERW_RANDOM, P.CONF_ERW_STD):
         g.write(P.CONF_KIND, struct.pack("<I", kind))
         page(g, "question %d" % kind, P.PAGE_CONF)
+    # the walkthrough: its pages, the short tuning page, the championship page and the lists before all is open
+    C.set_i32(g, P.TOUR_DONE, 0)
+    page(g, "walkthrough: the short tuning page", P.PAGE_TUNING)
+    put(g, 0x10, 2)
+    for step in (0, 1, 3, 5):
+        C.set_i32(g, P.TOUR_STEP, step)
+        page(g, "walkthrough: championship, step %d" % step, P.PAGE_CHAMP)
+        page(g, "walkthrough: Erweitert, step %d" % step, P.PAGE_ERW)
+        page(g, "walkthrough: Gegner, step %d" % step, P.PAGE_OPP)
+    page(g, "walkthrough: Items: presets, step 5", P.PAGE_ITML)
+    C.set_i32(g, P.TOUR_STEP, 4)
+    page(g, "walkthrough: Figuren: presets, step 4", P.PAGE_FIGL)
+    C.set_i32(g, P.TOUR_STEP, P.TOUR_STEPS)
+    C.set_i32(g, P.TOUR_DONE, P.TOUR_DONE_ALL)
+    for n in range(1, P.TOUR_PAGES + 1):
+        C.set_i32(g, P.TOUR_PEND, 1 << n)
+        g.write(C.km_field("km_tseen"), struct.pack("<i", 0))
+        g.page(0)
+        time.sleep(0.5)
+        look(g, "walkthrough: page %d" % n, P.PAGE_TOUR)
+    g.page(0)
+    put(g, 0x10, 5)
     # "Gegner" and "Figuren"
     for on, name in enumerate(("off", "on")):
         put(g, P.PERCHAR_VALUE, on)

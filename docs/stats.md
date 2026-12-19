@@ -54,10 +54,9 @@ the selected one is in the list. Below that you see how to earn it, and for a nu
 
 ![achievements page](../screenshots/22-achievements.png)
 
-Until you unlock the tuning class, the eight achievements that need it show as *?*:
-*Tuning champion* (*Tuning-Meister*), *500 km/h*, *Formula 1* (*Formel 1*), *All presets* (*Alle Vorlagen*)
-and the four of the page *Opponents* (*Gegner*), which opens with the tuning class. Their explanation
-says how to unlock them. An achievement that you earned already shows its name. With
+Eight achievements show as *?* until you unlock the setting that they need (see
+[Walkthrough](walkthrough.md)): *Tuning champion* (*Tuning-Meister*), *500 km/h*, *Formula 1*
+(*Formel 1*), *All presets* (*Alle Vorlagen*) and the four of the page *Opponents* (*Gegner*). An achievement that you earned already shows its name. With
 *Everything unlocked* (*Alles freigeschaltet*) on, the page shows all of them.
 
 The page lists the achievements in eight groups, in the order of this table:

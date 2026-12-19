@@ -642,7 +642,7 @@ def emit_pick_input(a):
     a.raw("83 F8 %02X" % PICK_ITEM_RANDOM, "cmp         eax,%s" % _imm(PICK_ITEM_RANDOM))
     a.jcc_short("ja", "pick_update_moved")               # (none: -1)
     a.raw("51", "push        ecx")
-    a.call("pick_target")
+    a.call("tour_pick_target")
     a.raw("59", "pop         ecx")
     a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
     a.raw("83 F9 02", "cmp         ecx,2")
@@ -712,15 +712,26 @@ def emit_pick_input(a):
     select_item(a, PICK_ITEM_NEXT)
     a.jmp("tune_out")
 
-    nav_target(a, "pick_target", "pick_nav", PICK_NAV_N, PICK_LAST_ITEM)
+    nav_target(a, "pick_target", "pick_nav", PICK_NAV_N, PICK_LAST_ITEM, PICK_ITEM_EDIT)
 
     # The draw of "Zufall" (also of "Alles zufällig", advanced.py): the values of a built-in preset other
     # than the one they equal now. ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx, edi.
+    # (on the walkthrough's short page: another one of TOUR_PRESETS.)
     a.label("tune_random")
     a.call("tune_match")
+    t_tour(a, TOUR_TUNE_ALL)
+    a.jcc_short("jae", "tune_random_all")
+    a.call("tour_preset")
+    a.raw("B8 " + _le(len(TOUR_PRESETS)), "mov         eax,%s" % _imm(len(TOUR_PRESETS)))
+    a.call("random_preset")
+    presets = tdisp(a, "tour_presets")
+    a.raw("0F B6 84 05 " + _le(presets), "movzx       eax,byte ptr [ebp+eax+%08Xh]" % presets)
+    a.jmp_short("tune_random_load")
+    a.label("tune_random_all")
     a.raw("8B D0", "mov         edx,eax")
     a.raw("B8 " + _le(len(TUNE_PRESETS)), "mov         eax,%s" % _imm(len(TUNE_PRESETS)))
     a.call("random_preset")
+    a.label("tune_random_load")
     a.call("tune_preset_ptr")
     a.raw("89 83 " + _le(TUNE_LAST), "mov         dword ptr [ebx+%08Xh],eax" % TUNE_LAST)
     a.jmp("preset_load")
@@ -779,6 +790,10 @@ def emit_pick_values(a):
     a.raw("B8 " + _le(PICK_ITEM_VALUES), "mov         eax,%s" % _imm(PICK_ITEM_VALUES))
     a.raw("8B D4", "mov         edx,esp")
     a.call("item_setstr")
+    t_tour(a, TOUR_TUNE_ALL)
+    a.jcc_short("jae", "pick_details_all")
+    a.call("tour_pick_text")                              # the walkthrough's short page: a sentence
+    a.label("pick_details_all")
     a.raw("33 C9", "xor         ecx,ecx")                 # the line of those values: they stand in
     a.label("pick_details_save")                          # for the tuning values meanwhile
     a.raw("8B 84 8B " + _le(TUNE_VALUES), "mov         eax,dword ptr [ebx+ecx*4+%08Xh]" % TUNE_VALUES)
@@ -836,6 +851,8 @@ def emit_pages_input(a):
     a.jcc_near("je", "figl_update")
     a.raw("83 F8 %02X" % PAGE_ITML, "cmp         eax,%s" % _imm(PAGE_ITML))
     a.jcc_near("je", "itml_update")
+    a.raw("83 F8 %02X" % PAGE_TOUR, "cmp         eax,%s" % _imm(PAGE_TOUR))
+    a.jcc_near("je", "tour_update")
     a.raw("83 F8 %02X" % PAGE_ERW, "cmp         eax,%s" % _imm(PAGE_ERW))
     a.jcc_near("je", "erw_update")
     a.raw("83 F8 %02X" % PAGE_KART, "cmp         eax,%s" % _imm(PAGE_KART))

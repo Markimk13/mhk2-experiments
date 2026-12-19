@@ -71,6 +71,7 @@ def emit_trophy_and_highscore_pages(a):
     t_store(a, RT_TROPHY, 1)
     st_inc(a, "champs")
     a.call("ach_hundred")                                 # Hundert gegen 49 (1.14)
+    a.call("tour_win")                                    # the walkthrough: the next step (1.14)
     a.raw("8B 43 10", "mov         eax,dword ptr [ebx+10h]")
     a.raw("83 F8 06", "cmp         eax,6")
     a.jcc_short("jae", "trophy_build_labels")
@@ -580,25 +581,23 @@ def emit_ach_page(a):
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
 
-    # Is achievement ecx hidden ("?")? "below" if it is: one of ACH_TUNING, not earned, and the
-    # tuning class locked ("Alles freigeschaltet" shows it). ebx = GameParameters, ebp = tune_T.
+    # Is achievement ecx hidden ("?")? "below" if it is: not earned, and its step of
+    # the walkthrough (ach_need) not open yet ("Alles freigeschaltet" shows it). ebx = GameParameters, ebp = tune_T.
     # Keeps all registers.
     a.label("ach_hidden")
     a.raw("50", "push        eax")
-    a.raw("51", "push        ecx")
-    disp = tdisp(a, "ach_tuning_mask")
-    a.raw("0F A3 8D " + _le(disp), "bt          dword ptr [ebp+%08Xh],ecx" % disp)
-    a.jcc_short("jae", "ach_hidden_done")
+    disp = tdisp(a, "ach_need")
+    a.raw("0F B6 84 0D " + _le(disp), "movzx       eax,byte ptr [ebp+ecx+%08Xh]" % disp)
+    a.raw("85 C0", "test        eax,eax")                 # (not below)
+    a.jcc_short("je", "ach_hidden_done")
     a.raw("0F A3 8B " + _le(ST["ach"]), "bt          dword ptr [ebx+%08Xh],ecx" % ST["ach"])
     a.jcc_short("jb", "ach_hidden_earned")
-    a.raw("8B C3", "mov         eax,ebx")
-    a.call("unlock_level")
-    a.raw("83 F9 05", "cmp         ecx,5")                # below 5: locked
+    a.raw("50", "push        eax")
+    a.call("tour_open")
     a.jmp_short("ach_hidden_done")
     a.label("ach_hidden_earned")
     a.raw("F8", "clc")
     a.label("ach_hidden_done")
-    a.raw("59", "pop         ecx")
     a.raw("58", "pop         eax")
     a.raw("C3", "ret")
 

@@ -63,7 +63,7 @@ OPP_INFO = ("Wie schnell fahren die Computer-Karts?"
             "<br>Standard: bis 150 cc 0 %, 200 cc 50 %, ab 250 cc 100 %"
             "<br>0 %: gebremst wie im Spiel, 100 %: Vollgas wie Du"
             "<br>über 100 %: mehr Motorkraft als Du, unter 0 %: langsamer")
-TUNING_UNLOCKED = P.TEXTS["de"]["tuning_unlocked"] % len(P.ACH_TUNING)   # 1.13: and the hidden achievements (8 since 1.14)
+TUNING_UNLOCKED = P.TEXTS["de"]["tuning_unlocked"]
 INFO = ("Länge der Übersetzung, wie der Faktor einer Klasse:<br>länger: höhere Höchstgeschwindigkeit."
         "<br>150 cc: 1.30, 200 cc: 1.47, 250 cc: 1.55",
         "Schub des Motors, und wie viel davon die Reifen<br>auf die Straße bringen."
@@ -1930,24 +1930,26 @@ def scenario_gegner():
     g = G.Game(NEW_EXE)
     try:
         set_i32(g, 0x10, 2)                            # 150 cc
+        set_i32(g, P.TOUR_STEP, 0)
         g.page(PAGE_CHAMP)
         time.sleep(0.8)
         its = items(g)
         note("   %r" % (its,))
-        check("the tuning class is locked: the game's page, nine items, the tracks at 350..455",
-              (len(its), [y for _, y, _ in its[1:5]]), (9, [350, 385, 420, 455]))
-        check("... and the save is not touched (no markers)",
-              (g.u32(g.gp + STD_MARK) == STD_MAGIC, g.u32(g.gp + TUNE_MARK) == TUNE_MAGIC), (False, False))
-        mask0 = gp_i32(g, MASK)
+        check("the walkthrough before its first step (more: tour_test.py): no button, the goal in its place",
+              (len(its), its[9:]), (12, [(0, P.CHAMP_Y_ERW, ""), (0, P.CHAMP_Y_ERW_LINE, ""),
+                                         (0, P.CHAMP_Y_GOAL_FIRST, P.TEXTS["de"]["tour_goals"][0])]))
+        mask0 = gp_i32(g, MASK) & ~0x20
         g.page(0)
         time.sleep(0.3)
+        set_i32(g, P.TOUR_STEP, P.TOUR_STEPS)
         set_i32(g, UNLOCKED, 5)
         g.page(PAGE_CHAMP)
         time.sleep(0.8)
         its = items(g)
         note("   %r" % (its,))
         check("unlocked: behind the title a button 'Erweitert' and a label that names what is chosen",
-              (len(its), its[9:]), (11, [(1, P.CHAMP_Y_ERW, "Erweitert"), (0, P.CHAMP_Y_ERW_LINE, "Gegner: Standard, Items: Standard")]))
+              (len(its), its[9:]), (12, [(1, P.CHAMP_Y_ERW, "Erweitert"), (0, P.CHAMP_Y_ERW_LINE, "Gegner: Standard, Items: Standard"),
+                                         (0, P.CHAMP_Y_GOAL, "")]))
         check("two columns: the championship row on top, the track rows beside the picture; the rest stayed",
               [y for _, y, _ in its[:9]], [126, 177, 215, 253, 291, 510, 550, 505, 20])
         check("the track rows are 140 to the right of the middle, the other items where they were",
@@ -2269,7 +2271,7 @@ def scenario_gegner():
         g.page(PAGE_CHAMP)
         time.sleep(0.8)
         check("class 5: the same button, its line with the tuning preset", [t for _, _, t in items(g)[9:]],
-              ["Erweitert", "Tuning: 250 cc, Gegner: Geändert, Items: Standard"])
+              ["Erweitert", "Tuning: 250 cc, Gegner: Geändert, Items: Standard", ""])
         press(g, "select", CHAMP_ITEM_ERW)
         check("... 'Erweitert' with the same values", items(g)[OPP_LINE][2], opp_line(200, 6, 50))
 

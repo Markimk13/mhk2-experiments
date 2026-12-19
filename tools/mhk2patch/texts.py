@@ -26,6 +26,69 @@ TEXTS = {
         "erw": "Erweitert", "erw_random": "Alles zufällig", "erw_std": "Alles Standard", "erw_top": "Spitze etwa %d km/h",
         "erw_conf": ("Alles zufällig wählen?", "Alles auf Standard stellen?"),
         "erw_conf_info": "Deine geänderten Werte sind in keiner Vorlage gespeichert<br>und gehen verloren.",
+        # The walkthrough (tour): per page its title and text (*..* orange), per step reached the next goal
+        # (the last one: the tuning class), a sentence per preset of the short tuning page
+        "tour": (
+            ("Neu: Erweitert", "Auf der Seite *Meisterschaft wählen* gibt es jetzt den Knopf"
+             "<br>*Erweitert*. Dort stellst Du unter *Gegner* zwei Dinge ein:"
+             "<br><br>*Tempo*: wie schnell die Computer-Karts fahren"
+             "<br>*Verbesserte Gegner*: wie viele eine bessere Linie fahren"
+             "<br><br>Gewinne eine Meisterschaft, in der Du eins davon"
+             "<br>geändert hast. Dann geht es mit dem nächsten weiter."
+             "<br><br>Probier auch: *Rennmodus*, *Herausforderung*"),
+            ("Neu: mehr Karts", "Unter *Erweitert*, *Gegner* kommen zwei Zeilen dazu:"
+             "<br><br>*Computer-Karts*: bis zu 49 Gegner in einem Rennen"
+             "<br>*Startplatz*: starte in der Meisterschaft ganz hinten"
+             "<br><br>Gewinne eine Meisterschaft mit einer Änderung davon.<br>Danach sind die Items dran."),
+            ("Neu: Items", "Unter *Erweitert* gibt es jetzt *Items*:"
+             "<br><br>*Neue Box*: wie schnell eine Item-Box wiederkommt"
+             "<br>*Spezial-Items*: wie oft ein Item viel stärker ist"
+             "<br><br>Gewinne eine Meisterschaft mit geänderten Items.<br>Danach bekommt jede Figur ihre eigenen Werte."),
+            ("Neu: Pro Figur", "Unter *Erweitert*, *Gegner* gibt es jetzt *Pro Figur*:"
+             "<br>Damit hat jede Figur ihr eigenes Tempo und ihre Größe."
+             "<br><br>Schalte es an und wähle unter *Figuren* eine Vorlage."
+             "<br>*Gleich schnell* ist schon gewählt: alle fahren gleich schnell."
+             "<br><br>Gewinne eine Meisterschaft mit einer dieser Vorlagen."),
+            ("Neu: Pro Item", "Unter *Erweitert*, *Items* gibt es jetzt *Pro Item*:"
+             "<br>Damit ist jedes Item verschieden häufig und stark."
+             "<br>Schalte es an. *Alle gleich* ist schon gewählt."
+             "<br><br>Bei *Figuren* öffnet *Bearbeiten* alle Werte, und Du"
+             "<br>kannst eigene Vorlagen speichern."
+             "<br><br>Gewinne eine Meisterschaft mit einer Vorlage<br>bei *Pro Item* (nicht *Standard*)."),
+            ("Alles offen", "Unter *Erweitert* ist jetzt alles offen:"
+             "<br><br>*Alles zufällig* würfelt Gegner und Items auf einmal."
+             "<br>Bei den Items öffnet *Bearbeiten* alle Werte, und Du"
+             "<br>kannst eigene Vorlagen speichern."
+             "<br><br>Viel Spaß beim Ausprobieren!"),
+            ("Neu: Tuning", "Die *Tuning-Klasse* ist die sechste Klasse. Hier fährst Du"
+             "<br>mit Karts und Welten, die es im Spiel nicht gibt."
+             "<br><br>Zum Anfang gibt es fünf Vorlagen. *300 cc* ist schon"
+             "<br>gewählt, Du kannst also gleich losfahren."
+             "<br><br>Gewinne in dieser Klasse eine Meisterschaft.<br>Dann öffnen sich alle Vorlagen und Werte."),
+            ("Tuning: alles offen", "Die Seite *Tuning* zeigt jetzt alle Vorlagen."
+             "<br><br>*Bearbeiten* öffnet die acht Werte: Motorkraft, Haftung,"
+             "<br>Schwerkraft und mehr. Eine Zeile zeigt Dir, ob das Kart"
+             "<br>damit noch fahrbar ist."
+             "<br><br>Deine eigenen Vorlagen kannst Du speichern."),
+            ("Dein erster Erfolg", "Du hast Deinen ersten Erfolg geschafft."
+             "<br><br>Alle Erfolge und Deine Statistik findest Du unter"
+             "<br>*Bestzeiten*, *Statistik*."),
+            ("Deine erste Bestzeit", "Du hast eine Bestzeit im Zeitfahren aufgestellt."
+             "<br><br>Diese Fahrt ist jetzt Dein Phantom: Beim nächsten"
+             "<br>Zeitfahren auf der Strecke fährt sie als Gegner mit."
+             "<br><br>Schlägst Du sie, fährst Du gegen die neue.")),
+        "tour_goals": ("Gewinne eine Meisterschaft, dann kannst Du die Gegner einstellen.",
+                       "Nächstes Ziel: Ändere Tempo oder Verbesserte Gegner und gewinne.",
+                       "Nächstes Ziel: Ändere Computer-Karts oder Startplatz und gewinne.",
+                       "Nächstes Ziel: Ändere etwas bei den Items und gewinne.",
+                       "Nächstes Ziel: Gewinne mit Pro Figur und einer Vorlage.",
+                       "Nächstes Ziel: Gewinne mit Pro Item und einer Vorlage.",
+                       "Nächstes Ziel: Gewinne mit einer Tuning-Vorlage, dann öffnen sich alle."),
+        "tour_pick": ("Schneller als jede Klasse des Spiels, aber noch gut zu fahren.",
+                      "Extrem schnell mit viel Haftung. Nur für schnelle Reaktionen!",
+                      "Kaum Haftung: Das Kart rutscht in jeder Kurve.",
+                      "Wenig Schwerkraft: Jede Kuppe wird zum weiten Sprung.",
+                      "Ganz langsam und gemütlich, zum Ansehen der Strecken."),
         "edit_title": "%s", "edit_changed": " (geändert)",
         "edit_buttons": ("Speichern", "Umbenennen", "Löschen", "Zurücksetzen", "Zurück"),
         "ph_transfer": "Phantom Kart übertragen", "ph_load": "Lade Phantom Kart",
@@ -40,8 +103,8 @@ TEXTS = {
                 "<br>musst Du zuerst beide Meisterschaften gewinnen!",
         "unlock": "Du hast die %s Meisterschaft<br>in der %scc-Klasse freigeschaltet!",
         "first": "erste", "second": "zweite",
-        "tuning_unlocked": "Du hast die Tuning-Klasse<br>und %d versteckte Erfolge freigeschaltet!",
-        "ach_hidden": ("?", "Ein versteckter Erfolg.<br>Gewinne Meisterschaft 2 in 250 cc, um ihn zu sehen."),
+        "tuning_unlocked": "Du hast die Tuning-Klasse freigeschaltet!",
+        "ach_hidden": ("?", "Ein versteckter Erfolg. Er erscheint,<br>wenn Du die Einstellung dafür freischaltest."),
         "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte", "ch_custom": "%s: eigene Einstellungen", "res_custom": "%s, eigene Einstellungen", "res_custom2": "%s<br>eigene Einstellungen",
         "opp": "Gegner", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
         "ch_left": "Noch %d m",
@@ -275,6 +338,66 @@ TEXTS = {
         "erw_conf": ("Randomize everything?", "Set everything to default?"),
         "erw_conf_info": "Your changed values are not saved in any preset<br>and will be lost.",
         "edit_title": "%s", "edit_changed": " (changed)",
+        "tour": (
+            ("New: Advanced", "The page *Select Championship* now has the button"
+             "<br>*Advanced*. Under *Opponents* you set two things there:"
+             "<br><br>*Pace*: how fast the computer karts drive"
+             "<br>*Improved opponents*: how many drive a better line"
+             "<br><br>Win a championship with one of them changed.<br>Then the next settings open."
+             "<br><br>Also try: *Race Mode*, *Challenge*"),
+            ("New: more karts", "Under *Advanced*, *Opponents* there are two new rows:"
+             "<br><br>*Computer karts*: up to 49 opponents in a race"
+             "<br>*Starting position*: start a championship at the back"
+             "<br><br>Win a championship with one of them changed.<br>The items come next."),
+            ("New: Items", "*Advanced* now has *Items*:"
+             "<br><br>*Box respawn*: how quickly an item box comes back"
+             "<br>*Special items*: how often an item is much stronger"
+             "<br><br>Win a championship with changed items.<br>Then every character gets its own values."),
+            ("New: Per character", "Under *Advanced*, *Opponents* there is now *Per character*:"
+             "<br>with it every character has its own pace and size."
+             "<br><br>Switch it on and choose a preset under *Characters*."
+             "<br>*Equal pace* is chosen already: all are equally fast."
+             "<br><br>Win a championship with one of these presets."),
+            ("New: Per item", "Under *Advanced*, *Items* there is now *Per item*:"
+             "<br>with it every item has its own share and strength."
+             "<br>Switch it on. *All equal* is chosen already."
+             "<br><br>Under *Characters*, *Edit* opens all values, and you"
+             "<br>can save your own presets."
+             "<br><br>Win a championship with a preset of<br>*Per item* (not *Standard*)."),
+            ("Everything is open", "Everything under *Advanced* is open now:"
+             "<br><br>*Randomize all* rolls opponents and items at once."
+             "<br>For the items, *Edit* opens all values, and you"
+             "<br>can save your own presets."
+             "<br><br>Have fun trying things out!"),
+            ("New: Tuning", "The *tuning class* is the sixth class. Here you drive"
+             "<br>karts and worlds that the game does not have."
+             "<br><br>You start with five presets. *300 cc* is chosen"
+             "<br>already, so you can drive right away."
+             "<br><br>Win a championship in this class.<br>Then all presets and values open."),
+            ("Tuning: everything open", "The page *Tuning* now shows all presets."
+             "<br><br>*Edit* opens the eight values: engine power, grip,"
+             "<br>gravity and more. A line tells you whether the kart"
+             "<br>can still be driven with them."
+             "<br><br>You can save your own presets."),
+            ("Your first achievement", "You have earned your first achievement."
+             "<br><br>All achievements and your stats are under"
+             "<br>*Highscore*, *Stats*."),
+            ("Your first record", "You have set a record in a time trial."
+             "<br><br>This run is now your phantom: in the next time trial"
+             "<br>on this track it races against you."
+             "<br><br>Beat it, and you race against the new one.")),
+        "tour_goals": ("Win a championship, then you can change the opponents.",
+                       "Next goal: change Pace or Improved opponents and win.",
+                       "Next goal: change Computer karts or Starting position and win.",
+                       "Next goal: change something about the items and win.",
+                       "Next goal: win with Per character and a preset.",
+                       "Next goal: win with Per item and a preset.",
+                       "Next goal: win with a tuning preset to open all of them."),
+        "tour_pick": ("Faster than every class of the game, but still easy to drive.",
+                      "Extremely fast with a lot of grip. For quick reactions only!",
+                      "Hardly any grip: the kart slides in every corner.",
+                      "Little gravity: every crest becomes a long jump.",
+                      "Slow and relaxed, for a look at the tracks."),
         "edit_buttons": ("Save", "Rename", "Delete", "Reset", "Back"),
         "ph_transfer": "Transfer Phantom Kart", "ph_load": "Load Phantom Kart",
         "edit_full": "All 8 slots are taken: delete an own preset first.",
@@ -288,8 +411,8 @@ TEXTS = {
                 "<br>you have to win both championships first!",
         "unlock": "You have unlocked the %s championship<br>in the %scc class!",
         "first": "first", "second": "second",
-        "tuning_unlocked": "You have unlocked the tuning class<br>and %d hidden achievements!",
-        "ach_hidden": ("?", "A hidden achievement.<br>Win championship 2 in 250 cc to see it."),
+        "tuning_unlocked": "You have unlocked the tuning class!",
+        "ach_hidden": ("?", "A hidden achievement. It appears<br>when you unlock the setting for it."),
         "hs_tune": "Tuning: %s", "hs_tune_other": "other values", "ch_custom": "%s: custom settings", "res_custom": "%s, custom settings", "res_custom2": "%s<br>custom settings",
         "opp": "Opponents", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
         "ch_left": "%d m to go",
@@ -510,6 +633,14 @@ def list_name(t, e, presets, names):
     return t["pick_changed"] if e == 0 else names[presets[e - 1][0]]
 
 
+def orange(text):
+    """The parts between two * in orange, as a group's name; an empty line gets a character
+    nobody sees (the game drops a line without one)."""
+    parts = text.replace("<br><br>", "<br><color 0 0 0 0>.</color><br>").split("*")
+    assert len(parts) % 2, text
+    return "".join(TXT_GROUP % p if n % 2 else p for n, p in enumerate(parts))
+
+
 def list_infos(t, name0, info0, presets, names, infos):
     """The text lines of a list's entries: their names, their descriptions, and the one of an own slot
     behind them (%s: its name)."""
@@ -621,6 +752,13 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ERW_RANDOM, t["erw_random"]), (TXT_ERW_STD, t["erw_std"]),
         (TXT_ERW_CONF0, title % t["erw_conf"][0]), (TXT_ERW_CONF0 + 1, title % t["erw_conf"][1]),
         (TXT_ERW_CONF_INFO, "<scale 0.7>%s</scale>" % t["erw_conf_info"]),
+        # the walkthrough: its pages, the next goal, the short tuning page, the lines before "Items" opens
+    ] + [(TXT_TOUR_TITLE0 + k, title % head) for k, (head, _) in enumerate(t["tour"])] + [
+        (TXT_TOUR_TEXT0 + k, "<scale 0.7>%s</scale>" % orange(text)) for k, (_, text) in enumerate(t["tour"])] + [
+        (TXT_TOUR_GOAL0 + k, "<scale 0.6>%s</scale>" % (TXT_GROUP % goal)) for k, goal in enumerate(t["tour_goals"])] + [
+        (TXT_TOUR_PICK0 + k, "<scale 0.65>%s</scale>" % s) for k, s in enumerate(t["tour_pick"])] + [
+        (TXT_TOUR_LINE, "%s: %%s" % t["opp"]),
+        (TXT_TOUR_LINE_TUNE, "%s: %%s, %s: %%s" % (t["tuning"], t["opp"])),
         (TXT_CHAMP_OPP_VALUES, "<scale 0.6>%s</scale>"),
         # on a line of its own: behind the top speed it ran off the page (#16 added the karts)
         (TXT_PAUSE_OPP[0], "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
@@ -815,7 +953,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (586, t["unlock"] % (t["first"], "200")),
         (587, t["unlock"] % (t["first"], "250")),
         (588, t["unlock"] % (t["second"], "250")),
-        (TXT_TUNING_UNLOCKED, t["tuning_unlocked"] % len(ACH_TUNING)),
+        (TXT_TUNING_UNLOCKED, t["tuning_unlocked"]),
         (TXT_ACH_HIDDEN, t["ach_hidden"][0]), (TXT_ACH_HIDDEN_DESC, t["ach_hidden"][1]),
         (TXT_HS_TUNE_OTHER, t["hs_tune"] % t["hs_tune_other"]),
         (TXT_RES_CLASS, "<halign right>%s"), (TXT_RES_TUNE, "%s: %s"),

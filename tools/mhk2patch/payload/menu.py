@@ -64,7 +64,21 @@ def emit_text_helpers(a):
 def emit_main_page(a):
     """The main menu: the patch version under the buttons (main_build)."""
     # The main menu: the game's page, then the patch version under the buttons. ecx = menu.
+    # A page of the walkthrough that waits comes first, in its place (tour_due; only in the main menu itself).
     a.label("main_build")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    t_mov(a, "eax", MAIN_PROGRAM)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "main_build_tour")
+    a.raw("3B 48 04", "cmp         ecx,dword ptr [eax+4]")
+    a.raw("B8 00 00 00 00", "mov         eax,0")
+    a.jcc_short("jne", "main_build_tour")
+    a.call("tour_due")
+    a.label("main_build_tour")
+    a.raw("5D", "pop         ebp")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_near("jne", "tour_build")
     a.raw("51", "push        ecx")
     a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
     a.call(PAGE_BUILD_LAST)

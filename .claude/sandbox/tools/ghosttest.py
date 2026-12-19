@@ -60,8 +60,10 @@ def note(text):
     print(text, flush=True)
 
 
-def restore():
-    """Put the sandbox's phantom folder and settings.dat back to their pristine copies."""
+def restore(tour=True):
+    """Put the sandbox's phantom folder and settings.dat back to their pristine copies. tour: with the
+    walkthrough (1.14) complete, so that a test finds every setting open in any class and no page of it
+    comes in between; False: the save as it is (tour_test.py)."""
     gameslot.claim_dir(GAME)                      # (already ours: GAME was claimed at import)
     if os.path.isdir(PH):
         shutil.rmtree(PH)
@@ -70,7 +72,17 @@ def restore():
     p = os.path.join(GAME, "data", "mhk2-01.dat")
     if os.path.exists(p):
         os.remove(p)
+    if tour:
+        tour_complete(os.path.join(GAME, "settings.dat"))
     apply_switches(os.path.join(GAME, "settings.dat"))
+
+
+def tour_complete(settings):
+    sys.path.insert(0, os.path.join(ROOT, "..", "..", "tools"))
+    from mhk2patch import settings as S
+    d = bytearray(open(settings, "rb").read())
+    S.tour_set(d, S.TOUR_STEPS, S.TOUR_DONE_ALL)
+    open(settings, "wb").write(d)
 
 
 def apply_switches(settings, spec=None):

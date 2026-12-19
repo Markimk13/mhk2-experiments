@@ -37,6 +37,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     items                the page "Items" in the race: respawn time, special items, the gold tile behind the HUD icon,
                          the settings per item (draw, strengths, hit times), "Liegezeit" of placed items
     items_list           the settings per item of "Items": its list of presets, the grid
+    tour                 the walkthrough: the settings open step by step, its pages, the short tuning page
     update_check         the update check and its button
     logo                 the word EXPERIMENTS on the main menu's logo and the loading screens
     data                 the tables, numbers and strings behind the code
@@ -45,7 +46,7 @@ from . import (
     advanced, challenge_list, challenge_list_page, challenge_pages, challenges, chars_list, classes, common, data,
     debug_hud, gegner_ach, highscores, hud, items, items_list, kart_size, limit, list_slots, logo, menu,
     menu_input, opponents, options, phantoms, physics, powerups, presets, question_page, stats,
-    stats_finish, stats_pages, tuning_input, tuning_pages, update_check)
+    stats_finish, stats_pages, tour, tuning_input, tuning_pages, update_check)
 from ..asm import Asm, emit_table
 from ..consts import HSV_ALL, KART_MEM, section_size
 from .karts import emit_long_grid, emit_more_karts
@@ -162,6 +163,10 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     advanced.emit_erw_page(a)
     advanced.emit_erw_input(a)
     advanced.emit_erw_question(a)
+    tour.emit_tour_state(a)
+    tour.emit_tour_win(a)
+    tour.emit_tour_page(a)
+    tour.emit_tour_tuning(a)
     menu.emit_result_input(a)
     physics.emit_phys60(a)
     options.emit_options_page(a)
@@ -192,6 +197,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     data.emit_debug_data(a)
     data.emit_challenge_data(a)
     data.emit_menu_data(a, version, hsv_all)
+    tour.emit_tour_data(a)
     logo.emit_logo_data(a)
     # the writable section behind the code (KART_SECTION, added by patch_exe)
     mem = base + section_size(len(a.buf))

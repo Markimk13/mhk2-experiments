@@ -308,6 +308,7 @@ def look(exe):
         g.page(0)
         time.sleep(0.3)
         wi(g, 0xFD08, 0)                                  # locked: the four are "?" unless earned
+        wi(g, P.TOUR_STEP, 0)                             # (since the walkthrough they follow its steps)
         g.write(P.ACH_SEL, struct.pack("<I", P.ACH_POS["pros"]))
         g.write(P.ACH_TOP, struct.pack("<I", last - P.ACH_ROWS + 1))
         g.page(P.PAGE_ACH)
@@ -316,7 +317,7 @@ def look(exe):
         rows = its[:P.ACH_ROWS]
         lang = "de" if "Zurück" in its else "en"
         t = P.TEXTS[lang]["ach"]
-        check("tuning class locked: Kopf an Kopf and Profis '?', the earned two shown",
+        check("walkthrough at its start: Kopf an Kopf and Profis '?', the earned two shown",
               rows[-4:] == [t["hundred49"][0], "?", "?", t["david"][0]], repr(rows))
         F.show(g, "achievements page")
         g.shot(os.path.join(OUT, "ach_%s_locked.png" % lang))

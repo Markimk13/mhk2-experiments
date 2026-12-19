@@ -10,6 +10,7 @@ import unittest
 import helpers
 from mhk2patch import settings
 from mhk2patch.consts import (DBG_MAGIC, DBG_MARK, NAME_OFFSET, PHYS_FLAG_OFFSET, PHYS_MAGIC,
+                              TOUR_DONE, TOUR_DONE_ALL, TOUR_MAGIC, TOUR_MARK, TOUR_PEND, TOUR_STEP, TOUR_STEPS,
                               UNLOCK_MARK, UNLOCK_MAGIC, V11_MAGIC, V11_MARK)
 
 FIXTURE = os.path.join(helpers.SANDBOX_FIXTURES, "settings.dat")
@@ -43,6 +44,12 @@ class SettingsCommands(unittest.TestCase):
         cls, bits = struct.unpack_from("<iI", data, CLASS_OFF)
         self.assertEqual((cls, bits & 0x18), (2, 0))
         self.assertNotEqual(self.dword(data, UNLOCK_MARK), UNLOCK_MAGIC)
+
+    def test_unlock_and_lock_the_walkthrough(self):
+        for args, step, done in (((settings.unlock, True), TOUR_STEPS, TOUR_DONE_ALL), ((settings.lock,), 0, 0)):
+            data = self.run_quiet(*args)
+            self.assertEqual(tuple(self.dword(data, o) for o in (TOUR_MARK, TOUR_STEP, TOUR_DONE, TOUR_PEND)),
+                             (TOUR_MAGIC, step, done, 0))
 
     def test_switches(self):
         data = self.run_quiet(settings.physics60, "on")

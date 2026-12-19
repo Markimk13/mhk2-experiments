@@ -353,6 +353,31 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Highscores.** `ch_custom` counts *Neue Box* other than 3 s and *Spezial-Items* other than
   0 %, or with *Pro Item* on any cell other than *Standard*, as own settings.
 
+## Walkthrough
+
+`payload/tour.py` (1.14). `model.py` has the same rules as `tour_start`, `tour_open`, `tour_win`
+and `tour_goal`.
+
+- **State.** Four fields in `settings.dat` behind *Startplatz*: `TOUR_MARK` (GameParameters +
+  2DB8h, "TOUR"), `TOUR_STEP` (0 to 6), `TOUR_DONE` and `TOUR_PEND`. Bit *n* of the last two is page
+  *n*: 1 to 6 the steps, 7 the tuning class, 8 its whole page, 9 and 10 the tips. A save without the
+  marker gets its start from the unlocked class and the won championships (`tour_state`,
+  `tour_init`).
+- **Is a step open?** `tour_open(n)` returns "below" when it is not. It keeps every register. The
+  pages ask it, and so does every place that reads a setting for the race, the highscore list, the
+  pause page or an achievement (`opp_tempo`, `opp_smart`, `kart_setting`, `kart_grid`, `items_on`,
+  `opp_perchar`, `items_peritem`, `ch_custom`). A locked setting counts as the game's, and its value
+  stays in the save.
+- **A win.** `trophy_build` calls `tour_win` once for each championship that player 1 wins. It
+  compares the settings of the current step with their defaults. For the tuning class it asks
+  `tune_match` for a built-in preset.
+- **The page.** `main_build` asks `tour_due` before it builds the main menu. If a page waits, it
+  writes page 2Dh into the page number that `Menu::SetPage` (0x413DE0) reads again after its
+  builders. One page comes for each visit; `items_on` allows the next one at a race start.
+- **Hidden rows.** `tour_hide` turns an item into an empty label, so the items keep their numbers
+  and the keys skip it. `list_short` does this for the own column of *Figuren* and *Items*,
+  `tour_pick_build` for the tuning page.
+
 ## Challenges
 
 - **Menu.** The page *Rennmodus* (menu page 4) is built by the game from a table. After that, the
@@ -731,8 +756,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   The texts are 600..632 (names), 640..672 (explanations) and 680..698.
 - **Hidden achievements (1.13).** `ach_hidden` says whether an achievement of `ACH_TUNING`
   (*Tuning-Meister*, *500 km/h*, *Formel 1*, *Alle Vorlagen*, and since 1.14 the four of *Gegner*) is hidden: not
-  earned, and `unlock_level` below 5. The page then shows text 727 (*?*) as its name and 728 as
-  its explanation, without progress. The unlock message of the tuning class (589) names them.
+  earned, and its step of the [walkthrough](#walkthrough) (`ACH_NEED`) not open. The page then shows text 727 (*?*) as its name and 728 as
+  its explanation, without progress.
 - **Trophy page labels (1.13, 1.14).** The labels of new achievements start at y 400 below the
   cup, 30 apart; `trophy_end` places them and *Weiter* by `model.trophy_layout` (from five
   labels on they come closer, *Weiter* at most at y 540). The game puts its unlock message at
@@ -856,6 +881,7 @@ patch keeps its records.
   | 0x2DA8 | `PE20` (1.13): the number of the preset loaded last counts 20 built-in presets. Without it, an own slot's number (19 to 26) moves up by one. |
   | 0x2DAC | `KRTS` (1.14): *Computer-Karts* is the dword at 0x2E70: the karts of the race, 7 to 50 (the page shows it minus the human players). Without it, 7. |
   | 0x2DB0 | `BACK` (1.14): *Startplatz* is the dword at 0x2E74: 0 *nach Wertung*, 1 *ganz hinten*. Without it, 0. |
+  | 0x2DB4 | `TOUR` (1.14): the [walkthrough](#walkthrough): the step at 0x2DB8, the pages done at 0x2DBC, the pages that wait at 0x2DC0. Without it, the game takes the start from the won championships. |
 - **Pro Figur and Figuren** (1.14). A highscore entry that the game never reaches: 50 cc, track
   58, offset 0x2AFC, 0xB4 bytes:
 

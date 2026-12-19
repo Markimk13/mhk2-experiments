@@ -14,9 +14,9 @@ all of them at random, or set everything back.
 
 ![championship page](../screenshots/17-championship-page.png)
 
-The button is there after you unlock the tuning class, or while the switch *Everything
-unlocked* is on (see [Unlocking](engine-classes.md#unlocking-every-class)). Before that,
-the championship page is the game's own page, and everything is at its default.
+The button is there after you win your first championship. *Items* and *Randomize all* come later
+(see [Walkthrough](walkthrough.md)). The switch *Everything unlocked* opens all of them at once.
+A setting that is not open yet is at its default in the race.
 
 ## How to use it
 

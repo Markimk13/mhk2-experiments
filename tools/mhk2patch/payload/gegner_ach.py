@@ -60,6 +60,8 @@ def emit_gegner_ach(a):
     a.jcc_short("je", "ach_gegner_rival_done")
     a.jmp_short("ach_gegner_rival")
     a.label("ach_gegner_rival_rows")
+    t_tour(a, TOUR_OPP)
+    a.jcc_short("jb", "ach_gegner_rival_done")
     a.raw("81 BB %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [ebx+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
     a.jcc_short("jne", "ach_gegner_rival_done")

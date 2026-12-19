@@ -318,6 +318,37 @@ def erw_entry(on, preset, std, rows_std, more_std):
     return std if more_std and (on or rows_std) else 0
 
 
+def tour_start(level, mask):
+    """Where a save from before the walkthrough starts (tour_state): (step, done bits). level: the highest
+    unlocked class, mask: a bit per class whose championship 1 was won. With the tuning class everything
+    stays open."""
+    if level >= 5:
+        return TOUR_STEPS, TOUR_DONE_ALL
+    return int(bool(mask & 0x1F)), 0
+
+
+def tour_open(n, step, done, level, free=False):
+    """Is step n of the walkthrough open (tour_open)? free: "Alles freigeschaltet" is on."""
+    if free:
+        return True
+    if n <= TOUR_STEPS:
+        return step >= n
+    return level >= 5 if n == TOUR_TUNE else bool(done >> n & 1)
+
+
+def tour_win(step, changed):
+    """The step after a championship won by player 1 (tour_win); changed: the settings step `step` opened
+    were not all at their default (a preset other than "Standard" for "Pro Figur", "Pro Item")."""
+    return step + 1 if step == 0 or (step < TOUR_STEPS and changed) else step
+
+
+def tour_goal(step, done, level, cls, free=False):
+    """The text id of the line with the next goal on the championship page (tour_goal)."""
+    if cls == 5 and not tour_open(TOUR_TUNE_ALL, step, done, level, free):
+        return TXT_TOUR_GOAL_TUNE
+    return TXT_TUNING_HIDDEN if tour_open(TOUR_STEPS, step, done, level, free) else TXT_TOUR_GOAL0 + step
+
+
 def list_base(last, std, presets, slots):
     """The entry the values came from (figl_base, itml_base): the base of "(geändert)", "Speichern" and
     "Zurücksetzen". Gone (a deleted slot): "Standard"."""

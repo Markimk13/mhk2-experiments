@@ -12,7 +12,10 @@ are extreme but still give a good race.
 unlock the class (see [Unlocking](engine-classes.md#unlocking-every-class)). The class has all 8
 tracks and both championships.
 
-The tuning page comes before the character menu. It shows every preset at once, in four
+At first, the tuning page shows five presets and no *Edit* (*Bearbeiten*). The whole page opens
+when you win a championship in the class with a preset (see [Walkthrough](walkthrough.md)).
+
+The tuning page comes before the character menu. The whole page shows every preset at once, in four
 columns: *Own* (*Eigene*), *Fast* (*Schnell*), *Different* (*Anders fahren*) and
 *Classes* (*Klassen*). The preset that your values match is green.
 

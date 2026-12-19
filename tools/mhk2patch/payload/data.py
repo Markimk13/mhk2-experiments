@@ -327,8 +327,6 @@ def emit_menu_data(a, version, hsv_all):
     a.data(bytes(HS_ORDER), "highscore browser: the order of the time trial lists (classes 6..: presets)")
     a.label("ch_order")
     a.data(bytes(CH_ORDER), "highscore browser: the order of the championship lists")
-    a.label("ach_tuning_mask")
-    a.data(struct.pack("<Q", ACH_TUNING_MASK), "the achievements hidden while the tuning class is locked")
     a.label("pick_tab")
     a.data(b"".join(struct.pack("<BBH", p, c, y if c else 0) for p, c, y in PICK_ENTRIES),
            "tuning page: per entry its preset (FFh Geändert), column and y (the own column counts)")

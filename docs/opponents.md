@@ -16,9 +16,9 @@ hold in every class.
    button shows *Pace*, *Computer karts* and *Improved opponents*.
 3. Change the values. *Back* (*Zurück*) or Esc takes you back to *Advanced*.
 
-The button *Advanced* is there after you unlock the tuning class, or while the switch *Everything
-unlocked* is on (see [Unlocking](engine-classes.md#unlocking-every-class)). Before that,
-the championship page is the game's own page, and the values are at their defaults.
+The button *Advanced* is there after you win your first championship. The settings behind it
+open step by step (see [Walkthrough](walkthrough.md)). The switch *Everything unlocked* opens
+all of them at once.
 
 ## The settings
 

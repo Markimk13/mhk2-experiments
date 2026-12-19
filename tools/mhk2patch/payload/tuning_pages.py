@@ -106,6 +106,7 @@ def emit_page_builder(a):
     a.call(ITEMS_CLEAR)
     a.call("tune_defaults")
     t_mov(a, "ebx", GP_POINTER)
+    a.call("tour_tune_page")
     a.raw("81 EC " + _le(PB), "sub         esp,%s" % _imm(PB))
     a.call("tune_match")
     a.raw("89 " + esp_rm(0, PB_M), "mov         dword ptr [esp+%08Xh],eax" % PB_M)
@@ -243,6 +244,7 @@ def emit_page_builder(a):
     a.raw("89 8E 48 01 00 00", "mov         dword ptr [esi+00000148h],ecx")
     t_mem(a, "89", 1, PICK_LAST, "mov         dword ptr %s,ecx")
     a.raw("83 8B %s FF" % _le(INFO_SHOWN), "or          dword ptr [ebx+%08Xh],0FFFFFFFFh" % INFO_SHOWN)
+    a.call("tour_pick_build")
     a.raw("81 C4 " + _le(PB), "add         esp,%s" % _imm(PB))
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
@@ -489,6 +491,12 @@ def emit_edit_page(a):
     a.call("tune_title")
     a.label("sub_build_done")
     a.raw("C7 86 48 01 00 00 00 00 00 00", "mov         dword ptr [esi+00000148h],0")
+    a.raw("83 FB %02X" % PAGE_OPP, "cmp         ebx,%s" % _imm(PAGE_OPP))
+    a.jcc_short("jne", "sub_build_cursor")
+    t_tour(a, TOUR_KARTS)                         # "Gegner" without "Computer-Karts" and "Startplatz"
+    a.jcc_short("jae", "sub_build_cursor")
+    select_item(a, OPP_ITEM_ROWS.index(ROW_OPP))
+    a.label("sub_build_cursor")
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
 
@@ -499,7 +507,27 @@ def emit_edit_page(a):
     a.raw("83 FB %02X" % PAGE_KART, "cmp         ebx,%s" % _imm(PAGE_KART))
     a.jcc_short("je", "sub_y_edit")
     a.raw("83 FB %02X" % PAGE_OPP, "cmp         ebx,%s" % _imm(PAGE_OPP))
+    a.jcc_short("jne", "sub_y_items")
+    a.raw("83 F8 %02X" % (OPP_ITEM_PERCHAR + 1), "cmp         eax,%s" % _imm(OPP_ITEM_PERCHAR + 1))
+    a.jcc_short("jb", "sub_y_opp")
+    t_tour(a, TOUR_CHARS)                         # the walkthrough: up into the place of "Pro Figur",
+    a.jcc_short("jae", "sub_y_opp")
+    a.raw("48", "dec         eax")
+    t_tour(a, TOUR_KARTS)                         # ... and of "Startplatz"
+    a.jcc_short("jae", "sub_y_opp")
+    a.raw("48", "dec         eax")
+    a.jmp_short("sub_y_rows")
+    a.label("sub_y_items")
+    a.raw("83 F8 %02X" % 2, "cmp         eax,2")
     a.jcc_short("jne", "sub_y_rows")
+    assert ITEMS_ITEM_ROWS.index(ROW_ITEM_SPECIAL) == 2
+    a.raw("83 FB %02X" % PAGE_ITEMS, "cmp         ebx,%s" % _imm(PAGE_ITEMS))
+    a.jcc_short("jne", "sub_y_rows")
+    t_tour(a, TOUR_PERITEM)                       # "Items": into the place of "Pro Item"
+    a.jcc_short("jae", "sub_y_rows")
+    a.raw("48", "dec         eax")
+    a.jmp_short("sub_y_rows")
+    a.label("sub_y_opp")
     a.raw("83 F8 %02X" % OPP_ITEM_GAP, "cmp         eax,%s" % _imm(OPP_ITEM_GAP))
     a.jcc_short("jb", "sub_y_rows")
     a.raw("6B C0 %02X" % TUNE_Y_STEP, "imul        eax,eax,%s" % _imm(TUNE_Y_STEP))   # "Gegner": a gap above "Pro Figur"

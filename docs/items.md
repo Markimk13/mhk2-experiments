@@ -16,9 +16,9 @@ strengths. The settings hold for you and for the computer karts.
    *Strong items, Box respawn: 1 s*.
 3. Change the values. *Back* (*Zurück*) or Esc takes you back to *Advanced*.
 
-The button *Advanced* is there after you unlock the tuning class, or
-while the switch *Everything unlocked* is on (see
-[Unlocking](engine-classes.md#unlocking-every-class)).
+The button *Advanced* is there after you win your first championship. The settings behind it
+open step by step (see [Walkthrough](walkthrough.md)). The switch *Everything unlocked* opens
+all of them at once.
 
 ![page Items](../screenshots/27-items.png)
 

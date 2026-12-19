@@ -1,0 +1,86 @@
+"""The walkthrough: where a save starts, which step is open, what opens the next one (model.tour_*), the
+short tuning page, the texts."""
+import re
+import unittest
+
+import helpers  # noqa: F401 - puts tools on sys.path
+import mhk2patch.consts as K
+from mhk2patch.model import tour_goal, tour_open, tour_start, tour_win
+from mhk2patch.texts import TEXTS, text_overrides
+
+
+class Tour(unittest.TestCase):
+    def test_start_of_an_old_save(self):
+        self.assertEqual(tour_start(0, 0), (0, 0))
+        self.assertEqual(tour_start(2, 0b11), (1, 0))                  # championships won before: "Gegner" is open
+        self.assertEqual(tour_start(5, 0x3F), (K.TOUR_STEPS, K.TOUR_DONE_ALL))
+        step, done = tour_start(5, 0x3F)
+        self.assertTrue(all(tour_open(n, step, done, 5) for n in range(1, K.TOUR_TUNE_ALL + 1)))
+        self.assertEqual(tour_start(4, 0x20), (0, 0))                  # bit 5 comes from the tuning values
+
+    def test_open(self):
+        for step in range(K.TOUR_STEPS + 1):
+            self.assertEqual([n for n in range(1, K.TOUR_STEPS + 1) if tour_open(n, step, 0, 0)],
+                             list(range(1, step + 1)))
+        self.assertFalse(tour_open(K.TOUR_TUNE, 6, K.TOUR_DONE_ALL, 4))      # the class follows the level only
+        self.assertTrue(tour_open(K.TOUR_TUNE, 0, 0, 5))
+        self.assertFalse(tour_open(K.TOUR_TUNE_ALL, 6, 0, 5))
+        self.assertTrue(tour_open(K.TOUR_TUNE_ALL, 0, 1 << K.TOUR_TUNE_ALL, 5))
+        self.assertTrue(all(tour_open(n, 0, 0, 0, free=True) for n in range(1, K.TOUR_TUNE_ALL + 1)))
+
+    def test_win(self):
+        self.assertEqual(tour_win(0, False), 1)                        # the first win needs no change
+        for step in range(1, K.TOUR_STEPS):
+            self.assertEqual((tour_win(step, False), tour_win(step, True)), (step, step + 1))
+        self.assertEqual(tour_win(K.TOUR_STEPS, True), K.TOUR_STEPS)
+
+    def test_goal(self):
+        self.assertEqual(tour_goal(0, 0, 0, 1), K.TXT_TOUR_GOAL0)
+        self.assertEqual(tour_goal(3, 0, 5, 5), K.TXT_TOUR_GOAL_TUNE)
+        self.assertEqual(tour_goal(3, 0, 5, 4), K.TXT_TOUR_GOAL0 + 3)
+        self.assertEqual(tour_goal(K.TOUR_STEPS, 0, 4, 2), K.TXT_TUNING_HIDDEN)
+        self.assertEqual(tour_goal(0, 0, 0, 1, free=True), K.TXT_TUNING_HIDDEN)
+
+    def test_page_number_is_free(self):
+        pages = {n: v for n, v in vars(K).items() if n.startswith("PAGE_") and isinstance(v, int) and v < 0x100}
+        self.assertEqual([n for n, v in pages.items() if v == K.PAGE_TOUR], ["PAGE_TOUR"])
+
+    def test_short_tuning_page(self):
+        self.assertEqual([TEXTS["de"]["presets"][p] for p in K.TOUR_PRESETS],
+                         ["300 cc", "Rakete", "Glatteis", "Mondfahrt", "Schnecke"])
+        ys = K.tour_pick_ys()
+        shown = [k for k, y in enumerate(ys) if y]
+        self.assertEqual(len(shown), len(K.TOUR_PRESETS))
+        self.assertGreaterEqual(K.PICK_Y_VALUES - max(ys) - 25, 20)    # clear of the sentence
+        nav, n = K.tour_nav(), K.PICK_NAV_N
+        self.assertEqual(len(nav), 4 * n)
+        usable = set(shown) | {K.PICK_ITEM_RANDOM, K.PICK_ITEM_NEXT, K.PICK_ITEM_BACK}
+        for item in usable:
+            for way in range(4):
+                self.assertIn(nav[way * n + item], usable | {K.PICK_LAST_ITEM})
+        # every preset is reached with "down" from the first one
+        at, seen = min(shown, key=lambda k: ys[k]), []
+        while at in shown:
+            seen.append(at)
+            at = nav[n + at]
+        self.assertEqual((sorted(seen), at), (shown, K.PICK_ITEM_NEXT))
+
+    def test_texts(self):
+        for lang in TEXTS:
+            t = dict(text_overrides(lang, lines_only=True))
+            for k in range(K.TXT_TOUR_TITLE0, K.TXT_TOUR_LINE_TUNE + 1):
+                self.assertIn(k, t, (lang, k))
+                self.assertNotIn(";", t[k], (lang, k))                  # text-20.csv splits at ";"
+                self.assertNotIn("*", t[k], (lang, k))
+            for k in range(K.TOUR_PAGES):
+                lines = re.sub("<(?!br)[^>]*>", "", t[K.TXT_TOUR_TEXT0 + k]).split("<br>")
+                self.assertLessEqual(len(lines), 12, (lang, k))
+                self.assertLessEqual(max(map(len, lines)), 62, (lang, k, max(lines, key=len)))
+
+    def test_hidden_achievements(self):
+        self.assertEqual(set(K.ACH_NEED), set(K.ACH_TUNING))
+        self.assertTrue(all(1 <= n <= K.TOUR_TUNE_ALL for n in K.ACH_NEED.values()))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -19,15 +19,23 @@ def write_settings(settings_path, data):
         f.write(data)
 
 
+def tour_set(data, step, done):
+    """Put the walkthrough at a step, no page of it waiting."""
+    struct.pack_into("<4I", data, TOUR_MARK - 4, TOUR_MAGIC, step, done, 0)
+
+
 def unlock(settings_path, tuning=False):
     """Open 50 cc to 250 cc (and with `tuning` the tuning class): the 'highest unlocked class'
-    counter, and in each of these classes championship 2 and tracks 5-8 (one bit per class)."""
+    counter, and in each of these classes championship 2 and tracks 5-8 (one bit per class).
+    With `tuning` the walkthrough is complete too."""
     data = read_settings(settings_path)
     off = 0xFD08 - 4   # file = GameParameters object without its vtable pointer
     old, bits = struct.unpack_from("<iI", data, off)
     new = max(old, 5 if tuning else 4)
     new_bits = bits | 0x1F
     struct.pack_into("<iI", data, off, new, new_bits)
+    if tuning:
+        tour_set(data, TOUR_STEPS, TOUR_DONE_ALL)
     write_settings(settings_path, data)
     print("%s: highest unlocked class %d -> %d, championship 2 open in classes %02Xh -> %02Xh"
           % (settings_path, old, new, bits, new_bits))
@@ -37,7 +45,8 @@ def lock(settings_path):
     """Lock 200 cc and up again, as before they were won: the 'highest unlocked class' counter
     goes down to 150 cc, championship 2 of 200 cc and 250 cc closes, and the switch
     'Alles freigeschaltet' goes off. The tuning class's bit stays: its values set it once, and
-    the class stays hidden until the counter reaches it again. Records and phantoms stay."""
+    the class stays hidden until the counter reaches it again. The walkthrough starts again: the
+    settings it opens stay in the save and count again when it opens them. Records and phantoms stay."""
     data = read_settings(settings_path)
     off = 0xFD08 - 4   # file = GameParameters object without its vtable pointer
     old, bits = struct.unpack_from("<iI", data, off)
@@ -47,6 +56,7 @@ def lock(settings_path):
     mark = UNLOCK_MARK - 4
     was_on = struct.unpack_from("<I", data, mark)[0] == UNLOCK_MAGIC
     struct.pack_into("<I", data, mark, 0)
+    tour_set(data, 0, 0)
     write_settings(settings_path, data)
     print("%s: highest unlocked class %d -> %d, championship 2 open in classes %02Xh -> %02Xh, "
           "Alles freigeschaltet %s -> off" % (settings_path, old, new, bits, new_bits, "on" if was_on else "off"))

@@ -1042,9 +1042,12 @@ def emit_value_texts(a):
     a.raw("FF 77 FC", "push        dword ptr [edi-4]")
     a.jmp_short("opp_text_call")
     a.label("opp_text_simple")
+    t_tour(a, TOUR_OPP)
+    a.jcc_short("jb", "opp_text_game")
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
     a.jcc_short("je", "opp_text_values")
+    a.label("opp_text_game")
     a.raw("6A 00", "push        0")
     a.call("kart_text")
     a.raw("51", "push        ecx")

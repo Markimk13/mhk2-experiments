@@ -82,6 +82,8 @@ def emit_items_texts(a):
     a.raw("83 EC 40", "sub         esp,40h")      # [esp] the time, [esp+20h] the entry's name
     a.raw("B8 " + _le(RESPAWN_STD), "mov         eax,%s" % _imm(RESPAWN_STD))
     a.raw("33 FF", "xor         edi,edi")         # the special items in percent
+    t_tour(a, TOUR_ITEMS)
+    a.jcc_short("jb", "items_text_secs")
     a.raw("81 BB %s %s" % (_le(ITEMS_MARK), _le(ITEMS_MAGIC)),
           "cmp         dword ptr [ebx+%08Xh],%s" % (ITEMS_MARK, _imm(ITEMS_MAGIC)))
     a.jcc_short("jne", "items_text_secs")
@@ -133,6 +135,7 @@ def emit_items_race(a):
     a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
     t_store(a, "km_special", 0)
     t_store(a, "km_peritem", 0)
+    t_store(a, "km_tseen", 0)                             # the walkthrough: the main menu may show its next page
     t_lea(a, "edi", "km_life")                            # "Liegezeit": "Nie" (#43 point 4)
     a.raw("B9 " + _le(ITEMS_N), "mov         ecx,%s" % _imm(ITEMS_N))
     a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
@@ -147,6 +150,8 @@ def emit_items_race(a):
     a.raw("83 78 1C 03", "cmp         dword ptr [eax+1Ch],3")
     a.jcc_short("jne", "items_on_done")                   # no championship: the game's items
     a.label("items_on_champ")
+    t_tour(a, TOUR_ITEMS)
+    a.jcc_short("jb", "items_on_done")
     a.raw("81 B8 %s %s" % (_le(ITEMS_MARK), _le(ITEMS_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (ITEMS_MARK, _imm(ITEMS_MAGIC)))
     a.jcc_short("jne", "items_on_done")
@@ -175,8 +180,13 @@ def emit_items_race(a):
     a.raw("81 B8 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS3_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS3_MAGIC)))
     a.jcc_short("jne", "items_peritem_done")
+    t_tour(a, TOUR_PERITEM)
+    a.jcc_short("jb", "items_peritem_locked")
     a.raw("83 B8 %s 01" % _le(ITEM_PERITEM_VALUE), "cmp         dword ptr [eax+%08Xh],1" % ITEM_PERITEM_VALUE)
     a.label("items_peritem_done")
+    a.raw("C3", "ret")
+    a.label("items_peritem_locked")
+    a.raw("85 E4", "test        esp,esp")                 # "not equal"
     a.raw("C3", "ret")
 
     # Do the grid's cells differ from "Standard" (each its row's default in tune_rows)?

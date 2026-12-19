@@ -1,4 +1,4 @@
-"""The menu pictures of screenshots/ (01 to 04, 06, 08, 09, 10, 13, 14, 17-championship-page, 17-options-unlock, 23) in
+"""The menu pictures of screenshots/ (01 to 04, 06, 08, 09, 10, 13, 14, 17-championship-page, 17-options-unlock, 23, 32, 33) in
 one language (sandbox only; no keyboard, focus or mouse).
 
 usage: menu_shots.py <build dir> <out dir> [name ...]
@@ -157,6 +157,18 @@ def unlock_200(g):                   # 04: championship 1 won in 150 cc opens 20
     time.sleep(1.0)
 
 
+def walkthrough(g):                  # 32: the page of step 3
+    C.set_i32(g, P.TOUR_STEP, P.TOUR_ITEMS)
+    C.set_i32(g, P.TOUR_PEND, 1 << P.TOUR_ITEMS)
+    g.page(0)
+
+
+def tuning_first(g):                 # 33: the tuning page at the first visit
+    C.set_i32(g, P.TOUR_DONE, 0)
+    C.set_i32(g, 0x10, 5)
+    g.page(P.PAGE_TUNING)
+
+
 # name: (file, switches, function)
 SHOTS = {
     "engine": ("01-engine-menu.png", "unlocktuning", engine),
@@ -172,6 +184,8 @@ SHOTS = {
     "popup": ("23-achievement-popup.png", "", popup),
     "locked": ("02-engine-menu-locked.png", "", engine_locked),
     "browser": ("03-highscores-200cc.png", "unlock", browser),
+    "walk": ("32-walkthrough.png", "", walkthrough),
+    "tunefirst": ("33-tuning-first.png", "unlocktuning", tuning_first),
     "unlock200": ("04-unlock-message.png", "", unlock_200),
 }
 

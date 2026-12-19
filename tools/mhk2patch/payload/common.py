@@ -13,7 +13,7 @@ from ..consts import *
 __all__ = ["c_disp", "cell_std", "ch_page", "ch_select", "char_of", "dbg_stamp", "emit_tune_base", "esp_op", "fc", "fpu_flags",
            "get_text", "item_float", "list_side", "nav_keys", "nav_target", "medal_strings_free", "medal_times", "open_page",
            "phys_flag", "rt_inc", "select_item", "st_inc", "st_unlock_id", "t_active", "tab_side", "t_call_import",
-           "t_lea", "t_mem", "t_mov", "t_store", "tdisp", "upd_off_flag"]
+           "t_lea", "t_tour", "t_mem", "t_mov", "t_store", "tdisp", "upd_off_flag"]
 
 
 T_REG = {"eax": 0x85, "ecx": 0x8D, "edx": 0x95, "ebx": 0x9D, "esi": 0xB5, "edi": 0xBD}
@@ -261,9 +261,16 @@ def select_item(a, item):
     a.raw("C7 86 48 01 00 00 %s" % _le(item), "mov         dword ptr [esi+00000148h],%s" % _imm(item))
 
 
-def nav_target(a, label, table, nav_n, last_item):
+def t_tour(a, step):
+    """Is a step of the walkthrough open (tour_open)? "below" if not; keeps every register."""
+    a.raw("6A %02X" % step, "push        %d" % step)
+    a.call("tour_open")
+
+
+def nav_target(a, label, table, nav_n, last_item, item_edit):
     """The routine `label`: where the keys lead on a page with a list of presets (the tuning page, "Figuren",
-    "Items"). table: the moves (nav_n items per way), last_item: the entry selected last (PICK_LAST)."""
+    "Items"). table: the moves (nav_n items per way), last_item: the entry selected last (PICK_LAST),
+    item_edit: "Bearbeiten", which the walkthrough hides at first (its neighbours in the row stand in)."""
     # Where does way ecx (0 up, 1 down, 2 left, 3 right) lead from item eax of a list of presets?
     # Its table (pick_nav, list_nav), past what is hidden: up and down go on in the column; left and right take the
     # nearest shown entry above in that column (only the own column hides entries, items 0..),
@@ -281,6 +288,14 @@ def nav_target(a, label, table, nav_n, last_item):
     a.raw("03 96 34 01 00 00", "add         edx,dword ptr [esi+00000134h]")
     a.raw("83 3A 00", "cmp         dword ptr [edx],0")
     a.jcc_short("jne", label + "_done")               # shown (a button)
+    a.raw("83 F8 %02X" % item_edit, "cmp         eax,%s" % _imm(item_edit))
+    a.jcc_short("jne", label + "_entry")
+    a.raw("83 F9 02", "cmp         ecx,2")
+    a.raw("B8 " + _le(nav_n - 1), "mov         eax,%s" % _imm(nav_n - 1))      # left: "Zufall", the last item of the row
+    a.jcc_short("je", label + "_type")
+    a.raw("B8 " + _le(item_edit + 1), "mov         eax,%s" % _imm(item_edit + 1))
+    a.jmp_short(label + "_type")
+    a.label(label + "_entry")
     a.raw("83 F9 02", "cmp         ecx,2")
     a.jcc_short("jae", label + "_side")
     a.label(label + "_on")

@@ -743,7 +743,9 @@ def emit_champ_tables(a):
     a.raw("51", "push        ecx")
     a.label("ch_custom_tempo")
     # "Items" (#43): a respawn time or a chance of special items other than the game's (a save
-    # without ITEMS_MARK has the game's)
+    # without ITEMS_MARK has the game's, and so has one whose walkthrough is not there yet)
+    t_tour(a, TOUR_ITEMS)
+    a.jcc_short("jb", "ch_custom_items_std")
     a.raw("81 B8 %s %s" % (_le(ITEMS_MARK), _le(ITEMS_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (ITEMS_MARK, _imm(ITEMS_MAGIC)))
     a.jcc_short("jne", "ch_custom_items_std")
@@ -759,6 +761,8 @@ def emit_champ_tables(a):
     a.raw("83 B8 %s 00" % _le(ITEM_SPECIAL_VALUE), "cmp         dword ptr [eax+%08Xh],0" % ITEM_SPECIAL_VALUE)
     a.jcc_near("jne", "ch_custom_yes")
     a.label("ch_custom_items_std")
+    t_tour(a, TOUR_OPP)
+    a.jcc_short("jb", "ch_custom_perchar")
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
     a.jcc_short("jne", "ch_custom_perchar")

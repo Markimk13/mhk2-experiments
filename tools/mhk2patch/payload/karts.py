@@ -72,6 +72,8 @@ def emit_more_karts(a, crash_log=False):
     # KARTS_RANDOM for "Zufall", else within kart_min..50. Keeps the other registers.
     a.label("kart_setting")
     a.raw("B9 " + _le(KARTS_STOCK), "mov         ecx,%s" % _imm(KARTS_STOCK))
+    t_tour(a, TOUR_KARTS)                         # not open yet in the walkthrough: the game's 7
+    a.jcc_short("jb", "kart_setting_done")
     a.raw("81 B8 %s %s" % (_le(KARTS_MARK), _le(KARTS_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (KARTS_MARK, _imm(KARTS_MAGIC)))
     a.jcc_short("jne", "kart_setting_done")
@@ -628,6 +630,8 @@ def emit_more_karts(a, crash_log=False):
     a.label("kart_grid")
     a.raw("55", "push        ebp")
     a.call("tune_base")
+    t_tour(a, TOUR_KARTS)
+    a.jcc_near("jb", "kart_grid_order")
     a.raw("81 B8 %s %s" % (_le(STARTPOS_MARK), _le(STARTPOS_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STARTPOS_MARK, _imm(STARTPOS_MAGIC)))
     a.jcc_short("jne", "kart_grid_order")

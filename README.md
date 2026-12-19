@@ -114,7 +114,8 @@ Do the same and also open the tuning class:
 py tools\patch_200cc.py --unlock-tuning settings.dat
 ```
 
-Lock 200 cc, 250 cc and the tuning class again. Your records, phantoms and tuning values stay:
+Lock 200 cc, 250 cc and the tuning class again, and start the
+[walkthrough](docs/walkthrough.md) again. Your records, phantoms and values stay:
 
 ```powershell
 py tools\patch_200cc.py --lock settings.dat
@@ -156,7 +157,9 @@ extreme but still race well. → [Tuning class](docs/tuning-class.md)
 **Advanced.** The button *Advanced* (*Erweitert*) on the page *Select Championship* shows the settings
 of your championship at a glance: tuning, opponents and items. *Randomize all* (*Alles zufällig*) draws
 a preset for each of them, and *All default* (*Alles Standard*) goes back to the original game.
-→ [Advanced](docs/advanced.md)
+The new settings open step by step: each championship that you win opens the next ones, and a page
+in the game explains them.
+→ [Advanced](docs/advanced.md), [Walkthrough](docs/walkthrough.md)
 
 ![page Advanced](screenshots/31-advanced.png)
 
@@ -226,6 +229,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | --- | --- |
 | [200 cc, 250 cc and unlocking](docs/engine-classes.md) | How to unlock every class, the switch *Everything unlocked*, what 200 cc and 250 cc change |
 | [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
+| [Walkthrough](docs/walkthrough.md) | How the new settings open step by step, what to win for each step, how to skip it |
 | [Advanced](docs/advanced.md) | The page *Advanced*: all settings of a championship at a glance, *Randomize all*, *All default* |
 | [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, values and kart sizes per character with ten presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
 | [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with seven presets and 8 of your own, how long placed items stay |
