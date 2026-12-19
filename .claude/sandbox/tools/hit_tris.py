@@ -138,8 +138,9 @@ def main():
                 d = {k: float(r[k]) for k in ('t', 'x', 'y', 'z', 'vx', 'vy', 'vz', 'fx', 'fy', 'fz', 'ux', 'uy', 'uz', 'cstate', 'brk')}
                 if r.get('sx'):
                     d.update({k: float(r[k]) for k in ('sx', 'sy', 'sz')})
-                else:                                   # race_recorder.py files: side = forward x up
-                    d['sx'], d['sy'], d['sz'] = cross((d['fx'], d['fy'], d['fz']), (d['ux'], d['uy'], d['uz']))
+                else:                                   # race_recorder.py files: fx fy fz is the side, forward = up x side
+                    d['sx'], d['sy'], d['sz'] = side = d['fx'], d['fy'], d['fz']
+                    d['fx'], d['fy'], d['fz'] = cross((d['ux'], d['uy'], d['uz']), side)
                 karts[int(float(r['kart']))].append(d)
             except ValueError:
                 pass
