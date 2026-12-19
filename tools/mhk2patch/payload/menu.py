@@ -197,17 +197,17 @@ def emit_result_input(a):
     a.jcc_near("jne", "rename_game")
     a.raw("8D 8E 7C 01 00 00", "lea         ecx,[esi+0000017Ch]")
     a.call(STR_CSTR)
-    a.raw("8B 8B " + _le(OWN_CUR), "mov         ecx,dword ptr [ebx+%08Xh]" % OWN_CUR)
-    a.raw("83 E1 07", "and         ecx,7")
-    a.raw("C1 E1 05", "shl         ecx,5")
-    a.raw("8D 8C 0B " + _le(OWN_BASE + OWN_NAME), "lea         ecx,[ebx+ecx+%08Xh]" % (OWN_BASE + OWN_NAME))
+    a.raw("8B D0", "mov         edx,eax")
+    a.raw("8B 83 " + _le(OWN_CUR), "mov         eax,dword ptr [ebx+%08Xh]" % OWN_CUR)
+    a.raw("83 E0 07", "and         eax,7")
+    a.call("lst_name_ptr")
     a.raw("6A 10", "push        10h")
-    a.raw("50", "push        eax")
+    a.raw("52", "push        edx")
     a.raw("51", "push        ecx")
     t_call_import(a, IMP_LSTRCPYN)
     a.label("rename_done")
-    open_page(a, PAGE_KART)                          # ends the renaming: back to the edit page
-    select_item(a, EDIT_ITEM_RENAME)
+    a.raw("B8 01 00 00 00", "mov         eax,1")      # ends the renaming: back to the edit page, on "Umbenennen"
+    a.call("lst_edit")
     a.jmp("tune_out")
     # A highscore name: "Weiter" with an empty field takes the stored name; a typed one is stored
     # (time trial names are stored again in name_confirm, which also stamps the phantom).

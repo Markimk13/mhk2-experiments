@@ -137,7 +137,7 @@ class CharOn(unittest.TestCase):
         self.assertEqual(ON_ROW, (0, 1, 1, 1))                            # on by default
         self.assertEqual(CHARS_ITEM_ROWS[:CHARS], tuple(range(ROW_CHAR_ON, ROW_CHAR_ON + CHARS)))
         self.assertEqual(CHARS_ITEM_ROWS[CHARS:2 * CHARS], tuple(range(ROW_CHAR_TEMPO, ROW_CHAR_TEMPO + CHARS)))
-        self.assertEqual(TUNE_LIMIT_ITEM["chars"], 4 * CHARS + 2)     # + "Größe" and "Du" (#41 point 4)
+        self.assertEqual(TUNE_LIMIT_ITEM["chars"], 4 * CHARS + 6)     # five buttons + "Größe" and "Du" (#41 point 4)
         self.assertEqual(TXT_INFO[ROW_CHAR_ON - 1:ROW_CHAR_ON - 1 + CHARS], (TXT_CHAR_ON_INFO,) * CHARS)
 
     def test_all_on_is_as_before_up_to_7_karts(self):
@@ -200,10 +200,8 @@ def preset_tempos(k):
 
 
 class FiguresList(unittest.TestCase):
-    """The row "Pro Figur" (Aus / An) and the list of "Figuren" (2026-12-13): "Eigene", then the
-    built-in presets of CHAR_PRESETS, each with all 29 values."""
-    OWN = ([OPP_STANDARD, 120, 80, 100, 150, 90, 70] + [1, 0, 0, 1, 0, 0, 0] + [1, 1, 0, 1, 1, 1, 1]
-           + [100, 60, 200, 100, 100, 150, 100] + [80])
+    """The row "Pro Figur" (Aus / An) and the list of "Figuren" (2026-12-13): the own slots, "Geändert", the
+    built-in presets of CHAR_PRESETS, each with all 29 values. The own slots: test_own_slots.py."""
 
     def test_row_and_storage(self):
         from mhk2patch.consts import (CHARS_OWN2, CHARS_OWN2_N, CHARS_OWN_N, CHARS_OWN_VALUES, CHARS_ON_MARK,
@@ -225,13 +223,14 @@ class FiguresList(unittest.TestCase):
             self.assertTrue(all(SIZE_ROW[0] <= x <= SIZE_ROW[1] for x in v[3 * CHARS:]))
 
     def test_presets(self):
-        from mhk2patch.consts import CHARS_DAVID, CHARS_PROS, DAVID_DU, DAVID_OPP, char_preset_values
+        from mhk2patch.consts import CHARS_DAVID, CHARS_PROS, CHARS_STD, DAVID_DU, DAVID_OPP, char_preset_values
         std = OPP_STANDARD
         keys = [p[0] for p in CHAR_PRESETS]
         self.assertEqual(keys[:4], ["cp_equal", "cp_rival", "cp_reverse", "cp_pros"])   # the presets of 1.14-pre24..pre40 first
         rival = char_preset_values(2)
         self.assertEqual(rival[:2 * CHARS], (std,) * 4 + (200,) + (std,) * 2 + (1,) * CHARS)
-        for k in range(1, len(CHAR_PRESETS) + 1):                       # every preset drives improved
+        self.assertEqual(char_preset_values(CHARS_STD), (std,) * CHARS + (0,) * CHARS + (1,) * CHARS + (100,) * (CHARS + 1))
+        for k in range(1, CHARS_STD):                                   # every other preset drives improved
             self.assertEqual(char_preset_values(k)[CHARS:2 * CHARS], (1,) * CHARS)
         self.assertEqual(char_preset_values(CHARS_PROS)[:2 * CHARS], (150,) * CHARS + (1,) * CHARS)
         david = char_preset_values(CHARS_DAVID)
@@ -243,12 +242,12 @@ class FiguresList(unittest.TestCase):
             self.assertEqual(char_preset_values(k)[2 * CHARS:], (1,) * CHARS + (100,) * (CHARS + 1))
 
     def test_list_layout(self):
-        from mhk2patch.consts import (FIGL_COLUMNS, FIGL_ENTRIES, FIGL_ITEM_BACK, FIGL_ITEM_EDIT, FIGL_ITEMS,
-                                      FIGL_LAST_ITEM, FIGL_N, FIGL_NAV_N, FIGL_RANDOM, figl_nav)
-        self.assertEqual(FIGL_COLUMNS[0], (0, FIGL_RANDOM))             # "Eigene", then "Zufall" (#43 point 5)
+        from mhk2patch.consts import (FIGL_COLUMNS, FIGL_ENTRIES, FIGL_ITEM_BACK, FIGL_ITEM_EDIT, FIGL_ITEM_RANDOM,
+                                      FIGL_ITEMS, FIGL_N, FIGL_NAV_N, LIST_ALL, LIST_LAST_ITEM, LIST_OWN0, figl_nav)
+        own = tuple(range(LIST_OWN0, LIST_ALL))
+        self.assertEqual(FIGL_COLUMNS[0], own + (0,))                   # the own slots, then "Geändert"
         self.assertEqual(FIGL_N, len(CHAR_PRESETS) + 1)
-        self.assertEqual(FIGL_RANDOM, FIGL_N)                          # never a value a choice holds
-        self.assertEqual(sorted(e for e, _, _ in FIGL_ENTRIES), list(range(FIGL_ITEMS)))
+        self.assertEqual(sorted(e for e, _, _ in FIGL_ENTRIES), list(range(FIGL_N)) + list(own))
         nav = figl_nav()
         self.assertEqual(len(nav), 4 * FIGL_NAV_N)
         up, down, left, right = (nav[w * FIGL_NAV_N:(w + 1) * FIGL_NAV_N] for w in range(4))
@@ -257,9 +256,10 @@ class FiguresList(unittest.TestCase):
                 self.assertLess(way[k], FIGL_ITEMS)
                 self.assertNotEqual(FIGL_ENTRIES[way[k]][1], col)
             self.assertIn(down[k], range(FIGL_NAV_N))
-        for k in (FIGL_ITEM_EDIT, FIGL_ITEM_BACK):
-            self.assertEqual((up[k], down[k]), (FIGL_LAST_ITEM, FIGL_LAST_ITEM))
-        self.assertEqual((left[FIGL_ITEM_EDIT], right[FIGL_ITEM_EDIT]), (FIGL_ITEM_BACK, FIGL_ITEM_BACK))
+        row = (FIGL_ITEM_RANDOM, FIGL_ITEM_EDIT, FIGL_ITEM_BACK)
+        for n, k in enumerate(row):
+            self.assertEqual((up[k], down[k]), (LIST_LAST_ITEM, LIST_LAST_ITEM))
+            self.assertEqual((left[k], right[k]), (row[n - 1], row[(n + 1) % 3]))
 
     def test_equal_pace_evens_the_top_speed(self):
         """Gleich schnell: the computed top speeds of the characters closer together than at 100 %
@@ -321,28 +321,6 @@ class FiguresList(unittest.TestCase):
                 if stock[a] < stock[b] - 0.01:
                     self.assertGreater(rev[a], rev[b])
 
-    def test_choose_keeps_the_own_values(self):
-        from mhk2patch.consts import char_preset_values
-        values, own = self.OWN, [0] * len(self.OWN)
-        values, own = model.chars_choose(0, 1, values, own)             # Eigene -> Gleich schnell
-        self.assertEqual(own, self.OWN)
-        self.assertEqual(values, list(char_preset_values(1)))
-        values, own = model.chars_choose(1, 7, values, own)             # -> David: the own ones stay kept
-        self.assertEqual((values, own), (list(char_preset_values(7)), self.OWN))
-        values, own = model.chars_choose(7, 0, values, own)             # back to Eigene
-        self.assertEqual(values, self.OWN)
-        values, own = model.chars_choose(0, 0, values, own)             # Eigene again: nothing changes
-        self.assertEqual((values, own), (self.OWN, self.OWN))
-
-    def test_edit_makes_it_own(self):
-        from mhk2patch.consts import ROW_CHAR_ON, ROW_CHAR_SIZE, ROW_KARTS, ROW_PERCHAR, ROW_SIZE_DU
-        for row in (ROW_CHAR_TEMPO + 2, ROW_CHAR_SMART + 6, ROW_CHAR_ON, ROW_CHAR_SIZE + 3, ROW_SIZE_DU):
-            self.assertEqual(model.chars_edit(4, row, 0, 1), 0)         # every column now
-        self.assertEqual(model.chars_edit(4, ROW_CHAR_ON, 1, 1), 4)      # the last one that is on: no change
-        self.assertEqual(model.chars_edit(4, ROW_PERCHAR, 1, 0), 4)      # rows of "Gegner"
-        self.assertEqual(model.chars_edit(4, ROW_KARTS, 7, 8), 4)
-        self.assertEqual(model.chars_edit(0, ROW_CHAR_TEMPO, 100, 110), 0)
-
     def test_old_saves(self):
         self.assertEqual(model.chars_convert(0, 0), (0, 0))
         self.assertEqual(model.chars_convert(1, 0), (1, 0))             # "Eigene" of pre24..pre40, "An" before
@@ -350,30 +328,27 @@ class FiguresList(unittest.TestCase):
             self.assertEqual(model.chars_convert(old, 0), (PERCHAR_ON, preset))
             self.assertEqual(CHAR_PRESETS[preset - 1][0], ("cp_equal", "cp_rival", "cp_reverse", "cp_pros")[preset - 1])
         self.assertEqual(model.chars_convert(9, 0), (0, 0))             # broken
-        self.assertEqual(model.chars_convert(1, 77), (1, 0))
         self.assertEqual(model.chars_convert(1, len(CHAR_PRESETS)), (1, len(CHAR_PRESETS)))
 
     def test_texts(self):
-        from mhk2patch.consts import (FIGL_N, TXT_CHARS_BUTTON_PRESET, TXT_CHARS_TITLE_PRESET, TXT_FIGL_INFO0,
+        from mhk2patch.consts import (FIGL_N, TXT_CHARS_BUTTON_PRESET, TXT_FIGL_INFO0,
                                       TXT_FIGL_NAME0, TXT_OPP_VALUES_PRESET, TXT_PERCHAR_ROW)
         from mhk2patch.texts import text_overrides
         for lang in ("de", "en"):
             lines = dict(text_overrides(lang, lines_only=True))
             names = [lines[TXT_FIGL_NAME0 + e] for e in range(FIGL_N)]
             self.assertEqual(len(set(names)), FIGL_N)
-            self.assertTrue(all(len(n) < 0x40 for n in names))         # chars_preset_text's buffer
+            self.assertTrue(all(len(n) < 0x40 for n in names))         # figl_preset_text's buffer
             for e in range(FIGL_N):
                 self.assertIn(names[e] + ":", lines[TXT_FIGL_INFO0 + e])
                 self.assertLessEqual(lines[TXT_FIGL_INFO0 + e].count("<br>"), 2)      # three lines fit above the buttons
-            for k in range(len(CHAR_PRESETS)):
-                self.assertEqual(lines[TXT_OPP_VALUES_PRESET + k].count("%s"), 1)
-            for n in (TXT_CHARS_TITLE_PRESET, TXT_CHARS_BUTTON_PRESET):
-                self.assertEqual(lines[n].count("%s"), 1)
-                self.assertLess(len(lines[n] % max(names, key=len)), 0x80)
+            self.assertEqual(lines[TXT_OPP_VALUES_PRESET].count("%s"), 2)
+            self.assertEqual(lines[TXT_CHARS_BUTTON_PRESET].count("%s"), 1)
+            self.assertLess(len(lines[TXT_CHARS_BUTTON_PRESET] % max(names, key=len)), 0x80)
         de = dict(text_overrides("de", lines_only=True))
         self.assertEqual((de[TXT_PERCHAR_ROW], de[TXT_PERCHAR_ROW + 1]), ("Pro Figur: Aus", "Pro Figur: An"))
-        self.assertEqual(de[TXT_FIGL_NAME0], "Eigene")
-        self.assertEqual(de[TXT_OPP_VALUES_PRESET] % "12", "Gleich schnell, Computer-Karts 12")
+        self.assertEqual(de[TXT_FIGL_NAME0], "Geändert")
+        self.assertEqual(de[TXT_OPP_VALUES_PRESET] % ("Gleich schnell", "12"), "Gleich schnell, Computer-Karts 12")
         self.assertEqual(de[TXT_CHARS_BUTTON_PRESET] % "Profis", "Figuren: Profis")
 
 
@@ -403,8 +378,10 @@ class ChampCustom(unittest.TestCase):
         off = list(self.ON)
         off[2] = 0
         self.assertTrue(model.opp_custom(perchar=PERCHAR_ON, char_tempo=self.STD, char_on=off))
-        from mhk2patch.consts import char_preset_values
-        for k in range(1, len(CHAR_PRESETS) + 1):           # every built-in preset races as custom
+        from mhk2patch.consts import CHARS_STD, char_preset_values
+        self.assertFalse(model.opp_custom(perchar=PERCHAR_ON, char_tempo=list(char_preset_values(CHARS_STD)[:CHARS]),
+                                          char_on=self.ON, sizes=[100] * 8))
+        for k in range(1, CHARS_STD):                       # every other built-in preset races as custom
             v = char_preset_values(k)
             self.assertTrue(model.opp_custom(perchar=PERCHAR_ON, char_tempo=list(v[:CHARS]),
                                              char_on=list(v[2 * CHARS:3 * CHARS]), sizes=list(v[3 * CHARS:])))

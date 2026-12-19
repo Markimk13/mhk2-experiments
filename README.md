@@ -156,14 +156,14 @@ extreme but still race well. → [Tuning class](docs/tuning-class.md)
 **Opponents.** *Select Championship → Opponents* sets the computer karts of every class.
 *Pace* (*Tempo*) sets how fast they drive. *Computer karts* (*Computer-Karts*) sets how many
 race, from 1 to 49 or at random. *Improved opponents* (*Verbesserte Gegner*) sets how many drive a racing line that a
-player drove. *Per character* (*Pro Figur*) gives each character its own pace and kart size, from a list of presets or set by you. → [Opponents](docs/opponents.md)
+player drove. *Per character* (*Pro Figur*) gives each character its own pace and kart size, from a list of presets or 8 of your own. → [Opponents](docs/opponents.md)
 
 ![page Opponents](screenshots/13-opponents.png)
 
 **Items.** *Select Championship → Items* sets the items of your championships. *Box respawn*
 (*Neue Box*) sets how soon an item box comes back. *Special items* (*Spezial-Items*) makes items
 three times as strong, and a gold icon shows that you hold one. *Per item* (*Pro Item*) gives
-each item its own share, strengths and lying time, from presets or set by you. → [Items](docs/items.md)
+each item its own share, strengths and lying time, from presets or 8 of your own. → [Items](docs/items.md)
 
 ![grid of the items](screenshots/29-item-grid.png)
 
@@ -219,8 +219,8 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | --- | --- |
 | [200 cc, 250 cc and unlocking](docs/engine-classes.md) | How to unlock every class, the switch *Everything unlocked*, what 200 cc and 250 cc change |
 | [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
-| [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, values and kart sizes per character with nine presets, the highscore lists of your own settings, karts that are stuck |
-| [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with seven presets, how long placed items stay |
+| [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, values and kart sizes per character with ten presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
+| [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with seven presets and 8 of your own, how long placed items stay |
 | [Challenges](docs/challenges.md) | The page *Challenge*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
 | [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |
 | [Stats and achievements](docs/stats.md) | The page *Stats*: race time, distance, wins, medals; the 39 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |

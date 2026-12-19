@@ -50,32 +50,32 @@ TXT_CHAR_SIZE, TXT_CHAR_SIZE_INFO, TXT_SIZE_DU_INFO, TXT_SIZE_DU_NAME = range(TX
 assert TXT_CHARS_HEAD_SIZE == 871
 TXT_CHARS_HEADS = (TXT_CHARS_HEAD_ON, TXT_CHARS_HEAD, TXT_CHARS_HEAD + 1, TXT_CHARS_HEAD_SIZE)   # the headings of CHARS_COLS
 assert len(TXT_CHARS_HEADS) == len(CHARS_COLS)
-# The list of "Figuren" (2026-12-13): the names of its entries ("Eigene", CHAR_PRESETS, "Zufall"), their
-# descriptions, the line of "Gegner" with a built-in preset ("Gleich schnell, Computer-Karts 12"), the
-# four headings, the details page's title ("Figuren: Profis") and the button of "Gegner" (the same)
+# The list of "Figuren" (2026-12-13): the names of its entries ("Geändert", CHAR_PRESETS; an own slot
+# has its own name, figl_name), their descriptions (the one behind the last: an own slot's, with its name),
+# the line of "Gegner" with a preset chosen ("Gleich schnell, Computer-Karts 12"), the four headings and
+# the button of "Gegner" ("Figuren: Profis")
 TXT_FIGL_NAME0 = 880
-TXT_FIGL_INFO0 = TXT_FIGL_NAME0 + FIGL_ITEMS
-TXT_OPP_VALUES_PRESET = TXT_FIGL_INFO0 + FIGL_ITEMS        # built-in preset k at + k - 1
-TXT_FIGL_HEAD0 = TXT_OPP_VALUES_PRESET + len(CHAR_PRESETS)
-TXT_CHARS_TITLE_PRESET = TXT_FIGL_HEAD0 + len(FIGL_COLUMNS)
-TXT_CHARS_BUTTON_PRESET = TXT_CHARS_TITLE_PRESET + 1
+TXT_FIGL_INFO0 = TXT_FIGL_NAME0 + FIGL_N
+TXT_OPP_VALUES_PRESET = TXT_FIGL_INFO0 + FIGL_N + 1
+TXT_FIGL_HEAD0 = TXT_OPP_VALUES_PRESET + 1
+TXT_CHARS_BUTTON_PRESET = TXT_FIGL_HEAD0 + len(FIGL_COLUMNS)
 assert TXT_CHARS_BUTTON_PRESET < 950
 # The page "Items" (#43): the championship page's button, its line without tags
 # (items_text), the title, the two rows (the time as "%d s" or "%d,%d s" first, items_secs), their
-# explanations. 930.. stay free for #43 point 3.
+# explanations.
 TXT_ITEMS_BUTTON, TXT_ITEMS_LINE, TXT_ITEMS_TITLE = 920, 921, 922
 TXT_ITEMS_SECS = 923            # 923 whole seconds, 924 with a tenth
 TXT_ITEM_RESPAWN_ROW, TXT_ITEM_SPECIAL_ROW = 925, 926
 TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO = 927, 928
 assert TXT_CHARS_BUTTON_PRESET < TXT_PAUSE_ITEMS[0] and TXT_PAUSE_ITEMS[-1] < TXT_ITEMS_BUTTON
-# #43 point 3: the row "Pro Item" (Aus, An) and its explanation, the button of "Items" and the grid's
-# title ("Items: Standard"), the list's title, per column of the grid (point 4's "Liegezeit"
+# #43 point 3: the row "Pro Item" (Aus, An) and its explanation, the button of "Items"
+# ("Items: Standard"), the list's title, per column of the grid (point 4's "Liegezeit"
 # included) the value format, the heading and the explanation, the share "Platz" (all shares 0:
-# the game's draw by place), the items' names, the list's entry names (room for ITML_ROOM; point 5's
-# "Zufall" is entry ITML_RANDOM), their descriptions and the three headings, the championship page's line with
+# the game's draw by place), the items' names, the list's entry names and their
+# descriptions (as those of "Figuren"; room for ITML_ROOM each) and the three headings, the championship page's line with
 # "Pro Item" on ("Standard, Neue Box: 3 s").
 TXT_PERITEM_ROW = 930           # 930 Aus, 931 An
-TXT_PERITEM_INFO, TXT_ITEMS_LIST_BUTTON, TXT_ITEMD_TITLE, TXT_ITML_TITLE = 932, 933, 934, 935
+TXT_PERITEM_INFO, TXT_ITEMS_LIST_BUTTON, TXT_ITML_TITLE = 932, 933, 935
 ITEMD_COLS_ALL = len(ITEM_COLS)
 TXT_ITEMD_FMT0 = 936
 TXT_ITEMD_PLACE = TXT_ITEMD_FMT0 + ITEMD_COLS_ALL
@@ -98,7 +98,7 @@ TXT_ITEMD_NEVER = TXT_ITEMS_LINE_PRESET + 1     # #43 point 4: "Liegezeit: Nie" 
 # TXT_ITEMD_NAME_FMT; "Alle Items"; the details page's title "Stärken: %s"; the line of a button
 # "Stärken" ("<item>: <its strengths>", then "Enter oder Klick: ...").
 TXT_ITEM_NAME_ALL, TXT_ITEMD_NAME_FMT, TXT_ITEMX_TITLE, TXT_ITEMD_LINE = range(TXT_ITEMD_NEVER + 1, TXT_ITEMD_NEVER + 5)
-assert ITML_ITEMS <= ITML_ROOM and TXT_ITEMD_LINE < 998
+assert ITML_N + 1 <= ITML_ROOM and TXT_ITEMD_LINE < 998
 # "Dauer" in seconds: the format of an item's row ("Dauer: %s", the time as a string; TXT_ITEMD_FMT0 +
 # column is the one in % of "Alle Items"). And an explanation per item of "Dauer" and "Treffer", with
 # the game's time (TXT_ITEMD_INFO0 + column: "Alle Items"), in the order of the cells.
@@ -122,6 +122,10 @@ TXT_TUNE_PRESET = 0xF9     # 249: the "Vorlage" row, a wsprintf format for the n
 TXT_TUNE_PRESET0 = 0xFA    # 250..265: names of the first 16 presets
 TXT_TUNE_PRESET16 = 766    # 766..769: names of presets 16.. (226..228 up to 1.13-pre33; 266.. is taken)
 TXT_TUNE_OWN = 278         # "Ungespeichert"
+TXT_PICK_SMALL = 505        # 505, 506: TXT_PICK, TXT_PICK_ON for a name wider than its column
+TXT_EDIT_CHANGED_SMALL = 507   # ... in the title of an edit page, with "(geändert)" behind it
+TXT_EDIT_TITLE_SMALL = 508     # ... without it
+TXT_ITEMD_LINE2 = 509          # TXT_ITEMD_LINE with more than three strengths: two lines, so without its last one
 TXT_OWN_DEFAULT = 279      # default name of a slot, "Eigene %d"
 TXT_OWN_TITLE = 266        # 266..277 without 270: the page of own presets (the game takes every
                            # text with an id from 400 to 499 as a track name, so 4xx is out)

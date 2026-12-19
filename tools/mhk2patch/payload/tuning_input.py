@@ -131,9 +131,8 @@ def emit_rows_refresh(a):
     a.call("item_setstr")
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_CHARS, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_CHARS))
     a.jcc_short("jne", "tune_refresh_itemd")
-    a.raw("8B D4", "mov         edx,esp")         # "Figuren": its title (the chosen preset, "Eigene" after a change)
-    a.raw("B8 " + _le(TXT_CHARS_TITLE_PRESET), "mov         eax,%s" % _imm(TXT_CHARS_TITLE_PRESET))
-    a.call("chars_preset_text")
+    a.raw("8B D4", "mov         edx,esp")         # "Figuren": its title ("(geändert)")
+    a.call("figl_title")
     a.raw("B8 " + _le(CHARS_ITEM_TITLE), "mov         eax,%s" % _imm(CHARS_ITEM_TITLE))
     a.raw("8B D4", "mov         edx,esp")
     a.call("item_setstr")
@@ -141,9 +140,8 @@ def emit_rows_refresh(a):
     a.label("tune_refresh_itemd")
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_ITEMD, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_ITEMD))
     a.jcc_short("jne", "tune_refresh_kart")
-    a.raw("8B D4", "mov         edx,esp")         # the items' grid: its title (the chosen entry, "Eigene" after a change)
-    a.raw("B8 " + _le(TXT_ITEMD_TITLE), "mov         eax,%s" % _imm(TXT_ITEMD_TITLE))
-    a.call("items_preset_text")
+    a.raw("8B D4", "mov         edx,esp")         # the items' grid: the same
+    a.call("itml_title")
     a.raw("B8 " + _le(ITEMD_ITEM_TITLE), "mov         eax,%s" % _imm(ITEMD_ITEM_TITLE))
     a.raw("8B D4", "mov         edx,esp")
     a.call("item_setstr")
@@ -358,9 +356,9 @@ def emit_rows_refresh(a):
     a.label("tune_step_max_ok")
     a.raw("5A", "pop         edx")
     a.call("chars_keep_one")                      # "An": the last character that is on stays on
-    a.call("chars_edit")                          # "Figuren": a change on a preset makes it "Eigene"
-    a.call("items_edit")                          # the items' grid: the same
+    a.call("items_edit")                          # "Alle Items": the whole column
     a.raw("89 02", "mov         dword ptr [edx],eax")
+    a.call("lists_changed")                       # which entry do "Figuren" / the items' grid equal now?
     a.raw("83 FF %02X" % ROW_ITEM_PERITEM, "cmp         edi,%s" % _imm(ROW_ITEM_PERITEM))
     a.jcc_short("jne", "tune_step_perchar")
     open_page(a, PAGE_ITEMS)                      # "Pro Item": "Items" anew (Spezial-Items or the
@@ -710,44 +708,7 @@ def emit_pick_input(a):
     select_item(a, PICK_ITEM_NEXT)
     a.jmp("tune_out")
 
-    # Where does way ecx (0 up, 1 down, 2 left, 3 right) lead from item eax of the tuning page?
-    # pick_nav, past what is hidden: up and down go on in the column; left and right take the
-    # nearest shown entry above in that column (only the own column hides entries, items 0..),
-    # else the next column. esi = menu, ebp = tune_T. Returns eax. Clobbers edx.
-    nav = tdisp(a, "pick_nav")
-    a.label("pick_target")
-    a.raw("6B D1 %02X" % PICK_NAV_N, "imul        edx,ecx,%s" % _imm(PICK_NAV_N))
-    a.raw("03 D0", "add         edx,eax")
-    a.raw("0F B6 84 15 " + _le(nav), "movzx       eax,byte ptr [ebp+edx+%08Xh]" % nav)
-    a.raw("3D " + _le(PICK_LAST_ITEM), "cmp         eax,%s" % _imm(PICK_LAST_ITEM))
-    a.jcc_short("jne", "pick_target_type")
-    t_mov(a, "eax", PICK_LAST)
-    a.label("pick_target_type")
-    a.raw("6B D0 %02X" % MENU_ITEM_SIZE, "imul        edx,eax,%s" % _imm(MENU_ITEM_SIZE))
-    a.raw("03 96 34 01 00 00", "add         edx,dword ptr [esi+00000134h]")
-    a.raw("83 3A 00", "cmp         dword ptr [edx],0")
-    a.jcc_short("jne", "pick_target_done")               # shown (a button)
-    a.raw("83 F9 02", "cmp         ecx,2")
-    a.jcc_short("jae", "pick_target_side")
-    a.label("pick_target_on")
-    a.raw("6B D1 %02X" % PICK_NAV_N, "imul        edx,ecx,%s" % _imm(PICK_NAV_N))
-    a.raw("03 D0", "add         edx,eax")
-    a.raw("0F B6 84 15 " + _le(nav), "movzx       eax,byte ptr [ebp+edx+%08Xh]" % nav)
-    a.jmp_short("pick_target_type")
-    a.label("pick_target_side")
-    a.raw("8B D0", "mov         edx,eax")
-    a.label("pick_target_scan")
-    a.raw("4A", "dec         edx")
-    a.jcc_short("js", "pick_target_on")
-    a.raw("50", "push        eax")
-    a.raw("6B C2 %02X" % MENU_ITEM_SIZE, "imul        eax,edx,%s" % _imm(MENU_ITEM_SIZE))
-    a.raw("03 86 34 01 00 00", "add         eax,dword ptr [esi+00000134h]")
-    a.raw("83 38 00", "cmp         dword ptr [eax],0")
-    a.raw("58", "pop         eax")
-    a.jcc_short("je", "pick_target_scan")
-    a.raw("8B C2", "mov         eax,edx")
-    a.label("pick_target_done")
-    a.raw("C3", "ret")
+    nav_target(a, "pick_target", "pick_nav", PICK_NAV_N, PICK_LAST_ITEM)
 
     # Menu::Navigate's sound of a move. Clobbers eax, ecx, edx.
     a.label("pick_sound")
@@ -892,17 +853,15 @@ def emit_pages_input(a):
     a.jcc_short("jne", "tune_sub_back_chars")     # the tuning page (its cursor on the values' entry)
     open_page(a, PAGE_TUNING)
     a.jmp("tune_out")
-    a.label("tune_sub_back_chars")                # "Figuren": its list (the cursor on "Bearbeiten")
+    a.label("tune_sub_back_chars")                # "Figuren": its list (its cursor on the values' entry)
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_CHARS, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_CHARS))
     a.jcc_short("jne", "tune_sub_back_itemd")
     open_page(a, PAGE_FIGL)
-    select_item(a, FIGL_ITEM_EDIT)
     a.jmp("tune_out")
-    a.label("tune_sub_back_itemd")                # the items' grid: its list (the cursor on "Bearbeiten")
+    a.label("tune_sub_back_itemd")                # the items' grid: the same
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_ITEMD, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_ITEMD))
     a.jcc_short("jne", "tune_sub_back_itemx")
     open_page(a, PAGE_ITML)
-    select_item(a, ITML_ITEM_EDIT)
     a.jmp("tune_out")
     a.label("tune_sub_back_itemx")                # an item's strengths: the grid (the cursor on its button)
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_ITEMX, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_ITEMX))
@@ -935,16 +894,25 @@ def emit_pages_input(a):
     a.raw("C6 86 9D 01 00 00 01", "mov         byte ptr [esi+0000019Dh],1")
     a.jmp("tune_right")
     a.label("tune_buttons")
-    a.raw("83 BE 40 01 00 00 %02X" % PAGE_KART, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_KART))
-    a.jcc_near("jne", "tune_sub_button")          # "Gegner" has one button: "Zurück"
-    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
-    for item, label in ((EDIT_ITEM_SAVE, "edit_save"), (EDIT_ITEM_RENAME, "edit_rename"),
-                        (EDIT_ITEM_DELETE, "edit_delete"), (EDIT_ITEM_RESET, "edit_reset"),
-                        (EDIT_ITEM_BACK, "tune_sub_back")):
-        a.raw("83 F8 %02X" % item, "cmp         eax,%s" % _imm(item))
+    # the three edit pages have the same five buttons, which work on the slots of OWN_LIST
+    a.raw("8B 86 40 01 00 00", "mov         eax,dword ptr [esi+00000140h]")
+    a.raw("33 C9", "xor         ecx,ecx")
+    for k, page in enumerate((PAGE_KART, PAGE_CHARS, PAGE_ITEMD)):
+        if k:
+            a.raw("41", "inc         ecx")
+        a.raw("83 F8 %02X" % page, "cmp         eax,%s" % _imm(page))
+        a.jcc_short("je", "tune_buttons_edit")
+    a.jmp("tune_sub_button")
+    a.label("tune_buttons_edit")
+    a.raw("89 8B " + _le(OWN_LIST), "mov         dword ptr [ebx+%08Xh],ecx" % OWN_LIST)
+    a.call("lst_item0")
+    a.raw("8B 8E 48 01 00 00", "mov         ecx,dword ptr [esi+00000148h]")
+    a.raw("2B C8", "sub         ecx,eax")
+    a.jcc_near("je", "edit_save")
+    for k, label in ((1, "edit_rename"), (2, "edit_delete"), (3, "edit_reset"), (4, "tune_sub_back")):
+        a.raw("83 F9 %02X" % k, "cmp         ecx,%d" % k)
         a.jcc_near("je", label)
-    a.jmp("tune_out")
-    a.label("tune_sub_button")                    # "Gegner": "Figuren" or "Zurück"; "Figuren": "Zurück"
+    a.label("tune_sub_button")                    # "Gegner": "Figuren" or "Zurück"; "Items"; the grid's "Stärken"
     a.raw("83 BE 48 01 00 00 00", "cmp         dword ptr [esi+00000148h],0")   # (no item: a click beside every item)
     a.jcc_near("jl", "tune_out")
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_ITEMD, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_ITEMD))
@@ -952,7 +920,7 @@ def emit_pages_input(a):
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")   # the items' grid: a button "Stärken"
     a.raw("83 E8 %02X" % ITEMD_ITEM_STR0, "sub         eax,%s" % _imm(ITEMD_ITEM_STR0))
     a.raw("83 F8 %02X" % ITEMD_ROWS, "cmp         eax,%s" % _imm(ITEMD_ROWS))
-    a.jcc_near("jae", "tune_sub_back")
+    a.jcc_near("jae", "tune_out")
     a.raw("A3 " + _le(ITEMX_SEL), "mov         dword ptr ds:[%08Xh],eax" % ITEMX_SEL)
     open_page(a, PAGE_ITEMX)                      # opens its item's strengths
     a.jmp("tune_out")
@@ -999,61 +967,45 @@ def emit_pages_input(a):
 def emit_edit_buttons(a):
     """The edit page's buttons: Speichern, Umbenennen, Löschen, Zurücksetzen (edit_save,
     edit_rename, edit_delete, edit_reset; own_rename, tune_out)."""
-    # The edit page's buttons (esi = menu, ebx = GameParameters, ebp = tune_T). "Speichern": values
+    # The buttons of the edit pages of the tuning class, "Figuren" and "Items" (OWN_LIST; the lst_
+    # routines: list_slots.py; esi = menu, ebx = GameParameters, ebp = tune_T). "Speichern": values
     # from an own preset go back into its slot (after the question), others into the first free
     # slot, then its name; "Umbenennen" and "Löschen" (after the question) work on that slot;
     # "Zurücksetzen" puts the preset's values back (after the question).
     a.label("edit_save")
-    a.call("edit_own")
+    a.call("lst_own")
     a.jcc_short("js", "edit_save_new")
     a.raw("89 83 " + _le(OWN_CUR), "mov         dword ptr [ebx+%08Xh],eax" % OWN_CUR)
     t_store(a, CONF_KIND, CONF_OWN_SAVE)
     open_page(a, PAGE_CONF)
     a.jmp("tune_out")
     a.label("edit_save_new")
-    a.raw("33 C9", "xor         ecx,ecx")
-    a.label("edit_save_free")
-    a.raw("8B D1", "mov         edx,ecx")
-    a.raw("C1 E2 05", "shl         edx,5")
-    a.raw("66 83 BC 13 %s 00" % _le(OWN_BASE + OWN_FILLED), "cmp         word ptr [ebx+edx+%08Xh],0" % (OWN_BASE + OWN_FILLED))
-    a.jcc_short("je", "edit_save_slot")
-    a.raw("41", "inc         ecx")
-    a.raw("83 F9 %02X" % OWN_SLOTS, "cmp         ecx,%s" % _imm(OWN_SLOTS))
-    a.jcc_short("jb", "edit_save_free")
+    a.call("lst_free")
+    a.jcc_short("jns", "edit_save_slot")
     a.raw("81 EC 00 01 00 00", "sub         esp,100h")      # every slot taken: the explanation says so
     a.raw("68 " + _le(TXT_EDIT_FULL), "push        %s" % _imm(TXT_EDIT_FULL))
     a.raw("8D 44 24 04", "lea         eax,[esp+4]")
     a.raw("50", "push        eax")
     a.call("tune_printf")
     a.raw("83 C4 08", "add         esp,8")
-    a.raw("B8 " + _le(TUNE_LIMIT_ITEM["kart"] + 1), "mov         eax,%s" % _imm(TUNE_LIMIT_ITEM["kart"] + 1))
+    a.call("lst_item0")
+    a.raw("83 C0 %02X" % (len(EDIT_BUTTONS) + 1), "add         eax,%s" % _imm(len(EDIT_BUTTONS) + 1))
     a.raw("8B D4", "mov         edx,esp")
     a.call("item_setstr")
     a.raw("81 C4 00 01 00 00", "add         esp,100h")
     a.jmp("tune_out")
-    a.label("edit_save_slot")                     # ecx = the slot, edx = its offset
-    a.raw("89 8B " + _le(OWN_CUR), "mov         dword ptr [ebx+%08Xh],ecx" % OWN_CUR)
-    a.raw("8D BC 13 " + _le(OWN_BASE), "lea         edi,[ebx+edx+%08Xh]" % OWN_BASE)
-    a.raw("33 C9", "xor         ecx,ecx")
-    a.label("edit_save_copy")
-    a.raw("8B 84 8B " + _le(TUNE_VALUES), "mov         eax,dword ptr [ebx+ecx*4+%08Xh]" % TUNE_VALUES)
-    a.raw("66 89 04 4F", "mov         word ptr [edi+ecx*2],ax")
-    a.raw("41", "inc         ecx")
-    a.raw("83 F9 %02X" % PRESET_VALUES, "cmp         ecx,%d" % PRESET_VALUES)
-    a.jcc_short("jb", "edit_save_copy")           # the last value (never 0) marks the slot as filled
-    a.raw("C6 47 %02X 00" % OWN_NAME, "mov         byte ptr [edi+%s],0" % _imm(OWN_NAME))   # "Eigene N" until named
-    a.raw("8B 83 " + _le(OWN_CUR), "mov         eax,dword ptr [ebx+%08Xh]" % OWN_CUR)
-    a.raw("83 C0 %02X" % len(TUNE_PRESETS), "add         eax,%s" % _imm(len(TUNE_PRESETS)))
-    a.raw("89 83 " + _le(TUNE_LAST), "mov         dword ptr [ebx+%08Xh],eax" % TUNE_LAST)
+    a.label("edit_save_slot")                     # eax = the slot: "Eigene N" until named
+    a.raw("89 83 " + _le(OWN_CUR), "mov         dword ptr [ebx+%08Xh],eax" % OWN_CUR)
+    a.call("lst_store")
     a.call("play_toggle")
     a.jmp_short("own_rename")
     a.label("edit_rename")
-    a.call("edit_own")
+    a.call("lst_own")
     a.jcc_near("js", "tune_out")
     a.raw("89 83 " + _le(OWN_CUR), "mov         dword ptr [ebx+%08Xh],eax" % OWN_CUR)
     a.jmp_short("own_rename")
     a.label("edit_delete")
-    a.call("edit_own")
+    a.call("lst_own")
     a.jcc_near("js", "tune_out")
     a.raw("89 83 " + _le(OWN_CUR), "mov         dword ptr [ebx+%08Xh],eax" % OWN_CUR)
     t_store(a, CONF_KIND, CONF_OWN_DELETE)
@@ -1071,7 +1023,7 @@ def emit_edit_buttons(a):
     a.raw("8B 83 " + _le(OWN_CUR), "mov         eax,dword ptr [ebx+%08Xh]" % OWN_CUR)
     a.raw("83 E0 07", "and         eax,7")
     a.raw("8B D4", "mov         edx,esp")
-    a.call("own_name")
+    a.call("lst_slot_name")
     a.raw("8D 8E 7C 01 00 00", "lea         ecx,[esi+0000017Ch]")    # the typed name
     a.raw("8B D4", "mov         edx,esp")
     a.call("str_setc")

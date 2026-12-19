@@ -267,10 +267,10 @@ ITEMS_ITEM_ROWS = (ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM, ROW_ITEM_SPECIAL)
 ITEMS_ITEM_PERITEM = ITEMS_ITEM_ROWS.index(ROW_ITEM_PERITEM)
 ITEMS_ITEM_LIST = len(ITEMS_ITEM_ROWS)
 ITEMS_HIDDEN_ROW = ROW_ITEM_SPECIAL
-# The presets of the list (ITEM_PRESETS; entry 0 "Eigene", the built-in ones from 1, as "Figuren"):
+# The presets of the list (ITEM_PRESETS; the built-in ones are numbered from 1, as "Figuren"):
 # (name key in texts.py, column of the list, the shares of items 0..7, the special chances, the
 # strength in % of every strength cell). "Standard": the game (draw by place, no special items,
-# all strengths 100 %). Point 5's "Zufall" is an item of the list, not a preset (ITML_RANDOM).
+# all strengths 100 %).
 _P = (0,) * ITEMS_N
 ITEM_PRESETS = (
     ("ip_std", 1, _P, _P, 100),
@@ -282,7 +282,7 @@ ITEM_PRESETS = (
     ("ip_chaos", 2, (20, 15, 10, 5, 15, 10, 15, 10), (30,) * ITEMS_N,
      {ITEM_COL_SIZE: 200, ITEM_COL_DUR: 150, ITEM_COL_PUSH: 200, ITEM_COL_HIT: 50, ITEM_COL_REACH: 200}),
 )
-ITEMS_OWN = 0                   # the list's entry "Eigene"
+ITEMS_CHANGED = 0               # the list's entry "Geändert": the cells equal no preset
 ITEMS_STD = 1                   # "Standard": the entry a new save chooses
 ITEM_PRESET_ROWS = len(ITEM_CELLS)
 
@@ -316,13 +316,12 @@ assert all(0 <= p <= FACTOR_ROW[1] and p % FACTOR_ROW[2] == 0 and item_from_pct(
            if ITEM_COL_SPECIAL < cell[0] < ITEM_COL_LIFE for p in [item_pct(cell, v)])
 # The presets of "Figuren" (#41; list page PAGE_FIGL since the rework of 2026-12-13): each sets every
 # value of "Figuren", the 29 rows ROW_CHAR_TEMPO..ROW_LAST in row order (CHARS_PRESET_ROWS): "Tempo"
-# and "Verbessert" of the seven characters, "An", "Größe" and "Du". Entry 0 of the list is "Eigene"
-# (the player's own values, CHARS_OWN); the built-in ones are numbered from 1. Choosing a built-in
-# one keeps the own values (CHARS_OWN_VALUES, CHARS_OWN2) and writes the preset's into the rows;
-# back on "Eigene" they return (chars_choose, model.chars_choose). A change of any value on the
-# details page while a built-in one is chosen makes the choice "Eigene" with the rows as they are
-# (chars_edit, model.chars_edit), as "Geändert" on the tuning page. The rows always hold what a race
-# uses. Per preset: (name key in texts.py, column of the list page, "Tempo" of the seven characters
+# and "Verbessert" of the seven characters, "An", "Größe" and "Du". The built-in ones are numbered
+# from 1, the own slots from LIST_OWN0; entry 0 (CHARS_CHANGED) is "Geändert", while the rows equal
+# no preset. Choosing one writes its values into the rows, a change on the details page looks up which
+# one the rows equal now (figl_choose, figl_match, model.list_match), as on the tuning page. The rows
+# always hold what a race uses. The numbers are in the saves: a new preset goes to the end.
+# Per preset: (name key in texts.py, column of the list page, "Tempo" of the seven characters
 # in the order moorhuhn, lesshuhn, moorfrosch, pumpkin, schneemann, kroet, hank, "Verbessert",
 # "An", "Größe" of each, "Größe" of "Du").
 # "Gleich schnell" (user 2026-12-13: "use the computed top speed that they are as close as
@@ -345,8 +344,9 @@ assert all(0 <= p <= FACTOR_ROW[1] and p % FACTOR_ROW[2] == 0 and item_from_pct(
 # 200 %, your kart 50 %: what the achievement asks for, DAVID_DU / DAVID_OPP), "Schneemänner" (only
 # Schneemann on: every computer kart is one) and "Chaos" (each character another size and tempo).
 # Every built-in preset drives improved, "Verbessert" on for all seven (user 2026-12-13: "all
-# presets should be with Verbesserte Gegner"): the learned driver is the better opponent. Only
-# "Eigene" holds what the player set there.
+# presets should be with Verbesserte Gegner"): the learned driver is the better opponent. The one
+# without is "Standard" (since the own slots, as the one of "Items"): the game's own opponents, what a
+# new save starts with and what "Zurücksetzen" goes back to when no other preset is the base.
 _S = -125                       # OPP_STANDARD
 _ALL, _STD7 = (1,) * 7, (100,) * 7
 CHAR_PRESETS = (
@@ -359,8 +359,12 @@ CHAR_PRESETS = (
     ("cp_david", 2, (_S,) * 7, _ALL, _ALL, (200,) * 7, 50),
     ("cp_snowmen", 3, (_S,) * 7, _ALL, (0, 0, 0, 0, 1, 0, 0), _STD7, 100),
     ("cp_chaos", 3, (150, 60, 120, 80, 100, 130, 70), _ALL, _ALL, (50, 200, 80, 170, 120, 60, 150), 100),
+    ("cp_std", 1, (_S,) * 7, (0,) * 7, _ALL, _STD7, 100),
 )
-CHARS_OWN = 0                   # the list's entry "Eigene"; built-in preset k is k + 1
+CHARS_CHANGED = 0               # the list's entry "Geändert"; CHAR_PRESETS[k] is entry k + 1
+CHARS_STD = len(CHAR_PRESETS)   # "Standard": the entry a new save chooses
+assert CHAR_PRESETS[CHARS_STD - 1][0] == "cp_std"
+assert CHAR_PRESETS[CHARS_STD - 1][2:] == ((_S,) * 7, (SMART_ROW[3],) * 7, (ON_ROW[3],) * 7, (SIZE_ROW[3],) * 7, SIZE_ROW[3])
 CHARS_PRESET_ROWS = ROW_LAST + 1 - ROW_CHAR_TEMPO       # 29 values per preset
 
 
@@ -470,43 +474,70 @@ PAGE_ITEMS = 0x28               # "Items" (issue #43): Neue Box, Pro Item, Spezi
 PAGE_ITML = 0x29                # "Items": the list of presets (#43 point 3)
 PAGE_ITEMD = 0x2A               # "Items": the grid of the settings per item (#43 point 3)
 PAGE_ITEMX = 0x2B               # "Items": the strengths of one item, or of all (the grid's follow-up)
-# The list of "Figuren" (PAGE_FIGL, user 2026-12-13: "gleich aufgebaut wie die Tuning pages (eine
-# Liste, eine Details-Seite)"), built like the tuning page: the entries in four columns with orange
-# headings (Eigene; the presets of "Tempo", of "Größe", of the characters; FIGL_COLUMNS), each a
-# <scale 0.6> button, the chosen one green; then "Bearbeiten" (the details page PAGE_CHARS) and
-# "Zurück" in one row, the headings, the description of the entry under the cursor, the title. The
-# cursor only shows an entry's description; Enter chooses it (chars_choose) and moves to "Zurück".
-# "Zufall" (#43 point 5, user 2026-12-14: "like the Zufall Meisterschaft, so it just selects a random
-# one ... right after selecting Zufall it jumps to the randomly chosen one") stands under "Eigene", as
-# the stock championship list has it after "Benutzerdefiniert": Enter on it chooses a built-in preset
-# at random, never the one chosen now (list_random, model.random_preset), and the cursor lands on it.
-# It is an item of the list, never a value: FIGL_N counts the entries a choice can hold (Eigene and
-# the presets), FIGL_RANDOM = FIGL_N is the number of "Zufall" in figl_tab, FIGL_ITEMS the items.
-FIGL_N = len(CHAR_PRESETS) + 1
-FIGL_RANDOM = FIGL_N
-FIGL_COLUMNS = tuple((0, FIGL_RANDOM) if c == 0 else tuple(k + 1 for k, p in enumerate(CHAR_PRESETS) if p[1] == c)
-                     for c in range(4))
-FIGL_ENTRIES = tuple((e, c, 142 + 24 * r) for c, col in enumerate(FIGL_COLUMNS) for r, e in enumerate(col))
-FIGL_ITEMS = len(FIGL_ENTRIES)
-assert sorted(e for e, _, _ in FIGL_ENTRIES) == list(range(FIGL_ITEMS)) and FIGL_ITEMS == FIGL_N + 1
-FIGL_X = (-300.0, -120.0, 90.0, 300.0)          # the columns' middles ("David gegen Goliath" is the widest entry)
-FIGL_Y_HEAD, FIGL_Y_INFO, FIGL_Y_BUTTONS = 116, 290, 525
-FIGL_X_BUTTONS = (-160.0, 160.0)                # Bearbeiten, Zurück
-FIGL_ITEM_EDIT, FIGL_ITEM_BACK = FIGL_ITEMS, FIGL_ITEMS + 1
-FIGL_ITEM_HEADS = FIGL_ITEMS + 2
-FIGL_ITEM_INFO = FIGL_ITEM_HEADS + len(FIGL_COLUMNS)
-FIGL_NAV_N = FIGL_ITEMS + 2         # figl_nav: one byte per item and way (up, down, left, right)
-FIGL_LAST_ITEM = 0xFE           # in figl_nav: the entry selected last (PICK_LAST)
+# The lists of presets of "Figuren" (PAGE_FIGL) and "Items" (PAGE_ITML), built like the tuning page
+# (PICK_ENTRIES in presets.py; user 2026-12-13: "gleich aufgebaut wie die Tuning pages (eine Liste, eine
+# Details-Seite)", 2026-12-19: "make tuning, gegner and items settings more similar", with eight own
+# slots and "Zufall" at the same place). The entries in columns with orange headings, each a
+# <scale 0.6> button, the chosen one green: first the own column (the filled slots, then "Geändert"
+# while the values equal no preset; the rest are empty labels and the column closes up), then the
+# built-in presets by kind. Below the description of the entry under the cursor. The buttons stand where the
+# tuning page has them: "Zufall", "Bearbeiten" (the details page), "Zurück" ("Weiter" is only there:
+# its next page is the character, these lists return to "Gegner" or "Items"). The cursor only shows an
+# entry's description; Enter chooses it and moves to "Zurück". "Zufall" chooses a built-in preset at
+# random, never the one chosen now (random_preset, model.random_preset), the cursor lands on it.
+# Numbers of the entries (CHARS_PRESET_VALUE, ITEM_PRESET_VALUE): 0 "Geändert", 1.. the built-in presets
+# (xxxx_N = the first number behind them), LIST_OWN0.. the own slots, far enough behind the presets
+# that a later release can add some without moving a save's slots.
+LIST_SLOTS = 8                  # own slots per list (= OWN_SLOTS of the tuning class)
+LIST_OWN0 = 0x20
+LIST_ALL = LIST_OWN0 + LIST_SLOTS
+LIST_Y_HEAD, LIST_Y0, LIST_Y_STEP = 116, 142, 24
+LIST_Y_INFO, LIST_Y_BUTTONS = 372, 525
+LIST_X_BUTTONS = (-90.0, 270.0, -270.0)         # Bearbeiten, Zurück, Zufall (in item order)
+LIST_LAST_ITEM = 0xFE           # in list_nav: the entry selected last (PICK_LAST)
 
 
-def list_nav(entries, ncols, item_edit, item_back, nav_n):
+def name_width(name):
+    """About how wide a name is on a list of presets (in pixels of a 688 wide picture): the typed ones have up to
+    15 characters, from 5 ("i") to 16 ("W") wide."""
+    def wide(c):
+        if c in "WMmw@%":
+            return 16
+        if c in " iIlj.,:;'!|":
+            return 5
+        if c in "frt-()1":
+            return 7
+        return 12 if c.isupper() or c.isdigit() else 11
+    return sum(wide(c) for c in name)
+
+
+NAME_WIDE = 178     # wider ones are drawn smaller: a column is 172 wide, the longest built-in name
+                    # ("David gegen Goliath") 178
+
+
+def list_columns(presets, ncols, first=()):
+    """The entries of a list column by column: the own slots and "Geändert", then the built-in
+    presets by their column (the entries `first` on top of theirs)."""
+    own = tuple(range(LIST_OWN0, LIST_ALL)) + (0,)
+    return (own,) + tuple(tuple(sorted((k for k in range(1, len(presets) + 1) if presets[k - 1][1] == c), key=lambda k: k not in first))
+                          for c in range(1, ncols))
+
+
+def list_entries(columns):
+    """(entry, column, y) per item of a list (the y counts for the built-in presets)."""
+    return tuple((e, c, LIST_Y0 + LIST_Y_STEP * r) for c, col in enumerate(columns) for r, e in enumerate(col))
+
+
+def list_nav(entries, ncols, item_edit):
     """Where up, down, left and right lead from each item of a list of presets (a byte each, four
-    rows of nav_n), as pick_nav on the tuning page: up and down in a column (down from the last
+    rows), as pick_nav on the tuning page: up and down in a column (down from the last
     entry to "Bearbeiten" or "Zurück", up from the first to "Zurück"), left and right to the entry of
     the next column nearest in height, round; the buttons left / right along the row, up and down
-    back to the entry selected last. entries: (entry, column, y) per item."""
+    back to the entry selected last. entries: (entry, column, y) per item; the buttons follow them:
+    item_edit "Bearbeiten", then "Zurück", "Zufall". The game skips what is hidden."""
+    item_back, item_random = item_edit + 1, item_edit + 2
     cols = [[k for k, (_, c, _) in enumerate(entries) if c == col] for col in range(ncols)]
-    nav = [[0] * nav_n for _ in range(4)]
+    nav = [[0] * (item_random + 1) for _ in range(4)]
     for col, items in enumerate(cols):
         for r, k in enumerate(items):
             nav[0][k] = items[r - 1] if r else item_back
@@ -514,40 +545,48 @@ def list_nav(entries, ncols, item_edit, item_back, nav_n):
             for way, step in ((2, -1), (3, 1)):
                 other = cols[(col + step) % len(cols)]
                 nav[way][k] = min(other, key=lambda j: (abs(entries[j][2] - entries[k][2]), j))
-    row = (item_edit, item_back)
+    row = (item_random, item_edit, item_back)
     for n, k in enumerate(row):
-        nav[0][k] = nav[1][k] = FIGL_LAST_ITEM
+        nav[0][k] = nav[1][k] = LIST_LAST_ITEM
         nav[2][k] = row[n - 1]
         nav[3][k] = row[(n + 1) % len(row)]
     return bytes(b for way in nav for b in way)
 
 
+# "Figuren": the presets of "Tempo" ("Standard" on top), of "Größe", of the characters.
+FIGL_N = len(CHAR_PRESETS) + 1
+FIGL_X = (-300.0, -100.0, 100.0, 300.0)
+FIGL_COLUMNS = list_columns(CHAR_PRESETS, len(FIGL_X), (CHARS_STD,))
+FIGL_ENTRIES = list_entries(FIGL_COLUMNS)
+FIGL_ITEMS = len(FIGL_ENTRIES)
+assert sorted(e for e, _, _ in FIGL_ENTRIES) == list(range(FIGL_N)) + list(range(LIST_OWN0, LIST_ALL))
+FIGL_ITEM_EDIT, FIGL_ITEM_BACK, FIGL_ITEM_RANDOM = range(FIGL_ITEMS, FIGL_ITEMS + 3)
+FIGL_ITEM_HEADS = FIGL_ITEMS + 3
+FIGL_ITEM_INFO = FIGL_ITEM_HEADS + len(FIGL_COLUMNS)
+FIGL_NAV_N = FIGL_ITEMS + 3         # list_nav: one byte per item and way (up, down, left, right)
+
+
 def figl_nav():
-    """Where up, down, left and right lead from each item of the list of "Figuren" (list_nav)."""
-    return list_nav(FIGL_ENTRIES, len(FIGL_COLUMNS), FIGL_ITEM_EDIT, FIGL_ITEM_BACK, FIGL_NAV_N)
+    """Where up, down, left and right lead from each item of the list (list_nav)."""
+    return list_nav(FIGL_ENTRIES, len(FIGL_COLUMNS), FIGL_ITEM_EDIT)
 
 
-# The list of "Items" (PAGE_ITML, #43 point 3), built as the list of "Figuren" (list_build): the
-# columns "Eigene" (with point 5's "Zufall" below it, ITML_RANDOM, as in "Figuren"), "Anteile" (the
-# presets that change the shares) and "Stärke" (the ones that change the strengths), "Bearbeiten"
-# (PAGE_ITEMD) and "Zurück". ITML_N counts the entries a choice can hold, ITML_ITEMS the items.
+# "Items": "Anteile" (the presets that change the shares), "Stärke" (the strengths).
 ITML_N = len(ITEM_PRESETS) + 1
-ITML_RANDOM = ITML_N
-ITML_COLUMNS = tuple((ITEMS_OWN, ITML_RANDOM) if c == 0 else tuple(k + 1 for k, p in enumerate(ITEM_PRESETS) if p[1] == c)
-                     for c in range(3))
-ITML_ENTRIES = tuple((e, c, 142 + 24 * r) for c, col in enumerate(ITML_COLUMNS) for r, e in enumerate(col))
+ITML_X = (-300.0, 0.0, 300.0)
+ITML_COLUMNS = list_columns(ITEM_PRESETS, len(ITML_X))
+ITML_ENTRIES = list_entries(ITML_COLUMNS)
 ITML_ITEMS = len(ITML_ENTRIES)
-assert sorted(e for e, _, _ in ITML_ENTRIES) == list(range(ITML_ITEMS)) and ITML_ITEMS == ITML_N + 1
-ITML_X = (-260.0, 0.0, 260.0)
-ITML_ITEM_EDIT, ITML_ITEM_BACK = ITML_ITEMS, ITML_ITEMS + 1
-ITML_ITEM_HEADS = ITML_ITEMS + 2
+assert sorted(e for e, _, _ in ITML_ENTRIES) == list(range(ITML_N)) + list(range(LIST_OWN0, LIST_ALL))
+ITML_ITEM_EDIT, ITML_ITEM_BACK, ITML_ITEM_RANDOM = range(ITML_ITEMS, ITML_ITEMS + 3)
+ITML_ITEM_HEADS = ITML_ITEMS + 3
 ITML_ITEM_INFO = ITML_ITEM_HEADS + len(ITML_COLUMNS)
-ITML_NAV_N = ITML_ITEMS + 2
+ITML_NAV_N = ITML_ITEMS + 3         # list_nav: one byte per item and way (up, down, left, right)
 
 
 def itml_nav():
-    """Where up, down, left and right lead from each item of the list of "Items" (list_nav)."""
-    return list_nav(ITML_ENTRIES, len(ITML_COLUMNS), ITML_ITEM_EDIT, ITML_ITEM_BACK, ITML_NAV_N)
+    """Where up, down, left and right lead from each item of the list (list_nav)."""
+    return list_nav(ITML_ENTRIES, len(ITML_COLUMNS), ITML_ITEM_EDIT)
 
 
 # Items of the tuning page: 0 "Vorlage", 1 "Kart", 2 "Welt", 3 "Zurücksetzen",
@@ -556,7 +595,8 @@ def itml_nav():
 # Page "Kart": items 0..6 the kart values, 7 "Zurück"; page "Welt": item 0 "Schwerkraft",
 # 1 "Zurück"; page "Gegner": items 0 "Karts", 1 "Startplatz", 2 "Pro Figur", 3 "Tempo",
 # 4 "Verbesserte Gegner", 5 "Figuren", 6 "Zurück"; page "Figuren": items 0..6 "An", 7..13 "Tempo",
-# 14..20 "Verbessert" and 21..27 "Größe" of the seven characters, 28 "Größe" of "Du", 29 "Zurück". Behind "Zurück"
+# 14..20 "Verbessert" and 21..27 "Größe" of the seven characters, 28 "Größe" of "Du", then the five
+# buttons of the edit page (EDIT_BUTTONS), as the grid of "Items" has them. Behind "Zurück"
 # each of them has the "Am Limit" line (empty on "Gegner" and "Figuren") and then the explanation of the
 # selected row. A "row" counts 0 "Vorlage", 1..42 the values.
 (TUNE_ITEM_KART, TUNE_ITEM_WORLD, TUNE_ITEM_RESET, TUNE_ITEM_OWN, TUNE_ITEM_NEXT,
@@ -594,7 +634,8 @@ assert len(CHARS_X_COLS) == len(CHARS_COLS)
 # 0.7), each centred at 400 + x with an orange heading above (scale 0.6). A selected share
 # "◀ 100  (100 %) ▶" is about 170 units wide, a selected special "◀ 100 % ▶" about 120, the
 # button "» wie im Spiel «" about 170.
-# Items: the cells (ITEMD_CELLS), the nine buttons "Stärken" (ITEMD_ITEM_STR0..), "Zurück", the "Am
+# Items: the cells (ITEMD_CELLS), the nine buttons "Stärken" (ITEMD_ITEM_STR0..), the five buttons of
+# the edit page (EDIT_BUTTONS, from ITEMD_ITEM_SAVE), the "Am
 # Limit" line (empty), the explanation (the selected cell's column, or the selected button's item:
 # its strengths other than the game's, itemd_line), the nine names, the three headings, the title.
 ITEMD_X_NAMES = -508.0
@@ -603,6 +644,8 @@ ITEMD_Y_HEAD = 116
 ITEMD_Y0, ITEMD_Y_STEP = 148, 30
 ITEMD_ITEM_STR0 = ITEMD_CELLS
 ITEMD_HEADS = len(ITEMD_X_COLS)
+ITEMD_ITEM_SAVE = ITEMD_ITEM_STR0 + ITEMD_ROWS     # the five buttons of EDIT_BUTTONS
+CHARS_ITEM_SAVE = len(CHARS_ITEM_ROWS)            # ... of "Figuren"
 # The details page (PAGE_ITEMX): the rows as on "Items" (names right-aligned up to 800 +
 # TUNE_X_NAMES, values at TUNE_X_VALUES, TUNE_Y0 + TUNE_Y_STEP * k), "Zurück", the "Am Limit" line
 # (empty), the explanation of the selected row, the names, the title "Stärken: <item>".
@@ -711,7 +754,8 @@ EDIT_ITEM_SAVE, EDIT_ITEM_RENAME, EDIT_ITEM_DELETE, EDIT_ITEM_RESET, EDIT_ITEM_B
 EDIT_Y_UPPER, EDIT_Y_LOWER = 510, 548
 # Per item (in item order): its text (index in "edit_buttons"), (x, y) with an own base, (x, y) with a
 # built-in one (None: an empty label). Full size, as the other pages' buttons; the lower line stands
-# between the upper line's buttons.
+# between the upper line's buttons. "Figuren" and the grid of "Items" have the same five at the same
+# places (edit_buttons; CHARS_ITEM_SAVE, ITEMD_ITEM_SAVE).
 EDIT_BUTTONS = (
     (0, (-260.0, EDIT_Y_UPPER), (-260.0, EDIT_Y_UPPER)),  # Speichern
     (1, (-160.0, EDIT_Y_LOWER), None),                    # Umbenennen
@@ -721,9 +765,9 @@ EDIT_BUTTONS = (
 )
 EDIT_X_CAPTION = -340.0
 TUNE_LIMIT_ITEM = {"tuning": 7, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": OPP_ITEM_CHARS + 2,
-                   "chars": len(CHARS_ITEM_ROWS) + 1,
+                   "chars": CHARS_ITEM_SAVE + len(EDIT_BUTTONS),
                    "items": ITEMS_ITEM_LIST + 2,                  # the rows, the button "Items", "Zurück"
-                   "itemd": ITEMD_CELLS + ITEMD_ROWS + 1,          # the cells, the buttons "Stärken", "Zurück"
+                   "itemd": ITEMD_ITEM_SAVE + len(EDIT_BUTTONS),    # the cells, the buttons "Stärken", the five
                    "itemx": ITEMX_SLOTS + 1}      # the label's item on each page
 TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 351, "chars": 428, "items": 351, "itemd": 432,
                 "itemx": 372}

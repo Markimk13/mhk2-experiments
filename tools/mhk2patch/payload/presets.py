@@ -175,7 +175,7 @@ def emit_own_presets(a):
     # Up to 1.14-pre40 the row "Pro Figur" held the preset of "Figuren" (CHARS_OLD_PRESET0..): it
     # becomes "An" with that preset chosen in the list; the own "Tempo" and "Verbessert" were kept
     # already, "An" and "Größe" of the rows become the own ones, the rows get the preset's values
-    # (model.chars_convert). A chosen entry outside the list (a broken save) becomes "Eigene".
+    # (model.chars_convert).
     a.raw("8B 88 " + _le(PERCHAR_VALUE), "mov         ecx,dword ptr [eax+%08Xh]" % PERCHAR_VALUE)
     a.raw("83 F9 %02X" % CHARS_OLD_PRESET0, "cmp         ecx,%s" % _imm(CHARS_OLD_PRESET0))
     a.jcc_short("jb", "chars_old_done")
@@ -195,18 +195,13 @@ def emit_own_presets(a):
     a.raw("83 F9 %02X" % CHARS_OWN2_N, "cmp         ecx,%s" % _imm(CHARS_OWN2_N))
     a.jcc_short("jb", "chars_old_own")
     a.raw("8B 83 " + _le(CHARS_PRESET_VALUE), "mov         eax,dword ptr [ebx+%08Xh]" % CHARS_PRESET_VALUE)
-    a.call("chars_load")
+    a.call("figl_choose")
     a.raw("8B C3", "mov         eax,ebx")
     a.raw("5B", "pop         ebx")
     a.jmp_short("chars_old_done")
     a.label("chars_old_bad")                      # not a value of the row: "Aus"
     a.raw("83 A0 %s 00" % _le(PERCHAR_VALUE), "and         dword ptr [eax+%08Xh],0" % PERCHAR_VALUE)
     a.label("chars_old_done")
-    a.raw("83 B8 %s %02X" % (_le(CHARS_PRESET_VALUE), FIGL_N),
-          "cmp         dword ptr [eax+%08Xh],%s" % (CHARS_PRESET_VALUE, _imm(FIGL_N)))
-    a.jcc_short("jb", "chars_preset_ok")
-    a.raw("83 A0 %s 00" % _le(CHARS_PRESET_VALUE), "and         dword ptr [eax+%08Xh],0" % CHARS_PRESET_VALUE)
-    a.label("chars_preset_ok")
     # Up to 1.14-pre there was no page "Items" (#43): the game's values, the room of #43 point 3 zero
     a.raw("81 B8 %s %s" % (_le(ITEMS_MARK), _le(ITEMS_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (ITEMS_MARK, _imm(ITEMS_MAGIC)))
@@ -283,20 +278,20 @@ def emit_own_presets(a):
     a.raw("8B D8", "mov         ebx,eax")
     a.raw("83 A3 %s 00" % _le(ITEM_PERITEM_VALUE), "and         dword ptr [ebx+%08Xh],0" % ITEM_PERITEM_VALUE)
     a.raw("B8 " + _le(ITEMS_STD), "mov         eax,%s" % _imm(ITEMS_STD))
-    a.call("items_load")
-    a.call("items_keep_own")
-    a.raw("C7 83 %s %s" % (_le(ITEM_PRESET_VALUE), _le(ITEMS_STD)),
-          "mov         dword ptr [ebx+%08Xh],%s" % (ITEM_PRESET_VALUE, _imm(ITEMS_STD)))
+    a.call("itml_choose")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("items3_own")                         # (the old own ones: lists_defaults reads them)
+    a.raw("8B 84 8B " + _le(ITEM_CELL_VALUES), "mov         eax,dword ptr [ebx+ecx*4+%08Xh]" % ITEM_CELL_VALUES)
+    a.raw("89 84 8B " + _le(ITEM_OWN_VALUES), "mov         dword ptr [ebx+ecx*4+%08Xh],eax" % ITEM_OWN_VALUES)
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 %02X" % len(ITEM_CELLS), "cmp         ecx,%s" % _imm(len(ITEM_CELLS)))
+    a.jcc_short("jb", "items3_own")
     a.raw("C7 83 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS3_MAGIC)),
           "mov         dword ptr [ebx+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS3_MAGIC)))
     a.raw("8B C3", "mov         eax,ebx")
     a.raw("5B", "pop         ebx")
     a.label("items3_done")
-    a.raw("83 B8 %s %02X" % (_le(ITEM_PRESET_VALUE), ITML_N),
-          "cmp         dword ptr [eax+%08Xh],%s" % (ITEM_PRESET_VALUE, _imm(ITML_N)))
-    a.jcc_short("jb", "items_preset_ok")
-    a.raw("83 A0 %s 00" % _le(ITEM_PRESET_VALUE), "and         dword ptr [eax+%08Xh],0" % ITEM_PRESET_VALUE)
-    a.label("items_preset_ok")
+    a.call("lists_defaults")                      # the own slots of "Figuren" and "Items"
     # Up to 1.9 "Tempo" was a value of the tuning class: it becomes "Standard" once
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
@@ -353,13 +348,10 @@ def emit_preset_names(a):
     # Name of an own preset: the one it was given, else "Eigene N".
     # eax = slot, edx = buffer (at least 10h bytes), ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("own_name")
-    t_mov(a, "ecx", GP_POINTER)
-    a.raw("50", "push        eax")
-    a.raw("C1 E0 05", "shl         eax,5")
-    a.raw("8D 8C 01 " + _le(OWN_BASE + OWN_NAME), "lea         ecx,[ecx+eax+%08Xh]" % (OWN_BASE + OWN_NAME))
-    a.raw("58", "pop         eax")
+    a.call("own_name_ptr")
     a.raw("80 39 00", "cmp         byte ptr [ecx],0")
     a.jcc_short("je", "own_name_default")
+    a.label("own_name_copy")
     a.raw("6A 10", "push        10h")
     a.raw("51", "push        ecx")
     a.raw("52", "push        edx")
@@ -372,6 +364,15 @@ def emit_preset_names(a):
     a.raw("52", "push        edx")
     a.call("tune_printf")
     a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("C3", "ret")
+
+    # ecx = where the name of own slot eax is. ebp = tune_T. Keeps the other registers.
+    a.label("own_name_ptr")
+    t_mov(a, "ecx", GP_POINTER)
+    a.raw("50", "push        eax")
+    a.raw("C1 E0 05", "shl         eax,5")
+    a.raw("8D 8C 01 " + _le(OWN_BASE + OWN_NAME), "lea         ecx,[ecx+eax+%08Xh]" % (OWN_BASE + OWN_NAME))
+    a.raw("58", "pop         eax")
     a.raw("C3", "ret")
 
     # Where are the eight words of preset eax (built-in, then the own slots)? Returns
@@ -467,6 +468,81 @@ def emit_preset_names(a):
     a.label("tune_preset_name_own")
     a.raw("83 E8 %02X" % len(TUNE_PRESETS), "sub         eax,%s" % _imm(len(TUNE_PRESETS)))
     a.jmp("own_name")
+
+
+def emit_own_slots(a):
+    """The own slots of the tuning class for its edit page and its question page (own_free, own_store,
+    own_clear, own_reset, own_base_name; "Figuren" and "Items" have the same in list_slots.py)."""
+    # ebx = GameParameters, ebp = tune_T everywhere.
+    # The first empty slot, its name cleared: eax = it, or -1 with every slot taken, and the flags of
+    # test eax,eax. Clobbers ecx.
+    a.label("own_free")
+    a.raw("33 C0", "xor         eax,eax")
+    a.label("own_free_next")
+    a.raw("8B C8", "mov         ecx,eax")
+    a.raw("C1 E1 05", "shl         ecx,5")
+    a.raw("66 83 BC 0B %s 00" % _le(OWN_BASE + OWN_FILLED), "cmp         word ptr [ebx+ecx+%08Xh],0" % (OWN_BASE + OWN_FILLED))
+    a.jcc_short("je", "own_free_found")
+    a.raw("40", "inc         eax")
+    a.raw("83 F8 %02X" % OWN_SLOTS, "cmp         eax,%s" % _imm(OWN_SLOTS))
+    a.jcc_short("jb", "own_free_next")
+    a.raw("83 C8 FF", "or          eax,0FFFFFFFFh")
+    a.raw("C3", "ret")
+    a.label("own_free_found")
+    a.raw("C6 84 0B %s 00" % _le(OWN_BASE + OWN_NAME), "mov         byte ptr [ebx+ecx+%08Xh],0" % (OWN_BASE + OWN_NAME))
+    a.raw("85 C0", "test        eax,eax")
+    a.raw("C3", "ret")
+
+    # The eight values into slot OWN_CUR, which is the preset copied last then. Clobbers eax, ecx, edi.
+    a.label("own_store")
+    a.raw("8B 83 " + _le(OWN_CUR), "mov         eax,dword ptr [ebx+%08Xh]" % OWN_CUR)
+    a.raw("83 E0 07", "and         eax,7")
+    a.raw("8B F8", "mov         edi,eax")
+    a.raw("C1 E7 05", "shl         edi,5")
+    a.raw("8D BC 3B " + _le(OWN_BASE), "lea         edi,[ebx+edi+%08Xh]" % OWN_BASE)
+    a.raw("83 C0 %02X" % len(TUNE_PRESETS), "add         eax,%s" % _imm(len(TUNE_PRESETS)))
+    a.raw("89 83 " + _le(TUNE_LAST), "mov         dword ptr [ebx+%08Xh],eax" % TUNE_LAST)
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("own_store_copy")
+    a.raw("8B 84 8B " + _le(TUNE_VALUES), "mov         eax,dword ptr [ebx+ecx*4+%08Xh]" % TUNE_VALUES)
+    a.raw("66 89 04 4F", "mov         word ptr [edi+ecx*2],ax")
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 %02X" % PRESET_VALUES, "cmp         ecx,%d" % PRESET_VALUES)
+    a.jcc_short("jb", "own_store_copy")           # the last value (never 0) marks the slot as filled
+    a.raw("C3", "ret")
+
+    # Slot OWN_CUR empty; the values stay ("Geändert"). Clobbers eax, ecx, edi.
+    a.label("own_clear")
+    a.raw("8B BB " + _le(OWN_CUR), "mov         edi,dword ptr [ebx+%08Xh]" % OWN_CUR)
+    a.raw("83 E7 07", "and         edi,7")
+    a.raw("C1 E7 05", "shl         edi,5")
+    a.raw("8D BC 3B " + _le(OWN_BASE), "lea         edi,[ebx+edi+%08Xh]" % OWN_BASE)
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("B9 %s" % _le(OWN_SLOT // 4), "mov         ecx,%s" % _imm(OWN_SLOT // 4))
+    a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
+    a.raw("C7 83 %s %s" % (_le(TUNE_LAST), _le(TUNE_PRESET_DEFAULT)),
+          "mov         dword ptr [ebx+%08Xh],%s" % (TUNE_LAST, _imm(TUNE_PRESET_DEFAULT)))
+    a.raw("C3", "ret")
+
+    # The values of the preset copied last again, or the defaults (250 cc). Clobbers eax, ecx, edx, edi.
+    a.label("own_reset")
+    a.raw("8B 83 " + _le(TUNE_LAST), "mov         eax,dword ptr [ebx+%08Xh]" % TUNE_LAST)
+    a.raw("83 F8 %02X" % PRESETS_ALL, "cmp         eax,%s" % _imm(PRESETS_ALL))
+    a.jcc_short("jae", "own_reset_default")
+    a.call("tune_preset_ptr")
+    a.jcc_near("jne", "preset_load")
+    a.label("own_reset_default")
+    a.raw("8B C3", "mov         eax,ebx")
+    a.jmp("tune_reset")
+
+    # The name of the preset copied last (or of the default one) into edx. Clobbers eax, ecx, edx.
+    a.label("own_base_name")
+    a.raw("8B 83 " + _le(TUNE_LAST), "mov         eax,dword ptr [ebx+%08Xh]" % TUNE_LAST)
+    a.raw("83 F8 %02X" % PRESETS_ALL, "cmp         eax,%s" % _imm(PRESETS_ALL))
+    a.jcc_short("jb", "own_base_name_go")
+    a.raw("B8 " + _le(TUNE_PRESET_DEFAULT), "mov         eax,%s" % _imm(TUNE_PRESET_DEFAULT))
+    a.label("own_base_name_go")
+    a.jmp("tune_preset_name")
 
 
 def emit_value_texts(a):
@@ -809,7 +885,7 @@ def emit_value_texts(a):
     a.raw("51", "push        ecx")
     a.raw("8B C1", "mov         eax,ecx")
     a.raw("8D 54 24 04", "lea         edx,[esp+4]")
-    a.call("own_name")
+    a.call("lst_slot_name")                       # (the question page works for the three lists)
     a.raw("59", "pop         ecx")
     a.raw("8B C4", "mov         eax,esp")
     a.raw("50", "push        eax")
@@ -921,17 +997,22 @@ def emit_value_texts(a):
     a.call("opp_perchar")                         # "Pro Figur": "Tempo 30 - 80 %, ... (pro Figur)"
     a.jcc_short("jne", "opp_text_simple")
     a.raw("8B 88 " + _le(CHARS_PRESET_VALUE), "mov         ecx,dword ptr [eax+%08Xh]" % CHARS_PRESET_VALUE)
-    assert CHARS_OWN == 0
+    assert CHARS_CHANGED == 0
     a.raw("85 C9", "test        ecx,ecx")
     a.jcc_short("je", "opp_text_own")
-    a.raw("8D 89 " + _le(TXT_OPP_VALUES_PRESET - 1),
-          "lea         ecx,[ecx+%08Xh]" % (TXT_OPP_VALUES_PRESET - 1))
-    a.raw("51", "push        ecx")                # a built-in preset of "Figuren": "Gleich schnell, Computer-Karts 12"
+    a.raw("83 EC 20", "sub         esp,20h")      # an entry of "Figuren": "Gleich schnell, Computer-Karts 12"
+    a.raw("52", "push        edx")                # (its name at [edi-20h])
+    a.raw("8B C1", "mov         eax,ecx")
+    a.raw("8D 57 E0", "lea         edx,[edi-20h]")
+    a.call("figl_name")
+    t_mov(a, "eax", GP_POINTER)
     a.call("kart_text")
-    a.raw("58", "pop         eax")
+    a.raw("5A", "pop         edx")
+    a.raw("8D 47 E0", "lea         eax,[edi-20h]")
     a.raw("51", "push        ecx")
     a.raw("50", "push        eax")
-    a.jmp_short("opp_text_print")
+    a.raw("68 " + _le(TXT_OPP_VALUES_PRESET), "push        %s" % _imm(TXT_OPP_VALUES_PRESET))
+    a.jmp("opp_text_print")
     a.label("opp_text_own")
     a.raw("52", "push        edx")                # [edi-4] the buffer
     a.call("kart_text")

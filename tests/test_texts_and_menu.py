@@ -16,11 +16,13 @@ from mhk2patch.texts import TEXTS, text_overrides
 # a constant of consts/ (an id or several), (constant, n) for n ids from it on, or a range of ids.
 NOT_SELECTABLE = {
     "titles, headings and names beside the items": [
-        ("TXT_PICK_HEAD0", 4), ("TXT_EDIT_CAPTION0", 2), "TXT_EDIT_CHANGED", "TXT_CHARS_HEADS",
+        ("TXT_PICK_HEAD0", 4), ("TXT_EDIT_CAPTION0", 2), "TXT_EDIT_CHANGED", "TXT_EDIT_CHANGED_SMALL", "TXT_EDIT_TITLE_SMALL",
+        "TXT_CHARS_HEADS",
         ("TXT_FIGL_HEAD0", 4), ("TXT_ITML_HEAD0", 3), ("TXT_ITEMD_HEAD0", 3), "TXT_ITEMD_NAME_FMT", "TXT_VERSION",
         "TXT_PICK_NONE", "TXT_OWN_EMPTY", "TXT_CHL_EMPTY", "TXT_CHL_COUNT", "TXT_CHL_TIME"],
     "explanations and lines of values": [
         "TXT_INFO", "TXT_HINT", ("TXT_FIGL_INFO0", K.FIGL_N + 1), ("TXT_ITML_INFO0", K.ITML_N + 1), "TXT_ITEMD_LINE",
+        "TXT_ITEMD_LINE2",
         "TXT_ITEMD_TIME_INFO", "TXT_SIZE_DU_INFO", "TXT_OWN_VALUES", "TXT_GROUP_TEXTS", "TXT_LIMIT", "TXT_LIMIT_LOW",
         "TXT_LIMIT_OVER", "TXT_TOP", "TXT_CHAMP_OPP_VALUES", "TXT_EDIT_FULL", "TXT_CONF_TUNE_INFO",
         ("TXT_CONF_RESET_INFO0", 2)],

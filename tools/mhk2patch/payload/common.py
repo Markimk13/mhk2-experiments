@@ -11,7 +11,7 @@ from ..consts import *
 
 
 __all__ = ["c_disp", "cell_std", "ch_page", "ch_select", "char_of", "dbg_stamp", "emit_tune_base", "esp_op", "fc", "fpu_flags",
-           "get_text", "item_float", "list_side", "nav_keys", "medal_strings_free", "medal_times", "open_page",
+           "get_text", "item_float", "list_side", "nav_keys", "nav_target", "medal_strings_free", "medal_times", "open_page",
            "phys_flag", "rt_inc", "select_item", "st_inc", "st_unlock_id", "t_active", "tab_side", "t_call_import",
            "t_lea", "t_mem", "t_mov", "t_store", "tdisp", "upd_off_flag"]
 
@@ -259,6 +259,49 @@ def open_page(a, page):
 
 def select_item(a, item):
     a.raw("C7 86 48 01 00 00 %s" % _le(item), "mov         dword ptr [esi+00000148h],%s" % _imm(item))
+
+
+def nav_target(a, label, table, nav_n, last_item):
+    """The routine `label`: where the keys lead on a page with a list of presets (the tuning page, "Figuren",
+    "Items"). table: the moves (nav_n items per way), last_item: the entry selected last (PICK_LAST)."""
+    # Where does way ecx (0 up, 1 down, 2 left, 3 right) lead from item eax of a list of presets?
+    # Its table (pick_nav, list_nav), past what is hidden: up and down go on in the column; left and right take the
+    # nearest shown entry above in that column (only the own column hides entries, items 0..),
+    # else the next column. esi = menu, ebp = tune_T. Returns eax. Clobbers edx.
+    nav = tdisp(a, table)
+    a.label(label)
+    a.raw("6B D1 %02X" % nav_n, "imul        edx,ecx,%s" % _imm(nav_n))
+    a.raw("03 D0", "add         edx,eax")
+    a.raw("0F B6 84 15 " + _le(nav), "movzx       eax,byte ptr [ebp+edx+%08Xh]" % nav)
+    a.raw("3D " + _le(last_item), "cmp         eax,%s" % _imm(last_item))
+    a.jcc_short("jne", label + "_type")
+    t_mov(a, "eax", PICK_LAST)
+    a.label(label + "_type")
+    a.raw("6B D0 %02X" % MENU_ITEM_SIZE, "imul        edx,eax,%s" % _imm(MENU_ITEM_SIZE))
+    a.raw("03 96 34 01 00 00", "add         edx,dword ptr [esi+00000134h]")
+    a.raw("83 3A 00", "cmp         dword ptr [edx],0")
+    a.jcc_short("jne", label + "_done")               # shown (a button)
+    a.raw("83 F9 02", "cmp         ecx,2")
+    a.jcc_short("jae", label + "_side")
+    a.label(label + "_on")
+    a.raw("6B D1 %02X" % nav_n, "imul        edx,ecx,%s" % _imm(nav_n))
+    a.raw("03 D0", "add         edx,eax")
+    a.raw("0F B6 84 15 " + _le(nav), "movzx       eax,byte ptr [ebp+edx+%08Xh]" % nav)
+    a.jmp_short(label + "_type")
+    a.label(label + "_side")
+    a.raw("8B D0", "mov         edx,eax")
+    a.label(label + "_scan")
+    a.raw("4A", "dec         edx")
+    a.jcc_short("js", label + "_on")
+    a.raw("50", "push        eax")
+    a.raw("6B C2 %02X" % MENU_ITEM_SIZE, "imul        eax,edx,%s" % _imm(MENU_ITEM_SIZE))
+    a.raw("03 86 34 01 00 00", "add         eax,dword ptr [esi+00000134h]")
+    a.raw("83 38 00", "cmp         dword ptr [eax],0")
+    a.raw("58", "pop         eax")
+    a.jcc_short("je", label + "_scan")
+    a.raw("8B C2", "mov         eax,edx")
+    a.label(label + "_done")
+    a.raw("C3", "ret")
 
 
 def phys_flag(a):                     # flags: equal = switched on; clobbers eax, ecx

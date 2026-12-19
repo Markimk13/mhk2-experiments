@@ -1,22 +1,16 @@
 """#43 point 5: "Zufall" in the three preset lists (the tuning page, "Figuren", "Items"): the draw
-(model.random_preset, the game's random_preset), the item and the texts, and that "Zufall" is never a
-value a choice holds."""
+(model.random_preset, the game's random_preset), the button and its text."""
 import random
 import unittest
 from collections import Counter
 
 import helpers  # noqa: F401  (puts tools/ on the path)
 from mhk2patch import model
-from mhk2patch.consts import (CHAR_PRESETS, FIGL_COLUMNS, FIGL_ITEMS, FIGL_N, FIGL_RANDOM, ITEM_PRESETS, ITML_COLUMNS,
-                              ITML_ITEMS, ITML_N, ITML_RANDOM, PICK_ITEM_BACK, PICK_ITEM_EDIT, PICK_ITEM_NEXT,
-                              PICK_ITEM_RANDOM, PICK_LAST_ITEM, PICK_N, PICK_NAV_N, PICK_X_BUTTONS, PICK_X_RANDOM,
-                              TUNE_PRESETS, TXT_FIGL_INFO0, TXT_FIGL_NAME0, TXT_ITML_INFO0, TXT_ITML_NAME0,
-                              TXT_PICK_RANDOM, pick_nav)
+from mhk2patch.consts import (CHAR_PRESETS, FIGL_ITEM_BACK, FIGL_ITEM_EDIT, FIGL_ITEM_RANDOM, ITEM_PRESETS,
+                              ITML_ITEM_BACK, ITML_ITEM_EDIT, ITML_ITEM_RANDOM, LIST_X_BUTTONS, PICK_ITEM_BACK,
+                              PICK_ITEM_EDIT, PICK_ITEM_NEXT, PICK_ITEM_RANDOM, PICK_LAST_ITEM, PICK_N, PICK_NAV_N,
+                              PICK_X_BUTTONS, PICK_X_RANDOM, TUNE_PRESETS, TXT_PICK_RANDOM, pick_nav)
 from mhk2patch.texts import text_overrides
-
-
-def lines(lang):
-    return dict(text_overrides(lang, lines_only=True))
 
 
 class Draw(unittest.TestCase):
@@ -27,7 +21,7 @@ class Draw(unittest.TestCase):
                 self.assertEqual(got, set(range(n)) - {chosen}, (n, chosen))   # each other one exactly once
 
     def test_none_chosen(self):
-        for chosen in (-1, 8, 20, 27):                      # "Eigene" (entry 0 - 1), an own slot, out of range
+        for chosen in (-1, 8, 20, 27):                      # "Geändert" (entry 0 - 1), an own slot, out of range
             got = {model.random_preset(8, chosen, lambda m, r=r: r) for r in range(8)}
             self.assertEqual(got, set(range(8)), chosen)
 
@@ -50,17 +44,15 @@ class Draw(unittest.TestCase):
 
 
 class Lists(unittest.TestCase):
-    def test_random_is_an_item_not_a_value(self):
-        self.assertEqual((FIGL_RANDOM, FIGL_ITEMS), (FIGL_N, FIGL_N + 1))
-        self.assertEqual((ITML_RANDOM, ITML_ITEMS), (ITML_N, ITML_N + 1))
-        self.assertEqual(FIGL_COLUMNS[0][-1], FIGL_RANDOM)          # under "Eigene"
-        self.assertEqual(ITML_COLUMNS[0][-1], ITML_RANDOM)
-
-    def test_pick_button_row(self):
+    def test_button_rows(self):
+        """"Zufall" at the left end of the button row of all three lists, the others at the same places."""
         self.assertEqual(PICK_ITEM_RANDOM, PICK_ITEM_BACK + 1)
         xs = (PICK_X_RANDOM,) + PICK_X_BUTTONS                           # evenly spaced, left to right
         self.assertEqual(len({b - a for a, b in zip(xs, xs[1:])}), 1)
         self.assertEqual(xs[0], -xs[-1])
+        self.assertEqual(LIST_X_BUTTONS, (PICK_X_BUTTONS[0], PICK_X_BUTTONS[-1], PICK_X_RANDOM))
+        self.assertEqual((FIGL_ITEM_BACK, FIGL_ITEM_RANDOM), (FIGL_ITEM_EDIT + 1, FIGL_ITEM_EDIT + 2))
+        self.assertEqual((ITML_ITEM_BACK, ITML_ITEM_RANDOM), (ITML_ITEM_EDIT + 1, ITML_ITEM_EDIT + 2))
         nav = pick_nav()
         up, down, left, right = (nav[w * PICK_NAV_N:(w + 1) * PICK_NAV_N] for w in range(4))
         row = (PICK_ITEM_RANDOM, PICK_ITEM_EDIT, PICK_ITEM_NEXT, PICK_ITEM_BACK)
@@ -70,15 +62,9 @@ class Lists(unittest.TestCase):
             self.assertEqual(left[k], row[n - 1])
         self.assertTrue(all(down[k] in (PICK_ITEM_EDIT, PICK_ITEM_NEXT) or down[k] < PICK_N for k in range(PICK_N)))
 
-    def test_texts(self):
+    def test_text(self):
         for lang, word in (("de", "Zufall"), ("en", "Random")):
-            t = lines(lang)
-            self.assertEqual(t[TXT_PICK_RANDOM], word)
-            self.assertEqual(t[TXT_FIGL_NAME0 + FIGL_RANDOM], word)
-            self.assertEqual(t[TXT_ITML_NAME0 + ITML_RANDOM], word)
-            for info in (t[TXT_FIGL_INFO0 + FIGL_RANDOM], t[TXT_ITML_INFO0 + ITML_RANDOM]):
-                self.assertIn(word + ":", info)
-                self.assertLessEqual(info.count("<br>"), 2)
+            self.assertEqual(dict(text_overrides(lang, lines_only=True))[TXT_PICK_RANDOM], word)
 
 
 if __name__ == "__main__":

@@ -170,18 +170,24 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Pro Figur** (1.14, issue #41). The row's value is 0 *Aus* or 1 *An*. With *An*,
   `opp_perchar` makes the race read the rows of *Figuren*: *Tempo* and *Verbessert* per character
   instead of the two rows of *Gegner*. The button *Figuren* opens a list (menu page 0x20,
-  `figl_build` / `figl_update`) of *Eigene* and nine built-in presets, built like the tuning
-  page. Its *Bearbeiten* opens the page with the values. A dword in the save holds the chosen
-  entry. `chars_choose` writes a preset's 29 values (*Tempo*, *Verbessert*, *An*, *Größe*, *Du*)
-  into the rows. It keeps the player's own values in the save until *Eigene* comes back. A change
-  of any value on the page sets the choice to *Eigene* (`chars_edit`). The race reads only the
-  rows.
-- **Zufall** (1.14, issue #43). The tuning page has a fourth button, *Zufall*, and the lists of
-  *Figuren* and *Items* an entry *Zufall* under *Eigene*. It is an item of the page, never a value
-  in the save. Enter on it calls `random_preset`: rand(n − 1) over the n built-in presets,
-  stepping over the one chosen now (rand(n) when *Eigene*, an own slot or nothing is chosen;
+  `figl_build` / `figl_update`) of ten built-in presets and eight own slots, built like the tuning
+  page. Its *Bearbeiten* opens the page with the values. The race reads only the rows.
+- **Own slots of the lists** (1.14, issue #43). The lists of *Figuren* and *Items* work alike
+  (`payload/list_slots.py`, emitted once per list with the prefix `figl_` or `itml_`). Entry 0 is
+  *Geändert*, 1.. the built-in presets, 0x20 to 0x27 the own slots, so a later preset moves no slot.
+  `_choose` copies an entry's values (29 of *Figuren*, 36 of *Items*) into the rows and notes it as the
+  one copied last. After each step `lists_changed` looks up which entry the rows equal now: the one
+  copied last, then the built-in ones, then the slots, else 0. The edit pages, the question page and
+  the name page of the tuning class serve all three lists: `OWN_LIST` (0 tuning, 1 *Figuren*, 2
+  *Items*) picks the routines (`lst_tab`). The Python mirrors are `model.list_match`, `list_base` and
+  `list_migrate`.
+- **Wide names.** `name_wide` adds up the widths of a name's characters (`name_widths`). Above 178 the
+  lists and the titles of the edit pages take a text with a smaller scale.
+- **Zufall** (1.14, issue #43). The tuning page and the lists of *Figuren* and *Items* have a button
+  *Zufall* at the left end of the button row. Enter on it calls `random_preset`: rand(n − 1) over the n built-in presets,
+  stepping over the one chosen now (rand(n) when an own slot or nothing is chosen;
   `rand` is the game's 0x4922D0). The preset drawn goes through the same code as Enter on it
-  (`preset_load` with `TUNE_LAST`, `chars_choose`, `items_choose`), and the page is built anew with
+  (`preset_load` with `TUNE_LAST`, `figl_choose`, `itml_choose`), and the page is built anew with
   the cursor on it. Nothing is drawn at the race start.
 - **Characters per kart.** At the race start, `kart_char` (0x409833, before the Car load at
   0x409847) gives each kart number its character: humans and *Pro Figur* off take their slot's
@@ -446,7 +452,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   appends an entry. *Löschen* moves the later entries up by one, cuts the file with
   `SetEndOfFile` and deletes the phantom with `DeleteFileA` (found with `GetProcAddress`).
 - **Question page** (menu page 26h, `conf_build` / `conf_update`). *Löschen* on the list page,
-  and *Löschen* or *Speichern* on a filled slot of the own presets, set `CONF_KIND` (0x8850A0:
+  *Löschen* or *Speichern* on a filled slot of the own presets, and *Zurücksetzen*, set `CONF_KIND` (0x8850A0:
   1 challenge, 2 delete slot, 3 overwrite slot) and open it. Item 0 is *Ja, …*, item 1
   *Abbrechen* (selected). Then come the challenge's lines or the slot and its values, and the
   question as the title. *Abbrechen* and *menu back* return with the asking button selected.
@@ -842,10 +848,10 @@ patch keeps its records.
   | 0x2B20 | *Verbessert* of the seven characters (0 or 1) |
   | 0x2B3C | *An* of the seven characters (0 or 1) |
   | 0x2B58 | *Größe* of the seven characters, then *Du* at 0x2B74 (percent, 50..200) |
-  | 0x2B78 | The chosen entry of the list *Figuren*: 0 *Eigene*, 1..9 the presets |
-  | 0x2B7C | The player's own *An*, *Größe* and *Du* while a preset is chosen (15 bytes) |
+  | 0x2B78 | The chosen entry of the list *Figuren*: 0 *Geändert*, 1..10 the presets, 0x20..0x27 the own slots |
+  | 0x2B7C | Not used any more. Up to 1.14-pre90: *An*, *Größe* and *Du* of the single *Eigene* while a preset is chosen (15 bytes) |
   | 0x2B8C | `FGSZ`: this save has the sizes. Without it, every size is 100. |
-  | 0x2B90 | The player's own *Tempo* and *Verbessert* while a preset is chosen (14 words) |
+  | 0x2B90 | Not used any more. Up to 1.14-pre90: *Tempo* and *Verbessert* of the single *Eigene* (14 words) |
   | 0x2BAC | `FGON`: this save has *An*. Without it, every character is on. |
 - **Items** (1.14). A highscore entry that the game never reaches: 50 cc, track 57, offset
   0x2A44, 0xB4 bytes:
@@ -857,11 +863,21 @@ patch keeps its records.
   | 0x2A4C | *Spezial-Items* in % (0..100) |
   | 0x2A50 | *Pro Item*: 0 *Aus*, 1 *An* |
   | 0x2A54 | The 36 cells of the grid as dwords, column by column: *Anteil* and *Spezial* of the eight items, then *Größe*, *Dauer*, *Schub*, *Treffer*, *Reichweite* of the items that have them (*Dauer* in hundredths of a second, the others in %), then *Liegezeit* in s (0 *Nie*) of Wurfloch, Fakebox and X-Feld at 0x2AD8 |
-  | 0x2AEC | The chosen entry of the list: 0 *Eigene*, 1..7 the presets |
+  | 0x2AEC | The chosen entry of the list: 0 *Geändert*, 1..7 the presets, 0x20..0x27 the own slots |
   | 0x2AF0 | `ITM6`: this save has the cells. With `ITM5` (1.14-pre), *Treffer* is in hundredths of a second and becomes %, to the nearest 25 %. With `ITM4` (1.14-pre), *Dauer* is in % and becomes hundredths of a second. Both happen once, in both copies of the cells. With `ITM3` (1.14-pre), the three cells of *Liegezeit* become *Nie* first. Without any of them, *Pro Item* is off and *Standard* chosen. |
 
-  The player's own cells while a preset is chosen are in the free highscore entry 56, offset
+  Up to 1.14-pre90 the cells of the single *Eigene* were in the free highscore entry 56, offset
   0x2990, in the same order.
+- **Own presets of Figuren and Items** (1.14). The free highscore entries 48 to 55, offset 0x23F0:
+  eight slots of *Figuren*, then eight of *Items* at 0x26C0, 90 bytes each: the values as 36 words (*Figuren*
+  uses 29), the name (16 bytes, empty: *Eigene N*) and a word that is 1 in a filled slot. In entry 56:
+
+  | Offset | Content |
+  | --- | --- |
+  | 0x2A20 | `LOT8`: this save has the slots. Without it, the slots are emptied once, and the values of the single *Eigene* of 1.14-pre become slot 1, unless they equal *Standard*. A chosen *Eigene* stays chosen as that slot. |
+  | 0x2A24 | The entry of *Figuren* copied last |
+  | 0x2A28 | The entry of *Items* copied last |
+  | 0x2A2C | The list whose slot the question page or the name page is for: 0 tuning, 1 *Figuren*, 2 *Items* |
 - **Stats** (1.12). The highscore entry of 50 cc, track 9, offset 0x7D0, marker `STA2`. See
   [Stats and achievements](#stats-and-achievements).
 

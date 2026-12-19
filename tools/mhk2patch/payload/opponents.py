@@ -90,7 +90,7 @@ def emit_per_char(a):
     character of a car, opp_car_char). The geometric driver asks opp_smart and opp_changed."""
     gp = tdisp(a, GP_POINTER)
 
-    # Is "Pro Figur" on ("Eigene" or a preset: anything but "Aus")? eax = GameParameters. Returns
+    # Is "Pro Figur" on (anything but "Aus")? eax = GameParameters. Returns
     # "equal" if it is; keeps every register.
     a.label("opp_perchar")
     a.raw("81 B8 %s %s" % (_le(CHARS_MARK), _le(CHARS_MAGIC)),

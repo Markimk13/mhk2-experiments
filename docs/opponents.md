@@ -135,21 +135,22 @@ Switch *Per character* on to give each character its own values:
 
 1. Set *Per character* to *On*.
 2. Select the button *Characters* right below it. It shows the preset that you chose, for
-   example *Characters: Custom*. The list of presets opens.
-3. Select a preset and press Enter. Or select *Custom* (*Eigene*) and then *Edit*
-   (*Bearbeiten*) to set the values yourself.
+   example *Characters: Standard*. The list of presets opens.
+3. Select a preset and press Enter. Then select *Edit* (*Bearbeiten*) if you want to change its
+   values.
 4. Select *Back* (*Zurück*) to go back to *Opponents*.
 
 ![list of presets](../screenshots/26-character-presets.png)
 
-The list has four columns: *Custom*, then the presets by what they change: *Pace*, *Size* and
-*Characters*. Your choice is green. Below the list, a text describes the entry under the cursor.
+The list has four columns: *Own* (*Eigene*) with your own presets, then the presets by what they
+change: *Pace*, *Size* and *Characters*. Your choice is green. Below the list, a text describes the entry under the cursor.
 
-*Random* (*Zufall*), under *Custom*, picks one of the presets at random, never the one that you
+*Random* (*Zufall*), left of *Edit*, picks one of the built-in presets at random, never the one that you
 have now. The list jumps right to it, and it is your choice as if you had selected it. Select
 *Random* again for another one.
 
-*Edit* opens the page with the values of each character. Its title shows the chosen preset.
+*Edit* opens the page with the values of each character. Its title shows the chosen preset, and
+*(changed)* (*(geändert)*) behind it when you change a value.
 
 ![page Characters](../screenshots/25-characters.png)
 
@@ -181,7 +182,7 @@ character also joins, as *Moorhuhn 2*.
 
 | Preset | What it sets |
 | --- | --- |
-| *Custom* (*Eigene*) | Your own values |
+| *Standard* | The opponents as in the game. *Improved* is off. |
 | *Equal pace* (*Gleich schnell*) | Each character gets the *Pace* that brings its top speed to that of the fastest one. The game computes it at the start of every race, for the class or the tuning values of that race, so it fits every class and every tuning. The column *Pace* shows *Auto*. In 250 cc the light karts reach the speed wall first and stay up to 6 % apart. |
 | *Rival* (*Rivale*) | *Snowman* drives at 200 %, the others at *default* |
 | *Reversed* (*Umgekehrt*) | The slow characters drive fast, the fast ones slow: *Kröt* at 200 %, down to *Moorhuhn* at 50 % |
@@ -192,11 +193,24 @@ character also joins, as *Moorhuhn 2*.
 | *Snowmen* (*Schneemänner*) | Only *Snowman* is on. All computer karts are snowmen. |
 | *Chaos* | Each character has its own size and *Pace*. |
 
-The presets other than *Custom* set every character on, improved, at *default* and at size 100 %,
-unless the table says otherwise. When you change a value on the page of a preset, your choice changes to
-*Custom*, with the values of the preset and your change. For *Equal pace*, the *Pace* values
-are then fixed: 100, 100, 150, 120, 100, 180 and 110 % (*Moorhuhn* to *Hank*), a fit for 150 to
-250 cc. A preset keeps your own values: back on *Custom*, they return.
+The presets set every character on, improved, at *default* and at size 100 %, unless the table says
+otherwise. When you change a value of *Equal pace*, the *Pace* values are then fixed: 100, 100, 150,
+120, 100, 180 and 110 % (*Moorhuhn* to *Hank*), a fit for 150 to 250 cc.
+
+Until you save your changes, the column *Own* shows them as *Changed* (*Geändert*). They count in
+the race too, but they are gone when you choose another preset.
+
+**Own presets.** You can keep 8 presets of your own in the column *Own* (*Eigene*), as in the
+[tuning class](tuning-class.md#own-presets):
+
+1. Choose a preset, select *Edit* and change the values.
+2. Select *Save* (*Speichern*). The values go into the first free slot, and the name page opens.
+3. Type a name of up to 15 characters and press *Next*, or press Esc to keep *Custom N* (*Eigene N*).
+
+On the page of an own preset, *Save* overwrites it, *Rename* (*Umbenennen*) changes its name and
+*Delete* (*Löschen*) empties its slot. *Reset* (*Zurücksetzen*) brings back the values of the preset
+that you started from. The game asks before it overwrites, deletes or resets. When all 8 slots are
+full, *Save* tells you to delete one first.
 
 **Size.** *Size* makes the whole kart bigger or smaller: the kart and its driver, the wheels and
 springs, the box with which it hits walls and other karts, and its weight. A kart at 200 % is

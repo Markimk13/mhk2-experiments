@@ -138,6 +138,7 @@ def emit_page_builder(a):
     a.raw("B9 " + _le(TXT_PICK_ON), "mov         ecx,%s" % _imm(TXT_PICK_ON))
     a.label("pick_build_text")
     a.raw("8B C4", "mov         eax,esp")
+    a.call("pick_format")
     a.raw("50", "push        eax")
     a.raw("51", "push        ecx")
     a.raw("8D 44 24 28", "lea         eax,[esp+28h]")
@@ -341,42 +342,10 @@ def emit_edit_page(a):
     a.jcc_near("je", "sub_build_items")
     a.raw("83 FB %02X" % PAGE_KART, "cmp         ebx,%s" % _imm(PAGE_KART))
     a.jcc_near("jne", "sub_build_back")
-    a.call("edit_own")                            # the edit page's buttons: an own preset has five
+    a.call("edit_own")                            # the edit page's buttons
     a.raw("8B F8", "mov         edi,eax")
     assert (EDIT_ITEM_SAVE, EDIT_ITEM_BACK) == (ROW_GRAVITY, ROW_GRAVITY + len(EDIT_BUTTONS) - 1)
-    for k, (text, (x_own, y_own), builtin) in enumerate(EDIT_BUTTONS):
-        if builtin is None:
-            a.raw("85 FF", "test        edi,edi")
-            a.jcc_short("jns", "sub_build_btn%d" % k)
-            a.raw("6A 00", "push        0")       # a built-in preset: an empty label in its place
-            a.raw("6A 00", "push        0")
-            a.raw("8D 44 24 04", "lea         eax,[esp+4]")
-            a.raw("50", "push        eax")
-            a.raw("8B CE", "mov         ecx,esi")
-            a.call(ADD_LABEL)
-            a.raw("59", "pop         ecx")
-            a.jmp_short("sub_build_btn%d_done" % k)
-            a.label("sub_build_btn%d" % k)
-            x_builtin, y_builtin = x_own, y_own
-        else:
-            x_builtin, y_builtin = builtin
-        a.raw("B8 " + _le(TXT_EDIT_BUTTON0 + text), "mov         eax,%s" % _imm(TXT_EDIT_BUTTON0 + text))
-        a.raw("BA " + _le(y_own), "mov         edx,%s" % _imm(y_own))
-        if y_builtin != y_own:
-            a.raw("85 FF", "test        edi,edi")
-            a.jcc_short("jns", "sub_build_btn%d_y" % k)
-            a.raw("BA " + _le(y_builtin), "mov         edx,%s" % _imm(y_builtin))
-            a.label("sub_build_btn%d_y" % k)
-        a.call("tune_button")
-        bits_own, bits_builtin = (struct.unpack("<I", struct.pack("<f", x))[0] for x in (x_own, x_builtin))
-        a.raw("B8 " + _le(bits_own), "mov         eax,%s" % _imm(bits_own))
-        if bits_builtin != bits_own:
-            a.raw("85 FF", "test        edi,edi")
-            a.jcc_short("jns", "sub_build_btn%d_x" % k)
-            a.raw("B8 " + _le(bits_builtin), "mov         eax,%s" % _imm(bits_builtin))
-            a.label("sub_build_btn%d_x" % k)
-        a.call("st_last_x")
-        a.label("sub_build_btn%d_done" % k)
+    a.call("edit_btns")
     a.raw("BF " + _le(TUNE_Y_LIMIT["kart"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["kart"]))   # (the text routine clobbers eax)
     a.jmp("sub_build_limit")
     a.label("sub_build_back")                     # "Gegner": "Figuren", "Zurück"
@@ -393,7 +362,7 @@ def emit_edit_page(a):
     a.raw("81 EC 80 00 00 00", "sub         esp,80h")      # its text: "Figuren: <the chosen preset>"
     a.raw("8B D4", "mov         edx,esp")
     a.raw("B8 " + _le(TXT_CHARS_BUTTON_PRESET), "mov         eax,%s" % _imm(TXT_CHARS_BUTTON_PRESET))
-    a.call("chars_preset_text")
+    a.call("figl_preset_text")
     a.raw("B8 " + _le(OPP_ITEM_CHARS), "mov         eax,%s" % _imm(OPP_ITEM_CHARS))
     a.raw("8B D4", "mov         edx,esp")
     a.call("item_setstr")
@@ -422,7 +391,7 @@ def emit_edit_page(a):
     a.raw("81 EC 80 00 00 00", "sub         esp,80h")      # its text: "Items: <the chosen entry>"
     a.raw("8B D4", "mov         edx,esp")
     a.raw("B8 " + _le(TXT_ITEMS_LIST_BUTTON), "mov         eax,%s" % _imm(TXT_ITEMS_LIST_BUTTON))
-    a.call("items_preset_text")
+    a.call("itml_preset_text")
     a.raw("B8 " + _le(ITEMS_ITEM_LIST), "mov         eax,%s" % _imm(ITEMS_ITEM_LIST))
     a.raw("8B D4", "mov         edx,esp")
     a.call("item_setstr")
@@ -549,6 +518,45 @@ def emit_edit_page(a):
     a.raw("05 " + _le(EDIT_Y0), "add         eax,%s" % _imm(EDIT_Y0))
     a.raw("C3", "ret")
 
+    # The five buttons of an edit page (the tuning class, "Figuren", the grid of "Items"): an own preset
+    # (edi = its slot) has five, a built-in one (edi = -1) three. esi = menu, ebp = tune_T. Clobbers
+    # eax, ecx, edx.
+    a.label("edit_btns")
+    for k, (text, (x_own, y_own), builtin) in enumerate(EDIT_BUTTONS):
+        if builtin is None:
+            a.raw("85 FF", "test        edi,edi")
+            a.jcc_short("jns", "edit_btns_%d" % k)
+            a.raw("6A 00", "push        0")       # a built-in preset: an empty label in its place
+            a.raw("6A 00", "push        0")
+            a.raw("8D 44 24 04", "lea         eax,[esp+4]")
+            a.raw("50", "push        eax")
+            a.raw("8B CE", "mov         ecx,esi")
+            a.call(ADD_LABEL)
+            a.raw("59", "pop         ecx")
+            a.jmp_short("edit_btns_%d_done" % k)
+            a.label("edit_btns_%d" % k)
+            x_builtin, y_builtin = x_own, y_own
+        else:
+            x_builtin, y_builtin = builtin
+        a.raw("B8 " + _le(TXT_EDIT_BUTTON0 + text), "mov         eax,%s" % _imm(TXT_EDIT_BUTTON0 + text))
+        a.raw("BA " + _le(y_own), "mov         edx,%s" % _imm(y_own))
+        if y_builtin != y_own:
+            a.raw("85 FF", "test        edi,edi")
+            a.jcc_short("jns", "edit_btns_%d_y" % k)
+            a.raw("BA " + _le(y_builtin), "mov         edx,%s" % _imm(y_builtin))
+            a.label("edit_btns_%d_y" % k)
+        a.call("tune_button")
+        bits_own, bits_builtin = (struct.unpack("<I", struct.pack("<f", x))[0] for x in (x_own, x_builtin))
+        a.raw("B8 " + _le(bits_own), "mov         eax,%s" % _imm(bits_own))
+        if bits_builtin != bits_own:
+            a.raw("85 FF", "test        edi,edi")
+            a.jcc_short("jns", "edit_btns_%d_x" % k)
+            a.raw("B8 " + _le(bits_builtin), "mov         eax,%s" % _imm(bits_builtin))
+            a.label("edit_btns_%d_x" % k)
+        a.call("st_last_x")
+        a.label("edit_btns_%d_done" % k)
+    a.raw("C3", "ret")
+
     # Do the values come from an own preset (TUNE_LAST a filled slot)? Returns eax = the slot, or
     # -1, and the flags of test eax,eax. ebp = tune_T. Clobbers ecx.
     a.label("edit_own")
@@ -571,18 +579,24 @@ def emit_edit_page(a):
 
     # The edit page's title: "<the preset the values equal>", or the one they came from
     # with "(geändert)". edx = buffer (100h bytes), ebp = tune_T. Clobbers eax, ecx, edx.
+    # (figl_title and itml_title go on at edit_title_name and edit_title_add, with the same frame.)
     a.label("edit_title_text")
     a.raw("53", "push        ebx")
     a.raw("57", "push        edi")
     a.raw("8B FA", "mov         edi,edx")
     t_mov(a, "ebx", GP_POINTER)
-    a.raw("83 EC 60", "sub         esp,60h")      # +0 the name (20h), +20h with "(geändert)" (40h)
+    a.raw("83 EC 7C", "sub         esp,7Ch")      # +0 the name (20h), +20h with "(geändert)" (5Ch)
     a.call("tune_match")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("js", "edit_title_changed")
     a.raw("8B D4", "mov         edx,esp")
     a.call("tune_preset_name")
+    a.label("edit_title_name")                    # only the name (figl_title and itml_title too)
     a.raw("8B C4", "mov         eax,esp")
+    a.raw("B9 " + _le(TXT_EDIT_TITLE), "mov         ecx,%s" % _imm(TXT_EDIT_TITLE))
+    a.call("name_wide")
+    a.jcc_short("jbe", "edit_title_print")
+    a.raw("B9 " + _le(TXT_EDIT_TITLE_SMALL), "mov         ecx,%s" % _imm(TXT_EDIT_TITLE_SMALL))
     a.jmp_short("edit_title_print")
     a.label("edit_title_changed")
     a.raw("8B 83 " + _le(TUNE_LAST), "mov         eax,dword ptr [ebx+%08Xh]" % TUNE_LAST)
@@ -592,23 +606,57 @@ def emit_edit_page(a):
     a.label("edit_title_base")
     a.raw("8B D4", "mov         edx,esp")
     a.call("tune_preset_name")
+    a.label("edit_title_add")
     a.raw("8B C4", "mov         eax,esp")
     a.raw("50", "push        eax")
-    a.raw("68 " + _le(TXT_EDIT_CHANGED), "push        %s" % _imm(TXT_EDIT_CHANGED))
+    a.raw("B9 " + _le(TXT_EDIT_CHANGED), "mov         ecx,%s" % _imm(TXT_EDIT_CHANGED))
+    a.call("name_wide")
+    a.jcc_short("jbe", "edit_title_format")
+    a.raw("B9 " + _le(TXT_EDIT_CHANGED_SMALL), "mov         ecx,%s" % _imm(TXT_EDIT_CHANGED_SMALL))
+    a.label("edit_title_format")
+    a.raw("51", "push        ecx")
     a.raw("8D 44 24 28", "lea         eax,[esp+28h]")
     a.raw("50", "push        eax")
     a.call("tune_printf")
     a.raw("83 C4 0C", "add         esp,0Ch")
     a.raw("8D 44 24 20", "lea         eax,[esp+20h]")
+    a.raw("B9 " + _le(TXT_EDIT_TITLE), "mov         ecx,%s" % _imm(TXT_EDIT_TITLE))
     a.label("edit_title_print")
     a.raw("50", "push        eax")
-    a.raw("68 " + _le(TXT_EDIT_TITLE), "push        %s" % _imm(TXT_EDIT_TITLE))
+    a.raw("51", "push        ecx")
     a.raw("57", "push        edi")
     a.call("tune_printf")
     a.raw("83 C4 0C", "add         esp,0Ch")
-    a.raw("83 C4 60", "add         esp,60h")
+    a.raw("83 C4 7C", "add         esp,7Ch")
     a.raw("5F", "pop         edi")
     a.raw("5B", "pop         ebx")
+    a.raw("C3", "ret")
+
+    # Is the name at eax wider than NAME_WIDE (name_width)? Returns "above" if so. ebp = tune_T. Keeps
+    # every register. pick_format: the format ecx of an entry (TXT_PICK or TXT_PICK_ON) becomes the
+    # smaller one for such a name.
+    a.label("name_wide")
+    a.raw("60", "pushad")
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("name_wide_next")
+    a.raw("0F B6 10", "movzx       edx,byte ptr [eax]")
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("je", "name_wide_done")
+    d = tdisp(a, "name_widths")
+    a.raw("0F B6 94 15 " + _le(d), "movzx       edx,byte ptr [ebp+edx+%08Xh]" % d)
+    a.raw("03 CA", "add         ecx,edx")
+    a.raw("40", "inc         eax")
+    a.jmp_short("name_wide_next")
+    a.label("name_wide_done")
+    a.raw("81 F9 " + _le(NAME_WIDE), "cmp         ecx,%s" % _imm(NAME_WIDE))
+    a.raw("61", "popad")                          # (keeps the flags)
+    a.raw("C3", "ret")
+    a.label("pick_format")
+    a.call("name_wide")
+    a.jcc_short("jbe", "pick_format_done")
+    d = (TXT_PICK_SMALL - TXT_PICK) & 0xFFFFFFFF
+    a.raw("81 C1 " + _le(d), "add         ecx,%s" % _imm(d))
+    a.label("pick_format_done")
     a.raw("C3", "ret")
 
 
@@ -655,9 +703,10 @@ def emit_chars_page(a):
     a.raw("47", "inc         edi")
     a.raw("83 FF %02X" % (ROW_CHAR_TEMPO + len(CHARS_ITEM_ROWS)), "cmp         edi,%s" % _imm(ROW_CHAR_TEMPO + len(CHARS_ITEM_ROWS)))
     a.jcc_short("jb", "chars_build_row")
-    a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
-    a.raw("BA " + _le(TUNE_Y_BACK), "mov         edx,%s" % _imm(TUNE_Y_BACK))
-    a.call("tune_button")
+    t_mov(a, "ebx", GP_POINTER)
+    a.call("figl_own")                            # the edit page's buttons, as the tuning class has them
+    a.raw("8B F8", "mov         edi,eax")
+    a.call("edit_btns")
     y = TUNE_Y_LIMIT["chars"]
     limit_label(a, "68 " + _le(y), "push        %s" % _imm(y),
                 "B8 " + _le(PAGE_CHARS), "mov         eax,%s" % _imm(PAGE_CHARS))
@@ -696,10 +745,9 @@ def emit_chars_page(a):
         a.raw("83 C4 1C", "add         esp,1Ch")
         a.raw("B8 " + _le(x), "mov         eax,%s" % _imm(x))
         a.call("st_last_x")
-    a.raw("81 EC 00 01 00 00", "sub         esp,100h")      # the title: "Figuren: <the chosen preset>"
+    a.raw("81 EC 00 01 00 00", "sub         esp,100h")      # the title: "<the chosen preset>"
     a.raw("8B D4", "mov         edx,esp")
-    a.raw("B8 " + _le(TXT_CHARS_TITLE_PRESET), "mov         eax,%s" % _imm(TXT_CHARS_TITLE_PRESET))
-    a.call("chars_preset_text")
+    a.call("figl_title")
     a.raw("8B C4", "mov         eax,esp")
     a.raw("50", "push        eax")
     a.raw("8B CE", "mov         ecx,esi")

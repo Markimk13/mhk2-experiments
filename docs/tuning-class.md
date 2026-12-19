@@ -113,11 +113,16 @@ To save your own preset:
 4. Type the name. It can have 15 characters: letters, digits and `- . !`.
 5. Press *Next* to keep the name, or Esc to keep the default name, *Custom N* (*Eigene N*).
 
+A name with many wide letters is drawn smaller, so it fits into the column and the title.
+
 When all 8 slots are full, *Save* shows a message. Delete an own preset first.
 
 When you edit one of your own presets, *Save* saves the changes into it. The game asks
 first: *Yes, overwrite* (*Ja, überschreiben*) or *Cancel* (*Abbrechen*). *Rename* opens the name
 page, and *Delete* empties the slot.
+
+The lists of [Characters](opponents.md#per-character) and [Items](items.md#per-item) have 8 own presets
+each, saved in the same way.
 
 ### The line Pushing the limits
 

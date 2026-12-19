@@ -45,7 +45,11 @@ def emit_question_page(a):
     a.raw("BA " + _le(CONF_Y_OWN[1]), "mov         edx,%s" % _imm(CONF_Y_OWN[1]))
     a.call("tune_button")
     a.raw("81 EC " + _le(OWN_VALUES_BUF), "sub         esp,%s" % _imm(OWN_VALUES_BUF))
-    for item, y in ((0, OWN_Y_SLOT), (1, OWN_Y_VALUES)):  # the slot and its values, as on its page
+    # the slot and its values, as on its page; the values of "Figuren" and "Items" are too many: only the slot
+    for item, y in ((0, OWN_Y_SLOT), (1, OWN_Y_VALUES)):
+        if item:
+            a.raw("83 BB %s 00" % _le(OWN_LIST), "cmp         dword ptr [ebx+%08Xh],0" % OWN_LIST)
+            a.jcc_short("jne", "conf_build_own_done")
         a.raw("B8 %s" % _le(item), "mov         eax,%s" % _imm(item))
         a.raw("8B D4", "mov         edx,esp")
         a.call("own_text")
@@ -54,6 +58,7 @@ def emit_question_page(a):
         a.raw("50", "push        eax")
         a.raw("8B CE", "mov         ecx,esi")
         a.call(ADD_LABEL)
+    a.label("conf_build_own_done")
     a.raw("81 C4 " + _le(OWN_VALUES_BUF), "add         esp,%s" % _imm(OWN_VALUES_BUF))
     a.jmp("conf_build_title")
     a.label("conf_build_reset")                          # a reset (1.13): "Ja, zurücksetzen", "Abbrechen", what it clears
@@ -79,13 +84,8 @@ def emit_question_page(a):
         a.raw("BA " + _le(y), "mov         edx,%s" % _imm(y))
         a.call("tune_button")
     a.raw("81 EC 00 01 00 00", "sub         esp,100h")       # +0 the name (40h), +40h the line
-    a.raw("8B 83 " + _le(TUNE_LAST), "mov         eax,dword ptr [ebx+%08Xh]" % TUNE_LAST)
-    a.raw("83 F8 %02X" % PRESETS_ALL, "cmp         eax,%s" % _imm(PRESETS_ALL))
-    a.jcc_short("jb", "conf_build_tune_name")
-    a.raw("B8 " + _le(TUNE_PRESET_DEFAULT), "mov         eax,%s" % _imm(TUNE_PRESET_DEFAULT))
-    a.label("conf_build_tune_name")
     a.raw("8B D4", "mov         edx,esp")
-    a.call("tune_preset_name")
+    a.call("lst_base_name")
     a.raw("8B C4", "mov         eax,esp")
     a.raw("50", "push        eax")
     a.raw("68 " + _le(TXT_CONF_TUNE_INFO), "push        %s" % _imm(TXT_CONF_TUNE_INFO))
@@ -142,17 +142,7 @@ def emit_question_page(a):
     t_mem(a, "8B", 0, CONF_KIND, "mov         eax,dword ptr %s")
     a.raw("83 F8 %02X" % CONF_TUNE_RESET, "cmp         eax,%s" % _imm(CONF_TUNE_RESET))
     a.jcc_short("jne", "conf_yes_nottune")
-    a.raw("8B 83 " + _le(TUNE_LAST), "mov         eax,dword ptr [ebx+%08Xh]" % TUNE_LAST)   # the preset's values
-    a.raw("83 F8 %02X" % PRESETS_ALL, "cmp         eax,%s" % _imm(PRESETS_ALL))
-    a.jcc_short("jae", "conf_tune_default")
-    a.call("tune_preset_ptr")
-    a.jcc_short("je", "conf_tune_default")
-    a.call("preset_load")
-    a.jmp_short("conf_tune_done")
-    a.label("conf_tune_default")                          # (no preset: the defaults, 250 cc)
-    a.raw("8B C3", "mov         eax,ebx")
-    a.call("tune_reset")
-    a.label("conf_tune_done")
+    a.call("lst_reset")                                   # the preset's values
     a.call("play_toggle")
     a.jmp("conf_no")
     a.label("conf_yes_nottune")
@@ -172,28 +162,14 @@ def emit_question_page(a):
     a.call("play_toggle")
     a.jmp_short("conf_no")
     a.label("conf_yes_own")
-    a.raw("8B 8B " + _le(OWN_CUR), "mov         ecx,dword ptr [ebx+%08Xh]" % OWN_CUR)
-    a.raw("83 E1 07", "and         ecx,7")
-    a.raw("C1 E1 05", "shl         ecx,5")
-    a.raw("8D BC 0B " + _le(OWN_BASE), "lea         edi,[ebx+ecx+%08Xh]" % OWN_BASE)   # the slot
     a.raw("83 F8 %02X" % CONF_OWN_SAVE, "cmp         eax,%s" % _imm(CONF_OWN_SAVE))
     a.jcc_short("je", "conf_save")
-    a.raw("33 C0", "xor         eax,eax")                                 # delete: the slot goes,
-    a.raw("B9 %s" % _le(OWN_SLOT // 4), "mov         ecx,%s" % _imm(OWN_SLOT // 4))
-    a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
-    a.raw("C7 83 %s %s" % (_le(TUNE_LAST), _le(TUNE_PRESET_DEFAULT)),     # the values stay ("Geändert")
-          "mov         dword ptr [ebx+%08Xh],%s" % (TUNE_LAST, _imm(TUNE_PRESET_DEFAULT)))
+    a.call("lst_clear")                                   # delete: the slot goes, the values stay ("Geändert")
     a.call("play_toggle")
-    ch_page(a, PAGE_TUNING)
+    a.call("lst_list")
     a.jmp("tune_out")
-    a.label("conf_save")                                                  # overwrite: as "Speichern"
-    a.raw("33 C9", "xor         ecx,ecx")
-    a.label("conf_save_copy")
-    a.raw("8B 84 8B " + _le(TUNE_VALUES), "mov         eax,dword ptr [ebx+ecx*4+%08Xh]" % TUNE_VALUES)
-    a.raw("66 89 04 4F", "mov         word ptr [edi+ecx*2],ax")
-    a.raw("41", "inc         ecx")
-    a.raw("83 F9 %02X" % PRESET_VALUES, "cmp         ecx,%d" % PRESET_VALUES)
-    a.jcc_short("jb", "conf_save_copy")
+    a.label("conf_save")                                  # overwrite: as "Speichern"
+    a.call("lst_store")
     a.label("conf_own_done")
     a.call("play_toggle")
     a.label("conf_no")
@@ -218,15 +194,13 @@ def emit_question_page(a):
     t_store(a, CHL_PREV, CHL_ITEM_DELETE)
     a.jmp("tune_out")
     a.label("conf_no_own")                                # the edit page, on the button that asked
-    a.raw("BF " + _le(EDIT_ITEM_DELETE), "mov         edi,%s" % _imm(EDIT_ITEM_DELETE))
-    a.raw("83 F8 %02X" % CONF_OWN_SAVE, "cmp         eax,%s" % _imm(CONF_OWN_SAVE))
-    a.jcc_short("jne", "conf_no_reset")
-    a.raw("BF " + _le(EDIT_ITEM_SAVE), "mov         edi,%s" % _imm(EDIT_ITEM_SAVE))
-    a.label("conf_no_reset")
-    a.raw("83 F8 %02X" % CONF_TUNE_RESET, "cmp         eax,%s" % _imm(CONF_TUNE_RESET))
-    a.jcc_short("jne", "conf_no_open")
-    a.raw("BF " + _le(EDIT_ITEM_RESET), "mov         edi,%s" % _imm(EDIT_ITEM_RESET))
-    a.label("conf_no_open")
-    ch_page(a, PAGE_KART)
-    a.raw("89 BE 48 01 00 00", "mov         dword ptr [esi+00000148h],edi")
+    for k, kind in ((EDIT_ITEM_DELETE, None), (EDIT_ITEM_SAVE, CONF_OWN_SAVE), (EDIT_ITEM_RESET, CONF_TUNE_RESET)):
+        if kind is not None:
+            a.raw("83 F8 %02X" % kind, "cmp         eax,%s" % _imm(kind))
+            a.jcc_short("jne", "conf_no_not%d" % kind)
+        a.raw("BF " + _le(k - EDIT_ITEM_SAVE), "mov         edi,%s" % _imm(k - EDIT_ITEM_SAVE))
+        if kind is not None:
+            a.label("conf_no_not%d" % kind)
+    a.raw("8B C7", "mov         eax,edi")
+    a.call("lst_edit")
     a.jmp("tune_out")

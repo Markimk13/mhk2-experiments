@@ -6,7 +6,7 @@ import helpers  # noqa: F401  (puts tools/ on the path)
 from mhk2patch import model
 from mhk2patch.consts import (ACH, ACH_MAGIC, ACH_MAGIC_V4, ACH_ORDER, ACH_REMAP4, ACH_TUNING, ACH_V14,
                               ACHIEVEMENTS, CHARS, DAVID_DU, DAVID_MIN, DAVID_OPP, KARTS_MAX, OPP_STANDARD,
-                              PERCHAR_OFF, PERCHAR_ON, CHARS_PROS, CHARS_OWN, CHAR_PRESETS, SIZE_STD,
+                              PERCHAR_OFF, PERCHAR_ON, CHARS_PROS, CHARS_CHANGED, LIST_OWN0, CHAR_PRESETS, SIZE_STD,
                               char_preset_values,
                               TEMPO_MAX)
 from mhk2patch.texts import TEXTS
@@ -65,7 +65,8 @@ class Pros(unittest.TestCase):
         self.assertFalse(model.ach_pros(0, 4, 2, KARTS_MAX, on, CHARS_PROS))         # two players: 48
         self.assertFalse(model.ach_pros(0, 3, 1, KARTS_MAX, on, CHARS_PROS))
         self.assertFalse(model.ach_pros(1, 4, 1, KARTS_MAX, on, CHARS_PROS))
-        self.assertFalse(model.ach_pros(0, 4, 1, KARTS_MAX, on, CHARS_OWN))          # own values, even if the same
+        self.assertFalse(model.ach_pros(0, 4, 1, KARTS_MAX, on, CHARS_CHANGED))      # changed values
+        self.assertFalse(model.ach_pros(0, 4, 1, KARTS_MAX, on, LIST_OWN0))          # an own preset
         self.assertFalse(model.ach_pros(0, 4, 1, KARTS_MAX, PERCHAR_OFF, CHARS_PROS))  # "Pro Figur" off
 
 

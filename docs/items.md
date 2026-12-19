@@ -12,8 +12,8 @@ strengths. The settings hold for you and for the computer karts.
 1. Go to the page *Select Championship* (*Meisterschaft wählen*), in any class.
 2. Select the button *Items*, below *Opponents* (*Gegner*). The line below the button shows
    *Special items* and *Box respawn*, such as *Special: 0 %, Box respawn: 3 s*. With
-   [*Per item*](#per-item) on, it shows the chosen preset or *Custom* (*Eigene*) first, such as
-   *Custom, Box respawn: 1 s*.
+   [*Per item*](#per-item) on, it shows the chosen preset first, such as
+   *Strong items, Box respawn: 1 s*.
 3. Change the values. *Back* (*Zurück*) or Esc takes you back to the championship page.
 
 The button is there when the button *Opponents* is there: after you unlock the tuning class, or
@@ -56,7 +56,7 @@ camera. A normal item works as in the game.
 ### Per item
 
 With *Per item* on, the button *Items: Standard* takes the place of *Special items*. It opens a
-list of presets and your own values (*Custom*, *Eigene*):
+list of presets, with your own ones in the column *Own* (*Eigene*):
 
 ![list of item presets](../screenshots/28-item-presets.png)
 
@@ -70,13 +70,28 @@ list of presets and your own values (*Custom*, *Eigene*):
 | *Weak items* (*Schwache Items*) | Every strength 50 %, the items by place |
 | *Chaos* | Every item equally often, 30 % special items, large items that reach far and last long, short hits |
 
-*Random* (*Zufall*), under *Custom*, picks one of the presets at random, never the one that you
+*Random* (*Zufall*), left of *Edit*, picks one of the built-in presets at random, never the one that you
 have now. The list jumps right to it, and it is your choice as if you had selected it. Select
 *Random* again for another one.
 
 Select a preset to use it. Select *Edit* (*Bearbeiten*) to see and change the values in a grid
-with one row for each item. A change to a preset makes it *Custom*, with the values that you
-see. Your own values stay while you try a preset: select *Custom* to get them back.
+with one row for each item. The title shows the preset, and *(changed)* (*(geändert)*) behind it when
+you change a value.
+
+Until you save your changes, the column *Own* shows them as *Changed* (*Geändert*). They count in
+the race too, but they are gone when you choose another preset.
+
+**Own presets.** You can keep 8 presets of your own in the column *Own* (*Eigene*), as in the
+[tuning class](tuning-class.md#own-presets):
+
+1. Choose a preset, select *Edit* and change the values.
+2. Select *Save* (*Speichern*). The values go into the first free slot, and the name page opens.
+3. Type a name of up to 15 characters and press *Next*, or press Esc to keep *Custom N* (*Eigene N*).
+
+On the page of an own preset, *Save* overwrites it, *Rename* (*Umbenennen*) changes its name and
+*Delete* (*Löschen*) empties its slot. *Reset* (*Zurücksetzen*) brings back the values of the preset
+that you started from. The game asks before it overwrites, deletes or resets. When all 8 slots are
+full, *Save* tells you to delete one first.
 
 ![grid of the items](../screenshots/29-item-grid.png)
 

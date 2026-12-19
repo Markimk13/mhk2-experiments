@@ -170,9 +170,10 @@ CHARS_END = PERCHAR_VALUE + 4 * (ROW_LAST + 1 - ROW_PERCHAR)
 CHARS_ON_MARK = CHARS_BASE + 0xB0
 CHARS_ON_MAGIC = 0x4E4F4746     # "FGON"
 assert CHARS_END <= CHARS_ON_MARK and CHARS_ON_MARK + 4 == CHARS_BASE + 0xB4
-# A built-in preset of "Figuren" chosen (#41): the player's own "Tempo" and "Verbessert" ("Eigene")
-# wait here as 14 words, in the order of the rows, right in front of the marker of "An" (#41 point 2);
-# the other 15 values ("An", "Größe", "Du") as bytes in CHARS_OWN2 (the rework of 2026-12-13).
+# Up to 1.14-pre90 "Figuren" had one "Eigene" instead of the own slots (LIST_SLOT): while a built-in
+# preset was chosen, the player's own "Tempo" and "Verbessert" waited here as 14 words, in the order
+# of the rows, right in front of the marker of "An" (#41 point 2);
+# the other 15 values ("An", "Größe", "Du") as bytes in CHARS_OWN2. Only lists_defaults reads them, once.
 CHARS_OWN_N = 2 * CHARS
 CHARS_OWN_VALUES = CHARS_ON_MARK - 2 * CHARS_OWN_N
 # "Größe" of the characters and "Du" (#41 point 4): rows 35..42 right behind "An" (CHAR_SIZE_VALUES,
@@ -183,7 +184,8 @@ SIZE_DU_VALUE = PERCHAR_VALUE + 4 * (ROW_SIZE_DU - ROW_PERCHAR)
 CHARS_SIZE_MARK = CHARS_OWN_VALUES - 4
 CHARS_SIZE_MAGIC = 0x5A534746   # "FGSZ"
 CHARS_ROOM = (CHARS_SIZE_MARK - CHARS_END) // 4
-# The list of "Figuren" (2026-12-13): the chosen entry (CHARS_OWN or a built-in preset, 1..), then the
+# The list of "Figuren" (2026-12-13): the chosen entry (CHARS_CHANGED, a built-in preset or an own slot;
+# see LIST_OWN0), then the
 # own values of the rows ROW_CHAR_ON..ROW_LAST as bytes. No marker: a save of 1.14-pre24..pre40 had
 # its preset in PERCHAR_VALUE (2..5, CHARS_OLD_PRESET0) and zeros here; tune_defaults moves such a
 # preset here once (PERCHAR_VALUE 1, the own "An" and "Größe" the rows' values).
@@ -200,13 +202,13 @@ assert CHARS_ROOM >= 0 and SIZE_DU_VALUE + 4 == CHARS_END
 # next to the one of "Figuren": the marker, then one dword per row from ROW_ITEM_RESPAWN on: "Neue
 # Box", "Spezial-Items", "Pro Item" (+0Ch) and the cells of the grid (point 3, +10h on, in the order
 # of ITEM_CELLS; point 4's three cells of "Liegezeit" last, where point 3 kept room), then the chosen entry of
-# the list (ITEM_PRESET_VALUE: 0 "Eigene", k built-in preset k) and the marker of point 3
+# the list (ITEM_PRESET_VALUE, as CHARS_PRESET_VALUE) and the marker of point 3
 # (ITEMS3_MARK). A save without ITEMS_MARK gets the game's values once, a save without ITEMS3_MARK
 # (point 2's builds) "Pro Item" off, "Standard" chosen and the game's values in the cells
 # (tune_defaults); a save with point 3's marker (ITEMS3_OLD) keeps them and gets "Nie" in "Liegezeit";
 # one with ITEMS4_OLD had "Dauer" in %, it becomes seconds; one with ITEMS5_OLD had "Treffer" in seconds,
-# it becomes %. The own values ("Eigene", kept while a built-in preset is chosen) are in entry 56
-# (ITEM_OWN_VALUES), one dword per cell, as the rows.
+# it becomes %. Up to 1.14-pre90 the values of the single "Eigene" waited in entry 56 (ITEM_OWN_VALUES, one
+# dword per cell) while a built-in preset was chosen; only lists_defaults reads them, once.
 ITEMS_BASE = 0x234 + 57 * 0xB4  # 2A48h
 ITEMS_MARK = ITEMS_BASE
 ITEMS_MAGIC = 0x4D455449        # "ITEM"
@@ -227,6 +229,27 @@ assert ITEMS_END == CHARS_BASE and ITEM_SPECIAL_VALUE + 4 <= ITEM_PERITEM_VALUE
 assert ITEM_CELL_VALUES + 4 * len(ITEM_CELLS) <= ITEM_PRESET_VALUE < ITEMS3_MARK < ITEMS_END
 assert ITEM_OWN_VALUES + 4 * len(ITEM_CELLS) <= ITEMS_BASE
 assert ITEM_CELL_VALUES + 4 * ITEM_CELL_LIFE0 == ITEMS_BASE + 0x94   # point 3's room for them: +94h..+A3h
+# The own slots of the lists of "Figuren" and "Items" (user 2026-12-19): eight each in the highscore
+# entries 48..55 (50 cc, tracks 49..56, which the game never reaches; HS_USED), two slots per entry. Both
+# lists have the same slot: room for 36 values as words (the 29 rows of "Figuren", the 36 cells of "Items"), a name
+# of up to 15 characters (empty: "Eigene N"), a word "filled" (1). Behind the old own values in entry 56:
+# the marker, the preset each list copied last (as TUNE_LAST: the base of "(geändert)", "Speichern" and
+# "Zurücksetzen") and which page the question and the name page work for (OWN_LIST: 0 the tuning
+# class, 1 "Figuren", 2 "Items"; the slot is OWN_CUR for all three). A save without the marker gets empty
+# slots, and own values other than "Standard" become slot 1 (lists_defaults, model.list_migrate).
+LIST_BASE = 0x234 + 48 * 0xB4   # 23F4h
+LIST_VALUES = 36
+LIST_NAME = 2 * LIST_VALUES     # +48h
+LIST_FILLED = LIST_NAME + 0x10  # +58h
+LIST_SLOT = LIST_FILLED + 2     # 5Ah
+FIGL_SLOTS, ITML_SLOTS = LIST_BASE, LIST_BASE + LIST_SLOTS * LIST_SLOT
+LIST_END = ITML_SLOTS + LIST_SLOTS * LIST_SLOT
+LIST_MARK = ITEM_OWN_VALUES + 4 * len(ITEM_CELLS)
+LIST_MAGIC = 0x38544F4C         # "LOT8"
+FIGL_LAST, ITML_LAST, OWN_LIST = LIST_MARK + 4, LIST_MARK + 8, LIST_MARK + 12
+OWN_LIST_FIGL, OWN_LIST_ITML = 1, 2
+assert LIST_SLOTS == OWN_SLOTS and 2 * LIST_SLOT == 0xB4 and LIST_END == ITEM_OWN_VALUES
+assert max(CHARS_PRESET_ROWS, len(ITEM_CELLS)) <= LIST_VALUES and OWN_LIST + 4 <= ITEMS_BASE
 
 
 def row_offset(row):
@@ -271,6 +294,9 @@ PICK_Y_VALUES, PICK_Y_LIMIT, PICK_Y_BUTTONS = 372, 456, 525
 # no room as an entry: the own column holds up to nine (eight slots and "Geändert").
 PICK_X_BUTTONS = (-90.0, 90.0, 270.0)           # Bearbeiten, Weiter, Zurück
 PICK_X_RANDOM = -270.0
+assert LIST_X_BUTTONS == (PICK_X_BUTTONS[0], PICK_X_BUTTONS[2], PICK_X_RANDOM)      # the lists: the same places
+assert (LIST_Y_HEAD, LIST_Y0, LIST_Y_STEP, LIST_Y_INFO, LIST_Y_BUTTONS) == (
+    PICK_Y_HEAD, PICK_Y0, PICK_Y_STEP, PICK_Y_VALUES, PICK_Y_BUTTONS) and FIGL_X == PICK_X and ITML_X[0] == PICK_X[0]
 PICK_ENTRIES = tuple((p, c, PICK_Y0 + PICK_Y_STEP * r) for c, (_, col) in enumerate(PICK_COLUMNS)
                      for r, p in enumerate(col))
 PICK_N = len(PICK_ENTRIES)

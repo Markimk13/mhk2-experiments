@@ -14,7 +14,8 @@ the two passes of build_payload resolve labels that are defined further down (a.
     presets              the tuning class's values, built-in and own presets, their texts
     tuning_pages         the tuning page, the edit page and "Gegner" as the menu builds them
     tuning_input         the input of those pages
-    chars_list           the list of "Figuren" (its presets) and the choice of one
+    list_slots           the entries and own slots of the lists of "Figuren" and "Items"
+    chars_list           the two lists' page and input, the draw of "Zufall"
     limit                "Am Limit" and the top speed of a set of values
     hud                  the speed in the race, the pause page's line
     menu                 the main menu, the name page, the result pages; text routines of all pages
@@ -34,15 +35,15 @@ the two passes of build_payload resolve labels that are defined further down (a.
     kart_size            the size of a kart ("Größe" of "Figuren"): its model, physics and camera
     items                the page "Items" in the race: respawn time, special items, the gold tile behind the HUD icon,
                          the settings per item (draw, strengths, hit times), "Liegezeit" of placed items
-    items_list           the settings per item of "Items": the list of presets, the choice of one, the grid
+    items_list           the settings per item of "Items": its list of presets, the grid
     update_check         the update check and its button
     data                 the tables, numbers and strings behind the code
 """
 from . import (
     challenge_list, challenge_list_page, challenge_pages, challenges, chars_list, classes, common, data,
-    debug_hud, gegner_ach, highscores, hud, items, items_list, kart_size, limit, menu, menu_input, opponents, options, phantoms, physics,
-    powerups, presets, question_page, stats, stats_finish, stats_pages, tuning_input, tuning_pages,
-    update_check)
+    debug_hud, gegner_ach, highscores, hud, items, items_list, kart_size, limit, list_slots, menu,
+    menu_input, opponents, options, phantoms, physics, powerups, presets, question_page, stats,
+    stats_finish, stats_pages, tuning_input, tuning_pages, update_check)
 from ..asm import Asm, emit_table
 from ..consts import HSV_ALL, KART_MEM, section_size
 from .karts import emit_long_grid, emit_more_karts
@@ -137,7 +138,12 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     tuning_input.emit_rows_refresh(a)
     tuning_input.emit_chars_names(a)
     tuning_input.emit_chars_keep(a)
-    chars_list.emit_chars_choose(a)
+    for lst in list_slots.SLOT_LISTS:
+        list_slots.emit_list_slots(a, lst)
+    list_slots.emit_lists_changed(a)
+    list_slots.emit_lists_defaults(a)
+    presets.emit_own_slots(a)
+    list_slots.emit_slot_dispatch(a)
     chars_list.emit_random_preset(a)
     tuning_input.emit_tune_wrap(a)
     menu_input.emit_nav_wrap(a)
@@ -168,7 +174,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     items.emit_items_hit(a)
     items.emit_items_life(a)
     items.emit_ball_room(a)
-    items_list.emit_items_choose(a)
+    items_list.emit_items_cells(a)
     items_list.emit_itml_page(a)
     items_list.emit_itml_input(a)
     items_list.emit_itemd_page(a)

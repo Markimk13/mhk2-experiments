@@ -1,0 +1,138 @@
+"""The eight own slots of the lists of "Figuren" and "Items" (#43, #41): their place in settings.dat,
+which entry the values equal (model.list_match), the base of "Speichern" and "Zurücksetzen"
+(list_base), the old single "Eigene" as slot 1 (list_migrate), the names, the keys."""
+import unittest
+
+import helpers  # noqa: F401  (puts tools/ on the path)
+from mhk2patch import model
+from mhk2patch.consts import (CHAR_PRESETS, CHARS_PRESET_ROWS, CHARS_STD, FIGL_COLUMNS, FIGL_ENTRIES, FIGL_ITEM_EDIT,
+                              FIGL_LAST, FIGL_N, FIGL_SLOTS, HS_USED, ITEM_CELLS, ITEM_OWN_VALUES, ITEM_PRESETS,
+                              ITEMS_BASE, ITEMS_STD, ITML_COLUMNS, ITML_ENTRIES, ITML_ITEM_EDIT, ITML_LAST, ITML_N, ITML_SLOTS,
+                              LIST_ALL, LIST_BASE, LIST_END, LIST_FILLED, LIST_LAST_ITEM, LIST_MARK, LIST_NAME,
+                              LIST_OWN0, LIST_SLOT, LIST_SLOTS, LIST_VALUES, NAME_WIDE, OWN_LIST, TUNE_PRESETS,
+                              TXT_EDIT_CHANGED_SMALL, TXT_FIGL_INFO0, TXT_ITML_INFO0, TXT_OWN_DEFAULT, TXT_PICK,
+                              TXT_PICK_ON, TXT_PICK_SMALL, char_preset_values, figl_nav, item_preset_values, itml_nav,
+                              name_width)
+from mhk2patch.texts import text_overrides
+
+LISTS = {"figl": ([list(char_preset_values(k)) for k in range(1, len(CHAR_PRESETS) + 1)], CHARS_STD),
+         "itml": ([list(item_preset_values(k)) for k in range(1, len(ITEM_PRESETS) + 1)], ITEMS_STD)}
+
+
+class Storage(unittest.TestCase):
+    def test_places(self):
+        """Both lists' slots in the free highscore entries 48..55, the marks behind them, nothing twice."""
+        self.assertEqual(LIST_BASE, 0x234 + 48 * 0xB4)
+        self.assertTrue(set(range(48, 56)) <= set(HS_USED))
+        used = [(FIGL_SLOTS, LIST_SLOTS * LIST_SLOT), (ITML_SLOTS, LIST_SLOTS * LIST_SLOT)] + [
+            (off, 4) for off in (LIST_MARK, FIGL_LAST, ITML_LAST, OWN_LIST)]
+        used.sort()
+        for (a, n), (b, _) in zip(used, used[1:]):
+            self.assertLessEqual(a + n, b)
+        self.assertEqual(used[0][0], LIST_BASE)
+        self.assertLessEqual(ITML_SLOTS + LIST_SLOTS * LIST_SLOT, LIST_END)
+        self.assertEqual(LIST_END, ITEM_OWN_VALUES)                     # entry 56: the old own values, the marks
+        self.assertEqual(used[2][0], LIST_MARK)
+        self.assertGreaterEqual(LIST_MARK, ITEM_OWN_VALUES + 4 * len(ITEM_CELLS))
+        self.assertLessEqual(used[-1][0] + used[-1][1], ITEMS_BASE)
+
+    def test_slot(self):
+        self.assertLessEqual(max(CHARS_PRESET_ROWS, len(ITEM_CELLS)), LIST_VALUES)
+        self.assertEqual((LIST_NAME, LIST_FILLED, LIST_SLOT), (2 * LIST_VALUES, LIST_NAME + 16, LIST_FILLED + 2))
+
+    def test_every_preset_fits_a_slot(self):
+        for presets, _ in LISTS.values():
+            self.assertTrue(all(-0x8000 <= v < 0x8000 for values in presets for v in values))
+
+
+class Choice(unittest.TestCase):
+    def test_match(self):
+        for presets, std in LISTS.values():
+            own = list(presets[std - 1])
+            own[0] += 5
+            slots = [None, own] + [None] * 6
+            for k in range(1, len(presets) + 1):
+                self.assertEqual(model.list_match(presets[k - 1], std, presets, slots), k)
+            self.assertEqual(model.list_match(own, std, presets, slots), LIST_OWN0 + 1)
+            changed = list(own)
+            changed[1] += 5
+            self.assertEqual(model.list_match(changed, LIST_OWN0 + 1, presets, slots), 0)
+
+    def test_the_base_comes_first(self):
+        """A slot saved from an unchanged preset stays chosen; the same values in two slots: the one chosen."""
+        presets, std = LISTS["figl"]
+        slots = [list(presets[1]), list(presets[1])] + [None] * 6
+        self.assertEqual(model.list_match(presets[1], LIST_OWN0 + 1, presets, slots), LIST_OWN0 + 1)
+        self.assertEqual(model.list_match(presets[1], 2, presets, slots), 2)
+        self.assertEqual(model.list_match(presets[1], std, presets, slots), 2)
+
+    def test_base(self):
+        presets, std = LISTS["itml"]
+        slots = [None, list(presets[2])] + [None] * 6
+        self.assertEqual(model.list_base(LIST_OWN0 + 1, std, presets, slots), LIST_OWN0 + 1)
+        self.assertEqual(model.list_base(3, std, presets, slots), 3)
+        for gone in (LIST_OWN0, LIST_ALL, 0, 99, -1):           # an empty slot, broken values
+            self.assertEqual(model.list_base(gone, std, presets, slots), std)
+
+    def test_migration(self):
+        for presets, std in LISTS.values():
+            stock, preset = presets[std - 1], presets[1]
+            mine = list(stock)
+            mine[2] += 10
+            zero = [0] * len(stock)
+            # "Eigene" chosen with own values: slot 1, chosen
+            self.assertEqual(model.list_migrate(0, mine, zero, std, stock), (LIST_OWN0, LIST_OWN0, mine))
+            # a preset chosen: the kept ones become slot 1, the preset stays
+            self.assertEqual(model.list_migrate(2, preset, mine, std, stock), (2, 2, mine))
+            # never touched: no slot, "Standard" chosen
+            self.assertEqual(model.list_migrate(0, stock, zero, std, stock), (std, std, None))
+            self.assertEqual(model.list_migrate(2, preset, stock, std, stock), (2, 2, None))
+
+
+class Names(unittest.TestCase):
+    def test_wide_names_are_smaller(self):
+        self.assertGreater(name_width("W" * 15), NAME_WIDE)
+        self.assertLessEqual(name_width("W" * 15) * 0.38 / 0.6, 160)        # ... and fit their column then
+        for name in ("Eigene 8", "n" * 15, "Schneemann-Cup"):
+            self.assertLessEqual(name_width(name), NAME_WIDE, name)
+        self.assertTrue(all(name_width(name) <= NAME_WIDE for name, _ in TUNE_PRESETS))
+
+    def test_texts(self):
+        for lang in ("de", "en"):
+            t = dict(text_overrides(lang, lines_only=True))
+            for k in (0, 1):
+                self.assertEqual(t[TXT_PICK_SMALL + k].replace("0.38", "0.6"), t[(TXT_PICK, TXT_PICK_ON)[k]])
+            self.assertEqual(t[TXT_EDIT_CHANGED_SMALL].count("%s"), 1)
+            for n in (TXT_FIGL_INFO0 + FIGL_N, TXT_ITML_INFO0 + ITML_N):        # an own slot's line, printed with its name
+                self.assertIn("W" * 15 + ":", t[n] % ("W" * 15))
+            self.assertLess(len(t[TXT_OWN_DEFAULT] % 8), 16)
+
+
+class Keys(unittest.TestCase):
+    def test_nav(self):
+        for entries, nav, edit in ((FIGL_ENTRIES, figl_nav(), FIGL_ITEM_EDIT), (ITML_ENTRIES, itml_nav(), ITML_ITEM_EDIT)):
+            n = len(nav) // 4
+            self.assertEqual(edit, len(entries))
+            up, down, left, right = (nav[w * n:(w + 1) * n] for w in range(4))
+            for k in range(len(entries)):
+                for way in (left, right):                       # (an empty slot is skipped in the game: nav_target)
+                    self.assertNotEqual(entries[way[k]][1], entries[k][1])
+            first = {c: k for k, (_, c, _) in reversed(list(enumerate(entries)))}
+            for c, k in first.items():                          # down through a column, then the buttons
+                seen = [k]
+                while down[seen[-1]] < len(entries):
+                    seen.append(down[seen[-1]])
+                self.assertEqual([entries[x][1] for x in seen], [c] * len(seen))
+                self.assertEqual(len(seen), sum(1 for e in entries if e[1] == c))
+                self.assertIn(down[seen[-1]], range(edit, edit + 3))
+            for k in range(edit, edit + 3):
+                self.assertEqual((up[k], down[k]), (LIST_LAST_ITEM, LIST_LAST_ITEM))
+
+    def test_columns(self):
+        for columns in (FIGL_COLUMNS, ITML_COLUMNS):
+            self.assertEqual(columns[0], (*range(LIST_OWN0, LIST_ALL), 0))
+        self.assertEqual((FIGL_COLUMNS[1][0], ITML_COLUMNS[1][0]), (CHARS_STD, ITEMS_STD))      # "Standard" on top
+
+
+if __name__ == "__main__":
+    unittest.main()

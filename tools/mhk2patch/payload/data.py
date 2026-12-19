@@ -6,6 +6,7 @@ from ..consts import *
 from ..model import challenge_pace_cum, challenge_sets, limit_table, top_const, trophy_step
 from ..version import PATCH_VERSION
 from .common import *
+from .list_slots import LST_TAB
 
 
 def emit_kart_data(a, factors, pulls):
@@ -262,13 +263,16 @@ def emit_menu_data(a, version, hsv_all):
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),
            "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Figuren, 43..%d of Items, "
            "%d..%d of Alle Items)" % (ROW_ITEM_LAST, ROW_ITEM_ALL0, ROW_VALUE_LAST))
+    a.label("lst_tab")
+    a.data(b"".join(struct.pack("<4B", *row, 0) for row in LST_TAB),
+           "own slots: per list (tuning class, Figuren, Items) the edit page, its first button's item, the list")
     a.label("chars_presets")
     a.data(b"".join(struct.pack("<%dh" % CHARS_PRESET_ROWS, *char_preset_values(k)) for k in range(1, FIGL_N)),
-           "Figuren: the 29 values of each built-in preset (chars_choose), rows 14..42: "
+           "Figuren: the 29 values of each built-in preset (figl_choose), rows 14..42: "
            + ", ".join(p[0] for p in CHAR_PRESETS))
     a.label("figl_tab")
     a.data(b"".join(struct.pack("<BBH", e, c, y) for e, c, y in FIGL_ENTRIES),
-           "Figuren list: per item its entry (0 Eigene, k preset k, %d Zufall), column and y" % FIGL_RANDOM)
+           "Figuren list: per item its entry (0 Geändert, k preset k, 20h.. the own slots), column and y")
     a.label("figl_x")
     a.data(struct.pack("<%df" % len(FIGL_X), *FIGL_X), "Figuren list: the columns' x")
     a.label("figl_nav")
@@ -276,11 +280,11 @@ def emit_menu_data(a, version, hsv_all):
     # "Items" (#43 point 3)
     a.label("item_presets")
     a.data(b"".join(struct.pack("<%dh" % ITEM_PRESET_ROWS, *item_preset_values(k)) for k in range(1, ITML_N)),
-           "Items: the values of the grid's cells of each built-in preset (items_choose), rows %d..%d: %s"
+           "Items: the values of the grid's cells of each built-in preset (itml_choose), rows %d..%d: %s"
            % (ROW_ITEM_CELL0, ROW_ITEM_LAST, ", ".join(p[0] for p in ITEM_PRESETS)))
     a.label("itml_tab")
     a.data(b"".join(struct.pack("<BBH", e, c, y) for e, c, y in ITML_ENTRIES),
-           "Items list: per item its entry (0 Eigene, k preset k, %d Zufall), column and y" % ITML_RANDOM)
+           "Items list: per item its entry (0 Geändert, k preset k, 20h.. the own slots), column and y")
     a.label("itml_x")
     a.data(struct.pack("<%df" % len(ITML_X), *ITML_X), "Items list: the columns' x")
     a.label("itml_nav")
@@ -330,6 +334,9 @@ def emit_menu_data(a, version, hsv_all):
            "tuning page: per entry its preset (FFh Geändert), column and y (the own column counts)")
     a.label("pick_x")
     a.data(struct.pack("<%df" % len(PICK_X), *PICK_X), "tuning page: the columns' x")
+    a.label("name_widths")
+    a.data(bytes([0] + [name_width(bytes([c]).decode("cp1252", "replace")) for c in range(1, 256)]),
+           "lists of presets: the width of each character of a name")
     a.label("pick_nav")
     a.data(pick_nav(), "tuning page: the item up, down, left, right of each item (FEh: the entry selected last)")
     a.label("tune_presets")

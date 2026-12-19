@@ -42,11 +42,11 @@ versions stay.
   as *Moorhuhn 2*. With *Pro Figur* off, nothing changes.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Computer karts:** the button *Figuren* opens a list of presets, built like the tuning page:
-  *Eigene* (your own values), *Gleich schnell*, *Rivale*, *Umgekehrt*, *Profis* (*Tempo*),
+  *Standard* (as in the game), *Gleich schnell*, *Rivale*, *Umgekehrt*, *Profis* (*Tempo*),
   *Riesen*, *Zwerge*, *David gegen Goliath* (sizes), *Schneemänner* and *Chaos*. Every preset
-  drives with *Verbessert* on for all characters.
-  Enter chooses one, *Bearbeiten* shows its values, and a change there makes it *Eigene*; your
-  own values stay kept. The button and the line under *Gegner* show the preset, such as
+  except *Standard* drives with *Verbessert* on for all characters. Enter chooses one, and
+  *Bearbeiten* shows its values. You can save 8 presets of your own there, with names, as in the
+  tuning class. The button and the line under *Gegner* show the preset, such as
   *Figuren: Profis* and *Profis, Computer-Karts 49*.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Opponents](docs/opponents.md#per-character)
 - **Computer karts:** the preset *Gleich schnell* of *Figuren* sets the *Tempo* of each
@@ -103,17 +103,18 @@ versions stay.
   With *Pro Item* on,
   each item gets its own share, special chance and strengths (*Größe*, *Dauer*, *Schub*,
   *Treffer*, *Reichweite*, and *Liegezeit*: how long a placed *Wurfloch*, *Fakebox* or *X-Feld*
-  stays before it goes away), from seven presets or your own values: a grid of share, special
+  stays before it goes away), from seven presets or 8 of your own, saved with names as in the
+  tuning class: a grid of share, special
   chance and a button *Stärken* per item, which opens the item's strengths, and *Alle Items* for
   all of them at once. *Dauer* is in seconds, such as 8 s for the *Blaulicht* as in the game, and
   in % for *Alle Items*. With *Treffer* above 100 %, a hit kart sits burned on the road for longer,
   or stays away for longer in the *Wurfloch*. The page says how long 100 % is. The line under the
-  button and the pause page of a championship show the settings, such as *Eigene, Neue Box: 1 s*.
+  button and the pause page of a championship show the settings, such as *Starke Items, Neue Box: 1 s*.
   The settings count in championships, and values other than the game's put the result into the
   lists of own settings.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md)
-- **Presets:** *Zufall* picks a preset at random in the three lists of presets: the tuning
-  page (a button next to *Bearbeiten*), *Figuren* and *Items* (an entry under *Eigene*). The list
+- **Presets:** the button *Zufall* picks a preset at random in the three lists of presets: the
+  tuning page, *Figuren* and *Items*. The list
   jumps right to the preset drawn, which is then your choice as if you had picked it, so you see
   it before the race. It draws among the built-in presets, never the one you have now. Select
   *Zufall* again for another one. ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
@@ -230,7 +231,7 @@ versions stay.
   older versions also read as on.
   *Pro Figur* and the values of *Figuren* (*Tempo*, then *Verbessert* of the seven characters)
   are 15 dwords in highscore entry 58, behind the marker `FIGR`. The chosen entry of the list
-  *Figuren* is a dword behind the sizes (0x2B78), the own values kept during a preset follow it.
+  *Figuren* is a dword behind the sizes (0x2B78).
   A save with a preset in *Pro Figur* (2 to 5, up to 1.14-pre40) becomes *An* with that preset.
   The patched exe has a second new section, `.mod200d` (4 KB, writable), for the data of every
   kart. The patcher's option `--crash-log` builds an exe that writes crashes into `log.txt`.
@@ -238,10 +239,12 @@ versions stay.
   Box* in tenths of a second, then *Spezial-Items* in %. Behind them *Pro Item* (0x2A50) and the
   36 values of the grid as dwords, column by column (0x2A54; *Dauer* in hundredths of a
   second, *Liegezeit* in s, 0 *Nie*, at 0x2AD8), the chosen entry of the list (0x2AEC) and the
-  marker `ITM6` (0x2AF0). The own values kept during a preset are in the free highscore entry 56
-  (0x2990). The patch converts the saves of 1.14-pre once: `ITM5` has *Treffer* in hundredths of a
+  marker `ITM6` (0x2AF0). The patch converts the saves of 1.14-pre once: `ITM5` has *Treffer* in hundredths of a
   second too, `ITM4` has *Dauer* in %, and `ITM3` also gets *Nie* in *Liegezeit*. A save without any
   of these markers gets *Pro Item* off and *Standard*.
+- `settings.dat`: the own presets of *Figuren* and *Items* are in the free highscore entries 48 to 55
+  (0x23F0), eight slots of 90 bytes for each list, with the marker `LOT8` (0x2A20). A save of 1.14-pre
+  without it: the values of the single *Eigene* become the own preset *Eigene 1*, once, in both lists.
 
 ## 1.13
 

@@ -173,12 +173,12 @@ TEXTS = {
                             "Wie lange ist ein Kart weg, das ins Wurfloch fällt?"
                             "<br>100 %: wie im Spiel, {} s, je nach Figur.",
                             "Wie lange bremst das X-Feld ein Kart?<br>100 %: wie im Spiel, {} s."),
-        "itml_names": {"own": "Eigene", "ip_std": "Standard", "ip_equal": "Alle gleich", "ip_attack": "Nur Angriff",
+        "itml_names": {"ip_std": "Standard", "ip_equal": "Alle gleich", "ip_attack": "Nur Angriff",
                        "ip_speed": "Nur Tempo", "ip_strong": "Starke Items", "ip_weak": "Schwache Items",
                        "ip_chaos": "Chaos"},
         "itml_info": {
-            "own": "Deine eigenen Werte. Bearbeiten zeigt und ändert sie.<br>Eine Änderung an einer Vorlage macht sie zu Eigene.",
-            "random": "Eine der Vorlagen, zufällig gezogen,<br>nie die gewählte. Die Liste springt gleich zu ihr.",
+            "changed": "Deine Werte, noch nicht gespeichert.<br>Bearbeiten und Speichern: ein Platz mit eigenem Namen.",
+            "own": "Deine eigene Vorlage.<br>Bearbeiten zeigt, ändert und löscht sie.",
             "ip_std": "Die Items wie im Spiel: nach Platz gezogen,<br>jede Stärke 100 %.",
             "ip_equal": "Jedes Item gleich oft,<br>egal auf welchem Platz.",
             "ip_attack": "Nur Lenkrakete, Glibberkugel, Wurfloch,<br>Fakebox und X-Feld.",
@@ -199,14 +199,14 @@ TEXTS = {
         "perchar_info": "Aus: Tempo und Verbesserte Gegner darunter gelten für alle."
                         "<br>An: jede Figur hat eigene Werte: Tempo, Verbessert, An und Größe."
                         "<br>Unter Figuren: Vorlagen und die Werte jeder Figur.",
-        "perchar_own": "Eigene",
         "cp_equal": "Gleich schnell", "cp_rival": "Rivale", "cp_reverse": "Umgekehrt", "cp_pros": "Profis",
         "cp_giants": "Riesen", "cp_dwarfs": "Zwerge", "cp_david": "David gegen Goliath",
-        "cp_snowmen": "Schneemänner", "cp_chaos": "Chaos",
+        "cp_snowmen": "Schneemänner", "cp_chaos": "Chaos", "cp_std": "Standard",
         "figl_heads": ("Eigene", "Tempo", "Größe", "Figuren"),
         "figl_info": {
-            "own": "Deine eigenen Werte. Bearbeiten zeigt und ändert sie.<br>Eine Änderung an einer Vorlage macht sie zu Eigene.",
-            "random": "Eine der Vorlagen, zufällig gezogen,<br>nie die gewählte. Die Liste springt gleich zu ihr.",
+            "changed": "Deine Werte, noch nicht gespeichert.<br>Bearbeiten und Speichern: ein Platz mit eigenem Namen.",
+            "own": "Deine eigene Vorlage.<br>Bearbeiten zeigt, ändert und löscht sie.",
+            "cp_std": "Die Gegner wie im Spiel:<br>das Tempo der Klasse, Größe 100 %.",
             "cp_equal": "Jede Figur mit der Höchstgeschwindigkeit<br>der schnellsten, in jeder Klasse und jedem Tuning.",
             "cp_rival": "Schneemann fährt mit 200 %,<br>die anderen im Tempo des Spiels.",
             "cp_reverse": "Die Langsamen schnell, die Schnellen langsam:<br>Tempo 50 bis 200 %.",
@@ -219,10 +219,8 @@ TEXTS = {
             "cp_chaos": "Jede Figur mit eigener Größe<br>und eigenem Tempo."},
         "chars_button": "Figuren", "chars_title": "Gegner pro Figur", "chars_heads": ("Tempo", "Verbessert"),
         "yesno": ("Nein", "Ja"), "perchar_short": "pro Figur",
-        "char_tempo_info": "Wie schnell fährt diese Figur? Wie Tempo auf Gegner.<br>Gilt, solange Pro Figur an ist."
-                           "<br>Eine Änderung an einer Vorlage macht sie zu Eigene.",
-        "char_smart_info": "Fährt diese Figur die gelernte Linie?<br>Gilt, solange Pro Figur an ist."
-                           "<br>Eine Änderung an einer Vorlage macht sie zu Eigene.",
+        "char_tempo_info": "Wie schnell fährt diese Figur? Wie Tempo auf Gegner.<br>Gilt, solange Pro Figur an ist.",
+        "char_smart_info": "Fährt diese Figur die gelernte Linie?<br>Gilt, solange Pro Figur an ist.",
         "chars_head_on": "An",
         "char_on_info": "Fährt diese Figur als Computer-Kart mit? Auch deine eigene.<br>Eine Figur bleibt immer an."
                         "<br>Gilt, solange Pro Figur an ist.",
@@ -418,12 +416,12 @@ TEXTS = {
                             "How long is a kart gone that falls into the black hole?"
                             "<br>100 %: as in the game, {} s, depending on the character.",
                             "How long does the X-field brake a kart?<br>100 %: as in the game, {} s."),
-        "itml_names": {"own": "Custom", "ip_std": "Standard", "ip_equal": "All equal", "ip_attack": "Attack only",
+        "itml_names": {"ip_std": "Standard", "ip_equal": "All equal", "ip_attack": "Attack only",
                        "ip_speed": "Speed only", "ip_strong": "Strong items", "ip_weak": "Weak items",
                        "ip_chaos": "Chaos"},
         "itml_info": {
-            "own": "Your own values. Edit shows and changes them.<br>A change to a preset makes it Custom.",
-            "random": "One of the presets, drawn at random,<br>never the chosen one. The list jumps right to it.",
+            "changed": "Your values, not saved yet.<br>Edit and Save: a slot with a name of your own.",
+            "own": "Your own preset.<br>Edit shows, changes and deletes it.",
             "ip_std": "The items as in the game: drawn by rank,<br>every strength 100 %.",
             "ip_equal": "Every item equally often,<br>on any rank.",
             "ip_attack": "Only homing missile, slime ball, black hole,<br>fake box and X-field.",
@@ -431,7 +429,7 @@ TEXTS = {
             "ip_strong": "Every strength 200 %,<br>the items by rank.",
             "ip_weak": "Every strength 50 %,<br>the items by rank.",
             "ip_chaos": "Every item equally often, 30 % special items,<br>big, far, long items with short hits."},
-        "itml_heads": ("Custom", "Shares", "Strength"),
+        "itml_heads": ("Own", "Shares", "Strength"),
         "startpos_row": "Starting position", "startpos": ("by rank", "at the back"),
         "startpos_info": "Where do you start in a championship?<br>By rank: as in the game."
                          "<br>At the back: from the last place in every race.",
@@ -444,14 +442,14 @@ TEXTS = {
         "perchar_info": "Off: Pace and Improved opponents below count for all."
                         "<br>On: each character has values of its own: pace, improved, on, size."
                         "<br>Under Characters: presets and the values of each character.",
-        "perchar_own": "Custom",
         "cp_equal": "Equal pace", "cp_rival": "Rival", "cp_reverse": "Reversed", "cp_pros": "Pros",
         "cp_giants": "Giants", "cp_dwarfs": "Dwarfs", "cp_david": "David and Goliath",
-        "cp_snowmen": "Snowmen", "cp_chaos": "Chaos",
-        "figl_heads": ("Custom", "Pace", "Size", "Characters"),
+        "cp_snowmen": "Snowmen", "cp_chaos": "Chaos", "cp_std": "Standard",
+        "figl_heads": ("Own", "Pace", "Size", "Characters"),
         "figl_info": {
-            "own": "Your own values. Edit shows and changes them.<br>A change to a preset makes it Custom.",
-            "random": "One of the presets, drawn at random,<br>never the chosen one. The list jumps right to it.",
+            "changed": "Your values, not saved yet.<br>Edit and Save: a slot with a name of your own.",
+            "own": "Your own preset.<br>Edit shows, changes and deletes it.",
+            "cp_std": "The opponents as in the game:<br>the pace of the class, size 100 %.",
             "cp_equal": "Each character at the top speed of the fastest one,<br>in every class and tuning.",
             "cp_rival": "Snowman drives at 200 %,<br>the others at the game's pace.",
             "cp_reverse": "The slow ones fast, the fast ones slow:<br>pace 50 to 200 %.",
@@ -464,10 +462,8 @@ TEXTS = {
             "cp_chaos": "Each character with a size<br>and pace of its own."},
         "chars_button": "Characters", "chars_title": "Opponents per character", "chars_heads": ("Pace", "Improved"),
         "yesno": ("No", "Yes"), "perchar_short": "per character",
-        "char_tempo_info": "How fast does this character drive? As Pace on Opponents.<br>Counts while Per character is on."
-                           "<br>A change to a preset makes it Custom.",
-        "char_smart_info": "Does this character drive the learned line?<br>Counts while Per character is on."
-                           "<br>A change to a preset makes it Custom.",
+        "char_tempo_info": "How fast does this character drive? As Pace on Opponents.<br>Counts while Per character is on.",
+        "char_smart_info": "Does this character drive the learned line?<br>Counts while Per character is on.",
         "chars_head_on": "On",
         "char_on_info": "Does this character race as a computer kart? Yours too.<br>One character always stays on."
                         "<br>Counts while Per character is on.",
@@ -502,24 +498,23 @@ assert all(len(TEXTS[lang]["presets"]) == len(TUNE_PRESETS) and len(TEXTS[lang][
            and len(TEXTS[lang]["rows"]) == PRESET_VALUES for lang in TEXTS)
 
 
-def figl_key(e):
-    """The key of entry e of the list of "Figuren" in figl_info: "own", a preset's, "random" (#43 point 5)."""
-    return "own" if e == CHARS_OWN else "random" if e == FIGL_RANDOM else CHAR_PRESETS[e - 1][0]
+def list_name(t, e, presets, names):
+    """The name of entry e of a list of presets ("Figuren", "Items"): 0 "Geändert", 1.. the built-in ones
+    (their key in `names`). The own slots have names of their own (figl_name, itml_name in the game)."""
+    return t["pick_changed"] if e == 0 else names[presets[e - 1][0]]
 
 
-def figl_name(t, e):
-    """The name of entry e of the list of "Figuren"."""
-    return t["perchar_own"] if e == CHARS_OWN else t["random"] if e == FIGL_RANDOM else t[CHAR_PRESETS[e - 1][0]]
-
-
-def itml_key(e):
-    """The key of entry e of the list of "Items" in itml_names and itml_info."""
-    return "own" if e == ITEMS_OWN else "random" if e == ITML_RANDOM else ITEM_PRESETS[e - 1][0]
-
-
-def itml_name(t, e):
-    """The name of entry e of the list of "Items"."""
-    return t["random"] if e == ITML_RANDOM else t["itml_names"][itml_key(e)]
+def list_infos(t, name0, info0, presets, names, infos):
+    """The text lines of a list's entries: their names, their descriptions, and the one of an own slot
+    behind them (%s: its name)."""
+    out = []
+    for e in range(len(presets) + 2):
+        name = "%s" if e > len(presets) else list_name(t, e, presets, names)
+        info = infos["changed" if e == 0 else "own" if e > len(presets) else presets[e - 1][0]]
+        if e <= len(presets):
+            out.append((name0 + e, name))
+        out.append((info0 + e, "<scale 0.7>%s %s</scale>" % (TXT_GROUP % (name + ":"), info)))
+    return out
 
 
 def secs_text(value, decimal):
@@ -590,7 +585,11 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_PICK_CHANGED, t["pick_changed"]), (TXT_PICK_EDIT, t["edit"]), (TXT_PICK_RANDOM, t["random"]),
     ] + [(TXT_PICK_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>")
          for k, h in enumerate(t["pick_heads"])] + [
+        (TXT_PICK_SMALL, "<scale 0.38><marker> %s <marker></scale>"),
+        (TXT_PICK_SMALL + 1, "<scale 0.38><color 120 230 120 255><marker> %s <marker></color></scale>"),
+        (TXT_EDIT_CHANGED_SMALL, "<scale 0.7>%s</scale><scale 0.6>" + t["edit_changed"] + "</scale>"),
         (TXT_EDIT_TITLE, title % t["edit_title"]),
+        (TXT_EDIT_TITLE_SMALL, title % ("<scale 0.7>%s</scale>" % t["edit_title"])),
         (TXT_EDIT_CHANGED, "%s<scale 0.6>" + t["edit_changed"] + "</scale>"),
         (TXT_EDIT_FULL, "<scale 0.6><color 255 140 90 255>%s</color></scale>" % t["edit_full"]),
         (TXT_CONF_TUNE_TITLE, title % t["conf_tune"]),
@@ -731,7 +730,6 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_PERITEM_ROW + 1, "%s: %s" % (t["peritem_row"], t["on"])),
         (TXT_PERITEM_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["peritem_info"])),
         (TXT_ITEMS_LIST_BUTTON, "%s: %%s" % t["items"]),
-        (TXT_ITEMD_TITLE, title % ("%s: %%s" % t["items"])),
         (TXT_ITML_TITLE, title % t["itml_title"]),
         (TXT_ITEMD_PLACE, "%s: <scale 0.7><marker> %s <marker></scale>" % (t["itemd_cols"][0], t["itemd_place"])),
         (TXT_ITEMS_LINE_PRESET, "%%s, %s: %%s" % t["item_respawn"]),
@@ -741,6 +739,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ITEMD_STR_CHANGED, "<scale 0.7><marker> %s <marker></scale>" % t["itemd_str"][1]),
         (TXT_ITEMD_MIXED, t["itemd_mixed"]),
         (TXT_ITEMD_LINE, "<scale 0.6>%s %%s<br>%s</scale>" % (TXT_GROUP % "%s:", DESC_GREY % t["itemd_line_end"])),
+        (TXT_ITEMD_LINE2, "<scale 0.6>%s %%s</scale>" % (TXT_GROUP % "%s:")),
         (TXT_ITEMD_LINE_NONE, t["itemd_line_none"]),
         (TXT_ITEM_NAME_ALL, t["item_all"]),
         (TXT_ITEMD_NAME_FMT, "<halign right><scale 0.8>%s</scale>"),
@@ -755,10 +754,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         for c, info in enumerate(t["itemd_info"])] + [
         (n, "%s: %%s" % t["itemd_cols"][c]) for c, n in TXT_ITEMD_SECS.items()] + [
         (text, "<scale 0.6>%s</scale>" % (DESC_GREY % itemd_time_info(t, cell))) for cell, text in TXT_ITEMD_TIME_INFO.items()] + [
-        (TXT_ITEM_NAME0 + i, name) for i, name in enumerate(t["item_names"])] + [
-        (TXT_ITML_NAME0 + e, itml_name(t, e)) for e in range(ITML_ITEMS)] + [
-        (TXT_ITML_INFO0 + e, "<scale 0.7>%s %s</scale>" % (TXT_GROUP % (itml_name(t, e) + ":"), t["itml_info"][itml_key(e)]))
-        for e in range(ITML_ITEMS)] + [
+        (TXT_ITEM_NAME0 + i, name) for i, name in enumerate(t["item_names"])
+    ] + list_infos(t, TXT_ITML_NAME0, TXT_ITML_INFO0, ITEM_PRESETS, t["itml_names"], t["itml_info"]) + [
         (TXT_ITML_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>") for k, h in enumerate(t["itml_heads"])] + [
         (TXT_KARTS_ROW, t["karts_row"] + ": %s"),          # the karts as a string (kart_text)
         (TXT_KARTS_NUM, "%d"), (TXT_KARTS_RANDOM, t["random"]),
@@ -768,14 +765,11 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_STARTPOS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["startpos_info"])),
         (TXT_PERCHAR_ROW, "%s: %s" % (t["perchar_row"], t["off"])),
         (TXT_PERCHAR_ROW + 1, "%s: %s" % (t["perchar_row"], t["on"])),
-    ] + [(TXT_FIGL_NAME0 + e, figl_name(t, e)) for e in range(FIGL_ITEMS)] + [
-        (TXT_FIGL_INFO0 + e, "<scale 0.7>%s %s</scale>" % (TXT_GROUP % (figl_name(t, e) + ":"), t["figl_info"][figl_key(e)]))
-        for e in range(FIGL_ITEMS)] + [
+    ] + list_infos(t, TXT_FIGL_NAME0, TXT_FIGL_INFO0, CHAR_PRESETS, t, t["figl_info"]) + [
         (TXT_FIGL_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>") for k, h in enumerate(t["figl_heads"])] + [
-        (TXT_CHARS_TITLE_PRESET, title % ("%s: %%s" % t["chars_button"])),
         (TXT_CHARS_BUTTON_PRESET, "%s: %%s" % t["chars_button"]),
-        # the line of "Gegner" with a built-in preset of "Figuren": its name and the karts
-    ] + [(TXT_OPP_VALUES_PRESET + k, "%s, %s %%s" % (t[key], t["karts_row"])) for k, (key, *_) in enumerate(CHAR_PRESETS)] + [
+        # the line of "Gegner" with an entry of "Figuren" chosen: its name and the karts
+        (TXT_OPP_VALUES_PRESET, "%%s, %s %%s" % t["karts_row"]),
         (TXT_PERCHAR_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["perchar_info"])),
         (TXT_CHAR_TEMPO, "%s: %d %%"), (TXT_CHAR_TEMPO_STD, "%s: " + t["std"]), (TXT_CHAR_TEMPO_AUTO, "%s: Auto"),
         (TXT_CHAR_SMART, "%s: " + t["yesno"][0]), (TXT_CHAR_SMART + 1, "%s: " + t["yesno"][1]),
@@ -838,7 +832,13 @@ def text_overrides(lang="de", version=None, lines_only=False):
     opp_widest = max(opp_widest, longest[TXT_OPP_VALUES_CHAR] % (-100, -100, kw, 6),
                      longest[TXT_OPP_VALUES_CHAR1] % (-100, kw, 6),
                      longest[TXT_OPP_VALUES_CHAR_STD] % (kw, 6), key=len)
-    opp_widest = max([opp_widest] + [longest[TXT_OPP_VALUES_PRESET + k] % kw for k in range(len(CHAR_PRESETS))], key=len)
+    list_names = [longest[TXT_FIGL_NAME0 + e] for e in range(FIGL_N)] + [longest[TXT_ITML_NAME0 + e] for e in range(ITML_N)]
+    assert max(map(len, list_names)) < 0x20                 # figl_name's and itml_name's buffers; an own name: 15
+    assert len(longest[TXT_EDIT_CHANGED] % max(list_names, key=len)) < 0x5C          # edit_title_text's frame
+    assert len(longest[TXT_EDIT_CHANGED_SMALL] % max(list_names, key=len)) < 0x5C
+    assert all(name_width(n) <= NAME_WIDE for n in list_names)
+    opp_widest = max(opp_widest, longest[TXT_OPP_VALUES_PRESET] % (max(list_names, key=len), kw), key=len)
+    assert all(len(longest[n] % ("x" * 15)) < 0x100 for n in (TXT_FIGL_INFO0 + FIGL_N, TXT_ITML_INFO0 + ITML_N))
     assert len(opp_widest) < OPP_TEXT_BUF and len(longest[TXT_CHAMP_OPP_VALUES] % opp_widest) < 0x80
     # the line of "Items" (items_text): an entry's name of up to 1Fh characters, the longest time
     items_widest = max(longest[TXT_ITEMS_LINE] % (100, longest[TXT_ITEMS_SECS + 1] % (4, 5)),

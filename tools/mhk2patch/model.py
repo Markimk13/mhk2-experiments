@@ -290,63 +290,50 @@ def opp_tempo(char_tempo, char, row_tempo, class_tempo, equal=None):
     return class_tempo if char_tempo[char] == OPP_STANDARD else char_tempo[char]
 
 
-def chars_choose(old, new, values, own):
-    """The list of "Figuren" goes from entry `old` to entry `new` (chars_choose, 2026-12-13; entry
-    CHARS_OWN "Eigene", built-in preset k is k + 1): `values` = the 29 values of "Figuren" (rows
-    ROW_CHAR_TEMPO..ROW_LAST), `own` = the player's own ones kept in CHARS_OWN_VALUES / CHARS_OWN2.
-    Returns the new (values, own): onto a built-in preset its values (the own ones kept, if they were
-    in the rows), back on "Eigene" the own values return."""
-    values, own = list(values), list(own)
-    if old == CHARS_OWN and new != CHARS_OWN:
-        own = values
-    if new != CHARS_OWN:
-        values = list(char_preset_values(new))
-    elif old != CHARS_OWN:
-        values = own
-    return values, own
+def list_entry(entry, presets, slots):
+    """The values of entry `entry` of a list of presets ("Figuren", "Items": figl_ptr, itml_ptr): built-in preset
+    k (1..) of `presets`, an own slot (LIST_OWN0.., `slots` with None for an empty one), or None."""
+    if 1 <= entry <= len(presets):
+        return list(presets[entry - 1])
+    if 0 <= entry - LIST_OWN0 < LIST_SLOTS and slots[entry - LIST_OWN0] is not None:
+        return list(slots[entry - LIST_OWN0])
+    return None
+
+
+def list_match(values, last, presets, slots):
+    """Which entry do the values equal (figl_match, itml_match): the one copied last (`last`) if it still
+    does, else the first built-in one, else the first own slot, else 0 ("Geändert")."""
+    for entry in (last, *range(1, len(presets) + 1), *range(LIST_OWN0, LIST_ALL)):
+        if list_entry(entry, presets, slots) == list(values):
+            return entry
+    return 0
+
+
+def list_base(last, std, presets, slots):
+    """The entry the values came from (figl_base, itml_base): the base of "(geändert)", "Speichern" and
+    "Zurücksetzen". Gone (a deleted slot): "Standard"."""
+    return std if list_entry(last, presets, slots) is None else last
+
+
+def list_migrate(preset, values, kept, std, std_values):
+    """A save from before the own slots (lists_defaults): `preset` the chosen entry (0 the old "Eigene"),
+    `values` the rows, `kept` the own values that waited while a preset was chosen. Returns (chosen
+    entry, the one copied last, the values of slot 1 or None)."""
+    own = list(values if preset == 0 else kept)
+    slot = None if own == list(std_values) else own
+    chosen = preset or (std if slot is None else LIST_OWN0)
+    return chosen, chosen, slot
 
 
 def random_preset(n, chosen, rand_mod):
     """The draw of "Zufall" (random_preset, #43 point 5): one of n built-in presets (0..n-1), never
     `chosen` when it is one of them and n >= 2. rand_mod(m) is the game's rand() % m. The lists of
-    "Figuren" and "Items" number their presets from 1 (chosen = entry - 1, "Eigene" none); the
+    "Figuren" and "Items" number their presets from 1 (chosen = entry - 1; "Geändert" and an own slot: none); the
     tuning page passes the preset the values equal (tune_match; an own slot or -1: none)."""
     if 0 <= chosen < n and n >= 2:
         r = rand_mod(n - 1)
         return r + 1 if r >= chosen else r
     return rand_mod(n)
-
-
-def chars_edit(preset, row, old_value, new_value):
-    """The chosen entry of "Figuren" after row `row` went from `old_value` to `new_value` (chars_edit,
-    in tune_step): any change of a value of "Figuren" (rows ROW_CHAR_TEMPO..ROW_LAST) on a built-in
-    preset makes it "Eigene" (the rows keep the changed values); the rows of "Gegner" and a press
-    that changes nothing (the last character that is on) keep it."""
-    if ROW_CHAR_TEMPO <= row <= ROW_LAST and new_value != old_value:
-        return CHARS_OWN
-    return preset
-
-
-def items_choose(old, new, values, own):
-    """The list of "Items" goes from entry `old` to entry `new` (items_choose, #43 point 3; entry
-    ITEMS_OWN "Eigene", built-in preset k is k): `values` = the grid's cells (rows
-    ROW_ITEM_CELL0..ROW_ITEM_LAST), `own` = the own ones kept in ITEM_OWN_VALUES. As chars_choose."""
-    values, own = list(values), list(own)
-    if old == ITEMS_OWN and new != ITEMS_OWN:
-        own = values
-    if new != ITEMS_OWN:
-        values = list(item_preset_values(new))
-    elif old != ITEMS_OWN:
-        values = own
-    return values, own
-
-
-def items_edit(preset, row, old_value, new_value):
-    """The chosen entry of "Items" after row `row` went from `old_value` to `new_value` (items_edit, in
-    tune_step): a change of a cell on a built-in preset makes it "Eigene"."""
-    if ROW_ITEM_CELL0 <= row <= ROW_ITEM_LAST and new_value != old_value:
-        return ITEMS_OWN
-    return preset
 
 
 def share_pct(shares, item):
@@ -393,16 +380,10 @@ def items_convert(cells, mark=ITEMS4_OLD):
     return [item_from_pct(cell, v) for cell, v in zip(ITEM_CELLS, cells)]
 
 
-def items_set_all(preset, values, col, value):
+def items_set_all(values, col, value):
     """A step on a row of "Alle Items" (items_edit): every cell of column `col` gets `value`, in % of
-    the item's own one (item_from_pct); a cell that changes makes the entry "Eigene". Returns the
-    entry and the cells."""
-    out = list(values)
-    for k, cell in enumerate(ITEM_CELLS):
-        if cell[0] == col and out[k] != item_from_pct(cell, value):
-            out[k] = item_from_pct(cell, value)
-            preset = ITEMS_OWN
-    return preset, out
+    the item's own one (item_from_pct). Returns the cells."""
+    return [item_from_pct(cell, value) if cell[0] == col else v for cell, v in zip(ITEM_CELLS, values)]
 
 
 def item_changed(values, item):
@@ -471,14 +452,11 @@ def chars_convert(perchar, preset):
     1.14-pre40 the row "Pro Figur" held the preset (CHARS_OLD_PRESET0.., the first four of
     CHAR_PRESETS) and nothing was chosen here; that becomes "An" with the preset chosen (tune_defaults
     then keeps "An" and "Größe" of the rows as the own ones and loads the preset's values). A row value
-    beyond those presets becomes "Aus", an entry outside the list (a broken save) "Eigene". Returns
-    (perchar, preset)."""
+    beyond those presets becomes "Aus". Returns (perchar, preset)."""
     if CHARS_OLD_PRESET0 <= perchar < CHARS_OLD_PRESET0 + 4:
         perchar, preset = PERCHAR_ON, perchar - CHARS_OLD_PRESET0 + 1
     elif not 0 <= perchar < CHARS_OLD_PRESET0:
         perchar = PERCHAR_OFF
-    if not 0 <= preset < FIGL_N:
-        preset = CHARS_OWN
     return perchar, preset
 
 

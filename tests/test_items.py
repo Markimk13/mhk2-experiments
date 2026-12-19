@@ -18,7 +18,7 @@ from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_A
                               TXT_ITEMS_LINE, TXT_ITEMS_SECS, TXT_ITEMS_TITLE, row_offset,
                               ROW_ITEM_PERITEM, ROW_ITEM_CELL0, ITEM_CELLS, ITEM_COL_ITEMS, ITEM_COLS, ITEMS_N,
                               ITEM_PERITEM_VALUE, ITEM_CELL_VALUES, ITEM_PRESET_VALUE, ITEMS3_MARK, ITEM_OWN_VALUES,
-                              ITEM_CELLS_LIFE, ITEM_PRESETS, ITEMS_OWN, ITEMS_STD, ITML_N, ITML_COLUMNS, ITEMS_ITEM_ROWS,
+                              ITEM_CELLS_LIFE, ITEM_PRESETS, ITEMS_CHANGED, LIST_OWN0, LIST_ALL, ITEMS_STD, ITML_N, ITML_COLUMNS, ITEMS_ITEM_ROWS,
                               ITEMS_HIDDEN_ROW, ITEMS_ITEM_LIST, PAGE_ITEMD, ITEM_HIT_SITES, ITEM_HIT_STORE, ITEM_SPINNERS,
                               ITEM_FX, FX_GS_MUL, FX_GS_PUSH, FX_KM, FX_KM_MIN, HIT_ANIM,
                               HIT_ANIM_LEN, HOLE_ANIM_RATE, SPIN_STEP, HOLE_STEP, FALL_STORE, HOLD_Y_SITES, KARTS_MAX, TXT_PERITEM_ROW, TXT_ITEMS_LINE_PRESET,
@@ -107,8 +107,8 @@ class Texts(unittest.TestCase):
     def test_line(self):
         """The line of "Items" on the championship page and, behind "Items:", on the pause page: the
         list's entry first, then the box, as the line of "Gegner" (items_text)."""
-        for lang, own, box, stock in (("de", "Eigene", "Neue Box: 1 s", "Spezial: 0 %, Neue Box: 3 s"),
-                                      ("en", "Custom", "Box respawn: 1 s", "Special: 0 %, Box respawn: 3 s")):
+        for lang, own, box, stock in (("de", "Geändert", "Neue Box: 1 s", "Spezial: 0 %, Neue Box: 3 s"),
+                                      ("en", "Changed", "Box respawn: 1 s", "Special: 0 %, Box respawn: 3 s")):
             t = dict(text_overrides(lang, lines_only=True))
             line = t[TXT_ITEMS_LINE_PRESET] % (t[TXT_ITML_NAME0], t[TXT_ITEMS_SECS] % 1)
             self.assertEqual(line, "%s, %s" % (own, box))
@@ -176,7 +176,7 @@ class PerItem(unittest.TestCase):
 
     def test_presets(self):
         self.assertEqual(ITML_N, len(ITEM_PRESETS) + 1)
-        self.assertEqual(ITEMS_OWN, 0)
+        self.assertEqual(ITEMS_CHANGED, 0)
         self.assertEqual(ITEM_PRESETS[ITEMS_STD - 1][0], "ip_std")
         self.assertEqual(tuple(item_preset_values(ITEMS_STD)), item_std_values())
         for k in range(1, ITML_N):
@@ -187,8 +187,8 @@ class PerItem(unittest.TestCase):
                 self.assertTrue(lo <= v <= hi, (k, cell, v))
                 if cell not in ITEM_SECS_STD:            # the seconds: whole % (Seconds.test_presets)
                     self.assertEqual((v - lo) % step, 0, (k, cell, v))
-        self.assertEqual(sorted(e for col in ITML_COLUMNS for e in col), list(range(ITML_N + 1)))
-        self.assertEqual(ITML_COLUMNS[0], (ITEMS_OWN, ITML_N))         # "Eigene", then "Zufall" (#43 point 5)
+        self.assertEqual(sorted(e for col in ITML_COLUMNS for e in col), list(range(ITML_N)) + list(range(LIST_OWN0, LIST_ALL)))
+        self.assertEqual(ITML_COLUMNS[0], (*range(LIST_OWN0, LIST_ALL), ITEMS_CHANGED))     # the own slots, then "Geändert"
 
     def test_nav(self):
         nav = itml_nav()
@@ -198,23 +198,6 @@ class PerItem(unittest.TestCase):
         for b in nav:
             self.assertTrue(b < n or b == 0xFE, b)
         self.assertNotEqual(ITML_ITEM_EDIT, ITML_ITEM_BACK)
-
-    def test_choose_edit(self):
-        std = list(item_std_values())
-        own = [5] * len(ITEM_CELLS)
-        mine = [7] * len(ITEM_CELLS)
-        # "Eigene" onto a preset keeps the own values, back on "Eigene" brings them back
-        values, own2 = model.items_choose(ITEMS_OWN, 2, mine, own)
-        self.assertEqual(values, list(item_preset_values(2)))
-        self.assertEqual(own2, mine)
-        values, own3 = model.items_choose(2, ITEMS_OWN, values, own2)
-        self.assertEqual(values, mine)
-        values, _ = model.items_choose(2, 3, std, own2)
-        self.assertEqual(values, list(item_preset_values(3)))
-        self.assertEqual(model.items_edit(3, ROW_ITEM_CELL0, 0, 5), ITEMS_OWN)
-        self.assertEqual(model.items_edit(3, ROW_ITEM_CELL0, 5, 5), 3)
-        self.assertEqual(model.items_edit(3, ROW_ITEM_RESPAWN, 30, 25), 3)
-        self.assertEqual(model.items_edit(3, ROW_ITEM_PERITEM, 0, 1), 3)
 
     def test_draw(self):
         shares = (20, 0, 50, 0, 0, 0, 0, 30)
@@ -328,7 +311,7 @@ class PerItem(unittest.TestCase):
             parts = ", ".join(["Reichweite " + t[TXT_ITEMD_MIXED]] * 3)
             line = t[TXT_ITEMD_LINE] % (t[TXT_ITEM_NAME_ALL], parts + "<br>" + parts)
             self.assertLess(len(line), 0x200)
-            for e in range(ITML_N + 1):                                 # the presets and "Zufall"
+            for e in range(ITML_N):
                 self.assertTrue(t[TXT_ITML_NAME0 + e])
                 self.assertIn(t[TXT_ITML_NAME0 + e] + ":", t[TXT_ITML_INFO0 + e])
                 self.assertLess(len(t[TXT_ITEMS_LIST_BUTTON] % t[TXT_ITML_NAME0 + e]), 0x40)
@@ -528,7 +511,7 @@ class GridC(unittest.TestCase):
     def test_items(self):
         # grid: 16 cells, 9 buttons, Zurück, the limit line, the explanation, 9 names, 3 heads, the title
         self.assertEqual(ITEMD_ITEM_STR0, 16)
-        self.assertEqual(TUNE_LIMIT_ITEM["itemd"], 16 + ITEMD_ROWS + 1)
+        self.assertEqual(TUNE_LIMIT_ITEM["itemd"], 16 + ITEMD_ROWS + 5)     # ... and the five buttons
         self.assertEqual(ITEMD_ITEM_NAMES, TUNE_LIMIT_ITEM["itemd"] + 2)
         self.assertEqual(ITEMD_ITEM_TITLE, ITEMD_ITEM_NAMES + ITEMD_ROWS + ITEMD_HEADS)
         # details: 6 rows (an empty label where the item has fewer), Zurück, limit, explanation, 6 names, title
@@ -563,12 +546,11 @@ class GridC(unittest.TestCase):
         changed2 = list(std)
         changed2[0] = 50
         self.assertFalse(model.item_changed(changed2, 0))
-        # "Alle Items" 200 % on Größe: every cell of the column, the entry becomes "Eigene"
-        preset, cells = model.items_set_all(ITEMS_STD, std, ITEM_COL_SIZE, 200)
-        self.assertEqual(preset, ITEMS_OWN)
+        # "Alle Items" 200 % on Größe: every cell of the column
+        cells = model.items_set_all(std, ITEM_COL_SIZE, 200)
         self.assertEqual(model.items_all_value(cells, ITEM_COL_SIZE), 200)
         self.assertEqual(sum(1 for a, b in zip(cells, std) if a != b), len(ITEM_COL_ITEMS[ITEM_COL_SIZE]))
-        self.assertEqual(model.items_set_all(ITEMS_STD, std, ITEM_COL_SIZE, 100), (ITEMS_STD, std))
+        self.assertEqual(model.items_set_all(std, ITEM_COL_SIZE, 100), std)
 
     def test_tables_in_build(self):
         if EXE is None:
@@ -668,7 +650,7 @@ class Seconds(unittest.TestCase):
             values, seen = list(item_std_values()), []
             for way in (-1, 1):
                 for _ in range(20):
-                    _, values = model.items_set_all(ITEMS_OWN, values, col, model.item_step(row, values, way))
+                    values = model.items_set_all(values, col, model.item_step(row, values, way))
                     self.assertIsNotNone(model.items_all_value(values, col))      # never "verschieden" after a step
                     seen.append(model.items_all_value(values, col))
             self.assertEqual(sorted(set(seen)), list(range(0, 61, 5)) if col == ITEM_COL_LIFE else list(range(0, 401, 25)))
