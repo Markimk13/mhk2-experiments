@@ -100,6 +100,18 @@ def put(g, off, *values):
     g.write(g.gp + off, struct.pack("<%di" % len(values), *values))
 
 
+def own_slots(g, values, count, slots, preset, last):
+    """An own slot with a short name (chosen) and one with a wide name (a smaller text) in a list of presets."""
+    v = list(struct.unpack("<%di" % count, g.read(g.gp + values, 4 * count)))
+    for n, name in enumerate((b"Mix", b"W" * 15)):
+        v[count // 2] += 10
+        g.write(g.gp + slots + P.LIST_SLOT * n, struct.pack("<%dh" % count, *v).ljust(P.LIST_NAME, b"\0")
+                + name.ljust(16, b"\0") + struct.pack("<H", 1))
+    put(g, values, *v)
+    put(g, preset, P.LIST_OWN0 + 1)
+    put(g, last, P.LIST_OWN0 + 1)
+
+
 def part_menu(g):
     page(g, "main menu", 0)
     D.put_stats(g)
@@ -129,11 +141,25 @@ def part_menu(g):
         page(g, "Gegner, Pro Figur " + name, P.PAGE_OPP)
     page(g, "Figuren: presets", P.PAGE_FIGL)
     page(g, "Figuren: values", P.PAGE_CHARS)
+    own_slots(g, P.CHAR_TEMPO_VALUES, P.CHARS_PRESET_ROWS, P.FIGL_SLOTS, P.CHARS_PRESET_VALUE, P.FIGL_LAST)
+    page(g, "Figuren: presets, own slots", P.PAGE_FIGL)
+    page(g, "Figuren: values of an own slot", P.PAGE_CHARS)
+    page(g, "Gegner, an own slot", P.PAGE_OPP)
+    for n, name in enumerate(("delete", "save", "reset")):
+        put(g, P.OWN_LIST, P.OWN_LIST_FIGL)
+        g.write(P.CONF_KIND, struct.pack("<I", (P.CONF_OWN_DELETE, P.CONF_OWN_SAVE, P.CONF_TUNE_RESET)[n]))
+        page(g, "Figuren: question " + name, P.PAGE_CONF)
+    put(g, P.OWN_LIST, 0)
     # "Items"
     for on, name in enumerate(("off", "on")):
         put(g, P.ITEM_PERITEM_VALUE, on)
         page(g, "Items, Pro Item " + name, P.PAGE_ITEMS)
     page(g, "Items: presets", P.PAGE_ITML)
+    keep = g.read(g.gp + P.ITEM_CELL_VALUES, 4 * len(P.ITEM_CELLS))
+    own_slots(g, P.ITEM_CELL_VALUES, len(P.ITEM_CELLS), P.ITML_SLOTS, P.ITEM_PRESET_VALUE, P.ITML_LAST)
+    page(g, "Items: presets, own slots", P.PAGE_ITML)
+    page(g, "Items: grid of an own slot", P.PAGE_ITEMD)
+    g.write(g.gp + P.ITEM_CELL_VALUES, keep)
     for name, shares in (("Platz", [0] * P.ITEMS_N), ("shares", [100] + [0] * (P.ITEMS_N - 1))):
         put(g, P.ITEM_CELL_VALUES, *shares)
         page(g, "Items: grid, " + name, P.PAGE_ITEMD)

@@ -702,7 +702,47 @@ tests `test_ball_room`, `test_body_slots` (tests/test_items.py).
 - **Not checked:** two players; the sound by ear (the same code path plays "PGB_fail"); a ball of a
   long *Reichweite* cut short in a real race (only when the table is almost full).
 
+## Built: own slots in the lists of *Figuren* and *Items* (1.14, 2026-12-19)
+
+The user: "make tuning, gegner and items settings more similar. can we add the 8 slows from tuning for
+the other 2 too. and the "Zufall" button should be at the same place for all too" ("yes, I meant the 8 slots").
+
+- **Code:** `payload/list_slots.py`, emitted once per list (`SLOT_LISTS`, prefix `figl_` / `itml_`):
+  `_ptr` (an entry's values, "equal" for an empty slot), `_equal`, `_copy`, `_choose`, `_match`, `_name`, `_base`,
+  `_own`, `_free`, `_store`, `_clear`, `_reset`, `_title`, `_preset_text`. The edit pages' buttons, the question page
+  and the name page call `lst_*`, which dispatch on OWN_LIST (0 tuning `own_*`, 1 *Figuren*, 2 *Items*; table
+  `lst_tab`). `nav_target` (common.py) is the key routine of all three lists. The mirrors: `model.list_match`,
+  `list_base`, `list_migrate`.
+- **Entry numbers:** 0 *Geändert*, 1.. the built-in presets (unchanged, so *Profis*, *David* and *Gleich schnell*
+  work as before), 20h..27h the own slots (LIST_OWN0: a later preset moves no slot). *Standard* of *Figuren* is
+  new (`cp_std`, CHARS_STD 10, shown on top of its column): the base of *Zurücksetzen* and what a new save has.
+- **Choice:** the preset value is the entry the rows equal now (`lists_changed` after every step: the one
+  copied last, the built-in ones, the slots, else 0); FIGL_LAST / ITML_LAST, as TUNE_LAST, is the base for
+  "(geändert)", *Speichern* and *Zurücksetzen*. A step back to the preset's value makes it the preset again. A slot
+  saved from *Gleich schnell* has its fixed *Tempo* values, no "Auto".
+- **Storage:** entries 48..55 (LIST_BASE 23F4h): 2 x 8 slots of 5Ah bytes (36 words, name 16, filled). In entry 56
+  behind the old own cells: LIST_MARK `LOT8` (2A24h), FIGL_LAST, ITML_LAST, OWN_LIST. Without the mark
+  (`lists_defaults`, once): slots emptied, the old *Eigene* values other than *Standard* become slot 1, unnamed
+  ("Eigene 1"), and a chosen *Eigene* is that slot. The size of settings.dat is the same.
+- **Layout:** the places of the tuning page for all three (columns, y, the texts under the list, the buttons:
+  *Zufall* −270, *Bearbeiten* −90, *Zurück* 270; asserts in consts/presets.py). The edit pages have the tuning page's
+  five buttons at y 510 / 548 and only the preset's name as title. *Zurück* from an edit page puts the cursor on
+  the chosen entry.
+- **What still differs:** *Weiter* only on the tuning page, so Enter on an entry goes to *Zurück* in the other two;
+  the question page shows the slot's values only for the tuning class (29 and 36 values are too many); the page of
+  an item's strengths has only *Zurück*; the tuning page has its own builder (`pick_build`, values and *Am
+  Limit* lines), the two lists share `list_build`.
+- **Wide names:** 15 W are 235 pixels, a column is 172. `name_wide` adds up `name_widths` (`name_width` in
+  consts/tuning.py); above NAME_WIDE (178) the lists use TXT_PICK_SMALL (scale 0.38), the titles
+  TXT_EDIT_TITLE_SMALL / TXT_EDIT_CHANGED_SMALL (0.7). Also on the tuning page, which had the same fault. Such an entry reacts to the mouse only over its smaller text (12 px instead of 18).
+- **Grid:** more than three strengths are two lines, then without "Enter oder Klick" (TXT_ITEMD_LINE2): three lines
+  came within 14 units of the buttons. Up from the first cell reaches *Alle Items* in 4 presses (2 before).
+- **Tests:** tests/test_own_slots.py; `own_slots.py` (the game), `menu_markers.py` with the slots.
+
 ## Built: *Zufall* (1.14, point 5)
+
+(Since 2026-12-19 *Zufall* is a button at the left end of the row in all three lists, FIGL_ITEM_RANDOM and
+ITML_ITEM_RANDOM, text 751; the entry under *Eigene*, FIGL_RANDOM and ITML_RANDOM are gone.)
 
 The user (2026-12-14): "allow to pick a random preset (should be added to all 3 places: tuning,
 Gegner, Items)", "like the Zufall Meisterschaft, so it just selects a random one", "not when the

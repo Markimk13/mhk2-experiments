@@ -8,14 +8,14 @@ usage: items_pause_look.py <build dir> <out dir> [--lang de|en] [step ...]
 (one race each; no argument: all), in which the pause page is built anew for each set of values:
 
   class    championship, 150 cc: stock values; "Spezial" 100 % with 4,5 s; "Pro Item" on with
-           "Eigene" and 1 s; the longest entry; the longest line of "Gegner" at the same time;
+           "Geändert" and 1 s; the longest entry; the longest line of "Gegner" at the same time;
            no marker of "Items" (an old save): the game's values
   tuning   championship in the tuning class with the longest tuning values: the same sets
   two      championship of two players (mode 3), 250 cc
   off      a time trial (mode 0) and a duel (mode 2): no line of "Gegner", none of "Items"
   champ    the championship page: the line under the button "Items", the same text
   doc      (only when named) screenshots/15-pause-info.png: the tuning class with the preset 250 cc,
-           track 4, "Eigene" with 1 s; MHK2_GAME=game_en and an English build for the docs
+           track 4, "Geändert" with 1 s; MHK2_GAME=game_en and an English build for the docs
 """
 import os
 import shutil
@@ -82,7 +82,7 @@ def cases(t):
     long = max(range(len(names)), key=lambda e: len(names[e]))
     return (("stock", (30,), False, "%s: 0 %%, %s: 3 s" % (sp, box)),
             ("special", (45, 100), False, "%s: 100 %%, %s: %s" % (sp, box, secs(t, 45))),
-            ("own", (10, 0, P.ITEMS_OWN), False, "%s, %s: 1 s" % ("Eigene" if de else "Custom", box)),
+            ("own", (10, 0, P.ITEMS_CHANGED), False, "%s, %s: 1 s" % ("Geändert" if de else "Changed", box)),
             ("longest", (45, 100, long), True, "%s, %s: %s" % (names[long], box, secs(t, 45))),
             ("longest_off", (45, 100), True, "%s: 100 %%, %s: %s" % (sp, box, secs(t, 45))),
             ("nomark", (0, 0, None, False), False, "%s: 0 %%, %s: 3 s" % (sp, box)))
@@ -139,7 +139,7 @@ def run(exe, t, out, step):
         elif step == "doc":
             C.set_tune(g, C.TUNE_DEFAULT)
             race(g, 5, 1, track=4)
-            set_items(g, 10, 0, P.ITEMS_OWN)
+            set_items(g, 10, 0, 5)                   # "Starke Items"
             PL.pause(g)
             g.shot(os.path.join(out, "15-pause-info.png"))
         elif step == "off":

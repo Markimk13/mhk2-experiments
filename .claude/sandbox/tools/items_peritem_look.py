@@ -8,9 +8,9 @@ text-20.csv) for the English pages. usage: items_peritem_look.py <out dir>
 2. "select" on the button (ITEMS_ITEM_LIST): the list (29h); a picture; "select" on "Chaos": the
    cells get its values; a picture.
 3. "select" on "Bearbeiten": the grid (2Ah); pictures with a share, a factor selected;
-   "right" on the first share: the entry becomes "Eigene", the cell +5.
+   "right" on the first share: the entry becomes "Geändert", the cell +5.
 4. "back": the list, the cursor on "Bearbeiten"; "back": "Items", the cursor on the button;
-   "back": the championship page with "Eigene, Neue Box: 3 s"; pictures.
+   "back": the championship page with "Geändert, Neue Box: 3 s"; pictures.
 5. All shares 0 (the preset "Standard"): the grid's share column shows "Platz"; a picture."""
 import os
 import struct
@@ -101,11 +101,11 @@ def main(out):
         time.sleep(0.4)
         after = cells(g)
         check(after[0] == before[0] + 5 and after[1:] == before[1:], "right on the first share: +5")
-        check(C.gp_i32(g, P.ITEM_PRESET_VALUE) == P.ITEMS_OWN, "entry Eigene after the change")
+        check(C.gp_i32(g, P.ITEM_PRESET_VALUE) == P.ITEMS_CHANGED, "entry Geändert after the change")
         g.shot(os.path.join(out, "grid_own.png"))
         C.press(g, "back")
         time.sleep(0.6)
-        check(g.menu_state() == P.PAGE_ITML and C.sel(g) == P.ITML_ITEM_EDIT, "back: the list, cursor on Bearbeiten")
+        check(g.menu_state() == P.PAGE_ITML and C.sel(g) == item_of(P.ITEMS_CHANGED), "back: the list, cursor on Geändert")
         g.shot(os.path.join(out, "list_own.png"))
         C.press(g, "back")
         time.sleep(0.6)
@@ -118,7 +118,6 @@ def main(out):
         print("champ:", C.items(g))
         g.shot(os.path.join(out, "champ_own.png"))
         # the preset Standard: all shares 0, "Platz"
-        C.set_i32(g, P.ITEM_PRESET_VALUE, P.ITEMS_OWN)
         g.page(P.PAGE_ITML)
         time.sleep(0.6)
         C.press(g, "select", item_of(P.ITEMS_STD))
@@ -127,12 +126,6 @@ def main(out):
         time.sleep(0.6)
         print("grid (Standard):", C.items(g))
         g.shot(os.path.join(out, "grid_std.png"))
-        # "Eigene" again: the own values with the +5
-        g.page(P.PAGE_ITML)
-        time.sleep(0.6)
-        C.press(g, "select", item_of(P.ITEMS_OWN))
-        time.sleep(0.4)
-        check(cells(g) == after, "Eigene brings the own cells back")
         C.set_i32(g, P.ITEM_PERITEM_VALUE, 0)
     finally:
         g.kill()

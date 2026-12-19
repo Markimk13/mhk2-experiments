@@ -1,7 +1,7 @@
 """The list of "Figuren" and its details page (2026-12-13, #41): the row "Pro Figur" An / Aus, the
 button "Figuren: <preset>" of "Gegner", the list (entries, the chosen one green, the description
 under the cursor, the keys, Enter chooses), "Bearbeiten" -> the details page with the preset in the
-title, an edit -> "Eigene", the own values kept and back, the championship page's line, the
+title, an edit -> "Geändert", the championship page's line, the
 conversion of a save of 1.14-pre24..pre40 (the preset in "Pro Figur"). Pictures of each page.
 
 usage: figl_test.py <out dir> [look]   (look: only the pictures; MHK2_GAME=game_en for English, with
@@ -44,11 +44,6 @@ def values(g):
     return [C.gp_i32(g, P.CHAR_TEMPO_VALUES + 4 * k) for k in range(P.CHARS_PRESET_ROWS)]
 
 
-def own(g):
-    words = list(struct.unpack("<%dh" % P.CHARS_OWN_N, g.read(g.gp + P.CHARS_OWN_VALUES, 2 * P.CHARS_OWN_N)))
-    return words + list(g.read(g.gp + P.CHARS_OWN2, P.CHARS_OWN2_N))
-
-
 def preset(g):
     return C.gp_i32(g, P.CHARS_PRESET_VALUE)
 
@@ -62,7 +57,7 @@ def lines():
 def main(out, look=False):
     os.makedirs(out, exist_ok=True)
     L = lines()
-    name = [L[P.TXT_FIGL_NAME0 + e] for e in range(P.FIGL_ITEMS)]      # the presets and "Zufall" (#43 point 5)
+    name = [L[P.TXT_FIGL_NAME0 + e] for e in range(P.FIGL_N)]      # "Geändert" and the presets
     C.restore()
     g = C.G.Game(C.NEW_EXE)
     try:
@@ -81,15 +76,15 @@ def main(out, look=False):
         g.page(C.PAGE_OPP)
         time.sleep(0.8)
         t = texts(g)
-        check("Gegner: the row 'Pro Figur: An', the button 'Figuren: Eigene'",
+        check("Gegner: the row 'Pro Figur: An', the button 'Figuren: Geändert'",
               (C.plain(L[P.TXT_PERCHAR_ROW + 1]).split(": ")[-1] in t[P.OPP_ITEM_PERCHAR], t[P.OPP_ITEM_CHARS]),
               (True, L[P.TXT_CHARS_BUTTON_PRESET] % name[0]))
         C.press(g, "select", P.OPP_ITEM_CHARS)
         time.sleep(0.4)
         t = texts(g)
-        check("Figuren opens the list, the cursor on 'Eigene' (green), its description",
-              (g.menu_state(), C.sel(g), [t[k] for k in range(P.FIGL_ITEMS)][1:3], name[0] + ":" in t[P.FIGL_ITEM_INFO]),
-              (P.PAGE_FIGL, item_of(0), [name[e] for e, _, _ in P.FIGL_ENTRIES[1:3]], True))
+        check("Figuren opens the list, the cursor on 'Geändert' (green), its description",
+              (g.menu_state(), C.sel(g), t[item_of(P.CHARS_STD):][:2], name[0] + ":" in t[P.FIGL_ITEM_INFO]),
+              (P.PAGE_FIGL, item_of(0), [name[P.CHARS_STD], name[1]], True))
         g.shot(os.path.join(out, "list_own.png"))
         david = item_of(P.CHARS_DAVID)
         g.write(g.menu + 0x148, struct.pack("<i", david))
@@ -98,7 +93,7 @@ def main(out, look=False):
               (name[P.CHARS_DAVID] + ":" in texts(g)[P.FIGL_ITEM_INFO], preset(g)), (True, 0))
         g.shot(os.path.join(out, "list_david_hover.png"))
         if look:                                # each entry's description, for a look at its width
-            for e in range(P.FIGL_N):
+            for e in range(1, P.FIGL_N):
                 g.write(g.menu + 0x148, struct.pack("<i", item_of(e)))
                 time.sleep(0.4)
                 g.shot(os.path.join(out, "info_%d.png" % e))
@@ -108,7 +103,7 @@ def main(out, look=False):
                 g.write(g.menu + 0x148, struct.pack("<i", item_of(0)))
                 time.sleep(0.3)
                 C.press(g, key)
-                check("%s from 'Eigene'" % key, C.sel(g), nav[way * P.FIGL_NAV_N + item_of(0)])
+                check("%s from 'Geändert'" % key, C.sel(g), nav[way * P.FIGL_NAV_N + item_of(0)])
             g.write(g.menu + 0x148, struct.pack("<i", item_of(P.CHARS_PROS)))
             time.sleep(0.3)
             check("down from Profis (the last of Tempo): Bearbeiten", C.nav(g, "down"), P.FIGL_ITEM_EDIT)
@@ -116,32 +111,29 @@ def main(out, look=False):
         C.press(g, "select", david)
         t = texts(g)
         dv = list(P.char_preset_values(P.CHARS_DAVID))
-        check("Enter on David: chosen, its values in the rows, the own ones kept, the cursor on Zurück",
-              (preset(g), values(g), own(g), C.sel(g), g.menu_state()),
-              (P.CHARS_DAVID, dv, mine, P.FIGL_ITEM_BACK, P.PAGE_FIGL))
+        check("Enter on David: chosen, its values in the rows, the cursor on Zurück",
+              (preset(g), values(g), C.sel(g), g.menu_state()),
+              (P.CHARS_DAVID, dv, P.FIGL_ITEM_BACK, P.PAGE_FIGL))
         g.shot(os.path.join(out, "list_david.png"))
         C.press(g, "select", P.FIGL_ITEM_EDIT)
         t = texts(g)
-        check("Bearbeiten: the details page, title 'Figuren: David gegen Goliath'",
+        check("Bearbeiten: the details page, title 'David gegen Goliath'",
               (g.menu_state(), t[P.CHARS_ITEM_TITLE]),
-              (P.PAGE_CHARS, C.plain(L[P.TXT_CHARS_TITLE_PRESET] % name[P.CHARS_DAVID])))
+              (P.PAGE_CHARS, name[P.CHARS_DAVID]))
         g.shot(os.path.join(out, "details_david.png"))
         C.press(g, "right", 3 * P.CHARS)            # Moorhuhn's size: 200 is the top, no change
         check("right on a size at 200: no change, David stays", (preset(g), values(g)), (P.CHARS_DAVID, dv))
-        C.press(g, "left", 3 * P.CHARS + 1)         # Lesshuhn's size 190: "Eigene"
+        C.press(g, "left", 3 * P.CHARS + 1)         # Lesshuhn's size 190: "Geändert"
         t = texts(g)
         edited = list(dv)
         edited[3 * P.CHARS + 1] = 190
-        check("left on Lesshuhn's size: 190, the choice 'Eigene', the title follows",
+        check("left on Lesshuhn's size: 190, the choice 'Geändert', the title follows",
               (preset(g), values(g), t[P.CHARS_ITEM_TITLE]),
-              (0, edited, C.plain(L[P.TXT_CHARS_TITLE_PRESET] % name[0])))
+              (0, edited, C.plain(L[P.TXT_EDIT_CHANGED]) % name[P.CHARS_DAVID]))
         g.shot(os.path.join(out, "details_edited.png"))
         C.press(g, "back")
-        check("back: the list, the cursor on Bearbeiten, Eigene green",
-              (g.menu_state(), C.sel(g), preset(g)), (P.PAGE_FIGL, P.FIGL_ITEM_EDIT, 0))
-        C.press(g, "select", item_of(P.CHARS_PROS))
-        C.press(g, "select", item_of(0))
-        check("Profis, then Eigene: the edited values return", (preset(g), values(g)), (0, edited))
+        check("back: the list, the cursor on Geändert, green",
+              (g.menu_state(), C.sel(g), preset(g)), (P.PAGE_FIGL, item_of(0), 0))
         C.press(g, "select", item_of(P.CHARS_PROS))
         C.press(g, "back")
         t = texts(g)
@@ -156,7 +148,7 @@ def main(out, look=False):
         check("left on Aus: An again (a row of two values toggles)", C.gp_i32(g, P.PERCHAR_VALUE), 1)
         C.press(g, "back")
         time.sleep(0.6)
-        line = [x for x in texts(g) if (L[P.TXT_OPP_VALUES_PRESET + P.CHARS_PROS - 1] % "")[:-1] in x]
+        line = [x for x in texts(g) if x.startswith(name[P.CHARS_PROS] + ", ")]
         check("the championship page's line: 'Profis, Computer-Karts 6'", len(line), 1)
         g.shot(os.path.join(out, "champ_profis.png"))
         # a save of 1.14-pre24..pre40: "Pro Figur" = 3 (Rivale), Moorfrosch off, Pumpkin 150 %
@@ -168,9 +160,9 @@ def main(out, look=False):
         g.write(g.gp + P.CHARS_OWN2, bytes(P.CHARS_OWN2_N))
         g.page(C.PAGE_OPP)
         time.sleep(0.8)
-        check("an old save with 'Pro Figur: Rivale': An, Rivale chosen, its values, An and Größe kept as own",
-              (C.gp_i32(g, P.PERCHAR_VALUE), preset(g), values(g), own(g)[P.CHARS_OWN_N:]),
-              (1, 2, list(P.char_preset_values(2)), old_rows[2 * P.CHARS:]))
+        check("an old save with 'Pro Figur: Rivale': An, Rivale chosen, its values",
+              (C.gp_i32(g, P.PERCHAR_VALUE), preset(g), values(g)),
+              (1, 2, list(P.char_preset_values(2))))
     finally:
         g.kill()
     print("%d failed" % len(FAILS) if FAILS else "all ok")

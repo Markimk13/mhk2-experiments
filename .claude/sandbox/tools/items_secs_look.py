@@ -172,7 +172,7 @@ def step_all(g, out):
         at, want, seen, bad = rows.index(row), std(), [], 0
         for way, key, n in ((1, "right", 13), (-1, "left", 17), (1, "right", 4)):
             for _ in range(n):
-                _, want = model.items_set_all(P.ITEMS_OWN, want, col, model.item_step(row, want, way))
+                want = model.items_set_all(want, col, model.item_step(row, want, way))
                 C.press(g, key, at)
                 time.sleep(0.06)
                 text = texts(g)[at]
@@ -192,7 +192,7 @@ def old_save(path):
     for c, v in (((P.ITEM_COL_HIT, 0), 0), ((P.ITEM_COL_DUR, P.PU_TURBO), 375), ((P.ITEM_COL_LIFE, P.PU_HOLE), 30)):
         own[CELLS.index(c)] = v
     for off, values in ((P.ITEMS_MARK, (P.ITEMS_MAGIC, 30, 0, 1)), (P.ITEM_CELL_VALUES, chaos), (P.ITEM_OWN_VALUES, own),
-                        (P.ITEM_PRESET_VALUE, (P.ITEMS_OWN, P.ITEMS4_OLD))):
+                        (P.ITEM_PRESET_VALUE, (0, P.ITEMS4_OLD))):
         struct.pack_into("<%di" % len(values), d, off - 4, *values)
     open(path, "wb").write(bytes(d))
     return chaos, own

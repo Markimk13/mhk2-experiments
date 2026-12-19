@@ -7,7 +7,7 @@ usage: items_gridc_look.py <out dir>
 
 1. "Standard", "Bearbeiten": the grid (2Ah); a picture. Edit 3, "every strength 200 %, the shares
    stay": up 2 (Alle Items), select, then right 4, and down 1 + right 4 four times: 27 keys; every
-   strength cell 200 %, "Liegezeit" Nie, the shares 0, the entry "Eigene".
+   strength cell 200 %, "Liegezeit" Nie, the shares 0, the entry "Starke Items", which has these values.
 2. "Chaos": edit 1, "Fakebox Anteil 10 -> 0": down 5, left 2 (7 keys); edit 2, "Fakebox Treffer
    50 -> 200 %": up 5 (the Fakebox's button), select, down 1, right 6 (13 keys), then back (Esc):
    the grid, the cursor on the Fakebox's button. The line under the grid, the Alle page with
@@ -92,19 +92,19 @@ def main(out):
         open_grid(g, P.ITEMS_STD)
         print("grid (Standard):", texts(g))
         g.shot(os.path.join(out, "grid_std.png"))
-        seq = ["up", "up", "select"] + ["right"] * 4 + (["down"] + ["right"] * 4) * 4
-        n = keys(g, seq[:3])
-        check(g.menu_state() == P.PAGE_ITEMX and C.sel(g) == 0, "up 2, select: the page of Alle Items (%Xh)" % g.menu_state())
+        seq = ["up"] * 4 + ["select"] + ["right"] * 4 + (["down"] + ["right"] * 4) * 4
+        n = keys(g, seq[:5])
+        check(g.menu_state() == P.PAGE_ITEMX and C.sel(g) == 0, "up 4 (three buttons), select: the page of Alle Items (%Xh)" % g.menu_state())
         print("Alle Items (Standard):", texts(g))
         g.shot(os.path.join(out, "all_std.png"))
-        n += keys(g, seq[3:])
+        n += keys(g, seq[5:])
         v = cells(g)
         strengths = [x for (c, _), x in zip(P.ITEM_CELLS, v) if c in P.ITEM_STR_COLS and c != P.ITEM_COL_LIFE]
         pcts = [P.item_pct(c, x) for c, x in zip(P.ITEM_CELLS, v) if c[0] in P.ITEM_STR_COLS and c[0] != P.ITEM_COL_LIFE]
         check(pcts == [200] * len(strengths), "edit 3 in %d keys: every strength 200 %% (%d cells)" % (n, len(strengths)))
         check([x for (c, _), x in zip(P.ITEM_CELLS, v) if c == P.ITEM_COL_LIFE] == [0, 0, 0], "Liegezeit stays Nie")
         check(v[:P.ITEMD_CELLS] == [0] * P.ITEMD_CELLS, "shares and specials stay")
-        check(C.gp_i32(g, P.ITEM_PRESET_VALUE) == P.ITEMS_OWN, "entry Eigene")
+        check(C.gp_i32(g, P.ITEM_PRESET_VALUE) == 5, "entry Starke Items, which has these values")
         print("Alle Items (200):", texts(g))
         g.shot(os.path.join(out, "all_200.png"))
         C.press(g, "back")
@@ -120,7 +120,7 @@ def main(out):
         check(C.sel(g) == FAKE and cell(g, P.ITEM_COL_SHARE, FAKE) == 0, "edit 1 in %d keys: Fakebox Anteil 0" % n)
         g.shot(os.path.join(out, "grid_share0.png"))
         C.nav(g, "up", 0)
-        n = 1 + keys(g, ["up"] * 4)
+        n = 1 + keys(g, ["up"] * 6)
         check(C.sel(g) == P.ITEMD_ITEM_STR0 + FAKE, "up %d from the first share: the Fakebox's button (%d)" % (n, C.sel(g)))
         line = texts(g)[P.TUNE_LIMIT_ITEM["itemd"] + 1]
         print("line:", line)

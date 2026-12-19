@@ -5,14 +5,14 @@ text-20.csv) for the English pages. usage: items_life_look.py <out dir>
 
 1. Before the start, settings.dat gets a save as point 3's builds wrote it: ITEM, "Pro Item" on, the
    cells of "Chaos" with 77 in the three cells of "Liegezeit" and in the three own ones of entry 56
-   (never written by ITM3 builds), the entry "Eigene", the marker ITM3. The championship page runs
+   (never written by ITM3 builds), the entry "Eigene" (now slot 1), the marker ITM3. The championship page runs
    tune_defaults: the six cells become 0 ("Nie"), every other cell stays, the marker becomes ITM6
    (and "Dauer" goes from % to hundredths of a second).
 2. Page "Items" (28h), the cursor on the button "Items": items.png.
 3. The list (29h), the cursor on "Chaos": list.png.
 4. The grid (2Ah), then the page of strengths (2Bh) of each item with "Liegezeit": it shows "Nie"
    (a picture each); "right" on the X-Feld's: 5 s, 10 s; "left" twice: Nie; "left" at Nie stays
-   Nie; "right" twice again: 10 s, the entry "Eigene"; xfield10.png.
+   Nie; "right" twice again: 10 s, the entry "Geändert"; xfield10.png.
 The settings.dat offsets: the file starts 4 bytes after GameParameters (file = gp - 4)."""
 import os
 import struct
@@ -58,7 +58,7 @@ def write_itm3_save(path):
     put(P.ITEMS_MARK, P.ITEMS_MAGIC, 30, 0, 1)            # ITEM, "Neue Box" 3 s, "Spezial-Items" 0 %, "Pro Item" on
     put(P.ITEM_CELL_VALUES, *main)
     put(P.ITEM_OWN_VALUES, *own)
-    put(P.ITEM_PRESET_VALUE, P.ITEMS_OWN, P.ITEMS3_OLD)
+    put(P.ITEM_PRESET_VALUE, 0, P.ITEMS3_OLD)
     open(path, "wb").write(bytes(d))
     return main, own
 
@@ -90,8 +90,8 @@ def main(out):
         want_own = [0 if i >= LIFE0 else P.item_from_pct(P.ITEM_CELLS[i], v) for i, v in enumerate(own_cells)]
         check(cells(g) == want_main, "cells: Liegezeit Nie, the rest kept")
         check(cells(g, P.ITEM_OWN_VALUES) == want_own, "own cells (entry 56): Liegezeit Nie, the rest kept")
-        check(C.gp_i32(g, P.ITEM_PERITEM_VALUE) == 1 and C.gp_i32(g, P.ITEM_PRESET_VALUE) == P.ITEMS_OWN,
-              "Pro Item on, entry Eigene kept")
+        check(C.gp_i32(g, P.ITEM_PERITEM_VALUE) == 1 and C.gp_i32(g, P.ITEM_PRESET_VALUE) == P.LIST_OWN0,
+              "Pro Item on, Eigene is own slot 1 now")
         C.press(g, "select", P.CHAMP_ITEM_ITEMS)
         time.sleep(0.5)
         check(g.menu_state() == P.PAGE_ITEMS, "Items page")
@@ -131,7 +131,7 @@ def main(out):
             time.sleep(0.3)
             got, shown = cells(g)[xf], C.items(g)[at][2]
             check(got == want and shown.endswith(": " + life_text(want)), "%s: %d (%r)" % (key, got, shown))
-        check(C.gp_i32(g, P.ITEM_PRESET_VALUE) == P.ITEMS_OWN, "entry Eigene")
+        check(C.gp_i32(g, P.ITEM_PRESET_VALUE) == P.ITEMS_CHANGED, "entry Geändert")
         g.shot(os.path.join(out, "xfield10.png"))
         C.set_i32(g, P.ITEM_CELL_VALUES + 4 * xf, 0)
         C.set_i32(g, P.ITEM_PERITEM_VALUE, 0)

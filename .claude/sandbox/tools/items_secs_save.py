@@ -2,7 +2,7 @@
 .claude/sandbox/tools/. usage: items_secs_save.py <old build dir> <out dir>
 The old build ("Dauer" and "Treffer" in %, marker ITM4; or 4cacc50, both in 1/100 s, ITM5): "Starke Items", on
 the Fakebox's page "Treffer" one step up (225 %, or 6.5 s), a race start (the game writes settings.dat), the game ends. The new build (ghost_new.exe) on that save:
-every cell and own cell as model.items_convert says, ITM6, the pages of the Fakebox and "Alle Items"."""
+every cell as model.items_convert says, the same values in own slot 1 (LOT8), ITM6, the pages of the Fakebox and "Alle Items"."""
 import os
 import struct
 import subprocess
@@ -58,12 +58,12 @@ try:
     C.set_i32(g, P.ITEM_PERITEM_VALUE, 1)
     g.page(P.PAGE_ITML)
     time.sleep(0.5)
-    C.press(g, "select", [e for e, _, _ in P.ITML_ENTRIES].index(5))
+    C.press(g, "select", 6)                       # "Starke Items" in the old build's list
     time.sleep(0.4)
     page_of(g, FAKE)
     C.press(g, "right", 1)
     time.sleep(0.4)
-    old, own = cells(g), cells(g, P.ITEM_OWN_VALUES)
+    old = cells(g)
     g.start_time_trial(2, 3, mode=1)
     time.sleep(1.0)
 finally:
@@ -77,7 +77,9 @@ try:
     menu(g)
     check(C.gp_i32(g, P.ITEMS3_MARK) & 0xFFFFFFFF == P.ITEMS3_MAGIC, "the new build: ITM6")
     check(cells(g) == model.items_convert(old, mark), "cells: %s" % cells(g))
-    check(cells(g, P.ITEM_OWN_VALUES) == model.items_convert(own, mark), "own cells: %s" % cells(g, P.ITEM_OWN_VALUES))
+    slot = struct.unpack("<%dH" % N, g.read(g.gp + P.ITML_SLOTS, 2 * N))
+    check((list(slot), C.gp_i32(g, P.ITEM_PRESET_VALUE)) == (model.items_convert(old, mark), P.LIST_OWN0),
+          "the single Eigene is own slot 1, chosen: %s" % (slot,))
     print("Fakebox:", page_of(g, FAKE)[:3])
     g.shot(os.path.join(out, "fakebox.png"))
     print("Alle Items:", page_of(g, P.ITEMX_ALL)[:6])

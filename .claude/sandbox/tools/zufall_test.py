@@ -1,5 +1,5 @@
 """#43 point 5: "Zufall" in the three preset lists, in a test build without keys, focus or mouse:
-the tuning page's button "Zufall", the entries "Zufall" of the lists of "Figuren" and "Items". Each
+the button "Zufall" of the tuning page, of "Figuren" and of "Items". Each
 is selected several times; after each press the chosen preset must be another built-in one (never
 the one chosen before), the cursor on it, its name green, its description or values shown, its
 values in the rows. Then a race with the last one drawn: the race must use its values (tuning: the
@@ -161,7 +161,7 @@ def test_tuning(g, out, L):
 def test_list(g, out, L, kind):
     figl = kind == "figl"
     entries = P.FIGL_ENTRIES if figl else P.ITML_ENTRIES
-    random_entry = P.FIGL_RANDOM if figl else P.ITML_RANDOM
+    random_item, item_edit = (P.FIGL_ITEM_RANDOM, P.FIGL_ITEM_EDIT) if figl else (P.ITML_ITEM_RANDOM, P.ITML_ITEM_EDIT)
     preset_off = P.CHARS_PRESET_VALUE if figl else P.ITEM_PRESET_VALUE
     item_info = P.FIGL_ITEM_INFO if figl else P.ITML_ITEM_INFO
     name0 = P.TXT_FIGL_NAME0 if figl else P.TXT_ITML_NAME0
@@ -193,16 +193,13 @@ def test_list(g, out, L, kind):
     g.page(P.PAGE_FIGL if figl else P.PAGE_ITML)
     time.sleep(0.8)
     t = raw_texts(g)
-    zname = L[name0 + random_entry]
-    check("%s: the entry Zufall under Eigene" % kind,
-          name_of(t[item_of(random_entry)]) == zname and entries[item_of(random_entry)][1] == 0,
-          t[item_of(random_entry)])
-    check("%s: Zufall is not green (Eigene is)" % kind, GREEN not in t[item_of(random_entry)] and GREEN in t[item_of(0)])
+    check("%s: the button Zufall where the tuning page has it" % kind,
+          name_of(t[random_item]) == L[P.TXT_PICK_RANDOM] and C.item_x(g, random_item) == P.PICK_X_RANDOM, t[random_item])
+    check("%s: Geändert is green" % kind, GREEN in t[item_of(0)])
     g.shot(os.path.join(out, "%s.png" % kind))
-    check("%s: down from Eigene: Zufall" % kind, C.nav(g, "down", item_of(0)) == item_of(random_entry), C.sel(g))
+    C.press(g, "left", item_edit)
+    check("%s: left from Bearbeiten: Zufall" % kind, C.sel(g) == random_item, C.sel(g))
     time.sleep(0.5)
-    t = raw_texts(g)
-    check("%s: Zufall's description" % kind, (zname + ":") in C.plain(t[item_info]), t[item_info])
     g.shot(os.path.join(out, "%s_on_zufall.png" % kind))
 
     def chosen(g):
@@ -221,12 +218,8 @@ def test_list(g, out, L, kind):
         until = lambda p: any(s != 100 for s in P.CHAR_PRESETS[p - 1][5])          # a preset with sizes
     else:
         until = lambda p: P.ITEM_PRESETS[p - 1][4] != 100                       # one with other strengths
-    got = draws(g, item_of(random_entry), chosen, item_of, one, out, kind, extra_until=until)
+    got = draws(g, random_item, chosen, item_of, one, out, kind, extra_until=until)
     print("%s: drawn %s" % (kind, [L[name0 + p] for p in got]))
-    # Eigene again: the own values return (the first draw kept them)
-    C.press(g, "select", item_of(0))
-    check("%s: Eigene brings the own values back" % kind, rows(g) == mine, rows(g))
-    C.press(g, "select", item_of(got[-1]))
     p = got[-1]
     if figl:
         cs = start_race(g, 2, 1)

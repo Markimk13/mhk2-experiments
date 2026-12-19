@@ -833,7 +833,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
     and NEW_VALUE >= 1 (opp_smart: the one computer kart is computer slot 1). Any class, also
     the championship of two (km_n 3).
   - *Profis* (`pros`, bit 37): a race won, class 4, km_n - kart_h = 49 (so one player), Pro Figur
-    on and CHARS_PRESET_VALUE = CHARS_PROS (4, the list of *Figuren*). An edit on *Figuren* makes the choice *Eigene*: no longer
+    on and CHARS_PRESET_VALUE = CHARS_PROS (4, the list of *Figuren*). An edit on *Figuren* makes the choice *Geändert*: no longer
     Profis. Sizes, *An* free.
   - *David gegen Goliath* (`david`, bit 38): a race won, km_szon 1 (sizes count: championship,
     *Pro Figur* on, FGSZ), km_n - kart_h >= DAVID_MIN 6 (my choice in the brief), km_size[0] = 50,

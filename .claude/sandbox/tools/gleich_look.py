@@ -1,5 +1,5 @@
 """Gleich schnell: the details page of "Figuren" shows "Auto" in the column "Tempo" while the preset
-is chosen, the numbers again after an edit (-> "Eigene"). Pictures of both.
+is chosen, the numbers again after an edit (-> "Geändert"). Pictures of both.
 
 usage: gleich_look.py <out dir>   (MHK2_TOOLS = the sandbox tools folder)"""
 import os
@@ -43,7 +43,7 @@ def main(out):
         g.shot(os.path.join(out, "details_equal.png"))
         C.press(g, "left", tempo_items[0])
         t = texts(g)
-        check("an edit: Eigene, the numbers", (preset(g), t[tempo_items[2]]),
+        check("an edit: Geändert, the numbers", (preset(g), t[tempo_items[2]]),
               (0, C.plain(L[P.TXT_CHAR_TEMPO] % (names[2], 150)).split(": ")[-1]))
         g.shot(os.path.join(out, "details_edited.png"))
     finally:

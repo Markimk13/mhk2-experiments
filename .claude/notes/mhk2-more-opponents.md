@@ -421,7 +421,10 @@ custom *Gegner*, a column *Größe* and a row *Du* (#19).
 1.14-pre24..pre40 had the presets in the row *Pro Figur* (Aus / Eigene / Gleich schnell / Rivale /
 Umgekehrt / Profis). User 2026-12-13: "doch nur mit An/Aus machen und die Figuren page sollte
 gleich aufgebaut sein wie die Tuning pages (eine Liste, eine Details-Seite)", with more presets
-(size, one character on, combinations, *David gegen Goliath*). Now:
+(size, one character on, combinations, *David gegen Goliath*). **Since 2026-12-19 the list has eight own
+slots, *Geändert*, *Standard* and the button *Zufall*; what that changed of the points below is in
+"Own slots in the lists of *Figuren* and *Items*" in [[mhk2-items]]** (the single *Eigene*,
+`chars_choose`, `chars_edit`, CHARS_OWN_VALUES and CHARS_OWN2 in use are the state up to 1.14-pre90). Now:
 
 - **Gegner:** *Pro Figur* is *Aus* / *An* again (PERCHAR_ROW (0, 1, 1, 0); a row of two values
   toggles on left and right, like *Startplatz*). With *An* the button under it reads
@@ -469,7 +472,7 @@ gleich aufgebaut sein wie die Tuning pages (eine Liste, eine Details-Seite)", wi
   smart, then `chars_load` writes the preset. PERCHAR_VALUE >= 6 or < 0 -> *Aus*;
   CHARS_PRESET_VALUE outside 0..FIGL_N-1 -> *Eigene*.
 - **Profis:** the achievement needs CHARS_PRESET_VALUE = CHARS_PROS (4) with *Pro Figur* on
-  (`gegner_ach`, model.ach_pros); *Eigene* with the same values does not count.
+  (`gegner_ach`, model.ach_pros); an own slot with the same values does not count.
 - **Texts:** 857..864 are free (the old row values and lines). 900..908 the line of *Gegner* with a
   preset ("Gleich schnell, Computer-Karts 12", `opp_text`, TXT_OPP_VALUES_PRESET + k - 1;
   *Eigene* keeps the tempo range line). The row's explanation (839) has three lines.

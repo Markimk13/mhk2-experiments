@@ -114,9 +114,9 @@ PERCHAR_INFO = ("Aus: Tempo und Verbesserte Gegner darunter gelten für alle."
                 "<br>An: jede Figur hat eigene Werte: Tempo, Verbessert, An und Größe."
                 "<br>Unter Figuren: Vorlagen und die Werte jeder Figur.")
 PERCHAR_TEXT = ("Pro Figur: Aus", "Pro Figur: An")   # the row's values (a list of presets under "Figuren" since 2026-12-13)
-PRESET_NAMES = ("Eigene", "Gleich schnell", "Rivale", "Umgekehrt", "Profis", "Riesen", "Zwerge", "David gegen Goliath",
-                "Schneemänner", "Chaos")   # the entries of the list "Figuren" (P.FIGL_N), 0 = the own values
-PAGE_FIGL = P.PAGE_FIGL                 # the list of "Figuren" (2026-12-13): Eigene and the presets, "Bearbeiten", "Zurück"
+PRESET_NAMES = ("Geändert", "Gleich schnell", "Rivale", "Umgekehrt", "Profis", "Riesen", "Zwerge", "David gegen Goliath",
+                "Schneemänner", "Chaos", "Standard")   # the entries of the list "Figuren" (P.FIGL_N), 0 = changed values
+PAGE_FIGL = P.PAGE_FIGL                 # the list of "Figuren" (2026-12-13): the own slots, the presets, "Bearbeiten", "Zurück", "Zufall"
 PAGE_CHARS = P.PAGE_CHARS               # "Figuren": "An", "Tempo" and "Verbessert" per character (issue #41)
 CHAR_NAMES = ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank")
 CHAR_ON_INFO = ("Fährt diese Figur als Computer-Kart mit? Auch deine eigene.<br>Eine Figur bleibt immer an."
@@ -656,7 +656,7 @@ def entry_at(g, index):
 def set_gegner(g, karts=7, tempo=OPP_STD, new=0, startpos=0, perchar=0, char_tempo=None, char_on=None, sizes=None,
                chars_preset=0):
     """Write the settings of "Gegner" and "Figuren" with every marker (#41 points 3 and 4; sizes:
-    the seven of "Größe" and "Du"; chars_preset: the entry of the list "Figuren", 0 = Eigene)."""
+    the seven of "Größe" and "Du"; chars_preset: the entry of the list "Figuren", 0 = Geändert)."""
     set_i32(g, P.CHARS_PRESET_VALUE, chars_preset)
     for off, value in ((P.KARTS_VALUE, karts), (P.KARTS_MARK, P.KARTS_MAGIC), (P.OPP_VALUE, tempo),
                        (P.STD_MARK, P.STD_MAGIC), (P.NEW_VALUE, new), (P.NEW_MARK, P.NEW_MAGIC),
@@ -734,7 +734,7 @@ def champ_custom_cases(g):
     rows = [plain(t) for _, t in g.menu_items()]
     note("   items: %r" % (rows,))
     check("custom list of 250 cc: title and the result with 13 karts",
-          (any("250 cc: eigene Gegner" in t for t in rows), any("Viele13" in t for t in rows),
+          (any("250 cc: eigene Einstellungen" in t for t in rows), any("Viele13" in t for t in rows),
            any("Verbess" in t for t in rows)), (True, True, False))
     g.shot(os.path.join(SHOTS, "c5_champ_browser_250cc_custom.png"))
     g.page(0)
@@ -1019,7 +1019,7 @@ def scenario_browser():
     note("   time trial lists of its presets and the hidden class: hs_presets_test.py)")
     restore()
     names = ["50 cc", "100 cc", "150 cc", "200 cc", "250 cc", "Tuning"]
-    names = {**dict(enumerate(names)), **{P.CH_CUSTOM0 + c: n + ": eigene Gegner" for c, n in enumerate(names)}}
+    names = {**dict(enumerate(names)), **{P.CH_CUSTOM0 + c: n + ": eigene Einstellungen" for c, n in enumerate(names)}}
     order = list(P.CH_ORDER)            # 0..5, then the lists of own Gegner settings (#41 point 3)
     g = G.Game(NEW_EXE)
     try:
@@ -1129,11 +1129,6 @@ def opp_line(tempo=OPP_STD, new=0, karts=7):
 def chars_values(g):
     """The 14 values of "Figuren" in the rows: "Tempo", then "Verbessert" of the seven characters."""
     return [gp_i32(g, P.CHAR_TEMPO_VALUES + 4 * c) for c in range(14)]
-
-
-def chars_own(g):
-    """The player's own values ("Eigene") kept while "Pro Figur" is on a preset (14 words)."""
-    return list(struct.unpack("<14h", g.read(g.gp + P.CHARS_OWN_VALUES, 28)))
 
 
 def preset_values(entry):
@@ -2056,8 +2051,8 @@ def scenario_gegner():
         check("... 'Tempo' and 'Verbesserte Gegner' are empty labels",
               (its[3][0], its[3][2], its[4][0], its[4][2]), (0, "", 0, ""))
         raw = items(g, raw=True)                  # (joined, the empty name of 'Tempo' would read ": Figuren")
-        check("... the button 'Figuren: Eigene' right below 'Pro Figur' (in the place of 'Tempo')",
-              (raw[5][0], re.sub(r"</?marker>", "", raw[5][2]).strip(), raw[5][1] - raw[2][1]), (1, "Figuren: Eigene", 33))
+        check("... the button 'Figuren: Standard' right below 'Pro Figur' (in the place of 'Tempo')",
+              (raw[5][0], re.sub(r"</?marker>", "", raw[5][2]).strip(), raw[5][1] - raw[2][1]), (1, "Figuren: Standard", 33))
         check("down from 'Pro Figur' skips the empty labels: 'Figuren'", nav(g, "down", 2), 5)
         check("up: 'Pro Figur'", nav(g, "up"), 2)
         own = chars_values(g)
@@ -2070,8 +2065,8 @@ def scenario_gegner():
         g.shot(os.path.join(SHOTS, "gegner_perchar.png"))
         press(g, "select", 5)
         time.sleep(0.4)
-        check("'select' on 'Figuren' opens the list, the cursor on 'Eigene' (the chosen entry)",
-              (g.menu_state(), sel(g), chars_preset(g)), (PAGE_FIGL, figl_item(0), 0))
+        check("'select' on 'Figuren' opens the list, the cursor on 'Standard' (the chosen entry)",
+              (g.menu_state(), sel(g), chars_preset(g)), (PAGE_FIGL, figl_item(P.CHARS_STD), P.CHARS_STD))
         g.shot(os.path.join(SHOTS, "chars_list.png"))
         press(g, "select", P.FIGL_ITEM_EDIT)
         time.sleep(0.4)
@@ -2079,18 +2074,18 @@ def scenario_gegner():
         note("   %r" % (its,))
         check("'Bearbeiten' opens the page 'Figuren', its first row selected", (g.menu_state(), sel(g)), (PAGE_CHARS, 0))
         n_arrows = 4 * 7 + 1
-        check("37 items (the names joined to the first column): 4 x 7 arrows and 'Du', 'Zurück', the limit, the explanation, 4 headings, the title",
-              (len(its), its and [t for t, _, _ in its[:n_arrows + 1]], its and its[-1][2]), (37, [3] * n_arrows + [1], "Figuren: Eigene"))
+        check("41 items (the names joined to the first column): 4 x 7 arrows and 'Du', five buttons (two hidden), the limit, the explanation, 4 headings, the title",
+              (len(its), its and [t for t, _, _ in its[:n_arrows + 5]], its and its[-1][2]), (41, [3] * n_arrows + [1, 0, 0, 1, 1], "Standard"))
         check("'Größe' and 'Du' at 100 by default (#41 point 4), with the marker; the column shows the numbers",
               ([gp_i32(g, P.CHAR_SIZE_VALUES + 4 * c) for c in range(8)], g.u32(g.gp + P.CHARS_SIZE_MARK),
                [x for _, _, x in its[21:29]]),
               ([100] * 8, P.CHARS_SIZE_MAGIC, ["100"] * 7 + ["Du: 100"]))
         check("... the row 'Du' below the seven, the explanation below it",
-              (its[28][1] - its[27][1], its[n_arrows + 2][1] > its[28][1]), (33, True))
+              (its[28][1] - its[27][1], its[P.TUNE_LIMIT_ITEM["chars"] + 1][1] > its[28][1]), (33, True))
         check("'An' of every character on by default (1.14), the column shows 'Ja'",
               ([gp_i32(g, P.CHAR_ON_VALUES + 4 * c) for c in range(7)], g.u32(g.gp + P.CHARS_ON_MARK), [x for _, _, x in its[:7]]),
               ([1] * 7, P.CHARS_ON_MAGIC, ["%s: Ja" % n for n in CHAR_NAMES]))
-        check("... its explanation", its[n_arrows + 2][2], CHAR_ON_INFO)
+        check("... its explanation", its[P.TUNE_LIMIT_ITEM["chars"] + 1][2], CHAR_ON_INFO)
         g.shot(os.path.join(SHOTS, "chars_page.png"))
         for c in range(1, 7):
             press(g, "right", c)
@@ -2114,7 +2109,7 @@ def scenario_gegner():
         press(g, "right", 21)
         check("'Größe' of character 0 (item 21) right: 110, the column shows it", (gp_i32(g, P.CHAR_SIZE_VALUES), items(g)[21][2]),
               (110, "110"))
-        check("... its explanation", items(g)[n_arrows + 2][2], CHAR_SIZE_INFO)
+        check("... its explanation", items(g)[P.TUNE_LIMIT_ITEM["chars"] + 1][2], CHAR_SIZE_INFO)
         for _ in range(7):
             press(g, "left", 21)
         check("left 7 times: stops at 50", gp_i32(g, P.CHAR_SIZE_VALUES), 50)
@@ -2123,7 +2118,7 @@ def scenario_gegner():
         check("right 16 times: stops at 200", gp_i32(g, P.CHAR_SIZE_VALUES), 200)
         press(g, "left", 28)
         check("'Du' (item 28) left: 90, the row shows it, its explanation",
-              (gp_i32(g, P.SIZE_DU_VALUE), items(g)[28][2], items(g)[n_arrows + 2][2]), (90, "Du: 90", SIZE_DU_INFO))
+              (gp_i32(g, P.SIZE_DU_VALUE), items(g)[28][2], items(g)[P.TUNE_LIMIT_ITEM["chars"] + 1][2]), (90, "Du: 90", SIZE_DU_INFO))
         check("... the name 'Du' is a label of the page", any(x == NAME_TAG + "Du" for _, _, x in items(g, raw=True)), True)
         check("the sizes leave 'Pro Figur', 'An', 'Tempo' and 'Verbessert'",
               (gp_i32(g, P.PERCHAR_VALUE), [gp_i32(g, P.CHAR_ON_VALUES + 4 * c) for c in range(7)], gp_i32(g, P.CHAR_TEMPO_VALUES)),
@@ -2133,8 +2128,8 @@ def scenario_gegner():
         set_i32(g, P.SIZE_DU_VALUE, 100)
         g.shot(os.path.join(SHOTS, "chars_page_set.png"))
         note("   %r" % (items(g),))
-        press(g, "select", n_arrows)
-        check("'Zurück' -> the list, on 'Bearbeiten'", (g.menu_state(), sel(g)), (PAGE_FIGL, P.FIGL_ITEM_EDIT))
+        press(g, "select", n_arrows + 4)
+        check("'Zurück' -> the list, on 'Geändert'", (g.menu_state(), sel(g)), (PAGE_FIGL, figl_item(0)))
         press(g, "select", P.FIGL_ITEM_BACK)
         check("its 'Zurück' -> 'Gegner', on 'Figuren'", (g.menu_state(), sel(g)), (PAGE_OPP, 5))
         press(g, "select", 5)
@@ -2152,8 +2147,8 @@ def scenario_gegner():
         press(g, "select", 5)
         time.sleep(0.4)
         press(g, "select", figl_item(1))
-        check("Enter on 'Gleich schnell': chosen, its values, the own ones kept, the cursor on 'Zurück'",
-              (chars_preset(g), chars_values(g), chars_own(g), sel(g)), (1, preset_values(1), own, P.FIGL_ITEM_BACK))
+        check("Enter on 'Gleich schnell': chosen, its values, the cursor on 'Zurück'",
+              (chars_preset(g), chars_values(g), sel(g)), (1, preset_values(1), P.FIGL_ITEM_BACK))
         press(g, "select", P.FIGL_ITEM_BACK)
         time.sleep(0.4)
         check("... the button on 'Gegner': 'Figuren: Gleich schnell'",
@@ -2176,7 +2171,7 @@ def scenario_gegner():
               (2, rival + ["Ja"] * 7, [1] * 7))
         g.shot(os.path.join(SHOTS, "chars_page_rival.png"))
         press(g, "right", 0)
-        check("'An' on a preset: the choice becomes 'Eigene' with the preset's values and the change",
+        check("'An' on a preset: the choice becomes 'Geändert' with the preset's values and the change",
               (chars_preset(g), chars_values(g), gp_i32(g, P.CHAR_ON_VALUES)), (0, preset_values(2), 0))
         press(g, "left", 0)
         press(g, "back")
@@ -2185,7 +2180,7 @@ def scenario_gegner():
         press(g, "select", P.FIGL_ITEM_EDIT)
         time.sleep(0.4)
         press(g, "right", 25)
-        check("'Größe' on a preset: 'Eigene' too (#41 point 4)",
+        check("'Größe' on a preset: 'Geändert' too (#41 point 4)",
               (chars_preset(g), gp_i32(g, P.CHAR_SIZE_VALUES + 16)), (0, 110))
         set_i32(g, P.CHAR_SIZE_VALUES + 16, 100)
         press(g, "back")
@@ -2196,14 +2191,14 @@ def scenario_gegner():
         press(g, "right", 8)
         want = preset_values(2)
         want[1] = -50
-        check("'Tempo' of Lesshuhn right on 'Rivale': 'Eigene' with the preset's values and the change",
+        check("'Tempo' of Lesshuhn right on 'Rivale': 'Geändert' with the preset's values and the change",
               (chars_preset(g), chars_values(g)), (0, want))
-        press(g, "select", n_arrows)
+        press(g, "select", n_arrows + 4)
         press(g, "select", P.FIGL_ITEM_BACK)
         time.sleep(0.4)
-        check("back on 'Gegner': 'Pro Figur: An', 'Figuren: Eigene'",
+        check("back on 'Gegner': 'Pro Figur: An', 'Figuren: Geändert'",
               (g.menu_state(), items(g)[2][2], re.sub(r"</?marker>", "", items(g, raw=True)[5][2]).strip()),
-              (PAGE_OPP, PERCHAR_TEXT[1], "Figuren: Eigene"))
+              (PAGE_OPP, PERCHAR_TEXT[1], "Figuren: Geändert"))
         for k, v in enumerate(own):                    # the own values of before, for the rest
             set_i32(g, P.CHAR_TEMPO_VALUES + 4 * k, v)
         press(g, "select", 5)
@@ -2212,11 +2207,11 @@ def scenario_gegner():
         press(g, "select", P.FIGL_ITEM_EDIT)
         time.sleep(0.4)
         press(g, "left", 15)                          # every preset is improved (1.14-pre49): left turns it off
-        check("'Verbessert' of Lesshuhn left on 'Gleich schnell': 'Eigene' too",
+        check("'Verbessert' of Lesshuhn left on 'Gleich schnell': 'Geändert' too",
               (chars_preset(g), gp_i32(g, P.CHAR_SMART_VALUES + 4)), (0, 0))
         for k, v in enumerate(own):
             set_i32(g, P.CHAR_TEMPO_VALUES + 4 * k, v)
-        press(g, "select", n_arrows)
+        press(g, "select", n_arrows + 4)
         press(g, "select", P.FIGL_ITEM_BACK)
         time.sleep(0.4)
         press(g, "left", 2)
@@ -2286,7 +2281,7 @@ def scenario_gegner():
         set_i32(g, 0x10, 2)
         g.page(PAGE_CHAMP)
         time.sleep(0.8)
-        check("'Pro Figur' on of a save before the presets: 'Eigene' with its values",
+        check("'Pro Figur' on of a save before the presets: its values, the list as before",
               (gp_i32(g, P.PERCHAR_VALUE), chars_values(g)[:7]), (1, [-40, 120, OPP_STD, 80, 200, 50, 100]))
         g.write(g.gp + P.PERCHAR_VALUE, struct.pack("<i", 0))
         time.sleep(0.4)
