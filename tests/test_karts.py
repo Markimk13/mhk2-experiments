@@ -123,14 +123,16 @@ class ResultPages(unittest.TestCase):
 
     def test_points_and_order(self):
         self.assertEqual([model.champ_points(p) for p in range(9)], [10, 8, 6, 4, 2, 1, 0, 0, 0])
-        self.assertEqual([model.champ_points(p, 12) for p in range(7)], [10, 8, 6, 4, 2, 1, 0])
-        self.assertEqual([model.champ_points(p, 13) for p in range(12)], [15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1, 0])
-        self.assertEqual([model.champ_points(p, 25) for p in range(4)], [20, 17, 15, 13])
-        self.assertEqual(model.champ_points(15, 36), 1)
-        self.assertEqual(model.champ_points(16, 36), 0)
-        self.assertEqual([model.champ_points(p, 37) for p in range(4)], [25, 22, 20, 18])
-        self.assertEqual(model.champ_points(20, KARTS_MAX), 1)
-        self.assertEqual(model.champ_points(21, KARTS_MAX), 0)
+        self.assertEqual([model.champ_points(p, 11) for p in range(11)], [10, 8, 6, 4, 2, 1] + [0] * 5)
+        for karts in (12, 23):                          # 12 karts: only the last place has none
+            self.assertEqual([model.champ_points(p, karts) for p in range(karts)],
+                             [15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1] + [0] * (karts - 11))
+        for karts in (24, 49):
+            self.assertEqual([model.champ_points(p, karts) for p in range(karts)],
+                             [20, 17, 15, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1] + [0] * (karts - 16))
+        self.assertEqual(KARTS_MAX, 50)                 # 25 points only against 49 computer karts
+        self.assertEqual([model.champ_points(p, 50) for p in range(50)],
+                         [25, 22, 20, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1] + [0] * 29)
         self.assertEqual(sum(1 for _, p in CHAMP_POINTS_TABLES for x in p if x), 6 + 11 + 16 + 21)
         self.assertEqual(model.champ_order([4, 10, 4, 0], [9.0, 5.0, 8.0, 1.0]), [1, 2, 0, 3])
         self.assertEqual(model.champ_order([0, 0], [1.0, 1.0]), [0, 1])

@@ -155,7 +155,7 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Championship.** `kart_grid` (fn 0x4061E0) puts the kart of the standings' place p on grid
   place p. Race 1 starts kart N − 1 − p there, so player 1 starts last. With *Startplatz* at
   *ganz hinten*, the human players take the last places in the order of their standings. Points
-  come from four tables (up to 12, 24, 36 and 50 karts). The result pages (10h, 11h, 12h) show
+  come from four tables (up to 11, 23, 49 and 50 karts). The result pages (10h, 11h, 12h) show
   every human and the next 7 − h computer karts per page, with the page buttons from the builder
   0x413E20.
 - **Limits of the game for 50 karts.** The physics world's table of active objects holds

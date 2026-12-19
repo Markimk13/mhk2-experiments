@@ -336,11 +336,12 @@ assert all(_KM.index(b) == _KM.index(a) + 1 for a, b in (("km_pts", "km_tot"), (
                                                        ("km_hitmask", "km_lapmask"), ("km_lapmask", "km_charmask")))
 KM_SIZE = dict(KART_MEM)
 # The championship's points per place: the game's table (dwords at 0x597050: 10 8 6 4 2 1 0) up to
-# 12 karts; with more karts more places score (user, 2026-12-06). (most karts, points of places 1..)
+# 11 karts; with more karts more places score, the 25 points only against 49 computer karts (user,
+# 2026-12-19). (most karts, points of places 1..)
 CHAMP_POINTS = 0x00597050
-CHAMP_POINTS_TABLES = ((12, (10, 8, 6, 4, 2, 1)),
-                       (24, (15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1)),
-                       (36, (20, 17, 15) + tuple(range(13, 0, -1))),
+CHAMP_POINTS_TABLES = ((11, (10, 8, 6, 4, 2, 1)),
+                       (23, (15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1)),
+                       (KARTS_MAX - 1, (20, 17, 15) + tuple(range(13, 0, -1))),
                        (KARTS_MAX, (25, 22, 20) + tuple(range(18, 0, -1))))
 CHAMP_POINTS_ROW = 24               # bytes per row of the patch's table (kart_points)
 assert all(len(p) <= CHAMP_POINTS_ROW and max(p) < 256 for _, p in CHAMP_POINTS_TABLES)

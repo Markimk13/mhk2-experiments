@@ -83,10 +83,10 @@ In a championship with more karts, every kart counts:
 
   | Karts in the race | Places with points | Points |
   | --- | --- | --- |
-  | 7 to 12 | 1 to 6 | 10, 8, 6, 4, 2, 1 (as in the game) |
-  | 13 to 24 | 1 to 11 | 15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1 |
-  | 25 to 36 | 1 to 16 | 20, 17, 15, 13, then 12 down to 1 |
-  | 37 to 50 | 1 to 21 | 25, 22, 20, 18, then 17 down to 1 |
+  | Up to 11 | 1 to 6 | 10, 8, 6, 4, 2, 1 (as in the game) |
+  | 12 to 23 | 1 to 11 | 15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1 |
+  | 24 to 49 | 1 to 16 | 20, 17, 15, 13, then 12 down to 1 |
+  | 50 | 1 to 21 | 25, 22, 20, 18, then 17 down to 1 |
 
 - The result pages show you and 6 computer karts at a time. *Page forward* (*Seite vor*) and
   *Page back* (*Seite zurück*) turn the pages. Your row is green.

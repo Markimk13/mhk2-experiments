@@ -18,9 +18,9 @@ versions stay.
   first race, and from the second race on the grid follows the standings. The result pages show
   you and 6 computer karts at a time; the arrow keys left and right turn the pages (the page
   number under the rows shows the arrows). Your row is green. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
-- **Championship:** with more karts, more places get points: up to 12 karts the first 6 places
-  (10 to 1, as in the game), up to 24 karts the first 11 (15 to 1), up to 36 karts the first 16
-  (20 to 1), and from 37 karts the first 21 (25 to 1).
+- **Championship:** with more karts, more places get points: up to 11 karts the first 6 places
+  (10 to 1, as in the game), from 12 karts the first 11 (15 to 1), from 24 karts the first 16
+  (20 to 1), and with 50 karts the first 21 (25 to 1).
   ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 - **Championship:** a new row *Startplatz* on the page *Gegner*. With *ganz hinten*, you start
   every race of a championship from the last place, even when you lead the standings, and have

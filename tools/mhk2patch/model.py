@@ -709,7 +709,7 @@ def champ_grid(order, humans, back):
 
 def champ_points(place, karts=KARTS_STOCK):
     """The championship points of a place (0 = first) in a race of `karts` karts (kart_points):
-    up to 12 karts the game's 10 8 6 4 2 1, with more karts more places score
+    up to 11 karts the game's 10 8 6 4 2 1, with more karts more places score
     (CHAMP_POINTS_TABLES); the other places 0."""
     points = next(p for most, p in CHAMP_POINTS_TABLES if karts <= most)
     return points[place] if place < len(points) else 0
