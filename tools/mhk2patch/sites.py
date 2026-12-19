@@ -8,6 +8,11 @@ from .consts import *
 from .geo_driver import GEO_HOOK, GEO_HOOK_ORIG, GEO_LINE_HOOK, GEO_LINE_ORIG
 
 
+def _le_float(value):
+    """The bytes of a float as spaced hex."""
+    return struct.pack("<f", value).hex(" ")
+
+
 def site_patches(labels):
     """(va, original bytes, new bytes, description) for everything outside the new section."""
     L = labels
@@ -224,6 +229,11 @@ def site_patches(labels):
         data(va, orig, new, "item element (kind %d): %Xh bytes, + factor, owner and birth time (Items)" % (kind, size + ITEM_GROW))
     for va, label, what in SPEC_GS_CALLS:
         retarget(va, GS_GET, label, what + " x %g when special (Items)" % SPECIAL_K)
+    retarget(LOGO_READ_CALL, IMAGE_READ, "logo_read", "pictures: the word EXPERIMENTS on the logo of the main menu and the loading screens")
+    for va, height, what in LOGO_CROPS:
+        data(va, "68 " + _le_float(height), "68 " + _le_float(height * LOGO_CROP), "logo of the %s: without the word (rectangle)" % what)
+    for va in LOGO_CROP_UV:
+        data(va, "68 " + _le_float(1.0), "68 " + _le_float(LOGO_CROP), "logo without the word (picture part)")
     retarget(HUD_ICON_CALL, SPRITE_DRAW, "glow_icon", "HUD item icon: a gold glow behind a special item (Items)")
     jump(GS_READ_END, GS_READ_END_ORIG, "items_gs_read", "karts.txt [PowerUpInfo] read: the strengths per item again (Items)")
     for va, kind, t in ITEM_HIT_SITES:                  # #43 point 3: "Treffer"

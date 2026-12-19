@@ -880,3 +880,20 @@ TXT_PAUSE_MUSIC = 131      # 131..134: heading and value of the music volume, th
 # tuning class too, with the line of "Gegner" in two rows.
 PAUSE_Y_CHAMP = 48
 assert PAUSE_Y_NEW[-1] + PAUSE_Y_CHAMP <= 550
+
+# The word EXPERIMENTS under the 2 of the logo (1.14, user 2026-12-19), on the main menu and the
+# loading screens only. The texture reader (0x5372C0) calls the image reader at LOGO_READ_CALL;
+# logo_read blends the word (logo_word.py) into the pictures of LOGO_PICTURES: the first 9 bytes of
+# the name, the height, and where the 512 x 256 logo picture sits in it (measured: the logo painted
+# into each loading picture is logo.png pixel for pixel).
+IMAGE_READ, LOGO_READ_CALL = 0x005392A0, 0x0053741C     # RwImage* (const char* name, const char* mask), cdecl
+IMAGE_HEIGHT, IMAGE_DEPTH, IMAGE_STRIDE, IMAGE_PIXELS = 0x08, 0x0C, 0x10, 0x14      # RwImage
+LOGO_X, LOGO_Y = 354, 227       # the word in logo.png: right edge at the logo's (510), below the 2 (ends at 222)
+LOGO_PICTURES = ((b"logo.png", 256, 0, 0), (b"title.bmp", 600, 119, 99), (b"loading_m", 600, 127, 97),
+                 (b"loading_0", 600, 145, 97))
+# Every menu page draws logo.png (fn 0x411080): the main menu and the quit question 512 x 256, the
+# credits 700 x 350 and faint, all others 256 x 128. These two kinds show only its upper LOGO_CROP,
+# in a rectangle as much lower, so they look as before.
+LOGO_CROP = 224 / 256
+LOGO_CROPS = ((0x0041110B, 350.0, "credits"), (0x0041114A, 128.0, "sub-menus"))   # push height (float)
+LOGO_CROP_UV = (0x00411128, 0x00411167)                                             # push 1.0: the height in the picture

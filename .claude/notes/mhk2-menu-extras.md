@@ -854,3 +854,24 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   the places written and the finish forced (as stats_test step 3), each case its own game;
   Hundert gegen 49 on the trophy page with km_n / km_pts written (as stats_test step 4). km_pts of kart 0 are what `kres_points` writes
   ([[mhk2-more-opponents]], "Standings of all karts"). A real championship (2026-12-13, `h49_champ.py`, runs in `.claude/sandbox/h49/`; 250 cc, tracks 0..3, 50 karts, *Gegner* stock, build 1.14-pre34): three runs with player 1 first in all four races, each with *Hundert gegen 49* on the trophy page next to *Meister 250 cc* and one power-up achievement, 100 points, trophy place 1, the entry "Robo" with 100 points in the custom 250 cc list (entry 34 = champ_index(4, 2, True)); every result page paged (9 pages), points and km_order checked by karts_champ.py. Negative: player 1 held at 5 units/s for 45 s of race 2 placed 45th there, then won 1, 3, 4: not earned, *Meister 250 cc* still earned. The help for player 1 (speed limit car+33Ch of the computer karts at 15) is not needed for every race: without it the computer driver of player 1 won race 2 (Fabrik) against the 49 stock karts. One run had a grid "problem" in race 4: two neighbouring karts (13 and 12 points) swapped, read 0.20 s after the start (the check reads the live places); a timing artefact of the check, not of the grid.
+
+## The word EXPERIMENTS on the logo (built 2026-12-19, 1.14)
+- User: "in the main page, or if easy in all moorhuhn kart 2 logos, can we add the addition
+  'Experiments'", then "loading screens too, but can it be below the white 2?", then "I only
+  thought about the main menu, not all sub-menus too". So: main menu and loading screens, **not**
+  the small logo of the sub-menus.
+- Where the logo comes from: `logo.png` (512 x 256, the ink ends at row 222) for every menu page,
+  drawn by fn 0x411080 with one of three rectangles by page (byte table 0x411238): pages 0 and 3
+  (quit question) 512 x 256 at 144, 10; page 2 (credits) 700 x 350 at opacity 0.5; all others
+  256 x 128 at 524, 10; page 1Bh none. The loading screens (`title.bmp` at the start,
+  `loading_menu.bmp` after a race, `loading_01..08.bmp`; 800 x 600, 24 bit, drawn as a raster copy
+  by fn 0x40BBF0) have the logo painted in, pixel for pixel `logo.png`, at 119, 99 / 127, 97 / 145, 97.
+  The first ones show before the fonts are loaded, so text was no option there.
+- Built: `logo_read` (`payload/logo.py`) in place of the image reader's call at 0x53741C, the
+  table LOGO_PICTURES, the word at 354, 227 of `logo.png` (right edge 510, the logo's). RwImage: height
+  +8, depth +0Ch, stride +10h, pixels +14h. Sub-menus and credits show the upper 224 rows
+  (LOGO_CROPS, LOGO_CROP_UV), so their logo is as before.
+- The word's size: 17 px letters (176 wide) came within a few px of *Hauptmenü*, so 15 px (156 wide).
+- Checked (`logo_look.py`, `page_tour.py` German and English): all ten loading screens, pages 0
+  and 3; the small logo of 11 sub-menu pages against the build before: 8581 solid pixels each,
+  differences at most 1 of 255.

@@ -37,11 +37,12 @@ the two passes of build_payload resolve labels that are defined further down (a.
                          the settings per item (draw, strengths, hit times), "Liegezeit" of placed items
     items_list           the settings per item of "Items": its list of presets, the grid
     update_check         the update check and its button
+    logo                 the word EXPERIMENTS on the main menu's logo and the loading screens
     data                 the tables, numbers and strings behind the code
 """
 from . import (
     challenge_list, challenge_list_page, challenge_pages, challenges, chars_list, classes, common, data,
-    debug_hud, gegner_ach, highscores, hud, items, items_list, kart_size, limit, list_slots, menu,
+    debug_hud, gegner_ach, highscores, hud, items, items_list, kart_size, limit, list_slots, logo, menu,
     menu_input, opponents, options, phantoms, physics, powerups, presets, question_page, stats,
     stats_finish, stats_pages, tuning_input, tuning_pages, update_check)
 from ..asm import Asm, emit_table
@@ -179,12 +180,14 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     items_list.emit_itml_input(a)
     items_list.emit_itemd_page(a)
     items_list.emit_itemx_page(a)
+    logo.emit_logo(a)
     emit_more_karts(a, crash_log)                   # in front of the data, behind all other code
     data.emit_kart_data(a, factors, pulls)
     data.emit_stats_data(a)
     data.emit_debug_data(a)
     data.emit_challenge_data(a)
     data.emit_menu_data(a, version, hsv_all)
+    logo.emit_logo_data(a)
     # the writable section behind the code (KART_SECTION, added by patch_exe)
     mem = base + section_size(len(a.buf))
     for name, size in KART_MEM:

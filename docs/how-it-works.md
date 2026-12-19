@@ -769,6 +769,19 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   "menu select" takes a button and the page's input played neither, the patch plays
   `MENU_click`. The game's buttons keep their one click, the ◀ ▶ items their toggle.
 
+## Logo
+
+The word *Experiments* under the 2 is a picture of the patch's own (156 x 20 pixels, in
+`tools/mhk2patch/logo_word.py`). No picture of the game is replaced or shipped.
+
+- **The word goes into the pictures when the game reads them.** The game's texture reader calls
+  RenderWare's image reader at 0x53741C. The patch's `logo_read` takes this call. It compares the
+  file name and the height with a table of four rows: `logo.png`, `title.bmp`, `loading_menu.bmp`
+  and the eight `loading_0N.bmp`. For these, it blends the word into the pixels.
+- **The other menu pages cut the word off.** All menu pages draw the same `logo.png`
+  (0x411080). The small logo and the faint one of the credits show only its upper 224 of 256
+  rows, in a rectangle that is as much lower. The logo itself ends at row 222.
+
 ## Texts
 
 `text-20.csv` uses the game's own override mechanism: the game merges `text-NN.csv` over

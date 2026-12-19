@@ -118,6 +118,8 @@ versions stay.
   jumps right to the preset drawn, which is then your choice as if you had picked it, so you see
   it before the race. It draws among the built-in presets, never the one you have now. Select
   *Zufall* again for another one. ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
+- **Main menu and loading screens:** the logo has the word *Experiments* under its 2. The logo of the
+  other menu pages stays as it was.
 
 ### Changed
 
