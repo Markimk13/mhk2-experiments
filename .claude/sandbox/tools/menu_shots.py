@@ -157,7 +157,7 @@ def unlock_200(g):                   # 04: championship 1 won in 150 cc opens 20
     time.sleep(1.0)
 
 
-def walkthrough(g):                  # 32: the page of step 3
+def walkthrough(g):                  # 32: the page of "Items"
     C.set_i32(g, P.TOUR_STEP, P.TOUR_ITEMS)
     C.set_i32(g, P.TOUR_PEND, 1 << P.TOUR_ITEMS)
     g.page(0)

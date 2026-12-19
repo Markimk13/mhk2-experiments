@@ -8,13 +8,32 @@ description: "The walkthrough (1.14, built 2026-12-19, `payload/tour.py`): the s
 "the main goal is to have more like a walkthrough to introduce all new features of the patch (not sure
 about Herausforderungen and other things)"; "if he sees the tuning page the first time, these are a lot of
 new things at once". So: each step opens after a championship won with something of the step before.
-Any changed value counts, easier ones too. *Herausforderungen*, stats and phantoms are never locked; two tips
-(first achievement, first record) point to them. The player table is in `docs/walkthrough.md`, the
+Any changed value counts, easier ones too, except
+*Tempo* in step 1: it has to be faster than the class's own (user, 2026-12-20: "left side 2nd node should be
+with faster pace (not just changed pace)"). *Herausforderungen*, stats and phantoms are never locked; two tips
+(first achievement, first record) point to them. The player map (mermaid) is in `docs/walkthrough.md`, the
 code in `docs/how-it-works.md` (Walkthrough).
+
+## The order (user, 2026-12-20: "first all Gegner, then Items, so editing Gegner also unlocks one step earlier")
+
+1 *Tempo*, *Verbesserte Gegner*; 2 *Computer-Karts*, *Startplatz*; 3 *Pro Figur*; 4 *Items* and
+*Bearbeiten* of *Figuren* (`TOUR_CHARS_EDIT`); 5 *Pro Item*; 6 *Bearbeiten* of *Items*, *Alles zufällig*.
+1.14-pre98 to pre105 had *Items* as 3, *Pro Figur* as 4 and *Bearbeiten* of *Figuren* in 5 (marker "TOUR", now
+"TOU2"). `tour_convert`: old step 3 becomes 4, everything else keeps its number, the waiting pages 3 and 4
+change places. Checked for each old step: nothing open gets locked, a second start converts nothing
+(`tour_test.py old`). The code may go when nobody has such a save any more (it was never in a release).
+
+## The line under *Erweitert* (user, 2026-12-20: "it shows Gegner: Geändert but should show the stats")
+
+Every reader did ask `opp_perchar` / `items_peritem`, so a locked *Pro Figur* was off everywhere. The line was
+wrong for another reason: `erw_opp` and `erw_items` turned **any** changed row into "Geändert". They list the
+changed values now (`model.erw_parts`, `erw_line`); "Geändert" is left for own values of *Figuren* / *Items* with
+*Pro Figur* / *Pro Item* on and open. Two lines above 41 characters (`km_erw2`: the button 26 units higher).
+*Alles zufällig* and *Alles Standard* ask step 7 too: with class 5 still chosen but locked, the tuning values stay.
 
 ## State
 
-- Fields behind *Startplatz*: `TOUR_MARK` gp+0x2DB8 "TOUR", `TOUR_STEP` 0..6, `TOUR_DONE`, `TOUR_PEND`
+- Fields behind *Startplatz*: `TOUR_MARK` gp+0x2DB8 "TOU2", `TOUR_STEP` 0..6, `TOUR_DONE`, `TOUR_PEND`
   (bit n = page n: 1..6 steps, 7 tuning class, 8 its whole page, 9 first achievement, 10 first record).
   One free dword is left (0x2DC8) in front of the tuning values' block.
 - No marker (`model.tour_start`): level >= 5 -> all open; a championship 1 won (mask & 1Fh; bit 5 comes
@@ -24,7 +43,7 @@ code in `docs/how-it-works.md` (Walkthrough).
   step 8 the done bit only.
 - A locked setting races at the game's value, the save keeps its value. A new setting of *Gegner* or
   *Items* needs `t_tour` in its reader in the race, in its row (`opp_hidden`), `ch_custom` and the line
-  under *Erweitert*.
+  under *Erweitert* (`erw_opp`, `erw_items`, `model.erw_parts`).
 
 ## Traps
 
@@ -44,6 +63,6 @@ code in `docs/how-it-works.md` (Walkthrough).
 - `ghosttest.restore()` writes the walkthrough as **complete** into the test save; without that every
   older test of *Gegner*, *Items* and the tuning page would find its rows hidden. `restore(tour=False)` is the
   fixture as it is (step 1: its mask has championships won).
-- `tour_test.py <out dir> [steps] [later] [tuning] [race] [tips] [saves]`: the way of a new player with pictures, the keys,
+- `tour_test.py <out dir> [steps] [later] [tuning] [race] [tips] [saves] [line] [old] [random]`: the way of a new player with pictures, the keys,
   what counts in a race, old saves, the save after a restart. A win is made with `classtest.trophy_page`
   after `RT_TROPHY` is cleared. `menu_markers.py` has the pages, `menu_shots.py` walk and tunefirst the docs' pictures.

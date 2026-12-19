@@ -42,19 +42,31 @@ def press(g, what, item=None):
     S.press(g, what, item)
 
 
-def entry(g, who):
+def entry(g, who, step=P.TOUR_STEPS):
+    """What the line shows for "Gegner" ("opp") or "Items" at this step of the walkthrough (model.erw_parts)."""
+    def val(off, std, text, show=None):
+        x = v(g, off)
+        return None if x == std else T[text] % (show(x) if show else x) if "%" in T[text].replace("%%", "") else T[text]
     if who == "opp":
-        return model.erw_entry(v(g, P.PERCHAR_VALUE) == 1, v(g, P.CHARS_PRESET_VALUE), P.CHARS_STD,
-                               (v(g, P.OPP_VALUE), v(g, P.NEW_VALUE)) == (P.OPP_STANDARD, 0),
-                               (v(g, P.KARTS_VALUE), v(g, P.STARTPOS_VALUE)) == (P.KARTS_STOCK, 0))
-    return model.erw_entry(v(g, P.ITEM_PERITEM_VALUE) == 1, v(g, P.ITEM_PRESET_VALUE), P.ITEMS_STD,
-                           v(g, P.ITEM_SPECIAL_VALUE) == 0, v(g, P.ITEM_RESPAWN_VALUE) == P.RESPAWN_STD)
+        more = (val(P.KARTS_VALUE, P.KARTS_STOCK, P.TXT_ERW_V_KARTS,
+                    lambda n: T[P.TXT_KARTS_RANDOM] if n == P.KARTS_RANDOM else str(n - 1)),
+                val(P.STARTPOS_VALUE, 0, P.TXT_ERW_V_START)) if step >= P.TOUR_KARTS else ()
+        return model.erw_parts(v(g, P.PERCHAR_VALUE) == 1 and step >= P.TOUR_CHARS, v(g, P.CHARS_PRESET_VALUE), P.CHARS_STD,
+                               (val(P.OPP_VALUE, P.OPP_STANDARD, P.TXT_ERW_V_TEMPO), val(P.NEW_VALUE, 0, P.TXT_ERW_V_NEW)), more)
+    if step < P.TOUR_ITEMS:
+        return P.ITEMS_STD
+    return model.erw_parts(v(g, P.ITEM_PERITEM_VALUE) == 1 and step >= P.TOUR_PERITEM, v(g, P.ITEM_PRESET_VALUE), P.ITEMS_STD,
+                           (val(P.ITEM_SPECIAL_VALUE, 0, P.TXT_ERW_V_SPECIAL),),
+                           (val(P.ITEM_RESPAWN_VALUE, P.RESPAWN_STD, P.TXT_ERW_V_BOX, secs),))
 
 
-def champ_line(g, tune=None):
+def secs(x):
+    return T[P.TXT_ITEMS_SECS] % (x // 10) if x % 10 == 0 else T[P.TXT_ITEMS_SECS + 1] % (x // 10, x % 10)
+
+
+def champ_line(g, tune=None, step=P.TOUR_STEPS):
     """The line under the button as the model says it."""
-    names = (T[P.TXT_FIGL_NAME0 + entry(g, "opp")], T[P.TXT_ITML_NAME0 + entry(g, "items")])
-    return T[P.TXT_ERW_LINE_TUNE] % ((tune,) + names) if tune else T[P.TXT_ERW_LINE] % names
+    return model.erw_line(T, entry(g, "opp", step), entry(g, "items", step), tune, step >= P.TOUR_ITEMS)
 
 
 def start(cls):
@@ -112,7 +124,7 @@ def test_plain(out):
             check("... Zurück: on the button that opened it", (g.menu_state(), C.sel(g)), (P.PAGE_ERW, item))
         put(g, KARTS_VALUE=13, STARTPOS_VALUE=1, ITEM_RESPAWN_VALUE=20)
         to_champ(g)
-        check("Karts and Neue Box changed: Geändert twice", (texts(g)[10], entry(g, "opp"), entry(g, "items")), (champ_line(g), 0, 0))
+        check("Karts, Startplatz and Neue Box changed: the three values", (texts(g)[10], len(entry(g, "opp")), len(entry(g, "items"))), (S.clean(champ_line(g)), 2, 1))
         shot("champ_changed")
         to_erw(g)
         seen = set()

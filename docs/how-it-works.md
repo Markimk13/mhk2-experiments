@@ -368,21 +368,30 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 and `tour_goal`.
 
 - **State.** Four fields in `settings.dat` behind *Startplatz*: `TOUR_MARK` (GameParameters +
-  2DB8h, "TOUR"), `TOUR_STEP` (0 to 6), `TOUR_DONE` and `TOUR_PEND`. Bit *n* of the last two is page
+  2DB8h, "TOU2"), `TOUR_STEP` (0 to 6), `TOUR_DONE` and `TOUR_PEND`. Bit *n* of the last two is page
   *n*: 1 to 6 the steps, 7 the tuning class, 8 its whole page, 9 and 10 the tips. A save without the
   marker gets its start from the unlocked class and the won championships (`tour_state`,
   `tour_init`).
+- **The first order.** 1.14-pre98 to pre105 had *Items* as step 3 and *Pro Figur* as step 4 (marker
+  "TOUR"). `tour_init` converts such a save once (`tour_convert` in `model.py`): step 3 becomes
+  4, the other steps keep their number. So nothing that was open is locked again. Step 3 gets
+  *Pro Figur* on top, with its page.
 - **Is a step open?** `tour_open(n)` returns "below" when it is not. It keeps every register. The
   pages ask it, and so does every place that reads a setting for the race, the highscore list, the
   pause page or an achievement (`opp_tempo`, `opp_smart`, `kart_setting`, `kart_grid`, `items_on`,
   `opp_perchar`, `items_peritem`, `ch_custom`). A locked setting counts as the game's, and its value
   stays in the save.
 - **A win.** `trophy_build` calls `tour_win` once for each championship that player 1 wins. It
-  compares the settings of the current step with their defaults. For the tuning class it asks
+  compares the settings of the current step with their defaults. *Tempo* has to be above the
+  default of the class (`opp_class_tempo`). For the tuning class it asks
   `tune_match` for a built-in preset.
 - **The page.** `main_build` asks `tour_due` before it builds the main menu. If a page waits, it
   writes page 2Dh into the page number that `Menu::SetPage` (0x413DE0) reads again after its
   builders. One page comes for each visit; `items_on` allows the next one at a race start.
+- **The line under *Erweitert*.** `erw_opp` and `erw_items` write the name of the chosen preset when
+  *Pro Figur* or *Pro Item* is on and open, else the changed values (`erw_parts` in `model.py`).
+  `erw_text` puts them together. With more than 41 characters it makes two lines, and the button
+  stands higher.
 - **Hidden rows.** `tour_hide` turns an item into an empty label, so the items keep their numbers
   and the keys skip it. `list_short` does this for the own column of *Figuren* and *Items*,
   `tour_pick_build` for the tuning page.

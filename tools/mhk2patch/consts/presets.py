@@ -159,12 +159,18 @@ assert STARTPOS_MARK + 4 <= TUNE_VALUES - 0x80
 # A save without the marker: model.tour_start. Pages 1..6 are the steps, then the tuning class, its whole
 # page and the tips behind the first achievement and the first record.
 TOUR_MARK = STARTPOS_MARK + 4
-TOUR_MAGIC = 0x52554F54         # "TOUR"
+TOUR_MAGIC = 0x32554F54         # "TOU2"
+# 1.14-pre98 to pre105 had "Items" (3) before "Pro Figur" (4); such a save is converted once (tour_init,
+# model.tour_convert): its step 3 becomes 4, so nothing that was open is locked again.
+TOUR_MAGIC_OLD = 0x52554F54     # "TOUR"
 TOUR_STEP, TOUR_DONE, TOUR_PEND = TOUR_MARK + 4, TOUR_MARK + 8, TOUR_MARK + 12
 assert TOUR_PEND + 4 <= TUNE_VALUES - 0x80
-(TOUR_OPP, TOUR_KARTS, TOUR_ITEMS, TOUR_CHARS, TOUR_PERITEM, TOUR_EVERYTHING, TOUR_TUNE, TOUR_TUNE_ALL,
+(TOUR_OPP, TOUR_KARTS, TOUR_CHARS, TOUR_ITEMS, TOUR_PERITEM, TOUR_EVERYTHING, TOUR_TUNE, TOUR_TUNE_ALL,
  TOUR_TIP_ACH, TOUR_TIP_REC) = range(1, 11)
 TOUR_STEPS = TOUR_EVERYTHING    # the steps of "Erweitert"
+TOUR_CHARS_EDIT = TOUR_ITEMS    # "Bearbeiten" and the own presets of "Figuren" come with "Items"
+TOUR_OLD_ITEMS, TOUR_OLD_CHARS = 3, 4           # (in TOUR_MAGIC_OLD's order)
+assert (TOUR_CHARS, TOUR_ITEMS) == (TOUR_OLD_ITEMS, TOUR_OLD_CHARS)
 TOUR_PAGES = TOUR_TIP_REC
 TOUR_DONE_ALL = sum(1 << n for n in range(TOUR_TUNE, TOUR_PAGES + 1))
 # Per character (issue #41): the row "Pro Figur" and the 14 rows of the page "Figuren" in a

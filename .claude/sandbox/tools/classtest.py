@@ -2271,7 +2271,7 @@ def scenario_gegner():
         g.page(PAGE_CHAMP)
         time.sleep(0.8)
         check("class 5: the same button, its line with the tuning preset", [t for _, _, t in items(g)[9:]],
-              ["Erweitert", "Tuning: 250 cc, Gegner: Geändert, Items: Standard", ""])
+              ["Erweitert", "Gegner: Tempo 200 %, verbessert 6, Karts 49, ganz hinten<br>Tuning: 250 cc, Items: Standard", ""])
         press(g, "select", CHAMP_ITEM_ERW)
         check("... 'Erweitert' with the same values", items(g)[OPP_LINE][2], opp_line(200, 6, 50))
 

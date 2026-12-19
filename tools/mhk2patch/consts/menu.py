@@ -47,6 +47,14 @@ TXT_TOUR_GOAL_TUNE = TXT_TOUR_GOAL0 + TOUR_STEPS
 TXT_TOUR_PICK0 = TXT_TOUR_GOAL_TUNE + 1
 TXT_TOUR_LINE = TXT_TOUR_PICK0 + len(TOUR_PRESETS)
 TXT_TOUR_LINE_TUNE = TXT_TOUR_LINE + 1
+# The line under "Erweitert" in two lines (more than ERW_ONE_LINE characters of values), and the changed values
+# in it: "Tempo 120 %", "verbessert 3", "Karts 20", the start at the back, "Spezial 50 %", "Neue Box 1 s"
+TXT_ERW_LINE2 = TXT_TOUR_LINE_TUNE + 1
+TXT_ERW_LINE2_TUNE, TXT_TOUR_LINE2_TUNE = TXT_ERW_LINE2 + 1, TXT_ERW_LINE2 + 2
+(TXT_ERW_V_TEMPO, TXT_ERW_V_NEW, TXT_ERW_V_KARTS, TXT_ERW_V_START, TXT_ERW_V_SPECIAL,
+ TXT_ERW_V_BOX) = range(TXT_ERW_LINE2 + 3, TXT_ERW_LINE2 + 9)
+ERW_ONE_LINE = 41
+CHAMP_LINE_BUF = 0xC0           # the buffers of that line (champ_line; erw_text writes into the first)
 OPP_TEXT_BUF = 0x60             # the buffer of that line (opp_text)
 TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string (kart_text): "%d", "Zufall"
 TXT_CHARS_HEAD_ON = 855        # "Figuren": the heading "An" (its rows show "Ja" / "Nein" as TXT_CHAR_SMART)
@@ -346,6 +354,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_life", 4 * ITEMS_N),     # #43 point 4, per item: "Liegezeit" in s (float; 0 "Nie": Wurfloch, Fakebox, X-Feld)
             # the menu
             ("km_erw", 4),                # 1: the tuning page was opened by "Erweitert" (it goes back there)
+            ("km_erw2", 4),               # 1: the line under "Erweitert" has two lines
             ("km_tour", 4),               # the walkthrough: the page shown (1..TOUR_PAGES)
             ("km_tseen", 4),              # ... 1: one was shown since the last race
             ("km_tnew", 4))               # ... 1: the short tuning page chose its first preset just now

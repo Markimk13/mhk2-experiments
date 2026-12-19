@@ -115,16 +115,18 @@ versions stay.
   The settings count in championships, and values other than the game's put the result into the
   lists of own settings.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md)
-- **Walkthrough:** the new settings of a championship open step by step. Each championship that you
-  win with a setting of the last step opens the next ones, and a page explains them. The page
-  *Meisterschaft wählen* shows the next goal. Saves with the tuning class open keep everything
-  open, and *Alles freigeschaltet* skips the walkthrough. → [Walkthrough](docs/walkthrough.md)
+- **Walkthrough:** the new settings of a championship open step by step: first all of *Gegner*, then
+  *Items*. Each championship that you win with a setting of the last step opens the next ones, and
+  a page explains them. The page *Meisterschaft wählen* shows the next goal. Saves with the tuning
+  class open keep everything open, and *Alles freigeschaltet* skips the walkthrough. A map shows
+  what opens when. → [Walkthrough](docs/walkthrough.md)
 - **Tuning class:** it starts with five presets in one list, *300 cc* already chosen, and a sentence
   about each. The first championship that you win there with a preset opens all presets, *Bearbeiten* and own presets.
   → [Walkthrough](docs/walkthrough.md)
 - **Championship:** a new page *Erweitert*, with its button on the championship page, shows the settings
   of your championship at a glance: *Gegner*, *Items* and, in the tuning class, *Tuning*. The line
-  under the button names them, such as *Gegner: Riesen, Items: Standard*. *Alles zufällig* draws a
+  under the button names the presets, such as *Gegner: Riesen, Items: Standard*, or the values that
+  you changed, such as *Gegner: Tempo 120 %, Karts 20*. *Alles zufällig* draws a
   preset for all of them at once, and you see what you got before the race. *Alles Standard* goes
   back to the original game. If values that you did not save would be lost, the game asks first.
   → [Advanced](docs/advanced.md)

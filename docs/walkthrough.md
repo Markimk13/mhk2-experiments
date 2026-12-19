@@ -15,28 +15,56 @@ next step in place of the main menu. *Next* (*Weiter*) leads to the main menu.
 The page *Select Championship* (*Meisterschaft wählen*) shows your next goal in orange, such as
 *Next goal: change something about the items and win.*
 
-## The steps
+## What opens when
 
-You can win in any class, and in *Championship 1* or *Championship 2*. Each championship opens at
-most one step. A changed value always counts, also one that makes the race easier.
+The map shows every step. The text in each box says what opens, and the line with *Win* says which
+win opens it. *Everything unlocked* (*Alles freigeschaltet*) opens all of it while it is on.
 
-| Step | What opens | How to open it |
-| --- | --- | --- |
-| 1 | The button [*Advanced*](advanced.md) (*Erweitert*) with [*Opponents*](opponents.md) (*Gegner*): *Pace* and *Improved opponents* | Win a championship. |
-| 2 | *Computer karts* and *Starting position* | Win with *Pace* or *Improved opponents* changed. |
-| 3 | [*Items*](items.md): *Box respawn* and *Special items* | Win with *Computer karts* or *Starting position* changed. |
-| 4 | *Per character* (*Pro Figur*) with its presets | Win with *Box respawn* or *Special items* changed. |
-| 5 | *Per item* (*Pro Item*) with its presets. For *Characters* (*Figuren*): *Edit* and own presets | Win with *Per character* on and a preset other than *Standard*. |
-| 6 | For *Items*: *Edit* and own presets. The button *Randomize all* (*Alles zufällig*) | Win with *Per item* on and a preset other than *Standard*. |
+```mermaid
+flowchart TB
+    S["<b>Open from the start</b><br>50 cc, time trial, challenges,<br>stats and achievements"]
 
-The [tuning class](tuning-class.md) has two steps of its own. They do not depend on the steps
-above.
+    A1["<b>1. Advanced: Opponents</b><br>Pace, Improved opponents<br><i>Win any championship</i>"]
+    A2["<b>2. More karts</b><br>Computer karts, Starting position<br><i>Win with a faster Pace than the default<br>or with Improved opponents</i>"]
+    A3["<b>3. Per character</b><br>with its presets<br><i>Win with Computer karts or<br>Starting position changed</i>"]
+    A4["<b>4. Items</b><br>Box respawn, Special items<br>Characters: Edit and own presets<br><i>Win with a preset of Characters</i>"]
+    A5["<b>5. Per item</b><br>with its presets<br><i>Win with Box respawn or<br>Special items changed</i>"]
+    A6["<b>6. Everything of Advanced</b><br>Items: Edit and own presets<br>Randomize all<br><i>Win with a preset of Items</i>"]
 
-| What opens | How to open it |
-| --- | --- |
-| The tuning class with five presets: *300 cc*, *Rocket*, *Black Ice*, *Moon Ride* and *Snail* | Win *Championship 2* in 250 cc. |
-| All presets, *Edit* and own presets | Win a championship in the tuning class with any built-in preset. |
+    B1["<b>100 cc</b><br><i>Win Championship 2 in 50 cc</i>"]
+    B2["<b>150 cc</b><br><i>Win Championship 2 in 100 cc</i>"]
+    B3["<b>200 cc</b><br><i>Win Championship 2 in 150 cc</i>"]
+    B4["<b>250 cc</b><br><i>Win Championship 2 in 200 cc</i>"]
+    B5["<b>Tuning</b><br>with five presets<br><i>Win Championship 2 in 250 cc</i>"]
+    B6["<b>Tuning: the whole page</b><br>all presets, Edit and own presets<br><i>Win a championship in Tuning<br>with a built-in preset</i>"]
 
+    C["<b>In each class from 50 cc to 250 cc</b><br>Championship 2 and tracks 5 to 8<br><i>Win Championship 1 in that class</i>"]
+
+    S --> A1 --> A2 --> A3 --> A4 --> A5 --> A6
+    S --> B1 --> B2 --> B3 --> B4 --> B5 --> B6
+    A6 ~~~ C
+    B6 ~~~ C
+```
+
+- **Left:** the page [*Advanced*](advanced.md) (*Erweitert*) with [*Opponents*](opponents.md)
+  (*Gegner*) and [*Items*](items.md). One win opens at most one step here. You can win in any
+  class, and in *Championship 1* or *Championship 2*.
+- **Right:** the [classes](engine-classes.md#unlocking-every-class), up to the
+  [tuning class](tuning-class.md).
+- The two sides do not depend on each other. One win can count for both.
+
+Some wins need more than the map says:
+
+- **Step 2:** *Pace* (*Tempo*) has to be faster than the default of the class that you drive: above
+  0 % up to 150 cc, above 50 % in 200 cc, above 100 % in 250 cc and *Tuning*. A slower *Pace* does
+  not count. For *Improved opponents* (*Verbesserte Gegner*), one kart is enough.
+- **Steps 4 and 6:** switch on *Per character* (*Pro Figur*) or *Per item* (*Pro Item*), and choose
+  another preset than *Standard*. When they open, *Equal pace* (*Gleich schnell*) and *All equal*
+  (*Alle gleich*) are already chosen. You only have to switch them on.
+
+In step 3 and step 5, every change counts, also one that makes the race easier.
+
+The five presets of *Tuning* are *300 cc*, *Rocket*, *Black Ice*, *Moon Ride* and *Snail*.
 At your first visit, *300 cc* is already chosen and the cursor is on *Next*. You can drive at once.
 
 ![the first tuning page](../screenshots/33-tuning-first.png)
@@ -46,6 +74,17 @@ At your first visit, *300 cc* is already chosen and the cursor is on *Next*. You
 Two more pages come once: after your first achievement, and after your first time trial record.
 The first one shows where the [stats and achievements](stats.md) are. The second one explains
 that your record is now the phantom that you race against.
+
+## Hidden achievements
+
+Eight [achievements](stats.md) show as *?* until you can earn them:
+
+| Opens | Achievement |
+| --- | --- |
+| Step 2 | *A hundred against 49* (*Hundert gegen 49*), *Head to head* (*Kopf an Kopf*) |
+| Step 3 | *Pros* (*Profis*), *David and Goliath* (*David gegen Goliath*) |
+| *Tuning* | *Tuning champion* (*Tuning-Meister*), *500 km/h* |
+| *Tuning*, the whole page | *Formula 1* (*Formel 1*), *All presets* (*Alle Vorlagen*) |
 
 ## Good to know
 

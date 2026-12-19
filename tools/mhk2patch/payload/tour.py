@@ -30,13 +30,22 @@ def emit_tour_state(a):
     """How far the player is: tour_state, tour_open, tour_init, tour_due."""
     # eax = GameParameters -> edx = the step reached (0..TOUR_STEPS), ecx = the bits of TOUR_DONE
     # (model.tour_start for a save without the marker: one that has the tuning class keeps everything
-    # open, one with a championship won starts behind the first step).
+    # open, one with a championship won starts behind the first step; model.tour_convert for the first
+    # order of the steps, until tour_init has converted the save).
     a.label("tour_state")
     a.raw("8B 90 " + _le(TOUR_STEP), "mov         edx,dword ptr [eax+%08Xh]" % TOUR_STEP)
     a.raw("8B 88 " + _le(TOUR_DONE), "mov         ecx,dword ptr [eax+%08Xh]" % TOUR_DONE)
     a.raw("81 B8 %s %s" % (_le(TOUR_MARK), _le(TOUR_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (TOUR_MARK, _imm(TOUR_MAGIC)))
     a.jcc_short("je", "tour_state_done")
+    a.raw("81 B8 %s %s" % (_le(TOUR_MARK), _le(TOUR_MAGIC_OLD)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (TOUR_MARK, _imm(TOUR_MAGIC_OLD)))
+    a.jcc_short("jne", "tour_state_none")
+    a.raw("83 FA %02X" % TOUR_OLD_ITEMS, "cmp         edx,%d" % TOUR_OLD_ITEMS)
+    a.jcc_short("jne", "tour_state_done")
+    a.raw("42", "inc         edx")
+    a.raw("C3", "ret")
+    a.label("tour_state_none")
     a.raw("BA " + _le(TOUR_STEPS), "mov         edx,%s" % _imm(TOUR_STEPS))
     a.raw("B9 " + _le(TOUR_DONE_ALL), "mov         ecx,%s" % _imm(TOUR_DONE_ALL))
     a.raw("83 B8 08 FD 00 00 05", "cmp         dword ptr [eax+0000FD08h],5")
@@ -86,7 +95,9 @@ def emit_tour_state(a):
     a.label("tour_init")
     a.raw("60", "pushad")
     cmp_gp(a, TOUR_MARK, TOUR_MAGIC)
-    a.jcc_short("je", "tour_init_done")
+    a.jcc_near("je", "tour_init_done")
+    cmp_gp(a, TOUR_MARK, TOUR_MAGIC_OLD)
+    a.jcc_near("je", "tour_init_old")
     a.call("st_init")
     a.raw("8B C3", "mov         eax,ebx")
     a.call("tour_state")
@@ -102,9 +113,49 @@ def emit_tour_state(a):
     a.raw("89 93 " + _le(TOUR_STEP), "mov         dword ptr [ebx+%08Xh],edx" % TOUR_STEP)
     a.raw("89 8B " + _le(TOUR_DONE), "mov         dword ptr [ebx+%08Xh],ecx" % TOUR_DONE)
     a.raw("83 A3 %s 00" % _le(TOUR_PEND), "and         dword ptr [ebx+%08Xh],0" % TOUR_PEND)
+    a.label("tour_init_mark")
     a.raw("C7 83 %s %s" % (_le(TOUR_MARK), _le(TOUR_MAGIC)),
           "mov         dword ptr [ebx+%08Xh],%s" % (TOUR_MARK, _imm(TOUR_MAGIC)))
     a.label("tour_init_done")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+    # The first order of the steps (model.tour_convert). The bits of the two pages change their places;
+    # step 3 ("Items") becomes 4, which opens "Pro Figur" too, with its page and the preset it starts with.
+    a.label("tour_init_old")
+    a.raw("8B 8B " + _le(TOUR_PEND), "mov         ecx,dword ptr [ebx+%08Xh]" % TOUR_PEND)
+    both = 1 << TOUR_OLD_ITEMS | 1 << TOUR_OLD_CHARS
+    a.raw("8B C1", "mov         eax,ecx")
+    a.raw("83 E0 %02X" % both, "and         eax,%s" % _imm(both))
+    a.jcc_short("je", "tour_init_old_step")               # none of them waits
+    a.raw("83 F8 %02X" % both, "cmp         eax,%s" % _imm(both))
+    a.jcc_short("je", "tour_init_old_step")               # both
+    a.raw("83 F1 %02X" % both, "xor         ecx,%s" % _imm(both))
+    a.label("tour_init_old_step")
+    cmp_gp(a, TOUR_STEP, TOUR_OLD_ITEMS)
+    a.jcc_short("jne", "tour_init_old_set")
+    a.raw("C7 83 %s %s" % (_le(TOUR_STEP), _le(TOUR_ITEMS)),
+          "mov         dword ptr [ebx+%08Xh],%s" % (TOUR_STEP, _imm(TOUR_ITEMS)))
+    a.raw("83 C9 %02X" % (1 << TOUR_CHARS), "or          ecx,%s" % _imm(1 << TOUR_CHARS))
+    a.raw("BE " + _le(TOUR_CHARS), "mov         esi,%s" % _imm(TOUR_CHARS))
+    a.call("tour_first")
+    a.label("tour_init_old_set")
+    a.raw("89 8B " + _le(TOUR_PEND), "mov         dword ptr [ebx+%08Xh],ecx" % TOUR_PEND)
+    a.jmp("tour_init_mark")
+
+    # Step esi opens: "Pro Figur" and "Pro Item" start with a preset chosen that shows what they do, where
+    # "Standard" was chosen. ebx = GameParameters, ebp = tune_T. Keeps every register.
+    a.label("tour_first")
+    a.raw("60", "pushad")
+    a.call("tune_defaults")                               # (a save without the fields of "Figuren", "Items")
+    for step, preset, std, first, choose in ((TOUR_CHARS, CHARS_PRESET_VALUE, CHARS_STD, CHARS_EQUAL, "figl_choose"),
+                                             (TOUR_PERITEM, ITEM_PRESET_VALUE, ITEMS_STD, ITEMS_EQUAL, "itml_choose")):
+        a.raw("83 FE %02X" % step, "cmp         esi,%d" % step)
+        a.jcc_short("jne", "tour_first_no%d" % step)
+        cmp_gp(a, preset, std)
+        a.jcc_short("jne", "tour_first_no%d" % step)
+        a.raw("B8 " + _le(first), "mov         eax,%s" % _imm(first))
+        a.call(choose)
+        a.label("tour_first_no%d" % step)
     a.raw("61", "popad")
     a.raw("C3", "ret")
 
@@ -168,8 +219,7 @@ def emit_tour_win(a):
     """A championship won by player 1 (tour_win, from trophy_build, once per championship)."""
     # The next step opens when this championship had a changed value of the step reached (model.tour_win);
     # in the tuning class with the short page, a built-in preset opens the whole page. While "Alles
-    # freigeschaltet" is on, a win counts too (as for the classes), without a page. "Pro Figur" and "Pro
-    # Item" open with a preset chosen that shows what they do, where "Standard" was chosen.
+    # freigeschaltet" is on, a win counts too (as for the classes), without a page.
     # ebx = GameParameters, ebp = tune_T. Keeps every register.
     a.label("tour_win")
     a.raw("60", "pushad")
@@ -178,7 +228,7 @@ def emit_tour_win(a):
     a.raw("8B B3 " + _le(TOUR_STEP), "mov         esi,dword ptr [ebx+%08Xh]" % TOUR_STEP)
     a.raw("85 F6", "test        esi,esi")
     a.jcc_near("je", "tour_win_yes")                      # the first win of all
-    for step in (TOUR_OPP, TOUR_KARTS, TOUR_ITEMS, TOUR_CHARS):
+    for step in (TOUR_OPP, TOUR_KARTS, TOUR_CHARS, TOUR_ITEMS):
         a.raw("83 FE %02X" % step, "cmp         esi,%d" % step)
         a.jcc_near("je", "tour_win_%d" % step)
     a.raw("83 FE %02X" % TOUR_PERITEM, "cmp         esi,%d" % TOUR_PERITEM)
@@ -188,13 +238,19 @@ def emit_tour_win(a):
     cmp_gp(a, ITEM_PRESET_VALUE, ITEMS_STD)
     a.jcc_near("je", "tour_win_tune")
     a.jmp("tour_win_yes")
-    a.label("tour_win_%d" % TOUR_OPP)                     # "Tempo", "Verbesserte Gegner"
-    cmp_gp(a, STD_MARK, STD_MAGIC)
+    a.label("tour_win_%d" % TOUR_OPP)                     # "Verbesserte Gegner", or "Tempo" faster than the
+    cmp_gp(a, STD_MARK, STD_MAGIC)                        # class's own (model.tour_faster)
     a.jcc_near("jne", "tour_win_tune")
-    cmp_gp(a, OPP_VALUE, OPP_STANDARD)
-    a.jcc_near("jne", "tour_win_yes")
     cmp_gp(a, NEW_VALUE, 0)
     a.jcc_near("jne", "tour_win_yes")
+    a.raw("8B 4B 10", "mov         ecx,dword ptr [ebx+10h]")
+    a.raw("83 F9 05", "cmp         ecx,5")
+    a.jcc_near("ja", "tour_win_tune")
+    a.call("opp_tempo")                                   # ("Standard": the class's own)
+    disp = tdisp(a, "opp_class_tempo")
+    a.raw("0F BE 8C 0D " + _le(disp), "movsx       ecx,byte ptr [ebp+ecx+%08Xh]" % disp)
+    a.raw("3B C1", "cmp         eax,ecx")
+    a.jcc_near("jg", "tour_win_yes")
     a.jmp("tour_win_tune")
     a.label("tour_win_%d" % TOUR_KARTS)                   # "Computer-Karts", "Startplatz"
     a.call("kart_setting")
@@ -224,16 +280,7 @@ def emit_tour_win(a):
     cmp_gp(a, UNLOCK_MARK, UNLOCK_MAGIC)
     a.jcc_short("je", "tour_win_tune")
     a.raw("0F AB B3 " + _le(TOUR_PEND), "bts         dword ptr [ebx+%08Xh],esi" % TOUR_PEND)
-    a.call("tune_defaults")                               # (a save without the fields of "Figuren", "Items")
-    for step, preset, std, first, choose in ((TOUR_CHARS, CHARS_PRESET_VALUE, CHARS_STD, CHARS_EQUAL, "figl_choose"),
-                                             (TOUR_PERITEM, ITEM_PRESET_VALUE, ITEMS_STD, ITEMS_EQUAL, "itml_choose")):
-        a.raw("83 FE %02X" % step, "cmp         esi,%d" % step)
-        a.jcc_short("jne", "tour_win_no%d" % step)
-        cmp_gp(a, preset, std)
-        a.jcc_short("jne", "tour_win_no%d" % step)
-        a.raw("B8 " + _le(first), "mov         eax,%s" % _imm(first))
-        a.call(choose)
-        a.label("tour_win_no%d" % step)
+    a.call("tour_first")
     a.label("tour_win_tune")
     a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
     a.jcc_short("jne", "tour_win_done")

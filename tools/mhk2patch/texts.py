@@ -23,6 +23,7 @@ TEXTS = {
         "unsaved": "Ungespeichert", "own_default": "Eigene", "own": "Eigene Vorlagen",
         "pick_heads": ("Eigene", "Schnell", "Anders fahren", "Klassen"),
         "pick_changed": "Geändert", "edit": "Bearbeiten",
+        "erw_values": ("Tempo %d %%", "verbessert %d", "Karts %s", "ganz hinten", "Spezial %d %%", "Neue Box %s"),
         "erw": "Erweitert", "erw_random": "Alles zufällig", "erw_std": "Alles Standard", "erw_top": "Spitze etwa %d km/h",
         "erw_conf": ("Alles zufällig wählen?", "Alles auf Standard stellen?"),
         "erw_conf_info": "Deine geänderten Werte sind in keiner Vorlage gespeichert<br>und gehen verloren.",
@@ -33,27 +34,27 @@ TEXTS = {
              "<br>*Erweitert*. Dort stellst Du unter *Gegner* zwei Dinge ein:"
              "<br><br>*Tempo*: wie schnell die Computer-Karts fahren"
              "<br>*Verbesserte Gegner*: wie viele eine bessere Linie fahren"
-             "<br><br>Gewinne eine Meisterschaft, in der Du eins davon"
-             "<br>geändert hast. Dann geht es mit dem nächsten weiter."
+             "<br><br>Gewinne mit schnellerem *Tempo* als Standard oder mit"
+             "<br>*Verbesserten Gegnern*. Dann geht es hier weiter."
              "<br><br>Probier auch: *Rennmodus*, *Herausforderung*"),
             ("Neu: mehr Karts", "Unter *Erweitert*, *Gegner* kommen zwei Zeilen dazu:"
              "<br><br>*Computer-Karts*: bis zu 49 Gegner in einem Rennen"
              "<br>*Startplatz*: starte in der Meisterschaft ganz hinten"
-             "<br><br>Gewinne eine Meisterschaft mit einer Änderung davon.<br>Danach sind die Items dran."),
-            ("Neu: Items", "Unter *Erweitert* gibt es jetzt *Items*:"
-             "<br><br>*Neue Box*: wie schnell eine Item-Box wiederkommt"
-             "<br>*Spezial-Items*: wie oft ein Item viel stärker ist"
-             "<br><br>Gewinne eine Meisterschaft mit geänderten Items.<br>Danach bekommt jede Figur ihre eigenen Werte."),
+             "<br><br>Gewinne eine Meisterschaft mit einer Änderung davon.<br>Danach bekommt jede Figur ihre eigenen Werte."),
             ("Neu: Pro Figur", "Unter *Erweitert*, *Gegner* gibt es jetzt *Pro Figur*:"
              "<br>Damit hat jede Figur ihr eigenes Tempo und ihre Größe."
              "<br><br>Schalte es an und wähle unter *Figuren* eine Vorlage."
              "<br>*Gleich schnell* ist schon gewählt: alle fahren gleich schnell."
-             "<br><br>Gewinne eine Meisterschaft mit einer dieser Vorlagen."),
+             "<br><br>Gewinne eine Meisterschaft mit einer dieser Vorlagen.<br>Danach sind die Items dran."),
+            ("Neu: Items", "Unter *Erweitert* gibt es jetzt *Items*:"
+             "<br><br>*Neue Box*: wie schnell eine Item-Box wiederkommt"
+             "<br>*Spezial-Items*: wie oft ein Item viel stärker ist"
+             "<br><br>Bei *Figuren* öffnet *Bearbeiten* alle Werte, und Du"
+             "<br>kannst eigene Vorlagen speichern."
+             "<br><br>Gewinne eine Meisterschaft mit geänderten Items."),
             ("Neu: Pro Item", "Unter *Erweitert*, *Items* gibt es jetzt *Pro Item*:"
              "<br>Damit ist jedes Item verschieden häufig und stark."
              "<br>Schalte es an. *Alle gleich* ist schon gewählt."
-             "<br><br>Bei *Figuren* öffnet *Bearbeiten* alle Werte, und Du"
-             "<br>kannst eigene Vorlagen speichern."
              "<br><br>Gewinne eine Meisterschaft mit einer Vorlage<br>bei *Pro Item* (nicht *Standard*)."),
             ("Alles offen", "Unter *Erweitert* ist jetzt alles offen:"
              "<br><br>*Alles zufällig* würfelt Gegner und Items auf einmal."
@@ -78,10 +79,10 @@ TEXTS = {
              "<br>Zeitfahren auf der Strecke fährt sie als Gegner mit."
              "<br><br>Schlägst Du sie, fährst Du gegen die neue.")),
         "tour_goals": ("Gewinne eine Meisterschaft, dann kannst Du die Gegner einstellen.",
-                       "Nächstes Ziel: Ändere Tempo oder Verbesserte Gegner und gewinne.",
+                       "Nächstes Ziel: Gewinne mit schnellerem Tempo oder Verbesserten Gegnern.",
                        "Nächstes Ziel: Ändere Computer-Karts oder Startplatz und gewinne.",
-                       "Nächstes Ziel: Ändere etwas bei den Items und gewinne.",
                        "Nächstes Ziel: Gewinne mit Pro Figur und einer Vorlage.",
+                       "Nächstes Ziel: Ändere etwas bei den Items und gewinne.",
                        "Nächstes Ziel: Gewinne mit Pro Item und einer Vorlage.",
                        "Nächstes Ziel: Gewinne mit einer Tuning-Vorlage, dann öffnen sich alle."),
         "tour_pick": ("Schneller als jede Klasse des Spiels, aber noch gut zu fahren.",
@@ -334,6 +335,7 @@ TEXTS = {
         "unsaved": "Unsaved", "own_default": "Custom", "own": "Own presets",
         "pick_heads": ("Own", "Fast", "Different", "Classes"),
         "pick_changed": "Changed", "edit": "Edit",
+        "erw_values": ("Pace %d %%", "improved %d", "karts %s", "at the back", "Special %d %%", "Box respawn %s"),
         "erw": "Advanced", "erw_random": "Randomize all", "erw_std": "All default", "erw_top": "top speed about %d km/h",
         "erw_conf": ("Randomize everything?", "Set everything to default?"),
         "erw_conf_info": "Your changed values are not saved in any preset<br>and will be lost.",
@@ -343,26 +345,27 @@ TEXTS = {
              "<br>*Advanced*. Under *Opponents* you set two things there:"
              "<br><br>*Pace*: how fast the computer karts drive"
              "<br>*Improved opponents*: how many drive a better line"
-             "<br><br>Win a championship with one of them changed.<br>Then the next settings open."
+             "<br><br>Win with a faster *Pace* than the default or with"
+             "<br>*Improved opponents*. Then the next settings open."
              "<br><br>Also try: *Race Mode*, *Challenge*"),
             ("New: more karts", "Under *Advanced*, *Opponents* there are two new rows:"
              "<br><br>*Computer karts*: up to 49 opponents in a race"
              "<br>*Starting position*: start a championship at the back"
-             "<br><br>Win a championship with one of them changed.<br>The items come next."),
-            ("New: Items", "*Advanced* now has *Items*:"
-             "<br><br>*Box respawn*: how quickly an item box comes back"
-             "<br>*Special items*: how often an item is much stronger"
-             "<br><br>Win a championship with changed items.<br>Then every character gets its own values."),
+             "<br><br>Win a championship with one of them changed.<br>Then every character gets its own values."),
             ("New: Per character", "Under *Advanced*, *Opponents* there is now *Per character*:"
              "<br>with it every character has its own pace and size."
              "<br><br>Switch it on and choose a preset under *Characters*."
              "<br>*Equal pace* is chosen already: all are equally fast."
-             "<br><br>Win a championship with one of these presets."),
+             "<br><br>Win a championship with one of these presets.<br>The items come next."),
+            ("New: Items", "*Advanced* now has *Items*:"
+             "<br><br>*Box respawn*: how quickly an item box comes back"
+             "<br>*Special items*: how often an item is much stronger"
+             "<br><br>Under *Characters*, *Edit* opens all values, and you"
+             "<br>can save your own presets."
+             "<br><br>Win a championship with changed items."),
             ("New: Per item", "Under *Advanced*, *Items* there is now *Per item*:"
              "<br>with it every item has its own share and strength."
              "<br>Switch it on. *All equal* is chosen already."
-             "<br><br>Under *Characters*, *Edit* opens all values, and you"
-             "<br>can save your own presets."
              "<br><br>Win a championship with a preset of<br>*Per item* (not *Standard*)."),
             ("Everything is open", "Everything under *Advanced* is open now:"
              "<br><br>*Randomize all* rolls opponents and items at once."
@@ -387,10 +390,10 @@ TEXTS = {
              "<br>on this track it races against you."
              "<br><br>Beat it, and you race against the new one.")),
         "tour_goals": ("Win a championship, then you can change the opponents.",
-                       "Next goal: change Pace or Improved opponents and win.",
+                       "Next goal: win with a faster Pace or Improved opponents.",
                        "Next goal: change Computer karts or Starting position and win.",
-                       "Next goal: change something about the items and win.",
                        "Next goal: win with Per character and a preset.",
+                       "Next goal: change something about the items and win.",
                        "Next goal: win with Per item and a preset.",
                        "Next goal: win with a tuning preset to open all of them."),
         "tour_pick": ("Faster than every class of the game, but still easy to drive.",
@@ -759,6 +762,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_TOUR_PICK0 + k, "<scale 0.65>%s</scale>" % s) for k, s in enumerate(t["tour_pick"])] + [
         (TXT_TOUR_LINE, "%s: %%s" % t["opp"]),
         (TXT_TOUR_LINE_TUNE, "%s: %%s, %s: %%s" % (t["tuning"], t["opp"])),
+        (TXT_ERW_LINE2, "%s: %%s<br>%s: %%s" % (t["opp"], t["items"])),
+        (TXT_ERW_LINE2_TUNE, "%s: %%s<br>%s: %%s, %s: %%s" % (t["opp"], t["tuning"], t["items"])),
+        (TXT_TOUR_LINE2_TUNE, "%s: %%s<br>%s: %%s" % (t["opp"], t["tuning"])),
+    ] + [(TXT_ERW_V_TEMPO + k, value) for k, value in enumerate(t["erw_values"])] + [
         (TXT_CHAMP_OPP_VALUES, "<scale 0.6>%s</scale>"),
         # on a line of its own: behind the top speed it ran off the page (#16 added the karts)
         (TXT_PAUSE_OPP[0], "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
@@ -999,8 +1006,14 @@ def text_overrides(lang="de", version=None, lines_only=False):
     # the lines of "Erweitert": a name of each list (20h bytes each; an own name: 15 characters)
     tune_names = [longest[preset_text_id(k)] for k in range(len(TUNE_PRESETS))]
     assert max(map(len, tune_names + [t["pick_changed"]])) < 0x20
-    assert len(longest[TXT_ERW_LINE_TUNE] % ((max(tune_names + ["x" * 15], key=len),)
-                                             + (max(list_names + ["x" * 15], key=len),) * 2)) < OPP_TEXT_BUF
+    erw_opp = max([", ".join((longest[TXT_ERW_V_TEMPO] % -100, longest[TXT_ERW_V_NEW] % 49, longest[TXT_ERW_V_KARTS] % kw,
+                              longest[TXT_ERW_V_START]))] + list_names, key=len)
+    erw_items = max([", ".join((longest[TXT_ERW_V_SPECIAL] % 100,
+                                longest[TXT_ERW_V_BOX] % (longest[TXT_ITEMS_SECS + 1] % (4, 5))))] + list_names, key=len)
+    assert len(erw_opp) + 5 < OPP_TEXT_BUF and len(erw_items) + 5 < OPP_TEXT_BUF      # (erw_add writes 4 bytes)
+    erw_line = longest[TXT_ERW_LINE2_TUNE] % (erw_opp, max(tune_names + ["x" * 15], key=len), erw_items)
+    assert len(longest[TXT_CHAMP_OPP_VALUES] % erw_line) < CHAMP_LINE_BUF
+    assert all(len(x) <= 76 for x in erw_line.split("<br>")), erw_line
     assert len(longest[TXT_ERW_TUNE_LINE] % ("x" * 0x1F, 9999)) < OPP_TEXT_BUF
     # a row of "Figuren" (tune_text: the name into 20h bytes, the row into 40h)
     assert max(len(n) for n in t["chars"]) < 0x20

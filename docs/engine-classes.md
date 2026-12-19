@@ -35,6 +35,9 @@ In 200 cc and 250 cc, *Championship 2* and tracks 5 to 8 open when you win *Cham
 is the same as in the other classes. The tuning class has all 8 tracks and both championships
 from the start.
 
+The [map of the walkthrough](walkthrough.md#what-opens-when) shows the classes next to the
+settings that open step by step.
+
 ### Everything unlocked
 
 *Everything unlocked* (*Alles freigeschaltet*) is a switch in the settings. It opens

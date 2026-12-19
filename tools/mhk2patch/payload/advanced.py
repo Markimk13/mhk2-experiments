@@ -13,9 +13,31 @@ def cmp_mem(a, target, value):          # cmp dword ptr [ebp+disp],imm8
     a.buf += bytes([value])
 
 
+def erw_value(a, off, std, text_id):
+    """Adds the value at [ebx+off] to the line when it is not `std` (erw_add)."""
+    lab = "erw_value_%x" % off
+    a.raw("8B 8B " + _le(off), "mov         ecx,dword ptr [ebx+%08Xh]" % off)
+    a.raw("83 F9 %02X" % (std & 0xFF), "cmp         ecx,%s" % _imm(std))
+    a.jcc_short("je", lab)
+    a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
+    a.call("erw_add")
+    a.label(lab)
+
+
+def erw_print(a, text_id, parts):
+    """erw_text: the line with the strings at these offsets of its frame, then its end."""
+    for off in reversed(parts):
+        a.raw("8D 87 " + _le(off), "lea         eax,[edi+%08Xh]" % off)
+        a.raw("50", "push        eax")
+    a.raw("68 " + _le(text_id), "push        %s" % _imm(text_id))
+    a.raw("56", "push        esi")
+    a.call("tune_printf")
+    a.jmp("erw_text_done")
+
+
 def emit_erw_texts(a):
-    """The names of what is chosen: erw_text (the line under the button "Erweitert"), erw_tune_text (the
-    line of "Tuning" on the page)."""
+    """The names of what is chosen: erw_opp, erw_items (the parts of the line under the button "Erweitert"),
+    erw_tune_text (the line of "Tuning" on the page)."""
     # The name of the tuning values' preset ("Geändert" without one) into edx (20h bytes).
     # ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("erw_tune_name")
@@ -52,89 +74,152 @@ def emit_erw_texts(a):
     a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")
 
-    # The entry of "Figuren" / of "Items" that stands for the whole page "Gegner" / "Items" (model.erw_entry):
-    # with "Pro Figur" / "Pro Item" the chosen one, else "Standard"; 0 ("Geändert") when a row of the page
-    # itself is changed and no other preset's name is shown. ebx = GameParameters, ebp = tune_T,
-    # behind tune_defaults. Returns eax. Keeps the other registers.
-    for p, on, std, preset, rows, more in (
-            ("opp", "opp_perchar", CHARS_STD, CHARS_PRESET_VALUE, ((OPP_VALUE, OPP_STANDARD), (NEW_VALUE, 0)),
-             ((KARTS_VALUE, KARTS_STOCK), (STARTPOS_VALUE, 0))),
-            ("items", "items_peritem", ITEMS_STD, ITEM_PRESET_VALUE, ((ITEM_SPECIAL_VALUE, 0),),
-             ((ITEM_RESPAWN_VALUE, RESPAWN_STD),))):
+    # What stands for the whole page "Gegner" / "Items" into edx (OPP_TEXT_BUF bytes; model.erw_parts): with "Pro
+    # Figur" / "Pro Item" on (and open in the walkthrough) the chosen entry's name, else the changed values, "Tempo
+    # 120 %, Karts 20" ("Standard" without one). ebx = GameParameters, ebp = tune_T, behind tune_defaults.
+    # Clobbers eax, ecx, edx.
+    for p, on, std, preset, name in (("opp", "opp_perchar", CHARS_STD, CHARS_PRESET_VALUE, "figl_name"),
+                                     ("items", "items_peritem", ITEMS_STD, ITEM_PRESET_VALUE, "itml_name")):
         lab = "erw_" + p
         a.label(lab)
+        a.raw("56", "push        esi")
+        a.raw("57", "push        edi")
+        a.raw("8B F2", "mov         esi,edx")
+        a.raw("8B FA", "mov         edi,edx")
         if p == "items":                                  # not open yet in the walkthrough: "Standard"
-            a.raw("B8 " + _le(std), "mov         eax,%s" % _imm(std))
             t_tour(a, TOUR_ITEMS)
-            a.jcc_short("jb", lab + "_done")
+            a.jcc_near("jb", lab + "_std")
         a.raw("8B C3", "mov         eax,ebx")
         a.call(on)
-        a.raw("B8 " + _le(std), "mov         eax,%s" % _imm(std))
         a.jcc_short("jne", lab + "_rows")
         a.raw("8B 83 " + _le(preset), "mov         eax,dword ptr [ebx+%08Xh]" % preset)
         a.raw("83 F8 %02X" % std, "cmp         eax,%s" % _imm(std))
-        a.jcc_short("jne", lab + "_done")
-        a.jmp_short(lab + "_more")
+        a.jcc_near("jne", lab + "_name")
+        a.jmp(lab + "_more")
         a.label(lab + "_rows")
-        for k, (off, value) in enumerate(rows + more):
-            if k == len(rows):
-                a.label(lab + "_more")
-                t_tour(a, TOUR_KARTS if p == "opp" else TOUR_ITEMS)
-                a.jcc_short("jb", lab + "_done")
-            a.raw("83 BB %s %02X" % (_le(off), value & 0xFF), "cmp         dword ptr [ebx+%08Xh],%s" % (off, _imm(value)))
-            a.jcc_short("jne", lab + "_changed")
-        a.raw("C3", "ret")
-        a.label(lab + "_changed")
-        a.raw("33 C0", "xor         eax,eax")
+        if p == "opp":
+            erw_value(a, OPP_VALUE, OPP_STANDARD, TXT_ERW_V_TEMPO)
+            erw_value(a, NEW_VALUE, 0, TXT_ERW_V_NEW)
+        else:
+            erw_value(a, ITEM_SPECIAL_VALUE, 0, TXT_ERW_V_SPECIAL)
+        a.label(lab + "_more")
+        if p == "opp":
+            t_tour(a, TOUR_KARTS)
+            a.jcc_short("jb", lab + "_end")
+            a.raw("8B C3", "mov         eax,ebx")
+            a.call("kart_setting")
+            a.raw("83 F9 %02X" % KARTS_STOCK, "cmp         ecx,%s" % _imm(KARTS_STOCK))
+            a.jcc_short("je", lab + "_start")
+            a.call("kart_text")
+            a.raw("B8 " + _le(TXT_ERW_V_KARTS), "mov         eax,%s" % _imm(TXT_ERW_V_KARTS))
+            a.call("erw_add")
+            a.label(lab + "_start")
+            erw_value(a, STARTPOS_VALUE, 0, TXT_ERW_V_START)
+        else:
+            a.raw("8B 83 " + _le(ITEM_RESPAWN_VALUE), "mov         eax,dword ptr [ebx+%08Xh]" % ITEM_RESPAWN_VALUE)
+            a.raw("83 F8 %02X" % RESPAWN_STD, "cmp         eax,%s" % _imm(RESPAWN_STD))
+            a.jcc_short("je", lab + "_end")
+            a.raw("83 EC 20", "sub         esp,20h")
+            a.raw("8B D4", "mov         edx,esp")
+            a.call("items_secs")
+            a.raw("8B CC", "mov         ecx,esp")
+            a.raw("B8 " + _le(TXT_ERW_V_BOX), "mov         eax,%s" % _imm(TXT_ERW_V_BOX))
+            a.call("erw_add")
+            a.raw("83 C4 20", "add         esp,20h")
+        a.label(lab + "_end")
+        a.raw("3B FE", "cmp         edi,esi")
+        a.jcc_short("je", lab + "_std")
+        a.raw("C6 47 FE 00", "mov         byte ptr [edi-2],0")               # (the last ", ")
+        a.jmp_short(lab + "_done")
+        a.label(lab + "_std")
+        a.raw("B8 " + _le(std), "mov         eax,%s" % _imm(std))
+        a.label(lab + "_name")
+        a.raw("8B D6", "mov         edx,esi")
+        a.call(name)
         a.label(lab + "_done")
+        a.raw("5F", "pop         edi")
+        a.raw("5E", "pop         esi")
         a.raw("C3", "ret")
 
-    # The line under the button "Erweitert": "Gegner: Riesen, Items: Standard", in the tuning class with
-    # "Tuning: Mondfahrt" in front, into edx (OPP_TEXT_BUF bytes). ebp = tune_T. Clobbers eax, ecx, edx.
-    # Frame: +0 the tuning preset, +20h "Gegner", +40h "Items".
+    # Text eax with the value ecx and ", " to edi, the end of the string so far, which moves on. ebp = tune_T.
+    # Clobbers eax, ecx, edx.
+    a.label("erw_add")
+    a.raw("51", "push        ecx")
+    a.raw("50", "push        eax")
+    a.raw("57", "push        edi")
+    a.call("tune_printf")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.label("erw_add_end")
+    a.raw("80 3F 00", "cmp         byte ptr [edi],0")
+    a.jcc_short("je", "erw_add_comma")
+    a.raw("47", "inc         edi")
+    a.jmp_short("erw_add_end")
+    a.label("erw_add_comma")
+    a.raw("C7 07 2C 20 00 00", "mov         dword ptr [edi],202Ch")
+    a.raw("83 C7 02", "add         edi,2")
+    a.raw("C3", "ret")
+
+
+def emit_erw_line(a):
+    """The line under the button "Erweitert" (erw_text)."""
+    # "Gegner: Riesen, Items: Standard", in the tuning class with "Tuning: Mondfahrt" in front, into edx
+    # (CHAMP_LINE_BUF bytes). With many values two lines, "Gegner" alone in the first (km_erw2 = 1).
+    # ebp = tune_T. Clobbers eax, ecx, edx.
+    # Frame (edi): +0 the tuning preset, +20h "Gegner", +20h + OPP_TEXT_BUF "Items".
+    opp, items = 0x20, 0x20 + OPP_TEXT_BUF
+    frame = items + OPP_TEXT_BUF
     a.label("erw_text")
     a.raw("53", "push        ebx")
     a.raw("56", "push        esi")
+    a.raw("57", "push        edi")
     a.raw("8B F2", "mov         esi,edx")
     t_mov(a, "ebx", GP_POINTER)
-    a.raw("83 EC 60", "sub         esp,60h")
-    a.call("erw_opp")
-    a.raw("8D 54 24 20", "lea         edx,[esp+20h]")
-    a.call("figl_name")
-    a.call("erw_items")
-    a.raw("8D 54 24 40", "lea         edx,[esp+40h]")
-    a.call("itml_name")
-    a.raw("8D 44 24 40", "lea         eax,[esp+40h]")
-    a.raw("50", "push        eax")
-    a.raw("8D 44 24 24", "lea         eax,[esp+24h]")
-    a.raw("50", "push        eax")
+    a.raw("81 EC " + _le(frame), "sub         esp,%s" % _imm(frame))
+    a.raw("8B FC", "mov         edi,esp")
+    a.raw("C6 07 00", "mov         byte ptr [edi],0")
     a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
-    a.jcc_short("jne", "erw_text_plain")
-    a.raw("8D 54 24 08", "lea         edx,[esp+8]")
+    a.jcc_short("jne", "erw_text_names")
+    a.raw("8B D7", "mov         edx,edi")
     a.call("erw_tune_name")
-    a.raw("8D 44 24 08", "lea         eax,[esp+8]")
-    a.raw("50", "push        eax")
-    a.raw("B8 " + _le(TXT_ERW_LINE_TUNE), "mov         eax,%s" % _imm(TXT_ERW_LINE_TUNE))
-    t_tour(a, TOUR_ITEMS)
-    a.jcc_short("jae", "erw_text_tune")
-    a.raw("B8 " + _le(TXT_TOUR_LINE_TUNE), "mov         eax,%s" % _imm(TXT_TOUR_LINE_TUNE))   # (without "Items")
-    a.label("erw_text_tune")
-    a.raw("50", "push        eax")
-    a.raw("56", "push        esi")
-    a.call("tune_printf")
-    a.raw("83 C4 74", "add         esp,74h")
-    a.jmp_short("erw_text_done")
-    a.label("erw_text_plain")
-    a.raw("B8 " + _le(TXT_ERW_LINE), "mov         eax,%s" % _imm(TXT_ERW_LINE))
-    t_tour(a, TOUR_ITEMS)
-    a.jcc_short("jae", "erw_text_all")
-    a.raw("B8 " + _le(TXT_TOUR_LINE), "mov         eax,%s" % _imm(TXT_TOUR_LINE))
-    a.label("erw_text_all")
-    a.raw("50", "push        eax")
-    a.raw("56", "push        esi")
-    a.call("tune_printf")
-    a.raw("83 C4 70", "add         esp,70h")
+    a.label("erw_text_names")
+    for off, name in ((opp, "erw_opp"), (items, "erw_items")):
+        a.raw("8D 97 " + _le(off), "lea         edx,[edi+%08Xh]" % off)
+        a.call(name)
+    t_store(a, "km_erw2", 0)
+    a.raw("33 C9", "xor         ecx,ecx")                 # the characters of all three
+    for k, off in enumerate((0, opp, items)):
+        a.raw("8D 97 " + _le(off), "lea         edx,[edi+%08Xh]" % off)
+        a.label("erw_text_len%d" % k)
+        a.raw("80 3A 00", "cmp         byte ptr [edx],0")
+        a.jcc_short("je", "erw_text_end%d" % k)
+        a.raw("42", "inc         edx")
+        a.raw("41", "inc         ecx")
+        a.jmp_short("erw_text_len%d" % k)
+        a.label("erw_text_end%d" % k)
+    # the cases: with "Tuning", with "Items"; one line or two
+    a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
+    a.jcc_near("jne", "erw_text_00")
+    for tune, no_items, with_items in ((1, (TXT_TOUR_LINE_TUNE, TXT_TOUR_LINE2_TUNE), (TXT_ERW_LINE_TUNE, TXT_ERW_LINE2_TUNE)),
+                                       (0, (TXT_TOUR_LINE, None), (TXT_ERW_LINE, TXT_ERW_LINE2))):
+        if not tune:
+            a.label("erw_text_00")
+        t_tour(a, TOUR_ITEMS)
+        a.jcc_near("jae", "erw_text_%d1" % tune)
+        for (one, two), more in ((no_items, []), (with_items, [items])):
+            lab = "erw_text_%d%d" % (tune, bool(more))
+            if more:
+                a.label(lab)
+            if two:
+                a.raw("83 F9 %02X" % ERW_ONE_LINE, "cmp         ecx,%s" % _imm(ERW_ONE_LINE))
+                a.jcc_short("ja", lab + "_two")
+            erw_print(a, one, [0] * tune + [opp] + more)
+            if two:
+                a.label(lab + "_two")
+                t_store(a, "km_erw2", 1)
+                erw_print(a, two, [opp] + [0] * tune + more)
     a.label("erw_text_done")
+    a.raw("8D A7 " + _le(frame), "lea         esp,[edi+%08Xh]" % frame)
+    a.raw("5F", "pop         edi")
     a.raw("5E", "pop         esi")
     a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")
@@ -260,6 +345,8 @@ def emit_erw_input(a):
     a.label("erw_unsaved")
     a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
     a.jcc_short("jne", "erw_unsaved_lists")
+    t_tour(a, TOUR_TUNE)
+    a.jcc_short("jb", "erw_unsaved_lists")
     a.call("tune_match")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("js", "erw_unsaved_yes")
@@ -282,6 +369,8 @@ def emit_erw_input(a):
     a.label("erw_random")
     a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
     a.jcc_short("jne", "erw_random_lists")
+    t_tour(a, TOUR_TUNE)                                  # (the class chosen while it was open, locked again since)
+    a.jcc_short("jb", "erw_random_lists")
     a.call("tune_random")
     a.label("erw_random_lists")
     for p, n, preset, switch, on in (("figl", FIGL_N, CHARS_PRESET_VALUE, PERCHAR_VALUE, PERCHAR_ON),
@@ -306,6 +395,8 @@ def emit_erw_input(a):
     a.raw("8B C3", "mov         eax,ebx")
     a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
     a.jcc_short("jne", "erw_std_done")
+    t_tour(a, TOUR_TUNE)
+    a.jcc_short("jb", "erw_std_done")
     t_tour(a, TOUR_TUNE_ALL)
     a.jcc_near("jae", "tune_reset")
     a.raw("57", "push        edi")                       # the walkthrough's short tuning page: its first preset

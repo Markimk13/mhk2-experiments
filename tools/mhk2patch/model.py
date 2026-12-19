@@ -309,13 +309,30 @@ def list_match(values, last, presets, slots):
     return 0
 
 
-def erw_entry(on, preset, std, rows_std, more_std):
-    """The entry whose name stands for the whole page "Gegner" or "Items" in the line under the button
-    "Erweitert" (erw_opp, erw_items). on: "Pro Figur" / "Pro Item"; preset: the chosen entry; rows_std: the
-    rows that "on" hides are standard; more_std: the page's other rows are. 0 is "Geändert"."""
+def erw_parts(on, preset, std, rows, more):
+    """What stands for the whole page "Gegner" or "Items" in the line under the button "Erweitert" (erw_opp,
+    erw_items). on: "Pro Figur" / "Pro Item" is on and open; preset: the chosen entry. rows, more: the texts of
+    the changed values that "on" hides, and of the page's other ones (None: not changed). Returns the entry
+    whose name is shown, or the list of the texts (user, 2026-12-20: the values, not "Geändert")."""
     if on and preset != std:
         return preset
-    return std if more_std and (on or rows_std) else 0
+    return [t for t in (() if on else tuple(rows)) + tuple(more) if t is not None] or std
+
+
+def erw_line(texts, opp, items, tune=None, items_open=True):
+    """The line under the button "Erweitert" (erw_text). texts: id -> text; opp, items: what erw_parts returns;
+    tune: the name of the tuning values' preset in the tuning class; items_open: "Items" is open."""
+    opp, items = (", ".join(part) if isinstance(part, list) else texts[name0 + part]
+                  for part, name0 in ((opp, TXT_FIGL_NAME0), (items, TXT_ITML_NAME0)))
+    two = len(opp) + len(items) + len(tune or "") > ERW_ONE_LINE
+    more = (items,) if items_open else ()
+    if tune is None:
+        if not items_open:
+            return texts[TXT_TOUR_LINE] % opp
+        return texts[TXT_ERW_LINE2 if two else TXT_ERW_LINE] % (opp, items)
+    if two:
+        return texts[TXT_ERW_LINE2_TUNE if items_open else TXT_TOUR_LINE2_TUNE] % ((opp, tune) + more)
+    return texts[TXT_ERW_LINE_TUNE if items_open else TXT_TOUR_LINE_TUNE] % ((tune, opp) + more)
 
 
 def tour_start(level, mask):
@@ -325,6 +342,16 @@ def tour_start(level, mask):
     if level >= 5:
         return TOUR_STEPS, TOUR_DONE_ALL
     return int(bool(mask & 0x1F)), 0
+
+
+def tour_convert(step, pend):
+    """A save with the first order of the steps (TOUR_MAGIC_OLD: 3 "Items", 4 "Pro Figur"; tour_init): (step,
+    waiting pages). Step 3 becomes 4, where "Items" is now; the page of "Pro Figur", which opens with that,
+    comes. The pages of the two steps that still wait change their numbers."""
+    items, chars = pend >> TOUR_OLD_ITEMS & 1, pend >> TOUR_OLD_CHARS & 1
+    pend &= ~(1 << TOUR_OLD_ITEMS | 1 << TOUR_OLD_CHARS)
+    chars |= step == TOUR_OLD_ITEMS
+    return step + (step == TOUR_OLD_ITEMS), pend | items << TOUR_ITEMS | chars << TOUR_CHARS
 
 
 def tour_open(n, step, done, level, free=False):
@@ -338,8 +365,14 @@ def tour_open(n, step, done, level, free=False):
 
 def tour_win(step, changed):
     """The step after a championship won by player 1 (tour_win); changed: the settings step `step` opened
-    were not all at their default (a preset other than "Standard" for "Pro Figur", "Pro Item")."""
+    were not all at their default (a preset other than "Standard" for "Pro Figur", "Pro Item"; "Tempo"
+    counts only above the class's own, tour_faster)."""
     return step + 1 if step == 0 or (step < TOUR_STEPS and changed) else step
+
+
+def tour_faster(tempo, cls):
+    """Is "Tempo" faster than "Standard" in this class (tour_win in step 1; user, 2026-12-20)?"""
+    return tempo != OPP_STANDARD and tempo > OPP_CLASS_TEMPO[cls]
 
 
 def tour_goal(step, done, level, cls, free=False):

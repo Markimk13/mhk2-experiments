@@ -5,7 +5,7 @@ import unittest
 
 import helpers  # noqa: F401 - puts tools on sys.path
 import mhk2patch.consts as K
-from mhk2patch.model import tour_goal, tour_open, tour_start, tour_win
+from mhk2patch.model import tour_convert, tour_faster, tour_goal, tour_open, tour_start, tour_win
 from mhk2patch.texts import TEXTS, text_overrides
 
 
@@ -33,6 +33,27 @@ class Tour(unittest.TestCase):
         for step in range(1, K.TOUR_STEPS):
             self.assertEqual((tour_win(step, False), tour_win(step, True)), (step, step + 1))
         self.assertEqual(tour_win(K.TOUR_STEPS, True), K.TOUR_STEPS)
+
+    def test_first_order_of_the_steps(self):
+        # what each step of 1.14-pre98 to pre105 had opened, and what it has now
+        O, K_, I, C, P, E = "opponents", "karts", "items", "characters", "per item", "everything"
+        new = {K.TOUR_OPP: {O}, K.TOUR_KARTS: {K_}, K.TOUR_CHARS: {C}, K.TOUR_ITEMS: {I, "edit characters"}, K.TOUR_PERITEM: {P},
+               K.TOUR_EVERYTHING: {E}}
+        old = {1: {O}, 2: {K_}, 3: {I}, 4: {C}, 5: {P, "edit characters"}, 6: {E}}
+        for step in range(7):
+            now, pend = tour_convert(step, 0)
+            self.assertLessEqual(set().union(*(old[n] for n in range(1, step + 1))),
+                                 set().union(*(new[n] for n in range(1, now + 1))), step)
+            self.assertEqual((now, pend), (4, 1 << K.TOUR_CHARS) if step == 3 else (step, 0))
+        self.assertEqual(tour_convert(3, 1 << 3), (4, 1 << K.TOUR_ITEMS | 1 << K.TOUR_CHARS))
+        self.assertEqual(tour_convert(4, 1 << 4 | 1 << 9), (4, 1 << K.TOUR_CHARS | 1 << 9))
+        self.assertEqual(tour_convert(5, 1 << 5 | 1 << 7), (5, 1 << 5 | 1 << 7))
+
+    def test_faster(self):
+        self.assertEqual([tour_faster(K.OPP_STANDARD, c) for c in range(6)], [False] * 6)
+        self.assertEqual([tour_faster(50, c) for c in range(6)], [True] * 3 + [False] * 3)
+        self.assertEqual([tour_faster(105, c) for c in range(6)], [True] * 6)
+        self.assertFalse(tour_faster(-10, 0))
 
     def test_goal(self):
         self.assertEqual(tour_goal(0, 0, 0, 1), K.TXT_TOUR_GOAL0)
@@ -68,7 +89,7 @@ class Tour(unittest.TestCase):
     def test_texts(self):
         for lang in TEXTS:
             t = dict(text_overrides(lang, lines_only=True))
-            for k in range(K.TXT_TOUR_TITLE0, K.TXT_TOUR_LINE_TUNE + 1):
+            for k in range(K.TXT_TOUR_TITLE0, K.TXT_ERW_V_BOX + 1):
                 self.assertIn(k, t, (lang, k))
                 self.assertNotIn(";", t[k], (lang, k))                  # text-20.csv splits at ";"
                 self.assertNotIn("*", t[k], (lang, k))

@@ -10,7 +10,8 @@ all of them at random, or set everything back.
 
 1. Go to the page *Select Championship* (*Meisterschaft wählen*), in any class.
 2. Select the button *Advanced*. The line below the button names what is set, such as
-   *Opponents: Giants, Items: Standard*.
+   *Opponents: Giants, Items: Standard*. Without a preset of *Characters* (*Figuren*) or *Items*, it
+   names the values that you changed, such as *Opponents: Pace 120 %, karts 20*.
 
 ![championship page](../screenshots/17-championship-page.png)
 

@@ -148,8 +148,8 @@ def part_menu(g):
         page(g, "walkthrough: Erweitert, step %d" % step, P.PAGE_ERW)
         page(g, "walkthrough: Gegner, step %d" % step, P.PAGE_OPP)
     page(g, "walkthrough: Items: presets, step 5", P.PAGE_ITML)
-    C.set_i32(g, P.TOUR_STEP, 4)
-    page(g, "walkthrough: Figuren: presets, step 4", P.PAGE_FIGL)
+    C.set_i32(g, P.TOUR_STEP, P.TOUR_CHARS)
+    page(g, "walkthrough: Figuren: presets, step 3", P.PAGE_FIGL)
     C.set_i32(g, P.TOUR_STEP, P.TOUR_STEPS)
     C.set_i32(g, P.TOUR_DONE, P.TOUR_DONE_ALL)
     for n in range(1, P.TOUR_PAGES + 1):

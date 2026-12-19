@@ -670,6 +670,7 @@ CHAMP_PICTURE = (148.0, 170.0, 225.0, 170.0)
 CHAMP_X_TRACKS = 140.0          # the track rows' middle, from the middle of the page (the picture's is at -140)
 CHAMP_Y_TRACKS = (177, 215, 253, 291)
 CHAMP_Y_ERW, CHAMP_Y_ERW_LINE = 388, 422
+CHAMP_Y_ERW_UP = 26               # ... both higher by this when the line has two lines (erw_text)
 CHAMP_Y_GOAL, CHAMP_Y_GOAL_FIRST = 456, 400  # item 11: the walkthrough's next goal (without the button: higher)
 CHAMP_ITEMS_ALL = CHAMP_ITEM_ERW + 3        # the page's items with the button, its line and the goal
 # The page "Erweitert" (PAGE_ERW, user 2026-12-19): the buttons "Tuning" (only in the tuning class; in

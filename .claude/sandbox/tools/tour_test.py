@@ -3,7 +3,7 @@ through all steps (each championship won through the trophy page), the pages it 
 and hides, locked settings in a race, the short tuning page, old saves, "Alles freigeschaltet", the save.
 Belongs in .claude/sandbox/tools/.
 
-usage: tour_test.py <out dir> [steps] [later] [tuning] [race] [tips] [saves]      (default: all)
+usage: tour_test.py <out dir> [steps] [later] [tuning] [race] [tips] [saves] [line] [old] [random]      (default: all)
   steps   a new player to step 3       later  from there to the last step
 MHK2_GAME=game_en (with an English text-20.csv) for the English pages."""
 import os
@@ -92,6 +92,7 @@ def v_km(g, name):
 def win(g, cls, champ=2, rank=0):
     """A championship ends with player 1 at this rank (0: won); champ 2: the first one, 3: the second."""
     level, mask = v(g, C.UNLOCKED), v(g, C.MASK)
+    fields(g, km_tseen=1)                                 # (trophy_page passes the main menu: no waiting page there)
     g.write(P.RT_TROPHY, struct.pack("<i", 0))            # (a race start clears it: counted once per championship)
     C.trophy_page(g, cls, champ, level, mask, rank)
 
@@ -115,17 +116,17 @@ def shown(g):
     return [k for k, (ty, x) in enumerate(raw(g)) if ty and S.clean(x)]
 
 
-def tour_vals(g, step):
+def tour_vals(g, step, cls=1):
     """The settings step `step` opened get a changed value."""
     put(g, STD_MARK=P.STD_MAGIC)
     if step == 1:
-        put(g, NEW_VALUE=2)
+        put(g, OPP_VALUE=105 if cls >= 3 else 5)              # faster than the class's own
     elif step == 2:
         put(g, STARTPOS_VALUE=1)
     elif step == 3:
-        put(g, ITEM_SPECIAL_VALUE=10)
-    elif step == 4:
         put(g, PERCHAR_VALUE=1)
+    elif step == 4:
+        put(g, ITEM_SPECIAL_VALUE=10)
     elif step == 5:
         put(g, ITEM_PERITEM_VALUE=1)
 
@@ -135,29 +136,29 @@ def look_pages(g, step, shot):
     press(g, "select", P.CHAMP_ITEM_ERW)
     check("step %d: the button opens Erweitert" % step, g.menu_state(), P.PAGE_ERW)
     shot("erw")
-    want = [P.ERW_ITEM_OPP] + ([P.ERW_ITEM_ITEMS] if step >= 3 else []) + ([P.ERW_ITEM_RANDOM] if step >= 6 else []) \
+    want = [P.ERW_ITEM_OPP] + ([P.ERW_ITEM_ITEMS] if step >= P.TOUR_ITEMS else []) + ([P.ERW_ITEM_RANDOM] if step >= 6 else []) \
         + [P.ERW_ITEM_STD, P.ERW_ITEM_BACK]
     check("step %d: the buttons of Erweitert, the first one selected" % step, (shown(g), C.sel(g)), (want, P.ERW_ITEM_OPP))
     check("... the keys run through them", [C.nav(g, "down") for _ in want], want[1:] + want[:1])
     press(g, "select", P.ERW_ITEM_OPP)
     shot("opp")
     rows = [P.OPP_ITEM_ROWS.index(r) for r in P.OPP_ITEM_ROWS
-            if step >= {P.ROW_KARTS: 2, P.ROW_STARTPOS: 2, P.ROW_PERCHAR: 4}.get(r, 1)]
+            if step >= {P.ROW_KARTS: 2, P.ROW_STARTPOS: 2, P.ROW_PERCHAR: P.TOUR_CHARS}.get(r, 1)]
     got = [k for k in shown(g) if k < len(P.OPP_ITEM_ROWS)]
-    if step >= 4:
+    if step >= P.TOUR_CHARS:
         check("step %d: Pro Figur %d" % (step, v(g, P.PERCHAR_VALUE)), P.OPP_ITEM_PERCHAR in got)
     else:
         check("step %d: the rows of Gegner, the first one selected" % step, (got, C.sel(g)), (rows, rows[0]))
         ys = [C.items(g)[k][1] for k in rows]
         check("... one below the other", (ys == sorted(ys), min(b - a for a, b in zip(ys, ys[1:])) >= 30), (True, True))
-    if step >= 4:
+    if step >= P.TOUR_CHARS:
         on = v(g, P.PERCHAR_VALUE)
         put(g, PERCHAR_VALUE=1)
         g.page(P.PAGE_FIGL)
         time.sleep(0.6)
-        look_list(g, S.List("figl"), step >= 5, shot)
+        look_list(g, S.List("figl"), step >= P.TOUR_CHARS_EDIT, shot)
         put(g, PERCHAR_VALUE=on)
-    if step >= 3:
+    if step >= P.TOUR_ITEMS:
         g.page(P.PAGE_ITEMS)
         time.sleep(0.6)
         shot("items")
@@ -234,7 +235,7 @@ def test_steps(out, first=0, last=3):
 
 
 def test_later(out):
-    test_steps(out, 3, P.TOUR_STEPS)
+    test_steps(out, 2, P.TOUR_STEPS)                      # (from 2: the win opens "Pro Figur" with its preset)
 
 
 def walk(g, first, last, shot):
@@ -245,12 +246,22 @@ def walk(g, first, last, shot):
         look_pages(g, step, shot)
         if step == last:
             break
-        if step in (4, 5):                                    # off until the player switches it on
-            off, pre = ((P.PERCHAR_VALUE, P.CHARS_PRESET_VALUE), (P.ITEM_PERITEM_VALUE, P.ITEM_PRESET_VALUE))[step - 4]
+        if step in (P.TOUR_CHARS, P.TOUR_PERITEM):                                    # off until the player switches it on
+            off, pre = ((P.PERCHAR_VALUE, P.CHARS_PRESET_VALUE), (P.ITEM_PERITEM_VALUE, P.ITEM_PRESET_VALUE))[step != P.TOUR_CHARS]
             check("step %d: off, with a preset that shows what it does" % step, (v(g, off), v(g, pre)),
-                  (0, P.CHARS_EQUAL if step == 4 else P.ITEMS_EQUAL))
+                  (0, P.CHARS_EQUAL if step == P.TOUR_CHARS else P.ITEMS_EQUAL))
         win(g, 1)
         check("step %d: a win without a change: nothing" % step, state(g)[0], step)
+        if step == 1:                                         # "Tempo" has to be faster than the class's own
+            for cls, tempo in ((1, 0), (1, -20), (3, 50), (4, 80)):
+                put(g, STD_MARK=P.STD_MAGIC, OPP_VALUE=tempo)
+                win(g, cls)
+                check("... Tempo %d %% in class %d is not faster: nothing" % (tempo, cls), (state(g)[0], model.tour_faster(tempo, cls)),
+                      (1, False))
+            put(g, OPP_VALUE=P.OPP_STANDARD, NEW_VALUE=2)
+            win(g, 4)
+            check("... Verbesserte Gegner count too", state(g)[0], 2)
+            put(g, NEW_VALUE=0, TOUR_STEP=1, TOUR_PEND=v(g, P.TOUR_PEND) & ~(1 << P.TOUR_KARTS))      # (the tips stay)
         tour_vals(g, step)
         win(g, 1, rank=2)
         check("step %d: changed, but third: nothing" % step, state(g)[0], step)
@@ -340,14 +351,14 @@ def test_race(out):
     vals = dict(KARTS_MARK=P.KARTS_MAGIC, KARTS_VALUE=20, STARTPOS_MARK=P.STARTPOS_MAGIC, STARTPOS_VALUE=1,
                 STD_MARK=P.STD_MAGIC, OPP_VALUE=150, NEW_MARK=P.NEW_MAGIC, NEW_VALUE=4)
     g0 = None
-    for step in (0, 1, 2, 3, 5):
+    for step in (0, 1, 2, 3, 4, 5):
         C.restore()
         g = g0 = C.G.Game(C.NEW_EXE)
         try:
             C.set_i32(g, 0x10, 2)
             g.page(C.PAGE_CHAMP)                                  # the markers and defaults
             time.sleep(0.6)
-            put(g, ITEM_SPECIAL_VALUE=100, ITEM_RESPAWN_VALUE=10, PERCHAR_VALUE=1 if step == 5 else 0,
+            put(g, ITEM_SPECIAL_VALUE=100, ITEM_RESPAWN_VALUE=10, PERCHAR_VALUE=1 if step in (1, 2, 5) else 0,
                 ITEM_PERITEM_VALUE=1, **vals)
             put(g, TOUR_STEP=step, TOUR_DONE=0)
             g.page(0)
@@ -356,7 +367,7 @@ def test_race(out):
             check("step %d: the race starts" % step, C.T.wait_racing(g), True)
             got = (v_km(g, "km_n"), v_km(g, "km_special") != 0, v_km(g, "km_peritem") != 0)
             check("step %d: karts, special items, settings per item" % step, got,
-                  (20 if step >= 2 else 7, step >= 3, step >= 5))
+                  (20 if step >= 2 else 7, step >= P.TOUR_ITEMS, step >= 5))
             menu, _ = PL.pause(g)
             time.sleep(0.3)
             g.shot(os.path.join(out, "race_step%d.png" % step))
@@ -368,6 +379,119 @@ def test_race(out):
         finally:
             g.kill()
     C.restore()
+
+
+def test_line(out):
+    """The line under "Erweitert": "Pro Figur" and "Pro Item" on, but not open (or off): the values of "Gegner" and
+    "Items", not the name of a preset and not "Geändert" (user, 2026-12-20); with them open the preset."""
+    import erw_page as E
+    save(3, 7)
+    g = C.G.Game(C.NEW_EXE)
+    std = dict(STD_MARK=P.STD_MAGIC, OPP_VALUE=P.OPP_STANDARD, NEW_VALUE=0, KARTS_VALUE=P.KARTS_STOCK, STARTPOS_VALUE=0,
+               PERCHAR_VALUE=0, CHARS_PRESET_VALUE=P.CHARS_STD, ITEM_SPECIAL_VALUE=0, ITEM_RESPAWN_VALUE=P.RESPAWN_STD,
+               ITEM_PERITEM_VALUE=0, ITEM_PRESET_VALUE=P.ITEMS_STD)
+    opp = dict(OPP_VALUE=120, KARTS_VALUE=20)
+    all_opp = dict(OPP_VALUE=120, NEW_VALUE=3, KARTS_VALUE=50, STARTPOS_VALUE=1)
+    on = dict(PERCHAR_VALUE=1, CHARS_PRESET_VALUE=0, ITEM_PERITEM_VALUE=1, ITEM_PRESET_VALUE=0)
+    items = dict(ITEM_SPECIAL_VALUE=100, ITEM_RESPAWN_VALUE=5)
+    try:
+        champ(g, 2)
+        for name, step, cls, vals in (("on_locked", 2, 2, dict(on, **opp)), ("on_locked_std", 2, 2, on),
+                                      ("on_items_locked", 3, 2, dict(on, **opp)), ("on_peritem_locked", 4, 2, dict(on, **items)),
+                                      ("on_open", 6, 2, dict(on, **opp)), ("off_open", 6, 2, dict(opp)),
+                                      ("off_all", 6, 2, dict(all_opp, **items)), ("off_random", 6, 2, dict(KARTS_VALUE=P.KARTS_RANDOM)),
+                                      ("locked_all", 2, 2, dict(all_opp)), ("tune_all", 6, 5, dict(all_opp, **items)),
+                                      ("tune_locked_items", 2, 5, dict(all_opp)), ("tune_std", 6, 5, {}),
+                                      ("goal_all", 4, 2, dict(all_opp, **items))):
+            put(g, TOUR_STEP=step, **dict(std, **vals))
+            C.set_i32(g, C.UNLOCKED, 5 if cls == 5 else 3)
+            t = champ(g, cls, lambda n: g.shot(os.path.join(out, "line_%s.png" % name)))
+            want = E.champ_line(g, t[P.CHAMP_ITEM_ERW + 1].split("Tuning: ")[-1].split(",")[0] if cls == 5 else None, step)
+            check("the line, %s" % name, t[P.CHAMP_ITEM_ERW + 1], S.clean(want))
+            print("      %s" % t[P.CHAMP_ITEM_ERW + 1])
+    finally:
+        g.kill()
+        C.restore()
+
+
+def test_old(out):
+    """A save of 1.14-pre98 to pre105 (TOUR_MAGIC_OLD, "Items" before "Pro Figur"): nothing that was open is locked,
+    the conversion runs once."""
+    opened = {1: "opp", 2: "karts", 3: "items", 4: "chars", 5: "peritem edit", 6: "all"}         # the old order
+    need = dict(opp=P.TOUR_OPP, karts=P.TOUR_KARTS, items=P.TOUR_ITEMS, chars=P.TOUR_CHARS, peritem=P.TOUR_PERITEM,
+                edit=P.TOUR_CHARS_EDIT, all=P.TOUR_EVERYTHING)
+    path = os.path.join(C.GAME, "settings.dat")
+    for step in range(7):
+        pend = 1 << step if step in (3, 4, 5) else 0
+        want = model.tour_convert(step, pend)
+        save(3, 7, TOUR_MARK=P.TOUR_MAGIC_OLD, TOUR_STEP=step, TOUR_DONE=1 << P.TOUR_TIP_ACH | 1 << P.TOUR_TIP_REC, TOUR_PEND=pend)
+        g = C.G.Game(C.NEW_EXE)
+        try:
+            check("old step %d: now step %d" % (step, want[0]), (v(g, P.TOUR_STEP), g.u32(g.gp + P.TOUR_MARK)), (want[0], P.TOUR_MAGIC))
+            check("... its pages", [v_km(g, "km_tour")] * (g.menu_state() == P.PAGE_TOUR) + pages_left(g),
+                  [n for n in range(1, 11) if want[1] >> n & 1])
+            lost = [x for n in range(1, step + 1) for x in opened[n].split() if v(g, P.TOUR_STEP) < need[x]]
+            check("... nothing it had opened is locked", lost, [])
+            if step == 3:
+                check("... Pro Figur starts with Gleich schnell", v(g, P.CHARS_PRESET_VALUE), P.CHARS_EQUAL)
+            g.start_time_trial(0, 0)                              # leaving the menu writes settings.dat
+            time.sleep(1.0)
+        finally:
+            g.kill()
+        d = open(path, "rb").read()
+        check("... saved", struct.unpack_from("<2I", d, P.TOUR_MARK - 4), (P.TOUR_MAGIC, want[0]))
+        if step in (3, 4):
+            g = C.G.Game(C.NEW_EXE)
+            try:
+                check("... a second start changes nothing", (g.menu_state(), state(g)[0], state(g)[2]), (0, want[0], 0))
+            finally:
+                g.kill()
+    C.restore()
+
+
+def test_random(out):
+    """"Alles zufällig" and "Alles Standard" leave the tuning values alone outside the tuning class and while it is
+    locked; on the short tuning page they choose among its five presets."""
+    save(4, 0x1F)
+    g = C.G.Game(C.NEW_EXE)
+    values = lambda: g.read(g.gp + P.TUNE_VALUES, 32)
+    free = lambda on: g.write(g.gp + P.UNLOCK_MARK, struct.pack("<I", P.UNLOCK_MAGIC if on else 0))
+
+    def press_all(what, n=6):
+        before, seen, opp = values(), set(), set()
+        for item in (P.ERW_ITEM_RANDOM,) * n + (P.ERW_ITEM_STD,):
+            g.page(P.PAGE_ERW)
+            time.sleep(0.4)
+            press(g, "select", item)
+            if g.menu_state() == P.PAGE_CONF:
+                press(g, "select", 0)
+            seen.add(values())
+            opp.add(v(g, P.CHARS_PRESET_VALUE))
+        check("%s: Alles zufällig works (%d presets of Figuren)" % (what, len(opp)), len(opp) >= 3)
+        return seen == {before}, seen
+    try:
+        champ(g, 2)
+        put(g, TOUR_STEP=6, TOUR_DONE=0)
+        check("another class, tuning locked: the values stay", press_all("150 cc")[0])
+        free(True)
+        champ(g, 5)
+        g.page(P.PAGE_TUNING)
+        time.sleep(0.6)
+        free(False)
+        g.page(0)
+        time.sleep(0.3)
+        check("Alles freigeschaltet off behind the tuning class: class %d, level %d" % (v(g, 0x10), v(g, C.UNLOCKED)), v(g, C.UNLOCKED) < 5)
+        C.set_i32(g, 0x10, 5)
+        check("the tuning class still chosen, but locked: the values stay", press_all("locked tuning")[0])
+        C.set_i32(g, C.UNLOCKED, 5)
+        put(g, TOUR_DONE=0)
+        champ(g, 5)
+        starters = {struct.pack("<8i", *P.TUNE_PRESETS[k][1]) for k in P.TOUR_PRESETS}
+        same, seen = press_all("the short tuning page", 8)
+        check("the tuning class open, short page: only its five presets (%d seen)" % len(seen), (len(seen) > 1, seen <= starters), (True, True))
+    finally:
+        g.kill()
+        C.restore()
 
 
 def test_tips(out):
@@ -439,7 +563,7 @@ def test_saves(out):
 def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    for name in sys.argv[2:] or ("steps", "later", "tuning", "race", "tips", "saves"):
+    for name in sys.argv[2:] or ("steps", "later", "tuning", "race", "tips", "saves", "line", "old", "random"):
         print("== " + name, flush=True)
         globals()["test_" + name](out)
     print("RESULT", "ok" if not S.FAILS else "%d FAILED" % len(S.FAILS))

@@ -163,6 +163,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     tuning_input.emit_edit_buttons(a)
     opponents.emit_champ_input(a)
     advanced.emit_erw_texts(a)
+    advanced.emit_erw_line(a)
     advanced.emit_erw_page(a)
     advanced.emit_erw_input(a)
     advanced.emit_erw_question(a)
