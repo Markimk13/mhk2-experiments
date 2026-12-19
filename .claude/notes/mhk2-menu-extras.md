@@ -868,10 +868,18 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   by fn 0x40BBF0) have the logo painted in, pixel for pixel `logo.png`, at 119, 99 / 127, 97 / 145, 97.
   The first ones show before the fonts are loaded, so text was no option there.
 - Built: `logo_read` (`payload/logo.py`) in place of the image reader's call at 0x53741C, the
-  table LOGO_PICTURES, the word at 354, 227 of `logo.png` (right edge 510, the logo's). RwImage: height
-  +8, depth +0Ch, stride +10h, pixels +14h. Sub-menus and credits show the upper 224 rows
-  (LOGO_CROPS, LOGO_CROP_UV), so their logo is as before.
-- The word's size: 17 px letters (176 wide) came within a few px of *Hauptmenü*, so 15 px (156 wide).
+  table LOGO_PICTURES. RwImage: width +4, height
+  +8, depth +0Ch, stride +10h, pixels +14h. Sub-menus and credits show the upper 224 rows of the
+  logo (LOGO_CROPS, LOGO_CROP_UV), so their logo is as before.
+- First version (2df5e1f): level, 15 px letters, at 354, 227 (17 px came within a few px of *Hauptmenü*).
+- **Slanted (2026-12-20**, user: "the experiments should be parallel to the bottom of the "2" and
+  start at the current position of the "X""). The 2's lower edge on `logo.png`: y = 264.14 -
+  0.1243 x (fit over x 375..447, worst 0.21 px; 7.09 degrees up to the right). The E starts at x 368.95, 3 px
+  below the edge; 13.75 px letters (15 would end at about 524, the picture is 512 wide).
+  The word's box is 143 x 36 at 366, 204, so it reaches above row 224 and the crop alone no
+  longer hid it: `logo_double` makes `logo.png` 512 x 512 (RwImageCreate 0x5384D0, alloc 0x538590,
+  destroy 0x538530), only the lower copy gets the word, `logo_uv` points pages 0 and 3 at it.
+  A `logo.png` that is not 256 high and 32 bit would show wrong (the picture parts are fixed).
 - Checked (`logo_look.py`, `page_tour.py` German and English): all ten loading screens, pages 0
   and 3; the small logo of 11 sub-menu pages against the build before: 8581 solid pixels each,
   differences at most 1 of 255.

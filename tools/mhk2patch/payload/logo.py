@@ -1,13 +1,14 @@
 """The word EXPERIMENTS under the 2 of the logo: blended into the pictures when the game reads them."""
 from ..asm import _imm, _le
 from ..consts import *
-from ..logo_word import LOGO_H, LOGO_PIXELS, LOGO_RED, LOGO_W, LOGO_YELLOW
+from ..logo_word import LOGO_H, LOGO_PIXELS, LOGO_RED, LOGO_W, LOGO_X, LOGO_Y, LOGO_YELLOW
 from .common import *
 
 
 def emit_logo(a):
     """logo_read, in place of the image reader that the texture reader calls (LOGO_READ_CALL): reads
-    the image, and when LOGO_PICTURES has its name and height, blends the word into its pixels."""
+    the image, and when LOGO_PICTURES has its name and height, blends the word into its pixels. logo.png
+    becomes twice as high before: the logo, and below it the logo with the word."""
     a.label("logo_read")                        # cdecl: (name, mask) -> RwImage* or 0
     a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
     a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
@@ -41,6 +42,14 @@ def emit_logo(a):
     a.raw("83 C7 18", "add         edi,18h")
     a.jmp_short("logo_next")
     a.label("logo_found")
+    a.raw("81 7F 0C " + _le(LOGO_PNG_H), "cmp         dword ptr [edi+0Ch],%s" % _imm(LOGO_PNG_H))
+    a.jcc_short("jne", "logo_place")
+    a.call("logo_double")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_near("je", "logo_done")
+    a.raw("8B F0", "mov         esi,eax")
+    a.raw("89 44 24 1C", "mov         dword ptr [esp+1Ch],eax")         # the image to return (pushad's eax)
+    a.label("logo_place")
     a.raw("8B 5E %02X" % IMAGE_DEPTH, "mov         ebx,dword ptr [esi+%s]" % _imm(IMAGE_DEPTH))
     a.raw("C1 EB 03", "shr         ebx,3")                      # bytes per pixel
     a.raw("83 FB 03", "cmp         ebx,3")
@@ -113,6 +122,64 @@ def emit_logo(a):
     a.label("logo_done")
     a.raw("61", "popad")
     a.raw("C3", "ret")
+
+    # esi = an image of 32 bits per pixel -> eax = a new one with it twice, one below the other (the
+    # old one is gone), or 0 (no memory, other depth: the old one stays). Keeps ebx, ebp, edi.
+    a.label("logo_double")
+    a.raw("33 C0", "xor         eax,eax")
+    a.raw("83 7E %02X 20" % IMAGE_DEPTH, "cmp         dword ptr [esi+%s],20h" % _imm(IMAGE_DEPTH))
+    a.jcc_short("jne", "logo_double_ret")
+    a.raw("6A 20", "push        20h")
+    a.raw("8B 46 %02X" % IMAGE_HEIGHT, "mov         eax,dword ptr [esi+%s]" % _imm(IMAGE_HEIGHT))
+    a.raw("03 C0", "add         eax,eax")
+    a.raw("50", "push        eax")
+    a.raw("FF 76 %02X" % IMAGE_WIDTH, "push        dword ptr [esi+%s]" % _imm(IMAGE_WIDTH))
+    a.call(IMAGE_CREATE)
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "logo_double_ret")
+    a.raw("53", "push        ebx")
+    a.raw("57", "push        edi")
+    a.raw("8B D8", "mov         ebx,eax")
+    a.raw("53", "push        ebx")
+    a.call(IMAGE_ALLOC)
+    a.raw("59", "pop         ecx")
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "logo_double_fail")
+    a.raw("8B 46 %02X" % IMAGE_STRIDE, "mov         eax,dword ptr [esi+%s]" % _imm(IMAGE_STRIDE))
+    a.raw("3B 43 %02X" % IMAGE_STRIDE, "cmp         eax,dword ptr [ebx+%s]" % _imm(IMAGE_STRIDE))
+    a.jcc_short("jne", "logo_double_fail")
+    a.raw("0F AF 46 %02X" % IMAGE_HEIGHT, "imul        eax,dword ptr [esi+%s]" % _imm(IMAGE_HEIGHT))
+    a.raw("C1 E8 02", "shr         eax,2")                      # dwords of the old image
+    a.raw("8B 7B %02X" % IMAGE_PIXELS, "mov         edi,dword ptr [ebx+%s]" % _imm(IMAGE_PIXELS))
+    a.raw("56", "push        esi")
+    a.raw("8B 76 %02X" % IMAGE_PIXELS, "mov         esi,dword ptr [esi+%s]" % _imm(IMAGE_PIXELS))
+    a.raw("56", "push        esi")
+    a.raw("8B C8", "mov         ecx,eax")
+    a.raw("F3 A5", "rep movs    dword ptr es:[edi],dword ptr [esi]")
+    a.raw("5E", "pop         esi")
+    a.raw("8B C8", "mov         ecx,eax")
+    a.raw("F3 A5", "rep movs    dword ptr es:[edi],dword ptr [esi]")
+    a.call(IMAGE_DESTROY)                                       # the old image is still pushed
+    a.raw("5E", "pop         esi")
+    a.raw("8B C3", "mov         eax,ebx")
+    a.jmp_short("logo_double_pop")
+    a.label("logo_double_fail")
+    a.raw("53", "push        ebx")
+    a.call(IMAGE_DESTROY)
+    a.raw("59", "pop         ecx")
+    a.raw("33 C0", "xor         eax,eax")
+    a.label("logo_double_pop")
+    a.raw("5F", "pop         edi")
+    a.raw("5B", "pop         ebx")
+    a.label("logo_double_ret")
+    a.raw("C3", "ret")
+
+    # thiscall (x, y, w, h), the main menu's part of the logo picture: its lower half
+    a.label("logo_uv")
+    a.raw("C7 44 24 08 " + _le(0x3F000000), "mov         dword ptr [esp+8],3F000000h")
+    a.raw("C7 44 24 10 " + _le(0x3F000000), "mov         dword ptr [esp+10h],3F000000h")
+    a.jmp(RECT_SET)
 
 
 def emit_logo_data(a):

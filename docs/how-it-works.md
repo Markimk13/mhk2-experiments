@@ -821,16 +821,18 @@ and `tour_goal`.
 
 ## Logo
 
-The word *Experiments* under the 2 is a picture of the patch's own (156 x 20 pixels, in
-`tools/mhk2patch/logo_word.py`). No picture of the game is replaced or shipped.
+The word *Experiments* under the 2 is a picture of the patch's own (143 x 36 pixels, in
+`tools/mhk2patch/logo_word.py`), parallel to the lower edge of the 2 (7.09 degrees). No picture of the game is replaced or shipped.
 
 - **The word goes into the pictures when the game reads them.** The game's texture reader calls
   RenderWare's image reader at 0x53741C. The patch's `logo_read` takes this call. It compares the
   file name and the height with a table of four rows: `logo.png`, `title.bmp`, `loading_menu.bmp`
   and the eight `loading_0N.bmp`. For these, it blends the word into the pixels.
-- **The other menu pages cut the word off.** All menu pages draw the same `logo.png`
-  (0x411080). The small logo and the faint one of the credits show only its upper 224 of 256
-  rows, in a rectangle that is as much lower. The logo itself ends at row 222.
+- **The main menu has its own copy of the logo.** All menu pages draw the same `logo.png`
+  (0x411080). `logo_read` makes this picture twice as high: the upper half is the logo as it
+  is, the lower half is the logo with the word. The main menu and the quit question show the
+  lower half (`logo_uv`, the call at 0x411100). The small logo and the faint one of the credits
+  show the upper 224 rows, in a rectangle that is as much lower. The logo itself ends at row 222.
 
 ## Texts
 

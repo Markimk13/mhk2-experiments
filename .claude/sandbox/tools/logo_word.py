@@ -10,11 +10,17 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 OUT = os.path.join(ROOT, "tools", "mhk2patch", "logo_word.py")
-H = 15.0                # height of a letter in pixels of logo.png (512 x 256)
+H = 13.75               # height of a letter in pixels of logo.png (512 x 256)
 T = 0.27                # thickness of a stroke, in letter heights
-EDGE = 2.2              # width of the red outline
+EDGE = 2.1              # width of the red outline
 SPACE = 0.17            # between two letters, in letter heights
 SS = 6                  # samples per pixel and axis
+# The word is parallel to the lower edge of the 2, measured on logo.png: y = EDGE_Y - SLOPE * x for
+# x 375..447 (a straight line within 0.2 px; 7.09 degrees), and starts where the X of the first,
+# level word was (user, 2026-12-20).
+SLOPE, EDGE_Y = 0.1243, 264.14
+START_X = 368.95        # the left end of the E (its yellow)
+GAP = 3.0               # between the 2 and the word's outline
 RED, YELLOW = (205, 22, 14), (255, 243, 0)
 
 
@@ -70,13 +76,20 @@ def inside(poly, x, y):
 
 
 def draw(word):
-    """(width, height, bytes): per pixel the high nibble = opacity, the low one = red 0 .. yellow 15."""
+    """(x, y in logo.png, width, height, bytes): per pixel the high nibble = opacity, the low one = red 0 .. yellow 15."""
     polys, x = [], 0.0
     for c in word:
         w, ps = letter(c)
-        polys += [[((px + x) * H + EDGE, py * H + EDGE) for px, py in p] for p in ps]
+        polys += [[((px + x) * H, py * H) for px, py in p] for p in ps]
         x += w + SPACE
-    width, height = math.ceil((x - SPACE) * H + 2 * EDGE), math.ceil(H + 2 * EDGE)
+    turn = math.atan(SLOPE)
+    c, s = math.cos(turn), math.sin(turn)
+    start_y = EDGE_Y - SLOPE * START_X + (GAP + EDGE) / c
+    polys = [[(START_X + px * c + py * s, start_y - px * s + py * c) for px, py in p] for p in polys]
+    xs, ys = [q[0] for p in polys for q in p], [q[1] for p in polys for q in p]
+    left, top = math.floor(min(xs) - EDGE), math.floor(min(ys) - EDGE)
+    width, height = math.ceil(max(xs) + EDGE) - left, math.ceil(max(ys) + EDGE) - top
+    polys = [[(px - left, py - top) for px, py in p] for p in polys]
     W, HH = width * SS, height * SS
     fill = [bytearray(W) for _ in range(HH)]
     for p in polys:
@@ -104,15 +117,16 @@ def draw(word):
             o = sum(sum(wide[y * SS + k][x * SS:(x + 1) * SS]) for k in range(SS))
             alpha = round(15 * o / SS ** 2)
             out.append(alpha << 4 | (round(15 * f / o) if alpha else 0))
-    return width, height, bytes(out)
+    return left, top, width, height, bytes(out)
 
 
 def main():
-    width, height, pix = draw("EXPERIMENTS")
+    left, top, width, height, pix = draw("EXPERIMENTS")
     lines = ['"""The word EXPERIMENTS of the logo, written by .claude/sandbox/tools/logo_word.py.',
              "", "Never edit it by hand. One byte per pixel: the high nibble is the opacity, the low nibble the",
              'colour from LOGO_RED (0) to LOGO_YELLOW (15).', '"""', "",
-             '__all__ = ["LOGO_H", "LOGO_PIXELS", "LOGO_RED", "LOGO_W", "LOGO_YELLOW"]', "", "",
+             '__all__ = ["LOGO_H", "LOGO_PIXELS", "LOGO_RED", "LOGO_W", "LOGO_X", "LOGO_Y", "LOGO_YELLOW"]', "", "",
+             "LOGO_X, LOGO_Y = %d, %d           # its place in logo.png" % (left, top),
              "LOGO_W, LOGO_H = %d, %d" % (width, height), "LOGO_RED, LOGO_YELLOW = %r, %r" % (RED, YELLOW),
              "LOGO_PIXELS = bytes.fromhex("]
     hx = pix.hex()
@@ -120,7 +134,7 @@ def main():
     lines[-1] += ")"
     with open(OUT, "w", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
-    print("%d x %d, %d bytes -> tools/mhk2patch/logo_word.py" % (width, height, len(pix)))
+    print("%d x %d at %d, %d, %d bytes -> tools/mhk2patch/logo_word.py" % (width, height, left, top, len(pix)))
     if len(sys.argv) > 1:
         k, img = 4, bytearray()
         for y in range(height * k):
