@@ -82,6 +82,28 @@ it with `set_session_title` when the skill starts, if the title doesn't have it 
 A note that a session "finished a turn" is not the end of its point: it may be waiting for test
 races. Say so in a line and wait for the next note.
 
+## Phone notification when the points are done
+
+The user often leaves the PC while the points run (another room) and wants to know on the phone
+when everything is ready to test (2026-12-20). When the orchestrator starts:
+
+- Turn on Remote Control for the orchestrator session (`set_remote_control`, `"self"`,
+  `enabled: true`): `PushNotification` reaches the phone only with it; without it, the notice
+  shows on the PC alone. The app asks the user to approve once. It also needs
+  `"agentPushNotifEnabled": true` in the user's `~/.claude.json` (set on this PC 2026-12-20;
+  without it the tool answers "mobile push is disabled in /config"). The tool skips the push
+  while the user is active in the app, so a test only works while they are away. On the phone,
+  the Claude app's notification setting "Updates zu Claude Code Sitzungen" was on when the first
+  push arrived (2026-12-20); with it off, an earlier push did not arrive.
+- Keep the PC awake: `request_keep_awake` with `until: "session_idle"`. It lets go after about
+  5 minutes in which this session has no turn, so while the orchestrator waits, the
+  sub-sessions' own turns keep the PC awake (the app does that for every turn). It does not stop
+  a closed lid or a manual sleep.
+- When the last point is in and checked (the steps under *When a sub-session reports*), send one
+  `PushNotification` (under 200 characters): ready to test, the deployed build, how many points,
+  anything that failed. Only this one at the end, or when a decision blocks all further work, not
+  one per point.
+
 ## Sandbox slots
 
 Leftover test games of a finished sub-session block the three slots. When a sub-session asks,
