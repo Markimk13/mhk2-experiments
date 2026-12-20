@@ -256,6 +256,9 @@ def site_patches(labels):
     for va, kind, stock, special in SPEC_DROP:          # #43: a special item put farther back
         jump(va, "68 " + struct.pack("<f", stock).hex(" ").upper(), "spec_drop_%X" % va,
              "the drop of item %d: a special one farther back (Items)" % kind)
+    call(HOLE_GROW, HOLE_GROW_ORIG, "hole_box", "Wurfloch: the box of its drawing grows with it")
+    call(HOLE_FACE, HOLE_FACE_ORIG, "hole_face", "Wurfloch: no walls in its drawing")
+    call(HOLE_ABOVE, HOLE_ABOVE_ORIG, "hole_above", "Wurfloch: its drawing goes uphill too")
     jump(BALL_ROOM_HOOK, BALL_ROOM_ORIG, "ball_room", "Glibberkugel: only with a free body slot in the physics world")
     data(BODY_SLOTS_SITE, "6A 64", "6A %02X" % BODY_SLOTS, "RwPhysics::Init: body slots %d (Glibberkugeln)" % BODY_SLOTS)
     data(BALL_FRONT_JE, BALL_FRONT_ORIG, "74 %02X" % (BALL_ROOM_HOOK - BALL_FRONT_JE - 2),

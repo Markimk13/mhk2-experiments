@@ -102,6 +102,8 @@ versions stay.
   and with a light gold tint; your own special item cannot hit you in its first 1.5 s).
   A *Wurfloch* of any size swallows a kart
   once the kart's centre is on its black disc, and one dropped behind lands outside its own disc.
+  The whole disc is drawn at every size, uphill and downhill too, and no longer on fences and walls
+  in it. A kart that jumps over the hole or drives far below it does not fall in.
   With *Pro Item* on,
   each item gets its own share, special chance and strengths (*Größe*, *Dauer*, *Schub*,
   *Treffer*, *Reichweite*, and *Liegezeit*: how long a placed *Wurfloch*, *Fakebox* or *X-Feld*

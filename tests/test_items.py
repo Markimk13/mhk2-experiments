@@ -9,7 +9,7 @@ import unittest
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_ALPHA, HOLE_RADIUS, HOLE_SIZE, ICON_SPECIAL, ICON_LEFT, GLOW_BOX, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
+from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_ALPHA, HOLE_RADIUS, HOLE_SIZE, HOLE_HIGH, HOLE_SLOPE, HOLE_STEEP, HOLE_GROW, HOLE_FACE, HOLE_ABOVE, ICON_SPECIAL, ICON_LEFT, GLOW_BOX, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
                               ITEM_RESPAWN_VALUE, ITEM_SPECIAL_VALUE, ITEMS_BASE,
                               ITEMS_END, ITEMS_MARK, KITEM_LEN_SITES, PAGE_ITEMS, RESPAWN_ROW, RESPAWN_STD,
                               ROW_ITEM_LAST, ROW_ITEM_RESPAWN, ROW_ITEM_SPECIAL, ROW_LAST, SPEC_GS_CALLS, SPEC_LEN,
@@ -359,6 +359,17 @@ class Special(unittest.TestCase):
         self.assertAlmostEqual(HOLE_RADIUS * 2.5, 2.375)
         self.assertAlmostEqual(HOLE_RADIUS * 2.5 * SPECIAL_K, 7.125)
 
+    def test_hole_look(self):
+        # the drawing collects the triangles of everything the hole can hit: the box reaches past
+        # the disc, and as high and as deep as the hit (HOLE_HIGH + HOLE_SLOPE x the distance)
+        for size in (2.5, 7.5, 10.0, 30.0):
+            box = size + HOLE_HIGH
+            self.assertGreater(box, HOLE_RADIUS * size)
+            self.assertGreater(box, HOLE_HIGH + HOLE_SLOPE * HOLE_RADIUS * size)
+        self.assertEqual(HOLE_HIGH, SPEC_LEN[PU_HOLE][2])       # at its middle the game's reach
+        self.assertTrue(0.2 < HOLE_STEEP < 0.5)                 # walls out, every road slope in
+        self.assertLess(HOLE_SLOPE, (1 - HOLE_STEEP ** 2) ** 0.5 / HOLE_STEEP)   # no hit on what is never drawn
+
     def test_item_model(self):
         # the models of the kinds whose look grows: no Wurfloch (GS+60h) and no rocket; each
         # offset inside the element's stock size, below its factor
@@ -404,6 +415,23 @@ class Build(unittest.TestCase):
                                                          version="1.14")
         cls.labels = p.patch_exe.labels
         cls.by_va = {va: (orig, new) for va, orig, new, _ in cls.patches}
+
+    def test_born(self):
+        # every element with a grace for its owner gets its birth time: without it the Glibberkugel's
+        # was what the memory held, and from then on (race clock) a special one hit its owner at once
+        self.assertLessEqual(set(SPEC_LEN), set(ITEM_FACTOR))
+        code = bytes(self.data)
+        for kind, off in ITEM_FACTOR.items():
+            off += ITEM_BIRTH
+            store = bytes([0x89, 0x47, off]) if off < 0x80 else bytes([0x89, 0x87]) + struct.pack("<I", off)
+            self.assertIn(bytes([0x83, 0xFB, kind, 0x75, len(store)]) + store, code, kind)
+
+    def test_hole_look_sites(self):
+        for va in (HOLE_GROW, HOLE_FACE, HOLE_ABOVE):
+            orig, new = self.by_va[va]
+            label = {HOLE_GROW: "hole_box", HOLE_FACE: "hole_face", HOLE_ABOVE: "hole_above"}[va]
+            self.assertEqual(new[:5], b"\xE8" + struct.pack("<i", self.labels[label] - (va + 5)))
+            self.assertEqual(new[5:], b"\x90" * (len(orig) - 5))
 
     def test_allocators(self):
         for va, orig, kind, size in ITEM_ALLOCS:

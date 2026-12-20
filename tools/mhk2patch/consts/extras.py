@@ -464,6 +464,31 @@ SPEC_DROP = ((0x004023CD, PU_BALL, -3.0, -8.0),        # Glibberkugel rear
 # game's 1.6 in 3D and of km_lenx / km_lensx. So a kart falls once its centre is over the disc,
 # also while the hole grows.
 HOLE_SIZE, HOLE_RADIUS = 0x5C, 0.95
+# What the Wurfloch draws (the user 2026-12-20, "loch nicht mehr gross genug gerendert?"): the
+# ProjectedTexture collects the track's triangles once in a box of +-PT_BOX (10, its ctor 0x47A860)
+# around it, PT_DEPTH (50) longer along its axis, and paints the texture over those triangles only.
+# Enough for the game's size 2.5, but a special one of "Groesse" 400 % has the size 30: only the
+# triangles near its middle turned black, while the whole disc swallowed the karts. hole_box (the
+# store of the growing size, HOLE_GROW) sets the box to the size + HOLE_HIGH in every direction, no
+# longer along the axis, so it holds everything the hole can hit and nothing far above or below.
+# The triangle callback 0x479F20 drops the faces that look away from the axis (their normal x the
+# axis > 0), but a wall (0) inside the disc was painted from top to bottom: hole_face drops those
+# steeper than HOLE_STEEP too, for a texture that keeps its triangles (PT_KEEP: the Wurfloch; the
+# karts' shadows do not).
+# And it drops the triangles that lie higher than the hole (the depth of all three corners < 0):
+# hole_above keeps them, so the disc goes uphill too.
+# The height: spec_len4 hits a kart only within HOLE_HIGH + HOLE_SLOPE x its flat distance above or
+# below the hole (the game's 1.6 at the middle; farther out a slope of about 27 degrees), and
+# hole_face drops the triangles with no corner in there. So a hole on a bridge does not take the
+# karts far below it, nor one on the road those that jump over it.
+HOLE_HIGH, HOLE_SLOPE = 1.6, 0.5
+HOLE_STEEP = 0.35                                   # the part of the normal along the axis: about 70 degrees
+PT_POS, PT_KEEP, PT_DEPTH, PT_BOX, PT_SIZE = 0x10, 0x30, 0x4C, 0x50, 0x54
+HOLE_GROW, HOLE_GROW_ORIG = 0x00455882, "8B 46 5C 89 42 54"     # mov eax,[esi+5Ch] ; mov [edx+54h],eax
+HOLE_FACE, HOLE_FACE_ORIG = 0x00479F52, "DF E0 F6 C4 41"        # fnstsw ax ; test ah,41h (then je: drop the face)
+HOLE_ABOVE, HOLE_ABOVE_ORIG = 0x00479FE6, "DF E0 F6 C4 05"      # fnstsw ax ; test ah,5 (then jnp: all three above)
+RPC_VERTS = 0x1C                                    # RpCollisionTriangle: the pointers to its three corners
+HOLE_FACE_CTX = 0x58                                # the callback's data (edi): the ProjectedTexture
 # A Wurfloch dropped behind lands at least its radius + HOLE_DROP_GAP back (hole_drop, in place of
 # SPEC_DROP's fixed x): with "Größe" 200 % a normal one (radius 4.75) at the game's 3 swallowed
 # its own kart at once (a normal item has no grace).

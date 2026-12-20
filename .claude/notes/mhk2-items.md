@@ -982,3 +982,30 @@ it much be changed that I'm not hit immediately by putting my own item".
     (karts 1, which the game takes as its own count).
   - Not checked: other tracks, slopes (the height is ignored; on a slope the projected disc and
     the flat test may differ a little), the 2P split screen with a hole.
+
+## Two bugs of large special items (the user's race of 2026-12-19, fixed 2026-12-20)
+
+The user drove with *Größe* 400 % and special items at 70 %: "400% special glibberball hittet mich
+selbst", "loch nicht mehr gross genug gerendert?". Both came back in the sandbox on the build before the fix.
+
+- **The ball hit its owner in the same frame.** `item_born` wrote the birth time only for the kinds
+  of `LIFE_HOOKS` (Wurfloch, Fakebox, X-Feld). The Glibberkugel's +5Ch+8 held whatever the heap held
+  there (measured 88 to 258). `spec_len1` reads it for the owner's 1.5 s: garbage above the race clock
+  protected the owner for too long, garbage below clock - 1.5 not at all. At 400 % special the reach is 15.6
+  and the ball starts 3 ahead, so the hit came at 0.000 s. Clock set to 150 s: 6 of 6 shots hit
+  the owner before, 0 of 8 after. Now `item_born` writes it for all five kinds. **Why the tests missed it:**
+  they fired early in a race, where the garbage was above the clock.
+- **The hole's drawing.** The ProjectedTexture collects its triangles in a box of +-10 (+50h; +4Ch 50 more
+  along the axis) and paints only those. Size 30 needs +-30. It also drops every triangle whose three corners
+  are above the hole (0x479FE6), so nothing uphill was black, and it keeps walls (normal x axis = 0), so a
+  fence in the disc was black from top to bottom. Fix: `hole_box`, `hole_face`, `hole_above`
+  (consts/extras.py, HOLE_HIGH). `item_geo.py`, size 30, 20 places per track on all 8 tracks: 0.0 % of the
+  ground the hole hits is undrawn, no walls (before, Moorhuhn X: 94 % at worst, all 20 places bad).
+  Up to 4879 triangles at once (the draw's limit is 65536 vertices).
+- **The height.** The hit ignored it, so a hole also swallowed karts that jumped over it or drove on
+  another level. Now at most HOLE_HIGH 1.6 + HOLE_SLOPE 0.5 x the flat distance; a triangle with no corner in
+  there is not drawn. `item_holehit.py`: 8 of 8 places right, size 2.5 and 30 (before: 3 of 8 wrong).
+- Remaining: a triangle that has one corner in that height is drawn whole. On Burg, with its levels, a part
+  of the ground above or below the reach is black but does not hit.
+- `item_geo.py` first reported 0 % missing while the uphill part was not drawn, because its truth went through
+  the same filters. Its truth now switches them off.

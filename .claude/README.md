@@ -195,6 +195,18 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `items_secs_save.py <old build dir> <out dir>` (#43: a save written by an older build (`ITM4`: 18b1d61, `ITM5`: 4cacc50), read by `ghost_new.exe`: cells, own cells, marker)
 - `items_grid_mocks.py <background shot> <out dir>` with `mock_render.ps1` beside it (drawn mocks of menu layouts: the old texts blurred away, new texts in the game's colours via System.Drawing, coordinates in 800 x 600 units; the three proposals for the grid of *Pro Item*)
 - `items_hit.py <build dir> <out dir> kind:percent[:option...] ...` (#43, *Treffer*; `E2E_PLANNERS` from the build, `HIT_FPS`): a hit by `fake`, `ball`, `missile`, `hole`, `xfield` at that percent (`off`: *Pro Item* off): the time until the reset and until 5 u/s, the animations, the height, the course as csv; options `pics`, `crop`, `cpu`, `2p`, `special`, `air`, `drive`, `again=S=kind`, `finish=S`, `char=N`, `track=N`. `race:percent[:karts=50][:secs=60][:track=N][:only=kind]`: a long race with attack items only, every hit timed against `model.hit_seconds`, karts that stand still. About 10 s per hit; steps can run side by side in up to three games
+- `item_log.py` (module, 2026-12-20): `build()` makes `prep_class5.py`'s test build plus a recorder in
+  the slack of `.mod200`: one record per item a kart fires and per hit, with the clock, both places,
+  the factor, the owner and the birth, in a ring behind `.mod200d`. `Log(g).take()` gives the new ones, so
+  a test misses no hit between two of its reads.
+- `item_base.py` (module, 2026-12-20): `Sim(<build dir>, fps)` with `race(settings(...))` for any item
+  settings, kart sizes, kart count, track and tuning, `fire`, `place`, `ghosts` (karts no item
+  hits), `boxes`, and the Wurfloch's drawn triangles (`hole_tris`, `covered`). `E2E_PLANNERS` from the build.
+- `item_geo.py <build dir> <out dir> <track> [Groesse] [places]`: does the Wurfloch draw what it
+  hits? At the item boxes of a track, against every triangle of the ground (about 25 s; the filters
+  are switched off in the test process for the comparison).
+- `item_holehit.py <build dir> <Groesse> <0|1 special>`: which karts a Wurfloch swallows, by distance and
+  height (8 places, about 20 s).
 - `items_life.py <build dir> <out> <steps...>` (#43 point 4, *Liegezeit*): builds `il_test.exe`
   (60 FPS) in the game folder and runs championship races on track 3 (2 karts) or track 0
   (50 karts). Steps: `life` (5 s and 10 s per kind: when +44h drops, when the element leaves the

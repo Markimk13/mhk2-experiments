@@ -423,11 +423,21 @@ def emit_items_special(a):
     sites = {va: label for va, label, _ in KITEM_LEN_SITES}
     for kind, (reg, car, reach) in sorted(SPEC_LEN.items()):
         a.label("spec_len%d" % kind)
-        if kind == PU_HOLE:                                 # the Wurfloch: on the road, the height does not count
+        if kind == PU_HOLE:                                 # the Wurfloch: the distance on the ground
+            a.raw("FF 71 04", "push        dword ptr [ecx+4]")
             a.raw("C7 41 04 00 00 00 00", "mov         dword ptr [ecx+4],0")
         a.call(sites[SPEC_LEN_SITES[kind]])
         a.raw("55", "push        ebp")
         a.call("tune_base")
+        if kind == PU_HOLE:                                 # too far above or below it (HOLE_HIGH)
+            a.raw("D9 C0", "fld         st(0)")
+            t_mem(a, "D8", 1, "hole_slope", "fmul        dword ptr %s")
+            a.raw("D9 44 24 04", "fld         dword ptr [esp+4]")
+            a.raw("D9 E1", "fabs")
+            a.raw("DE E1", "fsubrp      st(1),st")             # the height - the slope x the distance
+            t_mem(a, "D8", 3, "hole_high", "fcomp       dword ptr %s")
+            fpu_flags(a, 0x41)
+            a.jcc_short("je", "spec_len%d_none" % kind)
         special_cmp(a, reg, ITEM_FACTOR[kind])
         a.jcc_short("jne", "spec_len%d_stock" % kind)
         owner_cmp(a, reg, car, ITEM_FACTOR[kind] + ITEM_OWNER)
@@ -439,6 +449,7 @@ def emit_items_special(a):
         t_mem(a, "D8", 3, "owner_grace", "fcomp       dword ptr %s")
         fpu_flags(a, 0x01)
         a.jcc_short("je", "spec_len%d_spec" % kind)          # age >= the grace
+        a.label("spec_len%d_none" % kind)
         t_mem(a, "D8", 0, "owner_far", "fadd        dword ptr %s")
         a.jmp_short("spec_len%d_out" % kind)
         a.label("spec_len%d_spec" % kind)
@@ -457,6 +468,8 @@ def emit_items_special(a):
             t_mem(a, "D8", 4, a.later("km_lenx") + 4 * kind, "fsub        dword ptr %s")
         a.label("spec_len%d_out" % kind)
         a.raw("5D", "pop         ebp")
+        if kind == PU_HOLE:
+            a.raw("58", "pop         eax")
         a.raw("C3", "ret")
 
     # The x of a drop's offset (SPEC_DROP, in place of its push; esi = the car): farther back for
@@ -480,6 +493,88 @@ def emit_items_special(a):
         a.raw("5D", "pop         ebp")
         a.raw("58", "pop         eax")
         a.jmp(va + 5)
+
+
+def emit_hole_look(a):
+    """What the Wurfloch draws (HOLE_GROW, HOLE_FACE): all of its disc, no walls."""
+    # In place of the store of the growing size (esi = the Wurfloch, edx = its ProjectedTexture; eax
+    # is free): the size, and the box in which the texture collects its triangles around it.
+    a.label("hole_box")
+    a.raw("8B 46 %02X" % HOLE_SIZE, "mov         eax,dword ptr [esi+%s]" % _imm(HOLE_SIZE))
+    a.raw("89 42 %02X" % PT_SIZE, "mov         dword ptr [edx+%s],eax" % _imm(PT_SIZE))
+    a.raw("68 " + _le(_f32(HOLE_HIGH)), "push        %s" % _imm(_f32(HOLE_HIGH)))
+    a.raw("D9 04 24", "fld         dword ptr [esp]")
+    a.raw("D8 42 %02X" % PT_SIZE, "fadd        dword ptr [edx+%s]" % _imm(PT_SIZE))
+    a.raw("D9 5A %02X" % PT_BOX, "fstp        dword ptr [edx+%s]" % _imm(PT_BOX))
+    a.raw("58", "pop         eax")
+    a.raw("C7 42 %02X 00 00 00 00" % PT_DEPTH, "mov         dword ptr [edx+%s],0" % _imm(PT_DEPTH))
+    a.raw("C3", "ret")
+
+    # In the triangle callback, in place of the flags of "normal x axis > 0" (ebx = the triangle, its
+    # normal first; edi = the callback's data, the axis first): ZF set drops the triangle. eax, ecx
+    # and edx are free. Every ProjectedTexture as before; one that keeps its triangles drops the walls too.
+    a.label("hole_face")
+    fpu_flags(a, 0x41)
+    a.jcc_short("je", "hole_face_done")
+    a.raw("8B 47 %02X" % HOLE_FACE_CTX, "mov         eax,dword ptr [edi+%s]" % _imm(HOLE_FACE_CTX))
+    a.raw("80 78 %02X 01" % PT_KEEP, "cmp         byte ptr [eax+%s],1" % _imm(PT_KEEP))
+    a.jcc_short("jne", "hole_face_done")                  # ZF clear: keep it
+    a.raw("D9 03", "fld         dword ptr [ebx]")
+    a.raw("D8 0F", "fmul        dword ptr [edi]")
+    for off in (4, 8):
+        a.raw("D9 43 %02X" % off, "fld         dword ptr [ebx+%d]" % off)
+        a.raw("D8 4F %02X" % off, "fmul        dword ptr [edi+%d]" % off)
+        a.raw("DE C1", "faddp       st(1),st")
+    a.raw("68 " + _le(_f32(-HOLE_STEEP)), "push        %s" % _imm(_f32(-HOLE_STEEP)))
+    a.raw("D8 1C 24", "fcomp       dword ptr [esp]")
+    a.raw("58", "pop         eax")
+    fpu_flags(a, 0x41)
+    a.jcc_short("je", "hole_face_done")
+    a.raw("8B 47 %02X" % HOLE_FACE_CTX, "mov         eax,dword ptr [edi+%s]" % _imm(HOLE_FACE_CTX))
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    a.raw("B9 03 00 00 00", "mov         ecx,3")
+    a.label("hole_face_corner")                           # a corner within the height the hole hits?
+    a.raw("8B 54 8B %02X" % (RPC_VERTS - 4), "mov         edx,dword ptr [ebx+ecx*4+%s]" % _imm(RPC_VERTS - 4))
+    for off in (0, 8):
+        a.raw("D9 02" if not off else "D9 42 08", "fld         dword ptr [edx%s]" % ("+8" if off else ""))
+        a.raw("D8 60 %02X" % (PT_POS + off), "fsub        dword ptr [eax+%s]" % _imm(PT_POS + off))
+        a.raw("D8 C8", "fmul        st,st(0)")
+    a.raw("DE C1", "faddp       st(1),st")
+    a.raw("D9 FA", "fsqrt")
+    t_mem(a, "D8", 1, "hole_slope", "fmul        dword ptr %s")
+    a.raw("D9 42 04", "fld         dword ptr [edx+4]")
+    a.raw("D8 60 %02X" % (PT_POS + 4), "fsub        dword ptr [eax+%s]" % _imm(PT_POS + 4))
+    a.raw("D9 E1", "fabs")
+    a.raw("DE E1", "fsubrp      st(1),st")
+    t_mem(a, "D8", 3, "hole_high", "fcomp       dword ptr %s")
+    a.raw("8B D0", "mov         edx,eax")
+    fpu_flags(a, 0x41)
+    a.raw("8B C2", "mov         eax,edx")
+    a.jcc_short("jne", "hole_face_in")                    # ZF clear: keep it
+    a.raw("49", "dec         ecx")
+    a.jcc_short("jne", "hole_face_corner")                # ZF set at the end: drop it
+    a.label("hole_face_in")
+    a.raw("5D", "pop         ebp")
+    a.label("hole_face_done")
+    a.raw("C3", "ret")
+
+    # "All three corners above the texture's origin" (PF clear) drops a triangle: not for one that
+    # keeps its triangles (PF set: go on). eax is free.
+    a.label("hole_above")
+    a.raw("DF E0", "fnstsw      ax")
+    a.raw("F6 C4 05", "test        ah,5")
+    a.jcc_short("jp", "hole_above_done")
+    a.raw("8B 47 %02X" % HOLE_FACE_CTX, "mov         eax,dword ptr [edi+%s]" % _imm(HOLE_FACE_CTX))
+    a.raw("80 78 %02X 01" % PT_KEEP, "cmp         byte ptr [eax+%s],1" % _imm(PT_KEEP))
+    a.jcc_short("jne", "hole_above_out")
+    a.raw("33 C0", "xor         eax,eax")                   # PF set
+    a.label("hole_above_done")
+    a.raw("C3", "ret")
+    a.label("hole_above_out")
+    a.raw("B0 01", "mov         al,1")
+    a.raw("84 C0", "test        al,al")                     # PF clear
+    a.raw("C3", "ret")
 
 
 def emit_hole_drop(a, va, stock):
@@ -887,11 +982,14 @@ def emit_items_life(a):
     a.jcc_short("je", "item_born_set")
     a.raw("8B 41 20", "mov         eax,dword ptr [ecx+20h]")
     a.label("item_born_set")
-    for kind, _, _, _ in LIFE_HOOKS:
+    for kind in sorted(ITEM_FACTOR):                         # all five: the Glibberkugel's grace asks it too
         off = ITEM_FACTOR[kind] + ITEM_BIRTH
         a.raw("83 FB %02X" % kind, "cmp         ebx,%s" % _imm(kind))
         a.jcc_short("jne", "item_born_not%d" % kind)
-        a.raw("89 47 %02X" % off, "mov         dword ptr [edi+%s],eax" % _imm(off))
+        if off < 0x80:
+            a.raw("89 47 %02X" % off, "mov         dword ptr [edi+%s],eax" % _imm(off))
+        else:                                               # the Lenkrakete's
+            a.raw("89 87 " + _le(off), "mov         dword ptr [edi+%08Xh],eax" % off)
         a.label("item_born_not%d" % kind)
     a.raw("59", "pop         ecx")
     a.raw("58", "pop         eax")

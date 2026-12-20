@@ -132,7 +132,8 @@ A special item is three times as strong as its strengths. With *Size* 200 %, a s
 hits from six times as far as the game's.
 
 A black hole swallows a kart once the kart's centre is on its black disc, at every size: normal,
-special, and any *Size*. A black hole that you drop behind you lands outside its own disc, so a
+special, and any *Size*. A kart that jumps over it or drives far above or below it, such as under a
+bridge, does not fall in. A black hole that you drop behind you lands outside its own disc, so a
 large one does not swallow you at once.
 
 ### Hit

@@ -354,10 +354,20 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   ProjectedTexture (+60h, vtable 0x59EA2C), over its size (+5Ch: 2.5, times 3 for a special one,
   times *Size*) on each side. Its hit test (0x455946) zeroes the height of the vector from the hole
   to the kart and compares its length with 0.95 times the size, in place of the game's 1.6 in 3D.
+  In height it reaches 1.6 plus half that distance, so a hole on a bridge leaves the karts below alone.
+- **The black hole's drawing.** The ProjectedTexture paints only over the track's triangles that it
+  collects in a box of ±10 around the hole. A special one with *Size* 400 % has the size 30, so only a
+  part near its middle turned black. `hole_box` (0x455882) lets the box grow with the hole: its size
+  + 1.6 on every side (+50h, and +4Ch 0). The callback for the triangles (0x479F20) also got two
+  new rules for the hole. `hole_face` (0x479F52) leaves out walls steeper than about 70 degrees, such as
+  fences, and triangles with no corner in the height that the hole reaches. `hole_above` (0x479FE6)
+  keeps the triangles above the hole, so the disc goes uphill too. The shadows of the karts use the
+  same class and stay as in the game.
   A hole dropped behind lands at least its radius + 0.6 back (the push at 0x4028C6): 3 for the
   normal one, as in the game; 10 for a special one.
 - **The owner.** In the hit reach, a special element ignores the kart that fired it while the race
-  clock minus its birth time is below 1.5 s. A special item dropped behind takes another x in its
+  clock minus its birth time is below 1.5 s. `item_born` writes the race clock into each of the five
+  items when a kart fires it. A special item dropped behind takes another x in its
   offset in fn 0x4022C0 (the pushes at 0x4023CD, 0x4024BE, 0x402607, 0x4028C6).
 - **Highscores.** `ch_custom` counts *Neue Box* other than 3 s and *Spezial-Items* other than
   0 %, or with *Pro Item* on any cell other than *Standard*, as own settings.

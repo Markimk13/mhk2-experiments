@@ -48,7 +48,7 @@ class Asm:
     def jmp_short(self, target):
         self._branch(b"\xEB", 1, target, "jmp")
 
-    _CC = {"jb": 2, "jae": 3, "je": 4, "jne": 5, "jbe": 6, "ja": 7, "js": 8, "jns": 9, "jl": 0xC, "jge": 0xD, "jle": 0xE, "jg": 0xF}
+    _CC = {"jb": 2, "jae": 3, "je": 4, "jne": 5, "jbe": 6, "ja": 7, "js": 8, "jns": 9, "jp": 0xA, "jl": 0xC, "jge": 0xD, "jle": 0xE, "jg": 0xF}
 
     def jcc_short(self, cc, target):
         self._branch(bytes([0x70 + self._CC[cc]]), 1, target, cc)
