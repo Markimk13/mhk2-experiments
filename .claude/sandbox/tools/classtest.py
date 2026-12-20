@@ -1145,6 +1145,15 @@ def chars_preset(g):
     return gp_i32(g, P.CHARS_PRESET_VALUE)
 
 
+def edit_button_places(g, first):
+    """The visible buttons of an edit page, (x, y) each; first = its item "Speichern"."""
+    its = items(g)
+    return [(item_x(g, n), its[n][1]) for n in range(first, first + 5) if its[n][0] == 1]
+
+
+EDIT_PLACES = {n: [tuple(b[k]) for b in P.EDIT_BUTTONS if b[k]] for n, k in ((5, 1), (3, 2))}     # by their number
+
+
 def erw_row_chars(g):
     """The row of "Gegner" on the page "Erweitert" with "Pro Figur" on: the karts, the preset, what it does or
     the changed values (model.erw_row)."""

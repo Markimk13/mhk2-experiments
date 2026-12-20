@@ -131,6 +131,9 @@ versions stay.
   *Bearbeiten* with *Übersetzung* and *Motorkraft*. The next win, with one of these two changed,
   opens the other six values and the own presets.
   → [Walkthrough](docs/walkthrough.md)
+- **Tuning class:** on the page of *Bearbeiten*, *Speichern*, *Zurücksetzen* and *Zurück* stand in one
+  line. With an own preset, *Umbenennen* and *Löschen* join them, and the page has two lines as
+  before. The pages of *Figuren* and *Items* look the same.
 - **Championship:** a new page *Erweitert*, with its button on the championship page, shows the settings
   of your championship at a glance: *Gegner*, *Items* and, in the tuning class, *Tuning*. The lines
   under the button show the settings that you changed and then the preset, such as *Gegner: Karts 20,

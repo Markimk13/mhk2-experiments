@@ -49,11 +49,13 @@ You can also open the tuning page later, with the button *Tuning* on the page
 
 The title names the preset that you started from. It adds *(changed)* (*(geändert)*) when you change a value.
 
+The buttons are at the bottom of the page. *Rename* and *Delete* show only for an own preset.
+
 | Button | What it does |
 | --- | --- |
 | *Save* (*Speichern*) | Saves your values as an own preset. See [Own presets](#own-presets). |
-| *Rename* (*Umbenennen*) | Renames your own preset. Only for an own preset. |
-| *Delete* (*Löschen*) | Deletes your own preset. The game asks first. Only for an own preset. |
+| *Rename* (*Umbenennen*) | Renames your own preset. |
+| *Delete* (*Löschen*) | Deletes your own preset. The game asks first. |
 | *Reset* (*Zurücksetzen*) | Sets all values back to the preset that you started from. The game asks first. |
 
 The computer karts of the tuning class have their settings on the page [Opponents](opponents.md),

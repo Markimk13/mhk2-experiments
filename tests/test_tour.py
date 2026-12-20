@@ -59,6 +59,18 @@ class Tour(unittest.TestCase):
         last = K.EDIT_Y0_SHORT + K.EDIT_Y_STEP_SHORT * (K.TOUR_EDIT_ROWS - 1)
         self.assertGreaterEqual(K.TUNE_Y_LIMIT["kart"] - (last + 30), 20)
 
+    def test_edit_buttons(self):
+        own, builtin = ([b[k] for b in K.EDIT_BUTTONS if b[k]] for k in (1, 2))
+        self.assertEqual(len(own), 5)
+        self.assertEqual({y for _, y in own}, {K.EDIT_Y_UPPER, K.EDIT_Y_LOWER})
+        # three buttons: one line, centred, evenly spread, from left to right as the keys step
+        self.assertEqual({y for _, y in builtin}, {K.EDIT_Y_UPPER})
+        xs = [x for x, _ in builtin]
+        self.assertEqual((len(xs), sum(xs), xs[1] - xs[0]), (3, 0.0, xs[2] - xs[1]))
+        self.assertGreater(xs[1], xs[0])
+        for places in (own, builtin):               # Speichern and Zurück keep their places
+            self.assertEqual([places[0], places[-1]], [(-260.0, K.EDIT_Y_UPPER), (260.0, K.EDIT_Y_UPPER)])
+
     def test_first_order_of_the_steps(self):
         # what each step of 1.14-pre98 to pre105 had opened, and what it has now
         O, K_, I, C, P, E = "opponents", "karts", "items", "characters", "per item", "everything"

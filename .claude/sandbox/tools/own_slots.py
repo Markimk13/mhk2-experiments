@@ -178,6 +178,7 @@ def test_list(kind, out):
         press(g, "back")
         check("back: the edit page on Umbenennen, five buttons, its title", (g.menu_state(), C.sel(g), buttons(g, L), texts(g)[-1]),
               (L.edit, L.save + 1, [1] * 5, eig % 1))
+        check("... in two lines", C.edit_button_places(g, L.save), C.EDIT_PLACES[5])
         shot("edit_own")
         press(g, "select", L.save + 1)
         press(g, "select", 0)                            # "Weiter" with the name shown
@@ -226,6 +227,8 @@ def test_list(kind, out):
         check("Ja: slot 1 empty, the values stay as Geändert, the list", (L.slot(g, 0)[2], L.get(g), L.preset(g), g.menu_state(), C.sel(g)),
               (0, w, 0, L.page, L.item(0)))
         press(g, "select", L.item_edit)
+        check("... three buttons in one line", C.edit_button_places(g, L.save), C.EDIT_PLACES[3])
+        shot("edit_three")
         check("... the base is Standard now", texts(g)[-1], C.plain(T[P.TXT_EDIT_CHANGED]) % T[L.name0 + L.std])
         # every slot taken
         base = list(L.preset_values(L.std))
@@ -263,7 +266,7 @@ def test_list(kind, out):
               (C.PAGE_OPP if L.F else P.PAGE_ITEMS, True))
         shot("settings_page")
         press(g, "back")
-        check("Erweitert: the line has the name", (g.menu_state(), any(x.startswith(WIDE.decode() + ",") for x in texts(g))), (P.PAGE_ERW, True))
+        check("Erweitert: the line has the name", (g.menu_state(), any(", %s: " % WIDE.decode() in x for x in texts(g))), (P.PAGE_ERW, True))
         shot("erw")
         press(g, "back")
         check("the championship page's line has it too", WIDE.decode() in texts(g)[P.CHAMP_ITEM_ERW + 1], True)
@@ -488,6 +491,17 @@ def test_mouse(kind):
             check("a click on slot %d: chosen, its values" % (s + 1), (L.preset(g), L.get(g)), (P.LIST_OWN0 + s, sets[s]))
         at(L.item_random)
         check("a click on Zufall: a built-in preset", 1 <= L.preset(g) < L.n)
+        at(L.item_edit)
+        page_hits, three = hits, [L.save, L.save + 3, L.save + 4]
+        hits = scan(L.save + 5, only=[cell] + three)
+        check("the edit page of a built-in preset: its three buttons in one line can be hovered",
+              (sorted({k[0] for k in hits}), C.edit_button_places(g, L.save)), ([cell] + three, C.EDIT_PLACES[3]))
+        at(L.save + 3)
+        check("a click on Zurücksetzen there: the question", g.menu_state(), P.PAGE_CONF)
+        press(g, "back")
+        at(L.save + 4)
+        check("a click on Zurück there: the list", g.menu_state(), L.page)
+        hits = page_hits
         at(own[1])
         at(L.item_edit)
         check("a click on Bearbeiten: the edit page", g.menu_state(), L.edit)

@@ -759,12 +759,13 @@ LIMIT_GREY, LIMIT_OVER_COLOR = "190 190 190 255", "255 140 90 255"
 DESC_GREY = "<color 200 200 200 255>%s</color>"   # explanations of tuning values, list counts: as the version
 LIMIT_COLORS = ("96 224 96 255", "40 255 40 255")
 # The edit page (1.13: the page "Kart" with all eight values, user 2026-12-05: "one page for Kart
-# and Welt"): items 0..7 the rows, then the buttons in two lines, Speichern, Löschen and Zurück above
-# Umbenennen and Zurücksetzen (user 2026-12-05: first "put Umbenennen and Zurücksetzen one line
+# and Welt"): items 0..7 the rows, then the buttons, with an own preset in two lines: Speichern, Löschen and
+# Zurück above Umbenennen and Zurücksetzen (user 2026-12-05: first "put Umbenennen and Zurücksetzen one line
 # above", then "swap lines 1 and 2 such that the 1st button Speichern is at top left";
 # the items from left to right, because the keys step through them by number: Speichern, Umbenennen,
 # Löschen, Zurücksetzen, Zurück, user 2026-12-05: "Speichern is first, so go from left to right";
-# Umbenennen and Löschen are empty labels unless the values come from an own preset), the "Am Limit"
+# Umbenennen and Löschen are empty labels unless the values come from an own preset; without them the other three
+# stand in one line, user 2026-12-20), the "Am Limit"
 # line, the explanation, the names, the captions "Kart" and "Welt" in the left margin, the title (the
 # preset's name; user 2026-12-05: without "Bearbeiten", "it just takes too much space").
 EDIT_Y0, EDIT_Y_STEP, EDIT_Y_GAP = 114, 28, 8      # the rows (EDIT_Y_GAP more before "Schwerkraft")
@@ -778,7 +779,7 @@ EDIT_BUTTONS = (
     (0, (-260.0, EDIT_Y_UPPER), (-260.0, EDIT_Y_UPPER)),  # Speichern
     (1, (-160.0, EDIT_Y_LOWER), None),                    # Umbenennen
     (2, (0.0, EDIT_Y_UPPER), None),                       # Löschen
-    (3, (160.0, EDIT_Y_LOWER), (0.0, EDIT_Y_LOWER)),      # Zurücksetzen
+    (3, (160.0, EDIT_Y_LOWER), (0.0, EDIT_Y_UPPER)),      # Zurücksetzen
     (4, (260.0, EDIT_Y_UPPER), (260.0, EDIT_Y_UPPER)),    # Zurück
 )
 EDIT_X_CAPTION = -340.0

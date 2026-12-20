@@ -64,6 +64,20 @@ def edit_page(g, out, rak):
     check("edit page: 8 rows, then 5 buttons (Umbenennen, Löschen hidden for a built-in preset)",
           [t for t, _, _ in its[:8]] == [3] * 8 and [t for t, _, _ in its[8:13]] == [1 if b else 0 for _, _, b in P.EDIT_BUTTONS],
           str([t for t, _, _ in its[:13]]))
+    places = C.edit_button_places(g, E.EDIT_ITEM_SAVE)
+    check("... the three buttons in one line", places == C.EDIT_PLACES[3], str(places))
+    order = [E.EDIT_ITEM_SAVE, E.EDIT_ITEM_RESET, E.EDIT_ITEM_BACK]
+    for keys, way in ((("right", "down"), order), (("left", "up"), order[::-1])):
+        for key in keys:
+            got = []
+            for item in way[:2]:
+                (C.press if key in ("left", "right") else C.nav)(g, key, item=item)
+                got.append(C.sel(g))
+            check("... '%s' steps through them" % key, got == way[1:], str(got))
+    for n, item in enumerate(order):
+        g.write(g.menu + 0x148, struct.pack("<i", item))
+        time.sleep(0.3)
+        g.shot(os.path.join(out, "edit_three%d.png" % n))
     check("... the title names Rakete", "Rakete" in title(g) and "nder" not in title(g), title(g))
     g.shot(os.path.join(out, "edit_builtin.png"))
     C.press(g, "right", item=1)
@@ -94,6 +108,8 @@ def edit_page(g, out, rak):
           "%s %s" % (g.menu_state(), C.sel(g)))
     its = items(g)
     check("... now all five buttons", [t for t, _, _ in its[8:13]] == [1, 1, 1, 1, 1])
+    places = C.edit_button_places(g, E.EDIT_ITEM_SAVE)
+    check("... in two lines", places == C.EDIT_PLACES[5], str(places))
     check("... the title names the slot", "Eigene 2" in title(g), title(g))
     g.shot(os.path.join(out, "edit_own.png"))
     # Speichern on an own preset: the question, overwrite
@@ -109,6 +125,9 @@ def edit_page(g, out, rak):
     check("Löschen: the slot is empty, the tuning page", slot(g, 1)[7] == 0 and g.menu_state() == P.PAGE_TUNING,
           "%s %s" % (slot(g, 1), g.menu_state()))
     check("... the values stay: Geändert selected", C.sel(g) == 8, str(C.sel(g)))
+    C.press(g, "select", item=P.PICK_ITEM_EDIT)
+    places = C.edit_button_places(g, E.EDIT_ITEM_SAVE)
+    check("Bearbeiten after that: three buttons in one line", places == C.EDIT_PLACES[3], str(places))
     # every slot taken
     for n in range(P.OWN_SLOTS):
         fill_slot(g, n, (155, 200, 100, 100, 100, 100, 100, 100 + 25 * (n + 1)))
