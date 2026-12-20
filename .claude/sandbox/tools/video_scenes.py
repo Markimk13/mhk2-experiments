@@ -4,7 +4,7 @@ usage:
     video_scenes.py races RECORDING [--runs DIR]
         Lists the races that race_recorder.py recorded while the video ran, at their
         video times. A video filmed by `race_recorder.py --video`: from each race's
-        "video_t" (the green light, to the millisecond) to its last race time; --runs is
+        "video_t" (the green light) to its last race time, with its "shifts" (pauses); --runs is
         then the recorder's out dir (the video's parent folder by default). An OBS video
         (named after its start, "YYYY-MM-DD HH-MM-SS.mkv"): a race starts at the time its
         CSV was created minus about 1 s and ends when the CSV was last written. Also prints where the karts were
@@ -29,6 +29,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools"))
+from race_recorder import media_time  # noqa: E402  (the public one in tools\)
 from cut_video import WORK, find_tool, parse_time, detect_crop  # noqa: E402
 
 SANDBOX = Path(__file__).resolve().parent.parent
@@ -98,15 +100,16 @@ def cmd_races(args):
             v0 = meta["video_t"]
             with open(csv_path, "rb") as f:
                 f.seek(max(0, os.path.getsize(csv_path) - 400))
-                v1 = v0 + float(f.read().splitlines()[-1].split(b",")[0])
+                v1 = media_time(meta, float(f.read().splitlines()[-1].split(b",")[0]))
         else:
             v0 = (created - start).total_seconds() - 1
             v1 = (written - start).total_seconds()
         busy_s, busy_n = busiest(csv_path)
+        busy_at = media_time(meta, busy_s) if "shifts" in meta else v0 + busy_s
         cls = CLASSES[meta["class"]] if 0 <= meta.get("class", -1) < len(CLASSES) else f"class {meta.get('class')}"
         track = TRACKS.get(meta.get("track"), f"track {meta.get('track')}")
         champ = f" championship {meta['championship'] + 1} race {meta['championship_race'] + 1}" if meta.get("mode") == 1 else ""
-        print(f"{mmss(v0):>7} - {mmss(v1):>7}  {cls:7} {track:11}{champ}  closest karts {mmss(v0 + busy_s)} ({busy_n:.1f} within 12)")
+        print(f"{mmss(v0):>7} - {mmss(v1):>7}  {cls:7} {track:11}{champ}  closest karts {mmss(busy_at)} ({busy_n:.1f} within 12)")
         found += 1
     if not found:
         print(f"no recorder runs in {args.runs} during the video")

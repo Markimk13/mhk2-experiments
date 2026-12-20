@@ -30,7 +30,8 @@ py .claude\sandbox\tools\race_recorder.py --video --audio
 
 - `--video` films the game window with ffmpeg's `gfxcapture` (only the game window, even when
   covered, no cursor, no focus) into `runs\user\video\<date time>.mkv`, at the game's own size.
-  Each race's .json gets `video_t`, the second of the video at race time 0 (sync within ~30 ms).
+  Each race's .json gets `video_t`, the second of the video at race time 0 (sync within ~20 ms), and after a pause
+  in the race `shifts`: take `media_time(meta, t)` of `tools/race_recorder.py`, not `video_t` + t.
   Fullscreen works too.
 - `--quality high|normal|small` (base value 20/24/28, default normal, any number works): about
   79 / 50 / 32 MB per minute with AMF. 20 and 23 look the same; from 26 the sand gets smoother.

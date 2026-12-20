@@ -33,7 +33,7 @@ it with `set_session_title` when the skill starts, if the title doesn't have it 
 
 - **Test video:** when the user says "see video of 17:22" or "my latest video", find it in the
   game folder's `recordings/video/` (the newest `.mkv`, or the one named by the time). The JSON
-  next to each race in `recordings/data/` gives class, track, karts, tuning and `video_t`, the
+  next to each race in `recordings/data/` gives class, track, karts, tuning and `video_t` (with a pause in the race also `shifts`, see `media_time()` in `tools/race_recorder.py`), the
   second in the video. Make contact sheets into `.claude/sandbox/video_<time>/` (ffmpeg, one frame
   per 15..20 s, `tile=4x4`, 320x240) and look at them, so each brief can name the right seconds.
   The video and the data are read only.

@@ -41,6 +41,22 @@ German zip, English with the English zip.
 | *Aufnahmen löschen nach* (delete recordings after) | 0 to 9999 days | 0 (never) | Deletes videos and data that are older than this. See [Delete old recordings](#delete-old-recordings). |
 | *Qualität* (quality) | *hoch*, *normal*, *klein* (high, normal, small) | *normal* | Sets the video's quality and size. *normal* looks the same as *hoch*. *klein* makes sand and grass a little smoother. |
 
+## Pauses
+
+You can switch to another program while you record, for example with Alt+Tab. The video and the
+sound pause until you are back in the game. Then both continue in the same file. The window of the
+recorder shows that the recording is paused, and its clock stops.
+
+| What you do | Game | Video and sound | Data |
+| --- | --- | --- | --- |
+| You open the game's pause menu. | The race stops. | They continue. The menu is in the video. | No new rows until the race continues. |
+| You switch to another program in a race. | The race stops. The game opens its pause menu. | They pause. | No new rows until the race continues. |
+| You switch to another program in a menu. | The game stops. | They pause. | There is no data in menus. |
+
+- If you leave the game for less than 0.3 seconds, the recorder does not pause.
+- If you start the recorder while the game is in the background, the video starts when you
+  return to the game.
+
 ## Start it with the game
 
 The game can start the recorder itself, so you never forget it. Tick *Mit dem Spiel starten*
@@ -140,7 +156,20 @@ come from 800x600 on a PC with an AMD graphics chip: *hoch* about 75 MB, *normal
 *klein* about 35 MB.
 
 Each race's `.json` names the video and the second of the video at which the race clock starts
-(`video`, `video_t`). The `.csv` has one row for each kart and each frame of the game. The top
+(`video`, `video_t`). The race clock stops in the pause menu, but the video continues. The `.json`
+then has the list `shifts`. Each entry has a race time and a number of seconds. From that race time
+on, the video is later by that number of seconds:
+
+`second of the video = video_t + race time + seconds of the last entry in shifts`
+
+For example, `"shifts": [[4.0, 6.1]]` means: race time 10 is at `video_t` + 16.1 seconds. Without
+`shifts`, the race had no pause. Recordings of 1.13 and older never have the list. The sound file uses the same list with `audio_t`.
+
+In a test with four stops, the race clock in the video was at most 0.02 seconds away from this
+formula. When you stop the recorder while the game is in the background, up to half a second before
+the pause can be missing.
+
+The `.csv` has one row for each kart and each frame of the game. The top
 of `recordings\race_recorder.py` describes every column.
 
 The recorder also runs in PowerShell, without the window. Open PowerShell in the game folder.

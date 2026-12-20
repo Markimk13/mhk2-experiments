@@ -212,12 +212,17 @@ versions stay.
   the new field *Aufnahmen löschen nach* (delete recordings after; 0, the default, keeps them all),
   and name the videos that must stay in `recorder.json`.
   → [Race recorder](docs/recording.md#delete-old-recordings)
+- **Race recorder:** video and sound pause while you are in another program, and continue in the
+  same file when you return. The game's pause menu stays in the video.
+  → [Race recorder](docs/recording.md#pauses)
 - **60 FPS driving physics:** the switch is on by default now, because it is the setting to
   drive with. A save of an earlier version has it on after the update, also when you had
   switched it off; switch it off again in *Einstellungen* if you want the original physics.
 
 ### Fixed
 
+- **Race recorder:** the sound fits the picture better. Before, it was 0.2 seconds early in a test
+  with an NVIDIA graphics chip.
 - **Races:** fast karts jump or turn away far less often on smooth road with nothing in sight.
   The kart's body hit the seam between two road pieces like a ramp. This works on every track,
   also in time trials, and on the bridges of *Insel*. Bumps and edges that are really in the

@@ -49,6 +49,7 @@ LANG = game_language()
 T = {
     "de": {"title": "Moorhuhn Kart 2 – Aufnahme", "start": "Start", "stop": "Stopp", "folder": "Aufnahmen-Ordner öffnen",
            "ready": "Bereit.", "waiting": "Warte auf das Spiel …", "recording": "Aufnahme läuft.",
+           "paused": "Pause, solange das Spiel nicht vorn ist.",
            "saving": "Speichere …", "saved": "Gespeichert.", "nothing": "Nichts gewählt: Daten, Video oder Ton ankreuzen.",
            "no_ffmpeg": "Video und Ton brauchen ffmpeg:\nwinget install Gyan.FFmpeg",
            "twice": "Die Aufnahme läuft schon (in einem anderen Fenster oder einer Konsole).",
@@ -58,6 +59,7 @@ T = {
            "not_deleted": "Keine alten Aufnahmen gelöscht, recorder.json prüfen:\n%s"},
     "en": {"title": "Moorhuhn Kart 2 – recorder", "start": "Start", "stop": "Stop", "folder": "Open recordings folder",
            "ready": "Ready.", "waiting": "Waiting for the game …", "recording": "Recording.",
+           "paused": "Paused while the game is not in front.",
            "saving": "Saving …", "saved": "Saved.", "nothing": "Nothing chosen: tick data, video or sound.",
            "no_ffmpeg": "Video and sound need ffmpeg:\nwinget install Gyan.FFmpeg",
            "twice": "The recorder runs already (in another window or a console).",
@@ -301,6 +303,8 @@ class Window:
                 self.last = kind
             if kind in ("waiting", "recording", "saving"):
                 self.status.configure(text=T[kind])
+            elif kind in ("paused", "resumed"):
+                self.status.configure(text=T["paused" if kind == "paused" else "recording"])
             elif kind == "saved":
                 gone, err = delete_old()
                 note = T["not_deleted"] % err if err else T["deleted"] % len(gone) if gone else ""
@@ -309,7 +313,7 @@ class Window:
             elif kind == "error":
                 self.status.configure(text=text)
             elif kind == "idle":
-                if before in ("waiting", "recording"):      # stopped before anything was saved
+                if before in ("waiting", "recording", "paused", "resumed"):      # stopped before anything was saved
                     self.status.configure(text=T["ready"])
                 self.rec = None
                 self.button.configure(text=T["start"])

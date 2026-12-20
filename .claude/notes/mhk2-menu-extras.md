@@ -776,6 +776,40 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   starts the recorder at the menu, it attaches, saves and ends when the game is killed; without
   the file nothing starts. The game never took the focus.
 
+## The race recorder pauses while tabbed out (built 2026-12-20, 1.14; user: "keep the pause menu in the video, only pause the video when tabbed out"; tests `rec_pause_test.py`, `rec_tab_test.py`)
+
+- **What the game does.** WM_KILLFOCUS (0x4728F2) clears the byte 0x5C4F94, WM_SETFOCUS (0x4728A9)
+  sets it. At 0 the frame loop 0x472D40 returns at once: no picture, no race clock, no physics. The
+  same event opens the pause page (0x403650, only in the race state +118h <= 2, 2 = racing, not after the
+  finish). Measured in modes 0, 1, 2, 3: the race clock stands still within one frame, the page is
+  open on return. So a race never goes on while tabbed out. The messages go to the window in
+  0x87B0C8, a child of the frame window. Minimizing the frame window alone (no WM_KILLFOCUS, only
+  possible in a test) does not stop the game.
+- **Detection:** `tabbed_out` reads that byte every 50 ms (`FrontWatch`), 0.3 s without the focus start
+  a pause. `Pauses` holds the stretches, `Pauses.clock(wall)` = wall clock without them; video, sound
+  and race data all use it, so they cannot drift apart.
+- **Picture:** one ffmpeg goes on, its key command `c` sets the expression of `setpts` (0 while
+  paused: `-fps_mode cfr` drops those frames; then PTS minus the pauses). Trap: a tabbed-out game
+  gives the capture no frame at all, and a filter graph that has gfxcapture in it then waits and
+  takes no command (the frozen picture came into the file and the same length after the return was
+  lost). So gfxcapture is an input of its own (`-f lavfi`). For the same reason ffmpeg ignores `q`
+  while tabbed out, the normal case when *Stopp* is clicked: killed after 2 s, repaired by
+  stream copy, small clusters (`-cluster_time_limit 200`), 0.2 to 0.5 s before the pause are lost.
+- **Sync errors found with it:** the start of the video was taken from `out_time`, 25 (AMF) to 140 ms
+  (NVENC) late; now `setpts` prints RTCTIME - T of the first 60 frames into the .log (7 ms late).
+  `empty_moov` lost the AAC start padding (sound 21 ms late), now `delay_moov`.
+- **Race data:** `video_t` as before, plus `"shifts"` [[race time, s], ...] in the race's .json
+  (`ClockShifts`: from samples of race clock against recording clock, so the pause page, a tab-out
+  and a hitch over 40 ms all count); `media_time(meta, t)` does the sum.
+- **Measured** (`rec_tab_test.py`, 150 cc championship race, NVENC): race clock in the picture against
+  the mapped one at 15 places, after the pause page, two losses of the focus and a minimized window:
+  at most 20 ms. `rec_pause_test.py`: picture within 1 ms (median per stretch), tones within 20 ms
+  between the stretches, lengths of picture and sound equal to 0.1 s.
+- **Not tested for real:** Alt+Tab in fullscreen (a test may not take the focus; the messages were
+  posted). The user's video 2026-12-20 13-09-11 has a second frozen stretch, 1304.2-1308.9 s, 2 s after
+  the return, still in the finish picture before the results: it looks like a second loss of the
+  focus. Not proven.
+
 ## The cheer of an achievement (built 2026-12-13, 1.14, #41 point 5; user: the win cheer of the player's own character when an achievement is earned)
 
 - **The game's `C??_win` sounds are silent.** The names (one per character, in the table of

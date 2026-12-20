@@ -9,6 +9,8 @@ climbs/falls (|vy|). Prints the best 4 s windows per race at their video times. 
 Insel for the clip of 2026-11-26; check every candidate on a video_scenes.py sheet.
 """
 import csv, glob, json, math, os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools"))
+from race_recorder import media_time  # noqa: E402  (the public one in tools\)
 RUNS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "runs", "user")
 PREFIX = sys.argv[1] if len(sys.argv) > 1 else "20261126_21"
 names = {0: "Moorhuhn X", 1: "Winter", 2: "Insel", 3: "Ägypten", 4: "Fabrik", 5: "Bergwerk", 6: "Burg", 7: "Sumpf"}
@@ -63,6 +65,5 @@ for js in sorted(glob.glob(os.path.join(RUNS, PREFIX + "*.json"))):
             picked.append((sc, t))
         if len(picked) == 3:
             break
-    vt = m["video_t"]
     print(f"{names[m['track']]:10} class {m['class']}: " + ", ".join(
-        f"race {t:.1f}s = video {int((vt + t) // 60)}:{(vt + t) % 60:04.1f} (score {sc:.0f})" for sc, t in picked))
+        f"race {t:.1f}s = video {int(media_time(m, t) // 60)}:{media_time(m, t) % 60:04.1f} (score {sc:.0f})" for sc, t in picked))

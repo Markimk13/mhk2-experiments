@@ -303,6 +303,8 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `speed_profile.py` (speed profile from curves and physics, fitted against the resets of driver batches)
 - `speed_signs.py` (crash spots of driver batches and the entry speed that separates clean passes from resets)
 - `rec_with_game_test.py` (the patched game starts its race recorder: with `recordings\autostart.txt` a `race_recorder.pyw --with-game` starts at the first main menu, attaches, saves and ends with the game; without the file nothing starts; runs in a sandbox game folder, default `game3`)
+- `rec_pause_test.py`, `av_source.py` (the race recorder leaves out the time the player is tabbed out: a window that shows its time as a bar code, plays an inaudible tone each second and stands still like the game; compares every frame and tone of the recording with the time it should have; no game, about 40 s)
+- `rec_tab_test.py` (the recorder next to a real race in a build that keeps the game's reaction to a lost focus: pause page, WM_KILLFOCUS posted for 8 s and 0.15 s, minimized, out at the end; writes the picture's race clock at mapped race times into `runs\rec_tab\clocks.png`; `[--mode M] [--track N]`, about 60 s)
 - `user_laps.py` (the player's laps in `race_recorder.py` recordings: lap times, resets, hits, where the kart left the road)
 - `datpack.py` (writes a .dat archive; as `data\mhk2-02.dat` in a sandbox game it replaces entries of the game's archives)
 - `startpos_test.py` (time trial from a moved start: position, path progress, wraps and laps per frame; see [mhk2-challenges](notes/mhk2-challenges.md))

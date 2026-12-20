@@ -51,6 +51,11 @@ resolution:
   <out dir>\\video\\<YYYY-MM-DD HH-MM-SS>.mkv   (and a .json with the capture's start time to the
                                                millisecond, and ffmpeg's .log)
 and every race's .json gets "video" (the file) and "video_t" (second of the video at race time 0).
+While the player has switched to another program, the game stands still by itself, and picture and
+sound pause until the player is back. The game's pause page stays in the video. Both stop the race
+clock, so no rows are written meanwhile; the race's .json then gets "shifts", a list of
+[race time, seconds]: from that race time on, the video is so many seconds later than
+"video_t" + race time (the sound the same with "audio_t"). media_time() below does the sum.
 It uses Windows' window capture (ffmpeg's gfxcapture): only the game window, also while other
 windows cover it, no mouse cursor. H.264 by the first encoder that works: NVIDIA NVENC, AMD AMF,
 Intel Quick Sync, else libx264 on the CPU. If the game makes a new window (resolution change), a
@@ -66,7 +71,7 @@ libx264 crf q. At 800x600 with AMF:
 --audio records the game's sound, and only the game's (Windows' process loopback, procaudio.py;
 no chat, no notifications), from attaching to the game until it ends:
   <out dir>\\video\\<YYYY-MM-DD HH-MM-SS>.m4a  AAC 192 kbit/s, 48 kHz stereo (and .audio.json, .audio.log)
-The file runs on the wall clock (silence where the game plays nothing). Every video's .json gets
+The file runs on the wall clock (silence where the game plays nothing) and pauses with the picture. Every video's .json gets
 "audio" and "audio_offset" (second of the audio at second 0 of the video), every race "audio" and
 "audio_t".
 
@@ -110,6 +115,8 @@ MAX_CARS = 64                         # a sane car list (the patch races up to 5
 RACE = 0x005E8520                    # race object: +10h/+14h vector of the cars, +20h race time
 GP = 0x005E84EC                      # GameParameters
 AI_VTABLE = 0x00598C94               # the computer karts' controller class (constructor 0x43ABE0)
+IN_FRONT = 0x005C4F94                # byte: the game's window has the focus (WM_SETFOCUS 1, WM_KILLFOCUS 0); at
+                                     # 0 the game's frame loop (0x472D40) does nothing: no picture, no race clock
 
 # --quality: a base value q, lower = better and bigger (constant quality). Sizes: see the module doc.
 QUALITY = {"high": 20, "normal": 24, "small": 28}
@@ -262,6 +269,125 @@ def game_window(pid):
 
     u32.EnumWindows(proc(cb), 0)
     return best[0] if best[1] >= 320 * 240 else 0
+
+
+class Pauses:
+    """The stretches of wall clock time (time.time()) that picture and sound leave out."""
+
+    def __init__(self):
+        self.spans = []              # [start, end], the end None while the pause lasts
+        self.lock = threading.Lock()
+
+    def begin(self, wall):
+        with self.lock:
+            self.spans.append([wall, None])
+
+    def end(self, wall):
+        with self.lock:
+            self.spans[-1][1] = wall
+
+    def active(self):
+        with self.lock:
+            return bool(self.spans) and self.spans[-1][1] is None
+
+    def settled(self, wall):
+        """No pause at `wall` nor in the second before it."""
+        with self.lock:
+            return not self.spans or (self.spans[-1][1] is not None and wall - self.spans[-1][1] >= 1.0)
+
+    def inside(self, wall):
+        with self.lock:
+            return any(a <= wall and (b is None or wall < b) for a, b in self.spans)
+
+    def clock(self, wall):
+        """`wall` without the pauses before it. The difference of two such values is the time between
+        them in the video and in the sound file."""
+        with self.lock:
+            return wall - sum((wall if b is None else min(b, wall)) - a for a, b in self.spans if a < wall)
+
+
+class FrontWatch(threading.Thread):
+    """Pauses the recording while the player has switched to another program: is_out() says so.
+    changed(out) is called after each change of `pauses`."""
+    SHORT = 0.3                      # s: a shorter loss of the focus does not pause anything
+    POLL = 0.05
+
+    def __init__(self, is_out, pauses, changed, now=time.time):
+        super().__init__(daemon=True)
+        self.is_out, self.pauses, self.changed, self.now = is_out, pauses, changed, now
+        self.stop_event = threading.Event()
+        self.since = None            # when the game was first seen out, while it is
+
+    def step(self, first=False):
+        """One look. first: a game that is out already when the recording starts pauses at once."""
+        now, out, paused = self.now(), self.is_out(), self.pauses.active()
+        if not out:
+            self.since = None
+        elif self.since is None:
+            self.since = now
+        if out and not paused and (first or now - self.since >= self.SHORT):
+            self.pauses.begin(now)
+            self.changed(True)
+        elif paused and not out:
+            self.pauses.end(now)
+            self.changed(False)
+
+    def run(self):
+        while not self.stop_event.wait(self.POLL):
+            self.step()
+
+    def stop(self):
+        self.stop_event.set()
+        if self.is_alive():
+            self.join(5)
+
+
+def tabbed_out(p):
+    """A function that says whether the game behind `p` stands still because the player switched to
+    another program (also by minimizing it: the window loses the focus then)."""
+    return lambda: p.read(IN_FRONT, 1) == b"\0"
+
+
+class ClockShifts:
+    """How far picture and sound get ahead of the race clock: the clock stands still on the pause page
+    and while the game is not in front, and picture and sound run on (the second only for a moment).
+
+    sample() takes the race time and the time in the recording (Pauses.clock). A single late sample
+    means nothing, only that this program was slow: the clock stopped when all samples of WINDOW
+    seconds are more than LIMIT later than before, and the earliest of them counts. A sample cannot be
+    early, so a single one counts when the clock jumps ahead (the game takes up to 0.3 s of a longer
+    stop for race time when no pause page is open)."""
+    LIMIT, WINDOW = 0.04, 0.25
+
+    def __init__(self, zero):
+        """zero: the time in the recording at race time 0 ("video_t")."""
+        self.zero = self.offset = zero
+        self.late = []
+        self.shifts = []             # [race time, seconds]: the .json's "shifts"
+
+    def sample(self, t, at):
+        """True when `shifts` has a new entry."""
+        off = at - t
+        if off < self.offset - self.LIMIT:
+            self.late = [(t, off)]
+        elif off <= self.offset + self.LIMIT:
+            self.offset = min(self.offset, off)
+            self.late.clear()
+            return False
+        else:
+            self.late.append((t, off))
+            if t - self.late[0][0] < self.WINDOW:
+                return False
+        self.offset = min(o for _, o in self.late)
+        self.shifts.append([round(self.late[0][0], 3), round(self.offset - self.zero, 3)])
+        self.late.clear()
+        return True
+
+
+def media_time(meta, t, key="video_t"):
+    """The second of the video (key "audio_t": of the sound file) at race time t of the race whose .json
+    holds `meta`; a file from before "shifts" counts as a race without a pause."""
+    return meta[key] + t + next((s for t0, s in reversed(meta.get("shifts") or []) if t >= t0), 0.0)
 
 
 def finish_mkv(path, ffmpeg):
@@ -429,14 +555,25 @@ def pick_encoder(ffmpeg, q=QUALITY[DEFAULT_QUALITY]):
     return None
 
 
+def first_frames(log):
+    """The wall clock times of the video's second 0 that setpts wrote into ffmpeg's .log (see film)."""
+    try:
+        with open(log, encoding="utf-8", errors="replace") as f:
+            return [float(x) / 1e6 for x in re.findall(r"\[Eval @ \w+\] (\d{15,}\.\d+)", f.read(20000))]
+    except OSError:
+        return []
+
+
 class VideoCapture(threading.Thread):
     """Films the game window with ffmpeg as long as the game runs; a new file per game window."""
 
-    def __init__(self, ffmpeg, encoder, pid, out_dir, audio=None, log=print):
+    def __init__(self, ffmpeg, encoder, pid, out_dir, audio=None, log=print, pauses=None):
         super().__init__(daemon=True)
         self.ffmpeg, self.encoder, self.pid, self.out_dir = ffmpeg, encoder, pid, out_dir
         self.audio = audio           # a running procaudio.ProcessAudio of the same game, or None
         self.log = log
+        self.pauses = pauses or Pauses()
+        self.dropped = False         # the player left before the first frame: this file is not wanted
         self.stop_event = threading.Event()
         self.lock = threading.Lock()
         self.proc = None
@@ -448,13 +585,38 @@ class VideoCapture(threading.Thread):
         """(file name, second in that file) of the wall clock time `wall`, or None."""
         with self.lock:
             if self.file and self.started and wall >= self.started:
-                return os.path.basename(self.file), round(wall - self.started, 3)
+                return os.path.basename(self.file), round(self.pauses.clock(wall) - self.pauses.clock(self.started), 3)
         return None
+
+    def pause_changed(self, out):
+        """After a change of `pauses`: ffmpeg gives every frame the time setpts says. While the game is
+        out they all get 0, and frames of a time that is over already are dropped (-fps_mode cfr);
+        afterwards the time of the pauses is taken off, so the video goes on without a gap."""
+        with self.lock:
+            proc, started = self.proc, self.started
+            if not proc or proc.poll() is not None or proc.stdin.closed:
+                return
+            if started is None:
+                self.dropped = self.dropped or out
+            else:
+                now = time.time()
+                cut = now - started - self.pauses.clock(now) + self.pauses.clock(started)
+                try:                 # ffmpeg's own key command: c<filter> <time, -1 = now> <option> <value>
+                    proc.stdin.write(b"csetpts -1 expr %s\n" % (b"0" if out else b"PTS-%.6f/TB" % cut))
+                    proc.stdin.flush()
+                except OSError:
+                    pass
+                return
+        if self.dropped:
+            self.end_proc(proc)
 
     def run(self):
         os.makedirs(self.out_dir, exist_ok=True)
         fails = 0
         while not self.stop_event.is_set():
+            if self.pauses.active():             # nothing to film before the player is back
+                self.stop_event.wait(0.05)
+                continue
             hwnd = game_window(self.pid)
             if not hwnd:
                 if self.stop_event.wait(0.5):
@@ -474,10 +636,15 @@ class VideoCapture(threading.Thread):
         name, opts = self.encoder
         cmd = [self.ffmpeg, "-hide_banner", "-nostats", "-loglevel", "info", "-y",
                "-progress", "pipe:1", "-stats_period", "0.2",
-               "-filter_complex", f"gfxcapture=hwnd={hwnd}:capture_cursor=0:max_framerate=60:resize_mode=scale_aspect,"
-                                  "hwdownload,format=bgra,format=yuv420p",
+               # the capture as an input of its own (-f lavfi), not in one filter graph with setpts: the
+               # game draws nothing while it is not in front, the capture then waits for a picture, and
+               # a graph that waits takes no command (pause_changed)
+               "-f", "lavfi", "-i", f"gfxcapture=hwnd={hwnd}:capture_cursor=0:max_framerate=60:resize_mode=scale_aspect,"
+                                    "hwdownload,format=bgra,format=yuv420p",
+               "-vf", "setpts=PTS+0*if(lt(N\\,60)\\,print(RTCTIME-T*1000000\\,16))",
                "-c:v", name, *opts, "-r", "60", "-fps_mode", "cfr",
                "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+               "-cluster_time_limit", "200", "-flush_packets", "1",       # little is lost if it is killed
                base + ".mkv"]
         log = open(base + ".log", "w", encoding="utf-8")
         log.write(" ".join(cmd) + "\n")
@@ -486,13 +653,17 @@ class VideoCapture(threading.Thread):
                                 creationflags=NO_WINDOW)
         with self.lock:
             self.proc, self.file, self.started = proc, base + ".mkv", None
-        if self.stop_event.is_set():
+            self.dropped = self.pauses.active()
+        if self.stop_event.is_set() or self.dropped:
             self.end_proc(proc)
-        # Sync: every 0.2 s ffmpeg reports how much video it has written (out_time_us). Wall clock now
-        # minus that is the start of the video plus the delay of the pipeline, so the smallest value
-        # seen is the start to within a frame or two. (The time the file appears is ~2 s late: the
-        # encoder buffers first.)
-        best = None
+        # Sync: for its first 60 frames, setpts writes the wall clock minus the frame's time in the video
+        # into the .log. The smallest of them is the start of the video to within a frame (measured:
+        # 7 ms late with every encoder). Without such a line, the start comes from ffmpeg's reports of
+        # how much video it has written (out_time_us, every 0.2 s): wall clock minus that, again the
+        # smallest, 25 to 140 ms late because the encoder holds some frames back. The time of the
+        # pauses is not in the video, so it goes off the wall clock too; around a pause nothing is
+        # measured, because frames on their way when it begins still get into the file.
+        best, exact = None, False
 
         def save():
             info = {"video": os.path.basename(base + ".mkv"), "encoder": name,
@@ -500,7 +671,7 @@ class VideoCapture(threading.Thread):
             if self.audio and self.audio.start_wall:
                 # second of the audio file at second 0 of this video
                 info["audio"] = os.path.basename(self.audio.path)
-                info["audio_offset"] = round(best - self.audio.start_wall, 3)
+                info["audio_offset"] = self.audio.position(best)
             with open(base + ".json", "w") as f:
                 json.dump(info, f, indent=1)
 
@@ -508,12 +679,17 @@ class VideoCapture(threading.Thread):
             now = time.time()
             m = line.strip().split(b"=", 1)
             if len(m) == 2 and m[0] == b"out_time_us" and m[1].strip().isdigit() and int(m[1]) > 0:
-                start = now - int(m[1]) / 1e6
-                if best is None or start < best:
+                stamps = first_frames(base + ".log") if int(m[1]) < 5e6 else []
+                exact = exact or bool(stamps)
+                start = min(stamps) if stamps else best if exact else now - int(m[1]) / 1e6
+                if best is not None and not exact:
+                    start -= now - best - self.pauses.clock(now) + self.pauses.clock(best)
+                if best is None or (start < best - 0.0005 and (exact or self.pauses.settled(now))):
                     first = best is None
                     best = start
                     with self.lock:
-                        self.started = best
+                        if not self.dropped:
+                            self.started = best
                     if first:
                         save()
                         self.log("video: filming -> %s.mkv (%s)" % (base, name))
@@ -521,7 +697,7 @@ class VideoCapture(threading.Thread):
                 self.end_proc(proc)
         self.end_proc(proc)
         proc.wait()
-        if best is not None:
+        if best is not None and not self.dropped:
             save()
         whole = proc.returncode == 0
         if proc.returncode != 0 and os.path.exists(base + ".mkv"):
@@ -533,22 +709,23 @@ class VideoCapture(threading.Thread):
         log.close()
         with self.lock:
             self.proc = None
-        if best is not None:
+        if best is not None and not self.dropped:
             self.done.append((base, whole))
         else:                        # no frame at all: nothing worth keeping
             remove(base + ".mkv", base + ".json", base + ".log")
-        return best is not None
+        return best is not None or self.dropped
 
-    @staticmethod
-    def end_proc(proc):
-        """Ask ffmpeg to finish the file ('q'); kill it if it has not ended 10 s later."""
+    def end_proc(self, proc):
+        """Ask ffmpeg to finish the file ('q'); kill it if it has not ended 10 s later. While the game
+        is not in front the capture gets no picture and ffmpeg does not end by itself: 2 s are enough
+        then (film() repairs the file; the last half second before the pause can be missing)."""
         if proc.poll() is None and not proc.stdin.closed:
             try:
                 proc.stdin.write(b"q")
                 proc.stdin.close()
             except OSError:
                 pass
-            threading.Timer(10, lambda: proc.poll() is None and proc.kill()).start()
+            threading.Timer(2 if self.pauses.active() else 10, lambda: proc.poll() is None and proc.kill()).start()
 
     def stop(self):
         self.stop_event.set()
@@ -635,9 +812,16 @@ def stats_columns(p):
                                                            given, given_t, p.i32(RT_FLAGS), top)
 
 
-def record(p, out_dir, once, stop, video=None, audio=None, log=print, races=None):
+def write_json(path, data):
+    with open(path, "w") as f:
+        json.dump(data, f, indent=1)
+
+
+def record(p, out_dir, once, stop, video=None, audio=None, log=print, races=None, pauses=None):
     """Write every race of the game behind `p` while it runs and `stop` (an Event) is not set.
-    `races` (a list) collects the .json path of each race."""
+    `races` (a list) collects the .json path of each race. pauses: the stretches that `video` and
+    `audio` leave out."""
+    pauses = pauses or Pauses()
     while p.alive() and not stop.is_set():
         race = p.u32(RACE)
         t0 = p.f32(race + 0x20) if race else 0.0
@@ -659,12 +843,12 @@ def record(p, out_dir, once, stop, video=None, audio=None, log=print, races=None
         if at:
             m["video"], m["video_t"] = at
         if audio and audio.start_wall and race_zero >= audio.start_wall:
-            m["audio"], m["audio_t"] = os.path.basename(audio.path), round(race_zero - audio.start_wall, 3)
+            m["audio"], m["audio_t"] = os.path.basename(audio.path), audio.position(race_zero)
+        shifts = ClockShifts(pauses.clock(race_zero)) if "video" in m or "audio" in m else None
         m["surfaces"] = surfaces(p)                    # surfN columns index this list
         stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         base = os.path.join(out_dir, "%s_c%d_t%d" % (stamp, m["class"], m["track"]))
-        with open(base + ".json", "w") as f:
-            json.dump(m, f, indent=1)
+        write_json(base + ".json", m)
         if races is not None:
             races.append(base + ".json")
         log("race: class %d, track %d, mode %d, %d karts -> %s.csv" % (m["class"], m["track"], m["mode"], len(cars), base))
@@ -677,7 +861,7 @@ def record(p, out_dir, once, stop, video=None, audio=None, log=print, races=None
             t_last = 0.0
             while p.alive() and not stop.is_set() and p.u32(RACE) == race \
                     and (p.u32(race + 0x10), p.u32(race + 0x14)) == (b, e):
-                raw = p.read(race + 0x20, 4)
+                raw, now = p.read(race + 0x20, 4), time.time()
                 if raw is None:
                     break
                 if raw == last:
@@ -688,6 +872,9 @@ def record(p, out_dir, once, stop, video=None, audio=None, log=print, races=None
                 if t < t_last - 0.5:
                     break                                  # the clock started again: a new race
                 t_last = t
+                if shifts and shifts.sample(t, pauses.clock(now)):
+                    m["shifts"] = shifts.shifts
+                    write_json(base + ".json", m)
                 for i, (c, ct) in enumerate(zip(cars, ctrls)):
                     pos = p.read(c + 0x10, 12)
                     vel = p.read(c + 0x2B4, 12)
@@ -727,6 +914,8 @@ class Recorder:
     on_event(kind, text): called from the recorder's thread. kinds:
       "waiting"    waiting for the game to start
       "recording"  attached to the game (elapsed() counts from here)
+      "paused"     the player switched to another program: picture and sound pause (elapsed() too)
+      "resumed"    the player is back
       "saving"     the game ended or stop() was called: finishing and merging the files
       "saved"      done with this game; text: the files that are left (one per line)
       "idle"       the recorder ended (after stop(), the end of the game with repeat=False, or --once)
@@ -746,6 +935,7 @@ class Recorder:
         self.thread = None
         self.attached_at = None      # time.time() of attaching to the game, None while not recording
         self.ffmpeg = self.encoder = None
+        self.pauses = Pauses()
 
     def event(self, kind, text=""):
         try:
@@ -758,7 +948,7 @@ class Recorder:
 
     def elapsed(self):
         t = self.attached_at
-        return time.time() - t if t else None
+        return self.pauses.clock(time.time()) - self.pauses.clock(t) if t else None
 
     def running(self):
         return bool(self.thread and self.thread.is_alive())
@@ -826,15 +1016,27 @@ class Recorder:
         media = os.path.join(self.out_dir, "video")
         video = audio = None
         races = []
+        self.pauses = pauses = Pauses()
+
+        def changed(out):
+            if video:
+                video.pause_changed(out)
+            self.event("paused" if out else "resumed",
+                       "paused: the game is not in front" if out else "the game is in front again")
+
+        watch = FrontWatch(tabbed_out(p), pauses, changed)
         self.attached_at = time.time()
         self.event("recording", "attached to the game (pid %d, read only)" % pid)
         try:
+            if self.opt["audio"] or self.encoder:     # the data needs no pause: the race clock stands still
+                watch.step(first=True)
+                watch.start()
             if self.opt["audio"]:
                 from procaudio import ProcessAudio
                 os.makedirs(media, exist_ok=True)
                 stamp = os.path.basename(free_base(media, datetime.datetime.now().strftime("%Y-%m-%d %H-%M-%S"),
                                                    (".m4a", ".audio.json", ".audio.log")))
-                audio = ProcessAudio(pid, os.path.join(media, stamp + ".m4a"), self.ffmpeg)
+                audio = ProcessAudio(pid, os.path.join(media, stamp + ".m4a"), self.ffmpeg, pauses=pauses)
                 audio.start()
                 audio.ready.wait(15)
                 if audio.error or not audio.start_wall:
@@ -848,17 +1050,17 @@ class Recorder:
                             audio.start_wall).isoformat(timespec="milliseconds")}, f, indent=1)
                     self.info("sound: recording -> %s.m4a" % os.path.join(media, stamp))
             if self.encoder:
-                video = VideoCapture(self.ffmpeg, self.encoder, pid, media, audio, log=self.info)
+                video = VideoCapture(self.ffmpeg, self.encoder, pid, media, audio, self.info, pauses)
                 video.start()
             if self.opt["data"]:
                 os.makedirs(self.data_dir, exist_ok=True)
-                record(p, self.data_dir, self.once, self.stop_event, video, audio, self.info, races)
+                record(p, self.data_dir, self.once, self.stop_event, video, audio, self.info, races, pauses)
             else:
                 while p.alive() and not self.stop_event.is_set():
                     self.stop_event.wait(0.5)
         finally:
             self.event("saving", "the game ended" if not p.alive() else "stopping")
-            for m in (video, audio):
+            for m in (watch, video, audio):
                 if m:
                     m.stop()
             p.close()
@@ -872,6 +1074,8 @@ class Recorder:
         left = [r[:-5] + ".csv" for r in races]
         videos = video.done if video else []
         apath = audio.path if audio else None
+        if apath and not audio.frames:         # the game was never in front: an empty file
+            remove(apath, apath[:-4] + ".audio.json", apath[:-4] + ".audio.log")
         if apath and not os.path.exists(apath):
             apath = None
         merge = self.opt["merge"] and apath and videos

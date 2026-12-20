@@ -21,6 +21,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rwmesh  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools"))
+from race_recorder import media_time  # noqa: E402  (the public one in tools\)
 
 COLS = "t x y z vx vy vz ux uy uz fx fy fz c0 c1 c2 c3".split()
 CORNERS = (("FL", 1, -1), ("FR", 1, 1), ("RL", -1, -1), ("RR", -1, 1))
@@ -117,7 +119,7 @@ def main():
                 steady, same = steady + 1, same + bool(s)
                 continue
             n, hit = n + 1, hit + bool(s)
-            v = (meta.get("video_t") or 0) + b["t"]
+            v = media_time(meta, b["t"]) if "video_t" in meta else b["t"]
             dv = math.dist([b["v" + q] for q in "xyz"], [c["v" + q] for q in "xyz"])
             print("%s  %d:%05.2f  speed %3.0f  rise %.3f  kick %4.1f  (%.1f %.1f)  %s" % (
                 os.path.basename(path)[:15], v // 60, v % 60, math.hypot(a["vx"], a["vz"]), rise, dv, a["x"], a["z"],

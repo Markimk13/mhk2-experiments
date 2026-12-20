@@ -7,13 +7,15 @@ Windows 10 2004 or newer: ActivateAudioInterfaceAsync on the virtual device
 that hears only the target process tree, before the master volume of the speakers, so other
 programs (chat, notifications) are not in the file. ffmpeg cannot do this itself, so this module
 reads the PCM (48 kHz, 16 bit, stereo) and pipes it into ffmpeg, which writes AAC in a fragmented
-.m4a (stays playable if the process is killed). At the end the file is rewritten as a plain .m4a
-(finish_m4a, no re-encoding), because a fragmented one has no index: players show no total time and
-cannot jump in it. A file left fragmented by a kill: `merge_av.py --fix FILE.m4a`.
+.m4a (stays playable if the process is killed; delay_moov and not empty_moov, because the latter
+loses the encoder's start padding and the sound comes 21 ms late). At the end the file is rewritten
+as a plain .m4a (finish_m4a, no re-encoding), because a fragmented one has no index: players show no
+total time and cannot jump in it. A file left fragmented by a kill: `merge_av.py --fix FILE.m4a`.
 
 The file runs on the wall clock: where the game plays nothing, Windows delivers no packets, and
 the gaps are filled with silence from the packets' QPC time stamps (time.perf_counter() is the
-same clock), so second N of the file is N seconds after `start` (time.time()).
+same clock), so second N of the file is N seconds after `start` (time.time()). With `pauses`
+(race_recorder.Pauses), the sound of those stretches is left out and their time does not count.
 
 Pure ctypes, no packages. Only reads sound; no input, no focus.
 """
@@ -125,7 +127,7 @@ class Handler:
 class ProcessAudio(threading.Thread):
     """Records process `pid` (with its children) into `path` (.m4a) until stop()."""
 
-    def __init__(self, pid, path, ffmpeg, log=None):
+    def __init__(self, pid, path, ffmpeg, log=None, pauses=None):
         super().__init__(daemon=True)
         self.pid, self.path, self.ffmpeg = pid, path, ffmpeg
         self.log = log or os.path.splitext(path)[0] + ".audio.log"
@@ -134,6 +136,13 @@ class ProcessAudio(threading.Thread):
         self.start_wall = None          # time.time() of the file's first sample
         self.error = None
         self.frames = 0                 # frames written (captured + filled silence)
+        self.pauses = pauses
+
+    def position(self, wall):
+        """The second in the file of the wall clock time `wall`."""
+        if self.pauses:
+            return round(self.pauses.clock(wall) - self.pauses.clock(self.start_wall), 3)
+        return round(wall - self.start_wall, 3)
 
     def run(self):
         try:
@@ -180,7 +189,7 @@ class ProcessAudio(threading.Thread):
         enc = subprocess.Popen([self.ffmpeg, "-hide_banner", "-loglevel", "warning", "-y",
                                 "-f", "s16le", "-ar", str(RATE), "-ac", str(CHANNELS), "-i", "pipe:0",
                                 "-c:a", "aac", "-b:a", "192k",
-                                "-movflags", "+frag_keyframe+empty_moov+default_base_moof", self.path],
+                                "-movflags", "+frag_keyframe+delay_moov+default_base_moof", self.path],
                                stdin=subprocess.PIPE, stdout=logf, stderr=logf, creationflags=NO_WINDOW)
         check(vcall(client, 10, HRESULT), "IAudioClient::Start")
         t_perf = time.perf_counter()
@@ -191,6 +200,13 @@ class ProcessAudio(threading.Thread):
         devpos, qpc = ctypes.c_uint64(), ctypes.c_uint64()
         size = W.UINT()
         silence = bytes(FRAME * RATE // 10)
+
+        def due_at(qpc):
+            """(frames the file should have at this QPC time, the time is in a pause)"""
+            wall = self.start_wall + (qpc - start_qpc) / 1e7
+            if not self.pauses:
+                return int((wall - self.start_wall) * RATE), False
+            return int((self.pauses.clock(wall) - self.pauses.clock(self.start_wall)) * RATE), self.pauses.inside(wall)
         try:
             while not self.stop_event.is_set():
                 k32.WaitForSingleObject(event, 100)
@@ -202,8 +218,13 @@ class ProcessAudio(threading.Thread):
                                 ctypes.byref(devpos), ctypes.byref(qpc)), "GetBuffer")
                     frames = n.value
                     # where this packet belongs on the wall clock; fill a gap of more than 10 ms with silence
-                    due = int((qpc.value - start_qpc) / 1e7 * RATE) if qpc.value else self.frames
+                    due, skip = due_at(qpc.value or time.perf_counter() * 1e7)
+                    if not qpc.value:
+                        due = self.frames
                     gap = due - self.frames
+                    if skip or gap <= -frames:             # in a pause, or its time is in the file already
+                        check(vcall(cap, 4, HRESULT, W.UINT(frames)), "ReleaseBuffer")
+                        continue
                     while gap > RATE // 100:
                         k = min(gap, len(silence) // FRAME)
                         enc.stdin.write(silence[:k * FRAME])
@@ -216,7 +237,7 @@ class ProcessAudio(threading.Thread):
                     self.frames += frames
                     check(vcall(cap, 4, HRESULT, W.UINT(frames)), "ReleaseBuffer")
                 # nothing playing: keep the file running on the wall clock
-                due = int((time.perf_counter() - t_perf) * RATE)
+                due = due_at(time.perf_counter() * 1e7)[0]
                 if due - self.frames > RATE // 5:             # more than 200 ms behind: silence up to 100 ms ago
                     k = due - RATE // 10 - self.frames
                     while k > 0:

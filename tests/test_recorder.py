@@ -1,4 +1,5 @@
-"""The race recorder: deleting old recordings (race_recorder.py, race_recorder.pyw). No game, no window."""
+"""The race recorder: deleting old recordings, the pause while the game is not in front, race time to
+video time (race_recorder.py, race_recorder.pyw). No game, no window."""
 import datetime
 import importlib.machinery
 import importlib.util
@@ -103,6 +104,77 @@ class DeleteOldRecordings(unittest.TestCase):
         w.save_choices({"delete_after_days": 1})                # a broken file is not overwritten
         with open(w.STORE) as f:
             self.assertIn("2020-01-02", f.read())
+
+
+class PauseWhileTabbedOut(unittest.TestCase):
+    def watch(self, looks, first=False):
+        """Run a FrontWatch over [(time, the game is out), ...]; returns (pauses, calls of changed)."""
+        calls, at = [], {}
+        pauses = R.Pauses()
+        w = R.FrontWatch(lambda: at["out"], pauses, calls.append, now=lambda: at["now"])
+        for at["now"], at["out"] in looks:
+            w.step(first)
+            first = False
+        return pauses, calls
+
+    def test_pause_and_return(self):
+        pauses, calls = self.watch([(10, False), (11, True), (11.2, True), (11.3, True), (20, True), (21, False)])
+        self.assertEqual((pauses.spans, calls), ([[11.3, 21]], [True, False]))
+
+    def test_short_focus_loss(self):
+        pauses, calls = self.watch([(10, True), (10.25, True), (10.3, False), (10.4, True), (10.6, True), (10.65, False)])
+        self.assertEqual((pauses.spans, calls), ([], []))
+
+    def test_out_at_start_and_end(self):
+        pauses, _ = self.watch([(10, True), (15, False), (20, True), (20.5, True), (30, True)], first=True)
+        self.assertEqual(pauses.spans, [[10, 15], [20.5, None]])
+        self.assertTrue(pauses.active())
+        self.assertEqual(pauses.clock(30) - pauses.clock(10), 5.5)
+
+    def test_clock(self):
+        p = R.Pauses()
+        self.assertEqual((p.clock(7), p.settled(7), p.active()), (7, True, False))
+        p.begin(10)
+        self.assertEqual((p.clock(9), p.clock(10), p.clock(12), p.settled(12)), (9, 10, 10, False))
+        p.end(14)
+        p.begin(20)
+        p.end(21)
+        self.assertEqual((p.clock(12), p.clock(15), p.clock(25)), (10, 11, 20))
+        self.assertEqual([p.inside(w) for w in (9.9, 10, 13.9, 14, 20.5, 21)], [False, True, True, False, True, False])
+        self.assertEqual((p.settled(21.5), p.settled(22)), (False, True))
+
+
+class RaceTimeToVideoTime(unittest.TestCase):
+    def shifts(self, samples, zero=100.0):
+        s = R.ClockShifts(zero)
+        new = sum(s.sample(t, at) for t, at in samples)
+        self.assertEqual(new, len(s.shifts))
+        return s.shifts
+
+    @staticmethod
+    def run_of(t0, t1, offset, late=()):
+        """Samples at 100 per second of race time, `offset` ahead of it; those in `late` come 80 ms late."""
+        return [(k / 100, k / 100 + offset + (0.08 if k in late else 0.004 * (k % 3)))
+                for k in range(int(t0 * 100), int(t1 * 100))]
+
+    def test_no_stop(self):
+        self.assertEqual(self.shifts(self.run_of(0, 20, 100.0)), [])
+
+    def test_late_samples_are_no_stop(self):
+        self.assertEqual(self.shifts(self.run_of(0, 20, 100.0, late={300, 301, 302, 303, 900})), [])
+
+    def test_two_stops(self):
+        got = self.shifts(self.run_of(0, 5, 100.0) + self.run_of(5, 9, 115.0, late={500}) + self.run_of(9, 12, 115.5))
+        self.assertEqual(got, [[5.0, 15.0], [9.0, 15.5]])
+        meta = {"video": "x.mkv", "video_t": 100.0, "audio_t": 101.0, "shifts": got}
+        self.assertEqual([R.media_time(meta, t) for t in (0, 4.99, 5, 8, 9, 60)], [100, 104.99, 120, 123, 124.5, 175.5])
+        self.assertEqual(R.media_time(meta, 6, "audio_t"), 122)
+
+    def test_clock_jumps_ahead(self):
+        self.assertEqual(self.shifts(self.run_of(0, 5, 100.0) + [(t, t + 99.7) for t in (5.3, 5.31, 5.6, 5.9)]), [[5.3, -0.3]])
+
+    def test_old_file(self):
+        self.assertEqual(R.media_time({"video": "x.mkv", "video_t": 143.0}, 2.5), 145.5)
 
 
 if __name__ == "__main__":
