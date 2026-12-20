@@ -22,6 +22,14 @@ FLOAT_HALF = 0x00596000    # float 0.5 in the game's constants
 # steered (2026-12-20). land_air adds LAND_AIR_ADD to its time while the race clock runs: 0.05 s are enough.
 LAND_AIR_SITE, LAND_AIR_ADD = 0x0042DAE9, 0.25
 CAR_AIR = 0x2B0
+# "reset car" (the message handler at 0x431046, esi = car+2Ch, sets the animation ANIM_BACK) did not end an X-Feld's brake
+# (car+268h counting down with the flag car+26Ch): the brake damped the fall of the kart set back (0.96 per frame,
+# 2.3 units/s at most), the chooser 0x42D6C0 skipped the kart's landing while it ran (0x42D886), and its end
+# posted "reset car" once more (0x42E24B): a second set-back (the user 2026-12-20, X-Feld at Treffer 400 % and
+# the reset key, "doppel reset"; the game's 2 s too). back_end ends both with the set-back. The other hits' 1.0 s
+# at car+268h is over then, since their animations are longer.
+BACK_END_SITE, BACK_END_ORIG = 0x00431046, "C7 86 70 02 00 00 14 00 00 00"   # mov dword [esi+270h],14h
+CAR_HIT_T, CAR_XFIELD_FLAG = 0x268, 0x26C
 ANIM_BACK = 20
 ANIM_BUSY_SITE = 0x0042D6F0    # the driver animation chooser (fn 0x42D6C0, esi = car): "call [eax+60h];
                                # test al,al" = the model still blends, which skips the chooser

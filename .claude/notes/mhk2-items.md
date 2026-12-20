@@ -821,6 +821,16 @@ that still ran after the animation held the kart where the reset had put it, 1.6
   it stays at its empty end; below, it runs faster. The length is read from the model, so it fits
   every character. `model.hit_seconds` / `hit_step` mirror it. The X-Feld needed nothing (2.0 s x f).
 - **`fall_t`** sets km_hitleft to 0 at a drop off the track, so that keeps the game's time.
+- **A set-back during an X-Feld's brake** (2026-12-20, the user: "komischer start mit doppel reset", race
+  20261220_160453 farm: X-Feld at 210 km/h at t 63.62, off the road, crawling at 2 u/s with full throttle
+  under the brake of *Treffer* 400 % (8 s), the respawn helper's reset (the reset key probably) at 70.22,
+  fall at 2.3 u/s at most, second set-back at 71.76 = the brake's end). The handler of "reset car" (0x431046,
+  esi = car+2Ch) left car+268h and car+26Ch: the car update damps x 0.96 per frame, the chooser skips a kart
+  in animation 20 while car+268h > 0 (0x42D886, so no landing and no `land_air`), and with 26Ch and car+268h
+  <= 0 it posts "reset car" (0x42E24B). The game's own 2 s do the same. `back_end` sets both to 0 at the
+  set-back, in every mode. `xfield_back.py` (track 3, reset posted 1 s after the hit): old 2 set-backs and
+  7.36 s / 1.37 s in animation 20 at 400 % / 100 %; new 1 set-back, out of animation 20 after 0.40 s
+  (also 50 %). Pictures `work/items46/xb.png`: old the kart hangs above the road, new it stands on it.
 - **The hole's sound** (2026-12-20, the user: "sound loch zu spät"): the hit plays `PBH_hit` at once
   (0x431849, 3D at the kart), but `sfx\pu\pbh_hit.wav` (22050 Hz mono, 2.907 s) is silent for its first
   0.783 s (sample 17262). At *Treffer* 25 % the drop lasts 0.32 s: back on the road before it sounds.

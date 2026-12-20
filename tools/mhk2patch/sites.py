@@ -368,6 +368,7 @@ def more_karts_sites(L, P, rel):
     call(LAP_PROG_SITE, "D9 9E 20 02 00 00", "lap_prog", "car update: karts behind the start line a lap less")
     call(ANIM_BUSY_SITE, "FF 50 60 84 C0", "anim_busy", "driver animation: a start animation ends far from the camera")
     call(LAND_AIR_SITE, "D9 86 B0 02 00 00", "land_air", "driver animation: a kart set back is free again when it lands")
+    call(BACK_END_SITE, BACK_END_ORIG, "back_end", "reset car: the set-back ends the hit's time and an X-Feld's brake")
     call(0x00409443, "BE 07 00 00 00", "kart_count", "race start: the number of karts with computer karts (esi)")
     call(0x00450492, "E8 40 1F 11 00", "kart_seek", "archive read: no fseek when the file is already there")
     call(0x004504A3, "E8 1E 23 11 00", "kart_fread", "archive read: note where the read left the file")

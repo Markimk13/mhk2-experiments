@@ -873,6 +873,14 @@ def emit_long_grid(a):
     a.label("land_air_done")
     a.raw("C3", "ret")
 
+    # BACK_END_SITE, "reset car" (esi = car+2Ch): animation 20 as the game, and the end of a hit's time and of an
+    # X-Feld's brake. Keeps every register.
+    a.label("back_end")
+    a.raw("C7 86 %s %s" % (_le(CAR_ANIM - 0x2C), _le(ANIM_BACK)), "mov         dword ptr [esi+%08Xh],%s" % (CAR_ANIM - 0x2C, _imm(ANIM_BACK)))
+    a.raw("C7 86 %s 00 00 00 00" % _le(CAR_HIT_T - 0x2C), "mov         dword ptr [esi+%08Xh],0" % (CAR_HIT_T - 0x2C))
+    a.raw("C6 86 %s 00" % _le(CAR_XFIELD_FLAG - 0x2C), "mov         byte ptr [esi+%08Xh],0" % (CAR_XFIELD_FLAG - 0x2C))
+    a.raw("C3", "ret")
+
     # The run-out after the finish: the computer driver braked a finished kart (state 3 / 4) to a
     # stop right behind the line, and with 50 karts the last ones hit that wall. Now a finished
     # kart drives on (ai_out caps its throttle) until it has driven RUNOUT_M metres (km_run +=

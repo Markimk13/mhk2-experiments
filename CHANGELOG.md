@@ -255,6 +255,11 @@ versions stay.
   hit it until its driver steered. A *Wurfloch*, *Fakebox* or *X-Feld* where a kart is set back stays
   there (before, it disappeared without a hit), and it spares the kart until the kart has driven off it.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
+- **Races:** a kart that is set back on the track while an *X-Feld* still brakes it drives on
+  right away. Before, the brake went on: the kart fell slowly, could not drive, and when the brake
+  ended it was set back a second time. With *Treffer* 400 % that took 7 s. This bug was in the
+  original game, with its 2 s, and is fixed in every mode.
+  ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
 - **Computer karts:** on tracks where a long grid reaches behind the start line, such as
   *Ägypten*, the karts behind the line no longer count a lap ahead. Before, your position at the
   top of the screen was wrong all race, and at the finish the game could show a place far behind

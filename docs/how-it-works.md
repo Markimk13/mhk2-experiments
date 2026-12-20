@@ -379,6 +379,11 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   With *Schwerkraft* 300 %, or for a 200 % kart on a slope, it is shorter, and the animation stayed for
   seconds, until the driver steered. `land_air` (0x42DAE9) adds 0.25 s to that time for animation 20, so 0.05 s
   in the air are enough.
+- **Set back during an X-field's brake.** The brake (car+268h with the flag car+26Ch) went on after a
+  set-back: it damped the fall, the driver animation's chooser skips a kart in animation 20 while
+  car+268h runs, and the brake's end posted "reset car" once more. `back_end` (0x431046, where the
+  handler of "reset car" sets animation 20) sets both to 0. The other hits' 1.0 s at car+268h is over
+  by then, because their animations last longer.
 - **Set back onto an item.** The items' updates send their hit to the kart and delete themselves, whatever it
   answers, so an item under a kart in animation 20 was gone without a hit. Now such a kart is out of reach
   in `spec_len` for the Wurfloch, Fakebox, X-Feld and Glibberkugel. After the landing, the first three spare it until it has
