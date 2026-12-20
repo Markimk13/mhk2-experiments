@@ -3,8 +3,9 @@ championship page and its lines, the three rows with their values and what their
 opened from there goes back there), "Alles Zufall" and "Alles Standard" with and without the question.
 Belongs in .claude/sandbox/tools/.
 
-usage: erw_page.py <out dir> [plain] [tuning] [desc] [look]      (default: all)
+usage: erw_page.py <out dir> [plain] [draws] [tuning] [desc] [look]      (default: all)
   plain   a class other than the tuning class: no row "Tuning"
+  draws   "Alles Zufall" 40 times: the rows that no preset holds, the counts, pictures
   tuning  the tuning class, with the question
   desc    the rows' text as the model says it: every preset, "Geändert", own ones, off, the walkthrough; pictures
   look    pictures only: long names, every item selected
@@ -27,7 +28,12 @@ from mhk2patch import model   # noqa: E402
 P = C.P
 check, texts, raw = S.check, S.texts, S.raw
 T = S.lines()
-KEEP = (P.KARTS_VALUE, P.STARTPOS_VALUE, P.ITEM_RESPAWN_VALUE)      # "Alles Zufall" leaves them
+DRAWS = {off: values for off, _, values in P.ERW_DRAWS}      # "Alles Zufall" draws these rows too
+
+
+def drawn(g):
+    """Every row of ERW_DRAWS holds one of its values."""
+    return all(v(g, off) in values for off, values in DRAWS.items())
 
 
 def v(g, off):
@@ -140,8 +146,9 @@ def test_plain(out):
                   (now[0] != before[0], now[1] != before[1], rows, v(g, P.PERCHAR_VALUE), v(g, P.ITEM_PERITEM_VALUE), g.menu_state(), C.sel(g)),
                   (True, True, (list(P.char_preset_values(now[0])), list(P.item_preset_values(now[1]))), 1, 1, P.PAGE_ERW, P.ERW_ITEM_RANDOM))
             check("... the lines name them", (", %s: " % T[P.TXT_FIGL_NAME0 + now[0]] in t[3], ", %s: " % T[P.TXT_ITML_NAME0 + now[1]] in t[5]), (True, True))
+            check("... the rows of no preset drawn", drawn(g))
         check("different draws", len(seen) >= 6)
-        check("Karts, Startplatz, Neue Box stay, the class too", [v(g, o) for o in KEEP] + [v(g, 0x10)], [13, 1, 20, 2])
+        check("Karts, Startplatz, Tempo, Verbessert, Neue Box, Spezial drawn from their values, the class stays", (drawn(g), v(g, 0x10)), (True, 2))
         shot("random")
         to_champ(g)
         check("the championship page's line", texts(g)[10], champ_line(g))
@@ -165,6 +172,55 @@ def test_plain(out):
         press(g, "select", P.CONF_ITEM_YES)
         check("Ja: drawn", (v(g, P.CHARS_PRESET_VALUE) > 0, g.menu_state(), C.sel(g)), (True, P.PAGE_ERW, P.ERW_ITEM_RANDOM))
         check("outside the tuning class the tuning values stay", [v(g, P.TUNE_VALUES + 4 * k) for k in range(8)], list(C.TUNE_DEFAULT))
+    finally:
+        g.kill()
+        C.restore()
+
+
+def test_draws(out, n=40):
+    """Many draws of "Alles Zufall": every row of ERW_DRAWS from its values, each value comes up; the counts; pictures of
+    "Erweitert", "Gegner" and "Items" after a draw (and of "Gegner" and "Items" with the switches off: the hidden rows)."""
+    g = start(2)
+    shot = lambda name: g.shot(os.path.join(out, "draws_%s.png" % name))
+    try:
+        to_erw(g)
+        counts = {off: {} for off in DRAWS}
+        for k in range(n):
+            press(g, "select", P.ERW_ITEM_RANDOM)
+            check("draw %d: on Erweitert, the cursor stays, the switches on" % k,
+                  (g.menu_state(), C.sel(g), v(g, P.PERCHAR_VALUE), v(g, P.ITEM_PERITEM_VALUE)), (P.PAGE_ERW, P.ERW_ITEM_RANDOM, 1, 1))
+            for off in DRAWS:
+                x = v(g, off)
+                counts[off][x] = counts[off].get(x, 0) + 1
+            check("... every row from its values", drawn(g), True)
+            if k % 10 == 9:
+                to_champ(g)
+                check("... the championship page's line as the model says it", texts(g)[10], champ_line(g))
+                to_erw(g)
+            if k < 3:
+                shot("erw%d" % k)
+        names = {P.KARTS_VALUE: "Karts", P.STARTPOS_VALUE: "Startplatz", P.OPP_VALUE: "Tempo", P.NEW_VALUE: "Verbessert",
+                 P.ITEM_RESPAWN_VALUE: "Neue Box", P.ITEM_SPECIAL_VALUE: "Spezial"}
+        for off, values in DRAWS.items():
+            print("  %-10s %s" % (names[off], ", ".join("%d: %d" % (x, counts[off].get(x, 0)) for x in values)))
+            check("%s: no value outside, most values came up" % names[off],
+                  (set(counts[off]) <= set(values), len(counts[off]) >= min(len(values), 4)), (True, True))
+        press(g, "select", P.ERW_ITEM_OPP)
+        shot("gegner")
+        press(g, "back")
+        press(g, "select", P.ERW_ITEM_ITEMS)
+        shot("items")
+        press(g, "back")
+        put(g, PERCHAR_VALUE=0, ITEM_PERITEM_VALUE=0)
+        press(g, "select", P.ERW_ITEM_OPP)
+        shot("gegner_off")
+        press(g, "back")
+        press(g, "select", P.ERW_ITEM_ITEMS)
+        shot("items_off")
+        press(g, "back")
+        shot("erw_off")
+        print("  values: Karts %d, Startplatz %d, Tempo %d, Verbessert %d, Neue Box %d, Spezial %d" %
+              tuple(v(g, off) for off in DRAWS))
     finally:
         g.kill()
         C.restore()
@@ -415,7 +471,7 @@ def test_look(out):
 def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    for name in sys.argv[2:] or ("plain", "tuning", "desc", "look"):
+    for name in sys.argv[2:] or ("plain", "draws", "tuning", "desc", "look"):
         print("== " + name, flush=True)
         globals()["test_" + name](out)
     print("RESULT", "ok" if not S.FAILS else "%d FAILED" % len(S.FAILS))

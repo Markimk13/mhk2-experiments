@@ -156,7 +156,7 @@ extreme but still race well. → [Tuning class](docs/tuning-class.md)
 
 **Advanced.** The button *Advanced* (*Erweitert*) on the page *Select Championship* shows the settings
 of your championship at a glance: tuning, opponents and items. *Randomize all* (*Alles Zufall*) draws
-a preset for each of them, and *All default* (*Alles Standard*) goes back to the original game.
+a preset for each of them and the other settings too, and *All default* (*Alles Standard*) goes back to the original game.
 The new settings open step by step: each championship that you win opens the next ones, and a page
 in the game explains them.
 → [Advanced](docs/advanced.md), [Walkthrough](docs/walkthrough.md)

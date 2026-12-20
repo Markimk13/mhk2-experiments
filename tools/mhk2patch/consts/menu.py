@@ -458,3 +458,21 @@ CHAR_DRAW_SITE = 0x00412360         # fn 0x4122E0: inc eax ; cdq (the next chara
 FIN_PLACE_SITE = 0x00406B4B         # the race update: a human kart finished; places 0..2 cheer, the others boo
 RACE_END_RANKS_BACK = 0x0040765E    # behind the game's loop over the 7 ranks
 PLAYER_FLAGS_GET = 0x004018D0       # the object of the human players' input; +48h one byte per kart
+
+# "Alles Zufall" draws the rows of "Gegner" and "Items" that no preset holds too (user 2026-12-20: "Alles
+# Zufall should also draw the Gegner/Item settings that are not in presets (except the ProFigure/Item
+# switch itself)"): per row (its value's offset, the row as (minimum, maximum, step, default), the values
+# it draws from, each as likely). A range that makes a playable race: 3 to 20 computer karts (the row's
+# value is the karts of the race, one more; no "Zufall": the player sees the count before the race), "Tempo" Standard or 80 to 120 %, "Spezial-Items" up to 50 %.
+# "Tempo", "Verbesserte Gegner" and "Spezial-Items" count only with "Pro Figur" / "Pro Item" off, which
+# "Alles Zufall" switches on; they are drawn for a player who switches them off again. The walkthrough shows the
+# button only when "Gegner" and "Items" are open (TOUR_EVERYTHING).
+ERW_DRAWS = (
+    (KARTS_VALUE, KARTS_ROW, tuple(n + 1 for n in (3, 4, 5, 6, 8, 10, 12, 15, 20))),
+    (STARTPOS_VALUE, STARTPOS_ROW, (0, 1)),
+    (OPP_VALUE, TUNE_ROWS[ROW_OPP - 1], (OPP_STANDARD, 80, 90, 100, 110, 120)),
+    (NEW_VALUE, NEW_ROW, tuple(range(NEW_ROW[0], NEW_ROW[1] + 1))),
+    (ITEM_RESPAWN_VALUE, RESPAWN_ROW, tuple(range(RESPAWN_ROW[0], RESPAWN_ROW[1] + 1, RESPAWN_ROW[2]))),
+    (ITEM_SPECIAL_VALUE, SPECIAL_ROW, tuple(range(0, 51, SPECIAL_ROW[2]))),
+)
+assert all(-0x8000 <= v < 0x8000 for _, _, values in ERW_DRAWS for v in values)

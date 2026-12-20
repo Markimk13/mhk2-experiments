@@ -967,8 +967,14 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   y + 8 to y + 35, a small line's from y + 5 to y + 21; a line of scale 0.6 is 27 high, of 0.5 25.
 - The gap on the pause page between *Top speed* and *Gegner*: a line of scale 0.2 with an invisible dot
   (`PAUSE_GAP`). In English the longest line of *Gegner* wraps; 21 units are left above the volumes then.
-- *Alles Zufall*: the lists' own draws (`tune_random`, `random_preset`); *Computer-Karts*, *Startplatz*,
-  *Neue Box* and the class stay. Since the own slots a list does not keep the values of *Geändert*,
+- *Alles Zufall*: the lists' own draws (`tune_random`, `random_preset`); since 2026-12-21 (user: "should also
+  draw the Gegner/Item settings that are not in presets (except the ProFigure/Item switch itself)") the rows
+  *Computer-Karts*, *Startplatz*, *Tempo*, *Verbesserte Gegner*, *Neue Box* and *Spezial-Items* too, each a value of
+  `ERW_DRAWS` (consts/menu.py: 3..20 computer karts, no *Zufall*; *Tempo* Standard or 80..120 %; *Spezial* up to 50 %),
+  a word table `erw_draws` behind the code (data.py: a table right behind `erw_random`'s `ret` made dumpbin lose the
+  instruction start, 5 mismatches). The class stays. The question still comes only for the three lists' and the
+  tuning values, not for these rows. Test: `erw_page.py draws` (40 draws, counts, pictures). The *Gegner* row of
+  the page never shows *Startplatz* (`opp_text`, `TXT_OPP_VALUES_PRESET`); the line under the button does. Since the own slots a list does not keep the values of *Geändert*,
   so it asks first when any of the three is *Geändert* without being saved. *Alles Standard* leaves the
   rows of *Figuren* and *Items* alone (it only switches them off), so it asks only for tuning values.
 - Tests: `erw_page.py` (all ok, German and English), classtest gegner, tunemouse, unlockall, `menu_markers.py`.

@@ -111,6 +111,25 @@ class Erw(unittest.TestCase):
             for k in range(K.TXT_CHG_CHAR0, K.TXT_CHG_ITEM_DUR_ALL + 1):                       # chg_add's 40h bytes
                 self.assertLess(len(t[k]) + 20, 0x40)
 
+    def test_random_rows(self):
+        # "Alles Zufall" draws each row that no preset holds from values its row has, never the switches
+        offs = [off for off, _, _ in K.ERW_DRAWS]
+        self.assertEqual(sorted(offs), sorted({K.KARTS_VALUE, K.STARTPOS_VALUE, K.OPP_VALUE, K.NEW_VALUE,
+                                               K.ITEM_RESPAWN_VALUE, K.ITEM_SPECIAL_VALUE}))
+        self.assertNotIn(K.PERCHAR_VALUE, offs)
+        self.assertNotIn(K.ITEM_PERITEM_VALUE, offs)
+        for off, (lo, hi, step, std), values in K.ERW_DRAWS:
+            self.assertEqual(len(set(values)), len(values))
+            self.assertIn(std, values)          # the game's own can come up
+            self.assertLess(len(values), 0x80)  # push imm8
+            for v in values:
+                if off == K.OPP_VALUE:
+                    self.assertIn(v, K.TEMPO_STEPS)
+                else:
+                    self.assertTrue(lo <= v <= hi and (v - lo) % step == 0, (off, v))
+            if off == K.KARTS_VALUE:
+                self.assertGreaterEqual(min(values), K.KARTS_MIN_2P)   # never "Zufall", two players fit
+
     def test_texts(self):
         t = dict(text_overrides("de", lines_only=True))
         self.assertEqual(t[K.TXT_ERW_TUNE_LINE] % (220, "Mondfahrt"), "ca. 220 km/h, Mondfahrt")

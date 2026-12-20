@@ -140,7 +140,8 @@ versions stay.
   under the button show the settings that you changed and then the preset, such as *Gegner: Karts 20,
   Riesen*. The page also says what each preset does. For your own presets and changed values, it lists
   what differs from the game, such as *Geändert: Hank aus, Schneemann Tempo 200 %*. *Alles Zufall* draws
-  a preset for all of them at once, and you see what you got before the race. *Alles Standard* goes
+  a preset for all of them at once, and also the settings of *Gegner* and *Items* that no preset holds,
+  such as the number of computer karts and *Neue Box*. You see what you got before the race. *Alles Standard* goes
   back to the original game. If values that you did not save would be lost, the game asks first.
   → [Advanced](docs/advanced.md)
 - **Presets:** the button *Zufall* picks a preset at random in the three lists of presets: the

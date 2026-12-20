@@ -149,7 +149,8 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Erweitert** (1.14). Menu page 2Ch (`payload/advanced.py`). Outside the tuning class its row *Tuning*
   is two empty labels, which the game's ↑ and ↓ skip, so every item keeps its number. The field
   `km_erw` in memory tells the tuning page who opened it: *Weiter* and *Zurück* then lead back to
-  *Erweitert*. *Alles Zufall* uses the draws of the three lists' own *Zufall*. The line on the
+  *Erweitert*. *Alles Zufall* uses the draws of the three lists' own *Zufall*, and the other rows of
+  *Gegner* and *Items* each take a value of a table (`ERW_DRAWS`, the game's `rand() % n`). The line on the
   championship page names one entry per page (`model.erw_entry`): the chosen preset, *Standard*
   or *Geändert*.
 - **More karts** (1.14). The race setup (fn 0x408540) makes 7 cars when a race has computer

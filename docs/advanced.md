@@ -29,7 +29,7 @@ A setting that is not open yet is at its default in the race.
 | *Tuning* | Only in the tuning class. Opens the [tuning page](tuning-class.md). *Next* (*Weiter*) and *Back* (*Zurück*) come back here. |
 | *Opponents* (*Gegner*) | Opens the page [Opponents](opponents.md) |
 | *Items* | Opens the page [Items](items.md) |
-| *Randomize all* (*Alles Zufall*) | Draws a preset of *Characters* (*Figuren*) and one of *Items*, in the tuning class also a tuning preset |
+| *Randomize all* (*Alles Zufall*) | Draws a preset of *Characters* (*Figuren*) and one of *Items*, in the tuning class also a tuning preset, and the other settings of *Opponents* and *Items* (see below) |
 | *All default* (*Alles Standard*) | Sets the opponents and the items as in the game, in the tuning class also the kart of 250 cc |
 
 The text below each button shows the current settings, then the preset and, in grey, what it does. For
@@ -46,13 +46,25 @@ example: *Computer karts 12, Dwarfs: Computer karts at size 50 %, your kart as a
 once what you got. Press it again for another draw. It switches on *Per character*
 (*Pro Figur*) and *Per item* (*Pro Item*), because the presets need them.
 
-These stay as they are: the class, *Computer karts* (*Computer-Karts*), *Starting position*
-(*Startplatz*) and *Box respawn* (*Neue Box*).
+It also draws the settings that no preset holds. Each value is as likely as the others:
+
+| Setting | Drawn from |
+| --- | --- |
+| *Computer karts* (*Computer-Karts*) | 3, 4, 5, 6, 8, 10, 12, 15, 20 |
+| *Starting position* (*Startplatz*) | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) |
+| *Pace* (*Tempo*) | *default* (*Standard*), 80 % to 120 % in steps of 10 % |
+| *Improved opponents* (*Verbesserte Gegner*) | 0 to 6 |
+| *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s |
+| *Special items* (*Spezial-Items*) | 0 % to 50 % in steps of 10 % |
+
+*Pace*, *Improved opponents* and *Special items* count only when you switch *Per character* or
+*Per item* off again. The class stays as it is.
 
 ## Good to know
 
 - Values that you changed and did not save as a preset would be lost. In that case the game asks
-  first.
+  first. It does not ask for the settings in the table above, because you can set each of them
+  again with one row.
 - *All default* only switches *Per character* and *Per item* off. The values on their pages stay
   for the next time that you switch them on.
 - Your own presets never change.

@@ -351,8 +351,9 @@ def emit_erw_input(a):
     a.raw("C3", "ret")
 
     # "Alles Zufall": a built-in preset of each list, never the one chosen now (random_preset), with "Pro
-    # Figur" and "Pro Item" on so that they count; the tuning values only in the tuning class. "Karts",
-    # "Startplatz" and "Neue Box" stay. ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx, edi.
+    # Figur" and "Pro Item" on so that they count; the tuning values only in the tuning class; the rows that
+    # no preset holds, each a value of its ERW_DRAWS. ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx,
+    # edx, edi.
     a.label("erw_random")
     a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
     a.jcc_short("jne", "erw_random_lists")
@@ -369,6 +370,15 @@ def emit_erw_input(a):
         a.raw("40", "inc         eax")
         a.call(p + "_choose")
         a.raw("C7 83 %s %s" % (_le(switch), _le(on)), "mov         dword ptr [ebx+%08Xh],%s" % (switch, _imm(on)))
+    draws = tdisp(a, "erw_draws")
+    first = 0
+    for off, _, values in ERW_DRAWS:
+        a.raw("6A %02X" % len(values), "push        %s" % _imm(len(values)))
+        a.call(RAND_MOD)
+        a.raw("83 C4 04", "add         esp,4")
+        a.raw("0F BF 84 45 " + _le(draws + 2 * first), "movsx       eax,word ptr [ebp+eax*2+%08Xh]" % (draws + 2 * first))
+        a.raw("89 83 " + _le(off), "mov         dword ptr [ebx+%08Xh],eax" % off)
+        first += len(values)
     a.raw("C3", "ret")
 
     # "Alles Standard": every row of "Gegner" and "Items" as the game has it, "Pro Figur" and "Pro Item" off
