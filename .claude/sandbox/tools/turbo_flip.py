@@ -2,7 +2,7 @@
 z.b. formel 1 was machen? weil man überschlägt sich sonst immer sofort (ausser ich glaub wenn man schon
 schnell genug ist)").
 
-usage: turbo_flip.py <build dir> [Schub % ...]     (E2E_PLANNERS as the patcher prints it; RUNS=2 per value,
+usage: [ITEM=2] [SPEC=1] turbo_flip.py <build dir> [Schub % ...]     (E2E_PLANNERS as the patcher prints it; RUNS=2 per value,
 START=<units/s> fires the Turbodose once the kart is that fast, 0 on the grid)
 
 A race on track 3 (its start straight) in the tuning class with *Formel 1*, player 1 at full throttle straight
@@ -22,11 +22,13 @@ import item_base as B
 P = B.P
 S = B.S
 START = float(os.environ.get("START", "0"))        # units/s: fire the Turbodose once the kart is this fast
+ITEM = int(os.environ.get("ITEM", "7"))            # 7: the Turbodose, 2: the Blaulicht
+SPEC = int(os.environ.get("SPEC", "0"))            # 1: the item special
 F1 = [360, 300, 200, 100, 400, 200, 350, 100]
 
 
 def run(g, push, turbo):
-    g.race(B.settings(track=3, cls=5, tuning=F1, karts=2, cells={("push", 7): push}), drive=True)
+    g.race(B.settings(track=3, cls=5, tuning=F1, karts=2, cells={("push", ITEM): push}), drive=True)
     me = g.cs[0]
     g.ghosts([g.cs[1]])
     g.gas(throttle=1.0)

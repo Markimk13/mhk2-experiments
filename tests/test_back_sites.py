@@ -4,7 +4,7 @@ import struct
 import unittest
 
 import helpers  # noqa: F401 (sys.path)
-from mhk2patch.consts import (BACK_END_ORIG, BACK_END_SITE, BALL_POS_ORIG, BALL_POS_SITE, CAR_HIT_T, CAR_XFIELD_FLAG, HOLE_SND_ORIG, HOLE_SND_SITE,
+from mhk2patch.consts import (BACK_END_ORIG, BACK_END_SITE, BALL_AGE, BALL_GEOM_RADIUS, BALL_GONE_AGE, BALL_POS_ORIG, BALL_R_MIN, BALL_POS_SITE, CAR_HIT_T, CAR_XFIELD_FLAG, HOLE_SND_ORIG, HOLE_SND_SITE,
                               SND_VOICE_ORIG, SND_VOICE_SITE)
 from mhk2patch.payload import build_payload
 from mhk2patch.sites import site_patches
@@ -37,6 +37,12 @@ class BackSites(unittest.TestCase):
         # ball_y: the game's copy into the model first
         at = labels["ball_y"] - BASE
         self.assertEqual(code[at:at + 9], bytes.fromhex(BALL_POS_ORIG))
+        # ... below 100 % the sphere's radius (geometry +4Ch), at 0 % BALL_R_MIN and the ball's end
+        body = code[at:labels["ball_y_done"] - BASE + 1]
+        self.assertIn(bytes.fromhex("D9 5A %02X" % BALL_GEOM_RADIUS), body)
+        self.assertIn(bytes.fromhex("C7 42 %02X" % BALL_GEOM_RADIUS) + struct.pack("<f", BALL_R_MIN), body)
+        self.assertIn(bytes.fromhex("C7 46 %02X" % BALL_AGE) + struct.pack("<f", BALL_GONE_AGE), body)
+        self.assertEqual(body[-1], 0xC3)
 
 
 if __name__ == "__main__":

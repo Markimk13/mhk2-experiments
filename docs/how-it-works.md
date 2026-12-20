@@ -349,6 +349,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The slime ball's height.** Its body is a sphere of radius 0.5, and its model is drawn around the
   body's centre, so a larger model sank into the road. `ball_y` (0x4573A4, where the update copies the
   centre into the model) lifts the model by (scale − 1) × 0.5. The hit stays at the body's centre.
+  Below 100 % the body shrinks instead: `ball_y` sets the sphere's radius to 0.5 × the scale, so a kart
+  reaches the small ball's hit before its body meets the sphere. Before, a 25 % ball (reach 0.92) was
+  pushed ahead from 1.14 away. At 0 % the ball gets the age of a ball that is going, and the game
+  removes it on its next update.
 - **The reach of a large item.** The game's reach is a fixed distance from the middle of the kart to the middle
   of the item: 1.0 for the Fakebox, 2.0 for the X-Feld, 1.3 for the Glibberkugel. Part of it is the item's drawn
   half (0.35, 1.38 and 0.51), the rest is about half a kart. Only the drawn half grows with *Größe* and

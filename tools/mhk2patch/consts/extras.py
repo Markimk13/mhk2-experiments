@@ -405,8 +405,15 @@ MODEL_SCALE = 0x2C                                                # model: its s
 # Größe s was drawn s x as large around that centre: half in the road above 100 % (the user 2026-12-20, Insel:
 # "steckt sie halb in der strecke drin"), above it below. ball_y lifts the drawn ball by (scale - 1) x
 # BALL_RADIUS (the model's x scale, 1.0 at 100 %); its hit stays at the body's centre.
+# Below 100 % the body shrinks with the look instead (the user 2026-12-20, video 7:33: "the small glibberball is
+# touched by me, but I'm not burnt"): a ball of 25 % has a reach of 0.92, but the kart's body met the sphere of 0.5
+# at 1.14 and pushed it ahead. ball_y sets the sphere's radius (its geometry +BALL_GEOM_RADIUS, reached through
+# the ball's +BALL_BODY: body -> [0] -> [+4] -> [0]) to BALL_RADIUS x the scale, so the kart meets it at 0.64 +
+# 0.5 s, inside the reach 0.79 + 0.51 s, as in the game at 100 %. At 0 % (no look, no hit) the ball leaves on its next
+# update (BALL_GONE_AGE, as ball_room's), its sphere BALL_R_MIN until then: no invisible ball in the way.
 BALL_POS_SITE, BALL_POS_ORIG = 0x004573A4, "8B 4E 4C 8B 11 53 FF 52 18"   # mov ecx,[esi+4Ch]; mov edx,[ecx]; push ebx; call [edx+18h]
 BALL_RADIUS = 0.5
+BALL_BODY, BALL_GEOM_RADIUS, BALL_R_MIN = 0x50, 0x4C, 0.01
 MODEL_POS = 0x10
 assert all(size + ITEM_GROW < 0x80 or kind == PU_MISSILE for _, _, kind, size in ITEM_ALLOCS)
 # "Liegezeit" (#43 point 4): a placed Wurfloch, Fakebox or X-Feld goes away once it is km_life seconds

@@ -225,8 +225,9 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
   `--clock 150` starts late in a race; a file `STOP` in the out dir ends it; `--report <out dir>` sums up.
 - `item_touch.py <build dir> <Groesse> <0|1 special> <kart size> [fps]`: how far a Fakebox and an X-Feld still come
   between the first touch of the drawn outlines and the hit, from five sides (late +, early -).
-- `turbo_flip.py` (*Formel 1* and a Turbodose per *Schub*, from a standstill or `START` units/s: flips, nose, speeds)
+- `turbo_flip.py` (*Formel 1* and a Turbodose per *Schub*, from a standstill or `START` units/s: flips, nose, speeds; `ITEM=2` the Blaulicht, `SPEC=1` special)
 - `ball_look.py` (the drawn Glibberkugel per *Größe*: pictures and its height above the body)
+- `ball_touch.py <build dir> [Größe ...]` (a kart drives into a lying Glibberkugel: its sphere's radius, hit or the nearest, how far the kart pushed it)
 - `xfield_back.py` (a kart set back while an X-Feld still brakes it: how many set-backs, how long in animation 20; `SHOT=<folder>` for a picture)
 - `hole_sound.py` (the Wurfloch's hit sound with *Treffer* below 100 %: what part of the sample is skipped and when it starts, read from the patch's fields)
 - `item_backon.py <build dir> [Groesse] [special] [kart size] [fps]`: a kart is set back onto each item: does the item stay,

@@ -845,6 +845,39 @@ that still ran after the animation held the kart where the reset had put it, 1.6
   `spec_len`) is unchanged, so the drawn centre is that much above the hit's centre. `ball_look.py`
   (Insel, 50/100/200/400 %): old 0 above the body, new -0.25 / 0 / 0.5 / 1.5 = want; pictures
   `work/items46/bl.png` (top old: the 400 % ball cut flat at the road; bottom new: whole, on the road).
+- **The small Glibberkugel that does not hit** (2026-12-21; the user, video 2026-12-20 22-38-53 at 7:33: "the small
+  glibberball is touched by me, but I'm not burnt"; race 20261220_224739_c4_t0, Größe 0 % set at video 1:00).
+  - Seen: a small ball lies ahead, the kart drives up at 13 km/h and the ball stays just in front of it, pushed
+    along. The race data shows no Glibberkugel hit on the player in that race. The 5 hits fit a rocket, a Fakebox and the like.
+  - Cause: the body stayed a sphere of 0.5 at every *Größe*. The reach is 0.79 + 0.51 s (1.3 at 100 %).
+    A kart meets the sphere at about 0.64 + 0.5 = 1.14 from the front. So below about 69 % (0.92 at 25 %, 1.05
+    at 50 %), the kart's body pushed the ball away before the hit.
+  - The sphere's radius is its geometry's +4Ch (0x4D4230(geom, r)). From the ball: [[[[ball+50h]]+4]] = the
+    geometry, 0.5 there. Written while the race runs, the body sinks to the new radius.
+  - `ball_y` (every update): s = model+2Ch. Above 1: the lift as before. At or below 1: the radius 0.5 x s, no lift.
+    At 0: the radius BALL_R_MIN 0.01 and age BALL_GONE_AGE, so the game removes it on its next update.
+  - The mass (5) and the inertia of 0.5 stay.
+  - `ball_touch.py` (Moorhuhn X, *Reichweite* 0 % so the ball lies near the kart; quarter throttle, steered at it), 25 and 50 %:
+    - Before: 0 of 10 runs hit, nearest 1.03..1.36, the ball moved up to 26 units while the kart was within 2 of it.
+    - After: 6 of 10 hit at 0.89..1.13, the ball moved at most 0.4 before. The 4 misses: the kart went 1.3..1.7 to the
+      side or never came near (steering), the ball was not pushed.
+    - 100 %: radius 0.5 on both builds, hits at 1.13..1.43 (misses: the ball rolled away).
+  - In the user's video the ball looked a fifth of the normal size. A 0 % ball draws nothing in the sandbox (pictures
+    `work/ball0/b0_*.png`), so that race's ball was probably above 0 % (not found out; the video is black from
+    1:22 to 5:10).
+  - Other items at 0 %: the Fakebox and the X-Feld are scale 0 (nothing drawn) and ITEM_NEVER (no hit), with no body.
+  - The Wurfloch at 0 %: the disc's size is 0, nothing drawn, no garbage from the draw's -0.5 / size, no crash, and
+    a kart drives over it without falling (`work/balltouch/hole0.py`).
+  - `ball_look.py` now wants a lift of max(s - 1, 0) x 0.5: 25 / 50 / 100 / 200 % ok on Insel.
+- **The Blaulicht at a high *Schub*** (2026-12-21, the user: "power dose is ok that no nose lift, was the same done for
+  siren too?").
+  - `drive_grip` reads vehicle+268h for every power-up, so the Blaulicht (2.5, 7.0 at 400 %) is limited the same way
+    as the Turbodose above 5.
+  - `ITEM=2 turbo_flip.py`, *Formel 1*, track 3, 3 runs each, old (9f746d7^) and new build:
+    - Fired at 30 u/s: no flip at 100 % or 400 %, on either build.
+    - Fired at 60 u/s: flips after 0.17 s in about 2 of 3 runs at 100 %, at 400 % and with *Schub* 0 % (no extra
+      push at all), on both builds. That comes from *Formel 1* at 60 u/s on that stretch, not from the Blaulicht.
+  - Nothing changed.
 - **A set-back during an X-Feld's brake** (2026-12-20, the user: "komischer start mit doppel reset", race
   20261220_160453 farm: X-Feld at 210 km/h at t 63.62, off the road, crawling at 2 u/s with full throttle
   under the brake of *Treffer* 400 % (8 s), the respawn helper's reset (the reset key probably) at 70.22,

@@ -371,8 +371,10 @@ def emit_items_race(a):
 
 
 def emit_ball_y(a):
-    # BALL_POS_SITE (esi = the ball, ebx = its position): the game's copy into its model, then the model's
-    # y + (its x scale - 1) x BALL_RADIUS, so a ball of every size sits on the road. Clobbers ecx, edx (as the call).
+    # BALL_POS_SITE (esi = the ball, ebx = its position): the game's copy into its model. Then, by the model's x
+    # scale s: above 1 the model's y + (s - 1) x BALL_RADIUS, so a large ball sits on the road on its sphere of 0.5;
+    # else the sphere's radius BALL_RADIUS x s (its look's), and at 0 BALL_R_MIN and the ball's end (BALL_GONE_AGE).
+    # Clobbers ecx, edx (as the call).
     assert BALL_RADIUS == 0.5                       # FLOAT_HALF
     a.label("ball_y")
     a.raw("8B 4E 4C", "mov         ecx,dword ptr [esi+4Ch]")
@@ -380,11 +382,30 @@ def emit_ball_y(a):
     a.raw("53", "push        ebx")
     a.raw("FF 52 18", "call        dword ptr [edx+18h]")
     a.raw("8B 4E 4C", "mov         ecx,dword ptr [esi+4Ch]")
+    a.raw("81 79 %02X %s" % (MODEL_SCALE, _le(F_ONE)), "cmp         dword ptr [ecx+%s],%s" % (_imm(MODEL_SCALE), _imm(F_ONE)))
+    a.jcc_short("jbe", "ball_y_small")             # s <= 1 (s >= 0: the bits order as the floats)
     a.raw("D9 41 %02X" % MODEL_SCALE, "fld         dword ptr [ecx+%s]" % _imm(MODEL_SCALE))
     a.raw("D8 25 " + _le(FLOAT_ONE), "fsub        dword ptr ds:[%08Xh]" % FLOAT_ONE)
     a.raw("D8 0D " + _le(FLOAT_HALF), "fmul        dword ptr ds:[%08Xh]" % FLOAT_HALF)
     a.raw("D8 41 %02X" % (MODEL_POS + 4), "fadd        dword ptr [ecx+%s]" % _imm(MODEL_POS + 4))
     a.raw("D9 59 %02X" % (MODEL_POS + 4), "fstp        dword ptr [ecx+%s]" % _imm(MODEL_POS + 4))
+    a.raw("C3", "ret")
+    a.label("ball_y_small")
+    a.raw("8B 56 %02X" % BALL_BODY, "mov         edx,dword ptr [esi+%s]" % _imm(BALL_BODY))
+    a.raw("85 D2", "test        edx,edx")
+    a.jcc_short("je", "ball_y_done")
+    a.raw("8B 12", "mov         edx,dword ptr [edx]")
+    a.raw("8B 52 04", "mov         edx,dword ptr [edx+4]")
+    a.raw("8B 12", "mov         edx,dword ptr [edx]")
+    a.raw("D9 41 %02X" % MODEL_SCALE, "fld         dword ptr [ecx+%s]" % _imm(MODEL_SCALE))
+    a.raw("D8 0D " + _le(FLOAT_HALF), "fmul        dword ptr ds:[%08Xh]" % FLOAT_HALF)
+    a.raw("D9 5A %02X" % BALL_GEOM_RADIUS, "fstp        dword ptr [edx+%s]" % _imm(BALL_GEOM_RADIUS))
+    a.raw("83 79 %02X 00" % MODEL_SCALE, "cmp         dword ptr [ecx+%s],0" % _imm(MODEL_SCALE))
+    a.jcc_short("jne", "ball_y_done")
+    rmin, gone = _f32(BALL_R_MIN), _f32(BALL_GONE_AGE)
+    a.raw("C7 42 %02X %s" % (BALL_GEOM_RADIUS, _le(rmin)), "mov         dword ptr [edx+%s],%s" % (_imm(BALL_GEOM_RADIUS), _imm(rmin)))
+    a.raw("C7 46 %02X %s" % (BALL_AGE, _le(gone)), "mov         dword ptr [esi+%s],%s" % (_imm(BALL_AGE), _imm(gone)))
+    a.label("ball_y_done")
     a.raw("C3", "ret")
 
 

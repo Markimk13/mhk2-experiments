@@ -6,7 +6,7 @@ usage: ball_look.py <build dir> <out folder> [track] [Größe % ...]     (E2E_PL
 Per size: a race (track 2 = Insel by default, 2 karts, *Größe* of the ball for every kart), the other kart
 drives off, player 1 stands and fires a ball forward; pictures at 0.15 s and 0.3 s, and the ball's body
 height and its model's height and x scale while it rolls: the model should sit (scale - 1) x 0.5 above the
-body (ball_y), 0 before.
+body (ball_y), 0 before; below 100 % 0, the sphere's radius shrinks instead (since 2026-12-21).
 """
 import os
 import sys
@@ -45,7 +45,7 @@ def main():
                 g.shot(os.path.join(out, "ball_%s_%d_%d.png" % (B.TRACKS[track], size, k)))
                 k += 1
             scale = g.f(m + P.MODEL_SCALE)
-            want = (scale - 1) * P.BALL_RADIUS
+            want = max(scale - 1, 0) * P.BALL_RADIUS        # below 1 the sphere shrinks instead (ball_y)
             lift = sorted(lifts)[len(lifts) // 2]
             ok = abs(lift - want) < 0.02
             bad += not ok
