@@ -696,7 +696,7 @@ PRESET_F1 = [name for name, _ in TUNE_PRESETS].index("Formel 1")
 # class; since the walkthrough of 1.14 each its step): hidden ("?") on the page of achievements until
 # that step is open, unless earned. 500 km/h is out of reach without the tuning class.
 ACH_TUNING = ("mtune", "kmh500", "f1", "presets", "hundred49", "rival200", "pros", "david")
-ACH_NEED = {"mtune": TOUR_TUNE, "kmh500": TOUR_TUNE, "f1": TOUR_TUNE_ALL, "presets": TOUR_TUNE_ALL,
+ACH_NEED = {"mtune": TOUR_TUNE, "kmh500": TOUR_TUNE, "f1": TOUR_TUNE_MORE, "presets": TOUR_TUNE_MORE,
             "hundred49": TOUR_KARTS, "rival200": TOUR_KARTS, "pros": TOUR_CHARS, "david": TOUR_CHARS}
 assert set(ACH_NEED) == set(ACH_TUNING)
 # One highscore list per built-in preset from Rakete on (1.13, issue #7): the tuning class's

@@ -904,7 +904,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - The champ line has one name per page (`model.erw_entry`, `erw_opp`, `erw_items`): the preset with
   *Pro Figur* / *Pro Item* on, *Standard* when every row is the game's, else *Geändert*. With three
   names of 15 wide letters it takes two lines and still keeps clear of the line at 505.
-- *Alles zufällig*: the lists' own draws (`tune_random`, `random_preset`); *Computer-Karts*, *Startplatz*,
+- *Alles Zufall*: the lists' own draws (`tune_random`, `random_preset`); *Computer-Karts*, *Startplatz*,
   *Neue Box* and the class stay. Since the own slots a list does not keep the values of *Geändert*,
   so it asks first when any of the three is *Geändert* without being saved. *Alles Standard* leaves the
   rows of *Figuren* and *Items* alone (it only switches them off), so it asks only for tuning values.

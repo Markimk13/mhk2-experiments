@@ -130,7 +130,7 @@ def emit_limit(a):
     a.raw("8B F2", "mov         esi,edx")
     t_mov(a, "ebx", GP_POINTER)
     a.raw("C6 06 00", "mov         byte ptr [esi],0")
-    t_tour(a, TOUR_TUNE_ALL)                       # the walkthrough's short tuning page: only the top speed
+    t_tour(a, TOUR_TUNE_MORE)                      # the walkthrough's short tuning page: only the top speed
     a.jcc_short("jb", "tune_limit_text_top")
     a.call("tune_limit")
     a.raw("85 C9", "test        ecx,ecx")

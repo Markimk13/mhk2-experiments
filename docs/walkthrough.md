@@ -36,14 +36,15 @@ flowchart TB
     B3["<b>200 cc</b><br><i>Win Championship 2 in 150 cc</i>"]
     B4["<b>250 cc</b><br><i>Win Championship 2 in 200 cc</i>"]
     B5["<b>Tuning</b><br>with five presets<br><i>Win Championship 2 in 250 cc</i>"]
-    B6["<b>Tuning: the whole page</b><br>all presets, Edit and own presets<br><i>Win a championship in Tuning<br>with a built-in preset</i>"]
+    B6["<b>Tuning: all presets</b><br>Edit with Gearing and Engine power<br><i>Win a championship in Tuning<br>with a built-in preset</i>"]
+    B7["<b>Tuning: the whole page</b><br>Edit with all eight values, own presets<br><i>Win a championship in Tuning with<br>Gearing or Engine power changed</i>"]
 
     C["<b>In each class from 50 cc to 250 cc</b><br>Championship 2 and tracks 5 to 8<br><i>Win Championship 1 in that class</i>"]
 
     S --> A1 --> A2 --> A3 --> A4 --> A5 --> A6
-    S --> B1 --> B2 --> B3 --> B4 --> B5 --> B6
+    S --> B1 --> B2 --> B3 --> B4 --> B5 --> B6 --> B7
     A6 ~~~ C
-    B6 ~~~ C
+    B7 ~~~ C
 ```
 
 - **Left:** the page [*Advanced*](advanced.md) (*Erweitert*) with [*Opponents*](opponents.md)
@@ -69,6 +70,11 @@ At your first visit, *300 cc* is already chosen and the cursor is on *Next*. You
 
 ![the first tuning page](../screenshots/33-tuning-first.png)
 
+When all presets are open, *Edit* (*Bearbeiten*) changes *Gearing* (*Übersetzung*) and *Engine power*
+(*Motorkraft*) of the preset that you chose. The other six values stay those of the preset. A win
+counts when your values match no built-in preset, also when the kart is slower. Your changed values
+stay when you leave the page or the game.
+
 ## Tips
 
 Two more pages come once: after your first achievement, and after your first time trial record.
@@ -84,7 +90,7 @@ Eight [achievements](stats.md) show as *?* until you can earn them:
 | Step 2 | *A hundred against 49* (*Hundert gegen 49*), *Head to head* (*Kopf an Kopf*) |
 | Step 3 | *Pros* (*Profis*), *David and Goliath* (*David gegen Goliath*) |
 | *Tuning* | *Tuning champion* (*Tuning-Meister*), *500 km/h* |
-| *Tuning*, the whole page | *Formula 1* (*Formel 1*), *All presets* (*Alle Vorlagen*) |
+| *Tuning*, all presets | *Formula 1* (*Formel 1*), *All presets* (*Alle Vorlagen*) |
 
 ## Good to know
 

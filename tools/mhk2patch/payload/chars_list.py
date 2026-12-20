@@ -74,19 +74,7 @@ def list_short(a, L):
     for item in (L.ITEM_EDIT, L.ITEM_HEADS):
         a.raw("B8 " + _le(item), "mov         eax,%s" % _imm(item))
         a.call("tour_hide")
-    a.raw("68 " + _le(f32(L.SHIFT)), "push        %s" % _imm(f32(L.SHIFT)))
-    for k, (first, n) in enumerate(((own, L.ITEMS - own), (L.ITEM_HEADS + 1, len(L.X) - 1))):
-        a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
-        a.raw("05 " + _le(first * MENU_ITEM_SIZE), "add         eax,%s" % _imm(first * MENU_ITEM_SIZE))
-        a.raw("B9 " + _le(n), "mov         ecx,%s" % _imm(n))
-        a.label(p + "_x%d" % k)
-        a.raw("D9 40 24", "fld         dword ptr [eax+24h]")
-        a.raw("D8 04 24", "fadd        dword ptr [esp]")
-        a.raw("D9 58 24", "fstp        dword ptr [eax+24h]")
-        a.raw("83 C0 %02X" % MENU_ITEM_SIZE, "add         eax,%s" % _imm(MENU_ITEM_SIZE))
-        a.raw("49", "dec         ecx")
-        a.jcc_short("jne", p + "_x%d" % k)
-    a.raw("59", "pop         ecx")
+    shift_items(a, p, ((own, L.ITEMS - own), (L.ITEM_HEADS + 1, len(L.X) - 1)), L.SHIFT)
     a.raw("83 BE 48 01 00 00 %02X" % own, "cmp         dword ptr [esi+00000148h],%s" % _imm(own))
     a.jcc_short("jae", p + "_done")                       # the cursor on a hidden entry: the first preset
     select_item(a, own)

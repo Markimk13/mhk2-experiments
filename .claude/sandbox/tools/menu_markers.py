@@ -141,6 +141,14 @@ def part_menu(g):
     # the walkthrough: its pages, the short tuning page, the championship page and the lists before all is open
     C.set_i32(g, P.TOUR_DONE, 0)
     page(g, "walkthrough: the short tuning page", P.PAGE_TUNING)
+    C.set_i32(g, P.TOUR_DONE, 1 << P.TOUR_TUNE_MORE)
+    put(g, P.TUNE_LAST, P.PRESET_F1)
+    put(g, P.TUNE_VALUES, *P.TUNE_PRESETS[P.PRESET_F1][1])
+    page(g, "walkthrough: the tuning page, step 2", P.PAGE_TUNING)
+    page(g, "walkthrough: Bearbeiten, step 2", P.PAGE_KART)
+    put(g, P.TUNE_VALUES, 300)
+    page(g, "walkthrough: the tuning page, step 2, changed", P.PAGE_TUNING)
+    C.set_i32(g, P.TOUR_DONE, 0)
     put(g, 0x10, 2)
     for step in (0, 1, 3, 5):
         C.set_i32(g, P.TOUR_STEP, step)

@@ -5,7 +5,8 @@ import unittest
 
 import helpers  # noqa: F401 - puts tools on sys.path
 import mhk2patch.consts as K
-from mhk2patch.model import tour_convert, tour_faster, tour_goal, tour_open, tour_start, tour_win
+from mhk2patch.model import (tour_convert, tour_faster, tour_goal, tour_keeps_values, tour_open, tour_start, tour_win,
+                             tour_win_tune)
 from mhk2patch.texts import TEXTS, text_overrides
 
 
@@ -15,7 +16,7 @@ class Tour(unittest.TestCase):
         self.assertEqual(tour_start(2, 0b11), (1, 0))                  # championships won before: "Gegner" is open
         self.assertEqual(tour_start(5, 0x3F), (K.TOUR_STEPS, K.TOUR_DONE_ALL))
         step, done = tour_start(5, 0x3F)
-        self.assertTrue(all(tour_open(n, step, done, 5) for n in range(1, K.TOUR_TUNE_ALL + 1)))
+        self.assertTrue(all(tour_open(n, step, done, 5) for n in range(1, K.TOUR_PAGES + 1)))
         self.assertEqual(tour_start(4, 0x20), (0, 0))                  # bit 5 comes from the tuning values
 
     def test_open(self):
@@ -26,13 +27,37 @@ class Tour(unittest.TestCase):
         self.assertTrue(tour_open(K.TOUR_TUNE, 0, 0, 5))
         self.assertFalse(tour_open(K.TOUR_TUNE_ALL, 6, 0, 5))
         self.assertTrue(tour_open(K.TOUR_TUNE_ALL, 0, 1 << K.TOUR_TUNE_ALL, 5))
-        self.assertTrue(all(tour_open(n, 0, 0, 0, free=True) for n in range(1, K.TOUR_TUNE_ALL + 1)))
+        self.assertTrue(all(tour_open(n, 0, 0, 0, free=True) for n in range(1, K.TOUR_PAGES + 1)))
+        # the tuning class's middle step: a save of 1.14-pre98 to pre106 with the whole page has no bit of it
+        self.assertTrue(tour_open(K.TOUR_TUNE_MORE, 0, 1 << K.TOUR_TUNE_ALL, 5))
+        self.assertTrue(tour_open(K.TOUR_TUNE_MORE, 0, 1 << K.TOUR_TUNE_MORE, 5))
+        self.assertFalse(tour_open(K.TOUR_TUNE_ALL, 6, 1 << K.TOUR_TUNE_MORE, 5))
+        self.assertFalse(tour_open(K.TOUR_TUNE_MORE, 6, 0, 5))
 
     def test_win(self):
         self.assertEqual(tour_win(0, False), 1)                        # the first win needs no change
         for step in range(1, K.TOUR_STEPS):
             self.assertEqual((tour_win(step, False), tour_win(step, True)), (step, step + 1))
         self.assertEqual(tour_win(K.TOUR_STEPS, True), K.TOUR_STEPS)
+
+    def test_win_in_the_tuning_class(self):
+        more, whole = 1 << K.TOUR_TUNE_MORE, 1 << K.TOUR_TUNE_ALL
+        self.assertEqual((tour_win_tune(0, False), tour_win_tune(0, True)), (0, more))
+        self.assertEqual((tour_win_tune(more, True), tour_win_tune(more, False)), (more, more | whole))
+        self.assertEqual((tour_win_tune(whole, True), tour_win_tune(whole, False)), (whole, whole))
+
+    def test_values_of_the_middle_step(self):
+        for _, p in K.TUNE_PRESETS:
+            self.assertTrue(tour_keeps_values(p))
+            self.assertTrue(tour_keeps_values((50, 1000) + tuple(p[2:])))
+            self.assertFalse(tour_keeps_values(tuple(p[:7]) + (p[7] + 1,)))
+        self.assertEqual(TEXTS["de"]["rows"][:K.TOUR_EDIT_ROWS], ("Übersetzung", "Motorkraft"))
+
+    def test_middle_step_layout(self):
+        xs = [x + K.TOUR_PICK_SHIFT for x in K.PICK_X[1:]]
+        self.assertEqual(xs, [-200.0, 0.0, 200.0])
+        last = K.EDIT_Y0_SHORT + K.EDIT_Y_STEP_SHORT * (K.TOUR_EDIT_ROWS - 1)
+        self.assertGreaterEqual(K.TUNE_Y_LIMIT["kart"] - (last + 30), 20)
 
     def test_first_order_of_the_steps(self):
         # what each step of 1.14-pre98 to pre105 had opened, and what it has now
@@ -58,6 +83,8 @@ class Tour(unittest.TestCase):
     def test_goal(self):
         self.assertEqual(tour_goal(0, 0, 0, 1), K.TXT_TOUR_GOAL0)
         self.assertEqual(tour_goal(3, 0, 5, 5), K.TXT_TOUR_GOAL_TUNE)
+        self.assertEqual(tour_goal(3, 1 << K.TOUR_TUNE_MORE, 5, 5), K.TXT_TOUR_GOAL_TUNE + 1)
+        self.assertEqual(tour_goal(3, 1 << K.TOUR_TUNE_ALL, 5, 5), K.TXT_TOUR_GOAL0 + 3)
         self.assertEqual(tour_goal(3, 0, 5, 4), K.TXT_TOUR_GOAL0 + 3)
         self.assertEqual(tour_goal(K.TOUR_STEPS, 0, 4, 2), K.TXT_TUNING_HIDDEN)
         self.assertEqual(tour_goal(0, 0, 0, 1, free=True), K.TXT_TUNING_HIDDEN)
@@ -100,7 +127,7 @@ class Tour(unittest.TestCase):
 
     def test_hidden_achievements(self):
         self.assertEqual(set(K.ACH_NEED), set(K.ACH_TUNING))
-        self.assertTrue(all(1 <= n <= K.TOUR_TUNE_ALL for n in K.ACH_NEED.values()))
+        self.assertTrue(all(1 <= n <= K.TOUR_PAGES for n in K.ACH_NEED.values()))
 
 
 if __name__ == "__main__":

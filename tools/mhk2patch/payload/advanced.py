@@ -1,6 +1,6 @@
 """The page "Erweitert" (PAGE_ERW, opened by its button on the championship page; user 2026-12-19): the
 buttons "Tuning" (tuning class only), "Gegner" and "Items", each with its values in a small line, and
-"Alles zufällig" and "Alles Standard" for all of them at once.
+"Alles Zufall" and "Alles Standard" for all of them at once.
 """
 from ..asm import _imm, _le
 from ..consts import *
@@ -249,7 +249,7 @@ def emit_erw_page(a):
         a.call("tune_button")
     a.raw("B8 " + _le(TXT_ERW_TITLE), "mov         eax,%s" % _imm(TXT_ERW_TITLE))
     a.call("tune_title")
-    # the walkthrough: "Alles zufällig" and "Items" come later
+    # the walkthrough: "Alles Zufall" and "Items" come later
     t_tour(a, TOUR_EVERYTHING)
     a.jcc_short("jae", "erw_build_random")
     a.raw("B8 " + _le(ERW_ITEM_RANDOM), "mov         eax,%s" % _imm(ERW_ITEM_RANDOM))
@@ -339,7 +339,7 @@ def emit_erw_input(a):
     a.jmp("tune_out")
 
     # Would the button of CONF_KIND overwrite values that no preset has? The tuning
-    # class's (both buttons), the rows of "Figuren" and the grid of "Items" ("Alles zufällig"; "Alles
+    # class's (both buttons), the rows of "Figuren" and the grid of "Items" ("Alles Zufall"; "Alles
     # Standard" leaves them, it switches "Pro Figur" and "Pro Item" off). Returns "not equal" if it would.
     # ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("erw_unsaved")
@@ -363,7 +363,7 @@ def emit_erw_input(a):
     a.raw("83 C9 01", "or          ecx,1")
     a.raw("C3", "ret")
 
-    # "Alles zufällig": a built-in preset of each list, never the one chosen now (random_preset), with "Pro
+    # "Alles Zufall": a built-in preset of each list, never the one chosen now (random_preset), with "Pro
     # Figur" and "Pro Item" on so that they count; the tuning values only in the tuning class. "Karts",
     # "Startplatz" and "Neue Box" stay. ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx, edi.
     a.label("erw_random")
@@ -397,7 +397,7 @@ def emit_erw_input(a):
     a.jcc_short("jne", "erw_std_done")
     t_tour(a, TOUR_TUNE)
     a.jcc_short("jb", "erw_std_done")
-    t_tour(a, TOUR_TUNE_ALL)
+    t_tour(a, TOUR_TUNE_MORE)
     a.jcc_near("jae", "tune_reset")
     a.raw("57", "push        edi")                       # the walkthrough's short tuning page: its first preset
     a.call("tour_tune_first")

@@ -38,13 +38,13 @@ TXT_OPP_VALUES_CHAR_STD = 852   # ... "Standard" (every opponent on it; user, 20
 TXT_ERW_BUTTON, TXT_ERW_TITLE, TXT_ERW_LINE, TXT_ERW_LINE_TUNE, TXT_ERW_TUNE_LINE = 1000, 1001, 1002, 1003, 1004
 TXT_ERW_RANDOM, TXT_ERW_STD, TXT_ERW_CONF0, TXT_ERW_CONF_INFO, TXT_ERW_TUNE = 1005, 1006, 1007, 1009, 1010
 # The walkthrough: per page (1..TOUR_PAGES) its title and text, per step reached the next goal (the line on
-# the championship page; the last one is the tuning class's), the sentences of TOUR_PRESETS, the line under
+# the championship page; the last two are the tuning class's), the sentences of TOUR_PRESETS, the line under
 # "Erweitert" before "Items" is open (without and with the tuning class)
 TXT_TOUR_TITLE0 = 1011
 TXT_TOUR_TEXT0 = TXT_TOUR_TITLE0 + TOUR_PAGES
 TXT_TOUR_GOAL0 = TXT_TOUR_TEXT0 + TOUR_PAGES
 TXT_TOUR_GOAL_TUNE = TXT_TOUR_GOAL0 + TOUR_STEPS
-TXT_TOUR_PICK0 = TXT_TOUR_GOAL_TUNE + 1
+TXT_TOUR_PICK0 = TXT_TOUR_GOAL_TUNE + 2
 TXT_TOUR_LINE = TXT_TOUR_PICK0 + len(TOUR_PRESETS)
 TXT_TOUR_LINE_TUNE = TXT_TOUR_LINE + 1
 # The line under "Erweitert" in two lines (more than ERW_ONE_LINE characters of values), and the changed values

@@ -12,7 +12,7 @@ from ..consts import *
 
 __all__ = ["c_disp", "cell_std", "ch_page", "ch_select", "char_of", "dbg_stamp", "emit_tune_base", "esp_op", "fc", "fpu_flags",
            "get_text", "item_float", "list_side", "nav_keys", "nav_target", "medal_strings_free", "medal_times", "open_page",
-           "phys_flag", "rt_inc", "select_item", "st_inc", "st_unlock_id", "t_active", "tab_side", "t_call_import",
+           "phys_flag", "rt_inc", "select_item", "shift_items", "st_inc", "st_unlock_id", "t_active", "tab_side", "t_call_import",
            "t_lea", "t_tour", "t_mem", "t_mov", "t_store", "tdisp", "upd_off_flag"]
 
 
@@ -110,6 +110,24 @@ def item_float(a, item, field, value):           # a float of an item: +24h its 
     off = MENU_ITEM_SIZE * item + field
     bits = struct.unpack("<I", struct.pack("<f", value))[0]
     a.raw("C7 80 %s %s" % (_le(off), _le(bits)), "mov         dword ptr [eax+%08Xh],%s" % (off, _imm(bits)))
+
+
+def shift_items(a, label, ranges, dx):
+    """The menu items of each (first, number) in `ranges` move by dx to the side. esi = menu. Clobbers eax, ecx."""
+    bits = struct.unpack("<I", struct.pack("<f", dx))[0]
+    a.raw("68 " + _le(bits), "push        %s" % _imm(bits))
+    for k, (first, n) in enumerate(ranges):
+        a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
+        a.raw("05 " + _le(first * MENU_ITEM_SIZE), "add         eax,%s" % _imm(first * MENU_ITEM_SIZE))
+        a.raw("B9 " + _le(n), "mov         ecx,%s" % _imm(n))
+        a.label("%s_x%d" % (label, k))
+        a.raw("D9 40 24", "fld         dword ptr [eax+24h]")
+        a.raw("D8 04 24", "fadd        dword ptr [esp]")
+        a.raw("D9 58 24", "fstp        dword ptr [eax+24h]")
+        a.raw("83 C0 %02X" % MENU_ITEM_SIZE, "add         eax,%s" % _imm(MENU_ITEM_SIZE))
+        a.raw("49", "dec         ecx")
+        a.jcc_short("jne", "%s_x%d" % (label, k))
+    a.raw("59", "pop         ecx")
 
 
 def c_disp(a, name):
@@ -263,7 +281,7 @@ def select_item(a, item):
 
 def t_tour(a, step):
     """Is a step of the walkthrough open (tour_open)? "below" if not; keeps every register."""
-    a.raw("6A %02X" % step, "push        %d" % step)
+    a.raw("6A %02X" % step, "push        %s" % _imm(step))
     a.call("tour_open")
 
 

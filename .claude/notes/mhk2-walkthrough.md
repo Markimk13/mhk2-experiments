@@ -1,6 +1,6 @@
 ---
 name: mhk2-walkthrough
-description: "The walkthrough (1.14, built 2026-12-19, `payload/tour.py`): the settings of Erweitert and the tuning class open step by step by winning championships; the state in settings.dat, `tour_open` and every place that asks it, the page in place of the main menu (Menu::SetPage reads the page number again), the short tuning page, hidden rows, old saves, what the tests need (`restore(tour=True)`), `tour_test.py`"
+description: "The walkthrough (1.14, built 2026-12-19, `payload/tour.py`): the settings of Erweitert and the tuning class open step by step by winning championships; the state in settings.dat, `tour_open` and every place that asks it, the page in place of the main menu (Menu::SetPage reads the page number again), the three steps of the tuning class, hidden rows, old saves, what the tests need (`restore(tour=True)`), `tour_test.py`"
 ---
 
 ## The idea (user, 2026-12-19)
@@ -17,11 +17,24 @@ code in `docs/how-it-works.md` (Walkthrough).
 ## The order (user, 2026-12-20: "first all Gegner, then Items, so editing Gegner also unlocks one step earlier")
 
 1 *Tempo*, *Verbesserte Gegner*; 2 *Computer-Karts*, *Startplatz*; 3 *Pro Figur*; 4 *Items* and
-*Bearbeiten* of *Figuren* (`TOUR_CHARS_EDIT`); 5 *Pro Item*; 6 *Bearbeiten* of *Items*, *Alles zufällig*.
+*Bearbeiten* of *Figuren* (`TOUR_CHARS_EDIT`); 5 *Pro Item*; 6 *Bearbeiten* of *Items*, *Alles Zufall*.
 1.14-pre98 to pre105 had *Items* as 3, *Pro Figur* as 4 and *Bearbeiten* of *Figuren* in 5 (marker "TOUR", now
 "TOU2"). `tour_convert`: old step 3 becomes 4, everything else keeps its number, the waiting pages 3 and 4
 change places. Checked for each old step: nothing open gets locked, a second start converts nothing
 (`tour_test.py old`). The code may go when nobody has such a save any more (it was never in a release).
+
+## The tuning class in three steps (user, 2026-12-20: "can we unlock the tuning class in 2 steps too?", "Build it")
+
+`TOUR_TUNE` (7) five presets; `TOUR_TUNE_MORE` (11) all built-in presets and *Bearbeiten* with the first
+`TOUR_EDIT_ROWS` rows (*Übersetzung*, *Motorkraft*), by a win with a built-in preset; `TOUR_TUNE_ALL` (8) the
+rest and the own presets, by a win with values of no built-in preset. 11 came later and took the next free bit,
+so the old bit 8 still means everything and no save needs a conversion (`tour_open(11)` = bit 11 or 8).
+- A new reader asks `TOUR_TUNE_MORE` for "all presets" (the draw, *Am Limit*, `pick_details`, *Alles
+  Standard*, the achievements f1 and presets) and `TOUR_TUNE_ALL` for the other rows and own presets.
+- Second step: "Geändert" stands alone in the own column (item `OWN_SLOTS`, y of the first line); while it is
+  not shown, the column goes and the other three move by `TOUR_PICK_SHIFT`.
+- `tour_tune_page` opens the whole page for good only for an own preset or six other values that are no
+  built-in preset's (`model.tour_keeps_values`), never for the two rows the player edits.
 
 ## The line under *Erweitert* (user, 2026-12-20: "it shows Gegner: Geändert but should show the stats")
 
@@ -29,18 +42,18 @@ Every reader did ask `opp_perchar` / `items_peritem`, so a locked *Pro Figur* wa
 wrong for another reason: `erw_opp` and `erw_items` turned **any** changed row into "Geändert". They list the
 changed values now (`model.erw_parts`, `erw_line`); "Geändert" is left for own values of *Figuren* / *Items* with
 *Pro Figur* / *Pro Item* on and open. Two lines above 41 characters (`km_erw2`: the button 26 units higher).
-*Alles zufällig* and *Alles Standard* ask step 7 too: with class 5 still chosen but locked, the tuning values stay.
+*Alles Zufall* and *Alles Standard* ask step 7 too: with class 5 still chosen but locked, the tuning values stay.
 
 ## State
 
 - Fields behind *Startplatz*: `TOUR_MARK` gp+0x2DB8 "TOU2", `TOUR_STEP` 0..6, `TOUR_DONE`, `TOUR_PEND`
-  (bit n = page n: 1..6 steps, 7 tuning class, 8 its whole page, 9 first achievement, 10 first record).
+  (bit n = page n: 1..6 steps, 7 tuning class, 8 its whole page, 9 first achievement, 10 first record, 11 its second step).
   One free dword is left (0x2DC8) in front of the tuning values' block.
 - No marker (`model.tour_start`): level >= 5 -> all open; a championship 1 won (mask & 1Fh; bit 5 comes
   from the tuning values) -> step 1; else 0. `tour_init` writes the marker at the first main menu.
 - `tour_open(n)`: "below" = locked, keeps every register, argument on the stack (`t_tour(a, n)` in
   common.py, 7 bytes). `FREI` (*Alles freigeschaltet*) opens everything. Step 7 follows the level only,
-  step 8 the done bit only.
+  step 8 the done bit only, 11 bit 11 or 8.
 - A locked setting races at the game's value, the save keeps its value. A new setting of *Gegner* or
   *Items* needs `t_tour` in its reader in the race, in its row (`opp_hidden`), `ch_custom` and the line
   under *Erweitert* (`erw_opp`, `erw_items`, `model.erw_parts`).
@@ -63,6 +76,6 @@ changed values now (`model.erw_parts`, `erw_line`); "Geändert" is left for own 
 - `ghosttest.restore()` writes the walkthrough as **complete** into the test save; without that every
   older test of *Gegner*, *Items* and the tuning page would find its rows hidden. `restore(tour=False)` is the
   fixture as it is (step 1: its mask has championships won).
-- `tour_test.py <out dir> [steps] [later] [tuning] [race] [tips] [saves] [line] [old] [random]`: the way of a new player with pictures, the keys,
-  what counts in a race, old saves, the save after a restart. A win is made with `classtest.trophy_page`
+- `tour_test.py <out dir> [steps] [later] [tuning] [race] [tips] [saves] [line] [old] [random] [middle]`: the way of a new player with pictures, the keys,
+  what counts in a race, old saves, the save after a restart (`middle`: the second tuning step in a save; a save that gets own presets needs `OWN_MARK` and cleared slots). A win is made with `classtest.trophy_page`
   after `RT_TROPHY` is cleared. `menu_markers.py` has the pages, `menu_shots.py` walk and tunefirst the docs' pictures.

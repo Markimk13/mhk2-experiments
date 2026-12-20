@@ -144,7 +144,7 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Erweitert** (1.14). Menu page 2Ch (`payload/advanced.py`). Outside the tuning class its row *Tuning*
   is two empty labels, which the game's ↑ and ↓ skip, so every item keeps its number. The field
   `km_erw` in memory tells the tuning page who opened it: *Weiter* and *Zurück* then lead back to
-  *Erweitert*. *Alles zufällig* uses the draws of the three lists' own *Zufall*. The line on the
+  *Erweitert*. *Alles Zufall* uses the draws of the three lists' own *Zufall*. The line on the
   championship page names one entry per page (`model.erw_entry`): the chosen preset, *Standard*
   or *Geändert*.
 - **More karts** (1.14). The race setup (fn 0x408540) makes 7 cars when a race has computer
@@ -364,12 +364,13 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 
 ## Walkthrough
 
-`payload/tour.py` (1.14). `model.py` has the same rules as `tour_start`, `tour_open`, `tour_win`
-and `tour_goal`.
+`payload/tour.py` (1.14). `model.py` has the same rules as `tour_start`, `tour_open`, `tour_win`,
+`tour_win_tune`, `tour_keeps_values` and `tour_goal`.
 
 - **State.** Four fields in `settings.dat` behind *Startplatz*: `TOUR_MARK` (GameParameters +
   2DB8h, "TOU2"), `TOUR_STEP` (0 to 6), `TOUR_DONE` and `TOUR_PEND`. Bit *n* of the last two is page
-  *n*: 1 to 6 the steps, 7 the tuning class, 8 its whole page, 9 and 10 the tips. A save without the
+  *n*: 1 to 6 the steps, 7 the tuning class, 8 its whole page, 9 and 10 the tips, 11 its
+  second step (all presets, two rows of *Bearbeiten*). A save without the
   marker gets its start from the unlocked class and the won championships (`tour_state`,
   `tour_init`).
 - **The first order.** 1.14-pre98 to pre105 had *Items* as step 3 and *Pro Figur* as step 4 (marker
@@ -384,7 +385,13 @@ and `tour_goal`.
 - **A win.** `trophy_build` calls `tour_win` once for each championship that player 1 wins. It
   compares the settings of the current step with their defaults. *Tempo* has to be above the
   default of the class (`opp_class_tempo`). For the tuning class it asks
-  `tune_match` for a built-in preset.
+  `tune_match`: a built-in preset opens page 11, then values that match none open page 8. One win
+  opens one of them.
+- **The tuning class.** Bit 8 also opens the second step (`tour_open`), so a save of 1.14-pre98 to
+  pre106 with the whole page keeps it. In the second step, `opp_hidden` hides the rows behind
+  *Motorkraft*, `edit_short` the buttons of the own presets, and `tour_pick_mid` the own column
+  of the tuning page. Values that come from the whole page (under *Alles freigeschaltet*) open it
+  for good: an own preset, or six other values that no built-in preset has (`tour_tune_two`).
 - **The page.** `main_build` asks `tour_due` before it builds the main menu. If a page waits, it
   writes page 2Dh into the page number that `Menu::SetPage` (0x413DE0) reads again after its
   builders. One page comes for each visit; `items_on` allows the next one at a race start.
@@ -394,7 +401,7 @@ and `tour_goal`.
   stands higher.
 - **Hidden rows.** `tour_hide` turns an item into an empty label, so the items keep their numbers
   and the keys skip it. `list_short` does this for the own column of *Figuren* and *Items*,
-  `tour_pick_build` for the tuning page.
+  `tour_pick_build` and `tour_pick_mid` for the tuning page.
 
 ## Challenges
 

@@ -24,8 +24,8 @@ TEXTS = {
         "pick_heads": ("Eigene", "Schnell", "Anders fahren", "Klassen"),
         "pick_changed": "Geändert", "edit": "Bearbeiten",
         "erw_values": ("Tempo %d %%", "verbessert %d", "Karts %s", "ganz hinten", "Spezial %d %%", "Neue Box %s"),
-        "erw": "Erweitert", "erw_random": "Alles zufällig", "erw_std": "Alles Standard", "erw_top": "Spitze etwa %d km/h",
-        "erw_conf": ("Alles zufällig wählen?", "Alles auf Standard stellen?"),
+        "erw": "Erweitert", "erw_random": "Alles Zufall", "erw_std": "Alles Standard", "erw_top": "Spitze etwa %d km/h",
+        "erw_conf": ("Alles Zufall wählen?", "Alles auf Standard stellen?"),
         "erw_conf_info": "Deine geänderten Werte sind in keiner Vorlage gespeichert<br>und gehen verloren.",
         # The walkthrough (tour): per page its title and text (*..* orange), per step reached the next goal
         # (the last one: the tuning class), a sentence per preset of the short tuning page
@@ -57,7 +57,7 @@ TEXTS = {
              "<br>Schalte es an. *Alle gleich* ist schon gewählt."
              "<br><br>Gewinne eine Meisterschaft mit einer Vorlage<br>bei *Pro Item* (nicht *Standard*)."),
             ("Alles offen", "Unter *Erweitert* ist jetzt alles offen:"
-             "<br><br>*Alles zufällig* würfelt Gegner und Items auf einmal."
+             "<br><br>*Alles Zufall* würfelt Gegner und Items auf einmal."
              "<br>Bei den Items öffnet *Bearbeiten* alle Werte, und Du"
              "<br>kannst eigene Vorlagen speichern."
              "<br><br>Viel Spaß beim Ausprobieren!"),
@@ -65,26 +65,35 @@ TEXTS = {
              "<br>mit Karts und Welten, die es im Spiel nicht gibt."
              "<br><br>Zum Anfang gibt es fünf Vorlagen. *300 cc* ist schon"
              "<br>gewählt, Du kannst also gleich losfahren."
-             "<br><br>Gewinne in dieser Klasse eine Meisterschaft.<br>Dann öffnen sich alle Vorlagen und Werte."),
-            ("Tuning: alles offen", "Die Seite *Tuning* zeigt jetzt alle Vorlagen."
-             "<br><br>*Bearbeiten* öffnet die acht Werte: Motorkraft, Haftung,"
-             "<br>Schwerkraft und mehr. Eine Zeile zeigt Dir, ob das Kart"
-             "<br>damit noch fahrbar ist."
-             "<br><br>Deine eigenen Vorlagen kannst Du speichern."),
+             "<br><br>Gewinne in dieser Klasse eine Meisterschaft.<br>Dann öffnen sich alle Vorlagen."),
+            ("Tuning: alles offen", "*Bearbeiten* zeigt jetzt alle acht Werte: auch Haftung,"
+             "<br>Gewicht, Bremsen, Lenkung, Anpressdruck und Schwerkraft."
+             "<br><br>Gefällt Dir ein Kart? Mit *Speichern* wird es zu Deiner"
+             "<br>eigenen Vorlage. Du hast Platz für acht."
+             "<br><br>Probier die *Schwerkraft* unter 50 %: Das gibt weite Sprünge."
+             "<br>Die Zeile *Am Limit* zeigt Dir, ob es noch fahrbar ist."),
             ("Dein erster Erfolg", "Du hast Deinen ersten Erfolg geschafft."
              "<br><br>Alle Erfolge und Deine Statistik findest Du unter"
              "<br>*Bestzeiten*, *Statistik*."),
             ("Deine erste Bestzeit", "Du hast eine Bestzeit im Zeitfahren aufgestellt."
              "<br><br>Diese Fahrt ist jetzt Dein Phantom: Beim nächsten"
              "<br>Zeitfahren auf der Strecke fährt sie als Gegner mit."
-             "<br><br>Schlägst Du sie, fährst Du gegen die neue.")),
+             "<br><br>Schlägst Du sie, fährst Du gegen die neue."),
+            ("Tuning: alle Vorlagen", "Die Seite *Tuning* zeigt jetzt alle Vorlagen."
+             "<br><br>Neu ist auch *Bearbeiten*. Dort änderst Du zwei Werte"
+             "<br>der Vorlage, die Du gewählt hast:"
+             "<br>*Übersetzung*: wie schnell das Kart höchstens fährt"
+             "<br>*Motorkraft*: wie kräftig es beschleunigt"
+             "<br><br>Probier: Nimm *300 cc* und stell beide höher."
+             "<br><br>Gewinne eine Meisterschaft mit geänderten Werten.<br>Dann öffnen sich die anderen sechs.")),
         "tour_goals": ("Gewinne eine Meisterschaft, dann kannst Du die Gegner einstellen.",
                        "Nächstes Ziel: Gewinne mit schnellerem Tempo oder Verbesserten Gegnern.",
                        "Nächstes Ziel: Ändere Computer-Karts oder Startplatz und gewinne.",
                        "Nächstes Ziel: Gewinne mit Pro Figur und einer Vorlage.",
                        "Nächstes Ziel: Ändere etwas bei den Items und gewinne.",
                        "Nächstes Ziel: Gewinne mit Pro Item und einer Vorlage.",
-                       "Nächstes Ziel: Gewinne mit einer Tuning-Vorlage, dann öffnen sich alle."),
+                       "Nächstes Ziel: Gewinne mit einer Tuning-Vorlage, dann öffnen sich alle.",
+                       "Nächstes Ziel: Ändere Übersetzung oder Motorkraft und gewinne."),
         "tour_pick": ("Schneller als jede Klasse des Spiels, aber noch gut zu fahren.",
                       "Extrem schnell mit viel Haftung. Nur für schnelle Reaktionen!",
                       "Kaum Haftung: Das Kart rutscht in jeder Kurve.",
@@ -376,26 +385,35 @@ TEXTS = {
              "<br>karts and worlds that the game does not have."
              "<br><br>You start with five presets. *300 cc* is chosen"
              "<br>already, so you can drive right away."
-             "<br><br>Win a championship in this class.<br>Then all presets and values open."),
-            ("Tuning: everything open", "The page *Tuning* now shows all presets."
-             "<br><br>*Edit* opens the eight values: engine power, grip,"
-             "<br>gravity and more. A line tells you whether the kart"
-             "<br>can still be driven with them."
-             "<br><br>You can save your own presets."),
+             "<br><br>Win a championship in this class.<br>Then all presets open."),
+            ("Tuning: everything open", "*Edit* now shows all eight values: also grip, weight,"
+             "<br>brakes, steering, downforce and gravity."
+             "<br><br>You like a kart? *Save* makes it your own preset."
+             "<br>You have room for eight."
+             "<br><br>Try a *Gravity* below 50 %: you get long jumps."
+             "<br>The line *Pushing the limits* tells you if you can still drive."),
             ("Your first achievement", "You have earned your first achievement."
              "<br><br>All achievements and your stats are under"
              "<br>*Highscore*, *Stats*."),
             ("Your first record", "You have set a record in a time trial."
              "<br><br>This run is now your phantom: in the next time trial"
              "<br>on this track it races against you."
-             "<br><br>Beat it, and you race against the new one.")),
+             "<br><br>Beat it, and you race against the new one."),
+            ("Tuning: all presets", "The page *Tuning* now shows all presets."
+             "<br><br>*Edit* is new too. There you change two values"
+             "<br>of the preset that you chose:"
+             "<br>*Gearing*: how fast the kart can go"
+             "<br>*Engine power*: how strongly it accelerates"
+             "<br><br>Try this: take *300 cc* and set both higher."
+             "<br><br>Win a championship with changed values.<br>Then the other six open.")),
         "tour_goals": ("Win a championship, then you can change the opponents.",
                        "Next goal: win with a faster Pace or Improved opponents.",
                        "Next goal: change Computer karts or Starting position and win.",
                        "Next goal: win with Per character and a preset.",
                        "Next goal: change something about the items and win.",
                        "Next goal: win with Per item and a preset.",
-                       "Next goal: win with a tuning preset to open all of them."),
+                       "Next goal: win with a tuning preset to open all of them.",
+                       "Next goal: change Gearing or Engine power and win."),
         "tour_pick": ("Faster than every class of the game, but still easy to drive.",
                       "Extremely fast with a lot of grip. For quick reactions only!",
                       "Hardly any grip: the kart slides in every corner.",

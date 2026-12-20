@@ -166,12 +166,17 @@ TOUR_MAGIC_OLD = 0x52554F54     # "TOUR"
 TOUR_STEP, TOUR_DONE, TOUR_PEND = TOUR_MARK + 4, TOUR_MARK + 8, TOUR_MARK + 12
 assert TOUR_PEND + 4 <= TUNE_VALUES - 0x80
 (TOUR_OPP, TOUR_KARTS, TOUR_CHARS, TOUR_ITEMS, TOUR_PERITEM, TOUR_EVERYTHING, TOUR_TUNE, TOUR_TUNE_ALL,
- TOUR_TIP_ACH, TOUR_TIP_REC) = range(1, 11)
+ TOUR_TIP_ACH, TOUR_TIP_REC, TOUR_TUNE_MORE) = range(1, 12)
+# The tuning class has three steps (user 2026-12-20): TOUR_TUNE the five presets, TOUR_TUNE_MORE every built-in
+# preset and "Bearbeiten" with the first TOUR_EDIT_ROWS rows, TOUR_TUNE_ALL the other rows and the own presets. The
+# middle one came later and took the next free number, so the bit TOUR_TUNE_ALL of an older save still means
+# everything (tour_open: it opens TOUR_TUNE_MORE too).
+TOUR_EDIT_ROWS = 2              # "Übersetzung", "Motorkraft"
 TOUR_STEPS = TOUR_EVERYTHING    # the steps of "Erweitert"
 TOUR_CHARS_EDIT = TOUR_ITEMS    # "Bearbeiten" and the own presets of "Figuren" come with "Items"
 TOUR_OLD_ITEMS, TOUR_OLD_CHARS = 3, 4           # (in TOUR_MAGIC_OLD's order)
 assert (TOUR_CHARS, TOUR_ITEMS) == (TOUR_OLD_ITEMS, TOUR_OLD_CHARS)
-TOUR_PAGES = TOUR_TIP_REC
+TOUR_PAGES = TOUR_TUNE_MORE
 TOUR_DONE_ALL = sum(1 << n for n in range(TOUR_TUNE, TOUR_PAGES + 1))
 # Per character (issue #41): the row "Pro Figur" and the 14 rows of the page "Figuren" in a
 # highscore entry the game never reaches (50 cc, track 59; HS_USED): the marker, then one dword
@@ -330,6 +335,9 @@ PICK_NAV_N = PICK_N + 4         # pick_nav: one byte per item and way (up, down,
 TOUR_PRESETS = tuple(_PRESET_NO[n] for n in ("300 cc", "Rakete", "Glatteis", "Mondfahrt", "Schnecke"))
 TOUR_PICK_Y0, TOUR_PICK_Y_STEP = 170, 32
 TOUR_PICK_X_BUTTONS = (-200.0, 0.0, 200.0)      # Zufall, Weiter, Zurück
+# The second step: the whole page without own presets. Its own column holds only "Geändert"; while that is not
+# shown, the other three columns move to the middle.
+TOUR_PICK_SHIFT = -100.0
 assert sorted(p for p, _, _ in PICK_ENTRIES) == list(range(PRESETS_ALL)) + [PICK_CHANGED]
 assert all(p == len(TUNE_PRESETS) + k for k, (p, c, _) in enumerate(PICK_ENTRIES[:OWN_SLOTS]))   # slots 0..7 = items 0..7
 

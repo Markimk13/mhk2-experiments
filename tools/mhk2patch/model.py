@@ -360,7 +360,25 @@ def tour_open(n, step, done, level, free=False):
         return True
     if n <= TOUR_STEPS:
         return step >= n
-    return level >= 5 if n == TOUR_TUNE else bool(done >> n & 1)
+    if n == TOUR_TUNE:
+        return level >= 5
+    return bool(done >> n & 1) or (n == TOUR_TUNE_MORE and bool(done >> TOUR_TUNE_ALL & 1))
+
+
+def tour_win_tune(done, builtin):
+    """The done bits after a championship won in the tuning class (tour_win). builtin: its values equal a
+    built-in preset. One opens TOUR_TUNE_MORE, then values that equal none open TOUR_TUNE_ALL."""
+    if done >> TOUR_TUNE_ALL & 1:
+        return done
+    if not done >> TOUR_TUNE_MORE & 1:
+        return done | builtin << TOUR_TUNE_MORE
+    return done | (not builtin) << TOUR_TUNE_ALL
+
+
+def tour_keeps_values(values):
+    """The second step of the tuning class: may these values stay on the page with two rows
+    (tour_tune_two)? Only when the other six are those of a built-in preset; else the whole page opens."""
+    return any(tuple(values[TOUR_EDIT_ROWS:]) == tuple(p[TOUR_EDIT_ROWS:]) for _, p in TUNE_PRESETS)
 
 
 def tour_win(step, changed):
@@ -378,7 +396,7 @@ def tour_faster(tempo, cls):
 def tour_goal(step, done, level, cls, free=False):
     """The text id of the line with the next goal on the championship page (tour_goal)."""
     if cls == 5 and not tour_open(TOUR_TUNE_ALL, step, done, level, free):
-        return TXT_TOUR_GOAL_TUNE
+        return TXT_TOUR_GOAL_TUNE + tour_open(TOUR_TUNE_MORE, step, done, level, free)
     return TXT_TUNING_HIDDEN if tour_open(TOUR_STEPS, step, done, level, free) else TXT_TOUR_GOAL0 + step
 
 

@@ -1,6 +1,6 @@
 """The page "Erweitert" (PAGE_ERW, 1.14) in a test build without keys, focus or mouse: the button on the
 championship page and its line, the three rows with their values, the ways in and out (the tuning page
-opened from there goes back there), "Alles zufällig" and "Alles Standard" with and without the question.
+opened from there goes back there), "Alles Zufall" and "Alles Standard" with and without the question.
 Belongs in .claude/sandbox/tools/.
 
 usage: erw_page.py <out dir> [plain] [tuning] [look]      (default: all)
@@ -26,7 +26,7 @@ from mhk2patch import model   # noqa: E402
 P = C.P
 check, texts, raw = S.check, S.texts, S.raw
 T = S.lines()
-KEEP = (P.KARTS_VALUE, P.STARTPOS_VALUE, P.ITEM_RESPAWN_VALUE)      # "Alles zufällig" leaves them
+KEEP = (P.KARTS_VALUE, P.STARTPOS_VALUE, P.ITEM_RESPAWN_VALUE)      # "Alles Zufall" leaves them
 
 
 def v(g, off):
@@ -135,7 +135,7 @@ def test_plain(out):
             seen.add(now)
             t = texts(g)
             rows = ([v(g, P.CHAR_TEMPO_VALUES + 4 * k) for k in range(P.CHARS_PRESET_ROWS)], [v(g, P.ITEM_CELL_VALUES + 4 * k) for k in range(len(P.ITEM_CELLS))])
-            check("Alles zufällig %d: %s -> %s, both others, built in, their values, both switches on, the cursor stays" % (n, before, now),
+            check("Alles Zufall %d: %s -> %s, both others, built in, their values, both switches on, the cursor stays" % (n, before, now),
                   (now[0] != before[0], now[1] != before[1], rows, v(g, P.PERCHAR_VALUE), v(g, P.ITEM_PERITEM_VALUE), g.menu_state(), C.sel(g)),
                   (True, True, (list(P.char_preset_values(now[0])), list(P.item_preset_values(now[1]))), 1, 1, P.PAGE_ERW, P.ERW_ITEM_RANDOM))
             check("... the lines name them", (t[3].startswith(T[P.TXT_FIGL_NAME0 + now[0]] + ","), t[5].startswith(T[P.TXT_ITML_NAME0 + now[1]] + ",")), (True, True))
@@ -216,7 +216,7 @@ def test_tuning(out):
             press(g, "select", P.ERW_ITEM_RANDOM)
             now = tune_preset(g)
             seen.add(now)
-            check("Alles zufällig %d: the tuning preset %s -> %s, its name shown" % (n, before, now),
+            check("Alles Zufall %d: the tuning preset %s -> %s, its name shown" % (n, before, now),
                   (now is not None and now != before, texts(g)[1].startswith(tune_name(now) + ", "), v(g, P.TUNE_LAST)), (True, True, now))
         check("different draws", len(seen) >= 3)
         shot("random")

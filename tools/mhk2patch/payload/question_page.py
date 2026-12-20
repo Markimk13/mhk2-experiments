@@ -20,7 +20,7 @@ def emit_question_page(a):
     a.call(ITEMS_CLEAR)
     t_mem(a, "8B", 7, CONF_KIND, "mov         edi,dword ptr %s")
     a.raw("83 FF %02X" % CONF_ERW_RANDOM, "cmp         edi,%s" % _imm(CONF_ERW_RANDOM))
-    a.jcc_near("jae", "erw_conf_build")                   # "Alles zufällig", "Alles Standard" (advanced.py)
+    a.jcc_near("jae", "erw_conf_build")                   # "Alles Zufall", "Alles Standard" (advanced.py)
     a.raw("83 FF %02X" % CONF_TUNE_RESET, "cmp         edi,%s" % _imm(CONF_TUNE_RESET))
     a.jcc_near("je", "conf_build_tune")
     a.raw("83 FF %02X" % CONF_CHL, "cmp         edi,%s" % _imm(CONF_CHL))

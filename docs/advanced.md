@@ -28,7 +28,7 @@ A setting that is not open yet is at its default in the race.
 | *Tuning* | Only in the tuning class. Opens the [tuning page](tuning-class.md). *Next* (*Weiter*) and *Back* (*Zurück*) come back here. |
 | *Opponents* (*Gegner*) | Opens the page [Opponents](opponents.md) |
 | *Items* | Opens the page [Items](items.md) |
-| *Randomize all* (*Alles zufällig*) | Draws a preset of *Characters* (*Figuren*) and one of *Items*, in the tuning class also a tuning preset |
+| *Randomize all* (*Alles Zufall*) | Draws a preset of *Characters* (*Figuren*) and one of *Items*, in the tuning class also a tuning preset |
 | *All default* (*Alles Standard*) | Sets the opponents and the items as in the game, in the tuning class also the kart of 250 cc |
 
 The line below each button shows the current settings.

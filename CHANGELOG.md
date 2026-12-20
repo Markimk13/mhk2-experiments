@@ -121,12 +121,14 @@ versions stay.
   class open keep everything open, and *Alles freigeschaltet* skips the walkthrough. A map shows
   what opens when. → [Walkthrough](docs/walkthrough.md)
 - **Tuning class:** it starts with five presets in one list, *300 cc* already chosen, and a sentence
-  about each. The first championship that you win there with a preset opens all presets, *Bearbeiten* and own presets.
+  about each. A championship that you win there with a preset opens all built-in presets, and
+  *Bearbeiten* with *Übersetzung* and *Motorkraft*. The next win, with one of these two changed,
+  opens the other six values and the own presets.
   → [Walkthrough](docs/walkthrough.md)
 - **Championship:** a new page *Erweitert*, with its button on the championship page, shows the settings
   of your championship at a glance: *Gegner*, *Items* and, in the tuning class, *Tuning*. The line
   under the button names the presets, such as *Gegner: Riesen, Items: Standard*, or the values that
-  you changed, such as *Gegner: Tempo 120 %, Karts 20*. *Alles zufällig* draws a
+  you changed, such as *Gegner: Tempo 120 %, Karts 20*. *Alles Zufall* draws a
   preset for all of them at once, and you see what you got before the race. *Alles Standard* goes
   back to the original game. If values that you did not save would be lost, the game asks first.
   → [Advanced](docs/advanced.md)

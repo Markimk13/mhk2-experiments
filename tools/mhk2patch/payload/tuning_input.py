@@ -714,12 +714,12 @@ def emit_pick_input(a):
 
     nav_target(a, "pick_target", "pick_nav", PICK_NAV_N, PICK_LAST_ITEM, PICK_ITEM_EDIT)
 
-    # The draw of "Zufall" (also of "Alles zufällig", advanced.py): the values of a built-in preset other
+    # The draw of "Zufall" (also of "Alles Zufall", advanced.py): the values of a built-in preset other
     # than the one they equal now. ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx, edi.
     # (on the walkthrough's short page: another one of TOUR_PRESETS.)
     a.label("tune_random")
     a.call("tune_match")
-    t_tour(a, TOUR_TUNE_ALL)
+    t_tour(a, TOUR_TUNE_MORE)
     a.jcc_short("jae", "tune_random_all")
     a.call("tour_preset")
     a.raw("B8 " + _le(len(TOUR_PRESETS)), "mov         eax,%s" % _imm(len(TOUR_PRESETS)))
@@ -790,7 +790,7 @@ def emit_pick_values(a):
     a.raw("B8 " + _le(PICK_ITEM_VALUES), "mov         eax,%s" % _imm(PICK_ITEM_VALUES))
     a.raw("8B D4", "mov         edx,esp")
     a.call("item_setstr")
-    t_tour(a, TOUR_TUNE_ALL)
+    t_tour(a, TOUR_TUNE_MORE)
     a.jcc_short("jae", "pick_details_all")
     a.call("tour_pick_text")                              # the walkthrough's short page: a sentence
     a.label("pick_details_all")

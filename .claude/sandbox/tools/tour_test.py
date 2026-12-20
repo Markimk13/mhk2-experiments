@@ -3,10 +3,11 @@ through all steps (each championship won through the trophy page), the pages it 
 and hides, locked settings in a race, the short tuning page, old saves, "Alles freigeschaltet", the save.
 Belongs in .claude/sandbox/tools/.
 
-usage: tour_test.py <out dir> [steps] [later] [tuning] [race] [tips] [saves] [line] [old] [random]      (default: all)
+usage: tour_test.py <out dir> [steps] [later] [tuning] [race] [tips] [saves] [line] [old] [random] [middle]      (default: all)
   steps   a new player to step 3       later  from there to the last step
 MHK2_GAME=game_en (with an English text-20.csv) for the English pages."""
 import os
+import re
 import struct
 import sys
 import time
@@ -270,6 +271,152 @@ def walk(g, first, last, shot):
         expect_page(g, step + 1, shot)
 
 
+def tune_steps(g):
+    """(the second step, the third step) of the tuning class, as the save has them."""
+    done = state(g)[1]
+    return done >> P.TOUR_TUNE_MORE & 1, done >> P.TOUR_TUNE_ALL & 1
+
+
+def middle_step(g, shot, preset):
+    """The second step of the tuning class: every built-in preset, "Bearbeiten" with two rows, nothing to save. Ends
+    with "Übersetzung" and "Motorkraft" changed."""
+    tune = lambda: [v(g, P.TUNE_VALUES + 4 * k) for k in range(8)]
+    builtin = [k for k, (p, _, _) in enumerate(P.PICK_ENTRIES) if p < len(P.TUNE_PRESETS)]
+    buttons = [P.PICK_ITEM_EDIT, P.PICK_ITEM_NEXT, P.PICK_ITEM_BACK, P.PICK_ITEM_RANDOM]
+    check("the goal of the second step", champ(g, 5, shot, "mid_champ")[P.CHAMP_ITEM_ERW + 2], T[P.TXT_TOUR_GOAL_TUNE + 1])
+    g.page(P.PAGE_TUNING)
+    time.sleep(0.6)
+    shot("mid")
+    check("the page: every built-in preset, the four buttons, no own column", (shown(g), texts(g)[P.PICK_ITEM_HEADS]),
+          (builtin + buttons, ""))
+    check("... its line Am Limit is there", "km/h" in texts(g)[P.PICK_ITEM_LIMIT] and "<br>" in texts(g)[P.PICK_ITEM_LIMIT])
+    def key(way):
+        (C.nav if way in ("up", "down") else press)(g, way)
+        return C.sel(g)
+    reached = {C.sel(g)}
+    for way in ["down"] * 12 + ["right"] * 5 + ["up"] * 10 + ["left"] * 8:
+        reached.add(key(way))
+    check("... the keys reach only what is there", reached - set(shown(g)), set())
+    check("... in every column", {P.PICK_ENTRIES[k][1] for k in reached if k < P.PICK_N}, {1, 2, 3})
+    seen = set()
+    for _ in range(10):
+        press(g, "select", P.PICK_ITEM_RANDOM)
+        seen.add(preset())
+    check("Zufall: also the other built-in presets", (None in seen, bool(seen - set(P.TOUR_PRESETS))), (False, True))
+    rocket = next(k for k, (p, _, _) in enumerate(P.PICK_ENTRIES) if p == P.PRESET_F1)
+    press(g, "select", rocket)
+    base = tune()
+    check("Formel 1 chosen", preset(), P.PRESET_F1)
+    press(g, "select", P.PICK_ITEM_EDIT)
+    shot("mid_edit")
+    check("Bearbeiten: two rows, Zurücksetzen, Zurück", (g.menu_state(), shown(g)), (P.PAGE_KART, [0, 1, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK]))
+    names = P.TUNE_LIMIT_ITEM["kart"] + 2
+    check("... the names of the rows", [bool(re.sub("<[^>]*>", "", x)) for x in texts(g)[names:names + 8]], [True] * 2 + [False] * 6)
+    check("... the line Am Limit", "km/h" in texts(g)[P.TUNE_LIMIT_ITEM["kart"]])
+    check("... the keys", [C.nav(g, "down") for _ in range(4)], [1, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK, 0])
+    press(g, "left", 0)
+    press(g, "left", 1)
+    press(g, "left", 1)
+    mine = tune()
+    check("two values changed, the other six stay", (mine[0] != base[0], mine[1] != base[1], mine[2:]), (True, True, base[2:]))
+    shot("mid_edit_changed")
+    press(g, "select", P.EDIT_ITEM_RESET)
+    press(g, "select", P.CONF_ITEM_YES)
+    check("Zurücksetzen: Formel 1 again", tune(), base)
+    if g.menu_state() != P.PAGE_KART:
+        g.page(P.PAGE_KART)
+        time.sleep(0.4)
+    press(g, "left", 0)
+    press(g, "left", 1)
+    mine = tune()
+    press(g, "select", P.EDIT_ITEM_BACK)
+    shot("mid_changed")
+    check("Zurück: the page with Geändert, the cursor on it; the values stay, the page does not open",
+          (shown(g), C.sel(g), tune(), tune_steps(g)), ([P.OWN_SLOTS] + builtin + buttons, P.OWN_SLOTS, mine, (1, 0)))
+    reached = {key(way) for way in ["right"] * 4 + ["left"] * 5 + ["down"] * 3 + ["up"] * 3}
+    check("... the keys reach only what is there", reached - set(shown(g)), set())
+    g.page(0)
+    time.sleep(0.4)
+    champ(g, 5, shot, "mid_champ_changed")
+    g.page(P.PAGE_TUNING)
+    time.sleep(0.5)
+    check("another visit: the same", (tune(), tune_steps(g)), (mine, (1, 0)))
+
+
+def test_middle(out):
+    """The second step of the tuning class in a save: the values stay over a restart; what opens the whole page at
+    once (an own preset, other rows changed: only "Alles freigeschaltet" gives those); old saves; an own slot stays
+    hidden."""
+    base = dict(P.TUNE_PRESETS)["Formel 1"]
+    mine = (base[0] - 50, base[1] - 50) + tuple(base[2:])
+    path = os.path.join(C.GAME, "settings.dat")
+    more, whole = 1 << P.TOUR_TUNE_MORE, 1 << P.TOUR_TUNE_ALL
+    tips = 1 << P.TOUR_TUNE | 1 << P.TOUR_TIP_ACH | 1 << P.TOUR_TIP_REC
+    slot = struct.pack("<8h", P.TUNE_PRESETS[0][1][0] + 5, *P.TUNE_PRESETS[0][1][1:])   # (its other six: 50 cc)
+
+    def start(done, values, last=P.PRESET_F1, own=False):
+        save(5, 0x3F, TOUR_MARK=P.TOUR_MAGIC, TOUR_STEP=6, TOUR_DONE=done | tips, TOUR_PEND=0, TUNE_LAST=last,
+             TUNE_MARK=P.TUNE_MAGIC, VALUES8_MARK=P.VALUES8_MAGIC, OWN_MARK=P.OWN_MAGIC)
+        d = bytearray(open(path, "rb").read())
+        struct.pack_into("<8i", d, P.TUNE_VALUES - 4, *values)
+        d[P.OWN_BASE - 4:P.OWN_MARK - 4] = bytes(P.OWN_MARK - P.OWN_BASE)
+        if own:
+            d[P.OWN_BASE - 4:P.OWN_BASE - 4 + 16] = slot
+        T_write(path, d)
+        g = C.G.Game(C.NEW_EXE)
+        C.set_i32(g, 0x10, 5)
+        g.page(P.PAGE_TUNING)
+        time.sleep(0.7)
+        return g
+    tune = lambda g: tuple(v(g, P.TUNE_VALUES + 4 * k) for k in range(8))
+    changed = tuple(base[:7]) + (base[7] + 50,)
+    cases = (("edited values", more, mine, P.PRESET_F1, True, (1, 0), P.OWN_SLOTS),
+             ("a built-in preset", more, tuple(base), P.PRESET_F1, True, (1, 0), None),
+             ("Schwerkraft changed under Alles freigeschaltet", more, changed, P.PRESET_F1, False, (1, 1), None),
+             ("an own preset", more, struct.unpack("<8h", slot), len(P.TUNE_PRESETS), True, (1, 1), None),
+             ("a save of 1.14-pre98 to pre106 with the whole page", whole, mine, P.PRESET_F1, True, (0, 1), None))
+    for what, done, values, last, own, want, cursor in cases:
+        g = start(done, values, last, own)
+        try:
+            check("%s: the values stay, the steps" % what, (tune(g), tune_steps(g)), (tuple(values), want))
+            rows = [k for k in shown(g) if k < P.OWN_SLOTS]
+            check("... own presets on the page only in the third step", rows, [0] if own and want[1] else [])
+            if cursor is not None:
+                check("... the cursor on Geändert", C.sel(g), cursor)
+            press(g, "select", P.PICK_ITEM_EDIT)
+            check("... the rows of Bearbeiten", len([k for k in shown(g) if k < 8]), 8 if want[1] else 2)
+            check("... Formel 1 and Alle Vorlagen are shown", [ach_open(k, g) for k in ("f1", "presets")], [True] * 2)
+            if what == "edited values":
+                g.start_time_trial(0, 0)                          # leaving the menu writes settings.dat
+                time.sleep(1.0)
+        finally:
+            g.kill()
+        if what == "edited values":
+            d = open(path, "rb").read()
+            check("... saved", (struct.unpack_from("<8i", d, P.TUNE_VALUES - 4), struct.unpack_from("<I", d, P.TOUR_DONE - 4)[0] & (more | whole)),
+                  (mine, more))
+            g = C.G.Game(C.NEW_EXE)
+            try:
+                C.set_i32(g, 0x10, 5)
+                g.page(P.PAGE_TUNING)
+                time.sleep(0.6)
+                check("... the same after a restart", (tune(g), tune_steps(g)), (mine, (1, 0)))
+            finally:
+                g.kill()
+    C.restore()
+
+
+def ach_open(key, g):
+    """Is the step of this achievement open in the save (model.tour_open)?"""
+    step, done, _ = state(g)
+    return model.tour_open(P.ACH_NEED[key], step, done, v(g, C.UNLOCKED))
+
+
+def T_write(path, data):
+    with open(path, "wb") as f:
+        f.write(data)
+
+
 def test_tuning(out):
     """The tuning class of a player who just unlocked it: its page, the short tuning page, the way to the whole one."""
     save(4, 0x0F)
@@ -329,16 +476,26 @@ def test_tuning(out):
         check("Alles Standard: 300 cc, not 250 cc", preset(), P.TOUR_PRESETS[0])
         C.set_i32(g, P.TUNE_VALUES + 4, 425)                      # values of no preset: they do not count
         win(g, 5)
-        check("a win with other values: still the short page", state(g)[1] >> P.TOUR_TUNE_ALL & 1, 0)
+        check("a win with other values: still the short page", tune_steps(g), (0, 0))
         C.set_i32(g, P.TUNE_VALUES + 4, P.TUNE_PRESETS[P.TOUR_PRESETS[0]][1][1])
+        win(g, 5, rank=1)
+        check("second place with a preset: nothing", tune_steps(g), (0, 0))
         win(g, 5)
-        check("a win with a preset: the whole page opens", state(g)[1] >> P.TOUR_TUNE_ALL & 1, 1)
+        check("a win with a preset: the second step", tune_steps(g), (1, 0))
+        expect_page(g, P.TOUR_TUNE_MORE, shot)
+        middle_step(g, shot, preset)
+        win(g, 5)
+        check("a win with a changed value: the whole page opens", tune_steps(g), (1, 1))
         expect_page(g, P.TOUR_TUNE_ALL, shot)
         C.set_i32(g, 0x10, 5)
         g.page(P.PAGE_TUNING)
         time.sleep(0.6)
         shot("whole")
         check("every preset, Bearbeiten", (P.PICK_ITEM_EDIT in shown(g), len(shown(g)) > 20), (True, True))
+        press(g, "select", P.PICK_ITEM_EDIT)
+        shot("whole_edit")
+        check("Bearbeiten: the eight rows, Speichern, Zurücksetzen, Zurück", shown(g),
+              list(range(8)) + [P.EDIT_ITEM_SAVE, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK])
         check("the goal of the tuning class is gone", champ(g, 5)[P.CHAMP_ITEM_ERW + 2], T[P.TXT_TOUR_GOAL0 + state(g)[0]])
     finally:
         g.kill()
@@ -450,7 +607,7 @@ def test_old(out):
 
 
 def test_random(out):
-    """"Alles zufällig" and "Alles Standard" leave the tuning values alone outside the tuning class and while it is
+    """"Alles Zufall" and "Alles Standard" leave the tuning values alone outside the tuning class and while it is
     locked; on the short tuning page they choose among its five presets."""
     save(4, 0x1F)
     g = C.G.Game(C.NEW_EXE)
@@ -467,7 +624,7 @@ def test_random(out):
                 press(g, "select", 0)
             seen.add(values())
             opp.add(v(g, P.CHARS_PRESET_VALUE))
-        check("%s: Alles zufällig works (%d presets of Figuren)" % (what, len(opp)), len(opp) >= 3)
+        check("%s: Alles Zufall works (%d presets of Figuren)" % (what, len(opp)), len(opp) >= 3)
         return seen == {before}, seen
     try:
         champ(g, 2)
@@ -489,6 +646,11 @@ def test_random(out):
         starters = {struct.pack("<8i", *P.TUNE_PRESETS[k][1]) for k in P.TOUR_PRESETS}
         same, seen = press_all("the short tuning page", 8)
         check("the tuning class open, short page: only its five presets (%d seen)" % len(seen), (len(seen) > 1, seen <= starters), (True, True))
+        put(g, TOUR_DONE=1 << P.TOUR_TUNE_MORE)
+        champ(g, 5)
+        builtin = {struct.pack("<8i", *p) for _, p in P.TUNE_PRESETS}
+        same, seen = press_all("the second step", 10)
+        check("... in the second step among all built-in ones (%d seen)" % len(seen), (bool(seen - starters), seen <= builtin), (True, True))
     finally:
         g.kill()
         C.restore()
@@ -563,7 +725,7 @@ def test_saves(out):
 def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    for name in sys.argv[2:] or ("steps", "later", "tuning", "race", "tips", "saves", "line", "old", "random"):
+    for name in sys.argv[2:] or ("steps", "later", "tuning", "race", "tips", "saves", "line", "old", "random", "middle"):
         print("== " + name, flush=True)
         globals()["test_" + name](out)
     print("RESULT", "ok" if not S.FAILS else "%d FAILED" % len(S.FAILS))

@@ -675,13 +675,13 @@ CHAMP_Y_GOAL, CHAMP_Y_GOAL_FIRST = 456, 400  # item 11: the walkthrough's next g
 CHAMP_ITEMS_ALL = CHAMP_ITEM_ERW + 3        # the page's items with the button, its line and the goal
 # The page "Erweitert" (PAGE_ERW, user 2026-12-19): the buttons "Tuning" (only in the tuning class; in
 # the others two empty labels, and the rows below move up), "Gegner" and "Items", each with its values in
-# a small line below, then "Alles zufällig", "Alles Standard", "Zurück" and the title.
+# a small line below, then "Alles Zufall", "Alles Standard", "Zurück" and the title.
 (ERW_ITEM_TUNE, ERW_ITEM_TUNE_LINE, ERW_ITEM_OPP, ERW_ITEM_OPP_LINE, ERW_ITEM_ITEMS, ERW_ITEM_ITEMS_LINE,
  ERW_ITEM_RANDOM, ERW_ITEM_STD, ERW_ITEM_BACK, ERW_ITEM_TITLE) = range(10)
 ERW_Y_ROWS = (136, 212, 288)    # the three buttons in the tuning class
 ERW_Y_ROWS_PLAIN = (160, 250)   # "Gegner" and "Items" in the other classes
 ERW_Y_ONE = 200                 # "Gegner" alone (walkthrough: "Items" not open yet)
-ERW_Y_STD_ALONE = 408           # "Alles Standard" without "Alles zufällig"
+ERW_Y_STD_ALONE = 408           # "Alles Standard" without "Alles Zufall"
 ERW_Y_LINE = 32                 # a line below its button
 ERW_Y_RANDOM, ERW_Y_STD = 388, 428
 # Menu::Draw pushes the picture's rectangle (height, width, y, x) at CHAMP_RECT_HOOK; esi = menu.
@@ -777,6 +777,10 @@ EDIT_BUTTONS = (
     (4, (260.0, EDIT_Y_UPPER), (260.0, EDIT_Y_UPPER)),    # Zurück
 )
 EDIT_X_CAPTION = -340.0
+# The edit page in the second step of the tuning class (edit_short): two rows, further down, and in place of
+# the five buttons "Zurücksetzen" and "Zurück".
+EDIT_Y0_SHORT, EDIT_Y_STEP_SHORT = 200, 48
+EDIT_X_SHORT = (-130.0, 130.0)
 TUNE_LIMIT_ITEM = {"tuning": 7, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": OPP_ITEM_CHARS + 2,
                    "chars": CHARS_ITEM_SAVE + len(EDIT_BUTTONS),
                    "items": ITEMS_ITEM_LIST + 2,                  # the rows, the button "Items", "Zurück"

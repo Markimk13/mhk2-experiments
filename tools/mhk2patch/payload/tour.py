@@ -2,7 +2,8 @@
 championship with what the step before opened. Where the player is (tour_state), whether a step is open
 (tour_open, asked by the pages and by everything in the race that reads a setting), a championship won
 (tour_win), the page that presents a step (tour_build, tour_update), the line with the next goal
-(tour_goal) and the short tuning page (tour_tune_page, tour_pick_build).
+(tour_goal), the short tuning page (tour_tune_page, tour_pick_build) and the second step's (tour_pick_mid,
+edit_short).
 """
 import struct
 
@@ -58,7 +59,7 @@ def emit_tour_state(a):
     a.label("tour_state_done")
     a.raw("C3", "ret")
 
-    # Is step [esp+4] open (1..TOUR_STEPS, TOUR_TUNE the tuning class, TOUR_TUNE_ALL its whole page)?
+    # Is step [esp+4] open (1..TOUR_STEPS, TOUR_TUNE the tuning class, TOUR_TUNE_MORE, TOUR_TUNE_ALL its page)?
     # "below" if it is not (model.tour_open); "Alles freigeschaltet" opens everything. Keeps every
     # register, takes its argument from the stack.
     a.label("tour_open")
@@ -81,9 +82,14 @@ def emit_tour_state(a):
     a.raw("83 B8 08 FD 00 00 05", "cmp         dword ptr [eax+0000FD08h],5")      # (the class follows the level)
     a.jmp_short("tour_open_done")
     a.label("tour_open_whole")
-    a.raw("0F BA E1 %02X" % TOUR_TUNE_ALL, "bt          ecx,%s" % _imm(TOUR_TUNE_ALL))
-    a.raw("F5", "cmc")
-    a.jmp_short("tour_open_done")
+    a.raw("83 FB %02X" % TOUR_TUNE_ALL, "cmp         ebx,%s" % _imm(TOUR_TUNE_ALL))
+    a.raw("BB " + _le(1 << TOUR_TUNE_ALL), "mov         ebx,%s" % _imm(1 << TOUR_TUNE_ALL))
+    a.jcc_short("je", "tour_open_bits")
+    both = 1 << TOUR_TUNE_ALL | 1 << TOUR_TUNE_MORE
+    a.raw("BB " + _le(both), "mov         ebx,%s" % _imm(both))
+    a.label("tour_open_bits")
+    a.raw("85 CB", "test        ebx,ecx")                  # (not below)
+    a.jcc_short("jne", "tour_open_done")
     a.label("tour_open_no")
     a.raw("F9", "stc")
     a.label("tour_open_done")
@@ -218,7 +224,8 @@ def emit_tour_state(a):
 def emit_tour_win(a):
     """A championship won by player 1 (tour_win, from trophy_build, once per championship)."""
     # The next step opens when this championship had a changed value of the step reached (model.tour_win);
-    # in the tuning class with the short page, a built-in preset opens the whole page. While "Alles
+    # in the tuning class a built-in preset opens every preset and two rows of "Bearbeiten", then values that
+    # equal no built-in preset the whole page (model.tour_win_tune). While "Alles
     # freigeschaltet" is on, a win counts too (as for the classes), without a page.
     # ebx = GameParameters, ebp = tune_T. Keeps every register.
     a.label("tour_win")
@@ -287,12 +294,21 @@ def emit_tour_win(a):
     done_test(a, TOUR_TUNE_ALL)
     a.jcc_short("jne", "tour_win_done")
     a.call("tune_match")
+    done_test(a, TOUR_TUNE_MORE)
+    a.jcc_short("jne", "tour_win_whole")
     a.raw("83 F8 %02X" % len(TUNE_PRESETS), "cmp         eax,%s" % _imm(len(TUNE_PRESETS)))
     a.jcc_short("jae", "tour_win_done")                   # (none: -1)
-    or_bit(a, TOUR_DONE, TOUR_TUNE_ALL)
+    a.raw("BE " + _le(TOUR_TUNE_MORE), "mov         esi,%s" % _imm(TOUR_TUNE_MORE))
+    a.jmp_short("tour_win_tune_set")
+    a.label("tour_win_whole")
+    a.raw("83 F8 %02X" % len(TUNE_PRESETS), "cmp         eax,%s" % _imm(len(TUNE_PRESETS)))
+    a.jcc_short("jb", "tour_win_done")
+    a.raw("BE " + _le(TOUR_TUNE_ALL), "mov         esi,%s" % _imm(TOUR_TUNE_ALL))
+    a.label("tour_win_tune_set")
+    a.raw("0F AB B3 " + _le(TOUR_DONE), "bts         dword ptr [ebx+%08Xh],esi" % TOUR_DONE)
     cmp_gp(a, UNLOCK_MARK, UNLOCK_MAGIC)
     a.jcc_short("je", "tour_win_done")
-    or_bit(a, TOUR_PEND, TOUR_TUNE_ALL)
+    a.raw("0F AB B3 " + _le(TOUR_PEND), "bts         dword ptr [ebx+%08Xh],esi" % TOUR_PEND)
     a.label("tour_win_done")
     a.raw("61", "popad")
     a.raw("C3", "ret")
@@ -363,13 +379,16 @@ def emit_tour_page(a):
     a.raw("83 20 00", "and         dword ptr [eax],0")
     a.raw("C3", "ret")
 
-    # The text id of the next goal (model.tour_goal): in the tuning class its own while its page is
-    # short, else the step's; TXT_TUNING_HIDDEN (empty) when everything is open. ebx = GameParameters.
+    # The text id of the next goal (model.tour_goal): in the tuning class its own two while its page is
+    # not whole, else the step's; TXT_TUNING_HIDDEN (empty) when everything is open. ebx = GameParameters.
     # Returns eax. Clobbers ecx, edx.
     a.label("tour_goal")
     a.raw("B8 " + _le(TXT_TOUR_GOAL_TUNE), "mov         eax,%s" % _imm(TXT_TOUR_GOAL_TUNE))
     a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
     a.jcc_short("jne", "tour_goal_step")
+    t_tour(a, TOUR_TUNE_MORE)
+    a.jcc_short("jb", "tour_goal_done")
+    a.raw("40", "inc         eax")
     t_tour(a, TOUR_TUNE_ALL)
     a.jcc_short("jb", "tour_goal_done")
     a.label("tour_goal_step")
@@ -402,21 +421,37 @@ def emit_tour_tuning(a):
 
     # The tuning page is about to be built: with the short page the values of 250 cc (a first visit)
     # become the first of TOUR_PRESETS (km_tnew: the cursor goes to "Weiter"). Other values can only
-    # come from the whole page (under "Alles freigeschaltet"): it opens for good. ebx = GameParameters,
-    # ebp = tune_T. Clobbers eax, ecx, edx, edi.
+    # come from the whole page (under "Alles freigeschaltet"): it opens for good. In the second step the
+    # player changes two values: the whole page opens only for an own preset, or when the other six are no
+    # built-in preset's (tour_tune_two). ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx, edi.
     a.label("tour_tune_page")
     t_store(a, "km_tnew", 0)
     t_tour(a, TOUR_TUNE_ALL)
     a.jcc_short("jae", "tour_tune_page_done")
     a.call("tune_match")
+    t_tour(a, TOUR_TUNE_MORE)
+    a.jcc_short("jae", "tour_tune_page_mid")
     a.call("tour_preset")
     a.raw("83 FA %02X" % len(TOUR_PRESETS), "cmp         edx,%d" % len(TOUR_PRESETS))
     a.jcc_short("jb", "tour_tune_page_done")
     a.raw("83 F8 %02X" % TUNE_PRESET_DEFAULT, "cmp         eax,%d" % TUNE_PRESET_DEFAULT)
     a.jcc_short("je", "tour_tune_page_first")
+    a.label("tour_tune_page_whole")
     a.call("tour_init")
     or_bit(a, TOUR_DONE, TOUR_TUNE_ALL)
     a.label("tour_tune_page_done")
+    a.raw("C3", "ret")
+    a.label("tour_tune_page_mid")
+    a.raw("50", "push        eax")
+    a.call("edit_own")                                    # the values come from an own preset
+    a.raw("58", "pop         eax")
+    a.jcc_short("jns", "tour_tune_page_whole")
+    a.raw("83 F8 %02X" % len(TUNE_PRESETS), "cmp         eax,%s" % _imm(len(TUNE_PRESETS)))
+    a.jcc_short("jb", "tour_tune_page_done")
+    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
+    a.jcc_short("jne", "tour_tune_page_whole")             # ... or equal one
+    a.call("tour_tune_two")
+    a.jcc_short("jne", "tour_tune_page_whole")
     a.raw("C3", "ret")
     a.label("tour_tune_page_first")
     t_store(a, "km_tnew", 1)
@@ -426,11 +461,29 @@ def emit_tour_tuning(a):
     a.raw("89 83 " + _le(TUNE_LAST), "mov         dword ptr [ebx+%08Xh],eax" % TUNE_LAST)
     a.jmp("preset_load")
 
+    # Are the values behind the first TOUR_EDIT_ROWS those of a built-in preset (model.tour_keeps_values)?
+    # Returns "equal" if so. ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx, edi.
+    a.label("tour_tune_two")
+    a.raw("33 C0", "xor         eax,eax")
+    a.label("tour_tune_two_preset")
+    a.call("tune_preset_ptr")
+    a.raw("B9 " + _le(TOUR_EDIT_ROWS), "mov         ecx,%s" % _imm(TOUR_EDIT_ROWS))
+    a.call("tune_equal_next")                             # (compares from value ecx on)
+    a.jcc_short("je", "tour_tune_two_done")
+    a.raw("40", "inc         eax")
+    a.raw("83 F8 %02X" % len(TUNE_PRESETS), "cmp         eax,%s" % _imm(len(TUNE_PRESETS)))
+    a.jcc_short("jb", "tour_tune_two_preset")
+    a.raw("85 C0", "test        eax,eax")                  # ("not equal")
+    a.label("tour_tune_two_done")
+    a.raw("C3", "ret")
+
     # The tuning page is built: the short one keeps only TOUR_PRESETS, in one column, without the
-    # headings and "Bearbeiten". esi = menu, ebp = tune_T. Keeps every register.
+    # headings and "Bearbeiten"; the second step's: tour_pick_mid. esi = menu, ebp = tune_T. Keeps every register.
     a.label("tour_pick_build")
-    t_tour(a, TOUR_TUNE_ALL)
+    t_tour(a, TOUR_TUNE_MORE)
     a.jcc_short("jb", "tour_pick_build_go")
+    t_tour(a, TOUR_TUNE_ALL)
+    a.jcc_near("jb", "tour_pick_mid")
     a.raw("C3", "ret")
     a.label("tour_pick_build_go")
     a.raw("60", "pushad")
@@ -466,6 +519,45 @@ def emit_tour_tuning(a):
     a.raw("61", "popad")
     a.raw("C3", "ret")
 
+    # The page of the second step: no own presets. "Geändert" stands alone in their column; while it is not
+    # shown, the column goes and the other three move to the middle. esi = menu. Keeps every register.
+    a.label("tour_pick_mid")
+    changed = next(k for k, (p, _, _) in enumerate(PICK_ENTRIES) if p == PICK_CHANGED)
+    assert changed == OWN_SLOTS and [c for _, c, _ in PICK_ENTRIES[:changed + 2]] == [0] * (changed + 1) + [1]
+    a.raw("60", "pushad")
+    a.raw("33 FF", "xor         edi,edi")
+    a.label("tour_pick_mid_slot")
+    a.raw("8B C7", "mov         eax,edi")
+    a.call("tour_hide")
+    a.raw("47", "inc         edi")
+    a.raw("83 FF %02X" % OWN_SLOTS, "cmp         edi,%s" % _imm(OWN_SLOTS))
+    a.jcc_short("jb", "tour_pick_mid_slot")
+    a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
+    item_float(a, changed, 0x28, PICK_Y0)
+    a.raw("83 B8 %s 00" % _le(changed * MENU_ITEM_SIZE), "cmp         dword ptr [eax+%08Xh],0" % (changed * MENU_ITEM_SIZE))
+    a.jcc_short("jne", "tour_pick_mid_done")
+    a.raw("B8 " + _le(PICK_ITEM_HEADS), "mov         eax,%s" % _imm(PICK_ITEM_HEADS))
+    a.call("tour_hide")
+    shift_items(a, "tour_pick_mid", ((changed + 1, PICK_N - changed - 1), (PICK_ITEM_HEADS + 1, len(PICK_X) - 1)), TOUR_PICK_SHIFT)
+    a.label("tour_pick_mid_done")
+    a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # The edit page in the second step: without the captions, "Speichern" and what belongs to an own preset;
+    # "Zurücksetzen" and "Zurück" in one line. esi = menu. Clobbers eax, ecx, edx.
+    a.label("edit_short")
+    t_tour(a, TOUR_TUNE_ALL)
+    a.jcc_short("jae", "edit_short_done")
+    for item in (EDIT_ITEM_SAVE, EDIT_ITEM_RENAME, EDIT_ITEM_DELETE, EDIT_ITEM_CAPTIONS, EDIT_ITEM_CAPTIONS + 1):
+        a.raw("B8 " + _le(item), "mov         eax,%s" % _imm(item))
+        a.call("tour_hide")
+    a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
+    for item, x in zip((EDIT_ITEM_RESET, EDIT_ITEM_BACK), EDIT_X_SHORT):
+        item_float(a, item, 0x24, x)
+        item_float(a, item, 0x28, EDIT_Y_UPPER)
+    a.label("edit_short_done")
+    a.raw("C3", "ret")
+
     # The sentence of the entry under the cursor (on the buttons: of the preset the values equal) in
     # place of its eight values. esi = menu, ebx = GameParameters, ebp = tune_T. Keeps every register.
     a.label("tour_pick_text")
@@ -497,7 +589,7 @@ def emit_tour_tuning(a):
 
     # Where the keys lead on the tuning page (pick_target), on the short one by its own table.
     a.label("tour_pick_target")
-    t_tour(a, TOUR_TUNE_ALL)
+    t_tour(a, TOUR_TUNE_MORE)
     a.jcc_near("jae", "pick_target")
     nav_target(a, "tour_target", "tour_nav", PICK_NAV_N, PICK_LAST_ITEM, PICK_ITEM_EDIT)
 
