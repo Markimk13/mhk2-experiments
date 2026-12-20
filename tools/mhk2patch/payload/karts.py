@@ -854,6 +854,25 @@ def emit_long_grid(a):
     a.label("anim_busy_done")
     a.raw("C3", "ret")
 
+    # The landing of a kart that was set back (LAND_AIR_SITE, in place of the load of CAR_AIR that the
+    # chooser compares with 0.3 s; esi = the car): in animation 20 of a running race LAND_AIR_ADD more.
+    # Clobbers eax (fnstsw ax follows).
+    a.label("land_air")
+    a.raw("D9 86 " + _le(CAR_AIR), "fld         dword ptr [esi+%08Xh]" % CAR_AIR)
+    a.raw("83 BE %s %02X" % (_le(CAR_ANIM), ANIM_BACK), "cmp         dword ptr [esi+%08Xh],%s" % (CAR_ANIM, _imm(ANIM_BACK)))
+    a.jcc_short("jne", "land_air_done")
+    a.raw("A1 " + _le(CAR_MANAGER), "mov         eax,dword ptr ds:[%08Xh]" % CAR_MANAGER)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "land_air_done")
+    a.raw("83 78 20 00", "cmp         dword ptr [eax+20h],0")     # before the start: the game's
+    a.jcc_short("je", "land_air_done")
+    add = struct.unpack("<I", struct.pack("<f", LAND_AIR_ADD))[0]
+    a.raw("68 " + _le(add), "push        %s" % _imm(add))
+    a.raw("D8 04 24", "fadd        dword ptr [esp]")
+    a.raw("58", "pop         eax")
+    a.label("land_air_done")
+    a.raw("C3", "ret")
+
     # The run-out after the finish: the computer driver braked a finished kart (state 3 / 4) to a
     # stop right behind the line, and with 50 karts the last ones hit that wall. Now a finished
     # kart drives on (ai_out caps its throttle) until it has driven RUNOUT_M metres (km_run +=

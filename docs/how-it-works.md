@@ -339,6 +339,11 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **A hit in the air.** The car update sets the velocities of a hit kart to 0 in every frame, so a
   kart hit in a jump hangs in the air until the hit ends. Above 100 %, `hold_y` (0x431C95,
   0x431E38) lets it fall to the road.
+- **Set back.** A kart that the game sets back on the track is in animation 20, and no item hits it. It
+  ends with the landing, but only after more than 0.3 s in the air (car+2B0h). The fall takes 0.42 s.
+  With *Schwerkraft* 300 %, or for a 200 % kart on a slope, it is shorter, and the animation stayed for
+  seconds, until the driver steered. `land_air` (0x42DAE9) adds 0.25 s to that time for animation 20, so 0.05 s
+  in the air are enough.
 - **Lying.** A jump on the first bytes of the updates of the black hole (0x4555B0), the fake box
   (0x456220) and the X-field (0x45C320) compares the race clock minus the birth time with the
   race's time of the kind, while the element is armed (+44h). An old fake box or X-field posts

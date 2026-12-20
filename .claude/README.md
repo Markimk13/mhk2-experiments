@@ -205,6 +205,13 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `item_geo.py <build dir> <out dir> <track> [Groesse] [places]`: does the Wurfloch draw what it
   hits? At the item boxes of a track, against every triangle of the ground (about 25 s; the filters
   are switched off in the test process for the comparison).
+- `item_matrix.py <build dir> <out dir> [--secs N] [--fps 60|200] [--seed N] [--part k/n] [--random] [--clock S] [--fault X] [--case JSON]`
+  (#43, 2026-12-20; **after every change to the items**): races with combinations of every item setting, kart size,
+  kart count, track, tuning, one and two players. First a list of about 77 cases that holds every
+  pair of values, then random ones; about 47 s per case, up to three processes. Karts fire items all the time; the checks
+  (own hit at the throw, hits far outside the look, the Wurfloch's drawing, stuck or standing karts, NaN, jumps,
+  times, Liegezeit, body slots, crash) are in its docstring. `--fault` makes a fault happen, to see its check work;
+  `--clock 150` starts late in a race; a file `STOP` in the out dir ends it; `--report <out dir>` sums up.
 - `item_reach.py <build dir> <Groesse> <kart size>`: the distance from which a Fakebox, an X-Feld and a
   Wurfloch hit a kart, normal and special (about 60 s).
 - `item_holehit.py <build dir> <Groesse> <0|1 special>`: which karts a Wurfloch swallows, by distance and

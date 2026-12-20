@@ -486,6 +486,14 @@ class Build(unittest.TestCase):
             self.assertEqual(new[0], 0xE9)
             self.assertEqual(len(new), back - va)
 
+    def test_land_air(self):
+        # a kart set back (animation 20, no item hits it) lands after 0.05 s in the air, not 0.3 s
+        from mhk2patch.consts import LAND_AIR_SITE, LAND_AIR_ADD, CAR_AIR
+        old, new = self.by_va[LAND_AIR_SITE]
+        self.assertEqual(old, b"\xD9\x86" + struct.pack("<I", CAR_AIR))
+        self.assertEqual((new[0], new[5:]), (0xE8, b"\x90"))
+        self.assertTrue(0 < LAND_AIR_ADD < 0.3)               # never with no time in the air
+
     def test_slow_throw(self):
         # thrown with "Reichweite" below 100 %, a normal ball or hole spares its owner at first too
         from mhk2patch.consts import ITEM_SPEED

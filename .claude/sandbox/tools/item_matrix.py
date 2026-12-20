@@ -1,0 +1,456 @@
+"""Combinations of item settings in real races, checked by themselves (#43; for hours if you like).
+
+usage: item_matrix.py <build dir> <out dir> [--secs N] [--fps 60|200] [--seed N] [--part k/n]
+                      [--random] [--case '<json of one case>'] [--race N]
+(E2E_PLANNERS as the patcher prints it; up to three side by side, each takes its own game folder)
+
+One case = one championship race of --race seconds (default 36) with one value per axis of AXES. First the
+pairs: a list of cases that holds every pair of values of two axes at least once (the same list
+for every process with the same --seed; --part k/n takes every n-th of it from k). Then random cases
+until --secs is over (--random: only those). In the race, player 1 stands, then drives slowly,
+then the computer drives; all the time player 1 and random computer karts fire random items, normal
+and special, forward and behind, besides what they take from the item boxes.
+
+Not failures, but counted: "back" (the game sets a kart back on the track), "weak" (a kart no item has hit is
+set back again and again, for example 200 % with Motorkraft 25 %) and "fell" (a kart jumped out of
+the track's world and falls: high speeds of extreme tunings, the game has no end for it).
+
+The checks, on the records of item_log.py (every fire and every hit) and on samples of all karts:
+  own      a special item hits the kart that fired it within OWNER_GRACE, or a normal Glibberkugel or
+           Wurfloch thrown with "Reichweite" below 100 %
+  own0     a normal one within 0.1 s (the game's rule: only the distance keeps it away)
+  far      an item hits a kart farther away than what is drawn of it plus the kart
+  drawn    less than DRAWN of the points in the discs of large Wurflöcher are black (beside the road
+           there can be no ground; item_geo.py compares exactly)
+  stuck    a kart still in the state of a hit longer than the longest hit after its last one
+  still    a computer kart stays within 3 units for STILL_S seconds outside of a hit
+  active   Blaulicht, Schutzschild or Turbodose still active 1 s after their time, or longer than set
+  nan      a place or a speed that is no number
+  spike    a kart faster than VMAX, or its place jumps, outside of a reset
+  life     a placed item older than its Liegezeit, a Glibberkugel older than 21 s
+  slots    the physics world's body table is full
+  slow     the race clock runs slower than SLOW of the real time
+  crash    the game is gone, or does not answer
+<out dir>/cases_<seed>_<part>_<fps>.jsonl has one line per case: its settings, counts and failures with the
+first examples. item_matrix.py --report <out dir> sums the files up.
+"""
+import argparse
+import glob
+import itertools
+import json
+import math
+import os
+import random
+import struct
+import sys
+import time
+
+AXES = {
+    "track": (0, 1, 2, 3, 4, 5, 6, 7),
+    "karts": (7, 31, 50),
+    "players": (1, 2),
+    "me": (50, 100, 200),                  # "Du"
+    "others": (50, 100, 200, 0),           # the characters; 0: 50, 100, 200 in turn
+    "special": (0, 100, 50),
+    "size": (0, 100, 400),
+    "reach": (0, 100, 400),
+    "hit": (0, 100, 400),
+    "push": (0, 100, 400),
+    "dur": (0, 100, 400),
+    "life": (0, 5, 60),
+    "respawn": (10, 30, 50),
+    "smart": (0, 1),
+    "tuning": ("150", "250", "g25", "g300", "w25", "w400", "m25", "m1000", "max"),
+}
+BASE8 = (155, 200, 100, 100, 100, 100, 100, 100)
+STILL_S, VMAX, SLOW, DRAWN = 12.0, 400.0, 0.8, 0.75
+LOOK = {1: 0.51, 5: 0.35 * 2 ** 0.5, 6: 1.38 * 2 ** 0.5}     # the drawn item's farthest point from its middle
+KART, MARGIN = 0.6, 0.3
+
+
+def tuning(name):
+    """(class, the eight values or None)"""
+    v = list(BASE8)
+    if name in ("150", "250"):
+        return {"150": 2, "250": 4}[name], None
+    if name == "max":
+        return 5, [300, 600, 200, 100, 100, 100, 300, 100]
+    v[{"m": 1, "w": 3, "g": 7}[name[0]]] = int(name[1:])
+    return 5, v
+
+
+def pairs(rng):
+    """Cases that hold every pair of values of two axes."""
+    names = list(AXES)
+    left = {(a, x, b, y) for a, b in itertools.combinations(names, 2) for x in AXES[a] for y in AXES[b]}
+    out = []
+    while left:
+        best = None
+        for _ in range(40):
+            a, x, b, y = rng.choice(sorted(left, key=str))
+            c = {n: rng.choice(AXES[n]) for n in names}
+            c[a], c[b] = x, y
+            n = sum((p, c[p], q, c[q]) in left for p, q in itertools.combinations(names, 2))
+            if best is None or n > best[0]:
+                best = (n, c)
+        c = best[1]
+        out.append(c)
+        left -= {(p, c[p], q, c[q]) for p, q in itertools.combinations(names, 2)}
+    return out
+
+
+def to_settings(B, c):
+    cls, tune = tuning(c["tuning"])
+    sizes = [c["others"] or (50, 100, 200)[k % 3] for k in range(7)] + [c["me"]]
+    return B.settings(track=c["track"], cls=cls, mode=3 if c["players"] == 2 else 1, karts=c["karts"], tuning=tune,
+                      sizes=sizes, respawn=c["respawn"], smart=c["smart"], share=10, special=c["special"],
+                      **{k: c[k] for k in ("size", "reach", "hit", "push", "dur", "life")})
+
+
+class Fails(dict):
+    def add(self, what, **info):
+        e = self.setdefault(what, [0, []])
+        e[0] += 1
+        if len(e[1]) < 4:
+            e[1].append(info)
+
+
+def rnd(v):
+    return [round(x, 2) for x in v]
+
+
+def run_case(B, g, c, rng, secs, fault=None, quiet=False):
+    P = B.P
+    fails, n_fire, n_hit = Fails(), {}, {}
+    g.race(to_settings(B, c))
+    if g.lead:
+        g.write(g.u32(0x5E8520) + 0x20, struct.pack("<f", g.lead))
+    cs = g.cs
+    num = {car: k for k, car in enumerate(cs)}
+    sizes = [s or 100 for s in g.read(g.km("km_size"), len(cs))] if g.i32(g.km("km_szon")) else [100] * len(cs)
+    dur = {2: 8.0, 3: 15.0, 7: 5.0}
+    longest = max(5.0 * max(c["hit"], 25) / 100, 1.0) + 2.5        # a hit, an X-Feld's brake and the set-back behind it
+    humans = c["players"]
+    born = {}
+    st = [dict(hit=-99.0, still=None, act=None, p=None, v=0.0, t=0.0, state=False, anim=0, log=[], since=-99.0, fell=False) for _ in cs]
+    t0 = g.race_time()
+    w0 = time.time()
+    driven, gas = False, None
+    next_fire, next_el = 0.0, 0.0
+    slots = most = back = weak = 0
+    drawn = [0, 0]
+    low, fell = min(g.vec(car + 0x10)[1] for car in cs), []
+    speeds = {"standing": 0, "slow": 0, "fast": 0}
+    last_clock, last_wall, worst = t0, w0, 9.0
+    off_v, off_a = P.CAR_VELOCITY, 0x29C
+    while True:
+        t = g.race_time()
+        el = t - t0
+        if el > secs:
+            break
+        now = time.time()
+        if now - w0 > secs * 4 + 40:
+            fails.add("slow", clock=round(el, 1), wall=round(now - w0, 1))
+            break
+        if now - last_wall > 3:
+            worst = min(worst, (t - last_clock) / (now - last_wall))
+            last_clock, last_wall = t, now
+        want = 0.0 if el < secs * 0.3 else 0.4
+        fresh = False
+        if not driven and el > secs * 0.5:
+            g.gas()
+            for k in range(humans):
+                if fault != "still":                     # nobody drives player 1
+                    B.E.take_over(g, k)
+            driven = fresh = True
+        elif not driven and want != gas:
+            g.gas(0, 0, want)
+            gas = want
+        # -- fire --
+        if t >= next_fire and not quiet:
+            next_fire = t + rng.uniform(0.12, 0.3)
+            k = rng.randrange(humans) if rng.random() < 0.4 else rng.randrange(len(cs))
+            car = cs[k]
+            if g.i32(car + 0x29C) not in (15, 20, 24):
+                kind = rng.choice((0, 1, 1, 2, 3, 4, 4, 5, 5, 6, 6, 7))
+                rear = rng.random() < 0.5
+                g.write(g.km("km_spec") + k, bytes([rng.randrange(100) < (c["special"] or 30)]))
+                g.write(car + 0x31D, bytes([rear]))
+                g.write(car + P.CAR_HELD_POWERUP, struct.pack("<i", kind))
+                ctl = g.u32(car + 0x1F4)
+                w = time.time()
+                while time.time() - w < 0.08 and g.i32(car + P.CAR_HELD_POWERUP) == kind:
+                    g.write(ctl + 0x22, b"\1")
+                g.write(car + 0x31D, b"\0")
+        # -- the records --
+        for e in g.log_items.take():
+            if e["car"] not in num:
+                continue
+            k = num[e["car"]]
+            name = B.NAMES[e["kind"]]
+            if e["what"] == "create":
+                born[e["elem"]] = (e["t"], e["kind"], e["car"])
+                n_fire[name] = n_fire.get(name, 0) + 1
+                v = math.hypot(e["v"][0], e["v"][2])
+                speeds["standing" if v < 1 else "slow" if v < 20 else "fast"] += 1
+                continue
+            n_hit[name] = n_hit.get(name, 0) + 1
+            st[k]["hit"] = max(st[k]["hit"], e["t"])
+            b = born.get(e["elem"])
+            spec = e["factor"] > 1.5
+            s = sizes[k] / 100
+            flat = math.hypot(e["at"][0] - e["cat"][0], e["at"][2] - e["cat"][2])
+            info = dict(kind=name, special=spec, age=b and round(e["t"] - b[0], 3), dist=round(flat, 2),
+                        dy=round(e["at"][1] - e["cat"][1], 2), kart=sizes[k], size=e["size"] and round(e["size"], 2), n=k,
+                        speed=round(math.hypot(e["v"][0], e["v"][2]), 1), t=round(e["t"], 2))
+            if b and e["owner"] == e["car"]:
+                if spec and e["t"] - b[0] < P.OWNER_GRACE - 0.01:
+                    fails.add("own", **info)
+                elif not spec and e["kind"] in (1, 4) and c["reach"] < 100 and e["t"] - b[0] < P.OWNER_GRACE - 0.01:
+                    fails.add("own", **info)
+                elif not spec and e["t"] - b[0] < 0.1:
+                    fails.add("own0", **info)
+            if e["kind"] == P.PU_HOLE:
+                far = P.HOLE_RADIUS * e["size"] + KART * max(0, s - 1) + 0.05
+                if abs(info["dy"]) > 1.65 + 0.5 * flat + 0.6 * s:
+                    fails.add("far", **info)
+            elif e["kind"] == P.PU_MISSILE:
+                far = 2.0 + KART * max(0, s - 1) + 0.6
+            else:
+                far = LOOK[e["kind"]] * (3 if spec else 1) * c["size"] / 100 + KART * s + MARGIN
+                if not c["size"]:
+                    far = 0                              # "Größe" 0 %: hits nobody
+                elif e["owner"] == e["car"] and not spec:
+                    far = max(far, P.SPEC_LEN[e["kind"]][2] + KART * (s - 1) + 0.1)
+            if flat > far:
+                fails.add("far", limit=round(far, 2), **info)
+        # -- a fault on purpose (--fault): its check has to report it --
+        if fault and el > 6:
+            car = cs[-1]
+            if fault == "nan":
+                g.write(car + off_v, struct.pack("<f", math.nan))
+            elif fault == "spike":
+                g.write(car + off_v, struct.pack("<3f", 900, 0, 0))
+            elif fault == "stuck":
+                g.write(car + 0x268, struct.pack("<f", 5.0))
+            elif fault == "active":
+                for car in cs:
+                    if g.i32(car + 0x274) in dur:
+                        g.write(car + 0x278, struct.pack("<f", 500.0))
+            elif fault == "life":
+                for e, kind in g.elements():
+                    if kind in (5, 6):
+                        g.write(e + P.ITEM_FACTOR[kind] + P.ITEM_BIRTH, struct.pack("<f", t + 100))
+            elif fault == "slow":
+                w = time.time()
+                time.sleep(0.05)
+                g.write(g.u32(0x5E8520) + 0x20, struct.pack("<f", g.race_time() - 0.4 * (time.time() - w)))
+            elif fault == "crash":
+                g.kill()
+        # -- the karts --
+        t = g.race_time()
+        w1 = time.time()
+        for k, car in enumerate(cs):
+            raw = g.read(car, 0x2C0)
+            p = struct.unpack_from("<3f", raw, 0x10)
+            v = struct.unpack_from("<3f", raw, off_v)
+            anim = struct.unpack_from("<i", raw, off_a)[0]
+            hold = struct.unpack_from("<f", raw, 0x268)[0]
+            act, left = struct.unpack_from("<i", raw, 0x274)[0], struct.unpack_from("<f", raw, 0x278)[0]
+            q = st[k]
+            if not all(math.isfinite(x) and abs(x) < 1e6 for x in p + v):
+                fails.add("nan", n=k, p=repr(p), v=repr(v), t=round(t, 2))
+                continue
+            sp = math.sqrt(sum(x * x for x in v))
+            busy = anim in (15, 20, 24) or hold > 0
+            if p[1] < low - 60:
+                if not q["fell"]:
+                    fell.append(dict(n=k, t=round(t, 1), kart=sizes[k], hit=round(t - q["hit"], 1)))
+                q["fell"] = True
+                q.update(p=p, v=sp, t=t, state=busy, anim=anim)
+                continue
+            if q["fell"] and anim == 20:                 # set back after the fall, its old speed for a moment
+                q.update(p=p, v=0.0, t=t, state=True, since=t, anim=anim)
+                continue
+            q["fell"] = False
+            if sp > VMAX:
+                fails.add("spike", n=k, speed=round(sp, 1), v=rnd(v), at=rnd(p), act=act, anim=anim, t=round(t, 2), kart=sizes[k])
+            if q["p"] and not busy and not q["state"] and 0 < t - q["t"] < 0.5 and not fresh and t - q["hit"] > longest:
+                d = math.dist(p, q["p"])
+                if d > max(sp, q["v"], 10) * (t - q["t"] + time.time() - w1) * 1.5 + 4:
+                    if anim == 7 or q["hit"] < t0:       # the game sets it back on the track (also without items)
+                        back += 1
+                    else:
+                        fails.add("spike", n=k, jump=round(d, 1), dt=round(t - q["t"], 3), speed=round(sp, 1), t=round(t, 2),
+                                  hit=round(t - q["hit"], 1), kart=sizes[k], before=q["anim"], anim=anim, act=act, at=rnd(p), was=rnd(q["p"]))
+            if busy:
+                if q["state"] is False:
+                    q["since"] = t
+                if t - max(q["hit"], q["since"]) > longest + 2 and q["hit"] < t0:
+                    weak += 1                            # never hit: too weak to drive on, the game sets it back again and again
+                    q["since"] = t + 5
+                elif t - max(q["hit"], q["since"]) > longest + 2:
+                    fails.add("stuck", n=k, anims=q["log"][-12:], speed=round(sp, 1), at=rnd(p), kart=sizes[k], anim=anim, hold=round(hold, 2), secs=round(t - max(q["hit"], q["since"]), 1), t=round(t, 2))
+                    q["since"] = t + 5
+            if k < humans and not driven:
+                q["still"] = None
+            elif busy:                                   # the time of a hit does not count
+                if q["still"]:
+                    q["still"] = (q["still"][0] + t - q["t"], q["still"][1])
+            elif q["still"] is None or math.dist(p, q["still"][1]) > 3:
+                q["still"] = (t, p)
+            elif t - q["still"][0] > STILL_S:
+                fails.add("still", n=k, at=rnd(p), anim=anim, t=round(t, 2), kart=sizes[k])
+                q["still"] = (t + 1000, p)
+            if act in dur:
+                lim = dur[act] * 3 * c["dur"] / 100
+                if left > lim + 0.1:
+                    fails.add("active", n=k, item=B.NAMES[act], left=round(left, 2), limit=lim)
+                if left < -1.0 and not busy:
+                    fails.add("active", n=k, item=B.NAMES[act], left=round(left, 2))
+            if not q["log"] or q["log"][-1][1] != anim:
+                q["log"].append((round(t, 1), anim))
+            q.update(p=p, v=sp, t=t, state=busy, anim=anim)
+        # -- the elements --
+        if t >= next_el:
+            next_el = t + 0.4
+            used, size = g.phys()
+            slots = max(slots, used)
+            if used >= size:
+                fails.add("slots", used=used, of=size, t=round(t, 2))
+            els = g.elements()
+            most = max(most, len(els))
+            big = [e for e, kind in els if kind == P.PU_HOLE and e in born and t - born[e][0] > 0.8]
+            if big:                                      # is the disc black where it hits? ten points of one hole
+                e = rng.choice(big)
+                try:
+                    size, (x, _, z), tris = g.f(e + P.HOLE_SIZE), g.vec(e + 0x10), g.hole_tris(e)
+                except (OSError, struct.error, ValueError):
+                    tris = []
+                if tris and size > 4:
+                    for _ in range(10):
+                        a, q = rng.uniform(0, math.tau), P.HOLE_RADIUS * size * math.sqrt(rng.random())
+                        drawn[0] += bool(B.covered(tris, x + q * math.cos(a), z + q * math.sin(a)))
+                        drawn[1] += 1
+            for e, kind in els:
+                try:
+                    armed = g.read(e + 0x44, 1)[0]
+                    b = born[e][0] if e in born and born[e][1] == kind else t
+                except OSError:
+                    continue
+                if kind in (4, 5, 6) and c["life"] and armed == 1 and t - b > c["life"] + 0.6:
+                    fails.add("life", kind=B.NAMES[kind], age=round(t - b, 1))
+                if kind == 1 and e in born and t - born[e][0] > 21.5 and born[e][1] == 1:
+                    fails.add("life", kind=B.NAMES[kind], age=round(t - born[e][0], 1))
+    if drawn[1] >= 60 and drawn[0] < (0.25 if c["track"] == 5 else DRAWN) * drawn[1]:   # Bergwerk: chasms
+        fails.add("drawn", share=round(drawn[0] / drawn[1], 2), points=drawn[1])
+    if worst < SLOW:
+        fails.add("slow", rate=round(worst, 2))
+    g.end()
+    return dict(back=back, drawn=drawn, weak=weak, fell=fell, fires=n_fire, hits=n_hit, speeds=speeds, slots=slots, elements=most, rate=round(min(worst, 9), 2),
+                lost=g.log_items.lost, fails=fails)
+
+
+def report(out):
+    rows = []
+    for f in sorted(glob.glob(os.path.join(out, "cases_*.jsonl"))):
+        rows += [dict(json.loads(x), file=os.path.basename(f)) for x in open(f, encoding="utf-8")]
+    print("%d cases, %d with a failure" % (len(rows), sum(bool(r["fails"]) for r in rows)))
+    tot = {}
+    for r in rows:
+        for key in ("fires", "hits", "speeds"):
+            for k, n in r.get(key, {}).items():
+                tot.setdefault(key, {})[k] = tot.get(key, {}).get(k, 0) + n
+    print(json.dumps(tot, ensure_ascii=False))
+    if rows:
+        print("most elements %d, most body slots %d, slowest clock %.2f, records lost %d" % (
+            max(r.get("elements", 0) for r in rows), max(r.get("slots", 0) for r in rows),
+            min(r.get("rate", 9) for r in rows), max(r.get("lost", 0) for r in rows)))
+    kinds = {}
+    for r in rows:
+        for k, (n, ex) in r["fails"].items():
+            kinds.setdefault(k, []).append((r, n, ex))
+    for k, v in sorted(kinds.items()):
+        print("\n%s: %d in %d cases" % (k, sum(n for _, n, _ in v), len(v)))
+        for axis in AXES:
+            cnt = {}
+            for r, _, _ in v:
+                cnt[r["case"][axis]] = cnt.get(r["case"][axis], 0) + 1
+            print("   %-8s %s" % (axis, ", ".join("%s: %d/%d" % (
+                x, cnt[x], sum(r["case"][axis] == x for r in rows)) for x in AXES[axis] if x in cnt)))
+        for r, _, ex in v[:6]:
+            print("   case %s %s" % (r["n"], json.dumps(ex[:2], ensure_ascii=False)))
+
+
+def main():
+    if "--report" in sys.argv:
+        return report(sys.argv[sys.argv.index("--report") + 1])
+    ap = argparse.ArgumentParser()
+    ap.add_argument("build")
+    ap.add_argument("out")
+    ap.add_argument("--secs", type=float, default=60)
+    ap.add_argument("--fps", type=int, default=60)
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--part", default="0/1")
+    ap.add_argument("--race", type=float, default=36)
+    ap.add_argument("--random", action="store_true")
+    ap.add_argument("--quiet", action="store_true", help="fire nothing (does it happen without items too?)")
+    ap.add_argument("--fault", help="nan, spike, still, stuck, active, life, slow, crash: make it happen in the race")
+    ap.add_argument("--case")
+    ap.add_argument("--clock", type=float, default=0, help="the race clock starts here (late in a race)")
+    a = ap.parse_args()
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import item_base as B
+    import gameslot
+    os.makedirs(a.out, exist_ok=True)
+    k, n = map(int, a.part.split("/"))
+    todo = [] if a.random else list(enumerate(pairs(random.Random(a.seed))))[k::n]
+    if a.case:
+        todo = [("own", json.loads(a.case))]
+    else:
+        print("%d cases of the pairs in this part" % len(todo), flush=True)
+    rng = random.Random("%d %s %d" % (a.seed, a.part, a.fps))
+    path = os.path.join(a.out, "cases_%d_%d_%d.jsonl" % (a.seed, k, a.fps))
+    stop = os.path.join(a.out, "STOP")                   # an empty file of this name ends the runs
+    t0, g, done = time.time(), None, 0
+    try:
+        while time.time() - t0 < a.secs and not os.path.exists(stop):
+            if a.case and done:
+                break
+            name, c = todo.pop(0) if todo else ("r%d" % done, {x: rng.choice(v) for x, v in AXES.items()})
+            seed = rng.randrange(1 << 30)
+            if any(x["real"] for x in gameslot.games()):
+                if g:
+                    g.kill()                             # the user plays: the next start waits (gameslot)
+                    g = None
+            t1 = time.time()
+            try:
+                if g is None:
+                    g = B.Sim(a.build, a.fps)
+                    g.lead = a.clock
+                r = run_case(B, g, c, random.Random(seed), a.race, a.fault, a.quiet)
+            except (OSError, SystemExit, RuntimeError, struct.error, KeyError) as e:
+                f = Fails()
+                f.add("crash", error=repr(e)[:200], alive=bool(g and B.G.H.alive()))
+                r = dict(fails=f)
+                log = os.path.join(B.T.GAME, "log.txt")
+                if os.path.exists(log):
+                    r["log"] = open(log, encoding="latin-1").read()[-400:]
+                if g:
+                    g.kill()
+                g = None
+            r.update(n=name, case=c, seed=seed, fps=a.fps, build=os.path.basename(a.build.rstrip("/\\")))
+            done += 1
+            with open(path, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+            print("%s in %.0f s: fires %s, hits %s, elements %s, slots %s, rate %s: %s" % (
+                name, time.time() - t1, sum(r.get("fires", {}).values()), sum(r.get("hits", {}).values()), r.get("elements"),
+                r.get("slots"), r.get("rate"), {q: v[0] for q, v in r["fails"].items()} or "ok"), flush=True)
+    finally:
+        if g:
+            g.kill()
+        B.T.restore()
+
+
+if __name__ == "__main__":
+    main()

@@ -227,6 +227,10 @@ versions stay.
 - **Power-ups:** the game no longer crashes when you repeat a race (*Rennen wiederholen*)
   after you dropped a fake box. The patch's list of your power-ups still held the boxes of the
   race before.
+- **Races:** after a kart is set back on the track, items hit it again as soon as it lands. With a high
+  *Schwerkraft* or a large kart, it landed so early that the game missed it, and no item could
+  hit it until its driver steered.
+  ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
 - **Computer karts:** on tracks where a long grid reaches behind the start line, such as
   *Ägypten*, the karts behind the line no longer count a lap ahead. Before, your position at the
   top of the screen was wrong all race, and at the finish the game could show a place far behind

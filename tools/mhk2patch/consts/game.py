@@ -16,6 +16,13 @@ TRACK_NOW = 0x005E84A4     # the track of the race (list index; 8 = Sumpf, whose
 FLOAT_ONE = 0x00595EA0     # float 1.0 in the game's constants
 FLOAT_HALF = 0x00596000    # float 0.5 in the game's constants
 # Long grids (issue #16), see .claude/notes/mhk2-more-opponents.md, "A grid across the line":
+# The animation of a kart that was just set back (20, no item hits it) ends with the landing (7), but only
+# after more than 0.3 s in the air (CAR_AIR, loaded at LAND_AIR_SITE for the compare). The fall of 1.64 units
+# takes 0.42 s; a kart of 200 % or Schwerkraft 300 % lands sooner and stayed in 20 until its driver
+# steered (2026-12-20). land_air adds LAND_AIR_ADD to its time while the race clock runs: 0.05 s are enough.
+LAND_AIR_SITE, LAND_AIR_ADD = 0x0042DAE9, 0.25
+CAR_AIR = 0x2B0
+ANIM_BACK = 20
 ANIM_BUSY_SITE = 0x0042D6F0    # the driver animation chooser (fn 0x42D6C0, esi = car): "call [eax+60h];
                                # test al,al" = the model still blends, which skips the chooser
 LAP_PROG_SITE = 0x00433052     # car update (esi = car): "fstp [esi+220h]", the progress = wraps (car+230h)

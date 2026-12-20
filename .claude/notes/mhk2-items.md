@@ -1027,3 +1027,30 @@ X-Feld 1.38, Glibberkugel 0.51 at 100 %), the rest of the game's reach (0.6 to 0
   came 2 behind with a reach of 1.6, and a kart that rolled back drove into it after 0.07 s.
 - **Thrown slower than the kart.** With *Reichweite* below 100 % the owner drove into the own normal Glibberkugel 0.05 s after the
   throw (19 times in a 60 s race at 0 %; now 0). `ITEM_SPEED`: such a normal ball or Wurfloch has the 1.5 s too.
+
+**The matrix** (`item_matrix.py`, 2026-12-20): 613 races of about 36 s, 66,000 items fired, 25,600 hits, at 60 and
+200 FPS, some with the race clock from 150 s. 15 axes: track, 7 / 31 / 50 karts, one or two players, the player's and the
+others' size, special %, each strength, Liegezeit, *Neue Box*, improved driver, 9 tunings. Every pair of
+values at least once (77 cases per list: round 2 at 60 and almost all at 200 FPS, round 4 on the final build), the rest
+random. No crash, no NaN, no item that stayed too long, at most 116 elements and 79 of 131 body slots.
+On the build before the fixes it reports the own hit, the hits far outside and the undrawn hole; each other check
+but `slots` was seen to fail with `--fault`. What it found:
+
+- The own ball with *Reichweite* below 100 % (above).
+- **A kart set back stayed untouchable.** Animation 20 refuses hits and ends with the landing (7), if the kart was more
+  than 0.3 s in the air (car+2B0h, 0x42DAE9). The fall of 1.64 units takes 0.42 s; at *Schwerkraft* 300 % 0.25 s, for
+  a 200 % kart on a slope less than 0.3 s too. Then 20 stayed until another animation came: steering above 3 u/s, or
+  the idle one after seconds (3.6 and 5.5 s measured). `land_air` adds 0.25 s in animation 20 of a running race: 0.25 s now,
+  all other cases as before (0.42 / 0.38 / 0.45 s at 100 / 200 / 50 %).
+
+Seen and left as it is:
+
+- A **normal** item of one's own still hits at the throw when the kart tumbles (nose up or backwards): the place 3
+  ahead or 2 behind turns with the kart. The game's rule, no exemption there for normal items (about 1 of 1600 throws).
+- Karts that **jump out of the track's world** fall on, up to 1800 u/s with much *Anpressdruck*, until the game sets them
+  back, 10 s and more later. Tuning and track only, also without items, known from the challenges. Counted as "fell".
+- Player 1, driven by the test's driver with *Motorkraft* or *Gewicht* 25 %, sometimes stands at a wall ("still"): the game's stuck check is
+  only for computer karts. Two of these cases run again did not repeat it.
+- The first large Wurfloch of a race costs one frame of about 25 ms when it lands; its growing costs nothing.
+- On Bergwerk the black also climbs the rocks beside the road: whole triangles.
+- Not measured alone: the reach of the Glibberkugel in flight (the matrix checks it against its look).
