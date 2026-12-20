@@ -244,17 +244,34 @@ def emit_grip(a):
     # its [esp+34h] the up axis. Clobbers eax, ecx, edx (as the original).
     NOSE_LOCAL = 0x0C
     up = 0x10 + 0x34 + NOSE_LOCAL                 # the up axis, behind the locals
+    # Every class, also: the power-ups' factor a = vehicle+268h above TURBO_NOSE gives r = TURBO_NOSE / a (the
+    # torque of the game's Turbodose); with both, the smaller r.
     a.label("drive_grip")
     a.call("drive_grip_pc")
     a.label("drive_grip_pc")
     a.raw("59", "pop         ecx")
+    a.raw("D9 E8", "fld1")                                              # r = 1
+    a.raw("D9 87 " + _le(VEH_ACCEL), "fld         dword ptr [edi+%08Xh]" % VEH_ACCEL)   # a
+    disp = (a.later("turbo_nose") - a.labels["drive_grip_pc"]) & 0xFFFFFFFF
+    a.raw("D9 81 " + _le(disp), "fld         dword ptr [ecx+%08Xh]" % disp)   # TURBO_NOSE
+    a.raw("D8 D1", "fcom        st(1)")
+    a.raw("DF E0", "fnstsw      ax")
+    a.raw("F6 C4 01", "test        ah,1")
+    a.jcc_short("je", "drive_grip_noturbo")                             # a <= TURBO_NOSE
+    a.raw("DE F1", "fdivrp      st(1),st")                              # TURBO_NOSE / a
+    a.raw("DD D9", "fstp        st(1)")                                 # r
+    a.jmp_short("drive_grip_class")
+    a.label("drive_grip_noturbo")
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("DD D8", "fstp        st(0)")                                 # r = 1
+    a.label("drive_grip_class")
     gp_disp = (GP_POINTER - a.labels["drive_grip_pc"]) & 0xFFFFFFFF
     a.raw("8B 81 " + _le(gp_disp), "mov         eax,dword ptr [ecx+%08Xh]" % gp_disp)   # GameParameters*
     a.raw("83 78 10 05", "cmp         dword ptr [eax+10h],5")              # the tuning class?
-    a.jcc_short("jne", "drive_grip_plain")
+    a.jcc_short("jne", "drive_grip_r")
     a.raw("8B 90 " + _le(TUNE_VALUES + 8), "mov         edx,dword ptr [eax+%08Xh]" % (TUNE_VALUES + 8))
     a.raw("83 FA 64", "cmp         edx,64h")                                # Haftung > 100 %?
-    a.jcc_short("jle", "drive_grip_plain")
+    a.jcc_short("jle", "drive_grip_r")
     a.raw("8B 44 24 08", "mov         eax,dword ptr [esp+8]")              # the force
     a.raw("D9 00", "fld         dword ptr [eax]")
     a.raw("D8 C8", "fmul        st,st(0)")
@@ -278,10 +295,26 @@ def emit_grip(a):
     a.jcc_short("jne", "drive_grip_cut")                                # T < h / 100 * |force|
     a.raw("DD D8", "fstp        st(0)")
     a.raw("DD D8", "fstp        st(0)")
-    a.label("drive_grip_plain")
-    a.jmp(0x004D6A00)
+    a.jmp_short("drive_grip_r")
     a.label("drive_grip_cut")
-    a.raw("DE F1", "fdivrp      st(1),st")                              # r = T / (h / 100 * |force|)
+    a.raw("DE F1", "fdivrp      st(1),st")                              # T / (h / 100 * |force|)
+    a.raw("D8 D1", "fcom        st(1)")
+    a.raw("DF E0", "fnstsw      ax")
+    a.raw("F6 C4 01", "test        ah,1")
+    a.jcc_short("je", "drive_grip_keep")                                # not smaller than the turbo's r
+    a.raw("DD D9", "fstp        st(1)")
+    a.jmp_short("drive_grip_r")
+    a.label("drive_grip_keep")
+    a.raw("DD D8", "fstp        st(0)")
+    a.label("drive_grip_r")                                             # st0 = r
+    a.raw("D9 E8", "fld1")
+    a.raw("D8 D9", "fcomp       st(1)")
+    a.raw("DF E0", "fnstsw      ax")
+    a.raw("F6 C4 41", "test        ah,41h")
+    a.jcc_short("je", "drive_grip_k")                                   # r < 1
+    a.raw("DD D8", "fstp        st(0)")
+    a.jmp(0x004D6A00)
+    a.label("drive_grip_k")
     a.raw("D9 E8", "fld1")
     a.raw("DE E1", "fsubrp      st(1),st")                              # k = 1 - r
     a.raw("83 EC %02X" % NOSE_LOCAL, "sub         esp,%s" % _imm(NOSE_LOCAL))   # the new point

@@ -110,6 +110,11 @@ and 7700 bytes of data in a new section, `.mod200`.
   r = min(1, T · 100 / (h · |force|)). So the force turns the kart like a force cut at the
   traction of 100 %. The push stays the same. In every other case, the hook makes the original
   call.
+- **Drive force and Push.** The siren and the power can multiply the drive force by the vehicle's
+  +268h: 5.0 for the power can, 17.0 with *Push* 400 %. In every class, above 5.0 the same hook
+  takes r = 5.0 / +268h (with *Haftung*, the smaller r), so the force turns the kart at most like the
+  game's power can. A *Formel 1* kart drives with its nose up, and at 17.0 the force turned it over
+  within one frame. The push stays the same; up to the game's own factors nothing changes.
 
 ## Gegner: the computer karts
 

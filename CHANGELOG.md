@@ -260,6 +260,11 @@ versions stay.
   ended it was set back a second time. With *Treffer* 400 % that took 7 s. This bug was in the
   original game, with its 2 s, and is fixed in every mode.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
+- **Items:** with *Schub* above 100 %, the *Turbodose* and the *Blaulicht* no longer turn a kart
+  over that drives with its nose up, such as *Formel 1*. The extra push no longer lifts the nose
+  more than the game's *Turbodose*. The push and the top speed are the same as before. From a
+  standstill, *Formel 1* still turns over, as with the game's own *Turbodose*.
+  ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
 - **Items:** a *Glibberkugel* of every *Größe* now sits on the road. Above 100 % it stuck half
   in the road, below 100 % it floated above it. Where it hits is unchanged.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))

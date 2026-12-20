@@ -39,6 +39,8 @@ def emit_kart_data(a, factors, pulls):
     a.data(struct.pack("<f", OPP_SPEED_K / 100.0), "float: OPP_SPEED_K / 100 (top speed of the computer karts per percent of Tempo above 100)")
     a.label("hundredth")
     a.data(struct.pack("<f", 0.01), "float 0.01")
+    a.label("turbo_nose")
+    a.data(struct.pack("<f", TURBO_NOSE), "float %g: the power-ups' factor of the drive force whose torque counts (drive_grip)" % TURBO_NOSE)
     a.label("stock_gravity")
     a.data(struct.pack("<f", STOCK_GRAVITY_Y), "float %g: the world's gravity" % STOCK_GRAVITY_Y)
     a.label("downforce_speed")

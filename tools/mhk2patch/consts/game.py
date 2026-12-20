@@ -30,6 +30,14 @@ CAR_AIR = 0x2B0
 # at car+268h is over then, since their animations are longer.
 BACK_END_SITE, BACK_END_ORIG = 0x00431046, "C7 86 70 02 00 00 14 00 00 00"   # mov dword [esi+270h],14h
 CAR_HIT_T, CAR_XFIELD_FLAG = 0x268, 0x26C
+# The power-ups multiply the drive force by the vehicle's +268h (the Turbodose 5.0, the Blaulicht 2.5, x the
+# factor of *Schub* above 100 %: 17.0 at 400 %). The force acts at the driven wheels below the centre of mass and
+# along the kart's forward axis, so it also turns the nose up. A *Formel 1* kart already drives with its nose up,
+# and at 17.0 the Turbodose turned it over within one frame (the user 2026-12-20: "bei 400% turbo schub bei z.b.
+# formel 1 ... überschlägt sich sonst immer sofort"). drive_grip gives the torque of at most TURBO_NOSE x the force
+# without power-up (the game's Turbodose), so everything up to the game's factors is unchanged, and the push stays.
+TURBO_NOSE = 5.0
+VEH_ACCEL = 0x268
 ANIM_BACK = 20
 ANIM_BUSY_SITE = 0x0042D6F0    # the driver animation chooser (fn 0x42D6C0, esi = car): "call [eax+60h];
                                # test al,al" = the model still blends, which skips the chooser

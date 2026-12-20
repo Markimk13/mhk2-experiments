@@ -821,6 +821,21 @@ that still ran after the animation held the kart where the reset had put it, 1.6
   it stays at its empty end; below, it runs faster. The length is read from the model, so it fits
   every character. `model.hit_seconds` / `hit_step` mirror it. The X-Feld needed nothing (2.0 s x f).
 - **`fall_t`** sets km_hitleft to 0 at a drop off the track, so that keeps the game's time.
+- **The Turbodose at *Schub* 400 % turned *Formel 1* over** (2026-12-20, the user: "kann man bei 400% turbo
+  schub bei z.b. formel 1 was machen? weil man überschlägt sich sonst immer sofort (ausser ich glaub wenn man
+  schon schnell genug ist)"). Cause: vehicle+268h multiplies the drive force (17.0 at 400 %, 5.0 the game's),
+  which acts at the rear wheels below the centre of mass along the forward axis. *Formel 1* drives with its nose
+  up (forward y 0.7 at 48 u/s on the grid straight of track 3), and the 17-fold force turned it past vertical in
+  one frame (up y 0.71 -> -0.76, vy +16). Fix in `drive_grip` (0x43FB71, every class): above TURBO_NOSE 5.0,
+  r = 5 / a, the point moves towards the centre of mass by 1 - r (min with the Haftung r), so the torque is the
+  game's Turbodose's; the force is unchanged. `turbo_flip.py`, 3 runs each, *Schub* 400 %: fired at 60 u/s
+  before flip at 0.03 s 3/3, after none 3/3, 50 units in 0.43 s against 0.53, 132 u/s at 0.25 s against 96 (the
+  kart now keeps its speed); at 30 u/s before 1 flip of 3, after none, 50 units in 0.62 against 0.82..0.87.
+  *Schub* 100 % identical before and after. From a standstill both builds flip (0.05 / 0.08 s) as the game's own
+  100 % Turbodose does (0.08 s): that is the game's, left. Still there: the big force along the raised forward
+  axis throws the kart up (vy +17, 5 units high), it lands on its wheels. Not tried: the extra force
+  horizontal (would stop the jump, but changes the push on slopes). The top speed factor (+26Ch) is untouched;
+  no long straight to measure it.
 - **The drawn Glibberkugel on the road** (2026-12-20, the user: "grüne kugel in der strecke (insel ...
   steckt sie halb in der strecke drin)"). Its body is a sphere of radius 0.5 (0x469A40(0.5, 5) in the ctor
   0x457550), the update copies the body's centre into the model (0x4573A4, model vfunc +18h = 0x440C20:

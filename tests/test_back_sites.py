@@ -31,6 +31,9 @@ class BackSites(unittest.TestCase):
         self.assertEqual(code[at + 10:at + 12], b"\xC7\x86")
         self.assertEqual(struct.unpack("<I", code[at + 12:at + 16])[0], CAR_HIT_T - 0x2C)
         self.assertEqual(struct.unpack("<I", code[at + 22:at + 26])[0], CAR_XFIELD_FLAG - 0x2C)
+        # drive_grip: the torque of the game's Turbodose at most
+        at = labels["turbo_nose"] - BASE
+        self.assertEqual(struct.unpack("<f", code[at:at + 4])[0], 5.0)
         # ball_y: the game's copy into the model first
         at = labels["ball_y"] - BASE
         self.assertEqual(code[at:at + 9], bytes.fromhex(BALL_POS_ORIG))
