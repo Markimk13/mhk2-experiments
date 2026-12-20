@@ -9,9 +9,10 @@ all of them at random, or set everything back.
 ## Where to find it
 
 1. Go to the page *Select Championship* (*Meisterschaft wählen*), in any class.
-2. Select the button *Advanced*. The line below the button names what is set, such as
-   *Opponents: Giants, Items: Standard*. Without a preset of *Characters* (*Figuren*) or *Items*, it
-   names the values that you changed, such as *Opponents: Pace 120 %, karts 20*.
+2. Select the button *Advanced*. The lines below the button name what is set: *Tuning* (only in the
+   tuning class), *Opponents* (*Gegner*) and *Items*. A line shows the settings that you changed and then
+   the preset, such as *Opponents: karts 20, Giants*. Without a preset, it shows only the changed
+   settings, such as *Opponents: Pace 120 %, karts 20*.
 
 ![championship page](../screenshots/17-championship-page.png)
 
@@ -31,7 +32,13 @@ A setting that is not open yet is at its default in the race.
 | *Randomize all* (*Alles Zufall*) | Draws a preset of *Characters* (*Figuren*) and one of *Items*, in the tuning class also a tuning preset |
 | *All default* (*Alles Standard*) | Sets the opponents and the items as in the game, in the tuning class also the kart of 250 cc |
 
-The line below each button shows the current settings.
+The text below each button shows the current settings, then the preset and, in grey, what it does. For
+example: *Computer karts 12, Dwarfs: Computer karts at size 50 %, your kart as always*.
+
+- For *Tuning*, the grey text lists the gearing and every value that is not 100 %.
+- For your own presets and for changed values (*Changed*, in German *Geändert*), it lists what differs
+  from the game: *Hank off, Snowman pace 200 %*. When there is not enough room, it ends with the number
+  of values that are missing, such as *+ 5 more*.
 
 ### Randomize all
 

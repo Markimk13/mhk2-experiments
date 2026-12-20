@@ -1,11 +1,12 @@
 """The page "Erweitert" (PAGE_ERW, 1.14) in a test build without keys, focus or mouse: the button on the
-championship page and its line, the three rows with their values, the ways in and out (the tuning page
+championship page and its lines, the three rows with their values and what their presets do, the ways in and out (the tuning page
 opened from there goes back there), "Alles Zufall" and "Alles Standard" with and without the question.
 Belongs in .claude/sandbox/tools/.
 
-usage: erw_page.py <out dir> [plain] [tuning] [look]      (default: all)
+usage: erw_page.py <out dir> [plain] [tuning] [desc] [look]      (default: all)
   plain   a class other than the tuning class: no row "Tuning"
   tuning  the tuning class, with the question
+  desc    the rows' text as the model says it: every preset, "Geändert", own ones, off, the walkthrough; pictures
   look    pictures only: long names, every item selected
 MHK2_GAME=game_en (with an English text-20.csv) for the English pages."""
 import os
@@ -54,7 +55,7 @@ def entry(g, who, step=P.TOUR_STEPS):
         return model.erw_parts(v(g, P.PERCHAR_VALUE) == 1 and step >= P.TOUR_CHARS, v(g, P.CHARS_PRESET_VALUE), P.CHARS_STD,
                                (val(P.OPP_VALUE, P.OPP_STANDARD, P.TXT_ERW_V_TEMPO), val(P.NEW_VALUE, 0, P.TXT_ERW_V_NEW)), more)
     if step < P.TOUR_ITEMS:
-        return P.ITEMS_STD
+        return [P.ITEMS_STD]
     return model.erw_parts(v(g, P.ITEM_PERITEM_VALUE) == 1 and step >= P.TOUR_PERITEM, v(g, P.ITEM_PRESET_VALUE), P.ITEMS_STD,
                            (val(P.ITEM_SPECIAL_VALUE, 0, P.TXT_ERW_V_SPECIAL),),
                            (val(P.ITEM_RESPAWN_VALUE, P.RESPAWN_STD, P.TXT_ERW_V_BOX, secs),))
@@ -101,7 +102,7 @@ def test_plain(out):
         t = texts(g)
         check("the championship page: %d items, the button, its line" % P.CHAMP_ITEMS_ALL,
               (len(t), t[P.CHAMP_ITEM_ERW], t[P.CHAMP_ITEM_ERW + 1]), (P.CHAMP_ITEMS_ALL, T[P.TXT_ERW_BUTTON], champ_line(g)))
-        check("... everything on Standard", (entry(g, "opp"), entry(g, "items")), (P.CHARS_STD, P.ITEMS_STD))
+        check("... everything on Standard", (entry(g, "opp"), entry(g, "items")), ([P.CHARS_STD], [P.ITEMS_STD]))
         shot("champ")
         # the keys: (the tracks are labels or rows) ... the button between them and the start button
         check("up from the start button, down again", (C.nav(g, "up", P.CHAMP_ITEM_START), C.nav(g, "down")), (P.CHAMP_ITEM_ERW, P.CHAMP_ITEM_START))
@@ -138,7 +139,7 @@ def test_plain(out):
             check("Alles Zufall %d: %s -> %s, both others, built in, their values, both switches on, the cursor stays" % (n, before, now),
                   (now[0] != before[0], now[1] != before[1], rows, v(g, P.PERCHAR_VALUE), v(g, P.ITEM_PERITEM_VALUE), g.menu_state(), C.sel(g)),
                   (True, True, (list(P.char_preset_values(now[0])), list(P.item_preset_values(now[1]))), 1, 1, P.PAGE_ERW, P.ERW_ITEM_RANDOM))
-            check("... the lines name them", (t[3].startswith(T[P.TXT_FIGL_NAME0 + now[0]] + ","), t[5].startswith(T[P.TXT_ITML_NAME0 + now[1]] + ",")), (True, True))
+            check("... the lines name them", (", %s: " % T[P.TXT_FIGL_NAME0 + now[0]] in t[3], ", %s: " % T[P.TXT_ITML_NAME0 + now[1]] in t[5]), (True, True))
         check("different draws", len(seen) >= 6)
         check("Karts, Startplatz, Neue Box stay, the class too", [v(g, o) for o in KEEP] + [v(g, 0x10)], [13, 1, 20, 2])
         shot("random")
@@ -159,11 +160,140 @@ def test_plain(out):
               (g.menu_state(), C.sel(g), v(g, P.CHAR_TEMPO_VALUES), [v(g, o) for o in (P.OPP_VALUE, P.NEW_VALUE, P.KARTS_VALUE, P.STARTPOS_VALUE,
                P.PERCHAR_VALUE, P.ITEM_RESPAWN_VALUE, P.ITEM_SPECIAL_VALUE, P.ITEM_PERITEM_VALUE)]),
               (P.PAGE_ERW, P.ERW_ITEM_STD, 110, [P.OPP_STANDARD, 0, 7, 0, 0, 30, 0, 0]))
-        check("... it is the stock race again", (entry(g, "opp"), entry(g, "items")), (P.CHARS_STD, P.ITEMS_STD))
+        check("... it is the stock race again", (entry(g, "opp"), entry(g, "items")), ([P.CHARS_STD], [P.ITEMS_STD]))
         press(g, "select", P.ERW_ITEM_RANDOM)
         press(g, "select", P.CONF_ITEM_YES)
         check("Ja: drawn", (v(g, P.CHARS_PRESET_VALUE) > 0, g.menu_state(), C.sel(g)), (True, P.PAGE_ERW, P.ERW_ITEM_RANDOM))
         check("outside the tuning class the tuning values stay", [v(g, P.TUNE_VALUES + 4 * k) for k in range(8)], list(C.TUNE_DEFAULT))
+    finally:
+        g.kill()
+        C.restore()
+
+
+def rows(g):
+    """The page's three rows as it shows them, and as the model says them (model.erw_row)."""
+    t = texts(g)
+    got = [t[k] for k in (P.ERW_ITEM_TUNE_LINE, P.ERW_ITEM_OPP_LINE, P.ERW_ITEM_ITEMS_LINE)]
+    want = []
+    tune = [v(g, P.TUNE_VALUES + 4 * k) for k in range(8)]
+    want.append(model.erw_row(T, got[0].split(":")[0], changes=model.changes_tune(T, tune)) if v(g, 0x10) == 5 else "")
+    step, plain = v(g, P.TOUR_STEP), lambda k: got[k]                # (off: opp_text's and items_text's own line)
+    for k, (on, preset, n, name0, desc0, first, count, changes, need, line, value) in enumerate((
+            (P.PERCHAR_VALUE, P.CHARS_PRESET_VALUE, len(P.CHAR_PRESETS), P.TXT_FIGL_NAME0, P.TXT_ERW_D_FIGL0, P.CHAR_TEMPO_VALUES,
+             P.CHARS_PRESET_ROWS, model.changes_chars, P.TOUR_CHARS, P.TXT_OPP_VALUES_PRESET, str(v(g, P.KARTS_VALUE) - 1)),
+            (P.ITEM_PERITEM_VALUE, P.ITEM_PRESET_VALUE, len(P.ITEM_PRESETS), P.TXT_ITML_NAME0, P.TXT_ERW_D_ITML0, P.ITEM_CELL_VALUES,
+             len(P.ITEM_CELLS), model.changes_items, P.TOUR_PERITEM, P.TXT_ITEMS_LINE_PRESET, secs(v(g, P.ITEM_RESPAWN_VALUE)))), 1):
+        e = v(g, preset)
+        if v(g, on) != 1 or step < need:
+            want.append(plain(k) if ":" not in plain(k).replace(T[P.TXT_ITEMS_LINE_PRESET].split("%")[0], "").replace(
+                T[P.TXT_ITEMS_LINE].split("%")[0], "") else "no description")
+            continue
+        own = e >= P.LIST_OWN0
+        settings = T[line] % (value, "W" * 15 if own else T[name0 + e])
+        cells = [v(g, first + 4 * i) for i in range(count)]
+        want.append(model.erw_row(T, settings, T[desc0 + e - 1] % ()) if 0 < e <= n else
+                    model.erw_row(T, settings, changes=changes(T, cells)))
+    return got, [S.clean(w) for w in want]
+
+
+def test_desc(out):
+    g = start(5)
+    shot = lambda n: g.shot(os.path.join(out, "desc_%s.png" % n))
+
+    def page():
+        g.page(P.PAGE_ERW)
+        time.sleep(0.4)
+
+    def same(what):
+        got, want = rows(g)
+        check("%s: %r" % (what, got), got, want)
+        return got
+
+    def tune(values, last=0):
+        put(g, TUNE_LAST=last)
+        for k, x in enumerate(values):
+            C.set_i32(g, P.TUNE_VALUES + 4 * k, x)
+
+    def cells(first, values):
+        for k, x in enumerate(values):
+            C.set_i32(g, first + 4 * k, x)
+    try:
+        put(g, PERCHAR_VALUE=1, ITEM_PERITEM_VALUE=1)
+        for n, (_, values) in enumerate(P.TUNE_PRESETS):
+            tune(values)
+            put(g, CHARS_PRESET_VALUE=n % len(P.CHAR_PRESETS) + 1, ITEM_PRESET_VALUE=n % len(P.ITEM_PRESETS) + 1)
+            page()
+            got = same("presets %d" % n)
+            check("... the tuning preset's name and its list", tune_name(n) + ": " in got[0])
+            if n in (15, 16, 19) or n < 3:
+                shot("presets%d" % n)
+        tune(P.TUNE_PRESETS[19][1])
+        put(g, CHARS_PRESET_VALUE=7, KARTS_VALUE=P.KARTS_RANDOM, ITEM_PRESET_VALUE=7, ITEM_RESPAWN_VALUE=45)
+        page()
+        shot("longest")
+        C.set_i32(g, 0x10, 3)
+        page()
+        check("another class: no row of tuning", texts(g)[:2], ["", ""])
+        shot("longest_plain")
+        C.set_i32(g, 0x10, 5)
+        put(g, KARTS_VALUE=50)
+        # "Geändert": a few values, then many
+        tune((400, 1000, 400, 25, 400, 200, 800, 125))
+        few = list(P.char_preset_values(P.CHARS_STD))
+        few[4], few[P.ROW_CHAR_ON - P.ROW_CHAR_TEMPO + 6] = 200, 0
+        cells(P.CHAR_TEMPO_VALUES, few)
+        few = list(P.item_std_values())
+        few[P.ITEM_CELLS.index((P.ITEM_COL_DUR, 2))], few[P.ITEM_CELLS.index((P.ITEM_COL_LIFE, 4))] = 450, 10
+        cells(P.ITEM_CELL_VALUES, few)
+        put(g, CHARS_PRESET_VALUE=0, ITEM_PRESET_VALUE=0)
+        page()
+        same("Geändert, a few values")
+        shot("changed_few")
+        for a, b in ((9, 7), (4, 5), (2, 2), (6, 6)):
+            cells(P.CHAR_TEMPO_VALUES, P.char_preset_values(a))
+            cells(P.ITEM_CELL_VALUES, P.item_preset_values(b))
+            page()
+            same("Geändert, the values of %d, %d" % (a, b))
+            shot("changed_%d_%d" % (a, b))
+        for kind in ("figl", "itml"):                              # (an empty slot would become "Standard")
+            own = S.List(kind)
+            own.fill(g, 0, list(own.preset_values(7 if kind == "itml" else 9)), S.WIDE)
+        cells(P.CHAR_TEMPO_VALUES, P.char_preset_values(9))
+        cells(P.ITEM_CELL_VALUES, P.item_preset_values(7))
+        put(g, CHARS_PRESET_VALUE=P.LIST_OWN0, ITEM_PRESET_VALUE=P.LIST_OWN0)
+        page()
+        same("own presets")
+        shot("own")
+        put(g, PERCHAR_VALUE=0, ITEM_PERITEM_VALUE=0)
+        page()
+        same("Pro Figur and Pro Item off")
+        shot("none")
+        put(g, PERCHAR_VALUE=1, ITEM_PERITEM_VALUE=1, CHARS_PRESET_VALUE=P.CHARS_STD, ITEM_PRESET_VALUE=P.ITEMS_STD)
+        cells(P.CHAR_TEMPO_VALUES, P.char_preset_values(P.CHARS_STD))
+        cells(P.ITEM_CELL_VALUES, P.item_preset_values(P.ITEMS_STD))
+        tune(P.TUNE_PRESETS[4][1])
+        page()
+        for what in ("Alles Zufall", "Alles Zufall", "Alles Standard"):
+            press(g, "select", P.ERW_ITEM_STD if what == "Alles Standard" else P.ERW_ITEM_RANDOM)
+            same("%s, at once" % what)
+            check("... still the page", g.menu_state(), P.PAGE_ERW)
+        before = rows(g)[0][0]
+        press(g, "select", P.ERW_ITEM_TUNE)
+        press(g, "select", P.PICK_ITEM_RANDOM)
+        press(g, "back")
+        got = same("back from the tuning page")
+        check("... its new preset", (g.menu_state(), got[0] != before), (P.PAGE_ERW, True))
+        put(g, PERCHAR_VALUE=1, ITEM_PERITEM_VALUE=1)
+        for step in (1, 3, 4, 6):
+            put(g, TOUR_STEP=step)
+            for cls in (2, 5):
+                C.set_i32(g, 0x10, cls)
+                page()
+                if step >= P.TOUR_ITEMS:
+                    same("walkthrough, step %d, class %d" % (step, cls))
+                else:
+                    check("walkthrough, step %d: no Items" % step, texts(g)[4:6], ["", ""])
+                shot("step%d_%d" % (step, cls))
     finally:
         g.kill()
         C.restore()
@@ -188,7 +318,7 @@ def test_tuning(out):
         t = texts(g)
         top = P.top_speed(P.TUNE_PRESETS[4][1], v(g, 0x58)) if hasattr(P, "top_speed") else None
         print("   the line of Tuning: %r, the model's top speed %r" % (t[1], top))
-        check("the row Tuning, the cursor on it", (t[0], t[1].startswith(tune_name(4) + ", "), C.sel(g)), (T[P.TXT_ERW_TUNE], True, 0))
+        check("the row Tuning, the cursor on it", (t[0], ", %s: " % tune_name(4) in t[1], C.sel(g)), (T[P.TXT_ERW_TUNE], True, 0))
         keys = []
         for _ in range(7):
             keys.append(C.nav(g, "down"))
@@ -209,7 +339,7 @@ def test_tuning(out):
             else:
                 press(g, "select", P.PICK_ITEM_BACK)
             check("... %s: back on Erweitert, on Tuning" % way, (g.menu_state(), C.sel(g)), (P.PAGE_ERW, 0))
-        check("... with Mondfahrt", texts(g)[1].startswith("Mondfahrt" if T[P.TXT_ERW_BUTTON] == "Erweitert" else tune_name(16)))
+        check("... with Mondfahrt", ", %s: " % tune_name(16) in texts(g)[1])
         seen = set()
         for n in range(6):
             before = tune_preset(g)
@@ -217,7 +347,7 @@ def test_tuning(out):
             now = tune_preset(g)
             seen.add(now)
             check("Alles Zufall %d: the tuning preset %s -> %s, its name shown" % (n, before, now),
-                  (now is not None and now != before, texts(g)[1].startswith(tune_name(now) + ", "), v(g, P.TUNE_LAST)), (True, True, now))
+                  (now is not None and now != before, ", %s: " % tune_name(now) in texts(g)[1], v(g, P.TUNE_LAST)), (True, True, now))
         check("different draws", len(seen) >= 3)
         shot("random")
         C.set_i32(g, P.TUNE_VALUES + 4, 425)
@@ -227,12 +357,12 @@ def test_tuning(out):
             shot("conf%d" % conf)
             press(g, "select", P.CONF_ITEM_NO)
             check("Abbrechen: nothing lost, Geändert in the line",
-                  (v(g, P.TUNE_VALUES + 4), C.sel(g), texts(g)[1].startswith(T[P.TXT_PICK_CHANGED] + ", ")), (425, item, True))
+                  (v(g, P.TUNE_VALUES + 4), C.sel(g), ", %s: " % T[P.TXT_PICK_CHANGED] in texts(g)[1]), (425, item, True))
         shot("changed")
         press(g, "select", P.ERW_ITEM_STD)
         press(g, "select", P.CONF_ITEM_YES)
         check("Ja: the values of 250 cc, everything standard", (tune_preset(g), v(g, P.TUNE_LAST), entry(g, "opp"), entry(g, "items"), C.sel(g)),
-              (4, 4, P.CHARS_STD, P.ITEMS_STD, P.ERW_ITEM_STD))
+              (4, 4, [P.CHARS_STD], [P.ITEMS_STD], P.ERW_ITEM_STD))
         # the class page's own way stays: Weiter to the characters, Zurück to the classes
         press(g, "select", P.ERW_ITEM_TUNE)
         press(g, "back")
@@ -285,7 +415,7 @@ def test_look(out):
 def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    for name in sys.argv[2:] or ("plain", "tuning", "look"):
+    for name in sys.argv[2:] or ("plain", "tuning", "desc", "look"):
         print("== " + name, flush=True)
         globals()["test_" + name](out)
     print("RESULT", "ok" if not S.FAILS else "%d FAILED" % len(S.FAILS))

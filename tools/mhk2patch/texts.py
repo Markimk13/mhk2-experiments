@@ -24,7 +24,9 @@ TEXTS = {
         "pick_heads": ("Eigene", "Schnell", "Anders fahren", "Klassen"),
         "pick_changed": "Geändert", "edit": "Bearbeiten",
         "erw_values": ("Tempo %d %%", "verbessert %d", "Karts %s", "ganz hinten", "Spezial %d %%", "Neue Box %s"),
-        "erw": "Erweitert", "erw_random": "Alles Zufall", "erw_std": "Alles Standard", "erw_top": "Spitze etwa %d km/h",
+        "erw": "Erweitert", "erw_random": "Alles Zufall", "erw_std": "Alles Standard", "erw_top": "ca. %d km/h",
+        "chg_more": "+ %d weitere", "chg_all": "Alle", "chg_du": "Dein Kart %d %% groß",
+        "chg_chars": ("%s aus", "%s Tempo %d %%", "%s verbessert", "%s %d %% groß"),
         "erw_conf": ("Alles Zufall wählen?", "Alles auf Standard stellen?"),
         "erw_conf_info": "Deine geänderten Werte sind in keiner Vorlage gespeichert<br>und gehen verloren.",
         # The walkthrough (tour): per page its title and text (*..* orange), per step reached the next goal
@@ -345,7 +347,9 @@ TEXTS = {
         "pick_heads": ("Own", "Fast", "Different", "Classes"),
         "pick_changed": "Changed", "edit": "Edit",
         "erw_values": ("Pace %d %%", "improved %d", "karts %s", "at the back", "Special %d %%", "Box respawn %s"),
-        "erw": "Advanced", "erw_random": "Randomize all", "erw_std": "All default", "erw_top": "top speed about %d km/h",
+        "erw": "Advanced", "erw_random": "Randomize all", "erw_std": "All default", "erw_top": "about %d km/h",
+        "chg_more": "+ %d more", "chg_all": "All", "chg_du": "Your kart size %d %%",
+        "chg_chars": ("%s off", "%s pace %d %%", "%s improved", "%s size %d %%"),
         "erw_conf": ("Randomize everything?", "Set everything to default?"),
         "erw_conf_info": "Your changed values are not saved in any preset<br>and will be lost.",
         "edit_title": "%s", "edit_changed": " (changed)",
@@ -648,6 +652,10 @@ assert all(len(TEXTS[lang]["presets"]) == len(TUNE_PRESETS) and len(TEXTS[lang][
            and len(TEXTS[lang]["rows"]) == PRESET_VALUES for lang in TEXTS)
 
 
+# A line of less height (the game drops an empty one): the gap on the pause page between the kart and "Gegner"
+PAUSE_GAP = "<scale 0.2><br><color 0 0 0 0>.</color></scale>"
+
+
 def list_name(t, e, presets, names):
     """The name of entry e of a list of presets ("Figuren", "Items"): 0 "Geändert", 1.. the built-in ones
     (their key in `names`). The own slots have names of their own (figl_name, itml_name in the game)."""
@@ -767,34 +775,41 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CHAMP_OPP, t["opp"]),
         # the page "Erweitert": its button on the championship page and the line under it
         (TXT_ERW_BUTTON, t["erw"]), (TXT_ERW_TITLE, title % t["erw"]),
-        (TXT_ERW_LINE, "%s: %%s, %s: %%s" % (t["opp"], t["items"])),
-        (TXT_ERW_LINE_TUNE, "%s: %%s, %s: %%s, %s: %%s" % (t["tuning"], t["opp"], t["items"])),
-        (TXT_ERW_TUNE_LINE, "%s, " + t["erw_top"]), (TXT_ERW_TUNE, t["tuning"]),
+        # (each part of the lines under the button with its caption in orange)
+    ] + [(TXT_ERW_PART0 + k, TXT_GROUP % (t[name] + ":") + " %s") for k, name in enumerate(("tuning", "opp", "items"))] + [
+        (first + k, t[infos][p[0]].replace("<br>", " ").replace("%", "%%"))         # (through tune_printf)
+        for first, infos, presets in ((TXT_ERW_D_FIGL0, "figl_info", CHAR_PRESETS), (TXT_ERW_D_ITML0, "itml_info", ITEM_PRESETS))
+        for k, p in enumerate(presets)] + [
+        (TXT_ERW_ROW_LABEL, "<scale 0.55>%s</scale>"), (TXT_ERW_ROW, "%s: " + DESC_GREY),
+        (TXT_CHG_MORE, t["chg_more"]), (TXT_CHG_ALL, t["chg_all"]), (TXT_CHG_DU, t["chg_du"]),
+    ] + [(TXT_CHG_CHAR0 + k, s) for k, s in enumerate(t["chg_chars"])] + [
+        (TXT_CHG_TUNE0 + k, s + (" %d %%" if k else " %d.%02d")) for k, s in enumerate(t["rows"])] + [
+        (TXT_CHG_ITEM0 + c, "%s " + s + (" %s" if c == ITEM_COL_DUR else " %d s" if c == ITEM_COL_LIFE
+                                         else " %d" if c == ITEM_COL_SHARE else " %d %%"))
+        for c, s in enumerate(t["itemd_cols"])] + [
+        (TXT_CHG_ITEM_DUR_ALL, "%s " + t["itemd_cols"][ITEM_COL_DUR] + " %d %%"),
+        (TXT_ERW_TUNE_LINE, t["erw_top"] + ", %s"), (TXT_ERW_TUNE, t["tuning"]),
         (TXT_ERW_RANDOM, t["erw_random"]), (TXT_ERW_STD, t["erw_std"]),
         (TXT_ERW_CONF0, title % t["erw_conf"][0]), (TXT_ERW_CONF0 + 1, title % t["erw_conf"][1]),
         (TXT_ERW_CONF_INFO, "<scale 0.7>%s</scale>" % t["erw_conf_info"]),
-        # the walkthrough: its pages, the next goal, the short tuning page, the lines before "Items" opens
+        # the walkthrough: its pages, the next goal, the short tuning page
     ] + [(TXT_TOUR_TITLE0 + k, title % head) for k, (head, _) in enumerate(t["tour"])] + [
         (TXT_TOUR_TEXT0 + k, "<scale 0.7>%s</scale>" % orange(text)) for k, (_, text) in enumerate(t["tour"])] + [
         (TXT_TOUR_GOAL0 + k, "<scale 0.6>%s</scale>" % (TXT_GROUP % goal)) for k, goal in enumerate(t["tour_goals"])] + [
         (TXT_TOUR_PICK0 + k, "<scale 0.65>%s</scale>" % s) for k, s in enumerate(t["tour_pick"])] + [
-        (TXT_TOUR_LINE, "%s: %%s" % t["opp"]),
-        (TXT_TOUR_LINE_TUNE, "%s: %%s, %s: %%s" % (t["tuning"], t["opp"])),
-        (TXT_ERW_LINE2, "%s: %%s<br>%s: %%s" % (t["opp"], t["items"])),
-        (TXT_ERW_LINE2_TUNE, "%s: %%s<br>%s: %%s, %s: %%s" % (t["opp"], t["tuning"], t["items"])),
-        (TXT_TOUR_LINE2_TUNE, "%s: %%s<br>%s: %%s" % (t["opp"], t["tuning"])),
     ] + [(TXT_ERW_V_TEMPO + k, value) for k, value in enumerate(t["erw_values"])] + [
         (TXT_CHAMP_OPP_VALUES, "<scale 0.6>%s</scale>"),
         # on a line of its own: behind the top speed it ran off the page (#16 added the karts)
-        (TXT_PAUSE_OPP[0], "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
-        (TXT_PAUSE_OPP[1], "<scale 0.6><br>%s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
+        # (and a gap above it, user 2026-12-20)
+        (TXT_PAUSE_OPP[0], PAUSE_GAP + "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
+        (TXT_PAUSE_OPP[1], PAUSE_GAP + "<scale 0.6><br>%s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
         (TXT_PAUSE_ITEMS[0], "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % (t["items"] + ":"))),
         (TXT_PAUSE_ITEMS[1], "<scale 0.6><br>%s %%s</scale>" % (TXT_GROUP % (t["items"] + ":"))),
         (271, "<scale 0.6>%s</scale>" % t["empty"]),
         (TXT_PAUSE_PLAIN, "<scale 0.6>%s %%s, %s %%s</scale>" % (TXT_GROUP % (t["class"] + ":"),
                                                                     TXT_GROUP % (t["phys"] + ":"))),
         (TXT_PAUSE_TUNING, "<scale 0.6>%s %%s, %s %%s, %s %%s</scale>" % (
-            TXT_GROUP % (t["class"] + ":"), TXT_GROUP % (t["preset"] + ":"), TXT_GROUP % (t["phys"] + ":"))),
+            TXT_GROUP % (t["class"] + ":"), TXT_GROUP % (t["phys"] + ":"), TXT_GROUP % (t["preset"] + ":"))),
         (TXT_PAUSE_VALUES, "<scale 0.5>%s %%d.%%02d, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%,<br>" % r[0:4]
          + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%</scale>" % r[4:8]),
         (TXT_TOP, "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
@@ -909,7 +924,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ITEMS_LIST_BUTTON, "%s: %%s" % t["items"]),
         (TXT_ITML_TITLE, title % t["itml_title"]),
         (TXT_ITEMD_PLACE, "%s: <scale 0.7><marker> %s <marker></scale>" % (t["itemd_cols"][0], t["itemd_place"])),
-        (TXT_ITEMS_LINE_PRESET, "%%s, %s: %%s" % t["item_respawn"]),
+        (TXT_ITEMS_LINE_PRESET, "%s: %%s, %%s" % t["item_respawn"]),
         (TXT_ITEMD_NEVER, "%s: %s" % (t["itemd_cols"][ITEM_COL_LIFE], t["itemd_never"])),
         # the grid's follow-up (proposal C): the button "Stärken", the details page, the line
         (TXT_ITEMD_STR_STD, "<scale 0.7><color 160 160 160 255><marker> %s <marker></color></scale>" % t["itemd_str"][0]),
@@ -946,7 +961,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_FIGL_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>") for k, h in enumerate(t["figl_heads"])] + [
         (TXT_CHARS_BUTTON_PRESET, "%s: %%s" % t["chars_button"]),
         # the line of "Gegner" with an entry of "Figuren" chosen: its name and the karts
-        (TXT_OPP_VALUES_PRESET, "%%s, %s %%s" % t["karts_row"]),
+        (TXT_OPP_VALUES_PRESET, "%s %%s, %%s" % t["karts_row"]),
         (TXT_PERCHAR_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["perchar_info"])),
         (TXT_CHAR_TEMPO, "%s: %d %%"), (TXT_CHAR_TEMPO_STD, "%s: " + t["std"]), (TXT_CHAR_TEMPO_AUTO, "%s: Auto"),
         (TXT_CHAR_SMART, "%s: " + t["yesno"][0]), (TXT_CHAR_SMART + 1, "%s: " + t["yesno"][1]),
@@ -1014,25 +1029,27 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len(longest[TXT_EDIT_CHANGED] % max(list_names, key=len)) < 0x5C          # edit_title_text's frame
     assert len(longest[TXT_EDIT_CHANGED_SMALL] % max(list_names, key=len)) < 0x5C
     assert all(name_width(n) <= NAME_WIDE for n in list_names)
-    opp_widest = max(opp_widest, longest[TXT_OPP_VALUES_PRESET] % (max(list_names, key=len), kw), key=len)
+    opp_widest = max(opp_widest, longest[TXT_OPP_VALUES_PRESET] % (kw, max(list_names, key=len)), key=len)
     assert all(len(longest[n] % ("x" * 15)) < 0x100 for n in (TXT_FIGL_INFO0 + FIGL_N, TXT_ITML_INFO0 + ITML_N))
     assert len(opp_widest) < OPP_TEXT_BUF and len(longest[TXT_CHAMP_OPP_VALUES] % opp_widest) < 0x80
     # the line of "Items" (items_text): an entry's name of up to 1Fh characters, the longest time
     items_widest = max(longest[TXT_ITEMS_LINE] % (100, longest[TXT_ITEMS_SECS + 1] % (4, 5)),
-                       longest[TXT_ITEMS_LINE_PRESET] % ("x" * 0x1F, longest[TXT_ITEMS_SECS + 1] % (4, 5)), key=len)
+                       longest[TXT_ITEMS_LINE_PRESET] % (longest[TXT_ITEMS_SECS + 1] % (4, 5), "x" * 0x1F), key=len)
     assert len(items_widest) < OPP_TEXT_BUF and len(longest[TXT_CHAMP_OPP_VALUES] % items_widest) < 0x80
     # the lines of "Erweitert": a name of each list (20h bytes each; an own name: 15 characters)
     tune_names = [longest[preset_text_id(k)] for k in range(len(TUNE_PRESETS))]
     assert max(map(len, tune_names + [t["pick_changed"]])) < 0x20
     erw_opp = max([", ".join((longest[TXT_ERW_V_TEMPO] % -100, longest[TXT_ERW_V_NEW] % 49, longest[TXT_ERW_V_KARTS] % kw,
-                              longest[TXT_ERW_V_START]))] + list_names, key=len)
+                              longest[TXT_ERW_V_START])),
+                   ", ".join((longest[TXT_ERW_V_KARTS] % kw, longest[TXT_ERW_V_START], max(list_names, key=len)))], key=len)
     erw_items = max([", ".join((longest[TXT_ERW_V_SPECIAL] % 100,
-                                longest[TXT_ERW_V_BOX] % (longest[TXT_ITEMS_SECS + 1] % (4, 5))))] + list_names, key=len)
+                                longest[TXT_ERW_V_BOX] % (longest[TXT_ITEMS_SECS + 1] % (4, 5)))),
+                     longest[TXT_ERW_V_BOX] % (longest[TXT_ITEMS_SECS + 1] % (4, 5)) + ", " + max(list_names, key=len)], key=len)
     assert len(erw_opp) + 5 < OPP_TEXT_BUF and len(erw_items) + 5 < OPP_TEXT_BUF      # (erw_add writes 4 bytes)
-    erw_line = longest[TXT_ERW_LINE2_TUNE] % (erw_opp, max(tune_names + ["x" * 15], key=len), erw_items)
-    assert len(longest[TXT_CHAMP_OPP_VALUES] % erw_line) < CHAMP_LINE_BUF
-    assert all(len(x) <= 76 for x in erw_line.split("<br>")), erw_line
-    assert len(longest[TXT_ERW_TUNE_LINE] % ("x" * 0x1F, 9999)) < OPP_TEXT_BUF
+    erw_lines = [longest[TXT_ERW_PART0 + k] % part
+                 for k, part in enumerate((max(tune_names + ["x" * 15], key=len), erw_opp, erw_items))]
+    assert len(longest[TXT_CHAMP_OPP_VALUES] % "<br>".join(erw_lines)) < CHAMP_LINE_BUF
+    assert len(longest[TXT_ERW_TUNE_LINE] % (9999, "x" * 0x1F)) < OPP_TEXT_BUF
     # a row of "Figuren" (tune_text: the name into 20h bytes, the row into 40h)
     assert max(len(n) for n in t["chars"]) < 0x20
     name = max(t["chars"], key=len)

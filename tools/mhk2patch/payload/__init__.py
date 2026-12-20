@@ -22,6 +22,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     menu_input           held keys, no input from the loading, left / right on buttons, the click
     options              the settings page and its switches
     advanced             the page "Erweitert": "Tuning", "Gegner", "Items" with their values, all at random, all standard
+    changes              ... the text of each of its rows: the other settings, the preset, what it does or changes
     question_page        the question before a delete, an overwrite or a reset
     challenges           a challenge in the race: the stretch, HUD, result, pause page, phantom
     challenge_pages      the draw, the medal times, the challenge page
@@ -44,7 +45,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     data                 the tables, numbers and strings behind the code
 """
 from . import (
-    advanced, challenge_list, challenge_list_page, challenge_pages, challenges, chars_list, classes, common, data,
+    advanced, changes, challenge_list, challenge_list_page, challenge_pages, challenges, chars_list, classes, common, data,
     debug_hud, gegner_ach, highscores, hud, items, items_list, kart_size, limit, list_slots, logo, menu,
     menu_input, opponents, options, phantoms, physics, powerups, presets, question_page, stats,
     stats_finish, stats_pages, tour, tuning_input, tuning_pages, update_check, water)
@@ -164,6 +165,10 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     opponents.emit_champ_input(a)
     advanced.emit_erw_texts(a)
     advanced.emit_erw_line(a)
+    changes.emit_change_lists(a)
+    changes.emit_change_items(a)
+    changes.emit_erw_rows(a)
+    changes.emit_erw_wrap(a)
     advanced.emit_erw_page(a)
     advanced.emit_erw_input(a)
     advanced.emit_erw_question(a)

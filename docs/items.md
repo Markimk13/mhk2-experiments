@@ -12,8 +12,8 @@ strengths. The settings hold for you and for the computer karts.
 1. Go to the page *Select Championship* (*Meisterschaft wählen*), in any class.
 2. Select the button [*Advanced*](advanced.md) (*Erweitert*), then *Items*. The line below the button shows
    *Special items* and *Box respawn*, such as *Special: 0 %, Box respawn: 3 s*. With
-   [*Per item*](#per-item) on, it shows the chosen preset first, such as
-   *Strong items, Box respawn: 1 s*.
+   [*Per item*](#per-item) on, it shows *Box respawn*, the chosen preset and what it does, such as
+   *Box respawn: 1 s, Strong items: Every strength 200 %, the items by rank*.
 3. Change the values. *Back* (*Zurück*) or Esc takes you back to *Advanced*.
 
 The button *Advanced* is there after you win your first championship. The settings behind it

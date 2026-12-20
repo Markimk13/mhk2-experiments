@@ -896,14 +896,32 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - User: "another point would be a randomizer that does it for all 3 things together ... maybe in
   settings as a new button Erweiterte and in there we see all 3 things with the currently selected
   details". The button *Erweitert* replaces *Gegner* and *Items* on the championship page (item 9,
-  its line item 10). Planned on top of it: the walkthrough that opens the settings step by step.
+  its lines item 10). Planned on top of it: the walkthrough that opens the settings step by step.
 - Page 2Ch, `payload/advanced.py`; items ERW_ITEM_*: the row *Tuning* (0, 1) is two empty labels
-  outside the tuning class. Texts 1000..1010: ids above 999 work in `text-20.csv`.
+  outside the tuning class. Texts from 1000: ids above 999 work in `text-20.csv`.
 - `km_erw` = 1 while the tuning page was opened from there (*Weiter* / *Zurück* come back);
   `class_selected` clears it, so the way over the class menu stays as it was.
-- The champ line has one name per page (`model.erw_entry`, `erw_opp`, `erw_items`): the preset with
-  *Pro Figur* / *Pro Item* on, *Standard* when every row is the game's, else *Geändert*. With three
-  names of 15 wide letters it takes two lines and still keeps clear of the line at 505.
+- The lines under the button (user, 2026-12-20: "same order as everywhere else (tuning, gegner, items) and each in
+  a separate line with orange captions"): `erw_text`, `model.erw_line`, one per open part. `km_erw2` = lines
+  behind the first; each moves the button up by `CHAMP_Y_ERW_UP`. For three lines and the goal the picture,
+  the tracks and the championship row moved up by 8.
+- The rows of the page (user, same day: "a generated description of the changes only (for Geändert possibly still an
+  option? ...) but the existing description texts are also fine, then just change the order to "other setting,
+  Preset name: Preset description" (also relevant for other locations ... but cut the description if no space)"):
+  `payload/changes.py`, `model.erw_row`. Built-in presets of *Figuren* / *Items*: the lists' texts (`figl_info`,
+  `itml_info`) without `<br>` (`TXT_ERW_D_*`, through tune_printf, so `%%`). Tuning: no texts of its own, always the list
+  `chg_tune` (the gearing, and what is not 100 %: 250 cc is the default, but "Motorkraft 200 %" says more than
+  nothing). *Geändert* and own ones: `chg_chars`, `chg_items`, "Alle ..." for a column with one value.
+- Widths there (`erw_width`): one line up to 72 characters, W and M count twice, two lines of 82 at most (8.1 pixels a
+  character at scale 0.55); the list has room for 148 with the settings, *Maximale Energie* needs just that.
+- The same order without a description (no room): the lines under the button (`erw_opp`: "Karts 49, Riesen"), the pause
+  page (`TXT_OPP_VALUES_PRESET`, `TXT_ITEMS_LINE_PRESET`, and *Vorlage* last in its first line, its values below).
+  Not touched: result and highscore titles ("Tuning: Mondfahrt, eigene Einstellungen": the class's name, not a
+  list of settings), the buttons *Figuren: Riesen* / *Items: Chaos* (no other setting), the challenges (no preset).
+- Positions: a window picture of 688 x 528 shows the 800 x 600 units at 0.86 / 0.88. A button's letters go from
+  y + 8 to y + 35, a small line's from y + 5 to y + 21; a line of scale 0.6 is 27 high, of 0.5 25.
+- The gap on the pause page between *Top speed* and *Gegner*: a line of scale 0.2 with an invisible dot
+  (`PAUSE_GAP`). In English the longest line of *Gegner* wraps; 21 units are left above the volumes then.
 - *Alles Zufall*: the lists' own draws (`tune_random`, `random_preset`); *Computer-Karts*, *Startplatz*,
   *Neue Box* and the class stay. Since the own slots a list does not keep the values of *Geändert*,
   so it asks first when any of the three is *Geändert* without being saved. *Alles Standard* leaves the

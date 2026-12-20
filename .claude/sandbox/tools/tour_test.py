@@ -559,11 +559,12 @@ def test_line(out):
                                       ("off_all", 6, 2, dict(all_opp, **items)), ("off_random", 6, 2, dict(KARTS_VALUE=P.KARTS_RANDOM)),
                                       ("locked_all", 2, 2, dict(all_opp)), ("tune_all", 6, 5, dict(all_opp, **items)),
                                       ("tune_locked_items", 2, 5, dict(all_opp)), ("tune_std", 6, 5, {}),
-                                      ("goal_all", 4, 2, dict(all_opp, **items))):
+                                      ("goal_all", 4, 2, dict(all_opp, **items)),
+                                      ("goal_tune_all", 4, 5, dict(all_opp, **items))):
             put(g, TOUR_STEP=step, **dict(std, **vals))
             C.set_i32(g, C.UNLOCKED, 5 if cls == 5 else 3)
             t = champ(g, cls, lambda n: g.shot(os.path.join(out, "line_%s.png" % name)))
-            want = E.champ_line(g, t[P.CHAMP_ITEM_ERW + 1].split("Tuning: ")[-1].split(",")[0] if cls == 5 else None, step)
+            want = E.champ_line(g, t[P.CHAMP_ITEM_ERW + 1].split("Tuning: ")[-1].split("<br>")[0] if cls == 5 else None, step)
             check("the line, %s" % name, t[P.CHAMP_ITEM_ERW + 1], S.clean(want))
             print("      %s" % t[P.CHAMP_ITEM_ERW + 1])
     finally:

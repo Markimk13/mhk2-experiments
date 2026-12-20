@@ -664,26 +664,31 @@ CHARS_ITEM_SAVE = len(CHARS_ITEM_ROWS)            # ... of "Figuren"
 PAGE_CHAMP = 0x0C
 CHAMP_ITEMS = 9                 # 0 championship, 1..4 tracks, 5 start, 6 back, 7 the line, 8 the title
 CHAMP_ITEM_START, CHAMP_ITEM_BACK, CHAMP_ITEM_ERW = 5, 6, 9      # item 10: the line under the button
-CHAMP_Y_CHAMP = 126
+CHAMP_Y_CHAMP = 118
 CHAMP_PICTURE_STOCK = (288.0, 130.0, 225.0, 170.0)               # x, y, width, height
-CHAMP_PICTURE = (148.0, 170.0, 225.0, 170.0)
+CHAMP_PICTURE = (148.0, 162.0, 225.0, 170.0)
 CHAMP_X_TRACKS = 140.0          # the track rows' middle, from the middle of the page (the picture's is at -140)
-CHAMP_Y_TRACKS = (177, 215, 253, 291)
+CHAMP_Y_TRACKS = (169, 207, 245, 283)
 CHAMP_Y_ERW, CHAMP_Y_ERW_LINE = 388, 422
-CHAMP_Y_ERW_UP = 26               # ... both higher by this when the line has two lines (erw_text)
-CHAMP_Y_GOAL, CHAMP_Y_GOAL_FIRST = 456, 400  # item 11: the walkthrough's next goal (without the button: higher)
+CHAMP_Y_ERW_UP = 24               # ... both higher by this for each line more ("Tuning", "Gegner", "Items"; erw_text)
+CHAMP_Y_GOAL, CHAMP_Y_GOAL_FIRST = 460, 400  # item 11: the walkthrough's next goal (without the button: higher)
 CHAMP_ITEMS_ALL = CHAMP_ITEM_ERW + 3        # the page's items with the button, its line and the goal
 # The page "Erweitert" (PAGE_ERW, user 2026-12-19): the buttons "Tuning" (only in the tuning class; in
-# the others two empty labels, and the rows below move up), "Gegner" and "Items", each with its values in
-# a small line below, then "Alles Zufall", "Alles Standard", "Zurück" and the title.
+# the others empty labels, and the rows below move), "Gegner" and "Items", each with its values in
+# a small line below, then "Alles Zufall", "Alles Standard", "Zurück" and the title. The small line: "other
+# settings, preset: what it does" (user 2026-12-20; erw_row_*), over two lines when it is long.
 (ERW_ITEM_TUNE, ERW_ITEM_TUNE_LINE, ERW_ITEM_OPP, ERW_ITEM_OPP_LINE, ERW_ITEM_ITEMS, ERW_ITEM_ITEMS_LINE,
  ERW_ITEM_RANDOM, ERW_ITEM_STD, ERW_ITEM_BACK, ERW_ITEM_TITLE) = range(10)
-ERW_Y_ROWS = (136, 212, 288)    # the three buttons in the tuning class
-ERW_Y_ROWS_PLAIN = (160, 250)   # "Gegner" and "Items" in the other classes
+ERW_Y_ROWS = (108, 200, 292)    # the three buttons in the tuning class
+ERW_Y_ROWS_PLAIN = (150, 250)   # "Gegner" and "Items" in the other classes
 ERW_Y_ONE = 200                 # "Gegner" alone (walkthrough: "Items" not open yet)
 ERW_Y_STD_ALONE = 408           # "Alles Standard" without "Alles Zufall"
-ERW_Y_LINE = 32                 # a line below its button
-ERW_Y_RANDOM, ERW_Y_STD = 388, 428
+ERW_Y_LINE, ERW_Y_LINE2 = 32, 57    # the text below its button, its second line
+# The text's width in characters (erw_width): above ERW_LINE_WIDTH it takes two lines, the break at a space from
+# ERW_WRAP_EARLY before its middle on; with a list of changed values it has at most ERW_ROW_WIDTH, and
+# "+ 29 weitere" takes ERW_MORE_WIDTH of them
+ERW_LINE_WIDTH, ERW_WRAP_EARLY, ERW_ROW_WIDTH, ERW_MORE_WIDTH = 72, 4, 148, 14
+ERW_Y_RANDOM, ERW_Y_STD = 392, 430
 # Menu::Draw pushes the picture's rectangle (height, width, y, x) at CHAMP_RECT_HOOK; esi = menu.
 CHAMP_RECT_HOOK, CHAMP_RECT_BACK = 0x004158E7, 0x004158FB
 CHAMP_RECT_ORIG = "68 00 00 2A 43 68 00 00 61 43 68 00 00 02 43 68 00 00 90 43"

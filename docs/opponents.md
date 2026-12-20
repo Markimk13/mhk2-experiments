@@ -13,7 +13,7 @@ hold in every class.
 
 1. Go to the page *Select Championship* (*Meisterschaft wählen*), in any class.
 2. Select the button [*Advanced*](advanced.md) (*Erweitert*), then *Opponents*. The line below the
-   button shows *Pace*, *Computer karts* and *Improved opponents*.
+   button *Opponents* shows *Pace*, *Computer karts* and *Improved opponents*.
 3. Change the values. *Back* (*Zurück*) or Esc takes you back to *Advanced*.
 
 The button *Advanced* is there after you win your first championship. The settings behind it
@@ -164,10 +164,11 @@ The page has one row for each character and four columns:
 The last row, *You* (*Du*), has only *Size*. It sets the size of your own kart. With two
 players, it sets the size of both players' karts.
 
-While *Per character* is on, the page *Opponents* hides *Pace* and *Improved opponents*. The
-line below the button *Opponents* then shows the range of *Pace* and the number of improved
-characters, for example *Pace 30 - 80 %, Computer karts 6, improved characters 2 (per
-character)*. With a preset, the line shows its name, for example *Pros, Computer karts 49*.
+While *Per character* is on, the page *Opponents* hides *Pace* and *Improved opponents*. The text
+below the button *Opponents* then shows the computer karts, the preset and what it does (see
+[Advanced](advanced.md#how-to-use-it)). The pause page shows the name, for example *Computer karts 49,
+Pros*. For values without a preset, it shows the range of *Pace* and the number of improved characters,
+for example *Pace 30 - 80 %, Computer karts 6, improved characters 2 (per character)*.
 Copies of a character drive with its values.
 
 With *On*, the computer karts drive only the characters that are on. Your own character counts

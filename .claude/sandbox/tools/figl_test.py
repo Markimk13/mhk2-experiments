@@ -148,8 +148,8 @@ def main(out, look=False):
         check("left on Aus: An again (a row of two values toggles)", C.gp_i32(g, P.PERCHAR_VALUE), 1)
         C.press(g, "back")
         time.sleep(0.6)
-        line = [x for x in texts(g) if x.startswith(name[P.CHARS_PROS] + ", ")]
-        check("the line of 'Gegner' on 'Erweitert': 'Profis, Computer-Karts 6'", (g.menu_state(), len(line)), (P.PAGE_ERW, 1))
+        line = [x for x in texts(g) if ", %s: " % name[P.CHARS_PROS] in x]
+        check("the line of 'Gegner' on 'Erweitert': 'Computer-Karts 6, Profis: ...'", (g.menu_state(), len(line)), (P.PAGE_ERW, 1))
         g.shot(os.path.join(out, "champ_profis.png"))
         # a save of 1.14-pre24..pre40: "Pro Figur" = 3 (Rivale), Moorfrosch off, Pumpkin 150 %
         C.set_i32(g, P.PERCHAR_VALUE, 3)

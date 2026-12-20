@@ -1004,7 +1004,7 @@ def emit_value_texts(a):
     assert CHARS_CHANGED == 0
     a.raw("85 C9", "test        ecx,ecx")
     a.jcc_short("je", "opp_text_own")
-    a.raw("83 EC 20", "sub         esp,20h")      # an entry of "Figuren": "Gleich schnell, Computer-Karts 12"
+    a.raw("83 EC 20", "sub         esp,20h")      # an entry of "Figuren": "Computer-Karts 12, Gleich schnell"
     a.raw("52", "push        edx")                # (its name at [edi-20h])
     a.raw("8B C1", "mov         eax,ecx")
     a.raw("8D 57 E0", "lea         edx,[edi-20h]")
@@ -1013,8 +1013,8 @@ def emit_value_texts(a):
     a.call("kart_text")
     a.raw("5A", "pop         edx")
     a.raw("8D 47 E0", "lea         eax,[edi-20h]")
-    a.raw("51", "push        ecx")
     a.raw("50", "push        eax")
+    a.raw("51", "push        ecx")
     a.raw("68 " + _le(TXT_OPP_VALUES_PRESET), "push        %s" % _imm(TXT_OPP_VALUES_PRESET))
     a.jmp("opp_text_print")
     a.label("opp_text_own")

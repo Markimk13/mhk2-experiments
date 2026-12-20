@@ -97,11 +97,11 @@ def emit_items_texts(a):
     a.raw("8B C4", "mov         eax,esp")
     a.jcc_short("jne", "items_text_special")
     a.raw("8D 7C 24 20", "lea         edi,[esp+20h]")
-    a.raw("50", "push        eax")                # the time, the last argument of the line
+    a.raw("57", "push        edi")                # the name, the last argument of the line
+    a.raw("50", "push        eax")                # the time
     a.raw("8B 83 " + _le(ITEM_PRESET_VALUE), "mov         eax,dword ptr [ebx+%08Xh]" % ITEM_PRESET_VALUE)
     a.raw("8B D7", "mov         edx,edi")
     a.call("itml_name")
-    a.raw("57", "push        edi")
     a.raw("68 " + _le(TXT_ITEMS_LINE_PRESET), "push        %s" % _imm(TXT_ITEMS_LINE_PRESET))
     a.jmp_short("items_text_print")
     a.label("items_text_special")

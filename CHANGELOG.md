@@ -47,7 +47,7 @@ versions stay.
   except *Standard* drives with *Verbessert* on for all characters. Enter chooses one, and
   *Bearbeiten* shows its values. You can save 8 presets of your own there, with names, as in the
   tuning class. The button and the line under *Gegner* show the preset, such as
-  *Figuren: Profis* and *Profis, Computer-Karts 49*.
+  *Figuren: Profis* and *Computer-Karts 49, Profis*.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Opponents](docs/opponents.md#per-character)
 - **Computer karts:** the preset *Gleich schnell* of *Figuren* sets the *Tempo* of each
   character at the start of every race, for the class or the tuning values of that race. Each
@@ -116,7 +116,8 @@ versions stay.
   all of them at once. *Dauer* is in seconds, such as 8 s for the *Blaulicht* as in the game, and
   in % for *Alle Items*. With *Treffer* above 100 %, a hit kart sits burned on the road for longer,
   or stays away for longer in the *Wurfloch*. The page says how long 100 % is. The line under the
-  button and the pause page of a championship show the settings, such as *Starke Items, Neue Box: 1 s*.
+  button and the pause page of a championship show the settings, such as *Neue Box: 1 s, Starke Items*.
+  On the pause page, a gap separates *Gegner* and *Items* from the class and the kart values.
   The settings count in championships, and values other than the game's put the result into the
   lists of own settings.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md)
@@ -131,10 +132,11 @@ versions stay.
   opens the other six values and the own presets.
   → [Walkthrough](docs/walkthrough.md)
 - **Championship:** a new page *Erweitert*, with its button on the championship page, shows the settings
-  of your championship at a glance: *Gegner*, *Items* and, in the tuning class, *Tuning*. The line
-  under the button names the presets, such as *Gegner: Riesen, Items: Standard*, or the values that
-  you changed, such as *Gegner: Tempo 120 %, Karts 20*. *Alles Zufall* draws a
-  preset for all of them at once, and you see what you got before the race. *Alles Standard* goes
+  of your championship at a glance: *Gegner*, *Items* and, in the tuning class, *Tuning*. The lines
+  under the button show the settings that you changed and then the preset, such as *Gegner: Karts 20,
+  Riesen*. The page also says what each preset does. For your own presets and changed values, it lists
+  what differs from the game, such as *Geändert: Hank aus, Schneemann Tempo 200 %*. *Alles Zufall* draws
+  a preset for all of them at once, and you see what you got before the race. *Alles Standard* goes
   back to the original game. If values that you did not save would be lost, the game asks first.
   → [Advanced](docs/advanced.md)
 - **Presets:** the button *Zufall* picks a preset at random in the three lists of presets: the

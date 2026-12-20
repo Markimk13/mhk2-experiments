@@ -32,29 +32,35 @@ TXT_CHARS_HEAD = 848            # 848, 849: the headings "Tempo", "Verbessert"
 TXT_OPP_VALUES_CHAR = 850       # the line of "Gegner" while "Pro Figur" is on: the opponents' tempo range,
 TXT_OPP_VALUES_CHAR1 = 851      # ... one tempo (every opponent the same),
 TXT_OPP_VALUES_CHAR_STD = 852   # ... "Standard" (every opponent on it; user, 2026-12-12)
-# The page "Erweitert" (PAGE_ERW): the button on the championship page, the title, the line under the
-# button (without and with the tuning class), the line of "Tuning", the two buttons, their questions
-# (1007, 1008) and what gets lost, the button "Tuning"
-TXT_ERW_BUTTON, TXT_ERW_TITLE, TXT_ERW_LINE, TXT_ERW_LINE_TUNE, TXT_ERW_TUNE_LINE = 1000, 1001, 1002, 1003, 1004
-TXT_ERW_RANDOM, TXT_ERW_STD, TXT_ERW_CONF0, TXT_ERW_CONF_INFO, TXT_ERW_TUNE = 1005, 1006, 1007, 1009, 1010
+# The page "Erweitert" (PAGE_ERW): the button on the championship page, the title, the lines under the
+# button ("Tuning: %s", "Gegner: %s", "Items: %s"), the line of "Tuning", the two buttons, their questions
+# (1008, 1009) and what gets lost, the button "Tuning"
+TXT_ERW_BUTTON, TXT_ERW_TITLE, TXT_ERW_PART0, TXT_ERW_TUNE_LINE = 1000, 1001, 1002, 1005
+TXT_ERW_RANDOM, TXT_ERW_STD, TXT_ERW_CONF0, TXT_ERW_CONF_INFO, TXT_ERW_TUNE = 1006, 1007, 1008, 1010, 1011
 # The walkthrough: per page (1..TOUR_PAGES) its title and text, per step reached the next goal (the line on
-# the championship page; the last two are the tuning class's), the sentences of TOUR_PRESETS, the line under
-# "Erweitert" before "Items" is open (without and with the tuning class)
-TXT_TOUR_TITLE0 = 1011
+# the championship page; the last two are the tuning class's), the sentences of TOUR_PRESETS
+TXT_TOUR_TITLE0 = 1012
 TXT_TOUR_TEXT0 = TXT_TOUR_TITLE0 + TOUR_PAGES
 TXT_TOUR_GOAL0 = TXT_TOUR_TEXT0 + TOUR_PAGES
 TXT_TOUR_GOAL_TUNE = TXT_TOUR_GOAL0 + TOUR_STEPS
 TXT_TOUR_PICK0 = TXT_TOUR_GOAL_TUNE + 2
-TXT_TOUR_LINE = TXT_TOUR_PICK0 + len(TOUR_PRESETS)
-TXT_TOUR_LINE_TUNE = TXT_TOUR_LINE + 1
-# The line under "Erweitert" in two lines (more than ERW_ONE_LINE characters of values), and the changed values
-# in it: "Tempo 120 %", "verbessert 3", "Karts 20", the start at the back, "Spezial 50 %", "Neue Box 1 s"
-TXT_ERW_LINE2 = TXT_TOUR_LINE_TUNE + 1
-TXT_ERW_LINE2_TUNE, TXT_TOUR_LINE2_TUNE = TXT_ERW_LINE2 + 1, TXT_ERW_LINE2 + 2
+# The changed values in the lines under "Erweitert": "Tempo 120 %", "verbessert 3", "Karts 20", the start at the back, "Spezial 50 %", "Neue Box 1 s"
 (TXT_ERW_V_TEMPO, TXT_ERW_V_NEW, TXT_ERW_V_KARTS, TXT_ERW_V_START, TXT_ERW_V_SPECIAL,
- TXT_ERW_V_BOX) = range(TXT_ERW_LINE2 + 3, TXT_ERW_LINE2 + 9)
-ERW_ONE_LINE = 41
-CHAMP_LINE_BUF = 0xC0           # the buffers of that line (champ_line; erw_text writes into the first)
+ TXT_ERW_V_BOX) = range(TXT_TOUR_PICK0 + len(TOUR_PRESETS), TXT_TOUR_PICK0 + len(TOUR_PRESETS) + 6)
+# The page "Erweitert": what the built-in presets of "Figuren" and "Items" do (their lists' texts without line
+# breaks), the small label, "settings: description"
+TXT_ERW_D_FIGL0 = TXT_ERW_V_BOX + 1
+TXT_ERW_D_ITML0 = TXT_ERW_D_FIGL0 + len(CHAR_PRESETS)
+TXT_ERW_ROW_LABEL, TXT_ERW_ROW = range(TXT_ERW_D_ITML0 + len(ITEM_PRESETS), TXT_ERW_D_ITML0 + len(ITEM_PRESETS) + 2)
+# The list of changed values there (chg_*): "+ 5 weitere", "Alle", per column of "Figuren" (CHARS_COLS) "%s Tempo
+# 200 %" with the name, "Dein Kart 50 % groß", the eight tuning values, per column of the items' grid, "Dauer" of
+# all items in %
+TXT_CHG_MORE, TXT_CHG_ALL, TXT_CHG_CHAR0 = range(TXT_ERW_ROW + 1, TXT_ERW_ROW + 4)
+TXT_CHG_DU = TXT_CHG_CHAR0 + len(CHARS_COLS)
+TXT_CHG_TUNE0 = TXT_CHG_DU + 1
+TXT_CHG_ITEM0 = TXT_CHG_TUNE0 + PRESET_VALUES
+TXT_CHG_ITEM_DUR_ALL = TXT_CHG_ITEM0 + len(ITEM_COLS)
+CHAMP_LINE_BUF = 0x180          # the buffers of those lines (champ_line; erw_text writes into the first)
 OPP_TEXT_BUF = 0x60             # the buffer of that line (opp_text)
 TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string (kart_text): "%d", "Zufall"
 TXT_CHARS_HEAD_ON = 855        # "Figuren": the heading "An" (its rows show "Ja" / "Nein" as TXT_CHAR_SMART)
@@ -354,7 +360,9 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_life", 4 * ITEMS_N),     # #43 point 4, per item: "Liegezeit" in s (float; 0 "Nie": Wurfloch, Fakebox, X-Feld)
             # the menu
             ("km_erw", 4),                # 1: the tuning page was opened by "Erweitert" (it goes back there)
-            ("km_erw2", 4),               # 1: the line under "Erweitert" has two lines
+            ("km_erw2", 4),               # the lines under "Erweitert" behind the first (0..2)
+            ("km_chgn", 4),               # the list of changed values on "Erweitert": how many did not fit (chg_add)
+            ("km_chgroom", 4),            # ... the characters left
             ("km_tour", 4),               # the walkthrough: the page shown (1..TOUR_PAGES)
             ("km_tseen", 4),              # ... 1: one was shown since the last race
             ("km_tnew", 4))               # ... 1: the short tuning page chose its first preset just now

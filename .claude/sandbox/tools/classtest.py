@@ -136,7 +136,7 @@ STARTPOS_TEXT = ("Startplatz: nach Wertung", "Startplatz: ganz hinten")
 PHYS_MANAGER = 0x005E84FC               # [[[it]+4]+4]+50h = the physics world's gravity, y
 PAGE_CONF = 0x26                        # the question before a delete or an overwrite (issue #22)
 ROW_NAMES = ("Motorkraft", "Haftung", "Gewicht", "Bremsen", "Lenkung", "Anpressdruck")
-CLEAN = ("<color 200 200 200 255>", "<font 30px_redoutline>", "</font>", "<scale 0.5>", "<scale 0.6>", "</scale>", "<color 255 210 64 255>", "<color 255 170 0 255>", "</color>")
+CLEAN = ("<color 200 200 200 255>", "<font 30px_redoutline>", "</font>", "<scale 0.5>", "<scale 0.55>", "<scale 0.6>", "</scale>", "<color 255 210 64 255>", "<color 255 170 0 255>", "</color>")
 
 
 def plain(text):
@@ -1145,21 +1145,17 @@ def chars_preset(g):
     return gp_i32(g, P.CHARS_PRESET_VALUE)
 
 
-def opp_line_chars(g):
-    """The line of "Gegner" with "Pro Figur" (1.14): the tempo range and the improved characters of
-    the opponents (model.opp_chars_summary over model.opp_chars: the characters that are on)."""
+def erw_row_chars(g):
+    """The row of "Gegner" on the page "Erweitert" with "Pro Figur" on: the karts, the preset, what it does or
+    the changed values (model.erw_row)."""
     from mhk2patch import model
-    tempo = [gp_i32(g, P.CHAR_TEMPO_VALUES + 4 * c) for c in range(7)]
-    smart = [gp_i32(g, P.CHAR_SMART_VALUES + 4 * c) for c in range(7)]
-    on = [gp_i32(g, P.CHAR_ON_VALUES + 4 * c) for c in range(7)]
-    slots = [gp_i32(g, P.GP_SLOT_CHAR + 4 * s) for s in range(7)]
-    humans = 2 if gp_i32(g, 0x1C) == 3 else 1
-    n_karts = karts(g)
-    opp = model.opp_chars(slots, humans, on, None if n_karts == P.KARTS_RANDOM else n_karts - humans)
-    rng, n = model.opp_chars_summary(tempo, smart, slots[:humans], P.OPP_CLASS_TEMPO[gp_i32(g, 0x10)], opp)
-    t = ("Tempo Standard" if rng is None else "Tempo %d %%" % rng[0] if rng[0] == rng[1]
-         else "Tempo %d - %d %%" % rng)
-    return "%s, Computer-Karts %d, verbesserte Figuren %d (pro Figur)" % (t, karts(g) - 1, n)
+    texts = dict(P.text_overrides("de", lines_only=True))
+    entry = gp_i32(g, P.CHARS_PRESET_VALUE)
+    settings = texts[P.TXT_OPP_VALUES_PRESET] % (karts(g) - 1, texts[P.TXT_FIGL_NAME0 + entry])
+    values = [gp_i32(g, P.CHAR_TEMPO_VALUES + 4 * k) for k in range(P.CHARS_PRESET_ROWS)]
+    row = model.erw_row(texts, settings, texts[P.TXT_ERW_D_FIGL0 + entry - 1] % () if entry else "",
+                        () if entry else model.changes_chars(texts, values))
+    return plain(row)
 
 
 def karts(g):
@@ -1854,8 +1850,9 @@ def scenario_pause():
                 % ((v[0] // 100, v[0] % 100) + tuple(v[1:8])))
 
     def gegner(scale, tempo, new):             # behind the top speed, in a championship: and "Items" (#43)
-        return ("<scale %s><br>%s %s</scale>" * 2) % (scale, orange % "Gegner:", opp_line(tempo, new),   # a row each (1.14)
-                                                      scale, orange % "Items:", "Spezial: 0 %, Neue Box: 3 s")
+        from mhk2patch.texts import PAUSE_GAP
+        return PAUSE_GAP + ("<scale %s><br>%s %s</scale>" * 2) % (scale, orange % "Gegner:", opp_line(tempo, new),   # a row each (1.14)
+                                                                  scale, orange % "Items:", "Spezial: 0 %, Neue Box: 3 s")
 
     cases = (("250 cc, switch off", 4, None, False, [head(("Klasse", "250 cc"), ("60-FPS-Fahrphysik", "Aus"))
                                                        + top(p9(4), 0, "0.6", "<br>", False)]),
@@ -1885,7 +1882,7 @@ def scenario_pause():
             if want is None:
                 name = next((n for n, v in TUNE_PRESETS if v == tuple(tune[:8])),
                             "Meins" if "own slot" in what else "Ungespeichert")
-                want = [head(("Klasse", "Tuning"), ("Vorlage", name), ("60-FPS-Fahrphysik", "An" if phys else "Aus")),
+                want = [head(("Klasse", "Tuning"), ("60-FPS-Fahrphysik", "An" if phys else "Aus"), ("Vorlage", name)),
                         values(tune) + top(tune, char, "0.5", "<br>", phys)]
             check("page 0Bh: the stock items, then the new lines", (page, [t for _, t in its]), (0x0B, stock + want))
             check("the new lines are labels; 'Rennen fortsetzen' is still selected",
@@ -1948,10 +1945,11 @@ def scenario_gegner():
         its = items(g)
         note("   %r" % (its,))
         check("unlocked: behind the title a button 'Erweitert' and a label that names what is chosen",
-              (len(its), its[9:]), (12, [(1, P.CHAMP_Y_ERW, "Erweitert"), (0, P.CHAMP_Y_ERW_LINE, "Gegner: Standard, Items: Standard"),
+              (len(its), its[9:]), (12, [(1, P.CHAMP_Y_ERW - P.CHAMP_Y_ERW_UP, "Erweitert"),
+                                         (0, P.CHAMP_Y_ERW_LINE - P.CHAMP_Y_ERW_UP, "Gegner: Standard<br>Items: Standard"),
                                          (0, P.CHAMP_Y_GOAL, "")]))
         check("two columns: the championship row on top, the track rows beside the picture; the rest stayed",
-              [y for _, y, _ in its[:9]], [126, 177, 215, 253, 291, 510, 550, 505, 20])
+              [y for _, y, _ in its[:9]], [P.CHAMP_Y_CHAMP, *P.CHAMP_Y_TRACKS, 510, 550, 505, 20])
         check("the track rows are 140 to the right of the middle, the other items where they were",
               [item_x(g, n) for n in range(11)], [0.0] + [140.0] * 4 + [0.0] * 3 + [30.0, 0.0, 0.0])   # (the title: 30)
         check("the button and its values sit between the last track and the line above 'Starte Meisterschaft'",
@@ -2159,7 +2157,7 @@ def scenario_gegner():
         check("'menu back' on 'Figuren' -> 'Gegner', on 'Figuren'", (g.menu_state(), sel(g)), (PAGE_OPP, 5))
         press(g, "select", 6)
         check("'Zurück' -> 'Erweitert', on 'Gegner'; the line with 'Pro Figur'",
-              (g.menu_state(), sel(g), items(g)[OPP_LINE][2]), (PAGE_ERW, ERW_ITEM_OPP, opp_line_chars(g)))
+              (g.menu_state(), sel(g), items(g)[OPP_LINE][2]), (PAGE_ERW, ERW_ITEM_OPP, erw_row_chars(g)))
         g.shot(os.path.join(SHOTS, "champ_gegner_perchar.png"))
         press(g, "select", ERW_ITEM_OPP)
         time.sleep(0.4)
@@ -2177,7 +2175,7 @@ def scenario_gegner():
               re.sub(r"</?marker>", "", items(g, raw=True)[5][2]).strip(), "Figuren: Gleich schnell")
         press(g, "select", 6)
         check("'Gleich schnell': the line under the button shows its name and the karts",
-              (g.menu_state(), items(g)[OPP_LINE][2]), (PAGE_ERW, "Gleich schnell, Computer-Karts %d" % (karts(g) - 1)))
+              (g.menu_state(), items(g)[OPP_LINE][2]), (PAGE_ERW, erw_row_chars(g)))
         g.shot(os.path.join(SHOTS, "champ_gegner_preset.png"))
         press(g, "select", ERW_ITEM_OPP)
         time.sleep(0.4)
@@ -2271,7 +2269,7 @@ def scenario_gegner():
         g.page(PAGE_CHAMP)
         time.sleep(0.8)
         check("class 5: the same button, its line with the tuning preset", [t for _, _, t in items(g)[9:]],
-              ["Erweitert", "Gegner: Tempo 200 %, verbessert 6, Karts 49, ganz hinten<br>Tuning: 250 cc, Items: Standard", ""])
+              ["Erweitert", "Tuning: 250 cc<br>Gegner: Tempo 200 %, verbessert 6, Karts 49, ganz hinten<br>Items: Standard", ""])
         press(g, "select", CHAMP_ITEM_ERW)
         check("... 'Erweitert' with the same values", items(g)[OPP_LINE][2], opp_line(200, 6, 50))
 
@@ -2313,7 +2311,7 @@ def scenario_gegner():
         check("converted once: 'Standard', 0, 7 karts and the grid by the standings, the button shows them",
               (opp(g), improved(g), karts(g), startpos(g), g.u32(g.gp + STD_MARK), g.u32(g.gp + KARTS_MARK),
                g.u32(g.gp + STARTPOS_MARK), items(g)[CHAMP_ITEM_ERW + 1][2]),
-              (OPP_STD, 0, 7, 0, STD_MAGIC, KARTS_MAGIC, STARTPOS_MAGIC, "Gegner: Standard, Items: Standard"))
+              (OPP_STD, 0, 7, 0, STD_MAGIC, KARTS_MAGIC, STARTPOS_MAGIC, "Gegner: Standard<br>Items: Standard"))
         set_opp(g, 50)
         g.page(0)
         time.sleep(0.3)

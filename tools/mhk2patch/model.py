@@ -3,6 +3,7 @@ speed of a set of tuning values, a challenge's draw, its medal times, seeds and 
 The tests compare the game with these; the patcher takes its tables from them.
 """
 import math
+import re
 import struct
 
 from .consts import *
@@ -312,27 +313,91 @@ def list_match(values, last, presets, slots):
 def erw_parts(on, preset, std, rows, more):
     """What stands for the whole page "Gegner" or "Items" in the line under the button "Erweitert" (erw_opp,
     erw_items). on: "Pro Figur" / "Pro Item" is on and open; preset: the chosen entry. rows, more: the texts of
-    the changed values that "on" hides, and of the page's other ones (None: not changed). Returns the entry
-    whose name is shown, or the list of the texts (user, 2026-12-20: the values, not "Geändert")."""
-    if on and preset != std:
-        return preset
-    return [t for t in (() if on else tuple(rows)) + tuple(more) if t is not None] or std
+    the changed values that "on" hides, and of the page's other ones (None: not changed). Returns the list
+    of the texts (user, 2026-12-20: the values, not "Geändert"), an entry's number for its name, last."""
+    parts = [t for t in (() if on else tuple(rows)) + tuple(more) if t is not None]
+    return parts + [preset] if on and preset != std else parts or [std]
 
 
 def erw_line(texts, opp, items, tune=None, items_open=True):
-    """The line under the button "Erweitert" (erw_text). texts: id -> text; opp, items: what erw_parts returns;
-    tune: the name of the tuning values' preset in the tuning class; items_open: "Items" is open."""
-    opp, items = (", ".join(part) if isinstance(part, list) else texts[name0 + part]
+    """The lines under the button "Erweitert" (erw_text): "Tuning", "Gegner", "Items". texts: id -> text; opp,
+    items: what erw_parts returns; tune: the name of the tuning values' preset in the tuning class;
+    items_open: "Items" is open."""
+    opp, items = (", ".join(t if isinstance(t, str) else texts[name0 + t] for t in part)
                   for part, name0 in ((opp, TXT_FIGL_NAME0), (items, TXT_ITML_NAME0)))
-    two = len(opp) + len(items) + len(tune or "") > ERW_ONE_LINE
-    more = (items,) if items_open else ()
-    if tune is None:
-        if not items_open:
-            return texts[TXT_TOUR_LINE] % opp
-        return texts[TXT_ERW_LINE2 if two else TXT_ERW_LINE] % (opp, items)
-    if two:
-        return texts[TXT_ERW_LINE2_TUNE if items_open else TXT_TOUR_LINE2_TUNE] % ((opp, tune) + more)
-    return texts[TXT_ERW_LINE_TUNE if items_open else TXT_TOUR_LINE_TUNE] % ((tune, opp) + more)
+    return "<br>".join(texts[TXT_ERW_PART0 + k] % part
+                       for k, part in enumerate((tune, opp, items if items_open else None)) if part is not None)
+
+
+def erw_width(text):
+    """How wide a text on the page "Erweitert" counts (erw_width): its characters without tags, W and M twice."""
+    return sum(2 if c in "WM" else 1 for c in re.sub("<[^>]*>", "", text))
+
+
+def erw_wrap(text):
+    """The text on two lines when it is too wide for one (erw_wrap): the break at the first space from near its
+    middle on that has no "%" and no digit behind it."""
+    width = erw_width(text)
+    if width > ERW_LINE_WIDTH:
+        for m in re.finditer(" (?![^<>]*>)(?![%0-9])", text):
+            if erw_width(text[:m.end()]) >= width // 2 - ERW_WRAP_EARLY:
+                return text[:m.start()] + "<br>" + text[m.end():]
+    return text
+
+
+def erw_row(texts, settings, desc="", changes=()):
+    """A row of the page "Erweitert" (erw_row_*): the settings with the preset's name, its description, else the list
+    of changed values: as many as fit, then "+ 5 weitere"."""
+    if changes:
+        room = ERW_ROW_WIDTH - erw_width(settings)
+        if sum(len(c) + 2 for c in changes) > room:
+            room -= ERW_MORE_WIDTH
+        n = 0
+        while n < len(changes) and len(changes[n]) + 2 <= room:
+            room -= len(changes[n]) + 2
+            n += 1
+        desc = ", ".join(list(changes[:n]) + ([texts[TXT_CHG_MORE] % (len(changes) - n)] if n < len(changes) else []))
+    return erw_wrap(texts[TXT_ERW_ROW] % (settings, desc) if desc else settings)
+
+
+def changes_tune(texts, values):
+    """The list of changed tuning values (chg_tune): the gearing, and what is not the character's own (100 %)."""
+    return [texts[TXT_CHG_TUNE0] % divmod(values[0], 100)] + [
+        texts[TXT_CHG_TUNE0 + k] % v for k, v in enumerate(values) if k and v != 100]
+
+
+def changes_chars(texts, values):
+    """The list of changed values of "Figuren" (chg_chars), from the rows ROW_CHAR_TEMPO..ROW_LAST: a column after the
+    other, one entry when all seven are the same, then "Du"."""
+    out, std = [], char_preset_values(CHARS_STD)
+    for k, first in enumerate(CHARS_COLS):
+        i, text = first - ROW_CHAR_TEMPO, texts[TXT_CHG_CHAR0 + k]
+        col = values[i:i + CHARS]
+        named = [(TXT_CHG_ALL, col[0])] if len(set(col)) == 1 else [(TXT_CH_CHAR0 + c, v) for c, v in enumerate(col)]
+        out += [text % ((texts[name], v) if "%d" in text else texts[name]) for name, v in named if v != std[i]]
+    return out + ([texts[TXT_CHG_DU] % values[-1]] if values[-1] != std[-1] else [])
+
+
+def changes_items(texts, values):
+    """The list of changed cells of the items' grid (chg_items): a column after the other, one entry when all its items
+    are at the same part of the game's value."""
+    out, std = [], item_std_values()
+    for c in range(len(ITEM_COLS)):
+        cells = [k for k, cell in enumerate(ITEM_CELLS) if cell[0] == c]
+        pct = item_pct(ITEM_CELLS[cells[0]], values[cells[0]])
+        if all(item_from_pct(ITEM_CELLS[k], pct) == values[k] for k in cells):
+            if values[cells[0]] != std[cells[0]]:
+                text = TXT_CHG_ITEM_DUR_ALL if c == ITEM_COL_DUR else TXT_CHG_ITEM0 + c
+                out.append(texts[text] % (texts[TXT_ITEM_NAME_ALL], pct))
+            continue
+        for k in cells:
+            v = values[k]
+            if v != std[k]:
+                if c == ITEM_COL_DUR:
+                    whole, tenth = divmod((v + 5) // 10, 10)
+                    v = texts[TXT_ITEMS_SECS + 1] % (whole, tenth) if tenth else texts[TXT_ITEMS_SECS] % whole
+                out.append(texts[TXT_CHG_ITEM0 + c] % (texts[TXT_ITEM_NAME0 + ITEM_CELLS[k][1]], v))
+    return out
 
 
 def tour_start(level, mask):

@@ -348,7 +348,7 @@ class FiguresList(unittest.TestCase):
         de = dict(text_overrides("de", lines_only=True))
         self.assertEqual((de[TXT_PERCHAR_ROW], de[TXT_PERCHAR_ROW + 1]), ("Pro Figur: Aus", "Pro Figur: An"))
         self.assertEqual(de[TXT_FIGL_NAME0], "Geändert")
-        self.assertEqual(de[TXT_OPP_VALUES_PRESET] % ("Gleich schnell", "12"), "Gleich schnell, Computer-Karts 12")
+        self.assertEqual(de[TXT_OPP_VALUES_PRESET] % ("12", "Gleich schnell"), "Computer-Karts 12, Gleich schnell")
         self.assertEqual(de[TXT_CHARS_BUTTON_PRESET] % "Profis", "Figuren: Profis")
 
 

@@ -761,16 +761,16 @@ def emit_item_rate(a):
     a.raw("C3", "ret")
 
 
-def champ_line(a, text, y):
+def champ_line(a, text, y, label=TXT_CHAMP_OPP_VALUES):
     """The small line under a button of the championship page: a label at y with what the routine
-    `text` (erw_text, opp_text, items_text) writes. esi = menu, ebp = tune_T. Clobbers eax, ecx, edx."""
+    `text` (erw_text, erw_row_*) writes, in the format `label`. esi = menu, ebp = tune_T. Clobbers eax, ecx, edx."""
     frame = 2 * CHAMP_LINE_BUF                    # +0 the values, +CHAMP_LINE_BUF the label's text
     a.raw("81 EC " + _le(frame), "sub         esp,%s" % _imm(frame))
     a.raw("8B D4", "mov         edx,esp")
     a.call(text)
     a.raw("8B C4", "mov         eax,esp")
     a.raw("50", "push        eax")
-    a.raw("68 " + _le(TXT_CHAMP_OPP_VALUES), "push        %s" % _imm(TXT_CHAMP_OPP_VALUES))
+    a.raw("68 " + _le(label), "push        %s" % _imm(label))
     a.raw("8D 84 24 " + _le(CHAMP_LINE_BUF + 8), "lea         eax,[esp+%08Xh]" % (CHAMP_LINE_BUF + 8))
     a.raw("50", "push        eax")
     a.call("tune_printf")
@@ -815,13 +815,14 @@ def emit_champ_page(a):
     a.raw("BA " + _le(CHAMP_Y_ERW), "mov         edx,%s" % _imm(CHAMP_Y_ERW))
     a.call("tune_button")
     champ_line(a, "erw_text", CHAMP_Y_ERW_LINE)
-    t_mov(a, "eax", "km_erw2")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("je", "champ_build_goal")         # two lines: the button and they stand higher
-    a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
-    item_float(a, CHAMP_ITEM_ERW, 0x28, CHAMP_Y_ERW - CHAMP_Y_ERW_UP)
-    item_float(a, CHAMP_ITEM_ERW + 1, 0x28, CHAMP_Y_ERW_LINE - CHAMP_Y_ERW_UP)
-    a.label("champ_build_goal")
+    for more in (1, 2):                           # the more lines, the higher stand the button and they
+        t_mov(a, "eax", "km_erw2")
+        a.raw("83 F8 %02X" % more, "cmp         eax,%d" % more)
+        a.jcc_short("jne", "champ_build_lines%d" % more)
+        a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
+        item_float(a, CHAMP_ITEM_ERW, 0x28, CHAMP_Y_ERW - more * CHAMP_Y_ERW_UP)
+        item_float(a, CHAMP_ITEM_ERW + 1, 0x28, CHAMP_Y_ERW_LINE - more * CHAMP_Y_ERW_UP)
+        a.label("champ_build_lines%d" % more)
     a.call("tour_goal")
     a.raw("BA " + _le(CHAMP_Y_GOAL), "mov         edx,%s" % _imm(CHAMP_Y_GOAL))
     a.call("tune_label")

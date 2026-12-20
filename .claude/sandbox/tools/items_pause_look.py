@@ -50,6 +50,8 @@ def set_items(g, respawn, special=0, entry=None, mark=True):
     i32w(g, P.ITEM_SPECIAL_VALUE, special)
     i32w(g, P.ITEM_PERITEM_VALUE, int(entry is not None))
     i32w(g, P.ITEM_PRESET_VALUE, entry or 0)
+    for k, value in enumerate(P.item_std_values()):          # (the page "Erweitert" lists the cells' changes)
+        i32w(g, P.ITEM_CELL_VALUES + 4 * k, value)
     g.write(g.gp + P.ITEMS_MARK, struct.pack("<I", P.ITEMS_MAGIC if mark else 0))
     g.write(g.gp + P.ITEMS3_MARK, struct.pack("<I", P.ITEMS3_MAGIC if mark else 0))
 
@@ -82,8 +84,8 @@ def cases(t):
     long = max(range(len(names)), key=lambda e: len(names[e]))
     return (("stock", (30,), False, "%s: 0 %%, %s: 3 s" % (sp, box)),
             ("special", (45, 100), False, "%s: 100 %%, %s: %s" % (sp, box, secs(t, 45))),
-            ("own", (10, 0, P.ITEMS_CHANGED), False, "%s, %s: 1 s" % ("Geändert" if de else "Changed", box)),
-            ("longest", (45, 100, long), True, "%s, %s: %s" % (names[long], box, secs(t, 45))),
+            ("own", (10, 0, P.ITEMS_CHANGED), False, "%s: 1 s, %s" % (box, "Geändert" if de else "Changed")),
+            ("longest", (45, 100, long), True, "%s: %s, %s" % (box, secs(t, 45), names[long])),
             ("longest_off", (45, 100), True, "%s: 100 %%, %s: %s" % (sp, box, secs(t, 45))),
             ("nomark", (0, 0, None, False), False, "%s: 0 %%, %s: 3 s" % (sp, box)))
 
@@ -134,7 +136,7 @@ def run(exe, t, out, step):
                 g.page(P.PAGE_ERW)
                 time.sleep(0.6)
                 its = C.items(g)
-                check("champ, %s: '%s'" % (name, want), C.plain(its[P.ERW_ITEM_ITEMS_LINE][2]) == want, repr(its))
+                check("champ, %s: '%s'" % (name, want), C.plain(its[P.ERW_ITEM_ITEMS_LINE][2]).startswith(want), repr(its))
                 g.shot(os.path.join(out, "champ_%s.png" % name))
         elif step == "doc":
             C.set_tune(g, C.TUNE_DEFAULT)

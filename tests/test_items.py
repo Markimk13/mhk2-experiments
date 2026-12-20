@@ -40,7 +40,7 @@ from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_A
                               ITEM_COL_SIZE, ITEM_COL_DUR, ITEM_COL_HIT, ITEM_COL_SHARE, ITEM_SECS_STD, ITEM_SECS_STEP,
                               TXT_ITEMD_SECS, TXT_ITEMD_TIME_INFO, TXT_ITEMD_INFO0, ITEM5_HIT_STD, hit_range, item_cell_table, item_from_pct,
                               item_pct)
-from mhk2patch.texts import secs_text, text_overrides
+from mhk2patch.texts import PAUSE_GAP, secs_text, text_overrides
 
 EXE = helpers.original_exe()
 
@@ -106,21 +106,23 @@ class Texts(unittest.TestCase):
 
     def test_line(self):
         """The line of "Items" on the championship page and, behind "Items:", on the pause page: the
-        list's entry first, then the box, as the line of "Gegner" (items_text)."""
+        box, then the list's entry, as the line of "Gegner" (items_text; user 2026-12-20)."""
         for lang, own, box, stock in (("de", "Geändert", "Neue Box: 1 s", "Spezial: 0 %, Neue Box: 3 s"),
                                       ("en", "Changed", "Box respawn: 1 s", "Special: 0 %, Box respawn: 3 s")):
             t = dict(text_overrides(lang, lines_only=True))
-            line = t[TXT_ITEMS_LINE_PRESET] % (t[TXT_ITML_NAME0], t[TXT_ITEMS_SECS] % 1)
-            self.assertEqual(line, "%s, %s" % (own, box))
+            line = t[TXT_ITEMS_LINE_PRESET] % (t[TXT_ITEMS_SECS] % 1, t[TXT_ITML_NAME0])
+            self.assertEqual(line, "%s, %s" % (box, own))
             self.assertEqual(t[TXT_CHAMP_OPP_VALUES] % line, "<scale 0.6>%s</scale>" % line)
             for k, scale in zip(TXT_PAUSE_ITEMS, ("0.5", "0.6")):
                 for text in (line, stock):
                     self.assertEqual(re.sub("</?(color|scale)[^>]*>", "", t[k] % text), "<br>Items: " + text)
                 self.assertTrue(t[k].startswith("<scale %s><br>" % scale))
-                self.assertEqual(t[k].replace("Items", ""), t[TXT_PAUSE_OPP[TXT_PAUSE_ITEMS.index(k)]].replace(
+                opp = t[TXT_PAUSE_OPP[TXT_PAUSE_ITEMS.index(k)]]
+                self.assertTrue(opp.startswith(PAUSE_GAP))
+                self.assertEqual(t[k].replace("Items", ""), opp[len(PAUSE_GAP):].replace(
                     {"de": "Gegner", "en": "Opponents"}[lang], ""))           # looks like the line of "Gegner"
             # the buffers: the line (a name of up to 1Fh characters, as own slots may have), the label
-            longest = max(t[TXT_ITEMS_LINE] % (100, "4.5 s"), t[TXT_ITEMS_LINE_PRESET] % ("x" * 0x1F, "4.5 s"), key=len)
+            longest = max(t[TXT_ITEMS_LINE] % (100, "4.5 s"), t[TXT_ITEMS_LINE_PRESET] % ("4.5 s", "x" * 0x1F), key=len)
             self.assertLess(len(longest), OPP_TEXT_BUF)
             self.assertLess(len(t[TXT_CHAMP_OPP_VALUES] % longest), 0x80)
 

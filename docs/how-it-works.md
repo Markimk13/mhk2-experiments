@@ -419,10 +419,16 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The page.** `main_build` asks `tour_due` before it builds the main menu. If a page waits, it
   writes page 2Dh into the page number that `Menu::SetPage` (0x413DE0) reads again after its
   builders. One page comes for each visit; `items_on` allows the next one at a race start.
-- **The line under *Erweitert*.** `erw_opp` and `erw_items` write the name of the chosen preset when
-  *Pro Figur* or *Pro Item* is on and open, else the changed values (`erw_parts` in `model.py`).
-  `erw_text` puts them together. With more than 41 characters it makes two lines, and the button
-  stands higher.
+- **The lines under *Erweitert*.** `erw_opp` and `erw_items` write the changed values. When *Pro Figur*
+  or *Pro Item* is on and open, the name of the chosen preset follows them (`erw_parts` in `model.py`).
+  `erw_text` writes one line each for *Tuning*, *Gegner* and *Items*. Each line more puts the button
+  higher (`km_erw2`, `CHAMP_Y_ERW_UP`).
+- **The rows of the page *Erweitert*** (`payload/changes.py`). `erw_row_tune`, `erw_row_opp` and
+  `erw_row_items` write the other settings, the preset's name and a description. A built-in preset of
+  *Figuren* or *Items* has the text of its list. For all others, `chg_tune`, `chg_chars` and
+  `chg_items` list the values that differ from the game's. `chg_add` takes whole entries while there
+  is room and counts the rest. `erw_wrap` breaks a long text near its middle, but never in front of
+  a number. `erw_row` and `changes_*` in `model.py` do the same in Python.
 - **Hidden rows.** `tour_hide` turns an item into an empty label, so the items keep their numbers
   and the keys skip it. `list_short` does this for the own column of *Figuren* and *Items*,
   `tour_pick_build` and `tour_pick_mid` for the tuning page.

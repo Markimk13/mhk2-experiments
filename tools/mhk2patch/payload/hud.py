@@ -64,9 +64,9 @@ def emit_pause_info(a):
     a.call("tune_match")
     a.raw("8D 54 24 40", "lea         edx,[esp+40h]")
     a.call("tune_preset_name")
-    a.raw("8D 44 24 20", "lea         eax,[esp+20h]")                      # "An" / "Aus"
+    a.raw("8D 44 24 40", "lea         eax,[esp+40h]")                      # the preset
     a.raw("50", "push        eax")
-    a.raw("8D 44 24 44", "lea         eax,[esp+44h]")                      # the preset
+    a.raw("8D 44 24 24", "lea         eax,[esp+24h]")                      # "An" / "Aus"
     a.raw("50", "push        eax")
     a.raw("8D 44 24 08", "lea         eax,[esp+8]")                        # the class
     a.raw("50", "push        eax")
