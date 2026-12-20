@@ -794,6 +794,23 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   untested by a test (it would take the focus); `rec_tab_test.py` patches 0x472D4D `75 07` -> `EB 07`
   so a windowed test game checks it too, and posts WM_ACTIVATE inactive (the return: the byte set to 1
   and WM_SETFOCUS posted, not WA_ACTIVE, whose DefWindowProc calls SetFocus).
+- **The stuck capture (fixed 2026-12-21):** the user's video 2026-12-20 22-38-53 froze at 82.7 s (the
+  second pause, Windows key in fullscreen) on a strip of a picture at the top, black below (about
+  160x26, the size of a minimized window, scaled in), until 309.1 s, the next pause: 226 s, through a
+  whole race the game drew. The 9.1 ffmpeg's gfxcapture has no `dup_frames` (newer ones repeat the last
+  picture by default): Windows' capture sent nothing, and when a picture came at last, `-fps_mode cfr`
+  filled the gap with the one before. The video 22-10-15 (Windows key at 8:33) has no frozen stretch
+  over 2 s, so it is not every time. Not reproduced windowed (`rec_restore_test.py`: minimized, shrunk to
+  160x26, in seven orders with the focus messages: the picture moves again 0 to 1 frames after each
+  resume; before the fix a minimized frame window with the game drawing gave 2.6 s frozen and one order
+  11 frames). The cause inside Windows' capture is not known. The fix: `VideoCapture.watch_stall` ends
+  the file when ffmpeg's out_time has not grown for `STALL` = 3 s while the game is in front (not before
+  the first picture, not in a pause nor the second after it), killed after 2 s and repaired; `run()`
+  starts a new file with a new capture. `no_repeats()` adds `:dup_frames=0` when the ffmpeg has the
+  option. Tested by suspending the test game 4 s (`rec_restore_test.py` case S): stall seen after 3 s,
+  new file, no frozen stretch in it. A race running then keeps its `video` and `video_t` of the old file.
+  `tabbed_out` also pauses when the frame window (GetAncestor GA_ROOT) is minimized: the game draws on
+  then (only possible in a test) and the capture gets nothing.
 - **Detection:** `tabbed_out` asks what the frame loop asks (window minimized or hidden, either byte
   0), every 50 ms (`FrontWatch`); 0.3 s of it start a pause. Windowed, 0x87B0DE is 0 at most until
   the next frame, below the 0.3 s, so no check of the screen mode is needed. `Pauses` holds the stretches, `Pauses.clock(wall)` = wall clock without them; video, sound

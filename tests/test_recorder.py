@@ -133,7 +133,7 @@ class PauseWhileTabbedOut(unittest.TestCase):
 
     def test_what_the_game_asks(self):
         """Out when the frame loop stands still: focus or activation lost (the Windows key in fullscreen
-        clears only the activation), the window minimized or hidden."""
+        clears only the activation), the window minimized or hidden; also the frame window minimized."""
         class Game:
             mem = {R.GAME_WINDOW: 0x1234, R.IN_FRONT: 1, R.ACTIVE: 1}
 
@@ -144,10 +144,13 @@ class PauseWhileTabbedOut(unittest.TestCase):
                 return bytes([self.mem[a]])
 
         class User:
-            iconic, visible = 0, 1
+            iconic, visible, frame_iconic = 0, 1, 0
 
             def IsIconic(self, h):
-                return self.iconic if h == 0x1234 else 0
+                return self.iconic if h == 0x1234 else self.frame_iconic if h == 0x99 else 0
+
+            def GetAncestor(self, h, how):
+                return 0x99 if (h, how) == (0x1234, 2) else None
 
             def IsWindowVisible(self, h):
                 return self.visible if h == 0x1234 else 0
@@ -159,7 +162,7 @@ class PauseWhileTabbedOut(unittest.TestCase):
             g.mem[key] = 0
             self.assertTrue(out(), hex(key))
             g.mem[key] = 1
-        for attr, value in (("iconic", 1), ("visible", 0)):
+        for attr, value in (("iconic", 1), ("visible", 0), ("frame_iconic", 1)):
             setattr(u, attr, value)
             self.assertTrue(out(), attr)
             setattr(u, attr, 1 - value)
@@ -177,6 +180,67 @@ class PauseWhileTabbedOut(unittest.TestCase):
         self.assertEqual((p.clock(12), p.clock(15), p.clock(25)), (10, 11, 20))
         self.assertEqual([p.inside(w) for w in (9.9, 10, 13.9, 14, 20.5, 21)], [False, True, True, False, True, False])
         self.assertEqual((p.settled(21.5), p.settled(22)), (False, True))
+
+
+class StuckCapture(unittest.TestCase):
+    """A capture that sends no picture while the game is in front ends its file (VideoCapture.watch_stall);
+    a pause and the second after it do not count."""
+
+    class Proc:
+        def __init__(self):
+            self.ended, self.stdin = None, self
+
+        def poll(self):
+            return self.ended
+
+        def write(self, b):
+            self.ended = 0
+
+        closed = False
+
+        def close(self):
+            pass
+
+        def flush(self):
+            pass
+
+        def kill(self):
+            self.ended = -9
+
+    def run_watch(self, pauses, last_new, started=1.0, wait=0.4):
+        logs = []
+        v = R.VideoCapture("ffmpeg", ("x", []), 0, ".", log=logs.append, pauses=pauses)
+        v.STALL, v.STALL_POLL = 0.15, 0.02
+        v.started, v.last_new = started, last_new
+        proc = self.Proc()
+        import threading
+        import time
+        t = threading.Thread(target=v.watch_stall, args=(proc,))
+        t.start()
+        t.join(wait)
+        v.stop_event.set()
+        t.join()
+        return proc.ended is not None, v.stalls, logs
+
+    def test_stuck(self):
+        import time
+        ended, stalls, logs = self.run_watch(R.Pauses(), time.time())
+        self.assertEqual((ended, stalls, len(logs)), (True, 1, 1))
+
+    def test_pictures_come(self):
+        import time
+        p = R.Pauses()
+        ended, stalls, _ = self.run_watch(p, time.time() + 5)      # the video time grows
+        self.assertEqual((ended, stalls), (False, 0))
+
+    def test_not_while_paused_nor_before_the_first_picture(self):
+        import time
+        p = R.Pauses()
+        p.begin(time.time() - 10)
+        self.assertEqual(self.run_watch(p, 0)[:2], (False, 0))
+        self.assertEqual(self.run_watch(R.Pauses(), 0, started=None)[:2], (False, 0))
+        p.end(time.time())                                          # back: one second more for the first picture
+        self.assertEqual(self.run_watch(p, 0, wait=0.6)[:2], (False, 0))
 
 
 class RaceTimeToVideoTime(unittest.TestCase):

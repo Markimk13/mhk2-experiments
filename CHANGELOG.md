@@ -216,7 +216,8 @@ versions stay.
   → [Race recorder](docs/recording.md#delete-old-recordings)
 - **Race recorder:** video and sound pause while you are in another program (Alt+Tab, the Windows
   key, the game minimized), and continue in the same file when you return. The game's pause menu
-  stays in the video.
+  stays in the video. If Windows stops sending pictures of the game, the recorder continues in a
+  new video file after 3 seconds, so the video no longer shows a still picture for minutes.
   → [Race recorder](docs/recording.md#pauses)
 - **60 FPS driving physics:** the switch is on by default now, because it is the setting to
   drive with. A save of an earlier version has it on after the update, also when you had

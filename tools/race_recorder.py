@@ -107,6 +107,7 @@ DATA_SUB = "data"
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 u32 = ctypes.WinDLL("user32", use_last_error=True)
 u32.IsIconic.argtypes = u32.IsWindowVisible.argtypes = [W.HWND]
+u32.GetAncestor.argtypes, u32.GetAncestor.restype = [W.HWND, W.UINT], W.HWND
 READ_ACCESS = 0x0010 | 0x0400        # PROCESS_VM_READ | PROCESS_QUERY_INFORMATION
 # the patch's stats of this race (patch_200cc.py): RT_FLAGS; RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN,
 # RT_N_HIT; DBG_CRASH_T, _ANIM, _PREV, DBG_USED_T, _ITEM, DBG_HIT_T, _TYPE, DBG_GIVEN_T
@@ -295,6 +296,11 @@ class Pauses:
         with self.lock:
             return bool(self.spans) and self.spans[-1][1] is None
 
+    def last_end(self):
+        """When the last pause ended (0 without one, None while it lasts)."""
+        with self.lock:
+            return self.spans[-1][1] if self.spans else 0
+
     def settled(self, wall):
         """No pause at `wall` nor in the second before it."""
         with self.lock:
@@ -350,11 +356,12 @@ class FrontWatch(threading.Thread):
 def tabbed_out(p, user=u32):
     """A function that says whether the game behind `p` stands still because the player switched to
     another program: by Alt+Tab, by the Windows key or by minimizing it. It asks what the game's frame
-    loop asks."""
+    loop asks, and whether the frame window is minimized (the game would draw on, unseen by the capture;
+    only a test can do that, Windows takes the focus too)."""
     def out():
         hwnd = p.u32(GAME_WINDOW)
-        if hwnd and (user.IsIconic(hwnd) or not user.IsWindowVisible(hwnd)):
-            return True
+        if hwnd and (user.IsIconic(hwnd) or not user.IsWindowVisible(hwnd) or user.IsIconic(user.GetAncestor(hwnd, 2))):
+            return True                  # GA_ROOT: the frame window; minimized, the capture gets no picture
         return b"\0" in (p.read(IN_FRONT, 1), p.read(ACTIVE, 1))
     return out
 
@@ -575,8 +582,34 @@ def first_frames(log):
         return []
 
 
+_NO_REPEATS = {}
+
+
+def no_repeats(ffmpeg):
+    """':dup_frames=0' when this ffmpeg's gfxcapture has the option (newer than 9.1, where it repeats the
+    last picture when none comes; VideoCapture.STALL needs to see that no picture comes), else ''."""
+    if ffmpeg not in _NO_REPEATS:
+        try:
+            r = subprocess.run([ffmpeg, "-hide_banner", "-h", "filter=gfxcapture"], capture_output=True, text=True,
+                               timeout=20, creationflags=NO_WINDOW)
+            _NO_REPEATS[ffmpeg] = ":dup_frames=0" if "dup_frames" in r.stdout else ""
+        except (OSError, subprocess.SubprocessError):
+            _NO_REPEATS[ffmpeg] = ""
+    return _NO_REPEATS[ffmpeg]
+
+
 class VideoCapture(threading.Thread):
-    """Films the game window with ffmpeg as long as the game runs; a new file per game window."""
+    """Films the game window with ffmpeg as long as the game runs; a new file per game window, and a new
+    file when the capture gets stuck.
+
+    Windows' capture can stop sending pictures of the game's window although the game draws: seen once
+    after the player came back to a fullscreen game from the Windows key (Windows minimizes such a game
+    and the capture had sent a picture of the minimized window), for almost four minutes, until the next
+    pause; when a picture came at last, -fps_mode cfr filled the gap with the one before. ffmpeg's video
+    time stands still while no picture comes; STALL seconds of that while the game is in front end this
+    file, and a new one starts with a new capture."""
+    STALL = 3.0
+    STALL_POLL = 0.25
 
     def __init__(self, ffmpeg, encoder, pid, out_dir, audio=None, log=print, pauses=None):
         super().__init__(daemon=True)
@@ -590,6 +623,8 @@ class VideoCapture(threading.Thread):
         self.proc = None
         self.file = None
         self.started = None          # time.time() when ffmpeg delivered its first frame (about)
+        self.last_new = 0            # time.time() when ffmpeg's video time last grew
+        self.stalls = 0              # files ended because the capture got stuck
         self.done = []               # finished videos: (base path without .mkv, it plays to the end)
 
     def position(self, wall):
@@ -650,7 +685,8 @@ class VideoCapture(threading.Thread):
                # the capture as an input of its own (-f lavfi), not in one filter graph with setpts: the
                # game draws nothing while it is not in front, the capture then waits for a picture, and
                # a graph that waits takes no command (pause_changed)
-               "-f", "lavfi", "-i", f"gfxcapture=hwnd={hwnd}:capture_cursor=0:max_framerate=60:resize_mode=scale_aspect,"
+               "-f", "lavfi", "-i", f"gfxcapture=hwnd={hwnd}:capture_cursor=0:max_framerate=60:resize_mode=scale_aspect"
+                                    f"{no_repeats(self.ffmpeg)},"
                                     "hwdownload,format=bgra,format=yuv420p",
                "-vf", "setpts=PTS+0*if(lt(N\\,60)\\,print(RTCTIME-T*1000000\\,16))",
                "-c:v", name, *opts, "-r", "60", "-fps_mode", "cfr",
@@ -665,8 +701,10 @@ class VideoCapture(threading.Thread):
         with self.lock:
             self.proc, self.file, self.started = proc, base + ".mkv", None
             self.dropped = self.pauses.active()
+            self.last_new = time.time()
         if self.stop_event.is_set() or self.dropped:
             self.end_proc(proc)
+        threading.Thread(target=self.watch_stall, args=(proc,), daemon=True).start()
         # Sync: for its first 60 frames, setpts writes the wall clock minus the frame's time in the video
         # into the .log. The smallest of them is the start of the video to within a frame (measured:
         # 7 ms late with every encoder). Without such a line, the start comes from ffmpeg's reports of
@@ -674,7 +712,7 @@ class VideoCapture(threading.Thread):
         # smallest, 25 to 140 ms late because the encoder holds some frames back. The time of the
         # pauses is not in the video, so it goes off the wall clock too; around a pause nothing is
         # measured, because frames on their way when it begins still get into the file.
-        best, exact = None, False
+        best, exact, video_us = None, False, 0
 
         def save():
             info = {"video": os.path.basename(base + ".mkv"), "encoder": name,
@@ -689,7 +727,10 @@ class VideoCapture(threading.Thread):
         for line in proc.stdout:
             now = time.time()
             m = line.strip().split(b"=", 1)
-            if len(m) == 2 and m[0] == b"out_time_us" and m[1].strip().isdigit() and int(m[1]) > 0:
+            if len(m) == 2 and m[0] == b"out_time_us" and m[1].strip().isdigit() and int(m[1]) > video_us:
+                video_us = int(m[1])
+                with self.lock:
+                    self.last_new = now
                 stamps = first_frames(base + ".log") if int(m[1]) < 5e6 else []
                 exact = exact or bool(stamps)
                 start = min(stamps) if stamps else best if exact else now - int(m[1]) / 1e6
@@ -726,17 +767,34 @@ class VideoCapture(threading.Thread):
             remove(base + ".mkv", base + ".json", base + ".log")
         return best is not None or self.dropped
 
-    def end_proc(self, proc):
+    def watch_stall(self, proc):
+        """Ends `proc` when its video time has not grown for STALL seconds while the game is in front
+        (after its first picture; the time of a pause and the second after it do not count)."""
+        while proc.poll() is None and not self.stop_event.wait(self.STALL_POLL):
+            now = time.time()
+            with self.lock:
+                started, last = self.started, self.last_new
+            end = self.pauses.last_end()
+            if started is None or end is None or now - max(last, end + 1.0) < self.STALL:
+                continue
+            self.stalls += 1
+            self.log("video: the capture sent no picture for %.0f s while the game was in front; "
+                     "filming goes on in a new file" % (now - max(last, end)))
+            self.end_proc(proc, quick=True)
+            return
+
+    def end_proc(self, proc, quick=False):
         """Ask ffmpeg to finish the file ('q'); kill it if it has not ended 10 s later. While the game
-        is not in front the capture gets no picture and ffmpeg does not end by itself: 2 s are enough
-        then (film() repairs the file; the last half second before the pause can be missing)."""
+        is not in front, or when the capture got stuck (quick), the capture gets no picture and ffmpeg
+        does not end by itself: 2 s are enough then (film() repairs the file; the last half second
+        before can be missing)."""
         if proc.poll() is None and not proc.stdin.closed:
             try:
                 proc.stdin.write(b"q")
                 proc.stdin.close()
             except OSError:
                 pass
-            threading.Timer(2 if self.pauses.active() else 10, lambda: proc.poll() is None and proc.kill()).start()
+            threading.Timer(2 if quick or self.pauses.active() else 10, lambda: proc.poll() is None and proc.kill()).start()
 
     def stop(self):
         self.stop_event.set()

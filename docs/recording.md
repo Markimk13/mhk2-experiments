@@ -56,6 +56,9 @@ The window of the recorder shows that the recording is paused, and its clock sto
 - If you leave the game for less than 0.3 seconds, the recorder does not pause.
 - If you start the recorder while the game is in the background, the video starts when you
   return to the game.
+- Sometimes Windows stops sending pictures of the game, for example after you return to a game
+  in fullscreen. Then the recorder continues in a new video file after 3 seconds. The seconds in
+  between are missing from the video, and a race that runs at that moment continues in the new file.
 
 ## Start it with the game
 
