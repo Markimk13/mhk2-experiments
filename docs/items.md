@@ -69,7 +69,7 @@ list of presets, with your own ones in the column *Own* (*Eigene*):
 | *Speed only* (*Nur Tempo*) | Only siren and power can |
 | *Strong items* (*Starke Items*) | Every strength 200 %, the items by place |
 | *Weak items* (*Schwache Items*) | Every strength 50 %, the items by place |
-| *Chaos* | Every item equally often, 30 % special items, large items that reach far and last long, short hits |
+| *Chaos* | More attack items, on any place, 30 % special items, large items that reach far and last long, short hits |
 
 *Random* (*Zufall*), left of *Edit*, picks one of the built-in presets at random, never the one that you
 have now. The list jumps right to it, and it is your choice as if you had selected it. Select

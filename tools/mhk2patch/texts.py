@@ -263,7 +263,7 @@ TEXTS = {
             "ip_speed": "Nur Blaulicht und Turbodose.",
             "ip_strong": "Jede Stärke 200 %,<br>die Items nach Platz.",
             "ip_weak": "Jede Stärke 50 %,<br>die Items nach Platz.",
-            "ip_chaos": "Jedes Item gleich oft, 30 % Spezial-Items,<br>große, weite, lange Items mit kurzen Treffern."},
+            "ip_chaos": "Mehr Angriffs-Items, 30 % Spezial-Items,<br>große, weite, lange Items mit kurzen Treffern."},
         "itml_heads": ("Eigene", "Anteile", "Stärke"),
         "startpos_row": "Startplatz", "startpos": ("nach Wertung", "ganz hinten"),
         "startpos_info": "Wo startest Du in einer Meisterschaft?<br>Nach Wertung: wie im Spiel."
@@ -582,7 +582,7 @@ TEXTS = {
             "ip_speed": "Only siren and power can.",
             "ip_strong": "Every strength 200 %,<br>the items by rank.",
             "ip_weak": "Every strength 50 %,<br>the items by rank.",
-            "ip_chaos": "Every item equally often, 30 % special items,<br>big, far, long items with short hits."},
+            "ip_chaos": "More attack items, 30 % special items,<br>big, far, long items with short hits."},
         "itml_heads": ("Own", "Shares", "Strength"),
         "startpos_row": "Starting position", "startpos": ("by rank", "at the back"),
         "startpos_info": "Where do you start in a championship?<br>By rank: as in the game."
