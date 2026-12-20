@@ -1078,7 +1078,10 @@ sides and of kart 50 / 100 / 200 % (+ late, - early), 1.14-pre113 -> now:
 
 *The set-back.* The message handler refuses a hit in animation 20 (0x4310C9 and the four others), but the element
 posts its delete (or closes, the Wurfloch) whatever the answer. That is also the "used up at the hit step without a hit state" of
-point 1. In the video: the X-Feld at race time 4:04.4 and the Wurfloch at 4:11.4 are gone within 0.25 s. Now
+point 1. In the video of 2026-12-20 (race time): the kart is set back into a large Wurfloch at 5:13.13, and the hole shrinks
+from 5:14.90 and is gone at 5:14.94, so it closed from the first step of the set-back (2 s, the last 0.25 s shrinking);
+at the next set-back to the same place (5:20.94) there is no hole. An X-Feld, in view until 4:08.95, is missing from the
+first picture of the set-back at 4:11.15. Now
 `spec_len<kind>` puts a kart in animation 20 out of reach. Decision for after the landing: the three placed kinds
 spare the kart until it has touched none of them for `BACK_GAP` 0.1 s (`km_backt`, `back_fresh`). One time per kart, not per
 item: a kart that drives from one item straight into an overlapping one is spared there too.
