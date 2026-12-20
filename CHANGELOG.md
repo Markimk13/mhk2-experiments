@@ -115,7 +115,8 @@ versions stay.
   chance and a button *Stärken* per item, which opens the item's strengths, and *Alle Items* for
   all of them at once. *Dauer* is in seconds, such as 8 s for the *Blaulicht* as in the game, and
   in % for *Alle Items*. With *Treffer* above 100 %, a hit kart sits burned on the road for longer,
-  or stays away for longer in the *Wurfloch*. The page says how long 100 % is. The line under the
+  or stays away for longer in the *Wurfloch*. Below 100 %, the *Wurfloch*'s sound comes sooner too,
+  while the kart still falls. The page says how long 100 % is. The line under the
   button and the pause page of a championship show the settings, such as *Neue Box: 1 s, Starke Items*.
   On the pause page, a gap separates *Gegner* and *Items* from the class and the kart values.
   The settings count in championships, and values other than the game's put the result into the

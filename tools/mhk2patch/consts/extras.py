@@ -557,6 +557,23 @@ def hit_range(kinds):
 
 
 SPIN_BURNED = 1.0
+# The Wurfloch's hit sound (PBH_hit, played at the hit at 0x43186B, edi = the sound instance): its sample
+# (sfx\pu\pbh_hit.wav, 64107 samples at 22050 Hz) is silent for its first HOLE_SND_SILENT s, so at the game's
+# hit of 1.28 s it sounds while the kart falls. With "Treffer" below 100 % the hole's animation is shorter
+# (f x its length) and the kart was set back before the sound began (the user 2026-12-20: "sound loch zu
+# spät"). hole_snd notes the instance and the part of the sample to skip, HOLE_SND_SILENT x (1 - f) / its
+# length; when the sound engine gives the instance its voice and plays it (0x489540, at SND_VOICE_SITE: esi =
+# the instance, [+SND_VOICE] the voice, [voice+VOICE_DSB] its IDirectSoundBuffer, played from 0 by 0x484620;
+# only when the sound's volume is above 0),
+# snd_skip sets the buffer's position there: the sound then starts at f x 0.78 s, while the kart falls.
+# At 100 % and above nothing changes.
+HOLE_SND_SITE, HOLE_SND_ORIG = 0x0043186B, "8B 17 8B CF FF 52 28"   # mov edx,[edi] ; mov ecx,edi ; call [edx+28h]
+# (0x48959C would be the shorter site, but 0x4895A0 inside it is a jump target)
+SND_VOICE_SITE, SND_VOICE_ORIG = 0x00489594, "8B 4E 38 8B 01 FF 50 04"  # mov ecx,[esi+38h] ; mov eax,[ecx] ; call [eax+4]
+SND_VOICE, VOICE_DSB = 0x38, 0x40
+DSB_GETCAPS, DSB_SETPOS, DSBCAPS_SIZE, DSBCAPS_BYTES = 0x0C, 0x34, 0x14, 0x08
+HOLE_SND_SILENT, HOLE_SND_LEN = 17262 / 22050, 64107 / 22050
+HOLE_SND_LATE = 0.5                 # the voice must come within this time of the hit (s of the race clock)
 ANIM_STEP, SPIN_STEP, HOLE_STEP = 0x0042C120, 0x0042E1B1, 0x0042E0EC
 FALL_STORE, FALL_STORE_ORIG = 0x00431B97, "C7 86 68 02 00 00 00 00 80 3F"
 HOLD_Y_SITES, HOLD_Y_ORIG = (0x00431C95, 0x00431E38), "89 50 04 C7 44 24 34 00 00 00 00"

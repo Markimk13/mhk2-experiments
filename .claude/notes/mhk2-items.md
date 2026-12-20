@@ -821,6 +821,20 @@ that still ran after the animation held the kart where the reset had put it, 1.6
   it stays at its empty end; below, it runs faster. The length is read from the model, so it fits
   every character. `model.hit_seconds` / `hit_step` mirror it. The X-Feld needed nothing (2.0 s x f).
 - **`fall_t`** sets km_hitleft to 0 at a drop off the track, so that keeps the game's time.
+- **The hole's sound** (2026-12-20, the user: "sound loch zu spät"): the hit plays `PBH_hit` at once
+  (0x431849, 3D at the kart), but `sfx\pu\pbh_hit.wav` (22050 Hz mono, 2.907 s) is silent for its first
+  0.783 s (sample 17262). At *Treffer* 25 % the drop lasts 0.32 s: back on the road before it sounds.
+  The sound engine: AudioEvent instance (0x488CA0 makes it; vfunc +28h only sets +14h "to play"),
+  0x489540 gives it a voice (+38h, vtable 0x59F8F4) and plays it at 0x489594 if its volume +24h > 0;
+  the voice's play 0x484620 = Stop, SetCurrentPosition(0), Play on its IDirectSoundBuffer (voice+40h;
+  every sample is its own static buffer, only the music streams, 0x489280). `hole_snd` (0x43186B,
+  after the play) notes the instance (km_sndi), 0.783 x (1 - f) / 2.907 (km_sndk) and the clock;
+  `snd_skip` (0x489594) after the voice's play: GetCaps, SetCurrentPosition(bytes x km_sndk, & ~3)
+  (km_sndp for tests), within 0.5 s of the hit. 0x48959C was the first site, but 0x4895A0 inside it is
+  a jump target: the game crashed at the race start (patch-check does not see jump targets).
+  `hole_sound.py`: Treffer 0 / 25 / 50 / 75 / 100 / 200 %: drop 0.02 / 0.33 / 0.65 / 0.97 / 1.28 / 2.55 s,
+  the sound from 0.00 / 0.20 / 0.39 / 0.59 / 0.78 / 0.78 s after the hit (position 34524 / 25892 / 17260 /
+  8628 / 0 / 0 bytes). Test games' sfx volume 0 still plays the voice. Not heard by ear.
 - **`hold_y`:** above 100 % a kart hit in a jump falls to the road; at 100 % and below it hangs as in
   the game.
 - **The X-Feld's flag:** away from 100 % `hit_t<kind>` clears car+26Ch, or a Fakebox during an

@@ -358,6 +358,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_ballk", 4),              # the Glibberkugel's throw ("Reichweite"; float)
             ("km_holek", 4),              # the Wurfloch's throw forward ("Reichweite"; float)
             ("km_life", 4 * ITEMS_N),     # #43 point 4, per item: "Liegezeit" in s (float; 0 "Nie": Wurfloch, Fakebox, X-Feld)
+            ("km_sndi", 4),               # the hole's hit sound to start later (hole_snd -> snd_skip; 0: none)
+            ("km_sndk", 4),               # ... the part of its sample to skip (float)
+            ("km_sndt", 4),               # ... the race clock at the hit
+            ("km_sndp", 4),               # ... the position snd_skip set last, in bytes (for the tests)
             ("km_backt", 4 * KARTS_MAX),  # per kart: the race clock when it last touched a placed item since it was set back (back_fresh)
             # the menu
             ("km_erw", 4),                # 1: the tuning page was opened by "Erweitert" (it goes back there)

@@ -247,6 +247,8 @@ def site_patches(labels):
              "hit by item %d: the hit time of this race (Items, Treffer)" % kind)
     retarget(SPIN_STEP, ANIM_STEP, "spin_step", "the spin of a hit kart: longer or shorter (Items, Treffer)")
     retarget(HOLE_STEP, ANIM_STEP, "hole_step", "the drop into a Wurfloch: longer or shorter (Items, Treffer)")
+    call(HOLE_SND_SITE, HOLE_SND_ORIG, "hole_snd", "the Wurfloch's hit sound: noted to start later when the drop is shorter (Treffer)")
+    call(SND_VOICE_SITE, SND_VOICE_ORIG, "snd_skip", "sound engine, a voice played: the Wurfloch's hit sound from later in its sample")
     call(FALL_STORE, FALL_STORE_ORIG, "fall_t", "the drop off the track keeps the game's time (Items, Treffer)")
     for va in HOLD_Y_SITES:
         call(va, HOLD_Y_ORIG, "hold_y", "a kart hit in a jump falls during a longer hit (Items, Treffer)")

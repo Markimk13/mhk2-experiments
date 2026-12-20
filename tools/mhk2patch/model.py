@@ -615,6 +615,12 @@ def hit_seconds(kind, f, char=0):
     return hit_time(kind, char) * f
 
 
+def hole_sound_start(f):
+    """When the Wurfloch's hit sound is heard at "Treffer" f, in s after the hit: the sample's silence of
+    HOLE_SND_SILENT, of which hole_snd / snd_skip skip the part (1 - f) below 100 %."""
+    return HOLE_SND_SILENT * min(f, 1.0)
+
+
 def hit_step(kind, length, t, left, dt):
     """One frame of a hit's animation (spin_step, hole_step): length its length, t its time, left =
     km_hitleft of the kart, dt the frame's time (x HOLE_ANIM_RATE for the Wurfloch, as the game passes

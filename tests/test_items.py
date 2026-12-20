@@ -9,7 +9,7 @@ import unittest
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_ALPHA, HOLE_RADIUS, HOLE_SIZE, HOLE_HIGH, HOLE_SLOPE, HOLE_STEEP, HOLE_GROW, HOLE_FACE, HOLE_ABOVE, ICON_SPECIAL, ICON_LEFT, GLOW_BOX, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
+from mhk2patch.consts import (CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_ALPHA, HOLE_RADIUS, HOLE_SIZE, HOLE_HIGH, HOLE_SLOPE, HOLE_STEEP, HOLE_GROW, HOLE_FACE, HOLE_ABOVE, ICON_SPECIAL, ICON_LEFT, GLOW_BOX, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
                               ITEM_RESPAWN_VALUE, ITEM_SPECIAL_VALUE, ITEMS_BASE,
                               ITEMS_END, ITEMS_MARK, KITEM_LEN_SITES, PAGE_ITEMS, RESPAWN_ROW, RESPAWN_STD,
                               ROW_ITEM_LAST, ROW_ITEM_RESPAWN, ROW_ITEM_SPECIAL, ROW_LAST, SPEC_GS_CALLS, SPEC_LEN,
@@ -247,6 +247,15 @@ class PerItem(unittest.TestCase):
         self.assertAlmostEqual(model.hit_seconds(PU_HOLE, 1.0), 1.28)
         self.assertAlmostEqual(model.hit_seconds(PU_XFIELD, 0.5), 1.0)
         self.assertEqual(dict(KART_MEM)["km_hitleft"], 4 * KARTS_MAX)
+
+    def test_hole_sound(self):
+        # the sample's silence ends before the shortest drop of each character, at every "Treffer" below 100 %
+        for char in range(7):
+            for percent in range(0, 101, 25):
+                f = percent / 100
+                self.assertLessEqual(model.hole_sound_start(f), model.hit_seconds(PU_HOLE, f, char) + 1e-9, (char, f))
+        self.assertAlmostEqual(model.hole_sound_start(2.0), HOLE_SND_SILENT)
+        self.assertAlmostEqual(HOLE_SND_SILENT, 0.783, places=3)
 
     def test_hit_sites(self):
         self.assertEqual([va for va, _, _ in ITEM_HIT_SITES], [0x431161, 0x431391, 0x4315B5, 0x4316E9, 0x43181A])

@@ -150,7 +150,7 @@ With *Hit* 200 %, a hit stops the kart twice as long as in the game, and with 50
 - **Homing missile, slime ball, fake box.** The kart flies up as in the game. Then it stays on the
   road for longer, with the burned driver in it. Below 100 %, it drives on sooner.
 - **Black hole.** The kart stays away for longer before it comes back. Below 100 %, it falls in
-  faster.
+  faster, and its sound starts sooner, so you hear it while the kart falls.
 - **X-field.** The kart brakes for a longer or shorter time.
 
 In the game, the time depends on the character, except for the X-field. The page of each item shows

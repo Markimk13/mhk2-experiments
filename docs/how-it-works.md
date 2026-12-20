@@ -366,6 +366,11 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   `spin_step` slows the animation down from 1.0 s on, when the kart sits on the road, and
   `hole_step` holds it at its end. Below 100 %, `spin_step` ends it earlier and `hole_step` runs
   it faster. At 100 %, both run as in the game.
+- **The black hole's sound below 100 %.** The game plays `PBH_hit` at the hit, but its sample
+  begins with 0.78 s of silence, so with *Treffer* 25 % the kart was back on the road before it
+  sounded. `hole_snd` (0x43186B) notes the sound instance and a part of 0.78 s × (1 − f) to skip.
+  When the sound engine plays the instance's voice (0x489594), `snd_skip` sets its DirectSound
+  buffer there (`SetCurrentPosition`), so the sound starts f × 0.78 s after the hit.
 - **A hit in the air.** The car update sets the velocities of a hit kart to 0 in every frame, so a
   kart hit in a jump hangs in the air until the hit ends. Above 100 %, `hold_y` (0x431C95,
   0x431E38) lets it fall to the road.

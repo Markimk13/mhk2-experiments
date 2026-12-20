@@ -357,6 +357,7 @@ def emit_menu_data(a, version, hsv_all):
                          ("item_pct", 0.01), ("spin_burned", SPIN_BURNED), ("item_one", 1.0),
                          ("owner_grace", OWNER_GRACE), ("owner_far", OWNER_FAR),
                          ("cube_kart", CUBE_KART), ("cube_h", KITEM_CENTRE_H), ("back_gap", BACK_GAP),
+                         ("hole_snd_k", HOLE_SND_SILENT / HOLE_SND_LEN), ("hole_snd_late", HOLE_SND_LATE),
                          ("cube_corner5", ITEM_CORNER[PU_FAKE]), ("cube_corner6", ITEM_CORNER[PU_XFIELD])) \
             + tuple(("reach%d" % kind, SPEC_LEN[kind][2]) for kind in sorted(SPEC_LEN)) \
             + tuple(("cube_half%d" % kind, ITEM_HALF[kind]) for kind in ITEM_CUBE):
