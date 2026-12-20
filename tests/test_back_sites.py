@@ -1,9 +1,10 @@
-"""The sites of the hole's hit sound (hole_snd, snd_skip) and of the set-back's end (back_end)."""
+"""The sites of the hole's hit sound (hole_snd, snd_skip), the set-back's end (back_end) and the drawn ball's
+height (ball_y)."""
 import struct
 import unittest
 
 import helpers  # noqa: F401 (sys.path)
-from mhk2patch.consts import (BACK_END_ORIG, BACK_END_SITE, CAR_HIT_T, CAR_XFIELD_FLAG, HOLE_SND_ORIG, HOLE_SND_SITE,
+from mhk2patch.consts import (BACK_END_ORIG, BACK_END_SITE, BALL_POS_ORIG, BALL_POS_SITE, CAR_HIT_T, CAR_XFIELD_FLAG, HOLE_SND_ORIG, HOLE_SND_SITE,
                               SND_VOICE_ORIG, SND_VOICE_SITE)
 from mhk2patch.payload import build_payload
 from mhk2patch.sites import site_patches
@@ -16,7 +17,7 @@ class BackSites(unittest.TestCase):
         code, _, labels = build_payload(BASE, (1.5, 1.6), (1.5, 2.0), version="1.14")
         new = {va: (orig, n) for va, orig, n, _ in site_patches(labels)}
         for va, orig, label in ((HOLE_SND_SITE, HOLE_SND_ORIG, "hole_snd"), (SND_VOICE_SITE, SND_VOICE_ORIG, "snd_skip"),
-                                (BACK_END_SITE, BACK_END_ORIG, "back_end")):
+                                (BACK_END_SITE, BACK_END_ORIG, "back_end"), (BALL_POS_SITE, BALL_POS_ORIG, "ball_y")):
             old, patched = new[va]
             self.assertEqual(old, bytes.fromhex(orig), label)
             self.assertEqual(patched[0], 0xE8, label)
@@ -30,6 +31,9 @@ class BackSites(unittest.TestCase):
         self.assertEqual(code[at + 10:at + 12], b"\xC7\x86")
         self.assertEqual(struct.unpack("<I", code[at + 12:at + 16])[0], CAR_HIT_T - 0x2C)
         self.assertEqual(struct.unpack("<I", code[at + 22:at + 26])[0], CAR_XFIELD_FLAG - 0x2C)
+        # ball_y: the game's copy into the model first
+        at = labels["ball_y"] - BASE
+        self.assertEqual(code[at:at + 9], bytes.fromhex(BALL_POS_ORIG))
 
 
 if __name__ == "__main__":

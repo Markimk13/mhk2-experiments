@@ -821,6 +821,15 @@ that still ran after the animation held the kart where the reset had put it, 1.6
   it stays at its empty end; below, it runs faster. The length is read from the model, so it fits
   every character. `model.hit_seconds` / `hit_step` mirror it. The X-Feld needed nothing (2.0 s x f).
 - **`fall_t`** sets km_hitleft to 0 at a drop off the track, so that keeps the game's time.
+- **The drawn Glibberkugel on the road** (2026-12-20, the user: "grüne kugel in der strecke (insel ...
+  steckt sie halb in der strecke drin)"). Its body is a sphere of radius 0.5 (0x469A40(0.5, 5) in the ctor
+  0x457550), the update copies the body's centre into the model (0x4573A4, model vfunc +18h = 0x440C20:
+  model+10h), and `spec_mark` scales the model around that centre (km_look, x3 special). So a ball of
+  scale s sank (s - 1) x 0.5 into the road (1.5 units at 400 %) and floated below 100 %. `ball_y` lifts
+  model+14h by (model+2Ch - 1) x 0.5 after the copy. The hit (1.3 from the body's centre, y x 0.25, plus
+  `spec_len`) is unchanged, so the drawn centre is that much above the hit's centre. `ball_look.py`
+  (Insel, 50/100/200/400 %): old 0 above the body, new -0.25 / 0 / 0.5 / 1.5 = want; pictures
+  `work/items46/bl.png` (top old: the 400 % ball cut flat at the road; bottom new: whole, on the road).
 - **A set-back during an X-Feld's brake** (2026-12-20, the user: "komischer start mit doppel reset", race
   20261220_160453 farm: X-Feld at 210 km/h at t 63.62, off the road, crawling at 2 u/s with full throttle
   under the brake of *Treffer* 400 % (8 s), the respawn helper's reset (the reset key probably) at 70.22,

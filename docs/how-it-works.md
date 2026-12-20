@@ -336,6 +336,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   birth time (the race clock, CarManager +20h). `pu_create` (the five create calls in fn
   0x4022C0) writes them. The hit reach (`item_len_*`), the GameSettings reads of the special
   items (a copy of [PowerUpInfo] × 3) and the model's scale (+2Ch, × 3 once) read the factor.
+- **The slime ball's height.** Its body is a sphere of radius 0.5, and its model is drawn around the
+  body's centre, so a larger model sank into the road. `ball_y` (0x4573A4, where the update copies the
+  centre into the model) lifts the model by (scale − 1) × 0.5. The hit stays at the body's centre.
 - **The reach of a large item.** The game's reach is a fixed distance from the middle of the kart to the middle
   of the item: 1.0 for the Fakebox, 2.0 for the X-Feld, 1.3 for the Glibberkugel. Part of it is the item's drawn
   half (0.35, 1.38 and 0.51), the rest is about half a kart. Only the drawn half grows with *Größe* and

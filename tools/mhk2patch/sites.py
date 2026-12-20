@@ -262,6 +262,7 @@ def site_patches(labels):
     call(HOLE_FACE, HOLE_FACE_ORIG, "hole_face", "Wurfloch: no walls in its drawing")
     call(HOLE_ABOVE, HOLE_ABOVE_ORIG, "hole_above", "Wurfloch: its drawing goes uphill too")
     jump(BALL_ROOM_HOOK, BALL_ROOM_ORIG, "ball_room", "Glibberkugel: only with a free body slot in the physics world")
+    call(BALL_POS_SITE, BALL_POS_ORIG, "ball_y", "Glibberkugel: the drawn ball of every size on the road")
     data(BODY_SLOTS_SITE, "6A 64", "6A %02X" % BODY_SLOTS, "RwPhysics::Init: body slots %d (Glibberkugeln)" % BODY_SLOTS)
     data(BALL_FRONT_JE, BALL_FRONT_ORIG, "74 %02X" % (BALL_ROOM_HOOK - BALL_FRONT_JE - 2),
          "Glibberkugel: the front ball through ball_room too")

@@ -198,6 +198,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     items.emit_items_life(a)
     items.emit_hole_look(a)
     items.emit_ball_room(a)
+    items.emit_ball_y(a)
     items_list.emit_items_cells(a)
     items_list.emit_itml_page(a)
     items_list.emit_itml_input(a)

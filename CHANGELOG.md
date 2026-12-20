@@ -260,6 +260,9 @@ versions stay.
   ended it was set back a second time. With *Treffer* 400 % that took 7 s. This bug was in the
   original game, with its 2 s, and is fixed in every mode.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
+- **Items:** a *Glibberkugel* of every *Größe* now sits on the road. Above 100 % it stuck half
+  in the road, below 100 % it floated above it. Where it hits is unchanged.
+  ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
 - **Computer karts:** on tracks where a long grid reaches behind the start line, such as
   *Ägypten*, the karts behind the line no longer count a lap ahead. Before, your position at the
   top of the screen was wrong all race, and at the finish the game could show a place far behind

@@ -370,6 +370,24 @@ def emit_items_race(a):
     a.raw("C3", "ret")
 
 
+def emit_ball_y(a):
+    # BALL_POS_SITE (esi = the ball, ebx = its position): the game's copy into its model, then the model's
+    # y + (its x scale - 1) x BALL_RADIUS, so a ball of every size sits on the road. Clobbers ecx, edx (as the call).
+    assert BALL_RADIUS == 0.5                       # FLOAT_HALF
+    a.label("ball_y")
+    a.raw("8B 4E 4C", "mov         ecx,dword ptr [esi+4Ch]")
+    a.raw("8B 11", "mov         edx,dword ptr [ecx]")
+    a.raw("53", "push        ebx")
+    a.raw("FF 52 18", "call        dword ptr [edx+18h]")
+    a.raw("8B 4E 4C", "mov         ecx,dword ptr [esi+4Ch]")
+    a.raw("D9 41 %02X" % MODEL_SCALE, "fld         dword ptr [ecx+%s]" % _imm(MODEL_SCALE))
+    a.raw("D8 25 " + _le(FLOAT_ONE), "fsub        dword ptr ds:[%08Xh]" % FLOAT_ONE)
+    a.raw("D8 0D " + _le(FLOAT_HALF), "fmul        dword ptr ds:[%08Xh]" % FLOAT_HALF)
+    a.raw("D8 41 %02X" % (MODEL_POS + 4), "fadd        dword ptr [ecx+%s]" % _imm(MODEL_POS + 4))
+    a.raw("D9 59 %02X" % (MODEL_POS + 4), "fstp        dword ptr [ecx+%s]" % _imm(MODEL_POS + 4))
+    a.raw("C3", "ret")
+
+
 def short_cmp(a, kind):                         # cmp dword ptr [km_ballk / km_holek],1.0: "Reichweite" below 100 %?
     disp = tdisp(a, ITEM_SPEED[kind])
     a.raw("81 BD " + _le(disp) + " " + _le(_f32(1.0)), "cmp         dword ptr [ebp+%08Xh],%s" % (disp, _imm(_f32(1.0))))

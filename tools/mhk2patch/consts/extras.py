@@ -400,6 +400,14 @@ ITEM_FACTOR = {kind: size for _, _, kind, size in ITEM_ALLOCS}   # where an elem
 # that vector once, when the element is made. The Wurfloch grows through GS+60h (spec_gs_hole).
 ITEM_MODEL = {PU_FAKE: 0x48, PU_XFIELD: 0x48, PU_BALL: 0x4C}     # element -> its model
 MODEL_SCALE = 0x2C                                                # model: its scale (3 floats)
+# The Glibberkugel's body is a sphere of radius BALL_RADIUS (0x469A40(0.5, 5) in its ctor) on the road, and its
+# model is drawn at the body's centre (the update copies it at BALL_POS_SITE, vfunc +18h: model+10h). A ball of
+# Größe s was drawn s x as large around that centre: half in the road above 100 % (the user 2026-12-20, Insel:
+# "steckt sie halb in der strecke drin"), above it below. ball_y lifts the drawn ball by (scale - 1) x
+# BALL_RADIUS (the model's x scale, 1.0 at 100 %); its hit stays at the body's centre.
+BALL_POS_SITE, BALL_POS_ORIG = 0x004573A4, "8B 4E 4C 8B 11 53 FF 52 18"   # mov ecx,[esi+4Ch]; mov edx,[ecx]; push ebx; call [edx+18h]
+BALL_RADIUS = 0.5
+MODEL_POS = 0x10
 assert all(size + ITEM_GROW < 0x80 or kind == PU_MISSILE for _, _, kind, size in ITEM_ALLOCS)
 # "Liegezeit" (#43 point 4): a placed Wurfloch, Fakebox or X-Feld goes away once it is km_life seconds
 # old (0: "Nie", the game's: it stays until a kart drives into it). pu_create writes the race clock
