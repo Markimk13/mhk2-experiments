@@ -221,7 +221,8 @@ quickly and drives the same curve at full lock, a big one gets more lock to make
 length. The camera behind a bigger kart moves back and up with its size, so your kart fills as
 much of the picture as at 100 %. Behind a smaller kart, the camera comes down and closer less
 than the kart shrinks, so you still see the road ahead: at 50 %, it is at 71 % of its height
-and distance.
+and distance. A wall or a crash can bring the camera close to the driver. It then goes back to
+its place in about a second, at every size.
 Items hit a kart, and a kart takes item boxes, at a distance that grows with its size: the
 item's own part of that distance stays, the kart's part changes with the size. A kart of any
 size can take every item box and is hit by every item, and a big kart is not hit by the items

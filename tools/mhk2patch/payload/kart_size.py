@@ -514,6 +514,34 @@ def emit_kart_camera(a):
     a.label("cam_length_done")
     a.raw("C3", "ret")
 
+    # The ball that keeps the camera near while it touches something (KCAM_BALL_SITE, in place of
+    # the call of CAM_BALL: position, 0, radius): for a small kart its radius times the camera's
+    # size, or it touches the road under the camera and the camera never goes back
+    # (model.kart_camera_ball).
+    a.label("cam_ball")
+    a.call("cam_size")
+    a.raw("3D " + _le(SIZE_STD), "cmp         eax,%s" % _imm(SIZE_STD))
+    a.jcc_short("jae", "cam_ball_done")
+    emit_size_factor(a)
+    a.raw("D8 4C 24 0C", "fmul        dword ptr [esp+0Ch]")
+    a.raw("D9 5C 24 0C", "fstp        dword ptr [esp+0Ch]")
+    a.label("cam_ball_done")
+    a.raw("8B CE", "mov         ecx,esi")
+    a.jmp(CAM_BALL)
+
+    # The way back of this frame in st(0) plus the distance (KCAM_GROW_SITE, its own instruction
+    # at the end): for a big kart times its size, so its camera needs the time of a stock one
+    # for the longer way. eax is free there.
+    a.label("cam_grow")
+    a.call("cam_size")
+    a.raw("3D " + _le(SIZE_STD), "cmp         eax,%s" % _imm(SIZE_STD))
+    a.jcc_short("jbe", "cam_grow_done")
+    emit_size_factor(a)
+    a.raw("DE C9", "fmulp       st(1),st")
+    a.label("cam_grow_done")
+    a.raw("D8 86 AC 00 00 00", "fadd        dword ptr [esi+000000ACh]")
+    a.raw("C3", "ret")
+
     # The surface's drag (KSIZE_DRAG_SITE, edi = the vehicle): |v|^2 x X as the 12 bytes it
     # replaces, times the size of the car whose vehicle it is (CAR_MANAGER's list). Clobbers eax,
     # ecx, edx (the code after the site loads them again).

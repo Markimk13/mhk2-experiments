@@ -488,6 +488,17 @@ class KartSize(unittest.TestCase):
         self.assertAlmostEqual(far, 0.71 * math.hypot(0.5, 3.5), places=5)
         self.assertAlmostEqual(model.kart_camera(70, (0.0, 0.0, -1.0), (0.0, 0.0, 0.0))[2], 0.84)
 
+    def test_kart_camera_back(self):
+        self.assertEqual(model.kart_camera_back(100), (0.6, 4.0))             # as in the game
+        ball, speed = model.kart_camera_back(50)
+        self.assertAlmostEqual(ball, 0.6 * 0.71)
+        self.assertEqual(speed, 4.0)
+        self.assertEqual(model.kart_camera_back(200), (0.6, 8.0))
+        for size in (50, 60, 70, 85, 100, 150, 200):    # over flat road the ball stays clear of it
+            s = size / 100.0
+            height = 0.285 * s + model.kart_camera(size, (0.0, 0.5, -3.5), (0.0, 0.6, 0.0))[1][1]
+            self.assertGreater(height, 1.3 * model.kart_camera_back(size)[0])
+
     def test_kart_reach_obst(self):
         self.assertEqual(model.kart_reach(100, 1.6), 1.6)
         self.assertAlmostEqual(model.kart_reach(50, 1.0), 0.7)

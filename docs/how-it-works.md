@@ -244,6 +244,13 @@ and 7700 bytes of data in a new section, `.mod200`.
     car they follow (`cam_size`, `cam_focus`, `cam_offset`, `cam_length`), and for a kart smaller
     than 100 % × the root of its size (0.71 at 50 %): × s put the camera so low that a rise of
     the road hid the track ahead. Both players' cameras follow their own car.
+  - Camera after a wall or a crash: fn 0x42A830 brings the camera to 0.5 from the focus point or
+    nearer. It goes back at 4 units/s (0x42A4CD), but only 0.2 s after a ball of radius 0.6 at its
+    place last touched the track (0x42A86D, fn 0x42A330). Near the driver, the camera of a 50 %
+    kart is only 0.57 to 0.64 above the road. The ball touched the road, and the camera stayed in
+    the driver's head. `cam_ball` takes the radius × the camera's size below 100 %. `cam_grow`
+    takes the speed × the size above 100 %, because the way is longer. At 100 % both are the
+    game's.
   - Items and item boxes: every test of an item against a kart is the length of the vector
     between them (0x50A660), compared with a fixed reach: item box 1 (0x458825), Glibberkugel 1.3
     (0x457466, height × 0.25), Fakebox 1 (0x456357), X-Feld 2 (0x45C409), Wurfloch 1.6

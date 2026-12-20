@@ -64,7 +64,8 @@ versions stay.
   from a little closer, and item boxes are taken at a distance that fits the kart; computer karts steer round
   a big kart from farther away. The camera behind a bigger kart moves back and up with its size,
   so your kart fills as much of the picture as at 100 %; behind a smaller kart it comes down
-  less, so you still see the road ahead. On *Sumpf*, a big kart drives over the low bridge,
+  less, so you still see the road ahead. When a wall or a crash brings the camera close, it goes
+  back as quickly as at 100 %. On *Sumpf*, a big kart drives over the low bridge,
   through the shortcut and past the start without falling through the road. The size counts in
   championships with *Pro Figur* on, and a size other than 100 % gives the championship its own
   highscore lists.

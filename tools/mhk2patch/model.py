@@ -832,6 +832,13 @@ def kart_camera(size, offset, focus):
     return off, tuple(x * s for x in focus), math.sqrt(sum(x * x for x in off))
 
 
+def kart_camera_back(size, ball=0.6, speed=4.0):
+    """The camera behind a kart of `size` percent after a wall pulled it in (cam_ball, cam_grow):
+    the radius of the ball that must touch nothing before it goes back, and its speed back."""
+    cam = round(math.sqrt(size * SIZE_STD)) if size < SIZE_STD else size
+    return ball * min(cam, SIZE_STD) / SIZE_STD, speed * max(cam, SIZE_STD) / SIZE_STD
+
+
 def tempo_step(value, d):
     """One press of left (d = -1) or right (+1) on a "Tempo" row (tempo_add): the next value of
     TEMPO_STEPS below or above `value`, or the first / last one when there is none."""

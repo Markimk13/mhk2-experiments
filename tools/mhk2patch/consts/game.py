@@ -123,6 +123,15 @@ WATER_LOW = 0.25
 KCAM_FOCUS_SITE = 0x0042A478   # "call 0x50A470" (vector add: ecx = a, args out, b; ret 8)
 KCAM_OFFSET_SITE = 0x0042A4FA  # "call 0x50A450" (vector copy: ecx = destination, arg source; ret 4)
 KCAM_LENGTH_SITE = 0x0042A810  # "call 0x50A660" (vector length: ecx = vector, st(0) = length)
+# When a wall stands between (fn 0x42A830), the camera goes to 0.5 from the kart at most; it moves back
+# at 4 units/s, but only 0.2 s after a ball of radius 0.6 at its place (fn 0x42A330: position,
+# push out or not, radius) last touched something. For a small kart that ball touched the road
+# itself, so the camera stayed in the driver's head: the ball goes with the camera's size below
+# 100 % (cam_ball), the speed back with the size above 100 % (cam_grow).
+KCAM_BALL_SITE = 0x0042A86D    # "call 0x42A330" (esi = ecx = the camera; three arguments, ret 0Ch)
+CAM_BALL = 0x0042A330
+KCAM_GROW_SITE = 0x0042A4CD    # "fadd [esi+ACh]": st(0) = the way back of this frame
+KCAM_GROW_BYTES = "D8 86 AC 00 00 00"
 VEC_ADD, VEC_COPY, VEC_LENGTH = 0x0050A470, 0x0050A450, 0x0050A660
 CAR_VTABLE = 0x0059809C        # class Car
 # Items and the kart's size (kart_size.py, #41 point 4): every test of an item or an item box

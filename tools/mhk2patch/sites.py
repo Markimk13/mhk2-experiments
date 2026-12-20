@@ -326,6 +326,10 @@ def kart_size_sites(L, P, rel):
                                  (KCAM_LENGTH_SITE, VEC_LENGTH, "cam_length", "the longest distance")):
         P.append((va, rel(0xE8, va, old), rel(0xE8, va, L[label]),
                   "driver camera: %s times the size of the followed kart (%s)" % (what, label)))
+    P.append((KCAM_BALL_SITE, rel(0xE8, KCAM_BALL_SITE, CAM_BALL), rel(0xE8, KCAM_BALL_SITE, L["cam_ball"]),
+              "driver camera: the ball that keeps it near, smaller for a small kart (cam_ball)"))
+    P.append((KCAM_GROW_SITE, bytes.fromhex(KCAM_GROW_BYTES), rel(0xE8, KCAM_GROW_SITE, L["cam_grow"]) + b"\x90",
+              "driver camera: the way back after a wall times the size of a big kart (cam_grow)"))
     P.append((WATER_SITE, rel(0xE8, WATER_SITE, EDGE_FLAGS), rel(0xE8, WATER_SITE, L["water_low"]),
               "track load: the invisible water of Sumpf lower in a race with big karts (water_low)"))
     spec = {va: kind for kind, va in SPEC_LEN_SITES.items()}
