@@ -20,7 +20,7 @@ from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_A
                               ITEM_PERITEM_VALUE, ITEM_CELL_VALUES, ITEM_PRESET_VALUE, ITEMS3_MARK, ITEM_OWN_VALUES,
                               ITEM_CELLS_LIFE, ITEM_PRESETS, ITEMS_CHANGED, LIST_OWN0, LIST_ALL, ITEMS_STD, ITML_N, ITML_COLUMNS, ITEMS_ITEM_ROWS,
                               ITEMS_HIDDEN_ROW, ITEMS_ITEM_LIST, PAGE_ITEMD, ITEM_HIT_SITES, ITEM_HIT_STORE, ITEM_SPINNERS,
-                              ITEM_FX, FX_GS_MUL, FX_GS_PUSH, FX_KM, FX_KM_MIN, HIT_ANIM,
+                              ITEM_FX, ITEM_HALF, FX_GS_MUL, FX_GS_PUSH, FX_KM, FX_KM_MIN, HIT_ANIM,
                               HIT_ANIM_LEN, HOLE_ANIM_RATE, SPIN_STEP, HOLE_STEP, FALL_STORE, HOLD_Y_SITES, KARTS_MAX, TXT_PERITEM_ROW, TXT_ITEMS_LINE_PRESET,
                               TXT_PAUSE_ITEMS, TXT_PAUSE_OPP, TXT_CHAMP_OPP_VALUES, OPP_TEXT_BUF,
                               TXT_ITEMD_FMT0, TXT_ITEMD_PLACE, TXT_ITEM_NAME0, TXT_ITML_NAME0, TXT_ITML_INFO0,
@@ -386,18 +386,46 @@ class Special(unittest.TestCase):
             self.assertLess(stock, 0)
             self.assertLess(special, stock)
             reach = HOLE_RADIUS * 2.5 if kind == PU_HOLE else SPEC_LEN[kind][2]   # the hole: its disc
-            self.assertGreater(-special, reach * SPECIAL_K + 0.6)
+            self.assertGreater(-special, reach * SPECIAL_K + 0.6 if kind == PU_HOLE else model.item_reach(kind, 1.0, True) + 0.6)
             self.assertGreater(-special, 5.0)
         self.assertTrue(0.5 <= OWNER_GRACE <= 3.0)
         # a Wurfloch: at least its disc's radius + the gap back; the game's 3 for the normal one
         # (radius 2.375 + 0.6 > 3 only above "Größe" 100 %), 10 for a special one up to 130 %
-        from mhk2patch.consts import HOLE_DROP, HOLE_DROP_GAP
-        _, _, stock, special = HOLE_DROP
-        drop = lambda size, k: max(-stock if k == 1 else -special, HOLE_RADIUS * 2.5 * size * k + HOLE_DROP_GAP)
-        self.assertEqual(drop(1.0, 1), 3.0)
-        self.assertEqual(drop(1.0, SPECIAL_K), 10.0)
-        self.assertAlmostEqual(drop(2.0, 1), 5.35)
-        self.assertGreater(drop(4.0, SPECIAL_K), HOLE_RADIUS * 2.5 * 4.0 * SPECIAL_K)
+        drop = model.drop_distance
+        self.assertEqual(drop(PU_HOLE, 1.0), 3.0)
+        self.assertEqual(drop(PU_HOLE, 1.0, True), 10.0)
+        self.assertAlmostEqual(drop(PU_HOLE, 2.0), 5.35)
+        for va, kind, stock, special in SPEC_DROP:
+            self.assertEqual(drop(kind, 1.0), -stock)           # 100 %: as before
+            self.assertEqual(drop(kind, 1.0, True), -special)
+            for f in (0.0, 0.33, 1.0, 2.0, 4.0):
+                for size in (50, 100, 200):
+                    for spec in (False, True):                  # a standing owner is outside of its reach
+                        if kind == PU_HOLE:
+                            reach = HOLE_RADIUS * 2.5 * f * (SPECIAL_K if spec else 1) + 0.6 * max(0, size / 100 - 1)
+                        else:
+                            reach = model.item_reach(kind, f, spec, owner=True, size=size)
+                        self.assertGreater(drop(kind, f, spec, size), reach + 0.35)
+
+    def test_item_reach(self):
+        # the game's at 100 %; a larger item reaches as much farther as it is drawn larger, so its
+        # edge stays the kart's part away; 0 % never hits
+        for kind in (PU_BALL, PU_FAKE, PU_XFIELD):
+            half = ITEM_HALF[kind]
+            stock = SPEC_LEN[kind][2]
+            self.assertAlmostEqual(model.item_reach(kind, 1.0), stock)
+            self.assertEqual(model.item_reach(kind, 0.0, True), 0.0)
+            for f in (0.25, 1.0, 4.0):
+                for spec in (False, True):
+                    over = model.item_reach(kind, f, spec) - half * f * (SPECIAL_K if spec else 1)
+                    self.assertTrue(0.6 < over < 0.8, (kind, f, spec, over))
+            # what items_on writes gives the same reach
+            fx = {t: (mode, a, b) for mode, t, _, a, b in ITEM_FX if isinstance(t, tuple)}
+            for name, spec in (("km_lenx", False), ("km_lensx", True)):
+                mode, a, b = fx[name, kind]
+                for f in (0.33, 1.0, 4.0):
+                    self.assertAlmostEqual(stock + model.item_fx(mode, f, a=a, b=b), model.item_reach(kind, f, spec))
+                self.assertLess(model.item_fx(mode, 0.0, a=a, b=b), -100)
 
     def test_glow_uv(self):
         u, v, w, h = GLOW_UV                              # inside the white middle of trackline.png
@@ -457,6 +485,14 @@ class Build(unittest.TestCase):
             self.assertEqual(old, bytes.fromhex(" ".join(h for h, _ in orig)))
             self.assertEqual(new[0], 0xE9)
             self.assertEqual(len(new), back - va)
+
+    def test_slow_throw(self):
+        # thrown with "Reichweite" below 100 %, a normal ball or hole spares its owner at first too
+        from mhk2patch.consts import ITEM_SPEED
+        self.assertEqual(set(ITEM_SPEED), {PU_BALL, PU_HOLE})
+        for kind, name in ITEM_SPEED.items():
+            self.assertIn((name, 0), [t for _, t, _, _, _ in ITEM_FX])
+            self.assertIn("spec_len%d_fresh" % kind, self.labels)
 
     def test_drop_sites(self):
         # no bubble any more: the draws of the elements and the kart and the race end's call are

@@ -127,10 +127,8 @@ KITEM_LEN_SITES = ((0x00458825, "item_len_box", "item box: a kart takes it withi
                    (0x0045C409, "item_len_esi", "X-Feld: hits within 2"),
                    (0x00455946, "item_len_edi", "Wurfloch: hits within 1.6"),
                    (0x00457F43, "item_len_rocket", "Lenkrakete: reaches its target within 2 (height x 0.25)"))
-# The kart's part of those reaches (about the chassis box's half length 0.625 and width 0.555),
-# the part that grows with its size, and its centre's height above the road at 100 % (measured:
-# 0.285 at 100 %, 0.142 at 50 %, 0.570 at 200 %).
-KITEM_KART = 0.6
+# The kart's part of those reaches, the part that grows with its size, is KITEM_KART (extras.py); its
+# centre's height above the road at 100 % (measured: 0.285 at 100 %, 0.142 at 50 %, 0.570 at 200 %):
 KITEM_CENTRE_H = 0.285
 ROCKET_TARGET = 0x6C       # the rocket's locked car
 RACE_CARS = 0x10           # the race object's car list (begin; +14h end)

@@ -104,6 +104,9 @@ versions stay.
   once the kart's centre is on its black disc, and one dropped behind lands outside its own disc.
   The whole disc is drawn at every size, uphill and downhill too, and no longer on fences and walls
   in it. A kart that jumps over the hole or drives far below it does not fall in.
+  A large *Fakebox*, *X-Feld* or *Glibberkugel* hits a kart that touches what you see, no longer from far
+  beside it, and one dropped behind lands out of its own reach. A slow *Glibberkugel* or *Wurfloch* of your own
+  (*Reichweite* below 100 %) does not hit you in its first 1.5 s either.
   With *Pro Item* on,
   each item gets its own share, special chance and strengths (*Größe*, *Dauer*, *Schub*,
   *Treffer*, *Reichweite*, and *Liegezeit*: how long a placed *Wurfloch*, *Fakebox* or *X-Feld*

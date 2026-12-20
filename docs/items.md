@@ -38,7 +38,7 @@ every class.
 A special item is three times as strong as the normal item:
 
 - The black hole (*Wurfloch*), the X-field (*X-Feld*), the fake box (*Fakebox*) and the slime
-  ball (*Glibberkugel*) look three times as large and hit from three times as far.
+  ball (*Glibberkugel*) are three times as large. They hit a kart that touches what you see.
 - The shield (*Schutzschild*), the power can (*Turbodose*) and the siren (*Blaulicht*) last three
   times as long.
 - The homing missile (*Lenkrakete*) flies three times as long and looks for a kart from three
@@ -50,8 +50,9 @@ as large.
 
 Your own special item cannot hit you in its first 1.5 s, so you can drive through the black hole
 you just threw. After that it hits you like every other kart. A special item that you drop
-behind you lands farther back: 7 to 10 units instead of 2 to 3, out of its reach and behind the
-camera. A normal item works as in the game.
+behind you lands farther back: 7 to 10 units instead of 2 to 3, and more when it is larger than that. So
+it lies out of its reach and behind the camera. A normal item works as in the game. Only a normal slime ball
+or black hole with *Reach* below 100 % spares you for 1.5 s too, because your kart can overtake it.
 
 ### Per item
 
@@ -115,7 +116,7 @@ the selected one below the rows. *Back* or Esc takes you back to the grid, on th
 
 | Strength | Values | Default | What it does | Items |
 | --- | --- | --- | --- | --- |
-| *Size* (*Größe*) | 0 % to 400 % in steps of 25 % | 100 % | How far the hit reaches and how large the item looks | Slime ball, black hole, fake box, X-field |
+| *Size* (*Größe*) | 0 % to 400 % in steps of 25 % | 100 % | How large the item is: its look, and how far it hits | Slime ball, black hole, fake box, X-field |
 | *Time* (*Dauer*) | Seconds, in steps of 1 s: siren 0 s to 32 s, shield 0 s to 60 s, power can 0 s to 20 s | Siren 8 s, shield 15 s, power can 5 s (as in the game) | How long the item works for your kart | Siren, shield, power can |
 | *Push* (*Schub*) | 0 % to 400 % | 100 % | How much faster the item makes your kart | Siren, power can |
 | *Hit* (*Treffer*) | 0 % to 400 % | 100 % | How long a hit stops a kart, see [Hit](#hit). 100 % is 1.8 s to 3 s for the homing missile, the slime ball and the fake box, 1.1 s to 1.4 s for the black hole, depending on the character, and 2 s for the X-field. | Homing missile, slime ball, black hole, fake box, X-field |
@@ -128,8 +129,9 @@ A change there sets the strength of every item that has it. *Time* is in % there
 16 s and the shield for 30 s. Where the items differ, the row shows *mixed* (*verschieden*), and the
 first ← or → gives all of them the same value.
 
-A special item is three times as strong as its strengths. With *Size* 200 %, a special fake box
-hits from six times as far as the game's.
+A special item is three times as strong as its strengths. With *Size* 200 %, a special fake box is six
+times as large as the game's. An item of any size hits a kart that touches what you see, and with
+*Size* 0 % it hits no kart.
 
 A black hole swallows a kart once the kart's centre is on its black disc, at every size: normal,
 special, and any *Size*. A kart that jumps over it or drives far above or below it, such as under a
@@ -202,7 +204,7 @@ of 2 karts.
 | *Lying* during a pause | 10 s of pause: the item 0 s older |
 | *Time* at half, one and two times the game's time, right after the start of the item | 2.4 s, 4.9 s and 9.9 s left for the power can; 3.9 s, 7.9 s and 15.9 s for the siren; 7.4 s, 14.9 s and 29.9 s for the shield |
 | A special shield, power can, siren | 45 s, 15 s, 24 s instead of 15 s, 5 s, 8 s |
-| How far beside a kart's centre an item hits it, normal and special | About 0.4 and 2.5 units for the fake box, 1.8 and 5.5 for the X-field |
+| How far from a kart's centre the middle of an item hits it, normal and special | 0.9 and 1.7 units for the fake box, 2.0 and 4.8 for the X-field; with *Size* 400 % 1.9 and 4.7, 6.0 and 17.1 |
 | How far beside a black hole's middle a kart falls in, and the radius of its black disc | 2.34 and 2.38 normal, 6.91 and 7.12 special, 1.16 and 1.19 with *Size* 50 %, 4.59 and 4.75 with *Size* 200 % |
 | A black hole dropped behind you, standing | 2.9 units back normal, 9.9 special; with *Size* 200 % and 400 % 10 to 29 units back; you do not fall in |
 | Your own special item on your kart | No hit 0.5 s after the drop, a hit after 2 s (fake box, X-field, black hole) |

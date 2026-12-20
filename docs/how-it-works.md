@@ -311,6 +311,12 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   birth time (the race clock, CarManager +20h). `pu_create` (the five create calls in fn
   0x4022C0) writes them. The hit reach (`item_len_*`), the GameSettings reads of the special
   items (a copy of [PowerUpInfo] × 3) and the model's scale (+2Ch, × 3 once) read the factor.
+- **The reach of a large item.** The game's reach is a fixed distance from the middle of the kart to the middle
+  of the item: 1.0 for the Fakebox, 2.0 for the X-Feld, 1.3 for the Glibberkugel. Part of it is the item's drawn
+  half (0.35, 1.38 and 0.51), the rest is about half a kart. Only the drawn half grows with *Größe* and
+  in a special item (`km_lenx`, `km_lensx`), so a kart is hit when it touches what you see. Until
+  1.14-pre108 the whole reach grew, and a special Fakebox with *Größe* 400 %, drawn 4.2 units to each side,
+  hit from 12 units away. At 0 %, the item never hits.
 - **Strengths.** `items_fx` writes every value of [PowerUpInfo] from the game's value and the
   factor of its cell, at the race start and again at the end of the game's read of `karts.txt`
   (0x417BE0), which a race runs after `items_on`.
@@ -367,8 +373,11 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   normal one, as in the game; 10 for a special one.
 - **The owner.** In the hit reach, a special element ignores the kart that fired it while the race
   clock minus its birth time is below 1.5 s. `item_born` writes the race clock into each of the five
-  items when a kart fires it. A special item dropped behind takes another x in its
-  offset in fn 0x4022C0 (the pushes at 0x4023CD, 0x4024BE, 0x402607, 0x4028C6).
+  items when a kart fires it. An item dropped behind takes its x in the offset in fn 0x4022C0
+  from `emit_drop` (the pushes at 0x4023CD, 0x4024BE, 0x402607, 0x4028C6): a special one lands at least
+  its reach + 0.6 back, and a kart of size s above 100 % drops every item 0.6 (s − 1) farther back.
+  With *Reichweite* below 100 %, a normal Glibberkugel or Wurfloch has the 1.5 s too: it is thrown slower
+  than in the game, and the kart drove into it 0.05 s after the throw.
 - **Highscores.** `ch_custom` counts *Neue Box* other than 3 s and *Spezial-Items* other than
   0 %, or with *Pro Item* on any cell other than *Standard*, as own settings.
 

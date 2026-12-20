@@ -503,7 +503,33 @@ def item_fx(mode, f, game=0.0, a=0.0, b=0.0):
         return 1 + (game - 1) * f
     if mode == FX_KM_MIN:
         f = min(f, 1.0)
+    if mode == FX_KM_LEN and not f:
+        return ITEM_NEVER
     return a * f + b
+
+
+def item_reach(kind, f, special=False, owner=False, size=SIZE_STD):
+    """How near a Glibberkugel, Fakebox or X-Feld of "Groesse" f must come to a kart of `size` percent to hit it
+    (spec_len, item_len): the game's reach, where the drawn half of the item grows x f (x SPECIAL_K for a
+    special one) and the kart's part KITEM_KART with its size. Its owner gets at most the game's reach from a normal one."""
+    reach = SPEC_LEN[kind][2]
+    k = f * (SPECIAL_K if special else 1)
+    if not f:
+        return 0.0
+    if owner and not special:
+        k = min(k, 1.0)
+    return reach + ITEM_HALF[kind] * (k - 1) + KITEM_KART * (size / SIZE_STD - 1)
+
+
+def drop_distance(kind, f, special=False, size=SIZE_STD):
+    """How far behind its kart of `size` percent an item of "Groesse" f is dropped (emit_drop)."""
+    _, _, stock, spec = next(d for d in SPEC_DROP if d[1] == kind)
+    k = SPECIAL_K if special else 1
+    if kind == PU_HOLE:
+        need = HOLE_RADIUS * 2.5 * f * k + HOLE_DROP_GAP
+    else:
+        need = item_reach(kind, f, True) + HOLE_DROP_GAP if special else 0.0
+    return max(-spec if special else -stock, need) + KITEM_KART * max(0, size / SIZE_STD - 1)
 
 
 def hit_seconds(kind, f, char=0):

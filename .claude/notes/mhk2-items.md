@@ -1009,3 +1009,21 @@ selbst", "loch nicht mehr gross genug gerendert?". Both came back in the sandbox
   of the ground above or below the reach is black but does not hit.
 - `item_geo.py` first reported 0 % missing while the uphill part was not drawn, because its truth went through
   the same filters. Its truth now switches them off.
+
+**The reach of a large item** (2026-12-20, second commit). The whole reach grew with *Größe* and for a special item,
+the look only with its drawn half. Decision: only the drawn half grows (`ITEM_HALF`: Fakebox 0.35,
+X-Feld 1.38, Glibberkugel 0.51 at 100 %), the rest of the game's reach (0.6 to 0.8, the kart's part) stays:
+`FX_KM_LEN`, `model.item_reach`. `item_reach.py`, first hit from the side, kart 100 %, before -> after:
+
+| | normal 100 % | special 100 % | special 400 % |
+| --- | --- | --- | --- |
+| Fakebox | 0.93 -> 0.93 | 2.92 -> 1.67 | 11.9 -> 4.67 (drawn 4.2 to each side) |
+| X-Feld | 2.0 -> 2.0 | 5.83 -> 4.75 | 23.8 -> 17.1 (drawn 16.6) |
+
+- *Größe* 0 %: `ITEM_NEVER`, no hit at all (before: the kart's part was gone too, the same).
+- The owner of a normal item has at most the game's reach (a smaller item: the smaller one).
+- The drop behind (`emit_drop`, `model.drop_distance`): a special one lands its reach + 0.6 back, at least the 7 to 10
+  from before (X-Feld 400 %: 17.8). A kart above 100 % drops every item 0.6 (s - 1) farther back: at 200 % a Fakebox
+  came 2 behind with a reach of 1.6, and a kart that rolled back drove into it after 0.07 s.
+- **Thrown slower than the kart.** With *Reichweite* below 100 % the owner drove into the own normal Glibberkugel 0.05 s after the
+  throw (19 times in a 60 s race at 0 %; now 0). `ITEM_SPEED`: such a normal ball or Wurfloch has the 1.5 s too.

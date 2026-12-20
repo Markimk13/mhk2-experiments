@@ -439,6 +439,8 @@ SPEC_GS_CALLS = ((0x0042D3B3, "spec_gs_car", "Blaulicht: its time (GS+48h)"),
 # hit car's register and the item's part of the reach (the game's constants 1.3, 1.0, 2.0, 1.6)
 SPEC_LEN = {PU_BALL: ("esi", "edi", 1.3), PU_FAKE: ("edi", "esi", 1.0), PU_XFIELD: ("ebx", "esi", 2.0),
             PU_HOLE: ("esi", "edi", 1.6)}
+# The kart's part of those reaches: about the chassis box's half length 0.625 and width 0.555.
+KITEM_KART = 0.6
 # The owner and its special item (#43, the user 2026-12-14: "maybe the position to put it must be
 # changed that I'm not hit immediately by putting my own item"): a special element cannot hit the
 # kart that fired it in its first OWNER_GRACE s (spec_len: the distance + OWNER_FAR), after that
@@ -446,8 +448,13 @@ SPEC_LEN = {PU_BALL: ("esi", "edi", 1.3), PU_FAKE: ("edi", "esi", 1.0), PU_XFIEL
 # owner with the game's reach, kept away only by the distance it is put at). And a special item
 # that is put behind goes SPEC_DROP farther back (in place of the push of the x of its offset in
 # the drop code fn 0x4022C0, esi = the car; the kart's x is its forward axis): out of its special
-# reach when the kart stands, and the camera (about 5 behind) not inside it.
+# reach when the kart stands, and the camera (about 5 behind) not inside it. A large one goes farther
+# still, its reach + HOLE_DROP_GAP, and every item KITEM_KART x (s - 1) farther behind a kart of size s
+# above 1, which is hit from that much farther (model.drop_distance).
 OWNER_GRACE, OWNER_FAR = 1.5, 10000.0
+# A normal Glibberkugel or Wurfloch thrown with "Reichweite" below 100 % (these factors below 1) gets the
+# grace too: it is slower than the kart, which drove into its own ball 0.05 s after the throw (2026-12-20).
+ITEM_SPEED = {PU_BALL: "km_ballk", PU_HOLE: "km_holek"}
 SPEC_DROP = ((0x004023CD, PU_BALL, -3.0, -8.0),        # Glibberkugel rear
              (0x004024BE, PU_FAKE, -2.0, -7.0),        # Fakebox
              (0x00402607, PU_XFIELD, -3.0, -8.0),      # X-Feld
@@ -493,7 +500,6 @@ HOLE_FACE_CTX = 0x58                                # the callback's data (edi):
 # SPEC_DROP's fixed x): with "Größe" 200 % a normal one (radius 4.75) at the game's 3 swallowed
 # its own kart at once (a normal item has no grace).
 HOLE_DROP_GAP = 0.6                                  # about the kart's half length; the normal hole keeps the game's 3
-HOLE_DROP = next(d for d in SPEC_DROP if d[1] == PU_HOLE)
 SPEC_LEN_SITES = {PU_BALL: 0x00457466, PU_FAKE: 0x00456357, PU_XFIELD: 0x0045C409, PU_HOLE: 0x00455946}
 # #43 point 3, the strengths per item (payload/items.py). "Treffer": the five stores of the hit time
 # into car+268h (car message handler, esi = car+2Ch; the 10 bytes "mov dword ptr [esi+23Ch],<float>")
@@ -559,8 +565,15 @@ PU_BLUE, PU_SHIELD, PU_TURBO = 2, 3, 7
 # At every race start items_on writes, per entry of ITEM_FX, a value from the factor f of a cell of
 # the grid (the cell / the game's value, % or seconds, while "Pro Item" counts, else 1.0): FX_GS_MUL GameSettings + target = the
 # game's value (km_gs0) x f; FX_GS_PUSH: 1 + (the game's value - 1) x f ("Schub": the part above 1);
-# FX_KM: the float km_<name>[item] = a x f + b; FX_KM_MIN: the same with f at most 1.
-FX_GS_MUL, FX_GS_PUSH, FX_KM, FX_KM_MIN = range(4)
+# FX_KM: the float km_<name>[item] = a x f + b; FX_KM_MIN: the same with f at most 1; FX_KM_LEN: ITEM_NEVER at
+# f = 0 (an item of no size hits nobody).
+FX_GS_MUL, FX_GS_PUSH, FX_KM, FX_KM_MIN, FX_KM_LEN = range(5)
+# The reach of the items with a "Größe" (2026-12-20): only the drawn half of the item ITEM_HALF grows, as its
+# look does; the rest of the game's 1.0, 2.0 and 1.3 (0.6 to 0.8, about the kart's half length) stays.
+# Before, all of it grew, and a special Fakebox of 400 % (drawn 4.2 to each side) hit from 12 away.
+# (The Wurfloch's are not read: spec_len4 takes its disc.)
+ITEM_HALF = {PU_BALL: 0.51, PU_FAKE: 0.35, PU_XFIELD: 1.38, PU_HOLE: 1.0}
+ITEM_NEVER = -1000.0
 ITEM_FX = (
     (FX_GS_MUL, 0x48, (ITEM_COL_DUR, PU_BLUE), 0.0, 0.0),        # Blaulicht: its time
     (FX_GS_MUL, 0x54, (ITEM_COL_DUR, PU_SHIELD), 0.0, 0.0),      # Schutzschild: its time (and the grow-in)
@@ -577,9 +590,9 @@ ITEM_FX = (
 ) + tuple((FX_KM_MIN if kind in HIT_ANIM else FX_KM, ("km_hit", kind), (ITEM_COL_HIT, kind), t, 0.0)
           for _, kind, t in ITEM_HIT_SITES) \
   + tuple((FX_KM, ("km_hitadd", kind), (ITEM_COL_HIT, kind), 1.0, -1.0) for kind in sorted(HIT_ANIM)) \
-  + tuple(fx for kind, (_, _, r) in sorted(SPEC_LEN.items())
-          for fx in ((FX_KM, ("km_lenx", kind), (ITEM_COL_SIZE, kind), r, -r),
-                     (FX_KM, ("km_lensx", kind), (ITEM_COL_SIZE, kind), SPECIAL_K * r, -r))) \
+  + tuple(fx for kind in sorted(SPEC_LEN)
+          for fx in ((FX_KM_LEN, ("km_lenx", kind), (ITEM_COL_SIZE, kind), ITEM_HALF[kind], -ITEM_HALF[kind]),
+                     (FX_KM_LEN, ("km_lensx", kind), (ITEM_COL_SIZE, kind), SPECIAL_K * ITEM_HALF[kind], -ITEM_HALF[kind]))) \
   + tuple((FX_KM, ("km_look", kind), (ITEM_COL_SIZE, kind), 1.0, 0.0) for kind in (PU_BALL, PU_FAKE, PU_XFIELD))
 assert all(cell in ITEM_CELLS for _, _, cell, _, _ in ITEM_FX)
 assert {cell for _, _, cell, _, _ in ITEM_FX} == {cell for cell in ITEM_CELLS if ITEM_COL_SPECIAL < cell[0] < ITEM_COL_LIFE}

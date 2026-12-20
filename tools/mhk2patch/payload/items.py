@@ -366,6 +366,11 @@ def emit_items_race(a):
     a.raw("C3", "ret")
 
 
+def short_cmp(a, kind):                         # cmp dword ptr [km_ballk / km_holek],1.0: "Reichweite" below 100 %?
+    disp = tdisp(a, ITEM_SPEED[kind])
+    a.raw("81 BD " + _le(disp) + " " + _le(_f32(1.0)), "cmp         dword ptr [ebp+%08Xh],%s" % (disp, _imm(_f32(1.0))))
+
+
 def emit_items_special(a):
     """The readers of a special item: GameSettings x SPECIAL_K (spec_gs_car, spec_gs_rocket,
     spec_gs_hole) and the hit reach (spec_len1, 4, 5, 6)."""
@@ -418,8 +423,8 @@ def emit_items_special(a):
     # length that the kart's size gives, minus the item's part of the reach x (SPECIAL_K - 1) for a
     # special element (the reach x SPECIAL_K). Keeps every register but eax, as item_len_*.
     # Since #43 point 3 "Größe" of the item scales its part of the reach too: the length minus
-    # km_lenx (the reach x (factor - 1)) or for a special element km_lensx (the reach x (SPECIAL_K x
-    # factor - 1)); the car that fired the element keeps the game's reach.
+    # km_lenx or for a special element km_lensx, what the reach grows by (ITEM_FX; only the drawn half
+    # ITEM_HALF of it grows); the car that fired a normal element keeps at most the game's reach (model.item_reach).
     sites = {va: label for va, label, _ in KITEM_LEN_SITES}
     for kind, (reg, car, reach) in sorted(SPEC_LEN.items()):
         a.label("spec_len%d" % kind)
@@ -454,7 +459,13 @@ def emit_items_special(a):
         a.jmp_short("spec_len%d_out" % kind)
         a.label("spec_len%d_spec" % kind)
         if kind == PU_HOLE:                                 # the Wurfloch: as far as it looks, every kart
+            a.jmp_short("spec_len%d_disc" % kind)
             a.label("spec_len%d_stock" % kind)
+            owner_cmp(a, reg, car, ITEM_FACTOR[kind] + ITEM_OWNER)
+            a.jcc_short("jne", "spec_len%d_disc" % kind)
+            short_cmp(a, kind)
+            a.jcc_near("jb", "spec_len%d_fresh" % kind)
+            a.label("spec_len%d_disc" % kind)
             a.raw("D9 %02X %02X" % (0x40 | REGS[reg], HOLE_SIZE), "fld         dword ptr [%s+%s]" % (reg, _imm(HOLE_SIZE)))
             t_mem(a, "D8", 1, "hole_r", "fmul        dword ptr %s")
             a.raw("DE E9", "fsubp       st(1),st")
@@ -464,35 +475,35 @@ def emit_items_special(a):
             a.jmp_short("spec_len%d_out" % kind)
             a.label("spec_len%d_stock" % kind)
             owner_cmp(a, reg, car, ITEM_FACTOR[kind] + ITEM_OWNER)
-            a.jcc_short("je", "spec_len%d_out" % kind)      # its owner: the game's reach
+            a.jcc_short("jne", "spec_len%d_grown" % kind)
+            if kind in ITEM_SPEED:
+                short_cmp(a, kind)
+                a.jcc_near("jb", "spec_len%d_fresh" % kind)
+                a.label("spec_len%d_own_stock" % kind)
+            disp = tdisp(a, a.later("km_lenx") + 4 * kind)
+            a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
+            a.jcc_short("jge", "spec_len%d_out" % kind)     # its owner: at most the game's reach
+            a.label("spec_len%d_grown" % kind)
             t_mem(a, "D8", 4, a.later("km_lenx") + 4 * kind, "fsub        dword ptr %s")
+        if kind in ITEM_SPEED:
+            a.jmp_short("spec_len%d_out" % kind)            # its owner, thrown slower than in the game: the grace too
+            a.label("spec_len%d_fresh" % kind)
+            t_mov(a, "eax", CAR_MANAGER)
+            a.raw("D9 40 20", "fld         dword ptr [eax+20h]")
+            a.raw("D8 %02X %02X" % (0x60 | REGS[reg], ITEM_FACTOR[kind] + ITEM_BIRTH),
+                  "fsub        dword ptr [%s+%s]" % (reg, _imm(ITEM_FACTOR[kind] + ITEM_BIRTH)))
+            t_mem(a, "D8", 3, "owner_grace", "fcomp       dword ptr %s")
+            fpu_flags(a, 0x01)
+            a.jcc_near("jne", "spec_len%d_none" % kind)
+            a.jmp("spec_len%d_%s" % (kind, "disc" if kind == PU_HOLE else "own_stock"))
         a.label("spec_len%d_out" % kind)
         a.raw("5D", "pop         ebp")
         if kind == PU_HOLE:
             a.raw("58", "pop         eax")
         a.raw("C3", "ret")
 
-    # The x of a drop's offset (SPEC_DROP, in place of its push; esi = the car): farther back for
-    # a special item (km_spact of the car). Keeps every register and the stack but the pushed x.
     for va, kind, stock, special in SPEC_DROP:
-        a.label("spec_drop_%X" % va)
-        if kind == PU_HOLE:
-            emit_hole_drop(a, va, stock)
-            continue
-        a.raw("68 " + _le(_f32(stock)), "push        %s" % _imm(_f32(stock)))
-        a.raw("50", "push        eax")
-        a.raw("55", "push        ebp")
-        a.call("tune_base")
-        a.raw("8B 86 " + _le(CAR_KART), "mov         eax,dword ptr [esi+%08Xh]" % CAR_KART)
-        a.raw("83 F8 %02X" % KARTS_MAX, "cmp         eax,%s" % _imm(KARTS_MAX))
-        a.jcc_short("jae", "spec_drop_%X_out" % va)
-        km_byte_cmp0(a, "eax", "km_spact")
-        a.jcc_short("je", "spec_drop_%X_out" % va)
-        a.raw("C7 44 24 08 " + _le(_f32(special)), "mov         dword ptr [esp+8],%s" % _imm(_f32(special)))
-        a.label("spec_drop_%X_out" % va)
-        a.raw("5D", "pop         ebp")
-        a.raw("58", "pop         eax")
-        a.jmp(va + 5)
+        emit_drop(a, va, kind, stock, special)
 
 
 def emit_hole_look(a):
@@ -577,39 +588,61 @@ def emit_hole_look(a):
     a.raw("C3", "ret")
 
 
-def emit_hole_drop(a, va, stock):
-    """The x of a Wurfloch dropped behind (in place of its push at va; esi = the car): -max(the
-    game's 3 or SPEC_DROP's special 10, its disc's radius + HOLE_DROP_GAP), its radius HOLE_RADIUS x
-    GS+60h (the race's size, "Größe" in it) x SPECIAL_K for a special one: a large hole is not put
-    onto its owner. Keeps every register and the stack but the pushed x."""
+def emit_drop(a, va, kind, stock, special):
+    """The x of the offset at which a kart drops an item behind it (SPEC_DROP, in place of its push at
+    va; esi = the car): model.drop_distance. Keeps every register and the stack but the pushed x."""
+    def fld_imm(v):
+        a.raw("68 " + _le(_f32(v)), "push        %s" % _imm(_f32(v)))
+        a.raw("D9 04 24", "fld         dword ptr [esp]")
+        a.raw("8D 64 24 04", "lea         esp,[esp+4]")
+    name = "spec_drop_%X" % va
+    a.label(name)
     a.raw("68 " + _le(_f32(stock)), "push        %s" % _imm(_f32(stock)))
     for r in ("50 eax", "51 ecx", "52 edx", "55 ebp"):
         a.raw(r[:2], "push        " + r[3:])
     a.call("tune_base")
-    a.call(GS_GET)
-    a.raw("D9 40 60", "fld         dword ptr [eax+60h]")
-    t_mem(a, "D8", 1, "hole_r", "fmul        dword ptr %s")
+    if kind == PU_HOLE:                                     # its disc's radius in this race ("Groesse" in GS+60h)
+        a.call(GS_GET)
+        a.raw("D9 40 60", "fld         dword ptr [eax+60h]")
+        t_mem(a, "D8", 1, "hole_r", "fmul        dword ptr %s")
     a.raw("8B 86 " + _le(CAR_KART), "mov         eax,dword ptr [esi+%08Xh]" % CAR_KART)
     a.raw("83 F8 %02X" % KARTS_MAX, "cmp         eax,%s" % _imm(KARTS_MAX))
-    a.jcc_short("jae", "hole_drop_stock")
+    a.jcc_short("jae", name + "_stock")
     km_byte_cmp0(a, "eax", "km_spact")
-    a.jcc_short("je", "hole_drop_stock")
-    t_mem(a, "D8", 1, "spec_k", "fmul        dword ptr %s")
+    a.jcc_short("je", name + "_stock")
+    if kind == PU_HOLE:
+        t_mem(a, "D8", 1, "spec_k", "fmul        dword ptr %s")
+    else:                                                   # its special reach
+        fld_imm(SPEC_LEN[kind][2])
+        t_mem(a, "D8", 0, a.later("km_lensx") + 4 * kind, "fadd        dword ptr %s")
     t_mem(a, "D8", 0, "hole_gap", "fadd        dword ptr %s")
-    t_mem(a, "D9", 0, "hole_mins", "fld         dword ptr %s")
-    a.jmp_short("hole_drop_max")
-    a.label("hole_drop_stock")
-    t_mem(a, "D8", 0, "hole_gap", "fadd        dword ptr %s")
-    t_mem(a, "D9", 0, "hole_min", "fld         dword ptr %s")
-    a.label("hole_drop_max")                         # the least distance, the radius + the gap
+    fld_imm(-special)
+    a.jmp_short(name + "_max")
+    a.label(name + "_stock")
+    if kind == PU_HOLE:
+        t_mem(a, "D8", 0, "hole_gap", "fadd        dword ptr %s")
+        fld_imm(-stock)
+    else:
+        fld_imm(-stock)
+        a.jmp_short(name + "_kart")
+    a.label(name + "_max")                                  # the least distance, the reach + the gap
     a.raw("D8 D1", "fcom        st(1)")
     fpu_flags(a, 0x01)
-    a.jcc_short("je", "hole_drop_min")
-    a.raw("DD D8", "fstp        st(0)")
-    a.jmp_short("hole_drop_set")
-    a.label("hole_drop_min")
+    a.jcc_short("je", name + "_min")
+    a.raw("D9 C9", "fxch        st(1)")
+    a.label(name + "_min")
     a.raw("DD D9", "fstp        st(1)")
-    a.label("hole_drop_set")
+    a.label(name + "_kart")                                 # a kart above 100 %: as much farther as it is hit from
+    a.raw("8B C6", "mov         eax,esi")
+    a.call("kart_size_of")
+    a.raw("83 E8 %02X" % SIZE_STD, "sub         eax,%s" % _imm(SIZE_STD))
+    a.jcc_short("jbe", name + "_set")
+    a.raw("50", "push        eax")
+    a.raw("DB 04 24", "fild        dword ptr [esp]")
+    t_mem(a, "D8", 1, "drop_kart", "fmul        dword ptr %s")
+    a.raw("DE C1", "faddp       st(1),st")
+    a.raw("58", "pop         eax")
+    a.label(name + "_set")
     a.raw("D9 E0", "fchs")
     a.raw("D9 5C 24 10", "fstp        dword ptr [esp+10h]")
     for r in ("5D ebp", "5A edx", "59 ecx", "58 eax"):
@@ -783,22 +816,33 @@ def emit_items_strengths(a):
     a.jmp_short("items_fx_step")
     a.label("items_fx_km")
     a.raw("83 FA %02X" % FX_KM_MIN, "cmp         edx,%s" % _imm(FX_KM_MIN))
-    a.jcc_short("jne", "items_fx_lin")
+    a.jcc_short("jne", "items_fx_km_len")
     t_mem(a, "D8", 2, "item_one", "fcom        dword ptr %s")
     a.raw("DF E0", "fnstsw      ax")
     a.raw("9E", "sahf")
     a.jcc_short("jbe", "items_fx_lin")
     a.raw("DD D8", "fstp        st(0)")
     a.raw("D9 E8", "fld1")
+    a.jmp_short("items_fx_lin")
+    a.label("items_fx_km_len")                             # 0 %: never near enough
+    a.raw("83 FA %02X" % FX_KM_LEN, "cmp         edx,%s" % _imm(FX_KM_LEN))
+    a.jcc_short("jne", "items_fx_lin")
+    a.raw("D9 E4", "ftst")
+    fpu_flags(a, 0x40)
+    a.jcc_short("je", "items_fx_lin")
+    a.raw("DD D8", "fstp        st(0)")
+    t_mem(a, "D9", 0, "item_never", "fld         dword ptr %s")
+    a.jmp_short("items_fx_store")
     a.label("items_fx_lin")
     a.raw("D8 4E 08", "fmul        dword ptr [esi+8]")
     a.raw("D8 46 0C", "fadd        dword ptr [esi+0Ch]")
+    a.label("items_fx_store")
     a.raw("8B 06", "mov         eax,dword ptr [esi]")
     a.raw("D9 1C 28", "fstp        dword ptr [eax+ebp]")
     a.label("items_fx_step")
     a.raw("83 C6 10", "add         esi,10h")
     a.raw("49", "dec         ecx")
-    a.jcc_short("jne", "items_fx_next")
+    a.jcc_near("jne", "items_fx_next")
     a.raw("C3", "ret")
 
     # In place of the store of the hit time into car+268h (ITEM_HIT_SITES, esi = car+2Ch): the

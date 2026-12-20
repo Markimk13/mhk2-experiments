@@ -205,6 +205,8 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `item_geo.py <build dir> <out dir> <track> [Groesse] [places]`: does the Wurfloch draw what it
   hits? At the item boxes of a track, against every triangle of the ground (about 25 s; the filters
   are switched off in the test process for the comparison).
+- `item_reach.py <build dir> <Groesse> <kart size>`: the distance from which a Fakebox, an X-Feld and a
+  Wurfloch hit a kart, normal and special (about 60 s).
 - `item_holehit.py <build dir> <Groesse> <0|1 special>`: which karts a Wurfloch swallows, by distance and
   height (8 places, about 20 s).
 - `items_life.py <build dir> <out> <steps...>` (#43 point 4, *Liegezeit*): builds `il_test.exe`
