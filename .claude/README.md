@@ -33,6 +33,12 @@ because it can be rebuilt or is the output of test runs.
 | `runs/` | no | Recordings and logs of test runs; `runs23` is the verification of patch 1.4 |
 | `shots/` | no | Screenshots the tests take |
 
+What nothing has changed for a week goes by itself: `tools/sandbox_cleanup.py` (below) deletes old
+entries of `runs/`, `results/`, `builds/`, `work/`, `shots/` and the top of the sandbox once a day.
+Keep a folder longer with its path in `local.json`, `"sandbox_cleanup": {"keep": [...]}`. A
+file a tool reads from `work/` (or a folder a tool keeps its state in) belongs in the script's list
+`PROTECTED`, or the cleanup deletes it after a week.
+
 ### Rebuilding it
 
 ```powershell
@@ -84,6 +90,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `jobs.py` (all checks or a part, as small jobs on three game folders at once)
 - `run_checks.sh` (the same for Git Bash)
 - `deploy_build.py` (run by the git hook `.githooks/post-commit`, which `--install` turns on per clone with `core.hooksPath`: after each commit on `main` builds the exe and copies it with `text-20.csv` into the game folders `local.json` names under `"deploy"`, `{"de": ..., "en": ...}`; only over an exe that is already patched, never while that game runs)
+- `sandbox_cleanup.py` (also run by `.githooks/post-commit`, at most once a day, in the background: deletes the sandbox entries unchanged for `delete_after_days` days, except its list `PROTECTED` and the paths in `keep`; settings in `local.json`, `"sandbox_cleanup": {"delete_after_days": 7, "keep": ["game_v11"]}`, 0 or missing = off; report in `cleanup.log`; without arguments it only lists what would go, `--delete` deletes now)
 
 #### Disassembly
 

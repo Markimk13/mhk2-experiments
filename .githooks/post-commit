@@ -3,3 +3,6 @@
 # .claude/sandbox/local.json names under "deploy" (does nothing without them). Turn the hooks of
 # this folder on once per clone: git config core.hooksPath .githooks
 py .claude/sandbox/tools/deploy_build.py --hook || true
+# Once a day: delete old test runs, builds and working files of the sandbox (local.json, key
+# "sandbox_cleanup"; off without it). In the background, so the commit does not wait for it.
+(py .claude/sandbox/tools/sandbox_cleanup.py --hook >/dev/null 2>&1 &) || true
