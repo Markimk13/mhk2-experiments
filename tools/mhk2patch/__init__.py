@@ -8,7 +8,7 @@
     payload/        the new code of the section .mod200, one module per feature; build_payload
                     (the list of the modules: payload/__init__.py)
     geo_driver.py, hide_faces.py, seam_normal.py   code tables made by .claude/sandbox/tools/asm2py.py
-    logo_word.py    the pixels of the word EXPERIMENTS, made by .claude/sandbox/tools/logo_word.py
+    logo_word.py    the pixels of the words EXPERIMENTS and EXP, made by .claude/sandbox/tools/logo_word.py
     sites.py        the changes of the exe's own bytes (calls and jumps into the new code)
     pe.py           the exe file, patch_exe
     settings.py     the commands that change a settings.dat

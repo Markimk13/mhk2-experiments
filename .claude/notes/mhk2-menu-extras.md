@@ -925,11 +925,11 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   Hundert gegen 49 on the trophy page with km_n / km_pts written (as stats_test step 4). km_pts of kart 0 are what `kres_points` writes
   ([[mhk2-more-opponents]], "Standings of all karts"). A real championship (2026-12-13, `h49_champ.py`, runs in `.claude/sandbox/h49/`; 250 cc, tracks 0..3, 50 karts, *Gegner* stock, build 1.14-pre34): three runs with player 1 first in all four races, each with *Hundert gegen 49* on the trophy page next to *Meister 250 cc* and one power-up achievement, 100 points, trophy place 1, the entry "Robo" with 100 points in the custom 250 cc list (entry 34 = champ_index(4, 2, True)); every result page paged (9 pages), points and km_order checked by karts_champ.py. Negative: player 1 held at 5 units/s for 45 s of race 2 placed 45th there, then won 1, 3, 4: not earned, *Meister 250 cc* still earned. The help for player 1 (speed limit car+33Ch of the computer karts at 15) is not needed for every race: without it the computer driver of player 1 won race 2 (Fabrik) against the 49 stock karts. One run had a grid "problem" in race 4: two neighbouring karts (13 and 12 points) swapped, read 0.20 s after the start (the check reads the live places); a timing artefact of the check, not of the grid.
 
-## The word EXPERIMENTS on the logo (built 2026-12-19, 1.14)
+## The word EXPERIMENTS on the logo, EXP on the small one (built 2026-12-19, 1.14)
 - User: "in the main page, or if easy in all moorhuhn kart 2 logos, can we add the addition
   'Experiments'", then "loading screens too, but can it be below the white 2?", then "I only
   thought about the main menu, not all sub-menus too". So: main menu and loading screens, **not**
-  the small logo of the sub-menus.
+  the small logo of the sub-menus (later EXP there, below).
 - Where the logo comes from: `logo.png` (512 x 256, the ink ends at row 222) for every menu page,
   drawn by fn 0x411080 with one of three rectangles by page (byte table 0x411238): pages 0 and 3
   (quit question) 512 x 256 at 144, 10; page 2 (credits) 700 x 350 at opacity 0.5; all others
@@ -953,6 +953,25 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - Checked (`logo_look.py`, `page_tour.py` German and English): all ten loading screens, pages 0
   and 3; the small logo of 11 sub-menu pages against the build before: 8581 solid pixels each,
   differences at most 1 of 255.
+- **EXP on the small logo (2026-12-20**, user: "is it possible that the small logo just gets EXP in
+  a fitting text size?"). Every page except 0, 2 (credits), 3 and 1Bh uses the 256 x 128 case at
+  0x41114A, the patch's pages above 1Bh too (the jump table's default). `logo_copies` makes
+  `logo.png` 512 x 1024: copy 0 plain (credits: UV height 224/1024), copy 1 EXP (small logo:
+  `logo_uv_small` at 0x411179, y 0.25, h 0.25; the rectangle 128 high as in the game), copy 2
+  EXPERIMENTS (`logo_uv` at 0x411100, y 0.5), copy 3 spare. The table rows are 20h now (word offset
+  in logo_pixels, width, height), every row is tried; the second `logo.png` row has height 1024, so it
+  matches only after the copies were made. EXP: 26 px letters, edge 4 (twice the large word: the small
+  logo is half size, so on screen it is as high as EXPERIMENTS on the main menu), box 81 x 43 at 364,
+  213, its bottom at row 256 exactly; larger does not fit under the 2.
+- Five pages put column heads at y 116 under the logo's right side (PICK_Y_HEAD, LIST_Y_HEAD,
+  CHARS_Y_HEAD 118, ITEMD_Y_HEAD; "the logo reaches down to about y 110"), right where EXP is
+  (screen x 706..747, y 116..138): tuning 1Dh, Figuren 20h, the Figuren details 27h, the Items list
+  29h, the item grid 2Ah. LOGO_PLAIN_PAGES gives them copy 0 (`logo_uv_small` reads menu+140h; esi
+  is the menu at that call). Open: move these pages ~24 px down and drop the exception. The tabs
+  *Gespeicherte* of 22h / 23h end about 16 px left of EXP.
+- Checked: pictures of every page 05..2D German (09h..0Dh and 0Eh show black or fail in
+  `page_tour.py`), English 00 01 03 04 1D 20 22 23; the plain logo of 1Dh against the build before
+  the word: 0 of 8581 points differ; classtest:menu 31 ok.
 
 ## The page Erweitert (built 2026-12-19, 1.14)
 - User: "another point would be a randomizer that does it for all 3 things together ... maybe in

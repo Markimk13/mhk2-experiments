@@ -148,7 +148,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `tune_runs.py` (straight-line runs of the tuning class with given values)
 - `tune_shot.py` (picture of the tuning page with given values and a selected row)
 - `page_look.py` (opens any menu page and prints its items)
-- `logo_word.py [preview.ppm]` (draws the word EXPERIMENTS of the logo, own letterforms, and writes `tools/mhk2patch/logo_word.py`)
+- `logo_word.py [preview]` (draws the words EXPERIMENTS and EXP of the logo, own letterforms, and writes `tools/mhk2patch/logo_word.py`; with a path prefix also previews `<prefix>_LOGO.ppm`, `<prefix>_LOGO_EXP.ppm`)
 - `logo_look.py <build dir> <out dir> [track ...]` (pictures of the loading screens: the title, the tracks, the menu after a race; about 20 s a track, so split the tracks over the game folders)
 - `mode_shot.py` (picture of the race mode page of a build; `MHK2_GAME=game_en` for the English game data)
 - `pause_look.py` (pauses a sandbox race and takes a picture of the pause page, with given tuning values and switch)
