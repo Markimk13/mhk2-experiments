@@ -131,6 +131,41 @@ class PauseWhileTabbedOut(unittest.TestCase):
         self.assertTrue(pauses.active())
         self.assertEqual(pauses.clock(30) - pauses.clock(10), 5.5)
 
+    def test_what_the_game_asks(self):
+        """Out when the frame loop stands still: focus or activation lost (the Windows key in fullscreen
+        clears only the activation), the window minimized or hidden."""
+        class Game:
+            mem = {R.GAME_WINDOW: 0x1234, R.IN_FRONT: 1, R.ACTIVE: 1}
+
+            def u32(self, a):
+                return self.mem[a]
+
+            def read(self, a, n):
+                return bytes([self.mem[a]])
+
+        class User:
+            iconic, visible = 0, 1
+
+            def IsIconic(self, h):
+                return self.iconic if h == 0x1234 else 0
+
+            def IsWindowVisible(self, h):
+                return self.visible if h == 0x1234 else 0
+
+        g, u = Game(), User()
+        out = R.tabbed_out(g, u)
+        self.assertFalse(out())
+        for key in (R.IN_FRONT, R.ACTIVE):
+            g.mem[key] = 0
+            self.assertTrue(out(), hex(key))
+            g.mem[key] = 1
+        for attr, value in (("iconic", 1), ("visible", 0)):
+            setattr(u, attr, value)
+            self.assertTrue(out(), attr)
+            setattr(u, attr, 1 - value)
+        g.mem[R.GAME_WINDOW] = 0                 # no window yet: only the bytes count
+        self.assertFalse(out())
+
     def test_clock(self):
         p = R.Pauses()
         self.assertEqual((p.clock(7), p.settled(7), p.active()), (7, True, False))

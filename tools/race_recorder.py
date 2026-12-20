@@ -106,6 +106,7 @@ DEFAULT_OUT = HERE
 DATA_SUB = "data"
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 u32 = ctypes.WinDLL("user32", use_last_error=True)
+u32.IsIconic.argtypes = u32.IsWindowVisible.argtypes = [W.HWND]
 READ_ACCESS = 0x0010 | 0x0400        # PROCESS_VM_READ | PROCESS_QUERY_INFORMATION
 # the patch's stats of this race (patch_200cc.py): RT_FLAGS; RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN,
 # RT_N_HIT; DBG_CRASH_T, _ANIM, _PREV, DBG_USED_T, _ITEM, DBG_HIT_T, _TYPE, DBG_GIVEN_T
@@ -115,8 +116,12 @@ MAX_CARS = 64                         # a sane car list (the patch races up to 5
 RACE = 0x005E8520                    # race object: +10h/+14h vector of the cars, +20h race time
 GP = 0x005E84EC                      # GameParameters
 AI_VTABLE = 0x00598C94               # the computer karts' controller class (constructor 0x43ABE0)
-IN_FRONT = 0x005C4F94                # byte: the game's window has the focus (WM_SETFOCUS 1, WM_KILLFOCUS 0); at
-                                     # 0 the game's frame loop (0x472D40) does nothing: no picture, no race clock
+# The game's frame loop (0x472D40) does nothing (no picture, no race clock) while its window is minimized or
+# hidden, while IN_FRONT is 0, or in fullscreen while ACTIVE is 0: the Windows key takes the activation and
+# leaves the focus. Windowed the loop sets ACTIVE back to 1 at each call, so a 0 that lasts means a stop too.
+IN_FRONT = 0x005C4F94                # byte: the game's window has the focus (WM_SETFOCUS 1, WM_KILLFOCUS 0)
+ACTIVE = 0x0087B0DE                  # byte: the game is the active program (WM_ACTIVATE)
+GAME_WINDOW = 0x0087B0C8             # the game's window (a child of its frame window)
 
 # --quality: a base value q, lower = better and bigger (constant quality). Sizes: see the module doc.
 QUALITY = {"high": 20, "normal": 24, "small": 28}
@@ -309,7 +314,7 @@ class Pauses:
 class FrontWatch(threading.Thread):
     """Pauses the recording while the player has switched to another program: is_out() says so.
     changed(out) is called after each change of `pauses`."""
-    SHORT = 0.3                      # s: a shorter loss of the focus does not pause anything
+    SHORT = 0.3                      # s: a shorter stop of the game does not pause anything
     POLL = 0.05
 
     def __init__(self, is_out, pauses, changed, now=time.time):
@@ -342,10 +347,16 @@ class FrontWatch(threading.Thread):
             self.join(5)
 
 
-def tabbed_out(p):
+def tabbed_out(p, user=u32):
     """A function that says whether the game behind `p` stands still because the player switched to
-    another program (also by minimizing it: the window loses the focus then)."""
-    return lambda: p.read(IN_FRONT, 1) == b"\0"
+    another program: by Alt+Tab, by the Windows key or by minimizing it. It asks what the game's frame
+    loop asks."""
+    def out():
+        hwnd = p.u32(GAME_WINDOW)
+        if hwnd and (user.IsIconic(hwnd) or not user.IsWindowVisible(hwnd)):
+            return True
+        return b"\0" in (p.read(IN_FRONT, 1), p.read(ACTIVE, 1))
+    return out
 
 
 class ClockShifts:

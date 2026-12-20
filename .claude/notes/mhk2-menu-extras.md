@@ -776,7 +776,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   starts the recorder at the menu, it attaches, saves and ends when the game is killed; without
   the file nothing starts. The game never took the focus.
 
-## The race recorder pauses while tabbed out (built 2026-12-20, 1.14; user: "keep the pause menu in the video, only pause the video when tabbed out"; tests `rec_pause_test.py`, `rec_tab_test.py`)
+## The race recorder pauses while tabbed out (built 2026-12-20, 1.14; user: "keep the pause menu in the video, only pause the video when tabbed out", later "with tabbing out I meant pressing the Windows key"; tests `rec_pause_test.py`, `rec_tab_test.py`)
 
 - **What the game does.** WM_KILLFOCUS (0x4728F2) clears the byte 0x5C4F94, WM_SETFOCUS (0x4728A9)
   sets it. At 0 the frame loop 0x472D40 returns at once: no picture, no race clock, no physics. The
@@ -785,8 +785,18 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   open on return. So a race never goes on while tabbed out. The messages go to the window in
   0x87B0C8, a child of the frame window. Minimizing the frame window alone (no WM_KILLFOCUS, only
   possible in a test) does not stop the game.
-- **Detection:** `tabbed_out` reads that byte every 50 ms (`FrontWatch`), 0.3 s without the focus start
-  a pause. `Pauses` holds the stretches, `Pauses.clock(wall)` = wall clock without them; video, sound
+- **The Windows key (fixed the same day):** the user's real recordings (2026-12-20 16-03-54, 16-51-50,
+  fullscreen) filmed 52.9 s and 20.8 s of a still game with no pause: the Start menu takes the
+  activation, not the focus. The frame loop 0x472D40 runs only if `!IsIconic(0x87B0C8's window)`,
+  `IsWindowVisible(it)`, 0x5C4F94 != 0 and 0x87B0DE != 0. 0x87B0DE is set by WM_ACTIVATE (0x472939:
+  WA_INACTIVE 0, else 1, both then fire the same events as the focus messages); the loop sets it to 1
+  at each call when `[[0x5E84F4]+0Ch]` is 0 (windowed), so only fullscreen stops on it. Fullscreen
+  untested by a test (it would take the focus); `rec_tab_test.py` patches 0x472D4D `75 07` -> `EB 07`
+  so a windowed test game checks it too, and posts WM_ACTIVATE inactive (the return: the byte set to 1
+  and WM_SETFOCUS posted, not WA_ACTIVE, whose DefWindowProc calls SetFocus).
+- **Detection:** `tabbed_out` asks what the frame loop asks (window minimized or hidden, either byte
+  0), every 50 ms (`FrontWatch`); 0.3 s of it start a pause. Windowed, 0x87B0DE is 0 at most until
+  the next frame, below the 0.3 s, so no check of the screen mode is needed. `Pauses` holds the stretches, `Pauses.clock(wall)` = wall clock without them; video, sound
   and race data all use it, so they cannot drift apart.
 - **Picture:** one ffmpeg goes on, its key command `c` sets the expression of `setpts` (0 while
   paused: `-fps_mode cfr` drops those frames; then PTS minus the pauses). Trap: a tabbed-out game
@@ -803,10 +813,11 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   and a hitch over 40 ms all count); `media_time(meta, t)` does the sum.
 - **Measured** (`rec_tab_test.py`, 150 cc championship race, NVENC): race clock in the picture against
   the mapped one at 15 places, after the pause page, two losses of the focus and a minimized window:
-  at most 20 ms. `rec_pause_test.py`: picture within 1 ms (median per stretch), tones within 20 ms
+  at most 20 ms; with the Windows key step (focus 1, 0x87B0DE 0, race clock still, paused 4.72 s of 5)
+  18 places, still at most 20 ms. `rec_pause_test.py`: picture within 1 ms (median per stretch), tones within 20 ms
   between the stretches, lengths of picture and sound equal to 0.1 s.
-- **Not tested for real:** Alt+Tab in fullscreen (a test may not take the focus; the messages were
-  posted). The user's video 2026-12-20 13-09-11 has a second frozen stretch, 1304.2-1308.9 s, 2 s after
+- **Not tested for real:** Alt+Tab and the Windows key in fullscreen (a test may not take the focus;
+  the messages were posted). The user's video 2026-12-20 13-09-11 has a second frozen stretch, 1304.2-1308.9 s, 2 s after
   the return, still in the finish picture before the results: it looks like a second loss of the
   focus. Not proven.
 

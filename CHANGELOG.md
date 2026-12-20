@@ -213,8 +213,9 @@ versions stay.
   the new field *Aufnahmen löschen nach* (delete recordings after; 0, the default, keeps them all),
   and name the videos that must stay in `recorder.json`.
   → [Race recorder](docs/recording.md#delete-old-recordings)
-- **Race recorder:** video and sound pause while you are in another program, and continue in the
-  same file when you return. The game's pause menu stays in the video.
+- **Race recorder:** video and sound pause while you are in another program (Alt+Tab, the Windows
+  key, the game minimized), and continue in the same file when you return. The game's pause menu
+  stays in the video.
   → [Race recorder](docs/recording.md#pauses)
 - **60 FPS driving physics:** the switch is on by default now, because it is the setting to
   drive with. A save of an earlier version has it on after the update, also when you had

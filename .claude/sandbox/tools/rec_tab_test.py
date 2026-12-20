@@ -1,14 +1,18 @@
 """The race recorder next to a real race with the game's pause page and the game out of focus (sandbox; no
 keyboard, focus or mouse).
 
-usage: rec_tab_test.py [--mode 1] [--track 0] [--out DIR]      (default runs\\rec_tab; about 60 s)
+usage: rec_tab_test.py [--mode 1] [--track 0] [--out DIR]      (default runs\\rec_tab; about 70 s)
 
 The test build keeps the game's own reaction to a lost focus (the other test builds drop it): the script
 posts WM_KILLFOCUS / WM_SETFOCUS to the game's window, so the game stands still and opens its pause page
 as it does when the player switches to another program, and no window of the PC changes its focus. Not the
 same as the real thing: a fullscreen game also gets minimized; that part is done once with a minimized
-window. In the race: the pause page (6 s), the focus lost (8 s), lost for 0.15 s, minimized (4 s), lost
-again until the recorder stops.
+window. The Windows key in fullscreen takes only the activation (WM_ACTIVATE, the byte 0x87B0DE): the build
+keeps the fullscreen frame loop's check of that byte (windowed the loop sets it to 1), the script posts
+WM_ACTIVATE inactive and returns by setting the byte and posting WM_SETFOCUS, the same code as the game's
+WA_ACTIVE (a posted WA_ACTIVE would reach DefWindowProc's SetFocus). In the race: the pause page (6 s), the
+focus lost (8 s), lost for 0.15 s, minimized (4 s), the Windows key (5 s), the focus lost again until the
+recorder stops.
 
 Prints what the race clock did meanwhile, the race's "shifts", the lengths, and writes clocks.png: the
 picture's race clock at chosen race times, taken from the .mkv at media_time(); the number above each is
@@ -39,13 +43,15 @@ if not hasattr(R, "Recorder"):           # the sandbox's own race_recorder.py on
     del sys.modules["race_recorder"]
     import race_recorder as R
 u32 = ctypes.windll.user32
-KILLFOCUS, SETFOCUS = 8, 7
+KILLFOCUS, SETFOCUS, ACTIVATE = 8, 7, 6
+ACTIVE = 0x87B0DE
 
 
 def build(src, out):
     d = bytearray(open(src, "rb").read())
     prep_fps.patch(d, 0x00403652, "EB 76", b"\x74\x76")                            # pause page on focus loss
     prep_fps.patch(d, 0x004728F2, "C6 05 94 4F 5C 00 01", bytes.fromhex("C6 05 94 4F 5C 00 00"))
+    prep_fps.patch(d, 0x00472D4D, "75 07", b"\xEB\x07")                            # ACTIVE as in fullscreen
     open(out, "wb").write(d)
 
 
@@ -70,7 +76,7 @@ def main():
 
     def state():
         st = g.u32(g.u32(0x5E851C) + 4)
-        return g.race_time(), g.read(0x5C4F94, 1)[0], g.read(st + PL.PAUSE_FLAG, 1)[0]
+        return g.race_time(), g.read(0x5C4F94, 1)[0], g.read(st + PL.PAUSE_FLAG, 1)[0], g.read(ACTIVE, 1)[0]
 
     def until(t):
         while g.race_time() < t:
@@ -95,11 +101,18 @@ def main():
         late = state()
         what(False)
         time.sleep(0.5)
-        print("   race clock %.3f, after 0.1 s %.3f, at the end %.3f, 0.5 s after the return %.3f; pause page %d" % (
-            before[0], early[0], late[0], state()[0], state()[2]))
+        print("   race clock %.3f, after 0.1 s %.3f, at the end %.3f, 0.5 s after the return %.3f; pause page %d; "
+              "focus / active at the end %d / %d" % (before[0], early[0], late[0], state()[0], state()[2], late[1], late[3]))
 
     def focus(out):
         u32.PostMessageW(inner, KILLFOCUS if out else SETFOCUS, 0, 0)
+
+    def winkey(out):                                           # the Start menu in front of a fullscreen game
+        if out:
+            u32.PostMessageW(inner, ACTIVATE, 0, 0)            # WA_INACTIVE
+        else:
+            g.write(ACTIVE, b"\x01")
+            u32.PostMessageW(inner, SETFOCUS, 0, 0)
 
     def minimize(out):
         focus(out)
@@ -108,6 +121,7 @@ def main():
             u32.SetWindowPos(hwnd, 1, 0, 0, 0, 0, 0x13)        # behind all others, not activated
 
     try:
+        g.write(ACTIVE, b"\x01")                                # a test game is never activated
         th.start()
         time.sleep(2)
         g.start_time_trial(2, a.track, a.mode)
@@ -135,6 +149,11 @@ def main():
         if state()[2]:
             resume()
         until(19.0)
+        print("Windows key for 5 s:")
+        away(5, winkey)
+        if state()[2]:
+            resume()
+        until(23.0)
         print("focus lost at race clock %.3f, the recorder stops 1.5 s later" % state()[0])
         focus(True)
         time.sleep(1.5)
@@ -159,7 +178,7 @@ def main():
         r = subprocess.run([rec.ffmpeg, "-v", "info", "-nostats", "-i", mkv, "-map", "0:" + s, "-c", "copy", "-f", "null", "-",
                             "-progress", "pipe:1"], capture_output=True, text=True)
         print("   %s ends at %s" % (s, [x for x in r.stdout.split() if x.startswith("out_time=")][-1:]))
-    times = [1, 3, 3.9, 4.5, 6, 7.9, 8.5, 10, 11.9, 12.5, 14, 14.9, 15.5, 17, 18.5]
+    times = [1, 3, 3.9, 4.5, 6, 7.9, 8.5, 10, 11.9, 12.5, 14, 14.9, 15.5, 17, 18.9, 19.5, 21, 22.5]
     pics = []
     for t in times:
         f = os.path.join(a.out, "c%05.2f.png" % t)

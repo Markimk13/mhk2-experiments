@@ -43,9 +43,9 @@ German zip, English with the English zip.
 
 ## Pauses
 
-You can switch to another program while you record, for example with Alt+Tab. The video and the
-sound pause until you are back in the game. Then both continue in the same file. The window of the
-recorder shows that the recording is paused, and its clock stops.
+You can leave the game while you record: with Alt+Tab, with the Windows key, or by minimizing it.
+The video and the sound pause until you are back in the game. Then both continue in the same file.
+The window of the recorder shows that the recording is paused, and its clock stops.
 
 | What you do | Game | Video and sound | Data |
 | --- | --- | --- | --- |
