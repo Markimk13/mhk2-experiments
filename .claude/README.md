@@ -277,6 +277,8 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `seam_compare.py <NN> <csv ...>` (kicks of the computer karts in `ai_race.py` / `seam_tt.py` recordings, one line per file, to compare two builds: kicks per steady step, at seams, laps, resets, depth in the road; corrects the turn and wheels being read one step ahead of the place; issue #32)
 - `seam_cause.py <NN> <exe> <csv ...>` (the same kicks by cause, with the contact code of the build that ran: a false push at a seam or a real road face; issue #32)
 - `seam_tt.py <exe> <out.csv>` (a time trial with the computer at the wheel of player 1, every step recorded; needs E2E_PLANNERS; issue #32)
+- `seam_drop.py <build dir> <recording.csv> <t>` (player 1's kart put again and again at a recorded moment in the real game, with the recorded place, turn and speed; counts the kicks; issue #32)
+- `edge_flags_live.py <build dir> <track index>` (the contact flags of every road triangle read from the running game, against `bsp_edge_flags.py`; issue #32)
 - `contact_host.py <NN> <new exe>` (the contact code of two exes on random boxes at a track's triangles, without the game: which contacts differ; class `Host` for single boxes; with `contact_host.c`, built on the first use)
 - `seam_normal.asm` (the patch's fix of the push at road seams; `asm2py.py tools\seam_normal.asm SEAM_NORMAL ..\..\tools\mhk2patch\seam_normal.py`)
 - `cut_steps.py` (the step length right after each hard hit)

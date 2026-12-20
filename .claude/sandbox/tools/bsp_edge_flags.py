@@ -69,7 +69,7 @@ def key(p, g=0.05):
     return (round(p[0] / g), round(p[1] / g), round(p[2] / g))
 
 
-def build(tris):
+def build(tris, two_sided=True):
     """-> list of per-triangle flag nibbles (bit 0 face, bits 1..3 edges 0..2), normals"""
     normals = [game_normal(a, b, c) for a, b, c, *_ in tris]
     tols = [0.1 * inradius(a, b, c) for a, b, c, *_ in tris]
@@ -114,9 +114,37 @@ def build(tris):
                         elif s < 0 and d < -0.2:
                             flags[i] &= ~1
                 prev = jj
-            # (d <= -0.99 ends the game's test with N early, and the bit-0 rule for double-sided
-            # pairs is left out: bit 0's use is not traced)
+    if two_sided:
+        _second_sides(tris, normals, flags)
     return flags, normals
+
+
+def _second_sides(tris, normals, flags):
+    """Bit 0 (0x4D19B0): off when a triangle that looks the other way (d < -0.99) comes within 1.2 incircle
+    radii of T's incentre and its first corner lies on or behind T's plane."""
+    from loss_context import pt_tri
+    inc, cells = [None] * len(tris), collections.defaultdict(list)
+    for i, (a, b, c, *_) in enumerate(tris):
+        if normals[i] is None:
+            continue
+        la, lb, lc = math.dist(b, c), math.dist(c, a), math.dist(a, b)
+        inc[i] = tuple((la * a[k] + lb * b[k] + lc * c[k]) / (la + lb + lc) for k in range(3)), 1.2 * inradius(a, b, c)
+        for x in range(int(min(a[0], b[0], c[0]) // 8), int(max(a[0], b[0], c[0]) // 8) + 1):
+            for z in range(int(min(a[2], b[2], c[2]) // 8), int(max(a[2], b[2], c[2]) // 8) + 1):
+                cells[x, z].append(i)
+    for i, t in enumerate(tris):
+        if inc[i] is None or not flags[i] & 1:
+            continue
+        (p, r), n = inc[i], normals[i]
+        near = {j for x in range(int((p[0] - r) // 8), int((p[0] + r) // 8) + 1)
+                for z in range(int((p[2] - r) // 8), int((p[2] + r) // 8) + 1) for j in cells.get((x, z), ())}
+        for j in near:
+            m = normals[j]
+            if n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < -0.99:
+                q = tris[j]
+                if sum((q[0][k] - t[0][k]) * n[k] for k in range(3)) <= 1e-4 and pt_tri(p, q[:3]) <= r:
+                    flags[i] &= ~1
+                    break
 
 
 def main():

@@ -664,9 +664,12 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   from the seam to the corner of the body, up to 45° against the road. At high speed, the kart
   hit it like a ramp. Now each corner of the triangle carries the bit of its edge (0x4F5AFE).
   At 0x4EF9CC and 0x4EFA2A, the patch finds the edge at which the contact lies. If the game has
-  switched this edge off, the contact gets the direction of the triangle. Real edges, walls,
-  posts and the wheels keep their contacts. The patch does this in every race, also in time
-  trials.
+  switched this edge off, the contact gets the direction of the triangle. The decks of
+  *Insel*'s bridges have a top side and an underside in the same place. For such triangles, the
+  game also switches off the face bit (0x4D19B0). The patch does not look at this bit. If the
+  triangle faces away from the kart, as an underside does, the patch turns the direction
+  around. So the contact still pushes the kart up. Real edges, walls, posts and the wheels keep
+  their contacts. The patch does this in every race, also in time trials.
 - **Lap count** (1.11, issue #34). The game counts a lap when the kart passes the start box
   and its wrap counter car+230h has the expected value. A kart that flew over the start box
   never had this value again. So the lap count stopped for the rest of the race. At 0x43068E,

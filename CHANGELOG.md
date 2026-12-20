@@ -220,7 +220,8 @@ versions stay.
 
 - **Races:** fast karts jump or turn away far less often on smooth road with nothing in sight.
   The kart's body hit the seam between two road pieces like a ramp. This works on every track,
-  also in time trials. Bumps and edges that are really in the road still shake the kart.
+  also in time trials, and on the bridges of *Insel*. Bumps and edges that are really in the
+  road still shake the kart.
   ([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))
 - **Phantom karts:** the phantom now drives exactly in step with the run it was recorded from,
   and it crosses the finish line at its recorded time. The original game showed every phantom
@@ -269,7 +270,9 @@ versions stay.
 ### For developers
 
 - The contact code gives a contact at a switched-off edge the normal of its triangle, also when
-  the body is almost flat above the road (0x4F5AFE, 0x4EF9CC, 0x4EFA2A). Source:
+  the body is almost flat above the road (0x4F5AFE, 0x4EF9CC, 0x4EFA2A). This includes
+  triangles whose face bit is off, as on bridge decks with a second side below. The normal
+  always points to the side to which the contact already pushes. Source:
   `.claude/sandbox/tools/seam_normal.asm`.
   ([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))
 - `settings.dat`: the row *Computer-Karts* holds the karts of the race (7 to 50), a dword behind

@@ -9,8 +9,31 @@ import helpers
 import patch_200cc as p
 from mhk2patch.consts import (FACTOR_200, FACTOR_250, IMAGE_BASE, KART_SECTION, KART_SECTION_SIZE, PULL_200, PULL_250,
                               SECTION_NAME, SECTION_RVA)
+from mhk2patch.seam_normal import SEAM_NORMAL
 
 EXE = helpers.original_exe()
+
+
+class SeamNormal(unittest.TestCase):
+    """The table of seam_normal.asm (issue #32); needs no exe."""
+    texts = [" ".join(text.split()) for _, _, text, _ in SEAM_NORMAL]
+
+    def test_face_bit_is_not_asked(self):
+        # the game switches it off on bridge decks with a second side; the seams there must be mended too
+        self.assertFalse([t for t in self.texts if t.startswith("test al,") or t.startswith("test ax,")])
+
+    def test_face_from_behind_is_turned_round(self):
+        # the triangle's normal goes into the contact with a sign: the other one for each of the two shapes
+        turned = ["mov eax,dword ptr [edx]", "xor eax,ebp", "mov dword ptr [edi],eax",
+                  "mov eax,dword ptr [edx+4]", "xor eax,ebp", "mov dword ptr [edi+4],eax",
+                  "mov eax,dword ptr [edx+8]", "xor eax,ebp", "mov dword ptr [edi+8],eax"]
+        at = self.texts.index("xor eax,ebp") - 1
+        self.assertEqual(self.texts[at:at + 9], turned)
+        self.assertEqual(self.texts.count("xor eax,ebp"), 3)
+        for normal, sign in (("lea edx,[esi+60h]", "xor ebp,ebp"), ("lea edx,[esi+000000E0h]", "mov ebp,80000000h")):
+            i = self.texts.index(normal)
+            self.assertEqual(self.texts[i + 1], sign)
+            self.assertTrue(self.texts[i + 2].startswith("jmp"))
 
 
 @unittest.skipUnless(EXE, "no original exe on this PC (.claude/sandbox/local.json)")
