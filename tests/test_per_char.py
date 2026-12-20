@@ -455,6 +455,26 @@ class KartSize(unittest.TestCase):
         t = model.finish_times([(3, 3.4, [40, 40, 40]), (3, 3.02, [50, 50, 50]), (1, 2.9, [50])])
         self.assertGreater(sum(t[2]), 150)
 
+    def test_finish_order(self):
+        # the user's race of 2026-12-20 (Burg): the player 14th with 02:59:94, the computer kart over
+        # the line in the same frame 15th with 02:59:93
+        order, t = model.finish_order([(True, [70.10, 51.21, 58.63]), (False, [70.40, 51.00, 58.53])])
+        self.assertEqual(order, [0, 1])
+        self.assertEqual(t[0], [70.10, 51.21, 58.63])                     # the player's time stays
+        self.assertGreaterEqual(sum(t[1]), sum(t[0]))
+        self.assertLess(sum(t[1]) - sum(t[0]), 0.005)                     # shown the same
+        # a human kart behind faster times moves up: past the computer and the other player
+        karts = [(False, [60, 60, 60.03]), (True, [60, 60, 60.02]), (False, [60, 60, 60.01]), (True, [60, 60, 60.0])]
+        order, t = model.finish_order(karts)
+        self.assertEqual(order, [3, 1, 0, 2])
+        self.assertEqual(t[1], [60, 60, 60.02])
+        self.assertEqual(t[3], [60, 60, 60.0])
+        s = [sum(t[k]) for k in order]
+        self.assertTrue(all(b > a - model.FINISH_SLACK for a, b in zip(s, s[1:])))
+        # equal and right-way-round totals stay as they are
+        karts = [(False, [50, 50, 50]), (True, [50, 50, 50]), (False, [50, 50, 50.01])]
+        self.assertEqual(model.finish_order(karts), ([0, 1, 2], [list(x[1]) for x in karts]))
+
     def test_water_low(self):
         low = model.WATER_LOW
         self.assertEqual([model.water_low(level) for level in range(1, 9)], [0, 0, 0, low, 0, 0, 0, low])

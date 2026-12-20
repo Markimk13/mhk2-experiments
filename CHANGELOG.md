@@ -238,7 +238,10 @@ versions stay.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Computer karts:** the result page shows a time that fits the distance for each kart that is
   still on the road when you finish. Before, a kart more than a lap back could be shown less
-  than a second behind you. This bug was in the original game.
+  than a second behind you. The places of the karts that are through also fit their times now: a
+  kart that crossed the line together with you was sometimes shown 0.01 s faster behind you. If it
+  is a computer kart, it gets your time; if your time is the shorter one, you get the place before
+  it. Your own time never changes. Both bugs were in the original game.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
   → [Opponents](docs/opponents.md#good-to-know)
 - **Phantom karts:** the phantom now drives exactly in step with the run it was recorded from,

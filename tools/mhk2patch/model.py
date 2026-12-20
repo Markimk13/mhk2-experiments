@@ -777,6 +777,29 @@ def finish_times(karts):
     return out
 
 
+def finish_order(karts):
+    """The karts that are through, at the race end (payload/finish_times.py, before the estimate).
+    `karts` in race order: (human, times of its three laps). The game cuts each lap to hundredths,
+    so two karts over the line in the same frame (or the next) can have totals 0.01..0.03 s the
+    wrong way round. A computer kart that is FINISH_SLACK or more below the kart in front gets the
+    difference and FINISH_LIFT on its last lap; a human kart keeps its time and moves up past every
+    kart with a longer one. Returns the new order (indices into `karts`) and the lap times."""
+    order, t = list(range(len(karts))), [list(x[1]) for x in karts]
+    i = 1
+    while i < len(order):
+        front, back = order[i - 1], order[i]
+        diff = sum(t[front]) - sum(t[back])
+        if diff <= FINISH_SLACK:
+            i += 1
+        elif not karts[back][0]:
+            t[back][2] += diff + FINISH_LIFT
+            i += 1
+        else:
+            order[i - 1], order[i] = back, front
+            i = max(i - 1, 1)
+    return order, t
+
+
 def water_low(level):
     """How far the invisible water of this level lies lower, in every mode and class (water_on at the
     track's load, payload/water.py): WATER_LOW on Sumpf, with the catch plane under the low bridge,

@@ -179,7 +179,12 @@ and 7700 bytes of data in a new section, `.mod200`.
   sets the karts to "done" and calls the sort of the places (fn 0x438090), which fixes the final
   order. The game did that one frame later, so two karts side by side could change places after
   the estimate. It also sets the lap counter of each kart to 3. The karts drive on, and the game
-  would write the real time over the estimate when one crosses the line. A kart never gets a time before the one in front of it. The points use the places,
+  would write the real time over the estimate when one crosses the line. A kart never gets a time before the one in front of it.
+  The karts that are through keep the order in which they crossed the line, but the game cuts
+  each lap to hundredths, so a kart over the line in the same frame or the next could show a
+  total 0.01 s below the one in front. Before the estimate, a computer kart that is 0.005 s or more
+  below the kart in front gets the difference and 0.001 s on its last lap; a human kart keeps its
+  time and moves up past every kart with a longer one. The points use the places,
   the total times of a championship these times.
 - **Limits of the game for 50 karts.** The physics world's table of active objects holds
   RwPhysics::Init's vehicle count (push 32h at 0x468EA0). It also holds the moving props, so the

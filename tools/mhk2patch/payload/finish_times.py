@@ -73,6 +73,7 @@ def emit_finish_times(a):
     a.label("fin_sort")
     a.raw("8B CD", "mov         ecx,ebp")
     a.call(RACE_SORT)
+    emit_finish_order(a, total)
     a.raw("33 DB", "xor         ebx,ebx")
     a.label("fin_kart")
     a.raw("8B 45 14", "mov         eax,dword ptr [ebp+14h]")
@@ -170,3 +171,65 @@ def emit_finish_times(a):
     a.raw("83 C4 10", "add         esp,10h")
     a.raw("61", "popad")
     a.raw("C3", "ret")
+
+
+def emit_finish_order(a, total):
+    # The karts that are through come first in the race order, as they crossed the line (in one
+    # frame: by progress). The game cuts each lap to hundredths, so a kart over the line in the same
+    # frame or the next can have a total 0.01..0.03 s below the one in front, and the list said the
+    # 15th was faster than the 14th. A computer kart FINISH_SLACK or more below the kart in front
+    # gets the difference and FINISH_LIFT on its last lap; a human kart keeps its time and moves up
+    # past every kart with a longer one. The sort then writes the places again. model.finish_order.
+    # ebx = i, edx = the race order, ecx = the cars, esi = the kart at i, edi = the one in front.
+    slack = struct.unpack("<I", struct.pack("<f", FINISH_SLACK))[0]
+    lift = struct.unpack("<I", struct.pack("<f", FINISH_LIFT))[0]
+    a.raw("33 DB", "xor         ebx,ebx")
+    a.label("fin_ord_next")
+    a.raw("43", "inc         ebx")
+    a.label("fin_ord")
+    a.raw("8B 45 14", "mov         eax,dword ptr [ebp+14h]")
+    a.raw("8B 4D 10", "mov         ecx,dword ptr [ebp+10h]")
+    a.raw("2B C1", "sub         eax,ecx")
+    a.raw("C1 F8 02", "sar         eax,2")
+    a.raw("3B D8", "cmp         ebx,eax")
+    a.jcc_near("jge", "fin_ord_done")
+    a.raw("8B 55 38", "mov         edx,dword ptr [ebp+38h]")
+    a.raw("8B 04 9A", "mov         eax,dword ptr [edx+ebx*4]")
+    a.raw("8B 34 81", "mov         esi,dword ptr [ecx+eax*4]")
+    a.raw("83 BE %s 03" % _le(CAR_LAPS), "cmp         dword ptr [esi+%08Xh],3" % CAR_LAPS)
+    a.jcc_near("jl", "fin_ord_done")
+    a.raw("8B 44 9A FC", "mov         eax,dword ptr [edx+ebx*4-4]")
+    a.raw("8B 3C 81", "mov         edi,dword ptr [ecx+eax*4]")
+    a.raw("D9 87 " + _le(CAR_LAP_TIMES + 8), "fld         dword ptr [edi+%08Xh]" % (CAR_LAP_TIMES + 8))
+    a.raw("D8 87 " + _le(CAR_LAP_TIMES + 4), "fadd        dword ptr [edi+%08Xh]" % (CAR_LAP_TIMES + 4))
+    a.raw("D8 87 " + _le(CAR_LAP_TIMES), "fadd        dword ptr [edi+%08Xh]" % CAR_LAP_TIMES)
+    total()
+    a.raw("DE E9", "fsubp       st(1),st")                 # the one in front - this one
+    a.raw("68 " + _le(slack), "push        %s" % _imm(slack))
+    a.raw("D8 14 24", "fcom        dword ptr [esp]")
+    a.raw("58", "pop         eax")
+    fpu_flags(a, 0x41)
+    a.jcc_short("jne", "fin_ord_ok")
+    a.raw("80 BE %s 00" % _le(CAR_HUMAN), "cmp         byte ptr [esi+%08Xh],0" % CAR_HUMAN)
+    a.jcc_short("jne", "fin_ord_up")
+    a.raw("68 " + _le(lift), "push        %s" % _imm(lift))
+    a.raw("D8 04 24", "fadd        dword ptr [esp]")
+    a.raw("58", "pop         eax")
+    a.raw("D8 86 " + _le(CAR_LAP_TIMES + 8), "fadd        dword ptr [esi+%08Xh]" % (CAR_LAP_TIMES + 8))
+    a.raw("D9 9E " + _le(CAR_LAP_TIMES + 8), "fstp        dword ptr [esi+%08Xh]" % (CAR_LAP_TIMES + 8))
+    a.jmp("fin_ord_next")
+    a.label("fin_ord_ok")
+    a.raw("DD D8", "fstp        st(0)")
+    a.jmp("fin_ord_next")
+    a.label("fin_ord_up")
+    a.raw("DD D8", "fstp        st(0)")
+    a.raw("8B 44 9A FC", "mov         eax,dword ptr [edx+ebx*4-4]")
+    a.raw("8B 0C 9A", "mov         ecx,dword ptr [edx+ebx*4]")
+    a.raw("89 4C 9A FC", "mov         dword ptr [edx+ebx*4-4],ecx")
+    a.raw("89 04 9A", "mov         dword ptr [edx+ebx*4],eax")
+    a.raw("4B", "dec         ebx")
+    a.jcc_near("jne", "fin_ord")
+    a.jmp("fin_ord_next")
+    a.label("fin_ord_done")
+    a.raw("8B CD", "mov         ecx,ebp")
+    a.call(RACE_SORT)
