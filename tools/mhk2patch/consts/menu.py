@@ -358,6 +358,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_ballk", 4),              # the Glibberkugel's throw ("Reichweite"; float)
             ("km_holek", 4),              # the Wurfloch's throw forward ("Reichweite"; float)
             ("km_life", 4 * ITEMS_N),     # #43 point 4, per item: "Liegezeit" in s (float; 0 "Nie": Wurfloch, Fakebox, X-Feld)
+            ("km_backt", 4 * KARTS_MAX),  # per kart: the race clock when it last touched a placed item since it was set back (back_fresh)
             # the menu
             ("km_erw", 4),                # 1: the tuning page was opened by "Erweitert" (it goes back there)
             ("km_erw2", 4),               # the lines under "Erweitert" behind the first (0..2)

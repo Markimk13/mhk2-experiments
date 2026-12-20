@@ -573,16 +573,25 @@ def item_fx(mode, f, game=0.0, a=0.0, b=0.0):
     return a * f + b
 
 
-def item_reach(kind, f, special=False, owner=False, size=SIZE_STD):
+def cube_gap(d, h, size=SIZE_STD):
+    """cube_len: d = the place of a kart of `size` percent seen from the item, in the item's own axes; how far
+    the kart is from touching the cube of half side h (< 0: it touches it)."""
+    y = d[1] - KITEM_CENTRE_H * (size / SIZE_STD - 1)
+    return math.hypot(*(max(abs(v) - h, 0.0) for v in (d[0], y, d[2]))) - CUBE_KART * size / SIZE_STD
+
+
+def item_reach(kind, f, special=False, size=SIZE_STD, corner=False):
     """How near a Glibberkugel, Fakebox or X-Feld of "Groesse" f must come to a kart of `size` percent to hit it
-    (spec_len, item_len): the game's reach, where the drawn half of the item grows x f (x SPECIAL_K for a
-    special one) and the kart's part KITEM_KART with its size. Its owner gets at most the game's reach from a normal one."""
+    (spec_len): the game's reach for an item and a kart of 100 %. Else the drawn half of the item, x f (x SPECIAL_K
+    for a special one), and the kart's part: for the Fakebox and the X-Feld CUBE_KART x its size, towards a side of the
+    square or (corner) towards its corner, for the Glibberkugel what the game's reach has, KITEM_KART of it x the size.
+    (Its owner: none from a special one and at most the game's reach from a normal one for OWNER_GRACE s.)"""
     reach = SPEC_LEN[kind][2]
     k = f * (SPECIAL_K if special else 1)
     if not f:
         return 0.0
-    if owner and not special:
-        k = min(k, 1.0)
+    if kind in ITEM_CUBE and (k != 1 or size != SIZE_STD):
+        return ITEM_HALF[kind] * k * (math.sqrt(2) if corner else 1) + CUBE_KART * size / SIZE_STD
     return reach + ITEM_HALF[kind] * (k - 1) + KITEM_KART * (size / SIZE_STD - 1)
 
 
@@ -592,9 +601,11 @@ def drop_distance(kind, f, special=False, size=SIZE_STD):
     k = SPECIAL_K if special else 1
     if kind == PU_HOLE:
         need = HOLE_RADIUS * 2.5 * f * k + HOLE_DROP_GAP
+    elif kind in ITEM_CUBE:
+        need = ITEM_HALF[kind] * f * k * ITEM_CORNER[kind] + CUBE_KART + HOLE_DROP_GAP
     else:
         need = item_reach(kind, f, True) + HOLE_DROP_GAP if special else 0.0
-    return max(-spec if special else -stock, need) + KITEM_KART * max(0, size / SIZE_STD - 1)
+    return max(-spec if special else -stock, need) + CUBE_KART * max(0, size / SIZE_STD - 1)
 
 
 def hit_seconds(kind, f, char=0):

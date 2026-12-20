@@ -314,9 +314,14 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The reach of a large item.** The game's reach is a fixed distance from the middle of the kart to the middle
   of the item: 1.0 for the Fakebox, 2.0 for the X-Feld, 1.3 for the Glibberkugel. Part of it is the item's drawn
   half (0.35, 1.38 and 0.51), the rest is about half a kart. Only the drawn half grows with *Größe* and
-  in a special item (`km_lenx`, `km_lensx`), so a kart is hit when it touches what you see. Until
-  1.14-pre108 the whole reach grew, and a special Fakebox with *Größe* 400 %, drawn 4.2 units to each side,
-  hit from 12 units away. At 0 %, the item never hits.
+  in a special item (`km_lenx`, `km_lensx`). Until 1.14-pre108 the whole reach grew, and a special Fakebox with
+  *Größe* 400 %, drawn 4.2 units to each side, hit from 12 units away. At 0 %, the item never hits.
+- **The touch.** The Fakebox is a cube that turns and the X-Feld a square, so a corner reaches 1.41 times as
+  far as a side. `cube_len` turns the vector between kart and item into the item's axes (its rotation is at +1Ch)
+  and takes the distance to the square. The kart is hit within 0.8 × its size of it: its front is 0.64 ahead of
+  its middle, its corner 0.85. The game's own reach stays for an item of the game's size and a kart of 100 %.
+  Before, a 50 % kart drove up to 2.3 units into a special Fakebox with *Größe* 400 %, and up to 11 units over a corner
+  of such an X-Feld. The Glibberkugel is round and keeps its distance.
 - **Strengths.** `items_fx` writes every value of [PowerUpInfo] from the game's value and the
   factor of its cell, at the race start and again at the end of the game's read of `karts.txt`
   (0x417BE0), which a race runs after `items_on`.
@@ -344,6 +349,12 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   With *Schwerkraft* 300 %, or for a 200 % kart on a slope, it is shorter, and the animation stayed for
   seconds, until the driver steered. `land_air` (0x42DAE9) adds 0.25 s to that time for animation 20, so 0.05 s
   in the air are enough.
+- **Set back onto an item.** The items' updates send their hit to the kart and delete themselves, whatever it
+  answers, so an item under a kart in animation 20 was gone without a hit. Now such a kart is out of reach
+  in `spec_len` for the Wurfloch, Fakebox, X-Feld and Glibberkugel. After the landing, the first three spare it until it has
+  touched none of them for 0.1 s (`back_fresh`, `km_backt`), so a kart set back into a large hole can drive
+  out. The shield and the siren still use items up, and the Lenkrakete still dissolves at a
+  kart being set back, as in the game.
 - **Lying.** A jump on the first bytes of the updates of the black hole (0x4555B0), the fake box
   (0x456220) and the X-field (0x45C320) compares the race clock minus the birth time with the
   race's time of the kind, while the element is armed (+44h). An old fake box or X-field posts
@@ -380,7 +391,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   clock minus its birth time is below 1.5 s. `item_born` writes the race clock into each of the five
   items when a kart fires it. An item dropped behind takes its x in the offset in fn 0x4022C0
   from `emit_drop` (the pushes at 0x4023CD, 0x4024BE, 0x402607, 0x4028C6): a special one lands at least
-  its reach + 0.6 back, and a kart of size s above 100 % drops every item 0.6 (s − 1) farther back.
+  its reach + 0.6 back, as does a normal Fakebox or X-Feld above *Größe* 100 %, and a kart of size s above
+  100 % drops every item 0.8 (s − 1) farther back. A normal Fakebox, X-Feld or Glibberkugel above 100 % hits
+  its owner from at most the game's reach in the first 1.5 s.
   With *Reichweite* below 100 %, a normal Glibberkugel or Wurfloch has the 1.5 s too: it is thrown slower
   than in the game, and the kart drove into it 0.05 s after the throw.
 - **Highscores.** `ch_custom` counts *Neue Box* other than 3 s and *Spezial-Items* other than

@@ -7,6 +7,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .karts import km_op
 
 F_SPECIAL = struct.unpack("<I", struct.pack("<f", SPECIAL_K))[0]
 F_ONE = struct.unpack("<I", struct.pack("<f", 1.0))[0]
@@ -138,6 +139,9 @@ def emit_items_race(a):
     t_store(a, "km_tseen", 0)                             # the walkthrough: the main menu may show its next page
     t_lea(a, "edi", "km_life")                            # "Liegezeit": "Nie" (#43 point 4)
     a.raw("B9 " + _le(ITEMS_N), "mov         ecx,%s" % _imm(ITEMS_N))
+    a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
+    t_lea(a, "edi", "km_backt")
+    a.raw("B9 " + _le(KARTS_MAX), "mov         ecx,%s" % _imm(KARTS_MAX))
     a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
     a.call(GS_GET)
     a.raw("8B 48 24", "mov         ecx,dword ptr [eax+24h]")
@@ -371,6 +375,15 @@ def short_cmp(a, kind):                         # cmp dword ptr [km_ballk / km_h
     a.raw("81 BD " + _le(disp) + " " + _le(_f32(1.0)), "cmp         dword ptr [ebp+%08Xh],%s" % (disp, _imm(_f32(1.0))))
 
 
+def item_age(a, reg, kind):                       # flags: "equal" = the element reg is OWNER_GRACE s old or older; clobbers eax
+    t_mov(a, "eax", CAR_MANAGER)
+    a.raw("D9 40 20", "fld         dword ptr [eax+20h]")
+    a.raw("D8 %02X %02X" % (0x60 | REGS[reg], ITEM_FACTOR[kind] + ITEM_BIRTH),
+          "fsub        dword ptr [%s+%s]" % (reg, _imm(ITEM_FACTOR[kind] + ITEM_BIRTH)))
+    t_mem(a, "D8", 3, "owner_grace", "fcomp       dword ptr %s")
+    fpu_flags(a, 0x01)
+
+
 def emit_items_special(a):
     """The readers of a special item: GameSettings x SPECIAL_K (spec_gs_car, spec_gs_rocket,
     spec_gs_hole) and the hit reach (spec_len1, 4, 5, 6)."""
@@ -424,7 +437,9 @@ def emit_items_special(a):
     # special element (the reach x SPECIAL_K). Keeps every register but eax, as item_len_*.
     # Since #43 point 3 "Größe" of the item scales its part of the reach too: the length minus
     # km_lenx or for a special element km_lensx, what the reach grows by (ITEM_FX; only the drawn half
-    # ITEM_HALF of it grows); the car that fired a normal element keeps at most the game's reach (model.item_reach).
+    # ITEM_HALF of it grows); the car that fired a normal element keeps at most the game's reach for OWNER_GRACE s.
+    # The Fakebox and the X-Feld: the distance to their drawn square (cube_len), see ITEM_CUBE; a kart that
+    # is being set back, or was set back onto a placed item: out of reach (BACK_GAP).
     sites = {va: label for va, label, _ in KITEM_LEN_SITES}
     for kind, (reg, car, reach) in sorted(SPEC_LEN.items()):
         a.label("spec_len%d" % kind)
@@ -447,12 +462,7 @@ def emit_items_special(a):
         a.jcc_short("jne", "spec_len%d_stock" % kind)
         owner_cmp(a, reg, car, ITEM_FACTOR[kind] + ITEM_OWNER)
         a.jcc_short("jne", "spec_len%d_spec" % kind)
-        t_mov(a, "eax", CAR_MANAGER)                        # its owner: none in the first OWNER_GRACE s
-        a.raw("D9 40 20", "fld         dword ptr [eax+20h]")
-        a.raw("D8 %02X %02X" % (0x60 | REGS[reg], ITEM_FACTOR[kind] + ITEM_BIRTH),
-              "fsub        dword ptr [%s+%s]" % (reg, _imm(ITEM_FACTOR[kind] + ITEM_BIRTH)))
-        t_mem(a, "D8", 3, "owner_grace", "fcomp       dword ptr %s")
-        fpu_flags(a, 0x01)
+        item_age(a, reg, kind)                              # its owner: none in the first OWNER_GRACE s
         a.jcc_short("je", "spec_len%d_spec" % kind)          # age >= the grace
         a.label("spec_len%d_none" % kind)
         t_mem(a, "D8", 0, "owner_far", "fadd        dword ptr %s")
@@ -471,8 +481,12 @@ def emit_items_special(a):
             a.raw("DE E9", "fsubp       st(1),st")
             t_mem(a, "D8", 0, "hole_reach", "fadd        dword ptr %s")
         else:
-            t_mem(a, "D8", 4, a.later("km_lensx") + 4 * kind, "fsub        dword ptr %s")
-            a.jmp_short("spec_len%d_out" % kind)
+            if kind in ITEM_CUBE:
+                t_mem(a, "FF", 6, a.later("km_lensx") + 4 * kind, "push        dword ptr %s")
+                a.jmp("spec_len%d_cube" % kind)
+            else:
+                t_mem(a, "D8", 4, a.later("km_lensx") + 4 * kind, "fsub        dword ptr %s")
+                a.jmp("spec_len%d_out" % kind)
             a.label("spec_len%d_stock" % kind)
             owner_cmp(a, reg, car, ITEM_FACTOR[kind] + ITEM_OWNER)
             a.jcc_short("jne", "spec_len%d_grown" % kind)
@@ -482,25 +496,159 @@ def emit_items_special(a):
                 a.label("spec_len%d_own_stock" % kind)
             disp = tdisp(a, a.later("km_lenx") + 4 * kind)
             a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
-            a.jcc_short("jge", "spec_len%d_out" % kind)     # its owner: at most the game's reach
+            a.jcc_short("jl", "spec_len%d_grown" % kind)    # its owner: at most the game's reach in the first OWNER_GRACE s
+            item_age(a, reg, kind)
+            a.jcc_near("jne", "spec_len%d_out" % kind)
             a.label("spec_len%d_grown" % kind)
-            t_mem(a, "D8", 4, a.later("km_lenx") + 4 * kind, "fsub        dword ptr %s")
+            if kind in ITEM_CUBE:
+                a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
+                a.jcc_short("jne", "spec_len%d_square" % kind)
+                a.raw("8B %02X" % (0xC0 | REGS[car]), "mov         eax,%s" % car)
+                a.call("kart_size_of")
+                a.raw("83 F8 %02X" % SIZE_STD, "cmp         eax,%s" % _imm(SIZE_STD))
+                a.jcc_short("je", "spec_len%d_out" % kind)  # the game's item and kart: the game's reach
+                a.label("spec_len%d_square" % kind)
+                t_mem(a, "FF", 6, a.later("km_lenx") + 4 * kind, "push        dword ptr %s")
+                a.label("spec_len%d_cube" % kind)           # [esp] = what the half side grows by
+                a.raw("DD D8", "fstp        st(0)")
+                a.raw("D9 04 24", "fld         dword ptr [esp]")
+                t_mem(a, "D8", 0, "cube_half%d" % kind, "fadd        dword ptr %s")
+                a.raw("D9 1C 24", "fstp        dword ptr [esp]")
+                a.raw("8D %02X %02X" % (0x40 | REGS[reg], ITEM_QUAT), "lea         eax,[%s+%s]" % (reg, _imm(ITEM_QUAT)))
+                a.raw("50", "push        eax")
+                a.raw("%02X" % (0x50 | REGS[car]), "push        %s" % car)
+                a.call("cube_len")
+                t_mem(a, "D8", 0, "reach%d" % kind, "fadd        dword ptr %s")
+            else:
+                t_mem(a, "D8", 4, a.later("km_lenx") + 4 * kind, "fsub        dword ptr %s")
         if kind in ITEM_SPEED:
             a.jmp_short("spec_len%d_out" % kind)            # its owner, thrown slower than in the game: the grace too
             a.label("spec_len%d_fresh" % kind)
-            t_mov(a, "eax", CAR_MANAGER)
-            a.raw("D9 40 20", "fld         dword ptr [eax+20h]")
-            a.raw("D8 %02X %02X" % (0x60 | REGS[reg], ITEM_FACTOR[kind] + ITEM_BIRTH),
-                  "fsub        dword ptr [%s+%s]" % (reg, _imm(ITEM_FACTOR[kind] + ITEM_BIRTH)))
-            t_mem(a, "D8", 3, "owner_grace", "fcomp       dword ptr %s")
-            fpu_flags(a, 0x01)
+            item_age(a, reg, kind)
             a.jcc_near("jne", "spec_len%d_none" % kind)
             a.jmp("spec_len%d_%s" % (kind, "disc" if kind == PU_HOLE else "own_stock"))
         a.label("spec_len%d_out" % kind)
+        a.raw("83 %02X %s %02X" % (0xB8 | REGS[car], _le(CAR_ANIM), ANIM_BACK),     # being set back: nothing touches it
+              "cmp         dword ptr [%s+%08Xh],%s" % (car, CAR_ANIM, _imm(ANIM_BACK)))
+        if kind == PU_BALL:
+            a.jcc_short("jne", "spec_len%d_done" % kind)
+        else:
+            a.jcc_short("je", "spec_len%d_back" % kind)
+            t_mem(a, "D8", 2, "reach%d" % kind, "fcom        dword ptr %s")
+            fpu_flags(a, 0x01)
+            a.jcc_short("je", "spec_len%d_done" % kind)     # no touch
+            a.raw("8B %02X" % (0xC0 | REGS[car]), "mov         eax,%s" % car)
+            a.call("back_fresh")
+            a.jcc_short("je", "spec_len%d_done" % kind)     # not fresh on the track
+            a.jmp_short("spec_len%d_spare" % kind)
+            a.label("spec_len%d_back" % kind)
+            a.raw("8B %02X" % (0xC0 | REGS[car]), "mov         eax,%s" % car)
+            a.call("back_stamp")
+            a.label("spec_len%d_spare" % kind)
+        t_mem(a, "D8", 0, "owner_far", "fadd        dword ptr %s")
+        a.label("spec_len%d_done" % kind)
         a.raw("5D", "pop         ebp")
         if kind == PU_HOLE:
             a.raw("58", "pop         eax")
         a.raw("C3", "ret")
+
+    # The kart eax touches a placed item (ebp = tune_T): did it touch one within the last BACK_GAP s since it
+    # was set back? Then "not equal", and the time starts anew. back_stamp: it starts (the kart is being set
+    # back). Both clobber eax only.
+    a.label("back_fresh")
+    a.raw("52", "push        edx")
+    a.raw("8B 90 " + _le(CAR_KART), "mov         edx,dword ptr [eax+%08Xh]" % CAR_KART)
+    a.raw("83 FA %02X" % KARTS_MAX, "cmp         edx,%s" % _imm(KARTS_MAX))
+    a.jcc_short("jae", "back_no")
+    t_mov(a, "eax", CAR_MANAGER)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "back_no")
+    a.raw("D9 40 20", "fld         dword ptr [eax+20h]")
+    km_op(a, "D8", 4, "km_backt", "fsub        dword ptr %s", idx="edx")
+    t_mem(a, "D8", 3, "back_gap", "fcomp       dword ptr %s")
+    fpu_flags(a, 0x01)
+    a.jcc_short("je", "back_no")
+    t_mov(a, "eax", CAR_MANAGER)
+    a.raw("8B 40 20", "mov         eax,dword ptr [eax+20h]")
+    km_op(a, "89", 0, "km_backt", "mov         dword ptr %s,eax", idx="edx")
+    a.raw("85 E4", "test        esp,esp")                 # "not equal"
+    a.raw("5A", "pop         edx")
+    a.raw("C3", "ret")
+    a.label("back_no")
+    a.raw("33 C0", "xor         eax,eax")                 # "equal"
+    a.raw("5A", "pop         edx")
+    a.raw("C3", "ret")
+    a.label("back_stamp")
+    a.raw("52", "push        edx")
+    a.raw("8B 90 " + _le(CAR_KART), "mov         edx,dword ptr [eax+%08Xh]" % CAR_KART)
+    a.raw("83 FA %02X" % KARTS_MAX, "cmp         edx,%s" % _imm(KARTS_MAX))
+    a.jcc_short("jae", "back_stamp_done")
+    t_mov(a, "eax", CAR_MANAGER)
+    a.raw("85 C0", "test        eax,eax")
+    a.jcc_short("je", "back_stamp_done")
+    a.raw("8B 40 20", "mov         eax,dword ptr [eax+20h]")
+    km_op(a, "89", 0, "km_backt", "mov         dword ptr %s,eax", idx="edx")
+    a.label("back_stamp_done")
+    a.raw("5A", "pop         edx")
+    a.raw("C3", "ret")
+
+    # cube_len(car, quaternion, h): ecx = the vector car - item, ebp = tune_T. Returns st(0) = the distance from the
+    # car's middle (as high as that of a kart of 100 %) to the cube of half side h around the item, turned as
+    # the quaternion says, minus CUBE_KART x the car's size (model.cube_gap). Clobbers eax; takes its arguments.
+    #   [esp] the quaternion's inverse, [esp+10h] the vector, [esp+1Ch] the vector in the cube's axes
+    a.label("cube_len")
+    a.raw("51", "push        ecx")
+    a.raw("52", "push        edx")
+    a.raw("83 EC 28", "sub         esp,28h")
+    a.raw("8B 44 24 34", "mov         eax,dword ptr [esp+34h]")
+    a.call("kart_size_of")
+    a.raw("50", "push        eax")
+    a.raw("DB 04 24", "fild        dword ptr [esp]")
+    a.raw("58", "pop         eax")
+    t_mem(a, "D8", 1, "item_pct", "fmul        dword ptr %s")            # s
+    a.raw("8B 54 24 38", "mov         edx,dword ptr [esp+38h]")
+    for k in range(3):
+        a.raw("D9 02" if not k else "D9 42 %02X" % (4 * k), "fld         dword ptr [edx%s]" % ("+%s" % _imm(4 * k) if k else ""))
+        a.raw("D9 E0", "fchs")
+        a.raw("D9 1C 24" if not k else "D9 5C 24 %02X" % (4 * k), "fstp        dword ptr [esp%s]" % ("+%s" % _imm(4 * k) if k else ""))
+    a.raw("8B 42 0C", "mov         eax,dword ptr [edx+0Ch]")
+    a.raw("89 44 24 0C", "mov         dword ptr [esp+0Ch],eax")
+    a.raw("8B 01", "mov         eax,dword ptr [ecx]")
+    a.raw("89 44 24 10", "mov         dword ptr [esp+10h],eax")
+    a.raw("8B 41 08", "mov         eax,dword ptr [ecx+8]")
+    a.raw("89 44 24 18", "mov         dword ptr [esp+18h],eax")
+    a.raw("D9 C0", "fld         st(0)")
+    t_mem(a, "D8", 4, "item_one", "fsub        dword ptr %s")
+    t_mem(a, "D8", 1, "cube_h", "fmul        dword ptr %s")
+    a.raw("D8 69 04", "fsubr       dword ptr [ecx+4]")
+    a.raw("D9 5C 24 14", "fstp        dword ptr [esp+14h]")
+    a.raw("8D 44 24 10", "lea         eax,[esp+10h]")
+    a.raw("50", "push        eax")
+    a.raw("8D 44 24 20", "lea         eax,[esp+20h]")
+    a.raw("50", "push        eax")
+    a.raw("8D 4C 24 08", "lea         ecx,[esp+8]")
+    a.call(QUAT_ROTATE)
+    a.raw("D9 EE", "fldz")
+    for k in range(3):                                      # how far outside of the cube along each axis
+        a.raw("D9 44 24 %02X" % (0x1C + 4 * k), "fld         dword ptr [esp+%s]" % _imm(0x1C + 4 * k))
+        a.raw("D9 E1", "fabs")
+        a.raw("D8 64 24 3C", "fsub        dword ptr [esp+3Ch]")
+        a.raw("D9 54 24 1C", "fst         dword ptr [esp+1Ch]")
+        a.raw("83 7C 24 1C 00", "cmp         dword ptr [esp+1Ch],0")
+        a.jcc_short("jg", "cube_len_%d" % k)
+        a.raw("DD D8", "fstp        st(0)")
+        a.raw("D9 EE", "fldz")
+        a.label("cube_len_%d" % k)
+        a.raw("D8 C8", "fmul        st,st(0)")
+        a.raw("DE C1", "faddp       st(1),st")
+    a.raw("D9 FA", "fsqrt")
+    a.raw("D9 C9", "fxch        st(1)")
+    t_mem(a, "D8", 1, "cube_kart", "fmul        dword ptr %s")
+    a.raw("DE E9", "fsubp       st(1),st")
+    a.raw("83 C4 28", "add         esp,28h")
+    a.raw("5A", "pop         edx")
+    a.raw("59", "pop         ecx")
+    a.raw("C2 0C 00", "ret         0Ch")
 
     for va, kind, stock, special in SPEC_DROP:
         emit_drop(a, va, kind, stock, special)
@@ -595,6 +743,15 @@ def emit_drop(a, va, kind, stock, special):
         a.raw("68 " + _le(_f32(v)), "push        %s" % _imm(_f32(v)))
         a.raw("D9 04 24", "fld         dword ptr [esp]")
         a.raw("8D 64 24 04", "lea         esp,[esp+4]")
+    def reach(grown):                                       # how far from its middle it can hit a kart of 100 % ahead
+        if kind in ITEM_CUBE:
+            t_mem(a, "D9", 0, a.later(grown) + 4 * kind, "fld         dword ptr %s")
+            t_mem(a, "D8", 0, "cube_half%d" % kind, "fadd        dword ptr %s")
+            t_mem(a, "D8", 1, "cube_corner%d" % kind, "fmul        dword ptr %s")
+            t_mem(a, "D8", 0, "cube_kart", "fadd        dword ptr %s")
+        else:
+            fld_imm(SPEC_LEN[kind][2])
+            t_mem(a, "D8", 0, a.later(grown) + 4 * kind, "fadd        dword ptr %s")
     name = "spec_drop_%X" % va
     a.label(name)
     a.raw("68 " + _le(_f32(stock)), "push        %s" % _imm(_f32(stock)))
@@ -613,13 +770,16 @@ def emit_drop(a, va, kind, stock, special):
     if kind == PU_HOLE:
         t_mem(a, "D8", 1, "spec_k", "fmul        dword ptr %s")
     else:                                                   # its special reach
-        fld_imm(SPEC_LEN[kind][2])
-        t_mem(a, "D8", 0, a.later("km_lensx") + 4 * kind, "fadd        dword ptr %s")
+        reach("km_lensx")
     t_mem(a, "D8", 0, "hole_gap", "fadd        dword ptr %s")
     fld_imm(-special)
     a.jmp_short(name + "_max")
     a.label(name + "_stock")
     if kind == PU_HOLE:
+        t_mem(a, "D8", 0, "hole_gap", "fadd        dword ptr %s")
+        fld_imm(-stock)
+    elif kind in ITEM_CUBE:                                 # a normal one hits its owner too after OWNER_GRACE
+        reach("km_lenx")
         t_mem(a, "D8", 0, "hole_gap", "fadd        dword ptr %s")
         fld_imm(-stock)
     else:

@@ -353,9 +353,13 @@ def emit_menu_data(a, version, hsv_all):
     for label, value in (("spec_k", SPECIAL_K), ("glow_x0", GLOW_BOX[0] - GLOW_GROW), ("glow_xw", GLOW_BOX[2] - GLOW_BOX[0] + 2 * GLOW_GROW),
                          ("glow_y0", GLOW_BOX[1] - GLOW_GROW), ("glow_yw", GLOW_BOX[3] - GLOW_BOX[1] + 2 * GLOW_GROW),
                          ("icon_k", ICON_SPECIAL), ("icon_shift", (ICON_SPECIAL - 1) * ICON_LEFT), ("hole_r", HOLE_RADIUS), ("hole_reach", SPEC_LEN[PU_HOLE][2]), ("hole_high", HOLE_HIGH), ("hole_slope", HOLE_SLOPE), ("hole_gap", HOLE_DROP_GAP),
-                         ("drop_kart", KITEM_KART / SIZE_STD), ("item_never", ITEM_NEVER),
+                         ("drop_kart", CUBE_KART / SIZE_STD), ("item_never", ITEM_NEVER),
                          ("item_pct", 0.01), ("spin_burned", SPIN_BURNED), ("item_one", 1.0),
-                         ("owner_grace", OWNER_GRACE), ("owner_far", OWNER_FAR)):
+                         ("owner_grace", OWNER_GRACE), ("owner_far", OWNER_FAR),
+                         ("cube_kart", CUBE_KART), ("cube_h", KITEM_CENTRE_H), ("back_gap", BACK_GAP),
+                         ("cube_corner5", ITEM_CORNER[PU_FAKE]), ("cube_corner6", ITEM_CORNER[PU_XFIELD])) \
+            + tuple(("reach%d" % kind, SPEC_LEN[kind][2]) for kind in sorted(SPEC_LEN)) \
+            + tuple(("cube_half%d" % kind, ITEM_HALF[kind]) for kind in ITEM_CUBE):
         a.label(label)
         a.data(struct.pack("<f", value), "Items (#43): %s %g" % (label, value))
     a.label("glow_uv")

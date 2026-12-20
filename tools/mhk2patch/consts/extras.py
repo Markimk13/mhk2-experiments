@@ -449,7 +449,7 @@ KITEM_KART = 0.6
 # that is put behind goes SPEC_DROP farther back (in place of the push of the x of its offset in
 # the drop code fn 0x4022C0, esi = the car; the kart's x is its forward axis): out of its special
 # reach when the kart stands, and the camera (about 5 behind) not inside it. A large one goes farther
-# still, its reach + HOLE_DROP_GAP, and every item KITEM_KART x (s - 1) farther behind a kart of size s
+# still, its reach + HOLE_DROP_GAP, and every item CUBE_KART x (s - 1) farther behind a kart of size s
 # above 1, which is hit from that much farther (model.drop_distance).
 OWNER_GRACE, OWNER_FAR = 1.5, 10000.0
 # A normal Glibberkugel or Wurfloch thrown with "Reichweite" below 100 % (these factors below 1) gets the
@@ -574,6 +574,20 @@ FX_GS_MUL, FX_GS_PUSH, FX_KM, FX_KM_MIN, FX_KM_LEN = range(5)
 # (The Wurfloch's are not read: spec_len4 takes its disc.)
 ITEM_HALF = {PU_BALL: 0.51, PU_FAKE: 0.35, PU_XFIELD: 1.38, PU_HOLE: 1.0}
 ITEM_NEVER = -1000.0
+# The touch (the user 2026-12-20: "fakeitem etwas zu wenig reach"): the Fakebox is a cube that turns (its corner
+# is 1.41 x its half side away) and the X-Feld a square, but a reach around their middle is a ball: a kart stood
+# in the corner of a large box for seconds. cube_len gives the distance of the kart's middle to the drawn cube
+# (half side ITEM_HALF x its size, turned by the element's rotation +ITEM_QUAT), and the kart is hit within
+# CUBE_KART x its size of it: between its half length 0.64 and its corner 0.85. The game's own reach stays for an
+# item of the game's size and a kart of 100 % (ITEM_CUBE: the kinds).
+ITEM_CUBE, ITEM_QUAT, CUBE_KART = (PU_FAKE, PU_XFIELD), 0x1C, 0.8
+QUAT_ROTATE = 0x0050AEE0                            # (ecx = quaternion x y z w; out, vector)
+ITEM_CORNER = {PU_FAKE: 2 ** 0.5, PU_XFIELD: 1.0}   # how far it can reach towards its owner: the X-Feld lies straight behind
+# A kart set back on the track (animation ANIM_BACK) takes no hit (message handler, 0x4310C9 ff.), but the element that
+# touched it deleted itself all the same. spec_len<kind>: such a kart is OWNER_FAR away from a Wurfloch, Fakebox,
+# X-Feld and Glibberkugel. And after the landing the three placed kinds spare it until it has touched none of
+# them for BACK_GAP s (km_backt, race clock): set back into a large hole, it could never get out.
+BACK_GAP = 0.1
 ITEM_FX = (
     (FX_GS_MUL, 0x48, (ITEM_COL_DUR, PU_BLUE), 0.0, 0.0),        # Blaulicht: its time
     (FX_GS_MUL, 0x54, (ITEM_COL_DUR, PU_SHIELD), 0.0, 0.0),      # Schutzschild: its time (and the grow-in)

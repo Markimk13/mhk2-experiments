@@ -104,8 +104,8 @@ versions stay.
   once the kart's centre is on its black disc, and one dropped behind lands outside its own disc.
   The whole disc is drawn at every size, uphill and downhill too, and no longer on fences and walls
   in it. A kart that jumps over the hole or drives far below it does not fall in.
-  A large *Fakebox*, *X-Feld* or *Glibberkugel* hits a kart that touches what you see, no longer from far
-  beside it, and one dropped behind lands out of its own reach. A slow *Glibberkugel* or *Wurfloch* of your own
+  A large *Fakebox*, *X-Feld* or *Glibberkugel* hits a kart as soon as it touches what you see, at the corners
+  of the turning *Fakebox* too and at every kart size, and one dropped behind lands out of its own reach. A slow *Glibberkugel* or *Wurfloch* of your own
   (*Reichweite* below 100 %) does not hit you in its first 1.5 s either.
   With *Pro Item* on,
   each item gets its own share, special chance and strengths (*Größe*, *Dauer*, *Schub*,
@@ -234,7 +234,8 @@ versions stay.
   race before.
 - **Races:** after a kart is set back on the track, items hit it again as soon as it lands. With a high
   *Schwerkraft* or a large kart, it landed so early that the game missed it, and no item could
-  hit it until its driver steered.
+  hit it until its driver steered. A *Wurfloch*, *Fakebox* or *X-Feld* where a kart is set back stays
+  there (before, it disappeared without a hit), and it spares the kart until the kart has driven off it.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
 - **Computer karts:** on tracks where a long grid reaches behind the start line, such as
   *Ägypten*, the karts behind the line no longer count a lap ahead. Before, your position at the

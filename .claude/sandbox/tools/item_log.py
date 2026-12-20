@@ -9,7 +9,8 @@ between two of its own reads. Nothing of the game's or the patch's behaviour cha
     log = Log(g); log.take()                         the new records since the last call
 
 A record: what ("create" / "hit"), kind, the race clock t, elem, car, where both are, the car's
-velocity, size (Wurfloch: its size), factor (3.0 special), owner, birth.
+velocity, size (Wurfloch: its size), factor (3.0 special), owner, birth, anim (the car's animation
+before the hit: 20 = it is being set back).
 """
 import os
 import struct
@@ -63,6 +64,7 @@ def add(d):
 
     # rec: ecx = the element, edx = the car, esi = kind | what << 8; inside pushad
     rec = org
+    code += bytes.fromhex("8B 82 9C 02 00 00 C1 E0 10 09 C6")                 # mov eax,[edx+29Ch] ; shl eax,10h ; or esi,eax
     code += bytes.fromhex("A1") + struct.pack("<I", ring)                     # mov eax,[n]
     code += bytes.fromhex("FF 05") + struct.pack("<I", ring)                  # inc [n]
     code += bytes.fromhex("53 57 89 D3 31 D2 BF") + struct.pack("<I", N)      # push ebx,edi ; mov ebx,edx ; xor edx,edx ; mov edi,N
@@ -145,8 +147,8 @@ class Log:
         for k in range(first, n):
             v = struct.unpack_from("<IfII3f3f3ffIf", raw, REC * (k % N))
             kind = v[0] & 0xFF
-            out.append(dict(what="hit" if v[0] >> 8 else "create", kind=kind, t=v[1], elem=v[2], car=v[3],
+            out.append(dict(what="hit" if v[0] >> 8 & 0xFF else "create", kind=kind, t=v[1], elem=v[2], car=v[3],
                             at=v[4:7], cat=v[7:10], v=(v[10], 0.0 if kind == P.PU_HOLE else v[11], v[12]),
-                            size=v[11] if kind == P.PU_HOLE else None, factor=v[13], owner=v[14], birth=v[15]))
+                            size=v[11] if kind == P.PU_HOLE else None, factor=v[13], owner=v[14], birth=v[15], anim=v[0] >> 16))
         self.n = n
         return out

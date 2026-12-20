@@ -1054,3 +1054,40 @@ Seen and left as it is:
 - The first large Wurfloch of a race costs one frame of about 25 ms when it lands; its growing costs nothing.
 - On Bergwerk the black also climbs the rocks beside the road: whole triangles.
 - Not measured alone: the reach of the Glibberkugel in flight (the matrix checks it against its look).
+
+**Touch and set-back** (2026-12-20, the user's race of 13:09; "fakeitem etwas zu wenig reach", "item weg wenn drauf
+zurückgesetzt").
+
+*The touch.* A reach around the middle is a circle, the Fakebox (`box.dff`, a cube of half side 0.35 that turns) and the X-Feld
+(`x_field.dff`, 0.46 x its scale 3 = 1.38) are squares: a corner is 1.41 x as far. `cube_len` measures to the square
+(the element's quaternion x y z w at +1Ch, inverted, through the game's 0x50AEE0), `model.cube_gap` is the same in
+Python. Hit within `CUBE_KART` 0.8 x the kart's size (front 0.64, side 0.55, corner 0.85). The height counts like
+a side: the square is a cube. The Glibberkugel (a ball) and the Wurfloch (the disc) stay.
+`item_touch.py`: how far the item still comes between the touch of the outlines and the hit, worst of five
+sides and of kart 50 / 100 / 200 % (+ late, - early), 1.14-pre113 -> now:
+
+| | normal 400 % | special 100 % | special 400 % |
+| --- | --- | --- | --- |
+| Fakebox | +0.69 -> +0.15 | +0.69 -> +0.03 | +2.37 -> +0.04 |
+| X-Feld | +3.42 -> -0.08 | +2.51 -> -0.08 | +11.39 -> -0.02 |
+
+- At most 0.82 early (a 200 % kart beside a corner of the X-Feld 0.78).
+- An item of 100 % and a kart of 100 % keep the game's reach: late by up to 0.27 (Fakebox) and 0.78 (X-Feld, at its corner).
+- A normal item above 100 % hits its owner like any kart after 1.5 s (before: only from the game's reach, so deep inside
+  the drawn box). So a normal Fakebox or X-Feld above 100 % lands its reach + 0.6 behind the kart too.
+
+*The set-back.* The message handler refuses a hit in animation 20 (0x4310C9 and the four others), but the element
+posts its delete (or closes, the Wurfloch) whatever the answer. That is also the "used up at the hit step without a hit state" of
+point 1. In the video: the X-Feld at race time 4:04.4 and the Wurfloch at 4:11.4 are gone within 0.25 s. Now
+`spec_len<kind>` puts a kart in animation 20 out of reach. Decision for after the landing: the three placed kinds
+spare the kart until it has touched none of them for `BACK_GAP` 0.1 s (`km_backt`, `back_fresh`). One time per kart, not per
+item: a kart that drives from one item straight into an overlapping one is spared there too.
+`item_backon.py`: before X-Feld, Wurfloch, Fakebox used up (also 400 % special, kart 200 %, 200 FPS), now kept, and
+they hit after the kart was away; `--drive`: out of a 400 % special Wurfloch (radius 28.5) in 2.4 s, no hit on the way.
+- The shield and the siren (states 2 and 3) still use items up: the game's rule.
+- The Lenkrakete still dissolves at a kart in animation 20: else it would wait at the kart and hit it at the landing.
+- `item_matrix.py` has the checks "gone" and "late"; on 1.14-pre113 both fail ("late" with `--fault corner`).
+- The matrix on the new build: 124 races (all 77 of the pair list at 60 FPS, at 60 with the clock from 150 s or at 200 FPS, then random ones),
+  13408 items fired, 5148 hits: no "gone", "late", "own" or "far"; left are the known "own0" and "still".
+- Pitfall: +2ACh (`ghosts`) also stops the states of a hit, so a kart stayed in animation 24 until the flag was off, and was
+  then set back somewhere else.

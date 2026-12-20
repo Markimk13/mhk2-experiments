@@ -20,6 +20,8 @@ The checks, on the records of item_log.py (every fire and every hit) and on samp
            Wurfloch thrown with "Reichweite" below 100 %
   own0     a normal one within 0.1 s (the game's rule: only the distance keeps it away)
   far      an item hits a kart farther away than what is drawn of it plus the kart
+  gone     a Wurfloch, Fakebox, X-Feld or Glibberkugel is used up by a kart that is being set back (it takes no hit)
+  late     a kart stands or drives deep in a drawn Fakebox or X-Feld, and for 0.1 s nothing hits it
   drawn    less than DRAWN of the points in the discs of large Wurflöcher are black (beside the road
            there can be no ground; item_geo.py compares exactly)
   stuck    a kart still in the state of a hit longer than the longest hit after its last one
@@ -66,6 +68,19 @@ BASE8 = (155, 200, 100, 100, 100, 100, 100, 100)
 STILL_S, VMAX, SLOW, DRAWN = 12.0, 400.0, 0.8, 0.75
 LOOK = {1: 0.51, 5: 0.35 * 2 ** 0.5, 6: 1.38 * 2 ** 0.5}     # the drawn item's farthest point from its middle
 KART, MARGIN = 0.6, 0.3
+CUBE, DEEP = {5: 0.35, 6: 1.38}, 0.35  # the half sides; how deep in the square the kart (at half its size) is
+
+
+def inside(raw, kind, k, p, s):
+    """Is the kart at p deep in the drawn square of the element (raw: its bytes from +10h; half side x k)?"""
+    at, (x, y, z, w) = struct.unpack_from("<3f", raw), struct.unpack_from("<4f", raw, 0x0C)
+    h = CUBE[kind] * k
+    ux, uz = 1 - 2 * (y * y + z * z), 2 * (x * z - w * y)
+    n = math.hypot(ux, uz) or 1
+    ux, uz, dx, dz = ux / n, uz / n, p[0] - at[0], p[2] - at[2]
+    deep = h - DEEP * min(1, h) + 0.3 * s
+    return (raw[0x34] == 1 and abs(dx * ux + dz * uz) < deep and abs(dz * ux - dx * uz) < deep
+            and abs(p[1] - 0.285 * (s - 1) - at[1]) < 0.5 * h)
 
 
 def tuning(name):
@@ -140,6 +155,7 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
     slots = most = back = weak = 0
     drawn = [0, 0]
     low, fell = min(g.vec(car + 0x10)[1] for car in cs), []
+    moved = set()
     speeds = {"standing": 0, "slow": 0, "fast": 0}
     last_clock, last_wall, worst = t0, w0, 9.0
     off_v, off_a = P.CAR_VELOCITY, 0x29C
@@ -197,6 +213,8 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
             n_hit[name] = n_hit.get(name, 0) + 1
             st[k]["hit"] = max(st[k]["hit"], e["t"])
             b = born.get(e["elem"])
+            if e["anim"] == 20 and e["kind"] != P.PU_MISSILE:
+                fails.add("gone", kind=name, n=k, kart=sizes[k], t=round(e["t"], 2))
             spec = e["factor"] > 1.5
             s = sizes[k] / 100
             flat = math.hypot(e["at"][0] - e["cat"][0], e["at"][2] - e["cat"][2])
@@ -217,7 +235,7 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
             elif e["kind"] == P.PU_MISSILE:
                 far = 2.0 + KART * max(0, s - 1) + 0.6
             else:
-                far = LOOK[e["kind"]] * (3 if spec else 1) * c["size"] / 100 + KART * s + MARGIN
+                far = LOOK[e["kind"]] * (3 if spec else 1) * c["size"] / 100 + (P.CUBE_KART if e["kind"] in CUBE else KART) * s + MARGIN
                 if not c["size"]:
                     far = 0                              # "Größe" 0 %: hits nobody
                 elif e["owner"] == e["car"] and not spec:
@@ -245,6 +263,16 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
                 w = time.time()
                 time.sleep(0.05)
                 g.write(g.u32(0x5E8520) + 0x20, struct.pack("<f", g.race_time() - 0.4 * (time.time() - w)))
+            elif fault == "corner" and not driven and g.anim(cs[0]) not in (15, 20, 24):
+                for e, kind in g.elements():             # not a fault: player 1 stands in the corner of an X-Feld, again and again
+                    if kind == 6 and e in born and born[e][2] != cs[0] and t - born[e][0] > 0.5 and e not in moved:
+                        moved.add(e)
+                        x, y, z, w = struct.unpack("<4f", g.read(e + 0x1C, 16))
+                        ux, uz = 1 - 2 * (y * y + z * z), 2 * (x * z - w * y)
+                        d = 0.85 * CUBE[6] * g.extra(e, kind)[0] * c["size"] / 100 / (math.hypot(ux, uz) or 1)
+                        p = g.vec(cs[0] + 0x10)
+                        g.place(e, (p[0] + d * (ux - uz), p[1] - 0.2, p[2] + d * (uz + ux)))
+                        break
             elif fault == "crash":
                 g.kill()
         # -- the karts --
@@ -314,11 +342,34 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
         # -- the elements --
         if t >= next_el:
             next_el = t + 0.4
+            els = g.elements()
+            deep = []
+            for e, kind in els:
+                if kind not in CUBE or not c["size"] or e not in born:
+                    continue
+                try:
+                    factor, owner, birth = g.extra(e, kind)
+                    raw = g.read(e + 0x10, 0x35)
+                    for k, car in enumerate(cs):
+                        if st[k]["p"] and (car != owner or t - birth > P.OWNER_GRACE + 0.1) \
+                                and inside(raw, kind, factor * c["size"] / 100, st[k]["p"], sizes[k] / 100):
+                            deep.append((e, kind, factor, k, car))
+                except (OSError, struct.error):
+                    continue
+            if deep:                                     # is each of them still in it 0.1 s later, and free to be hit?
+                free = lambda car, k: (g.anim(car) not in (15, 20, 24) and g.i32(car + 0x274) not in (2, 3) and not g.read(car + 0x2AC, 1)[0]
+                                       and g.race_time() - g.f(g.km("km_backt") + 4 * k) > 0.25)
+                deep = [x for x in deep if free(x[4], x[3])]
+                g.wait(0.1)
+                now_els = g.elements()
+                for e, kind, factor, k, car in deep:
+                    if (e, kind) in now_els and free(car, k) and inside(g.read(e + 0x10, 0x35), kind, factor * c["size"] / 100, g.vec(car + 0x10), sizes[k] / 100):
+                        fails.add("late", kind=B.NAMES[kind], special=factor > 1.5, n=k, kart=sizes[k], t=round(t, 2),
+                                  at=rnd(g.vec(car + 0x10)), item=rnd(g.vec(e + 0x10)))
             used, size = g.phys()
             slots = max(slots, used)
             if used >= size:
                 fails.add("slots", used=used, of=size, t=round(t, 2))
-            els = g.elements()
             most = max(most, len(els))
             big = [e for e, kind in els if kind == P.PU_HOLE and e in born and t - born[e][0] > 0.8]
             if big:                                      # is the disc black where it hits? ten points of one hole
@@ -395,7 +446,7 @@ def main():
     ap.add_argument("--race", type=float, default=36)
     ap.add_argument("--random", action="store_true")
     ap.add_argument("--quiet", action="store_true", help="fire nothing (does it happen without items too?)")
-    ap.add_argument("--fault", help="nan, spike, still, stuck, active, life, slow, crash: make it happen in the race")
+    ap.add_argument("--fault", help="nan, spike, still, stuck, active, life, slow, crash: make it happen in the race; corner: late on a build without cube_len")
     ap.add_argument("--case")
     ap.add_argument("--clock", type=float, default=0, help="the race clock starts here (late in a race)")
     a = ap.parse_args()

@@ -212,6 +212,10 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
   (own hit at the throw, hits far outside the look, the Wurfloch's drawing, stuck or standing karts, NaN, jumps,
   times, Liegezeit, body slots, crash) are in its docstring. `--fault` makes a fault happen, to see its check work;
   `--clock 150` starts late in a race; a file `STOP` in the out dir ends it; `--report <out dir>` sums up.
+- `item_touch.py <build dir> <Groesse> <0|1 special> <kart size> [fps]`: how far a Fakebox and an X-Feld still come
+  between the first touch of the drawn outlines and the hit, from five sides (late +, early -).
+- `item_backon.py <build dir> [Groesse] [special] [kart size] [fps]`: a kart is set back onto each item: does the item stay,
+  spare the kart until it is away, and hit it after that?
 - `item_reach.py <build dir> <Groesse> <kart size>`: the distance from which a Fakebox, an X-Feld and a
   Wurfloch hit a kart, normal and special (about 60 s).
 - `item_holehit.py <build dir> <Groesse> <0|1 special>`: which karts a Wurfloch swallows, by distance and

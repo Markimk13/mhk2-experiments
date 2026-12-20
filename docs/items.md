@@ -51,8 +51,13 @@ as large.
 Your own special item cannot hit you in its first 1.5 s, so you can drive through the black hole
 you just threw. After that it hits you like every other kart. A special item that you drop
 behind you lands farther back: 7 to 10 units instead of 2 to 3, and more when it is larger than that. So
-it lies out of its reach and behind the camera. A normal item works as in the game. Only a normal slime ball
+it lies out of its reach and behind the camera. A normal item works as in the game, but a fake box or an X-field
+of a larger *Size* lands farther back too, and in its first 1.5 s it hits you only from as near as in the game. A normal slime ball
 or black hole with *Reach* below 100 % spares you for 1.5 s too, because your kart can overtake it.
+
+While the game sets a kart back on the track, no item can hit it. An item that lies there stays where it is,
+and it spares the kart until the kart has driven off it. So you can get out of a large black
+hole that lies where you are set back.
 
 ### Per item
 
@@ -130,8 +135,8 @@ A change there sets the strength of every item that has it. *Time* is in % there
 first ← or → gives all of them the same value.
 
 A special item is three times as strong as its strengths. With *Size* 200 %, a special fake box is six
-times as large as the game's. An item of any size hits a kart that touches what you see, and with
-*Size* 0 % it hits no kart.
+times as large as the game's. An item of any size hits a kart as soon as the kart touches what you see, and with
+*Size* 0 % it hits no kart. This holds for karts of every size.
 
 A black hole swallows a kart once the kart's centre is on its black disc, at every size: normal,
 special, and any *Size*. A kart that jumps over it or drives far above or below it, such as under a

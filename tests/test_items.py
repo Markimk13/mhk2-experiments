@@ -29,7 +29,7 @@ from mhk2patch.consts import (CHARS_BASE, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_A
                               ITEM_COL_LIFE, LIFE_ROW, ITEMD_X_COLS, TXT_ITEMD_NEVER, ITEM_CELL_LIFE0, ITEMS3_MAGIC,
                               ITEMS3_OLD, ITEMS4_OLD, ITEMS5_OLD, LIFE_HOOKS, ITEM_BIRTH, KART_MEM, PU_HOLE, LIFE_HOLE_CLOSE,
                               BALL_FRONT_JE, BALL_FRONT_ORIG, BALL_ROOM_HOOK, BALL_ROOM_ORIG, BALL_MAKE, BALL_NONE,
-                              BODY_SLOTS_SITE, BODY_SLOTS, BALL_RESERVE, SPEC_DROP, SPECIAL_K,
+                              BACK_GAP, BODY_SLOTS_SITE, BODY_SLOTS, BALL_RESERVE, SPEC_DROP, SPECIAL_K,
                               OWNER_GRACE, PAGE_ITEMX, ROW_ITEMD_END, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_ITEMX0,
                               ITEMX_ALL, ITEMX_SLOTS, ITEMD_CELLS, ITEMD_ROWS, ITEMD_ITEM_STR0, ITEMD_X_NAMES,
                               ITEMD_Y0, ITEMD_Y_STEP, ITEM_STR_COLS, TUNE_Y_INFO, TUNE_Y_BACK, ITEMX_SEL,
@@ -406,12 +406,14 @@ class Special(unittest.TestCase):
                         if kind == PU_HOLE:
                             reach = HOLE_RADIUS * 2.5 * f * (SPECIAL_K if spec else 1) + 0.6 * max(0, size / 100 - 1)
                         else:
-                            reach = model.item_reach(kind, f, spec, owner=True, size=size)
+                            reach = model.item_reach(kind, f, spec, size=size, corner=kind == PU_FAKE)
+                            if kind == PU_BALL and not spec:     # (it flies away)
+                                reach = min(reach, model.item_reach(kind, 1.0, size=size))
                         self.assertGreater(drop(kind, f, spec, size), reach + 0.35)
 
     def test_item_reach(self):
-        # the game's at 100 %; a larger item reaches as much farther as it is drawn larger, so its
-        # edge stays the kart's part away; 0 % never hits
+        # the game's at 100 %; a larger item reaches as much farther as it is drawn larger, so a kart
+        # is hit when it touches it, at every size; 0 % never hits
         for kind in (PU_BALL, PU_FAKE, PU_XFIELD):
             half = ITEM_HALF[kind]
             stock = SPEC_LEN[kind][2]
@@ -420,14 +422,33 @@ class Special(unittest.TestCase):
             for f in (0.25, 1.0, 4.0):
                 for spec in (False, True):
                     over = model.item_reach(kind, f, spec) - half * f * (SPECIAL_K if spec else 1)
-                    self.assertTrue(0.6 < over < 0.8, (kind, f, spec, over))
+                    self.assertTrue(0.6 < over < 0.81, (kind, f, spec, over))
+                    if kind != PU_BALL and (f, spec) != (1.0, False):
+                        for size in (50, 100, 200):         # the kart's front is 0.64 x its size ahead, its corner 0.85
+                            over = model.item_reach(kind, f, spec, size) - half * f * (SPECIAL_K if spec else 1)
+                            self.assertTrue(0.64 <= over / (size / 100) <= 0.85)
             # what items_on writes gives the same reach
             fx = {t: (mode, a, b) for mode, t, _, a, b in ITEM_FX if isinstance(t, tuple)}
             for name, spec in (("km_lenx", False), ("km_lensx", True)):
                 mode, a, b = fx[name, kind]
                 for f in (0.33, 1.0, 4.0):
-                    self.assertAlmostEqual(stock + model.item_fx(mode, f, a=a, b=b), model.item_reach(kind, f, spec))
+                    grown = model.item_fx(mode, f, a=a, b=b)
+                    if kind == PU_BALL:
+                        self.assertAlmostEqual(stock + grown, model.item_reach(kind, f, spec))
+                    else:                                   # cube_len's half side
+                        self.assertAlmostEqual(half + grown, half * f * (SPECIAL_K if spec else 1))
                 self.assertLess(model.item_fx(mode, 0.0, a=a, b=b), -100)
+
+    def test_cube_gap(self):
+        # the drawn square: its corner hits as its side does, whatever way it is turned
+        gap = model.cube_gap
+        self.assertAlmostEqual(gap((4.2 + 0.8, 0, 0), 4.2), 0)
+        self.assertAlmostEqual(gap((4.2 + 0.8, 0, 4.2), 4.2), 0)       # beside the corner
+        self.assertLess(gap((4.2 + 0.5, 0, 4.2 + 0.5), 4.2), 0)        # 6.65 from the middle: in front of the corner
+        self.assertGreater(gap((4.2 + 0.6, 0, 4.2 + 0.6), 4.2), 0)
+        self.assertAlmostEqual(gap((1.0, 0.285, 0), 0.35, 200), 0.65 - 1.6)   # a 200 % kart's middle is higher
+        self.assertGreater(gap((0, 0, 0), -1000 + 0.35), 900)          # "Groesse" 0 %
+        self.assertTrue(0 < BACK_GAP <= 0.2)
 
     def test_glow_uv(self):
         u, v, w, h = GLOW_UV                              # inside the white middle of trackline.png
