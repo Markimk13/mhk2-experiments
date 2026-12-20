@@ -65,10 +65,7 @@ versions stay.
   a big kart from farther away. The camera behind a bigger kart moves back and up with its size,
   so your kart fills as much of the picture as at 100 %; behind a smaller kart it comes down
   less, so you still see the road ahead. When a wall or a crash brings the camera close, it goes
-  back as quickly as at 100 %. On *Sumpf*, a big kart drives over the low bridge,
-  through the shortcut and past the start without falling through the road. The same goes for
-  karts with a lot of downforce, weight or gravity in the tuning class, and for one piece of road
-  on *Ägypten*. The size counts in
+  back as quickly as at 100 %. The size counts in
   championships with *Pro Figur* on, and a size other than 100 % gives the championship its own
   highscore lists.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#19](https://github.com/Markimk13/mhk2-experiments/issues/19))
@@ -231,6 +228,12 @@ versions stay.
   also in time trials, and on the bridges of *Insel*. Bumps and edges that are really in the
   road still shake the kart.
   ([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))
+- **Races:** karts are no longer put back on the road while they drive over the low bridge on
+  *Sumpf*, through the shortcut there, past its start, or over one piece of road on *Ägypten*. The
+  water that puts a kart back lay too close under the road there. It happened mostly to karts with a
+  lot of speed, downforce, weight or gravity, and to big karts. This counts in every mode and class.
+  A kart that leaves the road still goes into the water.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Computer karts:** the result page shows a time that fits the distance for each kart that is
   still on the road when you finish. Before, a kart more than a lap back could be shown less
   than a second behind you. This bug was in the original game.

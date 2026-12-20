@@ -457,14 +457,7 @@ class KartSize(unittest.TestCase):
 
     def test_water_low(self):
         low = model.WATER_LOW
-        for cls in range(6):                                        # races with computer karts: lower
-            self.assertEqual([model.water_low(8, mode, cls) for mode in (1, 3)], [low, low])
-        for mode in (0, 2, 4, 5):                                   # time trial, duel, challenges
-            self.assertEqual([model.water_low(8, mode, cls) for cls in range(5)], [0.0] * 5)
-            self.assertEqual(model.water_low(8, mode, 5), low)      # ... the tuning class too
-        self.assertEqual([model.water_low(4, mode, 2) for mode in (0, 1)], [0.0, low])     # Ägypten
-        for level in (1, 2, 3, 5, 6, 7):
-            self.assertEqual(model.water_low(level, 1, 5), 0.0)
+        self.assertEqual([model.water_low(level) for level in range(1, 9)], [0, 0, 0, low, 0, 0, 0, low])
         # the wheels of a kart of 200 % whose chassis rests on the deck (0.2 under it), 0.18 above
         # the plane: clear by more than the 0.05 a body digs into the road in a step at 60 FPS
         self.assertGreater(0.18 + low - 0.1 * 2, 0.05)

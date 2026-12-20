@@ -771,12 +771,11 @@ def finish_times(karts):
     return out
 
 
-def water_low(level, mode, cls):
-    """How far the invisible water lies lower in this race, and the catch plane under the low bridge
-    (water_on at the track's load, payload/water.py): WATER_LOW on Sumpf and Ägypten
-    (there only the water) in a race with computer
-    karts (`mode` 1, or 3 with two players) and in the tuning class (`cls` 5) in every mode."""
-    return WATER_LOW if level in (LEVEL_SUMPF, LEVEL_EGYPT) and (cls == 5 or mode in (1, 3)) else 0.0
+def water_low(level):
+    """How far the invisible water of this level lies lower, in every mode and class (water_on at the
+    track's load, payload/water.py): WATER_LOW on Sumpf, with the catch plane under the low bridge,
+    and on Ägypten (only the water)."""
+    return WATER_LOW if level in (LEVEL_SUMPF, LEVEL_EGYPT) else 0.0
 
 
 def kart_scaled(size, car):

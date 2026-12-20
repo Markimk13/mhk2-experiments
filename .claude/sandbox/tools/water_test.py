@@ -2,7 +2,7 @@
 road at the low bridge and in the shortcut, with the mesh as the game has it and lowered
 (sandbox; no keyboard, focus or mouse).
 
-usage: water_test.py <build dir> <out dir> <step> [size] [--off] [--karts N] [--secs S] [--track N] [--du N]
+usage: water_test.py <build dir> <out dir> <step> [size] [--off] [--karts N] [--secs S] [--track N] [--du N] [--mode N]
   --small: every character at 50 % but Schneemann (size), so small karts meet the lowered water
   --raise X0,X1,Z0,Z1: the mesh there back to the game's height (in memory), the rest lowered
   --du N: player 1's kart at N %, the others at size
@@ -19,6 +19,8 @@ usage: water_test.py <build dir> <out dir> <step> [size] [--off] [--karts N] [--
   drop: karts that come near a place of PLACES are set down there, standing, 0.6 above the road over
     the water or the open water beside it: how many fell (state 15) within 1.5 s (2.5 s in open water), did not
     or left it.
+    --mode 0 (time trial) or 4 (a random challenge on the track, from the menu): player 1's kart
+    alone, a new game for each race until --secs of race time are over.
 """
 import math, os, struct, subprocess, sys, time
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -44,6 +46,7 @@ TUNED, CLS = opt("--tune", "180,325,50,75,100,125,100,100"), opt("--cls", 5)
 BOOST = "--boost" in sys.argv
 SMALL = "--small" in sys.argv
 KARTS, SECS, TRACK = opt("--karts", 25), opt("--secs", 150.0), opt("--track", 7)
+MODE = opt("--mode", 1)
 OFF = "--off" in sys.argv
 argv = [a for a in sys.argv[1:] if a not in ("--off", "--small", "--boost")]
 build, outdir, step = argv[:3]
@@ -115,7 +118,10 @@ def start(g, size, karts, mode=1, cls=5):
     for i in range(4):
         g.write(g.gp + 0x28 + 4 * i, struct.pack("<i", TRACK))
     g.write(g.gp + 0x48, struct.pack("<i", 0))
-    g.start_time_trial(cls, TRACK, mode=mode)
+    if mode == 4:
+        challenge(g)
+    else:
+        g.start_time_trial(cls, TRACK, mode=mode)
     time.sleep(0.3)
     if RAISE:
         x0, x1, z0, z1 = [float(v) for v in RAISE.split(",")]
@@ -123,6 +129,26 @@ def start(g, size, karts, mode=1, cls=5):
             if x0 <= v[0] <= x1 and z0 <= v[2] <= z1:
                 g.write(at + 4, struct.pack("<f", v[1] + P.WATER_LOW))
     return K.cars(g)
+
+
+def challenge(g):
+    """A random challenge on TRACK, from the menu as a player starts it (draws until the track fits)."""
+    import challenge_flow as F
+    g.page(P.PAGE_MODE)
+    time.sleep(0.5)
+    F.press(g, P.MODE_ITEM_CH)
+    for _ in range(80):
+        F.press(g, P.CH_ITEM_RANDOM, wait=0.3)
+        if F.i32(g, g.gp + 0x20) == TRACK:
+            break
+    else:
+        raise SystemExit("no challenge on track %d in 80 draws" % TRACK)
+    n0 = g.init_count()
+    F.press(g, P.CH_ITEM_NEXT, wait=0.2)
+    t0 = time.time()
+    while g.init_count() == n0 or g.race_time() <= 0.0:
+        assert time.time() - t0 < 90, "the challenge did not start"
+        time.sleep(0.2)
 
 
 def vertices(g, at=0x98):
@@ -221,17 +247,18 @@ def mesh(g):
         time.sleep(1.5)
 
 
-def drop(g):
+def drop(g, res, secs):
     import topspeed as TS
-    cs = start(g, SIZE, KARTS)
+    cs = start(g, SIZE, KARTS, MODE, CLS)[:KARTS if MODE in (1, 3) else 1]
     sizes = list(g.read(K.km(BASE, "km_size"), len(cs)))
     ys = water_ys(g)
-    say("drop, karts of %s %%, water %s: mesh %.3f .. %.3f" % (sorted(set(sizes)), "as in the game" if OFF else "lowered", min(ys), max(ys)))
+    say("drop, mode %d, class %d, karts of %s %%, water %s: mesh %.3f .. %.3f" % (MODE, g.u32(g.gp + 0x10), sorted(set(sizes)), "as in the game" if OFF else "lowered", min(ys), max(ys)))
     E.take_over(g, 0)
     anim = lambda c: struct.unpack("<i", g.read(c + P.CAR_ANIM, 4))[0]
-    res, busy, free = {}, {}, {}
+    busy, free = {}, {}
     t0, pics = g.race_time(), set()
-    while g.race_time() - t0 < SECS:
+    now = t0
+    while now - t0 < secs and not (MODE not in (1, 3) and g.u32(cs[0] + 0x2D0) > 2):     # solo: until the finish
         now = g.race_time()
         for k, c in enumerate(cs):
             if k in busy:
@@ -269,18 +296,30 @@ def drop(g):
             g.write(at, struct.pack("<3f", x, y + 0.285 * sizes[k] / 100 + 0.6, z))
             busy[k] = (n, now, x, z, y)
         time.sleep(0.005)
-    for n, q in enumerate(PLACES):
-        for size in sorted(set(sizes)):
-            r = res.get((q[0], size))
-            if r:
-                say("  %-16s size %3d: %s" % (q[0], size, "; ".join("%s %d (after %s s)" % (w, len(v), " ".join("%.2f" % a for a in v[:8])) for w, v in sorted(r.items()))))
+    return now - t0
+
+
+def drop_report(res):
+    for q in PLACES:
+        for size in sorted({k[1] for k in res if k[0] == q[0]}):
+            r = res[q[0], size]
+            say("  %-16s size %3d: %s" % (q[0], size, "; ".join("%s %d (after %s s)" % (w, len(v), " ".join("%.2f" % a for a in v[:8])) for w, v in sorted(r.items()))))
 
 
 g = None
 T.restore()
-g = G.Game(exe)
-try:
-    globals()[step](g)
-finally:
-    g.kill()
-    T.restore()
+results, left = {}, SECS
+while left > 0:
+    g = G.Game(exe)
+    try:
+        if step == "drop":
+            left -= max(drop(g, results, left), 1.0)
+        else:
+            globals()[step](g)
+            left = 0
+    finally:
+        g.kill()
+        T.restore()
+        time.sleep(1.0)
+if step == "drop":
+    drop_report(results)

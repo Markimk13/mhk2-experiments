@@ -331,7 +331,7 @@ def kart_size_sites(L, P, rel):
     P.append((KCAM_GROW_SITE, bytes.fromhex(KCAM_GROW_BYTES), rel(0xE8, KCAM_GROW_SITE, L["cam_grow"]) + b"\x90",
               "driver camera: the way back after a wall times the size of a big kart (cam_grow)"))
     P.append((WATER_SITE, rel(0xE8, WATER_SITE, EDGE_FLAGS), rel(0xE8, WATER_SITE, L["water_low"]),
-              "track load: the invisible water of Sumpf and Ägypten lower in a race or the tuning class (water_low)"))
+              "track load: the invisible water of Sumpf and Ägypten lower (water_low)"))
     P.append((FINISH_SITE, rel(0xE8, FINISH_SITE, FINISH_TIMES), rel(0xE8, FINISH_SITE, L["finish_times"]),
               "race end: the times of the karts still on the road from their distance and pace (finish_times)"))
     P.append((PLANE_SITE, rel(0xE8, PLANE_SITE, EDGE_FLAGS), rel(0xE8, PLANE_SITE, L["plane_low"]),

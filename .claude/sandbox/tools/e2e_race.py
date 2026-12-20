@@ -96,7 +96,7 @@ def take_over(g, idx):
     r.call(PLANNER_CTOR, ecx=p, args=(car,))
     dbg and print("  planner built", flush=True)
     g.write(slot, struct.pack("<I", p))
-    c = r.call(NEW, args=(0xC0,))
+    c = r.call(NEW, args=(0xCC,))                       # as the patched game (0x40976D: 12 bytes for geo_watch)
     ctl = r.call(CTL_CTOR, ecx=c, args=(p,))
     dbg and print("  controller %08X" % ctl, flush=True)
     r.call(SET_CTL, ecx=car, args=(ctl,))

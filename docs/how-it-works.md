@@ -250,9 +250,9 @@ and 7700 bytes of data in a new section, `.mod200`.
     gravity or speed did. The track's load (fn 0x4428E0) calls 0x469FA0 for each part of the two
     meshes (0x442D45 and 0x442B65), before the collision object is built. There `water_low` moves
     the water 0.25 down, and `plane_low` the plane's six corners round the bridge, in memory only.
-    This happens on level 8 in a championship, and in the tuning class in every mode. Other
-    time trials, duels and challenges keep the game's meshes. The game reads them from its archive
-    for every race, so the next race starts with the original ones. Less than 1 % of the water, at
+    This happens in every mode and class, so a kart of normal size has the same track in a
+    championship and in a time trial. The game reads the meshes from its archive for every race, so
+    nothing adds up. Less than 1 % of the water, at
     its banks, is shallower than 0.25, so a kart of 50 % is still put back. The plane stays where
     it is elsewhere, because ground beside the road lies just under it. On *Ägypten* (level 4),
     the water over the pits lies 0.27 under one piece of road, and `water_low` lowers it as well.
