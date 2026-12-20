@@ -438,6 +438,23 @@ class KartSize(unittest.TestCase):
         self.assertEqual(model.kart_size(0, 1, chars, sizes, 300), 100)
         self.assertEqual(model.kart_size(1, 1, chars, [40] * CHARS, 100), 100)
 
+    def test_finish_times(self):
+        # the user's race of 2026-12-20 (Sumpf): 1.58 laps back, 210.05 s -> not 0.06 s behind
+        t = model.finish_times([(3, 3.49, [70.0, 70.0, 70.05]), (1, 1.91, [100.0]), (1, 1.91, [101.0]), (1, 1.90, [99.0])])
+        s = [sum(x) for x in t]
+        self.assertAlmostEqual(s[1], 210.05 * 3 / 1.42, places=2)          # 7:24 at its mean pace
+        self.assertEqual(t[1][0], 100.0)                                   # a finished lap stays
+        self.assertEqual(s, sorted(s))
+        self.assertEqual(len(set(s)), 4)
+        # just behind: the distance at its pace; one that stands on the grid, behind the line
+        near, stands = model.finish_times([(3, 3.02, [50, 50, 50]), (2, 3.0, [50.5, 50.5]), (0, -0.03, [])])[1:]
+        self.assertAlmostEqual(sum(near), 150 + 0.02 * 150 / 2.98, places=3)
+        self.assertAlmostEqual(sum(stands), 150 + 3 * 150, places=3)
+        self.assertTrue(all(x > 0 for x in near + stands))
+        # a missed start line (progress a lap ahead of its laps), a car that was through before
+        t = model.finish_times([(3, 3.4, [40, 40, 40]), (3, 3.02, [50, 50, 50]), (1, 2.9, [50])])
+        self.assertGreater(sum(t[2]), 150)
+
     def test_water_low(self):
         low = model.WATER_LOW
         for cls in range(6):                                        # races with computer karts: lower

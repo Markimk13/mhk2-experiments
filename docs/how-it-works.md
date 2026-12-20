@@ -164,6 +164,18 @@ and 7700 bytes of data in a new section, `.mod200`.
   come from four tables (up to 11, 23, 49 and 50 karts). The result pages (10h, 11h, 12h) show
   every human and the next 7 − h computer karts per page, with the page buttons from the builder
   0x413E20.
+- **Times of the karts still on the road** (1.14). When the last human kart is through, the race
+  update calls fn 0x437920 (at 0x406E7D). For each missing lap, the game writes the mean of the
+  kart's finished laps, or 90 s without one, and then adds up to 1 s until the kart is behind the
+  one in front. The distance left did not count, so karts 1.6 laps back got 0.06 s. `finish_times`
+  takes its place: T is the time of the kart that has just come in, D the laps a kart has
+  driven (its progress car+220h against the one of that kart). Its time is T + (3 − D) × T / D,
+  with D at least 1 in the pace. Finished laps keep their times. Before that, it
+  sets the karts to "done" and calls the sort of the places (fn 0x438090), which fixes the final
+  order. The game did that one frame later, so two karts side by side could change places after
+  the estimate. It also sets the lap counter of each kart to 3. The karts drive on, and the game
+  would write the real time over the estimate when one crosses the line. A kart never gets a time before the one in front of it. The points use the places,
+  the total times of a championship these times.
 - **Limits of the game for 50 karts.** The physics world's table of active objects holds
   RwPhysics::Init's vehicle count (push 32h at 0x468EA0). It also holds the moving props, so the
   patch raises it to 100. Each sound sample gets 49 DirectSound duplicates instead of 6
@@ -502,7 +514,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   progress of player 1 instead (each step taken into −0.5 to 0.5, so the wrap at 0 counts
   right). The race ends at the challenge's length. The lap timer becomes lap 1, because the
   game takes the time from the sum of the three lap times. The lap counter becomes 3: at the
-  race end, fn 0x437920 gives every kart with fewer laps estimated lap times of about 90 s.
+  race end, every kart with fewer laps gets estimated lap times (`finish_times`).
 - **Result.** The result overlay (page 0Eh) adds the lines *Runde 1* to *Runde 3* and *Gesamt*
   from 0x422643 on. In a challenge, the patch adds its own lines instead (texts 168 to 170) and
   continues at 0x4233B5: the run's time and, in a daily challenge, the best time of the day or

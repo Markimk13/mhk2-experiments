@@ -751,6 +751,26 @@ def kart_size(kart, humans, chars, sizes, du, counts=True):
     return size if SIZE_ROW[0] <= size <= SIZE_ROW[1] else SIZE_STD
 
 
+def finish_times(karts):
+    """The lap times at the race end (payload/finish_times.py). `karts` in race order: (laps,
+    progress, times of its finished laps). The one through with the longest time T has just come in;
+    a kart on the road drives on at T / (laps driven), at most T per lap, and stays behind the kart
+    in front, by FINISH_GAP where the estimate would not."""
+    T, line = max((sum(t), p) for laps, p, t in karts if laps >= 3)
+    out, front = [], 0.0
+    for laps, p, done in karts:
+        t = list(done[:3])
+        if laps < 3:
+            r = min(max(line - p - (2 - laps), 0.0), 1.0)
+            pace = T / max(laps + 1 - r, 1.0)
+            t = t[:laps] + [T - sum(t[:laps]) + r * pace] + [pace] * (2 - laps)
+            if sum(t) <= front:
+                t[2] += front - sum(t) + FINISH_GAP
+        front = sum(t)
+        out.append(t)
+    return out
+
+
 def water_low(level, mode, cls):
     """How far the invisible water lies lower in this race, and the catch plane under the low bridge
     (water_on at the track's load, payload/water.py): WATER_LOW on Sumpf and Ägypten

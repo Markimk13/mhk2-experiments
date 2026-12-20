@@ -177,6 +177,12 @@ def result_check(g, km, stem):
     check(rank == want, "%s: km_rank %s, race places give %s" % (stem, rank, want))
     times = km.floats("km_time")
     state["rank"], state["time"] = rank, times
+    slow = sorted(times)[0] * 1.5                        # far back: did it stand still, or is its progress wrong?
+    for k, c in enumerate(E.cars(g)):
+        if times[k] > slow:
+            print("  far back: kart %d time %.2f laps %d progress %.3f wraps %d at (%.1f %.1f %.1f)" % (
+                k, times[k], E.i32(g, c + 0x264), E.f32(g, c + 0x220), E.i32(g, c + 0x230),
+                *struct.unpack("<3f", g.read(c + 0x10, 12))), flush=True)
     if state["pts"] is None:
         state["pts"], state["tot"] = [0] * n, [0.0] * n
     pts = km.ints("km_pts")

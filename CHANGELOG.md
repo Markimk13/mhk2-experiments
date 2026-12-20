@@ -231,6 +231,11 @@ versions stay.
   also in time trials, and on the bridges of *Insel*. Bumps and edges that are really in the
   road still shake the kart.
   ([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))
+- **Computer karts:** the result page shows a time that fits the distance for each kart that is
+  still on the road when you finish. Before, a kart more than a lap back could be shown less
+  than a second behind you. This bug was in the original game.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+  → [Opponents](docs/opponents.md#good-to-know)
 - **Phantom karts:** the phantom now drives exactly in step with the run it was recorded from,
   and it crosses the finish line at its recorded time. The original game showed every phantom
   about 0.2 s behind its run, and at the end the phantom stopped short of the line and jumped

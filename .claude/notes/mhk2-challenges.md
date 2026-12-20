@@ -179,7 +179,7 @@ and (only *Täglich*) the best time of the day; *Weiter* races against the best-
 - **Result overlay (page 0Eh)** listed laps 1..3 and *Gesamt* (texts 361..364, blocks from
   0x422643; duel / 2P use a second set from 0x422C1F). In a challenge `ch_result` replaces them
   (see "Result lines" below).
-- **Total 4:32 for a 2.6 s run:** at the race end fn 0x437920 gives every kart with car+264h < 3
+- **Total 4:32 for a 2.6 s run** (since 1.14 `finish_times` takes the place of this fn, [[mhk2-more-opponents]]): at the race end fn 0x437920 gives every kart with car+264h < 3
   estimated lap times (average of its laps, else 90 s, times a random factor) and sets car state
   4. `ch_finish` now also sets car+264h = 3. The phantom header (written at the finish) had been
   right all along.

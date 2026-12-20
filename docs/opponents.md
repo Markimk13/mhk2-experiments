@@ -274,6 +274,11 @@ settings* (*250 cc, eigene Einstellungen*).
   example on Egypt (*Ägypten*). The race counts these karts from behind the
   line, so the positions are right from the start. Before 1.14 the race counted them as one lap ahead, and
   some karts at the very back waited about one lap before they drove.
+- **Times on the result page.** The race ends when the last player is through. The game then
+  works out a time for each computer kart that is still on the road: it drives the rest at the
+  mean pace it had so far. So a kart that is a lap back gets a time about a lap later. Before 1.14
+  such a kart could be shown less than a second behind you. A kart that has driven less than one
+  lap gets a time as if it drove at a third of the winner's pace.
 - **Frame rate.** More karts need more of your PC. On the test PC, the game ran at 200 FPS with
   25 karts and at 179 FPS with 49 karts (see *Details*).
 - **Not tested:** improved karts in 100 cc and 200 cc, and in the tuning class with values other

@@ -647,6 +647,13 @@ GAME_ELEMENTS = 0x00401780
 BOX_HOOK, BOX_BACK = 0x004586D0, 0x004586D7     # the item box's update (ecx = box; +68h: 1 = there)
 BOX_TAKE, BOX_TAKE_BACK = 0x0045889D, 0x004588A7  # ... a kart took it (edi = box, ebp = the kart's index in the car list)
 CAR_LAPS = 0x264
+# The times of the karts still on the road at the race end (payload/finish_times.py)
+FINISH_SITE = 0x00406E7D            # race update: call FINISH_TIMES (ecx = the race object, +10h / +14h cars, +38h race order)
+FINISH_TIMES = 0x00437920
+CAR_LAP_TIMES = 0x258               # three floats, the finished laps
+CAR_PROGRESS = 0x220                # laps driven, from the start of the path (lap_prog)
+RACE_SORT = 0x00438090              # thiscall: the places (+38h order, +48h place of each kart; +54h karts in their final place)
+FINISH_GAP = 0.01                   # seconds behind the kart in front where the estimate would not be behind it
 CAR_ANIM_HIT, CAR_ANIM_RESPAWN = 24, 20
 RT_CRASH, RT_HIT, RT_USED = 1, 2, 4  # RT_FLAGS: this race had a crash / a power-up hit the player / the player fired one
 RT_PICKED, RT_CAN, RT_LASTLAP = 8, 0x10, 0x20   # ... picked one up / a Turbodose was on / last at the start of the last lap
