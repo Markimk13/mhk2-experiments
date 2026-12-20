@@ -1,8 +1,8 @@
-"""Draw the word EXPERIMENTS under the logo's 2, and EXP for the small logo, as tools/mhk2patch/logo_word.py.
+"""Draw the word EXPERIMENTS under the logo's 2 and write it as tools/mhk2patch/logo_word.py.
 
 The letters are drawn here, from polygons and arcs: no font, no picture of the game.
 
-usage: logo_word.py [preview]     (preview_LOGO.ppm, preview_LOGO_EXP.ppm: 4x, on a brown ground)
+usage: logo_word.py [preview.ppm]     (the preview: 4x, on a brown ground)
 """
 import math
 import os
@@ -10,12 +10,9 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 OUT = os.path.join(ROOT, "tools", "mhk2patch", "logo_word.py")
-# (name, word, height of a letter in pixels of logo.png (512 x 256), width of the red outline). The
-# sub-menus show the logo at half size, so EXP is about twice as big: as high on the screen as the
-# word of the main menu, as large as fits under the 2 (user 2026-12-20: "the small logo just gets
-# EXP in a fitting text size").
-WORDS = (("LOGO", "EXPERIMENTS", 13.75, 2.1), ("LOGO_EXP", "EXP", 26.0, 4.0))
+H = 13.75               # height of a letter in pixels of logo.png (512 x 256)
 T = 0.27                # thickness of a stroke, in letter heights
+EDGE = 2.1              # width of the red outline
 SPACE = 0.17            # between two letters, in letter heights
 SS = 6                  # samples per pixel and axis
 # The word is parallel to the lower edge of the 2, measured on logo.png: y = EDGE_Y - SLOPE * x for
@@ -78,7 +75,7 @@ def inside(poly, x, y):
     return hit
 
 
-def draw(word, H, EDGE):
+def draw(word):
     """(x, y in logo.png, width, height, bytes): per pixel the high nibble = opacity, the low one = red 0 .. yellow 15."""
     polys, x = [], 0.0
     for c in word:
@@ -124,40 +121,31 @@ def draw(word, H, EDGE):
 
 
 def main():
-    names = sorted("%s_%s" % (n, k) for n, _, _, _ in WORDS for k in ("H", "PIXELS", "W", "X", "Y"))
-    lines = ['"""The words of the logo, written by .claude/sandbox/tools/logo_word.py: EXPERIMENTS (LOGO_*) for the',
-             "main menu and the loading screens, EXP (LOGO_EXP_*) for the small logo of the other menu pages.", "",
-             "Never edit it by hand. One byte per pixel: the high nibble is the opacity, the low nibble the",
+    left, top, width, height, pix = draw("EXPERIMENTS")
+    lines = ['"""The word EXPERIMENTS of the logo, written by .claude/sandbox/tools/logo_word.py.',
+             "", "Never edit it by hand. One byte per pixel: the high nibble is the opacity, the low nibble the",
              'colour from LOGO_RED (0) to LOGO_YELLOW (15).', '"""', "",
-             "__all__ = %s" % str(sorted(names + ["LOGO_RED", "LOGO_YELLOW"])).replace("'", '"'), "", "",
-             "LOGO_RED, LOGO_YELLOW = %r, %r" % (RED, YELLOW)]
-    for name, word, size, edge in WORDS:
-        left, top, width, height, pix = draw(word, size, edge)
-        lines += ["", "# %s, letters %g px high" % (word, size),
-                  "%s_X, %s_Y = %d, %d           # its place in logo.png" % (name, name, left, top),
-                  "%s_W, %s_H = %d, %d" % (name, name, width, height), "%s_PIXELS = bytes.fromhex(" % name]
-        hx = pix.hex()
-        lines += ['    "%s"' % hx[i:i + 110] for i in range(0, len(hx), 110)]
-        lines[-1] += ")"
-        print("%s: %d x %d at %d, %d, %d bytes" % (word, width, height, left, top, len(pix)))
-        if len(sys.argv) > 1:
-            preview(sys.argv[1] + "_" + name + ".ppm", width, height, pix)
+             '__all__ = ["LOGO_H", "LOGO_PIXELS", "LOGO_RED", "LOGO_W", "LOGO_X", "LOGO_Y", "LOGO_YELLOW"]', "", "",
+             "LOGO_X, LOGO_Y = %d, %d           # its place in logo.png" % (left, top),
+             "LOGO_W, LOGO_H = %d, %d" % (width, height), "LOGO_RED, LOGO_YELLOW = %r, %r" % (RED, YELLOW),
+             "LOGO_PIXELS = bytes.fromhex("]
+    hx = pix.hex()
+    lines += ['    "%s"' % hx[i:i + 110] for i in range(0, len(hx), 110)]
+    lines[-1] += ")"
     with open(OUT, "w", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
-    print("-> tools/mhk2patch/logo_word.py")
-
-
-def preview(path, width, height, pix):
-    k, img = 4, bytearray()
-    for y in range(height * k):
-        for x in range(width * k):
-            v = pix[y // k * width + x // k]
-            for c in range(3):
-                s = RED[c] + (YELLOW[c] - RED[c]) * (v & 15) / 15
-                b = (70, 55, 30)[c]
-                img.append(round(b + (s - b) * (v >> 4) / 15))
-    with open(path, "wb") as f:
-        f.write(b"P6 %d %d 255\n" % (width * k, height * k) + img)
+    print("%d x %d at %d, %d, %d bytes -> tools/mhk2patch/logo_word.py" % (width, height, left, top, len(pix)))
+    if len(sys.argv) > 1:
+        k, img = 4, bytearray()
+        for y in range(height * k):
+            for x in range(width * k):
+                v = pix[y // k * width + x // k]
+                for c in range(3):
+                    s = RED[c] + (YELLOW[c] - RED[c]) * (v & 15) / 15
+                    b = (70, 55, 30)[c]
+                    img.append(round(b + (s - b) * (v >> 4) / 15))
+        with open(sys.argv[1], "wb") as f:
+            f.write(b"P6 %d %d 255\n" % (width * k, height * k) + img)
 
 
 if __name__ == "__main__":

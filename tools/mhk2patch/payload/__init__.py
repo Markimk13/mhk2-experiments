@@ -42,7 +42,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     water                the invisible water of Sumpf and the catch plane under its low bridge, lower in races
     finish_times         the times of the karts still on the road when the race ends
     update_check         the update check and its button
-    logo                 the word EXPERIMENTS on the main menu's logo and the loading screens, EXP on the small one
+    logo                 the word EXPERIMENTS on the main menu's logo and the loading screens
     data                 the tables, numbers and strings behind the code
 """
 from . import (

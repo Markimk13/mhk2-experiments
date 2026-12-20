@@ -234,13 +234,12 @@ def site_patches(labels):
         data(va, orig, new, "item element (kind %d): %Xh bytes, + factor, owner and birth time (Items)" % (kind, size + ITEM_GROW))
     for va, label, what in SPEC_GS_CALLS:
         retarget(va, GS_GET, label, what + " x %g when special (Items)" % SPECIAL_K)
-    retarget(LOGO_READ_CALL, IMAGE_READ, "logo_read", "pictures: EXPERIMENTS on the logo of the main menu and the loading screens, EXP on the small one")
+    retarget(LOGO_READ_CALL, IMAGE_READ, "logo_read", "pictures: the word EXPERIMENTS on the logo of the main menu and the loading screens")
     for va, height, what in LOGO_CROPS:
         data(va, "68 " + _le_float(height), "68 " + _le_float(height * LOGO_CROP), "logo of the %s: without the word (rectangle)" % what)
     for va in LOGO_CROP_UV:
-        data(va, "68 " + _le_float(1.0), "68 " + _le_float(LOGO_CROP / LOGO_COPIES), "logo of the credits: the copy without a word (picture part)")
-    retarget(LOGO_UV_CALL, RECT_SET, "logo_uv", "logo of the main menu: the copy with EXPERIMENTS")
-    retarget(LOGO_UV_SMALL_CALL, RECT_SET, "logo_uv_small", "small logo of the menu pages: the copy with EXP")
+        data(va, "68 " + _le_float(1.0), "68 " + _le_float(LOGO_CROP / 2), "logo without the word (picture part)")
+    retarget(LOGO_UV_CALL, RECT_SET, "logo_uv", "logo of the main menu: the copy with the word")
     retarget(HUD_ICON_CALL, SPRITE_DRAW, "glow_icon", "HUD item icon: a gold glow behind a special item (Items)")
     jump(GS_READ_END, GS_READ_END_ORIG, "items_gs_read", "karts.txt [PowerUpInfo] read: the strengths per item again (Items)")
     for va, kind, t in ITEM_HIT_SITES:                  # #43 point 3: "Treffer"

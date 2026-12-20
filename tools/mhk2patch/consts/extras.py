@@ -979,29 +979,22 @@ PAUSE_Y_CHAMP = 48
 assert PAUSE_Y_NEW[-1] + PAUSE_Y_CHAMP <= 550
 
 # The word EXPERIMENTS under the 2 of the logo (1.14, user 2026-12-19; since 2026-12-20 parallel to
-# the 2's lower edge), on the main menu and the loading screens; the small logo of the other menu
-# pages has EXP (user 2026-12-20), the credits none. The texture reader (0x5372C0)
+# the 2's lower edge), on the main menu and the loading screens only. The texture reader (0x5372C0)
 # calls the image reader at LOGO_READ_CALL; logo_read blends the word (logo_word.py) into the
-# pictures of LOGO_PICTURES: the first 9 bytes of the name, the height, where the 512 x 256 logo
-# picture sits in it and the word (logo_word.py's prefix) (measured: the logo painted into each loading picture is logo.png pixel for pixel).
+# pictures of LOGO_PICTURES: the first 9 bytes of the name, the height, and where the 512 x 256 logo
+# picture sits in it (measured: the logo painted into each loading picture is logo.png pixel for pixel).
 IMAGE_READ, LOGO_READ_CALL = 0x005392A0, 0x0053741C     # RwImage* (const char* name, const char* mask), cdecl
 IMAGE_CREATE, IMAGE_ALLOC, IMAGE_DESTROY = 0x005384D0, 0x00538590, 0x00538530   # (w, h, depth), (image), (image), cdecl
 IMAGE_WIDTH, IMAGE_HEIGHT, IMAGE_DEPTH, IMAGE_STRIDE, IMAGE_PIXELS = 0x04, 0x08, 0x0C, 0x10, 0x14      # RwImage
 # Every menu page draws logo.png (fn 0x411080): the main menu and the quit question 512 x 256, the
-# credits 700 x 350 and faint, all others 256 x 128 (also the patch's pages above 1Bh). The slanted
-# words reach up beside the 2, so they cannot be cut off. logo_read makes the picture four times as
-# high (LOGO_COPIES): the logo as it is for the credits (they show LOGO_CROP of it, the logo ends at
-# row 222), the logo with EXP for the sub-menus (logo_uv_small), the logo with EXPERIMENTS for the
-# main menu and the quit question (logo_uv), and a spare copy (a power of two). The second row of
-# logo.png matches the picture after it has become four times as high.
-LOGO_PNG_H, LOGO_COPIES = 256, 4
-LOGO_PICTURES = ((b"logo.png", LOGO_PNG_H, 0, LOGO_PNG_H, "LOGO_EXP"), (b"logo.png", LOGO_COPIES * LOGO_PNG_H, 0, 2 * LOGO_PNG_H, "LOGO"),
-                 (b"title.bmp", 600, 119, 99, "LOGO"), (b"loading_m", 600, 127, 97, "LOGO"), (b"loading_0", 600, 145, 97, "LOGO"))
+# credits 700 x 350 and faint, all others 256 x 128. The slanted word reaches up beside the 2, so it
+# cannot be cut off there. logo_read makes the picture twice as high: above the logo as it is, for
+# the credits and the sub-menus (they show LOGO_CROP of it, the logo ends at row 222), below it the
+# logo with the word, for the main menu (logo_uv, in place of the call that sets its picture part).
+LOGO_PNG_H = 256
+LOGO_PICTURES = ((b"logo.png", LOGO_PNG_H, 0, LOGO_PNG_H), (b"title.bmp", 600, 119, 99), (b"loading_m", 600, 127, 97),
+                 (b"loading_0", 600, 145, 97))
 LOGO_CROP = 224 / 256
-LOGO_CROPS = ((0x0041110B, 350.0, "credits"),)      # push height (float)
-LOGO_CROP_UV = (0x00411128,)                        # push 1.0: the height in the picture
-LOGO_UV_CALL, LOGO_UV_SMALL_CALL, RECT_SET = 0x00411100, 0x00411179, 0x0050A800     # Rect::Rect(x, y, w, h), thiscall
-# The pages whose column heads sit under the small logo's 2 (y 116, where EXP is): their small logo
-# has no word (the copy of the credits). The menu page is at menu+140h; esi is the menu at the call.
-LOGO_PLAIN_PAGES = (PAGE_TUNING, PAGE_FIGL, PAGE_CHARS, PAGE_ITML, PAGE_ITEMD)
-MENU_PAGE_NO = 0x140
+LOGO_CROPS = ((0x0041110B, 350.0, "credits"), (0x0041114A, 128.0, "sub-menus"))   # push height (float)
+LOGO_CROP_UV = (0x00411128, 0x00411167)                                             # push 1.0: the height in the picture
+LOGO_UV_CALL, RECT_SET = 0x00411100, 0x0050A800     # the main menu's picture part; Rect::Rect(x, y, w, h), thiscall

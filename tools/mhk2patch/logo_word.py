@@ -1,18 +1,15 @@
-"""The words of the logo, written by .claude/sandbox/tools/logo_word.py: EXPERIMENTS (LOGO_*) for the
-main menu and the loading screens, EXP (LOGO_EXP_*) for the small logo of the other menu pages.
+"""The word EXPERIMENTS of the logo, written by .claude/sandbox/tools/logo_word.py.
 
 Never edit it by hand. One byte per pixel: the high nibble is the opacity, the low nibble the
 colour from LOGO_RED (0) to LOGO_YELLOW (15).
 """
 
-__all__ = ["LOGO_EXP_H", "LOGO_EXP_PIXELS", "LOGO_EXP_W", "LOGO_EXP_X", "LOGO_EXP_Y", "LOGO_H", "LOGO_PIXELS", "LOGO_RED", "LOGO_W", "LOGO_X", "LOGO_Y", "LOGO_YELLOW"]
+__all__ = ["LOGO_H", "LOGO_PIXELS", "LOGO_RED", "LOGO_W", "LOGO_X", "LOGO_Y", "LOGO_YELLOW"]
 
 
-LOGO_RED, LOGO_YELLOW = (205, 22, 14), (255, 243, 0)
-
-# EXPERIMENTS, letters 13.75 px high
 LOGO_X, LOGO_Y = 366, 204           # its place in logo.png
 LOGO_W, LOGO_H = 143, 36
+LOGO_RED, LOGO_YELLOW = (205, 22, 14), (255, 243, 0)
 LOGO_PIXELS = bytes.fromhex(
     "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
@@ -108,72 +105,3 @@ LOGO_PIXELS = bytes.fromhex(
     "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     "000000000000000000000000000000000000000000000000000000000000000000")
-
-# EXP, letters 26 px high
-LOGO_EXP_X, LOGO_EXP_Y = 364, 213           # its place in logo.png
-LOGO_EXP_W, LOGO_EXP_H = 81, 43
-LOGO_EXP_PIXELS = bytes.fromhex(
-    "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-    "00000000000000000010205070806040100000000000000000000000000000000000000000000000000000000000000000000000000000"
-    "0000000000000000000000000000000000000000000000000000001030507080a0c0e0f0f0f0f0f0f0f0f0a04000000000000000000000"
-    "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010305070502070e0f0f0"
-    "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0b02000000000000000000000000000000000000000000000000000000000000000000000000000"
-    "00000000000000000010507090a0c0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0e04000000000000000000000"
-    "0000000000000000000000000000000000000000000000000000103050706030000060e0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0"
-    "f0f0f0f1f2f5f7f8f6f3f0f0f0f0f0f0400000000000000000000000000000000000000000000000000000000010508090a0c0f0f0f0f0"
-    "f0f0f0a060f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f1f3f5f7f8fafcfefffffffffffffffcf5f0f0f0f0e0200000000000000000000000"
-    "000000000000002030508090b0b09080f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f1f3f5f7f0f0f0f0f5ffffffffffffff"
-    "fffffffffffffffffffaf0f0f0f0b0000000000000000000002030508090b0c0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0"
-    "f0f0f0f0f1f7f9fafcfffffffffaf0f0f0f0f4fffffffffffffffffffffffffffffffffff9f0f0f0f040000000003080b0c0f0f0f0f0f0"
-    "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f1f3f5f7f3f0f0f0f0f0f8fffffffffffffffff4f0f0f0f0f2ffffffffffffffffffff"
-    "fffffffffffffffff5f0f0f0a000000090f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f7f9fafcfffffffffffef1f0f0f0"
-    "f1fefffffffffffffffbf0f0f0f0f0f0fffffffffffffffffffffffffffffffffffffcf0f0f0f0000060f0f0f0f0f0f0f0f0f0f0f0f0f0"
-    "f0f2f3f5f8f9fbf7f0f0f0f0f6fffffffffffffffffffcf0f0f0f7fffffffffffffffff5f0f0f0f0f0f0fdfffffffffffffffffcfafafe"
-    "fffffffffffff2f0f0f03000c0f0f0f0f0f0f0f2f3f5f8f9fbfcfffffffffffffffaf0f0f0f0f0f9fffffffffffffffffffaf0f0fdffff"
-    "fffffffffffcf0f0f0f0f0f0f0fbfffffffffffff5f0f0f0f0f1fefffffffffff5f0f0f05000e0f0f0f0fbfcffffffffffffffffffffff"
-    "fffffffffcf0f0f0f0f0f0fcfffffffffffffffffff7f5fffffffffffffffff6f0f0f0f0f0f0f0fafffffffffffff7f0f0f0f0f0faffff"
-    "fffffff7f0f0f07000d0f0f0f0fdfffffffffffffffffffffffffffffffffef0f0f0f0f0f0f1fdfffffffffffffffffffdffffffffffff"
-    "fffdf0f0f0f0c0f0f0f0f8fffffffffffff8f0f0f0f0f0fdfffffffffff5f0f0f05000c0f0f0f0fcffffffffffffffffffffffffffffff"
-    "fffff0f0f0f0f0f0f0f3fffffffffffffffffffffffffffffffffff8f0f0f0c050f0f0f0f5fffffffffffffaf2f3f5f8fcffffffffffff"
-    "f2f0f0f03000a0f0f0f0fafffffffffffffffffffffffffffffffffff2f0f0f0f0f0f0f0f5fffffffffffffffffffffffffffffffef1f0"
-    "f0f05040f0f0f0f4fffffffffffffffffffffffffffffffffffdf0f0f0f0000080f0f0f0f8fffffffffffffffffffffffefcfaf8f7f5f0"
-    "f0f0f0a0f0f0f0f0f8fffffffffffffffffffffffffffff8f0f0f0d00020f0f0f0f2fffffffffffffffffffffffffffffffffff6f0f0f0"
-    "a0000060f0f0f0f6fffffffffffffcf7f5f2f1f0f0f0f0f0f0f0f0f0c000c0f0f0f0f0fbfffffffffffffffffffffffffff2f0f0f07000"
-    "00f0f0f0f0fffffffffffffffffffffffffffffffffbf0f0f0f050000050f0f0f0f5fffffffffffffcf0f0f0f0f0f0f0f0f0f0f0f0f040"
-    "0020e0f0f0f0f1fdfffffffffffffffffffffffaf0f0f0e0100000d0f0f0f0fdfffffffffffffffffffffffffffffbf1f0f0f0c0000000"
-    "20f0f0f0f2fffffffffffffef0f0f0f0f0f0f0f0f0f0f0f0f000000040f0f0f0f0f2fffffffffffffffffffffff2f0f0f080000000b0f0"
-    "f0f0fbfffffffffffffffffffffffffef7f0f0f0f0f03000000000f0f0f0f0fffffffffffffff0f0f0f1f3f5f7f9faf2f0f0f030000000"
-    "60f0f0f0f0f5fffffffffffffffffffef1f0f0f0d0100000a0f0f0f0fafffffffffffffffefcfaf8f5f1f0f0f0f0f0500000000000e0f0"
-    "f0f0fefffffffffffffbfcfffffffffffffff5f0f0f0500000000090f0f0f0f0fafffffffffffffffffffaf0f0f0f0b0000080f0f0f0f8"
-    "fffffffffffff8f0f0f0f0f0f0f0f0f0f060000000000000c0f0f0f0fcfffffffffffffffffffffffffffffff7f0f0f0700000000050f0"
-    "f0f0f1fefffffffffffffffffffff8f0f0f0f0800060f0f0f0f6fffffffffffffaf0f0f0f0f0f0f0f0d04000000000000000a0f0f0f0fa"
-    "fffffffffffffffffffffffffffffff9f0f0f09000000000c0f0f0f0f6fffffffffffffffffffffffff5f0f0f0f06040f0f0f0f4ffffff"
-    "fffffffcf0f0f0f0f0f0d06000000000000000000080f0f0f0f8fffffffffffffffffffffffffffffffaf0f0f0a000000040f0f0f0f0fd"
-    "fffffffffffffffffffffffffef2f0f0f0f060f0f0f0f2fffffffffffffef0f0f0f06020000000000000000000000060f0f0f0f6ffffff"
-    "fffffffffffffffffffffffffcf0f0f0c0000000a0f0f0f0f5fffffffffffffffffffffffffffffcf1f0f0f0e0f0f0f0f0ffffffffffff"
-    "fff1f0f0f01000000000000000000000000050f0f0f0f5fffffffffffffffffffffffcfaf9f7f5f0f0f0e0200020f0f0f0f0fcffffffff"
-    "fffffffffffffffffffffffbf0f0f0f0f0f0f0f0fdfffffffffffff2f0f0f02000000000000000000000000020f0f0f0f2ffffffffffff"
-    "fff5f3f1f0f0f0f0f0f0f0f0f0f0e020a0f0f0f0f4fffffffffffffffffffffffffffffffffff8f0f0f0f0f0f0f0fcfffffffffffff5f0"
-    "f0f05000000000000000000000000000f0f0f0f0fffffffffffffff0f0f0f0f0f0f0f0f0f0f0f0f0f0b0f0f0f0f0fbfffffffffffffffe"
-    "fcfffffffffffffffffff5f0f0f0f0f0f0fafffffffffffff7f0f0f07000000000000000000000000000e0f0f0f0fefffffffffffff2f0"
-    "f0f0f0f0f0f0f0f0f1f0f0f0f0f0f0f0f2fffffffffffffffff9f2fefffffffffffffffffff2f0f0f0f0f0f8fffffffffffff8f0f0f080"
-    "00000000000000000000000000c0f0f0f0fcfffffffffffff5f0f1f2f5f7f8fafcfefff0f0f0f0f0f0f0fafffffffffffffffff2f0f4ff"
-    "fffffffffffffffffdf1f0f0f0f0f6fffffffffffff9f0f0f0a000000000000000000000000000a0f0f0f0fafffffffffffffdfeffffff"
-    "fffffffffffff2f0f0f0f0f0f2fffffffffffffffffaf0f0f0f7fffffffffffffffffffbf0f0f0f0f3faf8f5f4f2f0f0f0f0f070000000"
-    "0000000000000000000080f0f0f0f8fffffffffffffffffffffffffffffffffff4f0f0f0f0f0f9fffffffffffffffff2f0f0f0f0faffff"
-    "fffffdfbfaf8f5f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0200000000000000000000000000060f0f0f0f6ffffffffffffffffffffffffffff"
-    "fffffff6f0f0f0f0f1fffffffffffffffffbf0f0f0f0f0f0f5f4f2f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f06000000000000000"
-    "0000000000000050f0f0f0f5fffffffffffffffffffffffffffffffffff8f0f0f0f0f8fffffffcfbf9f8f5f2f0f0f0f0f0f0f0f0f0f0f0"
-    "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0d0a04000000000000000000000000000000020f0f0f0f2ffffffffffffffffffffffffffffffffff"
-    "faf0f0f0f0f4f3f2f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0805080a080504020000000000000000000000000000000"
-    "0000000000f0f0f0f0fffffffffffffffffffffcfbf9f8f5f3f2f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f08060f0f0f0f0f0f0d0b0a080"
-    "50301000000000000000000000000000000000000000000000000000000000e0f0f0f0fefffcfbf9f8f5f3f2f0f0f0f0f0f0f0f0f0f0f0"
-    "f0f0f0f0f0f0f0f0f0f0f0f0f0800000105050402000000000000000000000000000000000000000000000000000000000000000000000"
-    "0000b0f0f0f0f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0e0f0f0f0f0f0c0b0908050301000000000000000000000000000000000"
-    "0000000000000000000000000000000000000000000000000000000070f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0e0c060002050"
-    "30200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010"
-    "c0f0f0f0f0f0f0f0f0f0f0f0f0c0b090805030200000000000000000000000000000000000000000000000000000000000000000000000"
-    "000000000000000000000000000000000000000000000000000010a0f0f0f0c0b090805030200000000000000000000000000000000000"
-    "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-    "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-    "000000000000000000000000000000000000")
