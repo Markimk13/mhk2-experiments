@@ -751,13 +751,12 @@ def kart_size(kart, humans, chars, sizes, du, counts=True):
     return size if SIZE_ROW[0] <= size <= SIZE_ROW[1] else SIZE_STD
 
 
-def water_low(level, counts, on, sizes, du):
-    """How far the invisible water lies lower in this race (water_low at the track's load,
-    payload/water.py): WATER_LOW on Sumpf when the sizes count (`counts`, as kart_size) and the
-    player's kart (`du`) or a character that is on (`on`, `sizes`: the seven characters) is above
-    100 %. A value outside SIZE_ROW counts as SIZE_STD."""
-    big = [s for s, o in zip(sizes, on) if o] + [du]
-    return WATER_LOW if level == LEVEL_SUMPF and counts and any(SIZE_STD < s <= SIZE_ROW[1] for s in big) else 0.0
+def water_low(level, mode, cls):
+    """How far the invisible water lies lower in this race, and the catch plane under the low bridge
+    (water_on at the track's load, payload/water.py): WATER_LOW on Sumpf and Ägypten
+    (there only the water) in a race with computer
+    karts (`mode` 1, or 3 with two players) and in the tuning class (`cls` 5) in every mode."""
+    return WATER_LOW if level in (LEVEL_SUMPF, LEVEL_EGYPT) and (cls == 5 or mode in (1, 3)) else 0.0
 
 
 def kart_scaled(size, car):

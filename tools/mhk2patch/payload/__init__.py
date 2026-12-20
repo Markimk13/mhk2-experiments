@@ -39,7 +39,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
                          the settings per item (draw, strengths, hit times), "Liegezeit" of placed items
     items_list           the settings per item of "Items": its list of presets, the grid
     tour                 the walkthrough: the settings open step by step, its pages, the short tuning page
-    water                the invisible water of Sumpf, lower in a race with karts above 100 %
+    water                the invisible water of Sumpf and the catch plane under its low bridge, lower in races
     update_check         the update check and its button
     logo                 the word EXPERIMENTS on the main menu's logo and the loading screens
     data                 the tables, numbers and strings behind the code

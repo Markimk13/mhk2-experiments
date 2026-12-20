@@ -105,16 +105,23 @@ BODY_INERTIA = 0x14            # rigid body: the inertia's diagonal (3 floats, m
 KSIZE_DRAG_SITE = 0x0043FD4E
 KSIZE_DRAG_BYTES = "D9 44 24 24 D8 4C 24 24 D8 4C 24 38"
 CAR_VEHICLE = 0x44
-# The invisible water of Sumpf (payload/water.py): the track's load (fn 0x4428E0) builds a
-# collision object for every atomic of collision_drop.dff; at WATER_SITE it first calls
-# EDGE_FLAGS(atomic) (cdecl). With karts above 100 % water_low lowers the mesh there by WATER_LOW.
-# The ponds are shallow in places (0.4 near the shortcut): much lower, and a small kart would
-# stand on the bed without touching the water.
+# The invisible meshes of Sumpf that put a kart back (payload/water.py): the track's load
+# (fn 0x4428E0) builds a collision object for every atomic of collision_drop.dff (the water) and
+# collision_border.dff (a flat catch plane at y 0.8 under the whole track, and walls); at WATER_SITE
+# and PLANE_SITE it first calls EDGE_FLAGS(atomic) (cdecl). The water goes WATER_LOW down. Its ponds
+# are shallow in places (0.4 near the shortcut): much lower, and a small kart would stand on the
+# bed without touching the water. The plane goes down only at the six corners of its grid (61 x 49
+# units) round the low bridge, whose deck is 0.18 above it: elsewhere the road is higher, and
+# 1500 places of ground lie just under the plane, where a kart must still be put back.
 WATER_SITE = 0x00442D45
+PLANE_SITE = 0x00442B65
 EDGE_FLAGS = 0x00469FA0
 LEVEL_NUMBER = 0x005E84A4      # the number of the level that loads or runs (level01 = 1)
 LEVEL_SUMPF = 8
+LEVEL_EGYPT = 4                # its collision_drop: 16 triangles over the pits, 0.27 under the road at (-25..30, -1.43, 293)
 WATER_LOW = 0.25
+PLANE_Y = 0x3F4CCCCD           # 0.8, the height of every vertex of the plane (float bits)
+PLANE_X, PLANE_Z = (-390.0, -320.0), (-85.0, 25.0)     # its corners round the bridge: x -384.9, -324.0, z -79.2, -29.9, 19.3
 # The player's camera (class DriverCameraControl, vtable 0x597BFC; its update fn 0x42A450, esi =
 # the camera, [esi+A4h] = the car it follows): the focus point (+80h, added to the car's position
 # by fn 0x50A470 at KCAM_FOCUS_SITE) and the offset behind the kart (+58h, copied at

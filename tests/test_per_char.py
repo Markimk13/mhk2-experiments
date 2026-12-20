@@ -439,16 +439,18 @@ class KartSize(unittest.TestCase):
         self.assertEqual(model.kart_size(1, 1, chars, [40] * CHARS, 100), 100)
 
     def test_water_low(self):
-        from mhk2patch.consts import LEVEL_SUMPF, WATER_LOW
-        on, std, big = [1] * CHARS, [100] * CHARS, [100, 100, 100, 110, 100, 100, 100]
-        self.assertEqual(model.water_low(LEVEL_SUMPF, True, on, big, 100), WATER_LOW)
-        self.assertEqual(model.water_low(LEVEL_SUMPF, True, on, std, 200), WATER_LOW)     # "Du"
-        self.assertEqual(model.water_low(LEVEL_SUMPF, True, on, std, 100), 0)
-        self.assertEqual(model.water_low(LEVEL_SUMPF, True, on, [50] * CHARS, 50), 0)
-        self.assertEqual(model.water_low(LEVEL_SUMPF, False, on, big, 200), 0)            # a time trial
-        self.assertEqual(model.water_low(LEVEL_SUMPF, True, [1, 1, 1, 0, 1, 1, 1], big, 100), 0)   # switched off
-        self.assertEqual(model.water_low(LEVEL_SUMPF, True, on, std, 300), 0)             # a broken save
-        self.assertEqual(model.water_low(6, True, on, [200] * CHARS, 200), 0)             # another track
+        low = model.WATER_LOW
+        for cls in range(6):                                        # races with computer karts: lower
+            self.assertEqual([model.water_low(8, mode, cls) for mode in (1, 3)], [low, low])
+        for mode in (0, 2, 4, 5):                                   # time trial, duel, challenges
+            self.assertEqual([model.water_low(8, mode, cls) for cls in range(5)], [0.0] * 5)
+            self.assertEqual(model.water_low(8, mode, 5), low)      # ... the tuning class too
+        self.assertEqual([model.water_low(4, mode, 2) for mode in (0, 1)], [0.0, low])     # Ägypten
+        for level in (1, 2, 3, 5, 6, 7):
+            self.assertEqual(model.water_low(level, 1, 5), 0.0)
+        # the wheels of a kart of 200 % whose chassis rests on the deck (0.2 under it), 0.18 above
+        # the plane: clear by more than the 0.05 a body digs into the road in a step at 60 FPS
+        self.assertGreater(0.18 + low - 0.1 * 2, 0.05)
 
     def test_kart_scaled(self):
         car = {0x60: 20.0, 0x64: 0.625, 0x68: 0.2, 0x6C: 0.555, 0x90: 0.2, 0x94: 0.2, 0xE0: 0.542,

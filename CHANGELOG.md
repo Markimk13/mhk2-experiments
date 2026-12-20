@@ -66,7 +66,9 @@ versions stay.
   so your kart fills as much of the picture as at 100 %; behind a smaller kart it comes down
   less, so you still see the road ahead. When a wall or a crash brings the camera close, it goes
   back as quickly as at 100 %. On *Sumpf*, a big kart drives over the low bridge,
-  through the shortcut and past the start without falling through the road. The size counts in
+  through the shortcut and past the start without falling through the road. The same goes for
+  karts with a lot of downforce, weight or gravity in the tuning class, and for one piece of road
+  on *Ägypten*. The size counts in
   championships with *Pro Figur* on, and a size other than 100 % gives the championship its own
   highscore lists.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#19](https://github.com/Markimk13/mhk2-experiments/issues/19))

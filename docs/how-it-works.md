@@ -229,15 +229,21 @@ and 7700 bytes of data in a new section, `.mod200`.
     0x42CDA1) uses the same angle. The track's surface drag (*material resistance* ×
     |v|², 0x43FD4E) is a force that does not grow with the mass: `kart_drag` takes it × s, for
     the car whose vehicle (car+44h) the force function has.
-  - The water of *Sumpf*: the mesh that puts a kart back on the road (`collision_drop.dff`, not
-    drawn) lies only 0.1 under the deck of the low bridge, 0.1 under the road in the shortcut and
-    0.2 near the start. The wheels of a 200 % kart, pressed into the road, reached it. The track's
-    load (fn 0x4428E0) calls 0x469FA0 for each part of that mesh at 0x442D45, before the collision
-    object is built. There `water_low` moves every vertex and the bounding sphere 0.25 down, in
-    memory only, when level 8 loads, the sizes count (`kart_size_on`) and *Du* or a character that
-    is on has more than 100 %. The game reads the mesh from its archive for every race, so the next
-    race starts with the original one. Less than 1 % of the water, at its banks, is
-    shallower than 0.25, so a kart of 50 % is still put back.
+  - The water of *Sumpf*: two invisible meshes put a kart back on the road. The water
+    (`collision_drop.dff`) lies only 0.1 under the deck of the low bridge, 0.1 under the road in
+    the shortcut and 0.2 near the start. A flat plane (part of `collision_border.dff`, height
+    0.8) lies under the whole track, 0.18 under the deck of that bridge. When the springs give way,
+    the kart's chassis rests on the road and its wheels reach 0.1 × the size below it, more on a
+    landing. So a 200 % kart touched both, and at 100 % a kart with a lot of downforce, weight,
+    gravity or speed did. The track's load (fn 0x4428E0) calls 0x469FA0 for each part of the two
+    meshes (0x442D45 and 0x442B65), before the collision object is built. There `water_low` moves
+    the water 0.25 down, and `plane_low` the plane's six corners round the bridge, in memory only.
+    This happens on level 8 in a championship, and in the tuning class in every mode. Other
+    time trials, duels and challenges keep the game's meshes. The game reads them from its archive
+    for every race, so the next race starts with the original ones. Less than 1 % of the water, at
+    its banks, is shallower than 0.25, so a kart of 50 % is still put back. The plane stays where
+    it is elsewhere, because ground beside the road lies just under it. On *Ägypten* (level 4),
+    the water over the pits lies 0.27 under one piece of road, and `water_low` lowers it as well.
   - Camera: the driver cameras (class `DriverCameraControl`, update 0x42A450, `[camera+A4h]` = the
     car) take their focus point (0x42A478), their offset behind the kart (0x42A4FA) and its
     length, the longest distance before a wall pulls the camera in (0x42A810), × the size of the

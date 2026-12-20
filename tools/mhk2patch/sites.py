@@ -331,7 +331,9 @@ def kart_size_sites(L, P, rel):
     P.append((KCAM_GROW_SITE, bytes.fromhex(KCAM_GROW_BYTES), rel(0xE8, KCAM_GROW_SITE, L["cam_grow"]) + b"\x90",
               "driver camera: the way back after a wall times the size of a big kart (cam_grow)"))
     P.append((WATER_SITE, rel(0xE8, WATER_SITE, EDGE_FLAGS), rel(0xE8, WATER_SITE, L["water_low"]),
-              "track load: the invisible water of Sumpf lower in a race with big karts (water_low)"))
+              "track load: the invisible water of Sumpf and Ägypten lower in a race or the tuning class (water_low)"))
+    P.append((PLANE_SITE, rel(0xE8, PLANE_SITE, EDGE_FLAGS), rel(0xE8, PLANE_SITE, L["plane_low"]),
+              "track load: the catch plane of Sumpf lower under the low bridge, as the water (plane_low)"))
     spec = {va: kind for kind, va in SPEC_LEN_SITES.items()}
     for va, label, what in KITEM_LEN_SITES:
         if va in spec:                      # "Items" (#43): spec_len calls item_len_*, then the special reach

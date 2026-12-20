@@ -229,8 +229,10 @@ size can take every item box and is hit by every item, and a big kart is not hit
 it drops itself. The shield and the siren's light on a kart
 and its shadow have its size too. Computer karts steer round a big kart from farther away.
 On *Sumpf*, the water lies close under the road at the low bridge, in the shortcut and near the
-start. In a championship with a kart above 100 %, it counts as a little deeper there, so big
-karts do not fall through the road. A kart that leaves the road still goes into the water. The
+start, and on *Ägypten* under one piece of road. In championships and in the tuning class, it
+counts as a little deeper on both tracks. So karts
+that press hard on the road are not put back while they drive on it: big karts, and karts with a
+lot of downforce, weight or gravity. A kart that leaves the road still goes into the water. The
 sizes count only in championships, while
 *Per character* is on. In time trials and challenges, every kart has its normal size.
 

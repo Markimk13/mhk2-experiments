@@ -6,6 +6,9 @@ usage: water_test.py <build dir> <out dir> <step> [size] [--off] [--karts N] [--
   --small: every character at 50 % but Schneemann (size), so small karts meet the lowered water
   --raise X0,X1,Z0,Z1: the mesh there back to the game's height (in memory), the rest lowered
   --du N: player 1's kart at N %, the others at size
+  --tune A,..,H: these eight tuning values (default: the user's race of 2026-12-17)
+  --cls N: the class (default 5)
+  --boost: only Turbodose and Blaulicht from the boxes, every one special, with "Schub" 400 %
   --off: the call at WATER_SITE as in the game, so the same build races with the game's water.
   race: a championship race with every kart at size (0 = the sizes of kart_size_test.MIX), the
     tuning and the pace of the race where the user saw it; player 1 computer-driven. Per spot the
@@ -37,13 +40,15 @@ def opt(name, default):
 
 
 DU, RAISE = opt("--du", 0), opt("--raise", "")
+TUNED, CLS = opt("--tune", "180,325,50,75,100,125,100,100"), opt("--cls", 5)
+BOOST = "--boost" in sys.argv
 SMALL = "--small" in sys.argv
 KARTS, SECS, TRACK = opt("--karts", 25), opt("--secs", 150.0), opt("--track", 7)
 OFF = "--off" in sys.argv
-argv = [a for a in sys.argv[1:] if a not in ("--off", "--small")]
+argv = [a for a in sys.argv[1:] if a not in ("--off", "--small", "--boost")]
 build, outdir, step = argv[:3]
 SIZE = int(argv[3]) if len(argv) > 3 else 200
-TUNE, TEMPO = [180, 325, 50, 75, 100, 125, 100, 100], 200
+TUNE, TEMPO = [int(v) for v in TUNED.split(",")], 200
 SPOTS = {"bridge": (-385, -335, -65, -10), "shortcut": (-196, -164, 180, 216)}   # x, x, z, z
 # (name, x, z, the surface there with the V1.0 data, the place along the path): road where the water is 0.1 to 0.2 under it, open water
 PLACES = (("road bridge", -357, -45, 0.98, 0.4136), ("road bridge 2", -355, -41, 0.99, 0.4136),
@@ -62,9 +67,11 @@ subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.j
                check=True, stdout=subprocess.DEVNULL)
 if OFF:
     d = bytearray(open(exe, "rb").read())
-    off = P.WATER_SITE - P.IMAGE_BASE               # .text: the file offset is the rva
-    assert d[off] == 0xE8 and d[off - 1] == 0x52
-    d[off + 1:off + 5] = struct.pack("<i", P.EDGE_FLAGS - P.WATER_SITE - 5)
+    for site in (P.WATER_SITE, getattr(P, "PLANE_SITE", 0)):
+        if site:
+            off = site - P.IMAGE_BASE               # .text: the file offset is the rva
+            assert d[off] == 0xE8 and d[off - 1] == 0x52
+            d[off + 1:off + 5] = struct.pack("<i", P.EDGE_FLAGS - site - 5)
     open(exe, "wb").write(d)
 tag = os.environ.get("TAG", "") + "%s_%s%s%s" % (step, SIZE, "_du%d" % DU if DU else "", "_off" if OFF else "_small" if SMALL else "_raise" if RAISE else "")
 out = open(os.path.join(outdir, tag + ".txt"), "w", encoding="utf-8")
@@ -86,6 +93,19 @@ def start(g, size, karts, mode=1, cls=5):
     if DU:
         g.write(g.gp + P.SIZE_DU_VALUE, struct.pack("<i", DU))
     S.tuning(g, TUNE)
+    cells = list(P.item_std_values())
+    if BOOST:
+        for k, (col, item) in enumerate(P.ITEM_CELLS):
+            fast = item in (P.PU_TURBO, P.PU_BLUE)
+            if col in (0, 1):                               # "Anteil", "Spezial"
+                cells[k] = 100 if fast else 0
+            elif col == P.ITEM_COL_PUSH and fast:
+                cells[k] = P.item_from_pct((col, item), 400)
+    g.write(g.gp + P.ITEM_RESPAWN_VALUE, struct.pack("<2i", 10 if BOOST else 30, 0))
+    g.write(g.gp + P.ITEMS_MARK, struct.pack("<I", P.ITEMS_MAGIC))
+    g.write(g.gp + P.ITEM_PERITEM_VALUE, struct.pack("<i", int(BOOST)))
+    g.write(g.gp + P.ITEM_CELL_VALUES, struct.pack("<%di" % len(cells), *cells))
+    g.write(g.gp + P.ITEMS3_MARK, struct.pack("<I", P.ITEMS3_MAGIC))
     g.write(g.gp + P.KARTS_VALUE, struct.pack("<i", karts))
     g.write(g.gp + P.KARTS_MARK, struct.pack("<I", P.KARTS_MAGIC))
     g.write(g.gp + 0x2E6C, struct.pack("<2i", TEMPO, 0))
@@ -105,10 +125,10 @@ def start(g, size, karts, mode=1, cls=5):
     return K.cars(g)
 
 
-def vertices(g):
-    """(address, (x, y, z)) of every vertex of the meshes of collision_drop"""
+def vertices(g, at=0x98):
+    """(address, (x, y, z)) of every vertex of the meshes of collision_drop (+88h: collision_border)"""
     tr = g.u32(0x5E8500)
-    for o in range(g.u32(tr + 0x98), g.u32(tr + 0x9C), 4):
+    for o in range(g.u32(tr + at), g.u32(tr + at + 4), 4):
         geo = g.u32(g.u32(g.u32(o) + 0x40) + 0x18)
         n, at = g.u32(geo + 0x14), g.u32(g.u32(geo + 0x5C) + 0x14)
         for k, v in enumerate(struct.iter_unpack("<3f", g.read(at, 12 * n))):
@@ -128,9 +148,10 @@ def spot(p):
 
 
 def race(g):
-    cs = start(g, SIZE, KARTS)
+    cs = start(g, SIZE, KARTS, cls=CLS)
     sizes = list(g.read(K.km(BASE, "km_size"), len(cs)))
     ys = water_ys(g)
+    say("race, class %d, tuning %s," % (CLS, TUNE if CLS == 5 else "-"))
     say("race, size %s, water %s: %d karts, sizes %s, mesh %.3f .. %.3f" % (
         SIZE or "mix", "as in the game" if OFF else "lowered", len(cs), sorted(set(sizes)), min(ys), max(ys)))
     E.take_over(g, 0)
@@ -147,14 +168,21 @@ def race(g):
             anim = struct.unpack("<i", g.read(c + P.CAR_ANIM, 4))[0]
             where = spot(p)
             key = (where, sizes[k])
-            n = count.setdefault(key, [0, 0])
+            n = count.setdefault(key, [0, 0, 0])
             if where != s["spot"] and where != "elsewhere":
                 n[0] += 1
             s["spot"] = where
             if anim == 15 and s["anim"] != 15:
                 n[1] += 1
                 falls.append((now, k, sizes[k], where) + p)
-            s["anim"] = anim
+            state = g.u32(c + P.CAR_ANIM)
+            if state == 20 and s["anim"] not in (15, 20):       # collision_border (kind 4): no fall first
+                was = s.get("p", p)
+                n = count.setdefault((spot(was), sizes[k]), [0, 0, 0])
+                n[2] += 1
+                if spot(was) != "elsewhere" or n[2] <= 10:
+                    falls.append((now, k, sizes[k], "put back at once, " + spot(was)) + was)
+            s["anim"], s["p"] = anim, p
             # in the ponds of the two spots, below the road: centre under the game's water + 0.1
             wet = where != "elsewhere" and anim not in (15, 20) and p[1] < (0.75 if where == "bridge" else 0.7)
             s["under"] = s["under"] + now - last if wet else 0.0
@@ -168,21 +196,27 @@ def race(g):
         time.sleep(0.02)
     for key in sorted(count):
         if key[0] != "elsewhere":
-            say("  %-9s size %3d: %3d times a kart came there, %3d fell" % (key + tuple(count[key])))
-    say("  elsewhere: %d fell" % sum(n[1] for k, n in count.items() if k[0] == "elsewhere"))
+            say("  %-9s size %3d: %3d times a kart came there, %3d fell, %3d put back at once" % (key + tuple(count[key])))
+    say("  elsewhere: %d fell, %d put back at once" % tuple(sum(n[i] for k, n in count.items() if k[0] == "elsewhere") for i in (1, 2)))
     say("  laps %s" % " ".join("%.1f" % f32(g, c + 0x220) for c in cs))
     for what, rows in (("fell", falls), ("over 1 s under the water without a fall", long_under)):
         for r in rows:
             say("  %s: %.1f s kart %d (%d %%) %s at %.1f %.2f %.1f" % ((what,) + r))
 
 
+def plane(g):
+    """The corners of the catch plane (collision_border) that are not at 0.8 although they lie on its grid."""
+    v = {(round(p[0], 1), round(p[1], 3), round(p[2], 1)) for _, p in vertices(g, 0x88) if 0.5 < p[1] < 0.81}
+    return len(v), sorted(p for p in v if abs(p[1] - 0.8) > 1e-3)
+
+
 def mesh(g):
-    ys0 = None
-    for size, mode, cls in ((200, 1, 5), (100, 1, 5), (200, 1, 5), (110, 1, 1), (50, 1, 5), (200, 0, 1), (200, 1, 2)):
+    for size, mode, cls in ((200, 1, 5), (100, 1, 2), (200, 1, 5), (100, 0, 2), (100, 0, 5), (100, 0, 4), (100, 1, 4)):
         start(g, size, 7, mode, cls)
         ys = water_ys(g)
-        say("mode %d class %d size %3d: km_szon %d, %d vertices, %.3f .. %.3f, sum %.3f" % (
-            mode, cls, size, g.u32(K.km(BASE, "km_szon")), len(ys), min(ys), max(ys), sum(ys)))
+        n, low = plane(g)
+        say("mode %d class %d size %3d: water %d vertices, %.3f .. %.3f, sum %.3f; catch plane %d corners, lower %s" % (
+            mode, cls, size, len(ys), min(ys), max(ys), sum(ys), n, low))
         g.page(0)
         time.sleep(1.5)
 
