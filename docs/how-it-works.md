@@ -252,16 +252,19 @@ and 7700 bytes of data in a new section, `.mod200`.
     stiffness and damping (+A8h..+B4h, per mass) by s. So the kart stands on wheels of its size
     and its springs sag s times as far. The engine speed goes with speed × diff ratio / radius
     and the drive force with mass × torque × diff ratio, so the engine turns as fast at a speed as at
-    100 % and the drive grows with the mass. Then the Car load computes mass and inertia from the
+    100 % and the drive grows with the mass. One length does not grow with the kart: the physics
+    engine takes two bodies as touching from 0.01 apart (its contact margin, world +C014h). Under
+    downforce the springs give way until the chassis drags on the road, and with the same margin a
+    small kart dragged sooner and a big one later. So `kart_scale` takes 0.01 × (1 − s) off the
+    chassis' half height (+68h). Then the Car load computes mass and inertia from the
     scaled geometry (0x4D5A40 at 0x436D94, inertia × m × s²); `kart_box` divides the inertia (body
     +14h..+1Ch) by s, so it is the stock one × m × s. The tyres' forces (× m, at distances × s)
-    then turn every kart as fast as at 100 %. Last, the steering: at the same wheel angle a
-    kart s times as long drives a path 1/s as curved, so a small kart reached the tyres' limit
-    sooner and turned in twice as quickly. `kart_scale` sets the max steering angle (+18Ch) to
-    atan(s × tan(angle)), 22.8° at 50 % and 59.2° at 200 % for the stock 40°, and multiplies the
-    steering and rest speeds (+184h, +188h, degrees per second) by the same ratio, so the wheel
-    takes as long to the lock. The computer karts' steering (−angle × their steering at
-    0x42CDA1) uses the same angle. The track's surface drag (*material resistance* ×
+    then turn every kart as fast as at 100 %. The steering: at the same wheel angle a
+    kart s times as long drives a path 1/s as curved. The vehicle's steering function (0x43EE70,
+    for the player and the computer karts) makes the angle smaller at speed and builds both front
+    wheels from its tangent. At 0x43EEBE `kart_steer` takes that tangent × s, so every size drives
+    the same path at every angle and speed. The wheel angle in the car (+1E4h), the full lock
+    (+18Ch) and the steering speeds stay as they are at 100 %. The track's surface drag (*material resistance* ×
     |v|², 0x43FD4E) is a force that does not grow with the mass: `kart_drag` takes it × m, for
     the car whose vehicle (car+44h) the force function has.
   - The water of *Sumpf*: two invisible meshes put a kart back on the road. The water

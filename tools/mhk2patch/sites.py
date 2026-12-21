@@ -326,6 +326,8 @@ def kart_size_sites(L, P, rel):
     orig = bytes.fromhex(KSIZE_DRAG_BYTES)
     P.append((KSIZE_DRAG_SITE, orig, rel(0xE8, KSIZE_DRAG_SITE, L["kart_drag"]) + b"\x90" * (len(orig) - 5),
               "kart forces: the surface's drag times the kart's size (kart_drag)"))
+    P.append((KSTEER_SITE, bytes.fromhex(KSTEER_BYTES), rel(0xE8, KSTEER_SITE, L["kart_steer"]) + b"\x90",
+              "kart steering: the tangent of the wheel angle times the kart's size (kart_steer)"))
     for va, old, label, what in ((KCAM_FOCUS_SITE, VEC_ADD, "cam_focus", "the focus point"),
                                  (KCAM_OFFSET_SITE, VEC_COPY, "cam_offset", "the offset behind the kart"),
                                  (KCAM_LENGTH_SITE, VEC_LENGTH, "cam_length", "the longest distance")):

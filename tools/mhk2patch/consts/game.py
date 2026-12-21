@@ -109,14 +109,22 @@ KSIZE_SCALED = ((0x60, 1, (KSIZE_M,)),     # mass
                 (0x180, 1, (KSIZE_M,)),    # downforce coefficient
                 (0x1A8, 2, (KSIZE_S, KSIZE_M)),    # extra steering torque, its impulse (torques on the body as
                 (0x1B0, 1, (KSIZE_S, KSIZE_M)))    # they are), upright torque factor: as the inertia (kart_box)
+# The physics engine takes two shapes as touching from 0.01 apart (its contact margin, [world]+C014h), at every
+# size. So the chassis of a 50 % kart touched the road earlier under downforce than that of a 100 % kart, and
+# dragged: 250 cc topped out at 60.3 / 63.4 / 66.1 (50 / 100 / 200 %). kart_scale takes KSIZE_MARGIN x (1 - s)
+# off the box's half height: then all three reach 63.5.
+KSIZE_MARGIN = 0.01
+KSIZE_HALF_Y = 0x68            # the box's half height (y of the chassis size)
 # Not the chassis display offset (+1F8h, the model's origin 0.28 under the body): it lies inside
 # the root frame that kart_frame / kart_lod scale, so it grows with the model already (scaled here
 # too, the wheels sank half their height into the road).
-# The steering (kart_scale): max steering angle (degrees) -> atan(s * tan(angle)), so the path
-# at full lock is as curved as at 100 %; the steering and rest speeds (degrees per second) times
-# new angle / old angle.
-CAR_STEER_MAX = 0x18C
-CAR_STEER_SPEEDS = (0x184, 0x188)
+# The steering: the vehicle's steering function (fn 0x43EE70: vehicle, angle in degrees; for the player
+# and the computer karts) divides the angle by 1 + a x speed^b and builds both front wheels from its
+# tangent. kart_steer takes s x the tangent there, so the path is as curved as at 100 % at every
+# angle and speed. (Up to 1.14-pre141 the max steering angle was scaled: right only at full lock at a
+# standstill, a 200 % kart in "Formel 1" turned half as far per key press.)
+KSTEER_SITE = 0x0043EEBE
+KSTEER_BYTES = "D9 F2 DD D8 D9 C0"      # fptan; fstp st(0); fld st(0)
 BODY_INERTIA = 0x14            # rigid body: the inertia's diagonal (3 floats, mass included)
 # The force function (fn 0x43F700, edi = the vehicle, car+44h) drags the kart by
 # (drag factor x drag coefficient + X) x |v|^2, X the track surface's "material resistance" under

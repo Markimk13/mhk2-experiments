@@ -592,6 +592,9 @@ class KartSize(unittest.TestCase):
             new = model.kart_scaled(size, car)
             for off in (0x60, 0x64, 0x6C, 0x90, 0xE0, 0xE4, 0x10C, 0x13C, 0x180):
                 self.assertAlmostEqual(new[off], car[off] * s, places=5)
+            # the ground clearance less the contact margin (0.01 at every size) grows with the kart
+            clear = lambda c, k: 0.2 * k + 0.1 * k - c[0x68] - 0.01
+            self.assertAlmostEqual(clear(new, s), clear(car, 1) * s, places=5)
             for off in (0x184, 0x110, 0x154, 0x200):                # steering, brakes, torque, display offset stay
                 self.assertEqual(new[off], car[off])
             self.assertAlmostEqual(new[0xA8], car[0xA8] / s, places=1)   # springs per mass: sag x s
@@ -648,17 +651,12 @@ class KartSize(unittest.TestCase):
         self.assertAlmostEqual(width, 0.15)
 
     def test_kart_steer(self):
-        self.assertEqual(model.kart_steer(100, 40.0, (170.0, 600.0)), (40.0, (170.0, 600.0)))
-        for size in (50, 70, 150, 200):
-            angle, (speed, rest) = model.kart_steer(size, 40.0, (170.0, 600.0))
-            s = size / 100
-            # the curvature at full lock, tan(angle) / wheelbase, as at 100 %
-            self.assertAlmostEqual(math.tan(math.radians(angle)) / s, math.tan(math.radians(40.0)), places=5)
-            self.assertAlmostEqual(speed / angle, 170.0 / 40.0, places=3)       # as long to the lock
-            self.assertAlmostEqual(rest / angle, 600.0 / 40.0, places=3)
-        self.assertAlmostEqual(model.kart_steer(50, 40.0, (170.0, 600.0))[0], 22.76, places=2)
-        self.assertAlmostEqual(model.kart_steer(200, 40.0, (170.0, 600.0))[0], 59.21, places=2)
-        self.assertEqual(model.kart_steer(50, 0.0, (170.0,)), (0.0, (170.0,)))
+        for angle in (-80.0, -3.0, 0.0, 1.5, 40.0, 80.0):
+            stock = math.tan(math.radians(angle))
+            self.assertEqual(model.kart_steer(100, angle), stock)
+            for size in (50, 70, 150, 200):
+                # the curvature, tangent / wheelbase, as at 100 % at every angle
+                self.assertAlmostEqual(model.kart_steer(size, angle) / (size / 100), stock, places=9)
 
     def test_custom(self):
         std = [100] * (CHARS + 1)

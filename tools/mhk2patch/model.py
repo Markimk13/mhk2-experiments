@@ -987,7 +987,7 @@ def kart_scaled(size, car, strength=None):
     it; every float of KSIZE_SCALED times its factors: s = size / 100 for the geometry and the diff ratio,
     m = strength / 100 (None: "wie Größe", the size) for the mass and the downforce, both for the torques on
     the body (as the inertia); the springs and dampers (per mass) divided by s, in float32 as the
-    game does. At 100 % nothing changes."""
+    game does; the box's half height corrected by KSIZE_MARGIN. At 100 % nothing changes."""
     strength = size if strength is None else strength
     if size == strength == SIZE_STD:
         return dict(car)
@@ -1000,20 +1000,16 @@ def kart_scaled(size, car, strength=None):
             if at in out:
                 for f in factors:                           # one pass per factor, as kart_scale
                     out[at] = f32(out[at] / s if f == KSIZE_DIV_S else out[at] * (m if f == KSIZE_M else s))
+    if KSIZE_HALF_Y in out:                                 # the solver's contact margin stays the same
+        out[KSIZE_HALF_Y] = f32(out[KSIZE_HALF_Y] - KSIZE_MARGIN * (1 - s))
     return out
 
 
-def kart_steer(size, angle, speeds):
-    """The steering of a kart of `size` percent (the end of kart_scale): the max steering angle
-    (degrees) becomes atan(s x tan(angle)), so the path at full lock is as curved as at 100 % for a
-    wheelbase s times as long; the steering and rest speeds (degrees per second) go with it, so
-    the wheel takes as long to the lock. In float32 as the game stores them."""
-    if size == SIZE_STD or angle == 0:
-        return angle, tuple(speeds)
-    f32 = lambda x: struct.unpack("<f", struct.pack("<f", x))[0]
-    s = f32(size / SIZE_STD)
-    new = f32(math.degrees(math.atan(s * math.tan(math.radians(angle)))))
-    return new, tuple(f32(v * new / angle) for v in speeds)
+def kart_steer(size, angle):
+    """The steering of a kart of `size` percent (kart_steer): the tangent that the front wheels get for a
+    wheel angle in degrees (after the game made it smaller at speed): s x tan(angle). Divided by the
+    wheelbase, s times as long, it is the curvature of the path, the same at every size."""
+    return math.tan(math.radians(angle)) * (size / SIZE_STD)
 
 
 def kart_reach(size, reach):

@@ -216,10 +216,10 @@ full, *Save* tells you to delete one first.
 springs, the box with which it hits walls and other karts, and its weight. A kart at 200 % is
 twice as long, wide and high, stands on wheels twice as big and weighs twice as much. Its engine
 is twice as strong too, so it accelerates and reaches the same top speed as a kart of normal
-size. In a crash it pushes lighter karts aside (*Strength* can change this, see below). A kart at 50 % is half as
-big and half as heavy. Every size steers like a kart of normal size: a small kart turns in as
-quickly and drives the same curve at full lock, a big one gets more lock to make up for its
-length. The camera behind a bigger kart moves back and up with its size, so your kart fills as
+size, in every class and tuning. In a crash it pushes lighter karts aside (*Strength* can change this, see below). A kart at 50 % is half as
+big and half as heavy. Every size steers like a kart of normal size: a short or a long
+press of the key turns a small, a normal and a big kart by about the same angle, in every class and
+tuning. The camera behind a bigger kart moves back and up with its size, so your kart fills as
 much of the picture as at 100 %. Behind a smaller kart, the camera comes down and closer less
 than the kart shrinks, so you still see the road ahead: at 50 %, it is at 71 % of its height
 and distance. A wall or a crash can bring the camera close to the driver. It then goes back to
@@ -407,16 +407,34 @@ at 200 % stood its nose up much more, and a kart at 50 % reached only 54 instead
 because its smaller springs let the chassis drag on the road. With *Maximum Energy*, karts of
 every size flip and crash a lot, as at 100 %.
 
-The steering, measured on the start of Moorhuhn X in 250 cc: full lock at 30 units/s, the
-turn rate of the kart in the first three tenths of a second (degrees per second):
+The speed on a level road, 1.2 seconds after 40 units/s at full throttle. *Before* is
+the version in which the chassis of a small kart dragged on the road sooner and that of a big one
+later. A dash was not measured:
 
-| Steering | 50 % | 100 % | 200 % |
-| --- | --- | --- | --- |
-| Same lock (40°) at every size | 48, 108, 117 | 25, 87, 116 | 12, 45, 69 |
-| Lock for the size (22.8°, 40°, 59.2°) | 28, 92, 110 | 25, 87, 116 | 18, 66, 125 |
+| Tuning | 50 % before | 50 % | 100 % | 200 % before | 200 % |
+| --- | --- | --- | --- | --- | --- |
+| *250 cc* | – | 54.7 | 54.7 | – | 54.7 |
+| *300 cc* | 60.5 | 63.6 | 63.6 | 66.0 | 63.9 |
+| *Formula 1* | 69.3 | 67.5 | 66.3 | 65.0 | 65.5 |
 
-With the same lock, the kart at 200 % also stayed at about 70 degrees per second until 0.6 s;
-with its own lock, it turns like the kart at 100 %.
+A kart that rides on its rear wheels is the exception: how long a wheelie lasts depends a little on
+the size, and on chance. So standing starts with *Formula 1* can differ. A big kart is also wider:
+computer karts at 200 % hit the walls in narrow bends more often. In *300 cc* on Egypt that cost
+them about a fifth of their laps, although they drove as fast in between.
+
+The steering, measured on the start of Moorhuhn X with the tuning *Formula 1* at 45 units/s: how
+far the kart turned after a short press of the key, and 0.5 seconds into a long one (degrees).
+*Before* is the first version, which gave each size another full lock (atan(s × tan(lock))). It
+fitted only at full lock and low speed:
+
+| Press | 50 % before | 50 % | 100 % | 200 % before | 200 % |
+| --- | --- | --- | --- | --- | --- |
+| 0.1 s | 6.2 | 3.6 | 3.6 | 1.9 | 3.6 |
+| 0.2 s | 23.4 | 13.4 | 13.4 | 7.1 | 13.4 |
+| Held, after 0.5 s | 73 | 59 | 59 | 32 | 48 |
+
+In 250 cc at 35 units/s, a held key turned the kart at 100 % by 44 degrees in 0.5 seconds. At 200 %
+it was 34 before and is 44 now.
 
 How near (from the kart's centre, along the road, in steps of 0.1 units) an item box or an item
 must come to a kart standing on the grid of Egypt, at the height where each lies in the game. In
