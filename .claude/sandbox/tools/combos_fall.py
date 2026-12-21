@@ -10,7 +10,8 @@ Karts that come near a place of the track's water (the meshes of collision_drop)
 Per fall: the seconds of animation 15 until the reset (20) against model.hit_seconds (the Wurfloch's drop is the same
 animation) times "Runterfall-Zeit"; after it the kart has to drive again within 8 s. A fall that a hit came into is
 counted apart: it has to end at the later one of its own end and the ends of the hits (the build's log of hits), except with the
-game's own times (its reset plane, km_fall 1). A drop into a Wurfloch (km_fall 0) is no fall and is not judged.
+game's own times (its reset plane, km_fall 1). A fall during a hit (km_fall 3) has the
+time it got at its start (hit_fall_test.py checks it). A drop into a Wurfloch (km_fall 0) is no fall and is not judged.
 """
 import collections
 import math
@@ -89,7 +90,7 @@ def run(g, track, pct, karts, mode, items, rng, tag):
                     q["log"].append("%.2f: left %.2f hold %.2f brake %d moved %.1f, kart next to it %.1f" % (
                         since, lf, hold, flag, 0 if o is None else math.dist(p, o[3]), min([math.dist(p, g.vec(x + 0x10)) for x in cs if x != c] or [99])))
                 q["last"] = (lf, hold, flag, p)
-                want = max(M.hit_seconds(P.PU_HOLE, part, char[k]), q["until"])
+                want = max(M.hit_seconds(P.PU_HOLE, q["part"], char[k]), q["until"])
                 if a == 15 and items and since > 0.05 and rng.random() < 0.03:
                     q["touched"] = True
                     act(g, cs, k, rng)
@@ -106,7 +107,9 @@ def run(g, track, pct, karts, mode, items, rng, tag):
                         k, char[k], since, want, q["touched"], g.f(left + 4 * k), g.f(c + 0x268)))
                     q.update(fall=None, back=None, free=now + 20)
             elif a == 15 and q["anim"] != 15:
-                q.update(own=g.read(g.km("km_fall") + k, 1)[0], until=0.0)
+                q.update(own=g.read(g.km("km_fall") + k, 1)[0], until=0.0, part=part)
+                if q["own"] == 3:                                    # it fell during a hit: hit_fall_test.py checks that time
+                    q["part"] = 1 + g.f(left + 4 * k)
                 if not q["own"]:
                     good["Wurfloch"] += 1
                     q.update(anim=a, put=None, free=now + 6)

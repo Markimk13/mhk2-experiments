@@ -16,7 +16,7 @@ set back again and again, for example 200 % with Motorkraft 25 %) and "fell" (a 
 the track's world and falls: high speeds of extreme tunings, the game has no end for it).
 
 The checks, on the records of item_log.py (every fire and every hit) and on samples of all karts:
-  own      a special item hits the kart that fired it within OWNER_GRACE, or a normal Glibberkugel or
+  own      a special item (but no Lenkrakete: own_missile.py) hits the kart that fired it within OWNER_GRACE, or a normal Glibberkugel or
            Wurfloch thrown with "Reichweite" below 100 %
   own0     a normal one within 0.1 s (the game's rule: only the distance keeps it away)
   far      an item hits a kart farther away than what is drawn of it plus the kart
@@ -259,7 +259,7 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
                         dy=round(e["at"][1] - e["cat"][1], 2), kart=sizes[k], size=e["size"] and round(e["size"], 2), n=k,
                         speed=round(math.hypot(e["v"][0], e["v"][2]), 1), t=round(e["t"], 2))
             if b and e["owner"] == e["car"]:
-                if spec and e["t"] - b[0] < P.OWNER_GRACE - 0.01:
+                if spec and e["kind"] != P.PU_MISSILE and e["t"] - b[0] < P.OWNER_GRACE - 0.01:
                     fails.add("own", **info)
                 elif not spec and e["kind"] in (1, 4) and val(e["kind"], 0, "reach") < 100 and e["t"] - b[0] < P.OWNER_GRACE - 0.01:
                     fails.add("own", **info)

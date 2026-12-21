@@ -5,7 +5,7 @@ usage: fall_hit_test.py <build dir> <out dir> <track>:<fall %>:<Treffer %>[:<kar
        (E2E_PLANNERS as the patcher prints it)
 Karts are set down over the track's water (as combos_fall.py); in each fall an item of the next kind (Lenkrakete, Glibberkugel,
 Wurfloch, Fakebox, X-Feld), fired by another kart, is put onto the kart, early (0.15 of its time) or late (0.75); --twice 1: a second
-one 0.3 s after the first. The hits are read from the build's log (item_log). Per fall: the time from its start to the set-back
+one 0.3 s after the first. The hits are read from the build's log (item_log); one from before the fall that still runs counts too (that order: hit_fall_test.py). Per fall: the time from its start to the set-back
 (animation 20) against the rule, whether a second animation played (24, or 15 anew); how far karts rose in the fall, with and without
 a hit (no check: they bob, up to 2 units without any).
 mode: 1 championship, 3 two players; class 5 the tuning class. Player 1 is kart 0 (it drives by itself).
@@ -113,6 +113,8 @@ def run(g, track, fall, hit, karts=8, mode=1, cls=5):
                     st[k]["hits"].append((e["t"], e["kind"], pcts[e["variant"]]))
                 else:
                     stray[NAMES.get(e["kind"], e["kind"])] += 1
+                    if g.i32(e["car"] + 0x274) not in (P.PU_SIREN, P.PU_SHIELD):
+                        st[k]["before"] = e["t"] + M.hit_seconds(e["kind"], pcts[e["variant"]] / 100, char[k])
         for k, c in enumerate(cs):
             q, a = st[k], g.anim(c)
             if q["state"] == "fall":
@@ -151,6 +153,9 @@ def run(g, track, fall, hit, karts=8, mode=1, cls=5):
                 elif g.race_time() >= q["start"]:
                     end = g.race_time() - q["start"]
                     ends = [M.hit_seconds(P.PU_HOLE, f_fall, char[k])] + [t - q["start"] + M.hit_seconds(kd, pc / 100, char[k]) for t, kd, pc in q["hits"]]
+                    if q["held"] > 0 and not (pcts == [100] and f_fall == 1.0):       # a hit from before the fall still ran
+                        ends.append(q["held"])
+                        stray["hit before the fall"] += 1
                     done.append((k, q["case"], end, max(ends), ends, q["seen"] - {15}, q["again"], q["high"], len(q["hits"]), q["left"], q["guarded"]))
                     waiting[:] = [w for w in waiting if w[0] != k]
                     q.update(state="road", free=now + 4)
@@ -166,7 +171,7 @@ def run(g, track, fall, hit, karts=8, mode=1, cls=5):
                 plan = [(now + max(0.0, w * d - 0.05), kind, w)]
                 if TWICE:
                     plan.append((plan[0][0] + 0.3, rng.choice(KINDS), w))
-                q.update(state="fall", start=now, hits=[], elems=[], guarded=False, tries=0, again_at=None, plan=plan, case=(kind, w), seen=set(), again=False, at=0.0, high=0.0, y=g.vec(c + 0x10)[1], left=0.0)
+                q.update(state="fall", start=now, hits=[], elems=[], guarded=False, tries=0, again_at=None, held=q.pop("before", 0) - now, plan=plan, case=(kind, w), seen=set(), again=False, at=0.0, high=0.0, y=g.vec(c + 0x10)[1], left=0.0)
             elif q["state"] == "put":
                 if a == 20 or now - q["t"] > 2.5:
                     bad[q["put"]] += 1

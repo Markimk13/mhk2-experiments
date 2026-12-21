@@ -925,7 +925,20 @@ that still ran after the animation held the kart where the reset had put it, 1.6
     handler's hit (HIT_FALL_ENDS 0x4312C5, 0x4314E9, 0x43169A, 0x431755, 0x4318AB): no animation 24, no second drop, no
     particles, no burned driver, no sound. The model: `model.fall_hit`.
   - A kart with a Schutzschild or Blaulicht in the water takes no hit, as on the road (the handler's test of car+274h).
-  - Not changed: a kart that is hit first and falls into the water during that hit gets the fall's time (`fall_t`).
+  - **The other order, a fall during a hit** (user, 2026-12-21: "Yes, same rule"): `fall_t` (at the start of the fall, the kart still in the
+    hit's animation) takes what is left of the hit (`hit_rest`): the X-Feld's timer car+268h while its flag is on, else in animation 24 its length x
+    (1 + km_hitleft) - its time. In a race of FALL_OWN km_hitleft of the drop becomes the larger one of the fall's and rest / drop length - 1
+    (`model.hit_then_fall`), the X-Feld's flag goes off. `fall_own` says whether the race has its own times.
+    - km_fall 3 (FALL_HIT): a fall with a hit in it, in either order. While it runs `border_drop` keeps the border (kind 4) from ending it.
+    - The border set a hit kart back at once. Now `border_drop` turns it into a fall (edi = 3, km_fall 4 = FALL_BORDER until `fall_t`)
+      that lasts until the hit is over; the game plays the sound of a fall there.
+    - A kart in a Wurfloch's drop does not fall (0x431B81 asks for animation 15): that hit keeps its own time.
+    - With everything at 100 % a fall still cuts a hit short, as in the game; an X-Feld's brake ends such a fall after 1.0 s.
+    - Measured (`hit_fall_test.py`, 36 races on Sumpf and Ägypten, falls 0/100/200/400 % x *Treffer* 50/100/400 %, falls early and late in
+      the hit, variants of 25/100/300 %, from the air, onto the border, one and two players, other classes): 2,406 hits with a fall (Fakebox
+      1,011, X-Feld 997, Glibberkugel 306, Lenkrakete 92; 124 of players; 349 hit again in the fall; 365 at the border; in 1,372 the hit
+      ended later). All at the later end within 0.05 s; two of them (X-Feld, Sumpf) sank onto the border and came
+      back at the hit's end, as meant there. The first order again (`fall_hit_test.py`): still right.
   - Why the whole race decides and not the single item: a first cut let a 100 % item in a 100 % fall run as in the game. Then the
     kart was in the hit's animation, out of the fall, and a second hit with *Treffer* 25 % ended it early (`--variants 1` found it).
   - Measured (`fall_hit_test.py`, 31 races on Sumpf and Ägypten, falls 0/100/200/400 % x *Treffer* 50/100/400 %, early and late hits, two
@@ -934,6 +947,11 @@ that still ran after the animation held the kart where the reset had put it, 1.6
     ended (unhit falls at 100 %, and races with everything at 100 %; 15 of 91 hit falls there, 18 of 96 in the build before).
     The build before at 400 % / 100 %: 16 of 19 hit falls wrong in time or with a second animation (a Wurfloch: 2.53 s instead of 5.12).
   - At 0 % the fall is over in one frame and a kart that is being set back takes no hit: nothing to measure.
+- **A Lenkrakete that hits its own thrower is the game's** (seen in `combos_matrix.py`, 2026-12-21): without a target the missile always asks for the
+  kart in first place ([0x5E8520]+38h, entry 0) and locks onto it when that is up to GS+38h ahead of it on the track (0x457DAB..0x457E93); it never
+  asks who fired it. So the leader's own missile comes round to it, fired forwards or backwards. `own_missile.py`, 60 s each: 150 cc
+  forwards, backwards, Mondrakete forwards: 9, 10, 14 hits on the thrower now, 5, 8, 14 on b8ed893. Not changed; the matrix no longer
+  calls it a failure ("own").
 - **The reset plane during a longer drop:** `border_drop` (BORDER_SITE 0x431B43): while animation 15 runs longer than the
   game's, a contact with a surface of kind 4 (collision_border) does not set the kart back at once.
 - **Measured** (`items_hit.py`, 60 and 200 FPS the same within a frame), until the reset, Moorhuhn:
