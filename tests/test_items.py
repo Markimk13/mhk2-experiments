@@ -21,7 +21,7 @@ from mhk2patch.consts import (CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW
                               ITEM_CELLS_LIFE, ITEM_PRESETS, ITEMS_CHANGED, LIST_OWN0, LIST_ALL, ITEMS_STD, ITML_N, ITML_COLUMNS, ITEMS_ITEM_ROWS,
                               ITEMS_HIDDEN_ROW, ITEMS_ITEM_LIST, PAGE_ITEMD, ITEM_HIT_SITES, ITEM_HIT_STORE, ITEM_SPINNERS,
                               ITEM_FX, ITEM_HALF, FX_GS_MUL, FX_GS_PUSH, FX_KM, FX_KM_MIN, HIT_ANIM,
-                              HIT_ANIM_LEN, HOLE_ANIM_RATE, SPIN_STEP, HOLE_STEP, FALL_STORE, HOLD_Y_SITES, XFIELD_FLAG_SITE, KARTS_MAX, TXT_PERITEM_ROW, TXT_ITEMS_LINE_PRESET,
+                              HIT_ANIM_LEN, HOLE_ANIM_RATE, SPIN_STEP, HOLE_STEP, FALL_STORE, HOLD_Y_SITES, XFIELD_FLAG_SITE, BORDER_SITE, KARTS_MAX, TXT_PERITEM_ROW, TXT_ITEMS_LINE_PRESET,
                               TXT_PAUSE_ITEMS, TXT_PAUSE_OPP, TXT_CHAMP_OPP_VALUES, OPP_TEXT_BUF,
                               TXT_ITEMD_FMT0, TXT_ITEMD_PLACE, TXT_ITEM_NAME0, TXT_ITML_NAME0, TXT_ITML_INFO0,
                               TXT_ITEMS_LIST_BUTTON, SHARE_ROW, FACTOR_ROW, PERITEM_ROW, item_preset_values,
@@ -604,7 +604,7 @@ class Build(unittest.TestCase):
 
     def test_hit_steps(self):
         for va, label in ((SPIN_STEP, "spin_step"), (HOLE_STEP, "hole_step"), (FALL_STORE, "fall_t"),
-                          (HOLD_Y_SITES[0], "hold_y"), (HOLD_Y_SITES[1], "hold_y"), (XFIELD_FLAG_SITE, "xfield_flag")):
+                          (HOLD_Y_SITES[0], "hold_y"), (HOLD_Y_SITES[1], "hold_y"), (XFIELD_FLAG_SITE, "xfield_flag"), (BORDER_SITE, "border_drop")):
             _, new = self.by_va[va]
             self.assertEqual(new[0], 0xE8)
             self.assertEqual(va + 5 + struct.unpack("<i", new[1:5])[0], self.labels[label])

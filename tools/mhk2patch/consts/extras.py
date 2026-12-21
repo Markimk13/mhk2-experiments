@@ -540,6 +540,9 @@ SPEC_LEN_SITES = {PU_BALL: 0x00457466, PU_FAKE: 0x00456357, PU_XFIELD: 0x0045C40
 # An X-Feld's brake sets the byte CAR_XFIELD; while it is set the time car+268h ends every hit, so in the
 # game a Fakebox during the brake stops the kart for 1 s, not 3. Away from 100 % hit_t<kind> and fall_t clear
 # it, and an X-Feld that hits during such a hit or fall does not set it (xfield_flag at XFIELD_FLAG_SITE).
+# The contact with a surface of kind 4 (collision_border, such as the plane under the whole of Sumpf) sets a kart back
+# at once, also in the middle of a drop: about 1 of 10 falls on Sumpf at "Runterfall-Zeit" 400 % ended early (a longer
+# drop has more time to touch it). While a longer drop runs border_drop (BORDER_SITE) leaves the end to it.
 # The game's own drop off the track (FALL_STORE, animation 15 too) sets km_hitleft to 0 (fall_t).
 # During both animations the car update zeroes the kart's velocities in every frame, so a kart hit in a
 # jump hangs there for the whole hit. While km_hitleft > 0 in animation 24 hold_y keeps a downward
@@ -599,6 +602,7 @@ ANIM_STEP, SPIN_STEP, HOLE_STEP = 0x0042C120, 0x0042E1B1, 0x0042E0EC
 FALL_STORE, FALL_STORE_ORIG = 0x00431B97, "C7 86 68 02 00 00 00 00 80 3F"
 HOLD_Y_SITES, HOLD_Y_ORIG = (0x00431C95, 0x00431E38), "89 50 04 C7 44 24 34 00 00 00 00"
 CAR_ANIM_T, CAR_INDEX, CAR_XFIELD = 0x2A0, 0x304, 0x26C
+BORDER_SITE, BORDER_ORIG = 0x00431B43, "C7 81 BC 02 00 00 00 00 00 00"
 XFIELD_FLAG_SITE, XFIELD_FLAG_ORIG = 0x004316F3, "C6 86 40 02 00 00 01"
 PU_BLUE, PU_SHIELD, PU_TURBO = 2, 3, 7
 # At every race start items_on writes, per entry of ITEM_FX, a value from the factor f of a cell of

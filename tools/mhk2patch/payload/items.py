@@ -1210,6 +1210,14 @@ def emit_items_hit(a):
     a.raw("5D", "pop         ebp")
     a.raw("C3", "ret")
 
+    # In place of BORDER_ORIG (esi = the car, ecx = its contacts, edi = the highest kind of surface it touches, the
+    # flags of cmp edi,4: equal = "reset car" at once): not equal too while a longer drop runs. Keeps every register.
+    a.label("border_drop")
+    a.raw(BORDER_ORIG, "mov         dword ptr [ecx+000002BCh],0")
+    ins(a, "jne border_drop_out", f"cmp [esi+{CAR_ANIM}],{CAR_ANIM_DROP}; jne border_drop_reset",
+        "push ebp; push ecx; call tune_base", f"mov ecx,[esi+{CAR_INDEX}]", f"cmp [ebp+ecx*4+{at(a, 'km_hitleft')}],0",
+        "pop ecx; pop ebp; jle border_drop_reset; test edi,edi; ret", "border_drop_reset:; cmp edi,edi", "border_drop_out:; ret")
+
     # In place of XFIELD_FLAG_ORIG (esi = car+2Ch): the brake of an X-Feld that hits, but not while a hit or a
     # fall of another length than the game's runs (km_hitleft): the brake's timer would end it. Keeps every register.
     a.label("xfield_flag")
