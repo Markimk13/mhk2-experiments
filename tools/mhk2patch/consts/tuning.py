@@ -266,7 +266,12 @@ def item_all_first(row):
 
 
 SHARE_ROW = (0, 100, 5, 0)
-FACTOR_ROW = (0, 400, 25, 100)  # the strengths in % of the game's value
+# The strengths in % of the game's value. Up to ITEM_LOCKED times it in steps of 25 %, above in steps of 100 %, up to
+# ITEM_STRONG times it (1.14, the user 2026-12-21: "can the ranges be extended that Spezial 400% is covered?":
+# 400 % x SPECIAL_K). Until the variants are open (TOUR_VARS) the pages stop at ITEM_LOCKED times it, as before.
+ITEM_LOCKED, ITEM_STRONG = 4, 12
+FACTOR_ROW = (0, 100 * ITEM_STRONG, 25, 100)
+FACTOR_STEP2 = 100
 LIFE_ROW = (0, 60, 5, 0)        # "Liegezeit" in s: 0 "Nie" (the game's), 5 .. 60
 # "Dauer" in seconds (user 2026-12-18: "change the values for items from relative to absolute",
 # "Dauer+Liegezeit should be seconds", "keep Alle Items in %"): the cells hold hundredths of a second,
@@ -278,6 +283,7 @@ LIFE_ROW = (0, 60, 5, 0)        # "Liegezeit" in s: 0 "Nie" (the game's), 5 .. 6
 # characters have their own lengths of a hit (hit_time).
 ITEM_SECS_STD = {(ITEM_COL_DUR, 2): 800, (ITEM_COL_DUR, 3): 1500, (ITEM_COL_DUR, 7): 500}
 ITEM_SECS_STEP = {ITEM_COL_DUR: 100}
+ITEM_SECS_STEP2 = 500            # above ITEM_LOCKED times the game's time
 # The builds with ITEMS5_OLD had "Treffer" in hundredths of a second too, with these as the game's.
 ITEM5_HIT_STD = {0: 300, 1: 300, 4: 128, 5: 300, 6: 200}
 assert tuple(ITEM5_HIT_STD) == ITEM_COL_ITEMS[ITEM_COL_HIT]
@@ -287,7 +293,7 @@ def item_cell_table(cell):
     """Minimum, maximum, step and the game's value of cell (column, item) (its entry in tune_rows)."""
     col = cell[0]
     if col in ITEM_SECS_STEP:
-        return 0, 4 * ITEM_SECS_STD[cell], ITEM_SECS_STEP[col], ITEM_SECS_STD[cell]
+        return 0, ITEM_STRONG * ITEM_SECS_STD[cell], ITEM_SECS_STEP[col], ITEM_SECS_STD[cell]
     return {ITEM_COL_SHARE: SHARE_ROW, ITEM_COL_SPECIAL: SPECIAL_ROW, ITEM_COL_LIFE: LIFE_ROW}.get(col, FACTOR_ROW)
 
 
@@ -305,7 +311,58 @@ def item_pct(cell, value):
 
 
 assert set(ITEM_SECS_STD) == {cell for cell in ITEM_CELLS if cell[0] in ITEM_SECS_STEP}
-assert all(std * FACTOR_ROW[2] % 100 == 0 and 4 * std < 0x8000 for std in ITEM_SECS_STD.values())
+assert all(std * FACTOR_ROW[2] % 100 == 0 and ITEM_STRONG * std < 0x8000 for std in ITEM_SECS_STD.values())
+# The variants of an item (1.14, the user 2026-12-21: "mehrere varianten für dasselbe item, was dann zufall
+# entscheidet"; "all strengths"): up to VAR_MAX per item. A kart that draws the item gets one of them by chance
+# (percent, together 100); each has its own strengths and its own mark in the HUD, a colour and a size of the
+# icon (VAR_LOOKS: colour | size << 4). Variant 0, "Normal", has the cells of the grid as its strengths. While the player
+# has not changed an item's variants it has two: "Normal" and "Spezial", which is SPECIAL_K times as strong where the
+# special items of the builds before were (var_mult), gold and large, and comes with the chance of the
+# cell "Spezial" (without "Pro Item": of the row "Spezial-Items"). So old saves, own slots and presets play as before.
+VAR_MAX = 5
+VAR_STRENGTHS = 4               # the most strengths an item has (the Wurfloch)
+VAR_COLORS = ("normal", "blue", "gold")
+VAR_SIZES = ("small", "normal", "large")
+VAR_LOOK_STD, VAR_LOOK_SPECIAL = 0 | 1 << 4, 2 | 2 << 4
+VAR_CHANCE_STEP, VAR_CHANCE_NEW = 5, 10
+# the looks a new variant takes: the first that no other one of the item has
+VAR_NEW_LOOKS = (1 | 1 << 4, 2 | 1 << 4, 1 | 0 << 4, 2 | 2 << 4, 1 | 2 << 4, 2 | 0 << 4, 0 | 0 << 4, 0 | 2 << 4, VAR_LOOK_STD)
+assert sorted(VAR_NEW_LOOKS) == sorted(c | s << 4 for c in range(len(VAR_COLORS)) for s in range(len(VAR_SIZES)))
+
+
+def var_mult(cell):
+    """How many times as strong "Spezial" is in this cell: the special items grew in "Größe" and "Dauer", and the
+    Lenkrakete in "Reichweite"."""
+    return int(SPECIAL_K) if cell[0] in (ITEM_COL_SIZE, ITEM_COL_DUR) or cell == (ITEM_COL_REACH, 0) else 1
+
+
+def var_cells(item):
+    """The cells (their indexes in ITEM_CELLS) of the strengths of an item, in the order of its page."""
+    return tuple(ITEM_CELLS.index((c, item)) for c in ITEM_STR_COLS if (c, item) in ITEM_CELLS)
+
+
+assert max(len(var_cells(i)) for i in range(ITEMS_N)) == VAR_STRENGTHS
+# An item's variants expanded in memory (var_load, var_save): the number, then per variant VAR_V bytes: the chance, the
+# look, the strengths (dwords; those of a variant that is not there: 0)
+VAR_V = 8 + 4 * VAR_STRENGTHS
+VAR_W = 0x80
+assert 4 + VAR_V * VAR_MAX <= VAR_W
+
+
+def item_steps(row):
+    """(border, step above it) of a row of "Items" from ROW_ITEM_CELL0 on: up to ITEM_LOCKED times the game's value it
+    steps by its own step, above by the second one ((0, 0): one step everywhere)."""
+    col = item_row_col(row)
+    if col in (ITEM_COL_SHARE, ITEM_COL_SPECIAL, ITEM_COL_LIFE):
+        return 0, 0
+    if row <= ROW_ITEM_LAST and ITEM_CELLS[row - ROW_ITEM_CELL0] in ITEM_SECS_STD:
+        return ITEM_LOCKED * ITEM_SECS_STD[ITEM_CELLS[row - ROW_ITEM_CELL0]], ITEM_SECS_STEP2
+    return ITEM_LOCKED * FACTOR_ROW[3], FACTOR_STEP2
+
+
+def var_field(item, cell):
+    """Where the strength `cell` (its index in ITEM_CELLS) of variant 0 is in km_var."""
+    return VAR_W * item + 12 + 4 * var_cells(item).index(cell)
 # The page "Items": item 0 "Neue Box", 1 "Pro Item", 2 "Spezial-Items" (an empty label while "Pro
 # Item" is on), 3 the button "Items: <the chosen entry>" in its place (an empty label while "Pro
 # Item" is off), 4 "Zurück". Rows 43..45 in this order (opp_item_map, ITEMS_ITEM_ROWS).
@@ -538,6 +595,7 @@ PAGE_ITML = 0x29                # "Items": the list of presets (#43 point 3)
 PAGE_ITEMD = 0x2A               # "Items": the grid of the settings per item (#43 point 3)
 PAGE_ITEMX = 0x2B               # "Items": the strengths of one item, or of all (the grid's follow-up)
 PAGE_ERW = 0x2C                 # "Erweitert" (1.14): "Tuning", "Gegner" and "Items" with their values, all at random, all standard
+PAGE_VARS = 0x2E                # "Items": the variants of one item (1.14, in place of PAGE_ITEMX once they are open)
 PAGE_TOUR = 0x2D                # the walkthrough: what a step opened (in place of the main menu, once)
 TOUR_Y_TEXT, TOUR_Y_NEXT = 150, 500
 # The lists of presets of "Figuren" (PAGE_FIGL) and "Items" (PAGE_ITML), built like the tuning page
@@ -709,6 +767,28 @@ ITEMD_ITEM_STR0 = ITEMD_CELLS
 ITEMD_HEADS = len(ITEMD_X_COLS)
 ITEMD_ITEM_SAVE = ITEMD_ITEM_STR0 + ITEMD_ROWS     # the five buttons of EDIT_BUTTONS
 CHARS_ITEM_SAVE = len(CHARS_ITEM_ROWS)            # ... of "Figuren"
+# Once the variants are open (TOUR_VARS) the grid has no column "Spezial", and its buttons show the variants' chances
+# ("70 / 30 %") and open their page; only the one of "Alle Items" still opens the strengths.
+ITEMD_X_VARS = 228.0
+# The page of an item's variants (PAGE_VARS): column v (the ones there are, in the middle of the page) has VARS_ROWS
+# items from v * VARS_ROWS on: the chance, the colour, the size of the icon, the strengths, "Löschen" (not under the
+# first; empty labels where there is nothing). Then "Neue Variante", "Zurück", the explanation, the names of the
+# rows (right-aligned), the headings, the title.
+VARS_SHIFT = 3
+VARS_ROWS = 1 << VARS_SHIFT
+VARS_ROW_DEL = VARS_ROWS - 1
+VARS_NAMES = 3 + VAR_STRENGTHS
+assert VARS_NAMES == VARS_ROW_DEL
+VARS_CELLS = VAR_MAX * VARS_ROWS
+VARS_ITEM_NEW, VARS_ITEM_BACK, VARS_ITEM_INFO, VARS_ITEM_NAMES = range(VARS_CELLS, VARS_CELLS + 4)
+VARS_ITEM_HEADS = VARS_ITEM_NAMES + VARS_NAMES
+VARS_ITEM_TITLE = VARS_ITEM_HEADS + VAR_MAX
+VARS_X_STEP = 120.0
+VARS_COLORS_RGB = ("255 255 255 255", "110 180 255 255", "255 205 60 255")     # the colour's name in its colour
+VARS_X_NAMES = -610.0             # with five columns, and 60 more for each that is not there
+VARS_X0 = -155.0
+VARS_Y_HEAD, VARS_Y0, VARS_Y_STEP, VARS_Y_INFO, VARS_Y_BUTTONS = 116, 148, 33, 425, 520
+VARS_X_BUTTONS = 150.0
 # The details page (PAGE_ITEMX): the rows as on "Items" (names right-aligned up to 800 +
 # TUNE_X_NAMES, values at TUNE_X_VALUES, TUNE_Y0 + TUNE_Y_STEP * k), "Zurück", the "Am Limit" line
 # (empty), the explanation of the selected row, the names, the title "Stärken: <item>".

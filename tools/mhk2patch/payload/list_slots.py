@@ -57,7 +57,7 @@ def emit_list_slots(a, L):
     a.raw("3B C0", "cmp         eax,eax")
     a.raw("C3", "ret")
 
-    # Do the words at edi and the values agree? Returns "equal" if they do. Clobbers ecx, edx.
+    # Do the words at edi, those of entry eax, and the values agree? Returns "equal" if they do. Clobbers ecx, edx.
     a.label(p + "_equal")
     a.raw("33 C9", "xor         ecx,ecx")
     a.label(p + "_equal_next")
@@ -67,6 +67,8 @@ def emit_list_slots(a, L):
     a.raw("41", "inc         ecx")
     a.raw("83 F9 %02X" % L.COUNT, "cmp         ecx,%s" % _imm(L.COUNT))
     a.jcc_short("jb", p + "_equal_next")
+    if p == "itml":                               # ... and the variants of the items (eax = the entry)
+        a.jmp("vars_equal")
     a.label(p + "_equal_done")                    # (after the last value the count compares "equal")
     a.raw("C3", "ret")
 
@@ -89,6 +91,8 @@ def emit_list_slots(a, L):
     a.jcc_short("je", p + "_choose_out")
     a.raw("89 83 " + _le(L.LAST), "mov         dword ptr [ebx+%08Xh],eax" % L.LAST)
     a.raw("89 83 " + _le(L.PRESET), "mov         dword ptr [ebx+%08Xh],eax" % L.PRESET)
+    if p == "itml":
+        a.call("vars_choose")
     a.raw("33 C9", "xor         ecx,ecx")
     a.label(p + "_choose_next")
     a.raw("0F BF 04 4F", "movsx       eax,word ptr [edi+ecx*2]")
@@ -210,6 +214,8 @@ def emit_list_slots(a, L):
     a.raw("66 C7 47 %02X 01 00" % LIST_FILLED, "mov         word ptr [edi+%s],1" % _imm(LIST_FILLED))
     a.raw("58", "pop         eax")
     a.raw("83 C0 %02X" % LIST_OWN0, "add         eax,%s" % _imm(LIST_OWN0))
+    if p == "itml":
+        a.call("vars_store")
     a.raw("89 83 " + _le(L.LAST), "mov         dword ptr [ebx+%08Xh],eax" % L.LAST)
     a.raw("89 83 " + _le(L.PRESET), "mov         dword ptr [ebx+%08Xh],eax" % L.PRESET)
     a.raw("C3", "ret")
@@ -217,6 +223,9 @@ def emit_list_slots(a, L):
     a.raw("8B 83 " + _le(OWN_CUR), "mov         eax,dword ptr [ebx+%08Xh]" % OWN_CUR)
     a.raw("83 E0 07", "and         eax,7")
     slot_addr(a, L)
+    if p == "itml":
+        a.raw("83 C0 %02X" % LIST_OWN0, "add         eax,%s" % _imm(LIST_OWN0))
+        a.call("vars_clear")
     a.raw("33 C0", "xor         eax,eax")
     a.raw("B9 " + _le(LIST_SLOT // 2), "mov         ecx,%s" % _imm(LIST_SLOT // 2))
     a.raw("66 F3 AB", "rep stos    word ptr es:[edi]")

@@ -206,6 +206,7 @@ def emit_own_presets(a):
     a.label("chars_old_bad")                      # not a value of the row: "Aus"
     a.raw("83 A0 %s 00" % _le(PERCHAR_VALUE), "and         dword ptr [eax+%08Xh],0" % PERCHAR_VALUE)
     a.label("chars_old_done")
+    a.call("vars_defaults")                       # the variants of the items: none of the player's own yet
     # Up to 1.14-pre there was no page "Items" (#43): the game's values, the room of #43 point 3 zero
     a.raw("81 B8 %s %s" % (_le(ITEMS_MARK), _le(ITEMS_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (ITEMS_MARK, _imm(ITEMS_MAGIC)))

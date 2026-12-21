@@ -227,20 +227,20 @@ def site_patches(labels):
     jump(ITEM_BALL_HOOK, ITEM_BALL_ORIG, "item_ball", "items above 150 cc: the Glibberkugel's speed (#42)")
     jump(BOX_TAKE, "8B 48 24 89 4F 6C C6 47 68 00", "box_take", "Geschenkesammler: player 1 took an item box")
     # the page "Items" (#43, payload/items.py)
-    call(ITEM_DRAW_STORE, ITEM_DRAW_STORE_ORIG, "item_got", "item draw: the item, then whether it is special (Items)")
-    jump(ITEM_ACTIVATE, ITEM_ACTIVATE_ORIG, "item_act", "ActivatePowerUp: the held item's special flag is in use now (Items)")
+    call(ITEM_DRAW_STORE, ITEM_DRAW_STORE_ORIG, "item_got", "item draw: the item, then its variant (Items)")
+    jump(ITEM_ACTIVATE, ITEM_ACTIVATE_ORIG, "item_act", "ActivatePowerUp: the held item's variant is in use now (Items)")
     for va, orig, kind, size in ITEM_ALLOCS:
         new = orig[:-2] + "%02X" % (size + ITEM_GROW) if orig.startswith("6A") else "68 " + _le(size + ITEM_GROW)
-        data(va, orig, new, "item element (kind %d): %Xh bytes, + factor, owner and birth time (Items)" % (kind, size + ITEM_GROW))
+        data(va, orig, new, "item element (kind %d): %Xh bytes, + variant, owner and birth time (Items)" % (kind, size + ITEM_GROW))
     for va, label, what in SPEC_GS_CALLS:
-        retarget(va, GS_GET, label, what + " x %g when special (Items)" % SPECIAL_K)
+        retarget(va, GS_GET, label, what + " of the item's variant (Items)")
     retarget(LOGO_READ_CALL, IMAGE_READ, "logo_read", "pictures: the word EXPERIMENTS on the logo of the main menu and the loading screens")
     for va, height, what in LOGO_CROPS:
         data(va, "68 " + _le_float(height), "68 " + _le_float(height * LOGO_CROP), "logo of the %s: without the word (rectangle)" % what)
     for va in LOGO_CROP_UV:
         data(va, "68 " + _le_float(1.0), "68 " + _le_float(LOGO_CROP / 2), "logo without the word (picture part)")
     retarget(LOGO_UV_CALL, RECT_SET, "logo_uv", "logo of the main menu: the copy with the word")
-    retarget(HUD_ICON_CALL, SPRITE_DRAW, "glow_icon", "HUD item icon: a gold glow behind a special item (Items)")
+    retarget(HUD_ICON_CALL, SPRITE_DRAW, "glow_icon", "HUD item icon: the mark of the item's variant (Items)")
     jump(GS_READ_END, GS_READ_END_ORIG, "items_gs_read", "karts.txt [PowerUpInfo] read: the strengths per item again (Items)")
     for va, kind, t in ITEM_HIT_SITES:                  # #43 point 3: "Treffer"
         call(va, ITEM_HIT_STORE + " " + _le(struct.unpack("<I", struct.pack("<f", t))[0]), "hit_t%d" % kind,
@@ -343,7 +343,7 @@ def kart_size_sites(L, P, rel):
     for va, label, what in KITEM_LEN_SITES:
         if va in spec:                      # "Items" (#43): spec_len calls item_len_*, then the special reach
             label = "spec_len%d" % spec[va]
-            what += ", x %g when special" % SPECIAL_K
+            what += ", as large as the item's variant"
         P.append((va, rel(0xE8, va, VEC_LENGTH), rel(0xE8, va, L[label]),
                   "%s, times the size of the kart (%s)" % (what, label)))
     for va, what in KITEM_ADD_SITES:

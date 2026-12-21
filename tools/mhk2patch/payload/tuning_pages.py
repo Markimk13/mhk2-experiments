@@ -84,6 +84,8 @@ def emit_page_builder(a):
         a.jcc_near("je", {PAGE_CHARS: "chars_build", PAGE_ITEMD: "itemd_build", PAGE_ITEMX: "itemx_build"}.get(page, "sub_build"))
     a.raw("83 F8 %02X" % PAGE_ITML, "cmp         eax,%s" % _imm(PAGE_ITML))
     a.jcc_near("je", "itml_build")
+    a.raw("83 F8 %02X" % PAGE_VARS, "cmp         eax,%s" % _imm(PAGE_VARS))
+    a.jcc_near("je", "vars_build")
     a.raw("83 F8 %02X" % PAGE_FIGL, "cmp         eax,%s" % _imm(PAGE_FIGL))
     a.jcc_near("je", "figl_build")
     a.raw("83 F8 %02X" % PAGE_ERW, "cmp         eax,%s" % _imm(PAGE_ERW))

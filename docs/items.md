@@ -3,9 +3,9 @@
 # Items
 
 The page *Items* changes the items (power-ups) of your championships. You set how soon an item
-box comes back, how often an item is a special one, three times as strong, and how long placed
-items stay on the track. With *Per item* (*Pro Item*), each item gets its own share and
-strengths. The settings hold for you and for the computer karts.
+box comes back and how often an item is a special one, three times as strong. With *Per item*
+(*Pro Item*), each item gets its own share and strengths, and up to five [variants](#variants).
+The settings hold for you and for the computer karts.
 
 ## Where to find it
 
@@ -113,16 +113,51 @@ The grid has three columns:
 | Column | Values | Default | What it does |
 | --- | --- | --- | --- |
 | *Share* (*Anteil*) | 0 to 100 in steps of 5 | 0 | How often a kart gets this item. The shares count against each other: 10 and 30 give the second item three times as often. The % behind the share is the item's part of all items. With all shares 0, the game draws the item by your place, and the column shows *rank* (*Platz*). |
-| *Special* (*Spezial*) | 0 % to 100 % in steps of 10 % | 0 % | How often this item is a special one. It takes the place of *Special items*. |
-| *Strengths* (*Stärken*) | *as in the game* (*wie im Spiel*), *changed* (*geändert*) | *as in the game* | A button: Enter or a click opens the item's strengths. |
+| *Special* (*Spezial*) | 0 % to 100 % in steps of 10 % | 0 % | How often this item is a special one. It takes the place of *Special items*. The column goes away when the [variants](#variants) open. |
+| *Strengths* (*Stärken*), later *Variants* (*Varianten*) | *Strengths*: *as in the game* (*wie im Spiel*), *changed* (*geändert*). *Variants*: *as in the game*, or the chance of each variant | *as in the game* | A button: Enter or a click opens the item's strengths, or its variants. |
 
 The line under the grid names the strengths of the selected item that differ from the game's,
-such as *Fake box: Size 200 %, Hit 50 %*.
+such as *Fake box, Normal: Size 200 %, Hit 50 %*.
+
+#### Variants
+
+Each item can have up to five variants. When a kart gets the item, chance decides which variant it
+is. Each variant has its own strengths and its own icon in the race. The variants are the last
+step of the [walkthrough](walkthrough.md). Until then, the grid has the columns *Special* and
+*Strengths*.
+
+![variants of an item](../screenshots/34-item-variants.png)
+
+Every item starts with two variants. *Normal* has the game's strengths. *Special* (*Spezial*) is
+three times as strong, as described in [Special items](#special-items). A built-in preset sets
+their strengths and the chance of *Special*.
+
+The page has one column for each variant:
+
+| Row | Values | What it does |
+| --- | --- | --- |
+| *Chance* | 0 % to 100 % in steps of 5 % | How often the item is this variant. All variants add up to 100 %. What one variant gains, *Normal* loses. |
+| *Color* (*Farbe*) | *normal*, *blue* (*blau*), *gold* | The square behind the icon in the race. *normal*: no square, as in the game. |
+| *Icon* (*Symbol*) | *small* (*klein*), *normal*, *large* (*groß*) | The size of the icon in the race: 0.7, 1 or 1.5 times the game's |
+| *Size*, *Time*, ... | See [Strengths](#strengths) | The strengths that fit the item |
+
+- *New variant* (*Neue Variante*) adds a variant. It starts as a copy of the last one, with a
+  chance of 10 % and another icon.
+- *Delete* (*Löschen*) under a variant removes it. *Normal* gets its chance. You cannot delete
+  *Normal*.
+
+An example: a fake box that is small and harmless in 70 % of all cases, large in 25 % and huge
+in 5 %. The small blue icon, the normal one and the large gold one tell you which one you hold.
 
 #### Strengths
 
-The page of an item's strengths has one row for each strength that fits the item, and explains
-the selected one below the rows. *Back* or Esc takes you back to the grid, on the same item.
+Before the variants open, a page of its own has one row for each strength that fits the item. After
+that, the strengths are rows of the page [*Variants*](#variants). Both pages explain the selected
+strength below the rows. *Back* or Esc takes you back to the grid, on the same item.
+
+The table shows the values up to four times the game's. With the variants open, the strengths go
+on up to twelve times the game's value. Above 400 %, the steps are 100 %. *Time* goes on in steps
+of 5 s, up to 96 s for the siren, 180 s for the shield and 60 s for the power can.
 
 ![strengths of an item](../screenshots/30-item-strengths.png)
 
@@ -136,13 +171,13 @@ the selected one below the rows. *Back* or Esc takes you back to the grid, on th
 | *Lying* (*Liegezeit*) | *Never* (*Nie*), 5 s to 60 s in steps of 5 s | *Never* (as in the game) | How long a placed item stays on the track. *Never*: until a kart drives into it. | Black hole, fake box, X-field |
 
 The last row of the grid, *All items* (*Alle Items*), opens the same page for all items at once.
-A change there sets the strength of every item that has it. *Time* is in % there, 0 % to
-400 % in steps of 25 %, because each item has its own time. With *Time* 200 %, the siren works for
+A change there sets the strength of every item that has it. With the variants open, it changes only
+*Normal*. *Time* is in % there, 0 % to 400 % in steps of 25 %, because each item has its own time. With *Time* 200 %, the siren works for
 16 s and the shield for 30 s. Where the items differ, the row shows *mixed* (*verschieden*), and the
 first ← or → gives all of them the same value.
 
-A special item is three times as strong as its strengths. With *Size* 200 %, a special fake box is six
-times as large as the game's. An item of any size hits a kart as soon as the kart touches what you see, and with
+As long as you do not change the variants, a special item is three times as strong as its strengths.
+With *Size* 200 %, a special fake box is six times as large as the game's. An item of any size hits a kart as soon as the kart touches what you see, and with
 *Size* 0 % it hits no kart. This holds for karts of every size.
 
 A black hole swallows a kart once the kart's centre is on its black disc, at every size: normal,
@@ -188,7 +223,7 @@ A championship with item settings other than the game's goes into the highscore 
 own settings, the same lists as your own settings of *Opponents* (see
 [Highscores](opponents.md#highscores)). The game's values are *Box respawn* 3 s and *Special
 items* 0 %. With *Per item* on, *Special items* does not count, and every cell of the grid must
-have its default.
+have its default. Variants with a chance of 0 % do not count.
 
 ## Good to know
 
@@ -220,6 +255,11 @@ of 2 karts.
 | How far beside a black hole's middle a kart falls in, and the radius of its black disc | 2.34 and 2.38 normal, 6.91 and 7.12 special, 1.16 and 1.19 with *Size* 50 %, 4.59 and 4.75 with *Size* 200 % |
 | A black hole dropped behind you, standing | 2.9 units back normal, 9.9 special; with *Size* 200 % and 400 % 10 to 29 units back; you do not fall in |
 | Your own special item on your kart | No hit 0.5 s after the drop, a hit after 2 s (fake box, X-field, black hole) |
+| Five variants of the fake box with 35, 25, 20, 15 and 5 %, 1,803 items drawn in 11 races | 35, 27, 21, 13 and 5 % |
+| Variants with *Size* 50 %, 200 %, 300 % and 600 % | The fake box, the X-field and the black hole are drawn at exactly that size |
+| Variants with *Hit* 25 %, 50 %, 200 % and 300 % | The hit lasts as long as set, within 0.02 s |
+| A siren, a shield and a power can with *Time* 0.5 s to 6 s in five variants | Each works as long as set, within 0.05 s |
+| A homing missile with *Reach* 1200 % | It flies for 180 s instead of 15 s |
 | A hit by the homing missile, the slime ball or the fake box, until the game puts the kart back | 3.0 s for Moorhuhn; 1.8 s to 3.0 s for the others, because each character has its own animation |
 | A hit by the black hole, until the game puts the kart back | 1.3 s for Moorhuhn; 1.1 s to 1.4 s for the others |
 | A hit by the X-field, until the game puts the kart back | 2.0 s |
@@ -231,5 +271,9 @@ A championship race of 50 karts on *Moorhuhn X* (150 cc), with only black holes,
 X-fields (*Share* 10 each), *Lying* on *Never* and *Box respawn* 1 s: up to 53 items lay on the
 track at once, the race ran its three laps (3:44) at 60 FPS, the longest frame 16.7 ms. With 50
 karts each dropping an item about every 3 s for 30 s, 203 items lay on the track, still at 60 FPS.
+
+Two races of 50 karts, on *Moorhuhn X* and *Island* (*Insel*), used five random variants of every
+item with sizes up to 1200 %. In 50 s, the karts used about 200 items in each race. The game ran at
+its normal speed.
 
 How the patch does it: [How it works](how-it-works.md#items).

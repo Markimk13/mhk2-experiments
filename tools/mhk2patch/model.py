@@ -391,9 +391,9 @@ def changes_chars(texts, values):
     return out
 
 
-def changes_items(texts, values):
+def changes_items(texts, values, block=bytes(VAR_BLOCK)):
     """The list of changed cells of the items' grid (chg_items): a column after the other, one entry when all its items
-    are at the same part of the game's value."""
+    are at the same part of the game's value; then the items with variants of the player's own (block)."""
     out, std = [], item_std_values()
     for c in range(len(ITEM_COLS)):
         cells = [k for k, cell in enumerate(ITEM_CELLS) if cell[0] == c]
@@ -410,7 +410,8 @@ def changes_items(texts, values):
                     whole, tenth = divmod((v + 5) // 10, 10)
                     v = texts[TXT_ITEMS_SECS + 1] % (whole, tenth) if tenth else texts[TXT_ITEMS_SECS] % whole
                 out.append(texts[TXT_CHG_ITEM0 + c] % (texts[TXT_ITEM_NAME0 + ITEM_CELLS[k][1]], v))
-    return out
+    counts = [block[VAR_ITEM * i] for i in range(ITEMS_N)]
+    return out + [texts[TXT_CHG_VARS] % (texts[TXT_ITEM_NAME0 + i], n) for i, n in enumerate(counts) if n]
 
 
 def tour_start(level, mask):
@@ -441,6 +442,22 @@ def tour_open(n, step, done, level, free=False):
     if n == TOUR_TUNE:
         return level >= 5
     return bool(done >> n & 1) or (n == TOUR_TUNE_MORE and bool(done >> TOUR_TUNE_ALL & 1))
+
+
+def tour_convert2(step, done, pend):
+    """A save with TOUR_MAGIC2 (before TOUR_VARS; tour_init): (done bits, waiting pages). One that has everything open
+    gets the variants too, with their page."""
+    if step >= TOUR_STEPS and done & TOUR_DONE_OLD == TOUR_DONE_OLD:
+        return done | 1 << TOUR_VARS, pend | 1 << TOUR_VARS
+    return done, pend
+
+
+def tour_win_vars(step, done, peritem, preset):
+    """The done bits after a championship won with "Pro Item" on (peritem) and the values of entry `preset` of its list
+    (tour_win): with every step open own values, no built-in preset, open TOUR_VARS."""
+    if step >= TOUR_STEPS and peritem and (preset == ITEMS_CHANGED or preset >= LIST_OWN0):
+        return done | 1 << TOUR_VARS
+    return done
 
 
 def tour_win_tune(done, builtin):
@@ -475,7 +492,11 @@ def tour_goal(step, done, level, cls, free=False):
     """The text id of the line with the next goal on the championship page (tour_goal)."""
     if cls == 5 and not tour_open(TOUR_TUNE_ALL, step, done, level, free):
         return TXT_TOUR_GOAL_TUNE + tour_open(TOUR_TUNE_MORE, step, done, level, free)
-    return TXT_TUNING_HIDDEN if tour_open(TOUR_STEPS, step, done, level, free) else TXT_TOUR_GOAL0 + step
+    if tour_open(TOUR_VARS, step, done, level, free):
+        return TXT_TUNING_HIDDEN
+    if tour_open(TOUR_STEPS, step, done, level, free):
+        return TXT_TOUR_GOAL_VARS
+    return TXT_TOUR_GOAL0 + step
 
 
 def list_base(last, std, presets, slots):
@@ -521,16 +542,22 @@ def items_all_value(values, col):
     return pct if all(v == item_from_pct(cell, pct) for cell, v in cells) else None
 
 
-def item_step(row, values, way):
+def item_step(row, values, way, locked=False):
     """The new value of row `row` (a cell, or a row of "Alle Items") after right (way 1) or left (-1)
     (tempo_add_item, the limits in tune_step): the next multiple of the row's step, within minimum
-    and maximum. A row of "Alle Items" steps from the % of its first item. `values` = the cells."""
+    and maximum. A row of "Alle Items" steps from the % of its first item. `values` = the cells.
+    Above ITEM_LOCKED times the game's value the steps are larger; `locked` (the variants are not open): it ends there."""
     cell = ITEM_CELLS[(item_all_first(row) if row >= ROW_ITEM_ALL0 else row) - ROW_ITEM_CELL0]
     lo, hi, step, _ = item_cell_table(cell)
     v = values[ITEM_CELLS.index(cell)]
     if row >= ROW_ITEM_ALL0:
         v = item_pct(cell, v)
         lo, hi, step, _ = LIFE_ROW if cell[0] == ITEM_COL_LIFE else FACTOR_ROW
+    border, step2 = item_steps(row)
+    if border and (v >= border if way > 0 else v > border):
+        if locked:
+            return border
+        lo, step = border, step2
     new = (v // step + 1) * step if way > 0 else ((v + step - 1) // step - 1) * step
     return max(lo, min(hi, new))
 
@@ -570,6 +597,105 @@ def item_draw(shares, r):
             return item
         r -= share
     raise ValueError("r beyond the sum of the shares")
+
+
+def var_default(cells, item, special=None):
+    """The two variants an item has while the player has not changed them (var_load): "Normal" with the values of the
+    cells and "Spezial". A variant: (chance, look, strengths). special: its chance (None: the cell "Spezial")."""
+    if special is None:
+        special = cells[ITEM_CELLS.index((ITEM_COL_SPECIAL, item))]
+    normal = tuple(cells[k] for k in var_cells(item))
+    strong = tuple(min(cells[k] * var_mult(ITEM_CELLS[k]), item_cell_table(ITEM_CELLS[k])[1]) for k in var_cells(item))
+    return [(100 - special, VAR_LOOK_STD, normal), (special, VAR_LOOK_SPECIAL, strong)]
+
+
+def var_load(cells, block, item, locked=False):
+    """The variants of an item (var_load): from the cells and a block of VAR_BLOCK bytes. locked (TOUR_VARS): the two
+    of var_default, no strength above ITEM_LOCKED times the game's."""
+    if locked:
+        cells = [min(v, item_steps(ROW_ITEM_CELL0 + k)[0] or v) for k, v in enumerate(cells)]
+    data = block[VAR_ITEM * item:VAR_ITEM * (item + 1)]
+    n = data[0]
+    if locked or not 1 <= n <= VAR_MAX:
+        return var_default(cells, item)
+    out = []
+    for v in range(1, n):
+        rec = data[2 + VAR_REC * (v - 1):2 + VAR_REC * v]
+        out.append((rec[0], rec[1], struct.unpack_from("<%dH" % len(var_cells(item)), rec, 2)))
+    return [(100 - sum(c for c, _, _ in out), data[1], tuple(cells[k] for k in var_cells(item)))] + out
+
+
+def var_save(cells, block, item, variants):
+    """Write an item's variants back (var_save): (cells, block). The two of var_default are stored as they always
+    were: zeros in the block and the chance in the cell "Spezial" (else 0 there)."""
+    cells = list(cells)
+    for k, s in zip(var_cells(item), variants[0][2]):
+        cells[k] = s
+    special = ITEM_CELLS.index((ITEM_COL_SPECIAL, item))
+    if len(variants) == 2 and list(variants) == var_default(cells, item, variants[1][0]):
+        data, cells[special] = b"", variants[1][0]
+    else:
+        data, cells[special] = bytes([len(variants), variants[0][1]]), 0
+        for chance, look, strengths in variants[1:]:
+            data += struct.pack("<BB%dH" % VAR_STRENGTHS, chance, look, *(tuple(strengths) + (0,) * VAR_STRENGTHS)[:VAR_STRENGTHS])
+    return cells, block[:VAR_ITEM * item] + data.ljust(VAR_ITEM, b"\0") + block[VAR_ITEM * (item + 1):]
+
+
+def var_chance_step(chances, v, way):
+    """The chances after a step on the one of variant v (var_chance): they always add up to 100. What another variant
+    gains "Normal" loses, once that has none the variant with the largest chance; what it loses "Normal" gets. "Normal"
+    itself takes from the largest one and gives to the second variant."""
+    c = list(chances)
+    if len(c) == 1:
+        return c
+    others = [k for k in range(1, len(c)) if k != v]
+    largest = max(others, key=lambda k: (c[k], -k), default=v)
+    if v:
+        src, dst = (0 if c[0] else largest, v) if way > 0 else (v, 0)
+    else:
+        src, dst = (largest, 0) if way > 0 else (0, 1)
+    d = min(VAR_CHANCE_STEP, c[src])
+    c[src] -= d
+    c[dst] += d
+    return c
+
+
+def var_add(variants):
+    """A further variant behind the last (var_add): a copy of it with a mark that none has yet and VAR_CHANCE_NEW % from
+    "Normal" (what that has left)."""
+    looks = {look for _, look, _ in variants}
+    look = next(k for k in VAR_NEW_LOOKS if k not in looks)
+    chance = min(VAR_CHANCE_NEW, variants[0][0])
+    first = (variants[0][0] - chance,) + tuple(variants[0][1:])
+    return [first] + list(variants[1:]) + [(chance, look, variants[-1][2])]
+
+
+def var_delete(variants, v):
+    """Variant v (1..) goes, "Normal" gets its chance (var_delete)."""
+    first = (variants[0][0] + variants[v][0],) + tuple(variants[0][1:])
+    return [first] + [x for k, x in enumerate(variants) if k and k != v]
+
+
+def var_draw(chances, rand_mod):
+    """Which variant a kart gets (item_got): 0 without a draw when no other has a chance, one of 100 % without a draw,
+    else rand(100) against the chances of variants 1.. in turn. rand_mod(m) is the game's rand() % m."""
+    if 100 in chances[1:]:
+        return chances.index(100, 1)
+    if not sum(chances[1:]):
+        return 0
+    r = rand_mod(100)
+    for v, c in enumerate(chances[1:], 1):
+        if r < c:
+            return v
+        r -= c
+    return 0
+
+
+def vars_custom(block):
+    """Do the variants make a race one of own settings (items_custom)? An item with changed variants of which one other
+    than "Normal" has a chance. (The two of var_default count by the cell "Spezial".)"""
+    items = [block[VAR_ITEM * i:VAR_ITEM * (i + 1)] for i in range(ITEMS_N)]
+    return any(any(d[2 + VAR_REC * (v - 1)] for v in range(1, d[0])) for d in items if d[0])
 
 
 def item_fx(mode, f, game=0.0, a=0.0, b=0.0):

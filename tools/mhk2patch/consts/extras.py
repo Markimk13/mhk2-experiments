@@ -369,30 +369,31 @@ PU_CREATE_CALLS = ((0x00402301, PU_MISSILE), (0x0040235E, PU_BALL), (0x004024A2,
                    (0x004025E8, PU_XFIELD), (0x00402880, PU_HOLE))      # fn 0x4022C0: new element (esi = the car)
 OBJ_CREATE = 0x0040E7D0
 # The page "Items" in the race (issue #43, payload/items.py; .claude/notes/mhk2-items.md). Respawn:
-# box_take stores km_respawn in place of GameSettings +24h. Special items: the draw (ITEM_DRAW_STORE,
-# the store of the drawn item into car+270h; ecx = the car) draws rand(100) < km_special into a byte
-# per kart (km_spec, by car+304h); ActivatePowerUp (ITEM_ACTIVATE, ecx = the car) moves it to
-# km_spact and clears it. Every element of the five placed or flying items is ITEM_GROW bytes longer
-# (the allocators' sizes, ITEM_ALLOCS): at its old size a factor (float, SPECIAL_K or 1.0; pu_create
+# box_take stores km_respawn in place of GameSettings +24h. The variants (VAR_MAX): the draw (ITEM_DRAW_STORE,
+# the store of the drawn item into car+270h; ecx = the car) draws one by the chances in km_var into a byte
+# per kart (km_spec, by car+304h; 0 "Normal"); ActivatePowerUp (ITEM_ACTIVATE, ecx = the car) moves it to
+# km_spact and km_vact and clears it. Every element of the five placed or flying items is ITEM_GROW bytes longer
+# (the allocators' sizes, ITEM_ALLOCS): at its old size its variant (a dword; pu_create
 # writes it from km_spact of the car that fired), behind it that car (ITEM_OWNER), then a birth
 # time for #43 point 4 (ITEM_BIRTH, see LIFE_HOOKS). The readers: the hit reach (item_len_* plus SPEC_LEN: the
-# item's part of the reach x SPECIAL_K, but not for the car that fired it: the game keeps an item
+# item's part of the reach x its size, but not for the car that fired it: the game keeps an item
 # away from its own kart only by the distance it drops or fires it at, within the stock reach),
-# and the calls of GameSettings (GS_GET) whose value a special item takes x SPECIAL_K
-# (spec_gs: a copy of the [PowerUpInfo] block x SPECIAL_K, km_gs3): the rocket's life and search,
-# the Wurfloch's look, the time of Blaulicht, Schutzschild and Turbodose and the shield's grow-in.
+# and the calls of GameSettings (GS_GET) that read a strength
+# (SPEC_GS_CALLS: a copy of the [PowerUpInfo] block per variant, km_gsv): the rocket's life and search,
+# the Wurfloch's look, Blaulicht, Schutzschild and Turbodose and the shield's grow-in.
+# In the comments and names here a "special" item is one of any variant but "Normal".
 GS_GET = 0x0040B7B0
 GS_ITEMS_FIRST, GS_ITEMS_END = 0x24, 0x70          # GameSettings: the block [PowerUpInfo]
 ITEM_DRAW_STORE, ITEM_DRAW_STORE_ORIG = 0x00437CDA, "89 81 70 02 00 00"
 ITEM_ACTIVATE, ITEM_ACTIVATE_ORIG, ITEM_ACTIVATE_BACK = 0x0042D320, "56 57 8B F1 E8 87 FB FF FF", 0x0042D329
 ITEM_ACTIVATE_CALL = 0x0042CEB0                     # the call inside those bytes
-ITEM_GROW = 12                                      # the factor, the owner, the birth time
-ITEM_OWNER = 4                                      # the owner: behind the factor
+ITEM_GROW = 12                                      # the variant, the owner, the birth time
+ITEM_OWNER = 4                                      # the owner: behind the variant
 ITEM_ALLOCS = ((0x00458216, "68 8C 00 00 00", PU_MISSILE, 0x8C), (0x00457756, "6A 5C", PU_BALL, 0x5C),
                (0x00455BB6, "6A 6C", PU_HOLE, 0x6C), (0x00456786, "6A 54", PU_FAKE, 0x54),
                (0x0045C776, "6A 50", PU_XFIELD, 0x50))
-ITEM_FACTOR = {kind: size for _, _, kind, size in ITEM_ALLOCS}   # where an element's factor is
-# The look of a special Fakebox, X-Feld and Glibberkugel x SPECIAL_K (the user, 2026-12-14: "make the
+ITEM_FACTOR = {kind: size for _, _, kind, size in ITEM_ALLOCS}   # where an element's variant is
+# The look of a larger Fakebox, X-Feld and Glibberkugel, km_look of its variant (the user, 2026-12-14: "make the
 # special Fakebox, X-Feld etc look bigger too"). Each element has its own model (the ctor clones
 # the kind's model with its copy ctor 0x476880, which copies the scale), and the model's update
 # (vfunc +30h, fn 0x475F30) builds its root frame from the position and rotation every frame and
@@ -425,7 +426,7 @@ assert all(size + ITEM_GROW < 0x80 or kind == PU_MISSILE for _, _, kind, size in
 # (0x4563E0, 0x45C4AF); the Wurfloch closes the game's way: +44h = 0 and its close timer +48h =
 # LIFE_HOLE_CLOSE, the last part of the 2 s it closes after a hit (the sound, the shrink, then its
 # own delete). The element's PU_TAB entry goes (pu_box reads a Fakebox of player 1 there).
-ITEM_BIRTH = 8                                      # behind the factor and the owner
+ITEM_BIRTH = 8                                      # behind the variant and the owner
 ITEM_ARMED = 0x44
 HOLE_CLOSE = 0x48
 LIFE_HOLE_CLOSE = 0.25
@@ -440,10 +441,14 @@ LIFE_HOOKS = ((PU_HOLE, 0x004555B0, (("83 EC 34", "sub         esp,34h"), ("56",
 assert all(va + sum(len(bytes.fromhex(h)) for h, _ in orig) == back for _, va, orig, back in LIFE_HOOKS)
 assert ITEM_OWNER + 4 == ITEM_BIRTH and ITEM_BIRTH + 4 == ITEM_GROW
 # (call site of GS_GET, the routine, what) with esi = the car or the element
-SPEC_GS_CALLS = ((0x0042D3B3, "spec_gs_car", "Blaulicht: its time (GS+48h)"),
-                 (0x0042D404, "spec_gs_car", "Schutzschild: its time (GS+54h)"),
-                 (0x0042D4BA, "spec_gs_car", "Turbodose: its time (GS+64h)"),
-                 (0x004335FD, "spec_gs_car", "Schutzschild: the grow-in, the time since its start (GS+54h)"),
+SPEC_GS_CALLS = ((0x0042D3B3, "spec_gs_car2", "Blaulicht: its time (GS+48h)"),
+                 (0x00433863, "spec_gs_car2", "Blaulicht: the acceleration (GS+4Ch)"),
+                 (0x00433874, "spec_gs_car2", "Blaulicht: the top speed (GS+50h)"),
+                 (0x00433464, "spec_gs_car7", "Turbodose: the acceleration (GS+68h)"),
+                 (0x00433475, "spec_gs_car7", "Turbodose: the top speed (GS+6Ch)"),
+                 (0x0042D404, "spec_gs_car3", "Schutzschild: its time (GS+54h)"),
+                 (0x0042D4BA, "spec_gs_car7", "Turbodose: its time (GS+64h)"),
+                 (0x004335FD, "spec_gs_car3", "Schutzschild: the grow-in, the time since its start (GS+54h)"),
                  (0x0045798B, "spec_gs_rocket", "Lenkrakete: its life (GS+30h)"),
                  (0x00457BF6, "spec_gs_rocket", "Lenkrakete: its search for a target ahead (GS+34h)"),
                  (0x004556C0, "spec_gs_hole", "Wurfloch: its size while it closes (GS+60h)"),
@@ -469,7 +474,7 @@ KITEM_KART = 0.6
 OWNER_GRACE, OWNER_FAR = 1.5, 10000.0
 # A normal Glibberkugel or Wurfloch thrown with "Reichweite" below 100 % (these factors below 1) gets the
 # grace too: it is slower than the kart, which drove into its own ball 0.05 s after the throw (2026-12-20).
-ITEM_SPEED = {PU_BALL: "km_ballk", PU_HOLE: "km_holek"}
+ITEM_SPEED = (PU_BALL, PU_HOLE)
 SPEC_DROP = ((0x004023CD, PU_BALL, -3.0, -8.0),        # Glibberkugel rear
              (0x004024BE, PU_FAKE, -2.0, -7.0),        # Fakebox
              (0x00402607, PU_XFIELD, -3.0, -8.0),      # X-Feld
@@ -479,11 +484,11 @@ SPEC_DROP = ((0x004023CD, PU_BALL, -3.0, -8.0),        # Glibberkugel rear
 # (alpha hole_alpha.bmp, 128 px, a disc of radius 60..62 px) projected onto the road from above by
 # the ProjectedTexture of hole+60h (vtable 0x59EA2C; draw 0x47A600, texture matrix at 0x47A40F:
 # x and z times -0.5 / its +54h, + 0.5, so the texture spans its +54h on each side). Its +54h is
-# the hole's size (hole+5Ch: GS+60h 2.5, x SPECIAL_K and x "Größe" by the copy of GameSettings),
+# the hole's size (hole+5Ch: GS+60h 2.5, x "Größe" of its variant by the copy of GameSettings),
 # so the black disc has a radius of HOLE_RADIUS x the size, flat on the road. (The sphere of
 # blackhole.dff, radius 0.45, is the other model +64h, scale 1, in its middle.) spec_len4 zeroes the
 # height of the vector kart - hole and compares its length with that radius, in place of the
-# game's 1.6 in 3D and of km_lenx / km_lensx. So a kart falls once its centre is over the disc,
+# game's 1.6 in 3D and of km_lenx. So a kart falls once its centre is over the disc,
 # also while the hole grows.
 HOLE_SIZE, HOLE_RADIUS = 0x5C, 0.95
 # What the Wurfloch draws (the user 2026-12-20, "loch nicht mehr gross genug gerendert?"): the
@@ -631,20 +636,18 @@ ITEM_FX = (
     (FX_GS_MUL, 0x30, (ITEM_COL_REACH, PU_MISSILE), 0.0, 0.0),   # Lenkrakete: its life
     (FX_GS_MUL, 0x34, (ITEM_COL_REACH, PU_MISSILE), 0.0, 0.0),   # ... its search ahead
     (FX_GS_MUL, 0x60, (ITEM_COL_SIZE, PU_HOLE), 0.0, 0.0),       # Wurfloch: its look
-    (FX_KM, ("km_ballk", 0), (ITEM_COL_REACH, PU_BALL), 1.0, 0.0),
-    (FX_KM, ("km_holek", 0), (ITEM_COL_REACH, PU_HOLE), 1.0, 0.0),
+    (FX_KM, ("km_throw", PU_BALL), (ITEM_COL_REACH, PU_BALL), 1.0, 0.0),
+    (FX_KM, ("km_throw", PU_HOLE), (ITEM_COL_REACH, PU_HOLE), 1.0, 0.0),
 ) + tuple((FX_KM_MIN if kind in HIT_ANIM else FX_KM, ("km_hit", kind), (ITEM_COL_HIT, kind), t, 0.0)
           for _, kind, t in ITEM_HIT_SITES) \
   + tuple((FX_KM, ("km_hitadd", kind), (ITEM_COL_HIT, kind), 1.0, -1.0) for kind in sorted(HIT_ANIM)) \
-  + tuple(fx for kind in sorted(SPEC_LEN)
-          for fx in ((FX_KM_LEN, ("km_lenx", kind), (ITEM_COL_SIZE, kind), ITEM_HALF[kind], -ITEM_HALF[kind]),
-                     (FX_KM_LEN, ("km_lensx", kind), (ITEM_COL_SIZE, kind), SPECIAL_K * ITEM_HALF[kind], -ITEM_HALF[kind]))) \
+  + tuple((FX_KM_LEN, ("km_lenx", kind), (ITEM_COL_SIZE, kind), ITEM_HALF[kind], -ITEM_HALF[kind]) for kind in sorted(SPEC_LEN)) \
   + tuple((FX_KM, ("km_look", kind), (ITEM_COL_SIZE, kind), 1.0, 0.0) for kind in (PU_BALL, PU_FAKE, PU_XFIELD))
 assert all(cell in ITEM_CELLS for _, _, cell, _, _ in ITEM_FX)
 assert {cell for _, _, cell, _, _ in ITEM_FX} == {cell for cell in ITEM_CELLS if ITEM_COL_SPECIAL < cell[0] < ITEM_COL_LIFE}
 # The HUD's item icon (Hud::Draw 0x418EF0, esi = the Hud, [Hud+4] = its player): the call of the
 # sprite draw (cdecl: raster, screen rectangle x y w h, UV rectangle, colour R G B A flag) gets a
-# gold tile behind it while the player holds a special item (glow_icon): the icon at ICON_SPECIAL
+# gold tile behind it while the player holds a special item (glow_icon): the icon at ICON_SIZES
 # times its size, ICON_LEFT of the growth to the left and up (the user 2026-12-14: "the HUD should
 # show it somehow, e.g. larger"; about its middle it was cut by the screen's corner, and the texts
 # start right of it), and behind it the white middle of the HUD's own texture trackline.png, tinted gold,
@@ -662,7 +665,10 @@ GLOW_GROW = 0.035                                   # the tile: the box + 3.5 % 
 GLOW_RGB = (1.0, 0.8, 0.2)
 GLOW_ALPHA = 0.9
 GOLD_ALPHA = 0.2                                    # the same tile once more over the icon (the user 2026-12-18: "about 20% opacity")
-ICON_SPECIAL, ICON_LEFT = 1.5, 0.235
+# The marks of the variants (1.14, VAR_COLORS x VAR_SIZES): the tile and the layer in the variant's colour, none for
+# "normal", and the icon at ICON_SIZES times its size; "Spezial" (gold, large) is the look of the special items above.
+MARK_RGB = ((1.0, 1.0, 1.0), (0.2, 0.55, 1.0), GLOW_RGB)        # (the first is not drawn)
+ICON_SIZES, ICON_LEFT = (0.7, 1.0, 1.5), 0.235
 MSG_NAME, MSG_SEND = 0x004012B0, 0x00463BA0
 # the hit messages: (va, end, type, the original instructions, object register, car)
 _PUSH_ESI, _PUSH_EDI = ("56", "push        esi"), ("57", "push        edi")

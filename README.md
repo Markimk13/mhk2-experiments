@@ -7,7 +7,7 @@ A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004
 - **Opponents** (*Gegner*): a page that sets the pace of the computer karts in every class. It
   also gives them a better way to drive, and races you against up to 49 of them.
 - **Items**: a page for the items of your championships. It sets how soon item boxes come back,
-  special items three times as strong, and the share and strength of each item.
+  the share and strength of each item, and up to five variants of it.
 - **Challenge** (*Herausforderung*): a short race over one stretch of a track, with a random kart.
   You can save challenges and share their seed.
   The daily challenge is the same for all players on the same day.
@@ -25,7 +25,7 @@ It also has a few switches for convenience:
 
 > **Kurz auf Deutsch:** Ein Fan-Patch für Moorhuhn Kart 2 XXL: die Klassen 200 cc und 250 cc,
 > eine Tuning-Klasse, unter *Meisterschaft wählen → Erweitert* die Seiten *Gegner* (bis zu 49
-> Computer-Karts) und *Items* (Spezial-Items, Anteil und Stärke jedes Items), kurze Rennen unter *Rennmodus → Herausforderung* (auch täglich),
+> Computer-Karts) und *Items* (Anteil und Stärke jedes Items, bis zu fünf Varianten davon), kurze Rennen unter *Rennmodus → Herausforderung* (auch täglich),
 > eigene Phantom-Karts sowie Statistik und 39 Erfolge unter *Bestzeiten → Statistik*.
 > Dazu kleine Schalter für die Bequemlichkeit: *60-FPS-Fahrphysik*, *Alles freigeschaltet*,
 > *V1.1-Daten* (die Streckendaten des Updates V1.1 liegen im ZIP) und *Nach Updates suchen*
@@ -173,7 +173,8 @@ player drove. *Per character* (*Pro Figur*) gives each character its own pace, k
 **Items.** *Select Championship → Advanced → Items* sets the items of your championships. *Box respawn*
 (*Neue Box*) sets how soon an item box comes back. *Special items* (*Spezial-Items*) makes items
 three times as strong, and a gold icon shows that you hold one. *Per item* (*Pro Item*) gives
-each item its own share, strengths and lying time, from presets or 8 of your own. → [Items](docs/items.md)
+each item its own share, strengths and lying time, from presets or 8 of your own. Each item can also
+have up to five *variants* (*Varianten*), each with its own chance, strengths and icon. → [Items](docs/items.md)
 
 ![grid of the items](screenshots/29-item-grid.png)
 
@@ -232,7 +233,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [Walkthrough](docs/walkthrough.md) | How the new settings open step by step, what to win for each step, how to skip it |
 | [Advanced](docs/advanced.md) | The page *Advanced*: all settings of a championship at a glance, *Randomize all*, *All default* |
 | [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, pace, kart size and strength per character with ten presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
-| [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with 11 presets and 8 of your own, how long placed items stay |
+| [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with 11 presets and 8 of your own, up to five variants of each item, how long placed items stay |
 | [Challenges](docs/challenges.md) | The page *Challenge*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
 | [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |
 | [Stats and achievements](docs/stats.md) | The page *Stats*: race time, distance, wins, medals; the 39 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |

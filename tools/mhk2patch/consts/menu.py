@@ -38,12 +38,13 @@ TXT_OPP_VALUES_CHAR_STD = 852   # ... "Standard" (every opponent on it; user, 20
 TXT_ERW_BUTTON, TXT_ERW_TITLE, TXT_ERW_PART0, TXT_ERW_TUNE_LINE = 1000, 1001, 1002, 1005
 TXT_ERW_RANDOM, TXT_ERW_STD, TXT_ERW_CONF0, TXT_ERW_CONF_INFO, TXT_ERW_TUNE = 1006, 1007, 1008, 1010, 1011
 # The walkthrough: per page (1..TOUR_PAGES) its title and text, per step reached the next goal (the line on
-# the championship page; the last two are the tuning class's), the sentences of TOUR_PRESETS
+# the championship page; behind them the tuning class's two and the one of TOUR_VARS), the sentences of TOUR_PRESETS
 TXT_TOUR_TITLE0 = 1012
 TXT_TOUR_TEXT0 = TXT_TOUR_TITLE0 + TOUR_PAGES
 TXT_TOUR_GOAL0 = TXT_TOUR_TEXT0 + TOUR_PAGES
 TXT_TOUR_GOAL_TUNE = TXT_TOUR_GOAL0 + TOUR_STEPS
-TXT_TOUR_PICK0 = TXT_TOUR_GOAL_TUNE + 2
+TXT_TOUR_GOAL_VARS = TXT_TOUR_GOAL_TUNE + 2
+TXT_TOUR_PICK0 = TXT_TOUR_GOAL_VARS + 1
 # The changed values in the lines under "Erweitert": "Tempo 120 %", "verbessert 3", "Karts 20", the start at the back, "Spezial 50 %", "Neue Box 1 s"
 (TXT_ERW_V_TEMPO, TXT_ERW_V_NEW, TXT_ERW_V_KARTS, TXT_ERW_V_START, TXT_ERW_V_SPECIAL,
  TXT_ERW_V_BOX) = range(TXT_TOUR_PICK0 + len(TOUR_PRESETS), TXT_TOUR_PICK0 + len(TOUR_PRESETS) + 6)
@@ -126,6 +127,20 @@ ITML_ROOM = 20
 TXT_ITML_NAME0 = TXT_CHG_ITEM_DUR_ALL + 1
 TXT_ITML_INFO0 = TXT_ITML_NAME0 + ITML_ROOM
 TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
+# The variants of the items (1.14): the grid's button ("70 / 30 %"), its heading and the line under the grid; the
+# page: the title, the headings, the buttons, the value formats, the explanations of the buttons, per row its name
+# and explanation (chance, colour, icon; the names of the strengths' columns behind them, their explanations are the
+# grid's), the values of the colour and the icon; the entry of the list of changed values ("Fakebox: 3 Varianten")
+VARS_ROWS_TXT = 3 + len(ITEM_STR_COLS)
+TXT_VARS = TXT_ITML_HEAD0 + 8
+(TXT_VARS_BTN_FMT, TXT_VARS_HEAD, TXT_VARS_LINE, TXT_VARS_LINE2, TXT_VARS_TITLE, TXT_VARS_NORMAL, TXT_VARS_SPECIAL,
+ TXT_VARS_N, TXT_VARS_DEL, TXT_VARS_NEW, TXT_VARS_PCT, TXT_VARS_STR, TXT_VARS_SECS, TXT_VARS_NEVER, TXT_CHG_VARS,
+ TXT_VARS_INFO_DEL, TXT_VARS_INFO_NEW) = range(TXT_VARS, TXT_VARS + 17)
+TXT_VARS_NAME0 = TXT_VARS + 17
+TXT_VARS_INFO0 = TXT_VARS_NAME0 + VARS_ROWS_TXT
+TXT_VARS_COLOR0 = TXT_VARS_INFO0 + 3
+TXT_VARS_SIZE0 = TXT_VARS_COLOR0 + len(VAR_COLORS)
+TXT_VARS_END = TXT_VARS_SIZE0 + len(VAR_SIZES)
 TXT_ITEMS_LINE_PRESET = TXT_ITEM_NAME0 + ITEMS_N
 TXT_ITEMD_NEVER = TXT_ITEMS_LINE_PRESET + 1     # #43 point 4: "Liegezeit: Nie" (the cell's value 0)
 # The grid's follow-up: the items' names are plain (TXT_ITEM_NAME0..), the grid shows them through
@@ -301,7 +316,7 @@ assert KARTS_ROW[:2] == (KARTS_RANDOM, KARTS_MAX) and KARTS_RANDOM == KARTS_MIN 
 # them by their labels (km_...). Per-kart arrays are indexed by the kart number (car+304h), the
 # rank arrays by the place (0 = first).
 KART_SECTION = b".mod200d"
-KART_SECTION_SIZE = 0x1000
+KART_SECTION_SIZE = 0x2000
 _KM_BYTES = (KARTS_MAX + 3) // 4 * 4             # one byte per kart, rounded up to dwords
 KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_humans", 4),             # the race's human players (GameMK2+3Ch), set at the race start
@@ -352,22 +367,27 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # the page "Items" in this race (#43; items_on at the race start, payload/items.py)
             ("km_respawn", 4),            # the item boxes' respawn time in s (float; 0 before the first race: the game's)
             ("km_special", 4),            # the chance of a special item in % (0 outside championships)
-            ("km_spec", _KM_BYTES),       # per kart: the held item is special (1; the draw sets it, ActivatePowerUp takes it)
-            ("km_spact", _KM_BYTES),      # per kart: the item used last was special (its time, the elements it made)
-            ("km_gs3", GS_ITEMS_END),     # spec_gs: GameSettings' [PowerUpInfo] x SPECIAL_K (offsets as in GameSettings)
+            ("km_spec", _KM_BYTES),       # per kart: the variant of the held item (1 "Spezial"; the draw sets it, ActivatePowerUp takes it)
+            ("km_spact", _KM_BYTES),      # per kart: the variant of the item used last (the elements it makes)
+            # the variants of the items in this race (payload/variants.py)
+            ("km_vact", ITEMS_N * KARTS_MAX),       # per kart and item: the variant used last (Blaulicht, Schutzschild, Turbodose)
+            ("km_hitv", _KM_BYTES),       # per kart (car+304h): the variant of the item that hit it last (pu_hit<kind> -> hit_t<kind>)
+            ("km_var", VAR_W * ITEMS_N),  # per item: its variants, expanded (vars_race -> var_load; VAR_W)
+            ("km_vpage", VAR_W),          # ... of the item on the page of the variants
+            ("km_varstd", 4),             # 1: var_load takes the game's strengths and km_special (vars_race without "Pro Item")
+            ("km_gsv", GS_ITEMS_END * VAR_MAX),     # per variant: GameSettings' [PowerUpInfo] (offsets as in GameSettings)
             # #43 point 3, the settings per item in this race (items_on)
             ("km_peritem", 4),            # 1: "Pro Item" counts in this race (the shares and the special chances per item)
             ("km_gs0", GS_ITEMS_END),     # GameSettings' [PowerUpInfo] as the game loaded it (copied once)
             ("km_gs0ok", 4),              # 1: km_gs0 holds it
-            ("km_hit", 4 * ITEMS_N),      # per item: the time a hit car gets at car+268h (float; the five hit items)
-            ("km_hitadd", 4 * ITEMS_N),   # per item: what "Treffer" adds to the hit's animation, in its lengths (float; -: less)
+            # ... the next six per variant and item: [variant * ITEMS_N + item]
+            ("km_hit", 4 * ITEMS_N * VAR_MAX),      # the time a hit car gets at car+268h (float; the five hit items)
+            ("km_hitadd", 4 * ITEMS_N * VAR_MAX),   # what "Treffer" adds to the hit's animation, in its lengths (float; -: less)
             ("km_hitleft", 4 * KARTS_MAX),  # per kart: ... of its last hit, what is left of it (hit_t<kind>, spin_step, hole_step)
-            ("km_lenx", 4 * ITEMS_N),     # per item: what the hit reach grows by ("Größe"; float, subtracted from the length)
-            ("km_lensx", 4 * ITEMS_N),    # ... for a special item
-            ("km_look", 4 * ITEMS_N),     # per item: the scale of its model ("Größe"; Fakebox, X-Feld, Glibberkugel)
-            ("km_ballk", 4),              # the Glibberkugel's throw ("Reichweite"; float)
-            ("km_holek", 4),              # the Wurfloch's throw forward ("Reichweite"; float)
-            ("km_life", 4 * ITEMS_N),     # #43 point 4, per item: "Liegezeit" in s (float; 0 "Nie": Wurfloch, Fakebox, X-Feld)
+            ("km_lenx", 4 * ITEMS_N * VAR_MAX),     # what the hit reach grows by ("Größe"; float, subtracted from the length)
+            ("km_look", 4 * ITEMS_N * VAR_MAX),     # the scale of its model ("Größe"; Fakebox, X-Feld, Glibberkugel)
+            ("km_throw", 4 * ITEMS_N * VAR_MAX),    # the throw of the Glibberkugel, of the Wurfloch forward ("Reichweite"; float)
+            ("km_life", 4 * ITEMS_N * VAR_MAX),     # #43 point 4: "Liegezeit" in s (float; 0 "Nie": Wurfloch, Fakebox, X-Feld)
             ("km_sndi", 4),               # the hole's hit sound to start later (hole_snd -> snd_skip; 0: none)
             ("km_sndk", 4),               # ... the part of its sample to skip (float)
             ("km_sndt", 4),               # ... the race clock at the hit

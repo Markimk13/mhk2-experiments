@@ -61,11 +61,11 @@ TEXTS = {
              "<br>Damit ist jedes Item verschieden häufig und stark."
              "<br>Schalte es an. *Alle gleich* ist schon gewählt."
              "<br><br>Gewinne eine Meisterschaft mit einer Vorlage<br>bei *Pro Item* (nicht *Standard*)."),
-            ("Alles offen", "Unter *Erweitert* ist jetzt alles offen:"
-             "<br><br>*Alles Zufall* würfelt Gegner und Items auf einmal."
-             "<br>Bei den Items öffnet *Bearbeiten* alle Werte, und Du"
+            ("Neu: Items bearbeiten", "Unter *Erweitert* würfelt *Alles Zufall* jetzt Gegner"
+             "<br>und Items auf einmal."
+             "<br><br>Bei den Items öffnet *Bearbeiten* alle Werte, und Du"
              "<br>kannst eigene Vorlagen speichern."
-             "<br><br>Viel Spaß beim Ausprobieren!"),
+             "<br><br>Gewinne eine Meisterschaft mit eigenen Werten<br>bei *Pro Item*. Dann bekommt jedes Item Varianten."),
             ("Neu: Tuning", "Die *Tuning-Klasse* ist die sechste Klasse. Hier fährst Du"
              "<br>mit Karts und Welten, die es im Spiel nicht gibt."
              "<br><br>Zum Anfang gibt es fünf Vorlagen. *300 cc* ist schon"
@@ -90,7 +90,14 @@ TEXTS = {
              "<br>*Übersetzung*: wie schnell das Kart höchstens fährt"
              "<br>*Motorkraft*: wie kräftig es beschleunigt"
              "<br><br>Probier: Nimm *300 cc* und stell beide höher."
-             "<br><br>Gewinne eine Meisterschaft mit geänderten Werten.<br>Dann öffnen sich die anderen sechs.")),
+             "<br><br>Gewinne eine Meisterschaft mit geänderten Werten.<br>Dann öffnen sich die anderen sechs."),
+            ("Neu: Varianten", "Jedes Item kann jetzt bis zu fünf *Varianten* haben:"
+             "<br>klein und harmlos, riesig und selten, wie Du willst."
+             "<br>Welche ein Kart bekommt, entscheidet der Zufall."
+             "<br><br>*Normal* und *Spezial* gibt es schon. Öffne bei den Items"
+             "<br>*Bearbeiten* und wähle unter *Varianten* ein Item."
+             "<br><br>*Farbe* und *Symbol* zeigen Dir im Rennen,"
+             "<br>welche Variante Du hast. Viel Spaß beim Ausprobieren!")),
         "tour_goals": ("Gewinne eine Meisterschaft, dann kannst Du die Gegner einstellen.",
                        "Nächstes Ziel: Gewinne mit schnellerem Tempo oder Verbesserten Gegnern.",
                        "Nächstes Ziel: Ändere Computer-Karts oder Startplatz und gewinne.",
@@ -98,7 +105,8 @@ TEXTS = {
                        "Nächstes Ziel: Ändere etwas bei den Items und gewinne.",
                        "Nächstes Ziel: Gewinne mit Pro Item und einer Vorlage.",
                        "Nächstes Ziel: Gewinne mit einer Tuning-Vorlage, dann öffnen sich alle.",
-                       "Nächstes Ziel: Ändere Übersetzung oder Motorkraft und gewinne."),
+                       "Nächstes Ziel: Ändere Übersetzung oder Motorkraft und gewinne.",
+                       "Nächstes Ziel: Gewinne mit eigenen Werten bei Pro Item."),
         "tour_pick": ("Schneller als jede Klasse des Spiels, aber noch gut zu fahren.",
                       "Extrem schnell mit viel Haftung. Nur für schnelle Reaktionen!",
                       "Kaum Haftung: Das Kart rutscht in jeder Kurve.",
@@ -273,6 +281,19 @@ TEXTS = {
             "ip_shortstop": "Nur Wurfloch, Fakebox und X-Feld,<br>ein Treffer hält nur halb so lange auf.",
             "ip_trapchaos": "Nur Wurfloch, Fakebox und X-Feld,<br>doppelt so groß, 70 % Spezial-Items, kurze Treffer."},
         "itml_heads": ("Eigene", "Anteile", "Stärke", "Fallen"),
+        # the variants of an item (1.14): the grid's column and hint, the page
+        "vars_head": "Varianten", "vars_line_end": "Enter oder Klick: die Varianten ändern",
+        "vars_title": "Varianten: %s", "vars_normal": "Normal", "vars_special": "Spezial", "vars_n": "Variante %d",
+        "vars_del": "Löschen", "vars_new": "Neue Variante", "chg_vars": "%s %d Varianten",
+        "vars_names": ("Chance", "Farbe", "Symbol"),
+        "vars_info": ("Wie oft ist dieses Item die Variante? Alle zusammen sind 100 %:"
+                      "<br>Was eine mehr bekommt, verliert Normal.",
+                      "Welche Farbe hat das Symbol im Rennen, wenn Du diese Variante hast?"
+                      "<br>Normal: ohne Rahmen, wie im Spiel.",
+                      "Wie groß ist das Symbol im Rennen, wenn Du diese Variante hast?"),
+        "vars_info_del": "Löscht diese Variante. Normal bekommt ihre Chance.",
+        "vars_info_new": "Eine weitere Variante, zuerst wie die letzte.<br>Fünf sind möglich.",
+        "vars_colors": ("normal", "blau", "gold"), "vars_sizes": ("klein", "normal", "groß"),
         "startpos_row": "Startplatz", "startpos": ("nach Wertung", "ganz hinten"),
         "startpos_info": "Wo startest Du in einer Meisterschaft?<br>Nach Wertung: wie im Spiel."
                          "<br>Ganz hinten: in jedem Rennen vom letzten Platz.",
@@ -396,11 +417,11 @@ TEXTS = {
              "<br>with it every item has its own share and strength."
              "<br>Switch it on. *All equal* is chosen already."
              "<br><br>Win a championship with a preset of<br>*Per item* (not *Standard*)."),
-            ("Everything is open", "Everything under *Advanced* is open now:"
-             "<br><br>*Randomize all* rolls opponents and items at once."
-             "<br>For the items, *Edit* opens all values, and you"
+            ("New: edit items", "Under *Advanced*, *Randomize all* now rolls opponents"
+             "<br>and items at once."
+             "<br><br>For the items, *Edit* opens all values, and you"
              "<br>can save your own presets."
-             "<br><br>Have fun trying things out!"),
+             "<br><br>Win a championship with your own values<br>for *Per item*. Then every item gets variants."),
             ("New: Tuning", "The *tuning class* is the sixth class. Here you drive"
              "<br>karts and worlds that the game does not have."
              "<br><br>You start with five presets. *300 cc* is chosen"
@@ -425,7 +446,14 @@ TEXTS = {
              "<br>*Gearing*: how fast the kart can go"
              "<br>*Engine power*: how strongly it accelerates"
              "<br><br>Try this: take *300 cc* and set both higher."
-             "<br><br>Win a championship with changed values.<br>Then the other six open.")),
+             "<br><br>Win a championship with changed values.<br>Then the other six open."),
+            ("New: Variants", "Every item can now have up to five *variants*:"
+             "<br>small and harmless, huge and rare, as you like."
+             "<br>Chance decides which one a kart gets."
+             "<br><br>*Normal* and *Special* are there already. For the items,"
+             "<br>open *Edit* and choose an item under *Variants*."
+             "<br><br>*Color* and *Icon* show you in the race"
+             "<br>which variant you have. Have fun trying things out!")),
         "tour_goals": ("Win a championship, then you can change the opponents.",
                        "Next goal: win with a faster Pace or Improved opponents.",
                        "Next goal: change Computer karts or Starting position and win.",
@@ -433,7 +461,8 @@ TEXTS = {
                        "Next goal: change something about the items and win.",
                        "Next goal: win with Per item and a preset.",
                        "Next goal: win with a tuning preset to open all of them.",
-                       "Next goal: change Gearing or Engine power and win."),
+                       "Next goal: change Gearing or Engine power and win.",
+                       "Next goal: win with your own values for Per item."),
         "tour_pick": ("Faster than every class of the game, but still easy to drive.",
                       "Extremely fast with a lot of grip. For quick reactions only!",
                       "Hardly any grip: the kart slides in every corner.",
@@ -605,6 +634,18 @@ TEXTS = {
             "ip_shortstop": "Only black hole, fake box and X-field,<br>a hit stops you only half as long.",
             "ip_trapchaos": "Only black hole, fake box and X-field,<br>twice as large, 70 % special items, short hits."},
         "itml_heads": ("Own", "Shares", "Strength", "Traps"),
+        "vars_head": "Variants", "vars_line_end": "Enter or click: change the variants",
+        "vars_title": "Variants: %s", "vars_normal": "Normal", "vars_special": "Special", "vars_n": "Variant %d",
+        "vars_del": "Delete", "vars_new": "New variant", "chg_vars": "%s %d variants",
+        "vars_names": ("Chance", "Color", "Icon"),
+        "vars_info": ("How often is this item the variant? All of them add up to 100 %:"
+                      "<br>what one gains, Normal loses.",
+                      "Which color does the icon have in the race while you hold this variant?"
+                      "<br>Normal: no frame, as in the game.",
+                      "How big is the icon in the race while you hold this variant?"),
+        "vars_info_del": "Deletes this variant. Normal gets its chance.",
+        "vars_info_new": "One more variant, like the last one at first.<br>There can be five.",
+        "vars_colors": ("normal", "blue", "gold"), "vars_sizes": ("small", "normal", "large"),
         "startpos_row": "Starting position", "startpos": ("by rank", "at the back"),
         "startpos_info": "Where do you start in a championship?<br>By rank: as in the game."
                          "<br>At the back: from the last place in every race.",
@@ -983,6 +1024,28 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ITEM_NAME0 + i, name) for i, name in enumerate(t["item_names"])
     ] + list_infos(t, TXT_ITML_NAME0, TXT_ITML_INFO0, ITEM_PRESETS, t["itml_names"], t["itml_info"]) + [
         (TXT_ITML_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>") for k, h in enumerate(t["itml_heads"])] + [
+        # the variants of an item: the grid's button, heading and line, the page
+        (TXT_VARS_BTN_FMT, "<scale 0.7><marker> %s %% <marker></scale>"),
+        (TXT_VARS_HEAD, "<scale 0.6>%s</scale>" % (TXT_GROUP % t["vars_head"])),
+        (TXT_VARS_LINE, "<scale 0.6>%s %%s<br>%s</scale>" % (TXT_GROUP % ("%s, " + t["vars_normal"] + ":"), DESC_GREY % t["vars_line_end"])),
+        (TXT_VARS_LINE2, "<scale 0.6>%s %%s</scale>" % (TXT_GROUP % ("%s, " + t["vars_normal"] + ":"))),
+        (TXT_VARS_TITLE, title % t["vars_title"]),
+        (TXT_VARS_NORMAL, "<scale 0.6>%s</scale>" % (TXT_GROUP % t["vars_normal"])),
+        (TXT_VARS_SPECIAL, "<scale 0.6>%s</scale>" % (TXT_GROUP % t["vars_special"])),
+        (TXT_VARS_N, "<scale 0.6>%s</scale>" % (TXT_GROUP % t["vars_n"])),
+        (TXT_VARS_DEL, "<scale 0.6><marker> %s <marker></scale>" % t["vars_del"]), (TXT_VARS_NEW, t["vars_new"]),
+        (TXT_VARS_PCT, "<scale 0.65><marker> %d %% <marker></scale>"), (TXT_VARS_STR, "<scale 0.65><marker> %s <marker></scale>"),
+        (TXT_VARS_SECS, "<scale 0.65><marker> %d s <marker></scale>"),
+        (TXT_VARS_NEVER, "<scale 0.65><marker> %s <marker></scale>" % t["itemd_never"]),
+        (TXT_CHG_VARS, t["chg_vars"]),
+        (TXT_VARS_INFO_DEL, "<scale 0.6>%s</scale>" % (DESC_GREY % t["vars_info_del"])),
+        (TXT_VARS_INFO_NEW, "<scale 0.6>%s</scale>" % (DESC_GREY % t["vars_info_new"])),
+    ] + [(TXT_VARS_NAME0 + k, "<halign right><scale 0.7>%s</scale>" % n)
+         for k, n in enumerate(t["vars_names"] + tuple(t["itemd_cols"][c] for c in ITEM_STR_COLS))] + [
+        (TXT_VARS_INFO0 + k, "<scale 0.6>%s</scale>" % (DESC_GREY % s)) for k, s in enumerate(t["vars_info"])] + [
+        (TXT_VARS_COLOR0 + k, "<scale 0.65><marker> <color %s>%s</color> <marker></scale>" % (c, s))
+        for k, (c, s) in enumerate(zip(VARS_COLORS_RGB, t["vars_colors"]))] + [
+        (TXT_VARS_SIZE0 + k, "<scale 0.65><marker> %s <marker></scale>" % s) for k, s in enumerate(t["vars_sizes"])] + [
         (TXT_KARTS_ROW, t["karts_row"] + ": %s"),          # the karts as a string (kart_text)
         (TXT_KARTS_NUM, "%d"), (TXT_KARTS_RANDOM, t["random"]),
         (TXT_KARTS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["karts_info"])),

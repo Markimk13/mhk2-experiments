@@ -167,7 +167,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   (0x42FF65). The car keeps its own kart number at car + 304h.
 - **Arrays of 7.** The game parameters keep 7 slots per field, and the highscore tables follow
   right behind them. So the patch moves what must grow into a new writable section, `.mod200d`
-  (4 KB): the race state's planners (11 sites, from +E8h), and the points, total times, standings
+  (8 KB): the race state's planners (11 sites, from +E8h), and the points, total times, standings
   and race ranks of every kart. Slots 0..6 go back into the game parameters after each race, so
   the game's own code and save stay as they are.
 - **Championship.** `kart_grid` (fn 0x4061E0) puts the kart of the standings' place p on grid
@@ -334,8 +334,8 @@ and 7700 bytes of data in a new section, `.mod200`.
 ## Items
 
 The page *Items* (1.14, issue #43) is menu page 28h, the list of presets 29h, the grid 2Ah and
-the strengths of one item 2Bh. The grid shows the cells of *Anteil* and *Spezial* (rows 46..61)
-and a button per item; the strengths page shows the item's cells in up to six slots (rows
+the strengths of one item 2Bh, the variants of one item 2Eh. The grid shows the cells of *Anteil* and,
+until the variants are open, *Spezial* (rows 46..61), and a button per item; the strengths page shows the item's cells in up to six slots (rows
 88..93, mapped through `itemx_tab` by the chosen item, a dword at 0x8850C0). Its row *Alle
 Items* (rows 82..87) has no cell of its own: it shows the items' common value or *verschieden*,
 and a step writes every cell of the column. The page's
@@ -348,13 +348,24 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   time there instead.
 - **The draw and special items.** The draw's store of the item into car+270h (0x437CDA, race
   message handler fn 0x437BE0) calls `item_got`. With *Pro Item* and a share sum above 0, it draws
-  rand(sum) over the eight shares instead of the game's draw by place. Then rand(100) below the
-  special chance sets a byte per kart. ActivatePowerUp (0x42D320) moves the byte to the item in use.
+  rand(sum) over the eight shares instead of the game's draw by place. Then rand(100) against the
+  chances of the item's variants picks one, a byte per kart (`km_spec`; 0 *Normal*). ActivatePowerUp
+  (0x42D320) moves the byte to the item in use (`km_spact`), and to `km_vact` per kart and item, because
+  a siren still runs while the kart uses the next item.
+- **Variants** (`payload/variants.py`, `payload/variants_page.py`). At the race start, `vars_race`
+  expands the variants of all items into `km_var`. An item that the player did not change has two,
+  derived from its cells: *Normal*, and *Spezial* with *Größe*, *Dauer* and the *Reichweite* of the
+  Lenkrakete × 3. With *Pro Item* off, *Spezial* has the chance of *Spezial-Items*. `items_fx` then
+  computes every strength for each variant: a copy of [PowerUpInfo] per variant (`km_gsv`) and one float
+  per variant and item (`km_hit`, `km_hitadd`, `km_lenx`, `km_look`, `km_throw`, `km_life`). The hit
+  messages first call `hit_var`, which writes down the variant for the kart that is hit (`km_hitv`).
+  `model.py` has the same rules: `var_load`, `var_save`, `var_draw`, `var_chance_step`, `var_add` and
+  `var_delete`.
 - **Elements.** The allocators of the five thrown or placed items allocate 12 bytes more. At the
-  old size: the factor (3.0 for a special element, else 1.0), the car that fired it, and its
+  old size: the number of its variant, the car that fired it, and its
   birth time (the race clock, CarManager +20h). `pu_create` (the five create calls in fn
-  0x4022C0) writes them. The hit reach (`item_len_*`), the GameSettings reads of the special
-  items (a copy of [PowerUpInfo] × 3) and the model's scale (+2Ch, × 3 once) read the factor.
+  0x4022C0) writes them. The hit reach (`item_len_*`), the GameSettings reads of the items
+  (the variant's copy of [PowerUpInfo]) and the model's scale (+2Ch, once) read the variant.
 - **The slime ball's height.** Its body is a sphere of radius 0.5, and its model is drawn around the
   body's centre, so a larger model sank into the road. `ball_y` (0x4573A4, where the update copies the
   centre into the model) lifts the model by (scale − 1) × 0.5. The hit stays at the body's centre.
@@ -365,7 +376,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The reach of a large item.** The game's reach is a fixed distance from the middle of the kart to the middle
   of the item: 1.0 for the Fakebox, 2.0 for the X-Feld, 1.3 for the Glibberkugel. Part of it is the item's drawn
   half (0.35, 1.38 and 0.51), the rest is about half a kart. Only the drawn half grows with *Größe* and
-  in a special item (`km_lenx`, `km_lensx`). Until 1.14-pre108 the whole reach grew, and a special Fakebox with
+  (`km_lenx`). Until 1.14-pre108 the whole reach grew, and a special Fakebox with
   *Größe* 400 %, drawn 4.2 units to each side, hit from 12 units away. At 0 %, the item never hits.
 - **The touch.** The Fakebox is a cube that turns and the X-Feld a square, so a corner reaches 1.41 times as
   far as a side. `cube_len` turns the vector between kart and item into the item's axes (its rotation is at +1Ch)
@@ -426,16 +437,17 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **No limit.** The race keeps its elements in a `std::vector` (race state +44h), which grows.
   Placed items take no slot in the physics world's table of active objects (100 since 1.14). A
   slime ball takes one while it moves.
-- **The gold square.** The HUD draws the item icon with fn 0x47BB50 (0x41902F). For a special
-  item, `glow_icon` grows the icon's screen rectangle (the caller's, built anew each frame) to 1.5
-  times its size, a quarter of the growth to the left and up and the rest to the right and down,
-  so it stays on the screen and left of the texts. Then it draws the white middle of the HUD's
-  texture `trackline.png` in gold behind it, 4 units around the icon's black box, with a steady
-  alpha of 0.9. After the icon it draws the same gold square again over it, with an alpha of 0.2.
+- **The icon of a variant.** The HUD draws the item icon with fn 0x47BB50 (0x41902F). `glow_icon`
+  scales the icon's screen rectangle (the caller's, built anew each frame) by 0.7, 1 or 1.5 for the
+  variant that the kart holds. A larger icon grows a quarter to the left and up and the rest to the right and down,
+  so it stays on the screen and left of the texts. A smaller one shrinks by the same parts. For blue and gold it
+  draws the white middle of the HUD's texture `trackline.png` in that color behind the icon, 4 units
+  around its black box, with a steady alpha of 0.9. After the icon it draws the same square again
+  over it, with an alpha of 0.2.
 - **The black hole's reach.** The black disc is the texture `hole.bmp` (alpha `hole_alpha.bmp`, a
   disc of 0.95 of the texture's half width) projected onto the road by the hole's
-  ProjectedTexture (+60h, vtable 0x59EA2C), over its size (+5Ch: 2.5, times 3 for a special one,
-  times *Size*) on each side. Its hit test (0x455946) zeroes the height of the vector from the hole
+  ProjectedTexture (+60h, vtable 0x59EA2C), over its size (+5Ch: 2.5, times the
+  *Size* of its variant) on each side. Its hit test (0x455946) zeroes the height of the vector from the hole
   to the kart and compares its length with 0.95 times the size, in place of the game's 1.6 in 3D.
   In height it reaches 1.6 plus half that distance, so a hole on a bridge leaves the karts below alone.
 - **The black hole's drawing.** The ProjectedTexture paints only over the track's triangles that it
@@ -448,7 +460,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   same class and stay as in the game.
   A hole dropped behind lands at least its radius + 0.6 back (the push at 0x4028C6): 3 for the
   normal one, as in the game; 10 for a special one.
-- **The owner.** In the hit reach, a special element ignores the kart that fired it while the race
+- **The owner.** "Special" means any variant but *Normal* here. In the hit reach, a special element ignores the kart that fired it while the race
   clock minus its birth time is below 1.5 s. `item_born` writes the race clock into each of the five
   items when a kart fires it. An item dropped behind takes its x in the offset in fn 0x4022C0
   from `emit_drop` (the pushes at 0x4023CD, 0x4024BE, 0x402607, 0x4028C6): a special one lands at least
@@ -458,7 +470,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   With *Reichweite* below 100 %, a normal Glibberkugel or Wurfloch has the 1.5 s too: it is thrown slower
   than in the game, and the kart drove into it 0.05 s after the throw.
 - **Highscores.** `ch_custom` counts *Neue Box* other than 3 s and *Spezial-Items* other than
-  0 %, or with *Pro Item* on any cell other than *Standard*, as own settings.
+  0 %, or with *Pro Item* on any cell other than *Standard*, as own settings. So does a changed variant with
+  a chance above 0 % (`vars_custom`).
 
 ## Walkthrough
 
@@ -466,15 +479,19 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 `tour_win_tune`, `tour_keeps_values` and `tour_goal`.
 
 - **State.** Four fields in `settings.dat` behind *Startplatz*: `TOUR_MARK` (GameParameters +
-  2DB8h, "TOU2"), `TOUR_STEP` (0 to 6), `TOUR_DONE` and `TOUR_PEND`. Bit *n* of the last two is page
+  2DB8h, "TOU3"), `TOUR_STEP` (0 to 6), `TOUR_DONE` and `TOUR_PEND`. Bit *n* of the last two is page
   *n*: 1 to 6 the steps, 7 the tuning class, 8 its whole page, 9 and 10 the tips, 11 its
-  second step (all presets, two rows of *Bearbeiten*). A save without the
+  second step (all presets, two rows of *Bearbeiten*), 12 the variants of the items. A save without the
   marker gets its start from the unlocked class and the won championships (`tour_state`,
   `tour_init`).
 - **The first order.** 1.14-pre98 to pre105 had *Items* as step 3 and *Pro Figur* as step 4 (marker
   "TOUR"). `tour_init` converts such a save once (`tour_convert` in `model.py`): step 3 becomes
   4, the other steps keep their number. So nothing that was open is locked again. Step 3 gets
   *Pro Figur* on top, with its page.
+- **The variants.** Bit 12 is the last step of *Erweitert* without a number of its own: step 6 stays
+  the highest. `tour_win_vars` sets it for a championship won with *Pro Item* and own values. A save with the marker
+  "TOU2" (1.14-pre) converts once: with step 6 and the whole tuning page open, it gets bit 12 and its page
+  (`tour_convert2`).
 - **Is a step open?** `tour_open(n)` returns "below" when it is not. It keeps every register. The
   pages ask it, and so does every place that reads a setting for the race, the highscore list, the
   pause page or an achievement (`opp_tempo`, `opp_smart`, `kart_setting`, `kart_grid`, `items_on`,
@@ -1058,6 +1075,18 @@ patch keeps its records.
 
   Up to 1.14-pre90 the cells of the single *Eigene* were in the free highscore entry 56, offset
   0x2990, in the same order.
+- **Variants of the items** (1.14). Championship tables that the game never uses: numbers 6 to 11 of each
+  ten, five runs of 840 bytes at 0x8C78, 0x91F0, 0x9768, 0x9CE0 and 0xA258. Each run holds two blocks of
+  336 bytes: block 0 for the values now, 1 to 8 for the own slots of *Items*. `VARI` at 0x8F18 marks a save
+  that has them; without it, all blocks become zeros. A block has 42 bytes per item:
+
+  | Bytes | Content |
+  | --- | --- |
+  | 0 | How many variants (1..5). 0: not changed, *Normal* and *Spezial* derived from the cells |
+  | 1 | The icon of *Normal*: the color (0 normal, 1 blue, 2 gold) + 16 × the size (0 small, 1 normal, 2 large) |
+  | 2..41 | Up to four further variants, 10 bytes each: the chance in %, the icon, up to four strengths as words, in the units of the grid's cells |
+
+  *Normal* gets the rest of the 100 %, and its strengths are the grid's cells.
 - **Own presets of Figuren and Items** (1.14). The free highscore entries 48 to 55, offset 0x23F0:
   eight slots of *Figuren*, then eight of *Items* at 0x26C0, 90 bytes each: the values as 36 words (*Figuren*
   uses 29), the name (16 bytes, empty: *Eigene N*) and a word that is 1 in a filled slot. In entry 56:

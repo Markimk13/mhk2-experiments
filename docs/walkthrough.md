@@ -29,7 +29,8 @@ flowchart TB
     A3["<b>3. Per character</b><br>with its presets<br><i>Win with Computer karts or<br>Starting position changed</i>"]
     A4["<b>4. Items</b><br>Box respawn, Special items<br>Characters: Edit and own presets<br><i>Win with a preset of Characters</i>"]
     A5["<b>5. Per item</b><br>with its presets<br><i>Win with Box respawn or<br>Special items changed</i>"]
-    A6["<b>6. Everything of Advanced</b><br>Items: Edit and own presets<br>Randomize all<br><i>Win with a preset of Items</i>"]
+    A6["<b>6. Edit items</b><br>Items: Edit and own presets<br>Randomize all<br><i>Win with a preset of Items</i>"]
+    A7["<b>7. Variants</b><br>Up to five variants of each item<br><i>Win with your own values of Per item</i>"]
 
     B1["<b>100 cc</b><br><i>Win Championship 2 in 50 cc</i>"]
     B2["<b>150 cc</b><br><i>Win Championship 2 in 100 cc</i>"]
@@ -41,9 +42,9 @@ flowchart TB
 
     C["<b>In each class from 50 cc to 250 cc</b><br>Championship 2 and tracks 5 to 8<br><i>Win Championship 1 in that class</i>"]
 
-    S --> A1 --> A2 --> A3 --> A4 --> A5 --> A6
+    S --> A1 --> A2 --> A3 --> A4 --> A5 --> A6 --> A7
     S --> B1 --> B2 --> B3 --> B4 --> B5 --> B6 --> B7
-    A6 ~~~ C
+    A7 ~~~ C
     B7 ~~~ C
 ```
 
@@ -62,6 +63,9 @@ Some wins need more than the map says:
 - **Steps 4 and 6:** switch on *Per character* (*Pro Figur*) or *Per item* (*Pro Item*), and choose
   another preset than *Standard*. When they open, *Equal pace* (*Gleich schnell*) and *All equal*
   (*Alle gleich*) are already chosen. You only have to switch them on.
+
+- **Step 7:** switch on *Per item*, change a value under *Edit* (*Bearbeiten*) or choose a preset of
+  your own. A built-in preset does not count.
 
 In step 3 and step 5, every change counts, also one that makes the race easier.
 
@@ -97,6 +101,8 @@ Eight [achievements](stats.md) show as *?* until you can earn them:
 - **Skip the walkthrough.** Switch on *Everything unlocked* (*Alles freigeschaltet*) in the
   settings. Every setting is open while the switch is on, and no page of the walkthrough comes.
   Your wins still count for the steps.
+- **A save of a 1.14 test version.** When all of *Advanced* and the tuning class were open, the
+  variants open too. Otherwise you win them with step 7.
 - **A save from before 1.14.** With the tuning class open, everything stays open. With a
   *Championship 1* won in any class, you start at step 1. Your values, presets, records and
   achievements stay.

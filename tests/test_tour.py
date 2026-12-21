@@ -5,8 +5,8 @@ import unittest
 
 import helpers  # noqa: F401 - puts tools on sys.path
 import mhk2patch.consts as K
-from mhk2patch.model import (tour_convert, tour_faster, tour_goal, tour_keeps_values, tour_open, tour_start, tour_win,
-                             tour_win_tune)
+from mhk2patch.model import (tour_convert, tour_convert2, tour_faster, tour_goal, tour_keeps_values, tour_open, tour_start, tour_win,
+                             tour_win_tune, tour_win_vars)
 from mhk2patch.texts import TEXTS, text_overrides
 
 
@@ -98,12 +98,30 @@ class Tour(unittest.TestCase):
         self.assertEqual(tour_goal(3, 1 << K.TOUR_TUNE_MORE, 5, 5), K.TXT_TOUR_GOAL_TUNE + 1)
         self.assertEqual(tour_goal(3, 1 << K.TOUR_TUNE_ALL, 5, 5), K.TXT_TOUR_GOAL0 + 3)
         self.assertEqual(tour_goal(3, 0, 5, 4), K.TXT_TOUR_GOAL0 + 3)
-        self.assertEqual(tour_goal(K.TOUR_STEPS, 0, 4, 2), K.TXT_TUNING_HIDDEN)
+        self.assertEqual(tour_goal(K.TOUR_STEPS, 0, 4, 2), K.TXT_TOUR_GOAL_VARS)
+        self.assertEqual(tour_goal(K.TOUR_STEPS, 1 << K.TOUR_VARS, 4, 2), K.TXT_TUNING_HIDDEN)
         self.assertEqual(tour_goal(0, 0, 0, 1, free=True), K.TXT_TUNING_HIDDEN)
+
+    def test_variants(self):
+        bit = 1 << K.TOUR_VARS
+        self.assertEqual(K.TOUR_DONE_ALL & (K.TOUR_DONE_OLD | bit), K.TOUR_DONE_OLD | bit)
+        for step in range(K.TOUR_STEPS + 1):                            # own values with "Pro Item", all steps open
+            for peritem in (False, True):
+                for preset in (K.ITEMS_CHANGED, 1, 2, K.LIST_OWN0, K.LIST_OWN0 + 7):
+                    opens = step == K.TOUR_STEPS and peritem and (preset == K.ITEMS_CHANGED or preset >= K.LIST_OWN0)
+                    self.assertEqual(tour_win_vars(step, 0, peritem, preset), bit if opens else 0)
+        self.assertFalse(tour_open(K.TOUR_VARS, K.TOUR_STEPS, K.TOUR_DONE_OLD, 5))
+        self.assertTrue(tour_open(K.TOUR_VARS, K.TOUR_STEPS, bit, 0))
+        self.assertTrue(tour_open(K.TOUR_VARS, 0, 0, 0, free=True))
+        # a save from before: one with everything open has the variants too, any other goes on where it was
+        self.assertEqual(tour_convert2(K.TOUR_STEPS, K.TOUR_DONE_OLD, 0), (K.TOUR_DONE_OLD | bit, bit))
+        for step, done in ((K.TOUR_STEPS, 0), (3, K.TOUR_DONE_OLD), (0, 0)):
+            self.assertEqual(tour_convert2(step, done, 4), (done, 4))
 
     def test_page_number_is_free(self):
         pages = {n: v for n, v in vars(K).items() if n.startswith("PAGE_") and isinstance(v, int) and v < 0x100}
         self.assertEqual([n for n, v in pages.items() if v == K.PAGE_TOUR], ["PAGE_TOUR"])
+        self.assertEqual([n for n, v in pages.items() if v == K.PAGE_VARS], ["PAGE_VARS"])
 
     def test_short_tuning_page(self):
         self.assertEqual([TEXTS["de"]["presets"][p] for p in K.TOUR_PRESETS],

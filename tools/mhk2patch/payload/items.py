@@ -1,6 +1,7 @@
 """The page "Items" (issue #43): its texts, the settings in the race (items_on), the respawn time of
-the item boxes, the special items (the draw, the element's factor and owner, its readers) and the gold tile
-behind the HUD's item icon and the gold layer over it while the player holds a special item.
+the item boxes, the variants of the items in the race (the draw, the element's variant and owner, its readers) and the
+mark of the held item's variant in the HUD. Where a comment says "special" it means every variant but the first
+(until 1.14 there was only the special item). The variants' values: variants.py.
 """
 import struct
 
@@ -8,8 +9,8 @@ from ..asm import _imm, _le
 from ..consts import *
 from .common import *
 from .karts import km_op
+from .ops import at, ins
 
-F_SPECIAL = struct.unpack("<I", struct.pack("<f", SPECIAL_K))[0]
 F_ONE = struct.unpack("<I", struct.pack("<f", 1.0))[0]
 REGS = {"eax": 0, "ecx": 1, "edx": 2, "ebx": 3, "esi": 6, "edi": 7}
 
@@ -18,20 +19,8 @@ def _f32(x):
     return struct.unpack("<I", struct.pack("<f", x))[0]
 
 
-def km_byte_cmp0(a, reg, label):                # cmp byte ptr [ebp+reg+disp(label)],0
-    disp = tdisp(a, label)
-    a.raw("80 BC %02X %s 00" % (REGS[reg] << 3 | 5, _le(disp)),
-          "cmp         byte ptr [ebp+%s+%08Xh],0" % (reg, disp))
-
-
-def special_cmp(a, reg, off):                   # cmp dword ptr [reg+off],SPECIAL_K: is the element special?
-    if off < 0x80:
-        a.raw("81 %02X %02X %s" % (0x78 | REGS[reg], off, _le(F_SPECIAL)),
-              "cmp         dword ptr [%s+%s],%s" % (reg, _imm(off), _imm(F_SPECIAL)))
-    else:
-        a.raw("81 %02X %s %s" % (0xB8 | REGS[reg], _le(off), _le(F_SPECIAL)),
-              "cmp         dword ptr [%s+%08Xh],%s" % (reg, off, _imm(F_SPECIAL)))
-
+def elem_var(a, reg, off):                      # eax = the variant of the element reg, with its flags against 0
+    ins(a, f"mov eax,[{reg}+{off}]; call var_clamp")
 
 
 def owner_cmp(a, reg, car, off):                 # cmp car,dword ptr [reg+off]: did car fire the element?
@@ -122,7 +111,7 @@ def emit_items_texts(a):
 def emit_items_race(a):
     """The settings of "Items" in the race: items_on at the race start, the draw (item_got), the
     use (item_act), the element's factor (spec_mark), the boxes' respawn time (box_respawn)."""
-    # At kart 0 of the race start (kart_char), ebp = tune_T: no kart holds a special item; the
+    # At kart 0 of the race start (kart_char), ebp = tune_T: no kart holds a variant; the
     # respawn time is the game's (GameSettings +24h) and no item is special, unless the race is a
     # championship (GP+1Ch 1 or 3, as kart_size_on) and the save has the values of "Items".
     # Keeps every register.
@@ -130,6 +119,7 @@ def emit_items_race(a):
     a.raw("60", "pushad")
     names = [name for name, _ in KART_MEM]
     assert names.index("km_spact") == names.index("km_spec") + 1 and KM_SIZE["km_spec"] % 4 == 0
+    assert names.index("km_hitv") == names.index("km_vact") + 1 and (KM_SIZE["km_vact"] + KM_SIZE["km_hitv"]) % 4 == 0
     t_lea(a, "edi", "km_spec")
     a.raw("33 C0", "xor         eax,eax")
     a.raw("B9 " + _le(2 * KM_SIZE["km_spec"] // 4), "mov         ecx,%s" % _imm(2 * KM_SIZE["km_spec"] // 4))
@@ -137,8 +127,8 @@ def emit_items_race(a):
     t_store(a, "km_special", 0)
     t_store(a, "km_peritem", 0)
     t_store(a, "km_tseen", 0)                             # the walkthrough: the main menu may show its next page
-    t_lea(a, "edi", "km_life")                            # "Liegezeit": "Nie" (#43 point 4)
-    a.raw("B9 " + _le(ITEMS_N), "mov         ecx,%s" % _imm(ITEMS_N))
+    t_lea(a, "edi", "km_vact")
+    a.raw("B9 " + _le((KM_SIZE["km_vact"] + KM_SIZE["km_hitv"]) // 4), "mov         ecx,%s" % _imm((KM_SIZE["km_vact"] + KM_SIZE["km_hitv"]) // 4))
     a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
     t_lea(a, "edi", "km_backt")
     a.raw("B9 " + _le(KARTS_MAX), "mov         ecx,%s" % _imm(KARTS_MAX))
@@ -169,11 +159,8 @@ def emit_items_race(a):
     a.call("items_peritem")                               # "Pro Item" (#43 point 3)
     a.jcc_short("jne", "items_on_done")
     t_store(a, "km_peritem", 1)
-    for k, item in enumerate(ITEM_COL_ITEMS[ITEM_COL_LIFE]):   # "Liegezeit" in s (#43 point 4)
-        d = ITEM_CELL_VALUES + 4 * (ITEM_CELL_LIFE0 + k)
-        a.raw("DB 80 " + _le(d), "fild        dword ptr [eax+%08Xh]" % d)
-        t_mem(a, "D9", 3, a.later("km_life") + 4 * item, "fstp        dword ptr %s")
     a.label("items_on_done")
+    a.call("vars_race")                                   # the variants (payload/variants.py)
     a.call("items_fx")
     a.raw("61", "popad")
     a.raw("C3", "ret")
@@ -193,7 +180,8 @@ def emit_items_race(a):
     a.raw("85 E4", "test        esp,esp")                 # "not equal"
     a.raw("C3", "ret")
 
-    # Do the grid's cells differ from "Standard" (each its row's default in tune_rows)?
+    # Do the grid's cells differ from "Standard" (each its row's default in tune_rows), or are there variants of
+    # the player's own (vars_custom)?
     # eax = GameParameters. Returns "not equal" if one does (model.opp_custom). Keeps every register.
     a.label("items_custom")
     a.raw("55", "push        ebp")
@@ -209,6 +197,7 @@ def emit_items_race(a):
     a.raw("41", "inc         ecx")
     a.raw("83 F9 %02X" % len(ITEM_CELLS), "cmp         ecx,%s" % _imm(len(ITEM_CELLS)))
     a.jcc_short("jb", "items_custom_next")
+    a.call("vars_custom")
     a.label("items_custom_done")
     a.raw("5A", "pop         edx")
     a.raw("59", "pop         ecx")
@@ -230,11 +219,12 @@ def emit_items_race(a):
     a.raw("C3", "ret")
 
     # A kart drew an item (ITEM_DRAW_STORE, in place of mov [ecx+270h],eax; ecx = the car, eax =
-    # the item): the item, then is it special? rand(100) < km_special into km_spec of the kart
-    # (no rand at 0 % and 100 %, so the game's draws stay as they were at 0 %). Keeps every register.
+    # the item): the item, then its variant into km_spec of the kart (model.var_draw): rand(100) against the
+    # chances of variants 1.. in turn (no rand when all are 0 % or one is 100 %, so the game's draws stay as they
+    # were at 0 %). Keeps every register.
     # With "Pro Item" (km_peritem) and own shares (their sum > 0) the item is drawn anew:
     # rand(sum) over the shares of items 0..7 (model.item_draw; the game's draw by place is
-    # replaced), and the item's own special chance replaces km_special.
+    # replaced).
     a.label("item_got")
     a.raw("55", "push        ebp")
     a.call("tune_base")
@@ -278,28 +268,15 @@ def emit_items_race(a):
     a.raw("8B B1 " + _le(CAR_KART), "mov         esi,dword ptr [ecx+%08Xh]" % CAR_KART)
     a.raw("83 FE %02X" % KARTS_MAX, "cmp         esi,%s" % _imm(KARTS_MAX))
     a.jcc_short("jae", "item_got_done")
-    a.raw("8B D0", "mov         edx,eax")                              # the item
-    t_mov(a, "edi", "km_special")
-    a.raw("83 BD %s 00" % _le(tdisp(a, "km_peritem")), "cmp         dword ptr [ebp+%08Xh],0" % tdisp(a, "km_peritem"))
-    a.jcc_short("je", "item_got_chance")
-    t_mov(a, "edi", GP_POINTER)
-    d = ITEM_CELL_VALUES + 4 * ITEMS_N                    # the column "Spezial"
-    assert item_cell_row(ITEM_COL_SPECIAL, 0) == ROW_ITEM_CELL0 + ITEMS_N
-    a.raw("8B BC 97 " + _le(d), "mov         edi,dword ptr [edi+edx*4+%08Xh]" % d)
-    a.label("item_got_chance")
-    a.raw("33 DB", "xor         ebx,ebx")
-    a.raw("85 FF", "test        edi,edi")
-    a.jcc_short("jle", "item_got_set")
-    a.raw("43", "inc         ebx")
-    a.raw("83 FF 64", "cmp         edi,64h")
-    a.jcc_short("jge", "item_got_set")
-    a.raw("6A 64", "push        64h")
+    # esi = the kart, edi = the item's variants (km_var), ebx = the result
+    ins(a, f"mov edi,eax; shl edi,7; lea edi,[ebp+edi+{at(a, 'km_var')}]; xor eax,eax; mov ebx,1; mov edx,edi",
+        f"item_got_scan:; cmp ebx,[edi]; jae item_got_scanned; add edx,{VAR_V}; mov ecx,[edx+4]; cmp ecx,100; jge item_got_set",
+        "add eax,ecx; inc ebx; jmp item_got_scan",
+        "item_got_scanned:; xor ebx,ebx; test eax,eax; jle item_got_set; push 100")
     a.call(RAND_MOD)
-    a.raw("83 C4 04", "add         esp,4")
-    a.raw("33 DB", "xor         ebx,ebx")
-    a.raw("3B C7", "cmp         eax,edi")
-    a.jcc_short("jge", "item_got_set")
-    a.raw("43", "inc         ebx")
+    ins(a, "add esp,4; mov edx,edi; mov ebx,1",
+        f"item_got_var:; cmp ebx,[edi]; jae item_got_normal; add edx,{VAR_V}; sub eax,[edx+4]; jl item_got_set; inc ebx; jmp item_got_var",
+        "item_got_normal:; xor ebx,ebx")
     a.label("item_got_set")
     disp = tdisp(a, "km_spec")
     a.raw("88 9C 35 " + _le(disp), "mov         byte ptr [ebp+esi+%08Xh],bl" % disp)
@@ -308,8 +285,8 @@ def emit_items_race(a):
     a.raw("C3", "ret")
 
     # ActivatePowerUp (ITEM_ACTIVATE, ecx = the car, [esp+4] = its held item): the game's first
-    # instructions, then the held item's special flag moves to km_spact (the item in use) and the
-    # kart holds no special item any more.
+    # instructions, then the held item's variant moves to km_spact (the item in use) and to km_vact of this item (a
+    # Blaulicht goes on while the kart uses the next item), and the kart holds none any more.
     a.label("item_act")
     a.raw("56", "push        esi")
     a.raw("57", "push        edi")
@@ -325,39 +302,33 @@ def emit_items_race(a):
     a.raw("C6 84 15 %s 00" % _le(disp), "mov         byte ptr [ebp+edx+%08Xh],0" % disp)
     disp = tdisp(a, "km_spact")
     a.raw("88 84 15 " + _le(disp), "mov         byte ptr [ebp+edx+%08Xh],al" % disp)
+    ins(a, f"mov ecx,[esp+44]; cmp ecx,{ITEMS_N}; jae item_act_done; lea ecx,[ecx+edx*8]; mov byte [ebp+ecx+{at(a, 'km_vact')}],al")
     a.label("item_act_done")
     a.raw("61", "popad")
     a.jmp(ITEM_ACTIVATE_BACK)
 
-    # pu_create: a new element (edi) of kind ebx that car esi made, ebp = tune_T: its factor at its
-    # old size (ITEM_FACTOR) is SPECIAL_K when the car's item in use is special, else 1.0, and
-    # behind it the car. A special Fakebox, X-Feld or Glibberkugel gets its model's scale x
-    # SPECIAL_K (ITEM_MODEL). Keeps every register.
+    # pu_create: a new element (edi) of kind ebx that car esi made, ebp = tune_T: behind its
+    # old size (ITEM_FACTOR) the variant of the car's item in use and the car. A Fakebox, X-Feld or Glibberkugel gets
+    # its model's scale x km_look of the variant (ITEM_MODEL). Keeps every register.
     a.label("spec_mark")
     a.raw("50", "push        eax")
     a.raw("52", "push        edx")
-    a.raw("B8 " + _le(F_ONE), "mov         eax,%s" % _imm(F_ONE))
+    a.raw("33 C0", "xor         eax,eax")
     a.raw("8B 96 " + _le(CAR_KART), "mov         edx,dword ptr [esi+%08Xh]" % CAR_KART)
     a.raw("83 FA %02X" % KARTS_MAX, "cmp         edx,%s" % _imm(KARTS_MAX))
     a.jcc_short("jae", "spec_mark_set")
-    km_byte_cmp0(a, "edx", "km_spact")
-    a.jcc_short("je", "spec_mark_set")
-    a.raw("B8 " + _le(F_SPECIAL), "mov         eax,%s" % _imm(F_SPECIAL))
+    ins(a, f"movzx eax,byte [ebp+edx+{at(a, 'km_spact')}]")
     a.label("spec_mark_set")
     for kind, off in sorted(ITEM_FACTOR.items()):
         a.raw("83 FB %02X" % kind, "cmp         ebx,%s" % _imm(kind))
         a.jcc_short("jne", "spec_mark_not%d" % kind)
         a.raw("89 87 " + _le(off), "mov         dword ptr [edi+%08Xh],eax" % off)
         a.raw("89 B7 " + _le(off + ITEM_OWNER), "mov         dword ptr [edi+%08Xh],esi" % (off + ITEM_OWNER))
-        if kind in ITEM_MODEL:          # its look: "Größe" of the item (km_look), x SPECIAL_K when special
+        if kind in ITEM_MODEL:          # its look: "Größe" of the variant (km_look)
             a.raw("8B 57 %02X" % ITEM_MODEL[kind], "mov         edx,dword ptr [edi+%s]" % _imm(ITEM_MODEL[kind]))
             a.raw("85 D2", "test        edx,edx")
             a.jcc_short("je", "spec_mark_not%d" % kind)
-            t_mem(a, "D9", 0, a.later("km_look") + 4 * kind, "fld         dword ptr %s")
-            a.raw("3D " + _le(F_SPECIAL), "cmp         eax,%s" % _imm(F_SPECIAL))
-            a.jcc_short("jne", "spec_mark_look%d" % kind)
-            t_mem(a, "D8", 1, "spec_k", "fmul        dword ptr %s")
-            a.label("spec_mark_look%d" % kind)
+            ins(a, f"shl eax,5; fld [ebp+eax+{at(a, 'km_look', 4 * kind)}]; shr eax,5")
             for i in range(3):
                 d = MODEL_SCALE + 4 * i
                 a.raw("D9 42 %02X" % d, "fld         dword ptr [edx+%s]" % _imm(d))
@@ -409,8 +380,9 @@ def emit_ball_y(a):
     a.raw("C3", "ret")
 
 
-def short_cmp(a, kind):                         # cmp dword ptr [km_ballk / km_holek],1.0: "Reichweite" below 100 %?
-    disp = tdisp(a, ITEM_SPEED[kind])
+def short_cmp(a, kind):                         # cmp dword ptr [km_throw of the item],1.0: "Reichweite" of "Normal" below 100 %?
+    assert kind in ITEM_SPEED
+    disp = tdisp(a, a.later("km_throw") + 4 * kind)
     a.raw("81 BD " + _le(disp) + " " + _le(_f32(1.0)), "cmp         dword ptr [ebp+%08Xh],%s" % (disp, _imm(_f32(1.0))))
 
 
@@ -424,58 +396,26 @@ def item_age(a, reg, kind):                       # flags: "equal" = the element
 
 
 def emit_items_special(a):
-    """The readers of a special item: GameSettings x SPECIAL_K (spec_gs_car, spec_gs_rocket,
-    spec_gs_hole) and the hit reach (spec_len1, 4, 5, 6)."""
-    # In place of a call of GameSettings (SPEC_GS_CALLS): returns eax = GameSettings, or, for a
-    # special item, km_gs3: a copy of its block [PowerUpInfo] x SPECIAL_K (the same offsets). The
-    # item is special when the car esi's item in use is (km_spact; Blaulicht, Schutzschild,
-    # Turbodose), or when the element esi has the factor SPECIAL_K (rocket, Wurfloch). Keeps every
-    # other register (the game's call: GS_GET's own).
-    a.label("spec_gs_car")
-    a.raw("55", "push        ebp")
-    a.call("tune_base")
-    a.raw("52", "push        edx")
-    a.raw("8B 96 " + _le(CAR_KART), "mov         edx,dword ptr [esi+%08Xh]" % CAR_KART)
-    a.raw("83 FA %02X" % KARTS_MAX, "cmp         edx,%s" % _imm(KARTS_MAX))
-    a.jcc_short("jae", "spec_gs_car_no")
-    km_byte_cmp0(a, "edx", "km_spact")
-    a.jcc_short("je", "spec_gs_car_no")
-    a.raw("5A", "pop         edx")
-    a.jmp_short("spec_gs_yes")
-    a.label("spec_gs_car_no")
-    a.raw("5A", "pop         edx")
-    a.raw("5D", "pop         ebp")
+    """The readers of a variant: its GameSettings (spec_gs_car<kind>, spec_gs_rocket, spec_gs_hole) and the
+    hit reach (spec_len1, 4, 5, 6)."""
+    # In place of a call of GameSettings (SPEC_GS_CALLS): returns eax = GameSettings, or for a variant but the first
+    # its copy of the block [PowerUpInfo] with its own strengths (km_gsv, the same offsets). The variant is the one
+    # of the item of this kind the car esi used last (km_vact; Blaulicht, Schutzschild, Turbodose), or the element
+    # esi's (rocket, Wurfloch). Keeps every other register (the game's call: GS_GET's own).
+    for kind in (PU_BLUE, PU_SHIELD, PU_TURBO):
+        ins(a, f"spec_gs_car{kind}:; push ebp; call tune_base; push edx; mov edx,[esi+{CAR_KART}]; cmp edx,{KARTS_MAX}; jae. spec_gs_no",
+            f"movzx edx,byte [ebp+edx*8+{at(a, 'km_vact', kind)}]; jmp. spec_gs_var")
+    for label, kind in (("spec_gs_rocket", PU_MISSILE), ("spec_gs_hole", PU_HOLE)):
+        ins(a, f"{label}:; push ebp; call tune_base; push edx; mov edx,[esi+{ITEM_FACTOR[kind]}]; jmp. spec_gs_var")
+    ins(a, f"spec_gs_var:; dec edx; cmp edx,{VAR_MAX - 1}; jae spec_gs_no",
+        f"imul edx,edx,{GS_ITEMS_END}; lea eax,[ebp+edx+{at(a, 'km_gsv', GS_ITEMS_END)}]; pop edx; pop ebp; ret",
+        "spec_gs_no:; pop edx; pop ebp")
     a.jmp(GS_GET)
-    for label, off in (("spec_gs_rocket", ITEM_FACTOR[PU_MISSILE]), ("spec_gs_hole", ITEM_FACTOR[PU_HOLE])):
-        a.label(label)
-        special_cmp(a, "esi", off)
-        a.jcc_near("jne", GS_GET)
-        a.raw("55", "push        ebp")
-        a.call("tune_base")
-        if label == "spec_gs_rocket":
-            a.jmp_short("spec_gs_yes")
-    a.label("spec_gs_yes")                        # ebp = tune_T, the caller's ebp on the stack
-    a.call(GS_GET)
-    a.raw("51", "push        ecx")
-    a.raw("B9 " + _le(GS_ITEMS_FIRST), "mov         ecx,%s" % _imm(GS_ITEMS_FIRST))
-    a.label("spec_gs_copy")
-    a.raw("D9 04 08", "fld         dword ptr [eax+ecx]")
-    t_mem(a, "D8", 1, "spec_k", "fmul        dword ptr %s")
-    disp = tdisp(a, "km_gs3")
-    a.raw("D9 9C 0D " + _le(disp), "fstp        dword ptr [ebp+ecx+%08Xh]" % disp)
-    a.raw("83 C1 04", "add         ecx,4")
-    a.raw("83 F9 %02X" % GS_ITEMS_END, "cmp         ecx,%s" % _imm(GS_ITEMS_END))
-    a.jcc_short("jb", "spec_gs_copy")
-    a.raw("59", "pop         ecx")
-    t_lea(a, "eax", "km_gs3")
-    a.raw("5D", "pop         ebp")
-    a.raw("C3", "ret")
 
     # The hit reach of an item with a "Größe" (in place of item_len_* at KITEM_LEN_SITES): the
-    # length that the kart's size gives, minus the item's part of the reach x (SPECIAL_K - 1) for a
-    # special element (the reach x SPECIAL_K). Keeps every register but eax, as item_len_*.
-    # Since #43 point 3 "Größe" of the item scales its part of the reach too: the length minus
-    # km_lenx or for a special element km_lensx, what the reach grows by (ITEM_FX; only the drawn half
+    # length that the kart's size gives, minus the item's part of the reach that its variant's "Größe" adds.
+    # Keeps every register but eax, as item_len_*: the length minus
+    # km_lenx of the variant, what the reach grows by (ITEM_FX; only the drawn half
     # ITEM_HALF of it grows); the car that fired a normal element keeps at most the game's reach for OWNER_GRACE s.
     # The Fakebox and the X-Feld: the distance to their drawn square (cube_len), see ITEM_CUBE; a kart that
     # is being set back, or was set back onto a placed item: out of reach (BACK_GAP).
@@ -497,8 +437,8 @@ def emit_items_special(a):
             t_mem(a, "D8", 3, "hole_high", "fcomp       dword ptr %s")
             fpu_flags(a, 0x41)
             a.jcc_short("je", "spec_len%d_none" % kind)
-        special_cmp(a, reg, ITEM_FACTOR[kind])
-        a.jcc_short("jne", "spec_len%d_stock" % kind)
+        elem_var(a, reg, ITEM_FACTOR[kind])
+        a.jcc_short("je", "spec_len%d_stock" % kind)
         owner_cmp(a, reg, car, ITEM_FACTOR[kind] + ITEM_OWNER)
         a.jcc_short("jne", "spec_len%d_spec" % kind)
         item_age(a, reg, kind)                              # its owner: none in the first OWNER_GRACE s
@@ -521,10 +461,12 @@ def emit_items_special(a):
             t_mem(a, "D8", 0, "hole_reach", "fadd        dword ptr %s")
         else:
             if kind in ITEM_CUBE:
-                t_mem(a, "FF", 6, a.later("km_lensx") + 4 * kind, "push        dword ptr %s")
+                elem_var(a, reg, ITEM_FACTOR[kind])
+                ins(a, f"shl eax,5; push [ebp+eax+{at(a, 'km_lenx', 4 * kind)}]")
                 a.jmp("spec_len%d_cube" % kind)
             else:
-                t_mem(a, "D8", 4, a.later("km_lensx") + 4 * kind, "fsub        dword ptr %s")
+                elem_var(a, reg, ITEM_FACTOR[kind])
+                ins(a, f"shl eax,5; fsub [ebp+eax+{at(a, 'km_lenx', 4 * kind)}]")
                 a.jmp("spec_len%d_out" % kind)
             a.label("spec_len%d_stock" % kind)
             owner_cmp(a, reg, car, ITEM_FACTOR[kind] + ITEM_OWNER)
@@ -782,43 +724,43 @@ def emit_drop(a, va, kind, stock, special):
         a.raw("68 " + _le(_f32(v)), "push        %s" % _imm(_f32(v)))
         a.raw("D9 04 24", "fld         dword ptr [esp]")
         a.raw("8D 64 24 04", "lea         esp,[esp+4]")
-    def reach(grown):                                       # how far from its middle it can hit a kart of 100 % ahead
+    def reach():                                            # how far from its middle it can hit a kart of 100 % ahead
+        grown = at(a, "km_lenx", 4 * kind)                  # (eax = 32 x its variant)
         if kind in ITEM_CUBE:
-            t_mem(a, "D9", 0, a.later(grown) + 4 * kind, "fld         dword ptr %s")
+            ins(a, f"fld [ebp+eax+{grown}]")
             t_mem(a, "D8", 0, "cube_half%d" % kind, "fadd        dword ptr %s")
             t_mem(a, "D8", 1, "cube_corner%d" % kind, "fmul        dword ptr %s")
             t_mem(a, "D8", 0, "cube_kart", "fadd        dword ptr %s")
         else:
             fld_imm(SPEC_LEN[kind][2])
-            t_mem(a, "D8", 0, a.later(grown) + 4 * kind, "fadd        dword ptr %s")
+            ins(a, f"fadd [ebp+eax+{grown}]")
     name = "spec_drop_%X" % va
     a.label(name)
     a.raw("68 " + _le(_f32(stock)), "push        %s" % _imm(_f32(stock)))
     for r in ("50 eax", "51 ecx", "52 edx", "55 ebp"):
         a.raw(r[:2], "push        " + r[3:])
     a.call("tune_base")
-    if kind == PU_HOLE:                                     # its disc's radius in this race ("Groesse" in GS+60h)
-        a.call(GS_GET)
-        a.raw("D9 40 60", "fld         dword ptr [eax+60h]")
-        t_mem(a, "D8", 1, "hole_r", "fmul        dword ptr %s")
     a.raw("8B 86 " + _le(CAR_KART), "mov         eax,dword ptr [esi+%08Xh]" % CAR_KART)
     a.raw("83 F8 %02X" % KARTS_MAX, "cmp         eax,%s" % _imm(KARTS_MAX))
     a.jcc_short("jae", name + "_stock")
-    km_byte_cmp0(a, "eax", "km_spact")
+    ins(a, f"movzx eax,byte [ebp+eax+{at(a, 'km_spact')}]; test eax,eax")
     a.jcc_short("je", name + "_stock")
-    if kind == PU_HOLE:
-        t_mem(a, "D8", 1, "spec_k", "fmul        dword ptr %s")
-    else:                                                   # its special reach
-        reach("km_lensx")
+    if kind == PU_HOLE:                                     # its disc's radius ("Groesse" in GS+60h)
+        ins(a, f"imul eax,eax,{GS_ITEMS_END}; fld [ebp+eax+{at(a, 'km_gsv', 0x60)}]; fmul [ebp+{at(a, 'hole_r')}]")
+    else:                                                   # the variant's reach
+        ins(a, "shl eax,5")
+        reach()
     t_mem(a, "D8", 0, "hole_gap", "fadd        dword ptr %s")
     fld_imm(-special)
     a.jmp_short(name + "_max")
     a.label(name + "_stock")
     if kind == PU_HOLE:
+        ins(a, f"fld [ebp+{at(a, 'km_gsv', 0x60)}]; fmul [ebp+{at(a, 'hole_r')}]")
         t_mem(a, "D8", 0, "hole_gap", "fadd        dword ptr %s")
         fld_imm(-stock)
     elif kind in ITEM_CUBE:                                 # a normal one hits its owner too after OWNER_GRACE
-        reach("km_lenx")
+        ins(a, "xor eax,eax")
+        reach()
         t_mem(a, "D8", 0, "hole_gap", "fadd        dword ptr %s")
         fld_imm(-stock)
     else:
@@ -850,7 +792,7 @@ def emit_drop(a, va, kind, stock, special):
 
 
 def glow_quad(a, alpha):
-    """The gold tile: the icon's black box (GLOW_BOX of its rectangle) with GLOW_GROW of its size on
+    """The tile in the mark's colour (ebx = its R G B): the icon's black box (GLOW_BOX of its rectangle) with GLOW_GROW of its size on
     each side, drawn with the sprite draw. Inside glow_icon: edi = the raster of trackline.png,
     [esp] = 10h bytes for the tile's rectangle, [esp+34h] = the caller's arguments. Clobbers eax,
     ecx, edx."""
@@ -865,8 +807,7 @@ def glow_quad(a, alpha):
         t_mem(a, "D8", 1, "glow_%sw" % axis, "fmul        dword ptr %s")      # w (box1 - box0 + 2 g)
         a.raw("D9 5C 24 %02X" % w, "fstp        dword ptr [esp+%s]" % _imm(w))
     a.raw("FF 74 24 50", "push        dword ptr [esp+50h]")        # the colour's flag
-    for v in (alpha,) + GLOW_RGB[::-1]:                             # A, B, G, R
-        a.raw("68 " + _le(_f32(v)), "push        %s" % _imm(_f32(v)))
+    ins(a, f"push {_f32(alpha)}; push [ebx+8]; push [ebx+4]; push [ebx]")      # A, B, G, R
     t_lea(a, "eax", "glow_uv")
     a.raw("50", "push        eax")                              # the UV rectangle
     a.raw("8D 44 24 18", "lea         eax,[esp+18h]")              # the tile's rectangle
@@ -877,15 +818,15 @@ def glow_quad(a, alpha):
 
 
 def emit_items_glow(a):
-    """The gold tile behind the HUD's item icon and the gold layer over it while the player holds a
-    special item (glow_icon)."""
+    """The mark of the held item's variant in the HUD (glow_icon): the size of the icon, and with a colour a tile
+    behind it and a layer over it."""
     # In place of the call of the sprite draw for the item icon (HUD_ICON_CALL; esi = the Hud;
     # [esp+4] the raster, [esp+8] the screen rectangle x y w h, [esp+0Ch] the UV rectangle,
-    # [esp+10h] the colour R G B A flag): while the Hud's player holds a special item (km_spec of
-    # its car) and the icon shows that item (the roulette has stopped), the icon's screen rectangle
-    # (the caller's, built anew each frame) grows to ICON_SPECIAL x its size, ICON_LEFT of the growth
-    # to the left and up (the icon sits in the corner, the texts to its right); then
-    # a gold tile (the white middle of trackline.png, GLOW_UV, steady alpha GLOW_ALPHA) around the
+    # [esp+10h] the colour R G B A flag): while the Hud's player holds an item whose variant has a mark (km_spec of
+    # its car, its look in km_var) and the icon shows that item (the roulette has stopped), the icon's screen rectangle
+    # (the caller's, built anew each frame) becomes ICON_SIZES x its size, ICON_LEFT of what it grows by
+    # to the left and up (the icon sits in the corner, the texts to its right); then, with a colour (MARK_RGB),
+    # a tile in it (the white middle of trackline.png, GLOW_UV, steady alpha GLOW_ALPHA) around the
     # icon's black box (GLOW_BOX of its rectangle) with GLOW_GROW of its size on each side; then the
     # icon as the game draws it; then the same tile over it, GOLD_ALPHA.
     a.label("glow_icon")
@@ -912,18 +853,21 @@ def emit_items_glow(a):
     a.raw("8B 91 " + _le(CAR_KART), "mov         edx,dword ptr [ecx+%08Xh]" % CAR_KART)
     a.raw("83 FA %02X" % KARTS_MAX, "cmp         edx,%s" % _imm(KARTS_MAX))
     a.jcc_near("jae", "glow_icon_done")
-    km_byte_cmp0(a, "edx", "km_spec")
-    a.jcc_near("je", "glow_icon_done")
+    # ebx = the look of the variant: colour | size << 4
+    ins(a, f"movzx eax,byte [ebp+edx+{at(a, 'km_spec')}]; imul eax,eax,{VAR_V}; mov ecx,[ecx+0x270]; shl ecx,7; add eax,ecx",
+        f"mov ebx,[ebp+eax+{at(a, 'km_var', 8)}]; cmp ebx,{VAR_LOOK_STD}; je. glow_icon_done",
+        f"mov edi,ebx; shr edi,4; and ebx,15; cmp edi,{len(ICON_SIZES)}; jae. glow_icon_done; cmp ebx,{len(MARK_RGB)}; jae. glow_icon_done")
     a.raw("8B 44 24 28", "mov         eax,dword ptr [esp+28h]")       # the icon's rectangle
     for x, w in ((0, 8), (4, 0x0C)):              # x, w and y, h: x - w (k - 1) l, w k
         mx = "[eax+%s]" % _imm(x) if x else "[eax]"
         a.raw("D9 40 %02X" % w, "fld         dword ptr [eax+%s]" % _imm(w))
         a.raw("D9 C0", "fld         st(0)")
-        t_mem(a, "D8", 1, "icon_shift", "fmul        dword ptr %s")  # w (k - 1) l
+        ins(a, f"fmul [ebp+edi*4+{at(a, 'icon_shift')}]")         # w (k - 1) l
         a.raw("D8 68 %02X" % x if x else "D8 28", "fsubr       dword ptr %s" % mx)
         a.raw("D9 58 %02X" % x if x else "D9 18", "fstp        dword ptr %s" % mx)
-        t_mem(a, "D8", 1, "icon_k", "fmul        dword ptr %s")      # w k
+        ins(a, f"fmul [ebp+edi*4+{at(a, 'icon_k')}]")             # w k
         a.raw("D9 58 %02X" % w, "fstp        dword ptr [eax+%s]" % _imm(w))
+    ins(a, "test ebx,ebx; je. glow_icon_done", f"lea ebx,[ebx+ebx*2]; lea ebx,[ebp+ebx*4+{at(a, 'mark_rgb')}]")
     a.raw("8B BE " + _le(HUD_LINE_TEX), "mov         edi,dword ptr [esi+%08Xh]" % HUD_LINE_TEX)
     a.raw("85 FF", "test        edi,edi")
     a.jcc_near("je", "glow_icon_done")
@@ -936,7 +880,7 @@ def emit_items_glow(a):
         a.raw("FF 74 24 50", "push        dword ptr [esp+50h]")
     a.call(SPRITE_DRAW)
     a.raw("83 C4 20", "add         esp,20h")
-    glow_quad(a, GOLD_ALPHA)                       # the gold layer over the icon
+    glow_quad(a, GOLD_ALPHA)                       # the layer over the icon
     a.raw("83 C4 10", "add         esp,10h")
     a.raw("61", "popad")
     a.raw("C3", "ret")                             # the caller pops the arguments
@@ -949,10 +893,9 @@ def emit_items_strengths(a):
     """The strengths per item at the race start (items_fx) and the hit time of the five hit items
     (hit_t<kind>, #43 point 3)."""
     # At the race start (items_on, inside its pushad; ebp = tune_T): GameSettings' [PowerUpInfo] is
-    # copied once as the game loaded it (km_gs0); then every entry of ITEM_FX gets its value from the
-    # factor f of its cell (the cell / its row's default, % or seconds, while "Pro Item" counts in this
-    # race, else 1.0, so a race without it has the game's values again): model.item_fx. Clobbers eax, ebx, ecx, edx,
-    # esi, edi.
+    # copied once as the game loaded it (km_gs0); then every entry of ITEM_FX gets its value for
+    # each variant from the factor f of its strength (km_var / the game's value, % or seconds; without "Pro Item" the
+    # game's): model.item_fx. Clobbers eax, ebx, ecx, edx, esi, edi.
     # The end of the game's read of [PowerUpInfo] (GS_READ_END, in place of `pop edi; pop esi;
     # ret 8`): the values of this race again (a race loads karts.txt after items_on).
     a.label("items_gs_read")
@@ -982,70 +925,40 @@ def emit_items_strengths(a):
     a.jcc_short("jb", "items_fx_copy")
     t_store(a, "km_gs0ok", 1)
     a.label("items_fx_have")
-    t_mov(a, "ebx", GP_POINTER)
+    for v in range(VAR_MAX):                               # every variant's block starts as the game's
+        ins(a, f"mov ecx,{GS_ITEMS_FIRST}", f"items_fx_gs{v}:; mov edx,[ebp+ecx+{at(a, 'km_gs0')}]",
+            f"mov [ebp+ecx+{at(a, 'km_gsv', GS_ITEMS_END * v)}],edx; add ecx,4; cmp ecx,{GS_ITEMS_END}; jb items_fx_gs{v}")
     t_lea(a, "esi", "item_fx")
     a.raw("B9 " + _le(len(ITEM_FX)), "mov         ecx,%s" % _imm(len(ITEM_FX)))
-    a.label("items_fx_next")
-    a.raw("D9 E8", "fld1")
-    a.raw("83 BD %s 00" % _le(tdisp(a, "km_peritem")), "cmp         dword ptr [ebp+%08Xh],0" % tdisp(a, "km_peritem"))
-    a.jcc_short("je", "items_fx_f")
-    a.raw("DD D8", "fstp        st(0)")
-    a.raw("0F B7 56 04", "movzx       edx,word ptr [esi+4]")
-    a.raw("DB 04 13", "fild        dword ptr [ebx+edx]")
-    a.raw("0F B6 56 07", "movzx       edx,byte ptr [esi+7]")
-    d = cell_std(a) - 8 * ROW_ITEM_CELL0 & 0xFFFFFFFF
-    a.raw("DE B4 D5 " + _le(d), "fidiv       word ptr [ebp+edx*8+%08Xh]" % d)     # the game's value is exactly 1
-    a.label("items_fx_f")                                  # st0 = f
-    a.raw("0F B6 56 06", "movzx       edx,byte ptr [esi+6]")
-    a.raw("8B 06", "mov         eax,dword ptr [esi]")
-    a.raw("83 FA %02X" % FX_GS_PUSH, "cmp         edx,%s" % _imm(FX_GS_PUSH))
-    a.jcc_short("ja", "items_fx_km")
-    a.raw("D9 84 05 " + _le(gs0), "fld         dword ptr [ebp+eax+%08Xh]" % gs0)     # the game's value
+    # esi = the entry, ecx = how many are left, ebx = the variant, edi = GameSettings
+    d = "0x%08X" % (cell_std(a) - 8 * ROW_ITEM_CELL0 & 0xFFFFFFFF)
+    ins(a, "items_fx_next:; xor ebx,ebx", "items_fx_var:; fld1",
+        f"cmp [ebp+{at(a, 'km_var')}],0; je items_fx_f; fstp st(0)",     # (no race yet: the game's values)
+        f"movzx edx,word [esi+4]; imul eax,ebx,{VAR_V}; add edx,eax; fild [ebp+edx+{at(a, 'km_var')}]",
+        f"movzx edx,byte [esi+7]; fidiv word [ebp+edx*8+{d}]",            # the game's value is exactly 1
+        "items_fx_f:",                                                   # st0 = f
+        f"movzx edx,byte [esi+6]; mov eax,[esi]; cmp edx,{FX_GS_PUSH}; ja items_fx_km",
+        f"fld [ebp+eax+{at(a, 'km_gs0')}]; test edx,edx; je items_fx_mul; fsub [ebp+{at(a, 'item_one')}]")
     assert (FX_GS_MUL, FX_GS_PUSH) == (0, 1)
-    a.raw("85 D2", "test        edx,edx")
-    a.jcc_short("je", "items_fx_mul")
-    t_mem(a, "D8", 4, "item_one", "fsub        dword ptr %s")
     a.raw("DE C9", "fmulp       st(1),st")
-    t_mem(a, "D8", 0, "item_one", "fadd        dword ptr %s")
-    a.jmp_short("items_fx_gs")
-    a.label("items_fx_mul")
+    ins(a, f"fadd [ebp+{at(a, 'item_one')}]; jmp items_fx_gs", "items_fx_mul:")
     a.raw("DE C9", "fmulp       st(1),st")
-    a.label("items_fx_gs")
-    a.raw("D9 1C 07", "fstp        dword ptr [edi+eax]")
-    a.jmp_short("items_fx_step")
-    a.label("items_fx_km")
-    a.raw("83 FA %02X" % FX_KM_MIN, "cmp         edx,%s" % _imm(FX_KM_MIN))
-    a.jcc_short("jne", "items_fx_km_len")
-    t_mem(a, "D8", 2, "item_one", "fcom        dword ptr %s")
+    ins(a, "items_fx_gs:", f"imul edx,ebx,{GS_ITEMS_END}; add edx,eax; fst [ebp+edx+{at(a, 'km_gsv')}]",
+        "test ebx,ebx; jne items_fx_gs_pop; fstp [edi+eax]; jmp items_fx_step",       # "Normal": the game's own too
+        "items_fx_gs_pop:; fstp st(0); jmp items_fx_step",
+        f"items_fx_km:; cmp edx,{FX_KM_MIN}; jne items_fx_km_len; fcom [ebp+{at(a, 'item_one')}]")
     a.raw("DF E0", "fnstsw      ax")
     a.raw("9E", "sahf")
-    a.jcc_short("jbe", "items_fx_lin")
-    a.raw("DD D8", "fstp        st(0)")
-    a.raw("D9 E8", "fld1")
-    a.jmp_short("items_fx_lin")
-    a.label("items_fx_km_len")                             # 0 %: never near enough
-    a.raw("83 FA %02X" % FX_KM_LEN, "cmp         edx,%s" % _imm(FX_KM_LEN))
-    a.jcc_short("jne", "items_fx_lin")
-    a.raw("D9 E4", "ftst")
+    ins(a, "jbe items_fx_lin; fstp st(0); fld1; jmp items_fx_lin",
+        f"items_fx_km_len:; cmp edx,{FX_KM_LEN}; jne items_fx_lin; ftst")   # 0 %: never near enough
     fpu_flags(a, 0x40)
-    a.jcc_short("je", "items_fx_lin")
-    a.raw("DD D8", "fstp        st(0)")
-    t_mem(a, "D9", 0, "item_never", "fld         dword ptr %s")
-    a.jmp_short("items_fx_store")
-    a.label("items_fx_lin")
-    a.raw("D8 4E 08", "fmul        dword ptr [esi+8]")
-    a.raw("D8 46 0C", "fadd        dword ptr [esi+0Ch]")
-    a.label("items_fx_store")
-    a.raw("8B 06", "mov         eax,dword ptr [esi]")
-    a.raw("D9 1C 28", "fstp        dword ptr [eax+ebp]")
-    a.label("items_fx_step")
-    a.raw("83 C6 10", "add         esi,10h")
-    a.raw("49", "dec         ecx")
-    a.jcc_near("jne", "items_fx_next")
-    a.raw("C3", "ret")
+    ins(a, f"je items_fx_lin; fstp st(0); fld [ebp+{at(a, 'item_never')}]; jmp items_fx_store",
+        "items_fx_lin:; fmul [esi+8]; fadd [esi+12]",
+        "items_fx_store:; mov edx,ebx; shl edx,5; add edx,[esi]; fstp [ebp+edx+0x00000000]",
+        f"items_fx_step:; inc ebx; cmp ebx,{VAR_MAX}; jb. items_fx_var; add esi,16; dec ecx; jne. items_fx_next; ret")
 
     # In place of the store of the hit time into car+268h (ITEM_HIT_SITES, esi = car+2Ch): the
-    # time of this race (km_hit of the kind), and what "Treffer" adds to the hit's animation for this
+    # time of the variant (km_hit), and what "Treffer" adds to the hit's animation for this
     # kart (km_hitadd of the kind -> km_hitleft; not for the X-Feld, which has none); not at 100 %, it also
     # ends the brake of an X-Feld that still runs (CAR_XFIELD). Keeps every register.
     left = tdisp(a, "km_hitleft")
@@ -1054,11 +967,14 @@ def emit_items_strengths(a):
         a.raw("55", "push        ebp")
         a.call("tune_base")
         a.raw("50", "push        eax")
-        t_mov(a, "eax", a.later("km_hit") + 4 * kind)
+        # (the variant of the item that hit it: hit_var)
+        ins(a, f"mov eax,[esi+{CAR_INDEX - 0x2C}]; movzx eax,byte [ebp+eax+{at(a, 'km_hitv')}]; shl eax,5")
+        ins(a, f"push eax; mov eax,[ebp+eax+{at(a, 'km_hit', 4 * kind)}]")
         a.raw("89 86 3C 02 00 00", "mov         dword ptr [esi+0000023Ch],eax")
+        ins(a, "pop eax")
         if kind in HIT_ANIM:
             a.raw("51", "push        ecx")
-            t_mov(a, "eax", a.later("km_hitadd") + 4 * kind)
+            ins(a, f"mov eax,[ebp+eax+{at(a, 'km_hitadd', 4 * kind)}]")
             a.raw("8B 8E " + _le(CAR_INDEX - 0x2C), "mov         ecx,dword ptr [esi+%08Xh]" % (CAR_INDEX - 0x2C))
             a.raw("89 84 8D " + _le(left), "mov         dword ptr [ebp+ecx*4+%08Xh],eax" % left)
             a.raw("59", "pop         ecx")
@@ -1345,13 +1261,15 @@ def emit_items_life(a):
     # Is the element ecx of kind eax too old? edx = its birth time (the address). Only while it is
     # armed (+44h) and its kind has a "Liegezeit" (km_life > 0): the race clock - the birth time >=
     # km_life. Returns eax = 1 (take it away) or 0; keeps the other registers.
-    life = a.later("km_life")
+    life = a.later("km_life")                             # ([edx-8]: the element's variant)
+    assert ITEM_BIRTH == 8
     a.label("life_check")
     a.raw("55", "push        ebp")
     a.call("tune_base")
     a.raw("80 79 %02X 00" % ITEM_ARMED, "cmp         byte ptr [ecx+%s],0" % _imm(ITEM_ARMED))
     a.jcc_short("je", "life_check_no")
     d = tdisp(a, life)
+    ins(a, f"push ecx; mov ecx,eax; mov eax,[edx-8]; call var_clamp; lea eax,[ecx+eax*8]; pop ecx")
     a.raw("83 BC 85 %s 00" % _le(d), "cmp         dword ptr [ebp+eax*4+%08Xh],0" % d)
     a.jcc_short("je", "life_check_no")
     a.raw("51", "push        ecx")

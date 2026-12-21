@@ -10,6 +10,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import ins
 
 
 def or_bit(a, off, bit):                # or dword ptr [ebx+off],1 << bit (ebx = GameParameters)
@@ -39,6 +40,7 @@ def emit_tour_state(a):
     a.raw("81 B8 %s %s" % (_le(TOUR_MARK), _le(TOUR_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (TOUR_MARK, _imm(TOUR_MAGIC)))
     a.jcc_short("je", "tour_state_done")
+    ins(a, f"cmp [eax+{TOUR_MARK}],{TOUR_MAGIC2}; je tour_convert2")
     a.raw("81 B8 %s %s" % (_le(TOUR_MARK), _le(TOUR_MAGIC_OLD)),
           "cmp         dword ptr [eax+%08Xh],%s" % (TOUR_MARK, _imm(TOUR_MAGIC_OLD)))
     a.jcc_short("jne", "tour_state_none")
@@ -46,6 +48,10 @@ def emit_tour_state(a):
     a.jcc_short("jne", "tour_state_done")
     a.raw("42", "inc         edx")
     a.raw("C3", "ret")
+    # A save from before the variants (model.tour_convert2): with everything open (step edx, bits ecx) it has them
+    # too. "equal" when it has not.
+    ins(a, f"tour_convert2:; cmp edx,{TOUR_STEPS}; jb tour_convert2_no; push ecx; and ecx,{TOUR_DONE_OLD}; cmp ecx,{TOUR_DONE_OLD}; pop ecx",
+        f"jne tour_convert2_no; or ecx,{1 << TOUR_VARS}; ret", "tour_convert2_no:; cmp eax,eax; ret")
     a.label("tour_state_none")
     a.raw("BA " + _le(TOUR_STEPS), "mov         edx,%s" % _imm(TOUR_STEPS))
     a.raw("B9 " + _le(TOUR_DONE_ALL), "mov         ecx,%s" % _imm(TOUR_DONE_ALL))
@@ -59,7 +65,7 @@ def emit_tour_state(a):
     a.label("tour_state_done")
     a.raw("C3", "ret")
 
-    # Is step [esp+4] open (1..TOUR_STEPS, TOUR_TUNE the tuning class, TOUR_TUNE_MORE, TOUR_TUNE_ALL its page)?
+    # Is step [esp+4] open (1..TOUR_STEPS, TOUR_TUNE the tuning class, TOUR_TUNE_MORE, TOUR_TUNE_ALL its page, TOUR_VARS)?
     # "below" if it is not (model.tour_open); "Alles freigeschaltet" opens everything. Keeps every
     # register, takes its argument from the stack.
     a.label("tour_open")
@@ -82,6 +88,7 @@ def emit_tour_state(a):
     a.raw("83 B8 08 FD 00 00 05", "cmp         dword ptr [eax+0000FD08h],5")      # (the class follows the level)
     a.jmp_short("tour_open_done")
     a.label("tour_open_whole")
+    ins(a, f"cmp ebx,{TOUR_VARS}; mov ebx,{1 << TOUR_VARS}; je tour_open_bits; mov ebx,[esp+0x24]")
     a.raw("83 FB %02X" % TOUR_TUNE_ALL, "cmp         ebx,%s" % _imm(TOUR_TUNE_ALL))
     a.raw("BB " + _le(1 << TOUR_TUNE_ALL), "mov         ebx,%s" % _imm(1 << TOUR_TUNE_ALL))
     a.jcc_short("je", "tour_open_bits")
@@ -102,6 +109,8 @@ def emit_tour_state(a):
     a.raw("60", "pushad")
     cmp_gp(a, TOUR_MARK, TOUR_MAGIC)
     a.jcc_near("je", "tour_init_done")
+    cmp_gp(a, TOUR_MARK, TOUR_MAGIC2)
+    a.jcc_near("je", "tour_init_2")
     cmp_gp(a, TOUR_MARK, TOUR_MAGIC_OLD)
     a.jcc_near("je", "tour_init_old")
     a.call("st_init")
@@ -146,6 +155,10 @@ def emit_tour_state(a):
     a.call("tour_first")
     a.label("tour_init_old_set")
     a.raw("89 8B " + _le(TOUR_PEND), "mov         dword ptr [ebx+%08Xh],ecx" % TOUR_PEND)
+    # Everything open before there were variants: they open too, with their page
+    ins(a, f"tour_init_2:; mov edx,[ebx+{TOUR_STEP}]; mov ecx,[ebx+{TOUR_DONE}]; call tour_convert2; je. tour_init_mark",
+        f"mov [ebx+{TOUR_DONE}],ecx")
+    or_bit(a, TOUR_PEND, TOUR_VARS)
     a.jmp("tour_init_mark")
 
     # Step esi opens: "Pro Figur" and "Pro Item" start with a preset chosen that shows what they do, where
@@ -239,7 +252,7 @@ def emit_tour_win(a):
         a.raw("83 FE %02X" % step, "cmp         esi,%d" % step)
         a.jcc_near("je", "tour_win_%d" % step)
     a.raw("83 FE %02X" % TOUR_PERITEM, "cmp         esi,%d" % TOUR_PERITEM)
-    a.jcc_near("jne", "tour_win_tune")                    # (every step is open)
+    a.jcc_near("jne", "tour_win_vars")                    # (every step is open)
     a.call("items_peritem")                               # "Pro Item" with a preset
     a.jcc_near("jne", "tour_win_tune")
     cmp_gp(a, ITEM_PRESET_VALUE, ITEMS_STD)
@@ -288,6 +301,18 @@ def emit_tour_win(a):
     a.jcc_short("je", "tour_win_tune")
     a.raw("0F AB B3 " + _le(TOUR_PEND), "bts         dword ptr [ebx+%08Xh],esi" % TOUR_PEND)
     a.call("tour_first")
+    a.jmp("tour_win_tune")
+    # every step is open: "Pro Item" with own values, no built-in preset, opens the variants (model.tour_win_vars)
+    a.label("tour_win_vars")
+    done_test(a, TOUR_VARS)
+    a.jcc_short("jne", "tour_win_tune")
+    a.call("items_peritem")
+    a.jcc_short("jne", "tour_win_tune")
+    ins(a, f"mov eax,[ebx+{ITEM_PRESET_VALUE}]; dec eax; cmp eax,{LIST_OWN0 - 1}; jb tour_win_tune")
+    or_bit(a, TOUR_DONE, TOUR_VARS)
+    cmp_gp(a, UNLOCK_MARK, UNLOCK_MAGIC)
+    a.jcc_short("je", "tour_win_tune")
+    or_bit(a, TOUR_PEND, TOUR_VARS)
     a.label("tour_win_tune")
     a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
     a.jcc_short("jne", "tour_win_done")
@@ -393,6 +418,9 @@ def emit_tour_page(a):
     a.jcc_short("jb", "tour_goal_done")
     a.label("tour_goal_step")
     a.raw("B8 " + _le(TXT_TUNING_HIDDEN), "mov         eax,%s" % _imm(TXT_TUNING_HIDDEN))
+    t_tour(a, TOUR_VARS)
+    a.jcc_short("jae", "tour_goal_done")
+    a.raw("B8 " + _le(TXT_TOUR_GOAL_VARS), "mov         eax,%s" % _imm(TXT_TOUR_GOAL_VARS))
     t_tour(a, TOUR_STEPS)
     a.jcc_short("jae", "tour_goal_done")
     a.raw("8B C3", "mov         eax,ebx")

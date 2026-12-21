@@ -504,6 +504,7 @@ def emit_rows_refresh(a):
 
     # A cell of "Items" or a row of "Alle Items" (there in % of its first item's own value): the next
     # multiple of the step in eax's direction; model.item_step.
+    # (str_step; both limits too, the variants' lock included.)
     a.label("tempo_add_item")
     a.raw("51", "push        ecx")
     a.raw("56", "push        esi")
@@ -515,17 +516,10 @@ def emit_rows_refresh(a):
     a.jcc_short("jb", "tempo_add_item_cell")
     a.call("item_pct_of")
     a.label("tempo_add_item_cell")
-    a.raw("85 C9", "test        ecx,ecx")
-    a.jcc_short("jg", "tempo_add_item_div")
-    a.raw("F7 D9", "neg         ecx")
-    a.raw("8D 44 08 FF", "lea         eax,[eax+ecx-1]")                # left: rounded up, then one down
-    a.label("tempo_add_item_div")
-    a.raw("33 D2", "xor         edx,edx")
-    a.raw("F7 F1", "div         eax,ecx")
     a.raw("8B D6", "mov         edx,esi")
     a.raw("C1 FA 1F", "sar         edx,1Fh")
-    a.raw("8D 44 50 01", "lea         eax,[eax+edx*2+1]")              # + 1 or - 1
-    a.raw("0F AF C1", "imul        eax,ecx")
+    a.raw("8D 54 12 01", "lea         edx,[edx+edx+1]")              # + 1 or - 1
+    a.call("str_step")
     a.raw("5A", "pop         edx")
     a.raw("5E", "pop         esi")
     a.raw("59", "pop         ecx")
@@ -908,6 +902,8 @@ def emit_pages_input(a):
     a.jcc_near("je", "figl_update")
     a.raw("83 F8 %02X" % PAGE_ITML, "cmp         eax,%s" % _imm(PAGE_ITML))
     a.jcc_near("je", "itml_update")
+    a.raw("83 F8 %02X" % PAGE_VARS, "cmp         eax,%s" % _imm(PAGE_VARS))
+    a.jcc_near("je", "vars_update")
     a.raw("83 F8 %02X" % PAGE_TOUR, "cmp         eax,%s" % _imm(PAGE_TOUR))
     a.jcc_near("je", "tour_update")
     a.raw("83 F8 %02X" % PAGE_ERW, "cmp         eax,%s" % _imm(PAGE_ERW))
@@ -1019,7 +1015,14 @@ def emit_pages_input(a):
     a.raw("83 F8 %02X" % ITEMD_ROWS, "cmp         eax,%s" % _imm(ITEMD_ROWS))
     a.jcc_near("jae", "tune_out")
     a.raw("A3 " + _le(ITEMX_SEL), "mov         dword ptr ds:[%08Xh],eax" % ITEMX_SEL)
-    open_page(a, PAGE_ITEMX)                      # opens its item's strengths
+    a.raw("83 F8 %02X" % ITEMX_ALL, "cmp         eax,%s" % _imm(ITEMX_ALL))
+    a.jcc_short("je", "tune_sub_button_str")
+    t_tour(a, TOUR_VARS)
+    a.jcc_short("jb", "tune_sub_button_str")
+    open_page(a, PAGE_VARS)                       # opens its item's variants,
+    a.jmp("tune_out")
+    a.label("tune_sub_button_str")
+    open_page(a, PAGE_ITEMX)                      # ... or strengths
     a.jmp("tune_out")
     a.label("tune_sub_button_items")
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_ITEMS, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_ITEMS))

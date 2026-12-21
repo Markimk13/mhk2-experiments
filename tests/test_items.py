@@ -9,7 +9,7 @@ import unittest
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import (CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_ALPHA, HOLE_RADIUS, HOLE_SIZE, HOLE_HIGH, HOLE_SLOPE, HOLE_STEEP, HOLE_GROW, HOLE_FACE, HOLE_ABOVE, ICON_SPECIAL, ICON_LEFT, GLOW_BOX, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
+from mhk2patch.consts import (CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_ALPHA, HOLE_RADIUS, HOLE_SIZE, HOLE_HIGH, HOLE_SLOPE, HOLE_STEEP, HOLE_GROW, HOLE_FACE, HOLE_ABOVE, VAR_MAX, ICON_SIZES, ICON_LEFT, GLOW_BOX, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
                               ITEM_RESPAWN_VALUE, ITEM_SPECIAL_VALUE, ITEMS_BASE,
                               ITEMS_END, ITEMS_MARK, KITEM_LEN_SITES, PAGE_ITEMS, RESPAWN_ROW, RESPAWN_STD,
                               ROW_ITEM_LAST, ROW_ITEM_RESPAWN, ROW_ITEM_SPECIAL, ROW_LAST, SPEC_GS_CALLS, SPEC_LEN,
@@ -311,7 +311,7 @@ class PerItem(unittest.TestCase):
         self.assertEqual(struct.pack("<I", ITEMS3_OLD), b"ITM3")
         self.assertEqual([k for k, _, _, _ in LIFE_HOOKS], [PU_HOLE, PU_FAKE, PU_XFIELD])
         self.assertEqual(ITEM_BIRTH, ITEM_GROW - 4)
-        self.assertEqual(dict(KART_MEM)["km_life"], 4 * ITEMS_N)
+        self.assertEqual(dict(KART_MEM)["km_life"], 4 * ITEMS_N * VAR_MAX)
         self.assertGreater(LIFE_HOLE_CLOSE, 0)
         self.assertLessEqual(LIFE_HOLE_CLOSE, 0.25)    # the part of the close in which the hole shrinks
         for kind, va, orig, back in LIFE_HOOKS:
@@ -380,11 +380,12 @@ class Special(unittest.TestCase):
         # a steady tile (no pulse), the icon of a special item 1.5 x, the tile a frame around it
         self.assertTrue(0.5 <= GLOW_ALPHA <= 1.0)
         self.assertTrue(0.15 <= GOLD_ALPHA <= 0.3)           # the layer over the icon: the icon stays readable
-        self.assertEqual(ICON_SPECIAL, 1.5)
+        self.assertEqual(ICON_SIZES[1:], (1.0, 1.5))
+        self.assertTrue(0.6 <= ICON_SIZES[0] < 0.9)
         self.assertTrue(0 < GLOW_GROW < 0.1)
         self.assertTrue(0 <= ICON_LEFT <= 0.5)
         # the grown box stays left of the texts (x 103.5) and inside the screen
-        x, w = 10 - 80 * (ICON_SPECIAL - 1) * ICON_LEFT, 80 * ICON_SPECIAL
+        x, w = 10 - 80 * (ICON_SIZES[2] - 1) * ICON_LEFT, 80 * ICON_SIZES[2]
         self.assertGreater(x + w * (GLOW_BOX[0] - GLOW_GROW), -2.0)
         self.assertLess(x + w * GLOW_BOX[2], 103.5)
 
@@ -464,10 +465,10 @@ class Special(unittest.TestCase):
                             self.assertTrue(0.64 <= over / (size / 100) <= 0.85)
             # what items_on writes gives the same reach
             fx = {t: (mode, a, b) for mode, t, _, a, b in ITEM_FX if isinstance(t, tuple)}
-            for name, spec in (("km_lenx", False), ("km_lensx", True)):
-                mode, a, b = fx[name, kind]
+            for spec in (False, True):                      # (a variant of 3 x f)
+                mode, a, b = fx["km_lenx", kind]
                 for f in (0.33, 1.0, 4.0):
-                    grown = model.item_fx(mode, f, a=a, b=b)
+                    grown = model.item_fx(mode, f * (SPECIAL_K if spec else 1), a=a, b=b)
                     if kind == PU_BALL:
                         self.assertAlmostEqual(stock + grown, model.item_reach(kind, f, spec))
                     else:                                   # cube_len's half side
@@ -556,8 +557,8 @@ class Build(unittest.TestCase):
         # thrown with "Reichweite" below 100 %, a normal ball or hole spares its owner at first too
         from mhk2patch.consts import ITEM_SPEED
         self.assertEqual(set(ITEM_SPEED), {PU_BALL, PU_HOLE})
-        for kind, name in ITEM_SPEED.items():
-            self.assertIn((name, 0), [t for _, t, _, _, _ in ITEM_FX])
+        for kind in ITEM_SPEED:
+            self.assertIn(("km_throw", kind), [t for _, t, _, _, _ in ITEM_FX])
             self.assertIn("spec_len%d_fresh" % kind, self.labels)
 
     def test_drop_sites(self):
@@ -714,7 +715,7 @@ class Seconds(unittest.TestCase):
         for item in ITEM_COL_ITEMS[ITEM_COL_HIT]:
             self.assertEqual(item_cell_table((ITEM_COL_HIT, item)), FACTOR_ROW)
         for (col, item), std in ITEM_SECS_STD.items():
-            self.assertEqual(item_cell_table((col, item)), (0, 4 * std, ITEM_SECS_STEP[col], std))
+            self.assertEqual(item_cell_table((col, item)), (0, 12 * std, ITEM_SECS_STEP[col], std))
             for pct in range(0, 401, 25):                # no rounding, both ways
                 self.assertEqual(item_from_pct((col, item), pct) * 100, std * pct)
                 self.assertEqual(item_pct((col, item), item_from_pct((col, item), pct)), pct)
@@ -761,14 +762,21 @@ class Seconds(unittest.TestCase):
                 values[k] = new
         for cell, std in ITEM_SECS_STD.items():
             row, step = item_cell_row(*cell), ITEM_SECS_STEP[cell[0]]
-            self.assertEqual((walk(row, 1)[-1], walk(row, -1)[-1]), (4 * std, 0))
+            self.assertEqual((walk(row, 1)[-1], walk(row, -1)[-1]), (12 * std, 0))
             self.assertIn(std, walk(row, 1, 0))          # the game's value is a step from both ends
             self.assertIn(std, walk(row, -1, 4 * std))
             self.assertTrue(all(v % step == 0 for v in walk(row, 1, 0) + walk(row, -1, 4 * std)))
         turbo = item_cell_row(ITEM_COL_DUR, 7)
         self.assertEqual(walk(turbo, 1, 750)[0], 800)    # a value of a preset goes on to the next second
         self.assertEqual(walk(turbo, -1, 750)[0], 700)
-        self.assertEqual(walk(item_cell_row(ITEM_COL_HIT, PU_HOLE), 1, 0), list(range(25, 401, 25)))
+        self.assertEqual(walk(item_cell_row(ITEM_COL_HIT, PU_HOLE), 1, 0), list(range(25, 401, 25)) + list(range(500, 1201, 100)))
+        self.assertEqual(walk(item_cell_row(ITEM_COL_HIT, PU_HOLE), -1, 1200),
+                         list(range(1100, 399, -100)) + list(range(375, -1, -25)))
+        # until the variants are open the pages stop at 4 x the game's value
+        size, values = item_cell_row(ITEM_COL_SIZE, PU_HOLE), list(item_std_values())
+        for start, way, want in ((375, 1, 400), (400, 1, 400), (400, -1, 375), (900, -1, 400)):
+            values[size - ROW_ITEM_CELL0] = start
+            self.assertEqual(model.item_step(size, values, way, locked=True), want)
         # the other cells as before: plain steps
         self.assertEqual(walk(item_cell_row(ITEM_COL_SIZE, PU_HOLE), -1), [75, 50, 25, 0])
         self.assertEqual(walk(item_cell_row(ITEM_COL_SHARE, 0), 1), list(range(5, 101, 5)))
@@ -779,11 +787,11 @@ class Seconds(unittest.TestCase):
             row = ROW_ITEM_ALL0 + ITEM_STR_COLS.index(col)
             values, seen = list(item_std_values()), []
             for way in (-1, 1):
-                for _ in range(20):
+                for _ in range(30):
                     values = model.items_set_all(values, col, model.item_step(row, values, way))
                     self.assertIsNotNone(model.items_all_value(values, col))      # never "verschieden" after a step
                     seen.append(model.items_all_value(values, col))
-            self.assertEqual(sorted(set(seen)), list(range(0, 61, 5)) if col == ITEM_COL_LIFE else list(range(0, 401, 25)))
+            self.assertEqual(sorted(set(seen)), list(range(0, 61, 5)) if col == ITEM_COL_LIFE else list(range(0, 401, 25)) + list(range(500, 1201, 100)))
         # one item differs: "verschieden", a step sets one % for all from the first item's
         for start, way, want in ((100, 1, 25), (100, -1, 0), (900, 1, 125), (900, -1, 100), (800, 1, 125)):
             values = list(item_std_values())

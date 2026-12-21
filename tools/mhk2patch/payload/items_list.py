@@ -9,6 +9,7 @@ from ..asm import _imm, _le
 from ..consts import *
 from .chars_list import LIST_FIELDS, list_build, list_input
 from .common import *
+from .ops import ins
 from .tuning_pages import arrow_row, limit_label
 
 ITML_LIST = SimpleNamespace(
@@ -187,6 +188,17 @@ def emit_itml_input(a):
     list_input(a, ITML_LIST)
 
 
+def itemd_x_last(a, c, label=None):
+    """The last item of the grid's page goes to its column c. esi = menu, ebp = tune_T. Clobbers eax."""
+    a.raw("B8 " + _le(f32(ITEMD_X_COLS[c])), "mov         eax,%s" % _imm(f32(ITEMD_X_COLS[c])))
+    if c == 2:                                           # the buttons, with the variants open in place of "Spezial" too
+        t_tour(a, TOUR_VARS)
+        a.jcc_short("jb", label)
+        a.raw("B8 " + _le(f32(ITEMD_X_VARS)), "mov         eax,%s" % _imm(f32(ITEMD_X_VARS)))
+        a.label(label)
+    a.call("st_last_x")
+
+
 def name_label(a):
     """A label with an item's name for the grid's row edi (TXT_ITEMD_NAME_FMT around the plain name of
     the text id in eax). esi = menu, ebp = tune_T. Clobbers eax, ecx, edx."""
@@ -239,6 +251,8 @@ def emit_itemd_page(a):
     a.raw("8B C7", "mov         eax,edi")
     a.raw("8B D4", "mov         edx,esp")
     a.call("tune_text")
+    a.raw("80 3C 24 00", "cmp         byte ptr [esp],0")
+    a.jcc_short("je", "itemd_build_hidden")       # "Spezial" while the variants are open: an empty label
     a.raw("8B D4", "mov         edx,esp")
     a.call("tune_cut_value")
     d = cells - 2 * ROW_ITEM_CELL0 + 1 & 0xFFFFFFFF
@@ -250,11 +264,26 @@ def emit_itemd_page(a):
     a.raw("0F B6 8C 7D " + _le(d), "movzx       ecx,byte ptr [ebp+edi*2+%08Xh]" % d)   # its column
     a.raw("8B 84 8D " + _le(xs), "mov         eax,dword ptr [ebp+ecx*4+%08Xh]" % xs)
     a.call("st_last_x")
+    a.label("itemd_build_cell_done")
     a.raw("47", "inc         edi")
     a.raw("83 FF %02X" % ROW_ITEMD_END, "cmp         edi,%s" % _imm(ROW_ITEMD_END))
-    a.jcc_short("jb", "itemd_build_cell")
+    a.jcc_near("jb", "itemd_build_cell")
+    a.jmp_short("itemd_build_cells_done")
+    a.label("itemd_build_hidden")
+    a.raw("83 C4 40", "add         esp,40h")
+    a.raw("B8 " + _le(TXT_TUNING_HIDDEN), "mov         eax,%s" % _imm(TXT_TUNING_HIDDEN))
+    a.raw("BA " + _le(ITEMD_Y0), "mov         edx,%s" % _imm(ITEMD_Y0))
+    a.call("tune_label")
+    a.jmp_short("itemd_build_cell_done")
+    a.label("itemd_build_cells_done")
     a.raw("33 FF", "xor         edi,edi")             # the buttons "Stärken": "geändert" or "wie im Spiel"
     a.label("itemd_build_str")
+    a.raw("83 FF %02X" % ITEMX_ALL, "cmp         edi,%s" % _imm(ITEMX_ALL))
+    a.jcc_short("je", "itemd_build_str_old")
+    t_tour(a, TOUR_VARS)
+    a.jcc_short("jb", "itemd_build_str_old")
+    ins(a, f"mov eax,edi; imul edx,edi,{ITEMD_Y_STEP}; add edx,{ITEMD_Y0}; call vars_button; jmp itemd_build_str_x")
+    a.label("itemd_build_str_old")
     a.raw("8B C7", "mov         eax,edi")
     a.call("item_changed")
     a.raw("B8 " + _le(TXT_ITEMD_STR_STD), "mov         eax,%s" % _imm(TXT_ITEMD_STR_STD))
@@ -264,8 +293,8 @@ def emit_itemd_page(a):
     a.raw("6B D7 %02X" % ITEMD_Y_STEP, "imul        edx,edi,%s" % _imm(ITEMD_Y_STEP))
     a.raw("81 C2 " + _le(ITEMD_Y0), "add         edx,%s" % _imm(ITEMD_Y0))
     a.call("tune_button")
-    a.raw("B8 " + _le(f32(ITEMD_X_COLS[2])), "mov         eax,%s" % _imm(f32(ITEMD_X_COLS[2])))
-    a.call("st_last_x")
+    a.label("itemd_build_str_x")
+    itemd_x_last(a, 2, "itemd_build_str_set")
     a.raw("47", "inc         edi")
     a.raw("83 FF %02X" % ITEMD_ROWS, "cmp         edi,%s" % _imm(ITEMD_ROWS))
     a.jcc_short("jb", "itemd_build_str")
@@ -295,10 +324,15 @@ def emit_itemd_page(a):
     a.jcc_short("jb", "itemd_build_name")
     for c in range(ITEMD_HEADS):                         # the headings
         a.raw("B8 " + _le(TXT_ITEMD_HEAD0 + c), "mov         eax,%s" % _imm(TXT_ITEMD_HEAD0 + c))
+        if c:                                            # with the variants open: none over "Spezial", "Varianten"
+            t_tour(a, TOUR_VARS)
+            a.jcc_short("jb", "itemd_build_head%d" % c)
+            text = TXT_TUNING_HIDDEN if c == 1 else TXT_VARS_HEAD
+            a.raw("B8 " + _le(text), "mov         eax,%s" % _imm(text))
+            a.label("itemd_build_head%d" % c)
         a.raw("BA " + _le(ITEMD_Y_HEAD), "mov         edx,%s" % _imm(ITEMD_Y_HEAD))
         a.call("tune_label")
-        a.raw("B8 " + _le(f32(ITEMD_X_COLS[c])), "mov         eax,%s" % _imm(f32(ITEMD_X_COLS[c])))
-        a.call("st_last_x")
+        itemd_x_last(a, c, "itemd_build_head_set")
     a.raw("81 EC 00 01 00 00", "sub         esp,100h")      # the title: "<the chosen preset>"
     a.raw("8B D4", "mov         edx,esp")
     a.call("itml_title")
@@ -318,11 +352,12 @@ def emit_itemd_page(a):
     # third (then TXT_ITEMD_LINE2: no hint, the buttons are close), or "alle Stärken
     # wie im Spiel" (model.itemd_line). esi = menu, ebx = GameParameters,
     # ebp = tune_T. Frame: the line, the parts, a part, the name, then the dwords.
-    LN_PARTS, LN_PART, LN_NAME, LN_N, LN_TAB, LN = 0x200, 0x380, 0x400, 0x440, 0x444, 0x448
+    LN_PARTS, LN_PART, LN_NAME, LN_N, LN_TAB, LN_ITEM, LN = 0x200, 0x380, 0x400, 0x440, 0x444, 0x448, 0x44C
     a.label("itemd_line")
     a.raw("60", "pushad")
     a.raw("81 EC " + _le(LN), "sub         esp,%s" % _imm(LN))
     a.raw("8D 81 " + _le(TXT_ITEM_NAME0), "lea         eax,[ecx+%08Xh]" % TXT_ITEM_NAME0)
+    a.raw("89 8C 24 " + _le(LN_ITEM), "mov         dword ptr [esp+%08Xh],ecx" % LN_ITEM)
     a.raw("83 F9 %02X" % ITEMX_ALL, "cmp         ecx,%s" % _imm(ITEMX_ALL))
     a.jcc_short("jne", "itemd_line_name")
     a.raw("B8 " + _le(TXT_ITEM_NAME_ALL), "mov         eax,%s" % _imm(TXT_ITEM_NAME_ALL))
@@ -393,6 +428,12 @@ def emit_itemd_page(a):
     a.jcc_short("jbe", "itemd_line_print")
     a.raw("B9 " + _le(TXT_ITEMD_LINE2), "mov         ecx,%s" % _imm(TXT_ITEMD_LINE2))
     a.label("itemd_line_print")
+    a.raw("83 BC 24 %s %02X" % (_le(LN_ITEM), ITEMX_ALL), "cmp         dword ptr [esp+%08Xh],%s" % (LN_ITEM, _imm(ITEMX_ALL)))
+    a.jcc_short("je", "itemd_line_plain")          # an item with the variants open: "Fakebox, Normal: ..."
+    t_tour(a, TOUR_VARS)
+    a.jcc_short("jb", "itemd_line_plain")
+    ins(a, f"sub ecx,{TXT_ITEMD_LINE}; je itemd_line_vars; mov ecx,1", f"itemd_line_vars:; add ecx,{TXT_VARS_LINE}")
+    a.label("itemd_line_plain")
     a.raw("8D 84 24 " + _le(LN_PARTS), "lea         eax,[esp+%08Xh]" % LN_PARTS)
     a.raw("50", "push        eax")
     a.raw("8D 84 24 " + _le(LN_NAME + 4), "lea         eax,[esp+%08Xh]" % (LN_NAME + 4))

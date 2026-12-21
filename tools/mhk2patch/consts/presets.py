@@ -159,14 +159,18 @@ assert STARTPOS_MARK + 4 <= TUNE_VALUES - 0x80
 # A save without the marker: model.tour_start. Pages 1..6 are the steps, then the tuning class, its whole
 # page and the tips behind the first achievement and the first record.
 TOUR_MARK = STARTPOS_MARK + 4
-TOUR_MAGIC = 0x32554F54         # "TOU2"
+TOUR_MAGIC = 0x33554F54         # "TOU3"
+TOUR_MAGIC2 = 0x32554F54        # "TOU2": before TOUR_VARS
 # 1.14-pre98 to pre105 had "Items" (3) before "Pro Figur" (4); such a save is converted once (tour_init,
 # model.tour_convert): its step 3 becomes 4, so nothing that was open is locked again.
 TOUR_MAGIC_OLD = 0x52554F54     # "TOUR"
 TOUR_STEP, TOUR_DONE, TOUR_PEND = TOUR_MARK + 4, TOUR_MARK + 8, TOUR_MARK + 12
 assert TOUR_PEND + 4 <= TUNE_VALUES - 0x80
 (TOUR_OPP, TOUR_KARTS, TOUR_CHARS, TOUR_ITEMS, TOUR_PERITEM, TOUR_EVERYTHING, TOUR_TUNE, TOUR_TUNE_ALL,
- TOUR_TIP_ACH, TOUR_TIP_REC, TOUR_TUNE_MORE) = range(1, 12)
+ TOUR_TIP_ACH, TOUR_TIP_REC, TOUR_TUNE_MORE, TOUR_VARS) = range(1, 13)
+# TOUR_VARS, the variants of the items (1.14): behind the last step of "Erweitert", but a bit of TOUR_DONE, as the numbers
+# behind it are taken. A championship won with "Pro Item" and own values ("Bearbeiten") opens it. A save of before that
+# had everything open (TOUR_DONE_OLD) gets it with its page (tour_init).
 # The tuning class has three steps (user 2026-12-20): TOUR_TUNE the five presets, TOUR_TUNE_MORE every built-in
 # preset and "Bearbeiten" with the first TOUR_EDIT_ROWS rows, TOUR_TUNE_ALL the other rows and the own presets. The
 # middle one came later and took the next free number, so the bit TOUR_TUNE_ALL of an older save still means
@@ -185,8 +189,9 @@ OWN_FALL = OWN_OPP
 FALL_MARK = OWN_OPP_MARK
 FALL_MAGIC = 0x4C4C4146         # "FALL"
 assert FALL_VALUE + 4 == TUNE_VALUES - 0x80 and OWN_FALL + 2 * OWN_SLOTS == FALL_MARK
-TOUR_PAGES = TOUR_TUNE_MORE
+TOUR_PAGES = TOUR_VARS
 TOUR_DONE_ALL = sum(1 << n for n in range(TOUR_TUNE, TOUR_PAGES + 1))
+TOUR_DONE_OLD = 1 << TOUR_TUNE | 1 << TOUR_TUNE_ALL      # (of TOUR_MAGIC2: the whole tuning page is open)
 # Per character (issue #41): the row "Pro Figur" and the 14 rows of the page "Figuren" in a
 # highscore entry the game never reaches (50 cc, track 59; HS_USED): the marker, then one dword
 # per row from row 13 on. A save without the marker gets the defaults once (tune_defaults).
@@ -258,6 +263,29 @@ ITEMS3_OLD = 0x334D5449         # "ITM3" (point 3's builds): every cell but "Lie
                                 # the three own ones become "Nie" once (the own ones were never written)
 ITEMS_END = ITEMS_BASE + 0xB4
 ITEM_OWN_VALUES = 0x234 + 56 * 0xB4   # 2994h: entry 56
+# The variants of the items (1.14): a block per set of values, 0 the values now, k own slot k of the list. Per item
+# VAR_ITEM bytes: how many variants (0: "Normal" and "Spezial" as they are derived, so a block of zeros is a save of
+# before), the look of "Normal", then for each further one its chance, its look and its strengths as words, in the
+# order of var_cells ("Normal" gets the rest of the 100 %; its strengths are the cells). The blocks sit in championship
+# tables (GameParameters+8934h, 60 of 8Ch) that nothing uses: ids 6..11 of each ten (CH_USED, CH_CUSTOM_USED),
+# two in each run of six. VAR_MARK: a save without it gets zeros once (vars_defaults).
+CHAMP_TABLE, CHAMP_ENTRY = 0x8934, 0x8C
+VAR_REC = 2 + 2 * VAR_STRENGTHS
+VAR_ITEM = 2 + VAR_REC * (VAR_MAX - 1)
+VAR_BLOCK = VAR_ITEM * ITEMS_N
+VAR_RUNS = tuple(CHAMP_TABLE + CHAMP_ENTRY * i for i in (6, 16, 26, 36, 46))
+VAR_RUN_STEP = VAR_RUNS[1] - VAR_RUNS[0]
+VAR_RUN_SIZE = 6 * CHAMP_ENTRY
+VAR_MARK = VAR_RUNS[0] + 2 * VAR_BLOCK
+VAR_MAGIC = 0x49524156          # "VARI"
+assert VAR_BLOCK % 4 == 0 and 2 * VAR_BLOCK + 4 <= VAR_RUN_SIZE and 2 * len(VAR_RUNS) >= 1 + LIST_SLOTS
+
+
+def var_block(k):
+    """Where block k is in GameParameters (0: the values now, 1..: the own slots)."""
+    return VAR_RUNS[k >> 1] + (k & 1) * VAR_BLOCK
+
+
 assert ITEMS_END == CHARS_BASE and ITEM_SPECIAL_VALUE + 4 <= ITEM_PERITEM_VALUE
 assert ITEM_CELL_VALUES + 4 * len(ITEM_CELLS) <= ITEM_PRESET_VALUE < ITEMS3_MARK < ITEMS_END
 assert ITEM_OWN_VALUES + 4 * len(ITEM_CELLS) <= ITEMS_BASE

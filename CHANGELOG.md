@@ -102,8 +102,8 @@ versions stay.
 - **Items:** a new page *Items*, with its button under *Gegner* on the page *Erweitert*, sets
   the items of your championships: how soon an item box comes back (*Neue Box*, 1 s to 5 s, the
   game has 3 s) and how often an item is a special one, three times as large, long or far
-  (*Spezial-Items*: while you hold one, its icon is 1.5 times as large, on a gold square
-  and with a light gold tint; your own special item cannot hit you in its first 1.5 s).
+  (*Spezial-Items*: while you hold one, its icon is large and gold; your own special item
+  cannot hit you in its first 1.5 s).
   A *Wurfloch* of any size swallows a kart
   once the kart's centre is on its black disc, and one dropped behind lands outside its own disc.
   The whole disc is drawn at every size, uphill and downhill too, and no longer on fences and walls
@@ -112,11 +112,10 @@ versions stay.
   of the turning *Fakebox* too and at every kart size, and one dropped behind lands out of its own reach. A slow *Glibberkugel* or *Wurfloch* of your own
   (*Reichweite* below 100 %) does not hit you in its first 1.5 s either.
   With *Pro Item* on,
-  each item gets its own share, special chance and strengths (*Größe*, *Dauer*, *Schub*,
+  each item gets its own share and strengths (*Größe*, *Dauer*, *Schub*,
   *Treffer*, *Reichweite*, and *Liegezeit*: how long a placed *Wurfloch*, *Fakebox* or *X-Feld*
   stays before it goes away), from 11 presets or 8 of your own, saved with names as in the
-  tuning class: a grid of share, special
-  chance and a button *Stärken* per item, which opens the item's strengths, and *Alle Items* for
+  tuning class: a grid with the share of each item and a button for its strengths, and *Alle Items* for
   all of them at once. *Dauer* is in seconds, such as 8 s for the *Blaulicht* as in the game, and
   in % for *Alle Items*. With *Treffer* above 100 %, a hit kart sits burned on the road for longer,
   or stays away for longer in the *Wurfloch*. Below 100 %, the *Wurfloch*'s sound comes sooner too,
@@ -126,6 +125,11 @@ versions stay.
   The settings count in championships, and values other than the game's put the result into the
   lists of own settings.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md)
+- **Items:** with *Pro Item*, each item can have up to five variants, and chance decides which one a kart
+  gets. Each variant has its own chance, its own strengths (up to 1200 %) and its own icon in the race:
+  normal, blue or gold, and small, normal or large. Every item starts with *Normal* and *Spezial*, three times as
+  strong; the variants open as the last step of the walkthrough.
+  ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md#variants)
 - **Items:** the list of *Pro Item* has a column *Fallen* with four presets that give only *Wurfloch*,
   *Fakebox* and *X-Feld*: *Große Fallen* (twice as large), *Lang gestoppt* (a hit stops a kart
   twice as long), *Kurz gestoppt* (half as long) and *Fallen-Chaos* (twice as large, half as long,
@@ -338,7 +342,7 @@ versions stay.
   are 15 dwords in highscore entry 58, behind the marker `FIGR`. The chosen entry of the list
   *Figuren* is a dword behind the sizes (0x2B78).
   A save with a preset in *Pro Figur* (2 to 5, up to 1.14-pre40) becomes *An* with that preset.
-  The patched exe has a second new section, `.mod200d` (4 KB, writable), for the data of every
+  The patched exe has a second new section, `.mod200d` (8 KB, writable), for the data of every
   kart. The patcher's option `--crash-log` builds an exe that writes crashes into `log.txt`.
 - `settings.dat`: the page *Items* is in highscore entry 57, behind the marker `ITEM`: *Neue
   Box* in tenths of a second, then *Spezial-Items* in %. Behind them *Pro Item* (0x2A50) and the
@@ -347,6 +351,10 @@ versions stay.
   marker `ITM6` (0x2AF0). The patch converts the saves of 1.14-pre once: `ITM5` has *Treffer* in hundredths of a
   second too, `ITM4` has *Dauer* in %, and `ITM3` also gets *Nie* in *Liegezeit*. A save without any
   of these markers gets *Pro Item* off and *Standard*.
+- `settings.dat`: the variants of the items are in championship tables that the game never uses, five runs
+  of 840 bytes from 0x8C78 on, with the marker `VARI`. The marker of the walkthrough is `TOU3` now. A save of
+  1.14-pre converts once.
+  ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [How it works](docs/how-it-works.md#save-file)
 - `settings.dat`: the own presets of *Figuren* and *Items* are in the free highscore entries 48 to 55
   (0x23F0), eight slots of 90 bytes for each list, with the marker `LOT8` (0x2A20). A save of 1.14-pre
   without it: the values of the single *Eigene* become the own preset *Eigene 1*, once, in both lists.

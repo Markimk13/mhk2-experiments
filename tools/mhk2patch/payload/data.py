@@ -312,8 +312,30 @@ def emit_menu_data(a, version, hsv_all):
     for mode, target, cell, fa, fb in ITEM_FX:
         if mode in (FX_KM, FX_KM_MIN, FX_KM_LEN):
             target = tdisp(a, a.later(target[0]) + 4 * target[1])
-        fx += struct.pack("<IHBBff", target, row_offset(item_cell_row(*cell)), mode, item_cell_row(*cell), fa, fb)
-    a.data(fx, "Items: per strength its target (GameSettings offset or km_*), its cell, mode, row, a, b (items_on, ITEM_FX)")
+        fx += struct.pack("<IHBBff", target, var_field(cell[1], ITEM_CELLS.index(cell)), mode, item_cell_row(*cell), fa, fb)
+    a.data(fx, "Items: per strength its target (GameSettings offset or km_*), its strength in km_var, mode, row, a, b (items_on, ITEM_FX)")
+    a.label("var_cells")
+    a.data(b"".join(bytes(var_cells(i)).ljust(VAR_STRENGTHS, b"\xff") for i in range(ITEMS_N)),
+           "Items: the cells of each item's strengths (FFh none)")
+    a.label("var_mult")
+    a.data(bytes(var_mult(cell) for cell in ITEM_CELLS), "Items: per cell how many times as strong Spezial is")
+    a.label("item_steps")
+    a.data(b"".join(struct.pack("<2H", *item_steps(r)) for r in range(ROW_ITEM_CELL0, ROW_VALUE_LAST + 1)),
+           "Items: per row the value where the larger steps begin, and those")
+    a.label("vars_x_cols")
+    a.data(struct.pack("<%df" % (2 * VAR_MAX), *(VARS_X0 + VARS_X_STEP / 2 * k for k in range(2 * VAR_MAX))),
+           "Items variants: x of a column: [2 v + VAR_MAX - how many]")
+    a.label("vars_x_names")
+    a.data(struct.pack("<%df" % VAR_MAX, *(VARS_X_NAMES + VARS_X_STEP / 2 * k for k in range(VAR_MAX))),
+           "Items variants: x of the names: [VAR_MAX - how many]")
+    a.label("var_new_looks")
+    a.data(bytes(VAR_NEW_LOOKS), "Items: the marks a new variant takes")
+    a.label("mark_rgb")
+    a.data(b"".join(struct.pack("<3f", *rgb) for rgb in MARK_RGB), "HUD: the colours of the marks (normal, blue, gold)")
+    a.label("icon_k")
+    a.data(struct.pack("<%df" % len(ICON_SIZES), *ICON_SIZES), "HUD: the sizes of the item icon")
+    a.label("icon_shift")
+    a.data(struct.pack("<%df" % len(ICON_SIZES), *((k - 1) * ICON_LEFT for k in ICON_SIZES)), "HUD: ... how far it goes to the left and up")
     a.label("tempo_steps")
     a.data(struct.pack("<%dh" % len(TEMPO_STEPS), *TEMPO_STEPS), "the steps of Tempo (tempo_add): " + ", ".join(map(str, TEMPO_STEPS)))
     a.label("opp_item_rows")
@@ -361,9 +383,9 @@ def emit_menu_data(a, version, hsv_all):
     a.label("tune_limit_tab")
     a.data(b"".join(struct.pack("<%db" % len(LIMIT_CHANNELS), *pts) for steps in tab for pts in steps),
            "Am Limit: points of %s per grid step of every row" % ", ".join(LIMIT_CHANNELS))
-    for label, value in (("spec_k", SPECIAL_K), ("glow_x0", GLOW_BOX[0] - GLOW_GROW), ("glow_xw", GLOW_BOX[2] - GLOW_BOX[0] + 2 * GLOW_GROW),
+    for label, value in (("glow_x0", GLOW_BOX[0] - GLOW_GROW), ("glow_xw", GLOW_BOX[2] - GLOW_BOX[0] + 2 * GLOW_GROW),
                          ("glow_y0", GLOW_BOX[1] - GLOW_GROW), ("glow_yw", GLOW_BOX[3] - GLOW_BOX[1] + 2 * GLOW_GROW),
-                         ("icon_k", ICON_SPECIAL), ("icon_shift", (ICON_SPECIAL - 1) * ICON_LEFT), ("hole_r", HOLE_RADIUS), ("hole_reach", SPEC_LEN[PU_HOLE][2]), ("hole_high", HOLE_HIGH), ("hole_slope", HOLE_SLOPE), ("hole_gap", HOLE_DROP_GAP),
+                         ("hole_r", HOLE_RADIUS), ("hole_reach", SPEC_LEN[PU_HOLE][2]), ("hole_high", HOLE_HIGH), ("hole_slope", HOLE_SLOPE), ("hole_gap", HOLE_DROP_GAP),
                          ("drop_kart", CUBE_KART / SIZE_STD), ("item_never", ITEM_NEVER),
                          ("item_pct", 0.01), ("spin_burned", SPIN_BURNED), ("item_one", 1.0),
                          ("owner_grace", OWNER_GRACE), ("owner_far", OWNER_FAR),

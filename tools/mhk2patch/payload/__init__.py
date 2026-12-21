@@ -35,8 +35,10 @@ the two passes of build_payload resolve labels that are defined further down (a.
     karts                more than 7 karts in a race (the row "Karts" of "Gegner"), the championship of all karts
     gegner_ach           the achievements of the settings of "Gegner" (1.14)
     kart_size            the size of a kart ("Größe" of "Figuren"): its model, physics and camera
-    items                the page "Items" in the race: respawn time, special items, the gold tile behind the HUD icon,
+    items                the page "Items" in the race: respawn time, the draw of the variants, the HUD icon's mark,
                          the settings per item (draw, strengths, hit times), "Liegezeit" of placed items
+    variants             the variants of each item: their storage, their values in the race, their steps
+    variants_page        the page of an item's variants
     items_list           the settings per item of "Items": its list of presets, the grid
     tour                 the walkthrough: the settings open step by step, its pages, the short tuning page
     water                the invisible water of Sumpf and the catch plane under its low bridge, lower in races
@@ -49,7 +51,7 @@ from . import (
     advanced, changes, challenge_list, challenge_list_page, challenge_pages, challenges, chars_list, classes, common, data,
     debug_hud, finish_times, gegner_ach, highscores, hud, items, items_list, kart_size, limit, list_slots, logo, menu,
     menu_input, opponents, options, phantoms, physics, powerups, presets, question_page, stats,
-    stats_finish, stats_pages, tour, tuning_input, tuning_pages, update_check, water)
+    stats_finish, stats_pages, tour, tuning_input, tuning_pages, update_check, variants, variants_page, water)
 from ..asm import Asm, emit_table
 from ..consts import HSV_ALL, KART_MEM, section_size
 from .karts import emit_long_grid, emit_more_karts
@@ -199,6 +201,12 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     items.emit_hole_look(a)
     items.emit_ball_room(a)
     items.emit_ball_y(a)
+    variants.emit_vars_store(a)
+    variants.emit_var_load(a)
+    variants.emit_vars_race(a)
+    variants.emit_var_steps(a)
+    variants_page.emit_vars_page(a)
+    variants_page.emit_vars_input(a)
     items_list.emit_items_cells(a)
     items_list.emit_itml_page(a)
     items_list.emit_itml_input(a)

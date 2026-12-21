@@ -6,6 +6,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import at, ins
 
 
 def _f32(x):                                     # a float's bits as an int
@@ -107,10 +108,11 @@ def emit_faster_items(a):
     a.raw("F6 40 07 80", "test        byte ptr [eax+7],80h")
     a.jcc_short("jne", "hole_vel_set")                     # y < 0: the drop behind
     a.raw("55", "push        ebp")                        # "Reichweite" of the Wurfloch (#43 point 3): the
-    a.call("tune_base")                                    # throw's x and z x km_holek
+    a.call("tune_base")                                    # throw's x and z x km_throw of the variant
+    a.call("throw_var")
     for off in (0, 8):
         a.raw("D9 40 %02X" % off if off else "D9 00", "fld         dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
-        t_mem(a, "D8", 1, "km_holek", "fmul        dword ptr %s")
+        ins(a, f"fmul [ebp+ecx+{at(a, 'km_throw', 4 * PU_HOLE)}]")
         a.raw("D9 58 %02X" % off if off else "D9 18", "fstp        dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
     a.raw("5D", "pop         ebp")
     for off in (0, 4, 8):
@@ -133,9 +135,10 @@ def emit_faster_items(a):
         t_mem(a, "D8", 1, ITEM_K, "fmul        dword ptr %s")
         a.raw("D9 58 %02X" % off if off else "D9 18", "fstp        dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
     a.label("item_ball_done")
-    for off in (0, 8):                                     # "Reichweite" (#43 point 3): x and z x km_ballk
+    a.call("throw_var")
+    for off in (0, 8):                                     # "Reichweite" (#43 point 3): x and z x km_throw
         a.raw("D9 40 %02X" % off if off else "D9 00", "fld         dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
-        t_mem(a, "D8", 1, "km_ballk", "fmul        dword ptr %s")
+        ins(a, f"fmul [ebp+ecx+{at(a, 'km_throw', 4 * PU_BALL)}]")
         a.raw("D9 58 %02X" % off if off else "D9 18", "fstp        dword ptr [eax%s]" % ("+%s" % _imm(off) if off else ""))
     a.raw("5D", "pop         ebp")
     a.raw("8B 4C 24 38", "mov         ecx,dword ptr [esp+38h]")    # displaced
@@ -289,6 +292,13 @@ def emit_fired(a):
     regs = {"eax": 0, "ecx": 1, "edx": 2, "ebx": 3, "esp": 4, "ebp": 5, "esi": 6, "edi": 7}
     for va, end, kind, orig, obj, car in PU_HIT_SITES:
         a.label("pu_hit%d" % kind)
+        # the variant of the item that hits, for hit_t<kind> (the message calls it). Where the game's code still has
+        # to add 2Ch to the car's register (two instructions in orig), that register is the car itself.
+        a.raw("60", "pushad")
+        ins(a, "mov edx,%s" % car[:3] if len(orig) == 2 else
+            ("lea edx,[%s]" if "-" in car else "mov edx,[%s]") % (car[:4] + "0x" + car[4:]),
+            f"mov eax,[{obj}+{ITEM_FACTOR[kind]}]; call hit_var")
+        a.raw("61", "popad")
         a.raw("50", "push        eax")
         for hexb, text in orig:
             a.raw(hexb, text)

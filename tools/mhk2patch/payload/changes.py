@@ -6,6 +6,7 @@ from ..asm import _imm, _le
 from ..consts import *
 from .advanced import cmp_mem
 from .common import *
+from .ops import ins
 
 # The frame of erw_row_*: the settings with the name, the description, both together; where the text goes
 ROW_L, ROW_R = OPP_TEXT_BUF, OPP_TEXT_BUF + 0x100
@@ -190,6 +191,11 @@ def emit_change_items(a):
         a.raw("B9 " + _le(c), "mov         ecx,%s" % _imm(c))
         a.raw("BA " + _le(end), "mov         edx,%s" % _imm(end))
         a.call("chg_item_col")
+    # the items with variants of the player's own: "Fakebox: 3 Varianten"
+    ins(a, "mov eax,ebx; call vars_on; jne chg_items_done; xor esi,esi",
+        f"chg_items_var:; imul eax,esi,{VAR_ITEM}; movzx ecx,byte [ebx+eax+{var_block(0)}]; test ecx,ecx; je chg_items_var_next",
+        f"mov edx,{TXT_CHG_VARS}; lea eax,[esi+{TXT_ITEM_NAME0}]; call chg_named",
+        f"chg_items_var_next:; inc esi; cmp esi,{ITEMS_N}; jb chg_items_var", "chg_items_done:")
     a.raw("5E", "pop         esi")
     a.raw("C3", "ret")
 
