@@ -114,7 +114,7 @@ versions stay.
   With *Pro Item* on,
   each item gets its own share, special chance and strengths (*Größe*, *Dauer*, *Schub*,
   *Treffer*, *Reichweite*, and *Liegezeit*: how long a placed *Wurfloch*, *Fakebox* or *X-Feld*
-  stays before it goes away), from seven presets or 8 of your own, saved with names as in the
+  stays before it goes away), from 11 presets or 8 of your own, saved with names as in the
   tuning class: a grid of share, special
   chance and a button *Stärken* per item, which opens the item's strengths, and *Alle Items* for
   all of them at once. *Dauer* is in seconds, such as 8 s for the *Blaulicht* as in the game, and
@@ -126,6 +126,10 @@ versions stay.
   The settings count in championships, and values other than the game's put the result into the
   lists of own settings.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md)
+- **Items:** the list of *Pro Item* has a column *Fallen* with four presets that give only *Wurfloch*,
+  *Fakebox* and *X-Feld*: *Große Fallen* (twice as large), *Lang gestoppt* (a hit stops a kart
+  twice as long), *Kurz gestoppt* (half as long) and *Fallen-Chaos* (twice as large, half as long,
+  70 % special items). ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md#per-item)
 - **Walkthrough:** the new settings of a championship open step by step: first all of *Gegner*, then
   *Items*. Each championship that you win with a setting of the last step opens the next ones, and
   a page explains them. The page *Meisterschaft wählen* shows the next goal. Saves with the tuning

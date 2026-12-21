@@ -105,9 +105,9 @@ assert TXT_CHARS_BUTTON_PRESET < TXT_PAUSE_ITEMS[0] and TXT_PAUSE_ITEMS[-1] < TX
 # #43 point 3: the row "Pro Item" (Aus, An) and its explanation, the button of "Items"
 # ("Items: Standard"), the list's title, per column of the grid (point 4's "Liegezeit"
 # included) the value format, the heading and the explanation, the share "Platz" (all shares 0:
-# the game's draw by place), the items' names, the list's entry names and their
-# descriptions (as those of "Figuren"; room for ITML_ROOM each) and the three headings, the championship page's line with
-# "Pro Item" on ("Standard, Neue Box: 3 s").
+# the game's draw by place), the items' names, the championship page's line with "Pro Item" on
+# ("Standard, Neue Box: 3 s"). Behind all other ids (they were 969..991 up to seven presets): the
+# list's entry names and their descriptions (as those of "Figuren"; room for ITML_ROOM each) and its headings.
 TXT_PERITEM_ROW = 930           # 930 Aus, 931 An
 TXT_PERITEM_INFO, TXT_ITEMS_LIST_BUTTON, TXT_ITML_TITLE = 932, 933, 935
 ITEMD_COLS_ALL = len(ITEM_COLS)
@@ -122,11 +122,11 @@ TXT_ITEMD_STR_STD, TXT_ITEMD_STR_CHANGED, TXT_ITEMD_MIXED, TXT_ITEMD_LINE_NONE =
 assert TXT_ITEMD_LINE_NONE < TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
 TXT_ITEMD_INFO0 = TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
 TXT_ITEM_NAME0 = TXT_ITEMD_INFO0 + ITEMD_COLS_ALL
-ITML_ROOM = 10
-TXT_ITML_NAME0 = TXT_ITEM_NAME0 + ITEMS_N
+ITML_ROOM = 20
+TXT_ITML_NAME0 = TXT_CHG_ITEM_DUR_ALL + 1
 TXT_ITML_INFO0 = TXT_ITML_NAME0 + ITML_ROOM
 TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
-TXT_ITEMS_LINE_PRESET = TXT_ITML_HEAD0 + len(ITML_COLUMNS)
+TXT_ITEMS_LINE_PRESET = TXT_ITEM_NAME0 + ITEMS_N
 TXT_ITEMD_NEVER = TXT_ITEMS_LINE_PRESET + 1     # #43 point 4: "Liegezeit: Nie" (the cell's value 0)
 # The grid's follow-up: the items' names are plain (TXT_ITEM_NAME0..), the grid shows them through
 # TXT_ITEMD_NAME_FMT; "Alle Items"; the details page's title "Stärken: %s"; the line of a button

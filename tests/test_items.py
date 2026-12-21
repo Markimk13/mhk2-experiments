@@ -192,6 +192,32 @@ class PerItem(unittest.TestCase):
         self.assertEqual(sorted(e for col in ITML_COLUMNS for e in col), list(range(ITML_N)) + list(range(LIST_OWN0, LIST_ALL)))
         self.assertEqual(ITML_COLUMNS[0], (*range(LIST_OWN0, LIST_ALL), ITEMS_CHANGED))     # the own slots, then "Geändert"
 
+    def test_numbers_stay(self):
+        """The saves hold the entry numbers: a new preset goes to the end, no slot of the save moves."""
+        self.assertEqual([p[0] for p in ITEM_PRESETS],
+                         ["ip_std", "ip_equal", "ip_attack", "ip_speed", "ip_strong", "ip_weak", "ip_chaos",
+                          "ip_bigtraps", "ip_longstop", "ip_shortstop", "ip_trapchaos"])
+        self.assertLess(ITML_N, LIST_OWN0)
+        presets = [list(item_preset_values(k)) for k in range(1, ITML_N)]
+        self.assertEqual(len(set(map(tuple, presets))), len(presets))        # so the values name one entry
+        for k in range(1, 8):                                                # a save of the seven presets
+            self.assertEqual(model.list_match(presets[k - 1], k, presets, [None] * 8), k)
+            self.assertEqual(model.list_base(k, ITEMS_STD, presets, [None] * 8), k)
+        slots = [list(presets[7])] + [None] * 7                              # an own slot with the values of a new one
+        self.assertEqual(model.list_match(presets[7], LIST_OWN0, presets, slots), LIST_OWN0)
+
+    def test_traps(self):
+        """The presets of the column "Fallen": only Wurfloch, Fakebox and X-Feld, equally often."""
+        self.assertEqual(ITML_COLUMNS[3], (8, 9, 10, 11))
+        for k, size, hit, special in ((8, 200, 100, 0), (9, 100, 200, 0), (10, 100, 50, 0), (11, 200, 50, 70)):
+            for (col, item), v, std in zip(ITEM_CELLS, item_preset_values(k), item_std_values()):
+                trap = item in (4, 5, 6)
+                want = {0: 10 * trap, 1: special * trap, ITEM_COL_SIZE: size, ITEM_COL_HIT: hit}.get(col, std)
+                self.assertEqual(v, want, (k, col, item))
+            shares = item_preset_values(k)[:8]
+            self.assertEqual([[model.item_draw(shares, n) for n in range(30)].count(i) for i in range(8)],
+                             [0, 0, 0, 0, 10, 10, 10, 0])
+
     def test_nav(self):
         nav = itml_nav()
         self.assertEqual(len(nav) % 4, 0)
@@ -327,7 +353,7 @@ class PerItem(unittest.TestCase):
                 self.assertIn(t[TXT_ITML_NAME0 + e] + ":", t[TXT_ITML_INFO0 + e])
                 self.assertLess(len(t[TXT_ITEMS_LIST_BUTTON] % t[TXT_ITML_NAME0 + e]), 0x40)
             for k, v in t.items():
-                if TXT_PERITEM_ROW <= k <= TXT_ITEMS_LINE_PRESET:
+                if TXT_PERITEM_ROW <= k <= TXT_ITEMS_LINE_PRESET or TXT_ITML_NAME0 <= k < TXT_ITML_INFO0 + ITML_N:
                     self.assertNotIn(";", v, (lang, k))
 
 
@@ -695,7 +721,7 @@ class Seconds(unittest.TestCase):
 
     def test_presets(self):
         std, strong, weak, chaos = (item_preset_values(k) for k in (ITEMS_STD, 5, 6, 7))
-        self.assertEqual([p[0] for p in ITEM_PRESETS[4:]], ["ip_strong", "ip_weak", "ip_chaos"])
+        self.assertEqual([p[0] for p in ITEM_PRESETS[4:7]], ["ip_strong", "ip_weak", "ip_chaos"])
         for cell, s, up, down, c in zip(ITEM_CELLS, std, strong, weak, chaos):
             if cell in ITEM_SECS_STD:
                 self.assertEqual((s, up, down), (ITEM_SECS_STD[cell], 2 * s, s / 2))

@@ -315,9 +315,17 @@ ITEMS_ITEM_LIST = len(ITEMS_ITEM_ROWS)
 ITEMS_HIDDEN_ROW = ROW_ITEM_SPECIAL
 # The presets of the list (ITEM_PRESETS; the built-in ones are numbered from 1, as "Figuren"):
 # (name key in texts.py, column of the list, the shares of items 0..7, the special chances, the
-# strength in % of every strength cell). "Standard": the game (draw by place, no special items,
-# all strengths 100 %).
+# strength in % of every strength cell, or per column those that are not 100). "Standard": the game
+# (draw by place, no special items, all strengths 100 %). The numbers are in the saves: a new
+# preset goes to the end. Column 3, "Fallen" (user 2026-12-21): only the placed items.
 _P = (0,) * ITEMS_N
+ITEM_TRAPS = (4, 5, 6)          # the placed items: Wurfloch, Fakebox, X-Feld
+
+
+def _traps(value):
+    return tuple(value if i in ITEM_TRAPS else 0 for i in range(ITEMS_N))
+
+
 ITEM_PRESETS = (
     ("ip_std", 1, _P, _P, 100),
     ("ip_equal", 1, (10,) * ITEMS_N, _P, 100),
@@ -327,6 +335,10 @@ ITEM_PRESETS = (
     ("ip_weak", 2, _P, _P, 50),
     ("ip_chaos", 2, (20, 15, 10, 5, 15, 10, 15, 10), (30,) * ITEMS_N,
      {ITEM_COL_SIZE: 200, ITEM_COL_DUR: 150, ITEM_COL_PUSH: 200, ITEM_COL_HIT: 50, ITEM_COL_REACH: 200}),
+    ("ip_bigtraps", 3, _traps(10), _P, {ITEM_COL_SIZE: 200}),
+    ("ip_longstop", 3, _traps(10), _P, {ITEM_COL_HIT: 200}),
+    ("ip_shortstop", 3, _traps(10), _P, {ITEM_COL_HIT: 50}),
+    ("ip_trapchaos", 3, _traps(10), _traps(70), {ITEM_COL_SIZE: 200, ITEM_COL_HIT: 50}),
 )
 ITEMS_CHANGED = 0               # the list's entry "Geändert": the cells equal no preset
 ITEMS_STD = 1                   # "Standard": the entry a new save chooses
@@ -346,7 +358,7 @@ def item_preset_values(k):
         elif col == ITEM_COL_LIFE:
             out.append(LIFE_ROW[3])     # every built-in preset: "Nie", as the game
         else:
-            out.append(item_from_pct((col, item), strength[col] if isinstance(strength, dict) else strength))
+            out.append(item_from_pct((col, item), strength.get(col, 100) if isinstance(strength, dict) else strength))
     return tuple(out)
 
 
@@ -625,9 +637,9 @@ def figl_nav():
     return list_nav(FIGL_ENTRIES, len(FIGL_COLUMNS), FIGL_ITEM_EDIT)
 
 
-# "Items": "Anteile" (the presets that change the shares), "Stärke" (the strengths).
+# "Items": "Anteile" (the presets that change the shares), "Stärke" (the strengths), "Fallen" (only the placed items).
 ITML_N = len(ITEM_PRESETS) + 1
-ITML_X = (-300.0, 0.0, 300.0)
+ITML_X = (-300.0, -105.0, 90.0, 285.0)         # (at 300 the arrows of "» Lang gestoppt «" are 8 pixels from the screen's edge)
 ITML_COLUMNS = list_columns(ITEM_PRESETS, len(ITML_X))
 ITML_ENTRIES = list_entries(ITML_COLUMNS)
 ITML_ITEMS = len(ITML_ENTRIES)

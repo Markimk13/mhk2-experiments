@@ -1053,7 +1053,7 @@ patch keeps its records.
   | 0x2A4C | *Spezial-Items* in % (0..100) |
   | 0x2A50 | *Pro Item*: 0 *Aus*, 1 *An* |
   | 0x2A54 | The 36 cells of the grid as dwords, column by column: *Anteil* and *Spezial* of the eight items, then *Größe*, *Dauer*, *Schub*, *Treffer*, *Reichweite* of the items that have them (*Dauer* in hundredths of a second, the others in %), then *Liegezeit* in s (0 *Nie*) of Wurfloch, Fakebox and X-Feld at 0x2AD8 |
-  | 0x2AEC | The chosen entry of the list: 0 *Geändert*, 1..7 the presets, 0x20..0x27 the own slots |
+  | 0x2AEC | The chosen entry of the list: 0 *Geändert*, 1..11 the presets (1..7 up to 1.14-pre138), 0x20..0x27 the own slots |
   | 0x2AF0 | `ITM6`: this save has the cells. With `ITM5` (1.14-pre), *Treffer* is in hundredths of a second and becomes %, to the nearest 25 %. With `ITM4` (1.14-pre), *Dauer* is in % and becomes hundredths of a second. Both happen once, in both copies of the cells. With `ITM3` (1.14-pre), the three cells of *Liegezeit* become *Nie* first. Without any of them, *Pro Item* is off and *Standard* chosen. |
 
   Up to 1.14-pre90 the cells of the single *Eigene* were in the free highscore entry 56, offset
