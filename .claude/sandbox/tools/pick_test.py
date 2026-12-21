@@ -61,9 +61,10 @@ def edit_page(g, out, rak):
     g.page(P.PAGE_KART)
     time.sleep(0.8)
     its = items(g)
-    check("edit page: 8 rows, then 5 buttons (Umbenennen, Löschen hidden for a built-in preset)",
-          [t for t, _, _ in its[:8]] == [3] * 8 and [t for t, _, _ in its[8:13]] == [1 if b else 0 for _, _, b in P.EDIT_BUTTONS],
-          str([t for t, _, _ in its[:13]]))
+    check("edit page: %d rows, then 5 buttons (Umbenennen, Löschen hidden for a built-in preset)" % P.EDIT_ROWS,
+          [t for t, _, _ in its[:P.EDIT_ROWS]] == [3] * P.EDIT_ROWS
+          and [t for t, _, _ in its[P.EDIT_ITEM_SAVE:P.EDIT_ITEM_BACK + 1]] == [1 if b else 0 for _, _, b in P.EDIT_BUTTONS],
+          str([t for t, _, _ in its[:P.EDIT_ITEM_BACK + 1]]))
     places = C.edit_button_places(g, E.EDIT_ITEM_SAVE)
     check("... the three buttons in one line", places == C.EDIT_PLACES[3], str(places))
     order = [E.EDIT_ITEM_SAVE, E.EDIT_ITEM_RESET, E.EDIT_ITEM_BACK]
@@ -107,7 +108,7 @@ def edit_page(g, out, rak):
     check("... back: the edit page on Umbenennen", g.menu_state() == P.PAGE_KART and C.sel(g) == E.EDIT_ITEM_RENAME,
           "%s %s" % (g.menu_state(), C.sel(g)))
     its = items(g)
-    check("... now all five buttons", [t for t, _, _ in its[8:13]] == [1, 1, 1, 1, 1])
+    check("... now all five buttons", [t for t, _, _ in its[P.EDIT_ITEM_SAVE:P.EDIT_ITEM_BACK + 1]] == [1, 1, 1, 1, 1])
     places = C.edit_button_places(g, E.EDIT_ITEM_SAVE)
     check("... in two lines", places == C.EDIT_PLACES[5], str(places))
     check("... the title names the slot", "Eigene 2" in title(g), title(g))

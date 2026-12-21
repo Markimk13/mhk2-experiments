@@ -235,3 +235,34 @@ of the 45. So the presets need trying, not only arithmetic.
 - Text ids 744..765 (744 entry, 745 green entry, 746 *(leer)*, 747..750 headings, 751 free, 752 *Geändert*, 753 *Bearbeiten*, 754 / 755 title, 756..760 the buttons, 761 slots full, 762 / 763 the question, 764 / 765 captions).
 - Dead code left in: `tune_change`'s row-0 (old *Vorlage*) part, `tune_settext`'s PAGE_OWN branch, `group_text`, the `TUNE_ITEM_*` constants.
 - Tests: `pick_test.py` (36 checks: own column, every key against `nav_model`, details, Enter, *Geändert*, the edit page's buttons with built-in and own bases, the questions, slots full), also run as classtest `tunepick`. Screenshots 08, 09 and 10 are its `pick_rakete.png`, `edit_changed.png` and `edit_own.png` (11 and 12 were dropped). `classtest.py tuning tunemouse tunelimit save16 save18` were rewritten for the two pages; `tuneown` and `ownmouse` are gone. Pictures: `pick_look.py`.
+
+## Runterfall-Zeit (1.14, #41; user, 2026-12-21: "add a new tuning welt setting runterfall-zeit (how long the kart stops until reset when in water or similar)")
+
+A ninth value of the edit page, in the group *Welt* below *Schwerkraft*: 0..400 %, step 25, default 100 (`FALL_ROW`), the
+part of the game's own time from the fall into the water or the deep to the reset. Only the drop (animation 15,
+`FALL_STORE` 0x431B97, the reset at 0x42E0EC) changes; the instant resets of collision_border stay, the Wurfloch's hit too.
+- Row: `ROW_FALL` = `ROW_VALUE_LAST + 1` (88), behind the rows of *Items*; `ROW_ROWS` = the last real row, `ROW_ITEMX0`
+  moved behind it. The edit page's nine items map through the virtual rows `ROW_EDITX0..+9` and the table
+  `edit_item_rows` (`EDIT_ITEM_ROWS` = 1..8, 88) in `opp_item_map`, because its sub row 9 would hit *Gegner*'s map.
+  Buttons are items 9..13 now (`EDIT_ITEM_SAVE..BACK`), the rows at 106 + 25 n (+8 from row 7; was 114 + 28 n).
+- Storage: the current value at GP+0x2DC8 (`FALL_VALUE`, the free dword behind `TOUR_PEND`); the own slots' values as
+  eight words in 1.9's `OWN_OPP` (`OWN_FALL`, unused since 1.10), the marker `FALL` (`FALL_MARK`) in `OPPS`'s place.
+  `tune_defaults` sets all nine to 100 and the marker when it is missing (1.9 saves had `OPPS` there).
+  `tune_reset` (*Alles Standard*) writes 100; a built-in preset loads 100 (`preset_fall`), an own slot its word;
+  `own_store` saves it.
+- Match: `tune_equal` compares the fall too, so with a value other than 100 no built-in preset matches: the pick
+  page shows *Geändert*, the time trial goes into the class's own list and phantom (records of the presets stay
+  clean). An own slot with 200 % matches only at 200 %.
+- Texts: 324 row (`Runterfall-Zeit: %d %%`), 325 explanation, 326 the part of the values line / pause page
+  (`, Runterfall-Zeit %d %%`, only when not 100; `words_fall` gives the value of the words shown: own slot → its
+  word, built-in → 100, a challenge → 100, else `FALL_VALUE`), 327 the entry of `chg_tune` (championship page
+  *Erweitert*'s line), `model.changes_tune(..., fall)`.
+- Race: `fall_t` (items.py) set km_hitleft to 0; now, in class 5 with the marker and no challenge (`t_active`), it
+  sets km_hitleft = (FALL_VALUE − 100) × 0.01: `hole_step` runs animation 15 faster below 100 % (0 % ends it at once)
+  and holds the kart at its empty end above. Challenges keep 100 % (their draw did not change).
+- Walkthrough: the row is hidden until `TOUR_TUNE_ALL` (`opp_hidden`).
+- Not in *Am Limit* or the top speed (they do not depend on it).
+- Measured (`fall_time_test.py`, Sumpf "water deep 1", Moorhuhn, tuning class with the 250 cc values, 3 drops each,
+  2026-12-21): 0 % the reset 0.30 s after the kart was set down, no fall animation; 100 % 1.27 s from the fall to the
+  reset (the build before, 1.14-pre134: 1.27 s); 200 % 2.53 s; 400 % 5.10 s; 150 cc with the value at 400 %: 1.27 s.
+- Tests: `tests/test_fall.py`; `fall_page_look.py` (menu), `fall_time_test.py` (race).

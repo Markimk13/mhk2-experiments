@@ -820,7 +820,9 @@ that still ran after the animation held the kart where the reset had put it, 1.6
   driver sits on the road for the added time; below, it ends at length x f. `hole_step` (15): above,
   it stays at its empty end; below, it runs faster. The length is read from the model, so it fits
   every character. `model.hit_seconds` / `hit_step` mirror it. The X-Feld needed nothing (2.0 s x f).
-- **`fall_t`** sets km_hitleft to 0 at a drop off the track, so that keeps the game's time.
+- **`fall_t`** sets km_hitleft to 0 at a drop off the track, so that keeps the game's time. Since 1.14 (the tuning
+  value *Runterfall-Zeit*, [[mhk2-tuning-class]]) it sets (FALL_VALUE − 100) × 0.01 there in class 5 outside a
+  challenge.
 - **The Turbodose at *Schub* 400 % turned *Formel 1* over** (2026-12-20, the user: "kann man bei 400% turbo
   schub bei z.b. formel 1 was machen? weil man überschlägt sich sonst immer sofort (ausser ich glaub wenn man
   schon schnell genug ist)"). Cause: vehicle+268h multiplies the drive force (17.0 at 400 %, 5.0 the game's),
