@@ -69,7 +69,10 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Fall time** (1.14). When a kart falls into water or off the track, the game starts the fall
   animation 15 (0x431B97) and sets the kart back when it ends. In the tuning class, the patch sets
   the kart's hit time to (*Runterfall-Zeit* − 100) %: below 100 % the animation runs faster (0 % ends
-  it at once), above 100 % the kart waits at its end. The instant resets at the track's borders stay.
+  it at once), above 100 % the kart waits at its end. The instant resets at the track's borders stay,
+  but not during a longer fall: the plane under the whole of Sumpf would end it early (0x431B43). A
+  value other than 100 % also ends the brake of an X-Feld that the kart fell with, because the game
+  sets the kart back when that brake's time is up, whatever the animation does.
   In a challenge, the value counts as 100 %. The built-in presets hold eight values and count as
   100 %. A value other than 100 % equals no preset, so it never goes into a preset's highscore list.
 - **Pick page** (1.13). Page 1Dh has one button per preset, in four columns, from a table
