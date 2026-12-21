@@ -10,7 +10,7 @@
 | [Tuning class](tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
 | [Walkthrough](walkthrough.md) | How the new settings open step by step, what to win for each step, how to skip it |
 | [Advanced](advanced.md) | The page *Advanced*: all settings of a championship at a glance, *Randomize all*, *All default* |
-| [Opponents](opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, values and kart sizes per character with nine presets, the highscore lists of your own settings, karts that are stuck |
+| [Opponents](opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, pace, kart size and strength per character with ten presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
 | [Items](items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with seven presets, how long placed items stay |
 | [Challenges](challenges.md) | The page *Challenge*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
 | [Phantom karts](phantom-karts.md) | Your best run as the phantom, the name in phantom files |

@@ -263,11 +263,13 @@ def emit_menu_data(a, version, hsv_all):
     rows = (TUNE_ROWS + (NEW_ROW, KARTS_ROW, STARTPOS_ROW, PERCHAR_ROW) + (TUNE_ROWS[ROW_OPP - 1],) * CHARS
             + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS + (SIZE_ROW,) * (CHARS + 1) + (RESPAWN_ROW, SPECIAL_ROW)
             + (PERITEM_ROW,) + tuple(item_cell_table(cell) for cell in ITEM_CELLS)
-            + tuple(LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c in ITEM_STR_COLS) + (FALL_ROW,))
+            + tuple(LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c in ITEM_STR_COLS) + (FALL_ROW,)
+            + (STR_ROW,) * (CHARS + 1))
     assert len(rows) == ROW_ROWS
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),
            "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Figuren, 43..%d of Items, "
-           "%d..%d of Alle Items, %d Runterfall-Zeit)" % (ROW_ITEM_LAST, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_FALL))
+           "%d..%d of Alle Items, %d Runterfall-Zeit, %d..%d Stärke)" % (ROW_ITEM_LAST, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_FALL,
+                                                                          ROW_CHAR_STR, ROW_STR_DU))
     a.label("edit_item_rows")
     a.data(bytes(EDIT_ITEM_ROWS), "the edit page of the tuning class: the row of each of its items (opp_item_map)")
     a.label("lst_tab")
@@ -315,9 +317,11 @@ def emit_menu_data(a, version, hsv_all):
     a.label("tempo_steps")
     a.data(struct.pack("<%dh" % len(TEMPO_STEPS), *TEMPO_STEPS), "the steps of Tempo (tempo_add): " + ", ".join(map(str, TEMPO_STEPS)))
     a.label("opp_item_rows")
-    assert ROW_OPP + len(OPP_ITEM_ROWS) == ROW_CHAR_TEMPO and ROW_CHAR_TEMPO + len(CHARS_ITEM_ROWS) == ROW_ITEM_RESPAWN
-    a.data(bytes(OPP_ITEM_ROWS + CHARS_ITEM_ROWS + ITEMS_ITEM_ROWS),
-           "the rows of the items of Gegner, Figuren and Items (opp_item_map)")
+    assert ROW_OPP + len(OPP_ITEM_ROWS) == ROW_CHAR_TEMPO
+    a.data(bytes(OPP_ITEM_ROWS + tuple(range(ROW_CHAR_TEMPO, ROW_ITEM_RESPAWN)) + ITEMS_ITEM_ROWS),
+           "the rows of the items of Gegner and Items (opp_item_map; between them the rows of Figuren as they are)")
+    a.label("chars_item_rows")
+    a.data(bytes(CHARS_ITEM_ROWS), "the rows of the items of Figuren (opp_item_map)")
     a.label("hs_bases")
     a.data(bytes(HS_BASES), "highscore lists of the presets from Rakete on: the first entry (class * 64 + track)")
     a.label("hsv_since")
@@ -378,8 +382,8 @@ def emit_menu_data(a, version, hsv_all):
     a.data(b"".join(struct.pack("<BH", n, off) for n, off in TUNE_APPLY) + b"\0",
            "tuning: value number and the car field it scales")
     a.label("kart_scale_table")
-    a.data(b"".join(struct.pack("<HBB", off, n, p < 0) * max(p, 1) for off, n, p in KSIZE_SCALED) + b"\0\0",
-           "kart size: the car values times or divided by the size (offset, floats, 1 = divided; s^2 twice)")
+    a.data(b"".join(struct.pack("<HBB", off, n, f) for off, n, fs in KSIZE_SCALED for f in fs) + b"\0\0",
+           "kart size: the car values and their factors (offset, floats, 0 = x size, 1 = / size, 2 = x Stärke)")
     for label, text in (("upd_kernel32", "kernel32.dll"), ("upd_create_thread", "CreateThread"),
                         ("upd_agent", UPD_AGENT), ("upd_host", UPD_HOST), ("upd_get", "GET"),
                         ("upd_path", UPD_PATH), ("upd_pattern", UPD_PATTERN), ("upd_open", "open"),

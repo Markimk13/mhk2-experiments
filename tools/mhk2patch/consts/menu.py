@@ -56,8 +56,8 @@ TXT_ERW_ROW_LABEL, TXT_ERW_ROW = range(TXT_ERW_D_ITML0 + len(ITEM_PRESETS), TXT_
 # 200 %" with the name, "Dein Kart 50 % groß", the eight tuning values, per column of the items' grid, "Dauer" of
 # all items in %
 TXT_CHG_MORE, TXT_CHG_ALL, TXT_CHG_CHAR0 = range(TXT_ERW_ROW + 1, TXT_ERW_ROW + 4)
-TXT_CHG_DU = TXT_CHG_CHAR0 + len(CHARS_COLS)
-TXT_CHG_TUNE0 = TXT_CHG_DU + 1
+TXT_CHG_DU, TXT_CHG_DU_STR = TXT_CHG_CHAR0 + len(CHARS_COLS), TXT_CHG_CHAR0 + len(CHARS_COLS) + 1
+TXT_CHG_TUNE0 = TXT_CHG_DU_STR + 1
 TXT_CHG_ITEM0 = TXT_CHG_TUNE0 + PRESET_VALUES
 TXT_CHG_ITEM_DUR_ALL = TXT_CHG_ITEM0 + len(ITEM_COLS)
 CHAMP_LINE_BUF = 0x180          # the buffers of those lines (champ_line; erw_text writes into the first)
@@ -66,7 +66,7 @@ TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string
 TXT_CHARS_HEAD_ON = 855        # "Figuren": the heading "An" (its rows show "Ja" / "Nein" as TXT_CHAR_SMART)
 TXT_CHAR_ON_INFO = 856
 # (857..864: the presets of the row "Pro Figur" and their lines of "Gegner", 1.14-pre24..pre40; free
-# but 857: "Tempo" of a character while "Gleich schnell" is chosen, "<character>: Auto")
+# but 857: "Tempo" of a character while "Gleich schnell" is chosen, "<character>: Auto", and 858..863)
 TXT_CHAR_TEMPO_AUTO = 857
 # The highscore browser's titles of the championship lists of own "Gegner" settings (#41 point 3):
 # class c (0..5) of CH_CUSTOM0 + c, "250 cc: eigene Gegner"
@@ -77,7 +77,12 @@ assert TXT_CH_CUSTOM0 == 865
 TXT_CHARS_HEAD_SIZE = TXT_CH_CUSTOM0 + 6
 TXT_CHAR_SIZE, TXT_CHAR_SIZE_INFO, TXT_SIZE_DU_INFO, TXT_SIZE_DU_NAME = range(TXT_CHARS_HEAD_SIZE + 1, TXT_CHARS_HEAD_SIZE + 5)
 assert TXT_CHARS_HEAD_SIZE == 871
-TXT_CHARS_HEADS = (TXT_CHARS_HEAD_ON, TXT_CHARS_HEAD, TXT_CHARS_HEAD + 1, TXT_CHARS_HEAD_SIZE)   # the headings of CHARS_COLS
+# "Stärke" (1.14): the heading, the value "wie Größe" (a set one: TXT_CHAR_SIZE), the explanations; the names
+# of the page, plain and selected (scale 0.8)
+(TXT_CHARS_HEAD_STR, TXT_CHAR_STR_SAME, TXT_CHAR_STR_INFO, TXT_STR_DU_INFO, TXT_CHARS_NAME) = range(858, 863)
+assert TXT_CHARS_NAME + 1 < TXT_CH_CUSTOM0
+TXT_CHARS_HEADS = (TXT_CHARS_HEAD_ON, TXT_CHARS_HEAD, TXT_CHARS_HEAD + 1, TXT_CHARS_HEAD_SIZE,
+                   TXT_CHARS_HEAD_STR)   # the headings of CHARS_COLS
 assert len(TXT_CHARS_HEADS) == len(CHARS_COLS)
 # The list of "Figuren" (2026-12-13): the names of its entries ("Geändert", CHAR_PRESETS; an own slot
 # has its own name, figl_name), their descriptions (the one behind the last: an own slot's, with its name),
@@ -142,7 +147,8 @@ TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, 
     + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,) \
     + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO, TXT_PERITEM_INFO) + tuple(TXT_ITEMD_TIME_INFO.get(cell, TXT_ITEMD_INFO0 + cell[0])
                                                                                        for cell in ITEM_CELLS) \
-    + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS) + (TXT_FALL_INFO,)
+    + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS) + (TXT_FALL_INFO,) \
+    + (TXT_CHAR_STR_INFO,) * CHARS + (TXT_STR_DU_INFO,)
 assert len(TXT_INFO) == ROW_ROWS     # explanation of rows 1.. (the cells, the rows of "Alle Items", "Runterfall-Zeit")
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
 TXT_TUNING_UNLOCKED = 589  # "tuning class unlocked" (584 + 4 would be 588, taken by 250 cc)
@@ -339,6 +345,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_cn", 4),                 # ... how many
             # the size of each kart (#41 point 4, "Größe" of "Figuren"; kart_size_pick at the race start)
             ("km_size", _KM_BYTES),       # per kart: its size in percent (SIZE_ROW; 0 = never set: 100)
+            ("km_str", _KM_BYTES),        # per kart: its mass in percent ("Stärke", or its size when that says "wie Größe")
             ("km_szon", 4),               # 1: the sizes count in this race (kart_size_on, at kart 0)
             # "Gleich schnell": the tempo of each character for this race's class / tuning values (chars_equal)
             ("km_eqt", 4 * CHARS),

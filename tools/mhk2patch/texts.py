@@ -25,11 +25,11 @@ TEXTS = {
         "pick_changed": "Geändert", "edit": "Bearbeiten",
         "erw_values": ("Tempo %d %%", "verbessert %d", "Karts %s", "ganz hinten", "Spezial %d %%", "Neue Box %s"),
         "erw": "Erweitert", "erw_random": "Alles Zufall", "erw_std": "Alles Standard", "erw_top": "ca. %d km/h",
-        "chg_more": "+ %d weitere", "chg_all": "Alle", "chg_du": "Dein Kart %d %% groß",
+        "chg_more": "+ %d weitere", "chg_all": "Alle", "chg_du": "Dein Kart %d %% groß", "chg_du_str": "Dein Kart Stärke %d %%",
         "fall_row": "Runterfall-Zeit",
         "fall_info": "Wie lange ein Kart nach einem Sturz ins Wasser<br>oder in die Tiefe wartet,"
                      " bis es zurückgesetzt wird.<br>100 %: wie im Spiel (je nach Figur 1,1 bis 1,4 s), 0 %: sofort",
-        "chg_chars": ("%s aus", "%s Tempo %d %%", "%s verbessert", "%s %d %% groß"),
+        "chg_chars": ("%s aus", "%s Tempo %d %%", "%s verbessert", "%s %d %% groß", "%s Stärke %d %%"),
         "erw_conf": ("Alles Zufall wählen?", "Alles auf Standard stellen?"),
         "erw_conf_info": "Deine geänderten Werte sind in keiner Vorlage gespeichert<br>und gehen verloren.",
         # The walkthrough (tour): per page its title and text (*..* orange), per step reached the next goal
@@ -306,7 +306,12 @@ TEXTS = {
         "char_on_info": "Fährt diese Figur als Computer-Kart mit? Auch deine eigene.<br>Eine Figur bleibt immer an."
                         "<br>Gilt, solange Pro Figur an ist.",
         "chars_head_size": "Größe", "size_du_name": "Du",
-        "char_size_info": "Kartgröße dieser Figur in Prozent: nur Aussehen und Kollision.<br>"
+        "chars_head_str": "Stärke", "char_str_same": "wie Größe",
+        "char_str_info": "Gewicht dieser Figur bei Zusammenstößen, in Prozent.<br>Ein starkes Kart schiebt andere weg"
+                         " und fährt gleich schnell.<br>Wie Größe: ein doppelt so großes Kart ist doppelt so stark.",
+        "str_du_info": "Gewicht deines Karts bei Zusammenstößen, in Prozent<br>(zu zweit: beide Karts). Es fährt mit jeder"
+                       " Stärke gleich schnell.<br>Wie Größe: ein doppelt so großes Kart ist doppelt so stark.",
+        "char_size_info": "Kartgröße dieser Figur in Prozent.<br>"
                           "Gilt mit Pro Figur in Rennen gegen Computer-Karts.",
         "size_du_info": "Größe deines Karts in Prozent (zu zweit: beide Karts).<br>"
                         "Gilt mit Pro Figur in Rennen gegen Computer-Karts.",
@@ -351,11 +356,11 @@ TEXTS = {
         "pick_changed": "Changed", "edit": "Edit",
         "erw_values": ("Pace %d %%", "improved %d", "karts %s", "at the back", "Special %d %%", "Box respawn %s"),
         "erw": "Advanced", "erw_random": "Randomize all", "erw_std": "All default", "erw_top": "about %d km/h",
-        "chg_more": "+ %d more", "chg_all": "All", "chg_du": "Your kart size %d %%",
+        "chg_more": "+ %d more", "chg_all": "All", "chg_du": "Your kart size %d %%", "chg_du_str": "Your kart strength %d %%",
         "fall_row": "Fall time",
         "fall_info": "How long a kart that fell into water<br>or off the track waits until it is set back."
                      "<br>100 %: as in the game (1.1 to 1.4 s by character), 0 %: at once",
-        "chg_chars": ("%s off", "%s pace %d %%", "%s improved", "%s size %d %%"),
+        "chg_chars": ("%s off", "%s pace %d %%", "%s improved", "%s size %d %%", "%s strength %d %%"),
         "erw_conf": ("Randomize everything?", "Set everything to default?"),
         "erw_conf_info": "Your changed values are not saved in any preset<br>and will be lost.",
         "edit_title": "%s", "edit_changed": " (changed)",
@@ -628,7 +633,12 @@ TEXTS = {
         "char_on_info": "Does this character race as a computer kart? Yours too.<br>One character always stays on."
                         "<br>Counts while Per character is on.",
         "chars_head_size": "Size", "size_du_name": "You",
-        "char_size_info": "Kart size of this character in percent: only look and collision.<br>"
+        "chars_head_str": "Strength", "char_str_same": "as Size",
+        "char_str_info": "Weight of this character in crashes, in percent.<br>A strong kart pushes others away"
+                         " and drives as fast as before.<br>As Size: a kart twice as big is twice as strong.",
+        "str_du_info": "Weight of your kart in crashes, in percent<br>(two players: both karts). It drives the same at"
+                       " any strength.<br>As Size: a kart twice as big is twice as strong.",
+        "char_size_info": "Kart size of this character in percent.<br>"
                           "Counts with Per character in races against computer karts.",
         "size_du_info": "Size of your kart in percent (two players: both karts).<br>"
                         "Counts with Per character in races against computer karts.",
@@ -660,6 +670,10 @@ assert all(len(TEXTS[lang]["presets"]) == len(TUNE_PRESETS) and len(TEXTS[lang][
 
 # A line of less height (the game drops an empty one): the gap on the pause page between the kart and "Gegner"
 PAUSE_GAP = "<scale 0.2><br><color 0 0 0 0>.</color></scale>"
+
+
+# A cell of the page "Figuren" behind its character's name: at scale 0.7, the menu's arrows inside the scale
+CHAR_CELL, CHAR_CELL_END = "%s: <scale 0.7><marker> ", " <marker></scale>"
 
 
 def list_name(t, e, presets, names):
@@ -791,6 +805,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         for k, p in enumerate(presets)] + [
         (TXT_ERW_ROW_LABEL, "<scale 0.55>%s</scale>"), (TXT_ERW_ROW, "%s: " + DESC_GREY),
         (TXT_CHG_MORE, t["chg_more"]), (TXT_CHG_ALL, t["chg_all"]), (TXT_CHG_DU, t["chg_du"]),
+        (TXT_CHG_DU_STR, t["chg_du_str"]),
     ] + [(TXT_CHG_CHAR0 + k, s) for k, s in enumerate(t["chg_chars"])] + [
         (TXT_CHG_TUNE0 + k, s + (" %d %%" if k else " %d.%02d")) for k, s in enumerate(t["rows"])] + [
         (TXT_CHG_ITEM0 + c, "%s " + s + (" %s" if c == ITEM_COL_DUR else " %d s" if c == ITEM_COL_LIFE
@@ -972,8 +987,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
         # the line of "Gegner" with an entry of "Figuren" chosen: its name and the karts
         (TXT_OPP_VALUES_PRESET, "%s %%s, %%s" % t["karts_row"]),
         (TXT_PERCHAR_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["perchar_info"])),
-        (TXT_CHAR_TEMPO, "%s: %d %%"), (TXT_CHAR_TEMPO_STD, "%s: " + t["std"]), (TXT_CHAR_TEMPO_AUTO, "%s: Auto"),
-        (TXT_CHAR_SMART, "%s: " + t["yesno"][0]), (TXT_CHAR_SMART + 1, "%s: " + t["yesno"][1]),
+        (TXT_CHAR_TEMPO, CHAR_CELL + "%d %%" + CHAR_CELL_END), (TXT_CHAR_TEMPO_STD, CHAR_CELL + t["std"] + CHAR_CELL_END),
+        (TXT_CHAR_TEMPO_AUTO, CHAR_CELL + "Auto" + CHAR_CELL_END),
+        (TXT_CHAR_SMART, CHAR_CELL + t["yesno"][0] + CHAR_CELL_END), (TXT_CHAR_SMART + 1, CHAR_CELL + t["yesno"][1] + CHAR_CELL_END),
         (TXT_CHAR_TEMPO_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_tempo_info"])),
         (TXT_CHAR_SMART_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_smart_info"])),
         (TXT_CHARS_BUTTON, t["chars_button"]), (TXT_CHARS_TITLE, title % t["chars_title"]),
@@ -982,7 +998,13 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CHARS_HEAD_ON, "<scale 0.6>" + TXT_GROUP % t["chars_head_on"] + "</scale>"),
         (TXT_CHAR_ON_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_on_info"])),
         (TXT_CHARS_HEAD_SIZE, "<scale 0.6>" + TXT_GROUP % t["chars_head_size"] + "</scale>"),
-        (TXT_CHAR_SIZE, "%s: %d"), (TXT_SIZE_DU_NAME, t["size_du_name"]),
+        (TXT_CHAR_SIZE, CHAR_CELL + "%d" + CHAR_CELL_END), (TXT_SIZE_DU_NAME, t["size_du_name"]),
+        (TXT_CHARS_HEAD_STR, "<scale 0.6>" + TXT_GROUP % t["chars_head_str"] + "</scale>"),
+        (TXT_CHAR_STR_SAME, CHAR_CELL + t["char_str_same"] + CHAR_CELL_END),
+        (TXT_CHAR_STR_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_str_info"])),
+        (TXT_STR_DU_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["str_du_info"])),
+        (TXT_CHARS_NAME, "<halign right><scale 0.8>%s</scale>"),
+        (TXT_CHARS_NAME + 1, "<halign right><scale 0.8>" + TXT_GROUP + "</scale>"),
         (TXT_CHAR_SIZE_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_size_info"])),
         (TXT_SIZE_DU_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["size_du_info"])),
         # with "Pro Figur": the tempo range of the opponents' characters (one value if they are
@@ -1065,7 +1087,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
     name = max(t["chars"], key=len)
     assert len(longest[TXT_CHAR_TEMPO] % (name, -100)) < 0x40
     assert len(longest[TXT_CHAR_SIZE] % (name, SIZE_ROW[1])) < 0x40 and len(t["size_du_name"]) < 0x20
-    assert all(len(longest[n] % name) < 0x40 for n in (TXT_CHAR_TEMPO_STD, TXT_CHAR_TEMPO_AUTO, TXT_CHAR_SMART, TXT_CHAR_SMART + 1))
+    assert all(len(longest[n] % name) < 0x40 for n in (TXT_CHAR_TEMPO_STD, TXT_CHAR_TEMPO_AUTO, TXT_CHAR_SMART, TXT_CHAR_SMART + 1,
+                                                          TXT_CHAR_STR_SAME))
     assert len(longest[269].replace("%d.%02d", "4.00") % widest[1:]) < OWN_VALUES_BUF
     assert len(longest[TXT_GROUP_TEXTS[0]].replace("%d.%02d", "4.00") % widest[1:7]) < 0x100
     assert all(len(longest[n] % (999, 999)) + len(longest[TXT_TOP] % 999) < 0x100

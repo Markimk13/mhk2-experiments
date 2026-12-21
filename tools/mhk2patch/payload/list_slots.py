@@ -277,8 +277,11 @@ def emit_lists_changed(a):
     a.raw("50", "push        eax")
     a.raw("83 FF %02X" % ROW_CHAR_TEMPO, "cmp         edi,%s" % _imm(ROW_CHAR_TEMPO))
     a.jcc_short("jb", "lists_changed_done")
+    a.raw("83 FF %02X" % ROW_CHAR_STR, "cmp         edi,%s" % _imm(ROW_CHAR_STR))    # "Stärke": in the size's dword
+    a.jcc_short("jae", "lists_changed_chars")
     a.raw("83 FF %02X" % ROW_LAST, "cmp         edi,%s" % _imm(ROW_LAST))
     a.jcc_short("ja", "lists_changed_items")
+    a.label("lists_changed_chars")
     a.call("figl_match")
     a.jmp_short("lists_changed_done")
     a.label("lists_changed_items")

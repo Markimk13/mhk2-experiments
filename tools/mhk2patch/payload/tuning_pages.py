@@ -701,11 +701,11 @@ def emit_edit_page(a):
 
 
 def emit_chars_page(a):
-    """The page "Figuren" (chars_build, issue #41): "An", "Tempo", "Verbessert" and "Größe" of each
-    character in columns, one row per character with its name, the row "Du" with only "Größe",
-    "Zurück", the explanation of the selected row."""
-    # The page "Figuren" (ecx = menu, eax = the page): items 0..27 the columns of CHARS_COLS ("An",
-    # "Tempo", "Verbessert", "Größe"), seven each, item 28 "Größe" of "Du" (the rows of
+    """The page "Figuren" (chars_build, issue #41): "An", "Tempo", "Verbessert", "Größe" and "Stärke" of each
+    character in columns, one row per character with its name, the row "Du" with only "Größe" and
+    "Stärke", "Zurück", the explanation of the selected row."""
+    # The page "Figuren" (ecx = menu, eax = the page): first the columns of CHARS_COLS ("An",
+    # "Tempo", "Verbessert", "Größe", "Stärke"), seven each, the last two with an eighth, "Du" (the rows of
     # CHARS_ITEM_ROWS; the keys step down the first column, then the next), "Zurück", the "Am
     # Limit" line (always empty here), the explanation of the selected row, the eight names (empty
     # labels: chars_names fills them in), the headings and the title.
@@ -718,7 +718,7 @@ def emit_chars_page(a):
     a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
     a.call(ITEMS_CLEAR)
     a.call("tune_defaults")
-    a.raw("BF " + _le(ROW_CHAR_TEMPO), "mov         edi,%s" % _imm(ROW_CHAR_TEMPO))   # ROW_CHAR_TEMPO + the item
+    a.raw("BF " + _le(ROW_CHARSX0), "mov         edi,%s" % _imm(ROW_CHARSX0))   # ROW_CHARSX0 + the item
     a.label("chars_build_row")
     a.raw("83 EC 40", "sub         esp,40h")
     a.raw("8B C7", "mov         eax,edi")
@@ -727,22 +727,24 @@ def emit_chars_page(a):
     a.call("tune_text")
     a.raw("8B D4", "mov         edx,esp")
     a.call("tune_cut_value")
-    a.raw("8D 47 %02X" % (-ROW_CHAR_TEMPO & 0xFF), "lea         eax,[edi-%s]" % _imm(ROW_CHAR_TEMPO))   # the character
+    assert ROW_CHARSX0 <= 0x80
+    a.raw("8D 47 %02X" % (-ROW_CHARSX0 & 0xFF), "lea         eax,[edi-%s]" % _imm(ROW_CHARSX0))   # the character
     char_of(a, "eax", "chars_build_mod")
     a.raw("6B C0 %02X" % TUNE_Y_STEP, "imul        eax,eax,%s" % _imm(TUNE_Y_STEP))
     a.raw("05 " + _le(TUNE_Y0), "add         eax,%s" % _imm(TUNE_Y0))
     arrow_row(a, "50", "push        eax")
     a.raw("B8 " + _le(X_COLS[0]), "mov         eax,%s" % _imm(X_COLS[0]))   # the x of its column
     for col in range(1, len(CHARS_COLS)):
-        end = ROW_CHAR_TEMPO + CHARS * col
-        a.raw("83 FF %02X" % end, "cmp         edi,%s" % _imm(end))
+        end = ROW_CHARSX0 + CHARS_COL_ITEMS[col]
+        a.raw("81 FF " + _le(end), "cmp         edi,%s" % _imm(end))
         a.jcc_short("jb", "chars_build_x")
         a.raw("B8 " + _le(X_COLS[col]), "mov         eax,%s" % _imm(X_COLS[col]))
     a.label("chars_build_x")
     a.call("st_last_x")
     a.raw("47", "inc         edi")
-    a.raw("83 FF %02X" % (ROW_CHAR_TEMPO + len(CHARS_ITEM_ROWS)), "cmp         edi,%s" % _imm(ROW_CHAR_TEMPO + len(CHARS_ITEM_ROWS)))
-    a.jcc_short("jb", "chars_build_row")
+    end = ROW_CHARSX0 + len(CHARS_ITEM_ROWS)
+    a.raw("81 FF " + _le(end), "cmp         edi,%s" % _imm(end))
+    a.jcc_near("jb", "chars_build_row")
     t_mov(a, "ebx", GP_POINTER)
     a.call("figl_own")                            # the edit page's buttons, as the tuning class has them
     a.raw("8B F8", "mov         edi,eax")

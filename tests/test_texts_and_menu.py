@@ -17,7 +17,7 @@ from mhk2patch.texts import TEXTS, text_overrides
 NOT_SELECTABLE = {
     "titles, headings and names beside the items": [
         ("TXT_PICK_HEAD0", 4), ("TXT_EDIT_CAPTION0", 2), "TXT_EDIT_CHANGED", "TXT_EDIT_CHANGED_SMALL", "TXT_EDIT_TITLE_SMALL",
-        "TXT_CHARS_HEADS",
+        "TXT_CHARS_HEADS", ("TXT_CHARS_NAME", 2),
         ("TXT_FIGL_HEAD0", 4), ("TXT_ITML_HEAD0", 3), ("TXT_ITEMD_HEAD0", 3), "TXT_ITEMD_NAME_FMT", "TXT_VERSION",
         "TXT_PICK_NONE", "TXT_OWN_EMPTY", "TXT_CHL_EMPTY", "TXT_CHL_COUNT", "TXT_CHL_TIME"],
     "explanations and lines of values": [

@@ -231,24 +231,26 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Kart size** (1.14, issues #41 and #19). At the race start `kart_size_pick` writes each kart's
   size in percent into the byte `km_size[k]`: 100 unless the race has computer karts, *Pro Figur*
   is on and the save has the sizes (`km_szon`). Humans get the row *Du*, computer karts the
-  *Größe* of their character.
+  *Größe* of their character. *Stärke* goes into `km_str[k]`, the kart's mass in percent: the size
+  when *Stärke* says *wie Größe*.
   - Look: the car update places the models' root frames (the copy of the car's frame at
     0x432840, the turns by −90° at 0x432874 and 0x432C13). Behind each of these calls,
     RwFrameScale (0x53B6C0, preconcat) scales the frame. The model's origin is on the ground
     under the kart, 0.28 under the body (the display offset, inside the scaled frame), so it
     scales with the kart and the wheels stay on the road of the scaled physics.
   - Physics: `tune_apply` (in place of the call 0x42BFF0 at 0x437772, right before the Car load
-    builds the physics objects from the kart's values) calls `kart_scale`. For a size other than
-    100 % it multiplies these Car values by s = size / 100: mass (+60h), chassis size (+64h),
+    builds the physics objects from the kart's values) calls `kart_scale`. For a size or
+    a *Stärke* other than 100 % it multiplies these Car values by s = size / 100 and m = *Stärke* / 100
+    (m = s with *wie Größe*). By s: chassis size (+64h),
     centre of mass (+70h), chassis coll offset (+84h), wheel radius (+90h), the four wheel
-    offsets (+E0h), diff ratio (+13Ch) and downforce (+180h); the extra steering torque, its impulse and the upright torque factor (+1A8h, +1ACh,
-    +1B0h: torques the force function puts on the body as they are) by s²; it divides the wheel
+    offsets (+E0h) and diff ratio (+13Ch). By m: mass (+60h) and downforce (+180h). The extra steering torque, its impulse and the upright torque factor (+1A8h, +1ACh,
+    +1B0h: torques the force function puts on the body as they are) by m × s; it divides the wheel
     stiffness and damping (+A8h..+B4h, per mass) by s. So the kart stands on wheels of its size
     and its springs sag s times as far. The engine speed goes with speed × diff ratio / radius
-    and the drive force with torque × diff ratio, so the engine turns as fast at a speed as at
+    and the drive force with mass × torque × diff ratio, so the engine turns as fast at a speed as at
     100 % and the drive grows with the mass. Then the Car load computes mass and inertia from the
-    scaled geometry (0x4D5A40 at 0x436D94, inertia × s³); `kart_box` divides the inertia (body
-    +14h..+1Ch) by s, so it is the stock one × s². The tyres' forces (× s, at distances × s)
+    scaled geometry (0x4D5A40 at 0x436D94, inertia × m × s²); `kart_box` divides the inertia (body
+    +14h..+1Ch) by s, so it is the stock one × m × s. The tyres' forces (× m, at distances × s)
     then turn every kart as fast as at 100 %. Last, the steering: at the same wheel angle a
     kart s times as long drives a path 1/s as curved, so a small kart reached the tyres' limit
     sooner and turned in twice as quickly. `kart_scale` sets the max steering angle (+18Ch) to
@@ -256,7 +258,7 @@ and 7700 bytes of data in a new section, `.mod200`.
     steering and rest speeds (+184h, +188h, degrees per second) by the same ratio, so the wheel
     takes as long to the lock. The computer karts' steering (−angle × their steering at
     0x42CDA1) uses the same angle. The track's surface drag (*material resistance* ×
-    |v|², 0x43FD4E) is a force that does not grow with the mass: `kart_drag` takes it × s, for
+    |v|², 0x43FD4E) is a force that does not grow with the mass: `kart_drag` takes it × m, for
     the car whose vehicle (car+44h) the force function has.
   - The water of *Sumpf*: two invisible meshes put a kart back on the road. The water
     (`collision_drop.dff`) lies only 0.1 under the deck of the low bridge, 0.1 under the road in
@@ -1035,7 +1037,7 @@ patch keeps its records.
   | 0x2B04 | *Tempo* of the seven characters (dwords, *Standard* = −125) |
   | 0x2B20 | *Verbessert* of the seven characters (0 or 1) |
   | 0x2B3C | *An* of the seven characters (0 or 1) |
-  | 0x2B58 | *Größe* of the seven characters, then *Du* at 0x2B74 (percent, 50..200) |
+  | 0x2B58 | *Größe* of the seven characters, then *Du* at 0x2B74. The low byte is the size in percent (50..200), the next one *Stärke*: 0 *wie Größe*, 1..16 for 50..200 % in steps of 10. So a save without *Stärke* reads as *wie Größe*. |
   | 0x2B78 | The chosen entry of the list *Figuren*: 0 *Geändert*, 1..10 the presets, 0x20..0x27 the own slots |
   | 0x2B7C | Not used any more. Up to 1.14-pre90: *An*, *Größe* and *Du* of the single *Eigene* while a preset is chosen (15 bytes) |
   | 0x2B8C | `FGSZ`: this save has the sizes. Without it, every size is 100. |

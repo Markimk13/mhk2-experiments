@@ -5,7 +5,7 @@ import unittest
 
 import helpers  # noqa: F401 (sys.path)
 from mhk2patch import model
-from mhk2patch.consts import (EDIT_ITEM_ROWS, EDIT_ROWS, FALL_MAGIC, FALL_MARK, FALL_ROW, FALL_STD, FALL_VALUE,
+from mhk2patch.consts import (CHARS, EDIT_ITEM_ROWS, EDIT_ROWS, FALL_MAGIC, FALL_MARK, FALL_ROW, FALL_STD, FALL_VALUE,
                               ITEMX_SLOTS, OWN_BASE, OWN_FALL, OWN_OPP, OWN_OPP_MARK, PAGE_KART, PRESET_VALUES,
                               ROW_EDITX0, ROW_FALL, ROW_ITEMX0, ROW_ROWS, ROW_VALUE_LAST, SUB_PAGES, TOUR_PEND,
                               TUNE_PRESETS, TUNE_VALUES, TXT_CHG_FALL, TXT_FALL_INFO, TXT_FALL_PART, TXT_FALL_ROW,
@@ -19,8 +19,8 @@ BASE = 0x008D6000
 class Storage(unittest.TestCase):
     def test_row(self):
         self.assertEqual(ROW_FALL, ROW_VALUE_LAST + 1)
-        self.assertEqual(ROW_ROWS, ROW_FALL)
-        self.assertEqual(ROW_ITEMX0, ROW_FALL + 1)
+        self.assertEqual(ROW_ROWS, ROW_FALL + CHARS + 1)      # "Stärke" and its "Du" behind it
+        self.assertEqual(ROW_ITEMX0, ROW_ROWS + 1)
         self.assertEqual(FALL_ROW, (0, 400, 25, 100))
         self.assertEqual(FALL_ROW[3], FALL_STD)
         self.assertEqual(TXT_INFO[ROW_FALL - 1], TXT_FALL_INFO)

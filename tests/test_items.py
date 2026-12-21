@@ -595,7 +595,7 @@ class GridC(unittest.TestCase):
         self.assertEqual(ROW_ITEMD_END, ROW_ITEM_CELL0 + 16)
         self.assertEqual(ROW_ITEM_ALL0, ROW_ITEM_LAST + 1)
         self.assertEqual(ROW_VALUE_LAST - ROW_ITEM_ALL0 + 1, len(ITEM_STR_COLS))
-        self.assertEqual(ROW_ITEMX0, ROW_FALL + 1)
+        self.assertEqual(ROW_ITEMX0, ROW_ROWS + 1)
         self.assertLessEqual(ROW_ITEMX0 + ITEMX_SLOTS, 0x80)
         # every strength cell is on exactly one item's page, in column order
         rows = [r for i in range(ITEMS_N) for r in itemx_rows(i)]

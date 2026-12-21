@@ -369,15 +369,26 @@ def changes_tune(texts, values, fall=FALL_STD):
 
 
 def changes_chars(texts, values):
-    """The list of changed values of "Figuren" (chg_chars), from the rows ROW_CHAR_TEMPO..ROW_LAST: a column after the
-    other, one entry when all seven are the same, then "Du"."""
+    """The list of changed values of "Figuren" (chg_chars), from the rows ROW_CHAR_TEMPO..ROW_LAST (the sizes with
+    "Stärke" in them, char_size_pack): a column after the other, one entry when all seven are the same; behind
+    "Größe" and "Stärke" their "Du"."""
     out, std = [], char_preset_values(CHARS_STD)
+    sizes = [char_size_split(v) for v in values[ROW_CHAR_SIZE - ROW_CHAR_TEMPO:]]
     for k, first in enumerate(CHARS_COLS):
-        i, text = first - ROW_CHAR_TEMPO, texts[TXT_CHG_CHAR0 + k]
-        col = values[i:i + CHARS]
-        named = [(TXT_CHG_ALL, col[0])] if len(set(col)) == 1 else [(TXT_CH_CHAR0 + c, v) for c, v in enumerate(col)]
-        out += [text % ((texts[name], v) if "%d" in text else texts[name]) for name, v in named if v != std[i]]
-    return out + ([texts[TXT_CHG_DU] % values[-1]] if values[-1] != std[-1] else [])
+        text, du = texts[TXT_CHG_CHAR0 + k], None
+        if first == ROW_CHAR_SIZE:
+            col, own, du = [s for s, _ in sizes], SIZE_STD, TXT_CHG_DU
+        elif first == ROW_CHAR_STR:
+            col, own, du = [m for _, m in sizes], STR_FOLLOW, TXT_CHG_DU_STR
+        else:
+            i = first - ROW_CHAR_TEMPO
+            col, own = values[i:i + CHARS], std[i]
+        seven = col[:CHARS]
+        named = [(TXT_CHG_ALL, seven[0])] if len(set(seven)) == 1 else [(TXT_CH_CHAR0 + c, v) for c, v in enumerate(seven)]
+        out += [text % ((texts[name], v) if "%d" in text else texts[name]) for name, v in named if v != own]
+        if du and col[CHARS] != own:
+            out.append(texts[du] % col[CHARS])
+    return out
 
 
 def changes_items(texts, values):
@@ -682,7 +693,7 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
     `karts` the row "Karts" (KARTS_RANDOM: "Zufall"), `tempo` the row "Tempo", `perchar` the row
     "Pro Figur", `char_tempo` / `char_on` the columns "Tempo" and "An" of "Figuren" (None: all
     "Standard" / all on), `sizes` the column "Größe" and the row "Du" (#41 point 4; None: all
-    100 %). "Startplatz" and "Verbessert" (the row and the column) count as stock. With "Pro Figur"
+    100 %), as stored: with "Stärke" (char_size_pack), so a set "Stärke" makes it custom too. "Startplatz" and "Verbessert" (the row and the column) count as stock. With "Pro Figur"
     on, only a character's "Tempo" other than "Standard", a character switched off or a size other
     than 100 % makes it custom: any choice of "Figuren" with every "Tempo" on "Standard", every
     character on and every size 100 % races as the stock game. Since #43 the page "Items" counts
@@ -750,13 +761,24 @@ def kart_size(kart, humans, chars, sizes, du, counts=True):
     SIZE_STD unless the sizes count (`counts`: "Pro Figur" on and a race with computer karts,
     kart_size_on); then a human player's kart (kart < humans, both in a split screen) has `du`
     (the row "Du"), a computer kart the "Größe" of its character (`chars`: the character per kart,
-    as km_char; `sizes`: the column of the seven characters). A value outside SIZE_ROW (a broken
-    save) counts as SIZE_STD."""
+    as km_char; `sizes`: the column of the seven characters), both as stored (char_size_pack). A
+    value outside SIZE_ROW (a broken save) counts as SIZE_STD."""
     if not counts:
         return SIZE_STD
     humans = humans if humans in (1, 2) else 1
-    size = du if kart < humans else sizes[chars[kart]]
+    size, _ = char_size_split(du if kart < humans else sizes[chars[kart]])
     return size if SIZE_ROW[0] <= size <= SIZE_ROW[1] else SIZE_STD
+
+
+def kart_strength(kart, humans, chars, sizes, du, counts=True):
+    """The mass of kart number `kart` in percent of its character's (km_str, kart_size_pick): "Stärke", or the
+    kart's size while that says "wie Größe" (STR_FOLLOW). The arguments as in kart_size."""
+    size = kart_size(kart, humans, chars, sizes, du, counts)
+    if not counts:
+        return size
+    humans = humans if humans in (1, 2) else 1
+    _, strength = char_size_split(du if kart < humans else sizes[chars[kart]])
+    return strength if 0 < strength <= SIZE_ROW[1] else size
 
 
 def finish_times(karts):
@@ -809,24 +831,25 @@ def water_low(level):
     return WATER_LOW if level in (LEVEL_SUMPF, LEVEL_EGYPT) else 0.0
 
 
-def kart_scaled(size, car):
+def kart_scaled(size, car, strength=None):
     """The Car values of a kart of `size` percent (kart_scale, before the Car load builds its physics
     objects): `car` maps an offset in the Car object to its float, as karts.txt and the class gave
-    it; every float of KSIZE_SCALED (geometry, diff ratio, mass, downforce) times
-    s = size / 100, the torques on the body times s^2 (as the inertia), the springs and dampers
-    (per mass) divided by s, in float32 as the game does.
-    At 100 % nothing changes."""
-    if size == SIZE_STD:
+    it; every float of KSIZE_SCALED times its factors: s = size / 100 for the geometry and the diff ratio,
+    m = strength / 100 (None: "wie Größe", the size) for the mass and the downforce, both for the torques on
+    the body (as the inertia); the springs and dampers (per mass) divided by s, in float32 as the
+    game does. At 100 % nothing changes."""
+    strength = size if strength is None else strength
+    if size == strength == SIZE_STD:
         return dict(car)
     f32 = lambda x: struct.unpack("<f", struct.pack("<f", x))[0]
-    s = f32(size / SIZE_STD)
+    s, m = f32(size / SIZE_STD), f32(strength / SIZE_STD)
     out = dict(car)
-    for off, n, power in KSIZE_SCALED:
+    for off, n, factors in KSIZE_SCALED:
         for k in range(n):
             at = off + 4 * k
             if at in out:
-                for _ in range(max(power, 1)):              # s^2: two passes, as kart_scale
-                    out[at] = f32(out[at] * s if power > 0 else out[at] / s)
+                for f in factors:                           # one pass per factor, as kart_scale
+                    out[at] = f32(out[at] / s if f == KSIZE_DIV_S else out[at] * (m if f == KSIZE_M else s))
     return out
 
 

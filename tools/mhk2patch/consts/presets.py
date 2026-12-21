@@ -286,9 +286,11 @@ assert max(CHARS_PRESET_ROWS, len(ITEM_CELLS)) <= LIST_VALUES and OWN_LIST + 4 <
 
 
 def row_offset(row):
-    """Where the dword of value row `row` (1..ROW_ITEM_LAST, ROW_FALL) is in GameParameters (tune_row_ptr)."""
+    """Where the dword of value row `row` (1..ROW_ITEM_LAST, ROW_FALL, ROW_CHAR_STR..) is in GameParameters (tune_row_ptr)."""
     if row == ROW_FALL:
         return FALL_VALUE
+    if row >= ROW_CHAR_STR:                     # "Stärke": in the "Größe" of the same character (char_size_pack)
+        return CHAR_SIZE_VALUES + 4 * (row - ROW_CHAR_STR)
     if row >= ROW_ITEM_RESPAWN:
         return ITEM_RESPAWN_VALUE + 4 * (row - ROW_ITEM_RESPAWN)
     return TUNE_VALUES + 4 * (row - 1) if row < ROW_PERCHAR else PERCHAR_VALUE + 4 * (row - ROW_PERCHAR)

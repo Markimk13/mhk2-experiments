@@ -16,7 +16,7 @@ def emit_rows_refresh(a):
     a.label("tune_item_row")
     a.raw("8B 8E 40 01 00 00", "mov         ecx,dword ptr [esi+00000140h]")
     a.raw("83 F9 %02X" % PAGE_TUNING, "cmp         ecx,%s" % _imm(PAGE_TUNING))
-    a.jcc_short("je", "tune_item_row_tuning")
+    a.jcc_near("je", "tune_item_row_tuning")
     a.call("sub_rows")
     a.raw("03 C1", "add         eax,ecx")
     a.raw("3B C1", "cmp         eax,ecx")
@@ -25,7 +25,7 @@ def emit_rows_refresh(a):
     a.jcc_short("jge", "tune_item_row_none")
     a.jmp("opp_item_map")                         # "Gegner": in the order of OPP_ITEM_ROWS
     # The row of "Gegner" that its item n shows: eax = 9 + n -> eax = OPP_ITEM_ROWS[n]; of
-    # "Figuren": eax = 14 + n -> CHARS_ITEM_ROWS[n]; any other row stays. Keeps the other registers.
+    # "Figuren": eax = ROW_CHARSX0 + n -> CHARS_ITEM_ROWS[n]; any other row stays. Keeps the other registers.
     a.label("opp_item_map")
     a.raw("83 F8 %02X" % ROW_OPP, "cmp         eax,%s" % _imm(ROW_OPP))
     a.jcc_short("jb", "opp_item_map_done")
@@ -56,10 +56,18 @@ def emit_rows_refresh(a):
     a.label("opp_item_map_edit")
     assert ROW_EDITX0 == ROW_ITEMX0 + ITEMX_SLOTS
     a.raw("83 F8 %02X" % (ROW_EDITX0 + EDIT_ROWS), "cmp         eax,%s" % _imm(ROW_EDITX0 + EDIT_ROWS))
-    a.jcc_short("jae", "opp_item_map_done")
+    a.jcc_short("jae", "opp_item_map_chars")
     a.raw("55", "push        ebp")
     a.call("tune_base")
     disp = tdisp(a, "edit_item_rows") - ROW_EDITX0 & 0xFFFFFFFF
+    a.raw("0F B6 84 05 " + _le(disp), "movzx       eax,byte ptr [ebp+eax+%08Xh]" % disp)
+    a.raw("5D", "pop         ebp")
+    a.jmp_short("opp_item_map_done")
+    a.label("opp_item_map_chars")                 # the page "Figuren" (sub rows ROW_CHARSX0 + n)
+    assert ROW_CHARSX0 == ROW_EDITX0 + EDIT_ROWS
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    disp = tdisp(a, "chars_item_rows") - ROW_CHARSX0 & 0xFFFFFFFF
     a.raw("0F B6 84 05 " + _le(disp), "movzx       eax,byte ptr [ebp+eax+%08Xh]" % disp)
     a.raw("5D", "pop         ebp")
     a.jmp_short("opp_item_map_done")
@@ -368,6 +376,7 @@ def emit_rows_refresh(a):
     a.raw("5A", "pop         edx")
     a.call("chars_keep_one")                      # "An": the last character that is on stays on
     a.call("items_edit")                          # "Alle Items": the whole column
+    a.call("size_join")                           # "Größe", "Stärke": the other one of the two stays
     a.raw("89 02", "mov         dword ptr [edx],eax")
     a.call("lists_changed")                       # which entry do "Figuren" / the items' grid equal now?
     a.raw("83 FF %02X" % ROW_ITEM_PERITEM, "cmp         edi,%s" % _imm(ROW_ITEM_PERITEM))
@@ -395,6 +404,8 @@ def emit_rows_refresh(a):
     # ("Zufall"), and right from there kart_min again; on the items' cells the next multiple of the
     # step (tempo_add_item). ebx = GameParameters. Keeps the other registers.
     a.label("tempo_add")
+    a.raw("83 FF %02X" % ROW_CHAR_STR, "cmp         edi,%s" % _imm(ROW_CHAR_STR))
+    a.jcc_near("jae", "tempo_add_str")                # "Stärke": the second byte
     a.raw("83 FF %02X" % ROW_FALL, "cmp         edi,%s" % _imm(ROW_FALL))
     a.jcc_short("je", "tempo_add_plain")              # "Runterfall-Zeit": its step
     a.raw("83 FF %02X" % ROW_ITEM_CELL0, "cmp         edi,%s" % _imm(ROW_ITEM_CELL0))
@@ -408,6 +419,10 @@ def emit_rows_refresh(a):
     a.raw("83 FF %02X" % CHARS, "cmp         edi,%s" % _imm(CHARS))
     a.raw("5F", "pop         edi")                                  # keeps the flags
     a.jcc_short("jb", "tempo_add_steps")
+    a.raw("83 FF %02X" % ROW_CHAR_SIZE, "cmp         edi,%s" % _imm(ROW_CHAR_SIZE))
+    a.jcc_short("jb", "tempo_add_plain")
+    a.raw("83 FF %02X" % ROW_SIZE_DU, "cmp         edi,%s" % _imm(ROW_SIZE_DU))
+    a.jcc_near("jbe", "tempo_add_size")               # "Größe": the first byte
     a.label("tempo_add_plain")
     a.raw("03 02", "add         eax,dword ptr [edx]")
     a.raw("C3", "ret")
@@ -456,6 +471,35 @@ def emit_rows_refresh(a):
     a.raw("5E", "pop         esi")
     a.raw("59", "pop         ecx")
     a.raw("5B", "pop         ebx")
+    a.raw("C3", "ret")
+
+    # "Größe" and "Stärke" share a dword (char_size_pack): each steps its own byte ...
+    a.label("tempo_add_size")
+    a.raw("51", "push        ecx")
+    a.raw("0F B6 0A", "movzx       ecx,byte ptr [edx]")
+    a.jmp_short("tempo_add_part")
+    a.label("tempo_add_str")
+    a.raw("51", "push        ecx")
+    a.raw("0F B6 4A 01", "movzx       ecx,byte ptr [edx+1]")
+    a.label("tempo_add_part")
+    a.raw("03 C1", "add         eax,ecx")
+    a.raw("59", "pop         ecx")
+    a.raw("C3", "ret")
+    # ... and gets the other one back: eax = the new value of row edi, edx = the dword's address. Returns
+    # eax = the dword (any other row: as it was). Keeps the other registers.
+    a.label("size_join")
+    a.raw("83 FF %02X" % ROW_CHAR_STR, "cmp         edi,%s" % _imm(ROW_CHAR_STR))
+    a.jcc_short("jae", "size_join_str")
+    a.raw("83 FF %02X" % ROW_CHAR_SIZE, "cmp         edi,%s" % _imm(ROW_CHAR_SIZE))
+    a.jcc_short("jb", "size_join_done")
+    a.raw("83 FF %02X" % ROW_SIZE_DU, "cmp         edi,%s" % _imm(ROW_SIZE_DU))
+    a.jcc_short("ja", "size_join_done")
+    a.raw("8A 62 01", "mov         ah,byte ptr [edx+1]")
+    a.label("size_join_done")
+    a.raw("C3", "ret")
+    a.label("size_join_str")
+    a.raw("8A E0", "mov         ah,al")
+    a.raw("8A 02", "mov         al,byte ptr [edx]")
     a.raw("C3", "ret")
 
     # A cell of "Items" or a row of "Alle Items" (there in % of its first item's own value): the next
@@ -553,8 +597,7 @@ def emit_chars_keep(a):
 def emit_chars_names(a):
     """The names of the page "Figuren" (chars_names): the row of the selected item in orange."""
     # The eight names of "Figuren" (behind its explanation: the seven characters and "Du"), the one
-    # of the selected item's row in orange (items n, n + 7, n + 14, n + 21 are the same character,
-    # item CHARS_ITEM_DU is "Du"). esi = menu, ebp = tune_T.
+    # of the selected item's row in orange (char_of). esi = menu, ebp = tune_T.
     # Clobbers eax, ecx, edx.
     first = TUNE_LIMIT_ITEM["chars"] + 2
     a.label("chars_names")
@@ -583,7 +626,7 @@ def emit_chars_names(a):
     a.raw("83 C4 08", "add         esp,8")
     a.raw("8B C4", "mov         eax,esp")
     a.raw("50", "push        eax")
-    a.raw("B8 " + _le(TXT_TUNE_NAME), "mov         eax,%s" % _imm(TXT_TUNE_NAME))
+    a.raw("B8 " + _le(TXT_CHARS_NAME), "mov         eax,%s" % _imm(TXT_CHARS_NAME))
     a.raw("3B FB", "cmp         edi,ebx")
     a.jcc_short("jne", "chars_names_fmt")
     a.raw("40", "inc         eax")

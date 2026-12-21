@@ -166,7 +166,7 @@ in the game explains them.
 **Opponents.** *Select Championship → Advanced → Opponents* sets the computer karts of every class.
 *Pace* (*Tempo*) sets how fast they drive. *Computer karts* (*Computer-Karts*) sets how many
 race, from 1 to 49 or at random. *Improved opponents* (*Verbesserte Gegner*) sets how many drive a racing line that a
-player drove. *Per character* (*Pro Figur*) gives each character its own pace and kart size, from a list of presets or 8 of your own. → [Opponents](docs/opponents.md)
+player drove. *Per character* (*Pro Figur*) gives each character its own pace, kart size and strength in crashes, from a list of presets or 8 of your own. → [Opponents](docs/opponents.md)
 
 ![page Opponents](screenshots/13-opponents.png)
 
@@ -231,7 +231,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
 | [Walkthrough](docs/walkthrough.md) | How the new settings open step by step, what to win for each step, how to skip it |
 | [Advanced](docs/advanced.md) | The page *Advanced*: all settings of a championship at a glance, *Randomize all*, *All default* |
-| [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, values and kart sizes per character with ten presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
+| [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, pace, kart size and strength per character with ten presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
 | [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with seven presets and 8 of your own, how long placed items stay |
 | [Challenges](docs/challenges.md) | The page *Challenge*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
 | [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |

@@ -101,24 +101,42 @@ def emit_change_lists(a):
     a.label("chg_tune_fall")
     a.raw("C3", "ret")
 
-    # "Figuren", a column after the other, then "Du".
+    # "Figuren", a column after the other; "Größe" and "Stärke", which share their dwords, each with "Du" behind.
     a.label("chg_chars")
     a.raw("56", "push        esi")
     for k, (off, std) in enumerate(((CHAR_ON_VALUES, ON_ROW[3]), (CHAR_TEMPO_VALUES, OPP_STANDARD),
-                                    (CHAR_SMART_VALUES, SMART_ROW[3]), (CHAR_SIZE_VALUES, SIZE_ROW[3]))):
+                                    (CHAR_SMART_VALUES, SMART_ROW[3]))):
         std &= 0xFFFFFFFF
         a.raw("8D B3 " + _le(off), "lea         esi,[ebx+%08Xh]" % off)
         a.raw("B9 " + _le(std), "mov         ecx,%s" % _imm(std))
         a.raw("B8 " + _le(TXT_CHG_CHAR0 + k), "mov         eax,%s" % _imm(TXT_CHG_CHAR0 + k))
         a.call("chg_char_col")
+    assert SIZE_DU_VALUE == CHAR_SIZE_VALUES + 4 * CHARS
+    for k, lab, std, du in ((3, "chg_size", SIZE_STD, TXT_CHG_DU), (4, "chg_str", STR_FOLLOW, TXT_CHG_DU_STR)):
+        a.raw("83 EC 20", "sub         esp,20h")          # the eight values of this part
+        a.raw("33 C9", "xor         ecx,ecx")
+        a.label(lab)
+        a.raw("8B 84 8B " + _le(CHAR_SIZE_VALUES), "mov         eax,dword ptr [ebx+ecx*4+%08Xh]" % CHAR_SIZE_VALUES)
+        if k == 3:
+            a.raw("0F B6 C0", "movzx       eax,al")
+        else:
+            a.call("str_pct")
+        a.raw("89 04 8C", "mov         dword ptr [esp+ecx*4],eax")
+        a.raw("41", "inc         ecx")
+        a.raw("83 F9 %02X" % (CHARS + 1), "cmp         ecx,%s" % _imm(CHARS + 1))
+        a.jcc_short("jb", lab)
+        a.raw("8B F4", "mov         esi,esp")
+        a.raw("B9 " + _le(std), "mov         ecx,%s" % _imm(std))
+        a.raw("B8 " + _le(TXT_CHG_CHAR0 + k), "mov         eax,%s" % _imm(TXT_CHG_CHAR0 + k))
+        a.call("chg_char_col")
+        a.raw("8B 4C 24 %02X" % (4 * CHARS), "mov         ecx,dword ptr [esp+%s]" % _imm(4 * CHARS))
+        a.raw("83 C4 20", "add         esp,20h")
+        a.raw("83 F9 %02X" % std, "cmp         ecx,%s" % _imm(std))
+        a.jcc_short("je", lab + "_done")
+        a.raw("B8 " + _le(du), "mov         eax,%s" % _imm(du))
+        a.call("chg_add")
+        a.label(lab + "_done")
     a.raw("5E", "pop         esi")
-    off = CHAR_SIZE_VALUES + 4 * CHARS
-    a.raw("8B 8B " + _le(off), "mov         ecx,dword ptr [ebx+%08Xh]" % off)
-    a.raw("83 F9 %02X" % SIZE_ROW[3], "cmp         ecx,%s" % _imm(SIZE_ROW[3]))
-    a.jcc_short("je", "chg_chars_done")
-    a.raw("B8 " + _le(TXT_CHG_DU), "mov         eax,%s" % _imm(TXT_CHG_DU))
-    a.call("chg_add")
-    a.label("chg_chars_done")
     a.raw("C3", "ret")
 
     # One column: the seven values at esi, the game's ecx, the text eax. All the same: one entry, "Alle ...".

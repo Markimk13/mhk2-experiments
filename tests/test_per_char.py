@@ -137,7 +137,7 @@ class CharOn(unittest.TestCase):
         self.assertEqual(ON_ROW, (0, 1, 1, 1))                            # on by default
         self.assertEqual(CHARS_ITEM_ROWS[:CHARS], tuple(range(ROW_CHAR_ON, ROW_CHAR_ON + CHARS)))
         self.assertEqual(CHARS_ITEM_ROWS[CHARS:2 * CHARS], tuple(range(ROW_CHAR_TEMPO, ROW_CHAR_TEMPO + CHARS)))
-        self.assertEqual(TUNE_LIMIT_ITEM["chars"], 4 * CHARS + 6)     # five buttons + "Größe" and "Du" (#41 point 4)
+        self.assertEqual(TUNE_LIMIT_ITEM["chars"], 5 * CHARS + 7)     # five buttons + "Größe", "Stärke" with "Du"
         self.assertEqual(TXT_INFO[ROW_CHAR_ON - 1:ROW_CHAR_ON - 1 + CHARS], (TXT_CHAR_ON_INFO,) * CHARS)
 
     def test_all_on_is_as_before_up_to_7_karts(self):
@@ -197,6 +197,105 @@ def preset_tempos(k):
     """"Tempo" of the seven characters in built-in preset k (1..)."""
     from mhk2patch.consts import char_preset_values
     return list(char_preset_values(k)[:CHARS])
+
+
+class KartStrength(unittest.TestCase):
+    """The column "Stärke" of "Figuren" (1.14, #41): the kart's mass in crashes, in the second byte of "Größe"."""
+
+    def test_storage(self):
+        from mhk2patch.consts import (CHAR_SIZE_VALUES, CHARS_COL_ITEMS, CHARS_COLS, CHARS_ITEM_DU, CHARS_ITEM_ROWS,
+                                      CHARS_ITEM_STR, CHARS_ITEM_STR_DU, CHARS_PRESET_ROWS, PAGE_CHARS, ROW_CHAR_STR,
+                                      ROW_CHARSX0, ROW_FALL, ROW_ROWS, ROW_STR_DU, SIZE_DU_VALUE, STR_FOLLOW, STR_ROW,
+                                      SUB_PAGES, TXT_CHAR_STR_INFO, TXT_INFO, TXT_STR_DU_INFO, char_size_pack,
+                                      char_size_split)
+        self.assertEqual((ROW_CHAR_STR, ROW_STR_DU, ROW_ROWS), (ROW_FALL + 1, ROW_FALL + 8, ROW_FALL + 8))
+        for c in range(CHARS):                                          # no dword of their own
+            self.assertEqual(row_offset(ROW_CHAR_STR + c), CHAR_SIZE_VALUES + 4 * c)
+        self.assertEqual(row_offset(ROW_STR_DU), SIZE_DU_VALUE)
+        self.assertEqual(CHARS_PRESET_ROWS, 29)
+        self.assertEqual(STR_ROW, (0, 16, 1, 0))
+        self.assertEqual(char_size_split(100), (100, STR_FOLLOW))       # what an old save, slot or preset has
+        seen = set()
+        for size in range(50, 201, 10):
+            self.assertEqual(char_size_pack(size), size)
+            for n in range(1, STR_ROW[1] + 1):
+                v = char_size_pack(size, 40 + 10 * n)
+                self.assertEqual((v & 0xFF, v >> 8), (size, n))
+                self.assertEqual(char_size_split(v), (size, 40 + 10 * n))
+                self.assertLess(v, 0x8000)                              # the own slots keep words
+                seen.add(v)
+        self.assertEqual(len(seen), 16 * 16)
+        self.assertEqual(char_size_split(char_size_pack(200, 200)), (200, 200))
+        self.assertEqual(CHARS_COLS[-1], ROW_CHAR_STR)
+        self.assertEqual(CHARS_COL_ITEMS, (0, 7, 14, 21, 29))
+        self.assertEqual((CHARS_ITEM_DU, CHARS_ITEM_STR, CHARS_ITEM_STR_DU), (28, 29, 36))
+        self.assertEqual(CHARS_ITEM_ROWS[CHARS_ITEM_STR:], tuple(range(ROW_CHAR_STR, ROW_STR_DU + 1)))
+        self.assertIn((PAGE_CHARS, ROW_CHARSX0, ROW_CHARSX0 + 37), SUB_PAGES)
+        self.assertEqual(TXT_INFO[ROW_CHAR_STR - 1:ROW_STR_DU], (TXT_CHAR_STR_INFO,) * CHARS + (TXT_STR_DU_INFO,))
+
+    def test_presets_unchanged(self):
+        from mhk2patch.consts import STR_FOLLOW, char_preset_values, char_size_split
+        for k in range(1, len(CHAR_PRESETS) + 1):
+            for v in char_preset_values(k)[3 * CHARS:]:
+                self.assertEqual(char_size_split(v), (v, STR_FOLLOW))
+
+    def test_kart_strength(self):
+        from mhk2patch.consts import char_size_pack as pack
+        chars = [0, 4, 2, 6]
+        sizes = [100, 100, pack(200, 50), 100, pack(50, 200), 100, 150]
+        args = (chars, sizes, pack(100, 150))
+        self.assertEqual([model.kart_size(k, 1, *args) for k in range(4)], [100, 50, 200, 150])
+        self.assertEqual([model.kart_strength(k, 1, *args) for k in range(4)], [150, 200, 50, 150])   # Hank: "wie Größe"
+        self.assertEqual([model.kart_strength(k, 2, *args) for k in range(4)], [150, 150, 50, 150])
+        self.assertEqual({model.kart_strength(k, 1, *args, counts=False) for k in range(4)}, {100})
+        self.assertEqual(model.kart_strength(1, 1, chars, [0x7F64] * CHARS, 100), 100)     # a broken save
+
+    def test_physics(self):
+        # Größe 100: only what goes with the mass changes, each force and torque in the mass's proportion
+        car = {0x60: 20.0, 0x64: 0.625, 0x70: 0.1, 0x84: 0.1, 0x90: 0.2, 0xA8: 20000.0, 0xE0: 0.542, 0x13C: 4.6,
+               0x154: 1.8, 0x164: 2.0, 0x180: 0.5, 0x184: 170.0, 0x18C: 40.0, 0x1A8: 3.0, 0x1AC: 2.0, 0x1B0: 100.0}
+        for strength in (50, 200):
+            new = model.kart_scaled(100, car, strength)
+            for off in car:
+                m = strength / 100 if off in (0x60, 0x180, 0x1A8, 0x1AC, 0x1B0) else 1
+                self.assertAlmostEqual(new[off], car[off] * m, places=4, msg=hex(off))
+        # Größe and Stärke apart: the torques on the body go with the inertia (mass x size)
+        new = model.kart_scaled(200, car, 50)
+        self.assertAlmostEqual(new[0x60], 10.0)
+        self.assertAlmostEqual(new[0x64], 1.25)
+        self.assertAlmostEqual(new[0x180], 0.25)
+        self.assertAlmostEqual(new[0x1B0], 100.0)
+        # the drive per mass (mass x torque x diff ratio / radius) stays
+        self.assertAlmostEqual(new[0x13C] / new[0x90], car[0x13C] / car[0x90], places=4)
+
+    def test_custom_and_changes(self):
+        from mhk2patch.consts import CHARS_STD, char_preset_values, char_size_pack as pack
+        from mhk2patch.texts import text_overrides
+        self.assertTrue(model.opp_custom(perchar=1, sizes=[100] * CHARS + [pack(100, 120)]))
+        self.assertFalse(model.opp_custom(perchar=1, sizes=[pack(100)] * (CHARS + 1)))
+        self.assertFalse(model.opp_custom(perchar=0, sizes=[pack(100, 200)] * (CHARS + 1)))
+        for lang, want in (("de", ["Schneemann 200 % groß", "Dein Kart 50 % groß", "Schneemann Stärke 50 %",
+                                   "Dein Kart Stärke 150 %"]),
+                           ("en", ["Snowman size 200 %", "Your kart size 50 %", "Snowman strength 50 %",
+                                   "Your kart strength 150 %"])):
+            t = dict(text_overrides(lang, lines_only=True))
+            v = list(char_preset_values(CHARS_STD))
+            v[3 * CHARS + 4], v[-1] = pack(200, 50), pack(50, 150)
+            self.assertEqual(model.changes_chars(t, v), want)
+            v = list(char_preset_values(CHARS_STD))
+            v[3 * CHARS:4 * CHARS] = [pack(100, 70)] * CHARS
+            self.assertEqual(len(model.changes_chars(t, v)), 1)         # "Alle ..."
+
+    def test_tables_in_payload(self):
+        from mhk2patch.consts import CHARS_ITEM_ROWS, KM_SIZE, ROW_CHAR_STR, STR_ROW
+        from mhk2patch.payload import build_payload
+        base = 0x008D6000
+        code, _, labels = build_payload(base, (1.5, 1.6), (1.5, 2.0), version="1.14")
+        at = labels["chars_item_rows"] - base
+        self.assertEqual(code[at:at + len(CHARS_ITEM_ROWS)], bytes(CHARS_ITEM_ROWS))
+        at = labels["tune_rows"] - base + 8 * (ROW_CHAR_STR - 1)
+        self.assertEqual(code[at:at + 64], b"".join(v.to_bytes(2, "little") for v in STR_ROW) * 8)
+        self.assertEqual(KM_SIZE["km_str"], KM_SIZE["km_size"])
 
 
 class FiguresList(unittest.TestCase):
@@ -418,11 +517,11 @@ class KartSize(unittest.TestCase):
         self.assertEqual(CHAR_SIZE_VALUES, row_offset(ROW_CHAR_ON) + 4 * CHARS)   # the old rows stay where they were
         self.assertLessEqual(SIZE_DU_VALUE + 4, CHARS_SIZE_MARK)
         self.assertEqual(CHARS_SIZE_MARK + 4, CHARS_OWN_VALUES)
-        self.assertEqual(CHARS_COLS[-1], ROW_CHAR_SIZE)                   # right of "Verbessert"
+        self.assertEqual(CHARS_COLS[3], ROW_CHAR_SIZE)                    # right of "Verbessert"
         self.assertEqual(len(CHARS_X_COLS), len(CHARS_COLS))
         self.assertEqual(len(TXT_CHARS_HEADS), len(CHARS_COLS))
-        self.assertEqual(CHARS_ITEM_ROWS[3 * CHARS:], tuple(range(ROW_CHAR_SIZE, ROW_SIZE_DU + 1)))
-        self.assertEqual(CHARS_ITEM_ROWS[CHARS_ITEM_DU], ROW_SIZE_DU)    # "Du" the last item, below Hank's "Größe"
+        self.assertEqual(CHARS_ITEM_ROWS[3 * CHARS:CHARS_ITEM_DU + 1], tuple(range(ROW_CHAR_SIZE, ROW_SIZE_DU + 1)))
+        self.assertEqual(CHARS_ITEM_ROWS[CHARS_ITEM_DU], ROW_SIZE_DU)    # "Du" below Hank's "Größe"
         self.assertEqual(TXT_INFO[ROW_CHAR_SIZE - 1:ROW_LAST], (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,))
 
     def test_kart_size(self):
@@ -487,6 +586,7 @@ class KartSize(unittest.TestCase):
                0xE4: -0.1, 0x10C: 0.46, 0x13C: 6.0 / 1.3, 0x154: 1.4 * 1.3, 0x180: 0.5, 0x1F8: 0.0,
                0x200: -0.28, 0x184: 170.0, 0x110: 1.0, 0xA8: 20000.0, 0x1A8: 3.0, 0x1B0: 100.0}
         self.assertEqual(model.kart_scaled(100, car), car)
+        self.assertEqual(model.kart_scaled(200, car, 200), model.kart_scaled(200, car))     # "wie Größe"
         for size in (50, 200):
             s = size / 100
             new = model.kart_scaled(size, car)

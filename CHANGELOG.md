@@ -70,6 +70,10 @@ versions stay.
   highscore lists.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#19](https://github.com/Markimk13/mhk2-experiments/issues/19))
   → [Opponents](docs/opponents.md#per-character)
+- **Computer karts:** the page *Figuren* has a new column *Stärke* (50 to 200 %), also for your own
+  kart: a strong kart pushes others away in a crash and drives as fast as before. The default *wie
+  Größe* keeps the weight that comes with the size.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Highscores:** a championship with your own *Gegner* settings gets its own highscore lists,
   one per class and championship, such as *250 cc: eigene Einstellungen* in the highscore
   browser (after the six classes). Own settings are any number of computer karts other than 6, a

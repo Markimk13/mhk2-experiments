@@ -205,13 +205,42 @@ ITEMX_STRIDE = 8                # itemx_tab: the rows of each item, 0-terminated
 ROW_FALL = ROW_VALUE_LAST + 1
 FALL_ROW = (0, 400, 25, 100)
 FALL_STD = FALL_ROW[3]
-ROW_ROWS = ROW_FALL             # the rows with a value (tune_rows, TXT_INFO): 1..ROW_ROWS
+# "Stärke" of each character and of "Du" (1.14, #41; user 2026-12-21: "add figur setting stärke, next to size",
+# "Weight in crashes"): the mass of the kart in percent, so a strong kart pushes the others away; every force
+# and torque that goes with the mass is scaled with it, so alone on the track it drives the same (kart_scale).
+# STR_FOLLOW, the default: "wie Größe", as heavy as its size, as before this setting. The eight rows (ROW_CHAR_STR ..
+# ROW_STR_DU) have no dword of their own: the value sits in the second byte of the "Größe" of the same character
+# (char_size_pack), as steps, 0 for STR_FOLLOW, n for (n + 4) x 10 %. So a save, an own slot and a preset from
+# before hold "wie Größe", and whatever compares or copies the 29 values handles both.
+ROW_CHAR_STR = ROW_FALL + 1
+ROW_STR_DU = ROW_CHAR_STR + CHARS
+STR_FOLLOW = 0
+STR_BASE, STR_STEP = 4, SIZE_ROW[2]
+STR_ROW = (STR_FOLLOW, SIZE_ROW[1] // STR_STEP - STR_BASE, 1, STR_FOLLOW)      # in steps
+assert (1 + STR_BASE) * STR_STEP == SIZE_ROW[0]
+ROW_ROWS = ROW_STR_DU           # the rows with a value (tune_rows, TXT_INFO): 1..ROW_ROWS
+
+
+def char_size_pack(size, strength=STR_FOLLOW):
+    """The stored value of "Größe" with "Stärke" (percent, or STR_FOLLOW) in its second byte."""
+    return size | (strength // STR_STEP - STR_BASE if strength else 0) << 8
+
+
+def char_size_split(value):
+    """A stored value of "Größe" -> (size, strength), in percent; strength STR_FOLLOW: as the size (str_pct)."""
+    n = (value & 0xFFFFFFFF) >> 8
+    return value & 0xFF, (n + STR_BASE) * STR_STEP if n else STR_FOLLOW
+
+
 ROW_ITEMX0 = ROW_ROWS + 1
 assert ROW_ITEMX0 + ITEMX_SLOTS <= 0x80 and ITEMX_SLOTS < ITEMX_STRIDE
 # The edit page of the tuning class shows nine rows: the eight values of a preset, then "Runterfall-Zeit".
 # Its items are the sub rows ROW_EDITX0 + n, which opp_item_map turns into EDIT_ITEM_ROWS[n] (the rows 1..8
 # are not contiguous with ROW_FALL, and the sub rows 9.. are those of "Gegner").
 ROW_EDITX0 = ROW_ITEMX0 + ITEMX_SLOTS
+# The page "Figuren": its items are the sub rows ROW_CHARSX0 + n, which opp_item_map turns into CHARS_ITEM_ROWS[n].
+# They go past 7Fh, so these are compared as imm32.
+ROW_CHARSX0 = ROW_EDITX0 + EDIT_ROWS
 
 
 def item_row_col(row):
@@ -394,12 +423,16 @@ def char_preset_values(k):
 
 # The columns of "Figuren" from left to right, each with the first of its seven rows: item n shows
 # row CHARS_ITEM_ROWS[n] (opp_item_map), so the keys step down "An", then "Tempo", then
-# "Verbessert", then "Größe" with the row "Du" (item CHARS_ITEM_DU) at its end. The page's sub rows
-# (SUB_PAGES) count ROW_CHAR_TEMPO + n.
-CHARS_COLS = (ROW_CHAR_ON, ROW_CHAR_TEMPO, ROW_CHAR_SMART, ROW_CHAR_SIZE)
-CHARS_ITEM_ROWS = tuple(first + c for first in CHARS_COLS for c in range(CHARS)) + (ROW_SIZE_DU,)
-CHARS_ITEM_DU = len(CHARS_ITEM_ROWS) - 1
-assert sorted(CHARS_ITEM_ROWS) == list(range(ROW_CHAR_TEMPO, ROW_LAST + 1))
+# "Verbessert", then "Größe" with the row "Du" (item CHARS_ITEM_DU) at its end, then "Stärke" with
+# "Du" (item CHARS_ITEM_STR_DU). The page's sub rows (SUB_PAGES) count ROW_CHARSX0 + n.
+CHARS_COLS = (ROW_CHAR_ON, ROW_CHAR_TEMPO, ROW_CHAR_SMART, ROW_CHAR_SIZE, ROW_CHAR_STR)
+CHARS_ITEM_ROWS = tuple(first + c for first in CHARS_COLS[:-1] for c in range(CHARS)) + (ROW_SIZE_DU,) \
+    + tuple(range(ROW_CHAR_STR, ROW_STR_DU + 1))
+CHARS_ITEM_DU = CHARS_ITEM_ROWS.index(ROW_SIZE_DU)
+CHARS_ITEM_STR = CHARS_ITEM_ROWS.index(ROW_CHAR_STR)
+CHARS_ITEM_STR_DU = CHARS_ITEM_ROWS.index(ROW_STR_DU)
+CHARS_COL_ITEMS = tuple(CHARS_ITEM_ROWS.index(first) for first in CHARS_COLS)      # each column's first item
+assert sorted(CHARS_ITEM_ROWS) == list(range(ROW_CHAR_TEMPO, ROW_LAST + 1)) + list(range(ROW_CHAR_STR, ROW_STR_DU + 1))
 # The page "Gegner" since #41 (user 2026-12-07: "Computer Karts, Startplatz, then a small space,
 # then Pro Figur, Tempo, Verbesserte Gegner; and Tempo, Verbesserte Gegner should disappear from
 # here when Pro Figur is on"): OPP_HIDDEN_ROWS become empty labels while "Pro Figur" is on, and
@@ -638,14 +671,11 @@ OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Figuren" behind 
 # The page "Figuren": the characters' names (right-aligned up to 800 + x), then the columns of
 # CHARS_COLS ("An", "Tempo", "Verbessert"; each centred at 400 + x, a heading above), one row per
 # character, and the row "Du" below the seven with only "Größe" (#41 point 4; the explanation moved
-# down a row). Measured at 800 x 600: "Schneemann" about 206 units, "Standard" 152 (with its arrows
-# 215), "Nein" 76 (140): the four columns fit only with the names near the left edge, gaps of about
-# 12 units between a selected value and its neighbours, and "Größe" as a plain number ("200", about
-# 64 units, 115 with arrows; the explanation says it is percent; "100 %" ran past the right edge).
-# The headings are at scale 0.6 (the other pages' 0.7 left 8 units between "Verbessert" and
-# "Größe"; at 0.6 about 25).
-CHARS_X_NAMES = -580.0
-CHARS_X_COLS = (-98.0, 60.0, 218.0, 333.0)
+# down a row). With "Stärke" (five columns) the names are at scale 0.8 and the values at 0.7, as in the
+# grid of "Items": at full size four columns filled the page (800 x 600). "Größe" and "Stärke" are
+# plain numbers (the explanation says they are percent). The headings are at scale 0.6.
+CHARS_X_NAMES = -606.0
+CHARS_X_COLS = (-153.0, -34.0, 93.0, 188.0, 297.0)
 CHARS_Y_HEAD = 118
 assert len(CHARS_X_COLS) == len(CHARS_COLS)
 # The grid of "Items" (PAGE_ITEMD, #43 point 3; since the follow-up three columns, proposal C): the
@@ -715,7 +745,7 @@ assert len(EDIT_ITEM_ROWS) == EDIT_ROWS and ROW_EDITX0 + EDIT_ROWS <= 0x80
 SUB_PAGES = ((PAGE_KART, ROW_EDITX0, ROW_EDITX0 + EDIT_ROWS),   # (1.13: "Kart" has the eight values, "Welt" is gone;
                                                                 # 1.14: and "Runterfall-Zeit", EDIT_ITEM_ROWS)
              (PAGE_OPP, ROW_OPP, ROW_PERCHAR + 1),   # page, first row, row behind the last
-             (PAGE_CHARS, ROW_CHAR_TEMPO, ROW_LAST + 1),
+             (PAGE_CHARS, ROW_CHARSX0, ROW_CHARSX0 + len(CHARS_ITEM_ROWS)),
              (PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM + 1),
              (PAGE_ITEMD, ROW_ITEM_CELL0, ROW_ITEMD_END),
              (PAGE_ITEMX, ROW_ITEMX0, ROW_ITEMX0 + ITEMX_SLOTS))

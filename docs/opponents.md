@@ -6,7 +6,7 @@ The page *Opponents* (*Gegner*) sets the computer karts of your championships. *
 fast they drive. *Computer karts* (*Computer-Karts*) sets how many race with you, from 1 to 49 or at random.
 *Improved opponents* (*Verbesserte Gegner*) gives them a racing line that a player drove.
 *Starting position* (*Startplatz*) lets you start every race from the last place. *Per
-character* (*Pro Figur*) gives each character its own pace and its own kart size. The values
+character* (*Pro Figur*) gives each character its own pace, kart size and strength in crashes. The values
 hold in every class.
 
 ## Where to find it
@@ -152,7 +152,7 @@ have now. The list jumps right to it, and it is your choice as if you had select
 
 ![page Characters](../screenshots/25-characters.png)
 
-The page has one row for each character and four columns:
+The page has one row for each character and five columns:
 
 | Column | Values | Default | What it does |
 | --- | --- | --- | --- |
@@ -160,9 +160,10 @@ The page has one row for each character and four columns:
 | *Pace* (*Tempo*) | as *Pace* above | *default* | How fast this character drives |
 | *Improved* (*Verbessert*) | *Yes*, *No* | *No* | Whether this character uses the better driver of *Improved opponents* |
 | *Size* (*Größe*) | 50 to 200 (percent), in steps of 10 | 100 | How big the kart of this character is |
+| *Strength* (*Stärke*) | *as Size* (*wie Größe*), 50 to 200 (percent), in steps of 10 | *as Size* | How heavy this character's kart is in a crash |
 
-The last row, *You* (*Du*), has only *Size*. It sets the size of your own kart. With two
-players, it sets the size of both players' karts.
+The last row, *You* (*Du*), has only *Size* and *Strength*. It sets them for your own kart. With two
+players, it sets them for both players' karts.
 
 While *Per character* is on, the page *Opponents* hides *Pace* and *Improved opponents*. The text
 below the button *Opponents* then shows the computer karts, the preset and what it does (see
@@ -177,7 +178,7 @@ too. Copies of these characters fill the rest of the grid. For example, with onl
 race of 7 karts has the 6 other characters, as in the game. From the 8th kart, your own
 character also joins, as *Moorhuhn 2*.
 
-**Presets.** A preset sets all values of the page: *On*, *Pace*, *Improved*, *Size* and *You*.
+**Presets.** A preset sets all values of the page: *On*, *Pace*, *Improved*, *Size*, *Strength* and *You*.
 
 | Preset | What it sets |
 | --- | --- |
@@ -193,7 +194,7 @@ character also joins, as *Moorhuhn 2*.
 | *Chaos* | Each character has its own size and *Pace*. |
 
 The presets set every character on, improved, at *default* and at size 100 %, unless the table says
-otherwise. When you change a value of *Equal pace*, the *Pace* values are then fixed: 100, 100, 150,
+otherwise. *Strength* is *as Size* in all of them. When you change a value of *Equal pace*, the *Pace* values are then fixed: 100, 100, 150,
 120, 100, 180 and 110 % (*Moorhuhn* to *Hank*), a fit for 150 to 250 cc.
 
 Until you save your changes, the column *Own* shows them as *Changed* (*Geändert*). They count in
@@ -215,7 +216,7 @@ full, *Save* tells you to delete one first.
 springs, the box with which it hits walls and other karts, and its weight. A kart at 200 % is
 twice as long, wide and high, stands on wheels twice as big and weighs twice as much. Its engine
 is twice as strong too, so it accelerates and reaches the same top speed as a kart of normal
-size. In a crash it pushes lighter karts aside. A kart at 50 % is half as
+size. In a crash it pushes lighter karts aside (*Strength* can change this, see below). A kart at 50 % is half as
 big and half as heavy. Every size steers like a kart of normal size: a small kart turns in as
 quickly and drives the same curve at full lock, a big one gets more lock to make up for its
 length. The camera behind a bigger kart moves back and up with its size, so your kart fills as
@@ -236,6 +237,16 @@ lot of downforce, weight or gravity. A kart that leaves the road still goes into
 sizes count only in championships, while
 *Per character* is on. In time trials and challenges, every kart has its normal size.
 
+**Strength.** *Strength* sets how heavy a kart is when it hits another one, without a change of its
+size. A strong kart keeps more of its speed in a crash and pushes the other one farther away. A
+weak kart is pushed away itself. With *as Size*, a kart at size 200 % is twice as heavy, and one at
+50 % half as heavy. With a number, the size no longer matters for the weight: a small kart at
+*Strength* 200 is as heavy as a big one. 100 is the normal weight of the character; the characters
+differ a little there, as in the game.
+
+A kart alone on the road drives the same at every *Strength*: it accelerates, steers and brakes as
+before and reaches the same top speed. *Strength* counts in the same races as *Size*.
+
 ### Highscores
 
 A championship with your own settings of *Opponents* gets its own highscore lists. There is one
@@ -244,8 +255,8 @@ Einstellungen*) in the highscore browser, after the six classes. Your own settin
 
 - a number of *Computer karts* other than 6,
 - a *Pace* other than *default*,
-- with *Per character* on: a character with its own *Pace*, a character that is off, or a
-  *Size* other than 100,
+- with *Per character* on: a character with its own *Pace*, a character that is off, a
+  *Size* other than 100, or a *Strength* other than *as Size*,
 - item settings other than the game's (see [Items](items.md#where-the-settings-count)).
 
 *Starting position* and *Improved opponents* count as the game's race. Those results go into the
@@ -356,6 +367,21 @@ every 3 seconds until the race ended. Now the patch always puts a computer kart 
 road. Test races on Factory (250 cc, 120 seconds): the longest time without progress went from
 82 to 21 seconds. The time that a kart stood still went from 17 to 10 seconds. On the other
 tracks, the rule changes little.
+
+**Strength** (1.14). A kart drives straight into the back of a standing one at 24 units per second,
+250 cc, both at size 100 %, the mean of 2 or 3 crashes:
+
+| *Strength* of the moving kart | *Strength* of the standing kart | The moving kart loses | The standing kart gains |
+| --- | --- | --- | --- |
+| 100 | 100 | 10.7 | 11.9 |
+| 200 | 100 | 7.7 | 15.6 |
+| 200 | 50 | 4.9 | 18.5 |
+| 50 | 100 | 13.9 | 8.0 |
+| 50 | 200 | 16.5 | 5.6 |
+
+Alone on the road, karts at *Strength* 50, 100 and 200 reach 14.1 to 15.2 units per second after 0.5
+seconds, 27.5 to 29.3 after 1 second, 48.1 to 48.8 after 2 seconds and 54.6 to 54.7 after 90 units
+of road. One and the same kart differs as much from start to start.
 
 **Size** (1.14). A kart of size s (2 at 200 %) has s times the length, wheel size and weight.
 The diff ratio is s times as long too, so the engine turns as fast at a given speed and the drive
