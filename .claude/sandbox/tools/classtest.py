@@ -121,7 +121,7 @@ PAGE_CHARS = P.PAGE_CHARS               # "Figuren": "An", "Tempo" and "Verbesse
 CHAR_NAMES = ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank")
 CHAR_ON_INFO = ("Fährt diese Figur als Computer-Kart mit? Auch deine eigene.<br>Eine Figur bleibt immer an."
                 "<br>Gilt, solange Pro Figur an ist.")
-CHAR_SIZE_INFO = ("Kartgröße dieser Figur in Prozent: nur Aussehen und Kollision.<br>"
+CHAR_SIZE_INFO = ("Kartgröße dieser Figur in Prozent.<br>"
                   "Gilt mit Pro Figur in Rennen gegen Computer-Karts.")
 SIZE_DU_INFO = ("Größe deines Karts in Prozent (zu zweit: beide Karts).<br>"
                 "Gilt mit Pro Figur in Rennen gegen Computer-Karts.")
@@ -136,7 +136,7 @@ STARTPOS_TEXT = ("Startplatz: nach Wertung", "Startplatz: ganz hinten")
 PHYS_MANAGER = 0x005E84FC               # [[[it]+4]+4]+50h = the physics world's gravity, y
 PAGE_CONF = 0x26                        # the question before a delete or an overwrite (issue #22)
 ROW_NAMES = ("Motorkraft", "Haftung", "Gewicht", "Bremsen", "Lenkung", "Anpressdruck")
-CLEAN = ("<color 200 200 200 255>", "<font 30px_redoutline>", "</font>", "<scale 0.5>", "<scale 0.55>", "<scale 0.6>", "</scale>", "<color 255 210 64 255>", "<color 255 170 0 255>", "</color>")
+CLEAN = ("<color 200 200 200 255>", "<font 30px_redoutline>", "</font>", "<scale 0.5>", "<scale 0.55>", "<scale 0.6>", "<scale 0.7><marker> ", " <marker>", "<scale 0.7>", "<scale 0.8>", "</scale>", "<color 255 210 64 255>", "<color 255 170 0 255>", "</color>")
 
 
 def plain(text):
@@ -2102,9 +2102,11 @@ def scenario_gegner():
         its = items(g)
         note("   %r" % (its,))
         check("'Bearbeiten' opens the page 'Figuren', its first row selected", (g.menu_state(), sel(g)), (PAGE_CHARS, 0))
-        n_arrows = 4 * 7 + 1
-        check("41 items (the names joined to the first column): 4 x 7 arrows and 'Du', five buttons (two hidden), the limit, the explanation, 4 headings, the title",
-              (len(its), its and [t for t, _, _ in its[:n_arrows + 5]], its and its[-1][2]), (41, [3] * n_arrows + [1, 0, 0, 1, 1], "Standard"))
+        n_arrows = 5 * 7 + 2
+        check("50 items (the names joined to the first column): 5 x 7 arrows and twice 'Du', five buttons (two hidden), the limit, the explanation, 5 headings, the title",
+              (len(its), its and [t for t, _, _ in its[:n_arrows + 5]], its and its[-1][2]), (50, [3] * n_arrows + [1, 0, 0, 1, 1], "Standard"))
+        check("'Stärke' of the seven and 'Du': 'wie Größe' by default (1.14, more: strength_look.py)",
+              [x for _, _, x in its[P.CHARS_ITEM_STR:P.CHARS_ITEM_STR + 8]], ["wie Größe"] * 8)
         check("'Größe' and 'Du' at 100 by default (#41 point 4), with the marker; the column shows the numbers",
               ([gp_i32(g, P.CHAR_SIZE_VALUES + 4 * c) for c in range(8)], g.u32(g.gp + P.CHARS_SIZE_MARK),
                [x for _, _, x in its[21:29]]),

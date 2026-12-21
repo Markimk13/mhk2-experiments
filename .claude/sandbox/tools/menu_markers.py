@@ -104,7 +104,7 @@ def own_slots(g, values, count, slots, preset, last):
     """An own slot with a short name (chosen) and one with a wide name (a smaller text) in a list of presets."""
     v = list(struct.unpack("<%di" % count, g.read(g.gp + values, 4 * count)))
     for n, name in enumerate((b"Mix", b"W" * 15)):
-        v[count // 2] += 10
+        v[0 if count == P.CHARS_PRESET_ROWS else count // 2] += 10
         g.write(g.gp + slots + P.LIST_SLOT * n, struct.pack("<%dh" % count, *v).ljust(P.LIST_NAME, b"\0")
                 + name.ljust(16, b"\0") + struct.pack("<H", 1))
     put(g, values, *v)

@@ -83,7 +83,7 @@ def main(out):
 
         print("items:", C.items(g))
 
-        g.write(g.menu + 0x148, (P.CHARS_ITEM_DU + 1).to_bytes(4, "little"))   # "Zurück"
+        g.write(g.menu + 0x148, (P.CHARS_ITEM_SAVE + 4).to_bytes(4, "little"))   # "Zurück"
 
         time.sleep(0.5)
 

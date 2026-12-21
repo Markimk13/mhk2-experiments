@@ -541,7 +541,7 @@ def test_doc(out):
         F, I = List("figl"), List("itml")
         x = list(F.preset_values(F.std))
         size = P.ROW_CHAR_SIZE - P.ROW_CHAR_TEMPO
-        x[size], x[size + 3], x[-1] = 80, 200, 50
+        x[size], x[size + 3], x[size + 4], x[-1] = 80, 200, P.char_size_pack(100, 150), 50
         y = list(I.preset_values(5))                     # every strength 200 %
         y[:8] = [20, 15, 10, 5, 15, 0, 15, 10]
         y[8:16] = [30] * 8

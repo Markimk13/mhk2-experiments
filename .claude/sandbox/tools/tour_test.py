@@ -494,8 +494,8 @@ def test_tuning(out):
         check("every preset, Bearbeiten", (P.PICK_ITEM_EDIT in shown(g), len(shown(g)) > 20), (True, True))
         press(g, "select", P.PICK_ITEM_EDIT)
         shot("whole_edit")
-        check("Bearbeiten: the eight rows, Speichern, Zurücksetzen, Zurück", shown(g),
-              list(range(8)) + [P.EDIT_ITEM_SAVE, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK])
+        check("Bearbeiten: the %d rows, Speichern, Zurücksetzen, Zurück" % P.EDIT_ROWS, shown(g),
+              list(range(P.EDIT_ROWS)) + [P.EDIT_ITEM_SAVE, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK])
         check("the goal of the tuning class is gone", champ(g, 5)[P.CHAMP_ITEM_ERW + 2], T[P.TXT_TOUR_GOAL0 + state(g)[0]])
     finally:
         g.kill()
