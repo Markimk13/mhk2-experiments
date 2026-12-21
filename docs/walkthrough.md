@@ -37,7 +37,7 @@ flowchart TB
     B4["<b>250 cc</b><br><i>Win Championship 2 in 200 cc</i>"]
     B5["<b>Tuning</b><br>with five presets<br><i>Win Championship 2 in 250 cc</i>"]
     B6["<b>Tuning: all presets</b><br>Edit with Gearing and Engine power<br><i>Win a championship in Tuning<br>with a built-in preset</i>"]
-    B7["<b>Tuning: the whole page</b><br>Edit with all eight values, own presets<br><i>Win a championship in Tuning with<br>Gearing or Engine power changed</i>"]
+    B7["<b>Tuning: the whole page</b><br>Edit with all nine values, own presets<br><i>Win a championship in Tuning with<br>Gearing or Engine power changed</i>"]
 
     C["<b>In each class from 50 cc to 250 cc</b><br>Championship 2 and tracks 5 to 8<br><i>Win Championship 1 in that class</i>"]
 

@@ -348,7 +348,7 @@ def emit_edit_page(a):
     a.jcc_near("jne", "sub_build_back")
     a.call("edit_own")                            # the edit page's buttons
     a.raw("8B F8", "mov         edi,eax")
-    assert (EDIT_ITEM_SAVE, EDIT_ITEM_BACK) == (ROW_GRAVITY, ROW_GRAVITY + len(EDIT_BUTTONS) - 1)
+    assert (EDIT_ITEM_SAVE, EDIT_ITEM_BACK) == (EDIT_ROWS, EDIT_ROWS + len(EDIT_BUTTONS) - 1)
     a.call("edit_btns")
     a.raw("BF " + _le(TUNE_Y_LIMIT["kart"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["kart"]))   # (the text routine clobbers eax)
     a.jmp("sub_build_limit")

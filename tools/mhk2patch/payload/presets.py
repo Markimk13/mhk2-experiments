@@ -305,6 +305,23 @@ def emit_own_presets(a):
     a.raw("C7 80 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "mov         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
     a.label("std_done")
+    # Up to 1.14-pre133 there was no "Runterfall-Zeit": 100 % in the value and in every own slot (a 1.9 save
+    # held the slots' "Tempo" there)
+    a.raw("81 B8 %s %s" % (_le(FALL_MARK), _le(FALL_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (FALL_MARK, _imm(FALL_MAGIC)))
+    a.jcc_short("je", "fall_done")
+    a.raw("C7 80 %s %s" % (_le(FALL_VALUE), _le(FALL_STD)),
+          "mov         dword ptr [eax+%08Xh],%s" % (FALL_VALUE, _imm(FALL_STD)))
+    a.raw("33 C9", "xor         ecx,ecx")
+    a.label("fall_slots")
+    a.raw("66 C7 84 48 %s %s" % (_le(OWN_FALL), struct.pack("<H", FALL_STD).hex(" ")),
+          "mov         word ptr [eax+ecx*2+%08Xh],%s" % (OWN_FALL, _imm(FALL_STD)))
+    a.raw("41", "inc         ecx")
+    a.raw("83 F9 %02X" % OWN_SLOTS, "cmp         ecx,%s" % _imm(OWN_SLOTS))
+    a.jcc_short("jb", "fall_slots")
+    a.raw("C7 80 %s %s" % (_le(FALL_MARK), _le(FALL_MAGIC)),
+          "mov         dword ptr [eax+%08Xh],%s" % (FALL_MARK, _imm(FALL_MAGIC)))
+    a.label("fall_done")
     a.raw("81 B8 %s %s" % (_le(TUNE_MARK), _le(TUNE_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (TUNE_MARK, _imm(TUNE_MAGIC)))
     a.jcc_short("je", "tune_defaults_done")
@@ -313,6 +330,8 @@ def emit_own_presets(a):
           "mov         dword ptr [eax+%08Xh],%s" % (TUNE_MARK, _imm(TUNE_MAGIC)))
     a.raw("C7 80 %s %s" % (_le(TUNE_LAST), _le(TUNE_PRESET_DEFAULT)),
           "mov         dword ptr [eax+%08Xh],%s" % (TUNE_LAST, _imm(TUNE_PRESET_DEFAULT)))
+    a.raw("C7 80 %s %s" % (_le(FALL_VALUE), _le(FALL_STD)),
+          "mov         dword ptr [eax+%08Xh],%s" % (FALL_VALUE, _imm(FALL_STD)))
     a.raw("33 C9", "xor         ecx,ecx")           # the eight values; "Gegner" is not the tuning class's
     a.label("tune_defaults_next")
     disp = tdisp(a, "tune_rows") + 6 & 0xFFFFFFFF
@@ -395,8 +414,8 @@ def emit_preset_names(a):
     a.raw("8D BC 3D " + _le(tdisp(a, "tune_presets")), "lea         edi,[ebp+edi+%08Xh]" % tdisp(a, "tune_presets"))
     a.raw("C3", "ret")                            # not zero: "not equal"
 
-    # Do the preset at edi and the eight values agree? Returns "equal" if they do.
-    # ebx = GameParameters. Clobbers ecx, edx.
+    # Do the preset at edi and the eight values agree, and its "Runterfall-Zeit" (preset_fall) the value's?
+    # Returns "equal" if they do. ebx = GameParameters. Clobbers ecx, edx.
     a.label("tune_equal")
     a.raw("33 C9", "xor         ecx,ecx")
     a.label("tune_equal_next")
@@ -406,11 +425,35 @@ def emit_preset_names(a):
     a.raw("41", "inc         ecx")
     a.raw("83 F9 %02X" % PRESET_VALUES, "cmp         ecx,%d" % PRESET_VALUES)
     a.jcc_short("jb", "tune_equal_next")
-    a.label("tune_equal_done")                    # (after the last value the count compares "equal")
+    a.call("preset_fall")
+    a.raw("3B 93 " + _le(FALL_VALUE), "cmp         edx,dword ptr [ebx+%08Xh]" % FALL_VALUE)
+    a.label("tune_equal_done")
     a.raw("C3", "ret")
 
-    # The preset at edi into the eight values. ebx = GameParameters. Clobbers eax, ecx.
+    # "Runterfall-Zeit" of the preset at edi: edx = the word of its own slot (OWN_FALL), 100 % for a built-in
+    # one. ebx = GameParameters. Keeps the other registers.
+    a.label("preset_fall")
+    a.raw("8B D7", "mov         edx,edi")
+    a.raw("2B D3", "sub         edx,ebx")
+    a.raw("81 EA " + _le(OWN_BASE), "sub         edx,%s" % _imm(OWN_BASE))
+    a.raw("81 FA " + _le(OWN_SLOT * OWN_SLOTS), "cmp         edx,%s" % _imm(OWN_SLOT * OWN_SLOTS))
+    a.jcc_short("jae", "preset_fall_builtin")
+    a.raw("C1 EA 05", "shr         edx,5")
+    assert OWN_SLOT == 1 << 5
+    a.raw("0F B7 94 53 " + _le(OWN_FALL), "movzx       edx,word ptr [ebx+edx*2+%08Xh]" % OWN_FALL)
+    a.raw("C3", "ret")
+    a.label("preset_fall_builtin")
+    a.raw("BA " + _le(FALL_STD), "mov         edx,%s" % _imm(FALL_STD))
+    a.raw("C3", "ret")
+
+    # The preset at edi into the eight values and "Runterfall-Zeit"; preset_load8: the eight alone.
+    # ebx = GameParameters. Clobbers eax, ecx.
     a.label("preset_load")
+    a.raw("52", "push        edx")
+    a.call("preset_fall")
+    a.raw("89 93 " + _le(FALL_VALUE), "mov         dword ptr [ebx+%08Xh],edx" % FALL_VALUE)
+    a.raw("5A", "pop         edx")
+    a.label("preset_load8")
     a.raw("33 C9", "xor         ecx,ecx")
     a.label("preset_load_next")
     a.raw("0F B7 04 4F", "movzx       eax,word ptr [edi+ecx*2]")
@@ -513,6 +556,10 @@ def emit_own_slots(a):
     a.raw("41", "inc         ecx")
     a.raw("83 F9 %02X" % PRESET_VALUES, "cmp         ecx,%d" % PRESET_VALUES)
     a.jcc_short("jb", "own_store_copy")           # the last value (never 0) marks the slot as filled
+    a.raw("8B 83 " + _le(OWN_CUR), "mov         eax,dword ptr [ebx+%08Xh]" % OWN_CUR)
+    a.raw("83 E0 07", "and         eax,7")
+    a.raw("8B 8B " + _le(FALL_VALUE), "mov         ecx,dword ptr [ebx+%08Xh]" % FALL_VALUE)
+    a.raw("66 89 8C 43 " + _le(OWN_FALL), "mov         word ptr [ebx+eax*2+%08Xh],cx" % OWN_FALL)   # "Runterfall-Zeit"
     a.raw("C3", "ret")
 
     # Slot OWN_CUR empty; the values stay ("Geändert"). Clobbers eax, ecx, edi.
@@ -583,6 +630,13 @@ def emit_value_texts(a):
     a.label("tune_text_value")
     a.call("tune_row_ptr")
     a.raw("8B 0A", "mov         ecx,dword ptr [edx]")
+    a.raw("83 FF %02X" % ROW_FALL, "cmp         edi,%s" % _imm(ROW_FALL))
+    a.jcc_short("jne", "tune_text_not_fall")
+    a.raw("6A 00", "push        0")
+    a.raw("51", "push        ecx")
+    a.raw("B8 " + _le(TXT_FALL_ROW), "mov         eax,%s" % _imm(TXT_FALL_ROW))     # "Runterfall-Zeit: %d %"
+    a.jmp("tune_text_id")
+    a.label("tune_text_not_fall")
     a.raw("83 FF %02X" % ROW_ITEM_RESPAWN, "cmp         edi,%s" % _imm(ROW_ITEM_RESPAWN))
     a.jcc_near("jae", "tune_text_item")
     a.raw("83 FF %02X" % ROW_CHAR_TEMPO, "cmp         edi,%s" % _imm(ROW_CHAR_TEMPO))
@@ -852,6 +906,9 @@ def emit_value_texts(a):
     # others. Rows 1..12 behind TUNE_VALUES, rows 13..42 ("Pro Figur", "Figuren") behind CHARS_MARK,
     # rows 43.. ("Items") behind ITEMS_MARK.
     a.label("tune_row_ptr")
+    a.raw("8D 93 " + _le(FALL_VALUE), "lea         edx,[ebx+%08Xh]" % FALL_VALUE)
+    a.raw("83 FF %02X" % ROW_FALL, "cmp         edi,%s" % _imm(ROW_FALL))
+    a.jcc_short("je", "tune_row_ptr_done")        # "Runterfall-Zeit" (1.14)
     a.raw("8D 94 BB " + _le(TUNE_VALUES - 4), "lea         edx,[ebx+edi*4+%08Xh]" % (TUNE_VALUES - 4))
     a.raw("83 FF %02X" % ROW_PERCHAR, "cmp         edi,%s" % _imm(ROW_PERCHAR))
     a.jcc_short("jb", "tune_row_ptr_done")
@@ -928,10 +985,27 @@ def emit_value_texts(a):
     a.raw("5E", "pop         esi")
     a.raw("C3", "ret")
     # The same with the format esi (the pause page's, TXT_PAUSE_VALUES).
+    # Behind the gravity the part of "Runterfall-Zeit" (TXT_FALL_PART, a string: words_fall), or nothing at 100 %.
+    FALL_BUF = 0x40
     a.label("values_text_id")
     a.raw("57", "push        edi")
     a.raw("8B F8", "mov         edi,eax")
-    a.raw("51", "push        ecx")                # (one argument more than the formats take; up to 1.9 "Tempo")
+    a.raw("83 EC %02X" % FALL_BUF, "sub         esp,%s" % _imm(FALL_BUF))
+    a.raw("C6 04 24 00", "mov         byte ptr [esp],0")
+    a.call("words_fall")
+    a.raw("83 F8 %02X" % FALL_STD, "cmp         eax,%s" % _imm(FALL_STD))
+    a.jcc_short("je", "values_text_fall")
+    a.raw("52", "push        edx")
+    a.raw("50", "push        eax")
+    a.raw("68 " + _le(TXT_FALL_PART), "push        %s" % _imm(TXT_FALL_PART))
+    a.raw("8D 44 24 0C", "lea         eax,[esp+0Ch]")
+    a.raw("50", "push        eax")
+    a.call("tune_printf")
+    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("5A", "pop         edx")
+    a.label("values_text_fall")
+    a.raw("8B C4", "mov         eax,esp")
+    a.raw("50", "push        eax")                # the tenth argument: that part (up to 1.9 "Tempo")
     a.raw("B9 %s" % _le(PRESET_VALUES - 1), "mov         ecx,%d" % (PRESET_VALUES - 1))
     a.label("values_text_push")                   # the percent values, the last one first
     a.raw("0F B7 04 4A", "movzx       eax,word ptr [edx+ecx*2]")
@@ -947,9 +1021,39 @@ def emit_value_texts(a):
     a.raw("56", "push        esi")
     a.raw("57", "push        edi")
     a.call("tune_printf")
-    n = 4 * (1 + PRESET_VALUES - 1 + 2 + 2)
+    n = 4 * (1 + PRESET_VALUES - 1 + 2 + 2) + FALL_BUF
     a.raw("83 C4 %02X" % n, "add         esp,%s" % _imm(n))
     a.raw("5F", "pop         edi")
+    a.raw("C3", "ret")
+
+    # "Runterfall-Zeit" of the words at edx: an own slot's (OWN_FALL), 100 % for a built-in preset, else (a copy
+    # of the tuning values) the value of the tuning class, 100 % in a challenge. ebp = tune_T. Returns eax;
+    # clobbers ecx.
+    a.label("words_fall")
+    a.raw("53", "push        ebx")
+    a.raw("57", "push        edi")
+    a.raw("52", "push        edx")
+    t_mov(a, "ebx", GP_POINTER)
+    a.raw("8B FA", "mov         edi,edx")
+    a.call("preset_fall")
+    a.raw("8B C2", "mov         eax,edx")
+    a.raw("8B CF", "mov         ecx,edi")
+    a.raw("2B CB", "sub         ecx,ebx")
+    a.raw("81 E9 " + _le(OWN_BASE), "sub         ecx,%s" % _imm(OWN_BASE))
+    a.raw("81 F9 " + _le(OWN_SLOT * OWN_SLOTS), "cmp         ecx,%s" % _imm(OWN_SLOT * OWN_SLOTS))
+    a.jcc_short("jb", "words_fall_done")          # an own slot
+    a.raw("8B CF", "mov         ecx,edi")
+    a.raw("2B CD", "sub         ecx,ebp")
+    a.raw("81 E9 " + _le(tdisp(a, "tune_presets")), "sub         ecx,%s" % _imm(tdisp(a, "tune_presets")))
+    a.raw("81 F9 " + _le(2 * PRESET_VALUES * len(TUNE_PRESETS)), "cmp         ecx,%s" % _imm(2 * PRESET_VALUES * len(TUNE_PRESETS)))
+    a.jcc_short("jb", "words_fall_done")          # a built-in preset: 100 %
+    t_active(a)
+    a.jcc_short("jne", "words_fall_done")         # a challenge's values: 100 %
+    a.raw("8B 83 " + _le(FALL_VALUE), "mov         eax,dword ptr [ebx+%08Xh]" % FALL_VALUE)
+    a.label("words_fall_done")
+    a.raw("5A", "pop         edx")
+    a.raw("5F", "pop         edi")
+    a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")
 
     # The values of one group of the tuning page: eax = 0 "Kart" (seven values), 1 "Welt";

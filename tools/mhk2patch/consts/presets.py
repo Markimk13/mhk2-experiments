@@ -176,6 +176,15 @@ TOUR_STEPS = TOUR_EVERYTHING    # the steps of "Erweitert"
 TOUR_CHARS_EDIT = TOUR_ITEMS    # "Bearbeiten" and the own presets of "Figuren" come with "Items"
 TOUR_OLD_ITEMS, TOUR_OLD_CHARS = 3, 4           # (in TOUR_MAGIC_OLD's order)
 assert (TOUR_CHARS, TOUR_ITEMS) == (TOUR_OLD_ITEMS, TOUR_OLD_CHARS)
+# "Runterfall-Zeit" (1.14, ROW_FALL): its value in the last dword of highscore entry 61, behind the walkthrough's
+# fields; the own slots' values as eight words in the room of 1.9's OWN_OPP (unused since 1.10), with a marker of
+# their own where 1.9's OPPS was. A save without it (a save of 1.9 has OPPS there) gets 100 % in the value and in
+# every slot once (tune_defaults).
+FALL_VALUE = TOUR_PEND + 4
+OWN_FALL = OWN_OPP
+FALL_MARK = OWN_OPP_MARK
+FALL_MAGIC = 0x4C4C4146         # "FALL"
+assert FALL_VALUE + 4 == TUNE_VALUES - 0x80 and OWN_FALL + 2 * OWN_SLOTS == FALL_MARK
 TOUR_PAGES = TOUR_TUNE_MORE
 TOUR_DONE_ALL = sum(1 << n for n in range(TOUR_TUNE, TOUR_PAGES + 1))
 # Per character (issue #41): the row "Pro Figur" and the 14 rows of the page "Figuren" in a
@@ -277,7 +286,9 @@ assert max(CHARS_PRESET_ROWS, len(ITEM_CELLS)) <= LIST_VALUES and OWN_LIST + 4 <
 
 
 def row_offset(row):
-    """Where the dword of value row `row` (1..ROW_ITEM_LAST) is in GameParameters (tune_row_ptr)."""
+    """Where the dword of value row `row` (1..ROW_ITEM_LAST, ROW_FALL) is in GameParameters (tune_row_ptr)."""
+    if row == ROW_FALL:
+        return FALL_VALUE
     if row >= ROW_ITEM_RESPAWN:
         return ITEM_RESPAWN_VALUE + 4 * (row - ROW_ITEM_RESPAWN)
     return TUNE_VALUES + 4 * (row - 1) if row < ROW_PERCHAR else PERCHAR_VALUE + 4 * (row - ROW_PERCHAR)

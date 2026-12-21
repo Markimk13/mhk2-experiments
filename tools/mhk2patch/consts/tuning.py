@@ -51,8 +51,9 @@ TUNE_ROWS = (
     (-125, 200, 10, -125),      # Gegner "Tempo": the computer karts' throttle, above 100 their pull (see AI_CATCHUP);
 )                               # the lowest step is "Standard" (OPP_STANDARD), the class's own pace; steps: TEMPO_STEPS
 KART_ROWS = 7                   # the first seven values are on the page "Kart"
-PRESET_VALUES = 8               # the values of the tuning class, which a preset (built-in or own slot) holds: "Kart" and "Welt"
+PRESET_VALUES = 8               # the values of the tuning class in a preset's words (built-in or own slot): "Kart" and "Welt"
 ROW_GRAVITY, ROW_OPP = 8, 9     # rows of the pages "Welt" and "Gegner"
+EDIT_ROWS = PRESET_VALUES + 1   # the rows of the edit page: the eight and "Runterfall-Zeit" (ROW_FALL, 1.14)
 # "Gegner" (patch 1.10: a page of its own behind the championship page, for every class; in 1.9 a
 # page of the tuning class, and "Tempo" a value of its presets) has two rows. "Tempo" is the ninth
 # value. The second row (patch 1.10): how many of the six computer karts drive the learned
@@ -188,13 +189,29 @@ assert ITEM_CELLS[:ITEMD_CELLS] == tuple((c, i) for c in (ITEM_COL_SHARE, ITEM_C
 ROW_ITEMD_END = ROW_ITEM_CELL0 + ITEMD_CELLS
 ITEM_STR_COLS = tuple(range(ITEM_COL_SIZE, len(ITEM_COLS)))
 ROW_ITEM_ALL0 = ROW_ITEM_LAST + 1
-ROW_VALUE_LAST = ROW_ITEM_ALL0 + len(ITEM_STR_COLS) - 1     # the last row with a value (tune_rows, TXT_INFO)
+ROW_VALUE_LAST = ROW_ITEM_ALL0 + len(ITEM_STR_COLS) - 1     # the last row of "Items" (the rows of "Alle Items" end here)
 ITEMX_ALL = ITEMS_N             # "Alle Items": the ninth row of the grid
 ITEMD_ROWS = ITEMS_N + 1
 ITEMX_SLOTS = len(ITEM_STR_COLS)
 ITEMX_STRIDE = 8                # itemx_tab: the rows of each item, 0-terminated
-ROW_ITEMX0 = ROW_VALUE_LAST + 1
+# "Runterfall-Zeit" (1.14, user 2026-12-21: "how long the kart stops until reset when in water or similar"): a
+# ninth value of the tuning class, in the group "Welt" behind "Schwerkraft". How long a kart that drops into
+# water or off the track (the game's drop: car animation 15, FALL_STORE) waits until it is set back, in % of
+# the game's own time (the length of the drop animation, per character 1.12 to 1.44 s); 0 %: at once. The
+# instant resets (the catch plane and the border meshes) stay instant, and the Wurfloch's hit (also
+# animation 15) keeps its own "Treffer". It counts in the tuning class only, never in a challenge (100 %
+# there: their draw of tuning sets stays). Its row comes behind the rows of "Items" (tune_rows, TXT_INFO);
+# its dword is FALL_VALUE. Built-in presets hold 100 %, own slots their own value (OWN_FALL).
+ROW_FALL = ROW_VALUE_LAST + 1
+FALL_ROW = (0, 400, 25, 100)
+FALL_STD = FALL_ROW[3]
+ROW_ROWS = ROW_FALL             # the rows with a value (tune_rows, TXT_INFO): 1..ROW_ROWS
+ROW_ITEMX0 = ROW_ROWS + 1
 assert ROW_ITEMX0 + ITEMX_SLOTS <= 0x80 and ITEMX_SLOTS < ITEMX_STRIDE
+# The edit page of the tuning class shows nine rows: the eight values of a preset, then "Runterfall-Zeit".
+# Its items are the sub rows ROW_EDITX0 + n, which opp_item_map turns into EDIT_ITEM_ROWS[n] (the rows 1..8
+# are not contiguous with ROW_FALL, and the sub rows 9.. are those of "Gegner").
+ROW_EDITX0 = ROW_ITEMX0 + ITEMX_SLOTS
 
 
 def item_row_col(row):
@@ -693,7 +710,10 @@ ERW_Y_RANDOM, ERW_Y_STD = 392, 430
 CHAMP_RECT_HOOK, CHAMP_RECT_BACK = 0x004158E7, 0x004158FB
 CHAMP_RECT_ORIG = "68 00 00 2A 43 68 00 00 61 43 68 00 00 02 43 68 00 00 90 43"
 assert bytes.fromhex(CHAMP_RECT_ORIG) == b"".join(b"\x68" + struct.pack("<f", v) for v in reversed(CHAMP_PICTURE_STOCK))
-SUB_PAGES = ((PAGE_KART, 1, ROW_GRAVITY + 1),   # (1.13: "Kart" has the eight values, "Welt" is gone)
+EDIT_ITEM_ROWS = tuple(range(1, PRESET_VALUES + 1)) + (ROW_FALL,)
+assert len(EDIT_ITEM_ROWS) == EDIT_ROWS and ROW_EDITX0 + EDIT_ROWS <= 0x80
+SUB_PAGES = ((PAGE_KART, ROW_EDITX0, ROW_EDITX0 + EDIT_ROWS),   # (1.13: "Kart" has the eight values, "Welt" is gone;
+                                                                # 1.14: and "Runterfall-Zeit", EDIT_ITEM_ROWS)
              (PAGE_OPP, ROW_OPP, ROW_PERCHAR + 1),   # page, first row, row behind the last
              (PAGE_CHARS, ROW_CHAR_TEMPO, ROW_LAST + 1),
              (PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM + 1),
@@ -768,8 +788,9 @@ LIMIT_COLORS = ("96 224 96 255", "40 255 40 255")
 # stand in one line, user 2026-12-20), the "Am Limit"
 # line, the explanation, the names, the captions "Kart" and "Welt" in the left margin, the title (the
 # preset's name; user 2026-12-05: without "Bearbeiten", "it just takes too much space").
-EDIT_Y0, EDIT_Y_STEP, EDIT_Y_GAP = 114, 28, 8      # the rows (EDIT_Y_GAP more before "Schwerkraft")
-EDIT_ITEM_SAVE, EDIT_ITEM_RENAME, EDIT_ITEM_DELETE, EDIT_ITEM_RESET, EDIT_ITEM_BACK = range(ROW_GRAVITY, ROW_GRAVITY + 5)
+EDIT_Y0, EDIT_Y_STEP, EDIT_Y_GAP = 106, 25, 8      # the rows (EDIT_Y_GAP more before "Schwerkraft"; 1.13: 114, 28 for
+                                                   # eight rows, 1.14 closer for "Runterfall-Zeit")
+EDIT_ITEM_SAVE, EDIT_ITEM_RENAME, EDIT_ITEM_DELETE, EDIT_ITEM_RESET, EDIT_ITEM_BACK = range(EDIT_ROWS, EDIT_ROWS + 5)
 EDIT_Y_UPPER, EDIT_Y_LOWER = 510, 548
 # Per item (in item order): its text (index in "edit_buttons"), (x, y) with an own base, (x, y) with a
 # built-in one (None: an empty label). Full size, as the other pages' buttons; the lower line stands
@@ -798,7 +819,7 @@ ITEMS_ITEM_TITLE = TUNE_LIMIT_ITEM["items"] + 2 + len(ITEMS_ITEM_ROWS)   # behin
 CHARS_NAMES = CHARS + 1         # the names of "Figuren": the seven characters and "Du"
 CHARS_ITEM_HEADS = TUNE_LIMIT_ITEM["chars"] + 2 + CHARS_NAMES     # behind the explanation and the eight names
 CHARS_ITEM_TITLE = CHARS_ITEM_HEADS + len(CHARS_COLS)              # the title ("Figuren: <the chosen preset>")
-EDIT_ITEM_CAPTIONS = TUNE_LIMIT_ITEM["kart"] + 2 + ROW_GRAVITY     # behind the names of the eight rows
+EDIT_ITEM_CAPTIONS = TUNE_LIMIT_ITEM["kart"] + 2 + EDIT_ROWS       # behind the names of the nine rows
 EDIT_ITEM_TITLE = EDIT_ITEM_CAPTIONS + 2
 ITEMD_ITEM_NAMES = TUNE_LIMIT_ITEM["itemd"] + 2                    # behind the explanation
 ITEMD_ITEM_HEADS = ITEMD_ITEM_NAMES + ITEMD_ROWS

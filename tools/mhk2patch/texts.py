@@ -26,6 +26,9 @@ TEXTS = {
         "erw_values": ("Tempo %d %%", "verbessert %d", "Karts %s", "ganz hinten", "Spezial %d %%", "Neue Box %s"),
         "erw": "Erweitert", "erw_random": "Alles Zufall", "erw_std": "Alles Standard", "erw_top": "ca. %d km/h",
         "chg_more": "+ %d weitere", "chg_all": "Alle", "chg_du": "Dein Kart %d %% groß",
+        "fall_row": "Runterfall-Zeit",
+        "fall_info": "Wie lange ein Kart nach einem Sturz ins Wasser<br>oder in die Tiefe wartet,"
+                     " bis es zurückgesetzt wird.<br>100 %: wie im Spiel (je nach Figur 1,1 bis 1,4 s), 0 %: sofort",
         "chg_chars": ("%s aus", "%s Tempo %d %%", "%s verbessert", "%s %d %% groß"),
         "erw_conf": ("Alles Zufall wählen?", "Alles auf Standard stellen?"),
         "erw_conf_info": "Deine geänderten Werte sind in keiner Vorlage gespeichert<br>und gehen verloren.",
@@ -349,6 +352,9 @@ TEXTS = {
         "erw_values": ("Pace %d %%", "improved %d", "karts %s", "at the back", "Special %d %%", "Box respawn %s"),
         "erw": "Advanced", "erw_random": "Randomize all", "erw_std": "All default", "erw_top": "about %d km/h",
         "chg_more": "+ %d more", "chg_all": "All", "chg_du": "Your kart size %d %%",
+        "fall_row": "Fall time",
+        "fall_info": "How long a kart that fell into water<br>or off the track waits until it is set back."
+                     "<br>100 %: as in the game (1.1 to 1.4 s by character), 0 %: at once",
         "chg_chars": ("%s off", "%s pace %d %%", "%s improved", "%s size %d %%"),
         "erw_conf": ("Randomize everything?", "Set everything to default?"),
         "erw_conf_info": "Your changed values are not saved in any preset<br>and will be lost.",
@@ -713,7 +719,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     values = ("<scale 0.6>" + TXT_GROUP % (t["kart"] + ":")
               + " %s %%d.%%02d, %s %%d %%%%, %s %%d %%%%,<br>" % r[0:3]
               + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%<br>" % r[3:7]
-              + TXT_GROUP % (t["world"] + ":") + " %s %%d %%%%" % r[7])
+              + TXT_GROUP % (t["world"] + ":") + " %s %%d %%%%%%s" % r[7])
     restart = " " + t["restart"]
     lines = [
         (222, t["off"]), (223, t["on"]),
@@ -735,6 +741,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_TUNE_ROW0, r[0] + ": %d.%02d"),
     ] + [(n, row[n] + ": %d %%") for n in range(TXT_TUNE_ROW0 + 1, TXT_TUNE_ROW0 + 7)] + [
         (TXT_TUNE_ROW8, r[7] + ": %d %%"),
+        (TXT_FALL_ROW, t["fall_row"] + ": %d %%"),
+        (TXT_FALL_PART, ", " + t["fall_row"] + " %d %%"),
+        (TXT_CHG_FALL, t["fall_row"] + " %d %%"),
     ] + [(TXT_LIMIT[n], "<scale 0.6><color %s>%s</color> <color %s>(%s)</color></scale>"
           % (color, text, LIMIT_GREY, t["points"])) for n, (color, text) in enumerate(zip(LIMIT_COLORS, t["limit"]))] + [
         (TXT_LIMIT_LOW, "<scale 0.6><color %s>%s</color></scale>" % (LIMIT_GREY, t["points_low"] % LIMIT_PUSH_MIN)),
@@ -811,7 +820,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_PAUSE_TUNING, "<scale 0.6>%s %%s, %s %%s, %s %%s</scale>" % (
             TXT_GROUP % (t["class"] + ":"), TXT_GROUP % (t["phys"] + ":"), TXT_GROUP % (t["preset"] + ":"))),
         (TXT_PAUSE_VALUES, "<scale 0.5>%s %%d.%%02d, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%,<br>" % r[0:4]
-         + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%</scale>" % r[4:8]),
+         + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%%%s</scale>" % r[4:8]),
         (TXT_TOP, "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (TXT_TOP_PAUSE[0], "<scale 0.5><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (TXT_SPEED, "<scale 0.75>%d km/h</scale>"),
@@ -988,6 +997,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_TUNE_NAME + 1, "<halign right>" + TXT_GROUP),
         (TXT_NEW_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["new_info"])),
     ] + [(TXT_INFO[n], "<scale 0.6>%s</scale>" % (DESC_GREY % text)) for n, text in enumerate(t["info"])] + [
+        (TXT_FALL_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["fall_info"])),
         (TXT_TUNING_HIDDEN, ""),
         (583, t["unlock"] % (t["second"], "200")),
         (586, t["unlock"] % (t["first"], "200")),
@@ -1017,7 +1027,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len({n for n, _ in lines}) == len(lines)
     # the longest values lines must fit their buffers
     longest = dict(lines)
-    widest = (400, 1000, 400, 400, 400, 200, 800, 300)
+    widest = (400, 1000, 400, 400, 400, 200, 800, 300, longest[TXT_FALL_PART] % FALL_ROW[1])   # (the fall's part: %s)
     kw = max(str(KARTS_MAX - 1), t["random"], key=len)      # the karts (kart_text): a number or "Zufall"
     assert len(kw) < 16                                      # km_kstr
     opp_widest = max((longest[TXT_OPP_VALUES] % (-100, kw, 6), longest[TXT_OPP_VALUES_STD] % (kw, 6)), key=len)

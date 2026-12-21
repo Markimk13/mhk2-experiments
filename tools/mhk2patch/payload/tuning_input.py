@@ -37,7 +37,7 @@ def emit_rows_refresh(a):
     a.raw("83 F8 %02X" % ROW_ITEMX0, "cmp         eax,%s" % _imm(ROW_ITEMX0))
     a.jcc_short("jb", "opp_item_map_done")
     a.raw("83 F8 %02X" % (ROW_ITEMX0 + ITEMX_SLOTS), "cmp         eax,%s" % _imm(ROW_ITEMX0 + ITEMX_SLOTS))
-    a.jcc_short("jae", "opp_item_map_done")
+    a.jcc_short("jae", "opp_item_map_edit")
     a.raw("55", "push        ebp")
     a.raw("51", "push        ecx")
     a.call("tune_base")
@@ -51,6 +51,17 @@ def emit_rows_refresh(a):
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("jne", "opp_item_map_done")
     a.raw("83 C8 FF", "or          eax,0FFFFFFFFh")
+    a.jmp_short("opp_item_map_done")
+    # the edit page of the tuning class (sub rows ROW_EDITX0 + n): EDIT_ITEM_ROWS[n] (1.14: "Runterfall-Zeit")
+    a.label("opp_item_map_edit")
+    assert ROW_EDITX0 == ROW_ITEMX0 + ITEMX_SLOTS
+    a.raw("83 F8 %02X" % (ROW_EDITX0 + EDIT_ROWS), "cmp         eax,%s" % _imm(ROW_EDITX0 + EDIT_ROWS))
+    a.jcc_short("jae", "opp_item_map_done")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    disp = tdisp(a, "edit_item_rows") - ROW_EDITX0 & 0xFFFFFFFF
+    a.raw("0F B6 84 05 " + _le(disp), "movzx       eax,byte ptr [ebp+eax+%08Xh]" % disp)
+    a.raw("5D", "pop         ebp")
     a.jmp_short("opp_item_map_done")
     a.label("opp_item_map_go")
     a.raw("55", "push        ebp")
@@ -384,6 +395,8 @@ def emit_rows_refresh(a):
     # ("Zufall"), and right from there kart_min again; on the items' cells the next multiple of the
     # step (tempo_add_item). ebx = GameParameters. Keeps the other registers.
     a.label("tempo_add")
+    a.raw("83 FF %02X" % ROW_FALL, "cmp         edi,%s" % _imm(ROW_FALL))
+    a.jcc_short("je", "tempo_add_plain")              # "Runterfall-Zeit": its step
     a.raw("83 FF %02X" % ROW_ITEM_CELL0, "cmp         edi,%s" % _imm(ROW_ITEM_CELL0))
     a.jcc_near("jae", "tempo_add_item")
     a.raw("83 FF %02X" % ROW_OPP, "cmp         edi,%s" % _imm(ROW_OPP))
@@ -395,6 +408,7 @@ def emit_rows_refresh(a):
     a.raw("83 FF %02X" % CHARS, "cmp         edi,%s" % _imm(CHARS))
     a.raw("5F", "pop         edi")                                  # keeps the flags
     a.jcc_short("jb", "tempo_add_steps")
+    a.label("tempo_add_plain")
     a.raw("03 02", "add         eax,dword ptr [edx]")
     a.raw("C3", "ret")
     a.label("tempo_add_karts")
@@ -801,7 +815,7 @@ def emit_pick_values(a):
     a.raw("41", "inc         ecx")
     a.raw("83 F9 %02X" % PRESET_VALUES, "cmp         ecx,%d" % PRESET_VALUES)
     a.jcc_short("jb", "pick_details_save")
-    a.call("preset_load")
+    a.call("preset_load8")
     a.raw("B8 " + _le(PAGE_TUNING), "mov         eax,%s" % _imm(PAGE_TUNING))
     a.raw("8B D4", "mov         edx,esp")
     a.call("tune_limit_text")

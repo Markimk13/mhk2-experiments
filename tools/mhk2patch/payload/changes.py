@@ -93,6 +93,12 @@ def emit_change_lists(a):
         a.raw("B8 " + _le(TXT_CHG_TUNE0 + k), "mov         eax,%s" % _imm(TXT_CHG_TUNE0 + k))
         a.call("chg_add")
         a.label("chg_tune_%d" % k)
+    a.raw("8B 8B " + _le(FALL_VALUE), "mov         ecx,dword ptr [ebx+%08Xh]" % FALL_VALUE)   # "Runterfall-Zeit"
+    a.raw("83 F9 %02X" % FALL_STD, "cmp         ecx,%s" % _imm(FALL_STD))
+    a.jcc_short("je", "chg_tune_fall")
+    a.raw("B8 " + _le(TXT_CHG_FALL), "mov         eax,%s" % _imm(TXT_CHG_FALL))
+    a.call("chg_add")
+    a.label("chg_tune_fall")
     a.raw("C3", "ret")
 
     # "Figuren", a column after the other, then "Du".

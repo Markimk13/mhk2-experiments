@@ -30,7 +30,7 @@ from mhk2patch.consts import (CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW
                               ITEMS3_OLD, ITEMS4_OLD, ITEMS5_OLD, LIFE_HOOKS, ITEM_BIRTH, KART_MEM, PU_HOLE, LIFE_HOLE_CLOSE,
                               BALL_FRONT_JE, BALL_FRONT_ORIG, BALL_ROOM_HOOK, BALL_ROOM_ORIG, BALL_MAKE, BALL_NONE,
                               BACK_GAP, BODY_SLOTS_SITE, BODY_SLOTS, BALL_RESERVE, SPEC_DROP, SPECIAL_K,
-                              OWNER_GRACE, PAGE_ITEMX, ROW_ITEMD_END, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_ITEMX0,
+                              OWNER_GRACE, PAGE_ITEMX, ROW_ITEMD_END, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_ITEMX0, ROW_ROWS, ROW_FALL,
                               ITEMX_ALL, ITEMX_SLOTS, ITEMD_CELLS, ITEMD_ROWS, ITEMD_ITEM_STR0, ITEMD_X_NAMES,
                               ITEMD_Y0, ITEMD_Y_STEP, ITEM_STR_COLS, TUNE_Y_INFO, TUNE_Y_BACK, ITEMX_SEL,
                               CH_DATA, itemx_rows, item_row_col, item_all_first, item_cell_row, ITEMD_ITEM_NAMES,
@@ -53,7 +53,7 @@ class Rows(unittest.TestCase):
         self.assertIn((PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_CELL0), SUB_PAGES)
         self.assertIn((PAGE_ITEMD, ROW_ITEM_CELL0, ROW_ITEMD_END), SUB_PAGES)
         self.assertIn((PAGE_ITEMX, ROW_ITEMX0, ROW_ITEMX0 + ITEMX_SLOTS), SUB_PAGES)
-        self.assertEqual(len(TXT_INFO), ROW_VALUE_LAST)
+        self.assertEqual(len(TXT_INFO), ROW_ROWS)       # (1.14: "Runterfall-Zeit" behind the rows of "Items")
         self.assertEqual(TXT_INFO[ROW_ITEM_RESPAWN - 1:ROW_ITEM_SPECIAL], (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO))
         # "Neue Box", "Pro Item", "Spezial-Items" (or the button "Items" in its place), "Zurück", then
         # the label of "Am Limit" (empty here)
@@ -595,7 +595,7 @@ class GridC(unittest.TestCase):
         self.assertEqual(ROW_ITEMD_END, ROW_ITEM_CELL0 + 16)
         self.assertEqual(ROW_ITEM_ALL0, ROW_ITEM_LAST + 1)
         self.assertEqual(ROW_VALUE_LAST - ROW_ITEM_ALL0 + 1, len(ITEM_STR_COLS))
-        self.assertEqual(ROW_ITEMX0, ROW_VALUE_LAST + 1)
+        self.assertEqual(ROW_ITEMX0, ROW_FALL + 1)
         self.assertLessEqual(ROW_ITEMX0 + ITEMX_SLOTS, 0x80)
         # every strength cell is on exactly one item's page, in column order
         rows = [r for i in range(ITEMS_N) for r in itemx_rows(i)]
@@ -610,7 +610,7 @@ class GridC(unittest.TestCase):
             col = item_row_col(row)
             self.assertEqual(item_row_col(item_all_first(row)), col)
             self.assertEqual(ITEM_CELLS[item_all_first(row) - ROW_ITEM_CELL0], (col, ITEM_COL_ITEMS[col][0]))
-        self.assertEqual(TXT_INFO[ROW_ITEM_ALL0 - 1:], tuple(TXT_ITEMD_INFO0 + item_row_col(r) for r in itemx_rows(ITEMX_ALL)))
+        self.assertEqual(TXT_INFO[ROW_ITEM_ALL0 - 1:ROW_VALUE_LAST], tuple(TXT_ITEMD_INFO0 + item_row_col(r) for r in itemx_rows(ITEMX_ALL)))
 
     def test_items(self):
         # grid: 16 cells, 9 buttons, Zurück, the limit line, the explanation, 9 names, 3 heads, the title

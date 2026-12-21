@@ -3,7 +3,7 @@
 A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004. It adds:
 
 - **200 cc and 250 cc**: two faster classes after 50, 100 and 150 cc.
-- **Tuning**: a sixth class. You set the kart and the gravity yourself in the game.
+- **Tuning**: a sixth class. You set the kart, the gravity and the fall time yourself in the game.
 - **Opponents** (*Gegner*): a page that sets the pace of the computer karts in every class. It
   also gives them a better way to drive, and races you against up to 49 of them.
 - **Items**: a page for the items of your championships. It sets how soon item boxes come back,
@@ -148,7 +148,7 @@ unlock the next class. → [200 cc, 250 cc and unlocking](docs/engine-classes.md
 ![class menu](screenshots/01-engine-menu.png)
 
 **Tuning class.** A sixth class. You set gearing, engine power, grip, weight, brakes, steering,
-downforce and gravity. There are 20 ready presets and 8 slots for your own. The presets from
+downforce, gravity and the fall time after a fall into water. There are 20 ready presets and 8 slots for your own. The presets from
 *Rocket* (*Rakete*) on have their own highscore lists and phantoms. A line tells you if your values are
 extreme but still race well. → [Tuning class](docs/tuning-class.md)
 

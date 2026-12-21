@@ -130,11 +130,15 @@ versions stay.
 - **Tuning class:** it starts with five presets in one list, *300 cc* already chosen, and a sentence
   about each. A championship that you win there with a preset opens all built-in presets, and
   *Bearbeiten* with *Übersetzung* and *Motorkraft*. The next win, with one of these two changed,
-  opens the other six values and the own presets.
+  opens the other seven values and the own presets.
   → [Walkthrough](docs/walkthrough.md)
 - **Tuning class:** on the page of *Bearbeiten*, *Speichern*, *Zurücksetzen* and *Zurück* stand in one
   line. With an own preset, *Umbenennen* and *Löschen* join them, and the page has two lines as
   before. The pages of *Figuren* and *Items* look the same.
+- **Tuning class:** a new value *Runterfall-Zeit* (fall time) on the page of *Bearbeiten*, below
+  *Schwerkraft*: how long a kart that fell into water or off the track waits until it is set back, from
+  0 % (at once) to 400 % of the game's time. 100 % is the game's time and the value of every preset.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Tuning class](docs/tuning-class.md#the-settings)
 - **Championship:** a new page *Erweitert*, with its button on the championship page, shows the settings
   of your championship at a glance: *Gegner*, *Items* and, in the tuning class, *Tuning*. The lines
   under the button show the settings that you changed and then the preset, such as *Gegner: Karts 20,

@@ -263,11 +263,13 @@ def emit_menu_data(a, version, hsv_all):
     rows = (TUNE_ROWS + (NEW_ROW, KARTS_ROW, STARTPOS_ROW, PERCHAR_ROW) + (TUNE_ROWS[ROW_OPP - 1],) * CHARS
             + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS + (SIZE_ROW,) * (CHARS + 1) + (RESPAWN_ROW, SPECIAL_ROW)
             + (PERITEM_ROW,) + tuple(item_cell_table(cell) for cell in ITEM_CELLS)
-            + tuple(LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c in ITEM_STR_COLS))
-    assert len(rows) == ROW_VALUE_LAST
+            + tuple(LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c in ITEM_STR_COLS) + (FALL_ROW,))
+    assert len(rows) == ROW_ROWS
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),
            "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Figuren, 43..%d of Items, "
-           "%d..%d of Alle Items)" % (ROW_ITEM_LAST, ROW_ITEM_ALL0, ROW_VALUE_LAST))
+           "%d..%d of Alle Items, %d Runterfall-Zeit)" % (ROW_ITEM_LAST, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_FALL))
+    a.label("edit_item_rows")
+    a.data(bytes(EDIT_ITEM_ROWS), "the edit page of the tuning class: the row of each of its items (opp_item_map)")
     a.label("lst_tab")
     a.data(b"".join(struct.pack("<4B", *row, 0) for row in LST_TAB),
            "own slots: per list (tuning class, Figuren, Items) the edit page, its first button's item, the list")

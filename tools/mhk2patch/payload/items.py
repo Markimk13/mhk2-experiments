@@ -1257,15 +1257,37 @@ def emit_items_hit(a):
     a.raw("5D", "pop         ebp")
     a.raw("C3", "ret")
 
-    # In place of FALL_STORE (esi = the car): the game's 1 s, and the game's animation. Keeps every register.
+    # In place of FALL_STORE (esi = the car): the game's 1 s, and the game's animation; in the tuning class
+    # (not in a challenge) "Runterfall-Zeit" (ROW_FALL, 1.14) makes the animation run longer or shorter, as
+    # "Treffer" does for the Wurfloch's hit (hole_step): km_hitleft = value / 100 - 1. Keeps every register.
     left = tdisp(a, "km_hitleft")
     a.label("fall_t")
     a.raw("C7 86 68 02 00 00 00 00 80 3F", "mov         dword ptr [esi+00000268h],3F800000h")
     a.raw("55", "push        ebp")
     a.call("tune_base")
     a.raw("50", "push        eax")
-    a.raw("8B 86 " + _le(CAR_INDEX), "mov         eax,dword ptr [esi+%08Xh]" % CAR_INDEX)
-    a.raw("C7 84 85 " + _le(left) + " 00 00 00 00", "mov         dword ptr [ebp+eax*4+%08Xh],0" % left)
+    a.raw("51", "push        ecx")
+    a.raw("8B 8E " + _le(CAR_INDEX), "mov         ecx,dword ptr [esi+%08Xh]" % CAR_INDEX)
+    a.raw("8D 8C 8D " + _le(left), "lea         ecx,[ebp+ecx*4+%08Xh]" % left)
+    a.raw("83 21 00", "and         dword ptr [ecx],0")
+    t_mov(a, "eax", GP_POINTER)
+    a.raw("83 78 10 05", "cmp         dword ptr [eax+10h],5")
+    a.jcc_short("jne", "fall_t_out")                       # not the tuning class: the game's time
+    a.raw("81 B8 %s %s" % (_le(FALL_MARK), _le(FALL_MAGIC)),
+          "cmp         dword ptr [eax+%08Xh],%s" % (FALL_MARK, _imm(FALL_MAGIC)))
+    a.jcc_short("jne", "fall_t_out")
+    t_active(a)
+    a.jcc_short("jne", "fall_t_out")                       # a challenge: 100 %
+    a.raw("8B 80 " + _le(FALL_VALUE), "mov         eax,dword ptr [eax+%08Xh]" % FALL_VALUE)
+    a.raw("83 E8 %02X" % FALL_STD, "sub         eax,%s" % _imm(FALL_STD))
+    a.jcc_short("je", "fall_t_out")
+    a.raw("50", "push        eax")
+    a.raw("DB 04 24", "fild        dword ptr [esp]")
+    t_mem(a, "D8", 1, "item_pct", "fmul        dword ptr %s")
+    a.raw("D9 19", "fstp        dword ptr [ecx]")
+    a.raw("58", "pop         eax")
+    a.label("fall_t_out")
+    a.raw("59", "pop         ecx")
     a.raw("58", "pop         eax")
     a.raw("5D", "pop         ebp")
     a.raw("C3", "ret")

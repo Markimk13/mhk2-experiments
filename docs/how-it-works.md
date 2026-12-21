@@ -66,6 +66,12 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Pages.** The tuning pages are new menu pages with their own builder and input handling:
   1Dh (pick a preset), 1Fh (edit the values), 21h (*Gegner*) and 2Ch (*Erweitert*, 1.14). The game's own pages end at
   1Ch. Up to 1.12, 1Eh held the own presets and 20h the gravity.
+- **Fall time** (1.14). When a kart falls into water or off the track, the game starts the fall
+  animation 15 (0x431B97) and sets the kart back when it ends. In the tuning class, the patch sets
+  the kart's hit time to (*Runterfall-Zeit* − 100) %: below 100 % the animation runs faster (0 % ends
+  it at once), above 100 % the kart waits at its end. The instant resets at the track's borders stay.
+  In a challenge, the value counts as 100 %. The built-in presets hold eight values and count as
+  100 %. A value other than 100 % equals no preset, so it never goes into a preset's highscore list.
 - **Pick page** (1.13). Page 1Dh has one button per preset, in four columns, from a table
   behind the code. Hidden entries (empty own slots, *Geändert* while the values equal a preset)
   are empty labels. The arrow keys follow a table of four bytes per item (up, down, left, right)
@@ -1008,7 +1014,7 @@ patch keeps its records.
   | 0x2D6C | `WELT`: this save has eight values |
   | 0x2D70 | The number of the preset copied last. Up to 1.6, the gravity was here. |
   | 0x2D74 | `GEGN` (1.9): this save has *Tempo*, the ninth value at 0x2E68 |
-  | 0x2D7C | 1.9 only: *Tempo* of the own slots, eight words, with the marker `OPPS` at 0x2D8C. 1.10 does not read it. |
+  | 0x2D7C | 1.9 only: *Tempo* of the own slots, eight words, with the marker `OPPS` at 0x2D8C. 1.10 does not read it. Since 1.14: *Runterfall-Zeit* of the own slots, eight words, with the marker `FALL` at 0x2D8C. Without `FALL` (a 1.9 save has `OPPS`), the game sets all eight and the current value to 100. |
   | 0x2D90 | `NEWG` (1.10): *Verbesserte Gegner* is the dword at 0x2E6C, behind the nine values |
   | 0x2D94 | `STDG` (1.10): the two values of *Gegner* hold for every class. Without it, the game takes *Standard* and 0, and the first page that shows them saves these. |
   | 0x2D98 | `FREI` (1.10): *Alles freigeschaltet* is on |
@@ -1018,6 +1024,7 @@ patch keeps its records.
   | 0x2DAC | `KRTS` (1.14): *Computer-Karts* is the dword at 0x2E70: the karts of the race, 7 to 50 (the page shows it minus the human players). Without it, 7. |
   | 0x2DB0 | `BACK` (1.14): *Startplatz* is the dword at 0x2E74: 0 *nach Wertung*, 1 *ganz hinten*. Without it, 0. |
   | 0x2DB4 | `TOUR` (1.14): the [walkthrough](#walkthrough): the step at 0x2DB8, the pages done at 0x2DBC, the pages that wait at 0x2DC0. Without it, the game takes the start from the won championships. |
+  | 0x2DC4 | *Runterfall-Zeit* (1.14), 0 to 400 %. The marker `FALL` at 0x2D8C says that it is valid. |
 - **Pro Figur and Figuren** (1.14). A highscore entry that the game never reaches: 50 cc, track
   58, offset 0x2AFC, 0xB4 bytes:
 

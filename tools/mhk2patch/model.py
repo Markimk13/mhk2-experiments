@@ -360,10 +360,12 @@ def erw_row(texts, settings, desc="", changes=()):
     return erw_wrap(texts[TXT_ERW_ROW] % (settings, desc) if desc else settings)
 
 
-def changes_tune(texts, values):
-    """The list of changed tuning values (chg_tune): the gearing, and what is not the character's own (100 %)."""
+def changes_tune(texts, values, fall=FALL_STD):
+    """The list of changed tuning values (chg_tune): the gearing, and what is not the character's own (100 %), then
+    "Runterfall-Zeit" when it is not 100 %."""
     return [texts[TXT_CHG_TUNE0] % divmod(values[0], 100)] + [
-        texts[TXT_CHG_TUNE0 + k] % v for k, v in enumerate(values) if k and v != 100]
+        texts[TXT_CHG_TUNE0 + k] % v for k, v in enumerate(values) if k and v != 100] + (
+        [texts[TXT_CHG_FALL] % fall] if fall != FALL_STD else [])
 
 
 def changes_chars(texts, values):

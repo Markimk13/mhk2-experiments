@@ -134,13 +134,16 @@ assert ITML_N + 1 <= ITML_ROOM and TXT_ITEMD_LINE < 998
 TXT_ITEMD_SECS = {ITEM_COL_DUR: 998}
 TXT_ITEMD_TIME_INFO = {cell: 736 + k for k, cell in enumerate(c for c in ITEM_CELLS if c[0] in (ITEM_COL_DUR, ITEM_COL_HIT))}
 assert max(TXT_ITEMD_TIME_INFO.values()) < TXT_PICK
+# "Runterfall-Zeit" (ROW_FALL, 1.14): its row, its explanation, its part of the values texts 269 and 229 (only
+# when not 100 %: ", Runterfall-Zeit 200 %"; values_text_id), its entry in the list of changed values (chg_tune)
+TXT_FALL_ROW, TXT_FALL_INFO, TXT_FALL_PART, TXT_CHG_FALL = 324, 325, 326, 327
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
     + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,) \
     + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO, TXT_PERITEM_INFO) + tuple(TXT_ITEMD_TIME_INFO.get(cell, TXT_ITEMD_INFO0 + cell[0])
                                                                                        for cell in ITEM_CELLS) \
-    + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS)
-assert len(TXT_INFO) == ROW_VALUE_LAST     # explanation of rows 1.. (the cells, then the rows of "Alle Items")
+    + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS) + (TXT_FALL_INFO,)
+assert len(TXT_INFO) == ROW_ROWS     # explanation of rows 1.. (the cells, the rows of "Alle Items", "Runterfall-Zeit")
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
 TXT_TUNING_UNLOCKED = 589  # "tuning class unlocked" (584 + 4 would be 588, taken by 250 cc)
 MAIN_Y_VERSION = 552       # the version line under the main menu's buttons (the last one, "Beenden", is at 470) and the update button
