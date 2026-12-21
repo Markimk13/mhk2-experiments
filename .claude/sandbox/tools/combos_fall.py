@@ -9,7 +9,8 @@ usage: combos_fall.py <build dir> <out dir> <track>:<percent>:<karts>:<mode>:<it
 Karts that come near a place of the track's water (the meshes of collision_drop) are set down over it, standing.
 Per fall: the seconds of animation 15 until the reset (20) against model.hit_seconds (the Wurfloch's drop is the same
 animation) times "Runterfall-Zeit"; after it the kart has to drive again within 8 s. A fall that a hit came into is
-counted apart, its time only has to end.
+counted apart: it has to end at the later one of its own end and the ends of the hits (the build's log of hits), except with the
+game's own times (its reset plane, km_fall 1). A drop into a Wurfloch (km_fall 0) is no fall and is not judged.
 """
 import collections
 import math
@@ -73,7 +74,11 @@ def run(g, track, pct, karts, mode, items, rng, tag):
     short, lost = [], collections.Counter()
     while g.race_time() - t0 < SECS and not (mode in (0, 4) and g.u32(cs[0] + 0x2D0) > 2):
         now = g.race_time()
-        g.log_items.take()
+        for e in g.log_items.take():
+            if e["what"] == "hit" and e["car"] in cs:
+                q = st[cs.index(e["car"])]
+                if q["fall"] is not None and g.i32(e["car"] + 0x274) not in (P.PU_SIREN, P.PU_SHIELD):
+                    q["until"] = max(q["until"], e["t"] - q["fall"] + M.hit_seconds(e["kind"], TREFFER / 100, char[cs.index(e["car"])]))
         for k, c in enumerate(cs):
             q, a = st[k], g.anim(c)
             if q["fall"] is not None:
@@ -84,14 +89,14 @@ def run(g, track, pct, karts, mode, items, rng, tag):
                     q["log"].append("%.2f: left %.2f hold %.2f brake %d moved %.1f, kart next to it %.1f" % (
                         since, lf, hold, flag, 0 if o is None else math.dist(p, o[3]), min([math.dist(p, g.vec(x + 0x10)) for x in cs if x != c] or [99])))
                 q["last"] = (lf, hold, flag, p)
-                want = M.hit_seconds(P.PU_HOLE, part, char[k])
+                want = max(M.hit_seconds(P.PU_HOLE, part, char[k]), q["until"])
                 if a == 15 and items and since > 0.05 and rng.random() < 0.03:
                     q["touched"] = True
                     act(g, cs, k, rng)
                 if a != 15:
                     (hit_times.append((round(since, 2), char[k], a)) if q["touched"] else times[char[k]].append(since))
-                    if q["touched"] and a == 20 and since < want - 0.12:
-                        short.append("kart %d char %d: %.2f s, wanted %.2f: %s" % (k, char[k], since, want, "; ".join(q["log"][:1] + q["log"][-5:])))
+                    if q["touched"] and a == 20 and abs(since - want) > 0.12 and q["own"] == 2:
+                        wrong.append("kart %d char %d: %.2f s, wanted %.2f: %s" % (k, char[k], since, want, "; ".join(q["log"][:1] + q["log"][-5:])))
                     if not q["touched"] and abs(since - want) > 0.12:
                         wrong.append("kart %d char %d: fall %.2f s, wanted %.2f, then animation %d: %s" % (
                             k, char[k], since, want, a, "; ".join(q["log"][:1] + q["log"][-5:])))
@@ -101,6 +106,11 @@ def run(g, track, pct, karts, mode, items, rng, tag):
                         k, char[k], since, want, q["touched"], g.f(left + 4 * k), g.f(c + 0x268)))
                     q.update(fall=None, back=None, free=now + 20)
             elif a == 15 and q["anim"] != 15:
+                q.update(own=g.read(g.km("km_fall") + k, 1)[0], until=0.0)
+                if not q["own"]:
+                    good["Wurfloch"] += 1
+                    q.update(anim=a, put=None, free=now + 6)
+                    continue
                 q.update(fall=now, log=[], last=None, touched=(not XFELD and g.f(c + 0x268) > 1.01) or q["touched"])
                 near = min([math.dist(g.vec(e + 0x10), g.vec(c + 0x10)) for e, kd in g.elements() if kd == P.PU_HOLE] or [999])
                 q["log"].append("set down over water %s, nearest Wurfloch %.1f units" % (bool(q["put"]), near))
@@ -155,6 +165,8 @@ def run(g, track, pct, karts, mode, items, rng, tag):
         "ok  " if not wrong and (n or hit_times or pct == 0) else "FAIL", track, B.TRACKS[track], CLS, pct, len(cs), mode, items, TREFFER, n, len(hit_times),
         sum(1 for x in good if not isinstance(x, str)), good["reset at once"],
         {c: "%.2f/%.2f" % (sum(v) / len(v), M.hit_seconds(P.PU_HOLE, part, c)) for c, v in sorted(times.items())}, len(wrong)))
+    if good["Wurfloch"]:
+        say("     beside them %d drops into a Wurfloch" % good["Wurfloch"])
     if good["Wurfloch of a computer kart"]:
         say("     %d of them dropped into a Wurfloch of a computer kart" % good["Wurfloch of a computer kart"])
     for w in wrong[:12]:

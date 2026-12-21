@@ -913,6 +913,27 @@ that still ran after the animation held the kart where the reset had put it, 1.6
   came too late (tried 2026-12-21). So `fall_t` clears it too (*Runterfall-Zeit*), and `xfield_flag` (XFIELD_FLAG_SITE 0x4316F3)
   does not set it for an X-Feld that hits during a longer or shorter hit or fall: before, a Fakebox at 400 % ended after
   8.65 s instead of 12.0 s, a Wurfloch lasted 8.65 instead of 5.1 s (`combos_brake.py`).
+- **A hit during a fall** (user, 2026-12-21: "Longer time wins"): the kart is set back at the later of the fall's end
+  (*Runterfall-Zeit*) and the hit's (*Treffer*, from the hit). `fall_t` writes km_fall: 2 (FALL_OWN) when *Runterfall-Zeit* counts and is not 100 % or
+  any variant with a chance of the five items that stop a kart has another *Treffer* than 100 %, else 1; a hit outside of a fall
+  writes 0, so a drop into a Wurfloch stays a hit.
+  - km_fall 1: the handler runs as in the game (there the hit always ends later: 1.8..3.0 s, the hole 1.12..1.44 s
+    anew, the X-Feld 2.0 s, against a fall of 1.12..1.44 s).
+  - km_fall 2: `hit_fall`: the hit's length on the drop's clock (`fall_hit_len` per character x (1 + km_hitadd), the X-Feld km_hit; x 1.25)
+    against the rest of the drop; km_hitleft gets what makes animation 15 end at the later one (below 0 when that is before the
+    animation's end). It ends the power-up (0x42CEB0), clears the item (car+270h/274h/278h = -1, -1, 0), and returns behind the
+    handler's hit (HIT_FALL_ENDS 0x4312C5, 0x4314E9, 0x43169A, 0x431755, 0x4318AB): no animation 24, no second drop, no
+    particles, no burned driver, no sound. The model: `model.fall_hit`.
+  - A kart with a Schutzschild or Blaulicht in the water takes no hit, as on the road (the handler's test of car+274h).
+  - Not changed: a kart that is hit first and falls into the water during that hit gets the fall's time (`fall_t`).
+  - Why the whole race decides and not the single item: a first cut let a 100 % item in a 100 % fall run as in the game. Then the
+    kart was in the hit's animation, out of the fall, and a second hit with *Treffer* 25 % ended it early (`--variants 1` found it).
+  - Measured (`fall_hit_test.py`, 31 races on Sumpf and Ägypten, falls 0/100/200/400 % x *Treffer* 50/100/400 %, early and late hits, two
+    hits, variants of 25/100/300 %, one and two players, other classes): 2,364 falls, 1,441 of them hit (Fakebox 441, X-Feld 413, Wurfloch 346,
+    Glibberkugel 122, Lenkrakete 119; 78 on players). All at the later end to 0.03 s, but for 73 that the game's own reset plane
+    ended (unhit falls at 100 %, and races with everything at 100 %; 15 of 91 hit falls there, 18 of 96 in the build before).
+    The build before at 400 % / 100 %: 16 of 19 hit falls wrong in time or with a second animation (a Wurfloch: 2.53 s instead of 5.12).
+  - At 0 % the fall is over in one frame and a kart that is being set back takes no hit: nothing to measure.
 - **The reset plane during a longer drop:** `border_drop` (BORDER_SITE 0x431B43): while animation 15 runs longer than the
   game's, a contact with a surface of kind 4 (collision_border) does not set the kart back at once.
 - **Measured** (`items_hit.py`, 60 and 200 FPS the same within a frame), until the reset, Moorhuhn:
