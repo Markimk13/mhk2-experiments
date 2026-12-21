@@ -82,6 +82,7 @@ def main(out):
     try:
         C.set_i32(g, 0x10, 2)
         C.set_i32(g, C.UNLOCKED, 5)
+        C.set_i32(g, P.TOUR_DONE, P.TOUR_DONE_ALL & ~(1 << P.TOUR_VARS))    # the variants (1.14) closed: the grid with "Spezial" and "Stärken"
         g.page(C.PAGE_CHAMP)
         time.sleep(0.8)
         mark = C.gp_i32(g, P.ITEMS3_MARK) & 0xFFFFFFFF

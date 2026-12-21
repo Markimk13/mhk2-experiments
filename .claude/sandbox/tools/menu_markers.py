@@ -199,6 +199,15 @@ def part_menu(g):
     for item in range(P.ITEMX_ALL + 1):
         g.write(P.ITEMX_SEL, struct.pack("<i", item))
         page(g, "Items: strengths %d" % item, P.PAGE_ITEMX)
+    for n in (2, P.VAR_MAX):                       # the variants of each item (1.14): the two default ones, five
+        for item in range(P.ITEMS_N):
+            v = [(60, P.VAR_LOOK_STD)] + [(10, look) for look in P.VAR_NEW_LOOKS[:P.VAR_MAX - 1]]
+            strong = tuple(P.item_cell_table(P.ITEM_CELLS[k])[1] for k in P.var_cells(item))
+            values, block = P.var_save(list(P.item_std_values()), bytes(P.VAR_BLOCK), item, [x + (strong,) for x in v])
+            g.write(g.gp + P.var_block(0), block if n > 2 else bytes(P.VAR_BLOCK))
+            g.write(P.ITEMX_SEL, struct.pack("<i", item))
+            page(g, "Items: %d variants %d" % (n, item), P.PAGE_VARS)
+    g.write(g.gp + P.var_block(0), bytes(P.VAR_BLOCK))
     put(g, P.ITEM_PERITEM_VALUE, 0)
     # the challenges
     g.page(0)

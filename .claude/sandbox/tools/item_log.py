@@ -9,7 +9,7 @@ between two of its own reads. Nothing of the game's or the patch's behaviour cha
     log = Log(g); log.take()                         the new records since the last call
 
 A record: what ("create" / "hit"), kind, the race clock t, elem, car, where both are, the car's
-velocity, size (Wurfloch: its size), factor (3.0 special), owner, birth, anim (the car's animation
+velocity, size (Wurfloch: its size), variant (0 "Normal"), factor (3.0: any other variant, else 1.0), owner, birth, anim (the car's animation
 before the hit: 20 = it is being set back).
 """
 import os
@@ -45,15 +45,15 @@ def log_va(d):
     """Where the ring is: behind the last section of the patch's build."""
     _, s = sections(d)
     _, vs, va, _, _ = s[".mod200d"]
-    return BASE + va + 0x1000
+    return BASE + va + P.KART_SECTION_SIZE
 
 
 def add(d):
     pe, s = sections(d)
     o, vs, va, rs, ro = s[".mod200d"]
     ring = log_va(d)
-    struct.pack_into("<I", d, o + 8, 0x1000 + GROW)
-    struct.pack_into("<I", d, pe + 24 + 56, va + 0x1000 + GROW)
+    struct.pack_into("<I", d, o + 8, P.KART_SECTION_SIZE + GROW)
+    struct.pack_into("<I", d, pe + 24 + 56, va + P.KART_SECTION_SIZE + GROW)
     _, cvs, cva, crs, cro = s[".mod200"]
     at = (cvs + 15) & ~15                          # the slack of the code section
     code = bytearray()
@@ -145,10 +145,10 @@ class Log:
         raw = self.g.read(self.ring + REC, N * REC)
         out = []
         for k in range(first, n):
-            v = struct.unpack_from("<IfII3f3f3ffIf", raw, REC * (k % N))
+            v = struct.unpack_from("<IfII3f3f3fIIf", raw, REC * (k % N))
             kind = v[0] & 0xFF
             out.append(dict(what="hit" if v[0] >> 8 & 0xFF else "create", kind=kind, t=v[1], elem=v[2], car=v[3],
                             at=v[4:7], cat=v[7:10], v=(v[10], 0.0 if kind == P.PU_HOLE else v[11], v[12]),
-                            size=v[11] if kind == P.PU_HOLE else None, factor=v[13], owner=v[14], birth=v[15], anim=v[0] >> 16))
+                            size=v[11] if kind == P.PU_HOLE else None, variant=v[13], factor=3.0 if v[13] else 1.0, owner=v[14], birth=v[15], anim=v[0] >> 16))
         self.n = n
         return out

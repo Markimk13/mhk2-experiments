@@ -122,7 +122,7 @@ def placed(g, car, spec_va, kind, special):
         if x:
             try:
                 time.sleep(0.1)                          # its model's first update
-                f = round(struct.unpack("<f", g.read(x + P.ITEM_FACTOR[kind], 4))[0], 2)
+                f = 3.0 if any(g.read(x + P.ITEM_FACTOR[kind], 4)) else 1.0
                 return f, round(struct.unpack("<f", g.read(g.u32(x + P.ITEM_MODEL[kind]) + P.MODEL_SCALE, 4))[0], 2) \
                     if kind in P.ITEM_MODEL else None
             except OSError:

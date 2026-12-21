@@ -30,7 +30,8 @@ def settings(**kw):
     """Every setting of a race with its value in the game; change what the case needs. cells: {(column
     name, item): value}; a strength name (size, hit, reach, push, dur, life, special, share) sets its
     whole column, in % for dur."""
-    s = dict(track=3, cls=2, mode=1, karts=2, respawn=30, sizes=[100] * 8, tuning=None, cells={}, smart=0)
+    s = dict(track=3, cls=2, mode=1, karts=2, respawn=30, sizes=[100] * 8, tuning=None, cells={}, smart=0,
+             block=bytes(P.VAR_BLOCK))                   # block: the variants (model.var_save); zeros: "Normal" and "Spezial"
     cells = {c: v for c, v in zip(P.ITEM_CELLS, P.item_std_values())}
     for k, v in list(kw.items()):
         if k in COLS:
@@ -107,8 +108,12 @@ class Sim(G.Game):
         return out
 
     def extra(self, elem, kind):
-        """factor, owner, birth"""
-        return struct.unpack("<fIf", self.read(elem + P.ITEM_FACTOR[kind], 12))
+        """factor (3.0: any variant but "Normal", 1.14-pre141), owner, birth"""
+        variant, owner, birth = struct.unpack("<IIf", self.read(elem + P.ITEM_FACTOR[kind], 12))
+        return (3.0 if variant else 1.0), owner, birth
+
+    def variant(self, elem, kind):
+        return self.u32(elem + P.ITEM_FACTOR[kind])
 
     def boxes(self):
         """Where the item boxes stand (km_boxes: every box the race updated, box_reg)."""
@@ -133,6 +138,8 @@ class Sim(G.Game):
         w(P.ITEM_RESPAWN_VALUE, s["respawn"], 0)
         w(P.ITEM_PERITEM_VALUE, 1)
         w(P.ITEM_CELL_VALUES, *s["cells"])
+        self.write(self.gp + P.var_block(0), s["block"])
+        w(P.VAR_MARK, P.VAR_MAGIC)
         self.write(self.gp + P.ITEMS_MARK, struct.pack("<I", P.ITEMS_MAGIC))
         self.write(self.gp + P.ITEMS3_MARK, struct.pack("<I", P.ITEMS3_MAGIC))
         if s["tuning"]:

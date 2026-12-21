@@ -372,7 +372,7 @@ def step_reach(g):
         calm(g, cs[1])
         try:
             mdl = g.u32(item + P.ITEM_MODEL[kind])
-            factor, scale = f32(g, item + P.ITEM_FACTOR[kind]), tuple(round(x, 2) for x in vec(g, mdl + P.MODEL_SCALE))
+            factor, scale = 3.0 if i32(g, item + P.ITEM_FACTOR[kind]) else 1.0, tuple(round(x, 2) for x in vec(g, mdl + P.MODEL_SCALE))
         except OSError:
             say("reach Fakebox %d %% special %d: the element is gone before the test (kart 1 hit %s)" % (
                 f, special, hit_state(g, cs[1])))

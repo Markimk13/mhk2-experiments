@@ -1201,3 +1201,42 @@ mit 70% special".
   within 0.03 s of `model.hit_seconds`. A character's hit has its own length, so compare with the model, not the medians.
 - **Pitfall:** read a kart's special flag (km_spec) one look after its item changed; read before it, the flag is the old item's (53 % then).
 - **Tests:** tests/test_items.py (`test_numbers_stay`, `test_traps`).
+
+## Built: the variants (1.14-pre141, 2026-12-21, in place of the special items)
+
+The user: "mehrere varianten für dasselbe item, was dann zufall entscheidet (wahrscheinlichkeit pro variante einstellbar,
+max. 5 varianten: HUD normal/blau/gold und klein/normal/gross, dass man es weiss, was man hat), ersetzt special
+(gold+gross) als neue stufe zum freischalten"; all strengths per variant; ranges up to 1200 % so that *Spezial* at 400 % is covered.
+Older sections above say "special", "factor", km_gs3, km_lensx, km_ballk, km_holek: that is the state before.
+
+- **Model:** variant 0 *Normal* = the cells of the grid. An item whose variants the player never changed has two, derived:
+  *Normal* and *Spezial* (*Größe*, *Dauer*, *Reichweite* of the Lenkrakete x 3, gold + groß, chance = the cell *Spezial*, without
+  *Pro Item* the row *Spezial-Items*). So presets, own slots and old saves needed no conversion: a block of zeros is them.
+  Editing makes them explicit; when they equal the derived two again, `var_save` stores zeros again. `model.var_load`,
+  `var_save`, `var_chance_step`, `var_add`, `var_delete`, `var_draw`.
+- **Storage:** championship tables gp+8934h (60 of 8Ch), ids 6..11 of each ten (the game uses 4 per class, the patch's lists others:
+  test_variants): VAR_RUNS, 2 blocks of 336 bytes per run, block 0 = now, 1..8 = own slots. 42 bytes per item. "VARI" (VAR_MARK).
+- **Race:** `vars_race` -> km_var (80h per item: count, then 18h per variant: chance, look, 4 strengths); `items_fx` per variant:
+  km_gsv (a [PowerUpInfo] per variant), km_hit / km_hitadd / km_lenx / km_look / km_throw / km_life at [variant * 8 + item].
+  km_spec (held) -> km_spact (last used) and km_vact [kart * 8 + item] (a Blaulicht runs on while the next item is used).
+  The element's dword at ITEM_FACTOR is the variant now (was the float 1.0 / 3.0). Every variant but *Normal* keeps the rules of
+  the special items: the owner's grace, the drop farther behind.
+- **Hit:** `pu_hit<kind>` calls `hit_var` before the message: km_hitv of the hit kart, read by `hit_t<kind>`. **Pitfall:** at the
+  sites of the Wurfloch and the Glibberkugel the game's `add edi,2Ch` is inside the replaced bytes, so before it edi is the
+  car itself; with edi - 2Ch each such hit had the *Treffer* of *Normal* (found by `variants_race.py hole`).
+- **HUD:** ICON_SIZES 0.7 / 1 / 1.5, MARK_RGB (none, blue 0.2 0.55 1.0, gold); each size grows or shrinks by the same parts (ICON_LEFT).
+- **Page** 2Eh (`payload/variants_page.py`): up to five columns, rows Chance, Farbe, Symbol, the strengths, *Löschen*. Steps of the
+  chance 5 %, always 100 % together (from / to *Normal*, else the largest). Above 400 % steps of 100 %, *Dauer* 5 s
+  (`str_step`, `model.item_step`). *Alle Items* still opens the old page 2Bh and changes *Normal*.
+- **Own settings:** a changed variant other than *Normal* with a chance > 0 (`vars_custom`).
+- **`payload/ops.py`:** a small assembler: `ins(a, "mov eax,[ebp+...]; jne label", ...)`; `x.` = near jump, `at(a, label, off)`.
+- **Measured** (`variants_race.py`): 1,803 draws of 35/25/20/15/5 % in 11 races gave 34.6/27.1/20.7/12.5/5.0 % (chi^2 11.1, 4 degrees of freedom; the
+  1,194 of the later races alone 3.5); the same calls with the game's rand (0x56133B, Microsoft's) in Python, 600,000 draws: 34.9/25.0/20.0/15.0/5.0 %; five variants of Fakebox, X-Feld, Wurfloch:
+  drawn size exact, hits just inside and not outside the model's reach, hit time within 0.02 s of `model.hit_seconds`;
+  Lenkrakete hits too, and 119 hits of the Glibberkugel in two races of 30 karts (`balls`); *Dauer* within 0.05 s, *Liegezeit* 5/10/15/20 s within 0.01 s; rocket life 7.5 to 180 s;
+  ball speed 20 to 240 units/s. 50 karts, five random variants of each item, about 200 fires in 50 s: at most 58 of 127 bodies.
+  A pre140 save (`variants_save.py`): every strength of *Normal* and *Spezial* equal to what the old build raced with.
+- **Tool pitfalls:** `item_log.py` put its ring 1000h behind .mod200d's start; the section is 2000h now, so the ring overwrote km_var.
+  A race's settings (`settings()` of `item_base.py`) hold the block too: a tool that writes a block of its own must set `s["block"]`, or
+  the race has the default variants (`flying` and `balls` missed for that reason).
+  In a race with a computer kart as the target it drives off while the item is moved: use mode 3 (two players, both stand).

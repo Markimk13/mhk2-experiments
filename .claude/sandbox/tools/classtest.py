@@ -1937,6 +1937,7 @@ def scenario_gegner():
     try:
         set_i32(g, 0x10, 2)                            # 150 cc
         set_i32(g, P.TOUR_STEP, 0)
+        set_i32(g, P.TOUR_DONE, 0)
         g.page(PAGE_CHAMP)
         time.sleep(0.8)
         its = items(g)
@@ -1948,6 +1949,7 @@ def scenario_gegner():
         g.page(0)
         time.sleep(0.3)
         set_i32(g, P.TOUR_STEP, P.TOUR_STEPS)
+        set_i32(g, P.TOUR_DONE, P.TOUR_DONE_ALL)
         set_i32(g, UNLOCKED, 5)
         g.page(PAGE_CHAMP)
         time.sleep(0.8)

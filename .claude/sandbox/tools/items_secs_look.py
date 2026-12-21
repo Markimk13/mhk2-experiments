@@ -58,6 +58,7 @@ def select(g, item):
 def setup(g):
     C.set_i32(g, 0x10, 2)
     C.set_i32(g, C.UNLOCKED, 5)
+    C.set_i32(g, P.TOUR_DONE, P.TOUR_DONE_ALL & ~(1 << P.TOUR_VARS))    # the variants (1.14) closed: the grid with "Spezial" and "Stärken"
     g.page(C.PAGE_CHAMP)
     time.sleep(0.8)
     C.set_i32(g, P.ITEM_PERITEM_VALUE, 1)
@@ -130,7 +131,7 @@ def step_keys(g, out):
         for way, key in ((1, "right"), (-1, "left"), (1, "right")):
             way_up = len(seen)
             for _ in range(80):
-                new = model.item_step(row, want, way)
+                new = model.item_step(row, want, way, locked=True)
                 end = new == want[k]
                 want[k] = new
                 C.press(g, key, at)
@@ -172,7 +173,7 @@ def step_all(g, out):
         at, want, seen, bad = rows.index(row), std(), [], 0
         for way, key, n in ((1, "right", 13), (-1, "left", 17), (1, "right", 4)):
             for _ in range(n):
-                want = model.items_set_all(want, col, model.item_step(row, want, way))
+                want = model.items_set_all(want, col, model.item_step(row, want, way, locked=True))
                 C.press(g, key, at)
                 time.sleep(0.06)
                 text = texts(g)[at]

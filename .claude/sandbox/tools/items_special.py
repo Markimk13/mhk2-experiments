@@ -94,6 +94,11 @@ def km(name):
     return K.km(BASE, name)
 
 
+def factor(g, va):
+    """3.0 for an element of a variant but "Normal" (since the variants the field holds its number), else 1.0."""
+    return 3.0 if i32(g, va) else 1.0
+
+
 def kno(g, car):
     return i32(g, car + 0x304)
 
@@ -239,7 +244,7 @@ def step_rocket(g):
             continue
         r = new[0]
         say("rocket of kart 1 %s: life +84h %.2f, factor %.1f, speed +78h %.1f" % (
-            "special" if special else "stock", f32(g, r + 0x84), f32(g, r + P.ITEM_FACTOR[P.PU_MISSILE]), f32(g, r + 0x78)))
+            "special" if special else "stock", f32(g, r + 0x84), factor(g, r + P.ITEM_FACTOR[P.PU_MISSILE]), f32(g, r + 0x78)))
         time.sleep(0.5)
     next_race(g)
     for special in (0, 1):
@@ -321,7 +326,7 @@ def step_reach(g):
                     say("reach %s: no item" % name)
                     next_race(g)
                     continue
-                fac = f32(g, item + P.ITEM_FACTOR[kind])
+                fac = factor(g, item + P.ITEM_FACTOR[kind])
                 owner = g.u32(item + P.ITEM_FACTOR[kind] + P.ITEM_OWNER)
                 time.sleep(0.4)
                 self_hit = hit_state(g, cs[0])
@@ -339,7 +344,7 @@ def step_reach(g):
         time.sleep(0.1)
         new = [e[0] for e in S.entries(g) if e[0] and e[1] == P.PU_BALL and e[0] not in before]
         say("Glibberkugel %s: factor %s" % ("special" if special else "stock",
-                                             new and round(f32(g, new[0] + P.ITEM_FACTOR[P.PU_BALL]), 2)))
+                                             new and factor(g, new[0] + P.ITEM_FACTOR[P.PU_BALL])))
         time.sleep(1.0)
     next_race(g)
 

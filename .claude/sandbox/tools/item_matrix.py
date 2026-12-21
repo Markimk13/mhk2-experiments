@@ -62,6 +62,7 @@ AXES = {
     "life": (0, 5, 60),
     "respawn": (10, 30, 50),
     "smart": (0, 1),
+    "vars": (0, 1),                        # 1: every item has five variants with strengths of their own (variants_of)
     "tuning": ("150", "250", "g25", "g300", "w25", "w400", "m25", "m1000", "max"),
 }
 BASE8 = (155, 200, 100, 100, 100, 100, 100, 100)
@@ -114,7 +115,34 @@ def pairs(rng):
     return out
 
 
+def variants_of(P, M, c):
+    """Per item its variants (chance, look, strengths): the default ones, or with "vars" four more with strengths of
+    their own, the same for the same case."""
+    out = []
+    rng = random.Random(json.dumps({k: v for k, v in c.items() if k != "vars"}, sort_keys=True))
+    s = B_settings(c, 0)
+    for item in range(P.ITEMS_N):
+        v = M.var_default(s["cells"], item)
+        if c.get("vars"):
+            strong = [tuple(rng.choice([x for x in range(0, P.item_cell_table(P.ITEM_CELLS[k])[1] + 1, P.item_cell_table(P.ITEM_CELLS[k])[2])
+                                        if x <= P.item_cell_table(P.ITEM_CELLS[k])[1] * rng.choice((0.2, 0.4, 1))])
+                            for k in P.var_cells(item)) for _ in range(4)]
+            v = [(40, P.VAR_LOOK_STD, v[0][2])] + [(15, P.VAR_NEW_LOOKS[k], strong[k]) for k in range(4)]
+        out.append(v)
+    return out
+
+
 def to_settings(B, c):
+    from mhk2patch import model as M
+    s = B_settings(c, c.get("vars"))
+    if c.get("vars"):
+        for item, v in enumerate(variants_of(B.P, M, c)):
+            s["cells"], s["block"] = M.var_save(s["cells"], s["block"], item, v)
+    return s
+
+
+def B_settings(c, _):
+    import item_base as B
     cls, tune = tuning(c["tuning"])
     sizes = [c["others"] or (50, 100, 200)[k % 3] for k in range(7)] + [c["me"]]
     return B.settings(track=c["track"], cls=cls, mode=3 if c["players"] == 2 else 1, karts=c["karts"], tuning=tune,
@@ -137,14 +165,22 @@ def rnd(v):
 def run_case(B, g, c, rng, secs, fault=None, quiet=False):
     P = B.P
     fails, n_fire, n_hit = Fails(), {}, {}
+    from mhk2patch import model as M
     g.race(to_settings(B, c))
+    P_ = {n: k for k, n in enumerate(P.ITEM_COLS)}
+    table = [[{P.ITEM_CELLS[k][0]: x for k, x in zip(P.var_cells(i), v[2])} for v in vs] for i, vs in enumerate(variants_of(P, M, c))]
+
+    def val(kind, v, name):
+        """The strength of variant v of an item (100 % where the item has none)."""
+        return table[kind][min(v, len(table[kind]) - 1)].get(P_[name], 100)
     if g.lead:
         g.write(g.u32(0x5E8520) + 0x20, struct.pack("<f", g.lead))
     cs = g.cs
     num = {car: k for k, car in enumerate(cs)}
     sizes = [s or 100 for s in g.read(g.km("km_size"), len(cs))] if g.i32(g.km("km_szon")) else [100] * len(cs)
     dur = {2: 8.0, 3: 15.0, 7: 5.0}
-    longest = max(5.0 * max(c["hit"], 25) / 100, 1.0) + 2.5        # a hit, an X-Feld's brake and the set-back behind it
+    most_hit = max([25] + [val(k, v, "hit") for k in (0, 1, 4, 5, 6) for v in range(len(table[k]))])
+    longest = max(5.0 * most_hit / 100, 1.0) + 2.5        # a hit, an X-Feld's brake and the set-back behind it
     humans = c["players"]
     born = {}
     st = [dict(hit=-99.0, still=None, act=None, p=None, v=0.0, t=0.0, state=False, anim=0, log=[], since=-99.0, fell=False) for _ in cs]
@@ -190,7 +226,7 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
             if g.i32(car + 0x29C) not in (15, 20, 24):
                 kind = rng.choice((0, 1, 1, 2, 3, 4, 4, 5, 5, 6, 6, 7))
                 rear = rng.random() < 0.5
-                g.write(g.km("km_spec") + k, bytes([rng.randrange(100) < (c["special"] or 30)]))
+                g.write(g.km("km_spec") + k, bytes([rng.randrange(5) if c.get("vars") else rng.randrange(100) < (c["special"] or 30)]))
                 g.write(car + 0x31D, bytes([rear]))
                 g.write(car + P.CAR_HELD_POWERUP, struct.pack("<i", kind))
                 ctl = g.u32(car + 0x1F4)
@@ -215,16 +251,17 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
             b = born.get(e["elem"])
             if e["anim"] == 20 and e["kind"] != P.PU_MISSILE:
                 fails.add("gone", kind=name, n=k, kart=sizes[k], t=round(e["t"], 2))
-            spec = e["factor"] > 1.5
+            spec, var = e["factor"] > 1.5, e["variant"]
+            size_ = val(e["kind"], var, "size") / 100
             s = sizes[k] / 100
             flat = math.hypot(e["at"][0] - e["cat"][0], e["at"][2] - e["cat"][2])
-            info = dict(kind=name, special=spec, age=b and round(e["t"] - b[0], 3), dist=round(flat, 2),
+            info = dict(kind=name, special=spec, variant=var, age=b and round(e["t"] - b[0], 3), dist=round(flat, 2),
                         dy=round(e["at"][1] - e["cat"][1], 2), kart=sizes[k], size=e["size"] and round(e["size"], 2), n=k,
                         speed=round(math.hypot(e["v"][0], e["v"][2]), 1), t=round(e["t"], 2))
             if b and e["owner"] == e["car"]:
                 if spec and e["t"] - b[0] < P.OWNER_GRACE - 0.01:
                     fails.add("own", **info)
-                elif not spec and e["kind"] in (1, 4) and c["reach"] < 100 and e["t"] - b[0] < P.OWNER_GRACE - 0.01:
+                elif not spec and e["kind"] in (1, 4) and val(e["kind"], 0, "reach") < 100 and e["t"] - b[0] < P.OWNER_GRACE - 0.01:
                     fails.add("own", **info)
                 elif not spec and e["t"] - b[0] < 0.1:
                     fails.add("own0", **info)
@@ -235,8 +272,8 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
             elif e["kind"] == P.PU_MISSILE:
                 far = 2.0 + KART * max(0, s - 1) + 0.6
             else:
-                far = LOOK[e["kind"]] * (3 if spec else 1) * c["size"] / 100 + (P.CUBE_KART if e["kind"] in CUBE else KART) * s + MARGIN
-                if not c["size"]:
+                far = LOOK[e["kind"]] * size_ + (P.CUBE_KART if e["kind"] in CUBE else KART) * s + MARGIN
+                if not size_:
                     far = 0                              # "Größe" 0 %: hits nobody
                 elif e["owner"] == e["car"] and not spec:
                     far = max(far, P.SPEC_LEN[e["kind"]][2] + KART * (s - 1) + 0.1)
@@ -269,7 +306,7 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
                         moved.add(e)
                         x, y, z, w = struct.unpack("<4f", g.read(e + 0x1C, 16))
                         ux, uz = 1 - 2 * (y * y + z * z), 2 * (x * z - w * y)
-                        d = 0.85 * CUBE[6] * g.extra(e, kind)[0] * c["size"] / 100 / (math.hypot(ux, uz) or 1)
+                        d = 0.85 * CUBE[6] * val(kind, g.variant(e, kind), "size") / 100 / (math.hypot(ux, uz) or 1)
                         p = g.vec(cs[0] + 0x10)
                         g.place(e, (p[0] + d * (ux - uz), p[1] - 0.2, p[2] + d * (uz + ux)))
                         break
@@ -331,7 +368,7 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
                 fails.add("still", n=k, at=rnd(p), anim=anim, t=round(t, 2), kart=sizes[k])
                 q["still"] = (t + 1000, p)
             if act in dur:
-                lim = dur[act] * 3 * c["dur"] / 100
+                lim = max(val(act, v, "dur") for v in range(len(table[act]))) / 100      # (hundredths of a second)
                 if left > lim + 0.1:
                     fails.add("active", n=k, item=B.NAMES[act], left=round(left, 2), limit=lim)
                 if left < -1.0 and not busy:
@@ -345,15 +382,18 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
             els = g.elements()
             deep = []
             for e, kind in els:
-                if kind not in CUBE or not c["size"] or e not in born:
+                if kind not in CUBE or e not in born:
                     continue
                 try:
                     factor, owner, birth = g.extra(e, kind)
+                    k_size = val(kind, g.variant(e, kind), "size") / 100
+                    if not k_size:
+                        continue
                     raw = g.read(e + 0x10, 0x35)
                     for k, car in enumerate(cs):
                         if st[k]["p"] and (car != owner or t - birth > P.OWNER_GRACE + 0.1) \
-                                and inside(raw, kind, factor * c["size"] / 100, st[k]["p"], sizes[k] / 100):
-                            deep.append((e, kind, factor, k, car))
+                                and inside(raw, kind, k_size, st[k]["p"], sizes[k] / 100):
+                            deep.append((e, kind, k_size, k, car))
                 except (OSError, struct.error):
                     continue
             if deep:                                     # is each of them still in it 0.1 s later, and free to be hit?
@@ -362,9 +402,9 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
                 deep = [x for x in deep if free(x[4], x[3])]
                 g.wait(0.1)
                 now_els = g.elements()
-                for e, kind, factor, k, car in deep:
-                    if (e, kind) in now_els and free(car, k) and inside(g.read(e + 0x10, 0x35), kind, factor * c["size"] / 100, g.vec(car + 0x10), sizes[k] / 100):
-                        fails.add("late", kind=B.NAMES[kind], special=factor > 1.5, n=k, kart=sizes[k], t=round(t, 2),
+                for e, kind, k_size, k, car in deep:
+                    if (e, kind) in now_els and free(car, k) and inside(g.read(e + 0x10, 0x35), kind, k_size, g.vec(car + 0x10), sizes[k] / 100):
+                        fails.add("late", kind=B.NAMES[kind], size=k_size, n=k, kart=sizes[k], t=round(t, 2),
                                   at=rnd(g.vec(car + 0x10)), item=rnd(g.vec(e + 0x10)))
             used, size = g.phys()
             slots = max(slots, used)
@@ -389,9 +429,10 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
                     b = born[e][0] if e in born and born[e][1] == kind else t
                 except OSError:
                     continue
-                if kind in (4, 5, 6) and c["life"] and armed == 1 and t - b > c["life"] + 0.6:
+                life = val(kind, g.variant(e, kind), "life") if kind in (4, 5, 6) else 0
+                if life and armed == 1 and t - b > life + 0.6:
                     fails.add("life", kind=B.NAMES[kind], age=round(t - b, 1))
-                if kind == 1 and e in born and t - born[e][0] > 21.5 and born[e][1] == 1:
+                if kind == 1 and e in born and t - born[e][0] > 20 * max(1, val(1, g.variant(e, 1), "reach") / 100) + 1.5 and born[e][1] == 1:
                     fails.add("life", kind=B.NAMES[kind], age=round(t - born[e][0], 1))
     if drawn[1] >= 60 and drawn[0] < (0.25 if c["track"] == 5 else DRAWN) * drawn[1]:   # Bergwerk: chasms
         fails.add("drawn", share=round(drawn[0] / drawn[1], 2), points=drawn[1])

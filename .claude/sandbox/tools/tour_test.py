@@ -3,7 +3,7 @@ through all steps (each championship won through the trophy page), the pages it 
 and hides, locked settings in a race, the short tuning page, old saves, "Alles freigeschaltet", the save.
 Belongs in .claude/sandbox/tools/.
 
-usage: tour_test.py <out dir> [steps] [later] [tuning] [race] [tips] [saves] [line] [old] [random] [middle]      (default: all)
+usage: tour_test.py <out dir> [steps] [later] [tuning] [race] [tips] [saves] [line] [old] [random] [middle] [variants]      (default: all)
   steps   a new player to step 3       later  from there to the last step
 MHK2_GAME=game_en (with an English text-20.csv) for the English pages."""
 import os
@@ -502,6 +502,35 @@ def test_tuning(out):
         C.restore()
 
 
+def test_variants(out):
+    """The last step, the variants of the items: only a win with "Pro Item" and own values opens them; a save with
+    everything open from before them (TOU2) has them, with their page; one short of that has not."""
+    opened = lambda g: bool(state(g)[1] >> P.TOUR_VARS & 1)
+    base = P.TOUR_DONE_ALL & ~(1 << P.TOUR_VARS) & ~(1 << P.TOUR_TUNE_ALL)
+    save(3, 7, TOUR_MARK=P.TOUR_MAGIC, TOUR_STEP=P.TOUR_STEPS, TOUR_DONE=base, TOUR_PEND=0)
+    g = C.G.Game(C.NEW_EXE)
+    try:
+        champ(g, 2, lambda n: g.shot(os.path.join(out, "goal_variants_%s.png" % n)))
+        for what, peritem, entry, rank, want in (("a built-in preset", 1, 7, 0, False), ("Pro Item off", 0, 0, 0, False),
+                                                 ("own values, second place", 1, 0, 1, False), ("own values", 1, 0, 0, True)):
+            put(g, ITEM_PERITEM_VALUE=peritem, ITEM_PRESET_VALUE=entry, ITEMS3_MARK=P.ITEMS3_MAGIC, ITEMS_MARK=P.ITEMS_MAGIC)
+            win(g, 2, rank=rank)
+            check("%s: the variants open" % what, opened(g), want)
+        expect_page(g, P.TOUR_VARS, lambda n: g.shot(os.path.join(out, n + ".png")))
+    finally:
+        g.kill()
+    for what, step, done, want in (("everything open", 6, P.TOUR_DONE_OLD | 0x7E, True), ("the tuning class not", 6, 0x7E, False),
+                                   ("step 5", 5, P.TOUR_DONE_OLD | 0x3E, False)):
+        save(5, 0x3F, TOUR_MARK=P.TOUR_MAGIC2, TOUR_STEP=step, TOUR_DONE=done, TOUR_PEND=0)
+        g = C.G.Game(C.NEW_EXE)
+        try:
+            to_main(g)
+            check("a save of 1.14-pre140, %s: TOU3, the variants" % what, (g.u32(g.gp + P.TOUR_MARK), state(g)[0], opened(g)), (P.TOUR_MAGIC, step, want))
+        finally:
+            g.kill()
+    C.restore()
+
+
 def test_race(out):
     """Settings the walkthrough has not opened yet stay in the save and do not count in a championship."""
     import pause_look as PL
@@ -726,7 +755,7 @@ def test_saves(out):
 def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    for name in sys.argv[2:] or ("steps", "later", "tuning", "race", "tips", "saves", "line", "old", "random", "middle"):
+    for name in sys.argv[2:] or ("steps", "later", "tuning", "race", "tips", "saves", "line", "old", "random", "middle", "variants"):
         print("== " + name, flush=True)
         globals()["test_" + name](out)
     print("RESULT", "ok" if not S.FAILS else "%d FAILED" % len(S.FAILS))
