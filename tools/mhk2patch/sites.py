@@ -250,6 +250,7 @@ def site_patches(labels):
     call(HOLE_SND_SITE, HOLE_SND_ORIG, "hole_snd", "the Wurfloch's hit sound: noted to start later when the drop is shorter (Treffer)")
     call(SND_VOICE_SITE, SND_VOICE_ORIG, "snd_skip", "sound engine, a voice played: the Wurfloch's hit sound from later in its sample")
     call(FALL_STORE, FALL_STORE_ORIG, "fall_t", "the drop off the track keeps the game's time (Items, Treffer)")
+    call(XFIELD_FLAG_SITE, XFIELD_FLAG_ORIG, "xfield_flag", "an X-Feld's brake: not during a longer or shorter hit or fall")
     for va in HOLD_Y_SITES:
         call(va, HOLD_Y_ORIG, "hold_y", "a kart hit in a jump falls during a longer hit (Items, Treffer)")
     for kind, va, orig, back in LIFE_HOOKS:              # #43 point 4: "Liegezeit"

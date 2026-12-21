@@ -538,7 +538,8 @@ SPEC_LEN_SITES = {PU_BALL: 0x00457466, PU_FAKE: 0x00456357, PU_XFIELD: 0x0045C40
 #            just so much that the rest takes the added time too; below: it ends that much earlier.
 # hole_step  above: it stays at its end, with nothing to see, for the added time; below: it runs faster.
 # An X-Feld's brake sets the byte CAR_XFIELD; while it is set the time car+268h ends every hit, so in the
-# game a Fakebox during the brake stops the kart for 1 s, not 3. Away from 100 % hit_t<kind> clears it.
+# game a Fakebox during the brake stops the kart for 1 s, not 3. Away from 100 % hit_t<kind> and fall_t clear
+# it, and an X-Feld that hits during such a hit or fall does not set it (xfield_flag at XFIELD_FLAG_SITE).
 # The game's own drop off the track (FALL_STORE, animation 15 too) sets km_hitleft to 0 (fall_t).
 # During both animations the car update zeroes the kart's velocities in every frame, so a kart hit in a
 # jump hangs there for the whole hit. While km_hitleft > 0 in animation 24 hold_y keeps a downward
@@ -598,6 +599,7 @@ ANIM_STEP, SPIN_STEP, HOLE_STEP = 0x0042C120, 0x0042E1B1, 0x0042E0EC
 FALL_STORE, FALL_STORE_ORIG = 0x00431B97, "C7 86 68 02 00 00 00 00 80 3F"
 HOLD_Y_SITES, HOLD_Y_ORIG = (0x00431C95, 0x00431E38), "89 50 04 C7 44 24 34 00 00 00 00"
 CAR_ANIM_T, CAR_INDEX, CAR_XFIELD = 0x2A0, 0x304, 0x26C
+XFIELD_FLAG_SITE, XFIELD_FLAG_ORIG = 0x004316F3, "C6 86 40 02 00 00 01"
 PU_BLUE, PU_SHIELD, PU_TURBO = 2, 3, 7
 # At every race start items_on writes, per entry of ITEM_FX, a value from the factor f of a cell of
 # the grid (the cell / the game's value, % or seconds, while "Pro Item" counts, else 1.0): FX_GS_MUL GameSettings + target = the
@@ -695,7 +697,7 @@ FINISH_GAP = 0.01                   # seconds behind the kart in front where the
 CAR_HUMAN = 0x308                   # byte: a player drives this kart
 FINISH_SLACK = 0.005                # a finished kart's total this much below the one in front: the order is wrong
 FINISH_LIFT = 0.001                 # what a computer kart gets on top, so its total is not below by a float step
-CAR_ANIM_HIT, CAR_ANIM_RESPAWN = 24, 20
+CAR_ANIM_DROP, CAR_ANIM_HIT, CAR_ANIM_RESPAWN = 15, 24, 20
 RT_CRASH, RT_HIT, RT_USED = 1, 2, 4  # RT_FLAGS: this race had a crash / a power-up hit the player / the player fired one
 RT_PICKED, RT_CAN, RT_LASTLAP = 8, 0x10, 0x20   # ... picked one up / a Turbodose was on / last at the start of the last lap
 ST_POP_MS = 4000

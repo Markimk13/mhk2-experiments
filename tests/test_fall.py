@@ -5,11 +5,11 @@ import unittest
 
 import helpers  # noqa: F401 (sys.path)
 from mhk2patch import model
-from mhk2patch.consts import (CHARS, EDIT_ITEM_ROWS, EDIT_ROWS, FALL_MAGIC, FALL_MARK, FALL_ROW, FALL_STD, FALL_VALUE,
+from mhk2patch.consts import (CAR_XFIELD, CHARS, EDIT_ITEM_ROWS, EDIT_ROWS, FALL_MAGIC, FALL_MARK, FALL_ROW, FALL_STD, FALL_VALUE,
                               ITEMX_SLOTS, OWN_BASE, OWN_FALL, OWN_OPP, OWN_OPP_MARK, PAGE_KART, PRESET_VALUES,
                               ROW_EDITX0, ROW_FALL, ROW_ITEMX0, ROW_ROWS, ROW_VALUE_LAST, SUB_PAGES, TOUR_PEND,
                               TUNE_PRESETS, TUNE_VALUES, TXT_CHG_FALL, TXT_FALL_INFO, TXT_FALL_PART, TXT_FALL_ROW,
-                              TXT_INFO, row_offset)
+                              TXT_INFO, XFIELD_FLAG_ORIG, row_offset)
 from mhk2patch.payload import build_payload
 from mhk2patch.texts import text_overrides
 
@@ -57,6 +57,14 @@ class EditPage(unittest.TestCase):
         self.assertEqual(code[at:at + EDIT_ROWS], bytes(EDIT_ITEM_ROWS))
         at = labels["tune_rows"] - BASE + 8 * (ROW_FALL - 1)
         self.assertEqual(code[at:at + 8], b"".join(v.to_bytes(2, "little") for v in FALL_ROW))
+
+    def test_brake_ends(self):
+        # an X-Feld's brake would set the kart back after 1 s: a fall of another length than the game's ends it, and an
+        # X-Feld that hits during such a hit or fall starts none (2026-12-21)
+        code, _, labels = build_payload(BASE, (1.5, 1.6), (1.5, 2.0), version="1.14")
+        for name, flag in (("fall_t", b"\xC6\x86" + CAR_XFIELD.to_bytes(4, "little") + b"\0"),
+                           ("xfield_flag", bytes.fromhex(XFIELD_FLAG_ORIG))):
+            self.assertIn(flag, code[labels[name] - BASE:labels[name + "_out"] - BASE], name)
 
 
 class Texts(unittest.TestCase):

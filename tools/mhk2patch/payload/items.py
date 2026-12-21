@@ -1175,7 +1175,8 @@ def emit_items_hit(a):
 
     # In place of FALL_STORE (esi = the car): the game's 1 s, and the game's animation; in the tuning class
     # (not in a challenge) "Runterfall-Zeit" (ROW_FALL, 1.14) makes the animation run longer or shorter, as
-    # "Treffer" does for the Wurfloch's hit (hole_step): km_hitleft = value / 100 - 1. Keeps every register.
+    # "Treffer" does for the Wurfloch's hit (hole_step): km_hitleft = value / 100 - 1, and ends the brake of an
+    # X-Feld that still runs, as hit_t<kind> does (else its timer sets the kart back after the 1 s). Keeps every register.
     left = tdisp(a, "km_hitleft")
     a.label("fall_t")
     a.raw("C7 86 68 02 00 00 00 00 80 3F", "mov         dword ptr [esi+00000268h],3F800000h")
@@ -1202,11 +1203,22 @@ def emit_items_hit(a):
     t_mem(a, "D8", 1, "item_pct", "fmul        dword ptr %s")
     a.raw("D9 19", "fstp        dword ptr [ecx]")
     a.raw("58", "pop         eax")
+    a.raw("C6 86 %s 00" % _le(CAR_XFIELD), "mov         byte ptr [esi+%08Xh],0" % CAR_XFIELD)
     a.label("fall_t_out")
     a.raw("59", "pop         ecx")
     a.raw("58", "pop         eax")
     a.raw("5D", "pop         ebp")
     a.raw("C3", "ret")
+
+    # In place of XFIELD_FLAG_ORIG (esi = car+2Ch): the brake of an X-Feld that hits, but not while a hit or a
+    # fall of another length than the game's runs (km_hitleft): the brake's timer would end it. Keeps every register.
+    a.label("xfield_flag")
+    ins(a, "push ebp; push ecx; call tune_base", f"mov ecx,[esi+{CAR_INDEX - 0x2C}]",
+        f"cmp [ebp+ecx*4+{at(a, 'km_hitleft')}],0", "je xfield_flag_on",
+        f"mov ecx,[esi+{CAR_ANIM - 0x2C}]", f"cmp ecx,{CAR_ANIM_DROP}; je xfield_flag_out", f"cmp ecx,{CAR_ANIM_HIT}; je xfield_flag_out",
+        "xfield_flag_on:")
+    a.raw(XFIELD_FLAG_ORIG, "mov         byte ptr [esi+%08Xh],1" % (CAR_XFIELD - 0x2C))
+    ins(a, "xfield_flag_out:; pop ecx; pop ebp; ret")
 
     # In place of HOLD_Y_SITES (esi = the car, eax = its velocity, edx = 0): y = 0, except for a fall
     # during a longer hit. Then the game's next instruction ([esp+34h] = 0). Keeps every register.
