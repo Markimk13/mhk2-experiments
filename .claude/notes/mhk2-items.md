@@ -909,6 +909,12 @@ that still ran after the animation held the kart where the reset had put it, 1.6
   the game.
 - **The X-Feld's flag:** away from 100 % `hit_t<kind>` clears car+26Ch, or a Fakebox during an
   X-Feld's brake would end after 1.0 s at any *Treffer*. At 100 % that stays as in the game.
+  While the flag is set the game does not run the step of the animation (`hole_step`, `spin_step`) at all: clearing it there
+  came too late (tried 2026-12-21). So `fall_t` clears it too (*Runterfall-Zeit*), and `xfield_flag` (XFIELD_FLAG_SITE 0x4316F3)
+  does not set it for an X-Feld that hits during a longer or shorter hit or fall: before, a Fakebox at 400 % ended after
+  8.65 s instead of 12.0 s, a Wurfloch lasted 8.65 instead of 5.1 s (`combos_brake.py`).
+- **The reset plane during a longer drop:** `border_drop` (BORDER_SITE 0x431B43): while animation 15 runs longer than the
+  game's, a contact with a surface of kind 4 (collision_border) does not set the kart back at once.
 - **Measured** (`items_hit.py`, 60 and 200 FPS the same within a frame), until the reset, Moorhuhn:
   Fakebox 50 / 100 / 200 / 400 % 1.5 / 3.0 / 6.0 / 12.0 s, Wurfloch 0.64 / 1.28 / 2.56 / 5.12 s;
   Lenkrakete and Glibberkugel 100 / 200 % 3.0 / 6.0 s; X-Feld 50 / 200 % 1.0 / 4.0 s. 0 %: 0.02 s.
@@ -982,8 +988,7 @@ it much be changed that I'm not hit immediately by putting my own item".
   renderer's queue through fn 0x47C650. The elements' draws: hole 0x455480, Fakebox 0x456120,
   ball 0x456EC0, X-Feld and rocket 0x4577C0. The code was `mark_draw` with a pool of 32 clones
   (km_mark, km_mproto, km_mpool) and `mark_free_all` at 0x403999. It is all gone; the call at
-  0x403999 is the game's again. The step `mark` of items_special.py needs a build from before
-  77adb8e.
+  0x403999 is the game's again. The step `mark` of items_special.py is gone too (2026-12-21).
 - **Tried, not taken** (pictures in `.claude/sandbox/results/items43s/mark` and `mark2`):
   particles of the race's particle systems ([0x5E87F8] "explosion1", [0x5E87F4]
   "explosion2", [0x5E87FC] "slime"; the game's emit pattern of 0x4311DE: system vfunc +40h ->

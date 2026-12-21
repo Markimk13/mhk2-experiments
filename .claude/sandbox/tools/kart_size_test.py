@@ -287,7 +287,9 @@ def main():
     if "--preset" in sys.argv:
         PRESET = sys.argv[sys.argv.index("--preset") + 1]
         args.remove(PRESET)
-    base = 0x8D2000
+    from mhk2patch.pe import PE                     # the build's own section .mod200d (it moves with the code's size)
+    data = open(os.path.join(build, "MHK2-XXL.exe"), "rb").read()
+    base = P.IMAGE_BASE + next(r for n, r, *_ in PE(data).sections() if n.rstrip(b"\0") == P.KART_SECTION)
     os.makedirs(outdir, exist_ok=True)
     os.environ["E2E_PLANNERS"] = "%X" % base
     out = open(os.path.join(outdir, "result.txt"), "a", encoding="utf-8")

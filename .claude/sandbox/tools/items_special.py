@@ -31,9 +31,6 @@ them at the start. Steps:
             halving (EDGE_TRIES, default 6; EDGE_KINDS: a comma list of names), with the model scale.
   owner     player 1 drops or throws each item with a size, stock and special, standing and at
             speed (OWNER_RUN s of full throttle first, env, default 3): hit by its own item?
-  mark      the marker of special items (env MARK: bubble (default), none):
-            Fakebox, X-Feld put ahead, Glibberkugel, Lenkrakete fired, Turbodose at full throttle,
-            kart 1's Schutzschild: pictures.
   holeedge  the Wurfloch's reach on player 1 (its owner, after the grace) or kart 1 (HOLE_WHO
             player / kart), per "size:special" of HOLE_CASES (default 100:0,100:1,50:0,200:0;
             size the "Größe" cell of "Pro Item" in %): the hole dropped, grown to its full size
@@ -542,85 +539,6 @@ def step_owner(g):
                     name, "special" if special else "stock", "at speed" if speed else "standing", v0,
                     "HIT" if hit else "not hit", closest))
                 next_race(g)
-
-
-def place_ahead(g, car, item, kind, dist, side=0.0):
-    kp, ip = vec(g, car + 0x10), vec(g, item + 0x10)
-    fx, fz = kp[0] - ip[0], kp[2] - ip[2]
-    n = math.hypot(fx, fz) or 1.0
-    fx, fz = fx / n, fz / n
-    pos = struct.pack("<3f", kp[0] + fx * dist - fz * side, ip[1], kp[2] + fz * dist + fx * side)
-    mdl = g.u32(item + P.ITEM_MODEL[kind]) if kind in P.ITEM_MODEL else 0
-    for _ in range(10):
-        g.write(item + 0x10, pos)
-        if mdl:
-            g.write(mdl + 0x10, pos)
-        time.sleep(0.02)
-
-
-def step_mark(g):
-    """The marker of special items (MARK env: "bubble" (default) and / or "none", km_mark 0):
-    a special Fakebox, X-Feld and Wurfloch put 10 units ahead (5 to the side), a special
-    Glibberkugel and Lenkrakete fired forward, a special Turbodose at full throttle (no bubble
-    expected), kart 1 with a special Schutzschild; then at race speed: player 1 drives at full
-    throttle at a special Fakebox, X-Feld, Wurfloch put 45 units ahead, 3 to the side (pictures
-    every 0.25 s)."""
-    names = os.environ.get("MARK", "bubble").split(",")
-    for name in names:
-        proto = P.MARK_PROTO if name == "bubble" else 0
-        def setup():
-            cs = race(g, special=100)
-            g.write(km("km_mark"), struct.pack("<I", proto))
-            calm(g, cs[0])
-            return cs
-        for kind, kname, rear in ((P.PU_FAKE, "Fakebox", 0), (P.PU_XFIELD, "X-Feld", 0), (P.PU_HOLE, "Wurfloch", 1)):
-            cs = setup()
-            item = drop(g, cs[0], kind, 1, rear)
-            if item:
-                place_ahead(g, cs[0], item, kind, 10.0, -5.0)
-            for k in range(2):
-                time.sleep(0.35)
-                g.shot(os.path.join(outdir, "mark_%s_%s_%d.png" % (name, kname, k)))
-            say("mark %s %s: pictures" % (name, kname))
-            next_race(g)
-        for kind, kname, waits in ((P.PU_BALL, "Glibberkugel", (0.15, 0.35, 0.6)), (P.PU_MISSILE, "Lenkrakete", (0.3, 0.7, 1.2))):
-            cs = setup()
-            fire(g, cs[0], kind, 1)
-            t0 = time.time()
-            for k, w in enumerate(waits):
-                while time.time() - t0 < w:
-                    time.sleep(0.005)
-                g.shot(os.path.join(outdir, "mark_%s_%s_%d.png" % (name, kname, k)))
-            say("mark %s %s: pictures" % (name, kname))
-            next_race(g)
-        cs = setup()
-        g.write(INJECT, struct.pack("<3f", 0, 0, 1))
-        time.sleep(2.0)
-        fire(g, cs[0], 7, 1)
-        time.sleep(0.4)
-        g.shot(os.path.join(outdir, "mark_%s_Turbodose.png" % name))
-        g.write(INJECT, struct.pack("<3f", 0, 0, 0))
-        say("mark %s Turbodose: picture, speed %.0f u/s" % (name, math.hypot(*vec(g, cs[0] + P.CAR_VELOCITY)[::2])))
-        next_race(g)
-        cs = setup()
-        fire(g, cs[1], P.PU_SHIELD, 1)
-        for k in range(2):
-            time.sleep(0.5)
-            g.shot(os.path.join(outdir, "mark_%s_Schutzschild_%d.png" % (name, k)))
-        say("mark %s Schutzschild: pictures" % name)
-        next_race(g)
-        for kind, kname, rear in ((P.PU_FAKE, "Fakebox", 0), (P.PU_XFIELD, "X-Feld", 0), (P.PU_HOLE, "Wurfloch", 1)):
-            cs = setup()
-            item = drop(g, cs[0], kind, 1, rear)
-            if item:
-                place_ahead(g, cs[0], item, kind, 45.0, 3.0)
-            g.write(INJECT, struct.pack("<3f", 0, 0, 1))
-            for k in range(6):
-                time.sleep(0.25)
-                g.shot(os.path.join(outdir, "mark_%s_speed_%s_%d.png" % (name, kname, k)))
-            g.write(INJECT, struct.pack("<3f", 0, 0, 0))
-            say("mark %s at speed %s: pictures, %.0f u/s" % (name, kname, math.hypot(*vec(g, cs[0] + P.CAR_VELOCITY)[::2])))
-            next_race(g)
 
 
 def hole_race(g, size, special):

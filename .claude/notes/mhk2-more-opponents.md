@@ -561,4 +561,23 @@ Tests 2026-12-13: classtest gegner 102 ok and champ ok with the diff in the shar
 - **Page:** items 0..6 An, 7..13 Tempo, 14..20 Verbessert, 21..27 Größe, 28 Du, 29..35 Stärke, 36 Du (CHARS_ITEM_STR_DU), buttons from CHARS_ITEM_SAVE = 37. Names at scale 0.8, values at 0.7 with two `<marker>`, CHARS_X_COLS. The arrows of *wie Größe* are the widest cell: 673 of 688 pixels.
 - `kart_size_pick` fills `km_size` and `km_str`; `changes_chars` names it on *Erweitert*. *Alles Zufall* picks built-in presets, so it never sets one. The achievement David looks at the sizes only.
 - The page reads the text of *An* by its value: 21 there (an old test did that) ran into a text with %s and crashed the game. The game itself stores only 0 and 1.
-- `kart_size_test.py` still has the old address 0x8D2000 of `.mod200d` for its km_ fields and fails with 50 karts.
+- `kart_size_test.py` takes the address of `.mod200d` from the build since 2026-12-21 (it had an old one and failed with 50 karts).
+
+## Open points of the combination tests (2026-12-21, not fixed)
+
+1. **Karts fall into the void for up to 15 s.** Older than these four features (b8ed893 does the same). Sumpf, tuning class with
+   *Maximale Energie*, 50 karts, *Größe* 50 %: 27 falls in two races of 45 s (a kart jumps out of the track's world at about 100
+   units/s, then falls with much *Anpressdruck* at up to 1,700 units/s down to y -9,000 until the game sets it back). With *Größe* 200 % none.
+   Repeat: `combos_jump.py <build> <out> 2 --karts 50 --size 50 --str 0 --secs 45 --preset "Maximale Energie"` (the lines "fast:"). Idea: set a kart
+   back once it is far below the track's lowest point (some 60 units). Design choice: how far, and whether challenges and records keep the game's rule.
+2. **An item that hits a kart during its fall takes over the time** (its own *Treffer*, then the reset): at *Runterfall-Zeit* 400 % and *Treffer* 100 %
+   a Wurfloch thrown at a kart in the water ends its fall after 1.3 s instead of 5.1 s. Longest of both would be another rule; not decided.
+3. At 100 % the plane under Sumpf still ends 1 of 10 falls early, as in the original (6 of 55 falls in a race of 50 karts).
+4. **With many karts, a few do not start exactly on their place of the grid.** Older than these four features (b8ed893 does the same). Two cases:
+   - *Glatteis* on Insel's hill, 31 karts at 100 %: during the countdown the karts slide back into each other (nearest pair 1.4 units at the start instead of 3.6).
+     `PRESET=Glatteis combos_grid.py <build> <out> 2:31:100`.
+   - Winter, 31 karts of different *Größe*: the karts of grid places 8, 16 and 23 (in and before the bend) stand 0.6 to 5.7 units off, the more the larger they
+     are; *Stärke* makes no difference (190/190 and 190/50 alike). `combos_grid.py <build> <out> 1:31:100 1:31:50,80,130,160,50,70,190 1:31:190`.
+   Effect: neighbours swap places in the first moment; the order of the grid itself (`km_order`) is right. No crash. Not traced further.
+5. `combos_side.py` at 60 units/s says FAIL "height" (over 6 units up) for 50:200 against 200:50 (9.1), and for two stock karts too (6.5): the limit of the tool is too low for that speed.
+6. **Burg, 400 %, 50 karts: 1 of 21 falls ended 0.30 s early** (4.18 s instead of 4.48; `combos_early.py <build> <out> 2,6 --secs 50`): cause unknown, seen once.

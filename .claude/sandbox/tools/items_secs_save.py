@@ -51,9 +51,13 @@ os.makedirs(out, exist_ok=True)
 exe = os.path.join(C.GAME, "secs_old.exe")
 subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                check=True, stdout=subprocess.DEVNULL)
+TEXTS = os.path.join(C.GAME, "data", "MK2", "text-20.csv")
+new_texts = open(TEXTS, "rb").read()
 C.restore()
-g = C.G.Game(exe)
+open(TEXTS, "wb").write(open(os.path.join(build, "data", "MK2", "text-20.csv"), "rb").read())      # (the old exe needs its own texts)
+g = None
 try:
+    g = C.G.Game(exe)
     menu(g)
     C.set_i32(g, P.ITEM_PERITEM_VALUE, 1)
     g.page(P.PAGE_ITML)
@@ -67,7 +71,9 @@ try:
     g.start_time_trial(2, 3, mode=1)
     time.sleep(1.0)
 finally:
-    g.kill()
+    if g:
+        g.kill()
+    open(TEXTS, "wb").write(new_texts)
 d = open(os.path.join(C.GAME, "settings.dat"), "rb").read()
 mark = struct.unpack_from("<I", d, P.ITEMS3_MARK - 4)[0]
 check(mark in (P.ITEMS4_OLD, P.ITEMS5_OLD), "the old build's save has the marker %s" % struct.pack("<I", mark).decode())

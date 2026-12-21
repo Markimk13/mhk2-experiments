@@ -260,6 +260,11 @@ part of the game's own time from the fall into the water or the deep to the rese
 - Race: `fall_t` (items.py) set km_hitleft to 0; now, in class 5 with the marker and no challenge (`t_active`), it
   sets km_hitleft = (FALL_VALUE − 100) × 0.01: `hole_step` runs animation 15 faster below 100 % (0 % ends it at once)
   and holds the kart at its empty end above. Challenges keep 100 % (their draw did not change).
+- Two things ended a fall early (both fixed 2026-12-21): an X-Feld's brake that ran at the fall (its timer set the kart back after
+  1.00 s at any value, 0 % too), and on Sumpf the plane at y 0.80 under the whole track (collision_border): the velocities are
+  zeroed in every frame, but a kart in the water still sinks (0.5 units in 2.5 s), and touching the plane is an instant reset. At 400 %
+  9 of 88 falls in two races of 50 karts ended after 0.02 to 3.75 s; with `border_drop` 1 of 144, 0.16 s early (`combos_early.py`).
+- An item that hits a kart during its fall takes over: the Wurfloch's drop or the spin with its own *Treffer*, then the reset.
 - Walkthrough: the row is hidden until `TOUR_TUNE_ALL` (`opp_hidden`).
 - Not in *Am Limit* or the top speed (they do not depend on it).
 - Measured (`fall_time_test.py`, Sumpf "water deep 1", Moorhuhn, tuning class with the 250 cc values, 3 drops each,
