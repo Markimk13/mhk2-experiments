@@ -785,6 +785,16 @@ def hit_step(kind, length, t, left, dt):
     return t, left, done or (left < 0 and t >= length * (1 + left))
 
 
+def fall_hit(kind, f, char, length, t, left):
+    """An item that hits a kart during its fall off the track (hit_fall): length and t of the running drop, left = its
+    km_hitleft; f = "Treffer" of the item (1.0: the game's time). Returns the new km_hitleft: the drop then ends at the
+    later one of its own end and the hit's."""
+    hit = hit_time(kind, char) * f * HOLE_ANIM_RATE
+    rest = length - t
+    end = max(hit, rest + left * length if left >= 0 else rest * (1 + left))
+    return (end - rest) / length if end >= rest else end / rest - 1
+
+
 def chars_convert(perchar, preset):
     """A save's "Pro Figur" and chosen entry of "Figuren" after tune_defaults (2026-12-13): up to
     1.14-pre40 the row "Pro Figur" held the preset (CHARS_OLD_PRESET0.., the first four of

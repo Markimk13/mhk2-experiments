@@ -387,7 +387,7 @@ def emit_menu_data(a, version, hsv_all):
                          ("glow_y0", GLOW_BOX[1] - GLOW_GROW), ("glow_yw", GLOW_BOX[3] - GLOW_BOX[1] + 2 * GLOW_GROW),
                          ("hole_r", HOLE_RADIUS), ("hole_reach", SPEC_LEN[PU_HOLE][2]), ("hole_high", HOLE_HIGH), ("hole_slope", HOLE_SLOPE), ("hole_gap", HOLE_DROP_GAP),
                          ("drop_kart", CUBE_KART / SIZE_STD), ("item_never", ITEM_NEVER),
-                         ("item_pct", 0.01), ("spin_burned", SPIN_BURNED), ("item_one", 1.0),
+                         ("item_pct", 0.01), ("spin_burned", SPIN_BURNED), ("hole_rate", HOLE_ANIM_RATE), ("item_one", 1.0),
                          ("owner_grace", OWNER_GRACE), ("owner_far", OWNER_FAR),
                          ("cube_kart", CUBE_KART), ("cube_h", KITEM_CENTRE_H), ("back_gap", BACK_GAP),
                          ("hole_snd_k", HOLE_SND_SILENT / HOLE_SND_LEN), ("hole_snd_late", HOLE_SND_LATE),
@@ -396,6 +396,9 @@ def emit_menu_data(a, version, hsv_all):
             + tuple(("cube_half%d" % kind, ITEM_HALF[kind]) for kind in ITEM_CUBE):
         a.label(label)
         a.data(struct.pack("<f", value), "Items (#43): %s %g" % (label, value))
+    a.label("fall_hit_len")
+    a.data(struct.pack("<%df" % (2 * CHARS), *(HOLE_ANIM_RATE * hit_time(kind, c) for kind in (PU_FAKE, PU_HOLE) for c in range(CHARS))),
+           "a hit during a fall: the spin and the Wurfloch's drop per character, on the clock of the drop")
     a.label("glow_uv")
     a.data(struct.pack("<4f", *GLOW_UV), "Items (#43): the glow's UV rectangle (the white middle of the minimap line)")
     a.label("tune_info_texts")

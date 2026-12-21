@@ -73,7 +73,7 @@ like in every class.
 | *Steering* (*Lenkung*) | 25 to 200 % | 100 % | How far the front wheels turn |
 | *Downforce* (*Anpressdruck*) | 0 to 800 % | 100 % | Force that presses the kart onto the road at speed |
 | *Gravity* (*Schwerkraft*) | 25 to 300 % | 100 % | Gravity for the whole race: all karts and all loose objects |
-| *Fall time* (*Runterfall-Zeit*) | 0 to 400 % | 100 % | How long a kart that fell into water or off the track waits until the game sets it back on the road. 100 % is the game's time, 1.1 to 1.4 s by character. 0 % sets it back at once. |
+| *Fall time* (*Runterfall-Zeit*) | 0 to 400 % | 100 % | How long a kart that fell into water or off the track waits until the game sets it back on the road. 100 % is the game's time, 1.1 to 1.4 s by character. 0 % sets it back at once. When an item hits the kart meanwhile, the later end counts, see [Hit](items.md#hit). |
 
 - The defaults are the 250 cc kart.
 - The percent values change the values of your character. So the characters keep their

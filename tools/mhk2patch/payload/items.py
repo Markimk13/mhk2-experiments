@@ -968,7 +968,16 @@ def emit_items_strengths(a):
         a.call("tune_base")
         a.raw("50", "push        eax")
         # (the variant of the item that hit it: hit_var)
-        ins(a, f"mov eax,[esi+{CAR_INDEX - 0x2C}]; movzx eax,byte [ebp+eax+{at(a, 'km_hitv')}]; shl eax,5")
+        ins(a, f"push ecx; mov ecx,[esi+{CAR_INDEX - 0x2C}]; movzx eax,byte [ebp+ecx+{at(a, 'km_hitv')}]; shl eax,5",
+            # during a fall off the track: hit_fall, but for a race with the game's times (fall_t)
+            f"cmp [esi+{CAR_ANIM - 0x2C}],{CAR_ANIM_DROP}; jne hit_t{kind}_own",
+            f"cmp byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_OWN}; jne hit_t{kind}_own", f"mov [esp+12],{HIT_FALL_ENDS[kind]}")
+        if kind in HIT_ANIM:                               # its time as the drop's clock counts it (HOLE_ANIM_RATE)
+            ins(a, f"mov ecx,[esi+{CAR_CHAR - 0x2C}]; fld [ebp+eax+{at(a, 'km_hitadd', 4 * kind)}]; fadd [ebp+{at(a, 'item_one')}]",
+                f"fmul [ebp+ecx*4+{at(a, 'fall_hit_len', 4 * CHARS * (kind == PU_HOLE))}]")
+        else:
+            ins(a, f"fld [ebp+eax+{at(a, 'km_hit', 4 * kind)}]; fmul [ebp+{at(a, 'hole_rate')}]")
+        ins(a, "jmp. hit_fall", f"hit_t{kind}_own:; mov byte [ebp+ecx+{at(a, 'km_fall')}],0; pop ecx")
         ins(a, f"push eax; mov eax,[ebp+eax+{at(a, 'km_hit', 4 * kind)}]")
         a.raw("89 86 3C 02 00 00", "mov         dword ptr [esi+0000023Ch],eax")
         ins(a, "pop eax")
@@ -985,6 +994,32 @@ def emit_items_strengths(a):
         a.raw("58", "pop         eax")
         a.raw("5D", "pop         ebp")
         a.raw("C3", "ret")
+
+
+    # A hit during a fall (model.fall_hit; HIT_FALL_ENDS): st0 = the hit's length on the drop's clock, esi = car+2Ch,
+    # ebp = tune_T; the stack: ecx, eax, ebp, where the handler goes on. The drop runs on until the later of the two ends;
+    # the kart loses its item as by the game's hit.
+    ins(a, "hit_fall:; push ebx; push edi", f"mov ebx,[esi+{CAR_INDEX - 0x2C}]",
+        f"lea ebx,[ebp+ebx*4+{at(a, 'km_hitleft')}]; mov byte [esi+{CAR_XFIELD - 0x2C}],0",
+        "sub esp,8; fstp [esp]", f"mov eax,[esi+{CAR_MODEL - 0x2C}]; lea ecx,[eax+0x94]; mov eax,[ecx]")
+    a.raw("FF 50 08", "call        dword ptr [eax+8]")
+    ins(a, f"fst [esp+4]; fsub [esi+{CAR_ANIM_T - 0x2C}]; fld [ebx]",                 # st1 = the rest of the animation
+        "cmp [ebx],0; jl hit_fall_less; fmul [esp+4]")
+    a.raw("D8 C1", "fadd        st,st(1)")
+    ins(a, "jmp hit_fall_max", f"hit_fall_less:; fadd [ebp+{at(a, 'item_one')}]")
+    a.raw("D8 C9", "fmul        st,st(1)")
+    ins(a, "hit_fall_max:; fcom [esp]")                                         # st0 = the rest of the fall
+    fpu_flags(a, 0x01)
+    ins(a, "je hit_fall_rest; fstp st(0); fld [esp]", "hit_fall_rest:")          # the hit ends later
+    a.raw("D8 D1", "fcom        st(1)")
+    fpu_flags(a, 0x01)
+    ins(a, "jne hit_fall_fast")
+    a.raw("D8 E1", "fsub        st,st(1)")
+    ins(a, "fdiv [esp+4]; jmp hit_fall_out", "hit_fall_fast:")
+    a.raw("D8 F1", "fdiv        st,st(1)")
+    ins(a, f"fsub [ebp+{at(a, 'item_one')}]", "hit_fall_out:; fstp [ebx]; fstp st(0); add esp,8",
+        f"lea ecx,[esi-0x2C]; call {CAR_POWER_END}", f"or eax,-1; mov [esi+{CAR_HIT_ITEM - 0x2C}],eax; mov [esi+{CAR_HIT_ITEM - 0x28}],eax",
+        f"mov [esi+{CAR_HIT_ITEM - 0x24}],0", "pop edi; pop ebx; pop ecx; pop eax; pop ebp; ret")
 
 
 def hit_step_in(a):
@@ -1185,6 +1220,14 @@ def emit_items_hit(a):
     a.raw("50", "push        eax")
     a.raw("51", "push        ecx")
     a.raw("8B 8E " + _le(CAR_INDEX), "mov         ecx,dword ptr [esi+%08Xh]" % CAR_INDEX)
+    # km_fall: FALL_OWN when an item of this race, of a variant that has a chance, hits with another time than the game's
+    ins(a, "xor eax,eax", "fall_t_var:")
+    for _, kind, _ in ITEM_HIT_SITES:
+        ins(a, f"cmp [ebp+eax+{at(a, 'km_var', VAR_W * kind + 4)}],0; je fall_t_std{kind}",
+            f"cmp [ebp+eax+{at(a, 'km_var', var_field(kind, ITEM_CELLS.index((ITEM_COL_HIT, kind))))}],100; jne fall_t_items; fall_t_std{kind}:")
+    ins(a, f"add eax,{VAR_V}; cmp eax,{VAR_V * VAR_MAX}; jb fall_t_var",
+        f"mov byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_GAME}; jmp fall_t_left",
+        f"fall_t_items:; mov byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_OWN}", "fall_t_left:")
     a.raw("8D 8C 8D " + _le(left), "lea         ecx,[ebp+ecx*4+%08Xh]" % left)
     a.raw("83 21 00", "and         dword ptr [ecx],0")
     t_mov(a, "eax", GP_POINTER)
@@ -1204,6 +1247,7 @@ def emit_items_hit(a):
     a.raw("D9 19", "fstp        dword ptr [ecx]")
     a.raw("58", "pop         eax")
     a.raw("C6 86 %s 00" % _le(CAR_XFIELD), "mov         byte ptr [esi+%08Xh],0" % CAR_XFIELD)
+    ins(a, f"mov ecx,[esi+{CAR_INDEX}]; mov byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_OWN}")
     a.label("fall_t_out")
     a.raw("59", "pop         ecx")
     a.raw("58", "pop         eax")

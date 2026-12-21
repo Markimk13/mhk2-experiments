@@ -21,7 +21,7 @@ from mhk2patch.consts import (CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW
                               ITEM_CELLS_LIFE, ITEM_PRESETS, ITEMS_CHANGED, LIST_OWN0, LIST_ALL, ITEMS_STD, ITML_N, ITML_COLUMNS, ITEMS_ITEM_ROWS,
                               ITEMS_HIDDEN_ROW, ITEMS_ITEM_LIST, PAGE_ITEMD, ITEM_HIT_SITES, ITEM_HIT_STORE, ITEM_SPINNERS,
                               ITEM_FX, ITEM_HALF, FX_GS_MUL, FX_GS_PUSH, FX_KM, FX_KM_MIN, HIT_ANIM,
-                              HIT_ANIM_LEN, HOLE_ANIM_RATE, SPIN_STEP, HOLE_STEP, FALL_STORE, HOLD_Y_SITES, XFIELD_FLAG_SITE, BORDER_SITE, KARTS_MAX, TXT_PERITEM_ROW, TXT_ITEMS_LINE_PRESET,
+                              HIT_ANIM_LEN, HIT_FALL_ENDS, HOLE_ANIM_RATE, SPIN_STEP, HOLE_STEP, FALL_STORE, HOLD_Y_SITES, XFIELD_FLAG_SITE, BORDER_SITE, KARTS_MAX, TXT_PERITEM_ROW, TXT_ITEMS_LINE_PRESET,
                               TXT_PAUSE_ITEMS, TXT_PAUSE_OPP, TXT_CHAMP_OPP_VALUES, OPP_TEXT_BUF,
                               TXT_ITEMD_FMT0, TXT_ITEMD_PLACE, TXT_ITEM_NAME0, TXT_ITML_NAME0, TXT_ITML_INFO0,
                               TXT_ITEMS_LIST_BUTTON, SHARE_ROW, FACTOR_ROW, PERITEM_ROW, item_preset_values,
@@ -273,6 +273,29 @@ class PerItem(unittest.TestCase):
         self.assertAlmostEqual(model.hit_seconds(PU_HOLE, 1.0), 1.28)
         self.assertAlmostEqual(model.hit_seconds(PU_XFIELD, 0.5), 1.0)
         self.assertEqual(dict(KART_MEM)["km_hitleft"], 4 * KARTS_MAX)
+
+    def test_fall_hit(self):
+        # an item that hits a kart during its fall (user, 2026-12-21: "Longer time wins"): the set-back comes at the later
+        # of the two ends, for every kind, time of the hit and "Runterfall-Zeit"; a second hit does not shorten it either
+        fps, rate = 60, HOLE_ANIM_RATE
+        for kind, char, fall, first, second, at in itertools.product(HIT_FALL_ENDS, (0, 2, 4), (0.25, 1.0, 2.0, 4.0), (0.0, 0.5, 1.0, 4.0),
+                                                                     (None, 0.5), (0.1, 0.6, 0.95)):
+            length, left = HIT_ANIM_LEN[15][char], fall - 1.0
+            end = model.hit_seconds(PU_HOLE, fall, char)
+            hits = [(at * end, first)] + ([(at * end + 0.2, second)] if second is not None else [])
+            t, secs, done = 0.0, 0.0, False
+            while not done:
+                if hits and secs >= hits[0][0]:
+                    f = hits.pop(0)[1]
+                    left = model.fall_hit(kind, f, char, length, t, left)
+                    end = max(end, secs + model.hit_seconds(kind, f, char))
+                t, left, done = model.hit_step(PU_HOLE, length, t, left, rate / fps)
+                secs += 1 / fps
+            self.assertLess(abs(secs - end), 3.1 / fps, (kind, char, fall, first, second, at))
+        # in the game the hit always ends later, so its own time is right there and the handler runs as it is
+        for kind, char in itertools.product(HIT_FALL_ENDS, range(7)):
+            self.assertGreaterEqual(model.hit_seconds(kind, 1.0, char), model.hit_seconds(PU_HOLE, 1.0, char))
+        self.assertEqual(set(HIT_FALL_ENDS), {kind for _, kind, _ in ITEM_HIT_SITES})
 
     def test_hole_sound(self):
         # the sample's silence ends before the shortest drop of each character, at every "Treffer" below 100 %
