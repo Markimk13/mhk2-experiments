@@ -185,7 +185,7 @@ def step_all(g, out):
 def old_save(path):
     """The values of a build of point 4 (ITM4): every strength in %."""
     d = bytearray(open(path, "rb").read())
-    chaos = [P.item_pct(c, v) for c, v in zip(CELLS, P.item_preset_values(len(P.ITEM_PRESETS)))]
+    chaos = [P.item_pct(c, v) for c, v in zip(CELLS, P.item_preset_values([p[0] for p in P.ITEM_PRESETS].index("ip_chaos") + 1))]
     own = [P.item_pct(c, v) for c, v in zip(CELLS, std())]
     for c, v in (((P.ITEM_COL_HIT, 0), 175), ((P.ITEM_COL_DUR, P.PU_SHIELD), 400), ((P.ITEM_COL_HIT, P.PU_HOLE), 25)):
         chaos[CELLS.index(c)] = v

@@ -49,7 +49,7 @@ def write_itm3_save(path):
     def put(gp_off, *values):
         struct.pack_into("<%di" % len(values), d, gp_off - 4, *values)
 
-    chaos = len(P.ITEM_PRESETS)
+    chaos = [p[0] for p in P.ITEM_PRESETS].index("ip_chaos") + 1
     main = [P.item_pct(c, v) for c, v in zip(P.ITEM_CELLS, P.item_preset_values(chaos))]      # ITM3: all in %
     own = [P.item_pct(c, v) for c, v in zip(P.ITEM_CELLS, P.item_std_values())]
     for k in range(P.ITEM_CELLS_LIFE):
@@ -101,7 +101,7 @@ def main(out):
         C.press(g, "select", P.ITEMS_ITEM_LIST)
         time.sleep(0.6)
         check(g.menu_state() == P.PAGE_ITML, "list page")
-        select(g, len(P.ITEM_PRESETS))
+        select(g, [e for e, _, _ in P.ITML_ENTRIES].index([p[0] for p in P.ITEM_PRESETS].index("ip_chaos") + 1))
         print("list:", C.items(g))
         g.shot(os.path.join(out, "list.png"))
         C.press(g, "select", P.ITML_ITEM_EDIT)

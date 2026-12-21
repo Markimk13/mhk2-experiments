@@ -345,7 +345,7 @@ of 2 karts, 150 cc, player 1 standing; runs `runs\items43c` .. `items43f`):
 Code: `payload/items.py` (`emit_items_texts`, `emit_items_race`, `emit_items_special`,
 `emit_items_glow`), constants in `consts/extras.py` (from "The page "Items" in the race"),
 `consts/tuning.py` (rows 43, 44, PAGE_ITEMS 28h), `consts/presets.py` (entry 57), text ids
-920..928 (`consts/menu.py`; point 3 uses 930..992, point 4 adds 993 *Nie*, the grid's follow-up 994..997 and reuses 945..951). Tests: `tests/test_items.py`.
+920..928 (`consts/menu.py`; point 3 uses 930..992, point 4 adds 993 *Nie*, the grid's follow-up 994..997 and reuses 945..951; since 1.14-pre139 969..974 and the list's texts behind all other ids, see "Built: the presets of *Fallen*"). Tests: `tests/test_items.py`.
 
 - **Page and storage:** page 28h, built by `sub_build` like *Gegner* (rows `ROW_ITEM_RESPAWN` 43,
   `ROW_ITEM_SPECIAL` 44, then *Zurück*); the button *Items* (CHAMP_ITEM_ITEMS 11) at y 420 and
@@ -426,7 +426,8 @@ Model: `model.items_choose`, `items_edit`, `item_draw`, `item_fx`, `opp_custom(p
   (`opp_hidden`) and the button *Items: <entry>* (ITEMS_ITEM_LIST 3) sits in its place. A change
   of *Pro Item* builds the page anew with the cursor on it. The button opens the list (29h, the
   *Figuren* list's code with ITML_LIST: *Eigene* | *Standard*, *Alle gleich*, *Nur Angriff*, *Nur
-  Tempo* | *Starke Items*, *Schwache Items*, *Chaos*; point 5's *Zufall* under *Eigene*, see
+  Tempo* | *Starke Items*, *Schwache Items*, *Chaos* | since 1.14-pre139 *Große Fallen*, *Lang gestoppt*,
+  *Kurz gestoppt*, *Fallen-Chaos*, see "Built: the presets of *Fallen*"; point 5's *Zufall* under *Eigene*, see
   "Built: *Zufall*").
   *Bearbeiten* opens the grid (2Ah, `itemd_build`; since the follow-up below only *Anteil*,
   *Spezial* and a button per item): 33 arrow cells (rows 46..78, column by
@@ -1177,3 +1178,26 @@ they hit after the kart was away; `--drive`: out of a 400 % special Wurfloch (ra
   13408 items fired, 5148 hits: no "gone", "late", "own" or "far"; left are the known "own0" and "still".
 - Pitfall: +2ACh (`ghosts`) also stops the states of a hit, so a kart stayed in animation 24 until the flag was off, and was
   then set back somewhere else.
+
+## Built: the presets of *Fallen* (1.14-pre139, 2026-12-21)
+
+The user: "mehr item presets: nur grosse fallen, lange/kurz in fallen gestoppt; kombi mit gross und kurz gestoppt
+mit 70% special".
+
+- **Entries** (ITEM_PRESETS, at the end, because the numbers are in the saves): 8 *Große Fallen* (*Größe* 200 %), 9 *Lang
+  gestoppt* (*Treffer* 200 %), 10 *Kurz gestoppt* (*Treffer* 50 %), 11 *Fallen-Chaos* (*Größe* 200 %, *Treffer* 50 %,
+  *Spezial* 70 % for the three). Share 10 each for Wurfloch, Fakebox, X-Feld (ITEM_TRAPS), 0 for the rest. *Größe* and
+  *Treffer* are set for the whole column (as in *Chaos*), so also for the Lenkrakete and the Glibberkugel, which are never drawn.
+  The strength dict of a preset names only the columns that are not 100 %.
+- **Page:** a fourth column *Fallen* / *Traps*, ITML_X (-300, -105, 90, 285): at 300, the arrows of a selected *Lang gestoppt*
+  ended 8 pixels from the screen's edge.
+- **Texts:** the block 969..991 was full, so the names, descriptions and headings of the list (TXT_ITML_NAME0, _INFO0, _HEAD0) stand
+  behind TXT_CHG_ITEM_DUR_ALL now, room for 20 (ITML_ROOM). TXT_ITEMS_LINE_PRESET and the ones behind it moved down
+  to 969..974; 975..997 are free.
+- **Measured** (`items_presets.py`, 150 cc, 20 to 50 computer karts, 40 to 50 s): only the three drawn in every race (44 to 100
+  items each); specials of *Fallen-Chaos* 144 of 199 (72 %), none in the others. The model scale of a dropped Fakebox / X-Feld at *Größe* 200 %: 2 / 6
+  (the game 1 / 3), special 6 / 18. Median time of a hit: *Lang gestoppt* Fakebox 4.00 s, Wurfloch 2.56 s (one hit), X-Feld
+  4.00 s; *Kurz gestoppt* 1.40, 0.65, 1.00 s; *Fallen-Chaos* 1.40, 0.65, 1.00 s; *Große Fallen* (100 %) 2.8, 1.28, 2.00 s. Each hit is
+  within 0.03 s of `model.hit_seconds`. A character's hit has its own length, so compare with the model, not the medians.
+- **Pitfall:** read a kart's special flag (km_spec) one look after its item changed; read before it, the flag is the old item's (53 % then).
+- **Tests:** tests/test_items.py (`test_numbers_stay`, `test_traps`).

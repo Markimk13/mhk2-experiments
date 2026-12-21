@@ -80,7 +80,7 @@ def main(out):
         check(g.menu_state() == P.PAGE_ITML, "list page (%Xh)" % g.menu_state())
         print("list:", C.items(g))
         g.shot(os.path.join(out, "list.png"))
-        chaos = len(P.ITEM_PRESETS)
+        chaos = [p[0] for p in P.ITEM_PRESETS].index("ip_chaos") + 1
         C.press(g, "select", item_of(chaos))
         time.sleep(0.6)
         check(C.gp_i32(g, P.ITEM_PRESET_VALUE) == chaos, "entry Chaos")

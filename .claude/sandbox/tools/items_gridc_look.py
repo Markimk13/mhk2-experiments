@@ -113,7 +113,7 @@ def main(out):
         print("grid (all 200):", texts(g))
         g.shot(os.path.join(out, "grid_all200.png"))
         # 2. Chaos, edits 1 and 2
-        open_grid(g, len(P.ITEM_PRESETS))
+        open_grid(g, [p[0] for p in P.ITEM_PRESETS].index("ip_chaos") + 1)
         print("grid (Chaos):", texts(g))
         g.shot(os.path.join(out, "grid_chaos.png"))
         n = keys(g, ["down"] * 5 + ["left"] * 2)
@@ -169,7 +169,7 @@ def mouse_check(out):
     try:
         mouse, click, scan, centre, warps = C.mouse_tools(g)
         setup(g)
-        open_grid(g, len(P.ITEM_PRESETS))
+        open_grid(g, [p[0] for p in P.ITEM_PRESETS].index("ip_chaos") + 1)
         hits = scan(P.TUNE_LIMIT_ITEM["itemd"], only=[0, 8, P.ITEMD_ITEM_STR0 + FAKE, P.ITEMD_ITEM_STR0 + P.ITEMX_ALL])
         found = sorted({k[0] for k in hits})
         check(found == sorted([0, 8, P.ITEMD_ITEM_STR0 + FAKE, P.ITEMD_ITEM_STR0 + P.ITEMX_ALL]), "hovered: %s" % found)

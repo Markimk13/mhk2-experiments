@@ -358,7 +358,7 @@ def test_look(out):
             C.set_i32(g, L.preset_off, 0)
             go(g, L.page)
             shot("list_full_changed")
-            for c in range(4 if L.F else 3):             # a selected cell of each column, its description
+            for c in range(4):                           # a selected cell of each column, its description
                 first = next(k for k, (e, cc, _) in enumerate(L.entries) if cc == c)
                 select(g, first + (1 if c == 0 else 0))
                 shot("list_col%d" % c)
