@@ -795,6 +795,20 @@ def fall_hit(kind, f, char, length, t, left):
     return (end - rest) / length if end >= rest else end / rest - 1
 
 
+def hit_rest(char, t, left, brake=None):
+    """What is left of a hit that holds a kart, in s (hit_rest): of the animation 24 at time t with km_hitleft left, or of an
+    X-Feld's brake (car+268h) while one runs."""
+    return brake if brake is not None else HIT_ANIM_LEN[24][char] * (1 + left) - t
+
+
+def hit_then_fall(fall, rest, char, border=False):
+    """A kart falls off the track while a hit holds it for rest more s (fall_t): fall = "Runterfall-Zeit" (1.0: the game's time).
+    Returns km_hitleft of the drop: it ends at the later one of the two ends. border: the track's border, which sets a
+    kart back at once, so the hit's end counts."""
+    left = -1.0 if border else fall - 1.0
+    return max(left, rest / hit_time(PU_HOLE, char) - 1) if rest > 0 else left
+
+
 def chars_convert(perchar, preset):
     """A save's "Pro Figur" and chosen entry of "Figuren" after tune_defaults (2026-12-13): up to
     1.14-pre40 the row "Pro Figur" held the preset (CHARS_OLD_PRESET0.., the first four of

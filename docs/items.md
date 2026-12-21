@@ -199,9 +199,10 @@ In the game, the time depends on the character, except for the X-field. The page
 the shortest and the longest time at 100 %.
 
 After each hit, the game puts the kart back on the track, as always. When a second item hits a
-kart during a hit, the time starts again with the second hit. When an item hits a kart that fell into
-water or off the track, the longer time counts: the kart comes back when both the fall and the hit are
-over.
+kart during a hit, the time starts again with the second hit. When a kart falls into water or off the
+track during a hit, or an item hits it during the fall, the longer time counts: the kart comes back
+when both the fall and the hit are over. With *Hit* and [*Fall time*](tuning-class.md#the-settings) all
+at 100 %, a fall ends the hit, as in the game.
 
 ### Lying
 

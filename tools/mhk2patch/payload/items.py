@@ -971,7 +971,7 @@ def emit_items_strengths(a):
         ins(a, f"push ecx; mov ecx,[esi+{CAR_INDEX - 0x2C}]; movzx eax,byte [ebp+ecx+{at(a, 'km_hitv')}]; shl eax,5",
             # during a fall off the track: hit_fall, but for a race with the game's times (fall_t)
             f"cmp [esi+{CAR_ANIM - 0x2C}],{CAR_ANIM_DROP}; jne hit_t{kind}_own",
-            f"cmp byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_OWN}; jne hit_t{kind}_own", f"mov [esp+12],{HIT_FALL_ENDS[kind]}")
+            f"cmp byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_OWN}; jb hit_t{kind}_own", f"mov [esp+12],{HIT_FALL_ENDS[kind]}")
         if kind in HIT_ANIM:                               # its time as the drop's clock counts it (HOLE_ANIM_RATE)
             ins(a, f"mov ecx,[esi+{CAR_CHAR - 0x2C}]; fld [ebp+eax+{at(a, 'km_hitadd', 4 * kind)}]; fadd [ebp+{at(a, 'item_one')}]",
                 f"fmul [ebp+ecx*4+{at(a, 'fall_hit_len', 4 * CHARS * (kind == PU_HOLE))}]")
@@ -999,7 +999,7 @@ def emit_items_strengths(a):
     # A hit during a fall (model.fall_hit; HIT_FALL_ENDS): st0 = the hit's length on the drop's clock, esi = car+2Ch,
     # ebp = tune_T; the stack: ecx, eax, ebp, where the handler goes on. The drop runs on until the later of the two ends;
     # the kart loses its item as by the game's hit.
-    ins(a, "hit_fall:; push ebx; push edi", f"mov ebx,[esi+{CAR_INDEX - 0x2C}]",
+    ins(a, "hit_fall:; push ebx; push edi", f"mov ebx,[esi+{CAR_INDEX - 0x2C}]; mov byte [ebp+ebx+{at(a, 'km_fall')}],{FALL_HIT}",
         f"lea ebx,[ebp+ebx*4+{at(a, 'km_hitleft')}]; mov byte [esi+{CAR_XFIELD - 0x2C}],0",
         "sub esp,8; fstp [esp]", f"mov eax,[esi+{CAR_MODEL - 0x2C}]; lea ecx,[eax+0x94]; mov eax,[ecx]")
     a.raw("FF 50 08", "call        dword ptr [eax+8]")
@@ -1208,59 +1208,67 @@ def emit_items_hit(a):
     a.raw("5D", "pop         ebp")
     a.raw("C3", "ret")
 
-    # In place of FALL_STORE (esi = the car): the game's 1 s, and the game's animation; in the tuning class
-    # (not in a challenge) "Runterfall-Zeit" (ROW_FALL, 1.14) makes the animation run longer or shorter, as
-    # "Treffer" does for the Wurfloch's hit (hole_step): km_hitleft = value / 100 - 1, and ends the brake of an
-    # X-Feld that still runs, as hit_t<kind> does (else its timer sets the kart back after the 1 s). Keeps every register.
-    left = tdisp(a, "km_hitleft")
-    a.label("fall_t")
-    a.raw("C7 86 68 02 00 00 00 00 80 3F", "mov         dword ptr [esi+00000268h],3F800000h")
-    a.raw("55", "push        ebp")
-    a.call("tune_base")
-    a.raw("50", "push        eax")
-    a.raw("51", "push        ecx")
-    a.raw("8B 8E " + _le(CAR_INDEX), "mov         ecx,dword ptr [esi+%08Xh]" % CAR_INDEX)
-    # km_fall: FALL_OWN when an item of this race, of a variant that has a chance, hits with another time than the game's
-    ins(a, "xor eax,eax", "fall_t_var:")
+    # The time of a fall off the track in this race, ecx = the kart's index, ebp = tune_T: st0 = "Runterfall-Zeit" (ROW_FALL, in
+    # the tuning class, not in a challenge) as km_hitleft (value / 100 - 1; else 0), eax = FALL_OWN when it is not 100 % or an
+    # item of this race, of a variant that has a chance, hits with another "Treffer" than 100 %, else FALL_GAME.
+    a.label("fall_own")
+    ins(a, f"push edx; mov edx,{FALL_GAME}; xor eax,eax", "fall_own_var:")
     for _, kind, _ in ITEM_HIT_SITES:
-        ins(a, f"cmp [ebp+eax+{at(a, 'km_var', VAR_W * kind + 4)}],0; je fall_t_std{kind}",
-            f"cmp [ebp+eax+{at(a, 'km_var', var_field(kind, ITEM_CELLS.index((ITEM_COL_HIT, kind))))}],100; jne fall_t_items; fall_t_std{kind}:")
-    ins(a, f"add eax,{VAR_V}; cmp eax,{VAR_V * VAR_MAX}; jb fall_t_var",
-        f"mov byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_GAME}; jmp fall_t_left",
-        f"fall_t_items:; mov byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_OWN}", "fall_t_left:")
-    a.raw("8D 8C 8D " + _le(left), "lea         ecx,[ebp+ecx*4+%08Xh]" % left)
-    a.raw("83 21 00", "and         dword ptr [ecx],0")
+        ins(a, f"cmp [ebp+eax+{at(a, 'km_var', VAR_W * kind + 4)}],0; je fall_own_std{kind}",
+            f"cmp [ebp+eax+{at(a, 'km_var', var_field(kind, ITEM_CELLS.index((ITEM_COL_HIT, kind))))}],100; jne fall_own_items; fall_own_std{kind}:")
+    ins(a, f"add eax,{VAR_V}; cmp eax,{VAR_V * VAR_MAX}; jb fall_own_var; jmp fall_own_value",
+        f"fall_own_items:; mov edx,{FALL_OWN}", "fall_own_value:; fldz")
     t_mov(a, "eax", GP_POINTER)
-    a.raw("83 78 10 05", "cmp         dword ptr [eax+10h],5")
-    a.jcc_short("jne", "fall_t_out")                       # not the tuning class: the game's time
-    a.raw("81 B8 %s %s" % (_le(FALL_MARK), _le(FALL_MAGIC)),
-          "cmp         dword ptr [eax+%08Xh],%s" % (FALL_MARK, _imm(FALL_MAGIC)))
-    a.jcc_short("jne", "fall_t_out")
+    ins(a, f"cmp [eax+0x10],5; jne fall_own_out; cmp [eax+{FALL_MARK}],{FALL_MAGIC}; jne fall_own_out")
     t_active(a)
-    a.jcc_short("jne", "fall_t_out")                       # a challenge: 100 %
-    a.raw("8B 80 " + _le(FALL_VALUE), "mov         eax,dword ptr [eax+%08Xh]" % FALL_VALUE)
-    a.raw("83 E8 %02X" % FALL_STD, "sub         eax,%s" % _imm(FALL_STD))
-    a.jcc_short("je", "fall_t_out")
-    a.raw("50", "push        eax")
-    a.raw("DB 04 24", "fild        dword ptr [esp]")
-    t_mem(a, "D8", 1, "item_pct", "fmul        dword ptr %s")
-    a.raw("D9 19", "fstp        dword ptr [ecx]")
-    a.raw("58", "pop         eax")
-    a.raw("C6 86 %s 00" % _le(CAR_XFIELD), "mov         byte ptr [esi+%08Xh],0" % CAR_XFIELD)
-    ins(a, f"mov ecx,[esi+{CAR_INDEX}]; mov byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_OWN}")
-    a.label("fall_t_out")
-    a.raw("59", "pop         ecx")
-    a.raw("58", "pop         eax")
-    a.raw("5D", "pop         ebp")
-    a.raw("C3", "ret")
+    ins(a, f"jne fall_own_out; mov eax,[eax+{FALL_VALUE}]; sub eax,{FALL_STD}; je fall_own_out",
+        f"push eax; fstp st(0); fild [esp]; fmul [ebp+{at(a, 'item_pct')}]; pop eax; mov edx,{FALL_OWN}",
+        "fall_own_out:; mov eax,edx; pop edx; ret")
 
-    # In place of BORDER_ORIG (esi = the car, ecx = its contacts, edi = the highest kind of surface it touches, the
-    # flags of cmp edi,4: equal = "reset car" at once): not equal too while a longer drop runs. Keeps every register.
+    # st0 = the time a hit of the kart still has to run, on the drop's clock (x HOLE_ANIM_RATE; 0 or less: none does): the brake
+    # of an X-Feld (its timer ends every hit), else the animation 24 (model.hit_rest). esi = the car, ecx = its index,
+    # ebp = tune_T. Clobbers edx.
+    ins(a, "hit_rest:", f"cmp byte [esi+{CAR_XFIELD}],0; je hit_rest_anim; fld [esi+{CAR_HIT_T}]; fmul [ebp+{at(a, 'hole_rate')}]; ret",
+        f"hit_rest_anim:; cmp [esi+{CAR_ANIM}],{CAR_ANIM_HIT}; jne hit_rest_none",
+        f"mov edx,[esi+{CAR_CHAR}]; fld [ebp+ecx*4+{at(a, 'km_hitleft')}]; fadd [ebp+{at(a, 'item_one')}]; fmul [ebp+edx*4+{at(a, 'fall_hit_len')}]",
+        f"fld [esi+{CAR_ANIM_T}]; fmul [ebp+{at(a, 'hole_rate')}]")
+    a.raw("DE E9", "fsubp       st(1),st")
+    ins(a, "ret; hit_rest_none:; fldz; ret")
+
+    # In place of FALL_STORE (esi = the car, its animation still the one before): the game's 1 s, and the game's animation, which
+    # "Runterfall-Zeit" makes run longer or shorter, as "Treffer" does for the Wurfloch's hit (hole_step): km_hitleft. A kart that
+    # a hit holds falls until the later one of the two ends (model.hit_fall; at the border the hit's end). With FALL_OWN it also
+    # ends the brake of an X-Feld that still runs, as hit_t<kind> does (else its timer sets the kart back). Keeps every register.
+    ins(a, "fall_t:; push ebp; call tune_base; push eax; push ecx; push edx", f"mov ecx,[esi+{CAR_INDEX}]; call fall_own",
+        f"cmp byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_BORDER}; jne fall_t_value; fstp st(0); fld1; fchs",
+        f"fall_t_value:; mov byte [ebp+ecx+{at(a, 'km_fall')}],al; cmp eax,{FALL_OWN}; jne fall_t_store",
+        "call hit_rest; ftst")
+    fpu_flags(a, 0x41)
+    ins(a, f"jne fall_t_free; mov byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_HIT}",
+        f"mov edx,[esi+{CAR_CHAR}]; fdiv [ebp+edx*4+{at(a, 'fall_hit_len', 4 * CHARS)}]; fsub [ebp+{at(a, 'item_one')}]")
+    a.raw("D8 D1", "fcom        st(1)")
+    fpu_flags(a, 0x01)
+    ins(a, "jne fall_t_free")
+    a.raw("DD D9", "fstp        st(1)")                        # the hit ends later
+    ins(a, f"jmp fall_t_brake; fall_t_free:; fstp st(0); fall_t_brake:; mov byte [esi+{CAR_XFIELD}],0",
+        f"fall_t_store:; fstp [ebp+ecx*4+{at(a, 'km_hitleft')}]; mov [esi+{CAR_HIT_T}],{_f32(1.0)}; pop edx; pop ecx; pop eax; pop ebp; ret")
+
+    # In place of BORDER_ORIG (esi = the car, ecx = its contacts, edi = the highest kind of surface it touches, the flags of
+    # cmp edi,4: equal = "reset car" at once): not equal too while a longer drop or one with a hit in it runs. A kart that a hit
+    # holds falls instead until the hit is over, but in a race with the game's times (edi = 3: the surface of a fall, km_fall =
+    # FALL_BORDER for fall_t). Keeps every other register.
     a.label("border_drop")
     a.raw(BORDER_ORIG, "mov         dword ptr [ecx+000002BCh],0")
-    ins(a, "jne border_drop_out", f"cmp [esi+{CAR_ANIM}],{CAR_ANIM_DROP}; jne border_drop_reset",
-        "push ebp; push ecx; call tune_base", f"mov ecx,[esi+{CAR_INDEX}]", f"cmp [ebp+ecx*4+{at(a, 'km_hitleft')}],0",
-        "pop ecx; pop ebp; jle border_drop_reset; test edi,edi; ret", "border_drop_reset:; cmp edi,edi", "border_drop_out:; ret")
+    ins(a, "jne border_drop_out; push ebp; push eax; push ecx; push edx; call tune_base", f"mov ecx,[esi+{CAR_INDEX}]",
+        f"cmp [esi+{CAR_ANIM}],{CAR_ANIM_DROP}; jne border_drop_hit",
+        f"cmp byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_HIT}; je border_drop_keep",
+        f"cmp [ebp+ecx*4+{at(a, 'km_hitleft')}],0; jg border_drop_keep",
+        "border_drop_reset:; cmp edi,edi; jmp border_drop_pop",
+        f"border_drop_hit:; cmp [esi+{CAR_STATE}],2; jne border_drop_reset; call fall_own; fstp st(0); cmp eax,{FALL_OWN}; jne border_drop_reset",
+        "call hit_rest; ftst; fstp st(0)")
+    fpu_flags(a, 0x41)
+    ins(a, f"jne border_drop_reset; mov byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_BORDER}; mov edi,3",
+        "border_drop_keep:; test edi,edi", "border_drop_pop:; pop edx; pop ecx; pop eax; pop ebp", "border_drop_out:; ret")
 
     # In place of XFIELD_FLAG_ORIG (esi = car+2Ch): the brake of an X-Feld that hits, but not while a hit or a
     # fall of another length than the game's runs (km_hitleft): the brake's timer would end it. Keeps every register.

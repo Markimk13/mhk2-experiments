@@ -62,9 +62,9 @@ class EditPage(unittest.TestCase):
         # an X-Feld's brake would set the kart back after 1 s: a fall of another length than the game's ends it, and an
         # X-Feld that hits during such a hit or fall starts none (2026-12-21)
         code, _, labels = build_payload(BASE, (1.5, 1.6), (1.5, 2.0), version="1.14")
-        for name, flag in (("fall_t", b"\xC6\x86" + CAR_XFIELD.to_bytes(4, "little") + b"\0"),
-                           ("xfield_flag", bytes.fromhex(XFIELD_FLAG_ORIG))):
-            self.assertIn(flag, code[labels[name] - BASE:labels[name + "_out"] - BASE], name)
+        for name, end, flag in (("fall_t", "border_drop", b"\xC6\x86" + CAR_XFIELD.to_bytes(4, "little") + b"\0"),
+                                ("xfield_flag", "xfield_flag_out", bytes.fromhex(XFIELD_FLAG_ORIG))):
+            self.assertIn(flag, code[labels[name] - BASE:labels[end] - BASE], name)
 
 
 class Texts(unittest.TestCase):

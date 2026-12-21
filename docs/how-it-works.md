@@ -73,8 +73,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   but not during a longer fall: the plane under the whole of Sumpf would end it early (0x431B43). A
   value other than 100 % also ends the brake of an X-Feld that the kart fell with, because the game
   sets the kart back when that brake's time is up, whatever the animation does.
-  An item that hits the kart during the fall only moves the fall's end to the later one of both ends
-  (`hit_fall`, see **Hit during a fall** below).
+  With a hit before or during the fall, the later end counts (see **Hit and fall** below).
   In a challenge, the value counts as 100 %. The built-in presets hold eight values and count as
   100 %. A value other than 100 % equals no preset, so it never goes into a preset's highscore list.
 - **Pick page** (1.13). Page 1Dh has one button per preset, in four columns, from a table
@@ -408,13 +407,17 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   `spin_step` slows the animation down from 1.0 s on, when the kart sits on the road, and
   `hole_step` holds it at its end. Below 100 %, `spin_step` ends it earlier and `hole_step` runs
   it faster. At 100 %, both run as in the game.
-- **Hit during a fall.** `fall_t` (0x431B97) notes in `km_fall` that animation 15 is a fall off the track
+- **Hit and fall.** `fall_t` (0x431B97) notes in `km_fall` that animation 15 is a fall off the track
   and not a drop into a black hole, and whether *Runterfall-Zeit* or *Treffer* of any item in the race
   differs from 100 %. In the game a hit always takes longer than a fall, so with everything at 100 % the hit
   runs as it always did. Otherwise, `hit_fall` compares the rest of
   the fall with the length of the hit and sets `km_hitleft` so that the running animation ends at the later
   one. The kart loses its item, and the message handler goes on behind the hit: no second animation, sound or
   particles, and the kart stays out of sight.
+  The other order: the game's fall replaces the animation or the brake of a hit that still runs. `fall_t` first
+  takes what is left of it (`hit_rest`: from the hit's animation, or from the timer of an X-field's brake) and
+  sets `km_hitleft` to the longer one. The border of the track (surface kind 4) sets a kart back at once.
+  `border_drop` lets a hit kart fall there instead, until the hit is over.
 - **The black hole's sound below 100 %.** The game plays `PBH_hit` at the hit, but its sample
   begins with 0.78 s of silence, so with *Treffer* 25 % the kart was back on the road before it
   sounded. `hole_snd` (0x43186B) notes the sound instance and a part of 0.78 s × (1 − f) to skip.

@@ -542,14 +542,17 @@ SPEC_LEN_SITES = {PU_BALL: 0x00457466, PU_FAKE: 0x00456357, PU_XFIELD: 0x0045C40
 # it, and an X-Feld that hits during such a hit or fall does not set it (xfield_flag at XFIELD_FLAG_SITE).
 # The contact with a surface of kind 4 (collision_border, such as the plane under the whole of Sumpf) sets a kart back
 # at once, also in the middle of a drop: about 1 of 10 falls on Sumpf at "Runterfall-Zeit" 400 % ended early (a longer
-# drop has more time to touch it). While a longer drop runs border_drop (BORDER_SITE) leaves the end to it.
-# The game's own drop off the track (FALL_STORE, animation 15 too) sets km_hitleft to 0 (fall_t).
+# drop has more time to touch it). While a longer drop runs, or one with a hit in it (FALL_HIT), border_drop (BORDER_SITE) leaves the end to it.
+# The game's own drop off the track (FALL_STORE, animation 15 too) sets km_hitleft (fall_t).
 # An item that hits a kart during its fall (user, 2026-12-21: "Longer time wins"): the kart is set back at the later of
 # the two ends. In the game that is always the hit's (a hit takes longer than a fall), so with the fall and "Treffer" of
 # every item of the race at 100 % (FALL_GAME, fall_t) nothing changes. Else (FALL_OWN) hit_t<kind> only makes the running fall
 # longer (hit_fall: km_hitleft; the model: model.fall_hit), takes the held item as the game's hit does and leaves the
 # handler at HIT_FALL_ENDS: no animation, sound or particles of its own, the kart stays out of sight. (A 100 % item of a race with
 # others counts too: after the game's hit the kart is no longer in the fall's animation, and a weaker second hit would end it early.)
+# The other order (user, 2026-12-21: "Yes, same rule"): a kart that falls while a hit holds it. The game's fall replaces the hit's
+# animation or brake, so in a race of FALL_OWN fall_t takes what is left of it (hit_rest) and lets the drop end at the later
+# end (model.hit_then_fall). The border (kind 4) set such a kart back at once: there it falls until the hit is over.
 # During both animations the car update zeroes the kart's velocities in every frame, so a kart hit in a
 # jump hangs there for the whole hit. While km_hitleft > 0 in animation 24 hold_y keeps a downward
 # velocity (HOLD_Y_SITES: the write of y = 0), so it falls to the road.
@@ -562,7 +565,9 @@ GS_SINGLETON = 0x005E8588
 ITEM_HIT_SITES = ((0x00431161, PU_FAKE, 1.0), (0x00431391, PU_MISSILE, 1.0), (0x004315B5, PU_BALL, 1.0),
                   (0x004316E9, PU_XFIELD, 2.0), (0x0043181A, PU_HOLE, 1.0))
 ITEM_HIT_STORE = "C7 86 3C 02 00 00"
-FALL_GAME, FALL_OWN = 1, 2          # km_fall
+# km_fall: a fall with the game's times, one of a race with others, one of these with a hit in it, and (from border_drop to
+# fall_t) the border of the track in place of a surface to fall into
+FALL_GAME, FALL_OWN, FALL_HIT, FALL_BORDER = 1, 2, 3, 4
 # where the car's message handler goes on behind a hit (the test of the next message, for the last one the end)
 HIT_FALL_ENDS = {PU_FAKE: 0x004312C5, PU_MISSILE: 0x004314E9, PU_BALL: 0x0043169A, PU_XFIELD: 0x00431755, PU_HOLE: 0x004318AB}
 CAR_POWER_END = 0x0042CEB0          # thiscall: ends the running power-up; then the hit clears the item (CAR_HIT_ITEM: -1, -1, 0)
