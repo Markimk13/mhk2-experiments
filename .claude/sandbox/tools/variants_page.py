@@ -155,6 +155,9 @@ def parity(g, seed=7, secs=55):
     rnd, n, end = random.Random(seed), 0, time.time() + secs
 
     def press(key, item):                             # (C.press waits 0.6 s)
+        if key != "select":                           # (from outside: the cell opens, as in C.press)
+            g.write(g.menu + 0x148, struct.pack("<i", -1))
+            time.sleep(0.06)
         g.write(g.menu + 0x148, struct.pack("<i", item))
         g.write(C.O.MENU_INJ + 4 * C.O.KEYS[key], struct.pack("<f", 1.0))
         time.sleep(0.12)

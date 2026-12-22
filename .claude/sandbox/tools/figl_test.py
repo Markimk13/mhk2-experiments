@@ -131,11 +131,11 @@ def main(out, look=False):
               (preset(g), values(g), t[P.CHARS_ITEM_TITLE]),
               (0, edited, C.plain(L[P.TXT_EDIT_CHANGED]) % name[P.CHARS_DAVID]))
         g.shot(os.path.join(out, "details_edited.png"))
-        C.press(g, "back")
+        C.leave(g)
         check("back: the list, the cursor on Geändert, green",
               (g.menu_state(), C.sel(g), preset(g)), (P.PAGE_FIGL, item_of(0), 0))
         C.press(g, "select", item_of(P.CHARS_PROS))
-        C.press(g, "back")
+        C.leave(g)
         t = texts(g)
         check("back: Gegner, the cursor on 'Figuren: Profis'",
               (g.menu_state(), C.sel(g), t[P.OPP_ITEM_CHARS]),
@@ -146,7 +146,7 @@ def main(out, look=False):
               (0, P.CHARS_PROS, list(P.char_preset_values(P.CHARS_PROS))))
         C.press(g, "left", P.OPP_ITEM_PERCHAR)
         check("left on Aus: An again (a row of two values toggles)", C.gp_i32(g, P.PERCHAR_VALUE), 1)
-        C.press(g, "back")
+        C.leave(g)
         time.sleep(0.6)
         line = [x for x in texts(g) if ", %s: " % name[P.CHARS_PROS] in x]
         check("the line of 'Gegner' on 'Erweitert': 'Computer-Karts 6, Profis: ...'", (g.menu_state(), len(line)), (P.PAGE_ERW, 1))

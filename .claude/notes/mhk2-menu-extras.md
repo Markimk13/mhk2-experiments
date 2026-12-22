@@ -999,3 +999,33 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   so it asks first when any of the three is *Geändert* without being saved. *Alles Standard* leaves the
   rows of *Figuren* and *Items* alone (it only switches them off), so it asks only for tuning values.
 - Tests: `erw_page.py` (all ok, German and English), classtest gegner, tunemouse, unlockall, `menu_markers.py`.
+
+## The tables and faster values (built 2026-12-22, 1.14; user 2026-12-21: "next/prev. selection in tables are too many values to select when you only wanna reach a certain one")
+
+- **The plan (user agreed 2026-12-21), each step its own commit:** 1 the decimal point in the German texts, 2 free
+  movement in tables and faster values (both built), 3 own presets: Enter on an entry moves to *Bearbeiten* (only the
+  tuning page before the characters keeps *Weiter*), an own preset saves itself when its page is left (*Zurücksetzen*
+  brings back the slot until then), *Speichern* becomes *Als Kopie speichern*, only *Löschen* asks; built-in ones keep
+  *Geändert*. 4 generated descriptions: the largest deviation first (as a ratio), grouped per character / item,
+  *Nur ...* first, variants with chance and largest deviation, *(geändert)* only against its base preset. 5 tabs
+  *Tuning | Gegner | Items* in place of *Erweitert*, details of the chosen tab only, *Alles Zufall* / *Alles Standard*
+  below every tab, *Pro Figur* / *Pro Item* gone (a preset switches them on).
+- **`payload/grid.py`**, pages GRID_PAGES (*Figuren*, the items' grid, the variants). `grid_nav` stands in place of
+  the call of Menu::Navigate in `page_update_go` and `vars_update`. `grid_target` (model.grid_target) finds the next item
+  from the items' own x / y, so no table per page: up / down the next row and there the item nearest to `km_gx`, the
+  column kept over rows without it; left / right in the row; round at the edges.
+- **Closed or open is the item's type:** the selected closed cell gets type 1 (drawn » «, and `nav_pre` hands left /
+  right over as NAV_PEND), an open one type 3 (◀ ▶). When the selection moves, the old cell gets 3 back
+  (`grid_adopt`). So a tool that reads the types sees 1 on the selected cell.
+- **The mouse** opens the cell it moves onto: any selection that no key made counts as the mouse, also one that a test
+  writes to menu+148h. So the older tests, which write the item and press left / right, still change values. While the
+  mouse is shown (menu+150h, 3 s after a move) Navigate sets the selection anew in every frame; after left / right
+  `grid_nav` sets that time to 1e-6 s, as up / down end it in the game.
+- **Rows of two values** (`tune_two`) turn around with Enter and never open; they take one step from any key.
+- **More steps at once:** `key_hold` (from `rep_update`) reads Bild auf / ab, Pos1, Ende from the map of held keys, REP_INJ
+  bits 4..7 in tests; `km_steps` makes `tune_step` / `vars_change` loop before they draw the page again. Left / right on a value: after
+  REP_FAST_AFTER 1 s every REP_FAST 0.04 s (`km_lrrate`).
+- Tests: `tests/test_grid.py`, `grid_test.py` (chars, items, vars, keys, mouse).
+- For older tools: `classtest.press` with left / right on a given item opens its cell first (selection -1 in between);
+  `classtest.leave` is Esc until the page is left (the first Esc closes an open cell); `grid_test.goto` walks to an item
+  by arrow keys. A page opens with its first cell closed: left / right there move.

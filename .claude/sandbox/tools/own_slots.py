@@ -123,6 +123,8 @@ def go(g, page):
 
 
 def press(g, what, item=None):
+    if what == "back":
+        return C.leave(g)
     C.press(g, what, item)
     time.sleep(0.35)
 

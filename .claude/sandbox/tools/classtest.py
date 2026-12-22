@@ -1192,13 +1192,24 @@ def sel(g):
 
 
 def press(g, key, item=None, arrow=None):
-    """One of the tuning pages' actions (back, select, left, right), on an item if given."""
+    """One of the tuning pages' actions (back, select, left, right), on an item if given. Left / right on a given item
+    change its value in the tables too: another selection first, so the cell opens as under the mouse (grid_adopt)."""
     if item is not None:
+        if key in ("left", "right"):
+            g.write(g.menu + 0x148, struct.pack("<i", -1))
+            time.sleep(0.1)
         g.write(g.menu + 0x148, struct.pack("<i", item))
     if arrow is not None:
         g.write(g.menu + 0x14C, struct.pack("<i", arrow))
     g.write(O.MENU_INJ + 4 * O.KEYS[key], struct.pack("<f", 1.0))
     time.sleep(0.6)
+
+
+def leave(g):
+    """Esc until the page is left: an open cell of a table takes the first one (grid_back)."""
+    if struct.unpack("<i", g.read(km_field("km_gstate"), 4))[0] == P.GRID_OPEN:
+        press(g, "back")
+    press(g, "back")
 
 
 def open_opp(g, item=ERW_ITEM_OPP):
@@ -2106,7 +2117,7 @@ def scenario_gegner():
         check("'Bearbeiten' opens the page 'Figuren', its first row selected", (g.menu_state(), sel(g)), (PAGE_CHARS, 0))
         n_arrows = 5 * 7 + 2
         check("50 items (the names joined to the first column): 5 x 7 arrows and twice 'Du', five buttons (two hidden), the limit, the explanation, 5 headings, the title",
-              (len(its), its and [t for t, _, _ in its[:n_arrows + 5]], its and its[-1][2]), (50, [3] * n_arrows + [1, 0, 0, 1, 1], "Standard"))
+              (len(its), its and [t for t, _, _ in its[:n_arrows + 5]], its and its[-1][2]), (50, [1] + [3] * (n_arrows - 1) + [1, 0, 0, 1, 1], "Standard"))          # (the closed cell: type 1, grid.py)
         check("'Stärke' of the seven and 'Du': 'wie Größe' by default (1.14, more: strength_look.py)",
               [x for _, _, x in its[P.CHARS_ITEM_STR:P.CHARS_ITEM_STR + 8]], ["wie Größe"] * 8)
         check("'Größe' and 'Du' at 100 by default (#41 point 4), with the marker; the column shows the numbers",

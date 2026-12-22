@@ -347,6 +347,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `datpack.py` (writes a .dat archive; as `data\mhk2-02.dat` in a sandbox game it replaces entries of the game's archives)
 - `startpos_test.py` (time trial from a moved start: position, path progress, wraps and laps per frame; see [mhk2-challenges](notes/mhk2-challenges.md))
 - `challenge_test.py` (a challenge in a test build: writes the patch's challenge block, drives, records progress and "done", pictures of the HUD and the minimap; `--weiter` presses "Weiter" on the result overlay and prints the next page)
+- `grid_test.py` (the tables of *Figuren*, *Items* and the variants: the cursor against `model.grid_target`, open and closed cells, Bild auf / ab, Pos1, Ende, held keys, the mouse; parts run side by side; 1.14)
 - `nav_test.py` (left / right on buttons of the challenge page (since 1.14 its tab row), the settings and the tuning page's buttons, and the wrapping list of achievements; 1.12)
 - `load_input_probe.py` (when the frame loop, the menu and the keyboard object start, from the game's start; 1.13)
 - `startclose_time.py` (time from the process start to the main menu and from WM_CLOSE to the end, several builds in turns; found the 3 s of sound buffer copies in 1.14)
