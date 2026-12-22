@@ -28,7 +28,7 @@ TEXTS = {
         "chg_more": "+ %d weitere", "chg_all": "Alle", "chg_du": "Dein Kart %d %% groß", "chg_du_str": "Dein Kart Stärke %d %%",
         "fall_row": "Runterfall-Zeit",
         "fall_info": "Wie lange ein Kart nach einem Sturz ins Wasser<br>oder in die Tiefe wartet,"
-                     " bis es zurückgesetzt wird.<br>100 %: wie im Spiel (je nach Figur 1,1 bis 1,4 s), 0 %: sofort",
+                     " bis es zurückgesetzt wird.<br>100 %: wie im Spiel (je nach Figur 1.1 bis 1.4 s), 0 %: sofort",
         "chg_chars": ("%s aus", "%s Tempo %d %%", "%s verbessert", "%s %d %% groß", "%s Stärke %d %%"),
         "erw_conf": ("Alles Zufall wählen?", "Alles auf Standard stellen?"),
         "erw_conf_info": "Deine geänderten Werte sind in keiner Vorlage gespeichert<br>und gehen verloren.",
@@ -214,7 +214,7 @@ TEXTS = {
         "ch_r_none": "Keine Medaille",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank"),
         "new_row": "Verbesserte Gegner", "new_short": "verbesserte Figuren", "karts_row": "Computer-Karts",
-        "decimal": ",", "items": "Items", "item_respawn": "Neue Box", "item_special": "Spezial-Items", "item_special_short": "Spezial",
+        "items": "Items", "item_respawn": "Neue Box", "item_special": "Spezial-Items", "item_special_short": "Spezial",
         "item_respawn_info": "Wie schnell kommt eine Item-Box wieder,<br>nachdem ein Kart sie genommen hat?"
                              "<br>3 s: wie im Spiel.",
         "item_special_info": "Wie oft ist ein Item ein Spezial-Item, dreimal so stark?"
@@ -568,7 +568,7 @@ TEXTS = {
         "ch_r_none": "No medal",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman", "Kröt", "Hank"),
         "new_row": "Improved opponents", "new_short": "improved characters", "karts_row": "Computer karts",
-        "decimal": ".", "items": "Items", "item_respawn": "Box respawn", "item_special": "Special items", "item_special_short": "Special",
+        "items": "Items", "item_respawn": "Box respawn", "item_special": "Special items", "item_special_short": "Special",
         "item_respawn_info": "How soon does an item box come back<br>after a kart took it?"
                              "<br>3 s: as in the game.",
         "item_special_info": "How often is an item a special one, three times as strong?"
@@ -754,24 +754,24 @@ def list_infos(t, name0, info0, presets, names, infos):
     return out
 
 
-def secs_text(value, decimal):
-    """Hundredths of a second as the pages of "Items" show them ("8 s", "1,3 s"; model.item_secs)."""
+def secs_text(value):
+    """Hundredths of a second as the pages of "Items" show them ("8 s", "1.3 s"; model.item_secs)."""
     secs, tenths = divmod((value + 5) // 10, 10)
-    return "%d%s%d s" % (secs, decimal, tenths) if tenths else "%d s" % secs
+    return "%d.%d s" % (secs, tenths) if tenths else "%d s" % secs
 
 
-def range_text(times, decimal, to):
-    """The shortest and longest time (hundredths of a second) without the unit: "1,8 bis 3", "2"."""
-    return to.join(dict.fromkeys(secs_text(v, decimal)[:-2] for v in times))
+def range_text(times, to):
+    """The shortest and longest time (hundredths of a second) without the unit: "1.8 bis 3", "2"."""
+    return to.join(dict.fromkeys(secs_text(v)[:-2] for v in times))
 
 
 def itemd_time_info(t, cell):
     """The explanation of "Dauer" or "Treffer" on an item's page, with how long it is in the game."""
     col, item = cell
     if col == ITEM_COL_DUR:
-        return t["itemd_time_info"][0].format(secs_text(ITEM_SECS_STD[cell], t["decimal"])[:-2])
+        return t["itemd_time_info"][0].format(secs_text(ITEM_SECS_STD[cell])[:-2])
     return t["itemd_time_info"][2 if item == PU_HOLE else 3 if item == PU_XFIELD else 1].format(
-        range_text(hit_range((item,)), t["decimal"], t["range_to"]))
+        range_text(hit_range((item,)), t["range_to"]))
 
 
 def text_overrides(lang="de", version=None, lines_only=False):
@@ -988,7 +988,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         # the page "Items" (#43)
         (TXT_ITEMS_BUTTON, t["items"]), (TXT_ITEMS_TITLE, title % t["items"]),
         (TXT_ITEMS_LINE, "%s: %%d %%%%, %s: %%s" % (t["item_special_short"], t["item_respawn"])),
-        (TXT_ITEMS_SECS, "%d s"), (TXT_ITEMS_SECS + 1, "%d" + t["decimal"] + "%d s"),
+        (TXT_ITEMS_SECS, "%d s"), (TXT_ITEMS_SECS + 1, "%d.%d s"),
         (TXT_ITEM_RESPAWN_ROW, t["item_respawn"] + ": %s"), (TXT_ITEM_SPECIAL_ROW, t["item_special"] + ": %d %%"),
         (TXT_ITEM_RESPAWN_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["item_respawn_info"])),
         (TXT_ITEM_SPECIAL_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["item_special_info"])),
@@ -1017,7 +1017,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
          for c, name in enumerate(t["itemd_cols"])] + [
         (TXT_ITEMD_HEAD0 + c, "<scale 0.6>" + TXT_GROUP % head + "</scale>") for c, head in enumerate(t["itemd_heads"])] + [
         (TXT_ITEMD_INFO0 + c, "<scale 0.6>%s</scale>" % (DESC_GREY % info.replace(
-            "{}", range_text(hit_range(ITEM_COL_ITEMS[ITEM_COL_HIT]), t["decimal"], t["range_to"]))))
+            "{}", range_text(hit_range(ITEM_COL_ITEMS[ITEM_COL_HIT]), t["range_to"]))))
         for c, info in enumerate(t["itemd_info"])] + [
         (n, "%s: %%s" % t["itemd_cols"][c]) for c, n in TXT_ITEMD_SECS.items()] + [
         (text, "<scale 0.6>%s</scale>" % (DESC_GREY % itemd_time_info(t, cell))) for cell, text in TXT_ITEMD_TIME_INFO.items()] + [

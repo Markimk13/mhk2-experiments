@@ -4,7 +4,7 @@ text-20.csv) for the English pages. usage: items_page_look.py <out dir>
 
 1. The championship page in stock (3 s, 0 %): its items, a picture.
 2. Through "Erweitert" to "Items": must open page 28h; a picture.
-3. "right" on both rows (3,5 s, 10 %), "left" twice on the first (2,5 s): the stored values.
+3. "right" on both rows (3.5 s, 10 %), "left" twice on the first (2.5 s): the stored values.
 4. "back": must go to "Erweitert" with the new values in its line; a picture.
 5. Steps at the ends: respawn stops at 1 s and 5 s, special at 0 % and 100 %."""
 import os

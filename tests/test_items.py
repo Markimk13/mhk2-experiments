@@ -93,7 +93,7 @@ class Rows(unittest.TestCase):
 
 class Texts(unittest.TestCase):
     def test_both_languages(self):
-        for lang, secs, half, respawn, line in (("de", "3 s", "2,5 s", "Neue Box: 2,5 s", "Spezial: 0 %, Neue Box: 3 s"),
+        for lang, secs, half, respawn, line in (("de", "3 s", "2.5 s", "Neue Box: 2.5 s", "Spezial: 0 %, Neue Box: 3 s"),
                                                 ("en", "3 s", "2.5 s", "Box respawn: 2.5 s", "Special: 0 %, Box respawn: 3 s")):
             t = dict(text_overrides(lang, lines_only=True))
             self.assertEqual(t[TXT_ITEMS_BUTTON], "Items")
@@ -857,12 +857,12 @@ class Seconds(unittest.TestCase):
                     self.assertEqual(item_from_pct(cell, item_pct(cell, v)), v)
 
     def test_texts(self):
-        for value, de in ((128, "1,3 s"), (64, "0,6 s"), (512, "5,1 s"), (750, "7,5 s"), (6000, "60 s"), (0, "0 s"),
-                          (125, "1,3 s"), (2000, "20 s")):
-            self.assertEqual(secs_text(value, ","), de)
+        for value, de in ((128, "1.3 s"), (64, "0.6 s"), (512, "5.1 s"), (750, "7.5 s"), (6000, "60 s"), (0, "0 s"),
+                          (125, "1.3 s"), (2000, "20 s")):
+            self.assertEqual(secs_text(value), de)
             whole, tenth = model.item_secs(value)
-            self.assertEqual(de, "%d,%d s" % (whole, tenth) if tenth else "%d s" % whole)
-        for lang, dur, point in (("de", "Dauer", ","), ("en", "Time", ".")):
+            self.assertEqual(de, "%d.%d s" % (whole, tenth) if tenth else "%d s" % whole)
+        for lang, dur in (("de", "Dauer"), ("en", "Time")):
             t = dict(text_overrides(lang, lines_only=True))
             self.assertEqual(t[TXT_ITEMD_SECS[ITEM_COL_DUR]], dur + ": %s")
             self.assertEqual(set(TXT_ITEMD_TIME_INFO), {c for c in ITEM_CELLS if c[0] in (ITEM_COL_DUR, ITEM_COL_HIT)})
@@ -871,14 +871,14 @@ class Seconds(unittest.TestCase):
                 self.assertNotIn("{", t[text])
                 self.assertLessEqual(t[text].count("<br>"), 2)
             for cell, std in ITEM_SECS_STD.items():
-                self.assertIn(">%s: " % secs_text(std, point), t[TXT_ITEMD_TIME_INFO[cell]])
+                self.assertIn(">%s: " % secs_text(std), t[TXT_ITEMD_TIME_INFO[cell]])
                 self.assertNotIn("%", t[TXT_ITEMD_TIME_INFO[cell]])
-                self.assertIn(secs_text(std, point), t[TXT_ITEMD_INFO0 + ITEM_COL_DUR])     # "Alle Items": each item's time
+                self.assertIn(secs_text(std), t[TXT_ITEMD_INFO0 + ITEM_COL_DUR])     # "Alle Items": each item's time
             # "Treffer": 100 % as the range over the characters
-            for item, de in ((0, "1,8 bis 3 s"), (1, "1,8 bis 3 s"), (4, "1,1 bis 1,4 s"), (5, "1,8 bis 3 s"), (6, "2 s")):
+            for item, de in ((0, "1.8 bis 3 s"), (1, "1.8 bis 3 s"), (4, "1.1 bis 1.4 s"), (5, "1.8 bis 3 s"), (6, "2 s")):
                 times = [model.hit_seconds(item, 1.0, char) for char in range(7)]
                 self.assertEqual(hit_range((item,)), (round(100 * min(times)), round(100 * max(times))))
                 want = de if lang == "de" else de.replace(",", ".").replace("bis", "to")
                 self.assertIn("100 %: ", t[TXT_ITEMD_TIME_INFO[(ITEM_COL_HIT, item)]])
                 self.assertIn(", " + want, t[TXT_ITEMD_TIME_INFO[(ITEM_COL_HIT, item)]])
-            self.assertIn("1,1 bis 3 s" if lang == "de" else "1.1 to 3 s", t[TXT_ITEMD_INFO0 + ITEM_COL_HIT])
+            self.assertIn("1.1 bis 3 s" if lang == "de" else "1.1 to 3 s", t[TXT_ITEMD_INFO0 + ITEM_COL_HIT])

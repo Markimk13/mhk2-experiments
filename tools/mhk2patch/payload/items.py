@@ -32,7 +32,7 @@ def owner_cmp(a, reg, car, off):                 # cmp car,dword ptr [reg+off]: 
 def emit_items_texts(a):
     """The texts of "Items": a time in tenths of a second (items_secs), the settings in one line
     for the championship page and the pause page (items_text)."""
-    # eax = a time in tenths of a second, edx = buffer (20h bytes), ebp = tune_T: "3 s" or "2,5 s".
+    # eax = a time in tenths of a second, edx = buffer (20h bytes), ebp = tune_T: "3 s" or "2.5 s".
     # Clobbers eax, ecx, edx.
     a.label("items_secs")
     a.raw("53", "push        ebx")

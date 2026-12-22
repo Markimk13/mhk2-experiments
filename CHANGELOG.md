@@ -170,6 +170,8 @@ versions stay.
 
 ### Changed
 
+- **Menu:** the German texts write seconds with a point too (*2.5 s*), as all other numbers of the
+  patch. Before, it was a comma, which also separates the settings in a line.
 - **Challenges:** the challenge page has three tabs at the top: *Täglich* (daily), *Zufall*
   (random) and *Gespeicherte* (saved list). The page opens on *Täglich* with the challenge of
   the day. ← and → switch to the next tab, and a click on a tab works too. *Zufall* draws a new

@@ -27,7 +27,6 @@ from mhk2patch.texts import secs_text
 
 P = C.P
 LANG = "en" if os.path.basename(os.path.normpath(C.GAME)).lower().endswith("_en") else "de"
-POINT = "." if LANG == "en" else ","
 MIXED = {"de": "verschieden", "en": "mixed"}[LANG]
 CELLS = P.ITEM_CELLS
 OK = [True]
@@ -120,7 +119,7 @@ def step_pages(g, out):
 def step_keys(g, out):
     for col, item in list(P.ITEM_SECS_STD) + [(P.ITEM_COL_HIT, P.PU_HOLE), (P.ITEM_COL_HIT, P.PU_FAKE)]:
         game = P.item_cell_table((col, item))[3]
-        show = (lambda v: secs_text(v, POINT)) if (col, item) in P.ITEM_SECS_STD else (lambda v: "%d %%" % v)
+        show = (lambda v: secs_text(v)) if (col, item) in P.ITEM_SECS_STD else (lambda v: "%d %%" % v)
         if "%d:%d" % (col, item) not in os.environ.get("SECS_CELLS", "%d:%d" % (col, item)).split(","):
             continue
         put(g, std())

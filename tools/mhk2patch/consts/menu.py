@@ -96,7 +96,7 @@ TXT_FIGL_HEAD0 = TXT_OPP_VALUES_PRESET + 1
 TXT_CHARS_BUTTON_PRESET = TXT_FIGL_HEAD0 + len(FIGL_COLUMNS)
 assert TXT_CHARS_BUTTON_PRESET < 950
 # The page "Items" (#43): the championship page's button, its line without tags
-# (items_text), the title, the two rows (the time as "%d s" or "%d,%d s" first, items_secs), their
+# (items_text), the title, the two rows (the time as "%d s" or "%d.%d s" first, items_secs), their
 # explanations.
 TXT_ITEMS_BUTTON, TXT_ITEMS_LINE, TXT_ITEMS_TITLE = 920, 921, 922
 TXT_ITEMS_SECS = 923            # 923 whole seconds, 924 with a tenth

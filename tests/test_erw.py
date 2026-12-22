@@ -84,7 +84,7 @@ class Erw(unittest.TestCase):
         items[K.ITEM_CELLS.index((K.ITEM_COL_DUR, 2))] = 450
         items[K.ITEM_CELLS.index((K.ITEM_COL_LIFE, 4))] = 10
         items[K.ITEM_CELLS.index((K.ITEM_COL_SHARE, 7))] = 15
-        self.assertEqual(changes_items(t, items), ["Turbodose Anteil 15", "Blaulicht Dauer 4,5 s", "Wurfloch Liegezeit 10 s"])
+        self.assertEqual(changes_items(t, items), ["Turbodose Anteil 15", "Blaulicht Dauer 4.5 s", "Wurfloch Liegezeit 10 s"])
 
     def test_rows_fit(self):
         # two lines of at most 82 characters (8.1 pixels each of the 688 at scale 0.55), whole entries

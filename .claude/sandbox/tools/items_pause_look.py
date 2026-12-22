@@ -7,7 +7,7 @@ usage: items_pause_look.py <build dir> <out dir> [--lang de|en] [step ...]
 (prep_class5.py) in a free game folder and puts the build's text-20.csv there for the run. Steps
 (one race each; no argument: all), in which the pause page is built anew for each set of values:
 
-  class    championship, 150 cc: stock values; "Spezial" 100 % with 4,5 s; "Pro Item" on with
+  class    championship, 150 cc: stock values; "Spezial" 100 % with 4.5 s; "Pro Item" on with
            "Geändert" and 1 s; the longest entry; the longest line of "Gegner" at the same time;
            no marker of "Items" (an old save): the game's values
   tuning   championship in the tuning class with the longest tuning values: the same sets

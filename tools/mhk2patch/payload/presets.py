@@ -758,7 +758,7 @@ def emit_value_texts(a):
     a.call("tune_printf")
     a.raw("83 C4 30", "add         esp,30h")
     a.jmp("tune_text_done")
-    # rows 43.. ("Items", #43): "Neue Box: 2,5 s" (the time as a string, items_secs), "Spezial-Items: 30 %"
+    # rows 43.. ("Items", #43): "Neue Box: 2.5 s" (the time as a string, items_secs), "Spezial-Items: 30 %"
     a.label("tune_text_item")
     a.raw("83 FF %02X" % ROW_ITEM_RESPAWN, "cmp         edi,%s" % _imm(ROW_ITEM_RESPAWN))
     a.jcc_short("jne", "tune_text_item_pct")
@@ -794,7 +794,7 @@ def emit_value_texts(a):
     a.jmp("tune_text_done")
     # a cell of the items' grid: the format of its column; a share with its part of the sum ("Anteil:
     # 10  (9 %)"), or "Anteil: Platz" while every share is 0 (the game's draw by place); "Dauer"
-    # of an item in seconds ("Dauer: 7,5 s"); a row of "Alle Items" in % of each item's own
+    # of an item in seconds ("Dauer: 7.5 s"); a row of "Alle Items" in % of each item's own
     # value, or while these differ "Größe: verschieden" (the grid's follow-up)
     a.label("tune_text_item_cell")
     disp = tdisp(a, "itemd_cells") - 2 * ROW_ITEM_CELL0 & 0xFFFFFFFF
