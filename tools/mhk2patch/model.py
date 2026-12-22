@@ -320,14 +320,11 @@ def grid_target(items, item, way, x=None):
         buttons = min(round(yn), round(y0)) >= GRID_Y_BUTTONS
         dx, dy = round(xn) - round(own if x is None or way > 1 or buttons else x), round(yn) - round(y0)
         same = abs(dy) <= GRID_ROW_TOL
-        aside = way > 1 and not same and buttons and (dx if way == 3 else -dx) > 0
-        if kind in (0, 2) or same != (way > 1) and not aside or same and not dx:
+        if kind in (0, 2) or same != (way > 1) or same and not dx:
             continue
         if same:
             score = dx if way == 3 else -dx
             score += GRID_WRAP_X if score < 0 else 0
-        elif aside:
-            score = abs(dx) + GRID_ASIDE
         else:
             dy = dy if way else -dy
             score = ((dy + GRID_WRAP_Y if dy < 0 else dy) << 12) + abs(dx)
@@ -353,14 +350,13 @@ def erw_parts(on, preset, std, rows, more):
 
 
 def erw_line(texts, opp, items, tune=None, items_open=True, resets=()):
-    """The lines under the button "Erweitert" (erw_text): "Tuning", "Gegner", "Items". texts: id -> text; opp,
+    """The lines under the button "Erweitert" (erw_text): "Tuning", "Gegner", "Items", "Reset". texts: id -> text; opp,
     items: what erw_parts returns; tune: the name of the tuning values' preset in the tuning class;
-    items_open: "Items" is open; resets: the texts of the changed resets, behind the last of them."""
+    items_open: "Items" is open; resets: the texts of the changed resets (none: no line)."""
     opp, items = (", ".join(t if isinstance(t, str) else texts[name0 + t] for t in part)
                   for part, name0 in ((opp, TXT_FIGL_NAME0), (items, TXT_ITML_NAME0)))
-    return "<br>".join(texts[TXT_ERW_PART0 + k] % part
-                       for k, part in enumerate((tune, opp, items if items_open else None)) if part is not None) \
-        + (texts[TXT_ERW_PART_RESET] % ", ".join(resets) if resets else "")
+    lines = [texts[TXT_ERW_PART0 + k] % part for k, part in enumerate((tune, opp, items if items_open else None)) if part is not None]
+    return "<br>".join(lines + ([texts[TXT_ERW_PART_RESET] % ", ".join(resets)] if resets else []))
 
 
 def erw_width(text):

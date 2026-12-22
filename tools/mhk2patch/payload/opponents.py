@@ -829,13 +829,13 @@ def emit_champ_page(a):
     a.raw("BA " + _le(CHAMP_Y_ERW), "mov         edx,%s" % _imm(CHAMP_Y_ERW))
     a.call("tune_button")
     champ_line(a, "erw_text", CHAMP_Y_ERW_LINE)
-    for more in (1, 2):                           # the more lines, the higher stand the button and they
+    for more in range(1, CHAMP_LINES):                           # the more lines, the higher stand the button and they
         t_mov(a, "eax", "km_erw2")
         a.raw("83 F8 %02X" % more, "cmp         eax,%d" % more)
         a.jcc_short("jne", "champ_build_lines%d" % more)
         a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
-        item_float(a, CHAMP_ITEM_ERW, 0x28, CHAMP_Y_ERW - more * CHAMP_Y_ERW_UP)
-        item_float(a, CHAMP_ITEM_ERW + 1, 0x28, CHAMP_Y_ERW_LINE - more * CHAMP_Y_ERW_UP)
+        item_float(a, CHAMP_ITEM_ERW, 0x28, CHAMP_Y_ERW - CHAMP_Y_ERW_UP[more])
+        item_float(a, CHAMP_ITEM_ERW + 1, 0x28, CHAMP_Y_ERW_LINE - CHAMP_Y_ERW_UP[more])
         a.label("champ_build_lines%d" % more)
     a.call("tour_goal")
     a.raw("BA " + _le(CHAMP_Y_GOAL), "mov         edx,%s" % _imm(CHAMP_Y_GOAL))
@@ -864,10 +864,19 @@ def emit_champ_page(a):
         a.raw("68 " + _le(bits), "push        %s" % _imm(bits))
     a.jmp(CHAMP_RECT_BACK)
     a.label("champ_rect_left")
-    for v in reversed(CHAMP_PICTURE):
-        bits = struct.unpack("<I", struct.pack("<f", v))[0]
-        a.raw("68 " + _le(bits), "push        %s" % _imm(bits))
-    a.jmp(CHAMP_RECT_BACK)
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    t_mov(a, "eax", "km_erw2")
+    a.raw("5D", "pop         ebp")
+    a.raw("83 F8 %02X" % (CHAMP_LINES - 1), "cmp         eax,%d" % (CHAMP_LINES - 1))
+    a.jcc_short("je", "champ_rect_small")
+    for rect in (CHAMP_PICTURE, CHAMP_PICTURE_SMALL):
+        for v in reversed(rect):
+            bits = struct.unpack("<I", struct.pack("<f", v))[0]
+            a.raw("68 " + _le(bits), "push        %s" % _imm(bits))
+        a.jmp(CHAMP_RECT_BACK)
+        if rect == CHAMP_PICTURE:
+            a.label("champ_rect_small")
 
 
 def emit_champ_input(a):

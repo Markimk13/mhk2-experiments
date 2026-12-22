@@ -130,7 +130,7 @@ def emit_tabs_input(a):
         f"tab_nav_way:; test eax,eax; jl tab_nav_out; mov [ebp+{gx}],{f32(-TAB_X_ALL)}; lea ecx,[edi-1]; call grid_target",
         f"push eax; call tab_of; pop ecx; push ecx; sub ecx,edx; cmp edi,3; jae tab_nav_side; cmp ecx,{TABS_N}; jae tab_nav_set; add eax,edx; mov [esp],eax",
         f"tab_nav_set:; pop eax; mov {SEL},eax; jmp tab_nav_out",
-        f"tab_nav_side:; pop edx; mov {SEL},edx; cmp ecx,{TABS_N}; jae tab_nav_sound; cmp ecx,eax; je tab_nav_sound; mov eax,ecx; call tab_go",
+        f"tab_nav_side:; pop edx; cmp {SEL},edx; je tab_nav_out; mov {SEL},edx; cmp ecx,{TABS_N}; jae tab_nav_sound; cmp ecx,eax; je tab_nav_sound; mov eax,ecx; call tab_go",
         "tab_nav_sound:; call pick_sound", "tab_nav_out:; pop edi; ret 4")
 
     # Enter on an item of the four pages that is no row (jumped to from tune_buttons, "equal" = tab_of): a tab, "Zufall"

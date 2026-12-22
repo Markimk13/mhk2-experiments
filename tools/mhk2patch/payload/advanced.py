@@ -142,7 +142,7 @@ def emit_erw_texts(a):
 
 def emit_erw_line(a):
     """The lines under the button "Erweitert" (erw_text)."""
-    # "Tuning: Mondfahrt" (in the tuning class), "Gegner: Riesen", "Items: Standard" (once open), each on a line of
+    # "Tuning: Mondfahrt" (in the tuning class), "Gegner: Riesen", "Items: Standard" (once open), "Reset: Rand 1 s" (when changed), each on a line of
     # its own, into edx (CHAMP_LINE_BUF bytes); km_erw2 = the number of lines behind the first (model.erw_line).
     # ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("erw_text")
@@ -171,8 +171,8 @@ def emit_erw_line(a):
     a.call("erw_items")
     a.raw("B8 " + _le(TXT_ERW_PART0 + 2), "mov         eax,%s" % _imm(TXT_ERW_PART0 + 2))
     a.call("erw_part")
-    a.label("erw_text_done")                              # the changed resets last, on the same line
-    ins(a, f"mov edx,esp; call resets_text; test eax,eax; je erw_text_out; mov eax,{TXT_ERW_PART_RESET}; call erw_part; erw_text_out:")
+    a.label("erw_text_done")                              # the changed resets last, when there are any
+    ins(a, f"mov edx,esp; call resets_text; test eax,eax; je erw_text_out; call erw_part_next; mov eax,{TXT_ERW_PART_RESET}; call erw_part; erw_text_out:")
     a.raw("83 C4 %02X" % OPP_TEXT_BUF, "add         esp,%s" % _imm(OPP_TEXT_BUF))
     a.raw("5F", "pop         edi")
     a.raw("5B", "pop         ebx")

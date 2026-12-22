@@ -843,10 +843,12 @@ CHAMP_ITEM_START, CHAMP_ITEM_BACK, CHAMP_ITEM_ERW = 5, 6, 9      # item 10: the 
 CHAMP_Y_CHAMP = 118
 CHAMP_PICTURE_STOCK = (288.0, 130.0, 225.0, 170.0)               # x, y, width, height
 CHAMP_PICTURE = (148.0, 162.0, 225.0, 170.0)
+CHAMP_PICTURE_SMALL = (166.5, 162.0, 188.0, 142.0)               # ... above four lines under the button (CHAMP_LINES)
 CHAMP_X_TRACKS = 140.0          # the track rows' middle, from the middle of the page (the picture's is at -140)
 CHAMP_Y_TRACKS = (169, 207, 245, 283)
 CHAMP_Y_ERW, CHAMP_Y_ERW_LINE = 388, 422
-CHAMP_Y_ERW_UP = 24               # ... both higher by this for each line more ("Tuning", "Gegner", "Items"; erw_text)
+CHAMP_Y_ERW_UP = 0, 24, 48, 76    # ... both higher by this with 1, 2, 3, 4 lines ("Tuning", "Gegner", "Items", "Reset"; erw_text)
+CHAMP_LINES = len(CHAMP_Y_ERW_UP)
 CHAMP_Y_GOAL, CHAMP_Y_GOAL_FIRST = 460, 400  # item 11: the walkthrough's next goal (without the button: higher)
 CHAMP_ITEMS_ALL = CHAMP_ITEM_ERW + 3        # the page's items with the button, its line and the goal
 # The four tabs behind "Erweitert" (user 2026-12-21; payload/tabs.py): "Tuning" (PAGE_ERW, only in the tuning class),
@@ -888,9 +890,8 @@ GRID_NONE, GRID_CLOSED, GRID_OPEN = range(3)
 GRID_ROW_TOL = 6
 GRID_WRAP_Y, GRID_WRAP_X = 1000, 4000            # more than the page is high and wide: the way round the edge
 # From GRID_Y_BUTTONS down stand the buttons, in one or two lines (user 2026-12-22: "in die Richtung navigiert, wo man
-# hindrückt"): between them up and down keep the button's own x, not the column's, and left and right go on to the nearest
-# button of the other line that way (GRID_ASIDE more) before they go round.
-GRID_Y_BUTTONS, GRID_ASIDE = 470, 1500
+# hindrückt"): between them up and down keep the button's own x, not the column's. Left and right stay in their line.
+GRID_Y_BUTTONS = 470
 VALUE_PAGES = (PAGE_KART, PAGE_OPP, PAGE_CHARS, PAGE_ITEMS, PAGE_ITEMD, PAGE_ITEMX, PAGE_VARS, PAGE_RESET)   # (REP_FAST, KEY_STEPS)
 # "Am Limit": a green line on the tuning page and its two detail pages for value sets that
 # are far from the defaults in a way that makes the race harder, and that the game still handles

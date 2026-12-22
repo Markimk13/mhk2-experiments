@@ -12,7 +12,8 @@ everything back.
 2. Select the button *Advanced*. The lines below the button name what is set: *Tuning* (only in the
    tuning class), *Opponents* (*Gegner*) and *Items*. A line shows the settings that you changed and then
    the preset, such as *Opponents: karts 20, Giants*. Without a preset, it shows only the changed
-   settings, such as *Opponents: Pace 120 %, karts 20*. When you change a time on the tab *Reset*, it stands last: *Reset: water 2 s*.
+   settings, such as *Opponents: Pace 120 %, karts 20*. When you change a time on the tab *Reset*,
+   it has a line of its own below them: *Reset: water 2 s*.
 
 ![championship page](../screenshots/17-championship-page.png)
 

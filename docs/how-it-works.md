@@ -542,8 +542,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   builders. One page comes for each visit; `items_on` allows the next one at a race start.
 - **The lines under *Erweitert*.** `erw_opp` and `erw_items` write the changed values. When *Pro Figur*
   or *Pro Item* is on and open, the name of the chosen preset follows them (`erw_parts` in `model.py`).
-  `erw_text` writes one line each for *Tuning*, *Gegner* and *Items*, with the changed resets behind the last one. Each line more puts the button
-  higher (`km_erw2`, `CHAMP_Y_ERW_UP`).
+  `erw_text` writes one line each for *Tuning*, *Gegner* and *Items*, and one for the changed resets. Each line more puts the button
+  higher (`km_erw2`, `CHAMP_Y_ERW_UP`). With four lines, `champ_rect` draws the picture smaller (`CHAMP_PICTURE_SMALL`).
 - **The texts of the tabs** (`payload/changes.py`). `erw_row_tune`, `erw_row_opp` and
   `erw_row_items` write what the preset does, without its name and the other settings, which the rows show. A built-in preset of
   *Figuren* or *Items* has the text of its list. For all others, `chg_tune`, `chg_chars` and

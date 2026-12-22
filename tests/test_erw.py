@@ -27,11 +27,13 @@ class Erw(unittest.TestCase):
         # the tabs side by side on the page
         self.assertLess(400 + (K.TABS_N - 1) * K.TAB_X_STEP // 2 + 50, 695)      # clear of the logo
         self.assertGreaterEqual(K.TUNE_Y_BACK - K.TAB_Y_ALL, 40)
-        # the championship page: the picture, the button with one to three lines of 28 units, the walkthrough's
+        # the championship page: the picture, the button with one to four lines of 28 units (four: the picture smaller), the walkthrough's
         # goal, the game's line at 505
-        bottom = K.CHAMP_PICTURE[1] + K.CHAMP_PICTURE[3]
-        for more in range(3):
-            up = more * K.CHAMP_Y_ERW_UP
+        for more in range(K.CHAMP_LINES):
+            picture = K.CHAMP_PICTURE_SMALL if more == K.CHAMP_LINES - 1 else K.CHAMP_PICTURE
+            bottom = picture[1] + picture[3]
+            self.assertEqual(picture[0] + picture[2] / 2, K.CHAMP_PICTURE[0] + K.CHAMP_PICTURE[2] / 2)
+            up = K.CHAMP_Y_ERW_UP[more]
             self.assertGreaterEqual(K.CHAMP_Y_ERW - up + 8 - bottom, 16)
             self.assertGreaterEqual(K.CHAMP_Y_GOAL + 5 - (K.CHAMP_Y_ERW_LINE - up + 28 * more + 21), 14)
         self.assertGreaterEqual(505 - (K.CHAMP_Y_GOAL + 21), 20)
@@ -62,6 +64,9 @@ class Erw(unittest.TestCase):
                          "Tuning: 300 cc<br>Gegner: %s<br>Items: Spezial 50 %%" % ", ".join(many))
         self.assertEqual(plain([K.CHARS_STD], [K.ITEMS_STD], "300 cc", items_open=False), "Tuning: 300 cc<br>Gegner: Standard")
         self.assertEqual(plain(["Karts 49", K.CHARS_STD - 4], [K.ITEMS_STD]), "Gegner: Karts 49, Zwerge<br>Items: Standard")
+        self.assertEqual(plain([K.CHARS_STD], [K.ITEMS_STD], "300 cc", resets=["Wasser 2 s", "Rand 1 s"]),      # a line of its own (user, 2026-12-22)
+                         "Tuning: 300 cc<br>Gegner: Standard<br>Items: Standard<br>Reset: Wasser 2 s, Rand 1 s")
+        self.assertEqual(plain([K.CHARS_STD], [K.ITEMS_STD], items_open=False, resets=["Rand 1 s"]), "Gegner: Standard<br>Reset: Rand 1 s")
 
     def test_wrap(self):
         self.assertEqual(erw_wrap("x" * 72), "x" * 72)

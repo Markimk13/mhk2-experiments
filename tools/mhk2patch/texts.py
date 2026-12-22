@@ -877,7 +877,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ERW_BUTTON, t["erw"]), (TXT_ERW_TITLE, title % t["erw"]),
         # (each part of the lines under the button with its caption in orange)
     ] + [(TXT_ERW_PART0 + k, TXT_GROUP % (t[name] + ":") + " %s") for k, name in enumerate(("tuning", "opp", "items"))] + [
-        (TXT_RESET_TAB, t["reset_tab"]), (TXT_OPP_TAB, t["opp_tab"]), (TXT_ITEMS_TAB, t["items_tab"]), (TXT_ERW_PART_RESET, "   " + TXT_GROUP % (t["resets"] + ":") + " %s"),
+        (TXT_RESET_TAB, t["reset_tab"]), (TXT_OPP_TAB, t["opp_tab"]), (TXT_ITEMS_TAB, t["items_tab"]), (TXT_ERW_PART_RESET, TXT_GROUP % (t["resets"] + ":") + " %s"),
     ] + [
         (first + k, t[infos][p[0]].replace("<br>", " ").replace("%", "%%"))         # (through tune_printf)
         for first, infos, presets in ((TXT_ERW_D_FIGL0, "figl_info", CHAR_PRESETS), (TXT_ERW_D_ITML0, "itml_info", ITEM_PRESETS))
@@ -1188,7 +1188,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
                      longest[TXT_ERW_V_BOX] % (longest[TXT_ITEMS_SECS + 1] % (4, 5)) + ", " + max(list_names, key=len)], key=len)
     assert len(erw_opp) + 5 < OPP_TEXT_BUF and len(erw_items) + 5 < OPP_TEXT_BUF      # (erw_add writes 4 bytes)
     erw_lines = [longest[TXT_ERW_PART0 + k] % part
-                 for k, part in enumerate((max(tune_names + ["x" * 15], key=len), erw_opp, erw_items + longest[TXT_ERW_PART_RESET] % ", ".join(resets)))]
+                 for k, part in enumerate((max(tune_names + ["x" * 15], key=len), erw_opp, erw_items))] + [longest[TXT_ERW_PART_RESET] % ", ".join(resets)]
     assert len(", ".join(resets)) + 5 < OPP_TEXT_BUF
     assert max(len(longest[n]) for n in (TXT_OPP_TAB, TXT_ITEMS_TAB)) < OPP_TEXT_BUF      # (erw_row_*)
     # a small name: in the lists (0A0h bytes), in its row (tune_text_named: 60h; the row itself 80h)

@@ -24,7 +24,8 @@ def emit_grid(a):
     ins(a, f"cmp eax,{PAGE_KART}; je grid_nav_kart")
     a.jmp(MENU_NAVIGATE)
 
-    # The edit page of "Tuning" is no table (left and right change the values), only up and down go by page_target.
+    # The edit page of "Tuning" is no table (left and right change the values), only up and down, and left and right on
+    # a button, go by page_target.
     ins(a, "grid_nav_kart:; push edi; xor edi,edi")
     for way, name in ((1, STR_MENU_DOWN), (0, STR_MENU_UP)):
         t_lea(a, "eax", name)
@@ -32,9 +33,15 @@ def emit_grid(a):
         ins(a, f"jne grid_nav_kart_no{way}; mov edi,{way + 1}", f"grid_nav_kart_no{way}:")
     ins(a, f"push {SEL}; push [esp+12]; mov ecx,esi")
     a.call(MENU_NAVIGATE)
-    ins(a, "pop eax; test edi,edi; je grid_nav_kart_out; test eax,eax; jl grid_nav_kart_out",
+    ins(a, "pop eax; test edi,edi; jne grid_nav_kart_way")
+    t_mov(a, "ecx", NAV_PEND)
+    ins(a, "test ecx,ecx; je grid_nav_kart_out")
+    t_store(a, NAV_PEND, 0)
+    ins(a, "mov [esi+0x150],0x358637BD; mov edi,4; test ecx,ecx; jns grid_nav_kart_way; dec edi",       # (the mouse lets go)
+        "grid_nav_kart_way:; test eax,eax; jl grid_nav_kart_out",
         f"imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,{ITEMS}; mov ecx,[ecx+{ITEM_X}]; mov [ebp+{gx}],ecx",
-        f"lea ecx,[edi-1]; call page_target; mov {SEL},eax", "grid_nav_kart_out:; pop edi; ret 4")
+        f"push eax; lea ecx,[edi-1]; call page_target; mov {SEL},eax; pop ecx; cmp edi,3; jb grid_nav_kart_out; cmp eax,ecx; je grid_nav_kart_out; call pick_sound",
+        "grid_nav_kart_out:; pop edi; ret 4")
 
     ins(a, "grid_nav_go:; push edi; mov eax,1; call grid_adopt; xor edi,edi")      # edi = the way + 1
     for way, name in ((1, STR_MENU_DOWN), (0, STR_MENU_UP)):
@@ -49,8 +56,8 @@ def emit_grid(a):
     t_store(a, NAV_PEND, 0)
     ins(a, "mov [esi+0x150],0x358637BD",         # the mouse, shown for 3 s after a move, lets go (1e-6 s left)
         "mov edi,4; test ecx,ecx; jns grid_nav_way; dec edi",
-        "grid_nav_way:; test eax,eax; jl grid_nav_mouse; lea ecx,[edi-1]; call page_target",
-        f"mov {SEL},eax; mov eax,2; cmp edi,3; jb grid_nav_adopt; call pick_sound; xor eax,eax; jmp grid_nav_adopt",
+        "grid_nav_way:; test eax,eax; jl grid_nav_mouse; push eax; lea ecx,[edi-1]; call page_target; pop ecx",
+        f"mov {SEL},eax; cmp eax,ecx; mov eax,2; je grid_nav_same; cmp edi,3; jb grid_nav_adopt; call pick_sound; jmp grid_nav_moved; grid_nav_same:; cmp edi,3; jb grid_nav_adopt; grid_nav_moved:; xor eax,eax; jmp grid_nav_adopt",
         "grid_nav_mouse:; xor eax,eax; test edi,edi; jne grid_nav_adopt; inc eax", "grid_nav_adopt:; call grid_adopt; pop edi; ret 4")
 
     # Another item is selected than the table knows: the old cell gets its arrows back, the new one is closed, or
@@ -90,8 +97,7 @@ def emit_grid(a):
 
     # Where does way ecx (0 up, 1 down, 2 left, 3 right) lead from item eax (model.grid_target)? Up and down to the
     # next row, there to the item nearest to km_gx; left and right to the next item of the row; round at the edges.
-    # Among the buttons at the bottom (GRID_Y_BUTTONS): up and down from the button's own x; left and right also to the
-    # other line.
+    # Among the buttons at the bottom (GRID_Y_BUTTONS): up and down from the button's own x.
     #   frame: +0 x, +4 y of the start, +8 the best score, +0Ch its item, +10h x, +14h y of an item, +18h the way, +1Ch its own x
     # Returns eax. Clobbers ecx, edx.
     ins(a, "grid_target:; push ebx; push edi; sub esp,32; mov [esp+24],ecx; mov [esp+12],eax; mov [esp+8],0x7FFFFFFF",
@@ -104,9 +110,7 @@ def emit_grid(a):
         "sub eax,[esp+28]; jmp grid_target_dy; grid_target_column:; sub eax,[esp+0]; grid_target_dy:; sub edx,[esp+4]",
         "mov ecx,edx; add ecx,%d; cmp ecx,%d; mov ecx,[esp+24]; jbe grid_target_row" % (GRID_ROW_TOL, 2 * GRID_ROW_TOL),
         # an item of another row
-        f"cmp ecx,2; jb grid_target_ways; mov edx,[esp+20]; cmp edx,{GRID_Y_BUTTONS}; jl grid_target_skip; cmp [esp+4],{GRID_Y_BUTTONS}; jl grid_target_skip",
-        "cmp ecx,3; je grid_target_aside; neg eax", f"grid_target_aside:; test eax,eax; jle grid_target_skip; add eax,{GRID_ASIDE}; jmp grid_target_score",
-        "grid_target_ways:; test ecx,ecx; jne grid_target_down; neg edx",
+        f"cmp ecx,2; jae grid_target_skip; test ecx,ecx; jne grid_target_down; neg edx",
         f"grid_target_down:; test edx,edx; jns grid_target_dx; add edx,{GRID_WRAP_Y}",
         "grid_target_dx:; mov ecx,eax; sar ecx,31; xor eax,ecx; sub eax,ecx; shl edx,12; add eax,edx; jmp grid_target_score",
         # one of the same row

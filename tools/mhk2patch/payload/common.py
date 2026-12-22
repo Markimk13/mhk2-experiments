@@ -272,7 +272,7 @@ def button_way(a, prefix, first, done):
     ins(a, f"mov eax,[ebp+{at(a, CHL_PREV)}]; cmp eax,{first}; jb {prefix}_noway; mov edx,[ebp+{at(a, NAV_PEND)}]; mov ecx,2; test edx,edx; js {prefix}_way; mov ecx,3; jne {prefix}_way",
         f"mov ecx,1; test edi,1; jne {prefix}_way; dec ecx; test edi,2; je {prefix}_noway",
         f"{prefix}_way:; mov [ebp+{at(a, NAV_PEND)}],0; mov [ebp+{at(a, 'km_gx')}],0; push ecx; call grid_target; pop ecx; mov [esi+0x148],eax; cmp ecx,2; jb. {done}",
-        "call pick_sound", f"jmp. {prefix}_way_done", f"{prefix}_noway:")
+        f"cmp eax,[ebp+{at(a, CHL_PREV)}]; je {prefix}_way_same; call pick_sound", f"{prefix}_way_same:; jmp. {prefix}_way_done", f"{prefix}_noway:")
 
 
 def st_inc(a, name):                    # inc dword ptr [ebx+ST[name]] (ebx = GameParameters)

@@ -174,7 +174,7 @@ assert max(TXT_ITEMD_TIME_INFO.values()) < TXT_PICK
 # part of the line under "Erweitert"
 TXT_RESET_STD, TXT_RESET_NOW = 1210, 1211
 TXT_RESET_ROW0, TXT_RESET_INFO0, TXT_ERW_V_RESET0 = 1212, 1215, 1218
-TXT_RESET_TAB, TXT_ERW_PART_RESET = 1232, 1233       # the explanation on the tab "Reset"; the changed resets behind the line of "Gegner"
+TXT_RESET_TAB, TXT_ERW_PART_RESET = 1232, 1233       # the explanation on the tab "Reset"; the line of the changed resets under "Erweitert"
 TXT_ROW_NAME_SMALL = 1234           # a preset's name in its row on a tab when it is too wide for large letters (NAME_WIDE): smaller, in the row's middle
 TXT_OPP_TAB, TXT_ITEMS_TAB = 1235, 1236                # what the tabs "Gegner" and "Items" set (while "Pro Figur" / "Pro Item" is off)
 TXT_ERW_ROW_HINT = 1223             # as TXT_ERW_ROW_LABEL, with "Enter: Bearbeiten" above it (on the row of a preset),
