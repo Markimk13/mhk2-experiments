@@ -88,7 +88,7 @@ def emit_erw_texts(a):
         a.label(lab + "_more")
         if p == "opp":
             t_tour(a, TOUR_KARTS)
-            a.jcc_short("jb", lab + "_end")
+            a.jcc_near("jb", lab + "_end")
             a.raw("8B C3", "mov         eax,ebx")
             a.call("kart_setting")
             a.raw("83 F9 %02X" % KARTS_STOCK, "cmp         ecx,%s" % _imm(KARTS_STOCK))
@@ -98,6 +98,7 @@ def emit_erw_texts(a):
             a.call("erw_add")
             a.label(lab + "_start")
             erw_value(a, STARTPOS_VALUE, 0, TXT_ERW_V_START)
+            a.call("resets_add")
         else:
             a.raw("8B 83 " + _le(ITEM_RESPAWN_VALUE), "mov         eax,dword ptr [ebx+%08Xh]" % ITEM_RESPAWN_VALUE)
             a.raw("83 F8 %02X" % RESPAWN_STD, "cmp         eax,%s" % _imm(RESPAWN_STD))
@@ -130,6 +131,19 @@ def emit_erw_texts(a):
         a.raw("5F", "pop         edi")
         a.raw("5E", "pop         esi")
         a.raw("C3", "ret")
+
+    # The changed resets, each with ", " behind it, to edi, the end of the string so far, which moves on (nothing while the
+    # walkthrough has them closed). ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
+    a.label("resets_add")
+    t_tour(a, TOUR_CHARS)
+    ins(a, "jb resets_add_out; push esi; xor esi,esi", f"resets_add_one:; mov eax,[ebx+esi*4+{RESET_VALUES}]; movsx ecx,word [ebp+esi*8+{at(a, 'tune_rows', 8 * ROW_FALL - 2)}]",
+        "cmp eax,ecx; je resets_add_next; sub esp,32; mov edx,esp; call reset_text; mov ecx,esp",
+        f"lea eax,[esi+{TXT_ERW_V_RESET0}]; call erw_add; add esp,32",
+        f"resets_add_next:; inc esi; cmp esi,{len(RESET_ROWS)}; jb resets_add_one; pop esi; resets_add_out:; ret")
+
+    # The same as a text of its own, "Wasser 2 s, Rand 1 s", into edx. Returns eax = 0 (and no text) when all are the game's.
+    ins(a, "resets_text:; push edi; push edx; mov edi,edx; call resets_add; pop eax; sub eax,edi; je resets_text_out; mov byte [edi-2],0",
+        "resets_text_out:; pop edi; ret")
 
     # Text eax with the value ecx and ", " to edi, the end of the string so far, which moves on. ebp = tune_T.
     # Clobbers eax, ecx, edx.
@@ -276,7 +290,8 @@ def emit_erw_all(a):
     a.label("erw_std")
     for off, value in ((OPP_VALUE, OPP_STANDARD), (NEW_VALUE, NEW_ROW[3]), (KARTS_VALUE, KARTS_ROW[3]),
                        (STARTPOS_VALUE, STARTPOS_ROW[3]), (PERCHAR_VALUE, PERCHAR_OFF), (ITEM_RESPAWN_VALUE, RESPAWN_STD),
-                       (ITEM_SPECIAL_VALUE, 0), (ITEM_PERITEM_VALUE, 0)):
+                       (ITEM_SPECIAL_VALUE, 0), (ITEM_PERITEM_VALUE, 0),
+                       *((RESET_VALUES + 4 * k, std) for k, std in enumerate(RESET_DEFAULTS))):
         a.raw("C7 83 %s %s" % (_le(off), _le(value)), "mov         dword ptr [ebx+%08Xh],%s" % (off, _imm(value)))
     a.raw("8B C3", "mov         eax,ebx")
     a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")

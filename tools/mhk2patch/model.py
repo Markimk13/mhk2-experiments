@@ -372,11 +372,11 @@ def erw_wrap(text):
     return out + text[start:]
 
 
-def erw_row(texts, settings, desc="", changes=()):
+def erw_row(texts, settings, desc="", changes=(), width=ERW_ROW_WIDTH):
     """A row of the page "Erweitert" (erw_row_*): the settings with the preset's name, its description, else the pieces
-    of the list of changed values (changes_*, each with what separates it): as many as fit, then "+ 5 weitere"."""
+    of the list of changed values (changes_*, each with what separates it): as many as fit into the width (ERW_OPP_WIDTH for "Gegner"), then "+ 5 weitere"."""
     if changes:
-        room = ERW_ROW_WIDTH - erw_width(settings)
+        room = width - erw_width(settings)
         if sum(map(len, changes)) > room:
             room -= ERW_MORE_WIDTH
         n = 0
@@ -472,11 +472,10 @@ def chg_only(texts, kind, alive, before, count, names):
         names[s] for s in range(count) if (s in alive) == few), few
 
 
-def changes_tune(texts, values, fall=FALL_STD, base=None):
+def changes_tune(texts, values, base=None):
     """The changed tuning values (chg_tune), the strongest deviation first: from a character's own (100 %), the gearing
     always; base: the preset that "(geändert)" started from, then only what differs from it."""
     facts = [(chg_ratio(v, base[k]) if base else chg_ratio(v, 100) if k else CHG_FIRST, v) for k, v in enumerate(values)]
-    facts.append((chg_ratio(fall, FALL_STD), fall))
     return chg_list(CHG_TUNE, [[f if f[0] else None for f in facts]], ("", False), (), lambda p, v: chg_fact(texts, CHG_TUNE, p, v))
 
 
@@ -972,11 +971,29 @@ def hit_rest(char, t, left, brake=None):
     return brake if brake is not None else HIT_ANIM_LEN[24][char] * (1 + left) - t
 
 
-def hit_then_fall(fall, rest, char, border=False):
-    """A kart falls off the track while a hit holds it for rest more s (fall_t): fall = "Runterfall-Zeit" (1.0: the game's time).
-    Returns km_hitleft of the drop: it ends at the later one of the two ends. border: the track's border, which sets a
-    kart back at once, so the hit's end counts."""
-    left = -1.0 if border else fall - 1.0
+def fall_left(wait, char):
+    """km_hitleft of a drop that sets the kart back after wait seconds (fall_own); None: the game's time."""
+    return 0.0 if wait is None else wait / hit_time(PU_HOLE, char) - 1
+
+
+def fall_convert(percent):
+    """The time after a fall (tenths of a second) from "Runterfall-Zeit" of 1.14-pre134 to pre163, in % of the game's time
+    (about 1.25 s), to the nearest half second (tune_defaults)."""
+    return RESET_STD if percent == FALL_OLD_STD or percent > 4 * FALL_OLD_STD else 5 * ((percent + 20) // 40)
+
+
+def reset_text(texts, tenths):
+    """A reset's time as the menu shows it (reset_text)."""
+    if tenths <= 0:
+        return texts[TXT_RESET_STD if tenths < 0 else TXT_RESET_NOW]
+    whole, rest = divmod(tenths, 10)
+    return texts[TXT_ITEMS_SECS + 1] % (whole, rest) if rest else texts[TXT_ITEMS_SECS] % whole
+
+
+def hit_then_fall(wait, rest, char):
+    """A kart falls off the track while a hit holds it for rest more s (fall_t): wait as in fall_left (at the border of the
+    track 0 s, "sofort"). Returns km_hitleft of the drop: it ends at the later one of the two ends."""
+    left = fall_left(wait, char)
     return max(left, rest / hit_time(PU_HOLE, char) - 1) if rest > 0 else left
 
 
@@ -1008,7 +1025,7 @@ def opp_chars_summary(char_tempo, char_smart, human_chars, class_tempo, opp=None
 
 
 def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None, char_on=None,
-               sizes=None, respawn=RESPAWN_STD, special=0, peritem=0, cells=None):
+               sizes=None, respawn=RESPAWN_STD, special=0, peritem=0, cells=None, resets=RESET_DEFAULTS):
     """Do the "Gegner" settings of a championship differ from the stock race (ch_custom, issue #41
     point 3)? Then its result goes into the class's list of own settings (champ_index, custom).
     `karts` the row "Karts" (KARTS_RANDOM: "Zufall"), `tempo` the row "Tempo", `perchar` the row
@@ -1020,7 +1037,10 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
     character on and every size 100 % races as the stock game. Since #43 the page "Items" counts
     too: `respawn` (tenths of a second) other than RESPAWN_STD or `special` (%) other than 0; with
     "Pro Item" on (`peritem`, #43 point 3) not "Spezial-Items" but the grid's cells (`cells`, in the
-    order of ITEM_CELLS; None: the game's): any cell other than the game's value."""
+    order of ITEM_CELLS; None: the game's): any cell other than the game's value. `resets`: the three
+    resets (reset_custom)."""
+    if tuple(resets) != RESET_DEFAULTS:
+        return True
     if karts != KARTS_STOCK or tempo != OPP_STANDARD or respawn != RESPAWN_STD:
         return True
     if peritem:
@@ -1036,14 +1056,15 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
 
 
 def ach_hundred(cls, humans, karts, points, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None,
-                char_on=None, sizes=None, respawn=RESPAWN_STD, special=0, peritem=0, cells=None):
+                char_on=None, sizes=None, respawn=RESPAWN_STD, special=0, peritem=0, cells=None,
+                resets=RESET_DEFAULTS):
     """Hundert gegen 49 (1.14, #41 point 6; ach_hundred at the trophy page): a championship of
     250 cc (`cls`) with one player (`humans`) and 49 computer karts (`karts` of the race, km_n)
     that ends with HUNDRED_POINTS for player 1 (`points`, km_pts of kart 0). The other settings
     of "Gegner" must be stock as for the highscores (opp_custom without the karts): "Startplatz"
     and "Verbessert" may be anything."""
     return (cls == ACH_CLASS and humans == 1 and karts == ACH_OPP + 1 and points >= HUNDRED_POINTS
-            and not opp_custom(KARTS_STOCK, tempo, perchar, char_tempo, char_on, sizes, respawn, special, peritem, cells))
+            and not opp_custom(KARTS_STOCK, tempo, perchar, char_tempo, char_on, sizes, respawn, special, peritem, cells, resets))
 
 
 def ach_rival(place, humans, karts, tempo=OPP_STANDARD, new_value=0, perchar=PERCHAR_OFF, char=0,

@@ -160,6 +160,7 @@ def emit_items_race(a):
     a.jcc_short("jne", "items_on_done")
     t_store(a, "km_peritem", 1)
     a.label("items_on_done")
+    a.call("reset_on")
     a.call("vars_race")                                   # the variants (payload/variants.py)
     a.call("items_fx")
     a.raw("61", "popad")
@@ -1208,21 +1209,36 @@ def emit_items_hit(a):
     a.raw("5D", "pop         ebp")
     a.raw("C3", "ret")
 
-    # The time of a fall off the track in this race, ecx = the kart's index, ebp = tune_T: st0 = "Runterfall-Zeit" (ROW_FALL, in
-    # the tuning class, not in a challenge) as km_hitleft (value / 100 - 1; else 0), eax = FALL_OWN when it is not 100 % or an
-    # item of this race, of a variant that has a chance, hits with another "Treffer" than 100 %, else FALL_GAME.
+    # The resets of this race (RESET_ROWS; at its start, items_on): km_reset in s, the game's (-1, 0, 0) but in a
+    # championship. ebp = tune_T. Clobbers eax, ecx, edx.
+    ins(a, f"reset_on:; mov [ebp+{at(a, 'km_reset')}],{_f32(-1.0)}; and [ebp+{at(a, 'km_reset', 4)}],0; and [ebp+{at(a, 'km_reset', 8)}],0")
+    t_mov(a, "eax", GP_POINTER)
+    ins(a, "test eax,eax; je reset_on_out; cmp [eax+28],1; je reset_on_champ; cmp [eax+28],3; jne reset_on_out",
+        "reset_on_champ:; call reset_custom; je reset_on_out; xor ecx,ecx; push 10",
+        f"reset_on_next:; fild [eax+ecx*4+{RESET_VALUES}]; fidiv [esp]; fstp [ebp+ecx*4+{at(a, 'km_reset')}]",
+        f"inc ecx; cmp ecx,{len(RESET_ROWS)}; jb reset_on_next; pop ecx", "reset_on_out:; ret")
+
+    # Is a reset not the game's (model.opp_custom)? eax = GameParameters. Returns "not equal" if one is, "equal" too while the
+    # walkthrough has them closed or the save has none. Keeps every register.
+    a.label("reset_custom")
+    t_tour(a, TOUR_CHARS)
+    ins(a, f"jb reset_custom_no; cmp [eax+{RESET_MARK}],{RESET_MAGIC}; jne reset_custom_no",
+        *("%scmp [eax+%d],%d" % ("jne reset_custom_out; " * (k > 0), RESET_VALUES + 4 * k, std) for k, std in enumerate(RESET_DEFAULTS)),
+        "reset_custom_out:; ret; reset_custom_no:; cmp esp,esp; ret")
+
+    # The time of a drop in this race (esi = the car, ecx = its index, ebp = tune_T): st0 = km_hitleft for the wait of its kind
+    # (km_fall: FALL_BORDER, FALL_KEY, else a fall; model.fall_left), 0 for the game's own time; eax = FALL_OWN when it has
+    # one or an item of this race, of a variant that has a chance, hits with another "Treffer" than 100 %, else FALL_GAME.
     a.label("fall_own")
     ins(a, f"push edx; mov edx,{FALL_GAME}; xor eax,eax", "fall_own_var:")
     for _, kind, _ in ITEM_HIT_SITES:
         ins(a, f"cmp [ebp+eax+{at(a, 'km_var', VAR_W * kind + 4)}],0; je fall_own_std{kind}",
             f"cmp [ebp+eax+{at(a, 'km_var', var_field(kind, ITEM_CELLS.index((ITEM_COL_HIT, kind))))}],100; jne fall_own_items; fall_own_std{kind}:")
     ins(a, f"add eax,{VAR_V}; cmp eax,{VAR_V * VAR_MAX}; jb fall_own_var; jmp fall_own_value",
-        f"fall_own_items:; mov edx,{FALL_OWN}", "fall_own_value:; fldz")
-    t_mov(a, "eax", GP_POINTER)
-    ins(a, f"cmp [eax+0x10],5; jne fall_own_out; cmp [eax+{FALL_MARK}],{FALL_MAGIC}; jne fall_own_out")
-    t_active(a)
-    ins(a, f"jne fall_own_out; mov eax,[eax+{FALL_VALUE}]; sub eax,{FALL_STD}; je fall_own_out",
-        f"push eax; fstp st(0); fild [esp]; fmul [ebp+{at(a, 'item_pct')}]; pop eax; mov edx,{FALL_OWN}",
+        f"fall_own_items:; mov edx,{FALL_OWN}", f"fall_own_value:; movzx eax,byte [ebp+ecx+{at(a, 'km_fall')}]; sub eax,{FALL_BORDER - 1}; jns fall_own_kind; xor eax,eax",
+        f"fall_own_kind:; cmp [ebp+eax*4+{at(a, 'km_reset')}],0; jge fall_own_time; fldz; jmp fall_own_out",
+        f"fall_own_time:; mov edx,[esi+{CAR_CHAR}]; fld [ebp+eax*4+{at(a, 'km_reset')}]; fmul [ebp+{at(a, 'hole_rate')}]",
+        f"fdiv [ebp+edx*4+{at(a, 'fall_hit_len', 4 * CHARS)}]; fsub [ebp+{at(a, 'item_one')}]; mov edx,{FALL_OWN}",
         "fall_own_out:; mov eax,edx; pop edx; ret")
 
     # st0 = the time a hit of the kart still has to run, on the drop's clock (x HOLE_ANIM_RATE; 0 or less: none does): the brake
@@ -1236,12 +1252,13 @@ def emit_items_hit(a):
     ins(a, "ret; hit_rest_none:; fldz; ret")
 
     # In place of FALL_STORE (esi = the car, its animation still the one before): the game's 1 s, and the game's animation, which
-    # "Runterfall-Zeit" makes run longer or shorter, as "Treffer" does for the Wurfloch's hit (hole_step): km_hitleft. A kart that
-    # a hit holds falls until the later one of the two ends (model.hit_fall; at the border the hit's end). With FALL_OWN it also
-    # ends the brake of an X-Feld that still runs, as hit_t<kind> does (else its timer sets the kart back). Keeps every register.
-    ins(a, "fall_t:; push ebp; call tune_base; push eax; push ecx; push edx", f"mov ecx,[esi+{CAR_INDEX}]; call fall_own",
-        f"cmp byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_BORDER}; jne fall_t_value; fstp st(0); fld1; fchs",
-        f"fall_t_value:; mov byte [ebp+ecx+{at(a, 'km_fall')}],al; cmp eax,{FALL_OWN}; jne fall_t_store",
+    # the resets make run longer or shorter, as "Treffer" does for the Wurfloch's hit (hole_step): km_hitleft. A kart that
+    # a hit holds falls until the later one of the two ends (model.hit_then_fall), but not after the reset key, which gets
+    # a kart off an X-Feld's brake in the game too. With FALL_OWN it also ends that brake where it still runs, as
+    # hit_t<kind> does (else its timer sets the kart back). Keeps every register.
+    ins(a, "fall_t:; push ebp; call tune_base; push eax; push ecx; push edx", f"mov ecx,[esi+{CAR_INDEX}]",
+        f"movzx edx,byte [ebp+ecx+{at(a, 'km_fall')}]; call fall_own; mov byte [ebp+ecx+{at(a, 'km_fall')}],al",
+        f"cmp eax,{FALL_OWN}; jne. fall_t_store; cmp edx,{FALL_KEY}; je. fall_t_brake",
         "call hit_rest; ftst")
     fpu_flags(a, 0x41)
     ins(a, f"jne fall_t_free; mov byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_HIT}",
@@ -1256,19 +1273,52 @@ def emit_items_hit(a):
     # In place of BORDER_ORIG (esi = the car, ecx = its contacts, edi = the highest kind of surface it touches, the flags of
     # cmp edi,4: equal = "reset car" at once): not equal too while a longer drop or one with a hit in it runs. A kart that a hit
     # holds falls instead until the hit is over, but in a race with the game's times (edi = 3: the surface of a fall, km_fall =
-    # FALL_BORDER for fall_t). Keeps every other register.
+    # FALL_BORDER for fall_t). With a wait at the border (ROW_BORDER) every kart falls so. Keeps every other register.
     a.label("border_drop")
     a.raw(BORDER_ORIG, "mov         dword ptr [ecx+000002BCh],0")
     ins(a, "jne border_drop_out; push ebp; push eax; push ecx; push edx; call tune_base", f"mov ecx,[esi+{CAR_INDEX}]",
         f"cmp [esi+{CAR_ANIM}],{CAR_ANIM_DROP}; jne border_drop_hit",
         f"cmp byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_HIT}; je border_drop_keep",
         f"cmp [ebp+ecx*4+{at(a, 'km_hitleft')}],0; jg border_drop_keep",
+        f"cmp [ebp+{at(a, 'km_reset', 4)}],0; jne border_drop_keep",
         "border_drop_reset:; cmp edi,edi; jmp border_drop_pop",
-        f"border_drop_hit:; cmp [esi+{CAR_STATE}],2; jne border_drop_reset; call fall_own; fstp st(0); cmp eax,{FALL_OWN}; jne border_drop_reset",
+        f"border_drop_hit:; cmp [esi+{CAR_STATE}],2; jne border_drop_reset; cmp [ebp+{at(a, 'km_reset', 4)}],0; jne border_drop_wait; call fall_own; fstp st(0); cmp eax,{FALL_OWN}; jne border_drop_reset",
         "call hit_rest; ftst; fstp st(0)")
     fpu_flags(a, 0x41)
-    ins(a, f"jne border_drop_reset; mov byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_BORDER}; mov edi,3",
+    ins(a, f"jne border_drop_reset; border_drop_wait:; mov byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_BORDER}; mov edi,3",
         "border_drop_keep:; test edi,edi", "border_drop_pop:; pop edx; pop ecx; pop eax; pop ebp", "border_drop_out:; ret")
+
+    # In place of KEY_ORIG (esi+10h = the player's car, ebx = 0; what follows sends "respawn car"): with a wait (ROW_KEY) the
+    # kart drops as in water and its end sets it back; while it does, or the game would refuse the key, or the kart
+    # was just set back, nothing happens, nor while the key is still held from the drop it began (km_key). Clobbers eax, ecx, edx, edi, as the game's send does.
+    a.label("key_reset")
+    ins(a, f"push ebp; call tune_base; mov eax,[esi+16]; cmp [ebp+{at(a, 'km_reset', 8)}],0; je key_reset_game; test eax,eax; je key_reset_game",
+        f"push esi; mov esi,eax; mov ecx,[esi+{CAR_INDEX}]")
+    t_mov(a, "edx", CAR_MANAGER)
+    ins(a, "mov edx,[edx+32]; push edx; fld [esp]", f"fsub [ebp+ecx*4+{at(a, 'km_key')}]; fstp [esp]; pop eax",
+        f"cmp eax,{struct.unpack('<I', struct.pack('<f', KEY_HELD_S))[0]}; jb key_reset_held",     # (before it: a sign bit, above)
+        f"cmp [esi+{CAR_STATE}],2; jne key_reset_skip; mov eax,[esi+{CAR_ANIM}]",
+        *(f"cmp eax,{n}; je key_reset_skip" for n in KEY_BUSY), f"mov [ebp+ecx*4+{at(a, 'km_key')}],edx; call key_fall; jmp key_reset_skip",
+        f"key_reset_held:; mov [ebp+ecx*4+{at(a, 'km_key')}],edx",
+        "key_reset_skip:; pop esi; pop ebp; add esp,4")
+    a.jmp(KEY_DONE)
+    ins(a, "key_reset_game:; pop ebp; cmp eax,ebx; ret")
+
+    # The car esi drops as in water (0x431B97..0x431C13): fall_t, the sound, the animation. ebp = tune_T. Clobbers eax, ecx, edx, edi.
+    ins(a, f"key_fall:; mov ecx,[esi+{CAR_INDEX}]; mov byte [ebp+ecx+{at(a, 'km_fall')}],{FALL_KEY}; call fall_t",
+        f"cmp byte [{SND_ON}],0; je key_fall_anim; push 1; push {SND_DROP}")
+    a.call(SND_NAMES)
+    ins(a, "mov ecx,eax")
+    a.call(SND_FIND)
+    ins(a, "mov edi,eax; test edi,edi; je key_fall_anim; mov edx,[edi]; lea eax,[esi+16]; push eax; mov ecx,edi")
+    a.raw("FF 52 4C", "call        dword ptr [edx+4Ch]")
+    ins(a, "mov eax,[edi]; mov ecx,edi")
+    a.raw("FF 50 28", "call        dword ptr [eax+28h]")
+    ins(a, f"key_fall_anim:; mov ecx,[esi+{CAR_MODEL}]; push 0; mov [esi+{CAR_ANIM}],{CAR_ANIM_DROP}; and [esi+{CAR_ANIM_T}],0; mov edx,[ecx]; push {CAR_ANIM_DROP}")
+    a.raw("FF 52 50", "call        dword ptr [edx+50h]")
+    ins(a, f"mov ecx,[esi+{CAR_MODEL}]; add ecx,148; mov eax,[ecx]; push [esi+{CAR_ANIM_T}]")
+    a.raw("FF 10", "call        dword ptr [eax]")
+    a.raw("C3", "ret")
 
     # In place of XFIELD_FLAG_ORIG (esi = car+2Ch): the brake of an X-Feld that hits, but not while a hit or a
     # fall of another length than the game's runs (km_hitleft): the brake's timer would end it. Keeps every register.

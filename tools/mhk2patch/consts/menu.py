@@ -60,8 +60,7 @@ TXT_ERW_ROW_LABEL, TXT_ERW_ROW = range(TXT_ERW_D_ITML0 + len(ITEM_PRESETS), TXT_
 (TXT_CHG_MORE, TXT_CHG_ALL, TXT_CHG_DU, TXT_CHG_CHANGED, TXT_CHG_ONLY, TXT_CHG_WITHOUT, TXT_CHG_TRAPS,
  TXT_CHG_EVERY0) = range(TXT_ERW_ROW + 1, TXT_ERW_ROW + 9)
 TXT_CHG_TUNE0 = TXT_CHG_EVERY0 + 2
-TXT_CHG_FALL = TXT_CHG_TUNE0 + PRESET_VALUES
-TXT_CHG_CHAR0 = TXT_CHG_FALL + 1                # "Tempo", "verbessert", "Größe", "Stärke"
+TXT_CHG_CHAR0 = TXT_CHG_TUNE0 + PRESET_VALUES                # "Tempo", "verbessert", "Größe", "Stärke"
 TXT_CHG_ITEM0 = TXT_CHG_CHAR0 + 4
 (TXT_CHG_TEMPO_STD, TXT_CHG_SMART_NO, TXT_CHG_STR_SIZE, TXT_CHG_SHARE_EQUAL, TXT_CHG_SHARE_PLACE, TXT_CHG_DUR_PCT,
  TXT_CHG_LIFE_NEVER, TXT_CHG_VARIANT) = range(TXT_CHG_ITEM0 + len(ITEM_COLS), TXT_CHG_ITEM0 + len(ITEM_COLS) + 8)
@@ -79,7 +78,7 @@ CHG_FAR, CHG_NEVER, CHG_SMART, CHG_FIRST = 100 * ITEM_STRONG, 300, 150, 0x7FFF  
 CHG_EQUAL, CHG_PLACE = -1, -2   # the shares: "gleich oft", "nach Platz"
 CHAMP_LINE_BUF = 0x180          # the buffers of those lines (champ_line; erw_text writes into the first)
 TAB_TEXT_BUF = 0x240            # a tab's text (erw_row_*)
-OPP_TEXT_BUF = 0x60             # the buffer of that line (opp_text)
+OPP_TEXT_BUF = 0x7C             # the buffer of that line (opp_text)
 TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string (kart_text): "%d", "Zufall"
 TXT_CHARS_HEAD_ON = 855        # "Figuren": the heading "An" (its rows show "Ja" / "Nein" as TXT_CHAR_SMART)
 TXT_CHAR_ON_INFO = 856
@@ -171,17 +170,19 @@ assert ITML_N + 1 <= ITML_ROOM and TXT_ITEMD_LINE < 998
 TXT_ITEMD_SECS = {ITEM_COL_DUR: 998}
 TXT_ITEMD_TIME_INFO = {cell: 736 + k for k, cell in enumerate(c for c in ITEM_CELLS if c[0] in (ITEM_COL_DUR, ITEM_COL_HIT))}
 assert max(TXT_ITEMD_TIME_INFO.values()) < TXT_PICK
-# "Runterfall-Zeit" (ROW_FALL, 1.14): its row, its explanation, its part of the values texts 269 and 229 (only
-# when not 100 %: ", Runterfall-Zeit 200 %"; values_text_id), its entry in the list of changed values (chg_tune)
-TXT_FALL_ROW, TXT_FALL_INFO, TXT_FALL_PART = 324, 325, 326
+# The resets (RESET_ROWS, 1.14): "Standard" and "sofort" (reset_text), then per row its text, its explanation and its
+# part of the line under "Erweitert"
+TXT_RESET_STD, TXT_RESET_NOW = 1210, 1211
+TXT_RESET_ROW0, TXT_RESET_INFO0, TXT_ERW_V_RESET0 = 1212, 1215, 1218
+TXT_PAUSE_RESETS = (1221, 1222)      # the changed resets on the pause page, below the line of "Gegner" (as TXT_PAUSE_ITEMS)
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
     + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,) \
     + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO, TXT_PERITEM_INFO) + tuple(TXT_ITEMD_TIME_INFO.get(cell, TXT_ITEMD_INFO0 + cell[0])
                                                                                        for cell in ITEM_CELLS) \
-    + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS) + (TXT_FALL_INFO,) \
+    + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS) + tuple(TXT_RESET_INFO0 + k for k in range(len(RESET_ROWS))) \
     + (TXT_CHAR_STR_INFO,) * CHARS + (TXT_STR_DU_INFO,)
-assert len(TXT_INFO) == ROW_ROWS     # explanation of rows 1.. (the cells, the rows of "Alle Items", "Runterfall-Zeit")
+assert len(TXT_INFO) == ROW_ROWS     # explanation of rows 1.. (the cells, the rows of "Alle Items", the resets)
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
 TXT_TUNING_UNLOCKED = 589  # "tuning class unlocked" (584 + 4 would be 588, taken by 250 cc)
 MAIN_Y_VERSION = 552       # the version line under the main menu's buttons (the last one, "Beenden", is at 470) and the update button
@@ -203,7 +204,7 @@ TXT_OWN_BUTTON = 267       # the tuning page's button
 TXT_OWN_SLOT = 268         # "Platz %d: %s"
 TXT_OWN_VALUES = 269       # the values of an own slot, 10 numbers (OWN_VALUES_BUF)
 OWN_VALUES_BUF = 0x180     # buffer for that text
-PAUSE_FRAME = 0x400        # the pause page's stack frame; its values text at +180h (challenge: with track, driver, medals)
+PAUSE_FRAME = 0x480        # the pause page's stack frame; its values text at +180h (challenge: with track, driver, medals)
 TXT_OWN_EMPTY = 271
 assert TXT_TUNE_PRESET0 + 16 == TXT_OWN_TITLE and TXT_LIMIT[-1] < TXT_TUNE_PRESET16
 assert TXT_TUNE_PRESET16 + len(TUNE_PRESETS) - 16 <= TXT_HS_PRESET0
@@ -383,6 +384,8 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_eqt", 4 * CHARS),
             # the page "Items" in this race (#43; items_on at the race start, payload/items.py)
             ("km_respawn", 4),            # the item boxes' respawn time in s (float; 0 before the first race: the game's)
+            ("km_reset", 4 * len(RESET_ROWS)),   # the waits of the resets in s in this race (floats; the fall: below 0 the game's time)
+            ("km_key", _KM_BYTES * 4),    # per kart: the race time (float) when a reset key that began a drop was last seen held
             ("km_special", 4),            # the chance of a special item in % (0 outside championships)
             ("km_spec", _KM_BYTES),       # per kart: the variant of the held item (1 "Spezial"; the draw sets it, ActivatePowerUp takes it)
             ("km_spact", _KM_BYTES),      # per kart: the variant of the item used last (the elements it makes)
@@ -544,6 +547,9 @@ ERW_DRAWS = (
     (STARTPOS_VALUE, STARTPOS_ROW, (0, 1)),
     (OPP_VALUE, TUNE_ROWS[ROW_OPP - 1], (OPP_STANDARD, 80, 90, 100, 110, 120)),
     (NEW_VALUE, NEW_ROW, tuple(range(NEW_ROW[0], NEW_ROW[1] + 1))),
+    (RESET_VALUES, RESET_TABLE[0], (RESET_STD, 0, 10, 20, 30)),
+    (RESET_VALUES + 4, RESET_TABLE[1], (0, 10, 20, 30)),
+    (RESET_VALUES + 8, RESET_TABLE[2], (0, 10, 20, 30)),
     (ITEM_RESPAWN_VALUE, RESPAWN_ROW, tuple(range(RESPAWN_ROW[0], RESPAWN_ROW[1] + 1, RESPAWN_ROW[2]))),
     (ITEM_SPECIAL_VALUE, SPECIAL_ROW, tuple(range(0, 51, SPECIAL_ROW[2]))),
 )

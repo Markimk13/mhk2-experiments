@@ -265,15 +265,13 @@ def emit_menu_data(a, version, hsv_all):
     rows = (TUNE_ROWS + (NEW_ROW, KARTS_ROW, STARTPOS_ROW, PERCHAR_ROW) + (TUNE_ROWS[ROW_OPP - 1],) * CHARS
             + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS + (SIZE_ROW,) * (CHARS + 1) + (RESPAWN_ROW, SPECIAL_ROW)
             + (PERITEM_ROW,) + tuple(item_cell_table(cell) for cell in ITEM_CELLS)
-            + tuple(LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c in ITEM_STR_COLS) + (FALL_ROW,)
+            + tuple(LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c in ITEM_STR_COLS) + RESET_TABLE
             + (STR_ROW,) * (CHARS + 1))
     assert len(rows) == ROW_ROWS
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),
            "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Figuren, 43..%d of Items, "
-           "%d..%d of Alle Items, %d Runterfall-Zeit, %d..%d Stärke)" % (ROW_ITEM_LAST, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_FALL,
+           "%d..%d of Alle Items, %d..%d the resets, %d..%d Stärke)" % (ROW_ITEM_LAST, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_FALL, ROW_KEY,
                                                                           ROW_CHAR_STR, ROW_STR_DU))
-    a.label("edit_item_rows")
-    a.data(bytes(EDIT_ITEM_ROWS), "the edit page of the tuning class: the row of each of its items (opp_item_map)")
     a.label("lst_tab")
     a.data(b"".join(struct.pack("<4B", *row, 0) for row in LST_TAB),
            "own slots: per list (tuning class, Figuren, Items) the edit page, its first button's item, the list")
@@ -347,9 +345,10 @@ def emit_menu_data(a, version, hsv_all):
     a.label("tempo_steps")
     a.data(struct.pack("<%dh" % len(TEMPO_STEPS), *TEMPO_STEPS), "the steps of Tempo (tempo_add): " + ", ".join(map(str, TEMPO_STEPS)))
     a.label("opp_item_rows")
-    assert ROW_OPP + len(OPP_ITEM_ROWS) == ROW_CHAR_TEMPO
-    a.data(bytes(OPP_ITEM_ROWS + tuple(range(ROW_CHAR_TEMPO, ROW_ITEM_RESPAWN)) + ITEMS_ITEM_ROWS),
-           "the rows of the items of Gegner and Items (opp_item_map; between them the rows of Figuren as they are)")
+    a.data(bytes(OPP_ITEM_ROWS), "the rows of the items of Gegner (opp_item_map)")
+    a.label("items_item_rows")
+    a.data(bytes(tuple(range(ROW_OPP, ROW_ITEM_RESPAWN)) + ITEMS_ITEM_ROWS),
+           "the rows of the items of Items (opp_item_map; before them the rows of Gegner and Figuren as they are)")
     a.label("chars_item_rows")
     a.data(bytes(CHARS_ITEM_ROWS), "the rows of the items of Figuren (opp_item_map)")
     a.label("hs_bases")

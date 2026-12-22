@@ -732,7 +732,7 @@ def emit_champ_tables(a):
     # A further setting adds its condition here, as a jump to ch_custom_yes. ch_opp_stock is the
     # same check without the karts (Hundert gegen 49, #41 point 6; it returns "equal" when stock).
     # Since #43 the settings of "Items" count too (both checks): a respawn time other than 3 s or
-    # special items make a race one of own settings.
+    # special items make a race one of own settings, and so does a changed reset (reset_custom).
     a.label("ch_custom")
     a.raw("51", "push        ecx")
     a.call("kart_setting")
@@ -761,6 +761,8 @@ def emit_champ_tables(a):
     a.raw("83 B8 %s 00" % _le(ITEM_SPECIAL_VALUE), "cmp         dword ptr [eax+%08Xh],0" % ITEM_SPECIAL_VALUE)
     a.jcc_near("jne", "ch_custom_yes")
     a.label("ch_custom_items_std")
+    a.call("reset_custom")                        # the resets (1.14)
+    a.jcc_near("jne", "ch_custom_yes")
     t_tour(a, TOUR_OPP)
     a.jcc_short("jb", "ch_custom_perchar")
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),

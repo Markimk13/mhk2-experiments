@@ -6,8 +6,8 @@ The page *Opponents* (*Gegner*) sets the computer karts of your championships. *
 fast they drive. *Computer karts* (*Computer-Karts*) sets how many race with you, from 1 to 49 or at random.
 *Improved opponents* (*Verbesserte Gegner*) gives them a racing line that a player drove.
 *Starting position* (*Startplatz*) lets you start every race from the last place. *Per
-character* (*Pro Figur*) gives each character its own pace, kart size and strength in crashes. The values
-hold in every class.
+character* (*Pro Figur*) gives each character its own pace, kart size and strength in crashes. Three more
+rows set how long a kart waits until it is back on the road. The values hold in every class.
 
 ## Where to find it
 
@@ -30,6 +30,9 @@ all of them at once.
 | *Improved opponents* | 0 to 6 | 0 | How many of the six computer karts use the better driver |
 | *Starting position* | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) | *by rank* | Where you start in the races of a championship |
 | *Per character* | *Off* (*Aus*), ten presets, your own presets | *Off* | *Off*: *Pace* and *Improved opponents* count for all karts. With a preset, each character has its own values. |
+| *Water / abyss* (*Wasser / Abgrund*) | *default* (*Standard*), *at once* (*sofort*), 0.5 s to 10 s | *default* | How long a kart waits after a fall into water or off the track |
+| *Track border* (*Streckenrand*) | *at once* (*sofort*), 0.5 s to 10 s | *at once* | How long a kart waits after it touches the border of the track |
+| *Reset key* (*Reset-Taste*) | *at once* (*sofort*), 0.5 s to 10 s | *at once* | How long your kart waits after you press the reset key |
 
 Press ← or →, or click an arrow, to change a value. The values hold in both championships of
 every class. In a time trial, they have no effect.
@@ -254,6 +257,21 @@ differ a little there, as in the game.
 A kart alone on the road drives the same at every *Strength*: it accelerates, steers and brakes as
 before and reaches the same top speed. *Strength* counts in the same races as *Size*.
 
+### Back to the road
+
+The last three rows set how long a kart waits until the game puts it back on the road. They hold
+for all karts. Only the *Reset key* is for the players alone.
+
+- ***Water / abyss*:** *default* is the time of the game, 1.1 to 1.4 s by character.
+- ***Track border*:** in the game, a kart that touches the border is back at once. With a time, it
+  falls out of sight first, as in water.
+- ***Reset key*:** with a time, your kart falls out of sight after the key press, and then it is
+  back on the road. Press the key once. If you hold it, nothing more happens. The key does nothing
+  while your kart falls or an item holds it.
+
+When an item hits the kart before or during a fall, the later end counts, see [Hit](items.md#hit).
+Time trials and challenges always use the times of the game.
+
 ### Highscores
 
 A championship with your own settings of *Opponents* gets its own highscore lists. There is one
@@ -264,6 +282,7 @@ Einstellungen*) in the highscore browser, after the six classes. Your own settin
 - a *Pace* other than *default*,
 - with *Per character* on: a character with its own *Pace*, a character that is off, a
   *Size* other than 100, or a *Strength* other than *as Size*,
+- another time at *Water / abyss*, *Track border* or *Reset key* than the game's,
 - item settings other than the game's (see [Items](items.md#where-the-settings-count)).
 
 *Starting position* and *Improved opponents* count as the game's race. Those results go into the
@@ -283,7 +302,8 @@ settings* (*250 cc, eigene Einstellungen*).
   1 second goes back to the road. This matters with strong presets like *Maximum Energy* (*Maximale Energie*). In
   the classes, the karts drive as before.
 - **Pause page.** In a race with computer karts, the pause page (Esc) shows *Pace*, *Computer
-  karts* and *Improved opponents*, and below them the settings of the page [Items](items.md).
+  karts* and *Improved opponents*. Below them are the times of the last three rows, when you changed
+  one, and the settings of the page [Items](items.md).
 - **Tuning presets** do not change the values of *Opponents*.
 - **Achievements.** Four achievements belong to this page: *A hundred against 49* (*Hundert gegen
   49*), *Head to head* (*Kopf an Kopf*), *Pros* (*Profis*) and *David and Goliath* (*David gegen

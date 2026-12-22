@@ -150,10 +150,9 @@ versions stay.
 - **Tuning class:** on the page of *Bearbeiten*, *Speichern*, *Zurücksetzen* and *Zurück* stand in one
   line. With an own preset, *Umbenennen* and *Löschen* join them, and the page has two lines as
   before. The pages of *Figuren* and *Items* look the same.
-- **Tuning class:** a new value *Runterfall-Zeit* (fall time) on the page of *Bearbeiten*, below
-  *Schwerkraft*: how long a kart that fell into water or off the track waits until it is set back, from
-  0 % (at once) to 400 % of the game's time. 100 % is the game's time and the value of every preset.
-  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Tuning class](docs/tuning-class.md#the-settings)
+- **Opponents:** three new rows on the tab *Gegner* set how long a kart waits until it is back on the road:
+  *Wasser / Abgrund* after a fall, *Streckenrand* at the border of the track, and *Reset-Taste* after your own
+  reset key. Each goes up to 10 s, in every class. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Opponents](docs/opponents.md#back-to-the-road)
 - **Championship:** a new page *Erweitert*, with its button on the championship page, has the settings
   of your championship on three tabs: *Gegner*, *Items* and, in the tuning class, *Tuning*. ← and → switch the
   tab. On the row *Vorlage*, *Pro Figur* or *Pro Item*, ← and → choose a preset at once, and Enter opens its

@@ -53,19 +53,14 @@ def emit_rows_refresh(a):
     a.jcc_short("jne", "opp_item_map_done")
     a.raw("83 C8 FF", "or          eax,0FFFFFFFFh")
     a.jmp_short("opp_item_map_done")
-    # the edit page of the tuning class (sub rows ROW_EDITX0 + n): EDIT_ITEM_ROWS[n] (1.14: "Runterfall-Zeit")
+    # the page "Gegner" (sub rows ROW_OPPX0 + n): OPP_ITEM_ROWS[n]
     a.label("opp_item_map_edit")
-    assert ROW_EDITX0 == ROW_ITEMX0 + ITEMX_SLOTS
-    a.raw("83 F8 %02X" % (ROW_EDITX0 + EDIT_ROWS), "cmp         eax,%s" % _imm(ROW_EDITX0 + EDIT_ROWS))
+    assert ROW_OPPX0 == ROW_ITEMX0 + ITEMX_SLOTS
+    a.raw("83 F8 %02X" % (ROW_OPPX0 + OPP_ROWS), "cmp         eax,%s" % _imm(ROW_OPPX0 + OPP_ROWS))
     a.jcc_short("jae", "opp_item_map_chars")
-    a.raw("55", "push        ebp")
-    a.call("tune_base")
-    disp = tdisp(a, "edit_item_rows") - ROW_EDITX0 & 0xFFFFFFFF
-    a.raw("0F B6 84 05 " + _le(disp), "movzx       eax,byte ptr [ebp+eax+%08Xh]" % disp)
-    a.raw("5D", "pop         ebp")
-    a.jmp_short("opp_item_map_done")
+    ins(a, f"push ebp; call tune_base; movzx eax,byte [ebp+eax+{at(a, 'opp_item_rows', -ROW_OPPX0)}]; pop ebp; jmp opp_item_map_done")
     a.label("opp_item_map_chars")                 # the page "Figuren" (sub rows ROW_CHARSX0 + n)
-    assert ROW_CHARSX0 == ROW_EDITX0 + EDIT_ROWS
+    assert ROW_CHARSX0 == ROW_OPPX0 + OPP_ROWS
     a.raw("55", "push        ebp")
     a.call("tune_base")
     disp = tdisp(a, "chars_item_rows") - ROW_CHARSX0 & 0xFFFFFFFF
@@ -75,7 +70,7 @@ def emit_rows_refresh(a):
     a.label("opp_item_map_go")
     a.raw("55", "push        ebp")
     a.call("tune_base")
-    disp = tdisp(a, "opp_item_rows") - ROW_OPP & 0xFFFFFFFF
+    disp = tdisp(a, "items_item_rows") - ROW_OPP & 0xFFFFFFFF
     a.raw("0F B6 84 05 " + _le(disp), "movzx       eax,byte ptr [ebp+eax+%08Xh]" % disp)
     a.raw("5D", "pop         ebp")
     a.label("opp_item_map_done")
@@ -378,7 +373,7 @@ def emit_rows_refresh(a):
     a.raw("83 FF %02X" % ROW_CHAR_STR, "cmp         edi,%s" % _imm(ROW_CHAR_STR))
     a.jcc_near("jae", "tempo_add_str")                # "Stärke": the second byte
     a.raw("83 FF %02X" % ROW_FALL, "cmp         edi,%s" % _imm(ROW_FALL))
-    a.jcc_short("je", "tempo_add_plain")              # "Runterfall-Zeit": its step
+    a.jcc_short("jae", "tempo_add_plain")             # the resets: their step
     a.raw("83 FF %02X" % ROW_ITEM_CELL0, "cmp         edi,%s" % _imm(ROW_ITEM_CELL0))
     a.jcc_near("jae", "tempo_add_item")
     a.raw("83 FF %02X" % ROW_OPP, "cmp         edi,%s" % _imm(ROW_OPP))
@@ -834,7 +829,7 @@ def emit_pick_values(a):
     a.raw("41", "inc         ecx")
     a.raw("83 F9 %02X" % PRESET_VALUES, "cmp         ecx,%d" % PRESET_VALUES)
     a.jcc_short("jb", "pick_details_save")
-    a.call("preset_load8")
+    a.call("preset_load")
     a.raw("B8 " + _le(PAGE_TUNING), "mov         eax,%s" % _imm(PAGE_TUNING))
     a.raw("8B D4", "mov         edx,esp")
     a.call("tune_limit_text")

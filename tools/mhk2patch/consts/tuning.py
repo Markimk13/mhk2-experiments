@@ -53,7 +53,7 @@ TUNE_ROWS = (
 KART_ROWS = 7                   # the first seven values are on the page "Kart"
 PRESET_VALUES = 8               # the values of the tuning class in a preset's words (built-in or own slot): "Kart" and "Welt"
 ROW_GRAVITY, ROW_OPP = 8, 9     # rows of the pages "Welt" and "Gegner"
-EDIT_ROWS = PRESET_VALUES + 1   # the rows of the edit page: the eight and "Runterfall-Zeit" (ROW_FALL, 1.14)
+EDIT_ROWS = PRESET_VALUES       # the rows of the edit page
 # "Gegner" (patch 1.10: a page of its own behind the championship page, for every class; in 1.9 a
 # page of the tuning class, and "Tempo" a value of its presets) has two rows. "Tempo" is the ninth
 # value. The second row (patch 1.10): how many of the six computer karts drive the learned
@@ -194,17 +194,16 @@ ITEMX_ALL = ITEMS_N             # "Alle Items": the ninth row of the grid
 ITEMD_ROWS = ITEMS_N + 1
 ITEMX_SLOTS = len(ITEM_STR_COLS)
 ITEMX_STRIDE = 8                # itemx_tab: the rows of each item, 0-terminated
-# "Runterfall-Zeit" (1.14, user 2026-12-21: "how long the kart stops until reset when in water or similar"): a
-# ninth value of the tuning class, in the group "Welt" behind "Schwerkraft". How long a kart that drops into
-# water or off the track (the game's drop: car animation 15, FALL_STORE) waits until it is set back, in % of
-# the game's own time (the length of the drop animation, per character 1.12 to 1.44 s); 0 %: at once. The
-# instant resets (the catch plane and the border meshes) stay instant, and the Wurfloch's hit (also
-# animation 15) keeps its own "Treffer". It counts in the tuning class only, never in a challenge (100 %
-# there: their draw of tuning sets stays). Its row comes behind the rows of "Items" (tune_rows, TXT_INFO);
-# its dword is FALL_VALUE. Built-in presets hold 100 %, own slots their own value (OWN_FALL).
-ROW_FALL = ROW_VALUE_LAST + 1
-FALL_ROW = (0, 400, 25, 100)
-FALL_STD = FALL_ROW[3]
+# The resets (1.14; user 2026-12-22, in place of "Runterfall-Zeit" of the tuning class: "herunterfallen setting aufsplitten in
+# wasser, strecke reset und manueller reset", "Tab Gegner"): how long a kart waits until it is back on the road, in tenths of
+# a second, three rows of "Gegner" that count in championships of every class. ROW_FALL: after a fall into water or the deep
+# (the game's drop: car animation 15, FALL_STORE); RESET_STD, the game's own time, is the length of the drop animation, per
+# character 1.12 to 1.44 s. ROW_BORDER: when it touches the border of the track (surface kind 4), ROW_KEY: after the
+# reset key; both at once in the game. The Wurfloch's hit (also animation 15) keeps its own "Treffer".
+ROW_FALL, ROW_BORDER, ROW_KEY = RESET_ROWS = tuple(range(ROW_VALUE_LAST + 1, ROW_VALUE_LAST + 4))
+RESET_STD, RESET_STEP, RESET_MAX = -5, 5, 100
+RESET_TABLE = ((RESET_STD, RESET_MAX, RESET_STEP, RESET_STD),) + ((0, RESET_MAX, RESET_STEP, 0),) * 2
+RESET_DEFAULTS = tuple(row[3] for row in RESET_TABLE)
 # "Stärke" of each character and of "Du" (1.14, #41; user 2026-12-21: "add figur setting stärke, next to size",
 # "Weight in crashes"): the mass of the kart in percent, so a strong kart pushes the others away; every force
 # and torque that goes with the mass is scaled with it, so alone on the track it drives the same (kart_scale).
@@ -212,7 +211,7 @@ FALL_STD = FALL_ROW[3]
 # ROW_STR_DU) have no dword of their own: the value sits in the second byte of the "Größe" of the same character
 # (char_size_pack), as steps, 0 for STR_FOLLOW, n for (n + 4) x 10 %. So a save, an own slot and a preset from
 # before hold "wie Größe", and whatever compares or copies the 29 values handles both.
-ROW_CHAR_STR = ROW_FALL + 1
+ROW_CHAR_STR = ROW_KEY + 1
 ROW_STR_DU = ROW_CHAR_STR + CHARS
 STR_FOLLOW = 0
 STR_BASE, STR_STEP = 4, SIZE_ROW[2]
@@ -234,13 +233,12 @@ def char_size_split(value):
 
 ROW_ITEMX0 = ROW_ROWS + 1
 assert ROW_ITEMX0 + ITEMX_SLOTS <= 0x80 and ITEMX_SLOTS < ITEMX_STRIDE
-# The edit page of the tuning class shows nine rows: the eight values of a preset, then "Runterfall-Zeit".
-# Its items are the sub rows ROW_EDITX0 + n, which opp_item_map turns into EDIT_ITEM_ROWS[n] (the rows 1..8
-# are not contiguous with ROW_FALL, and the sub rows 9.. are those of "Gegner").
-ROW_EDITX0 = ROW_ITEMX0 + ITEMX_SLOTS
+# The page "Gegner": its items are the sub rows ROW_OPPX0 + n, which opp_item_map turns into OPP_ITEM_ROWS[n].
+ROW_OPPX0 = ROW_ITEMX0 + ITEMX_SLOTS
+OPP_ROWS = 5 + len(RESET_ROWS)
 # The page "Figuren": its items are the sub rows ROW_CHARSX0 + n, which opp_item_map turns into CHARS_ITEM_ROWS[n].
 # They go past 7Fh, so these are compared as imm32.
-ROW_CHARSX0 = ROW_EDITX0 + EDIT_ROWS
+ROW_CHARSX0 = ROW_OPPX0 + OPP_ROWS
 
 
 def item_row_col(row):
@@ -524,11 +522,14 @@ assert sorted(CHARS_ITEM_ROWS) == list(range(ROW_CHAR_TEMPO, ROW_LAST + 1)) + li
 # The page "Gegner" since #41 (user 2026-12-07: "Computer Karts, Startplatz, then a small space,
 # then Pro Figur, Tempo, Verbesserte Gegner; and Tempo, Verbesserte Gegner should disappear from
 # here when Pro Figur is on"): OPP_HIDDEN_ROWS become empty labels while "Pro Figur" is on, and
-# the page is built anew when that row changes. A gap of OPP_Y_GAP above item OPP_ITEM_GAP.
-OPP_ITEM_ROWS = (ROW_KARTS, ROW_STARTPOS, ROW_PERCHAR, ROW_OPP, ROW_NEW)
+# the page is built anew when that row changes. A gap of OPP_Y_GAP above each item of OPP_ITEM_GAPS. Since 1.14 the
+# three resets at the end.
+OPP_ITEM_ROWS = (ROW_KARTS, ROW_STARTPOS, ROW_PERCHAR, ROW_OPP, ROW_NEW) + RESET_ROWS
+assert len(OPP_ITEM_ROWS) == OPP_ROWS
 OPP_ITEM_PERCHAR = OPP_ITEM_ROWS.index(ROW_PERCHAR)
 OPP_HIDDEN_ROWS = (ROW_OPP, ROW_NEW)
-OPP_ITEM_GAP, OPP_Y_GAP = OPP_ITEM_PERCHAR, 16
+OPP_ITEM_GAPS = (OPP_ITEM_PERCHAR, OPP_ITEM_ROWS.index(ROW_FALL))
+OPP_Y0, OPP_Y_STEP, OPP_Y_GAP = 147, 26, 8
 OPP_STANDARD = TUNE_ROWS[ROW_OPP - 1][0]
 assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDARD   # geo_driver.asm (TEMPOSTD), imm8
 # The steps of "Tempo" (the row of "Gegner" and the seven of "Figuren"; patch 1.14, user
@@ -756,7 +757,7 @@ TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: rig
 # 290 units), touched the names at the columns of "Kart"
 OPP_X_NAMES, OPP_X_VALUES = -445.0, 140.0
 TUNE_Y_BACK = 526
-TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 355, "chars": 428, "items": 290, "erw": 240, "itemd": 432, "itemx": 372}     # the explanation of the selected row
+TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 383, "chars": 428, "items": 290, "erw": 240, "itemd": 432, "itemx": 372}     # the explanation of the selected row
 OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Figuren" behind the rows (with "Pro Figur" on,
                                         # in the row below it; else an empty label), then "Zurück"
 # The page "Figuren": the characters' names (right-aligned up to 800 + x), then the columns of
@@ -843,17 +844,16 @@ TAB_Y_ALL, TAB_X_ALL = 482, 150.0
 (ERW_ITEM_ROW, ERW_ITEM_LIST, ERW_ITEM_BACK, ERW_ITEM_LIMIT, ERW_ITEM_INFO, ERW_ITEM_NAME, ERW_ITEM_TITLE) = range(7)
 # The text's width in characters (erw_width): above ERW_LINE_WIDTH it takes two lines, the break at a space from
 # ERW_WRAP_EARLY before its middle on; with a list of changed values it has at most ERW_ROW_WIDTH, and
-# "+ 29 weitere" takes ERW_MORE_WIDTH of them
+# "+ 29 weitere" takes ERW_MORE_WIDTH of them; under the rows of "Gegner" is room for four lines: ERW_OPP_WIDTH
 ERW_LINE_WIDTH, ERW_WRAP_LINE, ERW_WRAP_EARLY, ERW_ROW_WIDTH, ERW_MORE_WIDTH = 72, 66, 4, 300, 14
+ERW_OPP_WIDTH = 235
 # Menu::Draw pushes the picture's rectangle (height, width, y, x) at CHAMP_RECT_HOOK; esi = menu.
 CHAMP_RECT_HOOK, CHAMP_RECT_BACK = 0x004158E7, 0x004158FB
 CHAMP_RECT_ORIG = "68 00 00 2A 43 68 00 00 61 43 68 00 00 02 43 68 00 00 90 43"
 assert bytes.fromhex(CHAMP_RECT_ORIG) == b"".join(b"\x68" + struct.pack("<f", v) for v in reversed(CHAMP_PICTURE_STOCK))
-EDIT_ITEM_ROWS = tuple(range(1, PRESET_VALUES + 1)) + (ROW_FALL,)
-assert len(EDIT_ITEM_ROWS) == EDIT_ROWS and ROW_EDITX0 + EDIT_ROWS <= 0x80
-SUB_PAGES = ((PAGE_KART, ROW_EDITX0, ROW_EDITX0 + EDIT_ROWS),   # (1.13: "Kart" has the eight values, "Welt" is gone;
-                                                                # 1.14: and "Runterfall-Zeit", EDIT_ITEM_ROWS)
-             (PAGE_OPP, ROW_OPP, ROW_PERCHAR + 1),   # page, first row, row behind the last
+assert ROW_OPPX0 + OPP_ROWS <= 0x80
+SUB_PAGES = ((PAGE_KART, 1, EDIT_ROWS + 1),   # page, first row, row behind the last (1.13: "Kart" has the eight values, "Welt" is gone)
+             (PAGE_OPP, ROW_OPPX0, ROW_OPPX0 + OPP_ROWS),
              (PAGE_CHARS, ROW_CHARSX0, ROW_CHARSX0 + len(CHARS_ITEM_ROWS)),
              (PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM + 1),
              (PAGE_ITEMD, ROW_ITEM_CELL0, ROW_ITEMD_END),
@@ -937,8 +937,7 @@ LIMIT_COLORS = ("96 224 96 255", "40 255 40 255")
 # stand in one line, user 2026-12-20), the "Am Limit"
 # line, the explanation, the names, the captions "Kart" and "Welt" in the left margin, the title (the
 # preset's name; user 2026-12-05: without "Bearbeiten", "it just takes too much space").
-EDIT_Y0, EDIT_Y_STEP, EDIT_Y_GAP = 106, 25, 8      # the rows (EDIT_Y_GAP more before "Schwerkraft"; 1.13: 114, 28 for
-                                                   # eight rows, 1.14 closer for "Runterfall-Zeit")
+EDIT_Y0, EDIT_Y_STEP, EDIT_Y_GAP = 114, 28, 8      # the rows (EDIT_Y_GAP more before "Schwerkraft")
 EDIT_ITEM_SAVE, EDIT_ITEM_RENAME, EDIT_ITEM_DELETE, EDIT_ITEM_RESET, EDIT_ITEM_BACK = range(EDIT_ROWS, EDIT_ROWS + 5)
 EDIT_Y_UPPER, EDIT_Y_LOWER = 510, 548
 # Per item (in item order): its text (index in "edit_buttons"), (x, y) with an own base, (x, y) with a
@@ -970,7 +969,7 @@ TAB_ITEM0 = {PAGE_ERW: ERW_ITEM_TITLE + 1, PAGE_OPP: OPP_ITEM_TITLE + 1, PAGE_IT
 CHARS_NAMES = CHARS + 1         # the names of "Figuren": the seven characters and "Du"
 CHARS_ITEM_HEADS = TUNE_LIMIT_ITEM["chars"] + 2 + CHARS_NAMES     # behind the explanation and the eight names
 CHARS_ITEM_TITLE = CHARS_ITEM_HEADS + len(CHARS_COLS)              # the title ("Figuren: <the chosen preset>")
-EDIT_ITEM_CAPTIONS = TUNE_LIMIT_ITEM["kart"] + 2 + EDIT_ROWS       # behind the names of the nine rows
+EDIT_ITEM_CAPTIONS = TUNE_LIMIT_ITEM["kart"] + 2 + EDIT_ROWS       # behind the names of the rows
 EDIT_ITEM_TITLE = EDIT_ITEM_CAPTIONS + 2
 ITEMD_ITEM_NAMES = TUNE_LIMIT_ITEM["itemd"] + 2                    # behind the explanation
 ITEMD_ITEM_HEADS = ITEMD_ITEM_NAMES + ITEMD_ROWS

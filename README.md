@@ -3,7 +3,7 @@
 A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004. It adds:
 
 - **200 cc and 250 cc**: two faster classes after 50, 100 and 150 cc.
-- **Tuning**: a sixth class. You set the kart, the gravity and the fall time yourself in the game.
+- **Tuning**: a sixth class. You set the kart and the gravity yourself in the game.
 - **Opponents** (*Gegner*): a page that sets the pace of the computer karts in every class. It
   also gives them a better way to drive, and races you against up to 49 of them.
 - **Items**: a page for the items of your championships. It sets how soon item boxes come back,
@@ -148,7 +148,7 @@ unlock the next class. → [200 cc, 250 cc and unlocking](docs/engine-classes.md
 ![class menu](screenshots/01-engine-menu.png)
 
 **Tuning class.** A sixth class. You set gearing, engine power, grip, weight, brakes, steering,
-downforce, gravity and the fall time after a fall into water. There are 20 ready presets and 8 slots for your own. The presets from
+downforce and gravity. There are 20 ready presets and 8 slots for your own. The presets from
 *Rocket* (*Rakete*) on have their own highscore lists and phantoms. A line tells you if your values are
 extreme but still race well. → [Tuning class](docs/tuning-class.md)
 
@@ -166,7 +166,8 @@ in the game explains them.
 **Opponents.** *Select Championship → Advanced → Opponents* sets the computer karts of every class.
 *Pace* (*Tempo*) sets how fast they drive. *Computer karts* (*Computer-Karts*) sets how many
 race, from 1 to 49 or at random. *Improved opponents* (*Verbesserte Gegner*) sets how many drive a racing line that a
-player drove. *Per character* (*Pro Figur*) gives each character its own pace, kart size and strength in crashes, from a list of presets or 8 of your own. → [Opponents](docs/opponents.md)
+player drove. *Per character* (*Pro Figur*) gives each character its own pace, kart size and strength in crashes, from a list of presets or 8 of your own. You also
+set how long a kart waits after a fall, at the track border and after the reset key. → [Opponents](docs/opponents.md)
 
 ![page Opponents](screenshots/13-opponents.png)
 
@@ -232,7 +233,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
 | [Walkthrough](docs/walkthrough.md) | How the new settings open step by step, what to win for each step, how to skip it |
 | [Advanced](docs/advanced.md) | The page *Advanced*: all settings of a championship on three tabs, *Randomize all*, *All default* |
-| [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, pace, kart size and strength per character with ten presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
+| [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, pace, kart size and strength per character with ten presets and 8 of your own, the wait before a kart is back on the road, the highscore lists of your own settings, karts that are stuck |
 | [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with 15 presets and 8 of your own, up to five variants of each item, how long placed items stay |
 | [Challenges](docs/challenges.md) | The page *Challenge*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
 | [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |

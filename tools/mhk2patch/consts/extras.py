@@ -541,7 +541,7 @@ SPEC_LEN_SITES = {PU_BALL: 0x00457466, PU_FAKE: 0x00456357, PU_XFIELD: 0x0045C40
 # game a Fakebox during the brake stops the kart for 1 s, not 3. Away from 100 % hit_t<kind> and fall_t clear
 # it, and an X-Feld that hits during such a hit or fall does not set it (xfield_flag at XFIELD_FLAG_SITE).
 # The contact with a surface of kind 4 (collision_border, such as the plane under the whole of Sumpf) sets a kart back
-# at once, also in the middle of a drop: about 1 of 10 falls on Sumpf at "Runterfall-Zeit" 400 % ended early (a longer
+# at once, also in the middle of a drop: about 1 of 10 falls of 5 s on Sumpf ended early (a longer
 # drop has more time to touch it). While a longer drop runs, or one with a hit in it (FALL_HIT), border_drop (BORDER_SITE) leaves the end to it.
 # The game's own drop off the track (FALL_STORE, animation 15 too) sets km_hitleft (fall_t).
 # An item that hits a kart during its fall (user, 2026-12-21: "Longer time wins"): the kart is set back at the later of
@@ -567,7 +567,15 @@ ITEM_HIT_SITES = ((0x00431161, PU_FAKE, 1.0), (0x00431391, PU_MISSILE, 1.0), (0x
 ITEM_HIT_STORE = "C7 86 3C 02 00 00"
 # km_fall: a fall with the game's times, one of a race with others, one of these with a hit in it, and (from border_drop to
 # fall_t) the border of the track in place of a surface to fall into
-FALL_GAME, FALL_OWN, FALL_HIT, FALL_BORDER = 1, 2, 3, 4
+# FALL_KEY the reset key (key_fall to fall_t)
+FALL_GAME, FALL_OWN, FALL_HIT, FALL_BORDER, FALL_KEY = 1, 2, 3, 4, 5
+# The reset key of a player (the only sender of "respawn car", 0x43B016): esi+10h = the car or 0, ebx = 0. With a wait
+# (ROW_KEY) key_reset lets the kart drop as in water instead (key_fall); the game refuses the message in the animations
+# KEY_BUSY's first four, a kart that was just set back (20) blinks. A key held on from a drop it began does not begin the next
+# one: it counts as held while the game reads it again within KEY_HELD_S (km_key).
+KEY_SITE, KEY_ORIG, KEY_SEND, KEY_DONE = 0x0043B007, "8B 46 10 3B C3", 0x0043B00C, 0x0043B035
+KEY_BUSY, KEY_HELD_S = (0x0F, 0x0A, 0x0B, 0x18, 0x14), 0.15
+SND_ON, SND_NAMES, SND_FIND, SND_DROP = 0x005C3E30, 0x00401390, 0x00488CA0, 0x00595A20      # "CAL_drop"
 # where the car's message handler goes on behind a hit (the test of the next message, for the last one the end)
 HIT_FALL_ENDS = {PU_FAKE: 0x004312C5, PU_MISSILE: 0x004314E9, PU_BALL: 0x0043169A, PU_XFIELD: 0x00431755, PU_HOLE: 0x004318AB}
 CAR_POWER_END = 0x0042CEB0          # thiscall: ends the running power-up; then the hit clears the item (CAR_HIT_ITEM: -1, -1, 0)
@@ -1004,7 +1012,8 @@ TXT_PAUSE_MUSIC = 131      # 131..134: heading and value of the music volume, th
 # the buttons go this much further down (pause_opp), so that the lines keep clear of them in the
 # tuning class too, with the line of "Gegner" in two rows.
 PAUSE_Y_CHAMP = 48
-assert PAUSE_Y_NEW[-1] + PAUSE_Y_CHAMP <= 550
+PAUSE_Y_RESETS = 24         # ... and this much more with the line of the resets
+assert PAUSE_Y_NEW[-1] + PAUSE_Y_CHAMP + PAUSE_Y_RESETS <= 550
 
 # The word EXPERIMENTS under the 2 of the logo (1.14, user 2026-12-19; since 2026-12-20 parallel to
 # the 2's lower edge), on the main menu and the loading screens only. The texture reader (0x5372C0)

@@ -1,5 +1,6 @@
 """The page "Erweitert": its layout, its texts, what stands for a whole page in its line (model.erw_parts,
 erw_line)."""
+import random
 import re
 import unittest
 
@@ -17,10 +18,12 @@ class Erw(unittest.TestCase):
 
     def test_layout(self):
         # a button's letters begin 8 units below its y and end at 35, a small line's at 5 and 21, with 23 per line; the
-        # tab row, the rows, the text of up to five lines, "Alles Zufall", "Zurück"
+        # tab row, the rows, the text of up to five lines (four under the eight rows of "Gegner"), "Alles Zufall", "Zurück"
         self.assertGreaterEqual(K.TUNE_Y0 + 8 - (K.TAB_Y + 35), 12)
         for name in ("erw", "opp", "items"):
-            self.assertGreaterEqual(K.TAB_Y_ALL + 8 - (K.TUNE_Y_INFO[name] + 21 + 4 * 23), 16)
+            self.assertGreaterEqual(K.TAB_Y_ALL + 8 - (K.TUNE_Y_INFO[name] + 21 + (3 if name == "opp" else 4) * 23), 16)
+        last = K.OPP_Y0 + 7 * K.OPP_Y_STEP + len(K.OPP_ITEM_GAPS) * K.OPP_Y_GAP
+        self.assertGreaterEqual(K.TUNE_Y_INFO["opp"] + 5 - (last + 35), 8)
         self.assertGreaterEqual(K.TUNE_Y_BACK - K.TAB_Y_ALL, 40)
         # the championship page: the picture, the button with one to three lines of 28 units, the walkthrough's
         # goal, the game's line at 505
@@ -154,7 +157,10 @@ class Erw(unittest.TestCase):
                     rows.append(erw_row(t, t[line] % (value, t[name0 + k + 1]), t[first + k] % ()))
                 for name in ("W" * 15, t[K.TXT_PICK_CHANGED]):
                     many = ["; Hank: Tempo 200 %"] * 24 if name0 == K.TXT_FIGL_NAME0 else ["; Turbodose: Dauer 200 %"] * 24
-                    rows.append(erw_row(t, t[line] % (value, name), changes=many))
+                    rows.append(erw_row(t, t[line] % (value, name), changes=many,
+                                        width=K.ERW_OPP_WIDTH if name0 == K.TXT_FIGL_NAME0 else K.ERW_ROW_WIDTH))
+                    if name0 == K.TXT_FIGL_NAME0:
+                        self.assertLessEqual(rows[-1].count("<br>"), 3)
                     self.assertIn(t[K.TXT_CHG_MORE][:2], rows[-1])
             for row in rows:
                 self.assertLess(len(row) + 32, K.TAB_TEXT_BUF)
@@ -162,10 +168,23 @@ class Erw(unittest.TestCase):
                 for part in row.split("<br>"):
                     self.assertLessEqual(erw_width(part), 82, (lang, row))
 
+    def test_opp_rows_fit(self):
+        # under the eight rows of "Gegner" is room for four lines: random characters, the rows' explanations
+        rnd = random.Random(1)
+        for lang in ("de", "en"):
+            t = dict(text_overrides(lang, lines_only=True))
+            for _ in range(500):
+                v = [rnd.choice(K.TEMPO_STEPS) for _ in range(7)] + [rnd.randrange(2) for _ in range(7)] + [1] * 7
+                v += [K.char_size_pack(rnd.randrange(5, 21) * 10, rnd.choice((0, 0, 50, 200))) for _ in range(8)]
+                row = erw_row(t, t[K.TXT_OPP_VALUES_PRESET] % ("49", "W" * 15), changes=changes_chars(t, v, K.char_preset_values(1)), width=K.ERW_OPP_WIDTH)
+                self.assertLessEqual(row.count("<br>"), 3, row)
+            for row in K.OPP_ITEM_ROWS:
+                self.assertLessEqual(t[K.TXT_INFO[row - 1]].count("<br>"), 3)
+
     def test_random_rows(self):
         # "Alles Zufall" draws each row that no preset holds from values its row has, never the switches
         offs = [off for off, _, _ in K.ERW_DRAWS]
-        self.assertEqual(sorted(offs), sorted({K.KARTS_VALUE, K.STARTPOS_VALUE, K.OPP_VALUE, K.NEW_VALUE,
+        self.assertEqual(sorted(offs), sorted({K.KARTS_VALUE, K.STARTPOS_VALUE, K.OPP_VALUE, K.NEW_VALUE, *(K.RESET_VALUES + 4 * k for k in range(3)),
                                                K.ITEM_RESPAWN_VALUE, K.ITEM_SPECIAL_VALUE}))
         self.assertNotIn(K.PERCHAR_VALUE, offs)
         self.assertNotIn(K.ITEM_PERITEM_VALUE, offs)

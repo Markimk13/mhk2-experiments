@@ -273,14 +273,14 @@ def emit_per_char(a):
     a.raw("83 F8 %02X" % ROW_GRAVITY, "cmp         eax,%s" % _imm(ROW_GRAVITY))
     a.jcc_short("jg", "opp_hidden_tuned")
     t_tour(a, TOUR_TUNE_ALL)
-    a.jmp_short("opp_hidden_step")
+    a.jmp("opp_hidden_step")
     a.label("opp_hidden_tuned")
     for row, step in ((ROW_KARTS, TOUR_KARTS), (ROW_STARTPOS, TOUR_KARTS), (ROW_PERCHAR, TOUR_CHARS),
-                      (ROW_ITEM_PERITEM, TOUR_PERITEM), (ROW_FALL, TOUR_TUNE_ALL)):
+                      (ROW_ITEM_PERITEM, TOUR_PERITEM), *((row, TOUR_CHARS) for row in RESET_ROWS)):
         a.raw("83 F8 %02X" % row, "cmp         eax,%s" % _imm(row))
         a.jcc_short("jne", "opp_hidden_not%d" % row)
         t_tour(a, step)
-        a.jmp_short("opp_hidden_step")
+        a.jmp("opp_hidden_step")
         a.label("opp_hidden_not%d" % row)
     # The grid of "Items": "Spezial" once the variants are open (their page has the chances).
     a.raw("83 F8 %02X" % (ROW_ITEM_CELL0 + ITEMS_N), "cmp         eax,%s" % _imm(ROW_ITEM_CELL0 + ITEMS_N))

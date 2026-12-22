@@ -180,15 +180,15 @@ TOUR_STEPS = TOUR_EVERYTHING    # the steps of "Erweitert"
 TOUR_CHARS_EDIT = TOUR_ITEMS    # "Bearbeiten" and the own presets of "Figuren" come with "Items"
 TOUR_OLD_ITEMS, TOUR_OLD_CHARS = 3, 4           # (in TOUR_MAGIC_OLD's order)
 assert (TOUR_CHARS, TOUR_ITEMS) == (TOUR_OLD_ITEMS, TOUR_OLD_CHARS)
-# "Runterfall-Zeit" (1.14, ROW_FALL): its value in the last dword of highscore entry 61, behind the walkthrough's
-# fields; the own slots' values as eight words in the room of 1.9's OWN_OPP (unused since 1.10), with a marker of
-# their own where 1.9's OPPS was. A save without it (a save of 1.9 has OPPS there) gets 100 % in the value and in
-# every slot once (tune_defaults).
-FALL_VALUE = TOUR_PEND + 4
-OWN_FALL = OWN_OPP
-FALL_MARK = OWN_OPP_MARK
-FALL_MAGIC = 0x4C4C4146         # "FALL"
-assert FALL_VALUE + 4 == TUNE_VALUES - 0x80 and OWN_FALL + 2 * OWN_SLOTS == FALL_MARK
+# The resets (1.14, RESET_ROWS): three dwords in the room of 1.9's OWN_OPP (unused since 1.10), the marker where 1.9's
+# OPPS was. A save without it gets the game's values once (tune_defaults). The builds 1.14-pre134 to pre163 had one value,
+# "Runterfall-Zeit" of the tuning class, in % of the game's time (FALL_OLD, marker "FALL", the own slots' values where the
+# three are now): it becomes the time after a fall (model.fall_convert).
+RESET_VALUES = OWN_OPP
+RESET_MARK = OWN_OPP_MARK
+RESET_MAGIC = 0x54455352        # "RSET"
+FALL_OLD, FALL_OLD_MAGIC, FALL_OLD_STD = TOUR_PEND + 4, 0x4C4C4146, 100         # "FALL"
+assert FALL_OLD + 4 == TUNE_VALUES - 0x80 and RESET_VALUES + 4 * len(RESET_ROWS) <= RESET_MARK
 TOUR_PAGES = TOUR_VARS
 TOUR_DONE_ALL = sum(1 << n for n in range(TOUR_TUNE, TOUR_PAGES + 1))
 TOUR_DONE_OLD = 1 << TOUR_TUNE | 1 << TOUR_TUNE_ALL      # (of TOUR_MAGIC2: the whole tuning page is open)
@@ -314,9 +314,9 @@ assert max(CHARS_PRESET_ROWS, len(ITEM_CELLS)) <= LIST_VALUES and OWN_LIST + 4 <
 
 
 def row_offset(row):
-    """Where the dword of value row `row` (1..ROW_ITEM_LAST, ROW_FALL, ROW_CHAR_STR..) is in GameParameters (tune_row_ptr)."""
-    if row == ROW_FALL:
-        return FALL_VALUE
+    """Where the dword of value row `row` (1..ROW_ITEM_LAST, RESET_ROWS, ROW_CHAR_STR..) is in GameParameters (tune_row_ptr)."""
+    if row in RESET_ROWS:
+        return RESET_VALUES + 4 * (row - ROW_FALL)
     if row >= ROW_CHAR_STR:                     # "Stärke": in the "Größe" of the same character (char_size_pack)
         return CHAR_SIZE_VALUES + 4 * (row - ROW_CHAR_STR)
     if row >= ROW_ITEM_RESPAWN:

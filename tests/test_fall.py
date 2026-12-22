@@ -1,15 +1,10 @@
-"""The tuning value "Runterfall-Zeit" (1.14, issue #41): its row behind the rows of "Items", where it is stored (the
-current value, the own slots, the marker that converts an old save), its texts, the edit page's ninth row and the
-list of changed values."""
+"""The resets (1.14, issue #41): how long a kart waits after a fall, at the border of the track and after the reset key.
+Three rows of "Gegner", where they are stored, what becomes of the old "Runterfall-Zeit", texts, hooks."""
+import struct
 import unittest
 
 import helpers  # noqa: F401 (sys.path)
-from mhk2patch import model
-from mhk2patch.consts import (CAR_XFIELD, CHARS, EDIT_ITEM_ROWS, EDIT_ROWS, FALL_MAGIC, FALL_MARK, FALL_ROW, FALL_STD, FALL_VALUE,
-                              ITEMX_SLOTS, OWN_BASE, OWN_FALL, OWN_OPP, OWN_OPP_MARK, PAGE_KART, PRESET_VALUES,
-                              ROW_EDITX0, ROW_FALL, ROW_ITEMX0, ROW_ROWS, ROW_VALUE_LAST, SUB_PAGES, TOUR_PEND,
-                              TUNE_PRESETS, TUNE_VALUES, TXT_CHG_FALL, TXT_FALL_INFO, TXT_FALL_PART, TXT_FALL_ROW,
-                              TXT_INFO, XFIELD_FLAG_ORIG, row_offset)
+from mhk2patch import consts as K, model
 from mhk2patch.payload import build_payload
 from mhk2patch.texts import text_overrides
 
@@ -17,71 +12,84 @@ BASE = 0x008D6000
 
 
 class Storage(unittest.TestCase):
-    def test_row(self):
-        self.assertEqual(ROW_FALL, ROW_VALUE_LAST + 1)
-        self.assertEqual(ROW_ROWS, ROW_FALL + CHARS + 1)      # "Stärke" and its "Du" behind it
-        self.assertEqual(ROW_ITEMX0, ROW_ROWS + 1)
-        self.assertEqual(FALL_ROW, (0, 400, 25, 100))
-        self.assertEqual(FALL_ROW[3], FALL_STD)
-        self.assertEqual(TXT_INFO[ROW_FALL - 1], TXT_FALL_INFO)
+    def test_rows(self):
+        self.assertEqual(K.RESET_ROWS, (K.ROW_FALL, K.ROW_BORDER, K.ROW_KEY))
+        self.assertEqual(K.ROW_FALL, K.ROW_VALUE_LAST + 1)
+        self.assertEqual(K.ROW_ROWS, K.ROW_KEY + K.CHARS + 1)      # "Stärke" and its "Du" behind them
+        self.assertEqual(K.RESET_DEFAULTS, (-5, 0, 0))             # the game: its own time, at once, at once
+        for k, row in enumerate(K.RESET_ROWS):
+            lo, hi, step, std = K.RESET_TABLE[k]
+            self.assertEqual((hi, step, std), (100, 5, lo))
+            self.assertEqual(K.TXT_INFO[row - 1], K.TXT_RESET_INFO0 + k)
+            self.assertEqual(K.row_offset(row), K.RESET_VALUES + 4 * k)
 
     def test_fields(self):
-        self.assertEqual(FALL_VALUE, TOUR_PEND + 4)
-        self.assertEqual(FALL_VALUE, 0x2DC8)
-        self.assertEqual(row_offset(ROW_FALL), FALL_VALUE)
-        # the own slots' values sit in the eight words of 1.9's unused table, the marker in its marker's place
-        self.assertEqual((OWN_FALL, FALL_MARK), (OWN_OPP, OWN_OPP_MARK))
-        self.assertGreaterEqual(FALL_MARK, OWN_FALL + 8 * 2)
-        self.assertEqual(FALL_MAGIC.to_bytes(4, "little"), b"FALL")
-        # not inside the tuning values or the own slots
-        for lo, hi in ((TUNE_VALUES, TUNE_VALUES + 4 * PRESET_VALUES), (OWN_BASE, OWN_BASE + 8 * 0x20)):
-            for at in (FALL_VALUE, FALL_MARK, OWN_FALL):
+        end = K.RESET_VALUES + 4 * len(K.RESET_ROWS)
+        self.assertEqual((K.RESET_VALUES, K.RESET_MARK), (K.OWN_OPP, K.OWN_OPP_MARK))
+        self.assertLessEqual(end, K.RESET_MARK)
+        self.assertEqual(K.RESET_MAGIC.to_bytes(4, "little"), b"RSET")
+        for lo, hi in ((K.TUNE_VALUES, K.TUNE_VALUES + 4 * K.PRESET_VALUES), (K.OWN_BASE, K.OWN_BASE + 8 * 0x20)):
+            for at in (K.RESET_VALUES, end - 4, K.RESET_MARK):
                 self.assertFalse(lo <= at < hi, hex(at))
 
-    def test_presets_keep_eight_values(self):
-        # the built-in presets hold no fall value: they count as 100 %, so their records and phantoms stay
-        for name, values in TUNE_PRESETS:
-            self.assertEqual(len(values), PRESET_VALUES, name)
+    def test_convert(self):
+        # "Runterfall-Zeit" of 1.14-pre134 to pre163 in % of about 1.25 s, to the nearest half second
+        self.assertEqual([model.fall_convert(p) for p in (0, 25, 50, 75, 100, 125, 200, 300, 400)],
+                         [0, 5, 5, 10, K.RESET_STD, 15, 25, 40, 50])
+        self.assertEqual(model.fall_convert(5000), K.RESET_STD)
+        for p in range(0, 401, 25):
+            self.assertIn(model.fall_convert(p), range(K.RESET_STD, K.RESET_MAX + 1, K.RESET_STEP))
+
+    def test_tuning_class_has_eight_values(self):
+        self.assertEqual(K.EDIT_ROWS, K.PRESET_VALUES)
+        self.assertIn((K.PAGE_KART, 1, K.PRESET_VALUES + 1), K.SUB_PAGES)
+        for name, values in K.TUNE_PRESETS:
+            self.assertEqual(len(values), K.PRESET_VALUES, name)
 
 
-class EditPage(unittest.TestCase):
-    def test_rows(self):
-        self.assertEqual(EDIT_ROWS, PRESET_VALUES + 1)
-        self.assertEqual(EDIT_ITEM_ROWS, tuple(range(1, PRESET_VALUES + 1)) + (ROW_FALL,))
-        self.assertEqual(ROW_EDITX0, ROW_ITEMX0 + ITEMX_SLOTS)
-        self.assertIn((PAGE_KART, ROW_EDITX0, ROW_EDITX0 + EDIT_ROWS), SUB_PAGES)
+class Race(unittest.TestCase):
+    def test_wait(self):
+        # the drop sets the kart back after the wait, for every character
+        for char in range(K.CHARS):
+            length = K.HIT_ANIM_LEN[15][char]
+            for wait in (0.0, 0.5, 1.0, 1.5, 3.0, 10.0):
+                t, left, secs, done = 0.0, model.fall_left(wait, char), 0.0, False
+                while not done:
+                    t, left, done = model.hit_step(K.PU_HOLE, length, t, left, K.HOLE_ANIM_RATE / 60)
+                    secs += 1 / 60
+                self.assertLess(abs(secs - wait), 3.1 / 60, (char, wait))
+            self.assertEqual(model.fall_left(None, char), 0)
 
-    def test_tables_in_payload(self):
+    def test_own_settings(self):
+        self.assertFalse(model.opp_custom())
+        for k in range(3):
+            resets = list(K.RESET_DEFAULTS)
+            resets[k] = 20
+            self.assertTrue(model.opp_custom(resets=resets))
+            self.assertFalse(model.ach_hundred(3, 1, 50, 100, resets=resets))
+
+    def test_payload(self):
         code, _, labels = build_payload(BASE, (1.5, 1.6), (1.5, 2.0), version="1.14")
-        at = labels["edit_item_rows"] - BASE
-        self.assertEqual(code[at:at + EDIT_ROWS], bytes(EDIT_ITEM_ROWS))
-        at = labels["tune_rows"] - BASE + 8 * (ROW_FALL - 1)
-        self.assertEqual(code[at:at + 8], b"".join(v.to_bytes(2, "little") for v in FALL_ROW))
-
-    def test_brake_ends(self):
+        at = labels["opp_item_rows"] - BASE
+        self.assertEqual(code[at:at + K.OPP_ROWS], bytes(K.OPP_ITEM_ROWS))
+        at = labels["tune_rows"] - BASE + 8 * (K.ROW_FALL - 1)
+        self.assertEqual(code[at:at + 24], b"".join(struct.pack("<4h", *row) for row in K.RESET_TABLE))
         # an X-Feld's brake would set the kart back after 1 s: a fall of another length than the game's ends it, and an
         # X-Feld that hits during such a hit or fall starts none (2026-12-21)
-        code, _, labels = build_payload(BASE, (1.5, 1.6), (1.5, 2.0), version="1.14")
-        for name, end, flag in (("fall_t", "border_drop", b"\xC6\x86" + CAR_XFIELD.to_bytes(4, "little") + b"\0"),
-                                ("xfield_flag", "xfield_flag_out", bytes.fromhex(XFIELD_FLAG_ORIG))):
+        for name, end, flag in (("fall_t", "border_drop", b"\xC6\x86" + K.CAR_XFIELD.to_bytes(4, "little") + b"\0"),
+                                ("xfield_flag", "xfield_flag_out", bytes.fromhex(K.XFIELD_FLAG_ORIG))):
             self.assertIn(flag, code[labels[name] - BASE:labels[end] - BASE], name)
 
 
 class Texts(unittest.TestCase):
     def test_texts(self):
-        for lang, name in (("de", "Runterfall-Zeit"), ("en", "Fall time")):
+        for lang, std, now, key in (("de", "Standard", "sofort", "Reset-Taste"), ("en", "default", "at once", "Reset key")):
             t = dict(text_overrides(lang, lines_only=True))
-            self.assertEqual(t[TXT_FALL_ROW] % 125, name + ": 125 %")
-            self.assertEqual(t[TXT_FALL_PART] % 200, ", " + name + " 200 %")
-            self.assertEqual(t[TXT_CHG_FALL] % 0, name + " 0 %")
-            self.assertIn("100 %", t[TXT_FALL_INFO])
-
-    def test_changes(self):
-        t = dict(text_overrides("de", lines_only=True))
-        values = (155, 200, 100, 100, 100, 100, 100, 100)
-        self.assertEqual(model.changes_tune(t, values), model.changes_tune(t, values, 100))
-        self.assertEqual(model.changes_tune(t, values, 300)[1], ", Runterfall-Zeit 300 %")     # the strongest first
-        self.assertEqual(len(model.changes_tune(t, values, 300)), len(model.changes_tune(t, values)) + 1)
+            self.assertEqual([model.reset_text(t, v) for v in (-5, 0, 5, 10, 15, 100)], [std, now, "0.5 s", "1 s", "1.5 s", "10 s"])
+            self.assertEqual(t[K.TXT_RESET_ROW0 + 2] % model.reset_text(t, 15), key + ": 1.5 s")
+            for k in range(3):
+                self.assertEqual(t[K.TXT_RESET_ROW0 + k].count(":"), 1)        # (tune_names cuts the name there)
+                self.assertLess(len(t[K.TXT_RESET_ROW0 + k] % "Standard"), 0x40)
 
 
 if __name__ == "__main__":

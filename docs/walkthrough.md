@@ -26,7 +26,7 @@ flowchart TB
 
     A1["<b>1. Advanced: Opponents</b><br>Pace, Improved opponents<br><i>Win any championship</i>"]
     A2["<b>2. More karts</b><br>Computer karts, Starting position<br><i>Win with a faster Pace than the default<br>or with Improved opponents</i>"]
-    A3["<b>3. Per character</b><br>with its presets<br><i>Win with Computer karts or<br>Starting position changed</i>"]
+    A3["<b>3. Per character</b><br>with its presets, the waits after a reset<br><i>Win with Computer karts or<br>Starting position changed</i>"]
     A4["<b>4. Items</b><br>Box respawn, Special items<br>Characters: Edit and own presets<br><i>Win with a preset of Characters</i>"]
     A5["<b>5. Per item</b><br>with its presets<br><i>Win with Box respawn or<br>Special items changed</i>"]
     A6["<b>6. Edit items</b><br>Items: Edit and own presets<br>Randomize all<br><i>Win with a preset of Items</i>"]
@@ -38,7 +38,7 @@ flowchart TB
     B4["<b>250 cc</b><br><i>Win Championship 2 in 200 cc</i>"]
     B5["<b>Tuning</b><br>with five presets<br><i>Win Championship 2 in 250 cc</i>"]
     B6["<b>Tuning: all presets</b><br>Edit with Gearing and Engine power<br><i>Win a championship in Tuning<br>with a built-in preset</i>"]
-    B7["<b>Tuning: the whole page</b><br>Edit with all nine values, own presets<br><i>Win a championship in Tuning with<br>Gearing or Engine power changed</i>"]
+    B7["<b>Tuning: the whole page</b><br>Edit with all eight values, own presets<br><i>Win a championship in Tuning with<br>Gearing or Engine power changed</i>"]
 
     C["<b>In each class from 50 cc to 250 cc</b><br>Championship 2 and tracks 5 to 8<br><i>Win Championship 1 in that class</i>"]
 

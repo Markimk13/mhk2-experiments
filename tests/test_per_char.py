@@ -208,7 +208,7 @@ class KartStrength(unittest.TestCase):
                                       ROW_CHARSX0, ROW_FALL, ROW_ROWS, ROW_STR_DU, SIZE_DU_VALUE, STR_FOLLOW, STR_ROW,
                                       SUB_PAGES, TXT_CHAR_STR_INFO, TXT_INFO, TXT_STR_DU_INFO, char_size_pack,
                                       char_size_split)
-        self.assertEqual((ROW_CHAR_STR, ROW_STR_DU, ROW_ROWS), (ROW_FALL + 1, ROW_FALL + 8, ROW_FALL + 8))
+        self.assertEqual((ROW_CHAR_STR, ROW_STR_DU, ROW_ROWS), (ROW_FALL + 3, ROW_FALL + 10, ROW_FALL + 10))
         for c in range(CHARS):                                          # no dword of their own
             self.assertEqual(row_offset(ROW_CHAR_STR + c), CHAR_SIZE_VALUES + 4 * c)
         self.assertEqual(row_offset(ROW_STR_DU), SIZE_DU_VALUE)

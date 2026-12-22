@@ -88,7 +88,7 @@ def emit_change_lists(a):
         "movzx ecx,word [edi+edx*2]; jmp chg_tune_ratio",
         f"chg_tune_own:; test edx,edx; jne chg_tune_ratio; mov eax,{CHG_FIRST}; jmp chg_tune_set",
         "chg_tune_ratio:; call chg_ratio", f"chg_tune_set:; pop ecx; call chg_set; inc edx; cmp edx,{PRESET_VALUES}; jb chg_tune_next",
-        f"mov eax,[ebx+{FALL_VALUE}]; push eax; mov ecx,{FALL_STD}; call chg_ratio; pop ecx; call chg_set; pop edi; pop esi; jmp. chg_emit")
+        "pop edi; pop esi; jmp. chg_emit")
 
     ins(a, f"chg_chars:; push esi; push edi; mov eax,{CHG_CHARS}; call chg_start")
     base_entry(a, "figl", CHARS_PRESET_VALUE, CHARS_STD)
@@ -364,7 +364,8 @@ def emit_erw_rows(a):
         # the list in the room that is left; when not everything fits, again with room for "+ 5 weitere"
         a.raw("8B F4", "mov         esi,esp")
         a.call("erw_width")
-        a.raw("BE " + _le(ERW_ROW_WIDTH), "mov         esi,%s" % _imm(ERW_ROW_WIDTH))   # (": " is not counted)
+        width = ERW_OPP_WIDTH if p == "opp" else ERW_ROW_WIDTH
+        a.raw("BE " + _le(width), "mov         esi,%s" % _imm(width))   # (": " is not counted)
         a.raw("2B F1", "sub         esi,ecx")
         for again in (0, 1):
             if again:

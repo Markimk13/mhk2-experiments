@@ -27,9 +27,14 @@ TEXTS = {
         "all_presets": "Alle Vorlagen", "erw": "Erweitert", "erw_random": "Alles Zufall", "erw_std": "Alles Standard", "erw_top": "ca. %d km/h",
         "chg_more": "+ %d weitere", "chg_all": "Alle", "chg_du": "Dein Kart", "chg_changed": "%s (geändert)",
         "chg_only": ("Nur %s", "Ohne %s", "Fallen", "Alle Figuren", "Alle Items"),
-        "fall_row": "Runterfall-Zeit",
-        "fall_info": "Wie lange ein Kart nach einem Sturz ins Wasser<br>oder in die Tiefe wartet,"
-                     " bis es zurückgesetzt wird.<br>100 %: wie im Spiel (je nach Figur 1.1 bis 1.4 s), 0 %: sofort",
+        "reset_vals": ("Standard", "sofort"), "reset_rows": ("Wasser / Abgrund", "Streckenrand", "Reset-Taste"),
+        "reset_short": ("Wasser %s", "Rand %s", "Taste %s"),
+        "reset_infos": ("Wie lange wartet ein Kart nach einem Sturz ins Wasser oder"
+                        "<br>in die Tiefe, bis es wieder auf der Strecke steht?<br>Standard: wie im Spiel, je nach Figur 1.1 bis 1.4 s.",
+                        "Wie lange wartet ein Kart, das die Grenze der Strecke berührt,"
+                        "<br>bis es wieder auf der Strecke steht?<br>Sofort: wie im Spiel.",
+                        "Wie lange wartet Dein Kart, wenn Du es selbst"
+                        "<br>auf die Strecke zurücksetzt?<br>Sofort: wie im Spiel."),
         "chg_chars": ("Tempo %d %%", "verbessert", "Größe %d %%", "Stärke %d %%"),
         "chg_more_texts": ("Tempo Standard", "nicht verbessert", "Stärke wie Größe", "gleich oft", "nach Platz"),
         "erw_conf": ("Alles Zufall wählen?", "Alles auf Standard stellen?"),
@@ -52,6 +57,7 @@ TEXTS = {
              "<br>Damit hat jede Figur ihr eigenes Tempo und ihre Größe."
              "<br><br>Schalte es an und wähle unter *Figuren* eine Vorlage."
              "<br>*Gleich schnell* ist schon gewählt: alle fahren gleich schnell."
+             "<br><br>Neu sind auch drei Zeiten: So lange wartet ein Kart,<br>bis es wieder auf der Strecke steht."
              "<br><br>Gewinne eine Meisterschaft mit einer dieser Vorlagen.<br>Danach sind die Items dran."),
             ("Neu: Items", "Unter *Erweitert* gibt es jetzt *Items*:"
              "<br><br>*Neue Box*: wie schnell eine Item-Box wiederkommt"
@@ -130,7 +136,7 @@ TEXTS = {
         "tuning_unlocked": "Du hast die Tuning-Klasse freigeschaltet!",
         "ach_hidden": ("?", "Ein versteckter Erfolg. Er erscheint,<br>wenn Du die Einstellung dafür freischaltest."),
         "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte", "ch_custom": "%s: eigene Einstellungen", "res_custom": "%s, eigene Einstellungen", "res_custom2": "%s<br>eigene Einstellungen",
-        "opp": "Gegner", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
+        "opp": "Gegner", "resets": "Zurücksetzen", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
         "ch_left": "Noch %d m",
         "ch_mode": "Herausforderung", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
         "ch_draw": "Strecke: %s, %d m ab %d %%<br>Fahrer: %s",
@@ -391,9 +397,14 @@ TEXTS = {
         "all_presets": "All presets", "erw": "Advanced", "erw_random": "Randomize all", "erw_std": "All default", "erw_top": "about %d km/h",
         "chg_more": "+ %d more", "chg_all": "All", "chg_du": "Your kart", "chg_changed": "%s (changed)",
         "chg_only": ("Only %s", "Without %s", "traps", "All characters", "All items"),
-        "fall_row": "Fall time",
-        "fall_info": "How long a kart that fell into water<br>or off the track waits until it is set back."
-                     "<br>100 %: as in the game (1.1 to 1.4 s by character), 0 %: at once",
+        "reset_vals": ("default", "at once"), "reset_rows": ("Water / abyss", "Track border", "Reset key"),
+        "reset_short": ("water %s", "border %s", "key %s"),
+        "reset_infos": ("How long does a kart that fell into water or off the track"
+                        "<br>wait until it is back on the road?<br>Default: as in the game, 1.1 to 1.4 s by character.",
+                        "How long does a kart that touches the border of the track"
+                        "<br>wait until it is back on the road?<br>At once: as in the game.",
+                        "How long does your kart wait when you put it back"
+                        "<br>on the road yourself?<br>At once: as in the game."),
         "chg_chars": ("pace %d %%", "improved", "size %d %%", "strength %d %%"),
         "chg_more_texts": ("default pace", "not improved", "strength as size", "equally often", "by place"),
         "erw_conf": ("Randomize everything?", "Set everything to default?"),
@@ -415,6 +426,7 @@ TEXTS = {
              "<br>with it every character has its own pace and size."
              "<br><br>Switch it on and choose a preset under *Characters*."
              "<br>*Equal pace* is chosen already: all are equally fast."
+             "<br><br>Three times are new too: how long a kart waits<br>until it is back on the road."
              "<br><br>Win a championship with one of these presets.<br>The items come next."),
             ("New: Items", "*Advanced* now has *Items*:"
              "<br><br>*Box respawn*: how quickly an item box comes back"
@@ -492,7 +504,7 @@ TEXTS = {
         "tuning_unlocked": "You have unlocked the tuning class!",
         "ach_hidden": ("?", "A hidden achievement. It appears<br>when you unlock the setting for it."),
         "hs_tune": "Tuning: %s", "hs_tune_other": "other values", "ch_custom": "%s: custom settings", "res_custom": "%s, custom settings", "res_custom2": "%s<br>custom settings",
-        "opp": "Opponents", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
+        "opp": "Opponents", "resets": "Back to the road", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
         "ch_left": "%d m to go",
         "ch_mode": "Challenge", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
         "ch_draw": "Track: %s, %d m from %d %%<br>Driver: %s",
@@ -798,7 +810,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     values = ("<scale 0.6>" + TXT_GROUP % (t["kart"] + ":")
               + " %s %%d.%%02d, %s %%d %%%%, %s %%d %%%%,<br>" % r[0:3]
               + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%<br>" % r[3:7]
-              + TXT_GROUP % (t["world"] + ":") + " %s %%d %%%%%%s" % r[7])
+              + TXT_GROUP % (t["world"] + ":") + " %s %%d %%%%" % r[7])
     restart = " " + t["restart"]
     lines = [
         (222, t["off"]), (223, t["on"]),
@@ -820,9 +832,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_TUNE_ROW0, r[0] + ": %d.%02d"),
     ] + [(n, row[n] + ": %d %%") for n in range(TXT_TUNE_ROW0 + 1, TXT_TUNE_ROW0 + 7)] + [
         (TXT_TUNE_ROW8, r[7] + ": %d %%"),
-        (TXT_FALL_ROW, t["fall_row"] + ": %d %%"),
-        (TXT_FALL_PART, ", " + t["fall_row"] + " %d %%"),
-        (TXT_CHG_FALL, t["fall_row"] + " %d %%"),
+        (TXT_RESET_STD, t["reset_vals"][0]), (TXT_RESET_NOW, t["reset_vals"][1]),
+    ] + [(TXT_RESET_ROW0 + k, name + ": %s") for k, name in enumerate(t["reset_rows"])] + [
+        (TXT_RESET_INFO0 + k, "<scale 0.6>%s</scale>" % (DESC_GREY % text)) for k, text in enumerate(t["reset_infos"])] + [
+        (TXT_ERW_V_RESET0 + k, text) for k, text in enumerate(t["reset_short"])
     ] + [(TXT_LIMIT[n], "<scale 0.6><color %s>%s</color> <color %s>(%s)</color></scale>"
           % (color, text, LIMIT_GREY, t["points"])) for n, (color, text) in enumerate(zip(LIMIT_COLORS, t["limit"]))] + [
         (TXT_LIMIT_LOW, "<scale 0.6><color %s>%s</color></scale>" % (LIMIT_GREY, t["points_low"] % LIMIT_PUSH_MIN)),
@@ -894,6 +907,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         # (and a gap above it, user 2026-12-20)
         (TXT_PAUSE_OPP[0], PAUSE_GAP + "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
         (TXT_PAUSE_OPP[1], PAUSE_GAP + "<scale 0.6><br>%s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
+        *((n, "<scale %s><br>%s %%s</scale>" % (size, TXT_GROUP % (t["resets"] + ":"))) for n, size in zip(TXT_PAUSE_RESETS, ("0.5", "0.6"))),
         (TXT_PAUSE_ITEMS[0], "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % (t["items"] + ":"))),
         (TXT_PAUSE_ITEMS[1], "<scale 0.6><br>%s %%s</scale>" % (TXT_GROUP % (t["items"] + ":"))),
         (271, "<scale 0.6>%s</scale>" % t["empty"]),
@@ -902,7 +916,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_PAUSE_TUNING, "<scale 0.6>%s %%s, %s %%s, %s %%s</scale>" % (
             TXT_GROUP % (t["class"] + ":"), TXT_GROUP % (t["phys"] + ":"), TXT_GROUP % (t["preset"] + ":"))),
         (TXT_PAUSE_VALUES, "<scale 0.5>%s %%d.%%02d, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%,<br>" % r[0:4]
-         + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%%%s</scale>" % r[4:8]),
+         + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%</scale>" % r[4:8]),
         (TXT_TOP, "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (TXT_TOP_PAUSE[0], "<scale 0.5><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (TXT_SPEED, "<scale 0.75>%d km/h</scale>"),
@@ -1109,7 +1123,6 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_TUNE_NAME + 1, "<halign right>" + TXT_GROUP),
         (TXT_NEW_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["new_info"])),
     ] + [(TXT_INFO[n], "<scale 0.6>%s</scale>" % (DESC_GREY % text)) for n, text in enumerate(t["info"])] + [
-        (TXT_FALL_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["fall_info"])),
         (TXT_TUNING_HIDDEN, ""),
         (583, t["unlock"] % (t["second"], "200")),
         (586, t["unlock"] % (t["first"], "200")),
@@ -1139,7 +1152,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len({n for n, _ in lines}) == len(lines)
     # the longest values lines must fit their buffers
     longest = dict(lines)
-    widest = (400, 1000, 400, 400, 400, 200, 800, 300, longest[TXT_FALL_PART] % FALL_ROW[1])   # (the fall's part: %s)
+    widest = (400, 1000, 400, 400, 400, 200, 800, 300)
     kw = max(str(KARTS_MAX - 1), t["random"], key=len)      # the karts (kart_text): a number or "Zufall"
     assert len(kw) < 16                                      # km_kstr
     opp_widest = max((longest[TXT_OPP_VALUES] % (-100, kw, 6), longest[TXT_OPP_VALUES_STD] % (kw, 6)), key=len)
@@ -1161,9 +1174,11 @@ def text_overrides(lang="de", version=None, lines_only=False):
     # the lines of "Erweitert": a name of each list (20h bytes each; an own name: 15 characters)
     tune_names = [longest[preset_text_id(k)] for k in range(len(TUNE_PRESETS))]
     assert max(map(len, tune_names + [t["pick_changed"]])) < 0x20
+    resets = [longest[TXT_ERW_V_RESET0 + k] % (longest[TXT_ITEMS_SECS + 1] % (9, 5)) for k in range(len(RESET_ROWS))]
+    assert max(len(v) for v in t["reset_vals"]) < 0x20
     erw_opp = max([", ".join((longest[TXT_ERW_V_TEMPO] % -100, longest[TXT_ERW_V_NEW] % 49, longest[TXT_ERW_V_KARTS] % kw,
-                              longest[TXT_ERW_V_START])),
-                   ", ".join((longest[TXT_ERW_V_KARTS] % kw, longest[TXT_ERW_V_START], max(list_names, key=len)))], key=len)
+                              longest[TXT_ERW_V_START], *resets)),
+                   ", ".join((longest[TXT_ERW_V_KARTS] % kw, longest[TXT_ERW_V_START], *resets, max(list_names, key=len)))], key=len)
     erw_items = max([", ".join((longest[TXT_ERW_V_SPECIAL] % 100,
                                 longest[TXT_ERW_V_BOX] % (longest[TXT_ITEMS_SECS + 1] % (4, 5)))),
                      longest[TXT_ERW_V_BOX] % (longest[TXT_ITEMS_SECS + 1] % (4, 5)) + ", " + max(list_names, key=len)], key=len)
@@ -1187,7 +1202,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert all(len(longest[n] % (999, 999)) + len(longest[TXT_TOP] % 999) < 0x100
                for n in TXT_LIMIT + (TXT_LIMIT_LOW, TXT_LIMIT_OVER))
     assert (len(longest[TXT_PAUSE_VALUES].replace("%d.%02d", "4.00") % widest[1:]) + len(longest[TXT_TOP_PAUSE[0]] % 999)
-            + len(longest[TXT_PAUSE_OPP[0]] % opp_widest) + len(longest[TXT_PAUSE_ITEMS[0]] % items_widest)
+            + len(longest[TXT_PAUSE_OPP[0]] % opp_widest) + len(longest[TXT_PAUSE_RESETS[0]] % ", ".join(resets)) + len(longest[TXT_PAUSE_ITEMS[0]] % items_widest)
             < PAUSE_FRAME - 0x180)   # the text at +180h
     assert (len(longest[TXT_PAUSE_VALUES].replace("%d.%02d", "4.00") % widest[1:]) + len(longest[TXT_TOP_PAUSE[0]] % 999)
             + len(longest[TXT_CH_P_DRAW] % ("x" * 0x1F, 9999, 100, "x" * 0x1F))
@@ -1212,7 +1227,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d") % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 4294967295)) < 0x200
     assert len(longest[TXT_CH_DRAW_DATE] % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 31, 12, 30000)) < 0x200
     assert (len(longest[TXT_PAUSE_PLAIN] % ("x" * 0x1F, "x" * 0x1F)) + len(longest[TXT_TOP_PAUSE[1]] % 999)
-            + len(longest[TXT_PAUSE_OPP[1]] % opp_widest) + len(longest[TXT_PAUSE_ITEMS[1]] % items_widest)
+            + len(longest[TXT_PAUSE_OPP[1]] % opp_widest) + len(longest[TXT_PAUSE_RESETS[1]] % ", ".join(resets)) + len(longest[TXT_PAUSE_ITEMS[1]] % items_widest)
             < PAUSE_FRAME - 0x180)   # the text at +180h
     if lines_only:
         return lines

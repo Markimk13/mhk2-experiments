@@ -21,7 +21,7 @@ from mhk2patch.consts import (CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW
                               ITEM_CELLS_LIFE, ITEM_PRESETS, ITEMS_CHANGED, LIST_OWN0, LIST_ALL, ITEMS_STD, ITML_N, ITML_COLUMNS, ITEMS_ITEM_ROWS,
                               ITEMS_HIDDEN_ROW, ITEMS_ITEM_LIST, PAGE_ITEMD, ITEM_HIT_SITES, ITEM_HIT_STORE, ITEM_SPINNERS,
                               ITEM_FX, ITEM_HALF, FX_GS_MUL, FX_GS_PUSH, FX_KM, FX_KM_MIN, HIT_ANIM,
-                              HIT_ANIM_LEN, HIT_FALL_ENDS, HIT_XFIELD_S, HOLE_ANIM_RATE, SPIN_STEP, HOLE_STEP, FALL_STORE, HOLD_Y_SITES, XFIELD_FLAG_SITE, BORDER_SITE, KARTS_MAX, TXT_PERITEM_ROW, TXT_ITEMS_LINE_PRESET,
+                              HIT_ANIM_LEN, HIT_FALL_ENDS, HIT_XFIELD_S, HOLE_ANIM_RATE, SPIN_STEP, HOLE_STEP, KEY_SITE, FALL_STORE, HOLD_Y_SITES, XFIELD_FLAG_SITE, BORDER_SITE, KARTS_MAX, TXT_PERITEM_ROW, TXT_ITEMS_LINE_PRESET,
                               TXT_PAUSE_ITEMS, TXT_PAUSE_OPP, TXT_CHAMP_OPP_VALUES, OPP_TEXT_BUF,
                               TXT_ITEMD_FMT0, TXT_ITEMD_PLACE, TXT_ITEM_NAME0, TXT_ITML_NAME0, TXT_ITML_INFO0,
                               SHARE_ROW, FACTOR_ROW, PERITEM_ROW, item_preset_block, item_preset_values,
@@ -53,7 +53,7 @@ class Rows(unittest.TestCase):
         self.assertIn((PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_CELL0), SUB_PAGES)
         self.assertIn((PAGE_ITEMD, ROW_ITEM_CELL0, ROW_ITEMD_END), SUB_PAGES)
         self.assertIn((PAGE_ITEMX, ROW_ITEMX0, ROW_ITEMX0 + ITEMX_SLOTS), SUB_PAGES)
-        self.assertEqual(len(TXT_INFO), ROW_ROWS)       # (1.14: "Runterfall-Zeit" behind the rows of "Items")
+        self.assertEqual(len(TXT_INFO), ROW_ROWS)       # (1.14: the resets behind the rows of "Items")
         self.assertEqual(TXT_INFO[ROW_ITEM_RESPAWN - 1:ROW_ITEM_SPECIAL], (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO))
         # "Neue Box", "Pro Item", "Spezial-Items" (or the button "Items" in its place), "Zurück", then
         # the label of "Am Limit" (empty here)
@@ -275,12 +275,12 @@ class PerItem(unittest.TestCase):
 
     def test_fall_hit(self):
         # an item that hits a kart during its fall (user, 2026-12-21: "Longer time wins"): the set-back comes at the later
-        # of the two ends, for every kind, time of the hit and "Runterfall-Zeit"; a second hit does not shorten it either
+        # of the two ends, for every kind, time of the hit and wait after the fall; a second hit does not shorten it either
         fps, rate = 60, HOLE_ANIM_RATE
-        for kind, char, fall, first, second, at in itertools.product(HIT_FALL_ENDS, (0, 2, 4), (0.25, 1.0, 2.0, 4.0), (0.0, 0.5, 1.0, 4.0),
+        for kind, char, fall, first, second, at in itertools.product(HIT_FALL_ENDS, (0, 2, 4), (0.5, None, 2.5, 5.0), (0.0, 0.5, 1.0, 4.0),
                                                                      (None, 0.5), (0.1, 0.6, 0.95)):
-            length, left = HIT_ANIM_LEN[15][char], fall - 1.0
-            end = model.hit_seconds(PU_HOLE, fall, char)
+            length, left = HIT_ANIM_LEN[15][char], model.fall_left(fall, char)
+            end = model.hit_seconds(PU_HOLE, 1.0, char) if fall is None else fall
             hits = [(at * end, first)] + ([(at * end + 0.2, second)] if second is not None else [])
             t, secs, done = 0.0, 0.0, False
             while not done:
@@ -300,8 +300,8 @@ class PerItem(unittest.TestCase):
         # a kart that falls while a hit holds it (user, 2026-12-21: "Yes, same rule"): the later one of the two ends too, also
         # when another item hits it in the fall
         fps = 60
-        for kind, char, fall, f, at, border, again in itertools.product(ITEM_SPINNERS[:1] + (PU_XFIELD,), (0, 2, 4), (0.0, 0.25, 1.0, 4.0),
-                                                                        (0.5, 1.0, 4.0), (0.1, 0.5, 0.9), (False, True), (None, 0.25, 2.0)):
+        for kind, char, fall, f, at, again in itertools.product(ITEM_SPINNERS[:1] + (PU_XFIELD,), (0, 2, 4), (0.0, 0.5, None, 5.0),
+                                                                        (0.5, 1.0, 4.0), (0.1, 0.5, 0.9), (None, 0.25, 2.0)):
             whole = model.hit_seconds(kind, f, char)
             t, left, secs, brake = 0.0, f - 1.0, 0.0, HIT_XFIELD_S * f if kind == PU_XFIELD else None
             while secs < at * whole:                                   # the hit
@@ -313,8 +313,8 @@ class PerItem(unittest.TestCase):
                 secs += 1 / fps
             rest = model.hit_rest(char, t, left, brake)
             self.assertLess(abs(rest - (whole - secs)), 0.05, (kind, char, f, at))
-            end = max(whole, secs + (0 if border else model.hit_seconds(PU_HOLE, fall, char)))
-            left, t, done, length = model.hit_then_fall(fall, rest, char, border), 0.0, False, HIT_ANIM_LEN[15][char]
+            end = max(whole, secs + (model.hit_seconds(PU_HOLE, 1.0, char) if fall is None else fall))
+            left, t, done, length = model.hit_then_fall(fall, rest, char), 0.0, False, HIT_ANIM_LEN[15][char]
             fell = secs
             while not done:                                            # the fall
                 if again is not None and secs >= fell + 0.2:
@@ -322,7 +322,7 @@ class PerItem(unittest.TestCase):
                     end, again = max(end, secs + model.hit_seconds(PU_FAKE, again, char)), None
                 t, left, done = model.hit_step(PU_HOLE, length, t, left, HOLE_ANIM_RATE / fps)
                 secs += 1 / fps
-            self.assertLess(abs(secs - end), 0.08, (kind, char, fall, f, at, border, again))
+            self.assertLess(abs(secs - end), 0.08, (kind, char, fall, f, at, again))
 
     def test_hole_sound(self):
         # the sample's silence ends before the shortest drop of each character, at every "Treffer" below 100 %
@@ -654,7 +654,7 @@ class Build(unittest.TestCase):
 
     def test_hit_steps(self):
         for va, label in ((SPIN_STEP, "spin_step"), (HOLE_STEP, "hole_step"), (FALL_STORE, "fall_t"),
-                          (HOLD_Y_SITES[0], "hold_y"), (HOLD_Y_SITES[1], "hold_y"), (XFIELD_FLAG_SITE, "xfield_flag"), (BORDER_SITE, "border_drop")):
+                          (HOLD_Y_SITES[0], "hold_y"), (HOLD_Y_SITES[1], "hold_y"), (XFIELD_FLAG_SITE, "xfield_flag"), (BORDER_SITE, "border_drop"), (KEY_SITE, "key_reset")):
             _, new = self.by_va[va]
             self.assertEqual(new[0], 0xE8)
             self.assertEqual(va + 5 + struct.unpack("<i", new[1:5])[0], self.labels[label])

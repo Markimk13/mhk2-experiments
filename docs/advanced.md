@@ -89,6 +89,8 @@ It also draws the settings that no preset holds. Each value is as likely as the 
 | *Starting position* (*Startplatz*) | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) |
 | *Pace* (*Tempo*) | *default* (*Standard*), 80 % to 120 % in steps of 10 % |
 | *Improved opponents* (*Verbesserte Gegner*) | 0 to 6 |
+| *Water / abyss* (*Wasser / Abgrund*) | *default* (*Standard*), *at once* (*sofort*), 1 s, 2 s, 3 s |
+| *Track border* (*Streckenrand*), *Reset key* (*Reset-Taste*) | *at once* (*sofort*), 1 s, 2 s, 3 s |
 | *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s |
 | *Special items* (*Spezial-Items*) | 0 % to 50 % in steps of 10 % |
 

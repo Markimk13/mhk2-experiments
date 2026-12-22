@@ -492,20 +492,20 @@ def emit_edit_page(a):
     a.raw("C2 04 00", "ret         4")
 
     # The y of row n of page ebx (the edit page a little closer, with a gap before "Schwerkraft").
-    # (Since issue #41 "Gegner" has five rows; "Figuren" is built by chars_build.)
+    # ("Gegner" has eight rows; "Figuren" is built by chars_build.)
     # Returns eax. Keeps the other registers.
     a.label("sub_y")
     a.raw("83 FB %02X" % PAGE_KART, "cmp         ebx,%s" % _imm(PAGE_KART))
     a.jcc_short("je", "sub_y_edit")
     a.raw("83 FB %02X" % PAGE_OPP, "cmp         ebx,%s" % _imm(PAGE_OPP))
     a.jcc_short("jne", "sub_y_items")
+    t_tour(a, TOUR_CHARS)
+    a.jcc_short("jae", "sub_y_opp")
     a.raw("83 F8 %02X" % (OPP_ITEM_PERCHAR + 1), "cmp         eax,%s" % _imm(OPP_ITEM_PERCHAR + 1))
-    a.jcc_short("jb", "sub_y_opp")
-    t_tour(a, TOUR_CHARS)                         # the walkthrough: up into the place of "Pro Figur",
-    a.jcc_short("jae", "sub_y_opp")
-    a.raw("48", "dec         eax")
+    a.jcc_short("jb", "sub_y_rows")
+    a.raw("48", "dec         eax")               # the walkthrough: up into the place of "Pro Figur",
     t_tour(a, TOUR_KARTS)                         # ... and of "Startplatz"
-    a.jcc_short("jae", "sub_y_opp")
+    a.jcc_short("jae", "sub_y_rows")
     a.raw("48", "dec         eax")
     a.jmp_short("sub_y_rows")
     a.label("sub_y_items")
@@ -519,11 +519,10 @@ def emit_edit_page(a):
     a.raw("48", "dec         eax")
     a.jmp_short("sub_y_rows")
     a.label("sub_y_opp")
-    a.raw("83 F8 %02X" % OPP_ITEM_GAP, "cmp         eax,%s" % _imm(OPP_ITEM_GAP))
-    a.jcc_short("jb", "sub_y_rows")
-    a.raw("6B C0 %02X" % TUNE_Y_STEP, "imul        eax,eax,%s" % _imm(TUNE_Y_STEP))   # "Gegner": a gap above "Pro Figur"
-    a.raw("05 " + _le(TUNE_Y0 + OPP_Y_GAP), "add         eax,%s" % _imm(TUNE_Y0 + OPP_Y_GAP))
-    a.raw("C3", "ret")
+    gap1, gap2 = OPP_ITEM_GAPS                    # "Gegner": closer rows, a gap above "Pro Figur" and the resets
+    ins(a, f"cmp eax,{gap2}; jae sub_y_opp2; cmp eax,{gap1}; jae sub_y_opp1; imul eax,eax,{OPP_Y_STEP}; add eax,{OPP_Y0}; ret",
+        f"sub_y_opp1:; imul eax,eax,{OPP_Y_STEP}; add eax,{OPP_Y0 + OPP_Y_GAP}; ret",
+        f"sub_y_opp2:; imul eax,eax,{OPP_Y_STEP}; add eax,{OPP_Y0 + 2 * OPP_Y_GAP}; ret")
     a.label("sub_y_rows")
     a.raw("6B C0 %02X" % TUNE_Y_STEP, "imul        eax,eax,%s" % _imm(TUNE_Y_STEP))
     a.raw("05 " + _le(TUNE_Y0), "add         eax,%s" % _imm(TUNE_Y0))

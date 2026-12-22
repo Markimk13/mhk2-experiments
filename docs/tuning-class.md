@@ -2,7 +2,7 @@
 
 # Tuning class
 
-The tuning class is a sixth class. You set the values of the kart, the gravity and the fall time yourself.
+The tuning class is a sixth class. You set the values of the kart and the gravity yourself.
 Start from one of 20 presets, or save up to 8 sets of your own. A line tells you if your values
 are extreme but still give a good race.
 
@@ -17,7 +17,7 @@ The tuning page opens in three steps (see [Walkthrough](walkthrough.md)):
 1. At first, it shows five presets and no *Edit* (*Bearbeiten*).
 2. Win a championship in the class with a preset. Then it shows all built-in presets, and *Edit*
    with *Gearing* (*Übersetzung*) and *Engine power* (*Motorkraft*).
-3. Win a championship in the class with one of these two values changed. Then *Edit* shows all nine
+3. Win a championship in the class with one of these two values changed. Then *Edit* shows all eight
    values, and you can save own presets.
 
 The tuning page comes before the character menu. The whole page shows every preset at once, in four
@@ -40,7 +40,7 @@ You can also change the tuning later, on the tab *Tuning* of the page [*Advanced
 (*Erweitert*). Press ← or → there to choose a preset, and Enter to open its values. *All presets* (*Alle
 Vorlagen*) opens the tuning page.
 
-*Edit* (*Bearbeiten*) opens the page with all nine values:
+*Edit* (*Bearbeiten*) opens the page with all eight values:
 
 1. Press ↑ or ↓ to select a row. A short text below the rows explains it.
 2. Press ← or →, or click an arrow, to change the value. Hold the key to go faster. Page Up and Page
@@ -76,16 +76,11 @@ like in every class.
 | *Steering* (*Lenkung*) | 25 to 200 % | 100 % | How far the front wheels turn |
 | *Downforce* (*Anpressdruck*) | 0 to 800 % | 100 % | Force that presses the kart onto the road at speed |
 | *Gravity* (*Schwerkraft*) | 25 to 300 % | 100 % | Gravity for the whole race: all karts and all loose objects |
-| *Fall time* (*Runterfall-Zeit*) | 0 to 400 % | 100 % | How long a kart that fell into water or off the track waits until the game sets it back on the road. 100 % is the game's time, 1.1 to 1.4 s by character. 0 % sets it back at once. When an item hits the kart before or during the fall, the later end counts, see [Hit](items.md#hit). |
 
 - The defaults are the 250 cc kart.
 - The percent values change the values of your character. So the characters keep their
   differences. For example, Moorhuhn has more grip, and Hank brakes harder.
 - The values hold for **every kart in the race**, also for the computer karts.
-- The presets have the *Fall time* 100 %. With another *Fall time*, your values equal no built-in
-  preset: the tuning page shows *Changed* (*Geändert*), and your times go to the list of other values.
-  An own preset saves its *Fall time*.
-- A challenge in the tuning class always uses the *Fall time* 100 %.
 
 ### Presets
 
@@ -176,8 +171,8 @@ on flat ground, without power-ups. The siren and the power can go faster.
 During a race, press Esc. The pause page shows:
 
 - the class and the switch *60 FPS driving physics* (*60-FPS-Fahrphysik*),
-- in the tuning class: the preset that your values match, all 8 kart and gravity values, the
-  *Fall time* when it is not 100 %, and the top speed,
+- in the tuning class: the preset that your values match, all 8 kart and gravity values,
+  and the top speed,
 - in a race with computer karts: the values of the pages *Opponents* and [*Items*](items.md).
 
 ![pause page in the tuning class](../screenshots/15-pause-info.png)
@@ -207,8 +202,7 @@ During a race, press Esc. The pause page shows:
   1.8 times in *Rocket*, at most 2 times. Values that are not faster than 150 cc keep the speeds
   of the game.
 - **Old saves:** your values and own presets stay when you update the patch. A save from patch
-  1.6 or older gets the gravity 100 % the first time that you open the class. A save from
-  before 1.14 gets the *Fall time* 100 %, also in your own presets.
+  1.6 or older gets the gravity 100 % the first time that you open the class.
 
 ## Details
 
