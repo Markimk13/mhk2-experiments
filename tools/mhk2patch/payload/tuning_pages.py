@@ -52,6 +52,8 @@ def emit_page_builder(a):
     a.label("page_build")
     a.raw("55", "push        ebp")
     a.call("tune_base")
+    t_store(a, "km_gsel", 0)                              # a new page: no cell of a table is open (grid.py)
+    t_store(a, "km_gstate", GRID_NONE)
     t_mov(a, "eax", GP_POINTER)
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "page_build_flag")

@@ -15,7 +15,7 @@ ALU = {"add": 0, "or": 1, "adc": 2, "sbb": 3, "and": 4, "sub": 5, "xor": 6, "cmp
 SHIFTS = {"shl": 4, "shr": 5, "sar": 7}
 UNARY = {"not": (0xF7, 2), "neg": (0xF7, 3), "mul": (0xF7, 4), "div": (0xF7, 6), "idiv": (0xF7, 7)}
 # x87 with a memory operand: mnemonic -> {size: (opcode, reg field)}
-FPU = {"fld": {4: (0xD9, 0)}, "fst": {4: (0xD9, 2)}, "fstp": {4: (0xD9, 3)}, "fild": {4: (0xDB, 0)},
+FPU = {"fld": {4: (0xD9, 0)}, "fst": {4: (0xD9, 2)}, "fstp": {4: (0xD9, 3)}, "fistp": {4: (0xDB, 3)}, "fild": {4: (0xDB, 0)},
        "fidiv": {4: (0xDA, 6), 2: (0xDE, 6)}, "fadd": {4: (0xD8, 0)}, "fmul": {4: (0xD8, 1)}, "fcom": {4: (0xD8, 2)},
        "fcomp": {4: (0xD8, 3)}, "fsub": {4: (0xD8, 4)}, "fsubr": {4: (0xD8, 5)}, "fdiv": {4: (0xD8, 6)}}
 PLAIN = {"ret": "C3", "pushad": "60", "popad": "61", "fld1": "D9 E8", "fldz": "D9 EE", "fchs": "D9 E0", "ftst": "D9 E4",

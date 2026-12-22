@@ -170,6 +170,14 @@ versions stay.
 
 ### Changed
 
+- **Menu:** in the tables (*Figuren*, *Items*, the variants of an item), the arrow keys now move
+  from cell to cell in all four directions. Enter opens a cell (◀ ▶), ← and → change its value, and
+  Enter or Esc closes it. *Ja* and *Nein* change at once with Enter. Before, ← and → changed the
+  value, and only ↑ and ↓ moved, down one column after the other. The mouse works as before.
+  → [Opponents](docs/opponents.md#per-character)
+- **Menu:** values change faster on the pages *Tuning*, *Gegner* and *Items*. Hold ← or → for more
+  than a second to speed up. Page Up and Page Down change a value by 5 steps, Home and End go to its
+  first and last value. → [Tuning class](docs/tuning-class.md#where-to-find-it)
 - **Menu:** the German texts write seconds with a point too (*2.5 s*), as all other numbers of the
   patch. Before, it was a comma, which also separates the settings in a line.
 - **Challenges:** the challenge page has three tabs at the top: *Täglich* (daily), *Zufall*

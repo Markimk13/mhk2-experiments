@@ -841,6 +841,15 @@ SUB_PAGES = ((PAGE_KART, ROW_EDITX0, ROW_EDITX0 + EDIT_ROWS),   # (1.13: "Kart" 
              (PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM + 1),
              (PAGE_ITEMD, ROW_ITEM_CELL0, ROW_ITEMD_END),
              (PAGE_ITEMX, ROW_ITEMX0, ROW_ITEMX0 + ITEMX_SLOTS))
+# The tables (1.14, payload/grid.py): the arrow keys move from cell to cell; Enter opens a cell (GRID_OPEN: left /
+# right change it) and closes it. A closed cell is drawn like a button (» «), an open one with its arrows (◀ ▶).
+# A value of two (Ja / Nein) turns around with Enter and never opens. Items whose y differ by at most
+# GRID_ROW_TOL stand in one row.
+GRID_PAGES = (PAGE_CHARS, PAGE_ITEMD, PAGE_VARS)
+GRID_NONE, GRID_CLOSED, GRID_OPEN = range(3)
+GRID_ROW_TOL = 6
+GRID_WRAP_Y, GRID_WRAP_X = 1000, 2000            # more than the page is high and wide: the way round the edge
+VALUE_PAGES = (PAGE_KART, PAGE_OPP, PAGE_CHARS, PAGE_ITEMS, PAGE_ITEMD, PAGE_ITEMX, PAGE_VARS)   # (REP_FAST, KEY_STEPS)
 # "Am Limit": a green line on the tuning page and its two detail pages for value sets that
 # are far from the defaults in a way that makes the race harder, and that the game still handles
 # (patch 1.9; from 1.7 to 1.8 there were yellow warnings for three bad combinations instead).

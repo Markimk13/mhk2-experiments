@@ -4,6 +4,7 @@ click of a button.
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import ins
 
 
 def emit_nav_wrap(a):
@@ -85,16 +86,17 @@ def emit_held_keys(a):
     a.label("rep_update_keys")
     t_mov(a, "ebx", REP_INJ)
     a.raw("85 F6", "test        esi,esi")
-    a.jcc_short("je", "rep_update_held")
-    for k, (vk, _) in enumerate(REP_KEYS):
+    a.jcc_near("je", "rep_update_held")
+    for k, vk in [*enumerate(vk for vk, _ in REP_KEYS), *((k, vk) for k, (vk, _) in KEY_STEPS.items())]:
         a.raw("6A %02X" % vk, "push        %s" % _imm(vk))
         a.raw("8B CE", "mov         ecx,esi")
         a.call(KB_HELD)
         a.raw("84 C0", "test        al,al")
         a.jcc_short("je", "rep_update_up%d" % k)
-        a.raw("83 CB %02X" % (1 << k), "or          ebx,%s" % _imm(1 << k))
+        a.raw("80 CB %02X" % (1 << k), "or          bl,%s" % _imm(1 << k))
         a.label("rep_update_up%d" % k)
     a.label("rep_update_held")
+    ins(a, "push esi; mov esi,[esp+28]; push [esp+40]; call key_hold; pop esi")       # (the menu and the frame time)
     for k in range(len(REP_KEYS)):
         a.raw("F6 C3 %02X" % (1 << k), "test        bl,%s" % _imm(1 << k))
         a.jcc_short("jne", "rep_update_on%d" % k)
@@ -108,7 +110,7 @@ def emit_held_keys(a):
         fpu_flags(a, 0x01)
         a.jcc_short("jne", "rep_update_next%d" % k)       # held shorter than REP_DELAY
         t_mem(a, "D9", 0, REP_T + 4 * k, "fld         dword ptr %s")
-        t_mem(a, "D8", 4, "rep_rate", "fsub        dword ptr %s")
+        t_mem(a, "D8", 4, "km_lrrate" if k > 1 else "rep_rate", "fsub        dword ptr %s")
         t_mem(a, "D9", 3, REP_T + 4 * k, "fstp        dword ptr %s")
         disp = tdisp(a, REP_FIRE)
         a.raw("83 8D %s %02X" % (_le(disp), 1 << k), "or          dword ptr [ebp+%08Xh],%s" % (disp, _imm(1 << k)))

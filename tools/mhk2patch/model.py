@@ -310,6 +310,28 @@ def list_match(values, last, presets, slots):
     return 0
 
 
+def grid_target(items, item, way, x=None):
+    """Where a way (0 up, 1 down, 2 left, 3 right) leads in a table from an item (grid_target). items: (type, x, y) of
+    the page's items, x: the column that up and down keep (default: the item's own). Labels and lines (types 0, 2)
+    are left out; at an edge it goes on at the opposite one."""
+    x0, y0 = items[item][1] if x is None or way > 1 else x, items[item][2]
+    best, found = 0x7FFFFFFF, item
+    for n, (kind, xn, yn) in enumerate(items):
+        dx, dy = round(xn) - round(x0), round(yn) - round(y0)
+        same = abs(dy) <= GRID_ROW_TOL
+        if kind in (0, 2) or same != (way > 1) or same and not dx:
+            continue
+        if same:
+            score = dx if way == 3 else -dx
+            score += GRID_WRAP_X if score < 0 else 0
+        else:
+            dy = dy if way else -dy
+            score = ((dy + GRID_WRAP_Y if dy < 0 else dy) << 12) + abs(dx)
+        if score < best:
+            best, found = score, n
+    return found
+
+
 def erw_parts(on, preset, std, rows, more):
     """What stands for the whole page "Gegner" or "Items" in the line under the button "Erweitert" (erw_opp,
     erw_items). on: "Pro Figur" / "Pro Item" is on and open; preset: the chosen entry. rows, more: the texts of

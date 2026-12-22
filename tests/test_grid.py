@@ -1,0 +1,66 @@
+"""The tables of "Figuren", "Items" and the variants (payload/grid.py): where the arrow keys lead
+(model.grid_target), and the keys for more than one step."""
+import unittest
+
+import helpers  # noqa: F401 - puts tools on sys.path
+from mhk2patch.consts import (CHARS, CHARS_COL_ITEMS, CHARS_ITEM_DU, CHARS_ITEM_ROWS, CHARS_ITEM_SAVE, CHARS_ITEM_STR_DU, CHARS_X_COLS,
+                              EDIT_BUTTONS, KEY_STEPS, REP_KEYS, TUNE_ROWS)
+from mhk2patch.model import grid_target
+
+UP, DOWN, LEFT, RIGHT = range(4)
+
+
+def chars_page(own):
+    """(type, x, y) of the items of "Figuren": the cells column by column, the five buttons."""
+    out = []
+    for n in range(len(CHARS_ITEM_ROWS)):
+        col = max(c for c, first in enumerate(CHARS_COL_ITEMS) if first <= n)
+        out.append((3, CHARS_X_COLS[col], 160 + 30 * (n - CHARS_COL_ITEMS[col])))
+    for _, with_own, builtin in EDIT_BUTTONS:
+        place = with_own if own else builtin
+        out.append((1,) + place if place else (0, 0.0, 510))
+    return out
+
+
+class Grid(unittest.TestCase):
+    def walk(self, items, start, ways):
+        item, x = start, items[start][1]
+        for way in ways:
+            item = grid_target(items, item, way, x)
+            x = items[item][1] if way > 1 else x
+        return item
+
+    def test_reach(self):
+        items = chars_page(False)
+        # the size of "Du": three columns to the right, then seven rows down (before: 28 times down)
+        self.assertEqual(self.walk(items, 0, [RIGHT] * 3 + [DOWN] * CHARS), CHARS_ITEM_DU)
+        self.assertEqual(self.walk(items, 0, [LEFT] + [DOWN] * CHARS), CHARS_ITEM_STR_DU)
+
+    def test_column_kept(self):
+        items = chars_page(False)
+        # "An" has no row "Du": the way down passes "Größe" of "Du", the way back up is in "An" again
+        self.assertEqual(self.walk(items, CHARS - 1, [DOWN]), CHARS_ITEM_DU)
+        self.assertEqual(self.walk(items, CHARS - 1, [DOWN, UP]), CHARS - 1)
+        self.assertEqual(self.walk(items, CHARS - 1, [DOWN, DOWN]), CHARS_ITEM_SAVE)
+
+    def test_edges(self):
+        for own in (False, True):
+            items = chars_page(own)
+            shown = [n for n, (kind, _, _) in enumerate(items) if kind]
+            for n in shown:
+                for way, back in ((UP, DOWN), (LEFT, RIGHT)):
+                    self.assertIn(grid_target(items, n, way), shown)
+                self.assertEqual(grid_target(items, grid_target(items, n, LEFT), RIGHT), n)
+            # up from the first row: the lowest line of buttons
+            low = max(items[n][2] for n in shown)
+            self.assertEqual(items[grid_target(items, 0, UP)][2], low)
+
+    def test_keys(self):
+        self.assertFalse(set(KEY_STEPS) & set(range(len(REP_KEYS))))
+        # Pos1 and Ende reach the first and the last value of every row
+        for low, high, step, _ in TUNE_ROWS:
+            self.assertLessEqual((high - low) / step, min(abs(n) for _, n in KEY_STEPS.values() if abs(n) > 5))
+
+
+if __name__ == "__main__":
+    unittest.main()

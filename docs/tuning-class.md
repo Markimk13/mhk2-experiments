@@ -42,7 +42,9 @@ You can also open the tuning page later, with the button *Tuning* on the page
 *Edit* (*Bearbeiten*) opens the page with all nine values:
 
 1. Press ↑ or ↓ to select a row. A short text below the rows explains it.
-2. Press ← or →, or click an arrow, to change the value.
+2. Press ← or →, or click an arrow, to change the value. Hold the key to go faster. Page Up and Page
+   Down change the value by 5 steps, Home and End go to the lowest and the highest value. These keys
+   also work on the pages [Opponents](opponents.md) and [Items](items.md).
 3. Press *Back* (*Zurück*) or Esc to go back to the tuning page.
 
 ![edit page](../screenshots/09-tuning-edit.png)

@@ -89,6 +89,8 @@ def emit_stats_data(a):
                                ("pu_escape", PU_ESCAPE_M, "Entkommen: metres from player 1"),
                                ("rep_delay", REP_DELAY, "held arrow keys: the first repeat after (s)"),
                                ("rep_rate", REP_RATE, "held arrow keys: then every (s)"),
+                               ("rep_fast_after", REP_FAST_AFTER, "left / right on a value: faster after (s)"),
+                               ("rep_fast", REP_FAST, "... then every (s)"),
                                ("pu_xfield_s", PU_XFIELD_S, "Rückspiegel: seconds"),
                                ("pu_hole_s", PU_HOLE_S, "Volltreffer: seconds"),
                                ("pu_fake_m2", PU_FAKE_M ** 2, "Täuschung: square of the metres"),

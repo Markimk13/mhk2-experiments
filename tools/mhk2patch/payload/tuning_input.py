@@ -4,6 +4,7 @@ page's cursor, the edit page's buttons. Also the name labels of the settings pag
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import at, ins
 
 
 def emit_rows_refresh(a):
@@ -348,12 +349,15 @@ def emit_rows_refresh(a):
     a.jmp("tune_step_refresh")
 
     # One step up or down for a value, then its row shows the new value.
-    # eax = row (1..8), edx = +1 or -1, esi = menu, ebp = tune_T.
+    # eax = row (1..8), edx = +1 or -1, esi = menu, ebp = tune_T. km_steps: so many steps (0: one; a row of two
+    # values always one).
+    steps = at(a, "km_steps")
     a.label("tune_step")
     a.raw("53", "push        ebx")
     a.raw("57", "push        edi")
     a.raw("8B F8", "mov         edi,eax")
     t_mov(a, "ebx", GP_POINTER)
+    ins(a, f"call tune_two; jne tune_step_next; mov [ebp+{steps}],0", "tune_step_next:; push edx")
     disp = tdisp(a, "tune_rows") - 8 & 0xFFFFFFFF
     a.raw("8D 8C FD " + _le(disp), "lea         ecx,[ebp+edi*8+%08Xh]" % disp)
     a.raw("0F B7 41 04", "movzx       eax,word ptr [ecx+4]")         # step
@@ -378,6 +382,7 @@ def emit_rows_refresh(a):
     a.call("items_edit")                          # "Alle Items": the whole column
     a.call("size_join")                           # "Größe", "Stärke": the other one of the two stays
     a.raw("89 02", "mov         dword ptr [edx],eax")
+    ins(a, f"pop edx; dec [ebp+{steps}]; jg tune_step_next; mov [ebp+{steps}],0")
     a.call("lists_changed")                       # which entry do "Figuren" / the items' grid equal now?
     a.raw("83 FF %02X" % ROW_ITEM_PERITEM, "cmp         edi,%s" % _imm(ROW_ITEM_PERITEM))
     a.jcc_short("jne", "tune_step_perchar")
@@ -396,6 +401,10 @@ def emit_rows_refresh(a):
     a.raw("5F", "pop         edi")
     a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")
+
+    # Has row edi two values (tune_wrap2)? Returns "equal" then. Clobbers eax, ecx.
+    ins(a, f"tune_two:; movsx eax,word [ebp+edi*8+{at(a, 'tune_rows', -8)}]; movzx ecx,word [ebp+edi*8+{at(a, 'tune_rows', -4)}]",
+        f"add eax,ecx; movzx ecx,word [ebp+edi*8+{at(a, 'tune_rows', -6)}]; cmp eax,ecx; ret")
 
     # The new value of a row: eax = step * (+1 or -1), edx = the value's address, edi = row,
     # ebp = tune_T. Returns eax = value + eax, or on a "Tempo" row (ROW_OPP, the seven of
@@ -929,12 +938,14 @@ def emit_pages_input(a):
     a.call("tune_base")
     a.raw("FF 74 24 14", "push        dword ptr [esp+14h]")          # the frame time
     a.raw("8B CE", "mov         ecx,esi")
-    a.call(MENU_NAVIGATE)
+    a.call("grid_nav")                            # Menu::Navigate, in a table from cell to cell
     t_mov(a, "ebx", GP_POINTER)
     a.call("tune_info")                           # the explanation of the selected row
     t_lea(a, "eax", STR_MENU_BACK)
     a.call("tune_pressed")
     a.jcc_near("jne", "tune_no_back")
+    a.call("grid_back")                           # an open cell: closes it
+    a.jcc_near("je", "tune_out")
     a.label("tune_sub_back")                      # "menu back", or "Zurück": the edit page goes back to
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_KART, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_KART))
     a.jcc_short("jne", "tune_sub_back_chars")     # the tuning page (its cursor on the values' entry)
@@ -983,7 +994,11 @@ def emit_pages_input(a):
     a.jmp("tune_left")
     a.label("tune_select_up")
     a.raw("83 FA 02", "cmp         edx,2")
-    a.jcc_near("jne", "tune_out")                 # "select" on the row itself does nothing, as for "Qualität"
+    a.jcc_short("je", "tune_select_arrow")
+    # "select" on the value itself: nothing on a page with one column, as for "Qualität"; in a table it opens or
+    # closes the cell, or turns a value of two around
+    ins(a, f"cmp [ebp+{at(a, 'km_gstate')}],{GRID_NONE}; je. tune_out; push edi; push eax; mov edi,eax; call tune_two; pop eax; pop edi",
+        "je. tune_right; call grid_enter; jmp. tune_out", "tune_select_arrow:")
     a.raw("C6 86 9D 01 00 00 01", "mov         byte ptr [esi+0000019Dh],1")
     a.jmp("tune_right")
     a.label("tune_buttons")
@@ -1039,6 +1054,11 @@ def emit_pages_input(a):
     open_page(a, PAGE_FIGL)                       # "Figuren": its list of presets
     a.jmp("tune_out")
     a.label("tune_no_select")
+    # Bild auf / ab, Pos1, Ende: more steps at once, in a table also on a closed cell
+    ins(a, "call key_step; test edx,edx; je tune_no_keys; mov eax,[esi+0x148]; push edx; call tune_item_row; pop edx; test eax,eax",
+        "jle tune_keys_none; call tune_change; jmp. tune_out",
+        f"tune_keys_none:; mov [ebp+{at(a, 'km_steps')}],0",
+        f"tune_no_keys:; cmp [ebp+{at(a, 'km_gstate')}],{GRID_CLOSED}; je. tune_out")        # (left / right moved)
     t_lea(a, "eax", STR_MENU_LEFT)
     a.call("tune_pressed")
     a.jcc_short("jne", "tune_no_left")

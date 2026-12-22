@@ -401,7 +401,17 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_chgroom", 4),            # ... the characters left
             ("km_tour", 4),               # the walkthrough: the page shown (1..TOUR_PAGES)
             ("km_tseen", 4),              # ... 1: one was shown since the last race
-            ("km_tnew", 4))               # ... 1: the short tuning page chose its first preset just now
+            ("km_tnew", 4),               # ... 1: the short tuning page chose its first preset just now
+            # the tables (payload/grid.py; cleared by page_build)
+            ("km_gsel", 4),               # the selected item + 2 as the table knows it (1: none, 0: the page is new)
+            ("km_gstate", 4),             # GRID_NONE, GRID_CLOSED, GRID_OPEN: what that item is
+            ("km_gx", 4),                 # the column that up and down keep (x of an item, float)
+            # the keys on the pages with values (rep_update, key_step)
+            ("km_keys", 4),               # Bild auf / ab, Pos1, Ende pressed in this frame (bits of KEY_STEPS)
+            ("km_keyt", 16),              # ... how long each is held (4 floats, s)
+            ("km_lrt", 4),                # how long left or right is held (float, s)
+            ("km_lrrate", 4),             # the rate of left and right in this frame (float, s)
+            ("km_steps", 4))              # the steps of the next change of a value (0 = 1; tune_step, vars_change)
 assert CHARS <= 8                   # km_clist
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
 _KM = [name for name, _ in KART_MEM]

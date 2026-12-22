@@ -162,6 +162,15 @@ The page has one row for each character and five columns:
 | *Size* (*Größe*) | 50 to 200 (percent), in steps of 10 | 100 | How big the kart of this character is |
 | *Strength* (*Stärke*) | *as Size* (*wie Größe*), 50 to 200 (percent), in steps of 10 | *as Size* | How heavy this character's kart is in a crash |
 
+To change a value:
+
+1. Move to its cell with the arrow keys.
+2. Press Enter. The cell opens and shows arrows (◀ ▶). *Yes* and *No* change at once.
+3. Press ← or → to change the value, then Enter or Esc to close the cell.
+
+With the mouse, click an arrow of the cell. Page Up, Page Down, Home and End change a value
+without opening its cell (see [Tuning class](tuning-class.md#where-to-find-it)).
+
 The last row, *You* (*Du*), has only *Size* and *Strength*. It sets them for your own kart. With two
 players, it sets them for both players' karts.
 

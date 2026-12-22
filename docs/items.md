@@ -116,6 +116,9 @@ The grid has three columns:
 | *Special* (*Spezial*) | 0 % to 100 % in steps of 10 % | 0 % | How often this item is a special one. It takes the place of *Special items*. The column goes away when the [variants](#variants) open. |
 | *Strengths* (*Stärken*), later *Variants* (*Varianten*) | *Strengths*: *as in the game* (*wie im Spiel*), *changed* (*geändert*). *Variants*: *as in the game*, or the chance of each variant | *as in the game* | A button: Enter or a click opens the item's strengths, or its variants. |
 
+You move and change values here and on the page of the variants as on the page
+[*Characters*](opponents.md#per-character): the arrow keys move, Enter opens a cell.
+
 The line under the grid names the strengths of the selected item that differ from the game's,
 such as *Fake box, Normal: Size 200 %, Hit 50 %*.
 

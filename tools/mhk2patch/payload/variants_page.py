@@ -121,19 +121,19 @@ def emit_vars_input(a):
     item, page = "[esi+0x148]", f"lea edi,[ebp+{fv}]"
     # ecx = menu, [esp+4] = the frame time (page_update)
     ins(a, "vars_update:; push ebx; push esi; push edi; push ebp; mov esi,ecx; call tune_base; push [esp+20]; mov ecx,esi")
-    a.call(MENU_NAVIGATE)
+    a.call("grid_nav")                            # Menu::Navigate, from cell to cell
     t_mov(a, "ebx", GP_POINTER)
     a.call("vars_info")
     t_lea(a, "eax", STR_MENU_BACK)
     a.call("tune_pressed")
-    ins(a, "jne vars_no_back", "vars_back:")
+    ins(a, "jne vars_no_back; call grid_back; je. tune_out", "vars_back:")          # (an open cell: closes it)
     open_page(a, PAGE_ITEMD)                      # the grid, the cursor on the item's button
     ins(a, f"mov eax,ds:[{ITEMX_SEL}]; add eax,{ITEMD_ITEM_STR0}; mov {item},eax; jmp. tune_out", "vars_no_back:")
     t_lea(a, "eax", STR_MENU_SELECT)
     a.call("tune_pressed")
     ins(a, f"jne. vars_no_select; mov eax,{item}; cmp eax,{VARS_ITEM_BACK}; je vars_back; cmp eax,{VARS_ITEM_NEW}; je vars_new",
         f"cmp eax,{VARS_CELLS}; jae. tune_out; mov ecx,eax; and ecx,{VARS_ROWS - 1}; cmp ecx,{VARS_ROW_DEL}; je vars_del",
-        "mov edx,[esi+0x14C]; cmp edx,1; je vars_mouse; cmp edx,2; jne. tune_out",   # (as tune_no_back: 1 left, 2 right)
+        "mov edx,[esi+0x14C]; cmp edx,1; je vars_mouse; cmp edx,2; je vars_mouse; call grid_enter; jmp. tune_out",   # (as tune_no_back: 1 left, 2 right)
         "vars_mouse:; mov byte [esi+0x19D],1; lea edx,[edx+edx-3]; call vars_change; jmp. tune_out",
         # "Löschen": the cursor stays on that button of the next one
         f"vars_del:; shr eax,{VARS_SHIFT}; {page}; push eax; call var_delete; pop ecx; cmp ecx,[edi]; jb vars_del_col; dec ecx",
@@ -142,18 +142,21 @@ def emit_vars_input(a):
         f"vars_new:; {page}; call var_add; mov ecx,[edi]; dec ecx; shl ecx,{VARS_SHIFT}",
         f"vars_rebuild:; mov eax,ds:[{ITEMX_SEL}]; call var_save; push ecx")
     open_page(a, PAGE_VARS)
-    ins(a, f"pop ecx; mov {item},ecx; call play_toggle; jmp. tune_out", "vars_no_select:")
+    ins(a, f"pop ecx; mov {item},ecx; call play_toggle; jmp. tune_out", "vars_no_select:; call key_step; test edx,edx; je vars_no_keys; call vars_change; jmp. tune_out",
+        f"vars_no_keys:; cmp [ebp+{at(a, 'km_gstate')}],{GRID_CLOSED}; je. tune_out")        # (left / right moved)
     for name, way in (("LEFT", -1), ("RIGHT", 1)):
         t_lea(a, "eax", {"LEFT": STR_MENU_LEFT, "RIGHT": STR_MENU_RIGHT}[name])
         a.call("tune_pressed")
         ins(a, f"jne vars_no_{name.lower()}; mov edx,{way}; call vars_change; jmp. tune_out", f"vars_no_{name.lower()}:")
     a.jmp("tune_out")
 
-    # A step edx (+1, -1) on the selected cell, its item and every text anew. Clobbers eax, ecx, edx, edi.
-    ins(a, f"vars_change:; mov eax,{item}; cmp eax,{VARS_CELLS}; jae. vars_change_out; mov ecx,eax; shr eax,{VARS_SHIFT}; and ecx,{VARS_ROWS - 1}",
+    # A step edx (+1, -1; km_steps of them) on the selected cell, its item and every text anew. Clobbers eax, ecx, edx, edi.
+    steps = at(a, "km_steps")
+    ins(a, "vars_change:; push edx", f"vars_change_next:; mov edx,[esp]; mov eax,{item}; cmp eax,{VARS_CELLS}; jae. vars_change_out; mov ecx,eax; shr eax,{VARS_SHIFT}; and ecx,{VARS_ROWS - 1}",
         f"{page}; cmp eax,[edi]; jae. vars_change_out; cmp ecx,{VARS_ROW_DEL}; je. vars_change_out",
         "test ecx,ecx; jne vars_change_look; call var_chance; jmp. vars_change_save",
-        f"vars_change_look:; imul eax,eax,{VAR_V}; lea edi,[edi+eax+{W0}]; cmp ecx,2; ja vars_change_str; mov eax,[edi+4]; mov ecx,eax; je vars_change_size",
+        f"vars_change_look:; imul eax,eax,{VAR_V}; lea edi,[edi+eax+{W0}]; cmp ecx,2; ja vars_change_str; mov eax,[edi+4]; mov ecx,eax",
+        f"mov [ebp+{steps}],0; je vars_change_size",                    # (few values, round: one step)
         "and eax,15; and ecx,-16; add eax,edx; jns vars_change_color; mov eax,%d" % (len(VAR_COLORS) - 1),
         f"vars_change_color:; cmp eax,{len(VAR_COLORS)}; jb vars_change_color_ok; xor eax,eax", "vars_change_color_ok:; add eax,ecx; jmp vars_change_set",
         "vars_change_size:; and ecx,15; shr eax,4; add eax,edx; jns vars_change_small; mov eax,%d" % (len(VAR_SIZES) - 1),
@@ -161,11 +164,12 @@ def emit_vars_input(a):
         "vars_change_set:; mov [edi+4],eax; jmp vars_change_save",
         f"vars_change_str:; mov eax,ds:[{ITEMX_SEL}]; lea eax,[ecx+eax*4-3]; movzx eax,byte [ebp+eax+{at(a, 'var_cells')}]; cmp eax,{len(ITEM_CELLS)}; jae. vars_change_out",
         f"lea ecx,[edi+ecx*4-4]; lea edi,[eax+{ROW_ITEM_CELL0}]; mov eax,[ecx]; call str_step; mov [ecx],eax",
-        f"vars_change_save:; mov eax,ds:[{ITEMX_SEL}]; {page}; call var_save; xor edi,edi",
+        f"vars_change_save:; dec [ebp+{steps}]; jg. vars_change_next",
+        f"mov eax,ds:[{ITEMX_SEL}]; {page}; call var_save; xor edi,edi",
         "vars_change_cell:; sub esp,128; mov eax,edi; mov edx,esp; call vars_text; test ecx,ecx; je vars_change_skip; mov eax,edi; mov edx,esp; call item_setstr",
         f"vars_change_skip:; add esp,128; inc edi; cmp edi,{VARS_CELLS}; jb vars_change_cell; xor edi,edi",
         f"vars_change_head:; sub esp,64; mov eax,edi; mov edx,esp; call vars_head; lea eax,[edi+{VARS_ITEM_HEADS}]; mov edx,esp; call item_setstr",
-        f"add esp,64; inc edi; cmp edi,{VAR_MAX}; jb vars_change_head; call play_toggle", "vars_change_out:; ret")
+        f"add esp,64; inc edi; cmp edi,{VAR_MAX}; jb vars_change_head; call play_toggle", f"vars_change_out:; mov [ebp+{steps}],0; pop edx; ret")
 
     # The explanation of the selected cell or button, when the cursor has moved. Clobbers eax, ecx, edx.
     ins(a, f"vars_info:; mov eax,{item}; cmp eax,[ebx+{INFO_SHOWN}]; je. vars_info_out; mov [ebx+{INFO_SHOWN}],eax",
