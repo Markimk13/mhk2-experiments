@@ -996,7 +996,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   instruction start, 5 mismatches). The class stays. The question still comes only for the three lists' and the
   tuning values, not for these rows. Test: `erw_page.py draws` (40 draws, counts, pictures). The *Gegner* row of
   the page never shows *Startplatz* (`opp_text`, `TXT_OPP_VALUES_PRESET`); the line under the button does. Since the own slots a list does not keep the values of *Geändert*,
-  so it asks first when the tab's list is *Geändert* without being saved. *Standard* leaves the
+  so it asks first when the tab's list is *Geändert* without being saved. *Originalwerte* leaves the
   rows of *Figuren* and *Items* alone (it only switches them off), so it asks only for tuning values.
 - Tests: `erw_page.py` (all ok, German and English), classtest gegner, tunemouse, unlockall, `menu_markers.py`.
 
@@ -1004,7 +1004,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 
 - **The plan (user agreed 2026-12-21), each step its own commit:** 1 the decimal point in the German texts, 2 free
   movement in tables and faster values, 3 own presets (steps 1 to 4 are built): Enter on an entry moves to *Bearbeiten* (only the
-  tuning page before the characters keeps *Weiter*), an own preset saves itself when its page is left (*Zurücksetzen*
+  tuning page before the characters keeps *Weiter*), an own preset saves itself when its page is left (*Originalwerte*
   brings back the slot until then), *Speichern* becomes *Kopie speichern* ("Als Kopie speichern" is too wide), only *Löschen* asks; built-in ones keep
   *Geändert*. 4 generated descriptions: the largest deviation first (as a ratio), grouped per character / item,
   *Nur ...* first, variants with chance and largest deviation, *(geändert)* only against its base preset. 5 tabs
@@ -1074,13 +1074,13 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   one, becomes the first. *Geändert* (since 2026-12-22,
   user: "pro figur sollte weiterblättern"): a step away keeps the values in memory (`km_keep_tune` / `_figl` / `_itml`: the base + 1, the values, for
   *Items* the variants), and they stand right behind their base preset; `keep_<list>`, `keep_back_<list>`, `step_loop`,
-  model `preset_steps`. One set per list, not in the save; choosing in the list, *Zufall* and *Standard* do not keep.
+  model `preset_steps`. One set per list, not in the save; choosing in the list, *Zufall* and *Originalwerte* do not keep.
 - **`.mod200d` is 0x3000** since then (the kept values took it over 0x2000).
 - **The hint** *Enter: Bearbeiten* (`TXT_ERW_ROW_HINT` in place of `TXT_ERW_ROW_LABEL`): only on the row of a preset that is on and whose table is open.
 - **Gegner:** the explanation stands right below *Alle Vorlagen* (`OPP_Y_INFO_ON`; off: below the fifth row). All four tabs: 16 units below the last
   row or button (`TUNE_Y_INFO`), room for five lines.
 - **Reset** has no preset: `TABS` has None there, its text is TXT_RESET_TAB. The tabs are 160 apart (200 put *Reset* into the logo's "2").
-- **Zufall and Standard change only the open tab** (user 2026-12-22: "glaub besser, wenn Zufall und auch Standard nur ihren eigenen Tab jeweils
+- **Zufall and Originalwerte (until pre174 *Standard*) change only the open tab** (user 2026-12-22: "glaub besser, wenn Zufall und auch Standard nur ihren eigenen Tab jeweils
   beeinflussen"): `km_tab`, `ERW_DRAW_ROWS`, `erw_unsaved` asks only for the tab's own values. *Zufall* is there with the tab's presets
   (*Gegner*, *Reset*: `TOUR_CHARS`, *Items*: `TOUR_PERITEM`, *Tuning*: always), no longer with step 6.
 - ***Erweitert* starts on *Gegner***, in the tuning class too (user, same day: the tuning preset was chosen just before).
@@ -1102,9 +1102,16 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - **Test pitfall:** `classtest.items(g)` joins two-column rows, so its indexes are not the menu's behind them; a loop over item numbers
   needs `items(g, raw=True)` (tunemouse found no tab on *Items* for that reason).
 
-## Where "down" leads from the last row to the buttons (measured 2026-12-22, open: the user is still thinking about it)
+## Where "down" leads from the last row to the buttons (user 2026-12-22: the same button from every column)
 
-- Lists: columns 1 and 2 -> *Bearbeiten*, 3 and 4 -> *Weiter* (tuning) or *Zurück* (*Figuren*, *Items*) (`pick_nav`, `list_nav`). The user: "das macht keinen sinn".
-- Tables (*Figuren*, *Items*, variants, strengths): the button nearest below the column (`grid_target`); from the last row that is *Zurück*.
-- *Tuning* > *Bearbeiten*: *Speichern*. Tabs of *Erweitert*: *Zufall* (without it *Standard*), then *Zurück*.
-- Measured by selecting the last row's items directly; a column kept from further up (`km_gx`) can lead to another button.
+- Lists of presets: *Bearbeiten* (`pick_nav`, `list_nav`; before, columns 3 and 4 led to *Weiter* / *Zurück*). "Up" from the first entry: *Zurück*.
+- Pages with values (`GRID_BACK`: *Figuren*, *Items*, variants, *Tuning* > *Bearbeiten*): *Zurück*, down and up, because own presets
+  save themselves. `page_target` (model.page_target) wraps `grid_target`. Between the buttons nothing changed: with an own preset, down from
+  *Zurück* goes to the lower line, then to the first value.
+- *Tuning* > *Bearbeiten* (`grid_nav_kart`) is no table: left and right still change the values, only up and down go by the places of
+  the items. So left / right along the buttons reach *Speichern* there now.
+- Tabs of *Erweitert*: as before, *Zufall* (without it *Originalwerte*), then *Zurück*. Short tuning page: *Weiter*.
+- The button *Standard* of the tabs is called *Originalwerte* / *Reset*, and so is the old *Zurücksetzen* of the edit pages
+  (user, same day: *Zurücksetzen* right above *Zurück* is easy to mix up). On the edit pages
+  the same word takes back the changes, on a tab it sets the game's values. Code names stay `TAB_STD`, `erw_std`.
+- Check: `grid_test.py <out> down`.

@@ -68,13 +68,15 @@ def edit_page(g, out, rak):
     places = C.edit_button_places(g, E.EDIT_ITEM_SAVE)
     check("... the three buttons in one line", places == C.EDIT_PLACES[3], str(places))
     order = [E.EDIT_ITEM_SAVE, E.EDIT_ITEM_RESET, E.EDIT_ITEM_BACK]
-    for keys, way in ((("right", "down"), order), (("left", "up"), order[::-1])):
-        for key in keys:
-            got = []
-            for item in way[:2]:
-                (C.press if key in ("left", "right") else C.nav)(g, key, item=item)
-                got.append(C.sel(g))
-            check("... '%s' steps through them" % key, got == way[1:], str(got))
+    for key, way in (("right", order), ("left", order[::-1])):
+        got = []
+        for item in way[:2]:
+            C.press(g, key, item=item)
+            got.append(C.sel(g))
+        check("... '%s' steps through them" % key, got == way[1:], str(got))
+    for key, row in (("down", 0), ("up", P.EDIT_ROWS - 1)):
+        got = [C.nav(g, key, item=item) for item in order]
+        check("... '%s' leads back to the values" % key, got == [row] * 3, str(got))
     for n, item in enumerate(order):
         g.write(g.menu + 0x148, struct.pack("<i", item))
         time.sleep(0.3)
@@ -85,9 +87,9 @@ def edit_page(g, out, rak):
     check("right on Motorkraft: 350", C.tune_values(g)[1] == 350, str(C.tune_values(g)))
     check("... the title says (geändert)", "nder" in title(g), title(g))
     g.shot(os.path.join(out, "edit_changed.png"))
-    # Zurücksetzen: at once (1.14; before: a question)
+    # Originalwerte: at once (1.14; before: a question)
     C.press(g, "select", item=E.EDIT_ITEM_RESET)
-    check("Zurücksetzen: Rakete's values again, the cursor stays", g.menu_state() == P.PAGE_KART and C.tune_values(g) == rak
+    check("Originalwerte: Rakete's values again, the cursor stays", g.menu_state() == P.PAGE_KART and C.tune_values(g) == rak
           and C.sel(g) == E.EDIT_ITEM_RESET, "%s %s %s" % (g.menu_state(), C.sel(g), C.tune_values(g)))
     # Speichern from a built-in preset: the first free slot (2: slot 1 is taken), then its name
     C.press(g, "right", item=1)
@@ -113,7 +115,7 @@ def edit_page(g, out, rak):
     check("a change of an own preset: not in the slot yet, the title says (geändert)",
           slot(g, 1)[:8] == old != new and "Eigene 2" in title(g) and "nder" in title(g), title(g))
     C.press(g, "select", item=E.EDIT_ITEM_RESET)
-    check("... Zurücksetzen: the slot's values", tuple(C.tune_values(g)) == old, str(C.tune_values(g)))
+    check("... Originalwerte: the slot's values", tuple(C.tune_values(g)) == old, str(C.tune_values(g)))
     C.press(g, "right", item=1)
     C.press(g, "back")
     check("Esc: the slot has the new values, no question; the list, the cursor on it", slot(g, 1)[:8] == new

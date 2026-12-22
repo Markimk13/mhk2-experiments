@@ -313,11 +313,11 @@ def middle_step(g, shot, preset):
     check("Formel 1 chosen", preset(), P.PRESET_F1)
     press(g, "select", P.PICK_ITEM_EDIT)
     shot("mid_edit")
-    check("Bearbeiten: two rows, Zurücksetzen, Zurück", (g.menu_state(), shown(g)), (P.PAGE_KART, [0, 1, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK]))
+    check("Bearbeiten: two rows, Originalwerte, Zurück", (g.menu_state(), shown(g)), (P.PAGE_KART, [0, 1, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK]))
     names = P.TUNE_LIMIT_ITEM["kart"] + 2
     check("... the names of the rows", [bool(re.sub("<[^>]*>", "", x)) for x in texts(g)[names:names + 8]], [True] * 2 + [False] * 6)
     check("... the line Am Limit", "km/h" in texts(g)[P.TUNE_LIMIT_ITEM["kart"]])
-    check("... the keys", [C.nav(g, "down") for _ in range(4)], [1, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK, 0])
+    check("... the keys", [C.nav(g, "down") for _ in range(3)], [1, P.EDIT_ITEM_BACK, 0])
     press(g, "left", 0)
     press(g, "left", 1)
     press(g, "left", 1)
@@ -325,7 +325,7 @@ def middle_step(g, shot, preset):
     check("two values changed, the other six stay", (mine[0] != base[0], mine[1] != base[1], mine[2:]), (True, True, base[2:]))
     shot("mid_edit_changed")
     press(g, "select", P.EDIT_ITEM_RESET)
-    check("Zurücksetzen: Formel 1 again", tune(), base)
+    check("Originalwerte: Formel 1 again", tune(), base)
     if g.menu_state() != P.PAGE_KART:
         g.page(P.PAGE_KART)
         time.sleep(0.4)
@@ -475,11 +475,11 @@ def test_tuning(out):
         check("Erweitert: the tabs Tuning and Gegner, no Items yet", [k - first for k in shown(g) if k >= first], tabs(1, tune=True))
         press(g, "select", first + P.TAB_TUNE)
         first = C.tab_item(g, 0)
-        check("the tab Tuning: Zufall and Standard", [k - first for k in shown(g) if k >= first], [P.TAB_TUNE, P.TAB_OPP, P.TAB_RANDOM, P.TAB_STD])
+        check("the tab Tuning: Zufall and Originalwerte", [k - first for k in shown(g) if k >= first], [P.TAB_TUNE, P.TAB_OPP, P.TAB_RANDOM, P.TAB_STD])
         press(g, "select", first + P.TAB_STD)
         if g.menu_state() == P.PAGE_CONF:
             press(g, "select", P.CONF_ITEM_YES)
-        check("Standard: 300 cc, not 250 cc", preset(), P.TOUR_PRESETS[0])
+        check("Originalwerte: 300 cc, not 250 cc", preset(), P.TOUR_PRESETS[0])
         C.set_i32(g, P.TUNE_VALUES + 4, 425)                      # values of no preset: they do not count
         win(g, 5)
         check("a win with other values: still the short page", tune_steps(g), (0, 0))
@@ -500,7 +500,7 @@ def test_tuning(out):
         check("every preset, Bearbeiten", (P.PICK_ITEM_EDIT in shown(g), len(shown(g)) > 20), (True, True))
         press(g, "select", P.PICK_ITEM_EDIT)
         shot("whole_edit")
-        check("Bearbeiten: the %d rows, Speichern, Zurücksetzen, Zurück" % P.EDIT_ROWS, shown(g),
+        check("Bearbeiten: the %d rows, Speichern, Originalwerte, Zurück" % P.EDIT_ROWS, shown(g),
               list(range(P.EDIT_ROWS)) + [P.EDIT_ITEM_SAVE, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK])
         check("the goal of the tuning class is gone", champ(g, 5)[P.CHAMP_ITEM_ERW + 2], T[P.TXT_TOUR_GOAL0 + state(g)[0]])
     finally:
@@ -643,7 +643,7 @@ def test_old(out):
 
 
 def test_random(out):
-    """"Zufall" and "Standard" leave the tuning values alone outside the tuning class and while it is
+    """"Zufall" and "Originalwerte" leave the tuning values alone outside the tuning class and while it is
     locked; on the short tuning page they choose among its five presets."""
     save(4, 0x1F)
     g = C.G.Game(C.NEW_EXE)

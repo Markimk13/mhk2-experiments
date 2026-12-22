@@ -1,11 +1,13 @@
 """The tables (payload/grid.py, 1.14): the cursor by arrow keys, open and closed cells, the keys for more than one
 step, the mouse. No race, no keyboard, focus or mouse of the user.
 
-usage: grid_test.py <out dir> chars|items|vars|keys|mouse ...      (several at once: each in its own process)
+usage: grid_test.py <out dir> chars|items|vars|down|keys|mouse ...      (several at once: each in its own process)
 
-chars, items, vars   a walk of random arrow keys over the page against model.grid_target; Enter opens a cell (type 3,
+chars, items, vars   a walk of random arrow keys over the page against model.page_target; Enter opens a cell (type 3,
                      arrows), left / right change it, Enter or Esc closes it (type 1, » «), up / down close and move;
                      Ja / Nein turns around with Enter; Esc on a closed cell leaves the page. Pictures.
+down                 the buttons from every column: "Zurück", and up again into the column; "Tuning" > "Bearbeiten"
+                     with a built-in and an own preset.
 keys                 Bild auf / ab, Pos1, Ende on a page with one column and in the tables; left / right held: faster.
 mouse                (ghost_mouse.exe) the mouse opens the cell it is on; its arrows change the value."""
 import os
@@ -65,7 +67,7 @@ def goto(g, target):
         if item == target:
             break
         for w in range(4):
-            t = M.grid_target(items, item, w, x)
+            t = M.page_target(g.menu_state(), items, item, w, x)
             nx = items[t][1] if w > 1 else x
             if (t, nx) not in seen:
                 seen.add((t, nx))
@@ -80,7 +82,7 @@ def walk(g, steps, seed):
     item, x = C.sel(g), column(g)
     for _ in range(steps):
         way = rnd.randrange(4)
-        want = M.grid_target(items, item, way, x)
+        want = M.page_target(g.menu_state(), items, item, way, x)
         key(g, ("up", "down", "left", "right")[way])
         if C.sel(g) != want:
             wrong.append((item, way, want, C.sel(g)))
@@ -182,6 +184,66 @@ def variants(g, out):
     check(g.menu_state() == P.PAGE_ITEMD, "Esc on a closed cell: the grid", g.menu_state())
 
 
+def down(g, out):
+    """Down through every column of the pages with values: "Zurück" is the first button reached, up from it the value."""
+    def column_walk(name, page):
+        first, back = Q.GRID_BACK[page]
+        items, wrong = layout(g), []
+        top = min(y for n, (t, x, y) in enumerate(items[:first]) if t not in (0, 2))
+        for n, (t, x, y) in enumerate(items[:first]):
+            if t in (0, 2) or y > top + Q.GRID_ROW_TOL:
+                continue
+            g.page(page)
+            time.sleep(0.4)
+            if page != P.PAGE_KART:
+                goto(g, n)
+            at = [C.sel(g)]
+            while at[-1] < first and len(at) < 14:
+                key(g, "down")
+                at.append(C.sel(g))
+            key(g, "up")
+            up = C.sel(g)
+            g.page(page)
+            time.sleep(0.4)
+            if page != P.PAGE_KART:
+                goto(g, n)
+            else:
+                C.nav(g, "up", n)
+            if page != P.PAGE_KART:
+                key(g, "up")
+            if (at[-1], up, C.sel(g)) != (back, at[-2], back):
+                wrong.append((n, at, up, C.sel(g)))
+        check(not wrong, "%s: down and up from every column to Zurück, up from it back to the value" % name, wrong[:4])
+
+    for name, page in (("Figuren", P.PAGE_CHARS), ("Items", P.PAGE_ITEMD), ("variants", P.PAGE_VARS)):
+        g.write(P.ITEMX_SEL, struct.pack("<i", 5))
+        g.page(page)
+        time.sleep(0.8)
+        column_walk(name, page)
+    C.set_i32(g, 0x10, 5)
+    g.page(P.PAGE_TUNING)
+    time.sleep(0.6)
+    C.press(g, "select", Q.PICK_ITEM_EDIT)
+    check(g.menu_state() == P.PAGE_KART, "Tuning: Bearbeiten", g.menu_state())
+    column_walk("Tuning, built-in", P.PAGE_KART)
+    C.press(g, "select", Q.EDIT_ITEM_SAVE)                     # an own preset: the name page, then its edit page
+    time.sleep(0.5)
+    g.page(P.PAGE_KART)
+    time.sleep(0.6)
+    shown = [k for k in range(Q.EDIT_ITEM_SAVE, Q.EDIT_ITEM_BACK + 1) if layout(g)[k][0]]
+    check(len(shown) == 5, "Tuning, own preset: five buttons in two lines", shown)
+    column_walk("Tuning, own preset", P.PAGE_KART)
+    g.page(P.PAGE_KART)
+    time.sleep(0.4)
+    seen = []
+    for _ in range(24):
+        key(g, "down")
+        seen.append(C.sel(g))
+    n = seen.index(Q.EDIT_ITEM_BACK)
+    check(seen[n + 1] in (Q.EDIT_ITEM_RENAME, Q.EDIT_ITEM_RESET) and seen[n + 2] == 0, "down again: the lower line, then the first value", seen)
+    g.shot(os.path.join(out, "down_kart.png"))
+
+
 def hold(g, bit, secs):
     g.write(P.REP_INJ, struct.pack("<I", 1 << bit))
     time.sleep(secs)
@@ -243,7 +305,7 @@ def keys(g, out):
     check("1200" in cell(g, Q.VARS_ROWS + 3), "size of a variant: Ende = 1200 %", cell(g, Q.VARS_ROWS + 3))
     goto(g, Q.VARS_ROWS)
     hold(g, END, 0.12)
-    check("100" in cell(g, Q.VARS_ROWS) and cell(g, 0).endswith(" 0 %"), "chance: Ende = 100 %, Normal 0 %", (cell(g, Q.VARS_ROWS), cell(g, 0)))
+    check("100" in cell(g, Q.VARS_ROWS) and cell(g, 0).endswith(">0 %"), "chance: Ende = 100 %, Normal 0 %", (cell(g, Q.VARS_ROWS), cell(g, 0)))
 
 
 def mouse(g, out):
@@ -280,7 +342,7 @@ def main():
         g = C.G.Game(exe)
         try:
             ready(g)
-            {"chars": chars, "items": grid_items, "vars": variants, "keys": keys, "mouse": mouse}[part](g, out)
+            {"chars": chars, "items": grid_items, "vars": variants, "down": down, "keys": keys, "mouse": mouse}[part](g, out)
         finally:
             g.kill()
             time.sleep(0.5)

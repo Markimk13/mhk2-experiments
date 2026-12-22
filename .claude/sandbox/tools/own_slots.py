@@ -194,7 +194,7 @@ def test_list(kind, out):
         check("... the slot as before while the page is open", L.slot(g, 0)[0], v)
         shot("edit_own_changed")
         press(g, "select", L.save + 3)
-        check("Zurücksetzen: the slot's values at once", (L.get(g), L.preset(g), g.menu_state(), C.sel(g)), (v, own1, L.edit, L.save + 3))
+        check("Originalwerte: the slot's values at once", (L.get(g), L.preset(g), g.menu_state(), C.sel(g)), (v, own1, L.edit, L.save + 3))
         press(g, there, L.cell)
         press(g, there, L.cell + 1)
         if not L.F:                                      # the trip to an item's strengths or variants is no leaving
@@ -521,7 +521,7 @@ def test_mouse(kind):
         check("the edit page of a built-in preset: its three buttons in one line can be hovered",
               (sorted({k[0] for k in hits}), C.edit_button_places(g, L.save)), ([cell] + three, C.EDIT_PLACES[3]))
         at(L.save + 3)
-        check("a click on Zurücksetzen there: the page stays", g.menu_state(), L.edit)
+        check("a click on Originalwerte there: the page stays", g.menu_state(), L.edit)
         at(L.save + 4)
         check("a click on Zurück there: the list", g.menu_state(), L.page)
         hits = page_hits
@@ -546,7 +546,7 @@ def test_mouse(kind):
         press(g, "back")
         check("... and back", g.menu_state(), L.edit)
         at(L.save + 3)
-        check("a click on Zurücksetzen: the page stays", g.menu_state(), L.edit)
+        check("a click on Originalwerte: the page stays", g.menu_state(), L.edit)
         at(L.save + 2)
         check("a click on Löschen: the question", g.menu_state(), P.PAGE_CONF)
         press(g, "back")

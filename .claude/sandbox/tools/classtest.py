@@ -1319,14 +1319,14 @@ def scenario_tuning():
         check("'Jupiter' sets the gravity to 250 %, its kart values are those of 250 cc",
               tune_values(g), TUNE_DEFAULT[:7] + (250,))
 
-        note("-- 'Gegner' is no part of the tuning class (patch 1.10): presets and 'Zurücksetzen' leave its values alone")
+        note("-- 'Gegner' is no part of the tuning class (patch 1.10): presets and 'Originalwerte' leave its values alone")
         set_opp(g, 150)
         set_improved(g, 6)
         pick_load(g, "Rakete")
         check("loading a preset leaves them alone", (tune_values(g), opp(g), improved(g)), (TUNE_PRESETS[5][1], 150, 6))
         step_row(g, 2, "right")
         press(g, "select", P.EDIT_ITEM_RESET)
-        check("'Zurücksetzen' too (back to the preset loaded last)", (tune_values(g), opp(g), improved(g)),
+        check("'Originalwerte' too (back to the preset loaded last)", (tune_values(g), opp(g), improved(g)),
               (TUNE_PRESETS[5][1], 150, 6))
         set_opp(g, OPP_STD)
         set_improved(g, 0)
@@ -1340,7 +1340,7 @@ def scenario_tuning():
         note("   %r" % (its,))
         check("'Bearbeiten' opens page 1Fh, first row selected", (g.menu_state(), sel(g)), (PAGE_KART, 0))
         check("its rows", [t for _, _, t in its[:8]], kart_texts(TUNE_DEFAULT) + world_texts(TUNE_DEFAULT))
-        check("its item types: %d rows; Speichern, (Umbenennen hidden), (Löschen hidden), Zurücksetzen, Zurück" % P.EDIT_ROWS,
+        check("its item types: %d rows; Speichern, (Umbenennen hidden), (Löschen hidden), Originalwerte, Zurück" % P.EDIT_ROWS,
               [t for t, _, _ in its[:P.EDIT_ITEM_BACK + 1]], [3] * P.EDIT_ROWS + [1 if b else 0 for _, _, b in P.EDIT_BUTTONS])
         check("its title", its[-1][2], "250 cc")
         bad = []

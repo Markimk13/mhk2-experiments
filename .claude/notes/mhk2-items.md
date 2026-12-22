@@ -716,10 +716,10 @@ the other 2 too. and the "Zufall" button should be at the same place for all too
   `list_base`, `list_migrate`.
 - **Entry numbers:** 0 *Geändert*, 1.. the built-in presets (unchanged, so *Profis*, *David* and *Gleich schnell*
   work as before), 20h..27h the own slots (LIST_OWN0: a later preset moves no slot). *Standard* of *Figuren* is
-  new (`cp_std`, CHARS_STD 10, shown on top of its column): the base of *Zurücksetzen* and what a new save has.
+  new (`cp_std`, CHARS_STD 10, shown on top of its column): the base of *Originalwerte* and what a new save has.
 - **Choice:** the preset value is the entry the rows equal now (`lists_changed` after every step: the one
   copied last, the built-in ones, the slots, else 0); FIGL_LAST / ITML_LAST, as TUNE_LAST, is the base for
-  "(geändert)", *Speichern* and *Zurücksetzen*. A step back to the preset's value makes it the preset again. A slot
+  "(geändert)", *Speichern* and *Originalwerte*. A step back to the preset's value makes it the preset again. A slot
   saved from *Gleich schnell* has its fixed *Tempo* values, no "Auto".
 - **Storage:** entries 48..55 (LIST_BASE 23F4h): 2 x 8 slots of 5Ah bytes (36 words, name 16, filled). In entry 56
   behind the old own cells: LIST_MARK `LOT8` (2A24h), FIGL_LAST, ITML_LAST, OWN_LIST. Without the mark

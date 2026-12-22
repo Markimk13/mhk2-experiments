@@ -1,6 +1,6 @@
 """The four tabs behind "Erweitert" (PAGE_ERW "Tuning", PAGE_OPP, PAGE_ITEMS, PAGE_RESET; 1.14) in a test build without keys, focus or
 mouse: the button on the championship page and its lines, what each tab says about its settings, the keys, the rows of the presets
-(left, right, Enter), the ways in and out, "Zufall" and "Standard" with and without the question.
+(left, right, Enter), the ways in and out, "Zufall" and "Originalwerte" with and without the question.
 Belongs in .claude/sandbox/tools/.
 
 usage: erw_page.py <out dir> [plain] [draws] [tuning] [steps] [desc] [desc2] [fuzz] [look]      (default: all)
@@ -33,7 +33,7 @@ T = S.lines()
 DRAWS = {off: values for off, _, values in P.ERW_DRAWS}      # "Zufall" draws these rows too
 
 
-# what "Standard" sets on a tab
+# what "Originalwerte" sets on a tab
 STOCK = {P.TAB_OPP: {P.OPP_VALUE: P.OPP_STANDARD, P.NEW_VALUE: 0, P.KARTS_VALUE: 7, P.STARTPOS_VALUE: 0, P.PERCHAR_VALUE: 0},
          P.TAB_ITEMS: {P.ITEM_RESPAWN_VALUE: P.RESPAWN_STD, P.ITEM_SPECIAL_VALUE: 0, P.ITEM_PERITEM_VALUE: 0},
          P.TAB_RESET: {P.RESET_VALUES + 4 * k: x for k, x in enumerate(P.RESET_DEFAULTS)}}
@@ -166,7 +166,7 @@ def test_plain(out):
               [*range(len(P.OPP_ITEM_ROWS)), tab(g, P.TAB_RANDOM), P.OPP_ITEM_CHARS + 1, tab(g, P.TAB_OPP)])
         check("up from the tab: Zurück, then Zufall", (C.nav(g, "up"), C.nav(g, "up")), (P.OPP_ITEM_CHARS + 1, tab(g, P.TAB_RANDOM)))
         press(g, "right")
-        check("right on Zufall: Standard", where(g), (P.TAB_OPP, tab(g, P.TAB_STD)))
+        check("right on Zufall: Originalwerte", where(g), (P.TAB_OPP, tab(g, P.TAB_STD)))
         press(g, "left")
         check("left: back", where(g), (P.TAB_OPP, tab(g, P.TAB_RANDOM)))
         for k, key, to in ((P.TAB_OPP, "right", P.TAB_ITEMS), (P.TAB_ITEMS, "right", P.TAB_RESET), (P.TAB_RESET, "right", P.TAB_OPP), (P.TAB_OPP, "left", P.TAB_RESET),
@@ -180,7 +180,7 @@ def test_plain(out):
         check("down through it", [C.nav(g, "down") for _ in range(6)], [0, 1, 2, tab(g, P.TAB_RANDOM), 3, tab(g, P.TAB_RESET)])
         shot("reset")
         press(g, "select", tab(g, P.TAB_STD))
-        check("Standard there: the cursor stays", where(g), (P.TAB_RESET, tab(g, P.TAB_STD)))
+        check("Originalwerte there: the cursor stays", where(g), (P.TAB_RESET, tab(g, P.TAB_STD)))
         press(g, "select", tab(g, P.TAB_ITEMS))
         check("Enter on the tab Items: its page", where(g), (P.TAB_ITEMS, tab(g, P.TAB_ITEMS)))
         shot("items")
@@ -217,14 +217,14 @@ def test_plain(out):
         check("the championship page's line", texts(g)[10], champ_line(g))
         shot("champ_random")
         to_erw(g)
-        # "Standard": only the open tab
+        # "Originalwerte": only the open tab
         for k in (P.TAB_ITEMS, P.TAB_RESET, P.TAB_OPP):
             put(g, KARTS_VALUE=13, STARTPOS_VALUE=1, ITEM_RESPAWN_VALUE=20, ITEM_SPECIAL_VALUE=10, PERCHAR_VALUE=1, ITEM_PERITEM_VALUE=1, OPP_VALUE=120, NEW_VALUE=3)
             g.write(g.gp + P.RESET_VALUES, struct.pack("<3i", 20, 10, 30))
             press(g, "select", tab(g, k))
             rest = others(g, k)
             press(g, "select", tab(g, P.TAB_STD))
-            check("Standard on tab %d: its rows, the cursor stays" % k, ([v(g, o) for o in STOCK[k]], where(g)), (list(STOCK[k].values()), (k, tab(g, P.TAB_STD))))
+            check("Originalwerte on tab %d: its rows, the cursor stays" % k, ([v(g, o) for o in STOCK[k]], where(g)), (list(STOCK[k].values()), (k, tab(g, P.TAB_STD))))
             check("... the other tabs stay", others(g, k), rest)
         press(g, "select", tab(g, P.TAB_OPP))
         # values that no preset has: the question, only on their tab
@@ -241,7 +241,7 @@ def test_plain(out):
         press(g, "back")
         check("Abbrechen: nothing changed, the cursor on the button", (v(g, P.CHAR_TEMPO_VALUES), where(g)), (110, (P.TAB_OPP, tab(g, P.TAB_RANDOM))))
         press(g, "select", tab(g, P.TAB_STD))
-        check("Standard: no question (the values of Figuren stay)", (where(g), v(g, P.CHAR_TEMPO_VALUES)), ((P.TAB_OPP, tab(g, P.TAB_STD)), 110))
+        check("Originalwerte: no question (the values of Figuren stay)", (where(g), v(g, P.CHAR_TEMPO_VALUES)), ((P.TAB_OPP, tab(g, P.TAB_STD)), 110))
         press(g, "select", tab(g, P.TAB_RANDOM))
         press(g, "select", P.CONF_ITEM_YES)
         check("Ja: drawn", (v(g, P.CHARS_PRESET_VALUE) > 0, where(g)), (True, (P.TAB_OPP, tab(g, P.TAB_RANDOM))))
@@ -476,10 +476,10 @@ def test_desc(out, second=False):
         cells(P.ITEM_CELL_VALUES, P.item_preset_values(P.ITEMS_STD))
         tune(P.TUNE_PRESETS[4][1])
         page()
-        for what in ("Zufall", "Zufall", "Standard"):
+        for what in ("Zufall", "Zufall", "Originalwerte"):
             page()
-            press(g, "select", tab(g, P.TAB_STD if what == "Standard" else P.TAB_RANDOM))
-            check("%s: still the tab" % what, where(g), (P.TAB_TUNE, tab(g, P.TAB_STD if what == "Standard" else P.TAB_RANDOM)))
+            press(g, "select", tab(g, P.TAB_STD if what == "Originalwerte" else P.TAB_RANDOM))
+            check("%s: still the tab" % what, where(g), (P.TAB_TUNE, tab(g, P.TAB_STD if what == "Originalwerte" else P.TAB_RANDOM)))
             same("%s, at once" % what)
         page()
         before = texts(g)[0]
