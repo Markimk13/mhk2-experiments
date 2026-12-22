@@ -272,3 +272,10 @@ part of the game's own time from the fall into the water or the deep to the rese
   2026-12-21): 0 % the reset 0.30 s after the kart was set down, no fall animation; 100 % 1.27 s from the fall to the
   reset (the build before, 1.14-pre134: 1.27 s); 200 % 2.53 s; 400 % 5.10 s; 150 cc with the value at 400 %: 1.27 s.
 - Tests: `tests/test_fall.py`; `fall_page_look.py` (menu), `fall_time_test.py` (race).
+- **Every way back to the road** (read in the code 2026-12-22, for a split of *Runterfall-Zeit* that the user asked about, not built):
+  - Water, depth: surface kind 3 -> FALL_STORE 0x431B97, animation 15, 1.1 to 1.4 s, then "reset car" (0x42E0FB). *Runterfall-Zeit*.
+  - The border of the track: surface kind 4 -> "reset car" at once (0x431B51, `border_drop`).
+  - The reset key: input "respawn" (0x5982B4), read at 0x43AF6B -> "respawn car" (0x43B016), at once; its own handler at 0x430C4E.
+  - The game's helper: car+5Ch, fn 0x438560 (read, not measured): 1.5 s of a condition that looks like "against the way", or a position out of range -> "reset car"; 0x43A7BF probably asks it for
+    a kart that hardly moves with the throttle down.
+  - The last three take 0 s in the game, so a % of the game's time says nothing for them: seconds.

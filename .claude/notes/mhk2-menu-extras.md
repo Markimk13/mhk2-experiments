@@ -1078,3 +1078,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   row builder had 64 on the stack: the game died on "Gleich schnell (geändert)". A caller of `tune_text` for rows 0,
   *Pro Figur*, *Pro Item* needs 128 bytes.
 - Tests: `erw_page.py` (plain, draws, tuning, steps, desc, desc2, fuzz with SEED, look), `tour_test.py`, classtest gegner.
+- **Names on the row of a preset:** above NAME_WIDE_ROW (112) in the scale of the list (0.6), above NAME_WIDE (178) in 0.38. With 178
+  as the only limit the left arrow stood in "Per item" for names such as "No fake boxes"; only visible while the row is selected.
+- **Test pitfall:** `classtest.items(g)` joins two-column rows, so its indexes are not the menu's behind them; a loop over item numbers
+  needs `items(g, raw=True)` (tunemouse found no tab on *Items* for that reason).

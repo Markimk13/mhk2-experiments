@@ -1284,3 +1284,11 @@ Older sections above say "special", "factor", km_gs3, km_lensx, km_ballk, km_hol
   A race's settings (`settings()` of `item_base.py`) hold the block too: a tool that writes a block of its own must set `s["block"]`, or
   the race has the default variants (`flying` and `balls` missed for that reason).
   In a race with a computer kart as the target it drives off while the item is moved: use mode 3 (two players, both stand).
+- **Built-in presets with variants** (2026-12-22, user: "paar neue presets für item varianten finden"): *Wundertüte*, *Jackpot*,
+  *Turbo-Lotto*, *Fallen-Mix*, entries 12..15 (`ITEM_PRESET_VARS`, `ITEMS_VAR0`). `item_preset_block(k)` builds their block, the
+  payload has them in the table `item_preset_vars`, `vars_ptr` returns a pointer into it, so choosing, comparing and the list of
+  changes work as for an own slot. *Wundertüte* and *Jackpot* have the cells of *Standard*: only cells and block together name
+  an entry. While the variants are not open (`vars_on`), `itml_ptr` says "no such entry": the list hides them, ← / → skip them,
+  and *Zufall* draws from `itml_n` entries. A further preset with variants goes to the end; one without some would have to
+  stand before `ITEMS_VAR0`, which the saves forbid, so it needs that rule changed.
+  An item that lost the variants its preset has is listed as "2 Varianten". Tests: `items_var_presets.py`.

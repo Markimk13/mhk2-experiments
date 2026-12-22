@@ -280,7 +280,7 @@ def rows(g):
         if k == 1:
             changes = model.changes_chars(T, cells, P.char_preset_values(base))
         else:
-            changes = model.changes_items(T, cells, g.read(g.gp + P.var_block(0), P.VAR_BLOCK), P.item_preset_values(base))
+            changes = model.changes_items(T, cells, g.read(g.gp + P.var_block(0), P.VAR_BLOCK), P.item_preset_values(base), P.item_preset_block(base))
         want.append(model.erw_row(T, T[line] % (value, name), T[desc0 + e - 1] % ()) if 0 < e <= n else
                     model.erw_row(T, T[line] % (value, name), changes=changes))
     return got, [S.clean(w) for w in want]
@@ -321,7 +321,7 @@ def test_fuzz(out, rounds=20):
             for k in few(len(items)):
                 lo, hi, step, std = P.item_cell_table(P.ITEM_CELLS[k])
                 items[k] = rnd.choice((lo, hi, std, lo + step * rnd.randrange((hi - lo) // step + 1)))
-            block = bytes(P.VAR_BLOCK)
+            block = P.item_preset_block(itml)
             for i in few(8) if rnd.random() < 0.5 else ():
                 n, left, var = rnd.randrange(1, P.VAR_MAX + 1), 100, []
                 for w in range(n):
@@ -335,7 +335,7 @@ def test_fuzz(out, rounds=20):
             for first, values in ((P.TUNE_VALUES, tune), (P.CHAR_TEMPO_VALUES, chars), (P.ITEM_CELL_VALUES, items)):
                 g.write(g.gp + first, struct.pack("<%di" % len(values), *values))
             g.write(g.gp + P.var_block(0), block)
-            same = tuple(chars) == P.char_preset_values(figl), tuple(items) == P.item_preset_values(itml) and not any(block)
+            same = tuple(chars) == P.char_preset_values(figl), tuple(items) == P.item_preset_values(itml) and block == P.item_preset_block(itml)
             put(g, FIGL_LAST=figl, ITML_LAST=itml, CHARS_PRESET_VALUE=figl if same[0] else 0, ITEM_PRESET_VALUE=itml if same[1] else 0)
             got, want = rows(g)
             cut += sum(T[P.TXT_CHG_MORE].split("%d")[1] in x for x in got)
