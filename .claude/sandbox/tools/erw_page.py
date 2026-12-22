@@ -483,7 +483,7 @@ def test_tuning(out):
         shot("champ")
         to_erw(g)
         t = texts(g)
-        check("the tab Tuning: its preset in the row", (t[0], ", %s: " % tune_name(4) in t[P.ERW_ITEM_INFO]), (tune_name(4), True))
+        check("the tab Tuning: its preset in the row", (t[0], tune_name(4) not in t[P.ERW_ITEM_INFO]), (tune_name(4), True))
         check("down through the page", [C.nav(g, "down") for _ in range(5)],
               [0, P.ERW_ITEM_LIST, tab(g, P.TAB_RANDOM), P.ERW_ITEM_BACK, tab(g, P.TAB_TUNE)])
         shot("erw")
@@ -511,7 +511,7 @@ def test_tuning(out):
             now = tune_preset(g)
             seen.add(now)
             check("Alles Zufall %d: the tuning preset %s -> %s, its name shown" % (n, before, now),
-                  (now is not None and now != before, ", %s: " % tune_name(now) in texts(g)[P.ERW_ITEM_INFO], v(g, P.TUNE_LAST)), (True, True, now))
+                  (now is not None and now != before, texts(g)[0] == tune_name(now), v(g, P.TUNE_LAST)), (True, True, now))
         check("different draws", len(seen) >= 3)
         shot("random")
         C.set_i32(g, P.TUNE_VALUES + 4, 425)
@@ -520,8 +520,8 @@ def test_tuning(out):
             check("changed tuning values: the question %d" % conf, (g.menu_state(), texts(g)[3]), (P.PAGE_CONF, T[P.TXT_ERW_CONF0 + conf]))
             shot("conf%d" % conf)
             press(g, "select", P.CONF_ITEM_NO)
-            check("Abbrechen: nothing lost, (geändert) in the line",
-                  (v(g, P.TUNE_VALUES + 4), C.sel(g), T[P.TXT_CHG_CHANGED].split("%s")[1] + ": " in texts(g)[P.ERW_ITEM_INFO]), (425, item, True))
+            check("Abbrechen: nothing lost, (geändert) in the row",
+                  (v(g, P.TUNE_VALUES + 4), C.sel(g), T[P.TXT_CHG_CHANGED].split("%s")[1] in texts(g)[0]), (425, item, True))
         shot("changed")
         press(g, "select", tab(g, P.TAB_STD))
         press(g, "select", P.CONF_ITEM_YES)
