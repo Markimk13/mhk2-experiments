@@ -1,12 +1,13 @@
 """The menu pages of the patch with a simulated mouse, the keys Q and E, and where the arrow keys lead (1.14, #41), in test
 builds without keys, focus or mouse of the user. Belongs in .claude/sandbox/tools/.
 
-usage: mouse_pages.py <out dir> mouse|keys|ways [page hex ...]
+usage: mouse_pages.py <out dir> mouse|keys|ways|own [page hex ...]
   mouse  (ghost_mouse.exe) every page opened with the mouse beside its items (nothing selected) and by clicks: the names and
          texts beside the items must be there at once, not only when the mouse comes over a row; clicks through the tabs
   keys   Q and E on the four tabs and on the three of the challenges: the tab before, the next one, round; held: once
   ways   every item of every page (or of those given), every arrow key: while there is an item that way, the key must lead that
-         way, not back. Prints each key that does not."""
+         way, not back. Left and right on a button stay in its line, round its ends. Prints each key that does not
+  own    the same on the three edit pages with an own preset: two lines of buttons"""
 import os
 import struct
 import sys
@@ -157,13 +158,30 @@ def keys(g, out, pages):
         g.shot(os.path.join(out, "keys_ch%d.png" % n))
 
 
-def ways(g, out, pages):
+EDITS = (P.PAGE_KART, P.PAGE_CHARS, P.PAGE_ITEMD)
+TAB_PAGES = tuple(P.TAB_ITEM0)
+
+
+def own(g, out, pages):
+    """ways on the three edit pages with an own preset (two lines of buttons)."""
+    for page, save in zip(EDITS, (P.EDIT_ITEM_SAVE, P.CHARS_ITEM_SAVE, P.ITEMD_ITEM_SAVE)):
+        g.page(page)
+        time.sleep(0.4)
+        C.press(g, "select", item=save)                 # a copy in the first free slot, its name as it is
+        C.press(g, "back")
+        time.sleep(0.3)
+    ways(g, out, pages or EDITS, True)
+
+
+def ways(g, out, pages, own=False):
     for name, page in OPEN().items():
         if pages and page not in pages:
             continue
         g.page(page)
         time.sleep(0.4)
         items, wrong = places(g), []
+        if own and page in EDITS:
+            check("%s: an own preset, five buttons" % name, sum(t == 1 and y >= P.GRID_Y_BUTTONS for t, _, y in items), 5)
         shown = [n for n, (t, _, _) in enumerate(items) if t in (1, 3)]
         g.shot(os.path.join(out, "ways_%X.png" % page))
         for n in shown:
@@ -172,7 +190,9 @@ def ways(g, out, pages):
             for way in ("up", "down") + (("left", "right") if t == 1 and not cell else ()):
                 that = {"up": lambda m: m[2] < y - 9, "down": lambda m: m[2] > y + 9,
                         "left": lambda m: m[1] < x - 5 and abs(m[2] - y) < 10, "right": lambda m: m[1] > x + 5 and abs(m[2] - y) < 10}[way]
-                if not any(that(items[k]) for k in shown):
+                line = [k for k in shown if abs(items[k][2] - y) < 10]
+                aside = way in ("left", "right") and y >= P.GRID_Y_BUTTONS and page in EDITS + TAB_PAGES
+                if not aside and not any(that(items[k]) for k in shown):
                     continue
                 g.write(g.menu + 0x148, struct.pack("<i", n))
                 time.sleep(0.05)
@@ -190,9 +210,13 @@ def ways(g, out, pages):
                 now = C.sel(g)
                 if now == n and (page, way) in ((P.PAGE_CHL, "down"), (P.PAGE_ACH, "down")):
                     continue                                          # the last row of a list that scrolls
-                if now == n or not that(items[now]):
+                if aside:                                             # in the line, round its ends
+                    order = sorted(line, key=lambda k: items[k][1])
+                    if now != order[(order.index(n) + (1 if way == "right" else -1)) % len(order)]:
+                        wrong.append((n, way, now))
+                elif now == n or not that(items[now]):
                     wrong.append((n, way, now))
-        check("%s (%Xh), %d items: every arrow key goes that way" % (name, page, len(shown)), wrong, [])
+        check(("own preset, " if own else "") + "%s (%Xh), %d items: every arrow key goes that way" % (name, page, len(shown)), wrong, [])
 
 
 def main():

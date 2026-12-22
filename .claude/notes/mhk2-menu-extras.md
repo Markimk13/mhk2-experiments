@@ -1119,7 +1119,9 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 ## Feedback round of 2026-12-22, evening (eleven points on the menus, built after 1.14-pre176)
 
 - **Buttons in their direction** (`grid_target`, `model.grid_target`): among the buttons (y from GRID_Y_BUTTONS on) up / down go by the button's own
-  x, not by the column kept; left / right first in the row, then to the other line that way (`GRID_ASIDE`), only then round. The
+  x, not by the column kept; left / right stay in the row, round its ends (user, same day: "links und rechts nicht mehr die zeile ändern"; alone in its
+  row, a button keeps the cursor, without a sound). The edit page of *Tuning* stepped by item number there and zigzagged between the rows of an own
+  preset's five buttons, until `grid_nav_kart` took left / right too (`mouse_pages.py <out> own`: the three edit pages with an own preset). The
   challenge pages use it too (`button_way`). Check: `mouse_pages.py <out> ways [page hex ...]`, every page, every key.
 - **Lists of presets:** the own column is on the right (`LIST_X_COLS`), its item numbers are still the first ones. The walkthrough hides it and
   moves the others by `LIST_SHIFT`. A tab's row steps in the order that the page reads (`TUNE_ORDER`, `FIGL_ORDER`, `ITML_ORDER` as byte tables
@@ -1131,7 +1133,8 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - ***Weiter* on the tabs** in place of *Zurück*: it leads on to *Starte Meisterschaft*, not back.
 - ***Zufall* changes only what the player sees** ("Falls Aus, es immer aus lassen"): the switches stay, off: no preset is drawn, on: *Tempo*,
   *Verbesserte Gegner* and *Spezial-Items* are not (`draw_rows` asks `opp_hidden`). So the button is there from the first step.
-- **The order is Tuning, Gegner, Items, Reset everywhere:** the resets are last under *Erweitert* and on the pause page.
+- **The order is Tuning, Gegner, Items, Reset everywhere:** the resets are last under *Erweitert* and on the pause page. Under *Erweitert* they have a line of their
+  own when changed (user, same day); four lines (tuning class) make the track picture smaller (`CHAMP_PICTURE_SMALL`), so the walkthrough's goal still fits below (`resets_look.py`).
 - ***Enter: Bearbeiten* above the text**, with an empty line in its place while the cursor is elsewhere (`TXT_ERW_ROW_GAP`), so nothing jumps.
 - **Items: a line per item** (`ERW_ITEM_LINES`, `ERW_ITEM_WIDTH`, `model.erw_item_lines`), up to four names with the same values in one. *Gegner* stays one
   text: seven characters and *Du* with four values each do not fit.

@@ -1985,8 +1985,8 @@ def scenario_gegner():
         its = items(g)
         note("   %r" % (its,))
         check("unlocked: behind the title a button 'Erweitert' and a label that names what is chosen",
-              (len(its), its[9:]), (12, [(1, P.CHAMP_Y_ERW - P.CHAMP_Y_ERW_UP, "Erweitert"),
-                                         (0, P.CHAMP_Y_ERW_LINE - P.CHAMP_Y_ERW_UP, "Gegner: Standard<br>Items: Standard"),
+              (len(its), its[9:]), (12, [(1, P.CHAMP_Y_ERW - P.CHAMP_Y_ERW_UP[1], "Erweitert"),
+                                         (0, P.CHAMP_Y_ERW_LINE - P.CHAMP_Y_ERW_UP[1], "Gegner: Standard<br>Items: Standard"),
                                          (0, P.CHAMP_Y_GOAL, "")]))
         check("two columns: the championship row on top, the track rows beside the picture; the rest stayed",
               [y for _, y, _ in its[:9]], [P.CHAMP_Y_CHAMP, *P.CHAMP_Y_TRACKS, 510, 550, 505, 20])

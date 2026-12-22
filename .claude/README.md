@@ -348,7 +348,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `datpack.py` (writes a .dat archive; as `data\mhk2-02.dat` in a sandbox game it replaces entries of the game's archives)
 - `startpos_test.py` (time trial from a moved start: position, path progress, wraps and laps per frame; see [mhk2-challenges](notes/mhk2-challenges.md))
 - `challenge_test.py` (a challenge in a test build: writes the patch's challenge block, drives, records progress and "done", pictures of the HUD and the minimap; `--weiter` presses "Weiter" on the result overlay and prints the next page)
-- `mouse_pages.py <out dir> mouse|keys|ways [page hex ...]` (every menu page of the patch: with the simulated mouse, are all names there right after a page change, clicks through the tabs, lists and tables; Q and E on the tabs; does every arrow key lead that way; 1.14)
+- `mouse_pages.py <out dir> mouse|keys|ways|own [page hex ...]` (every menu page of the patch: with the simulated mouse, are all names there right after a page change, clicks through the tabs, lists and tables; Q and E on the tabs; does every arrow key lead that way; 1.14)
 - `grid_test.py` (the tables of *Figuren*, *Items* and the variants: the cursor against `model.grid_target`, open and closed cells, Bild auf / ab, Pos1, Ende, held keys, the mouse; parts run side by side; 1.14)
 - `nav_test.py` (left / right on buttons of the challenge page (since 1.14 its tab row), the settings and the tuning page's buttons, and the wrapping list of achievements; 1.12)
 - `load_input_probe.py` (when the frame loop, the menu and the keyboard object start, from the game's start; 1.13)
