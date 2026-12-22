@@ -68,25 +68,6 @@ class OppTempo(unittest.TestCase):
         self.assertEqual(model.opp_tempo(None, 5, 140, 110, equal=(100,) * 7), 140)
 
 
-class OppCharsSummary(unittest.TestCase):
-    """The line of "Gegner" with "Pro Figur": the opponents' tempo range and improved characters."""
-    def test_range_without_the_player(self):
-        std = model.OPP_STANDARD
-        tempo = [200, 30, 80, std, 50, 60, 70]
-        smart = [1, 1, 0, 1, 0, 0, 0]
-        # player 1 drives character 0: its 200 % and its "Verbessert" do not count
-        self.assertEqual(model.opp_chars_summary(tempo, smart, [0], 40), ((30, 80), 2))
-        # two players (0 and 1)
-        self.assertEqual(model.opp_chars_summary(tempo, smart, [0, 1], 90), ((50, 90), 1))
-
-    def test_standard(self):
-        std = model.OPP_STANDARD
-        self.assertEqual(model.opp_chars_summary([std] * CHARS, [0] * CHARS, [3], 0), (None, 0))
-        # every opponent on "Standard" but the player's own character: still "Standard"
-        self.assertEqual(model.opp_chars_summary([std] * 3 + [120] + [std] * 3, [1] * CHARS, [3], 0), (None, 6))
-        self.assertEqual(model.opp_chars_summary([70] * CHARS, [0] * CHARS, [2], 0), ((70, 70), 0))
-
-
 class TempoSteps(unittest.TestCase):
     """The steps of "Tempo" (1.14, user 2026-12-12): Standard, then -50..200 by 10."""
     def test_walk_up_and_down(self):
@@ -178,19 +159,6 @@ class CharOn(unittest.TestCase):
                 chars = [model.kart_char(j, self.SLOTS, humans) for j in range(KARTS_MAX)]
                 if k >= humans:
                     self.assertEqual(model.char_group(chars, k), model.kart_group(k, humans))
-
-    def test_line_characters(self):
-        on = [1] * CHARS
-        self.assertEqual(model.opp_chars(self.SLOTS, 1, on, 6), [1, 2, 3, 4, 5, 6])
-        self.assertEqual(model.opp_chars(self.SLOTS, 1, on, 2), [1, 2, 3, 4, 5, 6])   # any of them may race
-        self.assertEqual(model.opp_chars(self.SLOTS, 1, on, 7), list(range(7)))
-        self.assertEqual(model.opp_chars(self.SLOTS, 1, on, None), list(range(7)))
-        self.assertEqual(model.opp_chars(self.SLOTS, 1, [1, 0, 1, 0, 0, 0, 0], 1), [2])
-        self.assertEqual(model.opp_chars(self.SLOTS, 1, [1, 0, 1, 0, 0, 0, 0], 2), [0, 2])
-        self.assertEqual(model.opp_chars(self.SLOTS, 2, [1, 0, 0, 0, 1, 0, 0], 3), [0, 4])
-        std = OPP_STANDARD
-        tempo = [50, std, 80, std, std, std, std]
-        self.assertEqual(model.opp_chars_summary(tempo, [1] + [0] * 6, [0], 0, [0, 2]), ((50, 80), 1))
 
 
 def preset_tempos(k):
@@ -429,7 +397,7 @@ class FiguresList(unittest.TestCase):
 
     def test_texts(self):
         from mhk2patch.consts import (FIGL_N, TXT_CHARS_BUTTON_PRESET, TXT_FIGL_INFO0,
-                                      TXT_FIGL_NAME0, TXT_OPP_VALUES_PRESET, TXT_PERCHAR_ROW)
+                                      TXT_FIGL_NAME0, TXT_PERCHAR_ROW)
         from mhk2patch.texts import text_overrides
         for lang in ("de", "en"):
             lines = dict(text_overrides(lang, lines_only=True))
@@ -439,13 +407,11 @@ class FiguresList(unittest.TestCase):
             for e in range(FIGL_N):
                 self.assertIn(names[e] + ":", lines[TXT_FIGL_INFO0 + e])
                 self.assertLessEqual(lines[TXT_FIGL_INFO0 + e].count("<br>"), 2)      # three lines fit above the buttons
-            self.assertEqual(lines[TXT_OPP_VALUES_PRESET].count("%s"), 2)
             self.assertEqual(lines[TXT_PERCHAR_ROW + 1].count("%s"), 1)
             self.assertLess(len(lines[TXT_PERCHAR_ROW + 1] % max(names, key=len)), 0x40)
         de = dict(text_overrides("de", lines_only=True))
         self.assertEqual((de[TXT_PERCHAR_ROW], de[TXT_PERCHAR_ROW + 1]), ("Pro Figur: Aus", "Pro Figur: %s"))
         self.assertEqual(de[TXT_FIGL_NAME0], "Geändert")
-        self.assertEqual(de[TXT_OPP_VALUES_PRESET] % ("12", "Gleich schnell"), "Computer-Karts 12, Gleich schnell")
         self.assertEqual(de[TXT_CHARS_BUTTON_PRESET], "Alle Vorlagen")
 
 

@@ -479,7 +479,7 @@ assert all(0 <= p <= FACTOR_ROW[1] and p % FACTOR_ROW[2] == 0 and item_from_pct(
 # Every built-in preset drives improved, "Verbessert" on for all seven (user 2026-12-13: "all
 # presets should be with Verbesserte Gegner"): the learned driver is the better opponent. The one
 # without is "Standard" (since the own slots, as the one of "Items"): the game's own opponents, what a
-# new save starts with and what "Originalwerte" goes back to when no other preset is the base.
+# new save starts with and what "Standardwerte" goes back to when no other preset is the base.
 _S = -125                       # OPP_STANDARD
 _ALL, _STD7 = (1,) * 7, (100,) * 7
 CHAR_PRESETS = (
@@ -750,7 +750,7 @@ def itml_nav():
     return list_nav(ITML_ENTRIES, len(ITML_COLUMNS), ITML_ITEM_EDIT)
 
 
-# Items of the tuning page: 0 "Vorlage", 1 "Kart", 2 "Welt", 3 "Originalwerte",
+# Items of the tuning page: 0 "Vorlage", 1 "Kart", 2 "Welt", 3 "Standardwerte",
 # 4 "Eigene Vorlagen", 5 "Weiter", 6 "Zurück", 7 the "Am Limit" line, 8..9 the values of the two
 # groups, each under its button (the title is the last item).
 # Page "Kart": items 0..6 the kart values, 7 "Zurück"; page "Welt": item 0 "Schwerkraft",
@@ -764,7 +764,7 @@ def itml_nav():
  TUNE_ITEM_BACK) = range(1, 7)
 TUNE_Y_PRESET = 132
 TUNE_ITEM_GROUPS = 8            # items 8..9: the values of "Kart", "Welt"
-TUNE_Y_BUTTONS = (180, 268, 420, 454, 490, 526)        # Kart, Welt, Originalwerte, Eigene Vorlagen, Weiter, Zurück
+TUNE_Y_BUTTONS = (180, 268, 420, 454, 490, 526)        # Kart, Welt, Standardwerte, Eigene Vorlagen, Weiter, Zurück
 TUNE_Y_GROUPS = (212, 300)                             # the values under "Kart", "Welt"
 TUNE_Y0, TUNE_Y_STEP = 152, 33  # the value rows of the pages "Kart", "Welt" and "Gegner"
 TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: right edge 800 + x), values (centred at 400 + x)
@@ -847,8 +847,8 @@ CHAMP_PICTURE_SMALL = (166.5, 162.0, 188.0, 142.0)               # ... above fou
 CHAMP_X_TRACKS = 140.0          # the track rows' middle, from the middle of the page (the picture's is at -140)
 CHAMP_Y_TRACKS = (169, 207, 245, 283)
 CHAMP_Y_ERW, CHAMP_Y_ERW_LINE = 388, 422
-CHAMP_Y_ERW_UP = 0, 24, 48, 76    # ... both higher by this with 1, 2, 3, 4 lines ("Tuning", "Gegner", "Items", "Reset"; erw_text)
-CHAMP_LINES = len(CHAMP_Y_ERW_UP)
+CHAMP_Y_ERW_UP = 0, 0, 24, 48, 76    # ... both higher by this with 0 to 4 lines ("Tuning", "Gegner", "Items", "Reset"; erw_text)
+CHAMP_LINES = len(CHAMP_Y_ERW_UP) - 1
 CHAMP_Y_GOAL, CHAMP_Y_GOAL_FIRST = 460, 400  # item 11: the walkthrough's next goal (without the button: higher)
 CHAMP_ITEMS_ALL = CHAMP_ITEM_ERW + 3        # the page's items with the button, its line and the goal
 # The four tabs behind "Erweitert" (user 2026-12-21; payload/tabs.py): "Tuning" (PAGE_ERW, only in the tuning class),
@@ -954,10 +954,10 @@ DESC_GREY = "<color 200 200 200 255>%s</color>"   # explanations of tuning value
 LIMIT_COLORS = ("96 224 96 255", "40 255 40 255")
 # The edit page (1.13: the page "Kart" with all eight values, user 2026-12-05: "one page for Kart
 # and Welt"): items 0..7 the rows, then the buttons, with an own preset in two lines: Speichern, Löschen and
-# Zurück above Umbenennen and Originalwerte (user 2026-12-05: first "put Umbenennen and Originalwerte one line
+# Zurück above Umbenennen and Standardwerte (user 2026-12-05: first "put Umbenennen and Originalwerte one line
 # above", then "swap lines 1 and 2 such that the 1st button Speichern is at top left";
 # the items from left to right, because the keys step through them by number: Speichern, Umbenennen,
-# Löschen, Originalwerte, Zurück, user 2026-12-05: "Speichern is first, so go from left to right";
+# Löschen, Standardwerte, Zurück, user 2026-12-05: "Speichern is first, so go from left to right";
 # Umbenennen and Löschen are empty labels unless the values come from an own preset; without them the other three
 # stand in one line, user 2026-12-20), the "Am Limit"
 # line, the explanation, the names, the captions "Kart" and "Welt" in the left margin, the title (the
@@ -973,12 +973,12 @@ EDIT_BUTTONS = (
     (0, (-225.0, EDIT_Y_UPPER), (-225.0, EDIT_Y_UPPER)),  # Kopie speichern (TXT_EDIT_COPY)
     (1, (-160.0, EDIT_Y_LOWER), None),                    # Umbenennen
     (2, (45.0, EDIT_Y_UPPER), None),                      # Löschen
-    (3, (160.0, EDIT_Y_LOWER), (45.0, EDIT_Y_UPPER)),     # Originalwerte
+    (3, (160.0, EDIT_Y_LOWER), (45.0, EDIT_Y_UPPER)),     # Standardwerte
     (4, (260.0, EDIT_Y_UPPER), (260.0, EDIT_Y_UPPER)),    # Zurück; with changes of an own preset, which leaving saves: Speichern (edit_back)
 )
 EDIT_X_CAPTION = -340.0
 # The edit page in the second step of the tuning class (edit_short): two rows, further down, and in place of
-# the five buttons "Originalwerte" and "Zurück".
+# the five buttons "Standardwerte" and "Zurück".
 EDIT_Y0_SHORT, EDIT_Y_STEP_SHORT = 200, 48
 EDIT_X_SHORT = (-130.0, 130.0)
 TUNE_LIMIT_ITEM = {"tuning": 7, "erw": ERW_ITEM_LIMIT, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": OPP_ITEM_CHARS + 2,

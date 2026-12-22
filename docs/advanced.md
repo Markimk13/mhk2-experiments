@@ -9,11 +9,12 @@ everything back.
 ## Where to find it
 
 1. Go to the page *Select Championship* (*Meisterschaft wählen*), in any class.
-2. Select the button *Advanced*. The lines below the button name what is set: *Tuning* (only in the
-   tuning class), *Opponents* (*Gegner*) and *Items*. A line shows the settings that you changed and then
+2. Select the button *Advanced*. The lines below the button name what you changed: *Opponents* (*Gegner*),
+   *Items* and *Reset*. A part that is as in the game has no line. In the tuning class, the line *Tuning* with
+   the preset is always there. A line shows the settings that you changed and then
    the preset, such as *Opponents: karts 20, Giants*. Without a preset, it shows only the changed
-   settings, such as *Opponents: Pace 120 %, karts 20*. When you change a time on the tab *Reset*,
-   it has a line of its own below them: *Reset: water 2 s*.
+   settings, such as *Opponents: Pace 120 %, karts 20* or *Reset: water 2 s*. The pause page (Esc in the race)
+   shows the same lines, without *Tuning*.
 
 ![championship page](../screenshots/17-championship-page.png)
 
@@ -43,7 +44,7 @@ Two buttons are below every tab. They change only the tab that is open:
 | Button | What it does |
 | --- | --- |
 | *Random* (*Zufall*) | Draws the settings that you see on the tab (see below). |
-| *Reset* (*Originalwerte*) | Sets the tab as in the game. On *Tuning*, it sets the kart of 250 cc. |
+| *Defaults* (*Standardwerte*) | Sets the tab as in the game. On *Tuning*, it sets the kart of 250 cc. |
 
 ### Choose a preset
 
@@ -134,7 +135,7 @@ them otherwise. The class stays as it is.
 - Values that you changed and did not save as a preset would be lost. In that case the game asks
   first. It does not ask for the settings in the table above, because you can set each of them
   again with one row.
-- The button *Reset* only switches *Per character* or *Per item* off. The values on their pages stay
+- The button *Defaults* only switches *Per character* or *Per item* off. The values on their pages stay
   for the next time that you switch them on.
 - Your own presets never change.
 

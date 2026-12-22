@@ -174,9 +174,7 @@ players, it sets them for both players' karts.
 
 While *Per character* is on, the page *Opponents* hides *Pace* and *Improved opponents*. The text
 of the tab then shows the computer karts, the preset and what it does (see
-[Advanced](advanced.md#the-text-of-a-tab)). The pause page shows the name, for example *Computer karts 49,
-Pros*. For values without a preset, it shows the range of *Pace* and the number of improved characters,
-for example *Pace 30 - 80 %, Computer karts 6, improved characters 2 (per character)*.
+[Advanced](advanced.md#the-text-of-a-tab)). The pause page shows the name behind the other changed settings, for example *Opponents: karts 49, Pros*.
 Copies of a character drive with its values.
 
 With *On*, the computer karts drive only the characters that are on. Your own character counts
@@ -214,7 +212,7 @@ the race too, but they are gone when you choose another preset.
 2. Select *Save a copy* (*Kopie speichern*). The values go into the first free slot, and the name page opens.
 3. Type a name of up to 15 characters and press *Next*, or press Esc to keep *Custom N* (*Eigene N*).
 
-An own preset saves itself when you leave its page. Until then, *Reset* (*Originalwerte*) takes your
+An own preset saves itself when you leave its page. Until then, *Reset* (*Standardwerte*) takes your
 changes back. The button *Back* is called *Save* (*Speichern*) as long as
 there are changes. *Save a copy* saves the values as another own preset, *Rename*
 (*Umbenennen*) changes the name, and *Delete* (*Löschen*) empties the slot after a question. When all
@@ -284,9 +282,9 @@ settings* (*250 cc, eigene Einstellungen*).
   its front wheels are off the ground with the nose up. A computer kart that lies on its back for
   1 second goes back to the road. This matters with strong presets like *Maximum Energy* (*Maximale Energie*). In
   the classes, the karts drive as before.
-- **Pause page.** In a race with computer karts, the pause page (Esc) shows *Pace*, *Computer
-  karts* and *Improved opponents*. Below them are the times of the last three rows, when you changed
-  one, and the settings of the page [Items](items.md).
+- **Pause page.** In a championship race, the pause page (Esc) shows what you changed on the tabs, with the
+  same lines as below the button [*Advanced*](advanced.md#where-to-find-it). When everything is as in the game,
+  it has no line about them.
 - **Tuning presets** do not change the values of *Opponents*.
 - **Achievements.** Four achievements belong to this page: *A hundred against 49* (*Hundert gegen
   49*), *Head to head* (*Kopf an Kopf*), *Pros* (*Profis*) and *David and Goliath* (*David gegen

@@ -120,8 +120,7 @@ versions stay.
   in % for *Alle Items*. With *Treffer* above 100 %, a hit kart sits burned on the road for longer,
   or stays away for longer in the *Wurfloch*. Below 100 %, the *Wurfloch*'s sound comes sooner too,
   while the kart still falls. The page says how long 100 % is. The line under the
-  button and the pause page of a championship show the settings, such as *Neue Box: 1 s, Starke Items*.
-  On the pause page, a gap separates *Gegner* and *Items* from the class and the kart values.
+  button and the pause page of a championship show changed settings, such as *Neue Box 1 s, Starke Items*.
   The settings count in championships, and values other than the game's put the result into the
   lists of own settings.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md)
@@ -147,7 +146,7 @@ versions stay.
   *Bearbeiten* with *Übersetzung* and *Motorkraft*. The next win, with one of these two changed,
   opens the other seven values and the own presets.
   → [Walkthrough](docs/walkthrough.md)
-- **Tuning class:** on the page of *Bearbeiten*, *Kopie speichern*, *Originalwerte* and *Zurück* stand in one
+- **Tuning class:** on the page of *Bearbeiten*, *Kopie speichern*, *Standardwerte* and *Zurück* stand in one
   line. With an own preset, *Umbenennen* and *Löschen* join them, and the page has two lines as
   before. The pages of *Figuren* and *Items* look the same.
 - **Opponents:** the tab *Reset* of *Erweitert* has three rows. They set how long a kart waits until it is back on the road:
@@ -158,11 +157,12 @@ versions stay.
   tab, and *Q* and *E* do so from everywhere on the page. On the row *Vorlage*, *Pro Figur* or *Pro Item*, ← and → choose a preset at once, and Enter opens its
   values. Changed values stay in the row when you move on. The lines
   under the button show the settings that you changed and then the preset, such as *Gegner: Karts 20,
-  Riesen*. The tab says what its preset does. For your own presets, it lists what differs from the
+  Riesen*. *Gegner*, *Items* and *Reset* have a line only when you changed something there. The pause page of a championship shows
+  the same lines, below a gap. The tab says what its preset does. For your own presets, it lists what differs from the
   game, the largest change first: *Ohne Hank; Pumpkin: Größe 200 %, Tempo 150 %*. For changed values, the
   row names the preset you started from, such as *Riesen (geändert)*, and the text lists only your changes.
   On each tab, *Zufall* draws the settings that you see there, such as the preset and the number of computer karts,
-  and *Originalwerte* goes back to the original game. If values that you did not save would be lost, the game asks first.
+  and *Standardwerte* goes back to the original game. If values that you did not save would be lost, the game asks first.
   → [Advanced](docs/advanced.md)
 - **Presets:** the button *Zufall* picks a preset at random in the three lists of presets: the
   tuning page, *Figuren* and *Items*. The list
@@ -175,7 +175,7 @@ versions stay.
 ### Changed
 
 - **Menu:** own presets of *Tuning*, *Figuren* and *Items* save themselves when you leave their
-  edit page. *Originalwerte* (before: *Zurücksetzen*) takes back the changes until then, without a question. *Kopie speichern*
+  edit page. *Standardwerte* (before: *Zurücksetzen*) takes back the changes until then, without a question. *Kopie speichern*
   (before: *Speichern*) saves the values as a new own preset. With changes in an own preset, *Zurück* is called *Speichern*. Only *Löschen* still
   asks. → [Tuning class](docs/tuning-class.md#own-presets)
 - **Menu:** after you choose a preset on *Figuren* or *Items*, the cursor is on *Bearbeiten*, so

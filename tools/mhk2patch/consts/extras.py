@@ -1008,12 +1008,10 @@ PAUSE_Y_STOCK = (180, 220, 270, 310, 390, 430, 470)   # music, value, effects, v
 PAUSE_Y_NEW = (262, 262, 298, 298, 370, 410, 450)
 PAUSE_Y_HEAD, PAUSE_Y_VALUES = 111, 144               # the line with class and switch, the values
 TXT_PAUSE_MUSIC = 131      # 131..134: heading and value of the music volume, then of the effects
-# In a championship the lines of "Gegner" and "Items" (#43) follow the top speed: the volumes and
-# the buttons go this much further down (pause_opp), so that the lines keep clear of them in the
-# tuning class too, with the line of "Gegner" in two rows.
-PAUSE_Y_CHAMP = 48
-PAUSE_Y_RESETS = 24         # ... and this much more with the line of the resets
-assert PAUSE_Y_NEW[-1] + PAUSE_Y_CHAMP + PAUSE_Y_RESETS <= 550
+# In a championship up to PAUSE_LINES lines follow, "Gegner", "Items" and "Reset", each only when something is changed
+# there: the volumes and the buttons go this much further down for each (pause_opp).
+PAUSE_Y_LINE, PAUSE_LINES = 24, 3
+assert PAUSE_Y_NEW[-1] + PAUSE_LINES * PAUSE_Y_LINE <= 550
 
 # The word EXPERIMENTS under the 2 of the logo (1.14, user 2026-12-19; since 2026-12-20 parallel to
 # the 2's lower edge), on the main menu and the loading screens only. The texture reader (0x5372C0)

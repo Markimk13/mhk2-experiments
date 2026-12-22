@@ -105,7 +105,7 @@ the race too, but they are gone when you choose another preset.
 2. Select *Save a copy* (*Kopie speichern*). The values go into the first free slot, and the name page opens.
 3. Type a name of up to 15 characters and press *Next*, or press Esc to keep *Custom N* (*Eigene N*).
 
-An own preset saves itself when you leave its page. Until then, *Reset* (*Originalwerte*) takes your
+An own preset saves itself when you leave its page. Until then, *Reset* (*Standardwerte*) takes your
 changes back. The button *Back* is called *Save* (*Speichern*) as long as
 there are changes. *Save a copy* saves the values as another own preset, *Rename*
 (*Umbenennen*) changes the name, and *Delete* (*Löschen*) empties the slot after a question. When all
@@ -227,8 +227,8 @@ The time counts from the moment the item is placed. It stands still while the ga
 The settings count only in championships, for one player and for two players. Time trials,
 duels and challenges have the game's items.
 
-In a championship race, the pause page (Esc) shows the settings in the line *Items*, below the
-line *Opponents* (*Gegner*).
+In a championship race, the pause page (Esc) shows the changed settings in the line *Items*. Without a
+change, the line is not there.
 
 A championship with item settings other than the game's goes into the highscore lists of your
 own settings, the same lists as your own settings of *Opponents* (see

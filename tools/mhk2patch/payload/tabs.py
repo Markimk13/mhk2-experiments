@@ -54,7 +54,7 @@ def emit_tabs_page(a):
         ins(a, *(["inc eax"] if k else []), f"mov edx,{TAB_ITEM0[page]}; cmp ecx,{page}", *(["je tab_of_out"] if k < TABS_N - 1 else []))
     ins(a, "tab_of_out:; ret")
 
-    # Behind the page's own items: the tabs (the page's in orange), "Zufall", "Originalwerte"; what is not open
+    # Behind the page's own items: the tabs (the page's in orange), "Zufall", "Standardwerte"; what is not open
     # yet, and "Tuning" outside the tuning class, is an empty label. The cursor: the page's tab. Clobbers eax, ecx, edx.
     ins(a, f"tabs_build:; push ebx; push edi; mov [ebp+{at(a, 'km_tabpage')}],ebx; call tab_built; push eax; xor ebx,ebx",
         f"tabs_build_next:; lea eax,[ebx+{TXT_TAB0}]; cmp ebx,[esp]; jne tabs_build_add; add eax,{TXT_TAB_ON0 - TXT_TAB0}",
@@ -134,7 +134,7 @@ def emit_tabs_input(a):
         "tab_nav_sound:; call pick_sound", "tab_nav_out:; pop edi; ret 4")
 
     # Enter on an item of the four pages that is no row (jumped to from tune_buttons, "equal" = tab_of): a tab, "Zufall"
-    # / "Originalwerte" (the question first when values would be lost), "Alle Vorlagen", "Zurück".
+    # / "Standardwerte" (the question first when values would be lost), "Alle Vorlagen", "Zurück".
     ins(a, f"tab_button:; mov ecx,{SEL}; test ecx,ecx; jl. tune_out; sub ecx,edx; cmp ecx,{TAB_STD + 1}; jb tab_button_ours")
     for k, (page, _, item, _) in enumerate(TABS[:-1]):
         ins(a, f"cmp eax,{k}; jne tab_button_no{k}; cmp {SEL},{item}; je tab_button_list", f"tab_button_no{k}:")
@@ -202,7 +202,7 @@ def emit_tabs_input(a):
         s = "tab_step_" + p
         ins(a, f"{s}:; push [ebx+{switch}]; push ecx; push edx",
             f"{s}_next:; mov edx,[esp]; cmp [ebx+{switch}],0; jne {s}_on; test edx,edx; js. {s}_done",
-            # on again, with the entry chosen: the page's first one after a step to off, that of the walkthrough, that before "Originalwerte"
+            # on again, with the entry chosen: the page's first one after a step to off, that of the walkthrough, that before "Standardwerte"
             f"mov [ebx+{switch}],{on}; dec [esp+4]; jne {s}_next; jmp. {s}_done",
             f"{s}_on:; xor ecx,ecx; mov eax,[ebx+{preset}]; test eax,eax; jne {s}_from; call {p}_base; mov ecx,1", f"{s}_from:")
         step_loop(a, p, LIST_OWN0, step)

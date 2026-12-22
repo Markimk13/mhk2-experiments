@@ -296,7 +296,7 @@ assert ITEM_CELL_VALUES + 4 * ITEM_CELL_LIFE0 == ITEMS_BASE + 0x94   # point 3's
 # lists have the same slot: room for 36 values as words (the 29 rows of "Figuren", the 36 cells of "Items"), a name
 # of up to 15 characters (empty: "Eigene N"), a word "filled" (1). Behind the old own values in entry 56:
 # the marker, the preset each list copied last (as TUNE_LAST: the base of "(geändert)", "Speichern" and
-# "Originalwerte") and which page the question and the name page work for (OWN_LIST: 0 the tuning
+# "Standardwerte") and which page the question and the name page work for (OWN_LIST: 0 the tuning
 # class, 1 "Figuren", 2 "Items"; the slot is OWN_CUR for all three). A save without the marker gets empty
 # slots, and own values other than "Standard" become slot 1 (lists_defaults, model.list_migrate).
 LIST_BASE = 0x234 + 48 * 0xB4   # 23F4h

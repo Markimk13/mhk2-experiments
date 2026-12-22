@@ -344,18 +344,19 @@ def erw_parts(on, preset, std, rows, more):
     """What stands for the whole page "Gegner" or "Items" in the line under the button "Erweitert" (erw_opp,
     erw_items). on: "Pro Figur" / "Pro Item" is on and open; preset: the chosen entry. rows, more: the texts of
     the changed values that "on" hides, and of the page's other ones (None: not changed). Returns the list
-    of the texts (user, 2026-12-20: the values, not "Geändert"), an entry's number for its name, last."""
+    of the texts (user, 2026-12-20: the values, not "Geändert"), an entry's number for its name, last; empty when nothing is
+    changed (user, 2026-12-23: no "Standard")."""
     parts = [t for t in (() if on else tuple(rows)) + tuple(more) if t is not None]
-    return parts + [preset] if on and preset != std else parts or [std]
+    return parts + [preset] if on and preset != std else parts
 
 
-def erw_line(texts, opp, items, tune=None, items_open=True, resets=()):
-    """The lines under the button "Erweitert" (erw_text): "Tuning", "Gegner", "Items", "Reset". texts: id -> text; opp,
-    items: what erw_parts returns; tune: the name of the tuning values' preset in the tuning class;
-    items_open: "Items" is open; resets: the texts of the changed resets (none: no line)."""
+def erw_line(texts, opp=(), items=(), tune=None, resets=()):
+    """The lines under the button "Erweitert" (erw_text), and without "Tuning" on the pause page (erw_lines): "Tuning",
+    "Gegner", "Items", "Reset". texts: id -> text; opp, items: what erw_parts returns; tune: the name of the tuning
+    values' preset in the tuning class; resets: the texts of the changed resets. Without a changed value: no line."""
     opp, items = (", ".join(t if isinstance(t, str) else texts[name0 + t] for t in part)
                   for part, name0 in ((opp, TXT_FIGL_NAME0), (items, TXT_ITML_NAME0)))
-    lines = [texts[TXT_ERW_PART0 + k] % part for k, part in enumerate((tune, opp, items if items_open else None)) if part is not None]
+    lines = [texts[TXT_ERW_PART0 + k] % part for k, part in enumerate((tune, opp, items)) if part]
     return "<br>".join(lines + ([texts[TXT_ERW_PART_RESET] % ", ".join(resets)] if resets else []))
 
 
@@ -708,7 +709,7 @@ def tour_goal(step, done, level, cls, free=False):
 
 def list_base(last, std, presets, slots):
     """The entry the values came from (figl_base, itml_base): the base of "(geändert)", "Speichern" and
-    "Originalwerte". Gone (a deleted slot): "Standard"."""
+    "Standardwerte". Gone (a deleted slot): "Standard"."""
     return std if list_entry(last, presets, slots) is None else last
 
 
@@ -1047,20 +1048,6 @@ def chars_convert(perchar, preset):
     return perchar, preset
 
 
-def opp_chars_summary(char_tempo, char_smart, human_chars, class_tempo, opp=None):
-    """The line of "Gegner" with "Pro Figur" (opp_chars_sum, user 2026-12-12): over the characters
-    of the computer karts (`opp`, from opp_chars; None: those no human player drives),
-    ((lowest, highest) "Tempo", "Standard" as the class's own `class_tempo`, or None if each of
-    them is on "Standard"; how many of them drive improved)."""
-    if opp is None:
-        opp = [c for c in range(CHARS) if c not in human_chars]
-    smart = sum(1 for c in opp if char_smart[c])
-    if all(char_tempo[c] == OPP_STANDARD for c in opp):
-        return None, smart
-    tempos = [class_tempo if char_tempo[c] == OPP_STANDARD else char_tempo[c] for c in opp]
-    return (min(tempos), max(tempos)), smart
-
-
 def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None, char_on=None,
                sizes=None, respawn=RESPAWN_STD, special=0, peritem=0, cells=None, resets=RESET_DEFAULTS):
     """Do the "Gegner" settings of a championship differ from the stock race (ch_custom, issue #41
@@ -1323,19 +1310,6 @@ def kart_char(kart, slot_chars, humans, on=None):
         return slot_chars[kart_slot(kart, humans)]
     order = char_order(slot_chars, humans, on)
     return order[(kart - humans) % len(order)]
-
-
-def opp_chars(slot_chars, humans, on, computer=None):
-    """The characters of the line of "Gegner" with "Pro Figur" (opp_chars_sum): the first
-    max(computer, n) of char_order, n = how many of them no human player drives, so a human's
-    character counts only when the grid needs it; `computer` = the computer karts (None:
-    "Zufall", every one). Sorted."""
-    humans = humans if humans in (1, 2) else 1
-    order = char_order(slot_chars, humans, on)
-    if computer is None:
-        return sorted(set(order))
-    n = sum(1 for c in order if c not in slot_chars[:humans])
-    return sorted(set(order[:max(computer, n)]))
 
 
 def char_group(chars, kart):

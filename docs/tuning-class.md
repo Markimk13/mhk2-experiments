@@ -60,7 +60,7 @@ The buttons are at the bottom of the page. *Rename* and *Delete* show only for a
 | *Save a copy* (*Kopie speichern*) | Saves your values as a new own preset. See [Own presets](#own-presets). |
 | *Rename* (*Umbenennen*) | Renames your own preset. |
 | *Delete* (*Löschen*) | Deletes your own preset. The game asks first. |
-| *Reset* (*Originalwerte*) | Sets all values back to the preset that you started from. For an own preset, these are the values from before you opened the page. |
+| *Reset* (*Standardwerte*) | Sets all values back to the preset that you started from. For an own preset, these are the values from before you opened the page. |
 
 The computer karts of the tuning class have their settings on the page [Opponents](opponents.md),
 like in every class.
@@ -174,7 +174,7 @@ During a race, press Esc. The pause page shows:
 - the class and the switch *60 FPS driving physics* (*60-FPS-Fahrphysik*),
 - in the tuning class: the preset that your values match, all 8 kart and gravity values,
   and the top speed,
-- in a race with computer karts: the values of the pages *Opponents* and [*Items*](items.md).
+- in a championship: what you changed on the tabs *Opponents*, *Items* and *Reset* of the page [Advanced](advanced.md).
 
 ![pause page in the tuning class](../screenshots/15-pause-info.png)
 

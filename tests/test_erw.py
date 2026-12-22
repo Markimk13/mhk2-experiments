@@ -8,7 +8,7 @@ import helpers  # noqa: F401 - puts tools on sys.path
 import mhk2patch.consts as K
 from mhk2patch.model import (changes_chars, changes_items, changes_tune, erw_line, erw_parts, erw_row, erw_width,
                              erw_wrap, preset_steps, var_save)
-from mhk2patch.texts import text_overrides
+from mhk2patch.texts import PAUSE_GAP, text_overrides
 
 
 class Erw(unittest.TestCase):
@@ -27,15 +27,15 @@ class Erw(unittest.TestCase):
         # the tabs side by side on the page
         self.assertLess(400 + (K.TABS_N - 1) * K.TAB_X_STEP // 2 + 50, 695)      # clear of the logo
         self.assertGreaterEqual(K.TUNE_Y_BACK - K.TAB_Y_ALL, 40)
-        # the championship page: the picture, the button with one to four lines of 28 units (four: the picture smaller), the walkthrough's
+        # the championship page: the picture, the button with up to four lines of 28 units (four: the picture smaller), the walkthrough's
         # goal, the game's line at 505
-        for more in range(K.CHAMP_LINES):
-            picture = K.CHAMP_PICTURE_SMALL if more == K.CHAMP_LINES - 1 else K.CHAMP_PICTURE
+        for n in range(K.CHAMP_LINES + 1):
+            picture = K.CHAMP_PICTURE_SMALL if n == K.CHAMP_LINES else K.CHAMP_PICTURE
             bottom = picture[1] + picture[3]
             self.assertEqual(picture[0] + picture[2] / 2, K.CHAMP_PICTURE[0] + K.CHAMP_PICTURE[2] / 2)
-            up = K.CHAMP_Y_ERW_UP[more]
+            up = K.CHAMP_Y_ERW_UP[n]
             self.assertGreaterEqual(K.CHAMP_Y_ERW - up + 8 - bottom, 16)
-            self.assertGreaterEqual(K.CHAMP_Y_GOAL + 5 - (K.CHAMP_Y_ERW_LINE - up + 28 * more + 21), 14)
+            self.assertGreaterEqual(K.CHAMP_Y_GOAL + 5 - (K.CHAMP_Y_ERW_LINE - up + 28 * (max(n, 1) - 1) + 21), 14)
         self.assertGreaterEqual(505 - (K.CHAMP_Y_GOAL + 21), 20)
         self.assertGreaterEqual(K.CHAMP_PICTURE[1] - (K.CHAMP_Y_CHAMP + 35), 8)
 
@@ -45,11 +45,11 @@ class Erw(unittest.TestCase):
 
     def test_parts(self):
         rows, more = ["Tempo 120 %", None], ["Karts 20", None]
-        self.assertEqual(erw_parts(False, 0, 10, [None] * 2, [None] * 2), [10])  # off: the chosen entry does not count
+        self.assertEqual(erw_parts(False, 0, 10, [None] * 2, [None] * 2), [])  # off: the chosen entry does not count
         self.assertEqual(erw_parts(False, 0, 10, rows, more), ["Tempo 120 %", "Karts 20"])     # ... the values do
         self.assertEqual(erw_parts(True, 5, 10, rows, [None] * 2), [5])        # on: its name, the hidden rows do not count
         self.assertEqual(erw_parts(True, 5, 10, rows, more), ["Karts 20", 5])  # ... behind the other settings
-        self.assertEqual(erw_parts(True, 10, 10, rows, [None] * 2), [10])
+        self.assertEqual(erw_parts(True, 10, 10, rows, [None] * 2), [])
         self.assertEqual(erw_parts(True, 10, 10, rows, more), ["Karts 20"])    # "Standard", but 19 computer karts
         self.assertEqual(erw_parts(True, 0, 10, rows, more), ["Karts 20", 0])        # "Geändert": own values of "Figuren"
 
@@ -57,16 +57,25 @@ class Erw(unittest.TestCase):
         t = dict(text_overrides("de", lines_only=True))
         plain = lambda *args, **kw: re.sub("</?color[^>]*>", "", erw_line(t, *args, **kw))
         many = ["Tempo 120 %", "verbessert 3", "Karts 49", "ganz hinten"]
-        self.assertEqual(erw_line(t, [K.CHARS_STD], [K.ITEMS_STD]),
-                         "%s Standard<br>%s Standard" % (K.TXT_GROUP % "Gegner:", K.TXT_GROUP % "Items:"))
-        self.assertEqual(plain(many, [K.ITEMS_STD], items_open=False), "Gegner: " + ", ".join(many))
+        self.assertEqual(erw_line(t, ["Karts 9"], ["Spezial 50 %"]),
+                         "%s Karts 9<br>%s Spezial 50 %%" % (K.TXT_GROUP % "Gegner:", K.TXT_GROUP % "Items:"))
+        self.assertEqual(erw_line(t), "")                       # nothing changed: only the button (user, 2026-12-23)
+        self.assertEqual(plain(tune="250 cc"), "Tuning: 250 cc")          # ... the tuning class always has its line
+        self.assertEqual(plain(many), "Gegner: " + ", ".join(many))
         self.assertEqual(plain(many, ["Spezial 50 %"], "300 cc"),
                          "Tuning: 300 cc<br>Gegner: %s<br>Items: Spezial 50 %%" % ", ".join(many))
-        self.assertEqual(plain([K.CHARS_STD], [K.ITEMS_STD], "300 cc", items_open=False), "Tuning: 300 cc<br>Gegner: Standard")
-        self.assertEqual(plain(["Karts 49", K.CHARS_STD - 4], [K.ITEMS_STD]), "Gegner: Karts 49, Zwerge<br>Items: Standard")
-        self.assertEqual(plain([K.CHARS_STD], [K.ITEMS_STD], "300 cc", resets=["Wasser 2 s", "Rand 1 s"]),      # a line of its own (user, 2026-12-22)
-                         "Tuning: 300 cc<br>Gegner: Standard<br>Items: Standard<br>Reset: Wasser 2 s, Rand 1 s")
-        self.assertEqual(plain([K.CHARS_STD], [K.ITEMS_STD], items_open=False, resets=["Rand 1 s"]), "Gegner: Standard<br>Reset: Rand 1 s")
+        self.assertEqual(plain(["Karts 49", K.CHARS_STD - 4]), "Gegner: Karts 49, Zwerge")
+        self.assertEqual(plain((), ["Spezial 50 %"], resets=["Wasser 2 s", "Rand 1 s"]),      # a line of its own (user, 2026-12-22)
+                         "Items: Spezial 50 %<br>Reset: Wasser 2 s, Rand 1 s")
+        self.assertEqual(plain(resets=["Rand 1 s"]), "Reset: Rand 1 s")
+
+    def test_pause(self):
+        """The same lines on the pause page: a gap above them, the volumes and buttons lower for each."""
+        for lang in ("de", "en"):
+            t = dict(text_overrides(lang, lines_only=True))
+            for k, scale in zip(K.TXT_PAUSE_LINES, ("0.5", "0.6")):
+                self.assertEqual(t[k] % "x", PAUSE_GAP + "<scale %s><br>x</scale>" % scale)
+        self.assertEqual(K.PAUSE_LINES, K.CHAMP_LINES - 1)            # (without "Tuning")
 
     def test_wrap(self):
         self.assertEqual(erw_wrap("x" * 72), "x" * 72)

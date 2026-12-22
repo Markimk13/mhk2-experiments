@@ -97,14 +97,13 @@ class ResultPages(unittest.TestCase):
 
     def test_texts(self):
         from mhk2patch.texts import text_overrides
-        from mhk2patch.consts import TXT_FINISH_PLACE, TXT_KART_PLACE, TXT_KARTS_ROW, TXT_OPP_VALUES, TXT_RES_PAGE
+        from mhk2patch.consts import TXT_FINISH_PLACE, TXT_KART_PLACE, TXT_KARTS_ROW, TXT_RES_PAGE
         for lang in ("de", "en"):
             lines = dict(text_overrides(lang, lines_only=True))
             self.assertIn(TXT_RES_PAGE, lines)
             self.assertIn("%d", lines[TXT_KART_PLACE])
             self.assertIn(": 13", lines[TXT_KARTS_ROW] % (lines[p.TXT_KARTS_NUM] % 13))   # kart_text (1.14-pre18)
             self.assertEqual(lines[p.TXT_KARTS_RANDOM], {"de": "Zufall", "en": "Random"}[lang])
-            self.assertEqual((lines[TXT_OPP_VALUES].count("%d"), lines[TXT_OPP_VALUES].count("%s")), (2, 1))
             # the finish message of places 8..50 (the game has 140..146 for places 1..7)
             self.assertIn("8", lines[TXT_FINISH_PLACE])
             self.assertIn("%d" % KARTS_MAX, lines[TXT_FINISH_PLACE + KARTS_MAX - 8])

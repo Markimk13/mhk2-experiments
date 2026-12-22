@@ -560,7 +560,7 @@ def emit_own_slots(a):
 
 def emit_value_texts(a):
     """The texts of the tuning values: a row (tune_text), the own presets' page (own_text), the
-    values in one text (values_text, group_text), the two values of "Gegner" (opp_text)."""
+    values in one text (values_text, group_text)."""
     # Text of a row: the format from the text file, filled in with the value (rows 1..8) or
     # with the name of the preset that equals the values (row 0, "Vorlage").
     # eax = row, edx = buffer (40h bytes), ebp = tune_T. Clobbers eax, ecx, edx.
@@ -1029,87 +1029,4 @@ def emit_value_texts(a):
     a.raw("5F", "pop         edi")
     a.raw("5E", "pop         esi")
     a.raw("5B", "pop         ebx")
-    a.raw("C3", "ret")
-
-    # The three values of "Gegner" in one line ("Tempo Standard, Karts 7, verbessert 0"), without
-    # tags; a save without the marker shows "Standard" and 0, as opp_tempo and the driver take
-    # it (and 7 karts without the marker of "Karts", as kart_count); with "Pro Figur" (#41) the
-    # tempo range and the improved characters of the opponents (opp_chars_sum).
-    # edx = buffer (OPP_TEXT_BUF bytes), ebp = tune_T. Clobbers eax, ecx, edx.
-    a.label("opp_text")
-    a.raw("57", "push        edi")
-    a.raw("8B FC", "mov         edi,esp")
-    t_mov(a, "eax", GP_POINTER)
-    a.call("opp_perchar")                         # "Pro Figur": "Tempo 30 - 80 %, ... (pro Figur)"
-    a.jcc_short("jne", "opp_text_simple")
-    a.raw("8B 88 " + _le(CHARS_PRESET_VALUE), "mov         ecx,dword ptr [eax+%08Xh]" % CHARS_PRESET_VALUE)
-    assert CHARS_CHANGED == 0
-    a.raw("85 C9", "test        ecx,ecx")
-    a.jcc_short("je", "opp_text_own")
-    a.raw("83 EC 20", "sub         esp,20h")      # an entry of "Figuren": "Computer-Karts 12, Gleich schnell"
-    a.raw("52", "push        edx")                # (its name at [edi-20h])
-    a.raw("8B C1", "mov         eax,ecx")
-    a.raw("8D 57 E0", "lea         edx,[edi-20h]")
-    a.call("figl_name")
-    t_mov(a, "eax", GP_POINTER)
-    a.call("kart_text")
-    a.raw("5A", "pop         edx")
-    a.raw("8D 47 E0", "lea         eax,[edi-20h]")
-    a.raw("50", "push        eax")
-    a.raw("51", "push        ecx")
-    a.raw("68 " + _le(TXT_OPP_VALUES_PRESET), "push        %s" % _imm(TXT_OPP_VALUES_PRESET))
-    a.jmp("opp_text_print")
-    a.label("opp_text_own")
-    a.raw("52", "push        edx")                # [edi-4] the buffer
-    a.call("kart_text")
-    a.raw("51", "push        ecx")                # [edi-8] the karts
-    a.call("opp_chars_sum")
-    a.raw("52", "push        edx")                # improved
-    a.raw("FF 77 F8", "push        dword ptr [edi-8]")
-    a.raw("83 F8 %02X" % (OPP_STANDARD & 0xFF), "cmp         eax,%s" % _imm(OPP_STANDARD))
-    a.jcc_short("je", "opp_text_char_std")
-    a.raw("3B C1", "cmp         eax,ecx")
-    a.jcc_short("je", "opp_text_char_one")
-    a.raw("51", "push        ecx")
-    a.raw("50", "push        eax")
-    a.raw("68 " + _le(TXT_OPP_VALUES_CHAR), "push        %s" % _imm(TXT_OPP_VALUES_CHAR))
-    a.jmp_short("opp_text_char_print")
-    a.label("opp_text_char_one")
-    a.raw("50", "push        eax")
-    a.raw("68 " + _le(TXT_OPP_VALUES_CHAR1), "push        %s" % _imm(TXT_OPP_VALUES_CHAR1))
-    a.jmp_short("opp_text_char_print")
-    a.label("opp_text_char_std")
-    a.raw("68 " + _le(TXT_OPP_VALUES_CHAR_STD), "push        %s" % _imm(TXT_OPP_VALUES_CHAR_STD))
-    a.label("opp_text_char_print")
-    a.raw("FF 77 FC", "push        dword ptr [edi-4]")
-    a.jmp_short("opp_text_call")
-    a.label("opp_text_simple")
-    t_tour(a, TOUR_OPP)
-    a.jcc_short("jb", "opp_text_game")
-    a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
-          "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
-    a.jcc_short("je", "opp_text_values")
-    a.label("opp_text_game")
-    a.raw("6A 00", "push        0")
-    a.call("kart_text")
-    a.raw("51", "push        ecx")
-    a.jmp_short("opp_text_std")
-    a.label("opp_text_values")
-    a.raw("FF B0 " + _le(NEW_VALUE), "push        dword ptr [eax+%08Xh]" % NEW_VALUE)
-    a.call("kart_text")
-    a.raw("51", "push        ecx")
-    a.raw("8B 88 " + _le(OPP_VALUE), "mov         ecx,dword ptr [eax+%08Xh]" % OPP_VALUE)
-    a.raw("83 F9 %02X" % (OPP_STANDARD & 0xFF), "cmp         ecx,%s" % _imm(OPP_STANDARD))
-    a.jcc_short("je", "opp_text_std")
-    a.raw("51", "push        ecx")
-    a.raw("68 " + _le(TXT_OPP_VALUES), "push        %s" % _imm(TXT_OPP_VALUES))
-    a.jmp_short("opp_text_print")
-    a.label("opp_text_std")
-    a.raw("68 " + _le(TXT_OPP_VALUES_STD), "push        %s" % _imm(TXT_OPP_VALUES_STD))
-    a.label("opp_text_print")
-    a.raw("52", "push        edx")
-    a.label("opp_text_call")
-    a.call("tune_printf")
-    a.raw("8B E7", "mov         esp,edi")
-    a.raw("5F", "pop         edi")
     a.raw("C3", "ret")

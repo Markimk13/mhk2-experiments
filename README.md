@@ -156,7 +156,7 @@ extreme but still race well. → [Tuning class](docs/tuning-class.md)
 
 **Advanced.** The button *Advanced* (*Erweitert*) on the page *Select Championship* has all settings
 of your championship on four tabs: tuning, opponents, items and the wait before a kart is back on the road. On each tab, *Random* (*Zufall*) draws
-a preset and the other settings, and *Reset* (*Originalwerte*) goes back to the original game.
+a preset and the other settings, and *Defaults* (*Standardwerte*) goes back to the original game.
 The new settings open step by step: each championship that you win opens the next ones, and a page
 in the game explains them.
 → [Advanced](docs/advanced.md), [Walkthrough](docs/walkthrough.md)
@@ -232,7 +232,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [200 cc, 250 cc and unlocking](docs/engine-classes.md) | How to unlock every class, the switch *Everything unlocked*, what 200 cc and 250 cc change |
 | [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
 | [Walkthrough](docs/walkthrough.md) | How the new settings open step by step, what to win for each step, how to skip it |
-| [Advanced](docs/advanced.md) | The page *Advanced*: all settings of a championship on four tabs, the wait before a kart is back on the road, *Random*, *Reset* |
+| [Advanced](docs/advanced.md) | The page *Advanced*: all settings of a championship on four tabs, the wait before a kart is back on the road, *Random*, *Defaults* |
 | [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, pace, kart size and strength per character with ten presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
 | [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with 15 presets and 8 of your own, up to five variants of each item, how long placed items stay |
 | [Challenges](docs/challenges.md) | The page *Challenge*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |

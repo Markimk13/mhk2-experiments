@@ -6,22 +6,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
-from .ops import ins
-
-
-def pause_line(a, text, skip=0):
-    """Appends a line to the text at edi: the format eax (one %s) with what the routine `text`
-    (opp_text, items_text) writes into the buffer at esp + skip. Clobbers eax, ecx, edx."""
-    a.raw("50", "push        eax")
-    a.raw("8D 54 24 %02X" % (4 + skip), "lea         edx,[esp+%s]" % _imm(4 + skip))
-    a.call(text)
-    a.raw("59", "pop         ecx")                # the format
-    if skip:
-        a.raw("8D 44 24 %02X" % skip, "lea         eax,[esp+%s]" % _imm(skip))     # its argument
-    else:
-        a.raw("8B C4", "mov         eax,esp")
-    a.raw("8B D7", "mov         edx,edi")
-    a.call("top_text_end")
+from .ops import at, ins
 
 
 def emit_pause_info(a):
@@ -29,7 +14,7 @@ def emit_pause_info(a):
     (pause_info, pause_opp)."""
     # The pause page, after the game built it (esi = menu): a line with the class and the 60 FPS
     # switch, in the tuning class with the preset the values match, and then the values. In a
-    # championship the values of "Gegner" and "Items" follow the top speed, in every class.
+    # championship what is changed of "Gegner", "Items" and the resets follows, in every class.
     # Stack: +0 class name, +20h "An"/"Aus", +40h preset name, +60h the line (tuning class),
     # +160h the eight values (words in the tuning class, else dwords), +180h the values text
     # (tuning class) or the line with the top speed (the others), up to the end of the frame.
@@ -98,8 +83,7 @@ def emit_pause_info(a):
     a.raw("8D 93 " + _le(TUNE_VALUES), "lea         edx,[ebx+%08Xh]" % TUNE_VALUES)
     a.raw("B8 " + _le(TXT_TOP_PAUSE[0]), "mov         eax,%s" % _imm(TXT_TOP_PAUSE[0]))
     a.call("top_text_pause")
-    a.raw("B8 " + _le(TXT_PAUSE_OPP[0]), "mov         eax,%s" % _imm(TXT_PAUSE_OPP[0]))
-    a.raw("BA " + _le(TXT_PAUSE_ITEMS[0]), "mov         edx,%s" % _imm(TXT_PAUSE_ITEMS[0]))
+    a.raw("B8 " + _le(TXT_PAUSE_LINES[0]), "mov         eax,%s" % _imm(TXT_PAUSE_LINES[0]))
     a.call("pause_opp")
     a.raw("68 " + _le(PAUSE_Y_VALUES), "push        %s" % _imm(PAUSE_Y_VALUES))
     a.raw("8D 84 24 84 01 00 00", "lea         eax,[esp+00000184h]")
@@ -134,8 +118,7 @@ def emit_pause_info(a):
     a.raw("8D 94 24 60 01 00 00", "lea         edx,[esp+00000160h]")
     a.raw("B8 " + _le(TXT_TOP_PAUSE[1]), "mov         eax,%s" % _imm(TXT_TOP_PAUSE[1]))
     a.call("top_text_pause")
-    a.raw("B8 " + _le(TXT_PAUSE_OPP[1]), "mov         eax,%s" % _imm(TXT_PAUSE_OPP[1]))
-    a.raw("BA " + _le(TXT_PAUSE_ITEMS[1]), "mov         edx,%s" % _imm(TXT_PAUSE_ITEMS[1]))
+    a.raw("B8 " + _le(TXT_PAUSE_LINES[1]), "mov         eax,%s" % _imm(TXT_PAUSE_LINES[1]))
     a.call("pause_opp")
     a.raw("68 " + _le(PAUSE_Y_HEAD), "push        %s" % _imm(PAUSE_Y_HEAD))
     a.raw("8D 84 24 84 01 00 00", "lea         eax,[esp+00000184h]")
@@ -147,28 +130,18 @@ def emit_pause_info(a):
     a.raw("61", "popad")
     a.jmp(PAUSE_PAGE_DONE)
 
-    # Appends the values of "Gegner" to the text at edi, with the format eax (one %s), then on
-    # the next lines those of "Items" (#43) with the format edx and the changed resets (when there are any), and moves the page's volumes and
-    # buttons down for them (PAUSE_Y_CHAMP, PAUSE_Y_RESETS). Not in a time trial or a duel (no computer karts;
-    # "Items" counts in championships only, items_on). esi = menu, ebx = GameParameters, ebp =
-    # tune_T. Clobbers eax, ecx, edx.
-    a.label("pause_opp")
-    a.raw("83 7B 1C 00", "cmp         dword ptr [ebx+1Ch],0")
-    a.jcc_near("je", "pause_opp_done")
-    a.raw("83 7B 1C 02", "cmp         dword ptr [ebx+1Ch],2")
-    a.jcc_near("je", "pause_opp_done")
-    a.raw("83 EC %02X" % OPP_TEXT_BUF, "sub         esp,%s" % _imm(OPP_TEXT_BUF))
-    a.raw("52", "push        edx")
-    pause_line(a, "opp_text", 4)
-    assert TXT_PAUSE_RESETS[1] - TXT_PAUSE_ITEMS[1] == TXT_PAUSE_RESETS[0] - TXT_PAUSE_ITEMS[0]
-    ins(a, "mov eax,[esp]")
-    pause_line(a, "items_text", 4)
-    ins(a, "lea edx,[esp+4]; call resets_text; pop ecx; test eax,eax", f"mov eax,{PAUSE_Y_CHAMP}; je pause_opp_shift; add ecx,{TXT_PAUSE_RESETS[0] - TXT_PAUSE_ITEMS[0]}",
-        f"mov eax,esp; mov edx,edi; call top_text_end; mov eax,{PAUSE_Y_CHAMP + PAUSE_Y_RESETS}; pause_opp_shift:")
-    a.raw("83 C4 %02X" % OPP_TEXT_BUF, "add         esp,%s" % _imm(OPP_TEXT_BUF))
+    # Appends the lines "Gegner", "Items" and "Reset" as they stand under the button "Erweitert" (erw_lines: only what is
+    # changed) to the text at edi, with the format eax (one %s), and moves the page's volumes and buttons PAUSE_Y_LINE
+    # down for each. A save without the fields gets them first (tune_defaults). Not in a time trial or a duel (no
+    # computer karts; "Items" counts in championships only, items_on).
+    # esi = menu, ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
+    ins(a, "pause_opp:; cmp [ebx+28],0; je. pause_opp_done; cmp [ebx+28],2; je. pause_opp_done",
+        f"push eax; call tune_defaults; sub esp,{CHAMP_LINE_BUF}; mov edx,esp; call erw_lines",
+        f"cmp [ebp+{at(a, 'km_erwn')}],0; je pause_opp_shift; mov ecx,[esp+{CHAMP_LINE_BUF}]; mov eax,esp; mov edx,edi; call top_text_end",
+        f"pause_opp_shift:; add esp,{CHAMP_LINE_BUF + 4}; imul eax,[ebp+{at(a, 'km_erwn')}],{PAUSE_Y_LINE}")
     # every item from the first volume on (the title and the patch's lines stand above them)
     y0 = struct.unpack("<I", struct.pack("<f", PAUSE_Y_NEW[0]))[0]
-    assert PAUSE_Y_VALUES < PAUSE_Y_NEW[0] == min(PAUSE_Y_NEW) and PAUSE_Y_CHAMP < 0x80
+    assert PAUSE_Y_VALUES < PAUSE_Y_NEW[0] == min(PAUSE_Y_NEW)
     a.raw("50", "push        eax")
     a.raw("8B 8E 34 01 00 00", "mov         ecx,dword ptr [esi+00000134h]")
     a.label("pause_opp_item")

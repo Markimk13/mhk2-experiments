@@ -476,121 +476,6 @@ def emit_chars_equal(a):
     a.raw("C3", "ret")
 
 
-def emit_chars_sum(a):
-    """The values of the line of "Gegner" with "Pro Figur" (opp_chars_sum, model.opp_chars_summary)."""
-    # Over the characters of the computer karts (opp_chars_mask): eax = GameParameters -> eax = the
-    # lowest "Tempo" ("Standard" as the class's own), ecx = the highest, edx = how many drive
-    # improved; eax = OPP_STANDARD if each of them is on "Standard". Keeps the other registers.
-    a.label("opp_chars_sum")
-    a.raw("53", "push        ebx")
-    a.raw("56", "push        esi")
-    a.raw("57", "push        edi")
-    a.raw("8B D8", "mov         ebx,eax")
-    a.raw("6A 00", "push        0")                                     # [esp+4] a character on "Standard"
-    a.call("opp_chars_mask")
-    a.raw("50", "push        eax")                                      # [esp] the characters, one bit each
-    a.raw("BE FF FF FF 7F", "mov         esi,7FFFFFFFh")                 # lowest
-    a.raw("BF 00 00 00 80", "mov         edi,80000000h")                 # highest
-    a.raw("33 D2", "xor         edx,edx")
-    a.raw("33 C9", "xor         ecx,ecx")
-    a.label("opp_chars_sum_next")
-    a.raw("0F A3 0C 24", "bt          dword ptr [esp],ecx")
-    a.jcc_short("jae", "opp_chars_sum_skip")                           # (carry clear: not among them)
-    a.raw("03 94 8B " + _le(CHAR_SMART_VALUES), "add         edx,dword ptr [ebx+ecx*4+%08Xh]" % CHAR_SMART_VALUES)
-    a.raw("8B 84 8B " + _le(CHAR_TEMPO_VALUES), "mov         eax,dword ptr [ebx+ecx*4+%08Xh]" % CHAR_TEMPO_VALUES)
-    a.raw("83 F8 %02X" % (OPP_STANDARD & 0xFF), "cmp         eax,%s" % _imm(OPP_STANDARD))
-    a.jcc_short("jne", "opp_chars_sum_value")
-    a.raw("C7 44 24 04 01 00 00 00", "mov         dword ptr [esp+4],1")
-    a.jmp_short("opp_chars_sum_skip")
-    a.label("opp_chars_sum_value")
-    a.call("opp_chars_minmax")
-    a.label("opp_chars_sum_skip")
-    a.raw("41", "inc         ecx")
-    a.raw("83 F9 %02X" % CHARS, "cmp         ecx,%s" % _imm(CHARS))
-    a.jcc_short("jb", "opp_chars_sum_next")
-    a.raw("B8 " + _le(OPP_STANDARD & 0xFFFFFFFF), "mov         eax,%s" % _imm(OPP_STANDARD))
-    a.raw("81 FF 00 00 00 80", "cmp         edi,80000000h")
-    a.jcc_short("je", "opp_chars_sum_done")                            # each on "Standard"
-    a.raw("83 7C 24 04 00", "cmp         dword ptr [esp+4],0")
-    a.jcc_short("je", "opp_chars_sum_range")
-    a.call("opp_std_tempo")                                            # "Standard": the class's own
-    a.call("opp_chars_minmax")
-    a.label("opp_chars_sum_range")
-    a.raw("8B C6", "mov         eax,esi")
-    a.raw("8B CF", "mov         ecx,edi")
-    a.label("opp_chars_sum_done")
-    a.raw("83 C4 08", "add         esp,8")
-    a.raw("5F", "pop         edi")
-    a.raw("5E", "pop         esi")
-    a.raw("5B", "pop         ebx")
-    a.raw("C3", "ret")
-
-    # The characters of the computer karts for that line (model.opp_chars): eax = GameParameters ->
-    # eax = one bit per character: the first max(computer karts, n) of chars_list, n = those no
-    # human drives ("Zufall": all). The human players: 2 in a split-screen championship (mode 3),
-    # else 1. Keeps the other registers.
-    a.label("opp_chars_mask")
-    a.raw("53", "push        ebx")
-    a.raw("51", "push        ecx")
-    a.raw("52", "push        edx")
-    a.raw("56", "push        esi")
-    a.raw("55", "push        ebp")
-    a.raw("8B D8", "mov         ebx,eax")
-    a.call("tune_base")
-    a.raw("B9 01 00 00 00", "mov         ecx,1")
-    a.raw("83 7B 1C 03", "cmp         dword ptr [ebx+1Ch],3")
-    a.jcc_short("jne", "opp_chars_mask_h")
-    a.raw("41", "inc         ecx")
-    a.label("opp_chars_mask_h")
-    a.raw("51", "push        ecx")                                      # [esp] the human players
-    a.raw("8B C3", "mov         eax,ebx")
-    a.call("kart_setting")                                             # ecx = the karts
-    a.raw("BE 3F 00 00 00", "mov         esi,3Fh")                       # "Zufall": all
-    a.raw("83 F9 %02X" % KARTS_RANDOM, "cmp         ecx,%s" % _imm(KARTS_RANDOM))
-    a.jcc_short("je", "opp_chars_mask_list")
-    a.raw("8B F1", "mov         esi,ecx")
-    a.raw("2B 34 24", "sub         esi,dword ptr [esp]")                 # the computer karts
-    a.label("opp_chars_mask_list")
-    a.raw("59", "pop         ecx")
-    a.raw("8B C3", "mov         eax,ebx")
-    a.call("chars_list")                                               # eax = how many, edx = no human's
-    a.raw("3B F2", "cmp         esi,edx")
-    a.jcc_short("jge", "opp_chars_mask_n")
-    a.raw("8B F2", "mov         esi,edx")
-    a.label("opp_chars_mask_n")
-    a.raw("3B F0", "cmp         esi,eax")
-    a.jcc_short("jle", "opp_chars_mask_m")
-    a.raw("8B F0", "mov         esi,eax")
-    a.label("opp_chars_mask_m")
-    a.raw("33 C0", "xor         eax,eax")
-    a.label("opp_chars_mask_next")
-    a.raw("4E", "dec         esi")
-    a.jcc_short("js", "opp_chars_mask_done")
-    disp = tdisp(a, "km_clist")
-    a.raw("0F B6 94 35 " + _le(disp), "movzx       edx,byte ptr [ebp+esi+%08Xh]" % disp)
-    a.raw("0F AB D0", "bts         eax,edx")
-    a.jmp_short("opp_chars_mask_next")
-    a.label("opp_chars_mask_done")
-    a.raw("5D", "pop         ebp")
-    a.raw("5E", "pop         esi")
-    a.raw("5A", "pop         edx")
-    a.raw("59", "pop         ecx")
-    a.raw("5B", "pop         ebx")
-    a.raw("C3", "ret")
-
-    # esi = min(esi, eax), edi = max(edi, eax).
-    a.label("opp_chars_minmax")
-    a.raw("3B C6", "cmp         eax,esi")
-    a.jcc_short("jge", "opp_chars_minmax_hi")
-    a.raw("8B F0", "mov         esi,eax")
-    a.label("opp_chars_minmax_hi")
-    a.raw("3B C7", "cmp         eax,edi")
-    a.jcc_short("jle", "opp_chars_minmax_done")
-    a.raw("8B F8", "mov         edi,eax")
-    a.label("opp_chars_minmax_done")
-    a.raw("C3", "ret")
-
-
 def emit_throttle_sense(a):
     """The computer karts' throttle sense (ai_thr): less throttle in the air, in a wheelie and
     on their side."""
@@ -829,14 +714,15 @@ def emit_champ_page(a):
     a.raw("BA " + _le(CHAMP_Y_ERW), "mov         edx,%s" % _imm(CHAMP_Y_ERW))
     a.call("tune_button")
     champ_line(a, "erw_text", CHAMP_Y_ERW_LINE)
-    for more in range(1, CHAMP_LINES):                           # the more lines, the higher stand the button and they
-        t_mov(a, "eax", "km_erw2")
-        a.raw("83 F8 %02X" % more, "cmp         eax,%d" % more)
-        a.jcc_short("jne", "champ_build_lines%d" % more)
+    assert not any(CHAMP_Y_ERW_UP[:2])
+    for n in range(2, CHAMP_LINES + 1):                          # the more lines, the higher stand the button and they
+        t_mov(a, "eax", "km_erwn")
+        a.raw("83 F8 %02X" % n, "cmp         eax,%d" % n)
+        a.jcc_short("jne", "champ_build_lines%d" % n)
         a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
-        item_float(a, CHAMP_ITEM_ERW, 0x28, CHAMP_Y_ERW - CHAMP_Y_ERW_UP[more])
-        item_float(a, CHAMP_ITEM_ERW + 1, 0x28, CHAMP_Y_ERW_LINE - CHAMP_Y_ERW_UP[more])
-        a.label("champ_build_lines%d" % more)
+        item_float(a, CHAMP_ITEM_ERW, 0x28, CHAMP_Y_ERW - CHAMP_Y_ERW_UP[n])
+        item_float(a, CHAMP_ITEM_ERW + 1, 0x28, CHAMP_Y_ERW_LINE - CHAMP_Y_ERW_UP[n])
+        a.label("champ_build_lines%d" % n)
     a.call("tour_goal")
     a.raw("BA " + _le(CHAMP_Y_GOAL), "mov         edx,%s" % _imm(CHAMP_Y_GOAL))
     a.call("tune_label")
@@ -866,9 +752,9 @@ def emit_champ_page(a):
     a.label("champ_rect_left")
     a.raw("55", "push        ebp")
     a.call("tune_base")
-    t_mov(a, "eax", "km_erw2")
+    t_mov(a, "eax", "km_erwn")
     a.raw("5D", "pop         ebp")
-    a.raw("83 F8 %02X" % (CHAMP_LINES - 1), "cmp         eax,%d" % (CHAMP_LINES - 1))
+    a.raw("83 F8 %02X" % CHAMP_LINES, "cmp         eax,%d" % CHAMP_LINES)
     a.jcc_short("je", "champ_rect_small")
     for rect in (CHAMP_PICTURE, CHAMP_PICTURE_SMALL):
         for v in reversed(rect):

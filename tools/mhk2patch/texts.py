@@ -18,13 +18,13 @@ TEXTS = {
         "points": "Anspruch %d, Risiko %d", "points_low": "Anspruch %%d (Am Limit ab %d), Risiko %%d",
         "points_over": "Anspruch %%d, Risiko %%d: zu riskant (fahrbar bis %d)",
         "next": "Weiter", "back": "Zurück",
-        "kart": "Kart", "world": "Welt", "reset": "Originalwerte", "preset": "Vorlage",
+        "kart": "Kart", "world": "Welt", "reset": "Standardwerte", "preset": "Vorlage",
         "presets": tuple(name for name, _ in TUNE_PRESETS),
         "unsaved": "Ungespeichert", "own_default": "Eigene", "own": "Eigene Vorlagen",
         "pick_heads": ("Eigene", "Schnell", "Anders fahren", "Klassen"),
         "pick_changed": "Geändert", "edit": "Bearbeiten",
         "erw_values": ("Tempo %d %%", "verbessert %d", "Karts %s", "ganz hinten", "Spezial %d %%", "Neue Box %s"),
-        "all_presets": "Alle Vorlagen", "erw": "Erweitert", "erw_random": "Zufall", "erw_std": "Originalwerte", "erw_hint": "Enter: Bearbeiten",
+        "all_presets": "Alle Vorlagen", "erw": "Erweitert", "erw_random": "Zufall", "erw_std": "Standardwerte", "erw_hint": "Enter: Bearbeiten",
         "chg_more": "+ %d weitere", "chg_all": "Alle", "chg_du": "Dein Kart", "chg_changed": "%s (geändert)",
         "chg_only": ("Nur %s", "Ohne %s", "Fallen", "Alle Figuren", "Alle Items"),
         "reset_vals": ("Standard", "sofort"), "reset_rows": ("Wasser / Abgrund", "Streckenrand", "Reset-Taste"),
@@ -40,7 +40,7 @@ TEXTS = {
                         "<br>auf die Strecke zurücksetzt?<br>Sofort: wie im Spiel."),
         "chg_chars": ("Tempo %d %%", "verbessert", "Größe %d %%", "Stärke %d %%"),
         "chg_more_texts": ("Tempo Standard", "nicht verbessert", "Stärke wie Größe", "gleich oft", "nach Platz"),
-        "erw_conf": ("Zufall wählen?", "Originalwerte wählen?"),
+        "erw_conf": ("Zufall wählen?", "Standardwerte wählen?"),
         "erw_conf_info": "Deine geänderten Werte sind in keiner Vorlage gespeichert<br>und gehen verloren.",
         # The walkthrough (tour): per page its title and text (*..* orange), per step reached the next goal
         # (the last one: the tuning class), a sentence per preset of the short tuning page
@@ -122,7 +122,7 @@ TEXTS = {
                       "Wenig Schwerkraft: Jede Kuppe wird zum weiten Sprung.",
                       "Ganz langsam und gemütlich, zum Ansehen der Strecken."),
         "edit_title": "%s", "edit_changed": " (geändert)",
-        "edit_buttons": ("Speichern", "Umbenennen", "Löschen", "Originalwerte", "Zurück"), "edit_copy": "Kopie speichern",
+        "edit_buttons": ("Speichern", "Umbenennen", "Löschen", "Standardwerte", "Zurück"), "edit_copy": "Kopie speichern",
         "ph_transfer": "Phantom Kart übertragen", "ph_load": "Lade Phantom Kart",
         "edit_full": "Alle 8 Plätze sind belegt: lösche zuerst eine Eigene Vorlage.",
         "kart_place": "Du belegst den %d. Platz!",
@@ -222,7 +222,7 @@ TEXTS = {
         "ch_r_none": "Keine Medaille",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank"),
         "new_row": "Verbesserte Gegner", "new_short": "verbesserte Figuren", "karts_row": "Computer-Karts",
-        "items": "Items", "item_respawn": "Neue Box", "item_special": "Spezial-Items", "item_special_short": "Spezial",
+        "items": "Items", "item_respawn": "Neue Box", "item_special": "Spezial-Items",
         "item_respawn_info": "Wie schnell kommt eine Item-Box wieder,<br>nachdem ein Kart sie genommen hat?"
                              "<br>3 s: wie im Spiel.",
         "item_special_info": "Wie oft ist ein Item ein Spezial-Item, dreimal so stark?"
@@ -338,7 +338,7 @@ TEXTS = {
             "cp_snowmen": "Nur Schneemann ist an:<br>alle Computer-Karts sind Schneemänner.",
             "cp_chaos": "Jede Figur mit eigener Größe<br>und eigenem Tempo."},
         "chars_button": "Figuren", "chars_title": "Gegner pro Figur", "chars_heads": ("Tempo", "Verbessert"),
-        "yesno": ("Nein", "Ja"), "perchar_short": "pro Figur",
+        "yesno": ("Nein", "Ja"),
         "char_tempo_info": "Wie schnell fährt diese Figur? Wie Tempo auf Gegner.<br>Gilt, solange Pro Figur an ist.",
         "char_smart_info": "Fährt diese Figur die gelernte Linie?<br>Gilt, solange Pro Figur an ist.",
         "chars_head_on": "An",
@@ -393,7 +393,7 @@ TEXTS = {
         "pick_heads": ("Own", "Fast", "Different", "Classes"),
         "pick_changed": "Changed", "edit": "Edit",
         "erw_values": ("Pace %d %%", "improved %d", "karts %s", "at the back", "Special %d %%", "Box respawn %s"),
-        "all_presets": "All presets", "erw": "Advanced", "erw_random": "Random", "erw_std": "Reset", "erw_hint": "Enter: Edit",
+        "all_presets": "All presets", "erw": "Advanced", "erw_random": "Random", "erw_std": "Defaults", "erw_hint": "Enter: Edit",
         "chg_more": "+ %d more", "chg_all": "All", "chg_du": "Your kart", "chg_changed": "%s (changed)",
         "chg_only": ("Only %s", "Without %s", "traps", "All characters", "All items"),
         "reset_vals": ("default", "at once"), "reset_rows": ("Water / abyss", "Track border", "Reset key"),
@@ -409,7 +409,7 @@ TEXTS = {
                         "<br>on the road yourself?<br>At once: as in the game."),
         "chg_chars": ("pace %d %%", "improved", "size %d %%", "strength %d %%"),
         "chg_more_texts": ("default pace", "not improved", "strength as size", "equally often", "by place"),
-        "erw_conf": ("Choose at random?", "Reset?"),
+        "erw_conf": ("Choose at random?", "Choose the defaults?"),
         "erw_conf_info": "Your changed values are not saved in any preset<br>and will be lost.",
         "edit_title": "%s", "edit_changed": " (changed)",
         "tour": (
@@ -588,7 +588,7 @@ TEXTS = {
         "ch_r_none": "No medal",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman", "Kröt", "Hank"),
         "new_row": "Improved opponents", "new_short": "improved characters", "karts_row": "Computer karts",
-        "items": "Items", "item_respawn": "Box respawn", "item_special": "Special items", "item_special_short": "Special",
+        "items": "Items", "item_respawn": "Box respawn", "item_special": "Special items",
         "item_respawn_info": "How soon does an item box come back<br>after a kart took it?"
                              "<br>3 s: as in the game.",
         "item_special_info": "How often is an item a special one, three times as strong?"
@@ -702,7 +702,7 @@ TEXTS = {
             "cp_snowmen": "Only Snowman is on:<br>every computer kart is a snowman.",
             "cp_chaos": "Each character with a size<br>and pace of its own."},
         "chars_button": "Characters", "chars_title": "Opponents per character", "chars_heads": ("Pace", "Improved"),
-        "yesno": ("No", "Yes"), "perchar_short": "per character",
+        "yesno": ("No", "Yes"),
         "char_tempo_info": "How fast does this character drive? As Pace on Opponents.<br>Counts while Per character is on.",
         "char_smart_info": "Does this character drive the learned line?<br>Counts while Per character is on.",
         "chars_head_on": "On",
@@ -870,8 +870,6 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_GROUP_TEXTS[0], "<scale 0.6>%s %%d.%%02d, %s %%d %%%%, %s %%d %%%%,<br>" % r[0:3]
          + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%</scale>" % r[3:7]),
         (TXT_GROUP_TEXTS[1], "<scale 0.6>%s %%d %%%%</scale>" % r[7]),
-        (TXT_OPP_VALUES, "%s %%d %%%%, %s %%s, %s %%d" % (t["opp_row"], t["karts_row"], t["new_short"])),
-        (TXT_OPP_VALUES_STD, "%s %s, %s %%s, %s %%d" % (t["opp_row"], t["std"], t["karts_row"], t["new_short"])),
         (TXT_CHAMP_OPP, t["opp"]),
         # the page "Erweitert": its button on the championship page and the line under it
         (TXT_ERW_BUTTON, t["erw"]), (TXT_ERW_TITLE, title % t["erw"]),
@@ -907,13 +905,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_TOUR_PICK0 + k, "<scale 0.65>%s</scale>" % s) for k, s in enumerate(t["tour_pick"])] + [
     ] + [(TXT_ERW_V_TEMPO + k, value) for k, value in enumerate(t["erw_values"])] + [
         (TXT_CHAMP_OPP_VALUES, "<scale 0.6>%s</scale>"),
-        # on a line of its own: behind the top speed it ran off the page (#16 added the karts)
-        # (and a gap above it, user 2026-12-20)
-        (TXT_PAUSE_OPP[0], PAUSE_GAP + "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
-        (TXT_PAUSE_OPP[1], PAUSE_GAP + "<scale 0.6><br>%s %%s</scale>" % (TXT_GROUP % (t["opp"] + ":"))),
-        *((n, "<scale %s><br>%s %%s</scale>" % (size, TXT_GROUP % (t["resets"] + ":"))) for n, size in zip(TXT_PAUSE_RESETS, ("0.5", "0.6"))),
-        (TXT_PAUSE_ITEMS[0], "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % (t["items"] + ":"))),
-        (TXT_PAUSE_ITEMS[1], "<scale 0.6><br>%s %%s</scale>" % (TXT_GROUP % (t["items"] + ":"))),
+        # (a gap above them, user 2026-12-20)
+        (TXT_PAUSE_LINES[0], PAUSE_GAP + "<scale 0.5><br>%s</scale>"), (TXT_PAUSE_LINES[1], PAUSE_GAP + "<scale 0.6><br>%s</scale>"),
         (271, "<scale 0.6>%s</scale>" % t["empty"]),
         (TXT_PAUSE_PLAIN, "<scale 0.6>%s %%s, %s %%s</scale>" % (TXT_GROUP % (t["class"] + ":"),
                                                                     TXT_GROUP % (t["phys"] + ":"))),
@@ -1023,7 +1016,6 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_OPP_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["opp_info"])),
         (TXT_NEW_ROW, t["new_row"] + ": %d"),
         # the page "Items" (#43)
-        (TXT_ITEMS_LINE, "%s: %%d %%%%, %s: %%s" % (t["item_special_short"], t["item_respawn"])),
         (TXT_ITEMS_SECS, "%d s"), (TXT_ITEMS_SECS + 1, "%d.%d s"),
         (TXT_ITEM_RESPAWN_ROW, t["item_respawn"] + ": %s"), (TXT_ITEM_SPECIAL_ROW, t["item_special"] + ": %d %%"),
         (TXT_ITEM_RESPAWN_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["item_respawn_info"])),
@@ -1034,7 +1026,6 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_PERITEM_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["peritem_info"])),
         (TXT_ITML_TITLE, title % t["itml_title"]),
         (TXT_ITEMD_PLACE, "%s: <scale 0.7><marker> %s <marker></scale>" % (t["itemd_cols"][0], t["itemd_place"])),
-        (TXT_ITEMS_LINE_PRESET, "%s: %%s, %%s" % t["item_respawn"]),
         (TXT_ITEMD_NEVER, "%s: %s" % (t["itemd_cols"][ITEM_COL_LIFE], t["itemd_never"])),
         # the grid's follow-up (proposal C): the button "Stärken", the details page, the line
         (TXT_ITEMD_STR_STD, "<scale 0.7><color 160 160 160 255><marker> %s <marker></color></scale>" % t["itemd_str"][0]),
@@ -1093,7 +1084,6 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_FIGL_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>") for k, h in enumerate(t["figl_heads"])] + [
         (TXT_CHARS_BUTTON_PRESET, t["all_presets"]),
         # the line of "Gegner" with an entry of "Figuren" chosen: its name and the karts
-        (TXT_OPP_VALUES_PRESET, "%s %%s, %%s" % t["karts_row"]),
         (TXT_PERCHAR_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["perchar_info"])),
         (TXT_CHAR_TEMPO, CHAR_CELL + "%d %%" + CHAR_CELL_END), (TXT_CHAR_TEMPO_STD, CHAR_CELL + t["std"] + CHAR_CELL_END),
         (TXT_CHAR_TEMPO_AUTO, CHAR_CELL + "Auto" + CHAR_CELL_END),
@@ -1115,14 +1105,6 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CHARS_NAME + 1, "<halign right><scale 0.8>" + TXT_GROUP + "</scale>"),
         (TXT_CHAR_SIZE_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_size_info"])),
         (TXT_SIZE_DU_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["size_du_info"])),
-        # with "Pro Figur": the tempo range of the opponents' characters (one value if they are
-        # the same, "Standard" if each is on it), the karts, the improved characters among them
-        (TXT_OPP_VALUES_CHAR, "%s %%d - %%d %%%%, %s %%s, %s %%d (%s)"
-         % (t["opp_row"], t["karts_row"], t["new_short"], t["perchar_short"])),
-        (TXT_OPP_VALUES_CHAR1, "%s %%d %%%%, %s %%s, %s %%d (%s)"
-         % (t["opp_row"], t["karts_row"], t["new_short"], t["perchar_short"])),
-        (TXT_OPP_VALUES_CHAR_STD, "%s %s, %s %%s, %s %%d (%s)"
-         % (t["opp_row"], t["std"], t["karts_row"], t["new_short"], t["perchar_short"])),
         (TXT_TUNE_NAME, "<halign right>%s"),
         (TXT_TUNE_NAME + 1, "<halign right>" + TXT_GROUP),
         (TXT_NEW_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["new_info"])),
@@ -1159,22 +1141,12 @@ def text_overrides(lang="de", version=None, lines_only=False):
     widest = (400, 1000, 400, 400, 400, 200, 800, 300)
     kw = max(str(KARTS_MAX - 1), t["random"], key=len)      # the karts (kart_text): a number or "Zufall"
     assert len(kw) < 16                                      # km_kstr
-    opp_widest = max((longest[TXT_OPP_VALUES] % (-100, kw, 6), longest[TXT_OPP_VALUES_STD] % (kw, 6)), key=len)
-    opp_widest = max(opp_widest, longest[TXT_OPP_VALUES_CHAR] % (-100, -100, kw, 6),
-                     longest[TXT_OPP_VALUES_CHAR1] % (-100, kw, 6),
-                     longest[TXT_OPP_VALUES_CHAR_STD] % (kw, 6), key=len)
     list_names = [longest[TXT_FIGL_NAME0 + e] for e in range(FIGL_N)] + [longest[TXT_ITML_NAME0 + e] for e in range(ITML_N)]
     assert max(map(len, list_names)) < 0x20                 # figl_name's and itml_name's buffers; an own name: 15
     assert len(longest[TXT_EDIT_CHANGED] % max(list_names, key=len)) < 0x5C          # edit_title_text's frame
     assert len(longest[TXT_EDIT_CHANGED_SMALL] % max(list_names, key=len)) < 0x5C
     assert all(name_width(n) <= NAME_WIDE for n in list_names)
-    opp_widest = max(opp_widest, longest[TXT_OPP_VALUES_PRESET] % (kw, max(list_names, key=len)), key=len)
     assert all(len(longest[n] % ("x" * 15)) < 0x100 for n in (TXT_FIGL_INFO0 + FIGL_N, TXT_ITML_INFO0 + ITML_N))
-    assert len(opp_widest) < OPP_TEXT_BUF and len(longest[TXT_CHAMP_OPP_VALUES] % opp_widest) < 0x80
-    # the line of "Items" (items_text): an entry's name of up to 1Fh characters, the longest time
-    items_widest = max(longest[TXT_ITEMS_LINE] % (100, longest[TXT_ITEMS_SECS + 1] % (4, 5)),
-                       longest[TXT_ITEMS_LINE_PRESET] % (longest[TXT_ITEMS_SECS + 1] % (4, 5), "x" * 0x1F), key=len)
-    assert len(items_widest) < OPP_TEXT_BUF and len(longest[TXT_CHAMP_OPP_VALUES] % items_widest) < 0x80
     # the lines of "Erweitert": a name of each list (20h bytes each; an own name: 15 characters)
     tune_names = [longest[preset_text_id(k)] for k in range(len(TUNE_PRESETS))]
     assert max(map(len, tune_names + [t["pick_changed"]])) < 0x20
@@ -1210,7 +1182,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert all(len(longest[n] % (999, 999)) + len(longest[TXT_TOP] % 999) < 0x100
                for n in TXT_LIMIT + (TXT_LIMIT_LOW, TXT_LIMIT_OVER))
     assert (len(longest[TXT_PAUSE_VALUES].replace("%d.%02d", "4.00") % widest[1:]) + len(longest[TXT_TOP_PAUSE[0]] % 999)
-            + len(longest[TXT_PAUSE_OPP[0]] % opp_widest) + len(longest[TXT_PAUSE_RESETS[0]] % ", ".join(resets)) + len(longest[TXT_PAUSE_ITEMS[0]] % items_widest)
+            + len(longest[TXT_PAUSE_LINES[0]] % "<br>".join(erw_lines[1:]))
             < PAUSE_FRAME - 0x180)   # the text at +180h
     assert (len(longest[TXT_PAUSE_VALUES].replace("%d.%02d", "4.00") % widest[1:]) + len(longest[TXT_TOP_PAUSE[0]] % 999)
             + len(longest[TXT_CH_P_DRAW] % ("x" * 0x1F, 9999, 100, "x" * 0x1F))
@@ -1235,7 +1207,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d") % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 4294967295)) < 0x200
     assert len(longest[TXT_CH_DRAW_DATE] % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 31, 12, 30000)) < 0x200
     assert (len(longest[TXT_PAUSE_PLAIN] % ("x" * 0x1F, "x" * 0x1F)) + len(longest[TXT_TOP_PAUSE[1]] % 999)
-            + len(longest[TXT_PAUSE_OPP[1]] % opp_widest) + len(longest[TXT_PAUSE_RESETS[1]] % ", ".join(resets)) + len(longest[TXT_PAUSE_ITEMS[1]] % items_widest)
+            + len(longest[TXT_PAUSE_LINES[1]] % "<br>".join(erw_lines[1:]))
             < PAUSE_FRAME - 0x180)   # the text at +180h
     if lines_only:
         return lines

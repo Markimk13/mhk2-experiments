@@ -1,5 +1,5 @@
 """What is set behind the button "Erweitert" of the championship page (user 2026-12-19): the lines under it, and
-"Zufall" and "Originalwerte" of the open tab. The pages themselves: tabs.py.
+"Zufall" and "Standardwerte" of the open tab. The pages themselves: tabs.py.
 """
 from ..asm import _imm, _le
 from ..consts import *
@@ -41,8 +41,8 @@ def emit_erw_texts(a):
 
     # What stands for the whole page "Gegner" / "Items" into edx (OPP_TEXT_BUF bytes; model.erw_parts): with "Pro
     # Figur" / "Pro Item" on (and open in the walkthrough) the other settings and the chosen entry's
-    # name, "Karts 49, Riesen", else the changed values, "Tempo 120 %, Karts 20" ("Standard" without one). ebx = GameParameters, ebp = tune_T, behind tune_defaults.
-    # Clobbers eax, ecx, edx.
+    # name, "Karts 49, Riesen", else the changed values, "Tempo 120 %, Karts 20". Returns eax = 0 (and no text) when nothing
+    # is changed or the walkthrough has the part closed. ebx = GameParameters, ebp = tune_T, behind tune_defaults. Clobbers ecx, edx.
     for p, on, std, preset, name in (("opp", "opp_perchar", CHARS_STD, CHARS_PRESET_VALUE, "figl_name"),
                                      ("items", "items_peritem", ITEMS_STD, ITEM_PRESET_VALUE, "itml_name")):
         lab = "erw_" + p
@@ -51,9 +51,8 @@ def emit_erw_texts(a):
         a.raw("57", "push        edi")
         a.raw("8B F2", "mov         esi,edx")
         a.raw("8B FA", "mov         edi,edx")
-        if p == "items":                                  # not open yet in the walkthrough: "Standard"
-            t_tour(a, TOUR_ITEMS)
-            a.jcc_near("jb", lab + "_std")
+        t_tour(a, TOUR_ITEMS if p == "items" else TOUR_OPP)
+        a.jcc_near("jb", lab + "_std")
         a.raw("8B C3", "mov         eax,ebx")
         a.call(on)
         a.jcc_near("je", lab + "_more")
@@ -97,12 +96,15 @@ def emit_erw_texts(a):
         a.raw("3B FE", "cmp         edi,esi")
         a.jcc_short("je", lab + "_std")
         a.raw("C6 47 FE 00", "mov         byte ptr [edi-2],0")               # (the last ", ")
-        a.jmp_short(lab + "_done")
+        a.jmp_short(lab + "_some")
         a.label(lab + "_std")
-        a.raw("B8 " + _le(std), "mov         eax,%s" % _imm(std))
+        a.raw("33 C0", "xor         eax,eax")
+        a.jmp_short(lab + "_done")
         a.label(lab + "_name")
         a.raw("8B D7", "mov         edx,edi")               # (behind the other settings)
         a.call(name)
+        a.label(lab + "_some")
+        a.raw("B8 01 00 00 00", "mov         eax,1")
         a.label(lab + "_done")
         a.raw("5F", "pop         edi")
         a.raw("5E", "pop         esi")
@@ -141,66 +143,25 @@ def emit_erw_texts(a):
 
 
 def emit_erw_line(a):
-    """The lines under the button "Erweitert" (erw_text)."""
-    # "Tuning: Mondfahrt" (in the tuning class), "Gegner: Riesen", "Items: Standard" (once open), "Reset: Rand 1 s" (when changed), each on a line of
-    # its own, into edx (CHAMP_LINE_BUF bytes); km_erw2 = the number of lines behind the first (model.erw_line).
-    # ebp = tune_T. Clobbers eax, ecx, edx.
-    a.label("erw_text")
-    a.raw("53", "push        ebx")
-    a.raw("57", "push        edi")
-    a.raw("8B FA", "mov         edi,edx")
+    """The lines under the button "Erweitert" (erw_text), the same on the pause page (erw_lines)."""
+    # "Tuning: Mondfahrt" (in the tuning class), "Gegner: Riesen", "Items: Neue Box 1 s", "Reset: Rand 1 s" (these three only when
+    # something is changed there), each on a line of its own, into edx (CHAMP_LINE_BUF bytes); km_erwn = the number of lines
+    # (model.erw_line). erw_lines: without "Tuning". ebp = tune_T, behind tune_defaults. Clobbers eax, ecx, edx.
+    ins(a, "erw_lines:; mov ecx,-1; jmp erw_text_go; erw_text:; mov ecx,5",
+        "erw_text_go:; push ebx; push edi; mov edi,edx; mov byte [edi],0")
     t_mov(a, "ebx", GP_POINTER)
-    a.raw("83 EC %02X" % OPP_TEXT_BUF, "sub         esp,%s" % _imm(OPP_TEXT_BUF))
-    t_store(a, "km_erw2", 0)
-    a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
-    a.jcc_short("jne", "erw_text_opp")
-    a.raw("8B D4", "mov         edx,esp")
-    a.call("erw_tune_name")
-    a.raw("B8 " + _le(TXT_ERW_PART0), "mov         eax,%s" % _imm(TXT_ERW_PART0))
-    a.call("erw_part")
-    a.call("erw_part_next")
-    a.label("erw_text_opp")
-    a.raw("8B D4", "mov         edx,esp")
-    a.call("erw_opp")
-    a.raw("B8 " + _le(TXT_ERW_PART0 + 1), "mov         eax,%s" % _imm(TXT_ERW_PART0 + 1))
-    a.call("erw_part")
-    t_tour(a, TOUR_ITEMS)
-    a.jcc_short("jb", "erw_text_done")
-    a.call("erw_part_next")
-    a.raw("8B D4", "mov         edx,esp")
-    a.call("erw_items")
-    a.raw("B8 " + _le(TXT_ERW_PART0 + 2), "mov         eax,%s" % _imm(TXT_ERW_PART0 + 2))
-    a.call("erw_part")
-    a.label("erw_text_done")                              # the changed resets last, when there are any
-    ins(a, f"mov edx,esp; call resets_text; test eax,eax; je erw_text_out; call erw_part_next; mov eax,{TXT_ERW_PART_RESET}; call erw_part; erw_text_out:")
-    a.raw("83 C4 %02X" % OPP_TEXT_BUF, "add         esp,%s" % _imm(OPP_TEXT_BUF))
-    a.raw("5F", "pop         edi")
-    a.raw("5B", "pop         ebx")
-    a.raw("C3", "ret")
+    t_store(a, "km_erwn", 0)
+    ins(a, f"sub esp,{OPP_TEXT_BUF}; cmp [ebx+16],ecx; jne erw_text_opp",
+        f"mov edx,esp; call erw_tune_name; mov eax,{TXT_ERW_PART0}; call erw_part; erw_text_opp:")
+    for text, part in (("erw_opp", TXT_ERW_PART0 + 1), ("erw_items", TXT_ERW_PART0 + 2), ("resets_text", TXT_ERW_PART_RESET)):
+        ins(a, f"mov edx,esp; call {text}; test eax,eax; je erw_text_no_{text}; mov eax,{part}; call erw_part; erw_text_no_{text}:")
+    ins(a, f"add esp,{OPP_TEXT_BUF}; pop edi; pop ebx; ret")
 
-    # One of those lines to edi, which moves to its end: text eax with the string at the caller's esp.
-    # ebp = tune_T. Clobbers eax, ecx, edx.
-    a.label("erw_part")
-    a.raw("8D 54 24 04", "lea         edx,[esp+4]")
-    a.raw("52", "push        edx")
-    a.raw("50", "push        eax")
-    a.raw("57", "push        edi")
-    a.call("tune_printf")
-    a.raw("83 C4 0C", "add         esp,0Ch")
-    a.label("erw_part_end")
-    a.raw("80 3F 00", "cmp         byte ptr [edi],0")
-    a.jcc_short("je", "erw_part_done")
-    a.raw("47", "inc         edi")
-    a.jmp_short("erw_part_end")
-    a.label("erw_part_done")
-    a.raw("C3", "ret")
-
-    # A line break at edi, which moves behind it; one line more. ebp = tune_T.
-    a.label("erw_part_next")
-    a.raw("C7 07 " + b"<br>".hex(" ").upper(), "mov         dword ptr [edi],3E72623Ch")
-    a.raw("83 C7 04", "add         edi,4")
-    t_mem(a, "FF", 0, "km_erw2", "inc         dword ptr %s")
-    a.raw("C3", "ret")
+    # One of those lines to edi, which moves to its end: text eax with the string at the caller's esp, behind a line break
+    # when it is not the first. ebp = tune_T. Clobbers eax, ecx, edx.
+    ins(a, f"erw_part:; cmp [ebp+{at(a, 'km_erwn')}],0; je erw_part_first; mov dword [edi],{int.from_bytes(b'<br>', 'little')}; add edi,4",
+        f"erw_part_first:; inc [ebp+{at(a, 'km_erwn')}]; lea edx,[esp+4]; push edx; push eax; push edi; call tune_printf; add esp,12",
+        "erw_part_end:; cmp byte [edi],0; je erw_part_done; inc edi; jmp erw_part_end; erw_part_done:; ret")
 
 
 def draw_rows(a, tab):
@@ -220,7 +181,7 @@ def draw_rows(a, tab):
 
 
 def emit_erw_all(a):
-    """The two buttons "Zufall" and "Originalwerte" of a tab (erw_random, erw_std), and whether they lose something
+    """The two buttons "Zufall" and "Standardwerte" of a tab (erw_random, erw_std), and whether they lose something
     (erw_unsaved). They change only the settings of the tab km_tab (user 2026-12-22; until 1.14-pre172 of all four).
     ebx = GameParameters, ebp = tune_T in all of them."""
     tab = f"mov eax,[ebp+{at(a, 'km_tab')}]"
@@ -231,7 +192,7 @@ def emit_erw_all(a):
     ins(a, "jb erw_tune_open_no; cmp eax,eax; ret", "erw_tune_open_no:; test esp,esp", "erw_tune_open_out:; ret")
 
     # Would the button of CONF_KIND overwrite values that no preset has? The tuning class's (both buttons), the rows of
-    # "Figuren" and the grid of "Items" ("Zufall"; "Originalwerte" leaves them, it switches "Pro Figur" / "Pro Item" off).
+    # "Figuren" and the grid of "Items" ("Zufall"; "Standardwerte" leaves them, it switches "Pro Figur" / "Pro Item" off).
     # Returns "not equal" if it would. Clobbers eax, ecx, edx.
     ins(a, f"erw_unsaved:; {tab}; cmp eax,{TAB_TUNE}; jne erw_unsaved_lists; call erw_tune_open; jne erw_unsaved_no",
         "call tune_match; test eax,eax; js erw_unsaved_yes", "erw_unsaved_no:; cmp eax,eax; ret", "erw_unsaved_lists:")
@@ -252,7 +213,7 @@ def emit_erw_all(a):
     draw_rows(a, TAB_RESET)
     ins(a, "ret")
 
-    # "Originalwerte": every row of the tab as the game has it, "Pro Figur" / "Pro Item" off (their values stay); on "Tuning"
+    # "Standardwerte": every row of the tab as the game has it, "Pro Figur" / "Pro Item" off (their values stay); on "Tuning"
     # the values of 250 cc. Clobbers eax, ecx, edx.
     ins(a, f"erw_std:; {tab}; cmp eax,{TAB_OPP}; je. erw_std_opp; cmp eax,{TAB_ITEMS}; je. erw_std_items; cmp eax,{TAB_RESET}; je. erw_std_reset",
         "call erw_tune_open; mov eax,ebx; je erw_std_tune; ret", "erw_std_tune:")

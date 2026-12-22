@@ -85,7 +85,7 @@ CONF_KIND = 0x008850A0          # 1 delete the saved challenge, 2 delete the own
                                 # 5 reset the achievements (1.13); up to 1.14-pre155 also 3 overwrite the own
                                 # preset, 6 reset the values to their preset
 CONF_CHL, CONF_OWN_DELETE, CONF_ST_RESET, CONF_ACH_RESET = 1, 2, 4, 5
-CONF_ERW_RANDOM, CONF_ERW_STD = 7, 8      # "Zufall", "Originalwerte" of a tab over values that no preset has (1.14)
+CONF_ERW_RANDOM, CONF_ERW_STD = 7, 8      # "Zufall", "Standardwerte" of a tab over values that no preset has (1.14)
 CONF_ITEM_YES, CONF_ITEM_NO = 0, 1
 CONF_Y_CHL = (480, 526)         # the buttons below the challenge's lines (as on the challenge page)
 CONF_Y_OWN = (290, 330)         # ... below the slot and its values (as on the page of own presets)

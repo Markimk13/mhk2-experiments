@@ -148,7 +148,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   puts the button, the tenth item, between the tracks and *Starte Meisterschaft* for ↑ and ↓.
 - **Erweitert** (1.14, `payload/tabs.py`). The four tabs are four menu pages: 2Ch *Tuning*, 21h *Gegner*,
   28h *Items* and 2Fh *Reset*. `sub_build` builds each one, and `tabs_build` adds the same seven items behind
-  the page's own: the four tabs, *Zufall*, *Originalwerte* (`TAB_ITEM0`) and the label *Q / E*. A tab that is not open is
+  the page's own: the four tabs, *Zufall*, *Standardwerte* (`TAB_ITEM0`) and the label *Q / E*. A tab that is not open is
   an empty label, which the keys skip. `tab_nav` takes the place of the game's `Menu::Navigate` on these
   pages. It finds the next item from the places of the items, like in the tables. `rep_update` reads Q and E and notes a new press in `km_tabkey` (`TAB_KEYS`).
   `tab_nav` and, for the challenges, `tab_side` go to the next tab then. `tab_step` changes the
@@ -157,7 +157,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   Esc leads back to the row and not to the list. `km_erw` does the same for the tuning page. A preset's name
   wider than `NAME_WIDE` is drawn smaller. The tag `<valign center>` and a space of the normal size put it in the middle of
   its row.
-- ***Zufall* and *Originalwerte* of a tab** (1.14, `payload/advanced.py`). They change the tab in `km_tab`, the open one.
+- ***Zufall* and *Standardwerte* of a tab** (1.14, `payload/advanced.py`). They change the tab in `km_tab`, the open one.
   *Zufall* leaves the switches *Pro Figur* and *Pro Item* and every hidden row alone (`opp_hidden`). *Zufall* uses the draws of the three lists' own *Zufall*. The
   other rows of *Gegner*, *Items* and *Reset* each take a value of a table (`ERW_DRAWS`, the game's `rand() % n`).
 - **More karts** (1.14). The race setup (fn 0x408540) makes 7 cars when a race has computer
@@ -542,8 +542,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   builders. One page comes for each visit; `items_on` allows the next one at a race start.
 - **The lines under *Erweitert*.** `erw_opp` and `erw_items` write the changed values. When *Pro Figur*
   or *Pro Item* is on and open, the name of the chosen preset follows them (`erw_parts` in `model.py`).
-  `erw_text` writes one line each for *Tuning*, *Gegner* and *Items*, and one for the changed resets. Each line more puts the button
-  higher (`km_erw2`, `CHAMP_Y_ERW_UP`). With four lines, `champ_rect` draws the picture smaller (`CHAMP_PICTURE_SMALL`).
+  They return 0 when nothing is changed or the walkthrough has the part closed. `erw_text` writes one line each for
+  *Tuning* (in the tuning class, always), *Gegner*, *Items* and the resets (only what is changed). `km_erwn` counts the
+  lines. From the second on, each puts the button higher (`CHAMP_Y_ERW_UP`). With four lines, `champ_rect` draws the picture smaller (`CHAMP_PICTURE_SMALL`).
 - **The texts of the tabs** (`payload/changes.py`). `erw_row_tune`, `erw_row_opp` and
   `erw_row_items` write what the preset does, without its name and the other settings, which the rows show. A built-in preset of
   *Figuren* or *Items* has the text of its list. For all others, `chg_tune`, `chg_chars` and
@@ -1020,9 +1021,8 @@ button are scaled, so their texts carry the tags: then the markers take the row'
 The pause page shows the volumes as one line each (1.11): the headings (texts 131 and 133) are
 empty, and the value texts 132 and 134 carry the names, as in *Lautstärke Musik: 50 %*. The patch
 moves the pause items to the new rows (the y values at 0x413E92 and the three buttons). In a
-championship, `pause_opp` adds the lines of *Gegner* and *Items* (1.14) and moves the volumes and
-the buttons 48 units further down. `items_text` writes the line of *Items* for this page and for
-the championship page.
+championship, `pause_opp` adds the lines under the button *Erweitert* without *Tuning* (`erw_lines`, 1.14) and moves
+the volumes and the buttons 24 units further down for each (`PAUSE_Y_LINE`).
 
 The options menu (1.11) keeps the game's items 0 to 6 and changes their texts: 211 and 216
 (the headings of the music volume and the quality) become the group headings *Ton und Bild* and

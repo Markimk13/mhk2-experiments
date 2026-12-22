@@ -81,7 +81,6 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     highscores.emit_champ_tables(a)
     opponents.emit_tempo(a)
     opponents.emit_per_char(a)
-    opponents.emit_chars_sum(a)
     opponents.emit_chars_equal(a)
     opponents.emit_throttle_sense(a)
     opponents.emit_item_rate(a)
