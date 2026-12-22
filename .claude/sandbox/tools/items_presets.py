@@ -61,8 +61,8 @@ def look(out):
         col = P.ITML_COLUMNS[3]
         for e in col:
             O.press(g, "select", L.item(e))
-            check("entry %d (%s): chosen, its values, the cursor on Zurück" % (e, T[L.name0 + e]),
-                  (L.preset(g), L.get(g), C.sel(g)), (e, list(L.preset_values(e)), L.item_back))
+            check("entry %d (%s): chosen, its values, the cursor on Bearbeiten" % (e, T[L.name0 + e]),
+                  (L.preset(g), L.get(g), C.sel(g)), (e, list(L.preset_values(e)), L.item_edit))
             select(g, L.item(e))
             t = O.texts(g)
             check("... its description", t[L.info], O.clean(T[P.TXT_ITML_INFO0 + e]))

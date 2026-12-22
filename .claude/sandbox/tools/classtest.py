@@ -1313,7 +1313,6 @@ def scenario_tuning():
         check("loading a preset leaves them alone", (tune_values(g), opp(g), improved(g)), (TUNE_PRESETS[5][1], 150, 6))
         step_row(g, 2, "right")
         press(g, "select", P.EDIT_ITEM_RESET)
-        press(g, "select", P.CONF_ITEM_YES)
         check("'Zurücksetzen' too (back to the preset loaded last)", (tune_values(g), opp(g), improved(g)),
               (TUNE_PRESETS[5][1], 150, 6))
         set_opp(g, OPP_STD)
@@ -2191,8 +2190,8 @@ def scenario_gegner():
         press(g, "select", 5)
         time.sleep(0.4)
         press(g, "select", figl_item(1))
-        check("Enter on 'Gleich schnell': chosen, its values, the cursor on 'Zurück'",
-              (chars_preset(g), chars_values(g), sel(g)), (1, preset_values(1), P.FIGL_ITEM_BACK))
+        check("Enter on 'Gleich schnell': chosen, its values, the cursor on 'Bearbeiten'",
+              (chars_preset(g), chars_values(g), sel(g)), (1, preset_values(1), P.FIGL_ITEM_EDIT))
         press(g, "select", P.FIGL_ITEM_BACK)
         time.sleep(0.4)
         check("... the button on 'Gegner': 'Figuren: Gleich schnell'",

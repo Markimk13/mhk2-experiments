@@ -150,8 +150,8 @@ def test_list(kind, out):
         shot("new")
         p = 5                                            # a built-in preset with other values
         press(g, "select", L.item(p))
-        check("Enter on a preset: chosen, its values, the cursor on Zurück", (L.preset(g), L.get(g), C.sel(g)),
-              (p, list(L.preset_values(p)), L.item_back))
+        check("Enter on a preset: chosen, its values, the cursor on Bearbeiten", (L.preset(g), L.get(g), C.sel(g)),
+              (p, list(L.preset_values(p)), L.item_edit))
         press(g, "select", L.item_edit)
         check("Bearbeiten: the edit page, the preset's name, three buttons", (g.menu_state(), texts(g)[-1], buttons(g, L)),
               (L.edit, T[L.name0 + p], [1, 0, 0, 1, 1]))
@@ -191,20 +191,42 @@ def test_list(kind, out):
         w = L.get(g)
         check("a change on the own slot: Geändert, the title '<name> (geändert)'", (L.preset(g), texts(g)[-1]),
               (0, C.plain(T[P.TXT_EDIT_CHANGED]) % (eig % 1)))
-        press(g, "select", L.save)
-        check("Speichern asks", (g.menu_state(), T[P.TXT_CONF_TITLE0 + 2] in texts(g)[-1]), (P.PAGE_CONF, True))
-        shot("conf_save")
-        press(g, "back")
-        check("Abbrechen: the slot as before, the cursor on Speichern", (L.slot(g, 0)[0], g.menu_state(), C.sel(g)), (v, L.edit, L.save))
-        press(g, "select", L.save)
-        press(g, "select", P.CONF_ITEM_YES)
-        check("Ja: overwritten, chosen", (L.slot(g, 0)[0], L.preset(g), g.menu_state(), C.sel(g)), (w, own1, L.edit, L.save))
-        press(g, there, L.cell)
+        check("... the slot as before while the page is open", L.slot(g, 0)[0], v)
+        shot("edit_own_changed")
         press(g, "select", L.save + 3)
-        check("Zurücksetzen asks, with the slot's name", (g.menu_state(), eig % 1 in " ".join(texts(g))), (P.PAGE_CONF, True))
-        shot("conf_reset")
+        check("Zurücksetzen: the slot's values at once", (L.get(g), L.preset(g), g.menu_state(), C.sel(g)), (v, own1, L.edit, L.save + 3))
+        press(g, there, L.cell)
+        press(g, there, L.cell + 1)
+        if not L.F:                                      # the trip to an item's strengths or variants is no leaving
+            press(g, "select", P.ITEMD_ITEM_STR0)
+            check("the page behind a button of the grid: not stored yet", (g.menu_state() != L.edit, L.slot(g, 0)[0]), (True, v))
+            press(g, "back")
+        press(g, "back")
+        check("Esc: stored without a question, the list, the cursor on the slot", (L.slot(g, 0)[0], L.preset(g), g.menu_state(), C.sel(g)),
+              (w, own1, L.page, L.item(own1)))
+        # old unsaved changes of an own slot (an older patch): "Bearbeiten" does not store them
+        x = list(w)
+        x[L.k + 1] = v[L.k + 1]
+        L.put(g, x)
+        g.write(g.gp + L.preset_off, struct.pack("<i", 0))
+        go(g, L.page)
+        press(g, "select", L.item_edit)
+        check("changes from before: the base is Standard", texts(g)[-1], C.plain(T[P.TXT_EDIT_CHANGED]) % T[L.name0 + L.std])
+        press(g, "back")
+        check("... the slot stays, so do the values", (L.slot(g, 0)[0], L.get(g), L.preset(g)), (w, x, 0))
+        # Kopie speichern: another slot, the first one keeps its values
+        press(g, "select", L.item(own1))
+        press(g, "select", L.item_edit)
+        press(g, back, L.cell)
+        c = L.get(g)
+        press(g, "select", L.save)
+        check("Kopie speichern: slot 2 has the values, slot 1 its own, the name page", (L.slot(g, 0)[0], L.slot(g, 1), g.menu_state()),
+              (w, (c, b"", 1), P.PAGE_NAME))
+        press(g, "back")
+        press(g, "select", L.save + 2)
         press(g, "select", P.CONF_ITEM_YES)
-        check("Ja: the slot's values again", (L.get(g), L.preset(g), g.menu_state(), C.sel(g)), (w, own1, L.edit, L.save + 3))
+        press(g, "select", L.item(own1))
+        press(g, "select", L.item_edit)
         # a second one from a preset, then the list
         press(g, "select", L.save + 4)
         check("Zurück: the list, the cursor on the slot", (g.menu_state(), C.sel(g)), (L.page, L.item(own1)))
@@ -499,8 +521,7 @@ def test_mouse(kind):
         check("the edit page of a built-in preset: its three buttons in one line can be hovered",
               (sorted({k[0] for k in hits}), C.edit_button_places(g, L.save)), ([cell] + three, C.EDIT_PLACES[3]))
         at(L.save + 3)
-        check("a click on Zurücksetzen there: the question", g.menu_state(), P.PAGE_CONF)
-        press(g, "back")
+        check("a click on Zurücksetzen there: the page stays", g.menu_state(), L.edit)
         at(L.save + 4)
         check("a click on Zurück there: the list", g.menu_state(), L.page)
         hits = page_hits
@@ -515,20 +536,20 @@ def test_mouse(kind):
         at(cell, 2)
         changed = L.get(g)
         check("a click on the right arrow: changed", (L.preset(g), changed != sets[1]), (0, True))
-        at(L.save)
-        check("a click on Speichern: the question", g.menu_state(), P.PAGE_CONF)
-        page_hits, hits = hits, scan(2, only=[P.CONF_ITEM_YES])
-        at(P.CONF_ITEM_YES)
-        check("a click on Ja: overwritten", (g.menu_state(), L.slot(g, 1)[0], L.preset(g)), (L.edit, changed, P.LIST_OWN0 + 1))
-        hits = page_hits
+        at(L.save + 4)
+        check("a click on Zurück: stored", (g.menu_state(), L.slot(g, 1)[0], L.preset(g)), (L.page, changed, P.LIST_OWN0 + 1))
+        edit_hits, hits = hits, page_hits
+        at(L.item_edit)
+        hits = edit_hits
         at(L.save + 1)
         check("a click on Umbenennen: the name page", g.menu_state(), P.PAGE_NAME)
         press(g, "back")
         check("... and back", g.menu_state(), L.edit)
-        for n, what in ((3, "Zurücksetzen"), (2, "Löschen")):
-            at(L.save + n)
-            check("a click on %s: the question" % what, g.menu_state(), P.PAGE_CONF)
-            press(g, "back")
+        at(L.save + 3)
+        check("a click on Zurücksetzen: the page stays", g.menu_state(), L.edit)
+        at(L.save + 2)
+        check("a click on Löschen: the question", g.menu_state(), P.PAGE_CONF)
+        press(g, "back")
         at(L.save + 4)
         check("a click on Zurück: the list", g.menu_state(), L.page)
         g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))

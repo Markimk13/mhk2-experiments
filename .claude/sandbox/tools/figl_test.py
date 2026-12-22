@@ -111,9 +111,9 @@ def main(out, look=False):
         C.press(g, "select", david)
         t = texts(g)
         dv = list(P.char_preset_values(P.CHARS_DAVID))
-        check("Enter on David: chosen, its values in the rows, the cursor on Zurück",
+        check("Enter on David: chosen, its values in the rows, the cursor on Bearbeiten",
               (preset(g), values(g), C.sel(g), g.menu_state()),
-              (P.CHARS_DAVID, dv, P.FIGL_ITEM_BACK, P.PAGE_FIGL))
+              (P.CHARS_DAVID, dv, P.FIGL_ITEM_EDIT, P.PAGE_FIGL))
         g.shot(os.path.join(out, "list_david.png"))
         C.press(g, "select", P.FIGL_ITEM_EDIT)
         t = texts(g)

@@ -85,17 +85,10 @@ def edit_page(g, out, rak):
     check("right on Motorkraft: 350", C.tune_values(g)[1] == 350, str(C.tune_values(g)))
     check("... the title says (geändert)", "nder" in title(g), title(g))
     g.shot(os.path.join(out, "edit_changed.png"))
-    # Zurücksetzen: the question, Abbrechen, then Ja
+    # Zurücksetzen: at once (1.14; before: a question)
     C.press(g, "select", item=E.EDIT_ITEM_RESET)
-    check("Zurücksetzen asks", g.menu_state() == P.PAGE_CONF, str(g.menu_state()))
-    g.shot(os.path.join(out, "conf_reset.png"))
-    C.press(g, "select", item=P.CONF_ITEM_NO)
-    check("... Abbrechen: back on Zurücksetzen, values kept", g.menu_state() == P.PAGE_KART
-          and C.sel(g) == E.EDIT_ITEM_RESET and C.tune_values(g)[1] == 350, "%s %s" % (g.menu_state(), C.sel(g)))
-    C.press(g, "select", item=E.EDIT_ITEM_RESET)
-    C.press(g, "select", item=P.CONF_ITEM_YES)
-    check("... Ja: Rakete's values again", g.menu_state() == P.PAGE_KART and C.tune_values(g) == rak,
-          str(C.tune_values(g)))
+    check("Zurücksetzen: Rakete's values again, the cursor stays", g.menu_state() == P.PAGE_KART and C.tune_values(g) == rak
+          and C.sel(g) == E.EDIT_ITEM_RESET, "%s %s %s" % (g.menu_state(), C.sel(g), C.tune_values(g)))
     # Speichern from a built-in preset: the first free slot (2: slot 1 is taken), then its name
     C.press(g, "right", item=1)
     C.press(g, "select", item=E.EDIT_ITEM_SAVE)
@@ -113,19 +106,53 @@ def edit_page(g, out, rak):
     check("... in two lines", places == C.EDIT_PLACES[5], str(places))
     check("... the title names the slot", "Eigene 2" in title(g), title(g))
     g.shot(os.path.join(out, "edit_own.png"))
-    # Speichern on an own preset: the question, overwrite
+    # an own preset: the slot keeps its values while the page is open, leaving stores them (1.14)
+    old = slot(g, 1)[:8]
     C.press(g, "right", item=1)
+    new = tuple(C.tune_values(g))
+    check("a change of an own preset: not in the slot yet, the title says (geändert)",
+          slot(g, 1)[:8] == old != new and "Eigene 2" in title(g) and "nder" in title(g), title(g))
+    C.press(g, "select", item=E.EDIT_ITEM_RESET)
+    check("... Zurücksetzen: the slot's values", tuple(C.tune_values(g)) == old, str(C.tune_values(g)))
+    C.press(g, "right", item=1)
+    C.press(g, "back")
+    check("Esc: the slot has the new values, no question; the list, the cursor on it", slot(g, 1)[:8] == new
+          and (g.menu_state(), C.sel(g)) == (P.PAGE_TUNING, 1), "%s %s %s" % (slot(g, 1)[:8], g.menu_state(), C.sel(g)))
+    # its values as those of a built-in preset: still the own one
+    C.press(g, "select", item=P.PICK_ITEM_EDIT)
+    C.set_tune(g, rak)
+    C.press(g, "right", item=1)
+    C.press(g, "left", item=1)
+    check("an own preset with Rakete's values keeps its name", "Eigene 2" in title(g), title(g))
+    C.press(g, "select", item=E.EDIT_ITEM_BACK)
+    check("... Zurück: stored too", slot(g, 1)[:8] == tuple(rak) and g.u32(g.gp + P.TUNE_LAST) == len(P.TUNE_PRESETS) + 1, str(slot(g, 1)))
+    # values that differ from their own slot before the page opens (an older patch): the slot is safe
+    C.set_tune(g, new)
+    g.page(P.PAGE_TUNING)
+    time.sleep(0.6)
+    C.press(g, "select", item=P.PICK_ITEM_EDIT)
+    check("old unsaved changes: no longer tied to the slot", "Eigene 2" not in title(g) and "nder" in title(g), title(g))
+    C.press(g, "back")
+    check("... the slot stays, so do the values", slot(g, 1)[:8] == tuple(rak) and tuple(C.tune_values(g)) == new, str(slot(g, 1)))
+    # Kopie speichern: another slot, this one keeps its values
+    C.press(g, "select", item=1)
+    C.press(g, "select", item=P.PICK_ITEM_EDIT)
+    C.press(g, "right", item=1)
+    copy = tuple(C.tune_values(g))
     C.press(g, "select", item=E.EDIT_ITEM_SAVE)
-    check("Speichern (own): the question", g.menu_state() == P.PAGE_CONF)
+    check("Kopie speichern: the name page, slot 4 (the first free one) has the values, slot 2 its own", (g.menu_state(), slot(g, 3)[:8], slot(g, 1)[:8])
+          == (P.PAGE_NAME, copy, tuple(rak)), "%s %s %s" % (g.menu_state(), slot(g, 3), slot(g, 1)))
+    C.press(g, "back")
+    C.press(g, "select", item=E.EDIT_ITEM_DELETE)
     C.press(g, "select", item=P.CONF_ITEM_YES)
-    check("... Ja: the slot has the new values", slot(g, 1)[:8] == tuple(C.tune_values(g)) and g.menu_state() == P.PAGE_KART
-          and C.sel(g) == E.EDIT_ITEM_SAVE, "%s %s" % (slot(g, 1)[:8], C.sel(g)))
+    C.press(g, "select", item=1)
+    C.press(g, "select", item=P.PICK_ITEM_EDIT)
     # Löschen: the question, then the tuning page
     C.press(g, "select", item=E.EDIT_ITEM_DELETE)
     C.press(g, "select", item=P.CONF_ITEM_YES)
     check("Löschen: the slot is empty, the tuning page", slot(g, 1)[7] == 0 and g.menu_state() == P.PAGE_TUNING,
           "%s %s" % (slot(g, 1), g.menu_state()))
-    check("... the values stay: Geändert selected", C.sel(g) == 8, str(C.sel(g)))
+    check("... the values stay: those of Rakete, which is selected", C.sel(g) == 9 and tuple(C.tune_values(g)) == tuple(rak), "%s %s" % (C.sel(g), C.tune_values(g)))
     C.press(g, "select", item=P.PICK_ITEM_EDIT)
     places = C.edit_button_places(g, E.EDIT_ITEM_SAVE)
     check("Bearbeiten after that: three buttons in one line", places == C.EDIT_PLACES[3], str(places))

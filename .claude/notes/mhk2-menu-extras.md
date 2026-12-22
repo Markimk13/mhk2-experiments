@@ -1003,9 +1003,9 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 ## The tables and faster values (built 2026-12-22, 1.14; user 2026-12-21: "next/prev. selection in tables are too many values to select when you only wanna reach a certain one")
 
 - **The plan (user agreed 2026-12-21), each step its own commit:** 1 the decimal point in the German texts, 2 free
-  movement in tables and faster values (both built), 3 own presets: Enter on an entry moves to *Bearbeiten* (only the
+  movement in tables and faster values, 3 own presets (all three built): Enter on an entry moves to *Bearbeiten* (only the
   tuning page before the characters keeps *Weiter*), an own preset saves itself when its page is left (*Zurücksetzen*
-  brings back the slot until then), *Speichern* becomes *Als Kopie speichern*, only *Löschen* asks; built-in ones keep
+  brings back the slot until then), *Speichern* becomes *Kopie speichern* ("Als Kopie speichern" is too wide), only *Löschen* asks; built-in ones keep
   *Geändert*. 4 generated descriptions: the largest deviation first (as a ratio), grouped per character / item,
   *Nur ...* first, variants with chance and largest deviation, *(geändert)* only against its base preset. 5 tabs
   *Tuning | Gegner | Items* in place of *Erweitert*, details of the chosen tab only, *Alles Zufall* / *Alles Standard*
@@ -1029,3 +1029,17 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - For older tools: `classtest.press` with left / right on a given item opens its cell first (selection -1 in between);
   `classtest.leave` is Esc until the page is left (the first Esc closes an open cell); `grid_test.goto` walks to an item
   by arrow keys. A page opens with its first cell closed: left / right there move.
+
+## Own presets save themselves (step 3, built 2026-12-22, 1.14-pre156)
+
+- **`edit_leave`** (from `tune_sub_back` for the pages 1Fh, *Figuren*, the items' grid): the base is an own slot -> the
+  values go into it. The pages of an item's strengths / variants and the name and question pages are no leaving. A game
+  closed on the edit page: the values are in settings.dat with the slot as their base, but not in the slot.
+- **`<list>_detach`** runs before every *Bearbeiten*: the chosen entry becomes the base. Changed values whose base is an own
+  slot (that case, or a save of an older patch) get *Standard* / 250 cc as base, so leaving does not overwrite the slot.
+- **The title** always names an own slot by its own name, also when the values equal a built-in preset: `_base` and not
+  `_match` decides (for the title, the buttons, `edit_leave`).
+- **The cursor** after Enter on an entry: *Bearbeiten*, on the tuning page only with `km_erw` (opened from
+  *Erweitert*). In the walkthrough, where *Bearbeiten* is hidden, *Zurück* / *Weiter*.
+- Question kinds left: 1 challenge, 2 delete slot, 4 / 5 the resets of statistics / achievements, 7 / 8 *Erweitert*.
+- Tests: `pick_test.py`, `own_slots.py` (figl, itml, the mouse), `tour_test.py`.

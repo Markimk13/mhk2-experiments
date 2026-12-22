@@ -729,7 +729,7 @@ the other 2 too. and the "Zufall" button should be at the same place for all too
   *Zufall* −270, *Bearbeiten* −90, *Zurück* 270; asserts in consts/presets.py). The edit pages have the tuning page's
   five buttons at y 510 / 548 and only the preset's name as title. *Zurück* from an edit page puts the cursor on
   the chosen entry.
-- **What still differs:** *Weiter* only on the tuning page, so Enter on an entry goes to *Zurück* in the other two;
+- **What still differs:** *Weiter* only on the tuning page, so Enter on an entry goes to *Bearbeiten* in the other two (1.14-pre156; *Zurück* before);
   the question page shows the slot's values only for the tuning class (29 and 36 values are too many); the page of
   an item's strengths has only *Zurück*; the tuning page has its own builder (`pick_build`, values and *Am
   Limit* lines), the two lists share `list_build`.

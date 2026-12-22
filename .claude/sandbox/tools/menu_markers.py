@@ -134,7 +134,7 @@ def part_menu(g):
     put(g, P.TUNE_LAST, len(P.TUNE_PRESETS))
     put(g, P.TUNE_VALUES, *VALUES)
     page(g, "tuning: values of the own preset", P.PAGE_KART)
-    for kind in (P.CONF_OWN_DELETE, P.CONF_OWN_SAVE, P.CONF_TUNE_RESET, P.CONF_ST_RESET, P.CONF_ACH_RESET,
+    for kind in (P.CONF_OWN_DELETE, P.CONF_ST_RESET, P.CONF_ACH_RESET,
                  P.CONF_ERW_RANDOM, P.CONF_ERW_STD):
         g.write(P.CONF_KIND, struct.pack("<I", kind))
         page(g, "question %d" % kind, P.PAGE_CONF)
@@ -178,10 +178,9 @@ def part_menu(g):
     page(g, "Figuren: presets, own slots", P.PAGE_FIGL)
     page(g, "Figuren: values of an own slot", P.PAGE_CHARS)
     page(g, "Gegner, an own slot", P.PAGE_OPP)
-    for n, name in enumerate(("delete", "save", "reset")):
-        put(g, P.OWN_LIST, P.OWN_LIST_FIGL)
-        g.write(P.CONF_KIND, struct.pack("<I", (P.CONF_OWN_DELETE, P.CONF_OWN_SAVE, P.CONF_TUNE_RESET)[n]))
-        page(g, "Figuren: question " + name, P.PAGE_CONF)
+    put(g, P.OWN_LIST, P.OWN_LIST_FIGL)
+    g.write(P.CONF_KIND, struct.pack("<I", P.CONF_OWN_DELETE))
+    page(g, "Figuren: question delete", P.PAGE_CONF)
     put(g, P.OWN_LIST, 0)
     # "Items"
     for on, name in enumerate(("off", "on")):

@@ -321,7 +321,6 @@ def middle_step(g, shot, preset):
     check("two values changed, the other six stay", (mine[0] != base[0], mine[1] != base[1], mine[2:]), (True, True, base[2:]))
     shot("mid_edit_changed")
     press(g, "select", P.EDIT_ITEM_RESET)
-    press(g, "select", P.CONF_ITEM_YES)
     check("Zurücksetzen: Formel 1 again", tune(), base)
     if g.menu_state() != P.PAGE_KART:
         g.page(P.PAGE_KART)
