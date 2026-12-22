@@ -66,10 +66,9 @@ def one(seed):
     print("== seed %d, class %d%s" % (seed, cls, ", written by the old build" if old else ""), flush=True)
     if old:                                              # what the old build does not know
         import json
-        # (a build before the variants / "Runterfall-Zeit" / "Stärke" leaves them out)
-        v[Q.FALL_VALUE] = R.i32(0)
+        # (a build before the variants / the resets / "Stärke" leaves them out)
         for k in list(v):
-            if k in [Q.var_block(n) for n in range(9)] + [Q.VAR_MARK, Q.FALL_VALUE, Q.FALL_MARK] + [Q.OWN_FALL + 2 * s for s in range(8)]:
+            if k in [Q.var_block(n) for n in range(9)] + [Q.VAR_MARK, Q.RESET_VALUES, Q.RESET_MARK]:
                 del v[k]
         v[Q.TOUR_MARK] = R.i32(Q.TOUR_MAGIC2, Q.TOUR_STEPS, Q.TOUR_DONE_ALL & ~(1 << Q.TOUR_VARS), 0)
         cells = list(struct.unpack("<%di" % len(Q.ITEM_CELLS), v[Q.ITEM_CELL_VALUES]))

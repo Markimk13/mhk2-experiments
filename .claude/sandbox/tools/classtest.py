@@ -135,7 +135,7 @@ STARTPOS_TEXT = ("Startplatz: nach Wertung", "Startplatz: ganz hinten")
 PHYS_MANAGER = 0x005E84FC               # [[[it]+4]+4]+50h = the physics world's gravity, y
 PAGE_CONF = 0x26                        # the question before a delete or an overwrite (issue #22)
 ROW_NAMES = ("Motorkraft", "Haftung", "Gewicht", "Bremsen", "Lenkung", "Anpressdruck")
-CLEAN = ("<color 200 200 200 255>", "<font 30px_redoutline>", "</font>", "<scale 0.5>", "<scale 0.55>", "<scale 0.6>", "<scale 0.7><marker> ", " <marker>", "<scale 0.7>", "<scale 0.8>", "</scale>", "<color 255 210 64 255>", "<color 255 170 0 255>", "</color>")
+CLEAN = ("<color 200 200 200 255>", "<font 30px_redoutline>", "</font>", "<scale 0.5>", "<scale 0.55>", "<scale 0.6>", "<scale 0.7><marker> ", " <marker>", "<scale 0.7>", "<scale 0.8>", "</scale>", "<color 255 210 64 255>", "<color 255 170 0 255>", "</color>", "<marker> ")
 
 
 def plain(text):
@@ -1164,7 +1164,7 @@ def erw_row_chars(g):
     settings = texts[P.TXT_OPP_VALUES_PRESET] % (karts(g) - 1, name)
     values = [gp_i32(g, P.CHAR_TEMPO_VALUES + 4 * k) for k in range(P.CHARS_PRESET_ROWS)]
     row = model.erw_row(texts, settings, texts[P.TXT_ERW_D_FIGL0 + entry - 1] % () if entry else "",
-                        () if entry else model.changes_chars(texts, values, P.char_preset_values(base)))
+                        () if entry else model.changes_chars(texts, values, P.char_preset_values(base)), P.ERW_OPP_WIDTH)
     return plain(row)
 
 
@@ -1956,6 +1956,10 @@ def scenario_pause():
             g.kill()
 
 
+OPP_INFO = P.TUNE_LIMIT_ITEM["opp"] + 1                  # the explanation's item
+RESET_TEXTS = ("Wasser / Abgrund: Standard", "Streckenrand: sofort", "Reset-Taste: sofort")
+
+
 def scenario_gegner():
     note("== gegner: the page 'Gegner' (21h) behind the championship page (0Ch), for every class (patch 1.10)")
     restore()
@@ -2017,19 +2021,19 @@ def scenario_gegner():
         press(g, "select", CHAMP_ITEM_ERW)
         its = items(g)
         note("   %r" % (its,))
-        check("'select' on the button opens page 21h, its tab selected, its line", (g.menu_state(), sel(g), its[8][2]),
+        check("'select' on the button opens page 21h, its tab selected, its line", (g.menu_state(), sel(g), its[OPP_INFO][2]),
               (PAGE_OPP, tab_item(g, P.TAB_OPP), opp_line()))
         g.write(g.menu + 0x148, struct.pack("<i", 0))
         time.sleep(0.3)
-        its = items(g)[:9]
+        its = items(g)[:OPP_INFO + 1]
         check("its items and types", its and [(t, s) for t, _, s in its],
               [(3, "Computer-Karts: 6"), (3, STARTPOS_TEXT[0]), (3, "Pro Figur: Aus"), (3, "Tempo: Standard"),
-               (3, "Verbesserte Gegner: 0"), (0, ""), (1, "Zurück"), (0, ""), (0, KARTS_INFO)])
+               (3, "Verbesserte Gegner: 0"), *((3, t) for t in RESET_TEXTS), (0, ""), (1, "Zurück"), (0, ""), (0, KARTS_INFO)])
         check("the rows (#41: 'Karts', 'Startplatz', a gap, 'Pro Figur', 'Tempo', 'Verbesserte Gegner') and the explanation in this order above 'Zurück'",
-              its and [its[k + 1][1] - its[k][1] for k in range(4)] == [33, 33 + P.OPP_Y_GAP, 33, 33]
-              and its[4][1] < its[8][1] < its[6][1], True)
+              its and [its[k + 1][1] - its[k][1] for k in range(7)] == [P.OPP_Y_STEP + P.OPP_Y_GAP * (k in (1, 4)) for k in range(7)]
+              and its[7][1] < its[OPP_INFO][1] < its[OPP_INFO - 2][1], True)
         check("the explanation 4 lines at most: it ends 20 units above 'Zurück' (4 * 20 units of scale 0.6)",
-              its and its[8][1] + 80 + 20 <= its[6][1], True)
+              its and its[OPP_INFO][1] + 80 + 20 <= its[OPP_INFO - 2][1], True)
         g.shot(os.path.join(SHOTS, "gegner_page.png"))
         press(g, "left", 3)
         check("left on 'Tempo' at 'Standard': stays", (opp(g), items(g)[3][2]), (OPP_STD, "Tempo: Standard"))
@@ -2048,7 +2052,7 @@ def scenario_gegner():
         press(g, "right", 3)
         press(g, "right", 4)
         check("'Verbesserte Gegner' right: 1, the row shows it", (improved(g), items(g)[4][2]), (1, "Verbesserte Gegner: 1"))
-        check("the explanation follows the selected row", items(g)[8][2], NEW_INFO)
+        check("the explanation follows the selected row", items(g)[OPP_INFO][2], NEW_INFO)
         press(g, "left", 4)
         press(g, "left", 4)
         check("left twice: stops at 0", improved(g), 0)
@@ -2057,7 +2061,7 @@ def scenario_gegner():
         check("stops at 6", (improved(g), items(g)[4][2]), (6, "Verbesserte Gegner: 6"))
         press(g, "right", 0)
         check("'Karts' right: 8, the row shows it", (karts(g), items(g)[0][2]), (8, "Computer-Karts: 7"))
-        check("... its explanation", items(g)[8][2], KARTS_INFO)
+        check("... its explanation", items(g)[OPP_INFO][2], KARTS_INFO)
         press(g, "left", 0)
         press(g, "left", 0)
         check("left twice: 6 (below the game's 7 since 1.14-pre16)", (karts(g), items(g)[0][2]), (6, "Computer-Karts: 5"))
@@ -2088,7 +2092,7 @@ def scenario_gegner():
         press(g, "left", 1)
         check("'Startplatz' left: around to 'ganz hinten' (a row of two values, 1.14)", (startpos(g), items(g)[1][2]),
               (1, STARTPOS_TEXT[1]))
-        check("... its explanation", items(g)[8][2], STARTPOS_INFO)
+        check("... its explanation", items(g)[OPP_INFO][2], STARTPOS_INFO)
         g.shot(os.path.join(SHOTS, "gegner_startpos.png"))
         press(g, "right", 1)
         check("right: around to 'nach Wertung'", (startpos(g), items(g)[1][2]), (0, STARTPOS_TEXT[0]))
@@ -2105,7 +2109,7 @@ def scenario_gegner():
         its = items(g)
         note("   %r" % (its,))
         check("'Pro Figur' right: on, the page built anew with the cursor on it, the text of its preset",
-              (gp_i32(g, P.PERCHAR_VALUE), g.menu_state(), sel(g), its[2][2], its[8][2]), (1, PAGE_OPP, 2, PERCHAR_TEXT[1], erw_row_chars(g)))
+              (gp_i32(g, P.PERCHAR_VALUE), g.menu_state(), sel(g), its[2][2], its[OPP_INFO][2]), (1, PAGE_OPP, 2, PERCHAR_TEXT[1], erw_row_chars(g)))
         check("... 'Tempo' and 'Verbesserte Gegner' are empty labels",
               (its[3][0], its[3][2], its[4][0], its[4][2]), (0, "", 0, ""))
         def standard():                           # the entry "Standard" with its values, the page again
@@ -2117,14 +2121,14 @@ def scenario_gegner():
         standard()
         raw = items(g, raw=True)                  # (joined, the empty name of 'Tempo' would read ": Figuren")
         check("... the button 'Alle Vorlagen' right below 'Pro Figur' (in the place of 'Tempo')",
-              (raw[5][0], re.sub(r"</?marker>", "", raw[5][2]).strip(), raw[5][1] - raw[2][1]), (1, "Alle Vorlagen", 33))
-        check("down from 'Pro Figur' skips the empty labels: 'Alle Vorlagen'", nav(g, "down", 2), 5)
+              (raw[P.OPP_ITEM_CHARS][0], re.sub(r"</?marker>", "", raw[P.OPP_ITEM_CHARS][2]).strip(), raw[P.OPP_ITEM_CHARS][1] - raw[2][1]), (1, "Alle Vorlagen", P.OPP_Y_STEP))
+        check("down from 'Pro Figur' skips the empty labels: 'Alle Vorlagen'", nav(g, "down", 2), P.OPP_ITEM_CHARS)
         check("up: 'Pro Figur'", nav(g, "up"), 2)
         own = chars_values(g)
         set_i32(g, P.CHARS_PRESET_VALUE, 1)       # (left on the first entry: off)
         press(g, "left", 2)
         time.sleep(0.4)
-        check("left: off, no 'Figuren'", (gp_i32(g, P.PERCHAR_VALUE), items(g)[5][:3:2], chars_values(g)), (0, (0, ""), own))
+        check("left: off, no 'Figuren'", (gp_i32(g, P.PERCHAR_VALUE), items(g)[P.OPP_ITEM_CHARS][:3:2], chars_values(g)), (0, (0, ""), own))
         press(g, "left", 2)
         time.sleep(0.4)
         check("left on off: stays off (1.14, a row of presets: erw_page.py steps)", gp_i32(g, P.PERCHAR_VALUE), 0)
@@ -2133,7 +2137,7 @@ def scenario_gegner():
         check("right: on again", gp_i32(g, P.PERCHAR_VALUE), 1)
         standard()
         g.shot(os.path.join(SHOTS, "gegner_perchar.png"))
-        press(g, "select", 5)
+        press(g, "select", P.OPP_ITEM_CHARS)
         time.sleep(0.4)
         check("'select' on 'Figuren' opens the list, the cursor on 'Standard' (the chosen entry)",
               (g.menu_state(), sel(g), chars_preset(g)), (PAGE_FIGL, figl_item(P.CHARS_STD), P.CHARS_STD))
@@ -2204,7 +2208,7 @@ def scenario_gegner():
         check("'Zurück' -> the list, on 'Geändert'", (g.menu_state(), sel(g)), (PAGE_FIGL, figl_item(0)))
         press(g, "select", P.FIGL_ITEM_BACK)
         check("its 'Zurück' -> 'Gegner', on 'Pro Figur'", (g.menu_state(), sel(g)), (PAGE_OPP, 2))
-        press(g, "select", 5)
+        press(g, "select", P.OPP_ITEM_CHARS)
         press(g, "back")
         check("'menu back' on 'Figuren' -> 'Gegner', on 'Pro Figur'", (g.menu_state(), sel(g)), (PAGE_OPP, 2))
         check("the tab's text with 'Pro Figur'", tab_text(g), erw_row_chars(g))
@@ -2212,7 +2216,7 @@ def scenario_gegner():
 
         note("-- the presets of the list 'Figuren' (#41 point 2, the list since 2026-12-13; more: figl_test.py)")
         own = chars_values(g)
-        press(g, "select", 5)
+        press(g, "select", P.OPP_ITEM_CHARS)
         time.sleep(0.4)
         press(g, "select", figl_item(1))
         check("Enter on 'Gleich schnell': chosen, its values, the cursor on 'Bearbeiten'",
@@ -2222,7 +2226,7 @@ def scenario_gegner():
         check("... the row on 'Gegner': 'Pro Figur: Gleich schnell'", items(g)[2][2], "Pro Figur: Gleich schnell")
         check("'Gleich schnell': the tab's text shows its name and the karts", tab_text(g), erw_row_chars(g))
         g.shot(os.path.join(SHOTS, "champ_gegner_preset.png"))
-        press(g, "select", 5)
+        press(g, "select", P.OPP_ITEM_CHARS)
         time.sleep(0.4)
         press(g, "select", figl_item(2))
         press(g, "select", P.FIGL_ITEM_EDIT)
@@ -2263,7 +2267,7 @@ def scenario_gegner():
               (PAGE_OPP, "Pro Figur: Rivale (geändert)"))
         for k, v in enumerate(own):                    # the own values of before, for the rest
             set_i32(g, P.CHAR_TEMPO_VALUES + 4 * k, v)
-        press(g, "select", 5)
+        press(g, "select", P.OPP_ITEM_CHARS)
         time.sleep(0.4)
         press(g, "select", figl_item(1))
         press(g, "select", P.FIGL_ITEM_EDIT)
@@ -2287,7 +2291,7 @@ def scenario_gegner():
         check("'select' on a row changes nothing", (opp(g), improved(g), karts(g), startpos(g), g.menu_state()),
               (200, 6, 50, 1, PAGE_OPP))
         check("the tab's text shows the values", tab_text(g), opp_line(200, 6, 50))
-        press(g, "select", 6)
+        press(g, "select", P.OPP_ITEM_CHARS + 1)
         check("'Zurück' -> the championship page, on 'Starte Meisterschaft'", (g.menu_state(), sel(g)), (PAGE_CHAMP, CHAMP_ITEM_START))
         check("the tuning values are untouched", tune_values(g), TUNE_DEFAULT)
         # two players (mode 3): the row and the line count one computer kart less (5..48)

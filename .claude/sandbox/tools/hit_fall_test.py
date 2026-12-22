@@ -1,8 +1,8 @@
 """A kart that falls off the track while a hit holds it ("Yes, same rule", 2026-12-21): the set-back comes at the later one of the
-hit's end ("Treffer", from the hit) and the fall's ("Runterfall-Zeit", from its start). Sandbox only; no keyboard, focus or mouse.
+hit's end ("Treffer", from the hit) and the fall's ("Wasser / Abgrund", in tenths of a second, from its start; -5: the game's time). Sandbox only; no keyboard, focus or mouse.
 The other order: fall_hit_test.py, whose settings, places and options (--secs, --seed, --variants 1, --far 1) this uses.
 
-usage: hit_fall_test.py <build dir> <out dir> <track>:<fall %>:<Treffer %>[:<karts>[:<mode>[:<class>]]] ... [--border 1] [--air 1]
+usage: hit_fall_test.py <build dir> <out dir> <track>:<fall>:<Treffer %>[:<karts>[:<mode>[:<class>]]] ... [--border 1] [--air 1]
        (E2E_PLANNERS as the patcher prints it)
 An item of the next kind (Lenkrakete, Glibberkugel, Fakebox, X-Feld; a kart in a Wurfloch's drop does not fall), fired by another
 kart, is put onto a kart; early (0.15) or late (0.6) in the hit the kart is set down over the track's water, or with --border 1 onto the
@@ -53,8 +53,7 @@ def fire(g, o, car, kind, variant):
 
 
 def run(g, track, fall, hit, karts=8, mode=1, cls=5):
-    g.write(g.gp + P.FALL_VALUE, struct.pack("<i", fall))
-    g.write(g.gp + P.FALL_MARK, struct.pack("<I", P.FALL_MAGIC))
+    B.resets(g, fall)
     s, pcts = B.settings(track=track, cls=cls, mode=mode, karts=karts, hit=hit, respawn=600, tuning=[155, 200, 100, 100, 100, 100, 100, 100]), [hit]
     if F.VARIANTS:
         pcts = [hit, 25, 300]
@@ -70,8 +69,7 @@ def run(g, track, fall, hit, karts=8, mode=1, cls=5):
     if not pts:
         say("FAIL no places")
         return 1
-    f_fall = fall / 100 if cls == 5 else 1.0
-    stock = pcts == [100] and f_fall == 1.0
+    stock = pcts == [100] and fall < 0
     no, st = {c: k for k, c in enumerate(cs)}, [dict(state="road", free=4 + 0.3 * k, anim=0) for k in range(len(cs))]
     todo = [(k, w) for k in KINDS for w in (0.15, 0.6)]
     rng.shuffle(todo)
@@ -126,9 +124,9 @@ def run(g, track, fall, hit, karts=8, mode=1, cls=5):
                          left=g.f(g.km("km_hitleft") + 4 * k))
             elif q["state"] == "fall" and a != 15:
                 now = g.race_time()
-                edge = BORDER or not stock and q["left"] < f_fall - 1 - 1e-4      # it touched the border, not the water
+                edge = BORDER or not stock and q["left"] < B.fall_secs(fall, char[k]) / M.hit_seconds(P.PU_HOLE, 1.0, char[k]) - 1 - 1e-4      # it touched the border, not the water
                 out["at the border"] += edge and not BORDER
-                own = 0.0 if edge else M.hit_seconds(P.PU_HOLE, f_fall, char[k])
+                own = 0.0 if edge else B.fall_secs(fall, char[k])
                 h = q["hits"][0]
                 if stock:
                     want = q["fell"] - h[0] + 0.0 if BORDER else q["fell"] - h[0] + (min(1.0, own) if h[1] == P.PU_XFIELD else own)
@@ -169,8 +167,8 @@ def run(g, track, fall, hit, karts=8, mode=1, cls=5):
         if abs(end - want) > 0.1 or a != 20 or own != (1 if stock else 3):
             wrong.append("     kart %d%s, char %d, %s: hit of %.2f s, fell at %.2f, set back at %.2f, wanted %.2f; hits in the fall %d, then animation %d, km_fall %d" % (
                 k, " (player)" if k < players else "", char[k], F.NAMES[kind], whole, fell, end, want, late, a, own))
-    longer = sum(1 for d in done if d[5] > d[6] + (0 if BORDER else M.hit_seconds(P.PU_HOLE, f_fall, char[d[0]])))
-    say("%s %s%s, class %d, Runterfall-Zeit %d %%, Treffer %s %%, %d karts, mode %d: %d hits with a fall (%d of players; in %d the hit ends later; %d hit again), wrong %d, beside them %s" % (
+    longer = sum(1 for d in done if d[5] > d[6] + (0 if BORDER else B.fall_secs(fall, char[d[0]])))
+    say("%s %s%s, class %d, fall %d, Treffer %s %%, %d karts, mode %d: %d hits with a fall (%d of players; in %d the hit ends later; %d hit again), wrong %d, beside them %s" % (
         "ok  " if done and not wrong else "FAIL", B.TRACKS[track], " border" if BORDER else " from the air" if AIR else "", cls, fall, "/".join(map(str, pcts)), len(cs), mode,
         len(done), sum(d[0] < players for d in done), longer, sum(d[7] > 0 for d in done), len(wrong), dict(out)))
     say("     " + ", ".join("%s %s: %d (%+.2f..%+.2f)" % (F.NAMES[k], "early" if w < 0.5 else "late", len(v), min(v), max(v)) for (k, w), v in sorted(table.items())))

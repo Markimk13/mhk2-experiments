@@ -1,9 +1,9 @@
 """karts_champ.py's checks of a whole championship (grid, points, result pages, standings, trophy) with random settings
-of combos_rand.py: sizes, strengths, variants, tuning values, "Runterfall-Zeit". Sandbox only. Belongs in .claude/sandbox/tools/.
+of combos_rand.py: sizes, strengths, variants, tuning values, the resets. Sandbox only. Belongs in .claude/sandbox/tools/.
 
 usage: combos_champ.py <seed> <build dir> <out dir> <karts> <planners hex> [--back] [mode:class:tracks ...]
 Before a championship the settings of random.Random(seed) go into GameParameters (karts and "Startplatz" as karts_champ
-says); at every race start the raced sizes, strengths and FALL_VALUE are compared, after it the settings must be unchanged."""
+says); at every race start the raced sizes, strengths and RESET_VALUES are compared, after it the settings must be unchanged."""
 import os
 import random
 import struct
@@ -35,8 +35,8 @@ def setup(g, a):
     v[8:16] = opp
     values[Q.OPP_VALUE] = bytes(v)
     fig = list(struct.unpack("<30i", values[Q.PERCHAR_VALUE]))
-    print("settings of seed %d: tuning %s, Runterfall-Zeit %d, sizes %s" % (seed, struct.unpack("<8i", values[Q.TUNE_VALUES]),
-          struct.unpack("<i", values[Q.FALL_VALUE])[0], [Q.char_size_split(x) for x in fig[22:]]), flush=True)
+    print("settings of seed %d: tuning %s, resets %s, sizes %s" % (seed, struct.unpack("<8i", values[Q.TUNE_VALUES]),
+          struct.unpack("<3i", values[Q.RESET_VALUES]), [Q.char_size_split(x) for x in fig[22:]]), flush=True)
     R.apply(g, values)
 
 

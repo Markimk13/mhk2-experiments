@@ -26,6 +26,18 @@ COLS = {n: k for k, n in enumerate(P.ITEM_COLS)}
 TRACKS = ("Moorhuhn X", "Winter", "Insel", "Ägypten", "Fabrik", "Bergwerk", "Burg", "Sumpf")
 
 
+def resets(g, fall=P.RESET_STD, border=0, key=0):
+    """The three resets of "Gegner", in tenths of a second (fall -5: the game's time). They count in championships."""
+    g.write(g.gp + P.RESET_VALUES, struct.pack("<3i", fall, border, key))
+    g.write(g.gp + P.RESET_MARK, struct.pack("<I", P.RESET_MAGIC))
+
+
+def fall_secs(fall, char):
+    """The seconds a fall of a character takes with that value of the row "Wasser / Abgrund"."""
+    from mhk2patch import model
+    return model.hit_seconds(P.PU_HOLE, 1.0, char) if fall < 0 else fall / 10
+
+
 def settings(**kw):
     """Every setting of a race with its value in the game; change what the case needs. cells: {(column
     name, item): value}; a strength name (size, hit, reach, push, dur, life, special, share) sets its

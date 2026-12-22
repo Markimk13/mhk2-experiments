@@ -1,7 +1,7 @@
 """Falls and hits that end early, in races as they are (no kart is moved, no item placed). Sandbox only; no keyboard, focus or
 mouse. Belongs in .claude/sandbox/tools/ (until then: MHK2_TOOLS).
 
-usage: combos_early.py <build dir> <out dir> <track>[,<track>...] [--fall 400] [--treffer 400] [--karts 50] [--secs 60] [--size N]
+usage: combos_early.py <build dir> <out dir> <track>[,<track>...] [--fall 50] [--treffer 400] [--karts 50] [--secs 60] [--size N]
 Every animation 15 (a fall, or the Wurfloch's hit: km_hitleft of its start tells them apart) and 24 of every kart: its time against
 model.hit_seconds. An early end is counted with what ran out: the respawn helper's 1.5 s of a computer kart that faces the wrong way ([car+5Ch]+0Ch), an
 X-Feld's brake, another hit, or nothing known. (E2E_PLANNERS)"""
@@ -29,15 +29,14 @@ def opt(name, default):
     return default
 
 
-FALL, TREFFER, KARTS, SECS, SIZE = opt("--fall", 400), opt("--treffer", 400), opt("--karts", 50), opt("--secs", 60.0), opt("--size", 100)
+FALL, TREFFER, KARTS, SECS, SIZE = opt("--fall", 50), opt("--treffer", 400), opt("--karts", 50), opt("--secs", 60.0), opt("--size", 100)
 build, out = sys.argv[1:3]
 os.makedirs(out, exist_ok=True)
 g = B.Sim(build, 60, name="ce_test.exe")
 g.up = lambda c: struct.unpack("<f", g.read(g.u32(g.u32(c + 0x44) + 0x30) + 0x24, 4))[0]        # y of the body's frame: 1 upright
 try:
     for track in [int(x) for x in sys.argv[3].split(",")]:
-        g.write(g.gp + P.FALL_VALUE, struct.pack("<i", FALL))
-        g.write(g.gp + P.FALL_MARK, struct.pack("<I", P.FALL_MAGIC))
+        B.resets(g, FALL)
         cs = g.race(B.settings(track=track, cls=5, mode=1, karts=KARTS, tuning=[155, 200, 100, 100, 100, 100, 100, 100], hit=TREFFER,
                                respawn=30, sizes=[SIZE] * 8))
         E.take_over(g, 0)
@@ -70,7 +69,7 @@ try:
                         r.update(p=p, p0=r["p0"] or p, near=min([math.dist(p, g.vec(x + 0x10)) for x in cs if x != c] or [99]))
                     r.update(l=ls[k], back=max(r["back"], min(g.f(helper[k] + 0x0C), 9.0)), up=g.up(c), brake=r["brake"] or bool(g.read(c + P.CAR_XFIELD, 1)[0]))
             time.sleep(0.004)
-        print("%s, %d karts, size %d, fall %d %%, Treffer %d %%: %s" % (B.TRACKS[track], len(cs), SIZE, FALL, TREFFER,
+        print("%s, %d karts, size %d, fall %d (tenths of a s), Treffer %d %%: %s" % (B.TRACKS[track], len(cs), SIZE, FALL, TREFFER,
               ", ".join("%s %s %d" % (a, b, n) for (a, b), n in sorted(stats.items()))), flush=True)
         for n in notes:
             print("     " + n, flush=True)

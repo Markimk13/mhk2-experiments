@@ -1,7 +1,7 @@
 """An item that hits a kart during its fall off the track ("Longer time wins", 2026-12-21): the set-back comes at the later one
-of the fall's end ("Runterfall-Zeit") and the hit's ("Treffer", from the hit). Sandbox only; no keyboard, focus or mouse.
+of the fall's end ("Wasser / Abgrund", in tenths of a second, -5: the game's time) and the hit's ("Treffer", from the hit). Sandbox only; no keyboard, focus or mouse.
 
-usage: fall_hit_test.py <build dir> <out dir> <track>:<fall %>:<Treffer %>[:<karts>[:<mode>[:<class>]]] ... [--secs N] [--seed N] [--twice 1] [--variants 1] [--far 1]
+usage: fall_hit_test.py <build dir> <out dir> <track>:<fall>:<Treffer %>[:<karts>[:<mode>[:<class>]]] ... [--secs N] [--seed N] [--twice 1] [--variants 1] [--far 1]
        (E2E_PLANNERS as the patcher prints it)
 Karts are set down over the track's water (as combos_fall.py); in each fall an item of the next kind (Lenkrakete, Glibberkugel,
 Wurfloch, Fakebox, X-Feld), fired by another kart, is put onto the kart, early (0.15 of its time) or late (0.75); --twice 1: a second
@@ -72,8 +72,7 @@ def set_down(g, car, x):
 
 
 def run(g, track, fall, hit, karts=8, mode=1, cls=5):
-    g.write(g.gp + P.FALL_VALUE, struct.pack("<i", fall))
-    g.write(g.gp + P.FALL_MARK, struct.pack("<I", P.FALL_MAGIC))
+    B.resets(g, fall)
     s, pcts = B.settings(track=track, cls=cls, mode=mode, karts=karts, hit=hit, respawn=600, tuning=[155, 200, 100, 100, 100, 100, 100, 100]), [hit]
     if VARIANTS:
         pcts = [hit, 25, 300]
@@ -86,7 +85,6 @@ def run(g, track, fall, hit, karts=8, mode=1, cls=5):
     for k in range(2 if mode == 3 else 1):
         E.take_over(g, k)
     pts, char = places(g), [g.i32(c + 0x330) for c in cs]
-    f_fall = fall / 100 if cls == 5 else 1.0
     no, good, bad = {c: k for k, c in enumerate(cs)}, collections.Counter(), collections.Counter()
     st = [dict(state="road", free=4 + 0.2 * k, anim=0) for k in range(len(cs))]
     todo, shots, done, stray = [(k, w) for k in KINDS for w in (0.15, 0.75)], [], [], collections.Counter()
@@ -152,8 +150,8 @@ def run(g, track, fall, hit, karts=8, mode=1, cls=5):
                             q["plan"].insert(0, (now, x[1], 0))
                 elif g.race_time() >= q["start"]:
                     end = g.race_time() - q["start"]
-                    ends = [M.hit_seconds(P.PU_HOLE, f_fall, char[k])] + [t - q["start"] + M.hit_seconds(kd, pc / 100, char[k]) for t, kd, pc in q["hits"]]
-                    if q["held"] > 0 and not (pcts == [100] and f_fall == 1.0):       # a hit from before the fall still ran
+                    ends = [B.fall_secs(fall, char[k])] + [t - q["start"] + M.hit_seconds(kd, pc / 100, char[k]) for t, kd, pc in q["hits"]]
+                    if q["held"] > 0 and not (pcts == [100] and fall < 0):       # a hit from before the fall still ran
                         ends.append(q["held"])
                         stray["hit before the fall"] += 1
                     done.append((k, q["case"], end, max(ends), ends, q["seen"] - {15}, q["again"], q["high"], len(q["hits"]), q["left"], q["guarded"]))
@@ -167,7 +165,7 @@ def run(g, track, fall, hit, karts=8, mode=1, cls=5):
                 good[q["put"]] += 1
                 kind, w = todo[turn % len(todo)]
                 turn += 1
-                d = M.hit_seconds(P.PU_HOLE, f_fall, char[k])
+                d = B.fall_secs(fall, char[k])
                 plan = [(now + max(0.0, w * d - 0.05), kind, w)]
                 if TWICE:
                     plan.append((plan[0][0] + 0.3, rng.choice(KINDS), w))
@@ -188,7 +186,7 @@ def run(g, track, fall, hit, karts=8, mode=1, cls=5):
                     q.update(state="put", put=x, t=now)
             q["anim"] = a
         time.sleep(0.001)
-    stock = pcts == [100] and f_fall == 1.0
+    stock = pcts == [100] and fall < 0
     border, wrong, table = 0, [], collections.defaultdict(list)
     rise = [[d[7] for d in done if bool(d[8]) == h] or [0] for h in (False, True)]
     say("     rose at most %.2f without a hit, %.2f with one" % (max(rise[0]), max(rise[1])))
@@ -198,7 +196,7 @@ def run(g, track, fall, hit, karts=8, mode=1, cls=5):
         table[(kind, w) if n else ("no hit", 0)].append(end - want)
         note = []
         if abs(end - want) > 0.1:
-            if end < want and left <= 0 and (stock or not n) and f_fall == 1.0:
+            if end < want and left <= 0 and (stock or not n) and fall < 0:
                 border += 1                                      # the game's own reset plane, with the game's time
                 continue
             note.append("%.2f s, wanted %.2f of %s%s" % (end, want, ", ".join("%.2f" % x for x in ends), ", also a hit on a shield" if guarded else ""))
@@ -206,8 +204,8 @@ def run(g, track, fall, hit, karts=8, mode=1, cls=5):
             note.append("animations %s, drop anew %s, rose %.2f" % (sorted(seen), again, high))
         if note:
             wrong.append("     kart %d%s, char %d, %s at %.2f, %d hits: %s" % (k, " (player)" if k < (2 if mode == 3 else 1) else "", char[k], NAMES[kind], w, n, "; ".join(note)))
-    say("%s %s, class %d, Runterfall-Zeit %d %%, Treffer %d %%, %d karts, mode %d: %d falls, %d of them hit (%d of players), at the reset plane %d, wrong %d" % (
-        "ok  " if not wrong and (fall == 0 and cls == 5 or any(d[8] for d in done)) else "FAIL", B.TRACKS[track], cls, fall, hit, len(cs), mode, len(done),
+    say("%s %s, class %d, fall %d, Treffer %d %%, %d karts, mode %d: %d falls, %d of them hit (%d of players), at the reset plane %d, wrong %d" % (
+        "ok  " if not wrong and (fall == 0 or any(d[8] for d in done)) else "FAIL", B.TRACKS[track], cls, fall, hit, len(cs), mode, len(done),
         sum(1 for d in done if d[8]), sum(1 for d in done if d[8] and d[0] < (2 if mode == 3 else 1)), border, len(wrong)))
     say("     set down over water %d times, %d of them no fall" % (sum(good.values()) + sum(bad.values()), sum(bad.values())))
     say("     " + ", ".join("%s %s: %d (%+.2f..%+.2f)" % (NAMES.get(k, k), "early" if w < 0.5 else "late", len(v), min(v), max(v))

@@ -2,7 +2,7 @@
 keyboard, focus or mouse. Belongs in .claude/sandbox/tools/ (until then: MHK2_TOOLS).
 
 usage: combos_restart.py <build dir> <out dir> [restart] [pause] [long] [quit]     (E2E_PLANNERS; LONG_S: seconds of "long")
-  restart  50 karts, five variants per item, "Runterfall-Zeit" 400 %: 8 times a full race start in the middle of falls, hits and
+  restart  50 karts, five variants per item, 5 s after a fall: 8 times a full race start in the middle of falls, hits and
            flying items; afterwards the variants, sizes, hold times and the body slots must be those of a new race
   pause    the pause page in a fall and in a flight: the clock and every kart stand still, then the race goes on
   quit     the race left for the main menu in the middle of all that, 6 times, each time another number of karts
@@ -42,8 +42,7 @@ def begin(g, rng, karts, track=7, cls=5, mode=1):
     for item in range(Q.ITEMS_N):
         cells, block = M.var_save(cells, block, item, R.variants(rng, item, 5))
     s["cells"], s["block"] = cells, block
-    g.write(g.gp + P.FALL_VALUE, struct.pack("<i", 400))
-    g.write(g.gp + P.FALL_MARK, struct.pack("<I", P.FALL_MAGIC))
+    B.resets(g, 50)
     cs = g.race(s, drive=True)
     return cs, s
 

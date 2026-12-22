@@ -3,7 +3,7 @@ focus or mouse. Belongs in .claude/sandbox/tools/ (until then: MHK2_TOOLS).
 
 usage: combos_monkey.py <build dir> <out dir> <clicks> [seed] [tour]      (E2E_PLANNERS)
 Each round of 150 clicks starts with random settings and own slots (combos_rand.py); a click: a random entry of the page, then
-Enter, left or right (now and then Back). A race that starts is left again. Checked: the tuning values, "Runterfall-Zeit", "Gegner",
+Enter, left or right (now and then Back). A race that starts is left again. Checked: the tuning values, the resets, "Gegner",
 "Figuren" (size, strength, at least one character on), the items' cells, the variants (1 to 5, chances 0 to 100 with the
 sum 100, strengths), the same for the eight own slots of each list. A picture every 50 clicks.
 tour: each round at a random step of the walkthrough, with random parts of the tuning class open."""
@@ -70,9 +70,9 @@ def errors(g):
     for r, x in zip(Q.TUNE_ROWS[:Q.PRESET_VALUES], rd(Q.TUNE_VALUES, Q.PRESET_VALUES)):
         if not r[0] <= x <= r[1]:
             bad.append("tuning %d not in %s" % (x, r[:2]))
-    fall = rd(Q.FALL_VALUE, 1)[0]
-    if not 0 <= fall <= 400 or fall % 25:
-        bad.append("Runterfall-Zeit %d" % fall)
+    for (lo, hi, step, _), x in zip(Q.RESET_TABLE, rd(Q.RESET_VALUES, 3)):
+        if not lo <= x <= hi or x % step:
+            bad.append("reset %d" % x)
     karts = rd(Q.KARTS_VALUE, 1)[0]
     if not (karts == Q.KARTS_RANDOM or 2 <= karts <= 50):
         bad.append("karts %d" % karts)

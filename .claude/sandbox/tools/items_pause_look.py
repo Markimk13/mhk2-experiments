@@ -60,6 +60,9 @@ def set_opp(g, wide):
     """"Gegner" as in the game, or its longest line ("Pro Figur", own tempos, 50 karts)."""
     C.set_opp(g, C.OPP_STD)
     i32w(g, P.KARTS_VALUE, 50 if wide else 7)
+    for k, std in enumerate(P.RESET_DEFAULTS):                  # the resets (1.14): a line of their own when one is changed
+        i32w(g, P.RESET_VALUES + 4 * k, 95 if wide else std)
+    g.write(g.gp + P.RESET_MARK, struct.pack("<I", P.RESET_MAGIC))
     g.write(g.gp + P.KARTS_MARK, struct.pack("<I", P.KARTS_MAGIC))
     for off, magic in ((P.CHARS_MARK, P.CHARS_MAGIC), (P.CHARS_ON_MARK, P.CHARS_ON_MAGIC), (P.CHARS_SIZE_MARK, P.CHARS_SIZE_MAGIC)):
         g.write(g.gp + off, struct.pack("<I", magic))
@@ -107,8 +110,12 @@ def pause_page(g, t, out, step):
         lines = [C.plain(x) for _, x in PL.items(g, menu) if t[P.TXT_CHAMP_OPP] + ":" in x]
         tail = lines[0].split("<br>")[-1] if lines else "no line"
         check("%s, %s: 'Items: %s'" % (step, name, want), tail == "Items: " + want, repr(lines))
-        check("%s, %s: volumes and buttons %d lower" % (step, name, P.PAUSE_Y_CHAMP),
-              rows(g, menu) == sorted({y + P.PAUSE_Y_CHAMP for y in P.PAUSE_Y_NEW}), repr(rows(g, menu)))
+        resets = t[P.TXT_PAUSE_RESETS[1]].split("%s")[0].split("<br>")[1] + ", ".join(t[P.TXT_ERW_V_RESET0 + k] % secs(t, 95) for k in range(3))
+        got = [x for x in lines[0].split("<br>") if x.startswith(C.plain(resets).split(":")[0])] if lines else []
+        check("%s, %s: the line of the resets" % (step, name), got == ([C.plain(resets)] if wide else []), repr(got))
+        down = P.PAUSE_Y_CHAMP + P.PAUSE_Y_RESETS * wide
+        check("%s, %s: volumes and buttons %d lower" % (step, name, down),
+              rows(g, menu) == sorted({y + down for y in P.PAUSE_Y_NEW}), repr(rows(g, menu)))
         g.shot(os.path.join(out, "%s_%s.png" % (step, name)))
 
 

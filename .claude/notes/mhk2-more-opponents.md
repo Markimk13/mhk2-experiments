@@ -579,3 +579,42 @@ Tests 2026-12-13: classtest gegner 102 ok and champ ok with the diff in the shar
    Effect: neighbours swap places in the first moment; the order of the grid itself (`km_order`) is right. No crash. Not traced further.
 4. `combos_side.py` at 60 units/s says FAIL "height" (over 6 units up) for 50:200 against 200:50 (9.1), and for two stock karts too (6.5): the limit of the tool is too low for that speed.
 5. **Burg, 400 %, 50 karts: 1 of 21 falls ended 0.30 s early** (4.18 s instead of 4.48; `combos_early.py <build> <out> 2,6 --secs 50`): cause unknown, seen once.
+
+## The three resets (1.14, #41; user 2026-12-22: "herunterfallen setting aufsplitten in wasser, strecke reset und manueller reset? der reset insg. nicht mehr in tuning?", then "Tab Gegner")
+
+Three rows at the end of *Gegner*, in every class, in tenths of a second (step 5, up to 100 = 10 s): `ROW_FALL`
+(-5 *Standard* = the game's 1.1 to 1.4 s, 0 *sofort*), `ROW_BORDER`, `ROW_KEY` (0 *sofort* = the game).
+- Storage: `RESET_VALUES` = 1.9's `OWN_OPP`, three dwords, marker `RSET` in the marker's place (before: `FALL`, `OPPS`).
+  `tune_defaults` moves an old `FALL` value (`FALL_OLD`): `model.fall_convert`, nearest half second of % x 1.25 s, 100 % = *Standard*.
+- They open with `TOUR_CHARS` (`opp_hidden`). A changed one makes the championship one of own settings (`reset_custom`,
+  also `ch_opp_stock` of the achievement). *Alles Zufall* draws them (`ERW_DRAWS`).
+- Race: `reset_on` (from `items_on`) writes `km_reset` (floats in s; fall below 0 = the game's) in modes 1 and 3 only, so time
+  trials, duels and challenges have the game's. `fall_t` / `fall_own` take the time by km_fall's kind (`FALL_BORDER` 4, `FALL_KEY` 5).
+- Border: with a wait, `border_drop` turns surface kind 4 into 3, so the kart drops as in water. During a drop the border does nothing then.
+- Key: `key_reset` in place of the test before "respawn car" (0x43B007; reached in every frame the key is down). With a wait
+  `key_fall` starts the drop. Nothing in the animations `KEY_BUSY`. A key held on from its drop does not start the next
+  (`km_key`, `KEY_HELD_S`): without that, holding the key repeated the drop after every set-back (found by `resets_race.py`).
+- Not changed: the game's helper (wrong way, reset plane) and the stuck check of computer karts, both at once. In the tests they look
+  like a set-back without a drop, 1 to 5 s after the kart was set down.
+- Page: eight rows, `OPP_Y0/STEP/GAP` = 147/26/8, the text at 383: room for four lines, so its list of changes is
+  shorter than on the other tabs (`ERW_OPP_WIDTH`). Pause page: a line *Zurücksetzen* below *Gegner*, only when one is changed
+  (`resets_text`; the buttons then go `PAUSE_Y_RESETS` further down).
+- Measured 2026-12-22: key 0.5 / 1.5 / 3 s: 0.52 / 1.50 / 3.00 s (two players too); border 0.5 / 2 s: 0.50 / 1.98 s; water 0.5 / 2 / 5 s: 0.50 / 1.98 / as set;
+  time trial with 5 s set: 1.27 s (the game's 1.28).
+- `combos_phantom.py` says FAIL on Insel since a time trial's falls are 1.27 s, not 5 s: too few samples in the falls for its 99 % limit
+  (3.9 units; the build before the split: 6.8). Median 0.00, lag 0.0000 s: the replay is right.
+- Tests: `tests/test_fall.py`; `resets_look.py` (page, old values, walkthrough), `resets_race.py` (key, border), `combos_fall.py`,
+  `fall_hit_test.py`, `hit_fall_test.py` (water, with hits; Insel and Sumpf have the places, Ägypten has none a kart comes near).
+- Two things ended a fall early (both fixed 2026-12-21): an X-Feld's brake that ran at the fall (its timer set the kart back after
+  1.00 s at any value, 0 % too), and on Sumpf the plane at y 0.80 under the whole track (collision_border): the velocities are
+  zeroed in every frame, but a kart in the water still sinks (0.5 units in 2.5 s), and touching the plane is an instant reset. At 400 %
+  9 of 88 falls in two races of 50 karts ended after 0.02 to 3.75 s; with `border_drop` 1 of 144, 0.16 s early (`combos_early.py`).
+- An item that hits a kart during its fall: the later end counts (user, 2026-12-21: "Longer time wins"), see "A hit during a fall" in
+  [[mhk2-items]].
+- **Every way back to the road** (read in the code 2026-12-22):
+  - Water, depth: surface kind 3 -> FALL_STORE 0x431B97, animation 15, 1.1 to 1.4 s, then "reset car" (0x42E0FB). *Wasser / Abgrund*.
+  - The border of the track: surface kind 4 -> "reset car" at once (0x431B51, `border_drop`).
+  - The reset key: input "respawn" (0x5982B4), read at 0x43AF6B -> "respawn car" (0x43B016), at once; its own handler at 0x430C4E.
+  - The game's helper: car+5Ch, fn 0x438560 (read, not measured): 1.5 s of a condition that looks like "against the way", or a position out of range -> "reset car"; 0x43A7BF probably asks it for
+    a kart that hardly moves with the throttle down.
+  - The last three take 0 s in the game, so a % of the game's time says nothing for them: the rows are in seconds.

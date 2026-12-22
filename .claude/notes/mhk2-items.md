@@ -822,7 +822,7 @@ that still ran after the animation held the kart where the reset had put it, 1.6
   it stays at its empty end; below, it runs faster. The length is read from the model, so it fits
   every character. `model.hit_seconds` / `hit_step` mirror it. The X-Feld needed nothing (2.0 s x f).
 - **`fall_t`** sets km_hitleft to 0 at a drop off the track, so that keeps the game's time. Since 1.14 (the tuning
-  value *Runterfall-Zeit*, [[mhk2-tuning-class]]) it sets (FALL_VALUE − 100) × 0.01 there in class 5 outside a
+  value *Runterfall-Zeit*, since 2026-12-22 the resets of *Gegner* in every class, [[mhk2-more-opponents]]) it set (FALL_VALUE − 100) × 0.01 there in class 5 outside a
   challenge.
 - **The Turbodose at *Schub* 400 % turned *Formel 1* over** (2026-12-20, the user: "kann man bei 400% turbo
   schub bei z.b. formel 1 was machen? weil man überschlägt sich sonst immer sofort (ausser ich glaub wenn man
@@ -914,7 +914,7 @@ that still ran after the animation held the kart where the reset had put it, 1.6
   does not set it for an X-Feld that hits during a longer or shorter hit or fall: before, a Fakebox at 400 % ended after
   8.65 s instead of 12.0 s, a Wurfloch lasted 8.65 instead of 5.1 s (`combos_brake.py`).
 - **A hit during a fall** (user, 2026-12-21: "Longer time wins"): the kart is set back at the later of the fall's end
-  (*Runterfall-Zeit*) and the hit's (*Treffer*, from the hit). `fall_t` writes km_fall: 2 (FALL_OWN) when *Runterfall-Zeit* counts and is not 100 % or
+  (*Runterfall-Zeit*) and the hit's (*Treffer*, from the hit). `fall_t` writes km_fall: 2 (FALL_OWN) when *Wasser / Abgrund* (then *Runterfall-Zeit*) is not the game's or
   any variant with a chance of the five items that stop a kart has another *Treffer* than 100 %, else 1; a hit outside of a fall
   writes 0, so a drop into a Wurfloch stays a hit.
   - km_fall 1: the handler runs as in the game (there the hit always ends later: 1.8..3.0 s, the hole 1.12..1.44 s

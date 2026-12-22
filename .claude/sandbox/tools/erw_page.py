@@ -60,6 +60,9 @@ def entry(g, who, step=P.TOUR_STEPS):
         more = (val(P.KARTS_VALUE, P.KARTS_STOCK, P.TXT_ERW_V_KARTS,
                     lambda n: T[P.TXT_KARTS_RANDOM] if n == P.KARTS_RANDOM else str(n - 1)),
                 val(P.STARTPOS_VALUE, 0, P.TXT_ERW_V_START)) if step >= P.TOUR_KARTS else ()
+        if step >= P.TOUR_CHARS:
+            more += tuple(val(P.RESET_VALUES + 4 * k, std, P.TXT_ERW_V_RESET0 + k, lambda n: model.reset_text(T, n))
+                          for k, std in enumerate(P.RESET_DEFAULTS))
         return model.erw_parts(v(g, P.PERCHAR_VALUE) == 1 and step >= P.TOUR_CHARS, v(g, P.CHARS_PRESET_VALUE), P.CHARS_STD,
                                (val(P.OPP_VALUE, P.OPP_STANDARD, P.TXT_ERW_V_TEMPO), val(P.NEW_VALUE, 0, P.TXT_ERW_V_NEW)), more)
     if step < P.TOUR_ITEMS:
@@ -122,6 +125,7 @@ def tab_line(g, k):
 def stock(g):
     put(g, OPP_VALUE=P.OPP_STANDARD, NEW_VALUE=0, KARTS_VALUE=7, STARTPOS_VALUE=0, PERCHAR_VALUE=0, ITEM_RESPAWN_VALUE=30,
         ITEM_SPECIAL_VALUE=0, ITEM_PERITEM_VALUE=0)
+    g.write(g.gp + P.RESET_VALUES, struct.pack("<3i", *P.RESET_DEFAULTS))
 
 
 def test_plain(out):
@@ -142,8 +146,8 @@ def test_plain(out):
         shot("gegner")
         first = tab(g, 0)
         check("no tab Tuning, the others there", [x for x, _ in raw(g)[first:first + 5]], [0, 1, 1, 1, 1])
-        check("down through the page", [C.nav(g, "down") for _ in range(8)],
-              [0, 1, 2, 3, 4, tab(g, P.TAB_RANDOM), P.OPP_ITEM_CHARS + 1, tab(g, P.TAB_OPP)])
+        check("down through the page", [C.nav(g, "down") for _ in range(len(P.OPP_ITEM_ROWS) + 3)],
+              [*range(len(P.OPP_ITEM_ROWS)), tab(g, P.TAB_RANDOM), P.OPP_ITEM_CHARS + 1, tab(g, P.TAB_OPP)])
         check("up from the tab: Zurück, then Alles Zufall", (C.nav(g, "up"), C.nav(g, "up")), (P.OPP_ITEM_CHARS + 1, tab(g, P.TAB_RANDOM)))
         press(g, "right")
         check("right on Alles Zufall: Alles Standard", where(g), (P.TAB_OPP, tab(g, P.TAB_STD)))
@@ -232,7 +236,8 @@ def test_draws(out, n=40):
             if k < 3:
                 shot("erw%d" % k)
         names = {P.KARTS_VALUE: "Karts", P.STARTPOS_VALUE: "Startplatz", P.OPP_VALUE: "Tempo", P.NEW_VALUE: "Verbessert",
-                 P.ITEM_RESPAWN_VALUE: "Neue Box", P.ITEM_SPECIAL_VALUE: "Spezial"}
+                 P.ITEM_RESPAWN_VALUE: "Neue Box", P.ITEM_SPECIAL_VALUE: "Spezial",
+                 **{P.RESET_VALUES + 4 * k: n for k, n in enumerate(("Wasser", "Rand", "Taste"))}}
         for off, values in DRAWS.items():
             print("  %-10s %s" % (names[off], ", ".join("%d: %d" % (x, counts[off].get(x, 0)) for x in values)))
             check("%s: no value outside, most values came up" % names[off],
@@ -243,8 +248,7 @@ def test_draws(out, n=40):
                 g.page(PAGES[k])
                 time.sleep(0.5)
                 shot(name + ("" if on else "_off"))
-        print("  values: Karts %d, Startplatz %d, Tempo %d, Verbessert %d, Neue Box %d, Spezial %d" %
-              tuple(v(g, off) for off in DRAWS))
+        print("  values: %s" % {off: v(g, off) for off in DRAWS})
     finally:
         g.kill()
         C.restore()
@@ -259,10 +263,10 @@ def rows(g):
         tune, last = [v(g, P.TUNE_VALUES + 4 * k) for k in range(8)], v(g, P.TUNE_LAST)
         plain = got[0].split(":")[0]
         base = None
-        if tune_match(g, tune, v(g, P.FALL_VALUE)) is None and last < len(P.TUNE_PRESETS):
+        if tune_match(tune) is None and last < len(P.TUNE_PRESETS):
             base = P.TUNE_PRESETS[last][1]
             plain = plain.split(", ")[0] + ", " + T[P.TXT_CHG_CHANGED] % tune_name(last)
-        want = [model.erw_row(T, plain, changes=model.changes_tune(T, tune, v(g, P.FALL_VALUE), base))]
+        want = [model.erw_row(T, plain, changes=model.changes_tune(T, tune, base))]
     plain = lambda k: got[k]                # (off: opp_text's and items_text's own line)
     for k, (on, preset, n, std, last, name0, desc0, first, count, need, line, value) in enumerate((
             (P.PERCHAR_VALUE, P.CHARS_PRESET_VALUE, len(P.CHAR_PRESETS), P.CHARS_STD, P.FIGL_LAST, P.TXT_FIGL_NAME0, P.TXT_ERW_D_FIGL0,
@@ -282,12 +286,12 @@ def rows(g):
         else:
             changes = model.changes_items(T, cells, g.read(g.gp + P.var_block(0), P.VAR_BLOCK), P.item_preset_values(base), P.item_preset_block(base))
         want.append(model.erw_row(T, T[line] % (value, name), T[desc0 + e - 1] % ()) if 0 < e <= n else
-                    model.erw_row(T, T[line] % (value, name), changes=changes))
+                    model.erw_row(T, T[line] % (value, name), changes=changes, width=P.ERW_OPP_WIDTH if k == 1 else P.ERW_ROW_WIDTH))
     return got, [S.clean(w) for w in want]
 
 
-def tune_match(g, tune, fall):
-    return next((n for n, (_, p) in enumerate(P.TUNE_PRESETS) if tuple(p) == tuple(tune) and fall == P.FALL_STD), None)
+def tune_match(tune):
+    return next((n for n, (_, p) in enumerate(P.TUNE_PRESETS) if tuple(p) == tuple(tune)), None)
 
 
 def test_fuzz(out, rounds=20):
@@ -331,7 +335,7 @@ def test_fuzz(out, rounds=20):
                                                                   for k in P.var_cells(i) for x in (P.item_cell_table(P.ITEM_CELLS[k]),))))
                 items, block = model.var_save(items, block, i, var)
             g.page(0)
-            put(g, TUNE_LAST=last, FALL_VALUE=rnd.choice((100, 100, 0, 250)))
+            put(g, TUNE_LAST=last)
             for first, values in ((P.TUNE_VALUES, tune), (P.CHAR_TEMPO_VALUES, chars), (P.ITEM_CELL_VALUES, items)):
                 g.write(g.gp + first, struct.pack("<%di" % len(values), *values))
             g.write(g.gp + P.var_block(0), block)

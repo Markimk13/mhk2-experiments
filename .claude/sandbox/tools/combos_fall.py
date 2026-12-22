@@ -1,14 +1,14 @@
-"""Falls into the water or the deep with "Runterfall-Zeit", on any track, for every character, with items during the
+"""Falls into the water or the deep with the row "Wasser / Abgrund" of "Gegner", on any track, for every character, with items during the
 fall. Sandbox only; no keyboard, focus or mouse. Belongs in .claude/sandbox/tools/ (until then: MHK2_TOOLS).
 
-usage: combos_fall.py <build dir> <out dir> <track>:<percent>:<karts>:<mode>:<items> ... [--secs N] [--cls N] [--treffer N] [--xfeld 1]
+usage: combos_fall.py <build dir> <out dir> <track>:<tenths of a s>:<karts>:<mode>:<items> ... [--secs N] [--cls N] [--treffer N] [--xfeld 1]
        (E2E_PLANNERS as the patcher prints it)
   items: 0 none; 1 while a kart falls it fires items (Blaulicht, Schild, Turbodose, Wurfloch, Lenkrakete, Glibberkugel), and
          items of others are put onto it, also just before the fall
   mode: 1 championship, 3 two players, 0 time trial, 4 a random challenge on the track (its fall must take the game's time)
 Karts that come near a place of the track's water (the meshes of collision_drop) are set down over it, standing.
 Per fall: the seconds of animation 15 until the reset (20) against model.hit_seconds (the Wurfloch's drop is the same
-animation) times "Runterfall-Zeit"; after it the kart has to drive again within 8 s. A fall that a hit came into is
+animation) or that value (-5: the game's time; in modes 0 and 4 always); after it the kart has to drive again within 8 s. A fall that a hit came into is
 counted apart: it has to end at the later one of its own end and the ends of the hits (the build's log of hits), except with the
 game's own times (its reset plane, km_fall 1). A fall during a hit (km_fall 3) has the
 time it got at its start (hit_fall_test.py checks it). A drop into a Wurfloch (km_fall 0) is no fall and is not judged.
@@ -59,15 +59,17 @@ def places(g):
 
 
 def run(g, track, pct, karts, mode, items, rng, tag):
-    g.write(g.gp + P.FALL_VALUE, struct.pack("<i", pct))
-    g.write(g.gp + P.FALL_MARK, struct.pack("<I", P.FALL_MAGIC))
+    B.resets(g, pct)
     s = B.settings(track=track, cls=CLS, mode=mode, karts=karts, tuning=[155, 200, 100, 100, 100, 100, 100, 100], hit=TREFFER, respawn=30)
     cs = g.race(s) if mode != 4 else challenge(g, s, track)
+    if mode == 0:
+        cs = cs[:1]                                        # (behind it the phantom: no body)
     for k in range(2 if mode in (2, 3) else 1):
         E.take_over(g, k)
     pts = places(g)
     char = [g.i32(c + 0x330) for c in cs]
-    part = pct / 100 if CLS == 5 and mode != 4 else 1.0
+    fall = pct if mode in (1, 3) else -5
+    part = [B.fall_secs(fall, ch) / M.hit_seconds(P.PU_HOLE, 1.0, ch) for ch in char]
     st = [dict(anim=g.anim(c), free=(1.5 if mode == 4 else 6.0) + 0.05 * k, fall=None, touched=False, back=None, put=None) for k, c in enumerate(cs)]
     good, bad = collections.Counter(), collections.Counter()
     times, hit_times, wrong, left = collections.defaultdict(list), [], [], g.km("km_hitleft")
@@ -107,7 +109,7 @@ def run(g, track, pct, karts, mode, items, rng, tag):
                         k, char[k], since, want, q["touched"], g.f(left + 4 * k), g.f(c + 0x268)))
                     q.update(fall=None, back=None, free=now + 20)
             elif a == 15 and q["anim"] != 15:
-                q.update(own=g.read(g.km("km_fall") + k, 1)[0], until=0.0, part=part)
+                q.update(own=g.read(g.km("km_fall") + k, 1)[0], until=0.0, part=part[k])
                 if q["own"] == 3:                                    # it fell during a hit: hit_fall_test.py checks that time
                     q["part"] = 1 + g.f(left + 4 * k)
                 if not q["own"]:
@@ -117,7 +119,7 @@ def run(g, track, pct, karts, mode, items, rng, tag):
                 q.update(fall=now, log=[], last=None, touched=(not XFELD and g.f(c + 0x268) > 1.01) or q["touched"])
                 near = min([math.dist(g.vec(e + 0x10), g.vec(c + 0x10)) for e, kd in g.elements() if kd == P.PU_HOLE] or [999])
                 q["log"].append("set down over water %s, nearest Wurfloch %.1f units" % (bool(q["put"]), near))
-                if not items and near < 5 and not q["put"] and g.f(left + 4 * k) != part - 1:      # a computer kart's Wurfloch, not the water
+                if not items and near < 5 and not q["put"] and g.f(left + 4 * k) != part[k] - 1:      # a computer kart's Wurfloch, not the water
                     good["Wurfloch of a computer kart"] += 1
                     q["touched"] = True
                 if q["put"]:
@@ -164,10 +166,10 @@ def run(g, track, pct, karts, mode, items, rng, tag):
         say("     challenge raced %.1f s, player's state %d, not set down: %s" % (g.race_time() - t0, g.u32(cs[0] + 0x2D0), dict(lost)))
     speeds = [g.speed(c) for c in cs]
     n = sum(len(v) for v in times.values())
-    say("%s track %d %s, class %d, %d %%, %d karts, mode %d, items %d, Treffer %d %%: %d falls without an item, %d with, %d places, reset at once %d; mean per character %s; WRONG %d" % (
+    say("%s track %d %s, class %d, fall %d, %d karts, mode %d, items %d, Treffer %d %%: %d falls without an item, %d with, %d places, reset at once %d; mean per character %s; WRONG %d" % (
         "ok  " if not wrong and (n or hit_times or pct == 0) else "FAIL", track, B.TRACKS[track], CLS, pct, len(cs), mode, items, TREFFER, n, len(hit_times),
         sum(1 for x in good if not isinstance(x, str)), good["reset at once"],
-        {c: "%.2f/%.2f" % (sum(v) / len(v), M.hit_seconds(P.PU_HOLE, part, c)) for c, v in sorted(times.items())}, len(wrong)))
+        {c: "%.2f/%.2f" % (sum(v) / len(v), B.fall_secs(fall, c)) for c, v in sorted(times.items())}, len(wrong)))
     if good["Wurfloch"]:
         say("     beside them %d drops into a Wurfloch" % good["Wurfloch"])
     if good["Wurfloch of a computer kart"]:

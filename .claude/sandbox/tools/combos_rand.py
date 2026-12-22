@@ -57,10 +57,10 @@ def tune(rng):
 def settings(rng, karts=None, perchar=1, peritem=1, slots=True):
     """{offset in GameParameters: bytes}"""
     cells, block = items_values(rng)
-    fall = rng.choice((0, 25, 100, 200, 400))
+    resets = rng.choice((-5, 0, 5, 20, 50)), rng.choice((0, 0, 10, 30)), rng.choice((0, 0, 15, 30))
     out = {
         Q.TUNE_VALUES: i32(*tune(rng)), Q.TUNE_MARK: i32(Q.TUNE_MAGIC), Q.VALUES8_MARK: i32(Q.VALUES8_MAGIC),
-        Q.FALL_VALUE: i32(fall), Q.FALL_MARK: i32(Q.FALL_MAGIC),
+        Q.RESET_VALUES: i32(*resets), Q.RESET_MARK: i32(Q.RESET_MAGIC),
         Q.OPP_VALUE: i32(rng.choice((Q.OPP_STANDARD, 50, 100, 200)), rng.randrange(7), karts or rng.randrange(7, 51), rng.randrange(2)),
         Q.OPP_MARK: i32(Q.OPP_MAGIC), Q.NEW_MARK: i32(Q.NEW_MAGIC), Q.STD_MARK: i32(Q.STD_MAGIC),
         Q.KARTS_MARK: i32(Q.KARTS_MAGIC), Q.STARTPOS_MARK: i32(Q.STARTPOS_MAGIC), Q.PRE20_MARK: i32(Q.PRE20_MAGIC),
@@ -83,7 +83,6 @@ def settings(rng, karts=None, perchar=1, peritem=1, slots=True):
             out[Q.var_block(1 + s)] = b if full else bytes(Q.VAR_BLOCK)
             t = tune(rng)
             out[Q.OWN_BASE + Q.OWN_SLOT * s] = struct.pack("<8H", *t) + name.ljust(16, b"\0") if full else bytes(Q.OWN_SLOT)
-            out[Q.OWN_FALL + 2 * s] = struct.pack("<H", rng.choice((0, 100, 400)) if full else 100)
         out[Q.OWN_MARK] = i32(Q.OWN_MAGIC)
     out[Q.LIST_MARK] = i32(Q.LIST_MAGIC, Q.CHARS_STD, Q.ITEMS_STD)          # (without it the game makes slot 1 of an old "Eigene")
     return out

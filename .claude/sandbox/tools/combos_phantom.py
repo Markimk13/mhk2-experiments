@@ -1,8 +1,8 @@
-"""The phantom of a time trial with own values and long falls: phantom_timing.py's record, play and analyze with
-"Runterfall-Zeit" 400 %, own tuning values, sizes, strengths and items set (the last three must not count in a time trial), and
+"""The phantom of a time trial with own values and falls: phantom_timing.py's record, play and analyze with
+own tuning values, and 5 s after a fall, sizes, strengths and items set (all but the tuning must not count in a time trial), and
 player 1's kart set down over the water every 20 s. Sandbox only. Belongs in .claude/sandbox/tools/ (until then: MHK2_TOOLS).
 
-usage: combos_phantom.py <build dir> <out dir> [track=7] [percent=400]     (E2E_PLANNERS)
+usage: combos_phantom.py <build dir> <out dir> [track=7] [tenths of a s=50]     (E2E_PLANNERS)
 After phantom_timing's lag: the distance between the phantom and the recorded kart at the same race time, in the falls and out of them."""
 import argparse
 import bisect
@@ -24,7 +24,7 @@ import combos_rand as R  # noqa: E402
 
 Q = R.Q
 build, out = sys.argv[1:3]
-track, pct = int(sys.argv[3]) if len(sys.argv) > 3 else 7, int(sys.argv[4]) if len(sys.argv) > 4 else 400
+track, pct = int(sys.argv[3]) if len(sys.argv) > 3 else 7, int(sys.argv[4]) if len(sys.argv) > 4 else 50
 exe = os.path.join(T.GAME, "cp_test.exe")
 subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"], check=True, stdout=subprocess.DEVNULL)
 real_start, real_poll = PT.start, PT.poll
@@ -34,7 +34,7 @@ falls, state = [], {}
 def start(g, a):
     values = R.settings(random.Random(5), slots=False)
     values[Q.TUNE_VALUES] = R.i32(155, 210, 110, 100, 100, 100, 100, 100)
-    values[Q.FALL_VALUE] = R.i32(pct)
+    values[Q.RESET_VALUES] = R.i32(pct, pct, pct)
     R.apply(g, values)
     res = real_start(g, a)
     base = int(os.environ["E2E_PLANNERS"], 16)
