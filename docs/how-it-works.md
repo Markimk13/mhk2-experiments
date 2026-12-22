@@ -543,7 +543,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   `erw_text` writes one line each for *Tuning*, *Gegner* and *Items*. Each line more puts the button
   higher (`km_erw2`, `CHAMP_Y_ERW_UP`).
 - **The texts of the tabs** (`payload/changes.py`). `erw_row_tune`, `erw_row_opp` and
-  `erw_row_items` write the other settings, the preset's name and a description. A built-in preset of
+  `erw_row_items` write what the preset does, without its name and the other settings, which the rows show. A built-in preset of
   *Figuren* or *Items* has the text of its list. For all others, `chg_tune`, `chg_chars` and
   `chg_items` fill a table with a score and a value per subject (character or item) and property. The
   score is the ratio to the base value in %, so 50 % and 200 % both count 200. The base is the game's

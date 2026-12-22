@@ -374,11 +374,10 @@ def erw_wrap(text):
     return out + text[start:]
 
 
-def erw_row(texts, settings, desc="", changes=(), width=ERW_ROW_WIDTH):
-    """A row of the page "Erweitert" (erw_row_*): the settings with the preset's name, its description, else the pieces
+def erw_row(texts, desc="", changes=(), room=ERW_ROW_WIDTH):
+    """A tab's text with a preset (erw_row_*): the preset's description, else the pieces
     of the list of changed values (changes_*, each with what separates it): as many as fit into the width, then "+ 5 weitere"."""
     if changes:
-        room = width - erw_width(settings)
         if sum(map(len, changes)) > room:
             room -= ERW_MORE_WIDTH
         n = 0
@@ -388,7 +387,7 @@ def erw_row(texts, settings, desc="", changes=(), width=ERW_ROW_WIDTH):
         desc = "".join(changes[:n])
         if n < len(changes):
             desc += (", " if n else "") + texts[TXT_CHG_MORE] % (len(changes) - n)
-    return erw_wrap(settings if not desc else texts[TXT_ERW_ROW] % (settings, desc) if settings else texts[TXT_ERW_ROW_PLAIN] % desc)
+    return erw_wrap(texts[TXT_ERW_ROW_PLAIN] % desc if desc else "")
 
 
 def preset_steps(entries, at, kept, way):

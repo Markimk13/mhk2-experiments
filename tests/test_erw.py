@@ -146,22 +146,21 @@ class Erw(unittest.TestCase):
         # up to five lines of at most 82 characters (8.1 pixels each of the 688 at scale 0.55), whole entries
         for lang in ("de", "en"):
             t = dict(text_overrides(lang, lines_only=True))
-            rows = [erw_row(t, "", changes=changes_tune(t, values))
+            rows = [erw_row(t, changes=changes_tune(t, values))
                     for n, (_, values) in enumerate(K.TUNE_PRESETS)]
-            rows.append(erw_row(t, "", changes=changes_tune(t, [399] * 8)))
+            rows.append(erw_row(t, changes=changes_tune(t, [399] * 8)))
             self.assertLessEqual(max(r.count("<br>") for r in rows), 4)
             self.assertNotIn(t[K.TXT_CHG_MORE][:3], "".join(rows[:-1]), lang)                  # a built-in one has room
-            for first, name0, n, line, value in (
-                    (K.TXT_ERW_D_FIGL0, K.TXT_FIGL_NAME0, len(K.CHAR_PRESETS), K.TXT_OPP_VALUES_PRESET, t[K.TXT_KARTS_RANDOM]),
-                    (K.TXT_ERW_D_ITML0, K.TXT_ITML_NAME0, len(K.ITEM_PRESETS), K.TXT_ITEMS_LINE_PRESET, "4.5 s")):
+            for first, n, change in ((K.TXT_ERW_D_FIGL0, len(K.CHAR_PRESETS), "; Hank: Tempo 200 %"),
+                                     (K.TXT_ERW_D_ITML0, len(K.ITEM_PRESETS), "; Turbodose: Dauer 200 %")):
                 for k in range(n):
                     self.assertNotIn("<br>", t[first + k])
-                    rows.append(erw_row(t, t[line] % (value, t[name0 + k + 1]), t[first + k] % ()))
-                for name in ("W" * 15, t[K.TXT_PICK_CHANGED]):
-                    many = ["; Hank: Tempo 200 %"] * 24 if name0 == K.TXT_FIGL_NAME0 else ["; Turbodose: Dauer 200 %"] * 24
-                    rows.append(erw_row(t, t[line] % (value, name), changes=many))
-                    self.assertLessEqual(rows[-1].count("<br>"), 4)
-                    self.assertIn(t[K.TXT_CHG_MORE][:2], rows[-1])
+                    rows.append(erw_row(t, t[first + k] % ()))
+                rows.append(erw_row(t, changes=[change] * 24))
+                self.assertIn(t[K.TXT_CHG_MORE][:2], rows[-1])
+            rows += [erw_wrap(t[n]) for n in (K.TXT_OPP_TAB, K.TXT_ITEMS_TAB)]
+            if lang == "de":                                        # (no break in the middle of "Für den Erfolg")
+                self.assertIn("50 %.<br>Für den Erfolg", "".join(rows))
             for row in rows:
                 self.assertLess(len(t[K.TXT_ERW_ROW_HINT] % row), K.TAB_TEXT_BUF)
                 self.assertLessEqual(row.count("<br>"), 4)
@@ -188,7 +187,7 @@ class Erw(unittest.TestCase):
             for _ in range(500):
                 v = [rnd.choice(K.TEMPO_STEPS) for _ in range(7)] + [rnd.randrange(2) for _ in range(7)] + [1] * 7
                 v += [K.char_size_pack(rnd.randrange(5, 21) * 10, rnd.choice((0, 0, 50, 200))) for _ in range(8)]
-                row = erw_row(t, t[K.TXT_OPP_VALUES_PRESET] % ("49", "W" * 15), changes=changes_chars(t, v, K.char_preset_values(1)))
+                row = erw_row(t, changes=changes_chars(t, v, K.char_preset_values(1)))
                 self.assertLessEqual(row.count("<br>"), 4, row)
             for row in K.OPP_ITEM_ROWS + K.RESET_ROWS:
                 self.assertLessEqual(t[K.TXT_INFO[row - 1]].count("<br>"), 2)              # (larger: 26 a line)

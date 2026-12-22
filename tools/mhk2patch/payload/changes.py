@@ -1,5 +1,5 @@
-"""The rows of the page "Erweitert" in full (user 2026-12-20: "other setting, Preset name: Preset description"):
-the other settings, the preset's name, then what it does: the list's own text of a built-in one, else the
+"""The texts of the tabs of "Erweitert" (user 2026-12-22: without the values and the name, which the rows show):
+what the tab sets, with a preset what this one does: the list's own text of a built-in one, else the
 values that differ from the game's (of changed ones: from the preset they started from), the strongest deviation
 first and grouped by character or item (user 2026-12-22), as many as fit ("+ 5 weitere").
 """
@@ -9,7 +9,7 @@ from .advanced import cmp_mem
 from .common import *
 from .ops import at, ins
 
-# The frame of erw_row_*: the settings with the name, the description, both together; where the text goes
+# The frame of erw_row_*: what the tab sets, the description, the same in grey; where the text goes
 ROW_L, ROW_R = OPP_TEXT_BUF, OPP_TEXT_BUF + 0x180
 ROW_DST = ROW_R + TAB_TEXT_BUF
 ROW_FRAME = ROW_DST + 4
@@ -301,47 +301,15 @@ def emit_row_names(a):
         f"row_name_changed:; mov ecx,esp; push ecx; push {TXT_CHG_CHANGED}; push edi; call tune_printf; add esp,44; pop edi; ret")
 
 
-def row_settings(a, p):
-    """The start of erw_row_opp / erw_row_items: the settings to esp, a built-in preset's description to ROW_L."""
-    on, preset, n, text0 = {"opp": ("opp_perchar", CHARS_PRESET_VALUE, len(CHAR_PRESETS), TXT_ERW_D_FIGL0),
-                            "items": ("items_peritem", ITEM_PRESET_VALUE, len(ITEM_PRESETS), TXT_ERW_D_ITML0)}[p]
-    a.raw("8B C3", "mov         eax,ebx")
-    a.call(on)
-    a.raw("8B D4", "mov         edx,esp")                  # (keeps the flags)
-    if p == "opp":
-        a.jcc_short("je", "erw_row_opp_on")
-        a.call("opp_text")
-        a.jmp("erw_row_join")
-        a.label("erw_row_opp_on")                           # "Computer-Karts 12, <name>"
-        a.raw("83 EC 20", "sub         esp,20h")
-        a.raw("8B D4", "mov         edx,esp")
-        a.call("figl_row_name")
-        a.raw("8B C3", "mov         eax,ebx")
-        a.call("kart_text")
-        a.raw("8B C4", "mov         eax,esp")
-        a.raw("8D 54 24 20", "lea         edx,[esp+20h]")
-        a.raw("50", "push        eax")
-        a.raw("51", "push        ecx")
-        a.raw("68 " + _le(TXT_OPP_VALUES_PRESET), "push        %s" % _imm(TXT_OPP_VALUES_PRESET))
-        a.raw("52", "push        edx")
-        a.call("tune_printf")
-        a.raw("83 C4 30", "add         esp,30h")
-    else:
-        ins(a, "je erw_row_items_on; call items_text; jmp. erw_row_join",
-            f"erw_row_items_on:; sub esp,64; mov edx,esp; call itml_row_name; mov eax,[ebx+{ITEM_RESPAWN_VALUE}]; lea edx,[esp+32]; call items_secs",
-            f"mov eax,esp; lea ecx,[esp+32]; lea edx,[esp+64]; push eax; push ecx; push {TXT_ITEMS_LINE_PRESET}; push edx; call tune_printf; add esp,80")
-    a.raw("8B 83 " + _le(preset), "mov         eax,dword ptr [ebx+%08Xh]" % preset)
-    a.raw("48", "dec         eax")                        # (entry 0: "Geändert", from LIST_OWN0 the own ones)
-    a.raw("83 F8 %02X" % n, "cmp         eax,%s" % _imm(n))
-    a.jcc_short("jae", "erw_row_%s_list" % p)
-    a.raw("05 " + _le(text0), "add         eax,%s" % _imm(text0))
-    a.raw("8D 54 24 %02X" % ROW_L, "lea         edx,[esp+%s]" % _imm(ROW_L))
-    a.raw("50", "push        eax")
-    a.raw("52", "push        edx")
-    a.call("tune_printf")
-    a.raw("83 C4 08", "add         esp,8")
-    a.jmp("erw_row_join")
-    a.label("erw_row_%s_list" % p)
+def row_preset(a, p):
+    """The start of erw_row_opp / erw_row_items: "Pro Figur" / "Pro Item" off: what the tab sets, to esp; a built-in
+    preset's description to ROW_L. (The rows show their values and the name: user 2026-12-22.)"""
+    on, preset, n, text0, tab = {"opp": ("opp_perchar", CHARS_PRESET_VALUE, len(CHAR_PRESETS), TXT_ERW_D_FIGL0, TXT_OPP_TAB),
+                                 "items": ("items_peritem", ITEM_PRESET_VALUE, len(ITEM_PRESETS), TXT_ERW_D_ITML0, TXT_ITEMS_TAB)}[p]
+    ins(a, f"mov eax,ebx; call {on}; je erw_row_{p}_on; mov eax,esp; push {tab}; push eax; call tune_printf; add esp,8; jmp. erw_row_join",
+        f"erw_row_{p}_on:; mov eax,[ebx+{preset}]; dec eax; cmp eax,{n}; jae erw_row_{p}_list",     # (0: "Geändert", from LIST_OWN0 the own ones)
+        f"erw_row_{p}_desc:; add eax,{text0}; lea edx,[esp+{ROW_L}]; push eax; push edx; call tune_printf; add esp,8; jmp. erw_row_join",
+        f"erw_row_{p}_list:")
 
 
 def emit_erw_rows(a):
@@ -356,15 +324,11 @@ def emit_erw_rows(a):
         a.raw("89 94 24 " + _le(ROW_DST), "mov         dword ptr [esp+%08Xh],edx" % ROW_DST)
         t_mov(a, "ebx", GP_POINTER)
         a.raw("C6 44 24 %02X 00" % ROW_L, "mov         byte ptr [esp+%s],0" % _imm(ROW_L))
-        if p == "tune":
-            ins(a, "mov byte [esp],0")                       # (the row shows the name, the "Am Limit" line the top speed)
-        else:
-            row_settings(a, p)
-        # the list in the room that is left; when not everything fits, again with room for "+ 5 weitere"
-        a.raw("8B F4", "mov         esi,esp")
-        a.call("erw_width")
-        a.raw("BE " + _le(ERW_ROW_WIDTH), "mov         esi,%s" % _imm(ERW_ROW_WIDTH))   # (": " is not counted)
-        a.raw("2B F1", "sub         esi,ecx")
+        ins(a, "mov byte [esp],0")
+        if p != "tune":
+            row_preset(a, p)
+        # the list in the room there is; when not everything fits, again with room for "+ 5 weitere"
+        ins(a, f"mov esi,{ERW_ROW_WIDTH}")
         for again in (0, 1):
             if again:
                 a.raw("83 EE %02X" % ERW_MORE_WIDTH, "sub         esi,%s" % _imm(ERW_MORE_WIDTH))
@@ -386,25 +350,18 @@ def emit_erw_rows(a):
         a.label("erw_row_%s_fits" % p)
         a.raw("8D 44 24 %02X" % ROW_L, "lea         eax,[esp+%s]" % _imm(ROW_L))
         a.raw("3B F8", "cmp         edi,eax")
-        a.jcc_near("je", "erw_row_join")
-        if p != "items":
+        if p == "tune":
             a.jmp("erw_row_join")
-    # the settings, ": " and the description, then the line break
+        else:                                              # (an own preset with the game's values: the text of "Standard")
+            ins(a, "jne. erw_row_join; mov eax,%d; jmp. erw_row_%s_desc" % ((CHARS_STD if p == "opp" else ITEMS_STD) - 1, p))
+    # what the tab sets, or the description in grey, then the line break
     a.label("erw_row_join")
     a.raw("8B F4", "mov         esi,esp")
     a.raw("80 7C 24 %02X 00" % ROW_L, "cmp         byte ptr [esp+%s],0" % _imm(ROW_L))
     a.jcc_short("je", "erw_row_out")
     a.raw("8D 44 24 %02X" % ROW_L, "lea         eax,[esp+%s]" % _imm(ROW_L))
     a.raw("8D B4 24 " + _le(ROW_R), "lea         esi,[esp+%08Xh]" % ROW_R)
-    ins(a, f"cmp byte [esp],0; jne erw_row_named; push eax; push {TXT_ERW_ROW_PLAIN}; push esi; call tune_printf; add esp,12; jmp erw_row_out",
-        "erw_row_named:")
-    a.raw("8B CC", "mov         ecx,esp")
-    a.raw("50", "push        eax")
-    a.raw("51", "push        ecx")
-    a.raw("68 " + _le(TXT_ERW_ROW), "push        %s" % _imm(TXT_ERW_ROW))
-    a.raw("56", "push        esi")
-    a.call("tune_printf")
-    a.raw("83 C4 10", "add         esp,10h")
+    ins(a, f"push eax; push {TXT_ERW_ROW_PLAIN}; push esi; call tune_printf; add esp,12")
     a.label("erw_row_out")
     a.raw("8B BC 24 " + _le(ROW_DST), "mov         edi,dword ptr [esp+%08Xh]" % ROW_DST)
     a.call("erw_wrap")

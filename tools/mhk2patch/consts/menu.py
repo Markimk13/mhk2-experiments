@@ -49,16 +49,16 @@ TXT_TOUR_PICK0 = TXT_TOUR_GOAL_VARS + 1
 (TXT_ERW_V_TEMPO, TXT_ERW_V_NEW, TXT_ERW_V_KARTS, TXT_ERW_V_START, TXT_ERW_V_SPECIAL,
  TXT_ERW_V_BOX) = range(TXT_TOUR_PICK0 + len(TOUR_PRESETS), TXT_TOUR_PICK0 + len(TOUR_PRESETS) + 6)
 # The page "Erweitert": what the built-in presets of "Figuren" and "Items" do (their lists' texts without line
-# breaks), the small label, "settings: description"
+# breaks), the small label
 TXT_ERW_D_FIGL0 = TXT_ERW_V_BOX + 1
 TXT_ERW_D_ITML0 = TXT_ERW_D_FIGL0 + len(CHAR_PRESETS)
-TXT_ERW_ROW_LABEL, TXT_ERW_ROW = range(TXT_ERW_D_ITML0 + len(ITEM_PRESETS), TXT_ERW_D_ITML0 + len(ITEM_PRESETS) + 2)
+TXT_ERW_ROW_LABEL = TXT_ERW_D_ITML0 + len(ITEM_PRESETS)
 # The list of changed values there (chg_*, model.chg_list): "+ 5 weitere", the names "Alle" and "Dein Kart", "Riesen
 # (geändert)", who takes part ("Nur ...", "Ohne ...", "Fallen", "Alle Figuren", "Alle Items"), then the values: the
 # eight of the tuning class and "Runterfall-Zeit", of "Figuren", per column of the items' grid, the special cases,
 # a variant ("70 % Größe 50 %")
 (TXT_CHG_MORE, TXT_CHG_ALL, TXT_CHG_DU, TXT_CHG_CHANGED, TXT_CHG_ONLY, TXT_CHG_WITHOUT, TXT_CHG_TRAPS,
- TXT_CHG_EVERY0) = range(TXT_ERW_ROW + 1, TXT_ERW_ROW + 9)
+ TXT_CHG_EVERY0) = range(TXT_ERW_ROW_LABEL + 1, TXT_ERW_ROW_LABEL + 9)
 TXT_CHG_TUNE0 = TXT_CHG_EVERY0 + 2
 TXT_CHG_CHAR0 = TXT_CHG_TUNE0 + PRESET_VALUES                # "Tempo", "verbessert", "Größe", "Stärke"
 TXT_CHG_ITEM0 = TXT_CHG_CHAR0 + 4
@@ -176,6 +176,7 @@ TXT_RESET_STD, TXT_RESET_NOW = 1210, 1211
 TXT_RESET_ROW0, TXT_RESET_INFO0, TXT_ERW_V_RESET0 = 1212, 1215, 1218
 TXT_RESET_TAB, TXT_ERW_PART_RESET = 1232, 1233       # the explanation on the tab "Reset"; the changed resets behind the line of "Gegner"
 TXT_ROW_NAME_SMALL = 1234           # a preset's name in its row on a tab when it is too wide for large letters (NAME_WIDE): smaller, in the row's middle
+TXT_OPP_TAB, TXT_ITEMS_TAB = 1235, 1236                # what the tabs "Gegner" and "Items" set (while "Pro Figur" / "Pro Item" is off)
 TXT_ERW_ROW_HINT = 1223             # as TXT_ERW_ROW_LABEL, with "Enter: Bearbeiten" (on the row of a preset)
 TXT_PAUSE_RESETS = (1221, 1222)      # the changed resets on the pause page, below the line of "Gegner" (as TXT_PAUSE_ITEMS)
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,

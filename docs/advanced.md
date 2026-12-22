@@ -66,16 +66,16 @@ from: press ← or → until you see them again.
 
 ### The text of a tab
 
-The text shows the current settings, then the preset and, in grey, what it does. For
-example: *Computer karts 12, Dwarfs: Computer karts at size 50 %, your kart as always*. You see it while
-the cursor is on the tab, on the row of the preset or on a button. On other rows, a text explains the row.
+The text says what the chosen preset does. For example: *Computer karts at size 50 %, your kart as always*. The
+name of the preset and the other settings are in the rows above. While *Per character* or *Per item* is *Off*, the
+text says what you can set on the tab. You see it while the cursor is on the tab, on the row of the preset or on a button. On other rows, a text explains the row.
 
 - For *Tuning*, the text is only the gearing and every value that is not 100 %. The top speed is in the line below.
 - For your own presets, it lists what differs from the game. First it says who takes part, such as *Without
   Hank* or *Only traps* (*Nur Fallen*: hole, fake box and X field). Then come the values of each character or item:
   *Pumpkin: size 200 %, pace 150 %*.
-- For values that you changed, it names the preset you started from and lists only your changes:
-  *Giants (changed): Hank: size 200 %*. On *Tuning*, the name is only in the row.
+- For values that you changed, it lists only your changes. The row names the preset you started from, such as
+  *Giants (changed)*.
 - For an item with your own variants, each variant shows its chance and its strongest change:
   *Fake box: 70 % Size 50 %, 25 % Size 200 %*.
 

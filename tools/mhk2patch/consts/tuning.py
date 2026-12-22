@@ -844,7 +844,7 @@ TAB_Y_ALL, TAB_X_ALL = 482, 150.0
 # The text's width in characters (erw_width): above ERW_LINE_WIDTH it takes two lines, the break at a space from
 # ERW_WRAP_EARLY before its middle on; with a list of changed values it has at most ERW_ROW_WIDTH, and
 # "+ 29 weitere" takes ERW_MORE_WIDTH of them
-ERW_LINE_WIDTH, ERW_WRAP_LINE, ERW_WRAP_EARLY, ERW_ROW_WIDTH, ERW_MORE_WIDTH = 72, 66, 4, 300, 14
+ERW_LINE_WIDTH, ERW_WRAP_LINE, ERW_WRAP_EARLY, ERW_ROW_WIDTH, ERW_MORE_WIDTH = 72, 66, 7, 300, 14
 # Menu::Draw pushes the picture's rectangle (height, width, y, x) at CHAMP_RECT_HOOK; esi = menu.
 CHAMP_RECT_HOOK, CHAMP_RECT_BACK = 0x004158E7, 0x004158FB
 CHAMP_RECT_ORIG = "68 00 00 2A 43 68 00 00 61 43 68 00 00 02 43 68 00 00 90 43"

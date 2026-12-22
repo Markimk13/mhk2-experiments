@@ -29,6 +29,8 @@ TEXTS = {
         "chg_only": ("Nur %s", "Ohne %s", "Fallen", "Alle Figuren", "Alle Items"),
         "reset_vals": ("Standard", "sofort"), "reset_rows": ("Wasser / Abgrund", "Streckenrand", "Reset-Taste"),
         "reset_short": ("Wasser %s", "Rand %s", "Taste %s"),
+        "opp_tab": "Wie viele Karts fahren gegen dich, wo startest du, und wie schnell sind die Gegner?",
+        "items_tab": "Wie schnell kommt eine Item-Box wieder, und wie stark sind die Items?",
         "reset_tab": "Wie lange wartet ein Kart, bis es wieder auf der Strecke steht?",
         "reset_infos": ("Wie lange wartet ein Kart nach einem Sturz ins Wasser oder"
                         "<br>in die Tiefe, bis es wieder auf der Strecke steht?<br>Standard: wie im Spiel, je nach Figur 1.1 bis 1.4 s.",
@@ -398,6 +400,8 @@ TEXTS = {
         "chg_only": ("Only %s", "Without %s", "traps", "All characters", "All items"),
         "reset_vals": ("default", "at once"), "reset_rows": ("Water / abyss", "Track border", "Reset key"),
         "reset_short": ("water %s", "border %s", "key %s"),
+        "opp_tab": "How many karts race against you, where do you start, and how fast are the opponents?",
+        "items_tab": "How quickly does an item box come back, and how strong are the items?",
         "reset_tab": "How long does a kart wait until it is back on the road?",
         "reset_infos": ("How long does a kart that fell into water or off the track"
                         "<br>wait until it is back on the road?<br>Default: as in the game, 1.1 to 1.4 s by character.",
@@ -877,12 +881,12 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ERW_BUTTON, t["erw"]), (TXT_ERW_TITLE, title % t["erw"]),
         # (each part of the lines under the button with its caption in orange)
     ] + [(TXT_ERW_PART0 + k, TXT_GROUP % (t[name] + ":") + " %s") for k, name in enumerate(("tuning", "opp", "items"))] + [
-        (TXT_RESET_TAB, t["reset_tab"]), (TXT_ERW_PART_RESET, "   " + TXT_GROUP % (t["resets"] + ":") + " %s"),
+        (TXT_RESET_TAB, t["reset_tab"]), (TXT_OPP_TAB, t["opp_tab"]), (TXT_ITEMS_TAB, t["items_tab"]), (TXT_ERW_PART_RESET, "   " + TXT_GROUP % (t["resets"] + ":") + " %s"),
     ] + [
         (first + k, t[infos][p[0]].replace("<br>", " ").replace("%", "%%"))         # (through tune_printf)
         for first, infos, presets in ((TXT_ERW_D_FIGL0, "figl_info", CHAR_PRESETS), (TXT_ERW_D_ITML0, "itml_info", ITEM_PRESETS))
         for k, p in enumerate(presets)] + [
-        (TXT_ERW_ROW_LABEL, "<scale 0.55>%s</scale>"), (TXT_ERW_ROW, "%s: " + DESC_GREY), (TXT_ERW_ROW_PLAIN, DESC_GREY),
+        (TXT_ERW_ROW_LABEL, "<scale 0.55>%s</scale>"), (TXT_ERW_ROW_PLAIN, DESC_GREY),
         (TXT_ERW_ROW_HINT, "<scale 0.55>%s<br>" + TXT_GROUP % t["erw_hint"] + "</scale>"),
         (TXT_CHG_MORE, t["chg_more"]), (TXT_CHG_ALL, t["chg_all"]), (TXT_CHG_DU, t["chg_du"]),
         (TXT_CHG_CHANGED, t["chg_changed"]),
@@ -1188,6 +1192,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     erw_lines = [longest[TXT_ERW_PART0 + k] % part
                  for k, part in enumerate((max(tune_names + ["x" * 15], key=len), erw_opp + longest[TXT_ERW_PART_RESET] % ", ".join(resets), erw_items))]
     assert len(", ".join(resets)) + 5 < OPP_TEXT_BUF
+    assert max(len(longest[n]) for n in (TXT_OPP_TAB, TXT_ITEMS_TAB)) < OPP_TEXT_BUF      # (erw_row_*)
     # a small name: in the lists (0A0h bytes), in its row (tune_text_named: 60h; the row itself 80h)
     assert len(longest[TXT_PICK_SMALL + 1] % ("x" * 0x1F)) < 0xA0 and len(longest[TXT_ROW_NAME_SMALL] % ("x" * 0x1F)) < 0x60
     assert max(len(longest[n] % (longest[TXT_ROW_NAME_SMALL] % ("x" * 0x1F))) for n in (TXT_TUNE_PRESET, TXT_PERCHAR_ROW + 1, TXT_PERITEM_ROW + 1)) < 0x80

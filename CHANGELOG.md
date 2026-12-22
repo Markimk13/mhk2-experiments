@@ -159,8 +159,8 @@ versions stay.
   values. Changed values stay in the row when you move on. The lines
   under the button show the settings that you changed and then the preset, such as *Gegner: Karts 20,
   Riesen*. The tab says what its preset does. For your own presets, it lists what differs from the
-  game, the largest change first: *Ohne Hank; Pumpkin: Größe 200 %, Tempo 150 %*. For changed values, it
-  names the preset you started from and lists only your changes: *Riesen (geändert): Hank: Größe 200 %*.
+  game, the largest change first: *Ohne Hank; Pumpkin: Größe 200 %, Tempo 150 %*. For changed values, the
+  row names the preset you started from, such as *Riesen (geändert)*, and the text lists only your changes.
   *Alles Zufall* draws
   a preset for all of them at once, and also the settings of *Gegner* and *Items* that no preset holds,
   such as the number of computer karts and *Neue Box*. You see what you got before the race. *Alles Standard* goes
