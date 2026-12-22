@@ -114,7 +114,7 @@ versions stay.
   With *Pro Item* on,
   each item gets its own share and strengths (*Größe*, *Dauer*, *Schub*,
   *Treffer*, *Reichweite*, and *Liegezeit*: how long a placed *Wurfloch*, *Fakebox* or *X-Feld*
-  stays before it goes away), from 11 presets or 8 of your own, saved with names as in the
+  stays before it goes away), from 15 presets or 8 of your own, saved with names as in the
   tuning class: a grid with the share of each item and a button for its strengths, and *Alle Items* for
   all of them at once. *Dauer* is in seconds, such as 8 s for the *Blaulicht* as in the game, and
   in % for *Alle Items*. With *Treffer* above 100 %, a hit kart sits burned on the road for longer,
@@ -134,6 +134,9 @@ versions stay.
   *Fakebox* and *X-Feld*: *Große Fallen* (twice as large), *Lang gestoppt* (a hit stops a kart
   twice as long), *Kurz gestoppt* (half as long) and *Fallen-Chaos* (twice as large, half as long,
   70 % special items). ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md#per-item)
+- **Items:** four presets of *Pro Item* use the variants: *Wundertüte* (each item weak, normal or strong), *Jackpot* (one
+  item in ten is four times as strong), *Turbo-Lotto* (only *Blaulicht* and *Turbodose* in four strengths) and
+  *Fallen-Mix* (small and large traps). They are on the list once the variants are open. → [Items](docs/items.md#per-item)
 - **Walkthrough:** the new settings of a championship open step by step: first all of *Gegner*, then
   *Items*. Each championship that you win with a setting of the last step opens the next ones, and
   a page explains them. The page *Meisterschaft wählen* shows the next goal. Saves with the tuning

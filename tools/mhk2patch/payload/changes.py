@@ -151,10 +151,11 @@ def emit_change_items(a):
         f"imul eax,[ebx+esi*4+{CELLS}],100; mov edx,ecx; shr edx,1; add eax,edx; xor edx,edx; div ecx; mov ecx,eax",      # share_pct
         "pop eax; xor edx,edx; call chg_set; pop ecx; pop edx",
         f"chg_items_share_skip:; inc esi; cmp esi,{ITEMS_N}; jb chg_items_share_next")
-    # each item: its variants when it has some of the player's own, else "Spezial" and the strengths
+    # each item: its variants when it (or the base) has more than the two of var_default, else "Spezial" and the strengths
     ins(a, "chg_items_each:; xor esi,esi",
         f"chg_items_next:; cmp byte [ebp+esi+{km('km_chgon')}],0; je. chg_items_skip; mov eax,ebx; call vars_on; jne chg_items_cells",
-        f"imul eax,esi,{VAR_ITEM}; movzx ecx,byte [ebx+eax+{var_block(0)}]; dec ecx; cmp ecx,{VAR_MAX}; jae chg_items_cells",
+        f"imul eax,esi,{VAR_ITEM}; movzx ecx,byte [ebx+eax+{var_block(0)}]; dec ecx; cmp ecx,{VAR_MAX}; jb chg_items_vars",
+        f"mov ecx,[ebp+{km('km_chgbvar')}]; test ecx,ecx; je chg_items_cells; cmp byte [ecx+eax],0; je chg_items_cells; chg_items_vars:",
         "call chg_vars; jmp. chg_items_skip",
         f"chg_items_cells:; mov ecx,[ebx+esi*4+{CELLS + 4 * ITEMS_N}]; movzx eax,word [edi+esi*2+{2 * ITEMS_N}]; sub eax,ecx; jns chg_items_special; neg eax",
         f"chg_items_special:; imul eax,eax,3; mov edx,{ITEM_COL_SPECIAL}; call chg_set",

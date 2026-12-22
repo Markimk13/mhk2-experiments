@@ -320,7 +320,7 @@ def list_input(a, L):
     a.label(L.p + "_update_random")
     a.raw("8B 93 " + _le(L.PRESET), "mov         edx,dword ptr [ebx+%08Xh]" % L.PRESET)
     a.raw("4A", "dec         edx")                          # the built-in one chosen now (an own slot, "Geändert": none)
-    a.raw("B8 " + _le(L.N - 1), "mov         eax,%s" % _imm(L.N - 1))
+    a.call(L.p + "_n")
     a.call("random_preset")
     a.raw("40", "inc         eax")
     a.call(L.p + "_choose")

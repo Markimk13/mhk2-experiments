@@ -73,6 +73,32 @@ class Storage(unittest.TestCase):
             for item in range(K.ITEMS_N):
                 self.assertEqual(model.var_load(values, EMPTY, item)[1][0], values[cell(K.ITEM_COL_SPECIAL, item)])
 
+    def test_presets_with_variants(self):
+        """The built-in presets with variants (item_preset_block): the last ones, their blocks as var_save writes them."""
+        for k in range(1, len(K.ITEM_PRESETS) + 1):
+            values, block = list(K.item_preset_values(k)), K.item_preset_block(k)
+            self.assertEqual(len(block), K.VAR_BLOCK)
+            self.assertEqual(any(block), k >= K.ITEMS_VAR0, k)
+            self.assertEqual(model.vars_custom(block), k >= K.ITEMS_VAR0, k)
+            for item in range(K.ITEMS_N):
+                v = model.var_load(values, block, item)
+                self.assertEqual(model.var_save(values, block, item, v), (values, block))
+                self.assertEqual(sum(c for c, _, _ in v), 100)
+                self.assertTrue(all(c >= 0 and c % K.VAR_CHANCE_STEP == 0 for c, _, _ in v))
+                looks = [look for _, look, _ in v]
+                self.assertEqual(len(set(looks)), len(looks))
+                self.assertTrue(set(looks) <= set(K.VAR_NEW_LOOKS))
+                for _, _, strengths in v:
+                    for c, x in zip(K.var_cells(item), strengths):
+                        lo, hi, _, _ = K.item_cell_table(K.ITEM_CELLS[c])
+                        self.assertTrue(lo <= x <= hi, (k, item, c, x))
+        trap = K.ITEM_TRAPS[1]
+        mix = [p[0] for p in K.ITEM_PRESETS].index("ip_trapmix") + 1
+        got = model.var_load(list(K.item_preset_values(mix)), K.item_preset_block(mix), trap)
+        size, hit = (K.var_cells(trap).index(cell(c, trap)) for c in (K.ITEM_COL_SIZE, K.ITEM_COL_HIT))
+        self.assertEqual([(c, s[size], K.item_pct((K.ITEM_COL_HIT, trap), s[hit])) for c, _, s in got],
+                         [(40, 100, 100), (30, 50, 200), (30, 300, 50)])
+
     def test_round_trip(self):
         rnd = random.Random(5)
         for _ in range(400):

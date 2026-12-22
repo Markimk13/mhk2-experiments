@@ -24,7 +24,7 @@ from mhk2patch.consts import (CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW
                               HIT_ANIM_LEN, HIT_FALL_ENDS, HIT_XFIELD_S, HOLE_ANIM_RATE, SPIN_STEP, HOLE_STEP, FALL_STORE, HOLD_Y_SITES, XFIELD_FLAG_SITE, BORDER_SITE, KARTS_MAX, TXT_PERITEM_ROW, TXT_ITEMS_LINE_PRESET,
                               TXT_PAUSE_ITEMS, TXT_PAUSE_OPP, TXT_CHAMP_OPP_VALUES, OPP_TEXT_BUF,
                               TXT_ITEMD_FMT0, TXT_ITEMD_PLACE, TXT_ITEM_NAME0, TXT_ITML_NAME0, TXT_ITML_INFO0,
-                              SHARE_ROW, FACTOR_ROW, PERITEM_ROW, item_preset_values,
+                              SHARE_ROW, FACTOR_ROW, PERITEM_ROW, item_preset_block, item_preset_values,
                               item_std_values, itml_nav, ITML_ITEM_EDIT, ITML_ITEM_BACK,
                               ITEM_COL_LIFE, LIFE_ROW, ITEMD_X_COLS, TXT_ITEMD_NEVER, ITEM_CELL_LIFE0, ITEMS3_MAGIC,
                               ITEMS3_OLD, ITEMS4_OLD, ITEMS5_OLD, LIFE_HOOKS, ITEM_BIRTH, KART_MEM, PU_HOLE, LIFE_HOLE_CLOSE,
@@ -194,9 +194,10 @@ class PerItem(unittest.TestCase):
         """The saves hold the entry numbers: a new preset goes to the end, no slot of the save moves."""
         self.assertEqual([p[0] for p in ITEM_PRESETS],
                          ["ip_std", "ip_equal", "ip_attack", "ip_speed", "ip_strong", "ip_weak", "ip_chaos",
-                          "ip_bigtraps", "ip_longstop", "ip_shortstop", "ip_trapchaos"])
+                          "ip_bigtraps", "ip_longstop", "ip_shortstop", "ip_trapchaos",
+                          "ip_lucky", "ip_jackpot", "ip_turbolotto", "ip_trapmix"])
         self.assertLess(ITML_N, LIST_OWN0)
-        presets = [list(item_preset_values(k)) for k in range(1, ITML_N)]
+        presets = [list(item_preset_values(k)) + list(item_preset_block(k)) for k in range(1, ITML_N)]
         self.assertEqual(len(set(map(tuple, presets))), len(presets))        # so the values name one entry
         for k in range(1, 8):                                                # a save of the seven presets
             self.assertEqual(model.list_match(presets[k - 1], k, presets, [None] * 8), k)
@@ -206,7 +207,7 @@ class PerItem(unittest.TestCase):
 
     def test_traps(self):
         """The presets of the column "Fallen": only Wurfloch, Fakebox and X-Feld, equally often."""
-        self.assertEqual(ITML_COLUMNS[3], (8, 9, 10, 11))
+        self.assertEqual(ITML_COLUMNS[3], (8, 9, 10, 11, 15))
         for k, size, hit, special in ((8, 200, 100, 0), (9, 100, 200, 0), (10, 100, 50, 0), (11, 200, 50, 70)):
             for (col, item), v, std in zip(ITEM_CELLS, item_preset_values(k), item_std_values()):
                 trap = item in (4, 5, 6)

@@ -362,7 +362,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   (0x42D320) moves the byte to the item in use (`km_spact`), and to `km_vact` per kart and item, because
   a siren still runs while the kart uses the next item.
 - **Variants** (`payload/variants.py`, `payload/variants_page.py`). At the race start, `vars_race`
-  expands the variants of all items into `km_var`. An item that the player did not change has two,
+  expands the variants of all items into `km_var`. The built-in presets with variants have them in a table of
+  the payload (`item_preset_vars`), in the same form as an own preset in `settings.dat`. An item that the player did not change has two,
   derived from its cells: *Normal*, and *Spezial* with *Größe*, *Dauer* and the *Reichweite* of the
   Lenkrakete × 3. With *Pro Item* off, *Spezial* has the chance of *Spezial-Items*. `items_fx` then
   computes every strength for each variant: a copy of [PowerUpInfo] per variant (`km_gsv`) and one float

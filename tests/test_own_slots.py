@@ -9,14 +9,14 @@ from mhk2patch.consts import (CHAR_PRESETS, CHARS_PRESET_ROWS, CHARS_STD, FIGL_C
                               FIGL_LAST, FIGL_N, FIGL_SLOTS, HS_USED, ITEM_CELLS, ITEM_OWN_VALUES, ITEM_PRESETS,
                               ITEMS_BASE, ITEMS_STD, ITML_COLUMNS, ITML_ENTRIES, ITML_ITEM_EDIT, ITML_LAST, ITML_N, ITML_SLOTS,
                               LIST_ALL, LIST_BASE, LIST_END, LIST_FILLED, LIST_LAST_ITEM, LIST_MARK, LIST_NAME,
-                              LIST_OWN0, LIST_SLOT, LIST_SLOTS, LIST_VALUES, NAME_WIDE, OWN_LIST, TUNE_PRESETS,
+                              LIST_OWN0, LIST_SLOT, LIST_SLOTS, LIST_VALUES, NAME_WIDE, NAME_WIDE_ROW, OWN_LIST, TUNE_PRESETS,
                               TXT_EDIT_CHANGED_SMALL, TXT_FIGL_INFO0, TXT_ITML_INFO0, TXT_OWN_DEFAULT, TXT_PICK,
-                              TXT_PICK_ON, TXT_PICK_SMALL, char_preset_values, figl_nav, item_preset_values, itml_nav,
+                              TXT_PICK_ON, TXT_PICK_SMALL, char_preset_values, figl_nav, item_preset_block, item_preset_values, itml_nav,
                               name_width)
 from mhk2patch.texts import text_overrides
 
 LISTS = {"figl": ([list(char_preset_values(k)) for k in range(1, len(CHAR_PRESETS) + 1)], CHARS_STD),
-         "itml": ([list(item_preset_values(k)) for k in range(1, len(ITEM_PRESETS) + 1)], ITEMS_STD)}
+         "itml": ([list(item_preset_values(k)) + list(item_preset_block(k)) for k in range(1, len(ITEM_PRESETS) + 1)], ITEMS_STD)}
 
 
 class Storage(unittest.TestCase):
@@ -90,6 +90,12 @@ class Choice(unittest.TestCase):
 
 
 class Names(unittest.TestCase):
+    def test_names_on_the_tabs(self):
+        """The row of a preset: what stays large ends clear of the row's name (118 pixels, the arrow takes 24)."""
+        self.assertGreater(name_width("No fake boxes"), NAME_WIDE_ROW)
+        self.assertLess(NAME_WIDE_ROW * 208 / name_width("No fake boxes") / 2 + 24, 118)
+        self.assertLess(NAME_WIDE * 0.6 * 208 / name_width("No fake boxes") / 2 + 24 * 0.6, 118)
+
     def test_wide_names_are_smaller(self):
         self.assertGreater(name_width("W" * 15), NAME_WIDE)
         self.assertLessEqual(name_width("W" * 15) * 0.38 / 0.6, 160)        # ... and fit their column then

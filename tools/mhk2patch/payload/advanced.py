@@ -250,11 +250,11 @@ def emit_erw_all(a):
     a.jcc_short("jb", "erw_random_lists")
     a.call("tune_random")
     a.label("erw_random_lists")
-    for p, n, preset, switch, on in (("figl", FIGL_N, CHARS_PRESET_VALUE, PERCHAR_VALUE, PERCHAR_ON),
-                                     ("itml", ITML_N, ITEM_PRESET_VALUE, ITEM_PERITEM_VALUE, 1)):
+    for p, preset, switch, on in (("figl", CHARS_PRESET_VALUE, PERCHAR_VALUE, PERCHAR_ON),
+                                  ("itml", ITEM_PRESET_VALUE, ITEM_PERITEM_VALUE, 1)):
         a.raw("8B 93 " + _le(preset), "mov         edx,dword ptr [ebx+%08Xh]" % preset)
         a.raw("4A", "dec         edx")
-        a.raw("B8 " + _le(n - 1), "mov         eax,%s" % _imm(n - 1))
+        a.call(p + "_n")
         a.call("random_preset")
         a.raw("40", "inc         eax")
         a.call(p + "_choose")

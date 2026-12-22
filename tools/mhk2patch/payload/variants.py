@@ -27,12 +27,16 @@ def emit_vars_store(a):
     t_tour(a, TOUR_VARS)
     ins(a, "jb vars_on_no; cmp eax,eax", "vars_on_out:; ret", "vars_on_no:; test esp,esp; ret")
 
-    # edi = the block of entry eax of the list of "Items" (an own slot), 0 for a built-in preset.
-    ins(a, "vars_ptr:", f"push eax; xor edi,edi; sub eax,{LIST_OWN0 - 1}; jle vars_ptr_out",
+    # edi = the block of entry eax of the list of "Items" (an own slot, a built-in preset with variants), 0 for another
+    # one. ebx = GameParameters, ebp = tune_T.
+    tab = at(a, "item_preset_vars", -ITEMS_VAR0 * VAR_BLOCK)
+    ins(a, "vars_ptr:", f"push eax; xor edi,edi; cmp eax,{ITEMS_VAR0}; jb vars_ptr_out; cmp eax,{ITML_N}; jae vars_ptr_slot",
+        f"imul eax,eax,{VAR_BLOCK}; lea edi,[ebp+eax+{tab}]; jmp vars_ptr_out",
+        f"vars_ptr_slot:; sub eax,{LIST_OWN0 - 1}; jle vars_ptr_out",
         "mov edi,eax; shr edi,1; imul edi,edi,%d" % VAR_RUN_STEP, f"and eax,1; imul eax,eax,{VAR_BLOCK}",
         f"add edi,eax; lea edi,[ebx+edi+{VAR_RUNS[0]}]", "vars_ptr_out:; pop eax; ret")
 
-    # vars_choose: the block of entry eax becomes the one of the values now (zeros for a built-in preset); vars_store:
+    # vars_choose: the block of entry eax becomes the one of the values now (zeros for one without variants); vars_store:
     # the other way; vars_clear: the entry's becomes zeros. ebx = GameParameters. Keep every register.
     ins(a, "vars_choose:; pushad; call vars_ptr; mov esi,edi", f"lea edi,[ebx+{var_block(0)}]",
         "vars_copy:", f"mov ecx,{VAR_BLOCK // 4}; test esi,esi; je vars_copy_none", "rep movsd; popad; ret",

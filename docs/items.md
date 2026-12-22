@@ -24,7 +24,7 @@ all of them at once.
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
 | *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s | 3 s (as in the game) | How soon an item box comes back after a kart took it |
-| *Per item* (*Pro Item*) | *Off* (*Aus*), 11 presets, your own presets | *Off* | With a preset, each item has its own settings, and *Special items* is hidden. |
+| *Per item* (*Pro Item*) | *Off* (*Aus*), 15 presets, your own presets | *Off* | With a preset, each item has its own settings, and *Special items* is hidden. |
 | *Special items* (*Spezial-Items*) | 0 % to 100 % in steps of 10 % | 0 % (as in the game) | How often an item that a kart gets is a special one |
 
 Press ← or →, or click an arrow, to change a value. The values hold in both championships of
@@ -76,9 +76,16 @@ Press ← or → on the row *Per item* to choose a preset, and Enter to change i
 | *Long stop* (*Lang gestoppt*) | Only traps, a hit stops a kart twice as long |
 | *Short stop* (*Kurz gestoppt*) | Only traps, a hit stops a kart only half as long |
 | *Trap chaos* (*Fallen-Chaos*) | Only traps, twice as large, 70 % special items, hits half as long |
+| *Lucky bag* (*Wundertüte*) | Three variants of every item: 50 % normal, 25 % half as strong (blue icon), 25 % twice as strong (gold icon) |
+| *Jackpot* | The items as in the game, but one in ten is four times as strong (gold icon) |
+| *Turbo lottery* (*Turbo-Lotto*) | Only siren and power can, in four variants: half as strong, normal, twice and four times as strong |
+| *Trap mix* (*Fallen-Mix*) | Only traps: normal ones, small ones with hits twice as long and large ones with hits half as long |
 
-The traps are the black hole, the fake box and the X-field. These four presets give all three equally
-often, on any place.
+The traps are the black hole, the fake box and the X-field. The presets with only traps give all three
+equally often, on any place.
+
+The last four presets use [variants](#variants). In the [walkthrough](walkthrough.md), the list shows
+them when the variants open.
 
 *Random* (*Zufall*), left of *Edit*, picks one of the built-in presets at random, never the one that you
 have now. The list jumps right to it, and it is your choice as if you had selected it. Select
@@ -130,7 +137,7 @@ step of the [walkthrough](walkthrough.md). Until then, the grid has the columns 
 
 Every item starts with two variants. *Normal* has the game's strengths. *Special* (*Spezial*) is
 three times as strong, as described in [Special items](#special-items). A built-in preset sets
-their strengths and the chance of *Special*.
+their strengths and the chance of *Special*, or brings variants of its own.
 
 The page has one column for each variant:
 

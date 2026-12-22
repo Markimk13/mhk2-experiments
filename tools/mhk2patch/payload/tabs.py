@@ -171,10 +171,10 @@ def emit_tabs_input(a):
             f"add esp,12; call tab_list; jmp. tab_step_out",
             f"{s}_entry:; add eax,edx; je {s}_off; cmp eax,{n}; jne {s}_low; mov eax,{LIST_OWN0}",
             f"{s}_low:; cmp eax,{LIST_OWN0 - 1}; jne {s}_own; mov eax,{n - 1}",
-            f"{s}_own:; cmp eax,{LIST_OWN0}; jb {s}_take; cmp eax,{LIST_OWN0 + LIST_SLOTS}; jae {s}_done")
+            f"{s}_own:; cmp eax,{LIST_OWN0}; jb {s}_ptr; cmp eax,{LIST_OWN0 + LIST_SLOTS}; jae {s}_done")
         t_tour(a, step)
-        ins(a, f"jb {s}_done; call {p}_ptr; je {s}_entry",
-            f"{s}_take:; call {p}_choose", f"{s}_count:; dec [esp+4]; jne. {s}_next; jmp {s}_done",
+        ins(a, f"jb {s}_done; {s}_ptr:; call {p}_ptr; je {s}_entry",
+            f"call {p}_choose", f"{s}_count:; dec [esp+4]; jne. {s}_next; jmp {s}_done",
             f"{s}_off:; mov [ebx+{switch}],0",
             f"{s}_done:; pop edx; pop ecx; pop ecx; cmp ecx,[ebx+{switch}]; je. tab_step_refresh")
         open_page(a, page)                                     # switched on or off: other rows

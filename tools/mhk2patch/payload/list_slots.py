@@ -39,6 +39,9 @@ def emit_list_slots(a, L):
     # Where are the values (words) of entry eax? Returns edi = the address; "equal" if there is no such
     # entry: "Geändert", an empty own slot, a number of no entry. Keeps the other registers.
     a.label(p + "_ptr")
+    if p == "itml":                               # one with variants: none while these are not open
+        ins(a, f"cmp eax,{ITEMS_VAR0}; jb itml_ptr_open; cmp eax,{ITML_N}; jae itml_ptr_open; push eax; mov eax,ebx; call vars_on; pop eax",
+            "jne. itml_ptr_none", "itml_ptr_open:")
     a.raw("83 F8 %02X" % L.N, "cmp         eax,%s" % _imm(L.N))
     a.jcc_short("jae", p + "_ptr_own")
     disp = tdisp(a, L.presets) - 2 * L.COUNT & 0xFFFFFFFF
@@ -265,6 +268,12 @@ def emit_list_slots(a, L):
     a.label(p + "_title_changed")
     a.call(p + "_base_name")
     a.jmp("edit_title_add")
+
+
+def emit_builtin_n(a):
+    """How many built-in presets a list has (figl_n, itml_n): eax. ebx = GameParameters. Keeps the other registers."""
+    ins(a, f"figl_n:; mov eax,{FIGL_N - 1}; ret", "itml_n:; mov eax,ebx; call vars_on",
+        f"mov eax,{ITML_N - 1}; je itml_n_out; mov eax,{ITEMS_VAR0 - 1}; itml_n_out:; ret")
 
 
 def emit_lists_changed(a):

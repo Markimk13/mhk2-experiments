@@ -152,6 +152,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     tuning_input.emit_chars_keep(a)
     for lst in list_slots.SLOT_LISTS:
         list_slots.emit_list_slots(a, lst)
+    list_slots.emit_builtin_n(a)
     list_slots.emit_lists_changed(a)
     list_slots.emit_lists_defaults(a)
     presets.emit_own_slots(a)

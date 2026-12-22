@@ -622,7 +622,8 @@ def emit_value_texts(a):
     for name, text in (("figl", TXT_PERCHAR_ROW + 1), ("itml", TXT_PERITEM_ROW + 1)):                        # "Pro Figur: %s"
         ins(a, f"tune_text_{name}:; sub esp,144; mov edx,esp; call {name}_row_name; push {text}" + ("; jmp tune_text_named" if name == "figl" else ""))
     # (a wide name smaller, so that it stays clear of the row's name)   [esp] the name (48), +48 with its scale
-    ins(a, f"tune_text_named:; pop ecx; mov eax,esp; call name_wide; jbe tune_text_name; push ecx; push eax; push {TXT_PICK}",
+    ins(a, f"tune_text_named:; pop ecx; mov eax,esp; call name_wide_row; jbe tune_text_name; push ecx",
+        f"mov ecx,{TXT_PICK}; call pick_format; push eax; push ecx",
         "lea edx,[esp+60]; push edx; call tune_printf; add esp,12; pop ecx; lea eax,[esp+48]", "tune_text_name:; push eax; push ecx")
     a.raw("56", "push        esi")
     a.call("tune_printf")

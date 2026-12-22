@@ -293,6 +293,9 @@ def emit_menu_data(a, version, hsv_all):
     a.data(b"".join(struct.pack("<%dh" % ITEM_PRESET_ROWS, *item_preset_values(k)) for k in range(1, ITML_N)),
            "Items: the values of the grid's cells of each built-in preset (itml_choose), rows %d..%d: %s"
            % (ROW_ITEM_CELL0, ROW_ITEM_LAST, ", ".join(p[0] for p in ITEM_PRESETS)))
+    a.label("item_preset_vars")
+    a.data(b"".join(item_preset_block(k) for k in range(ITEMS_VAR0, ITML_N)),
+           "Items: the variants of the built-in presets that have some (vars_ptr): %s" % ", ".join(p[0] for p in ITEM_PRESETS[ITEMS_VAR0 - 1:]))
     a.label("itml_tab")
     a.data(b"".join(struct.pack("<BBH", e, c, y) for e, c, y in ITML_ENTRIES),
            "Items list: per item its entry (0 Geändert, k preset k, 20h.. the own slots), column and y")

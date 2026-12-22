@@ -670,8 +670,9 @@ def emit_edit_page(a):
     # Is the name at eax wider than NAME_WIDE (name_width)? Returns "above" if so. ebp = tune_T. Keeps
     # every register. pick_format: the format ecx of an entry (TXT_PICK or TXT_PICK_ON) becomes the
     # smaller one for such a name.
-    a.label("name_wide")
-    a.raw("60", "pushad")
+    # name_wide_row: the same against NAME_WIDE_ROW.
+    ins(a, f"name_wide_row:; pushad; mov esi,{NAME_WIDE_ROW}; jmp name_wide_sum", f"name_wide:; pushad; mov esi,{NAME_WIDE}",
+        "name_wide_sum:")
     a.raw("33 C9", "xor         ecx,ecx")
     a.label("name_wide_next")
     a.raw("0F B6 10", "movzx       edx,byte ptr [eax]")
@@ -683,7 +684,7 @@ def emit_edit_page(a):
     a.raw("40", "inc         eax")
     a.jmp_short("name_wide_next")
     a.label("name_wide_done")
-    a.raw("81 F9 " + _le(NAME_WIDE), "cmp         ecx,%s" % _imm(NAME_WIDE))
+    ins(a, "cmp ecx,esi")
     a.raw("61", "popad")                          # (keeps the flags)
     a.raw("C3", "ret")
     a.label("pick_format")

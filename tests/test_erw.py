@@ -118,6 +118,13 @@ class Erw(unittest.TestCase):
                          "Wurfloch: Liegezeit 10 s; Blaulicht: Dauer 4.5 s; Turbodose: Spezial 30 %")
         self.assertEqual(text({7: 20}, 2, 2), "Turbodose: Anteil 22 %")
         self.assertEqual(text({k: 0 for k in range(8)}, 2, 2), "Alle: nach Platz")
+        # a base with variants: only the changed item, also when it has just the two again
+        lucky = [p[0] for p in K.ITEM_PRESETS].index("ip_lucky") + 1
+        cells, block = list(K.item_preset_values(lucky)), K.item_preset_block(lucky)
+        against = lambda b: "".join(changes_items(t, cells, b, cells, block))
+        self.assertEqual(against(block), "")
+        self.assertEqual(against(bytes(K.VAR_ITEM) + block[K.VAR_ITEM:]), "Lenkrakete: 2 Varianten")
+        self.assertIn("25 %", "".join(changes_items(t, cells, block)))
         # variants: each with its chance, the most likely and furthest first
         fake = K.ITEM_TRAPS[1]
         values = list(K.item_std_values())

@@ -426,3 +426,19 @@ def tour_nav():
         nav[2][k] = row[n - 1]
         nav[3][k] = row[(n + 1) % len(row)]
     return bytes(b for way in nav for b in way)
+
+
+def item_preset_block(k):
+    """The variants of built-in preset k (1..) as a block of a save (VAR_BLOCK bytes, zeros without some)."""
+    key, _, shares, _, _ = ITEM_PRESETS[k - 1]
+    variants, out = ITEM_PRESET_VARS.get(key, ()), b""
+    for item in range(ITEMS_N):
+        data = b""
+        if variants and (shares[item] or not any(shares)):
+            data = bytes((len(variants) + 1, VAR_LOOK_STD))
+            for chance, look, strength in variants:
+                cells = [ITEM_CELLS[c] for c in var_cells(item)]
+                data += struct.pack("<BB%dH" % VAR_STRENGTHS, chance, look,
+                                    *(item_strengths(strength, cells) + (0,) * VAR_STRENGTHS)[:VAR_STRENGTHS])
+        out += data.ljust(VAR_ITEM, b"\0")
+    return out

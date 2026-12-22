@@ -545,7 +545,7 @@ def changes_items(texts, values, block=bytes(VAR_BLOCK), base=None, base_block=b
     for i in alive:
         part = slice(VAR_ITEM * i, VAR_ITEM * (i + 1))
         cells = [cell(c, i) for c in ITEM_STR_COLS if i in ITEM_COL_ITEMS[c]]
-        if 1 <= block[part][0] <= VAR_MAX:
+        if 1 <= block[part][0] <= VAR_MAX or base_block[part][0]:
             if block[part] != base_block[part] or any(values[k] != base[k] for k in cells):
                 variants = var_load(values, block, i)
                 for v in range(len(variants)):

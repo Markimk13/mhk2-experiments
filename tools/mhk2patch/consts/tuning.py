@@ -396,11 +396,32 @@ ITEM_PRESETS = (
     ("ip_longstop", 3, _traps(10), _P, {ITEM_COL_HIT: 200}),
     ("ip_shortstop", 3, _traps(10), _P, {ITEM_COL_HIT: 50}),
     ("ip_trapchaos", 3, _traps(10), _traps(70), {ITEM_COL_SIZE: 200, ITEM_COL_HIT: 50}),
+    ("ip_lucky", 2, _P, _P, 100),
+    ("ip_jackpot", 2, _P, _P, 100),
+    ("ip_turbolotto", 1, (0, 0, 50, 0, 0, 0, 0, 50), _P, 100),
+    ("ip_trapmix", 3, _traps(10), _P, 100),
 )
+# The last ones have variants (user 2026-12-21: "paar neue presets für item varianten finden"): per preset the variants
+# behind "Normal" of every item that comes, as (chance, look, strength in % as in ITEM_PRESETS). In the walkthrough they are
+# there once the variants are open (TOUR_VARS, itml_ptr).
+ITEM_PRESET_VARS = {
+    "ip_lucky": ((25, 1 | 0 << 4, 50), (25, 2 | 2 << 4, 200)),
+    "ip_jackpot": ((10, 2 | 2 << 4, 400),),
+    "ip_turbolotto": ((30, 1 | 0 << 4, 50), (20, 1 | 2 << 4, 200), (10, 2 | 2 << 4, 400)),
+    "ip_trapmix": ((30, 1 | 0 << 4, {ITEM_COL_SIZE: 50, ITEM_COL_HIT: 200}), (30, 2 | 2 << 4, {ITEM_COL_SIZE: 300, ITEM_COL_HIT: 50})),
+}
+ITEMS_VAR0 = 1 + min(k for k, p in enumerate(ITEM_PRESETS) if p[0] in ITEM_PRESET_VARS)     # the first entry with variants
+assert all(p[0] in ITEM_PRESET_VARS for p in ITEM_PRESETS[ITEMS_VAR0 - 1:])
 ITEMS_CHANGED = 0               # the list's entry "Geändert": the cells equal no preset
 ITEMS_STD = 1                   # "Standard": the entry a new save chooses
 ITEMS_EQUAL = 2                 # "Alle gleich": the entry the walkthrough starts "Pro Item" with
 ITEM_PRESET_ROWS = len(ITEM_CELLS)
+
+
+def item_strengths(strength, cells):
+    """The values of strength cells from ITEM_PRESETS' last field: % for all, or per column those that are not 100."""
+    return tuple(LIFE_ROW[3] if c[0] == ITEM_COL_LIFE else         # every built-in preset: "Nie", as the game
+                 item_from_pct(c, strength.get(c[0], 100) if isinstance(strength, dict) else strength) for c in cells)
 
 
 def item_preset_values(k):
@@ -412,10 +433,8 @@ def item_preset_values(k):
             out.append(shares[item])
         elif col == ITEM_COL_SPECIAL:
             out.append(specials[item])
-        elif col == ITEM_COL_LIFE:
-            out.append(LIFE_ROW[3])     # every built-in preset: "Nie", as the game
         else:
-            out.append(item_from_pct((col, item), strength.get(col, 100) if isinstance(strength, dict) else strength))
+            out += item_strengths(strength, ((col, item),))
     return tuple(out)
 
 
@@ -637,6 +656,8 @@ def name_width(name):
 
 NAME_WIDE = 178     # wider ones are drawn smaller: a column is 172 wide, the longest built-in name
                     # ("David gegen Goliath") 178
+NAME_WIDE_ROW = 112 # the same for the row of a preset on the tabs, which has large letters: with its arrow it stays clear of
+                    # the row's name, 118 pixels left of its middle ("No fake boxes": 128, 208 pixels wide)
 
 
 def list_columns(presets, ncols, first=()):
