@@ -59,8 +59,7 @@ PAGE_TUNING, PAGE_KART, PAGE_OPP = 0x1D, 0x1F, 0x21     # 1.13: the page 'Welt' 
 OPP_STD = -125                                            # "Tempo" at "Standard": its lowest step and its default (patch 1.10)
 OPP_LIMITS, OPP_DEFAULT = (OPP_STD, P.TEMPO_MAX, 10), OPP_STD     # "Gegner": "Tempo", the ninth value; for every class since 1.10; steps P.TEMPO_STEPS (1.14)
 TUNE_DEFAULT9 = TUNE_DEFAULT + (OPP_DEFAULT,)
-OPP_INFO = ("Wie schnell fahren die Computer-Karts?"
-            "<br>Standard: bis 150 cc 0 %, 200 cc 50 %, ab 250 cc 100 %"
+OPP_INFO = ("Standard: bis 150 cc 0 %, 200 cc 50 %, ab 250 cc 100 %"
             "<br>0 %: gebremst wie im Spiel, 100 %: Vollgas wie Du"
             "<br>über 100 %: mehr Motorkraft als Du, unter 0 %: langsamer")
 TUNING_UNLOCKED = P.TEXTS["de"]["tuning_unlocked"]
@@ -107,8 +106,8 @@ CHAMP_ITEM_ERW = P.CHAMP_ITEM_ERW       # opens the page "Erweitert" with the bu
 PAGE_ERW = P.PAGE_ERW
 CHAMP_ITEM_START = P.CHAMP_ITEM_START   # selected after "Gegner" (1.14)
 NAV_INJ = 0x00884FC0                    # the test build's one-shot floats "menu up", "menu down" (prep_class5.py)
-NEW_INFO = ("Wie viele der sechs Figuren fahren die gelernte<br>Linie? Sie bremsen vor Kurven und"
-            "<br>kommen seltener von der Strecke ab. 0: wie im Spiel<br>Kopien fahren wie ihre Figur.")
+NEW_INFO = ("Wie viele der sechs Figuren fahren die gelernte Linie?"
+            "<br>Sie bremsen vor Kurven und kommen seltener von der Strecke ab.<br>0: wie im Spiel. Kopien fahren wie ihre Figur.")
 PERCHAR_INFO = ("Aus: Tempo und Verbesserte Gegner darunter gelten für alle."
                 "<br>An: jede Figur hat eigene Werte: Tempo, Verbessert, An und Größe."
                 "<br>Unter Figuren: Vorlagen und die Werte jeder Figur.")
@@ -124,8 +123,7 @@ CHAR_SIZE_INFO = ("Kartgröße dieser Figur in Prozent.<br>"
                   "Gilt mit Pro Figur in Rennen gegen Computer-Karts.")
 SIZE_DU_INFO = ("Größe deines Karts in Prozent (zu zweit: beide Karts).<br>"
                 "Gilt mit Pro Figur in Rennen gegen Computer-Karts.")
-KARTS_INFO = ("Wie viele Computer-Karts fahren mit?<br>6 (zu zweit 5): wie im Spiel."
-              "<br>Mehr: Kopien der Computer-Karts fahren mit (Hank 2 ...)."
+KARTS_INFO = ("Wie viele Computer-Karts fahren mit?<br>6 (zu zweit 5): wie im Spiel. Mehr: Kopien fahren mit (Hank 2 ...)."
               "<br>Zufall: 1 bis 49, neu für jede Meisterschaft.")
 KARTS_VALUE, KARTS_MARK, KARTS_MAGIC = P.KARTS_VALUE, P.KARTS_MARK, P.KARTS_MAGIC   # "Karts" (issue #16)
 STARTPOS_INFO = ("Wo startest Du in einer Meisterschaft?<br>Nach Wertung: wie im Spiel."
@@ -2029,11 +2027,11 @@ def scenario_gegner():
         check("its items and types", its and [(t, s) for t, _, s in its],
               [(3, "Computer-Karts: 6"), (3, STARTPOS_TEXT[0]), (3, "Pro Figur: Aus"), (3, "Tempo: Standard"),
                (3, "Verbesserte Gegner: 0"), *((3, t) for t in RESET_TEXTS), (0, ""), (1, "Zurück"), (0, ""), (0, KARTS_INFO)])
-        check("the rows (#41: 'Karts', 'Startplatz', a gap, 'Pro Figur', 'Tempo', 'Verbesserte Gegner') and the explanation in this order above 'Zurück'",
-              its and [its[k + 1][1] - its[k][1] for k in range(7)] == [P.OPP_Y_STEP + P.OPP_Y_GAP * (k in (1, 4)) for k in range(7)]
-              and its[7][1] < its[OPP_INFO][1] < its[OPP_INFO - 2][1], True)
-        check("the explanation 4 lines at most: it ends 20 units above 'Zurück' (4 * 20 units of scale 0.6)",
-              its and its[OPP_INFO][1] + 80 + 20 <= its[OPP_INFO - 2][1], True)
+        check("the rows (#41: 'Karts', 'Startplatz', a gap, 'Pro Figur', 'Tempo', 'Verbesserte Gegner'), the explanation, the resets in this order above 'Zurück'",
+              its and [its[k + 1][1] - its[k][1] for k in range(7) if k != 4] == [P.OPP_Y_STEP + P.OPP_Y_GAP * (k == 1) for k in range(7) if k != 4]
+              and its[4][1] < its[OPP_INFO][1] < its[5][1] == P.OPP_Y_RESETS and its[7][1] < its[OPP_INFO - 2][1], True)
+        check("the explanation 4 lines at most: it ends above the resets (4 * 20 units of scale 0.6)",
+              its and its[OPP_INFO][1] + 80 + 8 <= its[5][1], True)
         g.shot(os.path.join(SHOTS, "gegner_page.png"))
         press(g, "left", 3)
         check("left on 'Tempo' at 'Standard': stays", (opp(g), items(g)[3][2]), (OPP_STD, "Tempo: Standard"))
@@ -2109,7 +2107,7 @@ def scenario_gegner():
         its = items(g)
         note("   %r" % (its,))
         check("'Pro Figur' right: on, the page built anew with the cursor on it, the text of its preset",
-              (gp_i32(g, P.PERCHAR_VALUE), g.menu_state(), sel(g), its[2][2], its[OPP_INFO][2]), (1, PAGE_OPP, 2, PERCHAR_TEXT[1], erw_row_chars(g)))
+              (gp_i32(g, P.PERCHAR_VALUE), g.menu_state(), sel(g), its[2][2], its[OPP_INFO][2]), (1, PAGE_OPP, 2, PERCHAR_TEXT[1], erw_row_chars(g) + "<br>Enter: Bearbeiten"))
         check("... 'Tempo' and 'Verbesserte Gegner' are empty labels",
               (its[3][0], its[3][2], its[4][0], its[4][2]), (0, "", 0, ""))
         def standard():                           # the entry "Standard" with its values, the page again
@@ -2280,10 +2278,16 @@ def scenario_gegner():
         press(g, "select", n_arrows + 4)
         press(g, "select", P.FIGL_ITEM_BACK)
         time.sleep(0.4)
+        press(g, "left", 2)                           # "Geändert": first the preset it came from (1.14-pre166)
+        time.sleep(0.4)
+        check("'Pro Figur' left on 'Geändert': 'Gleich schnell'", (gp_i32(g, P.PERCHAR_VALUE), chars_preset(g)), (1, 1))
+        press(g, "right", 2)
+        check("... right: 'Geändert' again, its values", (chars_preset(g), chars_values(g)), (0, own))
+        press(g, "left", 2)
         press(g, "left", 2)
         time.sleep(0.4)
-        check("'Pro Figur' left: off; the values of 'Figuren' stay",
-              (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHAR_TEMPO_VALUES), gp_i32(g, P.CHAR_SMART_VALUES + 8)), (0, -40, 1))
+        check("'Pro Figur' left once more: off, the values of the preset stay",
+              (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHAR_TEMPO_VALUES), gp_i32(g, P.CHAR_SMART_VALUES + 8)), (0, 100, 1))
         check("... 'Tempo' and 'Verbesserte Gegner' are back", [(t, x) for t, _, x in items(g)[3:5]],
               [(3, "Tempo: 200 %"), (3, "Verbesserte Gegner: 6")])
         press(g, "select", 0)

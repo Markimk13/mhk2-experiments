@@ -1071,13 +1071,20 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   explanation while the cursor is on a tab, a button or the row of a preset that is on (`tab_info`).
 - **The row of a preset** (`tab_step`): off, the built-in ones, the own slots; it stops at both ends. Switching on keeps the entry
   chosen (the walkthrough chooses *Gleich schnell* / *Alle gleich* before), only *Standard* of *Figuren*, the last built-in
-  one, becomes the first. On *Geändert*, right opens the list and left switches off, so unsaved values never go without a word.
+  one, becomes the first. *Geändert* (since 2026-12-22,
+  user: "pro figur sollte weiterblättern"): a step away keeps the values in memory (`km_keep_tune` / `_figl` / `_itml`: the base + 1, the values, for
+  *Items* the variants), and they stand right behind their base preset; `keep_<list>`, `keep_back_<list>`, `step_loop`,
+  model `preset_steps`. One set per list, not in the save; choosing in the list, *Alles Zufall* and *Alles Standard* do not keep.
+- **`.mod200d` is 0x3000** since then (the kept values took it over 0x2000).
+- **The hint** *Enter: Bearbeiten* (`TXT_ERW_ROW_HINT` in place of `TXT_ERW_ROW_LABEL`): only on the row of a preset that is on and whose table is open.
+- **Gegner:** the explanation stands right below *Alle Vorlagen* (`OPP_Y_INFO_ON`; off: below the fifth row), the resets under it (`OPP_Y_RESETS`).
+- **Tuning:** its text has no name and no top speed (user: both are on the page twice); `erw_tune_text` is gone.
 - **Enter** on the row opens the table (`tab_enter`, `km_tabedit` = 1: Esc leads to the row). The list is behind *Alle
   Vorlagen*; its *Bearbeiten* clears `km_tabedit`. Choosing in the list switches *Pro Figur* / *Pro Item* on.
 - **A row's text can be long now:** `tune_text_named` writes a name wider than 178 with TXT_PICK's scale, about 90 bytes. The
   row builder had 64 on the stack: the game died on "Gleich schnell (geändert)". A caller of `tune_text` for rows 0,
   *Pro Figur*, *Pro Item* needs 128 bytes.
-- Tests: `erw_page.py` (plain, draws, tuning, steps, desc, desc2, fuzz with SEED, look), `tour_test.py`, classtest gegner.
+- Tests: `erw_page.py` (plain, draws, tuning, steps (steps0..2: one tab each, two minutes), desc, desc2, fuzz with SEED, look), `tour_test.py`, classtest gegner.
 - **Names on the row of a preset:** above NAME_WIDE_ROW (112) in the scale of the list (0.6), above NAME_WIDE (178) in 0.38. With 178
   as the only limit the left arrow stood in "Per item" for names such as "No fake boxes"; only visible while the row is selected.
 - **Test pitfall:** `classtest.items(g)` joins two-column rows, so its indexes are not the menu's behind them; a loop over item numbers

@@ -64,7 +64,7 @@ def main():
         check("rows: %s" % [row(first + k) for k in range(3)], [row(first + k) for k in range(3)] == [want(k, v) for k, v in enumerate(P.RESET_DEFAULTS)])
         ys = [y for _, y, _ in C.items(g)[:len(P.OPP_ITEM_ROWS)]]
         gaps = [b - a for a, b in zip(ys, ys[1:])]
-        check("y of the rows: %s" % ys, all(x == P.OPP_Y_STEP + P.OPP_Y_GAP * (k + 1 in P.OPP_ITEM_GAPS) for k, x in enumerate(gaps)))
+        check("y of the rows: %s" % ys, all(x == P.OPP_Y_STEP + P.OPP_Y_GAP * (k == 1) for k, x in enumerate(gaps) if k != 4) and ys[5] == P.OPP_Y_RESETS)
         shot("opp_stock")
         for k, (lo, hi, step, std) in enumerate(P.RESET_TABLE):
             select(first + k)

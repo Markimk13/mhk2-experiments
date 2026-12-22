@@ -261,12 +261,10 @@ def rows(g):
     want = [""]
     if v(g, 0x10) == 5:
         tune, last = [v(g, P.TUNE_VALUES + 4 * k) for k in range(8)], v(g, P.TUNE_LAST)
-        plain = got[0].split(":")[0]
         base = None
         if tune_match(tune) is None and last < len(P.TUNE_PRESETS):
             base = P.TUNE_PRESETS[last][1]
-            plain = plain.split(", ")[0] + ", " + T[P.TXT_CHG_CHANGED] % tune_name(last)
-        want = [model.erw_row(T, plain, changes=model.changes_tune(T, tune, base))]
+        want = [model.erw_row(T, "", changes=model.changes_tune(T, tune, base))]
     plain = lambda k: got[k]                # (off: opp_text's and items_text's own line)
     for k, (on, preset, n, std, last, name0, desc0, first, count, need, line, value) in enumerate((
             (P.PERCHAR_VALUE, P.CHARS_PRESET_VALUE, len(P.CHAR_PRESETS), P.CHARS_STD, P.FIGL_LAST, P.TXT_FIGL_NAME0, P.TXT_ERW_D_FIGL0,
@@ -390,7 +388,7 @@ def test_desc(out, second=False):
             put(g, CHARS_PRESET_VALUE=n % len(P.CHAR_PRESETS) + 1, ITEM_PRESET_VALUE=n % len(P.ITEM_PRESETS) + 1)
             page()
             got = same("presets %d" % n)
-            check("... the tuning preset's name and its list", tune_name(n) + ": " in got[0])
+            check("... the tuning preset: its list only, no name, no top speed", ": " in got[0] or "km/h" in got[0], False)
             if n in (15, 16, 19) or n < 3:
                 shot("presets%d" % n)
         tune(P.TUNE_PRESETS[19][1])
@@ -551,12 +549,15 @@ ROWS = ((0, P.ERW_ITEM_LIST, None, None, P.PAGE_TUNING, P.PAGE_KART, 1),
         (P.ITEMS_ITEM_PERITEM, P.ITEMS_ITEM_LIST, P.ITEM_PERITEM_VALUE, P.ITEM_PRESET_VALUE, P.PAGE_ITML, P.PAGE_ITEMD, 1))
 
 
-def test_steps(out):
+def test_steps(out, tabs=(0, 1, 2)):
     g = start(5)
     shot = lambda n: g.shot(os.path.join(out, "steps_%s.png" % n))
+    rnd = __import__("random").Random(int(os.environ.get("SEED", "1")))
     try:
         lists = (None, S.List("figl"), S.List("itml"))
         for k, (row, button, switch, preset, page, table, cell) in enumerate(ROWS):
+            if k not in tabs:
+                continue
             L = lists[k]
             go = lambda: (g.page(PAGES[k]), time.sleep(0.5))
             now = lambda: (v(g, switch), v(g, preset)) if switch else tune_preset(g)
@@ -604,15 +605,35 @@ def test_steps(out):
             check("... back: the row, the preset is changed", (where(g), now()), ((k, row), (1, 0) if L else None))
             check("... the row says so", ("geändert" if P.TXT_PICK_CHANGED and "ä" in T[P.TXT_PICK_CHANGED] else "changed") in texts(g)[row].lower())
             shot("%d_changed" % k)
-            keep = L.get(g) if L else [v(g, P.TUNE_VALUES + 4 * n) for n in range(8)]
-            get = (lambda: L.get(g)) if L else (lambda: [v(g, P.TUNE_VALUES + 4 * n) for n in range(8)])
-            press(g, "right", row)
-            check("... right on it: the list, nothing lost", (g.menu_state(), get()), (page, keep))
-            press(g, "back")
-            check("... back on the row", (where(g), get()), ((k, row), keep))
-            press(g, "left", row)
+            get = (lambda: L.get(g) + (list(g.read(g.gp + P.var_block(0), P.VAR_BLOCK)) if k == 2 else [])) if L else (
+                lambda: [v(g, P.TUNE_VALUES + 4 * n) for n in range(8)])
+            keep = get()
+            check("... the hint while the row is selected", T[P.TXT_ERW_ROW_HINT].split("<br>")[1] in raw(g)[P.TUNE_LIMIT_ITEM[("erw", "opp", "items")[k]] + 1][1], True)
+            # "Geändert" stands behind the preset it came from; random ways, the game against model.preset_steps
+            last = (P.TUNE_LAST, P.FIGL_LAST, P.ITML_LAST)[k]
+            entries = [0] + list(range(1, L.n)) + [P.LIST_OWN0 + 2] if L else list(range(len(P.TUNE_PRESETS)))
+            place = lambda: ((0, False) if L and not v(g, switch) else
+                             (v(g, preset), False) if L and v(g, preset) else (v(g, last), True) if L or tune_preset(g) is None else (tune_preset(g), False))
+            at, kept, bad = place(), None, []
+            check("... it stands behind its preset", at, (1 if L else 0, True) if k else (at[0], True))
+            for n in range(60):
+                way = rnd.choice((1, 1, -1)) if n % 20 < 8 else -rnd.choice((1, 1, -1))
+                at, kept = model.preset_steps(entries, at, kept, way)
+                press(g, "right" if way > 0 else "left", row)
+                if (place(), where(g)) != (at, (k, row)) or at[1] and get() != keep:
+                    bad.append((n, way, place(), at, kept))
+                    break
+            check("... 60 steps, model and game", bad, [])
+            for way in [-1] * 45 + [1] * 45:                          # through everything both ways: it is met again
+                if at[1]:
+                    break
+                at, kept = model.preset_steps(entries, at, kept, way)
+                press(g, "right" if way > 0 else "left", row)
+            check("... reached again, nothing lost", (place()[1], get()), (True, keep))
+            shot("%d_again" % k)
             if L:
-                check("... left: off, nothing lost", (now(), get()), ((0, 0), keep))
+                while place()[0]:
+                    press(g, "left", row)
                 press(g, "select", button) if raw(g)[button][0] else g.page(page)
                 time.sleep(0.4)
                 press(g, "select", L.item(2))
@@ -622,8 +643,6 @@ def test_steps(out):
                 check("Bearbeiten there: back to the list", g.menu_state(), page)
                 press(g, "back")
                 check("... then the row", where(g), (k, row))
-            else:
-                check("... left: the list too", (g.menu_state(), get()), (page, keep))
     finally:
         g.kill()
         C.restore()
@@ -657,6 +676,18 @@ def test_look(out):
     finally:
         g.kill()
         C.restore()
+
+
+def test_steps0(out):
+    test_steps(out, (0,))
+
+
+def test_steps1(out):
+    test_steps(out, (1,))
+
+
+def test_steps2(out):
+    test_steps(out, (2,))
 
 
 def main():
