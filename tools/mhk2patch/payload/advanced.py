@@ -55,7 +55,7 @@ def emit_erw_texts(a):
     t_mov(a, "ebx", GP_POINTER)
     a.raw("83 EC 20", "sub         esp,20h")
     a.raw("8B D4", "mov         edx,esp")
-    a.call("erw_tune_name")
+    a.call("tune_row_name")
     a.raw("8D 93 " + _le(TUNE_VALUES), "lea         edx,[ebx+%08Xh]" % TUNE_VALUES)
     a.call("tune_top")
     a.raw("8B CC", "mov         ecx,esp")

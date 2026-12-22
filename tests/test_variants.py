@@ -202,7 +202,6 @@ class Page(unittest.TestCase):
             btn = t[K.TXT_VARS_BTN_FMT] % " / ".join(["20"] * 5)
             self.assertLess(len(btn), 0x80)
             for name in TEXTS[lang]["item_names"]:
-                self.assertLess(len(t[K.TXT_CHG_VARS] % (name, 5)), 0x40)
                 self.assertLess(len(t[K.TXT_VARS_TITLE] % name), 0x80)
 
 

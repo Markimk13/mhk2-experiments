@@ -80,7 +80,7 @@ class Texts(unittest.TestCase):
         t = dict(text_overrides("de", lines_only=True))
         values = (155, 200, 100, 100, 100, 100, 100, 100)
         self.assertEqual(model.changes_tune(t, values), model.changes_tune(t, values, 100))
-        self.assertEqual(model.changes_tune(t, values, 300)[-1], "Runterfall-Zeit 300 %")
+        self.assertEqual(model.changes_tune(t, values, 300)[1], ", Runterfall-Zeit 300 %")     # the strongest first
         self.assertEqual(len(model.changes_tune(t, values, 300)), len(model.changes_tune(t, values)) + 1)
 
 

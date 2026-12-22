@@ -25,11 +25,13 @@ TEXTS = {
         "pick_changed": "Geändert", "edit": "Bearbeiten",
         "erw_values": ("Tempo %d %%", "verbessert %d", "Karts %s", "ganz hinten", "Spezial %d %%", "Neue Box %s"),
         "erw": "Erweitert", "erw_random": "Alles Zufall", "erw_std": "Alles Standard", "erw_top": "ca. %d km/h",
-        "chg_more": "+ %d weitere", "chg_all": "Alle", "chg_du": "Dein Kart %d %% groß", "chg_du_str": "Dein Kart Stärke %d %%",
+        "chg_more": "+ %d weitere", "chg_all": "Alle", "chg_du": "Dein Kart", "chg_changed": "%s (geändert)",
+        "chg_only": ("Nur %s", "Ohne %s", "Fallen", "Alle Figuren", "Alle Items"),
         "fall_row": "Runterfall-Zeit",
         "fall_info": "Wie lange ein Kart nach einem Sturz ins Wasser<br>oder in die Tiefe wartet,"
                      " bis es zurückgesetzt wird.<br>100 %: wie im Spiel (je nach Figur 1.1 bis 1.4 s), 0 %: sofort",
-        "chg_chars": ("%s aus", "%s Tempo %d %%", "%s verbessert", "%s %d %% groß", "%s Stärke %d %%"),
+        "chg_chars": ("Tempo %d %%", "verbessert", "Größe %d %%", "Stärke %d %%"),
+        "chg_more_texts": ("Tempo Standard", "nicht verbessert", "Stärke wie Größe", "gleich oft", "nach Platz"),
         "erw_conf": ("Alles Zufall wählen?", "Alles auf Standard stellen?"),
         "erw_conf_info": "Deine geänderten Werte sind in keiner Vorlage gespeichert<br>und gehen verloren.",
         # The walkthrough (tour): per page its title and text (*..* orange), per step reached the next goal
@@ -283,7 +285,7 @@ TEXTS = {
         # the variants of an item (1.14): the grid's column and hint, the page
         "vars_head": "Varianten", "vars_line_end": "Enter oder Klick: die Varianten ändern",
         "vars_title": "Varianten: %s", "vars_normal": "Normal", "vars_special": "Spezial", "vars_n": "Variante %d",
-        "vars_del": "Löschen", "vars_new": "Neue Variante", "chg_vars": "%s %d Varianten",
+        "vars_del": "Löschen", "vars_new": "Neue Variante", "chg_vars": "%d Varianten",
         "vars_names": ("Chance", "Farbe", "Symbol"),
         "vars_info": ("Wie oft ist dieses Item die Variante? Alle zusammen sind 100 %:"
                       "<br>Was eine mehr bekommt, verliert Normal.",
@@ -381,11 +383,13 @@ TEXTS = {
         "pick_changed": "Changed", "edit": "Edit",
         "erw_values": ("Pace %d %%", "improved %d", "karts %s", "at the back", "Special %d %%", "Box respawn %s"),
         "erw": "Advanced", "erw_random": "Randomize all", "erw_std": "All default", "erw_top": "about %d km/h",
-        "chg_more": "+ %d more", "chg_all": "All", "chg_du": "Your kart size %d %%", "chg_du_str": "Your kart strength %d %%",
+        "chg_more": "+ %d more", "chg_all": "All", "chg_du": "Your kart", "chg_changed": "%s (changed)",
+        "chg_only": ("Only %s", "Without %s", "traps", "All characters", "All items"),
         "fall_row": "Fall time",
         "fall_info": "How long a kart that fell into water<br>or off the track waits until it is set back."
                      "<br>100 %: as in the game (1.1 to 1.4 s by character), 0 %: at once",
-        "chg_chars": ("%s off", "%s pace %d %%", "%s improved", "%s size %d %%", "%s strength %d %%"),
+        "chg_chars": ("pace %d %%", "improved", "size %d %%", "strength %d %%"),
+        "chg_more_texts": ("default pace", "not improved", "strength as size", "equally often", "by place"),
         "erw_conf": ("Randomize everything?", "Set everything to default?"),
         "erw_conf_info": "Your changed values are not saved in any preset<br>and will be lost.",
         "edit_title": "%s", "edit_changed": " (changed)",
@@ -634,7 +638,7 @@ TEXTS = {
         "itml_heads": ("Own", "Shares", "Strength", "Traps"),
         "vars_head": "Variants", "vars_line_end": "Enter or click: change the variants",
         "vars_title": "Variants: %s", "vars_normal": "Normal", "vars_special": "Special", "vars_n": "Variant %d",
-        "vars_del": "Delete", "vars_new": "New variant", "chg_vars": "%s %d variants",
+        "vars_del": "Delete", "vars_new": "New variant", "chg_vars": "%d variants",
         "vars_names": ("Chance", "Color", "Icon"),
         "vars_info": ("How often is this item the variant? All of them add up to 100 %:"
                       "<br>what one gains, Normal loses.",
@@ -853,13 +857,16 @@ def text_overrides(lang="de", version=None, lines_only=False):
         for k, p in enumerate(presets)] + [
         (TXT_ERW_ROW_LABEL, "<scale 0.55>%s</scale>"), (TXT_ERW_ROW, "%s: " + DESC_GREY),
         (TXT_CHG_MORE, t["chg_more"]), (TXT_CHG_ALL, t["chg_all"]), (TXT_CHG_DU, t["chg_du"]),
-        (TXT_CHG_DU_STR, t["chg_du_str"]),
+        (TXT_CHG_CHANGED, t["chg_changed"]),
     ] + [(TXT_CHG_CHAR0 + k, s) for k, s in enumerate(t["chg_chars"])] + [
         (TXT_CHG_TUNE0 + k, s + (" %d %%" if k else " %d.%02d")) for k, s in enumerate(t["rows"])] + [
-        (TXT_CHG_ITEM0 + c, "%s " + s + (" %s" if c == ITEM_COL_DUR else " %d s" if c == ITEM_COL_LIFE
-                                         else " %d" if c == ITEM_COL_SHARE else " %d %%"))
-        for c, s in enumerate(t["itemd_cols"])] + [
-        (TXT_CHG_ITEM_DUR_ALL, "%s " + t["itemd_cols"][ITEM_COL_DUR] + " %d %%"),
+        (TXT_CHG_ITEM0 + c, s + (" %s" if c == ITEM_COL_DUR else " %d s" if c == ITEM_COL_LIFE else " %d %%"))
+        for c, s in enumerate(t["itemd_cols"])] + list(zip(
+            (TXT_CHG_ONLY, TXT_CHG_WITHOUT, TXT_CHG_TRAPS, TXT_CHG_EVERY0, TXT_CHG_EVERY0 + 1,
+             TXT_CHG_TEMPO_STD, TXT_CHG_SMART_NO, TXT_CHG_STR_SIZE, TXT_CHG_SHARE_EQUAL, TXT_CHG_SHARE_PLACE),
+            t["chg_only"] + t["chg_more_texts"])) + [
+        (TXT_CHG_DUR_PCT, t["itemd_cols"][ITEM_COL_DUR] + " %d %%"), (TXT_CHG_VARIANT, "%d %% %s"),
+        (TXT_CHG_LIFE_NEVER, t["itemd_cols"][ITEM_COL_LIFE] + " " + t["itemd_never"]),
         (TXT_ERW_TUNE_LINE, t["erw_top"] + ", %s"), (TXT_ERW_TUNE, t["tuning"]),
         (TXT_ERW_RANDOM, t["erw_random"]), (TXT_ERW_STD, t["erw_std"]),
         (TXT_ERW_CONF0, title % t["erw_conf"][0]), (TXT_ERW_CONF0 + 1, title % t["erw_conf"][1]),
@@ -1152,6 +1159,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
                  for k, part in enumerate((max(tune_names + ["x" * 15], key=len), erw_opp, erw_items))]
     assert len(longest[TXT_CHAMP_OPP_VALUES] % "<br>".join(erw_lines)) < CHAMP_LINE_BUF
     assert len(longest[TXT_ERW_TUNE_LINE] % (9999, "x" * 0x1F)) < OPP_TEXT_BUF
+    # "Riesen (geändert)" (figl_row_name and so on: 20h bytes), a changed value (chg_fact: 40h)
+    assert all(len(longest[TXT_CHG_CHANGED] % n) < 0x20 for n in list_names + tune_names)
+    assert all(len(longest[n]) + 10 < 0x40 for n in range(TXT_CHG_TUNE0, TXT_CHG_LAST + 1))
     # a row of "Figuren" (tune_text: the name into 20h bytes, the row into 40h)
     assert max(len(n) for n in t["chars"]) < 0x20
     name = max(t["chars"], key=len)

@@ -6,7 +6,7 @@ import unittest
 import helpers  # noqa: F401 - puts tools on sys.path
 import mhk2patch.consts as K
 from mhk2patch.model import (changes_chars, changes_items, changes_tune, erw_line, erw_parts, erw_row, erw_width,
-                             erw_wrap)
+                             erw_wrap, var_save)
 from mhk2patch.texts import text_overrides
 
 
@@ -70,21 +70,63 @@ class Erw(unittest.TestCase):
     def test_changes(self):
         t = dict(text_overrides("de", lines_only=True))
         moon = dict(K.TUNE_PRESETS)["Mondfahrt"]
-        self.assertEqual(changes_tune(t, moon), ["Übersetzung 1.55", "Motorkraft 200 %", "Schwerkraft 25 %"])
-        chars = list(K.char_preset_values(K.CHARS_STD))
-        self.assertEqual(changes_chars(t, chars), [])
-        chars[K.ROW_CHAR_ON - K.ROW_CHAR_TEMPO + 6] = 0
-        chars[4] = 200
-        chars[-1] = 50
-        self.assertEqual(changes_chars(t, chars), ["Hank aus", "Schneemann Tempo 200 %", "Dein Kart 50 % groß"])
-        self.assertEqual(changes_chars(t, K.char_preset_values(4)), ["Alle Tempo 150 %", "Alle verbessert"])
-        items = list(K.item_std_values())
-        self.assertEqual(changes_items(t, items), [])
-        self.assertIn("Alle Items Dauer 200 %", changes_items(t, K.item_preset_values(5)))
-        items[K.ITEM_CELLS.index((K.ITEM_COL_DUR, 2))] = 450
-        items[K.ITEM_CELLS.index((K.ITEM_COL_LIFE, 4))] = 10
-        items[K.ITEM_CELLS.index((K.ITEM_COL_SHARE, 7))] = 15
-        self.assertEqual(changes_items(t, items), ["Turbodose Anteil 15", "Blaulicht Dauer 4.5 s", "Wurfloch Liegezeit 10 s"])
+        joined = lambda *args, **kw: "".join(changes_tune(t, *args, **kw))
+        self.assertEqual(joined(moon), "Übersetzung 1.55, Schwerkraft 25 %, Motorkraft 200 %")      # the strongest first
+        self.assertEqual(joined([155, 300] + list(moon[2:]), base=moon), "Motorkraft 300 %")        # "Mondfahrt (geändert)"
+
+    def test_changed_chars(self):
+        t = dict(text_overrides("de", lines_only=True))
+        row = lambda first, c: first - K.ROW_CHAR_TEMPO + c
+
+        def text(changed=(), entry=K.CHARS_STD, base=None):
+            v = list(K.char_preset_values(entry))
+            for k, x in dict(changed).items():
+                v[k] = x
+            return "".join(changes_chars(t, v, base and K.char_preset_values(base)))
+
+        size, on = K.ROW_CHAR_SIZE, K.ROW_CHAR_ON
+        self.assertEqual(text(), "")
+        self.assertEqual(text({row(size, 3): 200, 3: 150}), "Pumpkin: Größe 200 %, Tempo 150 %")
+        self.assertEqual(text({row(size, 3): 200, row(size, 6): 200}), "Pumpkin, Hank: Größe 200 %")
+        self.assertEqual(text({row(size, 3): 120, row(size, 6): 50}), "Hank: Größe 50 %; Pumpkin: Größe 120 %")
+        self.assertEqual(text({row(on, 6): 0, 4: 200, 28: 50}), "Ohne Hank; Schneemann: Tempo 200 %; Dein Kart: Größe 50 %")
+        self.assertEqual(text(entry=4), "Alle: Tempo 150 %, verbessert")
+        self.assertEqual(text(entry=8), "Nur Schneemann: verbessert")                        # who is off does not count
+        self.assertEqual(text({row(on, k): 0 for k in range(5)}), "Nur Kröt, Hank")
+        # "Riesen (geändert)": only what differs from "Riesen"
+        self.assertEqual(text({row(size, 3): 200}, 5, 5), "Pumpkin: Größe 200 %")
+        self.assertEqual(text({row(on, k): 1 for k in range(7)}, 8, 8), "Alle Figuren")
+        self.assertEqual(text({3: K.OPP_STANDARD, 10: 0}, 4, 4), "Pumpkin: Tempo Standard, nicht verbessert")
+
+    def test_changed_items(self):
+        t = dict(text_overrides("de", lines_only=True))
+        cell = lambda c, i: K.ITEM_CELLS.index((c, i))
+
+        def text(changed=(), entry=K.ITEMS_STD, base=None, block=bytes(K.VAR_BLOCK)):
+            v = list(K.item_preset_values(entry))
+            for k, x in dict(changed).items():
+                v[k] = x
+            return "".join(changes_items(t, v, block, base and K.item_preset_values(base)))
+
+        self.assertEqual(text(), "")
+        self.assertEqual(text(entry=5), "Alle: Größe 200 %, Dauer 200 %, Schub 200 %, Treffer 200 %, Reichweite 200 %")
+        self.assertEqual(text(entry=2), "Alle: gleich oft")
+        self.assertEqual(text(entry=8), "Nur Fallen: Größe 200 %, gleich oft")
+        self.assertEqual(text({cell(K.ITEM_COL_DUR, 2): 450, cell(K.ITEM_COL_LIFE, 4): 10, 15: 30}),
+                         "Wurfloch: Liegezeit 10 s; Blaulicht: Dauer 4.5 s; Turbodose: Spezial 30 %")
+        self.assertEqual(text({7: 20}, 2, 2), "Turbodose: Anteil 22 %")
+        self.assertEqual(text({k: 0 for k in range(8)}, 2, 2), "Alle: nach Platz")
+        # variants: each with its chance, the most likely and furthest first
+        fake = K.ITEM_TRAPS[1]
+        values = list(K.item_std_values())
+        n = len(K.var_cells(fake))
+        v = [(chance, K.VAR_NEW_LOOKS[k], (size,) + tuple(values[c] for c in K.var_cells(fake)[1:]))
+             for k, (chance, size) in enumerate(((5, 1000), (70, 50), (25, 200)))]
+        self.assertEqual(n, 3)
+        cells, block = var_save(values, bytes(K.VAR_BLOCK), fake, v)
+        self.assertEqual("".join(changes_items(t, cells, block)),
+                         "Fakebox: 70 % Größe 50 %, 5 % Größe 1000 %, 25 % Größe 200 %")
+        self.assertEqual(changes_items(t, cells, block, cells, block), [])
 
     def test_rows_fit(self):
         # two lines of at most 82 characters (8.1 pixels each of the 688 at scale 0.55), whole entries
@@ -101,15 +143,13 @@ class Erw(unittest.TestCase):
                     self.assertNotIn("<br>", t[first + k])
                     rows.append(erw_row(t, t[line] % (value, t[name0 + k + 1]), t[first + k] % ()))
                 for name in ("W" * 15, t[K.TXT_PICK_CHANGED]):
-                    many = changes_chars(t, K.char_preset_values(9)) if name0 == K.TXT_FIGL_NAME0 else changes_items(t, K.item_preset_values(7))
+                    many = ["; Hank: Tempo 200 %"] * 12 if name0 == K.TXT_FIGL_NAME0 else ["; Turbodose: Dauer 200 %"] * 12
                     rows.append(erw_row(t, t[line] % (value, name), changes=many))
                     self.assertIn(t[K.TXT_CHG_MORE][:2], rows[-1])
             for row in rows:
                 self.assertLess(len(row), K.CHAMP_LINE_BUF)
                 for part in row.split("<br>"):
                     self.assertLessEqual(erw_width(part), 82, (lang, row))
-            for k in range(K.TXT_CHG_CHAR0, K.TXT_CHG_ITEM_DUR_ALL + 1):                       # chg_add's 40h bytes
-                self.assertLess(len(t[k]) + 20, 0x40)
 
     def test_random_rows(self):
         # "Alles Zufall" draws each row that no preset holds from values its row has, never the switches
@@ -135,7 +175,7 @@ class Erw(unittest.TestCase):
         self.assertEqual(t[K.TXT_ERW_TUNE_LINE] % (220, "Mondfahrt"), "ca. 220 km/h, Mondfahrt")
         for lang in ("de", "en"):                                       # text-20.csv splits at ";"
             for k, v in text_overrides(lang, lines_only=True):
-                if K.TXT_ERW_BUTTON <= k <= K.TXT_CHG_ITEM_DUR_ALL:
+                if K.TXT_ERW_BUTTON <= k <= K.TXT_CHG_LAST:
                     self.assertNotIn(";", v, (lang, k))
 
 

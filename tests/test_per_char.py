@@ -274,17 +274,15 @@ class KartStrength(unittest.TestCase):
         self.assertTrue(model.opp_custom(perchar=1, sizes=[100] * CHARS + [pack(100, 120)]))
         self.assertFalse(model.opp_custom(perchar=1, sizes=[pack(100)] * (CHARS + 1)))
         self.assertFalse(model.opp_custom(perchar=0, sizes=[pack(100, 200)] * (CHARS + 1)))
-        for lang, want in (("de", ["Schneemann 200 % groß", "Dein Kart 50 % groß", "Schneemann Stärke 50 %",
-                                   "Dein Kart Stärke 150 %"]),
-                           ("en", ["Snowman size 200 %", "Your kart size 50 %", "Snowman strength 50 %",
-                                   "Your kart strength 150 %"])):
+        for lang, want in (("de", "Schneemann: Stärke 50 %, Größe 200 %; Dein Kart: Stärke 150 %, Größe 50 %"),
+                           ("en", "Snowman: strength 50 %, size 200 %; Your kart: strength 150 %, size 50 %")):
             t = dict(text_overrides(lang, lines_only=True))
             v = list(char_preset_values(CHARS_STD))
             v[3 * CHARS + 4], v[-1] = pack(200, 50), pack(50, 150)
-            self.assertEqual(model.changes_chars(t, v), want)
+            self.assertEqual("".join(model.changes_chars(t, v)), want)
             v = list(char_preset_values(CHARS_STD))
             v[3 * CHARS:4 * CHARS] = [pack(100, 70)] * CHARS
-            self.assertEqual(len(model.changes_chars(t, v)), 1)         # "Alle ..."
+            self.assertEqual(len(model.changes_chars(t, v)), 1)         # "Alle: ..."
 
     def test_tables_in_payload(self):
         from mhk2patch.consts import CHARS_ITEM_ROWS, KM_SIZE, ROW_CHAR_STR, STR_ROW

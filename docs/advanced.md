@@ -36,9 +36,16 @@ The text below each button shows the current settings, then the preset and, in g
 example: *Computer karts 12, Dwarfs: Computer karts at size 50 %, your kart as always*.
 
 - For *Tuning*, the grey text lists the gearing and every value that is not 100 %.
-- For your own presets and for changed values (*Changed*, in German *Geändert*), it lists what differs
-  from the game: *Hank off, Snowman pace 200 %*. When there is not enough room, it ends with the number
-  of values that are missing, such as *+ 5 more*.
+- For your own presets, it lists what differs from the game. First it says who takes part, such as *Without
+  Hank* or *Only traps* (*Nur Fallen*: hole, fake box and X field). Then come the values of each character or item:
+  *Pumpkin: size 200 %, pace 150 %*.
+- For values that you changed, it names the preset you started from and lists only your changes:
+  *Giants (changed): Hank: size 200 %*.
+- For an item with your own variants, each variant shows its chance and its strongest change:
+  *Fake box: 70 % Size 50 %, 25 % Size 200 %*.
+
+The largest change comes first. Half as much counts the same as twice as much. When there is not enough
+room, the text ends with the number of values that are missing, such as *+ 5 more*.
 
 ### Randomize all
 

@@ -53,14 +53,29 @@ TXT_TOUR_PICK0 = TXT_TOUR_GOAL_VARS + 1
 TXT_ERW_D_FIGL0 = TXT_ERW_V_BOX + 1
 TXT_ERW_D_ITML0 = TXT_ERW_D_FIGL0 + len(CHAR_PRESETS)
 TXT_ERW_ROW_LABEL, TXT_ERW_ROW = range(TXT_ERW_D_ITML0 + len(ITEM_PRESETS), TXT_ERW_D_ITML0 + len(ITEM_PRESETS) + 2)
-# The list of changed values there (chg_*): "+ 5 weitere", "Alle", per column of "Figuren" (CHARS_COLS) "%s Tempo
-# 200 %" with the name, "Dein Kart 50 % groß", the eight tuning values, per column of the items' grid, "Dauer" of
-# all items in %
-TXT_CHG_MORE, TXT_CHG_ALL, TXT_CHG_CHAR0 = range(TXT_ERW_ROW + 1, TXT_ERW_ROW + 4)
-TXT_CHG_DU, TXT_CHG_DU_STR = TXT_CHG_CHAR0 + len(CHARS_COLS), TXT_CHG_CHAR0 + len(CHARS_COLS) + 1
-TXT_CHG_TUNE0 = TXT_CHG_DU_STR + 1
-TXT_CHG_ITEM0 = TXT_CHG_TUNE0 + PRESET_VALUES
-TXT_CHG_ITEM_DUR_ALL = TXT_CHG_ITEM0 + len(ITEM_COLS)
+# The list of changed values there (chg_*, model.chg_list): "+ 5 weitere", the names "Alle" and "Dein Kart", "Riesen
+# (geändert)", who takes part ("Nur ...", "Ohne ...", "Fallen", "Alle Figuren", "Alle Items"), then the values: the
+# eight of the tuning class and "Runterfall-Zeit", of "Figuren", per column of the items' grid, the special cases,
+# a variant ("70 % Größe 50 %")
+(TXT_CHG_MORE, TXT_CHG_ALL, TXT_CHG_DU, TXT_CHG_CHANGED, TXT_CHG_ONLY, TXT_CHG_WITHOUT, TXT_CHG_TRAPS,
+ TXT_CHG_EVERY0) = range(TXT_ERW_ROW + 1, TXT_ERW_ROW + 9)
+TXT_CHG_TUNE0 = TXT_CHG_EVERY0 + 2
+TXT_CHG_FALL = TXT_CHG_TUNE0 + PRESET_VALUES
+TXT_CHG_CHAR0 = TXT_CHG_FALL + 1                # "Tempo", "verbessert", "Größe", "Stärke"
+TXT_CHG_ITEM0 = TXT_CHG_CHAR0 + 4
+(TXT_CHG_TEMPO_STD, TXT_CHG_SMART_NO, TXT_CHG_STR_SIZE, TXT_CHG_SHARE_EQUAL, TXT_CHG_SHARE_PLACE, TXT_CHG_DUR_PCT,
+ TXT_CHG_LIFE_NEVER, TXT_CHG_VARIANT) = range(TXT_CHG_ITEM0 + len(ITEM_COLS), TXT_CHG_ITEM0 + len(ITEM_COLS) + 8)
+TXT_CHG_LAST = TXT_CHG_VARIANT
+# The table behind a list (km_chgm, chg_emit): per subject (the seven characters and "Dein Kart", or the eight items; the
+# last one "Alle") and property a score and the value, two words. Properties: the tuning values, the columns of
+# "Figuren" without "An", or those of the items' grid and from CHG_VAR0 on the variants (value: CHG_VAR_VAL x item + variant).
+# The score: how far the value is from its base, as a ratio in % (50 % of it counts as 200 %).
+CHG_TUNE, CHG_CHARS, CHG_ITEMS = 0, 1, 2
+CHG_SUBJECTS, CHG_VAR0, CHG_VAR_VAL = 9, len(ITEM_COLS), 8
+CHG_PROPS = CHG_VAR0 + VAR_MAX
+assert ITEMS_N == CHARS + 1 == CHG_SUBJECTS - 1 and PRESET_VALUES + 1 <= CHG_PROPS and VAR_MAX < CHG_VAR_VAL
+CHG_FAR, CHG_NEVER, CHG_SMART, CHG_FIRST = 100 * ITEM_STRONG, 300, 150, 0x7FFF     # the most, "Nie", "verbessert", the gearing
+CHG_EQUAL, CHG_PLACE = -1, -2   # the shares: "gleich oft", "nach Platz"
 CHAMP_LINE_BUF = 0x180          # the buffers of those lines (champ_line; erw_text writes into the first)
 OPP_TEXT_BUF = 0x60             # the buffer of that line (opp_text)
 TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string (kart_text): "%d", "Zufall"
@@ -124,7 +139,7 @@ assert TXT_ITEMD_LINE_NONE < TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
 TXT_ITEMD_INFO0 = TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
 TXT_ITEM_NAME0 = TXT_ITEMD_INFO0 + ITEMD_COLS_ALL
 ITML_ROOM = 20
-TXT_ITML_NAME0 = TXT_CHG_ITEM_DUR_ALL + 1
+TXT_ITML_NAME0 = TXT_CHG_LAST + 1
 TXT_ITML_INFO0 = TXT_ITML_NAME0 + ITML_ROOM
 TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
 # The variants of the items (1.14): the grid's button ("70 / 30 %"), its heading and the line under the grid; the
@@ -156,7 +171,7 @@ TXT_ITEMD_TIME_INFO = {cell: 736 + k for k, cell in enumerate(c for c in ITEM_CE
 assert max(TXT_ITEMD_TIME_INFO.values()) < TXT_PICK
 # "Runterfall-Zeit" (ROW_FALL, 1.14): its row, its explanation, its part of the values texts 269 and 229 (only
 # when not 100 %: ", Runterfall-Zeit 200 %"; values_text_id), its entry in the list of changed values (chg_tune)
-TXT_FALL_ROW, TXT_FALL_INFO, TXT_FALL_PART, TXT_CHG_FALL = 324, 325, 326, 327
+TXT_FALL_ROW, TXT_FALL_INFO, TXT_FALL_PART = 324, 325, 326
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
     + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,) \
@@ -399,6 +414,16 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_erw2", 4),               # the lines under "Erweitert" behind the first (0..2)
             ("km_chgn", 4),               # the list of changed values on "Erweitert": how many did not fit (chg_add)
             ("km_chgroom", 4),            # ... the characters left
+            ("km_chgout", 4),             # ... the pieces so far
+            ("km_chgkind", 4),            # ... CHG_TUNE, CHG_CHARS, CHG_ITEMS
+            ("km_chgalive", 4),           # ... how many characters / items take part
+            ("km_chgnur", 4),             # ... 1: "Nur ..." stands at the end of the list
+            ("km_chgkey", 4),             # ... (chg_all, chg_items: the value to compare with)
+            ("km_chgbvar", 4),            # ... the base's block of variants (0: none)
+            ("km_chgm", 4 * CHG_SUBJECTS * CHG_PROPS),   # the changed values: score, value (words)
+            ("km_chgon", 8),              # who takes part (bytes 0 / 1), behind km_chgm
+            ("km_chgwas", 8),             # ... in the base; behind km_chgon
+            ("km_chgv", VAR_W),           # an item's variants, expanded
             ("km_tour", 4),               # the walkthrough: the page shown (1..TOUR_PAGES)
             ("km_tseen", 4),              # ... 1: one was shown since the last race
             ("km_tnew", 4),               # ... 1: the short tuning page chose its first preset just now
@@ -416,7 +441,8 @@ assert CHARS <= 8                   # km_clist
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
 _KM = [name for name, _ in KART_MEM]
 assert all(_KM.index(b) == _KM.index(a) + 1 for a, b in (("km_pts", "km_tot"), ("km_ram_t", "km_ram_anim"),
-                                                       ("km_hitmask", "km_lapmask"), ("km_lapmask", "km_charmask")))
+                                                       ("km_hitmask", "km_lapmask"), ("km_lapmask", "km_charmask"),
+                                                       ("km_chgm", "km_chgon"), ("km_chgon", "km_chgwas")))
 KM_SIZE = dict(KART_MEM)
 # The championship's points per place: the game's table (dwords at 0x597050: 10 8 6 4 2 1 0) up to
 # 11 karts; with more karts more places score, the 25 points only against 49 computer karts (user,

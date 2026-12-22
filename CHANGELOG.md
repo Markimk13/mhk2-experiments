@@ -154,8 +154,10 @@ versions stay.
 - **Championship:** a new page *Erweitert*, with its button on the championship page, shows the settings
   of your championship at a glance: *Gegner*, *Items* and, in the tuning class, *Tuning*. The lines
   under the button show the settings that you changed and then the preset, such as *Gegner: Karts 20,
-  Riesen*. The page also says what each preset does. For your own presets and changed values, it lists
-  what differs from the game, such as *Geändert: Hank aus, Schneemann Tempo 200 %*. *Alles Zufall* draws
+  Riesen*. The page also says what each preset does. For your own presets, it lists what differs from the
+  game, the largest change first: *Ohne Hank; Pumpkin: Größe 200 %, Tempo 150 %*. For changed values, it
+  names the preset you started from and lists only your changes: *Riesen (geändert): Hank: Größe 200 %*.
+  *Alles Zufall* draws
   a preset for all of them at once, and also the settings of *Gegner* and *Items* that no preset holds,
   such as the number of computer karts and *Neue Box*. You see what you got before the race. *Alles Standard* goes
   back to the original game. If values that you did not save would be lost, the game asks first.

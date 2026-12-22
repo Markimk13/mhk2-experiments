@@ -368,72 +368,216 @@ def erw_wrap(text):
 
 
 def erw_row(texts, settings, desc="", changes=()):
-    """A row of the page "Erweitert" (erw_row_*): the settings with the preset's name, its description, else the list
-    of changed values: as many as fit, then "+ 5 weitere"."""
+    """A row of the page "Erweitert" (erw_row_*): the settings with the preset's name, its description, else the pieces
+    of the list of changed values (changes_*, each with what separates it): as many as fit, then "+ 5 weitere"."""
     if changes:
         room = ERW_ROW_WIDTH - erw_width(settings)
-        if sum(len(c) + 2 for c in changes) > room:
+        if sum(map(len, changes)) > room:
             room -= ERW_MORE_WIDTH
         n = 0
-        while n < len(changes) and len(changes[n]) + 2 <= room:
-            room -= len(changes[n]) + 2
+        while n < len(changes) and len(changes[n]) <= room:
+            room -= len(changes[n])
             n += 1
-        desc = ", ".join(list(changes[:n]) + ([texts[TXT_CHG_MORE] % (len(changes) - n)] if n < len(changes) else []))
+        desc = "".join(changes[:n])
+        if n < len(changes):
+            desc += (", " if n else "") + texts[TXT_CHG_MORE] % (len(changes) - n)
     return erw_wrap(texts[TXT_ERW_ROW] % (settings, desc) if desc else settings)
 
 
-def changes_tune(texts, values, fall=FALL_STD):
-    """The list of changed tuning values (chg_tune): the gearing, and what is not the character's own (100 %), then
-    "Runterfall-Zeit" when it is not 100 %."""
-    return [texts[TXT_CHG_TUNE0] % divmod(values[0], 100)] + [
-        texts[TXT_CHG_TUNE0 + k] % v for k, v in enumerate(values) if k and v != 100] + (
-        [texts[TXT_CHG_FALL] % fall] if fall != FALL_STD else [])
+CHG_ALL = CHG_SUBJECTS - 1      # the row "Alle"
 
 
-def changes_chars(texts, values):
-    """The list of changed values of "Figuren" (chg_chars), from the rows ROW_CHAR_TEMPO..ROW_LAST (the sizes with
-    "Stärke" in them, char_size_pack): a column after the other, one entry when all seven are the same; behind
-    "Größe" and "Stärke" their "Du"."""
-    out, std = [], char_preset_values(CHARS_STD)
-    sizes = [char_size_split(v) for v in values[ROW_CHAR_SIZE - ROW_CHAR_TEMPO:]]
-    for k, first in enumerate(CHARS_COLS):
-        text, du = texts[TXT_CHG_CHAR0 + k], None
-        if first == ROW_CHAR_SIZE:
-            col, own, du = [s for s, _ in sizes], SIZE_STD, TXT_CHG_DU
-        elif first == ROW_CHAR_STR:
-            col, own, du = [m for _, m in sizes], STR_FOLLOW, TXT_CHG_DU_STR
-        else:
-            i = first - ROW_CHAR_TEMPO
-            col, own = values[i:i + CHARS], std[i]
-        seven = col[:CHARS]
-        named = [(TXT_CHG_ALL, seven[0])] if len(set(seven)) == 1 else [(TXT_CH_CHAR0 + c, v) for c, v in enumerate(seven)]
-        out += [text % ((texts[name], v) if "%d" in text else texts[name]) for name, v in named if v != own]
-        if du and col[CHARS] != own:
-            out.append(texts[du] % col[CHARS])
-    return out
+def chg_ratio(v, base):
+    """How far a value is from its base, as a ratio in %: 50 and 200 of 100 both give 200, 0 when they are equal, at
+    most CHG_FAR (chg_ratio)."""
+    if v == base:
+        return 0
+    lo, hi = min(v, base), max(v, base)
+    return max(101, min(CHG_FAR, hi * 100 // lo)) if lo > 0 else CHG_FAR
 
 
-def changes_items(texts, values, block=bytes(VAR_BLOCK)):
-    """The list of changed cells of the items' grid (chg_items): a column after the other, one entry when all its items
-    are at the same part of the game's value; then the items with variants of the player's own (block)."""
-    out, std = [], item_std_values()
-    for c in range(len(ITEM_COLS)):
-        cells = [k for k, cell in enumerate(ITEM_CELLS) if cell[0] == c]
-        pct = item_pct(ITEM_CELLS[cells[0]], values[cells[0]])
-        if all(item_from_pct(ITEM_CELLS[k], pct) == values[k] for k in cells):
-            if values[cells[0]] != std[cells[0]]:
-                text = TXT_CHG_ITEM_DUR_ALL if c == ITEM_COL_DUR else TXT_CHG_ITEM0 + c
-                out.append(texts[text] % (texts[TXT_ITEM_NAME_ALL], pct))
+def chg_fact(texts, kind, prop, val):
+    """One changed value as a text without its name (chg_fact)."""
+    if kind == CHG_TUNE:
+        return texts[TXT_CHG_TUNE0 + prop] % (divmod(val, 100) if not prop else val)
+    if kind == CHG_CHARS:
+        n, args = ((TXT_CHG_TEMPO_STD, ()) if val == OPP_STANDARD else (TXT_CHG_CHAR0, val),
+                   (TXT_CHG_CHAR0 + 1 if val else TXT_CHG_SMART_NO, ()), (TXT_CHG_CHAR0 + 2, val),
+                   (TXT_CHG_CHAR0 + 3, val) if val else (TXT_CHG_STR_SIZE, ()))[prop]
+        return texts[n] % args
+    if prop == ITEM_COL_SHARE and val < 0:
+        return texts[TXT_CHG_SHARE_EQUAL if val == CHG_EQUAL else TXT_CHG_SHARE_PLACE]
+    if prop == ITEM_COL_DUR:
+        if val < 0:                                     # "Alle": in %
+            return texts[TXT_CHG_DUR_PCT] % ~val
+        whole, tenth = divmod((val + 5) // 10, 10)
+        val = texts[TXT_ITEMS_SECS + 1] % (whole, tenth) if tenth else texts[TXT_ITEMS_SECS] % whole
+    if prop == ITEM_COL_LIFE and not val:
+        return texts[TXT_CHG_LIFE_NEVER]
+    return texts[TXT_CHG_ITEM0 + prop] % val
+
+
+def chg_all(rows, alive, props, key):
+    """What all subjects that count and have a property share goes to the row "Alle" (chg_all). key(subject, prop):
+    what must be the same, None when it cannot be."""
+    for p, have in enumerate(props):
+        who = [s for s in alive if s in have]
+        if not who or len(who) == 1 < len(alive) or not all(rows[s][p] for s in who):
             continue
+        keys = {key(s, p) for s in who}
+        if len(keys) == 1 and None not in keys:
+            rows[CHG_ALL][p] = (max(rows[s][p][0] for s in who), keys.pop())
+            for s in who:
+                rows[s][p] = None
+
+
+def chg_list(kind, rows, only, names, fact, alive=()):
+    """The pieces of a description, the strongest deviation first (chg_emit): only: what
+    chg_only returns; rows: per subject its changed values (score, value) or None. Subjects with the same ones share an entry. alive: who
+    takes part ("Nur Hank: Größe 200 %")."""
+    alone = [CHG_ALL] + list(alive if len(alive) == 1 else ())
+    out, nur = ([only[0]] if only[0] else []), only[1]
+    while True:
+        best = max((f[0] for row in rows for f in row if f), default=0)
+        if not best:
+            return out
+        s = next(k for k, row in enumerate(rows) if any(f and f[0] == best for f in row))
+        row = rows[s]
+        same = [k for k in range(s, len(rows)) if rows[k] == row]
+        head = "" if kind == CHG_TUNE else ": " if nur and len(out) == 1 and s in alone else (
+            "; " if out else "") + ", ".join(names[k] for k in same) + ": "
+        for f in sorted((p for p, f in enumerate(row) if f), key=lambda p: (-row[p][0], p)):
+            out.append(head + fact(f, row[f][1]) if head else (", " if out else "") + fact(f, row[f][1]))
+            head = ""
+        for k in same:
+            rows[k] = [None] * len(row)
+
+
+def chg_only(texts, kind, alive, before, count, names):
+    """Who takes part, when that changed (chg_only): "Nur Hank", "Ohne Hank" or "Alle Figuren", and does
+    it name those who do?"""
+    if alive == before:
+        return "", False
+    if len(alive) == count:
+        return texts[TXT_CHG_EVERY0 + kind - CHG_CHARS], True
+    if kind == CHG_ITEMS and tuple(alive) == ITEM_TRAPS:
+        return texts[TXT_CHG_ONLY] % texts[TXT_CHG_TRAPS], True
+    few = 2 * len(alive) <= count
+    return texts[TXT_CHG_ONLY if few else TXT_CHG_WITHOUT] % ", ".join(
+        names[s] for s in range(count) if (s in alive) == few), few
+
+
+def changes_tune(texts, values, fall=FALL_STD, base=None):
+    """The changed tuning values (chg_tune), the strongest deviation first: from a character's own (100 %), the gearing
+    always; base: the preset that "(geändert)" started from, then only what differs from it."""
+    facts = [(chg_ratio(v, base[k]) if base else chg_ratio(v, 100) if k else CHG_FIRST, v) for k, v in enumerate(values)]
+    facts.append((chg_ratio(fall, FALL_STD), fall))
+    return chg_list(CHG_TUNE, [[f if f[0] else None for f in facts]], ("", False), (), lambda p, v: chg_fact(texts, CHG_TUNE, p, v))
+
+
+def changes_chars(texts, values, base=None):
+    """The changed values of "Figuren" (chg_chars) against those of `base` (None: the game's): who takes part, then per
+    character "Hank: Größe 200 %, Tempo 150 %", the strongest first."""
+    base = base or char_preset_values(CHARS_STD)
+    on = lambda v: [c for c in range(CHARS) if v[ROW_CHAR_ON - ROW_CHAR_TEMPO + c]]
+    alive, rows = on(values), [[None] * CHG_PROPS for _ in range(CHG_SUBJECTS)]
+    for s in alive + [CHARS]:                           # (CHARS: "Dein Kart")
+        if s < CHARS:
+            t, b = values[s], base[s]
+            if t != b:
+                rows[s][0] = (max(101, 100 + abs((100 if t == OPP_STANDARD else t) - (100 if b == OPP_STANDARD else b))), t)
+            if values[CHARS + s] != base[CHARS + s]:
+                rows[s][1] = (CHG_SMART, values[CHARS + s])
+        k = ROW_CHAR_SIZE - ROW_CHAR_TEMPO + s
+        (size, strength), (size0, strength0) = char_size_split(values[k]), char_size_split(base[k])
+        if size != size0:
+            rows[s][2] = (chg_ratio(size, size0), size)
+        if strength != strength0:
+            rows[s][3] = (max(101, chg_ratio(strength or size, strength0 or size)), strength)
+    chg_all(rows, alive, [range(CHARS)] * 4, lambda s, p: rows[s][p][1])
+    names = [texts[TXT_CH_CHAR0 + c] for c in range(CHARS)] + [texts[TXT_CHG_DU], texts[TXT_CHG_ALL]]
+    return chg_list(CHG_CHARS, rows, chg_only(texts, CHG_CHARS, alive, on(base), CHARS, names), names,
+                    lambda p, v: chg_fact(texts, CHG_CHARS, p, v), alive)
+
+
+def chg_item_ratio(cell, v, base):
+    """chg_ratio of a cell of the items' grid; "Liegezeit" from or to "Nie" is CHG_NEVER (chg_item_ratio)."""
+    return CHG_NEVER if cell[0] == ITEM_COL_LIFE and v != base and not v * base else chg_ratio(v, base)
+
+
+def chg_variant(variants, item, v):
+    """The strength of variant v that is furthest from the game's: (score with the chance, column, value), None when all
+    are the game's or it never comes (chg_variant)."""
+    chance, _, strengths = variants[v]
+    best = max(((chg_item_ratio(ITEM_CELLS[k], s, item_cell_table(ITEM_CELLS[k])[3]), -n) for n, (k, s) in
+                enumerate(zip(var_cells(item), strengths))), default=(0, 0))
+    if not chance * best[0]:
+        return None
+    return max(1, chance * best[0] // 100), ITEM_CELLS[var_cells(item)[-best[1]]][0], strengths[-best[1]]
+
+
+def changes_items(texts, values, block=bytes(VAR_BLOCK), base=None, base_block=bytes(VAR_BLOCK)):
+    """The changed settings of the items (chg_items) against those of `base` (None: the game's): which items come, then per
+    item its values, the strongest deviation first; of an item with variants of the player's own each variant with its
+    chance and the strength that is furthest from the game's ("70 % Größe 50 %")."""
+    base = base or item_std_values()
+    cell = lambda c, i: ITEM_CELLS.index((c, i))
+    share, share0 = values[:ITEMS_N], base[:ITEMS_N]
+    come = lambda s: [i for i in range(ITEMS_N) if s[i] or not any(s)]
+    alive, rows = come(share), [[None] * CHG_PROPS for _ in range(CHG_SUBJECTS)]
+    total = sum(share)
+    if len(alive) > 1:
+        if not total:
+            if any(share0):
+                rows[CHG_ALL][0] = (101, CHG_PLACE)
+        elif any(share[i] != share0[i] for i in alive):
+            if len({share[i] for i in alive}) == 1:
+                rows[CHG_ALL][0] = (101, CHG_EQUAL)
+            else:
+                for i in alive:
+                    score = chg_ratio(share[i], share0[i]) if any(share0) else chg_ratio(share[i] * len(alive), total)
+                    rows[i][0] = (score, share_pct(share, i)) if score else None
+    for i in alive:
+        part = slice(VAR_ITEM * i, VAR_ITEM * (i + 1))
+        cells = [cell(c, i) for c in ITEM_STR_COLS if i in ITEM_COL_ITEMS[c]]
+        if 1 <= block[part][0] <= VAR_MAX:
+            if block[part] != base_block[part] or any(values[k] != base[k] for k in cells):
+                variants = var_load(values, block, i)
+                for v in range(len(variants)):
+                    f = chg_variant(variants, i, v)
+                    rows[i][CHG_VAR0 + v] = f and (f[0], CHG_VAR_VAL * i + v)
+                if not any(rows[i][CHG_VAR0:]):
+                    rows[i][CHG_VAR0] = (101, -1 - CHG_VAR_VAL * i - len(variants))
+            continue
+        k = cell(ITEM_COL_SPECIAL, i)
+        if values[k] != base[k]:
+            rows[i][ITEM_COL_SPECIAL] = (3 * abs(values[k] - base[k]), values[k])
         for k in cells:
-            v = values[k]
-            if v != std[k]:
-                if c == ITEM_COL_DUR:
-                    whole, tenth = divmod((v + 5) // 10, 10)
-                    v = texts[TXT_ITEMS_SECS + 1] % (whole, tenth) if tenth else texts[TXT_ITEMS_SECS] % whole
-                out.append(texts[TXT_CHG_ITEM0 + c] % (texts[TXT_ITEM_NAME0 + ITEM_CELLS[k][1]], v))
-    counts = [block[VAR_ITEM * i] for i in range(ITEMS_N)]
-    return out + [texts[TXT_CHG_VARS] % (texts[TXT_ITEM_NAME0 + i], n) for i, n in enumerate(counts) if n]
+            if values[k] != base[k]:
+                rows[i][ITEM_CELLS[k][0]] = (chg_item_ratio(ITEM_CELLS[k], values[k], base[k]), values[k])
+
+    def key(i, c):
+        v = rows[i][c][1]
+        if c in (ITEM_COL_SPECIAL, ITEM_COL_LIFE):
+            return v
+        pct = item_pct((c, i), v)
+        return None if item_from_pct((c, i), pct) != v else ~pct if c == ITEM_COL_DUR else pct
+
+    chg_all(rows, alive, [()] + list(ITEM_COL_ITEMS[1:]), key)
+
+    def fact(p, v):
+        if p < CHG_VAR0:
+            return chg_fact(texts, CHG_ITEMS, p, v)
+        if v < 0:
+            return texts[TXT_CHG_VARS] % ((-1 - v) % CHG_VAR_VAL)
+        i, n = divmod(v, CHG_VAR_VAL)
+        variants = var_load(values, block, i)
+        _, col, value = chg_variant(variants, i, n)
+        text = chg_fact(texts, CHG_ITEMS, col, value)
+        return text if variants[n][0] == 100 else texts[TXT_CHG_VARIANT] % (variants[n][0], text)
+
+    names = [texts[TXT_ITEM_NAME0 + i] for i in range(ITEMS_N)] + [texts[TXT_CHG_ALL]]
+    return chg_list(CHG_ITEMS, rows, chg_only(texts, CHG_ITEMS, alive, come(share0), ITEMS_N, names), names, fact, alive)
 
 
 def tour_start(level, mask):

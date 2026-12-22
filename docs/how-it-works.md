@@ -535,8 +535,11 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The rows of the page *Erweitert*** (`payload/changes.py`). `erw_row_tune`, `erw_row_opp` and
   `erw_row_items` write the other settings, the preset's name and a description. A built-in preset of
   *Figuren* or *Items* has the text of its list. For all others, `chg_tune`, `chg_chars` and
-  `chg_items` list the values that differ from the game's. `chg_add` takes whole entries while there
-  is room and counts the rest. `erw_wrap` breaks a long text near its middle, but never in front of
+  `chg_items` fill a table with a score and a value per subject (character or item) and property. The
+  score is the ratio to the base value in %, so 50 % and 200 % both count 200. The base is the game's
+  value, or for changed values the preset they started from. `chg_all` moves what all subjects share to
+  the row *Alle*. `chg_emit` writes the subject with the highest score first, together with the subjects
+  that have the same values. `chg_put` takes whole entries while there is room and counts the rest. `erw_wrap` breaks a long text near its middle, but never in front of
   a number. `erw_row` and `changes_*` in `model.py` do the same in Python.
 - **Hidden rows.** `tour_hide` turns an item into an empty label, so the items keep their numbers
   and the keys skip it. `list_short` does this for the own column of *Figuren* and *Items*,

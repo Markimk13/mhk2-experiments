@@ -316,6 +316,9 @@ def emit_menu_data(a, version, hsv_all):
             target = tdisp(a, a.later(target[0]) + 4 * target[1])
         fx += struct.pack("<IHBBff", target, var_field(cell[1], ITEM_CELLS.index(cell)), mode, item_cell_row(*cell), fa, fb)
     a.data(fx, "Items: per strength its target (GameSettings offset or km_*), its strength in km_var, mode, row, a, b (items_on, ITEM_FX)")
+    a.label("chg_cells")                          # per column of the items' grid and item its cell, FFh: none (chg_key)
+    a.data(bytes(ITEM_CELLS.index((c, i)) if (c, i) in ITEM_CELLS else 0xFF for c in range(len(ITEM_COLS)) for i in range(ITEMS_N)),
+           "; chg_cells: 8 cells per column")
     a.label("var_cells")
     a.data(b"".join(bytes(var_cells(i)).ljust(VAR_STRENGTHS, b"\xff") for i in range(ITEMS_N)),
            "Items: the cells of each item's strengths (FFh none)")
