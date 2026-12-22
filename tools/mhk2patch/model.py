@@ -357,14 +357,19 @@ def erw_width(text):
 
 
 def erw_wrap(text):
-    """The text on two lines when it is too wide for one (erw_wrap): the break at the first space from near its
-    middle on that has no "%" and no digit behind it."""
+    """The text on lines of about the same width when it is too wide for one (erw_wrap): each ends at the first space
+    from near its share on that has no "%" and no digit behind it."""
     width = erw_width(text)
-    if width > ERW_LINE_WIDTH:
-        for m in re.finditer(" (?![^<>]*>)(?![%0-9])", text):
-            if erw_width(text[:m.end()]) >= width // 2 - ERW_WRAP_EARLY:
-                return text[:m.start()] + "<br>" + text[m.end():]
-    return text
+    if width <= ERW_LINE_WIDTH:
+        return text
+    step = width // -(-width // ERW_WRAP_LINE)
+    out, start, end = "", 0, step - ERW_WRAP_EARLY
+    for m in re.finditer(" (?![^<>]*>)(?![%0-9])", text):
+        if erw_width(text[:m.end()]) >= end:
+            out, start, end = out + text[start:m.start()] + "<br>", m.end(), end + step
+            if end + ERW_WRAP_EARLY + step > width:
+                break
+    return out + text[start:]
 
 
 def erw_row(texts, settings, desc="", changes=()):

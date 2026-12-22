@@ -36,8 +36,9 @@ When your values match no preset, the column *Own* shows *Changed* (*Geändert*)
 that your values match. The cursor jumps to it, and the lines below show its values. Press
 *Random* again for another one, or *Next* to drive it.
 
-You can also open the tuning page later, with the button *Tuning* on the page
-[*Advanced*](advanced.md) (*Erweitert*) of the championship page.
+You can also change the tuning later, on the tab *Tuning* of the page [*Advanced*](advanced.md)
+(*Erweitert*). Press ← or → there to choose a preset, and Enter to open its values. *All presets* (*Alle
+Vorlagen*) opens the tuning page.
 
 *Edit* (*Bearbeiten*) opens the page with all nine values:
 

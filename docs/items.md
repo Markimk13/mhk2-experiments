@@ -10,11 +10,8 @@ The settings hold for you and for the computer karts.
 ## Where to find it
 
 1. Go to the page *Select Championship* (*Meisterschaft wählen*), in any class.
-2. Select the button [*Advanced*](advanced.md) (*Erweitert*), then *Items*. The line below the button shows
-   *Special items* and *Box respawn*, such as *Special: 0 %, Box respawn: 3 s*. With
-   [*Per item*](#per-item) on, it shows *Box respawn*, the chosen preset and what it does, such as
-   *Box respawn: 1 s, Strong items: Every strength 200 %, the items by rank*.
-3. Change the values. *Back* (*Zurück*) or Esc takes you back to *Advanced*.
+2. Select the button [*Advanced*](advanced.md) (*Erweitert*), then the tab *Items*.
+3. Change the values. *Back* (*Zurück*) or Esc takes you back to the championship page.
 
 The button *Advanced* is there after you win your first championship. The settings behind it
 open step by step (see [Walkthrough](walkthrough.md)). The switch *Everything unlocked* opens
@@ -27,7 +24,7 @@ all of them at once.
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
 | *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s | 3 s (as in the game) | How soon an item box comes back after a kart took it |
-| *Per item* (*Pro Item*) | *Off* (*Aus*), *On* (*An*) | *Off* | *On*: each item has its own settings. A button *Items* replaces *Special items*. |
+| *Per item* (*Pro Item*) | *Off* (*Aus*), 11 presets, your own presets | *Off* | With a preset, each item has its own settings, and *Special items* is hidden. |
 | *Special items* (*Spezial-Items*) | 0 % to 100 % in steps of 10 % | 0 % (as in the game) | How often an item that a kart gets is a special one |
 
 Press ← or →, or click an arrow, to change a value. The values hold in both championships of
@@ -61,8 +58,8 @@ hole that lies where you are set back.
 
 ### Per item
 
-With *Per item* on, the button *Items: Standard* takes the place of *Special items*. It opens a
-list of presets, with your own ones in the column *Own* (*Eigene*):
+Press ← or → on the row *Per item* to choose a preset, and Enter to change its values. The button
+*All presets* (*Alle Vorlagen*) below the row opens the list, with your own presets in the column *Own* (*Eigene*):
 
 ![list of item presets](../screenshots/28-item-presets.png)
 

@@ -1,11 +1,10 @@
-"""The page "Erweitert" (PAGE_ERW, opened by its button on the championship page; user 2026-12-19): the
-buttons "Tuning" (tuning class only), "Gegner" and "Items", each with its settings and its preset (changes.py), and
-"Alles Zufall" and "Alles Standard" for all of them at once.
+"""What is set behind the button "Erweitert" of the championship page (user 2026-12-19): the lines under it, and
+"Alles Zufall" and "Alles Standard" for "Tuning", "Gegner" and "Items" at once. The pages themselves: tabs.py.
 """
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
-from .opponents import champ_line
+from .ops import at, ins
 
 
 def cmp_mem(a, target, value):          # cmp dword ptr [ebp+disp],imm8
@@ -22,12 +21,6 @@ def erw_value(a, off, std, text_id):
     a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
     a.call("erw_add")
     a.label(lab)
-
-
-def erw_row_y(a, button, y):
-    """A button of the page with its text to height y. eax = the items."""
-    for item, dy in ((button, 0), (button + 1, ERW_Y_LINE)):
-        item_float(a, item, 0x28, y + dy)
 
 
 def emit_erw_texts(a):
@@ -219,112 +212,8 @@ def emit_erw_line(a):
     a.raw("C3", "ret")
 
 
-def emit_erw_page(a):
-    """The page "Erweitert" as the menu builds it (erw_build)."""
-    # ecx = menu. Outside the tuning class its button and lines are empty labels, so the items keep their
-    # numbers, and the other two rows stand further up. The cursor: the first button.
-    a.label("erw_build")
-    a.raw("60", "pushad")
-    a.raw("8B F1", "mov         esi,ecx")
-    a.call("tune_base")
-    a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
-    a.call(ITEMS_CLEAR)
-    a.call("tune_defaults")
-    t_mov(a, "ebx", GP_POINTER)
-    for text_id, text, y in zip((TXT_ERW_TUNE, TXT_CHAMP_OPP, TXT_ITEMS_BUTTON), ("erw_row_tune", "erw_row_opp", "erw_row_items"),
-                                ERW_Y_ROWS):
-        a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
-        a.raw("BA " + _le(y), "mov         edx,%s" % _imm(y))
-        a.call("tune_button")
-        champ_line(a, text, y + ERW_Y_LINE, TXT_ERW_ROW_LABEL)
-    for text_id, y in ((TXT_ERW_RANDOM, ERW_Y_RANDOM), (TXT_ERW_STD, ERW_Y_STD), (TXT_BACK, TUNE_Y_BACK)):
-        a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
-        a.raw("BA " + _le(y), "mov         edx,%s" % _imm(y))
-        a.call("tune_button")
-    a.raw("B8 " + _le(TXT_ERW_TITLE), "mov         eax,%s" % _imm(TXT_ERW_TITLE))
-    a.call("tune_title")
-    # the walkthrough: "Alles Zufall" and "Items" come later
-    t_tour(a, TOUR_EVERYTHING)
-    a.jcc_short("jae", "erw_build_random")
-    a.raw("B8 " + _le(ERW_ITEM_RANDOM), "mov         eax,%s" % _imm(ERW_ITEM_RANDOM))
-    a.call("tour_hide")
-    a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
-    item_float(a, ERW_ITEM_STD, 0x28, ERW_Y_STD_ALONE)
-    a.label("erw_build_random")
-    t_tour(a, TOUR_ITEMS)
-    a.jcc_near("jae", "erw_build_rows")
-    for item in (ERW_ITEM_ITEMS, ERW_ITEM_ITEMS_LINE):
-        a.raw("B8 " + _le(item), "mov         eax,%s" % _imm(item))
-        a.call("tour_hide")
-    a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
-    for item, y in zip((ERW_ITEM_TUNE, ERW_ITEM_OPP), ERW_Y_ROWS_PLAIN):
-        erw_row_y(a, item, y)
-    a.label("erw_build_rows")
-    select_item(a, ERW_ITEM_TUNE)
-    a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
-    a.jcc_near("je", "erw_build_done")
-    select_item(a, ERW_ITEM_OPP)
-    for item in (ERW_ITEM_TUNE, ERW_ITEM_TUNE_LINE):
-        a.raw("B8 " + _le(item), "mov         eax,%s" % _imm(item))
-        a.call("tour_hide")
-    a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
-    for item, y in zip((ERW_ITEM_OPP, ERW_ITEM_ITEMS), ERW_Y_ROWS_PLAIN):
-        erw_row_y(a, item, y)
-    t_tour(a, TOUR_ITEMS)
-    a.jcc_short("jae", "erw_build_done")
-    erw_row_y(a, ERW_ITEM_OPP, ERW_Y_ONE)
-    a.label("erw_build_done")
-    a.raw("61", "popad")
-    a.raw("C2 04 00", "ret         4")
-
-
-def emit_erw_input(a):
-    """The page's input (erw_update) and its two buttons for everything at once (erw_random, erw_std)."""
-    a.label("erw_update")
-    a.raw("53", "push        ebx")
-    a.raw("56", "push        esi")
-    a.raw("57", "push        edi")
-    a.raw("55", "push        ebp")
-    a.raw("8B F1", "mov         esi,ecx")
-    a.call("tune_base")
-    t_mov(a, "ebx", GP_POINTER)
-    a.raw("FF 74 24 14", "push        dword ptr [esp+14h]")          # the frame time
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(MENU_NAVIGATE)
-    t_lea(a, "eax", STR_MENU_BACK)
-    a.call("tune_pressed")
-    a.jcc_near("je", "erw_update_back")
-    t_lea(a, "eax", STR_MENU_SELECT)
-    a.call("tune_pressed")
-    a.jcc_near("jne", "tune_out")
-    a.raw("8B BE 48 01 00 00", "mov         edi,dword ptr [esi+00000148h]")
-    for item, page in ((ERW_ITEM_TUNE, PAGE_TUNING), (ERW_ITEM_OPP, PAGE_OPP), (ERW_ITEM_ITEMS, PAGE_ITEMS)):
-        a.raw("83 FF %02X" % item, "cmp         edi,%s" % _imm(item))
-        a.jcc_short("jne", "erw_update_not%d" % item)
-        if item == ERW_ITEM_TUNE:
-            t_store(a, "km_erw", 1)
-        open_page(a, page)
-        a.jmp("tune_out")
-        a.label("erw_update_not%d" % item)
-    a.raw("83 FF %02X" % ERW_ITEM_BACK, "cmp         edi,%s" % _imm(ERW_ITEM_BACK))
-    a.jcc_near("je", "erw_update_back")
-    d = CONF_ERW_RANDOM - ERW_ITEM_RANDOM
-    assert CONF_ERW_STD - ERW_ITEM_STD == d and ERW_ITEM_STD == ERW_ITEM_RANDOM + 1
-    a.raw("83 FF %02X" % ERW_ITEM_RANDOM, "cmp         edi,%s" % _imm(ERW_ITEM_RANDOM))
-    a.jcc_near("jb", "tune_out")
-    a.raw("83 FF %02X" % ERW_ITEM_STD, "cmp         edi,%s" % _imm(ERW_ITEM_STD))
-    a.jcc_near("ja", "tune_out")                         # (none: -1)
-    a.raw("8D 47 %02X" % d, "lea         eax,[edi+%d]" % d)
-    t_mem(a, "89", 0, CONF_KIND, "mov         dword ptr %s,eax")
-    a.call("erw_unsaved")
-    a.jcc_near("je", "erw_conf_yes")                      # nothing to lose: at once
-    open_page(a, PAGE_CONF)
-    a.jmp("tune_out")
-    a.label("erw_update_back")
-    open_page(a, PAGE_CHAMP)                              # the cursor on "Starte Meisterschaft" (user, 2026-12-12)
-    select_item(a, CHAMP_ITEM_START)
-    a.jmp("tune_out")
-
+def emit_erw_all(a):
+    """The two buttons for everything at once (erw_random, erw_std), and whether they lose something (erw_unsaved)."""
     # Would the button of CONF_KIND overwrite values that no preset has? The tuning
     # class's (both buttons), the rows of "Figuren" and the grid of "Items" ("Alles Zufall"; "Alles
     # Standard" leaves them, it switches "Pro Figur" and "Pro Item" off). Returns "not equal" if it would.
@@ -420,7 +309,7 @@ def emit_erw_question(a):
     a.call("tune_title")
     a.jmp("conf_build_select")
 
-    # "Ja" (erw_conf_yes; erw_update comes here too when nothing gets lost: CONF_KIND is set), then, as after
+    # "Ja" (erw_conf_yes; tab_button comes here too when nothing gets lost: CONF_KIND is set), then, as after
     # "Abbrechen", the page with its values, the cursor on the button again (so it can be pressed again).
     a.label("erw_conf_yes")
     cmp_mem(a, CONF_KIND, CONF_ERW_STD)
@@ -432,9 +321,7 @@ def emit_erw_question(a):
     a.label("erw_conf_done")
     a.call("play_toggle")
     a.label("erw_conf_no")
-    open_page(a, PAGE_ERW)
+    ins(a, f"mov eax,[ebp+{at(a, 'km_tab')}]; call tab_go; call tab_of")
     t_mem(a, "8B", 0, CONF_KIND, "mov         eax,dword ptr %s")
-    d = CONF_ERW_RANDOM - ERW_ITEM_RANDOM
-    a.raw("83 E8 %02X" % d, "sub         eax,%d" % d)
-    a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
+    ins(a, f"lea eax,[eax+edx+{TAB_RANDOM - CONF_ERW_RANDOM}]; mov [esi+0x148],eax")
     a.jmp("tune_out")

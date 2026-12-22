@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
-from .ops import ins
+from .ops import at, ins
 
 
 def emit_random_preset(a):
@@ -45,12 +45,12 @@ def emit_random_preset(a):
 
 LIST_FIELDS = ("p", "ITEMS", "N", "TXT_INFO0", "TXT_HEAD0", "TXT_TITLE", "PRESET", "X", "ITEM_EDIT", "ITEM_BACK",
                "ITEM_RANDOM", "ITEM_HEADS", "ITEM_INFO", "NAV_N", "PAGE", "PAGE_EDIT", "PAGE_BACK", "ITEM_BACK_TO",
-               "STEP", "SHIFT")
+               "STEP", "SHIFT", "SWITCH")
 FIGL_LIST = SimpleNamespace(
     p="figl", ITEMS=FIGL_ITEMS, N=FIGL_N, TXT_INFO0=TXT_FIGL_INFO0, TXT_HEAD0=TXT_FIGL_HEAD0, TXT_TITLE=TXT_CHARS_TITLE,
     PRESET=CHARS_PRESET_VALUE, X=FIGL_X, ITEM_EDIT=FIGL_ITEM_EDIT, ITEM_BACK=FIGL_ITEM_BACK, ITEM_RANDOM=FIGL_ITEM_RANDOM,
     ITEM_HEADS=FIGL_ITEM_HEADS, ITEM_INFO=FIGL_ITEM_INFO, NAV_N=FIGL_NAV_N, PAGE=PAGE_FIGL, PAGE_EDIT=PAGE_CHARS,
-    PAGE_BACK=PAGE_OPP, ITEM_BACK_TO=OPP_ITEM_CHARS, STEP=TOUR_CHARS_EDIT, SHIFT=-100.0)
+    PAGE_BACK=PAGE_OPP, ITEM_BACK_TO=OPP_ITEM_PERCHAR, STEP=TOUR_CHARS_EDIT, SHIFT=-100.0, SWITCH=PERCHAR_VALUE)
 assert sorted(vars(FIGL_LIST)) == sorted(LIST_FIELDS)
 
 
@@ -305,6 +305,7 @@ def list_input(a, L):
     a.raw("83 F8 %02X" % L.ITEM_EDIT, "cmp         eax,%s" % _imm(L.ITEM_EDIT))
     a.jcc_short("jne", L.p + "_update_notedit")
     a.call(L.p + "_detach")
+    ins(a, f"mov [ebx+{L.SWITCH}],1; mov [ebp+{at(a, 'km_tabedit')}],0")
     open_page(a, L.PAGE_EDIT)
     a.jmp("tune_out")
     a.label(L.p + "_update_notedit")
@@ -323,12 +324,14 @@ def list_input(a, L):
     a.call("random_preset")
     a.raw("40", "inc         eax")
     a.call(L.p + "_choose")
+    ins(a, f"mov [ebx+{L.SWITCH}],1")                       # (a choice counts: "Pro Figur" / "Pro Item" on)
     a.call("play_toggle")
     open_page(a, L.PAGE)                                    # (the cursor on the chosen entry)
     a.jmp("tune_out")
     a.label(L.p + "_update_choose")                         # an entry: chosen, then "Bearbeiten"
     a.raw("0F B6 84 85 " + _le(tab), "movzx       eax,byte ptr [ebp+eax*4+%08Xh]" % tab)
     a.call(L.p + "_choose")
+    ins(a, f"mov [ebx+{L.SWITCH}],1")
     a.call("play_toggle")
     open_page(a, L.PAGE)
     ins(a, f"mov eax,{L.ITEM_EDIT}; mov edx,[esi+0x134]; cmp [edx+{L.ITEM_EDIT * MENU_ITEM_SIZE}],0; jne {L.p}_update_cursor",

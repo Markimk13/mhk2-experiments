@@ -435,18 +435,18 @@ class FiguresList(unittest.TestCase):
             lines = dict(text_overrides(lang, lines_only=True))
             names = [lines[TXT_FIGL_NAME0 + e] for e in range(FIGL_N)]
             self.assertEqual(len(set(names)), FIGL_N)
-            self.assertTrue(all(len(n) < 0x40 for n in names))         # figl_preset_text's buffer
+            self.assertTrue(all(len(n) < 0x40 for n in names))         # tune_text's buffer
             for e in range(FIGL_N):
                 self.assertIn(names[e] + ":", lines[TXT_FIGL_INFO0 + e])
                 self.assertLessEqual(lines[TXT_FIGL_INFO0 + e].count("<br>"), 2)      # three lines fit above the buttons
             self.assertEqual(lines[TXT_OPP_VALUES_PRESET].count("%s"), 2)
-            self.assertEqual(lines[TXT_CHARS_BUTTON_PRESET].count("%s"), 1)
-            self.assertLess(len(lines[TXT_CHARS_BUTTON_PRESET] % max(names, key=len)), 0x80)
+            self.assertEqual(lines[TXT_PERCHAR_ROW + 1].count("%s"), 1)
+            self.assertLess(len(lines[TXT_PERCHAR_ROW + 1] % max(names, key=len)), 0x40)
         de = dict(text_overrides("de", lines_only=True))
-        self.assertEqual((de[TXT_PERCHAR_ROW], de[TXT_PERCHAR_ROW + 1]), ("Pro Figur: Aus", "Pro Figur: An"))
+        self.assertEqual((de[TXT_PERCHAR_ROW], de[TXT_PERCHAR_ROW + 1]), ("Pro Figur: Aus", "Pro Figur: %s"))
         self.assertEqual(de[TXT_FIGL_NAME0], "Geändert")
         self.assertEqual(de[TXT_OPP_VALUES_PRESET] % ("12", "Gleich schnell"), "Computer-Karts 12, Gleich schnell")
-        self.assertEqual(de[TXT_CHARS_BUTTON_PRESET] % "Profis", "Figuren: Profis")
+        self.assertEqual(de[TXT_CHARS_BUTTON_PRESET], "Alle Vorlagen")
 
 
 class ChampCustom(unittest.TestCase):

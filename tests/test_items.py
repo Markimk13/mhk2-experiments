@@ -14,8 +14,8 @@ from mhk2patch.consts import (CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW
                               ITEMS_END, ITEMS_MARK, KITEM_LEN_SITES, PAGE_ITEMS, RESPAWN_ROW, RESPAWN_STD,
                               ROW_ITEM_LAST, ROW_ITEM_RESPAWN, ROW_ITEM_SPECIAL, ROW_LAST, SPEC_GS_CALLS, SPEC_LEN,
                               SPEC_LEN_SITES, SPECIAL_ROW, SUB_PAGES, TUNE_LIMIT_ITEM, TXT_INFO, TXT_ITEM_RESPAWN_INFO,
-                              TXT_ITEM_RESPAWN_ROW, TXT_ITEM_SPECIAL_INFO, TXT_ITEM_SPECIAL_ROW, TXT_ITEMS_BUTTON,
-                              TXT_ITEMS_LINE, TXT_ITEMS_SECS, TXT_ITEMS_TITLE, row_offset,
+                              TXT_ITEM_RESPAWN_ROW, TXT_ITEM_SPECIAL_INFO, TXT_ITEM_SPECIAL_ROW,
+                              TXT_ITEMS_LINE, TXT_ITEMS_SECS, row_offset,
                               ROW_ITEM_PERITEM, ROW_ITEM_CELL0, ITEM_CELLS, ITEM_COL_ITEMS, ITEM_COLS, ITEMS_N,
                               ITEM_PERITEM_VALUE, ITEM_CELL_VALUES, ITEM_PRESET_VALUE, ITEMS3_MARK, ITEM_OWN_VALUES,
                               ITEM_CELLS_LIFE, ITEM_PRESETS, ITEMS_CHANGED, LIST_OWN0, LIST_ALL, ITEMS_STD, ITML_N, ITML_COLUMNS, ITEMS_ITEM_ROWS,
@@ -24,7 +24,7 @@ from mhk2patch.consts import (CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW
                               HIT_ANIM_LEN, HIT_FALL_ENDS, HIT_XFIELD_S, HOLE_ANIM_RATE, SPIN_STEP, HOLE_STEP, FALL_STORE, HOLD_Y_SITES, XFIELD_FLAG_SITE, BORDER_SITE, KARTS_MAX, TXT_PERITEM_ROW, TXT_ITEMS_LINE_PRESET,
                               TXT_PAUSE_ITEMS, TXT_PAUSE_OPP, TXT_CHAMP_OPP_VALUES, OPP_TEXT_BUF,
                               TXT_ITEMD_FMT0, TXT_ITEMD_PLACE, TXT_ITEM_NAME0, TXT_ITML_NAME0, TXT_ITML_INFO0,
-                              TXT_ITEMS_LIST_BUTTON, SHARE_ROW, FACTOR_ROW, PERITEM_ROW, item_preset_values,
+                              SHARE_ROW, FACTOR_ROW, PERITEM_ROW, item_preset_values,
                               item_std_values, itml_nav, ITML_ITEM_EDIT, ITML_ITEM_BACK,
                               ITEM_COL_LIFE, LIFE_ROW, ITEMD_X_COLS, TXT_ITEMD_NEVER, ITEM_CELL_LIFE0, ITEMS3_MAGIC,
                               ITEMS3_OLD, ITEMS4_OLD, ITEMS5_OLD, LIFE_HOOKS, ITEM_BIRTH, KART_MEM, PU_HOLE, LIFE_HOLE_CLOSE,
@@ -96,8 +96,6 @@ class Texts(unittest.TestCase):
         for lang, secs, half, respawn, line in (("de", "3 s", "2.5 s", "Neue Box: 2.5 s", "Spezial: 0 %, Neue Box: 3 s"),
                                                 ("en", "3 s", "2.5 s", "Box respawn: 2.5 s", "Special: 0 %, Box respawn: 3 s")):
             t = dict(text_overrides(lang, lines_only=True))
-            self.assertEqual(t[TXT_ITEMS_BUTTON], "Items")
-            self.assertIn("Items", t[TXT_ITEMS_TITLE])
             self.assertEqual(t[TXT_ITEMS_SECS] % 3, secs)
             self.assertEqual(t[TXT_ITEMS_SECS + 1] % (2, 5), half)
             self.assertEqual(t[TXT_ITEM_RESPAWN_ROW] % half, respawn)
@@ -374,7 +372,7 @@ class PerItem(unittest.TestCase):
             t = dict(text_overrides(lang, lines_only=True))
             self.assertIn(":", t[TXT_PERITEM_ROW])
             self.assertIn(":", t[TXT_PERITEM_ROW + 1])
-            self.assertIn("%s", t[TXT_ITEMS_LIST_BUTTON])
+            self.assertIn("%s", t[TXT_PERITEM_ROW + 1])
             for c in range(len(ITEM_COLS)):
                 text = t[TXT_ITEMD_FMT0 + c] % ((100, 100) if c == ITEM_COL_SHARE else 400)
                 self.assertLess(len(text), 0x40)
@@ -402,7 +400,7 @@ class PerItem(unittest.TestCase):
             for e in range(ITML_N):
                 self.assertTrue(t[TXT_ITML_NAME0 + e])
                 self.assertIn(t[TXT_ITML_NAME0 + e] + ":", t[TXT_ITML_INFO0 + e])
-                self.assertLess(len(t[TXT_ITEMS_LIST_BUTTON] % t[TXT_ITML_NAME0 + e]), 0x40)
+                self.assertLess(len(t[TXT_PERITEM_ROW + 1] % t[TXT_ITML_NAME0 + e]), 0x40)
             for k, v in t.items():
                 if TXT_PERITEM_ROW <= k <= TXT_ITEMS_LINE_PRESET or TXT_ITML_NAME0 <= k < TXT_ITML_INFO0 + ITML_N:
                     self.assertNotIn(";", v, (lang, k))

@@ -27,8 +27,8 @@ versions stay.
   to overtake the whole field again. The default *nach Wertung* keeps the game's grid.
   ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 - **Computer karts:** each character can have its own *Tempo* and drive improved or not. Switch
-  on the new row *Pro Figur* on the page *Gegner*, then set the values on the new page
-  *Figuren* (button *Figuren* right below *Pro Figur*, then *Bearbeiten*). Copies of a character drive with its
+  on the new row *Pro Figur* on the page *Gegner* with →, then set the values on the new page
+  *Figuren* (Enter on the row). Copies of a character drive with its
   values. With *Pro Figur* on, the rows *Tempo* and *Verbesserte Gegner* of *Gegner* are hidden;
   with it off (the default) they count for all. The line under the button *Gegner* then shows
   the range of *Tempo* of your opponents and how many of them drive improved, such as *Tempo
@@ -41,13 +41,13 @@ versions stay.
   then has the 6 other characters as before, and from the 8th kart on your character joins in
   as *Moorhuhn 2*. With *Pro Figur* off, nothing changes.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
-- **Computer karts:** the button *Figuren* opens a list of presets, built like the tuning page:
+- **Computer karts:** *Pro Figur* has a list of presets (button *Alle Vorlagen*), built like the tuning page:
   *Standard* (as in the game), *Gleich schnell*, *Rivale*, *Umgekehrt*, *Profis* (*Tempo*),
   *Riesen*, *Zwerge*, *David gegen Goliath* (sizes), *Schneemänner* and *Chaos*. Every preset
   except *Standard* drives with *Verbessert* on for all characters. Enter chooses one, and
   *Bearbeiten* shows its values. You can save 8 presets of your own there, with names, as in the
-  tuning class. The button and the line under *Gegner* show the preset, such as
-  *Figuren: Profis* and *Computer-Karts 49, Profis*.
+  tuning class. The row and the line under *Erweitert* show the preset, such as
+  *Pro Figur: Profis* and *Computer-Karts 49, Profis*.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Opponents](docs/opponents.md#per-character)
 - **Computer karts:** the preset *Gleich schnell* of *Figuren* sets the *Tempo* of each
   character at the start of every race, for the class or the tuning values of that race. Each
@@ -99,7 +99,7 @@ versions stay.
   50 % against at least 6 computer karts that are all at 200 %). Like the other achievements
   that need the page *Gegner*, they show as *?* until you unlock the tuning class.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
-- **Items:** a new page *Items*, with its button under *Gegner* on the page *Erweitert*, sets
+- **Items:** a new page *Items*, a tab of the page *Erweitert*, sets
   the items of your championships: how soon an item box comes back (*Neue Box*, 1 s to 5 s, the
   game has 3 s) and how often an item is a special one, three times as large, long or far
   (*Spezial-Items*: while you hold one, its icon is large and gold; your own special item
@@ -151,10 +151,12 @@ versions stay.
   *Schwerkraft*: how long a kart that fell into water or off the track waits until it is set back, from
   0 % (at once) to 400 % of the game's time. 100 % is the game's time and the value of every preset.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Tuning class](docs/tuning-class.md#the-settings)
-- **Championship:** a new page *Erweitert*, with its button on the championship page, shows the settings
-  of your championship at a glance: *Gegner*, *Items* and, in the tuning class, *Tuning*. The lines
+- **Championship:** a new page *Erweitert*, with its button on the championship page, has the settings
+  of your championship on three tabs: *Gegner*, *Items* and, in the tuning class, *Tuning*. ← and → switch the
+  tab. On the row *Vorlage*, *Pro Figur* or *Pro Item*, ← and → choose a preset at once, and Enter opens its
+  values. The lines
   under the button show the settings that you changed and then the preset, such as *Gegner: Karts 20,
-  Riesen*. The page also says what each preset does. For your own presets, it lists what differs from the
+  Riesen*. The tab says what its preset does. For your own presets, it lists what differs from the
   game, the largest change first: *Ohne Hank; Pumpkin: Größe 200 %, Tempo 150 %*. For changed values, it
   names the preset you started from and lists only your changes: *Riesen (geändert): Hank: Größe 200 %*.
   *Alles Zufall* draws
@@ -217,7 +219,7 @@ versions stay.
   to 200 % in steps of 25 %). Lower values made the karts crawl.
   A value of an older save outside these steps moves to the next one at the next press.
 - **Computer karts:** the rows with two values on the pages *Gegner* and *Figuren* (*Startplatz*,
-  *Pro Figur*, *Verbessert*) switch back and forth with the same arrow key, as the game's own
+  *Verbessert*) switch back and forth with the same arrow key, as the game's own
   switches do. Before, they stopped at the second value.
 - **Computer karts:** the line under the button *Gegner* says *verbesserte Figuren* instead of
   *verbessert*, because the number counts characters, not karts.
@@ -230,8 +232,8 @@ versions stay.
   plus 19 units/s (68 km/h), and lands about 12 m ahead of the kart, in every class. Before, it
   always flew at 60 units/s and got faster above 150 cc, so in the faster classes the kart drove
   into its own hole; thrown backwards, it still drops right behind the kart.
-- **Championship:** the button *Gegner* moved from the championship page to the new page
-  *Erweitert*. Back from *Erweitert*, the cursor is on *Starte Meisterschaft*, the next thing you
+- **Championship:** the button *Gegner* of the championship page is a tab of the new page
+  *Erweitert* now. Back from *Erweitert*, the cursor is on *Starte Meisterschaft*, the next thing you
   usually want.
 - **Finish:** the last place of a race always gets the animation and sound of a lost race,
   also in a field of 2 or 3 karts. Before, places 1 to 3 always cheered.

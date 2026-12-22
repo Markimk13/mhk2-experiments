@@ -6,6 +6,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import ins
 
 
 def champ_step(a, frm, to, label):               # from item `frm`: the game steps on from `to`
@@ -922,7 +923,12 @@ def emit_champ_input(a):
     a.jcc_short("jne", "champ_update_game")
     a.raw("83 BE 48 01 00 00 %02X" % CHAMP_ITEM_ERW, "cmp         dword ptr [esi+00000148h],%s" % _imm(CHAMP_ITEM_ERW))
     a.jcc_short("jne", "champ_update_game")
+    t_mov(a, "eax", GP_POINTER)                           # its first tab: "Tuning" in the tuning class, else "Gegner"
+    ins(a, f"cmp [eax+16],5; jne champ_update_opp")
     open_page(a, PAGE_ERW)
+    a.jmp("tune_out")
+    a.label("champ_update_opp")
+    open_page(a, PAGE_OPP)
     a.jmp("tune_out")
     a.label("champ_update_game")
     a.raw("8B CE", "mov         ecx,esi")

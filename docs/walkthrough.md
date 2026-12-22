@@ -60,10 +60,9 @@ Some wins need more than the map says:
 - **Step 2:** *Pace* (*Tempo*) has to be faster than the default of the class that you drive: above
   0 % up to 150 cc, above 50 % in 200 cc, above 100 % in 250 cc and *Tuning*. A slower *Pace* does
   not count. For *Improved opponents* (*Verbesserte Gegner*), one kart is enough.
-- **Steps 4 and 6:** switch on *Per character* (*Pro Figur*) or *Per item* (*Pro Item*), and choose
-  another preset than *Standard*. When they open, *Equal pace* (*Gleich schnell*) and *All equal*
-  (*Alle gleich*) are already chosen. You only have to switch them on.
-
+- **Steps 4 and 6:** press → on the row *Per character* (*Pro Figur*) or *Per item* (*Pro Item*) to switch it on. Win
+  with another preset than *Standard*. When they open, *Equal pace* (*Gleich schnell*) and *All equal*
+  (*Alle gleich*) are already chosen, so one press is enough.
 - **Step 7:** switch on *Per item*, change a value under *Edit* (*Bearbeiten*) or choose a preset of
   your own. A built-in preset does not count.
 

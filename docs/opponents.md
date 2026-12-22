@@ -12,9 +12,8 @@ hold in every class.
 ## Where to find it
 
 1. Go to the page *Select Championship* (*Meisterschaft wählen*), in any class.
-2. Select the button [*Advanced*](advanced.md) (*Erweitert*), then *Opponents*. The line below the
-   button *Opponents* shows *Pace*, *Computer karts* and *Improved opponents*.
-3. Change the values. *Back* (*Zurück*) or Esc takes you back to *Advanced*.
+2. Select the button [*Advanced*](advanced.md) (*Erweitert*), then the tab *Opponents*.
+3. Change the values. *Back* (*Zurück*) or Esc takes you back to the championship page.
 
 The button *Advanced* is there after you win your first championship. The settings behind it
 open step by step (see [Walkthrough](walkthrough.md)). The switch *Everything unlocked* opens
@@ -30,7 +29,7 @@ all of them at once.
 | *Computer karts* | *Random* (*Zufall*), 1 to 49 (two players: 1 to 48) | 6 | How many computer karts race with you |
 | *Improved opponents* | 0 to 6 | 0 | How many of the six computer karts use the better driver |
 | *Starting position* | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) | *by rank* | Where you start in the races of a championship |
-| *Per character* | *Off* (*Aus*), *On* (*An*) | *Off* | *Off*: *Pace* and *Improved opponents* count for all karts. *On*: each character has its own values. Choose a preset or set them under *Characters* (*Figuren*). |
+| *Per character* | *Off* (*Aus*), ten presets, your own presets | *Off* | *Off*: *Pace* and *Improved opponents* count for all karts. With a preset, each character has its own values. |
 
 Press ← or →, or click an arrow, to change a value. The values hold in both championships of
 every class. In a time trial, they have no effect.
@@ -129,14 +128,13 @@ With two players, both start at the back, in the order of their standings.
 
 ### Per character
 
-Switch *Per character* on to give each character its own values:
+*Per character* gives each character its own values:
 
-1. Set *Per character* to *On*.
-2. Select the button *Characters* right below it. It shows the preset that you chose, for
-   example *Characters: Standard*. The list of presets opens.
-3. Select a preset and press Enter. Then select *Edit* (*Bearbeiten*) if you want to change its
-   values.
-4. Select *Back* (*Zurück*) to go back to *Opponents*.
+1. Move to the row *Per character* and press → until you see the preset that you want.
+2. Press Enter if you want to change its values. Esc takes you back.
+
+The button *All presets* (*Alle Vorlagen*) below the row opens the list of all presets. Enter chooses one and
+switches *Per character* on.
 
 ![list of presets](../screenshots/26-character-presets.png)
 
@@ -147,7 +145,7 @@ change: *Pace*, *Size* and *Characters*. Your choice is green. Below the list, a
 have now. The list jumps right to it, and it is your choice as if you had selected it. Select
 *Random* again for another one.
 
-*Edit* opens the page with the values of each character. Its title shows the chosen preset, and
+*Edit* (*Bearbeiten*) opens the page with the values of each character. Its title shows the chosen preset, and
 *(changed)* (*(geändert)*) behind it when you change a value.
 
 ![page Characters](../screenshots/25-characters.png)
@@ -175,8 +173,8 @@ The last row, *You* (*Du*), has only *Size* and *Strength*. It sets them for you
 players, it sets them for both players' karts.
 
 While *Per character* is on, the page *Opponents* hides *Pace* and *Improved opponents*. The text
-below the button *Opponents* then shows the computer karts, the preset and what it does (see
-[Advanced](advanced.md#how-to-use-it)). The pause page shows the name, for example *Computer karts 49,
+of the tab then shows the computer karts, the preset and what it does (see
+[Advanced](advanced.md#the-text-of-a-tab)). The pause page shows the name, for example *Computer karts 49,
 Pros*. For values without a preset, it shows the range of *Pace* and the number of improved characters,
 for example *Pace 30 - 80 %, Computer karts 6, improved characters 2 (per character)*.
 Copies of a character drive with its values.

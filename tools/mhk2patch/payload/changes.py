@@ -10,8 +10,8 @@ from .common import *
 from .ops import at, ins
 
 # The frame of erw_row_*: the settings with the name, the description, both together; where the text goes
-ROW_L, ROW_R = OPP_TEXT_BUF, OPP_TEXT_BUF + 0x100
-ROW_DST = ROW_R + CHAMP_LINE_BUF
+ROW_L, ROW_R = OPP_TEXT_BUF, OPP_TEXT_BUF + 0x180
+ROW_DST = ROW_R + TAB_TEXT_BUF
 ROW_FRAME = ROW_DST + 4
 CELLS = ITEM_CELL_VALUES
 ROW = 4 * CHG_PROPS                 # the bytes of a subject in km_chgm
@@ -345,7 +345,7 @@ def row_settings(a, p):
 
 def emit_erw_rows(a):
     """A row's whole text: erw_row_tune, erw_row_opp, erw_row_items (model.erw_row)."""
-    # The text of a row into edx (CHAMP_LINE_BUF bytes). ebp = tune_T. Clobbers eax, ecx, edx.
+    # The text of a row into edx (TAB_TEXT_BUF bytes). ebp = tune_T. Clobbers eax, ecx, edx.
     for p in ("tune", "opp", "items"):
         a.label("erw_row_" + p)
         a.raw("53", "push        ebx")
@@ -448,17 +448,12 @@ def emit_erw_wrap(a):
     a.label("erw_width_char")
     a.raw("C3", "ret")
 
-    # The text at esi to edi; wider than ERW_LINE_WIDTH, with <br> for a space near its middle (not one before
-    # "%" or a digit: "Motorkraft 200 %" stays together). Clobbers eax, ecx, edx, esi, edi.
-    a.label("erw_wrap")
-    a.call("erw_width")
-    a.raw("BA FF FF FF 7F", "mov         edx,7FFFFFFFh")
-    a.raw("83 F9 %02X" % ERW_LINE_WIDTH, "cmp         ecx,%s" % _imm(ERW_LINE_WIDTH))
-    a.jcc_short("jbe", "erw_wrap_copy")
-    a.raw("8B D1", "mov         edx,ecx")
-    a.raw("D1 EA", "shr         edx,1")
-    a.raw("83 EA %02X" % ERW_WRAP_EARLY, "sub         edx,%d" % ERW_WRAP_EARLY)
-    a.label("erw_wrap_copy")
+    # The text at esi to edi; wider than ERW_LINE_WIDTH, on lines of about the same width, at most ERW_WRAP_LINE and
+    # a word, with <br> for a space (not one before "%" or a digit: "Motorkraft 200 %" stays together). edx = where
+    # the next line may end. Clobbers eax, ecx, edx, esi, edi.   [esp] a line's width, +4 the text's
+    ins(a, "erw_wrap:; call erw_width; push ecx; push 0; mov edx,0x7FFFFFFF",
+        f"cmp ecx,{ERW_LINE_WIDTH}; jbe erw_wrap_copy; lea eax,[ecx+{ERW_WRAP_LINE - 1}]; xor edx,edx; mov ecx,{ERW_WRAP_LINE}; div ecx; mov ecx,eax",
+        f"mov eax,[esp+4]; xor edx,edx; div ecx; mov [esp],eax; lea edx,[eax-{ERW_WRAP_EARLY}]", "erw_wrap_copy:")
     a.raw("33 C9", "xor         ecx,ecx")
     a.label("erw_wrap_next")
     a.raw("8A 06", "mov         al,byte ptr [esi]")
@@ -482,7 +477,7 @@ def emit_erw_wrap(a):
     a.jcc_short("jbe", "erw_wrap_next")
     a.raw("C7 47 FF " + b"<br>".hex(" ").upper(), "mov         dword ptr [edi-1],3E72623Ch")
     a.raw("83 C7 03", "add         edi,3")
-    a.raw("BA FF FF FF 7F", "mov         edx,7FFFFFFFh")
+    ins(a, f"add edx,[esp]; mov eax,[esp]; lea eax,[eax+edx+{ERW_WRAP_EARLY}]; cmp eax,[esp+4]; jbe erw_wrap_next; mov edx,0x7FFFFFFF")   # (the last line)
     a.jmp_short("erw_wrap_next")
     a.label("erw_wrap_tag")
     a.raw("8A 06", "mov         al,byte ptr [esi]")
@@ -492,5 +487,4 @@ def emit_erw_wrap(a):
     a.raw("3C 3E", "cmp         al,3Eh")
     a.jcc_short("jne", "erw_wrap_tag")
     a.jmp_short("erw_wrap_next")
-    a.label("erw_wrap_done")
-    a.raw("C3", "ret")
+    ins(a, "erw_wrap_done:; add esp,8; ret")

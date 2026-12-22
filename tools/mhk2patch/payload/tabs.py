@@ -1,0 +1,183 @@
+"""The three tabs behind "Erweitert" (user 2026-12-21): "Tuning" (PAGE_ERW, only in the tuning class), "Gegner"
+(PAGE_OPP) and "Items" (PAGE_ITEMS). Each is a page of its own (sub_build) that gets the same tab row, "Alles
+Zufall" and "Alles Standard" (tabs_build). The row of a preset (row 0 "Vorlage", "Pro Figur", "Pro Item") steps through
+the presets with left and right (tab_step) and opens its table with Enter (tab_enter). While no other row is
+selected, the explanation says what the tab's settings do (tab_info, changes.py).
+"""
+import struct
+
+from ..consts import *
+from .common import *
+from .ops import at, ins
+
+SEL, PAGE, ITEMS = "[esi+0x148]", "[esi+0x140]", "[esi+0x134]"
+# per tab: its page, the item of the row with the preset, the one of "Alle Vorlagen", the explanation
+TABS = ((PAGE_ERW, 0, ERW_ITEM_LIST, "erw"), (PAGE_OPP, OPP_ITEM_PERCHAR, OPP_ITEM_CHARS, "opp"),
+        (PAGE_ITEMS, ITEMS_ITEM_PERITEM, ITEMS_ITEM_LIST, "items"))
+YES, NO = "cmp eax,eax; ret", "test esp,esp; ret"           # "equal", "not equal" (esp is never 0)
+
+
+def f32(x):
+    return "0x%X" % struct.unpack("<I", struct.pack("<f", x))[0]
+
+
+def emit_tabs_page(a):
+    """What the three pages share: tab_of, tabs_build, tab_info, tab_go. esi = menu, ebp = tune_T in all of them."""
+    # Which tab is the page? "equal" with eax = its number and edx = the item of the first tab. Clobbers ecx.
+    # tab_built: the same for the page that is being built (the menu still has the number of the one before).
+    ins(a, f"tab_built:; mov ecx,[ebp+{at(a, 'km_tabpage')}]; jmp tab_of_page", f"tab_of:; mov ecx,{PAGE}", "tab_of_page:; xor eax,eax")
+    for k, (page, *_) in enumerate(TABS):
+        ins(a, *(["inc eax"] if k else []), f"mov edx,{TAB_ITEM0[page]}; cmp ecx,{page}", *(["je tab_of_out"] if k < 2 else []))
+    ins(a, "tab_of_out:; ret")
+
+    # Behind the page's own items: the tabs (the page's in orange), "Alles Zufall", "Alles Standard"; what is not open
+    # yet, and "Tuning" outside the tuning class, is an empty label. The cursor: the page's tab. Clobbers eax, ecx, edx.
+    ins(a, f"tabs_build:; push ebx; push edi; mov [ebp+{at(a, 'km_tabpage')}],ebx; call tab_built; push eax; xor ebx,ebx",
+        f"tabs_build_next:; lea eax,[ebx+{TXT_TAB0}]; cmp ebx,[esp]; jne tabs_build_add; add eax,{TXT_TAB_ON0 - TXT_TAB0}",
+        f"tabs_build_add:; mov edx,{TAB_Y}; call tune_button; inc ebx; cmp ebx,3; jb tabs_build_next")
+    for text_id, x in ((TXT_ERW_RANDOM, -TAB_X_ALL), (TXT_ERW_STD, TAB_X_ALL)):
+        ins(a, f"mov eax,{text_id}; mov edx,{TAB_Y_ALL}; call tune_button; mov eax,{f32(x)}; call st_last_x")
+    t_mov(a, "eax", GP_POINTER)
+    ins(a, f"cmp [eax+16],5; je tabs_build_tune; call tab_built; lea eax,[edx+{TAB_TUNE}]; call tour_hide", "tabs_build_tune:")
+    t_tour(a, TOUR_ITEMS)
+    ins(a, f"jae tabs_build_items; call tab_built; lea eax,[edx+{TAB_ITEMS}]; call tour_hide", "tabs_build_items:")
+    t_tour(a, TOUR_EVERYTHING)
+    ins(a, f"jae tabs_build_all; call tab_built; lea eax,[edx+{TAB_RANDOM}]; call tour_hide; call tab_built; imul edx,edx,{MENU_ITEM_SIZE}",
+        f"add edx,{ITEMS}; and [edx+{TAB_STD * MENU_ITEM_SIZE + 0x24}],0", "tabs_build_all:")
+    # the tabs that are there side by side, TAB_X_STEP apart, in the middle of the page
+    ins(a, f"call tab_built; imul edi,edx,{MENU_ITEM_SIZE}; add edi,{ITEMS}; xor eax,eax; xor ecx,ecx",
+        f"tabs_build_count:; cmp [edi],0; je tabs_build_none; inc eax", f"tabs_build_none:; add edi,{MENU_ITEM_SIZE}; inc ecx; cmp ecx,3; jb tabs_build_count",
+        f"dec eax; imul eax,eax,{-TAB_X_STEP // 2}; sub edi,{3 * MENU_ITEM_SIZE}; xor ecx,ecx",
+        "tabs_build_x:; cmp [edi],0; je tabs_build_skip; push eax; fild [esp]; fstp [edi+0x24]; pop eax",
+        f"add eax,{TAB_X_STEP}", f"tabs_build_skip:; add edi,{MENU_ITEM_SIZE}; inc ecx; cmp ecx,3; jb tabs_build_x",
+        f"call tab_built; pop eax; add eax,edx; mov {SEL},eax; pop edi; pop ebx; ret")
+
+    # The page of tab eax, the cursor on its tab. Keeps eax.
+    ins(a, f"tab_go:; push eax; cmp eax,1; mov eax,{PAGE_ERW}; jb tab_go_set; mov eax,{PAGE_OPP}; je tab_go_set; mov eax,{PAGE_ITEMS}",
+        "tab_go_set:; push eax; mov ecx,esi")
+    a.call(PAGE_SET)
+    ins(a, "pop eax; ret")
+
+    # From tune_info: on a tab, a button or the row of a preset that is on the explanation is the tab's text
+    # (erw_row_*). "equal" if so. ebx = GameParameters. Clobbers eax, ecx, edx.
+    ins(a, f"tab_info:; call tab_of; jne. tab_info_no; push eax; mov eax,{SEL}; call tune_item_row; pop edx; test eax,eax; jle tab_info_show",
+        f"cmp eax,{ROW_PERCHAR}; jne tab_info_items; cmp [ebx+{PERCHAR_VALUE}],0; je. tab_info_no; jmp tab_info_show",
+        f"tab_info_items:; cmp eax,{ROW_ITEM_PERITEM}; jne. tab_info_no; cmp [ebx+{ITEM_PERITEM_VALUE}],0; je. tab_info_no",
+        f"tab_info_show:; sub esp,{2 * TAB_TEXT_BUF}; cmp edx,1; mov edx,esp; jb tab_info_tune; je tab_info_opp",
+        "call erw_row_items; jmp tab_info_set", "tab_info_tune:; call erw_row_tune; jmp tab_info_set",
+        f"tab_info_opp:; call erw_row_opp", f"tab_info_set:; mov ecx,esp; lea eax,[esp+{TAB_TEXT_BUF}]; push ecx; push {TXT_ERW_ROW_LABEL}; push eax",
+        f"call tune_printf; add esp,12; mov ecx,{PAGE}")
+    for page, _, _, name in TABS:
+        ins(a, f"mov eax,{TUNE_LIMIT_ITEM[name] + 1}", *([f"cmp ecx,{page}; je tab_info_item"] if name != "items" else []))
+    ins(a, f"tab_info_item:; lea edx,[esp+{TAB_TEXT_BUF}]; call item_setstr; add esp,{2 * TAB_TEXT_BUF}; " + YES, "tab_info_no:; " + NO)
+
+
+def emit_tabs_input(a):
+    """The input of the tabs: tab_nav, tab_button, tab_enter, tab_step, tab_list, tab_row. esi = menu, ebp = tune_T."""
+    # In place of Menu::Navigate on the three pages (jumped to from grid_nav): up and down by the place of the items
+    # (grid_target), on the tab row always to the page's tab; left and right on a button to its neighbour, on a tab the
+    # neighbour's page; on a row they stay the value's.
+    gx = at(a, "km_gx")
+    ins(a, "tab_nav:; push edi; xor edi,edi")                  # edi = the way + 1
+    for way, name in ((1, STR_MENU_DOWN), (0, STR_MENU_UP)):
+        t_lea(a, "eax", name)
+        a.call("tune_pressed")
+        ins(a, f"jne tab_nav_no{way}; mov edi,{way + 1}", f"tab_nav_no{way}:")
+    ins(a, f"push {SEL}; push [esp+12]; mov ecx,esi")
+    a.call(MENU_NAVIGATE)
+    ins(a, "pop eax; test edi,edi; jne tab_nav_way")
+    t_mov(a, "ecx", NAV_PEND)
+    ins(a, "test ecx,ecx; je. tab_nav_out")
+    t_store(a, NAV_PEND, 0)
+    ins(a, "mov [esi+0x150],0x358637BD; mov edi,4; test ecx,ecx; jns tab_nav_way; dec edi",    # (the mouse lets go, as in grid_nav)
+        f"tab_nav_way:; test eax,eax; jl tab_nav_out; mov [ebp+{gx}],{f32(-TAB_X_ALL)}; lea ecx,[edi-1]; call grid_target",
+        f"push eax; call tab_of; pop ecx; push ecx; sub ecx,edx; cmp edi,3; jae tab_nav_side; cmp ecx,3; jae tab_nav_set; add eax,edx; mov [esp],eax",
+        f"tab_nav_set:; pop eax; mov {SEL},eax; jmp tab_nav_out",
+        f"tab_nav_side:; pop edx; mov {SEL},edx; cmp ecx,3; jae tab_nav_sound; cmp ecx,eax; je tab_nav_sound; mov eax,ecx; call tab_go",
+        "tab_nav_sound:; call pick_sound", "tab_nav_out:; pop edi; ret 4")
+
+    # Enter on an item of the three pages that is no row (jumped to from tune_buttons, "equal" = tab_of): a tab, "Alles
+    # Zufall" / "Alles Standard" (the question first when values would be lost), "Alle Vorlagen", "Zurück".
+    ins(a, f"tab_button:; mov ecx,{SEL}; test ecx,ecx; jl. tune_out; sub ecx,edx; cmp ecx,5; jb tab_button_ours")
+    for k, (page, _, item, _) in enumerate(TABS):
+        ins(a, f"cmp eax,{k}; jne tab_button_no{k}; cmp {SEL},{item}; je tab_button_list", f"tab_button_no{k}:")
+    ins(a, "jmp. tune_sub_back", "tab_button_list:; call tab_list; jmp. tune_out",
+        f"tab_button_ours:; cmp ecx,{TAB_RANDOM}; jae tab_button_all; cmp ecx,eax; je tab_button_in; mov eax,ecx; call tab_go; call pick_sound; jmp. tune_out",
+        f"tab_button_in:; mov eax,{SEL}; mov ecx,1; call grid_target; mov {SEL},eax; call pick_sound; jmp. tune_out",
+        f"tab_button_all:; mov [ebp+{at(a, 'km_tab')}],eax; lea eax,[ecx+{CONF_ERW_RANDOM - TAB_RANDOM}]")
+    t_mem(a, "89", 0, CONF_KIND, "mov         dword ptr %s,eax")
+    ins(a, "call erw_unsaved; je. erw_conf_yes")               # nothing to lose: at once
+    open_page(a, PAGE_CONF)
+    ins(a, "jmp. tune_out")
+
+    # The list of presets behind the page's row. Clobbers eax, ecx, edx.
+    ins(a, f"tab_list:; mov [ebp+{at(a, 'km_tabedit')}],0; mov [ebp+{at(a, 'km_erw')}],1; mov ecx,{PAGE}; mov eax,{PAGE_TUNING}; cmp ecx,{PAGE_ERW}; je tab_list_go",
+        f"mov eax,{PAGE_FIGL}; cmp ecx,{PAGE_OPP}; je tab_list_go; mov eax,{PAGE_ITML}", "tab_list_go:; push eax; mov ecx,esi")
+    a.call(PAGE_SET)
+    ins(a, "ret")
+
+    # Enter on row eax: on the row of a preset its table, or the list while it is off or its table is not open yet.
+    # "equal" if it was such a row. ebx = GameParameters. Clobbers eax, ecx, edx, edi.
+    ins(a, "tab_enter:; test eax,eax; je tab_enter_tune",
+        f"cmp eax,{ROW_PERCHAR}; je tab_enter_opp; cmp eax,{ROW_ITEM_PERITEM}; je tab_enter_items; " + NO, "tab_enter_tune:")
+    t_tour(a, TOUR_TUNE_MORE)
+    ins(a, "jb tab_enter_list; call tune_detach")
+    for name, value, step, detach, page in (("", None, None, None, PAGE_KART),
+                                            ("tab_enter_opp", PERCHAR_VALUE, TOUR_CHARS_EDIT, "figl_detach", PAGE_CHARS),
+                                            ("tab_enter_items", ITEM_PERITEM_VALUE, TOUR_EVERYTHING, "itml_detach", PAGE_ITEMD)):
+        if name:
+            ins(a, f"{name}:; cmp [ebx+{value}],0; je tab_enter_list")
+            t_tour(a, step)
+            ins(a, f"jb tab_enter_list; call {detach}")
+        ins(a, f"mov [ebp+{at(a, 'km_tabedit')}],1")
+        open_page(a, page)
+        ins(a, YES)
+    ins(a, "tab_enter_list:; call tab_list; " + YES)
+
+    # Back from a table that a tab opened (km_tabedit): the tab, the cursor on its row; from tune_sub_back.
+    ins(a, f"tab_row:; mov eax,{PAGE}; cmp eax,{PAGE_CHARS}; je tab_row_opp; cmp eax,{PAGE_ITEMD}; je tab_row_items")
+    for label, (page, row, _, _) in zip((None, "tab_row_opp", "tab_row_items"), TABS):
+        if label:
+            a.label(label)
+        open_page(a, page)
+        select_item(a, row)
+        ins(a, "jmp. tune_out")
+
+    # Left / right on the row of a preset (from tune_change): eax = row, edx = the way, km_steps = how often (0: once).
+    # Off, then the built-in presets, then the own ones; it stops at both ends. "Geändert" is never overwritten:
+    # right opens the list, left switches off.   [esp] the way, +4 the steps left, +8 the switch before (a list)
+    ins(a, "tab_step:; push ebx; push edi; mov edi,eax")
+    t_mov(a, "ebx", GP_POINTER)
+    ins(a, f"mov ecx,[ebp+{at(a, 'km_steps')}]; mov [ebp+{at(a, 'km_steps')}],0; test ecx,ecx; jne tab_step_go; inc ecx", "tab_step_go:")
+    ins(a, f"test edi,edi; je tab_step_tune; cmp edi,{ROW_PERCHAR}; je. tab_step_figl; jmp. tab_step_itml",
+        "tab_step_tune:; push ecx; push edx",
+        "tab_step_tune_next:; call tune_match; test eax,eax; js tab_step_tune_list")
+    t_tour(a, TOUR_TUNE_MORE)
+    ins(a, "jb tab_step_tune_list", f"tab_step_tune_on:; add eax,[esp]; js tab_step_tune_done; cmp eax,{PRESETS_ALL}; jae tab_step_tune_done",
+        f"cmp eax,{len(TUNE_PRESETS)}; jb tab_step_tune_take")
+    t_tour(a, TOUR_TUNE_ALL)
+    ins(a, "jb tab_step_tune_done", "tab_step_tune_take:; call tune_preset_ptr; je tab_step_tune_on",
+        f"mov [ebx+{TUNE_LAST}],eax; call preset_load; dec [esp+4]; jne tab_step_tune_next",
+        "tab_step_tune_done:; pop edx; pop ecx; jmp. tab_step_refresh",
+        "tab_step_tune_list:; pop edx; pop ecx; call tab_list; jmp. tab_step_out")
+    for p, n, preset, switch, on, step, (page, row, _, _) in (
+            ("figl", FIGL_N, CHARS_PRESET_VALUE, PERCHAR_VALUE, PERCHAR_ON, TOUR_CHARS_EDIT, TABS[1]),
+            ("itml", ITML_N, ITEM_PRESET_VALUE, ITEM_PERITEM_VALUE, 1, TOUR_EVERYTHING, TABS[2])):
+        s = "tab_step_" + p
+        ins(a, f"{s}:; push [ebx+{switch}]; push ecx; push edx",
+            f"{s}_next:; mov edx,[esp]; cmp [ebx+{switch}],0; jne {s}_on; test edx,edx; js. {s}_done",
+            f"mov [ebx+{switch}],{on}" + (f"; cmp [ebx+{preset}],{CHARS_STD}; jne {s}_count; mov eax,1; call {p}_choose" if p == "figl" else "") + f"; jmp {s}_count",
+            f"{s}_on:; mov eax,[ebx+{preset}]; test eax,eax; jne {s}_entry; test edx,edx; js {s}_off",
+            f"add esp,12; call tab_list; jmp. tab_step_out",
+            f"{s}_entry:; add eax,edx; je {s}_off; cmp eax,{n}; jne {s}_low; mov eax,{LIST_OWN0}",
+            f"{s}_low:; cmp eax,{LIST_OWN0 - 1}; jne {s}_own; mov eax,{n - 1}",
+            f"{s}_own:; cmp eax,{LIST_OWN0}; jb {s}_take; cmp eax,{LIST_OWN0 + LIST_SLOTS}; jae {s}_done")
+        t_tour(a, step)
+        ins(a, f"jb {s}_done; call {p}_ptr; je {s}_entry",
+            f"{s}_take:; call {p}_choose", f"{s}_count:; dec [esp+4]; jne. {s}_next; jmp {s}_done",
+            f"{s}_off:; mov [ebx+{switch}],0",
+            f"{s}_done:; pop edx; pop ecx; pop ecx; cmp ecx,[ebx+{switch}]; je. tab_step_refresh")
+        open_page(a, page)                                     # switched on or off: other rows
+        select_item(a, row)
+        ins(a, "jmp. tab_step_refresh")
+    ins(a, f"tab_step_refresh:; or [ebx+{INFO_SHOWN}],-1; call tune_refresh; call play_toggle", "tab_step_out:; pop edi; pop ebx; ret")

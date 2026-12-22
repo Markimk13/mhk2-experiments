@@ -6,6 +6,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import ins
 
 
 def emit_own_presets(a):
@@ -617,20 +618,20 @@ def emit_value_texts(a):
     t_mov(a, "ebx", GP_POINTER)
     a.raw("85 FF", "test        edi,edi")
     a.jcc_short("jne", "tune_text_value")
-    a.raw("83 EC 20", "sub         esp,20h")      # "Vorlage: %s"
-    a.call("tune_match")
-    a.raw("8B D4", "mov         edx,esp")
-    a.call("tune_preset_name")
-    a.raw("8B C4", "mov         eax,esp")
-    a.raw("50", "push        eax")
-    a.raw("68 " + _le(TXT_TUNE_PRESET), "push        %s" % _imm(TXT_TUNE_PRESET))
+    ins(a, f"sub esp,144; mov edx,esp; call tune_row_name; push {TXT_TUNE_PRESET}; jmp tune_text_named")      # "Vorlage: %s"
+    for name, text in (("figl", TXT_PERCHAR_ROW + 1), ("itml", TXT_PERITEM_ROW + 1)):                        # "Pro Figur: %s"
+        ins(a, f"tune_text_{name}:; sub esp,144; mov edx,esp; call {name}_row_name; push {text}" + ("; jmp tune_text_named" if name == "figl" else ""))
+    # (a wide name smaller, so that it stays clear of the row's name)   [esp] the name (48), +48 with its scale
+    ins(a, f"tune_text_named:; pop ecx; mov eax,esp; call name_wide; jbe tune_text_name; push ecx; push eax; push {TXT_PICK}",
+        "lea edx,[esp+60]; push edx; call tune_printf; add esp,12; pop ecx; lea eax,[esp+48]", "tune_text_name:; push eax; push ecx")
     a.raw("56", "push        esi")
     a.call("tune_printf")
-    a.raw("83 C4 2C", "add         esp,2Ch")
+    ins(a, "add esp,156")
     a.jmp("tune_text_done")
     a.label("tune_text_value")
     a.call("tune_row_ptr")
     a.raw("8B 0A", "mov         ecx,dword ptr [edx]")
+    ins(a, f"test ecx,ecx; je tune_text_off; cmp edi,{ROW_PERCHAR}; je tune_text_figl; cmp edi,{ROW_ITEM_PERITEM}; je tune_text_itml", "tune_text_off:")
     a.raw("83 FF %02X" % ROW_FALL, "cmp         edi,%s" % _imm(ROW_FALL))
     a.jcc_short("jne", "tune_text_not_fall")
     a.raw("6A 00", "push        0")

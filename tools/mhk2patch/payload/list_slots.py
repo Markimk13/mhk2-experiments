@@ -266,27 +266,6 @@ def emit_list_slots(a, L):
     a.call(p + "_base_name")
     a.jmp("edit_title_add")
 
-    # A text with the chosen entry's name ("Figuren: Profis"): format eax (one %s) into edx (80h bytes
-    # or more). Only ebp is needed. Clobbers eax, ecx, edx.
-    a.label(p + "_preset_text")
-    a.raw("57", "push        edi")
-    a.raw("8B FA", "mov         edi,edx")
-    a.raw("83 EC 40", "sub         esp,40h")
-    a.raw("50", "push        eax")                # [esp] the format, +4 the name
-    t_mov(a, "ecx", GP_POINTER)
-    a.raw("8B 81 " + _le(L.PRESET), "mov         eax,dword ptr [ecx+%08Xh]" % L.PRESET)
-    a.raw("8D 54 24 04", "lea         edx,[esp+4]")
-    a.call(p + "_name")
-    a.raw("58", "pop         eax")
-    a.raw("8B CC", "mov         ecx,esp")
-    a.raw("51", "push        ecx")
-    a.raw("50", "push        eax")
-    a.raw("57", "push        edi")
-    a.call("tune_printf")
-    a.raw("83 C4 4C", "add         esp,4Ch")
-    a.raw("5F", "pop         edi")
-    a.raw("C3", "ret")
-
 
 def emit_lists_changed(a):
     """The chosen entries follow the values (lists_changed)."""

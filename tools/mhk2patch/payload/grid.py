@@ -19,6 +19,8 @@ def emit_grid(a):
     ins(a, f"grid_nav:; mov eax,{PAGE}")
     for page in GRID_PAGES:
         ins(a, f"cmp eax,{page}; je grid_nav_go")
+    for page in TAB_ITEM0:
+        ins(a, f"cmp eax,{page}; je. tab_nav")
     a.jmp(MENU_NAVIGATE)
     ins(a, "grid_nav_go:; push edi; mov eax,1; call grid_adopt; xor edi,edi")      # edi = the way + 1
     for way, name in ((1, STR_MENU_DOWN), (0, STR_MENU_UP)):

@@ -106,7 +106,7 @@ def emit_rows_refresh(a):
     a.call("tune_text")
     a.raw("58", "pop         eax")
     a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("jle", "tune_settext_set")
+    a.jcc_short("jl", "tune_settext_set")
     a.raw("8B D4", "mov         edx,esp")
     a.call("tune_cut_value")
     a.label("tune_settext_set")
@@ -134,7 +134,7 @@ def emit_rows_refresh(a):
     a.label("tune_refresh_done")
     a.raw("B8 " + _le(TUNE_LIMIT_ITEM["tuning"]), "mov         eax,%s" % _imm(TUNE_LIMIT_ITEM["tuning"]))   # the "Am Limit" label
     a.raw("8B 8E 40 01 00 00", "mov         ecx,dword ptr [esi+00000140h]")
-    for name, page in (("kart", PAGE_KART), ("opp", PAGE_OPP), ("chars", PAGE_CHARS), ("items", PAGE_ITEMS),
+    for name, page in (("erw", PAGE_ERW), ("kart", PAGE_KART), ("opp", PAGE_OPP), ("chars", PAGE_CHARS), ("items", PAGE_ITEMS),
                        ("itemd", PAGE_ITEMD), ("itemx", PAGE_ITEMX)):
         a.raw("83 F9 %02X" % page, "cmp         ecx,%s" % _imm(page))
         a.jcc_short("jne", "tune_refresh_not_" + name)
@@ -195,6 +195,8 @@ def emit_rows_refresh(a):
     a.raw("83 F9 %02X" % ITEMD_ROWS, "cmp         ecx,%s" % _imm(ITEMD_ROWS))
     a.jcc_near("jb", "itemd_line")                 # the items' grid, a button "Stärken": its item's line
     a.label("tune_info_row")
+    ins(a, "call tab_info; je. tune_info_done")    # a tab's own text
+    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     a.call("tune_item_row")
     a.raw("B9 " + _le(TXT_TUNING_HIDDEN), "mov         ecx,%s" % _imm(TXT_TUNING_HIDDEN))
     a.raw("85 C0", "test        eax,eax")
@@ -225,7 +227,7 @@ def emit_rows_refresh(a):
     a.raw("53", "push        ebx")
     a.raw("57", "push        edi")
     a.raw("8B 8E 40 01 00 00", "mov         ecx,dword ptr [esi+00000140h]")
-    for name, page in (("kart", PAGE_KART), ("opp", PAGE_OPP), ("items", PAGE_ITEMS), ("itemx", PAGE_ITEMX)):
+    for name, page in (("erw", PAGE_ERW), ("kart", PAGE_KART), ("opp", PAGE_OPP), ("items", PAGE_ITEMS), ("itemx", PAGE_ITEMX)):
         a.raw("BB " + _le(TUNE_LIMIT_ITEM[name] + 2), "mov         ebx,%s" % _imm(TUNE_LIMIT_ITEM[name] + 2))
         a.raw("83 F9 %02X" % page, "cmp         ecx,%s" % _imm(page))
         a.jcc_short("je", "tune_names_go")
@@ -239,7 +241,7 @@ def emit_rows_refresh(a):
     a.raw("8B C7", "mov         eax,edi")
     a.call("tune_item_row")
     a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("jle", "tune_names_done")
+    a.jcc_near("jl", "tune_names_done")
     a.raw("81 EC 00 01 00 00", "sub         esp,100h")
     a.raw("8B D4", "mov         edx,esp")
     a.call("tune_text")
@@ -315,38 +317,8 @@ def emit_rows_refresh(a):
 
     # Left / right on an arrow row. eax = row (0..9), edx = +1 or -1, esi = menu, ebp = tune_T.
     a.label("tune_change")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_near("jne", "tune_step")
-    # Row 0, "Vorlage": the next or previous preset (built-in ones, then the filled own
-    # slots), counted from the one the values equal (see tune_match), or else from the one
-    # copied last.
-    # Its values go into the rows.
-    a.raw("53", "push        ebx")
-    a.raw("57", "push        edi")
-    t_mov(a, "ebx", GP_POINTER)
-    a.raw("52", "push        edx")
-    a.call("tune_match")
-    a.raw("5A", "pop         edx")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("jge", "tune_preset_next")
-    a.raw("8B 83 " + _le(TUNE_LAST), "mov         eax,dword ptr [ebx+%08Xh]" % TUNE_LAST)
-    a.raw("83 F8 %02X" % PRESETS_ALL, "cmp         eax,%s" % _imm(PRESETS_ALL))
-    a.jcc_short("jb", "tune_preset_next")
-    a.raw("B8 " + _le(TUNE_PRESET_DEFAULT), "mov         eax,%s" % _imm(TUNE_PRESET_DEFAULT))
-    a.label("tune_preset_next")
-    a.raw("03 C2", "add         eax,edx")
-    a.jcc_short("jge", "tune_preset_low_ok")
-    a.raw("83 C0 %02X" % PRESETS_ALL, "add         eax,%s" % _imm(PRESETS_ALL))   # before the first: the last
-    a.label("tune_preset_low_ok")
-    a.raw("83 F8 %02X" % PRESETS_ALL, "cmp         eax,%s" % _imm(PRESETS_ALL))
-    a.jcc_short("jb", "tune_preset_high_ok")
-    a.raw("33 C0", "xor         eax,eax")                                   # behind the last: the first
-    a.label("tune_preset_high_ok")
-    a.call("tune_preset_ptr")
-    a.jcc_short("je", "tune_preset_next")                                  # an empty slot: one further
-    a.raw("89 83 " + _le(TUNE_LAST), "mov         dword ptr [ebx+%08Xh],eax" % TUNE_LAST)
-    a.call("preset_load")
-    a.jmp("tune_step_refresh")
+    ins(a, "test eax,eax; je. tab_step", f"cmp eax,{ROW_PERCHAR}; je. tab_step; cmp eax,{ROW_ITEM_PERITEM}; je. tab_step")   # a preset (tabs.py)
+    a.jmp("tune_step")
 
     # One step up or down for a value, then its row shows the new value.
     # eax = row (1..8), edx = +1 or -1, esi = menu, ebp = tune_T. km_steps: so many steps (0: one; a row of two
@@ -384,16 +356,6 @@ def emit_rows_refresh(a):
     a.raw("89 02", "mov         dword ptr [edx],eax")
     ins(a, f"pop edx; dec [ebp+{steps}]; jg tune_step_next; mov [ebp+{steps}],0")
     a.call("lists_changed")                       # which entry do "Figuren" / the items' grid equal now?
-    a.raw("83 FF %02X" % ROW_ITEM_PERITEM, "cmp         edi,%s" % _imm(ROW_ITEM_PERITEM))
-    a.jcc_short("jne", "tune_step_perchar")
-    open_page(a, PAGE_ITEMS)                      # "Pro Item": "Items" anew (Spezial-Items or the
-    select_item(a, ITEMS_ITEM_PERITEM)            # button "Items"), the cursor stays on it
-    a.jmp("tune_step_refresh")
-    a.label("tune_step_perchar")
-    a.raw("83 FF %02X" % ROW_PERCHAR, "cmp         edi,%s" % _imm(ROW_PERCHAR))
-    a.jcc_short("jne", "tune_step_refresh")
-    open_page(a, PAGE_OPP)                        # "Pro Figur": "Gegner" anew (Tempo and Verbesserte
-    select_item(a, OPP_ITEM_PERCHAR)              # Gegner shown or hidden), the cursor stays on it
     a.label("tune_step_refresh")
     a.call("tune_refresh")
     a.label("tune_step_done")
@@ -736,9 +698,7 @@ def emit_pick_input(a):
             a.buf += b"\0"
             a.jcc_short("jne", "pick_update_erw")
         else:                                             # (as figl_detach)
-            ins(a, "call tune_match; test eax,eax; jge pick_detach_set; call edit_own")
-            a.jcc_short("js", "pick_detach_done")
-            ins(a, f"mov eax,{TUNE_PRESET_DEFAULT}", f"pick_detach_set:; mov [ebx+{TUNE_LAST}],eax", "pick_detach_done:")
+            ins(a, f"call tune_detach; mov [ebp+{at(a, 'km_tabedit')}],0")
         open_page(a, page)
         a.jmp("tune_out")
         a.label("pick_update_not%d" % item)
@@ -752,8 +712,9 @@ def emit_pick_input(a):
     a.jcc_short("jne", "pick_update_erw")
     open_page(a, PAGE_CLASS)
     a.jmp("tune_out")
-    a.label("pick_update_erw")                    # opened by "Erweitert": back there
+    a.label("pick_update_erw")                    # opened by the tab "Tuning": back there, on its row
     open_page(a, PAGE_ERW)
+    select_item(a, ERW_ITEM_ROW)
     a.jmp("tune_out")
     # "Zufall" (#43 point 5): a built-in preset at random, never the one the values equal now; it is
     # loaded as if picked, and the page built anew puts the cursor on it (its values and line show).
@@ -777,6 +738,12 @@ def emit_pick_input(a):
         f"cmp [edx+{PICK_ITEM_EDIT * MENU_ITEM_SIZE}],0; je pick_update_cursor; mov eax,{PICK_ITEM_EDIT}",
         "pick_update_cursor:; mov [esi+0x148],eax")
     a.jmp("tune_out")
+
+    # The base of the changes to come: the preset the values equal, else the last own one stays, else the default.
+    # ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
+    ins(a, "tune_detach:; call tune_match; test eax,eax; jge tune_detach_set; call edit_own")
+    a.jcc_short("js", "tune_detach_done")
+    ins(a, f"mov eax,{TUNE_PRESET_DEFAULT}", f"tune_detach_set:; mov [ebx+{TUNE_LAST}],eax", "tune_detach_done:; ret")
 
     nav_target(a, "pick_target", "pick_nav", PICK_NAV_N, PICK_LAST_ITEM, PICK_ITEM_EDIT)
 
@@ -922,7 +889,7 @@ def emit_pages_input(a):
     a.raw("83 F8 %02X" % PAGE_TOUR, "cmp         eax,%s" % _imm(PAGE_TOUR))
     a.jcc_near("je", "tour_update")
     a.raw("83 F8 %02X" % PAGE_ERW, "cmp         eax,%s" % _imm(PAGE_ERW))
-    a.jcc_near("je", "erw_update")
+    a.jcc_short("je", "page_update_go")
     a.raw("83 F8 %02X" % PAGE_KART, "cmp         eax,%s" % _imm(PAGE_KART))
     a.jcc_short("je", "page_update_go")
     a.raw("83 F8 %02X" % PAGE_CHARS, "cmp         eax,%s" % _imm(PAGE_CHARS))
@@ -955,19 +922,19 @@ def emit_pages_input(a):
     a.label("tune_sub_back")                      # "menu back", or "Zurück": the edit page goes back to
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_KART, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_KART))
     a.jcc_short("jne", "tune_sub_back_chars")     # the tuning page (its cursor on the values' entry)
-    ins(a, f"mov [ebx+{OWN_LIST}],0; call edit_leave")
+    ins(a, f"mov [ebx+{OWN_LIST}],0; call edit_leave; cmp [ebp+{at(a, 'km_tabedit')}],0; jne. tab_row")
     open_page(a, PAGE_TUNING)
     a.jmp("tune_out")
     a.label("tune_sub_back_chars")                # "Figuren": its list (its cursor on the values' entry)
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_CHARS, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_CHARS))
     a.jcc_short("jne", "tune_sub_back_itemd")
-    ins(a, f"mov [ebx+{OWN_LIST}],{OWN_LIST_FIGL}; call edit_leave")
+    ins(a, f"mov [ebx+{OWN_LIST}],{OWN_LIST_FIGL}; call edit_leave; cmp [ebp+{at(a, 'km_tabedit')}],0; jne. tab_row")
     open_page(a, PAGE_FIGL)
     a.jmp("tune_out")
     a.label("tune_sub_back_itemd")                # the items' grid: the same
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_ITEMD, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_ITEMD))
     a.jcc_short("jne", "tune_sub_back_itemx")
-    ins(a, f"mov [ebx+{OWN_LIST}],{OWN_LIST_ITML}; call edit_leave")
+    ins(a, f"mov [ebx+{OWN_LIST}],{OWN_LIST_ITML}; call edit_leave; cmp [ebp+{at(a, 'km_tabedit')}],0; jne. tab_row")
     open_page(a, PAGE_ITML)
     a.jmp("tune_out")
     a.label("tune_sub_back_itemx")                # an item's strengths: the grid (the cursor on its button)
@@ -978,15 +945,9 @@ def emit_pages_input(a):
     a.raw("83 C0 %02X" % ITEMD_ITEM_STR0, "add         eax,%s" % _imm(ITEMD_ITEM_STR0))
     a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
     a.jmp("tune_out")
-    a.label("tune_sub_back_opp")
-    a.raw("8B BE 40 01 00 00", "mov         edi,dword ptr [esi+00000140h]")
-    open_page(a, PAGE_ERW)                        # "Gegner", "Items": the page "Erweitert", the cursor on
-    a.raw("B8 " + _le(ERW_ITEM_OPP), "mov         eax,%s" % _imm(ERW_ITEM_OPP))     # the button that opened them
-    a.raw("83 FF %02X" % PAGE_ITEMS, "cmp         edi,%s" % _imm(PAGE_ITEMS))
-    a.jcc_short("jne", "tune_sub_back_item")
-    a.raw("B8 " + _le(ERW_ITEM_ITEMS), "mov         eax,%s" % _imm(ERW_ITEM_ITEMS))
-    a.label("tune_sub_back_item")
-    a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
+    a.label("tune_sub_back_opp")                  # a tab: the championship page, the cursor on "Starte Meisterschaft"
+    open_page(a, PAGE_CHAMP)                      # (user, 2026-12-12)
+    select_item(a, CHAMP_ITEM_START)
     a.jmp("tune_out")
     a.label("tune_no_back")
     t_lea(a, "eax", STR_MENU_SELECT)
@@ -1004,6 +965,8 @@ def emit_pages_input(a):
     a.label("tune_select_up")
     a.raw("83 FA 02", "cmp         edx,2")
     a.jcc_short("je", "tune_select_arrow")
+    # "select" on the row of a preset (tabs.py): its table or its list
+    ins(a, "push eax; push edx; call tab_enter; pop edx; pop eax; je. tune_out")
     # "select" on the value itself: nothing on a page with one column, as for "Qualität"; in a table it opens or
     # closes the cell, or turns a value of two around
     ins(a, f"cmp [ebp+{at(a, 'km_gstate')}],{GRID_NONE}; je. tune_out; push edi; push eax; mov edi,eax; call tune_two; pop eax; pop edi",
@@ -1011,6 +974,7 @@ def emit_pages_input(a):
     a.raw("C6 86 9D 01 00 00 01", "mov         byte ptr [esi+0000019Dh],1")
     a.jmp("tune_right")
     a.label("tune_buttons")
+    ins(a, "call tab_of; je. tab_button")
     # the three edit pages have the same five buttons, which work on the slots of OWN_LIST
     a.raw("8B 86 40 01 00 00", "mov         eax,dword ptr [esi+00000140h]")
     a.raw("33 C9", "xor         ecx,ecx")
@@ -1033,7 +997,7 @@ def emit_pages_input(a):
     a.raw("83 BE 48 01 00 00 00", "cmp         dword ptr [esi+00000148h],0")   # (no item: a click beside every item)
     a.jcc_near("jl", "tune_out")
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_ITEMD, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_ITEMD))
-    a.jcc_short("jne", "tune_sub_button_items")
+    a.jcc_near("jne", "tune_sub_back")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")   # the items' grid: a button "Stärken"
     a.raw("83 E8 %02X" % ITEMD_ITEM_STR0, "sub         eax,%s" % _imm(ITEMD_ITEM_STR0))
     a.raw("83 F8 %02X" % ITEMD_ROWS, "cmp         eax,%s" % _imm(ITEMD_ROWS))
@@ -1047,20 +1011,6 @@ def emit_pages_input(a):
     a.jmp("tune_out")
     a.label("tune_sub_button_str")
     open_page(a, PAGE_ITEMX)                      # ... or strengths
-    a.jmp("tune_out")
-    a.label("tune_sub_button_items")
-    a.raw("83 BE 40 01 00 00 %02X" % PAGE_ITEMS, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_ITEMS))
-    a.jcc_short("jne", "tune_sub_button_opp")
-    a.raw("83 BE 48 01 00 00 %02X" % ITEMS_ITEM_LIST, "cmp         dword ptr [esi+00000148h],%s" % _imm(ITEMS_ITEM_LIST))
-    a.jcc_near("jne", "tune_sub_back")
-    open_page(a, PAGE_ITML)                       # "Items": the list of the items' entries
-    a.jmp("tune_out")
-    a.label("tune_sub_button_opp")
-    a.raw("83 BE 40 01 00 00 %02X" % PAGE_OPP, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_OPP))
-    a.jcc_near("jne", "tune_sub_back")
-    a.raw("83 BE 48 01 00 00 %02X" % OPP_ITEM_CHARS, "cmp         dword ptr [esi+00000148h],%s" % _imm(OPP_ITEM_CHARS))
-    a.jcc_near("jne", "tune_sub_back")
-    open_page(a, PAGE_FIGL)                       # "Figuren": its list of presets
     a.jmp("tune_out")
     a.label("tune_no_select")
     # Bild auf / ab, Pos1, Ende: more steps at once, in a table also on a closed cell

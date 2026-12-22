@@ -2,9 +2,9 @@
 
 # Advanced: all settings of a championship
 
-The page *Advanced* (*Erweitert*) shows in one place how your championship differs from the
-original game: the opponents, the items and, in the tuning class, the kart. It can also draw
-all of them at random, or set everything back.
+The page *Advanced* (*Erweitert*) has all settings of your championship on three tabs: the kart (only in
+the tuning class), the opponents and the items. It can also draw all of them at random, or set
+everything back.
 
 ## Where to find it
 
@@ -24,16 +24,44 @@ A setting that is not open yet is at its default in the race.
 
 ![page Advanced](../screenshots/31-advanced.png)
 
+At the top are the tabs. The orange one is open. A text on each tab says what its settings do.
+
+| Tab | Content |
+| --- | --- |
+| *Tuning* | Only in the tuning class. The preset of your kart, see [Tuning class](tuning-class.md) |
+| *Opponents* (*Gegner*) | The settings of the computer karts, see [Opponents](opponents.md) |
+| *Items* | The settings of the items, see [Items](items.md) |
+
+- On a tab, press ← or → to open the next one.
+- Press ↓ or Enter to go to the settings of the tab.
+- Esc or *Back* (*Zurück*) takes you to the championship page.
+
+Two buttons are below every tab. They always change all three tabs:
+
 | Button | What it does |
 | --- | --- |
-| *Tuning* | Only in the tuning class. Opens the [tuning page](tuning-class.md). *Next* (*Weiter*) and *Back* (*Zurück*) come back here. |
-| *Opponents* (*Gegner*) | Opens the page [Opponents](opponents.md) |
-| *Items* | Opens the page [Items](items.md) |
-| *Randomize all* (*Alles Zufall*) | Draws a preset of *Characters* (*Figuren*) and one of *Items*, in the tuning class also a tuning preset, and the other settings of *Opponents* and *Items* (see below) |
+| *Randomize all* (*Alles Zufall*) | Draws a preset for the opponents and one for the items, in the tuning class also a tuning preset, and the other settings of *Opponents* and *Items* (see below) |
 | *All default* (*Alles Standard*) | Sets the opponents and the items as in the game, in the tuning class also the kart of 250 cc |
 
-The text below each button shows the current settings, then the preset and, in grey, what it does. For
-example: *Computer karts 12, Dwarfs: Computer karts at size 50 %, your kart as always*.
+### Choose a preset
+
+Each tab has one row for its preset: *Preset* (*Vorlage*) on *Tuning*, *Per character* (*Pro Figur*) on
+*Opponents* and *Per item* (*Pro Item*) on *Items*.
+
+- Press ← or → to choose another preset. Your own presets come after the built-in ones.
+- *Per character* and *Per item* start at *Off* (*Aus*). → switches them on, ← before the first preset switches
+  them off.
+- Press Enter to open the values of the preset. Esc takes you back to the tab.
+- *All presets* (*Alle Vorlagen*) opens the list of all presets, with a text about each one.
+
+When you changed the values of a preset and did not save them, → opens the list. So you do not lose
+your values by accident.
+
+### The text of a tab
+
+The text shows the current settings, then the preset and, in grey, what it does. For
+example: *Computer karts 12, Dwarfs: Computer karts at size 50 %, your kart as always*. You see it while
+the cursor is on the tab, on the row of the preset or on a button. On other rows, a text explains the row.
 
 - For *Tuning*, the grey text lists the gearing and every value that is not 100 %.
 - For your own presets, it lists what differs from the game. First it says who takes part, such as *Without
@@ -49,7 +77,7 @@ room, the text ends with the number of values that are missing, such as *+ 5 mor
 
 ### Randomize all
 
-*Randomize all* picks among the built-in presets, never the one you have now. The lines show at
+*Randomize all* picks among the built-in presets, never the one you have now. The text of each tab shows at
 once what you got. Press it again for another draw. It switches on *Per character*
 (*Pro Figur*) and *Per item* (*Pro Item*), because the presets need them.
 

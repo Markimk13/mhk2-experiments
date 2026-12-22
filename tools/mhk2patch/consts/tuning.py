@@ -735,7 +735,7 @@ TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: rig
 # 290 units), touched the names at the columns of "Kart"
 OPP_X_NAMES, OPP_X_VALUES = -445.0, 140.0
 TUNE_Y_BACK = 526
-TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 355, "chars": 428, "items": 272, "itemd": 432, "itemx": 372}     # the explanation of the selected row
+TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 355, "chars": 428, "items": 290, "erw": 240, "itemd": 432, "itemx": 372}     # the explanation of the selected row
 OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Figuren" behind the rows (with "Pro Figur" on,
                                         # in the row below it; else an empty label), then "Zurück"
 # The page "Figuren": the characters' names (right-aligned up to 800 + x), then the columns of
@@ -812,22 +812,18 @@ CHAMP_Y_ERW, CHAMP_Y_ERW_LINE = 388, 422
 CHAMP_Y_ERW_UP = 24               # ... both higher by this for each line more ("Tuning", "Gegner", "Items"; erw_text)
 CHAMP_Y_GOAL, CHAMP_Y_GOAL_FIRST = 460, 400  # item 11: the walkthrough's next goal (without the button: higher)
 CHAMP_ITEMS_ALL = CHAMP_ITEM_ERW + 3        # the page's items with the button, its line and the goal
-# The page "Erweitert" (PAGE_ERW, user 2026-12-19): the buttons "Tuning" (only in the tuning class; in
-# the others empty labels, and the rows below move), "Gegner" and "Items", each with its values in
-# a small line below, then "Alles Zufall", "Alles Standard", "Zurück" and the title. The small line: "other
-# settings, preset: what it does" (user 2026-12-20; erw_row_*), over two lines when it is long.
-(ERW_ITEM_TUNE, ERW_ITEM_TUNE_LINE, ERW_ITEM_OPP, ERW_ITEM_OPP_LINE, ERW_ITEM_ITEMS, ERW_ITEM_ITEMS_LINE,
- ERW_ITEM_RANDOM, ERW_ITEM_STD, ERW_ITEM_BACK, ERW_ITEM_TITLE) = range(10)
-ERW_Y_ROWS = (108, 200, 292)    # the three buttons in the tuning class
-ERW_Y_ROWS_PLAIN = (150, 250)   # "Gegner" and "Items" in the other classes
-ERW_Y_ONE = 200                 # "Gegner" alone (walkthrough: "Items" not open yet)
-ERW_Y_STD_ALONE = 408           # "Alles Standard" without "Alles Zufall"
-ERW_Y_LINE, ERW_Y_LINE2 = 32, 57    # the text below its button, its second line
+# The three tabs behind "Erweitert" (user 2026-12-21; payload/tabs.py): "Tuning" (PAGE_ERW, only in the tuning class),
+# "Gegner" (PAGE_OPP), "Items" (PAGE_ITEMS). Behind a page's own items (TAB_ITEM0): the three tabs, "Alles Zufall",
+# "Alles Standard". PAGE_ERW: the row "Vorlage", "Alle Vorlagen", "Zurück", the "Am Limit" line (empty), the
+# explanation, the row's name, the title. The tabs that are there stand TAB_X_STEP apart around the middle.
+TAB_TUNE, TAB_OPP, TAB_ITEMS, TAB_RANDOM, TAB_STD = range(5)
+TAB_Y, TAB_X_STEP = 108, 200
+TAB_Y_ALL, TAB_X_ALL = 482, 150.0
+(ERW_ITEM_ROW, ERW_ITEM_LIST, ERW_ITEM_BACK, ERW_ITEM_LIMIT, ERW_ITEM_INFO, ERW_ITEM_NAME, ERW_ITEM_TITLE) = range(7)
 # The text's width in characters (erw_width): above ERW_LINE_WIDTH it takes two lines, the break at a space from
 # ERW_WRAP_EARLY before its middle on; with a list of changed values it has at most ERW_ROW_WIDTH, and
 # "+ 29 weitere" takes ERW_MORE_WIDTH of them
-ERW_LINE_WIDTH, ERW_WRAP_EARLY, ERW_ROW_WIDTH, ERW_MORE_WIDTH = 72, 4, 148, 14
-ERW_Y_RANDOM, ERW_Y_STD = 392, 430
+ERW_LINE_WIDTH, ERW_WRAP_LINE, ERW_WRAP_EARLY, ERW_ROW_WIDTH, ERW_MORE_WIDTH = 72, 66, 4, 300, 14
 # Menu::Draw pushes the picture's rectangle (height, width, y, x) at CHAMP_RECT_HOOK; esi = menu.
 CHAMP_RECT_HOOK, CHAMP_RECT_BACK = 0x004158E7, 0x004158FB
 CHAMP_RECT_ORIG = "68 00 00 2A 43 68 00 00 61 43 68 00 00 02 43 68 00 00 90 43"
@@ -840,7 +836,8 @@ SUB_PAGES = ((PAGE_KART, ROW_EDITX0, ROW_EDITX0 + EDIT_ROWS),   # (1.13: "Kart" 
              (PAGE_CHARS, ROW_CHARSX0, ROW_CHARSX0 + len(CHARS_ITEM_ROWS)),
              (PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM + 1),
              (PAGE_ITEMD, ROW_ITEM_CELL0, ROW_ITEMD_END),
-             (PAGE_ITEMX, ROW_ITEMX0, ROW_ITEMX0 + ITEMX_SLOTS))
+             (PAGE_ITEMX, ROW_ITEMX0, ROW_ITEMX0 + ITEMX_SLOTS),
+             (PAGE_ERW, 0, 1))                # (row 0: "Vorlage")
 # The tables (1.14, payload/grid.py): the arrow keys move from cell to cell; Enter opens a cell (GRID_OPEN: left /
 # right change it) and closes it. A closed cell is drawn like a button (» «), an open one with its arrows (◀ ▶).
 # A value of two (Ja / Nein) turns around with Enter and never opens. Items whose y differ by at most
@@ -939,7 +936,7 @@ EDIT_X_CAPTION = -340.0
 # the five buttons "Zurücksetzen" and "Zurück".
 EDIT_Y0_SHORT, EDIT_Y_STEP_SHORT = 200, 48
 EDIT_X_SHORT = (-130.0, 130.0)
-TUNE_LIMIT_ITEM = {"tuning": 7, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": OPP_ITEM_CHARS + 2,
+TUNE_LIMIT_ITEM = {"tuning": 7, "erw": ERW_ITEM_LIMIT, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": OPP_ITEM_CHARS + 2,
                    "chars": CHARS_ITEM_SAVE + len(EDIT_BUTTONS),
                    "items": ITEMS_ITEM_LIST + 2,                  # the rows, the button "Items", "Zurück"
                    "itemd": ITEMD_ITEM_SAVE + len(EDIT_BUTTONS),    # the cells, the buttons "Stärken", the five
@@ -947,6 +944,8 @@ TUNE_LIMIT_ITEM = {"tuning": 7, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": O
 TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 351, "chars": 428, "items": 351, "itemd": 432,
                 "itemx": 372}
 ITEMS_ITEM_TITLE = TUNE_LIMIT_ITEM["items"] + 2 + len(ITEMS_ITEM_ROWS)   # behind the explanation and the names
+OPP_ITEM_TITLE = TUNE_LIMIT_ITEM["opp"] + 2 + len(OPP_ITEM_ROWS)
+TAB_ITEM0 = {PAGE_ERW: ERW_ITEM_TITLE + 1, PAGE_OPP: OPP_ITEM_TITLE + 1, PAGE_ITEMS: ITEMS_ITEM_TITLE + 1}
 CHARS_NAMES = CHARS + 1         # the names of "Figuren": the seven characters and "Du"
 CHARS_ITEM_HEADS = TUNE_LIMIT_ITEM["chars"] + 2 + CHARS_NAMES     # behind the explanation and the eight names
 CHARS_ITEM_TITLE = CHARS_ITEM_HEADS + len(CHARS_COLS)              # the title ("Figuren: <the chosen preset>")

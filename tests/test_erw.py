@@ -16,14 +16,12 @@ class Erw(unittest.TestCase):
         self.assertEqual([n for n, v in pages.items() if v == K.PAGE_ERW], ["PAGE_ERW"])
 
     def test_layout(self):
-        # a button's letters begin 8 units below its y and end at 35, a small line's at 5 and 21
-        for rows in (K.ERW_Y_ROWS, K.ERW_Y_ROWS_PLAIN):
-            ys = rows + (K.ERW_Y_RANDOM,)
-            for y, below in zip(ys, ys[1:]):
-                self.assertGreaterEqual(below + 8 - (y + K.ERW_Y_LINE2 + 21), 20)
-        self.assertGreaterEqual(K.ERW_Y_LINE2 - K.ERW_Y_LINE, 22)
-        self.assertGreaterEqual(K.ERW_Y_STD - K.ERW_Y_RANDOM, 35)
-        self.assertGreaterEqual(K.TUNE_Y_BACK - K.ERW_Y_STD, 60)
+        # a button's letters begin 8 units below its y and end at 35, a small line's at 5 and 21, with 23 per line; the
+        # tab row, the rows, the text of up to five lines, "Alles Zufall", "Zurück"
+        self.assertGreaterEqual(K.TUNE_Y0 + 8 - (K.TAB_Y + 35), 12)
+        for name in ("erw", "opp", "items"):
+            self.assertGreaterEqual(K.TAB_Y_ALL + 8 - (K.TUNE_Y_INFO[name] + 21 + 4 * 23), 16)
+        self.assertGreaterEqual(K.TUNE_Y_BACK - K.TAB_Y_ALL, 40)
         # the championship page: the picture, the button with one to three lines of 28 units, the walkthrough's
         # goal, the game's line at 505
         bottom = K.CHAMP_PICTURE[1] + K.CHAMP_PICTURE[3]
@@ -35,7 +33,7 @@ class Erw(unittest.TestCase):
         self.assertGreaterEqual(K.CHAMP_PICTURE[1] - (K.CHAMP_Y_CHAMP + 35), 8)
 
     def test_question_kinds(self):
-        self.assertEqual(K.CONF_ERW_STD - K.CONF_ERW_RANDOM, K.ERW_ITEM_STD - K.ERW_ITEM_RANDOM)
+        self.assertEqual(K.CONF_ERW_STD - K.CONF_ERW_RANDOM, K.TAB_STD - K.TAB_RANDOM)
         self.assertGreater(K.CONF_ERW_RANDOM, K.CONF_ACH_RESET)       # the question page compares with "jae"
 
     def test_parts(self):
@@ -65,6 +63,10 @@ class Erw(unittest.TestCase):
         self.assertEqual(erw_width("<color 1 2 3 4>WMa</color>"), 5)
         text = erw_wrap("<color 1 2 3 4>" + "ab " * 30 + "</color>")
         self.assertEqual(text.count("<br>"), 1)
+        for n in range(80, 320, 7):                                    # lines of about the same width, five at most
+            lines = erw_wrap(("abcdefgh ij " * 40)[:n].strip()).split("<br>")
+            self.assertLessEqual(max(map(len, lines)), K.ERW_WRAP_LINE + 9)
+            self.assertLessEqual(len(lines), 5)
         self.assertEqual(erw_wrap("a" * 40 + " 200 %, " + "b" * 40), "a" * 40 + " 200 %,<br>" + "b" * 40)
 
     def test_changes(self):
@@ -129,12 +131,13 @@ class Erw(unittest.TestCase):
         self.assertEqual(changes_items(t, cells, block, cells, block), [])
 
     def test_rows_fit(self):
-        # two lines of at most 82 characters (8.1 pixels each of the 688 at scale 0.55), whole entries
+        # up to five lines of at most 82 characters (8.1 pixels each of the 688 at scale 0.55), whole entries
         for lang in ("de", "en"):
             t = dict(text_overrides(lang, lines_only=True))
             rows = [erw_row(t, t[K.TXT_ERW_TUNE_LINE] % (999, t[K.preset_text_id(n)]), changes=changes_tune(t, values))
                     for n, (_, values) in enumerate(K.TUNE_PRESETS)]
             rows.append(erw_row(t, t[K.TXT_ERW_TUNE_LINE] % (999, "W" * 15), changes=changes_tune(t, [399] * 8)))
+            self.assertLessEqual(max(r.count("<br>") for r in rows), 4)
             self.assertNotIn(t[K.TXT_CHG_MORE][:3], "".join(rows[:-1]), lang)                  # a built-in one has room
             for first, name0, n, line, value in (
                     (K.TXT_ERW_D_FIGL0, K.TXT_FIGL_NAME0, len(K.CHAR_PRESETS), K.TXT_OPP_VALUES_PRESET, t[K.TXT_KARTS_RANDOM]),
@@ -143,11 +146,12 @@ class Erw(unittest.TestCase):
                     self.assertNotIn("<br>", t[first + k])
                     rows.append(erw_row(t, t[line] % (value, t[name0 + k + 1]), t[first + k] % ()))
                 for name in ("W" * 15, t[K.TXT_PICK_CHANGED]):
-                    many = ["; Hank: Tempo 200 %"] * 12 if name0 == K.TXT_FIGL_NAME0 else ["; Turbodose: Dauer 200 %"] * 12
+                    many = ["; Hank: Tempo 200 %"] * 24 if name0 == K.TXT_FIGL_NAME0 else ["; Turbodose: Dauer 200 %"] * 24
                     rows.append(erw_row(t, t[line] % (value, name), changes=many))
                     self.assertIn(t[K.TXT_CHG_MORE][:2], rows[-1])
             for row in rows:
-                self.assertLess(len(row), K.CHAMP_LINE_BUF)
+                self.assertLess(len(row) + 32, K.TAB_TEXT_BUF)
+                self.assertLessEqual(row.count("<br>"), 4)
                 for part in row.split("<br>"):
                     self.assertLessEqual(erw_width(part), 82, (lang, row))
 

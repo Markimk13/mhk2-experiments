@@ -24,7 +24,7 @@ TEXTS = {
         "pick_heads": ("Eigene", "Schnell", "Anders fahren", "Klassen"),
         "pick_changed": "Geändert", "edit": "Bearbeiten",
         "erw_values": ("Tempo %d %%", "verbessert %d", "Karts %s", "ganz hinten", "Spezial %d %%", "Neue Box %s"),
-        "erw": "Erweitert", "erw_random": "Alles Zufall", "erw_std": "Alles Standard", "erw_top": "ca. %d km/h",
+        "all_presets": "Alle Vorlagen", "erw": "Erweitert", "erw_random": "Alles Zufall", "erw_std": "Alles Standard", "erw_top": "ca. %d km/h",
         "chg_more": "+ %d weitere", "chg_all": "Alle", "chg_du": "Dein Kart", "chg_changed": "%s (geändert)",
         "chg_only": ("Nur %s", "Ohne %s", "Fallen", "Alle Figuren", "Alle Items"),
         "fall_row": "Runterfall-Zeit",
@@ -224,8 +224,8 @@ TEXTS = {
                              "<br>Weiter: Lenkrakete. Für alle Karts. Dein Item leuchtet golden.",
         "peritem_row": "Pro Item",
         "peritem_info": "Aus: Spezial-Items gilt für jedes Item, die Items wie im Spiel."
-                        "<br>An: jedes Item hat eigene Werte: Anteil, Spezial und Stärke."
-                        "<br>Unter Items: Vorlagen und die Werte jedes Items.",
+                        "<br>Sonst: jedes Item hat eigene Werte, nach der gewählten Vorlage."
+                        "<br>Enter zeigt alle Vorlagen.",
         "itml_title": "Items pro Item",
         "item_names": ("Lenkrakete", "Glibberkugel", "Blaulicht", "Schutzschild", "Wurfloch", "Fakebox", "X-Feld",
                        "Turbodose"),
@@ -305,8 +305,8 @@ TEXTS = {
                     "<br>kommen seltener von der Strecke ab. 0: wie im Spiel<br>Kopien fahren wie ihre Figur.",
         "perchar_row": "Pro Figur",
         "perchar_info": "Aus: Tempo und Verbesserte Gegner darunter gelten für alle."
-                        "<br>An: jede Figur hat eigene Werte: Tempo, Verbessert, An und Größe."
-                        "<br>Unter Figuren: Vorlagen und die Werte jeder Figur.",
+                        "<br>Sonst: jede Figur hat eigene Werte, nach der gewählten Vorlage."
+                        "<br>Enter zeigt alle Vorlagen.",
         "cp_equal": "Gleich schnell", "cp_rival": "Rivale", "cp_reverse": "Umgekehrt", "cp_pros": "Profis",
         "cp_giants": "Riesen", "cp_dwarfs": "Zwerge", "cp_david": "David gegen Goliath",
         "cp_snowmen": "Schneemänner", "cp_chaos": "Chaos", "cp_std": "Standard",
@@ -382,7 +382,7 @@ TEXTS = {
         "pick_heads": ("Own", "Fast", "Different", "Classes"),
         "pick_changed": "Changed", "edit": "Edit",
         "erw_values": ("Pace %d %%", "improved %d", "karts %s", "at the back", "Special %d %%", "Box respawn %s"),
-        "erw": "Advanced", "erw_random": "Randomize all", "erw_std": "All default", "erw_top": "about %d km/h",
+        "all_presets": "All presets", "erw": "Advanced", "erw_random": "Randomize all", "erw_std": "All default", "erw_top": "about %d km/h",
         "chg_more": "+ %d more", "chg_all": "All", "chg_du": "Your kart", "chg_changed": "%s (changed)",
         "chg_only": ("Only %s", "Without %s", "traps", "All characters", "All items"),
         "fall_row": "Fall time",
@@ -579,8 +579,8 @@ TEXTS = {
                              "<br>Further: homing missile. For all karts. Yours glows gold.",
         "peritem_row": "Per item",
         "peritem_info": "Off: special items applies to every item, the items as in the game."
-                        "<br>On: each item has its own values: share, special and strength."
-                        "<br>Under Items: presets and the values of each item.",
+                        "<br>Else: each item has its own values, as the chosen preset says."
+                        "<br>Enter shows all presets.",
         "itml_title": "Items per item",
         "item_names": ("Homing missile", "Slime ball", "Siren", "Shield", "Black hole", "Fake box", "X-field",
                        "Power can"),
@@ -658,8 +658,8 @@ TEXTS = {
                     "<br>leave the track less often. 0: as in the game<br>Copies drive like their character.",
         "perchar_row": "Per character",
         "perchar_info": "Off: Pace and Improved opponents below count for all."
-                        "<br>On: each character has values of its own: pace, improved, on, size."
-                        "<br>Under Characters: presets and the values of each character.",
+                        "<br>Else: each character has its own values, as the chosen preset says."
+                        "<br>Enter shows all presets.",
         "cp_equal": "Equal pace", "cp_rival": "Rival", "cp_reverse": "Reversed", "cp_pros": "Pros",
         "cp_giants": "Giants", "cp_dwarfs": "Dwarfs", "cp_david": "David and Goliath",
         "cp_snowmen": "Snowmen", "cp_chaos": "Chaos", "cp_std": "Standard",
@@ -867,7 +867,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
             t["chg_only"] + t["chg_more_texts"])) + [
         (TXT_CHG_DUR_PCT, t["itemd_cols"][ITEM_COL_DUR] + " %d %%"), (TXT_CHG_VARIANT, "%d %% %s"),
         (TXT_CHG_LIFE_NEVER, t["itemd_cols"][ITEM_COL_LIFE] + " " + t["itemd_never"]),
-        (TXT_ERW_TUNE_LINE, t["erw_top"] + ", %s"), (TXT_ERW_TUNE, t["tuning"]),
+        (TXT_ERW_TUNE_LINE, t["erw_top"] + ", %s"),
         (TXT_ERW_RANDOM, t["erw_random"]), (TXT_ERW_STD, t["erw_std"]),
         (TXT_ERW_CONF0, title % t["erw_conf"][0]), (TXT_ERW_CONF0 + 1, title % t["erw_conf"][1]),
         (TXT_ERW_CONF_INFO, "<scale 0.7>%s</scale>" % t["erw_conf_info"]),
@@ -912,6 +912,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (base + k, "<scale %s><marker> <color %s>%s</color> <marker></scale>" % (CH_TAB_SCALE, color, t[name]))
         for base, color in ((TXT_CH_TAB, CH_TAB_GREY), (TXT_CH_TAB_ON, CH_TAB_ORANGE))
         for k, name in enumerate(("ch_daily", "ch_random", "ch_list"))
+    ] + [
+        (base + k, "<scale %s><marker> <color %s>%s</color> <marker></scale>" % (CH_TAB_SCALE, color, t[name]))
+        for base, color in ((TXT_TAB0, CH_TAB_GREY), (TXT_TAB_ON0, CH_TAB_ORANGE))
+        for k, name in enumerate(("tuning", "opp", "items"))
     ] + [
         # <marker>: the menu puts its » « there for the selected row (fn 0x411300), so they take the
         # row's scale (without the tag it adds them around the text, at full size)
@@ -984,13 +988,11 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_PH_LOAD, "<color 128 128 128 255>%s</color>" % t["ph_load"]),
         (339, "<color 128 128 128 255>250 cc</color>"),
         (342, "<font 30px_redoutline><scale 0.5>%s</scale></font>" % t["hint"]),
-        (TXT_OPP_TITLE, title % t["opp"]),
         (TXT_OPP_ROW, t["opp_row"] + ": %d %%"),
         (TXT_OPP_ROW_STD, t["opp_row"] + ": " + t["std"]),
         (TXT_OPP_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["opp_info"])),
         (TXT_NEW_ROW, t["new_row"] + ": %d"),
         # the page "Items" (#43)
-        (TXT_ITEMS_BUTTON, t["items"]), (TXT_ITEMS_TITLE, title % t["items"]),
         (TXT_ITEMS_LINE, "%s: %%d %%%%, %s: %%s" % (t["item_special_short"], t["item_respawn"])),
         (TXT_ITEMS_SECS, "%d s"), (TXT_ITEMS_SECS + 1, "%d.%d s"),
         (TXT_ITEM_RESPAWN_ROW, t["item_respawn"] + ": %s"), (TXT_ITEM_SPECIAL_ROW, t["item_special"] + ": %d %%"),
@@ -998,9 +1000,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ITEM_SPECIAL_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["item_special_info"])),
         # #43 point 3: "Pro Item", the list of entries, the grid
         (TXT_PERITEM_ROW, "%s: %s" % (t["peritem_row"], t["off"])),
-        (TXT_PERITEM_ROW + 1, "%s: %s" % (t["peritem_row"], t["on"])),
+        (TXT_PERITEM_ROW + 1, "%s: %%s" % t["peritem_row"]),
         (TXT_PERITEM_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["peritem_info"])),
-        (TXT_ITEMS_LIST_BUTTON, "%s: %%s" % t["items"]),
         (TXT_ITML_TITLE, title % t["itml_title"]),
         (TXT_ITEMD_PLACE, "%s: <scale 0.7><marker> %s <marker></scale>" % (t["itemd_cols"][0], t["itemd_place"])),
         (TXT_ITEMS_LINE_PRESET, "%s: %%s, %%s" % t["item_respawn"]),
@@ -1057,10 +1058,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_STARTPOS_ROW + 1, "%s: %s" % (t["startpos_row"], t["startpos"][1])),
         (TXT_STARTPOS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["startpos_info"])),
         (TXT_PERCHAR_ROW, "%s: %s" % (t["perchar_row"], t["off"])),
-        (TXT_PERCHAR_ROW + 1, "%s: %s" % (t["perchar_row"], t["on"])),
+        (TXT_PERCHAR_ROW + 1, "%s: %%s" % t["perchar_row"]),       # (the preset's name)
     ] + list_infos(t, TXT_FIGL_NAME0, TXT_FIGL_INFO0, CHAR_PRESETS, t, t["figl_info"]) + [
         (TXT_FIGL_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>") for k, h in enumerate(t["figl_heads"])] + [
-        (TXT_CHARS_BUTTON_PRESET, "%s: %%s" % t["chars_button"]),
+        (TXT_CHARS_BUTTON_PRESET, t["all_presets"]),
         # the line of "Gegner" with an entry of "Figuren" chosen: its name and the karts
         (TXT_OPP_VALUES_PRESET, "%s %%s, %%s" % t["karts_row"]),
         (TXT_PERCHAR_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["perchar_info"])),
@@ -1069,7 +1070,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CHAR_SMART, CHAR_CELL + t["yesno"][0] + CHAR_CELL_END), (TXT_CHAR_SMART + 1, CHAR_CELL + t["yesno"][1] + CHAR_CELL_END),
         (TXT_CHAR_TEMPO_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_tempo_info"])),
         (TXT_CHAR_SMART_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["char_smart_info"])),
-        (TXT_CHARS_BUTTON, t["chars_button"]), (TXT_CHARS_TITLE, title % t["chars_title"]),
+        (TXT_CHARS_TITLE, title % t["chars_title"]),
         (TXT_CHARS_HEAD, "<scale 0.6>" + TXT_GROUP % t["chars_heads"][0] + "</scale>"),
         (TXT_CHARS_HEAD + 1, "<scale 0.6>" + TXT_GROUP % t["chars_heads"][1] + "</scale>"),
         (TXT_CHARS_HEAD_ON, "<scale 0.6>" + TXT_GROUP % t["chars_head_on"] + "</scale>"),

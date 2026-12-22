@@ -32,6 +32,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     stats                the counters of a race, the achievements, the popup
     stats_finish         the end of a race for the stats
     stats_pages          the stats page, the page of achievements, the trophy page
+    tabs                 the tabs "Tuning", "Gegner", "Items" behind "Erweitert"
     debug_hud            the debug display
     karts                more than 7 karts in a race (the row "Karts" of "Gegner"), the championship of all karts
     gegner_ach           the achievements of the settings of "Gegner" (1.14)
@@ -52,7 +53,7 @@ from . import (
     advanced, changes, challenge_list, challenge_list_page, challenge_pages, challenges, chars_list, classes, common, data,
     debug_hud, finish_times, gegner_ach, highscores, hud, items, items_list, kart_size, limit, list_slots, logo, menu,
     grid, menu_input, opponents, options, phantoms, physics, powerups, presets, question_page, stats,
-    stats_finish, stats_pages, tour, tuning_input, tuning_pages, update_check, variants, variants_page, water)
+    stats_finish, stats_pages, tabs, tour, tuning_input, tuning_pages, update_check, variants, variants_page, water)
 from ..asm import Asm, emit_table
 from ..consts import HSV_ALL, KART_MEM, section_size
 from .karts import emit_long_grid, emit_more_karts
@@ -177,8 +178,9 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     changes.emit_row_names(a)
     changes.emit_erw_rows(a)
     changes.emit_erw_wrap(a)
-    advanced.emit_erw_page(a)
-    advanced.emit_erw_input(a)
+    advanced.emit_erw_all(a)
+    tabs.emit_tabs_page(a)
+    tabs.emit_tabs_input(a)
     advanced.emit_erw_question(a)
     tour.emit_tour_state(a)
     tour.emit_tour_win(a)

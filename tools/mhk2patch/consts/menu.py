@@ -9,7 +9,7 @@ TXT_HINT = 0x156           # 342: the hint's new place
 TXT_TUNE_TITLE = 0xF0      # 240: title of the tuning page (233..269 are unused in text.csv)
 TXT_TUNE_ROW0 = 0xF1       # 241..247: the seven kart rows (rows 1..7: 240 + row), as wsprintf formats
 TXT_TUNE_ROW8 = 0xE9       # 233: "Schwerkraft" (row 8)
-TXT_CHAMP_OPP, TXT_OPP_TITLE, TXT_OPP_ROW, TXT_OPP_INFO = 343, 344, 345, 346   # the championship page's button, the page "Gegner" (row 9)
+TXT_CHAMP_OPP, TXT_OPP_ROW, TXT_OPP_INFO = 343, 345, 346   # the championship page's button, the page "Gegner" (row 9)
 TXT_CHAMP_OPP_VALUES = 319  # ... and the small line under the button
 TXT_OPP_ROW_STD = 355       # row 9 at its lowest step: "Tempo: Standard"
 TXT_OPP_VALUES, TXT_OPP_VALUES_STD = 308, 309     # the two values of "Gegner" in one line, the second with "Standard"
@@ -27,7 +27,7 @@ TXT_PERCHAR_INFO = 839
 TXT_CHAR_TEMPO, TXT_CHAR_TEMPO_STD = 840, 841
 TXT_CHAR_SMART = 842
 TXT_CHAR_TEMPO_INFO, TXT_CHAR_SMART_INFO = 844, 845
-TXT_CHARS_BUTTON, TXT_CHARS_TITLE = 846, 847
+TXT_CHARS_TITLE = 847
 TXT_CHARS_HEAD = 848            # 848, 849: the headings "Tempo", "Verbessert"
 TXT_OPP_VALUES_CHAR = 850       # the line of "Gegner" while "Pro Figur" is on: the opponents' tempo range,
 TXT_OPP_VALUES_CHAR1 = 851      # ... one tempo (every opponent the same),
@@ -36,7 +36,7 @@ TXT_OPP_VALUES_CHAR_STD = 852   # ... "Standard" (every opponent on it; user, 20
 # button ("Tuning: %s", "Gegner: %s", "Items: %s"), the line of "Tuning", the two buttons, their questions
 # (1008, 1009) and what gets lost, the button "Tuning"
 TXT_ERW_BUTTON, TXT_ERW_TITLE, TXT_ERW_PART0, TXT_ERW_TUNE_LINE = 1000, 1001, 1002, 1005
-TXT_ERW_RANDOM, TXT_ERW_STD, TXT_ERW_CONF0, TXT_ERW_CONF_INFO, TXT_ERW_TUNE = 1006, 1007, 1008, 1010, 1011
+TXT_ERW_RANDOM, TXT_ERW_STD, TXT_ERW_CONF0, TXT_ERW_CONF_INFO = 1006, 1007, 1008, 1010
 # The walkthrough: per page (1..TOUR_PAGES) its title and text, per step reached the next goal (the line on
 # the championship page; behind them the tuning class's two and the one of TOUR_VARS), the sentences of TOUR_PRESETS
 TXT_TOUR_TITLE0 = 1012
@@ -66,6 +66,7 @@ TXT_CHG_ITEM0 = TXT_CHG_CHAR0 + 4
 (TXT_CHG_TEMPO_STD, TXT_CHG_SMART_NO, TXT_CHG_STR_SIZE, TXT_CHG_SHARE_EQUAL, TXT_CHG_SHARE_PLACE, TXT_CHG_DUR_PCT,
  TXT_CHG_LIFE_NEVER, TXT_CHG_VARIANT) = range(TXT_CHG_ITEM0 + len(ITEM_COLS), TXT_CHG_ITEM0 + len(ITEM_COLS) + 8)
 TXT_CHG_LAST = TXT_CHG_VARIANT
+TXT_TAB0, TXT_TAB_ON0 = TXT_CHG_LAST + 1, TXT_CHG_LAST + 4       # the tabs "Tuning", "Gegner", "Items"; the active one
 # The table behind a list (km_chgm, chg_emit): per subject (the seven characters and "Dein Kart", or the eight items; the
 # last one "Alle") and property a score and the value, two words. Properties: the tuning values, the columns of
 # "Figuren" without "An", or those of the items' grid and from CHG_VAR0 on the variants (value: CHG_VAR_VAL x item + variant).
@@ -77,6 +78,7 @@ assert ITEMS_N == CHARS + 1 == CHG_SUBJECTS - 1 and PRESET_VALUES + 1 <= CHG_PRO
 CHG_FAR, CHG_NEVER, CHG_SMART, CHG_FIRST = 100 * ITEM_STRONG, 300, 150, 0x7FFF     # the most, "Nie", "verbessert", the gearing
 CHG_EQUAL, CHG_PLACE = -1, -2   # the shares: "gleich oft", "nach Platz"
 CHAMP_LINE_BUF = 0x180          # the buffers of those lines (champ_line; erw_text writes into the first)
+TAB_TEXT_BUF = 0x240            # a tab's text (erw_row_*)
 OPP_TEXT_BUF = 0x60             # the buffer of that line (opp_text)
 TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string (kart_text): "%d", "Zufall"
 TXT_CHARS_HEAD_ON = 855        # "Figuren": the heading "An" (its rows show "Ja" / "Nein" as TXT_CHAR_SMART)
@@ -113,11 +115,11 @@ assert TXT_CHARS_BUTTON_PRESET < 950
 # The page "Items" (#43): the championship page's button, its line without tags
 # (items_text), the title, the two rows (the time as "%d s" or "%d.%d s" first, items_secs), their
 # explanations.
-TXT_ITEMS_BUTTON, TXT_ITEMS_LINE, TXT_ITEMS_TITLE = 920, 921, 922
+TXT_ITEMS_LINE = 921
 TXT_ITEMS_SECS = 923            # 923 whole seconds, 924 with a tenth
 TXT_ITEM_RESPAWN_ROW, TXT_ITEM_SPECIAL_ROW = 925, 926
 TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO = 927, 928
-assert TXT_CHARS_BUTTON_PRESET < TXT_PAUSE_ITEMS[0] and TXT_PAUSE_ITEMS[-1] < TXT_ITEMS_BUTTON
+assert TXT_CHARS_BUTTON_PRESET < TXT_PAUSE_ITEMS[0] and TXT_PAUSE_ITEMS[-1] < TXT_ITEMS_LINE
 # #43 point 3: the row "Pro Item" (Aus, An) and its explanation, the button of "Items"
 # ("Items: Standard"), the list's title, per column of the grid (point 4's "Liegezeit"
 # included) the value format, the heading and the explanation, the share "Platz" (all shares 0:
@@ -125,7 +127,7 @@ assert TXT_CHARS_BUTTON_PRESET < TXT_PAUSE_ITEMS[0] and TXT_PAUSE_ITEMS[-1] < TX
 # ("Standard, Neue Box: 3 s"). Behind all other ids (they were 969..991 up to seven presets): the
 # list's entry names and their descriptions (as those of "Figuren"; room for ITML_ROOM each) and its headings.
 TXT_PERITEM_ROW = 930           # 930 Aus, 931 An
-TXT_PERITEM_INFO, TXT_ITEMS_LIST_BUTTON, TXT_ITML_TITLE = 932, 933, 935
+TXT_PERITEM_INFO, TXT_ITML_TITLE = 932, 935
 ITEMD_COLS_ALL = len(ITEM_COLS)
 TXT_ITEMD_FMT0 = 936
 TXT_ITEMD_PLACE = TXT_ITEMD_FMT0 + ITEMD_COLS_ALL
@@ -139,7 +141,7 @@ assert TXT_ITEMD_LINE_NONE < TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
 TXT_ITEMD_INFO0 = TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
 TXT_ITEM_NAME0 = TXT_ITEMD_INFO0 + ITEMD_COLS_ALL
 ITML_ROOM = 20
-TXT_ITML_NAME0 = TXT_CHG_LAST + 1
+TXT_ITML_NAME0 = TXT_TAB_ON0 + 3
 TXT_ITML_INFO0 = TXT_ITML_NAME0 + ITML_ROOM
 TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
 # The variants of the items (1.14): the grid's button ("70 / 30 %"), its heading and the line under the grid; the
@@ -411,6 +413,9 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_backt", 4 * KARTS_MAX),  # per kart: the race clock when it last touched a placed item since it was set back (back_fresh)
             # the menu
             ("km_erw", 4),                # 1: the tuning page was opened by "Erweitert" (it goes back there)
+            ("km_tab", 4),                # the tab of "Alles Zufall" / "Alles Standard" (the question goes back there)
+            ("km_tabedit", 4),            # 1: a tab's row opened the table (it goes back there, else to the list)
+            ("km_tabpage", 4),            # the page that is being built (tabs_build)
             ("km_erw2", 4),               # the lines under "Erweitert" behind the first (0..2)
             ("km_chgn", 4),               # the list of changed values on "Erweitert": how many did not fit (chg_add)
             ("km_chgroom", 4),            # ... the characters left

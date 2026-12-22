@@ -64,7 +64,7 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Gravity.** The game builds a new physics world at every race start with the gravity
   (0, −19.62, 0). In the tuning class, a hook right behind that scales it.
 - **Pages.** The tuning pages are new menu pages with their own builder and input handling:
-  1Dh (pick a preset), 1Fh (edit the values), 21h (*Gegner*) and 2Ch (*Erweitert*, 1.14). The game's own pages end at
+  1Dh (pick a preset), 1Fh (edit the values), 21h (*Gegner*) and 2Ch (the tab *Tuning* of *Erweitert*, 1.14). The game's own pages end at
   1Ch. Up to 1.12, 1Eh held the own presets and 20h the gravity.
 - **Fall time** (1.14). When a kart falls into water or off the track, the game starts the fall
   animation 15 (0x431B97) and sets the kart back when it ends. In the tuning class, the patch sets
@@ -156,13 +156,15 @@ and 7700 bytes of data in a new section, `.mod200`.
   button and its line of values. A hook in the menu's drawing moves the picture. The game steps
   through the items of a page by their number. So a hook in front of the page's input handler
   puts the button, the tenth item, between the tracks and *Starte Meisterschaft* for ↑ and ↓.
-- **Erweitert** (1.14). Menu page 2Ch (`payload/advanced.py`). Outside the tuning class its row *Tuning*
-  is two empty labels, which the game's ↑ and ↓ skip, so every item keeps its number. The field
-  `km_erw` in memory tells the tuning page who opened it: *Weiter* and *Zurück* then lead back to
-  *Erweitert*. *Alles Zufall* uses the draws of the three lists' own *Zufall*, and the other rows of
-  *Gegner* and *Items* each take a value of a table (`ERW_DRAWS`, the game's `rand() % n`). The line on the
-  championship page names one entry per page (`model.erw_entry`): the chosen preset, *Standard*
-  or *Geändert*.
+- **Erweitert** (1.14, `payload/tabs.py`). The three tabs are three menu pages: 2Ch *Tuning*, 21h *Gegner*
+  and 28h *Items*. `sub_build` builds each one, and `tabs_build` adds the same five items behind
+  the page's own: the three tabs, *Alles Zufall* and *Alles Standard* (`TAB_ITEM0`). A tab that is not open is
+  an empty label, which the keys skip. `tab_nav` takes the place of the game's `Menu::Navigate` on these
+  pages. It finds the next item from the places of the items, like in the tables. `tab_step` changes the
+  preset of a row, and `tab_enter` opens its table. `km_tabedit` notes that a tab opened the table, so
+  Esc leads back to the row and not to the list. `km_erw` does the same for the tuning page.
+- **Alles Zufall** (1.14, `payload/advanced.py`). It uses the draws of the three lists' own *Zufall*. The
+  other rows of *Gegner* and *Items* each take a value of a table (`ERW_DRAWS`, the game's `rand() % n`).
 - **More karts** (1.14). The race setup (fn 0x408540) makes 7 cars when a race has computer
   karts (`mov esi, 7` at 0x409443). The hook `kart_count` takes the value of *Computer-Karts*
   plus 1 instead, clamped to 2..50 (3..50 with two players). The car list and the ranking of the race object are already
@@ -208,7 +210,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   instead of 24 s.
 - **Pro Figur** (1.14, issue #41). The row's value is 0 *Aus* or 1 *An*. With *An*,
   `opp_perchar` makes the race read the rows of *Figuren*: *Tempo* and *Verbessert* per character
-  instead of the two rows of *Gegner*. The button *Figuren* opens a list (menu page 0x20,
+  instead of the two rows of *Gegner*. The button *Alle Vorlagen* opens a list (menu page 0x20,
   `figl_build` / `figl_update`) of ten built-in presets and eight own slots, built like the tuning
   page. Its *Bearbeiten* opens the page with the values. The race reads only the rows.
 - **Own slots of the lists** (1.14, issue #43). The lists of *Figuren* and *Items* work alike
@@ -532,15 +534,15 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   or *Pro Item* is on and open, the name of the chosen preset follows them (`erw_parts` in `model.py`).
   `erw_text` writes one line each for *Tuning*, *Gegner* and *Items*. Each line more puts the button
   higher (`km_erw2`, `CHAMP_Y_ERW_UP`).
-- **The rows of the page *Erweitert*** (`payload/changes.py`). `erw_row_tune`, `erw_row_opp` and
+- **The texts of the tabs** (`payload/changes.py`). `erw_row_tune`, `erw_row_opp` and
   `erw_row_items` write the other settings, the preset's name and a description. A built-in preset of
   *Figuren* or *Items* has the text of its list. For all others, `chg_tune`, `chg_chars` and
   `chg_items` fill a table with a score and a value per subject (character or item) and property. The
   score is the ratio to the base value in %, so 50 % and 200 % both count 200. The base is the game's
   value, or for changed values the preset they started from. `chg_all` moves what all subjects share to
   the row *Alle*. `chg_emit` writes the subject with the highest score first, together with the subjects
-  that have the same values. `chg_put` takes whole entries while there is room and counts the rest. `erw_wrap` breaks a long text near its middle, but never in front of
-  a number. `erw_row` and `changes_*` in `model.py` do the same in Python.
+  that have the same values. `chg_put` takes whole entries while there is room and counts the rest. `erw_wrap` breaks a long text into lines of about the same width,
+  but never in front of a number. `erw_row` and `changes_*` in `model.py` do the same in Python.
 - **Hidden rows.** `tour_hide` turns an item into an empty label, so the items keep their numbers
   and the keys skip it. `list_short` does this for the own column of *Figuren* and *Items*,
   `tour_pick_build` and `tour_pick_mid` for the tuning page.
