@@ -1233,7 +1233,8 @@ def tab_text(g, tab=P.TAB_OPP):
     """What the tab's settings do: the explanation while the cursor is on the tab (which this puts there)."""
     g.write(g.menu + 0x148, struct.pack("<i", tab_item(g, tab)))
     time.sleep(0.3)
-    return items(g)[P.TUNE_LIMIT_ITEM[("erw", "opp", "items")[tab]] + 1][2]
+    text = items(g)[P.TUNE_LIMIT_ITEM[("erw", "opp", "items")[tab]] + 1][2]
+    return re.sub(r"^(<[^>]*>)*\.(<[^>]*>)*<br>", "", text)          # (the empty line of "Enter: Bearbeiten")
 
 
 def row_place(row):
@@ -2026,8 +2027,8 @@ def scenario_gegner():
         its = items(g)[:OPP_INFO + 1]
         check("its items and types", its and [(t, s) for t, _, s in its],
               [(3, "Computer-Karts: 6"), (3, STARTPOS_TEXT[0]), (3, "Pro Figur: Aus"), (3, "Tempo: Standard"),
-               (3, "Verbesserte Gegner: 0"), (0, ""), (1, "Zurück"), (0, ""), (0, KARTS_INFO)])
-        check("the rows (#41: 'Karts', 'Startplatz', a gap, 'Pro Figur', 'Tempo', 'Verbesserte Gegner'), the explanation in this order above 'Zurück'",
+               (3, "Verbesserte Gegner: 0"), (0, ""), (1, "Weiter"), (0, ""), (0, KARTS_INFO)])
+        check("the rows (#41: 'Karts', 'Startplatz', a gap, 'Pro Figur', 'Tempo', 'Verbesserte Gegner'), the explanation in this order above 'Weiter'",
               its and [its[k + 1][1] - its[k][1] for k in range(4)] == [P.TUNE_Y_STEP + P.OPP_Y_GAP * (k == 1) for k in range(4)]
               and its[4][1] < its[OPP_INFO][1] < its[OPP_INFO - 2][1], True)
         g.shot(os.path.join(SHOTS, "gegner_page.png"))
@@ -2105,7 +2106,7 @@ def scenario_gegner():
         its = items(g)
         note("   %r" % (its,))
         check("'Pro Figur' right: on, the page built anew with the cursor on it, the text of its preset",
-              (gp_i32(g, P.PERCHAR_VALUE), g.menu_state(), sel(g), its[2][2], its[OPP_INFO][2]), (1, PAGE_OPP, 2, PERCHAR_TEXT[1], erw_row_chars(g) + "<br>Enter: Bearbeiten"))
+              (gp_i32(g, P.PERCHAR_VALUE), g.menu_state(), sel(g), its[2][2], its[OPP_INFO][2]), (1, PAGE_OPP, 2, "Pro Figur: Standard", "Enter: Bearbeiten<br>" + erw_row_chars(g)))
         check("... 'Tempo' and 'Verbesserte Gegner' are empty labels",
               (its[3][0], its[3][2], its[4][0], its[4][2]), (0, "", 0, ""))
         def standard():                           # the entry "Standard" with its values, the page again
@@ -2121,7 +2122,7 @@ def scenario_gegner():
         check("down from 'Pro Figur' skips the empty labels: 'Alle Vorlagen'", nav(g, "down", 2), P.OPP_ITEM_CHARS)
         check("up: 'Pro Figur'", nav(g, "up"), 2)
         own = chars_values(g)
-        set_i32(g, P.CHARS_PRESET_VALUE, 1)       # (left on the first entry: off)
+        set_i32(g, P.CHARS_PRESET_VALUE, P.FIGL_ORDER[0])       # (left on the first entry: off)
         press(g, "left", 2)
         time.sleep(0.4)
         check("left: off, no 'Figuren'", (gp_i32(g, P.PERCHAR_VALUE), items(g)[P.OPP_ITEM_CHARS][:3:2], chars_values(g)), (0, (0, ""), own))
@@ -2281,11 +2282,11 @@ def scenario_gegner():
         check("'Pro Figur' left on 'Geändert': 'Gleich schnell'", (gp_i32(g, P.PERCHAR_VALUE), chars_preset(g)), (1, 1))
         press(g, "right", 2)
         check("... right: 'Geändert' again, its values", (chars_preset(g), chars_values(g)), (0, own))
-        press(g, "left", 2)
-        press(g, "left", 2)
+        for _ in range(3):
+            press(g, "left", 2)
         time.sleep(0.4)
-        check("'Pro Figur' left once more: off, the values of the preset stay",
-              (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHAR_TEMPO_VALUES), gp_i32(g, P.CHAR_SMART_VALUES + 8)), (0, 100, 1))
+        check("'Pro Figur' left three times: 'Gleich schnell', 'Standard', off, the values of the preset stay",
+              (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHAR_TEMPO_VALUES), gp_i32(g, P.CHAR_SMART_VALUES + 8)), (0, OPP_STD, 0))
         check("... 'Tempo' and 'Verbesserte Gegner' are back", [(t, x) for t, _, x in items(g)[3:5]],
               [(3, "Tempo: 200 %"), (3, "Verbesserte Gegner: 6")])
         press(g, "select", 0)

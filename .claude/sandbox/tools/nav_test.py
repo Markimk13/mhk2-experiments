@@ -6,8 +6,8 @@ usage: nav_test.py <build dir> <out dir>
 <build dir>: a patcher output. The tool makes a test build of it (prep_class5.py) in a free game
 folder, puts the build's text-20.csv there, and restores the fixtures before and after.
 
-1. The challenge page (22h): right on the buttons below the tab row moves on and from "Zurück" to
-   the active tab; left on a tab chooses the tab before it (round).
+1. The challenge page (22h): right on the buttons below the tab row stays in their row, down leads to "Zurück" and
+   to the active tab; left on a tab chooses the tab before it (round).
 2. The settings page (1): left on "Wählen" (a button) moves to "Effekte" and leaves its volume;
    left on "Effekte" (an arrow item) still changes the volume and keeps the selection.
 3. The tuning page (1Dh): left on "Kart" moves to "Vorlage" and leaves the values.
@@ -57,11 +57,12 @@ def run(g, out):
           "page %02X sel %d" % (g.menu_state(), C.sel(g)))
     key(g, "down")
     seen = [C.sel(g)]
-    for _ in range(3):
-        key(g, "right")
+    for way in ("right", "right", "right", "down", "up", "down", "down"):
+        key(g, way)
         seen.append(C.sel(g))
-    check("challenge page: down to Speichern, right moves Weiter -> Zurück -> the active tab",
-          seen == [P.CH_ITEM_SAVE, P.CH_ITEM_NEXT, P.CH_ITEM_BACK, P.CH_ITEM_DAILY], repr(seen))
+    check("challenge page: right stays in the row of Speichern and Weiter, down leads to Zurück and round to the active tab",
+          seen[:5] == [P.CH_ITEM_SAVE, P.CH_ITEM_NEXT, P.CH_ITEM_SAVE, P.CH_ITEM_NEXT, P.CH_ITEM_BACK]
+          and seen[5] in (P.CH_ITEM_SAVE, P.CH_ITEM_NEXT) and seen[6:] == [P.CH_ITEM_BACK, P.CH_ITEM_DAILY], repr(seen))
     key(g, "left")
     check("... left on the tab Täglich: round to the tab Gespeicherte (the list page)",
           (g.menu_state(), C.sel(g)) == (P.PAGE_CHL, P.CHL_ITEM_TAB0 + P.CH_TAB_LIST),

@@ -108,7 +108,7 @@ def pause_page(g, t, out, step):
         g.r.call(PL.PAGE_SET, ecx=menu, args=(page,))
         time.sleep(0.5)
         lines = [C.plain(x) for _, x in PL.items(g, menu) if t[P.TXT_CHAMP_OPP] + ":" in x]
-        tail = lines[0].split("<br>")[-1] if lines else "no line"
+        tail = lines[0].split("<br>")[-2 if wide else -1] if lines else "no line"
         check("%s, %s: 'Items: %s'" % (step, name, want), tail == "Items: " + want, repr(lines))
         resets = t[P.TXT_PAUSE_RESETS[1]].split("%s")[0].split("<br>")[1] + ", ".join(t[P.TXT_ERW_V_RESET0 + k] % secs(t, 95) for k in range(3))
         got = [x for x in lines[0].split("<br>") if x.startswith(C.plain(resets).split(":")[0])] if lines else []

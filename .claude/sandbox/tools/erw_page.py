@@ -135,7 +135,12 @@ def tab_line(g, k):
         return ""
     g.page(PAGES[k])
     time.sleep(0.15)
-    return texts(g)[P.TUNE_LIMIT_ITEM[("erw", "opp", "items")[k]] + 1]
+    text = texts(g)[P.TUNE_LIMIT_ITEM[("erw", "opp", "items")[k]] + 1]
+    for n in (P.TXT_ERW_ROW_HINT, P.TXT_ERW_ROW_GAP):          # "Enter: Bearbeiten" above it, or its empty line
+        top = S.clean(T[n].split("%s")[0])
+        if text.startswith(top):
+            return text[len(top):].strip()
+    return text
 
 
 def stock(g):
@@ -193,6 +198,18 @@ def test_plain(out):
         to_champ(g)
         check("Karts, Startplatz and Neue Box changed: the three values", (texts(g)[10], len(entry(g, "opp")), len(entry(g, "items"))), (S.clean(champ_line(g)), 2, 1))
         shot("champ_changed")
+        # the switches off: they stay off, the hidden presets stay, the rows shown are drawn
+        put(g, PERCHAR_VALUE=0, ITEM_PERITEM_VALUE=0)
+        to_erw(g)
+        for k, preset, switch in ((P.TAB_OPP, P.CHARS_PRESET_VALUE, P.PERCHAR_VALUE), (P.TAB_ITEMS, P.ITEM_PRESET_VALUE, P.ITEM_PERITEM_VALUE)):
+            press(g, "select", tab(g, k))
+            before = v(g, preset)
+            for _ in range(4):
+                press(g, "select", tab(g, P.TAB_RANDOM))
+            check("Zufall with the switch off, tab %d: it stays off, its preset stays" % k, (v(g, switch), v(g, preset), drawn(g, k), where(g)),
+                  (0, before, True, (k, tab(g, P.TAB_RANDOM))))
+        press(g, "back")
+        put(g, PERCHAR_VALUE=1, ITEM_PERITEM_VALUE=1)
         to_erw(g)
         seen, stay = set(), None
         lists = {P.TAB_OPP: (P.CHARS_PRESET_VALUE, P.PERCHAR_VALUE, P.CHAR_TEMPO_VALUES, P.char_preset_values, P.TXT_FIGL_NAME0),
@@ -228,7 +245,7 @@ def test_plain(out):
             check("... the other tabs stay", others(g, k), rest)
         press(g, "select", tab(g, P.TAB_OPP))
         # values that no preset has: the question, only on their tab
-        put(g, CHARS_PRESET_VALUE=0)
+        put(g, CHARS_PRESET_VALUE=0, PERCHAR_VALUE=1)
         C.set_i32(g, P.CHAR_TEMPO_VALUES, 110)
         for k in (P.TAB_ITEMS, P.TAB_RESET):
             press(g, "select", tab(g, k))
@@ -240,15 +257,22 @@ def test_plain(out):
         shot("conf_random")
         press(g, "back")
         check("Abbrechen: nothing changed, the cursor on the button", (v(g, P.CHAR_TEMPO_VALUES), where(g)), (110, (P.TAB_OPP, tab(g, P.TAB_RANDOM))))
-        press(g, "select", tab(g, P.TAB_STD))
-        check("Originalwerte: no question (the values of Figuren stay)", (where(g), v(g, P.CHAR_TEMPO_VALUES)), ((P.TAB_OPP, tab(g, P.TAB_STD)), 110))
         press(g, "select", tab(g, P.TAB_RANDOM))
         press(g, "select", P.CONF_ITEM_YES)
         check("Ja: drawn", (v(g, P.CHARS_PRESET_VALUE) > 0, where(g)), (True, (P.TAB_OPP, tab(g, P.TAB_RANDOM))))
+        put(g, CHARS_PRESET_VALUE=0)
+        C.set_i32(g, P.CHAR_TEMPO_VALUES, 110)
+        press(g, "select", tab(g, P.TAB_STD))
+        check("Originalwerte: no question (the values of Figuren stay)", (where(g), v(g, P.CHAR_TEMPO_VALUES)), ((P.TAB_OPP, tab(g, P.TAB_STD)), 110))
+        press(g, "select", tab(g, P.TAB_RANDOM))
+        check("Zufall while Pro Figur is off: no question either, they stay", (where(g), v(g, P.CHAR_TEMPO_VALUES)), ((P.TAB_OPP, tab(g, P.TAB_RANDOM)), 110))
         check("outside the tuning class the tuning values stay", [v(g, P.TUNE_VALUES + 4 * k) for k in range(8)], list(C.TUNE_DEFAULT))
     finally:
         g.kill()
         C.restore()
+
+
+HIDDEN = (P.OPP_VALUE, P.NEW_VALUE, P.ITEM_SPECIAL_VALUE)      # the rows that "Pro Figur" / "Pro Item" hides
 
 
 def test_draws(out, n=40):
@@ -260,11 +284,15 @@ def test_draws(out, n=40):
         to_erw(g)
         counts = {off: {} for off in DRAWS}
         for k in range(n):
+            on = k % 2
+            put(g, PERCHAR_VALUE=on, ITEM_PERITEM_VALUE=on)
+            hidden = [v(g, off) for off in HIDDEN]
             for t in (P.TAB_RESET, P.TAB_ITEMS, P.TAB_OPP):
                 press(g, "select", tab(g, t))
                 press(g, "select", tab(g, P.TAB_RANDOM))
                 check("draw %d: on tab %d, the cursor stays" % (k, t), where(g), (t, tab(g, P.TAB_RANDOM)))
-            check("... the switches on", (v(g, P.PERCHAR_VALUE), v(g, P.ITEM_PERITEM_VALUE)), (1, 1))
+            check("... the switches stay", (v(g, P.PERCHAR_VALUE), v(g, P.ITEM_PERITEM_VALUE)), (on, on))
+            check("... the hidden rows stay", not on or [v(g, off) for off in HIDDEN] == hidden)
             for off in DRAWS:
                 x = v(g, off)
                 counts[off][x] = counts[off].get(x, 0) + 1
@@ -320,7 +348,8 @@ def rows(g):
             changes = model.changes_chars(T, cells, P.char_preset_values(base))
         else:
             changes = model.changes_items(T, cells, g.read(g.gp + P.var_block(0), P.VAR_BLOCK), P.item_preset_values(base), P.item_preset_block(base))
-        want.append(model.erw_row(T, changes=changes) if not 0 < e <= n and changes else
+        lines = model.erw_item_lines(T, changes) if k == 2 else model.erw_row(T, changes=changes)
+        want.append(lines if not 0 < e <= n and changes else
                     model.erw_row(T, T[desc0 + (e if 0 < e <= n else std) - 1] % ()))
     return got, [S.clean(w) for w in want]
 
@@ -495,7 +524,7 @@ def test_desc(out, second=False):
                 C.set_i32(g, 0x10, cls)
                 page()
                 check("walkthrough, step %d: the tabs" % step, [x for x, _ in raw(g)[tab(g, 0):tab(g, 6)]],
-                      [int(cls == 5), 1, int(step >= P.TOUR_ITEMS), int(step >= P.TOUR_CHARS), 1 if cls == 5 else int(step >= P.TOUR_CHARS), 1])
+                      [int(cls == 5), 1, int(step >= P.TOUR_ITEMS), int(step >= P.TOUR_CHARS), 1, 1])
                 same("walkthrough, step %d, class %d" % (step, cls))
                 shot("step%d_%d" % (step, cls))
     finally:
@@ -532,7 +561,8 @@ def test_tuning(out):
                 press(g, "select", C.pick_item("Mondfahrt"))
                 check("a preset chosen: the cursor on Bearbeiten", C.sel(g), P.PICK_ITEM_EDIT)
                 shot("pick")
-                press(g, "select", P.PICK_ITEM_NEXT)
+                check("... no Weiter there", raw(g)[P.PICK_ITEM_NEXT][0], 0)
+                press(g, "select", P.PICK_ITEM_BACK)
             elif way == "back":
                 press(g, "select", P.PICK_ITEM_EDIT)
                 press(g, "back")
@@ -604,14 +634,16 @@ def test_steps(out, tabs=(0, 1, 2)):
             put(g, PERCHAR_VALUE=0, ITEM_PERITEM_VALUE=0)
             if L:
                 L.fill(g, 2, list(L.preset_values(1)), S.WIDE)                 # own slot 3 only
-                want = [(1, e) for e in range(1, L.n)] + [(1, P.LIST_OWN0 + 2)]
+                order = [e for e in (P.FIGL_ORDER, P.ITML_ORDER)[k - 1] if e < P.LIST_OWN0 or e == P.LIST_OWN0 + 2]
+                want = [(1, e) for e in order]
                 off = (0, P.LIST_OWN0 + 2)
             else:
-                g.write(g.gp + P.TUNE_VALUES, struct.pack("<8i", *P.TUNE_PRESETS[0][1]))
-                want = list(range(1, len(P.TUNE_PRESETS)))
+                g.write(g.gp + P.TUNE_VALUES, struct.pack("<8i", *P.TUNE_PRESETS[P.TUNE_ORDER[0]][1]))
+                order = [e for e in P.TUNE_ORDER if e < len(P.TUNE_PRESETS)]
+                want = order[1:]
             go()
             if L:
-                C.set_i32(g, preset, 1)
+                C.set_i32(g, preset, order[0])
                 before = now()
                 press(g, "left", row)
                 check("tab %d, off: left stays off" % k, (now(), where(g)), (before, (k, row)))
@@ -631,13 +663,13 @@ def test_steps(out, tabs=(0, 1, 2)):
                 check("... with its values, its name in the row", (L.get(g), S.WIDE.decode() in texts(g)[row]), (list(L.preset_values(1)), True))
             for _ in want[1:] if L else want:
                 press(g, "left", row)
-            check("... left back to the first", (now(), where(g)), (want[0] if L else 0, (k, row)))
+            check("... left back to the first", (now(), where(g)), (want[0] if L else order[0], (k, row)))
             press(g, "left", row)
-            check("... and one more: %s" % ("off" if L else "it stays"), (now(), where(g)), ((0, 1) if L else 0, (k, row)))
+            check("... and one more: %s" % ("off" if L else "it stays"), (now(), where(g)), ((0, order[0]) if L else order[0], (k, row)))
             if L:
                 check("... the row says so", texts(g)[row], T[P.TXT_PERCHAR_ROW].split(": ")[1])
                 press(g, "right", row)
-                check("... right: on again, the preset it had", now(), (1, 1))
+                check("... right: on again, the first preset", now(), (1, order[0]))
             press(g, "select", row)
             check("tab %d: Enter opens the table" % k, g.menu_state(), table)
             press(g, "right", cell)
@@ -648,14 +680,14 @@ def test_steps(out, tabs=(0, 1, 2)):
             get = (lambda: L.get(g) + (list(g.read(g.gp + P.var_block(0), P.VAR_BLOCK)) if k == 2 else [])) if L else (
                 lambda: [v(g, P.TUNE_VALUES + 4 * n) for n in range(8)])
             keep = get()
-            check("... the hint while the row is selected", T[P.TXT_ERW_ROW_HINT].split("<br>")[1] in raw(g)[P.TUNE_LIMIT_ITEM[("erw", "opp", "items")[k]] + 1][1], True)
+            check("... the hint while the row is selected", T[P.TXT_ERW_ROW_HINT].split("<br>")[0] in raw(g)[P.TUNE_LIMIT_ITEM[("erw", "opp", "items")[k]] + 1][1], True)
             # "Geändert" stands behind the preset it came from; random ways, the game against model.preset_steps
             last = (P.TUNE_LAST, P.FIGL_LAST, P.ITML_LAST)[k]
-            entries = [0] + list(range(1, L.n)) + [P.LIST_OWN0 + 2] if L else list(range(len(P.TUNE_PRESETS)))
+            entries = [0] + order if L else order
             place = lambda: ((0, False) if L and not v(g, switch) else
                              (v(g, preset), False) if L and v(g, preset) else (v(g, last), True) if L or tune_preset(g) is None else (tune_preset(g), False))
             at, kept, bad = place(), None, []
-            check("... it stands behind its preset", at, (1 if L else 0, True) if k else (at[0], True))
+            check("... it stands behind its preset", at, (order[0], True))
             for n in range(60):
                 way = rnd.choice((1, 1, -1)) if n % 20 < 8 else -rnd.choice((1, 1, -1))
                 at, kept = model.preset_steps(entries, at, kept, way)

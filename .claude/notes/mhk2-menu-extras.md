@@ -1115,3 +1115,29 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   (user, same day: *Zurücksetzen* right above *Zurück* is easy to mix up). On the edit pages
   the same word takes back the changes, on a tab it sets the game's values. Code names stay `TAB_STD`, `erw_std`.
 - Check: `grid_test.py <out> down`.
+
+## Feedback round of 2026-12-22, evening (eleven points on the menus, built after 1.14-pre176)
+
+- **Buttons in their direction** (`grid_target`, `model.grid_target`): among the buttons (y from GRID_Y_BUTTONS on) up / down go by the button's own
+  x, not by the column kept; left / right first in the row, then to the other line that way (`GRID_ASIDE`), only then round. The
+  challenge pages use it too (`button_way`). Check: `mouse_pages.py <out> ways [page hex ...]`, every page, every key.
+- **Lists of presets:** the own column is on the right (`LIST_X_COLS`), its item numbers are still the first ones. The walkthrough hides it and
+  moves the others by `LIST_SHIFT`. A tab's row steps in the order that the page reads (`TUNE_ORDER`, `FIGL_ORDER`, `ITML_ORDER` as byte tables
+  `step_order_*`). From *Aus* it is the entry chosen: after a step to *Aus* that is the first one of the page; the
+  walkthrough's *Gleich schnell* / *Alle gleich* and what was chosen before *Originalwerte* stay.
+- **No *Weiter*** on the tuning page while `km_erw` (`pick_erw`): it did the same as *Zurück*. *Bearbeiten* in the middle.
+- ***Kopie speichern*** on every edit page. ***Zurück* says *Speichern*** while an own preset differs from its slot (`edit_back`), for a
+  built-in one leaving keeps *Geändert* and saves nothing, so *Zurück* stays.
+- ***Weiter* on the tabs** in place of *Zurück*: it leads on to *Starte Meisterschaft*, not back.
+- ***Zufall* changes only what the player sees** ("Falls Aus, es immer aus lassen"): the switches stay, off: no preset is drawn, on: *Tempo*,
+  *Verbesserte Gegner* and *Spezial-Items* are not (`draw_rows` asks `opp_hidden`). So the button is there from the first step.
+- **The order is Tuning, Gegner, Items, Reset everywhere:** the resets are last under *Erweitert* and on the pause page.
+- ***Enter: Bearbeiten* above the text**, with an empty line in its place while the cursor is elsewhere (`TXT_ERW_ROW_GAP`), so nothing jumps.
+- **Items: a line per item** (`ERW_ITEM_LINES`, `ERW_ITEM_WIDTH`, `model.erw_item_lines`), up to four names with the same values in one. *Gegner* stays one
+  text: seven characters and *Du* with four values each do not fit.
+- **Q and E switch the tab** (user: "was machen dort andere spiele?": Q / E on a keyboard, LB / RB on a pad): `TAB_KEYS`, `km_tabkey` for one frame, tests with
+  REP_INJ bits 8 and 9. The label *Q / E* is the last item of its page: on page 22h it stood behind the tabs first and moved the
+  numbers of *Speichern* and the rest. It stands 100 units in front of the middle of *Tuning* and 130 in front of the others
+  (`TAB_X_KEYS`), because *Opponents* with the cursor's arrows reached it.
+- **The mouse and names that came late:** a page opened with the mouse has no item selected (-1), and the pages set `INFO_SHOWN` to -1 = "nothing shown yet"
+  as well, so `tune_info` saw no change until the mouse met a row. A new page writes `INFO_NEW` (-2) now. Check: `mouse_pages.py <out> mouse`.

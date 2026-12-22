@@ -200,7 +200,7 @@ def run(g, out):
     check("down from Zurück: the active tab", C.sel(g) == P.CH_ITEM_RANDOM and where(g)[4] == d[4], repr(where(g)))
     key(g, "down")
     key(g, "left")
-    check("left on Speichern: the active tab, no draw", C.sel(g) == P.CH_ITEM_RANDOM and where(g)[4] == d[4],
+    check("left on Speichern: round to Weiter, no draw", C.sel(g) == P.CH_ITEM_NEXT and where(g)[4] == d[4],
           repr(where(g)))
     press(g, P.CH_ITEM_SAVE)
     check("Speichern on the Zufall tab: saved, Weiter selected, still the Zufall tab",
@@ -230,8 +230,8 @@ def run(g, out):
     while C.sel(g) != TAB_LIST_ITEM and steps < 20:
         key(g, "down")
         steps += 1
-    check("down on: the last entries, Spielen, Löschen, Seed eingeben, Zurück, then the tab (%d steps)" % steps,
-          C.sel(g) == TAB_LIST_ITEM and steps == (n - 1 - 5) + 4 + 1, repr(where(g)))
+    check("down on: the last entries, Spielen, Zurück, then the tab (%d steps)" % steps,
+          C.sel(g) == TAB_LIST_ITEM and steps == (n - 1 - 5) + 2 + 1, repr(where(g)))
     key(g, "down")
     check("down from the tab: the first entry, the list from its top",
           (C.sel(g), g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), g.u32(P.CH_SEED0)) == (0, 0, 0, d[4]), repr(where(g)))

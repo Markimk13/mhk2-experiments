@@ -134,7 +134,7 @@ def tour_vals(g, step, cls=1):
 
 def tabs(step, tune=False):
     """The tabs and buttons that a step has (P.TAB_*)."""
-    return [P.TAB_TUNE] * tune + [P.TAB_OPP] + [P.TAB_ITEMS] * (step >= P.TOUR_ITEMS) + [P.TAB_RESET] * (step >= P.TOUR_CHARS) + [P.TAB_RANDOM] * (step >= P.TOUR_CHARS) + [P.TAB_STD]
+    return [P.TAB_TUNE] * tune + [P.TAB_OPP] + [P.TAB_ITEMS] * (step >= P.TOUR_ITEMS) + [P.TAB_RESET] * (step >= P.TOUR_CHARS) + [P.TAB_RANDOM, P.TAB_STD]
 
 
 def look_pages(g, step, shot):
@@ -143,7 +143,7 @@ def look_pages(g, step, shot):
     first = C.tab_item(g, 0)
     check("step %d: the button opens Erweitert, on the tab Gegner" % step, (g.menu_state(), C.sel(g)), (P.PAGE_OPP, first + P.TAB_OPP))
     check("step %d: its tabs and buttons" % step, [k - first for k in shown(g) if k >= first], tabs(step))
-    bottom = first + (P.TAB_RANDOM if step >= P.TOUR_CHARS else P.TAB_STD)
+    bottom = first + P.TAB_RANDOM
     check("... up from the tab: Zurück, then the first button", (C.nav(g, "up"), C.nav(g, "up")), (P.OPP_ITEM_CHARS + 1, bottom))
     shot("opp")
     rows = [P.OPP_ITEM_ROWS.index(r) for r in P.OPP_ITEM_ROWS

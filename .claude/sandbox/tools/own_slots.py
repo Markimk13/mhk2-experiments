@@ -146,7 +146,7 @@ def test_list(kind, out):
               (L.preset(g), C.sel(g), GREEN in t[L.item(L.std)][1], [x for x, _ in t[:9]], clean(t[0][1])),
               (L.std, L.item(L.std), True, [0] * 9, T[P.TXT_PICK_NONE]))
         check("the buttons at the tuning page's places", [C.item_x(g, k) for k in (L.item_random, L.item_edit, L.item_back)],
-              [P.PICK_X_RANDOM, P.PICK_X_BUTTONS[0], P.PICK_X_BUTTONS[2]])
+              [P.PICK_X_RANDOM, P.LIST_X_BUTTONS[0], P.LIST_X_BUTTONS[1]])
         shot("new")
         p = 5                                            # a built-in preset with other values
         press(g, "select", L.item(p))
@@ -161,6 +161,8 @@ def test_list(kind, out):
         v = L.get(g)
         check("a change: Geändert, the title says so", (L.preset(g), v != list(L.preset_values(p)), texts(g)[-1]),
               (0, True, C.plain(T[P.TXT_EDIT_CHANGED]) % T[L.name0 + p]))
+        way_out = lambda: texts(g)[L.save + 4]                  # what the button that leaves the page says
+        check("... a built-in preset is not saved: Zurück", way_out(), T[P.TXT_BACK])
         shot("edit_changed")
         press(g, back, L.cell)
         check("... and back: the preset again", (L.preset(g), texts(g)[-1]), (p, T[L.name0 + p]))
@@ -192,8 +194,10 @@ def test_list(kind, out):
         check("a change on the own slot: Geändert, the title '<name> (geändert)'", (L.preset(g), texts(g)[-1]),
               (0, C.plain(T[P.TXT_EDIT_CHANGED]) % (eig % 1)))
         check("... the slot as before while the page is open", L.slot(g, 0)[0], v)
+        check("... leaving saves: the button says Speichern", way_out(), T[P.TXT_EDIT_BUTTON0])
         shot("edit_own_changed")
         press(g, "select", L.save + 3)
+        check("... after Originalwerte: Zurück", way_out(), T[P.TXT_BACK])
         check("Originalwerte: the slot's values at once", (L.get(g), L.preset(g), g.menu_state(), C.sel(g)), (v, own1, L.edit, L.save + 3))
         press(g, there, L.cell)
         press(g, there, L.cell + 1)
@@ -494,7 +498,7 @@ def test_mouse(kind):
         hits = scan(len(L.entries) + 3, only=some)
         # a wide name is drawn smaller, so its place to hover is smaller too: it ends above the scan's height
         y = (C.items(g)[own[1]][1] + 9) * 0.88
-        for x in range(8, 170, 4):
+        for x in range(490, 670, 4):
             mouse(4.0, 4.0)
             if mouse(float(x), y)[0] == own[1]:
                 hits.setdefault((own[1], -1), []).append((x, y))
