@@ -742,7 +742,7 @@ def emit_pick_input(a):
 
     nav_target(a, "pick_target", "pick_nav", PICK_NAV_N, PICK_LAST_ITEM, PICK_ITEM_EDIT)
 
-    # The draw of "Zufall" (also of "Alles Zufall", advanced.py): the values of a built-in preset other
+    # The draw of "Zufall" (also of the tab's, advanced.py): the values of a built-in preset other
     # than the one they equal now. ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx, edi.
     # (on the walkthrough's short page: another one of TOUR_PRESETS.)
     a.label("tune_random")

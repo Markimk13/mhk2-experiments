@@ -18,7 +18,7 @@ class Erw(unittest.TestCase):
 
     def test_layout(self):
         # a button's letters begin 8 units below its y and end at 35, a small line's at 5 and 21, with 23 per line; the
-        # tab row, the rows, the text of up to five lines right below them, "Alles Zufall", "Zurück"
+        # tab row, the rows, the text of up to five lines right below them, "Zufall", "Zurück"
         self.assertGreaterEqual(K.TUNE_Y0 + 8 - (K.TAB_Y + 35), 12)
         for rows, gap, y in ((2, 0, K.TUNE_Y_INFO["erw"]), (3, 0, K.TUNE_Y_INFO["items"]), (3, 0, K.TUNE_Y_INFO["reset"]),
                              (5, K.OPP_Y_GAP, K.TUNE_Y_INFO["opp"]), (4, K.OPP_Y_GAP, K.OPP_Y_INFO_ON)):
@@ -194,10 +194,11 @@ class Erw(unittest.TestCase):
                 self.assertLessEqual(max(map(erw_width, t[K.TXT_INFO[row - 1]].split("<br>"))), 75)
 
     def test_random_rows(self):
-        # "Alles Zufall" draws each row that no preset holds from values its row has, never the switches
+        # "Zufall" draws each row that no preset holds, on its tab, from values its row has, never the switches
         offs = [off for off, _, _ in K.ERW_DRAWS]
         self.assertEqual(sorted(offs), sorted({K.KARTS_VALUE, K.STARTPOS_VALUE, K.OPP_VALUE, K.NEW_VALUE, *(K.RESET_VALUES + 4 * k for k in range(3)),
                                                K.ITEM_RESPAWN_VALUE, K.ITEM_SPECIAL_VALUE}))
+        self.assertEqual(sorted(offs), sorted(off for rows in K.ERW_DRAW_ROWS.values() for off in rows))
         self.assertNotIn(K.PERCHAR_VALUE, offs)
         self.assertNotIn(K.ITEM_PERITEM_VALUE, offs)
         for off, (lo, hi, step, std), values in K.ERW_DRAWS:

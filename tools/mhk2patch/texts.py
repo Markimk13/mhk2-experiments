@@ -24,7 +24,7 @@ TEXTS = {
         "pick_heads": ("Eigene", "Schnell", "Anders fahren", "Klassen"),
         "pick_changed": "Geändert", "edit": "Bearbeiten",
         "erw_values": ("Tempo %d %%", "verbessert %d", "Karts %s", "ganz hinten", "Spezial %d %%", "Neue Box %s"),
-        "all_presets": "Alle Vorlagen", "erw": "Erweitert", "erw_random": "Alles Zufall", "erw_std": "Alles Standard", "erw_hint": "Enter: Bearbeiten",
+        "all_presets": "Alle Vorlagen", "erw": "Erweitert", "erw_random": "Zufall", "erw_std": "Standard", "erw_hint": "Enter: Bearbeiten",
         "chg_more": "+ %d weitere", "chg_all": "Alle", "chg_du": "Dein Kart", "chg_changed": "%s (geändert)",
         "chg_only": ("Nur %s", "Ohne %s", "Fallen", "Alle Figuren", "Alle Items"),
         "reset_vals": ("Standard", "sofort"), "reset_rows": ("Wasser / Abgrund", "Streckenrand", "Reset-Taste"),
@@ -40,7 +40,7 @@ TEXTS = {
                         "<br>auf die Strecke zurücksetzt?<br>Sofort: wie im Spiel."),
         "chg_chars": ("Tempo %d %%", "verbessert", "Größe %d %%", "Stärke %d %%"),
         "chg_more_texts": ("Tempo Standard", "nicht verbessert", "Stärke wie Größe", "gleich oft", "nach Platz"),
-        "erw_conf": ("Alles Zufall wählen?", "Alles auf Standard stellen?"),
+        "erw_conf": ("Zufall wählen?", "Auf Standard stellen?"),
         "erw_conf_info": "Deine geänderten Werte sind in keiner Vorlage gespeichert<br>und gehen verloren.",
         # The walkthrough (tour): per page its title and text (*..* orange), per step reached the next goal
         # (the last one: the tuning class), a sentence per preset of the short tuning page
@@ -72,10 +72,8 @@ TEXTS = {
              "<br>Damit ist jedes Item verschieden häufig und stark."
              "<br>Schalte es an. *Alle gleich* ist schon gewählt."
              "<br><br>Gewinne eine Meisterschaft mit einer Vorlage<br>bei *Pro Item* (nicht *Standard*)."),
-            ("Neu: Items bearbeiten", "Unter *Erweitert* würfelt *Alles Zufall* jetzt Gegner"
-             "<br>und Items auf einmal."
-             "<br><br>Bei den Items öffnet *Bearbeiten* alle Werte, und Du"
-             "<br>kannst eigene Vorlagen speichern."
+            ("Neu: Items bearbeiten", "Unter *Erweitert*, *Items* öffnet *Bearbeiten* jetzt"
+             "<br>alle Werte, und Du kannst eigene Vorlagen speichern."
              "<br><br>Gewinne eine Meisterschaft mit eigenen Werten<br>bei *Pro Item*. Dann bekommt jedes Item Varianten."),
             ("Neu: Tuning", "Die *Tuning-Klasse* ist die sechste Klasse. Hier fährst Du"
              "<br>mit Karts und Welten, die es im Spiel nicht gibt."
@@ -395,7 +393,7 @@ TEXTS = {
         "pick_heads": ("Own", "Fast", "Different", "Classes"),
         "pick_changed": "Changed", "edit": "Edit",
         "erw_values": ("Pace %d %%", "improved %d", "karts %s", "at the back", "Special %d %%", "Box respawn %s"),
-        "all_presets": "All presets", "erw": "Advanced", "erw_random": "Randomize all", "erw_std": "All default", "erw_hint": "Enter: Edit",
+        "all_presets": "All presets", "erw": "Advanced", "erw_random": "Random", "erw_std": "Default", "erw_hint": "Enter: Edit",
         "chg_more": "+ %d more", "chg_all": "All", "chg_du": "Your kart", "chg_changed": "%s (changed)",
         "chg_only": ("Only %s", "Without %s", "traps", "All characters", "All items"),
         "reset_vals": ("default", "at once"), "reset_rows": ("Water / abyss", "Track border", "Reset key"),
@@ -411,7 +409,7 @@ TEXTS = {
                         "<br>on the road yourself?<br>At once: as in the game."),
         "chg_chars": ("pace %d %%", "improved", "size %d %%", "strength %d %%"),
         "chg_more_texts": ("default pace", "not improved", "strength as size", "equally often", "by place"),
-        "erw_conf": ("Randomize everything?", "Set everything to default?"),
+        "erw_conf": ("Choose at random?", "Set to default?"),
         "erw_conf_info": "Your changed values are not saved in any preset<br>and will be lost.",
         "edit_title": "%s", "edit_changed": " (changed)",
         "tour": (
@@ -442,10 +440,8 @@ TEXTS = {
              "<br>with it every item has its own share and strength."
              "<br>Switch it on. *All equal* is chosen already."
              "<br><br>Win a championship with a preset of<br>*Per item* (not *Standard*)."),
-            ("New: edit items", "Under *Advanced*, *Randomize all* now rolls opponents"
-             "<br>and items at once."
-             "<br><br>For the items, *Edit* opens all values, and you"
-             "<br>can save your own presets."
+            ("New: edit items", "Under *Advanced*, *Items*, *Edit* now opens all values,"
+             "<br>and you can save your own presets."
              "<br><br>Win a championship with your own values<br>for *Per item*. Then every item gets variants."),
             ("New: Tuning", "The *tuning class* is the sixth class. Here you drive"
              "<br>karts and worlds that the game does not have."

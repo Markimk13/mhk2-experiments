@@ -19,7 +19,7 @@ def emit_question_page(a):
     a.call(ITEMS_CLEAR)
     t_mem(a, "8B", 7, CONF_KIND, "mov         edi,dword ptr %s")
     a.raw("83 FF %02X" % CONF_ERW_RANDOM, "cmp         edi,%s" % _imm(CONF_ERW_RANDOM))
-    a.jcc_near("jae", "erw_conf_build")                   # "Alles Zufall", "Alles Standard" (advanced.py)
+    a.jcc_near("jae", "erw_conf_build")                   # "Zufall", "Standard" (advanced.py)
     a.raw("83 FF %02X" % CONF_CHL, "cmp         edi,%s" % _imm(CONF_CHL))
     a.jcc_short("jne", "conf_build_own")
     for text_id, y in zip((TXT_CONF_DELETE, TXT_CONF_CANCEL), CONF_Y_CHL):

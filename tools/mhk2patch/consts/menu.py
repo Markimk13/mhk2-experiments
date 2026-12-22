@@ -420,7 +420,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_backt", 4 * KARTS_MAX),  # per kart: the race clock when it last touched a placed item since it was set back (back_fresh)
             # the menu
             ("km_erw", 4),                # 1: the tuning page was opened by "Erweitert" (it goes back there)
-            ("km_tab", 4),                # the tab of "Alles Zufall" / "Alles Standard" (the question goes back there)
+            ("km_tab", 4),                # the tab of "Zufall" / "Standard" (what they change; the question goes back there)
             ("km_tabedit", 4),            # 1: a tab's row opened the table (it goes back there, else to the list)
             # the values of "Geändert" that a tab's row has stepped away from (tab_step): the preset they came from + 1 (0:
             # none), then the values as in GameParameters, for "Items" the variants behind them
@@ -542,14 +542,14 @@ FIN_PLACE_SITE = 0x00406B4B         # the race update: a human kart finished; pl
 RACE_END_RANKS_BACK = 0x0040765E    # behind the game's loop over the 7 ranks
 PLAYER_FLAGS_GET = 0x004018D0       # the object of the human players' input; +48h one byte per kart
 
-# "Alles Zufall" draws the rows of "Gegner" and "Items" that no preset holds too (user 2026-12-20: "Alles
+# "Zufall" on a tab draws its rows that no preset holds too (user 2026-12-20: "Alles
 # Zufall should also draw the Gegner/Item settings that are not in presets (except the ProFigure/Item
 # switch itself)"): per row (its value's offset, the row as (minimum, maximum, step, default), the values
 # it draws from, each as likely). A range that makes a playable race: 3 to 20 computer karts (the row's
 # value is the karts of the race, one more; no "Zufall": the player sees the count before the race), "Tempo" Standard or 80 to 120 %, "Spezial-Items" up to 50 %.
 # "Tempo", "Verbesserte Gegner" and "Spezial-Items" count only with "Pro Figur" / "Pro Item" off, which
-# "Alles Zufall" switches on; they are drawn for a player who switches them off again. The walkthrough shows the
-# button only when "Gegner" and "Items" are open (TOUR_EVERYTHING).
+# "Zufall" switches on; they are drawn for a player who switches them off again. Each tab has the button once its
+# presets are open (TAB_RANDOM_TOUR; user 2026-12-22: only the open tab, before that all of them at once).
 ERW_DRAWS = (
     (KARTS_VALUE, KARTS_ROW, tuple(n + 1 for n in (3, 4, 5, 6, 8, 10, 12, 15, 20))),
     (STARTPOS_VALUE, STARTPOS_ROW, (0, 1)),
@@ -561,4 +561,6 @@ ERW_DRAWS = (
     (ITEM_RESPAWN_VALUE, RESPAWN_ROW, tuple(range(RESPAWN_ROW[0], RESPAWN_ROW[1] + 1, RESPAWN_ROW[2]))),
     (ITEM_SPECIAL_VALUE, SPECIAL_ROW, tuple(range(0, 51, SPECIAL_ROW[2]))),
 )
+ERW_DRAW_ROWS = {TAB_OPP: (KARTS_VALUE, STARTPOS_VALUE, OPP_VALUE, NEW_VALUE), TAB_ITEMS: (ITEM_RESPAWN_VALUE, ITEM_SPECIAL_VALUE),
+                 TAB_RESET: tuple(RESET_VALUES + 4 * k for k in range(len(RESET_ROWS)))}       # per tab its rows
 assert all(-0x8000 <= v < 0x8000 for _, _, values in ERW_DRAWS for v in values)

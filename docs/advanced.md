@@ -3,7 +3,7 @@
 # Advanced: all settings of a championship
 
 The page *Advanced* (*Erweitert*) has all settings of your championship on four tabs: the kart (only in
-the tuning class), the opponents, the items and the wait before a kart is back on the road. It can also draw all of them at random, or set
+the tuning class), the opponents, the items and the wait before a kart is back on the road. Each tab can also draw its settings at random, or set
 everything back.
 
 ## Where to find it
@@ -17,7 +17,7 @@ everything back.
 
 ![championship page](../screenshots/17-championship-page.png)
 
-The button is there after you win your first championship. *Items* and *Randomize all* come later
+The button is there after you win your first championship. The other tabs come later
 (see [Walkthrough](walkthrough.md)). The switch *Everything unlocked* opens all of them at once.
 A setting that is not open yet is at its default in the race.
 
@@ -25,7 +25,7 @@ A setting that is not open yet is at its default in the race.
 
 ![page Advanced](../screenshots/31-advanced.png)
 
-At the top are the tabs. The orange one is open. A text on each tab says what its settings do.
+At the top are the tabs. The orange one is open. The page starts on *Opponents*. A text on each tab says what its settings do.
 
 | Tab | Content |
 | --- | --- |
@@ -38,12 +38,12 @@ At the top are the tabs. The orange one is open. A text on each tab says what it
 - Press ↓ or Enter to go to the settings of the tab.
 - Esc or *Back* (*Zurück*) takes you to the championship page.
 
-Two buttons are below every tab. They always change all four tabs:
+Two buttons are below every tab. They change only the tab that is open:
 
 | Button | What it does |
 | --- | --- |
-| *Randomize all* (*Alles Zufall*) | Draws a preset for the opponents and one for the items, in the tuning class also a tuning preset, and the other settings of *Opponents*, *Items* and *Reset* (see below) |
-| *All default* (*Alles Standard*) | Sets the opponents and the items as in the game, in the tuning class also the kart of 250 cc |
+| *Random* (*Zufall*) | Draws a preset and the other settings of the tab (see below). On *Opponents* and *Items*, it is there when the presets are open. |
+| *Default* (*Standard*) | Sets the tab as in the game. On *Tuning*, it sets the kart of 250 cc. |
 
 ### Choose a preset
 
@@ -105,24 +105,24 @@ every class and for all karts. Only the *Reset key* is for the players alone.
 When an item hits the kart before or during a fall, the later end counts, see [Hit](items.md#hit).
 Time trials and challenges always use the times of the game.
 
-### Randomize all
+### Random
 
-*Randomize all* picks among the built-in presets, never the one you have now. The text of each tab shows at
+*Random* picks among the built-in presets, never the one you have now. The row and the text of the tab show at
 once what you got. Press it again for another draw. It switches on *Per character*
 (*Pro Figur*) and *Per item* (*Pro Item*), because the presets need them.
 
 It also draws the settings that no preset holds. Each value is as likely as the others:
 
-| Setting | Drawn from |
-| --- | --- |
-| *Computer karts* (*Computer-Karts*) | 3, 4, 5, 6, 8, 10, 12, 15, 20 |
-| *Starting position* (*Startplatz*) | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) |
-| *Pace* (*Tempo*) | *default* (*Standard*), 80 % to 120 % in steps of 10 % |
-| *Improved opponents* (*Verbesserte Gegner*) | 0 to 6 |
-| *Water / abyss* (*Wasser / Abgrund*) | *default* (*Standard*), *at once* (*sofort*), 1 s, 2 s, 3 s |
-| *Track border* (*Streckenrand*), *Reset key* (*Reset-Taste*) | *at once* (*sofort*), 1 s, 2 s, 3 s |
-| *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s |
-| *Special items* (*Spezial-Items*) | 0 % to 50 % in steps of 10 % |
+| Tab | Setting | Drawn from |
+| --- | --- | --- |
+| *Opponents* | *Computer karts* (*Computer-Karts*) | 3, 4, 5, 6, 8, 10, 12, 15, 20 |
+| *Opponents* | *Starting position* (*Startplatz*) | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) |
+| *Opponents* | *Pace* (*Tempo*) | *default* (*Standard*), 80 % to 120 % in steps of 10 % |
+| *Opponents* | *Improved opponents* (*Verbesserte Gegner*) | 0 to 6 |
+| *Reset* | *Water / abyss* (*Wasser / Abgrund*) | *default* (*Standard*), *at once* (*sofort*), 1 s, 2 s, 3 s |
+| *Reset* | *Track border* (*Streckenrand*), *Reset key* (*Reset-Taste*) | *at once* (*sofort*), 1 s, 2 s, 3 s |
+| *Items* | *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s |
+| *Items* | *Special items* (*Spezial-Items*) | 0 % to 50 % in steps of 10 % |
 
 *Pace*, *Improved opponents* and *Special items* count only when you switch *Per character* or
 *Per item* off again. The class stays as it is.
@@ -132,7 +132,7 @@ It also draws the settings that no preset holds. Each value is as likely as the 
 - Values that you changed and did not save as a preset would be lost. In that case the game asks
   first. It does not ask for the settings in the table above, because you can set each of them
   again with one row.
-- *All default* only switches *Per character* and *Per item* off. The values on their pages stay
+- *Default* only switches *Per character* or *Per item* off. The values on their pages stay
   for the next time that you switch them on.
 - Your own presets never change.
 

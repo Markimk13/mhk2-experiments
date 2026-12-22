@@ -29,7 +29,7 @@ flowchart TB
     A3["<b>3. Per character</b><br>with its presets, the waits after a reset<br><i>Win with Computer karts or<br>Starting position changed</i>"]
     A4["<b>4. Items</b><br>Box respawn, Special items<br>Characters: Edit and own presets<br><i>Win with a preset of Characters</i>"]
     A5["<b>5. Per item</b><br>with its presets<br><i>Win with Box respawn or<br>Special items changed</i>"]
-    A6["<b>6. Edit items</b><br>Items: Edit and own presets<br>Randomize all<br><i>Win with a preset of Items</i>"]
+    A6["<b>6. Edit items</b><br>Items: Edit and own presets<br><i>Win with a preset of Items</i>"]
     A7["<b>7. Variants</b><br>Up to five variants of each item<br><i>Win with your own values of Per item</i>"]
 
     B1["<b>100 cc</b><br><i>Win Championship 2 in 50 cc</i>"]

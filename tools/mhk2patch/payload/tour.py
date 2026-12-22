@@ -483,7 +483,7 @@ def emit_tour_tuning(a):
     a.raw("C3", "ret")
     a.label("tour_tune_page_first")
     t_store(a, "km_tnew", 1)
-    a.label("tour_tune_first")                            # (also "Alles Standard" with the short page)
+    a.label("tour_tune_first")                            # (also "Standard" with the short page)
     a.raw("B8 " + _le(TOUR_PRESETS[0]), "mov         eax,%s" % _imm(TOUR_PRESETS[0]))
     a.call("tune_preset_ptr")
     a.raw("89 83 " + _le(TUNE_LAST), "mov         dword ptr [ebx+%08Xh],eax" % TUNE_LAST)

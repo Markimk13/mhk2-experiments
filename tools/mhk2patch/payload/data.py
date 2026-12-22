@@ -260,7 +260,7 @@ def emit_menu_data(a, version, hsv_all):
            "top speed: mass and rpm per unit/s in top gear of the seven characters")
     a.label("erw_draws")
     a.data(b"".join(struct.pack("<%dh" % len(v), *v) for _, _, v in ERW_DRAWS),
-           "Alles Zufall: the values each row draws from (ERW_DRAWS)")
+           "Zufall: the values each row draws from (ERW_DRAWS)")
     a.label("tune_rows")
     rows = (TUNE_ROWS + (NEW_ROW, KARTS_ROW, STARTPOS_ROW, PERCHAR_ROW) + (TUNE_ROWS[ROW_OPP - 1],) * CHARS
             + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS + (SIZE_ROW,) * (CHARS + 1) + (RESPAWN_ROW, SPECIAL_ROW)

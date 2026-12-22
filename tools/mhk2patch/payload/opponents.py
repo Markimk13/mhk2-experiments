@@ -923,12 +923,7 @@ def emit_champ_input(a):
     a.jcc_short("jne", "champ_update_game")
     a.raw("83 BE 48 01 00 00 %02X" % CHAMP_ITEM_ERW, "cmp         dword ptr [esi+00000148h],%s" % _imm(CHAMP_ITEM_ERW))
     a.jcc_short("jne", "champ_update_game")
-    t_mov(a, "eax", GP_POINTER)                           # its first tab: "Tuning" in the tuning class, else "Gegner"
-    ins(a, f"cmp [eax+16],5; jne champ_update_opp")
-    open_page(a, PAGE_ERW)
-    a.jmp("tune_out")
-    a.label("champ_update_opp")
-    open_page(a, PAGE_OPP)
+    open_page(a, PAGE_OPP)                                # the tab "Gegner" (also in the tuning class, whose preset was just chosen: user 2026-12-22)
     a.jmp("tune_out")
     a.label("champ_update_game")
     a.raw("8B CE", "mov         ecx,esi")

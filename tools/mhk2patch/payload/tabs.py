@@ -1,6 +1,6 @@
 """The four tabs behind "Erweitert" (user 2026-12-21): "Tuning" (PAGE_ERW, only in the tuning class), "Gegner"
-(PAGE_OPP) "Items" (PAGE_ITEMS) and "Reset" (PAGE_RESET). Each is a page of its own (sub_build) that gets the same tab row, "Alles
-Zufall" and "Alles Standard" (tabs_build). The row of a preset (row 0 "Vorlage", "Pro Figur", "Pro Item") steps through
+(PAGE_OPP) "Items" (PAGE_ITEMS) and "Reset" (PAGE_RESET). Each is a page of its own (sub_build) that gets the same tab row, "Zufall"
+and "Standard" (tabs_build). The row of a preset (row 0 "Vorlage", "Pro Figur", "Pro Item") steps through
 the presets with left and right (tab_step) and opens its table with Enter (tab_enter). While no other row is
 selected, the explanation says what the tab's settings do (tab_info, changes.py).
 """
@@ -53,7 +53,7 @@ def emit_tabs_page(a):
         ins(a, *(["inc eax"] if k else []), f"mov edx,{TAB_ITEM0[page]}; cmp ecx,{page}", *(["je tab_of_out"] if k < TABS_N - 1 else []))
     ins(a, "tab_of_out:; ret")
 
-    # Behind the page's own items: the tabs (the page's in orange), "Alles Zufall", "Alles Standard"; what is not open
+    # Behind the page's own items: the tabs (the page's in orange), "Zufall", "Standard"; what is not open
     # yet, and "Tuning" outside the tuning class, is an empty label. The cursor: the page's tab. Clobbers eax, ecx, edx.
     ins(a, f"tabs_build:; push ebx; push edi; mov [ebp+{at(a, 'km_tabpage')}],ebx; call tab_built; push eax; xor ebx,ebx",
         f"tabs_build_next:; lea eax,[ebx+{TXT_TAB0}]; cmp ebx,[esp]; jne tabs_build_add; add eax,{TXT_TAB_ON0 - TXT_TAB0}",
@@ -66,8 +66,12 @@ def emit_tabs_page(a):
     ins(a, f"jae tabs_build_items; call tab_built; lea eax,[edx+{TAB_ITEMS}]; call tour_hide", "tabs_build_items:")
     t_tour(a, TOUR_CHARS)
     ins(a, f"jae tabs_build_reset; call tab_built; lea eax,[edx+{TAB_RESET}]; call tour_hide", "tabs_build_reset:")
-    t_tour(a, TOUR_EVERYTHING)
-    ins(a, f"jae tabs_build_all; call tab_built; lea eax,[edx+{TAB_RANDOM}]; call tour_hide; call tab_built; imul edx,edx,{MENU_ITEM_SIZE}",
+    # "Zufall" once the presets of the tab are open; "Standard" alone in the middle
+    ins(a, f"call tab_built; cmp eax,{TAB_TUNE}; je tabs_build_all; cmp eax,{TAB_ITEMS}; je tabs_build_peritem")
+    t_tour(a, TOUR_CHARS)
+    ins(a, "jmp tabs_build_random; tabs_build_peritem:")
+    t_tour(a, TOUR_PERITEM)
+    ins(a, f"tabs_build_random:; jae tabs_build_all; call tab_built; lea eax,[edx+{TAB_RANDOM}]; call tour_hide; call tab_built; imul edx,edx,{MENU_ITEM_SIZE}",
         f"add edx,{ITEMS}; and [edx+{TAB_STD * MENU_ITEM_SIZE + 0x24}],0", "tabs_build_all:")
     # the tabs that are there side by side, TAB_X_STEP apart, in the middle of the page
     ins(a, f"call tab_built; imul edi,edx,{MENU_ITEM_SIZE}; add edi,{ITEMS}; xor eax,eax; xor ecx,ecx",
@@ -127,8 +131,8 @@ def emit_tabs_input(a):
         f"tab_nav_side:; pop edx; mov {SEL},edx; cmp ecx,{TABS_N}; jae tab_nav_sound; cmp ecx,eax; je tab_nav_sound; mov eax,ecx; call tab_go",
         "tab_nav_sound:; call pick_sound", "tab_nav_out:; pop edi; ret 4")
 
-    # Enter on an item of the four pages that is no row (jumped to from tune_buttons, "equal" = tab_of): a tab, "Alles
-    # Zufall" / "Alles Standard" (the question first when values would be lost), "Alle Vorlagen", "Zurück".
+    # Enter on an item of the four pages that is no row (jumped to from tune_buttons, "equal" = tab_of): a tab, "Zufall"
+    # / "Standard" (the question first when values would be lost), "Alle Vorlagen", "Zurück".
     ins(a, f"tab_button:; mov ecx,{SEL}; test ecx,ecx; jl. tune_out; sub ecx,edx; cmp ecx,{TAB_STD + 1}; jb tab_button_ours")
     for k, (page, _, item, _) in enumerate(TABS[:-1]):
         ins(a, f"cmp eax,{k}; jne tab_button_no{k}; cmp {SEL},{item}; je tab_button_list", f"tab_button_no{k}:")

@@ -148,7 +148,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   puts the button, the tenth item, between the tracks and *Starte Meisterschaft* for ↑ and ↓.
 - **Erweitert** (1.14, `payload/tabs.py`). The four tabs are four menu pages: 2Ch *Tuning*, 21h *Gegner*,
   28h *Items* and 2Fh *Reset*. `sub_build` builds each one, and `tabs_build` adds the same six items behind
-  the page's own: the four tabs, *Alles Zufall* and *Alles Standard* (`TAB_ITEM0`). A tab that is not open is
+  the page's own: the four tabs, *Zufall* and *Standard* (`TAB_ITEM0`). A tab that is not open is
   an empty label, which the keys skip. `tab_nav` takes the place of the game's `Menu::Navigate` on these
   pages. It finds the next item from the places of the items, like in the tables. `tab_step` changes the
   preset of a row. When it leaves changed values, it keeps them in `km_keep_*`, behind the preset they came
@@ -156,7 +156,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   Esc leads back to the row and not to the list. `km_erw` does the same for the tuning page. A preset's name
   wider than `NAME_WIDE` is drawn smaller. The tag `<valign center>` and a space of the normal size put it in the middle of
   its row.
-- **Alles Zufall** (1.14, `payload/advanced.py`). It uses the draws of the three lists' own *Zufall*. The
+- ***Zufall* and *Standard* of a tab** (1.14, `payload/advanced.py`). They change the tab in `km_tab`, the open one. *Zufall* uses the draws of the three lists' own *Zufall*. The
   other rows of *Gegner*, *Items* and *Reset* each take a value of a table (`ERW_DRAWS`, the game's `rand() % n`).
 - **More karts** (1.14). The race setup (fn 0x408540) makes 7 cars when a race has computer
   karts (`mov esi, 7` at 0x409443). The hook `kart_count` takes the value of *Computer-Karts*

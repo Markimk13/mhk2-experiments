@@ -1,5 +1,5 @@
 """What is set behind the button "Erweitert" of the championship page (user 2026-12-19): the lines under it, and
-"Alles Zufall" and "Alles Standard" for "Tuning", "Gegner" and "Items" at once. The pages themselves: tabs.py.
+"Zufall" and "Standard" of the open tab. The pages themselves: tabs.py.
 """
 from ..asm import _imm, _le
 from ..consts import *
@@ -203,85 +203,67 @@ def emit_erw_line(a):
     a.raw("C3", "ret")
 
 
-def emit_erw_all(a):
-    """The two buttons for everything at once (erw_random, erw_std), and whether they lose something (erw_unsaved)."""
-    # Would the button of CONF_KIND overwrite values that no preset has? The tuning
-    # class's (both buttons), the rows of "Figuren" and the grid of "Items" ("Alles Zufall"; "Alles
-    # Standard" leaves them, it switches "Pro Figur" and "Pro Item" off). Returns "not equal" if it would.
-    # ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
-    a.label("erw_unsaved")
-    a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
-    a.jcc_short("jne", "erw_unsaved_lists")
-    t_tour(a, TOUR_TUNE)
-    a.jcc_short("jb", "erw_unsaved_lists")
-    a.call("tune_match")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("js", "erw_unsaved_yes")
-    a.label("erw_unsaved_lists")
-    cmp_mem(a, CONF_KIND, CONF_ERW_STD)
-    a.jcc_short("je", "erw_unsaved_done")
-    for off in (CHARS_PRESET_VALUE, ITEM_PRESET_VALUE):
-        a.raw("83 BB %s 00" % _le(off), "cmp         dword ptr [ebx+%08Xh],0" % off)
-        a.jcc_short("je", "erw_unsaved_yes")
-    a.raw("3B C0", "cmp         eax,eax")
-    a.label("erw_unsaved_done")
-    a.raw("C3", "ret")
-    a.label("erw_unsaved_yes")
-    a.raw("83 C9 01", "or          ecx,1")
-    a.raw("C3", "ret")
-
-    # "Alles Zufall": a built-in preset of each list, never the one chosen now (random_preset), with "Pro
-    # Figur" and "Pro Item" on so that they count; the tuning values only in the tuning class; the rows that
-    # no preset holds, each a value of its ERW_DRAWS. ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx,
-    # edx, edi.
-    a.label("erw_random")
-    a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
-    a.jcc_short("jne", "erw_random_lists")
-    t_tour(a, TOUR_TUNE)                                  # (the class chosen while it was open, locked again since)
-    a.jcc_short("jb", "erw_random_lists")
-    a.call("tune_random")
-    a.label("erw_random_lists")
-    for p, preset, switch, on in (("figl", CHARS_PRESET_VALUE, PERCHAR_VALUE, PERCHAR_ON),
-                                  ("itml", ITEM_PRESET_VALUE, ITEM_PERITEM_VALUE, 1)):
-        a.raw("8B 93 " + _le(preset), "mov         edx,dword ptr [ebx+%08Xh]" % preset)
-        a.raw("4A", "dec         edx")
-        a.call(p + "_n")
-        a.call("random_preset")
-        a.raw("40", "inc         eax")
-        a.call(p + "_choose")
-        a.raw("C7 83 %s %s" % (_le(switch), _le(on)), "mov         dword ptr [ebx+%08Xh],%s" % (switch, _imm(on)))
+def draw_rows(a, tab):
+    """Each row of the tab that no preset holds: one of its values in ERW_DRAWS. Clobbers eax, ecx, edx."""
     draws = tdisp(a, "erw_draws")
     first = 0
     for off, _, values in ERW_DRAWS:
-        a.raw("6A %02X" % len(values), "push        %s" % _imm(len(values)))
-        a.call(RAND_MOD)
-        a.raw("83 C4 04", "add         esp,4")
-        a.raw("0F BF 84 45 " + _le(draws + 2 * first), "movsx       eax,word ptr [ebp+eax*2+%08Xh]" % (draws + 2 * first))
-        a.raw("89 83 " + _le(off), "mov         dword ptr [ebx+%08Xh],eax" % off)
+        if off in ERW_DRAW_ROWS[tab]:
+            a.raw("6A %02X" % len(values), "push        %s" % _imm(len(values)))
+            a.call(RAND_MOD)
+            a.raw("83 C4 04", "add         esp,4")
+            a.raw("0F BF 84 45 " + _le(draws + 2 * first), "movsx       eax,word ptr [ebp+eax*2+%08Xh]" % (draws + 2 * first))
+            a.raw("89 83 " + _le(off), "mov         dword ptr [ebx+%08Xh],eax" % off)
         first += len(values)
-    a.raw("C3", "ret")
 
-    # "Alles Standard": every row of "Gegner" and "Items" as the game has it, "Pro Figur" and "Pro Item" off
-    # (their values stay); in the tuning class the values of 250 cc. ebx = GameParameters, ebp = tune_T.
-    # Clobbers eax, ecx, edx.
-    a.label("erw_std")
-    for off, value in ((OPP_VALUE, OPP_STANDARD), (NEW_VALUE, NEW_ROW[3]), (KARTS_VALUE, KARTS_ROW[3]),
-                       (STARTPOS_VALUE, STARTPOS_ROW[3]), (PERCHAR_VALUE, PERCHAR_OFF), (ITEM_RESPAWN_VALUE, RESPAWN_STD),
-                       (ITEM_SPECIAL_VALUE, 0), (ITEM_PERITEM_VALUE, 0),
-                       *((RESET_VALUES + 4 * k, std) for k, std in enumerate(RESET_DEFAULTS))):
-        a.raw("C7 83 %s %s" % (_le(off), _le(value)), "mov         dword ptr [ebx+%08Xh],%s" % (off, _imm(value)))
-    a.raw("8B C3", "mov         eax,ebx")
-    a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
-    a.jcc_short("jne", "erw_std_done")
+
+def emit_erw_all(a):
+    """The two buttons "Zufall" and "Standard" of a tab (erw_random, erw_std), and whether they lose something
+    (erw_unsaved). They change only the settings of the tab km_tab (user 2026-12-22; until 1.14-pre172 of all four).
+    ebx = GameParameters, ebp = tune_T in all of them."""
+    tab = f"mov eax,[ebp+{at(a, 'km_tab')}]"
+    # May the buttons change the tuning values: the tuning class, and it is open (the class chosen while it was, locked
+    # again since)? "equal" if so.
+    ins(a, "erw_tune_open:; cmp [ebx+16],5; jne erw_tune_open_out")
     t_tour(a, TOUR_TUNE)
-    a.jcc_short("jb", "erw_std_done")
+    ins(a, "jb erw_tune_open_no; cmp eax,eax; ret", "erw_tune_open_no:; test esp,esp", "erw_tune_open_out:; ret")
+
+    # Would the button of CONF_KIND overwrite values that no preset has? The tuning class's (both buttons), the rows of
+    # "Figuren" and the grid of "Items" ("Zufall"; "Standard" leaves them, it switches "Pro Figur" / "Pro Item" off).
+    # Returns "not equal" if it would. Clobbers eax, ecx, edx.
+    ins(a, f"erw_unsaved:; {tab}; cmp eax,{TAB_TUNE}; jne erw_unsaved_lists; call erw_tune_open; jne erw_unsaved_no",
+        "call tune_match; test eax,eax; js erw_unsaved_yes", "erw_unsaved_no:; cmp eax,eax; ret", "erw_unsaved_lists:")
+    cmp_mem(a, CONF_KIND, CONF_ERW_STD)
+    ins(a, f"je erw_unsaved_no; cmp eax,{TAB_RESET}; je erw_unsaved_no; mov ecx,[ebx+{CHARS_PRESET_VALUE}]; cmp eax,{TAB_OPP}; je erw_unsaved_test",
+        f"mov ecx,[ebx+{ITEM_PRESET_VALUE}]", "erw_unsaved_test:; test ecx,ecx; jne erw_unsaved_no", "erw_unsaved_yes:; test esp,esp; ret")
+
+    # "Zufall": a built-in preset of the tab, never the one chosen now (random_preset), with "Pro Figur" / "Pro Item" on so
+    # that it counts; the rows that no preset holds, each a value of its ERW_DRAWS. Clobbers eax, ecx, edx, edi.
+    ins(a, f"erw_random:; {tab}; cmp eax,{TAB_OPP}; je. erw_random_figl; cmp eax,{TAB_ITEMS}; je. erw_random_itml; cmp eax,{TAB_RESET}; je. erw_random_reset",
+        "call erw_tune_open; je. tune_random; ret")
+    for p, preset, switch, on, k in (("figl", CHARS_PRESET_VALUE, PERCHAR_VALUE, PERCHAR_ON, TAB_OPP),
+                                     ("itml", ITEM_PRESET_VALUE, ITEM_PERITEM_VALUE, 1, TAB_ITEMS)):
+        ins(a, f"erw_random_{p}:; mov edx,[ebx+{preset}]; dec edx; call {p}_n; call random_preset; inc eax; call {p}_choose; mov [ebx+{switch}],{on}")
+        draw_rows(a, k)
+        ins(a, "ret")
+    a.label("erw_random_reset")
+    draw_rows(a, TAB_RESET)
+    ins(a, "ret")
+
+    # "Standard": every row of the tab as the game has it, "Pro Figur" / "Pro Item" off (their values stay); on "Tuning"
+    # the values of 250 cc. Clobbers eax, ecx, edx.
+    ins(a, f"erw_std:; {tab}; cmp eax,{TAB_OPP}; je. erw_std_opp; cmp eax,{TAB_ITEMS}; je. erw_std_items; cmp eax,{TAB_RESET}; je. erw_std_reset",
+        "call erw_tune_open; mov eax,ebx; je erw_std_tune; ret", "erw_std_tune:")
     t_tour(a, TOUR_TUNE_MORE)
-    a.jcc_near("jae", "tune_reset")
-    a.raw("57", "push        edi")                       # the walkthrough's short tuning page: its first preset
-    a.call("tour_tune_first")
-    a.raw("5F", "pop         edi")
-    a.label("erw_std_done")
-    a.raw("C3", "ret")
+    ins(a, "jae. tune_reset; push edi; call tour_tune_first; pop edi; ret")       # (the walkthrough's short tuning page: its first preset)
+    for name, rows in (("opp", ((OPP_VALUE, OPP_STANDARD), (NEW_VALUE, NEW_ROW[3]), (KARTS_VALUE, KARTS_ROW[3]),
+                                (STARTPOS_VALUE, STARTPOS_ROW[3]), (PERCHAR_VALUE, PERCHAR_OFF))),
+                       ("items", ((ITEM_RESPAWN_VALUE, RESPAWN_STD), (ITEM_SPECIAL_VALUE, 0), (ITEM_PERITEM_VALUE, 0))),
+                       ("reset", [(RESET_VALUES + 4 * k, std) for k, std in enumerate(RESET_DEFAULTS)])):
+        a.label("erw_std_" + name)
+        for off, value in rows:
+            a.raw("C7 83 %s %s" % (_le(off), _le(value)), "mov         dword ptr [ebx+%08Xh],%s" % (off, _imm(value)))
+        ins(a, "ret")
 
 
 def emit_erw_question(a):

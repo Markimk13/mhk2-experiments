@@ -833,8 +833,8 @@ CHAMP_Y_ERW_UP = 24               # ... both higher by this for each line more (
 CHAMP_Y_GOAL, CHAMP_Y_GOAL_FIRST = 460, 400  # item 11: the walkthrough's next goal (without the button: higher)
 CHAMP_ITEMS_ALL = CHAMP_ITEM_ERW + 3        # the page's items with the button, its line and the goal
 # The four tabs behind "Erweitert" (user 2026-12-21; payload/tabs.py): "Tuning" (PAGE_ERW, only in the tuning class),
-# "Gegner" (PAGE_OPP), "Items" (PAGE_ITEMS), "Reset" (PAGE_RESET). Behind a page's own items (TAB_ITEM0): the four tabs, "Alles Zufall",
-# "Alles Standard". PAGE_ERW: the row "Vorlage", "Alle Vorlagen", "Zurück", the "Am Limit" line (empty), the
+# "Gegner" (PAGE_OPP), "Items" (PAGE_ITEMS), "Reset" (PAGE_RESET). Behind a page's own items (TAB_ITEM0): the four tabs, "Zufall",
+# "Standard" (of the open tab). PAGE_ERW: the row "Vorlage", "Alle Vorlagen", "Zurück", the "Am Limit" line (empty), the
 # explanation, the row's name, the title. The tabs that are there stand TAB_X_STEP apart around the middle.
 TAB_TUNE, TAB_OPP, TAB_ITEMS, TAB_RESET, TAB_RANDOM, TAB_STD = range(6)
 TABS_N = 4
