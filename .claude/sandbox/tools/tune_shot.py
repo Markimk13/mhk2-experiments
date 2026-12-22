@@ -4,7 +4,7 @@ usage: tune_shot.py <out.png> [values a,b,c,d,e,f,g] [--item N]
 
 Starts the test build game/ghost_new.exe on the fixtures, writes the seven tuning values (if
 given) into GameParameters, opens the tuning page (page 1Dh), selects item N (0 = "Vorlage",
-1..7 the values, 8 "Originalwerte", 9 "Weiter") and saves a screenshot of the window.
+1..7 the values, 8 "Standardwerte", 9 "Weiter") and saves a screenshot of the window.
 """
 import argparse
 import os

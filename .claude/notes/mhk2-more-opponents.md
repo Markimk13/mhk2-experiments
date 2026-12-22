@@ -91,7 +91,7 @@ places of every championship race, in the order of their standings, and the comp
 up in theirs (`model.champ_grid`); race 1 is the same as before. Not in the line under the
 championship page's button. With four rows the items of "Gegner" are: rows 0..3, Zurück 4, the
 "Am Limit" label 5 (y 302), the explanation 6 (y 306). The
-line under the championship page's button (opp_text, also on the pause page) has it:
+line under the championship page's button (until 1.14-pre180 `opp_text`, now `erw_opp` with only the changed values) had it:
 "Tempo Standard, Computer-Karts 6, verbessert 0". The row and that line show the computer karts
 (`kart_shown`: the value minus 1, minus 2 in mode 3; user 2026-12-06: "should be from 6-49, resp.
 5-48 in 2-player mode"); the save keeps the karts of the race (7..50). The page is reached from the championship page once the
@@ -373,7 +373,7 @@ last places could not finish without a crash.
   (`tune_wrap2` in `tune_step`). The button *Figuren* exists only while *Pro Figur* is on, at the
   y of the hidden *Tempo* (`sub_y` of item OPP_ITEM_PERCHAR + 1); off, an empty label keeps
   item 5, so *Zurück* stays item 6. Back from *Gegner* selects CHAMP_ITEM_START. The line under
-  the button *Gegner* with *Pro Figur* (`opp_text`, texts 850..852): the tempo range of the
+  the button *Gegner* with *Pro Figur* (until 1.14-pre180: `opp_text`, texts 850..852, `opp_chars_sum`): the tempo range of the
   characters no human drives (*Standard* as the class's OPP_CLASS_TEMPO; all *Standard*: "Tempo
   Standard") and how many of them drive improved, `opp_chars_sum` = `model.opp_chars_summary`;
   its buffer OPP_TEXT_BUF (60h) on the championship page and the pause page.
@@ -410,7 +410,7 @@ custom *Gegner*, a column *Größe* and a row *Du* (#19).
   with a lower number, model.char_group; equals the old group rule without *Pro Figur*),
   *Jeder kriegt was* above 8 karts (needed = km_omask, was slots 1..6 minus player 1's),
   `ach_gegner` (*Kopf an Kopf*; it also reads km_size / km_szon for *David gegen Goliath*; the
-  old `opp_all200` of tempo200 is gone, 1.14). The line of *Gegner* (`opp_chars_sum`) takes
+  old `opp_all200` of tempo200 is gone, 1.14). The line of *Gegner* (`opp_chars_sum`, gone since 1.14-pre181) took
   `opp_chars_mask` = model.opp_chars: the first max(computer karts, non-human on) of the list
   ("Zufall": all); it rewrites km_clist (harmless after the start).
 - **Tested 2026-12-13** (`runs/an`, `ai_race.py --chars-on`): 13 karts with 0010101 → `0 2 6 4 2 6
@@ -599,7 +599,7 @@ user 2026-12-22: "können die reset zeiten ein eigenes tab sein?"), in every cla
   like a set-back without a drop, 1 to 5 s after the kart was set down.
 - Championship page: on the line of *Gegner*, behind it "Reset: Wasser 2 s" (`TXT_ERW_PART_RESET`; a fourth line has no room under
   the tracks). Pause page: a line *Reset* below *Gegner*, only when one is changed
-  (`resets_text`; the buttons then go `PAUSE_Y_RESETS` further down).
+  (`resets_text`; the buttons go `PAUSE_Y_LINE` further down for each line there).
 - Measured 2026-12-22: key 0.5 / 1.5 / 3 s: 0.52 / 1.50 / 3.00 s (two players too); border 0.5 / 2 s: 0.50 / 1.98 s; water 0.5 / 2 / 5 s: 0.50 / 1.98 / as set;
   time trial with 5 s set: 1.27 s (the game's 1.28).
 - `combos_phantom.py` says FAIL on Insel since a time trial's falls are 1.27 s, not 5 s: too few samples in the falls for its 99 % limit

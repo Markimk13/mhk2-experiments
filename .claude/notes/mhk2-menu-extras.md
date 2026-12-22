@@ -968,8 +968,10 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - `km_erw` = 1 while the tuning page was opened from there (*Weiter* / *Zurück* come back);
   `class_selected` clears it, so the way over the class menu stays as it was.
 - The lines under the button (user, 2026-12-20: "same order as everywhere else (tuning, gegner, items) and each in
-  a separate line with orange captions"): `erw_text`, `model.erw_line`, one per open part. `km_erw2` = lines
-  behind the first; each moves the button up by `CHAMP_Y_ERW_UP`. For three lines and the goal the picture,
+  a separate line with orange captions"): `erw_text`, `model.erw_line`. Since 2026-12-23
+  *Gegner* and *Items* have a line only when something is changed there, as *Reset* before (user: "falls Gegner/Items: Standard,
+  würde ich das ganz weglassen. ist bei tuning ja auch so"); *Tuning* always has its line in the tuning class. `erw_opp`, `erw_items` and
+  `resets_text` return eax = 0 without a change. `km_erwn` = the lines (0..4), `CHAMP_Y_ERW_UP[n]` moves the button up. For three lines and the goal the picture,
   the tracks and the championship row moved up by 8.
 - The rows of the page (user, same day: "a generated description of the changes only (for Geändert possibly still an
   option? ...) but the existing description texts are also fine, then just change the order to "other setting,
@@ -981,22 +983,21 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - Widths there (`erw_width`): one line up to 72 characters, W and M count twice, two lines of 82 at most (8.1 pixels a
   character at scale 0.55); the list has room for 148 with the settings, *Maximale Energie* needs just that.
 - The same order without a description (no room): the lines under the button (`erw_opp`: "Karts 49, Riesen"), the pause
-  page (`TXT_OPP_VALUES_PRESET`, `TXT_ITEMS_LINE_PRESET`, and *Vorlage* last in its first line, its values below).
+  page (the same lines without *Tuning* since 2026-12-23: `erw_lines`, `TXT_PAUSE_LINES`; and *Vorlage* last in its first line, its values below).
   Not touched: result and highscore titles ("Tuning: Mondfahrt, eigene Einstellungen": the class's name, not a
   list of settings), the buttons *Figuren: Riesen* / *Items: Chaos* (no other setting), the challenges (no preset).
 - Positions: a window picture of 688 x 528 shows the 800 x 600 units at 0.86 / 0.88. A button's letters go from
   y + 8 to y + 35, a small line's from y + 5 to y + 21; a line of scale 0.6 is 27 high, of 0.5 25.
 - The gap on the pause page between *Top speed* and *Gegner*: a line of scale 0.2 with an invisible dot
-  (`PAUSE_GAP`). In English the longest line of *Gegner* wraps; 21 units are left above the volumes then.
+  (`PAUSE_GAP`). The volumes and the buttons go `PAUSE_Y_LINE` (24) further down for each line, 0 to 3 of them (test: `items_pause_look.py`).
 - *Zufall* (until 1.14-pre172 *Alles Zufall*, for all tabs at once): the lists' own draws (`tune_random`, `random_preset`); since 2026-12-21 (user: "should also
   draw the Gegner/Item settings that are not in presets (except the ProFigure/Item switch itself)") the rows
   *Computer-Karts*, *Startplatz*, *Tempo*, *Verbesserte Gegner*, *Neue Box* and *Spezial-Items* too, each a value of
   `ERW_DRAWS` (consts/menu.py: 3..20 computer karts, no *Zufall*; *Tempo* Standard or 80..120 %; *Spezial* up to 50 %),
   a word table `erw_draws` behind the code (data.py: a table right behind `erw_random`'s `ret` made dumpbin lose the
   instruction start, 5 mismatches). The class stays. The question still comes only for the three lists' and the
-  tuning values, not for these rows. Test: `erw_page.py draws` (40 draws, counts, pictures). The *Gegner* row of
-  the page never shows *Startplatz* (`opp_text`, `TXT_OPP_VALUES_PRESET`); the line under the button does. Since the own slots a list does not keep the values of *Geändert*,
-  so it asks first when the tab's list is *Geändert* without being saved. *Originalwerte* leaves the
+  tuning values, not for these rows. Test: `erw_page.py draws` (40 draws, counts, pictures). Since the own slots a list does not keep the values of *Geändert*,
+  so it asks first when the tab's list is *Geändert* without being saved. *Standardwerte* leaves the
   rows of *Figuren* and *Items* alone (it only switches them off), so it asks only for tuning values.
 - Tests: `erw_page.py` (all ok, German and English), classtest gegner, tunemouse, unlockall, `menu_markers.py`.
 
@@ -1004,7 +1005,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 
 - **The plan (user agreed 2026-12-21), each step its own commit:** 1 the decimal point in the German texts, 2 free
   movement in tables and faster values, 3 own presets (steps 1 to 4 are built): Enter on an entry moves to *Bearbeiten* (only the
-  tuning page before the characters keeps *Weiter*), an own preset saves itself when its page is left (*Originalwerte*
+  tuning page before the characters keeps *Weiter*), an own preset saves itself when its page is left (*Standardwerte*
   brings back the slot until then), *Speichern* becomes *Kopie speichern* ("Als Kopie speichern" is too wide), only *Löschen* asks; built-in ones keep
   *Geändert*. 4 generated descriptions: the largest deviation first (as a ratio), grouped per character / item,
   *Nur ...* first, variants with chance and largest deviation, *(geändert)* only against its base preset. 5 tabs
@@ -1074,13 +1075,13 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   one, becomes the first. *Geändert* (since 2026-12-22,
   user: "pro figur sollte weiterblättern"): a step away keeps the values in memory (`km_keep_tune` / `_figl` / `_itml`: the base + 1, the values, for
   *Items* the variants), and they stand right behind their base preset; `keep_<list>`, `keep_back_<list>`, `step_loop`,
-  model `preset_steps`. One set per list, not in the save; choosing in the list, *Zufall* and *Originalwerte* do not keep.
+  model `preset_steps`. One set per list, not in the save; choosing in the list, *Zufall* and *Standardwerte* do not keep.
 - **`.mod200d` is 0x3000** since then (the kept values took it over 0x2000).
 - **The hint** *Enter: Bearbeiten* (`TXT_ERW_ROW_HINT` in place of `TXT_ERW_ROW_LABEL`): only on the row of a preset that is on and whose table is open.
 - **Gegner:** the explanation stands right below *Alle Vorlagen* (`OPP_Y_INFO_ON`; off: below the fifth row). All four tabs: 16 units below the last
   row or button (`TUNE_Y_INFO`), room for five lines.
 - **Reset** has no preset: `TABS` has None there, its text is TXT_RESET_TAB. The tabs are 160 apart (200 put *Reset* into the logo's "2").
-- **Zufall and Originalwerte (until pre174 *Standard*) change only the open tab** (user 2026-12-22: "glaub besser, wenn Zufall und auch Standard nur ihren eigenen Tab jeweils
+- **Zufall and Standardwerte (until pre174 *Standard*, until pre180 *Originalwerte*) change only the open tab** (user 2026-12-22: "glaub besser, wenn Zufall und auch Standard nur ihren eigenen Tab jeweils
   beeinflussen"): `km_tab`, `ERW_DRAW_ROWS`, `erw_unsaved` asks only for the tab's own values. *Zufall* is there with the tab's presets
   (*Gegner*, *Reset*: `TOUR_CHARS`, *Items*: `TOUR_PERITEM`, *Tuning*: always), no longer with step 6.
 - ***Erweitert* starts on *Gegner***, in the tuning class too (user, same day: the tuning preset was chosen just before).
@@ -1110,8 +1111,10 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   *Zurück* goes to the lower line, then to the first value.
 - *Tuning* > *Bearbeiten* (`grid_nav_kart`) is no table: left and right still change the values, only up and down go by the places of
   the items. So left / right along the buttons reach *Speichern* there now.
-- Tabs of *Erweitert*: as before, *Zufall* (without it *Originalwerte*), then *Zurück*. Short tuning page: *Weiter*.
-- The button *Standard* of the tabs is called *Originalwerte* / *Reset*, and so is the old *Zurücksetzen* of the edit pages
+- Tabs of *Erweitert*: as before, *Zufall* (without it *Standardwerte*), then *Zurück*. Short tuning page: *Weiter*.
+- The button *Standard* of the tabs is called *Standardwerte* / *Defaults*, and the old *Zurücksetzen* of the edit pages *Standardwerte* / *Reset*
+  (until pre180 *Originalwerte* / *Reset*; user, 2026-12-23: "besser doch "Standardwerte" ... weil es wird ja oft auch Standard bezeichnet"). In
+  English the edit pages keep *Reset*, because there the button goes back to the preset's or the slot's values, not to the game's defaults
   (user, same day: *Zurücksetzen* right above *Zurück* is easy to mix up). On the edit pages
   the same word takes back the changes, on a tab it sets the game's values. Code names stay `TAB_STD`, `erw_std`.
 - Check: `grid_test.py <out> down`.
@@ -1126,7 +1129,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - **Lists of presets:** the own column is on the right (`LIST_X_COLS`), its item numbers are still the first ones. The walkthrough hides it and
   moves the others by `LIST_SHIFT`. A tab's row steps in the order that the page reads (`TUNE_ORDER`, `FIGL_ORDER`, `ITML_ORDER` as byte tables
   `step_order_*`). From *Aus* it is the entry chosen: after a step to *Aus* that is the first one of the page; the
-  walkthrough's *Gleich schnell* / *Alle gleich* and what was chosen before *Originalwerte* stay.
+  walkthrough's *Gleich schnell* / *Alle gleich* and what was chosen before *Standardwerte* stay.
 - **No *Weiter*** on the tuning page while `km_erw` (`pick_erw`): it did the same as *Zurück*. *Bearbeiten* in the middle.
 - ***Kopie speichern*** on every edit page. ***Zurück* says *Speichern*** while an own preset differs from its slot (`edit_back`), for a
   built-in one leaving keeps *Geändert* and saves nothing, so *Zurück* stays.

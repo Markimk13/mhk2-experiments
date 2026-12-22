@@ -45,7 +45,7 @@ Every reader did ask `opp_perchar` / `items_peritem`, so a locked *Pro Figur* wa
 wrong for another reason: `erw_opp` and `erw_items` turned **any** changed row into "Geändert". They list the
 changed values now (`model.erw_parts`, `erw_line`); "Geändert" is left for own values of *Figuren* / *Items* with
 *Pro Figur* / *Pro Item* on and open. One line per open part since the same day ([Menu extras](mhk2-menu-extras.md), "The page Erweitert").
-*Zufall* and *Originalwerte* on the tab *Tuning* ask step 7 too: with class 5 still chosen but locked, the tuning values stay.
+*Zufall* and *Standardwerte* on the tab *Tuning* ask step 7 too: with class 5 still chosen but locked, the tuning values stay.
 
 ## State
 

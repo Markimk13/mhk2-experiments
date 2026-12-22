@@ -1120,10 +1120,9 @@ def opp_texts(values):
 OPP_TAB_TEXT = "Wie viele Karts fahren gegen dich,<br>wo startest du, und wie schnell sind die Gegner?"
 
 
-def opp_line(tempo=OPP_STD, new=0, karts=7):
-    """The three values of "Gegner" in one line, as the championship page's button and the pause page show them."""
-    t = "Tempo Standard" if tempo == OPP_STD else "Tempo %d %%" % tempo
-    return "%s, Computer-Karts %d, verbesserte Figuren %d" % (t, karts - 1, new)     # one player: karts - 1
+def opp_line(tempo=OPP_STD, new=0):
+    """The changed values of "Gegner" in one line, as the championship page and the pause page show them ("": none)."""
+    return ", ".join(["Tempo %d %%" % tempo] * (tempo != OPP_STD) + ["verbessert %d" % new] * (new > 0))
 
 
 def chars_values(g):
@@ -1320,14 +1319,14 @@ def scenario_tuning():
         check("'Jupiter' sets the gravity to 250 %, its kart values are those of 250 cc",
               tune_values(g), TUNE_DEFAULT[:7] + (250,))
 
-        note("-- 'Gegner' is no part of the tuning class (patch 1.10): presets and 'Originalwerte' leave its values alone")
+        note("-- 'Gegner' is no part of the tuning class (patch 1.10): presets and 'Standardwerte' leave its values alone")
         set_opp(g, 150)
         set_improved(g, 6)
         pick_load(g, "Rakete")
         check("loading a preset leaves them alone", (tune_values(g), opp(g), improved(g)), (TUNE_PRESETS[5][1], 150, 6))
         step_row(g, 2, "right")
         press(g, "select", P.EDIT_ITEM_RESET)
-        check("'Originalwerte' too (back to the preset loaded last)", (tune_values(g), opp(g), improved(g)),
+        check("'Standardwerte' too (back to the preset loaded last)", (tune_values(g), opp(g), improved(g)),
               (TUNE_PRESETS[5][1], 150, 6))
         set_opp(g, OPP_STD)
         set_improved(g, 0)
@@ -1341,7 +1340,7 @@ def scenario_tuning():
         note("   %r" % (its,))
         check("'Bearbeiten' opens page 1Fh, first row selected", (g.menu_state(), sel(g)), (PAGE_KART, 0))
         check("its rows", [t for _, _, t in its[:8]], kart_texts(TUNE_DEFAULT) + world_texts(TUNE_DEFAULT))
-        check("its item types: %d rows; Speichern, (Umbenennen hidden), (Löschen hidden), Originalwerte, Zurück" % P.EDIT_ROWS,
+        check("its item types: %d rows; Speichern, (Umbenennen hidden), (Löschen hidden), Standardwerte, Zurück" % P.EDIT_ROWS,
               [t for t, _, _ in its[:P.EDIT_ITEM_BACK + 1]], [3] * P.EDIT_ROWS + [1 if b else 0 for _, _, b in P.EDIT_BUTTONS])
         check("its title", its[-1][2], "250 cc")
         bad = []
@@ -1884,10 +1883,10 @@ def scenario_pause():
                 "Bremsen %d %%, Lenkung %d %%, Anpressdruck %d %%, Schwerkraft %d %%</scale>"
                 % ((v[0] // 100, v[0] % 100) + tuple(v[1:8])))
 
-    def gegner(scale, tempo, new):             # behind the top speed, in a championship: and "Items" (#43)
+    def gegner(scale, tempo, new):             # behind the top speed, when something is changed (more: items_pause_look.py)
         from mhk2patch.texts import PAUSE_GAP
-        return PAUSE_GAP + ("<scale %s><br>%s %s</scale>" * 2) % (scale, orange % "Gegner:", opp_line(tempo, new),   # a row each (1.14)
-                                                                  scale, orange % "Items:", "Spezial: 0 %, Neue Box: 3 s")
+        line = opp_line(tempo, new)
+        return line and PAUSE_GAP + "<scale %s><br>%s %s</scale>" % (scale, orange % "Gegner:", line)
 
     cases = (("250 cc, switch off", 4, None, False, [head(("Klasse", "250 cc"), ("60-FPS-Fahrphysik", "Aus"))
                                                        + top(p9(4), 0, "0.6", "<br>", False)]),
@@ -1926,7 +1925,7 @@ def scenario_pause():
                 g.shot(os.path.join(SHOTS, "pause_tuning.png"))
         finally:
             g.kill()
-    note("-- championships: 'Gegner' and 'Items' follow the top speed (a time trial, above, has none)")
+    note("-- championships: a changed 'Gegner' follows the top speed (a time trial, above, has none)")
     for what, cls, tempo, new in (("150 cc, 'Gegner' untouched (a save without its marker)", 2, None, 0),
                                   ("150 cc, Tempo 150 %, 3 improved", 2, 150, 3),
                                   ("tuning class, Tempo -100 %, 6 improved", 5, -100, 6)):
@@ -1949,7 +1948,7 @@ def scenario_pause():
                         + gegner("0.6", OPP_STD if tempo is None else tempo, new))
             else:
                 want = values(vals) + top(vals, 0, "0.5", "<br>", False) + gegner("0.5", tempo, new)
-            check("%s: the last lines are 'Gegner' and 'Items'" % what, texts[-1], want)
+            check("%s: the last line is 'Gegner' when it is changed" % what, texts[-1], want)
             if cls == 5:
                 g.shot(os.path.join(SHOTS, "pause_gegner.png"))
         finally:
@@ -1984,9 +1983,9 @@ def scenario_gegner():
         time.sleep(0.8)
         its = items(g)
         note("   %r" % (its,))
-        check("unlocked: behind the title a button 'Erweitert' and a label that names what is chosen",
-              (len(its), its[9:]), (12, [(1, P.CHAMP_Y_ERW - P.CHAMP_Y_ERW_UP[1], "Erweitert"),
-                                         (0, P.CHAMP_Y_ERW_LINE - P.CHAMP_Y_ERW_UP[1], "Gegner: Standard<br>Items: Standard"),
+        check("unlocked: behind the title a button 'Erweitert' and an empty label (nothing is changed)",
+              (len(its), its[9:]), (12, [(1, P.CHAMP_Y_ERW, "Erweitert"),
+                                         (0, P.CHAMP_Y_ERW_LINE, ""),
                                          (0, P.CHAMP_Y_GOAL, "")]))
         check("two columns: the championship row on top, the track rows beside the picture; the rest stayed",
               [y for _, y, _ in its[:9]], [P.CHAMP_Y_CHAMP, *P.CHAMP_Y_TRACKS, 510, 550, 505, 20])
@@ -2318,7 +2317,7 @@ def scenario_gegner():
         g.page(PAGE_CHAMP)
         time.sleep(0.8)
         check("class 5: the same button, its line with the tuning preset", [t for _, _, t in items(g)[9:]],
-              ["Erweitert", "Tuning: 250 cc<br>Gegner: Tempo 200 %, verbessert 6, Karts 49, ganz hinten<br>Items: Standard", ""])
+              ["Erweitert", "Tuning: 250 cc<br>Gegner: Tempo 200 %, verbessert 6, Karts 49, ganz hinten", ""])
         press(g, "select", CHAMP_ITEM_ERW)
         check("... opens the tab 'Gegner'", (g.menu_state(), sel(g)), (PAGE_OPP, tab_item(g, P.TAB_OPP)))
         press(g, "left")
@@ -2361,10 +2360,10 @@ def scenario_gegner():
               (gp_i32(g, P.PERCHAR_VALUE), chars_values(g)[:7]), (1, [-40, 120, OPP_STD, 80, 200, 50, 100]))
         g.write(g.gp + P.PERCHAR_VALUE, struct.pack("<i", 0))
         time.sleep(0.4)
-        check("converted once: 'Standard', 0, 7 karts and the grid by the standings, the button shows them",
+        check("converted once: 'Standard', 0, 7 karts and the grid by the standings, no line under the button",
               (opp(g), improved(g), karts(g), startpos(g), g.u32(g.gp + STD_MARK), g.u32(g.gp + KARTS_MARK),
                g.u32(g.gp + STARTPOS_MARK), items(g)[CHAMP_ITEM_ERW + 1][2]),
-              (OPP_STD, 0, 7, 0, STD_MAGIC, KARTS_MAGIC, STARTPOS_MAGIC, "Gegner: Standard<br>Items: Standard"))
+              (OPP_STD, 0, 7, 0, STD_MAGIC, KARTS_MAGIC, STARTPOS_MAGIC, ""))
         set_opp(g, 50)
         g.page(0)
         time.sleep(0.3)

@@ -87,9 +87,9 @@ def edit_page(g, out, rak):
     check("right on Motorkraft: 350", C.tune_values(g)[1] == 350, str(C.tune_values(g)))
     check("... the title says (geändert)", "nder" in title(g), title(g))
     g.shot(os.path.join(out, "edit_changed.png"))
-    # Originalwerte: at once (1.14; before: a question)
+    # Standardwerte: at once (1.14; before: a question)
     C.press(g, "select", item=E.EDIT_ITEM_RESET)
-    check("Originalwerte: Rakete's values again, the cursor stays", g.menu_state() == P.PAGE_KART and C.tune_values(g) == rak
+    check("Standardwerte: Rakete's values again, the cursor stays", g.menu_state() == P.PAGE_KART and C.tune_values(g) == rak
           and C.sel(g) == E.EDIT_ITEM_RESET, "%s %s %s" % (g.menu_state(), C.sel(g), C.tune_values(g)))
     # Speichern from a built-in preset: the first free slot (2: slot 1 is taken), then its name
     C.press(g, "right", item=1)
@@ -115,7 +115,7 @@ def edit_page(g, out, rak):
     check("a change of an own preset: not in the slot yet, the title says (geändert)",
           slot(g, 1)[:8] == old != new and "Eigene 2" in title(g) and "nder" in title(g), title(g))
     C.press(g, "select", item=E.EDIT_ITEM_RESET)
-    check("... Originalwerte: the slot's values", tuple(C.tune_values(g)) == old, str(C.tune_values(g)))
+    check("... Standardwerte: the slot's values", tuple(C.tune_values(g)) == old, str(C.tune_values(g)))
     C.press(g, "right", item=1)
     C.press(g, "back")
     check("Esc: the slot has the new values, no question; the list, the cursor on it", slot(g, 1)[:8] == new

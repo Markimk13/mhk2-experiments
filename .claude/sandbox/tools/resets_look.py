@@ -89,11 +89,11 @@ def main():
         texts = " ".join(x for _, _, x in C.items(g, raw=True))
         check("the championship page names the three", all(t[P.TXT_ERW_V_RESET0 + k] % "9.5 s" in texts for k in range(3)))
         lines = lambda: C.items(g, raw=True)[P.CHAMP_ITEM_ERW + 1][2].split("<br>")
-        check("... on a line of their own, the last one: %r" % lines()[-1:], len(lines()) == 3 and t[P.TXT_ERW_V_RESET0] % "9.5 s" in lines()[-1])
+        check("... on a line of their own, the last one: %r" % lines()[-1:], len(lines()) == 2 and t[P.TXT_ERW_V_RESET0] % "9.5 s" in lines()[-1])
         C.set_i32(g, 0x10, 5)
         g.page(C.PAGE_CHAMP)
         time.sleep(0.6)
-        check("the tuning class: four lines", len(lines()) == P.CHAMP_LINES)
+        check("the tuning class: three lines", len(lines()) == 3)
         shot("champ_tuning")
         g.write(g.gp + P.TOUR_STEP, struct.pack("<2i", P.TOUR_PERITEM, 0))          # with the walkthrough's goal below
         g.page(C.PAGE_CHAMP)

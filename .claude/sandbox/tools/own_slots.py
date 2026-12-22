@@ -197,8 +197,8 @@ def test_list(kind, out):
         check("... leaving saves: the button says Speichern", way_out(), T[P.TXT_EDIT_BUTTON0])
         shot("edit_own_changed")
         press(g, "select", L.save + 3)
-        check("... after Originalwerte: Zurück", way_out(), T[P.TXT_BACK])
-        check("Originalwerte: the slot's values at once", (L.get(g), L.preset(g), g.menu_state(), C.sel(g)), (v, own1, L.edit, L.save + 3))
+        check("... after Standardwerte: Zurück", way_out(), T[P.TXT_BACK])
+        check("Standardwerte: the slot's values at once", (L.get(g), L.preset(g), g.menu_state(), C.sel(g)), (v, own1, L.edit, L.save + 3))
         press(g, there, L.cell)
         press(g, there, L.cell + 1)
         if not L.F:                                      # the trip to an item's strengths or variants is no leaving
@@ -525,7 +525,7 @@ def test_mouse(kind):
         check("the edit page of a built-in preset: its three buttons in one line can be hovered",
               (sorted({k[0] for k in hits}), C.edit_button_places(g, L.save)), ([cell] + three, C.EDIT_PLACES[3]))
         at(L.save + 3)
-        check("a click on Originalwerte there: the page stays", g.menu_state(), L.edit)
+        check("a click on Standardwerte there: the page stays", g.menu_state(), L.edit)
         at(L.save + 4)
         check("a click on Zurück there: the list", g.menu_state(), L.page)
         hits = page_hits
@@ -550,7 +550,7 @@ def test_mouse(kind):
         press(g, "back")
         check("... and back", g.menu_state(), L.edit)
         at(L.save + 3)
-        check("a click on Originalwerte: the page stays", g.menu_state(), L.edit)
+        check("a click on Standardwerte: the page stays", g.menu_state(), L.edit)
         at(L.save + 2)
         check("a click on Löschen: the question", g.menu_state(), P.PAGE_CONF)
         press(g, "back")
@@ -587,7 +587,9 @@ def test_doc(out):
         go(g, P.PAGE_ITEMS)
         select(g, P.ITEMS_ITEM_PERITEM)
         g.shot(os.path.join(out, "27-items.png"))
-        C.set_i32(g, P.PERCHAR_VALUE, 0)
+        C.set_i32(g, P.PERCHAR_VALUE, 1)                 # "Opponents: karts 20, Giants", "Items: Box respawn 1 s, No fake boxes"
+        C.set_i32(g, P.CHARS_PRESET_VALUE, 5)
+        C.set_i32(g, P.KARTS_VALUE, 21)
         C.set_i32(g, P.ITEM_RESPAWN_VALUE, 10)
         go(g, C.PAGE_CHAMP)
         g.shot(os.path.join(out, "17-championship-page.png"))
