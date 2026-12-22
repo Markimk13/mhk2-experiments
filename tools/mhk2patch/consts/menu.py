@@ -65,7 +65,7 @@ TXT_CHG_ITEM0 = TXT_CHG_CHAR0 + 4
 (TXT_CHG_TEMPO_STD, TXT_CHG_SMART_NO, TXT_CHG_STR_SIZE, TXT_CHG_SHARE_EQUAL, TXT_CHG_SHARE_PLACE, TXT_CHG_DUR_PCT,
  TXT_CHG_LIFE_NEVER, TXT_CHG_VARIANT) = range(TXT_CHG_ITEM0 + len(ITEM_COLS), TXT_CHG_ITEM0 + len(ITEM_COLS) + 8)
 TXT_CHG_LAST = TXT_CHG_VARIANT
-TXT_TAB0, TXT_TAB_ON0 = TXT_CHG_LAST + 1, TXT_CHG_LAST + 4       # the tabs "Tuning", "Gegner", "Items"; the active one
+TXT_TAB0, TXT_TAB_ON0 = 1224, 1228       # the tabs "Tuning", "Gegner", "Items", "Reset"; the active one
 # The table behind a list (km_chgm, chg_emit): per subject (the seven characters and "Dein Kart", or the eight items; the
 # last one "Alle") and property a score and the value, two words. Properties: the tuning values, the columns of
 # "Figuren" without "An", or those of the items' grid and from CHG_VAR0 on the variants (value: CHG_VAR_VAL x item + variant).
@@ -140,7 +140,7 @@ assert TXT_ITEMD_LINE_NONE < TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
 TXT_ITEMD_INFO0 = TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
 TXT_ITEM_NAME0 = TXT_ITEMD_INFO0 + ITEMD_COLS_ALL
 ITML_ROOM = 20
-TXT_ITML_NAME0 = TXT_TAB_ON0 + 3
+TXT_ITML_NAME0 = TXT_CHG_LAST + 7
 TXT_ITML_INFO0 = TXT_ITML_NAME0 + ITML_ROOM
 TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
 # The variants of the items (1.14): the grid's button ("70 / 30 %"), its heading and the line under the grid; the
@@ -174,6 +174,8 @@ assert max(TXT_ITEMD_TIME_INFO.values()) < TXT_PICK
 # part of the line under "Erweitert"
 TXT_RESET_STD, TXT_RESET_NOW = 1210, 1211
 TXT_RESET_ROW0, TXT_RESET_INFO0, TXT_ERW_V_RESET0 = 1212, 1215, 1218
+TXT_RESET_TAB, TXT_ERW_PART_RESET = 1232, 1233       # the explanation on the tab "Reset"; the changed resets behind the line of "Gegner"
+TXT_ROW_NAME_SMALL = 1234           # a preset's name in its row on a tab when it is too wide for large letters (NAME_WIDE): smaller, in the row's middle
 TXT_ERW_ROW_HINT = 1223             # as TXT_ERW_ROW_LABEL, with "Enter: Bearbeiten" (on the row of a preset)
 TXT_PAUSE_RESETS = (1221, 1222)      # the changed resets on the pause page, below the line of "Gegner" (as TXT_PAUSE_ITEMS)
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,

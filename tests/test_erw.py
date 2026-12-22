@@ -18,16 +18,14 @@ class Erw(unittest.TestCase):
 
     def test_layout(self):
         # a button's letters begin 8 units below its y and end at 35, a small line's at 5 and 21, with 23 per line; the
-        # tab row, the rows, the text of up to five lines (four under the eight rows of "Gegner"), "Alles Zufall", "Zurück"
+        # tab row, the rows, the text of up to five lines right below them, "Alles Zufall", "Zurück"
         self.assertGreaterEqual(K.TUNE_Y0 + 8 - (K.TAB_Y + 35), 12)
-        for name in ("erw", "opp", "items"):
-            if name != "opp":                                       # (and "Enter: Bearbeiten")
-                self.assertGreaterEqual(K.TAB_Y_ALL + 8 - (K.TUNE_Y_INFO[name] + 21 + 5 * 23), 16)
-        # "Gegner": five rows, the explanation (four lines), the resets; with "Pro Figur" on four rows, one line more
-        for rows, y, lines in ((5, K.TUNE_Y_INFO["opp"], 4), (4, K.OPP_Y_INFO_ON, 5)):
-            self.assertGreaterEqual(y + 5 - (K.OPP_Y0 + (rows - 1) * K.OPP_Y_STEP + K.OPP_Y_GAP + 35), 8)
-            self.assertGreaterEqual(K.OPP_Y_RESETS + 8 - (y + 21 + (lines - 1) * 23), 10)
-        self.assertGreaterEqual(K.TAB_Y_ALL + 8 - (K.OPP_Y_RESETS + 2 * K.OPP_Y_STEP + 35), 14)
+        for rows, gap, y in ((2, 0, K.TUNE_Y_INFO["erw"]), (3, 0, K.TUNE_Y_INFO["items"]), (3, 0, K.TUNE_Y_INFO["reset"]),
+                             (5, K.OPP_Y_GAP, K.TUNE_Y_INFO["opp"]), (4, K.OPP_Y_GAP, K.OPP_Y_INFO_ON)):
+            self.assertEqual(y + 5 - (K.TUNE_Y0 + (rows - 1) * K.TUNE_Y_STEP + gap + 35), 16)
+            self.assertGreaterEqual(K.TAB_Y_ALL + 8 - (y + 21 + 4 * 23), 16)
+        # the tabs side by side on the page
+        self.assertLess(400 + (K.TABS_N - 1) * K.TAB_X_STEP // 2 + 50, 695)      # clear of the logo
         self.assertGreaterEqual(K.TUNE_Y_BACK - K.TAB_Y_ALL, 40)
         # the championship page: the picture, the button with one to three lines of 28 units, the walkthrough's
         # goal, the game's line at 505
@@ -161,10 +159,8 @@ class Erw(unittest.TestCase):
                     rows.append(erw_row(t, t[line] % (value, t[name0 + k + 1]), t[first + k] % ()))
                 for name in ("W" * 15, t[K.TXT_PICK_CHANGED]):
                     many = ["; Hank: Tempo 200 %"] * 24 if name0 == K.TXT_FIGL_NAME0 else ["; Turbodose: Dauer 200 %"] * 24
-                    rows.append(erw_row(t, t[line] % (value, name), changes=many,
-                                        width=K.ERW_OPP_WIDTH if name0 == K.TXT_FIGL_NAME0 else K.ERW_ROW_WIDTH))
-                    if name0 == K.TXT_FIGL_NAME0:
-                        self.assertLessEqual(rows[-1].count("<br>"), 3)
+                    rows.append(erw_row(t, t[line] % (value, name), changes=many))
+                    self.assertLessEqual(rows[-1].count("<br>"), 4)
                     self.assertIn(t[K.TXT_CHG_MORE][:2], rows[-1])
             for row in rows:
                 self.assertLess(len(t[K.TXT_ERW_ROW_HINT] % row), K.TAB_TEXT_BUF)
@@ -185,16 +181,16 @@ class Erw(unittest.TestCase):
         self.assertEqual(preset_steps(entries, (2, True), None, -1), ((2, False), 2))
 
     def test_opp_rows_fit(self):
-        # under the eight rows of "Gegner" is room for four lines: random characters, the rows' explanations
+        # under the rows of "Gegner" is room for five lines: random characters, the rows' explanations
         rnd = random.Random(1)
         for lang in ("de", "en"):
             t = dict(text_overrides(lang, lines_only=True))
             for _ in range(500):
                 v = [rnd.choice(K.TEMPO_STEPS) for _ in range(7)] + [rnd.randrange(2) for _ in range(7)] + [1] * 7
                 v += [K.char_size_pack(rnd.randrange(5, 21) * 10, rnd.choice((0, 0, 50, 200))) for _ in range(8)]
-                row = erw_row(t, t[K.TXT_OPP_VALUES_PRESET] % ("49", "W" * 15), changes=changes_chars(t, v, K.char_preset_values(1)), width=K.ERW_OPP_WIDTH)
-                self.assertLessEqual(row.count("<br>"), 3, row)
-            for row in K.OPP_ITEM_ROWS:
+                row = erw_row(t, t[K.TXT_OPP_VALUES_PRESET] % ("49", "W" * 15), changes=changes_chars(t, v, K.char_preset_values(1)))
+                self.assertLessEqual(row.count("<br>"), 4, row)
+            for row in K.OPP_ITEM_ROWS + K.RESET_ROWS:
                 self.assertLessEqual(t[K.TXT_INFO[row - 1]].count("<br>"), 2)              # (larger: 26 a line)
                 self.assertLessEqual(max(map(erw_width, t[K.TXT_INFO[row - 1]].split("<br>"))), 75)
 

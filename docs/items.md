@@ -209,7 +209,7 @@ After each hit, the game puts the kart back on the track, as always. When a seco
 kart during a hit, the time starts again with the second hit. When a kart falls into water or off the
 track during a hit, or an item hits it during the fall, the longer time counts: the kart comes back
 when both the fall and the hit are over. When every *Hit* is 100 % and
-[*Water / abyss*](opponents.md#back-to-the-road) is *default*, a fall ends the hit, as in the game.
+[*Water / abyss*](advanced.md#the-tab-reset) is *default*, a fall ends the hit, as in the game.
 
 ### Lying
 

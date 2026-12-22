@@ -30,15 +30,15 @@ class KartSlot(unittest.TestCase):
 
 class KartsRow(unittest.TestCase):
     def test_row_on_the_page_gegner(self):
-        # the page's items show rows 9..13 and the resets
+        # the page's items show rows 9..13
         first, end = next((f, e) for page, f, e in SUB_PAGES if page == PAGE_OPP)
         self.assertEqual((first, end), (p.ROW_OPPX0, p.ROW_OPPX0 + len(OPP_ITEM_ROWS)))
         # #41: "Karts", "Startplatz", a gap, "Pro Figur", "Tempo", "Verbesserte Gegner"
-        self.assertEqual(OPP_ITEM_ROWS, (11, 12, 13, 9, 10) + p.RESET_ROWS)
-        self.assertEqual((p.OPP_ITEM_PERCHAR, p.OPP_ITEM_GAPS, p.OPP_HIDDEN_ROWS), (2, (2, 5), (9, 10)))
+        self.assertEqual(OPP_ITEM_ROWS, (11, 12, 13, 9, 10))
+        self.assertEqual((p.OPP_ITEM_PERCHAR, p.OPP_HIDDEN_ROWS), (2, (9, 10)))
         # the page's items: the rows, "Figuren", "Zurück", the "Am Limit" label, the explanation
         self.assertEqual(p.TUNE_LIMIT_ITEM["opp"], len(OPP_ITEM_ROWS) + 2)
-        last_y = p.OPP_Y0 + p.OPP_Y_STEP * 4 + p.OPP_Y_GAP      # "Verbesserte Gegner", above the explanation
+        last_y = p.TUNE_Y0 + p.TUNE_Y_STEP * 4 + p.OPP_Y_GAP      # "Verbesserte Gegner", above the explanation
         self.assertGreaterEqual(p.TUNE_Y_INFO["opp"], last_y + 25)
 
     def test_row_values(self):

@@ -91,10 +91,10 @@ def list_build(a, L):
     # preset, are empty labels and the own column closes up, "(leer)" when it has none), "Bearbeiten",
     # "Zurück", "Zufall", the headings, the description of the entry under the cursor (empty here:
     # figl_details fills it in), the title. The cursor on the chosen entry.
-    # Frame: +0 the name (40h), +40h the entry's text (80h), +C0h the own entries shown.
+    # Frame: +0 the name (40h), +40h the entry's text (A0h), +E0h the own entries shown.
     p = L.p
     tab = tdisp(a, p + "_tab")
-    LB_CNT, FB = 0xC0, 0xC4
+    LB_CNT, FB = 0xE0, 0xE4
     a.label(p + "_build")
     a.raw("60", "pushad")
     a.raw("8B F1", "mov         esi,ecx")

@@ -75,7 +75,6 @@ def emit_erw_texts(a):
             a.call("erw_add")
             a.label(lab + "_start")
             erw_value(a, STARTPOS_VALUE, 0, TXT_ERW_V_START)
-            a.call("resets_add")
         else:
             a.raw("8B 83 " + _le(ITEM_RESPAWN_VALUE), "mov         eax,dword ptr [ebx+%08Xh]" % ITEM_RESPAWN_VALUE)
             a.raw("83 F8 %02X" % RESPAWN_STD, "cmp         eax,%s" % _imm(RESPAWN_STD))
@@ -165,6 +164,7 @@ def emit_erw_line(a):
     a.call("erw_opp")
     a.raw("B8 " + _le(TXT_ERW_PART0 + 1), "mov         eax,%s" % _imm(TXT_ERW_PART0 + 1))
     a.call("erw_part")
+    ins(a, f"mov edx,esp; call resets_text; test eax,eax; je erw_text_items; mov eax,{TXT_ERW_PART_RESET}; call erw_part; erw_text_items:")   # on the same line
     t_tour(a, TOUR_ITEMS)
     a.jcc_short("jb", "erw_text_done")
     a.call("erw_part_next")

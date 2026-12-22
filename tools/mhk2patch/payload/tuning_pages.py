@@ -97,9 +97,9 @@ def emit_page_builder(a):
     # green; an empty own slot, and "Geändert" while the values equal a preset, are empty labels and
     # the own column closes up), the buttons, the headings, the values of the entry under the cursor
     # and its "Am Limit" line (empty here: pick_details fills them in), the title.
-    # Frame: +0 the name (20h), +20h the text (80h), then the dwords below.
-    PB_M, PB_CNT, PB_ITEM, PB_P = 0xA0, 0xA4, 0xA8, 0xAC      # tune_match; own entries shown; item; its preset
-    PB = 0xB0
+    # Frame: +0 the name (20h), +20h the text (A0h), then the dwords below.
+    PB_M, PB_CNT, PB_ITEM, PB_P = 0xC0, 0xC4, 0xC8, 0xCC      # tune_match; own entries shown; item; its preset
+    PB = 0xD0
 
     pick_tab = tdisp(a, "pick_tab")
     a.raw("60", "pushad")
@@ -336,9 +336,9 @@ def emit_edit_page(a):
     a.raw("C7 00 00 00 00 00", "mov         dword ptr [eax],0")
     a.label("sub_build_row_x")
     a.raw("B8 " + _le(X_VALUES), "mov         eax,%s" % _imm(X_VALUES))
-    a.raw("83 FB %02X" % PAGE_OPP, "cmp         ebx,%s" % _imm(PAGE_OPP))
-    a.jcc_short("jne", "sub_build_row_set")
-    a.raw("B8 " + _le(OPP_X_VALUES_I), "mov         eax,%s" % _imm(OPP_X_VALUES_I))   # "Gegner": its own columns
+    a.raw("83 FB %02X" % PAGE_KART, "cmp         ebx,%s" % _imm(PAGE_KART))
+    a.jcc_short("je", "sub_build_row_set")
+    a.raw("B8 " + _le(OPP_X_VALUES_I), "mov         eax,%s" % _imm(OPP_X_VALUES_I))   # the tabs: further apart
     a.label("sub_build_row_set")
     a.call("st_last_x")
     a.raw("47", "inc         edi")
@@ -358,7 +358,8 @@ def emit_edit_page(a):
     a.call("edit_btns")
     a.raw("BF " + _le(TUNE_Y_LIMIT["kart"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["kart"]))   # (the text routine clobbers eax)
     a.jmp("sub_build_limit")
-    a.label("sub_build_back")                     # "Gegner": "Figuren", "Zurück"
+    a.label("sub_build_back")                     # "Reset": "Zurück"; "Gegner": "Figuren", "Zurück"
+    ins(a, f"cmp ebx,{PAGE_RESET}; jne sub_build_opp; mov eax,{TXT_BACK}; mov edx,{TUNE_Y_BACK}; call tune_button; mov edi,{TUNE_Y_LIMIT['opp']}; jmp. sub_build_limit", "sub_build_opp:")
     # "Figuren" only while "Pro Figur" is on, right below it (in the place of the hidden "Tempo");
     # else an empty label, so the items keep their numbers (user, 2026-12-12)
     a.raw("B8 " + _le(OPP_ITEM_PERCHAR + 1), "mov         eax,%s" % _imm(OPP_ITEM_PERCHAR + 1))
@@ -407,19 +408,11 @@ def emit_edit_page(a):
     a.label("sub_build_limit")
     limit_label(a, "57", "push        edi", "8B C3", "mov         eax,ebx")   # behind the buttons
     # the explanation of the selected row: empty here, page_update fills it in
-    a.raw("BF " + _le(TUNE_Y_INFO["kart"]), "mov         edi,%s" % _imm(TUNE_Y_INFO["kart"]))
-    a.raw("83 FB %02X" % PAGE_KART, "cmp         ebx,%s" % _imm(PAGE_KART))
-    a.jcc_short("je", "sub_build_info")
-    ins(a, f"cmp ebx,{PAGE_ERW}; je sub_build_info_erw")
+    for name, page in (("kart", PAGE_KART), ("erw", PAGE_ERW), ("items", PAGE_ITEMS), ("reset", PAGE_RESET)):
+        ins(a, f"mov edi,{TUNE_Y_INFO[name]}; cmp ebx,{page}; je sub_build_info")
     a.raw("BF " + _le(TUNE_Y_INFO["opp"]), "mov         edi,%s" % _imm(TUNE_Y_INFO["opp"]))
-    a.raw("83 FB %02X" % PAGE_ITEMS, "cmp         ebx,%s" % _imm(PAGE_ITEMS))
-    a.jcc_short("jne", "sub_build_info_opp")
-    a.raw("BF " + _le(TUNE_Y_INFO["items"]), "mov         edi,%s" % _imm(TUNE_Y_INFO["items"]))
-    ins(a, "jmp sub_build_info", "sub_build_info_opp:")
     t_mov(a, "eax", GP_POINTER)
-    ins(a, f"call opp_perchar; jne sub_build_info; mov edi,{OPP_Y_INFO_ON}; jmp sub_build_info")
-    a.label("sub_build_info_erw")
-    a.raw("BF " + _le(TUNE_Y_INFO["erw"]), "mov         edi,%s" % _imm(TUNE_Y_INFO["erw"]))
+    ins(a, f"call opp_perchar; jne sub_build_info; mov edi,{OPP_Y_INFO_ON}")
     a.label("sub_build_info")
     a.raw("6A 00", "push        0")
     a.raw("57", "push        edi")
@@ -443,8 +436,8 @@ def emit_edit_page(a):
     a.raw("8B CE", "mov         ecx,esi")
     a.call(ADD_LABEL)
     a.raw("B8 " + _le(X_NAMES), "mov         eax,%s" % _imm(X_NAMES))
-    a.raw("83 FB %02X" % PAGE_OPP, "cmp         ebx,%s" % _imm(PAGE_OPP))
-    a.jcc_short("jne", "sub_build_name_set")
+    a.raw("83 FB %02X" % PAGE_KART, "cmp         ebx,%s" % _imm(PAGE_KART))
+    a.jcc_short("je", "sub_build_name_set")
     a.raw("B8 " + _le(OPP_X_NAMES_I), "mov         eax,%s" % _imm(OPP_X_NAMES_I))
     a.label("sub_build_name_set")
     a.call("st_last_x")
@@ -494,7 +487,7 @@ def emit_edit_page(a):
     a.raw("C2 04 00", "ret         4")
 
     # The y of row n of page ebx (the edit page a little closer, with a gap before "Schwerkraft").
-    # ("Gegner" has eight rows; "Figuren" is built by chars_build.)
+    # ("Figuren" is built by chars_build.)
     # Returns eax. Keeps the other registers.
     a.label("sub_y")
     a.raw("83 FB %02X" % PAGE_KART, "cmp         ebx,%s" % _imm(PAGE_KART))
@@ -521,10 +514,7 @@ def emit_edit_page(a):
     a.raw("48", "dec         eax")
     a.jmp_short("sub_y_rows")
     a.label("sub_y_opp")
-    gap1, gap2 = OPP_ITEM_GAPS                    # "Gegner": closer rows, a gap above "Pro Figur", the resets below the explanation
-    ins(a, f"cmp eax,{gap2}; jae sub_y_opp2; cmp eax,{gap1}; jae sub_y_opp1; imul eax,eax,{OPP_Y_STEP}; add eax,{OPP_Y0}; ret",
-        f"sub_y_opp1:; imul eax,eax,{OPP_Y_STEP}; add eax,{OPP_Y0 + OPP_Y_GAP}; ret",
-        f"sub_y_opp2:; imul eax,eax,{OPP_Y_STEP}; add eax,{OPP_Y_RESETS - gap2 * OPP_Y_STEP}; ret")
+    ins(a, f"cmp eax,{OPP_ITEM_PERCHAR}; jb sub_y_rows; imul eax,eax,{TUNE_Y_STEP}; add eax,{TUNE_Y0 + OPP_Y_GAP}; ret")   # "Gegner": a gap above "Pro Figur"
     a.label("sub_y_rows")
     a.raw("6B C0 %02X" % TUNE_Y_STEP, "imul        eax,eax,%s" % _imm(TUNE_Y_STEP))
     a.raw("05 " + _le(TUNE_Y0), "add         eax,%s" % _imm(TUNE_Y0))
@@ -671,9 +661,7 @@ def emit_edit_page(a):
     # Is the name at eax wider than NAME_WIDE (name_width)? Returns "above" if so. ebp = tune_T. Keeps
     # every register. pick_format: the format ecx of an entry (TXT_PICK or TXT_PICK_ON) becomes the
     # smaller one for such a name.
-    # name_wide_row: the same against NAME_WIDE_ROW.
-    ins(a, f"name_wide_row:; pushad; mov esi,{NAME_WIDE_ROW}; jmp name_wide_sum", f"name_wide:; pushad; mov esi,{NAME_WIDE}",
-        "name_wide_sum:")
+    ins(a, f"name_wide:; pushad; mov esi,{NAME_WIDE}")
     a.raw("33 C9", "xor         ecx,ecx")
     a.label("name_wide_next")
     a.raw("0F B6 10", "movzx       edx,byte ptr [eax]")

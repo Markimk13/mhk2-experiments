@@ -2,8 +2,8 @@
 
 # Advanced: all settings of a championship
 
-The page *Advanced* (*Erweitert*) has all settings of your championship on three tabs: the kart (only in
-the tuning class), the opponents and the items. It can also draw all of them at random, or set
+The page *Advanced* (*Erweitert*) has all settings of your championship on four tabs: the kart (only in
+the tuning class), the opponents, the items and the wait before a kart is back on the road. It can also draw all of them at random, or set
 everything back.
 
 ## Where to find it
@@ -12,7 +12,8 @@ everything back.
 2. Select the button *Advanced*. The lines below the button name what is set: *Tuning* (only in the
    tuning class), *Opponents* (*Gegner*) and *Items*. A line shows the settings that you changed and then
    the preset, such as *Opponents: karts 20, Giants*. Without a preset, it shows only the changed
-   settings, such as *Opponents: Pace 120 %, karts 20*.
+   settings, such as *Opponents: Pace 120 %, karts 20*. When you change a time on the tab *Reset*, it follows the
+   opponents: *Reset: water 2 s*.
 
 ![championship page](../screenshots/17-championship-page.png)
 
@@ -31,21 +32,22 @@ At the top are the tabs. The orange one is open. A text on each tab says what it
 | *Tuning* | Only in the tuning class. The preset of your kart, see [Tuning class](tuning-class.md) |
 | *Opponents* (*Gegner*) | The settings of the computer karts, see [Opponents](opponents.md) |
 | *Items* | The settings of the items, see [Items](items.md) |
+| *Reset* | How long a kart waits until it is back on the road, see [The tab *Reset*](#the-tab-reset) |
 
 - On a tab, press ← or → to open the next one.
 - Press ↓ or Enter to go to the settings of the tab.
 - Esc or *Back* (*Zurück*) takes you to the championship page.
 
-Two buttons are below every tab. They always change all three tabs:
+Two buttons are below every tab. They always change all four tabs:
 
 | Button | What it does |
 | --- | --- |
-| *Randomize all* (*Alles Zufall*) | Draws a preset for the opponents and one for the items, in the tuning class also a tuning preset, and the other settings of *Opponents* and *Items* (see below) |
+| *Randomize all* (*Alles Zufall*) | Draws a preset for the opponents and one for the items, in the tuning class also a tuning preset, and the other settings of *Opponents*, *Items* and *Reset* (see below) |
 | *All default* (*Alles Standard*) | Sets the opponents and the items as in the game, in the tuning class also the kart of 250 cc |
 
 ### Choose a preset
 
-Each tab has one row for its preset: *Preset* (*Vorlage*) on *Tuning*, *Per character* (*Pro Figur*) on
+The first three tabs each have one row for a preset: *Preset* (*Vorlage*) on *Tuning*, *Per character* (*Pro Figur*) on
 *Opponents* and *Per item* (*Pro Item*) on *Items*.
 
 - Press ← or → to choose another preset. Your own presets come after the built-in ones.
@@ -79,6 +81,29 @@ the cursor is on the tab, on the row of the preset or on a button. On other rows
 
 The largest change comes first. Half as much counts the same as twice as much. When there is not enough
 room, the text ends with the number of values that are missing, such as *+ 5 more*.
+
+### The tab *Reset*
+
+The three rows of this tab set how long a kart waits until the game puts it back on the road. They hold in
+every class and for all karts. Only the *Reset key* is for the players alone.
+
+![tab Reset](../screenshots/35-reset.png)
+
+| Setting | Values | Default | What it does |
+| --- | --- | --- | --- |
+| *Water / abyss* (*Wasser / Abgrund*) | *default* (*Standard*), *at once* (*sofort*), 0.5 s to 10 s | *default* | How long a kart waits after a fall into water or off the track |
+| *Track border* (*Streckenrand*) | *at once* (*sofort*), 0.5 s to 10 s | *at once* | How long a kart waits after it touches the border of the track |
+| *Reset key* (*Reset-Taste*) | *at once* (*sofort*), 0.5 s to 10 s | *at once* | How long your kart waits after you press the reset key |
+
+- ***Water / abyss*:** *default* is the time of the game, 1.1 to 1.4 s by character.
+- ***Track border*:** in the game, a kart that touches the border is back at once. With a time, it
+  falls out of sight first, as in water.
+- ***Reset key*:** with a time, your kart falls out of sight after the key press, and then it is
+  back on the road. Press the key once. If you hold it, nothing more happens. The key does nothing
+  while your kart falls or an item holds it.
+
+When an item hits the kart before or during a fall, the later end counts, see [Hit](items.md#hit).
+Time trials and challenges always use the times of the game.
 
 ### Randomize all
 

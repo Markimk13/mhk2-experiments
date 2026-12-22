@@ -130,7 +130,7 @@ def emit_rows_refresh(a):
     a.raw("B8 " + _le(TUNE_LIMIT_ITEM["tuning"]), "mov         eax,%s" % _imm(TUNE_LIMIT_ITEM["tuning"]))   # the "Am Limit" label
     a.raw("8B 8E 40 01 00 00", "mov         ecx,dword ptr [esi+00000140h]")
     for name, page in (("erw", PAGE_ERW), ("kart", PAGE_KART), ("opp", PAGE_OPP), ("chars", PAGE_CHARS), ("items", PAGE_ITEMS),
-                       ("itemd", PAGE_ITEMD), ("itemx", PAGE_ITEMX)):
+                       ("reset", PAGE_RESET), ("itemd", PAGE_ITEMD), ("itemx", PAGE_ITEMX)):
         a.raw("83 F9 %02X" % page, "cmp         ecx,%s" % _imm(page))
         a.jcc_short("jne", "tune_refresh_not_" + name)
         a.raw("B8 " + _le(TUNE_LIMIT_ITEM[name]), "mov         eax,%s" % _imm(TUNE_LIMIT_ITEM[name]))
@@ -202,7 +202,7 @@ def emit_rows_refresh(a):
     a.raw("83 EC 1C", "sub         esp,1Ch")
     get_text(a, "51", "push        ecx")
     a.raw("8B D0", "mov         edx,eax")
-    for name, page in (("kart", PAGE_KART), ("chars", PAGE_CHARS), ("items", PAGE_ITEMS), ("itemd", PAGE_ITEMD),
+    for name, page in (("kart", PAGE_KART), ("reset", PAGE_RESET), ("chars", PAGE_CHARS), ("items", PAGE_ITEMS), ("itemd", PAGE_ITEMD),
                        ("itemx", PAGE_ITEMX)):
         a.raw("B8 " + _le(TUNE_LIMIT_ITEM[name] + 1), "mov         eax,%s" % _imm(TUNE_LIMIT_ITEM[name] + 1))
         a.raw("83 BE 40 01 00 00 %02X" % page, "cmp         dword ptr [esi+00000140h],%s" % _imm(page))
@@ -222,7 +222,7 @@ def emit_rows_refresh(a):
     a.raw("53", "push        ebx")
     a.raw("57", "push        edi")
     a.raw("8B 8E 40 01 00 00", "mov         ecx,dword ptr [esi+00000140h]")
-    for name, page in (("erw", PAGE_ERW), ("kart", PAGE_KART), ("opp", PAGE_OPP), ("items", PAGE_ITEMS), ("itemx", PAGE_ITEMX)):
+    for name, page in (("erw", PAGE_ERW), ("kart", PAGE_KART), ("opp", PAGE_OPP), ("items", PAGE_ITEMS), ("reset", PAGE_RESET), ("itemx", PAGE_ITEMX)):
         a.raw("BB " + _le(TUNE_LIMIT_ITEM[name] + 2), "mov         ebx,%s" % _imm(TUNE_LIMIT_ITEM[name] + 2))
         a.raw("83 F9 %02X" % page, "cmp         ecx,%s" % _imm(page))
         a.jcc_short("je", "tune_names_go")
@@ -883,6 +883,7 @@ def emit_pages_input(a):
     a.jcc_near("je", "vars_update")
     a.raw("83 F8 %02X" % PAGE_TOUR, "cmp         eax,%s" % _imm(PAGE_TOUR))
     a.jcc_near("je", "tour_update")
+    ins(a, f"cmp eax,{PAGE_RESET}; je page_update_go")
     a.raw("83 F8 %02X" % PAGE_ERW, "cmp         eax,%s" % _imm(PAGE_ERW))
     a.jcc_short("je", "page_update_go")
     a.raw("83 F8 %02X" % PAGE_KART, "cmp         eax,%s" % _imm(PAGE_KART))

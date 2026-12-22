@@ -58,7 +58,10 @@ def not_selectable():
 
 def markers_fit(text):
     """The text's one <scale> holds both <marker> tags and all the text a player sees. In front of it
-    only a name with its colon may stand, which tune_cut_value drops."""
+    only a name with its colon may stand, which tune_cut_value drops. A smaller name in the middle of its row
+    (<valign center>) has a space on each side that gives the row its height."""
+    if text.startswith("<valign center>"):
+        text = re.sub("<scale [^>]*> </scale>", " ", text[len("<valign center>"):]).strip()
     m = re.fullmatch(r"(?:[^<>:]+: )?((?:<[^>]*>)*)<scale [^>]*>(.*)</scale>((?:</[^>]*>)*)", text)
     return bool(m) and "scale" not in m[2] and m[2].count("<marker>") == text.count("<marker>") == 2 \
         and not re.sub("<[^>]*>", "", m[2].split("<marker>")[0] + m[2].split("<marker>")[2])

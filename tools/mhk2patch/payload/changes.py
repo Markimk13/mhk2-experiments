@@ -363,8 +363,7 @@ def emit_erw_rows(a):
         # the list in the room that is left; when not everything fits, again with room for "+ 5 weitere"
         a.raw("8B F4", "mov         esi,esp")
         a.call("erw_width")
-        width = ERW_OPP_WIDTH if p == "opp" else ERW_ROW_WIDTH
-        a.raw("BE " + _le(width), "mov         esi,%s" % _imm(width))   # (": " is not counted)
+        a.raw("BE " + _le(ERW_ROW_WIDTH), "mov         esi,%s" % _imm(ERW_ROW_WIDTH))   # (": " is not counted)
         a.raw("2B F1", "sub         esi,ecx")
         for again in (0, 1):
             if again:

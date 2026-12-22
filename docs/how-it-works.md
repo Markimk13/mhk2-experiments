@@ -146,16 +146,18 @@ and 7700 bytes of data in a new section, `.mod200`.
   button and its line of values. A hook in the menu's drawing moves the picture. The game steps
   through the items of a page by their number. So a hook in front of the page's input handler
   puts the button, the tenth item, between the tracks and *Starte Meisterschaft* for ↑ and ↓.
-- **Erweitert** (1.14, `payload/tabs.py`). The three tabs are three menu pages: 2Ch *Tuning*, 21h *Gegner*
-  and 28h *Items*. `sub_build` builds each one, and `tabs_build` adds the same five items behind
-  the page's own: the three tabs, *Alles Zufall* and *Alles Standard* (`TAB_ITEM0`). A tab that is not open is
+- **Erweitert** (1.14, `payload/tabs.py`). The four tabs are four menu pages: 2Ch *Tuning*, 21h *Gegner*,
+  28h *Items* and 2Fh *Reset*. `sub_build` builds each one, and `tabs_build` adds the same six items behind
+  the page's own: the four tabs, *Alles Zufall* and *Alles Standard* (`TAB_ITEM0`). A tab that is not open is
   an empty label, which the keys skip. `tab_nav` takes the place of the game's `Menu::Navigate` on these
   pages. It finds the next item from the places of the items, like in the tables. `tab_step` changes the
   preset of a row. When it leaves changed values, it keeps them in `km_keep_*`, behind the preset they came
   from (`model.preset_steps`). `tab_enter` opens its table. `km_tabedit` notes that a tab opened the table, so
-  Esc leads back to the row and not to the list. `km_erw` does the same for the tuning page.
+  Esc leads back to the row and not to the list. `km_erw` does the same for the tuning page. A preset's name
+  wider than `NAME_WIDE` is drawn smaller. The tag `<valign center>` and a space of the normal size put it in the middle of
+  its row.
 - **Alles Zufall** (1.14, `payload/advanced.py`). It uses the draws of the three lists' own *Zufall*. The
-  other rows of *Gegner* and *Items* each take a value of a table (`ERW_DRAWS`, the game's `rand() % n`).
+  other rows of *Gegner*, *Items* and *Reset* each take a value of a table (`ERW_DRAWS`, the game's `rand() % n`).
 - **More karts** (1.14). The race setup (fn 0x408540) makes 7 cars when a race has computer
   karts (`mov esi, 7` at 0x409443). The hook `kart_count` takes the value of *Computer-Karts*
   plus 1 instead, clamped to 2..50 (3..50 with two players). The car list and the ranking of the race object are already
@@ -214,7 +216,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   *Items*) picks the routines (`lst_tab`). The Python mirrors are `model.list_match`, `list_base` and
   `list_migrate`.
 - **Wide names.** `name_wide` adds up the widths of a name's characters (`name_widths`). Above 178 the
-  lists and the titles of the edit pages take a text with a smaller scale.
+  lists, the rows of the tabs and the titles of the edit pages take a text with a smaller scale.
 - **Zufall** (1.14, issue #43). The tuning page and the lists of *Figuren* and *Items* have a button
   *Zufall* at the left end of the button row. Enter on it calls `random_preset`: rand(n − 1) over the n built-in presets,
   stepping over the one chosen now (rand(n) when an own slot or nothing is chosen;

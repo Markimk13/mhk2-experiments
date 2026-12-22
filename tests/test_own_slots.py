@@ -9,7 +9,7 @@ from mhk2patch.consts import (CHAR_PRESETS, CHARS_PRESET_ROWS, CHARS_STD, FIGL_C
                               FIGL_LAST, FIGL_N, FIGL_SLOTS, HS_USED, ITEM_CELLS, ITEM_OWN_VALUES, ITEM_PRESETS,
                               ITEMS_BASE, ITEMS_STD, ITML_COLUMNS, ITML_ENTRIES, ITML_ITEM_EDIT, ITML_LAST, ITML_N, ITML_SLOTS,
                               LIST_ALL, LIST_BASE, LIST_END, LIST_FILLED, LIST_LAST_ITEM, LIST_MARK, LIST_NAME,
-                              LIST_OWN0, LIST_SLOT, LIST_SLOTS, LIST_VALUES, NAME_WIDE, NAME_WIDE_ROW, OWN_LIST, TUNE_PRESETS,
+                              LIST_OWN0, LIST_SLOT, LIST_SLOTS, LIST_VALUES, NAME_WIDE, OPP_X_NAMES, OPP_X_VALUES, OWN_LIST, TUNE_PRESETS,
                               TXT_EDIT_CHANGED_SMALL, TXT_FIGL_INFO0, TXT_ITML_INFO0, TXT_OWN_DEFAULT, TXT_PICK,
                               TXT_PICK_ON, TXT_PICK_SMALL, char_preset_values, figl_nav, item_preset_block, item_preset_values, itml_nav,
                               name_width)
@@ -91,10 +91,13 @@ class Choice(unittest.TestCase):
 
 class Names(unittest.TestCase):
     def test_names_on_the_tabs(self):
-        """The row of a preset: what stays large ends clear of the row's name (118 pixels, the arrow takes 24)."""
-        self.assertGreater(name_width("No fake boxes"), NAME_WIDE_ROW)
-        self.assertLess(NAME_WIDE_ROW * 208 / name_width("No fake boxes") / 2 + 24, 118)
-        self.assertLess(NAME_WIDE * 0.6 * 208 / name_width("No fake boxes") / 2 + 24 * 0.6, 118)
+        """The row of a preset: up to NAME_WIDE, so every built-in name, the letters are large and end clear of the row's name;
+        a wider one is smaller. "No fake boxes" is 208 pixels wide in large letters, the arrow takes 24; 1.163 units a pixel."""
+        room = (400 + OPP_X_VALUES - (800 + OPP_X_NAMES)) / 1.163
+        large = 208 / name_width("No fake boxes")
+        self.assertLess(NAME_WIDE * large / 2 + 24, room - 10)
+        self.assertLess(name_width("W" * 15 + " (geändert)") * large * 0.55 / 2 + 24 * 0.55, room - 10)
+        self.assertLess(400 + OPP_X_VALUES + (NAME_WIDE * large / 2 + 24) * 1.163, 790)
 
     def test_wide_names_are_smaller(self):
         self.assertGreater(name_width("W" * 15), NAME_WIDE)
@@ -107,7 +110,9 @@ class Names(unittest.TestCase):
         for lang in ("de", "en"):
             t = dict(text_overrides(lang, lines_only=True))
             for k in (0, 1):
-                self.assertEqual(t[TXT_PICK_SMALL + k].replace("0.38", "0.6"), t[(TXT_PICK, TXT_PICK_ON)[k]])
+                small = t[TXT_PICK_SMALL + k]                       # in the middle of the row's height
+                self.assertIn(t[(TXT_PICK, TXT_PICK_ON)[k]].replace("0.6", "0.38"), small)
+                self.assertTrue(small.startswith("<valign center><scale 0.6> "))
             self.assertEqual(t[TXT_EDIT_CHANGED_SMALL].count("%s"), 1)
             for n in (TXT_FIGL_INFO0 + FIGL_N, TXT_ITML_INFO0 + ITML_N):        # an own slot's line, printed with its name
                 self.assertIn("W" * 15 + ":", t[n] % ("W" * 15))

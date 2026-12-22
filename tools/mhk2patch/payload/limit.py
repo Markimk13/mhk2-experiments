@@ -2,6 +2,7 @@
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import ins
 
 
 def esp_ref(c):
@@ -113,6 +114,7 @@ def emit_limit(a):
     a.label("tune_limit_text")
     a.raw("83 F8 %02X" % PAGE_OPP, "cmp         eax,%s" % _imm(PAGE_OPP))
     a.jcc_short("je", "tune_limit_text_none")
+    ins(a, f"cmp eax,{PAGE_RESET}; je tune_limit_text_none")
     a.raw("83 F8 %02X" % PAGE_ITEMS, "cmp         eax,%s" % _imm(PAGE_ITEMS))
     a.jcc_short("je", "tune_limit_text_none")
     a.raw("83 F8 %02X" % PAGE_ITEMD, "cmp         eax,%s" % _imm(PAGE_ITEMD))

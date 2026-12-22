@@ -341,12 +341,14 @@ def erw_parts(on, preset, std, rows, more):
     return parts + [preset] if on and preset != std else parts or [std]
 
 
-def erw_line(texts, opp, items, tune=None, items_open=True):
+def erw_line(texts, opp, items, tune=None, items_open=True, resets=()):
     """The lines under the button "Erweitert" (erw_text): "Tuning", "Gegner", "Items". texts: id -> text; opp,
     items: what erw_parts returns; tune: the name of the tuning values' preset in the tuning class;
-    items_open: "Items" is open."""
+    items_open: "Items" is open; resets: the texts of the changed resets, behind "Gegner"."""
     opp, items = (", ".join(t if isinstance(t, str) else texts[name0 + t] for t in part)
                   for part, name0 in ((opp, TXT_FIGL_NAME0), (items, TXT_ITML_NAME0)))
+    if resets:
+        opp += texts[TXT_ERW_PART_RESET] % ", ".join(resets)
     return "<br>".join(texts[TXT_ERW_PART0 + k] % part
                        for k, part in enumerate((tune, opp, items if items_open else None)) if part is not None)
 
@@ -374,7 +376,7 @@ def erw_wrap(text):
 
 def erw_row(texts, settings, desc="", changes=(), width=ERW_ROW_WIDTH):
     """A row of the page "Erweitert" (erw_row_*): the settings with the preset's name, its description, else the pieces
-    of the list of changed values (changes_*, each with what separates it): as many as fit into the width (ERW_OPP_WIDTH for "Gegner"), then "+ 5 weitere"."""
+    of the list of changed values (changes_*, each with what separates it): as many as fit into the width, then "+ 5 weitere"."""
     if changes:
         room = width - erw_width(settings)
         if sum(map(len, changes)) > room:

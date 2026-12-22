@@ -150,11 +150,11 @@ versions stay.
 - **Tuning class:** on the page of *Bearbeiten*, *Speichern*, *Zurücksetzen* and *Zurück* stand in one
   line. With an own preset, *Umbenennen* and *Löschen* join them, and the page has two lines as
   before. The pages of *Figuren* and *Items* look the same.
-- **Opponents:** three new rows on the tab *Gegner* set how long a kart waits until it is back on the road:
+- **Opponents:** the tab *Reset* of *Erweitert* has three rows. They set how long a kart waits until it is back on the road:
   *Wasser / Abgrund* after a fall, *Streckenrand* at the border of the track, and *Reset-Taste* after your own
-  reset key. Each goes up to 10 s, in every class. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Opponents](docs/opponents.md#back-to-the-road)
+  reset key. Each goes up to 10 s, in every class. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Advanced](docs/advanced.md#the-tab-reset)
 - **Championship:** a new page *Erweitert*, with its button on the championship page, has the settings
-  of your championship on three tabs: *Gegner*, *Items* and, in the tuning class, *Tuning*. ← and → switch the
+  of your championship on four tabs: *Gegner*, *Items*, *Reset* and, in the tuning class, *Tuning*. ← and → switch the
   tab. On the row *Vorlage*, *Pro Figur* or *Pro Item*, ← and → choose a preset at once, and Enter opens its
   values. Changed values stay in the row when you move on. The lines
   under the button show the settings that you changed and then the preset, such as *Gegner: Karts 20,
