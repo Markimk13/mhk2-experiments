@@ -977,7 +977,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   `payload/changes.py`, `model.erw_row`. Built-in presets of *Figuren* / *Items*: the lists' texts (`figl_info`,
   `itml_info`) without `<br>` (`TXT_ERW_D_*`, through tune_printf, so `%%`). Tuning: no texts of its own, always the list
   `chg_tune` (the gearing, and what is not 100 %: 250 cc is the default, but "Motorkraft 200 %" says more than
-  nothing). *Geändert* and own ones: `chg_chars`, `chg_items`, "Alle ..." for a column with one value.
+  nothing). *Geändert* and own ones: `chg_chars`, `chg_items`, since step 4 below as groups.
 - Widths there (`erw_width`): one line up to 72 characters, W and M count twice, two lines of 82 at most (8.1 pixels a
   character at scale 0.55); the list has room for 148 with the settings, *Maximale Energie* needs just that.
 - The same order without a description (no room): the lines under the button (`erw_opp`: "Karts 49, Riesen"), the pause
@@ -1003,7 +1003,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 ## The tables and faster values (built 2026-12-22, 1.14; user 2026-12-21: "next/prev. selection in tables are too many values to select when you only wanna reach a certain one")
 
 - **The plan (user agreed 2026-12-21), each step its own commit:** 1 the decimal point in the German texts, 2 free
-  movement in tables and faster values, 3 own presets (all three built): Enter on an entry moves to *Bearbeiten* (only the
+  movement in tables and faster values, 3 own presets (steps 1 to 4 are built): Enter on an entry moves to *Bearbeiten* (only the
   tuning page before the characters keeps *Weiter*), an own preset saves itself when its page is left (*Zurücksetzen*
   brings back the slot until then), *Speichern* becomes *Kopie speichern* ("Als Kopie speichern" is too wide), only *Löschen* asks; built-in ones keep
   *Geändert*. 4 generated descriptions: the largest deviation first (as a ratio), grouped per character / item,
@@ -1043,3 +1043,19 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   *Erweitert*). In the walkthrough, where *Bearbeiten* is hidden, *Zurück* / *Weiter*.
 - Question kinds left: 1 challenge, 2 delete slot, 4 / 5 the resets of statistics / achievements, 7 / 8 *Erweitert*.
 - Tests: `pick_test.py`, `own_slots.py` (figl, itml, the mouse), `tour_test.py`.
+
+## The generated descriptions (step 4, built 2026-12-22, 1.14)
+
+- User: "zuerst die werte die am stärksten abweichen zur norm", for *Gegner*, *Items* and the variants. `model.chg_list`,
+  `changes_tune / _chars / _items`; the game: `payload/changes.py`, the table `km_chgm` (9 subjects x 13 properties, words
+  score and value; the last subject is "Alle").
+- **Score:** the ratio in % (`chg_ratio`, at most 1200); *Tempo* 100 + the distance (Standard counts as 100 %), *verbessert*
+  150, *Liegezeit* from or to *Nie* 300, *Spezial* 3 x the difference, a variant chance x ratio (so 70 % at 50 % comes
+  before 5 % at 1000 %), the gearing always first. *Stärke* against the size when one is *wie Größe*.
+- **Who takes part** first: "Nur Hank" (at most half), "Ohne Hank", "Nur Fallen", "Alle Figuren" only when the base had
+  fewer. Values of a character that is off or an item with share 0 are not listed.
+- **The base:** the game's values; for *Geändert* the built-in preset it started from, named "Riesen (geändert)"
+  (`figl_row_name` ...). The lines on the championship page still say *Geändert* (no room).
+- Items' shares are shown as the part of the draw in %, "gleich oft", "nach Platz" (all 0).
+- Tests: `tests/test_erw.py`, `erw_page.py fuzz` (SEED: 60 random settings with variants, game against model; three
+  seeds ok).

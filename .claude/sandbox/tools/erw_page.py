@@ -3,11 +3,12 @@ championship page and its lines, the three rows with their values and what their
 opened from there goes back there), "Alles Zufall" and "Alles Standard" with and without the question.
 Belongs in .claude/sandbox/tools/.
 
-usage: erw_page.py <out dir> [plain] [draws] [tuning] [desc] [look]      (default: all)
+usage: erw_page.py <out dir> [plain] [draws] [tuning] [desc] [fuzz] [look]      (default: all)
   plain   a class other than the tuning class: no row "Tuning"
   draws   "Alles Zufall" 40 times: the rows that no preset holds, the counts, pictures
   tuning  the tuning class, with the question
   desc    the rows' text as the model says it: every preset, "Geändert", own ones, off, the walkthrough; pictures
+  fuzz    random settings and variants (SEED): the lists of changed values as the model has them
   look    pictures only: long names, every item selected
 MHK2_GAME=game_en (with an English text-20.csv) for the English pages."""
 import os
@@ -230,26 +231,100 @@ def rows(g):
     """The page's three rows as it shows them, and as the model says them (model.erw_row)."""
     t = texts(g)
     got = [t[k] for k in (P.ERW_ITEM_TUNE_LINE, P.ERW_ITEM_OPP_LINE, P.ERW_ITEM_ITEMS_LINE)]
-    want = []
-    tune = [v(g, P.TUNE_VALUES + 4 * k) for k in range(8)]
-    want.append(model.erw_row(T, got[0].split(":")[0], changes=model.changes_tune(T, tune)) if v(g, 0x10) == 5 else "")
+    want = [""]
+    if v(g, 0x10) == 5:
+        tune, last = [v(g, P.TUNE_VALUES + 4 * k) for k in range(8)], v(g, P.TUNE_LAST)
+        plain = got[0].split(":")[0]
+        base = None
+        if tune_match(g, tune, v(g, P.FALL_VALUE)) is None and last < len(P.TUNE_PRESETS):
+            base = P.TUNE_PRESETS[last][1]
+            plain = plain.split(", ")[0] + ", " + T[P.TXT_CHG_CHANGED] % tune_name(last)
+        want = [model.erw_row(T, plain, changes=model.changes_tune(T, tune, v(g, P.FALL_VALUE), base))]
     step, plain = v(g, P.TOUR_STEP), lambda k: got[k]                # (off: opp_text's and items_text's own line)
-    for k, (on, preset, n, name0, desc0, first, count, changes, need, line, value) in enumerate((
-            (P.PERCHAR_VALUE, P.CHARS_PRESET_VALUE, len(P.CHAR_PRESETS), P.TXT_FIGL_NAME0, P.TXT_ERW_D_FIGL0, P.CHAR_TEMPO_VALUES,
-             P.CHARS_PRESET_ROWS, model.changes_chars, P.TOUR_CHARS, P.TXT_OPP_VALUES_PRESET, str(v(g, P.KARTS_VALUE) - 1)),
-            (P.ITEM_PERITEM_VALUE, P.ITEM_PRESET_VALUE, len(P.ITEM_PRESETS), P.TXT_ITML_NAME0, P.TXT_ERW_D_ITML0, P.ITEM_CELL_VALUES,
-             len(P.ITEM_CELLS), model.changes_items, P.TOUR_PERITEM, P.TXT_ITEMS_LINE_PRESET, secs(v(g, P.ITEM_RESPAWN_VALUE)))), 1):
+    for k, (on, preset, n, std, last, name0, desc0, first, count, need, line, value) in enumerate((
+            (P.PERCHAR_VALUE, P.CHARS_PRESET_VALUE, len(P.CHAR_PRESETS), P.CHARS_STD, P.FIGL_LAST, P.TXT_FIGL_NAME0, P.TXT_ERW_D_FIGL0,
+             P.CHAR_TEMPO_VALUES, P.CHARS_PRESET_ROWS, P.TOUR_CHARS, P.TXT_OPP_VALUES_PRESET, str(v(g, P.KARTS_VALUE) - 1)),
+            (P.ITEM_PERITEM_VALUE, P.ITEM_PRESET_VALUE, len(P.ITEM_PRESETS), P.ITEMS_STD, P.ITML_LAST, P.TXT_ITML_NAME0, P.TXT_ERW_D_ITML0,
+             P.ITEM_CELL_VALUES, len(P.ITEM_CELLS), P.TOUR_PERITEM, P.TXT_ITEMS_LINE_PRESET, secs(v(g, P.ITEM_RESPAWN_VALUE)))), 1):
         e = v(g, preset)
         if v(g, on) != 1 or step < need:
             want.append(plain(k) if ":" not in plain(k).replace(T[P.TXT_ITEMS_LINE_PRESET].split("%")[0], "").replace(
                 T[P.TXT_ITEMS_LINE].split("%")[0], "") else "no description")
             continue
-        own = e >= P.LIST_OWN0
-        settings = T[line] % (value, "W" * 15 if own else T[name0 + e])
+        base = v(g, last) if e == 0 and 0 < v(g, last) <= n else std       # "Geändert": against what it started from
+        name = "W" * 15 if e >= P.LIST_OWN0 else T[name0 + e] if e or base == std else T[P.TXT_CHG_CHANGED] % T[name0 + base]
         cells = [v(g, first + 4 * i) for i in range(count)]
-        want.append(model.erw_row(T, settings, T[desc0 + e - 1] % ()) if 0 < e <= n else
-                    model.erw_row(T, settings, changes=changes(T, cells)))
+        if k == 1:
+            changes = model.changes_chars(T, cells, P.char_preset_values(base))
+        else:
+            changes = model.changes_items(T, cells, g.read(g.gp + P.var_block(0), P.VAR_BLOCK), P.item_preset_values(base))
+        want.append(model.erw_row(T, T[line] % (value, name), T[desc0 + e - 1] % ()) if 0 < e <= n else
+                    model.erw_row(T, T[line] % (value, name), changes=changes))
     return got, [S.clean(w) for w in want]
+
+
+def tune_match(g, tune, fall):
+    return next((n for n, (_, p) in enumerate(P.TUNE_PRESETS) if tuple(p) == tuple(tune) and fall == P.FALL_STD), None)
+
+
+def test_fuzz(out, rounds=60):
+    """Random settings, variants too: the lists of changed values as the model has them."""
+    import random
+    rnd = random.Random(int(os.environ.get("SEED", "1")))
+    g = start(5)
+    few = lambda n: rnd.sample(range(n), rnd.choice((0, 1, 1, 2, 3, 6, n)))
+    try:
+        put(g, PERCHAR_VALUE=1, ITEM_PERITEM_VALUE=1)
+        cut = 0
+        for r in range(rounds):
+            last, figl, itml = rnd.randrange(len(P.TUNE_PRESETS)), rnd.randrange(1, P.FIGL_N), rnd.randrange(1, P.ITML_N)
+            tune = list(P.TUNE_PRESETS[last][1])
+            for k in few(8):
+                tune[k] = rnd.choice((25, 50, 75, 100, 125, 200, 250, 400))
+            chars = list(P.char_preset_values(figl))
+            for k in few(len(chars)):
+                if k < 7:
+                    chars[k] = rnd.choice(P.TEMPO_STEPS)
+                elif k < 21:
+                    chars[k] = rnd.randrange(2)
+                else:
+                    chars[k] = P.char_size_pack(rnd.randrange(5, 21) * 10, rnd.choice((0, 0, 50, 100, 200)))
+            if not any(chars[14:21]):
+                chars[14 + rnd.randrange(7)] = 1
+            if rnd.random() < 0.3:                                 # a whole column
+                c, x = rnd.randrange(2), rnd.randrange(7)
+                chars[21:28] = [chars[21 + x]] * 7
+            items = list(P.item_preset_values(itml))
+            for k in few(len(items)):
+                lo, hi, step, std = P.item_cell_table(P.ITEM_CELLS[k])
+                items[k] = rnd.choice((lo, hi, std, lo + step * rnd.randrange((hi - lo) // step + 1)))
+            block = bytes(P.VAR_BLOCK)
+            for i in few(8) if rnd.random() < 0.5 else ():
+                n, left, var = rnd.randrange(1, P.VAR_MAX + 1), 100, []
+                for w in range(n):
+                    chance = left if w == n - 1 else rnd.randrange(0, left + 1, 5)
+                    left -= chance
+                    var.append((chance, P.VAR_NEW_LOOKS[w], tuple(rnd.choice((items[k], 0, x[3], x[1], x[2] * rnd.randrange(x[1] // x[2] + 1)))
+                                                                  for k in P.var_cells(i) for x in (P.item_cell_table(P.ITEM_CELLS[k]),))))
+                items, block = model.var_save(items, block, i, var)
+            g.page(0)
+            put(g, TUNE_LAST=last, FALL_VALUE=rnd.choice((100, 100, 0, 250)))
+            for first, values in ((P.TUNE_VALUES, tune), (P.CHAR_TEMPO_VALUES, chars), (P.ITEM_CELL_VALUES, items)):
+                g.write(g.gp + first, struct.pack("<%di" % len(values), *values))
+            g.write(g.gp + P.var_block(0), block)
+            same = tuple(chars) == P.char_preset_values(figl), tuple(items) == P.item_preset_values(itml) and not any(block)
+            put(g, FIGL_LAST=figl, ITML_LAST=itml, CHARS_PRESET_VALUE=figl if same[0] else 0, ITEM_PRESET_VALUE=itml if same[1] else 0)
+            g.page(P.PAGE_ERW)
+            time.sleep(0.25)
+            got, want = rows(g)
+            cut += sum(T[P.TXT_CHG_MORE].split("%d")[1] in x for x in got)
+            check("round %d: %r" % (r, got), got, want)
+            if r < 8:
+                g.shot(os.path.join(out, "fuzz%d.png" % r))
+        check("... lists that did not fit: %d" % cut, cut >= 5)
+    finally:
+        g.kill()
+        C.restore()
 
 
 def test_desc(out):
@@ -385,9 +460,9 @@ def test_tuning(out):
             check("Tuning opens the tuning page", g.menu_state(), P.PAGE_TUNING)
             if way == "select":
                 press(g, "select", C.pick_item("Mondfahrt"))
-                check("a preset chosen: the cursor on Weiter", C.sel(g), P.PICK_ITEM_NEXT)
+                check("a preset chosen: the cursor on Bearbeiten", C.sel(g), P.PICK_ITEM_EDIT)
                 shot("pick")
-                press(g, "select")
+                press(g, "select", P.PICK_ITEM_NEXT)
             elif way == "back":
                 press(g, "select", P.PICK_ITEM_EDIT)
                 press(g, "back")
@@ -412,8 +487,8 @@ def test_tuning(out):
             check("changed tuning values: the question %d" % conf, (g.menu_state(), texts(g)[3]), (P.PAGE_CONF, T[P.TXT_ERW_CONF0 + conf]))
             shot("conf%d" % conf)
             press(g, "select", P.CONF_ITEM_NO)
-            check("Abbrechen: nothing lost, Geändert in the line",
-                  (v(g, P.TUNE_VALUES + 4), C.sel(g), ", %s: " % T[P.TXT_PICK_CHANGED] in texts(g)[1]), (425, item, True))
+            check("Abbrechen: nothing lost, (geändert) in the line",
+                  (v(g, P.TUNE_VALUES + 4), C.sel(g), T[P.TXT_CHG_CHANGED].split("%s")[1] + ": " in texts(g)[1]), (425, item, True))
         shot("changed")
         press(g, "select", P.ERW_ITEM_STD)
         press(g, "select", P.CONF_ITEM_YES)

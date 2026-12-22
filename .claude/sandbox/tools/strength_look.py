@@ -22,7 +22,7 @@ pack = P.char_size_pack
 def main(out):
     os.makedirs(out, exist_ok=True)
     L = F.lines()
-    same = L[P.TXT_CHAR_STR_SAME].replace("<marker>", "").split("> ")[-1].strip()
+    same = L[P.TXT_CHAR_STR_SAME].replace("<marker>", "").split(": ")[-1].split("> ")[-1].strip()
     C.restore()
     g = C.G.Game(C.NEW_EXE)
     sizes = lambda: list(struct.unpack("<8i", g.read(g.gp + P.CHAR_SIZE_VALUES, 32)))
@@ -93,7 +93,7 @@ def main(out):
         check("the own slot loads the Stärke again", (F.preset(g), F.values(g)), (slot, mine))
         g.page(P.PAGE_ERW)
         time.sleep(0.6)
-        want = model.changes_chars(L, mine)
+        want = [w.strip(";, ") for w in model.changes_chars(L, mine)]
         line = F.texts(g)[P.ERW_ITEM_OPP_LINE]
         check("Erweitert lists %r" % want, all(w in line.replace("<br>", " ") for w in want), True)
         g.shot(os.path.join(out, "erweitert.png"))

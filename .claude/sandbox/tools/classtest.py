@@ -1160,10 +1160,12 @@ def erw_row_chars(g):
     from mhk2patch import model
     texts = dict(P.text_overrides("de", lines_only=True))
     entry = gp_i32(g, P.CHARS_PRESET_VALUE)
-    settings = texts[P.TXT_OPP_VALUES_PRESET] % (karts(g) - 1, texts[P.TXT_FIGL_NAME0 + entry])
+    base = gp_i32(g, P.FIGL_LAST) if not entry and 0 < gp_i32(g, P.FIGL_LAST) < P.FIGL_N else P.CHARS_STD
+    name = texts[P.TXT_FIGL_NAME0 + entry] if entry or base == P.CHARS_STD else texts[P.TXT_CHG_CHANGED] % texts[P.TXT_FIGL_NAME0 + base]
+    settings = texts[P.TXT_OPP_VALUES_PRESET] % (karts(g) - 1, name)
     values = [gp_i32(g, P.CHAR_TEMPO_VALUES + 4 * k) for k in range(P.CHARS_PRESET_ROWS)]
     row = model.erw_row(texts, settings, texts[P.TXT_ERW_D_FIGL0 + entry - 1] % () if entry else "",
-                        () if entry else model.changes_chars(texts, values))
+                        () if entry else model.changes_chars(texts, values, P.char_preset_values(base)))
     return plain(row)
 
 
