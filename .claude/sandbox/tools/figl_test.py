@@ -151,8 +151,8 @@ def main(out, look=False):
         C.set_i32(g, P.CHARS_PRESET_VALUE, P.CHARS_PROS)
         g.page(C.PAGE_OPP)
         time.sleep(0.6)
-        line = [x for x in texts(g) if ", %s: " % name[P.CHARS_PROS] in x]
-        check("the line of 'Gegner' on its tab: 'Computer-Karts 6, Profis: ...'", (g.menu_state(), len(line)), (C.PAGE_OPP, 1))
+        line = [x for x in texts(g) if "Für den Erfolg Profis" in x]
+        check("the text of the tab 'Gegner': what 'Profis' does", (g.menu_state(), len(line)), (C.PAGE_OPP, 1))
         g.shot(os.path.join(out, "champ_profis.png"))
         # a save of 1.14-pre24..pre40: "Pro Figur" = 3 (Rivale), Moorfrosch off, Pumpkin 150 %
         C.set_i32(g, P.PERCHAR_VALUE, 3)

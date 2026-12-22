@@ -1080,7 +1080,9 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - **Gegner:** the explanation stands right below *Alle Vorlagen* (`OPP_Y_INFO_ON`; off: below the fifth row). All four tabs: 16 units below the last
   row or button (`TUNE_Y_INFO`), room for five lines.
 - **Reset** has no preset: `TABS` has None there, its text is TXT_RESET_TAB. The tabs are 160 apart (200 put *Reset* into the logo's "2").
-- **Tuning:** its text has no name and no top speed (user: both are on the page twice); `erw_tune_text` is gone.
+- **No value twice** (user 2026-12-22, first for *Tuning*, then "Ja, kürzen" for *Gegner* and *Items*): a tab's text has only what the preset does, not its
+  name, the top speed or the other rows' values. *Pro Figur* / *Pro Item* off: what the tab sets (`TXT_OPP_TAB`, `TXT_ITEMS_TAB`, like `TXT_RESET_TAB`);
+  an own preset with the game's values: the text of *Standard*. `ERW_WRAP_EARLY` is 7, so "Für den Erfolg" of *David gegen Goliath* starts a line.
 - **Enter** on the row opens the table (`tab_enter`, `km_tabedit` = 1: Esc leads to the row). The list is behind *Alle
   Vorlagen*; its *Bearbeiten* clears `km_tabedit`. Choosing in the list switches *Pro Figur* / *Pro Item* on.
 - **A row's text can be long now:** `tune_text_named` writes a name wider than 178 with TXT_PICK's scale, about 90 bytes. The

@@ -64,7 +64,7 @@ def test_list(out):
         O.press(g, "right", 1)                                       # a value of the first variant
         check("a changed variant: Geändert", (L.preset(g), V.block(g) != P.item_preset_block(e)), (0, True))
         O.go(g, P.PAGE_ITEMS)
-        t = C.tab_text(g, P.TAB_ITEMS)
+        t = " | ".join((C.tab_text(g, P.TAB_ITEMS), *(x[2] for x in C.items(g))))
         check("... the tab names the preset and only that item: %r" % t, T[P.TXT_CHG_CHANGED] % T[L.name0 + e] in t and T[P.TXT_ITEM_NAME0 + 5] in t
               and T[P.TXT_ITEM_NAME0] not in t)
         shot("tab_changed")

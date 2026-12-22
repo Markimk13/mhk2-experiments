@@ -290,7 +290,7 @@ def test_list(kind, out):
               (C.PAGE_OPP if L.F else P.PAGE_ITEMS, True))
         shot("settings_page")
         select(g, C.tab_item(g, P.TAB_OPP if L.F else P.TAB_ITEMS))
-        check("the tab's text has the name", (g.menu_state(), any(", %s: " % WIDE.decode() in x for x in texts(g))), (C.PAGE_OPP if L.F else P.PAGE_ITEMS, True))
+        check("the name is on the tab once: in the row", (g.menu_state(), sum(WIDE.decode() in x for x in texts(g))), (C.PAGE_OPP if L.F else P.PAGE_ITEMS, 1))
         shot("erw")
         press(g, "back")
         check("the championship page's line has it too", WIDE.decode() in texts(g)[P.CHAMP_ITEM_ERW + 1], True)

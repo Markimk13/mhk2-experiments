@@ -1117,6 +1117,9 @@ def opp_texts(values):
     return ["Tempo: Standard" if values[8] == OPP_STD else "Tempo: %d %%" % values[8]]
 
 
+OPP_TAB_TEXT = "Wie viele Karts fahren gegen dich,<br>wo startest du, und wie schnell sind die Gegner?"
+
+
 def opp_line(tempo=OPP_STD, new=0, karts=7):
     """The three values of "Gegner" in one line, as the championship page's button and the pause page show them."""
     t = "Tempo Standard" if tempo == OPP_STD else "Tempo %d %%" % tempo
@@ -1152,16 +1155,14 @@ EDIT_PLACES = {n: [tuple(b[k]) for b in P.EDIT_BUTTONS if b[k]] for n, k in ((5,
 
 
 def erw_row_chars(g):
-    """The row of "Gegner" on the page "Erweitert" with "Pro Figur" on: the karts, the preset, what it does or
+    """The row of "Gegner" on the page "Erweitert" with "Pro Figur" on: what the preset does or
     the changed values (model.erw_row)."""
     from mhk2patch import model
     texts = dict(P.text_overrides("de", lines_only=True))
     entry = gp_i32(g, P.CHARS_PRESET_VALUE)
     base = gp_i32(g, P.FIGL_LAST) if not entry and 0 < gp_i32(g, P.FIGL_LAST) < P.FIGL_N else P.CHARS_STD
-    name = texts[P.TXT_FIGL_NAME0 + entry] if entry or base == P.CHARS_STD else texts[P.TXT_CHG_CHANGED] % texts[P.TXT_FIGL_NAME0 + base]
-    settings = texts[P.TXT_OPP_VALUES_PRESET] % (karts(g) - 1, name)
     values = [gp_i32(g, P.CHAR_TEMPO_VALUES + 4 * k) for k in range(P.CHARS_PRESET_ROWS)]
-    row = model.erw_row(texts, settings, texts[P.TXT_ERW_D_FIGL0 + entry - 1] % () if entry else "",
+    row = model.erw_row(texts, texts[P.TXT_ERW_D_FIGL0 + entry - 1] % () if entry else "",
                         () if entry else model.changes_chars(texts, values, P.char_preset_values(base)))
     return plain(row)
 
@@ -2019,7 +2020,7 @@ def scenario_gegner():
         its = items(g)
         note("   %r" % (its,))
         check("'select' on the button opens page 21h, its tab selected, its line", (g.menu_state(), sel(g), its[OPP_INFO][2]),
-              (PAGE_OPP, tab_item(g, P.TAB_OPP), opp_line()))
+              (PAGE_OPP, tab_item(g, P.TAB_OPP), OPP_TAB_TEXT))
         g.write(g.menu + 0x148, struct.pack("<i", 0))
         time.sleep(0.3)
         its = items(g)[:OPP_INFO + 1]
@@ -2219,7 +2220,7 @@ def scenario_gegner():
         press(g, "select", P.FIGL_ITEM_BACK)
         time.sleep(0.4)
         check("... the row on 'Gegner': 'Pro Figur: Gleich schnell'", items(g)[2][2], "Pro Figur: Gleich schnell")
-        check("'Gleich schnell': the tab's text shows its name and the karts", tab_text(g), erw_row_chars(g))
+        check("'Gleich schnell': the tab's text says what it does", tab_text(g), erw_row_chars(g))
         g.shot(os.path.join(SHOTS, "champ_gegner_preset.png"))
         press(g, "select", P.OPP_ITEM_CHARS)
         time.sleep(0.4)
@@ -2291,7 +2292,7 @@ def scenario_gegner():
         press(g, "select", 1)
         check("'select' on a row changes nothing", (opp(g), improved(g), karts(g), startpos(g), g.menu_state()),
               (200, 6, 50, 1, PAGE_OPP))
-        check("the tab's text shows the values", tab_text(g), opp_line(200, 6, 50))
+        check("the tab's text says what it sets", tab_text(g), OPP_TAB_TEXT)
         press(g, "select", P.OPP_ITEM_CHARS + 1)
         check("'Zurück' -> the championship page, on 'Starte Meisterschaft'", (g.menu_state(), sel(g)), (PAGE_CHAMP, CHAMP_ITEM_START))
         check("the tuning values are untouched", tune_values(g), TUNE_DEFAULT)
@@ -2320,7 +2321,7 @@ def scenario_gegner():
         press(g, "select", CHAMP_ITEM_ERW)
         check("... opens the tab 'Tuning'", (g.menu_state(), sel(g)), (PAGE_ERW, tab_item(g, P.TAB_TUNE)))
         press(g, "right")
-        check("... right: 'Gegner' with the same values", (g.menu_state(), sel(g), tab_text(g)), (PAGE_OPP, tab_item(g, P.TAB_OPP), opp_line(200, 6, 50)))
+        check("... right: 'Gegner' with the same values", (g.menu_state(), sel(g), tab_text(g), gp_i32(g, P.OPP_VALUE), gp_i32(g, P.NEW_VALUE), karts(g)), (PAGE_OPP, tab_item(g, P.TAB_OPP), OPP_TAB_TEXT, 200, 6, 50))
 
         note("-- the values survive the game's own save and load")
         g.page(0)

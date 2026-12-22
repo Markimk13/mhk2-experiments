@@ -275,27 +275,24 @@ def rows(g):
         base = None
         if tune_match(tune) is None and last < len(P.TUNE_PRESETS):
             base = P.TUNE_PRESETS[last][1]
-        want = [model.erw_row(T, "", changes=model.changes_tune(T, tune, base))]
-    plain = lambda k: got[k]                # (off: opp_text's and items_text's own line)
-    for k, (on, preset, n, std, last, name0, desc0, first, count, need, line, value) in enumerate((
-            (P.PERCHAR_VALUE, P.CHARS_PRESET_VALUE, len(P.CHAR_PRESETS), P.CHARS_STD, P.FIGL_LAST, P.TXT_FIGL_NAME0, P.TXT_ERW_D_FIGL0,
-             P.CHAR_TEMPO_VALUES, P.CHARS_PRESET_ROWS, P.TOUR_CHARS, P.TXT_OPP_VALUES_PRESET, str(v(g, P.KARTS_VALUE) - 1)),
-            (P.ITEM_PERITEM_VALUE, P.ITEM_PRESET_VALUE, len(P.ITEM_PRESETS), P.ITEMS_STD, P.ITML_LAST, P.TXT_ITML_NAME0, P.TXT_ERW_D_ITML0,
-             P.ITEM_CELL_VALUES, len(P.ITEM_CELLS), P.TOUR_PERITEM, P.TXT_ITEMS_LINE_PRESET, secs(v(g, P.ITEM_RESPAWN_VALUE)))), 1):
+        want = [model.erw_row(T, changes=model.changes_tune(T, tune, base))]
+    for k, (on, preset, n, std, last, desc0, first, count, need, off) in enumerate((
+            (P.PERCHAR_VALUE, P.CHARS_PRESET_VALUE, len(P.CHAR_PRESETS), P.CHARS_STD, P.FIGL_LAST, P.TXT_ERW_D_FIGL0,
+             P.CHAR_TEMPO_VALUES, P.CHARS_PRESET_ROWS, P.TOUR_CHARS, P.TXT_OPP_TAB),
+            (P.ITEM_PERITEM_VALUE, P.ITEM_PRESET_VALUE, len(P.ITEM_PRESETS), P.ITEMS_STD, P.ITML_LAST, P.TXT_ERW_D_ITML0,
+             P.ITEM_CELL_VALUES, len(P.ITEM_CELLS), P.TOUR_PERITEM, P.TXT_ITEMS_TAB)), 1):
         e = v(g, preset)
         if v(g, on) != 1 or step < need:
-            want.append(plain(k) if ":" not in plain(k).replace(T[P.TXT_ITEMS_LINE_PRESET].split("%")[0], "").replace(
-                T[P.TXT_ITEMS_LINE].split("%")[0], "") else "no description")
+            want.append("" if k == 2 and step < P.TOUR_ITEMS else model.erw_wrap(T[off]))
             continue
         base = v(g, last) if e == 0 and 0 < v(g, last) <= n else std       # "Geändert": against what it started from
-        name = "W" * 15 if e >= P.LIST_OWN0 else T[name0 + e] if e or base == std else T[P.TXT_CHG_CHANGED] % T[name0 + base]
         cells = [v(g, first + 4 * i) for i in range(count)]
         if k == 1:
             changes = model.changes_chars(T, cells, P.char_preset_values(base))
         else:
             changes = model.changes_items(T, cells, g.read(g.gp + P.var_block(0), P.VAR_BLOCK), P.item_preset_values(base), P.item_preset_block(base))
-        want.append(model.erw_row(T, T[line] % (value, name), T[desc0 + e - 1] % ()) if 0 < e <= n else
-                    model.erw_row(T, T[line] % (value, name), changes=changes))
+        want.append(model.erw_row(T, changes=changes) if not 0 < e <= n and changes else
+                    model.erw_row(T, T[desc0 + (e if 0 < e <= n else std) - 1] % ()))
     return got, [S.clean(w) for w in want]
 
 
@@ -308,7 +305,7 @@ def test_fuzz(out, rounds=20):
     import random
     rnd = random.Random(int(os.environ.get("SEED", "1")))
     g = start(5)
-    few = lambda n: rnd.sample(range(n), rnd.choice((0, 1, 1, 2, 3, 6, n)))
+    few = lambda n: rnd.sample(range(n), n if not r else rnd.choice((0, 1, 1, 2, 3, 6, n)))      # (the first round: everything, a list that does not fit)
     try:
         put(g, PERCHAR_VALUE=1, ITEM_PERITEM_VALUE=1)
         cut = 0
