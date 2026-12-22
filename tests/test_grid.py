@@ -3,9 +3,9 @@
 import unittest
 
 import helpers  # noqa: F401 - puts tools on sys.path
-from mhk2patch.consts import (CHARS, CHARS_COL_ITEMS, CHARS_ITEM_DU, CHARS_ITEM_ROWS, CHARS_ITEM_SAVE, CHARS_ITEM_STR_DU, CHARS_X_COLS,
+from mhk2patch.consts import (CHARS, CHARS_COL_ITEMS, CHARS_ITEM_DU, CHARS_ITEM_ROWS, CHARS_ITEM_SAVE, PAGE_CHARS, CHARS_ITEM_STR_DU, CHARS_X_COLS,
                               EDIT_BUTTONS, KEY_STEPS, REP_KEYS, TUNE_ROWS)
-from mhk2patch.model import grid_target
+from mhk2patch.model import grid_target, page_target
 
 UP, DOWN, LEFT, RIGHT = range(4)
 
@@ -42,6 +42,19 @@ class Grid(unittest.TestCase):
         self.assertEqual(self.walk(items, CHARS - 1, [DOWN]), CHARS_ITEM_DU)
         self.assertEqual(self.walk(items, CHARS - 1, [DOWN, UP]), CHARS - 1)
         self.assertEqual(self.walk(items, CHARS - 1, [DOWN, DOWN]), CHARS_ITEM_SAVE)
+
+    def test_down_to_back(self):
+        back = CHARS_ITEM_SAVE + 4
+        for own in (False, True):
+            items = chars_page(own)
+            for n in range(CHARS_ITEM_SAVE):
+                for way in (UP, DOWN):                   # from every column the same button, never another one
+                    self.assertIn(page_target(PAGE_CHARS, items, n, way), (*range(CHARS_ITEM_SAVE), back))
+            for x in CHARS_X_COLS:
+                self.assertEqual(page_target(PAGE_CHARS, items, CHARS_ITEM_DU, DOWN, x), back)
+                self.assertLess(page_target(PAGE_CHARS, items, back, UP, x), CHARS_ITEM_SAVE)
+            for way in (LEFT, RIGHT):                    # along the buttons as before
+                self.assertEqual(page_target(PAGE_CHARS, items, back, way), grid_target(items, back, way))
 
     def test_edges(self):
         for own in (False, True):

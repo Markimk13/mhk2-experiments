@@ -53,7 +53,7 @@ def emit_tabs_page(a):
         ins(a, *(["inc eax"] if k else []), f"mov edx,{TAB_ITEM0[page]}; cmp ecx,{page}", *(["je tab_of_out"] if k < TABS_N - 1 else []))
     ins(a, "tab_of_out:; ret")
 
-    # Behind the page's own items: the tabs (the page's in orange), "Zufall", "Standard"; what is not open
+    # Behind the page's own items: the tabs (the page's in orange), "Zufall", "Originalwerte"; what is not open
     # yet, and "Tuning" outside the tuning class, is an empty label. The cursor: the page's tab. Clobbers eax, ecx, edx.
     ins(a, f"tabs_build:; push ebx; push edi; mov [ebp+{at(a, 'km_tabpage')}],ebx; call tab_built; push eax; xor ebx,ebx",
         f"tabs_build_next:; lea eax,[ebx+{TXT_TAB0}]; cmp ebx,[esp]; jne tabs_build_add; add eax,{TXT_TAB_ON0 - TXT_TAB0}",
@@ -66,7 +66,7 @@ def emit_tabs_page(a):
     ins(a, f"jae tabs_build_items; call tab_built; lea eax,[edx+{TAB_ITEMS}]; call tour_hide", "tabs_build_items:")
     t_tour(a, TOUR_CHARS)
     ins(a, f"jae tabs_build_reset; call tab_built; lea eax,[edx+{TAB_RESET}]; call tour_hide", "tabs_build_reset:")
-    # "Zufall" once the presets of the tab are open; "Standard" alone in the middle
+    # "Zufall" once the presets of the tab are open; "Originalwerte" alone in the middle
     ins(a, f"call tab_built; cmp eax,{TAB_TUNE}; je tabs_build_all; cmp eax,{TAB_ITEMS}; je tabs_build_peritem")
     t_tour(a, TOUR_CHARS)
     ins(a, "jmp tabs_build_random; tabs_build_peritem:")
@@ -132,7 +132,7 @@ def emit_tabs_input(a):
         "tab_nav_sound:; call pick_sound", "tab_nav_out:; pop edi; ret 4")
 
     # Enter on an item of the four pages that is no row (jumped to from tune_buttons, "equal" = tab_of): a tab, "Zufall"
-    # / "Standard" (the question first when values would be lost), "Alle Vorlagen", "Zurück".
+    # / "Originalwerte" (the question first when values would be lost), "Alle Vorlagen", "Zurück".
     ins(a, f"tab_button:; mov ecx,{SEL}; test ecx,ecx; jl. tune_out; sub ecx,edx; cmp ecx,{TAB_STD + 1}; jb tab_button_ours")
     for k, (page, _, item, _) in enumerate(TABS[:-1]):
         ins(a, f"cmp eax,{k}; jne tab_button_no{k}; cmp {SEL},{item}; je tab_button_list", f"tab_button_no{k}:")

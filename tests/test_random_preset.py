@@ -60,7 +60,7 @@ class Lists(unittest.TestCase):
             self.assertEqual((up[k], down[k]), (PICK_LAST_ITEM, PICK_LAST_ITEM))
             self.assertEqual(right[k], row[(n + 1) % len(row)])
             self.assertEqual(left[k], row[n - 1])
-        self.assertTrue(all(down[k] in (PICK_ITEM_EDIT, PICK_ITEM_NEXT) or down[k] < PICK_N for k in range(PICK_N)))
+        self.assertTrue(all(down[k] == PICK_ITEM_EDIT or down[k] < PICK_N for k in range(PICK_N)))
 
     def test_text(self):
         for lang, word in (("de", "Zufall"), ("en", "Random")):

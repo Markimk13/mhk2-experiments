@@ -479,7 +479,7 @@ assert all(0 <= p <= FACTOR_ROW[1] and p % FACTOR_ROW[2] == 0 and item_from_pct(
 # Every built-in preset drives improved, "Verbessert" on for all seven (user 2026-12-13: "all
 # presets should be with Verbesserte Gegner"): the learned driver is the better opponent. The one
 # without is "Standard" (since the own slots, as the one of "Items"): the game's own opponents, what a
-# new save starts with and what "Zurücksetzen" goes back to when no other preset is the base.
+# new save starts with and what "Originalwerte" goes back to when no other preset is the base.
 _S = -125                       # OPP_STANDARD
 _ALL, _STD7 = (1,) * 7, (100,) * 7
 CHAR_PRESETS = (
@@ -675,7 +675,7 @@ def list_entries(columns):
 def list_nav(entries, ncols, item_edit):
     """Where up, down, left and right lead from each item of a list of presets (a byte each, four
     rows), as pick_nav on the tuning page: up and down in a column (down from the last
-    entry to "Bearbeiten" or "Zurück", up from the first to "Zurück"), left and right to the entry of
+    entry to "Bearbeiten", up from the first to "Zurück"), left and right to the entry of
     the next column nearest in height, round; the buttons left / right along the row, up and down
     back to the entry selected last. entries: (entry, column, y) per item; the buttons follow them:
     item_edit "Bearbeiten", then "Zurück", "Zufall". The game skips what is hidden."""
@@ -685,7 +685,7 @@ def list_nav(entries, ncols, item_edit):
     for col, items in enumerate(cols):
         for r, k in enumerate(items):
             nav[0][k] = items[r - 1] if r else item_back
-            nav[1][k] = items[r + 1] if r + 1 < len(items) else (item_edit if col < 2 else item_back)
+            nav[1][k] = items[r + 1] if r + 1 < len(items) else item_edit
             for way, step in ((2, -1), (3, 1)):
                 other = cols[(col + step) % len(cols)]
                 nav[way][k] = min(other, key=lambda j: (abs(entries[j][2] - entries[k][2]), j))
@@ -733,7 +733,7 @@ def itml_nav():
     return list_nav(ITML_ENTRIES, len(ITML_COLUMNS), ITML_ITEM_EDIT)
 
 
-# Items of the tuning page: 0 "Vorlage", 1 "Kart", 2 "Welt", 3 "Zurücksetzen",
+# Items of the tuning page: 0 "Vorlage", 1 "Kart", 2 "Welt", 3 "Originalwerte",
 # 4 "Eigene Vorlagen", 5 "Weiter", 6 "Zurück", 7 the "Am Limit" line, 8..9 the values of the two
 # groups, each under its button (the title is the last item).
 # Page "Kart": items 0..6 the kart values, 7 "Zurück"; page "Welt": item 0 "Schwerkraft",
@@ -747,7 +747,7 @@ def itml_nav():
  TUNE_ITEM_BACK) = range(1, 7)
 TUNE_Y_PRESET = 132
 TUNE_ITEM_GROUPS = 8            # items 8..9: the values of "Kart", "Welt"
-TUNE_Y_BUTTONS = (180, 268, 420, 454, 490, 526)        # Kart, Welt, Zurücksetzen, Eigene Vorlagen, Weiter, Zurück
+TUNE_Y_BUTTONS = (180, 268, 420, 454, 490, 526)        # Kart, Welt, Originalwerte, Eigene Vorlagen, Weiter, Zurück
 TUNE_Y_GROUPS = (212, 300)                             # the values under "Kart", "Welt"
 TUNE_Y0, TUNE_Y_STEP = 152, 33  # the value rows of the pages "Kart", "Welt" and "Gegner"
 TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: right edge 800 + x), values (centred at 400 + x)
@@ -928,10 +928,10 @@ DESC_GREY = "<color 200 200 200 255>%s</color>"   # explanations of tuning value
 LIMIT_COLORS = ("96 224 96 255", "40 255 40 255")
 # The edit page (1.13: the page "Kart" with all eight values, user 2026-12-05: "one page for Kart
 # and Welt"): items 0..7 the rows, then the buttons, with an own preset in two lines: Speichern, Löschen and
-# Zurück above Umbenennen and Zurücksetzen (user 2026-12-05: first "put Umbenennen and Zurücksetzen one line
+# Zurück above Umbenennen and Originalwerte (user 2026-12-05: first "put Umbenennen and Originalwerte one line
 # above", then "swap lines 1 and 2 such that the 1st button Speichern is at top left";
 # the items from left to right, because the keys step through them by number: Speichern, Umbenennen,
-# Löschen, Zurücksetzen, Zurück, user 2026-12-05: "Speichern is first, so go from left to right";
+# Löschen, Originalwerte, Zurück, user 2026-12-05: "Speichern is first, so go from left to right";
 # Umbenennen and Löschen are empty labels unless the values come from an own preset; without them the other three
 # stand in one line, user 2026-12-20), the "Am Limit"
 # line, the explanation, the names, the captions "Kart" and "Welt" in the left margin, the title (the
@@ -947,12 +947,12 @@ EDIT_BUTTONS = (
     (0, (-225.0, EDIT_Y_UPPER), (-260.0, EDIT_Y_UPPER)),  # Speichern; own: Kopie speichern (TXT_EDIT_COPY)
     (1, (-160.0, EDIT_Y_LOWER), None),                    # Umbenennen
     (2, (45.0, EDIT_Y_UPPER), None),                      # Löschen
-    (3, (160.0, EDIT_Y_LOWER), (0.0, EDIT_Y_UPPER)),      # Zurücksetzen
+    (3, (160.0, EDIT_Y_LOWER), (0.0, EDIT_Y_UPPER)),      # Originalwerte
     (4, (260.0, EDIT_Y_UPPER), (260.0, EDIT_Y_UPPER)),    # Zurück
 )
 EDIT_X_CAPTION = -340.0
 # The edit page in the second step of the tuning class (edit_short): two rows, further down, and in place of
-# the five buttons "Zurücksetzen" and "Zurück".
+# the five buttons "Originalwerte" and "Zurück".
 EDIT_Y0_SHORT, EDIT_Y_STEP_SHORT = 200, 48
 EDIT_X_SHORT = (-130.0, 130.0)
 TUNE_LIMIT_ITEM = {"tuning": 7, "erw": ERW_ITEM_LIMIT, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": OPP_ITEM_CHARS + 2,
@@ -968,6 +968,9 @@ OPP_ITEM_TITLE = TUNE_LIMIT_ITEM["opp"] + 2 + len(OPP_ITEM_ROWS)
 RESET_ITEM_TITLE = TUNE_LIMIT_ITEM["reset"] + 2 + len(RESET_ROWS)
 TAB_ITEM0 = {PAGE_ERW: ERW_ITEM_TITLE + 1, PAGE_OPP: OPP_ITEM_TITLE + 1, PAGE_ITEMS: ITEMS_ITEM_TITLE + 1,
              PAGE_RESET: RESET_ITEM_TITLE + 1}
+# Up and down from the values lead to "Zurück", whatever the column (user, 2026-12-22): page -> its first button, "Zurück".
+GRID_BACK = {PAGE_KART: (EDIT_ITEM_SAVE, EDIT_ITEM_BACK), PAGE_CHARS: (CHARS_ITEM_SAVE, CHARS_ITEM_SAVE + 4),
+             PAGE_ITEMD: (ITEMD_ITEM_SAVE, ITEMD_ITEM_SAVE + 4), PAGE_VARS: (VARS_ITEM_NEW, VARS_ITEM_BACK)}
 CHARS_NAMES = CHARS + 1         # the names of "Figuren": the seven characters and "Du"
 CHARS_ITEM_HEADS = TUNE_LIMIT_ITEM["chars"] + 2 + CHARS_NAMES     # behind the explanation and the eight names
 CHARS_ITEM_TITLE = CHARS_ITEM_HEADS + len(CHARS_COLS)              # the title ("Figuren: <the chosen preset>")

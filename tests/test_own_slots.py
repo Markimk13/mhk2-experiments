@@ -1,5 +1,5 @@
 """The eight own slots of the lists of "Figuren" and "Items" (#43, #41): their place in settings.dat,
-which entry the values equal (model.list_match), the base of "Speichern" and "Zurücksetzen"
+which entry the values equal (model.list_match), the base of "Speichern" and "Originalwerte"
 (list_base), the old single "Eigene" as slot 1 (list_migrate), the names, the keys."""
 import unittest
 
@@ -135,7 +135,7 @@ class Keys(unittest.TestCase):
                     seen.append(down[seen[-1]])
                 self.assertEqual([entries[x][1] for x in seen], [c] * len(seen))
                 self.assertEqual(len(seen), sum(1 for e in entries if e[1] == c))
-                self.assertIn(down[seen[-1]], range(edit, edit + 3))
+                self.assertEqual(down[seen[-1]], edit)
             for k in range(edit, edit + 3):
                 self.assertEqual((up[k], down[k]), (LIST_LAST_ITEM, LIST_LAST_ITEM))
 

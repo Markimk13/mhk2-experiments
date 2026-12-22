@@ -1,5 +1,5 @@
 """What is set behind the button "Erweitert" of the championship page (user 2026-12-19): the lines under it, and
-"Zufall" and "Standard" of the open tab. The pages themselves: tabs.py.
+"Zufall" and "Originalwerte" of the open tab. The pages themselves: tabs.py.
 """
 from ..asm import _imm, _le
 from ..consts import *
@@ -218,7 +218,7 @@ def draw_rows(a, tab):
 
 
 def emit_erw_all(a):
-    """The two buttons "Zufall" and "Standard" of a tab (erw_random, erw_std), and whether they lose something
+    """The two buttons "Zufall" and "Originalwerte" of a tab (erw_random, erw_std), and whether they lose something
     (erw_unsaved). They change only the settings of the tab km_tab (user 2026-12-22; until 1.14-pre172 of all four).
     ebx = GameParameters, ebp = tune_T in all of them."""
     tab = f"mov eax,[ebp+{at(a, 'km_tab')}]"
@@ -229,7 +229,7 @@ def emit_erw_all(a):
     ins(a, "jb erw_tune_open_no; cmp eax,eax; ret", "erw_tune_open_no:; test esp,esp", "erw_tune_open_out:; ret")
 
     # Would the button of CONF_KIND overwrite values that no preset has? The tuning class's (both buttons), the rows of
-    # "Figuren" and the grid of "Items" ("Zufall"; "Standard" leaves them, it switches "Pro Figur" / "Pro Item" off).
+    # "Figuren" and the grid of "Items" ("Zufall"; "Originalwerte" leaves them, it switches "Pro Figur" / "Pro Item" off).
     # Returns "not equal" if it would. Clobbers eax, ecx, edx.
     ins(a, f"erw_unsaved:; {tab}; cmp eax,{TAB_TUNE}; jne erw_unsaved_lists; call erw_tune_open; jne erw_unsaved_no",
         "call tune_match; test eax,eax; js erw_unsaved_yes", "erw_unsaved_no:; cmp eax,eax; ret", "erw_unsaved_lists:")
@@ -250,7 +250,7 @@ def emit_erw_all(a):
     draw_rows(a, TAB_RESET)
     ins(a, "ret")
 
-    # "Standard": every row of the tab as the game has it, "Pro Figur" / "Pro Item" off (their values stay); on "Tuning"
+    # "Originalwerte": every row of the tab as the game has it, "Pro Figur" / "Pro Item" off (their values stay); on "Tuning"
     # the values of 250 cc. Clobbers eax, ecx, edx.
     ins(a, f"erw_std:; {tab}; cmp eax,{TAB_OPP}; je. erw_std_opp; cmp eax,{TAB_ITEMS}; je. erw_std_items; cmp eax,{TAB_RESET}; je. erw_std_reset",
         "call erw_tune_open; mov eax,ebx; je erw_std_tune; ret", "erw_std_tune:")

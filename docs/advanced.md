@@ -43,7 +43,7 @@ Two buttons are below every tab. They change only the tab that is open:
 | Button | What it does |
 | --- | --- |
 | *Random* (*Zufall*) | Draws a preset and the other settings of the tab (see below). On *Opponents* and *Items*, it is there when the presets are open. |
-| *Default* (*Standard*) | Sets the tab as in the game. On *Tuning*, it sets the kart of 250 cc. |
+| *Reset* (*Originalwerte*) | Sets the tab as in the game. On *Tuning*, it sets the kart of 250 cc. |
 
 ### Choose a preset
 
@@ -132,7 +132,7 @@ It also draws the settings that no preset holds. Each value is as likely as the 
 - Values that you changed and did not save as a preset would be lost. In that case the game asks
   first. It does not ask for the settings in the table above, because you can set each of them
   again with one row.
-- *Default* only switches *Per character* or *Per item* off. The values on their pages stay
+- The button *Reset* only switches *Per character* or *Per item* off. The values on their pages stay
   for the next time that you switch them on.
 - Your own presets never change.
 

@@ -147,7 +147,7 @@ versions stay.
   *Bearbeiten* with *Übersetzung* and *Motorkraft*. The next win, with one of these two changed,
   opens the other seven values and the own presets.
   → [Walkthrough](docs/walkthrough.md)
-- **Tuning class:** on the page of *Bearbeiten*, *Speichern*, *Zurücksetzen* and *Zurück* stand in one
+- **Tuning class:** on the page of *Bearbeiten*, *Speichern*, *Originalwerte* and *Zurück* stand in one
   line. With an own preset, *Umbenennen* and *Löschen* join them, and the page has two lines as
   before. The pages of *Figuren* and *Items* look the same.
 - **Opponents:** the tab *Reset* of *Erweitert* has three rows. They set how long a kart waits until it is back on the road:
@@ -162,7 +162,49 @@ versions stay.
   game, the largest change first: *Ohne Hank; Pumpkin: Größe 200 %, Tempo 150 %*. For changed values, the
   row names the preset you started from, such as *Riesen (geändert)*, and the text lists only your changes.
   On each tab, *Zufall* draws a preset and the other settings of the tab, such as the number of computer karts,
-  and *Standard* goes back to the original game. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+  and *Originalwerte* goes back to the original game. If values that you did not save would be lost, the game asks first.
+  → [Advanced](docs/advanced.md)
+- **Presets:** the button *Zufall* picks a preset at random in the three lists of presets: the
+  tuning page, *Figuren* and *Items*. The list
+  jumps right to the preset drawn, which is then your choice as if you had picked it, so you see
+  it before the race. It draws among the built-in presets, never the one you have now. Select
+  *Zufall* again for another one. ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
+- **Main menu and loading screens:** the logo has the word *Experiments* under its 2, at the same
+  slant as the lower edge of the 2. The logo of the other menu pages stays as it was.
+
+### Changed
+
+- **Menu:** own presets of *Tuning*, *Figuren* and *Items* save themselves when you leave their
+  edit page. *Originalwerte* (before: *Zurücksetzen*) takes back the changes until then, without a question. *Speichern* is
+  called *Kopie speichern* there and saves the values as another own preset. Only *Löschen* still
+  asks. → [Tuning class](docs/tuning-class.md#own-presets)
+- **Menu:** after you choose a preset on *Figuren* or *Items*, the cursor is on *Bearbeiten*, so
+  Enter opens its values. On the tuning page this is so when you come from *Erweitert*; before the
+  character choice it stays on *Weiter*.
+- **Menu:** in the tables (*Figuren*, *Items*, the variants of an item), the arrow keys now move
+  from cell to cell in all four directions. Enter opens a cell (◀ ▶), ← and → change its value, and
+  Enter or Esc closes it. *Ja* and *Nein* change at once with Enter. Before, ← and → changed the
+  value, and only ↑ and ↓ moved, down one column after the other. The mouse works as before.
+  From the values, ↓ always leads to *Zurück*, whatever the column. In the lists of presets, it always
+  leads to *Bearbeiten*.
+  → [Opponents](docs/opponents.md#per-character)
+- **Menu:** values change faster on the pages *Tuning*, *Gegner* and *Items*. Hold ← or → for more
+  than a second to speed up. Page Up and Page Down change a value by 5 steps, Home and End go to its
+  first and last value. → [Tuning class](docs/tuning-class.md#where-to-find-it)
+- **Menu:** the German texts write seconds with a point too (*2.5 s*), as all other numbers of the
+  patch. Before, it was a comma, which also separates the settings in a line.
+- **Challenges:** the challenge page has three tabs at the top: *Täglich* (daily), *Zufall*
+  (random) and *Gespeicherte* (saved list). The page opens on *Täglich* with the challenge of
+  the day. ← and → switch to the next tab, and a click on a tab works too. *Zufall* draws a new
+  challenge each time you choose it. The saved challenges are the third tab, with 4 rows at a
+  time (before: 6 rows on a page of their own). *Zurück* goes back to *Rennmodus* from every
+  tab. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
+  → [Challenges](docs/challenges.md#how-to-use-it)
+- **Achievements:** *Kopf an Kopf* replaces *Tempo 200 %*: win a race against a single computer
+  kart that drives at *Tempo* 200 % and improved (with *Pro Figur* on, the values of its
+  character count). Any class. It moved to the end of the list, next to the other achievements of
+  *Gegner*. If you had *Tempo 200 %*, it is gone, and *Kopf an Kopf* starts unearned.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 
 - **Loading:** a race loads much faster, because the game no longer reads its archive anew for
   every few bytes. With 50 karts the load took 24 seconds, now 1.5.

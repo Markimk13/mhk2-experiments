@@ -192,7 +192,7 @@ TXT_TUNING_UNLOCKED = 589  # "tuning class unlocked" (584 + 4 would be 588, take
 MAIN_Y_VERSION = 552       # the version line under the main menu's buttons (the last one, "Beenden", is at 470) and the update button
 TXT_KART_BUTTON, TXT_WORLD_BUTTON = 234, 235    # the tuning page's buttons to the two pages
 TXT_KART_TITLE, TXT_WORLD_TITLE = 236, 237
-TXT_TUNE_RESET = 0xF8      # 248: "Zurücksetzen"
+TXT_TUNE_RESET = 0xF8      # 248: "Originalwerte"
 TXT_TUNE_PRESET = 0xF9     # 249: the "Vorlage" row, a wsprintf format for the name
 TXT_TUNE_PRESET0 = 0xFA    # 250..265: names of the first 16 presets
 TXT_TUNE_PRESET16 = 766    # 766..769: names of presets 16.. (226..228 up to 1.13-pre33; 266.. is taken)
@@ -420,7 +420,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_backt", 4 * KARTS_MAX),  # per kart: the race clock when it last touched a placed item since it was set back (back_fresh)
             # the menu
             ("km_erw", 4),                # 1: the tuning page was opened by "Erweitert" (it goes back there)
-            ("km_tab", 4),                # the tab of "Zufall" / "Standard" (what they change; the question goes back there)
+            ("km_tab", 4),                # the tab of "Zufall" / "Originalwerte" (what they change; the question goes back there)
             ("km_tabedit", 4),            # 1: a tab's row opened the table (it goes back there, else to the list)
             # the values of "Geändert" that a tab's row has stepped away from (tab_step): the preset they came from + 1 (0:
             # none), then the values as in GameParameters, for "Items" the variants behind them

@@ -332,6 +332,13 @@ def grid_target(items, item, way, x=None):
     return found
 
 
+def page_target(page, items, item, way, x=None):
+    """grid_target on a page of GRID_BACK: up and down from a value to the buttons always lead to "Zurück"."""
+    first, back = GRID_BACK[page]
+    found = grid_target(items, item, way, x)
+    return back if way < 2 and item < first <= found else found
+
+
 def erw_parts(on, preset, std, rows, more):
     """What stands for the whole page "Gegner" or "Items" in the line under the button "Erweitert" (erw_opp,
     erw_items). on: "Pro Figur" / "Pro Item" is on and open; preset: the chosen entry. rows, more: the texts of
@@ -684,7 +691,7 @@ def tour_goal(step, done, level, cls, free=False):
 
 def list_base(last, std, presets, slots):
     """The entry the values came from (figl_base, itml_base): the base of "(geändert)", "Speichern" and
-    "Zurücksetzen". Gone (a deleted slot): "Standard"."""
+    "Originalwerte". Gone (a deleted slot): "Standard"."""
     return std if list_entry(last, presets, slots) is None else last
 
 

@@ -10,7 +10,7 @@ ITEM_X, ITEM_Y = 0x24, 0x28                      # of an item: floats, x from th
 
 
 def emit_grid(a):
-    """The cursor of the tables: grid_nav, grid_target, grid_adopt, grid_set, grid_enter, grid_back."""
+    """The cursor of the tables: grid_nav, page_target, grid_target, grid_adopt, grid_set, grid_enter, grid_back."""
     gsel, gstate, gx = at(a, "km_gsel"), at(a, "km_gstate"), at(a, "km_gx")
 
     # In place of the call of Menu::Navigate on the pages with values (ecx = esi = menu, ebp = tune_T, [esp+4] = the
@@ -18,10 +18,24 @@ def emit_grid(a):
     # the mouse, which opens the cell under it). Keeps ebx, esi, edi, ebp.
     ins(a, f"grid_nav:; mov eax,{PAGE}")
     for page in GRID_PAGES:
-        ins(a, f"cmp eax,{page}; je grid_nav_go")
+        ins(a, f"cmp eax,{page}; je. grid_nav_go")
     for page in TAB_ITEM0:
         ins(a, f"cmp eax,{page}; je. tab_nav")
+    ins(a, f"cmp eax,{PAGE_KART}; je grid_nav_kart")
     a.jmp(MENU_NAVIGATE)
+
+    # The edit page of "Tuning" is no table (left and right change the values), only up and down go by page_target.
+    ins(a, "grid_nav_kart:; push edi; xor edi,edi")
+    for way, name in ((1, STR_MENU_DOWN), (0, STR_MENU_UP)):
+        t_lea(a, "eax", name)
+        a.call("tune_pressed")
+        ins(a, f"jne grid_nav_kart_no{way}; mov edi,{way + 1}", f"grid_nav_kart_no{way}:")
+    ins(a, f"push {SEL}; push [esp+12]; mov ecx,esi")
+    a.call(MENU_NAVIGATE)
+    ins(a, "pop eax; test edi,edi; je grid_nav_kart_out; test eax,eax; jl grid_nav_kart_out",
+        f"imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,{ITEMS}; mov ecx,[ecx+{ITEM_X}]; mov [ebp+{gx}],ecx",
+        f"lea ecx,[edi-1]; call page_target; mov {SEL},eax", "grid_nav_kart_out:; pop edi; ret 4")
+
     ins(a, "grid_nav_go:; push edi; mov eax,1; call grid_adopt; xor edi,edi")      # edi = the way + 1
     for way, name in ((1, STR_MENU_DOWN), (0, STR_MENU_UP)):
         t_lea(a, "eax", name)
@@ -35,7 +49,7 @@ def emit_grid(a):
     t_store(a, NAV_PEND, 0)
     ins(a, "mov [esi+0x150],0x358637BD",         # the mouse, shown for 3 s after a move, lets go (1e-6 s left)
         "mov edi,4; test ecx,ecx; jns grid_nav_way; dec edi",
-        "grid_nav_way:; test eax,eax; jl grid_nav_mouse; lea ecx,[edi-1]; call grid_target",
+        "grid_nav_way:; test eax,eax; jl grid_nav_mouse; lea ecx,[edi-1]; call page_target",
         f"mov {SEL},eax; mov eax,2; cmp edi,3; jb grid_nav_adopt; call pick_sound; xor eax,eax; jmp grid_nav_adopt",
         "grid_nav_mouse:; xor eax,eax; test edi,edi; jne grid_nav_adopt; inc eax", "grid_nav_adopt:; call grid_adopt; pop edi; ret 4")
 
@@ -65,6 +79,14 @@ def emit_grid(a):
     # Clobbers eax, ecx, edx.
     ins(a, f"grid_enter:; mov eax,[ebp+{gstate}]; cmp eax,{GRID_CLOSED}; jb grid_enter_out; mov eax,{GRID_OPEN}; je grid_enter_set",
         "test edx,edx; je grid_enter_out; dec eax", "grid_enter_set:; call grid_set", "grid_enter_out:; ret")
+
+    # grid_target, but up and down from a value to the buttons lead to "Zurück" (GRID_BACK, model.page_target).
+    ins(a, "page_target:; push eax; push ecx; call grid_target; pop ecx; pop edx; cmp ecx,2; jae page_target_out",
+        f"mov ecx,{PAGE}")
+    for page, (first, back) in GRID_BACK.items():
+        ins(a, f"cmp ecx,{page}; jne page_target_no{page}; cmp edx,{first}; jge page_target_out; cmp eax,{first}; jl page_target_out",
+            f"mov eax,{back}; ret", f"page_target_no{page}:")
+    ins(a, "page_target_out:; ret")
 
     # Where does way ecx (0 up, 1 down, 2 left, 3 right) lead from item eax (model.grid_target)? Up and down to the
     # next row, there to the item nearest to km_gx; left and right to the next item of the row; round at the edges.

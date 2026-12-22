@@ -295,7 +295,7 @@ assert ITEM_CELL_VALUES + 4 * ITEM_CELL_LIFE0 == ITEMS_BASE + 0x94   # point 3's
 # lists have the same slot: room for 36 values as words (the 29 rows of "Figuren", the 36 cells of "Items"), a name
 # of up to 15 characters (empty: "Eigene N"), a word "filled" (1). Behind the old own values in entry 56:
 # the marker, the preset each list copied last (as TUNE_LAST: the base of "(geändert)", "Speichern" and
-# "Zurücksetzen") and which page the question and the name page work for (OWN_LIST: 0 the tuning
+# "Originalwerte") and which page the question and the name page work for (OWN_LIST: 0 the tuning
 # class, 1 "Figuren", 2 "Items"; the slot is OWN_CUR for all three). A save without the marker gets empty
 # slots, and own values other than "Standard" become slot 1 (lists_defaults, model.list_migrate).
 LIST_BASE = 0x234 + 48 * 0xB4   # 23F4h
@@ -386,7 +386,7 @@ assert all(p == len(TUNE_PRESETS) + k for k, (p, c, _) in enumerate(PICK_ENTRIES
 def pick_nav():
     """Where up, down, left and right lead from each item of the tuning page (a byte each, four
     rows of PICK_NAV_N). In a column up and down step through its entries (down from the last
-    to "Bearbeiten" or "Weiter", up from the first to "Zurück"); left and right go to the entry
+    to "Bearbeiten", up from the first to "Zurück"); left and right go to the entry
     of the next column nearest in height, round. The buttons: left / right along the row, up and
     down back to the entry selected last. The game skips what is hidden (pick_target)."""
     cols = [[k for k, (_, c, _) in enumerate(PICK_ENTRIES) if c == col] for col in range(len(PICK_COLUMNS))]
@@ -394,7 +394,7 @@ def pick_nav():
     for col, items in enumerate(cols):
         for r, k in enumerate(items):
             nav[0][k] = items[r - 1] if r else PICK_ITEM_BACK
-            nav[1][k] = items[r + 1] if r + 1 < len(items) else (PICK_ITEM_EDIT if col < 2 else PICK_ITEM_NEXT)
+            nav[1][k] = items[r + 1] if r + 1 < len(items) else PICK_ITEM_EDIT
             for way, step in ((2, -1), (3, 1)):
                 other = cols[(col + step) % len(cols)]
                 nav[way][k] = min(other, key=lambda j: (abs(PICK_ENTRIES[j][2] - PICK_ENTRIES[k][2]), j))
