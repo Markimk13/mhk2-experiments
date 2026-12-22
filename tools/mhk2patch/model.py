@@ -314,16 +314,20 @@ def grid_target(items, item, way, x=None):
     """Where a way (0 up, 1 down, 2 left, 3 right) leads in a table from an item (grid_target). items: (type, x, y) of
     the page's items, x: the column that up and down keep (default: the item's own). Labels and lines (types 0, 2)
     are left out; at an edge it goes on at the opposite one."""
-    x0, y0 = items[item][1] if x is None or way > 1 else x, items[item][2]
+    own, y0 = items[item][1], items[item][2]
     best, found = 0x7FFFFFFF, item
     for n, (kind, xn, yn) in enumerate(items):
-        dx, dy = round(xn) - round(x0), round(yn) - round(y0)
+        buttons = min(round(yn), round(y0)) >= GRID_Y_BUTTONS
+        dx, dy = round(xn) - round(own if x is None or way > 1 or buttons else x), round(yn) - round(y0)
         same = abs(dy) <= GRID_ROW_TOL
-        if kind in (0, 2) or same != (way > 1) or same and not dx:
+        aside = way > 1 and not same and buttons and (dx if way == 3 else -dx) > 0
+        if kind in (0, 2) or same != (way > 1) and not aside or same and not dx:
             continue
         if same:
             score = dx if way == 3 else -dx
             score += GRID_WRAP_X if score < 0 else 0
+        elif aside:
+            score = abs(dx) + GRID_ASIDE
         else:
             dy = dy if way else -dy
             score = ((dy + GRID_WRAP_Y if dy < 0 else dy) << 12) + abs(dx)
@@ -351,13 +355,12 @@ def erw_parts(on, preset, std, rows, more):
 def erw_line(texts, opp, items, tune=None, items_open=True, resets=()):
     """The lines under the button "Erweitert" (erw_text): "Tuning", "Gegner", "Items". texts: id -> text; opp,
     items: what erw_parts returns; tune: the name of the tuning values' preset in the tuning class;
-    items_open: "Items" is open; resets: the texts of the changed resets, behind "Gegner"."""
+    items_open: "Items" is open; resets: the texts of the changed resets, behind the last of them."""
     opp, items = (", ".join(t if isinstance(t, str) else texts[name0 + t] for t in part)
                   for part, name0 in ((opp, TXT_FIGL_NAME0), (items, TXT_ITML_NAME0)))
-    if resets:
-        opp += texts[TXT_ERW_PART_RESET] % ", ".join(resets)
     return "<br>".join(texts[TXT_ERW_PART0 + k] % part
-                       for k, part in enumerate((tune, opp, items if items_open else None)) if part is not None)
+                       for k, part in enumerate((tune, opp, items if items_open else None)) if part is not None) \
+        + (texts[TXT_ERW_PART_RESET] % ", ".join(resets) if resets else "")
 
 
 def erw_width(text):
@@ -395,6 +398,24 @@ def erw_row(texts, desc="", changes=(), room=ERW_ROW_WIDTH):
         if n < len(changes):
             desc += (", " if n else "") + texts[TXT_CHG_MORE] % (len(changes) - n)
     return erw_wrap(texts[TXT_ERW_ROW_PLAIN] % desc if desc else "")
+
+
+def erw_item_lines(texts, changes):
+    """The text of the tab "Items" with changed values (erw_row_items): a line per item (the pieces of changes_items,
+    each line's first starts with <br>) as wide as ERW_ITEM_WIDTH, at most ERW_ITEM_LINES, then "+ 5 weitere"."""
+    for again in (0, 1):
+        out, more, room, left = "", 0, ERW_ITEM_WIDTH, ERW_ITEM_LINES - again
+        for piece in changes:
+            if piece.startswith("<br>"):
+                left -= 1
+                room = ERW_ITEM_WIDTH + 4 if left > 0 else -1
+            if len(piece) <= room:
+                out, room = out + piece, room - len(piece)
+            else:
+                more, room = more + 1, -1
+        if not more:
+            break
+    return texts[TXT_ERW_ROW_PLAIN] % (out + (("<br>" if out else "") + texts[TXT_CHG_MORE] % more if more else ""))
 
 
 def preset_steps(entries, at, kept, way):
@@ -468,9 +489,9 @@ def chg_list(kind, rows, only, names, fact, alive=()):
             return out
         s = next(k for k, row in enumerate(rows) if any(f and f[0] == best for f in row))
         row = rows[s]
-        same = [k for k in range(s, len(rows)) if rows[k] == row]
+        same = [k for k in range(s, len(rows)) if rows[k] == row][:ERW_ITEM_NAMES if kind == CHG_ITEMS else None]
         head = "" if kind == CHG_TUNE else ": " if nur and len(out) == 1 and s in alone else (
-            "; " if out else "") + ", ".join(names[k] for k in same) + ": "
+            ("<br>" if kind == CHG_ITEMS else "; ") if out else "") + ", ".join(names[k] for k in same) + ": "
         for f in sorted((p for p, f in enumerate(row) if f), key=lambda p: (-row[p][0], p)):
             out.append(head + fact(f, row[f][1]) if head else (", " if out else "") + fact(f, row[f][1]))
             head = ""

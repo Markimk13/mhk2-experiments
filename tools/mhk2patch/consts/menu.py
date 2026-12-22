@@ -77,7 +77,7 @@ assert ITEMS_N == CHARS + 1 == CHG_SUBJECTS - 1 and PRESET_VALUES + 1 <= CHG_PRO
 CHG_FAR, CHG_NEVER, CHG_SMART, CHG_FIRST = 100 * ITEM_STRONG, 300, 150, 0x7FFF     # the most, "Nie", "verbessert", the gearing
 CHG_EQUAL, CHG_PLACE = -1, -2   # the shares: "gleich oft", "nach Platz"
 CHAMP_LINE_BUF = 0x180          # the buffers of those lines (champ_line; erw_text writes into the first)
-TAB_TEXT_BUF = 0x240            # a tab's text (erw_row_*)
+TAB_TEXT_BUF = 0x380            # a tab's text (erw_row_*)
 OPP_TEXT_BUF = 0x7C             # the buffer of that line (opp_text)
 TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string (kart_text): "%d", "Zufall"
 TXT_CHARS_HEAD_ON = 855        # "Figuren": the heading "An" (its rows show "Ja" / "Nein" as TXT_CHAR_SMART)
@@ -177,7 +177,9 @@ TXT_RESET_ROW0, TXT_RESET_INFO0, TXT_ERW_V_RESET0 = 1212, 1215, 1218
 TXT_RESET_TAB, TXT_ERW_PART_RESET = 1232, 1233       # the explanation on the tab "Reset"; the changed resets behind the line of "Gegner"
 TXT_ROW_NAME_SMALL = 1234           # a preset's name in its row on a tab when it is too wide for large letters (NAME_WIDE): smaller, in the row's middle
 TXT_OPP_TAB, TXT_ITEMS_TAB = 1235, 1236                # what the tabs "Gegner" and "Items" set (while "Pro Figur" / "Pro Item" is off)
-TXT_ERW_ROW_HINT = 1223             # as TXT_ERW_ROW_LABEL, with "Enter: Bearbeiten" (on the row of a preset)
+TXT_ERW_ROW_HINT = 1223             # as TXT_ERW_ROW_LABEL, with "Enter: Bearbeiten" above it (on the row of a preset),
+TXT_ERW_ROW_GAP = 1237              # ... or an empty line there (the cursor elsewhere: the text does not jump)
+TXT_TAB_KEYS = 1238                 # "Q / E" in front of the tabs
 TXT_PAUSE_RESETS = (1221, 1222)      # the changed resets on the pause page, below the line of "Gegner" (as TXT_PAUSE_ITEMS)
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
@@ -430,6 +432,9 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_erw2", 4),               # the lines under "Erweitert" behind the first (0..2)
             ("km_chgn", 4),               # the list of changed values on "Erweitert": how many did not fit (chg_add)
             ("km_chgroom", 4),            # ... the characters left
+            ("km_chgln", 4),              # ... "Items": the lines left (chg_emit)
+            ("km_chgsame", 4),            # ... the names behind the first in this one
+            ("km_chgwrap", 4),            # ... 1: the text has its lines already (erw_wrap)
             ("km_chgout", 4),             # ... the pieces so far
             ("km_chgkind", 4),            # ... CHG_TUNE, CHG_CHARS, CHG_ITEMS
             ("km_chgalive", 4),           # ... how many characters / items take part
@@ -450,6 +455,8 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # the keys on the pages with values (rep_update, key_step)
             ("km_keys", 4),               # Bild auf / ab, Pos1, Ende pressed in this frame (bits of KEY_STEPS)
             ("km_keyt", 16),              # ... how long each is held (4 floats, s)
+            ("km_tabheld", 4),            # Q (bit 0) and E (bit 1) held in the last frame (rep_update),
+            ("km_tabkey", 4),             # ... pressed in this one: the tab before, the next one
             ("km_lrt", 4),                # how long left or right is held (float, s)
             ("km_lrrate", 4),             # the rate of left and right in this frame (float, s)
             ("km_steps", 4))              # the steps of the next change of a value (0 = 1; tune_step, vars_change)
@@ -547,9 +554,8 @@ PLAYER_FLAGS_GET = 0x004018D0       # the object of the human players' input; +4
 # switch itself)"): per row (its value's offset, the row as (minimum, maximum, step, default), the values
 # it draws from, each as likely). A range that makes a playable race: 3 to 20 computer karts (the row's
 # value is the karts of the race, one more; no "Zufall": the player sees the count before the race), "Tempo" Standard or 80 to 120 %, "Spezial-Items" up to 50 %.
-# "Tempo", "Verbesserte Gegner" and "Spezial-Items" count only with "Pro Figur" / "Pro Item" off, which
-# "Zufall" switches on; they are drawn for a player who switches them off again. Each tab has the button once its
-# presets are open (TAB_RANDOM_TOUR; user 2026-12-22: only the open tab, before that all of them at once).
+# It changes only what the player sees (user 2026-12-22): "Pro Figur" / "Pro Item" stays as it is; off, the rows
+# "Tempo", "Verbesserte Gegner" and "Spezial-Items" are drawn, on, a preset and not these; no row the walkthrough hides.
 ERW_DRAWS = (
     (KARTS_VALUE, KARTS_ROW, tuple(n + 1 for n in (3, 4, 5, 6, 8, 10, 12, 15, 20))),
     (STARTPOS_VALUE, STARTPOS_ROW, (0, 1)),
@@ -561,6 +567,7 @@ ERW_DRAWS = (
     (ITEM_RESPAWN_VALUE, RESPAWN_ROW, tuple(range(RESPAWN_ROW[0], RESPAWN_ROW[1] + 1, RESPAWN_ROW[2]))),
     (ITEM_SPECIAL_VALUE, SPECIAL_ROW, tuple(range(0, 51, SPECIAL_ROW[2]))),
 )
-ERW_DRAW_ROWS = {TAB_OPP: (KARTS_VALUE, STARTPOS_VALUE, OPP_VALUE, NEW_VALUE), TAB_ITEMS: (ITEM_RESPAWN_VALUE, ITEM_SPECIAL_VALUE),
-                 TAB_RESET: tuple(RESET_VALUES + 4 * k for k in range(len(RESET_ROWS)))}       # per tab its rows
+ERW_DRAW_ROWS = {TAB_OPP: {KARTS_VALUE: ROW_KARTS, STARTPOS_VALUE: ROW_STARTPOS, OPP_VALUE: ROW_OPP, NEW_VALUE: ROW_NEW},
+                 TAB_ITEMS: {ITEM_RESPAWN_VALUE: ROW_ITEM_RESPAWN, ITEM_SPECIAL_VALUE: ROW_ITEM_SPECIAL},
+                 TAB_RESET: {RESET_VALUES + 4 * k: row for k, row in enumerate(RESET_ROWS)}}       # per tab its values and their rows
 assert all(-0x8000 <= v < 0x8000 for _, _, values in ERW_DRAWS for v in values)

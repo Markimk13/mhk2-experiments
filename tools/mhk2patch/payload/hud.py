@@ -148,7 +148,7 @@ def emit_pause_info(a):
     a.jmp(PAUSE_PAGE_DONE)
 
     # Appends the values of "Gegner" to the text at edi, with the format eax (one %s), then on
-    # the next lines the changed resets (when there are any) and those of "Items" (#43) with the format edx, and moves the page's volumes and
+    # the next lines those of "Items" (#43) with the format edx and the changed resets (when there are any), and moves the page's volumes and
     # buttons down for them (PAUSE_Y_CHAMP, PAUSE_Y_RESETS). Not in a time trial or a duel (no computer karts;
     # "Items" counts in championships only, items_on). esi = menu, ebx = GameParameters, ebp =
     # tune_T. Clobbers eax, ecx, edx.
@@ -160,12 +160,11 @@ def emit_pause_info(a):
     a.raw("83 EC %02X" % OPP_TEXT_BUF, "sub         esp,%s" % _imm(OPP_TEXT_BUF))
     a.raw("52", "push        edx")
     pause_line(a, "opp_text", 4)
-    ins(a, "lea edx,[esp+4]; call resets_text; test eax,eax; je pause_opp_items", f"mov ecx,[esp]; add ecx,{TXT_PAUSE_RESETS[0] - TXT_PAUSE_ITEMS[0]}",
-        "lea eax,[esp+4]; mov edx,edi; call top_text_end; pause_opp_items:")
     assert TXT_PAUSE_RESETS[1] - TXT_PAUSE_ITEMS[1] == TXT_PAUSE_RESETS[0] - TXT_PAUSE_ITEMS[0]
-    a.raw("58", "pop         eax")
-    pause_line(a, "items_text")
-    ins(a, "mov edx,esp; call resets_text; test eax,eax", f"mov eax,{PAUSE_Y_CHAMP}; je pause_opp_shift; add eax,{PAUSE_Y_RESETS}; pause_opp_shift:")
+    ins(a, "mov eax,[esp]")
+    pause_line(a, "items_text", 4)
+    ins(a, "lea edx,[esp+4]; call resets_text; pop ecx; test eax,eax", f"mov eax,{PAUSE_Y_CHAMP}; je pause_opp_shift; add ecx,{TXT_PAUSE_RESETS[0] - TXT_PAUSE_ITEMS[0]}",
+        f"mov eax,esp; mov edx,edi; call top_text_end; mov eax,{PAUSE_Y_CHAMP + PAUSE_Y_RESETS}; pause_opp_shift:")
     a.raw("83 C4 %02X" % OPP_TEXT_BUF, "add         esp,%s" % _imm(OPP_TEXT_BUF))
     # every item from the first volume on (the title and the patch's lines stand above them)
     y0 = struct.unpack("<I", struct.pack("<f", PAUSE_Y_NEW[0]))[0]

@@ -372,6 +372,9 @@ def emit_menu_data(a, version, hsv_all):
            "tuning page: per entry its preset (FFh Geändert), column and y (the own column counts)")
     a.label("pick_x")
     a.data(struct.pack("<%df" % len(PICK_X), *PICK_X), "tuning page: the columns' x")
+    for p, order in (("tune", TUNE_ORDER), ("figl", FIGL_ORDER), ("itml", ITML_ORDER)):
+        a.label("step_order_" + p)
+        a.data(bytes((0xFF, *order, 0xFF)), "the order of its presets, left and right on the tab's row")
     a.label("name_widths")
     a.data(bytes([0] + [name_width(bytes([c]).decode("cp1252", "replace")) for c in range(1, 256)]),
            "lists of presets: the width of each character of a name")

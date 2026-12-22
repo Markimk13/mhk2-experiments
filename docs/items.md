@@ -11,7 +11,7 @@ The settings hold for you and for the computer karts.
 
 1. Go to the page *Select Championship* (*Meisterschaft wählen*), in any class.
 2. Select the button [*Advanced*](advanced.md) (*Erweitert*), then the tab *Items*.
-3. Change the values. *Back* (*Zurück*) or Esc takes you back to the championship page.
+3. Change the values. *Next* (*Weiter*) or Esc takes you back to the championship page.
 
 The button *Advanced* is there after you win your first championship. The settings behind it
 open step by step (see [Walkthrough](walkthrough.md)). The switch *Everything unlocked* opens
@@ -102,13 +102,14 @@ the race too, but they are gone when you choose another preset.
 [tuning class](tuning-class.md#own-presets):
 
 1. Choose a preset, select *Edit* and change the values.
-2. Select *Save* (*Speichern*). The values go into the first free slot, and the name page opens.
+2. Select *Save a copy* (*Kopie speichern*). The values go into the first free slot, and the name page opens.
 3. Type a name of up to 15 characters and press *Next*, or press Esc to keep *Custom N* (*Eigene N*).
 
 An own preset saves itself when you leave its page. Until then, *Reset* (*Originalwerte*) takes your
-changes back. *Save a copy* (*Kopie speichern*) saves the values as another own preset, *Rename*
+changes back. The button *Back* is called *Save* (*Speichern*) as long as
+there are changes. *Save a copy* saves the values as another own preset, *Rename*
 (*Umbenennen*) changes the name, and *Delete* (*Löschen*) empties the slot after a question. When all
-8 slots are full, *Save* tells you to delete one first.
+8 slots are full, *Save a copy* tells you to delete one first.
 
 ![grid of the items](../screenshots/29-item-grid.png)
 

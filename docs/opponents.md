@@ -13,7 +13,7 @@ The values hold in every class.
 
 1. Go to the page *Select Championship* (*Meisterschaft wählen*), in any class.
 2. Select the button [*Advanced*](advanced.md) (*Erweitert*), then the tab *Opponents*.
-3. Change the values. *Back* (*Zurück*) or Esc takes you back to the championship page.
+3. Change the values. *Next* (*Weiter*) or Esc takes you back to the championship page.
 
 The button *Advanced* is there after you win your first championship. The settings behind it
 open step by step (see [Walkthrough](walkthrough.md)). The switch *Everything unlocked* opens
@@ -138,8 +138,8 @@ switches *Per character* on.
 
 ![list of presets](../screenshots/26-character-presets.png)
 
-The list has four columns: *Own* (*Eigene*) with your own presets, then the presets by what they
-change: *Pace*, *Size* and *Characters*. Your choice is green. Below the list, a text describes the entry under the cursor.
+The list has four columns: the presets by what they change (*Pace*, *Size* and *Characters*), then *Own* (*Eigene*) with
+your own presets. Your choice is green. Below the list, a text describes the entry under the cursor.
 
 *Random* (*Zufall*), left of *Edit*, picks one of the built-in presets at random, never the one that you
 have now. The list jumps right to it, and it is your choice as if you had selected it. Select
@@ -211,13 +211,14 @@ the race too, but they are gone when you choose another preset.
 [tuning class](tuning-class.md#own-presets):
 
 1. Choose a preset, select *Edit* and change the values.
-2. Select *Save* (*Speichern*). The values go into the first free slot, and the name page opens.
+2. Select *Save a copy* (*Kopie speichern*). The values go into the first free slot, and the name page opens.
 3. Type a name of up to 15 characters and press *Next*, or press Esc to keep *Custom N* (*Eigene N*).
 
 An own preset saves itself when you leave its page. Until then, *Reset* (*Originalwerte*) takes your
-changes back. *Save a copy* (*Kopie speichern*) saves the values as another own preset, *Rename*
+changes back. The button *Back* is called *Save* (*Speichern*) as long as
+there are changes. *Save a copy* saves the values as another own preset, *Rename*
 (*Umbenennen*) changes the name, and *Delete* (*Löschen*) empties the slot after a question. When all
-8 slots are full, *Save* tells you to delete one first.
+8 slots are full, *Save a copy* tells you to delete one first.
 
 **Size.** *Size* makes the whole kart bigger or smaller: the kart and its driver, the wheels and
 springs, the box with which it hits walls and other karts, and its weight. A kart at 200 % is

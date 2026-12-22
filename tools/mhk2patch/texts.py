@@ -82,8 +82,8 @@ TEXTS = {
              "<br><br>Gewinne in dieser Klasse eine Meisterschaft.<br>Dann öffnen sich alle Vorlagen."),
             ("Tuning: alles offen", "*Bearbeiten* zeigt jetzt alle acht Werte: auch Haftung,"
              "<br>Gewicht, Bremsen, Lenkung, Anpressdruck und Schwerkraft."
-             "<br><br>Gefällt Dir ein Kart? Mit *Speichern* wird es zu Deiner"
-             "<br>eigenen Vorlage. Du hast Platz für acht."
+             "<br><br>Gefällt Dir ein Kart? Mit *Kopie speichern* wird es"
+             "<br>zu Deiner eigenen Vorlage. Du hast Platz für acht."
              "<br><br>Probier die *Schwerkraft* unter 50 %: Das gibt weite Sprünge."
              "<br>Die Zeile *Am Limit* zeigt Dir, ob es noch fahrbar ist."),
             ("Dein erster Erfolg", "Du hast Deinen ersten Erfolg geschafft."
@@ -277,7 +277,7 @@ TEXTS = {
                        "ip_lucky": "Wundertüte", "ip_jackpot": "Jackpot", "ip_turbolotto": "Turbo-Lotto",
                        "ip_trapmix": "Fallen-Mix"},
         "itml_info": {
-            "changed": "Deine Werte, noch nicht gespeichert.<br>Bearbeiten und Speichern: ein Platz mit eigenem Namen.",
+            "changed": "Deine Werte, noch nicht gespeichert.<br>Bearbeiten, dann Kopie speichern: ein eigener Platz.",
             "own": "Deine eigene Vorlage.<br>Bearbeiten ändert sie und speichert von selbst.",
             "ip_std": "Die Items wie im Spiel: nach Platz gezogen,<br>jede Stärke 100 %.",
             "ip_equal": "Jedes Item gleich oft,<br>egal auf welchem Platz.",
@@ -324,7 +324,7 @@ TEXTS = {
         "cp_snowmen": "Schneemänner", "cp_chaos": "Chaos", "cp_std": "Standard",
         "figl_heads": ("Eigene", "Tempo", "Größe", "Figuren"),
         "figl_info": {
-            "changed": "Deine Werte, noch nicht gespeichert.<br>Bearbeiten und Speichern: ein Platz mit eigenem Namen.",
+            "changed": "Deine Werte, noch nicht gespeichert.<br>Bearbeiten, dann Kopie speichern: ein eigener Platz.",
             "own": "Deine eigene Vorlage.<br>Bearbeiten ändert sie und speichert von selbst.",
             "cp_std": "Die Gegner wie im Spiel:<br>das Tempo der Klasse, Größe 100 %.",
             "cp_equal": "Jede Figur mit der Höchstgeschwindigkeit<br>der schnellsten, in jeder Klasse und jedem Tuning.",
@@ -450,7 +450,7 @@ TEXTS = {
              "<br><br>Win a championship in this class.<br>Then all presets open."),
             ("Tuning: everything open", "*Edit* now shows all eight values: also grip, weight,"
              "<br>brakes, steering, downforce and gravity."
-             "<br><br>You like a kart? *Save* makes it your own preset."
+             "<br><br>You like a kart? *Save a copy* makes it your own preset."
              "<br>You have room for eight."
              "<br><br>Try a *Gravity* below 50 %: you get long jumps."
              "<br>The line *Pushing the limits* tells you if you can still drive."),
@@ -642,7 +642,7 @@ TEXTS = {
                        "ip_lucky": "Lucky bag", "ip_jackpot": "Jackpot", "ip_turbolotto": "Turbo lottery",
                        "ip_trapmix": "Trap mix"},
         "itml_info": {
-            "changed": "Your values, not saved yet.<br>Edit and Save: a slot with a name of your own.",
+            "changed": "Your values, not saved yet.<br>Edit, then Save a copy: a slot of your own.",
             "own": "Your own preset.<br>Edit changes it and saves by itself.",
             "ip_std": "The items as in the game: drawn by rank,<br>every strength 100 %.",
             "ip_equal": "Every item equally often,<br>on any rank.",
@@ -688,7 +688,7 @@ TEXTS = {
         "cp_snowmen": "Snowmen", "cp_chaos": "Chaos", "cp_std": "Standard",
         "figl_heads": ("Own", "Pace", "Size", "Characters"),
         "figl_info": {
-            "changed": "Your values, not saved yet.<br>Edit and Save: a slot with a name of your own.",
+            "changed": "Your values, not saved yet.<br>Edit, then Save a copy: a slot of your own.",
             "own": "Your own preset.<br>Edit changes it and saves by itself.",
             "cp_std": "The opponents as in the game:<br>the pace of the class, size 100 %.",
             "cp_equal": "Each character at the top speed of the fastest one,<br>in every class and tuning.",
@@ -883,7 +883,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
         for first, infos, presets in ((TXT_ERW_D_FIGL0, "figl_info", CHAR_PRESETS), (TXT_ERW_D_ITML0, "itml_info", ITEM_PRESETS))
         for k, p in enumerate(presets)] + [
         (TXT_ERW_ROW_LABEL, "<scale 0.55>%s</scale>"), (TXT_ERW_ROW_PLAIN, DESC_GREY),
-        (TXT_ERW_ROW_HINT, "<scale 0.55>%s<br>" + TXT_GROUP % t["erw_hint"] + "</scale>"),
+        (TXT_ERW_ROW_HINT, "<scale 0.55>" + TXT_GROUP % t["erw_hint"] + "<br>%s</scale>"),
+        (TXT_ERW_ROW_GAP, "<scale 0.55><color 0 0 0 0>.</color><br>%s</scale>"),
+        (TXT_TAB_KEYS, "<valign center><scale 0.8> </scale><scale 0.5><color %s>Q / E</color></scale><scale 0.8> </scale>" % CH_TAB_GREY),
         (TXT_CHG_MORE, t["chg_more"]), (TXT_CHG_ALL, t["chg_all"]), (TXT_CHG_DU, t["chg_du"]),
         (TXT_CHG_CHANGED, t["chg_changed"]),
     ] + [(TXT_CHG_CHAR0 + k, s) for k, s in enumerate(t["chg_chars"])] + [
@@ -1186,7 +1188,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
                      longest[TXT_ERW_V_BOX] % (longest[TXT_ITEMS_SECS + 1] % (4, 5)) + ", " + max(list_names, key=len)], key=len)
     assert len(erw_opp) + 5 < OPP_TEXT_BUF and len(erw_items) + 5 < OPP_TEXT_BUF      # (erw_add writes 4 bytes)
     erw_lines = [longest[TXT_ERW_PART0 + k] % part
-                 for k, part in enumerate((max(tune_names + ["x" * 15], key=len), erw_opp + longest[TXT_ERW_PART_RESET] % ", ".join(resets), erw_items))]
+                 for k, part in enumerate((max(tune_names + ["x" * 15], key=len), erw_opp, erw_items + longest[TXT_ERW_PART_RESET] % ", ".join(resets)))]
     assert len(", ".join(resets)) + 5 < OPP_TEXT_BUF
     assert max(len(longest[n]) for n in (TXT_OPP_TAB, TXT_ITEMS_TAB)) < OPP_TEXT_BUF      # (erw_row_*)
     # a small name: in the lists (0A0h bytes), in its row (tune_text_named: 60h; the row itself 80h)

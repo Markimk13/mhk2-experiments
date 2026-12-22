@@ -54,8 +54,8 @@ class Tour(unittest.TestCase):
         self.assertEqual(TEXTS["de"]["rows"][:K.TOUR_EDIT_ROWS], ("Übersetzung", "Motorkraft"))
 
     def test_middle_step_layout(self):
-        xs = [x + K.TOUR_PICK_SHIFT for x in K.PICK_X[1:]]
-        self.assertEqual(xs, [-200.0, 0.0, 200.0])
+        xs = sorted(x + K.TOUR_PICK_SHIFT for x in K.PICK_X[1:])
+        self.assertEqual(xs, [-190.0, 0.0, 190.0])
         last = K.EDIT_Y0_SHORT + K.EDIT_Y_STEP_SHORT * (K.TOUR_EDIT_ROWS - 1)
         self.assertGreaterEqual(K.TUNE_Y_LIMIT["kart"] - (last + 30), 20)
 
@@ -63,13 +63,13 @@ class Tour(unittest.TestCase):
         own, builtin = ([b[k] for b in K.EDIT_BUTTONS if b[k]] for k in (1, 2))
         self.assertEqual(len(own), 5)
         self.assertEqual({y for _, y in own}, {K.EDIT_Y_UPPER, K.EDIT_Y_LOWER})
-        # three buttons: one line, centred, evenly spread, from left to right as the keys step
+        # three buttons: one line, from left to right as the keys step; "Kopie speichern" is the wide one
         self.assertEqual({y for _, y in builtin}, {K.EDIT_Y_UPPER})
         xs = [x for x, _ in builtin]
-        self.assertEqual((len(xs), sum(xs), xs[1] - xs[0]), (3, 0.0, xs[2] - xs[1]))
-        self.assertGreater(xs[1], xs[0])
+        self.assertEqual(xs, sorted(xs))
+        self.assertEqual(len(xs), 3)
         for places in (own, builtin):               # Speichern and Zurück keep their places
-            self.assertEqual([places[0], places[-1]], [(-225.0 if places is own else -260.0, K.EDIT_Y_UPPER), (260.0, K.EDIT_Y_UPPER)])
+            self.assertEqual([places[0], places[-1]], [(-225.0, K.EDIT_Y_UPPER), (260.0, K.EDIT_Y_UPPER)])
 
     def test_first_order_of_the_steps(self):
         # what each step of 1.14-pre98 to pre105 had opened, and what it has now

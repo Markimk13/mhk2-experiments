@@ -147,16 +147,18 @@ and 7700 bytes of data in a new section, `.mod200`.
   through the items of a page by their number. So a hook in front of the page's input handler
   puts the button, the tenth item, between the tracks and *Starte Meisterschaft* for ↑ and ↓.
 - **Erweitert** (1.14, `payload/tabs.py`). The four tabs are four menu pages: 2Ch *Tuning*, 21h *Gegner*,
-  28h *Items* and 2Fh *Reset*. `sub_build` builds each one, and `tabs_build` adds the same six items behind
-  the page's own: the four tabs, *Zufall* and *Originalwerte* (`TAB_ITEM0`). A tab that is not open is
+  28h *Items* and 2Fh *Reset*. `sub_build` builds each one, and `tabs_build` adds the same seven items behind
+  the page's own: the four tabs, *Zufall*, *Originalwerte* (`TAB_ITEM0`) and the label *Q / E*. A tab that is not open is
   an empty label, which the keys skip. `tab_nav` takes the place of the game's `Menu::Navigate` on these
-  pages. It finds the next item from the places of the items, like in the tables. `tab_step` changes the
-  preset of a row. When it leaves changed values, it keeps them in `km_keep_*`, behind the preset they came
+  pages. It finds the next item from the places of the items, like in the tables. `rep_update` reads Q and E and notes a new press in `km_tabkey` (`TAB_KEYS`).
+  `tab_nav` and, for the challenges, `tab_side` go to the next tab then. `tab_step` changes the
+  preset of a row, in the order of the list's columns (`step_order_*`). When it leaves changed values, it keeps them in `km_keep_*`, behind the preset they came
   from (`model.preset_steps`). `tab_enter` opens its table. `km_tabedit` notes that a tab opened the table, so
   Esc leads back to the row and not to the list. `km_erw` does the same for the tuning page. A preset's name
   wider than `NAME_WIDE` is drawn smaller. The tag `<valign center>` and a space of the normal size put it in the middle of
   its row.
-- ***Zufall* and *Originalwerte* of a tab** (1.14, `payload/advanced.py`). They change the tab in `km_tab`, the open one. *Zufall* uses the draws of the three lists' own *Zufall*. The
+- ***Zufall* and *Originalwerte* of a tab** (1.14, `payload/advanced.py`). They change the tab in `km_tab`, the open one.
+  *Zufall* leaves the switches *Pro Figur* and *Pro Item* and every hidden row alone (`opp_hidden`). *Zufall* uses the draws of the three lists' own *Zufall*. The
   other rows of *Gegner*, *Items* and *Reset* each take a value of a table (`ERW_DRAWS`, the game's `rand() % n`).
 - **More karts** (1.14). The race setup (fn 0x408540) makes 7 cars when a race has computer
   karts (`mov esi, 7` at 0x409443). The hook `kart_count` takes the value of *Computer-Karts*
@@ -540,7 +542,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   builders. One page comes for each visit; `items_on` allows the next one at a race start.
 - **The lines under *Erweitert*.** `erw_opp` and `erw_items` write the changed values. When *Pro Figur*
   or *Pro Item* is on and open, the name of the chosen preset follows them (`erw_parts` in `model.py`).
-  `erw_text` writes one line each for *Tuning*, *Gegner* and *Items*. Each line more puts the button
+  `erw_text` writes one line each for *Tuning*, *Gegner* and *Items*, with the changed resets behind the last one. Each line more puts the button
   higher (`km_erw2`, `CHAMP_Y_ERW_UP`).
 - **The texts of the tabs** (`payload/changes.py`). `erw_row_tune`, `erw_row_opp` and
   `erw_row_items` write what the preset does, without its name and the other settings, which the rows show. A built-in preset of
@@ -549,7 +551,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   score is the ratio to the base value in %, so 50 % and 200 % both count 200. The base is the game's
   value, or for changed values the preset they started from. `chg_all` moves what all subjects share to
   the row *Alle*. `chg_emit` writes the subject with the highest score first, together with the subjects
-  that have the same values. `chg_put` takes whole entries while there is room and counts the rest. `erw_wrap` breaks a long text into lines of about the same width,
+  that have the same values. For items, each subject starts a new line (`ERW_ITEM_LINES`).
+  `chg_put` takes whole entries while there is room and counts the rest. `erw_wrap` breaks a long text into lines of about the same width,
   but never in front of a number. `erw_row` and `changes_*` in `model.py` do the same in Python.
 - **Hidden rows.** `tour_hide` turns an item into an empty label, so the items keep their numbers
   and the keys skip it. `list_short` does this for the own column of *Figuren* and *Items*,
@@ -679,7 +682,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   items: the tabs *Täglich*, *Zufall*, *Gespeicherte*, then *Speichern* (a label once saved),
   *Weiter* (x −150, 150) and *Zurück*. Its active tab is *Täglich* while a daily challenge is
   drawn, else *Zufall*. On 23h the tabs follow *Zurück*, so the rows keep their item numbers.
-  Left or right on a tab chooses the next tab, round the row (`tab_side`); Enter or a click
+  Left or right on a tab, and Q or E everywhere, choose the next tab, round the row (`tab_side`); Enter or a click
   chooses the tab under the selection (`ch_tab_go`). After `Menu::Navigate`, up or down from a
   tab goes to the first item below it or to *Zurück*, and a key move from below onto the tab
   row lands on the active tab. *Zurück* on 23h leaves to page 4, like *Zurück* on 22h.

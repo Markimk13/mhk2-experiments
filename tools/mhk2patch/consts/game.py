@@ -256,6 +256,8 @@ REP_DELAY, REP_RATE = 0.4, 0.1
 # a value repeat every REP_FAST seconds. More keys there (key_step), read like the arrows from the map of held
 # keys: bit in km_keys and REP_INJ -> (key, steps); Bild auf / ab repeat like an arrow, Pos1 / Ende do not.
 REP_FAST_AFTER, REP_FAST = 1.0, 0.04
+# Q and E: the tab before and the next one (user 2026-12-22; as other games have it), bits 8 and 9 of REP_INJ.
+TAB_KEYS = {8: 0x51, 9: 0x45}
 KEY_STEPS = {4: (0x21, 5), 5: (0x22, -5), 6: (0x24, -100), 7: (0x23, 100)}    # Bild auf, Bild ab, Pos1, Ende
 KB_INSTANCE, KB_HELD = 0x00401A20, 0x0045FEF0   # the keyboard's key maps (singleton at 0x5E8534; the keyboard
                                                  # device's Read 0x45DB70 takes it so), the held key

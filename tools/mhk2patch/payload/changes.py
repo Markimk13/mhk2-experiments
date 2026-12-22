@@ -10,7 +10,7 @@ from .common import *
 from .ops import at, ins
 
 # The frame of erw_row_*: what the tab sets, the description, the same in grey; where the text goes
-ROW_L, ROW_R = OPP_TEXT_BUF, OPP_TEXT_BUF + 0x180
+ROW_L, ROW_R = OPP_TEXT_BUF, OPP_TEXT_BUF + 0x340
 ROW_DST = ROW_R + TAB_TEXT_BUF
 ROW_FRAME = ROW_DST + 4
 CELLS = ITEM_CELL_VALUES
@@ -233,12 +233,12 @@ def emit_change_texts(a):
         "add esp,68; pop edi; ret")
 
     # The piece at eax to edi, the end of the list, which moves on; when it does not fit any more (km_chgroom), it and all
-    # behind it only count (km_chgn). Keeps the other registers but eax.
+    # behind it ("Items": in its line) only count (km_chgn). Keeps the other registers but eax.
     ins(a, f"chg_put:; push ecx; push edx; inc [ebp+{km('km_chgout')}]; xor ecx,ecx",
         "chg_put_len:; cmp byte [eax+ecx],0; je chg_put_room; inc ecx; jmp chg_put_len",
-        f"chg_put_room:; cmp [ebp+{km('km_chgn')}],0; jne chg_put_more; cmp ecx,[ebp+{km('km_chgroom')}]; jg chg_put_more; sub [ebp+{km('km_chgroom')}],ecx",
+        f"chg_put_room:; cmp ecx,[ebp+{km('km_chgroom')}]; jg chg_put_more; sub [ebp+{km('km_chgroom')}],ecx",
         "chg_put_copy:; mov dl,byte [eax]; mov byte [edi],dl; test dl,dl; je chg_put_out; inc eax; inc edi; jmp chg_put_copy",
-        f"chg_put_more:; inc [ebp+{km('km_chgn')}]", "chg_put_out:; pop edx; pop ecx; ret")
+        f"chg_put_more:; inc [ebp+{km('km_chgn')}]; mov [ebp+{km('km_chgroom')}],-1", "chg_put_out:; pop edx; pop ecx; ret")
 
 
 def emit_change_emit(a):
@@ -271,9 +271,12 @@ def emit_change_emit(a):
         f"cmp [ebp+{km('km_chgkind')}],{CHG_TUNE}; je. chg_emit_facts",
         f"cmp [ebp+{km('km_chgnur')}],0; je chg_emit_head; cmp eax,{ALL}; je. chg_emit_colon",               # "Nur Hank: Größe 200 %"
         f"cmp [ebp+{km('km_chgalive')}],1; jne chg_emit_head; cmp byte [ebp+eax+{km('km_chgon')}],0; jne. chg_emit_colon",
-        f"chg_emit_head:; cmp [ebp+{km('km_chgout')}],0; je chg_emit_subject; mov [esi],{semi}; add esi,2",
-        "chg_emit_subject:; push eax; call chg_name; pop ecx",
+        f"chg_emit_head:; cmp [ebp+{km('km_chgout')}],0; je chg_emit_subject; cmp [ebp+{km('km_chgkind')}],{CHG_ITEMS}; je chg_emit_line; mov [esi],{semi}; add esi,2; jmp chg_emit_subject",
+        # "Items": a new line, while there is one
+        f"chg_emit_line:; mov [esi],0x3E72623C; add esi,4; mov [ebp+{km('km_chgroom')}],{ERW_ITEM_WIDTH + 4}; dec [ebp+{km('km_chgln')}]; jg chg_emit_subject; mov [ebp+{km('km_chgroom')}],-1",
+        f"chg_emit_subject:; mov [ebp+{km('km_chgsame')}],1; push eax; call chg_name; pop ecx",
         f"chg_emit_same:; inc ecx; cmp ecx,{CHG_SUBJECTS}; jae chg_emit_colon; mov edx,[esp+{subj}]; call chg_row_same; jne chg_emit_same",
+        f"cmp [ebp+{km('km_chgkind')}],{CHG_ITEMS}; jne chg_emit_too; cmp [ebp+{km('km_chgsame')}],{ERW_ITEM_NAMES}; jae chg_emit_colon; inc [ebp+{km('km_chgsame')}]", "chg_emit_too:",
         f"mov [esi],{comma}; add esi,2; push ecx; mov eax,ecx; call chg_name; pop ecx",
         f"push edi; push ecx; imul edi,ecx,{ROW}; lea edi,[ebp+edi+{m}]; xor eax,eax; mov ecx,{CHG_PROPS}; rep stosd; pop ecx; pop edi; jmp chg_emit_same",
         f"chg_emit_colon:; mov [esi],{colon}; add esi,2; mov [ebp+{km('km_chgnur')}],0",
@@ -324,13 +327,15 @@ def emit_erw_rows(a):
         a.raw("89 94 24 " + _le(ROW_DST), "mov         dword ptr [esp+%08Xh],edx" % ROW_DST)
         t_mov(a, "ebx", GP_POINTER)
         a.raw("C6 44 24 %02X 00" % ROW_L, "mov         byte ptr [esp+%s],0" % _imm(ROW_L))
-        ins(a, "mov byte [esp],0")
+        ins(a, f"mov byte [esp],0; mov [ebp+{at(a, 'km_chgwrap')}],0")
         if p != "tune":
             row_preset(a, p)
         # the list in the room there is; when not everything fits, again with room for "+ 5 weitere"
-        ins(a, f"mov esi,{ERW_ROW_WIDTH}")
+        ins(a, f"mov esi,{ERW_ITEM_WIDTH if p == 'items' else ERW_ROW_WIDTH}")
         for again in (0, 1):
-            if again:
+            if p == "items":
+                ins(a, f"mov [ebp+{at(a, 'km_chgln')}],{ERW_ITEM_LINES - again}")
+            elif again:
                 a.raw("83 EE %02X" % ERW_MORE_WIDTH, "sub         esi,%s" % _imm(ERW_MORE_WIDTH))
             t_mem(a, "89", 6, "km_chgroom", "mov         dword ptr %s,esi")
             t_store(a, "km_chgn", 0)
@@ -339,7 +344,10 @@ def emit_erw_rows(a):
             if not again:
                 cmp_mem(a, "km_chgn", 0)
                 a.jcc_short("je", "erw_row_%s_fits" % p)
-        ins(a, f"mov byte [edi],0; lea eax,[esp+{ROW_L}]; cmp edi,eax; je erw_row_{p}_more; mov [edi],0x202C; add edi,2", f"erw_row_{p}_more:")
+        ins(a, f"mov byte [edi],0; lea eax,[esp+{ROW_L}]; cmp edi,eax; je erw_row_{p}_more; " + ("mov [edi],0x3E72623C; add edi,4" if p == "items" else "mov [edi],0x202C; add edi,2"),
+            f"erw_row_{p}_more:")
+        if p == "items":
+            ins(a, f"mov [ebp+{at(a, 'km_chgwrap')}],1")
         t_mov(a, "eax", "km_chgn")
         a.raw("50", "push        eax")
         a.raw("68 " + _le(TXT_CHG_MORE), "push        %s" % _imm(TXT_CHG_MORE))
@@ -353,6 +361,8 @@ def emit_erw_rows(a):
         if p == "tune":
             a.jmp("erw_row_join")
         else:                                              # (an own preset with the game's values: the text of "Standard")
+            if p == "items":
+                ins(a, f"mov [ebp+{at(a, 'km_chgwrap')}],1; jne. erw_row_join; mov [ebp+{at(a, 'km_chgwrap')}],0; cmp eax,eax")
             ins(a, "jne. erw_row_join; mov eax,%d; jmp. erw_row_%s_desc" % ((CHARS_STD if p == "opp" else ITEMS_STD) - 1, p))
     # what the tab sets, or the description in grey, then the line break
     a.label("erw_row_join")
@@ -411,7 +421,7 @@ def emit_erw_wrap(a):
     # a word, with <br> for a space (not one before "%" or a digit: "Motorkraft 200 %" stays together). edx = where
     # the next line may end. Clobbers eax, ecx, edx, esi, edi.   [esp] a line's width, +4 the text's
     ins(a, "erw_wrap:; call erw_width; push ecx; push 0; mov edx,0x7FFFFFFF",
-        f"cmp ecx,{ERW_LINE_WIDTH}; jbe erw_wrap_copy; lea eax,[ecx+{ERW_WRAP_LINE - 1}]; xor edx,edx; mov ecx,{ERW_WRAP_LINE}; div ecx; mov ecx,eax",
+        f"cmp [ebp+{at(a, 'km_chgwrap')}],0; jne erw_wrap_copy; cmp ecx,{ERW_LINE_WIDTH}; jbe erw_wrap_copy; lea eax,[ecx+{ERW_WRAP_LINE - 1}]; xor edx,edx; mov ecx,{ERW_WRAP_LINE}; div ecx; mov ecx,eax",
         f"mov eax,[esp+4]; xor edx,edx; div ecx; mov [esp],eax; lea edx,[eax-{ERW_WRAP_EARLY}]", "erw_wrap_copy:")
     a.raw("33 C9", "xor         ecx,ecx")
     a.label("erw_wrap_next")

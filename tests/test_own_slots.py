@@ -6,7 +6,7 @@ import unittest
 import helpers  # noqa: F401  (puts tools/ on the path)
 from mhk2patch import model
 from mhk2patch.consts import (CHAR_PRESETS, CHARS_PRESET_ROWS, CHARS_STD, FIGL_COLUMNS, FIGL_ENTRIES, FIGL_ITEM_EDIT,
-                              FIGL_LAST, FIGL_N, FIGL_SLOTS, HS_USED, ITEM_CELLS, ITEM_OWN_VALUES, ITEM_PRESETS,
+                              FIGL_LAST, FIGL_N, FIGL_ORDER, ITML_ORDER, TUNE_ORDER, FIGL_SLOTS, HS_USED, ITEM_CELLS, ITEM_OWN_VALUES, ITEM_PRESETS,
                               ITEMS_BASE, ITEMS_STD, ITML_COLUMNS, ITML_ENTRIES, ITML_ITEM_EDIT, ITML_LAST, ITML_N, ITML_SLOTS,
                               LIST_ALL, LIST_BASE, LIST_END, LIST_FILLED, LIST_LAST_ITEM, LIST_MARK, LIST_NAME,
                               LIST_OWN0, LIST_SLOT, LIST_SLOTS, LIST_VALUES, NAME_WIDE, OPP_X_NAMES, OPP_X_VALUES, OWN_LIST, TUNE_PRESETS,
@@ -17,6 +17,18 @@ from mhk2patch.texts import text_overrides
 
 LISTS = {"figl": ([list(char_preset_values(k)) for k in range(1, len(CHAR_PRESETS) + 1)], CHARS_STD),
          "itml": ([list(item_preset_values(k)) + list(item_preset_block(k)) for k in range(1, len(ITEM_PRESETS) + 1)], ITEMS_STD)}
+
+
+class Orders(unittest.TestCase):
+    def test_a_tab_steps_as_the_list_reads(self):
+        """The entries of a tab's row in the order of the lists' columns, left to right; the own ones last."""
+        for order, n in ((FIGL_ORDER, len(CHAR_PRESETS)), (ITML_ORDER, len(ITEM_PRESETS))):
+            own = [e for e in order if e >= LIST_OWN0]
+            self.assertEqual(sorted(e for e in order if e < LIST_OWN0), list(range(1, n + 1)))
+            self.assertEqual(list(order[-len(own):]), own)
+            self.assertEqual(own, sorted(own))
+        self.assertEqual(sorted(TUNE_ORDER)[:len(TUNE_PRESETS)], list(range(len(TUNE_PRESETS))))
+        self.assertTrue(all(p >= len(TUNE_PRESETS) for p in TUNE_ORDER[len(TUNE_PRESETS):]))
 
 
 class Storage(unittest.TestCase):

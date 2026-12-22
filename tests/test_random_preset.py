@@ -50,7 +50,7 @@ class Lists(unittest.TestCase):
         xs = (PICK_X_RANDOM,) + PICK_X_BUTTONS                           # evenly spaced, left to right
         self.assertEqual(len({b - a for a, b in zip(xs, xs[1:])}), 1)
         self.assertEqual(xs[0], -xs[-1])
-        self.assertEqual(LIST_X_BUTTONS, (PICK_X_BUTTONS[0], PICK_X_BUTTONS[-1], PICK_X_RANDOM))
+        self.assertEqual(LIST_X_BUTTONS, (0.0, PICK_X_BUTTONS[-1], PICK_X_RANDOM))
         self.assertEqual((FIGL_ITEM_BACK, FIGL_ITEM_RANDOM), (FIGL_ITEM_EDIT + 1, FIGL_ITEM_EDIT + 2))
         self.assertEqual((ITML_ITEM_BACK, ITML_ITEM_RANDOM), (ITML_ITEM_EDIT + 1, ITML_ITEM_EDIT + 2))
         nav = pick_nav()

@@ -50,7 +50,7 @@ FIGL_LIST = SimpleNamespace(
     p="figl", ITEMS=FIGL_ITEMS, N=FIGL_N, TXT_INFO0=TXT_FIGL_INFO0, TXT_HEAD0=TXT_FIGL_HEAD0, TXT_TITLE=TXT_CHARS_TITLE,
     PRESET=CHARS_PRESET_VALUE, X=FIGL_X, ITEM_EDIT=FIGL_ITEM_EDIT, ITEM_BACK=FIGL_ITEM_BACK, ITEM_RANDOM=FIGL_ITEM_RANDOM,
     ITEM_HEADS=FIGL_ITEM_HEADS, ITEM_INFO=FIGL_ITEM_INFO, NAV_N=FIGL_NAV_N, PAGE=PAGE_FIGL, PAGE_EDIT=PAGE_CHARS,
-    PAGE_BACK=PAGE_OPP, ITEM_BACK_TO=OPP_ITEM_PERCHAR, STEP=TOUR_CHARS_EDIT, SHIFT=-100.0, SWITCH=PERCHAR_VALUE)
+    PAGE_BACK=PAGE_OPP, ITEM_BACK_TO=OPP_ITEM_PERCHAR, STEP=TOUR_CHARS_EDIT, SHIFT=LIST_SHIFT, SWITCH=PERCHAR_VALUE)
 assert sorted(vars(FIGL_LIST)) == sorted(LIST_FIELDS)
 
 
@@ -216,7 +216,7 @@ def list_build(a, L):
     a.label(p + "_build_found")
     a.raw("89 8E 48 01 00 00", "mov         dword ptr [esi+00000148h],ecx")
     t_mem(a, "89", 1, PICK_LAST, "mov         dword ptr %s,ecx")
-    a.raw("83 8B %s FF" % _le(INFO_SHOWN), "or          dword ptr [ebx+%08Xh],0FFFFFFFFh" % INFO_SHOWN)
+    info_new(a, "ebx")
     list_short(a, L)
     a.raw("81 C4 " + _le(FB), "add         esp,%s" % _imm(FB))
     a.raw("61", "popad")

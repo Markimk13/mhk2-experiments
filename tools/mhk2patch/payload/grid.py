@@ -90,18 +90,23 @@ def emit_grid(a):
 
     # Where does way ecx (0 up, 1 down, 2 left, 3 right) lead from item eax (model.grid_target)? Up and down to the
     # next row, there to the item nearest to km_gx; left and right to the next item of the row; round at the edges.
-    #   frame: +0 x, +4 y of the start, +8 the best score, +0Ch its item, +10h x, +14h y of an item, +18h the way
+    # Among the buttons at the bottom (GRID_Y_BUTTONS): up and down from the button's own x; left and right also to the
+    # other line.
+    #   frame: +0 x, +4 y of the start, +8 the best score, +0Ch its item, +10h x, +14h y of an item, +18h the way, +1Ch its own x
     # Returns eax. Clobbers ecx, edx.
-    ins(a, "grid_target:; push ebx; push edi; sub esp,28; mov [esp+24],ecx; mov [esp+12],eax; mov [esp+8],0x7FFFFFFF",
-        f"imul edi,eax,{MENU_ITEM_SIZE}; add edi,{ITEMS}; fld [edi+{ITEM_Y}]; fistp [esp+4]; lea eax,[edi+{ITEM_X}]",
+    ins(a, "grid_target:; push ebx; push edi; sub esp,32; mov [esp+24],ecx; mov [esp+12],eax; mov [esp+8],0x7FFFFFFF",
+        f"imul edi,eax,{MENU_ITEM_SIZE}; add edi,{ITEMS}; fld [edi+{ITEM_Y}]; fistp [esp+4]; lea eax,[edi+{ITEM_X}]; fld [eax]; fistp [esp+28]",
         f"cmp ecx,2; jae grid_target_x; lea eax,[ebp+{gx}]", "grid_target_x:; fld [eax]; fistp [esp+0]",
         f"mov edi,{ITEMS}; xor ebx,ebx",
         "grid_target_next:; mov eax,[edi]; test eax,eax; je. grid_target_skip; cmp eax,2; je. grid_target_skip",
         f"fld [edi+{ITEM_X}]; fistp [esp+16]; fld [edi+{ITEM_Y}]; fistp [esp+20]",
-        "mov eax,[esp+16]; sub eax,[esp+0]; mov edx,[esp+20]; sub edx,[esp+4]",
+        f"mov eax,[esp+16]; mov edx,[esp+20]; cmp edx,{GRID_Y_BUTTONS}; jl grid_target_column; cmp [esp+4],{GRID_Y_BUTTONS}; jl grid_target_column",
+        "sub eax,[esp+28]; jmp grid_target_dy; grid_target_column:; sub eax,[esp+0]; grid_target_dy:; sub edx,[esp+4]",
         "mov ecx,edx; add ecx,%d; cmp ecx,%d; mov ecx,[esp+24]; jbe grid_target_row" % (GRID_ROW_TOL, 2 * GRID_ROW_TOL),
         # an item of another row
-        "cmp ecx,2; jae grid_target_skip; test ecx,ecx; jne grid_target_down; neg edx",
+        f"cmp ecx,2; jb grid_target_ways; mov edx,[esp+20]; cmp edx,{GRID_Y_BUTTONS}; jl grid_target_skip; cmp [esp+4],{GRID_Y_BUTTONS}; jl grid_target_skip",
+        "cmp ecx,3; je grid_target_aside; neg eax", f"grid_target_aside:; test eax,eax; jle grid_target_skip; add eax,{GRID_ASIDE}; jmp grid_target_score",
+        "grid_target_ways:; test ecx,ecx; jne grid_target_down; neg edx",
         f"grid_target_down:; test edx,edx; jns grid_target_dx; add edx,{GRID_WRAP_Y}",
         "grid_target_dx:; mov ecx,eax; sar ecx,31; xor eax,ecx; sub eax,ecx; shl edx,12; add eax,edx; jmp grid_target_score",
         # one of the same row
@@ -109,7 +114,7 @@ def emit_grid(a):
         f"grid_target_right:; test eax,eax; je grid_target_skip; jns grid_target_score; add eax,{GRID_WRAP_X}",
         "grid_target_score:; cmp eax,[esp+8]; jge grid_target_skip; mov [esp+8],eax; mov [esp+12],ebx",
         f"grid_target_skip:; inc ebx; add edi,{MENU_ITEM_SIZE}; cmp edi,{ITEMS_END}; jb. grid_target_next",
-        "mov eax,[esp+12]; add esp,28; pop edi; pop ebx; ret")
+        "mov eax,[esp+12]; add esp,32; pop edi; pop ebx; ret")
 
 
 def emit_key_step(a):

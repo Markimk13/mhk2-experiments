@@ -19,7 +19,7 @@ third button under *One Player* (*Ein Spieler*). You need nothing to unlock it.
 The page has three tabs at the top: *Daily* (*Täglich*), *Random* (*Zufall*) and *Saved list*
 (*Gespeicherte*). The chosen tab is orange, the others are grey. The page opens on *Daily*.
 
-1. Choose a tab with ← and →, or click it. *Daily* shows the challenge of the day, *Random* draws
+1. Choose a tab with ← and →, with *Q* and *E*, or click it. *Daily* shows the challenge of the day, *Random* draws
    a new challenge.
 2. Read the challenge on the page: the track, the length of the stretch, where it starts, your
    driver, the tuning values and the three medal times.

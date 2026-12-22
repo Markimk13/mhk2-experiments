@@ -92,7 +92,7 @@ def emit_vars_page(a):
     push_text(a, TXT_VARS_TITLE, "esp+8")
     ins(a, "add esp,12; mov eax,esp; push eax; mov ecx,esi")
     a.call(SET_TITLE)
-    ins(a, "add esp,256", f"or [ebx+{INFO_SHOWN}],-1; and [esi+0x148],0; popad; ret 4")
+    ins(a, "add esp,256", f"mov [ebx+{INFO_SHOWN}],{INFO_NEW}; and [esi+0x148],0; popad; ret 4")
 
     # The x of column ecx -> eax (all columns there are, in the middle). Clobbers ecx.
     ins(a, f"vars_x:; add ecx,ecx; add ecx,{VAR_MAX}; sub ecx,[ebp+{fv}]; mov eax,[ebp+ecx*4+{at(a, 'vars_x_cols')}]; ret")

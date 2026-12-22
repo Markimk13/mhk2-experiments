@@ -6,6 +6,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import at, ins
 
 
 def ch_label(a, y, buf):                # Menu::AddLabel(text at [esp+buf], y + CH_LINES_DY), esi = menu
@@ -449,6 +450,7 @@ def emit_pages(a):
     a.label("ch_build_title")
     a.raw("B8 " + _le(TXT_CH_TITLE), "mov         eax,%s" % _imm(TXT_CH_TITLE))
     a.call("tune_title")
+    ins(a, f"mov ecx,[esi+0x134]; mov edx,{TAB_X_KEYS[1]}; call tab_keys_label")      # "Q / E", behind the items that have a number
     a.call("ch_tab_select")
     t_active(a)
     a.jcc_short("je", "ch_build_done")
@@ -521,6 +523,7 @@ def emit_input(a):
     a.call(MENU_NAVIGATE)
     t_mov(a, "ebx", GP_POINTER)
     tab_side(a, "ch_update", CH_ITEM_DAILY)
+    button_way(a, "ch_update", CH_TABS, "ch_update_below")
     list_side(a, "ch_update")
     a.raw("F7 C7 03 00 00 00", "test        edi,3")
     a.jcc_short("je", "ch_update_keys_done")
@@ -543,6 +546,7 @@ def emit_input(a):
     a.jcc_short("jae", "ch_update_keys_done")
     a.call("ch_tab_select")                               # onto the tab row: the active tab
     a.label("ch_update_keys_done")
+    a.label("ch_update_way_done")
     t_lea(a, "eax", STR_MENU_BACK)
     a.call("tune_pressed")
     a.jcc_near("je", "ch_update_back")

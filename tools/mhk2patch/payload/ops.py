@@ -7,7 +7,6 @@ import re
 import struct
 
 from ..asm import _imm
-from .common import tdisp
 
 REG32 = ("eax", "ecx", "edx", "ebx", "esp", "ebp", "esi", "edi")
 REG8 = ("al", "cl", "dl", "bl", "ah", "ch", "dh", "bh")
@@ -16,7 +15,7 @@ SHIFTS = {"shl": 4, "shr": 5, "sar": 7}
 UNARY = {"not": (0xF7, 2), "neg": (0xF7, 3), "mul": (0xF7, 4), "div": (0xF7, 6), "idiv": (0xF7, 7)}
 # x87 with a memory operand: mnemonic -> {size: (opcode, reg field)}
 FPU = {"fld": {4: (0xD9, 0)}, "fst": {4: (0xD9, 2)}, "fstp": {4: (0xD9, 3)}, "fistp": {4: (0xDB, 3)}, "fild": {4: (0xDB, 0)},
-       "fidiv": {4: (0xDA, 6), 2: (0xDE, 6)}, "fadd": {4: (0xD8, 0)}, "fmul": {4: (0xD8, 1)}, "fcom": {4: (0xD8, 2)},
+       "fisub": {4: (0xDA, 4)}, "fidiv": {4: (0xDA, 6), 2: (0xDE, 6)}, "fadd": {4: (0xD8, 0)}, "fmul": {4: (0xD8, 1)}, "fcom": {4: (0xD8, 2)},
        "fcomp": {4: (0xD8, 3)}, "fsub": {4: (0xD8, 4)}, "fsubr": {4: (0xD8, 5)}, "fdiv": {4: (0xD8, 6)}}
 PLAIN = {"ret": "C3", "pushad": "60", "popad": "61", "fld1": "D9 E8", "fldz": "D9 EE", "fchs": "D9 E0", "ftst": "D9 E4",
          "cdq": "99", "stc": "F9", "clc": "F8"}
@@ -183,6 +182,7 @@ def encode(text):
 
 def at(a, target, off=0):
     """The displacement of an address (a label or a number) from tune_T, for [ebp+...]."""
+    from .common import tdisp                   # (common.py uses this module too)
     return "0x%08X" % (tdisp(a, target) + off & 0xFFFFFFFF)
 
 

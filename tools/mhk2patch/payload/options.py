@@ -102,7 +102,7 @@ def emit_options_page(a):
         a.raw("C7 41 %02X %s" % ((0x24 - MENU_ITEM_SIZE) & 0xFF, _le(x_names)),
               "mov         dword ptr [ecx-%02Xh],%s" % (MENU_ITEM_SIZE - 0x24, _imm(x_names)))
     a.call(GP_GET)
-    a.raw("83 88 %s FF" % _le(INFO_SHOWN), "or          dword ptr [eax+%08Xh],0FFFFFFFFh" % INFO_SHOWN)
+    info_new(a, "eax")
     a.raw("53", "push        ebx")                                   # displaced
     a.raw("8D 8C 24 A0 01 00 00", "lea         ecx,[esp+000001A0h]")  # displaced
     a.jmp(0x004206F8)

@@ -637,7 +637,12 @@ LIST_OWN0 = 0x20
 LIST_ALL = LIST_OWN0 + LIST_SLOTS
 LIST_Y_HEAD, LIST_Y0, LIST_Y_STEP = 116, 142, 24
 LIST_Y_INFO, LIST_Y_BUTTONS = 372, 525
-LIST_X_BUTTONS = (-90.0, 270.0, -270.0)         # Bearbeiten, Zurück, Zufall (in item order)
+LIST_X_BUTTONS = (0.0, 270.0, -270.0)           # Bearbeiten, Zurück, Zufall (in item order)
+# The x of the columns, in the order of the items: the own presets are the first items and the last column (user 2026-12-22:
+# "generell Eigene zuletzt"); a name of 178 pixels there ends 9 pixels from the screen's edge with its arrows. Without the
+# own column (the walkthrough) the others move by LIST_SHIFT to the middle.
+LIST_X_COLS = (270.0, -300.0, -110.0, 80.0)
+LIST_SHIFT = 110.0
 LIST_LAST_ITEM = 0xFE           # in list_nav: the entry selected last (PICK_LAST)
 
 
@@ -667,6 +672,16 @@ def list_columns(presets, ncols, first=()):
                           for c in range(1, ncols))
 
 
+def visual_columns(columns, xs):
+    """The columns from left to right as the page shows them (xs: the x of each)."""
+    return [col for _, col in sorted(zip(xs, columns), key=lambda c: c[0])]
+
+
+def list_order(columns, xs):
+    """The entries as left and right step through them on the tab's row: column by column as the page shows them."""
+    return tuple(e for col in visual_columns(columns, xs) for e in col if e)
+
+
 def list_entries(columns):
     """(entry, column, y) per item of a list (the y counts for the built-in presets)."""
     return tuple((e, c, LIST_Y0 + LIST_Y_STEP * r) for c, col in enumerate(columns) for r, e in enumerate(col))
@@ -680,7 +695,7 @@ def list_nav(entries, ncols, item_edit):
     back to the entry selected last. entries: (entry, column, y) per item; the buttons follow them:
     item_edit "Bearbeiten", then "Zurück", "Zufall". The game skips what is hidden."""
     item_back, item_random = item_edit + 1, item_edit + 2
-    cols = [[k for k, (_, c, _) in enumerate(entries) if c == col] for col in range(ncols)]
+    cols = visual_columns([[k for k, (_, c, _) in enumerate(entries) if c == col] for col in range(ncols)], LIST_X_COLS)
     nav = [[0] * (item_random + 1) for _ in range(4)]
     for col, items in enumerate(cols):
         for r, k in enumerate(items):
@@ -699,9 +714,10 @@ def list_nav(entries, ncols, item_edit):
 
 # "Figuren": the presets of "Tempo" ("Standard" on top), of "Größe", of the characters.
 FIGL_N = len(CHAR_PRESETS) + 1
-FIGL_X = (-300.0, -100.0, 100.0, 300.0)
+FIGL_X = LIST_X_COLS
 FIGL_COLUMNS = list_columns(CHAR_PRESETS, len(FIGL_X), (CHARS_STD,))
 FIGL_ENTRIES = list_entries(FIGL_COLUMNS)
+FIGL_ORDER = list_order(FIGL_COLUMNS, FIGL_X)
 FIGL_ITEMS = len(FIGL_ENTRIES)
 assert sorted(e for e, _, _ in FIGL_ENTRIES) == list(range(FIGL_N)) + list(range(LIST_OWN0, LIST_ALL))
 FIGL_ITEM_EDIT, FIGL_ITEM_BACK, FIGL_ITEM_RANDOM = range(FIGL_ITEMS, FIGL_ITEMS + 3)
@@ -717,9 +733,10 @@ def figl_nav():
 
 # "Items": "Anteile" (the presets that change the shares), "Stärke" (the strengths), "Fallen" (only the placed items).
 ITML_N = len(ITEM_PRESETS) + 1
-ITML_X = (-300.0, -105.0, 90.0, 285.0)         # (at 300 the arrows of "» Lang gestoppt «" are 8 pixels from the screen's edge)
+ITML_X = LIST_X_COLS
 ITML_COLUMNS = list_columns(ITEM_PRESETS, len(ITML_X))
 ITML_ENTRIES = list_entries(ITML_COLUMNS)
+ITML_ORDER = list_order(ITML_COLUMNS, ITML_X)
 ITML_ITEMS = len(ITML_ENTRIES)
 assert sorted(e for e, _, _ in ITML_ENTRIES) == list(range(ITML_N)) + list(range(LIST_OWN0, LIST_ALL))
 ITML_ITEM_EDIT, ITML_ITEM_BACK, ITML_ITEM_RANDOM = range(ITML_ITEMS, ITML_ITEMS + 3)
@@ -840,11 +857,15 @@ TAB_TUNE, TAB_OPP, TAB_ITEMS, TAB_RESET, TAB_RANDOM, TAB_STD = range(6)
 TABS_N = 4
 TAB_Y, TAB_X_STEP = 108, 160          # (four of them stay left of the logo's "2")
 TAB_Y_ALL, TAB_X_ALL = 482, 150.0
+TAB_X_KEYS = 100, 130                 # "Q / E" that far in front of the middle of the first tab: "Tuning", a wider name ("Opponents")
 (ERW_ITEM_ROW, ERW_ITEM_LIST, ERW_ITEM_BACK, ERW_ITEM_LIMIT, ERW_ITEM_INFO, ERW_ITEM_NAME, ERW_ITEM_TITLE) = range(7)
 # The text's width in characters (erw_width): above ERW_LINE_WIDTH it takes two lines, the break at a space from
 # ERW_WRAP_EARLY before its middle on; with a list of changed values it has at most ERW_ROW_WIDTH, and
 # "+ 29 weitere" takes ERW_MORE_WIDTH of them
 ERW_LINE_WIDTH, ERW_WRAP_LINE, ERW_WRAP_EARLY, ERW_ROW_WIDTH, ERW_MORE_WIDTH = 72, 66, 7, 300, 14
+# The changed values of "Items": a line per item (user 2026-12-22), or for up to ERW_ITEM_NAMES items with the same ones; at most
+# ERW_ITEM_LINES of ERW_ITEM_WIDTH characters, what does not fit counts in a last line "+ 5 weitere".
+ERW_ITEM_LINES, ERW_ITEM_WIDTH, ERW_ITEM_NAMES = 8, 78, 4
 # Menu::Draw pushes the picture's rectangle (height, width, y, x) at CHAMP_RECT_HOOK; esi = menu.
 CHAMP_RECT_HOOK, CHAMP_RECT_BACK = 0x004158E7, 0x004158FB
 CHAMP_RECT_ORIG = "68 00 00 2A 43 68 00 00 61 43 68 00 00 02 43 68 00 00 90 43"
@@ -865,7 +886,11 @@ SUB_PAGES = ((PAGE_KART, 1, EDIT_ROWS + 1),   # page, first row, row behind the 
 GRID_PAGES = (PAGE_CHARS, PAGE_ITEMD, PAGE_VARS)
 GRID_NONE, GRID_CLOSED, GRID_OPEN = range(3)
 GRID_ROW_TOL = 6
-GRID_WRAP_Y, GRID_WRAP_X = 1000, 2000            # more than the page is high and wide: the way round the edge
+GRID_WRAP_Y, GRID_WRAP_X = 1000, 4000            # more than the page is high and wide: the way round the edge
+# From GRID_Y_BUTTONS down stand the buttons, in one or two lines (user 2026-12-22: "in die Richtung navigiert, wo man
+# hindrückt"): between them up and down keep the button's own x, not the column's, and left and right go on to the nearest
+# button of the other line that way (GRID_ASIDE more) before they go round.
+GRID_Y_BUTTONS, GRID_ASIDE = 470, 1500
 VALUE_PAGES = (PAGE_KART, PAGE_OPP, PAGE_CHARS, PAGE_ITEMS, PAGE_ITEMD, PAGE_ITEMX, PAGE_VARS, PAGE_RESET)   # (REP_FAST, KEY_STEPS)
 # "Am Limit": a green line on the tuning page and its two detail pages for value sets that
 # are far from the defaults in a way that makes the race harder, and that the game still handles
@@ -944,11 +969,11 @@ EDIT_Y_UPPER, EDIT_Y_LOWER = 510, 548
 # between the upper line's buttons. "Figuren" and the grid of "Items" have the same five at the same
 # places (edit_buttons; CHARS_ITEM_SAVE, ITEMD_ITEM_SAVE).
 EDIT_BUTTONS = (
-    (0, (-225.0, EDIT_Y_UPPER), (-260.0, EDIT_Y_UPPER)),  # Speichern; own: Kopie speichern (TXT_EDIT_COPY)
+    (0, (-225.0, EDIT_Y_UPPER), (-225.0, EDIT_Y_UPPER)),  # Kopie speichern (TXT_EDIT_COPY)
     (1, (-160.0, EDIT_Y_LOWER), None),                    # Umbenennen
     (2, (45.0, EDIT_Y_UPPER), None),                      # Löschen
-    (3, (160.0, EDIT_Y_LOWER), (0.0, EDIT_Y_UPPER)),      # Originalwerte
-    (4, (260.0, EDIT_Y_UPPER), (260.0, EDIT_Y_UPPER)),    # Zurück
+    (3, (160.0, EDIT_Y_LOWER), (45.0, EDIT_Y_UPPER)),     # Originalwerte
+    (4, (260.0, EDIT_Y_UPPER), (260.0, EDIT_Y_UPPER)),    # Zurück; with changes of an own preset, which leaving saves: Speichern (edit_back)
 )
 EDIT_X_CAPTION = -340.0
 # The edit page in the second step of the tuning class (edit_short): two rows, further down, and in place of

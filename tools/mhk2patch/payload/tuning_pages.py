@@ -246,8 +246,9 @@ def emit_page_builder(a):
     a.label("pick_build_found")
     a.raw("89 8E 48 01 00 00", "mov         dword ptr [esi+00000148h],ecx")
     t_mem(a, "89", 1, PICK_LAST, "mov         dword ptr %s,ecx")
-    a.raw("83 8B %s FF" % _le(INFO_SHOWN), "or          dword ptr [ebx+%08Xh],0FFFFFFFFh" % INFO_SHOWN)
+    info_new(a, "ebx")
     a.call("tour_pick_build")
+    a.call("pick_erw")
     a.raw("81 C4 " + _le(PB), "add         esp,%s" % _imm(PB))
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
@@ -359,7 +360,7 @@ def emit_edit_page(a):
     a.raw("BF " + _le(TUNE_Y_LIMIT["kart"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["kart"]))   # (the text routine clobbers eax)
     a.jmp("sub_build_limit")
     a.label("sub_build_back")                     # "Reset": "Zurück"; "Gegner": "Figuren", "Zurück"
-    ins(a, f"cmp ebx,{PAGE_RESET}; jne sub_build_opp; mov eax,{TXT_BACK}; mov edx,{TUNE_Y_BACK}; call tune_button; mov edi,{TUNE_Y_LIMIT['opp']}; jmp. sub_build_limit", "sub_build_opp:")
+    ins(a, f"cmp ebx,{PAGE_RESET}; jne sub_build_opp; mov eax,{TXT_NEXT}; mov edx,{TUNE_Y_BACK}; call tune_button; mov edi,{TUNE_Y_LIMIT['opp']}; jmp. sub_build_limit", "sub_build_opp:")
     # "Figuren" only while "Pro Figur" is on, right below it (in the place of the hidden "Tempo");
     # else an empty label, so the items keep their numbers (user, 2026-12-12)
     a.raw("B8 " + _le(OPP_ITEM_PERCHAR + 1), "mov         eax,%s" % _imm(OPP_ITEM_PERCHAR + 1))
@@ -375,7 +376,7 @@ def emit_edit_page(a):
     a.raw("B8 " + _le(TXT_TUNING_HIDDEN), "mov         eax,%s" % _imm(TXT_TUNING_HIDDEN))
     a.call("tune_label")
     a.label("sub_build_chars_done")
-    a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
+    a.raw("B8 " + _le(TXT_NEXT), "mov         eax,%s" % _imm(TXT_NEXT))
     a.raw("BA " + _le(TUNE_Y_BACK), "mov         edx,%s" % _imm(TUNE_Y_BACK))
     a.call("tune_button")
     a.raw("BF " + _le(TUNE_Y_LIMIT["opp"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["opp"]))
@@ -396,13 +397,13 @@ def emit_edit_page(a):
     a.raw("B8 " + _le(TXT_TUNING_HIDDEN), "mov         eax,%s" % _imm(TXT_TUNING_HIDDEN))
     a.call("tune_label")
     a.label("sub_build_list_done")
-    a.raw("B8 " + _le(TXT_BACK), "mov         eax,%s" % _imm(TXT_BACK))
+    a.raw("B8 " + _le(TXT_NEXT), "mov         eax,%s" % _imm(TXT_NEXT))
     a.raw("BA " + _le(TUNE_Y_BACK), "mov         edx,%s" % _imm(TUNE_Y_BACK))
     a.call("tune_button")
     a.raw("BF " + _le(TUNE_Y_LIMIT["items"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["items"]))
     a.jmp_short("sub_build_limit")
     a.label("sub_build_tune")                     # the tab "Tuning": "Alle Vorlagen", "Zurück"
-    for text_id, y in ((TXT_CHARS_BUTTON_PRESET, TUNE_Y0 + TUNE_Y_STEP), (TXT_BACK, TUNE_Y_BACK)):
+    for text_id, y in ((TXT_CHARS_BUTTON_PRESET, TUNE_Y0 + TUNE_Y_STEP), (TXT_NEXT, TUNE_Y_BACK)):
         ins(a, f"mov eax,{text_id}; mov edx,{y}; call tune_button")
     a.raw("BF " + _le(TUNE_Y_LIMIT["opp"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["opp"]))
     a.label("sub_build_limit")
@@ -450,7 +451,7 @@ def emit_edit_page(a):
     a.raw("3B FA", "cmp         edi,edx")
     a.jcc_short("jb", "sub_build_name")
     t_mov(a, "eax", GP_POINTER)
-    a.raw("83 88 %s FF" % _le(INFO_SHOWN), "or          dword ptr [eax+%08Xh],0FFFFFFFFh" % INFO_SHOWN)
+    info_new(a, "eax")
     a.raw("83 FB %02X" % PAGE_KART, "cmp         ebx,%s" % _imm(PAGE_KART))
     a.jcc_near("jne", "sub_build_opp_title")
     for k, n in enumerate((0, ROW_GRAVITY - 1)):          # the captions "Kart", "Welt" beside their first rows
@@ -556,12 +557,8 @@ def emit_edit_page(a):
             x_builtin, y_builtin = x_own, y_own
         else:
             x_builtin, y_builtin = builtin
-        a.raw("B8 " + _le(TXT_EDIT_BUTTON0 + text), "mov         eax,%s" % _imm(TXT_EDIT_BUTTON0 + text))
-        if k == 0:                                # an own preset: "Kopie speichern"
-            a.raw("85 FF", "test        edi,edi")
-            a.jcc_short("js", "edit_btns_%d_text" % k)
-            a.raw("B8 " + _le(TXT_EDIT_COPY), "mov         eax,%s" % _imm(TXT_EDIT_COPY))
-            a.label("edit_btns_%d_text" % k)
+        text_id = TXT_EDIT_BUTTON0 + text if k else TXT_EDIT_COPY
+        a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
         a.raw("BA " + _le(y_own), "mov         edx,%s" % _imm(y_own))
         if y_builtin != y_own:
             a.raw("85 FF", "test        edi,edi")
@@ -781,7 +778,7 @@ def emit_chars_page(a):
     a.call(SET_TITLE)
     a.raw("81 C4 00 01 00 00", "add         esp,100h")
     t_mov(a, "eax", GP_POINTER)
-    a.raw("83 88 %s FF" % _le(INFO_SHOWN), "or          dword ptr [eax+%08Xh],0FFFFFFFFh" % INFO_SHOWN)
+    info_new(a, "eax")
     a.raw("C7 86 48 01 00 00 00 00 00 00", "mov         dword ptr [esi+00000148h],0")
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")

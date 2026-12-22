@@ -8,10 +8,11 @@ import struct
 
 from ..asm import _imm, _le
 from ..consts import *
+from .ops import at, ins
 
 
 __all__ = ["c_disp", "cell_std", "ch_page", "ch_select", "char_of", "dbg_stamp", "emit_tune_base", "esp_op", "fc", "fpu_flags",
-           "get_text", "item_float", "list_side", "nav_keys", "nav_target", "medal_strings_free", "medal_times", "open_page",
+           "get_text", "info_new", "button_way", "item_float", "list_side", "nav_keys", "nav_target", "medal_strings_free", "medal_times", "open_page",
            "phys_flag", "rt_inc", "select_item", "shift_items", "st_inc", "st_unlock_id", "t_active", "tab_side", "t_call_import",
            "t_lea", "t_tour", "t_mem", "t_mov", "t_store", "tdisp", "upd_off_flag"]
 
@@ -233,6 +234,8 @@ def nav_keys(a, prefix):
 # item before this frame's input) chooses its neighbour, round the row, with the toggle sound
 # (ch_tab_go). After the page's Menu::Navigate; ebx = GameParameters.
 def tab_side(a, prefix, tab0):
+    ins(a, f"mov eax,[ebp+{at(a, 'km_tabkey')}]; test eax,eax; je {prefix}_nokey; mov [ebp+{at(a, 'km_tabkey')}],0; lea edx,[eax+eax-3]",      # Q, E
+        f"mov ecx,{CH_TAB_LIST}; push edx" if tab0 else "push edx; call ch_tab_active; mov ecx,eax", f"pop eax; jmp {prefix}_tab_add", f"{prefix}_nokey:")
     t_mem(a, "8B", 0, NAV_PEND, "mov         eax,dword ptr %s")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", prefix + "_notab")
@@ -241,6 +244,7 @@ def tab_side(a, prefix, tab0):
         a.raw("83 E9 %02X" % tab0, "sub         ecx,%s" % _imm(tab0))
     a.raw("83 F9 %02X" % CH_TABS, "cmp         ecx,%s" % _imm(CH_TABS))
     a.jcc_short("jae", prefix + "_notab")
+    a.label(prefix + "_tab_add")
     t_store(a, NAV_PEND, 0)
     a.raw("03 C8", "add         ecx,eax")
     a.jcc_short("jns", prefix + "_tab_hi")
@@ -255,6 +259,20 @@ def tab_side(a, prefix, tab0):
     a.raw("59", "pop         ecx")
     a.jmp("ch_tab_go")
     a.label(prefix + "_notab")
+
+
+def info_new(a, reg):                   # the page is new: its names and explanation come with the first frame (tune_info)
+    a.raw("C7 8%d %s %s" % (3 if reg == "ebx" else 0, _le(INFO_SHOWN), _le(INFO_NEW)),
+          "mov         dword ptr [%s+%08Xh],%s" % (reg, INFO_SHOWN, _imm(INFO_NEW)))
+
+
+def button_way(a, prefix, first, done):
+    """On a challenge page: a key on a button below the tabs or rows (CHL_PREV >= first) goes to the one that way
+    (grid_target): left and right here, up and down when `done` (edi: nav_keys; from the tab row's items on: `done` with eax = the item)."""
+    ins(a, f"mov eax,[ebp+{at(a, CHL_PREV)}]; cmp eax,{first}; jb {prefix}_noway; mov edx,[ebp+{at(a, NAV_PEND)}]; mov ecx,2; test edx,edx; js {prefix}_way; mov ecx,3; jne {prefix}_way",
+        f"mov ecx,1; test edi,1; jne {prefix}_way; dec ecx; test edi,2; je {prefix}_noway",
+        f"{prefix}_way:; mov [ebp+{at(a, NAV_PEND)}],0; mov [ebp+{at(a, 'km_gx')}],0; push ecx; call grid_target; pop ecx; mov [esi+0x148],eax; cmp ecx,2; jb. {done}",
+        "call pick_sound", f"jmp. {prefix}_way_done", f"{prefix}_noway:")
 
 
 def st_inc(a, name):                    # inc dword ptr [ebx+ST[name]] (ebx = GameParameters)
@@ -319,7 +337,13 @@ def nav_target(a, label, table, nav_n, last_item, item_edit):
     a.jcc_short("je", label + "_type")
     a.raw("B8 " + _le(item_edit + 1), "mov         eax,%s" % _imm(item_edit + 1))
     a.jmp_short(label + "_type")
-    a.label(label + "_entry")
+    a.label(label + "_entry")                         # a button behind it ("Weiter", pick_erw): the next one of the row
+    a.jcc_short("jb", label + "_column")
+    a.raw("83 F9 02", "cmp         ecx,2")
+    a.jcc_short("jae", label + "_on")
+    a.raw("40", "inc         eax")
+    a.jmp_short(label + "_type")
+    a.label(label + "_column")
     a.raw("83 F9 02", "cmp         ecx,2")
     a.jcc_short("jae", label + "_side")
     a.label(label + "_on")

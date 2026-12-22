@@ -1,6 +1,8 @@
 """The input of the tuning class's pages: the rows of the edit page and of "Gegner", the tuning
 page's cursor, the edit page's buttons. Also the name labels of the settings page's rows.
 """
+import struct
+
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
@@ -170,6 +172,7 @@ def emit_rows_refresh(a):
     a.raw("8B D4", "mov         edx,esp")
     a.call("item_setstr")
     a.label("tune_refresh_end")
+    a.call("edit_back")
     a.raw("81 C4 04 01 00 00", "add         esp,104h")
     a.raw("5F", "pop         edi")
     a.raw("C3", "ret")
@@ -183,6 +186,7 @@ def emit_rows_refresh(a):
     a.jcc_near("je", "tune_info_done")
     a.raw("89 83 " + _le(INFO_SHOWN), "mov         dword ptr [ebx+%08Xh],eax" % INFO_SHOWN)
     a.call("tune_names")
+    a.call("edit_back")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_ITEMD, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_ITEMD))
     a.jcc_short("jne", "tune_info_row")
@@ -729,10 +733,18 @@ def emit_pick_input(a):
     a.call("play_toggle")
     open_page(a, PAGE_TUNING)
     a.label("pick_update_next")                           # (opened by "Erweitert": "Bearbeiten", as in the lists)
-    ins(a, f"mov eax,{PICK_ITEM_NEXT}; cmp [ebp+{at(a, 'km_erw')}],0; je pick_update_cursor; mov edx,[esi+0x134]",
+    ins(a, f"mov eax,{PICK_ITEM_NEXT}; cmp [ebp+{at(a, 'km_erw')}],0; je pick_update_cursor; inc eax; mov edx,[esi+0x134]",
         f"cmp [edx+{PICK_ITEM_EDIT * MENU_ITEM_SIZE}],0; je pick_update_cursor; mov eax,{PICK_ITEM_EDIT}",
         "pick_update_cursor:; mov [esi+0x148],eax")
     a.jmp("tune_out")
+
+    # The tuning page opened from its tab: no "Weiter", the others spread (PICK_X_ERW_SHORT). esi = menu, ebp = tune_T. Keeps every register.
+    assert PICK_ITEM_BACK == PICK_ITEM_NEXT + 1
+    x_erw = "0x%X" % struct.unpack("<I", struct.pack("<f", PICK_X_ERW_SHORT))[0]
+    ins(a, f"pick_erw:; pushad; cmp [ebp+{at(a, 'km_erw')}],0; je pick_erw_out; mov eax,{PICK_ITEM_NEXT}; call tour_hide; mov eax,[esi+0x134]",
+        f"cmp [eax+{PICK_ITEM_EDIT * MENU_ITEM_SIZE}],0; je pick_erw_short; and [eax+{PICK_ITEM_EDIT * MENU_ITEM_SIZE + 0x24}],0; jmp pick_erw_cursor",
+        f"pick_erw_short:; mov ecx,{x_erw}; mov [eax+{PICK_ITEM_BACK * MENU_ITEM_SIZE + 0x24}],ecx; or ecx,0x80000000; mov [eax+{PICK_ITEM_RANDOM * MENU_ITEM_SIZE + 0x24}],ecx",
+        f"pick_erw_cursor:; cmp [esi+0x148],{PICK_ITEM_NEXT}; jne pick_erw_out; inc [esi+0x148]", "pick_erw_out:; popad; ret")
 
     # The base of the changes to come: the preset the values equal, else the last own one stays, else the default.
     # ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
@@ -1055,6 +1067,19 @@ def emit_edit_buttons(a):
     a.jmp("lst_store")
     a.label("edit_leave_done")
     a.raw("C3", "ret")
+    # The text of the button that leaves an edit page (page esi+140h, else nothing): "Speichern" while the values of an own
+    # preset are not those in its slot, else "Zurück" (user 2026-12-22). esi = menu, ebp = tune_T. Keeps every register.
+    ins(a, f"edit_back:; pushad; mov ebx,[ebp+{at(a, GP_POINTER)}]; mov ecx,[esi+0x140]; cmp ecx,{PAGE_KART}; je edit_back_tune; cmp ecx,{PAGE_CHARS}; je edit_back_figl",
+        f"cmp ecx,{PAGE_ITEMD}; jne. edit_back_out; mov edi,{ITEMD_ITEM_SAVE + 4}; mov edx,[ebx+{ITEM_PRESET_VALUE}]; call itml_own; jmp edit_back_list",
+        f"edit_back_figl:; mov edi,{CHARS_ITEM_SAVE + 4}; mov edx,[ebx+{CHARS_PRESET_VALUE}]; call figl_own",
+        f"edit_back_list:; js edit_back_same; add eax,{LIST_OWN0}; cmp eax,edx; je edit_back_same; jmp edit_back_changed",
+        f"edit_back_tune:; mov edi,{EDIT_ITEM_BACK}; call edit_own; js edit_back_same; push edi; mov eax,[ebx+{TUNE_LAST}]; call tune_preset_ptr; call tune_equal; pop edi; je edit_back_same",
+        f"edit_back_changed:; mov ecx,{TXT_EDIT_BUTTON0}; jmp edit_back_set", f"edit_back_same:; mov ecx,{TXT_EDIT_BUTTON0 + 4}",
+        "edit_back_set:; sub esp,28")
+    get_text(a, "51", "push        ecx")
+    ins(a, "mov edx,eax; mov eax,edi; call item_setstr; mov ecx,esp")
+    a.call(STR_DTOR)
+    ins(a, "add esp,28", "edit_back_out:; popad; ret")
     a.label("edit_save")
     a.call("lst_free")
     a.jcc_short("jns", "edit_save_slot")

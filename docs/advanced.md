@@ -12,8 +12,7 @@ everything back.
 2. Select the button *Advanced*. The lines below the button name what is set: *Tuning* (only in the
    tuning class), *Opponents* (*Gegner*) and *Items*. A line shows the settings that you changed and then
    the preset, such as *Opponents: karts 20, Giants*. Without a preset, it shows only the changed
-   settings, such as *Opponents: Pace 120 %, karts 20*. When you change a time on the tab *Reset*, it follows the
-   opponents: *Reset: water 2 s*.
+   settings, such as *Opponents: Pace 120 %, karts 20*. When you change a time on the tab *Reset*, it stands last: *Reset: water 2 s*.
 
 ![championship page](../screenshots/17-championship-page.png)
 
@@ -34,15 +33,15 @@ At the top are the tabs. The orange one is open. The page starts on *Opponents*.
 | *Items* | The settings of the items, see [Items](items.md) |
 | *Reset* | How long a kart waits until it is back on the road, see [The tab *Reset*](#the-tab-reset) |
 
-- On a tab, press ← or → to open the next one.
+- On a tab, press ← or → to open the next one. *Q* and *E* do the same from everywhere on the page.
 - Press ↓ or Enter to go to the settings of the tab.
-- Esc or *Back* (*Zurück*) takes you to the championship page.
+- Esc or *Next* (*Weiter*) takes you to the championship page.
 
 Two buttons are below every tab. They change only the tab that is open:
 
 | Button | What it does |
 | --- | --- |
-| *Random* (*Zufall*) | Draws a preset and the other settings of the tab (see below). On *Opponents* and *Items*, it is there when the presets are open. |
+| *Random* (*Zufall*) | Draws the settings that you see on the tab (see below). |
 | *Reset* (*Originalwerte*) | Sets the tab as in the game. On *Tuning*, it sets the kart of 250 cc. |
 
 ### Choose a preset
@@ -50,10 +49,10 @@ Two buttons are below every tab. They change only the tab that is open:
 The first three tabs each have one row for a preset: *Preset* (*Vorlage*) on *Tuning*, *Per character* (*Pro Figur*) on
 *Opponents* and *Per item* (*Pro Item*) on *Items*.
 
-- Press ← or → to choose another preset. Your own presets come after the built-in ones.
+- Press ← or → to choose another preset. The order is that of the list of all presets, with your own presets last.
 - *Per character* and *Per item* start at *Off* (*Aus*). → switches them on, ← before the first preset switches
   them off.
-- Press Enter to open the values of the preset. The line *Enter: Edit* (*Enter: Bearbeiten*) on the tab reminds you. Esc takes
+- Press Enter to open the values of the preset. The line *Enter: Edit* (*Enter: Bearbeiten*) above the text reminds you. Esc takes
   you back to the tab.
 - *All presets* (*Alle Vorlagen*) opens the list of all presets, with a text about each one.
 
@@ -73,7 +72,7 @@ text says what you can set on the tab. You see it while the cursor is on the tab
 - For *Tuning*, the text is only the gearing and every value that is not 100 %. The top speed is in the line below.
 - For your own presets, it lists what differs from the game. First it says who takes part, such as *Without
   Hank* or *Only traps* (*Nur Fallen*: hole, fake box and X field). Then come the values of each character or item:
-  *Pumpkin: size 200 %, pace 150 %*.
+  *Pumpkin: size 200 %, pace 150 %*. On *Items*, each item has its own line. Items with the same values share one.
 - For values that you changed, it lists only your changes. The row names the preset you started from, such as
   *Giants (changed)*.
 - For an item with your own variants, each variant shows its chance and its strongest change:
@@ -108,8 +107,10 @@ Time trials and challenges always use the times of the game.
 ### Random
 
 *Random* picks among the built-in presets, never the one you have now. The row and the text of the tab show at
-once what you got. Press it again for another draw. It switches on *Per character*
-(*Pro Figur*) and *Per item* (*Pro Item*), because the presets need them.
+once what you got. Press it again for another draw.
+
+*Random* changes only what you see. When *Per character* (*Pro Figur*) or *Per item* (*Pro Item*) is *Off*, it stays off and its preset stays
+as it is.
 
 It also draws the settings that no preset holds. Each value is as likely as the others:
 
@@ -124,8 +125,8 @@ It also draws the settings that no preset holds. Each value is as likely as the 
 | *Items* | *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s |
 | *Items* | *Special items* (*Spezial-Items*) | 0 % to 50 % in steps of 10 % |
 
-*Pace*, *Improved opponents* and *Special items* count only when you switch *Per character* or
-*Per item* off again. The class stays as it is.
+*Pace*, *Improved opponents* and *Special items* are drawn only while *Per character* or *Per item* is *Off*, because the tab hides
+them otherwise. The class stays as it is.
 
 ## Good to know
 

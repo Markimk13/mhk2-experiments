@@ -83,7 +83,8 @@ PRESETS_19 = 19                 # ... and from 1.9 to 1.13-pre33 (a save without
 # (up to 1.8 a character number was there).
 OPP_MARK = TUNE_LAST + 4
 OPP_MAGIC = 0x4E474547          # "GEGN"
-INFO_SHOWN = OPP_MARK + 4       # the item whose explanation a detail page shows (-1: none yet)
+INFO_SHOWN = OPP_MARK + 4       # the item whose explanation a detail page shows (-1: no item is selected, as with the mouse beside all)
+INFO_NEW = -2                   # ... of a page just built: the names and the explanation are still empty
 # "Tempo" of the own slots in 1.9 (a slot's 20h bytes are full): eight words, then a marker.
 # Unused since 1.10 ("Tempo" is no value of a preset any more); the 14h bytes stay where they are.
 OWN_OPP = INFO_SHOWN + 4
@@ -349,7 +350,7 @@ PICK_COLUMNS = (                # heading, entries
                                            "Schnecke", "Mondfahrt", "Jupiter"))),
     ("classes", tuple(range(TUNE_PRESET_DEFAULT + 1)) + (_PRESET_NO["300 cc"],)),
 )
-PICK_X = (-300.0, -100.0, 100.0, 300.0)         # the columns' middles, from the middle of the page
+PICK_X = LIST_X_COLS            # the columns' middles, from the middle of the page: "Klassen" on the left, the own ones on the right
 PICK_Y_HEAD, PICK_Y0, PICK_Y_STEP = 116, 142, 24   # (the logo reaches down to about y 110 on the right)
 PICK_Y_VALUES, PICK_Y_LIMIT, PICK_Y_BUTTONS = 372, 456, 525
 # The buttons left to right: "Zufall" (#43 point 5: a built-in preset at random, never the one the
@@ -359,9 +360,12 @@ PICK_Y_VALUES, PICK_Y_LIMIT, PICK_Y_BUTTONS = 372, 456, 525
 # no room as an entry: the own column holds up to nine (eight slots and "Geändert").
 PICK_X_BUTTONS = (-90.0, 90.0, 270.0)           # Bearbeiten, Weiter, Zurück
 PICK_X_RANDOM = -270.0
-assert LIST_X_BUTTONS == (PICK_X_BUTTONS[0], PICK_X_BUTTONS[2], PICK_X_RANDOM)      # the lists: the same places
+assert LIST_X_BUTTONS[1:] == (PICK_X_BUTTONS[2], PICK_X_RANDOM)      # the lists: the same places, "Bearbeiten" in the middle
+# Opened from the tab "Tuning" the page has no "Weiter" (it did the same as "Zurück"), "Bearbeiten" stands in the middle
+# (pick_erw; user 2026-12-22); on the walkthrough's short page "Zufall" and "Zurück" are left.
+PICK_X_ERW_SHORT = 130.0
 assert (LIST_Y_HEAD, LIST_Y0, LIST_Y_STEP, LIST_Y_INFO, LIST_Y_BUTTONS) == (
-    PICK_Y_HEAD, PICK_Y0, PICK_Y_STEP, PICK_Y_VALUES, PICK_Y_BUTTONS) and FIGL_X == PICK_X and ITML_X[0] == PICK_X[0]
+    PICK_Y_HEAD, PICK_Y0, PICK_Y_STEP, PICK_Y_VALUES, PICK_Y_BUTTONS) and FIGL_X == ITML_X == PICK_X
 PICK_ENTRIES = tuple((p, c, PICK_Y0 + PICK_Y_STEP * r) for c, (_, col) in enumerate(PICK_COLUMNS)
                      for r, p in enumerate(col))
 PICK_N = len(PICK_ENTRIES)
@@ -378,9 +382,13 @@ TOUR_PICK_Y0, TOUR_PICK_Y_STEP = 170, 32
 TOUR_PICK_X_BUTTONS = (-200.0, 0.0, 200.0)      # Zufall, Weiter, Zurück
 # The second step: the whole page without own presets. Its own column holds only "Geändert"; while that is not
 # shown, the other three columns move to the middle.
-TOUR_PICK_SHIFT = -100.0
+TOUR_PICK_SHIFT = LIST_SHIFT
 assert sorted(p for p, _, _ in PICK_ENTRIES) == list(range(PRESETS_ALL)) + [PICK_CHANGED]
 assert all(p == len(TUNE_PRESETS) + k for k, (p, c, _) in enumerate(PICK_ENTRIES[:OWN_SLOTS]))   # slots 0..7 = items 0..7
+
+
+# The order in which left and right on the row "Vorlage" step through the entries: as the page shows them.
+TUNE_ORDER = tuple(p for col in visual_columns([col for _, col in PICK_COLUMNS], PICK_X) for p in col if p != PICK_CHANGED)
 
 
 def pick_nav():
@@ -390,6 +398,7 @@ def pick_nav():
     of the next column nearest in height, round. The buttons: left / right along the row, up and
     down back to the entry selected last. The game skips what is hidden (pick_target)."""
     cols = [[k for k, (_, c, _) in enumerate(PICK_ENTRIES) if c == col] for col in range(len(PICK_COLUMNS))]
+    cols = visual_columns(cols, PICK_X)
     nav = [[0] * PICK_NAV_N for _ in range(4)]
     for col, items in enumerate(cols):
         for r, k in enumerate(items):

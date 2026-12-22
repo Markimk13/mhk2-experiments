@@ -21,8 +21,8 @@ The tuning page opens in three steps (see [Walkthrough](walkthrough.md)):
    values, and you can save own presets.
 
 The tuning page comes before the character menu. The whole page shows every preset at once, in four
-columns: *Own* (*Eigene*), *Fast* (*Schnell*), *Different* (*Anders fahren*) and
-*Classes* (*Klassen*). The preset that your values match is green.
+columns: *Fast* (*Schnell*), *Different* (*Anders fahren*), *Classes* (*Klassen*) and
+*Own* (*Eigene*). The preset that your values match is green.
 
 ![tuning page](../screenshots/08-tuning-page.png)
 
@@ -38,7 +38,7 @@ that your values match. The cursor jumps to it, and the lines below show its val
 
 You can also change the tuning later, on the tab *Tuning* of the page [*Advanced*](advanced.md)
 (*Erweitert*). Press ← or → there to choose a preset, and Enter to open its values. *All presets* (*Alle
-Vorlagen*) opens the tuning page.
+Vorlagen*) opens the tuning page, there without the button *Next*.
 
 *Edit* (*Bearbeiten*) opens the page with all eight values:
 
@@ -46,7 +46,8 @@ Vorlagen*) opens the tuning page.
 2. Press ← or →, or click an arrow, to change the value. Hold the key to go faster. Page Up and Page
    Down change the value by 5 steps, Home and End go to the lowest and the highest value. These keys
    also work on the pages [Opponents](opponents.md) and [Items](items.md).
-3. Press *Back* (*Zurück*) or Esc to go back to the tuning page.
+3. Press *Back* (*Zurück*) or Esc to go back to the tuning page. When you changed your own preset, the button is called *Save*
+   (*Speichern*), because the page saves it when you leave.
 
 ![edit page](../screenshots/09-tuning-edit.png)
 
@@ -56,7 +57,7 @@ The buttons are at the bottom of the page. *Rename* and *Delete* show only for a
 
 | Button | What it does |
 | --- | --- |
-| *Save* (*Speichern*) | Saves your values as an own preset. With an own preset, the button is *Save a copy* (*Kopie speichern*). See [Own presets](#own-presets). |
+| *Save a copy* (*Kopie speichern*) | Saves your values as a new own preset. See [Own presets](#own-presets). |
 | *Rename* (*Umbenennen*) | Renames your own preset. |
 | *Delete* (*Löschen*) | Deletes your own preset. The game asks first. |
 | *Reset* (*Originalwerte*) | Sets all values back to the preset that you started from. For an own preset, these are the values from before you opened the page. |
@@ -125,16 +126,16 @@ To save your own preset:
 
 1. Load a preset on the tuning page.
 2. Select *Edit* and change the values.
-3. Select *Save*. The values go into the first free slot, and the name page opens.
+3. Select *Save a copy*. The values go into the first free slot, and the name page opens.
 4. Type the name. It can have 15 characters: letters, digits and `- . !`.
 5. Press *Next* to keep the name, or Esc to keep the default name, *Custom N* (*Eigene N*).
 
 A name with many wide letters is drawn smaller, so it fits into the column and the title.
 
-When all 8 slots are full, *Save* shows a message. Delete an own preset first.
+When all 8 slots are full, *Save a copy* shows a message. Delete an own preset first.
 
 An own preset saves itself: change its values with *Edit* and leave the page. Until you leave it,
-*Reset* takes your changes back. *Save a copy* (*Kopie speichern*) saves the values as another own
+*Reset* takes your changes back. *Save a copy* saves the values as another own
 preset. *Rename* opens the name page, and *Delete* empties the slot.
 
 The lists of [Characters](opponents.md#per-character) and [Items](items.md#per-item) have 8 own presets

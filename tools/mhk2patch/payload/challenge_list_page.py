@@ -6,6 +6,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import at, ins
 
 
 def emit_list_page(a):
@@ -300,6 +301,7 @@ def emit_list_page(a):
     a.label("chl_build_title")
     a.raw("B8 " + _le(TXT_CH_TITLE), "mov         eax,%s" % _imm(TXT_CH_TITLE))   # a tab of the challenge page
     a.call("tune_title")
+    ins(a, f"mov ecx,[esi+0x134]; add ecx,{CHL_ITEM_TAB0 * MENU_ITEM_SIZE}; mov edx,{TAB_X_KEYS[1]}; call tab_keys_label")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     t_mem(a, "89", 0, CHL_PREV, "mov         dword ptr %s,eax")
     a.raw("81 C4 " + _le(CHL_FRAME), "add         esp,%s" % _imm(CHL_FRAME))
@@ -325,7 +327,10 @@ def emit_list_input(a):
     a.raw("8B CE", "mov         ecx,esi")
     a.call(MENU_NAVIGATE)
     tab_side(a, "chl_update", CHL_ITEM_TAB0)
+    ins(a, f"cmp [ebp+{at(a, CHL_PREV)}],{CHL_ITEM_BACK}; ja chl_update_noway")
+    button_way(a, "chl_update", CHL_ITEM_PLAY, "chl_update_ways")
     list_side(a, "chl_update")
+    a.label("chl_update_way_done")
     t_lea(a, "eax", STR_MENU_BACK)
     a.call("tune_pressed")
     a.jcc_near("je", "chl_update_back")
@@ -346,6 +351,9 @@ def emit_list_input(a):
     t_mem(a, "89", 2, CHL_SEL, "mov         dword ptr %s,edx")
     t_mem(a, "FF", 0, CHL_TOP, "inc         dword ptr %s")
     a.jmp("chl_update_reload")
+    a.label("chl_update_ways")                          # up or down (ecx) from a button to item eax: one of them, a row, a tab
+    ins(a, f"mov edx,[ebp+{at(a, CHL_COUNT)}]; cmp eax,{CHL_ITEM_TAB0}; jae chl_update_ways_tab; cmp eax,{CHL_ITEM_PLAY}; jae chl_update_ways_to",
+        "mov ecx,edx; test edx,edx; jne. chl_update_last", f"chl_update_ways_tab:; mov eax,{CHL_ITEM_TAB0 + CH_TAB_LIST}", "chl_update_ways_to:; jmp. chl_update_to")
     a.label("chl_update_up")
     a.raw("F7 C7 02 00 00 00", "test        edi,2")
     a.jcc_short("je", "chl_update_totab")

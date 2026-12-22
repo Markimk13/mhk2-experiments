@@ -164,7 +164,6 @@ def emit_erw_line(a):
     a.call("erw_opp")
     a.raw("B8 " + _le(TXT_ERW_PART0 + 1), "mov         eax,%s" % _imm(TXT_ERW_PART0 + 1))
     a.call("erw_part")
-    ins(a, f"mov edx,esp; call resets_text; test eax,eax; je erw_text_items; mov eax,{TXT_ERW_PART_RESET}; call erw_part; erw_text_items:")   # on the same line
     t_tour(a, TOUR_ITEMS)
     a.jcc_short("jb", "erw_text_done")
     a.call("erw_part_next")
@@ -172,7 +171,8 @@ def emit_erw_line(a):
     a.call("erw_items")
     a.raw("B8 " + _le(TXT_ERW_PART0 + 2), "mov         eax,%s" % _imm(TXT_ERW_PART0 + 2))
     a.call("erw_part")
-    a.label("erw_text_done")
+    a.label("erw_text_done")                              # the changed resets last, on the same line
+    ins(a, f"mov edx,esp; call resets_text; test eax,eax; je erw_text_out; mov eax,{TXT_ERW_PART_RESET}; call erw_part; erw_text_out:")
     a.raw("83 C4 %02X" % OPP_TEXT_BUF, "add         esp,%s" % _imm(OPP_TEXT_BUF))
     a.raw("5F", "pop         edi")
     a.raw("5B", "pop         ebx")
@@ -204,16 +204,18 @@ def emit_erw_line(a):
 
 
 def draw_rows(a, tab):
-    """Each row of the tab that no preset holds: one of its values in ERW_DRAWS. Clobbers eax, ecx, edx."""
+    """Each row of the tab that no preset holds and the player sees (opp_hidden): one of its values in ERW_DRAWS. Clobbers eax, ecx, edx."""
     draws = tdisp(a, "erw_draws")
     first = 0
     for off, _, values in ERW_DRAWS:
         if off in ERW_DRAW_ROWS[tab]:
+            ins(a, f"mov eax,{ERW_DRAW_ROWS[tab][off]}; call opp_hidden; je. draw_rows_{off}")
             a.raw("6A %02X" % len(values), "push        %s" % _imm(len(values)))
             a.call(RAND_MOD)
             a.raw("83 C4 04", "add         esp,4")
             a.raw("0F BF 84 45 " + _le(draws + 2 * first), "movsx       eax,word ptr [ebp+eax*2+%08Xh]" % (draws + 2 * first))
             a.raw("89 83 " + _le(off), "mov         dword ptr [ebx+%08Xh],eax" % off)
+            a.label(f"draw_rows_{off}")
         first += len(values)
 
 
@@ -234,16 +236,16 @@ def emit_erw_all(a):
     ins(a, f"erw_unsaved:; {tab}; cmp eax,{TAB_TUNE}; jne erw_unsaved_lists; call erw_tune_open; jne erw_unsaved_no",
         "call tune_match; test eax,eax; js erw_unsaved_yes", "erw_unsaved_no:; cmp eax,eax; ret", "erw_unsaved_lists:")
     cmp_mem(a, CONF_KIND, CONF_ERW_STD)
-    ins(a, f"je erw_unsaved_no; cmp eax,{TAB_RESET}; je erw_unsaved_no; mov ecx,[ebx+{CHARS_PRESET_VALUE}]; cmp eax,{TAB_OPP}; je erw_unsaved_test",
-        f"mov ecx,[ebx+{ITEM_PRESET_VALUE}]", "erw_unsaved_test:; test ecx,ecx; jne erw_unsaved_no", "erw_unsaved_yes:; test esp,esp; ret")
+    ins(a, f"je erw_unsaved_no; cmp eax,{TAB_RESET}; je erw_unsaved_no; mov ecx,[ebx+{CHARS_PRESET_VALUE}]; mov edx,[ebx+{PERCHAR_VALUE}]; cmp eax,{TAB_OPP}; je erw_unsaved_test",
+        f"mov ecx,[ebx+{ITEM_PRESET_VALUE}]; mov edx,[ebx+{ITEM_PERITEM_VALUE}]", "erw_unsaved_test:; test edx,edx; je erw_unsaved_no; test ecx,ecx; jne erw_unsaved_no", "erw_unsaved_yes:; test esp,esp; ret")
 
-    # "Zufall": a built-in preset of the tab, never the one chosen now (random_preset), with "Pro Figur" / "Pro Item" on so
-    # that it counts; the rows that no preset holds, each a value of its ERW_DRAWS. Clobbers eax, ecx, edx, edi.
+    # "Zufall": a built-in preset of the tab, never the one chosen now (random_preset), with only while "Pro Figur" / "Pro Item" is
+    # on; the rows that no preset holds and the page shows, each a value of its ERW_DRAWS. Clobbers eax, ecx, edx, edi.
     ins(a, f"erw_random:; {tab}; cmp eax,{TAB_OPP}; je. erw_random_figl; cmp eax,{TAB_ITEMS}; je. erw_random_itml; cmp eax,{TAB_RESET}; je. erw_random_reset",
         "call erw_tune_open; je. tune_random; ret")
-    for p, preset, switch, on, k in (("figl", CHARS_PRESET_VALUE, PERCHAR_VALUE, PERCHAR_ON, TAB_OPP),
-                                     ("itml", ITEM_PRESET_VALUE, ITEM_PERITEM_VALUE, 1, TAB_ITEMS)):
-        ins(a, f"erw_random_{p}:; mov edx,[ebx+{preset}]; dec edx; call {p}_n; call random_preset; inc eax; call {p}_choose; mov [ebx+{switch}],{on}")
+    for p, preset, switch, k in (("figl", CHARS_PRESET_VALUE, PERCHAR_VALUE, TAB_OPP),
+                                 ("itml", ITEM_PRESET_VALUE, ITEM_PERITEM_VALUE, TAB_ITEMS)):
+        ins(a, f"erw_random_{p}:; cmp [ebx+{switch}],0; je erw_random_{p}_rows; mov edx,[ebx+{preset}]; dec edx; call {p}_n; call random_preset; inc eax; call {p}_choose", f"erw_random_{p}_rows:")
         draw_rows(a, k)
         ins(a, "ret")
     a.label("erw_random_reset")

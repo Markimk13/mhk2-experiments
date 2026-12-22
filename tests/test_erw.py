@@ -120,7 +120,7 @@ class Erw(unittest.TestCase):
         self.assertEqual(text(entry=2), "Alle: gleich oft")
         self.assertEqual(text(entry=8), "Nur Fallen: Größe 200 %, gleich oft")
         self.assertEqual(text({cell(K.ITEM_COL_DUR, 2): 450, cell(K.ITEM_COL_LIFE, 4): 10, 15: 30}),
-                         "Wurfloch: Liegezeit 10 s; Blaulicht: Dauer 4.5 s; Turbodose: Spezial 30 %")
+                         "Wurfloch: Liegezeit 10 s<br>Blaulicht: Dauer 4.5 s<br>Turbodose: Spezial 30 %")
         self.assertEqual(text({7: 20}, 2, 2), "Turbodose: Anteil 22 %")
         self.assertEqual(text({k: 0 for k in range(8)}, 2, 2), "Alle: nach Platz")
         # a base with variants: only the changed item, also when it has just the two again

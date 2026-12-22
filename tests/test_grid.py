@@ -63,10 +63,25 @@ class Grid(unittest.TestCase):
             for n in shown:
                 for way, back in ((UP, DOWN), (LEFT, RIGHT)):
                     self.assertIn(grid_target(items, n, way), shown)
-                self.assertEqual(grid_target(items, grid_target(items, n, LEFT), RIGHT), n)
+                if n < CHARS_ITEM_SAVE:                  # (the two lines of buttons: test_buttons_go_that_way)
+                    self.assertEqual(grid_target(items, grid_target(items, n, LEFT), RIGHT), n)
             # up from the first row: the lowest line of buttons
             low = max(items[n][2] for n in shown)
             self.assertEqual(items[grid_target(items, 0, UP)][2], low)
+
+    def test_buttons_go_that_way(self):
+        # among the buttons an arrow key leads to one that lies there, as long as there is one (user, 2026-12-22)
+        items = chars_page(True)
+        buttons = range(CHARS_ITEM_SAVE, CHARS_ITEM_SAVE + 5)
+        for n in buttons:
+            _, x, y = items[n]
+            for way, there in ((LEFT, lambda m: m[1] < x), (RIGHT, lambda m: m[1] > x), (UP, lambda m: m[2] < y), (DOWN, lambda m: m[2] > y)):
+                if any(there(items[k]) for k in buttons):
+                    self.assertTrue(there(items[grid_target(items, n, way)]), (n, way))
+        # through both lines from left to right: the row first, then the other one
+        self.assertEqual(self.walk(items, CHARS_ITEM_SAVE, [RIGHT, RIGHT]), CHARS_ITEM_SAVE + 4)
+        self.assertEqual(self.walk(items, CHARS_ITEM_SAVE + 1, [RIGHT, RIGHT]), CHARS_ITEM_SAVE + 4)
+        self.assertEqual(self.walk(items, CHARS_ITEM_SAVE, [DOWN]), CHARS_ITEM_SAVE + 1)
 
     def test_keys(self):
         self.assertFalse(set(KEY_STEPS) & set(range(len(REP_KEYS))))
