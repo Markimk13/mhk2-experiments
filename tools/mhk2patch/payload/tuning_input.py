@@ -727,7 +727,7 @@ def emit_pick_input(a):
     a.jcc_near("jne", "tune_out")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     a.raw("83 F8 %02X" % PICK_N, "cmp         eax,%s" % _imm(PICK_N))
-    a.jcc_short("jb", "pick_update_load")
+    a.jcc_near("jb", "pick_update_load")
     for item, page in ((PICK_ITEM_EDIT, PAGE_KART), (PICK_ITEM_NEXT, PAGE_CHARACTER)):
         a.raw("83 F8 %02X" % item, "cmp         eax,%s" % _imm(item))
         a.jcc_short("jne", "pick_update_not%d" % item)
@@ -735,6 +735,10 @@ def emit_pick_input(a):
             t_mem(a, "83", 7, "km_erw", "cmp         dword ptr %s,0")
             a.buf += b"\0"
             a.jcc_short("jne", "pick_update_erw")
+        else:                                             # (as figl_detach)
+            ins(a, "call tune_match; test eax,eax; jge pick_detach_set; call edit_own")
+            a.jcc_short("js", "pick_detach_done")
+            ins(a, f"mov eax,{TUNE_PRESET_DEFAULT}", f"pick_detach_set:; mov [ebx+{TUNE_LAST}],eax", "pick_detach_done:")
         open_page(a, page)
         a.jmp("tune_out")
         a.label("pick_update_not%d" % item)
@@ -768,8 +772,10 @@ def emit_pick_input(a):
     a.call("preset_load")
     a.call("play_toggle")
     open_page(a, PAGE_TUNING)
-    a.label("pick_update_next")
-    select_item(a, PICK_ITEM_NEXT)
+    a.label("pick_update_next")                           # (opened by "Erweitert": "Bearbeiten", as in the lists)
+    ins(a, f"mov eax,{PICK_ITEM_NEXT}; cmp [ebp+{at(a, 'km_erw')}],0; je pick_update_cursor; mov edx,[esi+0x134]",
+        f"cmp [edx+{PICK_ITEM_EDIT * MENU_ITEM_SIZE}],0; je pick_update_cursor; mov eax,{PICK_ITEM_EDIT}",
+        "pick_update_cursor:; mov [esi+0x148],eax")
     a.jmp("tune_out")
 
     nav_target(a, "pick_target", "pick_nav", PICK_NAV_N, PICK_LAST_ITEM, PICK_ITEM_EDIT)
@@ -949,16 +955,19 @@ def emit_pages_input(a):
     a.label("tune_sub_back")                      # "menu back", or "Zurück": the edit page goes back to
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_KART, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_KART))
     a.jcc_short("jne", "tune_sub_back_chars")     # the tuning page (its cursor on the values' entry)
+    ins(a, f"mov [ebx+{OWN_LIST}],0; call edit_leave")
     open_page(a, PAGE_TUNING)
     a.jmp("tune_out")
     a.label("tune_sub_back_chars")                # "Figuren": its list (its cursor on the values' entry)
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_CHARS, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_CHARS))
     a.jcc_short("jne", "tune_sub_back_itemd")
+    ins(a, f"mov [ebx+{OWN_LIST}],{OWN_LIST_FIGL}; call edit_leave")
     open_page(a, PAGE_FIGL)
     a.jmp("tune_out")
     a.label("tune_sub_back_itemd")                # the items' grid: the same
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_ITEMD, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_ITEMD))
     a.jcc_short("jne", "tune_sub_back_itemx")
+    ins(a, f"mov [ebx+{OWN_LIST}],{OWN_LIST_ITML}; call edit_leave")
     open_page(a, PAGE_ITML)
     a.jmp("tune_out")
     a.label("tune_sub_back_itemx")                # an item's strengths: the grid (the cursor on its button)
@@ -1088,18 +1097,19 @@ def emit_edit_buttons(a):
     """The edit page's buttons: Speichern, Umbenennen, Löschen, Zurücksetzen (edit_save,
     edit_rename, edit_delete, edit_reset; own_rename, tune_out)."""
     # The buttons of the edit pages of the tuning class, "Figuren" and "Items" (OWN_LIST; the lst_
-    # routines: list_slots.py; esi = menu, ebx = GameParameters, ebp = tune_T). "Speichern": values
-    # from an own preset go back into its slot (after the question), others into the first free
-    # slot, then its name; "Umbenennen" and "Löschen" (after the question) work on that slot;
-    # "Zurücksetzen" puts the preset's values back (after the question).
-    a.label("edit_save")
+    # routines: list_slots.py; esi = menu, ebx = GameParameters, ebp = tune_T). "Speichern" ("Kopie
+    # speichern" of an own preset, which itself stays as it was): the values into the first free slot, then its
+    # name; "Umbenennen" and "Löschen" (after the question) work on the own preset's slot; "Zurücksetzen" puts
+    # the preset's values back, for an own one those it had when the page opened (since 1.14 without a question).
+    # Leaving the page (edit_leave): the values of an own preset go into its slot (1.14).
+    a.label("edit_leave")
     a.call("lst_own")
-    a.jcc_short("js", "edit_save_new")
+    a.jcc_short("js", "edit_leave_done")
     a.raw("89 83 " + _le(OWN_CUR), "mov         dword ptr [ebx+%08Xh],eax" % OWN_CUR)
-    t_store(a, CONF_KIND, CONF_OWN_SAVE)
-    open_page(a, PAGE_CONF)
-    a.jmp("tune_out")
-    a.label("edit_save_new")
+    a.jmp("lst_store")
+    a.label("edit_leave_done")
+    a.raw("C3", "ret")
+    a.label("edit_save")
     a.call("lst_free")
     a.jcc_short("jns", "edit_save_slot")
     a.raw("81 EC 00 01 00 00", "sub         esp,100h")      # every slot taken: the explanation says so
@@ -1132,9 +1142,7 @@ def emit_edit_buttons(a):
     open_page(a, PAGE_CONF)
     a.jmp("tune_out")
     a.label("edit_reset")
-    t_store(a, CONF_KIND, CONF_TUNE_RESET)
-    open_page(a, PAGE_CONF)
-    a.jmp("tune_out")
+    ins(a, f"call lst_reset; call play_toggle; mov eax,{EDIT_ITEM_RESET - EDIT_ITEM_SAVE}; call lst_edit; jmp. tune_out")
     # "Umbenennen": the game's name page, with the name of slot OWN_CUR in the field
     a.label("own_rename")
     open_page(a, PAGE_NAME)

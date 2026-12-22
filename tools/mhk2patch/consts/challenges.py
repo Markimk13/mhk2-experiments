@@ -81,15 +81,15 @@ CH_TAB_SCALE, CH_TAB_GREY, CH_TAB_ORANGE = 0.8, "160 160 160 255", "255 170 0 25
 # "Ja, löschen" / "Ja, überschreiben", item 1 "Abbrechen" (selected), then what it is about (the
 # challenge's lines, or the slot and its values) and the question as the title.
 PAGE_CONF = 0x26
-CONF_KIND = 0x008850A0          # 1 delete the saved challenge, 2 delete the own preset, 3 overwrite it,
-                                # 4 reset the stats, 5 reset the achievements (1.13), 6 reset the
-                                # tuning values to their preset (1.13)
-CONF_CHL, CONF_OWN_DELETE, CONF_OWN_SAVE, CONF_ST_RESET, CONF_ACH_RESET, CONF_TUNE_RESET = 1, 2, 3, 4, 5, 6
+CONF_KIND = 0x008850A0          # 1 delete the saved challenge, 2 delete the own preset, 4 reset the stats,
+                                # 5 reset the achievements (1.13); up to 1.14-pre155 also 3 overwrite the own
+                                # preset, 6 reset the values to their preset
+CONF_CHL, CONF_OWN_DELETE, CONF_ST_RESET, CONF_ACH_RESET = 1, 2, 4, 5
 CONF_ERW_RANDOM, CONF_ERW_STD = 7, 8      # "Alles Zufall", "Alles Standard" over values that no preset has (1.14)
 CONF_ITEM_YES, CONF_ITEM_NO = 0, 1
 CONF_Y_CHL = (480, 526)         # the buttons below the challenge's lines (as on the challenge page)
 CONF_Y_OWN = (290, 330)         # ... below the slot and its values (as on the page of own presets)
-TXT_CONF_TITLE0 = 111           # 111..113: the question per CONF_KIND
+TXT_CONF_TITLE0 = 111           # 111, 112: the question per CONF_KIND
 TXT_CONF_DELETE, TXT_CONF_OVERWRITE, TXT_CONF_CANCEL = 114, 115, 116
 # the resets (1.13): the two questions, "Ja, zurücksetzen", the two buttons, what each one clears
 TXT_CONF_RESET_TITLE0, TXT_CONF_RESET, TXT_ST_RESET, TXT_ACH_RESET, TXT_CONF_RESET_INFO0 = 717, 719, 720, 721, 722
@@ -110,11 +110,11 @@ TXT_PICK_HEAD0 = 747            # 747..750
 TXT_PICK_RANDOM = 751           # the button "Zufall" (#43 point 5)
 TXT_PICK_CHANGED, TXT_PICK_EDIT = 752, 753
 # The edit page: the title (with the preset, and its "(geändert)"), the five small buttons, the note
-# that every slot is taken, the captions "Kart" and "Welt"; the question before Zurücksetzen
+# that every slot is taken, the captions "Kart" and "Welt"; "Speichern" of an own preset
 TXT_EDIT_TITLE, TXT_EDIT_CHANGED = 754, 755
 TXT_EDIT_BUTTON0 = 756          # 756..760
 TXT_EDIT_FULL = 761
-TXT_CONF_TUNE_TITLE, TXT_CONF_TUNE_INFO = 762, 763
+TXT_EDIT_COPY = 762             # (763 is free: up to 1.14-pre155 both were the question before Zurücksetzen)
 TXT_EDIT_CAPTION0 = 764         # 764, 765
 ACH_PRESETS_SCALE = 0.55        # (the others 0.6): 14 names take three lines
 CONF_Y_RESET_INFO = 184         # the line of what a reset clears, above the buttons at CONF_Y_OWN

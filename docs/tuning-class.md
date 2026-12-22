@@ -55,10 +55,10 @@ The buttons are at the bottom of the page. *Rename* and *Delete* show only for a
 
 | Button | What it does |
 | --- | --- |
-| *Save* (*Speichern*) | Saves your values as an own preset. See [Own presets](#own-presets). |
+| *Save* (*Speichern*) | Saves your values as an own preset. With an own preset, the button is *Save a copy* (*Kopie speichern*). See [Own presets](#own-presets). |
 | *Rename* (*Umbenennen*) | Renames your own preset. |
 | *Delete* (*Löschen*) | Deletes your own preset. The game asks first. |
-| *Reset* (*Zurücksetzen*) | Sets all values back to the preset that you started from. The game asks first. |
+| *Reset* (*Zurücksetzen*) | Sets all values back to the preset that you started from. For an own preset, these are the values from before you opened the page. |
 
 The computer karts of the tuning class have their settings on the page [Opponents](opponents.md),
 like in every class.
@@ -137,9 +137,9 @@ A name with many wide letters is drawn smaller, so it fits into the column and t
 
 When all 8 slots are full, *Save* shows a message. Delete an own preset first.
 
-When you edit one of your own presets, *Save* saves the changes into it. The game asks
-first: *Yes, overwrite* (*Ja, überschreiben*) or *Cancel* (*Abbrechen*). *Rename* opens the name
-page, and *Delete* empties the slot.
+An own preset saves itself: change its values with *Edit* and leave the page. Until you leave it,
+*Reset* takes your changes back. *Save a copy* (*Kopie speichern*) saves the values as another own
+preset. *Rename* opens the name page, and *Delete* empties the slot.
 
 The lists of [Characters](opponents.md#per-character) and [Items](items.md#per-item) have 8 own presets
 each, saved in the same way.

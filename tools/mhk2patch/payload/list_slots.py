@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import ins
 
 # Per list: prefix of its routines, the values (dwords) and their number, the table of the built-in
 # presets, the own slots, the number behind the built-in ones, the entry of a new save, the dwords of
@@ -238,14 +239,23 @@ def emit_list_slots(a, L):
     a.call(p + "_base")
     a.jmp(p + "_name")
 
+    # Before "Bearbeiten": the chosen entry is the base. Changed values of an own slot can only come from an older
+    # patch or a game closed on the edit page: their base becomes "Standard", or leaving the page would store
+    # them in the slot (edit_leave). Clobbers eax.
+    a.label(p + "_detach")
+    ins(a, f"call {p}_match; test eax,eax; jne {p}_detach_set; call {p}_base; cmp eax,{LIST_OWN0}; jb {p}_detach_done; mov eax,{L.STD}",
+        f"{p}_detach_set:; mov [ebx+{L.LAST}],eax", f"{p}_detach_done:; ret")
+
     # The edit page's title (as edit_title_text): the chosen entry's name, or the base's with
-    # "(geändert)". edx = buffer (100h bytes). Only ebp is needed. Clobbers eax, ecx, edx.
+    # "(geändert)"; an own slot's always has its own name. edx = buffer (100h bytes). Only ebp is needed. Clobbers eax, ecx, edx.
     a.label(p + "_title")
     a.raw("53", "push        ebx")
     a.raw("57", "push        edi")
     a.raw("8B FA", "mov         edi,edx")
     t_mov(a, "ebx", GP_POINTER)
     a.raw("83 EC 7C", "sub         esp,7Ch")      # edit_title_text's frame
+    ins(a, f"mov edx,esp; call {p}_base; cmp eax,{LIST_OWN0}; jb {p}_title_builtin; cmp eax,[ebx+{L.PRESET}]; jne {p}_title_changed",
+        f"{p}_title_builtin:")
     a.raw("8B 83 " + _le(L.PRESET), "mov         eax,dword ptr [ebx+%08Xh]" % L.PRESET)
     a.raw("8B D4", "mov         edx,esp")
     a.raw("85 C0", "test        eax,eax")

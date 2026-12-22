@@ -1,5 +1,4 @@
-"""The question page before a delete, an overwrite or a reset (a saved challenge, an own preset,
-the tuning values, the stats, the achievements).
+"""The question page before a delete or a reset (a saved challenge, an own preset, "Erweitert", the stats, the achievements).
 """
 from ..asm import _imm, _le
 from ..consts import *
@@ -7,7 +6,7 @@ from .common import *
 
 
 def emit_question_page(a):
-    """The question page before a delete, an overwrite or a reset, and its input (conf_build,
+    """The question page before a delete or a reset, and its input (conf_build,
     conf_update)."""
     # The question page (ecx = menu): CONF_ITEM_YES, CONF_ITEM_NO (selected), what it is about,
     # the question as the title (see PAGE_CONF).
@@ -21,8 +20,6 @@ def emit_question_page(a):
     t_mem(a, "8B", 7, CONF_KIND, "mov         edi,dword ptr %s")
     a.raw("83 FF %02X" % CONF_ERW_RANDOM, "cmp         edi,%s" % _imm(CONF_ERW_RANDOM))
     a.jcc_near("jae", "erw_conf_build")                   # "Alles Zufall", "Alles Standard" (advanced.py)
-    a.raw("83 FF %02X" % CONF_TUNE_RESET, "cmp         edi,%s" % _imm(CONF_TUNE_RESET))
-    a.jcc_near("je", "conf_build_tune")
     a.raw("83 FF %02X" % CONF_CHL, "cmp         edi,%s" % _imm(CONF_CHL))
     a.jcc_short("jne", "conf_build_own")
     for text_id, y in zip((TXT_CONF_DELETE, TXT_CONF_CANCEL), CONF_Y_CHL):
@@ -37,10 +34,6 @@ def emit_question_page(a):
     a.raw("83 FF %02X" % CONF_ST_RESET, "cmp         edi,%s" % _imm(CONF_ST_RESET))
     a.jcc_near("jae", "conf_build_reset")
     a.raw("B8 " + _le(TXT_CONF_DELETE), "mov         eax,%s" % _imm(TXT_CONF_DELETE))
-    a.raw("83 FF %02X" % CONF_OWN_SAVE, "cmp         edi,%s" % _imm(CONF_OWN_SAVE))
-    a.jcc_short("jne", "conf_build_yes")
-    a.raw("B8 " + _le(TXT_CONF_OVERWRITE), "mov         eax,%s" % _imm(TXT_CONF_OVERWRITE))
-    a.label("conf_build_yes")
     a.raw("BA " + _le(CONF_Y_OWN[0]), "mov         edx,%s" % _imm(CONF_Y_OWN[0]))
     a.call("tune_button")
     a.raw("B8 " + _le(TXT_CONF_CANCEL), "mov         eax,%s" % _imm(TXT_CONF_CANCEL))
@@ -80,30 +73,6 @@ def emit_question_page(a):
     a.call(STR_DTOR)
     a.raw("83 C4 1C", "add         esp,1Ch")
     a.jmp("conf_build_title")
-    a.label("conf_build_tune")                           # Zurücksetzen on the edit page (1.13): the preset's name
-    for text_id, y in ((TXT_CONF_RESET, CONF_Y_OWN[0]), (TXT_CONF_CANCEL, CONF_Y_OWN[1])):
-        a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
-        a.raw("BA " + _le(y), "mov         edx,%s" % _imm(y))
-        a.call("tune_button")
-    a.raw("81 EC 00 01 00 00", "sub         esp,100h")       # +0 the name (40h), +40h the line
-    a.raw("8B D4", "mov         edx,esp")
-    a.call("lst_base_name")
-    a.raw("8B C4", "mov         eax,esp")
-    a.raw("50", "push        eax")
-    a.raw("68 " + _le(TXT_CONF_TUNE_INFO), "push        %s" % _imm(TXT_CONF_TUNE_INFO))
-    a.raw("8D 44 24 48", "lea         eax,[esp+48h]")
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 0C", "add         esp,0Ch")
-    a.raw("68 " + _le(CONF_Y_RESET_INFO), "push        %s" % _imm(CONF_Y_RESET_INFO))
-    a.raw("8D 44 24 44", "lea         eax,[esp+44h]")
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(ADD_LABEL)
-    a.raw("81 C4 00 01 00 00", "add         esp,100h")
-    a.raw("B8 " + _le(TXT_CONF_TUNE_TITLE), "mov         eax,%s" % _imm(TXT_CONF_TUNE_TITLE))
-    a.call("tune_title")
-    a.jmp_short("conf_build_select")
     a.label("conf_build_title")
     t_mem(a, "8B", 0, CONF_KIND, "mov         eax,dword ptr %s")
     a.raw("83 F8 %02X" % CONF_ST_RESET, "cmp         eax,%s" % _imm(CONF_ST_RESET))
@@ -144,12 +113,6 @@ def emit_question_page(a):
     t_mem(a, "8B", 0, CONF_KIND, "mov         eax,dword ptr %s")
     a.raw("83 F8 %02X" % CONF_ERW_RANDOM, "cmp         eax,%s" % _imm(CONF_ERW_RANDOM))
     a.jcc_near("jae", "erw_conf_yes")
-    a.raw("83 F8 %02X" % CONF_TUNE_RESET, "cmp         eax,%s" % _imm(CONF_TUNE_RESET))
-    a.jcc_short("jne", "conf_yes_nottune")
-    a.call("lst_reset")                                   # the preset's values
-    a.call("play_toggle")
-    a.jmp("conf_no")
-    a.label("conf_yes_nottune")
     a.raw("83 F8 %02X" % CONF_CHL, "cmp         eax,%s" % _imm(CONF_CHL))
     a.jcc_near("je", "chl_delete_yes")
     a.raw("83 F8 %02X" % CONF_ST_RESET, "cmp         eax,%s" % _imm(CONF_ST_RESET))
@@ -166,16 +129,10 @@ def emit_question_page(a):
     a.call("play_toggle")
     a.jmp_short("conf_no")
     a.label("conf_yes_own")
-    a.raw("83 F8 %02X" % CONF_OWN_SAVE, "cmp         eax,%s" % _imm(CONF_OWN_SAVE))
-    a.jcc_short("je", "conf_save")
     a.call("lst_clear")                                   # delete: the slot goes, the values stay ("Geändert")
     a.call("play_toggle")
     a.call("lst_list")
     a.jmp("tune_out")
-    a.label("conf_save")                                  # overwrite: as "Speichern"
-    a.call("lst_store")
-    a.label("conf_own_done")
-    a.call("play_toggle")
     a.label("conf_no")
     t_mem(a, "8B", 0, CONF_KIND, "mov         eax,dword ptr %s")
     a.raw("83 F8 %02X" % CONF_ERW_RANDOM, "cmp         eax,%s" % _imm(CONF_ERW_RANDOM))
@@ -200,13 +157,6 @@ def emit_question_page(a):
     t_store(a, CHL_PREV, CHL_ITEM_DELETE)
     a.jmp("tune_out")
     a.label("conf_no_own")                                # the edit page, on the button that asked
-    for k, kind in ((EDIT_ITEM_DELETE, None), (EDIT_ITEM_SAVE, CONF_OWN_SAVE), (EDIT_ITEM_RESET, CONF_TUNE_RESET)):
-        if kind is not None:
-            a.raw("83 F8 %02X" % kind, "cmp         eax,%s" % _imm(kind))
-            a.jcc_short("jne", "conf_no_not%d" % kind)
-        a.raw("BF " + _le(k - EDIT_ITEM_SAVE), "mov         edi,%s" % _imm(k - EDIT_ITEM_SAVE))
-        if kind is not None:
-            a.label("conf_no_not%d" % kind)
-    a.raw("8B C7", "mov         eax,edi")
+    a.raw("B8 " + _le(EDIT_ITEM_DELETE - EDIT_ITEM_SAVE), "mov         eax,%s" % _imm(EDIT_ITEM_DELETE - EDIT_ITEM_SAVE))
     a.call("lst_edit")
     a.jmp("tune_out")

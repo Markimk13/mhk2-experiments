@@ -170,6 +170,13 @@ versions stay.
 
 ### Changed
 
+- **Menu:** own presets of *Tuning*, *Figuren* and *Items* save themselves when you leave their
+  edit page. *Zurücksetzen* takes back the changes until then, without a question. *Speichern* is
+  called *Kopie speichern* there and saves the values as another own preset. Only *Löschen* still
+  asks. → [Tuning class](docs/tuning-class.md#own-presets)
+- **Menu:** after you choose a preset on *Figuren* or *Items*, the cursor is on *Bearbeiten*, so
+  Enter opens its values. On the tuning page this is so when you come from *Erweitert*; before the
+  character choice it stays on *Weiter*.
 - **Menu:** in the tables (*Figuren*, *Items*, the variants of an item), the arrow keys now move
   from cell to cell in all four directions. Enter opens a cell (◀ ▶), ← and → change its value, and
   Enter or Esc closes it. *Ja* and *Nein* change at once with Enter. Before, ← and → changed the

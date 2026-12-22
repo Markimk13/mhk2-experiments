@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import ins
 
 
 def emit_random_preset(a):
@@ -228,7 +229,7 @@ def list_input(a, L):
     tab = tdisp(a, L.p + "_tab")
     # ecx = menu, [esp+4] = frame time. Up, down, left and right go where figl_nav says (the game's
     # Navigate steps by item number and still serves the mouse); the entry under the cursor shows its
-    # description; Enter on an entry chooses it and moves on to "Zurück"; Enter on "Zufall"
+    # description; Enter on an entry chooses it and moves on to "Bearbeiten" (Enter again edits it, Esc leaves; 1.14); Enter on "Zufall"
     # (#43 point 5) chooses a built-in preset at random and the cursor lands on it; "Bearbeiten" opens
     # the details page, "Zurück" and back go to "Gegner" (the cursor on "Figuren").
     a.label(L.p + "_update")
@@ -303,6 +304,7 @@ def list_input(a, L):
     a.jcc_near("jb", L.p + "_update_choose")
     a.raw("83 F8 %02X" % L.ITEM_EDIT, "cmp         eax,%s" % _imm(L.ITEM_EDIT))
     a.jcc_short("jne", L.p + "_update_notedit")
+    a.call(L.p + "_detach")
     open_page(a, L.PAGE_EDIT)
     a.jmp("tune_out")
     a.label(L.p + "_update_notedit")
@@ -324,12 +326,13 @@ def list_input(a, L):
     a.call("play_toggle")
     open_page(a, L.PAGE)                                    # (the cursor on the chosen entry)
     a.jmp("tune_out")
-    a.label(L.p + "_update_choose")                         # an entry: chosen, then "Zurück"
+    a.label(L.p + "_update_choose")                         # an entry: chosen, then "Bearbeiten"
     a.raw("0F B6 84 85 " + _le(tab), "movzx       eax,byte ptr [ebp+eax*4+%08Xh]" % tab)
     a.call(L.p + "_choose")
     a.call("play_toggle")
     open_page(a, L.PAGE)
-    select_item(a, L.ITEM_BACK)
+    ins(a, f"mov eax,{L.ITEM_EDIT}; mov edx,[esi+0x134]; cmp [edx+{L.ITEM_EDIT * MENU_ITEM_SIZE}],0; jne {L.p}_update_cursor",
+        f"mov eax,{L.ITEM_BACK}", f"{L.p}_update_cursor:; mov [esi+0x148],eax")     # (hidden in the walkthrough: "Zurück")
     a.jmp("tune_out")
 
     nav_target(a, L.p + "_target", L.p + "_nav", L.NAV_N, LIST_LAST_ITEM, L.ITEM_EDIT)

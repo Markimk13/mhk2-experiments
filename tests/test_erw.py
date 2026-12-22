@@ -36,7 +36,7 @@ class Erw(unittest.TestCase):
 
     def test_question_kinds(self):
         self.assertEqual(K.CONF_ERW_STD - K.CONF_ERW_RANDOM, K.ERW_ITEM_STD - K.ERW_ITEM_RANDOM)
-        self.assertGreater(K.CONF_ERW_RANDOM, K.CONF_TUNE_RESET)       # the question page compares with "jae"
+        self.assertGreater(K.CONF_ERW_RANDOM, K.CONF_ACH_RESET)       # the question page compares with "jae"
 
     def test_parts(self):
         rows, more = ["Tempo 120 %", None], ["Karts 20", None]

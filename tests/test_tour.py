@@ -69,7 +69,7 @@ class Tour(unittest.TestCase):
         self.assertEqual((len(xs), sum(xs), xs[1] - xs[0]), (3, 0.0, xs[2] - xs[1]))
         self.assertGreater(xs[1], xs[0])
         for places in (own, builtin):               # Speichern and Zurück keep their places
-            self.assertEqual([places[0], places[-1]], [(-260.0, K.EDIT_Y_UPPER), (260.0, K.EDIT_Y_UPPER)])
+            self.assertEqual([places[0], places[-1]], [(-225.0 if places is own else -260.0, K.EDIT_Y_UPPER), (260.0, K.EDIT_Y_UPPER)])
 
     def test_first_order_of_the_steps(self):
         # what each step of 1.14-pre98 to pre105 had opened, and what it has now

@@ -928,9 +928,9 @@ EDIT_Y_UPPER, EDIT_Y_LOWER = 510, 548
 # between the upper line's buttons. "Figuren" and the grid of "Items" have the same five at the same
 # places (edit_buttons; CHARS_ITEM_SAVE, ITEMD_ITEM_SAVE).
 EDIT_BUTTONS = (
-    (0, (-260.0, EDIT_Y_UPPER), (-260.0, EDIT_Y_UPPER)),  # Speichern
+    (0, (-225.0, EDIT_Y_UPPER), (-260.0, EDIT_Y_UPPER)),  # Speichern; own: Kopie speichern (TXT_EDIT_COPY)
     (1, (-160.0, EDIT_Y_LOWER), None),                    # Umbenennen
-    (2, (0.0, EDIT_Y_UPPER), None),                       # Löschen
+    (2, (45.0, EDIT_Y_UPPER), None),                      # Löschen
     (3, (160.0, EDIT_Y_LOWER), (0.0, EDIT_Y_UPPER)),      # Zurücksetzen
     (4, (260.0, EDIT_Y_UPPER), (260.0, EDIT_Y_UPPER)),    # Zurück
 )

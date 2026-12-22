@@ -6,6 +6,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import ins
 
 
 def limit_label(a, y_push_hex, y_push_text, eax_hex, eax_text, routine="tune_limit_text", size=0x100):
@@ -583,6 +584,11 @@ def emit_edit_page(a):
         else:
             x_builtin, y_builtin = builtin
         a.raw("B8 " + _le(TXT_EDIT_BUTTON0 + text), "mov         eax,%s" % _imm(TXT_EDIT_BUTTON0 + text))
+        if k == 0:                                # an own preset: "Kopie speichern"
+            a.raw("85 FF", "test        edi,edi")
+            a.jcc_short("js", "edit_btns_%d_text" % k)
+            a.raw("B8 " + _le(TXT_EDIT_COPY), "mov         eax,%s" % _imm(TXT_EDIT_COPY))
+            a.label("edit_btns_%d_text" % k)
         a.raw("BA " + _le(y_own), "mov         edx,%s" % _imm(y_own))
         if y_builtin != y_own:
             a.raw("85 FF", "test        edi,edi")
@@ -622,7 +628,7 @@ def emit_edit_page(a):
     a.raw("C3", "ret")
 
     # The edit page's title: "<the preset the values equal>", or the one they came from
-    # with "(geändert)". edx = buffer (100h bytes), ebp = tune_T. Clobbers eax, ecx, edx.
+    # with "(geändert)"; an own preset's always has its own name. edx = buffer (100h bytes), ebp = tune_T. Clobbers eax, ecx, edx.
     # (figl_title and itml_title go on at edit_title_name and edit_title_add, with the same frame.)
     a.label("edit_title_text")
     a.raw("53", "push        ebx")
@@ -631,6 +637,9 @@ def emit_edit_page(a):
     t_mov(a, "ebx", GP_POINTER)
     a.raw("83 EC 7C", "sub         esp,7Ch")      # +0 the name (20h), +20h with "(geändert)" (5Ch)
     a.call("tune_match")
+    ins(a, "push eax; call edit_own; pop eax")            # (pop keeps the flags)
+    a.jcc_short("js", "edit_title_builtin")
+    ins(a, f"cmp eax,[ebx+{TUNE_LAST}]; jne edit_title_changed", "edit_title_builtin:")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("js", "edit_title_changed")
     a.raw("8B D4", "mov         edx,esp")

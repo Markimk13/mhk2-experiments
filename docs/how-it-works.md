@@ -646,9 +646,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   file (`chl_find`) and sets `CH_SAVED` (the entry, −1 = not saved) and `CH_BEST`. *Speichern*
   appends an entry. *Löschen* moves the later entries up by one, cuts the file with
   `SetEndOfFile` and deletes the phantom with `DeleteFileA` (found with `GetProcAddress`).
-- **Question page** (menu page 26h, `conf_build` / `conf_update`). *Löschen* on the list page,
-  *Löschen* or *Speichern* on a filled slot of the own presets, and *Zurücksetzen*, set `CONF_KIND` (0x8850A0:
-  1 challenge, 2 delete slot, 3 overwrite slot) and open it. Item 0 is *Ja, …*, item 1
+- **Question page** (menu page 26h, `conf_build` / `conf_update`). *Löschen* on the list page and
+  on an own preset sets `CONF_KIND` (0x8850A0: 1 challenge, 2 delete slot) and opens it. An own
+  preset is not asked about otherwise: `edit_leave` stores it when its edit page is left. Item 0 is *Ja, …*, item 1
   *Abbrechen* (selected). Then come the challenge's lines or the slot and its values, and the
   question as the title. *Abbrechen* and *menu back* return with the asking button selected.
 - **Best-time column.** For each row with a best time, the list page draws the row's seed
