@@ -156,7 +156,7 @@ versions stay.
 - **Championship:** a new page *Erweitert*, with its button on the championship page, has the settings
   of your championship on three tabs: *Gegner*, *Items* and, in the tuning class, *Tuning*. ← and → switch the
   tab. On the row *Vorlage*, *Pro Figur* or *Pro Item*, ← and → choose a preset at once, and Enter opens its
-  values. The lines
+  values. Changed values stay in the row when you move on. The lines
   under the button show the settings that you changed and then the preset, such as *Gegner: Karts 20,
   Riesen*. The tab says what its preset does. For your own presets, it lists what differs from the
   game, the largest change first: *Ohne Hank; Pumpkin: Größe 200 %, Tempo 150 %*. For changed values, it

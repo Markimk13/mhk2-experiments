@@ -35,7 +35,7 @@ TXT_OPP_VALUES_CHAR_STD = 852   # ... "Standard" (every opponent on it; user, 20
 # The page "Erweitert" (PAGE_ERW): the button on the championship page, the title, the lines under the
 # button ("Tuning: %s", "Gegner: %s", "Items: %s"), the line of "Tuning", the two buttons, their questions
 # (1008, 1009) and what gets lost, the button "Tuning"
-TXT_ERW_BUTTON, TXT_ERW_TITLE, TXT_ERW_PART0, TXT_ERW_TUNE_LINE = 1000, 1001, 1002, 1005
+TXT_ERW_BUTTON, TXT_ERW_TITLE, TXT_ERW_PART0, TXT_ERW_ROW_PLAIN = 1000, 1001, 1002, 1005
 TXT_ERW_RANDOM, TXT_ERW_STD, TXT_ERW_CONF0, TXT_ERW_CONF_INFO = 1006, 1007, 1008, 1010
 # The walkthrough: per page (1..TOUR_PAGES) its title and text, per step reached the next goal (the line on
 # the championship page; behind them the tuning class's two and the one of TOUR_VARS), the sentences of TOUR_PRESETS
@@ -174,6 +174,7 @@ assert max(TXT_ITEMD_TIME_INFO.values()) < TXT_PICK
 # part of the line under "Erweitert"
 TXT_RESET_STD, TXT_RESET_NOW = 1210, 1211
 TXT_RESET_ROW0, TXT_RESET_INFO0, TXT_ERW_V_RESET0 = 1212, 1215, 1218
+TXT_ERW_ROW_HINT = 1223             # as TXT_ERW_ROW_LABEL, with "Enter: Bearbeiten" (on the row of a preset)
 TXT_PAUSE_RESETS = (1221, 1222)      # the changed resets on the pause page, below the line of "Gegner" (as TXT_PAUSE_ITEMS)
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
@@ -334,7 +335,7 @@ assert KARTS_ROW[:2] == (KARTS_RANDOM, KARTS_MAX) and KARTS_RANDOM == KARTS_MIN 
 # them by their labels (km_...). Per-kart arrays are indexed by the kart number (car+304h), the
 # rank arrays by the place (0 = first).
 KART_SECTION = b".mod200d"
-KART_SECTION_SIZE = 0x2000
+KART_SECTION_SIZE = 0x3000
 _KM_BYTES = (KARTS_MAX + 3) // 4 * 4             # one byte per kart, rounded up to dwords
 KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_humans", 4),             # the race's human players (GameMK2+3Ch), set at the race start
@@ -418,6 +419,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_erw", 4),                # 1: the tuning page was opened by "Erweitert" (it goes back there)
             ("km_tab", 4),                # the tab of "Alles Zufall" / "Alles Standard" (the question goes back there)
             ("km_tabedit", 4),            # 1: a tab's row opened the table (it goes back there, else to the list)
+            # the values of "Geändert" that a tab's row has stepped away from (tab_step): the preset they came from + 1 (0:
+            # none), then the values as in GameParameters, for "Items" the variants behind them
+            ("km_keep_tune", 4 + 4 * PRESET_VALUES), ("km_keep_figl", 4 + 4 * CHARS_PRESET_ROWS),
+            ("km_keep_itml", 4 + 4 * len(ITEM_CELLS) + VAR_BLOCK),
             ("km_tabpage", 4),            # the page that is being built (tabs_build)
             ("km_erw2", 4),               # the lines under "Erweitert" behind the first (0..2)
             ("km_chgn", 4),               # the list of changed values on "Erweitert": how many did not fit (chg_add)

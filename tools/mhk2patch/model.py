@@ -386,7 +386,19 @@ def erw_row(texts, settings, desc="", changes=(), width=ERW_ROW_WIDTH):
         desc = "".join(changes[:n])
         if n < len(changes):
             desc += (", " if n else "") + texts[TXT_CHG_MORE] % (len(changes) - n)
-    return erw_wrap(texts[TXT_ERW_ROW] % (settings, desc) if desc else settings)
+    return erw_wrap(settings if not desc else texts[TXT_ERW_ROW] % (settings, desc) if settings else texts[TXT_ERW_ROW_PLAIN] % desc)
+
+
+def preset_steps(entries, at, kept, way):
+    """One press of left (-1) or right (+1) on the row of a preset (tab_step's loop). entries: the numbers there are, in
+    order (0 first for a list: off); at: (entry, "Geändert" now); kept: the entry behind which kept values stand, or None.
+    Returns the new (at, kept)."""
+    entry, changed = at
+    places = [p for e in entries for p in ((e, False), (e, True)) if p == at or not p[1] or (e == kept and not changed)]
+    k = places.index(at) + way
+    if not 0 <= k < len(places):
+        return at, kept
+    return places[k], (entry if changed else None if places[k][1] else kept)
 
 
 CHG_ALL = CHG_SUBJECTS - 1      # the row "Alle"

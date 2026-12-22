@@ -24,7 +24,7 @@ TEXTS = {
         "pick_heads": ("Eigene", "Schnell", "Anders fahren", "Klassen"),
         "pick_changed": "Geändert", "edit": "Bearbeiten",
         "erw_values": ("Tempo %d %%", "verbessert %d", "Karts %s", "ganz hinten", "Spezial %d %%", "Neue Box %s"),
-        "all_presets": "Alle Vorlagen", "erw": "Erweitert", "erw_random": "Alles Zufall", "erw_std": "Alles Standard", "erw_top": "ca. %d km/h",
+        "all_presets": "Alle Vorlagen", "erw": "Erweitert", "erw_random": "Alles Zufall", "erw_std": "Alles Standard", "erw_hint": "Enter: Bearbeiten",
         "chg_more": "+ %d weitere", "chg_all": "Alle", "chg_du": "Dein Kart", "chg_changed": "%s (geändert)",
         "chg_only": ("Nur %s", "Ohne %s", "Fallen", "Alle Figuren", "Alle Items"),
         "reset_vals": ("Standard", "sofort"), "reset_rows": ("Wasser / Abgrund", "Streckenrand", "Reset-Taste"),
@@ -310,11 +310,10 @@ TEXTS = {
         "startpos_row": "Startplatz", "startpos": ("nach Wertung", "ganz hinten"),
         "startpos_info": "Wo startest Du in einer Meisterschaft?<br>Nach Wertung: wie im Spiel."
                          "<br>Ganz hinten: in jedem Rennen vom letzten Platz.",
-        "karts_info": "Wie viele Computer-Karts fahren mit?<br>6 (zu zweit 5): wie im Spiel."
-                      "<br>Mehr: Kopien der Computer-Karts fahren mit (Hank 2 ...)."
+        "karts_info": "Wie viele Computer-Karts fahren mit?<br>6 (zu zweit 5): wie im Spiel. Mehr: Kopien fahren mit (Hank 2 ...)."
                       "<br>Zufall: 1 bis 49, neu für jede Meisterschaft.",
-        "new_info": "Wie viele der sechs Figuren fahren die gelernte<br>Linie? Sie bremsen vor Kurven und"
-                    "<br>kommen seltener von der Strecke ab. 0: wie im Spiel<br>Kopien fahren wie ihre Figur.",
+        "new_info": "Wie viele der sechs Figuren fahren die gelernte Linie?"
+                    "<br>Sie bremsen vor Kurven und kommen seltener von der Strecke ab.<br>0: wie im Spiel. Kopien fahren wie ihre Figur.",
         "perchar_row": "Pro Figur",
         "perchar_info": "Aus: Tempo und Verbesserte Gegner darunter gelten für alle."
                         "<br>Sonst: jede Figur hat eigene Werte, nach der gewählten Vorlage."
@@ -354,8 +353,7 @@ TEXTS = {
                           "Gilt mit Pro Figur in Rennen gegen Computer-Karts.",
         "size_du_info": "Größe deines Karts in Prozent (zu zweit: beide Karts).<br>"
                         "Gilt mit Pro Figur in Rennen gegen Computer-Karts.",
-        "opp_info": "Wie schnell fahren die Computer-Karts?"
-                    "<br>Standard: bis 150 cc 0 %, 200 cc 50 %, ab 250 cc 100 %"
+        "opp_info": "Standard: bis 150 cc 0 %, 200 cc 50 %, ab 250 cc 100 %"
                     "<br>0 %: gebremst wie im Spiel, 100 %: Vollgas wie Du"
                     "<br>über 100 %: mehr Motorkraft als Du, unter 0 %: langsamer",
         "info": ("Länge der Übersetzung, wie der Faktor einer Klasse:<br>länger: höhere Höchstgeschwindigkeit."
@@ -394,7 +392,7 @@ TEXTS = {
         "pick_heads": ("Own", "Fast", "Different", "Classes"),
         "pick_changed": "Changed", "edit": "Edit",
         "erw_values": ("Pace %d %%", "improved %d", "karts %s", "at the back", "Special %d %%", "Box respawn %s"),
-        "all_presets": "All presets", "erw": "Advanced", "erw_random": "Randomize all", "erw_std": "All default", "erw_top": "about %d km/h",
+        "all_presets": "All presets", "erw": "Advanced", "erw_random": "Randomize all", "erw_std": "All default", "erw_hint": "Enter: Edit",
         "chg_more": "+ %d more", "chg_all": "All", "chg_du": "Your kart", "chg_changed": "%s (changed)",
         "chg_only": ("Only %s", "Without %s", "traps", "All characters", "All items"),
         "reset_vals": ("default", "at once"), "reset_rows": ("Water / abyss", "Track border", "Reset key"),
@@ -675,11 +673,10 @@ TEXTS = {
         "startpos_row": "Starting position", "startpos": ("by rank", "at the back"),
         "startpos_info": "Where do you start in a championship?<br>By rank: as in the game."
                          "<br>At the back: from the last place in every race.",
-        "karts_info": "How many computer karts race with you?<br>6 (5 with two players): as in the game."
-                      "<br>More: copies of the computer karts join in (Hank 2 ...)."
+        "karts_info": "How many computer karts race with you?<br>6 (5 with two players): as in the game. More: copies join in (Hank 2 ...)."
                       "<br>Random: 1 to 49, new for every championship.",
-        "new_info": "How many of the six characters drive the learned<br>line? They brake before corners and"
-                    "<br>leave the track less often. 0: as in the game<br>Copies drive like their character.",
+        "new_info": "How many of the six characters drive the learned line?"
+                    "<br>They brake before corners and leave the track less often.<br>0: as in the game. Copies drive like their character.",
         "perchar_row": "Per character",
         "perchar_info": "Off: Pace and Improved opponents below count for all."
                         "<br>Else: each character has its own values, as the chosen preset says."
@@ -719,8 +716,7 @@ TEXTS = {
                           "Counts with Per character in races against computer karts.",
         "size_du_info": "Size of your kart in percent (two players: both karts).<br>"
                         "Counts with Per character in races against computer karts.",
-        "opp_info": "How fast do the computer karts drive?"
-                    "<br>Default: up to 150 cc 0 %, 200 cc 50 %, from 250 cc 100 %"
+        "opp_info": "Default: up to 150 cc 0 %, 200 cc 50 %, from 250 cc 100 %"
                     "<br>0 %: held back as in the game, 100 %: full throttle like you"
                     "<br>above 100 %: more engine power than you, below 0 %: slower",
         "info": ("Length of the gearing, like the factor of a class:<br>longer: higher top speed."
@@ -880,7 +876,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (first + k, t[infos][p[0]].replace("<br>", " ").replace("%", "%%"))         # (through tune_printf)
         for first, infos, presets in ((TXT_ERW_D_FIGL0, "figl_info", CHAR_PRESETS), (TXT_ERW_D_ITML0, "itml_info", ITEM_PRESETS))
         for k, p in enumerate(presets)] + [
-        (TXT_ERW_ROW_LABEL, "<scale 0.55>%s</scale>"), (TXT_ERW_ROW, "%s: " + DESC_GREY),
+        (TXT_ERW_ROW_LABEL, "<scale 0.55>%s</scale>"), (TXT_ERW_ROW, "%s: " + DESC_GREY), (TXT_ERW_ROW_PLAIN, DESC_GREY),
+        (TXT_ERW_ROW_HINT, "<scale 0.55>%s<br>" + TXT_GROUP % t["erw_hint"] + "</scale>"),
         (TXT_CHG_MORE, t["chg_more"]), (TXT_CHG_ALL, t["chg_all"]), (TXT_CHG_DU, t["chg_du"]),
         (TXT_CHG_CHANGED, t["chg_changed"]),
     ] + [(TXT_CHG_CHAR0 + k, s) for k, s in enumerate(t["chg_chars"])] + [
@@ -892,7 +889,6 @@ def text_overrides(lang="de", version=None, lines_only=False):
             t["chg_only"] + t["chg_more_texts"])) + [
         (TXT_CHG_DUR_PCT, t["itemd_cols"][ITEM_COL_DUR] + " %d %%"), (TXT_CHG_VARIANT, "%d %% %s"),
         (TXT_CHG_LIFE_NEVER, t["itemd_cols"][ITEM_COL_LIFE] + " " + t["itemd_never"]),
-        (TXT_ERW_TUNE_LINE, t["erw_top"] + ", %s"),
         (TXT_ERW_RANDOM, t["erw_random"]), (TXT_ERW_STD, t["erw_std"]),
         (TXT_ERW_CONF0, title % t["erw_conf"][0]), (TXT_ERW_CONF0 + 1, title % t["erw_conf"][1]),
         (TXT_ERW_CONF_INFO, "<scale 0.7>%s</scale>" % t["erw_conf_info"]),
@@ -1186,7 +1182,6 @@ def text_overrides(lang="de", version=None, lines_only=False):
     erw_lines = [longest[TXT_ERW_PART0 + k] % part
                  for k, part in enumerate((max(tune_names + ["x" * 15], key=len), erw_opp, erw_items))]
     assert len(longest[TXT_CHAMP_OPP_VALUES] % "<br>".join(erw_lines)) < CHAMP_LINE_BUF
-    assert len(longest[TXT_ERW_TUNE_LINE] % (9999, "x" * 0x1F)) < OPP_TEXT_BUF
     # "Riesen (geändert)" (figl_row_name and so on: 20h bytes), a changed value (chg_fact: 40h)
     assert all(len(longest[TXT_CHG_CHANGED] % n) < 0x20 for n in list_names + tune_names)
     assert all(len(longest[n]) + 10 < 0x40 for n in range(TXT_CHG_TUNE0, TXT_CHG_LAST + 1))

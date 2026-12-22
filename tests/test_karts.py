@@ -38,7 +38,7 @@ class KartsRow(unittest.TestCase):
         self.assertEqual((p.OPP_ITEM_PERCHAR, p.OPP_ITEM_GAPS, p.OPP_HIDDEN_ROWS), (2, (2, 5), (9, 10)))
         # the page's items: the rows, "Figuren", "Zurück", the "Am Limit" label, the explanation
         self.assertEqual(p.TUNE_LIMIT_ITEM["opp"], len(OPP_ITEM_ROWS) + 2)
-        last_y = p.OPP_Y0 + p.OPP_Y_STEP * (len(OPP_ITEM_ROWS) - 1) + 2 * p.OPP_Y_GAP
+        last_y = p.OPP_Y0 + p.OPP_Y_STEP * 4 + p.OPP_Y_GAP      # "Verbesserte Gegner", above the explanation
         self.assertGreaterEqual(p.TUNE_Y_INFO["opp"], last_y + 25)
 
     def test_row_values(self):

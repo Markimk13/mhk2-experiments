@@ -24,8 +24,7 @@ def erw_value(a, off, std, text_id):
 
 
 def emit_erw_texts(a):
-    """The names of what is chosen: erw_opp, erw_items (the parts of the lines under the button "Erweitert"),
-    erw_tune_text (the line of "Tuning" on the page)."""
+    """The names of what is chosen: erw_tune_name, erw_opp, erw_items (the parts of the lines under the button "Erweitert")."""
     # The name of the tuning values' preset ("Geändert" without one) into edx (20h bytes).
     # ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("erw_tune_name")
@@ -38,28 +37,6 @@ def emit_erw_texts(a):
     a.raw("52", "push        edx")
     a.call("tune_printf")
     a.raw("83 C4 08", "add         esp,8")
-    a.raw("C3", "ret")
-
-    # "ca. 220 km/h, Mondfahrt" into edx (OPP_TEXT_BUF bytes). ebp = tune_T. Clobbers eax, ecx, edx.
-    a.label("erw_tune_text")
-    a.raw("53", "push        ebx")
-    a.raw("56", "push        esi")
-    a.raw("8B F2", "mov         esi,edx")
-    t_mov(a, "ebx", GP_POINTER)
-    a.raw("83 EC 20", "sub         esp,20h")
-    a.raw("8B D4", "mov         edx,esp")
-    a.call("tune_row_name")
-    a.raw("8D 93 " + _le(TUNE_VALUES), "lea         edx,[ebx+%08Xh]" % TUNE_VALUES)
-    a.call("tune_top")
-    a.raw("8B CC", "mov         ecx,esp")
-    a.raw("51", "push        ecx")
-    a.raw("50", "push        eax")
-    a.raw("68 " + _le(TXT_ERW_TUNE_LINE), "push        %s" % _imm(TXT_ERW_TUNE_LINE))
-    a.raw("56", "push        esi")
-    a.call("tune_printf")
-    a.raw("83 C4 30", "add         esp,30h")
-    a.raw("5E", "pop         esi")
-    a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")
 
     # What stands for the whole page "Gegner" / "Items" into edx (OPP_TEXT_BUF bytes; model.erw_parts): with "Pro

@@ -151,7 +151,8 @@ and 7700 bytes of data in a new section, `.mod200`.
   the page's own: the three tabs, *Alles Zufall* and *Alles Standard* (`TAB_ITEM0`). A tab that is not open is
   an empty label, which the keys skip. `tab_nav` takes the place of the game's `Menu::Navigate` on these
   pages. It finds the next item from the places of the items, like in the tables. `tab_step` changes the
-  preset of a row, and `tab_enter` opens its table. `km_tabedit` notes that a tab opened the table, so
+  preset of a row. When it leaves changed values, it keeps them in `km_keep_*`, behind the preset they came
+  from (`model.preset_steps`). `tab_enter` opens its table. `km_tabedit` notes that a tab opened the table, so
   Esc leads back to the row and not to the list. `km_erw` does the same for the tuning page.
 - **Alles Zufall** (1.14, `payload/advanced.py`). It uses the draws of the three lists' own *Zufall*. The
   other rows of *Gegner* and *Items* each take a value of a table (`ERW_DRAWS`, the game's `rand() % n`).
@@ -163,7 +164,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   (0x42FF65). The car keeps its own kart number at car + 304h.
 - **Arrays of 7.** The game parameters keep 7 slots per field, and the highscore tables follow
   right behind them. So the patch moves what must grow into a new writable section, `.mod200d`
-  (8 KB): the race state's planners (11 sites, from +E8h), and the points, total times, standings
+  (12 KB): the race state's planners (11 sites, from +E8h), and the points, total times, standings
   and race ranks of every kart. Slots 0..6 go back into the game parameters after each race, so
   the game's own code and save stay as they are.
 - **Championship.** `kart_grid` (fn 0x4061E0) puts the kart of the standings' place p on grid

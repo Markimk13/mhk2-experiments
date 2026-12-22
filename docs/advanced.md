@@ -51,11 +51,16 @@ Each tab has one row for its preset: *Preset* (*Vorlage*) on *Tuning*, *Per char
 - Press ← or → to choose another preset. Your own presets come after the built-in ones.
 - *Per character* and *Per item* start at *Off* (*Aus*). → switches them on, ← before the first preset switches
   them off.
-- Press Enter to open the values of the preset. Esc takes you back to the tab.
+- Press Enter to open the values of the preset. The line *Enter: Edit* (*Enter: Bearbeiten*) on the tab reminds you. Esc takes
+  you back to the tab.
 - *All presets* (*Alle Vorlagen*) opens the list of all presets, with a text about each one.
 
-When you changed the values of a preset and did not save them, → opens the list. So you do not lose
-your values by accident.
+When you changed the values of a preset and did not save them, the row shows *Changed* (*Geändert*) or the name
+with *(changed)*. ← and → move on from there too. The tab keeps your values, right after the preset that they came
+from: press ← or → until you see them again.
+
+- The tab keeps one set of values. When you change another preset and move on, the new values replace the old ones.
+- The values are gone when you close the game while another preset is chosen. Save them as your own preset to keep them.
 
 ### The text of a tab
 
@@ -63,12 +68,12 @@ The text shows the current settings, then the preset and, in grey, what it does.
 example: *Computer karts 12, Dwarfs: Computer karts at size 50 %, your kart as always*. You see it while
 the cursor is on the tab, on the row of the preset or on a button. On other rows, a text explains the row.
 
-- For *Tuning*, the grey text lists the gearing and every value that is not 100 %.
+- For *Tuning*, the text is only the gearing and every value that is not 100 %. The top speed is in the line below.
 - For your own presets, it lists what differs from the game. First it says who takes part, such as *Without
   Hank* or *Only traps* (*Nur Fallen*: hole, fake box and X field). Then come the values of each character or item:
   *Pumpkin: size 200 %, pace 150 %*.
 - For values that you changed, it names the preset you started from and lists only your changes:
-  *Giants (changed): Hank: size 200 %*.
+  *Giants (changed): Hank: size 200 %*. On *Tuning*, the name is only in the row.
 - For an item with your own variants, each variant shows its chance and its strongest change:
   *Fake box: 70 % Size 50 %, 25 % Size 200 %*.
 

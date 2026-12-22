@@ -357,8 +357,7 @@ def emit_erw_rows(a):
         t_mov(a, "ebx", GP_POINTER)
         a.raw("C6 44 24 %02X 00" % ROW_L, "mov         byte ptr [esp+%s],0" % _imm(ROW_L))
         if p == "tune":
-            a.raw("8B D4", "mov         edx,esp")
-            a.call("erw_tune_text")
+            ins(a, "mov byte [esp],0")                       # (the row shows the name, the "Am Limit" line the top speed)
         else:
             row_settings(a, p)
         # the list in the room that is left; when not everything fits, again with room for "+ 5 weitere"
@@ -398,6 +397,8 @@ def emit_erw_rows(a):
     a.jcc_short("je", "erw_row_out")
     a.raw("8D 44 24 %02X" % ROW_L, "lea         eax,[esp+%s]" % _imm(ROW_L))
     a.raw("8D B4 24 " + _le(ROW_R), "lea         esi,[esp+%08Xh]" % ROW_R)
+    ins(a, f"cmp byte [esp],0; jne erw_row_named; push eax; push {TXT_ERW_ROW_PLAIN}; push esi; call tune_printf; add esp,12; jmp erw_row_out",
+        "erw_row_named:")
     a.raw("8B CC", "mov         ecx,esp")
     a.raw("50", "push        eax")
     a.raw("51", "push        ecx")

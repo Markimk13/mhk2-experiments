@@ -39,7 +39,7 @@ NOT_SELECTABLE = {
         "TXT_CH_LEFT", "TXT_SPEED", "TXT_ST_POPUP", ("TXT_CH_FIN_GOLD", 3), ("TXT_FINISH_PLACE", K.KARTS_MAX - 7),
         "TXT_KART_PLACE", "TXT_RS_TT", "TXT_RS_RACE"],
     "lines on the pause page": [
-        "TXT_PAUSE_VALUES", "TXT_PAUSE_PLAIN", "TXT_PAUSE_TUNING", "TXT_PAUSE_OPP", "TXT_PAUSE_ITEMS", "TXT_PAUSE_RESETS", "TXT_TOP_PAUSE",
+        "TXT_PAUSE_VALUES", "TXT_PAUSE_PLAIN", "TXT_PAUSE_TUNING", "TXT_PAUSE_OPP", "TXT_PAUSE_ITEMS", "TXT_PAUSE_RESETS", "TXT_ERW_ROW_HINT", "TXT_TOP_PAUSE",
         "TXT_CH_P_DAILY", "TXT_CH_P_DAILY_NONE", "TXT_CH_P_RANDOM", "TXT_CH_P_DRAW", "TXT_CH_P_MEDALS"],
 }
 # Its arrows are its own, at full size; the menu's go to <marker> tags too small to see (texts.py).

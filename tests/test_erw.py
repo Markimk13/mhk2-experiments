@@ -7,7 +7,7 @@ import unittest
 import helpers  # noqa: F401 - puts tools on sys.path
 import mhk2patch.consts as K
 from mhk2patch.model import (changes_chars, changes_items, changes_tune, erw_line, erw_parts, erw_row, erw_width,
-                             erw_wrap, var_save)
+                             erw_wrap, preset_steps, var_save)
 from mhk2patch.texts import text_overrides
 
 
@@ -21,9 +21,13 @@ class Erw(unittest.TestCase):
         # tab row, the rows, the text of up to five lines (four under the eight rows of "Gegner"), "Alles Zufall", "Zurück"
         self.assertGreaterEqual(K.TUNE_Y0 + 8 - (K.TAB_Y + 35), 12)
         for name in ("erw", "opp", "items"):
-            self.assertGreaterEqual(K.TAB_Y_ALL + 8 - (K.TUNE_Y_INFO[name] + 21 + (3 if name == "opp" else 4) * 23), 16)
-        last = K.OPP_Y0 + 7 * K.OPP_Y_STEP + len(K.OPP_ITEM_GAPS) * K.OPP_Y_GAP
-        self.assertGreaterEqual(K.TUNE_Y_INFO["opp"] + 5 - (last + 35), 8)
+            if name != "opp":                                       # (and "Enter: Bearbeiten")
+                self.assertGreaterEqual(K.TAB_Y_ALL + 8 - (K.TUNE_Y_INFO[name] + 21 + 5 * 23), 16)
+        # "Gegner": five rows, the explanation (four lines), the resets; with "Pro Figur" on four rows, one line more
+        for rows, y, lines in ((5, K.TUNE_Y_INFO["opp"], 4), (4, K.OPP_Y_INFO_ON, 5)):
+            self.assertGreaterEqual(y + 5 - (K.OPP_Y0 + (rows - 1) * K.OPP_Y_STEP + K.OPP_Y_GAP + 35), 8)
+            self.assertGreaterEqual(K.OPP_Y_RESETS + 8 - (y + 21 + (lines - 1) * 23), 10)
+        self.assertGreaterEqual(K.TAB_Y_ALL + 8 - (K.OPP_Y_RESETS + 2 * K.OPP_Y_STEP + 35), 14)
         self.assertGreaterEqual(K.TUNE_Y_BACK - K.TAB_Y_ALL, 40)
         # the championship page: the picture, the button with one to three lines of 28 units, the walkthrough's
         # goal, the game's line at 505
@@ -144,9 +148,9 @@ class Erw(unittest.TestCase):
         # up to five lines of at most 82 characters (8.1 pixels each of the 688 at scale 0.55), whole entries
         for lang in ("de", "en"):
             t = dict(text_overrides(lang, lines_only=True))
-            rows = [erw_row(t, t[K.TXT_ERW_TUNE_LINE] % (999, t[K.preset_text_id(n)]), changes=changes_tune(t, values))
+            rows = [erw_row(t, "", changes=changes_tune(t, values))
                     for n, (_, values) in enumerate(K.TUNE_PRESETS)]
-            rows.append(erw_row(t, t[K.TXT_ERW_TUNE_LINE] % (999, "W" * 15), changes=changes_tune(t, [399] * 8)))
+            rows.append(erw_row(t, "", changes=changes_tune(t, [399] * 8)))
             self.assertLessEqual(max(r.count("<br>") for r in rows), 4)
             self.assertNotIn(t[K.TXT_CHG_MORE][:3], "".join(rows[:-1]), lang)                  # a built-in one has room
             for first, name0, n, line, value in (
@@ -163,10 +167,22 @@ class Erw(unittest.TestCase):
                         self.assertLessEqual(rows[-1].count("<br>"), 3)
                     self.assertIn(t[K.TXT_CHG_MORE][:2], rows[-1])
             for row in rows:
-                self.assertLess(len(row) + 32, K.TAB_TEXT_BUF)
+                self.assertLess(len(t[K.TXT_ERW_ROW_HINT] % row), K.TAB_TEXT_BUF)
                 self.assertLessEqual(row.count("<br>"), 4)
                 for part in row.split("<br>"):
                     self.assertLessEqual(erw_width(part), 82, (lang, row))
+
+    def test_preset_steps(self):
+        # "Geändert" stands right behind the preset it came from, and every way back leads to it
+        entries, at, kept = [0, 1, 2, 4], (2, True), None
+        for way, want in ((1, (4, False)), (1, (4, False)), (-1, (2, True)), (-1, (2, False)), (-1, (1, False)), (-1, (0, False)),
+                          (-1, (0, False)), (1, (1, False)), (1, (2, False)), (1, (2, True)), (1, (4, False)), (1, (4, False))):
+            at, kept = preset_steps(entries, at, kept, way)
+            if want == (2, True):
+                self.assertIsNone(kept)
+            self.assertEqual(at, want)
+        self.assertEqual(preset_steps(entries, (1, True), None, 1), ((2, False), 1))
+        self.assertEqual(preset_steps(entries, (2, True), None, -1), ((2, False), 2))
 
     def test_opp_rows_fit(self):
         # under the eight rows of "Gegner" is room for four lines: random characters, the rows' explanations
@@ -179,7 +195,8 @@ class Erw(unittest.TestCase):
                 row = erw_row(t, t[K.TXT_OPP_VALUES_PRESET] % ("49", "W" * 15), changes=changes_chars(t, v, K.char_preset_values(1)), width=K.ERW_OPP_WIDTH)
                 self.assertLessEqual(row.count("<br>"), 3, row)
             for row in K.OPP_ITEM_ROWS:
-                self.assertLessEqual(t[K.TXT_INFO[row - 1]].count("<br>"), 3)
+                self.assertLessEqual(t[K.TXT_INFO[row - 1]].count("<br>"), 2)              # (larger: 26 a line)
+                self.assertLessEqual(max(map(erw_width, t[K.TXT_INFO[row - 1]].split("<br>"))), 75)
 
     def test_random_rows(self):
         # "Alles Zufall" draws each row that no preset holds from values its row has, never the switches
@@ -202,7 +219,6 @@ class Erw(unittest.TestCase):
 
     def test_texts(self):
         t = dict(text_overrides("de", lines_only=True))
-        self.assertEqual(t[K.TXT_ERW_TUNE_LINE] % (220, "Mondfahrt"), "ca. 220 km/h, Mondfahrt")
         for lang in ("de", "en"):                                       # text-20.csv splits at ";"
             for k, v in text_overrides(lang, lines_only=True):
                 if K.TXT_ERW_BUTTON <= k <= K.TXT_CHG_LAST:

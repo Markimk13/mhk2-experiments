@@ -21,6 +21,28 @@ def f32(x):
     return "0x%X" % struct.unpack("<I", struct.pack("<f", x))[0]
 
 
+# the lists of presets whose changed values a step keeps: prefix, the values (dwords), how many, the preset copied last
+KEPT = (("tune", TUNE_VALUES, PRESET_VALUES, TUNE_LAST), ("figl", CHAR_TEMPO_VALUES, CHARS_PRESET_ROWS, FIGL_LAST),
+        ("itml", ITEM_CELL_VALUES, len(ITEM_CELLS), ITML_LAST))
+
+
+def step_loop(a, p, first, end, own, last, tour):
+    """tab_step's way through one list (model.preset_steps): from entry eax (ecx = 1: behind it) to the next one there is,
+    for each step left. Entries first..end-1 are the built-in ones, own..last-1 the own slots (from `tour` on)."""
+    s = "tab_step_" + p
+    ins(a, f"push ecx; mov edx,[esp+4]", f"{s}_loop:; test edx,edx; js {s}_down; test ecx,ecx; jne {s}_up; inc ecx; jmp {s}_kept",
+        f"{s}_up:; xor ecx,ecx; inc eax", *([f"cmp eax,{end}; jne {s}_up_own; mov eax,{own}", f"{s}_up_own:"] if own != end else []),
+        f"cmp eax,{last}; jb {s}_entry; pop ecx; jmp. {s}_done",
+        f"{s}_down:; dec ecx; jns {s}_entry; mov ecx,1; dec eax; cmp eax,{first}; jl. {s}_off",
+        *([f"cmp eax,{own - 1}; jne {s}_kept; mov eax,{end - 1}"] if own != end else []),
+        f"{s}_kept:; cmp [esp],0; jne {s}_loop; lea edi,[eax+1]; cmp [ebp+{at(a, 'km_keep_' + p)}],edi; jne {s}_loop; call keep_back_{p}; jmp {s}_moved",
+        f"{s}_entry:; cmp eax,{own}; jb {s}_ptr")
+    t_tour(a, tour)
+    ins(a, f"jb {s}_loop; {s}_ptr:; call {'tune_preset_ptr' if p == 'tune' else p + '_ptr'}; je {s}_loop; cmp [esp],0; je {s}_take; call keep_{p}",
+        f"{s}_take:; " + (f"mov [ebx+{TUNE_LAST}],eax; call preset_load" if p == "tune" else f"call {p}_choose"),
+        f"{s}_moved:; pop ecx; dec [esp+4]; jne. {s}_next; jmp. {s}_done")
+
+
 def emit_tabs_page(a):
     """What the three pages share: tab_of, tabs_build, tab_info, tab_go. esi = menu, ebp = tune_T in all of them."""
     # Which tab is the page? "equal" with eax = its number and edx = the item of the first tab. Clobbers ecx.
@@ -63,13 +85,18 @@ def emit_tabs_page(a):
     ins(a, f"tab_info:; call tab_of; jne. tab_info_no; push eax; mov eax,{SEL}; call tune_item_row; pop edx; test eax,eax; jle tab_info_show",
         f"cmp eax,{ROW_PERCHAR}; jne tab_info_items; cmp [ebx+{PERCHAR_VALUE}],0; je. tab_info_no; jmp tab_info_show",
         f"tab_info_items:; cmp eax,{ROW_ITEM_PERITEM}; jne. tab_info_no; cmp [ebx+{ITEM_PERITEM_VALUE}],0; je. tab_info_no",
-        f"tab_info_show:; sub esp,{2 * TAB_TEXT_BUF}; cmp edx,1; mov edx,esp; jb tab_info_tune; je tab_info_opp",
+        f"tab_info_show:; push {TXT_ERW_ROW_LABEL}; test eax,eax; js tab_info_text; cmp edx,1; jb tab_info_hint0; je tab_info_hint1")
+    for k, step in ((2, TOUR_EVERYTHING), (1, TOUR_CHARS_EDIT), (0, TOUR_TUNE_MORE)):      # (as tab_enter)
+        a.label("tab_info_hint%d" % k)
+        t_tour(a, step)
+        ins(a, "jmp tab_info_hint" if k else "tab_info_hint:; jb tab_info_text; mov [esp],%d" % TXT_ERW_ROW_HINT)
+    ins(a, f"tab_info_text:; sub esp,{2 * TAB_TEXT_BUF}; cmp edx,1; mov edx,esp; jb tab_info_tune; je tab_info_opp",
         "call erw_row_items; jmp tab_info_set", "tab_info_tune:; call erw_row_tune; jmp tab_info_set",
-        f"tab_info_opp:; call erw_row_opp", f"tab_info_set:; mov ecx,esp; lea eax,[esp+{TAB_TEXT_BUF}]; push ecx; push {TXT_ERW_ROW_LABEL}; push eax",
+        f"tab_info_opp:; call erw_row_opp", f"tab_info_set:; mov ecx,esp; lea eax,[esp+{TAB_TEXT_BUF}]; push ecx; push [esp+{2 * TAB_TEXT_BUF + 4}]; push eax",
         f"call tune_printf; add esp,12; mov ecx,{PAGE}")
     for page, _, _, name in TABS:
         ins(a, f"mov eax,{TUNE_LIMIT_ITEM[name] + 1}", *([f"cmp ecx,{page}; je tab_info_item"] if name != "items" else []))
-    ins(a, f"tab_info_item:; lea edx,[esp+{TAB_TEXT_BUF}]; call item_setstr; add esp,{2 * TAB_TEXT_BUF}; " + YES, "tab_info_no:; " + NO)
+    ins(a, f"tab_info_item:; lea edx,[esp+{TAB_TEXT_BUF}]; call item_setstr; add esp,{2 * TAB_TEXT_BUF + 4}; " + YES, "tab_info_no:; " + NO)
 
 
 def emit_tabs_input(a):
@@ -144,40 +171,47 @@ def emit_tabs_input(a):
         ins(a, "jmp. tune_out")
 
     # Left / right on the row of a preset (from tune_change): eax = row, edx = the way, km_steps = how often (0: once).
-    # Off, then the built-in presets, then the own ones; it stops at both ends. "Geändert" is never overwritten:
-    # right opens the list, left switches off.   [esp] the way, +4 the steps left, +8 the switch before (a list)
+    # Off, then the built-in presets, then the own ones; it stops at both ends. The values of "Geändert" are kept
+    # when a step leaves them (km_keep_...) and stand right behind the preset they came from, until they are reached again;
+    # a step from other changed values replaces them.
+    # In the loop: eax = the entry, ecx = 1 behind it (the place of "Geändert"), [esp] = 1: the values are "Geändert"
+    # now, +4 the way, +8 the steps left, +12 the switch before (a list).
     ins(a, "tab_step:; push ebx; push edi; mov edi,eax")
     t_mov(a, "ebx", GP_POINTER)
     ins(a, f"mov ecx,[ebp+{at(a, 'km_steps')}]; mov [ebp+{at(a, 'km_steps')}],0; test ecx,ecx; jne tab_step_go; inc ecx", "tab_step_go:")
-    ins(a, f"test edi,edi; je tab_step_tune; cmp edi,{ROW_PERCHAR}; je. tab_step_figl; jmp. tab_step_itml",
-        "tab_step_tune:; push ecx; push edx",
-        "tab_step_tune_next:; call tune_match; test eax,eax; js tab_step_tune_list")
+    ins(a, f"cmp edi,{ROW_PERCHAR}; je. tab_step_figl; ja. tab_step_itml", "push eax; push ecx; push edx")
     t_tour(a, TOUR_TUNE_MORE)
-    ins(a, "jb tab_step_tune_list", f"tab_step_tune_on:; add eax,[esp]; js tab_step_tune_done; cmp eax,{PRESETS_ALL}; jae tab_step_tune_done",
-        f"cmp eax,{len(TUNE_PRESETS)}; jb tab_step_tune_take")
-    t_tour(a, TOUR_TUNE_ALL)
-    ins(a, "jb tab_step_tune_done", "tab_step_tune_take:; call tune_preset_ptr; je tab_step_tune_on",
-        f"mov [ebx+{TUNE_LAST}],eax; call preset_load; dec [esp+4]; jne tab_step_tune_next",
-        "tab_step_tune_done:; pop edx; pop ecx; jmp. tab_step_refresh",
-        "tab_step_tune_list:; pop edx; pop ecx; call tab_list; jmp. tab_step_out")
+    ins(a, "jae tab_step_tune_next; add esp,12; call tab_list; jmp. tab_step_out",
+        f"tab_step_tune_next:; call tune_match; xor ecx,ecx; test eax,eax; jns tab_step_tune_from; inc ecx; mov eax,[ebx+{TUNE_LAST}]",
+        f"cmp eax,{PRESETS_ALL}; jb tab_step_tune_from; mov eax,{TUNE_PRESET_DEFAULT}", "tab_step_tune_from:")
+    step_loop(a, "tune", 0, len(TUNE_PRESETS), len(TUNE_PRESETS), PRESETS_ALL, TOUR_TUNE_ALL)
+    ins(a, "tab_step_tune_off:; pop ecx", "tab_step_tune_done:; add esp,12; jmp. tab_step_refresh")
     for p, n, preset, switch, on, step, (page, row, _, _) in (
             ("figl", FIGL_N, CHARS_PRESET_VALUE, PERCHAR_VALUE, PERCHAR_ON, TOUR_CHARS_EDIT, TABS[1]),
             ("itml", ITML_N, ITEM_PRESET_VALUE, ITEM_PERITEM_VALUE, 1, TOUR_EVERYTHING, TABS[2])):
         s = "tab_step_" + p
         ins(a, f"{s}:; push [ebx+{switch}]; push ecx; push edx",
             f"{s}_next:; mov edx,[esp]; cmp [ebx+{switch}],0; jne {s}_on; test edx,edx; js. {s}_done",
-            f"mov [ebx+{switch}],{on}" + (f"; cmp [ebx+{preset}],{CHARS_STD}; jne {s}_count; mov eax,1; call {p}_choose" if p == "figl" else "") + f"; jmp {s}_count",
-            f"{s}_on:; mov eax,[ebx+{preset}]; test eax,eax; jne {s}_entry; test edx,edx; js {s}_off",
-            f"add esp,12; call tab_list; jmp. tab_step_out",
-            f"{s}_entry:; add eax,edx; je {s}_off; cmp eax,{n}; jne {s}_low; mov eax,{LIST_OWN0}",
-            f"{s}_low:; cmp eax,{LIST_OWN0 - 1}; jne {s}_own; mov eax,{n - 1}",
-            f"{s}_own:; cmp eax,{LIST_OWN0}; jb {s}_ptr; cmp eax,{LIST_OWN0 + LIST_SLOTS}; jae {s}_done")
-        t_tour(a, step)
-        ins(a, f"jb {s}_done; {s}_ptr:; call {p}_ptr; je {s}_entry",
-            f"call {p}_choose", f"{s}_count:; dec [esp+4]; jne. {s}_next; jmp {s}_done",
-            f"{s}_off:; mov [ebx+{switch}],0",
+            f"mov [ebx+{switch}],{on}" + (f"; cmp [ebx+{preset}],{CHARS_STD}; jne {s}_switched; mov eax,1; call {p}_choose" if p == "figl" else ""),
+            f"{s}_switched:; dec [esp+4]; jne {s}_next; jmp. {s}_done",
+            f"{s}_on:; xor ecx,ecx; mov eax,[ebx+{preset}]; test eax,eax; jne {s}_from; call {p}_base; mov ecx,1", f"{s}_from:")
+        step_loop(a, p, 1, n, LIST_OWN0, LIST_OWN0 + LIST_SLOTS, step)
+        ins(a, f"{s}_off:; pop ecx; mov [ebx+{switch}],0",
             f"{s}_done:; pop edx; pop ecx; pop ecx; cmp ecx,[ebx+{switch}]; je. tab_step_refresh")
         open_page(a, page)                                     # switched on or off: other rows
         select_item(a, row)
         ins(a, "jmp. tab_step_refresh")
     ins(a, f"tab_step_refresh:; or [ebx+{INFO_SHOWN}],-1; call tune_refresh; call play_toggle", "tab_step_out:; pop edi; pop ebx; ret")
+
+    # What a step does with "Geändert": keep_<list> stores the values and the preset they came from; keep_back_<list> puts
+    # them back. ebx = GameParameters, ebp = tune_T. Keep every register.
+    for p, values, n, last in KEPT:
+        keep = at(a, "km_keep_" + p)
+        base = (f"mov eax,[ebx+{TUNE_LAST}]; cmp eax,{PRESETS_ALL}; jb keep_tune_base; mov eax,{TUNE_PRESET_DEFAULT}; keep_tune_base:"
+                if p == "tune" else f"call {p}_base")
+        ins(a, f"keep_{p}:; pushad; {base}; inc eax; mov [ebp+{keep}],eax; lea esi,[ebx+{values}]; lea edi,[ebp+{at(a, 'km_keep_' + p, 4)}]; mov ecx,{n}; rep movsd",
+            *([f"lea esi,[ebx+{var_block(0)}]; mov ecx,{VAR_BLOCK // 4}; rep movsd"] if p == "itml" else []), "popad; ret",
+            f"keep_back_{p}:; pushad; mov eax,[ebp+{keep}]; mov [ebp+{keep}],0; dec eax; mov [ebx+{last}],eax",
+            *([f"mov [ebx+{CHARS_PRESET_VALUE if p == 'figl' else ITEM_PRESET_VALUE}],0"] if p != "tune" else []),
+            f"lea esi,[ebp+{at(a, 'km_keep_' + p, 4)}]; lea edi,[ebx+{values}]; mov ecx,{n}; rep movsd",
+            *([f"lea edi,[ebx+{var_block(0)}]; mov ecx,{VAR_BLOCK // 4}; rep movsd"] if p == "itml" else []), "popad; ret")

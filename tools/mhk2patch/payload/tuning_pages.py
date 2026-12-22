@@ -413,9 +413,11 @@ def emit_edit_page(a):
     ins(a, f"cmp ebx,{PAGE_ERW}; je sub_build_info_erw")
     a.raw("BF " + _le(TUNE_Y_INFO["opp"]), "mov         edi,%s" % _imm(TUNE_Y_INFO["opp"]))
     a.raw("83 FB %02X" % PAGE_ITEMS, "cmp         ebx,%s" % _imm(PAGE_ITEMS))
-    a.jcc_short("jne", "sub_build_info")
+    a.jcc_short("jne", "sub_build_info_opp")
     a.raw("BF " + _le(TUNE_Y_INFO["items"]), "mov         edi,%s" % _imm(TUNE_Y_INFO["items"]))
-    ins(a, "jmp sub_build_info")
+    ins(a, "jmp sub_build_info", "sub_build_info_opp:")
+    t_mov(a, "eax", GP_POINTER)
+    ins(a, f"call opp_perchar; jne sub_build_info; mov edi,{OPP_Y_INFO_ON}; jmp sub_build_info")
     a.label("sub_build_info_erw")
     a.raw("BF " + _le(TUNE_Y_INFO["erw"]), "mov         edi,%s" % _imm(TUNE_Y_INFO["erw"]))
     a.label("sub_build_info")
@@ -519,10 +521,10 @@ def emit_edit_page(a):
     a.raw("48", "dec         eax")
     a.jmp_short("sub_y_rows")
     a.label("sub_y_opp")
-    gap1, gap2 = OPP_ITEM_GAPS                    # "Gegner": closer rows, a gap above "Pro Figur" and the resets
+    gap1, gap2 = OPP_ITEM_GAPS                    # "Gegner": closer rows, a gap above "Pro Figur", the resets below the explanation
     ins(a, f"cmp eax,{gap2}; jae sub_y_opp2; cmp eax,{gap1}; jae sub_y_opp1; imul eax,eax,{OPP_Y_STEP}; add eax,{OPP_Y0}; ret",
         f"sub_y_opp1:; imul eax,eax,{OPP_Y_STEP}; add eax,{OPP_Y0 + OPP_Y_GAP}; ret",
-        f"sub_y_opp2:; imul eax,eax,{OPP_Y_STEP}; add eax,{OPP_Y0 + 2 * OPP_Y_GAP}; ret")
+        f"sub_y_opp2:; imul eax,eax,{OPP_Y_STEP}; add eax,{OPP_Y_RESETS - gap2 * OPP_Y_STEP}; ret")
     a.label("sub_y_rows")
     a.raw("6B C0 %02X" % TUNE_Y_STEP, "imul        eax,eax,%s" % _imm(TUNE_Y_STEP))
     a.raw("05 " + _le(TUNE_Y0), "add         eax,%s" % _imm(TUNE_Y0))

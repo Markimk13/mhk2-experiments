@@ -522,14 +522,16 @@ assert sorted(CHARS_ITEM_ROWS) == list(range(ROW_CHAR_TEMPO, ROW_LAST + 1)) + li
 # The page "Gegner" since #41 (user 2026-12-07: "Computer Karts, Startplatz, then a small space,
 # then Pro Figur, Tempo, Verbesserte Gegner; and Tempo, Verbesserte Gegner should disappear from
 # here when Pro Figur is on"): OPP_HIDDEN_ROWS become empty labels while "Pro Figur" is on, and
-# the page is built anew when that row changes. A gap of OPP_Y_GAP above each item of OPP_ITEM_GAPS. Since 1.14 the
-# three resets at the end.
+# the page is built anew when that row changes. A gap of OPP_Y_GAP above "Pro Figur" (OPP_ITEM_GAPS). Since 1.14 the
+# three resets at the end (OPP_Y_RESETS), the explanation above them.
 OPP_ITEM_ROWS = (ROW_KARTS, ROW_STARTPOS, ROW_PERCHAR, ROW_OPP, ROW_NEW) + RESET_ROWS
 assert len(OPP_ITEM_ROWS) == OPP_ROWS
 OPP_ITEM_PERCHAR = OPP_ITEM_ROWS.index(ROW_PERCHAR)
 OPP_HIDDEN_ROWS = (ROW_OPP, ROW_NEW)
 OPP_ITEM_GAPS = (OPP_ITEM_PERCHAR, OPP_ITEM_ROWS.index(ROW_FALL))
 OPP_Y0, OPP_Y_STEP, OPP_Y_GAP = 147, 26, 8
+OPP_Y_RESETS = 389              # the first of the three resets, below the explanation (user 2026-12-22: "directly below Alle Vorlagen")
+OPP_Y_INFO_ON = 271             # the explanation while "Pro Figur" is on: right below "Alle Vorlagen" (else TUNE_Y_INFO, below the fifth row)
 OPP_STANDARD = TUNE_ROWS[ROW_OPP - 1][0]
 assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDARD   # geo_driver.asm (TEMPOSTD), imm8
 # The steps of "Tempo" (the row of "Gegner" and the seven of "Figuren"; patch 1.14, user
@@ -757,7 +759,7 @@ TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: rig
 # 290 units), touched the names at the columns of "Kart"
 OPP_X_NAMES, OPP_X_VALUES = -445.0, 140.0
 TUNE_Y_BACK = 526
-TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 383, "chars": 428, "items": 290, "erw": 240, "itemd": 432, "itemx": 372}     # the explanation of the selected row
+TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 297, "chars": 428, "items": 290, "erw": 240, "itemd": 432, "itemx": 372}     # the explanation of the selected row
 OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Figuren" behind the rows (with "Pro Figur" on,
                                         # in the row below it; else an empty label), then "Zurück"
 # The page "Figuren": the characters' names (right-aligned up to 800 + x), then the columns of
