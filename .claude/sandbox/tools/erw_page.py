@@ -1,4 +1,4 @@
-"""The three tabs behind "Erweitert" (PAGE_ERW "Tuning", PAGE_OPP, PAGE_ITEMS; 1.14) in a test build without keys, focus or
+"""The four tabs behind "Erweitert" (PAGE_ERW "Tuning", PAGE_OPP, PAGE_ITEMS, PAGE_RESET; 1.14) in a test build without keys, focus or
 mouse: the button on the championship page and its lines, what each tab says about its settings, the keys, the rows of the presets
 (left, right, Enter), the ways in and out, "Alles Zufall" and "Alles Standard" with and without the question.
 Belongs in .claude/sandbox/tools/.
@@ -60,9 +60,6 @@ def entry(g, who, step=P.TOUR_STEPS):
         more = (val(P.KARTS_VALUE, P.KARTS_STOCK, P.TXT_ERW_V_KARTS,
                     lambda n: T[P.TXT_KARTS_RANDOM] if n == P.KARTS_RANDOM else str(n - 1)),
                 val(P.STARTPOS_VALUE, 0, P.TXT_ERW_V_START)) if step >= P.TOUR_KARTS else ()
-        if step >= P.TOUR_CHARS:
-            more += tuple(val(P.RESET_VALUES + 4 * k, std, P.TXT_ERW_V_RESET0 + k, lambda n: model.reset_text(T, n))
-                          for k, std in enumerate(P.RESET_DEFAULTS))
         return model.erw_parts(v(g, P.PERCHAR_VALUE) == 1 and step >= P.TOUR_CHARS, v(g, P.CHARS_PRESET_VALUE), P.CHARS_STD,
                                (val(P.OPP_VALUE, P.OPP_STANDARD, P.TXT_ERW_V_TEMPO), val(P.NEW_VALUE, 0, P.TXT_ERW_V_NEW)), more)
     if step < P.TOUR_ITEMS:
@@ -72,13 +69,19 @@ def entry(g, who, step=P.TOUR_STEPS):
                            (val(P.ITEM_RESPAWN_VALUE, P.RESPAWN_STD, P.TXT_ERW_V_BOX, secs),))
 
 
+def changed_resets(g, step=P.TOUR_STEPS):
+    """The texts of the resets that are not the game's (once the walkthrough has them open)."""
+    return [T[P.TXT_ERW_V_RESET0 + k] % model.reset_text(T, v(g, P.RESET_VALUES + 4 * k))
+            for k, std in enumerate(P.RESET_DEFAULTS) if v(g, P.RESET_VALUES + 4 * k) != std and step >= P.TOUR_CHARS]
+
+
 def secs(x):
     return T[P.TXT_ITEMS_SECS] % (x // 10) if x % 10 == 0 else T[P.TXT_ITEMS_SECS + 1] % (x // 10, x % 10)
 
 
 def champ_line(g, tune=None, step=P.TOUR_STEPS):
     """The line under the button as the model says it."""
-    return model.erw_line(T, entry(g, "opp", step), entry(g, "items", step), tune, step >= P.TOUR_ITEMS)
+    return model.erw_line(T, entry(g, "opp", step), entry(g, "items", step), tune, step >= P.TOUR_ITEMS, changed_resets(g, step))
 
 
 def start(cls):
@@ -145,7 +148,7 @@ def test_plain(out):
         to_erw(g)
         shot("gegner")
         first = tab(g, 0)
-        check("no tab Tuning, the others there", [x for x, _ in raw(g)[first:first + 5]], [0, 1, 1, 1, 1])
+        check("no tab Tuning, the others there", [x for x, _ in raw(g)[first:first + 6]], [0, 1, 1, 1, 1, 1])
         check("down through the page", [C.nav(g, "down") for _ in range(len(P.OPP_ITEM_ROWS) + 3)],
               [*range(len(P.OPP_ITEM_ROWS)), tab(g, P.TAB_RANDOM), P.OPP_ITEM_CHARS + 1, tab(g, P.TAB_OPP)])
         check("up from the tab: Zurück, then Alles Zufall", (C.nav(g, "up"), C.nav(g, "up")), (P.OPP_ITEM_CHARS + 1, tab(g, P.TAB_RANDOM)))
@@ -153,10 +156,18 @@ def test_plain(out):
         check("right on Alles Zufall: Alles Standard", where(g), (P.TAB_OPP, tab(g, P.TAB_STD)))
         press(g, "left")
         check("left: back", where(g), (P.TAB_OPP, tab(g, P.TAB_RANDOM)))
-        for k, key, to in ((P.TAB_OPP, "right", P.TAB_ITEMS), (P.TAB_ITEMS, "left", P.TAB_OPP)):
+        for k, key, to in ((P.TAB_OPP, "right", P.TAB_ITEMS), (P.TAB_ITEMS, "right", P.TAB_RESET), (P.TAB_RESET, "right", P.TAB_OPP), (P.TAB_OPP, "left", P.TAB_RESET),
+                           (P.TAB_RESET, "left", P.TAB_ITEMS), (P.TAB_ITEMS, "left", P.TAB_OPP)):
             S.select(g, tab(g, k))
             press(g, key)
             check("%s on tab %d" % (key, k), where(g), (to, tab(g, to)))
+        press(g, "select", tab(g, P.TAB_RESET))
+        check("Enter on the tab Reset: its page and text", (where(g), texts(g)[P.TUNE_LIMIT_ITEM["reset"] + 1]),
+              ((P.TAB_RESET, tab(g, P.TAB_RESET)), S.clean(T[P.TXT_RESET_TAB])))
+        check("down through it", [C.nav(g, "down") for _ in range(6)], [0, 1, 2, tab(g, P.TAB_RANDOM), 3, tab(g, P.TAB_RESET)])
+        shot("reset")
+        press(g, "select", tab(g, P.TAB_STD))
+        check("Alles Standard there: the cursor stays", where(g), (P.TAB_RESET, tab(g, P.TAB_STD)))
         press(g, "select", tab(g, P.TAB_ITEMS))
         check("Enter on the tab Items: its page", where(g), (P.TAB_ITEMS, tab(g, P.TAB_ITEMS)))
         shot("items")
@@ -284,7 +295,7 @@ def rows(g):
         else:
             changes = model.changes_items(T, cells, g.read(g.gp + P.var_block(0), P.VAR_BLOCK), P.item_preset_values(base), P.item_preset_block(base))
         want.append(model.erw_row(T, T[line] % (value, name), T[desc0 + e - 1] % ()) if 0 < e <= n else
-                    model.erw_row(T, T[line] % (value, name), changes=changes, width=P.ERW_OPP_WIDTH if k == 1 else P.ERW_ROW_WIDTH))
+                    model.erw_row(T, T[line] % (value, name), changes=changes))
     return got, [S.clean(w) for w in want]
 
 
@@ -457,8 +468,8 @@ def test_desc(out, second=False):
             for cls in (2, 5):
                 C.set_i32(g, 0x10, cls)
                 page()
-                check("walkthrough, step %d: the tabs" % step, [x for x, _ in raw(g)[tab(g, 0):tab(g, 5)]],
-                      [int(cls == 5), 1, int(step >= P.TOUR_ITEMS), int(step >= P.TOUR_EVERYTHING), 1])
+                check("walkthrough, step %d: the tabs" % step, [x for x, _ in raw(g)[tab(g, 0):tab(g, 6)]],
+                      [int(cls == 5), 1, int(step >= P.TOUR_ITEMS), int(step >= P.TOUR_CHARS), int(step >= P.TOUR_EVERYTHING), 1])
                 same("walkthrough, step %d, class %d" % (step, cls))
                 shot("step%d_%d" % (step, cls))
     finally:

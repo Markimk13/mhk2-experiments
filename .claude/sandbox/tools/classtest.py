@@ -1162,7 +1162,7 @@ def erw_row_chars(g):
     settings = texts[P.TXT_OPP_VALUES_PRESET] % (karts(g) - 1, name)
     values = [gp_i32(g, P.CHAR_TEMPO_VALUES + 4 * k) for k in range(P.CHARS_PRESET_ROWS)]
     row = model.erw_row(texts, settings, texts[P.TXT_ERW_D_FIGL0 + entry - 1] % () if entry else "",
-                        () if entry else model.changes_chars(texts, values, P.char_preset_values(base)), P.ERW_OPP_WIDTH)
+                        () if entry else model.changes_chars(texts, values, P.char_preset_values(base)))
     return plain(row)
 
 
@@ -1717,10 +1717,10 @@ def scenario_tunemouse():
             time.sleep(0.3)
         check("a click on it opens the tab 'Gegner'", g.menu_state(), PAGE_OPP)
         first = tab_item(g, 0)
-        for tab, page in ((P.TAB_ITEMS, P.PAGE_ITEMS), (P.TAB_OPP, PAGE_OPP)):
+        for tab, page in ((P.TAB_RESET, P.PAGE_RESET), (P.TAB_ITEMS, P.PAGE_ITEMS), (P.TAB_OPP, PAGE_OPP)):
             first = tab_item(g, 0)
-            hits = scan(first + 5, only=tuple(range(first, first + 5)))
-            check("the tabs and the two buttons can be hovered, 'Tuning' is not there", sorted({k[0] - first for k in hits}), [1, 2, 3, 4])
+            hits = scan(first + 6, only=tuple(range(first, first + 6)))
+            check("the tabs and the two buttons can be hovered, 'Tuning' is not there", sorted({k[0] - first for k in hits}), [1, 2, 3, 4, 5])
             key = next((k for k in hits if k[0] == first + tab), None)
             if key:
                 mouse(*centre(hits, key))
@@ -1955,7 +1955,6 @@ def scenario_pause():
 
 
 OPP_INFO = P.TUNE_LIMIT_ITEM["opp"] + 1                  # the explanation's item
-RESET_TEXTS = ("Wasser / Abgrund: Standard", "Streckenrand: sofort", "Reset-Taste: sofort")
 
 
 def scenario_gegner():
@@ -2026,12 +2025,10 @@ def scenario_gegner():
         its = items(g)[:OPP_INFO + 1]
         check("its items and types", its and [(t, s) for t, _, s in its],
               [(3, "Computer-Karts: 6"), (3, STARTPOS_TEXT[0]), (3, "Pro Figur: Aus"), (3, "Tempo: Standard"),
-               (3, "Verbesserte Gegner: 0"), *((3, t) for t in RESET_TEXTS), (0, ""), (1, "Zurück"), (0, ""), (0, KARTS_INFO)])
-        check("the rows (#41: 'Karts', 'Startplatz', a gap, 'Pro Figur', 'Tempo', 'Verbesserte Gegner'), the explanation, the resets in this order above 'Zurück'",
-              its and [its[k + 1][1] - its[k][1] for k in range(7) if k != 4] == [P.OPP_Y_STEP + P.OPP_Y_GAP * (k == 1) for k in range(7) if k != 4]
-              and its[4][1] < its[OPP_INFO][1] < its[5][1] == P.OPP_Y_RESETS and its[7][1] < its[OPP_INFO - 2][1], True)
-        check("the explanation 4 lines at most: it ends above the resets (4 * 20 units of scale 0.6)",
-              its and its[OPP_INFO][1] + 80 + 8 <= its[5][1], True)
+               (3, "Verbesserte Gegner: 0"), (0, ""), (1, "Zurück"), (0, ""), (0, KARTS_INFO)])
+        check("the rows (#41: 'Karts', 'Startplatz', a gap, 'Pro Figur', 'Tempo', 'Verbesserte Gegner'), the explanation in this order above 'Zurück'",
+              its and [its[k + 1][1] - its[k][1] for k in range(4)] == [P.TUNE_Y_STEP + P.OPP_Y_GAP * (k == 1) for k in range(4)]
+              and its[4][1] < its[OPP_INFO][1] < its[OPP_INFO - 2][1], True)
         g.shot(os.path.join(SHOTS, "gegner_page.png"))
         press(g, "left", 3)
         check("left on 'Tempo' at 'Standard': stays", (opp(g), items(g)[3][2]), (OPP_STD, "Tempo: Standard"))
@@ -2119,7 +2116,7 @@ def scenario_gegner():
         standard()
         raw = items(g, raw=True)                  # (joined, the empty name of 'Tempo' would read ": Figuren")
         check("... the button 'Alle Vorlagen' right below 'Pro Figur' (in the place of 'Tempo')",
-              (raw[P.OPP_ITEM_CHARS][0], re.sub(r"</?marker>", "", raw[P.OPP_ITEM_CHARS][2]).strip(), raw[P.OPP_ITEM_CHARS][1] - raw[2][1]), (1, "Alle Vorlagen", P.OPP_Y_STEP))
+              (raw[P.OPP_ITEM_CHARS][0], re.sub(r"</?marker>", "", raw[P.OPP_ITEM_CHARS][2]).strip(), raw[P.OPP_ITEM_CHARS][1] - raw[2][1]), (1, "Alle Vorlagen", P.TUNE_Y_STEP))
         check("down from 'Pro Figur' skips the empty labels: 'Alle Vorlagen'", nav(g, "down", 2), P.OPP_ITEM_CHARS)
         check("up: 'Pro Figur'", nav(g, "up"), 2)
         own = chars_values(g)

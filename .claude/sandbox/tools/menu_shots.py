@@ -1,4 +1,4 @@
-"""The menu pictures of screenshots/ (01 to 04, 06, 08, 09, 10, 13, 14, 17-championship-page, 17-options-unlock, 23, 32, 33) in
+"""The menu pictures of screenshots/ (01 to 04, 06, 08, 09, 10, 13, 14, 17-championship-page, 17-options-unlock, 23, 31, 32, 33, 35) in
 one language (sandbox only; no keyboard, focus or mouse).
 
 usage: menu_shots.py <build dir> <out dir> [name ...]
@@ -51,6 +51,14 @@ def option_item(g, words):
 
 def opponents(g):                    # 13: the page Gegner, the first row selected
     g.page(P.PAGE_OPP)
+    time.sleep(0.8)
+    g.write(g.menu + 0x148, struct.pack("<i", 0))
+
+
+def reset_tab(g):                    # 35: the tab Reset, the first row selected, two times changed
+    g.page(P.PAGE_RESET)
+    g.write(g.gp + P.RESET_VALUES, struct.pack("<3i", 20, 10, 0))
+    g.page(P.PAGE_RESET)
     time.sleep(0.8)
     g.write(g.menu + 0x148, struct.pack("<i", 0))
 
@@ -176,6 +184,7 @@ SHOTS = {
     "opp": ("13-opponents.png", "", opponents),
     "trophy": ("14-unlock-tuning.png", "", unlock_tuning),
     "champ": ("17-championship-page.png", "unlocktuning", champ_page),
+    "reset": ("35-reset.png", "", reset_tab),
     "erw": ("31-advanced.png", "unlocktuning", advanced),
     "unlock": ("17-options-unlock.png", "unlockall", options_unlock),
     "tuning": ("08-tuning-page.png", "unlocktuning", tuning_page),

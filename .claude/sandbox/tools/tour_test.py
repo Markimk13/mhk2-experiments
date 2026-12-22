@@ -134,7 +134,7 @@ def tour_vals(g, step, cls=1):
 
 def tabs(step, tune=False):
     """The tabs and buttons that a step has (P.TAB_*)."""
-    return [P.TAB_TUNE] * tune + [P.TAB_OPP] + [P.TAB_ITEMS] * (step >= P.TOUR_ITEMS) + [P.TAB_RANDOM] * (step >= 6) + [P.TAB_STD]
+    return [P.TAB_TUNE] * tune + [P.TAB_OPP] + [P.TAB_ITEMS] * (step >= P.TOUR_ITEMS) + [P.TAB_RESET] * (step >= P.TOUR_CHARS) + [P.TAB_RANDOM] * (step >= 6) + [P.TAB_STD]
 
 
 def look_pages(g, step, shot):
@@ -147,7 +147,7 @@ def look_pages(g, step, shot):
     check("... up from the tab: Zurück, then the first button", (C.nav(g, "up"), C.nav(g, "up")), (P.OPP_ITEM_CHARS + 1, bottom))
     shot("opp")
     rows = [P.OPP_ITEM_ROWS.index(r) for r in P.OPP_ITEM_ROWS
-            if step >= {P.ROW_KARTS: 2, P.ROW_STARTPOS: 2, P.ROW_PERCHAR: P.TOUR_CHARS, **dict.fromkeys(P.RESET_ROWS, P.TOUR_CHARS)}.get(r, 1)]
+            if step >= {P.ROW_KARTS: 2, P.ROW_STARTPOS: 2, P.ROW_PERCHAR: P.TOUR_CHARS}.get(r, 1)]
     got = [k for k in shown(g) if k < len(P.OPP_ITEM_ROWS)]
     if step >= P.TOUR_CHARS:
         check("step %d: Pro Figur %d" % (step, v(g, P.PERCHAR_VALUE)), P.OPP_ITEM_PERCHAR in got)

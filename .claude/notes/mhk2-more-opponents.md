@@ -489,7 +489,7 @@ slots, *Geändert*, *Standard* and the button *Zufall*; what that changed of the
 - **Profis and the rubber band:** at *Tempo* >= 100 % `ai_throttle` gives t + (1 - t) * g >= 1, and
   the game caps the throttle at 1, so the rubber band (factor by the distance to the player) and the
   random strength per kart have no effect at all: Profis (150 %) needs no switch of its own.
-- **Columns of "Gegner":** OPP_X_NAMES / OPP_X_VALUES (-445 / 140) stay from the preset row.
+- **Columns of "Gegner":** OPP_X_NAMES / OPP_X_VALUES (-455 / 162 since 1.14-pre169, for all four tabs) leave room for the longest built-in name in large letters.
 - **Tests:** tests/test_per_char.py `FiguresList` (storage, presets, layout and keys, choose, edit,
   old saves, texts); tests/test_gegner_ach.py (Profis needs the preset); `figl_test.py` (the game:
   both pages, keys, Enter, edit -> Eigene, own values kept, the championship line, an old save;
@@ -582,7 +582,8 @@ Tests 2026-12-13: classtest gegner 102 ok and champ ok with the diff in the shar
 
 ## The three resets (1.14, #41; user 2026-12-22: "herunterfallen setting aufsplitten in wasser, strecke reset und manueller reset? der reset insg. nicht mehr in tuning?", then "Tab Gegner")
 
-Three rows at the end of *Gegner*, in every class, in tenths of a second (step 5, up to 100 = 10 s): `ROW_FALL`
+Three rows on a tab of their own, *Reset* (PAGE_RESET 2Fh, `TAB_RESET`; until 1.14-pre168 at the end of *Gegner*;
+user 2026-12-22: "können die reset zeiten ein eigenes tab sein?"), in every class, in tenths of a second (step 5, up to 100 = 10 s): `ROW_FALL`
 (-5 *Standard* = the game's 1.1 to 1.4 s, 0 *sofort*), `ROW_BORDER`, `ROW_KEY` (0 *sofort* = the game).
 - Storage: `RESET_VALUES` = 1.9's `OWN_OPP`, three dwords, marker `RSET` in the marker's place (before: `FALL`, `OPPS`).
   `tune_defaults` moves an old `FALL` value (`FALL_OLD`): `model.fall_convert`, nearest half second of % x 1.25 s, 100 % = *Standard*.
@@ -596,8 +597,8 @@ Three rows at the end of *Gegner*, in every class, in tenths of a second (step 5
   (`km_key`, `KEY_HELD_S`): without that, holding the key repeated the drop after every set-back (found by `resets_race.py`).
 - Not changed: the game's helper (wrong way, reset plane) and the stuck check of computer karts, both at once. In the tests they look
   like a set-back without a drop, 1 to 5 s after the kart was set down.
-- Page: eight rows, `OPP_Y0/STEP/GAP` = 147/26/8, the text at 383: room for four lines, so its list of changes is
-  shorter than on the other tabs (`ERW_OPP_WIDTH`). Pause page: a line *Zurücksetzen* below *Gegner*, only when one is changed
+- Championship page: on the line of *Gegner*, behind it "Reset: Wasser 2 s" (`TXT_ERW_PART_RESET`; a fourth line has no room under
+  the tracks). Pause page: a line *Reset* below *Gegner*, only when one is changed
   (`resets_text`; the buttons then go `PAUSE_Y_RESETS` further down).
 - Measured 2026-12-22: key 0.5 / 1.5 / 3 s: 0.52 / 1.50 / 3.00 s (two players too); border 0.5 / 2 s: 0.50 / 1.98 s; water 0.5 / 2 / 5 s: 0.50 / 1.98 / as set;
   time trial with 5 s set: 1.27 s (the game's 1.28).

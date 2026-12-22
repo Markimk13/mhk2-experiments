@@ -172,6 +172,7 @@ def part_menu(g):
     for on, name in enumerate(("off", "on")):
         put(g, P.PERCHAR_VALUE, on)
         page(g, "Gegner, Pro Figur " + name, P.PAGE_OPP)
+    page(g, "Reset", P.PAGE_RESET)
     page(g, "Figuren: presets", P.PAGE_FIGL)
     page(g, "Figuren: values", P.PAGE_CHARS)
     own_slots(g, P.CHAR_TEMPO_VALUES, P.CHARS_PRESET_ROWS, P.FIGL_SLOTS, P.CHARS_PRESET_VALUE, P.FIGL_LAST)

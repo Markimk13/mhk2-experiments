@@ -1,8 +1,8 @@
-"""The three resets on the tab "Gegner" (1.14): the rows, their steps and explanations, a save of 1.14-pre134 to pre163 with
+"""The three resets on their tab "Reset" (1.14): the rows, their steps and explanations, a save of 1.14-pre134 to pre163 with
 "Runterfall-Zeit", the eight rows of the tuning class's edit page (sandbox; no keyboard, focus or mouse).
 
 usage: resets_look.py <build dir> <out dir> [--lang de|en]
-Pictures: opp_<state>.png (the page as in the game, changed, with "Pro Figur", each reset selected), champ.png (the line on the
+Pictures: reset_<state>.png (the page as in the game, each row selected), champ.png (the line on the
 championship page), tour_<step>.png (the page in the walkthrough), edit.png. Prints each check and the number that failed."""
 import os
 import shutil
@@ -47,28 +47,28 @@ def main():
     want = lambda k, v: t[P.TXT_RESET_ROW0 + k] % model.reset_text(t, v)
     shot = lambda n: g.shot(os.path.join(out, n + ".png"))
     select = lambda n: (g.write(g.menu + 0x148, struct.pack("<i", n)), time.sleep(0.4))
-    first = P.OPP_ITEM_ROWS.index(P.ROW_FALL)
+    first = 0
     try:
         for old in (None, 0, 25, 100, 200, 400):                     # what an older save has
             g.page(0)
             g.write(g.gp + P.RESET_VALUES, struct.pack("<8H", *[100] * 8))
             g.write(g.gp + P.RESET_MARK, struct.pack("<I", 0 if old is None else P.FALL_OLD_MAGIC))
             g.write(g.gp + P.FALL_OLD, struct.pack("<i", 77 if old is None else old))
-            g.page(P.PAGE_OPP)
+            g.page(P.PAGE_RESET)
             time.sleep(0.4)
             fall = -5 if old is None else model.fall_convert(old)
             check("a save with Runterfall-Zeit %s: %s" % (old, resets()), resets() == (fall, 0, 0) and C.gp_i32(g, P.RESET_MARK) == P.RESET_MAGIC)
         g.write(g.gp + P.RESET_VALUES, struct.pack("<3i", *P.RESET_DEFAULTS))
-        g.page(P.PAGE_OPP)
+        g.page(P.PAGE_RESET)
         time.sleep(0.5)
         check("rows: %s" % [row(first + k) for k in range(3)], [row(first + k) for k in range(3)] == [want(k, v) for k, v in enumerate(P.RESET_DEFAULTS)])
-        ys = [y for _, y, _ in C.items(g)[:len(P.OPP_ITEM_ROWS)]]
+        ys = [y for _, y, _ in C.items(g)[:3]]
         gaps = [b - a for a, b in zip(ys, ys[1:])]
-        check("y of the rows: %s" % ys, all(x == P.OPP_Y_STEP + P.OPP_Y_GAP * (k == 1) for k, x in enumerate(gaps) if k != 4) and ys[5] == P.OPP_Y_RESETS)
-        shot("opp_stock")
+        check("y of the rows: %s" % ys, gaps == [P.TUNE_Y_STEP] * 2)
+        shot("reset_stock")
         for k, (lo, hi, step, std) in enumerate(P.RESET_TABLE):
             select(first + k)
-            info = [x for _, _, x in C.items(g, raw=True)][P.TUNE_LIMIT_ITEM["opp"] + 1]
+            info = [x for _, _, x in C.items(g, raw=True)][P.TUNE_LIMIT_ITEM["reset"] + 1]
             check("explanation: %r" % info[:70], info.split("<br>")[0].split(">")[-1] in t[P.TXT_RESET_INFO0 + k])
             C.press(g, "left", first + k)
             check("left at the lowest: %s" % row(first + k), resets()[k] == lo and row(first + k) == want(k, lo))
@@ -79,13 +79,8 @@ def main():
             C.press(g, "right", first + k)
             C.press(g, "right", first + k)
             check("the highest: %s" % row(first + k), resets()[k] == hi and row(first + k) == want(k, hi))
-            shot("opp_%d" % k)
+            shot("reset_%d" % k)
             C.press(g, "left", first + k)
-        C.set_i32(g, P.PERCHAR_VALUE, 1)
-        g.page(P.PAGE_OPP)
-        select(first + 1)
-        check("with Pro Figur: %s" % [row(first + k) for k in range(3)], [row(first + k) for k in range(3)] == [want(k, 95) for k in range(3)])
-        shot("opp_perchar")
         for off, v in ((P.OPP_VALUE, 90), (P.NEW_VALUE, 6), (P.KARTS_VALUE, 50), (P.STARTPOS_VALUE, 1), (P.PERCHAR_VALUE, 0)):
             C.set_i32(g, off, v)
         g.page(C.PAGE_CHAMP)
@@ -103,9 +98,9 @@ def main():
             g.page(0)
             g.write(g.gp + P.TOUR_STEP, struct.pack("<2i", step, 0))
             g.page(P.PAGE_OPP)
-            select(P.OPP_ITEM_ROWS.index(P.ROW_NEW))
-            shown = [bool(row(first + k).strip()) for k in range(3)]
-            check("walkthrough step %d: resets shown %s" % (step, shown), shown == [step >= P.TOUR_CHARS] * 3)
+            time.sleep(0.4)
+            shown = bool(C.items(g, raw=True)[C.tab_item(g, P.TAB_RESET)][0])
+            check("walkthrough step %d: tab Reset shown %s" % (step, shown), shown == (step >= P.TOUR_CHARS))
             shot("tour_%d" % step)
         g.page(0)
     finally:

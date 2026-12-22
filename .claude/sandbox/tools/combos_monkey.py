@@ -25,8 +25,8 @@ build, out, clicks = sys.argv[1], sys.argv[2], int(sys.argv[3])
 seed = int(sys.argv[4]) if len(sys.argv) > 4 else 1
 os.makedirs(out, exist_ok=True)
 PAGES = (Q.PAGE_CHAMP, Q.PAGE_ERW, Q.PAGE_TUNING, Q.PAGE_KART, Q.PAGE_OWN, Q.PAGE_OPP, Q.PAGE_FIGL, Q.PAGE_CHARS, Q.PAGE_ITEMS, Q.PAGE_ITML,
-         Q.PAGE_ITEMD, Q.PAGE_ITEMX, Q.PAGE_VARS, Q.PAGE_CONF)
-START = PAGES[1:3] + (Q.PAGE_KART, Q.PAGE_OPP, Q.PAGE_FIGL, Q.PAGE_CHARS, Q.PAGE_ITML, Q.PAGE_ITEMD)
+         Q.PAGE_ITEMD, Q.PAGE_ITEMX, Q.PAGE_VARS, Q.PAGE_CONF, Q.PAGE_RESET)
+START = PAGES[1:3] + (Q.PAGE_KART, Q.PAGE_OPP, Q.PAGE_FIGL, Q.PAGE_CHARS, Q.PAGE_ITML, Q.PAGE_ITEMD, Q.PAGE_RESET)
 
 
 def block_errors(cells, block, name):

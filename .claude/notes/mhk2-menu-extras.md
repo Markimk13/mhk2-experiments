@@ -1060,9 +1060,9 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - Tests: `tests/test_erw.py`, `erw_page.py fuzz` (SEED: 60 random settings with variants, game against model; three
   seeds ok).
 
-## The three tabs (step 5, built 2026-12-22, 1.14)
+## The four tabs (step 5, built 2026-12-22, 1.14; *Reset* since 1.14-pre169)
 
-- **`payload/tabs.py`**: PAGE_ERW (*Tuning*), PAGE_OPP and PAGE_ITEMS stay three pages; `tabs_build` adds the tab row and
+- **`payload/tabs.py`**: PAGE_ERW (*Tuning*), PAGE_OPP, PAGE_ITEMS and PAGE_RESET (2Fh) are four pages; `tabs_build` adds the tab row and
   the two buttons behind each page's own items (`TAB_ITEM0[page]` + TAB_TUNE .. TAB_STD), so the page's own item
   numbers stay. In tests: `classtest.tab_item(g, tab)`, `tab_text`, `open_opp(g, tab)`.
 - **While a page is built, menu+140h still has the number of the page before.** The first version asked it in
@@ -1077,7 +1077,9 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   model `preset_steps`. One set per list, not in the save; choosing in the list, *Alles Zufall* and *Alles Standard* do not keep.
 - **`.mod200d` is 0x3000** since then (the kept values took it over 0x2000).
 - **The hint** *Enter: Bearbeiten* (`TXT_ERW_ROW_HINT` in place of `TXT_ERW_ROW_LABEL`): only on the row of a preset that is on and whose table is open.
-- **Gegner:** the explanation stands right below *Alle Vorlagen* (`OPP_Y_INFO_ON`; off: below the fifth row), the resets under it (`OPP_Y_RESETS`).
+- **Gegner:** the explanation stands right below *Alle Vorlagen* (`OPP_Y_INFO_ON`; off: below the fifth row). All four tabs: 16 units below the last
+  row or button (`TUNE_Y_INFO`), room for five lines.
+- **Reset** has no preset: `TABS` has None there, its text is TXT_RESET_TAB. The tabs are 160 apart (200 put *Reset* into the logo's "2").
 - **Tuning:** its text has no name and no top speed (user: both are on the page twice); `erw_tune_text` is gone.
 - **Enter** on the row opens the table (`tab_enter`, `km_tabedit` = 1: Esc leads to the row). The list is behind *Alle
   Vorlagen*; its *Bearbeiten* clears `km_tabedit`. Choosing in the list switches *Pro Figur* / *Pro Item* on.
@@ -1085,7 +1087,11 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   row builder had 64 on the stack: the game died on "Gleich schnell (geändert)". A caller of `tune_text` for rows 0,
   *Pro Figur*, *Pro Item* needs 128 bytes.
 - Tests: `erw_page.py` (plain, draws, tuning, steps (steps0..2: one tab each, two minutes), desc, desc2, fuzz with SEED, look), `tour_test.py`, classtest gegner.
-- **Names on the row of a preset:** above NAME_WIDE_ROW (112) in the scale of the list (0.6), above NAME_WIDE (178) in 0.38. With 178
-  as the only limit the left arrow stood in "Per item" for names such as "No fake boxes"; only visible while the row is selected.
+- **Names on the row of a preset:** full size up to NAME_WIDE (178), so for every built-in name; a wider one (own names, "(geändert)") in scale 0.55
+  (`TXT_ROW_NAME_SMALL`). The columns OPP_X_* (-455 / 162) of all four tabs make the room. Until pre168 the limit was 112, from the narrow columns
+  of *Items* (user: "z.b. Schneemänner ... kleiner als normal, wieso?").
+- **Smaller text in the middle of its row** (user 2026-12-22): the renderer puts a glyph by `<valign top|bottom|center>` into the height of its
+  line, which is that of the line's largest glyph, a space too. So `<valign center> <scale 0.55>...</scale> ` with a space of normal size on
+  each side; `</valign>` is not needed. Also in the lists (TXT_PICK_SMALL, with spaces of 0.6). Read at 0x48F57F (enum 3 top, 4 bottom, 2 center).
 - **Test pitfall:** `classtest.items(g)` joins two-column rows, so its indexes are not the menu's behind them; a loop over item numbers
   needs `items(g, raw=True)` (tunemouse found no tab on *Items* for that reason).

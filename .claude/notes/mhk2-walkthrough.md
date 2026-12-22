@@ -33,7 +33,7 @@ rest and the own presets, by a win with values of no built-in preset. 11 came la
 so the old bit 8 still means everything and no save needs a conversion (`tour_open(11)` = bit 11 or 8).
 - A new reader asks `TOUR_TUNE_MORE` for "all presets" (the draw, *Am Limit*, `pick_details`, *Alles
   Standard*, the achievements f1 and presets) and `TOUR_TUNE_ALL` for the other rows and own presets.
-- The three resets of *Gegner* open with *Pro Figur* (`TOUR_CHARS`; `opp_hidden`, `reset_custom`).
+- The tab *Reset* opens with *Pro Figur* (`TOUR_CHARS`; `opp_hidden`, `reset_custom`).
 - Second step: "Geändert" stands alone in the own column (item `OWN_SLOTS`, y of the first line); while it is
   not shown, the column goes and the other three move by `TOUR_PICK_SHIFT`.
 - `tour_tune_page` opens the whole page for good only for an own preset or six other values that are no
