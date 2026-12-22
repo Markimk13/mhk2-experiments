@@ -286,11 +286,11 @@ def test_list(kind, out):
         press(g, "select", L.item(own1 + 7))
         shot("eight")
         press(g, "back")
-        check("back: the cursor on the button that opened the list", (g.menu_state(), WIDE.decode() in texts(g)[C.sel(g)]),
+        check("back: the cursor on the row with its name", (g.menu_state(), WIDE.decode() in texts(g)[C.sel(g)]),
               (C.PAGE_OPP if L.F else P.PAGE_ITEMS, True))
         shot("settings_page")
-        press(g, "back")
-        check("Erweitert: the line has the name", (g.menu_state(), any(", %s: " % WIDE.decode() in x for x in texts(g))), (P.PAGE_ERW, True))
+        select(g, C.tab_item(g, P.TAB_OPP if L.F else P.TAB_ITEMS))
+        check("the tab's text has the name", (g.menu_state(), any(", %s: " % WIDE.decode() in x for x in texts(g))), (C.PAGE_OPP if L.F else P.PAGE_ITEMS, True))
         shot("erw")
         press(g, "back")
         check("the championship page's line has it too", WIDE.decode() in texts(g)[P.CHAMP_ITEM_ERW + 1], True)
@@ -581,7 +581,7 @@ def test_doc(out):
             select(g, P.CHARS_ITEM_DU if L.F else P.ITEMD_ITEM_STR0 + 5)
             g.shot(os.path.join(out, "25-characters.png" if L.F else "29-item-grid.png"))
         go(g, P.PAGE_ITEMS)
-        select(g, P.ITEMS_ITEM_LIST)
+        select(g, P.ITEMS_ITEM_PERITEM)
         g.shot(os.path.join(out, "27-items.png"))
         C.set_i32(g, P.PERCHAR_VALUE, 0)
         C.set_i32(g, P.ITEM_RESPAWN_VALUE, 10)

@@ -82,8 +82,9 @@ def look(out):
         for e in col:
             C.set_i32(g, P.ITEM_PRESET_VALUE, e)
             L.put(g, L.preset_values(e))
-            O.go(g, P.PAGE_ERW)
-            print("Erweitert:", [x for x in O.texts(g) if T[L.name0 + e] in x])
+            C.set_i32(g, P.ITEM_PERITEM_VALUE, 1)
+            O.go(g, P.PAGE_ITEMS)
+            print("Items:", [x for x in O.texts(g) if T[L.name0 + e] in x])
             g.shot(os.path.join(out, "erw%d.png" % e))
         O.go(g, P.PAGE_ITEMS)
         g.shot(os.path.join(out, "items.png"))

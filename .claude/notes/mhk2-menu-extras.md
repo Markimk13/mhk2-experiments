@@ -1059,3 +1059,22 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - Items' shares are shown as the part of the draw in %, "gleich oft", "nach Platz" (all 0).
 - Tests: `tests/test_erw.py`, `erw_page.py fuzz` (SEED: 60 random settings with variants, game against model; three
   seeds ok).
+
+## The three tabs (step 5, built 2026-12-22, 1.14)
+
+- **`payload/tabs.py`**: PAGE_ERW (*Tuning*), PAGE_OPP and PAGE_ITEMS stay three pages; `tabs_build` adds the tab row and
+  the two buttons behind each page's own items (`TAB_ITEM0[page]` + TAB_TUNE .. TAB_STD), so the page's own item
+  numbers stay. In tests: `classtest.tab_item(g, tab)`, `tab_text`, `open_opp(g, tab)`.
+- **While a page is built, menu+140h still has the number of the page before.** The first version asked it in
+  `tabs_build` (`tab_of`) and coloured and placed the wrong items. `tab_built` reads `km_tabpage`.
+- **The page *Erweitert* with its three buttons and lines is gone.** The text of a tab (`erw_row_*`, up to five lines) is the
+  explanation while the cursor is on a tab, a button or the row of a preset that is on (`tab_info`).
+- **The row of a preset** (`tab_step`): off, the built-in ones, the own slots; it stops at both ends. Switching on keeps the entry
+  chosen (the walkthrough chooses *Gleich schnell* / *Alle gleich* before), only *Standard* of *Figuren*, the last built-in
+  one, becomes the first. On *Geändert*, right opens the list and left switches off, so unsaved values never go without a word.
+- **Enter** on the row opens the table (`tab_enter`, `km_tabedit` = 1: Esc leads to the row). The list is behind *Alle
+  Vorlagen*; its *Bearbeiten* clears `km_tabedit`. Choosing in the list switches *Pro Figur* / *Pro Item* on.
+- **A row's text can be long now:** `tune_text_named` writes a name wider than 178 with TXT_PICK's scale, about 90 bytes. The
+  row builder had 64 on the stack: the game died on "Gleich schnell (geändert)". A caller of `tune_text` for rows 0,
+  *Pro Figur*, *Pro Item* needs 128 bytes.
+- Tests: `erw_page.py` (plain, draws, tuning, steps, desc, desc2, fuzz with SEED, look), `tour_test.py`, classtest gegner.

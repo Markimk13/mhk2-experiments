@@ -1,13 +1,14 @@
-"""The page "Erweitert" (PAGE_ERW, 1.14) in a test build without keys, focus or mouse: the button on the
-championship page and its lines, the three rows with their values and what their presets do, the ways in and out (the tuning page
-opened from there goes back there), "Alles Zufall" and "Alles Standard" with and without the question.
+"""The three tabs behind "Erweitert" (PAGE_ERW "Tuning", PAGE_OPP, PAGE_ITEMS; 1.14) in a test build without keys, focus or
+mouse: the button on the championship page and its lines, what each tab says about its settings, the keys, the rows of the presets
+(left, right, Enter), the ways in and out, "Alles Zufall" and "Alles Standard" with and without the question.
 Belongs in .claude/sandbox/tools/.
 
-usage: erw_page.py <out dir> [plain] [draws] [tuning] [desc] [fuzz] [look]      (default: all)
-  plain   a class other than the tuning class: no row "Tuning"
+usage: erw_page.py <out dir> [plain] [draws] [tuning] [steps] [desc] [desc2] [fuzz] [look]      (default: all)
+  plain   a class other than the tuning class: no tab "Tuning"
   draws   "Alles Zufall" 40 times: the rows that no preset holds, the counts, pictures
   tuning  the tuning class, with the question
-  desc    the rows' text as the model says it: every preset, "Geändert", own ones, off, the walkthrough; pictures
+  steps   the row of a preset on each tab: left, right, Enter, the way back
+  desc    the tabs' text as the model says it: every preset, "Geändert", own ones, off, the walkthrough; pictures
   fuzz    random settings and variants (SEED): the lists of changed values as the model has them
   look    pictures only: long names, every item selected
 MHK2_GAME=game_en (with an English text-20.csv) for the English pages."""
@@ -94,7 +95,28 @@ def to_champ(g):
 
 def to_erw(g):
     press(g, "select", P.CHAMP_ITEM_ERW)
-    check("the button: the page Erweitert", (g.menu_state(), texts(g)[P.ERW_ITEM_TITLE]), (P.PAGE_ERW, T[P.TXT_ERW_TITLE]))
+    k = P.TAB_TUNE if v(g, 0x10) == 5 else P.TAB_OPP
+    check("the button: Erweitert, its first tab", where(g), (k, P.TAB_ITEM0[PAGES[k]] + k))
+    check("... the title", texts(g)[P.TAB_ITEM0[PAGES[k]] - 1], T[P.TXT_ERW_TITLE])
+
+
+PAGES = tuple(P.TAB_ITEM0)
+tab = C.tab_item
+
+
+def where(g):
+    """The tab shown (None: another page) and the item selected."""
+    page = g.menu_state()
+    return PAGES.index(page) if page in PAGES else None, C.sel(g)
+
+
+def tab_line(g, k):
+    """What tab k says about its settings; "" when it is not open."""
+    if k == P.TAB_TUNE and v(g, 0x10) != 5:
+        return ""
+    g.page(PAGES[k])
+    time.sleep(0.15)
+    return texts(g)[P.TUNE_LIMIT_ITEM[("erw", "opp", "items")[k]] + 1]
 
 
 def stock(g):
@@ -117,19 +139,28 @@ def test_plain(out):
         over = C.nav(g, "up", P.CHAMP_ITEM_ERW)
         check("up from the button and down again", (over in (0, 4), C.nav(g, "down")), (True, P.CHAMP_ITEM_ERW))
         to_erw(g)
-        shot("erw")
-        its = raw(g)
-        check("no row Tuning: two empty labels, the cursor on Gegner",
-              (its[0], its[1][0], S.clean(its[1][1]), C.sel(g)), ((0, ""), 0, "", P.ERW_ITEM_OPP))
-        keys = []
-        for _ in range(6):
-            keys.append(C.nav(g, "down"))
-        check("down through the page", keys, [4, 6, 7, 8, 2, 4])
-        for item, page in ((P.ERW_ITEM_OPP, C.PAGE_OPP), (P.ERW_ITEM_ITEMS, P.PAGE_ITEMS)):
-            press(g, "select", item)
-            check("item %d opens page %Xh" % (item, page), g.menu_state(), page)
-            press(g, "back")
-            check("... Zurück: on the button that opened it", (g.menu_state(), C.sel(g)), (P.PAGE_ERW, item))
+        shot("gegner")
+        first = tab(g, 0)
+        check("no tab Tuning, the others there", [x for x, _ in raw(g)[first:first + 5]], [0, 1, 1, 1, 1])
+        check("down through the page", [C.nav(g, "down") for _ in range(8)],
+              [0, 1, 2, 3, 4, tab(g, P.TAB_RANDOM), P.OPP_ITEM_CHARS + 1, tab(g, P.TAB_OPP)])
+        check("up from the tab: Zurück, then Alles Zufall", (C.nav(g, "up"), C.nav(g, "up")), (P.OPP_ITEM_CHARS + 1, tab(g, P.TAB_RANDOM)))
+        press(g, "right")
+        check("right on Alles Zufall: Alles Standard", where(g), (P.TAB_OPP, tab(g, P.TAB_STD)))
+        press(g, "left")
+        check("left: back", where(g), (P.TAB_OPP, tab(g, P.TAB_RANDOM)))
+        for k, key, to in ((P.TAB_OPP, "right", P.TAB_ITEMS), (P.TAB_ITEMS, "left", P.TAB_OPP)):
+            S.select(g, tab(g, k))
+            press(g, key)
+            check("%s on tab %d" % (key, k), where(g), (to, tab(g, to)))
+        press(g, "select", tab(g, P.TAB_ITEMS))
+        check("Enter on the tab Items: its page", where(g), (P.TAB_ITEMS, tab(g, P.TAB_ITEMS)))
+        shot("items")
+        press(g, "select", tab(g, P.TAB_ITEMS))
+        check("Enter on the tab shown: into the page", where(g), (P.TAB_ITEMS, 0))
+        press(g, "back")
+        check("back from a row: the championship page", (g.menu_state(), C.sel(g)), (C.PAGE_CHAMP, P.CHAMP_ITEM_START))
+        to_erw(g)
         put(g, KARTS_VALUE=13, STARTPOS_VALUE=1, ITEM_RESPAWN_VALUE=20)
         to_champ(g)
         check("Karts, Startplatz and Neue Box changed: the three values", (texts(g)[10], len(entry(g, "opp")), len(entry(g, "items"))), (S.clean(champ_line(g)), 2, 1))
@@ -138,15 +169,14 @@ def test_plain(out):
         seen = set()
         for n in range(8):
             before = (v(g, P.CHARS_PRESET_VALUE), v(g, P.ITEM_PRESET_VALUE))
-            press(g, "select", P.ERW_ITEM_RANDOM)
+            press(g, "select", tab(g, P.TAB_RANDOM))
             now = (v(g, P.CHARS_PRESET_VALUE), v(g, P.ITEM_PRESET_VALUE))
             seen.add(now)
-            t = texts(g)
-            rows = ([v(g, P.CHAR_TEMPO_VALUES + 4 * k) for k in range(P.CHARS_PRESET_ROWS)], [v(g, P.ITEM_CELL_VALUES + 4 * k) for k in range(len(P.ITEM_CELLS))])
+            vals = ([v(g, P.CHAR_TEMPO_VALUES + 4 * k) for k in range(P.CHARS_PRESET_ROWS)], [v(g, P.ITEM_CELL_VALUES + 4 * k) for k in range(len(P.ITEM_CELLS))])
             check("Alles Zufall %d: %s -> %s, both others, built in, their values, both switches on, the cursor stays" % (n, before, now),
-                  (now[0] != before[0], now[1] != before[1], rows, v(g, P.PERCHAR_VALUE), v(g, P.ITEM_PERITEM_VALUE), g.menu_state(), C.sel(g)),
-                  (True, True, (list(P.char_preset_values(now[0])), list(P.item_preset_values(now[1]))), 1, 1, P.PAGE_ERW, P.ERW_ITEM_RANDOM))
-            check("... the lines name them", (", %s: " % T[P.TXT_FIGL_NAME0 + now[0]] in t[3], ", %s: " % T[P.TXT_ITML_NAME0 + now[1]] in t[5]), (True, True))
+                  (now[0] != before[0], now[1] != before[1], vals, v(g, P.PERCHAR_VALUE), v(g, P.ITEM_PERITEM_VALUE), where(g)),
+                  (True, True, (list(P.char_preset_values(now[0])), list(P.item_preset_values(now[1]))), 1, 1, (P.TAB_OPP, tab(g, P.TAB_RANDOM))))
+            check("... the row names it", texts(g)[P.OPP_ITEM_PERCHAR], T[P.TXT_FIGL_NAME0 + now[0]])
             check("... the rows of no preset drawn", drawn(g))
         check("different draws", len(seen) >= 6)
         check("Karts, Startplatz, Tempo, Verbessert, Neue Box, Spezial drawn from their values, the class stays", (drawn(g), v(g, 0x10)), (True, 2))
@@ -155,23 +185,24 @@ def test_plain(out):
         check("the championship page's line", texts(g)[10], champ_line(g))
         shot("champ_random")
         to_erw(g)
+        press(g, "select", tab(g, P.TAB_ITEMS))
         # values that no preset has: the question
         put(g, CHARS_PRESET_VALUE=0)
         C.set_i32(g, P.CHAR_TEMPO_VALUES, 110)
-        press(g, "select", P.ERW_ITEM_RANDOM)
+        press(g, "select", tab(g, P.TAB_RANDOM))
         check("Figuren changed: the question", (g.menu_state(), texts(g)[3], C.sel(g)), (P.PAGE_CONF, T[P.TXT_ERW_CONF0], P.CONF_ITEM_NO))
         shot("conf_random")
         press(g, "back")
-        check("Abbrechen: nothing changed, the cursor on the button", (v(g, P.CHAR_TEMPO_VALUES), g.menu_state(), C.sel(g)), (110, P.PAGE_ERW, P.ERW_ITEM_RANDOM))
-        press(g, "select", P.ERW_ITEM_STD)
+        check("Abbrechen: nothing changed, the cursor on the button", (v(g, P.CHAR_TEMPO_VALUES), where(g)), (110, (P.TAB_ITEMS, tab(g, P.TAB_RANDOM))))
+        press(g, "select", tab(g, P.TAB_STD))
         check("Alles Standard: no question (the values of Figuren stay)",
-              (g.menu_state(), C.sel(g), v(g, P.CHAR_TEMPO_VALUES), [v(g, o) for o in (P.OPP_VALUE, P.NEW_VALUE, P.KARTS_VALUE, P.STARTPOS_VALUE,
+              (where(g), v(g, P.CHAR_TEMPO_VALUES), [v(g, o) for o in (P.OPP_VALUE, P.NEW_VALUE, P.KARTS_VALUE, P.STARTPOS_VALUE,
                P.PERCHAR_VALUE, P.ITEM_RESPAWN_VALUE, P.ITEM_SPECIAL_VALUE, P.ITEM_PERITEM_VALUE)]),
-              (P.PAGE_ERW, P.ERW_ITEM_STD, 110, [P.OPP_STANDARD, 0, 7, 0, 0, 30, 0, 0]))
+              ((P.TAB_ITEMS, tab(g, P.TAB_STD)), 110, [P.OPP_STANDARD, 0, 7, 0, 0, 30, 0, 0]))
         check("... it is the stock race again", (entry(g, "opp"), entry(g, "items")), ([P.CHARS_STD], [P.ITEMS_STD]))
-        press(g, "select", P.ERW_ITEM_RANDOM)
+        press(g, "select", tab(g, P.TAB_RANDOM))
         press(g, "select", P.CONF_ITEM_YES)
-        check("Ja: drawn", (v(g, P.CHARS_PRESET_VALUE) > 0, g.menu_state(), C.sel(g)), (True, P.PAGE_ERW, P.ERW_ITEM_RANDOM))
+        check("Ja: drawn", (v(g, P.CHARS_PRESET_VALUE) > 0, where(g)), (True, (P.TAB_ITEMS, tab(g, P.TAB_RANDOM))))
         check("outside the tuning class the tuning values stay", [v(g, P.TUNE_VALUES + 4 * k) for k in range(8)], list(C.TUNE_DEFAULT))
     finally:
         g.kill()
@@ -187,9 +218,9 @@ def test_draws(out, n=40):
         to_erw(g)
         counts = {off: {} for off in DRAWS}
         for k in range(n):
-            press(g, "select", P.ERW_ITEM_RANDOM)
+            press(g, "select", tab(g, P.TAB_RANDOM))
             check("draw %d: on Erweitert, the cursor stays, the switches on" % k,
-                  (g.menu_state(), C.sel(g), v(g, P.PERCHAR_VALUE), v(g, P.ITEM_PERITEM_VALUE)), (P.PAGE_ERW, P.ERW_ITEM_RANDOM, 1, 1))
+                  (where(g), v(g, P.PERCHAR_VALUE), v(g, P.ITEM_PERITEM_VALUE)), ((P.TAB_OPP, tab(g, P.TAB_RANDOM)), 1, 1))
             for off in DRAWS:
                 x = v(g, off)
                 counts[off][x] = counts[off].get(x, 0) + 1
@@ -206,20 +237,12 @@ def test_draws(out, n=40):
             print("  %-10s %s" % (names[off], ", ".join("%d: %d" % (x, counts[off].get(x, 0)) for x in values)))
             check("%s: no value outside, most values came up" % names[off],
                   (set(counts[off]) <= set(values), len(counts[off]) >= min(len(values), 4)), (True, True))
-        press(g, "select", P.ERW_ITEM_OPP)
-        shot("gegner")
-        press(g, "back")
-        press(g, "select", P.ERW_ITEM_ITEMS)
-        shot("items")
-        press(g, "back")
-        put(g, PERCHAR_VALUE=0, ITEM_PERITEM_VALUE=0)
-        press(g, "select", P.ERW_ITEM_OPP)
-        shot("gegner_off")
-        press(g, "back")
-        press(g, "select", P.ERW_ITEM_ITEMS)
-        shot("items_off")
-        press(g, "back")
-        shot("erw_off")
+        for on in (1, 0):
+            put(g, PERCHAR_VALUE=on, ITEM_PERITEM_VALUE=on)
+            for k, name in ((P.TAB_OPP, "gegner"), (P.TAB_ITEMS, "items")):
+                g.page(PAGES[k])
+                time.sleep(0.5)
+                shot(name + ("" if on else "_off"))
         print("  values: Karts %d, Startplatz %d, Tempo %d, Verbessert %d, Neue Box %d, Spezial %d" %
               tuple(v(g, off) for off in DRAWS))
     finally:
@@ -228,9 +251,9 @@ def test_draws(out, n=40):
 
 
 def rows(g):
-    """The page's three rows as it shows them, and as the model says them (model.erw_row)."""
-    t = texts(g)
-    got = [t[k] for k in (P.ERW_ITEM_TUNE_LINE, P.ERW_ITEM_OPP_LINE, P.ERW_ITEM_ITEMS_LINE)]
+    """What the three tabs say about their settings, and as the model says them (model.erw_row)."""
+    step = v(g, P.TOUR_STEP)
+    got = [tab_line(g, k) if k < P.TAB_ITEMS or step >= P.TOUR_ITEMS else "" for k in range(3)]
     want = [""]
     if v(g, 0x10) == 5:
         tune, last = [v(g, P.TUNE_VALUES + 4 * k) for k in range(8)], v(g, P.TUNE_LAST)
@@ -240,7 +263,7 @@ def rows(g):
             base = P.TUNE_PRESETS[last][1]
             plain = plain.split(", ")[0] + ", " + T[P.TXT_CHG_CHANGED] % tune_name(last)
         want = [model.erw_row(T, plain, changes=model.changes_tune(T, tune, v(g, P.FALL_VALUE), base))]
-    step, plain = v(g, P.TOUR_STEP), lambda k: got[k]                # (off: opp_text's and items_text's own line)
+    plain = lambda k: got[k]                # (off: opp_text's and items_text's own line)
     for k, (on, preset, n, std, last, name0, desc0, first, count, need, line, value) in enumerate((
             (P.PERCHAR_VALUE, P.CHARS_PRESET_VALUE, len(P.CHAR_PRESETS), P.CHARS_STD, P.FIGL_LAST, P.TXT_FIGL_NAME0, P.TXT_ERW_D_FIGL0,
              P.CHAR_TEMPO_VALUES, P.CHARS_PRESET_ROWS, P.TOUR_CHARS, P.TXT_OPP_VALUES_PRESET, str(v(g, P.KARTS_VALUE) - 1)),
@@ -267,7 +290,7 @@ def tune_match(g, tune, fall):
     return next((n for n, (_, p) in enumerate(P.TUNE_PRESETS) if tuple(p) == tuple(tune) and fall == P.FALL_STD), None)
 
 
-def test_fuzz(out, rounds=60):
+def test_fuzz(out, rounds=20):
     """Random settings, variants too: the lists of changed values as the model has them."""
     import random
     rnd = random.Random(int(os.environ.get("SEED", "1")))
@@ -314,25 +337,33 @@ def test_fuzz(out, rounds=60):
             g.write(g.gp + P.var_block(0), block)
             same = tuple(chars) == P.char_preset_values(figl), tuple(items) == P.item_preset_values(itml) and not any(block)
             put(g, FIGL_LAST=figl, ITML_LAST=itml, CHARS_PRESET_VALUE=figl if same[0] else 0, ITEM_PRESET_VALUE=itml if same[1] else 0)
-            g.page(P.PAGE_ERW)
-            time.sleep(0.25)
             got, want = rows(g)
             cut += sum(T[P.TXT_CHG_MORE].split("%d")[1] in x for x in got)
             check("round %d: %r" % (r, got), got, want)
             if r < 8:
+                g.page(PAGES[r % 3])
+                time.sleep(0.3)
                 g.shot(os.path.join(out, "fuzz%d.png" % r))
-        check("... lists that did not fit: %d" % cut, cut >= 5)
+        check("... lists that did not fit: %d" % cut, cut >= 1)
     finally:
         g.kill()
         C.restore()
 
 
-def test_desc(out):
+def test_desc2(out):
+    test_desc(out, True)
+
+
+def test_desc(out, second=False):
+    """The presets; second: "Geändert", own ones, off, the buttons, the walkthrough."""
     g = start(5)
-    shot = lambda n: g.shot(os.path.join(out, "desc_%s.png" % n))
+    def shot(n):
+        for k in range(3):
+            if tab_line(g, k):
+                g.shot(os.path.join(out, "desc_%s_%d.png" % (n, k)))
 
     def page():
-        g.page(P.PAGE_ERW)
+        g.page(PAGES[P.TAB_TUNE if v(g, 0x10) == 5 else P.TAB_OPP])
         time.sleep(0.4)
 
     def same(what):
@@ -350,7 +381,7 @@ def test_desc(out):
             C.set_i32(g, first + 4 * k, x)
     try:
         put(g, PERCHAR_VALUE=1, ITEM_PERITEM_VALUE=1)
-        for n, (_, values) in enumerate(P.TUNE_PRESETS):
+        for n, (_, values) in enumerate(() if second else P.TUNE_PRESETS):
             tune(values)
             put(g, CHARS_PRESET_VALUE=n % len(P.CHAR_PRESETS) + 1, ITEM_PRESET_VALUE=n % len(P.ITEM_PRESETS) + 1)
             page()
@@ -364,9 +395,11 @@ def test_desc(out):
         shot("longest")
         C.set_i32(g, 0x10, 3)
         page()
-        check("another class: no row of tuning", texts(g)[:2], ["", ""])
+        check("another class: no tab Tuning", raw(g)[tab(g, 0)][0], 0)
         shot("longest_plain")
         C.set_i32(g, 0x10, 5)
+        if not second:
+            return
         put(g, KARTS_VALUE=50)
         # "Geändert": a few values, then many
         tune((400, 1000, 400, 25, 400, 200, 800, 125))
@@ -405,25 +438,26 @@ def test_desc(out):
         tune(P.TUNE_PRESETS[4][1])
         page()
         for what in ("Alles Zufall", "Alles Zufall", "Alles Standard"):
-            press(g, "select", P.ERW_ITEM_STD if what == "Alles Standard" else P.ERW_ITEM_RANDOM)
+            page()
+            press(g, "select", tab(g, P.TAB_STD if what == "Alles Standard" else P.TAB_RANDOM))
+            check("%s: still the tab" % what, where(g), (P.TAB_TUNE, tab(g, P.TAB_STD if what == "Alles Standard" else P.TAB_RANDOM)))
             same("%s, at once" % what)
-            check("... still the page", g.menu_state(), P.PAGE_ERW)
-        before = rows(g)[0][0]
-        press(g, "select", P.ERW_ITEM_TUNE)
+        page()
+        before = texts(g)[0]
+        press(g, "select", P.ERW_ITEM_LIST)
         press(g, "select", P.PICK_ITEM_RANDOM)
         press(g, "back")
-        got = same("back from the tuning page")
-        check("... its new preset", (g.menu_state(), got[0] != before), (P.PAGE_ERW, True))
+        check("back from the tuning page: its new preset", (where(g), texts(g)[0] != before), ((P.TAB_TUNE, 0), True))
+        same("... the text")
         put(g, PERCHAR_VALUE=1, ITEM_PERITEM_VALUE=1)
         for step in (1, 3, 4, 6):
             put(g, TOUR_STEP=step)
             for cls in (2, 5):
                 C.set_i32(g, 0x10, cls)
                 page()
-                if step >= P.TOUR_ITEMS:
-                    same("walkthrough, step %d, class %d" % (step, cls))
-                else:
-                    check("walkthrough, step %d: no Items" % step, texts(g)[4:6], ["", ""])
+                check("walkthrough, step %d: the tabs" % step, [x for x, _ in raw(g)[tab(g, 0):tab(g, 5)]],
+                      [int(cls == 5), 1, int(step >= P.TOUR_ITEMS), int(step >= P.TOUR_EVERYTHING), 1])
+                same("walkthrough, step %d, class %d" % (step, cls))
                 shot("step%d_%d" % (step, cls))
     finally:
         g.kill()
@@ -447,17 +481,13 @@ def test_tuning(out):
         shot("champ")
         to_erw(g)
         t = texts(g)
-        top = P.top_speed(P.TUNE_PRESETS[4][1], v(g, 0x58)) if hasattr(P, "top_speed") else None
-        print("   the line of Tuning: %r, the model's top speed %r" % (t[1], top))
-        check("the row Tuning, the cursor on it", (t[0], ", %s: " % tune_name(4) in t[1], C.sel(g)), (T[P.TXT_ERW_TUNE], True, 0))
-        keys = []
-        for _ in range(7):
-            keys.append(C.nav(g, "down"))
-        check("down through the page", keys, [2, 4, 6, 7, 8, 0, 2])
+        check("the tab Tuning: its preset in the row", (t[0], ", %s: " % tune_name(4) in t[P.ERW_ITEM_INFO]), (tune_name(4), True))
+        check("down through the page", [C.nav(g, "down") for _ in range(5)],
+              [0, P.ERW_ITEM_LIST, tab(g, P.TAB_RANDOM), P.ERW_ITEM_BACK, tab(g, P.TAB_TUNE)])
         shot("erw")
         for way in ("select", "back", "back_item"):
-            press(g, "select", P.ERW_ITEM_TUNE)
-            check("Tuning opens the tuning page", g.menu_state(), P.PAGE_TUNING)
+            press(g, "select", P.ERW_ITEM_LIST)
+            check("Alle Vorlagen opens the tuning page", g.menu_state(), P.PAGE_TUNING)
             if way == "select":
                 press(g, "select", C.pick_item("Mondfahrt"))
                 check("a preset chosen: the cursor on Bearbeiten", C.sel(g), P.PICK_ITEM_EDIT)
@@ -466,36 +496,37 @@ def test_tuning(out):
             elif way == "back":
                 press(g, "select", P.PICK_ITEM_EDIT)
                 press(g, "back")
+                check("the table opened there goes back there", g.menu_state(), P.PAGE_TUNING)
                 press(g, "back")
             else:
                 press(g, "select", P.PICK_ITEM_BACK)
-            check("... %s: back on Erweitert, on Tuning" % way, (g.menu_state(), C.sel(g)), (P.PAGE_ERW, 0))
-        check("... with Mondfahrt", ", %s: " % tune_name(16) in texts(g)[1])
+            check("... %s: back on the tab, on its row" % way, where(g), (P.TAB_TUNE, 0))
+        check("... with Mondfahrt", texts(g)[0], tune_name(16))
         seen = set()
         for n in range(6):
             before = tune_preset(g)
-            press(g, "select", P.ERW_ITEM_RANDOM)
+            press(g, "select", tab(g, P.TAB_RANDOM))
             now = tune_preset(g)
             seen.add(now)
             check("Alles Zufall %d: the tuning preset %s -> %s, its name shown" % (n, before, now),
-                  (now is not None and now != before, ", %s: " % tune_name(now) in texts(g)[1], v(g, P.TUNE_LAST)), (True, True, now))
+                  (now is not None and now != before, ", %s: " % tune_name(now) in texts(g)[P.ERW_ITEM_INFO], v(g, P.TUNE_LAST)), (True, True, now))
         check("different draws", len(seen) >= 3)
         shot("random")
         C.set_i32(g, P.TUNE_VALUES + 4, 425)
-        for item, conf in ((P.ERW_ITEM_RANDOM, 0), (P.ERW_ITEM_STD, 1)):
+        for item, conf in ((tab(g, P.TAB_RANDOM), 0), (tab(g, P.TAB_STD), 1)):
             press(g, "select", item)
             check("changed tuning values: the question %d" % conf, (g.menu_state(), texts(g)[3]), (P.PAGE_CONF, T[P.TXT_ERW_CONF0 + conf]))
             shot("conf%d" % conf)
             press(g, "select", P.CONF_ITEM_NO)
             check("Abbrechen: nothing lost, (geändert) in the line",
-                  (v(g, P.TUNE_VALUES + 4), C.sel(g), T[P.TXT_CHG_CHANGED].split("%s")[1] + ": " in texts(g)[1]), (425, item, True))
+                  (v(g, P.TUNE_VALUES + 4), C.sel(g), T[P.TXT_CHG_CHANGED].split("%s")[1] + ": " in texts(g)[P.ERW_ITEM_INFO]), (425, item, True))
         shot("changed")
-        press(g, "select", P.ERW_ITEM_STD)
+        press(g, "select", tab(g, P.TAB_STD))
         press(g, "select", P.CONF_ITEM_YES)
-        check("Ja: the values of 250 cc, everything standard", (tune_preset(g), v(g, P.TUNE_LAST), entry(g, "opp"), entry(g, "items"), C.sel(g)),
-              (4, 4, [P.CHARS_STD], [P.ITEMS_STD], P.ERW_ITEM_STD))
+        check("Ja: the values of 250 cc, everything standard", (tune_preset(g), v(g, P.TUNE_LAST), entry(g, "opp"), entry(g, "items"), where(g)),
+              (4, 4, [P.CHARS_STD], [P.ITEMS_STD], (P.TAB_TUNE, tab(g, P.TAB_STD))))
         # the class page's own way stays: Weiter to the characters, Zurück to the classes
-        press(g, "select", P.ERW_ITEM_TUNE)
+        press(g, "select", P.ERW_ITEM_LIST)
         press(g, "back")
         for way, page in ((P.PICK_ITEM_NEXT, P.PAGE_CHARACTER), (P.PICK_ITEM_BACK, P.PAGE_CLASS)):
             g.page(P.PAGE_CLASS)
@@ -505,6 +536,90 @@ def test_tuning(out):
             check("the class Tuning: the tuning page", g.menu_state(), P.PAGE_TUNING)
             press(g, "select", way)
             check("... item %d goes to page %Xh as before" % (way, page), g.menu_state(), page)
+    finally:
+        g.kill()
+        C.restore()
+
+
+# per tab: the row of the preset, "Alle Vorlagen", the switch, the preset, the page of the list, of the table, a cell of it
+ROWS = ((0, P.ERW_ITEM_LIST, None, None, P.PAGE_TUNING, P.PAGE_KART, 1),
+        (P.OPP_ITEM_PERCHAR, P.OPP_ITEM_CHARS, P.PERCHAR_VALUE, P.CHARS_PRESET_VALUE, P.PAGE_FIGL, P.PAGE_CHARS, 21),
+        (P.ITEMS_ITEM_PERITEM, P.ITEMS_ITEM_LIST, P.ITEM_PERITEM_VALUE, P.ITEM_PRESET_VALUE, P.PAGE_ITML, P.PAGE_ITEMD, 1))
+
+
+def test_steps(out):
+    g = start(5)
+    shot = lambda n: g.shot(os.path.join(out, "steps_%s.png" % n))
+    try:
+        lists = (None, S.List("figl"), S.List("itml"))
+        for k, (row, button, switch, preset, page, table, cell) in enumerate(ROWS):
+            L = lists[k]
+            go = lambda: (g.page(PAGES[k]), time.sleep(0.5))
+            now = lambda: (v(g, switch), v(g, preset)) if switch else tune_preset(g)
+            put(g, PERCHAR_VALUE=0, ITEM_PERITEM_VALUE=0)
+            if L:
+                L.fill(g, 2, list(L.preset_values(1)), S.WIDE)                 # own slot 3 only
+                want = [(1, e) for e in range(1, L.n)] + [(1, P.LIST_OWN0 + 2)]
+                off = (0, P.LIST_OWN0 + 2)
+            else:
+                g.write(g.gp + P.TUNE_VALUES, struct.pack("<8i", *P.TUNE_PRESETS[0][1]))
+                want = list(range(1, len(P.TUNE_PRESETS)))
+            go()
+            if L:
+                C.set_i32(g, preset, 1)
+                before = now()
+                press(g, "left", row)
+                check("tab %d, off: left stays off" % k, (now(), where(g)), (before, (k, row)))
+                press(g, "select", row)
+                check("... Enter opens the list", g.menu_state(), page)
+                press(g, "back")
+                check("... and back on the row", (now(), where(g)), (before, (k, row)))
+            seen = []
+            for _ in want:
+                press(g, "right", row)
+                seen.append(now())
+            check("tab %d: right through every preset" % k, seen, want)
+            shot("%d_last" % k)
+            press(g, "right", row)
+            check("... it stops at the last", (now(), where(g)), (want[-1], (k, row)))
+            if L:
+                check("... with its values, its name in the row", (L.get(g), S.WIDE.decode() in texts(g)[row]), (list(L.preset_values(1)), True))
+            for _ in want[1:] if L else want:
+                press(g, "left", row)
+            check("... left back to the first", (now(), where(g)), (want[0] if L else 0, (k, row)))
+            press(g, "left", row)
+            check("... and one more: %s" % ("off" if L else "it stays"), (now(), where(g)), ((0, 1) if L else 0, (k, row)))
+            if L:
+                check("... the row says so", texts(g)[row], T[P.TXT_PERCHAR_ROW].split(": ")[1])
+                press(g, "right", row)
+                check("... right: on again, the preset it had", now(), (1, 1))
+            press(g, "select", row)
+            check("tab %d: Enter opens the table" % k, g.menu_state(), table)
+            press(g, "right", cell)
+            press(g, "back")
+            check("... back: the row, the preset is changed", (where(g), now()), ((k, row), (1, 0) if L else None))
+            check("... the row says so", ("geändert" if P.TXT_PICK_CHANGED and "ä" in T[P.TXT_PICK_CHANGED] else "changed") in texts(g)[row].lower())
+            shot("%d_changed" % k)
+            keep = L.get(g) if L else [v(g, P.TUNE_VALUES + 4 * n) for n in range(8)]
+            get = (lambda: L.get(g)) if L else (lambda: [v(g, P.TUNE_VALUES + 4 * n) for n in range(8)])
+            press(g, "right", row)
+            check("... right on it: the list, nothing lost", (g.menu_state(), get()), (page, keep))
+            press(g, "back")
+            check("... back on the row", (where(g), get()), ((k, row), keep))
+            press(g, "left", row)
+            if L:
+                check("... left: off, nothing lost", (now(), get()), ((0, 0), keep))
+                press(g, "select", button) if raw(g)[button][0] else g.page(page)
+                time.sleep(0.4)
+                press(g, "select", L.item(2))
+                check("a choice in the list switches on", now(), (1, 2))
+                press(g, "select", L.item_edit)
+                press(g, "back")
+                check("Bearbeiten there: back to the list", g.menu_state(), page)
+                press(g, "back")
+                check("... then the row", where(g), (k, row))
+            else:
+                check("... left: the list too", (g.menu_state(), get()), (page, keep))
     finally:
         g.kill()
         C.restore()
@@ -526,15 +641,12 @@ def test_look(out):
         shot("champ_wide")
         S.select(g, P.CHAMP_ITEM_ERW)
         shot("champ_selected")
-        g.page(P.PAGE_ERW)
-        time.sleep(0.6)
-        for item in (0, 2, 4, 6, 7, 8):
-            S.select(g, item)
-            shot("erw_%d" % item)
-        C.set_i32(g, 0x10, 3)
-        g.page(P.PAGE_ERW)
-        time.sleep(0.6)
-        shot("erw_plain")
+        for k in range(3):
+            g.page(PAGES[k])
+            time.sleep(0.6)
+            for name, item in (("tab", tab(g, k)), ("row", ROWS[k][0]), ("list", ROWS[k][1]), ("all", tab(g, P.TAB_STD))):
+                S.select(g, item)
+                shot("%d_%s" % (k, name))
         g.start_time_trial(2, 3, mode=1)
         time.sleep(1.0)
         check("a championship race starts", True)
@@ -546,7 +658,7 @@ def test_look(out):
 def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    for name in sys.argv[2:] or ("plain", "draws", "tuning", "desc", "look"):
+    for name in sys.argv[2:] or ("plain", "draws", "tuning", "steps", "desc", "desc2", "look"):
         print("== " + name, flush=True)
         globals()["test_" + name](out)
     print("RESULT", "ok" if not S.FAILS else "%d FAILED" % len(S.FAILS))

@@ -132,16 +132,19 @@ def tour_vals(g, step, cls=1):
         put(g, ITEM_PERITEM_VALUE=1)
 
 
+def tabs(step, tune=False):
+    """The tabs and buttons that a step has (P.TAB_*)."""
+    return [P.TAB_TUNE] * tune + [P.TAB_OPP] + [P.TAB_ITEMS] * (step >= P.TOUR_ITEMS) + [P.TAB_RANDOM] * (step >= 6) + [P.TAB_STD]
+
+
 def look_pages(g, step, shot):
     """"Erweitert", "Gegner", "Items" and the lists in this step: what is shown, how the keys go."""
     press(g, "select", P.CHAMP_ITEM_ERW)
-    check("step %d: the button opens Erweitert" % step, g.menu_state(), P.PAGE_ERW)
-    shot("erw")
-    want = [P.ERW_ITEM_OPP] + ([P.ERW_ITEM_ITEMS] if step >= P.TOUR_ITEMS else []) + ([P.ERW_ITEM_RANDOM] if step >= 6 else []) \
-        + [P.ERW_ITEM_STD, P.ERW_ITEM_BACK]
-    check("step %d: the buttons of Erweitert, the first one selected" % step, (shown(g), C.sel(g)), (want, P.ERW_ITEM_OPP))
-    check("... the keys run through them", [C.nav(g, "down") for _ in want], want[1:] + want[:1])
-    press(g, "select", P.ERW_ITEM_OPP)
+    first = C.tab_item(g, 0)
+    check("step %d: the button opens Erweitert, on the tab Gegner" % step, (g.menu_state(), C.sel(g)), (P.PAGE_OPP, first + P.TAB_OPP))
+    check("step %d: its tabs and buttons" % step, [k - first for k in shown(g) if k >= first], tabs(step))
+    bottom = first + (P.TAB_RANDOM if step >= 6 else P.TAB_STD)
+    check("... up from the tab: Zurück, then the first button", (C.nav(g, "up"), C.nav(g, "up")), (P.OPP_ITEM_CHARS + 1, bottom))
     shot("opp")
     rows = [P.OPP_ITEM_ROWS.index(r) for r in P.OPP_ITEM_ROWS
             if step >= {P.ROW_KARTS: 2, P.ROW_STARTPOS: 2, P.ROW_PERCHAR: P.TOUR_CHARS}.get(r, 1)]
@@ -149,7 +152,8 @@ def look_pages(g, step, shot):
     if step >= P.TOUR_CHARS:
         check("step %d: Pro Figur %d" % (step, v(g, P.PERCHAR_VALUE)), P.OPP_ITEM_PERCHAR in got)
     else:
-        check("step %d: the rows of Gegner, the first one selected" % step, (got, C.sel(g)), (rows, rows[0]))
+        check("step %d: the rows of Gegner" % step, got, rows)
+        check("... down from the tab: the first one", C.nav(g, "down", first + P.TAB_OPP), rows[0])
         ys = [C.items(g)[k][1] for k in rows]
         check("... one below the other", (ys == sorted(ys), min(b - a for a, b in zip(ys, ys[1:])) >= 30), (True, True))
     if step >= P.TOUR_CHARS:
@@ -467,9 +471,9 @@ def test_tuning(out):
         champ(g, 5, shot)
         press(g, "select", P.CHAMP_ITEM_ERW)
         shot("erw")
-        check("Erweitert: Tuning and Gegner, no Items yet", shown(g),
-              [P.ERW_ITEM_TUNE, P.ERW_ITEM_OPP, P.ERW_ITEM_STD, P.ERW_ITEM_BACK])
-        press(g, "select", P.ERW_ITEM_STD)
+        first = C.tab_item(g, 0)
+        check("Erweitert: the tabs Tuning and Gegner, no Items yet", [k - first for k in shown(g) if k >= first], tabs(1, tune=True))
+        press(g, "select", first + P.TAB_STD)
         if g.menu_state() == P.PAGE_CONF:
             press(g, "select", P.CONF_ITEM_YES)
         check("Alles Standard: 300 cc, not 250 cc", preset(), P.TOUR_PRESETS[0])
@@ -645,10 +649,10 @@ def test_random(out):
 
     def press_all(what, n=6):
         before, seen, opp = values(), set(), set()
-        for item in (P.ERW_ITEM_RANDOM,) * n + (P.ERW_ITEM_STD,):
+        for item in (P.TAB_RANDOM,) * n + (P.TAB_STD,):
             g.page(P.PAGE_ERW)
             time.sleep(0.4)
-            press(g, "select", item)
+            press(g, "select", C.tab_item(g, item))
             if g.menu_state() == P.PAGE_CONF:
                 press(g, "select", 0)
             seen.add(values())
@@ -727,7 +731,7 @@ def test_saves(out):
             g.write(g.gp + P.UNLOCK_MARK, struct.pack("<I", P.UNLOCK_MAGIC))
             t = champ(g, 2, lambda n: g.shot(os.path.join(out, "free_%s.png" % n)))
             press(g, "select", P.CHAMP_ITEM_ERW)
-            check("Alles freigeschaltet: every row", shown(g), [P.ERW_ITEM_OPP, P.ERW_ITEM_ITEMS, P.ERW_ITEM_RANDOM, P.ERW_ITEM_STD, P.ERW_ITEM_BACK])
+            check("Alles freigeschaltet: every tab", [k - C.tab_item(g, 0) for k in shown(g) if k >= C.tab_item(g, 0)], tabs(6))
             win(g, 1)
             check("... a win counts, no page waits", (state(g)[0], state(g)[2], to_main(g)), (1, 0, 0))
             g.write(g.gp + P.UNLOCK_MARK, struct.pack("<I", 0))

@@ -76,9 +76,8 @@ def main(out, look=False):
         g.page(C.PAGE_OPP)
         time.sleep(0.8)
         t = texts(g)
-        check("Gegner: the row 'Pro Figur: An', the button 'Figuren: Geändert'",
-              (C.plain(L[P.TXT_PERCHAR_ROW + 1]).split(": ")[-1] in t[P.OPP_ITEM_PERCHAR], t[P.OPP_ITEM_CHARS]),
-              (True, L[P.TXT_CHARS_BUTTON_PRESET] % name[0]))
+        check("Gegner: the row 'Pro Figur: Geändert', the button 'Alle Vorlagen'",
+              (t[P.OPP_ITEM_PERCHAR], t[P.OPP_ITEM_CHARS]), (name[0], L[P.TXT_CHARS_BUTTON_PRESET]))
         C.press(g, "select", P.OPP_ITEM_CHARS)
         time.sleep(0.4)
         t = texts(g)
@@ -137,19 +136,23 @@ def main(out, look=False):
         C.press(g, "select", item_of(P.CHARS_PROS))
         C.leave(g)
         t = texts(g)
-        check("back: Gegner, the cursor on 'Figuren: Profis'",
-              (g.menu_state(), C.sel(g), t[P.OPP_ITEM_CHARS]),
-              (C.PAGE_OPP, P.OPP_ITEM_CHARS, L[P.TXT_CHARS_BUTTON_PRESET] % name[P.CHARS_PROS]))
+        check("back: Gegner, the cursor on 'Pro Figur: Profis'",
+              (g.menu_state(), C.sel(g), t[P.OPP_ITEM_PERCHAR]),
+              (C.PAGE_OPP, P.OPP_ITEM_PERCHAR, name[P.CHARS_PROS]))
         g.shot(os.path.join(out, "gegner_profis.png"))
-        C.press(g, "left", P.OPP_ITEM_PERCHAR)
-        check("Pro Figur left: Aus, the values stay", (C.gp_i32(g, P.PERCHAR_VALUE), preset(g), values(g)),
+        C.set_i32(g, P.PERCHAR_VALUE, 0)
+        g.page(C.PAGE_OPP)
+        time.sleep(0.5)
+        check("Pro Figur Aus: the values stay", (C.gp_i32(g, P.PERCHAR_VALUE), preset(g), values(g)),
               (0, P.CHARS_PROS, list(P.char_preset_values(P.CHARS_PROS))))
-        C.press(g, "left", P.OPP_ITEM_PERCHAR)
-        check("left on Aus: An again (a row of two values toggles)", C.gp_i32(g, P.PERCHAR_VALUE), 1)
-        C.leave(g)
+        C.press(g, "right", P.OPP_ITEM_PERCHAR)
+        check("right on Aus: An again", C.gp_i32(g, P.PERCHAR_VALUE), 1)
+        C.press(g, "select", C.tab_item(g, P.TAB_OPP))
+        C.set_i32(g, P.CHARS_PRESET_VALUE, P.CHARS_PROS)
+        g.page(C.PAGE_OPP)
         time.sleep(0.6)
         line = [x for x in texts(g) if ", %s: " % name[P.CHARS_PROS] in x]
-        check("the line of 'Gegner' on 'Erweitert': 'Computer-Karts 6, Profis: ...'", (g.menu_state(), len(line)), (P.PAGE_ERW, 1))
+        check("the line of 'Gegner' on its tab: 'Computer-Karts 6, Profis: ...'", (g.menu_state(), len(line)), (C.PAGE_OPP, 1))
         g.shot(os.path.join(out, "champ_profis.png"))
         # a save of 1.14-pre24..pre40: "Pro Figur" = 3 (Rivale), Moorfrosch off, Pumpkin 150 %
         C.set_i32(g, P.PERCHAR_VALUE, 3)

@@ -75,7 +75,7 @@ def main(out):
         C.press(g, "back")
         time.sleep(0.4)
         print("after back: page %Xh, selected %d" % (g.menu_state(), C.sel(g)))
-        ok &= (g.menu_state(), C.sel(g)) == (P.PAGE_ERW, P.ERW_ITEM_ITEMS)
+        ok &= (g.menu_state(), C.sel(g)) == (P.PAGE_CHAMP, P.CHAMP_ITEM_START)
         print("Erweitert:", C.items(g))
         g.shot(os.path.join(out, "champ_changed.png"))
         C.set_i32(g, P.ITEM_RESPAWN_VALUE, 30)

@@ -91,16 +91,16 @@ def main(out):
         check("David gegen Goliath: its values, no Stärke", F.values(g), list(P.char_preset_values(P.CHARS_DAVID)))
         C.press(g, "select", F.item_of(slot))
         check("the own slot loads the Stärke again", (F.preset(g), F.values(g)), (slot, mine))
-        g.page(P.PAGE_ERW)
+        g.page(P.PAGE_OPP)
         time.sleep(0.6)
         want = [w.strip(";, ") for w in model.changes_chars(L, mine)]
-        line = F.texts(g)[P.ERW_ITEM_OPP_LINE]
-        check("Erweitert lists %r" % want, all(w in line.replace("<br>", " ") for w in want), True)
+        line = F.texts(g)[P.TUNE_LIMIT_ITEM["opp"] + 1]
+        check("the tab Gegner lists %r" % want, all(w in line.replace("<br>", " ") for w in want), True)
         g.shot(os.path.join(out, "erweitert.png"))
         for k in range(8):
-            C.press(g, "select", P.ERW_ITEM_RANDOM)
+            C.press(g, "select", C.tab_item(g, P.TAB_RANDOM))
             time.sleep(0.4)
-            if g.menu_state() != P.PAGE_ERW:                       # the question before unsaved values go
+            if g.menu_state() != P.PAGE_OPP:                       # the question before unsaved values go
                 C.press(g, "select", 0)
                 time.sleep(0.4)
             check("Alles Zufall %d: a built-in preset, no Stärke" % k,

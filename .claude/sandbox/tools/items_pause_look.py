@@ -133,10 +133,10 @@ def run(exe, t, out, step):
             for name, args, wide, want in cases(t)[:-1]:         # (without the marker the page writes the stock values)
                 set_items(g, *args)
                 set_opp(g, wide)
-                g.page(P.PAGE_ERW)
+                g.page(P.PAGE_ITEMS)
                 time.sleep(0.6)
                 its = C.items(g)
-                check("champ, %s: '%s'" % (name, want), C.plain(its[P.ERW_ITEM_ITEMS_LINE][2]).startswith(want), repr(its))
+                check("champ, %s: '%s'" % (name, want), C.plain(its[P.TUNE_LIMIT_ITEM["items"] + 1][2]).startswith(want), repr(its))
                 g.shot(os.path.join(out, "champ_%s.png" % name))
         elif step == "doc":
             C.set_tune(g, C.TUNE_DEFAULT)
