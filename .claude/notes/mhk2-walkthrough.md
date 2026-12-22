@@ -17,7 +17,7 @@ code in `docs/how-it-works.md` (Walkthrough).
 ## The order (user, 2026-12-20: "first all Gegner, then Items, so editing Gegner also unlocks one step earlier")
 
 1 *Tempo*, *Verbesserte Gegner*; 2 *Computer-Karts*, *Startplatz*; 3 *Pro Figur*; 4 *Items* and
-*Bearbeiten* of *Figuren* (`TOUR_CHARS_EDIT`); 5 *Pro Item*; 6 *Bearbeiten* of *Items*, *Alles Zufall*; then the variants of the items
+*Bearbeiten* of *Figuren* (`TOUR_CHARS_EDIT`); 5 *Pro Item*; 6 *Bearbeiten* of *Items*; then the variants of the items
 (`TOUR_VARS`, 12: a bit of `TOUR_DONE`, `TOUR_STEP` stays 6), by a win with *Pro Item* and own values (no built-in preset, `tour_win_vars`).
 A save of up to 1.14-pre140 ("TOU2") gets them with their page when step 6 and the whole tuning page were open (`tour_convert2`).
 1.14-pre98 to pre105 had *Items* as 3, *Pro Figur* as 4 and *Bearbeiten* of *Figuren* in 5 (marker "TOUR", now
@@ -45,7 +45,7 @@ Every reader did ask `opp_perchar` / `items_peritem`, so a locked *Pro Figur* wa
 wrong for another reason: `erw_opp` and `erw_items` turned **any** changed row into "Geändert". They list the
 changed values now (`model.erw_parts`, `erw_line`); "Geändert" is left for own values of *Figuren* / *Items* with
 *Pro Figur* / *Pro Item* on and open. One line per open part since the same day ([Menu extras](mhk2-menu-extras.md), "The page Erweitert").
-*Alles Zufall* and *Alles Standard* ask step 7 too: with class 5 still chosen but locked, the tuning values stay.
+*Zufall* and *Standard* on the tab *Tuning* ask step 7 too: with class 5 still chosen but locked, the tuning values stay.
 
 ## State
 

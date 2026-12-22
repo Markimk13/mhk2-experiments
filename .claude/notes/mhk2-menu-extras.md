@@ -988,7 +988,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   y + 8 to y + 35, a small line's from y + 5 to y + 21; a line of scale 0.6 is 27 high, of 0.5 25.
 - The gap on the pause page between *Top speed* and *Gegner*: a line of scale 0.2 with an invisible dot
   (`PAUSE_GAP`). In English the longest line of *Gegner* wraps; 21 units are left above the volumes then.
-- *Alles Zufall*: the lists' own draws (`tune_random`, `random_preset`); since 2026-12-21 (user: "should also
+- *Zufall* (until 1.14-pre172 *Alles Zufall*, for all tabs at once): the lists' own draws (`tune_random`, `random_preset`); since 2026-12-21 (user: "should also
   draw the Gegner/Item settings that are not in presets (except the ProFigure/Item switch itself)") the rows
   *Computer-Karts*, *Startplatz*, *Tempo*, *Verbesserte Gegner*, *Neue Box* and *Spezial-Items* too, each a value of
   `ERW_DRAWS` (consts/menu.py: 3..20 computer karts, no *Zufall*; *Tempo* Standard or 80..120 %; *Spezial* up to 50 %),
@@ -996,7 +996,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   instruction start, 5 mismatches). The class stays. The question still comes only for the three lists' and the
   tuning values, not for these rows. Test: `erw_page.py draws` (40 draws, counts, pictures). The *Gegner* row of
   the page never shows *Startplatz* (`opp_text`, `TXT_OPP_VALUES_PRESET`); the line under the button does. Since the own slots a list does not keep the values of *Geändert*,
-  so it asks first when any of the three is *Geändert* without being saved. *Alles Standard* leaves the
+  so it asks first when the tab's list is *Geändert* without being saved. *Standard* leaves the
   rows of *Figuren* and *Items* alone (it only switches them off), so it asks only for tuning values.
 - Tests: `erw_page.py` (all ok, German and English), classtest gegner, tunemouse, unlockall, `menu_markers.py`.
 
@@ -1074,12 +1074,16 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   one, becomes the first. *Geändert* (since 2026-12-22,
   user: "pro figur sollte weiterblättern"): a step away keeps the values in memory (`km_keep_tune` / `_figl` / `_itml`: the base + 1, the values, for
   *Items* the variants), and they stand right behind their base preset; `keep_<list>`, `keep_back_<list>`, `step_loop`,
-  model `preset_steps`. One set per list, not in the save; choosing in the list, *Alles Zufall* and *Alles Standard* do not keep.
+  model `preset_steps`. One set per list, not in the save; choosing in the list, *Zufall* and *Standard* do not keep.
 - **`.mod200d` is 0x3000** since then (the kept values took it over 0x2000).
 - **The hint** *Enter: Bearbeiten* (`TXT_ERW_ROW_HINT` in place of `TXT_ERW_ROW_LABEL`): only on the row of a preset that is on and whose table is open.
 - **Gegner:** the explanation stands right below *Alle Vorlagen* (`OPP_Y_INFO_ON`; off: below the fifth row). All four tabs: 16 units below the last
   row or button (`TUNE_Y_INFO`), room for five lines.
 - **Reset** has no preset: `TABS` has None there, its text is TXT_RESET_TAB. The tabs are 160 apart (200 put *Reset* into the logo's "2").
+- **Zufall and Standard change only the open tab** (user 2026-12-22: "glaub besser, wenn Zufall und auch Standard nur ihren eigenen Tab jeweils
+  beeinflussen"): `km_tab`, `ERW_DRAW_ROWS`, `erw_unsaved` asks only for the tab's own values. *Zufall* is there with the tab's presets
+  (*Gegner*, *Reset*: `TOUR_CHARS`, *Items*: `TOUR_PERITEM`, *Tuning*: always), no longer with step 6.
+- ***Erweitert* starts on *Gegner***, in the tuning class too (user, same day: the tuning preset was chosen just before).
 - **No value twice** (user 2026-12-22, first for *Tuning*, then "Ja, kürzen" for *Gegner* and *Items*): a tab's text has only what the preset does, not its
   name, the top speed or the other rows' values. *Pro Figur* / *Pro Item* off: what the tab sets (`TXT_OPP_TAB`, `TXT_ITEMS_TAB`, like `TXT_RESET_TAB`);
   an own preset with the game's values: the text of *Standard*. `ERW_WRAP_EARLY` is 7, so "Für den Erfolg" of *David gegen Goliath* starts a line.
@@ -1097,3 +1101,10 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   each side; `</valign>` is not needed. Also in the lists (TXT_PICK_SMALL, with spaces of 0.6). Read at 0x48F57F (enum 3 top, 4 bottom, 2 center).
 - **Test pitfall:** `classtest.items(g)` joins two-column rows, so its indexes are not the menu's behind them; a loop over item numbers
   needs `items(g, raw=True)` (tunemouse found no tab on *Items* for that reason).
+
+## Where "down" leads from the last row to the buttons (measured 2026-12-22, open: the user is still thinking about it)
+
+- Lists: columns 1 and 2 -> *Bearbeiten*, 3 and 4 -> *Weiter* (tuning) or *Zurück* (*Figuren*, *Items*) (`pick_nav`, `list_nav`). The user: "das macht keinen sinn".
+- Tables (*Figuren*, *Items*, variants, strengths): the button nearest below the column (`grid_target`); from the last row that is *Zurück*.
+- *Tuning* > *Bearbeiten*: *Speichern*. Tabs of *Erweitert*: *Zufall* (without it *Standard*), then *Zurück*.
+- Measured by selecting the last row's items directly; a column kept from further up (`km_gx`) can lead to another button.

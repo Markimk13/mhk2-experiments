@@ -134,7 +134,7 @@ def tour_vals(g, step, cls=1):
 
 def tabs(step, tune=False):
     """The tabs and buttons that a step has (P.TAB_*)."""
-    return [P.TAB_TUNE] * tune + [P.TAB_OPP] + [P.TAB_ITEMS] * (step >= P.TOUR_ITEMS) + [P.TAB_RESET] * (step >= P.TOUR_CHARS) + [P.TAB_RANDOM] * (step >= 6) + [P.TAB_STD]
+    return [P.TAB_TUNE] * tune + [P.TAB_OPP] + [P.TAB_ITEMS] * (step >= P.TOUR_ITEMS) + [P.TAB_RESET] * (step >= P.TOUR_CHARS) + [P.TAB_RANDOM] * (step >= P.TOUR_CHARS) + [P.TAB_STD]
 
 
 def look_pages(g, step, shot):
@@ -143,7 +143,7 @@ def look_pages(g, step, shot):
     first = C.tab_item(g, 0)
     check("step %d: the button opens Erweitert, on the tab Gegner" % step, (g.menu_state(), C.sel(g)), (P.PAGE_OPP, first + P.TAB_OPP))
     check("step %d: its tabs and buttons" % step, [k - first for k in shown(g) if k >= first], tabs(step))
-    bottom = first + (P.TAB_RANDOM if step >= 6 else P.TAB_STD)
+    bottom = first + (P.TAB_RANDOM if step >= P.TOUR_CHARS else P.TAB_STD)
     check("... up from the tab: Zurück, then the first button", (C.nav(g, "up"), C.nav(g, "up")), (P.OPP_ITEM_CHARS + 1, bottom))
     shot("opp")
     rows = [P.OPP_ITEM_ROWS.index(r) for r in P.OPP_ITEM_ROWS
@@ -473,10 +473,13 @@ def test_tuning(out):
         shot("erw")
         first = C.tab_item(g, 0)
         check("Erweitert: the tabs Tuning and Gegner, no Items yet", [k - first for k in shown(g) if k >= first], tabs(1, tune=True))
+        press(g, "select", first + P.TAB_TUNE)
+        first = C.tab_item(g, 0)
+        check("the tab Tuning: Zufall and Standard", [k - first for k in shown(g) if k >= first], [P.TAB_TUNE, P.TAB_OPP, P.TAB_RANDOM, P.TAB_STD])
         press(g, "select", first + P.TAB_STD)
         if g.menu_state() == P.PAGE_CONF:
             press(g, "select", P.CONF_ITEM_YES)
-        check("Alles Standard: 300 cc, not 250 cc", preset(), P.TOUR_PRESETS[0])
+        check("Standard: 300 cc, not 250 cc", preset(), P.TOUR_PRESETS[0])
         C.set_i32(g, P.TUNE_VALUES + 4, 425)                      # values of no preset: they do not count
         win(g, 5)
         check("a win with other values: still the short page", tune_steps(g), (0, 0))
@@ -640,7 +643,7 @@ def test_old(out):
 
 
 def test_random(out):
-    """"Alles Zufall" and "Alles Standard" leave the tuning values alone outside the tuning class and while it is
+    """"Zufall" and "Standard" leave the tuning values alone outside the tuning class and while it is
     locked; on the short tuning page they choose among its five presets."""
     save(4, 0x1F)
     g = C.G.Game(C.NEW_EXE)
@@ -657,7 +660,7 @@ def test_random(out):
                 press(g, "select", 0)
             seen.add(values())
             opp.add(v(g, P.CHARS_PRESET_VALUE))
-        check("%s: Alles Zufall works (%d presets of Figuren)" % (what, len(opp)), len(opp) >= 3)
+        check("%s: the values of Figuren stay" % what, len(opp), 1)
         return seen == {before}, seen
     try:
         champ(g, 2)

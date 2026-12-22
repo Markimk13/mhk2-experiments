@@ -1213,7 +1213,7 @@ def leave(g):
 
 
 def tab_item(g, tab):
-    """The item of a tab (P.TAB_TUNE, TAB_OPP, TAB_ITEMS), of "Alles Zufall" or "Alles Standard" on the page shown."""
+    """The item of a tab (P.TAB_TUNE, TAB_OPP, TAB_ITEMS), of "Zufall" or "Standard" on the page shown."""
     return P.TAB_ITEM0[g.menu_state()] + tab
 
 
@@ -2319,7 +2319,9 @@ def scenario_gegner():
         check("class 5: the same button, its line with the tuning preset", [t for _, _, t in items(g)[9:]],
               ["Erweitert", "Tuning: 250 cc<br>Gegner: Tempo 200 %, verbessert 6, Karts 49, ganz hinten<br>Items: Standard", ""])
         press(g, "select", CHAMP_ITEM_ERW)
-        check("... opens the tab 'Tuning'", (g.menu_state(), sel(g)), (PAGE_ERW, tab_item(g, P.TAB_TUNE)))
+        check("... opens the tab 'Gegner'", (g.menu_state(), sel(g)), (PAGE_OPP, tab_item(g, P.TAB_OPP)))
+        press(g, "left")
+        check("... left: 'Tuning'", (g.menu_state(), sel(g)), (PAGE_ERW, tab_item(g, P.TAB_TUNE)))
         press(g, "right")
         check("... right: 'Gegner' with the same values", (g.menu_state(), sel(g), tab_text(g), gp_i32(g, P.OPP_VALUE), gp_i32(g, P.NEW_VALUE), karts(g)), (PAGE_OPP, tab_item(g, P.TAB_OPP), OPP_TAB_TEXT, 200, 6, 50))
 

@@ -559,7 +559,7 @@ Tests 2026-12-13: classtest gegner 102 ok and champ ok with the diff in the shar
 - **Storage:** no new field. The dword (word in a slot) of *Größe* holds the size in its low byte and n in the next: 0 *wie Größe*, 1..16 = (n + 4) x 10 % (`char_size_pack`, `char_size_split`). So old saves, own slots, presets, `figl_match` and `ch_custom` needed no change; a number equal to the size still makes the championship an own one.
 - **Rows:** ROW_CHAR_STR 89..95, ROW_STR_DU 96; ROW_ITEMX0 97, ROW_EDITX0 103, ROW_CHARSX0 112 (past 7Fh: compares need imm32). `size_join` keeps the other half of the dword on a step.
 - **Page:** items 0..6 An, 7..13 Tempo, 14..20 Verbessert, 21..27 Größe, 28 Du, 29..35 Stärke, 36 Du (CHARS_ITEM_STR_DU), buttons from CHARS_ITEM_SAVE = 37. Names at scale 0.8, values at 0.7 with two `<marker>`, CHARS_X_COLS. The arrows of *wie Größe* are the widest cell: 673 of 688 pixels.
-- `kart_size_pick` fills `km_size` and `km_str`; `changes_chars` names it on *Erweitert*. *Alles Zufall* picks built-in presets, so it never sets one. The achievement David looks at the sizes only.
+- `kart_size_pick` fills `km_size` and `km_str`; `changes_chars` names it on *Erweitert*. *Zufall* picks built-in presets, so it never sets one. The achievement David looks at the sizes only.
 - The page reads the text of *An* by its value: 21 there (an old test did that) ran into a text with %s and crashed the game. The game itself stores only 0 and 1.
 - `kart_size_test.py` takes the address of `.mod200d` from the build since 2026-12-21 (it had an old one and failed with 50 karts).
 
@@ -588,7 +588,7 @@ user 2026-12-22: "können die reset zeiten ein eigenes tab sein?"), in every cla
 - Storage: `RESET_VALUES` = 1.9's `OWN_OPP`, three dwords, marker `RSET` in the marker's place (before: `FALL`, `OPPS`).
   `tune_defaults` moves an old `FALL` value (`FALL_OLD`): `model.fall_convert`, nearest half second of % x 1.25 s, 100 % = *Standard*.
 - They open with `TOUR_CHARS` (`opp_hidden`). A changed one makes the championship one of own settings (`reset_custom`,
-  also `ch_opp_stock` of the achievement). *Alles Zufall* draws them (`ERW_DRAWS`).
+  also `ch_opp_stock` of the achievement). *Zufall* on the tab *Reset* draws them (`ERW_DRAWS`).
 - Race: `reset_on` (from `items_on`) writes `km_reset` (floats in s; fall below 0 = the game's) in modes 1 and 3 only, so time
   trials, duels and challenges have the game's. `fall_t` / `fall_own` take the time by km_fall's kind (`FALL_BORDER` 4, `FALL_KEY` 5).
 - Border: with a wait, `border_drop` turns surface kind 4 into 3, so the kart drops as in water. During a drop the border does nothing then.
