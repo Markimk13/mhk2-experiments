@@ -171,9 +171,9 @@ def emit_items_race(a):
     a.raw("C3", "ret")
 
     # A kart drew an item (ITEM_DRAW_STORE, in place of mov [ecx+270h],eax; ecx = the car, eax =
-    # the item): the item, then its variant into km_spec of the kart (model.var_draw): rand(100) against the
-    # chances of variants 1.. in turn (no rand when all are 0 % or one is 100 %, so the game's draws stay as they
-    # were at 0 %). Keeps every register.
+    # the item): the item, then its variant into km_spec of the kart (model.var_draw): rand(sum of the
+    # shares) against those of variants 1.. in turn, the rest is "Normal" (no rand when these are 0 or one has the whole sum, so
+    # the game's draws stay as they were at 0). Keeps every register.
     # With "Pro Item" (km_peritem) and own shares (their sum > 0) the item is drawn anew:
     # rand(sum) over the shares of items 0..7 (model.item_draw; the game's draw by place is
     # replaced).
@@ -222,9 +222,10 @@ def emit_items_race(a):
     a.jcc_short("jae", "item_got_done")
     # esi = the kart, edi = the item's variants (km_var), ebx = the result
     ins(a, f"mov edi,eax; shl edi,7; lea edi,[ebp+edi+{at(a, 'km_var')}]; xor eax,eax; mov ebx,1; mov edx,edi",
-        f"item_got_scan:; cmp ebx,[edi]; jae item_got_scanned; add edx,{VAR_V}; mov ecx,[edx+4]; cmp ecx,100; jge item_got_set",
-        "add eax,ecx; inc ebx; jmp item_got_scan",
-        "item_got_scanned:; xor ebx,ebx; test eax,eax; jle item_got_set; push 100")
+        f"item_got_scan:; cmp ebx,[edi]; jae item_got_scanned; add edx,{VAR_V}; add eax,[edx+4]; inc ebx; jmp item_got_scan",
+        "item_got_scanned:; xor ebx,ebx; test eax,eax; jle item_got_set; add eax,[edi+4]; mov edx,edi",
+        f"item_got_all:; inc ebx; cmp ebx,[edi]; jae item_got_rand; add edx,{VAR_V}; cmp [edx+4],eax; je item_got_set; jmp item_got_all",
+        "item_got_rand:; push eax")
     a.call(RAND_MOD)
     ins(a, "add esp,4; mov edx,edi; mov ebx,1",
         f"item_got_var:; cmp ebx,[edi]; jae item_got_normal; add edx,{VAR_V}; sub eax,[edx+4]; jl item_got_set; inc ebx; jmp item_got_var",

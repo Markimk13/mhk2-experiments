@@ -18,12 +18,15 @@ def cell(col, item):
     return K.ITEM_CELLS.index((col, item))
 
 
-def some_variants(rnd, item, n):
-    """n random variants an own slot can hold."""
-    chances = sorted(rnd.sample(range(0, 101, 5), n - 1)) if n > 1 else []
-    parts = [b - a for a, b in zip([0] + chances, chances + [100])]
+def some_variants(rnd, item, n, total=None):
+    """n random variants an own slot can hold; total 100: their shares add up to it, as in the builds with chances in %."""
+    if total:
+        cuts = sorted(rnd.sample(range(0, 101, 5), n - 1)) if n > 1 else []
+        shares = [b - a for a, b in zip([0] + cuts, cuts + [100])]
+    else:
+        shares = [rnd.randrange(0, 101, 5) for _ in range(n)]
     out = []
-    for c in parts:
+    for c in shares:
         strengths = tuple(rnd.randrange(0, K.item_cell_table(K.ITEM_CELLS[k])[1] + 1) for k in K.var_cells(item))
         out.append((c, rnd.choice(K.VAR_NEW_LOOKS), strengths))
     return out
@@ -84,7 +87,7 @@ class Storage(unittest.TestCase):
                 v = model.var_load(values, block, item)
                 self.assertEqual(model.var_save(values, block, item, v), (values, block))
                 self.assertEqual(sum(c for c, _, _ in v), 100)
-                self.assertTrue(all(c >= 0 and c % K.VAR_CHANCE_STEP == 0 for c, _, _ in v))
+                self.assertTrue(all(c >= 0 and c % K.SHARE_ROW[2] == 0 for c, _, _ in v))
                 looks = [look for _, look, _ in v]
                 self.assertEqual(len(set(looks)), len(looks))
                 self.assertTrue(set(looks) <= set(K.VAR_NEW_LOOKS))
@@ -110,6 +113,33 @@ class Storage(unittest.TestCase):
                 self.assertEqual(len(block), K.VAR_BLOCK)
             for item, v in want.items():
                 self.assertEqual(model.var_load(values, block, item), v)
+
+    def test_the_bytes_of_before(self):
+        """A block of the builds with chances in percent: "Normal" has what the others leave of 100, and that is written back
+        byte by byte, so an own slot or a preset is recognised again."""
+        rnd = random.Random(8)
+        for _ in range(300):
+            item, n = rnd.randrange(K.ITEMS_N), rnd.randint(1, K.VAR_MAX)
+            v = some_variants(rnd, item, n, 100)
+            old = bytes([n, v[0][1]]) + b"".join(
+                struct.pack("<BB4H", c, look, *(st + (0,) * 4)[:4]) for c, look, st in v[1:])
+            block = EMPTY[:K.VAR_ITEM * item] + old.ljust(K.VAR_ITEM, b"\0") + EMPTY[K.VAR_ITEM * (item + 1):]
+            values = list(K.item_std_values())
+            for k, x in zip(K.var_cells(item), v[0][2]):
+                values[k] = x
+            self.assertEqual(model.var_load(values, block, item), v)
+            if n != 2 or v != model.var_default(values, item, v[1][0]):
+                self.assertEqual(model.var_save(values, EMPTY, item, v)[1], block)
+
+    def test_share_of_normal(self):
+        """Any share of "Normal" beside any others; the first byte keeps the number of variants."""
+        for n in range(1, K.VAR_MAX + 1):
+            for share in range(0, 101, 5):
+                for other in (0, 5, 100):
+                    v = [(share, 0x10, (100, 100))] + [(other, 0x11, (50, 50))] * (n - 1)
+                    values, block = model.var_save(list(K.item_std_values()), EMPTY, 0, v)
+                    self.assertEqual(block[0] & K.VAR_COUNT_MASK, n)
+                    self.assertEqual(model.var_load(values, block, 0), v)
 
     def test_the_two_are_stored_as_nothing(self):
         """Changing back to the two of before gives the same bytes, so a preset is recognised again."""
@@ -138,38 +168,30 @@ class Storage(unittest.TestCase):
 
 
 class Steps(unittest.TestCase):
-    def test_chances_stay_100(self):
-        rnd = random.Random(3)
-        for n in range(1, K.VAR_MAX + 1):
-            c = [100] + [0] * (n - 1)
-            for _ in range(500):
-                v, way = rnd.randrange(n), rnd.choice((-1, 1))
-                new = model.var_chance_step(c, v, way)
-                self.assertEqual(sum(new), 100)
-                self.assertTrue(all(x >= 0 and x % K.VAR_CHANCE_STEP == 0 for x in new))
-                if n > 1 and 0 < c[v] < 100:
-                    self.assertEqual(new[v] - c[v], way * K.VAR_CHANCE_STEP)
-                c = new
+    def test_share(self):
+        self.assertEqual([model.var_share_step(c, w) for c, w in ((0, -1), (0, 1), (10, 1), (10, -1), (100, 1), (12, 1), (12, -1))],
+                         [0, 5, 15, 5, 100, 15, 10])
 
-    def test_every_chance_can_be_0_and_100(self):
-        for n in range(2, K.VAR_MAX + 1):
-            for v in range(n):
-                c = [100] + [0] * (n - 1)
-                for way, want in ((1, 100), (-1, 0), (1, 100)):
-                    for _ in range(20):
-                        c = model.var_chance_step(c, v, way)
-                    self.assertEqual(c[v], want)
+    def test_percent(self):
+        self.assertEqual([model.var_pct([70, 30, 10], v) for v in range(3)], [64, 27, 9])
+        self.assertEqual([model.var_pct([0, 0, 0], v) for v in range(3)], [100, 0, 0])
+        # 100 % only for one that always comes, 0 % only for one that never does
+        for shares in itertools.product((0, 5, 50, 100), repeat=4):
+            for v, c in enumerate(shares):
+                pct = model.var_pct(shares, v)
+                self.assertEqual(pct == 100, c == sum(shares) and (c > 0 or v == 0), shares)
+                if any(shares):
+                    self.assertEqual(pct == 0, c == 0, shares)
 
     def test_add_and_delete(self):
         v = [(100, K.VAR_LOOK_STD, (100, 100))]
         while len(v) < K.VAR_MAX:
-            v = model.var_add(v)
+            old, v = v, model.var_add(v)
             self.assertEqual(len({look for _, look, _ in v}), len(v))          # every mark once
-            self.assertEqual(sum(c for c, _, _ in v), 100)
+            self.assertEqual((v[:-1], v[-1][0], v[-1][2]), (old, K.VAR_SHARE_NEW, old[-1][2]))
         while len(v) > 1:
-            v = model.var_delete(v, len(v) - 1)
-            self.assertEqual(sum(c for c, _, _ in v), 100)
-        self.assertEqual(model.var_add([(0, 0x10, (1,)), (100, 0x22, (3,))])[2][0], 0)
+            old, v = v, model.var_delete(v, 1)
+            self.assertEqual(v, old[:1] + old[2:])
 
 
 class Draw(unittest.TestCase):
@@ -179,16 +201,19 @@ class Draw(unittest.TestCase):
         self.assertEqual(model.var_draw([100, 0, 0], never), 0)
         self.assertEqual(model.var_draw([100], never), 0)
         self.assertEqual(model.var_draw([0, 0, 100], never), 2)
+        self.assertEqual(model.var_draw([0, 5, 0], never), 1)
+        self.assertEqual(model.var_draw([0, 0, 0], never), 0)
 
     def test_exact(self):
-        """Over the hundred results of rand() % 100 every variant comes exactly as often as it says."""
+        """Over the results of rand() % the sum every variant comes exactly as often as its share says."""
         rnd = random.Random(9)
-        for _ in range(200):
-            chances = [c for c, _, _ in some_variants(rnd, 4, rnd.randint(2, 5))]
-            if 100 in chances:
+        for n in range(400):
+            shares = [c for c, _, _ in some_variants(rnd, 4, rnd.randint(2, 5), 100 if n % 2 else None)]
+            total = sum(shares)
+            if total in shares or not total:
                 continue
-            got = [model.var_draw(chances, lambda m, r=r: r) for r in range(100)]
-            self.assertEqual([got.count(v) for v in range(len(chances))], chances)
+            got = [model.var_draw(shares, lambda m, r=r: self.assertEqual(m, total) or r) for r in range(total)]
+            self.assertEqual([got.count(v) for v in range(len(shares))], shares)
 
     def test_special_as_before(self):
         """With the two of before the same rand() gives "Spezial" as before: rand() % 100 < its percent."""
@@ -206,25 +231,43 @@ class Draw(unittest.TestCase):
 
 class Page(unittest.TestCase):
     def test_layout(self):
-        self.assertGreaterEqual(K.VARS_Y_INFO - (K.VARS_Y0 + K.VARS_Y_STEP * K.VARS_ROW_DEL + 20), 20)
-        self.assertGreaterEqual(K.VARS_Y_BUTTONS - (K.VARS_Y_INFO + 54), 20)
-        last = 400 + K.VARS_X0 + K.VARS_X_STEP * (K.VAR_MAX - 1)
-        self.assertLessEqual(last + 60, 800)
-        # one column or five: the names keep the same distance, and all of it is in the middle
-        for n in range(1, K.VAR_MAX + 1):
-            names = 800 + K.VARS_X_NAMES + 60 * (K.VAR_MAX - n)
-            first = 400 + K.VARS_X0 + 60 * (K.VAR_MAX - n)
-            self.assertEqual(first - names, 400 + K.VARS_X0 - 800 - K.VARS_X_NAMES)
+        self.assertGreaterEqual(K.VARS_Y_INFO - (K.VARS_Y0 + K.VARS_Y_STEP * (K.VAR_MAX - 1) + 30), 20)
+        self.assertGreaterEqual(K.VARS_Y_BUTTONS - (K.VARS_Y_INFO + 70), 20)
+        # the largest picture with its tile keeps clear of the row above and below
+        self.assertLessEqual(K.PIC_SIZE * max(K.ICON_SIZES) * (K.GLOW_BOX[3] - K.GLOW_BOX[1] + 2 * K.GLOW_GROW), K.VARS_Y_STEP)
+        for item in range(K.ITEMS_N):
+            xs, names = K.vars_x(item)
+            self.assertEqual(len(xs), 3 + len(K.var_cells(item)))
+            self.assertGreaterEqual(names - K.VARS_W_NAMES, 12)
+            self.assertLessEqual(xs[-1] + 37 + 18, 798)
+            self.assertGreaterEqual(min(b - a for a, b in zip([names] + xs, xs)), 82)
+            self.assertLessEqual(abs(names - K.VARS_W_NAMES + xs[-1] + K.VARS_W_DEL // 2 - 800), 1)            # in the middle of the page
+            row = K.vars_x_row(item)
+            self.assertEqual((len(row), row[K.VARS_COL_DEL], row[K.VARS_HEADS]), (K.VARS_COLS, xs[-1] - 400, names - 800))
+
+    def test_looks(self):
+        """Left and right go round all nine; the texts name each, the usual one as such."""
+        self.assertEqual(sorted(K.VAR_LOOKS), sorted(K.VAR_NEW_LOOKS))
+        for lang, std, gold in (("de", "ohne Farbe, normal groß (wie im Spiel)", "gold, groß"), ("en", "no color, normal size (as in the game)", "gold, large")):
+            t = dict(text_overrides(lang, lines_only=True))
+            looks = [t[K.TXT_VARS_LOOK0 + k] for k in range(9)]
+            self.assertEqual(len(set(looks)), 9)
+            self.assertIn(std + "<br>", looks[K.VAR_LOOKS.index(K.VAR_LOOK_STD)])
+            self.assertIn(gold + "<br>", looks[K.VAR_LOOKS.index(K.VAR_LOOK_SPECIAL)])
+
+    def test_picture_paths(self):
+        self.assertLess(len(K.PIC_HUD % "trackline"), K.PIC_NAME)
 
     def test_texts(self):
         for lang in TEXTS:
             t = dict(text_overrides(lang, lines_only=True))
             for k in range(K.TXT_VARS, K.TXT_VARS_END):
                 self.assertIn(k, t, (lang, k))
-            for k in list(range(K.TXT_VARS_COLOR0, K.TXT_VARS_END)) + [K.TXT_VARS_PCT, K.TXT_VARS_STR, K.TXT_VARS_SECS, K.TXT_VARS_NEVER,
+            for k in [K.TXT_VARS_LOOK, K.TXT_VARS_PCT, K.TXT_VARS_STR, K.TXT_VARS_SECS, K.TXT_VARS_NEVER,
                                                                        K.TXT_VARS_N, K.TXT_VARS_SPECIAL, K.TXT_VARS_DEL]:
                 text = t[k].replace("%s", "120 s") % ((1200,) if "%d" in t[k] else ())
                 self.assertLess(len(text), 0x40 if k in (K.TXT_VARS_N, K.TXT_VARS_SPECIAL) else 0x80, (lang, k))
+            self.assertLess(len(t[K.TXT_VARS_SHARE] % (100, 100)), 0x80)
             btn = t[K.TXT_VARS_BTN_FMT] % " / ".join(["20"] * 5)
             self.assertLess(len(btn), 0x80)
             for name in TEXTS[lang]["item_names"]:

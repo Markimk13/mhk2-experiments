@@ -240,6 +240,7 @@ def site_patches(labels):
     for va in LOGO_CROP_UV:
         data(va, "68 " + _le_float(1.0), "68 " + _le_float(LOGO_CROP / 2), "logo without the word (picture part)")
     retarget(LOGO_UV_CALL, RECT_SET, "logo_uv", "logo of the main menu: the copy with the word")
+    retarget(MENU_ITEMS_CALL, MENU_ITEMS_DRAW, "menu_pics", "menu: the pictures of a page over its items")
     retarget(HUD_ICON_CALL, SPRITE_DRAW, "glow_icon", "HUD item icon: the mark of the item's variant (Items)")
     jump(GS_READ_END, GS_READ_END_ORIG, "items_gs_read", "karts.txt [PowerUpInfo] read: the strengths per item again (Items)")
     for va, kind, t in ITEM_HIT_SITES:                  # #43 point 3: "Treffer"

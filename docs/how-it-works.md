@@ -373,20 +373,26 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   time there instead.
 - **The draw and special items.** The draw's store of the item into car+270h (0x437CDA, race
   message handler fn 0x437BE0) calls `item_got`. With *Pro Item* and a share sum above 0, it draws
-  rand(sum) over the eight shares instead of the game's draw by place. Then rand(100) against the
-  chances of the item's variants picks one, a byte per kart (`km_spec`; 0 *Normal*). ActivatePowerUp
+  rand(sum) over the eight shares instead of the game's draw by place. Then rand(sum) over
+  the shares of the item's variants picks one (all shares 0: *Normal*), a byte per kart (`km_spec`; 0 *Normal*). ActivatePowerUp
   (0x42D320) moves the byte to the item in use (`km_spact`), and to `km_vact` per kart and item, because
   a siren still runs while the kart uses the next item.
 - **Variants** (`payload/variants.py`, `payload/variants_page.py`). At the race start, `vars_race`
   expands the variants of all items into `km_var`. The built-in presets with variants have them in a table of
   the payload (`item_preset_vars`), in the same form as an own preset in `settings.dat`. An item that the player did not change has two,
   derived from its cells: *Normal*, and *Spezial* with *Größe*, *Dauer* and the *Reichweite* of the
-  Lenkrakete × 3. With *Pro Item* off, *Spezial* has the chance of *Spezial-Items*. `items_fx` then
+  Lenkrakete × 3. With *Pro Item* off, *Spezial* has the percentage of *Spezial-Items*. `items_fx` then
   computes every strength for each variant: a copy of [PowerUpInfo] per variant (`km_gsv`) and one float
   per variant and item (`km_hit`, `km_hitadd`, `km_lenx`, `km_look`, `km_throw`, `km_life`). The hit
   messages first call `hit_var`, which writes down the variant for the kart that is hit (`km_hitv`).
-  `model.py` has the same rules: `var_load`, `var_save`, `var_draw`, `var_chance_step`, `var_add` and
+  `model.py` has the same rules: `var_load`, `var_save`, `var_draw`, `var_pct`, `var_share_step`, `var_add` and
   `var_delete`.
+- **Pictures on a menu page** (`payload/pics.py`). `pic_tex` gives the raster of a texture file. It looks for the
+  file's name in the texture manager's list (0x4082B0, +18h) and calls the game's loader (0x480AA0) only when
+  it is not there. `menu_pics` takes the place of the call that draws the menu's items (0x41553F). After the items, it lets the
+  page draw its pictures with `pic_draw`: raster, rectangle in units of 800 x 600, part of the texture, color, alpha.
+  The game drops all textures on the change between the menu and a race. A page asks for them each time it is built.
+  `vars_pics` draws the icon of each variant with the numbers of `glow_icon`.
 - **Elements.** The allocators of the five thrown or placed items allocate 12 bytes more. At the
   old size: the number of its variant, the car that fired it, and its
   birth time (the race clock, CarManager +20h). `pu_create` (the five create calls in fn
@@ -508,7 +514,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   than in the game, and the kart drove into it 0.05 s after the throw.
 - **Highscores.** `ch_custom` counts *Neue Box* other than 3 s and *Spezial-Items* other than
   0 %, or with *Pro Item* on any cell other than *Standard*, as own settings. So does a changed variant with
-  a chance above 0 % (`vars_custom`).
+  a share above 0 (`vars_custom`).
 
 ## Walkthrough
 
@@ -1123,11 +1129,12 @@ patch keeps its records.
 
   | Bytes | Content |
   | --- | --- |
-  | 0 | How many variants (1..5). 0: not changed, *Normal* and *Spezial* derived from the cells |
+  | 0 | Bits 0..2: how many variants (1..5). 0: not changed, *Normal* and *Spezial* derived from the cells. Bits 3..7: the share of *Normal*, 0 for 100 minus the other shares, else share / 5 + 1 |
   | 1 | The icon of *Normal*: the color (0 normal, 1 blue, 2 gold) + 16 × the size (0 small, 1 normal, 2 large) |
-  | 2..41 | Up to four further variants, 10 bytes each: the chance in %, the icon, up to four strengths as words, in the units of the grid's cells |
+  | 2..41 | Up to four further variants, 10 bytes each: the share (0..100), the icon, up to four strengths as words, in the units of the grid's cells |
 
-  *Normal* gets the rest of the 100 %, and its strengths are the grid's cells.
+  The strengths of *Normal* are the grid's cells. Up to 1.14-pre184 the shares were percentages with the sum 100. Such a
+  save has 0 in the bits 3..7 and keeps its odds.
 - **Own presets of Figuren and Items** (1.14). The free highscore entries 48 to 55, offset 0x23F0:
   eight slots of *Figuren*, then eight of *Items* at 0x26C0, 90 bytes each: the values as 36 words (*Figuren*
   uses 29), the name (16 bytes, empty: *Eigene N*) and a word that is 1 in a filled slot. In entry 56:

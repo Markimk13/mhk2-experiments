@@ -154,7 +154,7 @@ def emit_change_items(a):
     # each item: its variants when it (or the base) has more than the two of var_default, else "Spezial" and the strengths
     ins(a, "chg_items_each:; xor esi,esi",
         f"chg_items_next:; cmp byte [ebp+esi+{km('km_chgon')}],0; je. chg_items_skip; mov eax,ebx; call vars_on; jne chg_items_cells",
-        f"imul eax,esi,{VAR_ITEM}; movzx ecx,byte [ebx+eax+{var_block(0)}]; dec ecx; cmp ecx,{VAR_MAX}; jb chg_items_vars",
+        f"imul eax,esi,{VAR_ITEM}; movzx ecx,byte [ebx+eax+{var_block(0)}]; and ecx,{VAR_COUNT_MASK}; dec ecx; cmp ecx,{VAR_MAX}; jb chg_items_vars",
         f"mov ecx,[ebp+{km('km_chgbvar')}]; test ecx,ecx; je chg_items_cells; cmp byte [ecx+eax],0; je chg_items_cells; chg_items_vars:",
         "call chg_vars; jmp. chg_items_skip",
         f"chg_items_cells:; mov ecx,[ebx+esi*4+{CELLS + 4 * ITEMS_N}]; movzx eax,word [edi+esi*2+{2 * ITEMS_N}]; sub eax,ecx; jns chg_items_special; neg eax",
@@ -164,7 +164,7 @@ def emit_change_items(a):
         "pop ecx; call chg_set; jmp chg_items_col",
         f"chg_items_skip:; inc esi; cmp esi,{ITEMS_N}; jb. chg_items_next", "call chg_all; pop edi; pop esi; jmp. chg_emit")
 
-    # Item esi has variants of its own (edi = the base's values): each with a chance and a strength that is not the game's.
+    # Item esi has variants of its own (edi = the base's values): each that comes, with a strength that is not the game's.
     # Nothing when the base has the same. Keeps every register.
     ins(a, f"chg_vars:; pushad; mov ecx,[ebp+{km('km_chgbvar')}]; test ecx,ecx; je chg_vars_new",
         f"imul eax,esi,{VAR_ITEM}; push esi; push edi; lea edi,[ecx+eax]; lea esi,[ebx+eax+{var_block(0)}]; mov ecx,{VAR_ITEM}; cmp eax,eax",
@@ -181,18 +181,18 @@ def emit_change_items(a):
         f"chg_load:; push eax; push edi; mov eax,esi; lea edi,[ebp+{km('km_chgv')}]; call var_load; pop edi; pop eax; ret")
     assert CHG_VAR_VAL == 8
 
-    # Variant eax of item esi in km_chgv: eax = the score with the chance (0: nothing to say), ecx = the column of the
+    # Variant eax of item esi in km_chgv: eax = the score with its part of the shares in % (0: nothing to say), ecx = the column of the
     # strength furthest from the game's, edx = its value (model.chg_variant). Keeps the other registers.
     std = "0x%08X" % cell_std(a)
-    ins(a, f"chg_variant:; push edi; push esi; push 0; push 0; push 0; imul edi,eax,{VAR_V}; lea edi,[ebp+edi+{km('km_chgv', 4)}]",
-        "shl esi,2; push 0",                      # [esp] the strength's number, +4 the score, +8 the column, +0Ch the value
+    ins(a, f"chg_variant:; push edi; push esi; push eax; push 0; push 0; push 0; imul edi,eax,{VAR_V}; lea edi,[ebp+edi+{km('km_chgv', 4)}]",
+        "shl esi,2; push 0",                      # [esp] the strength's number, +4 the score, +8 the column, +0Ch the value, +10h eax
         f"chg_variant_next:; movzx ecx,byte [ebp+esi+{at(a, 'var_cells')}]; cmp ecx,{len(ITEM_CELLS)}; jae chg_variant_done",
         f"movzx edx,byte [ebp+ecx*2+{at(a, 'itemd_cells')}]; movsx ecx,word [ebp+ecx*8+{std}]",
         "mov eax,[esp]; mov eax,[edi+eax*4+8]; push eax; call chg_cell; pop ecx",
         "cmp eax,[esp+4]; jle chg_variant_skip; mov [esp+4],eax; mov [esp+8],edx; mov [esp+12],ecx",
         f"chg_variant_skip:; inc esi; inc [esp]; cmp [esp],{VAR_STRENGTHS}; jb chg_variant_next",
-        "chg_variant_done:; pop eax; pop eax; imul eax,[edi]; test eax,eax; je chg_variant_out; xor edx,edx; mov ecx,100; div ecx; test eax,eax; jne chg_variant_out; inc eax",
-        "chg_variant_out:; pop ecx; pop edx; pop esi; pop edi; test eax,eax; ret")
+        f"chg_variant_done:; mov eax,[esp+16]; lea edi,[ebp+{km('km_chgv')}]; call var_pct; pop ecx; pop ecx; imul eax,ecx; test eax,eax; je chg_variant_out; xor edx,edx; mov ecx,100; div ecx; test eax,eax; jne chg_variant_out; inc eax",
+        "chg_variant_out:; pop ecx; pop edx; pop esi; pop esi; pop edi; test eax,eax; ret")
 
 
 def emit_change_texts(a):
@@ -226,7 +226,7 @@ def emit_change_texts(a):
         # a variant: "70 % Größe 50 %"
         f"chg_fact_var:; test ecx,ecx; jns chg_fact_var_one; not ecx; and ecx,7; mov eax,{TXT_CHG_VARS}; jmp. chg_str",
         "chg_fact_var_one:; push edi; push esi; mov edi,ecx; and edi,7; mov esi,ecx; shr esi,3; call chg_load; mov eax,edi; call chg_variant",
-        f"imul edi,edi,{VAR_V}; mov edi,[ebp+edi+{km('km_chgv', 4)}]; mov eax,ecx; mov ecx,edx; cmp edi,100; jne chg_fact_var_chance",
+        f"mov eax,edi; lea edi,[ebp+{km('km_chgv')}]; call var_pct; mov edi,eax; mov eax,ecx; mov ecx,edx; cmp edi,100; jne chg_fact_var_chance",
         "pop esi; call chg_fact; pop edi; ret",                                            # always the same one: no chance
         "chg_fact_var_chance:; sub esp,64; mov esi,esp; call chg_fact; mov edx,esp",
         f"mov ecx,edi; mov esi,[esp+64]; mov eax,{TXT_CHG_VARIANT}; call chg_str",

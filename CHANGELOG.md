@@ -125,8 +125,8 @@ versions stay.
   lists of own settings.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md)
 - **Items:** with *Pro Item*, each item can have up to five variants, and chance decides which one a kart
-  gets. Each variant has its own chance, its own strengths (up to 1200 %) and its own icon in the race:
-  normal, blue or gold, and small, normal or large. Every item starts with *Normal* and *Spezial*, three times as
+  gets. Each variant is a row with its share, its icon in the race and its strengths (up to 1200 %). The table
+  shows the icon as a picture, in nine looks. Every item starts with *Normal* and *Spezial*, three times as
   strong; the variants open as the last step of the walkthrough.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md#variants)
 - **Items:** the list of *Pro Item* has a column *Fallen* with four presets that give only *Wurfloch*,

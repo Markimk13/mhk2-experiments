@@ -311,8 +311,9 @@ def item_pct(cell, value):
 assert set(ITEM_SECS_STD) == {cell for cell in ITEM_CELLS if cell[0] in ITEM_SECS_STEP}
 assert all(std * FACTOR_ROW[2] % 100 == 0 and ITEM_STRONG * std < 0x8000 for std in ITEM_SECS_STD.values())
 # The variants of an item (1.14, the user 2026-12-21: "mehrere varianten für dasselbe item, was dann zufall
-# entscheidet"; "all strengths"): up to VAR_MAX per item. A kart that draws the item gets one of them by chance
-# (percent, together 100); each has its own strengths and its own mark in the HUD, a colour and a size of the
+# entscheidet"; "all strengths"): up to VAR_MAX per item. A kart that draws the item gets one of them by chance:
+# each has a share like the items themselves (0 to 100; the user 2026-12-23: "absolutwert auswählen, und prozentwert
+# berechnen"; before, percents that added up to 100), its own strengths and its own mark in the HUD, a colour and a size of the
 # icon (VAR_LOOKS: colour | size << 4). Variant 0, "Normal", has the cells of the grid as its strengths. While the player
 # has not changed an item's variants it has two: "Normal" and "Spezial", which is SPECIAL_K times as strong where the
 # special items of the builds before were (var_mult), gold and large, and comes with the chance of the
@@ -322,10 +323,14 @@ VAR_STRENGTHS = 4               # the most strengths an item has (the Wurfloch)
 VAR_COLORS = ("normal", "blue", "gold")
 VAR_SIZES = ("small", "normal", "large")
 VAR_LOOK_STD, VAR_LOOK_SPECIAL = 0 | 1 << 4, 2 | 2 << 4
-VAR_CHANCE_STEP, VAR_CHANCE_NEW = 5, 10
+VAR_SHARE_NEW = 10              # the share of a new variant
 # the looks a new variant takes: the first that no other one of the item has
 VAR_NEW_LOOKS = (1 | 1 << 4, 2 | 1 << 4, 1 | 0 << 4, 2 | 2 << 4, 1 | 2 << 4, 2 | 0 << 4, 0 | 0 << 4, 0 | 2 << 4, VAR_LOOK_STD)
 assert sorted(VAR_NEW_LOOKS) == sorted(c | s << 4 for c in range(len(VAR_COLORS)) for s in range(len(VAR_SIZES)))
+
+
+# The looks in the order in which left and right go through them on the page: normal, blue, gold, each small, normal, large
+VAR_LOOKS = tuple(c | s << 4 for c in range(len(VAR_COLORS)) for s in range(len(VAR_SIZES)))
 
 
 def var_mult(cell):
@@ -340,7 +345,7 @@ def var_cells(item):
 
 
 assert max(len(var_cells(i)) for i in range(ITEMS_N)) == VAR_STRENGTHS
-# An item's variants expanded in memory (var_load, var_save): the number, then per variant VAR_V bytes: the chance, the
+# An item's variants expanded in memory (var_load, var_save): the number, then per variant VAR_V bytes: the share, the
 # look, the strengths (dwords; those of a variant that is not there: 0)
 VAR_V = 8 + 4 * VAR_STRENGTHS
 VAR_W = 0x80
@@ -807,25 +812,44 @@ CHARS_ITEM_SAVE = len(CHARS_ITEM_ROWS)            # ... of "Figuren"
 # Once the variants are open (TOUR_VARS) the grid has no column "Spezial", and its buttons show the variants' chances
 # ("70 / 30 %") and open their page; only the one of "Alle Items" still opens the strengths.
 ITEMD_X_VARS = 228.0
-# The page of an item's variants (PAGE_VARS): column v (the ones there are, in the middle of the page) has VARS_ROWS
-# items from v * VARS_ROWS on: the chance, the colour, the size of the icon, the strengths, "Löschen" (not under the
-# first; empty labels where there is nothing). Then "Neue Variante", "Zurück", the explanation, the names of the
-# rows (right-aligned), the headings, the title.
+# The page of an item's variants (PAGE_VARS), a table like the grid (user 2026-12-23: "varianten tabelle umkehren"): a row
+# per variant. Row v has VARS_COLS items from v * VARS_COLS on: the share, the look (the icon as a picture, pics.py), the
+# strengths, an empty one, "Löschen" (not in the first row; empty labels where there is nothing). Then "Neue Variante",
+# "Zurück", the explanation, the headings of the columns, the names of the rows (right-aligned), the title.
 VARS_SHIFT = 3
-VARS_ROWS = 1 << VARS_SHIFT
-VARS_ROW_DEL = VARS_ROWS - 1
-VARS_NAMES = 3 + VAR_STRENGTHS
-assert VARS_NAMES == VARS_ROW_DEL
-VARS_CELLS = VAR_MAX * VARS_ROWS
-VARS_ITEM_NEW, VARS_ITEM_BACK, VARS_ITEM_INFO, VARS_ITEM_NAMES = range(VARS_CELLS, VARS_CELLS + 4)
-VARS_ITEM_HEADS = VARS_ITEM_NAMES + VARS_NAMES
-VARS_ITEM_TITLE = VARS_ITEM_HEADS + VAR_MAX
-VARS_X_STEP = 120.0
-VARS_COLORS_RGB = ("255 255 255 255", "110 180 255 255", "255 205 60 255")     # the colour's name in its colour
-VARS_X_NAMES = -610.0             # with five columns, and 60 more for each that is not there
-VARS_X0 = -155.0
-VARS_Y_HEAD, VARS_Y0, VARS_Y_STEP, VARS_Y_INFO, VARS_Y_BUTTONS = 116, 148, 33, 425, 520
+VARS_COLS = 1 << VARS_SHIFT
+VARS_COL_SHARE, VARS_COL_LOOK, VARS_COL_STR = 0, 1, 2
+VARS_COL_DEL = VARS_COLS - 1
+VARS_HEADS = VARS_COL_STR + VAR_STRENGTHS
+assert VARS_HEADS < VARS_COL_DEL
+VARS_CELLS = VAR_MAX * VARS_COLS
+VARS_ITEM_NEW, VARS_ITEM_BACK, VARS_ITEM_INFO, VARS_ITEM_HEADS = range(VARS_CELLS, VARS_CELLS + 4)
+VARS_ITEM_NAMES = VARS_ITEM_HEADS + VARS_HEADS
+VARS_ITEM_TITLE = VARS_ITEM_NAMES + VAR_MAX
+VARS_Y_HEAD, VARS_Y0, VARS_Y_STEP, VARS_Y_INFO, VARS_Y_BUTTONS = 112, 150, 50, 412, 520
 VARS_X_BUTTONS = 150.0
+VARS_W_NAMES, VARS_W_DEL = 95, 90          # how wide the rows' names and "Löschen" (with one of its arrows) are
+VARS_LOOK_ROOM = 11             # the spaces between the arrows of a look, for its picture
+
+
+def vars_x(item):
+    """The x of the columns of an item's page (0..799): the share, the look, its strengths, "Löschen", all centred there, and
+    the right edge of the rows' names. The four strengths of the Wurfloch stand as close as their headings allow; an item
+    with fewer has them further apart. All of it in the middle."""
+    n = len(var_cells(item))
+    xs = [82, 176, 260, 343, 437, 533, 632] if n == VAR_STRENGTHS else [95 + 105 * k for k in range(n + 3)]
+    left = (800 - (VARS_W_NAMES + xs[-1] + VARS_W_DEL // 2)) // 2 + VARS_W_NAMES
+    return [left + x for x in xs], left
+
+
+def vars_x_row(item):
+    """The same as the item's row of the table in the code: per column x from the page's middle, in the empty one the
+    names' as a right edge (800 + x)."""
+    (share, look, *strengths, delete), names = vars_x(item)
+    row = [share, look] + strengths + [400] * (VAR_STRENGTHS - len(strengths)) + [names - 400, delete]
+    return [float(x - 400) for x in row]
+
+
 # The details page (PAGE_ITEMX): the rows as on "Items" (names right-aligned up to 800 +
 # TUNE_X_NAMES, values at TUNE_X_VALUES, TUNE_Y0 + TUNE_Y_STEP * k), "Zurück", the "Am Limit" line
 # (empty), the explanation of the selected row, the names, the title "Stärken: <item>".

@@ -42,11 +42,11 @@ class Hotkeys(unittest.TestCase):
 
     def test_table(self):
         words = [v for values in K.HOT_LISTS for v in values]
-        self.assertEqual(len(K.HOT_ROWS), K.HOT_ICON)
+        self.assertEqual(len(K.HOT_ROWS), K.HOT_LOOK)
         for values, (first, n) in zip(K.HOT_VALUES, K.HOT_ROWS):
             self.assertEqual(tuple(words[first:first + n]), values)
-        self.assertEqual(K.HOT_VALUES[K.HOT_COLOR - 1], (0, 1, 2))
-        self.assertEqual((min(K.HOT_VALUES[K.HOT_CHANCE - 1]), max(K.HOT_VALUES[K.HOT_CHANCE - 1])), (5, 95))
+        self.assertEqual(K.HOT_VALUES[K.HOT_LOOK - 1], tuple(range(9)))
+        self.assertEqual(K.HOT_VALUES[K.HOT_SHARE - 1], tuple(range(5, 101, 5)))
 
     def test_keys(self):
         used = [vk for vk, _ in K.REP_KEYS] + list(K.TAB_KEYS.values()) + [vk for vk, _ in K.KEY_STEPS.values()]

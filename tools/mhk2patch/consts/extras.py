@@ -699,6 +699,15 @@ GOLD_ALPHA = 0.2                                    # the same tile once more ov
 # "normal", and the icon at ICON_SIZES times its size; "Spezial" (gold, large) is the look of the special items above.
 MARK_RGB = ((1.0, 1.0, 1.0), (0.2, 0.55, 1.0), GLOW_RGB)        # (the first is not drawn)
 ICON_SIZES, ICON_LEFT = (0.7, 1.0, 1.5), 0.235
+# Pictures on the menu's pages (payload/pics.py). The game's textures: their manager (a vector of the loaded ones at
+# TEX_LIST), its loader (thiscall: path, mask 0, 0 -> the texture or 0); a texture's name (std::string, the file's name
+# without its folders). <PP> and <TP> in a path are the game's data folder and the folder of the texture quality.
+TEX_MANAGER_GET, TEX_LOAD = 0x004082B0, 0x00480AA0
+TEX_LIST, TEX_NAME = 0x18, 0x18
+MENU_ITEMS_CALL, MENU_ITEMS_DRAW = 0x0041553F, 0x00412620        # Menu::Draw: the call that draws the items and all texts
+MENU_SCALE_X, MENU_SCALE_Y = 0x158, 0x15C                        # menu: the screen's width / 800, its height / 600
+PIC_HUD, PIC_NAME = "<PP>\\Misc\\Hud\\<TP>\\%s.png", 40       # the HUD's pictures; the bytes per path in pic_items
+PIC_SIZE, PIC_DOWN = 36.0, 11.0                                  # the icon of a variant of normal size; its middle below the cell's y
 MSG_NAME, MSG_SEND = 0x004012B0, 0x00463BA0
 # the hit messages: (va, end, type, the original instructions, object register, car)
 _PUSH_ESI, _PUSH_EDI = ("56", "push        esi"), ("57", "push        edi")

@@ -266,12 +266,16 @@ ITEMS_END = ITEMS_BASE + 0xB4
 ITEM_OWN_VALUES = 0x234 + 56 * 0xB4   # 2994h: entry 56
 # The variants of the items (1.14): a block per set of values, 0 the values now, k own slot k of the list. Per item
 # VAR_ITEM bytes: how many variants (0: "Normal" and "Spezial" as they are derived, so a block of zeros is a save of
-# before), the look of "Normal", then for each further one its chance, its look and its strengths as words, in the
-# order of var_cells ("Normal" gets the rest of the 100 %; its strengths are the cells). The blocks sit in championship
+# before) and from bit VAR_SHARE_SHIFT on the share of "Normal" (0: what the others leave of 100, as in the builds with
+# chances in percent; else share / 5 + 1), the look of "Normal", then for each further one its share, its look and its
+# strengths as words, in the order of var_cells (the strengths of "Normal" are the cells). The blocks sit in championship
 # tables (GameParameters+8934h, 60 of 8Ch) that nothing uses: ids 6..11 of each ten (CH_USED, CH_CUSTOM_USED),
 # two in each run of six. VAR_MARK: a save without it gets zeros once (vars_defaults).
 CHAMP_TABLE, CHAMP_ENTRY = 0x8934, 0x8C
 VAR_REC = 2 + 2 * VAR_STRENGTHS
+VAR_SHARE_SHIFT = 3
+VAR_COUNT_MASK = (1 << VAR_SHARE_SHIFT) - 1
+assert VAR_MAX <= VAR_COUNT_MASK and (SHARE_ROW[1] // SHARE_ROW[2] + 1 << VAR_SHARE_SHIFT | VAR_MAX) < 256
 VAR_ITEM = 2 + VAR_REC * (VAR_MAX - 1)
 VAR_BLOCK = VAR_ITEM * ITEMS_N
 VAR_RUNS = tuple(CHAMP_TABLE + CHAMP_ENTRY * i for i in (6, 16, 26, 36, 46))

@@ -333,11 +333,20 @@ def emit_menu_data(a, version, hsv_all):
     a.data(b"".join(struct.pack("<2H", *item_steps(r)) for r in range(ROW_ITEM_CELL0, ROW_VALUE_LAST + 1)),
            "Items: per row the value where the larger steps begin, and those")
     a.label("vars_x_cols")
-    a.data(struct.pack("<%df" % (2 * VAR_MAX), *(VARS_X0 + VARS_X_STEP / 2 * k for k in range(2 * VAR_MAX))),
-           "Items variants: x of a column: [2 v + VAR_MAX - how many]")
-    a.label("vars_x_names")
-    a.data(struct.pack("<%df" % VAR_MAX, *(VARS_X_NAMES + VARS_X_STEP / 2 * k for k in range(VAR_MAX))),
-           "Items variants: x of the names: [VAR_MAX - how many]")
+    a.data(b"".join(struct.pack("<%df" % VARS_COLS, *vars_x_row(i)) for i in range(ITEMS_N)),
+           "Items variants: per item x of its columns, in the empty one that of the rows' names")
+    a.label("var_looks")
+    a.data(bytes(VAR_LOOKS), "Items: the marks in the order of left and right")
+    a.label("pic_items")
+    a.data(b"".join((PIC_HUD % ("pu_%d" % (i + 1))).encode().ljust(PIC_NAME, b"\0") for i in range(ITEMS_N)),
+           "pictures: the items' icons")
+    a.label("pic_tile")
+    a.data((PIC_HUD % "trackline").encode().ljust(PIC_NAME, b"\0"), "pictures: the white tile (GLOW_UV of it)")
+    a.label("pic_full")
+    a.data(struct.pack("<4f", 0.0, 0.0, 1.0, 1.0), "pictures: all of it (u, v, width, height)")
+    a.label("pic_box")
+    a.data(struct.pack("<2f", -(GLOW_BOX[0] + GLOW_BOX[2]) / 2, -(GLOW_BOX[1] + GLOW_BOX[3]) / 2),
+           "pictures: the middle of an icon's black box in the icon")
     a.label("var_new_looks")
     a.data(bytes(VAR_NEW_LOOKS), "Items: the marks a new variant takes")
     a.label("mark_rgb")
@@ -403,6 +412,7 @@ def emit_menu_data(a, version, hsv_all):
                          ("drop_kart", CUBE_KART / SIZE_STD), ("item_never", ITEM_NEVER),
                          ("item_pct", 0.01), ("spin_burned", SPIN_BURNED), ("hole_rate", HOLE_ANIM_RATE), ("item_one", 1.0),
                          ("owner_grace", OWNER_GRACE), ("owner_far", OWNER_FAR),
+                         ("pic_size", PIC_SIZE), ("pic_mid", 400.0), ("pic_down", PIC_DOWN),
                          ("cube_kart", CUBE_KART), ("cube_h", KITEM_CENTRE_H), ("back_gap", BACK_GAP),
                          ("hole_snd_k", HOLE_SND_SILENT / HOLE_SND_LEN), ("hole_snd_late", HOLE_SND_LATE),
                          ("cube_corner5", ITEM_CORNER[PU_FAKE]), ("cube_corner6", ITEM_CORNER[PU_XFIELD])) \

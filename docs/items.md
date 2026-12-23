@@ -141,28 +141,28 @@ Every item starts with two variants. *Normal* has the game's strengths. *Special
 three times as strong, as described in [Special items](#special-items). A built-in preset sets
 their strengths and the chance of *Special*, or brings variants of its own.
 
-The page has one column for each variant:
+The page has one row for each variant. These are its columns:
 
-| Row | Values | What it does |
+| Column | Values | What it does |
 | --- | --- | --- |
-| *Chance* | 0 % to 100 % in steps of 5 % | How often the item is this variant. All variants add up to 100 %. What one variant gains, *Normal* loses. |
-| *Color* (*Farbe*) | *normal*, *blue* (*blau*), *gold* | The square behind the icon in the race. *normal*: no square, as in the game. |
-| *Icon* (*Symbol*) | *small* (*klein*), *normal*, *large* (*groß*) | The size of the icon in the race: 0.7, 1 or 1.5 times the game's |
+| *Share* (*Anteil*) | 0 to 100 in steps of 5 | How often the item is this variant. The shares count against each other, like the shares of the items. They do not have to add up to 100. The % behind the share is the chance of the variant. With all shares 0, the item is always *Normal*. |
+| *Icon* (*Symbol*) | Nine icons: *no color* (*ohne Farbe*), *blue* (*blau*) or *gold*, each *small* (*klein*), *normal size* (*normal groß*) or *large* (*groß*) | The icon that you see in the race when you hold this variant. Small is 0.7 times the game's size, large 1.5 times. |
 | *Size*, *Time*, ... | See [Strengths](#strengths) | The strengths that fit the item |
+| *Delete* (*Löschen*) | A button | Removes the variant. The other shares stay as they are. You cannot delete *Normal*. |
 
-- *New variant* (*Neue Variante*) adds a variant. It starts as a copy of the last one, with a
-  chance of 10 % and another icon.
-- *Delete* (*Löschen*) under a variant removes it. *Normal* gets its chance. You cannot delete
-  *Normal*.
+- To change an icon, press Enter on it. Then ← and → go through the nine icons. With the mouse,
+  click the arrows beside the icon. The text under the table names the icon.
+- *New variant* (*Neue Variante*) adds a variant. It starts as a copy of the last one, with the
+  share 10 and another icon.
 
-An example: a fake box that is small and harmless in 70 % of all cases, large in 25 % and huge
-in 5 %. The small blue icon, the normal one and the large gold one tell you which one you hold.
+An example: a fake box with the shares 70, 25 and 5. It is small and harmless in 70 % of all cases,
+large in 25 % and huge in 5 %. The small blue icon, the normal one and the large gold one tell you which one you hold.
 
 #### Strengths
 
 Before the variants open, a page of its own has one row for each strength that fits the item. After
-that, the strengths are rows of the page [*Variants*](#variants). Both pages explain the selected
-strength below the rows. *Back* or Esc takes you back to the grid, on the same item.
+that, the strengths are columns of the page [*Variants*](#variants). Both pages explain the selected
+strength below the values. *Back* or Esc takes you back to the grid, on the same item.
 
 The table shows the values up to four times the game's. With the variants open, the strengths go
 on up to twelve times the game's value. Above 400 %, the steps are 100 %. *Time* goes on in steps
@@ -235,7 +235,7 @@ A championship with item settings other than the game's goes into the highscore 
 own settings, the same lists as your own settings of *Opponents* (see
 [Highscores](opponents.md#highscores)). The game's values are *Box respawn* 3 s and *Special
 items* 0 %. With *Per item* on, *Special items* does not count, and every cell of the grid must
-have its default. Variants with a chance of 0 % do not count.
+have its default. Variants with the share 0 do not count.
 
 ## Good to know
 

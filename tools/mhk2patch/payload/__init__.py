@@ -41,6 +41,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     items                the page "Items" in the race: respawn time, the draw of the variants, the HUD icon's mark,
                          the settings per item (draw, strengths, hit times), "Liegezeit" of placed items
     variants             the variants of each item: their storage, their values in the race, their steps
+    pics                 pictures on the menu's pages
     variants_page        the page of an item's variants
     items_list           the settings per item of "Items": its list of presets, the grid
     tour                 the walkthrough: the settings open step by step, its pages, the short tuning page
@@ -53,7 +54,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
 from . import (
     advanced, changes, challenge_list, challenge_list_page, challenge_pages, challenges, chars_list, classes, common, data,
     debug_hud, finish_times, gegner_ach, highscores, hud, items, items_list, kart_size, limit, list_slots, logo, menu,
-    grid, hotkeys, menu_input, opponents, options, phantoms, physics, powerups, presets, question_page, stats,
+    grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, stats,
     stats_finish, stats_pages, tabs, tour, tuning_input, tuning_pages, update_check, variants, variants_page, water)
 from ..asm import Asm, emit_table
 from ..consts import HSV_ALL, KART_MEM, section_size
@@ -217,6 +218,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     variants.emit_var_steps(a)
     grid.emit_grid(a)
     grid.emit_key_step(a)
+    pics.emit_pics(a)
     variants_page.emit_vars_page(a)
     variants_page.emit_vars_input(a)
     variants_page.emit_vars_hot(a)

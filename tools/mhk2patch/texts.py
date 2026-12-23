@@ -105,7 +105,7 @@ TEXTS = {
              "<br>Welche ein Kart bekommt, entscheidet der Zufall."
              "<br><br>*Normal* und *Spezial* gibt es schon. Öffne bei den Items"
              "<br>*Bearbeiten* und wähle unter *Varianten* ein Item."
-             "<br><br>*Farbe* und *Symbol* zeigen Dir im Rennen,"
+             "<br><br>Das *Symbol* zeigt Dir im Rennen,"
              "<br>welche Variante Du hast. Viel Spaß beim Ausprobieren!")),
         "tour_goals": ("Gewinne eine Meisterschaft, dann kannst Du die Gegner einstellen.",
                        "Nächstes Ziel: Gewinne mit schnellerem Tempo oder Verbesserten Gegnern.",
@@ -299,15 +299,13 @@ TEXTS = {
         "vars_head": "Varianten", "vars_line_end": "Enter oder Klick: die Varianten ändern",
         "vars_title": "Varianten: %s", "vars_normal": "Normal", "vars_special": "Spezial", "vars_n": "Variante %d",
         "vars_del": "Löschen", "vars_new": "Neue Variante", "chg_vars": "%d Varianten",
-        "vars_names": ("Chance", "Farbe", "Symbol"),
-        "vars_info": ("Wie oft ist dieses Item die Variante? Alle zusammen sind 100 %:"
-                      "<br>Was eine mehr bekommt, verliert Normal.",
-                      "Welche Farbe hat das Symbol im Rennen, wenn Du diese Variante hast?"
-                      "<br>Normal: ohne Rahmen, wie im Spiel.",
-                      "Wie groß ist das Symbol im Rennen, wenn Du diese Variante hast?"),
-        "vars_info_del": "Löscht diese Variante. Normal bekommt ihre Chance.",
-        "vars_info_new": "Eine weitere Variante, zuerst wie die letzte.<br>Fünf sind möglich.",
-        "vars_colors": ("normal", "blau", "gold"), "vars_sizes": ("klein", "normal", "groß"),
+        "vars_look": "Symbol",
+        "vars_info_share": "Wie oft ist dieses Item die Variante? Die Anteile zählen zueinander,"
+                           "<br>ihre Summe muss nicht 100 sein. Daneben steht ihr Teil in Prozent.<br>Alle 0: immer Normal.",
+        "vars_info_look": "Symbol: %s<br>So zeigt das Rennen, dass Du diese Variante hast.",
+        "vars_info_del": "Löscht diese Variante.",
+        "vars_info_new": "Eine weitere Variante mit dem Anteil %d, sonst wie die letzte.<br>Fünf sind möglich.",
+        "vars_colors": ("ohne Farbe", "blau", "gold"), "vars_sizes": ("klein", "normal groß", "groß"), "vars_look_std": "wie im Spiel",
         "startpos_row": "Startplatz", "startpos": ("nach Wertung", "ganz hinten"),
         "startpos_info": "Wo startest Du in einer Meisterschaft?<br>Nach Wertung: wie im Spiel."
                          "<br>Ganz hinten: in jedem Rennen vom letzten Platz.",
@@ -473,7 +471,7 @@ TEXTS = {
              "<br>Chance decides which one a kart gets."
              "<br><br>*Normal* and *Special* are there already. For the items,"
              "<br>open *Edit* and choose an item under *Variants*."
-             "<br><br>*Color* and *Icon* show you in the race"
+             "<br><br>The *Icon* shows you in the race"
              "<br>which variant you have. Have fun trying things out!")),
         "tour_goals": ("Win a championship, then you can change the opponents.",
                        "Next goal: win with a faster Pace or Improved opponents.",
@@ -663,15 +661,13 @@ TEXTS = {
         "vars_head": "Variants", "vars_line_end": "Enter or click: change the variants",
         "vars_title": "Variants: %s", "vars_normal": "Normal", "vars_special": "Special", "vars_n": "Variant %d",
         "vars_del": "Delete", "vars_new": "New variant", "chg_vars": "%d variants",
-        "vars_names": ("Chance", "Color", "Icon"),
-        "vars_info": ("How often is this item the variant? All of them add up to 100 %:"
-                      "<br>what one gains, Normal loses.",
-                      "Which color does the icon have in the race while you hold this variant?"
-                      "<br>Normal: no frame, as in the game.",
-                      "How big is the icon in the race while you hold this variant?"),
-        "vars_info_del": "Deletes this variant. Normal gets its chance.",
-        "vars_info_new": "One more variant, like the last one at first.<br>There can be five.",
-        "vars_colors": ("normal", "blue", "gold"), "vars_sizes": ("small", "normal", "large"),
+        "vars_look": "Icon",
+        "vars_info_share": "How often is this item the variant? The shares count against each other,"
+                           "<br>their sum need not be 100. Beside each stands its part in percent.<br>All 0: always Normal.",
+        "vars_info_look": "Icon: %s<br>This is how the race shows that you have this variant.",
+        "vars_info_del": "Deletes this variant.",
+        "vars_info_new": "One more variant with a share of %d, otherwise like the last one.<br>There can be five.",
+        "vars_colors": ("no color", "blue", "gold"), "vars_sizes": ("small", "normal size", "large"), "vars_look_std": "as in the game",
         "startpos_row": "Starting position", "startpos": ("by rank", "at the back"),
         "startpos_info": "Where do you start in a championship?<br>By rank: as in the game."
                          "<br>At the back: from the last place in every race.",
@@ -763,6 +759,12 @@ def orange(text):
     parts = text.replace("<br><br>", "<br><color 0 0 0 0>.</color><br>").split("*")
     assert len(parts) % 2, text
     return "".join(TXT_GROUP % p if n % 2 else p for n, p in enumerate(parts))
+
+
+def look_text(t, look):
+    """The look of a variant in words: "gold, groß"; "ohne Farbe, normal groß (wie im Spiel)"."""
+    text = "%s, %s" % (t["vars_colors"][look & 15], t["vars_sizes"][look >> 4])
+    return text + " (%s)" % t["vars_look_std"] if look == VAR_LOOK_STD else text
 
 
 def list_infos(t, name0, info0, presets, names, infos):
@@ -1057,22 +1059,23 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_VARS_LINE, "<scale 0.6>%s %%s<br>%s</scale>" % (TXT_GROUP % ("%s, " + t["vars_normal"] + ":"), DESC_GREY % t["vars_line_end"])),
         (TXT_VARS_LINE2, "<scale 0.6>%s %%s</scale>" % (TXT_GROUP % ("%s, " + t["vars_normal"] + ":"))),
         (TXT_VARS_TITLE, title % t["vars_title"]),
-        (TXT_VARS_NORMAL, "<scale 0.6>%s</scale>" % (TXT_GROUP % t["vars_normal"])),
-        (TXT_VARS_SPECIAL, "<scale 0.6>%s</scale>" % (TXT_GROUP % t["vars_special"])),
-        (TXT_VARS_N, "<scale 0.6>%s</scale>" % (TXT_GROUP % t["vars_n"])),
-        (TXT_VARS_DEL, "<scale 0.6><marker> %s <marker></scale>" % t["vars_del"]), (TXT_VARS_NEW, t["vars_new"]),
-        (TXT_VARS_PCT, "<scale 0.65><marker> %d %% <marker></scale>"), (TXT_VARS_STR, "<scale 0.65><marker> %s <marker></scale>"),
-        (TXT_VARS_SECS, "<scale 0.65><marker> %d s <marker></scale>"),
-        (TXT_VARS_NEVER, "<scale 0.65><marker> %s <marker></scale>" % t["itemd_never"]),
+        (TXT_VARS_NORMAL, "<halign right><scale 0.55>%s</scale>" % t["vars_normal"]),
+        (TXT_VARS_SPECIAL, "<halign right><scale 0.55>%s</scale>" % t["vars_special"]),
+        (TXT_VARS_N, "<halign right><scale 0.55>%s</scale>" % t["vars_n"]),
+        (TXT_VARS_DEL, "<scale 0.55><marker> %s <marker></scale>" % t["vars_del"]), (TXT_VARS_NEW, t["vars_new"]),
+        (TXT_VARS_SHARE, "<scale 0.55><marker> %d  (%d %%) <marker></scale>"),
+        (TXT_VARS_LOOK, "<scale 0.55><marker>%s<marker></scale>" % (VARS_LOOK_ROOM * " ")),      # (room for the picture)
+        (TXT_VARS_PCT, "<scale 0.55><marker> %d %% <marker></scale>"), (TXT_VARS_STR, "<scale 0.55><marker> %s <marker></scale>"),
+        (TXT_VARS_SECS, "<scale 0.55><marker> %d s <marker></scale>"),
+        (TXT_VARS_NEVER, "<scale 0.55><marker> %s <marker></scale>" % t["itemd_never"]),
         (TXT_CHG_VARS, t["chg_vars"]),
         (TXT_VARS_INFO_DEL, "<scale 0.6>%s</scale>" % (DESC_GREY % t["vars_info_del"])),
-        (TXT_VARS_INFO_NEW, "<scale 0.6>%s</scale>" % (DESC_GREY % t["vars_info_new"])),
-    ] + [(TXT_VARS_NAME0 + k, "<halign right><scale 0.7>%s</scale>" % n)
-         for k, n in enumerate(t["vars_names"] + tuple(t["itemd_cols"][c] for c in ITEM_STR_COLS))] + [
-        (TXT_VARS_INFO0 + k, "<scale 0.6>%s</scale>" % (DESC_GREY % s)) for k, s in enumerate(t["vars_info"])] + [
-        (TXT_VARS_COLOR0 + k, "<scale 0.65><marker> <color %s>%s</color> <marker></scale>" % (c, s))
-        for k, (c, s) in enumerate(zip(VARS_COLORS_RGB, t["vars_colors"]))] + [
-        (TXT_VARS_SIZE0 + k, "<scale 0.65><marker> %s <marker></scale>" % s) for k, s in enumerate(t["vars_sizes"])] + [
+        (TXT_VARS_INFO_NEW, "<scale 0.6>%s</scale>" % (DESC_GREY % (t["vars_info_new"] % VAR_SHARE_NEW))),
+        (TXT_VARS_INFO_SHARE, "<scale 0.6>%s</scale>" % (DESC_GREY % t["vars_info_share"])),
+    ] + [(TXT_VARS_COL0 + k, "<scale 0.5>%s</scale>" % (TXT_GROUP % n))
+         for k, n in enumerate((t["itemd_cols"][ITEM_COL_SHARE], t["vars_look"]) + tuple(t["itemd_cols"][c] for c in ITEM_STR_COLS))] + [
+        (TXT_VARS_LOOK0 + k, "<scale 0.6>%s</scale>" % (DESC_GREY % (t["vars_info_look"] % look_text(t, look))))
+        for k, look in enumerate(VAR_LOOKS)] + [
         (TXT_KARTS_ROW, t["karts_row"] + ": %s"),          # the karts as a string (kart_text)
         (TXT_KARTS_NUM, "%d"), (TXT_KARTS_RANDOM, t["random"]),
         (TXT_KARTS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["karts_info"])),

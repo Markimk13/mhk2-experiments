@@ -136,19 +136,17 @@ TXT_ITML_NAME0 = TXT_CHG_LAST + 7
 TXT_ITML_INFO0 = TXT_ITML_NAME0 + ITML_ROOM
 TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
 # The variants of the items (1.14): the grid's button ("70 / 30 %"), its heading and the line under the grid; the
-# page: the title, the headings, the buttons, the value formats, the explanations of the buttons, per row its name
-# and explanation (chance, colour, icon; the names of the strengths' columns behind them, their explanations are the
-# grid's), the values of the colour and the icon; the entry of the list of changed values ("Fakebox: 3 Varianten")
-VARS_ROWS_TXT = 3 + len(ITEM_STR_COLS)
+# page: the title, the names of the rows, the buttons, the value formats, the explanations of the buttons, the headings of
+# the columns (the share, the icon, the strengths), the explanation of the share (those of the strengths are the grid's),
+# per look the explanation that names it; the entry of the list of changed values ("Fakebox: 3 Varianten")
+VARS_HEADS_TXT = VARS_COL_STR + len(ITEM_STR_COLS)
 TXT_VARS = TXT_ITML_HEAD0 + 8
 (TXT_VARS_BTN_FMT, TXT_VARS_HEAD, TXT_VARS_LINE, TXT_VARS_LINE2, TXT_VARS_TITLE, TXT_VARS_NORMAL, TXT_VARS_SPECIAL,
  TXT_VARS_N, TXT_VARS_DEL, TXT_VARS_NEW, TXT_VARS_PCT, TXT_VARS_STR, TXT_VARS_SECS, TXT_VARS_NEVER, TXT_CHG_VARS,
- TXT_VARS_INFO_DEL, TXT_VARS_INFO_NEW) = range(TXT_VARS, TXT_VARS + 17)
-TXT_VARS_NAME0 = TXT_VARS + 17
-TXT_VARS_INFO0 = TXT_VARS_NAME0 + VARS_ROWS_TXT
-TXT_VARS_COLOR0 = TXT_VARS_INFO0 + 3
-TXT_VARS_SIZE0 = TXT_VARS_COLOR0 + len(VAR_COLORS)
-TXT_VARS_END = TXT_VARS_SIZE0 + len(VAR_SIZES)
+ TXT_VARS_INFO_DEL, TXT_VARS_INFO_NEW, TXT_VARS_SHARE, TXT_VARS_LOOK, TXT_VARS_INFO_SHARE) = range(TXT_VARS, TXT_VARS + 20)
+TXT_VARS_COL0 = TXT_VARS + 20
+TXT_VARS_LOOK0 = TXT_VARS_COL0 + VARS_HEADS_TXT
+TXT_VARS_END = TXT_VARS_LOOK0 + len(VAR_LOOKS)
 TXT_ITEMD_NEVER = TXT_ITEM_NAME0 + ITEMS_N     # #43 point 4: "Liegezeit: Nie" (the cell's value 0)
 # The grid's follow-up: the items' names are plain (TXT_ITEM_NAME0..), the grid shows them through
 # TXT_ITEMD_NAME_FMT; "Alle Items"; the details page's title "Stärken: %s"; the line of a button
@@ -392,6 +390,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_hitv", _KM_BYTES),       # per kart (car+304h): the variant of the item that hit it last (pu_hit<kind> -> hit_t<kind>)
             ("km_var", VAR_W * ITEMS_N),  # per item: its variants, expanded (vars_race -> var_load; VAR_W)
             ("km_vpage", VAR_W),          # ... of the item on the page of the variants
+            ("km_pics", 4 * 2),           # ... its icon and the white tile (rasters, 0: not there; vars_build, vars_pics)
             ("km_varstd", 4),             # 1: var_load takes the game's strengths and km_special (vars_race without "Pro Item")
             ("km_gsv", GS_ITEMS_END * VAR_MAX),     # per variant: GameSettings' [PowerUpInfo] (offsets as in GameSettings)
             # #43 point 3, the settings per item in this race (items_on)
@@ -603,10 +602,11 @@ def hot_values(row):
     return ()
 
 
-# Behind the rows: the cells of an item's variants that are no strength (vars_hot), in the order of its rows
-HOT_CHANCE, HOT_COLOR, HOT_ICON = range(ROW_ROWS + 1, ROW_ROWS + 4)
+# Behind the rows: the cells of an item's variants that are no strength (vars_hot), in the order of its columns: the share
+# (not 0: the variant would never come), the look (its number in VAR_LOOKS)
+HOT_SHARE, HOT_LOOK = range(ROW_ROWS + 1, ROW_ROWS + 3)
 HOT_VALUES = tuple(hot_values(row) for row in range(1, ROW_ROWS + 1)) \
-    + (tuple(range(5, 96, VAR_CHANCE_STEP)), tuple(range(len(VAR_COLORS))), tuple(range(len(VAR_SIZES))))
+    + (tuple(range(SHARE_ROW[2], SHARE_ROW[1] + 1, SHARE_ROW[2])), tuple(range(len(VAR_LOOKS))))
 HOT_LISTS = tuple(dict.fromkeys(HOT_VALUES))          # each list once
 HOT_ROWS = tuple((sum(len(v) for v in HOT_LISTS[:HOT_LISTS.index(values)]), len(values)) for values in HOT_VALUES)   # (first, number)
 assert [row for row in range(1, ROW_ROWS + 1) if not HOT_VALUES[row - 1]] == [ROW_PERCHAR, ROW_ITEM_PERITEM]
