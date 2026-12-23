@@ -248,8 +248,9 @@ sizes count only in championships, while
 size. A strong kart keeps more of its speed in a crash and pushes the other one farther away. A
 weak kart is pushed away itself. With *as Size*, a kart at size 200 % is twice as heavy, and one at
 50 % half as heavy. With a number, the size no longer matters for the weight: a small kart at
-*Strength* 200 is as heavy as a big one. 100 is the normal weight of the character; the characters
-differ a little there, as in the game.
+*Strength* 200 is as heavy as a big one. The value is a percentage of the character's own weight: 100 is
+its weight in the original game. The characters are not equally heavy there. The lightest one weighs
+about a quarter less than the heaviest, so two karts at 100 can still differ.
 
 A kart alone on the road drives the same at every *Strength*: it accelerates, steers and brakes as
 before and reaches the same top speed. *Strength* counts in the same races as *Size*.

@@ -346,10 +346,10 @@ TEXTS = {
                         "<br>Gilt, solange Pro Figur an ist.",
         "chars_head_size": "Größe", "size_du_name": "Du",
         "chars_head_str": "Stärke", "char_str_same": "wie Größe",
-        "char_str_info": "Gewicht dieser Figur bei Zusammenstößen, in Prozent.<br>Ein starkes Kart schiebt andere weg"
+        "char_str_info": "Gewicht bei Zusammenstößen. 100 %: Gewicht dieser Figur im Original.<br>Ein starkes Kart schiebt andere weg"
                          " und fährt gleich schnell.<br>Wie Größe: ein doppelt so großes Kart ist doppelt so stark.",
-        "str_du_info": "Gewicht deines Karts bei Zusammenstößen, in Prozent<br>(zu zweit: beide Karts). Es fährt mit jeder"
-                       " Stärke gleich schnell.<br>Wie Größe: ein doppelt so großes Kart ist doppelt so stark.",
+        "str_du_info": "Gewicht deines Karts bei Zusammenstößen (zu zweit: beide Karts).<br>"
+                       "100 %: Gewicht deiner Figur im Original. Das Tempo bleibt gleich.<br>Wie Größe: ein doppelt so großes Kart ist doppelt so stark.",
         "char_size_info": "Kartgröße dieser Figur in Prozent.<br>"
                           "Gilt mit Pro Figur in Rennen gegen Computer-Karts.",
         "size_du_info": "Größe deines Karts in Prozent (zu zweit: beide Karts).<br>"
@@ -710,10 +710,10 @@ TEXTS = {
                         "<br>Counts while Per character is on.",
         "chars_head_size": "Size", "size_du_name": "You",
         "chars_head_str": "Strength", "char_str_same": "as Size",
-        "char_str_info": "Weight of this character in crashes, in percent.<br>A strong kart pushes others away"
+        "char_str_info": "Weight in crashes. 100 %: this character's weight in the original game.<br>A strong kart pushes others away"
                          " and drives as fast as before.<br>As Size: a kart twice as big is twice as strong.",
-        "str_du_info": "Weight of your kart in crashes, in percent<br>(two players: both karts). It drives the same at"
-                       " any strength.<br>As Size: a kart twice as big is twice as strong.",
+        "str_du_info": "Weight of your kart in crashes (two players: both karts).<br>"
+                       "100 %: your character's weight in the original game. It drives the same.<br>As Size: a kart twice as big is twice as strong.",
         "char_size_info": "Kart size of this character in percent.<br>"
                           "Counts with Per character in races against computer karts.",
         "size_du_info": "Size of your kart in percent (two players: both karts).<br>"
