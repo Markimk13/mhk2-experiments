@@ -61,6 +61,16 @@ changed values now (`model.erw_parts`, `erw_line`); "Geändert" is left for own 
   *Items* needs `t_tour` in its reader in the race, in its row (`opp_hidden`), `ch_custom` and the line
   under *Erweitert* (`erw_opp`, `erw_items`, `model.erw_parts`). The grey line there follows `ch_custom` by itself.
 
+## Hidden rows have no effect (1.14, user 2026-12-23: "ja, ausgeblendete sollten keine auswirkungen haben")
+
+What a tab hides (`opp_hidden`: *Tempo*, *Verbesserte Gegner* with *Pro Figur* on; *Spezial-Items* with *Pro Item* on; what the walkthrough
+has not opened) counts nowhere, and its value stays in the save. Every reader of a row asks the question of its row first, with
+`opp_perchar` / `items_peritem` (they ask the walkthrough too), never the raw switch `PERCHAR_VALUE` / `ITEM_PERITEM_VALUE`:
+the race (`opp_tempo`, `opp_smart`, `km_special`), `ch_custom`, `ch_opp_stock`, `tour_win` (steps 1 and 4), the lines, `erw_random`,
+`erw_unsaved`, `erw_std` (it switches *Pro Figur* / *Pro Item* off first, then sets the rows that show).
+The cell *Spezial* of an item with own variants does not count either (`items_custom`; its variants stand in for it).
+Not hidden in this sense: the tuning class's rows in its second step belong to the chosen preset. Test: `hidden_rows.py`.
+
 ## Traps
 
 - `Menu::SetPage` (0x413DE0) gets the page number in a variable, calls its three builders (0x41A5A0,

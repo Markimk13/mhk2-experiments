@@ -98,7 +98,7 @@ def cases(t, humans=1):
     wide = ", ".join((t[P.TXT_ERW_V_TEMPO] % -100, t[P.TXT_ERW_V_NEW] % 6, karts(50), back))
     out = dict(resets=(95,) * 3)
     return (("none", (30,), {}, "", "", ""),
-            ("none_on", (30, 100, P.ITEMS_STD), dict(entry=P.CHARS_STD, tempo=50), "", "", ""),        # on, but "Standard"
+            ("none_on", (30, 100, P.ITEMS_STD), dict(entry=P.CHARS_STD, tempo=50, improved=6), "", "", ""),        # on, but "Standard"; the hidden rows are set
             ("opp", (30,), dict(karts=20), karts(20), "", ""),
             ("items", (45, 100), {}, "", special + ", " + box(45), ""),
             ("reset", (30,), dict(resets=(P.RESET_DEFAULTS[0], 10, 0)), "", "", t[P.TXT_ERW_V_RESET0 + 1] % secs(t, 10)),
@@ -127,7 +127,7 @@ def stock_cases(t):
 def last_line(t, name, parts):
     """The grey line below the others, or none."""
     stock = name in ("back", "improved_back", "look", "back_look", "back_figures")
-    k = P.TXT_ERW_NO_COUNT if stock else {"none": P.TXT_ERW_NONE, "none_on": P.TXT_ERW_COUNTS}.get(name)   # none_on: "Tempo" hidden
+    k = P.TXT_ERW_NO_COUNT if stock else P.TXT_ERW_NONE if name in ("none", "none_on") else None      # none_on: hidden rows are set
     return [C.plain(t[k])] if k else []
 
 

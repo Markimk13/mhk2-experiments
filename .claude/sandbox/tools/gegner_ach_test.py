@@ -14,7 +14,7 @@ parts (default all): rival pros david hundred reset look
   every character drives), 5 computer karts, "Du" 60 %, "Pro Figur" off: not.
 - hundred: Hundert gegen 49 on the trophy page (km_n, km_pts written as after the fourth race):
   stock with 49 computer karts and 100 points (also with "Pro Figur" Eigene at stock values,
-  "Startplatz" and "Verbessert" set): earned, its label on the page; 97 points, 48 computer karts,
+  "Startplatz" and "Verbessert" set, a "Tempo" that "Pro Figur" hides): earned, its label on the page; 97 points, 48 computer karts,
   Tempo 100 %, a size 190 %, a character off, 200 cc: not.
 - reset: an old save (ACH4) with the old Tempo 200 % and three others: Tempo 200 %'s bit goes, the
   others and the counters stay, the marker becomes ACH5; a save of 1.12 drops it as before.
@@ -188,6 +188,8 @@ def hundred(exe):
              dict(karts=50, startpos=1, new=6, perchar=P.PERCHAR_ON, char_tempo=std, char_smart=[1] * 7)),
             ("Pro Figur off with sizes and Tempo per character set", True, 4, 50, 100,
              dict(karts=50, perchar=P.PERCHAR_OFF, char_tempo=[150] * 7, sizes=[200] * 8)),
+            ("Tempo 200 % and 6 improved hidden behind Pro Figur", True, 4, 50, 100,
+             dict(karts=50, tempo=P.TEMPO_MAX, new=6, perchar=P.PERCHAR_ON, char_tempo=std)),
             ("97 points", False, 4, 50, 97, dict(karts=50)),
             ("48 computer karts", False, 4, 49, 100, dict(karts=49)),
             ("Tempo 100 %", False, 4, 50, 100, dict(karts=50, tempo=100)),

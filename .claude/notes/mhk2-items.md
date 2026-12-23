@@ -449,7 +449,7 @@ Model: `model.items_choose`, `items_edit`, `item_draw`, `item_fx`, `opp_custom(p
   since 2026-12-19).
 - **Where it counts:** `items_on` sets km_peritem only in championships with `ITM3` and *Pro Item*
   on. `ch_custom` with *Pro Item* on: any cell other than *Standard* (`items_custom`) instead of
-  *Spezial-Items*.
+  *Spezial-Items*; the cell *Spezial* of an item with own variants does not count.
 - **Draw:** `item_got` (the store at 0x437CDA): with km_peritem and a share sum > 0, rand(sum)
   over the 8 shares replaces the game's item; the special chance is then the item's *Spezial*
   cell. Measured, 60 takes at 10 / 0 / 30 / 0 / 0 / 0 / 0 / 60 with *Spezial* 100 % for the

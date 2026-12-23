@@ -973,10 +973,10 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   würde ich das ganz weglassen. ist bei tuning ja auch so"); *Tuning* always has its line in the tuning class. `erw_opp`, `erw_items` and
   `resets_text` return eax = 0 without a change. `km_erwn` = the lines (1..4, on the pause page 0..3), `CHAMP_Y_ERW_UP[n]` moves the button up.
   There is always a text (user, 2026-12-23: "so steht dann auf jeden Fall immer ein Text drunter"; "passt, aber lieber noch erwähnen, dass es um die
-  Bestenlisten geht"): `erw_text` asks `ch_custom` and adds a grey last line (`TXT_ERW_NONE`.., texts 1240..1242, `erw_line(custom=)`):
+  Bestenlisten geht"): `erw_text` asks `ch_custom` and adds a grey last line (`TXT_ERW_NONE`, `TXT_ERW_NO_COUNT`, texts 1240, 1241, `erw_line(custom=)`):
   *Keine eigenen Einstellungen*, or below a changed line that does not count (*Startplatz*, improved, a look of the variants) *Zählt in den
-  Bestenlisten nicht als eigene Einstellungen*. The third one, *Zählt in den Bestenlisten als eigene Einstellungen*, is for own settings without a line:
-  `ch_custom` counts the row *Tempo* also while *Pro Figur* hides it (open question: should it?). Never more than four lines: the grey one never comes with *Reset*. For three lines and the goal the picture,
+  Bestenlisten nicht als eigene Einstellungen*. A third one (1242, 1.14-pre191 to pre203) went away with the hidden rows ([[mhk2-walkthrough]],
+  "Hidden rows"): own settings always have a line now. Never more than four lines: the grey one never comes with *Reset*. For three lines and the goal the picture,
   the tracks and the championship row moved up by 8.
 - The rows of the page (user, same day: "a generated description of the changes only (for Geändert possibly still an
   option? ...) but the existing description texts are also fine, then just change the order to "other setting,

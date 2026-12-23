@@ -692,6 +692,7 @@ def champ_custom_cases(g):
         (4, 3, dict(perchar=P.PERCHAR_ON, sizes=big), True, "Riese", 52),           # #41 point 4
         (1, 2, dict(perchar=P.PERCHAR_ON, sizes=du50), True, "Klein", 41),
         (1, 2, dict(perchar=P.PERCHAR_OFF, sizes=big), False, "GrAus", 37),
+        (3, 2, dict(tempo=200, new=6, perchar=P.PERCHAR_ON, char_tempo=std), False, "TempoWeg", 43),   # hidden rows do not count
     )
     for k, (cls, champ, settings, custom, name, points) in enumerate(cases):
         want = P.champ_index(cls, champ, custom)
