@@ -1061,12 +1061,12 @@ def emit_pages_input(a):
 
 
 def emit_edit_buttons(a):
-    """The edit page's buttons: Speichern, Umbenennen, Löschen, Standardwerte (edit_save,
+    """The edit page's buttons: Speichern, Umbenennen, Löschen, Zurücksetzen (edit_save,
     edit_rename, edit_delete, edit_reset; own_rename, tune_out)."""
     # The buttons of the edit pages of the tuning class, "Figuren" and "Items" (OWN_LIST; the lst_
     # routines: list_slots.py; esi = menu, ebx = GameParameters, ebp = tune_T). "Speichern" ("Kopie
     # speichern" of an own preset, which itself stays as it was): the values into the first free slot, then its
-    # name; "Umbenennen" and "Löschen" (after the question) work on the own preset's slot; "Standardwerte" puts
+    # name; "Umbenennen" and "Löschen" (after the question) work on the own preset's slot; "Zurücksetzen" puts
     # the preset's values back, for an own one those it had when the page opened (since 1.14 without a question).
     # Leaving the page (edit_leave): the values of an own preset go into its slot (1.14).
     a.label("edit_leave")

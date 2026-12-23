@@ -105,7 +105,7 @@ the race too, but they are gone when you choose another preset.
 2. Select *Save a copy* (*Kopie speichern*). The values go into the first free slot, and the name page opens.
 3. Type a name of up to 15 characters and press *Next*, or press Esc to keep *Custom N* (*Eigene N*).
 
-An own preset saves itself when you leave its page. Until then, *Reset* (*Standardwerte*) takes your
+An own preset saves itself when you leave its page. Until then, *Reset* (*Zurücksetzen*) takes your
 changes back. The button *Back* is called *Save* (*Speichern*) as long as
 there are changes. *Save a copy* saves the values as another own preset, *Rename*
 (*Umbenennen*) changes the name, and *Delete* (*Löschen*) empties the slot after a question. When all

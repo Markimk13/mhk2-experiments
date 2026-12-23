@@ -978,10 +978,10 @@ DESC_GREY = "<color 200 200 200 255>%s</color>"   # explanations of tuning value
 LIMIT_COLORS = ("96 224 96 255", "40 255 40 255")
 # The edit page (1.13: the page "Kart" with all eight values, user 2026-12-05: "one page for Kart
 # and Welt"): items 0..7 the rows, then the buttons in two lines: Speichern, Löschen and
-# Zurück above Umbenennen and Standardwerte (user 2026-12-05: first "put Umbenennen and Originalwerte one line
+# Zurück above Umbenennen and Zurücksetzen (user 2026-12-05: first "put Umbenennen and Originalwerte one line
 # above", then "swap lines 1 and 2 such that the 1st button Speichern is at top left";
 # the items from left to right, because the keys step through them by number: Speichern, Umbenennen,
-# Löschen, Standardwerte, Zurück, user 2026-12-05: "Speichern is first, so go from left to right";
+# Löschen, Zurücksetzen, Zurück, user 2026-12-05: "Speichern is first, so go from left to right";
 # Umbenennen and Löschen are empty labels unless the values come from an own preset; the other three keep their
 # places without them, user 2026-12-23: in one line, as from 2026-12-20, they stood too close), the "Am Limit"
 # line, the explanation, the names, the captions "Kart" and "Welt" in the left margin, the title (the
@@ -997,12 +997,12 @@ EDIT_BUTTONS = (
     (0, (-225.0, EDIT_Y_UPPER), True),     # Kopie speichern (TXT_EDIT_COPY)
     (1, (-160.0, EDIT_Y_LOWER), False),    # Umbenennen
     (2, (45.0, EDIT_Y_UPPER), False),      # Löschen
-    (3, (160.0, EDIT_Y_LOWER), True),      # Standardwerte
+    (3, (160.0, EDIT_Y_LOWER), True),      # Zurücksetzen
     (4, (260.0, EDIT_Y_UPPER), True),      # Zurück; with changes of an own preset, which leaving saves: Speichern (edit_back)
 )
 EDIT_X_CAPTION = -340.0
 # The edit page in the second step of the tuning class (edit_short): two rows, further down, and in place of
-# the five buttons "Standardwerte" and "Zurück".
+# the five buttons "Zurücksetzen" and "Zurück".
 EDIT_Y0_SHORT, EDIT_Y_STEP_SHORT = 200, 48
 EDIT_X_SHORT = (-130.0, 130.0)
 TUNE_LIMIT_ITEM = {"tuning": 7, "erw": ERW_ITEM_LIMIT, "kart": EDIT_ITEM_BACK + 1, "world": 2, "opp": OPP_ITEM_CHARS + 2,

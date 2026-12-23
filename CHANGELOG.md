@@ -146,7 +146,7 @@ versions stay.
   *Bearbeiten* with *Übersetzung* and *Motorkraft*. The next win, with one of these two changed,
   opens the other seven values and the own presets.
   → [Walkthrough](docs/walkthrough.md)
-- **Tuning class:** on the page of *Bearbeiten*, *Kopie speichern*, *Standardwerte* and *Zurück* have the same
+- **Tuning class:** on the page of *Bearbeiten*, *Kopie speichern*, *Zurücksetzen* and *Zurück* have the same
   places for built-in and own presets. With an own preset, *Umbenennen* and *Löschen* join them. The
   pages of *Figuren* and *Items* look the same.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Tuning class](docs/tuning-class.md#where-to-find-it)
@@ -181,7 +181,7 @@ versions stay.
 ### Changed
 
 - **Menu:** own presets of *Tuning*, *Figuren* and *Items* save themselves when you leave their
-  edit page. *Standardwerte* (before: *Zurücksetzen*) takes back the changes until then, without a question. *Kopie speichern*
+  edit page. *Zurücksetzen* takes back the changes until then, without a question. *Kopie speichern*
   (before: *Speichern*) saves the values as a new own preset. With changes in an own preset, *Zurück* is called *Speichern*. Only *Löschen* still
   asks. → [Tuning class](docs/tuning-class.md#own-presets)
 - **Menu:** after you choose a preset on *Figuren* or *Items*, the cursor is on *Bearbeiten*, so

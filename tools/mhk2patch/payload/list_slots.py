@@ -171,7 +171,7 @@ def emit_list_slots(a, L):
     a.raw("58", "pop         eax")
     a.raw("C3", "ret")
 
-    # The entry the values came from (the base of "(geändert)", "Speichern", "Standardwerte"): the one
+    # The entry the values came from (the base of "(geändert)", "Speichern", "Zurücksetzen"): the one
     # copied last, "Standard" when it is gone. Returns eax. Keeps the other registers.
     a.label(p + "_base")
     a.raw("57", "push        edi")

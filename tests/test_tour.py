@@ -63,8 +63,13 @@ class Tour(unittest.TestCase):
         own, builtin = [b[1] for b in K.EDIT_BUTTONS], [b[1] for b in K.EDIT_BUTTONS if b[2]]
         self.assertEqual(len(own), 5)
         self.assertEqual({y for _, y in own}, {K.EDIT_Y_UPPER, K.EDIT_Y_LOWER})
-        # a built-in preset: Kopie speichern, Standardwerte, Zurück where an own one has them (user, 2026-12-23)
+        # a built-in preset: Kopie speichern, Zurücksetzen, Zurück where an own one has them (user, 2026-12-23)
         self.assertEqual(builtin, [(-225.0, K.EDIT_Y_UPPER), (160.0, K.EDIT_Y_LOWER), (260.0, K.EDIT_Y_UPPER)])
+
+    def test_reset_buttons(self):
+        # an edit page goes back to the preset, a tab to the game (user, 2026-12-23): two words
+        for lang, edit, tab in (("de", "Zurücksetzen", "Standardwerte"), ("en", "Reset", "Defaults")):
+            self.assertEqual((TEXTS[lang]["edit_buttons"][3], TEXTS[lang]["erw_std"]), (edit, tab))
 
     def test_first_order_of_the_steps(self):
         # what each step of 1.14-pre98 to pre105 had opened, and what it has now

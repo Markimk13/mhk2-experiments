@@ -62,7 +62,7 @@ other buttons are always in the same places.
 | *Save a copy* (*Kopie speichern*) | Saves your values as a new own preset. See [Own presets](#own-presets). |
 | *Rename* (*Umbenennen*) | Renames your own preset. |
 | *Delete* (*Löschen*) | Deletes your own preset. The game asks first. |
-| *Reset* (*Standardwerte*) | Sets all values back to the preset that you started from. For an own preset, these are the values from before you opened the page. |
+| *Reset* (*Zurücksetzen*) | Sets all values back to the preset that you started from. For an own preset, these are the values from before you opened the page. |
 
 The computer karts of the tuning class have their settings on the page [Opponents](opponents.md),
 like in every class.

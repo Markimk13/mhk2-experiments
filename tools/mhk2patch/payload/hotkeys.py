@@ -28,7 +28,7 @@ def emit_hot_values(a):
         f"hot_draw_go:; movzx eax,word [ebp+edi*4+{at(a, 'hot_rows', -2)}]; call random_preset; movsx eax,word [esi+eax*2]; pop esi; ret")
 
     # The default of row edi -> eax: on an edit page the value of the preset that the values came from (what its button
-    # "Standardwerte" brings back), else the game's. ebx = GameParameters. Clobbers ecx, edx.
+    # "Zurücksetzen" brings back), else the game's. ebx = GameParameters. Clobbers ecx, edx.
     ins(a, f"hot_default:; push edi; cmp edi,{PRESET_VALUES}; ja hot_default_figl; mov ecx,edi; mov eax,[ebx+{TUNE_LAST}]; cmp eax,{PRESETS_ALL}; jae hot_default_row",
         "call tune_preset_ptr; je hot_default_back; movzx eax,word [edi+ecx*2-2]; jmp hot_default_out", "hot_default_back:; mov edi,ecx; jmp hot_default_row",
         f"hot_default_figl:; cmp edi,{ROW_CHAR_STR}; jae hot_default_str; cmp edi,{ROW_CHAR_TEMPO}; jb hot_default_row; cmp edi,{ROW_LAST}; ja hot_default_itml",
@@ -86,7 +86,7 @@ def emit_hot_input(a):
     ins(a, f"hot_button:; call tab_of; jne hot_edit; mov ecx,{SEL}; inc ecx; mov [ebp+{at(a, 'km_hotsel')}],ecx",
         f"mov ecx,[ebp+{at(a, 'km_hotnow')}]; add ecx,{TAB_RANDOM - HOT_RANDOM}; jmp. tab_button_all")
     assert TAB_STD - TAB_RANDOM == HOT_STD - HOT_RANDOM
-    # On an edit page: only Entf, its button "Standardwerte"; on the button of an item in the grid of "Items" and on the
+    # On an edit page: only Entf, its button "Zurücksetzen"; on the button of an item in the grid of "Items" and on the
     # page of its strengths that item.
     ins(a, f"hot_edit:; {key}; je. tune_out; mov ecx,[esi+0x140]; cmp ecx,{PAGE_ITEMX}; jne hot_edit_grid; mov eax,ds:[{ITEMX_SEL}]; jmp. hot_item",
         f"hot_edit_grid:; xor eax,eax; cmp ecx,{PAGE_KART}; je hot_edit_list; inc eax; cmp ecx,{PAGE_CHARS}; je hot_edit_list; inc eax; cmp ecx,{PAGE_ITEMD}; jne. tune_out",

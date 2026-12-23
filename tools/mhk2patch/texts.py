@@ -122,7 +122,7 @@ TEXTS = {
                       "Wenig Schwerkraft: Jede Kuppe wird zum weiten Sprung.",
                       "Ganz langsam und gemütlich, zum Ansehen der Strecken."),
         "edit_title": "%s", "edit_changed": " (geändert)",
-        "edit_buttons": ("Speichern", "Umbenennen", "Löschen", "Standardwerte", "Zurück"), "edit_copy": "Kopie speichern",
+        "edit_buttons": ("Speichern", "Umbenennen", "Löschen", "Zurücksetzen", "Zurück"), "edit_copy": "Kopie speichern",
         "ph_transfer": "Phantom Kart übertragen", "ph_load": "Lade Phantom Kart",
         "edit_full": "Alle 8 Plätze sind belegt: lösche zuerst eine Eigene Vorlage.",
         "kart_place": "Du belegst den %d. Platz!",

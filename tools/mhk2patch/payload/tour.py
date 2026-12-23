@@ -572,7 +572,7 @@ def emit_tour_tuning(a):
     a.raw("C3", "ret")
 
     # The edit page in the second step: without the captions, "Speichern" and what belongs to an own preset;
-    # "Standardwerte" and "Zurück" in one line. esi = menu. Clobbers eax, ecx, edx.
+    # "Zurücksetzen" and "Zurück" in one line. esi = menu. Clobbers eax, ecx, edx.
     a.label("edit_short")
     t_tour(a, TOUR_TUNE_ALL)
     a.jcc_short("jae", "edit_short_done")

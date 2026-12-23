@@ -85,7 +85,7 @@ class Grid(unittest.TestCase):
         self.assertEqual(self.walk(items, CHARS_ITEM_SAVE, [DOWN]), CHARS_ITEM_SAVE + 1)
 
     def test_buttons_of_a_built_in_preset(self):
-        # three of the five, in two lines: left and right in the upper one, "Standardwerte" below both (user, 2026-12-23)
+        # three of the five, in two lines: left and right in the upper one, "Zurücksetzen" below both (user, 2026-12-23)
         items = chars_page(False)
         save, reset, back = CHARS_ITEM_SAVE, CHARS_ITEM_SAVE + 3, CHARS_ITEM_SAVE + 4
         self.assertEqual([self.walk(items, save, [RIGHT] * k) for k in range(3)], [save, back, save])

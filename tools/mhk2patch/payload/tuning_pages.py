@@ -301,7 +301,7 @@ def emit_edit_page(a):
 
     # The edit page (1Fh, "Kart": the eight values since 1.13) and the page "Gegner": one arrow item
     # per row (its value, right of the middle), then the buttons (the edit page: Speichern,
-    # Umbenennen, Löschen, Standardwerte, Zurück in one row; "Gegner": Zurück), the "Am Limit" line,
+    # Umbenennen, Löschen, Zurücksetzen, Zurück in one row; "Gegner": Zurück), the "Am Limit" line,
     # the explanation of the selected row, one label per row (its name, right-aligned up to the
     # middle), on the edit page the captions "Kart" and "Welt", and the title. eax = the page.
     a.label("sub_build")

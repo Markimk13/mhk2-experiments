@@ -67,7 +67,7 @@ preset and in the lists of all presets. A small line below the title reminds you
 | The row of a preset | A random built-in preset | *250 cc* on *Tuning*, *Off* on the other tabs |
 | A tab, or a button below it | The same as the button *Random* | The same as the button *Defaults* |
 | A list of all presets | The same as its button *Random* | *250 cc* or *Default* (*Standard*) |
-| A button on a page with values | Nothing | The same as the button *Reset* (*Standardwerte*) of that page |
+| A button on a page with values | Nothing | The same as the button *Reset* (*Zurücksetzen*) of that page |
 | The button *Strengths* or *Variants* of an item | Nothing | The values of this item |
 
 - On the page of a preset, the default is the value of that preset. For your own preset, it is the value

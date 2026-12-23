@@ -715,7 +715,7 @@ def tour_goal(step, done, level, cls, free=False):
 
 def list_base(last, std, presets, slots):
     """The entry the values came from (figl_base, itml_base): the base of "(geändert)", "Speichern" and
-    "Standardwerte". Gone (a deleted slot): "Standard"."""
+    "Zurücksetzen". Gone (a deleted slot): "Standard"."""
     return std if list_entry(last, presets, slots) is None else last
 
 
