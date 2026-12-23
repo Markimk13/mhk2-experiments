@@ -24,7 +24,7 @@ The page has three tabs at the top: *Daily* (*Täglich*), *Random* (*Zufall*) an
 2. Read the challenge on the page: the track, the length of the stretch, where it starts, your
    driver, the tuning values and the three medal times. The picture on the left shows the track,
    the picture on the right shows the driver.
-3. Press ↓ to go to *Next* (*Weiter*). Press Enter to start the race.
+3. Press ↓ or Enter to go to *Next* (*Weiter*). Press Enter again to start the race.
 
 The buttons are in the same places on all three tabs. A selected button stays selected when you
 press *Q* or *E*. Only *Save* and *Delete* are not on every tab. The selection moves to *Next* if the new tab does
@@ -36,7 +36,7 @@ class, track, driver and tuning values are back when you leave.
 | Tab or button | What it does |
 | --- | --- |
 | *Daily* | Shows the challenge of the day. All players get the same one on the same day. It changes at midnight UTC (1:00 in Germany in winter, 2:00 in summer). The page shows its date. |
-| *Random* | Draws a new random challenge each time you choose the tab, and each time you press Enter on it. The page shows its seed. |
+| *Random* | Draws a new random challenge each time you choose the tab. For another one, go to the next tab and back, or click *Random* again. The page shows its seed. |
 | *Saved list* | Shows the list of your saved challenges. See [Saved challenges](#saved-challenges). |
 | *Enter seed* (*Seed eingeben*) | Opens a page for the seed of a random challenge, see [Challenges with friends](#challenges-with-friends). |
 | *Save* (*Speichern*) | Saves the challenge on the page. After that, the button says *Saved* (*Gespeichert*). On *Saved list*, the button *Delete* (*Löschen*) is in its place. |
@@ -49,9 +49,9 @@ class, track, driver and tuning values are back when you leave.
   1000 to 1600 m long, which is 30 % to 70 % of the track. At 200 to 250 km/h, it takes 15 to
   30 seconds.
 - **Metres to go.** The top left shows *340 m to go* (*Noch 340 m*) instead of the lap.
-- **The times.** The top right shows two lines: *Time* (*Zeit*) and *Best Time* (*Bestzeit*), your
-  best time of the challenge once you have one. There is no *Lap* (*Runde*), because a challenge
-  has no laps.
+- **The times.** The top right shows three lines: *Time* (*Zeit*), the time of the next medal and *Best Time*
+  (*Bestzeit*), your best time of the challenge. The next medal is the one above your best time: *Bronze*, *Silver*
+  or *Gold*. After you win gold, this line is gone. There is no *Lap* (*Runde*), because a challenge has no laps.
 - **The minimap.** It shows the stretch in magenta and the finish in white. The rest of the
   track is grey.
 - **The pause page.** It shows the challenge: *Daily challenge* (*Tägliche Herausforderung*) with
@@ -124,7 +124,7 @@ saved challenges.
 
 Choose the tab *Saved list* on the challenge page to see them. The newest is at the top.
 
-1. Press ↓ to go from the tab into the list. Press ↑ and ↓ to choose a challenge. The list shows
+1. Press ↓ or Enter to go from the tab into the list. Press ↑ and ↓ to choose a challenge. The list shows
    4 rows and scrolls when you go past its first or last row.
 2. Read the challenge below the list: its values, medal times and your best time. The pictures
    show its track and its driver.

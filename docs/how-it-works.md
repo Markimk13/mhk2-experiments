@@ -658,8 +658,11 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   challenge with a best time, it reads that time instead (`CH_BEST`, 0x885190).
 - **HUD times.** The HUD draws three lines at the top right: the total time (y 20), the lap time
   (y 40) and the best time (y 60). A challenge counts no lap, so its lap time is the total time.
-  In a challenge, the patch skips the code of the lap line (0x4193FA to 0x4195D2) and draws the
-  best time at y 40 (0x4195E6).
+  In a challenge, the lap line shows the next better medal than `CH_BEST` (`ch_next_medal`): its name (texts 1267
+  to 1269) in place of text 103, and its time in place of the lap time (0x419484). The HUD's function for a time
+  (0x418090) rounds differently from the menu's (0x411FA0). The medal's time uses the menu's function, so it is
+  the same text as on the challenge page and the pause page. With gold, the patch skips the code of the lap line
+  (0x4193FA to 0x4195D2) and draws the best time at y 40 (0x4195E6).
 - **HUD.** The lap line (text 100 at 0x419078) becomes text 105 with the metres:
   (length − progress) × path length. The minimap gives each vertex of its track line its colour
   at 0x418C28. A challenge colours the stretch magenta, the finish white and the rest dim.
@@ -727,8 +730,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   items: the tabs *Täglich*, *Zufall*, *Gespeicherte*, then *Seed eingeben*, *Speichern* (a label once saved),
   *Weiter* and *Zurück*. The four buttons have the same places on both pages (`CH_X_BOTTOM`, `CH_Y_BOTTOM`, `CH_Y_BACK`). Its active tab is *Täglich* while a daily challenge is
   drawn, else *Zufall*. On 23h the tabs follow *Zurück*, so the rows keep their item numbers.
-  Left or right on a tab, and Q or E everywhere, choose the next tab, round the row (`tab_side`); Enter or a click
-  chooses the tab under the selection (`ch_tab_go`). After `Menu::Navigate`, down from a
+  Left or right on a tab, and Q or E everywhere, choose the next tab, round the row (`tab_side`). A click
+  chooses the tab under the selection (`ch_tab_go`), also the active one. Enter does the same on another tab. On the active tab,
+  Enter does what *menu down* does. *menu select* is Enter, Space, the left mouse button or a gamepad button.
+  `ch_tab_key` tells a click by the mouse's own press in this frame (mouse +30h and not +2Ch). After `Menu::Navigate`, down from a
   tab goes to *Weiter* or the first row, up goes to *Zurück*, and a key move from below onto the tab
   row lands on the active tab. Q and E keep a selected button: `tab_side` notes it in `km_chbtn`, and `ch_keep` selects it on the
   new page. *Weiter* replaces *Speichern* and *Löschen* there. On an empty list, *Seed eingeben* replaces *Weiter*. *Zurück* on 23h leaves to page 4, like *Zurück* on 22h.

@@ -498,6 +498,13 @@ def emit_pages(a):
     a.raw("0F 94 C0", "sete        al")
     a.raw("C3", "ret")
 
+    # "menu select" on the active tab (esi = menu, ebp = tune_T): "not equal" for a click (the left button went down in this
+    # frame, as InputController::Read asks it); "equal" for a key (user 2026-12-23: as "down"): the sound of "down" in place
+    # of the click, and the mouse lets go, else one resting on the tab would select it again. Clobbers eax, ecx, edx.
+    ins(a, f"ch_tab_key:; call {MOUSE_INSTANCE}; mov edx,[eax+0x2C]; not edx; and edx,[eax+0x30]; test dl,1; jne ch_tab_key_out")
+    t_store(a, CLK_PEND, 0)
+    ins(a, "mov [esi+0x150],0x358637BD; call pick_sound; xor eax,eax", "ch_tab_key_out:; ret")
+
     # Page 22h (esi = menu): the selection on the active tab.
     a.label("ch_tab_select")
     a.call("ch_tab_active")
@@ -553,6 +560,10 @@ def emit_input(a):
     t_lea(a, "eax", STR_MENU_SELECT)
     a.call("tune_pressed")
     a.jcc_near("jne", "tune_out")
+    ins(a, "call ch_tab_active; cmp eax,[esi+0x148]; jne ch_update_select; call ch_tab_key; jne ch_update_select")
+    ch_select(a, CH_ITEM_NEXT)                            # Enter on the active tab: as "down"
+    a.jmp("tune_out")
+    a.label("ch_update_select")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     for item, label in ((CH_ITEM_RANDOM, "ch_update_random"), (CH_ITEM_DAILY, "ch_update_daily"),
                         (CH_ITEM_LIST, "ch_update_list"), (CH_ITEM_SEED, "chl_update_seed"), (CH_ITEM_SAVE, "ch_update_save"),

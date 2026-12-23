@@ -276,6 +276,8 @@ KB_INSTANCE, KB_HELD = 0x00401A20, 0x0045FEF0   # the keyboard's key maps (singl
 KB_UPDATE, KB_UPDATE_CALL = 0x0045FF30, 0x00472F2B
 KB_SET_CLEAR = 0x0045F4E0       # frees a std::set's nodes (this = the set, [esp+4] = its root)
 MOUSE_UPDATE, MOUSE_UPDATE_CALL = 0x004603D0, 0x00472F38
+MOUSE_INSTANCE = 0x0045D350     # the mouse (a singleton): +30h the buttons of this frame, +2Ch those of the last one. "menu select"
+                                # (0x45ECF4) is Enter or Space, the left button's press (bit 0) or a gamepad's first button
 INPUT_SYNC = 0x008850BC
 INPUT_SYNC_FRAMES = 10
 IMP_ACTIVEWINDOW = 0x0059539C   # GetActiveWindow

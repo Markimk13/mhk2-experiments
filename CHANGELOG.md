@@ -215,7 +215,7 @@ versions stay.
 - **Challenges:** the challenge page has three tabs at the top: *Täglich* (daily), *Zufall*
   (random) and *Gespeicherte* (saved list). The page opens on *Täglich* with the challenge of
   the day. ← and →, or *Q* and *E*, switch to the next tab, and a click on a tab works too. *Zufall* draws a new
-  challenge each time you choose it. The saved challenges are the third tab, with 4 rows at a
+  challenge each time you choose it. On the open tab, Enter goes down like ↓. The saved challenges are the third tab, with 4 rows at a
   time (before: 6 rows on a page of their own). *Zurück* goes back to *Rennmodus* from every
   tab. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
   → [Challenges](docs/challenges.md#how-to-use-it)
@@ -223,8 +223,10 @@ versions stay.
   replaces *Spielen* on *Gespeicherte*.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#challenges-with-friends)
 - **Challenges:** all three tabs show a picture of the track on the left and of the driver on the right. The tuning
-  values stand between them in three shorter lines. In the race, the top right shows only *Zeit* (time) and *Bestzeit*
-  (best time). The line *Runde* (lap) always had the same time as *Zeit*.
+  values stand between them in three shorter lines.
+  ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#how-to-use-it)
+- **Challenges:** the top right of the race shows the time of the next medal between *Zeit* (time) and *Bestzeit* (best
+  time): bronze, silver or gold, until you have gold. It replaces *Runde* (lap), which always had the same time as *Zeit*.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#the-race)
 - **Menu:** a button below the tabs of *Erweitert* and *Herausforderung* stays selected when *Q* or *E* switches the tab.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#35](https://github.com/Markimk13/mhk2-experiments/issues/35))

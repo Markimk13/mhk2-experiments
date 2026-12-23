@@ -103,18 +103,25 @@ class Build(unittest.TestCase):
         self.assertEqual(bytes(pe.data[off:off + 12]), bytes.fromhex("66C746540300" "66C746560000"))
 
     def test_challenge_times(self):
-        """The times top right: the best time's height is the game's lap line's in a challenge; the skip ends at its label."""
+        """The times top right: with gold the best time's height is the game's lap line's; the skip ends at its label. The next
+        medal's time takes the menu's text (TIME_TEXT) in place of the HUD's."""
         with open(EXE, "rb") as f:
             stock = f.read()
         base = 0x400000
         self.assertEqual(struct.unpack_from("<f", stock, C.HUD_ROW_LAP - base)[0], 40.0)
         self.assertEqual(struct.unpack_from("<f", stock, C.HUD_ROW_BEST - base)[0], 60.0)
-        for va, orig in ((C.CH_HUDLAP_HOOK, C.CH_HUDLAP_ORIG), (C.CH_HUDROW_HOOK, C.CH_HUDROW_ORIG)):
+        for va, orig in ((C.CH_HUDLAP_HOOK, C.CH_HUDLAP_ORIG), (C.CH_HUDROW_HOOK, C.CH_HUDROW_ORIG),
+                         (C.CH_HUDMED_HOOK, C.CH_HUDMED_ORIG)):
             self.assertEqual(stock[va - base:va - base + len(bytes.fromhex(orig))], bytes.fromhex(orig))
             self.assertEqual(self.data[va - base], 0xE9)
         # both label lines begin alike (push edi; lea reg,[esp+28h]; push id): text 67h the lap, 68h the best time
         self.assertEqual(stock[C.CH_HUDLAP_END - base:C.CH_HUDLAP_END - base + 7], bytes.fromhex("57 8D 4C 24 28 6A 68"))
         self.assertEqual(struct.unpack_from("<I", stock, C.CH_HUDROW_HOOK + 6 - base)[0], C.HUD_ROW_BEST)
+        call = C.CH_HUDTIME_CALL - base
+        self.assertEqual((stock[call], C.CH_HUDTIME_CALL + 5 + struct.unpack_from("<i", stock, call + 1)[0]), (0xE8, C.HUD_TIME_TEXT))
+        # both functions: (string, seconds), ret 8; the next medal's line ends where the lap line does
+        self.assertEqual(stock[C.HUD_TIME_TEXT - base:C.HUD_TIME_TEXT - base + 6], stock[C.TIME_TEXT - base:C.TIME_TEXT - base + 6])
+        self.assertTrue(C.CH_HUDLAP_BACK < C.CH_HUDMED_HOOK < C.CH_HUDTIME_CALL < C.CH_HUDLAP_END)
 
     def test_build_is_deterministic(self):
         again, _, _ = p.patch_exe(EXE, (FACTOR_200, FACTOR_250), (PULL_200, PULL_250), version="1.13")

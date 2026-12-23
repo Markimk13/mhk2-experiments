@@ -401,11 +401,18 @@ CH_LIST_HOOK, CH_LIST_ORIG, CH_LIST_BACK, CH_LIST_END = 0x0042351F, "53 8D 84 24
 CH_HUDBEST_HOOK, CH_HUDBEST_ORIG, CH_HUDBEST_BACK = 0x0041965C, "8B 4C 86 18 51", 0x00419661
 # Its three lines top right: total (y 20), lap (y 40: text 103 and its time, 0x4193FA..0x4195D2),
 # best time (y 60, times the HUD's scale, at 0x4195E6). A challenge has no laps, so its lap time
-# always equals the total: no lap line there, and the best time in its place (user 2026-12-23).
+# always equals the total: no lap time there (user 2026-12-23). The best time takes its line when no medal is left.
 CH_HUDLAP_HOOK, CH_HUDLAP_ORIG, CH_HUDLAP_BACK = 0x004193FA, "57 8D 54 24 28 6A 67", 0x00419401
 CH_HUDLAP_END = 0x004195D2
 CH_HUDROW_HOOK, CH_HUDROW_ORIG, CH_HUDROW_BACK = 0x004195E6, "D9 44 24 10 D8", 0x004195F0
 HUD_ROW_LAP, HUD_ROW_BEST = 0x0059731C, 0x005965D8     # the game's floats 40.0 and 60.0
+# In a challenge the lap line is the next better medal than CH_BEST (user 2026-12-23): its name in its colour in place
+# of the game's text 103, its time in place of the lap time (read at 0x419484). The game writes a time as "mm:ss:hh" in
+# two functions that round differently: the HUD's (0x418090) and the menu's (TIME_TEXT). The medal's time takes the
+# menu's, so it is the same text as on the challenge page and the pause page. With gold there is no such line.
+CH_HUDMED_HOOK, CH_HUDMED_ORIG, CH_HUDMED_BACK = 0x00419484, "8B 4C 86 10 51", 0x00419489
+CH_HUDTIME_CALL, HUD_TIME_TEXT = 0x00419497, 0x00418090
+TXT_CH_HUD_MEDAL = 1267         # 1267..1269: gold, silver, bronze
 # The phantom's driver at race start: [GameParameters + slot * 6Ch + 0A9ECh], the character in the
 # header of the class's and track's phantom file (0x4099B1). A challenge's phantom always has the
 # challenge's driver (the daily draw fixes it), so in a challenge it is player 1's character.

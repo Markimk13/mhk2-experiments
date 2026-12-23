@@ -242,7 +242,7 @@ def emit_result(a):
     """The result pages: no highscore in a challenge (ch_top5), the phantom's driver
     (ch_ghostchar), "Deine Zeit", the medal and the best time of the day (ch_result,
     ch_result_lines, ch_tags), this race's line of the stats (rs_line), the result list
-    (ch_list), the HUD's times top right (ch_hudbest, ch_hudlap, ch_hudrow)."""
+    (ch_list), the HUD's times top right (ch_hudbest, ch_next_medal, ch_hudlap, ch_hudmed, ch_hudtime, ch_hudrow)."""
     # The result pages' "top five?" (in place of the call): never in a challenge.
     a.label("ch_top5")
     a.raw("55", "push        ebp")
@@ -386,21 +386,48 @@ def emit_result(a):
     a.raw("51", "push        ecx")                                               # displaced
     a.jmp(CH_HUDBEST_BACK)
 
-    # The lap line top right: in a challenge none (the lap time is the total time there).
+    # eax = the next better medal than the challenge's best time (0 gold, 1 silver, 2 bronze: also without a best time),
+    # -1 with gold. The times are positive floats, so they compare like integers. ebp = tune_T. Clobbers edx.
+    ins(a, f"ch_next_medal:; mov edx,[ebp+{at(a, CH_BEST)}]; mov eax,2; test edx,edx; je ch_next_medal_out",
+        *(f"cmp edx,[ebp+{at(a, CH_MEDALS + 4 * k)}]; ja ch_next_medal_out; dec eax" for k in (2, 1, 0)), "ch_next_medal_out:; ret")
+
+    # The lap line top right: in a challenge the next better medal (the lap time is the total time there), no line with gold.
     a.label("ch_hudlap")
     a.raw("55", "push        ebp")
     a.call("tune_base")
     t_active(a)
-    a.raw("5D", "pop         ebp")
-    a.jcc_short("je", "ch_hudlap_stock")
+    a.jcc_short("je", "ch_hudlap_game")
+    ins(a, "call ch_next_medal; pop ebp; test eax,eax; js ch_hudlap_none",
+        f"push edi; lea edx,[esp+0x28]; add eax,{TXT_CH_HUD_MEDAL}; push eax")
+    a.jmp(CH_HUDLAP_BACK)
+    a.label("ch_hudlap_none")
     a.jmp(CH_HUDLAP_END)
-    a.label("ch_hudlap_stock")
+    ins(a, "ch_hudlap_game:; pop ebp")
     a.raw("57", "push        edi")                                               # displaced
     a.raw("8D 54 24 28", "lea         edx,[esp+28h]")
     a.raw("6A 67", "push        67h")
     a.jmp(CH_HUDLAP_BACK)
 
-    # The height of the best time's line: in a challenge that of the lap line. st0 = the height
+    # Its time (in place of "mov ecx,[esi+eax*4+10h] / push ecx", the lap time of player eax): the medal's.
+    a.label("ch_hudmed")
+    a.raw("8B 4C 86 10", "mov         ecx,dword ptr [esi+eax*4+10h]")              # displaced
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    t_active(a)
+    a.jcc_short("je", "ch_hudmed_done")
+    ins(a, f"call ch_next_medal; mov ecx,[ebp+eax*4+{at(a, CH_MEDALS)}]", "ch_hudmed_done:; pop ebp; push ecx")    # displaced
+    a.jmp(CH_HUDMED_BACK)
+
+    # ... and its text (in place of the call of HUD_TIME_TEXT): the menu's.
+    a.label("ch_hudtime")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    t_active(a)
+    a.raw("5D", "pop         ebp")
+    a.jcc_near("je", HUD_TIME_TEXT)
+    a.jmp(TIME_TEXT)
+
+    # The height of the best time's line: with gold in a challenge that of the lap line. st0 = the height
     # times the HUD's scale; eax = the text: kept.
     a.label("ch_hudrow")
     a.raw("D9 44 24 10", "fld         dword ptr [esp+10h]")                      # displaced
@@ -408,6 +435,7 @@ def emit_result(a):
     a.call("tune_base")
     t_active(a)
     a.jcc_short("je", "ch_hudrow_stock")
+    ins(a, "push eax; call ch_next_medal; test eax,eax; pop eax; jns ch_hudrow_stock")
     t_mem(a, "D8", 1, HUD_ROW_LAP, "fmul        dword ptr %s")
     a.jmp_short("ch_hudrow_done")
     a.label("ch_hudrow_stock")

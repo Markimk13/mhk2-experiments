@@ -432,11 +432,13 @@ def emit_list_input(a):
     a.raw("83 F8 %02X" % CHL_ROWS, "cmp         eax,%s" % _imm(CHL_ROWS))
     a.jcc_short("jb", "chl_update_row")                   # a row: on to "Weiter"
     a.raw("83 F8 %02X" % CHL_ITEM_DELETE, "cmp         eax,%s" % _imm(CHL_ITEM_DELETE))
-    a.jcc_short("je", "chl_update_delete")
+    a.jcc_near("je", "chl_update_delete")
     a.raw("83 F8 %02X" % CHL_ITEM_SEED, "cmp         eax,%s" % _imm(CHL_ITEM_SEED))
     a.jcc_near("je", "chl_update_seed")
     a.raw("83 F8 %02X" % CHL_ITEM_BACK, "cmp         eax,%s" % _imm(CHL_ITEM_BACK))
     a.jcc_near("je", "chl_update_back")
+    ins(a, f"cmp eax,{CHL_ITEM_TAB0 + CH_TAB_LIST}; jne chl_update_tab; call ch_tab_key; mov eax,[esi+0x148]; jne chl_update_tab",
+        f"mov edi,1; mov ecx,[ebp+{at(a, CHL_COUNT)}]; jmp. chl_update_fromtab", "chl_update_tab:")      # Enter on the active tab: as "down"
     a.raw("8D 48 %02X" % (-CHL_ITEM_TAB0 & 0xFF), "lea         ecx,[eax-%s]" % _imm(CHL_ITEM_TAB0))
     a.raw("83 F9 %02X" % CH_TABS, "cmp         ecx,%s" % _imm(CH_TABS))
     a.jcc_near("jb", "ch_tab_go")                         # a tab
