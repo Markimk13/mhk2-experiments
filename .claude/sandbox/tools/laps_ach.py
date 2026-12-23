@@ -1,5 +1,5 @@
 """The achievements and the number of laps (row "Runden" of "Strecke", 1.14): a won race or championship counts with any number,
-"Perfektes Rennen" with at least three, "Geschenkesammler" and "Erzfeind" only for every lap of a race of at least three. Sandbox only; no keyboard, focus or mouse.
+"Aufholjagd" with at least two, "Perfektes Rennen" with at least three, "Geschenkesammler" and "Erzfeind" only for every lap of a race of at least three. Sandbox only; no keyboard, focus or mouse.
 usage: laps_ach.py <build dir> <out dir> [boxes] [hits] [trophy] [aftertrophy]"""
 import os
 import struct
@@ -55,6 +55,7 @@ def race(g, n, boxes, hits=(), karts=2):
             g.write(car + P.CAR_LAPS, struct.pack("<i", 3 - n + lap + 1))
             time.sleep(0.3)
     places = g.u32(g.u32(0x5E8520) + 0x48)
+    g.write(P.RT_FLAGS, struct.pack("<I", g.u32(P.RT_FLAGS) | P.RT_LASTLAP))      # last at the start of the last lap
     t0 = time.time()
     while time.time() - t0 < 0.4:
         g.write(places, struct.pack("<i", 0))
@@ -62,12 +63,14 @@ def race(g, n, boxes, hits=(), karts=2):
     while time.time() - t0 < 1.5:
         g.write(places, struct.pack("<i", 0))
     time.sleep(1.5)
-    got = {k: S.has(g, k) for k in ("rival200", "boxes", "lapshit", "noitems", "perfect")}
+    got = {k: S.has(g, k) for k in ("rival200", "boxes", "lapshit", "noitems", "perfect", "comeback")}
     check("%d laps: the counters start at %d" % (n, 3 - n), start == (3 - n,) * 3, start)
     check("%d laps: the win and the race count in the statistics" % n, (S.st_i(g, "wins") - wins, S.st_i(g, "races") - races) == (1, 1))
-    check("%d laps: Kopf an Kopf %s, Ohne Hilfe" % (n, karts == 2), got["rival200"] == (karts == 2) and got["noitems"], got)
+    check("%d laps: Kopf an Kopf %s, Ohne Hilfe" % (n, karts == 2), got["rival200"] == (karts == 2)
+          and got["noitems"] == (not g.u32(P.RT_FLAGS) & P.RT_PICKED), got)      # (the test's own shot can count as picked up)
     crashed = g.u32(P.RT_FLAGS) & (P.RT_CRASH | P.RT_HIT)
     check("%d laps: Perfektes Rennen %s" % (n, n >= 3 and not crashed), got["perfect"] == (n >= 3 and not crashed), "flags %X" % g.u32(P.RT_FLAGS))
+    check("%d laps: Aufholjagd %s" % (n, n >= 2), got["comeback"] == (n >= 2), "flags %X" % g.u32(P.RT_FLAGS))
     all_ = lambda x: n >= 3 and set(x) >= set(range(n))
     check("%d laps, boxes in %s: Geschenkesammler %s" % (n, sorted(boxes), all_(boxes)), got["boxes"] == all_(boxes))
     check("%d laps, hits in %s: Erzfeind %s" % (n, sorted(hits), all_(hits)), got["lapshit"] == all_(hits))
