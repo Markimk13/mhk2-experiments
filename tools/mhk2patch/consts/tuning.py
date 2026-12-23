@@ -1018,6 +1018,8 @@ OPP_ITEM_TITLE = TUNE_LIMIT_ITEM["opp"] + 2 + len(OPP_ITEM_ROWS)
 RESET_ITEM_TITLE = TUNE_LIMIT_ITEM["reset"] + 2 + len(RESET_ROWS)
 TAB_ITEM0 = {PAGE_ERW: ERW_ITEM_TITLE + 1, PAGE_OPP: OPP_ITEM_TITLE + 1, PAGE_ITEMS: ITEMS_ITEM_TITLE + 1,
              PAGE_RESET: RESET_ITEM_TITLE + 1}
+# ... and its button "Weiter" (right in front of the explanation)
+TAB_NEXT = {page: TUNE_LIMIT_ITEM[name] - 1 for page, name in ((PAGE_ERW, "erw"), (PAGE_OPP, "opp"), (PAGE_ITEMS, "items"), (PAGE_RESET, "reset"))}
 # Up and down from the values lead to "Zurück", whatever the column (user, 2026-12-22): page -> its first button, "Zurück".
 GRID_BACK = {PAGE_KART: (EDIT_ITEM_SAVE, EDIT_ITEM_BACK), PAGE_CHARS: (CHARS_ITEM_SAVE, CHARS_ITEM_SAVE + 4),
              PAGE_ITEMD: (ITEMD_ITEM_SAVE, ITEMD_ITEM_SAVE + 4), PAGE_VARS: (VARS_ITEM_NEW, VARS_ITEM_BACK)}

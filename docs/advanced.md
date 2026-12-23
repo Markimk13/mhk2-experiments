@@ -36,6 +36,7 @@ At the top are the tabs. The orange one is open. The page starts on *Opponents*.
 | *Reset* | How long a kart waits until it is back on the road, see [The tab *Reset*](#the-tab-reset) |
 
 - On a tab, press ← or → to open the next one. *Q* and *E* do the same from everywhere on the page.
+- *Random*, *Defaults* and *Next* stay selected when you press *Q* or *E*. From a row, the selection moves to the new tab.
 - Press ↓ or Enter to go to the settings of the tab.
 - Esc or *Next* (*Weiter*) takes you to the championship page.
 

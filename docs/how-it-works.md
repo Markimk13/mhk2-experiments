@@ -151,7 +151,8 @@ and 7700 bytes of data in a new section, `.mod200`.
   the page's own: the four tabs, *Zufall*, *Standardwerte* (`TAB_ITEM0`) and the labels *Q / E* and *R: Zufall, Entf: Standard*. A tab that is not open is
   an empty label, which the keys skip. `tab_nav` takes the place of the game's `Menu::Navigate` on these
   pages. It finds the next item from the places of the items, like in the tables. `rep_update` reads Q and E and notes a new press in `km_tabkey` (`TAB_KEYS`).
-  `tab_nav` and, for the challenges, `tab_side` go to the next tab then. `tab_step` changes the
+  `tab_nav` and, for the challenges, `tab_side` go to the next tab then. `tab_nav` keeps the selection on *Zufall*,
+  *Standardwerte* or *Weiter* (`TAB_NEXT`), and takes *Weiter* when the new tab does not have the button. `tab_step` changes the
   preset of a row, in the order of the list's columns (`step_order_*`). When it leaves changed values, it keeps them in `km_keep_*`, behind the preset they came
   from (`model.preset_steps`). `tab_enter` opens its table. `km_tabedit` notes that a tab opened the table, so
   Esc leads back to the row and not to the list. `km_erw` does the same for the tuning page. A preset's name
@@ -687,21 +688,22 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   right edge at x 590); each best time is a label behind all other items (text 119,
   `<halign left>` at x 622), so the item numbers stay.
 - **List page** (menu page 23h). Items 0 to 3 are the rows (buttons, or empty labels behind the
-  last entry), 4 *Spielen*, 5 *Löschen*, 6 *Seed eingeben*, 7 *Zurück*, 8 to 10 the tab row. A
+  last entry), 4 *Seed eingeben*, 5 *Löschen*, 6 *Weiter*, 7 *Zurück*, 8 to 10 the tab row. A
   row that gets the selection draws its challenge, and the page is built again with that
   challenge's lines. The patch looks at *menu down* on row 3 and *menu up* on row 0 before
   `Menu::Navigate`: with more entries, they move the first row shown instead.
 - **Tabs** (1.14). The pages 22h and 23h look like one page with three tabs (`ch_tabs`, texts 730
-  to 735: grey, and orange for the active tab, at y 116 and x −200, 0, 200). Page 22h has six
-  items: the tabs *Täglich*, *Zufall*, *Gespeicherte*, then *Speichern* (a label once saved),
-  *Weiter* (x −150, 150) and *Zurück*. Its active tab is *Täglich* while a daily challenge is
+  to 735: grey, and orange for the active tab, at y 116 and x −200, 0, 200). Page 22h has seven
+  items: the tabs *Täglich*, *Zufall*, *Gespeicherte*, then *Seed eingeben*, *Speichern* (a label once saved),
+  *Weiter* and *Zurück*. The four buttons have the same places on both pages (`CH_X_BOTTOM`, `CH_Y_BOTTOM`, `CH_Y_BACK`). Its active tab is *Täglich* while a daily challenge is
   drawn, else *Zufall*. On 23h the tabs follow *Zurück*, so the rows keep their item numbers.
   Left or right on a tab, and Q or E everywhere, choose the next tab, round the row (`tab_side`); Enter or a click
-  chooses the tab under the selection (`ch_tab_go`). After `Menu::Navigate`, up or down from a
-  tab goes to the first item below it or to *Zurück*, and a key move from below onto the tab
-  row lands on the active tab. *Zurück* on 23h leaves to page 4, like *Zurück* on 22h.
+  chooses the tab under the selection (`ch_tab_go`). After `Menu::Navigate`, down from a
+  tab goes to *Weiter* or the first row, up goes to *Zurück*, and a key move from below onto the tab
+  row lands on the active tab. Q and E keep a selected button: `tab_side` notes it in `km_chbtn`, and `ch_keep` selects it on the
+  new page. *Weiter* replaces *Speichern* and *Löschen* there. On an empty list, *Seed eingeben* replaces *Weiter*. *Zurück* on 23h leaves to page 4, like *Zurück* on 22h.
 - **Seed entry.** *Seed eingeben* opens the game's name page (13h) with `OWN_FLAG` = 2 and an
-  empty field. The game tests each typed character with `strchr` at 0x421DA7. The patch calls
+  empty field. `km_chseed` keeps the page it came from, so *menu back* returns there. The game tests each typed character with `strchr` at 0x421DA7. The patch calls
   `name_char` there, which takes only digits while `OWN_FLAG` = 2. On *Weiter*, `ch_parse`
   reads the text. Up to 10 digits are a seed of version 1. A longer text is the version
   followed by the seed in 10 digits, for example `20000012345` (version 2, seed 12345). A number
@@ -994,8 +996,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   handler (0x414D64) comes later and would change a volume on the item the move selected.
 - **Lists.** The pages of achievements (25h) and saved challenges (23h) take left and right as
   up and down in their own input. They act as if all entries were visible: ↑ on the first entry
-  goes to the page's last item (*Zurück*; on 23h, since 1.14, to the tab row first), ↑ on the
-  first button below the list goes to the last entry, and ↓ on *Zurück* starts the list at its
+  goes to the page's last item (*Zurück*; on 23h, since 1.14, to the tab row first), ↑ on a
+  button below the list goes to the last entry, and ↓ on *Zurück* starts the list at its
   top (on 23h: ↓ on the tab row).
 - **Held keys.** The keyboard object (fn 0x401A20, which the keyboard device's Read 0x45DB70
   also takes) keeps a map of held keys (fn 0x45FEF0). In each menu frame the patch adds the frame time to a timer per arrow key

@@ -98,12 +98,32 @@ class Tabs(unittest.TestCase):
         self.assertEqual(CHL_ITEM_TAB0, CHL_ITEM_BACK + 1)
         self.assertLess(CHL_ITEM_TAB0 + CH_TABS, 0x80)
 
+    def test_buttons(self):
+        from mhk2patch import consts as c
+        from mhk2patch.texts import TEXTS, text_overrides
+        # the same four buttons in the same order behind the tabs of 22h and the rows of 23h (ch_keep)
+        order = (c.CH_BTN_SEED, c.CH_BTN_MIDDLE, c.CH_BTN_NEXT, c.CH_BTN_BACK)
+        self.assertEqual(order, (0, 1, 2, 3))
+        self.assertEqual([c.CH_ITEM_SEED + k for k in order], [c.CH_ITEM_SEED, c.CH_ITEM_SAVE, c.CH_ITEM_NEXT, c.CH_ITEM_BACK])
+        self.assertEqual([c.CHL_ITEM_SEED + k for k in order], [c.CHL_ITEM_SEED, c.CHL_ITEM_DELETE, c.CHL_ITEM_NEXT, c.CHL_ITEM_BACK])
+        self.assertEqual((c.CH_ITEM_SEED, c.CHL_ITEM_SEED), (c.CH_TABS, c.CHL_ROWS))
+        self.assertEqual(list(c.CH_X_BOTTOM), sorted(c.CH_X_BOTTOM))
+        for lang in TEXTS:                                            # nothing says "Spielen" any more
+            self.assertNotIn(195, dict(text_overrides(lang, "1.14", lines_only=True)), lang)
+
+    def test_tab_next(self):
+        from mhk2patch import consts as c
+        # "Weiter" of each tab of "Erweitert" is right in front of its explanation (tab_nav)
+        self.assertEqual(tuple(c.TAB_NEXT), tuple(c.TAB_ITEM0))
+        self.assertEqual(c.TAB_NEXT, {c.PAGE_ERW: c.ERW_ITEM_BACK, c.PAGE_OPP: c.OPP_ITEM_CHARS + 1,
+                                      c.PAGE_ITEMS: c.ITEMS_ITEM_LIST + 1, c.PAGE_RESET: len(c.RESET_ROWS)})
+
     def test_list_layout(self):
-        from mhk2patch.consts import (CH_Y_TABS, CHL_LINES_DY, CHL_ROWS, CHL_Y_BUTTONS, CHL_Y_COUNT, CHL_Y_ROW0,
+        from mhk2patch.consts import (CH_Y_TABS, CHL_LINES_DY, CHL_ROWS, CH_Y_BOTTOM, CHL_Y_COUNT, CHL_Y_ROW0,
                                       CHL_Y_ROW_STEP, CH_Y_LINES)
         # glyphs: a 0.8 tab about 22 units high, a 0.6 row or count 17; ≥ 14 units between them
         self.assertGreaterEqual(CHL_Y_ROW0 - (CH_Y_TABS + 22), 14)
         last_row = CHL_Y_ROW0 + (CHL_ROWS - 1) * CHL_Y_ROW_STEP
         self.assertGreaterEqual(CHL_Y_COUNT - (last_row + 17), 0)
         self.assertGreaterEqual(CH_Y_LINES[0] + CHL_LINES_DY - (CHL_Y_COUNT + 17), 5)
-        self.assertGreaterEqual(CHL_Y_BUTTONS - (CH_Y_LINES[-1] + CHL_LINES_DY + 28), 10)   # the best-time line
+        self.assertGreaterEqual(CH_Y_BOTTOM - (CH_Y_LINES[-1] + CHL_LINES_DY + 28), 10)   # the best-time line

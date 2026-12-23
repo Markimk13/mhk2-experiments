@@ -285,7 +285,7 @@ def emit_pages(a):
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
 
-    # The challenge page (ecx = menu): the four buttons, and after a draw the lines with the
+    # The challenge page (ecx = menu): the tabs, the buttons, and after a draw the lines with the
     # challenge. Stack: +0 and +20h two std::strings (track, character), +40h one for the time,
     # +60h the eight values as words, +70h two numbers, +80h the text (200h bytes).
     CH_FRAME, CH_BUF = 0x280, 0x80
@@ -298,8 +298,9 @@ def emit_pages(a):
     a.call(ITEMS_CLEAR)
     a.call("ch_tab_active")                            # items 0..2: the tabs
     a.call("ch_tabs")
-    # item 3: "Speichern" after a draw, "Gespeichert" (a label) once saved, else an empty label
-    a.raw("BA " + _le(CH_Y_BUTTONS[CH_ITEM_SAVE]), "mov         edx,%s" % _imm(CH_Y_BUTTONS[CH_ITEM_SAVE]))
+    ins(a, f"mov eax,{TXT_CHL_SEED}; mov edx,{CH_Y_BOTTOM}; call tune_button")
+    # CH_ITEM_SAVE: "Speichern" after a draw, "Gespeichert" (a label) once saved, else an empty label
+    a.raw("BA " + _le(CH_Y_BOTTOM), "mov         edx,%s" % _imm(CH_Y_BOTTOM))
     a.raw("B8 " + _le(TXT_OPT_EMPTY), "mov         eax,%s" % _imm(TXT_OPT_EMPTY))
     t_active(a)
     a.jcc_short("je", "ch_build_save_label")
@@ -313,12 +314,12 @@ def emit_pages(a):
     a.label("ch_build_save_label")
     a.call("tune_label")
     a.label("ch_build_save_done")
-    for text_id, y in zip((TXT_NEXT, TXT_BACK), CH_Y_BUTTONS[CH_ITEM_NEXT:]):   # items 4, 5
+    for text_id, y in ((TXT_NEXT, CH_Y_BOTTOM), (TXT_BACK, CH_Y_BACK)):
         a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
         a.raw("BA " + _le(y), "mov         edx,%s" % _imm(y))
         a.call("tune_button")
     a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
-    for item, x in zip((CH_ITEM_SAVE, CH_ITEM_NEXT), CH_X_BOTTOM):
+    for item, x in zip((CH_ITEM_SEED, CH_ITEM_SAVE, CH_ITEM_NEXT), CH_X_BOTTOM):
         item_float(a, item, 0x24, x)
     t_active(a)
     a.jcc_near("je", "ch_build_title")
@@ -506,7 +507,7 @@ def emit_input(a):
     # The challenge page's input (ecx = menu, [esp+4] = frame time).
     # The tabs: left / right on a tab selects its neighbour (tab_side); up / down (and left /
     # right on the other buttons) move between the tab row and the buttons below it, as if the
-    # active tab stood alone above them: down from a tab to the first button, up from a tab to
+    # active tab stood alone above them: down from a tab to "Weiter", up from a tab to
     # "Zurück", from below onto the tab row to the active tab.
     a.label("ch_update")
     a.raw("53", "push        ebx")
@@ -532,11 +533,7 @@ def emit_input(a):
     a.jcc_short("jae", "ch_update_below")
     a.raw("F7 C7 01 00 00 00", "test        edi,1")
     a.jcc_short("je", "ch_update_tab_up")
-    ch_select(a, CH_ITEM_SAVE)                            # down from a tab: "Speichern", or "Weiter"
-    a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")   # when it is a label
-    a.raw("83 B8 %s 01" % _le(CH_ITEM_SAVE * MENU_ITEM_SIZE), "cmp         dword ptr [eax+%08Xh],1" % (CH_ITEM_SAVE * MENU_ITEM_SIZE))
-    a.jcc_short("je", "ch_update_keys_done")
-    ch_select(a, CH_ITEM_NEXT)
+    ch_select(a, CH_ITEM_NEXT)                            # down from a tab
     a.jmp_short("ch_update_keys_done")
     a.label("ch_update_tab_up")
     ch_select(a, CH_ITEM_BACK)
@@ -555,7 +552,7 @@ def emit_input(a):
     a.jcc_near("jne", "tune_out")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     for item, label in ((CH_ITEM_RANDOM, "ch_update_random"), (CH_ITEM_DAILY, "ch_update_daily"),
-                        (CH_ITEM_LIST, "ch_update_list"), (CH_ITEM_SAVE, "ch_update_save"),
+                        (CH_ITEM_LIST, "ch_update_list"), (CH_ITEM_SEED, "chl_update_seed"), (CH_ITEM_SAVE, "ch_update_save"),
                         (CH_ITEM_NEXT, "ch_update_go"), (CH_ITEM_BACK, "ch_update_back")):
         a.raw("83 F8 %02X" % item, "cmp         eax,%s" % _imm(item))
         a.jcc_near("je", label)
@@ -584,6 +581,7 @@ def emit_input(a):
     a.call("chl_find")
     ch_page(a, PAGE_CH)
     a.call("ch_tab_select")
+    a.call("ch_keep")
     a.jmp("tune_out")
     a.label("ch_update_list")                      # the list page, its newest entry drawn
     t_store(a, CHL_TOP, 0)
@@ -592,7 +590,20 @@ def emit_input(a):
     ch_page(a, PAGE_CHL)
     ch_select(a, CHL_ITEM_TAB0 + CH_TAB_LIST)
     t_store(a, CHL_PREV, CHL_ITEM_TAB0 + CH_TAB_LIST)
+    a.call("ch_keep")
     a.jmp("tune_out")
+
+    # The tab's page is there: the button that Q or E keeps (km_chbtn, tab_side) is selected again. "Weiter" stands in for
+    # "Speichern" where that is none (saved already, or the list with its "Löschen"), "Seed eingeben" for "Weiter" on
+    # an empty list. The mouse lets go, as in tab_nav: it may lie on "Löschen" now. esi = menu, ebp = tune_T. Clobbers eax, ecx.
+    ins(a, f"ch_keep:; mov eax,[ebp+{at(a, 'km_chbtn')}]; test eax,eax; je. ch_keep_out; mov [ebp+{at(a, 'km_chbtn')}],0; dec eax; cmp [esi+0x140],{PAGE_CHL}; je ch_keep_list",
+        f"cmp eax,{CH_BTN_MIDDLE}; jne ch_keep_page; mov ecx,[esi+0x134]; cmp [ecx+{CH_ITEM_SAVE * MENU_ITEM_SIZE}],1; je ch_keep_page; mov eax,{CH_BTN_NEXT}",
+        f"ch_keep_page:; add eax,{CH_ITEM_SEED}; jmp ch_keep_set",
+        f"ch_keep_list:; cmp eax,{CH_BTN_MIDDLE}; jne ch_keep_next; mov eax,{CH_BTN_NEXT}",
+        f"ch_keep_next:; cmp eax,{CH_BTN_NEXT}; jne ch_keep_there; cmp [ebp+{at(a, CHL_COUNT)}],0; jne ch_keep_there; xor eax,eax",
+        f"ch_keep_there:; add eax,{CHL_ITEM_SEED}; mov [ebp+{at(a, CHL_PREV)}],eax",
+        "ch_keep_set:; mov [esi+0x148],eax; mov [esi+0x150],0x358637BD", "ch_keep_out:; ret")
+    assert CH_BTN_SEED == 0 and CH_ITEM_BACK - CH_ITEM_SEED == CHL_ITEM_BACK - CHL_ITEM_SEED == CH_BTN_BACK
 
     # A tab chosen (ecx = the tab; ebx = GameParameters, esi = menu, ebp = tune_T, the registers of
     # a page input pushed): Täglich draws today's challenge, Zufall a new one each time, Gespeicherte

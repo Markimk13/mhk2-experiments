@@ -58,14 +58,16 @@ CHL_ROWS = 4                  # 6 until the tab row (1.14) took the room above t
 CHL_Y_ROW0, CHL_Y_ROW_STEP = 156, 26
 CHL_Y_COUNT = 256
 CHL_LINES_DY = 30
-CHL_Y_BUTTONS, CHL_Y_BACK = 510, 550
-CHL_X_BUTTONS = (-230.0, 0.0, 230.0)          # Spielen, Löschen, Seed eingeben
+# the buttons below the challenge, in the same places on all three tabs (user, 2026-12-23): "Seed eingeben", "Speichern" (on
+# Gespeicherte "Löschen"), "Weiter", and "Zurück" below them; Q and E keep the one selected (ch_keep)
+CH_X_BOTTOM, CH_Y_BOTTOM, CH_Y_BACK = (-245.0, 0.0, 245.0), 510, 550
+CH_BTN_SEED, CH_BTN_MIDDLE, CH_BTN_NEXT, CH_BTN_BACK = range(4)
 # the rows' best times (user 2026-12-01: only the time in its medal's colour, not the whole row):
 # a second column of labels (<halign left>: left edge at CHL_X_TIME); the rows <halign right>, right
 # edge at 800 + CHL_X_ROWS (user: "make left side right-aligned"; a long first row may reach the logo)
 CHL_X_ROWS, CHL_X_TIME = -210.0, 622.0
 TXT_CHL_TIME = 119
-CHL_ITEM_PLAY, CHL_ITEM_DELETE, CHL_ITEM_SEED, CHL_ITEM_BACK = range(CHL_ROWS, CHL_ROWS + 4)
+CHL_ITEM_SEED, CHL_ITEM_DELETE, CHL_ITEM_NEXT, CHL_ITEM_BACK = range(CHL_ROWS, CHL_ROWS + 4)      # CH_BTN_*
 # The tab row (1.14, user 2026-12-14: "they should be 3 tabs, täglich first and pre-selected"):
 # Täglich | Zufall | Gespeicherte on top of both challenge pages. Page 22h shows the first two (its
 # items 0..2 are the tabs), the list page 23h the third (the tabs follow its Zurück, so its rows keep
@@ -87,7 +89,7 @@ CONF_KIND = 0x008850A0          # 1 delete the saved challenge, 2 delete the own
 CONF_CHL, CONF_OWN_DELETE, CONF_ST_RESET, CONF_ACH_RESET = 1, 2, 4, 5
 CONF_ERW_RANDOM, CONF_ERW_STD = 7, 8      # "Zufall", "Standardwerte" of a tab over values that no preset has (1.14)
 CONF_ITEM_YES, CONF_ITEM_NO = 0, 1
-CONF_Y_CHL = (480, 526)         # the buttons below the challenge's lines (as on the challenge page)
+CONF_Y_CHL = (480, 526)         # the buttons below the challenge's lines
 CONF_Y_OWN = (290, 330)         # ... below the slot and its values (as on the page of own presets)
 TXT_CONF_TITLE0 = 111           # 111, 112: the question per CONF_KIND
 TXT_CONF_DELETE, TXT_CONF_OVERWRITE, TXT_CONF_CANCEL = 114, 115, 116
@@ -118,25 +120,23 @@ TXT_EDIT_COPY = 762             # (763 is free: up to 1.14-pre155 both were the 
 TXT_EDIT_CAPTION0 = 764         # 764, 765
 ACH_PRESETS_SCALE = 0.55        # (the others 0.6): 14 names take three lines
 CONF_Y_RESET_INFO = 184         # the line of what a reset clears, above the buttons at CONF_Y_OWN
-CH_X_BOTTOM = (-150.0, 150.0)                 # Speichern, Weiter
 OWN_FLAG_SEED = 2                             # OWN_FLAG while the name page takes a seed
 TXT_CH_SAVE, TXT_CH_SAVED, TXT_CH_LIST, TXT_CHL_TITLE, TXT_CHL_ROW, TXT_CHL_ROW_DAILY, TXT_CHL_EMPTY, \
-    TXT_CHL_PLAY, TXT_CHL_DELETE, TXT_CHL_SEED, TXT_CHL_SEED_TITLE, TXT_CHL_SEED_PROMPT = range(188, 200)
+    _, TXT_CHL_DELETE, TXT_CHL_SEED, TXT_CHL_SEED_TITLE, TXT_CHL_SEED_PROMPT = range(188, 200)      # (195 is free)
 TXT_CH_BEST_ANY, TXT_CH_BEST_ANY_NONE, TXT_CHL_COUNT, TXT_CH_DRAW_SEED = range(106, 110)
 CH_SWAP = (0x10, 0x1C, 0x20, 0x4C, 0x58) + tuple(0x2E4C + 4 * k for k in range(8))   # class, mode, track,
 # the 60 FPS switch, player 1's character, the eight tuning values (TUNE_VALUES)
 # The menu: page 4 ("Rennmodus") gets the button "Herausforderung" as its item 3 (the game's
 # label "Zwei Spieler" there becomes it, and the label comes again behind the game's items), which
-# opens the challenge page 22h with today's daily challenge drawn: the tabs, "Speichern", "Weiter",
-# "Zurück" and the lines with the challenge. "Weiter" starts the race with the game's own start (0x4122E0).
+# opens the challenge page 22h with today's daily challenge drawn: the tabs, "Seed eingeben", "Speichern",
+# "Weiter", "Zurück" and the lines with the challenge. "Weiter" starts the race with the game's own start (0x4122E0).
 PAGE_MODE, PAGE_CH = 4, 0x22
 MODE_ITEM_CH, MODE_Y_CH, MODE_Y_TWO = 3, 300, 350
 TXT_TWO_PLAYERS = 284
 # The two-player mode "Duell" (stock 285) is "Challenge" in the English game's text.csv, the name
 # of the patch's mode: the patch names it "Duel" (user, 2026-12-02)
 TXT_DUEL = 285
-CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(6)   # 0..2 the tabs
-CH_Y_BUTTONS = (CH_Y_TABS,) * 3 + (480, 480, 526)   # Speichern and Weiter side by side (CH_X_BOTTOM)
+CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST, CH_ITEM_SEED, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(7)   # 0..2 the tabs, then CH_BTN_*
 CH_Y_LINES = (250, 310, 400, 440)    # track and driver, the values, the medals, the best time of the day
 (TXT_CH_MODE, TXT_CH_TITLE, TXT_CH_RANDOM, TXT_CH_DAILY, TXT_CH_DRAW, TXT_CH_BEST,
  TXT_CH_BEST_NONE) = range(150, 157)

@@ -23,7 +23,11 @@ The page has three tabs at the top: *Daily* (*Täglich*), *Random* (*Zufall*) an
    a new challenge.
 2. Read the challenge on the page: the track, the length of the stretch, where it starts, your
    driver, the tuning values and the three medal times.
-3. Press ↓ to go to the buttons, then *Next* (*Weiter*) to start the race.
+3. Press ↓ to go to *Next* (*Weiter*). Press Enter to start the race.
+
+The buttons are in the same places on all three tabs. A selected button stays selected when you
+press *Q* or *E*. Only *Save* and *Delete* are not on every tab. The selection moves to *Next* if the new tab does
+not have the button.
 
 Press ↑ from the buttons to go back to the tabs. *Back* (*Zurück*) leaves the page. Your own
 class, track, driver and tuning values are back when you leave.
@@ -33,7 +37,8 @@ class, track, driver and tuning values are back when you leave.
 | *Daily* | Shows the challenge of the day. All players get the same one on the same day. It changes at midnight UTC (1:00 in Germany in winter, 2:00 in summer). The page shows its date. |
 | *Random* | Draws a new random challenge each time you choose the tab, and each time you press Enter on it. The page shows its seed. |
 | *Saved list* | Shows the list of your saved challenges. See [Saved challenges](#saved-challenges). |
-| *Save* (*Speichern*) | Saves the challenge on the page. After that, the button says *Saved* (*Gespeichert*). |
+| *Enter seed* (*Seed eingeben*) | Opens a page for the seed of a random challenge, see [Challenges with friends](#challenges-with-friends). |
+| *Save* (*Speichern*) | Saves the challenge on the page. After that, the button says *Saved* (*Gespeichert*). On *Saved list*, the button *Delete* (*Löschen*) is in its place. |
 | *Next* | Starts the race. |
 | *Back* | Goes back to the page *Race Mode* (*Rennmodus*). |
 
@@ -120,8 +125,8 @@ Choose the tab *Saved list* on the challenge page to see them. The newest is at 
 1. Press ↓ to go from the tab into the list. Press ↑ and ↓ to choose a challenge. The list shows
    4 rows and scrolls when you go past its first or last row.
 2. Read the challenge below the list: its values, medal times and your best time.
-3. Press Enter. The selection moves to *Play* (*Spielen*), and the challenge stays chosen.
-4. Press Enter again to start the race, or → for *Delete* (*Löschen*).
+3. Press Enter. The selection moves to *Next*, and the challenge stays chosen.
+4. Press Enter again to start the race, or ← for *Delete* (*Löschen*).
 
 Each row shows the track, the length of the stretch, where it starts and the top speed. A daily
 challenge has its date in front, for example *28/11* (German: *28.11.*). Your best time stands to the right of
@@ -129,17 +134,25 @@ the row, in the colour of its medal: gold, silver or bronze.
 
 | Button | What it does |
 | --- | --- |
-| *Play* | Starts the race of the chosen challenge. |
+| *Next* | Starts the race of the chosen challenge. |
 | *Delete* | Deletes the chosen challenge and the phantom of a random one. The game asks first: press *Yes, delete* (*Ja, löschen*) or *Cancel* (*Abbrechen*). |
-| *Enter seed* (*Seed eingeben*) | Type the seed of a random challenge, then press *Next*. The tab *Random* shows that challenge. A seed is a number from 0 to 4294967295. For any other number, the page says so in orange above the field and keeps your digits. |
-| *Back* | Goes back to the page *Race Mode*, as on the other tabs. |
 
-**Challenges with friends.** The challenge page shows the seed of a random challenge, for
-example *seed 532718*. Give this number to a friend. Your friend chooses *Saved list → Enter
-seed* and types it. Then you both drive the same challenge.
+*Enter seed* and *Back* do the same as on the other tabs. While the list is empty, *Next* and
+*Delete* do nothing.
 
-A seed gives the same challenge in every later version of the patch. The field takes only
-digits.
+## Challenges with friends
+
+The challenge page shows the seed of a random challenge, for example *seed 532718*. Give this
+number to a friend. Then you both can drive the same challenge:
+
+1. Choose *Enter seed* on any tab.
+2. Type the seed. The field takes only digits.
+3. Press *Next*. The tab *Random* shows the challenge of that seed.
+
+Esc takes you back to the tab you came from, with its challenge. A seed is a number from 0 to 4294967295. For
+any other number, the page says so in orange above the field and keeps your digits.
+
+A seed gives the same challenge in every later version of the patch.
 
 ## Good to know
 

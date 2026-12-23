@@ -452,6 +452,8 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_hotkey", 4),             # ... pressed in this one: HOT_RANDOM, HOT_STD (0: none)
             ("km_hotnow", 4),             # ... the one that a page is working on (hot_go, vars_hot)
             ("km_hotsel", 4),             # the item + 1 on which R or Entf took a whole tab: the cursor goes back there (0: to the button)
+            ("km_chbtn", 4),              # the button + 1 (CH_BTN_*) that Q or E keeps on the challenge tabs (ch_keep; 0: none)
+            ("km_chseed", 4),             # the page that "Seed eingeben" was chosen on: PAGE_CH, PAGE_CHL
             ("km_lrt", 4),                # how long left or right is held (float, s)
             ("km_lrrate", 4),             # the rate of left and right in this frame (float, s)
             ("km_steps", 4))              # the steps of the next change of a value (0 = 1; tune_step, vars_change)

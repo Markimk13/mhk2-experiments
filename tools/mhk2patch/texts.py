@@ -154,7 +154,7 @@ TEXTS = {
                             "Alle Erfolge und ihr Stand gehen auf null.<br>Deine Statistik bleibt."),
         "st_reset": "Statistik zurücksetzen", "ach_reset": "Erfolge zurücksetzen",
         "chl_title": "Gespeichert", "chl_row": "%s, %d m ab %d %%, %d km/h",
-        "chl_empty": "Noch keine Herausforderung gespeichert", "chl_play": "Spielen",
+        "chl_empty": "Noch keine Herausforderung gespeichert",
         "chl_seed": "Seed eingeben", "chl_seed_title": "Seed eingeben",
         "chl_seed_prompt": "Gib den Seed einer Herausforderung ein:", "chl_count": "%d von %d",
         "chl_seed_bad": "Kein gültiger Seed (höchstens 4294967295):",
@@ -519,7 +519,7 @@ TEXTS = {
                             "All achievements and their progress go back to zero.<br>Your stats stay."),
         "st_reset": "Reset stats", "ach_reset": "Reset achievements",
         "chl_title": "Saved", "chl_row": "%s, %d m from %d %%, %d km/h",
-        "chl_empty": "No challenge saved yet", "chl_play": "Play",
+        "chl_empty": "No challenge saved yet",
         "chl_seed": "Enter seed", "chl_seed_title": "Enter seed",
         "chl_seed_prompt": "Type the seed of a challenge:", "chl_count": "%d of %d",
         "chl_seed_bad": "Not a valid seed (at most 4294967295):",
@@ -930,7 +930,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CH_DRAW_DATE, "<scale 0.7>%s, %s</scale>" % (t["ch_draw"], t["ch_p_date"])),
         (TXT_CH_BEST_ANY, "<scale 0.7>%s</scale>" % (t["ch_best_any"] % "%s%s%s")),
         (TXT_CH_BEST_ANY_NONE, "<scale 0.7>%s</scale>" % t["ch_best_any_none"]),
-        (TXT_CH_SAVE, t["ch_save"]), (TXT_CH_SAVED, "<color 160 160 160 255>%s</color>" % t["ch_saved"]),
+        (TXT_CH_SAVE, t["ch_save"]), (TXT_CH_SAVED, "<valign center><scale 0.8><color 160 160 160 255>%s</color></scale>" % t["ch_saved"]),
         (TXT_CH_LIST, t["ch_list"]), (TXT_CHL_TITLE, title % t["chl_title"]),
     ] + [
         # the tab row of the challenge pages: grey, the active tab orange; the selection's » « at
@@ -958,7 +958,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ST_RESET, t["st_reset"]), (TXT_ACH_RESET, t["ach_reset"]),
     ] + [(TXT_CONF_RESET_INFO0 + k, "<scale 0.7>%s</scale>" % q) for k, q in enumerate(t["conf_reset_info"])] + [
         (TXT_CHL_EMPTY, "<scale 0.6>%s</scale>" % t["chl_empty"]),
-        (TXT_CHL_PLAY, t["chl_play"]), (TXT_CHL_DELETE, t["delete"]), (TXT_CHL_SEED, t["chl_seed"]),
+        (TXT_CHL_DELETE, t["delete"]), (TXT_CHL_SEED, t["chl_seed"]),
         (TXT_CHL_SEED_TITLE, title % t["chl_seed_title"]), (TXT_CHL_SEED_PROMPT, t["chl_seed_prompt"]),
         (TXT_CHL_SEED_BAD, "<color %s>%s</color>" % (LIMIT_OVER_COLOR, t["chl_seed_bad"])),
         (TXT_CHL_COUNT, "<scale 0.5>%s</scale>" % (DESC_GREY % t["chl_count"])),

@@ -112,10 +112,17 @@ def emit_tabs_input(a):
     # (grid_target), on the tab row always to the page's tab; left and right on a button to its neighbour, on a tab the
     # neighbour's page; on a row they stay the value's.
     gx = at(a, "km_gx")
-    # Q and E: the tab before, the next one (of those there are, round).
-    ins(a, f"tab_nav:; push edi; mov edi,[ebp+{at(a, 'km_tabkey')}]; test edi,edi; je tab_nav_keys; mov [ebp+{at(a, 'km_tabkey')}],0; lea edi,[edi+edi-3]; call tab_of",
+    # Q and E: the tab before, the next one (of those there are, round). The cursor on "Zufall", "Standardwerte" or "Weiter"
+    # stays on that button (user, 2026-12-23), on "Weiter" when the new tab does not have it; from elsewhere it goes to the tab.
+    # tab_next: ecx = the item of "Weiter" on the page of tab eax. Clobbers nothing else.
+    ins(a, *(f"{'tab_next:; ' if not k else ''}mov ecx,{TAB_NEXT[page]}; cmp eax,{k}; je tab_next_out" for k, (page, *_) in enumerate(TABS)), "tab_next_out:; ret")
+    ins(a, f"tab_nav:; push edi; mov edi,[ebp+{at(a, 'km_tabkey')}]; test edi,edi; je. tab_nav_keys; mov [ebp+{at(a, 'km_tabkey')}],0; lea edi,[edi+edi-3]; call tab_of",
+        # ebx = the button: -1 "Weiter", TAB_RANDOM, TAB_STD, 0 none
+        f"push ebx; call tab_next; cmp {SEL},ecx; mov ebx,-1; je tab_nav_next; mov ebx,{SEL}; sub ebx,edx; cmp ebx,{TAB_RANDOM}; je tab_nav_next; cmp ebx,{TAB_STD}; je tab_nav_next; xor ebx,ebx",
         f"tab_nav_next:; add eax,edi; and eax,{TABS_N - 1}; lea ecx,[eax+edx]; imul ecx,ecx,{MENU_ITEM_SIZE}; add ecx,{ITEMS}; cmp [ecx],0; je tab_nav_next",
-        "call tab_go; call pick_sound; jmp. tab_nav_out", "tab_nav_keys:; xor edi,edi")          # edi = the way + 1
+        "call tab_go; test ebx,ebx; je tab_nav_kept; call tab_of; call tab_next; test ebx,ebx; js tab_nav_keep",
+        f"lea eax,[edx+ebx]; imul edx,eax,{MENU_ITEM_SIZE}; add edx,{ITEMS}; cmp [edx],1; jne tab_nav_keep; mov ecx,eax",
+        f"tab_nav_keep:; mov {SEL},ecx", "tab_nav_kept:; pop ebx; call pick_sound; jmp. tab_nav_out", "tab_nav_keys:; xor edi,edi")          # edi = the way + 1
     for way, name in ((1, STR_MENU_DOWN), (0, STR_MENU_UP)):
         t_lea(a, "eax", name)
         a.call("tune_pressed")

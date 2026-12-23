@@ -205,6 +205,11 @@ versions stay.
   time (before: 6 rows on a page of their own). *Zurück* goes back to *Rennmodus* from every
   tab. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
   → [Challenges](docs/challenges.md#how-to-use-it)
+- **Challenges:** the buttons are in the same places on all three tabs. *Seed eingeben* is on every tab now, and *Weiter*
+  replaces *Spielen* on *Gespeicherte*.
+  ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#challenges-with-friends)
+- **Menu:** a button below the tabs of *Erweitert* and *Herausforderung* stays selected when *Q* or *E* switches the tab.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
 - **Achievements:** *Kopf an Kopf* replaces *Tempo 200 %*: win a race against a single computer
   kart that drives at *Tempo* 200 % and improved (with *Pro Figur* on, the values of its
   character count). Any class. It moved to the end of the list, next to the other achievements of
