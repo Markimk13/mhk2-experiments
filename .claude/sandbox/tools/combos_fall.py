@@ -219,7 +219,7 @@ def challenge(g, s, track):
     if g.menu_state() != P.PAGE_CH:
         raise RuntimeError("page %X, not the challenge page" % g.menu_state())
     for _ in range(80):
-        F.press(g, P.CH_ITEM_RANDOM, wait=0.5)
+        F.draw(g, P.CH_ITEM_RANDOM, wait=0.5)
         if F.i32(g, P.CH_ACTIVE) == 1 and F.settings_of(g)["track"] == track:
             break
     else:

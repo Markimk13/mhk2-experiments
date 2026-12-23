@@ -138,7 +138,7 @@ def challenge(g):
     time.sleep(0.5)
     F.press(g, P.MODE_ITEM_CH)
     for _ in range(80):
-        F.press(g, P.CH_ITEM_RANDOM, wait=0.3)
+        F.draw(g, P.CH_ITEM_RANDOM, wait=0.3)
         if F.i32(g, g.gp + 0x20) == TRACK:
             break
     else:

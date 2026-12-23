@@ -153,7 +153,7 @@ def challenge_page(g, out, driver="Pumpkin", tries=40):
     time.sleep(0.5)
     F.press(g, P.MODE_ITEM_CH)
     for n in range(tries):
-        F.press(g, P.CH_ITEM_RANDOM, wait=1.0)
+        F.draw(g, P.CH_ITEM_RANDOM, wait=1.0)
         texts = [s for _, _, s in C.items(g)]
         if any(("Fahrer: %s," % driver) in s or ("Driver: %s," % driver) in s for s in texts):
             break

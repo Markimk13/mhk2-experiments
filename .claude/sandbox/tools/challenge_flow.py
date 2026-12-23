@@ -84,6 +84,14 @@ def press(g, item, key=1, wait=1.0):
     time.sleep(wait)
 
 
+def draw(g, item, wait=1.0):
+    """Choose a tab of the challenge page by Enter so that it draws. On the active tab Enter goes down (1.14), so from there
+    another tab comes first."""
+    if g.menu_state() == P.PAGE_CH and item == (P.CH_ITEM_DAILY if g.u32(P.CH_DAY) else P.CH_ITEM_RANDOM):
+        press(g, P.CH_ITEM_DAILY + P.CH_ITEM_RANDOM - item, wait=0.3)
+    press(g, item, wait=wait)
+
+
 def show(g, title):
     print("--", title, "page %02X" % g.menu_state())
     for n, (typ, y, text) in enumerate(C.items(g)):
@@ -160,7 +168,7 @@ def many_draws(g, n):
     bad, skips, unmixed = [], 0, []
     for _ in range(n):
         t0 = ticks()
-        press(g, P.CH_ITEM_RANDOM, wait=0.3)
+        draw(g, P.CH_ITEM_RANDOM, wait=0.3)
         t1 = ticks()
         seed = g.u32(P.CH_SEED0)
         if not any(P.challenge_random_seed(t) == seed for t in range(t0 - 50, t1 + 50)):
@@ -285,7 +293,7 @@ def run(g, out, daily):
     check("the page opens on the tab Täglich with today's challenge drawn (1.14)",
           (i32(g, g.menu + 0x148), i32(g, P.CH_ACTIVE), i32(g, P.CH_DAY)) == (P.CH_ITEM_DAILY, 1, now_day),
           "sel %d active %d day %d" % (i32(g, g.menu + 0x148), i32(g, P.CH_ACTIVE), i32(g, P.CH_DAY)))
-    press(g, P.CH_ITEM_DAILY if daily else P.CH_ITEM_RANDOM)
+    draw(g, P.CH_ITEM_DAILY if daily else P.CH_ITEM_RANDOM)
     show(g, "after the draw")
     g.shot(os.path.join(out, "3_draw.png"))
     active, start, length = i32(g, P.CH_ACTIVE), f32(g, P.CH_START), f32(g, P.CH_LEN)
@@ -507,7 +515,7 @@ def run(g, out, daily):
     g.page(P.PAGE_MODE)
     time.sleep(0.5)
     press(g, P.MODE_ITEM_CH)
-    press(g, P.CH_ITEM_DAILY)
+    draw(g, P.CH_ITEM_DAILY)
     show(g, "daily again")
     g.shot(os.path.join(out, "5_daily_again.png"))
     lines = [s for t, _, s in C.items(g) if t == 0]

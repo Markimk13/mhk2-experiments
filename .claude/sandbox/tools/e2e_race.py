@@ -301,7 +301,7 @@ def run_spec(g, a, out, spec, idx):
         if g.menu_state() != P.PAGE_CH:
             problem("%s: 'Herausforderung' did not open page 22h (%02X)" % (stem, g.menu_state()))
             return False
-        F.press(g, P.CH_ITEM_DAILY if mode == 5 else P.CH_ITEM_RANDOM)
+        F.draw(g, P.CH_ITEM_DAILY if mode == 5 else P.CH_ITEM_RANDOM)
         g.shot(os.path.join(out, "%s_draw.png" % stem))
         for _, _, text in C.items(g):
             plain = re.sub(r"<[^>]*>", "", text)

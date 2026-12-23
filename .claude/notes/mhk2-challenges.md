@@ -573,7 +573,7 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
   page's challenge is a seed like Zufall's). `mode_update` ("Herausforderung" on page 4) jumps
   into `ch_update_daily`: the page opens with today's challenge drawn and armed, the tab
   selected. A tab chosen (`ch_tab_go`, ecx = tab) → Täglich `ch_update_daily`, Zufall
-  `ch_update_random` (a new seed every time, also Enter on the active Zufall tab), Gespeicherte
+  `ch_update_random` (a new seed every time; Enter on the active tab since 2026-12-24: see "Enter on the active tab"), Gespeicherte
   `ch_update_list` (CHL_TOP = CHL_SEL = 0, newest entry drawn, page 23h, its tab selected). The
   selection stays on the tab after a switch (before 1.14 a draw selected *Weiter*); `ch_build`
   still selects *Weiter* when it is built with a challenge drawn (after *Speichern*, after a seed).
@@ -601,7 +601,7 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
 - **Q / E keep the button:** `tab_side` puts it + 1 into `km_chbtn` (*Löschen* counts as *Weiter*), `ch_keep` selects it at the end of the tab
   change: *Weiter* for *Speichern* that is a label or on the list, *Seed eingeben* for *Weiter* on an empty list (there *Weiter* and *Löschen* do
   nothing, as before). It lets the mouse go (menu+150h), else a mouse resting on *Speichern* would select *Löschen* one frame later.
-  From a tab's name or a row: the new tab's name. Enter or a click on a tab: always the tab.
+  From a tab's name or a row: the new tab's name. A click on a tab, or Enter on another tab than the active one: always the tab.
 - **Down** from a tab (22h) or the last row (23h): *Weiter*; on an empty list *Seed eingeben*. Up from *Zurück*: the button right above it (the middle one).
 - **Seed page from every tab:** `km_chseed` = the page it was opened on; back or an empty field returns there on *Seed eingeben*, the challenge
   drawn stays. A seed leads to *Zufall*, on *Weiter*, as before.
@@ -625,7 +625,26 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
   y 120 (Hud+4Ch, timer Hud+84h): no code that sets the timer was found, and it stayed 0 in all test races. Crossing the start line inside a
   stretch counts no lap (laps 0, best lap -1). The new best time stands there from the finish on. On the pause page the logo covers the times, as in
   every race. Challenges have one player only.
-- Test: `challenge_times.py <build> <out> [--res 512x384] [first] [saved] [line] [normal]`.
+- **The next medal in that line (user, 2026-12-23: "im race oben rechts als neue 2. zeile die zeit der nächstbesten medaille anzeigen (bzgl. bestzeit)
+  oder weglassen, wenn schon gold erreicht wurde").** Rows: total (y 20), the next better medal than CH_BEST (y 40), best time (y 60). `ch_next_medal`
+  gives 0 gold, 1 silver, 2 bronze (also without a best time or with one slower than bronze), -1 with gold: then as before (`ch_hudlap` skips the
+  line, `ch_hudrow` takes 40.0). Else the game's lap line runs with another label (1267..1269 `TXT_CH_HUD_MEDAL`, the name in its colour, `<scale 0.5>`
+  as the game's 102..104; the time stays white) and another time (`ch_hudmed` at 0x419484). A best time equal to a medal's time counts as that medal,
+  as in `ch_tags`. Both rows read CH_BEST in every frame, so they change together at the finish.
+- **Trap: two functions write a time.** The HUD's 0x418090 computes (t - int t) x 100, the menu's TIME_TEXT 0x411FA0 t x 100 - int t x 100: they can differ by
+  a hundredth. `ch_hudtime` (the call at 0x419497) takes TIME_TEXT in a challenge, so the medal's time is the text of the challenge page and the pause
+  page. The best time and the total still use the HUD's.
+- Test: `challenge_times.py <build> <out> [--res 512x384] [first] [medals] [saved] [line] [normal]`. Trap: its kart is not steered; on some random draws it stops at a
+  tree or a rock and `... finished` fails: run it again.
+- **Enter on the active tab = down (user, 2026-12-23: "wenn tab selektiert und enter gedrückt, soll es dasselbe machen wie die nach unten taste").** On
+  22h and 23h (`ch_tab_key`): the item that down leads to (*Weiter*; the first entry, the list from its top; *Seed eingeben* on an empty list), the sound
+  of down (`pick_sound`; CLK_PEND cleared, so no click), the mouse lets go (menu+150h), else one resting on the tab would select it again. A click keeps
+  its meaning: the tab again, *Zufall* a new draw. Enter on another tab (under the mouse) opens it.
+- **A click or a key:** "menu select" (0x45ECF4) is Space, Enter, the left button's press or a gamepad's first button. menu+14Ch does not tell them apart (0 also
+  for Enter while a mouse rests on the item, for 3 s after its last move). The mouse object (0x45D350, `MOUSE_INSTANCE`) does: +30h and not +2Ch, bit 0, as the
+  game's own read, in the same frame.
+- Tests: `challenge_tabs.py <build> <out> enter | enter0` (an empty list). They press Enter, Space and the button through the game's own handlers (`real_press`: the
+  patch's reads take InputController::Read again for that moment). In the other tools `challenge_flow.draw` chooses a tab so that it draws.
 - **Trap found by patch-check:** `CHL_Y_ROW0` 156 no longer fits `add eax,imm8` (83 C0 9C is
   -100); the three adds are `05 imm32` now. A unit test keeps CHL_ITEM_TAB0 + 3 below 80h for the
   8-bit compares.

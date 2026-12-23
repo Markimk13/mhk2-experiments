@@ -114,7 +114,7 @@ def run(g, out, build):
           repr(its[:6]))
     seeds = []
     for k in range(8):
-        press(g, P.CH_ITEM_RANDOM, wait=0.4)
+        F.draw(g, P.CH_ITEM_RANDOM, wait=0.4)
         if k == 0:
             F.show(g, "after a random draw")
             its = items(g)
@@ -132,7 +132,7 @@ def run(g, out, build):
               i32(g, P.CH_SAVED) == k and items(g)[P.CH_ITEM_SAVE][2] == "Gespeichert" and items(g)[P.CH_ITEM_SAVE][0] == 0,
               "saved %d, %r" % (i32(g, P.CH_SAVED), items(g)[P.CH_ITEM_SAVE]))
         time.sleep(0.05)
-    press(g, P.CH_ITEM_DAILY, wait=0.6)
+    F.draw(g, P.CH_ITEM_DAILY, wait=0.6)
     day = g.u32(P.CH_DAY)
     press(g, P.CH_ITEM_SAVE, wait=0.6)
     g.shot(os.path.join(out, "2_saved.png"))

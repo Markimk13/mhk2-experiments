@@ -174,7 +174,7 @@ def ways(g, out):
         type_seed(g, seed)
         right(g, "a seed typed in", seed)
     for _ in range(20):
-        press(g, P.CH_ITEM_RANDOM, wait=0.25)
+        F.draw(g, P.CH_ITEM_RANDOM, wait=0.25)
         right(g, "a random draw")
     for bit, what in ((9, "E"), (8, "Q"), (8, "Q")):
         TB.tap(g, 1 << bit)

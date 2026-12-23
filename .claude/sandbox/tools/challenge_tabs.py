@@ -12,7 +12,7 @@ Steps (pictures in <out dir>):
 1. "Herausforderung" opens page 22h on the tab Täglich: today's daily challenge drawn, the tab
    selected and orange (the others grey).
 2. Right / left on the tab row: Täglich -> Zufall -> Gespeicherte (page 23h) -> Täglich, round
-   both ways. Each time Zufall is chosen it draws a new challenge; Enter on Zufall draws again.
+   both ways. Each time Zufall is chosen it draws a new challenge; Enter on the active Zufall goes to "Weiter".
 3. Up / down on page 22h: down from a tab to "Weiter", up from there to the active tab, up
    from a tab to "Zurück", down from "Zurück" to the active tab; right on "Weiter" goes round
    its row to "Seed eingeben".
@@ -28,7 +28,10 @@ Steps (pictures in <out dir>):
    "Weiter" for "Speichern" / "Löschen" that the new tab does not have, "Seed eingeben" for "Weiter" on an empty list; from a
    tab or a row the tab. "Seed eingeben" from every tab: back and an empty field lead to the same tab with the same challenge,
    a seed to Zufall. A click on every button that opens something.
-Only some steps: challenge_tabs.py <build dir> <out dir> stay|pages|empty (step 7, not in the run without a word)
+8. enter, enter0 (an empty list): Enter, Space and the test build's one-shot select on the active tab do what the down key does
+   (place, challenge, list, no click sound), also with the mouse resting on the tab; a click there opens the tab again (Zufall: a new
+   draw). Enter, Space and the clicks go through the game's own handlers of WM_KEYDOWN and WM_LBUTTONDOWN (real_press).
+Only some steps: challenge_tabs.py <build dir> <out dir> stay|pages|empty (step 7, not in the run without a word)|enter|enter0
 """
 import os
 import shutil
@@ -45,6 +48,7 @@ import doc_shots as D
 import ghostlib as G
 import ghosttest as T
 import optest as O
+import prep_class5 as PC
 
 P, check, press, i32, f32 = F.P, F.check, F.press, F.i32, F.f32
 GREY = "<color %s>" % P.CH_TAB_GREY
@@ -81,6 +85,39 @@ def today():
     return int((time.time() + 11644473600) // 86400)
 
 
+CALL_VA = 0x00884F60                       # the test build's command slot
+KB_PTR, KB_KEYDOWN, KB_KEYUP = 0x005E8534, 0x004601F0, 0x00460210      # the game's own WM_KEYDOWN / WM_KEYUP handlers
+MOUSE_SET = 0x00460440                      # ... and that of the mouse buttons
+
+
+def slot(g, func, ecx, *args):
+    g.write(CALL_VA + 4, struct.pack("<II%di" % len(args), ecx, len(args), *args))
+    g.write(CALL_VA, struct.pack("<I", func))
+    while g.u32(CALL_VA):
+        time.sleep(0.001)
+    return g.u32(CALL_VA + 0x24)
+
+
+def real_press(g, what, hold=0.1):
+    """A press through the game's own input: the patch's reads (tune_pressed) take InputController::Read again in place of the
+    test build's one-shot floats, and the game's handler gets the key (a virtual key code) or the left button ("mouse")."""
+    data = open(C.MOUSE_EXE, "rb").read()
+    at = data.index(bytes.fromhex("D9 EE DA E9 DF E0 F6 C4 40 C3"), PC.MOD_OFF) - 5
+    va = 0x400000 + PC.MOD_RVA + at - PC.MOD_OFF
+    g.write(va + 1, struct.pack("<i", PC.INPUT_READ - (va + 5)))
+    if what == "mouse":
+        dev = slot(g, P.MOUSE_INSTANCE, 0)
+        slot(g, MOUSE_SET, dev, -1, -1, 1)
+        time.sleep(hold)
+        slot(g, MOUSE_SET, dev, -1, -1, 0)
+    else:
+        slot(g, KB_KEYDOWN, g.u32(KB_PTR), what)
+        time.sleep(hold)
+        slot(g, KB_KEYUP, g.u32(KB_PTR), what)
+    time.sleep(0.1)
+    g.write(va + 1, data[at + 1:at + 5])
+
+
 def mouse_tools(g):
     def mouse(x, y):
         g.write(C.MOUSE_INJ, struct.pack("<3f", 1.0, x, y))
@@ -104,8 +141,8 @@ def mouse_tools(g):
         return (sum(xs) / len(xs), y) if xs else None
 
     def click():
-        g.write(O.MENU_INJ + 4 * O.KEYS["select"], struct.pack("<f", 1.0))
-        time.sleep(1.0)
+        real_press(g, "mouse")
+        time.sleep(0.8)
     return mouse, off, tab_spot, click
 
 
@@ -183,6 +220,8 @@ def to_tab(g, tab):
             time.sleep(0.3)
             press(g, P.MODE_ITEM_CH, wait=0.35)
         if g.menu_state() in (P.PAGE_CH, P.PAGE_CHL):
+            if where(g)[2] == tab:                              # (Enter on the active tab goes down)
+                press(g, tab0(g) + (tab + 1) % 3, wait=0.35)
             press(g, tab0(g) + tab, wait=0.35)
             if where(g)[1:3] == (tab0(g) + tab, tab):
                 return
@@ -338,6 +377,93 @@ def empty_list(g, out):
     check("the only entry deleted: the empty list, Seed eingeben selected", (g.menu_state(), g.u32(P.CHL_COUNT), C.sel(g)) == (P.PAGE_CHL, 0, P.CHL_ITEM_SEED), repr(where(g)))
 
 
+def state(g):
+    """Where the menu stands once it is at rest: the same in three reads, an item selected (while the mouse is shown the menu clears
+    the selection for a moment in each frame, and a busy PC draws the next picture late)."""
+    end, last, same = time.time() + 3.0, None, 0
+    while time.time() < end and same < 3:
+        now = where(g) + (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), i32(g, P.CH_ACTIVE))
+        if now[1] >= 0:
+            same = same + 1 if now == last else 0
+            last = now
+        time.sleep(0.03)
+    return last or now
+
+
+def enter(g, out, what="list"):
+    """Enter on the active tab = the down key (1.14): the same place, challenge and sounds; a click on it opens the tab again."""
+    mouse, off, tab_spot, click = mouse_tools(g)
+    sounds = lambda: (g.u32(P.CLK_N), g.u32(P.CLK_OWN))
+    off()
+    for tab in range(3):
+        to_tab(g, tab)
+        name = "%s: tab %d" % (what, tab)
+        before, n0 = state(g), sounds()
+        key(g, "down")
+        down, n1 = state(g), sounds()
+        want = first(g) + NEXT if tab != P.CH_TAB_LIST else 0 if g.u32(P.CHL_COUNT) else P.CHL_ITEM_SEED
+        check("%s: down: item %d, no click sound" % (name, want), down[1] == want and n1 == n0, "%r -> %r" % (before, down))
+        for how, code in (("one-shot select", None), ("Enter", 0x0D), ("Space", 0x20)):
+            put(g, tab0(g) + tab)
+            check("... on the tab again", state(g)[:5] == before[:5], repr(state(g)))
+            n0 = sounds()
+            if code:
+                real_press(g, code, 0.5)
+            else:
+                press(g, tab0(g) + tab, wait=0.6)
+            check("%s: %s as down" % (name, how), state(g) == down and sounds() == n0, "%r, down %r; %r %r" % (state(g), down, n0, sounds()))
+        g.shot(os.path.join(out, "9_%s_%d_enter.png" % (what, tab)))
+        # the mouse rests on the tab, still shown; then hidden (3 s after its last move)
+        put(g, tab0(g) + tab)
+        at = tab_spot(tab)
+        for wait, shown in ((0.2, "shown"), (3.4, "hidden")):
+            mouse(*at)
+            time.sleep(0.2)
+            g.write(C.MOUSE_INJ, struct.pack("<f", 0.0))
+            time.sleep(wait)
+            check("%s: the mouse rests on the tab (%s)" % (name, shown), C.sel(g) == tab0(g) + tab and (f32(g, g.menu + 0x150) > 0) == (shown == "shown"),
+                  "%r %.2f" % (where(g), f32(g, g.menu + 0x150)))
+            real_press(g, 0x0D)
+            time.sleep(0.8)
+            check("%s: ... Enter as down, and it stays there" % name, state(g) == down, repr(state(g)))
+            # a click there: the tab again, Zufall with a new draw
+            mouse(*at)
+            time.sleep(0.2)
+            g.write(C.MOUSE_INJ, struct.pack("<f", 0.0))
+            time.sleep(wait)
+            old = state(g)
+            click()
+            now = state(g)
+            check("%s: a click on it (mouse %s): the tab%s" % (name, shown, ", a new draw" if tab == P.CH_TAB_RANDOM else ""),
+                  now[:4] == before[:4] and (now[4] != old[4]) == (tab == P.CH_TAB_RANDOM), "%r -> %r" % (old, now))
+            down = down[:4] + now[4:5] + down[5:]
+        off()
+        # Enter on another tab, under the mouse: opens it
+        spot = tab_spot((tab + 1) % 3)
+        mouse(*spot)
+        time.sleep(0.2)
+        g.write(C.MOUSE_INJ, struct.pack("<f", 0.0))
+        time.sleep(0.2)
+        real_press(g, 0x0D)
+        time.sleep(0.5)
+        check("%s: Enter on the next tab under the mouse: opens it" % name, state(g)[1:3] == (tab0(g) + (tab + 1) % 3, (tab + 1) % 3), repr(where(g)))
+        off()
+    if g.u32(P.CHL_COUNT) > P.CHL_ROWS or what == "list":
+        # a list scrolled down, then its tab from "Zurück": to the first entry, the list from its top
+        got = []
+        for how in ("down", "enter"):
+            to_tab(g, P.CH_TAB_LIST)
+            for _ in range(P.CHL_ROWS + 2):
+                key(g, "down")
+            put(g, P.CHL_ITEM_BACK)
+            key(g, "down")
+            old = state(g)
+            key(g, "down") if how == "down" else real_press(g, 0x0D)
+            time.sleep(0.5)
+            got.append((old, state(g)))
+        check("list: scrolled, the tab, Enter as down: the first entry, from the top", got[0] == got[1] and got[0][0][5] > 0 and got[0][1][5:7] == (0, 0), repr(got))
+
+
 def run(g, out):
     mouse, off, tab_spot, click = mouse_tools(g)
     off()
@@ -379,7 +505,8 @@ def run(g, out):
     check("left, right: Zufall again, again a new draw", c[:4] == b[:4] and c[4] not in (a[4], b[4]), repr(c))
     press(g, P.CH_ITEM_RANDOM)
     d = where(g)
-    check("Enter on Zufall: a new draw, the tab stays selected", d[:4] == c[:4] and d[4] != c[4], repr(d))
+    check("Enter on the active tab Zufall: Weiter, the same draw", d == (P.PAGE_CH, P.CH_ITEM_NEXT) + c[2:], repr(d))
+    key(g, "up")
     # 3. up / down on page 22h
     key(g, "down")
     check("down from the tab: Weiter", C.sel(g) == P.CH_ITEM_NEXT, repr(where(g)))
@@ -488,11 +615,11 @@ def main():
     shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
     T.restore()
     with open(os.path.join(T.PH, "challenges.dat"), "wb") as f:
-        for seed, medal in () if what == "empty" else D.SAVED:
+        for seed, medal in () if what in ("empty", "enter0") else D.SAVED:
             f.write(D.entry(seed, medal))
     g = G.Game(exe)
     try:
-        {"": run, "stay": buttons, "pages": pages, "empty": empty_list}[what](g, out)
+        {"": run, "stay": buttons, "pages": pages, "empty": empty_list, "enter": enter, "enter0": lambda g, out: enter(g, out, "empty")}[what](g, out)
     finally:
         g.kill()
         time.sleep(1.0)
