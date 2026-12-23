@@ -399,6 +399,13 @@ CH_RESULT_ORIG = "53 53 E8 A6 F1 FD FF"
 CH_LIST_HOOK, CH_LIST_ORIG, CH_LIST_BACK, CH_LIST_END = 0x0042351F, "53 8D 84 24 60 08 00 00", 0x00423527, 0x00424658
 # Hud::Draw, the best time top right: the best lap [Hud + player * 4 + 18h], read at 0x41965C.
 CH_HUDBEST_HOOK, CH_HUDBEST_ORIG, CH_HUDBEST_BACK = 0x0041965C, "8B 4C 86 18 51", 0x00419661
+# Its three lines top right: total (y 20), lap (y 40: text 103 and its time, 0x4193FA..0x4195D2),
+# best time (y 60, times the HUD's scale, at 0x4195E6). A challenge has no laps, so its lap time
+# always equals the total: no lap line there, and the best time in its place (user 2026-12-23).
+CH_HUDLAP_HOOK, CH_HUDLAP_ORIG, CH_HUDLAP_BACK = 0x004193FA, "57 8D 54 24 28 6A 67", 0x00419401
+CH_HUDLAP_END = 0x004195D2
+CH_HUDROW_HOOK, CH_HUDROW_ORIG, CH_HUDROW_BACK = 0x004195E6, "D9 44 24 10 D8", 0x004195F0
+HUD_ROW_LAP, HUD_ROW_BEST = 0x0059731C, 0x005965D8     # the game's floats 40.0 and 60.0
 # The phantom's driver at race start: [GameParameters + slot * 6Ch + 0A9ECh], the character in the
 # header of the class's and track's phantom file (0x4099B1). A challenge's phantom always has the
 # challenge's driver (the daily draw fixes it), so in a challenge it is player 1's character.

@@ -645,6 +645,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   (0x436F21). The phantom recording stores the held power-up, so a phantom fires it too.
 - **HUD best time.** The HUD reads the best lap at 0x41965C (Hud + player × 4 + 18h). In a
   challenge with a best time, it reads that time instead (`CH_BEST`, 0x885190).
+- **HUD times.** The HUD draws three lines at the top right: the total time (y 20), the lap time
+  (y 40) and the best time (y 60). A challenge counts no lap, so its lap time is the total time.
+  In a challenge, the patch skips the code of the lap line (0x4193FA to 0x4195D2) and draws the
+  best time at y 40 (0x4195E6).
 - **HUD.** The lap line (text 100 at 0x419078) becomes text 105 with the metres:
   (length − progress) × path length. The minimap gives each vertex of its track line its colour
   at 0x418C28. A challenge colours the stretch magenta, the finish white and the rest dim.

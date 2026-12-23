@@ -7,6 +7,7 @@ import unittest
 
 import helpers
 import patch_200cc as p
+from mhk2patch import consts as C
 from mhk2patch.consts import (FACTOR_200, FACTOR_250, IMAGE_BASE, KART_SECTION, KART_SECTION_SIZE, PULL_200, PULL_250,
                               SECTION_NAME, SECTION_RVA)
 from mhk2patch.seam_normal import SEAM_NORMAL
@@ -100,6 +101,20 @@ class Build(unittest.TestCase):
         off = next(roff + targets[0] - IMAGE_BASE - r for r, _, roff, _ in [self.section()[SECTION_NAME]])
         # the two instructions the first jump replaces come first
         self.assertEqual(bytes(pe.data[off:off + 12]), bytes.fromhex("66C746540300" "66C746560000"))
+
+    def test_challenge_times(self):
+        """The times top right: the best time's height is the game's lap line's in a challenge; the skip ends at its label."""
+        with open(EXE, "rb") as f:
+            stock = f.read()
+        base = 0x400000
+        self.assertEqual(struct.unpack_from("<f", stock, C.HUD_ROW_LAP - base)[0], 40.0)
+        self.assertEqual(struct.unpack_from("<f", stock, C.HUD_ROW_BEST - base)[0], 60.0)
+        for va, orig in ((C.CH_HUDLAP_HOOK, C.CH_HUDLAP_ORIG), (C.CH_HUDROW_HOOK, C.CH_HUDROW_ORIG)):
+            self.assertEqual(stock[va - base:va - base + len(bytes.fromhex(orig))], bytes.fromhex(orig))
+            self.assertEqual(self.data[va - base], 0xE9)
+        # both label lines begin alike (push edi; lea reg,[esp+28h]; push id): text 67h the lap, 68h the best time
+        self.assertEqual(stock[C.CH_HUDLAP_END - base:C.CH_HUDLAP_END - base + 7], bytes.fromhex("57 8D 4C 24 28 6A 68"))
+        self.assertEqual(struct.unpack_from("<I", stock, C.CH_HUDROW_HOOK + 6 - base)[0], C.HUD_ROW_BEST)
 
     def test_build_is_deterministic(self):
         again, _, _ = p.patch_exe(EXE, (FACTOR_200, FACTOR_250), (PULL_200, PULL_250), version="1.13")

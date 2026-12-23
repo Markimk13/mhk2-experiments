@@ -239,7 +239,7 @@ def emit_result(a):
     """The result pages: no highscore in a challenge (ch_top5), the phantom's driver
     (ch_ghostchar), "Deine Zeit", the medal and the best time of the day (ch_result,
     ch_result_lines, ch_tags), this race's line of the stats (rs_line), the result list
-    (ch_list), the HUD's best time (ch_hudbest)."""
+    (ch_list), the HUD's times top right (ch_hudbest, ch_hudlap, ch_hudrow)."""
     # The result pages' "top five?" (in place of the call): never in a challenge.
     a.label("ch_top5")
     a.raw("55", "push        ebp")
@@ -382,6 +382,36 @@ def emit_result(a):
     a.raw("5D", "pop         ebp")
     a.raw("51", "push        ecx")                                               # displaced
     a.jmp(CH_HUDBEST_BACK)
+
+    # The lap line top right: in a challenge none (the lap time is the total time there).
+    a.label("ch_hudlap")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    t_active(a)
+    a.raw("5D", "pop         ebp")
+    a.jcc_short("je", "ch_hudlap_stock")
+    a.jmp(CH_HUDLAP_END)
+    a.label("ch_hudlap_stock")
+    a.raw("57", "push        edi")                                               # displaced
+    a.raw("8D 54 24 28", "lea         edx,[esp+28h]")
+    a.raw("6A 67", "push        67h")
+    a.jmp(CH_HUDLAP_BACK)
+
+    # The height of the best time's line: in a challenge that of the lap line. st0 = the height
+    # times the HUD's scale; eax = the text: kept.
+    a.label("ch_hudrow")
+    a.raw("D9 44 24 10", "fld         dword ptr [esp+10h]")                      # displaced
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    t_active(a)
+    a.jcc_short("je", "ch_hudrow_stock")
+    t_mem(a, "D8", 1, HUD_ROW_LAP, "fmul        dword ptr %s")
+    a.jmp_short("ch_hudrow_done")
+    a.label("ch_hudrow_stock")
+    t_mem(a, "D8", 1, HUD_ROW_BEST, "fmul        dword ptr %s")                  # displaced
+    a.label("ch_hudrow_done")
+    a.raw("5D", "pop         ebp")
+    a.jmp(CH_HUDROW_BACK)
 
     # eax = a time (float): eax = the opening colour tag of the best medal it reaches, edx = the
     # closing tag; two empty strings without a medal. ebp = tune_T. Clobbers ecx.

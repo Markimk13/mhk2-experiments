@@ -220,8 +220,9 @@ versions stay.
   replaces *Spielen* on *Gespeicherte*.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#challenges-with-friends)
 - **Challenges:** all three tabs show a picture of the track on the left and of the driver on the right. The tuning
-  values stand between them in three shorter lines.
-  ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#how-to-use-it)
+  values stand between them in three shorter lines. In the race, the top right shows only *Zeit* (time) and *Bestzeit*
+  (best time). The line *Runde* (lap) always had the same time as *Zeit*.
+  ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#the-race)
 - **Menu:** a button below the tabs of *Erweitert* and *Herausforderung* stays selected when *Q* or *E* switches the tab.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
 - **Achievements:** *Kopf an Kopf* replaces *Tempo 200 %*: win a race against a single computer

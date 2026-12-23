@@ -49,8 +49,9 @@ class, track, driver and tuning values are back when you leave.
   1000 to 1600 m long, which is 30 % to 70 % of the track. At 200 to 250 km/h, it takes 15 to
   30 seconds.
 - **Metres to go.** The top left shows *340 m to go* (*Noch 340 m*) instead of the lap.
-- **Best time.** *Best Time* (*Bestzeit*) at the top right shows your best time of the challenge,
-  once you have one.
+- **The times.** The top right shows two lines: *Time* (*Zeit*) and *Best Time* (*Bestzeit*), your
+  best time of the challenge once you have one. There is no *Lap* (*Runde*), because a challenge
+  has no laps.
 - **The minimap.** It shows the stretch in magenta and the finish in white. The rest of the
   track is grey.
 - **The pause page.** It shows the challenge: *Daily challenge* (*Tägliche Herausforderung*) with
