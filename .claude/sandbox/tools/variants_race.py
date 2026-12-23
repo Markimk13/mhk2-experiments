@@ -3,7 +3,7 @@ usage: variants_race.py <build dir> <out dir> step [step ...]     (E2E_PLANNERS:
 
   fx       every value the race start computes, for random variants of all items (km_var, the copies of the game's
            settings km_gsv, the factors per variant) against the model; "Pro Item" off with "Spezial-Items" 30 %; a time trial.
-  draw     50 karts, only Fakeboxes, 35/25/20/15/5 %, "Neue Box" 1 s (DRAW_BOX, 1: 0.1 s): DRAW_S (50) s: the variants the karts got.
+  draw     50 karts, only Fakeboxes, their variants with the shares 70/50/40/30/10 (draw2: 5/100/0/55/20), "Neue Box" 1 s (DRAW_BOX, 1: 0.1 s): DRAW_S (50) s: the variants the karts got.
   fake, xfield, hole   the placed items with five variants each: dropped by player 1: the size drawn, how far it hits
            kart 1 (it does just inside of model.item_reach, not just outside), how long the hit lasts.
   flying   the hits of the Lenkrakete: how long they last per variant.
@@ -98,14 +98,13 @@ def check_fx(g, want, on=True):
 
 
 def rand_vars(rnd, item, n, big=1.0):
-    c = sorted([0, 100] + [rnd.randrange(5, 100, 5) for _ in range(n - 1)])
     out = []
-    for a, b in zip(c, c[1:]):
+    for _ in range(n):
         st = []
         for k in Q.var_cells(item):
             lo, hi, step, std = Q.item_cell_table(Q.ITEM_CELLS[k])
             st.append(rnd.randrange(0, int(hi * big) + 1, step))
-        out.append((b - a, rnd.choice(Q.VAR_NEW_LOOKS), tuple(st)))
+        out.append((rnd.randrange(0, 101, 5), rnd.choice(Q.VAR_NEW_LOOKS), tuple(st)))
     return out
 
 
@@ -127,9 +126,13 @@ def step_fx(g):
     g.end()
 
 
-def step_draw(g):
-    chances, secs = (35, 25, 20, 15, 5), float(os.environ.get("DRAW_S", "50"))
-    v = [(c, look, (25, 25, 5)) for c, look in zip(chances, (0x10, 0x01, 0x22, 0x11, 0x20))]
+def step_draw2(g):
+    step_draw(g, (5, 100, 0, 55, 20))
+
+
+def step_draw(g, shares=(70, 50, 40, 30, 10)):
+    chances, secs = [100 * c / sum(shares) for c in shares], float(os.environ.get("DRAW_S", "50"))
+    v = [(c, look, (25, 25, 5)) for c, look in zip(shares, (0x10, 0x01, 0x22, 0x11, 0x20))]
     share = {("share", i): int(i == P.PU_FAKE) * 100 for i in range(8)}
     race(g, {P.PU_FAKE: v}, cells=dict(cells=share), respawn=int(os.environ.get("DRAW_BOX", "10")), karts=50, track=0, drive=True)
     kno = [g.i32(c + 0x304) for c in g.cs]
@@ -151,10 +154,10 @@ def step_draw(g):
             held[c] = item
         time.sleep(0.002)
     n = sum(got.values())
-    chi = sum((got[k] - n * c / 100) ** 2 / (n * c / 100) for k, c in enumerate(chances))
+    chi = sum((got[k] - n * c / 100) ** 2 / (n * c / 100) for k, c in enumerate(chances) if c)
     print("  %d Fakeboxes in %.0f s: %s; set %s; chi^2 %.1f (4 degrees of freedom, 1 %%: 13.3)" % (
-        n, secs, " / ".join("%.1f %%" % (100 * got[k] / n) for k in range(5)), chances, chi))
-    check(n > 100 and chi < 13.3 and not others and max(got) < 5, "the shares fit the chances")
+        n, secs, " / ".join("%.1f %%" % (100 * got[k] / n) for k in range(5)), " / ".join("%.1f %%" % c for c in chances), chi))
+    check(n > 100 and chi < 13.3 and not others and max(got) < 5 and all(got[k] for k in range(5) if shares[k]) and not any(got[k] for k in range(5) if not shares[k]), "the shares fit the chances")
     g.end()
 
 

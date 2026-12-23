@@ -344,10 +344,10 @@ def test_vars(out, only=(4, 0, 7)):
             cells = Q.var_cells(item)
             wrong, n = [], 0
             for var in range(3):
-                for row in range(Q.VARS_ROWS):
-                    cell = Q.VARS_ROWS * var + row
+                for row in range(Q.VARS_COLS):
+                    cell = Q.VARS_COLS * var + row
                     cursor(g, cell)
-                    if row == Q.VARS_ROW_DEL or row >= 3 + len(cells):
+                    if row == Q.VARS_COL_DEL or row >= 2 + len(cells):
                         before = (state(g), variants(g, item))
                         tap(g, R)
                         tap(g, DEL)
@@ -355,22 +355,22 @@ def test_vars(out, only=(4, 0, 7)):
                             wrong.append((cell, "not a value, but changed"))
                         continue
                     n += 1
-                    draws = Q.HOT_VALUES[Q.HOT_CHANCE - 1 + row] if row < 3 else Q.hot_values(Q.ROW_ITEM_CELL0 + cells[row - 3])
-                    get = lambda x: (x[var][0], x[var][1] & 15, x[var][1] >> 4, *x[var][2])[row]
-                    rest = lambda x: [(0 if row == 0 else c, look & (0xF0 if row == 1 and k == var else 0x0F if row == 2 and k == var else 0xFF),
-                                       tuple(0 if k == var and row == 3 + s else z for s, z in enumerate(st))) for k, (c, look, st) in enumerate(x)]
+                    draws = Q.HOT_VALUES[Q.HOT_SHARE - 1 + row] if row < 2 else Q.hot_values(Q.ROW_ITEM_CELL0 + cells[row - 2])
+                    get = lambda x: (x[var][0], Q.VAR_LOOKS.index(x[var][1]), *x[var][2])[row]
+                    rest = lambda x: [(0 if row == 0 and k == var else c, 0 if row == 1 and k == var else look,
+                                       tuple(0 if k == var and row == 2 + s else z for s, z in enumerate(st))) for k, (c, look, st) in enumerate(x)]
                     for key in (R, R, DEL):
                         a, sa = variants(g, item), state(g)
                         tap(g, key)
                         b, sb = variants(g, item), state(g)
                         if key == DEL:
-                            new = (Q.VAR_CHANCE_NEW, 0, 1, *base[0][2])[row]
-                            want = (base[var][0], base[var][1] & 15, base[var][1] >> 4, *base[var][2])[row] if var < len(base) else new
+                            new = (Q.VAR_SHARE_NEW, Q.VAR_LOOKS.index(Q.VAR_LOOK_STD), *base[0][2])[row]
+                            want = get(base) if var < len(base) else new
                             ok = get(b) == want
                         else:
                             ok = get(b) in draws and get(b) != get(a)
-                        others = {k for k in diff(sa, sb) if k != "block"} - {Q.ROW_ITEM_CELL0 + cells[row - 3] if row > 2 else 0, Q.ROW_ITEM_CELL0 + Q.ITEMS_N + item}
-                        if not ok or rest(a) != rest(b) or sum(x[0] for x in b) != 100 or stored(g, item) != b or others or C.sel(g) != cell:
+                        others = {k for k in diff(sa, sb) if k != "block"} - {Q.ROW_ITEM_CELL0 + cells[row - 2] if row > 1 else 0, Q.ROW_ITEM_CELL0 + Q.ITEMS_N + item}
+                        if not ok or rest(a) != rest(b) or stored(g, item) != b or others or C.sel(g) != cell:
                             wrong.append((var, row, "Entf" if key == DEL else "R", a, b, others))
             check("item %d, preset %d: %d cells of three variants" % (item, entry, n), wrong[:3], [])
             shot(g, out, "vars_%d" % item)
@@ -381,11 +381,13 @@ def test_vars(out, only=(4, 0, 7)):
             tap(g, DEL, wait=0.3)
             check("... Entf on it: the item as in the preset, the preset again", (variants(g, item), v(g, Q.ITEM_PRESET_VALUE), g.menu_state(), C.sel(g)),
                   (base, entry, Q.PAGE_VARS, Q.VARS_ITEM_NEW))
-            C.press(g, "select", Q.VARS_ROWS + Q.VARS_ROW_DEL)
+            C.press(g, "select", Q.VARS_COLS + Q.VARS_COL_DEL)
             cursor(g, 0)
             before = variants(g, item)
             tap(g, R)
-            check("... a single variant keeps its 100 %", (len(before), variants(g, item)), (1, before))
+            now = variants(g, item)
+            check("... the share of a single variant changes, it stays at 100 %", (len(before), len(now), now[0][0] != before[0][0],
+                  C.plain(C.items(g)[0][2]).count("(100 %)")), (1, 1, True, 1))
             for _ in range(Q.VAR_MAX - 1):
                 C.press(g, "select", Q.VARS_ITEM_NEW)
             check("five variants", len(variants(g, item)), Q.VAR_MAX)

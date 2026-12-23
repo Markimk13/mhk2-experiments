@@ -1,5 +1,5 @@
 """The routines of the item variants against the model with random values, in the running game's menu: var_load, var_save, var_add,
-var_delete, var_chance, str_step, vars_custom are called on the game's own thread. Sandbox only; no keyboard, focus or mouse.
+var_delete, var_pct, str_step, vars_custom are called on the game's own thread. Sandbox only; no keyboard, focus or mouse.
 Belongs in .claude/sandbox/tools/ (until then: MHK2_TOOLS).
 
 usage: combos_fuzz.py <build dir> <rounds> [seed]      (E2E_PLANNERS; the build must be of the tools/mhk2patch in this folder)"""
@@ -66,8 +66,10 @@ def unpack(item):
 
 def variants(item):
     n = rng.randrange(1, 6)
-    cuts = sorted(rng.choice(range(0, 101, 5)) for _ in range(n - 1))
-    ch = [b - a for a, b in zip([0] + cuts, cuts + [100])]
+    ch = [rng.choice((0, rng.randrange(0, 101, 5))) for _ in range(n)]
+    if rng.random() < 0.3:                                  # together 100, as the builds with chances in percent had them
+        cuts = sorted(rng.choice(range(0, 101, 5)) for _ in range(n - 1))
+        ch = [b - a for a, b in zip([0] + cuts, cuts + [100])]
     looks = rng.sample([k for k in Q.VAR_NEW_LOOKS], n)
     return [(c, l, tuple(rng.randrange(0, Q.item_cell_table(Q.ITEM_CELLS[k])[1] + 1) for k in M.var_cells(item))) for c, l in zip(ch, looks)]
 
@@ -117,11 +119,8 @@ try:
         vs = variants(item)
         for _ in range(4):
             g.write(BUF, pack(vs))
-            v, way = rng.randrange(len(vs)), rng.choice((1, -1))
-            call("var_chance", eax=v, edx=way, edi=BUF)
-            new = [(c,) + tuple(x[1:]) for c, x in zip(M.var_chance_step([x[0] for x in vs], v, way), vs)]
-            check("var_chance", unpack(item), new, vs, v, way)
-            vs = new
+            v = rng.randrange(len(vs))
+            check("var_pct", call("var_pct", eax=v, edi=BUF)[0], M.var_pct([x[0] for x in vs], v), vs, v)
             if len(vs) < 5 and rng.random() < 0.5:
                 g.write(BUF, pack(vs))
                 call("var_add", edi=BUF)

@@ -1260,7 +1260,7 @@ Older sections above say "special", "factor", km_gs3, km_lensx, km_ballk, km_hol
   *Normal* and *Spezial* (*Größe*, *Dauer*, *Reichweite* of the Lenkrakete x 3, gold + groß, chance = the cell *Spezial*, without
   *Pro Item* the row *Spezial-Items*). So presets, own slots and old saves needed no conversion: a block of zeros is them.
   Editing makes them explicit; when they equal the derived two again, `var_save` stores zeros again. `model.var_load`,
-  `var_save`, `var_chance_step`, `var_add`, `var_delete`, `var_draw`.
+  `var_save`, `var_add`, `var_delete`, `var_draw`; since 1.14-pre185 shares in place of chances, see *The variants' table* below.
 - **Storage:** championship tables gp+8934h (60 of 8Ch), ids 6..11 of each ten (the game uses 4 per class, the patch's lists others:
   test_variants): VAR_RUNS, 2 blocks of 336 bytes per run, block 0 = now, 1..8 = own slots. 42 bytes per item. "VARI" (VAR_MARK).
 - **Race:** `vars_race` -> km_var (80h per item: count, then 18h per variant: chance, look, 4 strengths); `items_fx` per variant:
@@ -1272,10 +1272,18 @@ Older sections above say "special", "factor", km_gs3, km_lensx, km_ballk, km_hol
   sites of the Wurfloch and the Glibberkugel the game's `add edi,2Ch` is inside the replaced bytes, so before it edi is the
   car itself; with edi - 2Ch each such hit had the *Treffer* of *Normal* (found by `variants_race.py hole`).
 - **HUD:** ICON_SIZES 0.7 / 1 / 1.5, MARK_RGB (none, blue 0.2 0.55 1.0, gold); each size grows or shrinks by the same parts (ICON_LEFT).
-- **Page** 2Eh (`payload/variants_page.py`): up to five columns, rows Chance, Farbe, Symbol, the strengths, *Löschen*. Steps of the
-  chance 5 %, always 100 % together (from / to *Normal*, else the largest). Above 400 % steps of 100 %, *Dauer* 5 s
+- **Page** 2Eh (`payload/variants_page.py`): a row per variant (first built as a column per variant), see *The variants' table* below. Above 400 % steps of 100 %, *Dauer* 5 s
   (`str_step`, `model.item_step`). *Alle Items* still opens the old page 2Bh and changes *Normal*.
-- **Own settings:** a changed variant other than *Normal* with a chance > 0 (`vars_custom`).
+- **Own settings:** a changed variant other than *Normal* with a share > 0 (`vars_custom`).
+- **The variants' table** (1.14-pre185, 2026-12-23, user: "varianten tabelle umkehren (spalten und zeilen tauschen) möglich? ggf. auch zu
+  grösse/farbe das als bild anzeigen mit dem entsprechenden icon" and "varianten anteile gleich wie bei items anteile (also absolutwert
+  auswählen, und prozentwert berechnen)"): rows = variants, columns *Anteil*, *Symbol*, the strengths, *Löschen* (`VARS_COL_*`, item =
+  row * 8 + column, `vars_x(item)` the x of the columns: the Wurfloch's four strengths just fit). *Symbol* is one cell with the nine looks
+  (`VAR_LOOKS`), drawn as the item's icon (`vars_pics`, `payload/pics.py`: see *Pictures on a page of the menu* in the menu extras).
+- **Shares:** 0..100, step 5, each its own; `var_pct` the percentage shown, `item_got` draws rand(sum). All 0: always *Normal*, "0 (100 %)".
+  *Normal*'s share sits in the upper five bits of byte 0 of the item's block (`VAR_SHARE_SHIFT`): 0 = 100 - the others (every save up to
+  pre184, and still written when the sum is 100, so such bytes stay equal), else share / 5 + 1. A new variant has share 10; adding or
+  deleting one changes no other. Tests: `variants_page.py`, `variants_race.py draw draw2`, `variants_shares_save.py`, `menu_pics.py`.
 - **`payload/ops.py`:** a small assembler: `ins(a, "mov eax,[ebp+...]; jne label", ...)`; `x.` = near jump, `at(a, label, off)`.
 - **Measured** (`variants_race.py`): 1,803 draws of 35/25/20/15/5 % in 11 races gave 34.6/27.1/20.7/12.5/5.0 % (chi^2 11.1, 4 degrees of freedom; the
   1,194 of the later races alone 3.5); the same calls with the game's rand (0x56133B, Microsoft's) in Python, 600,000 draws: 34.9/25.0/20.0/15.0/5.0 %; five variants of Fakebox, X-Feld, Wurfloch:

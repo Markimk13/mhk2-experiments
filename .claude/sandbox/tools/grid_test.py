@@ -171,11 +171,12 @@ def variants(g, out):
     time.sleep(0.8)
     goto(g, Q.VARS_ITEM_NEW)
     C.press(g, "select")
-    check((C.sel(g), kind(g)) == (2 * Q.VARS_ROWS, 1), "Neue Variante: the cursor on its chance, closed", (C.sel(g), kind(g)))
+    check((C.sel(g), kind(g)) == (2 * Q.VARS_COLS, 1), "Neue Variante: the cursor on its share, closed", (C.sel(g), kind(g)))
     walk(g, 60, 3)
-    for row, name in ((0, "chance"), (1, "colour"), (3, "size")):
-        cell_check(g, Q.VARS_ROWS + row, lambda: cell(g, Q.VARS_ROWS + row), "variant 2, " + name)
-    goto(g, Q.VARS_ROWS + 3)
+    look = lambda: g.u32(C.km_field("km_vpage") + 4 + Q.VAR_V + 4)
+    for col, name in ((Q.VARS_COL_SHARE, "share"), (Q.VARS_COL_LOOK, "look"), (Q.VARS_COL_STR, "size")):
+        cell_check(g, Q.VARS_COLS + col, look if col == Q.VARS_COL_LOOK else lambda: cell(g, Q.VARS_COLS + col), "variant 2, " + name)
+    goto(g, Q.VARS_COLS + Q.VARS_COL_STR)
     g.shot(os.path.join(out, "vars_closed.png"))
     C.press(g, "select")
     g.shot(os.path.join(out, "vars_open.png"))
@@ -300,12 +301,12 @@ def keys(g, out):
     g.write(P.ITEMX_SEL, struct.pack("<i", 5))
     g.page(P.PAGE_VARS)
     time.sleep(0.8)
-    goto(g, Q.VARS_ROWS + 3)
+    goto(g, Q.VARS_COLS + Q.VARS_COL_STR)
     hold(g, END, 0.12)
-    check("1200" in cell(g, Q.VARS_ROWS + 3), "size of a variant: Ende = 1200 %", cell(g, Q.VARS_ROWS + 3))
-    goto(g, Q.VARS_ROWS)
+    check("1200" in cell(g, Q.VARS_COLS + Q.VARS_COL_STR), "size of a variant: Ende = 1200 %", cell(g, Q.VARS_COLS + Q.VARS_COL_STR))
+    goto(g, Q.VARS_COLS)
     hold(g, END, 0.12)
-    check("100" in cell(g, Q.VARS_ROWS) and cell(g, 0).endswith(">0 %"), "chance: Ende = 100 %, Normal 0 %", (cell(g, Q.VARS_ROWS), cell(g, 0)))
+    check("100  (50 %)" in cell(g, Q.VARS_COLS) and "100  (50 %)" in cell(g, 0), "share: Ende = 100, both 50 %", (cell(g, Q.VARS_COLS), cell(g, 0)))
 
 
 def mouse(g, out):

@@ -72,7 +72,8 @@ def test_list(out):
         O.press(g, "left", 1)
         check("... and back: the preset again", state(g), want(e))
         # the tab's row: through all presets and back
-        for way, order in (("right", range(1, P.ITML_N)), ("left", range(P.ITML_N - 1, 0, -1))):
+        page_order = [e for e in P.ITML_ORDER if e < P.LIST_OWN0]          # (the arrows go as the list shows them)
+        for way, order in (("right", page_order), ("left", page_order[::-1])):
             O.go(g, L.page)
             O.press(g, "select", L.item(order[0]))
             O.go(g, P.PAGE_ITEMS)

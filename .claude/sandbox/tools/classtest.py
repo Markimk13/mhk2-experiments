@@ -1567,14 +1567,14 @@ def mouse_tools(g):
         g.write(O.MENU_INJ + 4 * O.KEYS["select"], struct.pack("<f", 1.0))
         time.sleep(0.3)
 
-    def scan(count, only=None):
+    def scan(count, only=None, dy=23):
         hits = {}
         for n, (typ, vy, _) in enumerate(items(g, raw=True)[:count]):
             if only is not None and n not in only:
                 continue
             # The menu's mouse coordinates are those of the window's picture (688 x 528 in the
-            # test window): 0.88 picture pixels per menu unit; a text's centre is 23 units below its y.
-            y = (vy + 23) * 0.88
+            # test window): 0.88 picture pixels per menu unit; a text's centre is 23 units below its y (dy: less for a small one).
+            y = (vy + dy) * 0.88
             mouse(4.0, 4.0)                          # off every item, so a selection cannot linger
             for x in range(60, 640, 4):
                 s, arrow = mouse(float(x), y)

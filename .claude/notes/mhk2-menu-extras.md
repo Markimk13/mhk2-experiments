@@ -1150,9 +1150,18 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   A page has to ask for the key behind its explanation (`hot_go` tabs and tables, `hot_list` lists of presets, `vars_hot` variants);
   a page that does not ask does not know it. What R draws from: `consts.hot_values(row)`, a new row needs values there (a unit test asks).
   Never the value it has, so a row of two values turns round. The default of a cell is that of the preset the values came from
-  (`hot_default`, `vars_base`: the preset stands in for the values for a moment). `vars_hot` works on variant and row (`vars_cell`, item ->
-  eax variant, ecx row), so another layout of the table changes only `vars_cell`. *Löschen* in the table is no value: nothing.
+  (`hot_default`, `vars_base`: the preset stands in for the values for a moment). `vars_hot` works on variant and column (`vars_cell`, item ->
+  eax variant, ecx column); *Anteil* `HOT_SHARE` 5..100, *Symbol* `HOT_LOOK` one of nine. *Löschen* in the table is no value: nothing.
   On a tab or a button the keys jump to `tab_button_all`; `km_hotsel` = the item + 1 for the way back from the question.
   The hint `TXT_HOT_KEYS` under the title is the **last item** of its pages (`hot_hint`), the title the one before it.
+- **Pictures on a page of the menu** (2026-12-23, `payload/pics.py`; first use: the icons on the variants' page): `pic_tex` (eax = path such
+  as `<PP>\Misc\Hud\<TP>\pu_1.png` -> eax = raster or 0) when the page is built, `pic_draw(raster, rect, part, colour, alpha)` (esi = menu,
+  units of 800 x 600) from `menu_pics`, which stands in place of the call at 0x41553F and runs after the menu's items. The game's own
+  lookup (0x480780) never finds a loaded texture, so a load by path makes a second one each time: `pic_tex` searches the manager's
+  list ([0x5E84E4] +18h, name at +18h) itself. All textures of the menu go on the change to a race and back; a page is built anew after
+  it, so ask again there. An item's text keeps room with spaces (`VARS_LOOK_ROOM`), its arrows then stand beside the picture.
+  Files loaded in the menu: `<PP>\Menu\<TP>\character_*.png` (moorhuhn, lesshuhn, moorfrosch, pumpkin, snowman, turtle, hank; menu +F4h),
+  `track_01.png`.. `track_08.png` (menu +114h) and `track_01_lock.png`.. (menu +124h), all 256 x 256; 0x4130B0(track, class) = open.
+
 - **The mouse and names that came late:** a page opened with the mouse has no item selected (-1), and the pages set `INFO_SHOWN` to -1 = "nothing shown yet"
   as well, so `tune_info` saw no change until the mouse met a row. A new page writes `INFO_NEW` (-2) now. Check: `mouse_pages.py <out> mouse`.

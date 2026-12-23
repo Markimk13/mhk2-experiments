@@ -63,6 +63,9 @@ paths:
   where you need it (`tdisp(a, "pick_tab")`), or make it a constant in `consts/`.
 - Keep each `emit_` function below about 300 lines. Split it at a routine's first comment.
 
+- A picture on a page of the menu: `payload/pics.py`. Ask for the raster with `pic_tex` each time the page is built, draw it with
+  `pic_draw` from the hook `menu_pics`. Never keep a raster over a race.
+
 ## Names for the tools
 
 - The sandbox tools and `make_release.py` use `import patch_200cc as P` and read `P.NAME`.
