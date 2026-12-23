@@ -16,9 +16,8 @@ def chars_page(own):
     for n in range(len(CHARS_ITEM_ROWS)):
         col = max(c for c, first in enumerate(CHARS_COL_ITEMS) if first <= n)
         out.append((3, CHARS_X_COLS[col], 160 + 30 * (n - CHARS_COL_ITEMS[col])))
-    for _, with_own, builtin in EDIT_BUTTONS:
-        place = with_own if own else builtin
-        out.append((1,) + place if place else (0, 0.0, 510))
+    for _, place, builtin in EDIT_BUTTONS:
+        out.append((1,) + place if own or builtin else (0, 0.0, 510))
     return out
 
 
@@ -84,6 +83,15 @@ class Grid(unittest.TestCase):
         self.assertEqual([self.walk(items, rename, [RIGHT] * k) for k in range(3)], [rename, reset, rename])
         self.assertEqual(grid_target([(1, 0.0, 526.0), (1, -150.0, 482.0)], 0, LEFT), 0)       # alone in its line: stays
         self.assertEqual(self.walk(items, CHARS_ITEM_SAVE, [DOWN]), CHARS_ITEM_SAVE + 1)
+
+    def test_buttons_of_a_built_in_preset(self):
+        # three of the five, in two lines: left and right in the upper one, "Standardwerte" below both (user, 2026-12-23)
+        items = chars_page(False)
+        save, reset, back = CHARS_ITEM_SAVE, CHARS_ITEM_SAVE + 3, CHARS_ITEM_SAVE + 4
+        self.assertEqual([self.walk(items, save, [RIGHT] * k) for k in range(3)], [save, back, save])
+        self.assertEqual([grid_target(items, n, DOWN) for n in (save, back)], [reset, reset])
+        self.assertEqual([grid_target(items, reset, way) for way in (UP, LEFT, RIGHT)], [back, reset, reset])
+        self.assertLess(grid_target(items, reset, DOWN), CHARS_ITEM_SAVE)          # round to the table
 
     def test_keys(self):
         self.assertFalse(set(KEY_STEPS) & set(range(len(REP_KEYS))))

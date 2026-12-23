@@ -54,7 +54,8 @@ Vorlagen*) opens the tuning page, there without the button *Next*.
 
 The title names the preset that you started from. It adds *(changed)* (*(geändert)*) when you change a value.
 
-The buttons are at the bottom of the page. *Rename* and *Delete* show only for an own preset.
+The buttons are at the bottom of the page. *Rename* and *Delete* show only for an own preset. The
+other buttons are always in the same places.
 
 | Button | What it does |
 | --- | --- |

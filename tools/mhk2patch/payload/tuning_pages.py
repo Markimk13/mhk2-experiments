@@ -540,11 +540,11 @@ def emit_edit_page(a):
     a.raw("C3", "ret")
 
     # The five buttons of an edit page (the tuning class, "Figuren", the grid of "Items"): an own preset
-    # (edi = its slot) has five, a built-in one (edi = -1) three. esi = menu, ebp = tune_T. Clobbers
+    # (edi = its slot) has five, a built-in one (edi = -1) three of them, in the same places. esi = menu, ebp = tune_T. Clobbers
     # eax, ecx, edx.
     a.label("edit_btns")
-    for k, (text, (x_own, y_own), builtin) in enumerate(EDIT_BUTTONS):
-        if builtin is None:
+    for k, (text, (x, y), builtin) in enumerate(EDIT_BUTTONS):
+        if not builtin:
             a.raw("85 FF", "test        edi,edi")
             a.jcc_short("jns", "edit_btns_%d" % k)
             a.raw("6A 00", "push        0")       # a built-in preset: an empty label in its place
@@ -556,25 +556,12 @@ def emit_edit_page(a):
             a.raw("59", "pop         ecx")
             a.jmp_short("edit_btns_%d_done" % k)
             a.label("edit_btns_%d" % k)
-            x_builtin, y_builtin = x_own, y_own
-        else:
-            x_builtin, y_builtin = builtin
         text_id = TXT_EDIT_BUTTON0 + text if k else TXT_EDIT_COPY
         a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
-        a.raw("BA " + _le(y_own), "mov         edx,%s" % _imm(y_own))
-        if y_builtin != y_own:
-            a.raw("85 FF", "test        edi,edi")
-            a.jcc_short("jns", "edit_btns_%d_y" % k)
-            a.raw("BA " + _le(y_builtin), "mov         edx,%s" % _imm(y_builtin))
-            a.label("edit_btns_%d_y" % k)
+        a.raw("BA " + _le(y), "mov         edx,%s" % _imm(y))
         a.call("tune_button")
-        bits_own, bits_builtin = (struct.unpack("<I", struct.pack("<f", x))[0] for x in (x_own, x_builtin))
-        a.raw("B8 " + _le(bits_own), "mov         eax,%s" % _imm(bits_own))
-        if bits_builtin != bits_own:
-            a.raw("85 FF", "test        edi,edi")
-            a.jcc_short("jns", "edit_btns_%d_x" % k)
-            a.raw("B8 " + _le(bits_builtin), "mov         eax,%s" % _imm(bits_builtin))
-            a.label("edit_btns_%d_x" % k)
+        bits = struct.unpack("<I", struct.pack("<f", x))[0]
+        a.raw("B8 " + _le(bits), "mov         eax,%s" % _imm(bits))
         a.call("st_last_x")
         a.label("edit_btns_%d_done" % k)
     a.raw("C3", "ret")

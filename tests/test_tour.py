@@ -60,16 +60,11 @@ class Tour(unittest.TestCase):
         self.assertGreaterEqual(K.TUNE_Y_LIMIT["kart"] - (last + 30), 20)
 
     def test_edit_buttons(self):
-        own, builtin = ([b[k] for b in K.EDIT_BUTTONS if b[k]] for k in (1, 2))
+        own, builtin = [b[1] for b in K.EDIT_BUTTONS], [b[1] for b in K.EDIT_BUTTONS if b[2]]
         self.assertEqual(len(own), 5)
         self.assertEqual({y for _, y in own}, {K.EDIT_Y_UPPER, K.EDIT_Y_LOWER})
-        # three buttons: one line, from left to right as the keys step; "Kopie speichern" is the wide one
-        self.assertEqual({y for _, y in builtin}, {K.EDIT_Y_UPPER})
-        xs = [x for x, _ in builtin]
-        self.assertEqual(xs, sorted(xs))
-        self.assertEqual(len(xs), 3)
-        for places in (own, builtin):               # Speichern and Zurück keep their places
-            self.assertEqual([places[0], places[-1]], [(-225.0, K.EDIT_Y_UPPER), (260.0, K.EDIT_Y_UPPER)])
+        # a built-in preset: Kopie speichern, Standardwerte, Zurück where an own one has them (user, 2026-12-23)
+        self.assertEqual(builtin, [(-225.0, K.EDIT_Y_UPPER), (160.0, K.EDIT_Y_LOWER), (260.0, K.EDIT_Y_UPPER)])
 
     def test_first_order_of_the_steps(self):
         # what each step of 1.14-pre98 to pre105 had opened, and what it has now

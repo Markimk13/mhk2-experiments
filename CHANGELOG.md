@@ -146,9 +146,10 @@ versions stay.
   *Bearbeiten* with *Übersetzung* and *Motorkraft*. The next win, with one of these two changed,
   opens the other seven values and the own presets.
   → [Walkthrough](docs/walkthrough.md)
-- **Tuning class:** on the page of *Bearbeiten*, *Kopie speichern*, *Standardwerte* and *Zurück* stand in one
-  line. With an own preset, *Umbenennen* and *Löschen* join them, and the page has two lines as
-  before. The pages of *Figuren* and *Items* look the same.
+- **Tuning class:** on the page of *Bearbeiten*, *Kopie speichern*, *Standardwerte* and *Zurück* have the same
+  places for built-in and own presets. With an own preset, *Umbenennen* and *Löschen* join them. The
+  pages of *Figuren* and *Items* look the same.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Tuning class](docs/tuning-class.md#where-to-find-it)
 - **Opponents:** the tab *Reset* of *Erweitert* has three rows. They set how long a kart waits until it is back on the road:
   *Wasser / Abgrund* after a fall, *Streckenrand* at the border of the track, and *Reset-Taste* after your own
   reset key. Each goes up to 10 s, in every class. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Advanced](docs/advanced.md#the-tab-reset)

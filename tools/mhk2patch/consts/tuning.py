@@ -977,28 +977,28 @@ LIMIT_GREY, LIMIT_OVER_COLOR = "190 190 190 255", "255 140 90 255"
 DESC_GREY = "<color 200 200 200 255>%s</color>"   # explanations of tuning values, list counts: as the version
 LIMIT_COLORS = ("96 224 96 255", "40 255 40 255")
 # The edit page (1.13: the page "Kart" with all eight values, user 2026-12-05: "one page for Kart
-# and Welt"): items 0..7 the rows, then the buttons, with an own preset in two lines: Speichern, Löschen and
+# and Welt"): items 0..7 the rows, then the buttons in two lines: Speichern, Löschen and
 # Zurück above Umbenennen and Standardwerte (user 2026-12-05: first "put Umbenennen and Originalwerte one line
 # above", then "swap lines 1 and 2 such that the 1st button Speichern is at top left";
 # the items from left to right, because the keys step through them by number: Speichern, Umbenennen,
 # Löschen, Standardwerte, Zurück, user 2026-12-05: "Speichern is first, so go from left to right";
-# Umbenennen and Löschen are empty labels unless the values come from an own preset; without them the other three
-# stand in one line, user 2026-12-20), the "Am Limit"
+# Umbenennen and Löschen are empty labels unless the values come from an own preset; the other three keep their
+# places without them, user 2026-12-23: in one line, as from 2026-12-20, they stood too close), the "Am Limit"
 # line, the explanation, the names, the captions "Kart" and "Welt" in the left margin, the title (the
 # preset's name; user 2026-12-05: without "Bearbeiten", "it just takes too much space").
 EDIT_Y0, EDIT_Y_STEP, EDIT_Y_GAP = 114, 28, 8      # the rows (EDIT_Y_GAP more before "Schwerkraft")
 EDIT_ITEM_SAVE, EDIT_ITEM_RENAME, EDIT_ITEM_DELETE, EDIT_ITEM_RESET, EDIT_ITEM_BACK = range(EDIT_ROWS, EDIT_ROWS + 5)
 EDIT_Y_UPPER, EDIT_Y_LOWER = 510, 548
-# Per item (in item order): its text (index in "edit_buttons"), (x, y) with an own base, (x, y) with a
-# built-in one (None: an empty label). Full size, as the other pages' buttons; the lower line stands
+# Per item (in item order): its text (index in "edit_buttons"), (x, y), whether a built-in base has it too
+# (else an empty label). Full size, as the other pages' buttons; the lower line stands
 # between the upper line's buttons. "Figuren" and the grid of "Items" have the same five at the same
 # places (edit_buttons; CHARS_ITEM_SAVE, ITEMD_ITEM_SAVE).
 EDIT_BUTTONS = (
-    (0, (-225.0, EDIT_Y_UPPER), (-225.0, EDIT_Y_UPPER)),  # Kopie speichern (TXT_EDIT_COPY)
-    (1, (-160.0, EDIT_Y_LOWER), None),                    # Umbenennen
-    (2, (45.0, EDIT_Y_UPPER), None),                      # Löschen
-    (3, (160.0, EDIT_Y_LOWER), (45.0, EDIT_Y_UPPER)),     # Standardwerte
-    (4, (260.0, EDIT_Y_UPPER), (260.0, EDIT_Y_UPPER)),    # Zurück; with changes of an own preset, which leaving saves: Speichern (edit_back)
+    (0, (-225.0, EDIT_Y_UPPER), True),     # Kopie speichern (TXT_EDIT_COPY)
+    (1, (-160.0, EDIT_Y_LOWER), False),    # Umbenennen
+    (2, (45.0, EDIT_Y_UPPER), False),      # Löschen
+    (3, (160.0, EDIT_Y_LOWER), True),      # Standardwerte
+    (4, (260.0, EDIT_Y_UPPER), True),      # Zurück; with changes of an own preset, which leaving saves: Speichern (edit_back)
 )
 EDIT_X_CAPTION = -340.0
 # The edit page in the second step of the tuning class (edit_short): two rows, further down, and in place of
