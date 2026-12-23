@@ -59,7 +59,7 @@ changed values now (`model.erw_parts`, `erw_line`); "Geändert" is left for own 
   step 8 the done bit only, 11 bit 11 or 8.
 - A locked setting races at the game's value, the save keeps its value. A new setting of *Gegner* or
   *Items* needs `t_tour` in its reader in the race, in its row (`opp_hidden`), `ch_custom` and the line
-  under *Erweitert* (`erw_opp`, `erw_items`, `model.erw_parts`).
+  under *Erweitert* (`erw_opp`, `erw_items`, `model.erw_parts`). The grey line there follows `ch_custom` by itself.
 
 ## Traps
 

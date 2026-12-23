@@ -92,9 +92,23 @@ def secs(x):
     return T[P.TXT_ITEMS_SECS] % (x // 10) if x % 10 == 0 else T[P.TXT_ITEMS_SECS + 1] % (x // 10, x % 10)
 
 
+def custom(g, step=P.TOUR_STEPS):
+    """Does the championship race with own settings (model.opp_custom, ch_custom), of what is open at this step."""
+    many = lambda off, n: struct.unpack("<%di" % n, g.read(g.gp + off, 4 * n))
+    val = lambda off, need, std: v(g, off) if step >= need else std
+    peritem = val(P.ITEM_PERITEM_VALUE, P.TOUR_PERITEM, 0)
+    block = g.read(g.gp + P.var_block(0), P.VAR_BLOCK)
+    return (model.opp_custom(val(P.KARTS_VALUE, P.TOUR_KARTS, P.KARTS_STOCK), val(P.OPP_VALUE, P.TOUR_OPP, P.OPP_STANDARD),
+                             val(P.PERCHAR_VALUE, P.TOUR_CHARS, 0), many(P.CHAR_TEMPO_VALUES, P.CHARS), many(P.CHAR_ON_VALUES, P.CHARS),
+                             many(P.CHAR_SIZE_VALUES, P.CHARS + 1), val(P.ITEM_RESPAWN_VALUE, P.TOUR_ITEMS, P.RESPAWN_STD),
+                             val(P.ITEM_SPECIAL_VALUE, P.TOUR_ITEMS, 0), peritem, many(P.ITEM_CELL_VALUES, len(P.ITEM_CELLS)),
+                             many(P.RESET_VALUES, 3) if step >= P.TOUR_CHARS else P.RESET_DEFAULTS)
+            or bool(peritem and v(g, P.TOUR_DONE) >> P.TOUR_VARS & 1 and model.vars_custom(block)))
+
+
 def champ_line(g, tune=None, step=P.TOUR_STEPS):
-    """The line under the button as the model says it."""
-    return model.erw_line(T, entry(g, "opp", step), entry(g, "items", step), tune, changed_resets(g, step))
+    """The lines under the button as the model says them."""
+    return S.clean(model.erw_line(T, entry(g, "opp", step), entry(g, "items", step), tune, changed_resets(g, step), custom(g, step)))
 
 
 def start(cls):

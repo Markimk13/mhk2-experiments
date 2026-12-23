@@ -1983,9 +1983,9 @@ def scenario_gegner():
         time.sleep(0.8)
         its = items(g)
         note("   %r" % (its,))
-        check("unlocked: behind the title a button 'Erweitert' and an empty label (nothing is changed)",
+        check("unlocked: behind the title a button 'Erweitert' and the text that nothing is changed",
               (len(its), its[9:]), (12, [(1, P.CHAMP_Y_ERW, "Erweitert"),
-                                         (0, P.CHAMP_Y_ERW_LINE, ""),
+                                         (0, P.CHAMP_Y_ERW_LINE, P.TEXTS["de"]["erw_last"][0]),
                                          (0, P.CHAMP_Y_GOAL, "")]))
         check("two columns: the championship row on top, the track rows beside the picture; the rest stayed",
               [y for _, y, _ in its[:9]], [P.CHAMP_Y_CHAMP, *P.CHAMP_Y_TRACKS, 510, 550, 505, 20])
@@ -2360,10 +2360,10 @@ def scenario_gegner():
               (gp_i32(g, P.PERCHAR_VALUE), chars_values(g)[:7]), (1, [-40, 120, OPP_STD, 80, 200, 50, 100]))
         g.write(g.gp + P.PERCHAR_VALUE, struct.pack("<i", 0))
         time.sleep(0.4)
-        check("converted once: 'Standard', 0, 7 karts and the grid by the standings, no line under the button",
+        check("converted once: 'Standard', 0, 7 karts and the grid by the standings, nothing changed under the button",
               (opp(g), improved(g), karts(g), startpos(g), g.u32(g.gp + STD_MARK), g.u32(g.gp + KARTS_MARK),
                g.u32(g.gp + STARTPOS_MARK), items(g)[CHAMP_ITEM_ERW + 1][2]),
-              (OPP_STD, 0, 7, 0, STD_MAGIC, KARTS_MAGIC, STARTPOS_MAGIC, ""))
+              (OPP_STD, 0, 7, 0, STD_MAGIC, KARTS_MAGIC, STARTPOS_MAGIC, P.TEXTS["de"]["erw_last"][0]))
         set_opp(g, 50)
         g.page(0)
         time.sleep(0.3)

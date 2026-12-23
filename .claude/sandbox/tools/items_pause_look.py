@@ -1,5 +1,5 @@
 """The lines "Gegner", "Items" and "Reset" on the pause page, and the same with "Tuning" under the button "Erweitert" of the
-championship page (each only when something is changed there): checks of the texts and places, pictures.
+championship page (each only when something is changed there), there with a grey last line (TXT_ERW_NONE..): checks of the texts and places, pictures.
 Belongs in .claude/sandbox/tools/.
 
 usage: items_pause_look.py <build dir> <out dir> [--lang de|en] [step ...]
@@ -59,8 +59,12 @@ def set_items(g, respawn, special=0, entry=None):
     g.write(g.gp + P.ITEMS3_MARK, struct.pack("<I", P.ITEMS3_MAGIC))
 
 
-def set_opp(g, karts=7, back=0, tempo=C.OPP_STD, improved=0, entry=None, resets=P.RESET_DEFAULTS):
-    """"Gegner" and the resets; entry: "Pro Figur" on with this entry of "Figuren"."""
+def set_opp(g, karts=7, back=0, tempo=C.OPP_STD, improved=0, entry=None, resets=P.RESET_DEFAULTS, smart=0):
+    """"Gegner" and the resets; entry: "Pro Figur" on with this entry of "Figuren" (its values: the game's, the first `smart` characters improved)."""
+    for k, value in enumerate(P.char_preset_values(P.CHARS_STD)):
+        i32w(g, P.CHAR_TEMPO_VALUES + 4 * k, value)
+    for k in range(smart):
+        i32w(g, P.CHAR_SMART_VALUES + 4 * k, 1)
     C.set_opp(g, tempo)
     C.set_improved(g, improved)
     i32w(g, P.KARTS_VALUE, karts)
@@ -107,6 +111,24 @@ def cases(t, humans=1):
 
 
 CAPTIONS = P.TXT_ERW_PART0 + 1, P.TXT_ERW_PART0 + 2, P.TXT_ERW_PART_RESET
+
+
+# cases of the championship page alone: something is changed, but the race counts as the game's (ch_custom)
+def stock_cases(t):
+    back, new = t[P.TXT_ERW_V_START], t[P.TXT_ERW_V_NEW] % 6
+    changed = t[P.TXT_ITML_NAME0 + P.ITEMS_CHANGED]
+    return (("back", (30,), dict(back=1), back, "", ""),
+            ("improved_back", (30,), dict(back=1, improved=6), new + ", " + back, "", ""),
+            ("look", (30, 0, P.ITEMS_CHANGED), {}, "", changed, ""),
+            ("back_look", (30, 100, P.ITEMS_CHANGED), dict(back=1, improved=6), new + ", " + back, changed, ""),
+            ("back_figures", (30,), dict(back=1, entry=P.CHARS_CHANGED, smart=3), back + ", " + t[P.TXT_FIGL_NAME0 + P.CHARS_CHANGED], "", ""))
+
+
+def last_line(t, name, parts):
+    """The grey line below the others, or none."""
+    stock = name in ("back", "improved_back", "look", "back_look", "back_figures")
+    k = P.TXT_ERW_NO_COUNT if stock else {"none": P.TXT_ERW_NONE, "none_on": P.TXT_ERW_COUNTS}.get(name)   # none_on: "Tempo" hidden
+    return [C.plain(t[k])] if k else []
 
 
 def lines(t, *parts):
@@ -159,8 +181,8 @@ def champ_page(g, t, out):
     for cls, tour in ((2, None), (5, None), (2, P.TOUR_PERITEM), (5, P.TOUR_PERITEM)):
         i32w(g, 0x10, cls)
         set_tour(g, *((P.TOUR_STEPS, P.TOUR_DONE_ALL) if tour is None else (tour, 0)))
-        for name, args, opp, *parts in cases(t):
-            if tour is not None and name not in ("none", "opp", "opp_items", "all_off"):
+        for name, args, opp, *parts in cases(t) + stock_cases(t):
+            if tour is not None and name not in ("none", "opp", "opp_items", "all_off", "back", "back_look"):
                 continue
             g.page(0)
             set_items(g, *args)
@@ -169,7 +191,7 @@ def champ_page(g, t, out):
             time.sleep(0.6)
             its = C.items(g)
             tune = [C.plain(t[P.TXT_ERW_PART0] % t[P.preset_text_id(P.TUNE_PRESET_DEFAULT)])] if cls == 5 else []
-            want = tune + lines(t, *parts)
+            want = tune + lines(t, *parts) + last_line(t, name, parts)
             up = P.CHAMP_Y_ERW_UP[len(want)]
             what = "champ_%d%s_%s" % (cls, "" if tour is None else "_goal", name)
             erw = its[P.CHAMP_ITEM_ERW:]
