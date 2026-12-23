@@ -369,14 +369,15 @@ def erw_line(texts, opp=(), items=(), tune=None, resets=(), custom=None):
     """The lines under the button "Erweitert" (erw_text), and without "Tuning" on the pause page (erw_lines): "Tuning",
     "Gegner", "Items", "Reset". texts: id -> text; opp, items: what erw_parts returns; tune: the name of the tuning
     values' preset in the tuning class; resets: the texts of the changed resets. Without a changed value: no line.
-    custom: opp_custom of the settings, for the grey last line of the championship page (None: the pause page, none)."""
+    custom: opp_custom of the settings, for the grey last line of the championship page (None: the pause page, none);
+    own settings always have a line, because hidden rows do not count."""
     opp, items = (", ".join(t if isinstance(t, str) else texts[name0 + t] for t in part)
                   for part, name0 in ((opp, TXT_FIGL_NAME0), (items, TXT_ITML_NAME0)))
     lines = [texts[TXT_ERW_PART0 + k] % part for k, part in enumerate((tune, opp, items)) if part]
     lines += [texts[TXT_ERW_PART_RESET] % ", ".join(resets)] if resets else []
     changed = len(lines) - bool(tune)
-    if custom is not None and not (custom and changed):
-        lines.append(texts[TXT_ERW_COUNTS if custom else TXT_ERW_NO_COUNT if changed else TXT_ERW_NONE])
+    if custom is False:
+        lines.append(texts[TXT_ERW_NO_COUNT if changed else TXT_ERW_NONE])
     return "<br>".join(lines)
 
 
@@ -708,7 +709,7 @@ def tour_keeps_values(values):
 def tour_win(step, changed):
     """The step after a championship won by player 1 (tour_win); changed: the settings step `step` opened
     were not all at their default (a preset other than "Standard" for "Pro Figur", "Pro Item"; "Tempo"
-    counts only above the class's own, tour_faster)."""
+    counts only above the class's own, tour_faster; a row hidden by "Pro Figur" or "Pro Item" does not count)."""
     return step + 1 if step == 0 or (step < TOUR_STEPS and changed) else step
 
 
@@ -1063,26 +1064,32 @@ def chars_convert(perchar, preset):
 
 
 def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None, char_on=None,
-               sizes=None, respawn=RESPAWN_STD, special=0, peritem=0, cells=None, resets=RESET_DEFAULTS):
+               sizes=None, respawn=RESPAWN_STD, special=0, peritem=0, cells=None, resets=RESET_DEFAULTS,
+               block=None):
     """Do the "Gegner" settings of a championship differ from the stock race (ch_custom, issue #41
     point 3)? Then its result goes into the class's list of own settings (champ_index, custom).
     `karts` the row "Karts" (KARTS_RANDOM: "Zufall"), `tempo` the row "Tempo", `perchar` the row
     "Pro Figur", `char_tempo` / `char_on` the columns "Tempo" and "An" of "Figuren" (None: all
     "Standard" / all on), `sizes` the column "Größe" and the row "Du" (#41 point 4; None: all
     100 %), as stored: with "Stärke" (char_size_pack), so a set "Stärke" makes it custom too. "Startplatz" and "Verbessert" (the row and the column) count as stock. With "Pro Figur"
-    on, only a character's "Tempo" other than "Standard", a character switched off or a size other
+    on, the row "Tempo" is hidden and does not count, only a character's "Tempo" other than "Standard", a character switched off or a size other
     than 100 % makes it custom: any choice of "Figuren" with every "Tempo" on "Standard", every
     character on and every size 100 % races as the stock game. Since #43 the page "Items" counts
     too: `respawn` (tenths of a second) other than RESPAWN_STD or `special` (%) other than 0; with
     "Pro Item" on (`peritem`, #43 point 3) not "Spezial-Items" but the grid's cells (`cells`, in the
-    order of ITEM_CELLS; None: the game's): any cell other than the game's value. `resets`: the three
+    order of ITEM_CELLS; None: the game's): any cell other than the game's value, and the variants (`block`,
+    vars_custom), which stand in for their item's cell "Spezial". A row that the page hides counts for nothing. `resets`: the three
     resets (reset_custom)."""
     if tuple(resets) != RESET_DEFAULTS:
         return True
-    if karts != KARTS_STOCK or tempo != OPP_STANDARD or respawn != RESPAWN_STD:
+    if karts != KARTS_STOCK or respawn != RESPAWN_STD or (perchar == PERCHAR_OFF and tempo != OPP_STANDARD):
         return True
     if peritem:
-        if cells is not None and tuple(cells) != item_std_values():
+        own = [i for i in range(ITEMS_N) if block is not None and block[VAR_ITEM * i] & VAR_COUNT_MASK]
+        if cells is not None and any(v != std and cell not in [(ITEM_COL_SPECIAL, i) for i in own]
+                                     for cell, v, std in zip(ITEM_CELLS, cells, item_std_values())):
+            return True
+        if block is not None and vars_custom(block):
             return True
     elif special:
         return True

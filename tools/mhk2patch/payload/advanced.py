@@ -157,11 +157,10 @@ def emit_erw_line(a):
         f"mov edx,esp; call erw_tune_name; mov eax,{TXT_ERW_PART0}; call erw_part; erw_text_opp:")
     for text, part in (("erw_opp", TXT_ERW_PART0 + 1), ("erw_items", TXT_ERW_PART0 + 2), ("resets_text", TXT_ERW_PART_RESET)):
         ins(a, f"mov edx,esp; call {text}; test eax,eax; je erw_text_no_{text}; mov eax,{part}; call erw_part; erw_text_no_{text}:")
-    # (ecx = the lines without "Tuning". None of them, but own settings: "Tempo" set while "Pro Figur" hides its row)
+    # (ecx = the lines without "Tuning". Own settings always have one: what the pages hide counts nowhere)
     ins(a, f"add esp,{OPP_TEXT_BUF}; pop ecx; test ecx,ecx; js erw_text_out",
-        f"mov ecx,[ebp+{at(a, 'km_erwn')}]; cmp [ebx+16],5; jne erw_text_own; dec ecx; erw_text_own:; mov eax,ebx; call ch_custom; je erw_text_stock",
-        f"test ecx,ecx; jne erw_text_out; mov eax,{TXT_ERW_COUNTS}; jmp erw_text_last",
-        f"erw_text_stock:; mov eax,{TXT_ERW_NONE}; test ecx,ecx; je erw_text_last; mov eax,{TXT_ERW_NO_COUNT}",
+        f"mov ecx,[ebp+{at(a, 'km_erwn')}]; cmp [ebx+16],5; jne erw_text_own; dec ecx; erw_text_own:; mov eax,ebx; call ch_custom; jne erw_text_out",
+        f"mov eax,{TXT_ERW_NONE}; test ecx,ecx; je erw_text_last; mov eax,{TXT_ERW_NO_COUNT}",
         "erw_text_last:; call erw_part; erw_text_out:; pop edi; pop ebx; ret")
 
     # One of those lines to edi, which moves to its end: text eax with the string at the caller's esp, behind a line break
@@ -199,21 +198,22 @@ def emit_erw_all(a):
     ins(a, "jb erw_tune_open_no; cmp eax,eax; ret", "erw_tune_open_no:; test esp,esp", "erw_tune_open_out:; ret")
 
     # Would the button of CONF_KIND overwrite values that no preset has? The tuning class's (both buttons), the rows of
-    # "Figuren" and the grid of "Items" ("Zufall"; "Standardwerte" leaves them, it switches "Pro Figur" / "Pro Item" off).
+    # "Figuren" and the grid of "Items" ("Zufall"; "Standardwerte" leaves them, it switches "Pro Figur" / "Pro Item" off;
+    # neither touches them while the switch is off or not open in the walkthrough).
     # Returns "not equal" if it would. Clobbers eax, ecx, edx.
     ins(a, f"erw_unsaved:; {tab}; cmp eax,{TAB_TUNE}; jne erw_unsaved_lists; call erw_tune_open; jne erw_unsaved_no",
         "call tune_match; test eax,eax; js erw_unsaved_yes", "erw_unsaved_no:; cmp eax,eax; ret", "erw_unsaved_lists:")
     cmp_mem(a, CONF_KIND, CONF_ERW_STD)
-    ins(a, f"je erw_unsaved_no; cmp eax,{TAB_RESET}; je erw_unsaved_no; mov ecx,[ebx+{CHARS_PRESET_VALUE}]; mov edx,[ebx+{PERCHAR_VALUE}]; cmp eax,{TAB_OPP}; je erw_unsaved_test",
-        f"mov ecx,[ebx+{ITEM_PRESET_VALUE}]; mov edx,[ebx+{ITEM_PERITEM_VALUE}]", "erw_unsaved_test:; test edx,edx; je erw_unsaved_no; test ecx,ecx; jne erw_unsaved_no", "erw_unsaved_yes:; test esp,esp; ret")
+    ins(a, f"je erw_unsaved_no; cmp eax,{TAB_RESET}; je erw_unsaved_no; cmp eax,{TAB_OPP}; mov eax,ebx; jne erw_unsaved_items; mov ecx,[ebx+{CHARS_PRESET_VALUE}]; call opp_perchar; jmp erw_unsaved_test",
+        f"erw_unsaved_items:; mov ecx,[ebx+{ITEM_PRESET_VALUE}]; call items_peritem", "erw_unsaved_test:; jne erw_unsaved_no; test ecx,ecx; jne erw_unsaved_no", "erw_unsaved_yes:; test esp,esp; ret")
 
     # "Zufall": a built-in preset of the tab, never the one chosen now (random_preset), with only while "Pro Figur" / "Pro Item" is
-    # on; the rows that no preset holds and the page shows, each a value of its ERW_DRAWS. Clobbers eax, ecx, edx, edi.
+    # on (and open in the walkthrough); the rows that no preset holds and the page shows, each a value of its ERW_DRAWS. Clobbers eax, ecx, edx, edi.
     ins(a, f"erw_random:; {tab}; cmp eax,{TAB_OPP}; je. erw_random_figl; cmp eax,{TAB_ITEMS}; je. erw_random_itml; cmp eax,{TAB_RESET}; je. erw_random_reset",
         "call erw_tune_open; je. tune_random; ret")
-    for p, preset, switch, k in (("figl", CHARS_PRESET_VALUE, PERCHAR_VALUE, TAB_OPP),
-                                 ("itml", ITEM_PRESET_VALUE, ITEM_PERITEM_VALUE, TAB_ITEMS)):
-        ins(a, f"erw_random_{p}:; cmp [ebx+{switch}],0; je erw_random_{p}_rows; mov edx,[ebx+{preset}]; dec edx; call {p}_n; call random_preset; inc eax; call {p}_choose", f"erw_random_{p}_rows:")
+    for p, preset, switch, k in (("figl", CHARS_PRESET_VALUE, "opp_perchar", TAB_OPP),
+                                 ("itml", ITEM_PRESET_VALUE, "items_peritem", TAB_ITEMS)):
+        ins(a, f"erw_random_{p}:; mov eax,ebx; call {switch}; jne erw_random_{p}_rows; mov edx,[ebx+{preset}]; dec edx; call {p}_n; call random_preset; inc eax; call {p}_choose", f"erw_random_{p}_rows:")
         draw_rows(a, k)
         ins(a, "ret")
     a.label("erw_random_reset")
@@ -221,18 +221,22 @@ def emit_erw_all(a):
     ins(a, "ret")
 
     # "Standardwerte": every row of the tab as the game has it, "Pro Figur" / "Pro Item" off (their values stay); on "Tuning"
-    # the values of 250 cc. Clobbers eax, ecx, edx.
+    # the values of 250 cc. A row that the walkthrough hides keeps its value (the switch goes off first, so that it hides none).
+    # Clobbers eax, ecx, edx.
     ins(a, f"erw_std:; {tab}; cmp eax,{TAB_OPP}; je. erw_std_opp; cmp eax,{TAB_ITEMS}; je. erw_std_items; cmp eax,{TAB_RESET}; je. erw_std_reset",
         "call erw_tune_open; mov eax,ebx; je erw_std_tune; ret", "erw_std_tune:")
     t_tour(a, TOUR_TUNE_MORE)
     ins(a, "jae. tune_reset; push edi; call tour_tune_first; pop edi; ret")       # (the walkthrough's short tuning page: its first preset)
-    for name, rows in (("opp", ((OPP_VALUE, OPP_STANDARD), (NEW_VALUE, NEW_ROW[3]), (KARTS_VALUE, KARTS_ROW[3]),
-                                (STARTPOS_VALUE, STARTPOS_ROW[3]), (PERCHAR_VALUE, PERCHAR_OFF))),
-                       ("items", ((ITEM_RESPAWN_VALUE, RESPAWN_STD), (ITEM_SPECIAL_VALUE, 0), (ITEM_PERITEM_VALUE, 0))),
-                       ("reset", [(RESET_VALUES + 4 * k, std) for k, std in enumerate(RESET_DEFAULTS)])):
+    for name, rows in (("opp", ((ROW_PERCHAR, PERCHAR_OFF), (ROW_OPP, OPP_STANDARD), (ROW_NEW, NEW_ROW[3]), (ROW_KARTS, KARTS_ROW[3]),
+                                (ROW_STARTPOS, STARTPOS_ROW[3]))),
+                       ("items", ((ROW_ITEM_PERITEM, 0), (ROW_ITEM_RESPAWN, RESPAWN_STD), (ROW_ITEM_SPECIAL, 0))),
+                       ("reset", tuple(zip(RESET_ROWS, RESET_DEFAULTS)))):
         a.label("erw_std_" + name)
-        for off, value in rows:
+        for row, value in rows:
+            off = RESET_VALUES + 4 * (row - ROW_FALL) if name == "reset" else row_offset(row)
+            ins(a, f"mov eax,{row}; call opp_hidden; je erw_std_skip{row}")
             a.raw("C7 83 %s %s" % (_le(off), _le(value)), "mov         dword ptr [ebx+%08Xh],%s" % (off, _imm(value)))
+            a.label(f"erw_std_skip{row}")
         ins(a, "ret")
 
 

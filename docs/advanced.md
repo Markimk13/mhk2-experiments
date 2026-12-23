@@ -22,14 +22,16 @@ A grey line below these lines tells you about the [highscore lists](opponents.md
 | --- | --- |
 | *No custom settings* (*Keine eigenen Einstellungen*) | You changed nothing on *Opponents*, *Items* and *Reset*. The result goes into the usual list. |
 | *Does not count as custom settings in the highscore lists* (*Zählt in den Bestenlisten nicht als eigene Einstellungen*) | You changed only settings that count as the game's race, such as *Starting position*. The result goes into the usual list. |
-| *Counts as custom settings in the highscore lists* (*Zählt in den Bestenlisten als eigene Einstellungen*) | You set a *Pace*, and then *Per character* hid that row. The *Pace* still counts for the list. |
 | No grey line | The result goes into the list of your own settings. |
 
 ![championship page](../screenshots/17-championship-page.png)
 
 The button is there after you win your first championship. The other tabs come later
 (see [Walkthrough](walkthrough.md)). The switch *Everything unlocked* opens all of them at once.
-A setting that is not open yet is at its default in the race.
+
+A setting that you do not see has no effect. This is true for a row that *Per character* (*Pro Figur*) or *Per item*
+(*Pro Item*) hides, and for a setting that is not open yet. It does not count in the race, for the highscore lists or for
+achievements. The game keeps its value, and the value counts again when you see the row again.
 
 ## How to use it
 
@@ -177,7 +179,7 @@ them otherwise. The class stays as it is.
   first. It does not ask for the settings in the table above, because you can set each of them
   again with one row.
 - The button *Defaults* only switches *Per character* or *Per item* off. The values on their pages stay
-  for the next time that you switch them on.
+  for the next time that you switch them on. A setting that is not open yet keeps its value too.
 - Your own presets never change.
 
 How the patch does it: [How it works](how-it-works.md#tuning-class).

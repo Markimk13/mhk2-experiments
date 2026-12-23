@@ -9,7 +9,7 @@ import unittest
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import (CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_ALPHA, HOLE_RADIUS, HOLE_SIZE, HOLE_HIGH, HOLE_SLOPE, HOLE_STEEP, HOLE_GROW, HOLE_FACE, HOLE_ABOVE, VAR_MAX, ICON_SIZES, ICON_LEFT, GLOW_BOX, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
+from mhk2patch.consts import (VAR_ITEM, VAR_BLOCK, ITEM_COL_SPECIAL, CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_ALPHA, HOLE_RADIUS, HOLE_SIZE, HOLE_HIGH, HOLE_SLOPE, HOLE_STEEP, HOLE_GROW, HOLE_FACE, HOLE_ABOVE, VAR_MAX, ICON_SIZES, ICON_LEFT, GLOW_BOX, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
                               ITEM_RESPAWN_VALUE, ITEM_SPECIAL_VALUE, ITEMS_BASE,
                               ITEMS_END, ITEMS_MARK, KITEM_LEN_SITES, PAGE_ITEMS, RESPAWN_ROW, RESPAWN_STD,
                               ROW_ITEM_LAST, ROW_ITEM_RESPAWN, ROW_ITEM_SPECIAL, ROW_LAST, SPEC_GS_CALLS, SPEC_LEN,
@@ -327,6 +327,21 @@ class PerItem(unittest.TestCase):
             life = list(std)
             life[k] = 5
             self.assertTrue(model.opp_custom(peritem=1, cells=life))
+
+    def test_custom_hidden_special(self):
+        """The cell "Spezial" of an item with own variants is hidden and replaced by them: it does not count."""
+        cells = list(item_std_values())
+        cells[ITEM_CELLS.index((ITEM_COL_SPECIAL, 2))] = 50
+        block = bytearray(VAR_BLOCK)
+        self.assertTrue(model.opp_custom(peritem=1, cells=cells, block=block))        # no variants: the cell is their chance
+        block[VAR_ITEM * 2] = 2                                                       # two variants, the second without a share
+        self.assertFalse(model.opp_custom(peritem=1, cells=cells, block=block))
+        block[VAR_ITEM * 2 + 2] = 10
+        self.assertTrue(model.opp_custom(peritem=1, cells=cells, block=block))
+        self.assertFalse(model.opp_custom(peritem=0, cells=cells, block=block))
+        block = bytearray(VAR_BLOCK)
+        block[VAR_ITEM * 1] = 2                                                       # another item's variants
+        self.assertTrue(model.opp_custom(peritem=1, cells=cells, block=block))
 
     def test_life(self):
         # the markers; a save of point 3 (ITM3) keeps its cells and gets "Nie" in "Liegezeit", one of

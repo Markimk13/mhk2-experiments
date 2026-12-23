@@ -59,7 +59,8 @@ Some wins need more than the map says:
 
 - **Step 2:** *Pace* (*Tempo*) has to be faster than the default of the class that you drive: above
   0 % up to 150 cc, above 50 % in 200 cc, above 100 % in 250 cc and *Tuning*. A slower *Pace* does
-  not count. For *Improved opponents* (*Verbesserte Gegner*), one kart is enough.
+  not count. For *Improved opponents* (*Verbesserte Gegner*), one kart is enough. *Per character* has to
+  be off, because it hides both rows.
 - **Steps 4 and 6:** press → on the row *Per character* (*Pro Figur*) or *Per item* (*Pro Item*) to switch it on. Win
   with another preset than *Standard*. When they open, *Equal pace* (*Gleich schnell*) and *All equal*
   (*Alle gleich*) are already chosen, so one press is enough.
@@ -105,7 +106,7 @@ Eight [achievements](stats.md) show as *?* until you can earn them:
 - **A save from before 1.14.** With the tuning class open, everything stays open. With a
   *Championship 1* won in any class, you start at step 1. Your values, presets, records and
   achievements stay.
-- **Settings that are not open yet.** They do not count in the race. The game then uses its own
+- **Settings that are not open yet.** They do not count in the race or for the highscore lists. The game then uses its own
   values. A value that your save already has comes back with its step.
 - **Challenges, stats and the other new pages** are open from the start.
 - **Start again.** The command `--lock` locks the new classes and starts the walkthrough again.

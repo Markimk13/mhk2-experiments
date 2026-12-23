@@ -175,7 +175,8 @@ players, it sets them for both players' karts.
 
 While *Per character* is on, the page *Opponents* hides *Pace* and *Improved opponents*. The text
 of the tab then shows the computer karts, the preset and what it does (see
-[Advanced](advanced.md#the-text-of-a-tab)). The pause page shows the name behind the other changed settings, for example *Opponents: karts 49, Pros*.
+[Advanced](advanced.md#the-text-of-a-tab)). The hidden rows have no effect. Their values are back when you switch
+*Per character* off. The pause page shows the name behind the other changed settings, for example *Opponents: karts 49, Pros*.
 Copies of a character drive with its values.
 
 With *On*, the computer karts drive only the characters that are on. Your own character counts
@@ -262,7 +263,7 @@ list for each class and championship, for example *250 cc: custom settings* (*25
 Einstellungen*) in the highscore browser, after the six classes. Your own settings are:
 
 - a number of *Computer karts* other than 6,
-- a *Pace* other than *default*,
+- with *Per character* off: a *Pace* other than *default*,
 - with *Per character* on: a character with its own *Pace*, a character that is off, a
   *Size* other than 100, or a *Strength* other than *as Size*,
 - another time on the tab [*Reset*](advanced.md#the-tab-reset) than the game's,

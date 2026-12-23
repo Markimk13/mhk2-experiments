@@ -432,6 +432,22 @@ class ChampCustom(unittest.TestCase):
         self.assertTrue(model.opp_custom(tempo=0))
         self.assertTrue(model.opp_custom(tempo=100))
 
+    def test_hidden_rows(self):
+        """What the pages hide does not count (user, 2026-12-23): "Tempo" with "Pro Figur" on, "Spezial-Items" with
+        "Pro Item" on. "Verbesserte Gegner" never does."""
+        for tempo in (-50, 0, 100, 200):
+            self.assertTrue(model.opp_custom(tempo=tempo))
+            self.assertFalse(model.opp_custom(tempo=tempo, perchar=PERCHAR_ON, char_tempo=self.STD, char_on=self.ON))
+            self.assertFalse(model.opp_custom(tempo=tempo, perchar=PERCHAR_ON, peritem=1, special=50))
+            self.assertTrue(model.opp_custom(karts=8, tempo=tempo, perchar=PERCHAR_ON))        # a shown row still counts
+            self.assertTrue(model.ach_hundred(4, 1, 50, 100, tempo=tempo, perchar=PERCHAR_ON))
+            self.assertFalse(model.ach_hundred(4, 1, 50, 100, tempo=tempo))
+        # Kopf an Kopf: the character's values, not the hidden rows
+        self.assertFalse(model.ach_rival(0, 1, 2, tempo=200, new_value=6, perchar=PERCHAR_ON, char_tempo=self.STD, char_smart=[0] * CHARS))
+        self.assertTrue(model.ach_rival(0, 1, 2, tempo=0, new_value=0, perchar=PERCHAR_ON, char_tempo=[200] * CHARS, char_smart=[1] * CHARS))
+        # the race
+        self.assertEqual(model.opp_tempo(self.STD, 3, 200, 30), 30)
+
     def test_perchar(self):
         self.assertFalse(model.opp_custom(perchar=PERCHAR_ON, char_tempo=self.STD, char_on=self.ON))
         self.assertFalse(model.opp_custom(perchar=PERCHAR_ON))

@@ -28,8 +28,8 @@ def emit_tempo(a):
     a.jmp(LS_GET)
 
     # The computer karts' "Tempo" for this race, in percent: the value of the page "Gegner", or
-    # for "Standard" (and for a save without the marker) the class's own. Returns eax, keeps
-    # every other register.
+    # for "Standard" (for a save without the marker, and while "Pro Figur" hides the row) the class's own.
+    # Returns eax, keeps every other register.
     a.label("opp_tempo")
     a.raw("55", "push        ebp")
     a.call("tune_base")
@@ -38,6 +38,8 @@ def emit_tempo(a):
     a.raw("8B 88 " + _le(OPP_VALUE), "mov         ecx,dword ptr [eax+%08Xh]" % OPP_VALUE)
     t_tour(a, TOUR_OPP)                           # a setting the walkthrough has not opened counts as the game's
     a.jcc_short("jb", "opp_tempo_class")
+    a.call("opp_perchar")                         # a hidden row has no effect (user 2026-12-23), also for a car that is not known
+    a.jcc_short("je", "opp_tempo_class")
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
     a.jcc_short("jne", "opp_tempo_class")

@@ -133,7 +133,8 @@ def emit_items_race(a):
     a.raw("C3", "ret")
 
     # Do the grid's cells differ from "Standard" (each its row's default in tune_rows), or are there variants of
-    # the player's own (vars_custom)?
+    # the player's own (vars_custom)? The cell "Spezial" of an item with own variants does not count: the variants stand in
+    # for it, and the grid does not show it (opp_hidden).
     # eax = GameParameters. Returns "not equal" if one does (model.opp_custom). Keeps every register.
     a.label("items_custom")
     a.raw("55", "push        ebp")
@@ -145,11 +146,15 @@ def emit_items_race(a):
     d = cell_std(a)
     a.raw("0F BF 94 CD " + _le(d), "movsx       edx,word ptr [ebp+ecx*8+%08Xh]" % d)
     a.raw("39 94 88 " + _le(ITEM_CELL_VALUES), "cmp         dword ptr [eax+ecx*4+%08Xh],edx" % ITEM_CELL_VALUES)
-    a.jcc_short("jne", "items_custom_done")
+    a.jcc_short("jne", "items_custom_cell")
+    a.label("items_custom_same")
     a.raw("41", "inc         ecx")
     a.raw("83 F9 %02X" % len(ITEM_CELLS), "cmp         ecx,%s" % _imm(len(ITEM_CELLS)))
     a.jcc_short("jb", "items_custom_next")
     a.call("vars_custom")
+    ins(a, "jmp items_custom_done", f"items_custom_cell:; lea edx,[ecx-{ITEMS_N}]; cmp edx,{ITEMS_N}; jae items_custom_yes",
+        f"imul edx,edx,{VAR_ITEM}; movzx edx,byte [eax+edx+{var_block(0)}]; and edx,{VAR_COUNT_MASK}; je items_custom_yes",
+        "call vars_on; je items_custom_same", "items_custom_yes:; test esp,esp")
     a.label("items_custom_done")
     a.raw("5A", "pop         edx")
     a.raw("59", "pop         ecx")

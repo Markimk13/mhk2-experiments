@@ -136,8 +136,7 @@ TEXTS = {
         "first": "erste", "second": "zweite",
         "tuning_unlocked": "Du hast die Tuning-Klasse freigeschaltet!",
         "ach_hidden": ("?", "Ein versteckter Erfolg. Er erscheint,<br>wenn Du die Einstellung dafür freischaltest."),
-        "erw_last": ("Keine eigenen Einstellungen", "Zählt in den Bestenlisten nicht als eigene Einstellungen",
-                     "Zählt in den Bestenlisten als eigene Einstellungen"),
+        "erw_last": ("Keine eigenen Einstellungen", "Zählt in den Bestenlisten nicht als eigene Einstellungen"),
         "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte", "ch_custom": "%s: eigene Einstellungen", "res_custom": "%s, eigene Einstellungen", "res_custom2": "%s<br>eigene Einstellungen",
         "opp": "Gegner", "resets": "Reset", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
         "ch_left": "Noch %d m",
@@ -505,8 +504,7 @@ TEXTS = {
         "first": "first", "second": "second",
         "tuning_unlocked": "You have unlocked the tuning class!",
         "ach_hidden": ("?", "A hidden achievement. It appears<br>when you unlock the setting for it."),
-        "erw_last": ("No custom settings", "Does not count as custom settings in the highscore lists",
-                     "Counts as custom settings in the highscore lists"),
+        "erw_last": ("No custom settings", "Does not count as custom settings in the highscore lists"),
         "hs_tune": "Tuning: %s", "hs_tune_other": "other values", "ch_custom": "%s: custom settings", "res_custom": "%s, custom settings", "res_custom2": "%s<br>custom settings",
         "opp": "Opponents", "resets": "Reset", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
         "ch_left": "%d m to go",
@@ -1186,7 +1184,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     # a small name: in the lists (0A0h bytes), in its row (tune_text_named: 60h; the row itself 80h)
     assert len(longest[TXT_PICK_SMALL + 1] % ("x" * 0x1F)) < 0xA0 and len(longest[TXT_ROW_NAME_SMALL] % ("x" * 0x1F)) < 0x60
     assert max(len(longest[n] % (longest[TXT_ROW_NAME_SMALL] % ("x" * 0x1F))) for n in (TXT_TUNE_PRESET, TXT_PERCHAR_ROW + 1, TXT_PERITEM_ROW + 1)) < 0x80
-    erw_last = max((longest[n] for n in (TXT_ERW_NONE, TXT_ERW_NO_COUNT, TXT_ERW_COUNTS)), key=len)       # (never with "Reset")
+    erw_last = max((longest[n] for n in (TXT_ERW_NONE, TXT_ERW_NO_COUNT)), key=len)       # (never with "Reset")
     assert all(len(longest[TXT_CHAMP_OPP_VALUES] % "<br>".join(lines)) < CHAMP_LINE_BUF for lines in (erw_lines, erw_lines[:3] + [erw_last]))
     # "Riesen (geändert)" (figl_row_name and so on: 20h bytes), a changed value (chg_fact: 40h)
     assert all(len(longest[TXT_CHG_CHANGED] % n) < 0x20 for n in list_names + tune_names)

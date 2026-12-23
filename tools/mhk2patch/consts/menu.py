@@ -171,8 +171,8 @@ TXT_OPP_TAB, TXT_ITEMS_TAB = 1235, 1236                # what the tabs "Gegner" 
 TXT_ERW_ROW_HINT = 1223             # as TXT_ERW_ROW_LABEL, with "Enter: Bearbeiten" above it (on the row of a preset),
 TXT_ERW_ROW_GAP = 1237              # ... or an empty line there (the cursor elsewhere: the text does not jump)
 TXT_TAB_KEYS = 1238                 # "Q / E" in front of the tabs
-# The last line under "Erweitert": nothing changed; only what the highscore lists do not count; own settings without a line
-TXT_ERW_NONE, TXT_ERW_NO_COUNT, TXT_ERW_COUNTS = 1240, 1241, 1242
+# The last line under "Erweitert": nothing changed; only what the highscore lists do not count
+TXT_ERW_NONE, TXT_ERW_NO_COUNT = 1240, 1241            # (1242: a third line, in 1.14-pre191 to pre203)
 # What R and Entf do at the cursor's place, under the title of the pages with values and of the lists of presets (hot_what, hot_show):
 # the text TXT_HOT0 + one of HOT_BACK (what Entf brings back) + HOT_R if R does something; 0: neither, no text
 TXT_HOT0 = 1243

@@ -261,6 +261,8 @@ def emit_tour_win(a):
     a.label("tour_win_%d" % TOUR_OPP)                     # "Verbesserte Gegner", or "Tempo" faster than the
     cmp_gp(a, STD_MARK, STD_MAGIC)                        # class's own (model.tour_faster)
     a.jcc_near("jne", "tour_win_tune")
+    a.call("opp_perchar")                                 # (both rows hidden: no effect, so they do not count)
+    a.jcc_near("je", "tour_win_tune")
     cmp_gp(a, NEW_VALUE, 0)
     a.jcc_near("jne", "tour_win_yes")
     a.raw("8B 4B 10", "mov         ecx,dword ptr [ebx+10h]")
@@ -286,6 +288,8 @@ def emit_tour_win(a):
     a.jcc_near("jne", "tour_win_tune")
     cmp_gp(a, ITEM_RESPAWN_VALUE, RESPAWN_STD)
     a.jcc_short("jne", "tour_win_yes")
+    a.call("items_peritem")                               # ("Spezial-Items" hidden)
+    a.jcc_near("je", "tour_win_tune")
     cmp_gp(a, ITEM_SPECIAL_VALUE, 0)
     a.jcc_short("jne", "tour_win_yes")
     a.jmp("tour_win_tune")

@@ -239,7 +239,8 @@ A championship with item settings other than the game's goes into the highscore 
 own settings, the same lists as your own settings of *Opponents* (see
 [Highscores](opponents.md#highscores)). The game's values are *Box respawn* 3 s and *Special
 items* 0 %. With *Per item* on, *Special items* does not count, and every cell of the grid must
-have its default. Variants with the share 0 do not count.
+have its default. Variants with the share 0 do not count. A value that you set in the column *Special* does not count for
+an item with its own variants.
 
 ## Good to know
 

@@ -344,11 +344,16 @@ and 7700 bytes of data in a new section, `.mod200`.
     (`key_fall`: the animation, the sound, `fall_t`). It does nothing in the animations 10, 11, 15, 20 and 24. A key
     that is still held after its drop does not start the next one: `km_key` keeps the race time at which it was last read.
 - **Highscore lists of own settings** (1.14, issue #41). `ch_custom` decides from the live
-  settings whether a championship is custom: karts other than 7, *Tempo* other than *Standard*,
-  and with *Pro Figur* on a character's *Tempo* other than *Standard*, a character off or a size
+  settings whether a championship is custom: karts other than 7, with *Pro Figur* off a *Tempo* other than
+  *Standard*, and with *Pro Figur* on a character's *Tempo* other than *Standard*, a character off or a size
   other than 100. A custom championship adds 2 to its championship index before the game folds
   it into the class's block, so it uses free entries of the championship tables. The highscore
   browser shows these lists as classes 22 to 27.
+- **Hidden rows have no effect** (1.14, issue #41). `opp_hidden` says which rows a tab hides: *Tempo* and *Verbesserte
+  Gegner* while *Pro Figur* is on, *Spezial-Items* while *Pro Item* is on, and what the walkthrough has not opened. Each
+  reader of a row asks the same questions first (`opp_perchar`, `items_peritem`, `vars_on`, `tour_open`): the race, `ch_custom`,
+  `ch_opp_stock`, `tour_win` and the lines. The cell *Spezial* of an item with own variants does not count either
+  (`items_custom`). `erw_std` and `erw_random` leave the hidden rows alone. The values stay in the save.
 - **The class line of the result pages** (1.14). The championship result pages 10h, 11h and 12h
   show text 393 with the class's name (332 + class), formatted by STR_FORMAT at 0x4240D7 and
   0x4248B8 and placed by AddLabel(text, x, y) 0x413B10 at x 580 / 620, y 180. `res_class` builds
@@ -568,8 +573,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   They return 0 when nothing is changed or the walkthrough has the part closed. `erw_text` writes one line each for
   *Tuning* (in the tuning class, always), *Gegner*, *Items* and the resets (only what is changed). Then it asks
   `ch_custom`, the check of the highscore lists. When that says "stock", a grey line follows: `TXT_ERW_NONE`, or `TXT_ERW_NO_COUNT`
-  below a changed line. `TXT_ERW_COUNTS` is for own settings without a line: a *Tempo* that *Pro Figur* hides still counts
-  in `ch_custom`. `erw_lines` (the pause page) has no grey line. `km_erwn` counts the lines. From the second on, each puts the button higher (`CHAMP_Y_ERW_UP`). With four lines, `champ_rect` draws the picture smaller (`CHAMP_PICTURE_SMALL`).
+  below a changed line. Own settings always have a line, because a hidden row does not count. `erw_lines` (the pause page) has no grey line. `km_erwn` counts the lines. From the second on, each puts the button higher (`CHAMP_Y_ERW_UP`). With four lines, `champ_rect` draws the picture smaller (`CHAMP_PICTURE_SMALL`).
 - **The texts of the tabs** (`payload/changes.py`). `erw_row_tune`, `erw_row_opp` and
   `erw_row_items` write what the preset does, without its name and the other settings, which the rows show. A built-in preset of
   *Figuren* or *Items* has the text of its list. For all others, `chg_tune`, `chg_chars` and

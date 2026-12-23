@@ -724,8 +724,8 @@ def emit_champ_tables(a):
 
     # Do the "Gegner" settings differ from the stock race (issue #41 point 3; model.opp_custom)?
     # eax = GameParameters. Returns "not equal" if they do; keeps every register. Custom: the
-    # karts (kart_setting) other than 7 ("Zufall" too), "Tempo" other than "Standard" (a save
-    # without STD_MARK has "Standard"), and with "Pro Figur" on (opp_perchar) a character's
+    # karts (kart_setting) other than 7 ("Zufall" too), with "Pro Figur" off "Tempo" other than "Standard" (a save
+    # without STD_MARK has "Standard"), and with it on (opp_perchar; the row "Tempo" is hidden then) a character's
     # "Tempo" other than "Standard" or a character switched off (a save without CHARS_ON_MARK has
     # every one on) or a size ("Größe" of a character or "Du", #41 point 4) other than 100 % (a save
     # without CHARS_SIZE_MARK has 100 % everywhere). "Startplatz" and "Verbessert" count as stock.
@@ -733,6 +733,8 @@ def emit_champ_tables(a):
     # same check without the karts (Hundert gegen 49, #41 point 6; it returns "equal" when stock).
     # Since #43 the settings of "Items" count too (both checks): a respawn time other than 3 s or
     # special items make a race one of own settings, and so does a changed reset (reset_custom).
+    # A row that the page hides has no effect in the race, so it does not count here either (user 2026-12-23): each
+    # condition asks what opp_hidden asks for its row.
     a.label("ch_custom")
     a.raw("51", "push        ecx")
     a.call("kart_setting")
@@ -763,17 +765,18 @@ def emit_champ_tables(a):
     a.label("ch_custom_items_std")
     a.call("reset_custom")                        # the resets (1.14)
     a.jcc_near("jne", "ch_custom_yes")
+    a.call("opp_perchar")
+    a.jcc_short("je", "ch_custom_perchar")
     t_tour(a, TOUR_OPP)
-    a.jcc_short("jb", "ch_custom_perchar")
+    a.jcc_near("jb", "ch_custom_no")
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
-    a.jcc_short("jne", "ch_custom_perchar")
+    a.jcc_near("jne", "ch_custom_no")
     a.raw("83 B8 %s %02X" % (_le(OPP_VALUE), OPP_STANDARD & 0xFF),
           "cmp         dword ptr [eax+%08Xh],%s" % (OPP_VALUE, _imm(OPP_STANDARD)))
     a.jcc_near("jne", "ch_custom_yes")
+    a.jmp("ch_custom_no")
     a.label("ch_custom_perchar")
-    a.call("opp_perchar")
-    a.jcc_short("jne", "ch_custom_no")
     a.raw("33 C9", "xor         ecx,ecx")
     a.label("ch_custom_char")
     a.raw("83 BC 88 %s %02X" % (_le(CHAR_TEMPO_VALUES), OPP_STANDARD & 0xFF),

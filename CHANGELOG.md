@@ -77,7 +77,7 @@ versions stay.
 - **Highscores:** a championship with your own *Gegner* settings gets its own highscore lists,
   one per class and championship, such as *250 cc: eigene Einstellungen* in the highscore
   browser (after the six classes). Own settings are any number of computer karts other than 6, a
-  *Tempo* other than *Standard*, with *Pro Figur* on a character with its own *Tempo* or
+  *Tempo* other than *Standard* (with *Pro Figur* off), with *Pro Figur* on a character with its own *Tempo* or
   switched off, and *Items* other than the game's. *Startplatz* and *Verbesserte Gegner* still
   count as the game's race, so those results go into the usual lists, as do all records you
   already have.
@@ -168,6 +168,10 @@ versions stay.
   On each tab, *Zufall* draws the settings that you see there, such as the preset and the number of computer karts,
   and *Standardwerte* goes back to the original game. If values that you did not save would be lost, the game asks first.
   → [Advanced](docs/advanced.md)
+- **Championship:** a setting that its tab hides has no effect. *Pro Figur* hides *Tempo* and *Verbesserte Gegner*, and
+  *Pro Item* hides *Spezial-Items*. A hidden *Tempo* no longer puts a championship into the lists of own settings, and it
+  no longer blocks *Hundert gegen 49*. The value is back when you see the row again. Entries that you already have stay in
+  their lists. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Advanced](docs/advanced.md#where-to-find-it)
 - **Menu:** two keys work on every page with settings. *R* gives the selected row or cell a random value,
   and *Entf* (Delete) gives it its default. On a tab or a button, they act like *Zufall* and *Standardwerte*.
   A small line under the title says what the keys do for the selected item, and whether *Entf* brings back
