@@ -26,7 +26,7 @@ from mhk2patch.consts import (VAR_ITEM, VAR_BLOCK, ITEM_COL_SPECIAL, CHARS_BASE,
                               SHARE_ROW, FACTOR_ROW, PERITEM_ROW, item_preset_block, item_preset_values,
                               item_std_values, itml_nav, ITML_ITEM_EDIT, ITML_ITEM_BACK,
                               ITEM_COL_LIFE, LIFE_ROW, ITEMD_X_COLS, TXT_ITEMD_NEVER, ITEM_CELL_LIFE0, ITEMS3_MAGIC,
-                              ITEMS3_OLD, ITEMS4_OLD, ITEMS5_OLD, LIFE_HOOKS, ITEM_BIRTH, KART_MEM, PU_HOLE, LIFE_HOLE_CLOSE,
+                              ITEMS3_OLD, ITEMS4_OLD, ITEMS5_OLD, ITEMS6_OLD, LIFE_HOOKS, ITEM_BIRTH, KART_MEM, PU_HOLE, LIFE_HOLE_CLOSE,
                               BALL_FRONT_JE, BALL_FRONT_ORIG, BALL_ROOM_HOOK, BALL_ROOM_ORIG, BALL_MAKE, BALL_NONE,
                               BACK_GAP, BODY_SLOTS_SITE, BODY_SLOTS, BALL_RESERVE, SPEC_DROP, SPECIAL_K,
                               OWNER_GRACE, PAGE_ITEMX, ROW_ITEMD_END, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_ITEMX0, ROW_ROWS, ROW_FALL,
@@ -182,16 +182,28 @@ class PerItem(unittest.TestCase):
         self.assertEqual(model.list_match(presets[7], LIST_OWN0, presets, slots), LIST_OWN0)
 
     def test_traps(self):
-        """The presets of the column "Fallen": only Wurfloch, Fakebox and X-Feld, equally often."""
-        self.assertEqual(ITML_COLUMNS[3], (8, 9, 10, 11, 15))
-        for k, size, hit, special in ((8, 200, 100, 0), (9, 100, 200, 0), (10, 100, 50, 0), (11, 200, 50, 70)):
+        """The presets of only the placed items (the column "Fallen"), and those of all five that stop a kart, each item
+        equally often: the changed strengths only for the items that come."""
+        self.assertEqual(ITML_COLUMNS[2], (5, 6, 7, 9, 10, 12, 13))
+        self.assertEqual(ITML_COLUMNS[3], (8, 11, 15))
+        for k, items, size, hit, special in ((8, (4, 5, 6), 200, 100, 0), (9, (0, 1, 4, 5, 6), 100, 200, 0),
+                                             (10, (0, 1, 4, 5, 6), 100, 50, 0), (11, (4, 5, 6), 200, 50, 70)):
             for (col, item), v, std in zip(ITEM_CELLS, item_preset_values(k), item_std_values()):
-                trap = item in (4, 5, 6)
-                want = {0: 10 * trap, 1: special * trap, ITEM_COL_SIZE: size, ITEM_COL_HIT: hit}.get(col, std)
+                comes = item in items
+                want = {0: 10, 1: special, ITEM_COL_SIZE: size, ITEM_COL_HIT: hit}.get(col, std) if comes else std
                 self.assertEqual(v, want, (k, col, item))
             shares = item_preset_values(k)[:8]
-            self.assertEqual([[model.item_draw(shares, n) for n in range(30)].count(i) for i in range(8)],
-                             [0, 0, 0, 0, 10, 10, 10, 0])
+            self.assertEqual([[model.item_draw(shares, n) for n in range(10 * len(items))].count(i) for i in range(8)],
+                             [10 * (i in items) for i in range(8)])
+
+    def test_strengths_of_items_that_come(self):
+        """No built-in preset with shares changes a strength of an item with the share 0 (all shares 0: drawn by place)."""
+        for k in range(1, ITML_N):
+            values = dict(zip(ITEM_CELLS, item_preset_values(k)))
+            shares = [values[ITEM_COL_SHARE, i] for i in range(8)]
+            for (col, item), v in values.items():
+                if any(shares) and not shares[item]:
+                    self.assertEqual(v, item_cell_table((col, item))[3], (ITEM_PRESETS[k - 1][0], col, item))
 
     def test_nav(self):
         nav = itml_nav()
@@ -346,7 +358,8 @@ class PerItem(unittest.TestCase):
     def test_life(self):
         # the markers; a save of point 3 (ITM3) keeps its cells and gets "Nie" in "Liegezeit", one of
         # point 4 (ITM4) gets seconds in "Dauer", one of ITM5 % in "Treffer" (Seconds.test_convert)
-        self.assertEqual(struct.pack("<I", ITEMS3_MAGIC), b"ITM6")
+        self.assertEqual(struct.pack("<I", ITEMS3_MAGIC), b"ITM7")
+        self.assertEqual(struct.pack("<I", ITEMS6_OLD), b"ITM6")
         self.assertEqual(struct.pack("<I", ITEMS5_OLD), b"ITM5")
         self.assertEqual(struct.pack("<I", ITEMS4_OLD), b"ITM4")
         self.assertEqual(struct.pack("<I", ITEMS3_OLD), b"ITM3")

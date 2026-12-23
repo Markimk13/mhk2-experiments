@@ -130,10 +130,10 @@ versions stay.
   open as the last step of the walkthrough.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43),
   [#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Items](docs/items.md#variants)
-- **Items:** the list of *Pro Item* has a column *Fallen* with four presets that give only *Wurfloch*,
-  *Fakebox* and *X-Feld*: *Große Fallen* (twice as large), *Lang gestoppt* (a hit stops a kart
-  twice as long), *Kurz gestoppt* (half as long) and *Fallen-Chaos* (twice as large, half as long,
-  70 % special items). ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md#per-item)
+- **Items:** the list of *Pro Item* has a column *Fallen* with presets that give only *Wurfloch*,
+  *Fakebox* and *X-Feld*, such as *Große Fallen* (twice as large) and *Fallen-Chaos* (twice as large, hits half as
+  long, 70 % special items). *Lang gestoppt* (a hit stops a kart twice as long) and *Kurz gestoppt* (half as long) give
+  all five items that stop a kart. ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md#per-item)
 - **Items:** four presets of *Pro Item* use the variants: *Wundertüte* (each item weak, normal or strong), *Jackpot* (one
   item in ten is four times as strong), *Turbo-Lotto* (only *Blaulicht* and *Turbodose* in four strengths) and
   *Fallen-Mix* (small and large traps). They are on the list once the variants are open. → [Items](docs/items.md#per-item)

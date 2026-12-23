@@ -383,13 +383,17 @@ ITEMS_HIDDEN_ROW = ROW_ITEM_SPECIAL
 # (name key in texts.py, column of the list, the shares of items 0..7, the special chances, the
 # strength in % of every strength cell, or per column those that are not 100). "Standard": the game
 # (draw by place, no special items, all strengths 100 %). The numbers are in the saves: a new
-# preset goes to the end. Column 3, "Fallen" (user 2026-12-21): only the placed items.
+# preset goes to the end. Column 3, "Fallen" (user 2026-12-21): only the placed items. "Lang gestoppt" and "Kurz
+# gestoppt" have all five items that stop a kart (user 2026-12-24). An item that never comes keeps the game's strengths
+# (item_preset_values): others would only stand in the grid as changed. When the values of a preset change, ITEMS3_MAGIC
+# gets a new one too: tune_defaults then chooses the preset of an older save again (items_again).
 _P = (0,) * ITEMS_N
 ITEM_TRAPS = (4, 5, 6)          # the placed items: Wurfloch, Fakebox, X-Feld
+ITEM_ATTACK = (0, 1) + ITEM_TRAPS       # every item that stops a kart: Lenkrakete and Glibberkugel too
 
 
-def _traps(value):
-    return tuple(value if i in ITEM_TRAPS else 0 for i in range(ITEMS_N))
+def _only(items, value):
+    return tuple(value if i in items else 0 for i in range(ITEMS_N))
 
 
 ITEM_PRESETS = (
@@ -401,14 +405,14 @@ ITEM_PRESETS = (
     ("ip_weak", 2, _P, _P, 50),
     ("ip_chaos", 2, (20, 15, 10, 5, 15, 10, 15, 10), (30,) * ITEMS_N,
      {ITEM_COL_SIZE: 200, ITEM_COL_DUR: 150, ITEM_COL_PUSH: 200, ITEM_COL_HIT: 50, ITEM_COL_REACH: 200}),
-    ("ip_bigtraps", 3, _traps(10), _P, {ITEM_COL_SIZE: 200}),
-    ("ip_longstop", 3, _traps(10), _P, {ITEM_COL_HIT: 200}),
-    ("ip_shortstop", 3, _traps(10), _P, {ITEM_COL_HIT: 50}),
-    ("ip_trapchaos", 3, _traps(10), _traps(70), {ITEM_COL_SIZE: 200, ITEM_COL_HIT: 50}),
+    ("ip_bigtraps", 3, _only(ITEM_TRAPS, 10), _P, {ITEM_COL_SIZE: 200}),
+    ("ip_longstop", 2, _only(ITEM_ATTACK, 10), _P, {ITEM_COL_HIT: 200}),
+    ("ip_shortstop", 2, _only(ITEM_ATTACK, 10), _P, {ITEM_COL_HIT: 50}),
+    ("ip_trapchaos", 3, _only(ITEM_TRAPS, 10), _only(ITEM_TRAPS, 70), {ITEM_COL_SIZE: 200, ITEM_COL_HIT: 50}),
     ("ip_lucky", 2, _P, _P, 100),
     ("ip_jackpot", 2, _P, _P, 100),
     ("ip_turbolotto", 1, (0, 0, 50, 0, 0, 0, 0, 50), _P, 100),
-    ("ip_trapmix", 3, _traps(10), _P, 100),
+    ("ip_trapmix", 3, _only(ITEM_TRAPS, 10), _P, 100),
 )
 # The last ones have variants (user 2026-12-21: "paar neue presets für item varianten finden"): per preset the variants
 # behind "Normal" of every item that comes, as (chance, look, strength in % as in ITEM_PRESETS). In the walkthrough they are
@@ -442,8 +446,8 @@ def item_preset_values(k):
             out.append(shares[item])
         elif col == ITEM_COL_SPECIAL:
             out.append(specials[item])
-        else:
-            out += item_strengths(strength, ((col, item),))
+        else:                                   # (all shares 0: drawn by place, every item comes)
+            out += item_strengths(strength if shares[item] or not any(shares) else 100, ((col, item),))
     return tuple(out)
 
 

@@ -249,8 +249,8 @@ def emit_own_presets(a):
             a.raw("8D 90 " + _le(d), "lea         edx,[eax+%08Xh]" % d)
             a.raw("B9 " + _le(std), "mov         ecx,%s" % _imm(std))
             a.call("item_unsecs")
-    a.raw("C7 80 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS3_MAGIC)),
-          "mov         dword ptr [eax+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS3_MAGIC)))
+    a.raw("C7 80 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS6_OLD)),
+          "mov         dword ptr [eax+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS6_OLD)))
     a.label("items6_done")
     # ITEMS4_OLD: "Dauer" was in %: every cell and own one becomes that % of its game's value
     # (model.items_convert; the other columns stay as they are: 100 or 0 there)
@@ -269,12 +269,17 @@ def emit_own_presets(a):
     a.raw("46", "inc         esi")
     a.raw("83 FE %02X" % len(ITEM_CELLS), "cmp         esi,%s" % _imm(len(ITEM_CELLS)))
     a.jcc_short("jb", "items5_next")
-    a.raw("C7 83 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS3_MAGIC)),
-          "mov         dword ptr [ebx+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS3_MAGIC)))
+    a.raw("C7 83 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS6_OLD)),
+          "mov         dword ptr [ebx+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS6_OLD)))
     a.raw("8B C3", "mov         eax,ebx")
     a.raw("5E", "pop         esi")
     a.raw("5B", "pop         ebx")
     a.label("items5_done")
+    # ITEMS6_OLD: some built-in presets had other values. A chosen one is chosen again, so the save has the values of
+    # this build and still shows the preset, not "Geändert" (0), which keeps its values as the own slots do.
+    ins(a, f"cmp [eax+{ITEMS3_MARK}],{ITEMS6_OLD}; jne items_again_done; mov [eax+{ITEMS3_MARK}],{ITEMS3_MAGIC}",
+        f"push ebx; mov ebx,eax; mov eax,[ebx+{ITEM_PRESET_VALUE}]; test eax,eax; je items_again_own; cmp eax,{ITML_N}; jae items_again_own",
+        "call itml_choose; items_again_own:; mov eax,ebx; pop ebx; items_again_done:")
     # Up to 1.14-pre (#43 point 2) no "Pro Item" and no grid: "Aus", the cells and the own ones as
     # "Standard", the entry "Standard" (#43 point 3)
     a.raw("81 B8 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS3_MAGIC)),

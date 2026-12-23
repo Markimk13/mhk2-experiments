@@ -72,9 +72,9 @@ Press ← or → on the row *Per item* to choose a preset, and Enter to change i
 | *Strong items* (*Starke Items*) | Every strength 200 %, the items by place |
 | *Weak items* (*Schwache Items*) | Every strength 50 %, the items by place |
 | *Chaos* | More attack items, on any place, 30 % special items, large items that reach far and last long, short hits |
+| *Long stop* (*Lang gestoppt*) | Only homing missile, slime ball, black hole, fake box and X-field, a hit stops a kart twice as long |
+| *Short stop* (*Kurz gestoppt*) | The same five items, a hit stops a kart only half as long |
 | *Big traps* (*Große Fallen*) | Only traps, twice as large |
-| *Long stop* (*Lang gestoppt*) | Only traps, a hit stops a kart twice as long |
-| *Short stop* (*Kurz gestoppt*) | Only traps, a hit stops a kart only half as long |
 | *Trap chaos* (*Fallen-Chaos*) | Only traps, twice as large, 70 % special items, hits half as long |
 | *Lucky bag* (*Wundertüte*) | Three variants of every item: 50 % normal, 25 % half as strong (blue icon), 25 % twice as strong (gold icon) |
 | *Jackpot* | The items as in the game, but one in ten is four times as strong (gold icon) |
@@ -82,7 +82,7 @@ Press ← or → on the row *Per item* to choose a preset, and Enter to change i
 | *Trap mix* (*Fallen-Mix*) | Only traps: normal ones, small ones with hits twice as long and large ones with hits half as long |
 
 The traps are the black hole, the fake box and the X-field. The presets with only traps give all three
-equally often, on any place.
+equally often, on any place. *Long stop* and *Short stop* do the same with their five items.
 
 The last four presets use [variants](#variants). In the [walkthrough](walkthrough.md), the list shows
 them when the variants open.

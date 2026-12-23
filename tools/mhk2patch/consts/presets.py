@@ -259,7 +259,9 @@ ITEM_PERITEM_VALUE = ITEMS_BASE + 0x0C
 ITEM_CELL_VALUES = ITEMS_BASE + 0x10
 ITEM_PRESET_VALUE = ITEMS_BASE + 0xA8
 ITEMS3_MARK = ITEMS_BASE + 0xAC
-ITEMS3_MAGIC = 0x364D5449       # "ITM6" ("Dauer" in hundredths of a second)
+ITEMS3_MAGIC = 0x374D5449       # "ITM7" (since 1.14-pre219: the built-in presets have the values of now)
+ITEMS6_OLD = 0x364D5449         # "ITM6" ("Dauer" in hundredths of a second): four presets had other values. A chosen
+                                # built-in preset is chosen again once, "Geändert" and the own slots keep their values
 ITEMS5_OLD = 0x354D5449         # "ITM5" (1.14-pre87): "Treffer" in hundredths of a second too (ITEM5_HIT_STD)
 ITEMS4_OLD = 0x344D5449         # "ITM4" (#43 point 4: the cells of "Liegezeit" are valid): "Dauer" in %
 ITEMS3_OLD = 0x334D5449         # "ITM3" (point 3's builds): every cell but "Liegezeit"; its three cells and
