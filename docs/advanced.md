@@ -83,6 +83,7 @@ only the keys that do something there.
   of an item is between 50 % and 400 % of the game's value.
 - In the table of the variants, *R* never adds or deletes a variant. *Delete* on *New variant* (*Neue Variante*) or
   *Back* restores all variants of the item.
+- On the name of a variant, *R* does nothing. *Delete* restores the name from the preset.
 - Hold the key, and it still counts once. Press it again for another value.
 - The keys do nothing while you type a name or while the game asks a question.
 

@@ -131,7 +131,7 @@ def emit_hot_input(a):
     # else its strengths; then the page anew, the cursor where it was ("Zurück" when "Neue Variante" is gone).
     ins(a, f"hot_item:; cmp eax,{ITEMX_ALL}; je hot_item_cells")
     t_tour(a, TOUR_VARS)
-    ins(a, f"jb hot_item_cells; sub esp,{VAR_W}; mov edi,esp; call vars_base; call var_save; add esp,{VAR_W}; jmp hot_item_page",
+    ins(a, f"jb hot_item_cells; sub esp,{VAR_W}; mov edi,esp; call vname_base; call vars_base; call var_save; add esp,{VAR_W}; jmp hot_item_page",
         "hot_item_cells:; mov edx,eax; or ecx,-1; call hot_cells; call itml_match",
         f"hot_item_page:; push {SEL}; push [esi+0x140]; mov ecx,esi")
     a.call(PAGE_SET)

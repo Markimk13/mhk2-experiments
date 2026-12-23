@@ -125,10 +125,11 @@ versions stay.
   lists of own settings.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md)
 - **Items:** with *Pro Item*, each item can have up to five variants, and chance decides which one a kart
-  gets. Each variant is a row with its share, its icon in the race and its strengths (up to 1200 %). The table
-  shows the icon as a picture, in nine looks. Every item starts with *Normal* and *Spezial*, three times as
-  strong; the variants open as the last step of the walkthrough.
-  ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md#variants)
+  gets. Each variant is a row with a name that you can change, its share, its icon in the race (nine looks) and its
+  strengths (up to 1200 %). Every item starts with *Normal* and *Spezial*, three times as strong; the variants
+  open as the last step of the walkthrough.
+  ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43),
+  [#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Items](docs/items.md#variants)
 - **Items:** the list of *Pro Item* has a column *Fallen* with four presets that give only *Wurfloch*,
   *Fakebox* and *X-Feld*: *Große Fallen* (twice as large), *Lang gestoppt* (a hit stops a kart
   twice as long), *Kurz gestoppt* (half as long) and *Fallen-Chaos* (twice as large, half as long,
@@ -397,7 +398,8 @@ versions stay.
   of these markers gets *Pro Item* off and *Standard*.
 - `settings.dat`: the variants of the items are in championship tables that the game never uses, five runs
   of 840 bytes from 0x8C78 on, with the marker `VARI`. The marker of the walkthrough is `TOU3` now. A save of
-  1.14-pre converts once.
+  1.14-pre converts once. The names of the variants are in highscore entries and championship tables that the game
+  never uses, with the marker `VNAM`.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [How it works](docs/how-it-works.md#save-file)
 - `settings.dat`: the own presets of *Figuren* and *Items* are in the free highscore entries 48 to 55
   (0x23F0), eight slots of 90 bytes for each list, with the marker `LOT8` (0x2A20). A save of 1.14-pre

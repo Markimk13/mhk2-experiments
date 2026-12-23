@@ -814,39 +814,40 @@ CHARS_ITEM_SAVE = len(CHARS_ITEM_ROWS)            # ... of "Figuren"
 ITEMD_X_VARS = 228.0
 # The page of an item's variants (PAGE_VARS), a table like the grid (user 2026-12-23: "varianten tabelle umkehren"): a row
 # per variant. Row v has VARS_COLS items from v * VARS_COLS on: the share, the look (the icon as a picture, pics.py), the
-# strengths, an empty one, "Löschen" (not in the first row; empty labels where there is nothing). Then "Neue Variante",
-# "Zurück", the explanation, the headings of the columns, the names of the rows (right-aligned), the title.
+# strengths, the name (a button that opens the game's name page), "Löschen" (both not in the first row; empty labels where there is
+# nothing). Then "Neue Variante", "Zurück", the explanation, the headings of the columns, "Normal" (no button), the title.
 VARS_SHIFT = 3
 VARS_COLS = 1 << VARS_SHIFT
 VARS_COL_SHARE, VARS_COL_LOOK, VARS_COL_STR = 0, 1, 2
 VARS_COL_DEL = VARS_COLS - 1
 VARS_HEADS = VARS_COL_STR + VAR_STRENGTHS
-assert VARS_HEADS < VARS_COL_DEL
+VARS_COL_NAME = VARS_HEADS
+assert VARS_COL_NAME + 1 == VARS_COL_DEL
 VARS_CELLS = VAR_MAX * VARS_COLS
 VARS_ITEM_NEW, VARS_ITEM_BACK, VARS_ITEM_INFO, VARS_ITEM_HEADS = range(VARS_CELLS, VARS_CELLS + 4)
-VARS_ITEM_NAMES = VARS_ITEM_HEADS + VARS_HEADS
-VARS_ITEM_TITLE = VARS_ITEM_NAMES + VAR_MAX
+VARS_ITEM_NORMAL = VARS_ITEM_HEADS + VARS_HEADS
+VARS_ITEM_TITLE = VARS_ITEM_NORMAL + 1
 VARS_Y_HEAD, VARS_Y0, VARS_Y_STEP, VARS_Y_INFO, VARS_Y_BUTTONS = 112, 150, 50, 412, 520
 VARS_X_BUTTONS = 150.0
-VARS_W_NAMES, VARS_W_DEL = 95, 90          # how wide the rows' names and "Löschen" (with one of its arrows) are
+VARS_W_NAMES, VARS_W_DEL = 120, 104        # how wide the rows' names and "Löschen" with their arrows are
+VARS_NAME_WIDE = 96             # (name_width) a typed name wider than that is drawn smaller
 VARS_LOOK_ROOM = 11             # the spaces between the arrows of a look, for its picture
 
 
 def vars_x(item):
-    """The x of the columns of an item's page (0..799): the share, the look, its strengths, "Löschen", all centred there, and
-    the right edge of the rows' names. The four strengths of the Wurfloch stand as close as their headings allow; an item
+    """The x of the columns of an item's page (0..799), whose texts are centred there: (the share, the look, its strengths,
+    "Löschen"), the rows' names. The four strengths of the Wurfloch stand as close as their headings allow; an item
     with fewer has them further apart. All of it in the middle."""
     n = len(var_cells(item))
-    xs = [82, 176, 260, 343, 437, 533, 632] if n == VAR_STRENGTHS else [95 + 105 * k for k in range(n + 3)]
-    left = (800 - (VARS_W_NAMES + xs[-1] + VARS_W_DEL // 2)) // 2 + VARS_W_NAMES
+    xs = [120, 214, 298, 381, 475, 571, 662] if n == VAR_STRENGTHS else [125 + 105 * k for k in range(n + 3)]
+    left = (800 - (VARS_W_NAMES // 2 + xs[-1] + VARS_W_DEL // 2)) // 2 + VARS_W_NAMES // 2
     return [left + x for x in xs], left
 
 
 def vars_x_row(item):
-    """The same as the item's row of the table in the code: per column x from the page's middle, in the empty one the
-    names' as a right edge (800 + x)."""
+    """The same as the item's row of the table in the code: per column x from the page's middle."""
     (share, look, *strengths, delete), names = vars_x(item)
-    row = [share, look] + strengths + [400] * (VAR_STRENGTHS - len(strengths)) + [names - 400, delete]
+    row = [share, look] + strengths + [400] * (VAR_STRENGTHS - len(strengths)) + [names, delete]
     return [float(x - 400) for x in row]
 
 

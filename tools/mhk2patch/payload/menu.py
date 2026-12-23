@@ -199,6 +199,8 @@ def emit_result_input(a):
     t_mov(a, "ebx", GP_POINTER)
     a.raw("83 BB %s %02X" % (_le(OWN_FLAG), OWN_FLAG_SEED), "cmp         dword ptr [ebx+%08Xh],%s" % (OWN_FLAG, _imm(OWN_FLAG_SEED)))
     a.jcc_near("je", "seed_update")
+    a.raw("83 BB %s %02X" % (_le(OWN_FLAG), OWN_FLAG_VAR), "cmp         dword ptr [ebx+%08Xh],%s" % (OWN_FLAG, _imm(OWN_FLAG_VAR)))
+    a.jcc_near("je", "vname_update")
     a.raw("83 BB %s 01" % _le(OWN_FLAG), "cmp         dword ptr [ebx+%08Xh],1" % OWN_FLAG)
     a.jcc_near("jne", "name_confirm_check")
     t_lea(a, "eax", STR_MENU_BACK)

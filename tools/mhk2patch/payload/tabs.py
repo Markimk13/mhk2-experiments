@@ -25,6 +25,7 @@ def f32(x):
 # the lists of presets whose changed values a step keeps: prefix, the values (dwords), how many, the preset copied last
 KEPT = (("tune", TUNE_VALUES, PRESET_VALUES, TUNE_LAST), ("figl", CHAR_TEMPO_VALUES, CHARS_PRESET_ROWS, FIGL_LAST),
         ("itml", ITEM_CELL_VALUES, len(ITEM_CELLS), ITML_LAST))
+ITEM_BLOCKS = ((var_block(0), VAR_BLOCK), (vname_item(0, 0), VNAME_SET))      # ... behind those of "Items": the variants, their names
 
 
 def step_loop(a, p, own, tour):
@@ -227,8 +228,8 @@ def emit_tabs_input(a):
         base = (f"mov eax,[ebx+{TUNE_LAST}]; cmp eax,{PRESETS_ALL}; jb keep_tune_base; mov eax,{TUNE_PRESET_DEFAULT}; keep_tune_base:"
                 if p == "tune" else f"call {p}_base")
         ins(a, f"keep_{p}:; pushad; {base}; inc eax; mov [ebp+{keep}],eax; lea esi,[ebx+{values}]; lea edi,[ebp+{at(a, 'km_keep_' + p, 4)}]; mov ecx,{n}; rep movsd",
-            *([f"lea esi,[ebx+{var_block(0)}]; mov ecx,{VAR_BLOCK // 4}; rep movsd"] if p == "itml" else []), "popad; ret",
+            *([f"lea esi,[ebx+{off}]; mov ecx,{size // 4}; rep movsd" for off, size in ITEM_BLOCKS] if p == "itml" else []), "popad; ret",
             f"keep_back_{p}:; pushad; mov eax,[ebp+{keep}]; mov [ebp+{keep}],0; dec eax; mov [ebx+{last}],eax",
             *([f"mov [ebx+{CHARS_PRESET_VALUE if p == 'figl' else ITEM_PRESET_VALUE}],0"] if p != "tune" else []),
             f"lea esi,[ebp+{at(a, 'km_keep_' + p, 4)}]; lea edi,[ebx+{values}]; mov ecx,{n}; rep movsd",
-            *([f"lea edi,[ebx+{var_block(0)}]; mov ecx,{VAR_BLOCK // 4}; rep movsd"] if p == "itml" else []), "popad; ret")
+            *([f"lea edi,[ebx+{off}]; mov ecx,{size // 4}; rep movsd" for off, size in ITEM_BLOCKS] if p == "itml" else []), "popad; ret")

@@ -46,6 +46,25 @@ class Storage(unittest.TestCase):
         self.assertEqual(K.VAR_ITEM, 2 + K.VAR_REC * (K.VAR_MAX - 1))
         self.assertEqual(K.VAR_BLOCK, K.VAR_ITEM * K.ITEMS_N)
 
+    def test_places_of_the_names(self):
+        """Every item of every set has its own room, in entries that no list, no block and no marker uses."""
+        size = K.VNAME_ITEM
+        spans = [(K.vname_item(k, i), K.vname_item(k, i) + size) for k in range(1 + K.LIST_SLOTS) for i in range(K.ITEMS_N)]
+        self.assertEqual([b - spans[0][0] for _, b in spans[:K.ITEMS_N]], [size * (i + 1) for i in range(K.ITEMS_N)])     # (keep_itml: in one piece)
+        spans += [(K.var_block(k), K.var_block(k) + K.VAR_BLOCK) for k in range(1 + K.LIST_SLOTS)]
+        spans += [(m, m + 4) for m in (K.VAR_MARK, K.VNAME_MARK)]
+        spans.sort()
+        for (_, end), (start, _) in zip(spans, spans[1:]):
+            self.assertLessEqual(end, start)
+        others = K.HS_USED - set(K.HS_VNAMES) | {b + t for b in K.HS_BASES for t in range(8)}
+        for a, b in spans:
+            if a < K.CHAMP_TABLE:
+                self.assertFalse({(a - 0x234) // 0xB4, (b - 1 - 0x234) // 0xB4} - set(K.HS_VNAMES))
+                self.assertFalse(others & set(K.HS_VNAMES))
+            else:
+                self.assertFalse({(a - K.CHAMP_TABLE) // K.CHAMP_ENTRY, (b - 1 - K.CHAMP_TABLE) // K.CHAMP_ENTRY} & (K.CH_USED | K.CH_CUSTOM_USED))
+                self.assertLessEqual(b, K.CHAMP_TABLE + 60 * K.CHAMP_ENTRY)
+
     def test_two_by_themselves(self):
         """A save, slot or preset from before has "Normal" and "Spezial": three times the values that the special items
         grew by, at their chance, gold and large."""
@@ -238,12 +257,19 @@ class Page(unittest.TestCase):
         for item in range(K.ITEMS_N):
             xs, names = K.vars_x(item)
             self.assertEqual(len(xs), 3 + len(K.var_cells(item)))
-            self.assertGreaterEqual(names - K.VARS_W_NAMES, 12)
-            self.assertLessEqual(xs[-1] + 37 + 18, 798)
+            self.assertGreaterEqual(names - K.VARS_W_NAMES // 2, 12)
+            self.assertLessEqual(xs[-1] + K.VARS_W_DEL // 2, 788)
             self.assertGreaterEqual(min(b - a for a, b in zip([names] + xs, xs)), 82)
-            self.assertLessEqual(abs(names - K.VARS_W_NAMES + xs[-1] + K.VARS_W_DEL // 2 - 800), 1)            # in the middle of the page
+            self.assertLessEqual(abs(names - K.VARS_W_NAMES // 2 + xs[-1] + K.VARS_W_DEL // 2 - 800), 1)            # in the middle of the page
             row = K.vars_x_row(item)
-            self.assertEqual((len(row), row[K.VARS_COL_DEL], row[K.VARS_HEADS]), (K.VARS_COLS, xs[-1] - 400, names - 800))
+            self.assertEqual((len(row), row[K.VARS_COL_DEL], row[K.VARS_COL_NAME]), (K.VARS_COLS, xs[-1] - 400, names - 400))
+
+    def test_names_fit(self):
+        """The widest name of eight letters in small letters, and one just not small, with the arrows, in the names' column."""
+        px = lambda name, scale: K.name_width(name) * scale / 0.6 / 0.86 + 2 * 25 * scale
+        self.assertGreater(K.name_width("W" * K.VNAME_LEN), K.VARS_NAME_WIDE)
+        self.assertLessEqual(px("W" * K.VNAME_LEN, 0.38), K.VARS_W_NAMES)
+        self.assertLessEqual(K.VARS_NAME_WIDE * 0.5 / 0.6 / 0.86 + 25, K.VARS_W_NAMES)
 
     def test_looks(self):
         """Left and right go round all nine; the texts name each, the usual one as such."""
@@ -263,10 +289,14 @@ class Page(unittest.TestCase):
             t = dict(text_overrides(lang, lines_only=True))
             for k in range(K.TXT_VARS, K.TXT_VARS_END):
                 self.assertIn(k, t, (lang, k))
-            for k in [K.TXT_VARS_LOOK, K.TXT_VARS_PCT, K.TXT_VARS_STR, K.TXT_VARS_SECS, K.TXT_VARS_NEVER,
-                                                                       K.TXT_VARS_N, K.TXT_VARS_SPECIAL, K.TXT_VARS_DEL]:
+            for k in [K.TXT_VARS_LOOK, K.TXT_VARS_PCT, K.TXT_VARS_STR, K.TXT_VARS_SECS, K.TXT_VARS_NEVER, K.TXT_VNAME_SMALL, K.TXT_VARS_DEL]:
                 text = t[k].replace("%s", "120 s") % ((1200,) if "%d" in t[k] else ())
-                self.assertLess(len(text), 0x40 if k in (K.TXT_VARS_N, K.TXT_VARS_SPECIAL) else 0x80, (lang, k))
+                self.assertLess(len(text), 0x80, (lang, k))
+            # the usual names (20h bytes on the stack), in large letters
+            for name in [t[K.TXT_VARS_SPECIAL]] + [t[K.TXT_VARS_N] % v for v in range(2, K.VAR_MAX + 1)]:
+                self.assertLess(len(name), 0x20)
+                self.assertLessEqual(K.name_width(name), K.VARS_NAME_WIDE)
+            self.assertLess(len(t[K.TXT_VNAME_PROMPT] % (t[K.TXT_VARS_N] % 5)), 0x80)
             self.assertLess(len(t[K.TXT_VARS_SHARE] % (100, 100)), 0x80)
             btn = t[K.TXT_VARS_BTN_FMT] % " / ".join(["20"] * 5)
             self.assertLess(len(btn), 0x80)

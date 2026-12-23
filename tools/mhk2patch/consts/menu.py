@@ -147,6 +147,8 @@ TXT_VARS = TXT_ITML_HEAD0 + 8
 TXT_VARS_COL0 = TXT_VARS + 20
 TXT_VARS_LOOK0 = TXT_VARS_COL0 + VARS_HEADS_TXT
 TXT_VARS_END = TXT_VARS_LOOK0 + len(VAR_LOOKS)
+# ... a variant's name in its row, a wide one (VARS_NAME_WIDE); its explanation; the title and the prompt of the name page
+TXT_VNAME, TXT_VNAME_SMALL, TXT_VNAME_INFO, TXT_VNAME_TITLE, TXT_VNAME_PROMPT = range(1251, 1256)
 TXT_ITEMD_NEVER = TXT_ITEM_NAME0 + ITEMS_N     # #43 point 4: "Liegezeit: Nie" (the cell's value 0)
 # The grid's follow-up: the items' names are plain (TXT_ITEM_NAME0..), the grid shows them through
 # TXT_ITEMD_NAME_FMT; "Alle Items"; the details page's title "Stärken: %s"; the line of a button
@@ -397,6 +399,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_hitv", _KM_BYTES),       # per kart (car+304h): the variant of the item that hit it last (pu_hit<kind> -> hit_t<kind>)
             ("km_var", VAR_W * ITEMS_N),  # per item: its variants, expanded (vars_race -> var_load; VAR_W)
             ("km_vpage", VAR_W),          # ... of the item on the page of the variants
+            ("km_vname", 4),              # ... the variant that the name page is for (vars_rename)
             ("km_pics", 4 * 2),           # ... its icon and the white tile (rasters, 0: not there; vars_build, vars_pics)
             ("km_varstd", 4),             # 1: var_load takes the game's strengths and km_special (vars_race without "Pro Item")
             ("km_gsv", GS_ITEMS_END * VAR_MAX),     # per variant: GameSettings' [PowerUpInfo] (offsets as in GameSettings)
@@ -423,9 +426,9 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_tab", 4),                # the tab of "Zufall" / "Standardwerte" (what they change; the question goes back there)
             ("km_tabedit", 4),            # 1: a tab's row opened the table (it goes back there, else to the list)
             # the values of "Geändert" that a tab's row has stepped away from (tab_step): the preset they came from + 1 (0:
-            # none), then the values as in GameParameters, for "Items" the variants behind them
+            # none), then the values as in GameParameters, for "Items" the variants and their names behind them
             ("km_keep_tune", 4 + 4 * PRESET_VALUES), ("km_keep_figl", 4 + 4 * CHARS_PRESET_ROWS),
-            ("km_keep_itml", 4 + 4 * len(ITEM_CELLS) + VAR_BLOCK),
+            ("km_keep_itml", 4 + 4 * len(ITEM_CELLS) + VAR_BLOCK + VNAME_SET),
             ("km_tabpage", 4),            # the page that is being built (tabs_build)
             ("km_erwn", 4),               # the lines under "Erweitert" (1..4) or on the pause page (0..3)
             ("km_chgn", 4),               # the list of changed values on "Erweitert": how many did not fit (chg_add)

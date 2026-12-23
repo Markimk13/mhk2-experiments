@@ -390,6 +390,12 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   messages first call `hit_var`, which writes down the variant for the kart that is hit (`km_hitv`).
   `model.py` has the same rules: `var_load`, `var_save`, `var_draw`, `var_pct`, `var_share_step`, `var_add` and
   `var_delete`.
+- **Names of the variants** (`emit_vnames`, `emit_vars_rename`). `vname_text` gives a row its own name, or *Spezial* for the
+  large gold icon, else *Variante N*. A name wider than `VARS_NAME_WIDE` is drawn smaller. `vars_rename` opens the
+  game's name page (13h) with `OWN_FLAG` = 3. `vname_update` handles its input, and `name_char` takes no ninth
+  character. The names follow the values: `vars_choose`, `vars_store`, `vars_clear` and `vars_equal` do the same
+  with them as with the blocks. So a preset with another name counts as *Geändert*. It does not count as own
+  settings in the highscore lists.
 - **Pictures on a menu page** (`payload/pics.py`). `pic_tex` gives the raster of a texture file. It looks for the
   file's name in the texture manager's list (0x4082B0, +18h) and calls the game's loader (0x480AA0) only when
   it is not there. `menu_pics` takes the place of the call that draws the menu's items (0x41553F). After the items, it lets the
@@ -1151,6 +1157,17 @@ patch keeps its records.
 
   The strengths of *Normal* are the grid's cells. Up to 1.14-pre184 the shares were percentages with the sum 100. Such a
   save has 0 in the bits 3..7 and keeps its odds.
+- **Names of the variants** (1.14). A set has 256 bytes: for each of the eight items four names of 8 bytes, padded with
+  zeros, for the variants behind *Normal*. An empty name means the usual one. Set 0 belongs to the values now, 1 to 8 to the own
+  slots of *Items*. `VNAM` at 0x8F1C marks a save that has them. Without it, all names become empty once.
+
+  | Offset | Sets |
+  | --- | --- |
+  | 0x938 | 0 to 3, in the highscore entries 10 to 15, which the game never uses |
+  | 0xA7D0 | 4 and 5, in the championship tables 56 to 59 |
+  | 0x8930 | 6, in the championship tables 0 and 1 |
+  | 0x8F20, 0x9498 | 7, in two halves of four items, behind the first two runs of variants |
+  | 0x9A10, 0x9F88 | 8, in two halves, behind the third and the fourth run |
 - **Own presets of Figuren and Items** (1.14). The free highscore entries 48 to 55, offset 0x23F0:
   eight slots of *Figuren*, then eight of *Items* at 0x26C0, 90 bytes each: the values as 36 words (*Figuren*
   uses 29), the name (16 bytes, empty: *Eigene N*) and a word that is 1 in a filled slot. In entry 56:

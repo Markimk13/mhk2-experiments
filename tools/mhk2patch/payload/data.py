@@ -334,7 +334,10 @@ def emit_menu_data(a, version, hsv_all):
            "Items: per row the value where the larger steps begin, and those")
     a.label("vars_x_cols")
     a.data(b"".join(struct.pack("<%df" % VARS_COLS, *vars_x_row(i)) for i in range(ITEMS_N)),
-           "Items variants: per item x of its columns, in the empty one that of the rows' names")
+           "Items variants: per item x of its columns")
+    a.label("vname_tab")
+    a.data(b"".join(struct.pack("<H", vname_item(k, i)) for k in range(1 + LIST_SLOTS) for i in range(ITEMS_N)),
+           "Items variants: where the names of an item are in GameParameters, eight items per set")
     a.label("var_looks")
     a.data(bytes(VAR_LOOKS), "Items: the marks in the order of left and right")
     a.label("pic_items")

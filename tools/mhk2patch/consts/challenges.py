@@ -124,6 +124,7 @@ TXT_EDIT_CAPTION0 = 764         # 764, 765
 ACH_PRESETS_SCALE = 0.55        # (the others 0.6): 14 names take three lines
 CONF_Y_RESET_INFO = 184         # the line of what a reset clears, above the buttons at CONF_Y_OWN
 OWN_FLAG_SEED = 2                             # OWN_FLAG while the name page takes a seed
+OWN_FLAG_VAR = 3                              # ... the name of a variant (vars_rename)
 TXT_CH_SAVE, TXT_CH_SAVED, TXT_CH_LIST, TXT_CHL_TITLE, TXT_CHL_ROW, TXT_CHL_ROW_DAILY, TXT_CHL_EMPTY, \
     TXT_CH_VALUES, TXT_CHL_DELETE, TXT_CHL_SEED, TXT_CHL_SEED_TITLE, TXT_CHL_SEED_PROMPT = range(188, 200)
 TXT_CH_TOP = 763                # TXT_CH_VALUES, TXT_CH_TOP: a challenge's values in three short lines between its pictures, the top speed behind the last

@@ -291,6 +291,35 @@ def var_block(k):
     return VAR_RUNS[k >> 1] + (k & 1) * VAR_BLOCK
 
 
+# The names of the variants (user 2026-12-23): VNAME_LEN characters, padded with zeros, for each variant behind "Normal" of an
+# item (all zeros: "Spezial" / "Variante 3"), per block of variants a set of them: 0 the values now, k own slot k. A name counts
+# as a change of the preset, but not as an own setting for the highscore lists. The sets sit in entries that nothing uses: 0..3 in the
+# highscore entries 10..15 (50 cc, tracks 11..16; HS_USED), 4 and 5 in the championship tables 56..59, 6 in 0 and 1 (the game keeps
+# no highscore for these ids), 7 and 8 in halves of four items behind the blocks of the first four runs. VNAME_MARK: a save
+# without it gets zeros once (vars_defaults).
+VNAME_LEN = 8
+VNAME_ITEM = VNAME_LEN * (VAR_MAX - 1)
+VNAME_SET = VNAME_ITEM * ITEMS_N
+VNAME_MARK = VAR_MARK + 4
+VNAME_MAGIC = 0x4D414E56        # "VNAM"
+HS_VNAMES = tuple(range(10, 16))
+VNAME_REST = 2 * VAR_BLOCK + 8  # behind the blocks of a run (and behind both markers in the first one)
+VNAME_SPANS = ((0x234 + HS_VNAMES[0] * 0xB4, 4 * VNAME_SET), (CHAMP_TABLE + 56 * CHAMP_ENTRY, 2 * VNAME_SET), (CHAMP_TABLE, VNAME_SET)) + tuple(
+    (run + VNAME_REST, VNAME_SET // 2) for run in VAR_RUNS[:4])
+assert 4 * VNAME_SET <= len(HS_VNAMES) * 0xB4 and 2 * VNAME_SET <= 4 * CHAMP_ENTRY and VNAME_SET <= 2 * CHAMP_ENTRY
+assert VNAME_REST + VNAME_SET // 2 <= VAR_RUN_SIZE and VNAME_MARK + 4 == VAR_RUNS[0] + VNAME_REST
+assert sum(n for _, n in VNAME_SPANS) == (1 + LIST_SLOTS) * VNAME_SET
+
+
+def vname_item(k, item):
+    """Where the names of the variants 1.. of an item in set k are in GameParameters."""
+    pos = k * VNAME_SET + item * VNAME_ITEM
+    for start, size in VNAME_SPANS:
+        if pos < size:
+            return start + pos
+        pos -= size
+
+
 assert ITEMS_END == CHARS_BASE and ITEM_SPECIAL_VALUE + 4 <= ITEM_PERITEM_VALUE
 assert ITEM_CELL_VALUES + 4 * len(ITEM_CELLS) <= ITEM_PRESET_VALUE < ITEMS3_MARK < ITEMS_END
 assert ITEM_OWN_VALUES + 4 * len(ITEM_CELLS) <= ITEMS_BASE

@@ -1,5 +1,5 @@
 """The variants of the items (1.14, VAR_MAX in consts/tuning.py): their blocks in settings.dat (vars_defaults,
-vars_copy, vars_equal), an item's variants expanded and written back (var_load, var_save), all of them at the
+vars_copy, vars_equal), their names (vname_...), an item's variants expanded and written back (var_load, var_save), all of them at the
 race start (vars_race), the steps of a strength and of a share, a share in percent, a variant more and one less. The model's functions
 of the same names say what each one does. The race side is in items.py, the page in variants_page.py.
 """
@@ -15,11 +15,15 @@ def emit_vars_store(a):
     """The blocks: zeros in a save from before (vars_defaults), a list's entry and the values now (vars_copy,
     vars_equal), whether they count (vars_on), whether they make the race one of own settings (vars_custom)."""
     # eax = GameParameters. Keeps every register.
-    ins(a, "vars_defaults:", f"cmp [eax+{VAR_MARK}],{VAR_MAGIC}; je vars_defaults_out",
+    ins(a, "vars_defaults:", f"cmp [eax+{VAR_MARK}],{VAR_MAGIC}; je vars_defaults_names",
         "push eax; push ecx; push edx; push edi; mov edx,eax; xor eax,eax")
     for run in VAR_RUNS:
         ins(a, f"lea edi,[edx+{run}]; mov ecx,{VAR_RUN_SIZE // 4}; rep stosd")
-    ins(a, f"mov [edx+{VAR_MARK}],{VAR_MAGIC}", "pop edi; pop edx; pop ecx; pop eax", "vars_defaults_out:; ret")
+    ins(a, f"mov [edx+{VAR_MARK}],{VAR_MAGIC}", "pop edi; pop edx; pop ecx; pop eax")
+    ins(a, f"vars_defaults_names:; cmp [eax+{VNAME_MARK}],{VNAME_MAGIC}; je vars_defaults_out", "push eax; push ecx; push edx; push edi; mov edx,eax; xor eax,eax")
+    for start, size in VNAME_SPANS:
+        ins(a, f"lea edi,[edx+{start}]; mov ecx,{size // 4}; rep stosd")
+    ins(a, f"mov [edx+{VNAME_MARK}],{VNAME_MAGIC}", "pop edi; pop edx; pop ecx; pop eax", "vars_defaults_out:; ret")
 
     # Do the blocks count? "not equal": no (a save without them; the variants are not open yet). eax = GameParameters.
     # Keeps every register.
@@ -37,18 +41,18 @@ def emit_vars_store(a):
         f"add edi,eax; lea edi,[ebx+edi+{VAR_RUNS[0]}]", "vars_ptr_out:; pop eax; ret")
 
     # vars_choose: the block of entry eax becomes the one of the values now (zeros for one without variants); vars_store:
-    # the other way; vars_clear: the entry's becomes zeros. ebx = GameParameters. Keep every register.
-    ins(a, "vars_choose:; pushad; call vars_ptr; mov esi,edi", f"lea edi,[ebx+{var_block(0)}]",
+    # the other way; vars_clear: the entry's becomes zeros. The names go with it. ebx = GameParameters. Keep every register.
+    ins(a, "vars_choose:; call vname_choose; pushad; call vars_ptr; mov esi,edi", f"lea edi,[ebx+{var_block(0)}]",
         "vars_copy:", f"mov ecx,{VAR_BLOCK // 4}; test esi,esi; je vars_copy_none", "rep movsd; popad; ret",
         "vars_copy_none:; xor eax,eax; rep stosd; popad; ret",
-        "vars_store:; pushad; call vars_ptr", f"lea esi,[ebx+{var_block(0)}]; jmp vars_copy",
-        "vars_clear:; pushad; call vars_ptr; xor esi,esi; jmp vars_copy")
+        "vars_store:; call vname_store; pushad; call vars_ptr", f"lea esi,[ebx+{var_block(0)}]; jmp vars_copy",
+        "vars_clear:; call vname_clear; pushad; call vars_ptr; xor esi,esi; jmp vars_copy")
 
-    # Is the block of entry eax that of the values now? "equal" if so. ebx = GameParameters. Keeps every register.
+    # Are the block and the names of entry eax those of the values now? "equal" if so. ebx = GameParameters. Keeps every register.
     ins(a, "vars_equal:; pushad; call vars_ptr; xor ecx,ecx",
         "vars_equal_next:", f"mov eax,[ebx+ecx*4+{var_block(0)}]; test edi,edi; jne vars_equal_own",
         "test eax,eax; jne vars_equal_out; jmp vars_equal_same", "vars_equal_own:; cmp eax,[edi+ecx*4]; jne vars_equal_out",
-        "vars_equal_same:", f"inc ecx; cmp ecx,{VAR_BLOCK // 4}; jb vars_equal_next; cmp eax,eax",
+        "vars_equal_same:", f"inc ecx; cmp ecx,{VAR_BLOCK // 4}; jb vars_equal_next; mov eax,[esp+28]; call vname_equal",
         "vars_equal_out:; popad; ret")
 
     # "not equal": an item has changed variants that a kart can draw (model.vars_custom). eax = GameParameters. Keeps
@@ -59,6 +63,54 @@ def emit_vars_store(a):
         f"add edx,{VAR_REC}; jmp vars_custom_var",
         "vars_custom_next:", f"add esi,{VAR_ITEM}; dec edi; jne vars_custom_item",
         "vars_custom_no:; cmp eax,eax", "vars_custom_out:; popad; ret")
+
+
+def emit_vnames(a):
+    """The names of the variants (VNAME_ in consts/presets.py): where they are (vname_ptr, vname_at), whole sets with the entries of
+    the list (vname_choose, vname_store, vname_clear, vname_equal), those of an item or a variant as the preset has them that the
+    values came from (vname_base, vname_std), a variant's name (vname_text)."""
+    # edi = the names of item ecx in set eax. ebx = GameParameters, ebp = tune_T. Keeps the other registers.
+    ins(a, f"vname_ptr:; lea edi,[ecx+eax*8]; movzx edi,word [ebp+edi*2+{at(a, 'vname_tab')}]; add edi,ebx; ret")
+    assert ITEMS_N == 8
+    # edi = the name of variant edx (1..) of the item on the page (ITEMX_SEL) in set eax.
+    ins(a, f"vname_at:; push ecx; mov ecx,ds:[{ITEMX_SEL}]; call vname_ptr; lea edi,[edi+edx*8-8]; pop ecx; ret")
+    assert VNAME_LEN == 8
+    # The set of entry eax of the list -> eax, with the flags of test eax,eax: below 0 for a built-in preset, which has no names.
+    ins(a, f"vname_set:; sub eax,{LIST_OWN0 - 1}; jg vname_set_own; or eax,-1", "vname_set_own:; test eax,eax; ret")
+
+    # All names of set eax (below 0: zeros) into set edx; vname_copy_item: only those of item ecx. Keep every register.
+    ins(a, "vname_copy:; push ecx; xor ecx,ecx", f"vname_copy_next:; call vname_copy_item; inc ecx; cmp ecx,{ITEMS_N}; jb vname_copy_next; pop ecx; ret",
+        "vname_copy_item:; pushad; mov esi,eax; mov eax,edx; call vname_ptr; mov eax,esi; test eax,eax; js vname_copy_zero",
+        f"push edi; call vname_ptr; mov esi,edi; pop edi; mov ecx,{VNAME_ITEM // 4}; rep movsd; popad; ret",
+        f"vname_copy_zero:; xor eax,eax; mov ecx,{VNAME_ITEM // 4}; rep stosd; popad; ret")
+    # Entry eax of the list becomes the names now, the other way, the entry's become empty. Keep every register.
+    ins(a, "vname_choose:; pushad; call vname_set; xor edx,edx", "vname_copy_out:; call vname_copy; popad; ret",
+        "vname_store:; pushad; call vname_set; mov edx,eax; xor eax,eax; jmp vname_copy_out",
+        "vname_clear:; pushad; call vname_set; mov edx,eax; or eax,-1; jmp vname_copy_out")
+    # Are the names of entry eax those of the values now? "equal" if so. Keeps every register.
+    ins(a, "vname_equal:; pushad; call vname_set; mov edx,eax; xor ecx,ecx",
+        "vname_equal_item:; push ecx; xor eax,eax; call vname_ptr; mov esi,edi; test edx,edx; js vname_equal_zero",
+        f"mov eax,edx; call vname_ptr; mov ecx,{VNAME_ITEM}; repe cmpsb; jmp vname_equal_done",
+        f"vname_equal_zero:; mov ecx,{VNAME_ITEM // 4}; xor eax,eax", "vname_equal_or:; or eax,[esi]; add esi,4; dec ecx; jne vname_equal_or; test eax,eax",
+        f"vname_equal_done:; pop ecx; jne vname_equal_out; inc ecx; cmp ecx,{ITEMS_N}; jb vname_equal_item; cmp eax,eax", "vname_equal_out:; popad; ret")
+
+    # Item eax gets the names that the preset has which the values came from; vname_std: variant eax of the page's item. Keep every register.
+    ins(a, "vname_base:; pushad; mov ecx,eax; call itml_base; call vname_set; xor edx,edx; call vname_copy_item; popad; ret",
+        "vname_std:; pushad; mov edx,eax; xor eax,eax; call vname_at; push edi; call itml_base; call vname_set; js vname_std_none",
+        "call vname_at; mov eax,[edi]; mov edx,[edi+4]; pop edi; jmp vname_std_set", "vname_std_none:; pop edi; xor eax,eax; xor edx,edx",
+        "vname_std_set:; mov [edi],eax; mov [edi+4],edx; popad; ret")
+
+    # On the page: variant eax (1..) of its item goes, the names behind it move up; vname_new: variant eax has none. Keep every register.
+    ins(a, "vname_delete:; pushad; mov edx,eax; xor eax,eax; call vname_at",
+        f"vname_delete_next:; cmp edx,{VAR_MAX - 1}; jae vname_delete_last; mov eax,[edi+8]; mov [edi],eax; mov eax,[edi+12]; mov [edi+4],eax; add edi,8; inc edx; jmp vname_delete_next",
+        "vname_new:; pushad; mov edx,eax; xor eax,eax; call vname_at", "vname_delete_last:; xor eax,eax; mov [edi],eax; mov [edi+4],eax; popad; ret")
+
+    # The name of variant eax (1..) of the page's item (km_vpage) into the buffer edx (20h bytes): its own, else (vname_usual)
+    # "Spezial" with the look it always had or "Variante 3". Clobbers eax, ecx, edx.
+    ins(a, "vname_text:; push edi; push edx; mov edx,eax; push eax; xor eax,eax; call vname_at; pop eax; pop edx; cmp byte [edi],0; je vname_text_usual",
+        "mov eax,[edi]; mov [edx],eax; mov eax,[edi+4]; mov [edx+4],eax; mov byte [edx+8],0; pop edi; ret", "vname_text_usual:; pop edi",
+        f"vname_usual:; imul ecx,eax,{VAR_V}; mov ecx,[ebp+ecx+{at(a, 'km_vpage', W0 + 4)}]; inc eax; push eax; mov eax,{TXT_VARS_N}; cmp ecx,{VAR_LOOK_SPECIAL}; jne vname_usual_go",
+        f"mov eax,{TXT_VARS_SPECIAL}", "vname_usual_go:; push eax; push edx; call tune_printf; add esp,12; ret")
 
 
 def emit_var_load(a):

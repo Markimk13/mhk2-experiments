@@ -145,6 +145,7 @@ The page has one row for each variant. These are its columns:
 
 | Column | Values | What it does |
 | --- | --- | --- |
+| The name | A button | Enter or a click lets you type a name of your own, with up to 8 characters. *Normal* always keeps its name. |
 | *Share* (*Anteil*) | 0 to 100 in steps of 5 | How often the item is this variant. The shares count against each other, like the shares of the items. They do not have to add up to 100. The % behind the share is the chance of the variant. With all shares 0, the item is always *Normal*. |
 | *Icon* (*Symbol*) | Nine icons: *no color* (*ohne Farbe*), *blue* (*blau*) or *gold*, each *small* (*klein*), *normal size* (*normal groß*) or *large* (*groß*) | The icon that you see in the race when you hold this variant. Small is 0.7 times the game's size, large 1.5 times. |
 | *Size*, *Time*, ... | See [Strengths](#strengths) | The strengths that fit the item |
@@ -154,6 +155,9 @@ The page has one row for each variant. These are its columns:
   click the arrows beside the icon. The text under the table names the icon.
 - *New variant* (*Neue Variante*) adds a variant. It starts as a copy of the last one, with the
   share 10 and another icon.
+- To remove a name of your own, leave the name empty. The variant is then called *Special* or
+  *Variant 2* (*Variante 2*) again, after its row.
+- The names belong to your values. Your own presets save them too. The game shows them only on this page.
 
 An example: a fake box with the shares 70, 25 and 5. It is small and harmless in 70 % of all cases,
 large in 25 % and huge in 5 %. The small blue icon, the normal one and the large gold one tell you which one you hold.

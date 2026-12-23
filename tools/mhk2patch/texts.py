@@ -302,6 +302,8 @@ TEXTS = {
         "vars_title": "Varianten: %s", "vars_normal": "Normal", "vars_special": "Spezial", "vars_n": "Variante %d",
         "vars_del": "Löschen", "vars_new": "Neue Variante", "chg_vars": "%d Varianten",
         "vars_look": "Symbol",
+        "vname_info": "Enter oder Klick: ein eigener Name für diese Variante,<br>bis zu %d Zeichen.",
+        "vname_title": "Variante umbenennen", "vname_prompt": "Neuer Name, bis zu %d Zeichen:<br>(leer lassen für: %%s)",
         "vars_info_share": "Wie oft ist dieses Item die Variante? Die Anteile zählen zueinander,"
                            "<br>ihre Summe muss nicht 100 sein. Daneben steht ihr Teil in Prozent.<br>Alle 0: immer Normal.",
         "vars_info_look": "Symbol: %s<br>So zeigt das Rennen, dass Du diese Variante hast.",
@@ -666,6 +668,8 @@ TEXTS = {
         "vars_title": "Variants: %s", "vars_normal": "Normal", "vars_special": "Special", "vars_n": "Variant %d",
         "vars_del": "Delete", "vars_new": "New variant", "chg_vars": "%d variants",
         "vars_look": "Icon",
+        "vname_info": "Enter or click: a name of your own for this variant,<br>up to %d characters.",
+        "vname_title": "Rename variant", "vname_prompt": "New name, up to %d characters:<br>(leave empty for: %%s)",
         "vars_info_share": "How often is this item the variant? The shares count against each other,"
                            "<br>their sum need not be 100. Beside each stands its part in percent.<br>All 0: always Normal.",
         "vars_info_look": "Icon: %s<br>This is how the race shows that you have this variant.",
@@ -1068,9 +1072,12 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_VARS_LINE, "<scale 0.6>%s %%s<br>%s</scale>" % (TXT_GROUP % ("%s, " + t["vars_normal"] + ":"), DESC_GREY % t["vars_line_end"])),
         (TXT_VARS_LINE2, "<scale 0.6>%s %%s</scale>" % (TXT_GROUP % ("%s, " + t["vars_normal"] + ":"))),
         (TXT_VARS_TITLE, title % t["vars_title"]),
-        (TXT_VARS_NORMAL, "<halign right><scale 0.55>%s</scale>" % t["vars_normal"]),
-        (TXT_VARS_SPECIAL, "<halign right><scale 0.55>%s</scale>" % t["vars_special"]),
-        (TXT_VARS_N, "<halign right><scale 0.55>%s</scale>" % t["vars_n"]),
+        (TXT_VARS_NORMAL, "<scale 0.5>%s</scale>" % t["vars_normal"]), (TXT_VARS_SPECIAL, t["vars_special"]), (TXT_VARS_N, t["vars_n"]),
+        # (the smaller name in the middle of its row, as TXT_PICK_SMALL)
+        (TXT_VNAME, "<scale 0.5><marker> %s <marker></scale>"),
+        (TXT_VNAME_SMALL, "<valign center><scale 0.5> </scale><scale 0.38><marker> %s <marker></scale><scale 0.5> </scale>"),
+        (TXT_VNAME_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % (t["vname_info"] % VNAME_LEN))),
+        (TXT_VNAME_TITLE, title % t["vname_title"]), (TXT_VNAME_PROMPT, t["vname_prompt"] % VNAME_LEN),
         (TXT_VARS_DEL, "<scale 0.55><marker> %s <marker></scale>" % t["vars_del"]), (TXT_VARS_NEW, t["vars_new"]),
         (TXT_VARS_SHARE, "<scale 0.55><marker> %d  (%d %%) <marker></scale>"),
         (TXT_VARS_LOOK, "<scale 0.55><marker>%s<marker></scale>" % (VARS_LOOK_ROOM * " ")),      # (room for the picture)

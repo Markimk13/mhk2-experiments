@@ -4,6 +4,7 @@ challenge_list_page.
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import ins
 
 
 def emit_file(a):
@@ -437,14 +438,18 @@ def emit_seed(a):
     a.raw("C3", "ret")
 
     # In place of the name page's strchr(allowed characters, typed character) at 0x421DA7: while
-    # the page takes a seed, only the digits; else the game's own (letters, digits, äöüÄÖÜß-.!).
+    # the page takes a seed, only the digits; else the game's own (letters, digits, äöüÄÖÜß-.!), for the name of
+    # a variant none behind the VNAME_LENth (ebp = menu).
     a.label("name_char")
     a.raw("55", "push        ebp")
     a.call("tune_base")
     t_mov(a, "eax", GP_POINTER)
     a.raw("5D", "pop         ebp")
     a.raw("83 B8 %s %02X" % (_le(OWN_FLAG), OWN_FLAG_SEED), "cmp         dword ptr [eax+%08Xh],%s" % (OWN_FLAG, _imm(OWN_FLAG_SEED)))
-    a.jcc_near("jne", STRCHR)
+    a.jcc_short("je", "name_char_seed")
+    ins(a, f"cmp [eax+{OWN_FLAG}],{OWN_FLAG_VAR}; jne name_char_game; cmp [ebp+0x190],{VNAME_LEN}; jb name_char_game; xor eax,eax; ret", "name_char_game:")
+    a.jmp(STRCHR)
+    a.label("name_char_seed")
     a.raw("8B 44 24 08", "mov         eax,dword ptr [esp+8]")
     a.raw("83 E8 30", "sub         eax,30h")
     a.raw("83 F8 0A", "cmp         eax,0Ah")
