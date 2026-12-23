@@ -64,7 +64,8 @@ paths:
 - Keep each `emit_` function below about 300 lines. Split it at a routine's first comment.
 
 - A picture on a page of the menu: `payload/pics.py`. Ask for the raster with `pic_tex` each time the page is built, draw it with
-  `pic_draw` from the hook `menu_pics`. Never keep a raster over a race.
+  `pic_draw` from the hook `menu_pics`. Never keep a raster over a race. The drivers' and tracks' pictures: from the menu's own
+  pointers (`MENU_DRIVER_PICS`, `MENU_TRACK_PICS`), as `ch_lines` does.
 
 ## Names for the tools
 

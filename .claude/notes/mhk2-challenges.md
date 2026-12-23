@@ -597,7 +597,7 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
   eingeben links, sodass Spielen rechts und auch Weiter heisst. dann ist bei saved nur löschen neu". On both pages *Seed eingeben*, *Speichern* /
   *Löschen*, *Weiter* at `CH_X_BOTTOM` -245/0/245, y `CH_Y_BOTTOM` 510, *Zurück* at `CH_Y_BACK` 550 (-230 let » « touch *Speichern*). The label *Gespeichert* is wider than *Speichern*, so its text
   is at `<scale 0.8>`: at full size the « of *Seed eingeben* touches it.
-  `CH_BTN_*` 0..3 = the button's number behind `CH_ITEM_SEED` (3) on 22h and `CHL_ITEM_SEED` (4) on 23h, so *Zurück* is 6 / 7. Text 195 is free.
+  `CH_BTN_*` 0..3 = the button's number behind `CH_ITEM_SEED` (3) on 22h and `CHL_ITEM_SEED` (4) on 23h, so *Zurück* is 6 / 7.
 - **Q / E keep the button:** `tab_side` puts it + 1 into `km_chbtn` (*Löschen* counts as *Weiter*), `ch_keep` selects it at the end of the tab
   change: *Weiter* for *Speichern* that is a label or on the list, *Seed eingeben* for *Weiter* on an empty list (there *Weiter* and *Löschen* do
   nothing, as before). It lets the mouse go (menu+150h), else a mouse resting on *Speichern* would select *Löschen* one frame later.
@@ -607,6 +607,17 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
   drawn stays. A seed leads to *Zufall*, on *Weiter*, as before.
 - The text of the empty list stood at the rows' x and left the picture on the left (since the rows are right-aligned); its item is in the middle now.
 - Tests: `challenge_tabs.py <build> <out>` (races, tabs), `... stay | pages | empty`, `challenge_saved.py`, `mouse_pages.py <out> keys`.
+- **Pictures of the track and the driver (2026-12-23, 1.14-pre189).** User: "in den challenges die icons für fahrer und strecke anzeigen in den 3
+  tabs? (bzw. zumindest in den ersten 2 ...)". On all three tabs and on the question before *Löschen*, in the same places: `CH_PICS`, the track
+  left (x 22), the driver right (x 686), y 270, 92 x 92. `ch_lines` keeps the rasters in `km_chpics` with the lines it writes (so the pictures are
+  always those of the text), `page_build` clears them for every page, `ch_pics` (pics.py) draws them on 22h, 23h, 26h. They are the menu's own
+  textures ([menu +114h] + 4 x track, menu +F4h + 4 x driver, raster at +10h), so nothing is loaded; always the unlocked track, since a
+  challenge ignores the locks. Tried and not taken: both side by side between the tabs and the lines (crowded, and no room for it on
+  *Gespeicherte*).
+- **The values have texts of their own now** (195 `TXT_CH_VALUES`, 763 `TXT_CH_TOP`): three lines with the top speed behind the last, about 545 units
+  wide in German. The pause page's text (229: four values per line, about 600 wide) ran under the pictures. The third line lies below the pictures'
+  lower edge, so its ends (x 128..675) may come near them.
+- Test: `challenge_pics.py <build> <out> [look] [ways] [race] [empty]`.
 - **Trap found by patch-check:** `CHL_Y_ROW0` 156 no longer fits `add eax,imm8` (83 C0 9C is
   -100); the three adds are `05 imm32` now. A unit test keeps CHL_ITEM_TAB0 + 3 below 80h for the
   8-bit compares.

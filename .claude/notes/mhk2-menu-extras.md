@@ -1163,6 +1163,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   lookup (0x480780) never finds a loaded texture, so a load by path makes a second one each time: `pic_tex` searches the manager's
   list ([0x5E84E4] +18h, name at +18h) itself. All textures of the menu go on the change to a race and back; a page is built anew after
   it, so ask again there. An item's text keeps room with spaces (`VARS_LOOK_ROOM`), its arrows then stand beside the picture.
+  The menu's own pictures need no `pic_tex`: `ch_pics` (the challenge tabs, [[mhk2-challenges]]) takes the textures from the menu's pointers.
   Files loaded in the menu: `<PP>\Menu\<TP>\character_*.png` (moorhuhn, lesshuhn, moorfrosch, pumpkin, snowman, turtle, hank; menu +F4h),
   `track_01.png`.. `track_08.png` (menu +114h) and `track_01_lock.png`.. (menu +124h), all 256 x 256; 0x4130B0(track, class) = open.
 
