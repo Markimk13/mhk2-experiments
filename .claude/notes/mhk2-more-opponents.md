@@ -591,11 +591,12 @@ Tests 2026-12-13: classtest gegner 102 ok and champ ok with the diff in the shar
   lap timer (+250h). `lap_store` adds those laps to slot 0, so the three slots always add up; `km_lapx` keeps each for the result overlay.
 - `laps_lines` writes the overlay for N other than 3 (one player: `ch_result`; two: hook 0x422BE5); four and five laps at scale 0.8.
 - `finish_times`: laps driven = counter + 1 - lap0 - r. `model.finish_times(karts, race_laps)`.
-- Achievements: with N < 3 none for a won race or championship (`st_finish` behind `wins`, the trophy page behind `tour_win`); the stats and the
-  walkthrough count. Erzfeind and Geschenkesammler: every lap of a race of at least three. Never add `km_lap0` to `BOX_OK`:
+- Achievements: see the wins below. Erzfeind and Geschenkesammler: every lap of a race of at least three. Never add `km_lap0` to `BOX_OK`:
   `BOX_FAIL` (80000000h) plus a negative number is a large positive one (found by `laps_ach.py`).
 - The save's marker is `RSE2` now; `RSET` keeps its resets and gets 3 laps; a value outside 1..5 becomes 3 (`tune_defaults`).
 - The game's progress at the line is N + 0.02 .. 0.98 by track, and the counter goes on to 4 after the finish: both as in the game.
+- **Wins with 1 or 2 laps count for achievements** (user 2026-12-23: "in der regel machen es 1/2 runden nicht unbedingt einfacher zu gewinnen, vor allem wenn man als letzter startet"; until pre209 they did not). Only what lasts a whole race needs at least three laps: *Perfektes Rennen*,
+  *Geschenkesammler*, *Erzfeind*. *Hundert gegen 49* needs stock settings, so three laps.
 - Tests: `tests/test_laps.py`, `laps_race.py` (races: clock against slots, overlay, order), `laps_ach.py`, `finish_test.py --laps`.
 
 ## The three resets (1.14, #41; user 2026-12-22: "herunterfallen setting aufsplitten in wasser, strecke reset und manueller reset? der reset insg. nicht mehr in tuning?", then "Tab Gegner")

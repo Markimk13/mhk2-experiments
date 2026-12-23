@@ -1,5 +1,5 @@
-"""The achievements and the number of laps (row "Runden" of "Strecke", 1.14): with 1 and 2 laps none for a won race or championship,
-"Geschenkesammler" and "Erzfeind" only for every lap of a race of at least three. Sandbox only; no keyboard, focus or mouse.
+"""The achievements and the number of laps (row "Runden" of "Strecke", 1.14): a won race or championship counts with any number,
+"Perfektes Rennen" with at least three, "Geschenkesammler" and "Erzfeind" only for every lap of a race of at least three. Sandbox only; no keyboard, focus or mouse.
 usage: laps_ach.py <build dir> <out dir> [boxes] [hits] [trophy] [aftertrophy]"""
 import os
 import struct
@@ -65,7 +65,9 @@ def race(g, n, boxes, hits=(), karts=2):
     got = {k: S.has(g, k) for k in ("rival200", "boxes", "lapshit", "noitems", "perfect")}
     check("%d laps: the counters start at %d" % (n, 3 - n), start == (3 - n,) * 3, start)
     check("%d laps: the win and the race count in the statistics" % n, (S.st_i(g, "wins") - wins, S.st_i(g, "races") - races) == (1, 1))
-    check("%d laps: Kopf an Kopf %s" % (n, n >= 3 and karts == 2), got["rival200"] == (n >= 3 and karts == 2), got)
+    check("%d laps: Kopf an Kopf %s, Ohne Hilfe" % (n, karts == 2), got["rival200"] == (karts == 2) and got["noitems"], got)
+    crashed = g.u32(P.RT_FLAGS) & (P.RT_CRASH | P.RT_HIT)
+    check("%d laps: Perfektes Rennen %s" % (n, n >= 3 and not crashed), got["perfect"] == (n >= 3 and not crashed), "flags %X" % g.u32(P.RT_FLAGS))
     all_ = lambda x: n >= 3 and set(x) >= set(range(n))
     check("%d laps, boxes in %s: Geschenkesammler %s" % (n, sorted(boxes), all_(boxes)), got["boxes"] == all_(boxes))
     check("%d laps, hits in %s: Erzfeind %s" % (n, sorted(hits), all_(hits)), got["lapshit"] == all_(hits))
@@ -88,8 +90,8 @@ def trophy(g, lap0):
     g.page(0x1B)
     time.sleep(1.0)
     got = S.has(g, "m150")
-    check("the trophy of a championship of %d laps: the achievement of 150 cc %s, the championship counts" % (3 - lap0, lap0 <= 0),
-          got == (lap0 <= 0) and S.st_i(g, "champs") == champs + 1, (got, S.st_i(g, "champs") - champs))
+    check("the trophy of a championship of %d laps: the achievement of 150 cc, the championship counts" % (3 - lap0),
+          got and S.st_i(g, "champs") == champs + 1, (got, S.st_i(g, "champs") - champs))
 
 
 build, out, parts = sys.argv[1], sys.argv[2], sys.argv[3:] or ["boxes", "hits", "trophy"]
