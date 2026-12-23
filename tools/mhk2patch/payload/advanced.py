@@ -247,7 +247,8 @@ def emit_erw_question(a):
     a.jmp("conf_build_select")
 
     # "Ja" (erw_conf_yes; tab_button comes here too when nothing gets lost: CONF_KIND is set), then, as after
-    # "Abbrechen", the page with its values, the cursor on the button again (so it can be pressed again).
+    # "Abbrechen", the page with its values, the cursor on the button again (so it can be pressed again), or where it was
+    # when R or Entf took the whole tab (km_hotsel; the button when that item is not there any more).
     a.label("erw_conf_yes")
     cmp_mem(a, CONF_KIND, CONF_ERW_STD)
     a.jcc_short("je", "erw_conf_std")
@@ -260,5 +261,6 @@ def emit_erw_question(a):
     a.label("erw_conf_no")
     ins(a, f"mov eax,[ebp+{at(a, 'km_tab')}]; call tab_go; call tab_of")
     t_mem(a, "8B", 0, CONF_KIND, "mov         eax,dword ptr %s")
-    ins(a, f"lea eax,[eax+edx+{TAB_RANDOM - CONF_ERW_RANDOM}]; mov [esi+0x148],eax")
+    ins(a, f"lea eax,[eax+edx+{TAB_RANDOM - CONF_ERW_RANDOM}]; mov ecx,[ebp+{at(a, 'km_hotsel')}]; dec ecx; js erw_conf_button",
+        f"imul edx,ecx,{MENU_ITEM_SIZE}; add edx,[esi+0x134]; cmp [edx],0; je erw_conf_button; mov eax,ecx", "erw_conf_button:; mov [esi+0x148],eax")
     a.jmp("tune_out")

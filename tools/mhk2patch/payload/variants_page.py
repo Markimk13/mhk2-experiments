@@ -92,7 +92,7 @@ def emit_vars_page(a):
     push_text(a, TXT_VARS_TITLE, "esp+8")
     ins(a, "add esp,12; mov eax,esp; push eax; mov ecx,esi")
     a.call(SET_TITLE)
-    ins(a, "add esp,256", f"mov [ebx+{INFO_SHOWN}],{INFO_NEW}; and [esi+0x148],0; popad; ret 4")
+    ins(a, "add esp,256; call hot_hint", f"mov [ebx+{INFO_SHOWN}],{INFO_NEW}; and [esi+0x148],0; popad; ret 4")
 
     # The x of column ecx -> eax (all columns there are, in the middle). Clobbers ecx.
     ins(a, f"vars_x:; add ecx,ecx; add ecx,{VAR_MAX}; sub ecx,[ebp+{fv}]; mov eax,[ebp+ecx*4+{at(a, 'vars_x_cols')}]; ret")
@@ -124,6 +124,7 @@ def emit_vars_input(a):
     a.call("grid_nav")                            # Menu::Navigate, from cell to cell
     t_mov(a, "ebx", GP_POINTER)
     a.call("vars_info")
+    ins(a, f"cmp [ebp+{at(a, 'km_hotkey')}],0; jne. vars_hot")
     t_lea(a, "eax", STR_MENU_BACK)
     a.call("tune_pressed")
     ins(a, "jne vars_no_back; call grid_back; je. tune_out", "vars_back:")          # (an open cell: closes it)
@@ -152,7 +153,7 @@ def emit_vars_input(a):
 
     # A step edx (+1, -1; km_steps of them) on the selected cell, its item and every text anew. Clobbers eax, ecx, edx, edi.
     steps = at(a, "km_steps")
-    ins(a, "vars_change:; push edx", f"vars_change_next:; mov edx,[esp]; mov eax,{item}; cmp eax,{VARS_CELLS}; jae. vars_change_out; mov ecx,eax; shr eax,{VARS_SHIFT}; and ecx,{VARS_ROWS - 1}",
+    ins(a, "vars_change:; push edx", f"vars_change_next:; mov edx,[esp]; mov eax,{item}; cmp eax,{VARS_CELLS}; jae. vars_change_out; call vars_cell",
         f"{page}; cmp eax,[edi]; jae. vars_change_out; cmp ecx,{VARS_ROW_DEL}; je. vars_change_out",
         "test ecx,ecx; jne vars_change_look; call var_chance; jmp. vars_change_save",
         f"vars_change_look:; imul eax,eax,{VAR_V}; lea edi,[edi+eax+{W0}]; cmp ecx,2; ja vars_change_str; mov eax,[edi+4]; mov ecx,eax",
@@ -164,12 +165,15 @@ def emit_vars_input(a):
         "vars_change_set:; mov [edi+4],eax; jmp vars_change_save",
         f"vars_change_str:; mov eax,ds:[{ITEMX_SEL}]; lea eax,[ecx+eax*4-3]; movzx eax,byte [ebp+eax+{at(a, 'var_cells')}]; cmp eax,{len(ITEM_CELLS)}; jae. vars_change_out",
         f"lea ecx,[edi+ecx*4-4]; lea edi,[eax+{ROW_ITEM_CELL0}]; mov eax,[ecx]; call str_step; mov [ecx],eax",
-        f"vars_change_save:; dec [ebp+{steps}]; jg. vars_change_next",
-        f"mov eax,ds:[{ITEMX_SEL}]; {page}; call var_save; xor edi,edi",
+        f"vars_change_save:; dec [ebp+{steps}]; jg. vars_change_next; call vars_show", f"vars_change_out:; mov [ebp+{steps}],0; pop edx; ret",
+        # What cell eax of the page shows: eax = the variant, ecx = its row (0 the chance, 1 colour, 2 icon, then the strengths).
+        f"vars_cell:; mov ecx,eax; shr eax,{VARS_SHIFT}; and ecx,{VARS_ROWS - 1}; ret")
+    # After a new value: the item and every text anew. Clobbers eax, ecx, edx, edi.
+    ins(a, f"vars_show:; mov eax,ds:[{ITEMX_SEL}]; {page}; call var_save; xor edi,edi",
         "vars_change_cell:; sub esp,128; mov eax,edi; mov edx,esp; call vars_text; test ecx,ecx; je vars_change_skip; mov eax,edi; mov edx,esp; call item_setstr",
         f"vars_change_skip:; add esp,128; inc edi; cmp edi,{VARS_CELLS}; jb vars_change_cell; xor edi,edi",
         f"vars_change_head:; sub esp,64; mov eax,edi; mov edx,esp; call vars_head; lea eax,[edi+{VARS_ITEM_HEADS}]; mov edx,esp; call item_setstr",
-        f"add esp,64; inc edi; cmp edi,{VAR_MAX}; jb vars_change_head; call play_toggle", f"vars_change_out:; mov [ebp+{steps}],0; pop edx; ret")
+        f"add esp,64; inc edi; cmp edi,{VAR_MAX}; jb vars_change_head; jmp. play_toggle")
 
     # The explanation of the selected cell or button, when the cursor has moved. Clobbers eax, ecx, edx.
     ins(a, f"vars_info:; mov eax,{item}; cmp eax,[ebx+{INFO_SHOWN}]; je. vars_info_out; mov [ebx+{INFO_SHOWN}],eax",
@@ -183,3 +187,47 @@ def emit_vars_input(a):
     ins(a, f"mov edx,eax; mov eax,{VARS_ITEM_INFO}; call item_setstr; mov ecx,esp")
     a.call(STR_DTOR)
     ins(a, "add esp,28", "vars_info_out:; ret")
+
+
+def emit_vars_hot(a):
+    """R and Entf on the page (vars_hot, from vars_update; hotkeys.py): in a cell its value, on "Neue Variante" and
+    "Zurück" Entf the whole item. They work on the variant and its row (vars_cell), not on the cell's place."""
+    var, key = f"lea edi,[ebp+{at(a, 'km_vpage')}]", at(a, "km_hotnow")
+    ins(a, f"vars_hot:; call hot_take; mov eax,[esi+0x148]; test eax,eax; jl. tune_out; cmp eax,{VARS_CELLS}; jae. vars_hot_all",
+        f"call vars_cell; {var}; cmp eax,[edi]; jae. tune_out; cmp ecx,{VARS_ROW_DEL}; je. tune_out",
+        # edx = the row of hot_values: of the chance, the colour, the icon, or the strength's cell
+        f"lea edx,[ecx+{HOT_CHANCE}]; cmp ecx,3; jb vars_hot_row; mov edx,ds:[{ITEMX_SEL}]; lea edx,[ecx+edx*4-3]",
+        f"movzx edx,byte [ebp+edx+{at(a, 'var_cells')}]; cmp edx,{len(ITEM_CELLS)}; jae. tune_out; add edx,{ROW_ITEM_CELL0}",
+        f"vars_hot_row:; push eax; push ecx; cmp [ebp+{key}],{HOT_RANDOM}; jne vars_hot_std",
+        "push edi; push edx; call vars_get; mov ecx,eax; pop edi; call hot_draw; pop edi; jmp vars_hot_set",
+        # the preset's value; a variant that the preset does not have: what "Neue Variante" gives, with the usual look
+        f"vars_hot_std:; sub esp,{VAR_W}; mov edi,esp; push eax; mov eax,ds:[{ITEMX_SEL}]; call vars_base; pop eax; cmp eax,[edi]; jb vars_hot_get",
+        f"xor eax,eax; cmp ecx,3; jae vars_hot_get; lea eax,[ecx-1]; test ecx,ecx; jne vars_hot_have; mov eax,{VAR_CHANCE_NEW}; jmp vars_hot_have",
+        f"vars_hot_get:; call vars_get", f"vars_hot_have:; add esp,{VAR_W}; {var}",
+        "vars_hot_set:; pop ecx; pop edx; call vars_set; call vars_show; jmp. tune_out",
+        f"vars_hot_all:; cmp [ebp+{key}],{HOT_STD}; jne. tune_out; mov eax,ds:[{ITEMX_SEL}]; jmp. hot_item")
+    assert (VAR_LOOK_STD & 15, VAR_LOOK_STD >> 4) == (0, 1)
+
+    # The value in row ecx of variant eax of the item at edi -> eax. Keeps the other registers.
+    ins(a, f"vars_get:; imul eax,eax,{VAR_V}; lea eax,[edi+eax+{W0}]; cmp ecx,2; ja vars_get_str; je vars_get_size; test ecx,ecx; jne vars_get_color",
+        "mov eax,[eax]; ret", "vars_get_color:; mov eax,[eax+4]; and eax,15; ret", "vars_get_size:; mov eax,[eax+4]; shr eax,4; ret",
+        "vars_get_str:; mov eax,[eax+ecx*4-4]; ret")
+    # The other way: eax into row ecx of variant edx; the chance in the steps of left and right (var_chance: the others
+    # give and take; a single variant keeps its 100 %). Clobbers eax, ecx.
+    ins(a, f"vars_set:; push esi; imul esi,edx,{VAR_V}; lea esi,[edi+esi+{W0}]; cmp ecx,2; ja vars_set_str; je vars_set_size; test ecx,ecx; jne vars_set_color",
+        f"mov ecx,{100 // VAR_CHANCE_STEP}", "vars_set_step:; cmp [esi],eax; je vars_set_out; push eax; push edx; mov eax,edx; mov edx,1; jl vars_set_way; mov edx,-1",
+        "vars_set_way:; call var_chance; pop edx; pop eax; dec ecx; jne vars_set_step; jmp vars_set_out",
+        "vars_set_color:; and [esi+4],-16; or [esi+4],eax; jmp vars_set_out",
+        "vars_set_size:; shl eax,4; and [esi+4],15; or [esi+4],eax; jmp vars_set_out",
+        "vars_set_str:; mov [esi+ecx*4-4],eax", "vars_set_out:; pop esi; ret")
+
+    # Item eax as the preset has it that the values came from (itml_base), expanded to edi (VAR_W bytes): the preset
+    # stands in for the values meanwhile. ebx = GameParameters. Keeps every register.
+    cells, block = 4 * len(ITEM_CELLS), VAR_BLOCK
+    assert block % 4 == 0
+    ins(a, f"vars_base:; pushad; sub esp,{cells + block}; lea esi,[ebx+{ITEM_CELL_VALUES}]; mov edi,esp; mov ecx,{cells // 4}; rep movsd",
+        f"lea esi,[ebx+{var_block(0)}]; mov ecx,{block // 4}; rep movsd; push [ebx+{ITEM_PRESET_VALUE}]; push [ebx+{ITML_LAST}]",
+        f"call itml_base; call itml_choose; mov eax,[esp+{cells + block + 8 + 28}]; mov edi,[esp+{cells + block + 8}]; call var_load",
+        f"pop eax; mov [ebx+{ITML_LAST}],eax; pop eax; mov [ebx+{ITEM_PRESET_VALUE}],eax; mov esi,esp",
+        f"lea edi,[ebx+{ITEM_CELL_VALUES}]; mov ecx,{cells // 4}; rep movsd; lea edi,[ebx+{var_block(0)}]; mov ecx,{block // 4}; rep movsd",
+        f"add esp,{cells + block}; popad; ret")

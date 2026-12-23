@@ -1,0 +1,107 @@
+"""The keys R and Entf on the pages of the settings (user 2026-12-22): a value at random and the default one, for what is
+selected. On a row or in a cell of a table only that value, on a tab or a button the whole tab as with its buttons "Zufall"
+and "Standardwerte" (on an edit page only the second). The pages ask km_hotkey (rep_update) behind their
+explanation: the tabs and edit pages hot_go, the lists of presets hot_list, the variants vars_hot (variants_page.py). A page
+that does not ask, as the name page and the question page, does not know the keys. What R draws from: hot_values.
+"""
+from ..consts import *
+from .common import *
+from .items_list import f32
+from .ops import at, ins
+
+SEL, ITEMS = "[esi+0x148]", "[esi+0x134]"
+FIGL_WORDS = ROW_CHAR_TEMPO                 # the first row of a preset of "Figuren"
+
+
+def emit_hot_values(a):
+    """The hint (hot_hint), the draw (hot_draw), the default of a row (hot_default), whole items (hot_item)."""
+    # "R: Zufall, Entf: Standard" under the title, as the last item of the page. esi = menu. Clobbers eax, ecx, edx.
+    ins(a, f"hot_hint:; mov eax,{TXT_HOT_KEYS}; mov edx,{HOT_Y}; call tune_label; mov eax,{f32(HOT_X)}; jmp. st_last_x")
+    # The key of this frame, taken: into km_hotnow and eax. ebp = tune_T.
+    ins(a, f"hot_take:; mov eax,[ebp+{at(a, 'km_hotkey')}]; mov [ebp+{at(a, 'km_hotkey')}],0; mov [ebp+{at(a, 'km_hotnow')}],eax; ret")
+    # The same on a list of presets: 0 also while nothing is selected.
+    ins(a, f"hot_list:; call hot_take; cmp {SEL},0; jge hot_list_out; xor eax,eax", "hot_list_out:; ret")
+
+    # One of the values of row edi (hot_values) other than ecx -> eax. Clobbers ecx, edx.
+    ins(a, f"hot_draw:; push esi; movzx esi,word [ebp+edi*4+{at(a, 'hot_rows', -4)}]; lea esi,[ebp+esi*2+{at(a, 'hot_values')}]; xor edx,edx",
+        f"hot_draw_find:; movsx eax,word [esi+edx*2]; cmp eax,ecx; je hot_draw_go; inc edx; movzx eax,word [ebp+edi*4+{at(a, 'hot_rows', -2)}]; cmp edx,eax; jb hot_draw_find",
+        f"hot_draw_go:; movzx eax,word [ebp+edi*4+{at(a, 'hot_rows', -2)}]; call random_preset; movsx eax,word [esi+eax*2]; pop esi; ret")
+
+    # The default of row edi -> eax: on an edit page the value of the preset that the values came from (what its button
+    # "Standardwerte" brings back), else the game's. ebx = GameParameters. Clobbers ecx, edx.
+    ins(a, f"hot_default:; push edi; cmp edi,{PRESET_VALUES}; ja hot_default_figl; mov ecx,edi; mov eax,[ebx+{TUNE_LAST}]; cmp eax,{PRESETS_ALL}; jae hot_default_row",
+        "call tune_preset_ptr; je hot_default_back; movzx eax,word [edi+ecx*2-2]; jmp hot_default_out", "hot_default_back:; mov edi,ecx; jmp hot_default_row",
+        f"hot_default_figl:; cmp edi,{ROW_CHAR_STR}; jae hot_default_str; cmp edi,{ROW_CHAR_TEMPO}; jb hot_default_row; cmp edi,{ROW_LAST}; ja hot_default_itml",
+        f"mov ecx,edi; call figl_base; call figl_ptr; movsx eax,word [edi+ecx*2-{2 * FIGL_WORDS}]; cmp ecx,{ROW_CHAR_SIZE}; jb hot_default_out; and eax,255; jmp hot_default_out",
+        f"hot_default_str:; mov ecx,edi; call figl_base; call figl_ptr; movzx eax,byte [edi+ecx*2-{2 * (FIGL_WORDS + ROW_CHAR_STR - ROW_CHAR_SIZE) - 1}]; jmp hot_default_out",
+        f"hot_default_itml:; cmp edi,{ROW_ITEM_CELL0}; jb hot_default_row; cmp edi,{ROW_ITEM_LAST}; ja hot_default_row",
+        f"mov ecx,edi; call itml_base; call itml_ptr; movsx eax,word [edi+ecx*2-{2 * ROW_ITEM_CELL0}]; jmp hot_default_out",
+        f"hot_default_row:; movsx eax,word [ebp+edi*8+{at(a, 'tune_rows', -2)}]", "hot_default_out:; pop edi; ret")
+
+    # The strengths of item edx (ITEMX_ALL: of all) in column ecx (-1: every one) as that preset of "Items" has them.
+    # ebx = GameParameters. Keeps every register.
+    ins(a, "hot_cells:; pushad; call itml_base; call itml_ptr; xor esi,esi",
+        f"hot_cells_next:; movzx eax,byte [ebp+esi*2+{at(a, 'itemd_cells')}]; cmp eax,{ITEM_COL_SIZE}; jb hot_cells_skip; test ecx,ecx; js hot_cells_item; cmp eax,ecx; jne hot_cells_skip",
+        f"hot_cells_item:; movzx eax,byte [ebp+esi*2+{at(a, 'itemd_cells', 1)}]; cmp edx,{ITEMX_ALL}; je hot_cells_take; cmp eax,edx; jne hot_cells_skip",
+        f"hot_cells_take:; movsx eax,word [edi+esi*2]; mov [ebx+esi*4+{ITEM_CELL_VALUES}],eax",
+        f"hot_cells_skip:; inc esi; cmp esi,{len(ITEM_CELLS)}; jb hot_cells_next; popad; ret")
+
+
+def emit_hot_input(a):
+    """What the keys do on the tabs and the edit pages (hot_go, jumped to from page_update) and with a whole item
+    (hot_item). esi = menu, ebx = GameParameters, ebp = tune_T."""
+    key = f"cmp [ebp+{at(a, 'km_hotnow')}],{HOT_RANDOM}"
+    ins(a, f"hot_go:; call hot_take; mov eax,{SEL}; test eax,eax; jl. tune_out; imul edx,eax,{MENU_ITEM_SIZE}; add edx,{ITEMS}; cmp [edx],0; je. tune_out",
+        "call tune_item_row; test eax,eax; jl. hot_button; mov edi,eax; call opp_hidden; je. tune_out",
+        f"test edi,edi; je. hot_tune; cmp edi,{ROW_PERCHAR}; je. hot_figl; cmp edi,{ROW_ITEM_PERITEM}; je. hot_itml; {key}; jne hot_row_std",
+        # R on a value: ecx = the one it has, in the row's own unit
+        f"call tune_row_ptr; mov ecx,[edx]; cmp edi,{ROW_CHAR_STR}; jae hot_row_str; cmp edi,{ROW_CHAR_SIZE}; jb hot_row_draw; cmp edi,{ROW_SIZE_DU}; jbe hot_row_size",
+        f"cmp edi,{ROW_ITEM_ALL0}; jb hot_row_draw; cmp edi,{ROW_VALUE_LAST}; ja hot_row_draw; call item_pct_of; mov ecx,eax; jmp hot_row_draw",
+        "hot_row_str:; shr ecx,8", "hot_row_size:; and ecx,255", "hot_row_draw:; call hot_draw; jmp hot_row_set",
+        # Entf: its default; a row of "Alle Items": its whole column
+        f"hot_row_std:; cmp edi,{ROW_ITEM_ALL0}; jb hot_row_default; cmp edi,{ROW_VALUE_LAST}; ja hot_row_default",
+        f"movzx ecx,byte [ebp+edi*2+{at(a, 'itemd_cells', -2 * ROW_ITEM_CELL0)}]; mov edx,{ITEMX_ALL}; call hot_cells; jmp hot_row_show",
+        "hot_row_default:; call hot_default",
+        # (as tune_step with its new value)
+        "hot_row_set:; call tune_row_ptr; call chars_keep_one; call items_edit; call size_join; mov [edx],eax",
+        "hot_row_show:; call lists_changed; call tune_refresh; call play_toggle; jmp. tune_out")
+
+    # The row of a preset: R a built-in one, as the list's "Zufall" (switched on with it), Entf what "Standardwerte" of the tab
+    # does with this row. Changed values are kept, as when left and right step away from them (tab_step).
+    ins(a, f"hot_tune:; call erw_tune_open; jne. tune_out; call tune_match; test eax,eax; jns hot_tune_go; call keep_tune",
+        f"hot_tune_go:; {key}; jne hot_tune_std; call tune_random; jmp. hot_preset_show",
+        f"hot_tune_std:; mov [ebp+{at(a, 'km_tab')}],{TAB_TUNE}; call erw_std; jmp. hot_preset_show")
+    for p, preset, switch, on, page, item in (("figl", CHARS_PRESET_VALUE, PERCHAR_VALUE, PERCHAR_ON, PAGE_OPP, OPP_ITEM_PERCHAR),
+                                              ("itml", ITEM_PRESET_VALUE, ITEM_PERITEM_VALUE, 1, PAGE_ITEMS, ITEMS_ITEM_PERITEM)):
+        ins(a, f"hot_{p}:; push [ebx+{switch}]; {key}; mov [ebx+{switch}],0; jne hot_{p}_done; mov [ebx+{switch}],{on}",
+            f"mov edx,[ebx+{preset}]; test edx,edx; jne hot_{p}_draw; call keep_{p}",
+            f"hot_{p}_draw:; dec edx; call {p}_n; call random_preset; inc eax; call {p}_choose",
+            f"hot_{p}_done:; pop ecx; cmp ecx,[ebx+{switch}]; je. hot_preset_show")
+        open_page(a, page)                                     # switched on or off: other rows
+        select_item(a, item)
+        ins(a, "jmp. hot_preset_show")
+    ins(a, f"hot_preset_show:; mov [ebx+{INFO_SHOWN}],{INFO_NEW}; call tune_refresh; call play_toggle; jmp. tune_out")
+
+    # No row. On a tab: its button "Zufall" or "Standardwerte" with its question, then the cursor where it was (km_hotsel).
+    ins(a, f"hot_button:; call tab_of; jne hot_edit; mov ecx,{SEL}; inc ecx; mov [ebp+{at(a, 'km_hotsel')}],ecx",
+        f"mov ecx,[ebp+{at(a, 'km_hotnow')}]; add ecx,{TAB_RANDOM - HOT_RANDOM}; jmp. tab_button_all")
+    assert TAB_STD - TAB_RANDOM == HOT_STD - HOT_RANDOM
+    # On an edit page: only Entf, its button "Standardwerte"; on the button of an item in the grid of "Items" and on the
+    # page of its strengths that item.
+    ins(a, f"hot_edit:; {key}; je. tune_out; mov ecx,[esi+0x140]; cmp ecx,{PAGE_ITEMX}; jne hot_edit_grid; mov eax,ds:[{ITEMX_SEL}]; jmp. hot_item",
+        f"hot_edit_grid:; xor eax,eax; cmp ecx,{PAGE_KART}; je hot_edit_list; inc eax; cmp ecx,{PAGE_CHARS}; je hot_edit_list; inc eax; cmp ecx,{PAGE_ITEMD}; jne. tune_out",
+        f"mov ecx,{SEL}; sub ecx,{ITEMD_ITEM_STR0}; cmp ecx,{ITEMD_ROWS}; jae hot_edit_list; mov eax,ecx; jmp hot_item",
+        f"hot_edit_list:; mov [ebx+{OWN_LIST}],eax; call lst_item0; mov ecx,{SEL}; sub ecx,eax; cmp ecx,{len(EDIT_BUTTONS)}; jae. tune_out",
+        "push ecx; call lst_reset; call play_toggle; pop eax; call lst_edit; jmp. tune_out")
+    assert (OWN_LIST_FIGL, OWN_LIST_ITML) == (1, 2)
+
+    # Item eax (ITEMX_ALL: the strengths of all) as the preset has it that the values came from, with its variants once these are open,
+    # else its strengths; then the page anew, the cursor where it was ("Zurück" when "Neue Variante" is gone).
+    ins(a, f"hot_item:; cmp eax,{ITEMX_ALL}; je hot_item_cells")
+    t_tour(a, TOUR_VARS)
+    ins(a, f"jb hot_item_cells; sub esp,{VAR_W}; mov edi,esp; call vars_base; call var_save; add esp,{VAR_W}; jmp hot_item_page",
+        "hot_item_cells:; mov edx,eax; or ecx,-1; call hot_cells; call itml_match",
+        f"hot_item_page:; push {SEL}; push [esi+0x140]; mov ecx,esi")
+    a.call(PAGE_SET)
+    ins(a, f"pop eax; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,{ITEMS}; cmp [ecx],0; jne hot_item_sel; mov eax,{VARS_ITEM_BACK}",
+        f"hot_item_sel:; mov {SEL},eax; call play_toggle; jmp. tune_out")

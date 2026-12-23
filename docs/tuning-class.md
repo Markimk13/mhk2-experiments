@@ -45,7 +45,8 @@ Vorlagen*) opens the tuning page, there without the button *Next*.
 1. Press ↑ or ↓ to select a row. A short text below the rows explains it.
 2. Press ← or →, or click an arrow, to change the value. Hold the key to go faster. Page Up and Page
    Down change the value by 5 steps, Home and End go to the lowest and the highest value. These keys
-   also work on the pages [Opponents](opponents.md) and [Items](items.md).
+   also work on the pages [Opponents](opponents.md) and [Items](items.md). *R* gives the row a random value, *Delete* its
+   default (see [Advanced](advanced.md#the-keys-r-and-delete)).
 3. Press *Back* (*Zurück*) or Esc to go back to the tuning page. When you changed your own preset, the button is called *Save*
    (*Speichern*), because the page saves it when you leave.
 

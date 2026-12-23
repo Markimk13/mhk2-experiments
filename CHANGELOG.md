@@ -164,6 +164,9 @@ versions stay.
   On each tab, *Zufall* draws the settings that you see there, such as the preset and the number of computer karts,
   and *Standardwerte* goes back to the original game. If values that you did not save would be lost, the game asks first.
   → [Advanced](docs/advanced.md)
+- **Menu:** two keys work on every page with settings. *R* gives the selected row or cell a random value,
+  and *Entf* (Delete) gives it its default. On a tab or a button, they act like *Zufall* and *Standardwerte*.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Advanced](docs/advanced.md#the-keys-r-and-delete)
 - **Presets:** the button *Zufall* picks a preset at random in the three lists of presets: the
   tuning page, *Figuren* and *Items*. The list
   jumps right to the preset drawn, which is then your choice as if you had picked it, so you see

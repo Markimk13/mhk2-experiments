@@ -680,6 +680,9 @@ def emit_pick_input(a):
     a.raw("89 83 " + _le(INFO_SHOWN), "mov         dword ptr [ebx+%08Xh],eax" % INFO_SHOWN)
     a.call("pick_details")
     a.label("pick_update_input")
+    ins(a, "call hot_list; test eax,eax; je pick_update_plain; dec eax; je. pick_update_random; call tune_first; call play_toggle")       # R, Entf (hotkeys.py)
+    open_page(a, PAGE_TUNING)
+    ins(a, "jmp. tune_out", "pick_update_plain:")
     t_lea(a, "eax", STR_MENU_BACK)
     a.call("tune_pressed")
     a.jcc_near("je", "pick_update_back")
@@ -753,6 +756,11 @@ def emit_pick_input(a):
     ins(a, f"mov eax,{TUNE_PRESET_DEFAULT}", f"tune_detach_set:; mov [ebx+{TUNE_LAST}],eax", "tune_detach_done:; ret")
 
     nav_target(a, "pick_target", "pick_nav", PICK_NAV_N, PICK_LAST_ITEM, PICK_ITEM_EDIT)
+
+    # The default preset of the tuning page (Entf): 250 cc, on the walkthrough's short page its first one. Clobbers eax, ecx, edx, edi.
+    a.label("tune_first")
+    t_tour(a, TOUR_TUNE_MORE)
+    ins(a, f"jb. tour_tune_first; mov eax,{TUNE_PRESET_DEFAULT}; jmp tune_random_load")
 
     # The draw of "Zufall" (also of the tab's, advanced.py): the values of a built-in preset other
     # than the one they equal now. ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx, edi.
@@ -922,6 +930,7 @@ def emit_pages_input(a):
     a.call("grid_nav")                            # Menu::Navigate, in a table from cell to cell
     t_mov(a, "ebx", GP_POINTER)
     a.call("tune_info")                           # the explanation of the selected row
+    ins(a, f"cmp [ebp+{at(a, 'km_hotkey')}],0; jne. hot_go")       # R, Entf (hotkeys.py)
     t_lea(a, "eax", STR_MENU_BACK)
     a.call("tune_pressed")
     a.jcc_near("jne", "tune_no_back")

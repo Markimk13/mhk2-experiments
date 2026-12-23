@@ -167,7 +167,8 @@ To change a value:
 3. Press ← or → to change the value, then Enter or Esc to close the cell.
 
 With the mouse, click an arrow of the cell. Page Up, Page Down, Home and End change a value
-without opening its cell (see [Tuning class](tuning-class.md#where-to-find-it)).
+without opening its cell (see [Tuning class](tuning-class.md#where-to-find-it)). [*R* and *Delete*](advanced.md#the-keys-r-and-delete) give the
+cell a random value or its default.
 
 The last row, *You* (*Du*), has only *Size* and *Strength*. It sets them for your own kart. With two
 players, it sets them for both players' karts.

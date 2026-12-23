@@ -258,6 +258,10 @@ REP_DELAY, REP_RATE = 0.4, 0.1
 REP_FAST_AFTER, REP_FAST = 1.0, 0.04
 # Q and E: the tab before and the next one (user 2026-12-22; as other games have it), bits 8 and 9 of REP_INJ.
 TAB_KEYS = {8: 0x51, 9: 0x45}
+# R and Entf on the pages of the settings (user 2026-12-22): a value at random, the default one (payload/hotkeys.py), bits 10
+# and 11 of REP_INJ. Read as Q and E: a held key counts once, both together do nothing.
+HOT_KEYS = {10: 0x52, 11: 0x2E}
+HOT_RANDOM, HOT_STD = 1, 2          # km_hotkey
 KEY_STEPS = {4: (0x21, 5), 5: (0x22, -5), 6: (0x24, -100), 7: (0x23, 100)}    # Bild auf, Bild ab, Pos1, Ende
 KB_INSTANCE, KB_HELD = 0x00401A20, 0x0045FEF0   # the keyboard's key maps (singleton at 0x5E8534; the keyboard
                                                  # device's Read 0x45DB70 takes it so), the held key

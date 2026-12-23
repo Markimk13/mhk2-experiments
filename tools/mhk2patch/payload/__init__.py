@@ -20,6 +20,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     hud                  the speed in the race, the pause page's line
     menu                 the main menu, the name page, the result pages; text routines of all pages
     grid                 the tables: the cursor from cell to cell, open and closed cells, more steps at once
+    hotkeys              the keys R and Entf: the selected value or the whole tab at random, as by default
     menu_input           held keys, no input from the loading, left / right on buttons, the click
     options              the settings page and its switches
     advanced             the page "Erweitert": "Tuning", "Gegner", "Items" with their values, all at random, all standard
@@ -52,7 +53,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
 from . import (
     advanced, changes, challenge_list, challenge_list_page, challenge_pages, challenges, chars_list, classes, common, data,
     debug_hud, finish_times, gegner_ach, highscores, hud, items, items_list, kart_size, limit, list_slots, logo, menu,
-    grid, menu_input, opponents, options, phantoms, physics, powerups, presets, question_page, stats,
+    grid, hotkeys, menu_input, opponents, options, phantoms, physics, powerups, presets, question_page, stats,
     stats_finish, stats_pages, tabs, tour, tuning_input, tuning_pages, update_check, variants, variants_page, water)
 from ..asm import Asm, emit_table
 from ..consts import HSV_ALL, KART_MEM, section_size
@@ -167,6 +168,8 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     chars_list.emit_figl_input(a)
     tuning_input.emit_pages_input(a)
     tuning_input.emit_edit_buttons(a)
+    hotkeys.emit_hot_values(a)
+    hotkeys.emit_hot_input(a)
     opponents.emit_champ_input(a)
     advanced.emit_erw_texts(a)
     advanced.emit_erw_line(a)
@@ -216,6 +219,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     grid.emit_key_step(a)
     variants_page.emit_vars_page(a)
     variants_page.emit_vars_input(a)
+    variants_page.emit_vars_hot(a)
     items_list.emit_items_cells(a)
     items_list.emit_itml_page(a)
     items_list.emit_itml_input(a)

@@ -46,6 +46,29 @@ Two buttons are below every tab. They change only the tab that is open:
 | *Random* (*Zufall*) | Draws the settings that you see on the tab (see below). |
 | *Defaults* (*Standardwerte*) | Sets the tab as in the game. On *Tuning*, it sets the kart of 250 cc. |
 
+### The keys R and Delete
+
+Two keys change only what you selected. They work on all tabs, on the pages with the values of a
+preset and in the lists of all presets. A small line below the title reminds you of them.
+
+| Selected | *R* | *Delete* (*Entf*) |
+| --- | --- | --- |
+| A row or a cell of a table | A random value, never the one it has now | The default value |
+| The row of a preset | A random built-in preset | *250 cc* on *Tuning*, *Off* on the other tabs |
+| A tab, or a button below it | The same as the button *Random* | The same as the button *Defaults* |
+| A list of all presets | The same as its button *Random* | *250 cc* or *Default* (*Standard*) |
+| A button on a page with values | Nothing | The same as the button *Reset* (*Standardwerte*) of that page |
+| The button *Strengths* or *Variants* of an item | Nothing | The values of this item |
+
+- On the page of a preset, the default is the value of that preset. For your own preset, it is the value
+  that you saved.
+- A random value stays away from the extremes. For example, a size is between 50 % and 200 %, and a strength
+  of an item is between 50 % and 400 % of the game's value.
+- In the table of the variants, *R* never adds or deletes a variant. *Delete* on *New variant* (*Neue Variante*) or
+  *Back* restores all variants of the item.
+- Hold the key, and it still counts once. Press it again for another value.
+- The keys do nothing while you type a name or while the game asks a question.
+
 ### Choose a preset
 
 The first three tabs each have one row for a preset: *Preset* (*Vorlage*) on *Tuning*, *Per character* (*Pro Figur*) on

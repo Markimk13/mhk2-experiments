@@ -16,7 +16,7 @@ ITML_LIST = SimpleNamespace(
     p="itml", ITEMS=ITML_ITEMS, N=ITML_N, TXT_INFO0=TXT_ITML_INFO0, TXT_HEAD0=TXT_ITML_HEAD0, TXT_TITLE=TXT_ITML_TITLE,
     PRESET=ITEM_PRESET_VALUE, X=ITML_X, ITEM_EDIT=ITML_ITEM_EDIT, ITEM_BACK=ITML_ITEM_BACK, ITEM_RANDOM=ITML_ITEM_RANDOM,
     ITEM_HEADS=ITML_ITEM_HEADS, ITEM_INFO=ITML_ITEM_INFO, NAV_N=ITML_NAV_N, PAGE=PAGE_ITML, PAGE_EDIT=PAGE_ITEMD,
-    PAGE_BACK=PAGE_ITEMS, ITEM_BACK_TO=ITEMS_ITEM_PERITEM, STEP=TOUR_EVERYTHING, SHIFT=-150.0, SWITCH=ITEM_PERITEM_VALUE)
+    PAGE_BACK=PAGE_ITEMS, ITEM_BACK_TO=ITEMS_ITEM_PERITEM, STEP=TOUR_EVERYTHING, SHIFT=-150.0, SWITCH=ITEM_PERITEM_VALUE, STD=ITEMS_STD)
 assert sorted(vars(ITML_LIST)) == sorted(LIST_FIELDS)
 CELLS_N = len(ITEM_CELLS)
 
@@ -342,6 +342,7 @@ def emit_itemd_page(a):
     a.call(SET_TITLE)
     a.raw("81 C4 00 01 00 00", "add         esp,100h")
     info_new(a, "ebx")
+    a.call("hot_hint")
     a.raw("C7 86 48 01 00 00 00 00 00 00", "mov         dword ptr [esi+00000148h],0")
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
@@ -544,6 +545,7 @@ def emit_itemx_page(a):
     a.call(SET_TITLE)
     a.raw("81 C4 00 01 00 00", "add         esp,100h")
     info_new(a, "ebx")
+    a.call("hot_hint")
     a.raw("C7 86 48 01 00 00 00 00 00 00", "mov         dword ptr [esi+00000148h],0")
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")

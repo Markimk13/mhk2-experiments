@@ -74,8 +74,8 @@ def emit_tabs_page(a):
         "tabs_build_x:; cmp [edi],0; je tabs_build_skip; push eax; fild [esp]; fstp [edi+0x24]; pop eax",
         f"add eax,{TAB_X_STEP}", f"tabs_build_skip:; add edi,{MENU_ITEM_SIZE}; inc ecx; cmp ecx,{TABS_N}; jb tabs_build_x",
         f"mov ecx,edi; sub ecx,{TABS_N * MENU_ITEM_SIZE}; mov edx,{TAB_X_KEYS[0]}; cmp [ecx],0; jne tabs_build_keys; add ecx,{MENU_ITEM_SIZE}; mov edx,{TAB_X_KEYS[1]}", "tabs_build_keys:; call tab_keys_label",
-        f"call tab_built; pop eax; add eax,edx; mov {SEL},eax; pop edi; pop ebx; ret",
-        # "Q / E" edx units in front of the tab ecx (an item); the last item of the page. Clobbers eax, ecx, edx.
+        f"call hot_hint; call tab_built; pop eax; add eax,edx; mov {SEL},eax; pop edi; pop ebx; ret",
+        # "Q / E" edx units in front of the tab ecx (an item). Clobbers eax, ecx, edx.
         f"tab_keys_label:; push edx; push [ecx+0x24]; push 0; fld [ecx+0x28]; fistp [esp]; pop edx; mov eax,{TXT_TAB_KEYS}; call tune_label; fld [esp]; fisub [esp+4]",
         "fstp [esp]; pop eax; pop ecx; jmp. st_last_x")
 
@@ -135,7 +135,7 @@ def emit_tabs_input(a):
 
     # Enter on an item of the four pages that is no row (jumped to from tune_buttons, "equal" = tab_of): a tab, "Zufall"
     # / "Standardwerte" (the question first when values would be lost), "Alle Vorlagen", "Zurück".
-    ins(a, f"tab_button:; mov ecx,{SEL}; test ecx,ecx; jl. tune_out; sub ecx,edx; cmp ecx,{TAB_STD + 1}; jb tab_button_ours")
+    ins(a, f"tab_button:; and [ebp+{at(a, 'km_hotsel')}],0; mov ecx,{SEL}; test ecx,ecx; jl. tune_out; sub ecx,edx; cmp ecx,{TAB_STD + 1}; jb tab_button_ours")
     for k, (page, _, item, _) in enumerate(TABS[:-1]):
         ins(a, f"cmp eax,{k}; jne tab_button_no{k}; cmp {SEL},{item}; je tab_button_list", f"tab_button_no{k}:")
     ins(a, "jmp. tune_sub_back", "tab_button_list:; call tab_list; jmp. tune_out",

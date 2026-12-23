@@ -171,6 +171,8 @@ TXT_OPP_TAB, TXT_ITEMS_TAB = 1235, 1236                # what the tabs "Gegner" 
 TXT_ERW_ROW_HINT = 1223             # as TXT_ERW_ROW_LABEL, with "Enter: Bearbeiten" above it (on the row of a preset),
 TXT_ERW_ROW_GAP = 1237              # ... or an empty line there (the cursor elsewhere: the text does not jump)
 TXT_TAB_KEYS = 1238                 # "Q / E" in front of the tabs
+TXT_HOT_KEYS = 1239                 # "R: Zufall, Entf: Standard" under the title of the pages with values and of the lists of presets
+HOT_X, HOT_Y = 35.0, 68             # ... its left edge (that of the title) and its y
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
     + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,) \
@@ -447,6 +449,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_keyt", 16),              # ... how long each is held (4 floats, s)
             ("km_tabheld", 4),            # Q (bit 0) and E (bit 1) held in the last frame (rep_update),
             ("km_tabkey", 4),             # ... pressed in this one: the tab before, the next one
+            ("km_hotheld", 4),            # R (bit 0) and Entf (bit 1) held in the last frame,
+            ("km_hotkey", 4),             # ... pressed in this one: HOT_RANDOM, HOT_STD (0: none)
+            ("km_hotnow", 4),             # ... the one that a page is working on (hot_go, vars_hot)
+            ("km_hotsel", 4),             # the item + 1 on which R or Entf took a whole tab: the cursor goes back there (0: to the button)
             ("km_lrt", 4),                # how long left or right is held (float, s)
             ("km_lrrate", 4),             # the rate of left and right in this frame (float, s)
             ("km_steps", 4))              # the steps of the next change of a value (0 = 1; tune_step, vars_change)
@@ -561,3 +567,46 @@ ERW_DRAW_ROWS = {TAB_OPP: {KARTS_VALUE: ROW_KARTS, STARTPOS_VALUE: ROW_STARTPOS,
                  TAB_ITEMS: {ITEM_RESPAWN_VALUE: ROW_ITEM_RESPAWN, ITEM_SPECIAL_VALUE: ROW_ITEM_SPECIAL},
                  TAB_RESET: {RESET_VALUES + 4 * k: row for k, row in enumerate(RESET_ROWS)}}       # per tab its values and their rows
 assert all(-0x8000 <= v < 0x8000 for _, _, values in ERW_DRAWS for v in values)
+
+
+def hot_values(row):
+    """The values that the key R draws from in a row (one of them, never the one it has now): where the button "Zufall" of
+    a tab draws the row, the same; else what the built-in presets use, in the row's steps, without the extremes ("Maximale
+    Energie", strengths above ITEM_LOCKED times the game's). Empty for the rows of a preset."""
+    for tab in ERW_DRAW_ROWS.values():
+        for off, r in tab.items():
+            if r == row:
+                return next(values for o, _, values in ERW_DRAWS if o == off)
+    if 1 <= row <= PRESET_VALUES:
+        used = [vals[row - 1] for name, vals in TUNE_PRESETS if name != "Maximale Energie"]
+        return tuple(range(min(used), max(used) + 1, TUNE_ROWS[row - 1][2]))
+    if ROW_CHAR_TEMPO <= row < ROW_CHAR_SMART:
+        return (OPP_STANDARD,) + tuple(t for t in TEMPO_STEPS if t >= 50)
+    if ROW_CHAR_SMART <= row < ROW_CHAR_SIZE:
+        return 0, 1
+    if ROW_CHAR_SIZE <= row <= ROW_SIZE_DU:
+        return tuple(range(SIZE_ROW[0], SIZE_ROW[1] + 1, SIZE_ROW[2]))
+    if ROW_CHAR_STR <= row <= ROW_STR_DU:
+        return tuple(range(STR_ROW[0], STR_ROW[1] + 1))
+    col = item_row_col(row)
+    if col == ITEM_COL_SHARE:
+        return tuple(range(0, 51, SHARE_ROW[2]))
+    if col == ITEM_COL_SPECIAL:
+        return tuple(range(0, 51, SPECIAL_ROW[2]))
+    if col == ITEM_COL_LIFE:
+        return tuple(range(LIFE_ROW[0], LIFE_ROW[1] + 1, LIFE_ROW[2]))
+    if col is not None:
+        std, step = 100, FACTOR_ROW[2]
+        if row <= ROW_ITEM_LAST and ITEM_CELLS[row - ROW_ITEM_CELL0] in ITEM_SECS_STD:
+            std, step = ITEM_SECS_STD[ITEM_CELLS[row - ROW_ITEM_CELL0]], ITEM_SECS_STEP[col]
+        return tuple(v for v in range(0, ITEM_LOCKED * std + 1, step) if 2 * v >= std)      # 50 to 400 %
+    return ()
+
+
+# Behind the rows: the cells of an item's variants that are no strength (vars_hot), in the order of its rows
+HOT_CHANCE, HOT_COLOR, HOT_ICON = range(ROW_ROWS + 1, ROW_ROWS + 4)
+HOT_VALUES = tuple(hot_values(row) for row in range(1, ROW_ROWS + 1)) \
+    + (tuple(range(5, 96, VAR_CHANCE_STEP)), tuple(range(len(VAR_COLORS))), tuple(range(len(VAR_SIZES))))
+HOT_LISTS = tuple(dict.fromkeys(HOT_VALUES))          # each list once
+HOT_ROWS = tuple((sum(len(v) for v in HOT_LISTS[:HOT_LISTS.index(values)]), len(values)) for values in HOT_VALUES)   # (first, number)
+assert [row for row in range(1, ROW_ROWS + 1) if not HOT_VALUES[row - 1]] == [ROW_PERCHAR, ROW_ITEM_PERITEM]

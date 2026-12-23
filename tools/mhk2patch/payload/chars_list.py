@@ -45,12 +45,12 @@ def emit_random_preset(a):
 
 LIST_FIELDS = ("p", "ITEMS", "N", "TXT_INFO0", "TXT_HEAD0", "TXT_TITLE", "PRESET", "X", "ITEM_EDIT", "ITEM_BACK",
                "ITEM_RANDOM", "ITEM_HEADS", "ITEM_INFO", "NAV_N", "PAGE", "PAGE_EDIT", "PAGE_BACK", "ITEM_BACK_TO",
-               "STEP", "SHIFT", "SWITCH")
+               "STEP", "SHIFT", "SWITCH", "STD")       # STD: the entry of the key Entf
 FIGL_LIST = SimpleNamespace(
     p="figl", ITEMS=FIGL_ITEMS, N=FIGL_N, TXT_INFO0=TXT_FIGL_INFO0, TXT_HEAD0=TXT_FIGL_HEAD0, TXT_TITLE=TXT_CHARS_TITLE,
     PRESET=CHARS_PRESET_VALUE, X=FIGL_X, ITEM_EDIT=FIGL_ITEM_EDIT, ITEM_BACK=FIGL_ITEM_BACK, ITEM_RANDOM=FIGL_ITEM_RANDOM,
     ITEM_HEADS=FIGL_ITEM_HEADS, ITEM_INFO=FIGL_ITEM_INFO, NAV_N=FIGL_NAV_N, PAGE=PAGE_FIGL, PAGE_EDIT=PAGE_CHARS,
-    PAGE_BACK=PAGE_OPP, ITEM_BACK_TO=OPP_ITEM_PERCHAR, STEP=TOUR_CHARS_EDIT, SHIFT=LIST_SHIFT, SWITCH=PERCHAR_VALUE)
+    PAGE_BACK=PAGE_OPP, ITEM_BACK_TO=OPP_ITEM_PERCHAR, STEP=TOUR_CHARS_EDIT, SHIFT=LIST_SHIFT, SWITCH=PERCHAR_VALUE, STD=CHARS_STD)
 assert sorted(vars(FIGL_LIST)) == sorted(LIST_FIELDS)
 
 
@@ -218,6 +218,7 @@ def list_build(a, L):
     t_mem(a, "89", 1, PICK_LAST, "mov         dword ptr %s,ecx")
     info_new(a, "ebx")
     list_short(a, L)
+    a.call("hot_hint")
     a.raw("81 C4 " + _le(FB), "add         esp,%s" % _imm(FB))
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
@@ -293,6 +294,8 @@ def list_input(a, L):
     a.raw("89 83 " + _le(INFO_SHOWN), "mov         dword ptr [ebx+%08Xh],eax" % INFO_SHOWN)
     a.call(L.p + "_details")
     a.label(L.p + "_update_input")
+    ins(a, f"call hot_list; test eax,eax; je {L.p}_update_plain; dec eax; je. {L.p}_update_random",        # R, Entf (hotkeys.py)
+        f"mov eax,{L.STD}; jmp. {L.p}_update_take", f"{L.p}_update_plain:")
     t_lea(a, "eax", STR_MENU_BACK)
     a.call("tune_pressed")
     a.jcc_near("je", L.p + "_update_back")
@@ -330,6 +333,7 @@ def list_input(a, L):
     a.jmp("tune_out")
     a.label(L.p + "_update_choose")                         # an entry: chosen, then "Bearbeiten"
     a.raw("0F B6 84 85 " + _le(tab), "movzx       eax,byte ptr [ebp+eax*4+%08Xh]" % tab)
+    a.label(L.p + "_update_take")
     a.call(L.p + "_choose")
     ins(a, f"mov [ebx+{L.SWITCH}],1")
     a.call("play_toggle")

@@ -95,11 +95,12 @@ def emit_held_keys(a):
         a.jcc_short("je", "rep_update_up%d" % k)
         a.raw("80 CB %02X" % (1 << k), "or          bl,%s" % _imm(1 << k))
         a.label("rep_update_up%d" % k)
-    for k, vk in TAB_KEYS.items():
+    for k, vk in (*TAB_KEYS.items(), *HOT_KEYS.items()):
         ins(a, f"push {vk}; mov ecx,esi; call {KB_HELD}; test al,al; je rep_update_up{k}; or ebx,{1 << k}", f"rep_update_up{k}:")
     a.label("rep_update_held")
-    ins(a, f"mov eax,ebx; shr eax,8; and eax,3; mov ecx,[ebp+{at(a, 'km_tabheld')}]; mov [ebp+{at(a, 'km_tabheld')}],eax; not ecx; and eax,ecx",
-        f"cmp eax,3; jne rep_update_tab; xor eax,eax; rep_update_tab:; mov [ebp+{at(a, 'km_tabkey')}],eax")        # Q and E, just pressed
+    for name, bit in (("tab", min(TAB_KEYS)), ("hot", min(HOT_KEYS))):                                  # Q and E, R and Entf: just pressed
+        ins(a, f"mov eax,ebx; shr eax,{bit}; and eax,3; mov ecx,[ebp+{at(a, 'km_%sheld' % name)}]; mov [ebp+{at(a, 'km_%sheld' % name)}],eax; not ecx; and eax,ecx",
+            f"cmp eax,3; jne rep_update_{name}; xor eax,eax; rep_update_{name}:; mov [ebp+{at(a, 'km_%skey' % name)}],eax")
     ins(a, "push esi; mov esi,[esp+28]; push [esp+40]; call key_hold; pop esi")       # (the menu and the frame time)
     for k in range(len(REP_KEYS)):
         a.raw("F6 C3 %02X" % (1 << k), "test        bl,%s" % _imm(1 << k))

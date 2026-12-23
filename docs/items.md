@@ -123,6 +123,7 @@ The grid has three columns:
 
 You move and change values here and on the page of the variants as on the page
 [*Characters*](opponents.md#per-character): the arrow keys move, Enter opens a cell.
+[*R* and *Delete*](advanced.md#the-keys-r-and-delete) give a cell a random value or its default.
 
 The line under the grid names the strengths of the selected item that differ from the game's,
 such as *Fake box, Normal: Size 200 %, Hit 50 %*.
