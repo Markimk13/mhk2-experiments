@@ -914,7 +914,8 @@ GRID_NONE, GRID_CLOSED, GRID_OPEN = range(3)
 GRID_ROW_TOL = 6
 GRID_WRAP_Y, GRID_WRAP_X = 1000, 4000            # more than the page is high and wide: the way round the edge
 # From GRID_Y_BUTTONS down stand the buttons, in one or two lines (user 2026-12-22: "in die Richtung navigiert, wo man
-# hindrückt"): between them up and down keep the button's own x, not the column's. Left and right stay in their line.
+# hindrückt"): between them up and down keep the button's own x, not the column's. Left and right stay in their line; from a button
+# alone in its line they go to the next line of two or more (model.lone_target).
 GRID_Y_BUTTONS = 470
 VALUE_PAGES = (PAGE_KART, PAGE_OPP, PAGE_CHARS, PAGE_ITEMS, PAGE_ITEMD, PAGE_ITEMX, PAGE_VARS, PAGE_RESET)   # (REP_FAST, KEY_STEPS)
 # "Am Limit": a green line on the tuning page and its two detail pages for value sets that

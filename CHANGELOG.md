@@ -198,6 +198,7 @@ versions stay.
   → [Opponents](docs/opponents.md#per-character)
 - **Menu:** the column *Eigene* of the lists of presets is on the right now, behind the built-in presets.
 - **Menu:** with buttons in two rows, ← and → stay in the row, and ↑ and ↓ switch to the other one.
+  From a button alone in its row, ← goes to the first button of the other row and → to the last one.
 - **Menu:** values change faster on the pages *Tuning*, *Gegner* and *Items*. Hold ← or → for more
   than a second to speed up. Page Up and Page Down change a value by 5 steps, Home and End go to its
   first and last value. → [Tuning class](docs/tuning-class.md#where-to-find-it)

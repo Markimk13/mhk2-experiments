@@ -63,7 +63,8 @@ class Grid(unittest.TestCase):
             for n in shown:
                 for way, back in ((UP, DOWN), (LEFT, RIGHT)):
                     self.assertIn(grid_target(items, n, way), shown)
-                self.assertEqual(grid_target(items, grid_target(items, n, LEFT), RIGHT), n)
+                if sum(abs(items[k][2] - items[n][2]) < 10 for k in shown) > 1:          # (alone in its line: test_lone_button)
+                    self.assertEqual(grid_target(items, grid_target(items, n, LEFT), RIGHT), n)
             # up from the first row: the lowest line of buttons
             low = max(items[n][2] for n in shown)
             self.assertEqual(items[grid_target(items, 0, UP)][2], low)
@@ -91,8 +92,25 @@ class Grid(unittest.TestCase):
         save, reset, back = CHARS_ITEM_SAVE, CHARS_ITEM_SAVE + 3, CHARS_ITEM_SAVE + 4
         self.assertEqual([self.walk(items, save, [RIGHT] * k) for k in range(3)], [save, back, save])
         self.assertEqual([grid_target(items, n, DOWN) for n in (save, back)], [reset, reset])
-        self.assertEqual([grid_target(items, reset, way) for way in (UP, LEFT, RIGHT)], [save, reset, reset])     # up: the left one, as from "Weiter" of a tab
+        self.assertEqual([grid_target(items, reset, way) for way in (UP, LEFT, RIGHT)], [save, save, back])     # up: the left one, as from "Weiter" of a tab
         self.assertLess(grid_target(items, reset, DOWN), CHARS_ITEM_SAVE)          # round to the table
+
+    def test_lone_button(self):
+        # left and right from a button alone in its line (user, 2026-12-23)
+        line = lambda y, *xs: [(1, float(x), float(y)) for x in xs]
+        both = lambda items, n: [grid_target(items, n, way) for way in (LEFT, RIGHT)]
+        for y, other in ((548, 510), (510, 548)):                                  # a line above, or below: its first, its last button
+            self.assertEqual(both(line(y, 0) + line(other, -150, 150), 0), [1, 2])
+            self.assertEqual(both(line(y, 0) + line(other, 245, 0, -245), 0), [3, 1])          # any number, in any order
+            self.assertEqual(both(line(y, 0) + line(other, 0), 0), [0, 0])         # single buttons below each other
+        self.assertEqual(both(line(526, 0) + line(490, -150, 150) + line(560, -90, 90), 0), [1, 4])     # left up, right down
+        self.assertEqual(both(line(526, 0) + line(490, 0) + line(560, -90, 90), 0), [2, 3])  # a single one above does not count
+        self.assertEqual(both(line(550, 0) + line(510, 0) + line(475, -90, 90), 0), [0, 0])  # ... nor what is behind it
+        self.assertEqual(both(line(550, 0) + line(510, -90, 90) + line(475, -200, 200), 0), [1, 2])      # the next line
+        self.assertEqual(both(line(510, -150, 150) + line(548, 0), 0), [1, 1])                  # two in a line: they stay in it
+        cells = [(3, -100.0, 400.0), (3, 100.0, 400.0), (0, -100.0, 480.0), (0, 100.0, 480.0)]
+        self.assertEqual(both(line(526, 0) + cells, 0), [0, 0])                     # values and empty labels are no line of buttons
+        self.assertEqual(both(line(268, 0) + line(482, -150, 150), 0), [0, 0])      # a button among the values
 
     def test_keys(self):
         self.assertFalse(set(KEY_STEPS) & set(range(len(REP_KEYS))))

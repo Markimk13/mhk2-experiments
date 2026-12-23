@@ -313,7 +313,7 @@ def list_match(values, last, presets, slots):
 def grid_target(items, item, way, x=None):
     """Where a way (0 up, 1 down, 2 left, 3 right) leads in a table from an item (grid_target). items: (type, x, y) of
     the page's items, x: the column that up and down keep (default: the item's own). Labels and lines (types 0, 2)
-    are left out; at an edge it goes on at the opposite one."""
+    are left out; at an edge it goes on at the opposite one. Left and right from a button alone in its line: lone_target."""
     own, y0 = items[item][1], items[item][2]
     best, found = 0x7FFFFFFF, item
     for n, (kind, xn, yn) in enumerate(items):
@@ -330,7 +330,22 @@ def grid_target(items, item, way, x=None):
             score = ((dy + GRID_WRAP_Y if dy < 0 else dy) << 12) + abs(dx)
         if score < best:
             best, found = score, n
-    return found
+    return lone_target(items, item, way) if way > 1 and found == item else found
+
+
+def lone_target(items, item, way):
+    """Left (2) and right (3) from a button at the bottom that stands alone in its line (user, 2026-12-23): left to the first
+    button of the line above, right to the last one of the line below; without that line, of the one on the other side.
+    Only the next line on a side counts, and only with two or more buttons (single ones below each other: nothing)."""
+    y0 = round(items[item][2])
+    if y0 >= GRID_Y_BUTTONS:
+        for side in (-1, 1) if way == 2 else (1, -1):
+            off = [(side * (round(y) - y0), round(x), n) for n, (kind, x, y) in enumerate(items) if kind == 1 and round(y) >= GRID_Y_BUTTONS]
+            off = [e for e in off if e[0] > GRID_ROW_TOL]
+            line = [(x, n) for dy, x, n in off if dy <= min(off)[0] + GRID_ROW_TOL]
+            if len(line) > 1:
+                return (min if way == 2 else max)(line)[1]
+    return item
 
 
 def page_target(page, items, item, way, x=None):

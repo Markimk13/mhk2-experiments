@@ -1005,6 +1005,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   ends and plays "MENU_preselect". The game's handlers act on left and right only for items with
   arrows (type 3), so they ignore the key on a button. The pause pages are left out: their
   handler (0x414D64) comes later and would change a volume on the item the move selected.
+  Since 1.14, a button alone in its row leads to the next row of two or more (`lone_target` in `model.py`):
+  ← to the first button of the row above, → to the last one of the row below. When only one of these rows is
+  there, both keys go to it. This holds for the tabs, the edit pages and the challenge pages.
 - **Lists.** The pages of achievements (25h) and saved challenges (23h) take left and right as
   up and down in their own input. They act as if all entries were visible: ↑ on the first entry
   goes to the page's last item (*Zurück*; on 23h, since 1.14, to the tab row first), ↑ on a
