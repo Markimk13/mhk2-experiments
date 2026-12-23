@@ -208,7 +208,7 @@ TEXTS = {
                 "hits500": ("Power-up-Meister", "Triff %d-mal ein Kart mit einem Power-up." % HITS_N),
                 "boxes": ("Geschenkesammler", "Sammle in jeder Runde eines Rennens ab drei Runden jede Item-Box ein."
                           " Eine aus jeder Reihe genügt."),
-                "comeback": ("Aufholjagd", "Gewinne ein Rennen, in dem Du zu Beginn der letzten Runde Letzter warst."),
+                "comeback": ("Aufholjagd", "Gewinne ein Rennen ab zwei Runden, in dem Du zu Beginn der letzten Runde Letzter warst."),
                 "ram": ("Platz da!", "Ramme mit dem Blaulicht ein Kart, sodass es einen Unfall baut oder von der Strecke fällt."),
                 "crashes15": ("Stehaufmännchen", "Gewinne ein Rennen in 150 cc bis 250 cc trotz mindestens %d Unfällen."
                               % CRASHES_N),
@@ -577,7 +577,7 @@ TEXTS = {
                 "hits500": ("Power-up master", "Hit a kart with a power-up %d times." % HITS_N),
                 "boxes": ("Gift collector", "Pick up every item box in every lap of a race of three or more laps."
                           " One of each row is enough."),
-                "comeback": ("Comeback", "Win a race in which you were last at the start of the last lap."),
+                "comeback": ("Comeback", "Win a race of two or more laps in which you were last at the start of the last lap."),
                 "ram": ("Make way!", "Ram a kart with the blue light (Blaulicht) so that it crashes or falls off the track."),
                 "crashes15": ("Never give up", "Win a race in 150 cc to 250 cc in spite of at least %d crashes."
                               % CRASHES_N),

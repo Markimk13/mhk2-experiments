@@ -150,6 +150,7 @@ def emit_finish(a):
     a.label("st_finish_noitems")
     a.raw("F6 C1 %02X" % RT_LASTLAP, "test        cl,%s" % _imm(RT_LASTLAP))
     a.jcc_short("je", "st_finish_comeback")
+    ins(a, f"cmp [ebp+{at(a, 'km_lap0')}],{RACE_LAPS - 1}; jge st_finish_comeback")      # one lap: its start is the grid
     st_unlock_id(a, "comeback")
     a.label("st_finish_comeback")
     for t in (RT_BEHIND_T, RT_CAN_T):                     # Turbofinish: both within PHOTO_S of the end
