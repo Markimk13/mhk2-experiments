@@ -60,11 +60,11 @@ class Tour(unittest.TestCase):
         self.assertGreaterEqual(K.TUNE_Y_LIMIT["kart"] - (last + 30), 20)
 
     def test_edit_buttons(self):
-        own, builtin = [b[1] for b in K.EDIT_BUTTONS], [b[1] for b in K.EDIT_BUTTONS if b[2]]
+        own, builtin = [b[1] for b in K.EDIT_BUTTONS], [b[2] for b in K.EDIT_BUTTONS if b[2]]
         self.assertEqual(len(own), 5)
         self.assertEqual({y for _, y in own}, {K.EDIT_Y_UPPER, K.EDIT_Y_LOWER})
-        # a built-in preset: Kopie speichern, Zurücksetzen, Zurück where an own one has them (user, 2026-12-23)
-        self.assertEqual(builtin, [(-225.0, K.EDIT_Y_UPPER), (160.0, K.EDIT_Y_LOWER), (260.0, K.EDIT_Y_UPPER)])
+        # a built-in preset: Kopie speichern and Zurück as the two buttons of a tab, Zurücksetzen in the middle below (user, 2026-12-23)
+        self.assertEqual(builtin, [(-K.TAB_X_ALL, K.EDIT_Y_UPPER), (0.0, K.EDIT_Y_LOWER), (K.TAB_X_ALL, K.EDIT_Y_UPPER)])
 
     def test_reset_buttons(self):
         # an edit page goes back to the preset, a tab to the game (user, 2026-12-23): two words

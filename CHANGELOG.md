@@ -146,9 +146,9 @@ versions stay.
   *Bearbeiten* with *Übersetzung* and *Motorkraft*. The next win, with one of these two changed,
   opens the other seven values and the own presets.
   → [Walkthrough](docs/walkthrough.md)
-- **Tuning class:** on the page of *Bearbeiten*, *Kopie speichern*, *Zurücksetzen* and *Zurück* have the same
-  places for built-in and own presets. With an own preset, *Umbenennen* and *Löschen* join them. The
-  pages of *Figuren* and *Items* look the same.
+- **Tuning class:** the page of *Bearbeiten* has its buttons in two lines. With a built-in preset, *Kopie
+  speichern* and *Zurück* are left and right, and *Zurücksetzen* is in the middle below them. With an own
+  preset, *Umbenennen* and *Löschen* join them. The pages of *Figuren* and *Items* look the same.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Tuning class](docs/tuning-class.md#where-to-find-it)
 - **Opponents:** the tab *Reset* of *Erweitert* has three rows. They set how long a kart waits until it is back on the road:
   *Wasser / Abgrund* after a fall, *Streckenrand* at the border of the track, and *Reset-Taste* after your own

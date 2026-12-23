@@ -540,11 +540,11 @@ def emit_edit_page(a):
     a.raw("C3", "ret")
 
     # The five buttons of an edit page (the tuning class, "Figuren", the grid of "Items"): an own preset
-    # (edi = its slot) has five, a built-in one (edi = -1) three of them, in the same places. esi = menu, ebp = tune_T. Clobbers
+    # (edi = its slot) has five, a built-in one (edi = -1) three of them, at other x. esi = menu, ebp = tune_T. Clobbers
     # eax, ecx, edx.
     a.label("edit_btns")
     for k, (text, (x, y), builtin) in enumerate(EDIT_BUTTONS):
-        if not builtin:
+        if builtin is None:
             a.raw("85 FF", "test        edi,edi")
             a.jcc_short("jns", "edit_btns_%d" % k)
             a.raw("6A 00", "push        0")       # a built-in preset: an empty label in its place
@@ -562,6 +562,13 @@ def emit_edit_page(a):
         a.call("tune_button")
         bits = struct.unpack("<I", struct.pack("<f", x))[0]
         a.raw("B8 " + _le(bits), "mov         eax,%s" % _imm(bits))
+        if builtin is not None:
+            assert builtin[1] == y
+            bits = struct.unpack("<I", struct.pack("<f", builtin[0]))[0]
+            a.raw("85 FF", "test        edi,edi")
+            a.jcc_short("jns", "edit_btns_%d_x" % k)
+            a.raw("B8 " + _le(bits), "mov         eax,%s" % _imm(bits))
+            a.label("edit_btns_%d_x" % k)
         a.call("st_last_x")
         a.label("edit_btns_%d_done" % k)
     a.raw("C3", "ret")
