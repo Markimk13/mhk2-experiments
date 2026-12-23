@@ -591,7 +591,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   collect every possible item box in a race (of course it's enough to collect one of each group
   per lap)"; then "the achievement about 1000 power-ups should be rewritten to Treffer, then 500
   is enough". Texts and the rule details are my choice: no win needed, every race with computer
-  karts (not time trial, not duel), all three laps.
+  karts (not time trial, not duel), all three laps (1.14: every lap of a race of at least three).
 - **Item boxes**: the box update 0x4586D0 loops over all cars; a car within reach takes the box
   whatever it holds (the message 0x463BA0 at 0x458893, then +6Ch = respawn time, +68h = 0 at
   0x45889D..0x4588A6). PowerUpElement vtable 0x59B41C (update = vfunc +30h). The box's x / z are
@@ -1066,7 +1066,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - Tests: `tests/test_erw.py`, `erw_page.py fuzz` (SEED: 60 random settings with variants, game against model; three
   seeds ok).
 
-## The four tabs (step 5, built 2026-12-22, 1.14; *Reset* since 1.14-pre169)
+## The four tabs (step 5, built 2026-12-22, 1.14; *Reset* since 1.14-pre169, called *Strecke* / *Track* since the row *Runden*)
 
 - **`payload/tabs.py`**: PAGE_ERW (*Tuning*), PAGE_OPP, PAGE_ITEMS and PAGE_RESET (2Fh) are four pages; `tabs_build` adds the tab row and
   the two buttons behind each page's own items (`TAB_ITEM0[page]` + TAB_TUNE .. TAB_STD), so the page's own item
@@ -1085,7 +1085,9 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - **The hint** *Enter: Bearbeiten* (`TXT_ERW_ROW_HINT` in place of `TXT_ERW_ROW_LABEL`): only on the row of a preset that is on and whose table is open.
 - **Gegner:** the explanation stands right below *Alle Vorlagen* (`OPP_Y_INFO_ON`; off: below the fifth row). All four tabs: 16 units below the last
   row or button (`TUNE_Y_INFO`), room for five lines.
-- **Reset** has no preset: `TABS` has None there, its text is TXT_RESET_TAB. The tabs are 160 apart (200 put *Reset* into the logo's "2").
+- **Groups of a tab are apart** by `OPP_Y_GAP` (user: "generell bei allen tabs hier schauen, dass eigene gruppen durch spaces getrennt sind"): above *Pro Figur*,
+  above *Pro Item* (once the walkthrough has it), above the three resets (`sub_y`). *Tuning* is one group.
+- **Strecke** (*Reset*) has no preset: `TABS` has None there, its text is TXT_RESET_TAB. The tabs are 160 apart (200 put *Reset* into the logo's "2").
 - **Zufall and Standardwerte (until pre174 *Standard*, until pre180 *Originalwerte*) change only the open tab** (user 2026-12-22: "glaub besser, wenn Zufall und auch Standard nur ihren eigenen Tab jeweils
   beeinflussen"): `km_tab`, `ERW_DRAW_ROWS`, `erw_unsaved` asks only for the tab's own values. *Zufall* is there with the tab's presets
   (*Gegner*, *Reset*: `TOUR_CHARS`, *Items*: `TOUR_PERITEM`, *Tuning*: always), no longer with step 6.
@@ -1150,7 +1152,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - ***Weiter* on the tabs** in place of *Zurück*: it leads on to *Starte Meisterschaft*, not back.
 - ***Zufall* changes only what the player sees** ("Falls Aus, es immer aus lassen"): the switches stay, off: no preset is drawn, on: *Tempo*,
   *Verbesserte Gegner* and *Spezial-Items* are not (`draw_rows` asks `opp_hidden`). So the button is there from the first step.
-- **The order is Tuning, Gegner, Items, Reset everywhere:** the resets are last under *Erweitert* and on the pause page. Under *Erweitert* they have a line of their
+- **The order is Tuning, Gegner, Items, Strecke everywhere:** the resets are last under *Erweitert* and on the pause page. Under *Erweitert* they have a line of their
   own when changed (user, same day); four lines (tuning class) make the track picture smaller (`CHAMP_PICTURE_SMALL`), so the walkthrough's goal still fits below (`resets_look.py`).
 - ***Enter: Bearbeiten* above the text**, with an empty line in its place while the cursor is elsewhere (`TXT_ERW_ROW_GAP`), so nothing jumps.
 - **Items: a line per item** (`ERW_ITEM_LINES`, `ERW_ITEM_WIDTH`, `model.erw_item_lines`), up to four names with the same values in one. *Gegner* stays one

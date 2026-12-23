@@ -55,9 +55,9 @@ def opponents(g):                    # 13: the page Gegner, the first row select
     g.write(g.menu + 0x148, struct.pack("<i", 0))
 
 
-def reset_tab(g):                    # 35: the tab Reset, the first row selected, two times changed
+def reset_tab(g):                    # 35: the tab Strecke, the first row selected, two times changed
     g.page(P.PAGE_RESET)
-    g.write(g.gp + P.RESET_VALUES, struct.pack("<3i", 20, 10, 0))
+    g.write(g.gp + P.RESET_VALUES, struct.pack("<4i", 20, 10, 0, 5))
     g.page(P.PAGE_RESET)
     time.sleep(0.8)
     g.write(g.menu + 0x148, struct.pack("<i", 0))
@@ -184,7 +184,7 @@ SHOTS = {
     "opp": ("13-opponents.png", "", opponents),
     "trophy": ("14-unlock-tuning.png", "", unlock_tuning),
     "champ": ("17-championship-page.png", "unlocktuning", champ_page),
-    "reset": ("35-reset.png", "", reset_tab),
+    "reset": ("35-track.png", "", reset_tab),
     "erw": ("31-advanced.png", "unlocktuning", advanced),
     "unlock": ("17-options-unlock.png", "unlockall", options_unlock),
     "tuning": ("08-tuning-page.png", "unlocktuning", tuning_page),

@@ -40,7 +40,7 @@ R, DEL = 1 << 10, 1 << 11
 ROWS = [r for r in range(1, Q.ROW_ROWS + 1) if not Q.ROW_ITEM_ALL0 <= r <= Q.ROW_VALUE_LAST and (r <= Q.ROW_ITEM_LAST or r >= Q.ROW_ITEM_ALL0)]
 TABS = tuple(Q.TAB_ITEM0)
 STD = {Q.ROW_OPP: Q.OPP_STANDARD, Q.ROW_NEW: 0, Q.ROW_KARTS: Q.KARTS_STOCK, Q.ROW_STARTPOS: 0, Q.ROW_ITEM_RESPAWN: Q.RESPAWN_STD, Q.ROW_ITEM_SPECIAL: 0,
-       **dict(zip(Q.RESET_ROWS, Q.RESET_DEFAULTS))}
+       Q.ROW_LAPS: Q.LAPS_STD, **dict(zip(Q.RESET_ROWS, Q.RESET_DEFAULTS))}
 
 
 def tap(g, bits, t=0.05, wait=0.14):
@@ -144,7 +144,7 @@ def test_rows(out):
     try:
         C.set_i32(g, Q.PERCHAR_VALUE, 0)
         C.set_i32(g, Q.ITEM_PERITEM_VALUE, 0)
-        for name, n, rows in (("Gegner", Q.PAGE_OPP, Q.OPP_ITEM_ROWS), ("Items", Q.PAGE_ITEMS, Q.ITEMS_ITEM_ROWS), ("Reset", Q.PAGE_RESET, Q.RESET_ROWS)):
+        for name, n, rows in (("Gegner", Q.PAGE_OPP, Q.OPP_ITEM_ROWS), ("Items", Q.PAGE_ITEMS, Q.ITEMS_ITEM_ROWS), ("Strecke", Q.PAGE_RESET, Q.TRACK_ROWS)):
             page(g, n)
             todo = [(i, r) for i, r in enumerate(rows) if Q.hot_values(r)]
             ok = [one(g, i, r, STD[r], name, 8) for i, r in todo]
@@ -205,7 +205,7 @@ def test_presets(out):
             tap(g, DEL)
             check("%s: Entf on the row while it is off: off" % kind, (v(g, switch), C.sel(g)), (0, item))
             for _ in range(5):
-                before, rest = v(g, L.preset_off), {k: x for k, x in state(g).items() if k in (Q.ROW_KARTS, Q.ROW_ITEM_RESPAWN, *Q.RESET_ROWS)}
+                before, rest = v(g, L.preset_off), {k: x for k, x in state(g).items() if k in (Q.ROW_KARTS, Q.ROW_ITEM_RESPAWN, *Q.TRACK_ROWS)}
                 tap(g, R, wait=0.3)
                 now = v(g, L.preset_off)
                 check("%s: R on the row: on, another built-in preset (%d -> %d), its values, the other rows stay" % (kind, before, now),
@@ -421,7 +421,7 @@ def test_vars(out, only=(4, 0, 7)):
 
 STOCK = {Q.TAB_OPP: {Q.OPP_VALUE: Q.OPP_STANDARD, Q.NEW_VALUE: 0, Q.KARTS_VALUE: 7, Q.STARTPOS_VALUE: 0, Q.PERCHAR_VALUE: 0},
          Q.TAB_ITEMS: {Q.ITEM_RESPAWN_VALUE: Q.RESPAWN_STD, Q.ITEM_SPECIAL_VALUE: 0, Q.ITEM_PERITEM_VALUE: 0},
-         Q.TAB_RESET: {Q.RESET_VALUES + 4 * k: x for k, x in enumerate(Q.RESET_DEFAULTS)}}
+         Q.TAB_RESET: {Q.RESET_VALUES + 4 * k: x for k, x in enumerate(Q.RESET_DEFAULTS + (Q.LAPS_STD,))}}
 
 
 def test_whole(out):
@@ -441,7 +441,7 @@ def test_whole(out):
                     tap(g, R, wait=0.3)
                     changed |= state(g) != before
                 own = {Q.TAB_TUNE: set(range(1, 9)), Q.TAB_OPP: set(range(9, Q.ROW_LAST + 1)) | set(range(Q.ROW_CHAR_STR, Q.ROW_STR_DU + 1)),
-                       Q.TAB_ITEMS: set(range(Q.ROW_ITEM_RESPAWN, Q.ROW_ITEM_LAST + 1)) | {"block"}, Q.TAB_RESET: set(Q.RESET_ROWS)}[k]
+                       Q.TAB_ITEMS: set(range(Q.ROW_ITEM_RESPAWN, Q.ROW_ITEM_LAST + 1)) | {"block"}, Q.TAB_RESET: set(Q.TRACK_ROWS)}[k]
                 check("tab %d, item %d: R draws the tab, only it, the cursor stays" % (k, item), (changed, set(diff(before, state(g))) - own, g.menu_state(), C.sel(g)), (True, set(), n, item))
                 if k == Q.TAB_TUNE:
                     continue
@@ -583,7 +583,7 @@ def test_off(out):
         C.set_i32(g, Q.ITEM_PERITEM_VALUE, 0)
         for step in range(0, Q.TOUR_STEPS):
             g.write(g.gp + Q.TOUR_MARK, struct.pack("<4I", Q.TOUR_MAGIC, step, 0, 0))
-            for n, rows in ((Q.PAGE_OPP, Q.OPP_ITEM_ROWS), (Q.PAGE_ITEMS, Q.ITEMS_ITEM_ROWS), (Q.PAGE_RESET, Q.RESET_ROWS)):
+            for n, rows in ((Q.PAGE_OPP, Q.OPP_ITEM_ROWS), (Q.PAGE_ITEMS, Q.ITEMS_ITEM_ROWS), (Q.PAGE_RESET, Q.TRACK_ROWS)):
                 page(g, n)
                 if g.menu_state() != n:
                     continue

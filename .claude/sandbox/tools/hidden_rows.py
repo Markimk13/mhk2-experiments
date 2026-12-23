@@ -16,7 +16,6 @@ Parts (default all):
   tabs     "Zufall" and "Standardwerte" leave what the walkthrough hides, without a question; "Zufall" the rows "Pro Figur" hides
   fuzz     random settings and steps (SEED, ROUNDS): ch_custom as the model says, own settings always have a line, else a grey one
 """
-import ctypes
 import json
 import os
 import random
@@ -42,21 +41,32 @@ DRIVE = 12.0
 LAB = {}
 
 
+STUBS = 0x00593D00              # unused zero bytes behind the game's code, 40h apart (prep_class5.py: its own stubs end below)
+HID_EXE = os.path.join(C.GAME, "hidden_rows.exe")
+
+
+def stub_exe():
+    """The test build with three stubs in its file, for ch_custom, opp_smart and opp_tempo_car: the command slot calls
+    them, so nothing is allocated or written as code in the running game (Defender)."""
+    call = lambda va, name: b"\xE8" + struct.pack("<i", LAB[name] - (va + 5))
+    data = bytearray(open(C.NEW_EXE, "rb").read())
+    pe = struct.unpack_from("<I", data, 0x3C)[0]
+    sec = pe + 24 + struct.unpack_from("<H", data, pe + 20)[0]
+    va, _, raw = struct.unpack_from("<3I", data, sec + 12)          # .text
+    for k, code in enumerate((b"\xA1" + struct.pack("<I", P.GP_POINTER) + call(STUBS + 5, "ch_custom")
+                              + b"\x0F\x95\xC0\x0F\xB6\xC0\xC3",                       # setne al; movzx eax,al; ret
+                              b"\x8B\xC1" + call(STUBS + 0x42, "opp_smart") + b"\xC3",
+                              call(STUBS + 0x80, "opp_tempo_car") + b"\xC3")):
+        at = STUBS + 0x40 * k - 0x400000 - va + raw
+        assert not any(data[at:at + 0x40]), "the bytes for the stubs are in use"
+        data[at:at + len(code)] = code
+    open(HID_EXE, "wb").write(data)
+
+
 class Code:
-    """Calls the patch's own routines in the game: ch_custom, opp_tempo_car, opp_smart."""
+    """Calls the patch's own routines in the game: ch_custom, opp_tempo_car, opp_smart (stub_exe)."""
     def __init__(self, g):
-        self.g = g
-        k = ctypes.windll.kernel32
-        k.VirtualAllocEx.restype = ctypes.c_void_p
-        k.VirtualAllocEx.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_ulong, ctypes.c_ulong]
-        self.at = k.VirtualAllocEx(int(g.h), None, 256, 0x3000, 0x40)
-        assert self.at, "no memory in the game"
-        call = lambda pos, name: b"\xE8" + struct.pack("<i", LAB[name] - (self.at + pos + 5))
-        custom = b"\xA1" + struct.pack("<I", P.GP_POINTER)
-        custom += call(5, "ch_custom") + b"\x0F\x95\xC0\x0F\xB6\xC0\xC3"                   # setne al; movzx eax,al; ret
-        g.write(self.at, custom)
-        g.write(self.at + 64, b"\x8B\xC1" + call(66, "opp_smart") + b"\xC3")
-        g.write(self.at + 128, call(128, "opp_tempo_car") + b"\xC3")
+        self.g, self.at = g, STUBS
 
     def custom(self):
         return bool(self.g.r.call(self.at))
@@ -77,7 +87,7 @@ def many(g, off, values):
     g.write(g.gp + off, struct.pack("<%di" % len(values), *values))
 
 
-def settings(g, step=P.TOUR_STEPS, done=P.TOUR_DONE_ALL, items=None, peritem=0, special=0, respawn=30, resets=P.RESET_DEFAULTS, block=None,
+def settings(g, step=P.TOUR_STEPS, done=P.TOUR_DONE_ALL, items=None, peritem=0, special=0, respawn=30, resets=P.RESET_DEFAULTS, laps=P.LAPS_STD, block=None,
              itml=None, **opp):
     """Every setting of the tabs, with the markers. items: the cells (None: the game's)."""
     C.set_gegner(g, **opp)
@@ -86,13 +96,13 @@ def settings(g, step=P.TOUR_STEPS, done=P.TOUR_DONE_ALL, items=None, peritem=0, 
         ITEMS3_MARK=P.ITEMS3_MAGIC, RESET_MARK=P.RESET_MAGIC, VAR_MARK=P.VAR_MAGIC,
         ITEM_PRESET_VALUE=(P.ITEMS_STD if items is None and block is None else 0) if itml is None else itml, TOUR_STEP=step, TOUR_DONE=done)
     many(g, P.ITEM_CELL_VALUES, items or P.item_std_values())
-    many(g, P.RESET_VALUES, resets)
+    many(g, P.RESET_VALUES, (*resets, laps))
     g.write(g.gp + P.var_block(0), bytes(block or bytes(P.VAR_BLOCK)))
 
 
 def game():
     C.restore()
-    g = G.Game(C.NEW_EXE)
+    g = G.Game(HID_EXE)
     C.set_i32(g, C.UNLOCKED, 5)
     C.set_i32(g, 0x1C, 1)
     C.set_i32(g, 0x10, 2)
@@ -247,7 +257,7 @@ def improved(n, karts):
     return sum(bool(model.opp_smart(k, 1, n)) for k in range(1, karts + 1))
 
 
-ALL = dict(karts=20, tempo=150, new=4, startpos=1, char_tempo=[50] * CHARS, sizes=[150] * (CHARS + 1), respawn=10, special=100, resets=(20, 10, 10))
+ALL = dict(karts=20, tempo=150, new=4, startpos=1, char_tempo=[50] * CHARS, sizes=[150] * (CHARS + 1), respawn=10, special=100, resets=(20, 10, 10), laps=5)
 
 
 def test_tour(out):
@@ -271,9 +281,10 @@ def test_tour(out):
                 check("%s: Pro Item" % what, km(g, "km_peritem")[0], int(step >= P.TOUR_PERITEM))
                 check("%s: the share of special ones" % what, variants(g, 0)[1], 100 if step == P.TOUR_ITEMS else 0)
                 check("%s: the resets" % what, km(g, "km_reset", "<3f"), (2.0, 1.0, 1.0) if step >= P.TOUR_CHARS else (-1.0, 0.0, 0.0))
+                check("%s: the laps" % what, km(g, "km_lap0")[0], P.LAPS_STD - 5 if step >= P.TOUR_CHARS else 0)
                 got = [v(g, getattr(P, n)) for n in ("KARTS_VALUE", "OPP_VALUE", "NEW_VALUE", "STARTPOS_VALUE", "PERCHAR_VALUE",
-                                                     "ITEM_RESPAWN_VALUE", "ITEM_SPECIAL_VALUE", "ITEM_PERITEM_VALUE", "RESET_VALUES")]
-                check("%s: the save keeps every value" % what, got, [20, 150, 4, 1, perchar, 10, 100, 1, 20])
+                                                     "ITEM_RESPAWN_VALUE", "ITEM_SPECIAL_VALUE", "ITEM_PERITEM_VALUE", "RESET_VALUES", "LAPS_VALUE")]
+                check("%s: the save keeps every value" % what, got, [20, 150, 4, 1, perchar, 10, 100, 1, 20, 5])
                 g.shot(os.path.join(out, "tour_%d_%d.png" % (step, perchar)))
             finally:
                 g.kill()
@@ -453,7 +464,7 @@ def test_fuzz(out):
             step = rnd.choice((1, 2, 3, 4, 5, 6, 6, 6))
             done = P.TOUR_DONE_ALL if step == 6 and rnd.random() < 0.8 else 0
             settings(g, step=step, done=done, items=cells, block=bytes(block), itml=itml, peritem=rnd.randrange(2), special=some((10, 100)) or 0,
-                     respawn=some((10, 45), 0.15) or 30, resets=(20, 0, 0) if rnd.random() < 0.1 else P.RESET_DEFAULTS, karts=some((3, 20, P.KARTS_RANDOM), 0.15) or 7,
+                     respawn=some((10, 45), 0.15) or 30, resets=(20, 0, 0) if rnd.random() < 0.1 else P.RESET_DEFAULTS, laps=some((1, 2, 4, 5), 0.1) or 3, karts=some((3, 20, P.KARTS_RANDOM), 0.15) or 7,
                      tempo=some((-50, 100, 200)) or STD, new=some((1, 6)) or 0, startpos=rnd.randrange(2), perchar=rnd.randrange(2), chars_preset=chars)
             many(g, P.CHAR_TEMPO_VALUES, val)
             want = E.custom(g, step)
@@ -497,6 +508,7 @@ def main():
     LAB.update(json.load(open(path)))
     subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.NEW_EXE, "60"],
                    check=True, stdout=subprocess.DEVNULL)
+    stub_exe()
     for name in parts:
         print("== " + name, flush=True)
         globals()["test_" + name](out)

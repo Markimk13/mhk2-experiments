@@ -581,15 +581,32 @@ Tests 2026-12-13: classtest gegner 102 ok and champ ok with the diff in the shar
 4. `combos_side.py` at 60 units/s says FAIL "height" (over 6 units up) for 50:200 against 200:50 (9.1), and for two stock karts too (6.5): the limit of the tool is too low for that speed.
 5. **Burg, 400 %, 50 karts: 1 of 21 falls ended 0.30 s early** (4.18 s instead of 4.48; `combos_early.py <build> <out> 2,6 --secs 50`): cause unknown, seen once.
 
+## The number of laps (1.14, #41; user 2026-12-22: "den reset tab nach Strecke umbenennen und als 1. punkt die Rundenzahl mit werten 1-5 erlauben", later "rundenzahl 4 und 5 nur einbauen, falls möglich")
+
+`ROW_LAPS`, the first row of the tab *Strecke* (until 1.14-pre207 *Reset*; the names `PAGE_RESET`, `TAB_RESET` stay), `LAPS_VALUE` (gp+2D8Ch), 1 to 5, default 3.
+- The counter is virtual (`payload/laps.py`): CAR_LAPS starts at 3 - N (`km_lap0`, set by `laps_on` at the race start, written by `lap_prog`
+  while the phase is below 2) and the race ends at the game's 3. So all of the game's own tests stay (0x406B5A, the lap timer 0x432604,
+  the HUD feed 0x4382C0, the sort). A new reader of CAR_LAPS subtracts `km_lap0` when it wants the lap of the race; "the last lap" is always 2.
+- 4 and 5 laps: the only write to a slot by the counter is 0x430702 (`fstp [car+258h+4*laps]`); below 0 it would hit the best lap (+254h) and the
+  lap timer (+250h). `lap_store` adds those laps to slot 0, so the three slots always add up; `km_lapx` keeps each for the result overlay.
+- `laps_lines` writes the overlay for N other than 3 (one player: `ch_result`; two: hook 0x422BE5); four and five laps at scale 0.8.
+- `finish_times`: laps driven = counter + 1 - lap0 - r. `model.finish_times(karts, race_laps)`.
+- Achievements: with N < 3 none for a won race or championship (`st_finish` behind `wins`, the trophy page behind `tour_win`); the stats and the
+  walkthrough count. Erzfeind and Geschenkesammler: every lap of a race of at least three. Never add `km_lap0` to `BOX_OK`:
+  `BOX_FAIL` (80000000h) plus a negative number is a large positive one (found by `laps_ach.py`).
+- The save's marker is `RSE2` now; `RSET` keeps its resets and gets 3 laps; a value outside 1..5 becomes 3 (`tune_defaults`).
+- The game's progress at the line is N + 0.02 .. 0.98 by track, and the counter goes on to 4 after the finish: both as in the game.
+- Tests: `tests/test_laps.py`, `laps_race.py` (races: clock against slots, overlay, order), `laps_ach.py`, `finish_test.py --laps`.
+
 ## The three resets (1.14, #41; user 2026-12-22: "herunterfallen setting aufsplitten in wasser, strecke reset und manueller reset? der reset insg. nicht mehr in tuning?", then "Tab Gegner")
 
-Three rows on a tab of their own, *Reset* (PAGE_RESET 2Fh, `TAB_RESET`; until 1.14-pre168 at the end of *Gegner*;
+Three rows on the tab *Strecke* below *Runden* (PAGE_RESET 2Fh; the tab was called *Reset* until 1.14-pre207, `TAB_RESET`; until 1.14-pre168 at the end of *Gegner*;
 user 2026-12-22: "können die reset zeiten ein eigenes tab sein?"), in every class, in tenths of a second (step 5, up to 100 = 10 s): `ROW_FALL`
 (-5 *Standard* = the game's 1.1 to 1.4 s, 0 *sofort*), `ROW_BORDER`, `ROW_KEY` (0 *sofort* = the game).
-- Storage: `RESET_VALUES` = 1.9's `OWN_OPP`, three dwords, marker `RSET` in the marker's place (before: `FALL`, `OPPS`).
+- Storage: `RESET_VALUES` = 1.9's `OWN_OPP`, three dwords, marker `RSE2` (until 1.14-pre207 `RSET`, without the laps) in the marker's place (before: `FALL`, `OPPS`).
   `tune_defaults` moves an old `FALL` value (`FALL_OLD`): `model.fall_convert`, nearest half second of % x 1.25 s, 100 % = *Standard*.
 - They open with `TOUR_CHARS` (`opp_hidden`). A changed one makes the championship one of own settings (`reset_custom`,
-  also `ch_opp_stock` of the achievement). *Zufall* on the tab *Reset* draws them (`ERW_DRAWS`).
+  also `ch_opp_stock` of the achievement). *Zufall* on the tab *Strecke* draws them (`ERW_DRAWS`).
 - Race: `reset_on` (from `items_on`) writes `km_reset` (floats in s; fall below 0 = the game's) in modes 1 and 3 only, so time
   trials, duels and challenges have the game's. `fall_t` / `fall_own` take the time by km_fall's kind (`FALL_BORDER` 4, `FALL_KEY` 5).
 - Border: with a wait, `border_drop` turns surface kind 4 into 3, so the kart drops as in water. During a drop the border does nothing then.

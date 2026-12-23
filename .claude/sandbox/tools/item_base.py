@@ -26,9 +26,10 @@ COLS = {n: k for k, n in enumerate(P.ITEM_COLS)}
 TRACKS = ("Moorhuhn X", "Winter", "Insel", "Ägypten", "Fabrik", "Bergwerk", "Burg", "Sumpf")
 
 
-def resets(g, fall=P.RESET_STD, border=0, key=0):
-    """The three resets of "Gegner", in tenths of a second (fall -5: the game's time). They count in championships."""
+def resets(g, fall=P.RESET_STD, border=0, key=0, laps=P.LAPS_STD):
+    """The laps and the three resets of "Strecke", the resets in tenths of a second (fall -5: the game's time). They count in championships."""
     g.write(g.gp + P.RESET_VALUES, struct.pack("<3i", fall, border, key))
+    g.write(g.gp + P.LAPS_VALUE, struct.pack("<i", laps))
     g.write(g.gp + P.RESET_MARK, struct.pack("<I", P.RESET_MAGIC))
 
 

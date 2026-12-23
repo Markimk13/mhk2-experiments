@@ -1,4 +1,4 @@
-"""The three resets on their tab "Reset" (1.14): the rows, their steps and explanations, a save of 1.14-pre134 to pre163 with
+"""The number of laps and the three resets on their tab "Strecke" (1.14): the rows, their steps and explanations, a save of 1.14-pre134 to pre163 with
 "Runterfall-Zeit", the eight rows of the tuning class's edit page (sandbox; no keyboard, focus or mouse).
 
 usage: resets_look.py <build dir> <out dir> [--lang de|en]
@@ -47,7 +47,8 @@ def main():
     want = lambda k, v: t[P.TXT_RESET_ROW0 + k] % model.reset_text(t, v)
     shot = lambda n: g.shot(os.path.join(out, n + ".png"))
     select = lambda n: (g.write(g.menu + 0x148, struct.pack("<i", n)), time.sleep(0.4))
-    first = 0
+    first = 1                                # (row 0: the laps)
+    laps = lambda: C.gp_i32(g, P.LAPS_VALUE)
     try:
         for old in (None, 0, 25, 100, 200, 400):                     # what an older save has
             g.page(0)
@@ -57,15 +58,32 @@ def main():
             g.page(P.PAGE_RESET)
             time.sleep(0.4)
             fall = -5 if old is None else model.fall_convert(old)
-            check("a save with Runterfall-Zeit %s: %s" % (old, resets()), resets() == (fall, 0, 0) and C.gp_i32(g, P.RESET_MARK) == P.RESET_MAGIC)
-        g.write(g.gp + P.RESET_VALUES, struct.pack("<3i", *P.RESET_DEFAULTS))
+            check("a save with Runterfall-Zeit %s: %s" % (old, resets()), resets() == (fall, 0, 0) and laps() == 3 and C.gp_i32(g, P.RESET_MARK) == P.RESET_MAGIC)
+        for value, magic in ((99, P.RESET_MAGIC_OLD), (0, P.RESET_MAGIC), (6, P.RESET_MAGIC), (-1, P.RESET_MAGIC), (4, P.RESET_MAGIC)):
+            g.page(0)
+            g.write(g.gp + P.RESET_VALUES, struct.pack("<4i", 20, 10, 30, value))
+            g.write(g.gp + P.RESET_MARK, struct.pack("<I", magic))
+            g.page(P.PAGE_RESET)
+            time.sleep(0.4)
+            check("a save with marker %X and %d laps: %s, %d laps" % (magic, value, resets(), laps()),
+                  resets() == (20, 10, 30) and laps() == (4 if value == 4 else 3) and C.gp_i32(g, P.RESET_MARK) == P.RESET_MAGIC)
+        g.write(g.gp + P.RESET_VALUES, struct.pack("<4i", *P.RESET_DEFAULTS, P.LAPS_STD))
         g.page(P.PAGE_RESET)
         time.sleep(0.5)
         check("rows: %s" % [row(first + k) for k in range(3)], [row(first + k) for k in range(3)] == [want(k, v) for k, v in enumerate(P.RESET_DEFAULTS)])
-        ys = [y for _, y, _ in C.items(g)[:3]]
+        ys = [y for _, y, _ in C.items(g)[:4]]
         gaps = [b - a for a, b in zip(ys, ys[1:])]
-        check("y of the rows: %s" % ys, gaps == [P.TUNE_Y_STEP] * 2)
+        check("y of the rows: %s" % ys, gaps == [P.TUNE_Y_STEP + P.OPP_Y_GAP] + [P.TUNE_Y_STEP] * 2)
         shot("reset_stock")
+        select(0)
+        check("the row: %s" % row(0), row(0) == t[P.TXT_LAPS_ROW] % 3)
+        seen = []
+        for key in ["left"] * 3 + ["right"] * 5:
+            C.press(g, key, 0)
+            seen.append(laps())
+            assert row(0) == t[P.TXT_LAPS_ROW] % laps()
+        check("left and right, no further than 1 and 5: %s" % seen, seen == [2, 1, 1, 2, 3, 4, 5, 5])
+        shot("laps")
         for k, (lo, hi, step, std) in enumerate(P.RESET_TABLE):
             select(first + k)
             info = [x for _, _, x in C.items(g, raw=True)][P.TUNE_LIMIT_ITEM["reset"] + 1]
@@ -87,7 +105,7 @@ def main():
         time.sleep(0.6)
         shot("champ")
         texts = " ".join(x for _, _, x in C.items(g, raw=True))
-        check("the championship page names the three", all(t[P.TXT_ERW_V_RESET0 + k] % "9.5 s" in texts for k in range(3)))
+        check("the championship page names the three", all(t[P.TXT_ERW_V_RESET0 + k] % "9.5 s" in texts for k in range(3)) and t[P.TXT_ERW_V_LAPS] % 5 in texts)
         lines = lambda: C.items(g, raw=True)[P.CHAMP_ITEM_ERW + 1][2].split("<br>")
         check("... on a line of their own, the last one: %r" % lines()[-1:], len(lines()) == 2 and t[P.TXT_ERW_V_RESET0] % "9.5 s" in lines()[-1])
         C.set_i32(g, 0x10, 5)

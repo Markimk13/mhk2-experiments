@@ -59,7 +59,7 @@ def set_items(g, respawn, special=0, entry=None):
     g.write(g.gp + P.ITEMS3_MARK, struct.pack("<I", P.ITEMS3_MAGIC))
 
 
-def set_opp(g, karts=7, back=0, tempo=C.OPP_STD, improved=0, entry=None, resets=P.RESET_DEFAULTS, smart=0):
+def set_opp(g, karts=7, back=0, tempo=C.OPP_STD, improved=0, entry=None, resets=P.RESET_DEFAULTS, smart=0, laps=P.LAPS_STD):
     """"Gegner" and the resets; entry: "Pro Figur" on with this entry of "Figuren" (its values: the game's, the first `smart` characters improved)."""
     for k, value in enumerate(P.char_preset_values(P.CHARS_STD)):
         i32w(g, P.CHAR_TEMPO_VALUES + 4 * k, value)
@@ -69,7 +69,7 @@ def set_opp(g, karts=7, back=0, tempo=C.OPP_STD, improved=0, entry=None, resets=
     C.set_improved(g, improved)
     i32w(g, P.KARTS_VALUE, karts)
     i32w(g, P.STARTPOS_VALUE, back)
-    for k, value in enumerate(resets):
+    for k, value in enumerate((*resets, laps)):
         i32w(g, P.RESET_VALUES + 4 * k, value)
     for off, magic in ((P.KARTS_MARK, P.KARTS_MAGIC), (P.STARTPOS_MARK, P.STARTPOS_MAGIC), (P.RESET_MARK, P.RESET_MAGIC),
                        (P.CHARS_MARK, P.CHARS_MAGIC), (P.CHARS_ON_MARK, P.CHARS_ON_MAGIC), (P.CHARS_SIZE_MARK, P.CHARS_SIZE_MAGIC)):
@@ -94,14 +94,15 @@ def cases(t, humans=1):
     box = lambda v: t[P.TXT_ERW_V_BOX] % secs(t, v)
     karts = lambda n: t[P.TXT_ERW_V_KARTS] % str(n - humans)
     special, back = t[P.TXT_ERW_V_SPECIAL] % 100, t[P.TXT_ERW_V_START]
-    reset = ", ".join(t[P.TXT_ERW_V_RESET0 + k] % secs(t, 95) for k in range(3))
+    reset = t[P.TXT_ERW_V_LAPS] % 5 + ", " + ", ".join(t[P.TXT_ERW_V_RESET0 + k] % secs(t, 95) for k in range(3))
     wide = ", ".join((t[P.TXT_ERW_V_TEMPO] % -100, t[P.TXT_ERW_V_NEW] % 6, karts(50), back))
-    out = dict(resets=(95,) * 3)
+    out = dict(resets=(95,) * 3, laps=5)
     return (("none", (30,), {}, "", "", ""),
             ("none_on", (30, 100, P.ITEMS_STD), dict(entry=P.CHARS_STD, tempo=50, improved=6), "", "", ""),        # on, but "Standard"; the hidden rows are set
             ("opp", (30,), dict(karts=20), karts(20), "", ""),
             ("items", (45, 100), {}, "", special + ", " + box(45), ""),
             ("reset", (30,), dict(resets=(P.RESET_DEFAULTS[0], 10, 0)), "", "", t[P.TXT_ERW_V_RESET0 + 1] % secs(t, 10)),
+            ("laps", (30,), dict(laps=2), "", "", t[P.TXT_ERW_V_LAPS] % 2),
             ("opp_items", (10, 0, P.ITEMS_CHANGED), dict(entry=fig), figs[fig], box(10) + ", " + names[0], ""),
             ("opp_reset", (30,), dict(WIDE, **out), wide, "", reset),
             ("items_reset", (10,), out, "", box(10), reset),

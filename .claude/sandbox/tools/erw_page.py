@@ -1,4 +1,4 @@
-"""The four tabs behind "Erweitert" (PAGE_ERW "Tuning", PAGE_OPP, PAGE_ITEMS, PAGE_RESET; 1.14) in a test build without keys, focus or
+"""The four tabs behind "Erweitert" (PAGE_ERW "Tuning", PAGE_OPP, PAGE_ITEMS, PAGE_RESET "Strecke"; 1.14) in a test build without keys, focus or
 mouse: the button on the championship page and its lines, what each tab says about its settings, the keys, the rows of the presets
 (left, right, Enter), the ways in and out, "Zufall" and "Standardwerte" with and without the question.
 Belongs in .claude/sandbox/tools/.
@@ -37,6 +37,7 @@ DRAWS = {off: values for off, _, values in P.ERW_DRAWS}      # "Zufall" draws th
 STOCK = {P.TAB_OPP: {P.OPP_VALUE: P.OPP_STANDARD, P.NEW_VALUE: 0, P.KARTS_VALUE: 7, P.STARTPOS_VALUE: 0, P.PERCHAR_VALUE: 0},
          P.TAB_ITEMS: {P.ITEM_RESPAWN_VALUE: P.RESPAWN_STD, P.ITEM_SPECIAL_VALUE: 0, P.ITEM_PERITEM_VALUE: 0},
          P.TAB_RESET: {P.RESET_VALUES + 4 * k: x for k, x in enumerate(P.RESET_DEFAULTS)}}
+STOCK[P.TAB_RESET][P.LAPS_VALUE] = P.LAPS_STD
 
 
 def others(g, k):
@@ -83,8 +84,9 @@ def entry(g, who, step=P.TOUR_STEPS):
 
 
 def changed_resets(g, step=P.TOUR_STEPS):
-    """The texts of the resets that are not the game's (once the walkthrough has them open)."""
-    return [T[P.TXT_ERW_V_RESET0 + k] % model.reset_text(T, v(g, P.RESET_VALUES + 4 * k))
+    """The texts of the laps and the resets that are not the game's (once the walkthrough has them open)."""
+    laps = v(g, P.LAPS_VALUE)
+    return [T[P.TXT_ERW_V_LAPS] % laps] * (laps != P.LAPS_STD and step >= P.TOUR_CHARS) + [T[P.TXT_ERW_V_RESET0 + k] % model.reset_text(T, v(g, P.RESET_VALUES + 4 * k))
             for k, std in enumerate(P.RESET_DEFAULTS) if v(g, P.RESET_VALUES + 4 * k) != std and step >= P.TOUR_CHARS]
 
 
@@ -102,7 +104,7 @@ def custom(g, step=P.TOUR_STEPS):
                              val(P.PERCHAR_VALUE, P.TOUR_CHARS, 0), many(P.CHAR_TEMPO_VALUES, P.CHARS), many(P.CHAR_ON_VALUES, P.CHARS),
                              many(P.CHAR_SIZE_VALUES, P.CHARS + 1), val(P.ITEM_RESPAWN_VALUE, P.TOUR_ITEMS, P.RESPAWN_STD),
                              val(P.ITEM_SPECIAL_VALUE, P.TOUR_ITEMS, 0), peritem, many(P.ITEM_CELL_VALUES, len(P.ITEM_CELLS)),
-                             many(P.RESET_VALUES, 3) if step >= P.TOUR_CHARS else P.RESET_DEFAULTS, block))
+                             many(P.RESET_VALUES, 3) if step >= P.TOUR_CHARS else P.RESET_DEFAULTS, block, val(P.LAPS_VALUE, P.TOUR_CHARS, P.LAPS_STD)))
 
 
 def champ_line(g, tune=None, step=P.TOUR_STEPS):
@@ -159,7 +161,7 @@ def tab_line(g, k):
 def stock(g):
     put(g, OPP_VALUE=P.OPP_STANDARD, NEW_VALUE=0, KARTS_VALUE=7, STARTPOS_VALUE=0, PERCHAR_VALUE=0, ITEM_RESPAWN_VALUE=30,
         ITEM_SPECIAL_VALUE=0, ITEM_PERITEM_VALUE=0)
-    g.write(g.gp + P.RESET_VALUES, struct.pack("<3i", *P.RESET_DEFAULTS))
+    g.write(g.gp + P.RESET_VALUES, struct.pack("<4i", *P.RESET_DEFAULTS, P.LAPS_STD))
 
 
 def test_plain(out):
@@ -193,9 +195,9 @@ def test_plain(out):
             press(g, key)
             check("%s on tab %d" % (key, k), where(g), (to, tab(g, to)))
         press(g, "select", tab(g, P.TAB_RESET))
-        check("Enter on the tab Reset: its page and text", (where(g), texts(g)[P.TUNE_LIMIT_ITEM["reset"] + 1]),
+        check("Enter on the tab Strecke: its page and text", (where(g), texts(g)[P.TUNE_LIMIT_ITEM["reset"] + 1]),
               ((P.TAB_RESET, tab(g, P.TAB_RESET)), S.clean(T[P.TXT_RESET_TAB])))
-        check("down through it", [C.nav(g, "down") for _ in range(6)], [0, 1, 2, tab(g, P.TAB_RANDOM), 3, tab(g, P.TAB_RESET)])
+        check("down through it", [C.nav(g, "down") for _ in range(7)], [0, 1, 2, 3, tab(g, P.TAB_RANDOM), 4, tab(g, P.TAB_RESET)])
         shot("reset")
         press(g, "select", tab(g, P.TAB_STD))
         check("Standardwerte there: the cursor stays", where(g), (P.TAB_RESET, tab(g, P.TAB_STD)))
@@ -250,7 +252,7 @@ def test_plain(out):
         # "Standardwerte": only the open tab
         for k in (P.TAB_ITEMS, P.TAB_RESET, P.TAB_OPP):
             put(g, KARTS_VALUE=13, STARTPOS_VALUE=1, ITEM_RESPAWN_VALUE=20, ITEM_SPECIAL_VALUE=10, PERCHAR_VALUE=1, ITEM_PERITEM_VALUE=1, OPP_VALUE=120, NEW_VALUE=3)
-            g.write(g.gp + P.RESET_VALUES, struct.pack("<3i", 20, 10, 30))
+            g.write(g.gp + P.RESET_VALUES, struct.pack("<4i", 20, 10, 30, 5))
             press(g, "select", tab(g, k))
             rest = others(g, k)
             press(g, "select", tab(g, P.TAB_STD))
@@ -318,7 +320,7 @@ def test_draws(out, n=40):
                 shot("erw%d" % k)
         names = {P.KARTS_VALUE: "Karts", P.STARTPOS_VALUE: "Startplatz", P.OPP_VALUE: "Tempo", P.NEW_VALUE: "Verbessert",
                  P.ITEM_RESPAWN_VALUE: "Neue Box", P.ITEM_SPECIAL_VALUE: "Spezial",
-                 **{P.RESET_VALUES + 4 * k: n for k, n in enumerate(("Wasser", "Rand", "Taste"))}}
+                 **{P.RESET_VALUES + 4 * k: n for k, n in enumerate(("Wasser", "Rand", "Taste", "Runden"))}}
         for off, values in DRAWS.items():
             print("  %-10s %s" % (names[off], ", ".join("%d: %d" % (x, counts[off].get(x, 0)) for x in values)))
             check("%s: no value outside, most values came up" % names[off],

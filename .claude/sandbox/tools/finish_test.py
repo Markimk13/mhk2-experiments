@@ -2,7 +2,7 @@
 Sandbox only; no keyboard, focus or mouse.
 
 usage: finish_test.py <build dir> <out dir> live|pace [size] [--track N] [--karts N] [--cls N] [--mode N]
-                      [--tune A,..,H] [--tempo N] [--secs S] [--stand K,K..]
+                      [--tune A,..,H] [--tempo N] [--secs S] [--stand K,K..] [--laps N]
 
   live: player 1 is driven by the game's computer driver until it finishes (in mode 3 player 2 too).
         Then every kart's laps, progress and times, in race order, against model.finish_times and
@@ -15,6 +15,7 @@ usage: finish_test.py <build dir> <out dir> live|pace [size] [--track N] [--kart
         When the first kart is through, and when a quarter and half of them are, the estimate of
         model.finish_times and the game's (mean of the finished laps, 90 s without one) are
         compared with the times the karts then really reach.
+--laps N (1.14, payload/laps.py): a race of N laps; the counter starts at 3 - N, slot 0 holds the laps up to its own.
 TAG= names the output file, --secs the longest wait (default 400).
 """
 import os, statistics, struct, subprocess, sys, time
@@ -41,6 +42,7 @@ TRACK, KARTS, CLS, MODE = opt("--track", 7), opt("--karts", 7), opt("--cls", 5),
 TUNE = [int(v) for v in opt("--tune", "100,100,100,100,100,100,100,100").split(",")]
 TEMPO, SECS = opt("--tempo", 100), opt("--secs", 400.0)
 STAND = [int(v) for v in opt("--stand", "").split(",") if v]
+LAPS = opt("--laps", 3)
 FORCE = "--force" in sys.argv
 if FORCE:
     sys.argv.remove("--force")
@@ -70,6 +72,8 @@ def start(g):
     g.write(g.gp + 0x2D94, b"NEWG")
     g.write(g.gp + 0x2D98, b"STDG")
     g.write(g.gp + P.CHAR_TEMPO_VALUES, struct.pack("<7i", *[TEMPO] * 7))
+    g.write(g.gp + P.RESET_VALUES, struct.pack("<4i", *P.RESET_DEFAULTS, LAPS))
+    g.write(g.gp + P.RESET_MARK, struct.pack("<I", P.RESET_MAGIC))
     for i in range(4):
         g.write(g.gp + 0x28 + 4 * i, struct.pack("<i", TRACK))
     g.write(g.gp + 0x48, struct.pack("<i", 0))
@@ -134,14 +138,14 @@ def live(g, cs):
     # finish_times sets the laps of the others to 3: theirs are the ones of the sample before
     s = [(b[0] if b[0] < 3 and a[3] == 4 and k >= humans else a[0],) + a[1:] for k, (b, a) in enumerate(zip(before, s))]
     o = order(g, n)
-    karts = [(s[k][0], s[k][1], s[k][2][:s[k][0]]) for k in o]
-    want = model.finish_times(karts)
+    karts = [(s[k][0], s[k][1], s[k][2][:max(s[k][0], 0)] if s[k][0] != 0 or LAPS == 3 else [s[k][2][0]]) for k in o]
+    want = model.finish_times(karts, LAPS)
     line = max((sum(s[k][2]), s[k][1]) for k in range(n) if s[k][0] >= 3)
     front, bad, off = 0.0, 0, []
     for place, k in enumerate(o):
         laps, p, t, st, _ = s[k]
         tot = sum(t)
-        bad += tot < front - P.FINISH_SLACK or (laps < 3 and tot <= front) or min(t) <= 0
+        bad += tot < front - P.FINISH_SLACK or (laps < 3 and tot <= front) or min(t[max(0, 3 - LAPS):]) <= 0
         d = tot - sum(want[place])
         if laps < 3:
             off.append(d)
