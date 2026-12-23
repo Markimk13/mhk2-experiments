@@ -313,7 +313,7 @@ def middle_step(g, shot, preset):
     check("Formel 1 chosen", preset(), P.PRESET_F1)
     press(g, "select", P.PICK_ITEM_EDIT)
     shot("mid_edit")
-    check("Bearbeiten: two rows, Standardwerte, Zurück", (g.menu_state(), shown(g)), (P.PAGE_KART, [0, 1, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK]))
+    check("Bearbeiten: two rows, Zurücksetzen, Zurück", (g.menu_state(), shown(g)), (P.PAGE_KART, [0, 1, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK]))
     names = P.TUNE_LIMIT_ITEM["kart"] + 2
     check("... the names of the rows", [bool(re.sub("<[^>]*>", "", x)) for x in texts(g)[names:names + 8]], [True] * 2 + [False] * 6)
     check("... the line Am Limit", "km/h" in texts(g)[P.TUNE_LIMIT_ITEM["kart"]])
@@ -325,7 +325,7 @@ def middle_step(g, shot, preset):
     check("two values changed, the other six stay", (mine[0] != base[0], mine[1] != base[1], mine[2:]), (True, True, base[2:]))
     shot("mid_edit_changed")
     press(g, "select", P.EDIT_ITEM_RESET)
-    check("Standardwerte: Formel 1 again", tune(), base)
+    check("Zurücksetzen: Formel 1 again", tune(), base)
     if g.menu_state() != P.PAGE_KART:
         g.page(P.PAGE_KART)
         time.sleep(0.4)
@@ -500,7 +500,7 @@ def test_tuning(out):
         check("every preset, Bearbeiten", (P.PICK_ITEM_EDIT in shown(g), len(shown(g)) > 20), (True, True))
         press(g, "select", P.PICK_ITEM_EDIT)
         shot("whole_edit")
-        check("Bearbeiten: the %d rows, Speichern, Standardwerte, Zurück" % P.EDIT_ROWS, shown(g),
+        check("Bearbeiten: the %d rows, Speichern, Zurücksetzen, Zurück" % P.EDIT_ROWS, shown(g),
               list(range(P.EDIT_ROWS)) + [P.EDIT_ITEM_SAVE, P.EDIT_ITEM_RESET, P.EDIT_ITEM_BACK])
         check("the goal of the tuning class is gone", champ(g, 5)[P.CHAMP_ITEM_ERW + 2], T[P.TXT_TOUR_GOAL0 + state(g)[0]])
     finally:

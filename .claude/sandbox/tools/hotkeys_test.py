@@ -473,7 +473,7 @@ def test_whole(out):
         C.press(g, "select", Q.TAB_ITEM0[Q.PAGE_OPP] + Q.TAB_RANDOM)
         C.press(g, "back")
         check("by the button: Esc leads to the button", (g.menu_state(), C.sel(g)), (Q.PAGE_OPP, Q.TAB_ITEM0[Q.PAGE_OPP] + Q.TAB_RANDOM))
-        # the edit pages: R on a button nothing, Entf as "Standardwerte"
+        # the edit pages: R on a button nothing, Entf as "Zurücksetzen"
         put_tune(g, preset_no("Rakete"))
         for n, save, area, want in ((Q.PAGE_KART, Q.EDIT_ITEM_SAVE, (Q.TUNE_VALUES, 8), list(Q.TUNE_PRESETS[preset_no("Rakete")][1][:8])),
                                     (Q.PAGE_CHARS, Q.CHARS_ITEM_SAVE, (Q.CHAR_TEMPO_VALUES, Q.CHARS_PRESET_ROWS), put_list(g, "figl", 5)),

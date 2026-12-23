@@ -1,14 +1,16 @@
 """The menu pages of the patch with a simulated mouse, the keys Q and E, and where the arrow keys lead (1.14, #41), in test
 builds without keys, focus or mouse of the user. Belongs in .claude/sandbox/tools/.
 
-usage: mouse_pages.py <out dir> mouse|keys|ways|own [page hex ...]
+usage: mouse_pages.py <out dir> mouse|keys|ways|own|buttons [page hex ...]
   mouse  (ghost_mouse.exe) every page opened with the mouse beside its items (nothing selected) and by clicks: the names and
          texts beside the items must be there at once, not only when the mouse comes over a row; clicks through the tabs
   keys   Q and E on the four tabs and on the three of the challenges: the tab before, the next one, round; held: once; from
          a row the cursor goes to the tab, a button ("Zufall", "Standardwerte", "Weiter") stays selected
   ways   every item of every page (or of those given), every arrow key: while there is an item that way, the key must lead that
          way, not back. Left and right on a button stay in its line, round its ends. Prints each key that does not
-  own    the same on the three edit pages with an own preset: two lines of buttons"""
+  own    the same on the three edit pages with an own preset: five buttons in place of three
+  buttons  the three edit pages with a built-in preset and an own one: the shared buttons in the same places, the keys among
+         them, a picture of each selected"""
 import os
 import struct
 import sys
@@ -184,7 +186,7 @@ TAB_PAGES = tuple(P.TAB_ITEM0)
 
 
 def own(g, out, pages):
-    """ways on the three edit pages with an own preset (two lines of buttons)."""
+    """ways on the three edit pages with an own preset (five buttons)."""
     for page, save in zip(EDITS, (P.EDIT_ITEM_SAVE, P.CHARS_ITEM_SAVE, P.ITEMD_ITEM_SAVE)):
         g.page(page)
         time.sleep(0.4)
@@ -192,6 +194,41 @@ def own(g, out, pages):
         C.press(g, "back")
         time.sleep(0.3)
     ways(g, out, pages or EDITS, True)
+
+
+def buttons(g, out, pages):
+    """The buttons of the edit pages with a built-in preset stand where an own one has them (user, 2026-12-23)."""
+    for page, save, name in zip(EDITS, (P.EDIT_ITEM_SAVE, P.CHARS_ITEM_SAVE, P.ITEMD_ITEM_SAVE), ("Kart", "Figuren", "Items")):
+        for base, want in (("built-in", 3), ("own", 5)):
+            g.page(page)
+            time.sleep(0.4)
+            if want == 5:                                # a copy in the first free slot
+                C.press(g, "select", item=save)
+                C.press(g, "back")
+                time.sleep(0.4)
+            check("%s, %s preset: the page is there" % (name, base), g.menu_state(), page)
+            check("%s, %s preset: its buttons' places" % (name, base), C.edit_button_places(g, save), C.EDIT_PLACES[want])
+            its = places(g)
+            shown = [n for n in range(5) if its[save + n][0] == 1]
+            for n in shown:
+                g.write(g.menu + 0x148, struct.pack("<i", save + n))
+                time.sleep(0.4)
+                g.shot(os.path.join(out, "buttons_%s_%d_%d.png" % (name, want, n)))
+            if want == 3:
+                for n, way, to in ((0, "right", 4), (4, "right", 0), (0, "left", 4), (4, "left", 0), (0, "down", 3), (4, "down", 3),
+                                   (3, "up", 4), (3, "left", 3), (3, "right", 3)):
+                    g.write(g.menu + 0x148, struct.pack("<i", save + n))
+                    time.sleep(0.1)
+                    if way in ("up", "down"):
+                        g.write(C.NAV_INJ + 4 * ("up", "down").index(way), struct.pack("<f", 1.0))
+                    else:
+                        g.write(C.O.MENU_INJ + 4 * C.O.KEYS[way], struct.pack("<f", 1.0))
+                    time.sleep(0.25)
+                    check("%s, built-in preset: button %d, %s: button %d" % (name, n, way, to), (g.menu_state(), C.sel(g)), (page, save + to))
+            for n in (0, 6):                             # with the explanation of a row above them
+                g.write(g.menu + 0x148, struct.pack("<i", n))
+                time.sleep(0.4)
+                g.shot(os.path.join(out, "buttons_%s_%d_row%d.png" % (name, want, n)))
 
 
 def ways(g, out, pages, own=False):

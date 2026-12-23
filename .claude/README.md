@@ -353,7 +353,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `hotkeys_test.py <out dir> [rows] [presets] [figuren] [items] [vars[item]] [whole] [lists] [off] [look]` (the keys R and Entf in every row and
   cell: only that value changes, in its range, Entf restores it; whole tabs with the question; where they do nothing; `look`: every
   page with the hint, also picture 30 of the docs; about a minute per part)
-- `mouse_pages.py <out dir> mouse|keys|ways|own [page hex ...]` (every menu page of the patch: with the simulated mouse, are all names there right after a page change, clicks through the tabs, lists and tables; Q and E on the tabs, a selected button stays; does every arrow key lead that way; 1.14)
+- `mouse_pages.py <out dir> mouse|keys|ways|own|buttons [page hex ...]` (`buttons`: the edit pages' buttons in the same places with a built-in and an own preset, pictures; every menu page of the patch: with the simulated mouse, are all names there right after a page change, clicks through the tabs, lists and tables; Q and E on the tabs, a selected button stays; does every arrow key lead that way; 1.14)
 - `grid_test.py` (the tables of *Figuren*, *Items* and the variants: the cursor against `model.grid_target`, open and closed cells, Bild auf / ab, Pos1, Ende, held keys, the mouse; parts run side by side; 1.14)
 - `nav_test.py` (left / right on buttons of the challenge page (since 1.14 its tab row), the settings and the tuning page's buttons, and the wrapping list of achievements; 1.12)
 - `load_input_probe.py` (when the frame loop, the menu and the keyboard object start, from the game's start; 1.13)

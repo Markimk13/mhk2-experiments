@@ -66,17 +66,18 @@ def edit_page(g, out, rak):
           and [t for t, _, _ in its[P.EDIT_ITEM_SAVE:P.EDIT_ITEM_BACK + 1]] == [1 if b else 0 for _, _, b in P.EDIT_BUTTONS],
           str([t for t, _, _ in its[:P.EDIT_ITEM_BACK + 1]]))
     places = C.edit_button_places(g, E.EDIT_ITEM_SAVE)
-    check("... the three buttons in one line", places == C.EDIT_PLACES[3], str(places))
+    check("... the three buttons where an own preset has them", places == C.EDIT_PLACES[3], str(places))
     order = [E.EDIT_ITEM_SAVE, E.EDIT_ITEM_RESET, E.EDIT_ITEM_BACK]
-    for key, way in (("right", order), ("left", order[::-1])):
+    save, reset, back = order                            # reset alone in the lower line
+    for key in ("right", "left"):
         got = []
-        for item in way[:2]:
+        for item in order:
             C.press(g, key, item=item)
             got.append(C.sel(g))
-        check("... '%s' steps through them" % key, got == way[1:], str(got))
-    for key, row in (("down", 0), ("up", P.EDIT_ROWS - 1)):
+        check("... '%s' stays in the line, round its ends" % key, got == [back, reset, save], str(got))
+    for key, want in (("down", [reset, 0, reset]), ("up", [P.EDIT_ROWS - 1, back, P.EDIT_ROWS - 1])):
         got = [C.nav(g, key, item=item) for item in order]
-        check("... '%s' leads back to the values" % key, got == [row] * 3, str(got))
+        check("... '%s': the other line, then the values" % key, got == want, str(got))
     for n, item in enumerate(order):
         g.write(g.menu + 0x148, struct.pack("<i", item))
         time.sleep(0.3)
@@ -87,9 +88,9 @@ def edit_page(g, out, rak):
     check("right on Motorkraft: 350", C.tune_values(g)[1] == 350, str(C.tune_values(g)))
     check("... the title says (geändert)", "nder" in title(g), title(g))
     g.shot(os.path.join(out, "edit_changed.png"))
-    # Standardwerte: at once (1.14; before: a question)
+    # Zurücksetzen: at once (1.14; before: a question)
     C.press(g, "select", item=E.EDIT_ITEM_RESET)
-    check("Standardwerte: Rakete's values again, the cursor stays", g.menu_state() == P.PAGE_KART and C.tune_values(g) == rak
+    check("Zurücksetzen: Rakete's values again, the cursor stays", g.menu_state() == P.PAGE_KART and C.tune_values(g) == rak
           and C.sel(g) == E.EDIT_ITEM_RESET, "%s %s %s" % (g.menu_state(), C.sel(g), C.tune_values(g)))
     # Speichern from a built-in preset: the first free slot (2: slot 1 is taken), then its name
     C.press(g, "right", item=1)
@@ -115,7 +116,7 @@ def edit_page(g, out, rak):
     check("a change of an own preset: not in the slot yet, the title says (geändert)",
           slot(g, 1)[:8] == old != new and "Eigene 2" in title(g) and "nder" in title(g), title(g))
     C.press(g, "select", item=E.EDIT_ITEM_RESET)
-    check("... Standardwerte: the slot's values", tuple(C.tune_values(g)) == old, str(C.tune_values(g)))
+    check("... Zurücksetzen: the slot's values", tuple(C.tune_values(g)) == old, str(C.tune_values(g)))
     C.press(g, "right", item=1)
     C.press(g, "back")
     check("Esc: the slot has the new values, no question; the list, the cursor on it", slot(g, 1)[:8] == new
@@ -157,7 +158,7 @@ def edit_page(g, out, rak):
     check("... the values stay: those of Rakete, which is selected", C.sel(g) == 9 and tuple(C.tune_values(g)) == tuple(rak), "%s %s" % (C.sel(g), C.tune_values(g)))
     C.press(g, "select", item=P.PICK_ITEM_EDIT)
     places = C.edit_button_places(g, E.EDIT_ITEM_SAVE)
-    check("Bearbeiten after that: three buttons in one line", places == C.EDIT_PLACES[3], str(places))
+    check("Bearbeiten after that: three buttons in the same places", places == C.EDIT_PLACES[3], str(places))
     # every slot taken
     for n in range(P.OWN_SLOTS):
         fill_slot(g, n, (155, 200, 100, 100, 100, 100, 100, 100 + 25 * (n + 1)))

@@ -197,8 +197,8 @@ def test_list(kind, out):
         check("... leaving saves: the button says Speichern", way_out(), T[P.TXT_EDIT_BUTTON0])
         shot("edit_own_changed")
         press(g, "select", L.save + 3)
-        check("... after Standardwerte: Zurück", way_out(), T[P.TXT_BACK])
-        check("Standardwerte: the slot's values at once", (L.get(g), L.preset(g), g.menu_state(), C.sel(g)), (v, own1, L.edit, L.save + 3))
+        check("... after Zurücksetzen: Zurück", way_out(), T[P.TXT_BACK])
+        check("Zurücksetzen: the slot's values at once", (L.get(g), L.preset(g), g.menu_state(), C.sel(g)), (v, own1, L.edit, L.save + 3))
         press(g, there, L.cell)
         press(g, there, L.cell + 1)
         if not L.F:                                      # the trip to an item's strengths or variants is no leaving
@@ -255,7 +255,7 @@ def test_list(kind, out):
         check("Ja: slot 1 empty, the values stay as Geändert, the list", (L.slot(g, 0)[2], L.get(g), L.preset(g), g.menu_state(), C.sel(g)),
               (0, w, 0, L.page, L.item(0)))
         press(g, "select", L.item_edit)
-        check("... three buttons in one line", C.edit_button_places(g, L.save), C.EDIT_PLACES[3])
+        check("... three buttons where an own preset has them", C.edit_button_places(g, L.save), C.EDIT_PLACES[3])
         shot("edit_three")
         check("... the base is Standard now", texts(g)[-2], C.plain(T[P.TXT_EDIT_CHANGED]) % T[L.name0 + L.std])
         # every slot taken
@@ -522,10 +522,10 @@ def test_mouse(kind):
         at(L.item_edit)
         page_hits, three = hits, [L.save, L.save + 3, L.save + 4]
         hits = scan(L.save + 5, only=[cell] + three)
-        check("the edit page of a built-in preset: its three buttons in one line can be hovered",
+        check("the edit page of a built-in preset: its three buttons can be hovered",
               (sorted({k[0] for k in hits}), C.edit_button_places(g, L.save)), ([cell] + three, C.EDIT_PLACES[3]))
         at(L.save + 3)
-        check("a click on Standardwerte there: the page stays", g.menu_state(), L.edit)
+        check("a click on Zurücksetzen there: the page stays", g.menu_state(), L.edit)
         at(L.save + 4)
         check("a click on Zurück there: the list", g.menu_state(), L.page)
         hits = page_hits
@@ -550,7 +550,7 @@ def test_mouse(kind):
         press(g, "back")
         check("... and back", g.menu_state(), L.edit)
         at(L.save + 3)
-        check("a click on Standardwerte: the page stays", g.menu_state(), L.edit)
+        check("a click on Zurücksetzen: the page stays", g.menu_state(), L.edit)
         at(L.save + 2)
         check("a click on Löschen: the question", g.menu_state(), P.PAGE_CONF)
         press(g, "back")

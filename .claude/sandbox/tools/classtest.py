@@ -1150,7 +1150,7 @@ def edit_button_places(g, first):
     return [(item_x(g, n), its[n][1]) for n in range(first, first + 5) if its[n][0] == 1]
 
 
-EDIT_PLACES = {n: [tuple(b[k]) for b in P.EDIT_BUTTONS if b[k]] for n, k in ((5, 1), (3, 2))}     # by their number
+EDIT_PLACES = {5: [b[1] for b in P.EDIT_BUTTONS], 3: [b[1] for b in P.EDIT_BUTTONS if b[2]]}     # by their number
 
 
 def erw_row_chars(g):
@@ -1319,14 +1319,14 @@ def scenario_tuning():
         check("'Jupiter' sets the gravity to 250 %, its kart values are those of 250 cc",
               tune_values(g), TUNE_DEFAULT[:7] + (250,))
 
-        note("-- 'Gegner' is no part of the tuning class (patch 1.10): presets and 'Standardwerte' leave its values alone")
+        note("-- 'Gegner' is no part of the tuning class (patch 1.10): presets and 'Zurücksetzen' leave its values alone")
         set_opp(g, 150)
         set_improved(g, 6)
         pick_load(g, "Rakete")
         check("loading a preset leaves them alone", (tune_values(g), opp(g), improved(g)), (TUNE_PRESETS[5][1], 150, 6))
         step_row(g, 2, "right")
         press(g, "select", P.EDIT_ITEM_RESET)
-        check("'Standardwerte' too (back to the preset loaded last)", (tune_values(g), opp(g), improved(g)),
+        check("'Zurücksetzen' too (back to the preset loaded last)", (tune_values(g), opp(g), improved(g)),
               (TUNE_PRESETS[5][1], 150, 6))
         set_opp(g, OPP_STD)
         set_improved(g, 0)
@@ -1340,7 +1340,7 @@ def scenario_tuning():
         note("   %r" % (its,))
         check("'Bearbeiten' opens page 1Fh, first row selected", (g.menu_state(), sel(g)), (PAGE_KART, 0))
         check("its rows", [t for _, _, t in its[:8]], kart_texts(TUNE_DEFAULT) + world_texts(TUNE_DEFAULT))
-        check("its item types: %d rows; Speichern, (Umbenennen hidden), (Löschen hidden), Standardwerte, Zurück" % P.EDIT_ROWS,
+        check("its item types: %d rows; Speichern, (Umbenennen hidden), (Löschen hidden), Zurücksetzen, Zurück" % P.EDIT_ROWS,
               [t for t, _, _ in its[:P.EDIT_ITEM_BACK + 1]], [3] * P.EDIT_ROWS + [1 if b else 0 for _, _, b in P.EDIT_BUTTONS])
         check("its title", its[-2][2], "250 cc")
         bad = []

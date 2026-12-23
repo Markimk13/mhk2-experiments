@@ -1117,11 +1117,9 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - *Tuning* > *Bearbeiten* (`grid_nav_kart`) is no table: left and right still change the values, only up and down go by the places of
   the items. So left / right along the buttons reach *Speichern* there now.
 - Tabs of *Erweitert*: as before, *Zufall* (without it *Standardwerte*), then *Zurück*. Short tuning page: *Weiter*.
-- The button *Standard* of the tabs is called *Standardwerte* / *Defaults*, and the old *Zurücksetzen* of the edit pages *Standardwerte* / *Reset*
-  (until pre180 *Originalwerte* / *Reset*; user, 2026-12-23: "besser doch "Standardwerte" ... weil es wird ja oft auch Standard bezeichnet"). In
-  English the edit pages keep *Reset*, because there the button goes back to the preset's or the slot's values, not to the game's defaults
-  (user, same day: *Zurücksetzen* right above *Zurück* is easy to mix up). On the edit pages
-  the same word takes back the changes, on a tab it sets the game's values. Code names stay `TAB_STD`, `erw_std`.
+- The button *Standard* of the tabs is called *Standardwerte* / *Defaults* (until pre180 *Originalwerte*; user, 2026-12-23: "besser doch
+  "Standardwerte" ... weil es wird ja oft auch Standard bezeichnet"): it sets the game's values. The edit pages' button is *Zurücksetzen* / *Reset*
+  (from pre181 to pre193 *Standardwerte* there too, since *Zurücksetzen* right above *Zurück* was easy to mix up; they stand diagonally now). Code names stay `TAB_STD`, `erw_std`.
 - Check: `grid_test.py <out> down`.
 
 ## Feedback round of 2026-12-22, evening (eleven points on the menus, built after 1.14-pre176)
@@ -1136,6 +1134,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   `step_order_*`). From *Aus* it is the entry chosen: after a step to *Aus* that is the first one of the page; the
   walkthrough's *Gleich schnell* / *Alle gleich* and what was chosen before *Standardwerte* stay.
 - **No *Weiter*** on the tuning page while `km_erw` (`pick_erw`): it did the same as *Zurück*. *Bearbeiten* in the middle.
+- **The edit pages' *Standardwerte* is called *Zurücksetzen*** (user 2026-12-23: "ja zu rücksetzen dort dann besser, wenn es auf gespeicherte/Vorlage zurücksetzt"; also on the walkthrough's short page), because it goes back to the preset or the saved slot. Older lines here still say *Standardwerte* for it. The tabs keep *Standardwerte* (`erw_std`): the game's values.
 - ***Kopie speichern*** on every edit page. ***Zurück* says *Speichern*** while an own preset differs from its slot (`edit_back`), for a
   built-in one leaving keeps *Geändert* and saves nothing, so *Zurück* stays.
 - ***Weiter* on the tabs** in place of *Zurück*: it leads on to *Starte Meisterschaft*, not back.
