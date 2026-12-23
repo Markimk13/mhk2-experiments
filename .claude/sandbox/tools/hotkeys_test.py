@@ -68,7 +68,8 @@ def value(g, row):
 
 def state(g):
     """Every setting: per row its value, the variants."""
-    return {**{r: value(g, r) for r in ROWS}, "block": g.read(g.gp + Q.var_block(0), Q.VAR_BLOCK)}
+    return {**{r: value(g, r) for r in ROWS}, "block": g.read(g.gp + Q.var_block(0), Q.VAR_BLOCK),
+            "names": g.read(g.gp + Q.vname_item(0, 0), Q.VNAME_SET)}
 
 
 def diff(a, b):
@@ -890,6 +891,8 @@ def test_hintv(out):
                     says = hint(g)
                     whole = i >= Q.VARS_CELLS
                     r = acts(g, i, R)
+                    if not whole and i % Q.VARS_COLS == Q.VARS_COL_NAME:                      # (a name of the player, for Entf)
+                        g.write(g.gp + Q.vname_item(0, item) + (i // Q.VARS_COLS - 1) * Q.VNAME_LEN, b"Hut")
                     d = acts(g, i, DEL) if not whole else True
                     for _ in range(3):                  # (R may have drawn that value itself)
                         d = d or r and acts(g, i, R) and acts(g, i, DEL)

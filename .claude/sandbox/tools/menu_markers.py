@@ -76,6 +76,8 @@ def look(g, name, want, menu=None):
     menu = menu or g.menu
     state = g.u32(menu + 0x140)
     its = stable_items(g, menu)
+    if want == P.PAGE_NAME:                         # the game's own cursor in the field, which blinks
+        its = [(typ, t.replace("<color 255 0 0 255><scale 0.5 1.0>I</scale></color>", "")) for typ, t in its]
     sel = [t for typ, t in its if typ in SELECTABLE]
     good = state == want and bool(sel)
     print("%s page %02X  %-34s %2d selectable, %2d scaled" % ("ok  " if good else "FAIL", state, name, len(sel),
@@ -206,7 +208,14 @@ def part_menu(g):
             values, block = P.var_save(list(P.item_std_values()), bytes(P.VAR_BLOCK), item, [x + (strong,) for x in v])
             g.write(g.gp + P.var_block(0), block if n > 2 else bytes(P.VAR_BLOCK))
             g.write(P.ITEMX_SEL, struct.pack("<i", item))
-            page(g, "Items: %d variants %d" % (n, item), P.PAGE_VARS)
+            for name in (b"", b"WWWWWWWW") if n > 2 else (b"",):          # a name of the player, in small letters (1.14-pre202)
+                g.write(g.gp + P.vname_item(0, item), name.ljust(P.VNAME_ITEM, b"\0"))
+                page(g, "Items: %d variants %d%s" % (n, item, ", a wide name" if name else ""), P.PAGE_VARS)
+            g.write(g.gp + P.vname_item(0, item), bytes(P.VNAME_ITEM))
+    F.press(g, P.VARS_COLS + P.VARS_COL_NAME)
+    F.C.set_menu_name(g, "Loch")                    # (an empty field has only the game's own cursor)
+    time.sleep(0.4)
+    look(g, "name of a variant", P.PAGE_NAME)
     g.write(g.gp + P.var_block(0), bytes(P.VAR_BLOCK))
     put(g, P.ITEM_PERITEM_VALUE, 0)
     # the challenges

@@ -333,7 +333,7 @@ of 2 karts, 150 cc, player 1 standing; runs `runs\items43c` .. `items43f`):
   the list per item = 29h, like PAGE_FIGL / PAGE_CHARS (`figl_build` / `figl_update`,
   `chars_choose` / `chars_edit`, CHAR_PRESETS).
 - Storage in settings.dat: highscore entries the game never reaches. Free (not in HS_USED or
-  HS_BASES): entries 10..15 and 48..57; 57 (2A48h) sits next to CHARS_BASE (58). One entry is 45
+  HS_BASES) at that time: entries 10..15 (since 1.14-pre202 the names of the variants) and 48..57; 57 (2A48h) sits next to CHARS_BASE (58). One entry is 45
   dwords: marker, respawn, special, *Pro Item*, chosen preset, then per item share, special and
   up to four strengths as bytes (8 × 6 = 48 bytes), the own values behind them as with
   CHARS_OWN2. Own slots need one more entry (56).
@@ -1284,6 +1284,20 @@ Older sections above say "special", "factor", km_gs3, km_lensx, km_ballk, km_hol
   *Normal*'s share sits in the upper five bits of byte 0 of the item's block (`VAR_SHARE_SHIFT`): 0 = 100 - the others (every save up to
   pre184, and still written when the sum is 100, so such bytes stay equal), else share / 5 + 1. A new variant has share 10; adding or
   deleting one changes no other. Tests: `variants_page.py`, `variants_race.py draw draw2`, `variants_shares_save.py`, `menu_pics.py`.
+- **Names of the variants** (1.14-pre202, 2026-12-23, user: "varianten umbennen können, wenn man auf den namen geht?"). The name is a
+  button in the first column (`VARS_COL_NAME` = 6, left of the share; *Normal* is a label): Enter or a click -> `vars_rename` opens PAGE_NAME
+  with OWN_FLAG = 3, `vname_update` stores it. 8 characters (`name_char` refuses the ninth, ebp = menu there), the page's own characters, so
+  no markup. Empty = the usual name (`vname_usual`: *Spezial* with look 22h, else *Variante N*). Wider than `VARS_NAME_WIDE` (96 of
+  `name_width`) -> scale 0.38 in place of 0.5. Shown only in the table and on the name page: nothing else names a variant.
+  - Room: 9 sets of 256 bytes (`vname_item(set, item)`, set 0 = the values now, k = own slot k): highscore entries 10..15, championship
+    tables 56..59 and 0, 1, and the 128 free bytes behind the first four runs of blocks; marker `VNAM` right behind `VARI` (GP+8F20h).
+    `vars_defaults` empties them once.
+  - The names go wherever the blocks go: `vars_choose` / `vars_store` / `vars_clear` / `vars_equal`, `km_keep_itml` (`ITEM_BLOCKS` in tabs.py).
+    **`vars_base` lets the preset stand in for the values and must save the names too** (the hint calls it on every cell; without that the
+    names vanished as soon as a cell was selected). New code that calls `itml_choose` for a moment needs the same.
+  - Another name makes the preset *Geändert*, but no own setting of the highscore lists (`vars_custom` does not look at names).
+  - Tests: `variants_names.py keys slots save old typing mouse look`. `variants_page.cursor` selects like the mouse and opens a cell:
+    for left / right between cells go there with `grid_test.goto`.
 - **`payload/ops.py`:** a small assembler: `ins(a, "mov eax,[ebp+...]; jne label", ...)`; `x.` = near jump, `at(a, label, off)`.
 - **Measured** (`variants_race.py`): 1,803 draws of 35/25/20/15/5 % in 11 races gave 34.6/27.1/20.7/12.5/5.0 % (chi^2 11.1, 4 degrees of freedom; the
   1,194 of the later races alone 3.5); the same calls with the game's rand (0x56133B, Microsoft's) in Python, 600,000 draws: 34.9/25.0/20.0/15.0/5.0 %; five variants of Fakebox, X-Feld, Wurfloch:

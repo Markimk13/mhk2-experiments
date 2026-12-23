@@ -64,11 +64,15 @@ def entries():
 
 
 def name_char_va(build):
-    """The address of name_char in the build: 20 bytes before its jump to strchr (listing.txt
+    """The address of name_char in the build: the last push ebp before its jump to strchr (listing.txt
     of build_check.sh)."""
+    start = None
     for line in open(os.path.join(build, "listing.txt")):
-        if line[10:].split() == ["jne", "%08X" % P.STRCHR]:
-            return int(line[:8], 16) - 20
+        words = line[10:].split()
+        if words == ["push", "ebp"]:
+            start = int(line[:8], 16)
+        if words in (["jne", "%08X" % P.STRCHR], ["jmp", "%08X" % P.STRCHR]):
+            return start
     raise SystemExit("no name_char in %s (build it with build_check.sh)" % os.path.join(build, "listing.txt"))
 
 
@@ -254,7 +258,8 @@ def run(g, out, build):
                                                                      P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT], repr(seen))
     nav(g, "down")
     side(g, "right")
-    check("down: Zurück, alone in its row: right stays", C.sel(g) == P.CHL_ITEM_BACK, repr(cur()))
+    check("down: Zurück, alone in its row: right leads to the last button of the row above (9a14c6d)", C.sel(g) == P.CHL_ITEM_NEXT, repr(cur()))
+    nav(g, "down")
     nav(g, "down")
     check("down on 'Zurück': the tab Gespeicherte", C.sel(g) == T0 + P.CH_TAB_LIST and g.menu_state() == P.PAGE_CHL,
           repr(cur()))

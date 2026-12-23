@@ -125,10 +125,9 @@ def look(g, out):
     shot("grid_open")
     page(g, 4)
     for col in range(Q.VARS_COLS):
-        if col != Q.VARS_HEADS:
-            cursor(g, 2 * Q.VARS_COLS + col)
-            time.sleep(0.3)
-            shot("hole5_col%d" % col)
+        cursor(g, 2 * Q.VARS_COLS + col)
+        time.sleep(0.3)
+        shot("hole5_col%d" % col)
     # keys: from the grid's button to the page and back
     preset(g, "ip_std")
     g.page(Q.PAGE_ITEMD)
@@ -391,10 +390,12 @@ def doc(g, out):
     cursor(g, Q.ITEMD_ITEM_STR0 + 5)
     time.sleep(0.4)
     shot("doc_grid")
+    g.write(g.gp + Q.vname_item(0, 5), b"Big\0\0\0\0\0Monster\0")          # (names of the player, 1.14-pre202)
     page(g, 5)
     cursor(g, Q.VARS_COLS + Q.VARS_COL_LOOK)
     time.sleep(0.4)
     shot("doc_variants")
+    g.write(g.gp + Q.vname_item(0, 5), bytes(Q.VNAME_ITEM))
     C.set_i32(g, Q.ITEM_PRESET_VALUE, Q.ITEMS_CHANGED)
     g.page(Q.PAGE_ERW)
     time.sleep(0.5)
