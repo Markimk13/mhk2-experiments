@@ -86,8 +86,8 @@ def walk(g, steps, seed):
         key(g, ("up", "down", "left", "right")[way])
         if C.sel(g) != want:
             wrong.append((item, way, want, C.sel(g)))
+        x = items[C.sel(g)][1] if way > 1 and C.sel(g) != item else x          # (the game keeps the column when the key leads nowhere)
         item = C.sel(g)
-        x = items[item][1] if way > 1 else x
     check(not wrong, "%d random arrow keys go where the model says" % steps, wrong[:4])
 
 

@@ -1150,7 +1150,7 @@ def edit_button_places(g, first):
     return [(item_x(g, n), its[n][1]) for n in range(first, first + 5) if its[n][0] == 1]
 
 
-EDIT_PLACES = {5: [b[1] for b in P.EDIT_BUTTONS], 3: [b[1] for b in P.EDIT_BUTTONS if b[2]]}     # by their number
+EDIT_PLACES = {5: [b[1] for b in P.EDIT_BUTTONS], 3: [b[2] for b in P.EDIT_BUTTONS if b[2]]}     # by their number
 
 
 def erw_row_chars(g):

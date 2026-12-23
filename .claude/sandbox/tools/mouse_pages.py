@@ -7,9 +7,10 @@ usage: mouse_pages.py <out dir> mouse|keys|ways|own|buttons [page hex ...]
   keys   Q and E on the four tabs and on the three of the challenges: the tab before, the next one, round; held: once; from
          a row the cursor goes to the tab, a button ("Zufall", "Standardwerte", "Weiter") stays selected
   ways   every item of every page (or of those given), every arrow key: while there is an item that way, the key must lead that
-         way, not back. Left and right on a button stay in its line, round its ends. Prints each key that does not
+         way, not back. Left and right on a button stay in its line, round its ends; from a button alone in its line they lead to the
+         next line of two or more (left up, right down first: next_line). Prints each key that does not
   own    the same on the three edit pages with an own preset: five buttons in place of three
-  buttons  the three edit pages with a built-in preset and an own one: the shared buttons in the same places, the keys among
+  buttons  the three edit pages with a built-in preset (two buttons above, one in the middle below) and an own one (five), the keys among
          them, a picture of each selected"""
 import os
 import struct
@@ -197,7 +198,7 @@ def own(g, out, pages):
 
 
 def buttons(g, out, pages):
-    """The buttons of the edit pages with a built-in preset stand where an own one has them (user, 2026-12-23)."""
+    """The buttons of the edit pages: with a built-in preset two and one in the middle below them, with an own one five (user, 2026-12-23)."""
     for page, save, name in zip(EDITS, (P.EDIT_ITEM_SAVE, P.CHARS_ITEM_SAVE, P.ITEMD_ITEM_SAVE), ("Kart", "Figuren", "Items")):
         for base, want in (("built-in", 3), ("own", 5)):
             g.page(page)
@@ -216,7 +217,7 @@ def buttons(g, out, pages):
                 g.shot(os.path.join(out, "buttons_%s_%d_%d.png" % (name, want, n)))
             if want == 3:
                 for n, way, to in ((0, "right", 4), (4, "right", 0), (0, "left", 4), (4, "left", 0), (0, "down", 3), (4, "down", 3),
-                                   (3, "up", 4), (3, "left", 3), (3, "right", 3)):
+                                   (3, "up", 0), (3, "left", 0), (3, "right", 4)):
                     g.write(g.menu + 0x148, struct.pack("<i", save + n))
                     time.sleep(0.1)
                     if way in ("up", "down"):
@@ -231,6 +232,21 @@ def buttons(g, out, pages):
                 g.shot(os.path.join(out, "buttons_%s_%d_row%d.png" % (name, want, n)))
 
 
+def next_line(items, n, way):
+    """Where left and right lead from a button alone in its line (user, 2026-12-23): the first button of the line above, the last
+    one of the line below, of the other line when that one is missing or has a single button; else it stays."""
+    rows = {}
+    for k, (t, x, y) in enumerate(items):
+        if t == 1 and y >= P.GRID_Y_BUTTONS:
+            rows.setdefault(round(y), []).append((x, k))
+    ys, y = sorted(rows), round(items[n][2])
+    above, below = ys[:ys.index(y)][-1:], ys[ys.index(y) + 1:][:1]
+    for row in (above + below if way == "left" else below + above):
+        if len(rows[row]) > 1:
+            return (min if way == "left" else max)(rows[row])[1]
+    return n
+
+
 def ways(g, out, pages, own=False):
     for name, page in OPEN().items():
         if pages and page not in pages:
@@ -242,14 +258,16 @@ def ways(g, out, pages, own=False):
             check("%s: an own preset, five buttons" % name, sum(t == 1 and y >= P.GRID_Y_BUTTONS for t, _, y in items), 5)
         shown = [n for n, (t, _, _) in enumerate(items) if t in (1, 3)]
         g.shot(os.path.join(out, "ways_%X.png" % page))
-        for n in shown:
+        for n in list(shown):
             t, x, y = items[n]
             cell = t == 1 and page in P.GRID_BACK and n < P.GRID_BACK[page][0]        # (written, not reached by keys: open, left / right its value)
             for way in ("up", "down") + (("left", "right") if t == 1 and not cell else ()):
                 that = {"up": lambda m: m[2] < y - 9, "down": lambda m: m[2] > y + 9,
                         "left": lambda m: m[1] < x - 5 and abs(m[2] - y) < 10, "right": lambda m: m[1] > x + 5 and abs(m[2] - y) < 10}[way]
+                items = places(g)                                 # ("Speichern" of the challenges comes with a draw)
+                shown = [k for k, (kind, _, _) in enumerate(items) if kind in (1, 3)]
                 line = [k for k in shown if abs(items[k][2] - y) < 10]
-                aside = way in ("left", "right") and y >= P.GRID_Y_BUTTONS and page in EDITS + TAB_PAGES
+                aside = way in ("left", "right") and y >= P.GRID_Y_BUTTONS and page in EDITS + TAB_PAGES + (P.PAGE_CH, P.PAGE_CHL)
                 if not aside and not any(that(items[k]) for k in shown):
                     continue
                 g.write(g.menu + 0x148, struct.pack("<i", n))
@@ -270,7 +288,10 @@ def ways(g, out, pages, own=False):
                     continue                                          # the last row of a list that scrolls
                 if aside:                                             # in the line, round its ends
                     order = sorted(line, key=lambda k: items[k][1])
-                    if now != order[(order.index(n) + (1 if way == "right" else -1)) % len(order)]:
+                    want = order[(order.index(n) + (1 if way == "right" else -1)) % len(order)] if len(order) > 1 else next_line(items, n, way)
+                    if len(order) == 1:
+                        print("     %s, item %d alone in its line, %s: item %d" % (name, n, way, now))
+                    if now != want:
                         wrong.append((n, way, now))
                 elif now == n or not that(items[now]):
                     wrong.append((n, way, now))

@@ -66,7 +66,7 @@ def edit_page(g, out, rak):
           and [t for t, _, _ in its[P.EDIT_ITEM_SAVE:P.EDIT_ITEM_BACK + 1]] == [1 if b else 0 for _, _, b in P.EDIT_BUTTONS],
           str([t for t, _, _ in its[:P.EDIT_ITEM_BACK + 1]]))
     places = C.edit_button_places(g, E.EDIT_ITEM_SAVE)
-    check("... the three buttons where an own preset has them", places == C.EDIT_PLACES[3], str(places))
+    check("... the three buttons, two and one in the middle below", places == C.EDIT_PLACES[3], str(places))
     order = [E.EDIT_ITEM_SAVE, E.EDIT_ITEM_RESET, E.EDIT_ITEM_BACK]
     save, reset, back = order                            # reset alone in the lower line
     for key in ("right", "left"):
@@ -74,8 +74,9 @@ def edit_page(g, out, rak):
         for item in order:
             C.press(g, key, item=item)
             got.append(C.sel(g))
-        check("... '%s' stays in the line, round its ends" % key, got == [back, reset, save], str(got))
-    for key, want in (("down", [reset, 0, reset]), ("up", [P.EDIT_ROWS - 1, back, P.EDIT_ROWS - 1])):
+        check("... '%s': round the line; from Zurücksetzen, alone in its line, to the one on that side" % key,
+              got == [back, save if key == "left" else back, save], str(got))
+    for key, want in (("down", [reset, 0, reset]), ("up", [P.EDIT_ROWS - 1, save, P.EDIT_ROWS - 1])):
         got = [C.nav(g, key, item=item) for item in order]
         check("... '%s': the other line, then the values" % key, got == want, str(got))
     for n, item in enumerate(order):
@@ -158,7 +159,7 @@ def edit_page(g, out, rak):
     check("... the values stay: those of Rakete, which is selected", C.sel(g) == 9 and tuple(C.tune_values(g)) == tuple(rak), "%s %s" % (C.sel(g), C.tune_values(g)))
     C.press(g, "select", item=P.PICK_ITEM_EDIT)
     places = C.edit_button_places(g, E.EDIT_ITEM_SAVE)
-    check("Bearbeiten after that: three buttons in the same places", places == C.EDIT_PLACES[3], str(places))
+    check("Bearbeiten after that: the three buttons again", places == C.EDIT_PLACES[3], str(places))
     # every slot taken
     for n in range(P.OWN_SLOTS):
         fill_slot(g, n, (155, 200, 100, 100, 100, 100, 100, 100 + 25 * (n + 1)))

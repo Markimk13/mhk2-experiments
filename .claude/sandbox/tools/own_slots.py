@@ -255,7 +255,7 @@ def test_list(kind, out):
         check("Ja: slot 1 empty, the values stay as Geändert, the list", (L.slot(g, 0)[2], L.get(g), L.preset(g), g.menu_state(), C.sel(g)),
               (0, w, 0, L.page, L.item(0)))
         press(g, "select", L.item_edit)
-        check("... three buttons where an own preset has them", C.edit_button_places(g, L.save), C.EDIT_PLACES[3])
+        check("... three buttons, two and one in the middle below", C.edit_button_places(g, L.save), C.EDIT_PLACES[3])
         shot("edit_three")
         check("... the base is Standard now", texts(g)[-2], C.plain(T[P.TXT_EDIT_CHANGED]) % T[L.name0 + L.std])
         # every slot taken

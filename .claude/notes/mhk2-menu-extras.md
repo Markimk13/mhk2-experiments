@@ -1125,10 +1125,20 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 ## Feedback round of 2026-12-22, evening (eleven points on the menus, built after 1.14-pre176)
 
 - **Buttons in their direction** (`grid_target`, `model.grid_target`): among the buttons (y from GRID_Y_BUTTONS on) up / down go by the button's own
-  x, not by the column kept; left / right stay in the row, round its ends (user, same day: "links und rechts nicht mehr die zeile ändern"; alone in its
-  row, a button keeps the cursor, without a sound). The edit page of *Tuning* stepped by item number there and zigzagged between the rows of an own
+  x, not by the column kept; left / right stay in the row, round its ends (user, same day: "links und rechts nicht mehr die zeile ändern"; since
+  2026-12-23 a button alone in its row leads to another one, see the next point). The edit page of *Tuning* stepped by item number there and zigzagged between the rows of an own
   preset's five buttons, until `grid_nav_kart` took left / right too (`mouse_pages.py <out> own`: the three edit pages with an own preset). The
   challenge pages use it too (`button_way`). Check: `mouse_pages.py <out> ways [page hex ...]`, every page, every key.
+- **Left / right from a button alone in its line** (user 2026-12-23: "wenn in einer zeile nur 1 button existiert und ich gehe nach links/rechts, dann
+  sollte es trotzdem nach oben/unten gehen"; "bei 3 oder mehr buttons oben kann es ja trotzdem auf den 1. bei links und letzten bei rechts
+  springen"; with lines on both sides "links immer nach oben links und rechts immer nach unten rechts"): `model.lone_target`, in the exe the end of
+  `grid_target` (`grid_line`). ← to the first button of the line above, → to the last one of the line below; when that line is missing, of the
+  one on the other side. Only the next line on a side counts, only from GRID_Y_BUTTONS down, only with two or more buttons (items of type 1; not the
+  user's words: plain vertical menus stay as they are). Pages: the four tabs (*Weiter*), the three edit pages with a built-in preset
+  (*Zurücksetzen*), the challenges 22h and 23h (*Zurück*, below two or three buttons). Lines above and below: on no page, only in
+  `tests/test_grid.py`. Unchanged: the button that opens the presets on the tabs *Tuning*, *Gegner*, *Items* (between values, y 185..267), and
+  *Einstellungen*, *Meisterschaft*, *Statistik*, *Erfolge*, *Klassen*, *Stärken*, *Frage*, *Name* (single buttons below each other).
+  Check: `mouse_pages.py <out> ways` (`next_line`), `button_lines.py <out>` prints every page's lines of buttons.
 - **Lists of presets:** the own column is on the right (`LIST_X_COLS`), its item numbers are still the first ones. The walkthrough hides it and
   moves the others by `LIST_SHIFT`. A tab's row steps in the order that the page reads (`TUNE_ORDER`, `FIGL_ORDER`, `ITML_ORDER` as byte tables
   `step_order_*`). From *Aus* it is the entry chosen: after a step to *Aus* that is the first one of the page; the
