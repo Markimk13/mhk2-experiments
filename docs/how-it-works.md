@@ -148,7 +148,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   puts the button, the tenth item, between the tracks and *Starte Meisterschaft* for ↑ and ↓.
 - **Erweitert** (1.14, `payload/tabs.py`). The four tabs are four menu pages: 2Ch *Tuning*, 21h *Gegner*,
   28h *Items* and 2Fh *Reset*. `sub_build` builds each one, and `tabs_build` adds the same seven items behind
-  the page's own: the four tabs, *Zufall*, *Standardwerte* (`TAB_ITEM0`) and the labels *Q / E* and *R: Zufall, Entf: Standard*. A tab that is not open is
+  the page's own: the four tabs, *Zufall*, *Standardwerte* (`TAB_ITEM0`) and the labels *Q / E* and the hint of *R* and *Entf*. A tab that is not open is
   an empty label, which the keys skip. `tab_nav` takes the place of the game's `Menu::Navigate` on these
   pages. It finds the next item from the places of the items, like in the tables. `rep_update` reads Q and E and notes a new press in `km_tabkey` (`TAB_KEYS`).
   `tab_nav` and, for the challenges, `tab_side` go to the next tab then. `tab_nav` keeps the selection on *Zufall*,
@@ -164,7 +164,9 @@ and 7700 bytes of data in a new section, `.mod200`.
   value of the row's list in `hot_values`, never the current one. The lists come from the draws of *Zufall*
   (`ERW_DRAWS`) or from the range of the built-in presets. `hot_default` reads the preset that the values came from. The
   new value then goes through the same steps as after ← and →. On a tab or a button, the keys jump to the code of the
-  buttons. `km_hotsel` keeps the selected item for the way back from the question.
+  buttons. `km_hotsel` keeps the selected item for the way back from the question. `hot_show` writes the hint under the
+  title when the selection moves. `hot_what` finds out which keys do something on the item and what *Entf* brings back: the
+  game's value, that of a built-in preset or that of an own one (`HOT_BACK`, `hot_from`). For the variants, `vars_what` does it.
 - ***Zufall* and *Standardwerte* of a tab** (1.14, `payload/advanced.py`). They change the tab in `km_tab`, the open one.
   *Zufall* leaves the switches *Pro Figur* and *Pro Item* and every hidden row alone (`opp_hidden`). *Zufall* uses the draws of the three lists' own *Zufall*. The
   other rows of *Gegner*, *Items* and *Reset* each take a value of a table (`ERW_DRAWS`, the game's `rand() % n`).

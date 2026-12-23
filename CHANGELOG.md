@@ -169,6 +169,8 @@ versions stay.
   → [Advanced](docs/advanced.md)
 - **Menu:** two keys work on every page with settings. *R* gives the selected row or cell a random value,
   and *Entf* (Delete) gives it its default. On a tab or a button, they act like *Zufall* and *Standardwerte*.
+  A small line under the title says what the keys do for the selected item, and whether *Entf* brings back
+  the game's value (*Standard*), that of the preset (*wie Vorlage*) or the one you saved (*wie gespeichert*).
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Advanced](docs/advanced.md#the-keys-r-and-delete)
 - **Presets:** the button *Zufall* picks a preset at random in the three lists of presets: the
   tuning page, *Figuren* and *Items*. The list

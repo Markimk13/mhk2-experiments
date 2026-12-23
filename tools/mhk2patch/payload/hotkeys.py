@@ -3,6 +3,8 @@ selected. On a row or in a cell of a table only that value, on a tab or a button
 and "Standardwerte" (on an edit page only the second). The pages ask km_hotkey (rep_update) behind their
 explanation: the tabs and edit pages hot_go, the lists of presets hot_list, the variants vars_hot (variants_page.py). A page
 that does not ask, as the name page and the question page, does not know the keys. What R draws from: hot_values.
+The hint under the title follows the cursor (user 2026-12-23): only the keys that do something there, and what Entf
+brings back (hot_what). A new row with hot_values and a button of these pages need nothing more; a cell of the variants: vars_what.
 """
 from ..consts import *
 from .common import *
@@ -14,13 +16,12 @@ FIGL_WORDS = ROW_CHAR_TEMPO                 # the first row of a preset of "Figu
 
 
 def emit_hot_values(a):
-    """The hint (hot_hint), the draw (hot_draw), the default of a row (hot_default), whole items (hot_item)."""
-    # "R: Zufall, Entf: Standard" under the title, as the last item of the page. esi = menu. Clobbers eax, ecx, edx.
-    ins(a, f"hot_hint:; mov eax,{TXT_HOT_KEYS}; mov edx,{HOT_Y}; call tune_label; mov eax,{f32(HOT_X)}; jmp. st_last_x")
+    """The key of this frame (hot_take, hot_list), the draw (hot_draw), the default of a row (hot_default), the strengths of
+    an item (hot_cells)."""
     # The key of this frame, taken: into km_hotnow and eax. ebp = tune_T.
     ins(a, f"hot_take:; mov eax,[ebp+{at(a, 'km_hotkey')}]; mov [ebp+{at(a, 'km_hotkey')}],0; mov [ebp+{at(a, 'km_hotnow')}],eax; ret")
-    # The same on a list of presets: 0 also while nothing is selected.
-    ins(a, f"hot_list:; call hot_take; cmp {SEL},0; jge hot_list_out; xor eax,eax", "hot_list_out:; ret")
+    # The same on a list of presets, with its hint: 0 also while nothing is selected.
+    ins(a, f"hot_list:; call hot_show; call hot_take; cmp {SEL},0; jge hot_list_out; xor eax,eax", "hot_list_out:; ret")
 
     # One of the values of row edi (hot_values) other than ecx -> eax. Clobbers ecx, edx.
     ins(a, f"hot_draw:; push esi; movzx esi,word [ebp+edi*4+{at(a, 'hot_rows', -4)}]; lea esi,[ebp+esi*2+{at(a, 'hot_values')}]; xor edx,edx",
@@ -45,6 +46,37 @@ def emit_hot_values(a):
         f"hot_cells_item:; movzx eax,byte [ebp+esi*2+{at(a, 'itemd_cells', 1)}]; cmp edx,{ITEMX_ALL}; je hot_cells_take; cmp eax,edx; jne hot_cells_skip",
         f"hot_cells_take:; movsx eax,word [edi+esi*2]; mov [ebx+esi*4+{ITEM_CELL_VALUES}],eax",
         f"hot_cells_skip:; inc esi; cmp esi,{len(ITEM_CELLS)}; jb hot_cells_next; popad; ret")
+
+
+def emit_hot_hint(a):
+    """The hint under the title: hot_hint builds it, hot_show fills it in, hot_what says what stands there."""
+    # The hint as the last item of the page, empty until the first hot_show. esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
+    ins(a, f"hot_hint:; mov [ebp+{at(a, 'km_hotat')}],{INFO_NEW}; mov eax,{TXT_TUNING_HIDDEN}; mov edx,{HOT_Y}; call tune_label; mov eax,{f32(HOT_X)}; jmp. st_last_x")
+
+    # In every frame of such a page: the hint anew when the cursor has moved. esi = menu, ebx = GameParameters,
+    # ebp = tune_T. Keeps every register.
+    ins(a, f"hot_show:; pushad; mov eax,{SEL}; cmp eax,[ebp+{at(a, 'km_hotat')}]; je hot_show_out; mov [ebp+{at(a, 'km_hotat')}],eax",
+        "call hot_what; add eax,%d; sub esp,28" % TXT_HOT0)
+    get_text(a, "50", "push        eax")
+    ins(a, f"mov edx,eax; mov ecx,[esi+0x138]; sub ecx,{MENU_ITEM_SIZE - 8}; call str_setc; mov ecx,esp")
+    a.call(STR_DTOR)
+    ins(a, "add esp,28", "hot_show_out:; popad; ret")
+
+    # What the keys do on the selected item -> eax = one of HOT_BACK, + HOT_R (0: neither does anything). It has to say what
+    # hot_go, hot_list and vars_hot do. Clobbers ecx, edx, edi.
+    ins(a, f"hot_what:; mov ecx,{SEL}; xor eax,eax; test ecx,ecx; jl hot_what_out; imul edx,ecx,{MENU_ITEM_SIZE}; add edx,{ITEMS}; cmp [edx],0; je hot_what_out",
+        f"mov ecx,[esi+0x140]; cmp ecx,{PAGE_VARS}; je. vars_what; mov eax,{HOT_GAME + HOT_R}",
+        *(f"cmp ecx,{p}; je hot_what_out" for p in (PAGE_TUNING, PAGE_FIGL, PAGE_ITML)),
+        f"call tab_of; mov eax,{HOT_GAME + HOT_R}; je hot_what_out",
+        # an edit page: R on a value only, Entf also on its buttons
+        "call hot_from; push eax", f"mov eax,{SEL}; call tune_item_row; test eax,eax; pop eax; jl hot_what_out; or eax,{HOT_R}", "hot_what_out:; ret")
+    assert HOT_R == 1
+
+    # The preset that the values of an edit page came from (hot_default, "Zurücksetzen") -> eax = HOT_SAVED for an own one,
+    # HOT_PRESET for a built-in one, also in place of one that is gone. Clobbers ecx.
+    ins(a, f"hot_from:; mov ecx,[esi+0x140]; cmp ecx,{PAGE_KART}; je hot_from_tune; cmp ecx,{PAGE_CHARS}; je hot_from_figl; call itml_own; jmp hot_from_have",
+        "hot_from_figl:; call figl_own; jmp hot_from_have", "hot_from_tune:; call edit_own",
+        f"hot_from_have:; mov eax,{HOT_PRESET}; js hot_from_out; mov eax,{HOT_SAVED}", "hot_from_out:; ret")
 
 
 def emit_hot_input(a):

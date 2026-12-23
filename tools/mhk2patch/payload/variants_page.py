@@ -124,7 +124,7 @@ def emit_vars_input(a):
     a.call("grid_nav")                            # Menu::Navigate, from cell to cell
     t_mov(a, "ebx", GP_POINTER)
     a.call("vars_info")
-    ins(a, f"cmp [ebp+{at(a, 'km_hotkey')}],0; jne. vars_hot")
+    ins(a, f"call hot_show; cmp [ebp+{at(a, 'km_hotkey')}],0; jne. vars_hot")
     t_lea(a, "eax", STR_MENU_BACK)
     a.call("tune_pressed")
     ins(a, "jne vars_no_back; call grid_back; je. tune_out", "vars_back:")          # (an open cell: closes it)
@@ -205,6 +205,12 @@ def emit_vars_hot(a):
         "vars_hot_get:; call vars_get", f"vars_hot_have:; add esp,{VAR_W}; {var}",
         "vars_hot_set:; pop ecx; pop edx; call vars_set; call vars_show; jmp. tune_out",
         f"vars_hot_all:; cmp [ebp+{key}],{HOT_STD}; jne. tune_out; mov eax,ds:[{ITEMX_SEL}]; jmp. hot_item")
+
+    # What both keys do on the selected item (from hot_what, which see): in the cells of a variant that the preset does not have,
+    # Entf brings the usual values of a new one. Clobbers ecx, edx, edi.
+    ins(a, f"vars_what:; mov eax,[esi+0x148]; cmp eax,{VARS_CELLS}; jae. hot_from; call vars_cell; {var}; cmp eax,[edi]; jae vars_what_none; call vars_row; je vars_what_none",
+        f"mov ecx,eax; sub esp,{VAR_W}; mov edi,esp; mov eax,ds:[{ITEMX_SEL}]; call vars_base; cmp ecx,[edi]; lea esp,[esp+{VAR_W}]",
+        f"mov eax,{HOT_GAME}; jae vars_what_r; call hot_from", f"vars_what_r:; or eax,{HOT_R}; ret", "vars_what_none:; xor eax,eax; ret")
 
     # The value in column ecx of variant eax of the item at edi -> eax: the share, the look's number in VAR_LOOKS, a
     # strength. Keeps the other registers.

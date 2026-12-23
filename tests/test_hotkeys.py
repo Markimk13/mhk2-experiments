@@ -1,4 +1,5 @@
-"""The keys R and Entf (payload/hotkeys.py): what R draws from in each row (hot_values), the keys, the hint."""
+"""The keys R and Entf (payload/hotkeys.py): what R draws from in each row (hot_values), the keys, the hint's texts."""
+import re
 import unittest
 
 import helpers  # noqa: F401  (puts tools/ on the path)
@@ -55,8 +56,15 @@ class Hotkeys(unittest.TestCase):
         self.assertEqual(list(K.HOT_KEYS), [10, 11])             # side by side: R, Entf
 
     def test_hint(self):
-        for lang, text in (("de", "R: Zufall, Entf: Standard"), ("en", "R: Random, Del: Default")):
-            self.assertIn(text, dict(text_overrides(lang, lines_only=True))[K.TXT_HOT_KEYS])
+        # each case has its text: only the keys that act, and what Entf brings back; nothing when neither does
+        for lang, r, words in (("de", "R: Zufall", ("Entf: Standard", "Entf: wie Vorlage", "Entf: wie gespeichert")),
+                               ("en", "R: Random", ("Del: Default", "Del: as in preset", "Del: as saved"))):
+            texts = dict(text_overrides(lang, lines_only=True))
+            got = [re.sub("<[^>]*>", "", texts[K.TXT_HOT0 + k]) for k in range(8)]
+            self.assertEqual(got[0::2], ["", *words])
+            self.assertEqual(got[1::2], [r, *(r + ", " + w for w in words)])
+            self.assertEqual(texts[K.TXT_HOT0], "")
+        self.assertEqual((K.HOT_R, sorted(K.HOT_BACK.values())), (1, [0, 2, 4, 6]))
         # between the title and the first headings or the tabs (letters of scale 0.5: about 4 to 19 below the y)
         self.assertGreaterEqual(min(K.TAB_Y, K.EDIT_Y0, K.LIST_Y_HEAD, K.VARS_Y_HEAD, K.CHARS_Y_HEAD) + 4 - (K.HOT_Y + 19), 20)
 

@@ -930,7 +930,7 @@ def emit_pages_input(a):
     a.call("grid_nav")                            # Menu::Navigate, in a table from cell to cell
     t_mov(a, "ebx", GP_POINTER)
     a.call("tune_info")                           # the explanation of the selected row
-    ins(a, f"cmp [ebp+{at(a, 'km_hotkey')}],0; jne. hot_go")       # R, Entf (hotkeys.py)
+    ins(a, f"call hot_show; cmp [ebp+{at(a, 'km_hotkey')}],0; jne. hot_go")       # R, Entf (hotkeys.py)
     t_lea(a, "eax", STR_MENU_BACK)
     a.call("tune_pressed")
     a.jcc_near("jne", "tune_no_back")

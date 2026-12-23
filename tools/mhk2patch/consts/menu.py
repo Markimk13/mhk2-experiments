@@ -169,9 +169,14 @@ TXT_OPP_TAB, TXT_ITEMS_TAB = 1235, 1236                # what the tabs "Gegner" 
 TXT_ERW_ROW_HINT = 1223             # as TXT_ERW_ROW_LABEL, with "Enter: Bearbeiten" above it (on the row of a preset),
 TXT_ERW_ROW_GAP = 1237              # ... or an empty line there (the cursor elsewhere: the text does not jump)
 TXT_TAB_KEYS = 1238                 # "Q / E" in front of the tabs
-TXT_HOT_KEYS = 1239                 # "R: Zufall, Entf: Standard" under the title of the pages with values and of the lists of presets
 # The last line under "Erweitert": nothing changed; only what the highscore lists do not count; own settings without a line
 TXT_ERW_NONE, TXT_ERW_NO_COUNT, TXT_ERW_COUNTS = 1240, 1241, 1242
+# What R and Entf do at the cursor's place, under the title of the pages with values and of the lists of presets (hot_what, hot_show):
+# the text TXT_HOT0 + one of HOT_BACK (what Entf brings back) + HOT_R if R does something; 0: neither, no text
+TXT_HOT0 = 1243
+HOT_R = 1
+HOT_BACK = {"": 0, "std": 2, "preset": 4, "saved": 6}     # nothing; the game's value; the built-in preset's; the own preset's as saved
+HOT_GAME, HOT_PRESET, HOT_SAVED = HOT_BACK["std"], HOT_BACK["preset"], HOT_BACK["saved"]
 HOT_X, HOT_Y = 35.0, 68             # ... its left edge (that of the title) and its y
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
@@ -454,6 +459,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_hotkey", 4),             # ... pressed in this one: HOT_RANDOM, HOT_STD (0: none)
             ("km_hotnow", 4),             # ... the one that a page is working on (hot_go, vars_hot)
             ("km_hotsel", 4),             # the item + 1 on which R or Entf took a whole tab: the cursor goes back there (0: to the button)
+            ("km_hotat", 4),              # the item that the hint of both keys speaks of (hot_show; INFO_NEW: the page is new)
             ("km_chbtn", 4),              # the button + 1 (CH_BTN_*) that Q or E keeps on the challenge tabs (ch_keep; 0: none)
             ("km_chseed", 4),             # the page that "Seed eingeben" was chosen on: PAGE_CH, PAGE_CHL
             ("km_chpics", 4 * 2),         # the pictures beside the challenge's lines: its track, its driver (rasters; 0: none; ch_lines, ch_pics)

@@ -59,7 +59,14 @@ Two buttons are below every tab. They change only the tab that is open:
 ### The keys R and Delete
 
 Two keys change only what you selected. They work on all tabs, on the pages with the values of a
-preset and in the lists of all presets. A small line below the title reminds you of them.
+preset and in the lists of all presets. A small line below the title says what they do for the selected item. It names
+only the keys that do something there.
+
+| The line says | *Delete* brings back |
+| --- | --- |
+| *Del: Default* (*Entf: Standard*) | The game's value |
+| *Del: as in preset* (*Entf: wie Vorlage*) | The value of the built-in preset that you opened |
+| *Del: as saved* (*Entf: wie gespeichert*) | The value that you saved in your own preset |
 
 | Selected | *R* | *Delete* (*Entf*) |
 | --- | --- | --- |
@@ -70,8 +77,8 @@ preset and in the lists of all presets. A small line below the title reminds you
 | A button on a page with values | Nothing | The same as the button *Reset* (*Zurücksetzen*) of that page |
 | The button *Strengths* or *Variants* of an item | Nothing | The values of this item |
 
-- On the page of a preset, the default is the value of that preset. For your own preset, it is the value
-  that you saved.
+- On the page of a preset, *Delete* and the button *Reset* go back to the same values.
+- A variant that the preset does not have goes back to the values of a new variant. The line says *Del: Default* there.
 - A random value stays away from the extremes. For example, a size is between 50 % and 200 %, and a strength
   of an item is between 50 % and 400 % of the game's value.
 - In the table of the variants, *R* never adds or deletes a variant. *Delete* on *New variant* (*Neue Variante*) or

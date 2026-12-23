@@ -24,7 +24,7 @@ TEXTS = {
         "pick_heads": ("Eigene", "Schnell", "Anders fahren", "Klassen"),
         "pick_changed": "Geändert", "edit": "Bearbeiten",
         "erw_values": ("Tempo %d %%", "verbessert %d", "Karts %s", "ganz hinten", "Spezial %d %%", "Neue Box %s"),
-        "all_presets": "Alle Vorlagen", "erw": "Erweitert", "erw_random": "Zufall", "erw_std": "Standardwerte", "erw_hint": "Enter: Bearbeiten", "hot_keys": "R: Zufall, Entf: Standard",
+        "all_presets": "Alle Vorlagen", "erw": "Erweitert", "erw_random": "Zufall", "erw_std": "Standardwerte", "erw_hint": "Enter: Bearbeiten", "hot_r": "R: Zufall", "hot_std": "Entf: Standard", "hot_preset": "Entf: wie Vorlage", "hot_saved": "Entf: wie gespeichert",
         "chg_more": "+ %d weitere", "chg_all": "Alle", "chg_du": "Dein Kart", "chg_changed": "%s (geändert)",
         "chg_only": ("Nur %s", "Ohne %s", "Fallen", "Alle Figuren", "Alle Items"),
         "reset_vals": ("Standard", "sofort"), "reset_rows": ("Wasser / Abgrund", "Streckenrand", "Reset-Taste"),
@@ -393,7 +393,7 @@ TEXTS = {
         "pick_heads": ("Own", "Fast", "Different", "Classes"),
         "pick_changed": "Changed", "edit": "Edit",
         "erw_values": ("Pace %d %%", "improved %d", "karts %s", "at the back", "Special %d %%", "Box respawn %s"),
-        "all_presets": "All presets", "erw": "Advanced", "erw_random": "Random", "erw_std": "Defaults", "erw_hint": "Enter: Edit", "hot_keys": "R: Random, Del: Default",
+        "all_presets": "All presets", "erw": "Advanced", "erw_random": "Random", "erw_std": "Defaults", "erw_hint": "Enter: Edit", "hot_r": "R: Random", "hot_std": "Del: Default", "hot_preset": "Del: as in preset", "hot_saved": "Del: as saved",
         "chg_more": "+ %d more", "chg_all": "All", "chg_du": "Your kart", "chg_changed": "%s (changed)",
         "chg_only": ("Only %s", "Without %s", "traps", "All characters", "All items"),
         "reset_vals": ("default", "at once"), "reset_rows": ("Water / abyss", "Track border", "Reset key"),
@@ -890,7 +890,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_ERW_ROW_HINT, "<scale 0.55>" + TXT_GROUP % t["erw_hint"] + "<br>%s</scale>"),
         (TXT_ERW_ROW_GAP, "<scale 0.55><color 0 0 0 0>.</color><br>%s</scale>"),
         (TXT_TAB_KEYS, "<valign center><scale 0.8> </scale><scale 0.5><color %s>Q / E</color></scale><scale 0.8> </scale>" % CH_TAB_GREY),
-        (TXT_HOT_KEYS, "<halign left><scale 0.5><color %s>%s</color></scale></halign>" % (CH_TAB_GREY, t["hot_keys"])),
+        *((TXT_HOT0 + back + r, "<halign left><scale 0.5><color %s>%s</color></scale></halign>" % (
+            CH_TAB_GREY, ", ".join([t["hot_r"]] * r + ([t["hot_" + name]] if name else []))) if back + r else "")
+          for name, back in HOT_BACK.items() for r in (0, HOT_R)),
         (TXT_CHG_MORE, t["chg_more"]), (TXT_CHG_ALL, t["chg_all"]), (TXT_CHG_DU, t["chg_du"]),
         (TXT_CHG_CHANGED, t["chg_changed"]),
     ] + [(TXT_CHG_CHAR0 + k, s) for k, s in enumerate(t["chg_chars"])] + [
