@@ -146,16 +146,23 @@ def emit_erw_line(a):
     """The lines under the button "Erweitert" (erw_text), the same on the pause page (erw_lines)."""
     # "Tuning: Mondfahrt" (in the tuning class), "Gegner: Riesen", "Items: Neue Box 1 s", "Reset: Rand 1 s" (these three only when
     # something is changed there), each on a line of its own, into edx (CHAMP_LINE_BUF bytes); km_erwn = the number of lines
-    # (model.erw_line). erw_lines: without "Tuning". ebp = tune_T, behind tune_defaults. Clobbers eax, ecx, edx.
+    # (model.erw_line). Below them a grey line when the championship races as one without own settings (ch_custom, which also
+    # chooses the highscore list): "Keine eigenen Einstellungen", or with a line of "Gegner" or "Items" that those do not count.
+    # erw_lines: without "Tuning" and the grey line. ebp = tune_T, behind tune_defaults. Clobbers eax, ecx, edx.
     ins(a, "erw_lines:; mov ecx,-1; jmp erw_text_go; erw_text:; mov ecx,5",
-        "erw_text_go:; push ebx; push edi; mov edi,edx; mov byte [edi],0")
+        "erw_text_go:; push ebx; push edi; push ecx; mov edi,edx; mov byte [edi],0")
     t_mov(a, "ebx", GP_POINTER)
     t_store(a, "km_erwn", 0)
     ins(a, f"sub esp,{OPP_TEXT_BUF}; cmp [ebx+16],ecx; jne erw_text_opp",
         f"mov edx,esp; call erw_tune_name; mov eax,{TXT_ERW_PART0}; call erw_part; erw_text_opp:")
     for text, part in (("erw_opp", TXT_ERW_PART0 + 1), ("erw_items", TXT_ERW_PART0 + 2), ("resets_text", TXT_ERW_PART_RESET)):
         ins(a, f"mov edx,esp; call {text}; test eax,eax; je erw_text_no_{text}; mov eax,{part}; call erw_part; erw_text_no_{text}:")
-    ins(a, f"add esp,{OPP_TEXT_BUF}; pop edi; pop ebx; ret")
+    # (ecx = the lines without "Tuning". None of them, but own settings: "Tempo" set while "Pro Figur" hides its row)
+    ins(a, f"add esp,{OPP_TEXT_BUF}; pop ecx; test ecx,ecx; js erw_text_out",
+        f"mov ecx,[ebp+{at(a, 'km_erwn')}]; cmp [ebx+16],5; jne erw_text_own; dec ecx; erw_text_own:; mov eax,ebx; call ch_custom; je erw_text_stock",
+        f"test ecx,ecx; jne erw_text_out; mov eax,{TXT_ERW_COUNTS}; jmp erw_text_last",
+        f"erw_text_stock:; mov eax,{TXT_ERW_NONE}; test ecx,ecx; je erw_text_last; mov eax,{TXT_ERW_NO_COUNT}",
+        "erw_text_last:; call erw_part; erw_text_out:; pop edi; pop ebx; ret")
 
     # One of those lines to edi, which moves to its end: text eax with the string at the caller's esp, behind a line break
     # when it is not the first. ebp = tune_T. Clobbers eax, ecx, edx.

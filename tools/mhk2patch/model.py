@@ -350,14 +350,19 @@ def erw_parts(on, preset, std, rows, more):
     return parts + [preset] if on and preset != std else parts
 
 
-def erw_line(texts, opp=(), items=(), tune=None, resets=()):
+def erw_line(texts, opp=(), items=(), tune=None, resets=(), custom=None):
     """The lines under the button "Erweitert" (erw_text), and without "Tuning" on the pause page (erw_lines): "Tuning",
     "Gegner", "Items", "Reset". texts: id -> text; opp, items: what erw_parts returns; tune: the name of the tuning
-    values' preset in the tuning class; resets: the texts of the changed resets. Without a changed value: no line."""
+    values' preset in the tuning class; resets: the texts of the changed resets. Without a changed value: no line.
+    custom: opp_custom of the settings, for the grey last line of the championship page (None: the pause page, none)."""
     opp, items = (", ".join(t if isinstance(t, str) else texts[name0 + t] for t in part)
                   for part, name0 in ((opp, TXT_FIGL_NAME0), (items, TXT_ITML_NAME0)))
     lines = [texts[TXT_ERW_PART0 + k] % part for k, part in enumerate((tune, opp, items)) if part]
-    return "<br>".join(lines + ([texts[TXT_ERW_PART_RESET] % ", ".join(resets)] if resets else []))
+    lines += [texts[TXT_ERW_PART_RESET] % ", ".join(resets)] if resets else []
+    changed = len(lines) - bool(tune)
+    if custom is not None and not (custom and changed):
+        lines.append(texts[TXT_ERW_COUNTS if custom else TXT_ERW_NO_COUNT if changed else TXT_ERW_NONE])
+    return "<br>".join(lines)
 
 
 def erw_width(text):

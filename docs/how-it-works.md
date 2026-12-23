@@ -558,8 +558,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The lines under *Erweitert*.** `erw_opp` and `erw_items` write the changed values. When *Pro Figur*
   or *Pro Item* is on and open, the name of the chosen preset follows them (`erw_parts` in `model.py`).
   They return 0 when nothing is changed or the walkthrough has the part closed. `erw_text` writes one line each for
-  *Tuning* (in the tuning class, always), *Gegner*, *Items* and the resets (only what is changed). `km_erwn` counts the
-  lines. From the second on, each puts the button higher (`CHAMP_Y_ERW_UP`). With four lines, `champ_rect` draws the picture smaller (`CHAMP_PICTURE_SMALL`).
+  *Tuning* (in the tuning class, always), *Gegner*, *Items* and the resets (only what is changed). Then it asks
+  `ch_custom`, the check of the highscore lists. When that says "stock", a grey line follows: `TXT_ERW_NONE`, or `TXT_ERW_NO_COUNT`
+  below a changed line. `TXT_ERW_COUNTS` is for own settings without a line: a *Tempo* that *Pro Figur* hides still counts
+  in `ch_custom`. `erw_lines` (the pause page) has no grey line. `km_erwn` counts the lines. From the second on, each puts the button higher (`CHAMP_Y_ERW_UP`). With four lines, `champ_rect` draws the picture smaller (`CHAMP_PICTURE_SMALL`).
 - **The texts of the tabs** (`payload/changes.py`). `erw_row_tune`, `erw_row_opp` and
   `erw_row_items` write what the preset does, without its name and the other settings, which the rows show. A built-in preset of
   *Figuren* or *Items* has the text of its list. For all others, `chg_tune`, `chg_chars` and

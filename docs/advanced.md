@@ -16,6 +16,15 @@ everything back.
    settings, such as *Opponents: Pace 120 %, karts 20* or *Reset: water 2 s*. The pause page (Esc in the race)
    shows the same lines, without *Tuning*.
 
+A grey line below these lines tells you about the [highscore lists](opponents.md#highscores):
+
+| Grey line | Meaning |
+| --- | --- |
+| *No custom settings* (*Keine eigenen Einstellungen*) | You changed nothing on *Opponents*, *Items* and *Reset*. The result goes into the usual list. |
+| *Does not count as custom settings in the highscore lists* (*Zählt in den Bestenlisten nicht als eigene Einstellungen*) | You changed only settings that count as the game's race, such as *Starting position*. The result goes into the usual list. |
+| *Counts as custom settings in the highscore lists* (*Zählt in den Bestenlisten als eigene Einstellungen*) | You set a *Pace*, and then *Per character* hid that row. The *Pace* still counts for the list. |
+| No grey line | The result goes into the list of your own settings. |
+
 ![championship page](../screenshots/17-championship-page.png)
 
 The button is there after you win your first championship. The other tabs come later

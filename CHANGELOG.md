@@ -157,8 +157,10 @@ versions stay.
   tab, and *Q* and *E* do so from everywhere on the page. On the row *Vorlage*, *Pro Figur* or *Pro Item*, ← and → choose a preset at once, and Enter opens its
   values. Changed values stay in the row when you move on. The lines
   under the button show the settings that you changed and then the preset, such as *Gegner: Karts 20,
-  Riesen*. *Gegner*, *Items* and *Reset* have a line only when you changed something there. The pause page of a championship shows
-  the same lines, below a gap. The tab says what its preset does. For your own presets, it lists what differs from the
+  Riesen*. *Gegner*, *Items* and *Reset* have a line only when you changed something there. Without a change,
+  the text is *Keine eigenen Einstellungen*. When your changes do not count for the highscore lists of own settings, such as
+  only *Startplatz*, a grey line says so. The pause page of a championship shows
+  the same lines without the grey one, below a gap. The tab says what its preset does. For your own presets, it lists what differs from the
   game, the largest change first: *Ohne Hank; Pumpkin: Größe 200 %, Tempo 150 %*. For changed values, the
   row names the preset you started from, such as *Riesen (geändert)*, and the text lists only your changes.
   On each tab, *Zufall* draws the settings that you see there, such as the preset and the number of computer karts,

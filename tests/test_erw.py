@@ -69,6 +69,25 @@ class Erw(unittest.TestCase):
                          "Items: Spezial 50 %<br>Reset: Wasser 2 s, Rand 1 s")
         self.assertEqual(plain(resets=["Rand 1 s"]), "Reset: Rand 1 s")
 
+    def test_last_line(self):
+        """The championship page always has a text under the button (user, 2026-12-23)."""
+        for lang, none, no_count, counts in (
+                ("de", "Keine eigenen Einstellungen", "Zählt in den Bestenlisten nicht als eigene Einstellungen",
+                 "Zählt in den Bestenlisten als eigene Einstellungen"),
+                ("en", "No custom settings", "Does not count as custom settings in the highscore lists",
+                 "Counts as custom settings in the highscore lists")):
+            t = dict(text_overrides(lang, lines_only=True))
+            line = lambda *args, **kw: erw_line(t, *args, **kw).split("<br>")
+            none, no_count, counts = (K.DESC_GREY % text for text in (none, no_count, counts))
+            self.assertEqual(line(custom=False), [none])
+            self.assertEqual(line(tune="250 cc", custom=False)[1:], [none])        # below the line "Tuning"
+            self.assertEqual(line(["Karts 9"], custom=True), line(["Karts 9"]))    # counts: no grey line
+            self.assertEqual(line(resets=["Rand 1 s"], custom=True), line(resets=["Rand 1 s"]))
+            self.assertEqual(line(["ganz hinten"], custom=False)[1:], [no_count])
+            self.assertEqual(line(["ganz hinten"], [K.ITEMS_CHANGED], "250 cc", custom=False)[3:], [no_count])
+            self.assertLessEqual(len(line(["ganz hinten"], [K.ITEMS_CHANGED], "250 cc", custom=False)), K.CHAMP_LINES)
+            self.assertEqual(line(custom=True), [counts])         # "Tempo" set while "Pro Figur" hides its row
+
     def test_pause(self):
         """The same lines on the pause page: a gap above them, the volumes and buttons lower for each."""
         for lang in ("de", "en"):

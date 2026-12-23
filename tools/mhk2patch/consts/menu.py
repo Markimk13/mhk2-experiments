@@ -170,6 +170,8 @@ TXT_ERW_ROW_HINT = 1223             # as TXT_ERW_ROW_LABEL, with "Enter: Bearbei
 TXT_ERW_ROW_GAP = 1237              # ... or an empty line there (the cursor elsewhere: the text does not jump)
 TXT_TAB_KEYS = 1238                 # "Q / E" in front of the tabs
 TXT_HOT_KEYS = 1239                 # "R: Zufall, Entf: Standard" under the title of the pages with values and of the lists of presets
+# The last line under "Erweitert": nothing changed; only what the highscore lists do not count; own settings without a line
+TXT_ERW_NONE, TXT_ERW_NO_COUNT, TXT_ERW_COUNTS = 1240, 1241, 1242
 HOT_X, HOT_Y = 35.0, 68             # ... its left edge (that of the title) and its y
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
@@ -420,7 +422,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_keep_tune", 4 + 4 * PRESET_VALUES), ("km_keep_figl", 4 + 4 * CHARS_PRESET_ROWS),
             ("km_keep_itml", 4 + 4 * len(ITEM_CELLS) + VAR_BLOCK),
             ("km_tabpage", 4),            # the page that is being built (tabs_build)
-            ("km_erwn", 4),               # the lines under "Erweitert" or on the pause page (0..4)
+            ("km_erwn", 4),               # the lines under "Erweitert" (1..4) or on the pause page (0..3)
             ("km_chgn", 4),               # the list of changed values on "Erweitert": how many did not fit (chg_add)
             ("km_chgroom", 4),            # ... the characters left
             ("km_chgln", 4),              # ... "Items": the lines left (chg_emit)

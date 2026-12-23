@@ -268,7 +268,8 @@ Einstellungen*) in the highscore browser, after the six classes. Your own settin
 - item settings other than the game's (see [Items](items.md#where-the-settings-count)).
 
 *Starting position* and *Improved opponents* count as the game's race. Those results go into the
-usual lists, as do all records from earlier versions.
+usual lists, as do all records from earlier versions. The grey line below the button
+[*Advanced*](advanced.md#where-to-find-it) tells you so before the race.
 
 The result pages of such a championship say so next to the class, such as *250 cc, custom
 settings* (*250 cc, eigene Einstellungen*).
