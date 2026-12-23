@@ -137,7 +137,7 @@ def look(g, out):
     check(g.menu_state() == Q.PAGE_VARS and C.sel(g) == 0, "the grid's button opens the page")
     C.press(g, "select", Q.VARS_ITEM_NEW)
     time.sleep(0.4)
-    check(len(shown(g, 5)) == 3 and C.sel(g) == 2 * Q.VARS_COLS, "Neue Variante: three, the cursor on its share (%d)" % C.sel(g))
+    check(len(shown(g, 5)) == 3 and C.sel(g) == 2 * Q.VARS_COLS + Q.VARS_COL_SHARE, "Neue Variante: three, the cursor on its share (%d)" % C.sel(g))
     shot("fake_new")
     C.press(g, "select", 2 * Q.VARS_COLS + Q.VARS_COL_DEL)
     time.sleep(0.4)
@@ -329,7 +329,7 @@ def parity(g, seed=7, secs=55):
                 what = "variant %d column %d way %d" % (v, r, way)
             values, blk = M.var_save(values, blk, item, want)
             shares = [x[0] for x in want]
-            told = [C.plain(C.items(g)[k * Q.VARS_COLS][2]).strip("<>«»◀▶ ") for k in range(len(want))]
+            told = [C.plain(C.items(g)[k * Q.VARS_COLS + Q.VARS_COL_SHARE][2]).strip("<>«»◀▶ ") for k in range(len(want))]
             bad += not check([[int(x) for x in re.findall(r"\d+", t)[-2:]] for t in told] == [[c, M.var_pct(shares, k)] for k, c in enumerate(shares)],
                              "the shares and their percent: %s, %s" % (told, shares), quiet=True)
             if not check(shown(g, item) == want and cells(g) == values and block(g) == blk,
@@ -357,7 +357,7 @@ def mouse(out):
             move(*centre(hits, key))
             click()
             time.sleep(0.4)
-        hit(Q.VARS_COLS, 2)
+        hit(Q.VARS_COLS + Q.VARS_COL_SHARE, 2)
         check([v[0] for v in shown(g, 5)] == [100, 5], "right arrow of Spezial's share: 100 and 5")
         for arrow, look in ((2, 0x00), (1, 0x22), (1, 0x12)):
             hit(Q.VARS_COLS + Q.VARS_COL_LOOK, arrow)

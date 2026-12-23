@@ -1277,17 +1277,17 @@ Older sections above say "special", "factor", km_gs3, km_lensx, km_ballk, km_hol
 - **Own settings:** a changed variant other than *Normal* with a share > 0 (`vars_custom`).
 - **The variants' table** (1.14-pre185, 2026-12-23, user: "varianten tabelle umkehren (spalten und zeilen tauschen) möglich? ggf. auch zu
   grösse/farbe das als bild anzeigen mit dem entsprechenden icon" and "varianten anteile gleich wie bei items anteile (also absolutwert
-  auswählen, und prozentwert berechnen)"): rows = variants, columns *Anteil*, *Symbol*, the strengths, *Löschen* (`VARS_COL_*`, item =
+  auswählen, und prozentwert berechnen)"): rows = variants, columns *Symbol*, *Anteil* (since 1.14-pre213 in this order, user: "symbol sollte vor anteil sein"), the strengths, *Löschen* (`VARS_COL_*`, item =
   row * 8 + column, `vars_x(item)` the x of the columns: the Wurfloch's four strengths just fit). *Symbol* is one cell with the nine looks
   (`VAR_LOOKS`), drawn as the item's icon (`vars_pics`, `payload/pics.py`: see *Pictures on a page of the menu* in the menu extras).
-- **Shares:** 0..100, step 5, each its own; `var_pct` the percentage shown, `item_got` draws rand(sum). All 0: always *Normal*, "0 (100 %)".
+- **Shares:** 0..100, step 5, each its own; `var_pct` the percentage shown, `item_got` draws rand(sum). All 0: always the first variant, "0 (100 %)".
   *Normal*'s share sits in the upper five bits of byte 0 of the item's block (`VAR_SHARE_SHIFT`): 0 = 100 - the others (every save up to
   pre184, and still written when the sum is 100, so such bytes stay equal), else share / 5 + 1. A new variant has share 10; adding or
   deleting one changes no other. Tests: `variants_page.py`, `variants_race.py draw draw2`, `variants_shares_save.py`, `menu_pics.py`.
 - **Names of the variants** (1.14-pre202, 2026-12-23, user: "varianten umbennen können, wenn man auf den namen geht?"). The name is a
-  button in the first column (`VARS_COL_NAME` = 6, left of the share; *Normal* is a label): Enter or a click -> `vars_rename` opens PAGE_NAME
+  button in the first column (`VARS_COL_NAME` = 6, left of the icon; *Normal* too since 1.14-pre213, user: "kann man "Normal" auch bearbeiten? sollte man können"): Enter or a click -> `vars_rename` opens PAGE_NAME
   with OWN_FLAG = 3, `vname_update` stores it. 8 characters (`name_char` refuses the ninth, ebp = menu there), the page's own characters, so
-  no markup. Empty = the usual name (`vname_usual`: *Spezial* with look 22h, else *Variante N*). Wider than `VARS_NAME_WIDE` (96 of
+  no markup. Empty = the usual name (`vname_usual`: *Normal* in the first row, *Spezial* with look 22h, else *Variante N*). Wider than `VARS_NAME_WIDE` (96 of
   `name_width`) -> scale 0.38 in place of 0.5. Shown only in the table and on the name page: nothing else names a variant.
   - Room: 9 sets of 256 bytes (`vname_item(set, item)`, set 0 = the values now, k = own slot k): highscore entries 10..15, championship
     tables 56..59 and 0, 1, and the 128 free bytes behind the first four runs of blocks; marker `VNAM` right behind `VARI` (GP+8F20h).
@@ -1296,7 +1296,13 @@ Older sections above say "special", "factor", km_gs3, km_lensx, km_ballk, km_hol
     **`vars_base` lets the preset stand in for the values and must save the names too** (the hint calls it on every cell; without that the
     names vanished as soon as a cell was selected). New code that calls `itml_choose` for a moment needs the same.
   - Another name makes the preset *Geändert*, but no own setting of the highscore lists (`vars_custom` does not look at names).
-  - Tests: `variants_names.py keys slots save old typing mouse look`. `variants_page.cursor` selects like the mouse and opens a cell:
+  - The name of the first variant (*Normal*) has a room of its own: 9 sets of 64 bytes (`vname0_item(set, item)`), 0..6 behind block 8 in the last
+    run of `VAR_RUNS`, 7 and 8 in halves behind the names in the first four runs. No marker: `vars_defaults` has zeroed the whole runs since the first
+    build with `VARI` (`63f02dc`). `vname_at` with edx = 0 leads there, so `vname_text` / `vname_std` need nothing special. It also stands in the
+    line of the grid (`itemd_line`, "Wurfloch, <name>: ...", `vname_text_item` with the item in ecx: ITEMX_SEL is the page opened last) and in the
+    explanation of the share ("Alle 0: immer <name>.").
+  - Tests: `variants_names.py keys slots slots0 save before old typing mouse look`. `before` needs `ghost_old.exe` and `ghost_old.csv` (build and
+    text-20.csv of 1.14-pre212 with `prep_class5.py`) in the game folder. An old exe with a new text-20.csv crashes on the page: the text ids move. `variants_page.cursor` selects like the mouse and opens a cell:
     for left / right between cells go there with `grid_test.goto`.
 - **`payload/ops.py`:** a small assembler: `ins(a, "mov eax,[ebp+...]; jne label", ...)`; `x.` = near jump, `at(a, label, off)`.
 - **Measured** (`variants_race.py`): 1,803 draws of 35/25/20/15/5 % in 11 races gave 34.6/27.1/20.7/12.5/5.0 % (chi^2 11.1, 4 degrees of freedom; the

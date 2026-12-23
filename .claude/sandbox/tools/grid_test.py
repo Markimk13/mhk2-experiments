@@ -171,7 +171,7 @@ def variants(g, out):
     time.sleep(0.8)
     goto(g, Q.VARS_ITEM_NEW)
     C.press(g, "select")
-    check((C.sel(g), kind(g)) == (2 * Q.VARS_COLS, 1), "Neue Variante: the cursor on its share, closed", (C.sel(g), kind(g)))
+    check((C.sel(g), kind(g)) == (2 * Q.VARS_COLS + Q.VARS_COL_SHARE, 1), "Neue Variante: the cursor on its share, closed", (C.sel(g), kind(g)))
     walk(g, 60, 3)
     look = lambda: g.u32(C.km_field("km_vpage") + 4 + Q.VAR_V + 4)
     for col, name in ((Q.VARS_COL_SHARE, "share"), (Q.VARS_COL_LOOK, "look"), (Q.VARS_COL_STR, "size")):
@@ -304,9 +304,9 @@ def keys(g, out):
     goto(g, Q.VARS_COLS + Q.VARS_COL_STR)
     hold(g, END, 0.12)
     check("1200" in cell(g, Q.VARS_COLS + Q.VARS_COL_STR), "size of a variant: Ende = 1200 %", cell(g, Q.VARS_COLS + Q.VARS_COL_STR))
-    goto(g, Q.VARS_COLS)
+    goto(g, Q.VARS_COLS + Q.VARS_COL_SHARE)
     hold(g, END, 0.12)
-    check("100  (50 %)" in cell(g, Q.VARS_COLS) and "100  (50 %)" in cell(g, 0), "share: Ende = 100, both 50 %", (cell(g, Q.VARS_COLS), cell(g, 0)))
+    check("100  (50 %)" in cell(g, Q.VARS_COLS + Q.VARS_COL_SHARE) and "100  (50 %)" in cell(g, Q.VARS_COL_SHARE), "share: Ende = 100, both 50 %", (cell(g, Q.VARS_COLS + Q.VARS_COL_SHARE), cell(g, Q.VARS_COL_SHARE)))
 
 
 def mouse(g, out):

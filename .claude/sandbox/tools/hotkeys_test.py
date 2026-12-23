@@ -69,7 +69,7 @@ def value(g, row):
 def state(g):
     """Every setting: per row its value, the variants."""
     return {**{r: value(g, r) for r in ROWS}, "block": g.read(g.gp + Q.var_block(0), Q.VAR_BLOCK),
-            "names": g.read(g.gp + Q.vname_item(0, 0), Q.VNAME_SET)}
+            "names": g.read(g.gp + Q.vname_item(0, 0), Q.VNAME_SET) + g.read(g.gp + Q.vname0_item(0, 0), Q.VNAME0_SET)}
 
 
 def diff(a, b):
@@ -364,16 +364,16 @@ def test_vars(out, only=(4, 0, 7)):
                             wrong.append((cell, "not a value, but changed"))
                         continue
                     n += 1
-                    draws = Q.HOT_VALUES[Q.HOT_SHARE - 1 + row] if row < 2 else Q.hot_values(Q.ROW_ITEM_CELL0 + cells[row - 2])
-                    get = lambda x: (x[var][0], Q.VAR_LOOKS.index(x[var][1]), *x[var][2])[row]
-                    rest = lambda x: [(0 if row == 0 and k == var else c, 0 if row == 1 and k == var else look,
+                    draws = Q.HOT_VALUES[Q.HOT_LOOK - 1 + row] if row < 2 else Q.hot_values(Q.ROW_ITEM_CELL0 + cells[row - 2])
+                    get = lambda x: (Q.VAR_LOOKS.index(x[var][1]), x[var][0], *x[var][2])[row]
+                    rest = lambda x: [(0 if row == 1 and k == var else c, 0 if row == 0 and k == var else look,
                                        tuple(0 if k == var and row == 2 + s else z for s, z in enumerate(st))) for k, (c, look, st) in enumerate(x)]
                     for key in (R, R, DEL):
                         a, sa = variants(g, item), state(g)
                         tap(g, key)
                         b, sb = variants(g, item), state(g)
                         if key == DEL:
-                            new = (Q.VAR_SHARE_NEW, Q.VAR_LOOKS.index(Q.VAR_LOOK_STD), *base[0][2])[row]
+                            new = (Q.VAR_LOOKS.index(Q.VAR_LOOK_STD), Q.VAR_SHARE_NEW, *base[0][2])[row]
                             want = get(base) if var < len(base) else new
                             ok = get(b) == want
                         else:
@@ -391,12 +391,12 @@ def test_vars(out, only=(4, 0, 7)):
             check("... Entf on it: the item as in the preset, the preset again", (variants(g, item), v(g, Q.ITEM_PRESET_VALUE), g.menu_state(), C.sel(g)),
                   (base, entry, Q.PAGE_VARS, Q.VARS_ITEM_NEW))
             C.press(g, "select", Q.VARS_COLS + Q.VARS_COL_DEL)
-            cursor(g, 0)
+            cursor(g, Q.VARS_COL_SHARE)
             before = variants(g, item)
             tap(g, R)
             now = variants(g, item)
             check("... the share of a single variant changes, it stays at 100 %", (len(before), len(now), now[0][0] != before[0][0],
-                  C.plain(C.items(g)[0][2]).count("(100 %)")), (1, 1, True, 1))
+                  C.plain(C.items(g)[Q.VARS_COL_SHARE][2]).count("(100 %)")), (1, 1, True, 1))
             for _ in range(Q.VAR_MAX - 1):
                 C.press(g, "select", Q.VARS_ITEM_NEW)
             check("five variants", len(variants(g, item)), Q.VAR_MAX)
@@ -774,7 +774,7 @@ def base_list(g, kind, base):
         g.write(Q.ITEMX_SEL, struct.pack("<i", 4))
         page(g, Q.PAGE_VARS)
         C.press(g, "select", Q.VARS_ITEM_NEW)
-        cursor(g, Q.VARS_COLS)
+        cursor(g, Q.VARS_COLS + Q.VARS_COL_SHARE)
         tap(g, R)
         mine = L.get(g)
         g.write(g.gp + Q.var_block(1), g.read(g.gp + Q.var_block(0), Q.VAR_BLOCK))
@@ -892,7 +892,7 @@ def test_hintv(out):
                     whole = i >= Q.VARS_CELLS
                     r = acts(g, i, R)
                     if not whole and i % Q.VARS_COLS == Q.VARS_COL_NAME:                      # (a name of the player, for Entf)
-                        g.write(g.gp + Q.vname_item(0, item) + (i // Q.VARS_COLS - 1) * Q.VNAME_LEN, b"Hut")
+                        g.write(g.gp + (Q.vname_item(0, item) + (i // Q.VARS_COLS - 1) * Q.VNAME_LEN if i >= Q.VARS_COLS else Q.vname0_item(0, item)), b"Hut")
                     d = acts(g, i, DEL) if not whole else True
                     for _ in range(3):                  # (R may have drawn that value itself)
                         d = d or r and acts(g, i, R) and acts(g, i, DEL)

@@ -975,7 +975,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   There is always a text (user, 2026-12-23: "so steht dann auf jeden Fall immer ein Text drunter"; "passt, aber lieber noch erwähnen, dass es um die
   Bestenlisten geht"): `erw_text` asks `ch_custom` and adds a grey last line (`TXT_ERW_NONE`, `TXT_ERW_NO_COUNT`, texts 1240, 1241, `erw_line(custom=)`):
   *Keine eigenen Einstellungen*, or below a changed line that does not count (*Startplatz*, improved, a look of the variants) *Zählt in den
-  Bestenlisten nicht als eigene Einstellungen*. A third one (1242, 1.14-pre191 to pre203) went away with the hidden rows ([[mhk2-walkthrough]],
+  Bestenlisten als Standard* (user, 2026-12-23; up to 1.14-pre212 *nicht als eigene Einstellungen*). A third one (1242, 1.14-pre191 to pre203) went away with the hidden rows ([[mhk2-walkthrough]],
   "Hidden rows"): own settings always have a line now. Never more than four lines: the grey one never comes with *Reset*. For three lines and the goal the picture,
   the tracks and the championship row moved up by 8.
 - The rows of the page (user, same day: "a generated description of the changes only (for Geändert possibly still an
