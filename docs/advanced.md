@@ -143,8 +143,8 @@ for the players alone.
 
 - ***Laps*:** the race ends when you finish the last lap. The display in the race and the result page show all laps. The
   points stay the same.
-- ***Laps* and achievements:** with 1 or 2 laps, a won race or championship does not count for achievements. It
-  counts in the stats and for the [walkthrough](walkthrough.md).
+- ***Laps* and achievements:** a win counts with any number of laps. Three achievements need a race of at least 3 laps:
+  *Perfect race*, *Gift collector* and *Arch enemy* ([Stats](stats.md#the-achievements)).
 - ***Water / abyss*:** *default* is the time of the game, 1.1 to 1.4 s by character.
 - ***Track border*:** in the game, a kart that touches the border is back at once. With a time, it
   falls out of sight first, as in water.

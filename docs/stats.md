@@ -75,7 +75,7 @@ The page lists the achievements in eight groups, in the order of this table:
 | | *Challenger* (*Herausforderer*) | Finish 50 challenges. |
 | Races | *No help* (*Ohne Hilfe*) | Win a race without picking up a power-up. |
 | | *Gift collector* (*Geschenkesammler*) | Pick up every item box in every lap of a race of three or more laps. One box of each row is enough. You do not have to win. |
-| | *Perfect race* (*Perfektes Rennen*) | Win a race in 150 cc, 200 cc or 250 cc without a crash and without a power-up that stops your kart. |
+| | *Perfect race* (*Perfektes Rennen*) | Win a race of three or more laps in 150 cc, 200 cc or 250 cc without a crash and without a power-up that stops your kart. |
 | | *Comeback* (*Aufholjagd*) | Win a race in which you were last when the last lap started. |
 | | *Turbo finish* (*Turbofinish*) | Overtake for the win in the last 3 seconds of a race, with a turbo can on. |
 | | *Never give up* (*Stehaufmännchen*) | Win a race in 150 cc, 200 cc or 250 cc with at least 25 crashes. |

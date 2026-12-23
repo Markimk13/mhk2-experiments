@@ -33,7 +33,7 @@ TEXTS = {
         "items_tab": "Wie schnell kommt eine Item-Box wieder, und wie stark sind die Items?",
         "reset_tab": "Wie viele Runden hat ein Rennen,<br>und wie lange wartet ein Kart, bis es wieder auf der Strecke steht?",
         "laps": "Runden", "laps_short": "Runden %d", "laps_info": "Wie viele Runden hat ein Rennen einer Meisterschaft?"
-                                       "<br>3: wie im Spiel. Mit 1 oder 2 Runden zählt ein Sieg<br>nicht für Erfolge.",
+                                       "<br>3: wie im Spiel.",
         "reset_infos": ("Wie lange wartet ein Kart nach einem Sturz ins Wasser oder"
                         "<br>in die Tiefe, bis es wieder auf der Strecke steht?<br>Standard: wie im Spiel, je nach Figur 1.1 bis 1.4 s.",
                         "Wie lange wartet ein Kart, das die Grenze der Strecke berührt,"
@@ -194,7 +194,7 @@ TEXTS = {
                 "f1": ("Formel 1", "Gewinne ein Rennen in der Tuning-Klasse mit der Vorlage Formel 1."),
                 "presets": ("Alle Vorlagen", "Gewinne mit jeder der %d Vorlagen ab Rakete ein Rennen." % len(PRESETS_OWN)),
                 "ch50": ("Herausforderer", "Fahre 50 Herausforderungen zu Ende."),
-                "perfect": ("Perfektes Rennen", "Gewinne ein Rennen in 150 cc bis 250 cc ohne Unfall und ohne Treffer."),
+                "perfect": ("Perfektes Rennen", "Gewinne ein Rennen ab drei Runden in 150 cc bis 250 cc ohne Unfall und ohne Treffer."),
                 "allhit": ("Jeder kriegt was", "Triff in einem Rennen jedes andere Kart mit einem Power-up."),
                 "lapshit": ("Erzfeind", "Triff dasselbe Kart in jeder Runde eines Rennens ab drei Runden."),
                 "escape": ("Entkommen", "Lass eine Lenkrakete, die Dich im Visier hat, höchstens %d m neben Dir explodieren:"
@@ -405,7 +405,7 @@ TEXTS = {
         "items_tab": "How quickly does an item box come back, and how strong are the items?",
         "reset_tab": "How many laps does a race have,<br>and how long does a kart wait until it is back on the road?",
         "laps": "Laps", "laps_short": "laps %d", "laps_info": "How many laps does a race of a championship have?"
-                                     "<br>3: as in the game. With 1 or 2 laps, a win does not count<br>for achievements.",
+                                     "<br>3: as in the game.",
         "reset_infos": ("How long does a kart that fell into water or off the track"
                         "<br>wait until it is back on the road?<br>Default: as in the game, 1.1 to 1.4 s by character.",
                         "How long does a kart that touches the border of the track"
@@ -564,7 +564,7 @@ TEXTS = {
                 "f1": ("Formula 1", "Win a race in the tuning class with the preset Formula 1."),
                 "presets": ("All presets", "Win a race with each of the %d presets from Rocket on." % len(PRESETS_OWN)),
                 "ch50": ("Challenger", "Finish 50 challenges."),
-                "perfect": ("Perfect race", "Win a race in 150 cc to 250 cc without a crash and without a hit."),
+                "perfect": ("Perfect race", "Win a race of three or more laps in 150 cc to 250 cc without a crash and without a hit."),
                 "allhit": ("Something for everyone", "Hit every other kart with a power-up in one race."),
                 "lapshit": ("Arch enemy", "Hit the same kart in every lap of a race of three or more laps."),
                 "escape": ("Escaped", "Let a homing rocket (Lenkrakete) that has locked onto you explode at most %d m from you,"

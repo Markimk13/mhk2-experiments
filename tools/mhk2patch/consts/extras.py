@@ -981,7 +981,7 @@ BOX_GROUPS = (
      (71.8, -125.0, 6), (178.8, 10.2, 5), (188.7, 237.2, 5), (233.7, -133.3, 5)),
 )
 assert all(0 < len(g) < 32 for g in BOX_GROUPS)
-RACE_LAPS = LAPS_STD                # the race ends at car+264h = 3; achievements for a win or a championship need as many laps
+RACE_LAPS = LAPS_STD                # the race ends at car+264h = 3; those for a whole race (Perfektes Rennen, Geschenkesammler, Erzfeind) need as many laps
 TXT_ACH_NAME0, TXT_ACH_DESC0 = 600, 640
 assert TXT_ACH_NAME0 + len(ACHIEVEMENTS) <= TXT_ACH_DESC0 and TXT_ACH_DESC0 + len(ACHIEVEMENTS) <= 680
 TXT_ST_POPUP, TXT_ACH_ROW, TXT_ST_BUTTON, TXT_ST_TITLE, TXT_ACH_TITLE, TXT_ST_ACH, TXT_ST_L1, TXT_ST_L2, TXT_ST_L3, \

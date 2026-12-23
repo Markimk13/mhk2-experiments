@@ -142,7 +142,6 @@ def emit_finish(a):
     a.raw("85 C0", "test        eax,eax")
     a.jcc_near("jne", "st_finish_done")
     st_inc(a, "wins")
-    ins(a, f"cmp [ebp+{at(a, 'km_lap0')}],0; jg. st_finish_done")      # fewer than three laps: no achievement for the win
     a.call("ach_gegner")                                  # Kopf an Kopf, Profis, David gegen Goliath (1.14)
     t_mem(a, "8B", 1, RT_FLAGS, "mov         ecx,dword ptr %s")
     a.raw("F6 C1 %02X" % RT_PICKED, "test        cl,%s" % _imm(RT_PICKED))
@@ -171,6 +170,7 @@ def emit_finish(a):
     a.jcc_short("ja", "st_finish_class")                  # not 150 cc to 250 cc
     a.raw("F6 C1 %02X" % (RT_CRASH | RT_HIT), "test        cl,%s" % _imm(RT_CRASH | RT_HIT))
     a.jcc_short("jne", "st_finish_perfect")
+    ins(a, f"cmp [ebp+{at(a, 'km_lap0')}],0; jg st_finish_perfect")      # at least three laps
     st_unlock_id(a, "perfect")
     a.label("st_finish_perfect")
     t_mem(a, "8B", 0, RT_N_CRASH, "mov         eax,dword ptr %s")
