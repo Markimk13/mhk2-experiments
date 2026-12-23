@@ -209,8 +209,8 @@ and (only *Täglich*) the best time of the day; *Weiter* races against the best-
   ending at 0x424658 (selection = ebx, [menu+144h] = ebp = -1). `ch_list` (0x42351F) skips from
   the buttons to that end and adds `ch_result_lines` and the title *Herausforderung*. HUD best
   time: Hud::Draw formats [Hud + player*4 + 18h] (best lap) with 0x418090 at 0x41965C;
-  `ch_hudbest` puts the day's best there (daily, marker and day match). Hud+10h / +14h are the
-  other two times. Flow tests: daily 36, random 28 checks.
+  `ch_hudbest` puts the day's best there (daily, marker and day match). Hud+8 / +0Ch are the total
+  times of the two players, +10h / +14h the lap times. Flow tests: daily 36, random 28 checks.
 
 ## A power can in every challenge (user, 2026-11-27; built, see below)
 
@@ -618,6 +618,14 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
   wide in German. The pause page's text (229: four values per line, about 600 wide) ran under the pictures. The third line lies below the pictures'
   lower edge, so its ends (x 128..675) may come near them.
 - Test: `challenge_pics.py <build> <out> [look] [ways] [race] [empty]`.
+- **The times top right without the lap (user, 2026-12-23: "dass zurzeit bei herausforderungen die zeit doppelt läuft oben rechts").** Hud::Draw
+  (fn 0x418ED0) draws total (y 20), lap (y 40, 0x4193FA..0x4195D2) and best time (y 60, factor at 0x4195E6), each times the HUD's scale
+  (height / 600, doubled in modes 2 / 3). In a challenge `ch_hudlap` jumps over the lap's code and `ch_hudrow` takes the game's 40.0 (0x59731C) in
+  place of 60.0 (0x5965D8). The stack and the exception state are the same at both ends of the skipped code. Below them the game can draw a text at
+  y 120 (Hud+4Ch, timer Hud+84h): no code that sets the timer was found, and it stayed 0 in all test races. Crossing the start line inside a
+  stretch counts no lap (laps 0, best lap -1). The new best time stands there from the finish on. On the pause page the logo covers the times, as in
+  every race. Challenges have one player only.
+- Test: `challenge_times.py <build> <out> [--res 512x384] [first] [saved] [line] [normal]`.
 - **Trap found by patch-check:** `CHL_Y_ROW0` 156 no longer fits `add eax,imm8` (83 C0 9C is
   -100); the three adds are `05 imm32` now. A unit test keeps CHL_ITEM_TAB0 + 3 below 80h for the
   8-bit compares.
