@@ -59,6 +59,10 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
   or move the mouse. Start test games only through the sandbox tools (`gameslot.spawn`): up to
   three test games at once, each in its own game folder, never while the user's real game runs.
   Stop only processes you started. How: skill [game-test](.claude/skills/game-test/SKILL.md).
+- Nothing that can record or read along outside this project (keys, mouse, screen, windows, other
+  programs, system-wide) without an explicit yes from the user before it starts. The question says what
+  is read, for how long and where it is stored, so the user can keep sensitive things away meanwhile.
+  This also holds for read-only tools and for watching the user's real game.
 - The game is the German version: texts are German, text files are cp1252.
 - Patcher conventions and the menu layout: [.claude/rules/patcher.md](.claude/rules/patcher.md),
   loaded when a session works on the patcher.
