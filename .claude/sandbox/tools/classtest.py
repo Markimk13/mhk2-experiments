@@ -1286,8 +1286,8 @@ def scenario_tuning():
         check("'Tuning' sets class 5 and opens the tuning page", (gp_i32(g, 0x10), st), (5, PAGE_TUNING))
         its = items(g)
         note("   %r" % (its,))
-        check("an entry per preset, the buttons, the headings, the values line, the 'Am Limit' line, the title",
-              len(its), P.PICK_ITEM_LIMIT + 2)
+        check("an entry per preset, the buttons, the headings, the values line, the 'Am Limit' line, the title, the hint",
+              len(its), P.PICK_ITEM_LIMIT + 3)
         check("the buttons", [t for _, _, t in its[P.PICK_ITEM_EDIT:P.PICK_ITEM_BACK + 1]],
               ["Bearbeiten", "Weiter", "Zurück"])
         check("defaults stored, with the markers ('Gegner': 'Standard' and 0)",
@@ -1342,7 +1342,7 @@ def scenario_tuning():
         check("its rows", [t for _, _, t in its[:8]], kart_texts(TUNE_DEFAULT) + world_texts(TUNE_DEFAULT))
         check("its item types: %d rows; Speichern, (Umbenennen hidden), (Löschen hidden), Standardwerte, Zurück" % P.EDIT_ROWS,
               [t for t, _, _ in its[:P.EDIT_ITEM_BACK + 1]], [3] * P.EDIT_ROWS + [1 if b else 0 for _, _, b in P.EDIT_BUTTONS])
-        check("its title", its[-1][2], "250 cc")
+        check("its title", its[-2][2], "250 cc")
         bad = []
         for item in list(range(8)) + [P.EDIT_ITEM_BACK, 2]:
             g.write(g.menu + 0x148, struct.pack("<i", item))
@@ -1407,7 +1407,7 @@ def scenario_tuning():
         press(g, "right", 1)
         press(g, "select", 2)
         check("'select' on a row itself changes nothing", (tune_values(g)[:3], g.menu_state()), ((160, 225, 100), PAGE_KART))
-        check("the title says '(geändert)'", items(g)[-1][2], "250 cc (geändert)")
+        check("the title says '(geändert)'", items(g)[-2][2], "250 cc (geändert)")
         press(g, "left", P.EDIT_ITEM_BACK)
         check("left on 'Zurück' changes nothing", (tune_values(g)[:3], g.menu_state()), ((160, 225, 100), PAGE_KART))
         press(g, "select", P.EDIT_ITEM_BACK)
@@ -2145,7 +2145,7 @@ def scenario_gegner():
         check("'Bearbeiten' opens the page 'Figuren', its first row selected", (g.menu_state(), sel(g)), (PAGE_CHARS, 0))
         n_arrows = 5 * 7 + 2
         check("50 items (the names joined to the first column): 5 x 7 arrows and twice 'Du', five buttons (two hidden), the limit, the explanation, 5 headings, the title",
-              (len(its), its and [t for t, _, _ in its[:n_arrows + 5]], its and its[-1][2]), (50, [1] + [3] * (n_arrows - 1) + [1, 0, 0, 1, 1], "Standard"))          # (the closed cell: type 1, grid.py)
+              (len(its), its and [t for t, _, _ in its[:n_arrows + 5]], its and its[-2][2]), (51, [1] + [3] * (n_arrows - 1) + [1, 0, 0, 1, 1], "Standard"))          # (the closed cell: type 1, grid.py)
         check("'Stärke' of the seven and 'Du': 'wie Größe' by default (1.14, more: strength_look.py)",
               [x for _, _, x in its[P.CHARS_ITEM_STR:P.CHARS_ITEM_STR + 8]], ["wie Größe"] * 8)
         check("'Größe' and 'Du' at 100 by default (#41 point 4), with the marker; the column shows the numbers",

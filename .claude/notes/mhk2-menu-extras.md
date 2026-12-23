@@ -1145,5 +1145,14 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   REP_INJ bits 8 and 9. The label *Q / E* is the last item of its page: on page 22h it stood behind the tabs first and moved the
   numbers of *Speichern* and the rest. It stands 100 units in front of the middle of *Tuning* and 130 in front of the others
   (`TAB_X_KEYS`), because *Opponents* with the cursor's arrows reached it.
+- **R and Entf** (user 2026-12-22, `payload/hotkeys.py`, `hotkeys_test.py`): a value at random, its default, in place of excluding values from
+  *Zufall* ("aber wird vermutlich in der selektion zu kompliziert"). `HOT_KEYS`, `km_hotkey` for one frame, tests with REP_INJ bits 10 and 11.
+  A page has to ask for the key behind its explanation (`hot_go` tabs and tables, `hot_list` lists of presets, `vars_hot` variants);
+  a page that does not ask does not know it. What R draws from: `consts.hot_values(row)`, a new row needs values there (a unit test asks).
+  Never the value it has, so a row of two values turns round. The default of a cell is that of the preset the values came from
+  (`hot_default`, `vars_base`: the preset stands in for the values for a moment). `vars_hot` works on variant and row (`vars_cell`, item ->
+  eax variant, ecx row), so another layout of the table changes only `vars_cell`. *Löschen* in the table is no value: nothing.
+  On a tab or a button the keys jump to `tab_button_all`; `km_hotsel` = the item + 1 for the way back from the question.
+  The hint `TXT_HOT_KEYS` under the title is the **last item** of its pages (`hot_hint`), the title the one before it.
 - **The mouse and names that came late:** a page opened with the mouse has no item selected (-1), and the pages set `INFO_SHOWN` to -1 = "nothing shown yet"
   as well, so `tune_info` saw no change until the mouse met a row. A new page writes `INFO_NEW` (-2) now. Check: `mouse_pages.py <out> mouse`.

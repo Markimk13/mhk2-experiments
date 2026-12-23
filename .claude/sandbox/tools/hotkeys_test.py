@@ -1,0 +1,653 @@
+"""The keys R (a value at random) and Entf (its default) on the pages of the settings (1.14, #41, payload/hotkeys.py), in a test
+build without keys, focus or mouse of the user. Belongs in .claude/sandbox/tools/.
+
+usage: hotkeys_test.py <out dir> [rows] [presets] [figuren] [items] [vars[item]] [whole] [lists] [off] [look]      (default: all but look)
+  rows    every value row of the four tabs and of the tuning values: R gives another value of hot_values, Entf the
+          default, nothing else changes; both keys at once; a key held
+  presets the rows of a preset on the tabs, "Geändert" stays among them
+  figuren, items  the same for every cell of the tables; the strengths of "Alle Items"
+  vars    every cell of an item's variants, "Löschen", "Neue Variante", "Zurück" (items 4, 0 and 7, or vars4: one of them)
+  whole   on tabs and buttons: the whole tab, with the question and where the cursor is afterwards; the edit pages
+  lists   the three lists of presets
+  off     the name page, the question, the championship page, the main menu; rows that the walkthrough has not opened
+  look    pictures of every page with the hint (MHK2_GAME=game_en with an English text-20.csv for the English ones)"""
+import os
+import struct
+import sys
+import time
+
+_here = os.path.dirname(os.path.abspath(__file__))
+for _p in (os.environ.get("MHK2_TOOLS"), _here, os.path.join(os.getcwd(), ".claude", "sandbox", "tools")):
+    if _p and os.path.exists(os.path.join(_p, "classtest.py")):
+        sys.path.insert(0, _p)
+        break
+
+import classtest as C   # noqa: E402
+import own_slots as S   # noqa: E402
+import mhk2patch.consts as Q   # noqa: E402
+from mhk2patch import model as M   # noqa: E402
+
+check = S.check
+R, DEL = 1 << 10, 1 << 11
+ROWS = [r for r in range(1, Q.ROW_ROWS + 1) if not Q.ROW_ITEM_ALL0 <= r <= Q.ROW_VALUE_LAST and (r <= Q.ROW_ITEM_LAST or r >= Q.ROW_ITEM_ALL0)]
+TABS = tuple(Q.TAB_ITEM0)
+STD = {Q.ROW_OPP: Q.OPP_STANDARD, Q.ROW_NEW: 0, Q.ROW_KARTS: Q.KARTS_STOCK, Q.ROW_STARTPOS: 0, Q.ROW_ITEM_RESPAWN: Q.RESPAWN_STD, Q.ROW_ITEM_SPECIAL: 0,
+       **dict(zip(Q.RESET_ROWS, Q.RESET_DEFAULTS))}
+
+
+def tap(g, bits, t=0.05, wait=0.14):
+    g.write(Q.REP_INJ, struct.pack("<I", bits))
+    time.sleep(t)
+    g.write(Q.REP_INJ, struct.pack("<I", 0))
+    time.sleep(wait)
+
+
+def cursor(g, item):
+    g.write(g.menu + 0x148, struct.pack("<i", item))
+    time.sleep(0.06)
+
+
+def v(g, off):
+    return C.gp_i32(g, off)
+
+
+def value(g, row):
+    x = v(g, Q.row_offset(row))
+    if row >= Q.ROW_CHAR_STR and row <= Q.ROW_STR_DU:
+        return x >> 8 & 255
+    return x & 255 if Q.ROW_CHAR_SIZE <= row <= Q.ROW_SIZE_DU else x
+
+
+def state(g):
+    """Every setting: per row its value, the variants."""
+    return {**{r: value(g, r) for r in ROWS}, "block": g.read(g.gp + Q.var_block(0), Q.VAR_BLOCK)}
+
+
+def diff(a, b):
+    return {k: (a[k], b[k]) for k in a if a[k] != b[k]}
+
+
+def start(cls=5, tour=True):
+    C.restore()
+    g = C.G.Game(C.NEW_EXE)
+    C.set_i32(g, 0x10, cls)
+    C.set_i32(g, C.UNLOCKED, 5)
+    if tour:
+        g.write(g.gp + Q.TOUR_MARK, struct.pack("<4I", Q.TOUR_MAGIC, Q.TOUR_STEPS, Q.TOUR_DONE_ALL, 0))
+    g.page(C.PAGE_CHAMP)
+    time.sleep(0.8)
+    return g
+
+
+def page(g, n):
+    g.page(n)
+    time.sleep(0.4)
+
+
+def one(g, item, row, std, name, draws=3):
+    """R draws and Entf on the item that shows the row: only this value, from its values, always another one."""
+    wrong, values = [], Q.hot_values(row)
+    cursor(g, item)
+    for _ in range(draws):
+        before = state(g)
+        tap(g, R)
+        now = state(g)
+        d = diff(before, now)
+        if set(d) != {row} or now[row] not in values or C.sel(g) != item:
+            wrong.append(("R", d, C.sel(g)))
+    before = state(g)
+    tap(g, DEL)
+    now = state(g)
+    if now[row] != std or set(diff(before, now)) - {row}:
+        wrong.append(("Entf", std, diff(before, now)))
+    if wrong:
+        check("%s, row %d (item %d)" % (name, row, item), wrong, [])
+    return not wrong
+
+
+def preset_no(name):
+    return [n for n, _ in Q.TUNE_PRESETS].index(name)
+
+
+def put_tune(g, n):
+    for k, x in enumerate(Q.TUNE_PRESETS[n][1]):
+        C.set_i32(g, Q.TUNE_VALUES + 4 * k, x)
+    C.set_i32(g, Q.TUNE_LAST, n)
+
+
+def put_list(g, kind, entry):
+    L = S.List(kind)
+    L.put(g, L.preset_values(entry))
+    C.set_i32(g, L.preset_off, entry)
+    C.set_i32(g, L.last, entry)
+    C.set_i32(g, Q.PERCHAR_VALUE if L.F else Q.ITEM_PERITEM_VALUE, 1)
+    if not L.F:
+        g.write(g.gp + Q.var_block(0), bytes(Q.VAR_BLOCK))
+    return list(L.preset_values(entry))
+
+
+def shot(g, out, name):
+    g.shot(os.path.join(out, name + ".png"))
+
+
+def test_rows(out):
+    g = start()
+    try:
+        C.set_i32(g, Q.PERCHAR_VALUE, 0)
+        C.set_i32(g, Q.ITEM_PERITEM_VALUE, 0)
+        for name, n, rows in (("Gegner", Q.PAGE_OPP, Q.OPP_ITEM_ROWS), ("Items", Q.PAGE_ITEMS, Q.ITEMS_ITEM_ROWS), ("Reset", Q.PAGE_RESET, Q.RESET_ROWS)):
+            page(g, n)
+            todo = [(i, r) for i, r in enumerate(rows) if Q.hot_values(r)]
+            ok = [one(g, i, r, STD[r], name, 8) for i, r in todo]
+            check("%s: R (8 times) and Entf on %d rows" % (name, len(ok)), all(ok))
+        # the tuning values: of the preset they came from
+        for preset in ("Rakete", "250 cc"):
+            n = preset_no(preset)
+            put_tune(g, n)
+            page(g, Q.PAGE_KART)
+            ok = [one(g, k, k + 1, Q.TUNE_PRESETS[n][1][k], preset, 5) for k in range(8)]
+            check("tuning values of %s: R (5 times) and Entf on 8 rows" % preset, all(ok))
+        cursor(g, 0)
+        tap(g, R)
+        shot(g, out, "rows_kart")
+        check("R: the values are changed ones, as after right", v(g, Q.TUNE_LAST), preset_no("250 cc"))
+        before = state(g)
+        tap(g, R | DEL)
+        check("both keys at once: nothing", diff(before, state(g)), {})
+        tap(g, R, 1.5)
+        a = state(g)
+        time.sleep(0.3)
+        check("R held for 1.5 s: one new value, then none", (set(diff(before, a)), diff(a, state(g))), ({1}, {}))
+        tap(g, DEL)                                     # held: a draw per frame would leave the value moving
+        seen = set()
+        g.write(Q.REP_INJ, struct.pack("<I", R))
+        for _ in range(40):
+            time.sleep(0.03)
+            seen.add(value(g, 1))
+        g.write(Q.REP_INJ, struct.pack("<I", 0))
+        check("... %d values seen while held" % len(seen), len(seen) <= 2)
+    finally:
+        g.kill()
+        C.restore()
+
+
+def test_presets(out):
+    """The rows of the presets on the tabs."""
+    g = start()
+    try:
+        put_tune(g, preset_no("250 cc"))
+        page(g, Q.PAGE_ERW)
+        cursor(g, 0)
+        for k in range(4):
+            before = state(g)
+            tap(g, R)
+            now = state(g)
+            check("Tuning, R on Vorlage: a built-in preset, another one, nothing else (%d)" % v(g, Q.TUNE_LAST),
+                  (tuple(now[r] for r in range(1, 9)) in [tuple(x[:8]) for _, x in Q.TUNE_PRESETS], 0 < len(diff(before, now)), set(diff(before, now)) <= set(range(1, 9)), C.sel(g)),
+                  (True, True, True, 0))
+        shot(g, out, "rows_tuning")
+        tap(g, DEL)
+        check("... Entf: 250 cc", [value(g, r) for r in range(1, 9)], list(Q.TUNE_PRESETS[Q.TUNE_PRESET_DEFAULT][1][:8]))
+        for kind, n, item, switch in (("figl", Q.PAGE_OPP, Q.OPP_ITEM_PERCHAR, Q.PERCHAR_VALUE), ("itml", Q.PAGE_ITEMS, Q.ITEMS_ITEM_PERITEM, Q.ITEM_PERITEM_VALUE)):
+            L = S.List(kind)
+            C.set_i32(g, switch, 0)
+            page(g, n)
+            cursor(g, item)
+            tap(g, DEL)
+            check("%s: Entf on the row while it is off: off" % kind, (v(g, switch), C.sel(g)), (0, item))
+            for _ in range(5):
+                before, rest = v(g, L.preset_off), {k: x for k, x in state(g).items() if k in (Q.ROW_KARTS, Q.ROW_ITEM_RESPAWN, *Q.RESET_ROWS)}
+                tap(g, R, wait=0.3)
+                now = v(g, L.preset_off)
+                check("%s: R on the row: on, another built-in preset (%d -> %d), its values, the other rows stay" % (kind, before, now),
+                      (v(g, switch) != 0, now != before and now in range(1, L.std + 100), L.get(g) == list(L.preset_values(now)),
+                       {k: state(g)[k] for k in rest}, C.sel(g)), (True, True, True, rest, item))
+            shot(g, out, "rows_" + kind)
+            L.put(g, L.preset_values(L.std))            # changed values: kept, as when left and right leave them
+            C.set_i32(g, L.last, L.std)                 # (behind the first preset, "Standard")
+            C.set_i32(g, L.preset_off, 0)
+            C.set_i32(g, L.values0 + 4 * L.k, L.get(g)[L.k] + 5)
+            mine = L.get(g)
+            tap(g, R, wait=0.3)
+            check("%s: R over changed values: a preset" % kind, (v(g, L.preset_off) > 0, L.get(g) != mine), (True, True))
+            for _ in range(20):                         # ... and "Geändert" still in the row
+                C.press(g, "left", item)
+                if v(g, L.preset_off) == 0:
+                    break
+            check("... left comes to the changed ones again", L.get(g), mine)
+            tap(g, DEL, wait=0.3)
+            check("%s: Entf on the row: off" % kind, (v(g, switch), C.sel(g), L.get(g) == mine), (0, item, True))
+    finally:
+        g.kill()
+        C.restore()
+
+
+def test_figuren(out):
+    g = start()
+    try:
+        for entry in (Q.CHARS_STD, 5):
+            base = put_list(g, "figl", entry)
+            page(g, Q.PAGE_CHARS)
+            ok = []
+            for i, r in enumerate(Q.CHARS_ITEM_ROWS):
+                k = (r - Q.ROW_CHAR_TEMPO) if r < Q.ROW_CHAR_STR else (r - Q.ROW_CHAR_STR + Q.ROW_CHAR_SIZE - Q.ROW_CHAR_TEMPO)
+                std = base[k] >> 8 if r >= Q.ROW_CHAR_STR else base[k] & 255 if r >= Q.ROW_CHAR_SIZE else base[k]
+                ok.append(one(g, i, r, std, "Figuren", 2))
+            check("Figuren, preset %d: R and Entf in %d cells" % (entry, len(ok)), all(ok))
+            check("... every value back: the preset again", v(g, Q.CHARS_PRESET_VALUE), entry)
+            cursor(g, 9)
+            tap(g, R)
+            check("... after R: Geändert", v(g, Q.CHARS_PRESET_VALUE), 0)
+        shot(g, out, "cells_figuren")
+    finally:
+        g.kill()
+        C.restore()
+
+
+def test_items(out):
+    g = start()
+    try:
+        for entry in (Q.ITEMS_STD, 3):
+            base = put_list(g, "itml", entry)
+            page(g, Q.PAGE_ITEMD)
+            ok = []
+            for i in range(Q.ITEMS_N):                   # (the column "Spezial" is not shown once the variants are open)
+                ok.append(one(g, i, Q.ROW_ITEM_CELL0 + i, base[i], "Items", 3))
+            check("Items, preset %d: R and Entf on %d shares" % (entry, len(ok)), all(ok))
+            check("... the preset again", v(g, Q.ITEM_PRESET_VALUE), entry)
+        # an own preset is the default of its cells
+        L = S.List("itml")
+        mine = list(L.preset_values(Q.ITEMS_STD))
+        mine[2] = 35
+        L.fill(g, 0, mine, b"Mix")
+        L.put(g, mine)
+        C.set_i32(g, L.preset_off, Q.LIST_OWN0 if hasattr(Q, "LIST_OWN0") else 0x20)
+        C.set_i32(g, L.last, Q.LIST_OWN0 if hasattr(Q, "LIST_OWN0") else 0x20)
+        page(g, Q.PAGE_ITEMD)
+        check("Items, an own preset: its value comes back", one(g, 2, Q.ROW_ITEM_CELL0 + 2, 35, "own", 2))
+        shot(g, out, "cells_items")
+        # a cell reached by keys (closed), and one that is open
+        cursor(g, 0)
+        C.press(g, "select")
+        gs = lambda: struct.unpack("<i", g.read(C.km_field("km_gstate"), 4))[0]
+        for _ in range(2):
+            before, was = state(g), gs()
+            tap(g, R)
+            check("R in a cell that is %s: it stays so" % ("open" if was == Q.GRID_OPEN else "closed"), (set(diff(before, state(g))), gs(), C.sel(g)), ({Q.ROW_ITEM_CELL0}, was, 0))
+            C.press(g, "select")
+        # "Alle Items": the strengths of every item
+        base = put_list(g, "itml", 3)
+        g.write(Q.ITEMX_SEL, struct.pack("<i", Q.ITEMX_ALL))
+        page(g, Q.PAGE_ITEMX)
+        cols = [c for c in Q.ITEM_STR_COLS]
+        for k, col in enumerate(cols):
+            mine = {Q.ROW_ITEM_CELL0 + n for n, (c, _) in enumerate(Q.ITEM_CELLS) if c == col}
+            cursor(g, k)
+            wrong = []
+            for _ in range(3):
+                before = state(g)
+                tap(g, R)
+                now = state(g)
+                if not set(diff(before, now)) or set(diff(before, now)) - mine:
+                    wrong.append(diff(before, now))
+                for r in mine:
+                    top = Q.item_cell_table(Q.ITEM_CELLS[r - Q.ROW_ITEM_CELL0])
+                    if not top[0] <= now[r] <= top[1] or top[3] and now[r] > 4 * top[3] * 1.01:
+                        wrong.append((r, now[r]))
+            before = state(g)
+            tap(g, DEL)
+            now = state(g)
+            if [now[r] for r in mine] != [base[r - Q.ROW_ITEM_CELL0] for r in mine] or set(diff(before, now)) - mine:
+                wrong.append(("Entf", diff(before, now)))
+            check("Alle Items, column %d (%d items): R and Entf" % (col, len(mine)), wrong, [])
+        shot(g, out, "cells_all")
+        cursor(g, 0)
+        tap(g, R)
+        cursor(g, 1)
+        tap(g, R)
+        page(g, Q.PAGE_ITEMD)
+        cursor(g, Q.ITEMD_ITEM_STR0 + Q.ITEMX_ALL)
+        before = state(g)
+        tap(g, R)
+        check("the grid's button Stärken: R does nothing", diff(before, state(g)), {})
+        tap(g, DEL, wait=0.3)
+        check("... Entf: the strengths of all items", (S.List("itml").get(g), C.sel(g), g.menu_state()), (base, Q.ITEMD_ITEM_STR0 + Q.ITEMX_ALL, Q.PAGE_ITEMD))
+    finally:
+        g.kill()
+        C.restore()
+
+
+def variants(g, item):
+    data = g.read(C.km_field("km_vpage"), Q.VAR_W)
+    out = []
+    for n in range(struct.unpack_from("<I", data)[0]):
+        f = struct.unpack_from("<6i", data, 4 + Q.VAR_V * n)
+        out.append((f[0], f[1], tuple(f[2:2 + len(Q.var_cells(item))])))
+    return out
+
+
+def stored(g, item):
+    cells = [v(g, Q.ITEM_CELL_VALUES + 4 * k) for k in range(len(Q.ITEM_CELLS))]
+    return M.var_load(cells, g.read(g.gp + Q.var_block(0), Q.VAR_BLOCK), item)
+
+
+def test_vars(out, only=(4, 0, 7)):
+    g = start()
+    try:
+        for item, entry in ((4, Q.ITEMS_STD), (0, 3), (7, 6)):
+            if item not in only:
+                continue
+            base = M.var_load(put_list(g, "itml", entry), bytes(Q.VAR_BLOCK), item)
+            g.write(Q.ITEMX_SEL, struct.pack("<i", item))
+            page(g, Q.PAGE_VARS)
+            C.press(g, "select", Q.VARS_ITEM_NEW)         # a third variant that the preset does not have
+            cells = Q.var_cells(item)
+            wrong, n = [], 0
+            for var in range(3):
+                for row in range(Q.VARS_ROWS):
+                    cell = Q.VARS_ROWS * var + row
+                    cursor(g, cell)
+                    if row == Q.VARS_ROW_DEL or row >= 3 + len(cells):
+                        before = (state(g), variants(g, item))
+                        tap(g, R)
+                        tap(g, DEL)
+                        if (state(g), variants(g, item)) != before:
+                            wrong.append((cell, "not a value, but changed"))
+                        continue
+                    n += 1
+                    draws = Q.HOT_VALUES[Q.HOT_CHANCE - 1 + row] if row < 3 else Q.hot_values(Q.ROW_ITEM_CELL0 + cells[row - 3])
+                    get = lambda x: (x[var][0], x[var][1] & 15, x[var][1] >> 4, *x[var][2])[row]
+                    rest = lambda x: [(0 if row == 0 else c, look & (0xF0 if row == 1 and k == var else 0x0F if row == 2 and k == var else 0xFF),
+                                       tuple(0 if k == var and row == 3 + s else z for s, z in enumerate(st))) for k, (c, look, st) in enumerate(x)]
+                    for key in (R, R, DEL):
+                        a, sa = variants(g, item), state(g)
+                        tap(g, key)
+                        b, sb = variants(g, item), state(g)
+                        if key == DEL:
+                            new = (Q.VAR_CHANCE_NEW, 0, 1, *base[0][2])[row]
+                            want = (base[var][0], base[var][1] & 15, base[var][1] >> 4, *base[var][2])[row] if var < len(base) else new
+                            ok = get(b) == want
+                        else:
+                            ok = get(b) in draws and get(b) != get(a)
+                        others = {k for k in diff(sa, sb) if k != "block"} - {Q.ROW_ITEM_CELL0 + cells[row - 3] if row > 2 else 0, Q.ROW_ITEM_CELL0 + Q.ITEMS_N + item}
+                        if not ok or rest(a) != rest(b) or sum(x[0] for x in b) != 100 or stored(g, item) != b or others or C.sel(g) != cell:
+                            wrong.append((var, row, "Entf" if key == DEL else "R", a, b, others))
+            check("item %d, preset %d: %d cells of three variants" % (item, entry, n), wrong[:3], [])
+            shot(g, out, "vars_%d" % item)
+            cursor(g, Q.VARS_ITEM_NEW)
+            before = state(g)
+            tap(g, R)
+            check("... R on Neue Variante: nothing", diff(before, state(g)), {})
+            tap(g, DEL, wait=0.3)
+            check("... Entf on it: the item as in the preset, the preset again", (variants(g, item), v(g, Q.ITEM_PRESET_VALUE), g.menu_state(), C.sel(g)),
+                  (base, entry, Q.PAGE_VARS, Q.VARS_ITEM_NEW))
+            C.press(g, "select", Q.VARS_ROWS + Q.VARS_ROW_DEL)
+            cursor(g, 0)
+            before = variants(g, item)
+            tap(g, R)
+            check("... a single variant keeps its 100 %", (len(before), variants(g, item)), (1, before))
+            for _ in range(Q.VAR_MAX - 1):
+                C.press(g, "select", Q.VARS_ITEM_NEW)
+            check("five variants", len(variants(g, item)), Q.VAR_MAX)
+            cursor(g, Q.VARS_ITEM_BACK)
+            tap(g, DEL, wait=0.3)
+            check("... Entf on Zurück: the item as in the preset", (variants(g, item), C.sel(g)), (base, Q.VARS_ITEM_BACK))
+            cursor(g, 0)
+            tap(g, R)
+            page(g, Q.PAGE_ITEMD)
+            other = (item + 1) % Q.ITEMS_N
+            cursor(g, other)
+            tap(g, R)
+            share = value(g, Q.ROW_ITEM_CELL0 + other)
+            cursor(g, Q.ITEMD_ITEM_STR0 + item)
+            tap(g, DEL, wait=0.3)
+            check("... Entf on the item's button in the grid: its variants, the rest stays",
+                  (stored(g, item), value(g, Q.ROW_ITEM_CELL0 + other), C.sel(g)), (base, share, Q.ITEMD_ITEM_STR0 + item))
+    finally:
+        g.kill()
+        C.restore()
+
+
+STOCK = {Q.TAB_OPP: {Q.OPP_VALUE: Q.OPP_STANDARD, Q.NEW_VALUE: 0, Q.KARTS_VALUE: 7, Q.STARTPOS_VALUE: 0, Q.PERCHAR_VALUE: 0},
+         Q.TAB_ITEMS: {Q.ITEM_RESPAWN_VALUE: Q.RESPAWN_STD, Q.ITEM_SPECIAL_VALUE: 0, Q.ITEM_PERITEM_VALUE: 0},
+         Q.TAB_RESET: {Q.RESET_VALUES + 4 * k: x for k, x in enumerate(Q.RESET_DEFAULTS)}}
+
+
+def test_whole(out):
+    g = start()
+    try:
+        put_list(g, "figl", 5)
+        put_list(g, "itml", 3)
+        for k, n in enumerate(TABS):
+            page(g, n)
+            first = Q.TAB_ITEM0[n]
+            spots = [first + k, first + Q.TAB_RANDOM, first + Q.TAB_STD] + [i for i, (t, _) in enumerate(S.raw(g)[:first]) if t == 1]
+            for item in spots:
+                cursor(g, item)
+                before = state(g)
+                changed = False
+                for _ in range(3):
+                    tap(g, R, wait=0.3)
+                    changed |= state(g) != before
+                own = {Q.TAB_TUNE: set(range(1, 9)), Q.TAB_OPP: set(range(9, Q.ROW_LAST + 1)) | set(range(Q.ROW_CHAR_STR, Q.ROW_STR_DU + 1)),
+                       Q.TAB_ITEMS: set(range(Q.ROW_ITEM_RESPAWN, Q.ROW_ITEM_LAST + 1)) | {"block"}, Q.TAB_RESET: set(Q.RESET_ROWS)}[k]
+                check("tab %d, item %d: R draws the tab, only it, the cursor stays" % (k, item), (changed, set(diff(before, state(g))) - own, g.menu_state(), C.sel(g)), (True, set(), n, item))
+                if k == Q.TAB_TUNE:
+                    continue
+                tap(g, DEL, wait=0.3)
+                there = item if S.raw(g)[item][0] else first + Q.TAB_STD      # ("Alle Vorlagen" goes with its row: the button "Standardwerte")
+                check("... Entf: its default values", ([v(g, o) for o in STOCK[k]], C.sel(g)), (list(STOCK[k].values()), there))
+                if k in (Q.TAB_OPP, Q.TAB_ITEMS):
+                    C.set_i32(g, Q.PERCHAR_VALUE if k == Q.TAB_OPP else Q.ITEM_PERITEM_VALUE, 1)
+                    page(g, n)
+            if k == Q.TAB_TUNE:
+                cursor(g, first + k)
+                tap(g, DEL, wait=0.3)
+                check("... Entf: 250 cc", [value(g, r) for r in range(1, 9)], list(Q.TUNE_PRESETS[Q.TUNE_PRESET_DEFAULT][1][:8]))
+        # the question over changed values, the way back to where the cursor was
+        for no in (True, False):
+            put_list(g, "figl", 5)
+            C.set_i32(g, Q.CHARS_PRESET_VALUE, 0)
+            C.set_i32(g, Q.CHAR_TEMPO_VALUES, 110)
+            page(g, Q.PAGE_OPP)
+            tab = Q.TAB_ITEM0[Q.PAGE_OPP] + Q.TAB_OPP
+            cursor(g, tab)
+            tap(g, R, wait=0.4)
+            check("Figuren changed, R on the tab: the question", (g.menu_state(), C.sel(g)), (Q.PAGE_CONF, Q.CONF_ITEM_NO))
+            before = state(g)
+            tap(g, R)
+            tap(g, DEL)
+            check("... the keys do nothing there", (diff(before, state(g)), g.menu_state()), ({}, Q.PAGE_CONF))
+            if no:
+                C.press(g, "back")
+                check("... Esc: nothing changed, the cursor on the tab again", (diff(before, state(g)), g.menu_state(), C.sel(g)), ({}, Q.PAGE_OPP, tab))
+            else:
+                C.press(g, "select", Q.CONF_ITEM_YES)
+                check("... Ja: drawn", (v(g, Q.CHARS_PRESET_VALUE) > 0, g.menu_state()), (True, Q.PAGE_OPP))
+        put_list(g, "figl", 5)
+        C.set_i32(g, Q.CHARS_PRESET_VALUE, 0)
+        C.set_i32(g, Q.CHAR_TEMPO_VALUES, 110)
+        page(g, Q.PAGE_OPP)
+        C.press(g, "select", Q.TAB_ITEM0[Q.PAGE_OPP] + Q.TAB_RANDOM)
+        C.press(g, "back")
+        check("by the button: Esc leads to the button", (g.menu_state(), C.sel(g)), (Q.PAGE_OPP, Q.TAB_ITEM0[Q.PAGE_OPP] + Q.TAB_RANDOM))
+        # the edit pages: R on a button nothing, Entf as "Standardwerte"
+        put_tune(g, preset_no("Rakete"))
+        for n, save, area, want in ((Q.PAGE_KART, Q.EDIT_ITEM_SAVE, (Q.TUNE_VALUES, 8), list(Q.TUNE_PRESETS[preset_no("Rakete")][1][:8])),
+                                    (Q.PAGE_CHARS, Q.CHARS_ITEM_SAVE, (Q.CHAR_TEMPO_VALUES, Q.CHARS_PRESET_ROWS), put_list(g, "figl", 5)),
+                                    (Q.PAGE_ITEMD, Q.ITEMD_ITEM_SAVE, (Q.ITEM_CELL_VALUES, len(Q.ITEM_CELLS)), put_list(g, "itml", 3))):
+            page(g, n)
+            now = lambda: [v(g, area[0] + 4 * k) for k in range(area[1])]
+            for off in (0, 4):
+                for i in (0, 1, 2):
+                    cursor(g, i)
+                    tap(g, R)
+                before = state(g)
+                cursor(g, save + off)
+                tap(g, R)
+                check("page %Xh, button %d: R does nothing" % (n, off), (diff(before, state(g)), now() != want), ({}, True))
+                tap(g, DEL, wait=0.3)
+                check("... Entf: every value of the preset, the cursor stays", (now(), g.menu_state(), C.sel(g)), (want, n, save + off))
+    finally:
+        g.kill()
+        C.restore()
+
+
+def test_lists(out):
+    g = start()
+    try:
+        for name, n, off, std, last in (("Tuning", Q.PAGE_TUNING, Q.TUNE_LAST, Q.TUNE_PRESET_DEFAULT, len(Q.TUNE_PRESETS)),
+                                        ("Figuren", Q.PAGE_FIGL, Q.CHARS_PRESET_VALUE, Q.CHARS_STD, 0x20), ("Items", Q.PAGE_ITML, Q.ITEM_PRESET_VALUE, Q.ITEMS_STD, 0x20)):
+            page(g, n)
+            cursor(g, -1)
+            before = state(g)
+            tap(g, R)
+            tap(g, DEL)
+            check("%s: nothing selected: the keys do nothing" % name, (diff(before, state(g)), g.menu_state()), ({}, n))
+            for item in (0, 2):
+                cursor(g, item)
+                for _ in range(3):
+                    old = v(g, off)
+                    tap(g, R, wait=0.3)
+                    check("%s: R: another built-in preset (%d -> %d)" % (name, old, v(g, off)), (v(g, off) != old, v(g, off) < last, g.menu_state()), (True, True, n))
+            tap(g, DEL, wait=0.3)
+            check("%s: Entf: the default one" % name, (v(g, off), g.menu_state()), (std, n))
+            shot(g, out, "lists_%X" % n)
+    finally:
+        g.kill()
+        C.restore()
+
+
+def test_off(out):
+    g = start()
+    try:
+        for name, n in (("the championship page", C.PAGE_CHAMP), ("the main menu", 0), ("the settings", 1), ("the challenges", Q.PAGE_CH)):
+            page(g, n)
+            cursor(g, 1)
+            before = state(g)
+            tap(g, R)
+            tap(g, DEL)
+            check("%s: nothing" % name, (diff(before, state(g)), g.menu_state()), ({}, n))
+        page(g, Q.PAGE_OPP)
+        cursor(g, 0)
+        time.sleep(0.2)
+        check("... and nothing is kept for the next page", diff(before, state(g)), {})
+        # the name page
+        put_list(g, "figl", 5)
+        page(g, Q.PAGE_CHARS)
+        C.press(g, "select", Q.CHARS_ITEM_SAVE)
+        time.sleep(0.3)
+        check("the name page is open", g.menu_state(), Q.PAGE_NAME)
+        before, name = state(g), C.typed_name(g)
+        tap(g, R)
+        tap(g, DEL)
+        check("... the keys change no value and leave the page open", (diff(before, state(g)), g.menu_state(), C.typed_name(g)), ({}, Q.PAGE_NAME, name))
+        C.press(g, "back")
+        page(g, Q.PAGE_CHARS)
+        time.sleep(0.2)
+        check("... nothing is kept for later", diff(before, state(g)), {})
+        # hidden rows: "Tempo" and "Verbessert" while "Pro Figur" is on, "Spezial" while "Pro Item" is
+        put_list(g, "itml", 3)
+        for n, rows, hidden in ((Q.PAGE_OPP, Q.OPP_ITEM_ROWS, (Q.ROW_OPP, Q.ROW_NEW)), (Q.PAGE_ITEMS, Q.ITEMS_ITEM_ROWS, (Q.ROW_ITEM_SPECIAL,))):
+            page(g, n)
+            for r in hidden:
+                cursor(g, rows.index(r))
+                before = state(g)
+                if S.raw(g)[rows.index(r)][0] == 1:
+                    continue
+                tap(g, R)
+                tap(g, DEL)
+                check("page %Xh: row %d is hidden: nothing" % (n, r), diff(before, state(g)), {})
+        # outside the tuning class its preset row does not change
+        C.set_i32(g, 0x10, 2)
+        page(g, Q.PAGE_ERW)
+        cursor(g, 0)
+        before = state(g)
+        tap(g, R)
+        tap(g, DEL)
+        check("250 cc: the tuning values stay", {k for k in diff(before, state(g)) if isinstance(k, int) and k <= 8}, set())
+        # the walkthrough: nothing open yet, then step by step
+        C.set_i32(g, 0x10, 5)
+        C.set_i32(g, Q.PERCHAR_VALUE, 0)
+        C.set_i32(g, Q.ITEM_PERITEM_VALUE, 0)
+        for step in range(0, Q.TOUR_STEPS):
+            g.write(g.gp + Q.TOUR_MARK, struct.pack("<4I", Q.TOUR_MAGIC, step, 0, 0))
+            for n, rows in ((Q.PAGE_OPP, Q.OPP_ITEM_ROWS), (Q.PAGE_ITEMS, Q.ITEMS_ITEM_ROWS), (Q.PAGE_RESET, Q.RESET_ROWS)):
+                page(g, n)
+                if g.menu_state() != n:
+                    continue
+                shown = S.raw(g)
+                wrong, free = [], 0
+                for i, r in enumerate(rows):
+                    if r in (Q.ROW_PERCHAR, Q.ROW_ITEM_PERITEM):
+                        continue
+                    before = state(g)
+                    cursor(g, i)
+                    tap(g, R)
+                    d = diff(before, state(g))
+                    if bool(d) != (shown[i][0] == 3):
+                        wrong.append((r, shown[i], d))
+                    free += bool(d)
+                    tap(g, DEL)
+                check("walkthrough step %d, page %Xh: R on the open rows only (%d)" % (step, n, free), wrong, [])
+    finally:
+        g.kill()
+        C.restore()
+
+
+def test_look(out):
+    g = start()
+    try:
+        L = {k: S.List(k) for k in ("figl", "itml")}
+        for k in L:
+            put_list(g, k, 5)
+            for s in range(8):
+                L[k].fill(g, s, list(L[k].preset_values(5)), S.WIDE)
+        g.write(Q.ITEMX_SEL, struct.pack("<i", 4))
+        for name, n, item in (("tuning", Q.PAGE_ERW, 0), ("gegner", Q.PAGE_OPP, 0), ("items", Q.PAGE_ITEMS, 0), ("reset", Q.PAGE_RESET, 0), ("kart", Q.PAGE_KART, 0),
+                              ("chars", Q.PAGE_CHARS, 9), ("itemd", Q.PAGE_ITEMD, 0), ("vars", Q.PAGE_VARS, 3), ("itemx", Q.PAGE_ITEMX, 0),
+                              ("l_tuning", Q.PAGE_TUNING, 0), ("l_figl", Q.PAGE_FIGL, 0), ("l_itml", Q.PAGE_ITML, 0)):
+            if n == Q.PAGE_ITEMX:
+                g.write(Q.ITEMX_SEL, struct.pack("<i", Q.ITEMX_ALL))
+            page(g, n)
+            cursor(g, item)
+            time.sleep(0.4)
+            shot(g, out, "look_" + name)
+        for k in L:                                     # the longest title: a wide own name
+            e = 0x20
+            L[k].put(g, L[k].preset_values(5))
+            C.set_i32(g, L[k].preset_off, e)
+            C.set_i32(g, L[k].last, e)
+            page(g, L[k].edit)
+            time.sleep(0.3)
+            shot(g, out, "look_wide_" + k)
+        g.write(g.gp + Q.TOUR_MARK, struct.pack("<4I", Q.TOUR_MAGIC, Q.TOUR_STEPS, 0, 0))
+        put_list(g, "itml", 5)                          # the picture of the docs: the strengths before the variants are open
+        g.write(Q.ITEMX_SEL, struct.pack("<i", 5))
+        page(g, Q.PAGE_ITEMX)
+        cursor(g, 1)
+        time.sleep(0.4)
+        shot(g, out, "30-item-strengths")
+        for name, n in (("tour_tuning", Q.PAGE_TUNING), ("tour_erw", Q.PAGE_ERW), ("tour_kart", Q.PAGE_KART)):
+            page(g, n)
+            time.sleep(0.3)
+            shot(g, out, "look_" + name)
+    finally:
+        g.kill()
+        C.restore()
+
+
+def main():
+    out, parts = sys.argv[1], sys.argv[2:] or ["rows", "presets", "figuren", "items", "vars", "whole", "lists", "off"]
+    os.makedirs(out, exist_ok=True)
+    for p in parts:
+        if p[:4] == "vars" and p[4:]:
+            test_vars(out, (int(p[4:]),))
+        else:
+            globals()["test_" + p](out)
+    print("RESULT", "ok" if not S.FAILS else "%d FAILED" % len(S.FAILS))
+    return 1 if S.FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -153,19 +153,19 @@ def test_list(kind, out):
         check("Enter on a preset: chosen, its values, the cursor on Bearbeiten", (L.preset(g), L.get(g), C.sel(g)),
               (p, list(L.preset_values(p)), L.item_edit))
         press(g, "select", L.item_edit)
-        check("Bearbeiten: the edit page, the preset's name, three buttons", (g.menu_state(), texts(g)[-1], buttons(g, L)),
+        check("Bearbeiten: the edit page, the preset's name, three buttons", (g.menu_state(), texts(g)[-2], buttons(g, L)),
               (L.edit, T[L.name0 + p], [1, 0, 0, 1, 1]))
         shot("edit_preset")
         there, back = ("left", "right") if L.F else ("right", "left")
         press(g, there, L.cell)
         v = L.get(g)
-        check("a change: Geändert, the title says so", (L.preset(g), v != list(L.preset_values(p)), texts(g)[-1]),
+        check("a change: Geändert, the title says so", (L.preset(g), v != list(L.preset_values(p)), texts(g)[-2]),
               (0, True, C.plain(T[P.TXT_EDIT_CHANGED]) % T[L.name0 + p]))
         way_out = lambda: texts(g)[L.save + 4]                  # what the button that leaves the page says
         check("... a built-in preset is not saved: Zurück", way_out(), T[P.TXT_BACK])
         shot("edit_changed")
         press(g, back, L.cell)
-        check("... and back: the preset again", (L.preset(g), texts(g)[-1]), (p, T[L.name0 + p]))
+        check("... and back: the preset again", (L.preset(g), texts(g)[-2]), (p, T[L.name0 + p]))
         press(g, there, L.cell)
         press(g, "back")
         t = raw(g)
@@ -180,7 +180,7 @@ def test_list(kind, out):
         shot("name")
         g.write(g.menu + 0x17C, b"")                     # (the typed name stays "Eigene 1")
         press(g, "back")
-        check("back: the edit page on Umbenennen, five buttons, its title", (g.menu_state(), C.sel(g), buttons(g, L), texts(g)[-1]),
+        check("back: the edit page on Umbenennen, five buttons, its title", (g.menu_state(), C.sel(g), buttons(g, L), texts(g)[-2]),
               (L.edit, L.save + 1, [1] * 5, eig % 1))
         check("... in two lines", C.edit_button_places(g, L.save), C.EDIT_PLACES[5])
         shot("edit_own")
@@ -191,7 +191,7 @@ def test_list(kind, out):
         press(g, there, L.cell)
         press(g, there, L.cell + 1)
         w = L.get(g)
-        check("a change on the own slot: Geändert, the title '<name> (geändert)'", (L.preset(g), texts(g)[-1]),
+        check("a change on the own slot: Geändert, the title '<name> (geändert)'", (L.preset(g), texts(g)[-2]),
               (0, C.plain(T[P.TXT_EDIT_CHANGED]) % (eig % 1)))
         check("... the slot as before while the page is open", L.slot(g, 0)[0], v)
         check("... leaving saves: the button says Speichern", way_out(), T[P.TXT_EDIT_BUTTON0])
@@ -215,7 +215,7 @@ def test_list(kind, out):
         g.write(g.gp + L.preset_off, struct.pack("<i", 0))
         go(g, L.page)
         press(g, "select", L.item_edit)
-        check("changes from before: the base is Standard", texts(g)[-1], C.plain(T[P.TXT_EDIT_CHANGED]) % T[L.name0 + L.std])
+        check("changes from before: the base is Standard", texts(g)[-2], C.plain(T[P.TXT_EDIT_CHANGED]) % T[L.name0 + L.std])
         press(g, "back")
         check("... the slot stays, so do the values", (L.slot(g, 0)[0], L.get(g), L.preset(g)), (w, x, 0))
         # Kopie speichern: another slot, the first one keeps its values
@@ -257,7 +257,7 @@ def test_list(kind, out):
         press(g, "select", L.item_edit)
         check("... three buttons in one line", C.edit_button_places(g, L.save), C.EDIT_PLACES[3])
         shot("edit_three")
-        check("... the base is Standard now", texts(g)[-1], C.plain(T[P.TXT_EDIT_CHANGED]) % T[L.name0 + L.std])
+        check("... the base is Standard now", texts(g)[-2], C.plain(T[P.TXT_EDIT_CHANGED]) % T[L.name0 + L.std])
         # every slot taken
         base = list(L.preset_values(L.std))
         sets = []

@@ -50,7 +50,7 @@ def test_list(out):
             check("... its description", O.texts(g)[L.info], O.clean(T[P.TXT_ITML_INFO0 + e]))
             shot("entry%d" % e)
             O.press(g, "select", L.item_edit)
-            check("... Bearbeiten: the grid with its name", (g.menu_state(), O.texts(g)[-1]), (L.edit, T[L.name0 + e]))
+            check("... Bearbeiten: the grid with its name", (g.menu_state(), O.texts(g)[-2]), (L.edit, T[L.name0 + e]))
             shot("grid%d" % e)
             V.page(g, 7 if e != NEW[-1] else 5)
             shot("vars%d" % e)

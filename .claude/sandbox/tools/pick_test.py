@@ -50,7 +50,7 @@ def slot(g, n):
 
 
 def title(g):
-    return items(g)[-1][2]
+    return items(g)[-2][2]
 
 
 def edit_page(g, out, rak):

@@ -77,7 +77,7 @@ def look(out):
         O.press(g, "right", L.item(P.ITML_COLUMNS[2][0]))
         check("... and right back", C.sel(g), L.item(col[0]))
         O.press(g, "select", L.item_edit)
-        check("Bearbeiten: the grid", (g.menu_state(), O.texts(g)[-1]), (L.edit, T[L.name0 + col[-1]]))
+        check("Bearbeiten: the grid", (g.menu_state(), O.texts(g)[-2]), (L.edit, T[L.name0 + col[-1]]))
         g.shot(os.path.join(out, "grid.png"))
         for e in col:
             C.set_i32(g, P.ITEM_PRESET_VALUE, e)
