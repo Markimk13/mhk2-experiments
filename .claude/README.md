@@ -350,9 +350,14 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `datpack.py` (writes a .dat archive; as `data\mhk2-02.dat` in a sandbox game it replaces entries of the game's archives)
 - `startpos_test.py` (time trial from a moved start: position, path progress, wraps and laps per frame; see [mhk2-challenges](notes/mhk2-challenges.md))
 - `challenge_test.py` (a challenge in a test build: writes the patch's challenge block, drives, records progress and "done", pictures of the HUD and the minimap; `--weiter` presses "Weiter" on the result overlay and prints the next page)
-- `hotkeys_test.py <out dir> [rows] [presets] [figuren] [items] [vars[item]] [whole] [lists] [off] [look]` (the keys R and Entf in every row and
+- `hotkeys_test.py <out dir> [rows] [presets] [figuren] [items] [vars[item]] [whole] [lists] [off] [hint] [same[kind]] [hintv] [look]` (the keys R and Entf in every row and
   cell: only that value changes, in its range, Entf restores it; whole tabs with the question; where they do nothing; `look`: every
   page with the hint, also picture 30 of the docs; about a minute per part)
+  New parts (1.14, the hint): `hint` compares on every item of the tabs and lists, in every step of the walkthrough, what the hint says with what
+  the keys do (8 minutes); `same` (`sametune`, `samefigl`, `sameitml`) the edit pages with a base that is built-in, own, gone: Entf on every value,
+  Entf on a button and *Zurücksetzen* bring the same values; `hintv` the variants and the strengths. The test exe must come from
+  `prep_class5.py` (cap 60), not from `prep_ghost.py`: without its stub the pages of the patch never read a key press of `press`, while `tap`
+  (R, Entf) still works, so only some checks fail.
 - `mouse_pages.py <out dir> mouse|keys|ways|own|buttons [page hex ...]` (`buttons`: the edit pages' buttons in the same places with a built-in and an own preset, pictures; every menu page of the patch: with the simulated mouse, are all names there right after a page change, clicks through the tabs, lists and tables; Q and E on the tabs, a selected button stays; does every arrow key lead that way; 1.14)
 - `grid_test.py` (the tables of *Figuren*, *Items* and the variants: the cursor against `model.grid_target`, open and closed cells, Bild auf / ab, Pos1, Ende, held keys, the mouse; parts run side by side; 1.14)
 - `nav_test.py` (left / right on buttons of the challenge page (since 1.14 its tab row), the settings and the tuning page's buttons, and the wrapping list of achievements; 1.12)

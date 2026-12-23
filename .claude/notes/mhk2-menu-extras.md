@@ -1160,7 +1160,12 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   (`hot_default`, `vars_base`: the preset stands in for the values for a moment). `vars_hot` works on variant and column (`vars_cell`, item ->
   eax variant, ecx column); *Anteil* `HOT_SHARE` 5..100, *Symbol* `HOT_LOOK` one of nine. *Löschen* in the table is no value: nothing.
   On a tab or a button the keys jump to `tab_button_all`; `km_hotsel` = the item + 1 for the way back from the question.
-  The hint `TXT_HOT_KEYS` under the title is the **last item** of its pages (`hot_hint`), the title the one before it.
+  The hint under the title is the **last item** of its pages (`hot_hint`), the title the one before it. It follows the cursor (user
+  2026-12-23: "Entf macht manchmal den Originalwert und manchmal den zuletzt gespeicherten Wert. kann man das pro Page anzeigen"):
+  `hot_show` runs in every frame of a page and writes only when the selected item differs from `km_hotat`; `hot_what` returns `HOT_BACK`
+  (nothing, the game's value, the preset's, the saved one) + `HOT_R`; text `TXT_HOT0` + that. The base: `hot_from`. A new row with
+  `hot_values` needs nothing more. A new cell of the variants: `vars_what` (a name cell with only Entf returns `HOT_GAME`).
+  Tabs and lists: the game's. Edit pages: the base, as *Zurücksetzen*. Exception: a variant that the base does not have (*Standard*: 10 %, usual look, strengths of *Normal*).
 - **Pictures on a page of the menu** (2026-12-23, `payload/pics.py`; first use: the icons on the variants' page): `pic_tex` (eax = path such
   as `<PP>\Misc\Hud\<TP>\pu_1.png` -> eax = raster or 0) when the page is built, `pic_draw(raster, rect, part, colour, alpha)` (esi = menu,
   units of 800 x 600) from `menu_pics`, which stands in place of the call at 0x41553F and runs after the menu's items. The game's own

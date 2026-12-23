@@ -82,6 +82,27 @@ it with `set_session_title` when the skill starts, if the title doesn't have it 
 A note that a session "finished a turn" is not the end of its point: it may be waiting for test
 races. Say so in a line and wait for the next note.
 
+## When a sub-session waits for the user
+
+A sub-session that needs the user (a blocked command, a permission, a decision) holds up every
+point after it, and only its own row shows "needs input". The user watches the orchestrator and
+gets no notice (2026-12-23: missed twice). The user often runs the round from the phone, where
+only the orchestrator session is within reach, not the sub-sessions. So pass it on each time, in
+the same turn:
+
+1. Send one `PushNotification`: which point waits, and for what.
+2. End the turn with `wrap_up` and `blocked: true`, so this session shows "needs input" too. Its
+   `ask` is the orchestrator's own question, whether the user has answered in that session (for
+   example "Hast Du in der Tasten-Session geantwortet?"), with a button such as "Ist beantwortet".
+   Do not repeat the sub-session's question as one to approve here.
+3. In the closing message: everything the user needs to decide without opening the sub-session
+   (what it wants to do, on which files or programs, why, what happens otherwise), a link to the
+   session, and that an answer here is passed on. Send pictures it is about with `SendUserFile`.
+4. When the user answers here, pass their words on verbatim with `SendMessage`, only for what they
+   answered.
+
+Never approve it for the user, and do not work around the block.
+
 ## Phone notification when the points are done
 
 The user often leaves the PC while the points run (another room) and wants to know on the phone
@@ -101,8 +122,8 @@ when everything is ready to test (2026-12-20). When the orchestrator starts:
   a closed lid or a manual sleep.
 - When the last point is in and checked (the steps under *When a sub-session reports*), send one
   `PushNotification` (under 200 characters): ready to test, the deployed build, how many points,
-  anything that failed. Only this one at the end, or when a decision blocks all further work, not
-  one per point.
+  anything that failed. Not one per point. The only others are for a sub-session that waits for
+  the user (*When a sub-session waits for the user*), one each time.
 
 ## Sandbox slots
 

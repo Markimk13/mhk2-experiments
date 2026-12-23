@@ -1,7 +1,8 @@
 """The keys R (a value at random) and Entf (its default) on the pages of the settings (1.14, #41, payload/hotkeys.py), in a test
 build without keys, focus or mouse of the user. Belongs in .claude/sandbox/tools/.
 
-usage: hotkeys_test.py <out dir> [rows] [presets] [figuren] [items] [vars[item]] [whole] [lists] [off] [look]      (default: all but look)
+usage: hotkeys_test.py <out dir> [rows] [presets] [figuren] [items] [vars[item]] [whole] [lists] [off] [hint] [same[kind]] [hintv] [look]
+                                                                                      (default: all but look)
   rows    every value row of the four tabs and of the tuning values: R gives another value of hot_values, Entf the
           default, nothing else changes; both keys at once; a key held
   presets the rows of a preset on the tabs, "Geändert" stays among them
@@ -10,8 +11,14 @@ usage: hotkeys_test.py <out dir> [rows] [presets] [figuren] [items] [vars[item]]
   whole   on tabs and buttons: the whole tab, with the question and where the cursor is afterwards; the edit pages
   lists   the three lists of presets
   off     the name page, the question, the championship page, the main menu; rows that the walkthrough has not opened
+  hint    on every item of the tabs and the lists: the hint under the title says what R and Entf really do there; every step
+          of the walkthrough
+  same    the same on the edit pages (sametune, samefigl, sameitml: one of them), for a base that is built-in, own, gone; Entf on
+          every value, Entf on a button and "Zurücksetzen" bring the same values
+  hintv   the hint on the variants and the strengths
   look    pictures of every page with the hint (MHK2_GAME=game_en with an English text-20.csv for the English ones)"""
 import os
+import re
 import struct
 import sys
 import time
@@ -26,6 +33,7 @@ import classtest as C   # noqa: E402
 import own_slots as S   # noqa: E402
 import mhk2patch.consts as Q   # noqa: E402
 from mhk2patch import model as M   # noqa: E402
+from mhk2patch import texts as TX   # noqa: E402
 
 check = S.check
 R, DEL = 1 << 10, 1 << 11
@@ -623,6 +631,17 @@ def test_look(out):
             page(g, L[k].edit)
             time.sleep(0.3)
             shot(g, out, "look_wide_" + k)
+        for name, n, item in (("saved_itemd", Q.PAGE_ITEMD, 0), ("saved_button", Q.PAGE_ITEMD, Q.ITEMD_ITEM_SAVE + 3), ("saved_vars", Q.PAGE_VARS, 0)):
+            g.write(Q.ITEMX_SEL, struct.pack("<i", 4))
+            page(g, n)
+            cursor(g, item)
+            time.sleep(0.3)
+            shot(g, out, "look_" + name)
+        C.press(g, "select", Q.VARS_ITEM_NEW)           # a variant that the preset does not have, and "Löschen": no hint
+        for name, item in (("vars_new", len(variants(g, 4)) * Q.VARS_COLS - Q.VARS_COLS), ("vars_del", Q.VARS_COL_DEL)):
+            cursor(g, item)
+            time.sleep(0.3)
+            shot(g, out, "look_" + name)
         g.write(g.gp + Q.TOUR_MARK, struct.pack("<4I", Q.TOUR_MAGIC, Q.TOUR_STEPS, 0, 0))
         put_list(g, "itml", 5)                          # the picture of the docs: the strengths before the variants are open
         g.write(Q.ITEMX_SEL, struct.pack("<i", 5))
@@ -639,12 +658,296 @@ def test_look(out):
         C.restore()
 
 
+HINTS = {c: {b: tuple(S.clean(x) for x in (w["hot_r"], w[b])) for b in ("hot_std", "hot_preset", "hot_saved")}
+         for c, w in ((c, {k: TX.TEXTS[c][k] for k in ("hot_r", "hot_std", "hot_preset", "hot_saved")}) for c in ("de", "en"))}["en" if "en" in os.path.basename(C.GAME) else "de"]
+WORDS = {"std": HINTS["hot_std"][1], "preset": HINTS["hot_preset"][1], "saved": HINTS["hot_saved"][1]}
+WORD_R = HINTS["hot_std"][0]
+
+
+def hint(g):
+    """What the hint (the last item) says: (R, what Entf brings back or "")."""
+    x = S.raw(g)[-1][1]
+    x = re.sub(r"<[^>]*>", "", x).strip()
+    back = [k for k, w in WORDS.items() if w in x]
+    want = ", ".join(([WORD_R] if WORD_R in x else []) + [WORDS[k] for k in back])
+    if x != want or len(back) > 1:
+        raise AssertionError("not a hint: %r" % x)
+    return WORD_R in x, back[0] if back else ""
+
+
+def everything(g):
+    """The settings with the presets' numbers and, on the page of the variants, those."""
+    more = {o: v(g, o) for o in (Q.PERCHAR_VALUE, Q.ITEM_PERITEM_VALUE, Q.CHARS_PRESET_VALUE, Q.ITEM_PRESET_VALUE)}
+    return {**state(g), **{"at%X" % o: x for o, x in more.items()}, "vars": g.read(C.km_field("km_vpage"), Q.VAR_W) if g.menu_state() == Q.PAGE_VARS else b""}
+
+
+def acts(g, item, key, tries=1):
+    """Whether the key changes something on that item (or asks first)."""
+    n = g.menu_state()
+    for _ in range(tries):
+        cursor(g, item)
+        before = everything(g)
+        tap(g, key, wait=0.16)
+        if g.menu_state() == Q.PAGE_CONF:
+            C.press(g, "back")
+            page(g, n)
+            return True
+        if diff(before, everything(g)):
+            return True
+    return False
+
+
+def all_hints(g, name, word, items=None):
+    """Tabs and lists: on every item the hint and what the keys do. R first, so Entf has something to bring back."""
+    wrong, n, lit = [], g.menu_state(), 0
+    for i in items or range(len(S.raw(g)) - 1):
+        shown = S.raw(g)
+        if i >= len(shown) - 1 or shown[i][0] == 0:
+            continue
+        cursor(g, i)
+        time.sleep(0.05)
+        says = hint(g)
+        r = acts(g, i, R, 4)
+        d = acts(g, i, DEL)
+        for _ in range(3):                              # (R may have drawn the default itself)
+            d = d or r and acts(g, i, R, 4) and acts(g, i, DEL)
+        lit += 1
+        if says != (r, word if d else ""):
+            wrong.append((i, shown[i], "hint", says, "R acts", r, "Entf acts", d))
+        if g.menu_state() != n:
+            page(g, n)
+    check("%s: the hint on %d items says what the keys do" % (name, lit), wrong[:6], [])
+    cursor(g, -1)
+    check("... nothing selected: no hint", hint(g), (False, ""))
+
+
+def test_hint(out):
+    g = start()
+    try:
+        put_tune(g, preset_no("Rakete"))
+        put_list(g, "figl", 5)
+        put_list(g, "itml", 3)
+        for name, n in (("tab Tuning", Q.PAGE_ERW), ("tab Gegner", Q.PAGE_OPP), ("tab Items", Q.PAGE_ITEMS), ("tab Reset", Q.PAGE_RESET),
+                        ("list Tuning", Q.PAGE_TUNING), ("list Figuren", Q.PAGE_FIGL), ("list Items", Q.PAGE_ITML)):
+            C.set_i32(g, Q.PERCHAR_VALUE, 1)
+            C.set_i32(g, Q.ITEM_PERITEM_VALUE, 1)
+            page(g, n)
+            all_hints(g, name, "std")
+        for step in range(Q.TOUR_STEPS + 1):            # the walkthrough, step by step
+            g.write(g.gp + Q.TOUR_MARK, struct.pack("<4I", Q.TOUR_MAGIC, step, 0, 0))
+            for n in (*TABS, Q.PAGE_TUNING, Q.PAGE_FIGL, Q.PAGE_ITML):
+                C.set_i32(g, Q.PERCHAR_VALUE, 0)
+                C.set_i32(g, Q.ITEM_PERITEM_VALUE, 0)
+                page(g, n)
+                if g.menu_state() == n and (n not in TABS or S.raw(g)[Q.TAB_ITEM0[n] + TABS.index(n)][0]):       # (a tab that is there already)
+                    all_hints(g, "walkthrough step %d, page %Xh" % (step, n), "std")
+    finally:
+        g.kill()
+        C.restore()
+
+
+BASES = (("built-in", "preset"), ("own", "saved"), ("gone", "preset"))
+
+
+def base_tune(g, base):
+    """The tuning values from a preset -> what they are to come back to."""
+    n = len(Q.TUNE_PRESETS)
+    if base == "built-in":
+        put_tune(g, preset_no("Rakete"))
+        return list(Q.TUNE_PRESETS[preset_no("Rakete")][1])
+    mine = list(Q.TUNE_PRESETS[preset_no("Rakete")][1])
+    mine[1] = Q.TUNE_PRESETS[Q.TUNE_PRESET_DEFAULT][1][1]
+    g.write(g.gp + Q.OWN_BASE, struct.pack("<8h", *(mine if base == "own" else [0] * 8)) + b"Mix".ljust(16, b"\0"))
+    for k, x in enumerate(mine):
+        C.set_i32(g, Q.TUNE_VALUES + 4 * k, x)
+    C.set_i32(g, Q.TUNE_LAST, n)
+    return mine if base == "own" else list(Q.TUNE_PRESETS[Q.TUNE_PRESET_DEFAULT][1])
+
+
+def base_list(g, kind, base):
+    L = S.List(kind)
+    mine = put_list(g, kind, 5 if L.F else 3)
+    if base == "built-in":
+        return mine
+    if not L.F:                                         # with a second variant, made on its page
+        g.write(Q.ITEMX_SEL, struct.pack("<i", 4))
+        page(g, Q.PAGE_VARS)
+        C.press(g, "select", Q.VARS_ITEM_NEW)
+        cursor(g, Q.VARS_COLS)
+        tap(g, R)
+        mine = L.get(g)
+        g.write(g.gp + Q.var_block(1), g.read(g.gp + Q.var_block(0), Q.VAR_BLOCK))
+    else:
+        mine[L.k] += 7
+        L.put(g, mine)
+    L.fill(g, 0, mine, b"Mix")
+    if base == "gone":
+        g.write(g.gp + L.slots + Q.LIST_FILLED, struct.pack("<H", 0))
+    C.set_i32(g, L.preset_off, Q.LIST_OWN0 if base == "own" else 0)
+    C.set_i32(g, L.last, Q.LIST_OWN0)
+    return mine if base == "own" else list(L.preset_values(L.std))
+
+
+def values(g, kind):
+    """What a preset of the page holds: its values, with "Items" the variants too."""
+    if kind == "tune":
+        return [v(g, Q.TUNE_VALUES + 4 * k) for k in range(8)]
+    L = S.List(kind)
+    return (L.get(g), [stored(g, i) for i in range(Q.ITEMS_N)]) if kind == "itml" else L.get(g)
+
+
+def test_same(out, only=("tune", "figl", "itml")):
+    """The edit pages for a base that is built-in, own, gone: the hint on every item, and Entf in every cell = Entf on a button =
+    "Zurücksetzen"."""
+    g = start()
+    try:
+        for kind, n, cells, save in (("tune", Q.PAGE_KART, range(8), Q.EDIT_ITEM_SAVE), ("figl", Q.PAGE_CHARS, range(len(Q.CHARS_ITEM_ROWS)), Q.CHARS_ITEM_SAVE),
+                                     ("itml", Q.PAGE_ITEMD, range(Q.ITEMS_N), Q.ITEMD_ITEM_SAVE)):
+            if kind not in only:
+                continue
+            for base, word in BASES:
+                name = "%s, base %s" % (kind, base)
+                want = base_tune(g, base) if kind == "tune" else base_list(g, kind, base)
+                if kind == "itml":
+                    block = g.read(g.gp + Q.var_block(1), Q.VAR_BLOCK) if base == "own" else bytes(Q.VAR_BLOCK)
+                    want = (want, [M.var_load(want, block, i) for i in range(Q.ITEMS_N)])
+                page(g, n)
+                g_items = S.raw(g)
+                wrong = []
+
+                def change():
+                    for i in cells:
+                        cursor(g, i)
+                        tap(g, R, wait=0.12)
+
+                for i in cells:
+                    cursor(g, i)
+                    says, before = hint(g), everything(g)
+                    cells_on = {q for q in range(Q.ROW_CHAR_ON, Q.ROW_CHAR_ON + Q.CHARS) if before.get(q)}
+                    tap(g, R, wait=0.12)
+                    last = kind == "figl" and cells_on == {Q.CHARS_ITEM_ROWS[i]}      # (the only character that is still on stays on)
+                    if says != (bool(diff(before, everything(g))) or last, word):
+                        wrong.append((i, g_items[i], says, diff(before, everything(g))))
+                check("%s: the hint in %d cells, R acts there" % (name, len(cells)), wrong[:5], [])
+                check("... changed values", values(g, kind) != want)
+                for i in cells:
+                    cursor(g, i)
+                    tap(g, DEL, wait=0.12)
+                if kind == "itml":                      # ... and per item its variants, on its button
+                    for i in range(Q.ITEMS_N):
+                        cursor(g, Q.ITEMD_ITEM_STR0 + i)
+                        tap(g, DEL, wait=0.25)
+                check("%s: Entf on every value: the base" % name, values(g, kind), want)
+                change()
+                C.press(g, "select", save + 3)
+                time.sleep(0.3)
+                check("%s: Zurücksetzen: the same" % name, (values(g, kind), g.menu_state()), (want, n))
+                wrong = []
+                shown = S.raw(g)
+                buttons = [i for i in range(cells[-1] + 1, len(shown) - 1) if shown[i][0]]
+                for i in buttons:
+                    change()
+                    if kind == "itml":                  # (the buttons of an item: something of that item, "Alle Items": a strength)
+                        for k, (col, _) in enumerate(Q.ITEM_CELLS):
+                            if col >= Q.ITEM_COL_SIZE:
+                                C.set_i32(g, Q.ITEM_CELL_VALUES + 4 * k, v(g, Q.ITEM_CELL_VALUES + 4 * k) + 5)
+                    cursor(g, i)
+                    time.sleep(0.05)
+                    says, r, d = hint(g), acts(g, i, R), acts(g, i, DEL)
+                    if says != (r, word if d else "") or not d:
+                        wrong.append((i, shown[i], says, r, d))
+                    if i >= save and values(g, kind) != want:
+                        wrong.append((i, shown[i], "Entf: other values"))
+                    if i < save:
+                        cursor(g, save)
+                        tap(g, DEL, wait=0.3)
+                check("%s: %d buttons: the hint, R nothing, Entf the same as Zurücksetzen" % (name, len(buttons)), wrong[:5], [])
+                cursor(g, -1)
+                time.sleep(0.1)
+                check("... nothing selected: no hint", hint(g), (False, ""))
+    finally:
+        g.kill()
+        C.restore()
+
+
+def test_hintv(out):
+    """The hint on the variants and on the strengths (before the variants are open; "Alle Items")."""
+    g = start()
+    try:
+        for base, word in BASES:
+            for item in (4, 0):
+                base_list(g, "itml", base)
+                g.write(Q.ITEMX_SEL, struct.pack("<i", item))
+                page(g, Q.PAGE_VARS)
+                has = len(variants(g, item)) if base != "gone" else len(M.var_load(list(Q.item_preset_values(Q.ITEMS_STD)), bytes(Q.VAR_BLOCK), item))
+                for _ in range(3 - len(variants(g, item))):
+                    C.press(g, "select", Q.VARS_ITEM_NEW)
+                check("three variants", len(variants(g, item)), 3)
+                wrong, shown = [], S.raw(g)
+                for i in [k for k in range(Q.VARS_ITEM_BACK + 1) if shown[k][0] or k % Q.VARS_COLS == Q.VARS_COL_DEL or k >= 3 * Q.VARS_COLS and k < Q.VARS_CELLS]:
+                    cursor(g, i)
+                    time.sleep(0.05)
+                    says = hint(g)
+                    whole = i >= Q.VARS_CELLS
+                    r = acts(g, i, R)
+                    d = acts(g, i, DEL) if not whole else True
+                    for _ in range(3):                  # (R may have drawn that value itself)
+                        d = d or r and acts(g, i, R) and acts(g, i, DEL)
+                    back = word if whole or i // Q.VARS_COLS < has else "std"
+                    if says != (r, back if d else ""):
+                        wrong.append((i, shown[i], says, r, d))
+                check("variants of item %d, base %s (%d of 3 in the base): the hint" % (item, base, has), wrong[:6], [])
+                for i in (Q.VARS_ITEM_NEW, Q.VARS_ITEM_BACK):
+                    cursor(g, 0)
+                    tap(g, R)
+                    check("... Entf on item %d acts" % i, acts(g, i, DEL))
+        g.shot(os.path.join(out, "hintv.png"))
+        for tour, items in ((True, (Q.ITEMX_ALL,)), (False, (4, 5, Q.ITEMX_ALL))):
+            if not tour:
+                g.write(g.gp + Q.TOUR_MARK, struct.pack("<4I", Q.TOUR_MAGIC, Q.TOUR_STEPS, 0, 0))
+            for base, word in BASES:
+                for item in items:
+                    put_list(g, "itml", 3)
+                    if base != "built-in":
+                        L = S.List("itml")
+                        mine = L.get(g)
+                        L.fill(g, 0, mine, b"Mix")
+                        g.write(g.gp + L.slots + Q.LIST_FILLED, struct.pack("<H", base == "own"))
+                        C.set_i32(g, L.preset_off, Q.LIST_OWN0 if base == "own" else 0)
+                        C.set_i32(g, L.last, Q.LIST_OWN0)
+                    g.write(Q.ITEMX_SEL, struct.pack("<i", item))
+                    page(g, Q.PAGE_ITEMX)
+                    if g.menu_state() != Q.PAGE_ITEMX:
+                        check("the page of item %d opens" % item, False)
+                        continue
+                    wrong, shown, k = [], S.raw(g), 0
+                    for i in [i for i in range(len(shown) - 1) if shown[i][0]]:
+                        k += 1
+                        cursor(g, i)
+                        time.sleep(0.05)
+                        says, r = hint(g), acts(g, i, R)
+                        if shown[i][0] != 3:            # (a button: something to bring back)
+                            cursor(g, 0)
+                            tap(g, R)
+                        d = acts(g, i, DEL)
+                        for _ in range(3):
+                            d = d or acts(g, i if r else 0, R) and acts(g, i, DEL)
+                        if says != (r, word if d else ""):
+                            wrong.append((i, shown[i], says, r, d))
+                    check("strengths of item %d, base %s, variants %s: the hint on %d items" % (item, base, "open" if tour else "closed", k), wrong[:6], [])
+    finally:
+        g.kill()
+        C.restore()
+
+
 def main():
-    out, parts = sys.argv[1], sys.argv[2:] or ["rows", "presets", "figuren", "items", "vars", "whole", "lists", "off"]
+    out, parts = sys.argv[1], sys.argv[2:] or ["rows", "presets", "figuren", "items", "vars", "whole", "lists", "off", "hint", "same", "hintv"]
     os.makedirs(out, exist_ok=True)
     for p in parts:
         if p[:4] == "vars" and p[4:]:
             test_vars(out, (int(p[4:]),))
+        elif p[:4] == "same" and p[4:]:
+            test_same(out, (p[4:],))
         else:
             globals()["test_" + p](out)
     print("RESULT", "ok" if not S.FAILS else "%d FAILED" % len(S.FAILS))
