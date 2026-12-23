@@ -919,6 +919,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
          + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%</scale>" % r[4:8]),
         (TXT_TOP, "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (TXT_TOP_PAUSE[0], "<scale 0.5><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
+        (TXT_CH_VALUES, "<scale 0.5>%s %%d.%%02d, %s %%d %%%%, %s %%d %%%%,<br>%s %%d %%%%, %s %%d %%%%, %s %%d %%%%,<br>%s %%d %%%%, %s %%d %%%%,</scale>" % r),
+        (TXT_CH_TOP, "<scale 0.5> %s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (TXT_SPEED, "<scale 0.75>%d km/h</scale>"),
         (TXT_CH_LEFT, "<scale 0.75>%s</scale>" % t["ch_left"]),
         (TXT_CH_MODE, t["ch_mode"]), (TXT_CH_TITLE, title % t["ch_mode"]), (TXT_DUEL, t["duel"]),
@@ -1191,6 +1193,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert (len(longest[TXT_PAUSE_VALUES].replace("%d.%02d", "4.00") % widest[1:]) + len(longest[TXT_TOP_PAUSE[0]] % 999)
             + len(longest[TXT_CH_P_DRAW] % ("x" * 0x1F, 9999, 100, "x" * 0x1F))
             + len(longest[TXT_CH_P_MEDALS] % (("99:99:99",) * 3)) < PAUSE_FRAME - 0x180)
+    assert len(longest[TXT_CH_VALUES].replace("%d.%02d", "4.00") % widest[1:]) + len(longest[TXT_CH_TOP] % 999) < 0x200
     assert len(longest[TXT_CH_MEDALS] % (("99:99:99",) * 3)) < 0x200
     assert all(len(longest[n] % "99:99:99") < 0x100 for n in (TXT_CH_R_NONE, TXT_CH_R_GOLD + 1, TXT_CH_R_GOLD + 2))
     tags = ("<color %s>" % max(CH_MEDAL_COLORS, key=len), "</color>")      # ch_tags around a best time

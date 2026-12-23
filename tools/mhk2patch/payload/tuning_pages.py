@@ -6,7 +6,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
-from .ops import ins
+from .ops import at, ins
 
 
 def limit_label(a, y_push_hex, y_push_text, eax_hex, eax_text, routine="tune_limit_text", size=0x100):
@@ -55,6 +55,7 @@ def emit_page_builder(a):
     a.call("tune_base")
     t_store(a, "km_gsel", 0)                              # a new page: no cell of a table is open (grid.py)
     t_store(a, "km_gstate", GRID_NONE)
+    ins(a, f"mov [ebp+{at(a, 'km_chpics')}],0; mov [ebp+{at(a, 'km_chpics', 4)}],0")      # ... and no challenge on it yet (ch_lines)
     t_mov(a, "eax", GP_POINTER)
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "page_build_flag")

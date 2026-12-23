@@ -393,7 +393,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   it is not there. `menu_pics` takes the place of the call that draws the menu's items (0x41553F). After the items, it lets the
   page draw its pictures with `pic_draw`: raster, rectangle in units of 800 x 600, part of the texture, color, alpha.
   The game drops all textures on the change between the menu and a race. A page asks for them each time it is built.
-  `vars_pics` draws the icon of each variant with the numbers of `glow_icon`.
+  `vars_pics` draws the icon of each variant with the numbers of `glow_icon`. `ch_pics` draws the track and the driver of
+  a challenge ([Challenges](#challenges)).
 - **Elements.** The allocators of the five thrown or placed items allocate 12 bytes more. At the
   old size: the number of its variant, the car that fired it, and its
   birth time (the race clock, CarManager +20h). `pu_create` (the five create calls in fn
@@ -702,6 +703,12 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   tab goes to *Weiter* or the first row, up goes to *Zurück*, and a key move from below onto the tab
   row lands on the active tab. Q and E keep a selected button: `tab_side` notes it in `km_chbtn`, and `ch_keep` selects it on the
   new page. *Weiter* replaces *Speichern* and *Löschen* there. On an empty list, *Seed eingeben* replaces *Weiter*. *Zurück* on 23h leaves to page 4, like *Zurück* on 22h.
+- **Pictures** (1.14). `ch_lines` writes the lines of the challenge. It also keeps the rasters of the track's and the driver's
+  picture in `km_chpics`. Both are textures that the menu has loaded for its own pages: the drivers at menu +F4h, the
+  tracks at [menu +114h]. So the patch loads nothing. It always takes the unlocked picture, because a challenge can
+  use every track. `ch_pics` draws them at `CH_PICS` on the pages 22h, 23h and 26h. `page_build` clears `km_chpics` for
+  every new page, so a page without the lines shows no pictures. The values have their own texts (195 and 763), in
+  three lines that fit between the pictures.
 - **Seed entry.** *Seed eingeben* opens the game's name page (13h) with `OWN_FLAG` = 2 and an
   empty field. `km_chseed` keeps the page it came from, so *menu back* returns there. The game tests each typed character with `strchr` at 0x421DA7. The patch calls
   `name_char` there, which takes only digits while `OWN_FLAG` = 2. On *Weiter*, `ch_parse`

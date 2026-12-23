@@ -109,7 +109,26 @@ class Tabs(unittest.TestCase):
         self.assertEqual((c.CH_ITEM_SEED, c.CHL_ITEM_SEED), (c.CH_TABS, c.CHL_ROWS))
         self.assertEqual(list(c.CH_X_BOTTOM), sorted(c.CH_X_BOTTOM))
         for lang in TEXTS:                                            # nothing says "Spielen" any more
-            self.assertNotIn(195, dict(text_overrides(lang, "1.14", lines_only=True)), lang)
+            self.assertNotIn({"de": "Spielen", "en": "Play"}[lang], dict(text_overrides(lang, "1.14", lines_only=True)).values(), lang)
+
+    def test_pictures(self):
+        from mhk2patch import consts as c
+        from mhk2patch.texts import TEXTS, text_overrides
+        (x0, y0, w0, h0), (x1, y1, w1, h1) = c.CH_PICS                 # the track left, the driver right, as far from the middle
+        self.assertEqual((y0, w0, h0), (y1, w1, h1))
+        self.assertEqual((w0, x0 + w0 + x1), (h0, 800))
+        self.assertGreaterEqual(x0, 20)
+        # below the last row's best time (glyphs down to about 23 below its y), above the medals of the tabs without a list
+        self.assertGreaterEqual(y0 - (c.CHL_Y_ROW0 + (c.CHL_ROWS - 1) * c.CHL_Y_ROW_STEP + 23), 10)
+        self.assertGreaterEqual(c.CH_Y_LINES[2] - (y0 + h0), 20)
+        # the values between them: three lines, all eight in the pause page's order, the top speed behind the last
+        for lang in TEXTS:
+            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            args = (2, 25, 100, 200, 300, 400, 500, 600, 700)
+            one = lambda text: (text % args).replace("<br>", " ").rstrip(",/<>acels").replace(",</scale>", "")
+            self.assertEqual(texts[c.TXT_CH_VALUES].count("<br>"), 2, lang)
+            self.assertNotIn("<br>", texts[c.TXT_CH_TOP], lang)
+            self.assertEqual(one(texts[c.TXT_CH_VALUES]), one(texts[c.TXT_PAUSE_VALUES]), lang)
 
     def test_tab_next(self):
         from mhk2patch import consts as c

@@ -22,7 +22,8 @@ The page has three tabs at the top: *Daily* (*Täglich*), *Random* (*Zufall*) an
 1. Choose a tab with ← and →, with *Q* and *E*, or click it. *Daily* shows the challenge of the day, *Random* draws
    a new challenge.
 2. Read the challenge on the page: the track, the length of the stretch, where it starts, your
-   driver, the tuning values and the three medal times.
+   driver, the tuning values and the three medal times. The picture on the left shows the track,
+   the picture on the right shows the driver.
 3. Press ↓ to go to *Next* (*Weiter*). Press Enter to start the race.
 
 The buttons are in the same places on all three tabs. A selected button stays selected when you
@@ -124,7 +125,8 @@ Choose the tab *Saved list* on the challenge page to see them. The newest is at 
 
 1. Press ↓ to go from the tab into the list. Press ↑ and ↓ to choose a challenge. The list shows
    4 rows and scrolls when you go past its first or last row.
-2. Read the challenge below the list: its values, medal times and your best time.
+2. Read the challenge below the list: its values, medal times and your best time. The pictures
+   show its track and its driver.
 3. Press Enter. The selection moves to *Next*, and the challenge stays chosen.
 4. Press Enter again to start the race, or ← for *Delete* (*Löschen*).
 

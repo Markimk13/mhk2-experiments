@@ -344,6 +344,8 @@ def emit_menu_data(a, version, hsv_all):
     a.data((PIC_HUD % "trackline").encode().ljust(PIC_NAME, b"\0"), "pictures: the white tile (GLOW_UV of it)")
     a.label("pic_full")
     a.data(struct.pack("<4f", 0.0, 0.0, 1.0, 1.0), "pictures: all of it (u, v, width, height)")
+    a.label("ch_pic_rects")
+    a.data(b"".join(struct.pack("<4f", *r) for r in CH_PICS), "pictures: the track and the driver of a challenge")
     a.label("pic_box")
     a.data(struct.pack("<2f", -(GLOW_BOX[0] + GLOW_BOX[2]) / 2, -(GLOW_BOX[1] + GLOW_BOX[3]) / 2),
            "pictures: the middle of an icon's black box in the icon")

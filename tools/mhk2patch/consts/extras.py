@@ -706,6 +706,7 @@ TEX_MANAGER_GET, TEX_LOAD = 0x004082B0, 0x00480AA0
 TEX_LIST, TEX_NAME = 0x18, 0x18
 MENU_ITEMS_CALL, MENU_ITEMS_DRAW = 0x0041553F, 0x00412620        # Menu::Draw: the call that draws the items and all texts
 MENU_SCALE_X, MENU_SCALE_Y = 0x158, 0x15C                        # menu: the screen's width / 800, its height / 600
+MENU_DRIVER_PICS, MENU_TRACK_PICS = 0xF4, 0x114                  # menu: the pictures of the 7 drivers (textures); the address of the 8 tracks'
 PIC_HUD, PIC_NAME = "<PP>\\Misc\\Hud\\<TP>\\%s.png", 40       # the HUD's pictures; the bytes per path in pic_items
 PIC_SIZE, PIC_DOWN = 36.0, 11.0                                  # the icon of a variant of normal size; its middle below the cell's y
 MSG_NAME, MSG_SEND = 0x004012B0, 0x00463BA0

@@ -1,10 +1,11 @@
 """Pictures on the patch's own menu pages: a texture by its path (pic_tex), a picture on the page (pic_draw), and the hook
 behind the game's drawing of the menu's items (menu_pics) that lets a page draw its pictures over them (vars_pics: the
-icons of an item's variants).
+icons of an item's variants; ch_pics: the track and the driver of a challenge).
 
 A page asks for its textures when it is built (pic_tex) and keeps the rasters in km_* memory. That is enough: the game
 drops every texture when it changes between the menu and a race, and a page is always built anew after that. In a frame a
-page calls pic_draw with rectangles in the units of the menu (800 x 600).
+page calls pic_draw with rectangles in the units of the menu (800 x 600). The pictures of the drivers and the tracks need no
+pic_tex: the menu holds them itself (MENU_DRIVER_PICS, MENU_TRACK_PICS).
 """
 from ..consts import *
 from .common import *
@@ -48,7 +49,15 @@ def emit_pics(a):
     # In place of the call that draws the menu's items and texts (MENU_ITEMS_CALL, ecx = menu): then the page's pictures.
     ins(a, "menu_pics:; push ecx")
     a.call(MENU_ITEMS_DRAW)
-    ins(a, f"pop ecx; cmp [ecx+0x140],{PAGE_VARS}; je vars_pics; ret")
+    ins(a, f"pop ecx; cmp [ecx+0x140],{PAGE_VARS}; je vars_pics; cmp [ecx+0x140],{PAGE_CH}; je ch_pics; cmp [ecx+0x140],{PAGE_CHL}; je ch_pics; cmp [ecx+0x140],{PAGE_CONF}; je ch_pics; ret")
+
+    # The pages with a challenge's lines (the three tabs, the question before "Löschen"): its track on the left of them, its
+    # driver on the right (km_chpics, set by ch_lines; none while the page shows no challenge).
+    ins(a, "ch_pics:; pushad; mov esi,ecx; call tune_base")
+    for k in range(2):
+        ins(a, f"push {f32(1.0)}; lea eax,[ebp+{at(a, 'mark_rgb')}]; push eax; lea eax,[ebp+{at(a, 'pic_full')}]; push eax",
+            f"lea eax,[ebp+{at(a, 'ch_pic_rects', 16 * k)}]; push eax; push [ebp+{at(a, 'km_chpics', 4 * k)}]; call pic_draw")
+    ins(a, "popad; ret")
 
     # The page of an item's variants: the item's icon in each row as the race shows it (glow_icon): the size, with a colour
     # the tile behind it and the layer over it, its black box in the middle of the column.

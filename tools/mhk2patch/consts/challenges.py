@@ -61,6 +61,9 @@ CHL_LINES_DY = 30
 # the buttons below the challenge, in the same places on all three tabs (user, 2026-12-23): "Seed eingeben", "Speichern" (on
 # Gespeicherte "Löschen"), "Weiter", and "Zurück" below them; Q and E keep the one selected (ch_keep)
 CH_X_BOTTOM, CH_Y_BOTTOM, CH_Y_BACK = (-245.0, 0.0, 245.0), 510, 550
+# the pictures of the track and the driver left and right of the challenge's lines, in the same places on every page
+# that shows the lines (x, y, width, height)
+CH_PICS = ((22.0, 270.0, 92.0, 92.0), (686.0, 270.0, 92.0, 92.0))
 CH_BTN_SEED, CH_BTN_MIDDLE, CH_BTN_NEXT, CH_BTN_BACK = range(4)
 # the rows' best times (user 2026-12-01: only the time in its medal's colour, not the whole row):
 # a second column of labels (<halign left>: left edge at CHL_X_TIME); the rows <halign right>, right
@@ -116,13 +119,14 @@ TXT_PICK_CHANGED, TXT_PICK_EDIT = 752, 753
 TXT_EDIT_TITLE, TXT_EDIT_CHANGED = 754, 755
 TXT_EDIT_BUTTON0 = 756          # 756..760
 TXT_EDIT_FULL = 761
-TXT_EDIT_COPY = 762             # (763 is free: up to 1.14-pre155 both were the question before Zurücksetzen)
+TXT_EDIT_COPY = 762             # (763: TXT_CH_TOP)
 TXT_EDIT_CAPTION0 = 764         # 764, 765
 ACH_PRESETS_SCALE = 0.55        # (the others 0.6): 14 names take three lines
 CONF_Y_RESET_INFO = 184         # the line of what a reset clears, above the buttons at CONF_Y_OWN
 OWN_FLAG_SEED = 2                             # OWN_FLAG while the name page takes a seed
 TXT_CH_SAVE, TXT_CH_SAVED, TXT_CH_LIST, TXT_CHL_TITLE, TXT_CHL_ROW, TXT_CHL_ROW_DAILY, TXT_CHL_EMPTY, \
-    _, TXT_CHL_DELETE, TXT_CHL_SEED, TXT_CHL_SEED_TITLE, TXT_CHL_SEED_PROMPT = range(188, 200)      # (195 is free)
+    TXT_CH_VALUES, TXT_CHL_DELETE, TXT_CHL_SEED, TXT_CHL_SEED_TITLE, TXT_CHL_SEED_PROMPT = range(188, 200)
+TXT_CH_TOP = 763                # TXT_CH_VALUES, TXT_CH_TOP: a challenge's values in three short lines between its pictures, the top speed behind the last
 TXT_CH_BEST_ANY, TXT_CH_BEST_ANY_NONE, TXT_CHL_COUNT, TXT_CH_DRAW_SEED = range(106, 110)
 CH_SWAP = (0x10, 0x1C, 0x20, 0x4C, 0x58) + tuple(0x2E4C + 4 * k for k in range(8))   # class, mode, track,
 # the 60 FPS switch, player 1's character, the eight tuning values (TUNE_VALUES)

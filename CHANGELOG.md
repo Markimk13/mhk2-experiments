@@ -208,6 +208,9 @@ versions stay.
 - **Challenges:** the buttons are in the same places on all three tabs. *Seed eingeben* is on every tab now, and *Weiter*
   replaces *Spielen* on *Gespeicherte*.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#challenges-with-friends)
+- **Challenges:** all three tabs show a picture of the track on the left and of the driver on the right. The tuning
+  values stand between them in three shorter lines.
+  ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#how-to-use-it)
 - **Menu:** a button below the tabs of *Erweitert* and *Herausforderung* stays selected when *Q* or *E* switches the tab.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
 - **Achievements:** *Kopf an Kopf* replaces *Tempo 200 %*: win a race against a single computer

@@ -331,6 +331,9 @@ def emit_pages(a):
     # CH_Y_LINES + CH_LINES_DY: track, metres, start, driver (and the seed of a random one), the
     # values and the top speed, the medal times, the best time. Keeps ebx, esi, ebp.
     a.label("ch_lines")
+    # the pictures: the menu's own textures (loaded with the menu, gone with it), for ch_pics
+    ins(a, f"mov eax,[ebx+0x20]; mov ecx,[esi+{MENU_TRACK_PICS}]; mov eax,[ecx+eax*4]; mov eax,[eax+{TEX_RASTER}]; mov [ebp+{at(a, 'km_chpics')}],eax",
+        f"mov eax,[ebx+0x58]; mov eax,[esi+eax*4+{MENU_DRIVER_PICS}]; mov eax,[eax+{TEX_RASTER}]; mov [ebp+{at(a, 'km_chpics', 4)}],eax")
     a.raw("81 EC " + _le(CH_FRAME), "sub         esp,%s" % _imm(CH_FRAME))
     # track, metres, start, driver
     a.raw("8B 43 20", "mov         eax,dword ptr [ebx+20h]")
@@ -382,19 +385,19 @@ def emit_pages(a):
     a.call(STR_DTOR)
     a.raw("8D 4C 24 20", "lea         ecx,[esp+20h]")
     a.call(STR_DTOR)
-    # the tuning values and the top speed, as on the pause page
+    # the tuning values and the top speed, in lines that leave room for the pictures
     for k in range(PRESET_VALUES):
         a.raw("8B 83 " + _le(TUNE_VALUES + 4 * k), "mov         eax,dword ptr [ebx+%08Xh]" % (TUNE_VALUES + 4 * k))
         a.raw("66 89 44 24 %02X" % (0x60 + 2 * k), "mov         word ptr [esp+%Xh],ax" % (0x60 + 2 * k))
     a.raw("8D 54 24 60", "lea         edx,[esp+60h]")
     a.raw("8D 84 24 " + _le(CH_BUF), "lea         eax,[esp+%08Xh]" % CH_BUF)
     a.raw("56", "push        esi")
-    a.raw("BE " + _le(TXT_PAUSE_VALUES), "mov         esi,%s" % _imm(TXT_PAUSE_VALUES))
+    a.raw("BE " + _le(TXT_CH_VALUES), "mov         esi,%s" % _imm(TXT_CH_VALUES))
     a.call("values_text_id")
     a.raw("5E", "pop         esi")
     a.raw("8D BC 24 " + _le(CH_BUF), "lea         edi,[esp+%08Xh]" % CH_BUF)
     a.raw("8D 93 " + _le(TUNE_VALUES), "lea         edx,[ebx+%08Xh]" % TUNE_VALUES)
-    a.raw("B8 " + _le(TXT_TOP_PAUSE[0]), "mov         eax,%s" % _imm(TXT_TOP_PAUSE[0]))
+    a.raw("B8 " + _le(TXT_CH_TOP), "mov         eax,%s" % _imm(TXT_CH_TOP))
     a.call("top_text")
     ch_label(a, CH_Y_LINES[1], CH_BUF)
     # the medals: three times into the strings at +0, +20h, +40h, their texts at +70h..+78h
