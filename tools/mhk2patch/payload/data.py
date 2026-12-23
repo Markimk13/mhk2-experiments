@@ -269,12 +269,12 @@ def emit_menu_data(a, version, hsv_all):
     rows = (TUNE_ROWS + (NEW_ROW, KARTS_ROW, STARTPOS_ROW, PERCHAR_ROW) + (TUNE_ROWS[ROW_OPP - 1],) * CHARS
             + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS + (SIZE_ROW,) * (CHARS + 1) + (RESPAWN_ROW, SPECIAL_ROW)
             + (PERITEM_ROW,) + tuple(item_cell_table(cell) for cell in ITEM_CELLS)
-            + tuple(LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c in ITEM_STR_COLS) + RESET_TABLE
+            + tuple(LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c in ITEM_STR_COLS) + (LAPS_ROW,) + RESET_TABLE
             + (STR_ROW,) * (CHARS + 1))
     assert len(rows) == ROW_ROWS
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),
            "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Figuren, 43..%d of Items, "
-           "%d..%d of Alle Items, %d..%d the resets, %d..%d Stärke)" % (ROW_ITEM_LAST, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_FALL, ROW_KEY,
+           "%d..%d of Alle Items, then the laps, %d..%d the resets, %d..%d Stärke)" % (ROW_ITEM_LAST, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_FALL, ROW_KEY,
                                                                           ROW_CHAR_STR, ROW_STR_DU))
     a.label("lst_tab")
     a.data(b"".join(struct.pack("<4B", *row, 0) for row in LST_TAB),

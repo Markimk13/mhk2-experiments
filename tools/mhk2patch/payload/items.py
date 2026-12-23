@@ -112,6 +112,7 @@ def emit_items_race(a):
     t_store(a, "km_peritem", 1)
     a.label("items_on_done")
     a.call("reset_on")
+    a.call("laps_on")                                     # the laps (payload/laps.py)
     a.call("vars_race")                                   # the variants (payload/variants.py)
     a.call("items_fx")
     a.raw("61", "popad")
@@ -1175,12 +1176,12 @@ def emit_items_hit(a):
         f"reset_on_next:; fild [eax+ecx*4+{RESET_VALUES}]; fidiv [esp]; fstp [ebp+ecx*4+{at(a, 'km_reset')}]",
         f"inc ecx; cmp ecx,{len(RESET_ROWS)}; jb reset_on_next; pop ecx", "reset_on_out:; ret")
 
-    # Is a reset not the game's (model.opp_custom)? eax = GameParameters. Returns "not equal" if one is, "equal" too while the
+    # Is a reset or the number of laps not the game's (model.opp_custom)? eax = GameParameters. Returns "not equal" if one is, "equal" too while the
     # walkthrough has them closed or the save has none. Keeps every register.
     a.label("reset_custom")
     t_tour(a, TOUR_CHARS)
     ins(a, f"jb reset_custom_no; cmp [eax+{RESET_MARK}],{RESET_MAGIC}; jne reset_custom_no",
-        *("%scmp [eax+%d],%d" % ("jne reset_custom_out; " * (k > 0), RESET_VALUES + 4 * k, std) for k, std in enumerate(RESET_DEFAULTS)),
+        *("%scmp [eax+%d],%d" % ("jne reset_custom_out; " * (k > 0), row_offset(row), std) for k, (row, std) in enumerate(zip(TRACK_ROWS, (LAPS_STD,) + RESET_DEFAULTS))),
         "reset_custom_out:; ret; reset_custom_no:; cmp esp,esp; ret")
 
     # The time of a drop in this race (esi = the car, ecx = its index, ebp = tune_T): st0 = km_hitleft for the wait of its kind

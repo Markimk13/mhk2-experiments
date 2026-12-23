@@ -457,6 +457,7 @@ def emit_hit(a):
     t_mem(a, "0F AB", 7, RT_HITMASK, "bts         dword ptr %s,edi")
     a.label("pu_hit_dbg")
     a.raw("8B 8E " + _le(CAR_LAPS), "mov         ecx,dword ptr [esi+%08Xh]" % CAR_LAPS)
+    ins(a, f"sub ecx,[ebp+{at(a, 'km_lap0')}]")                               # the lap of this race, from 0
     a.raw("83 F9 07", "cmp         ecx,7")
     a.jcc_short("jbe", "pu_hit_lap")
     a.raw("B9 07 00 00 00", "mov         ecx,7")
@@ -466,8 +467,12 @@ def emit_hit(a):
     disp = tdisp(a, lapmask)
     a.raw("08 94 3D " + _le(disp), "or          byte ptr [ebp+edi+%08Xh],dl" % disp)
     a.raw("8A 94 3D " + _le(disp), "mov         dl,byte ptr [ebp+edi+%08Xh]" % disp)
-    a.raw("80 E2 07", "and         dl,7")
-    a.raw("80 FA 07", "cmp         dl,7")
+    ins(a, f"mov ecx,{RACE_LAPS}; sub ecx,[ebp+{at(a, 'km_lap0')}]; cmp ecx,{RACE_LAPS}; jl pu_hit_laps")
+    a.raw("B6 01", "mov         dh,1")                                    # every lap of a race of at least three
+    a.raw("D2 E6", "shl         dh,cl")
+    a.raw("FE CE", "dec         dh")
+    a.raw("22 D6", "and         dl,dh")
+    a.raw("3A D6", "cmp         dl,dh")
     a.jcc_short("jne", "pu_hit_laps")
     st_unlock_id(a, "lapshit")
     a.label("pu_hit_laps")
@@ -620,7 +625,7 @@ def emit_rocket_and_boxes(a):
     a.raw("F7 D0", "not         eax")                    # (1 << groups) - 1
     a.label("box_init_set")
     t_mem(a, "89", 0, BOX_FULL, "mov         dword ptr %s,eax")
-    a.raw("8B 87 " + _le(CAR_LAPS), "mov         eax,dword ptr [edi+%08Xh]" % CAR_LAPS)
+    t_mov(a, "eax", "km_lap0")                            # what the lap counter starts at (payload/laps.py)
     t_mem(a, "89", 0, BOX_LAP, "mov         dword ptr %s,eax")
     a.raw("33 C0", "xor         eax,eax")
     t_mem(a, "89", 0, BOX_MASK, "mov         dword ptr %s,eax")

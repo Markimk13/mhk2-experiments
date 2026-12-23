@@ -36,7 +36,7 @@ NOT_SELECTABLE = {
         "TXT_ST_L1", "TXT_ST_L2", "TXT_ST_L3", "TXT_ST_N1", "TXT_ST_N2", "TXT_ST_N3", "TXT_ACH_DONE", "TXT_ACH_DESCF",
         ("TXT_ACH_PROG0", 4), "TXT_ACH_PRESETS"],
     "the race's display and messages, the results": [
-        "TXT_CH_LEFT", "TXT_SPEED", "TXT_ST_POPUP", ("TXT_CH_FIN_GOLD", 3), ("TXT_FINISH_PLACE", K.KARTS_MAX - 7),
+        "TXT_CH_LEFT", range(K.TXT_HUD_LAPS + 1, K.TXT_HUD_LAPS + 3), range(K.TXT_HUD_LAPS + 4, K.TXT_HUD_LAPS + 6), "TXT_LAPS_LINE_SMALL", "TXT_LAPS_ALL_SMALL", "TXT_SPEED", "TXT_ST_POPUP", ("TXT_CH_FIN_GOLD", 3), ("TXT_FINISH_PLACE", K.KARTS_MAX - 7),
         "TXT_KART_PLACE", "TXT_RS_TT", "TXT_RS_RACE"],
     "lines on the pause page": [
         "TXT_PAUSE_VALUES", "TXT_PAUSE_PLAIN", "TXT_PAUSE_TUNING", "TXT_PAUSE_LINES", "TXT_ERW_ROW_HINT", "TXT_ERW_ROW_GAP", "TXT_TAB_KEYS", range(K.TXT_HOT0 + 1, K.TXT_HOT0 + 8), "TXT_TOP_PAUSE",

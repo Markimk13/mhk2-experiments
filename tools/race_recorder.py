@@ -34,7 +34,7 @@ cars changes; a pause or the menu just stops the clock. Columns:
   c0..3 load0..3  wheel contact in the last physics step (wheel+18h) and load (wheel+40h)
   ux uy uz fx fy fz  the kart's up and forward axes
   phase    the race phase (car+2D0h; 2 = racing: the stats count only then)
-  lap      the laps done (car+264h)   active  the power-up working now (car+274h: 2 Blaulicht, 3 Schutzschild)
+  lap      the laps done (car+264h; the patch starts that counter at 3 minus the laps of the race)   active  the power-up working now (car+274h: 2 Blaulicht, 3 Schutzschild)
 and, in player 1's rows only, what the patch's stats count in this race (patch 1.12 or newer; the
 clocks need 1.13; zeros with an older exe), the numbers the debug display shows
 (patch_200cc.py --debug-hud on):
@@ -906,6 +906,7 @@ def record(p, out_dir, once, stop, video=None, audio=None, log=print, races=None
             continue
         cars = [p.u32(b + 4 * i) for i in range((e - b) // 4)]
         ctrls = [controller(p, c) for c in cars]
+        lap0 = [p.i32(c + 0x264) for c in cars]        # no kart has done a lap yet: 0, or 3 minus the laps of the race
         m = meta(p, cars)
         m["controllers"] = [bool(c) for c in ctrls]
         at = video.position(race_zero) if video else None
@@ -964,7 +965,7 @@ def record(p, out_dir, once, stop, video=None, audio=None, log=print, races=None
                     item = p.i32(c + 0x270)
                     extra += ",%d,%.3f,%.4f,%.4f" % (p.i32(c + 0x29C), p.f32(c + 0x2D4), p.f32(c + 0x22C), p.f32(c + 0x224))
                     extra += wheel_columns(p, c)
-                    extra += ",%d,%d,%d" % (p.i32(c + 0x2D0), p.i32(c + 0x264), p.i32(c + 0x274))
+                    extra += ",%d,%d,%d" % (p.i32(c + 0x2D0), p.i32(c + 0x264) - lap0[i], p.i32(c + 0x274))
                     extra += stats_columns(p) if i == 0 else "," * 11
                     f.write("%.4f,%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.4f,%s,%d,%s\n"
                             % (t, i, x, y, z, vx, vy, vz, prog, ctl, item, extra))

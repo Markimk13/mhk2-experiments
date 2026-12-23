@@ -135,7 +135,7 @@ class Tabs(unittest.TestCase):
         # "Weiter" of each tab of "Erweitert" is right in front of its explanation (tab_nav)
         self.assertEqual(tuple(c.TAB_NEXT), tuple(c.TAB_ITEM0))
         self.assertEqual(c.TAB_NEXT, {c.PAGE_ERW: c.ERW_ITEM_BACK, c.PAGE_OPP: c.OPP_ITEM_CHARS + 1,
-                                      c.PAGE_ITEMS: c.ITEMS_ITEM_LIST + 1, c.PAGE_RESET: len(c.RESET_ROWS)})
+                                      c.PAGE_ITEMS: c.ITEMS_ITEM_LIST + 1, c.PAGE_RESET: len(c.TRACK_ROWS)})
 
     def test_list_layout(self):
         from mhk2patch.consts import (CH_Y_TABS, CHL_LINES_DY, CHL_ROWS, CH_Y_BOTTOM, CHL_Y_COUNT, CHL_Y_ROW0,

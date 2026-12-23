@@ -176,7 +176,7 @@ During a race, press Esc. The pause page shows:
 - the class and the switch *60 FPS driving physics* (*60-FPS-Fahrphysik*),
 - in the tuning class: the preset that your values match, all 8 kart and gravity values,
   and the top speed,
-- in a championship: what you changed on the tabs *Opponents*, *Items* and *Reset* of the page [Advanced](advanced.md).
+- in a championship: what you changed on the tabs *Opponents*, *Items* and *Track* of the page [Advanced](advanced.md).
 
 ![pause page in the tuning class](../screenshots/15-pause-info.png)
 

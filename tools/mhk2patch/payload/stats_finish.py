@@ -4,6 +4,7 @@ time trial record.
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import at, ins
 
 
 def emit_finish(a):
@@ -124,7 +125,8 @@ def emit_finish(a):
     a.jcc_short("jne", "st_finish_boxlap")
     a.raw("40", "inc         eax")
     a.label("st_finish_boxlap")
-    a.raw("83 F8 %02X" % RACE_LAPS, "cmp         eax,%s" % _imm(RACE_LAPS))
+    ins(a, f"mov ecx,[ebp+{at(a, 'km_lap0')}]; test ecx,ecx; jg st_finish_boxes",      # every lap, at least three
+        f"neg ecx; add ecx,{RACE_LAPS}; cmp eax,ecx")          # (eax can be BOX_FAIL: nothing is added to it)
     a.jcc_short("jl", "st_finish_boxes")                  # a lap without all, or too few laps
     disp = tdisp(a, BOX_FULL)
     a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
@@ -140,6 +142,7 @@ def emit_finish(a):
     a.raw("85 C0", "test        eax,eax")
     a.jcc_near("jne", "st_finish_done")
     st_inc(a, "wins")
+    ins(a, f"cmp [ebp+{at(a, 'km_lap0')}],0; jg. st_finish_done")      # fewer than three laps: no achievement for the win
     a.call("ach_gegner")                                  # Kopf an Kopf, Profis, David gegen Goliath (1.14)
     t_mem(a, "8B", 1, RT_FLAGS, "mov         ecx,dword ptr %s")
     a.raw("F6 C1 %02X" % RT_PICKED, "test        cl,%s" % _imm(RT_PICKED))

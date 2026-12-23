@@ -31,7 +31,9 @@ TEXTS = {
         "reset_short": ("Wasser %s", "Rand %s", "Taste %s"),
         "opp_tab": "Wie viele Karts fahren gegen dich, wo startest du, und wie schnell sind die Gegner?",
         "items_tab": "Wie schnell kommt eine Item-Box wieder, und wie stark sind die Items?",
-        "reset_tab": "Wie lange wartet ein Kart, bis es wieder auf der Strecke steht?",
+        "reset_tab": "Wie viele Runden hat ein Rennen,<br>und wie lange wartet ein Kart, bis es wieder auf der Strecke steht?",
+        "laps": "Runden", "laps_short": "Runden %d", "laps_info": "Wie viele Runden hat ein Rennen einer Meisterschaft?"
+                                       "<br>3: wie im Spiel. Mit 1 oder 2 Runden zählt ein Sieg<br>nicht für Erfolge.",
         "reset_infos": ("Wie lange wartet ein Kart nach einem Sturz ins Wasser oder"
                         "<br>in die Tiefe, bis es wieder auf der Strecke steht?<br>Standard: wie im Spiel, je nach Figur 1.1 bis 1.4 s.",
                         "Wie lange wartet ein Kart, das die Grenze der Strecke berührt,"
@@ -60,7 +62,7 @@ TEXTS = {
              "<br>Damit hat jede Figur ihr eigenes Tempo und ihre Größe."
              "<br><br>Schalte es an und wähle unter *Figuren* eine Vorlage."
              "<br>*Gleich schnell* ist schon gewählt: alle fahren gleich schnell."
-             "<br><br>Neu ist auch der Tab *Reset*: wie lange ein Kart wartet,<br>bis es wieder auf der Strecke steht."
+             "<br><br>Neu ist auch der Tab *Strecke*: die Rundenzahl, und wie lange<br>ein Kart wartet, bis es wieder auf der Strecke steht."
              "<br><br>Gewinne eine Meisterschaft mit einer dieser Vorlagen.<br>Danach sind die Items dran."),
             ("Neu: Items", "Unter *Erweitert* gibt es jetzt *Items*:"
              "<br><br>*Neue Box*: wie schnell eine Item-Box wiederkommt"
@@ -138,7 +140,7 @@ TEXTS = {
         "ach_hidden": ("?", "Ein versteckter Erfolg. Er erscheint,<br>wenn Du die Einstellung dafür freischaltest."),
         "erw_last": ("Keine eigenen Einstellungen", "Zählt in den Bestenlisten nicht als eigene Einstellungen"),
         "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte", "ch_custom": "%s: eigene Einstellungen", "res_custom": "%s, eigene Einstellungen", "res_custom2": "%s<br>eigene Einstellungen",
-        "opp": "Gegner", "resets": "Reset", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
+        "opp": "Gegner", "resets": "Strecke", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
         "ch_left": "Noch %d m",
         "ch_mode": "Herausforderung", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
         "ch_draw": "Strecke: %s, %d m ab %d %%<br>Fahrer: %s",
@@ -194,7 +196,7 @@ TEXTS = {
                 "ch50": ("Herausforderer", "Fahre 50 Herausforderungen zu Ende."),
                 "perfect": ("Perfektes Rennen", "Gewinne ein Rennen in 150 cc bis 250 cc ohne Unfall und ohne Treffer."),
                 "allhit": ("Jeder kriegt was", "Triff in einem Rennen jedes andere Kart mit einem Power-up."),
-                "lapshit": ("Erzfeind", "Triff dasselbe Kart in jeder der drei Runden eines Rennens."),
+                "lapshit": ("Erzfeind", "Triff dasselbe Kart in jeder Runde eines Rennens ab drei Runden."),
                 "escape": ("Entkommen", "Lass eine Lenkrakete, die Dich im Visier hat, höchstens %d m neben Dir explodieren:"
                            " ohne Schutzschild, Blaulicht und Zurücksetzen." % PU_ESCAPE_M),
                 "sniper": ("Scharfschütze", "Triff ein Kart mit einer Glibberkugel, die mindestens %d m weit geflogen ist."
@@ -204,7 +206,7 @@ TEXTS = {
                 "hole": ("Volltreffer", "Wirf ein Wurfloch genau vor das Kart vor Dir."),
                 "shield": ("Abgeprallt", "Lass eine Lenkrakete an Deinem Schutzschild abprallen."),
                 "hits500": ("Power-up-Meister", "Triff %d-mal ein Kart mit einem Power-up." % HITS_N),
-                "boxes": ("Geschenkesammler", "Sammle in jeder der drei Runden eines Rennens jede Item-Box ein."
+                "boxes": ("Geschenkesammler", "Sammle in jeder Runde eines Rennens ab drei Runden jede Item-Box ein."
                           " Eine aus jeder Reihe genügt."),
                 "comeback": ("Aufholjagd", "Gewinne ein Rennen, in dem Du zu Beginn der letzten Runde Letzter warst."),
                 "ram": ("Platz da!", "Ramme mit dem Blaulicht ein Kart, sodass es einen Unfall baut oder von der Strecke fällt."),
@@ -401,7 +403,9 @@ TEXTS = {
         "reset_short": ("water %s", "border %s", "key %s"),
         "opp_tab": "How many karts race against you, where do you start, and how fast are the opponents?",
         "items_tab": "How quickly does an item box come back, and how strong are the items?",
-        "reset_tab": "How long does a kart wait until it is back on the road?",
+        "reset_tab": "How many laps does a race have,<br>and how long does a kart wait until it is back on the road?",
+        "laps": "Laps", "laps_short": "laps %d", "laps_info": "How many laps does a race of a championship have?"
+                                     "<br>3: as in the game. With 1 or 2 laps, a win does not count<br>for achievements.",
         "reset_infos": ("How long does a kart that fell into water or off the track"
                         "<br>wait until it is back on the road?<br>Default: as in the game, 1.1 to 1.4 s by character.",
                         "How long does a kart that touches the border of the track"
@@ -429,7 +433,7 @@ TEXTS = {
              "<br>with it every character has its own pace and size."
              "<br><br>Switch it on and choose a preset under *Characters*."
              "<br>*Equal pace* is chosen already: all are equally fast."
-             "<br><br>The tab *Reset* is new too: how long a kart waits<br>until it is back on the road."
+             "<br><br>The tab *Track* is new too: the number of laps, and how long<br>a kart waits until it is back on the road."
              "<br><br>Win a championship with one of these presets.<br>The items come next."),
             ("New: Items", "*Advanced* now has *Items*:"
              "<br><br>*Box respawn*: how quickly an item box comes back"
@@ -506,7 +510,7 @@ TEXTS = {
         "ach_hidden": ("?", "A hidden achievement. It appears<br>when you unlock the setting for it."),
         "erw_last": ("No custom settings", "Does not count as custom settings in the highscore lists"),
         "hs_tune": "Tuning: %s", "hs_tune_other": "other values", "ch_custom": "%s: custom settings", "res_custom": "%s, custom settings", "res_custom2": "%s<br>custom settings",
-        "opp": "Opponents", "resets": "Reset", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
+        "opp": "Opponents", "resets": "Track", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
         "ch_left": "%d m to go",
         "ch_mode": "Challenge", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
         "ch_draw": "Track: %s, %d m from %d %%<br>Driver: %s",
@@ -562,7 +566,7 @@ TEXTS = {
                 "ch50": ("Challenger", "Finish 50 challenges."),
                 "perfect": ("Perfect race", "Win a race in 150 cc to 250 cc without a crash and without a hit."),
                 "allhit": ("Something for everyone", "Hit every other kart with a power-up in one race."),
-                "lapshit": ("Arch enemy", "Hit the same kart in each of the three laps of a race."),
+                "lapshit": ("Arch enemy", "Hit the same kart in every lap of a race of three or more laps."),
                 "escape": ("Escaped", "Let a homing rocket (Lenkrakete) that has locked onto you explode at most %d m from you,"
                            " without a shield, blue light or reset." % PU_ESCAPE_M),
                 "sniper": ("Sniper", "Hit a kart with a slime ball (Glibberkugel) that flew at least %d m." % PU_SNIPER_M),
@@ -571,7 +575,7 @@ TEXTS = {
                 "hole": ("Bull's eye", "Throw a hole (Wurfloch) right in front of the kart ahead of you."),
                 "shield": ("Bounced off", "Let a homing rocket (Lenkrakete) bounce off your shield (Schutzschild)."),
                 "hits500": ("Power-up master", "Hit a kart with a power-up %d times." % HITS_N),
-                "boxes": ("Gift collector", "Pick up every item box in each of the three laps of a race."
+                "boxes": ("Gift collector", "Pick up every item box in every lap of a race of three or more laps."
                           " One of each row is enough."),
                 "comeback": ("Comeback", "Win a race in which you were last at the start of the last lap."),
                 "ram": ("Make way!", "Ram a kart with the blue light (Blaulicht) so that it crashes or falls off the track."),
@@ -841,7 +845,12 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_RESET_STD, t["reset_vals"][0]), (TXT_RESET_NOW, t["reset_vals"][1]),
     ] + [(TXT_RESET_ROW0 + k, name + ": %s") for k, name in enumerate(t["reset_rows"])] + [
         (TXT_RESET_INFO0 + k, "<scale 0.6>%s</scale>" % (DESC_GREY % text)) for k, text in enumerate(t["reset_infos"])] + [
-        (TXT_ERW_V_RESET0 + k, text) for k, text in enumerate(t["reset_short"])
+        (TXT_ERW_V_RESET0 + k, text) for k, text in enumerate(t["reset_short"])] + [
+        (TXT_LAPS_ROW, t["laps"] + ": %d"), (TXT_LAPS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["laps_info"])), (TXT_ERW_V_LAPS, t["laps_short"]),
+        # the game's own texts 100 and 361 for other numbers of laps: German in both languages, as they are
+        (TXT_LAPS_LINE, "Runde %d: %s"), (TXT_LAPS_LINE_SMALL, "<scale 0.8>Runde %d: %s</scale>"),
+        (TXT_LAPS_ALL_SMALL, "<scale 0.8>Gesamt: %s</scale>")] + [
+        (TXT_HUD_LAPS + n, "<scale 0.75>Runde %%d/%d</scale>" % n) for n in range(1, LAPS_MAX + 1) if n != LAPS_STD
     ] + [(TXT_LIMIT[n], "<scale 0.6><color %s>%s</color> <color %s>(%s)</color></scale>"
           % (color, text, LIMIT_GREY, t["points"])) for n, (color, text) in enumerate(zip(LIMIT_COLORS, t["limit"]))] + [
         (TXT_LIMIT_LOW, "<scale 0.6><color %s>%s</color></scale>" % (LIMIT_GREY, t["points_low"] % LIMIT_PUSH_MIN)),
@@ -1168,7 +1177,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     # the lines of "Erweitert": a name of each list (20h bytes each; an own name: 15 characters)
     tune_names = [longest[preset_text_id(k)] for k in range(len(TUNE_PRESETS))]
     assert max(map(len, tune_names + [t["pick_changed"]])) < 0x20
-    resets = [longest[TXT_ERW_V_RESET0 + k] % (longest[TXT_ITEMS_SECS + 1] % (9, 5)) for k in range(len(RESET_ROWS))]
+    resets = [longest[TXT_ERW_V_LAPS] % LAPS_MAX] + [longest[TXT_ERW_V_RESET0 + k] % (longest[TXT_ITEMS_SECS + 1] % (9, 5)) for k in range(len(RESET_ROWS))]
     assert max(len(v) for v in t["reset_vals"]) < 0x20
     erw_opp = max([", ".join((longest[TXT_ERW_V_TEMPO] % -100, longest[TXT_ERW_V_NEW] % 49, longest[TXT_ERW_V_KARTS] % kw,
                               longest[TXT_ERW_V_START])),
@@ -1184,7 +1193,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     # a small name: in the lists (0A0h bytes), in its row (tune_text_named: 60h; the row itself 80h)
     assert len(longest[TXT_PICK_SMALL + 1] % ("x" * 0x1F)) < 0xA0 and len(longest[TXT_ROW_NAME_SMALL] % ("x" * 0x1F)) < 0x60
     assert max(len(longest[n] % (longest[TXT_ROW_NAME_SMALL] % ("x" * 0x1F))) for n in (TXT_TUNE_PRESET, TXT_PERCHAR_ROW + 1, TXT_PERITEM_ROW + 1)) < 0x80
-    erw_last = max((longest[n] for n in (TXT_ERW_NONE, TXT_ERW_NO_COUNT)), key=len)       # (never with "Reset")
+    erw_last = max((longest[n] for n in (TXT_ERW_NONE, TXT_ERW_NO_COUNT)), key=len)       # (never with "Strecke")
     assert all(len(longest[TXT_CHAMP_OPP_VALUES] % "<br>".join(lines)) < CHAMP_LINE_BUF for lines in (erw_lines, erw_lines[:3] + [erw_last]))
     # "Riesen (geändert)" (figl_row_name and so on: 20h bytes), a changed value (chg_fact: 40h)
     assert all(len(longest[TXT_CHG_CHANGED] % n) < 0x20 for n in list_names + tune_names)

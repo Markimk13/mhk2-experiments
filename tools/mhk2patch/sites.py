@@ -277,6 +277,7 @@ def site_patches(labels):
     jump(CH_LAPNUM_HOOK, "8B 54 8E 20 42", "ch_lapnum", "challenge: metres left instead of the lap (number)")
     call(CH_GHOSTCHAR_HOOK, CH_GHOSTCHAR_ORIG, "ch_ghostchar", "challenge: the phantom drives the challenge's character")
     jump(CH_RESULT_HOOK, CH_RESULT_ORIG, "ch_result", "challenge: the result overlay shows the time and the best of the day")
+    jump(LAPS_TWO_HOOK, LAPS_TWO_ORIG, "laps_two", "result overlay of two players: the lines of another number of laps")
     jump(RS_HOOK, RS_ORIG, "rs_line", "result overlay: a line with this race (top speed, average, crashes, power-ups)")
     jump(CH_LIST_HOOK, CH_LIST_ORIG, "ch_list", "challenge: the result list without the highscore table")
     jump(CH_HUDBEST_HOOK, CH_HUDBEST_ORIG, "ch_hudbest", "challenge: the HUD's best time is the best of the day")
@@ -374,7 +375,8 @@ def more_karts_sites(L, P, rel):
         orig = bytes.fromhex(orig_hex)
         P.append((va, orig, rel(0xE8, va, L[label]) + b"\x90" * (len(orig) - 5), what))
 
-    call(LAP_PROG_SITE, "D9 9E 20 02 00 00", "lap_prog", "car update: karts behind the start line a lap less")
+    call(LAP_PROG_SITE, "D9 9E 20 02 00 00", "lap_prog", "car update: karts behind the start line a lap less, the laps of the race")
+    call(LAP_STORE_SITE, "D9 9C BE 2C 02 00 00", "lap_store", "car update: the time of a lap, also of a race of four or five")
     call(ANIM_BUSY_SITE, "FF 50 60 84 C0", "anim_busy", "driver animation: a start animation ends far from the camera")
     call(LAND_AIR_SITE, "D9 86 B0 02 00 00", "land_air", "driver animation: a kart set back is free again when it lands")
     call(BACK_END_SITE, BACK_END_ORIG, "back_end", "reset car: the set-back ends the hit's time and an X-Feld's brake")

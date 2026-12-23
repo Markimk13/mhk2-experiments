@@ -16,6 +16,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import at, ins
 
 
 def t_cmp_imm8(a, target, value):            # cmp dword ptr [ebp+disp],imm8
@@ -805,6 +806,7 @@ def emit_long_grid(a):
     a.jcc_short("jae", "lap_prog_store")
     a.raw("83 BE %s 02" % _le(CAR_PHASE), "cmp         dword ptr [esi+%08Xh],2" % CAR_PHASE)
     a.jcc_short("jge", "lap_prog_add")
+    ins(a, f"mov ecx,[ebp+{at(a, 'km_lap0')}]; mov [esi+{CAR_LAPS}],ecx")      # the laps of this race (payload/laps.py)
     t_mem(a, "D9", 0, "km_front", "fld         dword ptr %s")
     grid_frac(a, "lap")
     a.raw("D8 EA", "fsubr       st,st(2)")                     # path position - front

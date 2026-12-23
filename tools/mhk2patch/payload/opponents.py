@@ -278,7 +278,7 @@ def emit_per_char(a):
     a.jmp("opp_hidden_step")
     a.label("opp_hidden_tuned")
     for row, step in ((ROW_KARTS, TOUR_KARTS), (ROW_STARTPOS, TOUR_KARTS), (ROW_PERCHAR, TOUR_CHARS),
-                      (ROW_ITEM_PERITEM, TOUR_PERITEM), *((row, TOUR_CHARS) for row in RESET_ROWS)):
+                      (ROW_ITEM_PERITEM, TOUR_PERITEM), *((row, TOUR_CHARS) for row in TRACK_ROWS)):
         a.raw("83 F8 %02X" % row, "cmp         eax,%s" % _imm(row))
         a.jcc_short("jne", "opp_hidden_not%d" % row)
         t_tour(a, step)

@@ -5,7 +5,7 @@ the mean of its finished laps (90 s without one) for each lap that is missing, f
 in, and takes no account of the time that has passed. Karts far back got a time before the
 player's, and the game then added up to a second until it was behind. So a kart 1.6 laps back was
 0.06 s behind the player. finish_times takes the race time T and the distance D (in laps, of 3)
-the kart has driven: it drives the rest at its mean pace so far, T / D per lap. A kart with less
+the kart has driven (in a race of N laps: of N, payload/laps.py): it drives the rest at its mean pace so far, T / D per lap. A kart with less
 than one lap gets T per lap, three times the winner's pace, or one that stands still would never
 arrive. The lists stay in the order of the race. Python: model.finish_times.
 """
@@ -14,18 +14,21 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import at, ins
 
 
 def emit_finish_times(a):
     # In place of the call of fn 0x437920 (ecx = the race object: +10h / +14h the cars, +38h their
     # numbers in race order). [esp] = T, +4 = the progress at the finish, +8 = the total of the
-    # kart in front, +0Ch = laps. ebx = the place, ebp = the race object, esi = the car.
+    # kart in front, +0Ch = laps, +10h = km_lap0. ebx = the place, ebp = the race object, esi = the car.
     total = lambda: [a.raw("D9 86 " + _le(CAR_LAP_TIMES + 8), "fld         dword ptr [esi+%08Xh]" % (CAR_LAP_TIMES + 8)),
                      a.raw("D8 86 " + _le(CAR_LAP_TIMES + 4), "fadd        dword ptr [esi+%08Xh]" % (CAR_LAP_TIMES + 4)),
                      a.raw("D8 86 " + _le(CAR_LAP_TIMES), "fadd        dword ptr [esi+%08Xh]" % CAR_LAP_TIMES)]
     a.label("finish_times")
     a.raw("60", "pushad")
-    a.raw("83 EC 10", "sub         esp,10h")
+    a.raw("83 EC 14", "sub         esp,14h")
+    a.call("tune_base")
+    ins(a, f"mov eax,[ebp+{at(a, 'km_lap0')}]; mov [esp+16],eax")
     a.raw("8B E9", "mov         ebp,ecx")
     a.raw("D9 EE", "fldz")
     a.raw("D9 54 24 08", "fst         dword ptr [esp+8]")
@@ -52,7 +55,7 @@ def emit_finish_times(a):
     a.label("fin_line_done")
     a.raw("83 3C 24 00", "cmp         dword ptr [esp],0")
     a.jcc_short("jne", "fin_karts")
-    a.raw("83 C4 10", "add         esp,10h")            # nobody is through: the game's way
+    a.raw("83 C4 14", "add         esp,14h")            # nobody is through: the game's way
     a.raw("61", "popad")
     a.jmp(FINISH_TIMES)
 
@@ -109,9 +112,9 @@ def emit_finish_times(a):
     a.raw("DD D8", "fstp        st(0)")
     a.raw("D9 E8", "fld1")
     a.label("fin_lap")
-    # the pace T / D, D = laps + 1 - r, at least 1
+    # the pace T / D, D = laps + 1 - r, at least 1 (the laps driven: the counter starts at km_lap0)
     a.raw("41", "inc         ecx")
-    a.raw("89 4C 24 0C", "mov         dword ptr [esp+0Ch],ecx")
+    ins(a, "mov eax,ecx; sub eax,[esp+16]; mov [esp+12],eax")
     a.raw("DB 44 24 0C", "fild        dword ptr [esp+0Ch]")
     a.raw("D8 E1", "fsub        st,st(1)")
     a.raw("D9 E8", "fld1")
@@ -127,6 +130,10 @@ def emit_finish_times(a):
     a.raw("D9 C9", "fxch        st(1)")
     a.raw("D8 04 24", "fadd        dword ptr [esp]")
     a.raw("8D 96 " + _le(CAR_LAP_TIMES), "lea         edx,[esi+%08Xh]" % CAR_LAP_TIMES)
+    # (a race of four or five laps, the counter still below 0: the first slot takes the pace for each lap up to its own, too)
+    ins(a, "fin_below:; cmp ecx,1; jge fin_done_laps")
+    a.raw("D8 C1", "fadd        st,st(1)")
+    ins(a, "inc ecx; jmp fin_below")
     a.label("fin_done_laps")
     a.raw("49", "dec         ecx")
     a.jcc_short("je", "fin_this_lap")
@@ -168,7 +175,7 @@ def emit_finish_times(a):
     a.raw("D9 5C 24 08", "fstp        dword ptr [esp+8]")
     a.jmp("fin_kart")
     a.label("fin_end")
-    a.raw("83 C4 10", "add         esp,10h")
+    a.raw("83 C4 14", "add         esp,14h")
     a.raw("61", "popad")
     a.raw("C3", "ret")
 

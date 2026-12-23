@@ -961,7 +961,7 @@ PHOTO_S = 3.0                       # Turbofinish: behind and with the Turbodose
 # groups, a row across the road or a single box (most of those off the racing line), as (x, z,
 # radius) of the group's middle. Made by .claude/sandbox/tools/box_groups.py from the tracks'
 # objects.txt (V1.0 and V1.1 have the same boxes). A box player 1 takes counts for the group whose
-# circle holds it (box_take); each of the RACE_LAPS laps needs every group of the track.
+# circle holds it (box_take); each lap of a race of at least RACE_LAPS laps needs every group of the track.
 BOX_GROUPS = (
     ((-266.4, -1.2, 7), (-245.3, -110.5, 6), (-238.3, -39.6, 1), (-216.4, 222.6, 6), (-172.9, 75.1, 6), (-125.8, -75.5, 6),
      (12.4, -75.7, 6), (76.8, 124.8, 6), (134.0, 184.8, 3), (194.0, 97.9, 5)),
@@ -981,7 +981,7 @@ BOX_GROUPS = (
      (71.8, -125.0, 6), (178.8, 10.2, 5), (188.7, 237.2, 5), (233.7, -133.3, 5)),
 )
 assert all(0 < len(g) < 32 for g in BOX_GROUPS)
-RACE_LAPS = 3                       # the race ends at car+264h = 3
+RACE_LAPS = LAPS_STD                # the race ends at car+264h = 3; achievements for a win or a championship need as many laps
 TXT_ACH_NAME0, TXT_ACH_DESC0 = 600, 640
 assert TXT_ACH_NAME0 + len(ACHIEVEMENTS) <= TXT_ACH_DESC0 and TXT_ACH_DESC0 + len(ACHIEVEMENTS) <= 680
 TXT_ST_POPUP, TXT_ACH_ROW, TXT_ST_BUTTON, TXT_ST_TITLE, TXT_ACH_TITLE, TXT_ST_ACH, TXT_ST_L1, TXT_ST_L2, TXT_ST_L3, \
@@ -1018,7 +1018,7 @@ PAUSE_Y_STOCK = (180, 220, 270, 310, 390, 430, 470)   # music, value, effects, v
 PAUSE_Y_NEW = (262, 262, 298, 298, 370, 410, 450)
 PAUSE_Y_HEAD, PAUSE_Y_VALUES = 111, 144               # the line with class and switch, the values
 TXT_PAUSE_MUSIC = 131      # 131..134: heading and value of the music volume, then of the effects
-# In a championship up to PAUSE_LINES lines follow, "Gegner", "Items" and "Reset", each only when something is changed
+# In a championship up to PAUSE_LINES lines follow, "Gegner", "Items" and "Strecke", each only when something is changed
 # there: the volumes and the buttons go this much further down for each (pause_opp).
 PAUSE_Y_LINE, PAUSE_LINES = 24, 3
 assert PAUSE_Y_NEW[-1] + PAUSE_LINES * PAUSE_Y_LINE <= 550

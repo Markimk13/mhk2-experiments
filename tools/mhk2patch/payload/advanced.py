@@ -110,16 +110,17 @@ def emit_erw_texts(a):
         a.raw("5E", "pop         esi")
         a.raw("C3", "ret")
 
-    # The changed resets, each with ", " behind it, to edi, the end of the string so far, which moves on (nothing while the
+    # The number of laps and the changed resets, each with ", " behind it, to edi, the end of the string so far, which moves on (nothing while the
     # walkthrough has them closed). ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("resets_add")
     t_tour(a, TOUR_CHARS)
-    ins(a, "jb resets_add_out; push esi; xor esi,esi", f"resets_add_one:; mov eax,[ebx+esi*4+{RESET_VALUES}]; movsx ecx,word [ebp+esi*8+{at(a, 'tune_rows', 8 * ROW_FALL - 2)}]",
+    ins(a, f"jb resets_add_out; mov ecx,[ebx+{LAPS_VALUE}]; cmp ecx,{LAPS_STD}; je resets_add_three; mov eax,{TXT_ERW_V_LAPS}; call erw_add",
+        "resets_add_three:; push esi; xor esi,esi", f"resets_add_one:; mov eax,[ebx+esi*4+{RESET_VALUES}]; movsx ecx,word [ebp+esi*8+{at(a, 'tune_rows', 8 * ROW_FALL - 2)}]",
         "cmp eax,ecx; je resets_add_next; sub esp,32; mov edx,esp; call reset_text; mov ecx,esp",
         f"lea eax,[esi+{TXT_ERW_V_RESET0}]; call erw_add; add esp,32",
         f"resets_add_next:; inc esi; cmp esi,{len(RESET_ROWS)}; jb resets_add_one; pop esi; resets_add_out:; ret")
 
-    # The same as a text of its own, "Wasser 2 s, Rand 1 s", into edx. Returns eax = 0 (and no text) when all are the game's.
+    # The same as a text of its own, "Runden 5, Wasser 2 s, Rand 1 s", into edx. Returns eax = 0 (and no text) when all are the game's.
     ins(a, "resets_text:; push edi; push edx; mov edi,edx; call resets_add; pop eax; sub eax,edi; je resets_text_out; mov byte [edi-2],0",
         "resets_text_out:; pop edi; ret")
 
@@ -144,7 +145,7 @@ def emit_erw_texts(a):
 
 def emit_erw_line(a):
     """The lines under the button "Erweitert" (erw_text), the same on the pause page (erw_lines)."""
-    # "Tuning: Mondfahrt" (in the tuning class), "Gegner: Riesen", "Items: Neue Box 1 s", "Reset: Rand 1 s" (these three only when
+    # "Tuning: Mondfahrt" (in the tuning class), "Gegner: Riesen", "Items: Neue Box 1 s", "Strecke: Rand 1 s" (these three only when
     # something is changed there), each on a line of its own, into edx (CHAMP_LINE_BUF bytes); km_erwn = the number of lines
     # (model.erw_line). Below them a grey line when the championship races as one without own settings (ch_custom, which also
     # chooses the highscore list): "Keine eigenen Einstellungen", or with a line of "Gegner" or "Items" that those do not count.
@@ -230,10 +231,10 @@ def emit_erw_all(a):
     for name, rows in (("opp", ((ROW_PERCHAR, PERCHAR_OFF), (ROW_OPP, OPP_STANDARD), (ROW_NEW, NEW_ROW[3]), (ROW_KARTS, KARTS_ROW[3]),
                                 (ROW_STARTPOS, STARTPOS_ROW[3]))),
                        ("items", ((ROW_ITEM_PERITEM, 0), (ROW_ITEM_RESPAWN, RESPAWN_STD), (ROW_ITEM_SPECIAL, 0))),
-                       ("reset", tuple(zip(RESET_ROWS, RESET_DEFAULTS)))):
+                       ("reset", tuple(zip(TRACK_ROWS, (LAPS_STD,) + RESET_DEFAULTS)))):
         a.label("erw_std_" + name)
         for row, value in rows:
-            off = RESET_VALUES + 4 * (row - ROW_FALL) if name == "reset" else row_offset(row)
+            off = row_offset(row)
             ins(a, f"mov eax,{row}; call opp_hidden; je erw_std_skip{row}")
             a.raw("C7 83 %s %s" % (_le(off), _le(value)), "mov         dword ptr [ebx+%08Xh],%s" % (off, _imm(value)))
             a.label(f"erw_std_skip{row}")

@@ -361,7 +361,7 @@ def emit_edit_page(a):
     a.call("edit_btns")
     a.raw("BF " + _le(TUNE_Y_LIMIT["kart"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["kart"]))   # (the text routine clobbers eax)
     a.jmp("sub_build_limit")
-    a.label("sub_build_back")                     # "Reset": "Zurück"; "Gegner": "Figuren", "Zurück"
+    a.label("sub_build_back")                     # "Strecke": "Zurück"; "Gegner": "Figuren", "Zurück"
     ins(a, f"cmp ebx,{PAGE_RESET}; jne sub_build_opp; mov eax,{TXT_NEXT}; mov edx,{TUNE_Y_BACK}; call tune_button; mov edi,{TUNE_Y_LIMIT['opp']}; jmp. sub_build_limit", "sub_build_opp:")
     # "Figuren" only while "Pro Figur" is on, right below it (in the place of the hidden "Tempo");
     # else an empty label, so the items keep their numbers (user, 2026-12-12)
@@ -507,17 +507,15 @@ def emit_edit_page(a):
     a.raw("48", "dec         eax")
     a.jmp_short("sub_y_rows")
     a.label("sub_y_items")
-    a.raw("83 F8 %02X" % 2, "cmp         eax,2")
-    a.jcc_short("jne", "sub_y_rows")
-    assert ITEMS_ITEM_ROWS.index(ROW_ITEM_SPECIAL) == 2
-    a.raw("83 FB %02X" % PAGE_ITEMS, "cmp         ebx,%s" % _imm(PAGE_ITEMS))
-    a.jcc_short("jne", "sub_y_rows")
+    assert ITEMS_ITEM_ROWS.index(ROW_ITEM_SPECIAL) == 2 and ITEMS_ITEM_PERITEM == 1 and TRACK_ROWS.index(ROW_FALL) == 1
+    ins(a, f"cmp ebx,{PAGE_RESET}; je sub_y_second; cmp ebx,{PAGE_ITEMS}; jne sub_y_rows")
     t_tour(a, TOUR_PERITEM)                       # "Items": into the place of "Pro Item"
-    a.jcc_short("jae", "sub_y_rows")
+    ins(a, "jae sub_y_second; cmp eax,2; jne sub_y_rows")
     a.raw("48", "dec         eax")
     a.jmp_short("sub_y_rows")
+    ins(a, "sub_y_second:; test eax,eax; je sub_y_rows; jmp sub_y_gap")        # a gap above "Pro Item" and above the resets
     a.label("sub_y_opp")
-    ins(a, f"cmp eax,{OPP_ITEM_PERCHAR}; jb sub_y_rows; imul eax,eax,{TUNE_Y_STEP}; add eax,{TUNE_Y0 + OPP_Y_GAP}; ret")   # "Gegner": a gap above "Pro Figur"
+    ins(a, f"cmp eax,{OPP_ITEM_PERCHAR}; jb sub_y_rows; sub_y_gap:; imul eax,eax,{TUNE_Y_STEP}; add eax,{TUNE_Y0 + OPP_Y_GAP}; ret")   # "Gegner": a gap above "Pro Figur"
     a.label("sub_y_rows")
     a.raw("6B C0 %02X" % TUNE_Y_STEP, "imul        eax,eax,%s" % _imm(TUNE_Y_STEP))
     a.raw("05 " + _le(TUNE_Y0), "add         eax,%s" % _imm(TUNE_Y0))

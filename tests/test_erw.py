@@ -20,7 +20,7 @@ class Erw(unittest.TestCase):
         # a button's letters begin 8 units below its y and end at 35, a small line's at 5 and 21, with 23 per line; the
         # tab row, the rows, the text of up to five lines right below them, "Zufall", "Zurück"
         self.assertGreaterEqual(K.TUNE_Y0 + 8 - (K.TAB_Y + 35), 12)
-        for rows, gap, y in ((2, 0, K.TUNE_Y_INFO["erw"]), (3, 0, K.TUNE_Y_INFO["items"]), (3, 0, K.TUNE_Y_INFO["reset"]),
+        for rows, gap, y in ((2, 0, K.TUNE_Y_INFO["erw"]), (3, K.OPP_Y_GAP, K.TUNE_Y_INFO["items"]), (4, K.OPP_Y_GAP, K.TUNE_Y_INFO["reset"]),
                              (5, K.OPP_Y_GAP, K.TUNE_Y_INFO["opp"]), (4, K.OPP_Y_GAP, K.OPP_Y_INFO_ON)):
             self.assertEqual(y + 5 - (K.TUNE_Y0 + (rows - 1) * K.TUNE_Y_STEP + gap + 35), 16)
             self.assertGreaterEqual(K.TAB_Y_ALL + 8 - (y + 21 + 4 * 23), 16)
@@ -66,8 +66,8 @@ class Erw(unittest.TestCase):
                          "Tuning: 300 cc<br>Gegner: %s<br>Items: Spezial 50 %%" % ", ".join(many))
         self.assertEqual(plain(["Karts 49", K.CHARS_STD - 4]), "Gegner: Karts 49, Zwerge")
         self.assertEqual(plain((), ["Spezial 50 %"], resets=["Wasser 2 s", "Rand 1 s"]),      # a line of its own (user, 2026-12-22)
-                         "Items: Spezial 50 %<br>Reset: Wasser 2 s, Rand 1 s")
-        self.assertEqual(plain(resets=["Rand 1 s"]), "Reset: Rand 1 s")
+                         "Items: Spezial 50 %<br>Strecke: Wasser 2 s, Rand 1 s")
+        self.assertEqual(plain(resets=["Rand 1 s"]), "Strecke: Rand 1 s")
 
     def test_last_line(self):
         """The championship page always has a text under the button (user, 2026-12-23)."""
@@ -219,7 +219,7 @@ class Erw(unittest.TestCase):
                 v += [K.char_size_pack(rnd.randrange(5, 21) * 10, rnd.choice((0, 0, 50, 200))) for _ in range(8)]
                 row = erw_row(t, changes=changes_chars(t, v, K.char_preset_values(1)))
                 self.assertLessEqual(row.count("<br>"), 4, row)
-            for row in K.OPP_ITEM_ROWS + K.RESET_ROWS:
+            for row in K.OPP_ITEM_ROWS + K.TRACK_ROWS:
                 self.assertLessEqual(t[K.TXT_INFO[row - 1]].count("<br>"), 2)              # (larger: 26 a line)
                 self.assertLessEqual(max(map(erw_width, t[K.TXT_INFO[row - 1]].split("<br>"))), 75)
 
@@ -227,7 +227,7 @@ class Erw(unittest.TestCase):
         # "Zufall" draws each row that no preset holds, on its tab, from values its row has, never the switches
         offs = [off for off, _, _ in K.ERW_DRAWS]
         self.assertEqual(sorted(offs), sorted({K.KARTS_VALUE, K.STARTPOS_VALUE, K.OPP_VALUE, K.NEW_VALUE, *(K.RESET_VALUES + 4 * k for k in range(3)),
-                                               K.ITEM_RESPAWN_VALUE, K.ITEM_SPECIAL_VALUE}))
+                                               K.LAPS_VALUE, K.ITEM_RESPAWN_VALUE, K.ITEM_SPECIAL_VALUE}))
         self.assertEqual(sorted(offs), sorted(off for rows in K.ERW_DRAW_ROWS.values() for off in rows))
         self.assertNotIn(K.PERCHAR_VALUE, offs)
         self.assertNotIn(K.ITEM_PERITEM_VALUE, offs)

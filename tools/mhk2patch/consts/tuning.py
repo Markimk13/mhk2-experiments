@@ -200,7 +200,13 @@ ITEMX_STRIDE = 8                # itemx_tab: the rows of each item, 0-terminated
 # (the game's drop: car animation 15, FALL_STORE); RESET_STD, the game's own time, is the length of the drop animation, per
 # character 1.12 to 1.44 s. ROW_BORDER: when it touches the border of the track (surface kind 4), ROW_KEY: after the
 # reset key; both at once in the game. The Wurfloch's hit (also animation 15) keeps its own "Treffer".
-ROW_FALL, ROW_BORDER, ROW_KEY = RESET_ROWS = tuple(range(ROW_VALUE_LAST + 1, ROW_VALUE_LAST + 4))
+# The first row of their tab "Strecke" (until 1.14-pre207 "Reset") is ROW_LAPS, the laps of a championship race (payload/laps.py;
+# user 2026-12-23: "den reset tab nach Strecke umbenennen und als 1. punkt die Rundenzahl mit werten 1-5 erlauben").
+ROW_LAPS = ROW_VALUE_LAST + 1
+LAPS_STD, LAPS_MAX = 3, 5
+LAPS_ROW = (1, LAPS_MAX, 1, LAPS_STD)
+ROW_FALL, ROW_BORDER, ROW_KEY = RESET_ROWS = tuple(range(ROW_LAPS + 1, ROW_LAPS + 4))
+TRACK_ROWS = (ROW_LAPS,) + RESET_ROWS
 RESET_STD, RESET_STEP, RESET_MAX = -5, 5, 100
 RESET_TABLE = ((RESET_STD, RESET_MAX, RESET_STEP, RESET_STD),) + ((0, RESET_MAX, RESET_STEP, 0),) * 2
 RESET_DEFAULTS = tuple(row[3] for row in RESET_TABLE)
@@ -532,7 +538,7 @@ OPP_ITEM_ROWS = (ROW_KARTS, ROW_STARTPOS, ROW_PERCHAR, ROW_OPP, ROW_NEW)
 assert len(OPP_ITEM_ROWS) == OPP_ROWS
 OPP_ITEM_PERCHAR = OPP_ITEM_ROWS.index(ROW_PERCHAR)
 OPP_HIDDEN_ROWS = (ROW_OPP, ROW_NEW)
-OPP_Y_GAP = 16
+OPP_Y_GAP = 16                  # between the groups of a tab: above "Pro Figur", "Pro Item" and the three resets
 OPP_Y_INFO_ON = 313             # the explanation while "Pro Figur" is on: right below "Alle Vorlagen" (else TUNE_Y_INFO, below the fifth row)
 OPP_STANDARD = TUNE_ROWS[ROW_OPP - 1][0]
 assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDARD   # geo_driver.asm (TEMPOSTD), imm8
@@ -620,7 +626,7 @@ PAGE_ITEMD = 0x2A               # "Items": the grid of the settings per item (#4
 PAGE_ITEMX = 0x2B               # "Items": the strengths of one item, or of all (the grid's follow-up)
 PAGE_ERW = 0x2C                 # "Erweitert" (1.14): "Tuning", "Gegner" and "Items" with their values, all at random, all standard
 PAGE_VARS = 0x2E                # "Items": the variants of one item (1.14, in place of PAGE_ITEMX once they are open)
-PAGE_RESET = 0x2F               # "Reset": the three waits before a kart is back on the road (1.14, a tab of its own; user 2026-12-22)
+PAGE_RESET = 0x2F               # "Strecke": the laps and the three waits before a kart is back on the road (1.14, a tab of its own; user 2026-12-22)
 PAGE_TOUR = 0x2D                # the walkthrough: what a step opened (in place of the main menu, once)
 TOUR_Y_TEXT, TOUR_Y_NEXT = 150, 500
 # The lists of presets of "Figuren" (PAGE_FIGL) and "Items" (PAGE_ITML), built like the tuning page
@@ -777,7 +783,7 @@ TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: rig
 # 290 units), touched the names at the columns of "Kart"
 OPP_X_NAMES, OPP_X_VALUES = -455.0, 162.0
 TUNE_Y_BACK = 526
-TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 346, "chars": 428, "items": 264, "erw": 231, "reset": 264, "itemd": 432, "itemx": 372}     # the explanation of the selected row
+TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 346, "chars": 428, "items": 280, "erw": 231, "reset": 313, "itemd": 432, "itemx": 372}     # the explanation of the selected row
 OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Figuren" behind the rows (with "Pro Figur" on,
                                         # in the row below it; else an empty label), then "Zurück"
 # The page "Figuren": the characters' names (right-aligned up to 800 + x), then the columns of
@@ -872,12 +878,12 @@ CHAMP_PICTURE_SMALL = (166.5, 162.0, 188.0, 142.0)               # ... above fou
 CHAMP_X_TRACKS = 140.0          # the track rows' middle, from the middle of the page (the picture's is at -140)
 CHAMP_Y_TRACKS = (169, 207, 245, 283)
 CHAMP_Y_ERW, CHAMP_Y_ERW_LINE = 388, 422
-CHAMP_Y_ERW_UP = 0, 0, 24, 48, 76    # ... both higher by this with 0 to 4 lines ("Tuning", "Gegner", "Items", "Reset" or the grey one; erw_text)
+CHAMP_Y_ERW_UP = 0, 0, 24, 48, 76    # ... both higher by this with 0 to 4 lines ("Tuning", "Gegner", "Items", "Strecke" or the grey one; erw_text)
 CHAMP_LINES = len(CHAMP_Y_ERW_UP) - 1
 CHAMP_Y_GOAL, CHAMP_Y_GOAL_FIRST = 460, 400  # item 11: the walkthrough's next goal (without the button: higher)
 CHAMP_ITEMS_ALL = CHAMP_ITEM_ERW + 3        # the page's items with the button, its line and the goal
 # The four tabs behind "Erweitert" (user 2026-12-21; payload/tabs.py): "Tuning" (PAGE_ERW, only in the tuning class),
-# "Gegner" (PAGE_OPP), "Items" (PAGE_ITEMS), "Reset" (PAGE_RESET). Behind a page's own items (TAB_ITEM0): the four tabs, "Zufall",
+# "Gegner" (PAGE_OPP), "Items" (PAGE_ITEMS), "Strecke" (PAGE_RESET). Behind a page's own items (TAB_ITEM0): the four tabs, "Zufall",
 # "Standard" (of the open tab). PAGE_ERW: the row "Vorlage", "Alle Vorlagen", "Zurück", the "Am Limit" line (empty), the
 # explanation, the row's name, the title. The tabs that are there stand TAB_X_STEP apart around the middle.
 TAB_TUNE, TAB_OPP, TAB_ITEMS, TAB_RESET, TAB_RANDOM, TAB_STD = range(6)
@@ -904,7 +910,7 @@ SUB_PAGES = ((PAGE_KART, 1, EDIT_ROWS + 1),   # page, first row, row behind the 
              (PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM + 1),
              (PAGE_ITEMD, ROW_ITEM_CELL0, ROW_ITEMD_END),
              (PAGE_ITEMX, ROW_ITEMX0, ROW_ITEMX0 + ITEMX_SLOTS),
-             (PAGE_RESET, ROW_FALL, ROW_KEY + 1),
+             (PAGE_RESET, ROW_LAPS, ROW_KEY + 1),
              (PAGE_ERW, 0, 1))                # (row 0: "Vorlage")
 # The tables (1.14, payload/grid.py): the arrow keys move from cell to cell; Enter opens a cell (GRID_OPEN: left /
 # right change it) and closes it. A closed cell is drawn like a button (» «), an open one with its arrows (◀ ▶).
@@ -1011,13 +1017,13 @@ TUNE_LIMIT_ITEM = {"tuning": 7, "erw": ERW_ITEM_LIMIT, "kart": EDIT_ITEM_BACK + 
                    "chars": CHARS_ITEM_SAVE + len(EDIT_BUTTONS),
                    "items": ITEMS_ITEM_LIST + 2,                  # the rows, the button "Items", "Zurück"
                    "itemd": ITEMD_ITEM_SAVE + len(EDIT_BUTTONS),    # the cells, the buttons "Stärken", the five
-                   "reset": len(RESET_ROWS) + 1,    # the rows, "Zurück"
+                   "reset": len(TRACK_ROWS) + 1,    # the rows, "Zurück"
                    "itemx": ITEMX_SLOTS + 1}      # the label's item on each page
 TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 351, "chars": 428, "items": 351, "itemd": 432,
                 "itemx": 372}
 ITEMS_ITEM_TITLE = TUNE_LIMIT_ITEM["items"] + 2 + len(ITEMS_ITEM_ROWS)   # behind the explanation and the names
 OPP_ITEM_TITLE = TUNE_LIMIT_ITEM["opp"] + 2 + len(OPP_ITEM_ROWS)
-RESET_ITEM_TITLE = TUNE_LIMIT_ITEM["reset"] + 2 + len(RESET_ROWS)
+RESET_ITEM_TITLE = TUNE_LIMIT_ITEM["reset"] + 2 + len(TRACK_ROWS)
 TAB_ITEM0 = {PAGE_ERW: ERW_ITEM_TITLE + 1, PAGE_OPP: OPP_ITEM_TITLE + 1, PAGE_ITEMS: ITEMS_ITEM_TITLE + 1,
              PAGE_RESET: RESET_ITEM_TITLE + 1}
 # ... and its button "Weiter" (right in front of the explanation)

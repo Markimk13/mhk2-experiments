@@ -60,7 +60,7 @@ TXT_CHG_ITEM0 = TXT_CHG_CHAR0 + 4
 (TXT_CHG_TEMPO_STD, TXT_CHG_SMART_NO, TXT_CHG_STR_SIZE, TXT_CHG_SHARE_EQUAL, TXT_CHG_SHARE_PLACE, TXT_CHG_DUR_PCT,
  TXT_CHG_LIFE_NEVER, TXT_CHG_VARIANT) = range(TXT_CHG_ITEM0 + len(ITEM_COLS), TXT_CHG_ITEM0 + len(ITEM_COLS) + 8)
 TXT_CHG_LAST = TXT_CHG_VARIANT
-TXT_TAB0, TXT_TAB_ON0 = 1224, 1228       # the tabs "Tuning", "Gegner", "Items", "Reset"; the active one
+TXT_TAB0, TXT_TAB_ON0 = 1224, 1228       # the tabs "Tuning", "Gegner", "Items", "Strecke"; the active one
 # The table behind a list (km_chgm, chg_emit): per subject (the seven characters and "Dein Kart", or the eight items; the
 # last one "Alle") and property a score and the value, two words. Properties: the tuning values, the columns of
 # "Figuren" without "An", or those of the items' grid and from CHG_VAR0 on the variants (value: CHG_VAR_VAL x item + variant).
@@ -165,7 +165,18 @@ assert max(TXT_ITEMD_TIME_INFO.values()) < TXT_PICK
 # part of the line under "Erweitert"
 TXT_RESET_STD, TXT_RESET_NOW = 1210, 1211
 TXT_RESET_ROW0, TXT_RESET_INFO0, TXT_ERW_V_RESET0 = 1212, 1215, 1218
-TXT_RESET_TAB, TXT_ERW_PART_RESET = 1232, 1233       # the explanation on the tab "Reset"; the line of the changed resets under "Erweitert"
+TXT_RESET_TAB, TXT_ERW_PART_RESET = 1232, 1233       # the explanation on the tab "Strecke"; the line of its changed rows under "Erweitert"
+# The laps (ROW_LAPS): the row, its explanation, its part of that line; "Runde %d/N" of the HUD for the other numbers of laps
+# (TXT_HUD_LAPS + N; three: the game's text 100); a lap in the result overlay ("Runde 4: 00:41:20", for the game's texts 361..363)
+TXT_LAPS_ROW, TXT_LAPS_INFO, TXT_ERW_V_LAPS, TXT_HUD_LAPS = 1256, 1257, 1258, 1258
+TXT_LAPS_LINE = TXT_HUD_LAPS + LAPS_MAX + 1
+TXT_LAPS_ALL = 364                  # the game's "Gesamt: %s"
+TXT_LAPS_LINE_SMALL, TXT_LAPS_ALL_SMALL = TXT_LAPS_LINE + 1, TXT_LAPS_LINE + 2      # both smaller: four and five laps
+LAPS_Y0, LAPS_Y_STEP = 190, 40      # the lap lines of the result overlay (the game's); four laps 32, five 28 apart (laps_lines)
+LAP_STORE_SITE = 0x00430702         # car update, a lap done: "fstp [esi+edi*4+22Ch]"
+LAPS_TWO_HOOK, LAPS_TWO_BACK = 0x00422BE5, 0x00422BEF        # result overlay of two players, a column behind its heading
+LAPS_TWO_ORIG = "8B 4C 24 18 53 52 C6 41 50 01"
+LAPS_TWO_WINNER = 0x004231EC        # ... behind its total: the winner's line
 TXT_ROW_NAME_SMALL = 1234           # a preset's name in its row on a tab when it is too wide for large letters (NAME_WIDE): smaller, in the row's middle
 TXT_OPP_TAB, TXT_ITEMS_TAB = 1235, 1236                # what the tabs "Gegner" and "Items" set (while "Pro Figur" / "Pro Item" is off)
 TXT_ERW_ROW_HINT = 1223             # as TXT_ERW_ROW_LABEL, with "Enter: Bearbeiten" above it (on the row of a preset),
@@ -185,7 +196,7 @@ TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, 
     + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,) \
     + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO, TXT_PERITEM_INFO) + tuple(TXT_ITEMD_TIME_INFO.get(cell, TXT_ITEMD_INFO0 + cell[0])
                                                                                        for cell in ITEM_CELLS) \
-    + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS) + tuple(TXT_RESET_INFO0 + k for k in range(len(RESET_ROWS))) \
+    + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS) + (TXT_LAPS_INFO,) + tuple(TXT_RESET_INFO0 + k for k in range(len(RESET_ROWS))) \
     + (TXT_CHAR_STR_INFO,) * CHARS + (TXT_STR_DU_INFO,)
 assert len(TXT_INFO) == ROW_ROWS     # explanation of rows 1.. (the cells, the rows of "Alle Items", the resets)
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
@@ -390,6 +401,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # the page "Items" in this race (#43; items_on at the race start, payload/items.py)
             ("km_respawn", 4),            # the item boxes' respawn time in s (float; 0 before the first race: the game's)
             ("km_reset", 4 * len(RESET_ROWS)),   # the waits of the resets in s in this race (floats; the fall: below 0 the game's time)
+            # the laps of this race (payload/laps.py): what each kart's lap counter (CAR_LAPS) starts at, LAPS_STD - laps, so
+            # that every race ends at the game's 3 (0 before the first race: three laps)
+            ("km_lap0", 4),
+            ("km_lapx", 4 * 2 * LAPS_MAX),   # per human kart: the times of the laps that end below slot 1 (floats; lap_store)
             ("km_key", _KM_BYTES * 4),    # per kart: the race time (float) when a reset key that began a drop was last seen held
             ("km_special", 4),            # the chance of a special item in % (0 outside championships)
             ("km_spec", _KM_BYTES),       # per kart: the variant of the held item (1 "Spezial"; the draw sets it, ActivatePowerUp takes it)
@@ -570,6 +585,7 @@ ERW_DRAWS = (
     (STARTPOS_VALUE, STARTPOS_ROW, (0, 1)),
     (OPP_VALUE, TUNE_ROWS[ROW_OPP - 1], (OPP_STANDARD, 80, 90, 100, 110, 120)),
     (NEW_VALUE, NEW_ROW, tuple(range(NEW_ROW[0], NEW_ROW[1] + 1))),
+    (LAPS_VALUE, LAPS_ROW, tuple(range(1, LAPS_MAX + 1))),
     (RESET_VALUES, RESET_TABLE[0], (RESET_STD, 0, 10, 20, 30)),
     (RESET_VALUES + 4, RESET_TABLE[1], (0, 10, 20, 30)),
     (RESET_VALUES + 8, RESET_TABLE[2], (0, 10, 20, 30)),
@@ -578,7 +594,7 @@ ERW_DRAWS = (
 )
 ERW_DRAW_ROWS = {TAB_OPP: {KARTS_VALUE: ROW_KARTS, STARTPOS_VALUE: ROW_STARTPOS, OPP_VALUE: ROW_OPP, NEW_VALUE: ROW_NEW},
                  TAB_ITEMS: {ITEM_RESPAWN_VALUE: ROW_ITEM_RESPAWN, ITEM_SPECIAL_VALUE: ROW_ITEM_SPECIAL},
-                 TAB_RESET: {RESET_VALUES + 4 * k: row for k, row in enumerate(RESET_ROWS)}}       # per tab its values and their rows
+                 TAB_RESET: {LAPS_VALUE: ROW_LAPS, **{RESET_VALUES + 4 * k: row for k, row in enumerate(RESET_ROWS)}}}       # per tab its values and their rows
 assert all(-0x8000 <= v < 0x8000 for _, _, values in ERW_DRAWS for v in values)
 
 

@@ -3,24 +3,24 @@
 # Advanced: all settings of a championship
 
 The page *Advanced* (*Erweitert*) has all settings of your championship on four tabs: the kart (only in
-the tuning class), the opponents, the items and the wait before a kart is back on the road. Each tab can also draw its settings at random, or set
+the tuning class), the opponents, the items and the track. Each tab can also draw its settings at random, or set
 everything back.
 
 ## Where to find it
 
 1. Go to the page *Select Championship* (*Meisterschaft wählen*), in any class.
 2. Select the button *Advanced*. The lines below the button name what you changed: *Opponents* (*Gegner*),
-   *Items* and *Reset*. A part that is as in the game has no line. In the tuning class, the line *Tuning* with
+   *Items* and *Track* (*Strecke*). A part that is as in the game has no line. In the tuning class, the line *Tuning* with
    the preset is always there. A line shows the settings that you changed and then
    the preset, such as *Opponents: karts 20, Giants*. Without a preset, it shows only the changed
-   settings, such as *Opponents: Pace 120 %, karts 20* or *Reset: water 2 s*. The pause page (Esc in the race)
+   settings, such as *Opponents: Pace 120 %, karts 20* or *Track: laps 5, water 2 s*. The pause page (Esc in the race)
    shows the same lines, without *Tuning*.
 
 A grey line below these lines tells you about the [highscore lists](opponents.md#highscores):
 
 | Grey line | Meaning |
 | --- | --- |
-| *No custom settings* (*Keine eigenen Einstellungen*) | You changed nothing on *Opponents*, *Items* and *Reset*. The result goes into the usual list. |
+| *No custom settings* (*Keine eigenen Einstellungen*) | You changed nothing on *Opponents*, *Items* and *Track*. The result goes into the usual list. |
 | *Does not count as custom settings in the highscore lists* (*Zählt in den Bestenlisten nicht als eigene Einstellungen*) | You changed only settings that count as the game's race, such as *Starting position*. The result goes into the usual list. |
 | No grey line | The result goes into the list of your own settings. |
 
@@ -44,7 +44,7 @@ At the top are the tabs. The orange one is open. The page starts on *Opponents*.
 | *Tuning* | Only in the tuning class. The preset of your kart, see [Tuning class](tuning-class.md) |
 | *Opponents* (*Gegner*) | The settings of the computer karts, see [Opponents](opponents.md) |
 | *Items* | The settings of the items, see [Items](items.md) |
-| *Reset* | How long a kart waits until it is back on the road, see [The tab *Reset*](#the-tab-reset) |
+| *Track* (*Strecke*) | The number of laps, and how long a kart waits until it is back on the road, see [The tab *Track*](#the-tab-track) |
 
 - On a tab, press ← or → to open the next one. *Q* and *E* do the same from everywhere on the page.
 - *Random*, *Defaults* and *Next* stay selected when you press *Q* or *E*. From a row, the selection moves to the new tab.
@@ -126,19 +126,25 @@ text says what you can set on the tab. You see it while the cursor is on the tab
 The largest change comes first. Half as much counts the same as twice as much. When there is not enough
 room, the text ends with the number of values that are missing, such as *+ 5 more*.
 
-### The tab *Reset*
+### The tab *Track*
 
-The three rows of this tab set how long a kart waits until the game puts it back on the road. They hold in
-every class and for all karts. Only the *Reset key* is for the players alone.
+The first row sets how many laps each race of a championship has. The three rows below set how long a kart waits
+until the game puts it back on the road. All of them hold in every class and for all karts. Only the *Reset key* is
+for the players alone.
 
-![tab Reset](../screenshots/35-reset.png)
+![tab Track](../screenshots/35-track.png)
 
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
+| *Laps* (*Runden*) | 1 to 5 | 3 | How many laps a race has |
 | *Water / abyss* (*Wasser / Abgrund*) | *default* (*Standard*), *at once* (*sofort*), 0.5 s to 10 s | *default* | How long a kart waits after a fall into water or off the track |
 | *Track border* (*Streckenrand*) | *at once* (*sofort*), 0.5 s to 10 s | *at once* | How long a kart waits after it touches the border of the track |
 | *Reset key* (*Reset-Taste*) | *at once* (*sofort*), 0.5 s to 10 s | *at once* | How long your kart waits after you press the reset key |
 
+- ***Laps*:** the race ends when you finish the last lap. The display in the race and the result page show all laps. The
+  points stay the same.
+- ***Laps* and achievements:** with 1 or 2 laps, a won race or championship does not count for achievements. It
+  counts in the stats and for the [walkthrough](walkthrough.md).
 - ***Water / abyss*:** *default* is the time of the game, 1.1 to 1.4 s by character.
 - ***Track border*:** in the game, a kart that touches the border is back at once. With a time, it
   falls out of sight first, as in water.
@@ -147,7 +153,7 @@ every class and for all karts. Only the *Reset key* is for the players alone.
   while your kart falls or an item holds it.
 
 When an item hits the kart before or during a fall, the later end counts, see [Hit](items.md#hit).
-Time trials and challenges always use the times of the game.
+Time trials, duels and challenges always use the times of the game. Time trials and duels always have three laps.
 
 ### Random
 
@@ -165,8 +171,9 @@ It also draws the settings that no preset holds. Each value is as likely as the 
 | *Opponents* | *Starting position* (*Startplatz*) | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) |
 | *Opponents* | *Pace* (*Tempo*) | *default* (*Standard*), 80 % to 120 % in steps of 10 % |
 | *Opponents* | *Improved opponents* (*Verbesserte Gegner*) | 0 to 6 |
-| *Reset* | *Water / abyss* (*Wasser / Abgrund*) | *default* (*Standard*), *at once* (*sofort*), 1 s, 2 s, 3 s |
-| *Reset* | *Track border* (*Streckenrand*), *Reset key* (*Reset-Taste*) | *at once* (*sofort*), 1 s, 2 s, 3 s |
+| *Track* | *Laps* (*Runden*) | 1, 2, 3, 4, 5 |
+| *Track* | *Water / abyss* (*Wasser / Abgrund*) | *default* (*Standard*), *at once* (*sofort*), 1 s, 2 s, 3 s |
+| *Track* | *Track border* (*Streckenrand*), *Reset key* (*Reset-Taste*) | *at once* (*sofort*), 1 s, 2 s, 3 s |
 | *Items* | *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s |
 | *Items* | *Special items* (*Spezial-Items*) | 0 % to 50 % in steps of 10 % |
 

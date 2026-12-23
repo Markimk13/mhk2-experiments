@@ -14,7 +14,7 @@ BASE = 0x008D6000
 class Storage(unittest.TestCase):
     def test_rows(self):
         self.assertEqual(K.RESET_ROWS, (K.ROW_FALL, K.ROW_BORDER, K.ROW_KEY))
-        self.assertEqual(K.ROW_FALL, K.ROW_VALUE_LAST + 1)
+        self.assertEqual((K.ROW_LAPS, K.ROW_FALL), (K.ROW_VALUE_LAST + 1, K.ROW_VALUE_LAST + 2))
         self.assertEqual(K.ROW_ROWS, K.ROW_KEY + K.CHARS + 1)      # "Stärke" and its "Du" behind them
         self.assertEqual(K.RESET_DEFAULTS, (-5, 0, 0))             # the game: its own time, at once, at once
         for k, row in enumerate(K.RESET_ROWS):
@@ -24,10 +24,11 @@ class Storage(unittest.TestCase):
             self.assertEqual(K.row_offset(row), K.RESET_VALUES + 4 * k)
 
     def test_fields(self):
-        end = K.RESET_VALUES + 4 * len(K.RESET_ROWS)
+        end = K.LAPS_VALUE + 4
         self.assertEqual((K.RESET_VALUES, K.RESET_MARK), (K.OWN_OPP, K.OWN_OPP_MARK))
         self.assertLessEqual(end, K.RESET_MARK)
-        self.assertEqual(K.RESET_MAGIC.to_bytes(4, "little"), b"RSET")
+        self.assertEqual(K.RESET_MAGIC.to_bytes(4, "little"), b"RSE2")
+        self.assertEqual(K.RESET_MAGIC_OLD.to_bytes(4, "little"), b"RSET")
         for lo, hi in ((K.TUNE_VALUES, K.TUNE_VALUES + 4 * K.PRESET_VALUES), (K.OWN_BASE, K.OWN_BASE + 8 * 0x20)):
             for at in (K.RESET_VALUES, end - 4, K.RESET_MARK):
                 self.assertFalse(lo <= at < hi, hex(at))

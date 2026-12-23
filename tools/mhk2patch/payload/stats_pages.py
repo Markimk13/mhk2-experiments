@@ -7,6 +7,7 @@ from ..asm import _imm, _le
 from ..consts import *
 from ..model import trophy_layout
 from .common import *
+from .ops import at, ins
 
 
 def st_label(a, y):                     # the text at +100h as the values' label at y, with the names' label
@@ -72,6 +73,7 @@ def emit_trophy_and_highscore_pages(a):
     st_inc(a, "champs")
     a.call("ach_hundred")                                 # Hundert gegen 49 (1.14)
     a.call("tour_win")                                    # the walkthrough: the next step (1.14)
+    ins(a, f"cmp [ebp+{at(a, 'km_lap0')}],0; jg. trophy_build_labels")      # races of fewer than three laps: no achievement
     a.raw("8B 43 10", "mov         eax,dword ptr [ebx+10h]")
     a.raw("83 F8 06", "cmp         eax,6")
     a.jcc_short("jae", "trophy_build_labels")

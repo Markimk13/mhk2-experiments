@@ -147,7 +147,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   through the items of a page by their number. So a hook in front of the page's input handler
   puts the button, the tenth item, between the tracks and *Starte Meisterschaft* for ↑ and ↓.
 - **Erweitert** (1.14, `payload/tabs.py`). The four tabs are four menu pages: 2Ch *Tuning*, 21h *Gegner*,
-  28h *Items* and 2Fh *Reset*. `sub_build` builds each one, and `tabs_build` adds the same seven items behind
+  28h *Items* and 2Fh *Strecke*. `sub_build` builds each one, and `tabs_build` adds the same seven items behind
   the page's own: the four tabs, *Zufall*, *Standardwerte* (`TAB_ITEM0`) and the labels *Q / E* and the hint of *R* and *Entf*. A tab that is not open is
   an empty label, which the keys skip. `tab_nav` takes the place of the game's `Menu::Navigate` on these
   pages. It finds the next item from the places of the items, like in the tables. `rep_update` reads Q and E and notes a new press in `km_tabkey` (`TAB_KEYS`).
@@ -169,7 +169,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   game's value, that of a built-in preset or that of an own one (`HOT_BACK`, `hot_from`). For the variants, `vars_what` does it.
 - ***Zufall* and *Standardwerte* of a tab** (1.14, `payload/advanced.py`). They change the tab in `km_tab`, the open one.
   *Zufall* leaves the switches *Pro Figur* and *Pro Item* and every hidden row alone (`opp_hidden`). *Zufall* uses the draws of the three lists' own *Zufall*. The
-  other rows of *Gegner*, *Items* and *Reset* each take a value of a table (`ERW_DRAWS`, the game's `rand() % n`).
+  other rows of *Gegner*, *Items* and *Strecke* each take a value of a table (`ERW_DRAWS`, the game's `rand() % n`).
 - **More karts** (1.14). The race setup (fn 0x408540) makes 7 cars when a race has computer
   karts (`mov esi, 7` at 0x409443). The hook `kart_count` takes the value of *Computer-Karts*
   plus 1 instead, clamped to 2..50 (3..50 with two players). The car list and the ranking of the race object are already
@@ -191,8 +191,8 @@ and 7700 bytes of data in a new section, `.mod200`.
   update calls fn 0x437920 (at 0x406E7D). For each missing lap, the game writes the mean of the
   kart's finished laps, or 90 s without one, and then adds up to 1 s until the kart is behind the
   one in front. The distance left did not count, so karts 1.6 laps back got 0.06 s. `finish_times`
-  takes its place: T is the time of the kart that has just come in, D the laps a kart has
-  driven (its progress car+220h against the one of that kart). Its time is T + (3 − D) × T / D,
+  takes its place: T is the time of the kart that has just come in, N the laps of the race, D the laps a kart has
+  driven (its progress car+220h against the one of that kart). Its time is T + (N − D) × T / D,
   with D at least 1 in the pace. Finished laps keep their times. Before that, it
   sets the karts to "done" and calls the sort of the places (fn 0x438090), which fixes the final
   order. The game did that one frame later, so two karts side by side could change places after
@@ -329,6 +329,16 @@ and 7700 bytes of data in a new section, `.mod200`.
     range), the place and lap counting (progress along the track), the stuck and reset checks
     (distance moved per second), sparks and dust (they come from the wheels, which already sit
     at the kart's size).
+- **The number of laps** (1.14: *Runden*, `payload/laps.py`). The game counts the laps of a kart at car+264h and compares them
+  with 3 in many places: the end of the race, the lap timer, the HUD, the sort of the places. The patch does not change these
+  tests. In a race of N laps, every counter starts at 3 − N instead (`km_lap0`, written by `lap_prog` until the start), so
+  the race still ends at 3. `laps_on` sets it at the race start, in modes 1 and 3 only.
+  - *Lap times*: the car has three slots at +258h, and the game writes a lap to slot *counter*. With four or five laps, the counter
+    starts below 0, and the slot would be the best lap or the lap timer. The hook `lap_store` (0x430702) adds these laps to the
+    first slot. The three slots always add up to the race time. `km_lapx` keeps each of these laps for the human players.
+  - *Display*: the HUD subtracts `km_lap0` and takes the text with the correct total. `laps_lines` writes the result page.
+  - *Achievements*: `st_finish` and the trophy page skip the ones for a win when `km_lap0` is above 0. *Erzfeind* and
+    *Geschenkesammler* need every lap of a race of at least three laps.
 - **The waits before a reset** (1.14: *Wasser / Abgrund*, *Streckenrand*, *Reset-Taste*). At the race start,
   `items_on` writes them into `km_reset`, three floats in seconds. They count in modes 1 and 3 only. In time
   trials and challenges they stay below 0, 0 and 0: the game's times.
@@ -891,7 +901,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   groups (x, z and radius of each row or single box; made from the tracks' `objects.txt` by
   `.claude/sandbox/tools/box_groups.py`). A hook where a kart takes a box (0x45889D) puts the
   box's group into a mask when the kart is player 1. Each new lap of player 1 checks the mask
-  of the lap before; the finish checks the last lap. All three laps with every group earn it.
+  of the lap before; the finish checks the last lap. Every lap of a race of at least three laps with every group earns it.
 - **Two-player races (1.13).** In modes 2 (duel) and 3 (championship of two), player 1 counts
   for the stats, the `a_*` and the achievements as in a race of one player. Player 2 counts for
   nothing. A duel has no computer karts: `st_finish` skips `opp_races`, places, wins and the win
@@ -1110,7 +1120,7 @@ patch keeps its records.
   | 0x2D6C | `WELT`: this save has eight values |
   | 0x2D70 | The number of the preset copied last. Up to 1.6, the gravity was here. |
   | 0x2D74 | `GEGN` (1.9): this save has *Tempo*, the ninth value at 0x2E68 |
-  | 0x2D7C | 1.9 only: *Tempo* of the own slots, eight words, with the marker `OPPS` at 0x2D8C. 1.10 does not read it. Since 1.14: *Wasser / Abgrund*, *Streckenrand* and *Reset-Taste*, three dwords in tenths of a second (−5 *Standard*), with the marker `RSET` at 0x2D8C. Without `RSET`, the game sets −5, 0 and 0. |
+  | 0x2D7C | 1.9 only: *Tempo* of the own slots, eight words, with the marker `OPPS` at 0x2D8C. 1.10 does not read it. Since 1.14: *Wasser / Abgrund*, *Streckenrand* and *Reset-Taste*, three dwords in tenths of a second (−5 *Standard*), then *Runden* at 0x2D88 (1 to 5), with the marker `RSE2` at 0x2D8C. A save with `RSET` (1.14-pre164 to pre207) keeps its three times and gets 3 laps. Without a marker, the game sets −5, 0, 0 and 3. |
   | 0x2D90 | `NEWG` (1.10): *Verbesserte Gegner* is the dword at 0x2E6C, behind the nine values |
   | 0x2D94 | `STDG` (1.10): the two values of *Gegner* hold for every class. Without it, the game takes *Standard* and 0, and the first page that shows them saves these. |
   | 0x2D98 | `FREI` (1.10): *Alles freigeschaltet* is on |

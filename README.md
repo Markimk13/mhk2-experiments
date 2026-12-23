@@ -155,7 +155,7 @@ extreme but still race well. → [Tuning class](docs/tuning-class.md)
 ![tuning page](screenshots/08-tuning-page.png)
 
 **Advanced.** The button *Advanced* (*Erweitert*) on the page *Select Championship* has all settings
-of your championship on four tabs: tuning, opponents, items and the wait before a kart is back on the road. On each tab, *Random* (*Zufall*) draws
+of your championship on four tabs: tuning, opponents, items and the track (the number of laps and the wait before a kart is back on the road). On each tab, *Random* (*Zufall*) draws
 a preset and the other settings, and *Defaults* (*Standardwerte*) goes back to the original game.
 The new settings open step by step: each championship that you win opens the next ones, and a page
 in the game explains them.

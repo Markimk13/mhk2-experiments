@@ -1,5 +1,5 @@
 """The four tabs behind "Erweitert" (user 2026-12-21): "Tuning" (PAGE_ERW, only in the tuning class), "Gegner"
-(PAGE_OPP) "Items" (PAGE_ITEMS) and "Reset" (PAGE_RESET). Each is a page of its own (sub_build) that gets the same tab row, "Zufall"
+(PAGE_OPP) "Items" (PAGE_ITEMS) and "Strecke" (PAGE_RESET). Each is a page of its own (sub_build) that gets the same tab row, "Zufall"
 and "Standard" (tabs_build). The row of a preset (row 0 "Vorlage", "Pro Figur", "Pro Item") steps through
 the presets with left and right (tab_step) and opens its table with Enter (tab_enter). While no other row is
 selected, the explanation says what the tab's settings do (tab_info, changes.py).
@@ -11,7 +11,7 @@ from .common import *
 from .ops import at, ins
 
 SEL, PAGE, ITEMS = "[esi+0x148]", "[esi+0x140]", "[esi+0x134]"
-# per tab: its page, the item of the row with the preset, the one of "Alle Vorlagen" ("Reset" has none), the explanation
+# per tab: its page, the item of the row with the preset, the one of "Alle Vorlagen" ("Strecke" has none), the explanation
 TABS = ((PAGE_ERW, 0, ERW_ITEM_LIST, "erw"), (PAGE_OPP, OPP_ITEM_PERCHAR, OPP_ITEM_CHARS, "opp"),
         (PAGE_ITEMS, ITEMS_ITEM_PERITEM, ITEMS_ITEM_LIST, "items"), (PAGE_RESET, None, None, "reset"))
 assert len(TABS) == TABS_N == TAB_RANDOM

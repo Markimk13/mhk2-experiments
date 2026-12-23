@@ -309,12 +309,15 @@ def emit_own_presets(a):
     a.label("std_done")
     # The resets (RESET_ROWS): a save without them has the game's times; the builds 1.14-pre134 to pre163 had one
     # value in % ("FALL"), which becomes the time after a fall, to the nearest half second (model.fall_convert)
+    # Before 1.14-pre208 (RESET_MAGIC_OLD) without the number of laps: LAPS_STD, as for any other value outside 1..LAPS_MAX.
     old = [f"mov ecx,{RESET_STD}"]
+    ins(a, f"cmp [eax+{RESET_MARK}],{RESET_MAGIC_OLD}; jne reset_laps; mov [eax+{RESET_MARK}],{RESET_MAGIC}; mov [eax+{LAPS_VALUE}],{LAPS_STD}", "reset_laps:")
     old += [f"cmp [eax+{RESET_MARK}],{FALL_OLD_MAGIC}; jne reset_old; mov edx,[eax+{FALL_OLD}]; cmp edx,{FALL_OLD_STD}; je reset_old",
             f"cmp edx,{4 * FALL_OLD_STD}; ja reset_old; push eax; lea eax,[edx+20]; mov ecx,40; xor edx,edx; div ecx; lea ecx,[eax+eax*4]; pop eax"]
     ins(a, f"cmp [eax+{RESET_MARK}],{RESET_MAGIC}; je reset_done", *old, f"reset_old:; mov [eax+{RESET_VALUES}],ecx",
         *(f"mov [eax+{RESET_VALUES + 4 * k}],{RESET_DEFAULTS[k]}" for k in range(1, len(RESET_ROWS))),
-        f"mov [eax+{RESET_MARK}],{RESET_MAGIC}; reset_done:")
+        f"mov [eax+{RESET_MARK}],{RESET_MAGIC}; mov [eax+{LAPS_VALUE}],{LAPS_STD}; reset_done:")
+    ins(a, f"mov ecx,[eax+{LAPS_VALUE}]; dec ecx; cmp ecx,{LAPS_MAX}; jb reset_laps_ok; mov [eax+{LAPS_VALUE}],{LAPS_STD}; reset_laps_ok:")
     a.raw("81 B8 %s %s" % (_le(TUNE_MARK), _le(TUNE_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (TUNE_MARK, _imm(TUNE_MAGIC)))
     a.jcc_short("je", "tune_defaults_done")
@@ -593,6 +596,7 @@ def emit_value_texts(a):
     a.call("tune_row_ptr")
     a.raw("8B 0A", "mov         ecx,dword ptr [edx]")
     ins(a, f"test ecx,ecx; je tune_text_off; cmp edi,{ROW_PERCHAR}; je tune_text_figl; cmp edi,{ROW_ITEM_PERITEM}; je tune_text_itml", "tune_text_off:")
+    ins(a, f"cmp edi,{ROW_LAPS}; jne tune_text_not_laps; push ecx; push {TXT_LAPS_ROW}; push esi; call tune_printf; add esp,12; jmp. tune_text_done; tune_text_not_laps:")
     ins(a, f"cmp edi,{ROW_FALL}; jb tune_text_not_reset; cmp edi,{ROW_KEY}; ja tune_text_not_reset",      # "Reset-Taste: 1.5 s"
         f"sub esp,32; mov eax,ecx; mov edx,esp; call reset_text; mov eax,esp; push eax; lea eax,[edi+{TXT_RESET_ROW0 - ROW_FALL}]",
         "push eax; push esi; call tune_printf; add esp,44; jmp. tune_text_done", "tune_text_not_reset:")
@@ -894,7 +898,8 @@ def emit_value_texts(a):
     a.label("tune_row_ptr")
     d = CHAR_SIZE_VALUES - 4 * ROW_CHAR_STR            # "Stärke": in the second byte of "Größe" (char_size_pack)
     ins(a, f"lea edx,[ebx+edi*4+{d}]; cmp edi,{ROW_CHAR_STR}; jae. tune_row_ptr_done",
-        f"lea edx,[ebx+edi*4+{RESET_VALUES - 4 * ROW_FALL}]; cmp edi,{ROW_FALL}; jae. tune_row_ptr_done")      # the resets
+        f"lea edx,[ebx+edi*4+{RESET_VALUES - 4 * ROW_FALL}]; cmp edi,{ROW_FALL}; jae. tune_row_ptr_done",      # the resets
+        f"lea edx,[ebx+{LAPS_VALUE}]; cmp edi,{ROW_LAPS}; je. tune_row_ptr_done")
     a.raw("8D 94 BB " + _le(TUNE_VALUES - 4), "lea         edx,[ebx+edi*4+%08Xh]" % (TUNE_VALUES - 4))
     a.raw("83 FF %02X" % ROW_PERCHAR, "cmp         edi,%s" % _imm(ROW_PERCHAR))
     a.jcc_short("jb", "tune_row_ptr_done")

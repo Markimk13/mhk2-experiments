@@ -6,6 +6,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import at, ins
 
 
 def time_line(a, src_disp, text_id):    # the text at +40h: text_id with the time at [ebx+src_disp]
@@ -149,17 +150,18 @@ def emit_race(a):
 def emit_hud(a):
     """A challenge's HUD: the metres left (ch_lapid, ch_lapnum) and the stretch on the minimap
     (ch_mapcol)."""
-    # Hud::Draw, the lap line: text 100 or, in a challenge, TXT_CH_LEFT. edx = the string, eax =
+    # Hud::Draw, the lap line: text 100 ("Runde %d/3"), TXT_HUD_LAPS + the laps of this race or, in a challenge, TXT_CH_LEFT. edx = the string, eax =
     # the font, ecx free.
     a.label("ch_lapid")
     a.raw("55", "push        ebp")
     a.call("tune_base")
     t_active(a)
-    a.raw("5D", "pop         ebp")
     a.jcc_short("jne", "ch_lapid_ch")
+    ins(a, f"mov ecx,[ebp+{at(a, 'km_lap0')}]; pop ebp; test ecx,ecx; je lapid_game; neg ecx; add ecx,{TXT_HUD_LAPS + LAPS_STD}; push ecx; jmp ch_lapid_rest", "lapid_game:")
     a.raw("6A 64", "push        64h")                # displaced
     a.jmp_short("ch_lapid_rest")
     a.label("ch_lapid_ch")
+    a.raw("5D", "pop         ebp")
     a.raw("6A %02X" % TXT_CH_LEFT, "push        %s" % _imm(TXT_CH_LEFT))
     a.label("ch_lapid_rest")
     a.raw("52", "push        edx")                   # displaced
@@ -173,6 +175,7 @@ def emit_hud(a):
     a.raw("42", "inc         edx")
     a.raw("55", "push        ebp")
     a.call("tune_base")
+    ins(a, f"sub edx,[ebp+{at(a, 'km_lap0')}]")
     t_active(a)
     a.jcc_short("je", "ch_lapnum_done")
     a.raw("50", "push        eax")
@@ -268,14 +271,14 @@ def emit_result(a):
     a.raw("55", "push        ebp")
     a.call("tune_base")
     t_active(a)
-    a.raw("5D", "pop         ebp")
-    a.jcc_short("jne", "ch_result_ch")
+    ins(a, f"jne ch_result_ch; cmp [ebp+{at(a, 'km_lap0')}],0; pop ebp; jne. laps_one")      # another number of laps
     a.raw("53", "push        ebx")                                               # displaced
     a.raw("53", "push        ebx")
     a.call(0x004017F0)
     a.jmp(CH_RESULT_BACK)
 
     a.label("ch_result_ch")
+    a.raw("5D", "pop         ebp")
     a.call("ch_result_lines")
     a.jmp(CH_RESULT_END)
 

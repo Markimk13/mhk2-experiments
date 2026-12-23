@@ -130,7 +130,7 @@ def emit_pause_info(a):
     a.raw("61", "popad")
     a.jmp(PAUSE_PAGE_DONE)
 
-    # Appends the lines "Gegner", "Items" and "Reset" as they stand under the button "Erweitert" (erw_lines: only what is
+    # Appends the lines "Gegner", "Items" and "Strecke" as they stand under the button "Erweitert" (erw_lines: only what is
     # changed) to the text at edi, with the format eax (one %s), and moves the page's volumes and buttons PAUSE_Y_LINE
     # down for each. A save without the fields gets them first (tune_defaults). Not in a time trial or a duel (no
     # computer karts; "Items" counts in championships only, items_on).

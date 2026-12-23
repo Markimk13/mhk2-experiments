@@ -187,9 +187,11 @@ assert (TOUR_CHARS, TOUR_ITEMS) == (TOUR_OLD_ITEMS, TOUR_OLD_CHARS)
 # three are now): it becomes the time after a fall (model.fall_convert).
 RESET_VALUES = OWN_OPP
 RESET_MARK = OWN_OPP_MARK
-RESET_MAGIC = 0x54455352        # "RSET"
+RESET_MAGIC = 0x32455352        # "RSE2"
+RESET_MAGIC_OLD = 0x54455352    # "RSET": 1.14-pre164 to pre207, the three resets without the laps (they become LAPS_STD)
+LAPS_VALUE = RESET_VALUES + 4 * len(RESET_ROWS)     # ROW_LAPS: the laps of a championship race, 1 to LAPS_MAX (anything else: LAPS_STD)
 FALL_OLD, FALL_OLD_MAGIC, FALL_OLD_STD = TOUR_PEND + 4, 0x4C4C4146, 100         # "FALL"
-assert FALL_OLD + 4 == TUNE_VALUES - 0x80 and RESET_VALUES + 4 * len(RESET_ROWS) <= RESET_MARK
+assert FALL_OLD + 4 == TUNE_VALUES - 0x80 and LAPS_VALUE + 4 <= RESET_MARK
 TOUR_PAGES = TOUR_VARS
 TOUR_DONE_ALL = sum(1 << n for n in range(TOUR_TUNE, TOUR_PAGES + 1))
 TOUR_DONE_OLD = 1 << TOUR_TUNE | 1 << TOUR_TUNE_ALL      # (of TOUR_MAGIC2: the whole tuning page is open)
@@ -348,7 +350,9 @@ assert max(CHARS_PRESET_ROWS, len(ITEM_CELLS)) <= LIST_VALUES and OWN_LIST + 4 <
 
 
 def row_offset(row):
-    """Where the dword of value row `row` (1..ROW_ITEM_LAST, RESET_ROWS, ROW_CHAR_STR..) is in GameParameters (tune_row_ptr)."""
+    """Where the dword of value row `row` (1..ROW_ITEM_LAST, TRACK_ROWS, ROW_CHAR_STR..) is in GameParameters (tune_row_ptr)."""
+    if row == ROW_LAPS:
+        return LAPS_VALUE
     if row in RESET_ROWS:
         return RESET_VALUES + 4 * (row - ROW_FALL)
     if row >= ROW_CHAR_STR:                     # "Stärke": in the "Größe" of the same character (char_size_pack)

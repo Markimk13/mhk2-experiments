@@ -367,8 +367,8 @@ def erw_parts(on, preset, std, rows, more):
 
 def erw_line(texts, opp=(), items=(), tune=None, resets=(), custom=None):
     """The lines under the button "Erweitert" (erw_text), and without "Tuning" on the pause page (erw_lines): "Tuning",
-    "Gegner", "Items", "Reset". texts: id -> text; opp, items: what erw_parts returns; tune: the name of the tuning
-    values' preset in the tuning class; resets: the texts of the changed resets. Without a changed value: no line.
+    "Gegner", "Items", "Strecke". texts: id -> text; opp, items: what erw_parts returns; tune: the name of the tuning
+    values' preset in the tuning class; resets: the texts of the changed rows of "Strecke". Without a changed value: no line.
     custom: opp_custom of the settings, for the grey last line of the championship page (None: the pause page, none);
     own settings always have a line, because hidden rows do not count."""
     opp, items = (", ".join(t if isinstance(t, str) else texts[name0 + t] for t in part)
@@ -1065,7 +1065,7 @@ def chars_convert(perchar, preset):
 
 def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None, char_on=None,
                sizes=None, respawn=RESPAWN_STD, special=0, peritem=0, cells=None, resets=RESET_DEFAULTS,
-               block=None):
+               block=None, laps=LAPS_STD):
     """Do the "Gegner" settings of a championship differ from the stock race (ch_custom, issue #41
     point 3)? Then its result goes into the class's list of own settings (champ_index, custom).
     `karts` the row "Karts" (KARTS_RANDOM: "Zufall"), `tempo` the row "Tempo", `perchar` the row
@@ -1079,8 +1079,8 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
     "Pro Item" on (`peritem`, #43 point 3) not "Spezial-Items" but the grid's cells (`cells`, in the
     order of ITEM_CELLS; None: the game's): any cell other than the game's value, and the variants (`block`,
     vars_custom), which stand in for their item's cell "Spezial". A row that the page hides counts for nothing. `resets`: the three
-    resets (reset_custom)."""
-    if tuple(resets) != RESET_DEFAULTS:
+    resets, `laps` the number of laps (reset_custom)."""
+    if tuple(resets) != RESET_DEFAULTS or laps != LAPS_STD:
         return True
     if karts != KARTS_STOCK or respawn != RESPAWN_STD or (perchar == PERCHAR_OFF and tempo != OPP_STANDARD):
         return True
@@ -1102,14 +1102,14 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
 
 def ach_hundred(cls, humans, karts, points, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None,
                 char_on=None, sizes=None, respawn=RESPAWN_STD, special=0, peritem=0, cells=None,
-                resets=RESET_DEFAULTS):
+                resets=RESET_DEFAULTS, laps=LAPS_STD):
     """Hundert gegen 49 (1.14, #41 point 6; ach_hundred at the trophy page): a championship of
     250 cc (`cls`) with one player (`humans`) and 49 computer karts (`karts` of the race, km_n)
     that ends with HUNDRED_POINTS for player 1 (`points`, km_pts of kart 0). The other settings
     of "Gegner" must be stock as for the highscores (opp_custom without the karts): "Startplatz"
     and "Verbessert" may be anything."""
     return (cls == ACH_CLASS and humans == 1 and karts == ACH_OPP + 1 and points >= HUNDRED_POINTS
-            and not opp_custom(KARTS_STOCK, tempo, perchar, char_tempo, char_on, sizes, respawn, special, peritem, cells, resets))
+            and not opp_custom(KARTS_STOCK, tempo, perchar, char_tempo, char_on, sizes, respawn, special, peritem, cells, resets, laps=laps))
 
 
 def ach_rival(place, humans, karts, tempo=OPP_STANDARD, new_value=0, perchar=PERCHAR_OFF, char=0,
@@ -1168,19 +1168,21 @@ def kart_strength(kart, humans, chars, sizes, du, counts=True):
     return strength if 0 < strength <= SIZE_ROW[1] else size
 
 
-def finish_times(karts):
+def finish_times(karts, race_laps=LAPS_STD):
     """The lap times at the race end (payload/finish_times.py). `karts` in race order: (laps,
     progress, times of its finished laps). The one through with the longest time T has just come in;
     a kart on the road drives on at T / (laps driven), at most T per lap, and stays behind the kart
-    in front, by FINISH_GAP where the estimate would not."""
+    in front, by FINISH_GAP where the estimate would not. In a race of `race_laps` laps the counter `laps` starts at
+    3 - race_laps, and the first of the three slots has the sum of the laps up to its own (lap_store)."""
     T, line = max((sum(t), p) for laps, p, t in karts if laps >= 3)
     out, front = [], 0.0
     for laps, p, done in karts:
         t = list(done[:3])
         if laps < 3:
             r = min(max(line - p - (2 - laps), 0.0), 1.0)
-            pace = T / max(laps + 1 - r, 1.0)
-            t = t[:laps] + [T - sum(t[:laps]) + r * pace] + [pace] * (2 - laps)
+            pace = T / max(laps + 1 - (LAPS_STD - race_laps) - r, 1.0)
+            slot = max(laps, 0)
+            t = t[:slot] + [T - sum(t[:slot]) + (r + slot - laps) * pace] + [pace] * (2 - slot)
             if sum(t) <= front:
                 t[2] += front - sum(t) + FINISH_GAP
         front = sum(t)

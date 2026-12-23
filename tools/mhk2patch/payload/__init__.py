@@ -48,12 +48,13 @@ the two passes of build_payload resolve labels that are defined further down (a.
     water                the invisible water of Sumpf and the catch plane under its low bridge, lower in races
     finish_times         the times of the karts still on the road when the race ends
     update_check         the update check and its button
+    laps                 the number of laps of a championship race
     logo                 the word EXPERIMENTS on the main menu's logo and the loading screens
     data                 the tables, numbers and strings behind the code
 """
 from . import (
     advanced, changes, challenge_list, challenge_list_page, challenge_pages, challenges, chars_list, classes, common, data,
-    debug_hud, finish_times, gegner_ach, highscores, hud, items, items_list, kart_size, limit, list_slots, logo, menu,
+    debug_hud, finish_times, gegner_ach, highscores, hud, items, items_list, kart_size, laps, limit, list_slots, logo, menu,
     grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, stats,
     stats_finish, stats_pages, tabs, tour, tuning_input, tuning_pages, update_check, variants, variants_page, water)
 from ..asm import Asm, emit_table
@@ -157,6 +158,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     list_slots.emit_lists_changed(a)
     list_slots.emit_lists_defaults(a)
     presets.emit_own_slots(a)
+    laps.emit_laps(a)
     list_slots.emit_slot_dispatch(a)
     chars_list.emit_random_preset(a)
     tuning_input.emit_tune_wrap(a)

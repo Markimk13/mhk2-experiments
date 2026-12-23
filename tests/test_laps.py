@@ -1,0 +1,76 @@
+"""The number of laps of a championship race (ROW_LAPS, payload/laps.py) and the gaps between the groups of the tabs."""
+import os
+import struct
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+
+from mhk2patch import consts as K, model
+from mhk2patch.payload import build_payload
+from mhk2patch.texts import text_overrides
+
+BASE = 0x008D6000
+
+
+def slots(times, n):
+    """The three lap slots and the lap counter of a kart after `times` of a race of n laps (lap_store)."""
+    laps, out = 3 - n, [0.0] * 3
+    for t in times:
+        out[max(laps, 0)] = t + (out[0] if 3 - n < laps <= 0 else 0.0)
+        laps += 1
+    return laps, out
+
+
+class Laps(unittest.TestCase):
+    def test_row(self):
+        self.assertEqual(K.LAPS_ROW, (1, 5, 1, 3))
+        self.assertEqual(K.TRACK_ROWS, (K.ROW_LAPS, K.ROW_FALL, K.ROW_BORDER, K.ROW_KEY))
+        self.assertIn((K.PAGE_RESET, K.ROW_LAPS, K.ROW_KEY + 1), K.SUB_PAGES)
+        self.assertEqual(K.row_offset(K.ROW_LAPS), 0x2D8C)
+        self.assertEqual(K.TXT_INFO[K.ROW_LAPS - 1], K.TXT_LAPS_INFO)
+        self.assertEqual(K.hot_values(K.ROW_LAPS), (1, 2, 3, 4, 5))
+        code, _, labels = build_payload(BASE, (1.5, 1.6), (1.5, 2.0), version="1.14")
+        at = labels["tune_rows"] - BASE + 8 * (K.ROW_LAPS - 1)
+        self.assertEqual(code[at:at + 8], struct.pack("<4h", *K.LAPS_ROW))
+
+    def test_custom(self):
+        for n in range(1, 6):
+            self.assertEqual(model.opp_custom(laps=n), n != 3)
+        self.assertTrue(model.ach_hundred(4, 1, 50, 100))
+        self.assertFalse(model.ach_hundred(4, 1, 50, 100, laps=2))
+
+    def test_texts(self):
+        for lang, name, short in (("de", "Runden", "Runden 5"), ("en", "Laps", "laps 5")):
+            t = dict(text_overrides(lang, lines_only=True))
+            self.assertEqual((t[K.TXT_LAPS_ROW] % 5, t[K.TXT_ERW_V_LAPS] % 5), (name + ": 5", short))
+            self.assertEqual([t.get(K.TXT_HUD_LAPS + n, "") % 1 if n != 3 else None for n in range(1, 6)],
+                             ["<scale 0.75>Runde 1/%d</scale>" % n if n != 3 else None for n in range(1, 6)])
+            self.assertNotIn(K.TXT_HUD_LAPS + 3, t)                 # three laps: the game's own text 100
+
+    def test_result_lines(self):
+        # the lines of the overlay keep their distance and end above the winner's line (355) and "rs_line"
+        for n, step in ((1, 40), (2, 40), (4, 32), (5, 28)):
+            self.assertEqual(step, K.LAPS_Y_STEP if n < 3 else K.LAPS_Y_STEP - 4 + 4 * (3 - n))
+            self.assertLessEqual(K.LAPS_Y0 + n * step + 25, 355)
+
+    def test_slots(self):
+        for n in range(1, 6):
+            laps, s = slots([10.0 + k for k in range(n)], n)
+            self.assertEqual((laps, sum(s)), (3, sum(10.0 + k for k in range(n))))
+            self.assertEqual(s[2], 9.0 + n)                         # the last lap always ends in the last slot
+
+    def test_finish_times(self):
+        # a kart at a steady pace behind the last player gets its own time, in a race of any length
+        for n in range(1, 6):
+            for pace in (52.0, 60.0, 75.0, 95.0):
+                T = 50.0 * n
+                done = T / pace
+                laps, s = slots([pace] * int(done), n)
+                t = model.finish_times([(3, float(n), slots([50.0] * n, n)[1]), (laps, done, s)], n)[1]
+                want = pace * n if done >= 1 else T + (n - done) * T        # (less than a lap: T per lap)
+                self.assertAlmostEqual(sum(t), want, 3, (n, pace))
+
+
+if __name__ == "__main__":
+    unittest.main()
