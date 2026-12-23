@@ -313,6 +313,24 @@ assert VNAME_REST + VNAME_SET // 2 <= VAR_RUN_SIZE and VNAME_MARK + 4 == VAR_RUN
 assert sum(n for _, n in VNAME_SPANS) == (1 + LIST_SLOTS) * VNAME_SET
 
 
+# The name of the first variant ("Normal", all zeros; user 2026-12-23) of each item, in sets of their own: 0..6 behind the block of the
+# last run, 7 and 8 in halves behind the names in the first four. No marker: vars_defaults has filled the whole runs with zeros since
+# the first build with VAR_MARK, so a save with it has zeros there.
+VNAME0_SET = VNAME_LEN * ITEMS_N
+VNAME0_SPANS = ((VAR_RUNS[4] + VAR_BLOCK, 7 * VNAME0_SET),) + tuple((run + VNAME_REST + VNAME_SET // 2, VNAME0_SET // 2) for run in VAR_RUNS[:4])
+assert VAR_BLOCK + 7 * VNAME0_SET <= VAR_RUN_SIZE and VNAME_REST + (VNAME_SET + VNAME0_SET) // 2 <= VAR_RUN_SIZE
+assert LIST_SLOTS == 8 and sum(n for _, n in VNAME0_SPANS) == (1 + LIST_SLOTS) * VNAME0_SET
+
+
+def vname0_item(k, item):
+    """Where the name of the first variant of an item in set k is in GameParameters."""
+    pos = VNAME_LEN * (k * ITEMS_N + item)
+    for start, size in VNAME0_SPANS:
+        if pos < size:
+            return start + pos
+        pos -= size
+
+
 def vname_item(k, item):
     """Where the names of the variants 1.. of an item in set k are in GameParameters."""
     pos = k * VNAME_SET + item * VNAME_ITEM

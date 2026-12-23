@@ -51,6 +51,11 @@ class Storage(unittest.TestCase):
         size = K.VNAME_ITEM
         spans = [(K.vname_item(k, i), K.vname_item(k, i) + size) for k in range(1 + K.LIST_SLOTS) for i in range(K.ITEMS_N)]
         self.assertEqual([b - spans[0][0] for _, b in spans[:K.ITEMS_N]], [size * (i + 1) for i in range(K.ITEMS_N)])     # (keep_itml: in one piece)
+        first = [(K.vname0_item(k, i), K.vname0_item(k, i) + K.VNAME_LEN) for k in range(1 + K.LIST_SLOTS) for i in range(K.ITEMS_N)]
+        self.assertEqual([b - first[0][0] for _, b in first[:K.ITEMS_N]], [K.VNAME_LEN * (i + 1) for i in range(K.ITEMS_N)])
+        for a, b in first:                                  # (zeros in every save with VAR_MARK: vars_defaults fills the runs)
+            self.assertTrue(any(run <= a and b <= run + K.VAR_RUN_SIZE for run in K.VAR_RUNS))
+        spans += first
         spans += [(K.var_block(k), K.var_block(k) + K.VAR_BLOCK) for k in range(1 + K.LIST_SLOTS)]
         spans += [(m, m + 4) for m in (K.VAR_MARK, K.VNAME_MARK)]
         spans.sort()
@@ -293,11 +298,13 @@ class Page(unittest.TestCase):
                 text = t[k].replace("%s", "120 s") % ((1200,) if "%d" in t[k] else ())
                 self.assertLess(len(text), 0x80, (lang, k))
             # the usual names (20h bytes on the stack), in large letters
-            for name in [t[K.TXT_VARS_SPECIAL]] + [t[K.TXT_VARS_N] % v for v in range(2, K.VAR_MAX + 1)]:
+            for name in [t[K.TXT_VARS_NORMAL], t[K.TXT_VARS_SPECIAL]] + [t[K.TXT_VARS_N] % v for v in range(2, K.VAR_MAX + 1)]:
                 self.assertLess(len(name), 0x20)
                 self.assertLessEqual(K.name_width(name), K.VARS_NAME_WIDE)
             self.assertLess(len(t[K.TXT_VNAME_PROMPT] % (t[K.TXT_VARS_N] % 5)), 0x80)
             self.assertLess(len(t[K.TXT_VARS_SHARE] % (100, 100)), 0x80)
+            self.assertLess(len(t[K.TXT_VARS_INFO_SHARE] % ("W" * K.VNAME_LEN)), 512)          # VARS_INFO_BUF
+            self.assertLess(max(map(len, TEXTS[lang]["item_names"])) + 2 + K.VNAME_LEN, 0x40)     # LN_NAME of itemd_line
             btn = t[K.TXT_VARS_BTN_FMT] % " / ".join(["20"] * 5)
             self.assertLess(len(btn), 0x80)
             for name in TEXTS[lang]["item_names"]:

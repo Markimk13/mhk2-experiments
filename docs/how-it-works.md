@@ -405,8 +405,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   messages first call `hit_var`, which writes down the variant for the kart that is hit (`km_hitv`).
   `model.py` has the same rules: `var_load`, `var_save`, `var_draw`, `var_pct`, `var_share_step`, `var_add` and
   `var_delete`.
-- **Names of the variants** (`emit_vnames`, `emit_vars_rename`). `vname_text` gives a row its own name, or *Spezial* for the
-  large gold icon, else *Variante N*. A name wider than `VARS_NAME_WIDE` is drawn smaller. `vars_rename` opens the
+- **Names of the variants** (`emit_vnames`, `emit_vars_rename`). `vname_text` gives a row its own name. Without one, the
+  first row is *Normal*, one with the large gold icon *Spezial*, another *Variante N*. The line of the grid (`itemd_line`) takes
+  the name of the first variant from there too (`vname_text_item`). A name wider than `VARS_NAME_WIDE` is drawn smaller. `vars_rename` opens the
   game's name page (13h) with `OWN_FLAG` = 3. `vname_update` handles its input, and `name_char` takes no ninth
   character. The names follow the values: `vars_choose`, `vars_store`, `vars_clear` and `vars_equal` do the same
   with them as with the blocks. So a preset with another name counts as *Geändert*. It does not count as own
@@ -1186,6 +1187,15 @@ patch keeps its records.
   | 0x8930 | 6, in the championship tables 0 and 1 |
   | 0x8F20, 0x9498 | 7, in two halves of four items, behind the first two runs of variants |
   | 0x9A10, 0x9F88 | 8, in two halves, behind the third and the fourth run |
+
+  The names of the first variants (*Normal*) have a set of 64 bytes: 8 bytes per item. They have no marker, because `VARI` has
+  already filled their room with zeros:
+
+  | Offset | Sets |
+  | --- | --- |
+  | 0xA3A8 | 0 to 6, behind block 8 in the last run of variants |
+  | 0x8FA0, 0x9518 | 7, in two halves of four items, behind the names in the first two runs |
+  | 0x9A90, 0xA008 | 8, in two halves, behind the names in the third and the fourth run |
 - **Own presets of Figuren and Items** (1.14). The free highscore entries 48 to 55, offset 0x23F0:
   eight slots of *Figuren*, then eight of *Items* at 0x26C0, 90 bytes each: the values as 36 words (*Figuren*
   uses 29), the name (16 bytes, empty: *Eigene N*) and a word that is 1 in a filled slot. In entry 56:

@@ -433,7 +433,8 @@ def emit_itemd_page(a):
     a.jcc_short("je", "itemd_line_plain")          # an item with the variants open: "Fakebox, Normal: ..."
     t_tour(a, TOUR_VARS)
     a.jcc_short("jb", "itemd_line_plain")
-    ins(a, f"sub ecx,{TXT_ITEMD_LINE}; je itemd_line_vars; mov ecx,1", f"itemd_line_vars:; add ecx,{TXT_VARS_LINE}")
+    ins(a, f"cmp ecx,{TXT_ITEMD_LINE}; jne itemd_line_vars; mov ecx,{TXT_VARS_LINE}", f"itemd_line_vars:; push ecx; lea edx,[esp+{LN_NAME + 4}]; call str_end",
+        f"mov word [edx],0x202C; add edx,2; mov ecx,[esp+{LN_ITEM + 4}]; xor eax,eax; call vname_text_item; pop ecx")
     a.label("itemd_line_plain")
     a.raw("8D 84 24 " + _le(LN_PARTS), "lea         eax,[esp+%08Xh]" % LN_PARTS)
     a.raw("50", "push        eax")

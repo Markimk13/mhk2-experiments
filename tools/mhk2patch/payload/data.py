@@ -335,6 +335,9 @@ def emit_menu_data(a, version, hsv_all):
     a.label("vars_x_cols")
     a.data(b"".join(struct.pack("<%df" % VARS_COLS, *vars_x_row(i)) for i in range(ITEMS_N)),
            "Items variants: per item x of its columns")
+    a.label("vname0_tab")
+    a.data(b"".join(struct.pack("<H", vname0_item(k, i)) for k in range(1 + LIST_SLOTS) for i in range(ITEMS_N)),
+           "the names of the first variants: where that of an item is in GameParameters, per set (words)")
     a.label("vname_tab")
     a.data(b"".join(struct.pack("<H", vname_item(k, i)) for k in range(1 + LIST_SLOTS) for i in range(ITEMS_N)),
            "Items variants: where the names of an item are in GameParameters, eight items per set")

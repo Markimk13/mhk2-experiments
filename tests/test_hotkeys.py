@@ -43,7 +43,7 @@ class Hotkeys(unittest.TestCase):
 
     def test_table(self):
         words = [v for values in K.HOT_LISTS for v in values]
-        self.assertEqual(len(K.HOT_ROWS), K.HOT_LOOK)
+        self.assertEqual(len(K.HOT_ROWS), K.HOT_SHARE)
         for values, (first, n) in zip(K.HOT_VALUES, K.HOT_ROWS):
             self.assertEqual(tuple(words[first:first + n]), values)
         self.assertEqual(K.HOT_VALUES[K.HOT_LOOK - 1], tuple(range(9)))

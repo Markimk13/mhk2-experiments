@@ -72,8 +72,8 @@ class Erw(unittest.TestCase):
     def test_last_line(self):
         """The championship page always has a text under the button (user, 2026-12-23)."""
         for lang, none, no_count in (
-                ("de", "Keine eigenen Einstellungen", "Zählt in den Bestenlisten nicht als eigene Einstellungen"),
-                ("en", "No custom settings", "Does not count as custom settings in the highscore lists")):
+                ("de", "Keine eigenen Einstellungen", "Zählt in den Bestenlisten als Standard"),
+                ("en", "No custom settings", "Counts as default in the highscore lists")):
             t = dict(text_overrides(lang, lines_only=True))
             line = lambda *args, **kw: erw_line(t, *args, **kw).split("<br>")
             none, no_count = (K.DESC_GREY % text for text in (none, no_count))

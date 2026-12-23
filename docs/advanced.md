@@ -21,7 +21,7 @@ A grey line below these lines tells you about the [highscore lists](opponents.md
 | Grey line | Meaning |
 | --- | --- |
 | *No custom settings* (*Keine eigenen Einstellungen*) | You changed nothing on *Opponents*, *Items* and *Track*. The result goes into the usual list. |
-| *Does not count as custom settings in the highscore lists* (*Zählt in den Bestenlisten nicht als eigene Einstellungen*) | You changed only settings that count as the game's race, such as *Starting position*. The result goes into the usual list. |
+| *Counts as default in the highscore lists* (*Zählt in den Bestenlisten als Standard*) | You changed only settings that count as the game's race, such as *Starting position*. The result goes into the usual list. |
 | No grey line | The result goes into the list of your own settings. |
 
 ![championship page](../screenshots/17-championship-page.png)

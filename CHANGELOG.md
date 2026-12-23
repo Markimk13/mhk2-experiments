@@ -125,7 +125,7 @@ versions stay.
   lists of own settings.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md)
 - **Items:** with *Pro Item*, each item can have up to five variants, and chance decides which one a kart
-  gets. Each variant is a row with a name that you can change, its share, its icon in the race (nine looks) and its
+  gets. Each variant is a row with a name that you can change, its icon in the race (nine looks), its share and its
   strengths (up to 1200 %). Every item starts with *Normal* and *Spezial*, three times as strong; the variants
   open as the last step of the walkthrough.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43),
@@ -164,7 +164,7 @@ versions stay.
   under the button show the settings that you changed and then the preset, such as *Gegner: Karts 20,
   Riesen*. *Gegner*, *Items* and *Strecke* have a line only when you changed something there. Without a change,
   the text is *Keine eigenen Einstellungen*. When your changes do not count for the highscore lists of own settings, such as
-  only *Startplatz*, a grey line says so. The pause page of a championship shows
+  only *Startplatz*, a grey line says *Zählt in den Bestenlisten als Standard*. The pause page of a championship shows
   the same lines without the grey one, below a gap. The tab says what its preset does. For your own presets, it lists what differs from the
   game, the largest change first: *Ohne Hank; Pumpkin: Größe 200 %, Tempo 150 %*. For changed values, the
   row names the preset you started from, such as *Riesen (geändert)*, and the text lists only your changes.
@@ -407,7 +407,7 @@ versions stay.
 - `settings.dat`: the variants of the items are in championship tables that the game never uses, five runs
   of 840 bytes from 0x8C78 on, with the marker `VARI`. The marker of the walkthrough is `TOU3` now. A save of
   1.14-pre converts once. The names of the variants are in highscore entries and championship tables that the game
-  never uses, with the marker `VNAM`.
+  never uses, with the marker `VNAM`. Those of the first variants (*Normal*) are behind the variants, without a marker.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [How it works](docs/how-it-works.md#save-file)
 - `settings.dat`: the own presets of *Figuren* and *Items* are in the free highscore entries 48 to 55
   (0x23F0), eight slots of 90 bytes for each list, with the marker `LOT8` (0x2A20). A save of 1.14-pre

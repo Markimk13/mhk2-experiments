@@ -126,7 +126,8 @@ You move and change values here and on the page of the variants as on the page
 [*R* and *Delete*](advanced.md#the-keys-r-and-delete) give a cell a random value or its default.
 
 The line under the grid names the strengths of the selected item that differ from the game's,
-such as *Fake box, Normal: Size 200 %, Hit 50 %*.
+such as *Fake box, Normal: Size 200 %, Hit 50 %*. Once the [variants](#variants) are open, these are the strengths of the
+first variant, with its name.
 
 #### Variants
 
@@ -145,19 +146,20 @@ The page has one row for each variant. These are its columns:
 
 | Column | Values | What it does |
 | --- | --- | --- |
-| The name | A button | Enter or a click lets you type a name of your own, with up to 8 characters. *Normal* always keeps its name. |
-| *Share* (*Anteil*) | 0 to 100 in steps of 5 | How often the item is this variant. The shares count against each other, like the shares of the items. They do not have to add up to 100. The % behind the share is the chance of the variant. With all shares 0, the item is always *Normal*. |
+| The name | A button | Enter or a click lets you type a name of your own, with up to 8 characters. |
 | *Icon* (*Symbol*) | Nine icons: *no color* (*ohne Farbe*), *blue* (*blau*) or *gold*, each *small* (*klein*), *normal size* (*normal groß*) or *large* (*groß*) | The icon that you see in the race when you hold this variant. Small is 0.7 times the game's size, large 1.5 times. |
+| *Share* (*Anteil*) | 0 to 100 in steps of 5 | How often the item is this variant. The shares count against each other, like the shares of the items. They do not have to add up to 100. The % behind the share is the chance of the variant. With all shares 0, the item is always the first variant, *Normal*. |
 | *Size*, *Time*, ... | See [Strengths](#strengths) | The strengths that fit the item |
-| *Delete* (*Löschen*) | A button | Removes the variant. The other shares stay as they are. You cannot delete *Normal*. |
+| *Delete* (*Löschen*) | A button | Removes the variant. The other shares stay as they are. You cannot delete the first variant, *Normal*. |
 
 - To change an icon, press Enter on it. Then ← and → go through the nine icons. With the mouse,
   click the arrows beside the icon. The text under the table names the icon.
 - *New variant* (*Neue Variante*) adds a variant. It starts as a copy of the last one, with the
   share 10 and another icon.
-- To remove a name of your own, leave the name empty. The variant is then called *Special* or
-  *Variant 2* (*Variante 2*) again, after its row.
-- The names belong to your values. Your own presets save them too. The game shows them only on this page.
+- To remove a name of your own, leave the name empty. The variant is then called *Normal*, *Special* or
+  *Variant 2* (*Variante 2*) again.
+- The names belong to your values. Your own presets save them too. The game shows them on this page. The line under
+  the grid shows only the name of the first variant.
 
 An example: a fake box with the shares 70, 25 and 5. It is small and harmless in 70 % of all cases,
 large in 25 % and huge in 5 %. The small blue icon, the normal one and the large gold one tell you which one you hold.

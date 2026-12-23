@@ -141,10 +141,10 @@ TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
 # per look the explanation that names it; the entry of the list of changed values ("Fakebox: 3 Varianten")
 VARS_HEADS_TXT = VARS_COL_STR + len(ITEM_STR_COLS)
 TXT_VARS = TXT_ITML_HEAD0 + 8
-(TXT_VARS_BTN_FMT, TXT_VARS_HEAD, TXT_VARS_LINE, TXT_VARS_LINE2, TXT_VARS_TITLE, TXT_VARS_NORMAL, TXT_VARS_SPECIAL,
+(TXT_VARS_BTN_FMT, TXT_VARS_HEAD, TXT_VARS_LINE, TXT_VARS_TITLE, TXT_VARS_NORMAL, TXT_VARS_SPECIAL,
  TXT_VARS_N, TXT_VARS_DEL, TXT_VARS_NEW, TXT_VARS_PCT, TXT_VARS_STR, TXT_VARS_SECS, TXT_VARS_NEVER, TXT_CHG_VARS,
- TXT_VARS_INFO_DEL, TXT_VARS_INFO_NEW, TXT_VARS_SHARE, TXT_VARS_LOOK, TXT_VARS_INFO_SHARE) = range(TXT_VARS, TXT_VARS + 20)
-TXT_VARS_COL0 = TXT_VARS + 20
+ TXT_VARS_INFO_DEL, TXT_VARS_INFO_NEW, TXT_VARS_SHARE, TXT_VARS_LOOK, TXT_VARS_INFO_SHARE) = range(TXT_VARS, TXT_VARS + 19)
+TXT_VARS_COL0 = TXT_VARS + 19
 TXT_VARS_LOOK0 = TXT_VARS_COL0 + VARS_HEADS_TXT
 TXT_VARS_END = TXT_VARS_LOOK0 + len(VAR_LOOKS)
 # ... a variant's name in its row, a wide one (VARS_NAME_WIDE); its explanation; the title and the prompt of the name page
@@ -443,7 +443,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # the values of "Geändert" that a tab's row has stepped away from (tab_step): the preset they came from + 1 (0:
             # none), then the values as in GameParameters, for "Items" the variants and their names behind them
             ("km_keep_tune", 4 + 4 * PRESET_VALUES), ("km_keep_figl", 4 + 4 * CHARS_PRESET_ROWS),
-            ("km_keep_itml", 4 + 4 * len(ITEM_CELLS) + VAR_BLOCK + VNAME_SET),
+            ("km_keep_itml", 4 + 4 * len(ITEM_CELLS) + VAR_BLOCK + VNAME_SET + VNAME0_SET),
             ("km_tabpage", 4),            # the page that is being built (tabs_build)
             ("km_erwn", 4),               # the lines under "Erweitert" (1..4) or on the pause page (0..3)
             ("km_chgn", 4),               # the list of changed values on "Erweitert": how many did not fit (chg_add)
@@ -632,11 +632,11 @@ def hot_values(row):
     return ()
 
 
-# Behind the rows: the cells of an item's variants that are no strength (vars_hot), in the order of its columns: the share
-# (not 0: the variant would never come), the look (its number in VAR_LOOKS)
-HOT_SHARE, HOT_LOOK = range(ROW_ROWS + 1, ROW_ROWS + 3)
+# Behind the rows: the cells of an item's variants that are no strength (vars_hot), in the order of its columns: the look
+# (its number in VAR_LOOKS), the share (not 0: the variant would never come)
+HOT_LOOK, HOT_SHARE = range(ROW_ROWS + 1, ROW_ROWS + 3)
 HOT_VALUES = tuple(hot_values(row) for row in range(1, ROW_ROWS + 1)) \
-    + (tuple(range(SHARE_ROW[2], SHARE_ROW[1] + 1, SHARE_ROW[2])), tuple(range(len(VAR_LOOKS))))
+    + (tuple(range(len(VAR_LOOKS))), tuple(range(SHARE_ROW[2], SHARE_ROW[1] + 1, SHARE_ROW[2])))
 HOT_LISTS = tuple(dict.fromkeys(HOT_VALUES))          # each list once
 HOT_ROWS = tuple((sum(len(v) for v in HOT_LISTS[:HOT_LISTS.index(values)]), len(values)) for values in HOT_VALUES)   # (first, number)
 assert [row for row in range(1, ROW_ROWS + 1) if not HOT_VALUES[row - 1]] == [ROW_PERCHAR, ROW_ITEM_PERITEM]

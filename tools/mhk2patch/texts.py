@@ -138,7 +138,7 @@ TEXTS = {
         "first": "erste", "second": "zweite",
         "tuning_unlocked": "Du hast die Tuning-Klasse freigeschaltet!",
         "ach_hidden": ("?", "Ein versteckter Erfolg. Er erscheint,<br>wenn Du die Einstellung dafür freischaltest."),
-        "erw_last": ("Keine eigenen Einstellungen", "Zählt in den Bestenlisten nicht als eigene Einstellungen"),
+        "erw_last": ("Keine eigenen Einstellungen", "Zählt in den Bestenlisten als Standard"),
         "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte", "ch_custom": "%s: eigene Einstellungen", "res_custom": "%s, eigene Einstellungen", "res_custom2": "%s<br>eigene Einstellungen",
         "opp": "Gegner", "resets": "Strecke", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
         "ch_left": "Noch %d m",
@@ -306,7 +306,7 @@ TEXTS = {
         "vname_info": "Enter oder Klick: ein eigener Name für diese Variante,<br>bis zu %d Zeichen.",
         "vname_title": "Variante umbenennen", "vname_prompt": "Neuer Name, bis zu %d Zeichen:<br>(leer lassen für: %%s)",
         "vars_info_share": "Wie oft ist dieses Item die Variante? Die Anteile zählen zueinander,"
-                           "<br>ihre Summe muss nicht 100 sein. Daneben steht ihr Teil in Prozent.<br>Alle 0: immer Normal.",
+                           "<br>ihre Summe muss nicht 100 sein. Daneben steht ihr Teil in Prozent.<br>Alle 0: immer %s.",
         "vars_info_look": "Symbol: %s<br>So zeigt das Rennen, dass Du diese Variante hast.",
         "vars_info_del": "Löscht diese Variante.",
         "vars_info_new": "Eine weitere Variante mit dem Anteil %d, sonst wie die letzte.<br>Fünf sind möglich.",
@@ -508,7 +508,7 @@ TEXTS = {
         "first": "first", "second": "second",
         "tuning_unlocked": "You have unlocked the tuning class!",
         "ach_hidden": ("?", "A hidden achievement. It appears<br>when you unlock the setting for it."),
-        "erw_last": ("No custom settings", "Does not count as custom settings in the highscore lists"),
+        "erw_last": ("No custom settings", "Counts as default in the highscore lists"),
         "hs_tune": "Tuning: %s", "hs_tune_other": "other values", "ch_custom": "%s: custom settings", "res_custom": "%s, custom settings", "res_custom2": "%s<br>custom settings",
         "opp": "Opponents", "resets": "Track", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
         "ch_left": "%d m to go",
@@ -673,7 +673,7 @@ TEXTS = {
         "vname_info": "Enter or click: a name of your own for this variant,<br>up to %d characters.",
         "vname_title": "Rename variant", "vname_prompt": "New name, up to %d characters:<br>(leave empty for: %%s)",
         "vars_info_share": "How often is this item the variant? The shares count against each other,"
-                           "<br>their sum need not be 100. Beside each stands its part in percent.<br>All 0: always Normal.",
+                           "<br>their sum need not be 100. Beside each stands its part in percent.<br>All 0: always %s.",
         "vars_info_look": "Icon: %s<br>This is how the race shows that you have this variant.",
         "vars_info_del": "Deletes this variant.",
         "vars_info_new": "One more variant with a share of %d, otherwise like the last one.<br>There can be five.",
@@ -1076,10 +1076,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
         # the variants of an item: the grid's button, heading and line, the page
         (TXT_VARS_BTN_FMT, "<scale 0.7><marker> %s %% <marker></scale>"),
         (TXT_VARS_HEAD, "<scale 0.6>%s</scale>" % (TXT_GROUP % t["vars_head"])),
-        (TXT_VARS_LINE, "<scale 0.6>%s %%s<br>%s</scale>" % (TXT_GROUP % ("%s, " + t["vars_normal"] + ":"), DESC_GREY % t["vars_line_end"])),
-        (TXT_VARS_LINE2, "<scale 0.6>%s %%s</scale>" % (TXT_GROUP % ("%s, " + t["vars_normal"] + ":"))),
+        (TXT_VARS_LINE, "<scale 0.6>%s %%s<br>%s</scale>" % (TXT_GROUP % "%s:", DESC_GREY % t["vars_line_end"])),
         (TXT_VARS_TITLE, title % t["vars_title"]),
-        (TXT_VARS_NORMAL, "<scale 0.5>%s</scale>" % t["vars_normal"]), (TXT_VARS_SPECIAL, t["vars_special"]), (TXT_VARS_N, t["vars_n"]),
+        (TXT_VARS_NORMAL, t["vars_normal"]), (TXT_VARS_SPECIAL, t["vars_special"]), (TXT_VARS_N, t["vars_n"]),
         # (the smaller name in the middle of its row, as TXT_PICK_SMALL)
         (TXT_VNAME, "<scale 0.5><marker> %s <marker></scale>"),
         (TXT_VNAME_SMALL, "<valign center><scale 0.5> </scale><scale 0.38><marker> %s <marker></scale><scale 0.5> </scale>"),
@@ -1096,7 +1095,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_VARS_INFO_NEW, "<scale 0.6>%s</scale>" % (DESC_GREY % (t["vars_info_new"] % VAR_SHARE_NEW))),
         (TXT_VARS_INFO_SHARE, "<scale 0.6>%s</scale>" % (DESC_GREY % t["vars_info_share"])),
     ] + [(TXT_VARS_COL0 + k, "<scale 0.5>%s</scale>" % (TXT_GROUP % n))
-         for k, n in enumerate((t["itemd_cols"][ITEM_COL_SHARE], t["vars_look"]) + tuple(t["itemd_cols"][c] for c in ITEM_STR_COLS))] + [
+         for k, n in enumerate((t["vars_look"], t["itemd_cols"][ITEM_COL_SHARE]) + tuple(t["itemd_cols"][c] for c in ITEM_STR_COLS))] + [
         (TXT_VARS_LOOK0 + k, "<scale 0.6>%s</scale>" % (DESC_GREY % (t["vars_info_look"] % look_text(t, look))))
         for k, look in enumerate(VAR_LOOKS)] + [
         (TXT_KARTS_ROW, t["karts_row"] + ": %s"),          # the karts as a string (kart_text)

@@ -25,7 +25,7 @@ def f32(x):
 # the lists of presets whose changed values a step keeps: prefix, the values (dwords), how many, the preset copied last
 KEPT = (("tune", TUNE_VALUES, PRESET_VALUES, TUNE_LAST), ("figl", CHAR_TEMPO_VALUES, CHARS_PRESET_ROWS, FIGL_LAST),
         ("itml", ITEM_CELL_VALUES, len(ITEM_CELLS), ITML_LAST))
-ITEM_BLOCKS = ((var_block(0), VAR_BLOCK), (vname_item(0, 0), VNAME_SET))      # ... behind those of "Items": the variants, their names
+ITEM_BLOCKS = ((var_block(0), VAR_BLOCK), (vname_item(0, 0), VNAME_SET), (vname0_item(0, 0), VNAME0_SET))      # ... behind those of "Items": the variants, their names
 
 
 def step_loop(a, p, own, tour):

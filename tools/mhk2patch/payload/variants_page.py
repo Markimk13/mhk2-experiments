@@ -1,6 +1,6 @@
-"""The page of an item's variants (PAGE_VARS, ITEMX_SEL the item): a row per variant with its share, its mark in the HUD
-(colour and size of the icon, drawn as a picture: pics.py) and its strengths, in each but the first its name in front (a button:
-the game's name page, vars_rename) and "Löschen" at the end, "Neue Variante", "Zurück". And the button of an item in the grid (vars_button). Constants: VARS_ in consts/tuning.py; the variants: variants.py.
+"""The page of an item's variants (PAGE_VARS, ITEMX_SEL the item): a row per variant with its name in front (a
+button: the game's name page, vars_rename), its mark in the HUD (colour and size of the icon, drawn as a picture: pics.py), its
+share, its strengths and, in each but the first, "Löschen" at the end, "Neue Variante", "Zurück". And the button of an item in the grid (vars_button). Constants: VARS_ in consts/tuning.py; the variants: variants.py.
 """
 from ..consts import *
 from .common import *
@@ -9,6 +9,7 @@ from .ops import at, ins
 from .tuning_pages import arrow_row
 
 W0 = 4                                          # an expanded item (VAR_W bytes): the first variant
+VARS_INFO_BUF = 512                             # the share's explanation with a name in it
 
 
 def push_text(a, text, buf):                    # tune_printf(buf, text id) with the arguments pushed before
@@ -26,11 +27,11 @@ def emit_vars_page(a):
         "push 0")
     push_text(a, TXT_VARS_DEL, "edi")
     ins(a, "add esp,12; mov ecx,2; jmp. vars_text_out",
-        "vars_text_name:; test eax,eax; je. vars_text_none; sub esp,32; mov edx,esp; push edi; call vname_text; pop edi",
+        "vars_text_name:; sub esp,32; mov edx,esp; push edi; call vname_text; pop edi",
         f"mov eax,esp; mov ecx,{TXT_VNAME}; call vname_wide; jbe vars_text_name_go; mov ecx,{TXT_VNAME_SMALL}",
         "vars_text_name_go:; push eax; push ecx; push edi; call tune_printf; add esp,44; mov ecx,2; jmp. vars_text_out",
         f"vars_text_col:; imul esi,eax,{VAR_V}; lea esi,[ebp+esi+{at(a, 'km_vpage', W0)}]",        # esi = the variant
-        f"cmp ecx,{VARS_COL_LOOK}; je vars_text_look; ja vars_text_str; push edi; lea edi,[ebp+{fv}]; call var_pct; pop edi; push eax; push [esi]")
+        f"cmp ecx,{VARS_COL_SHARE}; jb vars_text_look; ja vars_text_str; push edi; lea edi,[ebp+{fv}]; call var_pct; pop edi; push eax; push [esi]")
     push_text(a, TXT_VARS_SHARE, "edi")                                                          # "10  (9 %)"
     ins(a, f"add esp,16; jmp. vars_text_one", f"vars_text_look:; push {TXT_VARS_LOOK}; push edi; call tune_printf; add esp,8; jmp. vars_text_one")
     # a strength: ebx = its cell, ecx = its number
@@ -49,7 +50,7 @@ def emit_vars_page(a):
     ins(a, "add esp,44", "vars_text_one:; mov ecx,1; jmp vars_text_out", "vars_text_none:; xor ecx,ecx",
         "vars_text_out:; pop edi; pop esi; pop ebx; ret")
 
-    # The page (ecx = menu): the cells row by row, "Neue Variante", "Zurück", the explanation, the headings, "Normal",
+    # The page (ecx = menu): the cells row by row, "Neue Variante", "Zurück", the explanation, the headings,
     # the title; and the pictures it draws (vars_pics).
     a.label("vars_build")
     ins(a, "pushad; mov esi,ecx; call tune_base; lea ecx,[esi+0x130]")
@@ -72,13 +73,12 @@ def emit_vars_page(a):
         f"vars_build_new:; mov eax,{f32(-VARS_X_BUTTONS)}; call st_last_x",
         f"mov eax,{TXT_BACK}; mov edx,{VARS_Y_BUTTONS}; call tune_button; mov eax,{f32(VARS_X_BUTTONS)}; call st_last_x",
         f"mov eax,{TXT_TUNING_HIDDEN}; mov edx,{VARS_Y_INFO}; call tune_label")
-    # the headings of the columns: the share, the icon, then the item's strengths
+    # the headings of the columns: the icon, the share, then the item's strengths
     ins(a, "xor edi,edi", f"vars_build_head:; lea eax,[edi+{TXT_VARS_COL0}]; cmp edi,{VARS_COL_STR}; jb vars_build_head_go",
         f"mov ecx,ds:[{ITEMX_SEL}]; lea ecx,[edi+ecx*4-{VARS_COL_STR}]; movzx ecx,byte [ebp+ecx+{at(a, 'var_cells')}]; mov eax,{TXT_TUNING_HIDDEN}",
         f"cmp ecx,{len(ITEM_CELLS)}; jae vars_build_head_go; movzx eax,byte [ebp+ecx*2+{at(a, 'itemd_cells')}]; add eax,{TXT_VARS_COL0 + VARS_COL_STR - ITEM_STR_COLS[0]}",
         f"vars_build_head_go:; mov edx,{VARS_Y_HEAD}; call tune_label; mov ecx,edi; call vars_x; call st_last_x",
         f"inc edi; cmp edi,{VARS_HEADS}; jb. vars_build_head",
-        f"mov eax,{TXT_VARS_NORMAL}; mov edx,{VARS_Y0}; call tune_label; mov ecx,{VARS_COL_NAME}; call vars_x; call st_last_x",
         "sub esp,256", f"mov eax,ds:[{ITEMX_SEL}]; add eax,{TXT_ITEM_NAME0}; push eax; lea eax,[esp+132]; push eax; call tune_printf; add esp,8",
         "lea eax,[esp+128]; push eax")
     push_text(a, TXT_VARS_TITLE, "esp+8")
@@ -133,7 +133,7 @@ def emit_vars_input(a):
         f"vars_del:; shr eax,{VARS_SHIFT}; {page}; push eax; call var_delete; call vname_delete; pop ecx; cmp ecx,[edi]; jb vars_del_col; dec ecx",
         f"vars_del_col:; shl ecx,{VARS_SHIFT}; add ecx,{VARS_COL_DEL}; cmp ecx,{VARS_COLS}; jae vars_rebuild; mov ecx,{VARS_ITEM_NEW}; jmp vars_rebuild",
         # "Neue Variante": the cursor on its share
-        f"vars_new:; {page}; call var_add; mov ecx,[edi]; dec ecx; mov eax,ecx; call vname_new; shl ecx,{VARS_SHIFT}",
+        f"vars_new:; {page}; call var_add; mov ecx,[edi]; dec ecx; mov eax,ecx; call vname_new; shl ecx,{VARS_SHIFT}; add ecx,{VARS_COL_SHARE}",
         f"vars_rebuild:; mov eax,ds:[{ITEMX_SEL}]; call var_save; push ecx")
     open_page(a, PAGE_VARS)
     ins(a, f"pop ecx; mov {item},ecx; call play_toggle; jmp. tune_out", "vars_no_select:; call key_step; test edx,edx; je vars_no_keys; call vars_change; jmp. tune_out",
@@ -154,14 +154,14 @@ def emit_vars_input(a):
         f"vars_change_look_up:; cmp eax,{len(VAR_LOOKS)}; jb vars_change_set; xor eax,eax",
         f"vars_change_set:; {page}; pop ecx; pop edx; call vars_set; dec [ebp+{steps}]; jg. vars_change_next; call vars_show",
         f"vars_change_out:; mov [ebp+{steps}],0; pop edx; ret",
-        # What cell eax of the page shows: eax = the variant, ecx = its column (VARS_COL_SHARE, VARS_COL_LOOK, then the strengths).
+        # What cell eax of the page shows: eax = the variant, ecx = its column (VARS_COL_LOOK, VARS_COL_SHARE, then the strengths).
         f"vars_cell:; mov ecx,eax; shr eax,{VARS_SHIFT}; and ecx,{VARS_COLS - 1}; ret")
-    # Column ecx -> edx = its row of hot_values (HOT_SHARE, HOT_LOOK, a strength's row); "equal": it has no value. Keeps the
+    # Column ecx -> edx = its row of hot_values (HOT_LOOK, HOT_SHARE, a strength's row); "equal": it has no value. Keeps the
     # other registers.
-    ins(a, f"vars_row:; lea edx,[ecx+{HOT_SHARE}]; cmp ecx,{VARS_COL_STR}; jb vars_row_have; cmp ecx,{VARS_HEADS}; jae vars_row_none",
+    ins(a, f"vars_row:; lea edx,[ecx+{HOT_LOOK}]; cmp ecx,{VARS_COL_STR}; jb vars_row_have; cmp ecx,{VARS_HEADS}; jae vars_row_none",
         f"mov edx,ds:[{ITEMX_SEL}]; lea edx,[ecx+edx*4-{VARS_COL_STR}]; movzx edx,byte [ebp+edx+{at(a, 'var_cells')}]; cmp edx,{len(ITEM_CELLS)}; jae vars_row_none",
         f"add edx,{ROW_ITEM_CELL0}", "vars_row_have:; test esp,esp; ret", "vars_row_none:; cmp eax,eax; ret")
-    assert (ITEM_CELLS[0][0], HOT_LOOK - HOT_SHARE, VAR_STRENGTHS) == (ITEM_COL_SHARE, VARS_COL_LOOK, 4)
+    assert (ITEM_CELLS[0][0], HOT_SHARE - HOT_LOOK, VARS_COL_LOOK, VAR_STRENGTHS) == (ITEM_COL_SHARE, VARS_COL_SHARE, 0, 4)
     # After a new value: the item and every text anew. Clobbers eax, ecx, edx, edi.
     ins(a, f"vars_show:; mov eax,ds:[{ITEMX_SEL}]; {page}; call var_save; xor edi,edi",
         "vars_change_cell:; sub esp,128; mov eax,edi; mov edx,esp; call vars_text; test ecx,ecx; je vars_change_skip; mov eax,edi; mov edx,esp; call item_setstr",
@@ -171,7 +171,7 @@ def emit_vars_input(a):
     ins(a, f"vars_info:; mov eax,{item}; cmp eax,[ebx+{INFO_SHOWN}]; je. vars_info_out; mov [ebx+{INFO_SHOWN}],eax",
         f"mov ecx,{TXT_VARS_INFO_NEW}; cmp eax,{VARS_ITEM_NEW}; je vars_info_set; mov ecx,{TXT_TUNING_HIDDEN}; ja vars_info_set",
         f"push edi; call vars_cell; {page}; mov edx,ecx; mov ecx,{TXT_TUNING_HIDDEN}; cmp eax,[edi]; jae vars_info_have",
-        f"mov ecx,{TXT_VNAME_INFO}; cmp edx,{VARS_COL_NAME}; je vars_info_have", f"mov ecx,{TXT_VARS_INFO_DEL}; cmp edx,{VARS_COL_DEL}; je vars_info_have; mov ecx,{TXT_VARS_INFO_SHARE}; cmp edx,{VARS_COL_LOOK}; jb vars_info_have; ja vars_info_str",
+        f"mov ecx,{TXT_VNAME_INFO}; cmp edx,{VARS_COL_NAME}; je vars_info_have", f"mov ecx,{TXT_VARS_INFO_DEL}; cmp edx,{VARS_COL_DEL}; je vars_info_have; cmp edx,{VARS_COL_SHARE}; je. vars_info_share; ja vars_info_str",
         f"mov ecx,edx; call vars_get; lea ecx,[eax+{TXT_VARS_LOOK0}]; jmp vars_info_have",
         f"vars_info_str:; mov ecx,edx; call vars_row; mov ecx,{TXT_TUNING_HIDDEN}; je vars_info_have; movzx ecx,word [ebp+edx*2+{at(a, 'tune_info_texts', -2)}]",
         "vars_info_have:; pop edi",
@@ -179,7 +179,10 @@ def emit_vars_input(a):
     get_text(a, "51", "push        ecx")
     ins(a, f"mov edx,eax; mov eax,{VARS_ITEM_INFO}; call item_setstr; mov ecx,esp")
     a.call(STR_DTOR)
-    ins(a, "add esp,28", "vars_info_out:; ret")
+    ins(a, "add esp,28", "vars_info_out:; ret",
+        # the share: with the name of the first variant ("Alle 0: immer Normal")
+        f"vars_info_share:; sub esp,{32 + VARS_INFO_BUF}; lea edx,[esp+{VARS_INFO_BUF}]; xor eax,eax; call vname_text; mov edx,esp; lea eax,[esp+{VARS_INFO_BUF}]; push eax; push {TXT_VARS_INFO_SHARE}; push edx",
+        f"call tune_printf; add esp,12; mov edx,esp; mov eax,{VARS_ITEM_INFO}; call item_setstr; add esp,{32 + VARS_INFO_BUF}; pop edi; ret")
 
 
 def emit_vars_rename(a):
@@ -223,11 +226,11 @@ def emit_vars_hot(a):
         "push edi; push edx; call vars_get; mov ecx,eax; pop edi; call hot_draw; pop edi; jmp vars_hot_set",
         # the preset's value; a variant that the preset does not have: what "Neue Variante" gives, with the usual look
         f"vars_hot_std:; sub esp,{VAR_W}; mov edi,esp; push eax; mov eax,ds:[{ITEMX_SEL}]; call vars_base; pop eax; cmp eax,[edi]; jb vars_hot_get",
-        f"mov eax,{VAR_SHARE_NEW}; cmp ecx,{VARS_COL_LOOK}; jb vars_hot_have; mov eax,{VAR_LOOKS.index(VAR_LOOK_STD)}; je vars_hot_have; xor eax,eax",
+        f"mov eax,{VAR_SHARE_NEW}; cmp ecx,{VARS_COL_SHARE}; je vars_hot_have; mov eax,{VAR_LOOKS.index(VAR_LOOK_STD)}; jb vars_hot_have; xor eax,eax",
         "vars_hot_get:; call vars_get", f"vars_hot_have:; add esp,{VAR_W}; {var}",
         "vars_hot_set:; pop ecx; pop edx; call vars_set; call vars_show; jmp. tune_out",
         f"vars_hot_all:; cmp [ebp+{key}],{HOT_STD}; jne. tune_out; mov eax,ds:[{ITEMX_SEL}]; jmp. hot_item",
-        f"vars_hot_name:; test eax,eax; je. tune_out; cmp [ebp+{key}],{HOT_STD}; jne. tune_out; call vname_std; call vars_show; jmp. tune_out")
+        f"vars_hot_name:; cmp [ebp+{key}],{HOT_STD}; jne. tune_out; call vname_std; call vars_show; jmp. tune_out")
 
     # What both keys do on the selected item (from hot_what, which see): in the cells of a variant that the preset does not have,
     # Entf brings the usual values of a new one; on a name R does nothing. Clobbers ecx, edx, edi.
@@ -237,22 +240,23 @@ def emit_vars_hot(a):
 
     # The value in column ecx of variant eax of the item at edi -> eax: the share, the look's number in VAR_LOOKS, a
     # strength. Keeps the other registers.
-    ins(a, f"vars_get:; imul eax,eax,{VAR_V}; lea eax,[edi+eax+{W0}]; cmp ecx,{VARS_COL_LOOK}; je vars_get_look; ja vars_get_str; mov eax,[eax]; ret",
+    ins(a, f"vars_get:; imul eax,eax,{VAR_V}; lea eax,[edi+eax+{W0}]; cmp ecx,{VARS_COL_SHARE}; jb vars_get_look; ja vars_get_str; mov eax,[eax]; ret",
         f"vars_get_str:; mov eax,[eax+ecx*4+{8 - 4 * VARS_COL_STR}]; ret",
         "vars_get_look:; push ecx; mov eax,[eax+4]; mov ecx,eax; and eax,15; lea eax,[eax+eax*2]; shr ecx,4; add eax,ecx; pop ecx; ret")
     assert all(VAR_LOOKS[3 * (look & 15) + (look >> 4)] == look for look in VAR_LOOKS)
     # The other way: eax into column ecx of variant edx. Clobbers eax, edx.
-    ins(a, f"vars_set:; imul edx,edx,{VAR_V}; lea edx,[edi+edx+{W0}]; cmp ecx,{VARS_COL_LOOK}; je vars_set_look; ja vars_set_str; mov [edx],eax; ret",
+    ins(a, f"vars_set:; imul edx,edx,{VAR_V}; lea edx,[edi+edx+{W0}]; cmp ecx,{VARS_COL_SHARE}; jb vars_set_look; ja vars_set_str; mov [edx],eax; ret",
         f"vars_set_str:; mov [edx+ecx*4+{8 - 4 * VARS_COL_STR}],eax; ret",
         f"vars_set_look:; movzx eax,byte [ebp+eax+{at(a, 'var_looks')}]; mov [edx+4],eax; ret")
 
     # Item eax as the preset has it that the values came from (itml_base), expanded to edi (VAR_W bytes): the preset
     # stands in for the values meanwhile. ebx = GameParameters. Keeps every register.
-    cells, block, names = 4 * len(ITEM_CELLS), VAR_BLOCK, VNAME_SET
+    cells, block, names, first = 4 * len(ITEM_CELLS), VAR_BLOCK, VNAME_SET, VNAME0_SET
+    room = cells + block + names + first
     assert block % 4 == 0
-    ins(a, f"vars_base:; pushad; sub esp,{cells + block + names}; lea esi,[ebx+{ITEM_CELL_VALUES}]; mov edi,esp; mov ecx,{cells // 4}; rep movsd",
-        f"lea esi,[ebx+{var_block(0)}]; mov ecx,{block // 4}; rep movsd; lea esi,[ebx+{vname_item(0, 0)}]; mov ecx,{names // 4}; rep movsd; push [ebx+{ITEM_PRESET_VALUE}]; push [ebx+{ITML_LAST}]",
-        f"call itml_base; call itml_choose; mov eax,[esp+{cells + block + names + 8 + 28}]; mov edi,[esp+{cells + block + names + 8}]; call var_load",
+    ins(a, f"vars_base:; pushad; sub esp,{room}; lea esi,[ebx+{ITEM_CELL_VALUES}]; mov edi,esp; mov ecx,{cells // 4}; rep movsd",
+        f"lea esi,[ebx+{var_block(0)}]; mov ecx,{block // 4}; rep movsd; lea esi,[ebx+{vname_item(0, 0)}]; mov ecx,{names // 4}; rep movsd; lea esi,[ebx+{vname0_item(0, 0)}]; mov ecx,{first // 4}; rep movsd; push [ebx+{ITEM_PRESET_VALUE}]; push [ebx+{ITML_LAST}]",
+        f"call itml_base; call itml_choose; mov eax,[esp+{room + 8 + 28}]; mov edi,[esp+{room + 8}]; call var_load",
         f"pop eax; mov [ebx+{ITML_LAST}],eax; pop eax; mov [ebx+{ITEM_PRESET_VALUE}],eax; mov esi,esp",
         f"lea edi,[ebx+{ITEM_CELL_VALUES}]; mov ecx,{cells // 4}; rep movsd; lea edi,[ebx+{var_block(0)}]; mov ecx,{block // 4}; rep movsd",
-        f"lea edi,[ebx+{vname_item(0, 0)}]; mov ecx,{names // 4}; rep movsd; add esp,{cells + block + names}; popad; ret")
+        f"lea edi,[ebx+{vname_item(0, 0)}]; mov ecx,{names // 4}; rep movsd; lea edi,[ebx+{vname0_item(0, 0)}]; mov ecx,{first // 4}; rep movsd; add esp,{room}; popad; ret")
