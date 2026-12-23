@@ -470,12 +470,12 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   daily entry stores its derived seed), best, track, metres, start %, km/h (`tune_top`), char.
   Opened per use with OPEN_ALWAYS (creates an empty file). Delete shifts later entries,
   SetEndOfFile (imported, 0x5951E0), DeleteFileA via GetProcAddress for random phantoms.
-- **Page 22h items since 1.12** (1.14: the tabs, see "The tab row" below): 0 Zufall, 1 Täglich,
+- **Page 22h items since 1.12** (1.14: the tabs and other buttons, see "The tab row" below): 0 Zufall, 1 Täglich,
   2 Gespeicherte (y 140, x -220/0/220),
   3 Speichern (button; label "Gespeichert" once saved; empty label before a draw, so item numbers
   never change), 4 Weiter (y 480, x -150/150), 5 Zurück. Item x = MenuItem+24h, set after the
   buttons (`item_float`); hit-testing and the » « markers follow it.
-- **Page 23h (list)** (1.14: 4 rows from y 156, count at 256, the tab row as items 8..10): rows
+- **Page 23h (list)** (1.14: 4 rows from y 156, count at 256, the tab row as items 8..10, the buttons in another order, *Spielen* is *Weiter*: see "The buttons of the tabs" below): rows
   0..5 (y 96 + 26k, scale 0.6), 6 Spielen, 7 Löschen, 8 Seed eingeben
   (y 510), 9 Zurück (550), then "n von m" (252), the challenge lines via `ch_lines` with
   `CH_LINES_DY` = 30, the title. CHL_TOP/SEL/COUNT/PREV at CH_DATA+98h..A4h. A row that gets the
@@ -592,6 +592,21 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
   Speichern / Weiter, down from Zurück; 23h: up on row 0 at top 0, down from Zurück) → the active
   tab. The mouse is left alone: hovering a tab only selects it, a click chooses it. 23h's old
   "down on Zurück → top of the list" is now "down on the tab".
+- **The buttons of the tabs (2026-12-23, 1.14-pre187)**, which replaces the button numbers and "down from a tab" above. User: "falls man in den
+  unteren 3 buttons steht ..., dann sollte man beim tab wechsel dort stehenbleiben ... gleiches auch bei den challenges tabs: dort zudem Seed
+  eingeben links, sodass Spielen rechts und auch Weiter heisst. dann ist bei saved nur löschen neu". On both pages *Seed eingeben*, *Speichern* /
+  *Löschen*, *Weiter* at `CH_X_BOTTOM` -245/0/245, y `CH_Y_BOTTOM` 510, *Zurück* at `CH_Y_BACK` 550 (-230 let » « touch *Speichern*). The label *Gespeichert* is wider than *Speichern*, so its text
+  is at `<scale 0.8>`: at full size the « of *Seed eingeben* touches it.
+  `CH_BTN_*` 0..3 = the button's number behind `CH_ITEM_SEED` (3) on 22h and `CHL_ITEM_SEED` (4) on 23h, so *Zurück* is 6 / 7. Text 195 is free.
+- **Q / E keep the button:** `tab_side` puts it + 1 into `km_chbtn` (*Löschen* counts as *Weiter*), `ch_keep` selects it at the end of the tab
+  change: *Weiter* for *Speichern* that is a label or on the list, *Seed eingeben* for *Weiter* on an empty list (there *Weiter* and *Löschen* do
+  nothing, as before). It lets the mouse go (menu+150h), else a mouse resting on *Speichern* would select *Löschen* one frame later.
+  From a tab's name or a row: the new tab's name. Enter or a click on a tab: always the tab.
+- **Down** from a tab (22h) or the last row (23h): *Weiter*; on an empty list *Seed eingeben*. Up from *Zurück*: the button right above it (the middle one).
+- **Seed page from every tab:** `km_chseed` = the page it was opened on; back or an empty field returns there on *Seed eingeben*, the challenge
+  drawn stays. A seed leads to *Zufall*, on *Weiter*, as before.
+- The text of the empty list stood at the rows' x and left the picture on the left (since the rows are right-aligned); its item is in the middle now.
+- Tests: `challenge_tabs.py <build> <out>` (races, tabs), `... stay | pages | empty`, `challenge_saved.py`, `mouse_pages.py <out> keys`.
 - **Trap found by patch-check:** `CHL_Y_ROW0` 156 no longer fits `add eax,imm8` (83 C0 9C is
   -100); the three adds are `05 imm32` now. A unit test keeps CHL_ITEM_TAB0 + 3 below 80h for the
   8-bit compares.

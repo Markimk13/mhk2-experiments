@@ -4,7 +4,8 @@ builds without keys, focus or mouse of the user. Belongs in .claude/sandbox/tool
 usage: mouse_pages.py <out dir> mouse|keys|ways|own [page hex ...]
   mouse  (ghost_mouse.exe) every page opened with the mouse beside its items (nothing selected) and by clicks: the names and
          texts beside the items must be there at once, not only when the mouse comes over a row; clicks through the tabs
-  keys   Q and E on the four tabs and on the three of the challenges: the tab before, the next one, round; held: once
+  keys   Q and E on the four tabs and on the three of the challenges: the tab before, the next one, round; held: once; from
+         a row the cursor goes to the tab, a button ("Zufall", "Standardwerte", "Weiter") stays selected
   ways   every item of every page (or of those given), every arrow key: while there is an item that way, the key must lead that
          way, not back. Left and right on a button stay in its line, round its ends. Prints each key that does not
   own    the same on the three edit pages with an own preset: two lines of buttons"""
@@ -128,6 +129,28 @@ def keys(g, out, pages):
             tap(g, key)
             check("class %d, %s: tab %d" % (cls, "E" if way > 0 else "Q", there[n]), at(), want(there[n]))
         g.shot(os.path.join(out, "keys_%d.png" % cls))
+    # the buttons stay
+    NEXT = {k: P.TAB_NEXT[page] for k, page in enumerate(tabs)}
+    for cls, there in ((5, (0, 1, 2, 3)), (2, (1, 2, 3))):
+        C.set_i32(g, 0x10, cls)
+        for name, item in (("Zufall", lambda k: C.tab_item(g, P.TAB_RANDOM)), ("Standardwerte", lambda k: C.tab_item(g, P.TAB_STD)), ("Weiter", NEXT.get)):
+            g.page(P.PAGE_OPP)
+            time.sleep(0.4)
+            g.write(g.menu + 0x148, struct.pack("<i", item(1)))
+            time.sleep(0.1)
+            n = there.index(1)
+            for key, way in ((e, 1),) * (len(there) + 1) + ((q, -1),) * (len(there) + 2):
+                n = (n + way) % len(there)
+                tap(g, key)
+                check("class %d, %s on %s: it stays, tab %d" % (cls, "E" if way > 0 else "Q", name, there[n]), at(), (there[n], item(there[n])))
+            time.sleep(0.4)
+            check("class %d, %s: still there" % (cls, name), at(), (there[n], item(there[n])))
+            g.shot(os.path.join(out, "keys_%d_%s.png" % (cls, name)))
+        g.write(C.NAV_INJ, struct.pack("<f", 1.0))          # up
+        time.sleep(0.3)
+        check("class %d, up from Weiter: Zufall" % cls, C.sel(g), C.tab_item(g, P.TAB_RANDOM))
+    g.page(P.PAGE_OPP)
+    time.sleep(0.4)
     before = at()
     tap(g, q | e)
     check("both at once: nothing", at(), before)
@@ -149,8 +172,6 @@ def keys(g, out, pages):
     n = [k for k, x in enumerate(ways) if x == where()] or [0]
     n = n[0]
     for key, way in ((e, 1),) * 4 + ((q, -1),) * 5:
-        g.write(g.menu + 0x148, struct.pack("<i", P.CH_ITEM_BACK if g.menu_state() == P.PAGE_CH else P.CHL_ITEM_BACK))      # from a button
-        time.sleep(0.1)
         n = (n + way) % 3
         tap(g, key)
         time.sleep(0.2)

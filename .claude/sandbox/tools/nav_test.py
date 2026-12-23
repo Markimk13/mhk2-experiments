@@ -60,9 +60,9 @@ def run(g, out):
     for way in ("right", "right", "right", "down", "up", "down", "down"):
         key(g, way)
         seen.append(C.sel(g))
-    check("challenge page: right stays in the row of Speichern and Weiter, down leads to Zurück and round to the active tab",
-          seen[:5] == [P.CH_ITEM_SAVE, P.CH_ITEM_NEXT, P.CH_ITEM_SAVE, P.CH_ITEM_NEXT, P.CH_ITEM_BACK]
-          and seen[5] in (P.CH_ITEM_SAVE, P.CH_ITEM_NEXT) and seen[6:] == [P.CH_ITEM_BACK, P.CH_ITEM_DAILY], repr(seen))
+    check("challenge page: down from the tab to Weiter, right round its row, down leads to Zurück and round to the active tab",
+          seen == [P.CH_ITEM_NEXT, P.CH_ITEM_SEED, P.CH_ITEM_SAVE, P.CH_ITEM_NEXT, P.CH_ITEM_BACK, P.CH_ITEM_SAVE, P.CH_ITEM_BACK,
+                   P.CH_ITEM_DAILY], repr(seen))
     key(g, "left")
     check("... left on the tab Täglich: round to the tab Gespeicherte (the list page)",
           (g.menu_state(), C.sel(g)) == (P.PAGE_CHL, P.CHL_ITEM_TAB0 + P.CH_TAB_LIST),
