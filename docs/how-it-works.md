@@ -221,7 +221,7 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Own slots of the lists** (1.14, issue #43). The lists of *Figuren* and *Items* work alike
   (`payload/list_slots.py`, emitted once per list with the prefix `figl_` or `itml_`). Entry 0 is
   *Geändert*, 1.. the built-in presets, 0x20 to 0x27 the own slots, so a later preset moves no slot.
-  `_choose` copies an entry's values (29 of *Figuren*, 36 of *Items*) into the rows and notes it as the
+  `_choose` copies an entry's values (29 of *Figuren*, 37 of *Items*) into the rows and notes it as the
   one copied last. After each step `lists_changed` looks up which entry the rows equal now: the one
   copied last, then the built-in ones, then the slots, else 0. The edit pages, the question page and
   the name page of the tuning class serve all three lists: `OWN_LIST` (0 tuning, 1 *Figuren*, 2
@@ -445,6 +445,18 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Strengths.** `items_fx` writes every value of [PowerUpInfo] from the game's value and the
   factor of its cell, at the race start and again at the end of the game's read of `karts.txt`
   (0x417BE0), which a race runs after `items_on`.
+- **The homing missile's speed.** The cell of *Tempo* scales GameSettings +28h (70 units/s) and +3Ch (90, with a
+  target) in each variant's copy. `item_arm` divides the time until it looks for a target (+2Ch, 2 s) by the same
+  factor, so it flies as far as in the game before. `rocket_owner` keeps the game's time for the kart that
+  fired it. Otherwise a fast missile of the kart in first place came back after 0.2 s.
+  The missile ends within 1 unit of its point beside the target, and at 1200 % it flies up to 22 units per frame.
+  So `rocket_step` (the update, 0x457B30) splits the frame into steps of at most 1.5 units, or 0.75 for a small missile.
+  A missile of the game's speed and size takes the game's one step.
+- **The homing missile's size.** *Reichweite* scales its life (+30h) and its search (+34h), and now also its model
+  (+2Ch) and its hit reach. The game hits within 2.0 of the target, and the missile's drawn half is 1.94.
+  `rocket_hit` adds the growth of that half. A smaller missile goes down to 0.64, the half of a kart. `rocket_aim`
+  ends a large missile as soon as its target is in its reach. `rocket_y` lifts the model of a large one by
+  (scale − 1) × 0.6, so it stays above the road.
 - **Seconds.** The cells of *Dauer* hold hundredths of a second. Every 25 % of each item's time in
   the game is a whole number of them, so the way between % and seconds never rounds (presets, *Alle
   Items*, old saves). The page shows tenths. `tune_rows` has the range, the step and the game's value
@@ -1162,9 +1174,9 @@ patch keeps its records.
   | 0x2A48 | *Neue Box* in tenths of a second (10..50) |
   | 0x2A4C | *Spezial-Items* in % (0..100) |
   | 0x2A50 | *Pro Item*: 0 *Aus*, 1 *An* |
-  | 0x2A54 | The 36 cells of the grid as dwords, column by column: *Anteil* and *Spezial* of the eight items, then *Größe*, *Dauer*, *Schub*, *Treffer*, *Reichweite* of the items that have them (*Dauer* in hundredths of a second, the others in %), then *Liegezeit* in s (0 *Nie*) of Wurfloch, Fakebox and X-Feld at 0x2AD8 |
+  | 0x2A54 | The 37 cells of the grid as dwords, column by column: *Anteil* and *Spezial* of the eight items, then *Größe*, *Dauer*, *Schub*, *Treffer*, *Reichweite* of the items that have them (*Dauer* in hundredths of a second, the others in %), then *Liegezeit* in s (0 *Nie*) of Wurfloch, Fakebox and X-Feld at 0x2AD8 and *Tempo* of the Lenkrakete in % at 0x2AE4 |
   | 0x2AEC | The chosen entry of the list: 0 *Geändert*, 1..15 the presets, 0x20..0x27 the own slots |
-  | 0x2AF0 | `ITM7`: this save has the cells. With `ITM6` (1.14-pre), some built-in presets had other values: a chosen one is chosen again, so the save gets its values of now. *Geändert* and the own slots keep theirs. With `ITM5` (1.14-pre), *Treffer* is in hundredths of a second and becomes %, to the nearest 25 %. With `ITM4` (1.14-pre), *Dauer* is in % and becomes hundredths of a second. Both happen once, in both copies of the cells. With `ITM3` (1.14-pre), the three cells of *Liegezeit* become *Nie* first. Without any of them, *Pro Item* is off and *Standard* chosen. |
+  | 0x2AF0 | `ITM8`: this save has the cells. With `ITM7` or an older marker (1.14-pre), *Tempo* becomes 100 %. With `ITM6` (1.14-pre), some built-in presets had other values: a chosen one is chosen again, so the save gets its values of now. *Geändert* and the own slots keep theirs. With `ITM5` (1.14-pre), *Treffer* is in hundredths of a second and becomes %, to the nearest 25 %. With `ITM4` (1.14-pre), *Dauer* is in % and becomes hundredths of a second. Both happen once, in both copies of the cells. With `ITM3` (1.14-pre), the three cells of *Liegezeit* become *Nie* first. Without any of them, *Pro Item* is off and *Standard* chosen. |
 
   Up to 1.14-pre90 the cells of the single *Eigene* were in the free highscore entry 56, offset
   0x2990, in the same order.
@@ -1177,7 +1189,7 @@ patch keeps its records.
   | --- | --- |
   | 0 | Bits 0..2: how many variants (1..5). 0: not changed, *Normal* and *Spezial* derived from the cells. Bits 3..7: the share of *Normal*, 0 for 100 minus the other shares, else share / 5 + 1 |
   | 1 | The icon of *Normal*: the color (0 normal, 1 blue, 2 gold) + 16 × the size (0 small, 1 normal, 2 large) |
-  | 2..41 | Up to four further variants, 10 bytes each: the share (0..100), the icon, up to four strengths as words, in the units of the grid's cells |
+  | 2..41 | Up to four further variants, 10 bytes each: the share (0..100), the icon, up to four strengths as words, in the units of the grid's cells. *Tempo* of the Lenkrakete is stored XOR 100, so the zeros of an older save mean 100 % |
 
   The strengths of *Normal* are the grid's cells. Up to 1.14-pre184 the shares were percentages with the sum 100. Such a
   save has 0 in the bits 3..7 and keeps its odds.
@@ -1203,7 +1215,9 @@ patch keeps its records.
   | 0x9A90, 0xA008 | 8, in two halves, behind the names in the third and the fourth run |
 - **Own presets of Figuren and Items** (1.14). The free highscore entries 48 to 55, offset 0x23F0:
   eight slots of *Figuren*, then eight of *Items* at 0x26C0, 90 bytes each: the values as 36 words (*Figuren*
-  uses 29), the name (16 bytes, empty: *Eigene N*) and a word that is 1 in a filled slot. In entry 56:
+  uses 29), the name (16 bytes, empty: *Eigene N*) and a word that is 1 in a filled slot.
+  The 37th value of *Items*, *Tempo* of the Lenkrakete, is apart: a word per slot at 0xA568, behind the names of the first variants, stored
+  XOR 100. In entry 56:
 
   | Offset | Content |
   | --- | --- |

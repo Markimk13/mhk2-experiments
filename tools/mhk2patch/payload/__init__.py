@@ -142,6 +142,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     powerups.emit_fired(a)
     powerups.emit_hit(a)
     powerups.emit_rocket_and_boxes(a)
+    powerups.emit_rocket(a)
     stats_pages.emit_stats_page(a)
     stats_pages.emit_ach_page(a)
     stats_pages.emit_input(a)

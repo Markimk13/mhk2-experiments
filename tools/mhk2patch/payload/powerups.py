@@ -19,6 +19,86 @@ def item_k_check(a, skip):                       # ebp = tune_T; jumps to skip w
     a.jcc_short("je", skip)
 
 
+def f32(x):
+    return "0x%08X" % _f32(x)
+
+
+def emit_rocket(a):
+    """The Lenkrakete's "Tempo" and its size (ROCKET_REACH ff.): its update in short steps (rocket_step), its ends
+    (rocket_aim, rocket_hit), its look above the road (rocket_y). esi = the rocket in the last three."""
+    lenx = at(a, "km_lenx", 4 * PU_MISSILE)
+    # On the first bytes of its update (ROCKET_UPDATE; ecx = the rocket, [esp+4] = dt).
+    ins(a, "rocket_step:; push ebp; push esi; push edi; push ebx; mov esi,ecx; call tune_base",
+        "call rocket_owner",
+        f"mov eax,[esi+{ITEM_FACTOR[PU_MISSILE]}]; cmp eax,{VAR_MAX}; jb rocket_step_var; xor eax,eax",
+        f"rocket_step_var:; mov edx,{f32(ROCKET_STEP)}; mov ecx,eax; shl ecx,5; cmp [ebp+ecx+{lenx}],0; jge rocket_step_speed; mov edx,{f32(ROCKET_STEP_SMALL)}; jmp rocket_step_count",
+        f"rocket_step_speed:; imul eax,eax,{GS_ITEMS_END}; mov eax,[ebp+eax+{at(a, 'km_gsv', GS_ROCKET_SPEED)}]; cmp eax,[ebp+{at(a, 'km_gs0', GS_ROCKET_SPEED)}]; jle rocket_step_one",
+        # ebx = how many: the way of this frame (x ITEM_K above 150 cc) / the longest step, up to the next whole number
+        "rocket_step_count:; push edx; fld [esi+0x78]; fmul [esp+24]")
+    item_k_check(a, "rocket_step_div")
+    t_mem(a, "D8", 1, ITEM_K, "fmul        dword ptr %s")
+    ins(a, "rocket_step_div:; fdiv [esp]; fistp [esp]; pop ebx; inc ebx; cmp ebx,1; jle rocket_step_one",
+        f"cmp ebx,{ROCKET_STEPS_MAX}; jle rocket_step_go; mov ebx,{ROCKET_STEPS_MAX}",
+        "rocket_step_go:; push ebx; fld [esp+24]; fidiv [esp]; fstp [esp]; pop edi",
+        "rocket_step_next:; push edi; mov ecx,esi; call rocket_update; dec ebx; je rocket_step_out; cmp byte [esi+%d],0; jne rocket_step_next" % ITEM_ARMED,
+        "rocket_step_out:; pop ebx; pop edi; pop esi; pop ebp; ret 4",
+        "rocket_step_one:; mov ecx,esi; pop ebx; pop edi; pop esi; pop ebp")
+    a.label("rocket_update")
+    a.raw("83 EC 4C", "sub         esp,4Ch")             # displaced
+    a.raw("56", "push        esi")
+    a.raw("8B F1", "mov         esi,ecx")
+    a.jmp(ROCKET_UPDATE_BACK)
+
+    # A rocket faster than the game's does not take its own thrower as its target before the game's arm delay (GS+2Ch
+    # / ITEM_K) is over: while the thrower is in first place, its own delay (item_arm) does not end until then.
+    # esi = the rocket, ebp = tune_T. Clobbers eax, ecx, edx.
+    ins(a, f"rocket_owner:; mov eax,[esi+{ITEM_FACTOR[PU_MISSILE]}]; cmp eax,{VAR_MAX}; jb rocket_owner_var; xor eax,eax",
+        f"rocket_owner_var:; imul eax,eax,{GS_ITEMS_END}; mov eax,[ebp+eax+{at(a, 'km_gsv', GS_ROCKET_SPEED)}]; cmp eax,[ebp+{at(a, 'km_gs0', GS_ROCKET_SPEED)}]; jle rocket_owner_out",
+        f"cmp [esi+{ROCKET_TARGET}],0; jne rocket_owner_out")
+    t_mov(a, "eax", RACE_POINTER)
+    ins(a, "test eax,eax; je rocket_owner_out; mov ecx,[eax+0x38]; mov ecx,[ecx]; mov eax,[eax+0x10]; mov eax,[eax+ecx*4]",
+        f"cmp eax,[esi+{ITEM_FACTOR[PU_MISSILE] + ITEM_OWNER}]; jne rocket_owner_out")
+    t_mov(a, "eax", CAR_MANAGER)
+    ins(a, f"fld [eax+0x20]; fsub [esi+{ITEM_FACTOR[PU_MISSILE] + ITEM_BIRTH}]")
+    item_k_check(a, "rocket_owner_time")
+    t_mem(a, "D8", 1, ITEM_K, "fmul        dword ptr %s")
+    ins(a, f"rocket_owner_time:; fcomp [ebp+{at(a, 'km_gs0', GS_ROCKET_ARM)}]")
+    fpu_flags(a, 0x01)
+    ins(a, f"je rocket_owner_out; cmp [esi+0x80],{f32(ROCKET_HOLD)}; jge rocket_owner_out; mov [esi+0x80],{f32(ROCKET_HOLD)}", "rocket_owner_out:; ret")
+
+    # In place of VEC_LENGTH at ROCKET_HIT_SITE (ecx = the vector to its target, its height x 0.25): the length for the
+    # target's size, minus what the reach grows by. Keeps every register but eax, as item_len_rocket.
+    var = f"mov eax,[esi+{ITEM_FACTOR[PU_MISSILE]}]; cmp eax,{VAR_MAX}; jb %s; xor eax,eax; %s:; shl eax,5"
+    ins(a, "rocket_hit:; call item_len_rocket; push ebp; call tune_base", var % (("rocket_hit_var",) * 2),
+        f"fld [ebp+eax+{lenx}]; cmp [ebp+eax+{lenx}],0; jge rocket_hit_sub; fmul [ebp+{at(a, 'rocket_small')}]", "rocket_hit_sub:")
+    a.raw("DE E9", "fsubp       st(1),st")
+    ins(a, "pop ebp; ret")
+
+    # In place of VEC_LENGTH at ROCKET_AIM_SITE (ecx = the vector to its point): the length, which ends it below 1. A larger
+    # rocket: 0 once its target is in its reach; a smaller one: twice the length.
+    ins(a, "rocket_aim:")
+    a.call(VEC_LENGTH)
+    ins(a, "push ebp; call tune_base", var % (("rocket_aim_var",) * 2),
+        f"cmp [ebp+eax+{lenx}],0; je rocket_aim_out; jg rocket_aim_large")
+    a.raw("D8 C0", "fadd        st,st(0)")
+    ins(a, "rocket_aim_out:; pop ebp; ret",
+        f"rocket_aim_large:; push ecx; push edx; sub esp,12; mov edx,[esi+{ROCKET_TARGET}]",
+        "fld [edx+0x10]; fsub [esi+0x10]; fstp [esp]; fld [edx+0x14]; fsub [esi+0x14]; fmul [ebp+%s]; fstp [esp+4]; fld [edx+0x18]; fsub [esi+0x18]; fstp [esp+8]" % at(a, "rocket_flat"),
+        "mov ecx,esp; call rocket_hit; add esp,12; fcomp [ebp+%s]" % at(a, "rocket_reach"))
+    fpu_flags(a, 0x01)
+    ins(a, "je rocket_aim_far; fstp st(0); fldz", "rocket_aim_far:; pop edx; pop ecx; pop ebp; ret")
+
+    # ROCKET_POS_SITE (ebp = its position): the game's copy into its model, then the model's y + (s - 1) x ROCKET_RADIUS for a
+    # larger one. Clobbers eax, ecx, edx (as the call).
+    ins(a, "rocket_y:; mov ecx,[esi+0x48]; mov eax,[ecx]; push ebp")
+    a.raw("FF 50 18", "call        dword ptr [eax+18h]")
+    ins(a, "push ebp; call tune_base; mov ecx,[esi+0x48]",
+        var % (("rocket_y_var",) * 2), f"cmp [ebp+eax+{lenx}],0; jle rocket_y_out; fld [ebp+eax+{at(a, 'km_look', 4 * PU_MISSILE)}]")
+    a.raw("D9 E8", "fld1")
+    a.raw("DE E9", "fsubp       st(1),st")
+    ins(a, f"fmul [ebp+{at(a, 'rocket_radius')}]; fadd [ecx+{MODEL_POS + 4}]; fstp [ecx+{MODEL_POS + 4}]", "rocket_y_out:; pop ebp; ret")
+
+
 def emit_faster_items(a):
     """Faster items above 150 cc (issue #42): ITEM_K for the race (item_factor) and the hooks of
     rocket and Glibberkugel (item_rocket, item_arm, item_ball); the Wurfloch
@@ -97,6 +177,12 @@ def emit_faster_items(a):
     a.raw("D9 1C 24", "fstp        dword ptr [esp]")
     a.raw("59", "pop         ecx")
     a.label("item_arm_done")
+    # and by its "Tempo" (the game's speed / that of its variant): not at the game's speed
+    gs0, gsv = at(a, "km_gs0", GS_ROCKET_SPEED), at(a, "km_gsv", GS_ROCKET_SPEED)
+    ins(a, f"push edx; push ecx; mov edx,[esi+{ITEM_FACTOR[PU_MISSILE]}]; cmp edx,{VAR_MAX}; jb item_arm_var; xor edx,edx",
+        f"item_arm_var:; imul edx,edx,{GS_ITEMS_END}; mov ecx,[ebp+edx+{gsv}]; cmp ecx,[ebp+{gs0}]; je item_arm_same",
+        f"test ecx,ecx; jne item_arm_speed; mov [esp],{f32(ROCKET_NO_ARM)}; jmp item_arm_same",
+        f"item_arm_speed:; fld [ebp+{gs0}]; fdiv [ebp+edx+{gsv}]; fmul [esp]; fstp [esp]", "item_arm_same:; pop ecx; pop edx")
     a.raw("5D", "pop         ebp")
     a.raw("89 8E 80 00 00 00", "mov         dword ptr [esi+00000080h],ecx")   # displaced
     a.jmp(ITEM_ARM_BACK)

@@ -266,6 +266,9 @@ def site_patches(labels):
     call(HOLE_FACE, HOLE_FACE_ORIG, "hole_face", "Wurfloch: no walls in its drawing")
     call(HOLE_ABOVE, HOLE_ABOVE_ORIG, "hole_above", "Wurfloch: its drawing goes uphill too")
     jump(BALL_ROOM_HOOK, BALL_ROOM_ORIG, "ball_room", "Glibberkugel: only with a free body slot in the physics world")
+    jump(ROCKET_UPDATE, ROCKET_UPDATE_ORIG, "rocket_step", "Lenkrakete's update: in short steps when it is faster or smaller (Items, Tempo)")
+    call(ROCKET_POS_SITE, ROCKET_POS_ORIG, "rocket_y", "Lenkrakete: a larger one drawn higher")
+    retarget(ROCKET_AIM_SITE, VEC_LENGTH, "rocket_aim", "Lenkrakete: a larger one ends at its target, a smaller one nearer to its point")
     call(BALL_POS_SITE, BALL_POS_ORIG, "ball_y", "Glibberkugel: the drawn ball of every size on the road")
     data(BODY_SLOTS_SITE, "6A 64", "6A %02X" % BODY_SLOTS, "RwPhysics::Init: body slots %d (Glibberkugeln)" % BODY_SLOTS)
     data(BALL_FRONT_JE, BALL_FRONT_ORIG, "74 %02X" % (BALL_ROOM_HOOK - BALL_FRONT_JE - 2),
@@ -352,6 +355,8 @@ def kart_size_sites(L, P, rel):
               "track load: the catch plane of Sumpf lower under the low bridge, as the water (plane_low)"))
     spec = {va: kind for kind, va in SPEC_LEN_SITES.items()}
     for va, label, what in KITEM_LEN_SITES:
+        if va == ROCKET_HIT_SITE:
+            label, what = "rocket_hit", what + ", as large as the item's variant"
         if va in spec:                      # "Items" (#43): spec_len calls item_len_*, then the special reach
             label = "spec_len%d" % spec[va]
             what += ", as large as the item's variant"

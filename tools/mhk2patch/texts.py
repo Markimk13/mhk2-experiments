@@ -239,7 +239,7 @@ TEXTS = {
         "itml_title": "Items pro Item",
         "item_names": ("Lenkrakete", "Glibberkugel", "Blaulicht", "Schutzschild", "Wurfloch", "Fakebox", "X-Feld",
                        "Turbodose"),
-        "itemd_cols": ("Anteil", "Spezial", "Größe", "Dauer", "Schub", "Treffer", "Reichweite", "Liegezeit"),
+        "itemd_cols": ("Anteil", "Spezial", "Größe", "Dauer", "Schub", "Treffer", "Reichweite", "Liegezeit", "Tempo"),
         "range_to": " bis ",
         "itemd_heads": ("Anteil", "Spezial", "Stärken"),
         "item_all": "Alle Items",
@@ -264,7 +264,12 @@ TEXTS = {
                        "<br>100 %: wie im Spiel, {} s, je nach Item und Figur.",
                        "Wie weit fliegt oder sucht das Item?<br>100 %: wie im Spiel.",
                        "Wie lange bleibt das Item liegen, bis es verschwindet?"
-                       "<br>Nie: bis ein Kart hineinfährt, wie im Spiel."),
+                       "<br>Nie: bis ein Kart hineinfährt, wie im Spiel.",
+                       "Wie schnell fliegt die Lenkrakete?<br>100 %: wie im Spiel."),
+        # of the Lenkrakete alone (in the place of the one of "Reichweite" above)
+        "rocket_reach_info": "Wie weit fliegt und sucht die Lenkrakete?"
+                             "<br>Mit mehr ist sie auch größer, mit weniger kleiner."
+                             "<br>100 %: wie im Spiel.",
         # of one item, {}: the game's time in s (hit_text): "Dauer", "Treffer" (a burned kart, Wurfloch, X-Feld)
         "itemd_time_info": ("Wie lange wirkt das Item?<br>{} s: wie im Spiel.",
                             "Wie lange hält ein Treffer das Kart auf? Danach fährt es weiter."
@@ -288,7 +293,7 @@ TEXTS = {
             "ip_speed": "Nur Blaulicht und Turbodose.",
             "ip_strong": "Jede Stärke 200 %,<br>die Items nach Platz.",
             "ip_weak": "Jede Stärke 50 %,<br>die Items nach Platz.",
-            "ip_chaos": "Mehr Angriffs-Items, 30 % Spezial-Items,<br>große, weite, lange Items mit kurzen Treffern.",
+            "ip_chaos": "Mehr Angriffs-Items, 30 % Spezial-Items,<br>große, schnelle, lange Items mit kurzen Treffern.",
             "ip_bigtraps": "Nur Wurfloch, Fakebox und X-Feld,<br>doppelt so groß.",
             "ip_longstop": "Nur Lenkrakete, Glibberkugel, Wurfloch,<br>Fakebox und X-Feld, Treffer halten doppelt so lange auf.",
             "ip_shortstop": "Nur Lenkrakete, Glibberkugel, Wurfloch,<br>Fakebox und X-Feld, Treffer halten nur halb so lange auf.",
@@ -608,7 +613,7 @@ TEXTS = {
         "itml_title": "Items per item",
         "item_names": ("Homing missile", "Slime ball", "Siren", "Shield", "Black hole", "Fake box", "X-field",
                        "Power can"),
-        "itemd_cols": ("Share", "Special", "Size", "Time", "Push", "Hit", "Reach", "Lying"),
+        "itemd_cols": ("Share", "Special", "Size", "Time", "Push", "Hit", "Reach", "Lying", "Speed"),
         "range_to": " to ",
         "itemd_heads": ("Share", "Special", "Strengths"),
         "item_all": "All items",
@@ -633,7 +638,11 @@ TEXTS = {
                        "<br>100 %: as in the game, {} s, depending on item and character.",
                        "How far does the item fly or search?<br>100 %: as in the game.",
                        "How long does the item stay on the track before it goes away?"
-                       "<br>Never: until a kart drives into it, as in the game."),
+                       "<br>Never: until a kart drives into it, as in the game.",
+                       "How fast does the homing missile fly?<br>100 %: as in the game."),
+        "rocket_reach_info": "How far does the homing missile fly and search?"
+                             "<br>With more it is larger too, with less smaller."
+                             "<br>100 %: as in the game.",
         "itemd_time_info": ("How long does the item last?<br>{} s: as in the game.",
                             "How long does a hit stop the kart? Then it drives on."
                             "<br>100 %: as in the game, {} s, depending on the character."
@@ -656,7 +665,7 @@ TEXTS = {
             "ip_speed": "Only siren and power can.",
             "ip_strong": "Every strength 200 %,<br>the items by rank.",
             "ip_weak": "Every strength 50 %,<br>the items by rank.",
-            "ip_chaos": "More attack items, 30 % special items,<br>big, far, long items with short hits.",
+            "ip_chaos": "More attack items, 30 % special items,<br>big, fast, long items with short hits.",
             "ip_bigtraps": "Only black hole, fake box and X-field,<br>twice as large.",
             "ip_longstop": "Only homing missile, slime ball, black hole,<br>fake box and X-field, a hit stops you twice as long.",
             "ip_shortstop": "Only homing missile, slime ball, black hole,<br>fake box and X-field, a hit stops you only half as long.",
@@ -1072,6 +1081,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         for c, info in enumerate(t["itemd_info"])] + [
         (n, "%s: %%s" % t["itemd_cols"][c]) for c, n in TXT_ITEMD_SECS.items()] + [
         (text, "<scale 0.6>%s</scale>" % (DESC_GREY % itemd_time_info(t, cell))) for cell, text in TXT_ITEMD_TIME_INFO.items()] + [
+        (TXT_ROCKET_REACH_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["rocket_reach_info"])),
+    ] + [
         (TXT_ITEM_NAME0 + i, name) for i, name in enumerate(t["item_names"])
     ] + list_infos(t, TXT_ITML_NAME0, TXT_ITML_INFO0, ITEM_PRESETS, t["itml_names"], t["itml_info"]) + [
         (TXT_ITML_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>") for k, h in enumerate(t["itml_heads"])] + [

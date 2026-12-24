@@ -399,7 +399,7 @@ ITEM_FACTOR = {kind: size for _, _, kind, size in ITEM_ALLOCS}   # where an elem
 # (vfunc +30h, fn 0x475F30) builds its root frame from the position and rotation every frame and
 # then scales it by the model's vector +2Ch (RwFrameScale, preconcat). So spec_mark multiplies
 # that vector once, when the element is made. The Wurfloch grows through GS+60h (spec_gs_hole).
-ITEM_MODEL = {PU_FAKE: 0x48, PU_XFIELD: 0x48, PU_BALL: 0x4C}     # element -> its model
+ITEM_MODEL = {PU_MISSILE: 0x48, PU_FAKE: 0x48, PU_XFIELD: 0x48, PU_BALL: 0x4C}     # element -> its model
 MODEL_SCALE = 0x2C                                                # model: its scale (3 floats)
 # The Glibberkugel's body is a sphere of radius BALL_RADIUS (0x469A40(0.5, 5) in its ctor) on the road, and its
 # model is drawn at the body's centre (the update copies it at BALL_POS_SITE, vfunc +18h: model+10h). A ball of
@@ -449,6 +449,8 @@ SPEC_GS_CALLS = ((0x0042D3B3, "spec_gs_car2", "Blaulicht: its time (GS+48h)"),
                  (0x0042D404, "spec_gs_car3", "Schutzschild: its time (GS+54h)"),
                  (0x0042D4BA, "spec_gs_car7", "Turbodose: its time (GS+64h)"),
                  (0x004335FD, "spec_gs_car3", "Schutzschild: the grow-in, the time since its start (GS+54h)"),
+                 (0x0045796B, "spec_gs_rocket", "Lenkrakete: its speed (GS+28h)"),
+                 (0x00457E88, "spec_gs_rocket", "Lenkrakete: its speed once it has a target (GS+3Ch)"),
                  (0x0045798B, "spec_gs_rocket", "Lenkrakete: its life (GS+30h)"),
                  (0x00457BF6, "spec_gs_rocket", "Lenkrakete: its search for a target ahead (GS+34h)"),
                  (0x004556C0, "spec_gs_hole", "Wurfloch: its size while it closes (GS+60h)"),
@@ -639,7 +641,28 @@ FX_GS_MUL, FX_GS_PUSH, FX_KM, FX_KM_MIN, FX_KM_LEN = range(5)
 # look does; the rest of the game's 1.0, 2.0 and 1.3 (0.6 to 0.8, about the kart's half length) stays.
 # Before, all of it grew, and a special Fakebox of 400 % (drawn 4.2 to each side) hit from 12 away.
 # (The Wurfloch's are not read: spec_len4 takes its disc.)
-ITEM_HALF = {PU_BALL: 0.51, PU_FAKE: 0.35, PU_XFIELD: 1.38, PU_HOLE: 1.0}
+ITEM_HALF = {PU_MISSILE: 1.94, PU_BALL: 0.51, PU_FAKE: 0.35, PU_XFIELD: 1.38, PU_HOLE: 1.0}
+# The Lenkrakete (user 2026-12-24): "Reichweite" is its size too, "Tempo" its speed. Its model missile.dff (at the scale
+# 0.5) has its nose ITEM_HALF ahead of its middle, a body of the radius ROCKET_RADIUS and fins of 1.27. The game flies it to a
+# point on the road beside its target; within 1 of that it ends, and the kart is hit when it is within ROCKET_REACH then.
+# - rocket_hit: that reach + ITEM_HALF x (s - 1), so the nose of a larger one is as deep in the kart as the game's. For a smaller
+#   one it goes down to the kart's own half ROCKET_KART (at 1.94 x s a rocket of 25 % could not hit any more).
+# - rocket_aim: a larger one ends as soon as the kart is in its reach, a smaller one within 0.5 of its point.
+# - rocket_step: the update in shorter steps for a faster or a smaller rocket, or it would jump over its point (at 1200 % it
+#   flies 18 to 36 units per frame): no step longer than ROCKET_STEP, for a smaller one ROCKET_STEP_SMALL.
+# - rocket_y: a larger one is drawn higher, its body as far above the road as the game's.
+# - item_arm: it takes a target after the same 140 units of flight at every speed.
+# - rocket_owner: but it takes its own thrower not before the game's 2 s, or a leader's own rocket would be back at once.
+# Nothing of this changes anything at 100 %.
+ROCKET_REACH, ROCKET_KART, ROCKET_RADIUS = 2.0, 0.64, 0.6
+ROCKET_SMALL = (ROCKET_REACH - ROCKET_KART) / ITEM_HALF[PU_MISSILE]
+ROCKET_STEP, ROCKET_STEP_SMALL, ROCKET_STEPS_MAX = 1.5, 0.75, 100
+ROCKET_NO_ARM = 1e9                                 # "Tempo" 0 %: never
+ROCKET_UPDATE, ROCKET_UPDATE_ORIG, ROCKET_UPDATE_BACK = 0x00457B30, "83 EC 4C 56 8B F1", 0x00457B36
+ROCKET_POS_SITE, ROCKET_POS_ORIG = 0x00457D2D, "8B 4E 48 8B 01 55 FF 50 18"     # mov ecx,[esi+48h]; mov eax,[ecx]; push ebp; call [eax+18h]
+ROCKET_AIM_SITE, ROCKET_HIT_SITE = 0x00457F06, 0x00457F43       # call VEC_LENGTH: to its point, to its target (KITEM_LEN_SITES)
+GS_ROCKET_SPEED, GS_ROCKET_ARM, GS_ROCKET_LOCKED = 0x28, 0x2C, 0x3C
+ROCKET_HOLD = 0.2                                   # rocket_owner: longer than any frame
 ITEM_NEVER = -1000.0
 # The touch (the user 2026-12-20: "fakeitem etwas zu wenig reach"): the Fakebox is a cube that turns (its corner
 # is 1.41 x its half side away) and the X-Feld a square, but a reach around their middle is a ball: a kart stood
@@ -665,6 +688,10 @@ ITEM_FX = (
     (FX_GS_PUSH, 0x6C, (ITEM_COL_PUSH, PU_TURBO), 0.0, 0.0),     # ... top speed factor
     (FX_GS_MUL, 0x30, (ITEM_COL_REACH, PU_MISSILE), 0.0, 0.0),   # Lenkrakete: its life
     (FX_GS_MUL, 0x34, (ITEM_COL_REACH, PU_MISSILE), 0.0, 0.0),   # ... its search ahead
+    (FX_GS_MUL, GS_ROCKET_SPEED, (ITEM_COL_SPEED, PU_MISSILE), 0.0, 0.0),    # ... its speed
+    (FX_GS_MUL, GS_ROCKET_LOCKED, (ITEM_COL_SPEED, PU_MISSILE), 0.0, 0.0),   # ... with a target
+    (FX_KM_LEN, ("km_lenx", PU_MISSILE), (ITEM_COL_REACH, PU_MISSILE), ITEM_HALF[PU_MISSILE], -ITEM_HALF[PU_MISSILE]),
+    (FX_KM, ("km_look", PU_MISSILE), (ITEM_COL_REACH, PU_MISSILE), 1.0, 0.0),
     (FX_GS_MUL, 0x60, (ITEM_COL_SIZE, PU_HOLE), 0.0, 0.0),       # Wurfloch: its look
     (FX_KM, ("km_throw", PU_BALL), (ITEM_COL_REACH, PU_BALL), 1.0, 0.0),
     (FX_KM, ("km_throw", PU_HOLE), (ITEM_COL_REACH, PU_HOLE), 1.0, 0.0),
@@ -674,7 +701,7 @@ ITEM_FX = (
   + tuple((FX_KM_LEN, ("km_lenx", kind), (ITEM_COL_SIZE, kind), ITEM_HALF[kind], -ITEM_HALF[kind]) for kind in sorted(SPEC_LEN)) \
   + tuple((FX_KM, ("km_look", kind), (ITEM_COL_SIZE, kind), 1.0, 0.0) for kind in (PU_BALL, PU_FAKE, PU_XFIELD))
 assert all(cell in ITEM_CELLS for _, _, cell, _, _ in ITEM_FX)
-assert {cell for _, _, cell, _, _ in ITEM_FX} == {cell for cell in ITEM_CELLS if ITEM_COL_SPECIAL < cell[0] < ITEM_COL_LIFE}
+assert {cell for _, _, cell, _, _ in ITEM_FX} == {cell for cell in ITEM_CELLS if cell[0] in ITEM_FACTOR_COLS}
 # The HUD's item icon (Hud::Draw 0x418EF0, esi = the Hud, [Hud+4] = its player): the call of the
 # sprite draw (cdecl: raster, screen rectangle x y w h, UV rectangle, colour R G B A flag) gets a
 # gold tile behind it while the player holds a special item (glow_icon): the icon at ICON_SIZES

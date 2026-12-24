@@ -146,7 +146,7 @@ class Erw(unittest.TestCase):
             return "".join(changes_items(t, v, block, base and K.item_preset_values(base)))
 
         self.assertEqual(text(), "")
-        self.assertEqual(text(entry=5), "Alle: Größe 200 %, Dauer 200 %, Schub 200 %, Treffer 200 %, Reichweite 200 %")
+        self.assertEqual(text(entry=5), "Lenkrakete: Tempo 200 %<br>Alle: Größe 200 %, Dauer 200 %, Schub 200 %, Treffer 200 %, Reichweite 200 %")
         self.assertEqual(text(entry=2), "Alle: gleich oft")
         self.assertEqual(text(entry=8), "Nur Fallen: Größe 200 %, gleich oft")
         self.assertEqual(text({cell(K.ITEM_COL_DUR, 2): 450, cell(K.ITEM_COL_LIFE, 4): 10, 15: 30}),

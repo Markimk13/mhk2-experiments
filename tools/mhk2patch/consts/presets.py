@@ -242,13 +242,13 @@ assert CHARS_ROOM >= 0 and SIZE_DU_VALUE + 4 == CHARS_END
 # The page "Items" (issue #43): a highscore entry the game never reaches (50 cc, track 57; HS_USED),
 # next to the one of "Figuren": the marker, then one dword per row from ROW_ITEM_RESPAWN on: "Neue
 # Box", "Spezial-Items", "Pro Item" (+0Ch) and the cells of the grid (point 3, +10h on, in the order
-# of ITEM_CELLS; point 4's three cells of "Liegezeit" last, where point 3 kept room), then the chosen entry of
+# of ITEM_CELLS; "Tempo", the last one since 1.14-pre220, in a dword that was 0 before), then the chosen entry of
 # the list (ITEM_PRESET_VALUE, as CHARS_PRESET_VALUE) and the marker of point 3
 # (ITEMS3_MARK). A save without ITEMS_MARK gets the game's values once, a save without ITEMS3_MARK
 # (point 2's builds) "Pro Item" off, "Standard" chosen and the game's values in the cells
 # (tune_defaults); a save with point 3's marker (ITEMS3_OLD) keeps them and gets "Nie" in "Liegezeit";
 # one with ITEMS4_OLD had "Dauer" in %, it becomes seconds; one with ITEMS5_OLD had "Treffer" in seconds,
-# it becomes %. Up to 1.14-pre90 the values of the single "Eigene" waited in entry 56 (ITEM_OWN_VALUES, one
+# it becomes %; one with ITEMS6_OLD or ITEMS7_OLD gets 100 % in "Tempo". Up to 1.14-pre90 the values of the single "Eigene" waited in entry 56 (ITEM_OWN_VALUES, one
 # dword per cell) while a built-in preset was chosen; only lists_defaults reads them, once.
 ITEMS_BASE = 0x234 + 57 * 0xB4  # 2A48h
 ITEMS_MARK = ITEMS_BASE
@@ -259,7 +259,8 @@ ITEM_PERITEM_VALUE = ITEMS_BASE + 0x0C
 ITEM_CELL_VALUES = ITEMS_BASE + 0x10
 ITEM_PRESET_VALUE = ITEMS_BASE + 0xA8
 ITEMS3_MARK = ITEMS_BASE + 0xAC
-ITEMS3_MAGIC = 0x374D5449       # "ITM7" (since 1.14-pre219: the built-in presets have the values of now)
+ITEMS3_MAGIC = 0x384D5449       # "ITM8" (since 1.14-pre220: the cell of "Tempo" is valid, the built-in presets have the values of now)
+ITEMS7_OLD = 0x374D5449         # "ITM7" (1.14-pre219): no "Tempo"
 ITEMS6_OLD = 0x364D5449         # "ITM6" ("Dauer" in hundredths of a second): four presets had other values. A chosen
                                 # built-in preset is chosen again once, "Geändert" and the own slots keep their values
 ITEMS5_OLD = 0x354D5449         # "ITM5" (1.14-pre87): "Treffer" in hundredths of a second too (ITEM5_HIT_STD)
@@ -344,7 +345,7 @@ def vname_item(k, item):
 
 assert ITEMS_END == CHARS_BASE and ITEM_SPECIAL_VALUE + 4 <= ITEM_PERITEM_VALUE
 assert ITEM_CELL_VALUES + 4 * len(ITEM_CELLS) <= ITEM_PRESET_VALUE < ITEMS3_MARK < ITEMS_END
-assert ITEM_OWN_VALUES + 4 * len(ITEM_CELLS) <= ITEMS_BASE
+assert ITEM_OWN_VALUES + 4 * ITEM_CELLS_36 <= ITEMS_BASE
 assert ITEM_CELL_VALUES + 4 * ITEM_CELL_LIFE0 == ITEMS_BASE + 0x94   # point 3's room for them: +94h..+A3h
 # The own slots of the lists of "Figuren" and "Items" (user 2026-12-19): eight each in the highscore
 # entries 48..55 (50 cc, tracks 49..56, which the game never reaches; HS_USED), two slots per entry. Both
@@ -361,12 +362,18 @@ LIST_FILLED = LIST_NAME + 0x10  # +58h
 LIST_SLOT = LIST_FILLED + 2     # 5Ah
 FIGL_SLOTS, ITML_SLOTS = LIST_BASE, LIST_BASE + LIST_SLOTS * LIST_SLOT
 LIST_END = ITML_SLOTS + LIST_SLOTS * LIST_SLOT
-LIST_MARK = ITEM_OWN_VALUES + 4 * len(ITEM_CELLS)
+LIST_MARK = ITEM_OWN_VALUES + 4 * ITEM_CELLS_36
 LIST_MAGIC = 0x38544F4C         # "LOT8"
 FIGL_LAST, ITML_LAST, OWN_LIST = LIST_MARK + 4, LIST_MARK + 8, LIST_MARK + 12
 OWN_LIST_FIGL, OWN_LIST_ITML = 1, 2
 assert LIST_SLOTS == OWN_SLOTS and 2 * LIST_SLOT == 0xB4 and LIST_END == ITEM_OWN_VALUES
-assert max(CHARS_PRESET_ROWS, len(ITEM_CELLS)) <= LIST_VALUES and OWN_LIST + 4 <= ITEMS_BASE
+assert max(CHARS_PRESET_ROWS, ITEM_CELLS_36) <= LIST_VALUES and OWN_LIST + 4 <= ITEMS_BASE
+# The slots of "Items" are full with 36 words: "Tempo", the 37th value, sits apart, a word per slot (ITML_MORE), XOR the
+# game's 100, so the 0 of the builds before is 100 %. It is behind the names in the last run of the variants, which is 0 since the
+# variants (VAR_MARK). itml_ptr puts the 37 words of a slot together (km_itmlown).
+ITML_MORE = VAR_RUNS[4] + VAR_BLOCK + 7 * VNAME0_SET
+ITML_MORE_STD = FACTOR_ROW[3]
+assert len(ITEM_CELLS) == LIST_VALUES + 1 and ITML_MORE + 2 * LIST_SLOTS <= VAR_RUNS[4] + VAR_RUN_SIZE
 
 
 def row_offset(row):
@@ -504,7 +511,7 @@ def item_preset_block(k):
             data = bytes((len(variants) + 1, VAR_LOOK_STD))
             for chance, look, strength in variants:
                 cells = [ITEM_CELLS[c] for c in var_cells(item)]
-                data += struct.pack("<BB%dH" % VAR_STRENGTHS, chance, look,
-                                    *(item_strengths(strength, cells) + (0,) * VAR_STRENGTHS)[:VAR_STRENGTHS])
+                words = (item_strengths(strength, cells) + (0,) * VAR_STRENGTHS)[:VAR_STRENGTHS]
+                data += struct.pack("<BB%dH" % VAR_STRENGTHS, chance, look, *(v ^ VAR_XOR.get((item, s), 0) for s, v in enumerate(words)))
         out += data.ljust(VAR_ITEM, b"\0")
     return out

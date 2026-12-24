@@ -6,8 +6,8 @@ import unittest
 import helpers  # noqa: F401  (puts tools/ on the path)
 from mhk2patch import model
 from mhk2patch.consts import (CHAR_PRESETS, CHARS_PRESET_ROWS, CHARS_STD, FIGL_COLUMNS, FIGL_ENTRIES, FIGL_ITEM_EDIT,
-                              FIGL_LAST, FIGL_N, FIGL_ORDER, ITML_ORDER, TUNE_ORDER, FIGL_SLOTS, HS_USED, ITEM_CELLS, ITEM_OWN_VALUES, ITEM_PRESETS,
-                              ITEMS_BASE, ITEMS_STD, ITML_COLUMNS, ITML_ENTRIES, ITML_ITEM_EDIT, ITML_LAST, ITML_N, ITML_SLOTS,
+                              FIGL_LAST, FIGL_N, FIGL_ORDER, ITML_ORDER, TUNE_ORDER, FIGL_SLOTS, HS_USED, ITEM_CELLS, ITEM_CELLS_36, ITEM_OWN_VALUES, ITEM_PRESETS,
+                              ITEMS_BASE, ITEMS_STD, ITML_COLUMNS, ITML_ENTRIES, ITML_ITEM_EDIT, ITML_LAST, ITML_MORE, VAR_BLOCK, VAR_RUNS, VNAME0_SET, ITML_N, ITML_SLOTS,
                               LIST_ALL, LIST_BASE, LIST_END, LIST_FILLED, LIST_LAST_ITEM, LIST_MARK, LIST_NAME,
                               LIST_OWN0, LIST_SLOT, LIST_SLOTS, LIST_VALUES, NAME_WIDE, OPP_X_NAMES, OPP_X_VALUES, OWN_LIST, TUNE_PRESETS,
                               TXT_EDIT_CHANGED_SMALL, TXT_FIGL_INFO0, TXT_ITML_INFO0, TXT_OWN_DEFAULT, TXT_PICK,
@@ -45,11 +45,14 @@ class Storage(unittest.TestCase):
         self.assertLessEqual(ITML_SLOTS + LIST_SLOTS * LIST_SLOT, LIST_END)
         self.assertEqual(LIST_END, ITEM_OWN_VALUES)                     # entry 56: the old own values, the marks
         self.assertEqual(used[2][0], LIST_MARK)
-        self.assertGreaterEqual(LIST_MARK, ITEM_OWN_VALUES + 4 * len(ITEM_CELLS))
+        self.assertGreaterEqual(LIST_MARK, ITEM_OWN_VALUES + 4 * ITEM_CELLS_36)
         self.assertLessEqual(used[-1][0] + used[-1][1], ITEMS_BASE)
 
     def test_slot(self):
-        self.assertLessEqual(max(CHARS_PRESET_ROWS, len(ITEM_CELLS)), LIST_VALUES)
+        self.assertLessEqual(max(CHARS_PRESET_ROWS, ITEM_CELLS_36), LIST_VALUES)
+        # the 37th value of "Items" ("Tempo" of the Lenkrakete): a word per slot behind the names
+        self.assertEqual(len(ITEM_CELLS), ITEM_CELLS_36 + 1)
+        self.assertEqual(ITML_MORE, VAR_RUNS[4] + VAR_BLOCK + 7 * VNAME0_SET)
         self.assertEqual((LIST_NAME, LIST_FILLED, LIST_SLOT), (2 * LIST_VALUES, LIST_NAME + 16, LIST_FILLED + 2))
 
     def test_every_preset_fits_a_slot(self):

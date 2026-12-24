@@ -799,7 +799,10 @@ def item_secs(value):
 
 def items_convert(cells, mark=ITEMS4_OLD):
     """The cells of a save with an old marker as they are now (tune_defaults): ITEMS4_OLD had "Dauer" in
-    %, ITEMS5_OLD "Treffer" in hundredths of a second (to the nearest step of 25 %)."""
+    %, ITEMS5_OLD "Treffer" in hundredths of a second (to the nearest step of 25 %); ITEMS6_OLD and ITEMS7_OLD had no
+    "Tempo" (the last cell): the game's."""
+    if mark in (ITEMS6_OLD, ITEMS7_OLD):
+        return list(cells[:ITEM_CELLS_36]) + [100]
     if mark == ITEMS5_OLD:
         return [25 * ((8 * v + ITEM5_HIT_STD[item]) // (2 * ITEM5_HIT_STD[item])) if col == ITEM_COL_HIT else v
                 for (col, item), v in zip(ITEM_CELLS, cells)]
@@ -839,6 +842,11 @@ def var_default(cells, item, special=None):
     return [(100 - special, VAR_LOOK_STD, normal), (special, VAR_LOOK_SPECIAL, strong)]
 
 
+def var_words(item, strengths):
+    """A variant's strengths as they are in a save, or back (VAR_XOR)."""
+    return tuple(v ^ VAR_XOR.get((item, s), 0) for s, v in enumerate(strengths))
+
+
 def var_load(cells, block, item, locked=False):
     """The variants of an item (var_load): from the cells and a block of VAR_BLOCK bytes. locked (TOUR_VARS): the two
     of var_default, no strength above ITEM_LOCKED times the game's."""
@@ -851,7 +859,7 @@ def var_load(cells, block, item, locked=False):
     out = []
     for v in range(1, n):
         rec = data[2 + VAR_REC * (v - 1):2 + VAR_REC * v]
-        out.append((rec[0], rec[1], struct.unpack_from("<%dH" % len(var_cells(item)), rec, 2)))
+        out.append((rec[0], rec[1], var_words(item, struct.unpack_from("<%dH" % len(var_cells(item)), rec, 2))))
     share = (share - 1) * SHARE_ROW[2] if share else 100 - sum(c for c, _, _ in out)
     return [(share, data[1], tuple(cells[k] for k in var_cells(item)))] + out
 
@@ -871,6 +879,7 @@ def var_save(cells, block, item, variants):
         code = 0 if sum(c for c, _, _ in variants) == 100 else share // SHARE_ROW[2] + 1
         data, cells[special] = bytes([len(variants) | code << VAR_SHARE_SHIFT, variants[0][1]]), 0
         for share, look, strengths in variants[1:]:
+            strengths = var_words(item, strengths)
             data += struct.pack("<BB%dH" % VAR_STRENGTHS, share, look, *(tuple(strengths) + (0,) * VAR_STRENGTHS)[:VAR_STRENGTHS])
     return cells, block[:VAR_ITEM * item] + data.ljust(VAR_ITEM, b"\0") + block[VAR_ITEM * (item + 1):]
 
@@ -955,6 +964,21 @@ def item_reach(kind, f, special=False, size=SIZE_STD, corner=False):
     if kind in ITEM_CUBE and (k != 1 or size != SIZE_STD):
         return ITEM_HALF[kind] * k * (math.sqrt(2) if corner else 1) + CUBE_KART * size / SIZE_STD
     return reach + ITEM_HALF[kind] * (k - 1) + KITEM_KART * (size / SIZE_STD - 1)
+
+
+def rocket_reach(f, size=SIZE_STD):
+    """How near the Lenkrakete of "Reichweite" f must come to its target, a kart of `size` percent (rocket_hit): the game's 2.0
+    and what its nose is longer, for a smaller one down to the kart's own half."""
+    grow = ITEM_HALF[PU_MISSILE] * (f - 1)
+    return ROCKET_REACH + grow * (ROCKET_SMALL if grow < 0 else 1) + KITEM_KART * (size / SIZE_STD - 1)
+
+
+def rocket_steps(speed, dt, tempo, f):
+    """In how many steps the update of a Lenkrakete flies `speed` units/s for dt s (rocket_step)."""
+    if tempo <= 1 and f >= 1:
+        return 1
+    n = round(speed * dt / (ROCKET_STEP_SMALL if f < 1 else ROCKET_STEP)) + 1
+    return min(n, ROCKET_STEPS_MAX)
 
 
 def drop_distance(kind, f, special=False, size=SIZE_STD):

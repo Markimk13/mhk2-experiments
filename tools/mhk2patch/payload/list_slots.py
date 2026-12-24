@@ -9,22 +9,23 @@ from types import SimpleNamespace
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
-from .ops import ins
+from .ops import at as addr, ins
 
 # Per list: prefix of its routines, the values (dwords) and their number, the table of the built-in
 # presets, the own slots, the number behind the built-in ones, the entry of a new save, the dwords of
 # the chosen entry and of the one copied last, the names' first text, and for lists_defaults the kept
-# values of the old "Eigene": (address, number, bytes each, sign-extended).
+# values of the old "Eigene": (address, number, bytes each, sign-extended). WORDS: the values in the slot itself; "Items"
+# has one more, which sits apart (ITML_MORE).
 FIGL_SLOT_LIST = SimpleNamespace(
     p="figl", VALUES=CHAR_TEMPO_VALUES, COUNT=CHARS_PRESET_ROWS, presets="chars_presets", SLOTS=FIGL_SLOTS,
     N=FIGL_N, STD=CHARS_STD, PRESET=CHARS_PRESET_VALUE, LAST=FIGL_LAST, NAME0=TXT_FIGL_NAME0,
-    OLD=((CHARS_OWN_VALUES, CHARS_OWN_N, 2), (CHARS_OWN2, CHARS_OWN2_N, 1)))
+    OLD=((CHARS_OWN_VALUES, CHARS_OWN_N, 2), (CHARS_OWN2, CHARS_OWN2_N, 1)), WORDS=CHARS_PRESET_ROWS)
 ITML_SLOT_LIST = SimpleNamespace(
     p="itml", VALUES=ITEM_CELL_VALUES, COUNT=len(ITEM_CELLS), presets="item_presets", SLOTS=ITML_SLOTS,
     N=ITML_N, STD=ITEMS_STD, PRESET=ITEM_PRESET_VALUE, LAST=ITML_LAST, NAME0=TXT_ITML_NAME0,
-    OLD=((ITEM_OWN_VALUES, len(ITEM_CELLS), 4),))
+    OLD=((ITEM_OWN_VALUES, ITEM_CELLS_36, 4),), WORDS=ITEM_CELLS_36)
 SLOT_LISTS = (FIGL_SLOT_LIST, ITML_SLOT_LIST)
-assert all(sum(n for _, n, _ in L.OLD) == L.COUNT for L in SLOT_LISTS)
+assert all(sum(n for _, n, _ in L.OLD) == L.WORDS for L in SLOT_LISTS)
 
 
 def slot_addr(a, L):
@@ -56,6 +57,11 @@ def emit_list_slots(a, L):
     a.raw("6B FF %02X" % LIST_SLOT, "imul        edi,edi,%s" % _imm(LIST_SLOT))
     a.raw("8D BC 3B " + _le(L.SLOTS), "lea         edi,[ebx+edi+%08Xh]" % L.SLOTS)
     a.raw("66 83 7F %02X 00" % LIST_FILLED, "cmp         word ptr [edi+%s],0" % _imm(LIST_FILLED))
+    if p == "itml":                               # its words and the one that sits apart, put together in km_itmlown
+        own = addr(a, "km_itmlown")
+        ins(a, f"je itml_ptr_out; push esi; push ecx; mov esi,edi; lea edi,[ebp+{own}]; mov ecx,{L.WORDS // 2}; rep movsd",
+            f"movzx ecx,word [ebx+eax*2+{ITML_MORE - 2 * LIST_OWN0}]; xor ecx,{ITML_MORE_STD}; mov [ebp+{addr(a, 'km_itmlown', 2 * L.WORDS)}],ecx",
+            f"pop ecx; pop esi; lea edi,[ebp+{own}]; test esp,esp", "itml_ptr_out:")
     a.raw("C3", "ret")
     a.label(p + "_ptr_none")
     a.raw("3B C0", "cmp         eax,eax")
@@ -76,14 +82,14 @@ def emit_list_slots(a, L):
     a.label(p + "_equal_done")                    # (after the last value the count compares "equal")
     a.raw("C3", "ret")
 
-    # The values into the words at edi. Clobbers eax, ecx.
+    # The values into the words at edi (an own slot; "Items": without the last one, itml_more). Clobbers eax, ecx.
     a.label(p + "_copy")
     a.raw("33 C9", "xor         ecx,ecx")
     a.label(p + "_copy_next")
     a.raw("8B 84 8B " + _le(L.VALUES), "mov         eax,dword ptr [ebx+ecx*4+%08Xh]" % L.VALUES)
     a.raw("66 89 04 4F", "mov         word ptr [edi+ecx*2],ax")
     a.raw("41", "inc         ecx")
-    a.raw("83 F9 %02X" % L.COUNT, "cmp         ecx,%s" % _imm(L.COUNT))
+    a.raw("83 F9 %02X" % L.WORDS, "cmp         ecx,%s" % _imm(L.WORDS))
     a.jcc_short("jb", p + "_copy_next")
     a.raw("C3", "ret")
 
@@ -219,6 +225,7 @@ def emit_list_slots(a, L):
     a.raw("58", "pop         eax")
     a.raw("83 C0 %02X" % LIST_OWN0, "add         eax,%s" % _imm(LIST_OWN0))
     if p == "itml":
+        ins(a, f"mov ecx,[ebx+{L.VALUES + 4 * L.WORDS}]; xor ecx,{ITML_MORE_STD}; mov word [ebx+eax*2+{ITML_MORE - 2 * LIST_OWN0}],ecx")
         a.call("vars_store")
     a.raw("89 83 " + _le(L.LAST), "mov         dword ptr [ebx+%08Xh],eax" % L.LAST)
     a.raw("89 83 " + _le(L.PRESET), "mov         dword ptr [ebx+%08Xh],eax" % L.PRESET)
@@ -230,6 +237,7 @@ def emit_list_slots(a, L):
     if p == "itml":
         a.raw("83 C0 %02X" % LIST_OWN0, "add         eax,%s" % _imm(LIST_OWN0))
         a.call("vars_clear")
+        ins(a, f"mov word [ebx+eax*2+{ITML_MORE - 2 * LIST_OWN0}],0")
     a.raw("33 C0", "xor         eax,eax")
     a.raw("B9 " + _le(LIST_SLOT // 2), "mov         ecx,%s" % _imm(LIST_SLOT // 2))
     a.raw("66 F3 AB", "rep stos    word ptr es:[edi]")
@@ -353,13 +361,13 @@ def emit_lists_defaults(a):
         a.raw("57", "push        edi")
         a.raw("B8 " + _le(L.STD), "mov         eax,%s" % _imm(L.STD))
         a.call(L.p + "_ptr")
-        a.raw("B9 " + _le(L.COUNT), "mov         ecx,%s" % _imm(L.COUNT))
+        a.raw("B9 " + _le(L.WORDS), "mov         ecx,%s" % _imm(L.WORDS))
         a.raw("66 F3 A7", "repe cmps   word ptr [esi],word ptr es:[edi]")
         a.raw("5F", "pop         edi")
         a.jcc_short("jne", lab + "_own")
         a.raw("50", "push        eax")            # "Standard": no slot
         a.raw("33 C0", "xor         eax,eax")
-        a.raw("B9 " + _le(L.COUNT), "mov         ecx,%s" % _imm(L.COUNT))
+        a.raw("B9 " + _le(L.WORDS), "mov         ecx,%s" % _imm(L.WORDS))
         a.raw("66 F3 AB", "rep stos    word ptr es:[edi]")
         a.raw("58", "pop         eax")
         a.jmp_short(lab + "_chosen")

@@ -423,6 +423,7 @@ def emit_menu_data(a, version, hsv_all):
                          ("pic_size", PIC_SIZE), ("pic_mid", 400.0), ("pic_down", PIC_DOWN),
                          ("cube_kart", CUBE_KART), ("cube_h", KITEM_CENTRE_H), ("back_gap", BACK_GAP),
                          ("hole_snd_k", HOLE_SND_SILENT / HOLE_SND_LEN), ("hole_snd_late", HOLE_SND_LATE),
+                         ("rocket_small", ROCKET_SMALL), ("rocket_radius", ROCKET_RADIUS), ("rocket_reach", ROCKET_REACH), ("rocket_flat", 0.25),
                          ("cube_corner5", ITEM_CORNER[PU_FAKE]), ("cube_corner6", ITEM_CORNER[PU_XFIELD])) \
             + tuple(("reach%d" % kind, SPEC_LEN[kind][2]) for kind in sorted(SPEC_LEN)) \
             + tuple(("cube_half%d" % kind, ITEM_HALF[kind]) for kind in ITEM_CUBE):

@@ -132,7 +132,7 @@ assert TXT_ITEMD_LINE_NONE < TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
 TXT_ITEMD_INFO0 = TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
 TXT_ITEM_NAME0 = TXT_ITEMD_INFO0 + ITEMD_COLS_ALL
 ITML_ROOM = 20
-TXT_ITML_NAME0 = TXT_CHG_LAST + 7
+TXT_ITML_NAME0 = TXT_CHG_LAST + 5
 TXT_ITML_INFO0 = TXT_ITML_NAME0 + ITML_ROOM
 TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
 # The variants of the items (1.14): the grid's button ("70 / 30 %"), its heading and the line under the grid; the
@@ -160,10 +160,14 @@ assert ITML_N + 1 <= ITML_ROOM and TXT_ITEMD_LINE < 998
 # the game's time (TXT_ITEMD_INFO0 + column: "Alle Items"), in the order of the cells.
 TXT_ITEMD_SECS = {ITEM_COL_DUR: 998}
 TXT_ITEMD_TIME_INFO = {cell: 736 + k for k, cell in enumerate(c for c in ITEM_CELLS if c[0] in (ITEM_COL_DUR, ITEM_COL_HIT))}
+# ... and the one of "Reichweite" of the Lenkrakete, which is its size too
+TXT_ROCKET_REACH_INFO = 1270
+TXT_ITEMD_CELL_INFO = {**TXT_ITEMD_TIME_INFO, (ITEM_COL_REACH, 0): TXT_ROCKET_REACH_INFO}
 assert max(TXT_ITEMD_TIME_INFO.values()) < TXT_PICK
 # The resets (RESET_ROWS, 1.14): "Standard" and "sofort" (reset_text), then per row its text, its explanation and its
 # part of the line under "Erweitert"
 TXT_RESET_STD, TXT_RESET_NOW = 1210, 1211
+assert TXT_VARS_END <= TXT_RESET_STD
 TXT_RESET_ROW0, TXT_RESET_INFO0, TXT_ERW_V_RESET0 = 1212, 1215, 1218
 TXT_RESET_TAB, TXT_ERW_PART_RESET = 1232, 1233       # the explanation on the tab "Strecke"; the line of its changed rows under "Erweitert"
 # The laps (ROW_LAPS): the row, its explanation, its part of that line; "Runde %d/N" of the HUD for the other numbers of laps
@@ -194,7 +198,7 @@ HOT_X, HOT_Y = 35.0, 68             # ... its left edge (that of the title) and 
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
     + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,) \
-    + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO, TXT_PERITEM_INFO) + tuple(TXT_ITEMD_TIME_INFO.get(cell, TXT_ITEMD_INFO0 + cell[0])
+    + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO, TXT_PERITEM_INFO) + tuple(TXT_ITEMD_CELL_INFO.get(cell, TXT_ITEMD_INFO0 + cell[0])
                                                                                        for cell in ITEM_CELLS) \
     + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS) + (TXT_LAPS_INFO,) + tuple(TXT_RESET_INFO0 + k for k in range(len(RESET_ROWS))) \
     + (TXT_CHAR_STR_INFO,) * CHARS + (TXT_STR_DU_INFO,)
@@ -443,6 +447,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # the values of "Geändert" that a tab's row has stepped away from (tab_step): the preset they came from + 1 (0:
             # none), then the values as in GameParameters, for "Items" the variants and their names behind them
             ("km_keep_tune", 4 + 4 * PRESET_VALUES), ("km_keep_figl", 4 + 4 * CHARS_PRESET_ROWS),
+            ("km_itmlown", 2 * len(ITEM_CELLS) + 2),       # the values of an own slot of "Items" (itml_ptr), words
             ("km_keep_itml", 4 + 4 * len(ITEM_CELLS) + VAR_BLOCK + VNAME_SET + VNAME0_SET),
             ("km_tabpage", 4),            # the page that is being built (tabs_build)
             ("km_erwn", 4),               # the lines under "Erweitert" (1..4) or on the pause page (0..3)

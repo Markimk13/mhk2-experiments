@@ -113,11 +113,12 @@ versions stay.
   (*Reichweite* below 100 %) does not hit you in its first 1.5 s either.
   With *Pro Item* on,
   each item gets its own share and strengths (*Größe*, *Dauer*, *Schub*,
-  *Treffer*, *Reichweite*, and *Liegezeit*: how long a placed *Wurfloch*, *Fakebox* or *X-Feld*
-  stays before it goes away), from 15 presets or 8 of your own, saved with names as in the
+  *Treffer*, *Reichweite*, *Tempo* of the *Lenkrakete*, and *Liegezeit*: how long a placed *Wurfloch*, *Fakebox*
+  or *X-Feld* stays before it goes away), from 15 presets or 8 of your own, saved with names as in the
   tuning class: a grid with the share of each item and a button for its strengths, and *Alle Items* for
   all of them at once. *Dauer* is in seconds, such as 8 s for the *Blaulicht* as in the game, and
-  in % for *Alle Items*. With *Treffer* above 100 %, a hit kart sits burned on the road for longer,
+  in % for *Alle Items*. With more *Reichweite*, the *Lenkrakete* is larger too, and hits from as far as you see it.
+  With *Treffer* above 100 %, a hit kart sits burned on the road for longer,
   or stays away for longer in the *Wurfloch*. Below 100 %, the *Wurfloch*'s sound comes sooner too,
   while the kart still falls. The page says how long 100 % is. The line under the
   button and the pause page of a championship show changed settings, such as *Neue Box 1 s, Starke Items*.
@@ -401,10 +402,11 @@ versions stay.
   kart. The patcher's option `--crash-log` builds an exe that writes crashes into `log.txt`.
 - `settings.dat`: the page *Items* is in highscore entry 57, behind the marker `ITEM`: *Neue
   Box* in tenths of a second, then *Spezial-Items* in %. Behind them *Pro Item* (0x2A50) and the
-  36 values of the grid as dwords, column by column (0x2A54; *Dauer* in hundredths of a
-  second, *Liegezeit* in s, 0 *Nie*, at 0x2AD8), the chosen entry of the list (0x2AEC) and the
-  marker `ITM6` (0x2AF0). The patch converts the saves of 1.14-pre once: `ITM5` has *Treffer* in hundredths of a
-  second too, `ITM4` has *Dauer* in %, and `ITM3` also gets *Nie* in *Liegezeit*. A save without any
+  37 values of the grid as dwords, column by column (0x2A54; *Dauer* in hundredths of a
+  second, *Liegezeit* in s, 0 *Nie*, at 0x2AD8, *Tempo* of the *Lenkrakete* at 0x2AE4), the chosen entry of the
+  list (0x2AEC) and the marker `ITM8` (0x2AF0). The patch converts the saves of 1.14-pre once: `ITM5` has *Treffer* in hundredths of a
+  second too, `ITM4` has *Dauer* in %, and `ITM3` also gets *Nie* in *Liegezeit*.
+  Each of them, `ITM6` and `ITM7` too, gets *Tempo* 100 %. A save without any
   of these markers gets *Pro Item* off and *Standard*.
 - `settings.dat`: the variants of the items are in championship tables that the game never uses, five runs
   of 840 bytes from 0x8C78 on, with the marker `VARI`. The marker of the walkthrough is `TOU3` now. A save of
@@ -414,6 +416,7 @@ versions stay.
 - `settings.dat`: the own presets of *Figuren* and *Items* are in the free highscore entries 48 to 55
   (0x23F0), eight slots of 90 bytes for each list, with the marker `LOT8` (0x2A20). A save of 1.14-pre
   without it: the values of the single *Eigene* become the own preset *Eigene 1*, once, in both lists.
+  *Tempo* of the *Lenkrakete* of the own presets of *Items* is apart, a word per slot at 0xA568.
 
 ## 1.13
 

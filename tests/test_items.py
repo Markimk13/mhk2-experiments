@@ -9,7 +9,8 @@ import unittest
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import (VAR_ITEM, VAR_BLOCK, ITEM_COL_SPECIAL, CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_ALPHA, HOLE_RADIUS, HOLE_SIZE, HOLE_HIGH, HOLE_SLOPE, HOLE_STEEP, HOLE_GROW, HOLE_FACE, HOLE_ABOVE, VAR_MAX, ICON_SIZES, ICON_LEFT, GLOW_BOX, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
+from mhk2patch.consts import (ITEM_FACTOR_COLS, ITEM_COL_SPEED, ITEM_CELLS_36, ITEMS7_OLD, ITEM_FX, ITEM_HALF, PU_MISSILE, KITEM_KART, ROCKET_REACH, ROCKET_KART, ROCKET_STEP, ROCKET_STEP_SMALL,
+                              ROCKET_STEPS_MAX, GS_ROCKET_SPEED, GS_ROCKET_LOCKED, VAR_ITEM, VAR_BLOCK, ITEM_COL_SPECIAL, CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_ALPHA, HOLE_RADIUS, HOLE_SIZE, HOLE_HIGH, HOLE_SLOPE, HOLE_STEEP, HOLE_GROW, HOLE_FACE, HOLE_ABOVE, VAR_MAX, ICON_SIZES, ICON_LEFT, GLOW_BOX, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
                               ITEM_RESPAWN_VALUE, ITEM_SPECIAL_VALUE, ITEMS_BASE,
                               ITEMS_END, ITEMS_MARK, KITEM_LEN_SITES, PAGE_ITEMS, RESPAWN_ROW, RESPAWN_STD,
                               ROW_ITEM_LAST, ROW_ITEM_RESPAWN, ROW_ITEM_SPECIAL, ROW_LAST, SPEC_GS_CALLS, SPEC_LEN,
@@ -75,11 +76,12 @@ class Rows(unittest.TestCase):
         self.assertEqual(ITEMS_MARK, ITEMS_BASE)
         self.assertEqual(row_offset(ROW_ITEM_RESPAWN), ITEM_RESPAWN_VALUE)
         self.assertEqual(row_offset(ROW_ITEM_SPECIAL), ITEM_SPECIAL_VALUE)
-        # point 3: "Pro Item", the cells (point 4's "Liegezeit" last, at +94h..+A3h), the entry, the marker
+        # point 3: "Pro Item", the cells (point 4's "Liegezeit" at +94h..+9Fh, the Lenkrakete's "Tempo" last), the entry, the marker
         self.assertEqual(row_offset(ROW_ITEM_PERITEM), ITEM_PERITEM_VALUE)
         self.assertEqual(row_offset(ROW_ITEM_CELL0), ITEM_CELL_VALUES)
         self.assertEqual(row_offset(ROW_ITEM_LAST) + 4, ITEM_CELL_VALUES + 4 * len(ITEM_CELLS))
-        self.assertEqual(row_offset(ROW_ITEM_LAST - ITEM_CELLS_LIFE + 1), ITEMS_BASE + 0x94)
+        self.assertEqual(row_offset(ROW_ITEM_CELL0 + ITEM_CELL_LIFE0), ITEMS_BASE + 0x94)
+        self.assertEqual(row_offset(ROW_ITEM_LAST), ITEMS_BASE + 0xA0)
         self.assertLessEqual(ITEM_CELL_VALUES + 4 * len(ITEM_CELLS), ITEMS_BASE + 0xA4)
         self.assertLessEqual(ITEM_CELL_VALUES + 4 * len(ITEM_CELLS), ITEM_PRESET_VALUE)
         self.assertLess(ITEM_PRESET_VALUE, ITEMS3_MARK)
@@ -87,7 +89,7 @@ class Rows(unittest.TestCase):
         # the own cells in the free entry 56, below "Items"
         self.assertEqual(ITEM_OWN_VALUES, 0x234 + 56 * 0xB4)
         self.assertIn(56, HS_USED)
-        self.assertLessEqual(ITEM_OWN_VALUES + 4 * len(ITEM_CELLS), ITEMS_BASE)
+        self.assertLessEqual(ITEM_OWN_VALUES + 4 * ITEM_CELLS_36, ITEMS_BASE)
 
 
 class Texts(unittest.TestCase):
@@ -134,12 +136,13 @@ class Custom(unittest.TestCase):
 class PerItem(unittest.TestCase):
     def test_grid(self):
         self.assertEqual(ITEMS_N, 8)
-        self.assertEqual(ITEM_COLS, ("share", "special", "size", "dur", "push", "hit", "reach", "life"))
-        # "Liegezeit" (point 4): Wurfloch, Fakebox, X-Feld, the last three cells; 0 = "Nie" (the game's)
+        self.assertEqual(ITEM_COLS, ("share", "special", "size", "dur", "push", "hit", "reach", "life", "speed"))
+        # "Liegezeit" (point 4): Wurfloch, Fakebox, X-Feld, the last three of the 36 cells of before "Tempo"; 0 = "Nie" (the game's)
         self.assertEqual(ITEM_COL_ITEMS[ITEM_COL_LIFE], (4, 5, 6))
-        self.assertEqual(ITEM_CELLS[-ITEM_CELLS_LIFE:], ((ITEM_COL_LIFE, 4), (ITEM_COL_LIFE, 5), (ITEM_COL_LIFE, 6)))
+        self.assertEqual(ITEM_CELLS[ITEM_CELL_LIFE0:ITEM_CELLS_36], ((ITEM_COL_LIFE, 4), (ITEM_COL_LIFE, 5), (ITEM_COL_LIFE, 6)))
         self.assertEqual(LIFE_ROW, (0, 60, 5, 0))
-        self.assertEqual(item_std_values()[-ITEM_CELLS_LIFE:], (0, 0, 0))
+        self.assertEqual(item_std_values()[ITEM_CELL_LIFE0:ITEM_CELLS_36], (0, 0, 0))
+        self.assertEqual(ITEM_CELLS[ITEM_CELLS_36:], ((ITEM_COL_SPEED, PU_MISSILE),))
         self.assertEqual(len(ITEMD_X_COLS), 3)          # Anteil, Spezial, Stärken (the grid's follow-up)
         # shares and specials for every item; a strength only where the item has that effect
         self.assertEqual(ITEM_COL_ITEMS[0], tuple(range(8)))
@@ -335,7 +338,7 @@ class PerItem(unittest.TestCase):
         self.assertTrue(model.opp_custom(peritem=1, cells=changed))
         self.assertFalse(model.opp_custom(peritem=0, cells=changed))
         self.assertFalse(model.ach_hundred(4, 1, 50, 100, peritem=1, cells=changed))
-        for k in range(ITEM_CELL_LIFE0, len(ITEM_CELLS)):     # any "Liegezeit" other than "Nie" (point 4)
+        for k in range(ITEM_CELL_LIFE0, ITEM_CELLS_36):     # any "Liegezeit" other than "Nie" (point 4)
             life = list(std)
             life[k] = 5
             self.assertTrue(model.opp_custom(peritem=1, cells=life))
@@ -358,7 +361,8 @@ class PerItem(unittest.TestCase):
     def test_life(self):
         # the markers; a save of point 3 (ITM3) keeps its cells and gets "Nie" in "Liegezeit", one of
         # point 4 (ITM4) gets seconds in "Dauer", one of ITM5 % in "Treffer" (Seconds.test_convert)
-        self.assertEqual(struct.pack("<I", ITEMS3_MAGIC), b"ITM7")
+        self.assertEqual(struct.pack("<I", ITEMS3_MAGIC), b"ITM8")
+        self.assertEqual(struct.pack("<I", ITEMS7_OLD), b"ITM7")
         self.assertEqual(struct.pack("<I", ITEMS6_OLD), b"ITM6")
         self.assertEqual(struct.pack("<I", ITEMS5_OLD), b"ITM5")
         self.assertEqual(struct.pack("<I", ITEMS4_OLD), b"ITM4")
@@ -463,9 +467,9 @@ class Special(unittest.TestCase):
         self.assertLess(HOLE_SLOPE, (1 - HOLE_STEEP ** 2) ** 0.5 / HOLE_STEEP)   # no hit on what is never drawn
 
     def test_item_model(self):
-        # the models of the kinds whose look grows: no Wurfloch (GS+60h) and no rocket; each
+        # the models of the kinds whose look grows: no Wurfloch (GS+60h); each
         # offset inside the element's stock size, below its factor
-        self.assertEqual(set(ITEM_MODEL), {PU_FAKE, PU_XFIELD, PU_BALL})
+        self.assertEqual(set(ITEM_MODEL), {PU_MISSILE, PU_FAKE, PU_XFIELD, PU_BALL})
         for kind, off in ITEM_MODEL.items():
             self.assertLess(off + 4, ITEM_FACTOR[kind] + 1)
         self.assertEqual(MODEL_SCALE, 0x2C)
@@ -756,13 +760,41 @@ class GridC(unittest.TestCase):
         self.assertEqual(list(cells[0::2]), [c for c, _ in ITEM_CELLS] + list(ITEM_STR_COLS))
         rows = [struct.unpack("<4h", at("tune_rows", 8 * ROW_VALUE_LAST)[8 * r:8 * r + 8]) for r in range(ROW_VALUE_LAST)]
         self.assertEqual(rows[ROW_ITEM_CELL0 - 1:ROW_ITEM_LAST], [item_cell_table(cell) for cell in ITEM_CELLS])
-        self.assertEqual(rows[ROW_ITEM_ALL0 - 1:], [FACTOR_ROW] * 5 + [LIFE_ROW])
+        self.assertEqual(rows[ROW_ITEM_ALL0 - 1:], [FACTOR_ROW] * 5 + [LIFE_ROW, FACTOR_ROW])
+
+
+class Rocket(unittest.TestCase):
+    """The Lenkrakete's "Tempo" and its size ("Reichweite")."""
+    def test_reach(self):
+        self.assertEqual(model.rocket_reach(1), ROCKET_REACH)
+        self.assertAlmostEqual(model.rocket_reach(0), ROCKET_KART)                # the kart's own half
+        self.assertAlmostEqual(model.rocket_reach(3) - model.rocket_reach(2), ITEM_HALF[PU_MISSILE])   # its nose
+        self.assertAlmostEqual(model.rocket_reach(1, 200) - model.rocket_reach(1), KITEM_KART)
+
+    def test_steps(self):
+        """As in the game: one update; faster or smaller: no step longer than ROCKET_STEP(_SMALL), so it cannot jump a kart."""
+        self.assertEqual(model.rocket_steps(90, 1 / 60, 1, 1), 1)
+        self.assertEqual(model.rocket_steps(45, 1 / 60, 0.5, 3), 1)
+        for fps in (60, 200):
+            for tempo in (1.25, 2, 4, 12):
+                for f in (0.25, 1, 12):
+                    way = 90 * 1.545 * tempo / fps
+                    step = ROCKET_STEP_SMALL if f < 1 else ROCKET_STEP
+                    n = model.rocket_steps(90 * 1.545 * tempo, 1 / fps, tempo, f)
+                    self.assertLess(n, ROCKET_STEPS_MAX)
+                    self.assertLessEqual(way / n, step)
+                    self.assertLess(way / n, 2 * model.rocket_reach(f))
+
+    def test_both_speeds(self):
+        cell = (ITEM_COL_SPEED, PU_MISSILE)
+        self.assertEqual({fx[1] for fx in ITEM_FX if fx[2] == cell}, {GS_ROCKET_SPEED, GS_ROCKET_LOCKED})
+        self.assertEqual(item_cell_table(cell), FACTOR_ROW)
 
 
 class Seconds(unittest.TestCase):
     """"Dauer" in hundredths of a second, "Alle Items" in % of each item's own time; "Treffer" in % with the
     game's times in its explanation."""
-    OLD = [100 if 2 <= c < ITEM_COL_LIFE else 0 for c, _ in ITEM_CELLS]       # the cells of "Standard" in %
+    OLD = [100 if c in ITEM_FACTOR_COLS else 0 for c, _ in ITEM_CELLS]       # the cells of "Standard" in %
 
     def test_rows(self):
         self.assertEqual({c for c, _ in ITEM_SECS_STD}, {ITEM_COL_DUR})
@@ -796,6 +828,9 @@ class Seconds(unittest.TestCase):
             # ITM5: "Treffer" in hundredths of a second (here the % of a preset), the rest as it is
             old5 = [pct * ITEM5_HIT_STD[i] // 100 if c == ITEM_COL_HIT else 7 for c, i in ITEM_CELLS]
             self.assertEqual(model.items_convert(old5, ITEMS5_OLD), [pct if c == ITEM_COL_HIT else 7 for c, _ in ITEM_CELLS])
+        # ITM6, ITM7: the 36 cells as they are, "Tempo" (there 0) 100 %
+        for mark in (ITEMS6_OLD, ITEMS7_OLD):
+            self.assertEqual(model.items_convert(list(range(ITEM_CELLS_36)) + [0], mark), list(range(ITEM_CELLS_36)) + [100])
         # its steps of 0.5 s in between go to the nearest 25 %
         for item, v, want in ((0, 50, 25), (0, 350, 125), (0, 1200, 400), (4, 150, 125), (4, 500, 400), (6, 250, 125), (6, 0, 0)):
             old5 = [v if c == ITEM_COL_HIT and i == item else 0 for c, i in ITEM_CELLS]

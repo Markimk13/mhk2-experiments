@@ -146,7 +146,7 @@ class Storage(unittest.TestCase):
             item, n = rnd.randrange(K.ITEMS_N), rnd.randint(1, K.VAR_MAX)
             v = some_variants(rnd, item, n, 100)
             old = bytes([n, v[0][1]]) + b"".join(
-                struct.pack("<BB4H", c, look, *(st + (0,) * 4)[:4]) for c, look, st in v[1:])
+                struct.pack("<BB4H", c, look, *(model.var_words(item, st) + (0,) * 4)[:4]) for c, look, st in v[1:])
             block = EMPTY[:K.VAR_ITEM * item] + old.ljust(K.VAR_ITEM, b"\0") + EMPTY[K.VAR_ITEM * (item + 1):]
             values = list(K.item_std_values())
             for k, x in zip(K.var_cells(item), v[0][2]):
@@ -155,12 +155,19 @@ class Storage(unittest.TestCase):
             if n != 2 or v != model.var_default(values, item, v[1][0]):
                 self.assertEqual(model.var_save(values, EMPTY, item, v)[1], block)
 
+    def test_rocket_without_speed(self):
+        """A variant of the Lenkrakete of the builds before "Tempo": zeros behind its two strengths, 100 % now."""
+        old = bytes([2, 0x10]) + struct.pack("<BB4H", 30, 0x11, 150, 300, 0, 0)
+        v = model.var_load(list(K.item_std_values()), old.ljust(K.VAR_BLOCK, b"\0"), 0)
+        self.assertEqual(v[1], (30, 0x11, (150, 300, 100)))
+        self.assertEqual(model.var_save(list(K.item_std_values()), EMPTY, 0, v)[1][:len(old)], old)
+
     def test_share_of_normal(self):
         """Any share of "Normal" beside any others; the first byte keeps the number of variants."""
         for n in range(1, K.VAR_MAX + 1):
             for share in range(0, 101, 5):
                 for other in (0, 5, 100):
-                    v = [(share, 0x10, (100, 100))] + [(other, 0x11, (50, 50))] * (n - 1)
+                    v = [(share, 0x10, (100,) * 3)] + [(other, 0x11, (50,) * 3)] * (n - 1)
                     values, block = model.var_save(list(K.item_std_values()), EMPTY, 0, v)
                     self.assertEqual(block[0] & K.VAR_COUNT_MASK, n)
                     self.assertEqual(model.var_load(values, block, 0), v)

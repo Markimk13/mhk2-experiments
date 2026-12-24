@@ -119,6 +119,13 @@ def emit_vnames(a):
         f"mov eax,{TXT_VARS_SPECIAL}; jmp vname_usual_go; vname_usual_first:; push eax; mov eax,{TXT_VARS_NORMAL}", "vname_usual_go:; push eax; push edx; call tune_printf; add esp,12; ret")
 
 
+def var_xor(a, name, s, stack):
+    """eax = strength s of the item in [esp+stack], as it is in a save or in memory: the other way (VAR_XOR)."""
+    for (item, k), std in VAR_XOR.items():
+        if k == s:
+            ins(a, f"cmp [esp+{stack}],{item}; jne var_{name}_xor{item}{s}; xor eax,{std}", f"var_{name}_xor{item}{s}:")
+
+
 def emit_var_load(a):
     """An item's variants into memory (var_load) and back (var_save)."""
     std, top = "0x%08X" % cell_std(a), "0x%08X" % (cell_std(a) - 4)
@@ -156,7 +163,9 @@ def emit_var_load(a):
         "var_load_rec:", f"dec esi; jle. var_load_share; add ecx,{VAR_V}",
         f"movzx eax,byte [edx]; mov [ecx+{W0}],eax; sub [edi+{W0}],eax", f"movzx eax,byte [edx+1]; mov [ecx+{W0 + 4}],eax")
     for s in range(VAR_STRENGTHS):
-        ins(a, f"movzx eax,word [edx+{2 + 2 * s}]; mov [ecx+{W0 + 8 + 4 * s}],eax")
+        ins(a, f"movzx eax,word [edx+{2 + 2 * s}]")
+        var_xor(a, "load", s, 32)                       # (the share and pushad on the stack)
+        ins(a, f"mov [ecx+{W0 + 8 + 4 * s}],eax")
     ins(a, f"add edx,{VAR_REC}; jmp var_load_rec",
         f"var_load_share:; pop eax; shr eax,{VAR_SHARE_SHIFT}; je var_load_out; imul eax,eax,{SHARE_ROW[2]}; sub eax,{SHARE_ROW[2]}; mov [edi+{W0}],eax",
         "var_load_out:; popad; ret")
@@ -178,17 +187,19 @@ def emit_var_load(a):
         f"movzx ecx,word [ebp+eax*8+{top}]; cmp edx,ecx; jle var_save_mult; mov edx,ecx",
         "var_save_mult:", f"pop ecx; mov eax,edx; pop edx; cmp eax,[edi+ecx*4+{W0 + VAR_V + 8}]; jne var_save_own",
         "var_save_cmp_next:", f"inc ecx; cmp ecx,{VAR_STRENGTHS}; jb var_save_cmp",
-        f"mov eax,[edi+{W0 + VAR_V}]; mov [ebx+esi*4+{SPECIAL0}],eax; jmp var_save_out",
+        f"mov eax,[edi+{W0 + VAR_V}]; mov [ebx+esi*4+{SPECIAL0}],eax; jmp. var_save_out",
         "var_save_own:", f"and [ebx+esi*4+{SPECIAL0}],0; mov ecx,[edi]; push edx; push esi; mov eax,100; mov edx,ecx; mov esi,edi",
         f"var_save_rest:; dec edx; jle var_save_share; add esi,{VAR_V}; sub eax,[esi+{W0}]; jmp var_save_rest",
         # "Normal": 0 when it has the rest of 100 (the bytes of before), else its share
         f"var_save_share:; mov edx,[edi+{W0}]; sub eax,edx; je var_save_count; mov eax,edx; xor edx,edx; mov esi,{SHARE_ROW[2]}; div esi; inc eax; shl eax,{VAR_SHARE_SHIFT}",
         "var_save_count:; pop esi; pop edx; or eax,ecx; mov byte [edx],al",
         f"mov eax,[edi+{W0 + 4}]; mov byte [edx+1],al; add edx,2",
-        "var_save_rec:", f"dec ecx; jle var_save_out; add edi,{VAR_V}",
+        "var_save_rec:", f"dec ecx; jle. var_save_out; add edi,{VAR_V}",
         f"mov eax,[edi+{W0}]; mov byte [edx],al; mov eax,[edi+{W0 + 4}]; mov byte [edx+1],al")
     for s in range(VAR_STRENGTHS):
-        ins(a, f"mov eax,[edi+{W0 + 8 + 4 * s}]; mov word [edx+{2 + 2 * s}],eax")
+        ins(a, f"mov eax,[edi+{W0 + 8 + 4 * s}]")
+        var_xor(a, "save", s, 28)
+        ins(a, f"mov word [edx+{2 + 2 * s}],eax")
     ins(a, f"add edx,{VAR_REC}; jmp var_save_rec", "var_save_out:; call itml_match; popad; ret")
 
 

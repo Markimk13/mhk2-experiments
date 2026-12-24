@@ -232,7 +232,7 @@ def emit_own_presets(a):
           "cmp         dword ptr [eax+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS3_OLD)))
     a.jcc_short("jne", "items4_done")
     for base in (ITEM_CELL_VALUES, ITEM_OWN_VALUES):
-        for k in range(ITEM_CELL_LIFE0, len(ITEM_CELLS)):
+        for k in range(ITEM_CELL_LIFE0, ITEM_CELLS_36):
             d = base + 4 * k
             a.raw("83 A0 %s 00" % _le(d), "and         dword ptr [eax+%08Xh],0" % d)
     a.raw("C7 80 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS4_OLD)),
@@ -267,7 +267,7 @@ def emit_own_presets(a):
         a.call("item_from_pct")
         a.raw("89 84 B3 " + _le(base), "mov         dword ptr [ebx+esi*4+%08Xh],eax" % base)
     a.raw("46", "inc         esi")
-    a.raw("83 FE %02X" % len(ITEM_CELLS), "cmp         esi,%s" % _imm(len(ITEM_CELLS)))
+    a.raw("83 FE %02X" % ITEM_CELLS_36, "cmp         esi,%s" % _imm(ITEM_CELLS_36))
     a.jcc_short("jb", "items5_next")
     a.raw("C7 83 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS6_OLD)),
           "mov         dword ptr [ebx+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS6_OLD)))
@@ -275,9 +275,12 @@ def emit_own_presets(a):
     a.raw("5E", "pop         esi")
     a.raw("5B", "pop         ebx")
     a.label("items5_done")
-    # ITEMS6_OLD: some built-in presets had other values. A chosen one is chosen again, so the save has the values of
-    # this build and still shows the preset, not "Geändert" (0), which keeps its values as the own slots do.
-    ins(a, f"cmp [eax+{ITEMS3_MARK}],{ITEMS6_OLD}; jne items_again_done; mov [eax+{ITEMS3_MARK}],{ITEMS3_MAGIC}",
+    # ITEMS6_OLD, ITEMS7_OLD: there was no "Tempo" of the Lenkrakete (100 %), and some built-in presets had other values. A
+    # chosen one is chosen again, so the save has the values of this build and still shows the preset, not "Geändert" (0),
+    # which keeps its values as the own slots do (their "Tempo": ITML_MORE).
+    speed = ITEM_CELL_VALUES + 4 * ITEM_CELLS.index((ITEM_COL_SPEED, 0))
+    ins(a, f"cmp [eax+{ITEMS3_MARK}],{ITEMS7_OLD}; je items_again; cmp [eax+{ITEMS3_MARK}],{ITEMS6_OLD}; jne items_again_done",
+        f"items_again:; mov [eax+{ITEMS3_MARK}],{ITEMS3_MAGIC}; mov [eax+{speed}],{FACTOR_ROW[3]}",
         f"push ebx; mov ebx,eax; mov eax,[ebx+{ITEM_PRESET_VALUE}]; test eax,eax; je items_again_own; cmp eax,{ITML_N}; jae items_again_own",
         "call itml_choose; items_again_own:; mov eax,ebx; pop ebx; items_again_done:")
     # Up to 1.14-pre (#43 point 2) no "Pro Item" and no grid: "Aus", the cells and the own ones as
@@ -295,7 +298,7 @@ def emit_own_presets(a):
     a.raw("8B 84 8B " + _le(ITEM_CELL_VALUES), "mov         eax,dword ptr [ebx+ecx*4+%08Xh]" % ITEM_CELL_VALUES)
     a.raw("89 84 8B " + _le(ITEM_OWN_VALUES), "mov         dword ptr [ebx+ecx*4+%08Xh],eax" % ITEM_OWN_VALUES)
     a.raw("41", "inc         ecx")
-    a.raw("83 F9 %02X" % len(ITEM_CELLS), "cmp         ecx,%s" % _imm(len(ITEM_CELLS)))
+    a.raw("83 F9 %02X" % ITEM_CELLS_36, "cmp         ecx,%s" % _imm(ITEM_CELLS_36))
     a.jcc_short("jb", "items3_own")
     a.raw("C7 83 %s %s" % (_le(ITEMS3_MARK), _le(ITEMS3_MAGIC)),
           "mov         dword ptr [ebx+%08Xh],%s" % (ITEMS3_MARK, _imm(ITEMS3_MAGIC)))

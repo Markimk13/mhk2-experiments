@@ -39,7 +39,7 @@ A special item is three times as strong as the normal item:
 - The shield (*Schutzschild*), the power can (*Turbodose*) and the siren (*Blaulicht*) last three
   times as long.
 - The homing missile (*Lenkrakete*) flies three times as long and looks for a kart from three
-  times as far.
+  times as far. It is also three times as large and hits from farther away.
 
 While you hold a special item, its icon at the top left is 1.5 times as large. It sits on a gold
 square and has a light gold tint. On the track, a special item looks as the normal one, three times
@@ -71,7 +71,7 @@ Press ← or → on the row *Per item* to choose a preset, and Enter to change i
 | *Speed only* (*Nur Tempo*) | Only siren and power can |
 | *Strong items* (*Starke Items*) | Every strength 200 %, the items by place |
 | *Weak items* (*Schwache Items*) | Every strength 50 %, the items by place |
-| *Chaos* | More attack items, on any place, 30 % special items, large items that reach far and last long, short hits |
+| *Chaos* | More attack items, on any place, 30 % special items, large items that last long, homing missiles 1.5 times as fast, short hits |
 | *Long stop* (*Lang gestoppt*) | Only homing missile, slime ball, black hole, fake box and X-field, a hit stops a kart twice as long |
 | *Short stop* (*Kurz gestoppt*) | The same five items, a hit stops a kart only half as long |
 | *Big traps* (*Große Fallen*) | Only traps, twice as large |
@@ -182,8 +182,9 @@ of 5 s, up to 96 s for the siren, 180 s for the shield and 60 s for the power ca
 | *Time* (*Dauer*) | Seconds, in steps of 1 s: siren 0 s to 32 s, shield 0 s to 60 s, power can 0 s to 20 s | Siren 8 s, shield 15 s, power can 5 s (as in the game) | How long the item works for your kart | Siren, shield, power can |
 | *Push* (*Schub*) | 0 % to 400 % | 100 % | How much faster the item makes your kart | Siren, power can |
 | *Hit* (*Treffer*) | 0 % to 400 % | 100 % | How long a hit stops a kart, see [Hit](#hit). 100 % is 1.8 s to 3 s for the homing missile, the slime ball and the fake box, 1.1 s to 1.4 s for the black hole, depending on the character, and 2 s for the X-field. | Homing missile, slime ball, black hole, fake box, X-field |
-| *Reach* (*Reichweite*) | 0 % to 400 % | 100 % | How far the item flies or looks for a kart | Homing missile, slime ball, black hole |
+| *Reach* (*Reichweite*) | 0 % to 400 % | 100 % | How far the item flies or looks for a kart. It also sets how large the homing missile is. | Homing missile, slime ball, black hole |
 | *Lying* (*Liegezeit*) | *Never* (*Nie*), 5 s to 60 s in steps of 5 s | *Never* (as in the game) | How long a placed item stays on the track. *Never*: until a kart drives into it. | Black hole, fake box, X-field |
+| *Speed* (*Tempo*) | 0 % to 400 % | 100 % | How fast the item flies. With 0 % it stays where you fire it. | Homing missile |
 
 The last row of the grid, *All items* (*Alle Items*), opens the same page for all items at once.
 A change there sets the strength of every item that has it. With the variants open, it changes only
@@ -199,6 +200,12 @@ A black hole swallows a kart once the kart's centre is on its black disc, at eve
 special, and any *Size*. A kart that jumps over it or drives far above or below it, such as under a
 bridge, does not fall in. A black hole that you drop behind you lands outside its own disc, so a
 large one does not swallow you at once.
+
+The homing missile has no *Size*. Its *Reach* does that too: with *Reach* 200 % it is twice as large, and it hits
+from as far as you see it. A larger missile also flies higher above the road. With *Reach* 0 % it is gone at once.
+
+A homing missile hunts the kart in first place. If you are in first place, your own missile can hit you, as in the
+game. A faster missile does not do that sooner than in the game.
 
 ### Hit
 
@@ -279,6 +286,10 @@ of 2 karts.
 | Variants with *Hit* 25 %, 50 %, 200 % and 300 % | The hit lasts as long as set, within 0.02 s |
 | A siren, a shield and a power can with *Time* 0.5 s to 6 s in five variants | Each works as long as set, within 0.05 s |
 | A homing missile with *Reach* 1200 % | It flies for 180 s instead of 15 s |
+| A homing missile with *Speed* 50 %, 100 %, 200 %, 400 % and 1200 %, in 150 cc | 35, 70, 140, 280 and 840 units/s; with a target 45, 90, 180, 360 and 1080 units/s |
+| A homing missile with *Speed* 100 % in 250 cc | 86 units/s, with a target 110 units/s |
+| A homing missile with *Speed* 1200 %, fired at a kart 8 times | 7 or 8 hits, at 60 and at 200 FPS |
+| How large a homing missile with *Reach* 50 %, 300 % and 1200 % looks | 0.5, 3 and 12 times the game's size |
 | A hit by the homing missile, the slime ball or the fake box, until the game puts the kart back | 3.0 s for Moorhuhn; 1.8 s to 3.0 s for the others, because each character has its own animation |
 | A hit by the black hole, until the game puts the kart back | 1.3 s for Moorhuhn; 1.1 s to 1.4 s for the others |
 | A hit by the X-field, until the game puts the kart back | 2.0 s |

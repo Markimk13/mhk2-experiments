@@ -143,27 +143,33 @@ SPECIAL_K = 3.0
 # "Reichweite" (the rocket's life and search, the Glibberkugel's and the Wurfloch's throw); in seconds
 # (ITEM_SECS_STD) "Dauer" (the own kart's effect). "Liegezeit" (point 4, ITEM_COL_LIFE): how long a
 # placed Wurfloch, Fakebox or X-Feld stays on the track before it goes away, in seconds (LIFE_ROW); 0
-# is "Nie", the game's own (they stay until a kart drives into them). Its cells are the last three, in
-# the room point 3 kept (the storage, the text ids, the layout).
+# is "Nie", the game's own (they stay until a kart drives into them). Its three cells are in the room point 3 kept.
+# "Tempo" (ITEM_COL_SPEED, user 2026-12-24: "kann man bei der rakete ihren speed einstellen?"): how fast the Lenkrakete
+# flies, in % of the game's 70 and 90 units/s. Its cell is behind all others, so the cells of the saves before keep their places
+# (ITEM_CELLS_36). And "Reichweite" of the Lenkrakete is its size too ("würde da kein eigenes setting machen, sondern
+# das Reichweite setting für die grösse nehmen").
 ROW_ITEM_PERITEM = ROW_ITEM_SPECIAL + 1
 PERITEM_ROW = (0, 1, 1, 0)
 ITEMS_N = 8                     # the game's items 0 Lenkrakete .. 7 Turbodose (PU_*)
-ITEM_COLS = ("share", "special", "size", "dur", "push", "hit", "reach", "life")
+ITEM_COLS = ("share", "special", "size", "dur", "push", "hit", "reach", "life", "speed")
 ITEM_COL_SHARE, ITEM_COL_SPECIAL, ITEM_COL_SIZE, ITEM_COL_DUR, ITEM_COL_PUSH, ITEM_COL_HIT, ITEM_COL_REACH, \
-    ITEM_COL_LIFE = range(8)
+    ITEM_COL_LIFE, ITEM_COL_SPEED = range(9)
 ITEM_COL_ITEMS = (tuple(range(ITEMS_N)), tuple(range(ITEMS_N)),
                   (1, 4, 5, 6),         # Größe: Glibberkugel, Wurfloch, Fakebox, X-Feld
                   (2, 3, 7),            # Dauer: Blaulicht, Schutzschild, Turbodose
                   (2, 7),               # Schub: Blaulicht, Turbodose
                   (0, 1, 4, 5, 6),      # Treffer: Lenkrakete, Glibberkugel, Wurfloch, Fakebox, X-Feld
                   (0, 1, 4),            # Reichweite: Lenkrakete, Glibberkugel, Wurfloch
-                  (4, 5, 6))            # Liegezeit: Wurfloch, Fakebox, X-Feld
+                  (4, 5, 6),            # Liegezeit: Wurfloch, Fakebox, X-Feld
+                  (0,))                 # Tempo: Lenkrakete
 ITEM_CELLS = tuple((c, item) for c, items in enumerate(ITEM_COL_ITEMS) for item in items)
 ROW_ITEM_CELL0 = ROW_ITEM_PERITEM + 1
 ROW_ITEM_LAST = ROW_ITEM_CELL0 + len(ITEM_CELLS) - 1
-ITEM_CELLS_LIFE = len(ITEM_COL_ITEMS[ITEM_COL_LIFE])   # the last cells: "Liegezeit" (point 4)
-ITEM_CELL_LIFE0 = len(ITEM_CELLS) - ITEM_CELLS_LIFE
-assert ITEM_CELLS[ITEM_CELL_LIFE0:] == tuple((ITEM_COL_LIFE, i) for i in ITEM_COL_ITEMS[ITEM_COL_LIFE])
+ITEM_CELLS_36 = 36                # the cells of the builds up to 1.14-pre219: all but "Tempo", the last one
+ITEM_CELLS_LIFE = len(ITEM_COL_ITEMS[ITEM_COL_LIFE])   # the last of them: "Liegezeit" (point 4)
+ITEM_CELL_LIFE0 = ITEM_CELLS_36 - ITEM_CELLS_LIFE
+assert ITEM_CELLS[ITEM_CELL_LIFE0:] == tuple((ITEM_COL_LIFE, i) for i in ITEM_COL_ITEMS[ITEM_COL_LIFE]) + ((ITEM_COL_SPEED, 0),)
+ITEM_FACTOR_COLS = tuple(range(ITEM_COL_SIZE, ITEM_COL_LIFE)) + (ITEM_COL_SPEED,)      # the strengths with a value of the game's (ITEM_FX)
 assert ROW_ITEM_LAST < 0x80     # rows are compared as imm8
 
 
@@ -358,6 +364,11 @@ VAR_W = 0x80
 assert 4 + VAR_V * VAR_MAX <= VAR_W
 
 
+# The words of a variant's strengths in a save (VAR_REC) that builds before "Tempo" left 0: (item, which strength) -> the
+# game's value. They are stored XOR this value, so their 0 is the game's (var_load, var_save).
+VAR_XOR = {(0, var_cells(0).index(ITEM_CELLS.index((ITEM_COL_SPEED, 0)))): FACTOR_ROW[3]}
+
+
 def item_steps(row):
     """(border, step above it) of a row of "Items" from ROW_ITEM_CELL0 on: up to ITEM_LOCKED times the game's value it
     steps by its own step, above by the second one ((0, 0): one step everywhere)."""
@@ -404,7 +415,8 @@ ITEM_PRESETS = (
     ("ip_strong", 2, _P, _P, 200),
     ("ip_weak", 2, _P, _P, 50),
     ("ip_chaos", 2, (20, 15, 10, 5, 15, 10, 15, 10), (30,) * ITEMS_N,
-     {ITEM_COL_SIZE: 200, ITEM_COL_DUR: 150, ITEM_COL_PUSH: 200, ITEM_COL_HIT: 50, ITEM_COL_REACH: 200}),
+     {ITEM_COL_SIZE: 200, ITEM_COL_DUR: 150, ITEM_COL_PUSH: 200, ITEM_COL_HIT: 50, ITEM_COL_REACH: 200,
+      ITEM_COL_SPEED: 150}),
     ("ip_bigtraps", 3, _only(ITEM_TRAPS, 10), _P, {ITEM_COL_SIZE: 200}),
     ("ip_longstop", 2, _only(ITEM_ATTACK, 10), _P, {ITEM_COL_HIT: 200}),
     ("ip_shortstop", 2, _only(ITEM_ATTACK, 10), _P, {ITEM_COL_HIT: 50}),
@@ -461,7 +473,7 @@ assert all(SHARE_ROW[0] <= v <= SHARE_ROW[1] and v % SHARE_ROW[2] == 0 for k in 
            for (col, _), v in zip(ITEM_CELLS, item_preset_values(k)) if col == ITEM_COL_SHARE)
 assert all(0 <= p <= FACTOR_ROW[1] and p % FACTOR_ROW[2] == 0 and item_from_pct(cell, p) == v
            for k in range(1, len(ITEM_PRESETS) + 1) for cell, v in zip(ITEM_CELLS, item_preset_values(k))
-           if ITEM_COL_SPECIAL < cell[0] < ITEM_COL_LIFE for p in [item_pct(cell, v)])
+           if cell[0] in ITEM_FACTOR_COLS for p in [item_pct(cell, v)])
 # The presets of "Figuren" (#41; list page PAGE_FIGL since the rework of 2026-12-13): each sets every
 # value of "Figuren", the 29 rows ROW_CHAR_TEMPO..ROW_LAST in row order (CHARS_PRESET_ROWS): "Tempo"
 # and "Verbessert" of the seven characters, "An", "Größe" and "Du". The built-in ones are numbered
@@ -787,7 +799,7 @@ TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: rig
 # 290 units), touched the names at the columns of "Kart"
 OPP_X_NAMES, OPP_X_VALUES = -455.0, 162.0
 TUNE_Y_BACK = 526
-TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 346, "chars": 428, "items": 280, "erw": 231, "reset": 313, "itemd": 432, "itemx": 372}     # the explanation of the selected row
+TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 346, "chars": 428, "items": 280, "erw": 231, "reset": 313, "itemd": 432, "itemx": 405}     # the explanation of the selected row
 OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Figuren" behind the rows (with "Pro Figur" on,
                                         # in the row below it; else an empty label), then "Zurück"
 # The page "Figuren": the characters' names (right-aligned up to 800 + x), then the columns of
@@ -1023,7 +1035,7 @@ TUNE_LIMIT_ITEM = {"tuning": 7, "erw": ERW_ITEM_LIMIT, "kart": EDIT_ITEM_BACK + 
                    "reset": len(TRACK_ROWS) + 1,    # the rows, "Zurück"
                    "itemx": ITEMX_SLOTS + 1}      # the label's item on each page
 TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 351, "chars": 428, "items": 351, "itemd": 432,
-                "itemx": 372}
+                "itemx": 405}
 ITEMS_ITEM_TITLE = TUNE_LIMIT_ITEM["items"] + 2 + len(ITEMS_ITEM_ROWS)   # behind the explanation and the names
 OPP_ITEM_TITLE = TUNE_LIMIT_ITEM["opp"] + 2 + len(OPP_ITEM_ROWS)
 RESET_ITEM_TITLE = TUNE_LIMIT_ITEM["reset"] + 2 + len(TRACK_ROWS)
