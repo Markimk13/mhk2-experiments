@@ -62,6 +62,27 @@ it with `set_session_title` when the skill starts, if the title doesn't have it 
   point (`<point>-handover.md`): where each file goes, and the exact old and new text of each
   note edit.
 
+## Waiting for another orchestrator
+
+When another orchestrator still works in the checkout and the user will be away (done this way in the
+night to 2026-12-24, it worked):
+
+- The app refuses `start_session` in a turn that another session's message began. So do not let the
+  other session wake this one: start the first sub-session at once, in the user's own turn, with a
+  brief that begins with waiting.
+- **The signal is a file**, `.claude/sandbox/<topic>/GO.txt` (ignored by git). Ask the other
+  orchestrator with `SendMessage` to create it when ALL its points are done, its notes are
+  committed, the tree is clean and none of its sessions runs, and to send no message here. Read
+  its answer (`list_events`) to see that it agreed.
+- **The sub-session waits inside its first turn**: a foreground Bash loop of just under 10 minutes,
+  repeated, with an upper limit (14 hours). It must not end its turn, else nothing starts it
+  again. Until then it only reads. After the signal it checks `git status` and `git log`, and it
+  reads the files again before it changes them.
+- Its end of turn wakes this session, which then starts the next point as usual.
+- Until then this session changes nothing in the checkout either: a dirty tree holds up both.
+- The user's order "wait for the other orchestrator" means all its points, not the sub-session it runs
+  just now.
+
 ## When a sub-session reports
 
 1. `git log` / `git status`: the commit is there, the tree is clean.
