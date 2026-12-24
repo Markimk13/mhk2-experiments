@@ -87,8 +87,8 @@ def draws(g, out, build):
     fields += [("abs", P.CH_MEDALS + 4 * k) for k in range(3)] + [("gp", P.TUNE_VALUES + 4 * k) for k in range(8)]
     days = range(155500, 255500)
     n = len(P.TUNE_PRESETS)
-    F.fake_pace()
-    F.pace(g, build)
+    for f in ("challenge_pace_cum", "challenge_pace_rows"):    # slow, and the same on every call
+        setattr(model, f, functools.lru_cache(None)(getattr(model, f)))
     F.put_pick(g, 0, 3)                                         # the driver Pumpkin; the preset comes from CH_PRESET
     got = b.run("ch_daily_seed", [(d, 0) for d in days], [("eax",)])
     check("ch_daily_seed of 100000 days is challenge_daily_seed()", list(struct.unpack("<%dI" % len(days), got)) == [P.challenge_daily_seed(d) for d in days])

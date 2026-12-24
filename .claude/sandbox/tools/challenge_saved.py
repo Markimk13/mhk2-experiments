@@ -362,10 +362,8 @@ def main():
     shutil.copyfile(texts, texts + ".bak_saved")
     shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
     T.restore()
-    F.fake_pace()
     g = G.Game(exe)
     try:
-        F.pace(g, build)
         run(g, out, build)
     finally:
         g.kill()

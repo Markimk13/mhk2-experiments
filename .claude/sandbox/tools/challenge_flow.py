@@ -109,28 +109,6 @@ def labels(build):
     return json.load(open(path))
 
 
-FAKE_LAP, FAKE_LOSS = 50.0, 1.0
-
-
-def fake_pace():
-    """The presets have no measured times yet (CH_PACE_PRESET): the model gets made-up ones, so that the tests of the medals work with
-    a preset too. Returns whether it did; pace(g, build) writes them into the game."""
-    if any(map(any, P.CH_PACE_PRESET)):
-        return False
-    n = len(P.TUNE_PRESETS)
-    model.CH_PACE_PRESET = tuple(tuple(FAKE_LAP + t + k / 4 for k in range(n)) for t in range(8))
-    model.CH_PACE_PRESET_LOSS = (FAKE_LOSS,) * n
-    return True
-
-
-def pace(g, build):
-    """The model's times of the presets into the running game's tables."""
-    lab, n = labels(build), len(P.TUNE_PRESETS)
-    for t, laps in enumerate(model.CH_PACE_PRESET):
-        g.write(lab["ch_pace_pair"] + 4 * (t * P.CH_PACE_COLS + P.CH_SET_COUNT), struct.pack("<%df" % n, *laps))
-    g.write(lab["ch_pace_loss"] + 4 * P.CH_SET_COUNT, struct.pack("<%df" % n, *model.CH_PACE_PRESET_LOSS))
-
-
 def pick(g):
     """(preset, driver) of the next random challenge: the choice in settings.dat (CH_PICK), else 250 cc and the player's driver."""
     v = g.u32(g.gp + P.CH_PICK)
@@ -164,8 +142,10 @@ def medals_check(g, seed, where, day=0):
     """The medal times of the draw against challenge_medals(); returns them."""
     got = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
     want = P.challenge_medals(seed, day, i32(g, P.CH_PRESET))
-    check("%s: the medal times match challenge_medals() and rise gold < silver < bronze" % where,
-          all(abs(a - b) < 1e-4 for a, b in zip(got, want)) and got[0] < got[1] < got[2],
+    track, preset = i32(g, g.gp + 0x20) if not seed else P.challenge_draw(seed, day, i32(g, P.CH_PRESET))[0], i32(g, P.CH_PRESET)
+    none = preset >= 0 and not P.CH_PACE_PRESET[track][preset]                # a pair without medals
+    check("%s: the medal times match challenge_medals() and %s" % (where, "are 0 (a pair without medals)" if none else "rise gold < silver < bronze"),
+          all(abs(a - b) < 1e-4 for a, b in zip(got, want)) and (got == (0, 0, 0) if none else 0 < got[0] < got[1] < got[2]),
           "game %s, python %s" % (["%.2f" % x for x in got], ["%.2f" % x for x in want]))
     return got
 
@@ -231,6 +211,8 @@ def many_draws(g, n):
     check("%d more random draws, each with another preset and driver chosen, match challenge_draw() and the medals" % n, not bad, "seeds %s" % bad[:5])
     check("each random seed is challenge_random_seed() of the tick count at the press",
           not unmixed, "seeds %s" % unmixed[:5])
+    put_pick(g, P.TUNE_PRESET_DEFAULT, 0)                       # the race that follows needs medals: a pair may have none
+    draw(g, P.CH_ITEM_RANDOM)
 
 
 def pause_check(g, out, daily, drawn, start, length):
@@ -285,10 +267,8 @@ def main():
     for f in os.listdir(T.PH):
         if f.startswith("daily-"):
             os.remove(os.path.join(T.PH, f))
-    fake_pace()
     g = G.Game(exe)
     try:
-        pace(g, build)
         run(g, out, daily)
     finally:
         g.kill()

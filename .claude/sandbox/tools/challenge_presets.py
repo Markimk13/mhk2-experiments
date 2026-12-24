@@ -1,6 +1,6 @@
 """The preset and the driver of a random challenge (patch 1.14, issue #45) in a sandbox game (no keyboard, focus or mouse of the user).
 
-usage: challenge_presets.py <build dir> <out dir> [look] [keys] [race] [medals] [old]     (all without a word)
+usage: challenge_presets.py <build dir> <out dir> [look] [keys] [race] [medals] [nomedal] [old]     (all without a word)
 
 <build dir>: a build of the working tree, German or English (a folder with "_en" in its name). Pictures in <out dir>.
 
@@ -10,9 +10,11 @@ keys:   up and down through tab, preset, driver, "Weiter" and back; left / right
         the choice is kept over new draws, the other tabs, a typed seed, "Zurück", a race and the end of the game; Gespeicherte: the
         entry's preset, the row of the driver.
 race:   one seed with two presets: the kart's values in the race, no phantom of the other preset, two best times, two entries, two
-        files. The phantom shows who drove it, after "Rennen wiederholen" too. No medals anywhere without measured times.
-medals: made-up times in the tables (challenge_flow.pace): medals per preset, the same for every driver.
-old:    what builds before this left behind (challenges2.dat, the marker DAY2, phantoms): nothing of it shows.
+        files. The phantom shows who drove it, after "Rennen wiederholen" too. The medal times of the preset on the page, the pause
+        page and in the race recorder's data; the result with gold.
+medals: medals per preset, the same for every driver, as in Python; the list's best times in the colour of their medal.
+nomedal: a pair of preset and track without a lap time (Glatteis on Bergwerk): no medals anywhere.
+old:    what builds before this left behind (challenges3.dat, the marker DAY3, phantoms): nothing of it shows.
 """
 import os
 import shutil
@@ -330,8 +332,8 @@ def race(g, out, build):
     choose(g, a, 0)
     seed_page(g, SEED)
     is_drawn(g, "typed", a, 0, SEED)
-    check("no medal times, no best time", struct.unpack("<3f", g.read(P.CH_MEDALS, 12)) == (0, 0, 0) and f32(g, P.CH_BEST) == 0)
-    check("no medals on the page", not any("Gold" in s for s in lines(g)), repr(lines(g)))
+    gold = F.medals_check(g, SEED, "typed")
+    check("the medals on the page, no best time", any(all(F.time_text(m) in s for m in gold) for s in lines(g)) and f32(g, P.CH_BEST) == 0, repr(lines(g)))
     start(g)
     check("no phantom", not ghost(g)[0], repr(ghost(g)))
     for name, preset in ((NAMES[a], a),):
@@ -348,10 +350,10 @@ def race(g, out, build):
     time.sleep(1.0)
     shot("result")
     print("  result:", F.overlay_texts(g))
-    check("the result: no medal, 'Neue Bestzeit'", not any("edaille" in t or "medal" in t or "Gold" in t for t in F.overlay_texts(g)), repr(F.overlay_texts(g)))
+    check("the result: gold (the shortened stretch)", any("Gold" in t for t in F.overlay_texts(g)), repr(F.overlay_texts(g)))
     check("the driver cheers", state == 3, repr(state))
     st = F.ch_stats(g)
-    check("the stats: one challenge without a medal", st == (1, 0, 0, 0, 1), repr(st))
+    check("the stats: one challenge with gold", st == (1, 1, 0, 0, 0), repr(st))
     g.select(0)
     time.sleep(1.0)
     shot("result_list")
@@ -363,7 +365,8 @@ def race(g, out, build):
     menu, _ = PL.pause(g)
     texts = [t for _, t in PL.items(g, menu)]
     shot("pause")
-    check("the pause page: the preset, no medals", any("%s</scale>" % C.plain(preset_name(build, a)) in t for t in texts) and not any("Gold" in t for t in texts), repr(texts))
+    check("the pause page: the preset, its medals", any("%s</scale>" % C.plain(preset_name(build, a)) in t for t in texts)
+          and any("Gold" in t and all(F.time_text(m) in t for m in gold) for t in texts), repr(texts))
     G_kill_race(g)
     # the same seed, another preset: nothing of the first one
     TB.to_tab(g, P.CH_TAB_RANDOM)
@@ -410,8 +413,8 @@ def race(g, out, build):
     start(g)
     check("the phantom shows who drove it (0), the player drives 5", ghost(g) == (True, 0, "moorhuhn") and i32(g, g.car() + 0x330) == 5, repr(ghost(g)))
     m = recorded(g)
-    check("the race recorder's data: preset, driver, set, no medal times", (m["preset"], m["driver"], m["set"], m["seed"], m["medals"])
-          == (a, 5, P.CH_SET_COUNT + a, SEED, [0, 0, 0]), repr(m))
+    check("the race recorder's data: preset, driver, set, medal times", (m["preset"], m["driver"], m["set"], m["seed"])
+          == (a, 5, P.CH_SET_COUNT + a, SEED) and all(abs(x - y) < 0.011 for x, y in zip(m["medals"], gold)), repr(m))
     go(g)
     time.sleep(0.5)
     shot("other_driver")
@@ -476,17 +479,17 @@ def G_kill_race(g):
 
 
 def medals(g, out, build):
-    F.fake_pace()
-    F.pace(g, build)
     TB.to_tab(g, P.CH_TAB_RANDOM)
-    for preset in (4, 5, LONG):
+    for preset in range(len(NAMES)):
         got = set()
-        for char in (0, 3, 6):
+        for char in (0, 3, 6)[:3 if preset in (4, 5, LONG) else 1]:
             choose(g, preset, char)
             got.add(struct.unpack("<3f", g.read(P.CH_MEDALS, 12)))
             F.medals_check(g, g.u32(P.CH_SEED0), "%s, driver %d" % (NAMES[preset], char))
         check("the same medals for every driver", len(got) == 1, repr(got))
         g.shot(os.path.join(out, "medals_%d.png" % preset))
+    list_colours(g, out)
+    TB.to_tab(g, P.CH_TAB_RANDOM)
     choose(g, 4, 0)
     seed_page(g, SEED)                                          # (a straight start: the test does not steer)
     start(g)
@@ -496,9 +499,61 @@ def medals(g, out, build):
     g.shot(os.path.join(out, "medals_result.png"))
 
 
+def list_colours(g, out):
+    """The best time of each entry of the list has the colour of the medal that challenge_medals() gives it."""
+    TB.to_tab(g, P.CH_TAB_LIST)
+    seen = {}
+    for k in range(len(D.SAVED)):
+        TB.key(g, "down")
+        for n, e in enumerate(D.SAVED[::-1]):
+            if n - i32(g, P.CHL_TOP) in range(P.CHL_ROWS) and e[1]:
+                seen[n] = e
+        texts = [t for _, _, t in C.items(g, raw=True)]
+        top = i32(g, P.CHL_TOP)
+        for n in range(top, min(top + P.CHL_ROWS, len(D.SAVED))):
+            seed, medal, preset, char = D.SAVED[::-1][n]
+            best = struct.unpack_from("<f", D.entry(seed, medal, preset, char), 8)[0]
+            if best:
+                want = "<color %s>%s</halign>" % (P.CH_MEDAL_COLORS[medal - 1], F.time_text(best))
+                if not any(want in t for t in texts):
+                    check("the list, entry %d" % n, False, "%s not in %r" % (want, texts))
+                    return
+    check("the list: %d best times in the colour of their medal" % len(seen), len(seen) == sum(e[1] > 0 for e in D.SAVED), repr(seen))
+    g.shot(os.path.join(out, "medals_list.png"))
+
+
+def nomedal(g, out, build):
+    """A pair without medals (0 in CH_PACE_PRESET): Glatteis on Bergwerk."""
+    a, seed = NAMES.index("Glatteis"), 641720
+    check("the pair has no lap time", P.CH_PACE_PRESET[seed // 100000 - 1][a] == 0)
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    choose(g, a, 0)
+    seed_page(g, seed)
+    check("no medal times", struct.unpack("<3f", g.read(P.CH_MEDALS, 12)) == (0, 0, 0))
+    check("no medals on the page", not any("Gold" in s for s in lines(g)), repr(lines(g)))
+    g.shot(os.path.join(out, "nomedal_page.png"))
+    start(g)
+    check("the race recorder's data: no medal times", recorded(g)["medals"] == [0, 0, 0])
+    _, state = run(g, 1.0)
+    time.sleep(1.0)
+    texts = F.overlay_texts(g)
+    check("the result: no medal", not any("edaille" in t or "medal" in t or "Gold" in t for t in texts), repr(texts))
+    g.shot(os.path.join(out, "nomedal_result.png"))
+    check("the driver cheers", state == 3, repr(state))
+    st = F.ch_stats(g)
+    check("the stats: one challenge without a medal", st == (1, 0, 0, 0, 1), repr(st))
+    g.select(0)
+    time.sleep(1.0)
+    again(g)
+    go(g)
+    time.sleep(0.5)
+    texts = [t for _, t in PL.items(g, PL.pause(g)[0])]
+    check("the pause page: no medals", not any("Gold" in t for t in texts), repr(texts))
+
+
 def old_files():
     day = TB.today()
-    lst = os.path.join(T.PH, "challenges2.dat")
+    lst = os.path.join(T.PH, "challenges3.dat")
     with open(lst, "wb") as f:
         f.write(struct.pack("<IIfiiiii", 0, SEED, 3.21, 2, 1200, 40, 250, 3 | 1 << 8))
         f.write(struct.pack("<IIfiiiii", day, P.challenge_daily_seed(day), 4.56, 2, 1100, 20, 260, 2 | 1 << 8))
@@ -507,7 +562,7 @@ def old_files():
         shutil.copyfile(any_, os.path.join(T.PH, name + ".mhk2"))
     s = os.path.join(T.GAME, "settings.dat")
     d = bytearray(open(s, "rb").read())
-    struct.pack_into("<IIf", d, P.DAILY_ENTRY - 4, 0x32594144, day, 5.67)
+    struct.pack_into("<IIf", d, P.DAILY_ENTRY - 4, 0x33594144, day, 5.67)
     open(s, "wb").write(d)
     return lst, open(lst, "rb").read()
 
@@ -518,7 +573,7 @@ def old(g, out, build, lst, raw):
     seed_page(g, SEED)
     check("the old entry's seed: no best time", f32(g, P.CH_BEST) == 0.0 and g.u32(P.CH_SEED0) == SEED)
     TB.to_tab(g, P.CH_TAB_DAILY)
-    check("today: no best time of the old build", f32(g, P.CH_BEST) == 0.0 and g.u32(g.gp + P.DAILY_ENTRY) == 0x32594144)
+    check("today: no best time of the old build", f32(g, P.CH_BEST) == 0.0 and g.u32(g.gp + P.DAILY_ENTRY) == 0x33594144)
     g.shot(os.path.join(out, "old_daily.png"))
     start(g)
     check("... no phantom", not ghost(g)[0], repr(ghost(g)))
@@ -540,14 +595,14 @@ def main():
     if "_en" in os.path.basename(os.path.normpath(build)):
         F.CHARS = tuple(next(t for t in [dict(P.text_overrides("en", "1.14", lines_only=True))])[P.TXT_CH_CHAR0 + k] for k in range(7))
     try:
-        for part in sys.argv[3:] or ("look", "keys", "race", "medals", "old"):
+        for part in sys.argv[3:] or ("look", "keys", "race", "medals", "nomedal", "old"):
             print("==", part)
             T.restore()
             for f in os.listdir(T.PH):
                 if f.startswith("daily-") or f.startswith("chal"):
                     os.remove(os.path.join(T.PH, f))
             args = old_files() if part == "old" else ()
-            if part in ("look", "keys"):
+            if part in ("look", "keys", "medals"):
                 with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
                     for e in D.SAVED:
                         f.write(D.entry(*e))

@@ -337,7 +337,6 @@ def main():
     texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
     shutil.copyfile(texts, texts + ".bak_times")
     shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
-    F.fake_pace()                               # medal times for every preset, so there is a next medal
     try:
         for part in args[2:] or ["first", "medals", "nomedal", "saved", "line", "normal"]:
             T.restore()
@@ -346,7 +345,6 @@ def main():
             g = G.Game(C.MOUSE_EXE)
             try:
                 g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
-                F.pace(g, build)
                 {"first": first, "medals": medals, "nomedal": nomedal, "saved": saved, "line": line, "normal": normal}[part](g)
             finally:
                 g.kill()

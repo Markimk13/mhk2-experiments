@@ -144,7 +144,7 @@ and (only *Täglich*) the best time of the day; *Weiter* races against the best-
 - **Time:** the game's total time is the sum of the three lap times (fn 0x4378D0); a challenge
   counts no lap, so `ch_finish` writes the lap timer car+250h as lap 1.
 - **Daily:** `ch_promote` (in `phantom_promote`) copies new-phantom.mhk2 to
-  `data\Phantom\daily-<day>.mhk2` when faster than the day's best, and keeps marker `DAYC` (`DAY3` since the presets left the seed), day,
+  `data\Phantom\daily-<day>.mhk2` when faster than the day's best, and keeps marker `DAYC` (`DAY4` since the presets have medals), day,
   time at gp+`DAILY_ENTRY` (0x2BB0; file 0x2BAC; 50 cc "track 60", never reached). The ghost
   hooks load that file (random: an empty name). Old days' files stay.
 - **Restart** ("Rennen wiederholen") runs the grid hook again: same start, done 0. Tested.
@@ -466,7 +466,7 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   chal-<seed> when saved, else chal-current), writes DAILY_ENTRY only for today's daily (an old
   saved daily must not overwrite today's best) and the list entry (`chl_set_best`). The ghost
   hooks load that file only when CH_BEST != 0.
-- **List file** `data\Phantom\challenges.dat` (`challenges3.dat` since the presets left the seed), 32 bytes, oldest first: day, seed (CH_SEED0, so a
+- **List file** `data\Phantom\challenges.dat` (`challenges4.dat` since the presets have medals), 32 bytes, oldest first: day, seed (CH_SEED0, so a
   daily entry stores its derived seed), best, track, metres, start %, km/h (`tune_top`), char.
   Opened per use with OPEN_ALWAYS (creates an empty file). Delete shifts later entries,
   SetEndOfFile (imported, 0x5951E0), DeleteFileA via GetProcAddress for random phantoms.
@@ -701,8 +701,8 @@ place; the 32-bit seeds are gone. This section is the draw as built; the older s
 - **Typing**: `ch_parse` skips spaces, then wants exactly six digits 100000..899999; longer texts stay free for later versions.
   `name_char` also takes the space. Space is "menu select" too, which moves from the field to *Weiter*: `seed_update_field` runs the
   game's page update and puts the selection back on the field (item 1) when the text grew.
-- **Old data**: the list is the new file `challenges2.dat` (`challenges3.dat` since point 2) (`STR_CHL_FILE`; the old `challenges.dat` is left alone), the marker of
-  today's best is `DAY2` (`DAY3` since point 2). The ghost hooks load a phantom only when CH_BEST != 0, so an old `daily-<day>`, `chal-current` or
+- **Old data**: the list is the new file `challenges2.dat` (`challenges4.dat` since point 3) (`STR_CHL_FILE`; the old `challenges.dat` is left alone), the marker of
+  today's best is `DAY2` (`DAY4` since point 3). The ghost hooks load a phantom only when CH_BEST != 0, so an old `daily-<day>`, `chal-current` or
   `chal-<number>` file never shows.
 - **Tests** (1.14-pre224): `challenge_seeds.py draws`: all 800000 seeds and 100000 days equal Python in every bit (track, start, length,
   driver, set), 800000 different stretches, 25 s. The medals are 1/100 s off for 433 of 800000 and 65 of 100000: the game adds 24-bit
@@ -729,21 +729,80 @@ daily; best time and medal per preset, not per driver; the daily keeps its given
   them, and only the game showed it. `test_runtime_fields_apart` compares all names now. Free: +FCh.
 - **Daily** (`challenge_day_tuning`): of the days 2n and 2n + 1 one has a preset (one of the 16 of `CH_DAY_PRESETS`: without 50 cc, 100 cc, Federgewicht, Schnecke),
   the other one a set. 2026-12-24 is Rakete, 2026-12-25 a set.
-- **An entry = seed + preset** (`challenges3.dat`): the last dword is driver | version << 8 | (preset + 1) << 16, 0 = a set. `chl_find`
+- **An entry = seed + preset** (`challenges3.dat`, `challenges4.dat` since point 3): the last dword is driver | version << 8 | (preset + 1) << 16, 0 = a set. `chl_find`
   compares day, seed, version, preset and sets CH_BEST, CH_SAVED and `CH_BESTCHAR` (0x8851F8, who drove the best time).
-  Phantoms: `chal-<seed>-<preset>.mhk2`. The marker of today's best is `DAY3`.
+  Phantoms: `chal-<seed>-<preset>.mhk2`. The marker of today's best is `DAY3` (`DAY4` since point 3).
 - **The phantom's driver**: at the load `ch_ghostchar` (CH_BESTCHAR in place of the header of the track's phantom). "Rennen wiederholen" does not load:
   the car reset 0x437000.. builds each car's model again from its name (car +280h), so `ch_ghostcar` (0x437048) gives the phantom's car
   the driver and the folder name (`CH_CAR_NAMES`) of the best run. Looked at: Moorhuhn's phantom, Kröt drives and wins, then Kröt's phantom.
-- **No medals**: `CH_PACE_PRESET` (track x preset, lap times) and `CH_PACE_PRESET_LOSS` in `consts/presets.py` are 0. Lap time 0 gives CH_MEDALS 0, 0, 0, and
+- **No medals** (until point 3, next section): `CH_PACE_PRESET` (track x preset, lap times) and `CH_PACE_PRESET_LOSS` in `consts/presets.py` were 0. Lap time 0 gives CH_MEDALS 0, 0, 0, and
   then the pages, the HUD's next medal, the pause page, the result and the colours leave the medals out; the driver cheers; the stats count
   a challenge without a medal. Point 3 only fills these two tables. The driver's factor counts for the daily only.
 - **The rows**: page 22h items 7 (preset) and 8 (driver), arrow items on Zufall, labels on Täglich (so the keys skip them); page 23h item 11 the driver
   below the list (a label while a daily entry is selected). Left / right / a click on an arrow, R, Entf (`ch_row_input`). A change draws the same seed again.
   Rows 152 + 25 * n, the driver 248, the count right of it at x 222 (left it lay behind the track's picture), the lines 32 lower than on 22h.
-- **Tests**: `challenge_presets.py` (new). `F.fake_pace()` and `F.pace(g, build)` give the presets made-up times in Python and in the running game, so
-  the older medal tests go on; once `CH_PACE_PRESET` has values they do nothing. `F.pick`, `F.put_pick`, `F.python_draw` for the choice.
+- **Tests**: `challenge_presets.py` (new). `F.pick`, `F.put_pick`, `F.python_draw` for the choice.
   The test kart does not steer: seed 341 720 (Insel, a straight start) in place of a random one.
+
+## Medals per preset (1.14, point 3 of the challenge rework, #44 #45, 2026-12-24)
+
+- **Measured**: 160 races (20 presets x 8 tracks, `stretch_pace.py --sets presets`, columns 64..83 of the pace tables), 68 more of the
+  uncertain pairs. Old sets repeated came out at 0.98..1.02 of their table, so the table of the sets still holds.
+- **Reference** = ((C(end) - C(start)) x `CH_PACE_PRESET` x `CH_PACE_REACH` + `CH_PACE_PRESET_LOSS`) x CHAR (daily only); 0.90 / 1.00 / 1.12.
+  `CH_PACE_PRESET` stays the **pure measured lap** (points 4 and 5 want the pace), REACH is a factor of its own.
+- **Shape**: the track's shape is 2.2 % off in the middle, 90 % within 5.4 % (pairs that are not out). 26 pairs whose worst tenth is off by more
+  than 7 % have their own (`CH_PACE_OWN`): more rows of `ch_cum_tab` behind the 8 tracks, the byte table `ch_cum_row` (track x column) names the
+  row. Repeated races, each foretold by the others of its pair: 2.6 % in the middle, 90 % within 10.6 %.
+- **Gold in reach** (`pace_reach.py`): the slow presets drive at full speed nearly everywhere, the computer karts leave no 10 %. Without REACH 17 % of
+  the stretches had a gold beyond the limit (Schnecke nearly all; 250 cc about half on several tracks). The limit is the faster one of the flat
+  top speed (mean of the drivers) and the karts' best pieces (5 % quantile per 1/64). REACH is 1.00..1.22 (Schnecke on Insel), 0 % below it now.
+- **The flat top speed is no limit by itself**: golds need up to 1.22 times it (300 cc on Sumpf and Moorhuhn X). Karts drove whole stretches in one
+  go at 1.22 (300 cc, Moorhuhn X) and 1.33 times it (Federleicht, Burg): downhill, and through the inside of the bends against the
+  measured path (one 1/64 on Burg and Sumpf is 1.7 to 2 times as fast for every kart). `pace_passes.py`: the 54 fastest golds are 0.948 of
+  the best unbroken pass in the middle.
+- **No medals** (0 in `CH_PACE_PRESET`): Schwergewicht and Maximale Energie on Fabrik (one kart got through every part), Glatteis on Bergwerk and
+  Maximale Energie on Winter (error of a foretold race 11 % and 10 %), Maximale Energie on Ägypten, Bergwerk, Burg, Sumpf (bronze 10, 34, 13, 14 %
+  faster than the best unbroken pass of 18 to 24 karts, in the middle; `NONE_PASS`). Rather none than a wrong one. Laps below, marked **.
+- **Out of the daily** (`CH_PRESET_OUT`, bit = preset, 14 pairs): these 8, the pairs with a share of the top speed below 0.8 of the track's usual one
+  (Glatteis on Moorhuhn X, Winter, Ägypten, Sumpf) and Mondfahrt on Winter and Bergwerk (repeated laps +-6 %). `Zufall` may still have them, with medals
+  where they exist. Point 4 can use the same table for its offers.
+- **Driver x track**: the Schneemann is 0.963..0.993 in clean pace on every track, the other drivers' factors vary by 1 to 2 % too; with falls and hits
+  the Schneemann is 1.018, on Sumpf 1.02. So no factor per track explains the 44 tries of 2026-12-12: the computer karts do not see it (their
+  Schneemann is among the fastest on Sumpf, with set 39 too). The case is solved by leaving it out: `CH_CHAR_OUT`, Schneemann not on Sumpf in the
+  daily. That rests on the user's tries, not on the races. `CH_PACE_CHAR` is unchanged and counts for the daily only.
+- **The daily draw** draws the driver, the preset or the set again while its bit is set (`ch_draw_driver`, `ch_draw_day_preset`; Python
+  `challenge_day_tuning`). So other days have other challenges: marker `DAY4`, list `challenges4.dat`, no old best time or phantom shows.
+- **Not known**: whether the golds of the 64 sets are in reach on Moorhuhn X and Burg, where their share of the top speed is 0.92 and 0.96 too
+  (`pace_reach.py` does the presets only). Nobody has driven the presets' medals yet.
+- **English builds**: `challenge_flow.py` and `challenge_saved.py` compare German words and fail there (19, 16 and 17 checks); states and values are right.
+- **Seen, not changed**: the pause page's line "Top speed, Strecke, Fahrer" (German, scale 0.5) is as wide as the screen with Schneemann.
+- **Tests**: `test_medals_of_every_pair`, `test_gold_in_reach` (max 1.25, at most 10 % above 1.05 times the flat top speed; 17 % without REACH),
+  `test_pace_rows`. `F.fake_pace` and `F.pace` are gone: `pace` would have hidden the real tables.
+
+Pace: measured flying lap (s) / average km/h / share of the top speed (%); * not in the daily, ** no medals (0 in `CH_PACE_PRESET`).
+
+| Preset | Moorhuhn X | Winter | Insel | Ägypten | Fabrik | Bergwerk | Burg | Sumpf |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 50 cc | 61.8 / 129 / 104 | 64.1 / 101 / 81 | 87.8 / 117 / 94 | 103.0 / 119 / 95 | 45.6 / 99 / 80 | 77.7 / 122 / 98 | 84.7 / 124 / 99 | 70.5 / 124 / 100 |
+| 100 cc | 51.4 / 156 / 104 | 56.0 / 116 / 77 | 75.4 / 137 / 91 | 89.0 / 138 / 92 | 39.6 / 114 / 76 | 66.1 / 144 / 96 | 70.0 / 150 / 100 | 58.2 / 151 / 100 |
+| 150 cc | 46.0 / 174 / 100 | 50.8 / 128 / 74 | 66.7 / 154 / 89 | 80.7 / 152 / 87 | 36.4 / 125 / 72 | 59.3 / 160 / 92 | 62.5 / 167 / 96 | 51.4 / 171 / 98 |
+| 200 cc | 41.0 / 195 / 98 | 45.0 / 144 / 72 | 59.8 / 172 / 87 | 72.8 / 168 / 85 | 32.4 / 140 / 71 | 53.4 / 178 / 90 | 54.8 / 191 / 96 | 47.2 / 186 / 94 |
+| 250 cc | 38.5 / 208 / 98 | 41.6 / 156 / 74 | 56.8 / 181 / 86 | 69.5 / 176 / 83 | 30.7 / 148 / 70 | 49.4 / 192 / 91 | 52.6 / 199 / 94 | 44.2 / 198 / 94 |
+| Rakete | 28.4 / 282 / 88 | 26.8 / 242 / 75 | 44.6 / 231 / 72 | 53.0 / 231 / 72 | 25.3 / 179 / 56 | 40.7 / 234 / 73 | 36.2 / 289 / 90 | 36.2 / 242 / 75 |
+| Formel 1 | 29.9 / 268 / 85 | 28.5 / 227 / 72 | 45.5 / 226 / 71 | 54.3 / 226 / 71 | 24.8 / 183 / 58 | 39.2 / 242 / 77 | 36.8 / 284 / 90 | 37.0 / 237 / 75 |
+| Rallye | 42.9 / 187 / 97 | 40.1 / 161 / 84 | 56.3 / 183 / 95 | 77.9 / 157 / 81 | 31.4 / 145 / 75 | 51.2 / 186 / 96 | 50.7 / 206 / 107 | 45.5 / 193 / 100 |
+| Glatteis | 55.6 / 144 / 68 * | 51.1 / 127 / 60 * | 65.2 / 158 / 75 | 109.2 / 112 / 53 * | 33.1 / 137 / 65 | 60.2 / 158 / 75 ** | 55.0 / 190 / 90 | 70.1 / 125 / 59 * |
+| Bremsversagen | 37.8 / 212 / 95 | 36.9 / 176 / 79 | 55.1 / 187 / 84 | 65.9 / 186 / 84 | 28.1 / 161 / 72 | 49.6 / 192 / 86 | 50.7 / 206 / 93 | 44.6 / 197 / 88 |
+| Schwergewicht | 38.2 / 209 / 98 | 42.0 / 154 / 72 | 54.6 / 188 / 88 | 69.5 / 176 / 83 | 40.2 / 113 / 53 ** | 49.9 / 190 / 89 | 53.2 / 197 / 92 | 46.0 / 191 / 89 |
+| Federgewicht | 50.3 / 159 / 101 | 47.3 / 137 / 87 | 71.8 / 143 / 91 | 83.0 / 147 / 94 | 37.8 / 120 / 76 | 62.7 / 152 / 97 | 68.2 / 153 / 98 | 56.2 / 156 / 99 |
+| Federleicht | 32.2 / 248 / 102 | 32.2 / 201 / 82 | 51.5 / 200 / 82 | 59.2 / 207 / 85 | 26.1 / 174 / 71 | 41.4 / 229 / 94 | 39.6 / 264 / 108 | 41.9 / 209 / 86 |
+| 300 cc | 32.6 / 246 / 111 | 34.9 / 186 / 84 | 46.4 / 222 / 100 | 64.0 / 191 / 86 | 27.0 / 168 / 76 | 44.4 / 214 / 96 | 46.3 / 226 / 102 | 38.0 / 231 / 104 |
+| Schnecke | 110.7 / 72 / 102 | 111.1 / 58 / 82 | 150.0 / 69 / 97 | 176.2 / 69 / 98 | 75.5 / 60 / 85 | 133.2 / 71 / 101 | 149.7 / 70 / 98 | 121.3 / 72 / 102 |
+| Wahnsinn | 31.1 / 257 / 93 | 33.4 / 194 / 70 | 46.8 / 220 / 80 | 58.8 / 208 / 76 | 22.8 / 199 / 72 | 39.3 / 242 / 88 | 38.5 / 272 / 98 | 37.2 / 235 / 85 |
+| Mondfahrt | 38.8 / 206 / 98 | 45.9 / 141 / 67 * | 68.6 / 150 / 71 | 80.5 / 152 / 72 | 37.0 / 123 / 58 | 54.6 / 174 / 82 * | 52.3 / 200 / 95 | 49.2 / 178 / 84 |
+| Mondrakete | 28.3 / 283 / 85 | 27.6 / 235 / 71 | 43.1 / 239 / 72 | 52.3 / 234 / 70 | 23.8 / 190 / 57 | 37.4 / 254 / 76 | 34.7 / 301 / 91 | 35.1 / 249 / 75 |
+| Jupiter | 42.4 / 189 / 102 | 41.3 / 157 / 85 | 62.2 / 166 / 90 | 71.3 / 172 / 93 | 31.2 / 145 / 79 | 52.5 / 181 / 98 | 58.5 / 179 / 97 | 47.1 / 186 / 101 |
+| Maximale Energie | 18.9 / 424 / 88 | 22.2 / 292 / 60 ** | 32.7 / 315 / 65 | 49.4 / 248 / 51 ** | 37.8 / 120 / 25 ** | 32.4 / 294 / 61 ** | 28.3 / 369 / 76 ** | 27.2 / 322 / 67 ** |
 
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
 
@@ -754,7 +813,7 @@ Built point by point in sub-sessions; a point that is built has its own section.
    slots) and one of the 7 drivers. A list entry = seed + preset, with one best time and one phantom; the driver does not split
    entries, but the phantom keeps its own. The daily keeps a fixed driver and tuning for everybody: half the days one of the
    64 sets, half a preset; the 64 sets exist only there.
-3. **Medals per preset**: 20 presets x 8 tracks measured; one medal time per seed + preset, the same for every driver (the daily
+3. **Medals per preset**: built, section above. 20 presets x 8 tracks measured; one medal time per seed + preset, the same for every driver (the daily
    keeps the driver's factor). Evaluate driver x track (Schneemann on Sumpf); bad pairs leave the daily and the offers.
 4. **Free or 3 offers**: the offers are presets, computed from the seed, close in pace (about 10 %), never 50 cc, 100 cc, Schnecke
    or Federgewicht. The sender picks one, the receiver drives the same preset, the driver is open.

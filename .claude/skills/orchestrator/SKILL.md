@@ -135,6 +135,9 @@ the same turn:
    session, and that an answer here is passed on. Send pictures it is about with `SendUserFile`.
 4. When the user answers here, pass their words on verbatim with `SendMessage`, only for what they
    answered.
+   A step that auto mode blocked is different: a yes passed on does not count in the sub-session
+   (2026-12-24). The user answers in that session, or allows this session, in words that name the
+   step, to run it here; then run exactly that step and let the sub-session go on.
 
 Never approve it for the user, and do not work around the block.
 
