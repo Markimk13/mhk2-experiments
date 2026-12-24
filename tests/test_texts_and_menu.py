@@ -69,6 +69,17 @@ def markers_fit(text):
 
 
 class Texts(unittest.TestCase):
+    def test_no_key_twice(self):
+        """A second text of the same name in texts.py would quietly take the place of the first."""
+        import ast
+        from mhk2patch import texts
+        with open(texts.__file__, encoding="utf-8") as f:
+            tree = ast.parse(f.read())
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Dict):
+                names = [k.value for k in node.keys if isinstance(k, ast.Constant)]
+                self.assertEqual(sorted({n for n in names if names.count(n) > 1}, key=str), [], "line %d" % node.lineno)
+
     def test_same_ids_in_every_language(self):
         ids = {lang: [i for i, _ in text_overrides(lang, "1.13", lines_only=True)] for lang in TEXTS}
         for lang, lang_ids in ids.items():

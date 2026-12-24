@@ -189,6 +189,52 @@ class Seeds(unittest.TestCase):
                          {"50 cc", "100 cc", "Federgewicht", "Schnecke"})
 
 
+class Offers(unittest.TestCase):
+    """The three presets that a seed offers on Zufall."""
+
+    def test_match_fixture(self):
+        """Written by draw_snapshot.py offers. A new measurement of the pace must not change them: they belong to the draw."""
+        with open(os.path.join(helpers.FIXTURES, "challenge_offers_v1.json"), encoding="utf-8") as f:
+            offers = json.load(f)["offers"]
+        self.assertGreaterEqual(len(offers), 400)
+        self.assertEqual({s: list(model.challenge_offers(int(s))) for s in offers}, offers)
+
+    def test_three_suitable_ones_close_in_pace(self):
+        for seed in range(CH_SEED_FIRST, CH_SEED_FIRST + CH_SEED_COUNT, 37):
+            track, offers = seed // 100000 - 1, model.challenge_offers(seed)
+            self.assertEqual(len(set(offers)), 3, seed)
+            laps = [CH_PACE_PRESET[track][k] for k in offers]
+            self.assertTrue(all(laps) and max(laps) <= 1.15 * min(laps), (seed, laps))
+            for k in offers:
+                self.assertIn(k, CH_DAY_PRESETS, seed)
+                self.assertFalse(CH_PRESET_OUT[track] >> k & 1, seed)
+                self.assertGreater(model.challenge_medals(seed, 0, k)[0], 0, seed)
+
+    def test_every_preset_comes_up(self):
+        """On each track every suitable preset but two (no partner within 15 %), often enough and at each of the three places."""
+        names = [name for name, _ in TUNE_PRESETS]
+        for track in range(8):
+            draws = [model.challenge_offers(s) for s in range((track + 1) * 100000, (track + 2) * 100000, 11)]
+            suitable = {k for k in CH_DAY_PRESETS if not CH_PRESET_OUT[track] >> k & 1 and CH_PACE_PRESET[track][k]}
+            suitable -= {names.index("Maximale Energie")} | ({names.index("150 cc")} if track == 1 else set())
+            self.assertEqual({k for row in draws for k in row}, suitable, track)
+            for k in suitable:
+                self.assertGreater(sum(k in row for row in draws) / len(draws), 0.07, (track, names[k]))
+            self.assertGreaterEqual(len({frozenset(row) for row in draws}), 12, track)
+            wide = sum(max(p) > 1.10 * min(p) for p in ([CH_PACE_PRESET[track][k] for k in row] for row in draws))
+            self.assertLess(wide / len(draws), 0.4, track)
+
+    def test_even_and_apart(self):
+        """All 32 rows of a track about equally often, and neighbouring seeds with offers of their own."""
+        from mhk2patch.consts import CH_OFFER_KEY, CH_OFFER_ROWS
+        count = [0] * CH_OFFER_ROWS
+        for s in range(300000, 400000):
+            count[model.challenge_mix(s | CH_OFFER_KEY) % CH_OFFER_ROWS] += 1
+        self.assertTrue(2800 < min(count) and max(count) < 3450, count)
+        same = sum(model.challenge_offers(s) == model.challenge_offers(s + 1) for s in range(300000, 310000))
+        self.assertLess(same, 800)
+
+
 class Dates(unittest.TestCase):
     def test_known_days(self):
         import datetime
@@ -236,6 +282,15 @@ class Tabs(unittest.TestCase):
         self.assertEqual((c.CH_ITEM_ROW0, c.CHL_ITEM_DRIVER), (c.CH_ITEM_BACK + 1, c.CHL_ITEM_TAB0 + c.CH_TABS))
         ys = (c.CH_Y_TABS,) + c.CH_Y_ROWS + (c.CH_Y_LINES[0],)
         self.assertTrue(all(b - a >= 36 for a, b in zip(ys, ys[1:])), ys)
+        # Zufall: the row of the choice above them, everything a little closer
+        self.assertEqual(c.CH_ITEM_MODE, c.CH_ITEM_ROW0 + c.CH_ROWS)
+        self.assertEqual(c.CH_ITEM_OFFER0, c.CH_ITEM_MODE + 1)
+        ys = (c.CH_Y_TABS, c.CH_Y_MODE) + c.CH_Y_RANDOM_ROWS + (c.CH_Y_LINES[0] + c.CH_RANDOM_DY,)
+        self.assertTrue(all(b - a >= 34 for a, b in zip(ys, ys[1:])), ys)
+        self.assertGreaterEqual(c.CH_Y_BOTTOM - c.CH_Y_LINES[3] - c.CH_RANDOM_DY, 50)
+        # the mode lies behind the choice, a value of its own that no old file has
+        self.assertEqual(c.CH_MODE, c.CH_PICK + 4)
+        self.assertGreater(c.CH_MODE_OFFERS, 0xFFFF)
         # what an entry keeps in one dword: driver, draw version, preset + 1
         self.assertLess(len(c.TUNE_PRESETS) + 1, 256)
         self.assertEqual((c.CHL_VER_SHIFT, c.CHL_PRESET_SHIFT), (8, 16))

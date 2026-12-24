@@ -154,6 +154,16 @@ CH_Y_LINES = (250, 310, 400, 440)    # track and seed or date, the values, the m
 CH_ITEM_ROW0 = CH_ITEM_BACK + 1
 CH_ROWS = 2
 CH_Y_ROWS = (164, 200)
+# Zufall has a third row, "Auswahl", above them (1.14, #45): all presets, or the three offers of the seed (ch_offers) as three
+# buttons in place of the row of the preset (its item is an empty label then). ch_row_add's number of the row: 2.
+CH_ROW_MODE = 2
+CH_ITEM_MODE = CH_ITEM_ROW0 + CH_ROW_MODE
+CH_ITEM_OFFER0 = CH_ITEM_MODE + 1
+CH_N_OFFERS = 3
+CH_ITEM_OFFER_END = CH_ITEM_OFFER0 + CH_N_OFFERS
+CH_Y_MODE, CH_Y_RANDOM_ROWS, CH_RANDOM_DY = 152, (186, 220), 10        # the rows of Zufall, and its lines so much lower
+CH_X_OFFERS = (-230.0, 0.0, 230.0)
+TXT_CH_ROW_MODE, TXT_CH_MODE0, TXT_CH_OFFER, TXT_CH_OFFER_ON = 1280, 1281, 1283, 1284     # 1281, 1282: the two choices
 CHL_Y_DRIVER = 248
 TXT_CH_ROW0 = 1271              # 1271, 1272 the arrow items, 1273, 1274 the labels
 TXT_CH_ROW2 = TXT_CH_ROW0 + CH_ROWS
@@ -225,6 +235,8 @@ assert CH_DAY_MUL % 2 and CH_DAY_MUL % 5
 # 2n + 1 one has a preset of CH_DAY_PRESETS (the next number % 16), the other one of the sets (% CH_SET_COUNT, again
 # while it is out on the track); which one, bit 0 of the mixed n | CH_PAIR_KEY says.
 CH_DAY_KEY, CH_PAIR_KEY = 0x80000000, 0x40000000
+# The three offers of a seed: the row ch_mix(seed | CH_OFFER_KEY) % 32 of its track in CH_OFFERS (presets.py).
+CH_OFFER_KEY, CH_OFFER_ROWS = 0x20000000, 32
 # ch_mix: MurmurHash3's finalizer (fmix32), a bijection. A random seed is the mixed tick count % CH_SEED_COUNT +
 # CH_SEED_FIRST: the tick count alone grew by the milliseconds between two clicks (user, 2026-12-01: "always increased
 # by about 700").
@@ -233,8 +245,8 @@ CH_MIX_SHIFT = (16, 13, 16)
 # Draw versions: version 1 was changed in place for the six-digit seeds (1.14, user 2026-12-24: nobody else had the patch
 # yet); the 32-bit seeds of 1.11..1.14-pre are gone. A saved challenge stores its version (CHL_VER_SHIFT). A typed text
 # that has not exactly six digits is no seed: longer ones stay free for later draw versions. Everything the draw reads
-# belongs to it: the constants above, the 7 characters, the sets CH_SETS_V1, the pairs CH_PAIR_OUT, CH_DAY_PRESETS and
-# the values of the presets. The medal tables
+# belongs to it: the constants above, the 7 characters, the sets CH_SETS_V1, the pairs CH_PAIR_OUT, CH_DAY_PRESETS, the
+# offers CH_OFFERS and the values of the presets. The medal tables
 # (CH_PACE_*) are no part of it, they only move the medal times. Once others play it, a change of the draw is a new
 # version.
 CH_DRAW_VERSION = 1
@@ -405,6 +417,8 @@ DAILY_MAGIC = 0x34594144            # "DAY4" ("DAYC", "DAY2", "DAY3" before 1.14
 CH_PICK = DAILY_ENTRY + 0x10
 CH_PICK_MAGIC = 0x4350              # "PC"
 CH_PICK_OWN = 0xFF
+CH_MODE = CH_PICK + 4               # CH_MODE_OFFERS: Zufall shows the seed's three offers; anything else: all presets
+CH_MODE_OFFERS = 0x3352464F         # "OFR3"
 STR_DAILY_FMT = "data\\Phantom\\daily-%d.mhk2"
 CH_BAND = 0.008                 # progress around the finish drawn in its colour
 # ARGB. Magenta, far from the kart dots on the minimap (red, blue, green); yellow was too close to

@@ -21,8 +21,8 @@ The page has three tabs at the top: *Daily* (*Täglich*), *Random* (*Zufall*) an
 
 1. Choose a tab with ← and →, with *Q* and *E*, or click it. *Daily* shows the challenge of the day, *Random* draws
    a new challenge.
-2. On *Random*, press ↓ or Enter to go to the rows *Preset* (*Vorlage*) and *Driver* (*Fahrer*). Choose with ← and →, see
-   [Preset and driver](#preset-and-driver).
+2. On *Random*, press ↓ or Enter to go to the rows *Choice* (*Auswahl*), *Preset* (*Vorlage*) and *Driver* (*Fahrer*). Choose
+   with ← and →, see [Preset and driver](#preset-and-driver).
 3. Read the challenge on the page: the track, the length of the stretch, where it starts and the
    tuning values. The picture on the left shows the track, the picture on the right shows the driver.
 4. Press ↓ until *Next* (*Weiter*) is selected. Press Enter to start the race.
@@ -46,20 +46,39 @@ class, track, driver and tuning values are back when you leave.
 
 ### Preset and driver
 
-*Random* has two rows below the tabs. Both choices stay until you change them, also after you close the game.
+*Random* has three rows below the tabs. Your choices stay until you change them, also after you close the game.
 
 | Row | Values | Default | What it does |
 | --- | --- | --- | --- |
+| *Choice* | *All presets* (*Alle Vorlagen*) or *Three offers* (*Drei Angebote*) | *All presets* | Sets how you choose the preset: from all 20, or from [three offers](#three-offers). |
 | *Preset* | The 20 built-in presets of the [Tuning class](tuning-class.md), from *50 cc* to *Maximum Energy* (*Maximale Energie*) | *250 cc* | Sets the tuning values of your kart. The best time and the phantom belong to the seed and the preset. The same seed with another preset is another challenge. |
 | *Driver* | The seven drivers of the game | Your own driver | Sets who drives. The best time counts for all drivers together. |
 
 ← and → choose the next value, and so does a click on an arrow. *R* chooses a random value, *Del* (*Entf*) goes back to the default.
 The stretch and its seed stay the same.
 
-*Daily* shows the same two lines, but you cannot change them. Of two days in a row, one has a preset. The other
+*Daily* shows the lines *Preset* and *Driver*, but you cannot change them. Of two days in a row, one has a preset. The other
 one has random tuning values: *Preset: none (random values)* (*keine (zufällige Werte)*). The daily challenge never uses the slow presets *50 cc*,
 *100 cc*, *Featherweight* (*Federgewicht*) and *Snail* (*Schnecke*). It also skips presets that do not work on its track,
 and it never puts *Snowman* (*Schneemann*) on Swamp (*Sumpf*).
+
+### Three offers
+
+With *Three offers*, the row *Preset* shows three presets side by side. The chosen one is green. The page shows its
+tuning values, its medal times and your best time.
+
+1. Press ↓ to go from *Choice* to the three offers.
+2. Choose one with ← and →, or click it. *R* chooses another one at random, *Del* goes back to the first.
+3. Press ↓ or Enter to go to *Driver*.
+
+- **The same for everybody.** The seed fixes the three offers and their order. Everybody with the same seed sees the same three.
+  A new seed has new offers, and the first one is chosen.
+- **Similar lap times.** The three presets need about the same time for a lap of the track. So each of them is a good choice, but they
+  drive differently.
+- **Presets that are never an offer.** These are the four slow presets, *Maximum Energy*, and the presets that the daily challenge skips on the
+  track. On Winter, *150 cc* is never an offer.
+- **The same challenge.** An offer is the same challenge as this preset from *All presets*. Both have the same best time, the same phantom
+  and the same place on *Saved list*.
 
 ## The race
 
@@ -264,5 +283,10 @@ the middle. Nine stretches in ten are within 6 %.
 The daily challenge also skips 14 of the 160 pairs of preset and track. There, the computer karts crawl, their times change
 much from race to race, or the pair has no medals. The tab *Random* still offers these pairs. The daily challenge skips *Snowman* on Swamp
 because a player needed 44 tries for 3 finished runs there, and gold stayed out of reach.
+
+The three offers come from a fixed table with 32 rows for each track. For four rows in five, the slowest of the three presets needs
+at most 10 % more time for a lap than the fastest one. In the other rows it needs up to 15 % more. Otherwise, presets with
+an unusual lap time would never be an offer. Each preset is in 9 to 28 % of the rows of its tracks. *Maximum Energy* and *150 cc* on Winter have no
+two partners within 15 %.
 
 How the patch does it: [How it works](how-it-works.md#challenges).

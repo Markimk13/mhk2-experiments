@@ -237,6 +237,9 @@ versions stay.
 - **Challenges:** on *Zufall* (random) you choose the preset and the driver yourself, with two rows below the tabs. The seed gives only
   the stretch. Your best time counts for the seed and the preset, with every driver, and the phantom shows who drove it.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#preset-and-driver)
+- **Challenges:** with the new row *Auswahl* (choice) on *Zufall*, you can choose from *Drei Angebote* (three offers): three presets
+  with a similar lap time. Everybody with the same seed sees the same three.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#three-offers)
 - **Challenges:** *Täglich* (daily) has one of the presets every other day, and random tuning values on the other days. Its driver
   is still the same for everybody.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)

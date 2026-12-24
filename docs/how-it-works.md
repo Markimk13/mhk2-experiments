@@ -628,6 +628,12 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   driver, or 255 for the player's own one. `CH_PRESET` (0x8851F4) holds the preset of the challenge drawn. The two rows are the
   arrow items 7 and 8 of page 22h (`ch_row_add`, `ch_row_input`). A change draws the same seed again and looks for its
   entry in the list (`chl_find`).
+- **Three offers** (1.14). `ch_offers` turns a seed into the address of its three presets. The table `CH_OFFERS` has 32 rows of three presets
+  for each track. The row is `ch_mix(seed | 20000000h) & 31`. The table is a part of the draw: a new measurement of the lap times
+  does not change it. `challenge_offers()` in the patcher does the same in Python. The mode is `CH_MODE` in the save (`ch_mode`). The save does not
+  hold the offer chosen: `ch_offer_cur` finds `CH_PRESET` in the offers of the seed. Another seed or a change of the
+  mode sets `CH_PRESET` again (`ch_pick_preset`): to the first offer, or to the preset in `CH_PICK`. The row of the mode is item 9 of page 22h, the
+  offers are the buttons 10 to 12 (`ch_offer_row`, `ch_offer_input`). Item 7 is an empty label then. `ch_offer_row` takes any seed, so other pages can use it.
 - **The draw of a day.** `ch_draw` reads `CH_DAY`. The driver and the tuning values of a daily challenge come from an
   xorshift32 generator: `x ^= x << 13; x ^= x >> 17; x ^= x << 5`. It starts from the day with bit 31 set, through
   MurmurHash3's finalizer (`ch_mix`). The first number gives the character (% 7). Of the days 2n and 2n + 1, one has a
@@ -759,15 +765,15 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   challenge's lines. The patch looks at *menu down* on row 3 and *menu up* on row 0 before
   `Menu::Navigate`: with more entries, they move the first row shown instead.
 - **Tabs** (1.14). The pages 22h and 23h look like one page with three tabs (`ch_tabs`, texts 730
-  to 735: grey, and orange for the active tab, at y 116 and x −200, 0, 200). Page 22h has nine
+  to 735: grey, and orange for the active tab, at y 116 and x −200, 0, 200). Page 22h has these
   items: the tabs *Täglich*, *Zufall*, *Gespeicherte*, then *Seed eingeben*, *Speichern* (a label once saved),
-  *Weiter*, *Zurück*, and the rows of the preset and the driver (labels on *Täglich*). The four buttons have the same places on both pages (`CH_X_BOTTOM`, `CH_Y_BOTTOM`, `CH_Y_BACK`). Its active tab is *Täglich* while a daily challenge is
+  *Weiter*, *Zurück*, the rows of the preset and the driver (labels on *Täglich*), and on *Zufall* the row of the choice and the three offers. The four buttons have the same places on both pages (`CH_X_BOTTOM`, `CH_Y_BOTTOM`, `CH_Y_BACK`). Its active tab is *Täglich* while a daily challenge is
   drawn, else *Zufall*. On 23h the tabs follow *Zurück*, so the rows keep their item numbers.
   Left or right on a tab, and Q or E everywhere, choose the next tab, round the row (`tab_side`). A click
   chooses the tab under the selection (`ch_tab_go`), also the active one. Enter does the same on another tab. On the active tab,
   Enter does what *menu down* does. *menu select* is Enter, Space, the left mouse button or a gamepad button.
   `ch_tab_key` tells a click by the mouse's own press in this frame (mouse +30h and not +2Ch). After `Menu::Navigate`, down from a
-  tab goes to the preset, *Weiter* (*Täglich*) or the first row, up goes to *Zurück*, and a key move from below onto the tab
+  tab goes to the choice, *Weiter* (*Täglich*) or the first row, up goes to *Zurück*, and a key move from below onto the tab
   row lands on the active tab. Q and E keep a selected button: `tab_side` notes it in `km_chbtn`, and `ch_keep` selects it on the
   new page. *Weiter* replaces *Speichern* and *Löschen* there. On an empty list, *Seed eingeben* replaces *Weiter*. *Zurück* on 23h leaves to page 4, like *Zurück* on 22h.
 - **Pictures** (1.14). `ch_lines` writes the lines of the challenge. It also keeps the rasters of the track's and the driver's
@@ -1255,4 +1261,5 @@ patch keeps its records.
 - **Best time of the day.** A highscore entry that the game never reaches: 50 cc, track 60,
   offset 0x2BAC. It holds the marker `DAY4` (up to 1.13 `DAYC`, for the old draw), the day (days since 1601, UTC) and the best time
   of that day (float, seconds). At + 10h (file offset 0x2BBC) is the choice for random challenges (1.14): the preset, the driver (255 = the
-  player's own one) and `PC` in the upper 16 bits.
+  player's own one) and `PC` in the upper 16 bits. At + 14h (file offset 0x2BC0) is `OFR3` while *Zufall* shows three offers. Any other value means
+  all presets.

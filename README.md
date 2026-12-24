@@ -180,7 +180,7 @@ have up to five *variants* (*Varianten*), each with its own share, strengths and
 ![grid of the items](screenshots/29-item-grid.png)
 
 **Challenges.** *Race Mode → Challenge* (*Rennmodus → Herausforderung*) draws a short race
-over a stretch of a track. You choose a preset of the tuning class and a driver. *Daily* (*Täglich*) gives the same challenge to
+over a stretch of a track. You choose a driver and a preset of the tuning class, from all presets or from three offers. *Daily* (*Täglich*) gives the same challenge to
 all players on one day, and your best run of the day becomes the phantom. *Save* (*Speichern*)
 keeps a challenge to play it
 again later. → [Challenges](docs/challenges.md)

@@ -76,6 +76,11 @@ def challenge_stretch(seed):
     return t - 1 & 7, k, j
 
 
+def challenge_offers(seed):
+    """The three presets that a seed offers, in the order of the page (mirrors ch_offers)."""
+    return CH_OFFERS[seed // CH_TRACK_SEEDS - 1 & 7][challenge_mix(seed | CH_OFFER_KEY) % CH_OFFER_ROWS]
+
+
 def challenge_day_tuning(day, track):
     """(character, column) of the daily challenge of a day on its track (mirrors ch_draw): the column of the pace tables
     (CH_SET), 0..63 a tuning set, CH_SET_COUNT + k the preset k."""
