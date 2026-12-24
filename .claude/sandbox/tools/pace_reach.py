@@ -35,11 +35,11 @@ def main():
     tables = "--tables" in args
     if tables:
         args.remove("--tables")
-        model.CH_PACE_REACH = ((1.0,) * len(P.TUNE_PRESETS),) * 8
+        model.CH_PACE_REACH = ((1.0,) * P.CH_N_PRESETS,) * 8
     runs = PP.merged(args)
     n = total = 0
-    reach = [[1.0] * len(P.TUNE_PRESETS) for _ in range(8)]
-    for k, (name, _) in enumerate(P.TUNE_PRESETS):
+    reach = [[1.0] * P.CH_N_PRESETS for _ in range(8)]
+    for k, (name, _) in enumerate(P.TUNE_PRESETS[:P.CH_N_PRESETS]):
         cells = []
         for t in range(8):
             run = runs.get((P.CH_SET_COUNT + k, t))

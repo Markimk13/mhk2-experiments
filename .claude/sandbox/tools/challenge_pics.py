@@ -65,7 +65,7 @@ def widest():
         track, start, share, _, _ = P.challenge_draw(seed)
         return {2: 9, 7: 9}.get(track, 6) + (start >= 0.1) + (share * P.CH_PATHS[track] >= 1000)
     pool = [P.CH_SEED_FIRST + 7919 * k % P.CH_SEED_COUNT for k in range(20000)]
-    known, last = seeds_all(), len(P.TUNE_PRESETS) - 1
+    known, last = seeds_all(), P.CH_N_PRESETS - 1
     wide = max(pool, key=size)
     return (wide, last, 4), (max((s for s in pool if s != wide), key=size), P.TUNE_PRESET_DEFAULT, 2), (min((s for s in pool[:40] if s not in known), key=size), 14, 0)
 
@@ -158,7 +158,7 @@ def ways(g, out):
     for seed in all_:
         type_seed(g, seed)
         right(g, "a seed typed in", seed)
-    for k in range(20):
+    for k in range(P.CH_N_PRESETS):
         F.put_pick(g, k, k % 7)
         F.draw(g, P.CH_ITEM_RANDOM, wait=0.25)
         right(g, "a random draw")

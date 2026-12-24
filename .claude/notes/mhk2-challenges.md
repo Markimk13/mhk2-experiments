@@ -727,7 +727,7 @@ daily; best time and medal per preset, not per driver; the daily keeps its given
   restores CH_DAY and CH_PRESET around the rows it draws. `CH_SET` is the column of the pace tables: 0..63 a set, 64 + the preset.
 - **Free places in CH_DATA**: +B0h..+F3h belong to the stats (`RT_*` in extras.py). The two new fields were there at first: every race wrote over
   them, and only the game showed it. `test_runtime_fields_apart` compares all names now. Free: +FCh.
-- **Daily** (`challenge_day_tuning`): of the days 2n and 2n + 1 one has a preset (one of the 16 of `CH_DAY_PRESETS`: without 50 cc, 100 cc, Federgewicht, Schnecke),
+- **Daily** (`challenge_day_tuning`): of the days 2n and 2n + 1 one has a preset (one of the 15 of `CH_DAY_PRESETS`, 16 up to pre231: without Maximale Energie, 50 cc, 100 cc, Federgewicht, Schnecke),
   the other one a set. 2026-12-24 is Rakete, 2026-12-25 a set.
 - **An entry = seed + preset** (`challenges3.dat`, `challenges4.dat` since point 3): the last dword is driver | version << 8 | (preset + 1) << 16, 0 = a set. `chl_find`
   compares day, seed, version, preset and sets CH_BEST, CH_SAVED and `CH_BESTCHAR` (0x8851F8, who drove the best time).
@@ -738,7 +738,7 @@ daily; best time and medal per preset, not per driver; the daily keeps its given
 - **No medals** (until point 3, next section): `CH_PACE_PRESET` (track x preset, lap times) and `CH_PACE_PRESET_LOSS` in `consts/presets.py` were 0. Lap time 0 gives CH_MEDALS 0, 0, 0, and
   then the pages, the HUD's next medal, the pause page, the result and the colours leave the medals out; the driver cheers; the stats count
   a challenge without a medal. Point 3 only fills these two tables. The driver's factor counts for the daily only.
-- **The rows**: page 22h items 7 (preset) and 8 (driver), arrow items on Zufall, labels on Täglich (so the keys skip them); page 23h item 11 the driver
+- **The rows** (point 4 added the choice and the offers, items 9..12): page 22h items 7 (preset) and 8 (driver), arrow items on Zufall, labels on Täglich (so the keys skip them); page 23h item 11 the driver
   below the list (a label while a daily entry is selected). Left / right / a click on an arrow, R, Entf (`ch_row_input`). A change draws the same seed again.
   Rows 152 + 25 * n, the driver 248, the count right of it at x 222 (left it lay behind the track's picture), the lines 32 lower than on 22h.
 - **Tests**: `challenge_presets.py` (new). `F.pick`, `F.put_pick`, `F.python_draw` for the choice.
@@ -763,7 +763,7 @@ daily; best time and medal per preset, not per driver; the daily keeps its given
 - **No medals** (0 in `CH_PACE_PRESET`): Schwergewicht and Maximale Energie on Fabrik (one kart got through every part), Glatteis on Bergwerk and
   Maximale Energie on Winter (error of a foretold race 11 % and 10 %), Maximale Energie on Ägypten, Bergwerk, Burg, Sumpf (bronze 10, 34, 13, 14 %
   faster than the best unbroken pass of 18 to 24 karts, in the middle; `NONE_PASS`). Rather none than a wrong one. Laps below, marked **.
-- **Out of the daily** (`CH_PRESET_OUT`, bit = preset, 14 pairs): these 8, the pairs with a share of the top speed below 0.8 of the track's usual one
+- **Out of the daily** (`CH_PRESET_OUT`, bit = preset, 14 pairs; 8 without Maximale Energie, which left the challenges in 1.14-pre232, next section): these 8, the pairs with a share of the top speed below 0.8 of the track's usual one
   (Glatteis on Moorhuhn X, Winter, Ägypten, Sumpf) and Mondfahrt on Winter and Bergwerk (repeated laps +-6 %). `Zufall` may still have them, with medals
   where they exist. Point 4 can use the same table for its offers.
 - **Driver x track**: the Schneemann is 0.963..0.993 in clean pace on every track, the other drivers' factors vary by 1 to 2 % too; with falls and hits
@@ -774,7 +774,7 @@ daily; best time and medal per preset, not per driver; the daily keeps its given
   `challenge_day_tuning`). So other days have other challenges: marker `DAY4`, list `challenges4.dat`, no old best time or phantom shows.
 - **Not known**: whether the golds of the 64 sets are in reach on Moorhuhn X and Burg, where their share of the top speed is 0.92 and 0.96 too
   (`pace_reach.py` does the presets only). Nobody has driven the presets' medals yet.
-- **English builds**: `challenge_flow.py` and `challenge_saved.py` compare German words and fail there (19, 16 and 17 checks); states and values are right.
+- **English builds**: `challenge_flow.py` and `challenge_saved.py` compared German words and failed there (until point 4, `F.use_words`).
 - **Seen, not changed**: the pause page's line "Top speed, Strecke, Fahrer" (German, scale 0.5) is as wide as the screen with Schneemann.
 - **Tests**: `test_medals_of_every_pair`, `test_gold_in_reach` (max 1.25, at most 10 % above 1.05 times the flat top speed; 17 % without REACH),
   `test_pace_rows`. `F.fake_pace` and `F.pace` are gone: `pace` would have hidden the real tables.
@@ -804,18 +804,67 @@ Pace: measured flying lap (s) / average km/h / share of the top speed (%); * not
 | Jupiter | 42.4 / 189 / 102 | 41.3 / 157 / 85 | 62.2 / 166 / 90 | 71.3 / 172 / 93 | 31.2 / 145 / 79 | 52.5 / 181 / 98 | 58.5 / 179 / 97 | 47.1 / 186 / 101 |
 | Maximale Energie | 18.9 / 424 / 88 | 22.2 / 292 / 60 ** | 32.7 / 315 / 65 | 49.4 / 248 / 51 ** | 37.8 / 120 / 25 ** | 32.4 / 294 / 61 ** | 28.3 / 369 / 76 ** | 27.2 / 322 / 67 ** |
 
+## Free or three offers (1.14, point 4 of the challenge rework, #45, 2026-12-24)
+
+- **Two modes on Zufall**: the row *Auswahl* (*Alle Vorlagen* / *Drei Angebote*, English *Choice*: *All presets* / *Three offers*), above the
+  preset and the driver. Kept in `CH_MODE` = CH_PICK + 4 (settings.dat 0x2BC0): `CH_MODE_OFFERS` ("OFR3"), anything else = all presets, the default.
+  `CH_PICK` keeps the free preset meanwhile. `ch_mode` gives 0 / 1.
+- **The offers** (`ch_offers`: eax = seed -> eax = address of three preset bytes; `challenge_offers(seed)` in Python): row `ch_mix(seed | CH_OFFER_KEY) & 31` of the
+  seed's track in `CH_OFFERS` (8 x 32 x 3 bytes, consts/presets.py). A **frozen table, part of the draw**: computed in the game from the pace, the
+  offers would change with every new measurement. `offer_tables.py --tables` made it from `CH_PACE_PRESET`; running it again after a new
+  measurement gives other offers, so do not paste its output once others play.
+- **Maximale Energie is out of the challenges** (user, 2026-12-24: "max. energie können wir komplett aus den challenges rausnehmen, das macht hier
+  keinen sinn"; 1.14-pre232). `CH_PRESETS` (consts/presets.py) is **the one list of the presets a challenge may have**, 0..18, `CH_N_PRESETS` = 19;
+  points 5 and 6 use it too. It must be the start of `TUNE_PRESETS` (asserted), because the code compares with the count and the pace tables have a column
+  each: a new preset for the challenges behind number 19 needs a mask instead. No number changed; the tuning class keeps the preset.
+- **What is left of it**: any number that is none of them counts as 250 cc: `ch_pick` (the kept choice; the stored number stays until another is chosen), `ch_draw`
+  (an entry). The list's row says 250 cc without its time (`chl_build`); `chl_find` does not match it, so no best time, no phantom, and a run does not
+  write into it. *Löschen* works on the raw entry and removes `chal-<seed>-19.mhk2` too.
+- **The daily's draw** takes its number % `CH_DAY_SLOTS` (16) as before and again for place 15, which was Maximale Energie. So only the days that had it changed
+  (182 of 20000, same driver), none from 40 days before to 60 days after 2026-12-24: `DAY4` and `challenges4.dat` stay.
+- **Pace tables**: 19 columns, 25 own shapes, 2 pairs without medals (Schwergewicht on Fabrik, Glatteis on Bergwerk), 8 pairs out of the daily. Computed again from the
+  runs without the preset: the same `CH_PRESET_OUT`, repeated races 2.2 % in the middle, 90 % within 9 % (laps within 0.7 % of the table, which stayed).
+- **Which trios**: the presets of `CH_DAY_PRESETS` that are not in `CH_PRESET_OUT` and have a pace. Lap times within 10 %, up to 15 % for a preset that would
+  come up in fewer than 3 trios. At most one step of the cc ladder (150, 200, 250, 300 cc) and not Rakete with Formel 1, unless a preset has no other
+  partner. Rows chosen by a local search for even shares: 52 of 256 rows are above 10 %, the widest is 1.145.
+  Each suitable preset is in 9 to 28 % of its track's rows, at each of the three places about equally often. 12 to 22 different trios per track.
+- **Left out**: 150 cc on Winter (nearest trio 21 % apart).
+- **The offer chosen is not stored**: `ch_offer_cur` looks for CH_PRESET among the offers of CH_SEED0. `ch_pick_preset` (eax = seed, keeps all registers) sets
+  CH_PRESET for the next draw: the first offer, or the free preset. So a new seed (Zufall again, typed) and a change of the mode start at the first offer.
+- **Entries, medals, phantoms**: untouched, seed + preset. An offer and the same preset freely chosen are one entry.
+- **The page**: item 9 the mode (arrow item, on Zufall only), items 10..12 the offers (buttons, green = drawn, only in their mode; item 7 is an empty label
+  then). Zufall: rows at 152, 186, 220, the lines 10 lower (`CH_RANDOM_DY`); Täglich as before. Keys: tab, choice, preset or the offer drawn, driver, *Weiter*
+  (`ch_row_way`, `ch_down`). On an offer left / right takes the next one at once, round; Enter or a click takes the selected one; Enter on the one drawn goes to the driver;
+  R another one, Entf the first (`ch_offer_input`). In the row of the mode every key takes the other mode, Entf all presets.
+- **For points 5 and 6**: `ch_offers` / `challenge_offers()` take any seed. `ch_offer_row` (eax = seed, ecx = the preset to show in green or -1, edx = y; esi = menu)
+  adds the three buttons behind the items so far, so it does not depend on the challenge drawn. `ch_offer_input` and `ch_offer_cur` are Zufall's: they use CH_SEED0 and the items
+  from `CH_ITEM_OFFER0` on, so another page needs its own input (or these two with the first item as a parameter). Free text ids: from 1285 on (look for a gap in texts.py first).
+- **A trap**: the first build showed "Auswahl:" as the page's title: the new text key `ch_mode` replaced the old one of that name in `TEXTS`, and Python says nothing.
+  The pictures showed it, no check did. `test_no_key_twice` finds it now.
+- **English builds**: `challenge_flow.py` and `challenge_saved.py` take their words from the build (`F.use_words(build)`, `F.w("Speichern")`): the German text and the build's
+  text of the same id are cut into the same pieces. The game's own texts (*Rennen wiederholen*, *Hauptmenü*) stay German.
+- **Tests**: `challenge_offers.py` (new), `tests/fixtures/challenge_offers_v1.json` (416 seeds; `draw_snapshot.py offers` writes it), `Offers` in `test_challenges.py`.
+  On 1.14-pre232, German / English builds, 0 failed unless named: `challenge_offers.py` keys 58 / 58, look + mouse + race 45 / 45, seeds: 256 seeds, one per row and
+  track, each / each; `challenge_presets.py` keys 48 / 48, race 36 / 36, medals + nomedal 58 / 58, old 8 / 8, gone 22 / 22; `challenge_flow.py` 53 / 53, `--random --draws 60`
+  48 / 48; `challenge_saved.py` 80 / 80; `menu_markers.py menu` ok / ok; German only: `challenge_presets.py days` (60 days in the list, 30 of them with the daily's new skip, as in Python), `challenge_tabs.py` 46, `stay` 64, `challenge_times.py` 74, `challenge_seeds.py type` 10, `old` 14,
+  `challenge_pics.py` 94 with 1 failed: the known *snow.bmp* / *Tanne_UV.bmp* in the menu's textures after a race. On pre231 only: the other parts of `challenge_tabs.py` (`pages`, `empty`,
+  `enter`, `enter0`), `click_test.py`, `mouse_pages.py`, `hotkeys_test.py` off and hint.
+- **Not run**: `challenge_seeds.py draws` and `challenge_presets.py look` (both use VirtualAllocEx, forbidden for that session). Nobody has played the offers yet.
+- **Traps of the tools**: `labels.json` of a build folder was used even when the exe was newer (`F.labels` writes it again now); the English `challenge_tabs.py` read the page in the
+  frame of a click once, with three games running (it waits up to 1.5 s now).
+
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
 
 Built point by point in sub-sessions; a point that is built has its own section. Online is only 2.0.
 
 1. **Six-digit seeds and lengths**: built, section above.
-2. **Preset and driver leave the seed**: built, section above. The seed fixes only the stretch; the player picks one of the 20 built-in presets (no own
+2. **Preset and driver leave the seed**: built, section above. The seed fixes only the stretch; the player picks one of the 19 presets of `CH_PRESETS` (without Maximale Energie, no own
    slots) and one of the 7 drivers. A list entry = seed + preset, with one best time and one phantom; the driver does not split
    entries, but the phantom keeps its own. The daily keeps a fixed driver and tuning for everybody: half the days one of the
    64 sets, half a preset; the 64 sets exist only there.
 3. **Medals per preset**: built, section above. 20 presets x 8 tracks measured; one medal time per seed + preset, the same for every driver (the daily
    keeps the driver's factor). Evaluate driver x track (Schneemann on Sumpf); bad pairs leave the daily and the offers.
-4. **Free or 3 offers**: the offers are presets, computed from the seed, close in pace (about 10 %), never 50 cc, 100 cc, Schnecke
+4. **Free or 3 offers**: built, section above. The offers are presets, computed from the seed, close in pace (about 10 %), never 50 cc, 100 cc, Schnecke
    or Federgewicht. The sender picks one, the receiver drives the same preset, the driver is open.
 5. **Tab "Level"** (first tab): 50 fixed levels (seed + preset, driver free, harder with time); at least bronze opens the next,
    no skips; the user re-sorts them after driving, so the order is one simple table and medals belong to seed + preset. Second list:

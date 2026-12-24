@@ -61,7 +61,7 @@ def main():
     folders, every, fast = sys.argv[1:], [], []
     print("gold / best pass: median, lowest; gold / best tenth; highest speed / flat top: gold, pass; karts")
     for t in range(8):
-        for k, (name, values) in enumerate(c.TUNE_PRESETS):
+        for k, (name, values) in enumerate(c.TUNE_PRESETS[:c.CH_N_PRESETS]):
             karts = karts_of(folders, k, t)
             if not c.CH_PACE_PRESET[t][k] or not karts:
                 continue

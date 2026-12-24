@@ -46,9 +46,6 @@ N = 64
 OUT_SHARE, OUT_DEV = 0.8, 0.2
 OWN_ERR = 0.07                 # presets: a pair gets its own shape when the track's is off by more on the worst tenth of its stretches
 OUT_SPREAD = 0.05              # presets: laps of repeated runs further from their median (in the middle): the pace is chance
-# presets, (preset, track): no medals either, because hardly a kart drives a stretch in one go: bronze is 10 to 34 % faster than the best
-# unbroken pass of 18 to 24 karts, in the middle of the draw's stretches (pace_passes.py, before they were emptied): Maximale Energie.
-NONE_PASS = ((19, 3), (19, 5), (19, 6), (19, 7))
 NONE_ERR = 0.1                 # presets: no medals when the other runs foretell a run's stretches worse than this (in the middle)
 
 
@@ -219,7 +216,7 @@ def held_out(folders, key, own, q, skip):
 
 def presets(folders, q, skip, want_tables, js):
     runs = merged(folders)
-    n = len(P.TUNE_PRESETS)
+    n = P.CH_N_PRESETS
     sets = P.challenge_sets()
     speed = lambda values: statistics.mean(P.top_kmh(values, c) for c in range(7)) / 3.6
     top = [speed(P.challenge_values(P.CH_SET_COUNT + k)) for k in range(n)]
@@ -281,8 +278,6 @@ def presets(folders, q, skip, want_tables, js):
             held += e
             if r is None or r["samples"] < 2 or e50 is not None and e50 > NONE_ERR:
                 none[key] = "samples %d" % (r["samples"] if r else 0) if not r or r["samples"] < 2 else "error %.0f %%" % (100 * e50)
-            elif key in NONE_PASS:
-                none[key] = "no kart near bronze"
         held.sort()
         print("repeated runs, each foretold by the others of its pair: %.1f %% in the middle, 90 %% within %.1f %%" % (
             100 * held[len(held) // 2], 100 * held[int(len(held) * 0.9)]))

@@ -2,7 +2,7 @@
 
 usage: challenge_saved.py <build dir> <out dir>
 
-<build dir>: a patcher output (MHK2-XXL.exe, data\\MK2\\text-20.csv). The tool makes a test build
+<build dir>: a patcher output (MHK2-XXL.exe, data\\MK2\\text-20.csv), German or English. The tool makes a test build
 of it (prep_class5.py) in a free game folder, puts the build's text-20.csv there for the run,
 and restores the fixtures before and after.
 
@@ -46,6 +46,7 @@ import optest as O
 import ghostlib as G
 import ghosttest as T
 
+w = F.w
 P, check, press, i32, f32 = F.P, F.check, F.press, F.i32, F.f32
 NAV_INJ = C.NAV_INJ
 
@@ -110,7 +111,7 @@ def run(g, out, build):
     check("the challenge page", g.menu_state() == P.PAGE_CH, "page %02X" % g.menu_state())
     its = items(g)
     check("it opens on Täglich, today's challenge drawn, 'Speichern' offered",
-          (C.sel(g), i32(g, P.CH_ACTIVE), g.u32(P.CH_DAY) > 0, its[P.CH_ITEM_SAVE][:3:2]) == (P.CH_ITEM_DAILY, 1, True, (1, "Speichern")),
+          (C.sel(g), i32(g, P.CH_ACTIVE), g.u32(P.CH_DAY) > 0, its[P.CH_ITEM_SAVE][:3:2]) == (P.CH_ITEM_DAILY, 1, True, (1, w("Speichern"))),
           repr(its[:6]))
     seeds = []
     for k in range(8):
@@ -119,8 +120,7 @@ def run(g, out, build):
             F.show(g, "after a random draw")
             its = items(g)
             check("seven items: Täglich, Zufall, Gespeicherte, Seed eingeben, Speichern, Weiter, Zurück",
-                  [(t, s) for t, _, s in its[:7]] == [(1, "Täglich"), (1, "Zufall"), (1, "Gespeicherte"), (1, "Seed eingeben"), (1, "Speichern"),
-                                                       (1, "Weiter"), (1, "Zurück")], repr(its[:7]))
+                  [(t, s) for t, _, s in its[:7]] == [(1, w(s)) for s in ("Täglich", "Zufall", "Gespeicherte", "Seed eingeben", "Speichern", "Weiter", "Zurück")], repr(its[:7]))
             check("side by side: x of the items 0..5", [C.item_x(g, n) for n in range(6)]
                   == list(P.CH_X_TABS + P.CH_X_BOTTOM), repr([C.item_x(g, n) for n in range(6)]))
             check("a random draw shows its seed", any("Seed " + P.challenge_seed_text(g.u32(P.CH_SEED0)) in s for _, _, s in its))
@@ -129,7 +129,7 @@ def run(g, out, build):
         seeds.append(g.u32(P.CH_SEED0))
         press(g, P.CH_ITEM_SAVE, wait=0.6)
         check("draw %d saved: entry %d, the item says 'Gespeichert'" % (k, k),
-              i32(g, P.CH_SAVED) == k and items(g)[P.CH_ITEM_SAVE][2] == "Gespeichert" and items(g)[P.CH_ITEM_SAVE][0] == 0,
+              i32(g, P.CH_SAVED) == k and items(g)[P.CH_ITEM_SAVE][2] == w("Gespeichert") and items(g)[P.CH_ITEM_SAVE][0] == 0,
               "saved %d, %r" % (i32(g, P.CH_SAVED), items(g)[P.CH_ITEM_SAVE]))
         time.sleep(0.05)
     F.draw(g, P.CH_ITEM_DAILY, wait=0.6)
@@ -162,15 +162,15 @@ def run(g, out, build):
     g.shot(os.path.join(out, "3_list.png"))
     check("'Gespeicherte' opens the list page", g.menu_state() == P.PAGE_CHL, "page %02X" % g.menu_state())
     rows = row_texts(g)
-    check("four rows, the newest first (the daily one with its date)", len(rows) == 4 and rows[0].count(".") >= 2
+    check("four rows, the newest first (the daily one with its date)", len(rows) == 4 and re.search(r"\d\d(\.|/)\d\d\b", rows[0]) is not None
           and "250 cc" in rows[1], repr(rows))
     its = items(g)
-    check("'1 von 9'", any(s == "1 von 9" for _, _, s in its), repr([s for _, _, s in its]))
+    check("'1 von 9'", any(s == "1 %s 9" % w("von") for _, _, s in its), repr([s for _, _, s in its]))
     check("the newest entry is drawn (the daily one)", g.u32(P.CH_DAY) == day and g.u32(P.CH_SAVED) == 8)
-    check("its lines below the list", any("Strecke" in s for _, _, s in its) and any("Gold" in s for _, _, s in its))
+    check("its lines below the list", any(w("Strecke") in s for _, _, s in its) and any(w("Gold") in s for _, _, s in its))
     R, T0 = P.CHL_ROWS, P.CHL_ITEM_TAB0
     check("buttons Seed eingeben, Löschen, Weiter side by side, then Zurück, the tab row",
-          [s for _, _, s in its[R:R + 7]] == ["Seed eingeben", "Löschen", "Weiter", "Zurück", "Täglich", "Zufall", "Gespeicherte"]
+          [s for _, _, s in its[R:R + 7]] == [w(s) for s in ("Seed eingeben", "Löschen", "Weiter", "Zurück", "Täglich", "Zufall", "Gespeicherte")]
           and [C.item_x(g, n) for n in range(R, R + 3)] == list(P.CH_X_BOTTOM), repr(its[R:R + 7]))
     check("the tab Gespeicherte selected", C.sel(g) == T0 + P.CH_TAB_LIST, "sel %d" % C.sel(g))
     nav(g, "down")
@@ -191,8 +191,8 @@ def run(g, out, build):
     check("down %d times more: top %d, the oldest entry with its best time" % (8 - R, 9 - R),
           g.u32(P.CHL_TOP) == 9 - R and g.u32(P.CHL_SEL) == 8 and g.u32(P.CH_SEED0) == seeds[0]
           and abs(f32(g, P.CH_BEST) - 12.34) < 1e-4, "top %d sel %d best %.2f" % (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), f32(g, P.CH_BEST)))
-    check("the page shows 'Deine Bestzeit: 00:12:34'", any("Deine Bestzeit: 00:12:34" in s for _, _, s in items(g)),
-          repr([s for _, _, s in items(g) if "Bestzeit" in s]))
+    check("the page shows 'Deine Bestzeit: 00:12:34'", any(w("Deine Bestzeit") + ": 00:12:34" in s for _, _, s in items(g)),
+          repr([s for _, _, s in items(g) if w("Deine Bestzeit") in s]))
     g.shot(os.path.join(out, "4_scrolled.png"))
     medals = P.challenge_medals(seeds[0])
     want = next((c for c, m in zip(P.CH_MEDAL_COLORS, medals) if 12.34 <= m), None)
@@ -215,9 +215,9 @@ def run(g, out, build):
     press(g, P.CHL_ITEM_DELETE, wait=1.0)
     its = items(g)
     check("'Löschen' asks: page 26h, 'Ja, löschen' and 'Abbrechen' (selected), the challenge's lines, the title",
-          g.menu_state() == P.PAGE_CONF and [s for _, _, s in its[:2]] == ["Ja, löschen", "Abbrechen"]
-          and C.sel(g) == P.CONF_ITEM_NO and any("Gold" in s for _, _, s in its)
-          and any("00:12:34" in s for _, _, s in its) and its[-1][2] == "Herausforderung löschen?",
+          g.menu_state() == P.PAGE_CONF and [s for _, _, s in its[:2]] == [F.TEXT[P.TXT_CONF_DELETE], w("Abbrechen")]
+          and C.sel(g) == P.CONF_ITEM_NO and any(w("Gold") in s for _, _, s in its)
+          and any("00:12:34" in s for _, _, s in its) and its[-1][2] == w("Herausforderung löschen?"),
           "page %02X sel %d %r" % (g.menu_state(), C.sel(g), [s for _, _, s in its]))
     g.shot(os.path.join(out, "4b_confirm.png"))
     press(g, P.CONF_ITEM_NO, wait=1.0)
@@ -340,7 +340,7 @@ def run(g, out, build):
           and g.u32(P.CH_VER) == 1
           and F.settings_of(g)["track"] == track and abs(f32(g, P.CH_START) - start) < 1e-6,
           "page %02X seed %d version %d" % (g.menu_state(), g.u32(P.CH_SEED0), g.u32(P.CH_VER)))
-    check("... not saved, 'Speichern' offered", i32(g, P.CH_SAVED) == -1 and items(g)[P.CH_ITEM_SAVE][2] == "Speichern")
+    check("... not saved, 'Speichern' offered", i32(g, P.CH_SAVED) == -1 and items(g)[P.CH_ITEM_SAVE][2] == w("Speichern"))
     check("... on the tab Zufall (orange), 'Weiter' selected", C.sel(g) == P.CH_ITEM_NEXT
           and "<color %s>" % P.CH_TAB_GREY not in C.items(g)[P.CH_ITEM_RANDOM][2]
           and "<color %s>" % P.CH_TAB_GREY in C.items(g)[P.CH_ITEM_DAILY][2], repr(C.items(g)[:3]))
@@ -355,6 +355,7 @@ def run(g, out, build):
 def main():
     build, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
+    F.use_words(build)
     exe = os.path.join(T.GAME, "ch_saved.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)

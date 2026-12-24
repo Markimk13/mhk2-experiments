@@ -1,6 +1,6 @@
 """The preset and the driver of a random challenge (patch 1.14, issue #45) in a sandbox game (no keyboard, focus or mouse of the user).
 
-usage: challenge_presets.py <build dir> <out dir> [look] [keys] [race] [medals] [nomedal] [old]     (all without a word)
+usage: challenge_presets.py <build dir> <out dir> [look] [keys] [race] [medals] [nomedal] [old] [gone] [days]     (all without a word)
 
 <build dir>: a build of the working tree, German or English (a folder with "_en" in its name). Pictures in <out dir>.
 
@@ -15,6 +15,9 @@ race:   one seed with two presets: the kart's values in the race, no phantom of 
 medals: medals per preset, the same for every driver, as in Python; the list's best times in the colour of their medal.
 nomedal: a pair of preset and track without a lap time (Glatteis on Bergwerk): no medals anywhere.
 old:    what builds before this left behind (challenges3.dat, the marker DAY3, phantoms): nothing of it shows.
+gone:   a preset that no challenge has (Maximale Energie, since 1.14-pre232; a damaged number) as the kept choice and in the list: 250 cc,
+        without its time and phantom; such an entry is deleted with its phantom.
+days:   30 days whose daily draw skipped the place of Maximale Energie and 30 others, drawn by the game as entries of the list, against Python.
 """
 import os
 import shutil
@@ -34,9 +37,10 @@ import ghosttest as T
 import pause_look as PL
 
 P, check, press, i32, f32 = F.P, F.check, F.press, F.i32, F.f32
-PRESET, DRIVER = P.CH_ITEM_ROW0, P.CH_ITEM_ROW0 + 1
-NAMES = [n for n, _ in P.TUNE_PRESETS]
-LONG = NAMES.index("Maximale Energie")
+PRESET, DRIVER, MODE = P.CH_ITEM_ROW0, P.CH_ITEM_ROW0 + 1, P.CH_ITEM_MODE
+NAMES = [P.TUNE_PRESETS[k][0] for k in P.CH_PRESETS]         # the presets that a challenge may have
+GONE = len(NAMES)                             # Maximale Energie: has a number, but is none of them
+LONG = NAMES.index("Schwergewicht")
 DEFAULT = P.TUNE_PRESET_DEFAULT
 MAXI = 0x2AC                                  # Car: the phantom's flag
 
@@ -150,22 +154,22 @@ def keys(g, out, build):
     TB.to_tab(g, P.CH_TAB_RANDOM)
     is_drawn(g, "the first time: 250 cc and the player's own driver", DEFAULT, own)
     seen = []
-    for key in ("down", "down", "down", "down", "down"):
+    for key in ("down",) * 6:
         TB.key(g, key)
         seen.append(C.sel(g))
-    check("down: preset, driver, Weiter, Zurück, the tab", seen == [PRESET, DRIVER, P.CH_ITEM_NEXT, P.CH_ITEM_BACK, P.CH_ITEM_RANDOM], repr(seen))
+    check("down: the choice, preset, driver, Weiter, Zurück, the tab", seen == [MODE, PRESET, DRIVER, P.CH_ITEM_NEXT, P.CH_ITEM_BACK, P.CH_ITEM_RANDOM], repr(seen))
     seen = []
-    for key in ("up",) * 5:
+    for key in ("up",) * 6:
         TB.key(g, key)
         seen.append(C.sel(g))
-    check("up: Zurück, the button above it, driver, preset, the tab", seen[0] == P.CH_ITEM_BACK and seen[1] in (P.CH_ITEM_SEED, P.CH_ITEM_SAVE, P.CH_ITEM_NEXT)
-          and seen[2:] == [DRIVER, PRESET, P.CH_ITEM_RANDOM], repr(seen))
+    check("up: Zurück, the button above it, driver, preset, the choice, the tab", seen[0] == P.CH_ITEM_BACK and seen[1] in (P.CH_ITEM_SEED, P.CH_ITEM_SAVE, P.CH_ITEM_NEXT)
+          and seen[2:] == [DRIVER, PRESET, MODE, P.CH_ITEM_RANDOM], repr(seen))
     for item in (P.CH_ITEM_SEED, P.CH_ITEM_SAVE, P.CH_ITEM_NEXT):
         TB.put(g, item)
         TB.key(g, "up")
         check("up from button %d: the driver" % item, C.sel(g) == DRIVER, repr(TB.where(g)))
     press(g, P.CH_ITEM_RANDOM)
-    check("Enter on the active tab: the preset", C.sel(g) == PRESET, repr(TB.where(g)))
+    check("Enter on the active tab: the choice", C.sel(g) == MODE, repr(TB.where(g)))
     seed = g.u32(P.CH_SEED0)
     # left and right, round both ways
     for item, n, at, start in ((PRESET, len(NAMES), 0, DEFAULT), (DRIVER, 7, 1, own)):
@@ -218,7 +222,7 @@ def keys(g, out, build):
                 if struct.unpack("<ii", g.read(g.menu + 0x148, 8)) == (item, arrow):
                     break
             click()
-            check("... a click on arrow %d: %+d" % (arrow, step), drawn(g)[at] == (was + step) % (20, 7)[at], "%d -> %d" % (was, drawn(g)[at]))
+            check("... a click on arrow %d: %+d" % (arrow, step), drawn(g)[at] == (was + step) % (P.CH_N_PRESETS, 7)[at], "%d -> %d" % (was, drawn(g)[at]))
         off()
     # kept
     choose(g, 6, 3)
@@ -583,6 +587,104 @@ def old(g, out, build, lst, raw):
     check("the old list file is unchanged", open(lst, "rb").read() == raw)
 
 
+OTHER = 402917
+GONE_LIST = ((OTHER, DEFAULT, 8.88), (OTHER, GONE, 1.11), (SEED, GONE, 2.22), (511800, 40, 3.33))       # oldest first; (seed, preset, best time)
+
+
+def gone_files():
+    """Maximale Energie kept as the choice, and in the list; an entry with a number that no preset has; their phantoms."""
+    raw = b"".join(struct.pack("<IIfiiiii", 0, seed, best, seed // 100000 - 1, 1200, 40, 250, 3 | 1 << 8 | preset + 1 << 16) for seed, preset, best in GONE_LIST)
+    with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
+        f.write(raw)
+    any_ = next(os.path.join(T.PH, f) for f in sorted(os.listdir(T.PH)) if f.endswith(".mhk2"))
+    for name in ["chal-current"] + ["chal-%d-%d" % e[:2] for e in GONE_LIST]:
+        shutil.copyfile(any_, os.path.join(T.PH, name + ".mhk2"))
+    s = os.path.join(T.GAME, "settings.dat")
+    d = bytearray(open(s, "rb").read())
+    struct.pack_into("<I", d, P.CH_PICK - 4, P.CH_PICK_MAGIC << 16 | P.CH_PICK_OWN << 8 | GONE)
+    open(s, "wb").write(d)
+    return (raw,)
+
+
+def gone(g, out, build, raw):
+    own, lst = g.u32(g.gp + 0x58), os.path.join(T.GAME, P.STR_CHL_FILE)
+    size, name = P.CHL_ENTRY, preset_name(build, DEFAULT)
+    check("the kept choice is loaded", g.u32(g.gp + P.CH_PICK) & 0xFF == GONE, "%X" % g.u32(g.gp + P.CH_PICK))
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    is_drawn(g, "kept: Maximale Energie", DEFAULT, own)
+    check("... no time", f32(g, P.CH_BEST) == 0.0)
+    g.shot(os.path.join(out, "gone_random.png"))
+    TB.put(g, PRESET)
+    side(g, "left")
+    is_drawn(g, "left from there", DEFAULT - 1, own)
+    seed_page(g, SEED)
+    check("a seed whose entry has it: no best time", f32(g, P.CH_BEST) == 0.0 and i32(g, P.CH_SAVED) == -1, "%r" % f32(g, P.CH_BEST))
+    TB.to_tab(g, P.CH_TAB_LIST)
+    TB.key(g, "down")
+    text = [s for _, _, s in C.items(g)]
+    check("the four rows say 250 cc", all(name in s for s in text[:4]) and preset_name(build, GONE) not in " ".join(text), repr(text))
+    check("... only the real one has a time", [w for w in ("01:11", "02:22", "03:33") if any(w in s for s in text)] == [] and any("08:88" in s for s in text), repr(text))
+    g.shot(os.path.join(out, "gone_list.png"))
+    for k, (seed, preset, best) in enumerate(reversed(GONE_LIST)):
+        is_drawn(g, "row %d (preset %d)" % (k, preset), DEFAULT, own, seed)
+        want = GONE_LIST[0][2] if seed == OTHER else 0.0
+        check("... its best time: the real entry's or none", abs(f32(g, P.CH_BEST) - want) < 1e-4, "%r" % f32(g, P.CH_BEST))
+        if k < 3:
+            TB.key(g, "down")
+    TB.key(g, "up")
+    TB.key(g, "up")
+    is_drawn(g, "the second row", DEFAULT, own, SEED)
+    press(g, P.CHL_ITEM_DELETE)
+    press(g, P.CONF_ITEM_YES, wait=1.0)
+    there = lambda e: os.path.exists(os.path.join(T.PH, "chal-%d-%d.mhk2" % e[:2]))
+    check("deleted: this entry and its phantom, nothing else", open(lst, "rb").read() == raw[:2 * size] + raw[3 * size:] and [there(e) for e in GONE_LIST] == [True, True, False, True],
+          repr([there(e) for e in GONE_LIST]))
+    TB.to_tab(g, P.CH_TAB_LIST)
+    TB.key(g, "down")
+    is_drawn(g, "the first row", DEFAULT, own, 511800)
+    before = open(lst, "rb").read()
+    start(g, P.CHL_ITEM_NEXT)
+    check("... its race: no phantom", not ghost(g)[0], repr(ghost(g)))
+    run(g)
+    check("... the list file stays as it was", open(lst, "rb").read() == before)
+
+
+def skipped_days(n=30):
+    """Days whose draw met the place of CH_DAY_SLOTS that no preset has (Maximale Energie up to 1.14-pre231), and as many others."""
+    from mhk2patch import model
+    hit, rest = [], []
+    for day in range(155586, 175586):
+        track = P.challenge_daily_seed(day) // 100000 - 1
+        new = P.challenge_day_tuning(day, track)
+        model.CH_DAY_PRESETS = P.CH_DAY_PRESETS + (GONE,)
+        (hit if P.challenge_day_tuning(day, track) != new else rest).append(day)
+        model.CH_DAY_PRESETS = P.CH_DAY_PRESETS
+        if len(hit) == n:
+            break
+    return hit + rest[:n]
+
+
+def days_files():
+    days = skipped_days()
+    with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
+        for d in reversed(days):
+            f.write(struct.pack("<IIfiiiii", d, P.challenge_daily_seed(d), 0.0, 0, 1200, 40, 250, 1 << 8))
+    return (days,)
+
+
+def days(g, out, build, all_):
+    TB.to_tab(g, P.CH_TAB_LIST)
+    bad = []
+    for d in all_:
+        TB.key(g, "down")
+        seed = P.challenge_daily_seed(d)
+        want, col = P.challenge_draw(seed, d), P._draw_set(seed, d)
+        got = (g.u32(P.CH_DAY), g.u32(g.gp + 0x20), g.u32(g.gp + 0x58), drawn(g)[2], i32(g, P.CH_SET), drawn(g)[0])
+        if got != (d, want[0], want[3], want[4], col, col - P.CH_SET_COUNT if col >= P.CH_SET_COUNT else -1):
+            bad.append((d, got, want, col))
+    check("%d days in the list, half of them drew the place without a preset: as in Python" % len(all_), not bad and len(all_) == 60, repr(bad[:3]))
+
+
 def main():
     build, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
@@ -595,13 +697,13 @@ def main():
     if "_en" in os.path.basename(os.path.normpath(build)):
         F.CHARS = tuple(next(t for t in [dict(P.text_overrides("en", "1.14", lines_only=True))])[P.TXT_CH_CHAR0 + k] for k in range(7))
     try:
-        for part in sys.argv[3:] or ("look", "keys", "race", "medals", "nomedal", "old"):
+        for part in sys.argv[3:] or ("look", "keys", "race", "medals", "nomedal", "old", "gone", "days"):
             print("==", part)
             T.restore()
             for f in os.listdir(T.PH):
                 if f.startswith("daily-") or f.startswith("chal"):
                     os.remove(os.path.join(T.PH, f))
-            args = old_files() if part == "old" else ()
+            args = old_files() if part == "old" else gone_files() if part == "gone" else days_files() if part == "days" else ()
             if part in ("look", "keys", "medals"):
                 with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
                     for e in D.SAVED:

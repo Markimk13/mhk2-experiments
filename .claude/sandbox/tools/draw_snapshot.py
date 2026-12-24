@@ -1,11 +1,12 @@
 """Writes or checks a snapshot of challenge draws and medals (draw version 1).
 
-usage: draw_snapshot.py write|check|fixture [file]
+usage: draw_snapshot.py write|check|fixture|offers [file]
 2000 random seeds from a fixed generator, each with a preset, and the daily challenges of eight years from 2023 on (key:
 seed/day/preset, day 0 = random; the preset of a daily one is -1 here: the day fixes it).
 check: a changed draw or medal is printed, to notice a change that nobody wanted; medals may change (pace tables).
 fixture: writes tests/fixtures/challenge_draws_v1.json (202 random seeds, 200 days), which the unit tests compare. Version 1
 was changed in place for the six-digit seeds and the free choice of preset and driver (1.14, 2026-12-24); write both again after a wanted change of the draw.
+offers: writes tests/fixtures/challenge_offers_v1.json, the three presets that 416 seeds offer on Zufall (challenge_offers).
 """
 import json
 import os
@@ -27,14 +28,14 @@ DEFAULT = os.path.join(HERE, "..", "work", "chdraw", "snapshot.json")
 def seeds():
     rnd = random.Random(7)
     day0 = 154235                      # 2023-04-14 is far enough back; days since 1601
-    out = [(rnd.randrange(p.CH_SEED_FIRST, p.CH_SEED_FIRST + p.CH_SEED_COUNT), 0, k % len(p.TUNE_PRESETS)) for k in range(2000)]
+    out = [(rnd.randrange(p.CH_SEED_FIRST, p.CH_SEED_FIRST + p.CH_SEED_COUNT), 0, k % p.CH_N_PRESETS) for k in range(2000)]
     return out + [(p.challenge_daily_seed(d), d, -1) for d in range(day0, day0 + 365 * 8)]
 
 
 def fixture():
     rnd, day0 = random.Random(7), 155492                      # 2026-09-22
     keys = [(rnd.randrange(100000, 900000), 0) for _ in range(200)] + [(100000, 0), (899999, 0)]
-    keys = [(s, d, k % len(p.TUNE_PRESETS)) for k, (s, d) in enumerate(keys)]
+    keys = [(s, d, k % p.CH_N_PRESETS) for k, (s, d) in enumerate(keys)]
     keys += [(p.challenge_daily_seed(d), d, -1) for d in range(day0, day0 + 200)]
     draws = {}
     for s, d, preset in keys:
@@ -47,6 +48,16 @@ def fixture():
     with open(path, "w") as f:
         json.dump({"about": about, "draws": draws}, f, separators=(",", ":"))
     print("wrote %d draws to tests/fixtures/challenge_draws_v1.json" % len(draws))
+
+
+def offers():
+    rnd = random.Random(45)
+    seeds = sorted({t * 100000 + rnd.randrange(100000) for t in range(1, 9) for _ in range(50)} | {t * 100000 + r for t in range(1, 9) for r in (0, 99999)})
+    about = "The three presets (numbers in TUNE_PRESETS) that a seed offers on Zufall, draw version 1. Written by draw_snapshot.py offers."
+    path = os.path.join(HERE, "..", "..", "..", "tests", "fixtures", "challenge_offers_v1.json")
+    with open(path, "w") as f:
+        json.dump({"about": about, "offers": {s: list(p.challenge_offers(s)) for s in seeds}}, f, separators=(",", ":"))
+    print("wrote the offers of %d seeds to tests/fixtures/challenge_offers_v1.json" % len(seeds))
 
 
 def snap():
@@ -62,6 +73,8 @@ def main():
     path = sys.argv[2] if len(sys.argv) > 2 else DEFAULT
     if mode == "fixture":
         return fixture()
+    if mode == "offers":
+        return offers()
     now = snap()
     if mode == "write":
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)

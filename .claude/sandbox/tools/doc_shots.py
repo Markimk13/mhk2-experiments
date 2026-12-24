@@ -47,7 +47,7 @@ STATS = {
 EARNED = ("m50", "m100", "m150", "m200", "gold", "rival200", "km100", "f1", "allhit", "escape", "fake")
 # saved challenges, oldest first: (seed or None for the daily one, best time as a share of the
 # medal times: 0 none, 1 gold, 2 silver, 3 bronze; the preset; who drove the best time)
-SAVED = ((341720, 2, 4, 0), (402917, 0, 6, 1), (290041, 1, 5, 2), (773104, 3, 13, 3), (511800, 0, 19, 4),
+SAVED = ((341720, 2, 4, 0), (402917, 0, 6, 1), (290041, 1, 5, 2), (773104, 3, 13, 3), (511800, 0, 18, 4),
          (129055, 2, 7, 5), (819004, 0, 16, 6), (None, 1, -1, 0), (674126, 0, 9, 3))
 TODAY = (datetime.date(2026, 11, 30) - datetime.date(1601, 1, 1)).days
 
@@ -148,14 +148,19 @@ def run(g, out, ach_sel, only_ach=False, only_ch=False, only_race=False):
 
 
 def challenge_page(g, out, driver=3, preset=5):
-    """18-challenge-page.png: the challenge page after a random draw, Pumpkin and "Rakete" chosen."""
+    """18-challenge-page.png: the challenge page after a random draw: the seed's three offers, the second one and Pumpkin chosen
+    (preset: the choice of "all presets", not seen)."""
     F.put_pick(g, preset, driver)
+    g.write(g.gp + P.CH_MODE, struct.pack("<I", P.CH_MODE_OFFERS))
     g.page(0)
     time.sleep(0.3)
     g.page(P.PAGE_MODE)
     time.sleep(0.5)
     F.press(g, P.MODE_ITEM_CH)
     F.draw(g, P.CH_ITEM_RANDOM, wait=1.0)
+    F.press(g, P.CH_ITEM_OFFER0 + 1, wait=1.0)
+    g.write(g.menu + 0x148, struct.pack("<i", P.CH_ITEM_NEXT))
+    time.sleep(0.5)
     print("challenge page:", [s for _, _, s in C.items(g)])
     g.shot(os.path.join(out, "18-challenge-page.png"))
 

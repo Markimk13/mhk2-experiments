@@ -86,7 +86,7 @@ def draws(g, out, build):
     fields = [("gp", 0x20), ("gp", 0x58), ("abs", P.CH_START), ("abs", P.CH_LEN), ("abs", P.CH_SET)]
     fields += [("abs", P.CH_MEDALS + 4 * k) for k in range(3)] + [("gp", P.TUNE_VALUES + 4 * k) for k in range(8)]
     days = range(155500, 255500)
-    n = len(P.TUNE_PRESETS)
+    n = P.CH_N_PRESETS
     for f in ("challenge_pace_cum", "challenge_pace_rows"):    # slow, and the same on every call
         setattr(model, f, functools.lru_cache(None)(getattr(model, f)))
     F.put_pick(g, 0, 3)                                         # the driver Pumpkin; the preset comes from CH_PRESET
@@ -239,7 +239,7 @@ def G_restart(g):
 
 
 JUNK = (0, 1, 99999, 900000, 1834201977, 0xFFFFFFFF)
-JUNK_PRESETS = (0, 6, 21, 255, 20, 0)            # the entries' preset + 1: none (no build writes it for day 0), 5, the first that is none, ...
+JUNK_PRESETS = (0, 6, 21, 255, 20, 0)            # the entries' preset + 1: none (no build writes it for day 0), 5, one that is none, ..., 19 = Maximale Energie
 
 
 def junk(g, out):
@@ -247,7 +247,7 @@ def junk(g, out):
     TB.key(g, "down")
     for k in range(len(JUNK)):
         preset = JUNK_PRESETS[-1 - k] - 1
-        want = P.challenge_draw(JUNK[-1 - k], 0, preset if 0 <= preset < len(P.TUNE_PRESETS) else P.TUNE_PRESET_DEFAULT, F.pick(g)[1])
+        want = P.challenge_draw(JUNK[-1 - k], 0, preset if 0 <= preset < P.CH_N_PRESETS else P.TUNE_PRESET_DEFAULT, F.pick(g)[1])
         got = F.settings_of(g)
         check("a list entry with seed %d: drawn as in Python, no crash" % JUNK[-1 - k], g.u32(P.CH_SEED0) == JUNK[-1 - k]
               and (got["track"], got["char"], got["values"]) == (want[0], want[3], want[4]), repr((got, want)))
