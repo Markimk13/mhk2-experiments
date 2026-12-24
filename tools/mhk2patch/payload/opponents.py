@@ -28,7 +28,7 @@ def emit_tempo(a):
     a.jmp(LS_GET)
 
     # The computer karts' "Tempo" for this race, in percent: the value of the page "Gegner", or
-    # for "Standard" (for a save without the marker, and while "Pro Figur" hides the row) the class's own.
+    # for "Standard" (for a save without the marker, and while "Pro Fahrer" hides the row) the class's own.
     # Returns eax, keeps every other register.
     a.label("opp_tempo")
     a.raw("55", "push        ebp")
@@ -90,12 +90,12 @@ def emit_tempo(a):
 
 
 def emit_per_char(a):
-    """The computer karts' values per kart (issue #41): with "Pro Figur" its character's "Tempo"
+    """The computer karts' values per kart (issue #41): with "Pro Fahrer" its character's "Tempo"
     and "Verbessert", else the rows of "Gegner" (opp_tempo_car, opp_tempo_veh, opp_smart; the
     character of a car, opp_car_char). The geometric driver asks opp_smart and opp_changed."""
     gp = tdisp(a, GP_POINTER)
 
-    # Is "Pro Figur" on (anything but "Aus")? eax = GameParameters. Returns
+    # Is "Pro Fahrer" on (anything but "Aus")? eax = GameParameters. Returns
     # "equal" if it is; keeps every register.
     a.label("opp_perchar")
     a.raw("81 B8 %s %s" % (_le(CHARS_MARK), _le(CHARS_MAGIC)),
@@ -117,7 +117,7 @@ def emit_per_char(a):
     a.raw("C3", "ret")
 
     # The character a car drives: eax = car -> eax = the character (0..6) its kart number got at
-    # the race start (km_char, kart_pick: a copy as its slot, with "Pro Figur" the characters that
+    # the race start (km_char, kart_pick: a copy as its slot, with "Pro Fahrer" the characters that
     # are on). Keeps the other registers.
     a.label("opp_car_char")
     a.raw("55", "push        ebp")
@@ -149,7 +149,7 @@ def emit_per_char(a):
     a.raw("59", "pop         ecx")
     a.raw("C3", "ret")
 
-    # "Tempo" of one car, in percent: ecx = the car (or 0) -> eax. With "Pro Figur" its
+    # "Tempo" of one car, in percent: ecx = the car (or 0) -> eax. With "Pro Fahrer" its
     # character's ("Standard": the class's), else the row of "Gegner" (opp_tempo). Keeps the others.
     a.label("opp_tempo_car")
     a.raw("52", "push        edx")
@@ -182,7 +182,7 @@ def emit_per_char(a):
     a.raw("5A", "pop         edx")
     a.raw("C3", "ret")
 
-    # "Tempo" of the kart of a vehicle (the force function: edi = vehicle) -> eax. With "Pro Figur"
+    # "Tempo" of the kart of a vehicle (the force function: edi = vehicle) -> eax. With "Pro Fahrer"
     # the car is looked up in the race's car list (race +10h .. +14h, car+44h = its vehicle).
     # Keeps the other registers.
     a.label("opp_tempo_veh")
@@ -219,7 +219,7 @@ def emit_per_char(a):
     a.raw("C3", "ret")
 
     # Does this car drive the learned way (the geometric driver's mode 2)? eax = car -> eax = 1 or
-    # 0. With "Pro Figur" its character's "Verbessert"; else "Verbesserte Gegner" N counts the
+    # 0. With "Pro Fahrer" its character's "Verbessert"; else "Verbesserte Gegner" N counts the
     # computer slots: slot - humans + 1 <= N (a human's kart after the finish counts as 1, a copy
     # as its slot; model.opp_smart). Keeps the other registers.
     a.label("opp_smart")
@@ -263,7 +263,7 @@ def emit_per_char(a):
     a.raw("59", "pop         ecx")
     a.raw("C3", "ret")
 
-    # Is row eax hidden on the page "Gegner" ("Tempo" and "Verbesserte Gegner" while "Pro Figur" is
+    # Is row eax hidden on the page "Gegner" ("Tempo" and "Verbesserte Gegner" while "Pro Fahrer" is
     # on, OPP_HIDDEN_ROWS)? Returns "equal" if it is; keeps every register.
     # "Items" (#43 point 3): "Spezial-Items" while "Pro Item" is on (ITEMS_HIDDEN_ROW).
     assert OPP_HIDDEN_ROWS == (ROW_OPP, ROW_NEW)

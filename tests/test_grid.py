@@ -1,4 +1,4 @@
-"""The tables of "Figuren", "Items" and the variants (payload/grid.py): where the arrow keys lead
+"""The tables of "Fahrer", "Items" and the variants (payload/grid.py): where the arrow keys lead
 (model.grid_target), and the keys for more than one step."""
 import unittest
 
@@ -11,7 +11,7 @@ UP, DOWN, LEFT, RIGHT = range(4)
 
 
 def chars_page(own):
-    """(type, x, y) of the items of "Figuren": the cells column by column, the five buttons."""
+    """(type, x, y) of the items of "Fahrer": the cells column by column, the five buttons."""
     out = []
     for n in range(len(CHARS_ITEM_ROWS)):
         col = max(c for c, first in enumerate(CHARS_COL_ITEMS) if first <= n)

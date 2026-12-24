@@ -1,4 +1,4 @@
-"""#43 point 5: "Zufall" in the three preset lists (the tuning page, "Figuren", "Items"): the draw
+"""#43 point 5: "Zufall" in the three preset lists (the tuning page, "Fahrer", "Items"): the draw
 (model.random_preset, the game's random_preset), the button and its text."""
 import random
 import unittest

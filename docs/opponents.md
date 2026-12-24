@@ -6,7 +6,7 @@ The page *Opponents* (*Gegner*) sets the computer karts of your championships. *
 fast they drive. *Computer karts* (*Computer-Karts*) sets how many race with you, from 1 to 49 or at random.
 *Improved opponents* (*Verbesserte Gegner*) gives them a racing line that a player drove.
 *Starting position* (*Startplatz*) lets you start every race from the last place. *Per
-character* (*Pro Figur*) gives each character its own pace, kart size and strength in crashes.
+driver* (*Pro Fahrer*) gives each driver its own pace, kart size and strength in crashes.
 The values hold in every class.
 
 ## Where to find it
@@ -27,9 +27,9 @@ all of them at once.
 | --- | --- | --- | --- |
 | *Pace* | *default* (*Standard*), −50 % to 200 % in steps of 10 % | *default* | How fast the computer karts drive |
 | *Computer karts* | *Random* (*Zufall*), 1 to 49 (two players: 1 to 48) | 6 | How many computer karts race with you |
-| *Improved opponents* | 0 to 6 | 0 | How many of the six computer karts use the better driver |
+| *Improved opponents* | 0 to 6 | 0 | How many of the six computer karts use the better line |
 | *Starting position* | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) | *by rank* | Where you start in the races of a championship |
-| *Per character* | *Off* (*Aus*), ten presets, your own presets | *Off* | *Off*: *Pace* and *Improved opponents* count for all karts. With a preset, each character has its own values. |
+| *Per driver* | *Off* (*Aus*), ten presets, your own presets | *Off* | *Off*: *Pace* and *Improved opponents* count for all karts. With a preset, each driver has its own values. |
 
 Press ← or →, or click an arrow, to change a value. The values hold in both championships of
 every class. In a time trial, they have no effect.
@@ -63,10 +63,10 @@ Above 100 %, the computer karts are faster out of corners and on straights. Your
 
 ### Computer karts
 
-The game races with six computer karts, one of each character. With fewer, the characters are
+The game races with six computer karts, one of each driver. With fewer, the drivers are
 drawn at random from those six at the start of a championship. With more, copies of these six
 karts join the race. They have the names *Hank 2*, *Snowman 2* (*Schneemann 2*), *Hank 3* and
-so on. A copy drives like its original: the same character, strength and kart colour. With two
+so on. A copy drives like its original: it has the same driver, strength and kart colour. With two
 players, the game has five computer karts, and the copies repeat these five.
 
 With *Random* (*Zufall*), every race draws a new number of computer karts, from 1 to 49 (two
@@ -107,14 +107,14 @@ An improved kart drives differently:
   and does not brake for it. In a row of boxes, each kart has its own box, so karts that arrive
   together spread over the row.
 
-Example: with 3, three karts use the better driver, and three use the game's driver. 0 is the
+Example: with 3, three karts use the better line, and three drive as in the game. 0 is the
 original game.
 
 The improved karts help most in 200 cc, 250 cc and the tuning class. In 50 cc and 150 cc, they
 are about as fast as the game's karts. But the game must put them back on the track less often.
 
 With more than six computer karts, the value still counts the six original karts. With 1 or more,
-the copies also use the better driver.
+the copies also use the better line.
 
 ### Starting position
 
@@ -126,39 +126,39 @@ the copies also use the better driver.
 
 With two players, both start at the back, in the order of their standings.
 
-### Per character
+### Per driver
 
-*Per character* gives each character its own values:
+*Per driver* gives each driver its own values:
 
-1. Move to the row *Per character* and press → until you see the preset that you want.
+1. Move to the row *Per driver* and press → until you see the preset that you want.
 2. Press Enter if you want to change its values. Esc takes you back.
 
 The button *All presets* (*Alle Vorlagen*) below the row opens the list of all presets. Enter chooses one and
-switches *Per character* on.
+switches *Per driver* on.
 
 ![list of presets](../screenshots/26-character-presets.png)
 
-The list has four columns: the presets by what they change (*Pace*, *Size* and *Characters*), then *Own* (*Eigene*) with
+The list has four columns: the presets by what they change (*Pace*, *Size* and *Drivers*), then *Own* (*Eigene*) with
 your own presets. Your choice is green. Below the list, a text describes the entry under the cursor.
 
 *Random* (*Zufall*), left of *Edit*, picks one of the built-in presets at random, never the one that you
 have now. The list jumps right to it, and it is your choice as if you had selected it. Select
 *Random* again for another one.
 
-*Edit* (*Bearbeiten*) opens the page with the values of each character. Its title shows the chosen preset, and
+*Edit* (*Bearbeiten*) opens the page with the values of each driver. Its title shows the chosen preset, and
 *(changed)* (*(geändert)*) behind it when you change a value.
 
-![page Characters](../screenshots/25-characters.png)
+![page Drivers](../screenshots/25-characters.png)
 
-The page has one row for each character and five columns:
+The page has one row for each driver and five columns:
 
 | Column | Values | Default | What it does |
 | --- | --- | --- | --- |
-| *On* (*An*) | *Yes* (*Ja*), *No* (*Nein*) | *Yes* | Whether this character races as a computer kart. One character always stays on. |
-| *Pace* (*Tempo*) | as *Pace* above | *default* | How fast this character drives |
-| *Improved* (*Verbessert*) | *Yes*, *No* | *No* | Whether this character uses the better driver of *Improved opponents* |
-| *Size* (*Größe*) | 50 to 200 (percent), in steps of 10 | 100 | How big the kart of this character is |
-| *Strength* (*Stärke*) | *as Size* (*wie Größe*), 50 to 200 (percent), in steps of 10 | *as Size* | How heavy this character's kart is in a crash |
+| *On* (*An*) | *Yes* (*Ja*), *No* (*Nein*) | *Yes* | Whether this driver races as a computer kart. One driver always stays on. |
+| *Pace* (*Tempo*) | as *Pace* above | *default* | How fast this driver is |
+| *Improved* (*Verbessert*) | *Yes*, *No* | *No* | Whether this driver uses the better line of *Improved opponents* |
+| *Size* (*Größe*) | 50 to 200 (percent), in steps of 10 | 100 | How big the kart of this driver is |
+| *Strength* (*Stärke*) | *as Size* (*wie Größe*), 50 to 200 (percent), in steps of 10 | *as Size* | How heavy this driver's kart is in a crash |
 
 To change a value:
 
@@ -173,34 +173,34 @@ cell a random value or its default.
 The last row, *You* (*Du*), has only *Size* and *Strength*. It sets them for your own kart. With two
 players, it sets them for both players' karts.
 
-While *Per character* is on, the page *Opponents* hides *Pace* and *Improved opponents*. The text
+While *Per driver* is on, the page *Opponents* hides *Pace* and *Improved opponents*. The text
 of the tab then shows the computer karts, the preset and what it does (see
 [Advanced](advanced.md#the-text-of-a-tab)). The hidden rows have no effect. Their values are back when you switch
-*Per character* off. The pause page shows the name behind the other changed settings, for example *Opponents: karts 49, Pros*.
-Copies of a character drive with its values.
+*Per driver* off. The pause page shows the name behind the other changed settings, for example *Opponents: karts 49, Pros*.
+Copies of a driver drive with its values.
 
-With *On*, the computer karts drive only the characters that are on. Your own character counts
-too. Copies of these characters fill the rest of the grid. For example, with only *Moorfrosch*,
-*Snowman* and *Hank* on, a race of 13 karts has four karts of each. With all characters on, a
-race of 7 karts has the 6 other characters, as in the game. From the 8th kart, your own
-character also joins, as *Moorhuhn 2*.
+With *On*, the computer karts have only the drivers that are on. Your own driver counts
+too. Copies of these drivers fill the rest of the grid. For example, with only *Moorfrosch*,
+*Snowman* and *Hank* on, a race of 13 karts has four karts of each. With all drivers on, a
+race of 7 karts has the 6 other drivers, as in the game. From the 8th kart, your own
+driver also joins, as *Moorhuhn 2*.
 
 **Presets.** A preset sets all values of the page: *On*, *Pace*, *Improved*, *Size*, *Strength* and *You*.
 
 | Preset | What it sets |
 | --- | --- |
 | *Standard* | The opponents as in the game. *Improved* is off. |
-| *Equal pace* (*Gleich schnell*) | Each character gets the *Pace* that brings its top speed to that of the fastest one. The game computes it at the start of every race, for the class or the tuning values of that race, so it fits every class and every tuning. The column *Pace* shows *Auto*. In 250 cc the light karts reach the speed wall first and stay up to 6 % apart. |
+| *Equal pace* (*Gleich schnell*) | Each driver gets the *Pace* that brings its top speed to that of the fastest one. The game computes it at the start of every race, for the class or the tuning values of that race, so it fits every class and every tuning. The column *Pace* shows *Auto*. In 250 cc the light karts reach the speed wall first and stay up to 6 % apart. |
 | *Rival* (*Rivale*) | *Snowman* drives at 200 %, the others at *default* |
-| *Reversed* (*Umgekehrt*) | The slow characters drive fast, the fast ones slow: *Kröt* at 200 %, down to *Moorhuhn* at 50 % |
-| *Pros* (*Profis*) | All characters drive at 150 %. This preset is a condition of the achievement *Pros*. |
+| *Reversed* (*Umgekehrt*) | The slow drivers are fast, the fast ones slow: *Kröt* at 200 %, down to *Moorhuhn* at 50 % |
+| *Pros* (*Profis*) | All drivers are at 150 %. This preset is a condition of the achievement *Pros*. |
 | *Giants* (*Riesen*) | All computer karts at size 150 %. Your kart stays at 100 %. |
 | *Dwarfs* (*Zwerge*) | All computer karts at size 50 %. Your kart stays at 100 %. |
 | *David and Goliath* (*David gegen Goliath*) | All computer karts at size 200 %, your kart at 50 %: the sizes of the achievement of the same name |
 | *Snowmen* (*Schneemänner*) | Only *Snowman* is on. All computer karts are snowmen. |
-| *Chaos* | Each character has its own size and *Pace*. |
+| *Chaos* | Each driver has its own size and *Pace*. |
 
-The presets set every character on, improved, at *default* and at size 100 %, unless the table says
+The presets set every driver on, improved, at *default* and at size 100 %, unless the table says
 otherwise. *Strength* is *as Size* in all of them. When you change a value of *Equal pace*, the *Pace* values are then fixed: 100, 100, 150,
 120, 100, 180 and 110 % (*Moorhuhn* to *Hank*), a fit for 150 to 250 cc.
 
@@ -243,14 +243,14 @@ both tracks, in every mode and class. So karts
 that press hard on the road are not put back while they drive on it: big karts, and karts with a
 lot of downforce, weight or gravity. A kart that leaves the road still goes into the water. The
 sizes count only in championships, while
-*Per character* is on. In time trials and challenges, every kart has its normal size.
+*Per driver* is on. In time trials and challenges, every kart has its normal size.
 
 **Strength.** *Strength* sets how heavy a kart is when it hits another one, without a change of its
 size. A strong kart keeps more of its speed in a crash and pushes the other one farther away. A
 weak kart is pushed away itself. With *as Size*, a kart at size 200 % is twice as heavy, and one at
 50 % half as heavy. With a number, the size no longer matters for the weight: a small kart at
-*Strength* 200 is as heavy as a big one. The value is a percentage of the character's own weight: 100 is
-its weight in the original game. The characters are not equally heavy there. The lightest one weighs
+*Strength* 200 is as heavy as a big one. The value is a percentage of the weight that the driver's kart has in the
+original game. The karts are not equally heavy there. The lightest one weighs
 about a quarter less than the heaviest, so two karts at 100 can still differ.
 
 A kart alone on the road drives the same at every *Strength*: it accelerates, steers and brakes as
@@ -263,8 +263,8 @@ list for each class and championship, for example *250 cc: custom settings* (*25
 Einstellungen*) in the highscore browser, after the six classes. Your own settings are:
 
 - a number of *Computer karts* other than 6,
-- with *Per character* off: a *Pace* other than *default*,
-- with *Per character* on: a character with its own *Pace*, a character that is off, a
+- with *Per driver* off: a *Pace* other than *default*,
+- with *Per driver* on: a driver with its own *Pace*, a driver that is off, a
   *Size* other than 100, or a *Strength* other than *as Size*,
 - another number of laps or another time on the tab [*Track*](advanced.md#the-tab-track) than the game's,
 - item settings other than the game's (see [Items](items.md#where-the-settings-count)).
@@ -341,7 +341,7 @@ ground (99th percentile of each kart):
 | Speed of six improved karts | 222 km/h | 233 km/h |
 | Laps of six improved karts in 90 s, tracks 0 / 3 / 7 | 2.17 / 1.11 / 1.66 | 2.30 / 1.16 / 1.63 |
 
-The game's own driver crashes more at this speed. It gains no laps. The improved karts brake
+A kart that is not improved crashes more at this speed. It gains no laps. The improved karts brake
 before corners and gain up to 6 %.
 
 **The tables of the improved karts.** For each track, a table holds the player's speed and place

@@ -325,7 +325,7 @@ def site_patches(labels):
 
 
 def kart_size_sites(L, P, rel):
-    """The size of a kart (#41 point 4, "Größe" of "Figuren"; payload/kart_size.py)."""
+    """The size of a kart (#41 point 4, "Größe" of "Fahrer"; payload/kart_size.py)."""
     for va in KSIZE_FRAME_SITES:
         P.append((va, rel(0xE8, va, RW_FRAME_ROTATE), rel(0xE8, va, L["kart_frame"]),
                   "car update: the model's root frame turned, then scaled to the kart's size (kart_frame)"))

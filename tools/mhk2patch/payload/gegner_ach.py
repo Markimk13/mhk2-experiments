@@ -44,7 +44,7 @@ def emit_gegner_ach(a):
     t_mov(a, "edi", "km_n")
     a.raw("2B F8", "sub         edi,eax")
     # Kopf an Kopf: exactly one computer kart (kart number esi), at TEMPO_MAX and improved: with
-    # "Pro Figur" its character's (km_char) columns, else the rows "Tempo" and "Verbesserte Gegner"
+    # "Pro Fahrer" its character's (km_char) columns, else the rows "Tempo" and "Verbesserte Gegner"
     # (the one computer kart is the first: 1 is enough; a save without STD_MARK has neither)
     a.raw("83 FF 01", "cmp         edi,1")
     a.jcc_short("jne", "ach_gegner_rival_done")
@@ -73,7 +73,7 @@ def emit_gegner_ach(a):
     a.label("ach_gegner_rival")
     st_unlock_id(a, "rival200")
     a.label("ach_gegner_rival_done")
-    # Profis: 250 cc, 49 computer karts, "Pro Figur" on and the preset CHARS_PROS of "Figuren"
+    # Profis: 250 cc, 49 computer karts, "Pro Fahrer" on and the preset CHARS_PROS of "Fahrer"
     a.raw("83 7B 10 %02X" % ACH_CLASS, "cmp         dword ptr [ebx+10h],%s" % _imm(ACH_CLASS))
     a.jcc_short("jne", "ach_gegner_pros_done")
     a.raw("83 FF %02X" % ACH_OPP, "cmp         edi,%s" % _imm(ACH_OPP))

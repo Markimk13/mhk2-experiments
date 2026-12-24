@@ -273,23 +273,23 @@ def emit_menu_data(a, version, hsv_all):
             + (STR_ROW,) * (CHARS + 1))
     assert len(rows) == ROW_ROWS
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),
-           "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Figuren, 43..%d of Items, "
+           "tuning rows: minimum, maximum, step, default (rows 9..13 of Gegner, 14..42 of Fahrer, 43..%d of Items, "
            "%d..%d of Alle Items, then the laps, %d..%d the resets, %d..%d Stärke)" % (ROW_ITEM_LAST, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_FALL, ROW_KEY,
                                                                           ROW_CHAR_STR, ROW_STR_DU))
     a.label("lst_tab")
     a.data(b"".join(struct.pack("<4B", *row, 0) for row in LST_TAB),
-           "own slots: per list (tuning class, Figuren, Items) the edit page, its first button's item, the list")
+           "own slots: per list (tuning class, Fahrer, Items) the edit page, its first button's item, the list")
     a.label("chars_presets")
     a.data(b"".join(struct.pack("<%dh" % CHARS_PRESET_ROWS, *char_preset_values(k)) for k in range(1, FIGL_N)),
-           "Figuren: the 29 values of each built-in preset (figl_choose), rows 14..42: "
+           "Fahrer: the 29 values of each built-in preset (figl_choose), rows 14..42: "
            + ", ".join(p[0] for p in CHAR_PRESETS))
     a.label("figl_tab")
     a.data(b"".join(struct.pack("<BBH", e, c, y) for e, c, y in FIGL_ENTRIES),
-           "Figuren list: per item its entry (0 Geändert, k preset k, 20h.. the own slots), column and y")
+           "Fahrer list: per item its entry (0 Geändert, k preset k, 20h.. the own slots), column and y")
     a.label("figl_x")
-    a.data(struct.pack("<%df" % len(FIGL_X), *FIGL_X), "Figuren list: the columns' x")
+    a.data(struct.pack("<%df" % len(FIGL_X), *FIGL_X), "Fahrer list: the columns' x")
     a.label("figl_nav")
-    a.data(figl_nav(), "Figuren list: the item up, down, left, right of each item (FEh: the entry selected last)")
+    a.data(figl_nav(), "Fahrer list: the item up, down, left, right of each item (FEh: the entry selected last)")
     # "Items" (#43 point 3)
     a.label("item_presets")
     a.data(b"".join(struct.pack("<%dh" % ITEM_PRESET_ROWS, *item_preset_values(k)) for k in range(1, ITML_N)),
@@ -369,9 +369,9 @@ def emit_menu_data(a, version, hsv_all):
     a.data(bytes(OPP_ITEM_ROWS), "the rows of the items of Gegner (opp_item_map)")
     a.label("items_item_rows")
     a.data(bytes(tuple(range(ROW_OPP, ROW_ITEM_RESPAWN)) + ITEMS_ITEM_ROWS),
-           "the rows of the items of Items (opp_item_map; before them the rows of Gegner and Figuren as they are)")
+           "the rows of the items of Items (opp_item_map; before them the rows of Gegner and Fahrer as they are)")
     a.label("chars_item_rows")
-    a.data(bytes(CHARS_ITEM_ROWS), "the rows of the items of Figuren (opp_item_map)")
+    a.data(bytes(CHARS_ITEM_ROWS), "the rows of the items of Fahrer (opp_item_map)")
     a.label("hs_bases")
     a.data(bytes(HS_BASES), "highscore lists of the presets from Rakete on: the first entry (class * 64 + track)")
     a.label("hsv_since")

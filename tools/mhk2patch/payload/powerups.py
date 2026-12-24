@@ -575,7 +575,7 @@ def emit_hit(a):
     a.jcc_near("jne", "pu_hit_check")
     a.jmp_short("pu_hit_all")
     # above JEDER_KARTS karts (issue #16, user 2026-12-06): a kart of every other character is
-    # enough: the characters of karts 1.. of the race (km_omask; without "Pro Figur" those of slots
+    # enough: the characters of karts 1.. of the race (km_omask; without "Pro Fahrer" those of slots
     # 1..6, with it the characters that are on, player 1's too when a computer kart drives it).
     # km_char = the character of each kart. edi = the kart hit.
     a.label("pu_hit_chars")

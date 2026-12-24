@@ -14,7 +14,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     presets              the tuning class's values, built-in and own presets, their texts
     tuning_pages         the tuning page, the edit page and "Gegner" as the menu builds them
     tuning_input         the input of those pages
-    list_slots           the entries and own slots of the lists of "Figuren" and "Items"
+    list_slots           the entries and own slots of the lists of "Fahrer" and "Items"
     chars_list           the two lists' page and input, the draw of "Zufall"
     limit                "Am Limit" and the top speed of a set of values
     hud                  the speed in the race, the pause page's line
@@ -37,7 +37,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     debug_hud            the debug display
     karts                more than 7 karts in a race (the row "Karts" of "Gegner"), the championship of all karts
     gegner_ach           the achievements of the settings of "Gegner" (1.14)
-    kart_size            the size of a kart ("Größe" of "Figuren"): its model, physics and camera
+    kart_size            the size of a kart ("Größe" of "Fahrer"): its model, physics and camera
     items                the page "Items" in the race: respawn time, the draw of the variants, the HUD icon's mark,
                          the settings per item (draw, strengths, hit times), "Liegezeit" of placed items
     variants             the variants of each item: their storage, their values in the race, their steps

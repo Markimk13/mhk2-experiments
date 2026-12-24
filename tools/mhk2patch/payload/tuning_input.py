@@ -28,7 +28,7 @@ def emit_rows_refresh(a):
     a.jcc_short("jge", "tune_item_row_none")
     a.jmp("opp_item_map")                         # "Gegner": in the order of OPP_ITEM_ROWS
     # The row of "Gegner" that its item n shows: eax = 9 + n -> eax = OPP_ITEM_ROWS[n]; of
-    # "Figuren": eax = ROW_CHARSX0 + n -> CHARS_ITEM_ROWS[n]; any other row stays. Keeps the other registers.
+    # "Fahrer": eax = ROW_CHARSX0 + n -> CHARS_ITEM_ROWS[n]; any other row stays. Keeps the other registers.
     a.label("opp_item_map")
     a.raw("83 F8 %02X" % ROW_OPP, "cmp         eax,%s" % _imm(ROW_OPP))
     a.jcc_short("jb", "opp_item_map_done")
@@ -61,7 +61,7 @@ def emit_rows_refresh(a):
     a.raw("83 F8 %02X" % (ROW_OPPX0 + OPP_ROWS), "cmp         eax,%s" % _imm(ROW_OPPX0 + OPP_ROWS))
     a.jcc_short("jae", "opp_item_map_chars")
     ins(a, f"push ebp; call tune_base; movzx eax,byte [ebp+eax+{at(a, 'opp_item_rows', -ROW_OPPX0)}]; pop ebp; jmp opp_item_map_done")
-    a.label("opp_item_map_chars")                 # the page "Figuren" (sub rows ROW_CHARSX0 + n)
+    a.label("opp_item_map_chars")                 # the page "Fahrer" (sub rows ROW_CHARSX0 + n)
     assert ROW_CHARSX0 == ROW_OPPX0 + OPP_ROWS
     a.raw("55", "push        ebp")
     a.call("tune_base")
@@ -148,7 +148,7 @@ def emit_rows_refresh(a):
     a.call("item_setstr")
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_CHARS, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_CHARS))
     a.jcc_short("jne", "tune_refresh_itemd")
-    a.raw("8B D4", "mov         edx,esp")         # "Figuren": its title ("(geändert)")
+    a.raw("8B D4", "mov         edx,esp")         # "Fahrer": its title ("(geändert)")
     a.call("figl_title")
     a.raw("B8 " + _le(CHARS_ITEM_TITLE), "mov         eax,%s" % _imm(CHARS_ITEM_TITLE))
     a.raw("8B D4", "mov         edx,esp")
@@ -232,7 +232,7 @@ def emit_rows_refresh(a):
         a.jcc_short("je", "tune_names_go")
     a.raw("83 F9 %02X" % PAGE_CHARS, "cmp         ecx,%s" % _imm(PAGE_CHARS))
     a.jcc_near("jne", "tune_names_done")
-    a.call("chars_names")                         # "Figuren": one name per character
+    a.call("chars_names")                         # "Fahrer": one name per character
     a.jmp("tune_names_done")
     a.label("tune_names_go")
     a.raw("33 FF", "xor         edi,edi")
@@ -354,7 +354,7 @@ def emit_rows_refresh(a):
     a.call("size_join")                           # "Größe", "Stärke": the other one of the two stays
     a.raw("89 02", "mov         dword ptr [edx],eax")
     ins(a, f"pop edx; dec [ebp+{steps}]; jg tune_step_next; mov [ebp+{steps}],0")
-    a.call("lists_changed")                       # which entry do "Figuren" / the items' grid equal now?
+    a.call("lists_changed")                       # which entry do "Fahrer" / the items' grid equal now?
     a.label("tune_step_refresh")
     a.call("tune_refresh")
     a.label("tune_step_done")
@@ -369,7 +369,7 @@ def emit_rows_refresh(a):
 
     # The new value of a row: eax = step * (+1 or -1), edx = the value's address, edi = row,
     # ebp = tune_T. Returns eax = value + eax, or on a "Tempo" row (ROW_OPP, the seven of
-    # "Figuren") the next value of TEMPO_STEPS in eax's direction (model.tempo_step); on "Karts"
+    # "Fahrer") the next value of TEMPO_STEPS in eax's direction (model.tempo_step); on "Karts"
     # (ROW_KARTS) at least kart_min, so two players keep a computer kart; below it KARTS_RANDOM
     # ("Zufall"), and right from there kart_min again; on the items' cells the next multiple of the
     # step (tempo_add_item). ebx = GameParameters. Keeps the other registers.
@@ -498,8 +498,8 @@ def emit_rows_refresh(a):
 
 def emit_tune_wrap(a):
     """A row of two values turns around (tune_wrap2): right on the second gives the first."""
-    # A row of two values (maximum - minimum = step, e.g. "Pro Figur", "Startplatz", "Verbessert"
-    # of "Figuren") turns around, as the game's own switches: below the minimum the maximum,
+    # A row of two values (maximum - minimum = step, e.g. "Pro Fahrer", "Startplatz", "Verbessert"
+    # of "Fahrer") turns around, as the game's own switches: below the minimum the maximum,
     # above the maximum the minimum (user, 2026-12-12). eax = the new value, edx = minimum,
     # ecx = the row's entry of tune_rows. Returns "equal" and eax = the value if the row has two
     # values, else "not equal" and eax as it was. Keeps the other registers.
@@ -527,7 +527,7 @@ def emit_tune_wrap(a):
 
 def emit_chars_keep(a):
     """The last character that is on stays on (chars_keep_one)."""
-    # "An" of "Figuren" (rows ROW_CHAR_ON..+6; user 2026-12-13: "at least one character always
+    # "An" of "Fahrer" (rows ROW_CHAR_ON..+6; user 2026-12-13: "at least one character always
     # stays on"): eax = the new value, edx = its address, edi = row, ebx = GameParameters. Returns eax
     # = 1 instead of 0 when no other character is on; keeps the other registers.
     a.label("chars_keep_one")
@@ -559,8 +559,8 @@ def emit_chars_keep(a):
 
 
 def emit_chars_names(a):
-    """The names of the page "Figuren" (chars_names): the row of the selected item in orange."""
-    # The eight names of "Figuren" (behind its explanation: the seven characters and "Du"), the one
+    """The names of the page "Fahrer" (chars_names): the row of the selected item in orange."""
+    # The eight names of "Fahrer" (behind its explanation: the seven characters and "Du"), the one
     # of the selected item's row in orange (char_of). esi = menu, ebp = tune_T.
     # Clobbers eax, ecx, edx.
     first = TUNE_LIMIT_ITEM["chars"] + 2
@@ -942,7 +942,7 @@ def emit_pages_input(a):
     ins(a, f"mov [ebx+{OWN_LIST}],0; call edit_leave; cmp [ebp+{at(a, 'km_tabedit')}],0; jne. tab_row")
     open_page(a, PAGE_TUNING)
     a.jmp("tune_out")
-    a.label("tune_sub_back_chars")                # "Figuren": its list (its cursor on the values' entry)
+    a.label("tune_sub_back_chars")                # "Fahrer": its list (its cursor on the values' entry)
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_CHARS, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_CHARS))
     a.jcc_short("jne", "tune_sub_back_itemd")
     ins(a, f"mov [ebx+{OWN_LIST}],{OWN_LIST_FIGL}; call edit_leave; cmp [ebp+{at(a, 'km_tabedit')}],0; jne. tab_row")
@@ -1010,7 +1010,7 @@ def emit_pages_input(a):
     for k, label in ((1, "edit_rename"), (2, "edit_delete"), (3, "edit_reset"), (4, "tune_sub_back")):
         a.raw("83 F9 %02X" % k, "cmp         ecx,%d" % k)
         a.jcc_near("je", label)
-    a.label("tune_sub_button")                    # "Gegner": "Figuren" or "Zurück"; "Items"; the grid's "Stärken"
+    a.label("tune_sub_button")                    # "Gegner": "Fahrer" or "Zurück"; "Items"; the grid's "Stärken"
     a.raw("83 BE 48 01 00 00 00", "cmp         dword ptr [esi+00000148h],0")   # (no item: a click beside every item)
     a.jcc_near("jl", "tune_out")
     a.raw("83 BE 40 01 00 00 %02X" % PAGE_ITEMD, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_ITEMD))
@@ -1063,7 +1063,7 @@ def emit_pages_input(a):
 def emit_edit_buttons(a):
     """The edit page's buttons: Speichern, Umbenennen, Löschen, Zurücksetzen (edit_save,
     edit_rename, edit_delete, edit_reset; own_rename, tune_out)."""
-    # The buttons of the edit pages of the tuning class, "Figuren" and "Items" (OWN_LIST; the lst_
+    # The buttons of the edit pages of the tuning class, "Fahrer" and "Items" (OWN_LIST; the lst_
     # routines: list_slots.py; esi = menu, ebx = GameParameters, ebp = tune_T). "Speichern" ("Kopie
     # speichern" of an own preset, which itself stays as it was): the values into the first free slot, then its
     # name; "Umbenennen" and "Löschen" (after the question) work on the own preset's slot; "Zurücksetzen" puts

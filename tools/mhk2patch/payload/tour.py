@@ -135,7 +135,7 @@ def emit_tour_state(a):
     a.raw("61", "popad")
     a.raw("C3", "ret")
     # The first order of the steps (model.tour_convert). The bits of the two pages change their places;
-    # step 3 ("Items") becomes 4, which opens "Pro Figur" too, with its page and the preset it starts with.
+    # step 3 ("Items") becomes 4, which opens "Pro Fahrer" too, with its page and the preset it starts with.
     a.label("tour_init_old")
     a.raw("8B 8B " + _le(TOUR_PEND), "mov         ecx,dword ptr [ebx+%08Xh]" % TOUR_PEND)
     both = 1 << TOUR_OLD_ITEMS | 1 << TOUR_OLD_CHARS
@@ -161,11 +161,11 @@ def emit_tour_state(a):
     or_bit(a, TOUR_PEND, TOUR_VARS)
     a.jmp("tour_init_mark")
 
-    # Step esi opens: "Pro Figur" and "Pro Item" start with a preset chosen that shows what they do, where
+    # Step esi opens: "Pro Fahrer" and "Pro Item" start with a preset chosen that shows what they do, where
     # "Standard" was chosen. ebx = GameParameters, ebp = tune_T. Keeps every register.
     a.label("tour_first")
     a.raw("60", "pushad")
-    a.call("tune_defaults")                               # (a save without the fields of "Figuren", "Items")
+    a.call("tune_defaults")                               # (a save without the fields of "Fahrer", "Items")
     for step, preset, std, first, choose in ((TOUR_CHARS, CHARS_PRESET_VALUE, CHARS_STD, CHARS_EQUAL, "figl_choose"),
                                              (TOUR_PERITEM, ITEM_PRESET_VALUE, ITEMS_STD, ITEMS_EQUAL, "itml_choose")):
         a.raw("83 FE %02X" % step, "cmp         esi,%d" % step)
@@ -293,7 +293,7 @@ def emit_tour_win(a):
     cmp_gp(a, ITEM_SPECIAL_VALUE, 0)
     a.jcc_short("jne", "tour_win_yes")
     a.jmp("tour_win_tune")
-    a.label("tour_win_%d" % TOUR_CHARS)                   # "Pro Figur" with a preset
+    a.label("tour_win_%d" % TOUR_CHARS)                   # "Pro Fahrer" with a preset
     a.call("opp_perchar")
     a.jcc_near("jne", "tour_win_tune")
     cmp_gp(a, CHARS_PRESET_VALUE, CHARS_STD)

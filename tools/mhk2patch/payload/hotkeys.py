@@ -12,7 +12,7 @@ from .items_list import f32
 from .ops import at, ins
 
 SEL, ITEMS = "[esi+0x148]", "[esi+0x134]"
-FIGL_WORDS = ROW_CHAR_TEMPO                 # the first row of a preset of "Figuren"
+FIGL_WORDS = ROW_CHAR_TEMPO                 # the first row of a preset of "Fahrer"
 
 
 def emit_hot_values(a):

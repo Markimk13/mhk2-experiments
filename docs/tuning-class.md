@@ -81,7 +81,7 @@ like in every class.
 | *Gravity* (*Schwerkraft*) | 25 to 300 % | 100 % | Gravity for the whole race: all karts and all loose objects |
 
 - The defaults are the 250 cc kart.
-- The percent values change the values of your character. So the characters keep their
+- The percent values change the values of your driver. So the drivers keep their
   differences. For example, Moorhuhn has more grip, and Hank brakes harder.
 - The values hold for **every kart in the race**, also for the computer karts.
 
@@ -140,7 +140,7 @@ An own preset saves itself: change its values with *Edit* and leave the page. Un
 *Reset* takes your changes back. *Save a copy* saves the values as another own
 preset. *Rename* opens the name page, and *Delete* empties the slot.
 
-The lists of [Characters](opponents.md#per-character) and [Items](items.md#per-item) have 8 own presets
+The lists of [Drivers](opponents.md#per-driver) and [Items](items.md#per-item) have 8 own presets
 each, saved in the same way.
 
 ### The line Pushing the limits
@@ -166,7 +166,7 @@ It does not judge how the kart feels for you.
 ### The line Top speed
 
 Below the line *Pushing the limits*, each tuning page shows the top speed of your values, for example
-*Top speed: about 220 km/h* for the defaults. The number is for the character that you chose last,
+*Top speed: about 220 km/h* for the defaults. The number is for the driver that you chose last,
 on flat ground, without power-ups. The siren and the power can go faster.
 
 ### The pause page
@@ -294,11 +294,11 @@ defaults. Badness 1 is a race where the karts were clearly stuck, put back or in
 
 The class copies, *Featherweight* (*Federgewicht*) and *Snail* (*Schnecke*) have 0 and 0.
 
-**Top speed.** The characters differ in weight and gearing. With the defaults: Moorhuhn and
+**Top speed.** The drivers differ in weight and gearing. With the defaults: Moorhuhn and
 Lesshuhn 220 km/h, Moorfrosch 203, Pumpkin 211, Schneemann 218, Kröt 193, Hank 214. The formula
 comes from about 420 runs on an endless straight: the kart jumped back 39 units each time it
 reached the end of the start straight of Egypt. The runs had values from all rows and all
-seven characters. Half of the runs are within 1.8 % of the line, 9 in 10 within 7 %, every
+seven drivers. Half of the runs are within 1.8 % of the line, 9 in 10 within 7 %, every
 preset within 2.5 %. The number is for 60 FPS physics (the switch on, or the game at 60 FPS).
 
 From about 220 km/h, the downforce and the weight press the kart down harder than its wheels

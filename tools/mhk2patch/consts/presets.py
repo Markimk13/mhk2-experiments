@@ -162,7 +162,7 @@ assert STARTPOS_MARK + 4 <= TUNE_VALUES - 0x80
 TOUR_MARK = STARTPOS_MARK + 4
 TOUR_MAGIC = 0x33554F54         # "TOU3"
 TOUR_MAGIC2 = 0x32554F54        # "TOU2": before TOUR_VARS
-# 1.14-pre98 to pre105 had "Items" (3) before "Pro Figur" (4); such a save is converted once (tour_init,
+# 1.14-pre98 to pre105 had "Items" (3) before "Pro Fahrer" (4); such a save is converted once (tour_init,
 # model.tour_convert): its step 3 becomes 4, so nothing that was open is locked again.
 TOUR_MAGIC_OLD = 0x52554F54     # "TOUR"
 TOUR_STEP, TOUR_DONE, TOUR_PEND = TOUR_MARK + 4, TOUR_MARK + 8, TOUR_MARK + 12
@@ -178,7 +178,7 @@ assert TOUR_PEND + 4 <= TUNE_VALUES - 0x80
 # everything (tour_open: it opens TOUR_TUNE_MORE too).
 TOUR_EDIT_ROWS = 2              # "Übersetzung", "Motorkraft"
 TOUR_STEPS = TOUR_EVERYTHING    # the steps of "Erweitert"
-TOUR_CHARS_EDIT = TOUR_ITEMS    # "Bearbeiten" and the own presets of "Figuren" come with "Items"
+TOUR_CHARS_EDIT = TOUR_ITEMS    # "Bearbeiten" and the own presets of "Fahrer" come with "Items"
 TOUR_OLD_ITEMS, TOUR_OLD_CHARS = 3, 4           # (in TOUR_MAGIC_OLD's order)
 assert (TOUR_CHARS, TOUR_ITEMS) == (TOUR_OLD_ITEMS, TOUR_OLD_CHARS)
 # The resets (1.14, RESET_ROWS): three dwords in the room of 1.9's OWN_OPP (unused since 1.10), the marker where 1.9's
@@ -195,7 +195,7 @@ assert FALL_OLD + 4 == TUNE_VALUES - 0x80 and LAPS_VALUE + 4 <= RESET_MARK
 TOUR_PAGES = TOUR_VARS
 TOUR_DONE_ALL = sum(1 << n for n in range(TOUR_TUNE, TOUR_PAGES + 1))
 TOUR_DONE_OLD = 1 << TOUR_TUNE | 1 << TOUR_TUNE_ALL      # (of TOUR_MAGIC2: the whole tuning page is open)
-# Per character (issue #41): the row "Pro Figur" and the 14 rows of the page "Figuren" in a
+# Per character (issue #41): the row "Pro Fahrer" and the 14 rows of the page "Fahrer" in a
 # highscore entry the game never reaches (50 cc, track 59; HS_USED): the marker, then one dword
 # per row from row 13 on. A save without the marker gets the defaults once (tune_defaults).
 CHARS_BASE = 0x234 + 58 * 0xB4  # 2AFCh
@@ -211,7 +211,7 @@ CHARS_END = PERCHAR_VALUE + 4 * (ROW_LAST + 1 - ROW_PERCHAR)
 CHARS_ON_MARK = CHARS_BASE + 0xB0
 CHARS_ON_MAGIC = 0x4E4F4746     # "FGON"
 assert CHARS_END <= CHARS_ON_MARK and CHARS_ON_MARK + 4 == CHARS_BASE + 0xB4
-# Up to 1.14-pre90 "Figuren" had one "Eigene" instead of the own slots (LIST_SLOT): while a built-in
+# Up to 1.14-pre90 "Fahrer" had one "Eigene" instead of the own slots (LIST_SLOT): while a built-in
 # preset was chosen, the player's own "Tempo" and "Verbessert" waited here as 14 words, in the order
 # of the rows, right in front of the marker of "An" (#41 point 2);
 # the other 15 values ("An", "Größe", "Du") as bytes in CHARS_OWN2. Only lists_defaults reads them, once.
@@ -219,13 +219,13 @@ CHARS_OWN_N = 2 * CHARS
 CHARS_OWN_VALUES = CHARS_ON_MARK - 2 * CHARS_OWN_N
 # "Größe" of the characters and "Du" (#41 point 4): rows 35..42 right behind "An" (CHAR_SIZE_VALUES,
 # SIZE_DU_VALUE); a save without this marker gets 100 % once. The marker sits in front of the own
-# values, so CHARS_ROOM dwords between CHARS_END and it stay free for later rows of "Figuren".
+# values, so CHARS_ROOM dwords between CHARS_END and it stay free for later rows of "Fahrer".
 CHAR_SIZE_VALUES = PERCHAR_VALUE + 4 * (ROW_CHAR_SIZE - ROW_PERCHAR)
 SIZE_DU_VALUE = PERCHAR_VALUE + 4 * (ROW_SIZE_DU - ROW_PERCHAR)
 CHARS_SIZE_MARK = CHARS_OWN_VALUES - 4
 CHARS_SIZE_MAGIC = 0x5A534746   # "FGSZ"
 CHARS_ROOM = (CHARS_SIZE_MARK - CHARS_END) // 4
-# The list of "Figuren" (2026-12-13): the chosen entry (CHARS_CHANGED, a built-in preset or an own slot;
+# The list of "Fahrer" (2026-12-13): the chosen entry (CHARS_CHANGED, a built-in preset or an own slot;
 # see LIST_OWN0), then the
 # own values of the rows ROW_CHAR_ON..ROW_LAST as bytes. No marker: a save of 1.14-pre24..pre40 had
 # its preset in PERCHAR_VALUE (2..5, CHARS_OLD_PRESET0) and zeros here; tune_defaults moves such a
@@ -240,7 +240,7 @@ assert CHARS_ROOM >= 0 and SIZE_DU_VALUE + 4 == CHARS_END
 
 
 # The page "Items" (issue #43): a highscore entry the game never reaches (50 cc, track 57; HS_USED),
-# next to the one of "Figuren": the marker, then one dword per row from ROW_ITEM_RESPAWN on: "Neue
+# next to the one of "Fahrer": the marker, then one dword per row from ROW_ITEM_RESPAWN on: "Neue
 # Box", "Spezial-Items", "Pro Item" (+0Ch) and the cells of the grid (point 3, +10h on, in the order
 # of ITEM_CELLS; "Tempo", the last one since 1.14-pre220, in a dword that was 0 before), then the chosen entry of
 # the list (ITEM_PRESET_VALUE, as CHARS_PRESET_VALUE) and the marker of point 3
@@ -347,13 +347,13 @@ assert ITEMS_END == CHARS_BASE and ITEM_SPECIAL_VALUE + 4 <= ITEM_PERITEM_VALUE
 assert ITEM_CELL_VALUES + 4 * len(ITEM_CELLS) <= ITEM_PRESET_VALUE < ITEMS3_MARK < ITEMS_END
 assert ITEM_OWN_VALUES + 4 * ITEM_CELLS_36 <= ITEMS_BASE
 assert ITEM_CELL_VALUES + 4 * ITEM_CELL_LIFE0 == ITEMS_BASE + 0x94   # point 3's room for them: +94h..+A3h
-# The own slots of the lists of "Figuren" and "Items" (user 2026-12-19): eight each in the highscore
+# The own slots of the lists of "Fahrer" and "Items" (user 2026-12-19): eight each in the highscore
 # entries 48..55 (50 cc, tracks 49..56, which the game never reaches; HS_USED), two slots per entry. Both
-# lists have the same slot: room for 36 values as words (the 29 rows of "Figuren", the 36 cells of "Items"), a name
+# lists have the same slot: room for 36 values as words (the 29 rows of "Fahrer", the 36 cells of "Items"), a name
 # of up to 15 characters (empty: "Eigene N"), a word "filled" (1). Behind the old own values in entry 56:
 # the marker, the preset each list copied last (as TUNE_LAST: the base of "(geändert)", "Speichern" and
 # "Zurücksetzen") and which page the question and the name page work for (OWN_LIST: 0 the tuning
-# class, 1 "Figuren", 2 "Items"; the slot is OWN_CUR for all three). A save without the marker gets empty
+# class, 1 "Fahrer", 2 "Items"; the slot is OWN_CUR for all three). A save without the marker gets empty
 # slots, and own values other than "Standard" become slot 1 (lists_defaults, model.list_migrate).
 LIST_BASE = 0x234 + 48 * 0xB4   # 23F4h
 LIST_VALUES = 36

@@ -1,4 +1,4 @@
-"""The eight own slots of the lists of "Figuren" and "Items" (#43, #41): their place in settings.dat,
+"""The eight own slots of the lists of "Fahrer" and "Items" (#43, #41): their place in settings.dat,
 which entry the values equal (model.list_match), the base of "Speichern" and "Zurücksetzen"
 (list_base), the old single "Eigene" as slot 1 (list_migrate), the names, the keys."""
 import unittest

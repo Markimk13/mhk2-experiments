@@ -330,7 +330,7 @@ def emit_edit_page(a):
     a.call("sub_y")
     arrow_row(a, "50", "push        eax")
     ins(a, "add esp,64")                          # (arrow_row has freed 64)
-    a.raw("50", "push        eax")                # a row hidden by "Pro Figur": a label (the keys skip it)
+    a.raw("50", "push        eax")                # a row hidden by "Pro Fahrer": a label (the keys skip it)
     a.raw("8B C7", "mov         eax,edi")
     a.call("opp_item_map")
     a.call("opp_hidden")
@@ -361,9 +361,9 @@ def emit_edit_page(a):
     a.call("edit_btns")
     a.raw("BF " + _le(TUNE_Y_LIMIT["kart"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["kart"]))   # (the text routine clobbers eax)
     a.jmp("sub_build_limit")
-    a.label("sub_build_back")                     # "Strecke": "Zurück"; "Gegner": "Figuren", "Zurück"
+    a.label("sub_build_back")                     # "Strecke": "Zurück"; "Gegner": "Fahrer", "Zurück"
     ins(a, f"cmp ebx,{PAGE_RESET}; jne sub_build_opp; mov eax,{TXT_NEXT}; mov edx,{TUNE_Y_BACK}; call tune_button; mov edi,{TUNE_Y_LIMIT['opp']}; jmp. sub_build_limit", "sub_build_opp:")
-    # "Figuren" only while "Pro Figur" is on, right below it (in the place of the hidden "Tempo");
+    # "Fahrer" only while "Pro Fahrer" is on, right below it (in the place of the hidden "Tempo");
     # else an empty label, so the items keep their numbers (user, 2026-12-12)
     a.raw("B8 " + _le(OPP_ITEM_PERCHAR + 1), "mov         eax,%s" % _imm(OPP_ITEM_PERCHAR + 1))
     a.call("sub_y")
@@ -490,7 +490,7 @@ def emit_edit_page(a):
     a.raw("C2 04 00", "ret         4")
 
     # The y of row n of page ebx (the edit page a little closer, with a gap before "Schwerkraft").
-    # ("Figuren" is built by chars_build.)
+    # ("Fahrer" is built by chars_build.)
     # Returns eax. Keeps the other registers.
     a.label("sub_y")
     a.raw("83 FB %02X" % PAGE_KART, "cmp         ebx,%s" % _imm(PAGE_KART))
@@ -501,7 +501,7 @@ def emit_edit_page(a):
     a.jcc_short("jae", "sub_y_opp")
     a.raw("83 F8 %02X" % (OPP_ITEM_PERCHAR + 1), "cmp         eax,%s" % _imm(OPP_ITEM_PERCHAR + 1))
     a.jcc_short("jb", "sub_y_rows")
-    a.raw("48", "dec         eax")               # the walkthrough: up into the place of "Pro Figur",
+    a.raw("48", "dec         eax")               # the walkthrough: up into the place of "Pro Fahrer",
     t_tour(a, TOUR_KARTS)                         # ... and of "Startplatz"
     a.jcc_short("jae", "sub_y_rows")
     a.raw("48", "dec         eax")
@@ -515,7 +515,7 @@ def emit_edit_page(a):
     a.jmp_short("sub_y_rows")
     ins(a, "sub_y_second:; test eax,eax; je sub_y_rows; jmp sub_y_gap")        # a gap above "Pro Item" and above the resets
     a.label("sub_y_opp")
-    ins(a, f"cmp eax,{OPP_ITEM_PERCHAR}; jb sub_y_rows; sub_y_gap:; imul eax,eax,{TUNE_Y_STEP}; add eax,{TUNE_Y0 + OPP_Y_GAP}; ret")   # "Gegner": a gap above "Pro Figur"
+    ins(a, f"cmp eax,{OPP_ITEM_PERCHAR}; jb sub_y_rows; sub_y_gap:; imul eax,eax,{TUNE_Y_STEP}; add eax,{TUNE_Y0 + OPP_Y_GAP}; ret")   # "Gegner": a gap above "Pro Fahrer"
     a.label("sub_y_rows")
     a.raw("6B C0 %02X" % TUNE_Y_STEP, "imul        eax,eax,%s" % _imm(TUNE_Y_STEP))
     a.raw("05 " + _le(TUNE_Y0), "add         eax,%s" % _imm(TUNE_Y0))
@@ -537,7 +537,7 @@ def emit_edit_page(a):
     a.raw("05 " + _le(EDIT_Y0), "add         eax,%s" % _imm(EDIT_Y0))
     a.raw("C3", "ret")
 
-    # The five buttons of an edit page (the tuning class, "Figuren", the grid of "Items"): an own preset
+    # The five buttons of an edit page (the tuning class, "Fahrer", the grid of "Items"): an own preset
     # (edi = its slot) has five, a built-in one (edi = -1) three of them, at other x. esi = menu, ebp = tune_T. Clobbers
     # eax, ecx, edx.
     a.label("edit_btns")
@@ -678,10 +678,10 @@ def emit_edit_page(a):
 
 
 def emit_chars_page(a):
-    """The page "Figuren" (chars_build, issue #41): "An", "Tempo", "Verbessert", "Größe" and "Stärke" of each
+    """The page "Fahrer" (chars_build, issue #41): "An", "Tempo", "Verbessert", "Größe" and "Stärke" of each
     character in columns, one row per character with its name, the row "Du" with only "Größe" and
     "Stärke", "Zurück", the explanation of the selected row."""
-    # The page "Figuren" (ecx = menu, eax = the page): first the columns of CHARS_COLS ("An",
+    # The page "Fahrer" (ecx = menu, eax = the page): first the columns of CHARS_COLS ("An",
     # "Tempo", "Verbessert", "Größe", "Stärke"), seven each, the last two with an eighth, "Du" (the rows of
     # CHARS_ITEM_ROWS; the keys step down the first column, then the next), "Zurück", the "Am
     # Limit" line (always empty here), the explanation of the selected row, the eight names (empty

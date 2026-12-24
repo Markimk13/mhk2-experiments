@@ -48,7 +48,7 @@ class Rival(unittest.TestCase):
         tempo[4], smart[4] = TEMPO_MAX, 1
         self.assertTrue(model.ach_rival(0, 1, 2, perchar=PERCHAR_ON, char=4, char_tempo=tempo, char_smart=smart))
         self.assertFalse(model.ach_rival(0, 1, 2, perchar=PERCHAR_ON, char=3, char_tempo=tempo, char_smart=smart))
-        # the rows do not count with "Pro Figur" on
+        # the rows do not count with "Pro Fahrer" on
         self.assertFalse(model.ach_rival(0, 1, 2, tempo=TEMPO_MAX, new_value=1, perchar=PERCHAR_ON, char=3,
                                          char_tempo=tempo, char_smart=smart))
         # the preset Rival with Schneemann as the one computer kart
@@ -67,7 +67,7 @@ class Pros(unittest.TestCase):
         self.assertFalse(model.ach_pros(1, 4, 1, KARTS_MAX, on, CHARS_PROS))
         self.assertFalse(model.ach_pros(0, 4, 1, KARTS_MAX, on, CHARS_CHANGED))      # changed values
         self.assertFalse(model.ach_pros(0, 4, 1, KARTS_MAX, on, LIST_OWN0))          # an own preset
-        self.assertFalse(model.ach_pros(0, 4, 1, KARTS_MAX, PERCHAR_OFF, CHARS_PROS))  # "Pro Figur" off
+        self.assertFalse(model.ach_pros(0, 4, 1, KARTS_MAX, PERCHAR_OFF, CHARS_PROS))  # "Pro Fahrer" off
 
 
 class David(unittest.TestCase):

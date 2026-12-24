@@ -724,7 +724,7 @@ def emit_champ_tables(a):
 
     # Do the "Gegner" settings differ from the stock race (issue #41 point 3; model.opp_custom)?
     # eax = GameParameters. Returns "not equal" if they do; keeps every register. Custom: the
-    # karts (kart_setting) other than 7 ("Zufall" too), with "Pro Figur" off "Tempo" other than "Standard" (a save
+    # karts (kart_setting) other than 7 ("Zufall" too), with "Pro Fahrer" off "Tempo" other than "Standard" (a save
     # without STD_MARK has "Standard"), and with it on (opp_perchar; the row "Tempo" is hidden then) a character's
     # "Tempo" other than "Standard" or a character switched off (a save without CHARS_ON_MARK has
     # every one on) or a size ("Größe" of a character or "Du", #41 point 4) other than 100 % (a save

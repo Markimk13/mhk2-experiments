@@ -431,7 +431,7 @@ def emit_more_karts(a, crash_log=False):
     a.raw("85 FF", "test        edi,edi")
     a.jcc_short("jne", "kart_char_first")
     a.call("kart_champ")                                  # once per race: kart 0 comes first
-    a.call("kart_h")                                      # ... and the characters of "Figuren"
+    a.call("kart_h")                                      # ... and the characters of "Fahrer"
     a.raw("8B C8", "mov         ecx,eax")
     t_mov(a, "eax", GP_POINTER)
     a.call("chars_list")
@@ -459,7 +459,7 @@ def emit_more_karts(a, crash_log=False):
 
     # The character of a kart at the race start (model.kart_char): eax = the kart number -> eax =
     # the character, also into km_char (and its bit into km_omask for karts 1..). Its slot's
-    # (kart_slot), with "Pro Figur" for a computer kart the list of chars_list in turn. ebp = tune_T,
+    # (kart_slot), with "Pro Fahrer" for a computer kart the list of chars_list in turn. ebp = tune_T,
     # keeps the other registers.
     a.label("kart_pick")
     a.raw("51", "push        ecx")
@@ -502,9 +502,9 @@ def emit_more_karts(a, crash_log=False):
     a.raw("59", "pop         ecx")
     a.raw("C3", "ret")
 
-    # The characters the computer karts take in turn with "Pro Figur" (model.char_order): eax =
+    # The characters the computer karts take in turn with "Pro Fahrer" (model.char_order): eax =
     # GameParameters, ecx = the human players (1 or 2), ebp = tune_T. First the characters of slots
-    # ecx..6 that are on ("An" of "Figuren"; every one without its marker), then those of slots
+    # ecx..6 that are on ("An" of "Fahrer"; every one without its marker), then those of slots
     # 0..ecx-1; none on: slots ecx..6. Into km_clist, km_cn. Returns eax = how many, edx = how many
     # of them no human drives; keeps the other registers.
     a.label("chars_list")

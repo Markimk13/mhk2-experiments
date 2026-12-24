@@ -1,5 +1,5 @@
 """The settings per item of "Items" (#43 point 3): the cells of the grid (items_edit), the list of presets
-(itml_build, itml_update: list_build and list_input of the list of "Figuren"; its entries and own
+(itml_build, itml_update: list_build and list_input of the list of "Fahrer"; its entries and own
 slots: list_slots.py), the grid of the settings per item (itemd_build).
 """
 import struct

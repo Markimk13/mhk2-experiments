@@ -1,4 +1,4 @@
-"""The tables ("Figuren", the grid of "Items", an item's variants; GRID_PAGES): the arrow keys move from cell to cell
+"""The tables ("Fahrer", the grid of "Items", an item's variants; GRID_PAGES): the arrow keys move from cell to cell
 (grid_nav), Enter opens and closes a cell (grid_enter, grid_back). And the keys for more than one step (key_step).
 """
 from ..consts import *

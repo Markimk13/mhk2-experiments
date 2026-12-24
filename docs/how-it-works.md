@@ -168,7 +168,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   title when the selection moves. `hot_what` finds out which keys do something on the item and what *Entf* brings back: the
   game's value, that of a built-in preset or that of an own one (`HOT_BACK`, `hot_from`). For the variants, `vars_what` does it.
 - ***Zufall* and *Standardwerte* of a tab** (1.14, `payload/advanced.py`). They change the tab in `km_tab`, the open one.
-  *Zufall* leaves the switches *Pro Figur* and *Pro Item* and every hidden row alone (`opp_hidden`). *Zufall* uses the draws of the three lists' own *Zufall*. The
+  *Zufall* leaves the switches *Pro Fahrer* and *Pro Item* and every hidden row alone (`opp_hidden`). *Zufall* uses the draws of the three lists' own *Zufall*. The
   other rows of *Gegner*, *Items* and *Strecke* each take a value of a table (`ERW_DRAWS`, the game's `rand() % n`).
 - **More karts** (1.14). The race setup (fn 0x408540) makes 7 cars when a race has computer
   karts (`mov esi, 7` at 0x409443). The hook `kart_count` takes the value of *Computer-Karts*
@@ -213,34 +213,34 @@ and 7700 bytes of data in a new section, `.mod200`.
   empties the C runtime's buffer. `kart_seek` skips the fseek while the stream's position,
   `_ptr` and `_cnt` are those of the last read (`kart_fread`). A race with 50 karts loads in 1.5 s
   instead of 24 s.
-- **Pro Figur** (1.14, issue #41). The row's value is 0 *Aus* or 1 *An*. With *An*,
-  `opp_perchar` makes the race read the rows of *Figuren*: *Tempo* and *Verbessert* per character
+- **Pro Fahrer** (1.14, issue #41). The row's value is 0 *Aus* or 1 *An*. With *An*,
+  `opp_perchar` makes the race read the rows of *Fahrer*: *Tempo* and *Verbessert* per character
   instead of the two rows of *Gegner*. The button *Alle Vorlagen* opens a list (menu page 0x20,
   `figl_build` / `figl_update`) of ten built-in presets and eight own slots, built like the tuning
   page. Its *Bearbeiten* opens the page with the values. The race reads only the rows.
-- **Own slots of the lists** (1.14, issue #43). The lists of *Figuren* and *Items* work alike
+- **Own slots of the lists** (1.14, issue #43). The lists of *Fahrer* and *Items* work alike
   (`payload/list_slots.py`, emitted once per list with the prefix `figl_` or `itml_`). Entry 0 is
   *Geändert*, 1.. the built-in presets, 0x20 to 0x27 the own slots, so a later preset moves no slot.
-  `_choose` copies an entry's values (29 of *Figuren*, 37 of *Items*) into the rows and notes it as the
+  `_choose` copies an entry's values (29 of *Fahrer*, 37 of *Items*) into the rows and notes it as the
   one copied last. After each step `lists_changed` looks up which entry the rows equal now: the one
   copied last, then the built-in ones, then the slots, else 0. The edit pages, the question page and
-  the name page of the tuning class serve all three lists: `OWN_LIST` (0 tuning, 1 *Figuren*, 2
+  the name page of the tuning class serve all three lists: `OWN_LIST` (0 tuning, 1 *Fahrer*, 2
   *Items*) picks the routines (`lst_tab`). The Python mirrors are `model.list_match`, `list_base` and
   `list_migrate`.
 - **Wide names.** `name_wide` adds up the widths of a name's characters (`name_widths`). Above 178 the
   lists, the rows of the tabs and the titles of the edit pages take a text with a smaller scale.
-- **Zufall** (1.14, issue #43). The tuning page and the lists of *Figuren* and *Items* have a button
+- **Zufall** (1.14, issue #43). The tuning page and the lists of *Fahrer* and *Items* have a button
   *Zufall* at the left end of the button row. Enter on it calls `random_preset`: rand(n − 1) over the n built-in presets,
   stepping over the one chosen now (rand(n) when an own slot or nothing is chosen;
   `rand` is the game's 0x4922D0). The preset drawn goes through the same code as Enter on it
   (`preset_load` with `TUNE_LAST`, `figl_choose`, `itml_choose`), and the page is built anew with
   the cursor on it. Nothing is drawn at the race start.
 - **Characters per kart.** At the race start, `kart_char` (0x409833, before the Car load at
-  0x409847) gives each kart number its character: humans and *Pro Figur* off take their slot's
+  0x409847) gives each kart number its character: humans and *Pro Fahrer* off take their slot's
   character, computer karts take the characters that are on (*An*) in turn. The result is the
   byte `km_char[k]` in `.mod200d`. *Tempo*, *Verbessert* and the result pages' names read it.
 - **Kart size** (1.14, issues #41 and #19). At the race start `kart_size_pick` writes each kart's
-  size in percent into the byte `km_size[k]`: 100 unless the race has computer karts, *Pro Figur*
+  size in percent into the byte `km_size[k]`: 100 unless the race has computer karts, *Pro Fahrer*
   is on and the save has the sizes (`km_szon`). Humans get the row *Du*, computer karts the
   *Größe* of their character. *Stärke* goes into `km_str[k]`, the kart's mass in percent: the size
   when *Stärke* says *wie Größe*.
@@ -354,13 +354,13 @@ and 7700 bytes of data in a new section, `.mod200`.
     (`key_fall`: the animation, the sound, `fall_t`). It does nothing in the animations 10, 11, 15, 20 and 24. A key
     that is still held after its drop does not start the next one: `km_key` keeps the race time at which it was last read.
 - **Highscore lists of own settings** (1.14, issue #41). `ch_custom` decides from the live
-  settings whether a championship is custom: karts other than 7, with *Pro Figur* off a *Tempo* other than
-  *Standard*, and with *Pro Figur* on a character's *Tempo* other than *Standard*, a character off or a size
+  settings whether a championship is custom: karts other than 7, with *Pro Fahrer* off a *Tempo* other than
+  *Standard*, and with *Pro Fahrer* on a character's *Tempo* other than *Standard*, a character off or a size
   other than 100. A custom championship adds 2 to its championship index before the game folds
   it into the class's block, so it uses free entries of the championship tables. The highscore
   browser shows these lists as classes 22 to 27.
 - **Hidden rows have no effect** (1.14, issue #41). `opp_hidden` says which rows a tab hides: *Tempo* and *Verbesserte
-  Gegner* while *Pro Figur* is on, *Spezial-Items* while *Pro Item* is on, and what the walkthrough has not opened. Each
+  Gegner* while *Pro Fahrer* is on, *Spezial-Items* while *Pro Item* is on, and what the walkthrough has not opened. Each
   reader of a row asks the same questions first (`opp_perchar`, `items_peritem`, `vars_on`, `tour_open`): the race, `ch_custom`,
   `ch_opp_stock`, `tour_win` and the lines. The cell *Spezial* of an item with own variants does not count either
   (`items_custom`). `erw_std` and `erw_random` leave the hidden rows alone. The values stay in the save.
@@ -565,10 +565,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   second step (all presets, two rows of *Bearbeiten*), 12 the variants of the items. A save without the
   marker gets its start from the unlocked class and the won championships (`tour_state`,
   `tour_init`).
-- **The first order.** 1.14-pre98 to pre105 had *Items* as step 3 and *Pro Figur* as step 4 (marker
+- **The first order.** 1.14-pre98 to pre105 had *Items* as step 3 and *Pro Fahrer* as step 4 (marker
   "TOUR"). `tour_init` converts such a save once (`tour_convert` in `model.py`): step 3 becomes
   4, the other steps keep their number. So nothing that was open is locked again. Step 3 gets
-  *Pro Figur* on top, with its page.
+  *Pro Fahrer* on top, with its page.
 - **The variants.** Bit 12 is the last step of *Erweitert* without a number of its own: step 6 stays
   the highest. `tour_win_vars` sets it for a championship won with *Pro Item* and own values. A save with the marker
   "TOU2" (1.14-pre) converts once: with step 6 and the whole tuning page open, it gets bit 12 and its page
@@ -591,7 +591,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The page.** `main_build` asks `tour_due` before it builds the main menu. If a page waits, it
   writes page 2Dh into the page number that `Menu::SetPage` (0x413DE0) reads again after its
   builders. One page comes for each visit; `items_on` allows the next one at a race start.
-- **The lines under *Erweitert*.** `erw_opp` and `erw_items` write the changed values. When *Pro Figur*
+- **The lines under *Erweitert*.** `erw_opp` and `erw_items` write the changed values. When *Pro Fahrer*
   or *Pro Item* is on and open, the name of the chosen preset follows them (`erw_parts` in `model.py`).
   They return 0 when nothing is changed or the walkthrough has the part closed. `erw_text` writes one line each for
   *Tuning* (in the tuning class, always), *Gegner*, *Items* and the resets (only what is changed). Then it asks
@@ -599,7 +599,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   below a changed line. Own settings always have a line, because a hidden row does not count. `erw_lines` (the pause page) has no grey line. `km_erwn` counts the lines. From the second on, each puts the button higher (`CHAMP_Y_ERW_UP`). With four lines, `champ_rect` draws the picture smaller (`CHAMP_PICTURE_SMALL`).
 - **The texts of the tabs** (`payload/changes.py`). `erw_row_tune`, `erw_row_opp` and
   `erw_row_items` write what the preset does, without its name and the other settings, which the rows show. A built-in preset of
-  *Figuren* or *Items* has the text of its list. For all others, `chg_tune`, `chg_chars` and
+  *Fahrer* or *Items* has the text of its list. For all others, `chg_tune`, `chg_chars` and
   `chg_items` fill a table with a score and a value per subject (character or item) and property. The
   score is the ratio to the base value in %, so 50 % and 200 % both count 200. The base is the game's
   value, or for changed values the preset they started from. `chg_all` moves what all subjects share to
@@ -608,7 +608,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   `chg_put` takes whole entries while there is room and counts the rest. `erw_wrap` breaks a long text into lines of about the same width,
   but never in front of a number. `erw_row` and `changes_*` in `model.py` do the same in Python.
 - **Hidden rows.** `tour_hide` turns an item into an empty label, so the items keep their numbers
-  and the keys skip it. `list_short` does this for the own column of *Figuren* and *Items*,
+  and the keys skip it. `list_short` does this for the own column of *Fahrer* and *Items*,
   `tour_pick_build` and `tour_pick_mid` for the tuning page.
 
 ## Challenges
@@ -908,8 +908,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   counters through `ach_remap4`, all but that bit, so *Tempo 200 %* is not carried over. Three new
   bits follow at the end (*Hundert gegen 49*, *Profis*, *David gegen Goliath*). `ach_gegner`
   checks a race won (from `st_finish`): the karts of the race (`km_n`) minus the human players,
-  for *Kopf an Kopf* the one computer kart's *Tempo* and *Verbessert* (with *Pro Figur* those of
-  its character in `km_char`), for *Profis* the class, *Pro Figur* on and the preset *Profis* chosen, for
+  for *Kopf an Kopf* the one computer kart's *Tempo* and *Verbessert* (with *Pro Fahrer* those of
+  its character in `km_char`), for *Profis* the class, *Pro Fahrer* on and the preset *Profis* chosen, for
   *David gegen Goliath* the sizes of every kart in `km_size` (only when `km_szon` is 1).
   `ach_hundred` runs on the trophy page, once per championship: 250 cc, one player, 50 karts,
   `km_pts` of kart 0 at 100, and `ch_opp_stock` (the check of the highscore lists of own
@@ -1149,18 +1149,18 @@ patch keeps its records.
   | 0x2DB0 | `BACK` (1.14): *Startplatz* is the dword at 0x2E74: 0 *nach Wertung*, 1 *ganz hinten*. Without it, 0. |
   | 0x2DB4 | `TOUR` (1.14): the [walkthrough](#walkthrough): the step at 0x2DB8, the pages done at 0x2DBC, the pages that wait at 0x2DC0. Without it, the game takes the start from the won championships. |
   | 0x2DC4 | Only builds 1.14-pre134 to pre163: *Runterfall-Zeit*, 0 to 400 %, with the marker `FALL` at 0x2D8C. The game turns it once into *Wasser / Abgrund*, 1.25 s for 100 % rounded to half a second (100 % is *Standard*). |
-- **Pro Figur and Figuren** (1.14). A highscore entry that the game never reaches: 50 cc, track
+- **Pro Fahrer and Fahrer** (1.14). A highscore entry that the game never reaches: 50 cc, track
   58, offset 0x2AFC, 0xB4 bytes:
 
   | Offset | Content |
   | --- | --- |
-  | 0x2AFC | `FIGR`: this save has the rows below. Without it, *Pro Figur* is off, every *Tempo* *Standard*, every *Verbessert* off. |
-  | 0x2B00 | *Pro Figur*: 0 *Aus*, 1 *An*. Up to 1.14-pre40, 2..5 were the four presets: the game converts them once to *An* with that preset chosen. |
+  | 0x2AFC | `FIGR`: this save has the rows below. Without it, *Pro Fahrer* is off, every *Tempo* *Standard*, every *Verbessert* off. |
+  | 0x2B00 | *Pro Fahrer*: 0 *Aus*, 1 *An*. Up to 1.14-pre40, 2..5 were the four presets: the game converts them once to *An* with that preset chosen. |
   | 0x2B04 | *Tempo* of the seven characters (dwords, *Standard* = −125) |
   | 0x2B20 | *Verbessert* of the seven characters (0 or 1) |
   | 0x2B3C | *An* of the seven characters (0 or 1) |
   | 0x2B58 | *Größe* of the seven characters, then *Du* at 0x2B74. The low byte is the size in percent (50..200), the next one *Stärke*: 0 *wie Größe*, 1..16 for 50..200 % in steps of 10. So a save without *Stärke* reads as *wie Größe*. |
-  | 0x2B78 | The chosen entry of the list *Figuren*: 0 *Geändert*, 1..10 the presets, 0x20..0x27 the own slots |
+  | 0x2B78 | The chosen entry of the list *Fahrer*: 0 *Geändert*, 1..10 the presets, 0x20..0x27 the own slots |
   | 0x2B7C | Not used any more. Up to 1.14-pre90: *An*, *Größe* and *Du* of the single *Eigene* while a preset is chosen (15 bytes) |
   | 0x2B8C | `FGSZ`: this save has the sizes. Without it, every size is 100. |
   | 0x2B90 | Not used any more. Up to 1.14-pre90: *Tempo* and *Verbessert* of the single *Eigene* (14 words) |
@@ -1213,8 +1213,8 @@ patch keeps its records.
   | 0xA3A8 | 0 to 6, behind block 8 in the last run of variants |
   | 0x8FA0, 0x9518 | 7, in two halves of four items, behind the names in the first two runs |
   | 0x9A90, 0xA008 | 8, in two halves, behind the names in the third and the fourth run |
-- **Own presets of Figuren and Items** (1.14). The free highscore entries 48 to 55, offset 0x23F0:
-  eight slots of *Figuren*, then eight of *Items* at 0x26C0, 90 bytes each: the values as 36 words (*Figuren*
+- **Own presets of Fahrer and Items** (1.14). The free highscore entries 48 to 55, offset 0x23F0:
+  eight slots of *Fahrer*, then eight of *Items* at 0x26C0, 90 bytes each: the values as 36 words (*Fahrer*
   uses 29), the name (16 bytes, empty: *Eigene N*) and a word that is 1 in a filled slot.
   The 37th value of *Items*, *Tempo* of the Lenkrakete, is apart: a word per slot at 0xA568, behind the names of the first variants, stored
   XOR 100. In entry 56:
@@ -1222,9 +1222,9 @@ patch keeps its records.
   | Offset | Content |
   | --- | --- |
   | 0x2A20 | `LOT8`: this save has the slots. Without it, the slots are emptied once, and the values of the single *Eigene* of 1.14-pre become slot 1, unless they equal *Standard*. A chosen *Eigene* stays chosen as that slot. |
-  | 0x2A24 | The entry of *Figuren* copied last |
+  | 0x2A24 | The entry of *Fahrer* copied last |
   | 0x2A28 | The entry of *Items* copied last |
-  | 0x2A2C | The list whose slot the question page or the name page is for: 0 tuning, 1 *Figuren*, 2 *Items* |
+  | 0x2A2C | The list whose slot the question page or the name page is for: 0 tuning, 1 *Fahrer*, 2 *Items* |
 - **Stats** (1.12). The highscore entry of 50 cc, track 9, offset 0x7D0, marker `STA2`. See
   [Stats and achievements](#stats-and-achievements).
 

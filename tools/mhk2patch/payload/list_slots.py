@@ -1,4 +1,4 @@
-"""The entries of the preset lists of "Figuren" and "Items" and their eight own slots (user 2026-12-19):
+"""The entries of the preset lists of "Fahrer" and "Items" and their eight own slots (user 2026-12-19):
 where an entry's values are, which one the values equal now, choose, save, clear and reset
 (emit_list_slots, model.list_match); the old single "Eigene" of a save becomes slot 1
 (emit_lists_defaults, model.list_migrate); the slot routines of the list whose edit page is open, the

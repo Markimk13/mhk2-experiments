@@ -250,7 +250,7 @@ def emit_change_emit(a):
     ins(a, f"chg_emit:; push esi; sub esp,{subj + 4}; cmp [ebp+{km('km_chgkind')}],{CHG_TUNE}; je. chg_emit_next; xor ecx,ecx",
         f"chg_emit_cmp:; mov al,byte [ebp+ecx+{km('km_chgon')}]; cmp al,byte [ebp+ecx+{km('km_chgwas')}]; jne chg_emit_only",
         f"inc ecx; cmp ecx,{ALL}; jb chg_emit_cmp; jmp. chg_emit_next",
-        # who takes part: "Alle Figuren", "Nur ...", "Ohne ..." (edx = km_chgnur = 1: the names of those who do)
+        # who takes part: "Alle Fahrer", "Nur ...", "Ohne ..." (edx = km_chgnur = 1: the names of those who do)
         f"chg_emit_only:; mov ecx,[ebp+{km('km_chgkind')}]; add ecx,{CHARS - CHG_CHARS}; mov eax,[ebp+{km('km_chgalive')}]; xor edx,edx; inc edx",
         f"cmp eax,ecx; jne chg_emit_part; mov [ebp+{km('km_chgnur')}],edx; mov esi,esp; lea eax,[ecx+{TXT_CHG_EVERY0 - CHARS}]; call chg_str; jmp. chg_emit_only_put",
         f"chg_emit_part:; add eax,eax; cmp eax,ecx; jle chg_emit_few; dec edx", f"chg_emit_few:; mov [ebp+{km('km_chgnur')}],edx; lea esi,[esp+{names}]",
@@ -305,7 +305,7 @@ def emit_row_names(a):
 
 
 def row_preset(a, p):
-    """The start of erw_row_opp / erw_row_items: "Pro Figur" / "Pro Item" off: what the tab sets, to esp; a built-in
+    """The start of erw_row_opp / erw_row_items: "Pro Fahrer" / "Pro Item" off: what the tab sets, to esp; a built-in
     preset's description to ROW_L. (The rows show their values and the name: user 2026-12-22.)"""
     on, preset, n, text0, tab = {"opp": ("opp_perchar", CHARS_PRESET_VALUE, len(CHAR_PRESETS), TXT_ERW_D_FIGL0, TXT_OPP_TAB),
                                  "items": ("items_peritem", ITEM_PRESET_VALUE, len(ITEM_PRESETS), TXT_ERW_D_ITML0, TXT_ITEMS_TAB)}[p]

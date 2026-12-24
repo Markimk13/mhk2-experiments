@@ -1,4 +1,4 @@
-"""The lists of presets of "Figuren" (2026-12-13, #41) and "Items", built like the tuning page: a list's page
+"""The lists of presets of "Fahrer" (2026-12-13, #41) and "Items", built like the tuning page: a list's page
 (list_build) and input (list_input), the draw of "Zufall" (random_preset). The entries and the own
 slots are in list_slots.py.
 """
@@ -84,7 +84,7 @@ def list_short(a, L):
 
 
 def list_build(a, L):
-    """A list of presets as the menu builds it (L.p + "_build"; the list of "Figuren": figl_build; of
+    """A list of presets as the menu builds it (L.p + "_build"; the list of "Fahrer": figl_build; of
     "Items": itml_build). L: the list's names (FIGL_LIST, ITML_LIST)."""
     # The list (ecx = menu), as the tuning page: the entries of FIGL_ENTRIES (a <scale 0.6> button each,
     # the one the values equal green; an empty own slot, and "Geändert" while the values equal a
@@ -232,7 +232,7 @@ def list_input(a, L):
     # Navigate steps by item number and still serves the mouse); the entry under the cursor shows its
     # description; Enter on an entry chooses it and moves on to "Bearbeiten" (Enter again edits it, Esc leaves; 1.14); Enter on "Zufall"
     # (#43 point 5) chooses a built-in preset at random and the cursor lands on it; "Bearbeiten" opens
-    # the details page, "Zurück" and back go to "Gegner" (the cursor on "Figuren").
+    # the details page, "Zurück" and back go to "Gegner" (the cursor on "Fahrer").
     a.label(L.p + "_update")
     a.raw("53", "push        ebx")
     a.raw("56", "push        esi")
@@ -327,7 +327,7 @@ def list_input(a, L):
     a.call("random_preset")
     a.raw("40", "inc         eax")
     a.call(L.p + "_choose")
-    ins(a, f"mov [ebx+{L.SWITCH}],1")                       # (a choice counts: "Pro Figur" / "Pro Item" on)
+    ins(a, f"mov [ebx+{L.SWITCH}],1")                       # (a choice counts: "Pro Fahrer" / "Pro Item" on)
     a.call("play_toggle")
     open_page(a, L.PAGE)                                    # (the cursor on the chosen entry)
     a.jmp("tune_out")
@@ -386,7 +386,7 @@ def list_input(a, L):
 
 
 def emit_figl_page(a):
-    """The list of "Figuren" as the menu builds it (figl_build)."""
+    """The list of "Fahrer" as the menu builds it (figl_build)."""
     list_build(a, FIGL_LIST)
 
 

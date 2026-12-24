@@ -29,7 +29,7 @@ A grey line below these lines tells you about the [highscore lists](opponents.md
 The button is there after you win your first championship. The other tabs come later
 (see [Walkthrough](walkthrough.md)). The switch *Everything unlocked* opens all of them at once.
 
-A setting that you do not see has no effect. This is true for a row that *Per character* (*Pro Figur*) or *Per item*
+A setting that you do not see has no effect. This is true for a row that *Per driver* (*Pro Fahrer*) or *Per item*
 (*Pro Item*) hides, and for a setting that is not open yet. It does not count in the race, for the highscore lists or for
 achievements. The game keeps its value, and the value counts again when you see the row again.
 
@@ -91,11 +91,11 @@ only the keys that do something there.
 
 ### Choose a preset
 
-The first three tabs each have one row for a preset: *Preset* (*Vorlage*) on *Tuning*, *Per character* (*Pro Figur*) on
+The first three tabs each have one row for a preset: *Preset* (*Vorlage*) on *Tuning*, *Per driver* (*Pro Fahrer*) on
 *Opponents* and *Per item* (*Pro Item*) on *Items*.
 
 - Press ← or → to choose another preset. The order is that of the list of all presets, with your own presets last.
-- *Per character* and *Per item* start at *Off* (*Aus*). → switches them on, ← before the first preset switches
+- *Per driver* and *Per item* start at *Off* (*Aus*). → switches them on, ← before the first preset switches
   them off.
 - Press Enter to open the values of the preset. The line *Enter: Edit* (*Enter: Bearbeiten*) above the text reminds you. Esc takes
   you back to the tab.
@@ -111,12 +111,12 @@ from: press ← or → until you see them again.
 ### The text of a tab
 
 The text says what the chosen preset does. For example: *Computer karts at size 50 %, your kart as always*. The
-name of the preset and the other settings are in the rows above. While *Per character* or *Per item* is *Off*, the
+name of the preset and the other settings are in the rows above. While *Per driver* or *Per item* is *Off*, the
 text says what you can set on the tab. You see it while the cursor is on the tab, on the row of the preset or on a button. On other rows, a text explains the row.
 
 - For *Tuning*, the text is only the gearing and every value that is not 100 %. The top speed is in the line below.
 - For your own presets, it lists what differs from the game. First it says who takes part, such as *Without
-  Hank* or *Only traps* (*Nur Fallen*: hole, fake box and X field). Then come the values of each character or item:
+  Hank* or *Only traps* (*Nur Fallen*: hole, fake box and X field). Then come the values of each driver or item:
   *Pumpkin: size 200 %, pace 150 %*. On *Items*, each item has its own line. Items with the same values share one.
 - For values that you changed, it lists only your changes. The row names the preset you started from, such as
   *Giants (changed)*.
@@ -145,7 +145,7 @@ for the players alone.
   points stay the same.
 - ***Laps* and achievements:** a win counts with any number of laps. Three achievements need a race of at least 3 laps:
   *Perfect race*, *Gift collector* and *Arch enemy* ([Stats](stats.md#the-achievements)).
-- ***Water / abyss*:** *default* is the time of the game, 1.1 to 1.4 s by character.
+- ***Water / abyss*:** *default* is the time of the game, 1.1 to 1.4 s, depending on the driver.
 - ***Track border*:** in the game, a kart that touches the border is back at once. With a time, it
   falls out of sight first, as in water.
 - ***Reset key*:** with a time, your kart falls out of sight after the key press, and then it is
@@ -160,7 +160,7 @@ Time trials, duels and challenges always use the times of the game. Time trials 
 *Random* picks among the built-in presets, never the one you have now. The row and the text of the tab show at
 once what you got. Press it again for another draw.
 
-*Random* changes only what you see. When *Per character* (*Pro Figur*) or *Per item* (*Pro Item*) is *Off*, it stays off and its preset stays
+*Random* changes only what you see. When *Per driver* (*Pro Fahrer*) or *Per item* (*Pro Item*) is *Off*, it stays off and its preset stays
 as it is.
 
 It also draws the settings that no preset holds. Each value is as likely as the others:
@@ -177,7 +177,7 @@ It also draws the settings that no preset holds. Each value is as likely as the 
 | *Items* | *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s |
 | *Items* | *Special items* (*Spezial-Items*) | 0 % to 50 % in steps of 10 % |
 
-*Pace*, *Improved opponents* and *Special items* are drawn only while *Per character* or *Per item* is *Off*, because the tab hides
+*Pace*, *Improved opponents* and *Special items* are drawn only while *Per driver* or *Per item* is *Off*, because the tab hides
 them otherwise. The class stays as it is.
 
 ## Good to know
@@ -185,7 +185,7 @@ them otherwise. The class stays as it is.
 - Values that you changed and did not save as a preset would be lost. In that case the game asks
   first. It does not ask for the settings in the table above, because you can set each of them
   again with one row.
-- The button *Defaults* only switches *Per character* or *Per item* off. The values on their pages stay
+- The button *Defaults* only switches *Per driver* or *Per item* off. The values on their pages stay
   for the next time that you switch them on. A setting that is not open yet keeps its value too.
 - Your own presets never change.
 

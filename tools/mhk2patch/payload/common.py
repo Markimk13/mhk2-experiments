@@ -76,7 +76,7 @@ REG_NO = {"eax": 0, "ecx": 1, "edx": 2, "ebx": 3, "esi": 6, "edi": 7}
 
 
 def char_of(a, reg, label):
-    """reg = an item or row offset of "Figuren" (column * CHARS + character) -> the character:
+    """reg = an item or row offset of "Fahrer" (column * CHARS + character) -> the character:
     subtracts CHARS while it is CHARS or more. The row "Du" (offset CHARS_ITEM_DU, behind the
     column "Größe") gives CHARS, its line below the seven. The items of "Stärke" (CHARS_ITEM_STR..,
     the seven and "Du") count as those of "Größe"."""
@@ -315,7 +315,7 @@ def t_tour(a, step):
 
 
 def nav_target(a, label, table, nav_n, last_item, item_edit):
-    """The routine `label`: where the keys lead on a page with a list of presets (the tuning page, "Figuren",
+    """The routine `label`: where the keys lead on a page with a list of presets (the tuning page, "Fahrer",
     "Items"). table: the moves (nav_n items per way), last_item: the entry selected last (PICK_LAST),
     item_edit: "Bearbeiten", which the walkthrough hides at first (its neighbours in the row stand in)."""
     # Where does way ecx (0 up, 1 down, 2 left, 3 right) lead from item eax of a list of presets?

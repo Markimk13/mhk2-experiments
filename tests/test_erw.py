@@ -51,7 +51,7 @@ class Erw(unittest.TestCase):
         self.assertEqual(erw_parts(True, 5, 10, rows, more), ["Karts 20", 5])  # ... behind the other settings
         self.assertEqual(erw_parts(True, 10, 10, rows, [None] * 2), [])
         self.assertEqual(erw_parts(True, 10, 10, rows, more), ["Karts 20"])    # "Standard", but 19 computer karts
-        self.assertEqual(erw_parts(True, 0, 10, rows, more), ["Karts 20", 0])        # "Geändert": own values of "Figuren"
+        self.assertEqual(erw_parts(True, 0, 10, rows, more), ["Karts 20", 0])        # "Geändert": own values of "Fahrer"
 
     def test_line(self):
         t = dict(text_overrides("de", lines_only=True))
@@ -132,7 +132,7 @@ class Erw(unittest.TestCase):
         self.assertEqual(text({row(on, k): 0 for k in range(5)}), "Nur Kröt, Hank")
         # "Riesen (geändert)": only what differs from "Riesen"
         self.assertEqual(text({row(size, 3): 200}, 5, 5), "Pumpkin: Größe 200 %")
-        self.assertEqual(text({row(on, k): 1 for k in range(7)}, 8, 8), "Alle Figuren")
+        self.assertEqual(text({row(on, k): 1 for k in range(7)}, 8, 8), "Alle Fahrer")
         self.assertEqual(text({3: K.OPP_STANDARD, 10: 0}, 4, 4), "Pumpkin: Tempo Standard, nicht verbessert")
 
     def test_changed_items(self):

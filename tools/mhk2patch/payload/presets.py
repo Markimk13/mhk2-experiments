@@ -130,7 +130,7 @@ def emit_own_presets(a):
     a.raw("C7 80 %s %s" % (_le(STARTPOS_MARK), _le(STARTPOS_MAGIC)),
           "mov         dword ptr [eax+%08Xh],%s" % (STARTPOS_MARK, _imm(STARTPOS_MAGIC)))
     a.label("startpos_row_done")
-    # Up to 1.14-pre6 there was nothing per character (issue #41): "Pro Figur" off, every
+    # Up to 1.14-pre6 there was nothing per character (issue #41): "Pro Fahrer" off, every
     # character's "Tempo" "Standard" and "Verbessert" off
     a.raw("81 B8 %s %s" % (_le(CHARS_MARK), _le(CHARS_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (CHARS_MARK, _imm(CHARS_MAGIC)))
@@ -148,7 +148,7 @@ def emit_own_presets(a):
     a.raw("C7 80 %s %s" % (_le(CHARS_MARK), _le(CHARS_MAGIC)),
           "mov         dword ptr [eax+%08Xh],%s" % (CHARS_MARK, _imm(CHARS_MAGIC)))
     a.label("chars_rows_done")
-    # Up to 1.14-pre21 "Figuren" had no column "An": every character on
+    # Up to 1.14-pre21 "Fahrer" had no column "An": every character on
     a.raw("81 B8 %s %s" % (_le(CHARS_ON_MARK), _le(CHARS_ON_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (CHARS_ON_MARK, _imm(CHARS_ON_MAGIC)))
     a.jcc_short("je", "chars_on_done")
@@ -162,7 +162,7 @@ def emit_own_presets(a):
     a.raw("C7 80 %s %s" % (_le(CHARS_ON_MARK), _le(CHARS_ON_MAGIC)),
           "mov         dword ptr [eax+%08Xh],%s" % (CHARS_ON_MARK, _imm(CHARS_ON_MAGIC)))
     a.label("chars_on_done")
-    # Up to 1.14-pre27 "Figuren" had no column "Größe" and no row "Du" (#41 point 4): every size 100 %
+    # Up to 1.14-pre27 "Fahrer" had no column "Größe" and no row "Du" (#41 point 4): every size 100 %
     a.raw("81 B8 %s %s" % (_le(CHARS_SIZE_MARK), _le(CHARS_SIZE_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (CHARS_SIZE_MARK, _imm(CHARS_SIZE_MAGIC)))
     a.jcc_short("je", "chars_size_done")
@@ -177,7 +177,7 @@ def emit_own_presets(a):
     a.raw("C7 80 %s %s" % (_le(CHARS_SIZE_MARK), _le(CHARS_SIZE_MAGIC)),
           "mov         dword ptr [eax+%08Xh],%s" % (CHARS_SIZE_MARK, _imm(CHARS_SIZE_MAGIC)))
     a.label("chars_size_done")
-    # Up to 1.14-pre40 the row "Pro Figur" held the preset of "Figuren" (CHARS_OLD_PRESET0..): it
+    # Up to 1.14-pre40 the row "Pro Fahrer" held the preset of "Fahrer" (CHARS_OLD_PRESET0..): it
     # becomes "An" with that preset chosen in the list; the own "Tempo" and "Verbessert" were kept
     # already, "An" and "Größe" of the rows become the own ones, the rows get the preset's values
     # (model.chars_convert).
@@ -305,7 +305,7 @@ def emit_own_presets(a):
     a.raw("8B C3", "mov         eax,ebx")
     a.raw("5B", "pop         ebx")
     a.label("items3_done")
-    a.call("lists_defaults")                      # the own slots of "Figuren" and "Items"
+    a.call("lists_defaults")                      # the own slots of "Fahrer" and "Items"
     # Up to 1.9 "Tempo" was a value of the tuning class: it becomes "Standard" once
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (STD_MARK, _imm(STD_MAGIC)))
@@ -496,7 +496,7 @@ def emit_preset_names(a):
 
 def emit_own_slots(a):
     """The own slots of the tuning class for its edit page and its question page (own_free, own_store,
-    own_clear, own_reset, own_base_name; "Figuren" and "Items" have the same in list_slots.py)."""
+    own_clear, own_reset, own_base_name; "Fahrer" and "Items" have the same in list_slots.py)."""
     # ebx = GameParameters, ebp = tune_T everywhere.
     # The first empty slot, its name cleared: eax = it, or -1 with every slot taken, and the flags of
     # test eax,eax. Clobbers ecx.
@@ -581,7 +581,7 @@ def emit_value_texts(a):
     a.raw("57", "push        edi")
     a.raw("8B F8", "mov         edi,eax")
     a.raw("8B F2", "mov         esi,edx")
-    a.call("opp_hidden")                          # "Tempo" and "Verbesserte Gegner" with "Pro Figur": no text
+    a.call("opp_hidden")                          # "Tempo" and "Verbesserte Gegner" with "Pro Fahrer": no text
     a.jcc_short("jne", "tune_text_visible")
     a.raw("C6 06 00", "mov         byte ptr [esi],0")
     a.jmp("tune_text_done")
@@ -590,7 +590,7 @@ def emit_value_texts(a):
     a.raw("85 FF", "test        edi,edi")
     a.jcc_short("jne", "tune_text_value")
     ins(a, f"sub esp,144; mov edx,esp; call tune_row_name; push {TXT_TUNE_PRESET}; jmp tune_text_named")      # "Vorlage: %s"
-    for name, text in (("figl", TXT_PERCHAR_ROW + 1), ("itml", TXT_PERITEM_ROW + 1)):                        # "Pro Figur: %s"
+    for name, text in (("figl", TXT_PERCHAR_ROW + 1), ("itml", TXT_PERITEM_ROW + 1)):                        # "Pro Fahrer: %s"
         ins(a, f"tune_text_{name}:; sub esp,144; mov edx,esp; call {name}_row_name; push {text}" + ("; jmp tune_text_named" if name == "figl" else ""))
     # (a wide name smaller, so that it stays clear of the row's name)   [esp] the name (48), +48 with its scale
     ins(a, f"tune_text_named:; pop ecx; mov eax,esp; call name_wide; jbe tune_text_name; push ecx",
@@ -665,7 +665,7 @@ def emit_value_texts(a):
     a.raw("5E", "pop         esi")
     a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")
-    # rows 14..42 and "Stärke" ("Figuren"): "<character>: <value>" ("Du: 120" for row 42); the name at [esp+4]
+    # rows 14..42 and "Stärke" ("Fahrer"): "<character>: <value>" ("Du: 120" for row 42); the name at [esp+4]
     # (20h bytes)
     a.label("tune_text_char")
     a.raw("83 EC 20", "sub         esp,20h")
@@ -901,7 +901,7 @@ def emit_value_texts(a):
     a.raw("C3", "ret")
 
     # Where is the dword of value row edi (1..44)? ebx = GameParameters. Returns edx; keeps the
-    # others. Rows 1..12 behind TUNE_VALUES, rows 13..42 ("Pro Figur", "Figuren") behind CHARS_MARK,
+    # others. Rows 1..12 behind TUNE_VALUES, rows 13..42 ("Pro Fahrer", "Fahrer") behind CHARS_MARK,
     # rows 43.. ("Items") behind ITEMS_MARK.
     a.label("tune_row_ptr")
     d = CHAR_SIZE_VALUES - 4 * ROW_CHAR_STR            # "Stärke": in the second byte of "Größe" (char_size_pack)

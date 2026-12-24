@@ -26,36 +26,36 @@ versions stay.
   every race of a championship from the last place, even when you lead the standings, and have
   to overtake the whole field again. The default *nach Wertung* keeps the game's grid.
   ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
-- **Computer karts:** each character can have its own *Tempo* and drive improved or not. Switch
-  on the new row *Pro Figur* on the page *Gegner* with →, then set the values on the new page
-  *Figuren* (Enter on the row). Copies of a character drive with its
-  values. With *Pro Figur* on, the rows *Tempo* and *Verbesserte Gegner* of *Gegner* are hidden;
+- **Computer karts:** each driver can have its own *Tempo* and drive improved or not. Switch
+  on the new row *Pro Fahrer* on the page *Gegner* with →, then set the values on the new page
+  *Fahrer* (Enter on the row). Copies of a driver drive with its
+  values. With *Pro Fahrer* on, the rows *Tempo* and *Verbesserte Gegner* of *Gegner* are hidden;
   with it off (the default) they count for all. The line under the button *Gegner* then shows
   the range of *Tempo* of your opponents and how many of them drive improved, such as *Tempo
-  30 - 80 %, Computer-Karts 6, verbesserte Figuren 2 (pro Figur)*.
+  30 - 80 %, Computer-Karts 6, verbesserte Fahrer 2 (pro Fahrer)*.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
-- **Computer karts:** the page *Figuren* has a new column *An*. With *Pro Figur* on, the
-  computer karts drive only the characters that are on, your own character too; copies of them
+- **Computer karts:** the page *Fahrer* has a new column *An*. With *Pro Fahrer* on, the
+  computer karts have only the drivers that are on, your own driver too; copies of them
   fill the rest of the grid, such as four karts each of *Moorfrosch*, *Schneemann* and *Hank*
-  in a race of 13. At least one character stays on. By default all are on: a race of 7 karts
-  then has the 6 other characters as before, and from the 8th kart on your character joins in
-  as *Moorhuhn 2*. With *Pro Figur* off, nothing changes.
+  in a race of 13. At least one driver stays on. By default all are on: a race of 7 karts
+  then has the 6 other drivers as before, and from the 8th kart on your driver joins in
+  as *Moorhuhn 2*. With *Pro Fahrer* off, nothing changes.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
-- **Computer karts:** *Pro Figur* has a list of presets (button *Alle Vorlagen*), built like the tuning page:
+- **Computer karts:** *Pro Fahrer* has a list of presets (button *Alle Vorlagen*), built like the tuning page:
   *Standard* (as in the game), *Gleich schnell*, *Rivale*, *Umgekehrt*, *Profis* (*Tempo*),
   *Riesen*, *Zwerge*, *David gegen Goliath* (sizes), *Schneemänner* and *Chaos*. Every preset
-  except *Standard* drives with *Verbessert* on for all characters. Enter chooses one, and
+  except *Standard* drives with *Verbessert* on for all drivers. Enter chooses one, and
   *Bearbeiten* shows its values. You can save 8 presets of your own there, with names, as in the
   tuning class. The row and the line under *Erweitert* show the preset, such as
-  *Pro Figur: Profis* and *Computer-Karts 49, Profis*.
-  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Opponents](docs/opponents.md#per-character)
-- **Computer karts:** the preset *Gleich schnell* of *Figuren* sets the *Tempo* of each
-  character at the start of every race, for the class or the tuning values of that race. Each
-  character gets the *Tempo* that brings its top speed to that of the fastest one. In 50 to
+  *Pro Fahrer: Profis* and *Computer-Karts 49, Profis*.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Opponents](docs/opponents.md#per-driver)
+- **Computer karts:** the preset *Gleich schnell* of *Fahrer* sets the *Tempo* of each
+  driver at the start of every race, for the class or the tuning values of that race. Each
+  driver gets the *Tempo* that brings its top speed to that of the fastest one. In 50 to
   200 cc and in most tuning presets the top speeds are then within 1 %. In 250 cc the light karts
   reach the speed wall first, so they stay up to 6 % apart. While *Gleich schnell* is chosen, the
   column *Tempo* shows *Auto*. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
-- **Computer karts:** the page *Figuren* has a new column *Größe* (50 to 200 %) and a row *Du*
+- **Computer karts:** the page *Fahrer* has a new column *Größe* (50 to 200 %) and a row *Du*
   for your own kart. A kart of another size is bigger or smaller in everything: its look, its
   wheels and springs, the box with which it hits walls and other karts, its weight, its shadow,
   and the shield and siren light on it. It sits on the road at every size and is as quick as a
@@ -66,18 +66,18 @@ versions stay.
   so your kart fills as much of the picture as at 100 %; behind a smaller kart it comes down
   less, so you still see the road ahead. When a wall or a crash brings the camera close, it goes
   back as quickly as at 100 %. The size counts in
-  championships with *Pro Figur* on, and a size other than 100 % gives the championship its own
+  championships with *Pro Fahrer* on, and a size other than 100 % gives the championship its own
   highscore lists.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#19](https://github.com/Markimk13/mhk2-experiments/issues/19))
-  → [Opponents](docs/opponents.md#per-character)
-- **Computer karts:** the page *Figuren* has a new column *Stärke* (50 to 200 %), also for your own
+  → [Opponents](docs/opponents.md#per-driver)
+- **Computer karts:** the page *Fahrer* has a new column *Stärke* (50 to 200 %), also for your own
   kart: a strong kart pushes others away in a crash and drives as fast as before. The default *wie
-  Größe* keeps the weight that comes with the size. 100 is the character's own weight in the original game.
+  Größe* keeps the weight that comes with the size. 100 is the weight of the driver's kart in the original game.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Highscores:** a championship with your own *Gegner* settings gets its own highscore lists,
   one per class and championship, such as *250 cc: eigene Einstellungen* in the highscore
   browser (after the six classes). Own settings are any number of computer karts other than 6, a
-  *Tempo* other than *Standard* (with *Pro Figur* off), with *Pro Figur* on a character with its own *Tempo* or
+  *Tempo* other than *Standard* (with *Pro Fahrer* off), with *Pro Fahrer* on a driver with its own *Tempo* or
   switched off, and *Items* other than the game's. *Startplatz* and *Verbesserte Gegner* still
   count as the game's race, so those results go into the usual lists, as do all records you
   already have.
@@ -87,7 +87,7 @@ versions stay.
   Before, they showed only *Tuning*. A championship with your own *Gegner* settings shows
   *eigene Einstellungen* there too, such as *250 cc, eigene Einstellungen*.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
-- **Achievements:** when the line of a new achievement shows in a race, your character shouts,
+- **Achievements:** when the line of a new achievement shows in a race, your driver shouts,
   with the voice it has in the race. Several achievements at once give one shout, and each later
   line its own. The game's win cheers have no sound in the game data, so the shout takes their
   place. The trophy page of a championship stays quiet, because the menu has no voices.
@@ -95,7 +95,7 @@ versions stay.
 - **Achievements:** three new ones for the settings of *Gegner*, at the end of the list (39 in
   all): *Hundert gegen 49* (100 points in a 250 cc championship against 49 computer karts, the
   other settings as in the game), *Profis* (win a 250 cc race against 49 computer karts with
-  the preset *Profis* of *Figuren*) and *David gegen Goliath* (win a championship race with your kart at
+  the preset *Profis* of *Fahrer*) and *David gegen Goliath* (win a championship race with your kart at
   50 % against at least 6 computer karts that are all at 200 %). Like the other achievements
   that need the page *Gegner*, they show as *?* until you unlock the tuning class.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
@@ -150,7 +150,7 @@ versions stay.
   → [Walkthrough](docs/walkthrough.md)
 - **Tuning class:** the page of *Bearbeiten* has its buttons in two lines. With a built-in preset, *Kopie
   speichern* and *Zurück* are left and right, and *Zurücksetzen* is in the middle below them. With an own
-  preset, *Umbenennen* and *Löschen* join them. The pages of *Figuren* and *Items* look the same.
+  preset, *Umbenennen* and *Löschen* join them. The pages of *Fahrer* and *Items* look the same.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Tuning class](docs/tuning-class.md#where-to-find-it)
 - **Championship:** the row *Runden* on the tab *Strecke* of *Erweitert* sets how many laps each race of a championship has,
   from 1 to 5. The default is 3, as in the game. *Perfektes Rennen* needs at least 3 laps, *Aufholjagd* at least 2.
@@ -160,7 +160,7 @@ versions stay.
   reset key. Each goes up to 10 s, in every class. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Advanced](docs/advanced.md#the-tab-track)
 - **Championship:** a new page *Erweitert*, with its button on the championship page, has the settings
   of your championship on four tabs: *Gegner*, *Items*, *Strecke* and, in the tuning class, *Tuning*. ← and → switch the
-  tab, and *Q* and *E* do so from everywhere on the page. On the row *Vorlage*, *Pro Figur* or *Pro Item*, ← and → choose a preset at once, and Enter opens its
+  tab, and *Q* and *E* do so from everywhere on the page. On the row *Vorlage*, *Pro Fahrer* or *Pro Item*, ← and → choose a preset at once, and Enter opens its
   values. Changed values stay in the row when you move on. The lines
   under the button show the settings that you changed and then the preset, such as *Gegner: Karts 20,
   Riesen*. *Gegner*, *Items* and *Strecke* have a line only when you changed something there. Without a change,
@@ -172,7 +172,7 @@ versions stay.
   On each tab, *Zufall* draws the settings that you see there, such as the preset and the number of computer karts,
   and *Standardwerte* goes back to the original game. If values that you did not save would be lost, the game asks first.
   → [Advanced](docs/advanced.md)
-- **Championship:** a setting that its tab hides has no effect. *Pro Figur* hides *Tempo* and *Verbesserte Gegner*, and
+- **Championship:** a setting that its tab hides has no effect. *Pro Fahrer* hides *Tempo* and *Verbesserte Gegner*, and
   *Pro Item* hides *Spezial-Items*. A hidden *Tempo* no longer puts a championship into the lists of own settings, and it
   no longer blocks *Hundert gegen 49*. The value is back when you see the row again. Entries that you already have stay in
   their lists. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Advanced](docs/advanced.md#where-to-find-it)
@@ -182,7 +182,7 @@ versions stay.
   the game's value (*Standard*), that of the preset (*wie Vorlage*) or the one you saved (*wie gespeichert*).
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Advanced](docs/advanced.md#the-keys-r-and-delete)
 - **Presets:** the button *Zufall* picks a preset at random in the three lists of presets: the
-  tuning page, *Figuren* and *Items*. The list
+  tuning page, *Fahrer* and *Items*. The list
   jumps right to the preset drawn, which is then your choice as if you had picked it, so you see
   it before the race. It draws among the built-in presets, never the one you have now. Select
   *Zufall* again for another one. ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
@@ -191,20 +191,20 @@ versions stay.
 
 ### Changed
 
-- **Menu:** own presets of *Tuning*, *Figuren* and *Items* save themselves when you leave their
+- **Menu:** own presets of *Tuning*, *Fahrer* and *Items* save themselves when you leave their
   edit page. *Zurücksetzen* takes back the changes until then, without a question. *Kopie speichern*
   (before: *Speichern*) saves the values as a new own preset. With changes in an own preset, *Zurück* is called *Speichern*. Only *Löschen* still
   asks. → [Tuning class](docs/tuning-class.md#own-presets)
-- **Menu:** after you choose a preset on *Figuren* or *Items*, the cursor is on *Bearbeiten*, so
+- **Menu:** after you choose a preset on *Fahrer* or *Items*, the cursor is on *Bearbeiten*, so
   Enter opens its values. On the tuning page this is so when you come from *Erweitert*; before the
   character choice it stays on *Weiter*.
-- **Menu:** in the tables (*Figuren*, *Items*, the variants of an item), the arrow keys now move
+- **Menu:** in the tables (*Fahrer*, *Items*, the variants of an item), the arrow keys now move
   from cell to cell in all four directions. Enter opens a cell (◀ ▶), ← and → change its value, and
   Enter or Esc closes it. *Ja* and *Nein* change at once with Enter. Before, ← and → changed the
   value, and only ↑ and ↓ moved, down one column after the other. The mouse works as before.
   From the values, ↓ always leads to *Zurück*, whatever the column. In the lists of presets, it always
   leads to *Bearbeiten*.
-  → [Opponents](docs/opponents.md#per-character)
+  → [Opponents](docs/opponents.md#per-driver)
 - **Menu:** the column *Eigene* of the lists of presets is on the right now, behind the built-in presets.
 - **Menu:** with buttons in two rows, ← and → stay in the row, and ↑ and ↓ switch to the other one.
   From a button alone in its row, ← goes to the first button of the other row and → to the last one.
@@ -213,6 +213,7 @@ versions stay.
   first and last value. → [Tuning class](docs/tuning-class.md#where-to-find-it)
 - **Menu:** the German texts write seconds with a point too (*2.5 s*), as all other numbers of the
   patch. Before, it was a comma, which also separates the settings in a line.
+  The explanations of the tuning values say *Fahrer* now, not *Figur*, as the challenges do.
 - **Challenges:** the challenge page has three tabs at the top: *Täglich* (daily), *Zufall*
   (random) and *Gespeicherte* (saved list). The page opens on *Täglich* with the challenge of
   the day. ← and →, or *Q* and *E*, switch to the next tab, and a click on a tab works too. *Zufall* draws a new
@@ -232,8 +233,8 @@ versions stay.
 - **Menu:** a button below the tabs of *Erweitert* and *Herausforderung* stays selected when *Q* or *E* switches the tab.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
 - **Achievements:** *Kopf an Kopf* replaces *Tempo 200 %*: win a race against a single computer
-  kart that drives at *Tempo* 200 % and improved (with *Pro Figur* on, the values of its
-  character count). Any class. It moved to the end of the list, next to the other achievements of
+  kart that drives at *Tempo* 200 % and improved (with *Pro Fahrer* on, the values of its
+  driver count). Any class. It moved to the end of the list, next to the other achievements of
   *Gegner*. If you had *Tempo 200 %*, it is gone, and *Kopf an Kopf* starts unearned.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 
@@ -242,20 +243,20 @@ versions stay.
   ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 - **Achievements:** *Platz da!*, *Erzfeind* and *Jeder kriegt was* also count in races with more
   karts. With more than 8 karts, *Jeder kriegt was* needs a hit on one kart of every other
-  character. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+  driver. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 - **Computer karts:** the page *Gegner* has a new order: *Computer-Karts*, *Startplatz*, then
-  *Pro Figur*, *Tempo* and *Verbesserte Gegner*. *Verbesserte Gegner* counts characters now:
-  with 2, the first two computer characters and their copies drive improved. With two players it
+  *Pro Fahrer*, *Tempo* and *Verbesserte Gegner*. *Verbesserte Gegner* counts drivers now:
+  with 2, the first two computer drivers and their copies drive improved. With two players it
   counts the computer karts, no longer kart numbers 1 and 2.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Computer karts:** *Tempo* goes from −50 % to 200 % now, in steps of 10 % (before: −100 %
   to 200 % in steps of 25 %). Lower values made the karts crawl.
   A value of an older save outside these steps moves to the next one at the next press.
-- **Computer karts:** the rows with two values on the pages *Gegner* and *Figuren* (*Startplatz*,
+- **Computer karts:** the rows with two values on the pages *Gegner* and *Fahrer* (*Startplatz*,
   *Verbessert*) switch back and forth with the same arrow key, as the game's own
   switches do. Before, they stopped at the second value.
-- **Computer karts:** the line under the button *Gegner* says *verbesserte Figuren* instead of
-  *verbessert*, because the number counts characters, not karts.
+- **Computer karts:** the line under the button *Gegner* says *verbesserte Fahrer* instead of
+  *verbessert*, because the number counts drivers, not karts.
 - **Computer karts:** improved computer karts (*Verbesserte Gegner*) that hold no power-up
   steer through an item box near their line. In a row of boxes, each kart has its own box, so
   karts that arrive together spread over the row instead of all driving into the same box or
@@ -270,8 +271,8 @@ versions stay.
   usually want.
 - **Finish:** the last place of a race always gets the animation and sound of a lost race,
   also in a field of 2 or 3 karts. Before, places 1 to 3 always cheered.
-- **Championship:** every free character is equally likely as a computer kart. Before, the
-  character after a taken one in the game's list came twice as often: with one computer kart,
+- **Championship:** every free driver is equally likely as a computer kart. Before, the
+  driver after a taken one in the game's list came twice as often: with one computer kart,
   the one after yours.
 - **Race recorder:** a new box *Mit dem Spiel starten* (start with the game) in the recorder's
   window. Ticked, the game starts the recorder itself when it opens: without a window, with your
@@ -394,10 +395,10 @@ versions stay.
 - `settings.dat`: the switch *60 FPS driving physics* is on unless the three bytes at offset
   0x49 are `4F 46 46` (`OFF`). Switched on, the patch still writes `36 30 46` (`60F`), which
   older versions also read as on.
-  *Pro Figur* and the values of *Figuren* (*Tempo*, then *Verbessert* of the seven characters)
+  *Pro Fahrer* and the values of *Fahrer* (*Tempo*, then *Verbessert* of the seven drivers)
   are 15 dwords in highscore entry 58, behind the marker `FIGR`. The chosen entry of the list
-  *Figuren* is a dword behind the sizes (0x2B78).
-  A save with a preset in *Pro Figur* (2 to 5, up to 1.14-pre40) becomes *An* with that preset.
+  *Fahrer* is a dword behind the sizes (0x2B78).
+  A save with a preset in *Pro Fahrer* (2 to 5, up to 1.14-pre40) becomes *An* with that preset.
   The patched exe has a second new section, `.mod200d` (8 KB, writable), for the data of every
   kart. The patcher's option `--crash-log` builds an exe that writes crashes into `log.txt`.
 - `settings.dat`: the page *Items* is in highscore entry 57, behind the marker `ITEM`: *Neue
@@ -413,7 +414,7 @@ versions stay.
   1.14-pre converts once. The names of the variants are in highscore entries and championship tables that the game
   never uses, with the marker `VNAM`. Those of the first variants (*Normal*) are behind the variants, without a marker.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [How it works](docs/how-it-works.md#save-file)
-- `settings.dat`: the own presets of *Figuren* and *Items* are in the free highscore entries 48 to 55
+- `settings.dat`: the own presets of *Fahrer* and *Items* are in the free highscore entries 48 to 55
   (0x23F0), eight slots of 90 bytes for each list, with the marker `LOT8` (0x2A20). A save of 1.14-pre
   without it: the values of the single *Eigene* become the own preset *Eigene 1*, once, in both lists.
   *Tempo* of the *Lenkrakete* of the own presets of *Items* is apart, a word per slot at 0xA568.

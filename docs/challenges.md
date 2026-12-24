@@ -173,7 +173,7 @@ A seed gives the same challenge in every later version of the patch.
 
 This section is for players who want the numbers.
 
-The patch measured the computer karts with the better driver of *Improved opponents* (*Verbesserte Gegner*). It ran one
+The patch measured the computer karts with the better line of *Improved opponents* (*Verbesserte Gegner*). It ran one
 race for each of the 64 sets of tuning values on each of the 8 tracks, 512 races in all. From
 these races, it knows:
 

@@ -108,7 +108,7 @@ def emit_limit(a):
     a.raw("5E", "pop         esi")
     a.raw("C3", "ret")
 
-    # The "Am Limit" line's text (the same on the tuning pages, empty on "Gegner" and "Figuren") with the
+    # The "Am Limit" line's text (the same on the tuning pages, empty on "Gegner" and "Fahrer") with the
     # challenge and risk points (shown from 0 up). eax = the page, edx = buffer (100h bytes),
     # ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("tune_limit_text")

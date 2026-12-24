@@ -19,7 +19,7 @@ TXT_KARTS_ROW, TXT_KARTS_INFO = 789, 790   # the third row of "Gegner" (row 11, 
 TXT_STARTPOS_ROW = 834                   # the fourth row of "Gegner" (row 12): 834 + its value (0, 1)
 TXT_STARTPOS_INFO = TXT_STARTPOS_ROW + 2
 # per character (issue #41): the fifth row of "Gegner" (row 13, 837 + its value), the rows of the
-# page "Figuren" ("<character>: <value>"; "Verbessert" 842 + its value), the button, title, headings
+# page "Fahrer" ("<character>: <value>"; "Verbessert" 842 + its value), the button, title, headings
 TXT_PERCHAR_ROW = 837
 TXT_PERCHAR_INFO = 839
 TXT_CHAR_TEMPO, TXT_CHAR_TEMPO_STD = 840, 841
@@ -43,14 +43,14 @@ TXT_TOUR_PICK0 = TXT_TOUR_GOAL_VARS + 1
 # The changed values in the lines under "Erweitert": "Tempo 120 %", "verbessert 3", "Karts 20", the start at the back, "Spezial 50 %", "Neue Box 1 s"
 (TXT_ERW_V_TEMPO, TXT_ERW_V_NEW, TXT_ERW_V_KARTS, TXT_ERW_V_START, TXT_ERW_V_SPECIAL,
  TXT_ERW_V_BOX) = range(TXT_TOUR_PICK0 + len(TOUR_PRESETS), TXT_TOUR_PICK0 + len(TOUR_PRESETS) + 6)
-# The page "Erweitert": what the built-in presets of "Figuren" and "Items" do (their lists' texts without line
+# The page "Erweitert": what the built-in presets of "Fahrer" and "Items" do (their lists' texts without line
 # breaks), the small label
 TXT_ERW_D_FIGL0 = TXT_ERW_V_BOX + 1
 TXT_ERW_D_ITML0 = TXT_ERW_D_FIGL0 + len(CHAR_PRESETS)
 TXT_ERW_ROW_LABEL = TXT_ERW_D_ITML0 + len(ITEM_PRESETS)
 # The list of changed values there (chg_*, model.chg_list): "+ 5 weitere", the names "Alle" and "Dein Kart", "Riesen
-# (geändert)", who takes part ("Nur ...", "Ohne ...", "Fallen", "Alle Figuren", "Alle Items"), then the values: the
-# eight of the tuning class and "Runterfall-Zeit", of "Figuren", per column of the items' grid, the special cases,
+# (geändert)", who takes part ("Nur ...", "Ohne ...", "Fallen", "Alle Fahrer", "Alle Items"), then the values: the
+# eight of the tuning class and "Runterfall-Zeit", of "Fahrer", per column of the items' grid, the special cases,
 # a variant ("70 % Größe 50 %")
 (TXT_CHG_MORE, TXT_CHG_ALL, TXT_CHG_DU, TXT_CHG_CHANGED, TXT_CHG_ONLY, TXT_CHG_WITHOUT, TXT_CHG_TRAPS,
  TXT_CHG_EVERY0) = range(TXT_ERW_ROW_LABEL + 1, TXT_ERW_ROW_LABEL + 9)
@@ -63,7 +63,7 @@ TXT_CHG_LAST = TXT_CHG_VARIANT
 TXT_TAB0, TXT_TAB_ON0 = 1224, 1228       # the tabs "Tuning", "Gegner", "Items", "Strecke"; the active one
 # The table behind a list (km_chgm, chg_emit): per subject (the seven characters and "Dein Kart", or the eight items; the
 # last one "Alle") and property a score and the value, two words. Properties: the tuning values, the columns of
-# "Figuren" without "An", or those of the items' grid and from CHG_VAR0 on the variants (value: CHG_VAR_VAL x item + variant).
+# "Fahrer" without "An", or those of the items' grid and from CHG_VAR0 on the variants (value: CHG_VAR_VAL x item + variant).
 # The score: how far the value is from its base, as a ratio in % (50 % of it counts as 200 %).
 CHG_TUNE, CHG_CHARS, CHG_ITEMS = 0, 1, 2
 CHG_SUBJECTS, CHG_VAR0, CHG_VAR_VAL = 9, len(ITEM_COLS), 8
@@ -75,16 +75,16 @@ CHAMP_LINE_BUF = 0x180          # the buffers of those lines (champ_line; erw_te
 TAB_TEXT_BUF = 0x380            # a tab's text (erw_row_*)
 OPP_TEXT_BUF = 0x7C             # the buffer of one of them (erw_opp, erw_items, resets_text)
 TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string (kart_text): "%d", "Zufall"
-TXT_CHARS_HEAD_ON = 855        # "Figuren": the heading "An" (its rows show "Ja" / "Nein" as TXT_CHAR_SMART)
+TXT_CHARS_HEAD_ON = 855        # "Fahrer": the heading "An" (its rows show "Ja" / "Nein" as TXT_CHAR_SMART)
 TXT_CHAR_ON_INFO = 856
-# (857..864: the presets of the row "Pro Figur" and their lines of "Gegner", 1.14-pre24..pre40; free
+# (857..864: the presets of the row "Pro Fahrer" and their lines of "Gegner", 1.14-pre24..pre40; free
 # but 857: "Tempo" of a character while "Gleich schnell" is chosen, "<character>: Auto", and 858..863)
 TXT_CHAR_TEMPO_AUTO = 857
 # The highscore browser's titles of the championship lists of own "Gegner" settings (#41 point 3):
 # class c (0..5) of CH_CUSTOM0 + c, "250 cc: eigene Gegner"
 TXT_CH_CUSTOM0 = 865
 assert TXT_CH_CUSTOM0 == 865
-# "Größe" of "Figuren" (#41 point 4): the heading, the value ("<character>: 120", a plain number:
+# "Größe" of "Fahrer" (#41 point 4): the heading, the value ("<character>: 120", a plain number:
 # the column has no room for " %"), the explanations of the seven rows and of "Du", the name "Du"
 TXT_CHARS_HEAD_SIZE = TXT_CH_CUSTOM0 + 6
 TXT_CHAR_SIZE, TXT_CHAR_SIZE_INFO, TXT_SIZE_DU_INFO, TXT_SIZE_DU_NAME = range(TXT_CHARS_HEAD_SIZE + 1, TXT_CHARS_HEAD_SIZE + 5)
@@ -96,10 +96,10 @@ assert TXT_CHARS_NAME + 1 < TXT_CH_CUSTOM0
 TXT_CHARS_HEADS = (TXT_CHARS_HEAD_ON, TXT_CHARS_HEAD, TXT_CHARS_HEAD + 1, TXT_CHARS_HEAD_SIZE,
                    TXT_CHARS_HEAD_STR)   # the headings of CHARS_COLS
 assert len(TXT_CHARS_HEADS) == len(CHARS_COLS)
-# The list of "Figuren" (2026-12-13): the names of its entries ("Geändert", CHAR_PRESETS; an own slot
+# The list of "Fahrer" (2026-12-13): the names of its entries ("Geändert", CHAR_PRESETS; an own slot
 # has its own name, figl_name), their descriptions (the one behind the last: an own slot's, with its name),
 # the four headings and
-# the button of "Gegner" ("Figuren: Profis")
+# the button of "Gegner" ("Fahrer: Profis")
 TXT_FIGL_NAME0 = 880
 TXT_FIGL_INFO0 = TXT_FIGL_NAME0 + FIGL_N
 TXT_FIGL_HEAD0 = TXT_FIGL_INFO0 + FIGL_N + 1
@@ -116,7 +116,7 @@ assert TXT_CHARS_BUTTON_PRESET < TXT_ITEMS_SECS
 # included) the value format, the heading and the explanation, the share "Platz" (all shares 0:
 # the game's draw by place), the items' names, the championship page's line with "Pro Item" on
 # ("Standard, Neue Box: 3 s"). Behind all other ids (they were 969..991 up to seven presets): the
-# list's entry names and their descriptions (as those of "Figuren"; room for ITML_ROOM each) and its headings.
+# list's entry names and their descriptions (as those of "Fahrer"; room for ITML_ROOM each) and its headings.
 TXT_PERITEM_ROW = 930           # 930 Aus, 931 An
 TXT_PERITEM_INFO, TXT_ITML_TITLE = 932, 935
 ITEMD_COLS_ALL = len(ITEM_COLS)
@@ -182,7 +182,7 @@ LAPS_TWO_HOOK, LAPS_TWO_BACK = 0x00422BE5, 0x00422BEF        # result overlay of
 LAPS_TWO_ORIG = "8B 4C 24 18 53 52 C6 41 50 01"
 LAPS_TWO_WINNER = 0x004231EC        # ... behind its total: the winner's line
 TXT_ROW_NAME_SMALL = 1234           # a preset's name in its row on a tab when it is too wide for large letters (NAME_WIDE): smaller, in the row's middle
-TXT_OPP_TAB, TXT_ITEMS_TAB = 1235, 1236                # what the tabs "Gegner" and "Items" set (while "Pro Figur" / "Pro Item" is off)
+TXT_OPP_TAB, TXT_ITEMS_TAB = 1235, 1236                # what the tabs "Gegner" and "Items" set (while "Pro Fahrer" / "Pro Item" is off)
 TXT_ERW_ROW_HINT = 1223             # as TXT_ERW_ROW_LABEL, with "Enter: Bearbeiten" above it (on the row of a preset),
 TXT_ERW_ROW_GAP = 1237              # ... or an empty line there (the cursor elsewhere: the text does not jump)
 TXT_TAB_KEYS = 1238                 # "Q / E" in front of the tabs
@@ -391,12 +391,12 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # the item boxes of the race for the improved karts (box_reg, box_aim; cleared by pl_clear)
             ("km_box_n", 4),              # boxes in km_boxes
             ("km_boxes", 12 * BOX_AIM_N),  # per box: the box, path progress, lateral (floats)
-            # the character of each kart (kart_pick at the race start; issue #41, "An" of "Figuren")
+            # the character of each kart (kart_pick at the race start; issue #41, "An" of "Fahrer")
             ("km_char", _KM_BYTES),       # per kart: its character (0..6), as the car loads it
             ("km_omask", 4),              # the characters of karts 1..N-1, one bit each (Jeder kriegt was)
             ("km_clist", 8),              # chars_list: the characters the computer karts take in turn (bytes)
             ("km_cn", 4),                 # ... how many
-            # the size of each kart (#41 point 4, "Größe" of "Figuren"; kart_size_pick at the race start)
+            # the size of each kart (#41 point 4, "Größe" of "Fahrer"; kart_size_pick at the race start)
             ("km_size", _KM_BYTES),       # per kart: its size in percent (SIZE_ROW; 0 = never set: 100)
             ("km_str", _KM_BYTES),        # per kart: its mass in percent ("Stärke", or its size when that says "wie Größe")
             ("km_szon", 4),               # 1: the sizes count in this race (kart_size_on, at kart 0)
@@ -512,9 +512,9 @@ assert [len(p) for _, p in CHAMP_POINTS_TABLES] == [6, 11, 16, 21]
 # and one player that ends with HUNDRED_POINTS (each of the four races won), the other settings
 # stock (ch_opp_stock: ch_custom without the karts). Kopf an Kopf: a race won against exactly one
 # computer kart at TEMPO_MAX and improved. Profis: a race of 250 cc won against 49 computer karts
-# with the preset CHARS_PROS of "Figuren". David gegen Goliath: a race won with player 1's kart at DAVID_DU
+# with the preset CHARS_PROS of "Fahrer". David gegen Goliath: a race won with player 1's kart at DAVID_DU
 # and every computer kart at DAVID_OPP, at least DAVID_MIN of them (only a championship with "Pro
-# Figur" has sizes, km_szon).
+# Fahrer" has sizes, km_szon).
 ACH_CLASS = 4                       # 250 cc
 ACH_OPP = KARTS_MAX - 1             # 49 computer karts
 HUNDRED_POINTS = 100
@@ -583,7 +583,7 @@ PLAYER_FLAGS_GET = 0x004018D0       # the object of the human players' input; +4
 # switch itself)"): per row (its value's offset, the row as (minimum, maximum, step, default), the values
 # it draws from, each as likely). A range that makes a playable race: 3 to 20 computer karts (the row's
 # value is the karts of the race, one more; no "Zufall": the player sees the count before the race), "Tempo" Standard or 80 to 120 %, "Spezial-Items" up to 50 %.
-# It changes only what the player sees (user 2026-12-22): "Pro Figur" / "Pro Item" stays as it is; off, the rows
+# It changes only what the player sees (user 2026-12-22): "Pro Fahrer" / "Pro Item" stays as it is; off, the rows
 # "Tempo", "Verbesserte Gegner" and "Spezial-Items" are drawn, on, a preset and not these; no row the walkthrough hides.
 ERW_DRAWS = (
     (KARTS_VALUE, KARTS_ROW, tuple(n + 1 for n in (3, 4, 5, 6, 8, 10, 12, 15, 20))),

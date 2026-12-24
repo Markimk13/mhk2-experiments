@@ -122,7 +122,7 @@ The grid has three columns:
 | *Strengths* (*Stärken*), later *Variants* (*Varianten*) | *Strengths*: *as in the game* (*wie im Spiel*), *changed* (*geändert*). *Variants*: *as in the game*, or the chance of each variant | *as in the game* | A button: Enter or a click opens the item's strengths, or its variants. |
 
 You move and change values here and on the page of the variants as on the page
-[*Characters*](opponents.md#per-character): the arrow keys move, Enter opens a cell.
+[*Drivers*](opponents.md#per-driver): the arrow keys move, Enter opens a cell.
 [*R* and *Delete*](advanced.md#the-keys-r-and-delete) give a cell a random value or its default.
 
 The line under the grid names the strengths of the selected item that differ from the game's,
@@ -181,7 +181,7 @@ of 5 s, up to 96 s for the siren, 180 s for the shield and 60 s for the power ca
 | *Size* (*Größe*) | 0 % to 400 % in steps of 25 % | 100 % | How large the item is: its look, and how far it hits | Slime ball, black hole, fake box, X-field |
 | *Time* (*Dauer*) | Seconds, in steps of 1 s: siren 0 s to 32 s, shield 0 s to 60 s, power can 0 s to 20 s | Siren 8 s, shield 15 s, power can 5 s (as in the game) | How long the item works for your kart | Siren, shield, power can |
 | *Push* (*Schub*) | 0 % to 400 % | 100 % | How much faster the item makes your kart | Siren, power can |
-| *Hit* (*Treffer*) | 0 % to 400 % | 100 % | How long a hit stops a kart, see [Hit](#hit). 100 % is 1.8 s to 3 s for the homing missile, the slime ball and the fake box, 1.1 s to 1.4 s for the black hole, depending on the character, and 2 s for the X-field. | Homing missile, slime ball, black hole, fake box, X-field |
+| *Hit* (*Treffer*) | 0 % to 400 % | 100 % | How long a hit stops a kart, see [Hit](#hit). 100 % is 1.8 s to 3 s for the homing missile, the slime ball and the fake box, 1.1 s to 1.4 s for the black hole, depending on the driver, and 2 s for the X-field. | Homing missile, slime ball, black hole, fake box, X-field |
 | *Reach* (*Reichweite*) | 0 % to 400 % | 100 % | How far the item flies or looks for a kart. It also sets how large the homing missile is. | Homing missile, slime ball, black hole |
 | *Lying* (*Liegezeit*) | *Never* (*Nie*), 5 s to 60 s in steps of 5 s | *Never* (as in the game) | How long a placed item stays on the track. *Never*: until a kart drives into it. | Black hole, fake box, X-field |
 | *Speed* (*Tempo*) | 0 % to 400 % | 100 % | How fast the item flies. With 0 % it stays where you fire it. | Homing missile |
@@ -217,7 +217,7 @@ With *Hit* 200 %, a hit stops the kart twice as long as in the game, and with 50
   faster, and its sound starts sooner, so you hear it while the kart falls.
 - **X-field.** The kart brakes for a longer or shorter time.
 
-In the game, the time depends on the character, except for the X-field. The page of each item shows
+In the game, the time depends on the driver, except for the X-field. The page of each item shows
 the shortest and the longest time at 100 %.
 
 After each hit, the game puts the kart back on the track, as always. When a second item hits a
@@ -290,7 +290,7 @@ of 2 karts.
 | A homing missile with *Speed* 100 % in 250 cc | 86 units/s, with a target 110 units/s |
 | A homing missile with *Speed* 1200 %, fired at a kart 8 times | 7 or 8 hits, at 60 and at 200 FPS |
 | How large a homing missile with *Reach* 50 %, 300 % and 1200 % looks | 0.5, 3 and 12 times the game's size |
-| A hit by the homing missile, the slime ball or the fake box, until the game puts the kart back | 3.0 s for Moorhuhn; 1.8 s to 3.0 s for the others, because each character has its own animation |
+| A hit by the homing missile, the slime ball or the fake box, until the game puts the kart back | 3.0 s for Moorhuhn; 1.8 s to 3.0 s for the others, because each driver has its own animation |
 | A hit by the black hole, until the game puts the kart back | 1.3 s for Moorhuhn; 1.1 s to 1.4 s for the others |
 | A hit by the X-field, until the game puts the kart back | 2.0 s |
 | *Hit* 50 %, 200 % and 400 % for Moorhuhn | 1.5 s, 6.0 s and 12.0 s for the fake box; 0.6 s, 2.6 s and 5.1 s for the black hole |

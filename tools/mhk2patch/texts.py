@@ -26,7 +26,7 @@ TEXTS = {
         "erw_values": ("Tempo %d %%", "verbessert %d", "Karts %s", "ganz hinten", "Spezial %d %%", "Neue Box %s"),
         "all_presets": "Alle Vorlagen", "erw": "Erweitert", "erw_random": "Zufall", "erw_std": "Standardwerte", "erw_hint": "Enter: Bearbeiten", "hot_r": "R: Zufall", "hot_std": "Entf: Standard", "hot_preset": "Entf: wie Vorlage", "hot_saved": "Entf: wie gespeichert",
         "chg_more": "+ %d weitere", "chg_all": "Alle", "chg_du": "Dein Kart", "chg_changed": "%s (geändert)",
-        "chg_only": ("Nur %s", "Ohne %s", "Fallen", "Alle Figuren", "Alle Items"),
+        "chg_only": ("Nur %s", "Ohne %s", "Fallen", "Alle Fahrer", "Alle Items"),
         "reset_vals": ("Standard", "sofort"), "reset_rows": ("Wasser / Abgrund", "Streckenrand", "Reset-Taste"),
         "reset_short": ("Wasser %s", "Rand %s", "Taste %s"),
         "opp_tab": "Wie viele Karts fahren gegen dich, wo startest du, und wie schnell sind die Gegner?",
@@ -35,7 +35,7 @@ TEXTS = {
         "laps": "Runden", "laps_short": "Runden %d", "laps_info": "Wie viele Runden hat ein Rennen einer Meisterschaft?"
                                        "<br>3: wie im Spiel.",
         "reset_infos": ("Wie lange wartet ein Kart nach einem Sturz ins Wasser oder"
-                        "<br>in die Tiefe, bis es wieder auf der Strecke steht?<br>Standard: wie im Spiel, je nach Figur 1.1 bis 1.4 s.",
+                        "<br>in die Tiefe, bis es wieder auf der Strecke steht?<br>Standard: wie im Spiel, je nach Fahrer 1.1 bis 1.4 s.",
                         "Wie lange wartet ein Kart, das die Grenze der Strecke berührt,"
                         "<br>bis es wieder auf der Strecke steht?<br>Sofort: wie im Spiel.",
                         "Wie lange wartet Dein Kart, wenn Du es selbst"
@@ -57,17 +57,17 @@ TEXTS = {
             ("Neu: mehr Karts", "Unter *Erweitert*, *Gegner* kommen zwei Zeilen dazu:"
              "<br><br>*Computer-Karts*: bis zu 49 Gegner in einem Rennen"
              "<br>*Startplatz*: starte in der Meisterschaft ganz hinten"
-             "<br><br>Gewinne eine Meisterschaft mit einer Änderung davon.<br>Danach bekommt jede Figur ihre eigenen Werte."),
-            ("Neu: Pro Figur", "Unter *Erweitert*, *Gegner* gibt es jetzt *Pro Figur*:"
-             "<br>Damit hat jede Figur ihr eigenes Tempo und ihre Größe."
-             "<br><br>Schalte es an und wähle unter *Figuren* eine Vorlage."
+             "<br><br>Gewinne eine Meisterschaft mit einer Änderung davon.<br>Danach bekommt jeder Fahrer seine eigenen Werte."),
+            ("Neu: Pro Fahrer", "Unter *Erweitert*, *Gegner* gibt es jetzt *Pro Fahrer*:"
+             "<br>Damit hat jeder Fahrer sein eigenes Tempo und seine Größe."
+             "<br><br>Schalte es an und wähle unter *Fahrer* eine Vorlage."
              "<br>*Gleich schnell* ist schon gewählt: alle fahren gleich schnell."
              "<br><br>Neu ist auch der Tab *Strecke*: die Rundenzahl, und wie lange<br>ein Kart wartet, bis es wieder auf der Strecke steht."
              "<br><br>Gewinne eine Meisterschaft mit einer dieser Vorlagen.<br>Danach sind die Items dran."),
             ("Neu: Items", "Unter *Erweitert* gibt es jetzt *Items*:"
              "<br><br>*Neue Box*: wie schnell eine Item-Box wiederkommt"
              "<br>*Spezial-Items*: wie oft ein Item viel stärker ist"
-             "<br><br>Bei *Figuren* öffnet *Bearbeiten* alle Werte, und Du"
+             "<br><br>Unter *Fahrer* öffnet *Bearbeiten* alle Werte, und Du"
              "<br>kannst eigene Vorlagen speichern."
              "<br><br>Gewinne eine Meisterschaft mit geänderten Items."),
             ("Neu: Pro Item", "Unter *Erweitert*, *Items* gibt es jetzt *Pro Item*:"
@@ -112,7 +112,7 @@ TEXTS = {
         "tour_goals": ("Gewinne eine Meisterschaft, dann kannst Du die Gegner einstellen.",
                        "Nächstes Ziel: Gewinne mit schnellerem Tempo oder Verbesserten Gegnern.",
                        "Nächstes Ziel: Ändere Computer-Karts oder Startplatz und gewinne.",
-                       "Nächstes Ziel: Gewinne mit Pro Figur und einer Vorlage.",
+                       "Nächstes Ziel: Gewinne mit Pro Fahrer und einer Vorlage.",
                        "Nächstes Ziel: Ändere etwas bei den Items und gewinne.",
                        "Nächstes Ziel: Gewinne mit Pro Item und einer Vorlage.",
                        "Nächstes Ziel: Gewinne mit einer Tuning-Vorlage, dann öffnen sich alle.",
@@ -216,7 +216,7 @@ TEXTS = {
                           % PHOTO_S),
                 "hundred49": ("Hundert gegen %d" % ACH_OPP, "Hole %d Punkte in einer Meisterschaft in 250 cc gegen %d"
                               " Computer-Karts, sonst mit Gegner wie im Spiel." % (HUNDRED_POINTS, ACH_OPP)),
-                "pros": ("Profis", "Gewinne ein Rennen in 250 cc gegen %d Computer-Karts mit der Vorlage Profis von Figuren." % ACH_OPP),
+                "pros": ("Profis", "Gewinne ein Rennen in 250 cc gegen %d Computer-Karts<br>mit der Vorlage Profis bei Pro Fahrer." % ACH_OPP),
                 "david": ("David gegen Goliath", "Gewinne ein Rennen einer Meisterschaft mit Größe %d %% gegen mindestens"
                           " %d Computer-Karts, alle mit Größe %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP))},
         "medals": ("Gold", "Silber", "Bronze"),
@@ -224,7 +224,7 @@ TEXTS = {
         "ch_r_medals": ("Goldmedaille!", "Silbermedaille!", "Bronzemedaille!"),
         "ch_r_none": "Keine Medaille",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank"),
-        "new_row": "Verbesserte Gegner", "new_short": "verbesserte Figuren", "karts_row": "Computer-Karts",
+        "new_row": "Verbesserte Gegner", "new_short": "verbesserte Fahrer", "karts_row": "Computer-Karts",
         "items": "Items", "item_respawn": "Neue Box", "item_special": "Spezial-Items",
         "item_respawn_info": "Wie schnell kommt eine Item-Box wieder,<br>nachdem ein Kart sie genommen hat?"
                              "<br>3 s: wie im Spiel.",
@@ -261,7 +261,7 @@ TEXTS = {
                        "<br>100 %: wie im Spiel, Blaulicht 8 s, Schutzschild 15 s, Turbodose 5 s.",
                        "Wie stark schiebt das Item Dein Kart an?<br>100 %: wie im Spiel.",
                        "Wie lange hält ein Treffer das Kart auf?"
-                       "<br>100 %: wie im Spiel, {} s, je nach Item und Figur.",
+                       "<br>100 %: wie im Spiel, {} s, je nach Item und Fahrer.",
                        "Wie weit fliegt oder sucht das Item?<br>100 %: wie im Spiel.",
                        "Wie lange bleibt das Item liegen, bis es verschwindet?"
                        "<br>Nie: bis ein Kart hineinfährt, wie im Spiel.",
@@ -273,10 +273,10 @@ TEXTS = {
         # of one item, {}: the game's time in s (hit_text): "Dauer", "Treffer" (a burned kart, Wurfloch, X-Feld)
         "itemd_time_info": ("Wie lange wirkt das Item?<br>{} s: wie im Spiel.",
                             "Wie lange hält ein Treffer das Kart auf? Danach fährt es weiter."
-                            "<br>100 %: wie im Spiel, {} s, je nach Figur."
+                            "<br>100 %: wie im Spiel, {} s, je nach Fahrer."
                             "<br>Mit mehr bleibt es länger verbrannt stehen.",
                             "Wie lange ist ein Kart weg, das ins Wurfloch fällt?"
-                            "<br>100 %: wie im Spiel, {} s, je nach Figur.",
+                            "<br>100 %: wie im Spiel, {} s, je nach Fahrer.",
                             "Wie lange bremst das X-Feld ein Kart?<br>100 %: wie im Spiel, {} s."),
         "itml_names": {"ip_std": "Standard", "ip_equal": "Alle gleich", "ip_attack": "Nur Angriff",
                        "ip_speed": "Nur Tempo", "ip_strong": "Starke Items", "ip_weak": "Schwache Items",
@@ -321,47 +321,47 @@ TEXTS = {
                          "<br>Ganz hinten: in jedem Rennen vom letzten Platz.",
         "karts_info": "Wie viele Computer-Karts fahren mit?<br>6 (zu zweit 5): wie im Spiel. Mehr: Kopien fahren mit (Hank 2 ...)."
                       "<br>Zufall: 1 bis 49, neu für jede Meisterschaft.",
-        "new_info": "Wie viele der sechs Figuren fahren die gelernte Linie?"
-                    "<br>Sie bremsen vor Kurven und kommen seltener von der Strecke ab.<br>0: wie im Spiel. Kopien fahren wie ihre Figur.",
-        "perchar_row": "Pro Figur",
+        "new_info": "Wie viele der sechs Fahrer nehmen die gelernte Linie?"
+                    "<br>Sie bremsen vor Kurven und kommen seltener von der Strecke ab.<br>0: wie im Spiel. Kopien ebenso: Hank 2 fährt wie Hank.",
+        "perchar_row": "Pro Fahrer",
         "perchar_info": "Aus: Tempo und Verbesserte Gegner darunter gelten für alle."
-                        "<br>Sonst: jede Figur hat eigene Werte, nach der gewählten Vorlage."
+                        "<br>Sonst: jeder Fahrer hat eigene Werte, nach der gewählten Vorlage."
                         "<br>Enter zeigt alle Vorlagen.",
         "cp_equal": "Gleich schnell", "cp_rival": "Rivale", "cp_reverse": "Umgekehrt", "cp_pros": "Profis",
         "cp_giants": "Riesen", "cp_dwarfs": "Zwerge", "cp_david": "David gegen Goliath",
         "cp_snowmen": "Schneemänner", "cp_chaos": "Chaos", "cp_std": "Standard",
-        "figl_heads": ("Eigene", "Tempo", "Größe", "Figuren"),
+        "figl_heads": ("Eigene", "Tempo", "Größe", "Fahrer"),
         "figl_info": {
             "changed": "Deine Werte, noch nicht gespeichert.<br>Bearbeiten, dann Kopie speichern: ein eigener Platz.",
             "own": "Deine eigene Vorlage.<br>Bearbeiten ändert sie und speichert von selbst.",
             "cp_std": "Die Gegner wie im Spiel:<br>das Tempo der Klasse, Größe 100 %.",
-            "cp_equal": "Jede Figur mit der Höchstgeschwindigkeit<br>der schnellsten, in jeder Klasse und jedem Tuning.",
+            "cp_equal": "Jeder Fahrer mit der Höchstgeschwindigkeit<br>des schnellsten, in jeder Klasse und jedem Tuning.",
             "cp_rival": "Schneemann fährt mit 200 %,<br>die anderen im Tempo des Spiels.",
             "cp_reverse": "Die Langsamen schnell, die Schnellen langsam:<br>Tempo 50 bis 200 %.",
-            "cp_pros": "Alle Figuren mit 150 % und verbessert.<br>Für den Erfolg Profis.",
+            "cp_pros": "Alle Fahrer mit 150 % und verbessert.<br>Für den Erfolg Profis.",
             "cp_giants": "Computer-Karts 150 % groß,<br>dein Kart wie immer.",
             "cp_dwarfs": "Computer-Karts 50 % groß,<br>dein Kart wie immer.",
             "cp_david": "Computer-Karts 200 %% groß,<br>dein Kart 50 %%. Für den Erfolg"
                         "<br>David gegen Goliath ab %d Computer-Karts." % DAVID_MIN,
             "cp_snowmen": "Nur Schneemann ist an:<br>alle Computer-Karts sind Schneemänner.",
-            "cp_chaos": "Jede Figur mit eigener Größe<br>und eigenem Tempo."},
-        "chars_button": "Figuren", "chars_title": "Gegner pro Figur", "chars_heads": ("Tempo", "Verbessert"),
+            "cp_chaos": "Jeder Fahrer mit eigener Größe<br>und eigenem Tempo."},
+        "chars_button": "Fahrer", "chars_title": "Gegner pro Fahrer", "chars_heads": ("Tempo", "Verbessert"),
         "yesno": ("Nein", "Ja"),
-        "char_tempo_info": "Wie schnell fährt diese Figur? Wie Tempo auf Gegner.<br>Gilt, solange Pro Figur an ist.",
-        "char_smart_info": "Fährt diese Figur die gelernte Linie?<br>Gilt, solange Pro Figur an ist.",
+        "char_tempo_info": "Wie schnell ist dieser Fahrer? Wie Tempo auf Gegner.<br>Gilt, solange Pro Fahrer an ist.",
+        "char_smart_info": "Nimmt dieser Fahrer die gelernte Linie?<br>Gilt, solange Pro Fahrer an ist.",
         "chars_head_on": "An",
-        "char_on_info": "Fährt diese Figur als Computer-Kart mit? Auch deine eigene.<br>Eine Figur bleibt immer an."
-                        "<br>Gilt, solange Pro Figur an ist.",
+        "char_on_info": "Ist dieser Fahrer als Computer-Kart dabei? Auch dein eigener.<br>Ein Fahrer bleibt immer an."
+                        "<br>Gilt, solange Pro Fahrer an ist.",
         "chars_head_size": "Größe", "size_du_name": "Du",
         "chars_head_str": "Stärke", "char_str_same": "wie Größe",
-        "char_str_info": "Gewicht bei Zusammenstößen. 100 %: Gewicht dieser Figur im Original.<br>Ein starkes Kart schiebt andere weg"
+        "char_str_info": "Gewicht bei Zusammenstößen. 100 %: wie dieser Fahrer im Original.<br>Ein starkes Kart schiebt andere weg"
                          " und fährt gleich schnell.<br>Wie Größe: ein doppelt so großes Kart ist doppelt so stark.",
         "str_du_info": "Gewicht deines Karts bei Zusammenstößen (zu zweit: beide Karts).<br>"
-                       "100 %: Gewicht deiner Figur im Original. Das Tempo bleibt gleich.<br>Wie Größe: ein doppelt so großes Kart ist doppelt so stark.",
-        "char_size_info": "Kartgröße dieser Figur in Prozent.<br>"
-                          "Gilt mit Pro Figur in Rennen gegen Computer-Karts.",
+                       "100 %: wie dein Fahrer im Original. Das Tempo bleibt gleich.<br>Wie Größe: ein doppelt so großes Kart ist doppelt so stark.",
+        "char_size_info": "Kartgröße dieses Fahrers in Prozent.<br>"
+                          "Gilt mit Pro Fahrer in Rennen gegen Computer-Karts.",
         "size_du_info": "Größe deines Karts in Prozent (zu zweit: beide Karts).<br>"
-                        "Gilt mit Pro Figur in Rennen gegen Computer-Karts.",
+                        "Gilt mit Pro Fahrer in Rennen gegen Computer-Karts.",
         "opp_info": "Standard: bis 150 cc 0 %, 200 cc 50 %, ab 250 cc 100 %"
                     "<br>0 %: gebremst wie im Spiel, 100 %: Vollgas wie Du"
                     "<br>über 100 %: mehr Motorkraft als Du, unter 0 %: langsamer",
@@ -370,13 +370,13 @@ TEXTS = {
                  "Schub des Motors, und wie viel davon die Reifen<br>auf die Straße bringen."
                  "<br>150 cc: 100 %, 200 cc: 150 %, 250 cc: 200 %",
                  "Griff der Reifen, seitlich und in Fahrtrichtung.<br>Wenig Haftung: die Räder drehen durch,"
-                 "<br>das Kart rutscht. 100 %: der Wert der Figur",
+                 "<br>das Kart rutscht. 100 %: der Wert des Fahrers",
                  "Masse des Karts. Leicht: schneller Antritt, aber<br>weniger Höchstgeschwindigkeit."
-                 "<br>100 %: der Wert der Figur",
-                 "Bremskraft.<br>100 %: der Wert der Figur",
-                 "Größter Lenkeinschlag.<br>100 %: der Wert der Figur",
+                 "<br>100 %: der Wert des Fahrers",
+                 "Bremskraft.<br>100 %: der Wert des Fahrers",
+                 "Größter Lenkeinschlag.<br>100 %: der Wert des Fahrers",
                  "Drückt das Kart mit der Geschwindigkeit auf die Straße:<br>mehr Griff in Kurven,"
-                 " weniger Höchstgeschwindigkeit.<br>100 %: der Wert der Figur",
+                 " weniger Höchstgeschwindigkeit.<br>100 %: der Wert des Fahrers",
                  "Schwerkraft des ganzen Rennens: alle Karts<br>und losen Gegenstände."
                  "<br>100 %: wie im Spiel. Wenig: weite Sprünge"),
     },
@@ -403,7 +403,7 @@ TEXTS = {
         "erw_values": ("Pace %d %%", "improved %d", "karts %s", "at the back", "Special %d %%", "Box respawn %s"),
         "all_presets": "All presets", "erw": "Advanced", "erw_random": "Random", "erw_std": "Defaults", "erw_hint": "Enter: Edit", "hot_r": "R: Random", "hot_std": "Del: Default", "hot_preset": "Del: as in preset", "hot_saved": "Del: as saved",
         "chg_more": "+ %d more", "chg_all": "All", "chg_du": "Your kart", "chg_changed": "%s (changed)",
-        "chg_only": ("Only %s", "Without %s", "traps", "All characters", "All items"),
+        "chg_only": ("Only %s", "Without %s", "traps", "All drivers", "All items"),
         "reset_vals": ("default", "at once"), "reset_rows": ("Water / abyss", "Track border", "Reset key"),
         "reset_short": ("water %s", "border %s", "key %s"),
         "opp_tab": "How many karts race against you, where do you start, and how fast are the opponents?",
@@ -412,7 +412,7 @@ TEXTS = {
         "laps": "Laps", "laps_short": "laps %d", "laps_info": "How many laps does a race of a championship have?"
                                      "<br>3: as in the game.",
         "reset_infos": ("How long does a kart that fell into water or off the track"
-                        "<br>wait until it is back on the road?<br>Default: as in the game, 1.1 to 1.4 s by character.",
+                        "<br>wait until it is back on the road?<br>Default: as in the game, 1.1 to 1.4 s, depending on the driver.",
                         "How long does a kart that touches the border of the track"
                         "<br>wait until it is back on the road?<br>At once: as in the game.",
                         "How long does your kart wait when you put it back"
@@ -433,17 +433,17 @@ TEXTS = {
             ("New: more karts", "Under *Advanced*, *Opponents* there are two new rows:"
              "<br><br>*Computer karts*: up to 49 opponents in a race"
              "<br>*Starting position*: start a championship at the back"
-             "<br><br>Win a championship with one of them changed.<br>Then every character gets its own values."),
-            ("New: Per character", "Under *Advanced*, *Opponents* there is now *Per character*:"
-             "<br>with it every character has its own pace and size."
-             "<br><br>Switch it on and choose a preset under *Characters*."
+             "<br><br>Win a championship with one of them changed.<br>Then every driver gets its own values."),
+            ("New: Per driver", "Under *Advanced*, *Opponents* there is now *Per driver*:"
+             "<br>with it every driver has its own pace and size."
+             "<br><br>Switch it on and choose a preset under *Drivers*."
              "<br>*Equal pace* is chosen already: all are equally fast."
              "<br><br>The tab *Track* is new too: the number of laps, and how long<br>a kart waits until it is back on the road."
              "<br><br>Win a championship with one of these presets.<br>The items come next."),
             ("New: Items", "*Advanced* now has *Items*:"
              "<br><br>*Box respawn*: how quickly an item box comes back"
              "<br>*Special items*: how often an item is much stronger"
-             "<br><br>Under *Characters*, *Edit* opens all values, and you"
+             "<br><br>Under *Drivers*, *Edit* opens all values, and you"
              "<br>can save your own presets."
              "<br><br>Win a championship with changed items."),
             ("New: Per item", "Under *Advanced*, *Items* there is now *Per item*:"
@@ -488,7 +488,7 @@ TEXTS = {
         "tour_goals": ("Win a championship, then you can change the opponents.",
                        "Next goal: win with a faster Pace or Improved opponents.",
                        "Next goal: change Computer karts or Starting position and win.",
-                       "Next goal: win with Per character and a preset.",
+                       "Next goal: win with Per driver and a preset.",
                        "Next goal: change something about the items and win.",
                        "Next goal: win with Per item and a preset.",
                        "Next goal: win with a tuning preset to open all of them.",
@@ -590,7 +590,7 @@ TEXTS = {
                           " (Turbodose) on." % PHOTO_S),
                 "hundred49": ("A hundred against %d" % ACH_OPP, "Score %d points in a 250 cc championship against %d"
                               " computer karts, other settings as in the game." % (HUNDRED_POINTS, ACH_OPP)),
-                "pros": ("Pros", "Win a 250 cc race against %d computer karts with the preset Pros of Characters." % ACH_OPP),
+                "pros": ("Pros", "Win a 250 cc race against %d computer karts<br>with the preset Pros of Per driver." % ACH_OPP),
                 "david": ("David and Goliath", "Win a championship race at size %d %% against at least %d computer karts,"
                           " all at size %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP))},
         "medals": ("Gold", "Silver", "Bronze"),
@@ -598,7 +598,7 @@ TEXTS = {
         "ch_r_medals": ("Gold medal!", "Silver medal!", "Bronze medal!"),
         "ch_r_none": "No medal",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman", "Kröt", "Hank"),
-        "new_row": "Improved opponents", "new_short": "improved characters", "karts_row": "Computer karts",
+        "new_row": "Improved opponents", "new_short": "improved drivers", "karts_row": "Computer karts",
         "items": "Items", "item_respawn": "Box respawn", "item_special": "Special items",
         "item_respawn_info": "How soon does an item box come back<br>after a kart took it?"
                              "<br>3 s: as in the game.",
@@ -635,7 +635,7 @@ TEXTS = {
                        "<br>100 %: as in the game, siren 8 s, shield 15 s, power can 5 s.",
                        "How hard does the item push your kart?<br>100 %: as in the game.",
                        "How long does a hit stop the kart?"
-                       "<br>100 %: as in the game, {} s, depending on item and character.",
+                       "<br>100 %: as in the game, {} s, depending on item and driver.",
                        "How far does the item fly or search?<br>100 %: as in the game.",
                        "How long does the item stay on the track before it goes away?"
                        "<br>Never: until a kart drives into it, as in the game.",
@@ -645,10 +645,10 @@ TEXTS = {
                              "<br>100 %: as in the game.",
         "itemd_time_info": ("How long does the item last?<br>{} s: as in the game.",
                             "How long does a hit stop the kart? Then it drives on."
-                            "<br>100 %: as in the game, {} s, depending on the character."
+                            "<br>100 %: as in the game, {} s, depending on the driver."
                             "<br>With more it stays burned for longer.",
                             "How long is a kart gone that falls into the black hole?"
-                            "<br>100 %: as in the game, {} s, depending on the character.",
+                            "<br>100 %: as in the game, {} s, depending on the driver.",
                             "How long does the X-field brake a kart?<br>100 %: as in the game, {} s."),
         "itml_names": {"ip_std": "Standard", "ip_equal": "All equal", "ip_attack": "Attack only",
                        "ip_speed": "Speed only", "ip_strong": "Strong items", "ip_weak": "Weak items",
@@ -692,47 +692,47 @@ TEXTS = {
                          "<br>At the back: from the last place in every race.",
         "karts_info": "How many computer karts race with you?<br>6 (5 with two players): as in the game. More: copies join in (Hank 2 ...)."
                       "<br>Random: 1 to 49, new for every championship.",
-        "new_info": "How many of the six characters drive the learned line?"
-                    "<br>They brake before corners and leave the track less often.<br>0: as in the game. Copies drive like their character.",
-        "perchar_row": "Per character",
+        "new_info": "How many of the six drivers take the learned line?"
+                    "<br>They brake before corners and leave the track less often.<br>0: as in the game. Copies too: Hank 2 drives like Hank.",
+        "perchar_row": "Per driver",
         "perchar_info": "Off: Pace and Improved opponents below count for all."
-                        "<br>Else: each character has its own values, as the chosen preset says."
+                        "<br>Else: each driver has its own values, as the chosen preset says."
                         "<br>Enter shows all presets.",
         "cp_equal": "Equal pace", "cp_rival": "Rival", "cp_reverse": "Reversed", "cp_pros": "Pros",
         "cp_giants": "Giants", "cp_dwarfs": "Dwarfs", "cp_david": "David and Goliath",
         "cp_snowmen": "Snowmen", "cp_chaos": "Chaos", "cp_std": "Standard",
-        "figl_heads": ("Own", "Pace", "Size", "Characters"),
+        "figl_heads": ("Own", "Pace", "Size", "Drivers"),
         "figl_info": {
             "changed": "Your values, not saved yet.<br>Edit, then Save a copy: a slot of your own.",
             "own": "Your own preset.<br>Edit changes it and saves by itself.",
             "cp_std": "The opponents as in the game:<br>the pace of the class, size 100 %.",
-            "cp_equal": "Each character at the top speed of the fastest one,<br>in every class and tuning.",
+            "cp_equal": "Each driver at the top speed of the fastest one,<br>in every class and tuning.",
             "cp_rival": "Snowman drives at 200 %,<br>the others at the game's pace.",
             "cp_reverse": "The slow ones fast, the fast ones slow:<br>pace 50 to 200 %.",
-            "cp_pros": "All characters at 150 % and improved.<br>For the achievement Pros.",
+            "cp_pros": "All drivers at 150 % and improved.<br>For the achievement Pros.",
             "cp_giants": "Computer karts at size 150 %,<br>your kart as always.",
             "cp_dwarfs": "Computer karts at size 50 %,<br>your kart as always.",
             "cp_david": "Computer karts at size 200 %%,<br>your kart at 50 %%. For the achievement"
                         "<br>David and Goliath with %d computer karts or more." % DAVID_MIN,
             "cp_snowmen": "Only Snowman is on:<br>every computer kart is a snowman.",
-            "cp_chaos": "Each character with a size<br>and pace of its own."},
-        "chars_button": "Characters", "chars_title": "Opponents per character", "chars_heads": ("Pace", "Improved"),
+            "cp_chaos": "Each driver with a size<br>and pace of its own."},
+        "chars_button": "Drivers", "chars_title": "Opponents per driver", "chars_heads": ("Pace", "Improved"),
         "yesno": ("No", "Yes"),
-        "char_tempo_info": "How fast does this character drive? As Pace on Opponents.<br>Counts while Per character is on.",
-        "char_smart_info": "Does this character drive the learned line?<br>Counts while Per character is on.",
+        "char_tempo_info": "How fast is this driver? As Pace on Opponents.<br>Counts while Per driver is on.",
+        "char_smart_info": "Does this driver take the learned line?<br>Counts while Per driver is on.",
         "chars_head_on": "On",
-        "char_on_info": "Does this character race as a computer kart? Yours too.<br>One character always stays on."
-                        "<br>Counts while Per character is on.",
+        "char_on_info": "Does this driver race as a computer kart? Yours too.<br>One driver always stays on."
+                        "<br>Counts while Per driver is on.",
         "chars_head_size": "Size", "size_du_name": "You",
         "chars_head_str": "Strength", "char_str_same": "as Size",
-        "char_str_info": "Weight in crashes. 100 %: this character's weight in the original game.<br>A strong kart pushes others away"
+        "char_str_info": "Weight in crashes. 100 %: as this driver in the original game.<br>A strong kart pushes others away"
                          " and drives as fast as before.<br>As Size: a kart twice as big is twice as strong.",
         "str_du_info": "Weight of your kart in crashes (two players: both karts).<br>"
-                       "100 %: your character's weight in the original game. It drives the same.<br>As Size: a kart twice as big is twice as strong.",
-        "char_size_info": "Kart size of this character in percent.<br>"
-                          "Counts with Per character in races against computer karts.",
+                       "100 %: as your driver in the original game. The pace stays the same.<br>As Size: a kart twice as big is twice as strong.",
+        "char_size_info": "Kart size of this driver in percent.<br>"
+                          "Counts with Per driver in races against computer karts.",
         "size_du_info": "Size of your kart in percent (two players: both karts).<br>"
-                        "Counts with Per character in races against computer karts.",
+                        "Counts with Per driver in races against computer karts.",
         "opp_info": "Default: up to 150 cc 0 %, 200 cc 50 %, from 250 cc 100 %"
                     "<br>0 %: held back as in the game, 100 %: full throttle like you"
                     "<br>above 100 %: more engine power than you, below 0 %: slower",
@@ -741,13 +741,13 @@ TEXTS = {
                  "Thrust of the engine, and how much of it the tyres<br>put on the road."
                  "<br>150 cc: 100 %, 200 cc: 150 %, 250 cc: 200 %",
                  "Grip of the tyres, sideways and in the driving direction.<br>Little grip: the wheels spin,"
-                 "<br>the kart slides. 100 %: the character's value",
+                 "<br>the kart slides. 100 %: the driver's value",
                  "Mass of the kart. Light: quick off the line, but<br>a lower top speed."
-                 "<br>100 %: the character's value",
-                 "Brake force.<br>100 %: the character's value",
-                 "Largest steering angle.<br>100 %: the character's value",
+                 "<br>100 %: the driver's value",
+                 "Brake force.<br>100 %: the driver's value",
+                 "Largest steering angle.<br>100 %: the driver's value",
                  "Presses the kart onto the road with its speed:<br>more grip in corners,"
-                 " less top speed.<br>100 %: the character's value",
+                 " less top speed.<br>100 %: the driver's value",
                  "Gravity of the whole race: every kart<br>and loose object."
                  "<br>100 %: as in the game. Little: long jumps"),
     },
@@ -762,12 +762,12 @@ assert all(len(TEXTS[lang]["presets"]) == len(TUNE_PRESETS) and len(TEXTS[lang][
 PAUSE_GAP = "<scale 0.2><br><color 0 0 0 0>.</color></scale>"
 
 
-# A cell of the page "Figuren" behind its character's name: at scale 0.7, the menu's arrows inside the scale
+# A cell of the page "Fahrer" behind its character's name: at scale 0.7, the menu's arrows inside the scale
 CHAR_CELL, CHAR_CELL_END = "%s: <scale 0.7><marker> ", " <marker></scale>"
 
 
 def list_name(t, e, presets, names):
-    """The name of entry e of a list of presets ("Figuren", "Items"): 0 "Geändert", 1.. the built-in ones
+    """The name of entry e of a list of presets ("Fahrer", "Items"): 0 "Geändert", 1.. the built-in ones
     (their key in `names`). The own slots have names of their own (figl_name, itml_name in the game)."""
     return t["pick_changed"] if e == 0 else names[presets[e - 1][0]]
 
@@ -1122,7 +1122,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     ] + list_infos(t, TXT_FIGL_NAME0, TXT_FIGL_INFO0, CHAR_PRESETS, t, t["figl_info"]) + [
         (TXT_FIGL_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>") for k, h in enumerate(t["figl_heads"])] + [
         (TXT_CHARS_BUTTON_PRESET, t["all_presets"]),
-        # the line of "Gegner" with an entry of "Figuren" chosen: its name and the karts
+        # the line of "Gegner" with an entry of "Fahrer" chosen: its name and the karts
         (TXT_PERCHAR_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["perchar_info"])),
         (TXT_CHAR_TEMPO, CHAR_CELL + "%d %%" + CHAR_CELL_END), (TXT_CHAR_TEMPO_STD, CHAR_CELL + t["std"] + CHAR_CELL_END),
         (TXT_CHAR_TEMPO_AUTO, CHAR_CELL + "Auto" + CHAR_CELL_END),
@@ -1210,7 +1210,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     # "Riesen (geändert)" (figl_row_name and so on: 20h bytes), a changed value (chg_fact: 40h)
     assert all(len(longest[TXT_CHG_CHANGED] % n) < 0x20 for n in list_names + tune_names)
     assert all(len(longest[n]) + 10 < 0x40 for n in range(TXT_CHG_TUNE0, TXT_CHG_LAST + 1))
-    # a row of "Figuren" (tune_text: the name into 20h bytes, the row into 40h)
+    # a row of "Fahrer" (tune_text: the name into 20h bytes, the row into 40h)
     assert max(len(n) for n in t["chars"]) < 0x20
     name = max(t["chars"], key=len)
     assert len(longest[TXT_CHAR_TEMPO] % (name, -100)) < 0x40

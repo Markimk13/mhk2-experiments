@@ -1,4 +1,4 @@
-"""Computer karts per character (issue #41): the row "Pro Figur" of "Gegner", the page "Figuren",
+"""Computer karts per character (issue #41): the row "Pro Fahrer" of "Gegner", the page "Fahrer",
 where their values sit in GameParameters, and which kart drives improved."""
 import math
 import unittest
@@ -103,7 +103,7 @@ if __name__ == "__main__":
 
 
 class CharOn(unittest.TestCase):
-    """The column "An" of "Figuren": which characters the computer karts take (1.14)."""
+    """The column "An" of "Fahrer": which characters the computer karts take (1.14)."""
     SLOTS = (0, 4, 2, 6, 1, 5, 3)          # a championship's draw: player 1 drives character 0
 
     def test_rows_and_offsets(self):
@@ -168,7 +168,7 @@ def preset_tempos(k):
 
 
 class KartStrength(unittest.TestCase):
-    """The column "Stärke" of "Figuren" (1.14, #41): the kart's mass in crashes, in the second byte of "Größe"."""
+    """The column "Stärke" of "Fahrer" (1.14, #41): the kart's mass in crashes, in the second byte of "Größe"."""
 
     def test_storage(self):
         from mhk2patch.consts import (CHAR_SIZE_VALUES, CHARS_COL_ITEMS, CHARS_COLS, CHARS_ITEM_DU, CHARS_ITEM_ROWS,
@@ -265,7 +265,7 @@ class KartStrength(unittest.TestCase):
 
 
 class FiguresList(unittest.TestCase):
-    """The row "Pro Figur" (Aus / An) and the list of "Figuren" (2026-12-13): the own slots, "Geändert", the
+    """The row "Pro Fahrer" (Aus / An) and the list of "Fahrer" (2026-12-13): the own slots, "Geändert", the
     built-in presets of CHAR_PRESETS, each with all 29 values. The own slots: test_own_slots.py."""
 
     def test_row_and_storage(self):
@@ -410,7 +410,7 @@ class FiguresList(unittest.TestCase):
             self.assertEqual(lines[TXT_PERCHAR_ROW + 1].count("%s"), 1)
             self.assertLess(len(lines[TXT_PERCHAR_ROW + 1] % max(names, key=len)), 0x40)
         de = dict(text_overrides("de", lines_only=True))
-        self.assertEqual((de[TXT_PERCHAR_ROW], de[TXT_PERCHAR_ROW + 1]), ("Pro Figur: Aus", "Pro Figur: %s"))
+        self.assertEqual((de[TXT_PERCHAR_ROW], de[TXT_PERCHAR_ROW + 1]), ("Pro Fahrer: Aus", "Pro Fahrer: %s"))
         self.assertEqual(de[TXT_FIGL_NAME0], "Geändert")
         self.assertEqual(de[TXT_CHARS_BUTTON_PRESET], "Alle Vorlagen")
 
@@ -423,7 +423,7 @@ class ChampCustom(unittest.TestCase):
 
     def test_stock(self):
         self.assertFalse(model.opp_custom())
-        self.assertFalse(model.opp_custom(7, OPP_STANDARD, PERCHAR_OFF, [150] * CHARS, [0] * CHARS))  # "Pro Figur" off
+        self.assertFalse(model.opp_custom(7, OPP_STANDARD, PERCHAR_OFF, [150] * CHARS, [0] * CHARS))  # "Pro Fahrer" off
 
     def test_karts_and_tempo(self):
         self.assertTrue(model.opp_custom(karts=8))
@@ -433,7 +433,7 @@ class ChampCustom(unittest.TestCase):
         self.assertTrue(model.opp_custom(tempo=100))
 
     def test_hidden_rows(self):
-        """What the pages hide does not count (user, 2026-12-23): "Tempo" with "Pro Figur" on, "Spezial-Items" with
+        """What the pages hide does not count (user, 2026-12-23): "Tempo" with "Pro Fahrer" on, "Spezial-Items" with
         "Pro Item" on. "Verbesserte Gegner" never does."""
         for tempo in (-50, 0, 100, 200):
             self.assertTrue(model.opp_custom(tempo=tempo))
@@ -480,7 +480,7 @@ class ChampCustom(unittest.TestCase):
 
 
 class KartSize(unittest.TestCase):
-    """The column "Größe" and the row "Du" of "Figuren" (#41 point 4, a first step of #19)."""
+    """The column "Größe" and the row "Du" of "Fahrer" (#41 point 4, a first step of #19)."""
     SIZES = [100, 50, 200, 120, 90, 150, 60]
 
     def test_rows_and_storage(self):
@@ -511,7 +511,7 @@ class KartSize(unittest.TestCase):
                          [130, 90, 200, 60, 50, 150, 120, 90, 200])
         # two players: both human karts have "Du"
         self.assertEqual([model.kart_size(k, 2, chars, sizes, 70) for k in range(4)], [70, 70, 200, 60])
-        # not counting (Pro Figur off, a time trial, a challenge): every kart 100 %
+        # not counting (Pro Fahrer off, a time trial, a challenge): every kart 100 %
         self.assertEqual({model.kart_size(k, 1, chars, sizes, 130, counts=False) for k in range(9)}, {100})
         # a broken save
         self.assertEqual(model.kart_size(0, 1, chars, sizes, 300), 100)
@@ -644,7 +644,7 @@ class KartSize(unittest.TestCase):
         self.assertTrue(model.opp_custom(perchar=1, sizes=[100] * CHARS + [120]))       # "Du"
         self.assertTrue(model.opp_custom(perchar=1, sizes=[100, 50] + [100] * (CHARS - 1)))
         self.assertTrue(model.opp_custom(perchar=1, sizes=[200] * (CHARS + 1)))
-        self.assertFalse(model.opp_custom(perchar=0, sizes=[200] * (CHARS + 1)))        # "Pro Figur" off: no sizes
+        self.assertFalse(model.opp_custom(perchar=0, sizes=[200] * (CHARS + 1)))        # "Pro Fahrer" off: no sizes
 
 
 if __name__ == "__main__":

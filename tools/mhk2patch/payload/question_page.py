@@ -40,7 +40,7 @@ def emit_question_page(a):
     a.raw("BA " + _le(CONF_Y_OWN[1]), "mov         edx,%s" % _imm(CONF_Y_OWN[1]))
     a.call("tune_button")
     a.raw("81 EC " + _le(OWN_VALUES_BUF), "sub         esp,%s" % _imm(OWN_VALUES_BUF))
-    # the slot and its values, as on its page; the values of "Figuren" and "Items" are too many: only the slot
+    # the slot and its values, as on its page; the values of "Fahrer" and "Items" are too many: only the slot
     for item, y in ((0, OWN_Y_SLOT), (1, OWN_Y_VALUES)):
         if item:
             a.raw("83 BB %s 00" % _le(OWN_LIST), "cmp         dword ptr [ebx+%08Xh],0" % OWN_LIST)

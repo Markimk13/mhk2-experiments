@@ -1,6 +1,6 @@
 """The four tabs behind "Erweitert" (user 2026-12-21): "Tuning" (PAGE_ERW, only in the tuning class), "Gegner"
 (PAGE_OPP) "Items" (PAGE_ITEMS) and "Strecke" (PAGE_RESET). Each is a page of its own (sub_build) that gets the same tab row, "Zufall"
-and "Standard" (tabs_build). The row of a preset (row 0 "Vorlage", "Pro Figur", "Pro Item") steps through
+and "Standard" (tabs_build). The row of a preset (row 0 "Vorlage", "Pro Fahrer", "Pro Item") steps through
 the presets with left and right (tab_step) and opens its table with Enter (tab_enter). While no other row is
 selected, the explanation says what the tab's settings do (tab_info, changes.py).
 """

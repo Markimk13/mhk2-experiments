@@ -80,17 +80,17 @@ ROW_STARTPOS = 12
 STARTPOS_ROW = (0, 1, 1, 0)
 # Per character (issue #41, user 2026-12-07: "allow to decide per character who gets the
 # verbesserte gegner flag and who not, same for Tempo ... still keep the simple settings as
-# defaults"). The fifth row of "Gegner", "Pro Figur" (row 13): 0 the simple rows count (the
+# defaults"). The fifth row of "Gegner", "Pro Fahrer" (row 13): 0 the simple rows count (the
 # default), 1 every character has its own "Tempo" and "Verbessert" (rows 14..20 and 21..27, in
 # the order of the characters, TXT_CH_CHAR0; copies of a kart drive as their character). Those
-# 14 rows are on a page of their own, "Figuren" (PAGE_CHARS), opened by a button of "Gegner".
+# 14 rows are on a page of their own, "Fahrer" (PAGE_CHARS), opened by a button of "Gegner".
 # Their dwords are not behind the tuning values (no room there) but in a highscore entry of
 # their own (CHARS_BASE). "Verbesserte Gegner" counts characters since then: the computer karts
 # whose slot is among the first N computer slots, with their copies.
 # Since #41 point 2 there are presets of these values; since the user's rework of 2026-12-13
 # ("doch nur mit An/Aus machen und die Figuren page sollte gleich aufgebaut sein wie die Tuning
 # pages (eine Liste, eine Details-Seite)") the row is 0 "Aus" / 1 "An" again, and the button
-# "Figuren" opens a list of presets (PAGE_FIGL, as the tuning page) with the table of values as its
+# "Fahrer" opens a list of presets (PAGE_FIGL, as the tuning page) with the table of values as its
 # details page (PAGE_CHARS). See CHAR_PRESETS below.
 ROW_PERCHAR = 13
 PERCHAR_OFF, PERCHAR_ON = 0, 1
@@ -99,7 +99,7 @@ ROW_CHAR_TEMPO = 14             # rows 14..20: "Tempo" of each character
 ROW_CHAR_SMART = ROW_CHAR_TEMPO + CHARS     # rows 21..27: "Verbessert" of each character
 SMART_ROW = (0, 1, 1, 0)
 # "An" of each character (rows 28..34, issue #41, user 2026-12-13: "switch characters on/off"):
-# with "Pro Figur" the computer karts take only characters that are on (model.char_order), a
+# with "Pro Fahrer" the computer karts take only characters that are on (model.char_order), a
 # human's character too; the last one that is on cannot be switched off (chars_keep_one). 1 = on,
 # the default. Their dwords follow those of "Verbessert"; a save without them gets the default
 # once (CHARS_ON_MARK).
@@ -109,7 +109,7 @@ ON_ROW = (0, 1, 1, 1)
 # "Größe" of each character (rows 35..41) and of the human players' karts, the row "Du" (42)
 # (#41 point 4, a first step of #19; user 2026-12-13: "only the look and the collision box"): the
 # drawn model and the chassis box of the kart in percent, 50 to 200 in steps of 10. Mass, wheels,
-# suspension and handling stay. They count only with "Pro Figur" on and in races with computer
+# suspension and handling stay. They count only with "Pro Fahrer" on and in races with computer
 # karts (championship, single race), never in a time trial or a challenge, so records and
 # phantoms stay clean (kart_size_on). Since the rework of 2026-12-13 the presets set them too.
 # Their dwords follow those of "An"; a save without them gets 100 % once (CHARS_SIZE_MARK).
@@ -119,7 +119,7 @@ SIZE_STD = 100
 SIZE_ROW = (50, 200, 10, SIZE_STD)
 ROW_LAST = ROW_SIZE_DU
 # The page "Items" (issue #43, PAGE_ITEMS, opened by a button of the championship page under
-# "Gegner"): rows 43.. behind the rows of "Figuren", in a highscore entry of their own (ITEMS_BASE).
+# "Gegner"): rows 43.. behind the rows of "Fahrer", in a highscore entry of their own (ITEMS_BASE).
 # "Neue Box" (43): the time until a taken item box comes back, in tenths of a second, 1 to 5 s in
 # steps of 0.5 s; the game's own is 3.0 s (GameSettings +24h, measured 2026-12-14). "Spezial-Items"
 # (44): the chance in percent that an item a kart draws is a special one, SPECIAL_K times as strong
@@ -248,7 +248,7 @@ assert ROW_ITEMX0 + ITEMX_SLOTS <= 0x80 and ITEMX_SLOTS < ITEMX_STRIDE
 # The page "Gegner": its items are the sub rows ROW_OPPX0 + n, which opp_item_map turns into OPP_ITEM_ROWS[n].
 ROW_OPPX0 = ROW_ITEMX0 + ITEMX_SLOTS
 OPP_ROWS = 5
-# The page "Figuren": its items are the sub rows ROW_CHARSX0 + n, which opp_item_map turns into CHARS_ITEM_ROWS[n].
+# The page "Fahrer": its items are the sub rows ROW_CHARSX0 + n, which opp_item_map turns into CHARS_ITEM_ROWS[n].
 # They go past 7Fh, so these are compared as imm32.
 ROW_CHARSX0 = ROW_OPPX0 + OPP_ROWS
 
@@ -390,7 +390,7 @@ ITEMS_ITEM_ROWS = (ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM, ROW_ITEM_SPECIAL)
 ITEMS_ITEM_PERITEM = ITEMS_ITEM_ROWS.index(ROW_ITEM_PERITEM)
 ITEMS_ITEM_LIST = len(ITEMS_ITEM_ROWS)
 ITEMS_HIDDEN_ROW = ROW_ITEM_SPECIAL
-# The presets of the list (ITEM_PRESETS; the built-in ones are numbered from 1, as "Figuren"):
+# The presets of the list (ITEM_PRESETS; the built-in ones are numbered from 1, as "Fahrer"):
 # (name key in texts.py, column of the list, the shares of items 0..7, the special chances, the
 # strength in % of every strength cell, or per column those that are not 100). "Standard": the game
 # (draw by place, no special items, all strengths 100 %). The numbers are in the saves: a new
@@ -474,8 +474,8 @@ assert all(SHARE_ROW[0] <= v <= SHARE_ROW[1] and v % SHARE_ROW[2] == 0 for k in 
 assert all(0 <= p <= FACTOR_ROW[1] and p % FACTOR_ROW[2] == 0 and item_from_pct(cell, p) == v
            for k in range(1, len(ITEM_PRESETS) + 1) for cell, v in zip(ITEM_CELLS, item_preset_values(k))
            if cell[0] in ITEM_FACTOR_COLS for p in [item_pct(cell, v)])
-# The presets of "Figuren" (#41; list page PAGE_FIGL since the rework of 2026-12-13): each sets every
-# value of "Figuren", the 29 rows ROW_CHAR_TEMPO..ROW_LAST in row order (CHARS_PRESET_ROWS): "Tempo"
+# The presets of "Fahrer" (#41; list page PAGE_FIGL since the rework of 2026-12-13): each sets every
+# value of "Fahrer", the 29 rows ROW_CHAR_TEMPO..ROW_LAST in row order (CHARS_PRESET_ROWS): "Tempo"
 # and "Verbessert" of the seven characters, "An", "Größe" and "Du". The built-in ones are numbered
 # from 1, the own slots from LIST_OWN0; entry 0 (CHARS_CHANGED) is "Geändert", while the rows equal
 # no preset. Choosing one writes its values into the rows, a change on the details page looks up which
@@ -534,7 +534,7 @@ def char_preset_values(k):
     return tuple(tempos) + tuple(smart) + tuple(on) + tuple(sizes) + (du,)
 
 
-# The columns of "Figuren" from left to right, each with the first of its seven rows: item n shows
+# The columns of "Fahrer" from left to right, each with the first of its seven rows: item n shows
 # row CHARS_ITEM_ROWS[n] (opp_item_map), so the keys step down "An", then "Tempo", then
 # "Verbessert", then "Größe" with the row "Du" (item CHARS_ITEM_DU) at its end, then "Stärke" with
 # "Du" (item CHARS_ITEM_STR_DU). The page's sub rows (SUB_PAGES) count ROW_CHARSX0 + n.
@@ -548,17 +548,17 @@ CHARS_COL_ITEMS = tuple(CHARS_ITEM_ROWS.index(first) for first in CHARS_COLS)   
 assert sorted(CHARS_ITEM_ROWS) == list(range(ROW_CHAR_TEMPO, ROW_LAST + 1)) + list(range(ROW_CHAR_STR, ROW_STR_DU + 1))
 # The page "Gegner" since #41 (user 2026-12-07: "Computer Karts, Startplatz, then a small space,
 # then Pro Figur, Tempo, Verbesserte Gegner; and Tempo, Verbesserte Gegner should disappear from
-# here when Pro Figur is on"): OPP_HIDDEN_ROWS become empty labels while "Pro Figur" is on, and
-# the page is built anew when that row changes. A gap of OPP_Y_GAP above "Pro Figur".
+# here when Pro Figur is on"): OPP_HIDDEN_ROWS become empty labels while "Pro Fahrer" is on, and
+# the page is built anew when that row changes. A gap of OPP_Y_GAP above "Pro Fahrer".
 OPP_ITEM_ROWS = (ROW_KARTS, ROW_STARTPOS, ROW_PERCHAR, ROW_OPP, ROW_NEW)
 assert len(OPP_ITEM_ROWS) == OPP_ROWS
 OPP_ITEM_PERCHAR = OPP_ITEM_ROWS.index(ROW_PERCHAR)
 OPP_HIDDEN_ROWS = (ROW_OPP, ROW_NEW)
-OPP_Y_GAP = 16                  # between the groups of a tab: above "Pro Figur", "Pro Item" and the three resets
-OPP_Y_INFO_ON = 313             # the explanation while "Pro Figur" is on: right below "Alle Vorlagen" (else TUNE_Y_INFO, below the fifth row)
+OPP_Y_GAP = 16                  # between the groups of a tab: above "Pro Fahrer", "Pro Item" and the three resets
+OPP_Y_INFO_ON = 313             # the explanation while "Pro Fahrer" is on: right below "Alle Vorlagen" (else TUNE_Y_INFO, below the fifth row)
 OPP_STANDARD = TUNE_ROWS[ROW_OPP - 1][0]
 assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDARD   # geo_driver.asm (TEMPOSTD), imm8
-# The steps of "Tempo" (the row of "Gegner" and the seven of "Figuren"; patch 1.14, user
+# The steps of "Tempo" (the row of "Gegner" and the seven of "Fahrer"; patch 1.14, user
 # 2026-12-12: "only -50% to 150% is usable ... make the steps below 0% and above 100% smaller"):
 # left / right go to the next of these values (tempo_add, model.tempo_step), so a value of an older
 # save between or outside them (up to 1.14-pre9: -100 to 200 in steps of 25) joins them at the
@@ -576,8 +576,8 @@ assert TEMPO_STEPS == tuple(sorted(TEMPO_STEPS)) and TEMPO_MAX == TUNE_ROWS[ROW_
 # from 100 % in steps of 1 % (gearing x (1 + OPP_SPEED_K (T - 100) / 100) rounded, pull x T / 100)
 # whose top speed reaches that target, or comes within EQ_WALL units/s of its own top speed at
 # TEMPO_MAX (a kart at the speed wall: more tempo only adds pull). Into km_eqt; opp_tempo_car takes
-# them while the chosen entry of "Figuren" is CHARS_EQUAL.
-CHARS_EQUAL = 1                 # the entry of "Gleich schnell" in the list of "Figuren"
+# them while the chosen entry of "Fahrer" is CHARS_EQUAL.
+CHARS_EQUAL = 1                 # the entry of "Gleich schnell" in the list of "Fahrer"
 assert CHAR_PRESETS[CHARS_EQUAL - 1][0] == "cp_equal"
 EQ_WALL = 0.05
 EQ_TEMPO_MIN = 100
@@ -631,11 +631,11 @@ WORLD_GRAVITY_Y = 0x50
 STOCK_GRAVITY_Y = -19.62
 PAGE_TUNING = 0x1D              # menu page number (the game's own pages end at 1Ch)
 PAGE_KART = 0x1F
-PAGE_FIGL = 0x20                # "Figuren": the list of presets (2026-12-13; the page "Welt" of 1.7 .. 1.12 had this number)
+PAGE_FIGL = 0x20                # "Fahrer": the list of presets (2026-12-13; the page "Welt" of 1.7 .. 1.12 had this number)
 PAGE_OPTIONS = 0x01             # the settings page ("Einstellungen")
 PAGE_CLASS, PAGE_CHARACTER = 8, 6
 PAGE_OPP = 0x21
-PAGE_CHARS = 0x27               # "Figuren": An, Tempo, Verbessert and Größe of each character (issue #41)
+PAGE_CHARS = 0x27               # "Fahrer": An, Tempo, Verbessert and Größe of each character (issue #41)
 PAGE_ITEMS = 0x28               # "Items" (issue #43): Neue Box, Pro Item, Spezial-Items or the button "Items", "Zurück"
 PAGE_ITML = 0x29                # "Items": the list of presets (#43 point 3)
 PAGE_ITEMD = 0x2A               # "Items": the grid of the settings per item (#43 point 3)
@@ -645,7 +645,7 @@ PAGE_VARS = 0x2E                # "Items": the variants of one item (1.14, in pl
 PAGE_RESET = 0x2F               # "Strecke": the laps and the three waits before a kart is back on the road (1.14, a tab of its own; user 2026-12-22)
 PAGE_TOUR = 0x2D                # the walkthrough: what a step opened (in place of the main menu, once)
 TOUR_Y_TEXT, TOUR_Y_NEXT = 150, 500
-# The lists of presets of "Figuren" (PAGE_FIGL) and "Items" (PAGE_ITML), built like the tuning page
+# The lists of presets of "Fahrer" (PAGE_FIGL) and "Items" (PAGE_ITML), built like the tuning page
 # (PICK_ENTRIES in presets.py; user 2026-12-13: "gleich aufgebaut wie die Tuning pages (eine Liste, eine
 # Details-Seite)", 2026-12-19: "make tuning, gegner and items settings more similar", with eight own
 # slots and "Zufall" at the same place). The entries in columns with orange headings, each a
@@ -739,7 +739,7 @@ def list_nav(entries, ncols, item_edit):
     return bytes(b for way in nav for b in way)
 
 
-# "Figuren": the presets of "Tempo" ("Standard" on top), of "Größe", of the characters.
+# "Fahrer": the presets of "Tempo" ("Standard" on top), of "Größe", of the characters.
 FIGL_N = len(CHAR_PRESETS) + 1
 FIGL_X = LIST_X_COLS
 FIGL_COLUMNS = list_columns(CHAR_PRESETS, len(FIGL_X), (CHARS_STD,))
@@ -781,11 +781,11 @@ def itml_nav():
 # 4 "Eigene Vorlagen", 5 "Weiter", 6 "Zurück", 7 the "Am Limit" line, 8..9 the values of the two
 # groups, each under its button (the title is the last item).
 # Page "Kart": items 0..6 the kart values, 7 "Zurück"; page "Welt": item 0 "Schwerkraft",
-# 1 "Zurück"; page "Gegner": items 0 "Karts", 1 "Startplatz", 2 "Pro Figur", 3 "Tempo",
-# 4 "Verbesserte Gegner", 5 "Figuren", 6 "Zurück"; page "Figuren": items 0..6 "An", 7..13 "Tempo",
+# 1 "Zurück"; page "Gegner": items 0 "Karts", 1 "Startplatz", 2 "Pro Fahrer", 3 "Tempo",
+# 4 "Verbesserte Gegner", 5 "Fahrer", 6 "Zurück"; page "Fahrer": items 0..6 "An", 7..13 "Tempo",
 # 14..20 "Verbessert" and 21..27 "Größe" of the seven characters, 28 "Größe" of "Du", then the five
 # buttons of the edit page (EDIT_BUTTONS), as the grid of "Items" has them. Behind "Zurück"
-# each of them has the "Am Limit" line (empty on "Gegner" and "Figuren") and then the explanation of the
+# each of them has the "Am Limit" line (empty on "Gegner" and "Fahrer") and then the explanation of the
 # selected row. A "row" counts 0 "Vorlage", 1..42 the values.
 (TUNE_ITEM_KART, TUNE_ITEM_WORLD, TUNE_ITEM_RESET, TUNE_ITEM_OWN, TUNE_ITEM_NEXT,
  TUNE_ITEM_BACK) = range(1, 7)
@@ -795,14 +795,14 @@ TUNE_Y_BUTTONS = (180, 268, 420, 454, 490, 526)        # Kart, Welt, Standardwer
 TUNE_Y_GROUPS = (212, 300)                             # the values under "Kart", "Welt"
 TUNE_Y0, TUNE_Y_STEP = 152, 33  # the value rows of the pages "Kart", "Welt" and "Gegner"
 TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: right edge 800 + x), values (centred at 400 + x)
-# The tabs further apart, so that every built-in preset has its name in large letters (NAME_WIDE); first "Gegner" (#41 point 2): the widest value, "Pro Figur"'s "◀ Gleich schnell ▶" (about
+# The tabs further apart, so that every built-in preset has its name in large letters (NAME_WIDE); first "Gegner" (#41 point 2): the widest value, "Pro Fahrer"'s "◀ Gleich schnell ▶" (about
 # 290 units), touched the names at the columns of "Kart"
 OPP_X_NAMES, OPP_X_VALUES = -455.0, 162.0
 TUNE_Y_BACK = 526
 TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 346, "chars": 428, "items": 280, "erw": 231, "reset": 313, "itemd": 432, "itemx": 405}     # the explanation of the selected row
-OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Figuren" behind the rows (with "Pro Figur" on,
+OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Fahrer" behind the rows (with "Pro Fahrer" on,
                                         # in the row below it; else an empty label), then "Zurück"
-# The page "Figuren": the characters' names (right-aligned up to 800 + x), then the columns of
+# The page "Fahrer": the characters' names (right-aligned up to 800 + x), then the columns of
 # CHARS_COLS ("An", "Tempo", "Verbessert"; each centred at 400 + x, a heading above), one row per
 # character, and the row "Du" below the seven with only "Größe" (#41 point 4; the explanation moved
 # down a row). With "Stärke" (five columns) the names are at scale 0.8 and the values at 0.7, as in the
@@ -830,7 +830,7 @@ ITEMD_Y0, ITEMD_Y_STEP = 148, 30
 ITEMD_ITEM_STR0 = ITEMD_CELLS
 ITEMD_HEADS = len(ITEMD_X_COLS)
 ITEMD_ITEM_SAVE = ITEMD_ITEM_STR0 + ITEMD_ROWS     # the five buttons of EDIT_BUTTONS
-CHARS_ITEM_SAVE = len(CHARS_ITEM_ROWS)            # ... of "Figuren"
+CHARS_ITEM_SAVE = len(CHARS_ITEM_ROWS)            # ... of "Fahrer"
 # Once the variants are open (TOUR_VARS) the grid has no column "Spezial", and its buttons show the variants' chances
 # ("70 / 30 %") and open their page; only the one of "Alle Items" still opens the strengths.
 ITEMD_X_VARS = 228.0
@@ -1014,7 +1014,7 @@ EDIT_ITEM_SAVE, EDIT_ITEM_RENAME, EDIT_ITEM_DELETE, EDIT_ITEM_RESET, EDIT_ITEM_B
 EDIT_Y_UPPER, EDIT_Y_LOWER = 510, 548
 # Per item (in item order): its text (index in "edit_buttons"), (x, y) with an own preset, (x, y) with a built-in
 # base (None: an empty label). Full size, as the other pages' buttons; the lower line stands between the
-# upper line's buttons: with a built-in base two above, as "Zufall" and "Standardwerte" of a tab, and one in the middle below. "Figuren" and the grid of "Items" have the same five at the same
+# upper line's buttons: with a built-in base two above, as "Zufall" and "Standardwerte" of a tab, and one in the middle below. "Fahrer" and the grid of "Items" have the same five at the same
 # places (edit_buttons; CHARS_ITEM_SAVE, ITEMD_ITEM_SAVE).
 EDIT_BUTTONS = (
     (0, (-225.0, EDIT_Y_UPPER), (-TAB_X_ALL, EDIT_Y_UPPER)),   # Kopie speichern (TXT_EDIT_COPY)
@@ -1046,9 +1046,9 @@ TAB_NEXT = {page: TUNE_LIMIT_ITEM[name] - 1 for page, name in ((PAGE_ERW, "erw")
 # Up and down from the values lead to "Zurück", whatever the column (user, 2026-12-22): page -> its first button, "Zurück".
 GRID_BACK = {PAGE_KART: (EDIT_ITEM_SAVE, EDIT_ITEM_BACK), PAGE_CHARS: (CHARS_ITEM_SAVE, CHARS_ITEM_SAVE + 4),
              PAGE_ITEMD: (ITEMD_ITEM_SAVE, ITEMD_ITEM_SAVE + 4), PAGE_VARS: (VARS_ITEM_NEW, VARS_ITEM_BACK)}
-CHARS_NAMES = CHARS + 1         # the names of "Figuren": the seven characters and "Du"
+CHARS_NAMES = CHARS + 1         # the names of "Fahrer": the seven characters and "Du"
 CHARS_ITEM_HEADS = TUNE_LIMIT_ITEM["chars"] + 2 + CHARS_NAMES     # behind the explanation and the eight names
-CHARS_ITEM_TITLE = CHARS_ITEM_HEADS + len(CHARS_COLS)              # the title ("Figuren: <the chosen preset>")
+CHARS_ITEM_TITLE = CHARS_ITEM_HEADS + len(CHARS_COLS)              # the title ("Fahrer: <the chosen preset>")
 EDIT_ITEM_CAPTIONS = TUNE_LIMIT_ITEM["kart"] + 2 + EDIT_ROWS       # behind the names of the rows
 EDIT_ITEM_TITLE = EDIT_ITEM_CAPTIONS + 2
 ITEMD_ITEM_NAMES = TUNE_LIMIT_ITEM["itemd"] + 2                    # behind the explanation

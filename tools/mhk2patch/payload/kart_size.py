@@ -1,7 +1,7 @@
-"""The size of a kart (issue #41 point 4, a first step of #19): "Größe" of "Figuren" per character
+"""The size of a kart (issue #41 point 4, a first step of #19): "Größe" of "Fahrer" per character
 and the row "Du" for the human players' karts, 50 to 200 %, and "Stärke" beside it, the kart's mass. It changes the drawn model (kart and
 driver), the kart's physics (its geometry, wheels, mass and drive: KSIZE_SCALED) and the player's
-camera, so a kart of any size stands on its wheels and is as quick as at 100 %. The sizes count only with "Pro Figur" on and in races with computer karts
+camera, so a kart of any size stands on its wheels and is as quick as at 100 %. The sizes count only with "Pro Fahrer" on and in races with computer karts
 (kart_size_on), so time trials, challenges and their phantoms stay as they were.
 
 At the race start kart_size_pick writes each kart's size into km_size and its mass into km_str
@@ -37,7 +37,7 @@ def emit_kart_size(a):
     # At kart 0 of the race start (kart_char), ebp = tune_T: km_szon = 1 when the sizes count in
     # this race: a race with computer karts (the game mode GP+1Ch: 1 championship, 3 championship
     # of two players; not 0 time trial, 2 duel, 4 / 5 challenges; the race object's +1Ch, which
-    # 0x40943E reads, is set again later in the setup, also in a time trial), "Pro Figur" on
+    # 0x40943E reads, is set again later in the setup, also in a time trial), "Pro Fahrer" on
     # (opp_perchar) and the sizes' marker in the save (without it every size is 100 %).
     # Keeps every register.
     a.label("kart_size_on")

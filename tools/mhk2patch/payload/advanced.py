@@ -40,7 +40,7 @@ def emit_erw_texts(a):
     a.raw("C3", "ret")
 
     # What stands for the whole page "Gegner" / "Items" into edx (OPP_TEXT_BUF bytes; model.erw_parts): with "Pro
-    # Figur" / "Pro Item" on (and open in the walkthrough) the other settings and the chosen entry's
+    # Fahrer" / "Pro Item" on (and open in the walkthrough) the other settings and the chosen entry's
     # name, "Karts 49, Riesen", else the changed values, "Tempo 120 %, Karts 20". Returns eax = 0 (and no text) when nothing
     # is changed or the walkthrough has the part closed. ebx = GameParameters, ebp = tune_T, behind tune_defaults. Clobbers ecx, edx.
     for p, on, std, preset, name in (("opp", "opp_perchar", CHARS_STD, CHARS_PRESET_VALUE, "figl_name"),
@@ -199,7 +199,7 @@ def emit_erw_all(a):
     ins(a, "jb erw_tune_open_no; cmp eax,eax; ret", "erw_tune_open_no:; test esp,esp", "erw_tune_open_out:; ret")
 
     # Would the button of CONF_KIND overwrite values that no preset has? The tuning class's (both buttons), the rows of
-    # "Figuren" and the grid of "Items" ("Zufall"; "Standardwerte" leaves them, it switches "Pro Figur" / "Pro Item" off;
+    # "Fahrer" and the grid of "Items" ("Zufall"; "Standardwerte" leaves them, it switches "Pro Fahrer" / "Pro Item" off;
     # neither touches them while the switch is off or not open in the walkthrough).
     # Returns "not equal" if it would. Clobbers eax, ecx, edx.
     ins(a, f"erw_unsaved:; {tab}; cmp eax,{TAB_TUNE}; jne erw_unsaved_lists; call erw_tune_open; jne erw_unsaved_no",
@@ -208,7 +208,7 @@ def emit_erw_all(a):
     ins(a, f"je erw_unsaved_no; cmp eax,{TAB_RESET}; je erw_unsaved_no; cmp eax,{TAB_OPP}; mov eax,ebx; jne erw_unsaved_items; mov ecx,[ebx+{CHARS_PRESET_VALUE}]; call opp_perchar; jmp erw_unsaved_test",
         f"erw_unsaved_items:; mov ecx,[ebx+{ITEM_PRESET_VALUE}]; call items_peritem", "erw_unsaved_test:; jne erw_unsaved_no; test ecx,ecx; jne erw_unsaved_no", "erw_unsaved_yes:; test esp,esp; ret")
 
-    # "Zufall": a built-in preset of the tab, never the one chosen now (random_preset), with only while "Pro Figur" / "Pro Item" is
+    # "Zufall": a built-in preset of the tab, never the one chosen now (random_preset), with only while "Pro Fahrer" / "Pro Item" is
     # on (and open in the walkthrough); the rows that no preset holds and the page shows, each a value of its ERW_DRAWS. Clobbers eax, ecx, edx, edi.
     ins(a, f"erw_random:; {tab}; cmp eax,{TAB_OPP}; je. erw_random_figl; cmp eax,{TAB_ITEMS}; je. erw_random_itml; cmp eax,{TAB_RESET}; je. erw_random_reset",
         "call erw_tune_open; je. tune_random; ret")
@@ -221,7 +221,7 @@ def emit_erw_all(a):
     draw_rows(a, TAB_RESET)
     ins(a, "ret")
 
-    # "Standardwerte": every row of the tab as the game has it, "Pro Figur" / "Pro Item" off (their values stay); on "Tuning"
+    # "Standardwerte": every row of the tab as the game has it, "Pro Fahrer" / "Pro Item" off (their values stay); on "Tuning"
     # the values of 250 cc. A row that the walkthrough hides keeps its value (the switch goes off first, so that it hides none).
     # Clobbers eax, ecx, edx.
     ins(a, f"erw_std:; {tab}; cmp eax,{TAB_OPP}; je. erw_std_opp; cmp eax,{TAB_ITEMS}; je. erw_std_items; cmp eax,{TAB_RESET}; je. erw_std_reset",

@@ -269,8 +269,8 @@ def kart_slot(kart, humans):
 
 
 def opp_smart(kart, humans, new_value, char_smart=None, char=0):
-    """Does a computer kart drive the learned way (opp_smart, issue #41)? With "Pro Figur"
-    (`char_smart`: the seven values of the page "Figuren") the value of its character, else
+    """Does a computer kart drive the learned way (opp_smart, issue #41)? With "Pro Fahrer"
+    (`char_smart`: the seven values of the page "Fahrer") the value of its character, else
     "Verbesserte Gegner" `new_value` counts the computer slots: slot - humans + 1 <= N (at least
     1; a copy counts as its slot, so with one player and 7 karts kart numbers 1..N)."""
     if char_smart is not None:
@@ -280,8 +280,8 @@ def opp_smart(kart, humans, new_value, char_smart=None, char=0):
 
 
 def opp_tempo(char_tempo, char, row_tempo, class_tempo, equal=None):
-    """The "Tempo" of a computer kart (opp_tempo_car): with "Pro Figur" (`char_tempo`: the seven
-    values of "Figuren") its character's, "Standard" (OPP_STANDARD) the class's own; else the row
+    """The "Tempo" of a computer kart (opp_tempo_car): with "Pro Fahrer" (`char_tempo`: the seven
+    values of "Fahrer") its character's, "Standard" (OPP_STANDARD) the class's own; else the row
     of "Gegner" (`row_tempo`, already resolved by opp_tempo). `equal`: the seven tempos of
     equal_tempos while "Gleich schnell" is chosen (km_eqt), they count in place of `char_tempo`."""
     if char_tempo is None:
@@ -292,7 +292,7 @@ def opp_tempo(char_tempo, char, row_tempo, class_tempo, equal=None):
 
 
 def list_entry(entry, presets, slots):
-    """The values of entry `entry` of a list of presets ("Figuren", "Items": figl_ptr, itml_ptr): built-in preset
+    """The values of entry `entry` of a list of presets ("Fahrer", "Items": figl_ptr, itml_ptr): built-in preset
     k (1..) of `presets`, an own slot (LIST_OWN0.., `slots` with None for an empty one), or None."""
     if 1 <= entry <= len(presets):
         return list(presets[entry - 1])
@@ -357,7 +357,7 @@ def page_target(page, items, item, way, x=None):
 
 def erw_parts(on, preset, std, rows, more):
     """What stands for the whole page "Gegner" or "Items" in the line under the button "Erweitert" (erw_opp,
-    erw_items). on: "Pro Figur" / "Pro Item" is on and open; preset: the chosen entry. rows, more: the texts of
+    erw_items). on: "Pro Fahrer" / "Pro Item" is on and open; preset: the chosen entry. rows, more: the texts of
     the changed values that "on" hides, and of the page's other ones (None: not changed). Returns the list
     of the texts (user, 2026-12-20: the values, not "Geändert"), an entry's number for its name, last; empty when nothing is
     changed (user, 2026-12-23: no "Standard")."""
@@ -518,7 +518,7 @@ def chg_list(kind, rows, only, names, fact, alive=()):
 
 
 def chg_only(texts, kind, alive, before, count, names):
-    """Who takes part, when that changed (chg_only): "Nur Hank", "Ohne Hank" or "Alle Figuren", and does
+    """Who takes part, when that changed (chg_only): "Nur Hank", "Ohne Hank" or "Alle Fahrer", and does
     it name those who do?"""
     if alive == before:
         return "", False
@@ -539,7 +539,7 @@ def changes_tune(texts, values, base=None):
 
 
 def changes_chars(texts, values, base=None):
-    """The changed values of "Figuren" (chg_chars) against those of `base` (None: the game's): who takes part, then per
+    """The changed values of "Fahrer" (chg_chars) against those of `base` (None: the game's): who takes part, then per
     character "Hank: Größe 200 %, Tempo 150 %", the strongest first."""
     base = base or char_preset_values(CHARS_STD)
     on = lambda v: [c for c in range(CHARS) if v[ROW_CHAR_ON - ROW_CHAR_TEMPO + c]]
@@ -654,8 +654,8 @@ def tour_start(level, mask):
 
 
 def tour_convert(step, pend):
-    """A save with the first order of the steps (TOUR_MAGIC_OLD: 3 "Items", 4 "Pro Figur"; tour_init): (step,
-    waiting pages). Step 3 becomes 4, where "Items" is now; the page of "Pro Figur", which opens with that,
+    """A save with the first order of the steps (TOUR_MAGIC_OLD: 3 "Items", 4 "Pro Fahrer"; tour_init): (step,
+    waiting pages). Step 3 becomes 4, where "Items" is now; the page of "Pro Fahrer", which opens with that,
     comes. The pages of the two steps that still wait change their numbers."""
     items, chars = pend >> TOUR_OLD_ITEMS & 1, pend >> TOUR_OLD_CHARS & 1
     pend &= ~(1 << TOUR_OLD_ITEMS | 1 << TOUR_OLD_CHARS)
@@ -708,8 +708,8 @@ def tour_keeps_values(values):
 
 def tour_win(step, changed):
     """The step after a championship won by player 1 (tour_win); changed: the settings step `step` opened
-    were not all at their default (a preset other than "Standard" for "Pro Figur", "Pro Item"; "Tempo"
-    counts only above the class's own, tour_faster; a row hidden by "Pro Figur" or "Pro Item" does not count)."""
+    were not all at their default (a preset other than "Standard" for "Pro Fahrer", "Pro Item"; "Tempo"
+    counts only above the class's own, tour_faster; a row hidden by "Pro Fahrer" or "Pro Item" does not count)."""
     return step + 1 if step == 0 or (step < TOUR_STEPS and changed) else step
 
 
@@ -748,7 +748,7 @@ def list_migrate(preset, values, kept, std, std_values):
 def random_preset(n, chosen, rand_mod):
     """The draw of "Zufall" (random_preset, #43 point 5): one of n built-in presets (0..n-1), never
     `chosen` when it is one of them and n >= 2. rand_mod(m) is the game's rand() % m. The lists of
-    "Figuren" and "Items" number their presets from 1 (chosen = entry - 1; "Geändert" and an own slot: none); the
+    "Fahrer" and "Items" number their presets from 1 (chosen = entry - 1; "Geändert" and an own slot: none); the
     tuning page passes the preset the values equal (tune_match; an own slot or -1: none)."""
     if 0 <= chosen < n and n >= 2:
         r = rand_mod(n - 1)
@@ -1075,8 +1075,8 @@ def hit_then_fall(wait, rest, char):
 
 
 def chars_convert(perchar, preset):
-    """A save's "Pro Figur" and chosen entry of "Figuren" after tune_defaults (2026-12-13): up to
-    1.14-pre40 the row "Pro Figur" held the preset (CHARS_OLD_PRESET0.., the first four of
+    """A save's "Pro Fahrer" and chosen entry of "Fahrer" after tune_defaults (2026-12-13): up to
+    1.14-pre40 the row "Pro Fahrer" held the preset (CHARS_OLD_PRESET0.., the first four of
     CHAR_PRESETS) and nothing was chosen here; that becomes "An" with the preset chosen (tune_defaults
     then keeps "An" and "Größe" of the rows as the own ones and loads the preset's values). A row value
     beyond those presets becomes "Aus". Returns (perchar, preset)."""
@@ -1093,11 +1093,11 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
     """Do the "Gegner" settings of a championship differ from the stock race (ch_custom, issue #41
     point 3)? Then its result goes into the class's list of own settings (champ_index, custom).
     `karts` the row "Karts" (KARTS_RANDOM: "Zufall"), `tempo` the row "Tempo", `perchar` the row
-    "Pro Figur", `char_tempo` / `char_on` the columns "Tempo" and "An" of "Figuren" (None: all
+    "Pro Fahrer", `char_tempo` / `char_on` the columns "Tempo" and "An" of "Fahrer" (None: all
     "Standard" / all on), `sizes` the column "Größe" and the row "Du" (#41 point 4; None: all
-    100 %), as stored: with "Stärke" (char_size_pack), so a set "Stärke" makes it custom too. "Startplatz" and "Verbessert" (the row and the column) count as stock. With "Pro Figur"
+    100 %), as stored: with "Stärke" (char_size_pack), so a set "Stärke" makes it custom too. "Startplatz" and "Verbessert" (the row and the column) count as stock. With "Pro Fahrer"
     on, the row "Tempo" is hidden and does not count, only a character's "Tempo" other than "Standard", a character switched off or a size other
-    than 100 % makes it custom: any choice of "Figuren" with every "Tempo" on "Standard", every
+    than 100 % makes it custom: any choice of "Fahrer" with every "Tempo" on "Standard", every
     character on and every size 100 % races as the stock game. Since #43 the page "Items" counts
     too: `respawn` (tenths of a second) other than RESPAWN_STD or `special` (%) other than 0; with
     "Pro Item" on (`peritem`, #43 point 3) not "Spezial-Items" but the grid's cells (`cells`, in the
@@ -1140,8 +1140,8 @@ def ach_rival(place, humans, karts, tempo=OPP_STANDARD, new_value=0, perchar=PER
               char_tempo=None, char_smart=None):
     """Kopf an Kopf (1.14, #41 point 6; ach_rival at the finish): player 1 won (`place` 0) a race of
     `karts` karts with exactly one computer kart (kart number `humans`) at "Tempo" TEMPO_MAX that
-    drives improved. With "Pro Figur" on (`perchar`) the values of its character `char` count
-    (`char_tempo`, `char_smart`: the columns of "Figuren"), else the rows "Tempo" (`tempo`) and
+    drives improved. With "Pro Fahrer" on (`perchar`) the values of its character `char` count
+    (`char_tempo`, `char_smart`: the columns of "Fahrer"), else the rows "Tempo" (`tempo`) and
     "Verbesserte Gegner" (`new_value`; the one computer kart is the first, so 1 is enough)."""
     if place != 0 or karts - humans != 1:
         return False
@@ -1152,7 +1152,7 @@ def ach_rival(place, humans, karts, tempo=OPP_STANDARD, new_value=0, perchar=PER
 
 def ach_pros(place, cls, humans, karts, perchar, preset):
     """Profis (1.14, #41 point 6; ach_pros at the finish): player 1 won a race of 250 cc against 49
-    computer karts with "Pro Figur" on (`perchar`) and the preset "Profis" of "Figuren" chosen
+    computer karts with "Pro Fahrer" on (`perchar`) and the preset "Profis" of "Fahrer" chosen
     (`preset` = CHARS_PROS)."""
     return (place == 0 and cls == ACH_CLASS and karts - humans == ACH_OPP and perchar != PERCHAR_OFF
             and preset == CHARS_PROS)
@@ -1169,7 +1169,7 @@ def ach_david(place, humans, sizes):
 
 def kart_size(kart, humans, chars, sizes, du, counts=True):
     """The size of kart number `kart` in percent (kart_size_pick at the race start, #41 point 4):
-    SIZE_STD unless the sizes count (`counts`: "Pro Figur" on and a race with computer karts,
+    SIZE_STD unless the sizes count (`counts`: "Pro Fahrer" on and a race with computer karts,
     kart_size_on); then a human player's kart (kart < humans, both in a split screen) has `du`
     (the row "Du"), a computer kart the "Größe" of its character (`chars`: the character per kart,
     as km_char; `sizes`: the column of the seven characters), both as stored (char_size_pack). A
@@ -1336,11 +1336,11 @@ def kart_group(kart, humans):
 
 
 def char_order(slot_chars, humans, on):
-    """The characters the computer karts take in turn with "Pro Figur" (chars_list; issue #41, the
-    column "An" of "Figuren"): first those that are on and that no human player drives, in the
+    """The characters the computer karts take in turn with "Pro Fahrer" (chars_list; issue #41, the
+    column "An" of "Fahrer"): first those that are on and that no human player drives, in the
     order of their slots (the championship's draw), then the human players' that are on. With
-    every character on, a race of 7 karts has the 6 others, as without "Pro Figur". None on (only
-    a broken save): the slots of the computer karts, as without "Pro Figur"."""
+    every character on, a race of 7 karts has the 6 others, as without "Pro Fahrer". None on (only
+    a broken save): the slots of the computer karts, as without "Pro Fahrer"."""
     humans = humans if humans in (1, 2) else 1
     first = [slot_chars[s] for s in range(humans, KARTS_STOCK) if on[slot_chars[s]]]
     then = [slot_chars[s] for s in range(humans) if on[slot_chars[s]]]
@@ -1349,7 +1349,7 @@ def char_order(slot_chars, humans, on):
 
 def kart_char(kart, slot_chars, humans, on=None):
     """The character of kart number `kart` (kart_pick at the race start): the human players and,
-    without "Pro Figur" (`on` None), every kart its slot's (kart_slot); with "Pro Figur" computer
+    without "Pro Fahrer" (`on` None), every kart its slot's (kart_slot); with "Pro Fahrer" computer
     kart k takes char_order[(k - humans) % its length], so copies of the characters that are on
     fill the grid."""
     humans = humans if humans in (1, 2) else 1
