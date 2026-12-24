@@ -1,4 +1,4 @@
-"""Gleich schnell: the details page of "Figuren" shows "Auto" in the column "Tempo" while the preset
+"""Gleich schnell: the details page of "Fahrer" shows "Auto" in the column "Tempo" while the preset
 is chosen, the numbers again after an edit (-> "Geändert"). Pictures of both.
 
 usage: gleich_look.py <out dir>   (MHK2_TOOLS = the sandbox tools folder)"""

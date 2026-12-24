@@ -86,7 +86,9 @@ def step_convert(g, out):
     main, own = OLD
     check(C.gp_i32(g, P.ITEMS3_MARK) & 0xFFFFFFFF == P.ITEMS3_MAGIC, "ITM4 save: the marker is ITM6")
     for base, old, name in ((P.ITEM_CELL_VALUES, main, "cells"), (P.ITEM_OWN_VALUES, own, "own cells")):
-        check(cells(g, base) == model.items_convert(old), "%s converted: %s" % (name, cells(g, base)))
+        n = P.ITEM_CELLS_36                              # (the own "Tempo", the 37th value, sits apart: ITML_MORE)
+        check(cells(g, base)[:n] == list(model.items_convert(old))[:n], "%s converted: %s" % (name, cells(g, base)[:n]))
+    check(cells(g)[P.ITEM_CELLS_36:] == [100], "... Tempo 100 %")
     before = cells(g), cells(g, P.ITEM_OWN_VALUES)
     g.page(C.PAGE_CHAMP)
     time.sleep(0.5)
@@ -148,6 +150,8 @@ def step_keys(g, out):
 
 def step_presets(g, out):
     for p in [P.ITEMS_STD] + list(range(1, len(P.ITEM_PRESETS) + 1)):
+        if p == 12:                                      # (12 and up have variants: they open with TOUR_VARS)
+            C.set_i32(g, P.TOUR_DONE, P.TOUR_DONE_ALL)
         g.page(P.PAGE_ITML)
         time.sleep(0.5)
         C.press(g, "select", [e for e, _, _ in P.ITML_ENTRIES].index(p))
@@ -160,8 +164,9 @@ def step_presets(g, out):
             want = MIXED if v is None else None if P.item_row_col(row) == P.ITEM_COL_LIFE else "%d %%" % v
             check(want is None or t[k].endswith(" " + want), "  %s (%s)" % (t[k], v))
         g.shot(os.path.join(out, "preset%d_all.png" % p))
-        open_item(g, 5)
-        print("  Fakebox:", texts(g))
+        if p < 12:                                       # (with the variants open an item's button leads to their page)
+            open_item(g, 5)
+            print("  Fakebox:", texts(g))
 
 
 def step_all(g, out):

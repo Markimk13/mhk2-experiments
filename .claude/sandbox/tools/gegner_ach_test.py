@@ -5,16 +5,16 @@ usage: gegner_ach_test.py <build dir> <out dir> [part ...]
 
 parts (default all): rival pros david hundred reset look
 - rival: Kopf an Kopf. Races won (places written, finish forced) against one computer kart at
-  Tempo 200 % and improved, through the rows of "Gegner" and through "Pro Figur"; not earned at
+  Tempo 200 % and improved, through the rows of "Gegner" and through "Pro Fahrer"; not earned at
   190 %, without "Verbessert", with two computer karts, or with the one kart's character slower.
 - pros: Profis. A 250 cc race won against 49 computer karts with the preset "Profis"; not with 48,
   not with "Eigene" of the same values, not in 200 cc.
-- david: David gegen Goliath. Championship races with "Pro Figur": "Du" 50 %, every character
+- david: David gegen Goliath. Championship races with "Pro Fahrer": "Du" 50 %, every character
   200 %, 6 computer karts: earned (km_szon, km_size checked); one character at 190 % (8 karts, so
-  every character drives), 5 computer karts, "Du" 60 %, "Pro Figur" off: not.
+  every character drives), 5 computer karts, "Du" 60 %, "Pro Fahrer" off: not.
 - hundred: Hundert gegen 49 on the trophy page (km_n, km_pts written as after the fourth race):
-  stock with 49 computer karts and 100 points (also with "Pro Figur" Eigene at stock values,
-  "Startplatz" and "Verbessert" set, a "Tempo" that "Pro Figur" hides): earned, its label on the page; 97 points, 48 computer karts,
+  stock with 49 computer karts and 100 points (also with "Pro Fahrer" Eigene at stock values,
+  "Startplatz" and "Verbessert" set, a "Tempo" that "Pro Fahrer" hides): earned, its label on the page; 97 points, 48 computer karts,
   Tempo 100 %, a size 190 %, a character off, 200 cc: not.
 - reset: an old save (ACH4) with the old Tempo 200 % and three others: Tempo 200 %'s bit goes, the
   others and the counters stay, the marker becomes ACH5; a save of 1.12 drops it as before.
@@ -128,17 +128,17 @@ def rival(exe):
     race_case(exe, "rows: Tempo 190 %", "rival200", False, 2, 0, dict(karts=2, tempo=190, new=1))
     race_case(exe, "rows: not improved", "rival200", False, 2, 0, dict(karts=2, tempo=P.TEMPO_MAX, new=0))
     race_case(exe, "rows: 2 computer karts", "rival200", False, 2, 0, dict(karts=3, tempo=P.TEMPO_MAX, new=6))
-    race_case(exe, "Pro Figur Eigene: every character 200 %, improved (50 cc; rows at Standard)", "rival200", True,
+    race_case(exe, "Pro Fahrer Eigene: every character 200 %, improved (50 cc; rows at Standard)", "rival200", True,
               0, 0, dict(karts=2, perchar=P.PERCHAR_ON, char_tempo=[P.TEMPO_MAX] * 7, char_smart=[1] * 7))
-    race_case(exe, "Pro Figur Eigene: 200 %, not improved (rows 200 % and 6 improved)", "rival200", False, 0, 0,
+    race_case(exe, "Pro Fahrer Eigene: 200 %, not improved (rows 200 % and 6 improved)", "rival200", False, 0, 0,
               dict(karts=2, tempo=P.TEMPO_MAX, new=6, perchar=P.PERCHAR_ON, char_tempo=[P.TEMPO_MAX] * 7))
     # the preset Rivale: Schneemann 200 % and improved, the others Standard
     rt, rs = list(P.CHAR_PRESETS[1][2]), list(P.CHAR_PRESETS[1][3])
-    info = race_case(exe, "Pro Figur Rivale, only Schneemann on (tuning class)", "rival200", True, 5, 0,
+    info = race_case(exe, "Pro Fahrer Rivale, only Schneemann on (tuning class)", "rival200", True, 5, 0,
                      dict(karts=2, perchar=P.PERCHAR_ON, chars_preset=2, char_tempo=rt, char_smart=rs,
                           char_on=[0, 0, 0, 0, 1, 0, 0]))
     check("... the computer kart is Schneemann", info["chars"][1:] == [4], repr(info["chars"]))
-    info = race_case(exe, "Pro Figur Rivale, only Hank on (Standard)", "rival200", False, 5, 0,
+    info = race_case(exe, "Pro Fahrer Rivale, only Hank on (Standard)", "rival200", False, 5, 0,
                      dict(karts=2, perchar=P.PERCHAR_ON, chars_preset=2, char_tempo=rt, char_smart=rs,
                           char_on=[0, 0, 0, 0, 0, 0, 1]))
     check("... the computer kart is Hank", info["chars"][1:] == [6], repr(info["chars"]))
@@ -172,7 +172,7 @@ def david(exe):
     check("... Schneemann's kart at 190 %", 4 in info["chars"][1:] and 190 in info["sizes"], repr(short(info)))
     race_case(exe, "5 computer karts", "david", False, 2, 3, dict(karts=6, perchar=P.PERCHAR_ON, sizes=big + [50]))
     race_case(exe, "Du 60 %", "david", False, 2, 3, dict(karts=7, perchar=P.PERCHAR_ON, sizes=big + [60]))
-    race_case(exe, "sizes set, Pro Figur off: no sizes in the race", "david", False, 2, 3,
+    race_case(exe, "sizes set, Pro Fahrer off: no sizes in the race", "david", False, 2, 3,
               dict(karts=7, perchar=P.PERCHAR_OFF, sizes=big + [50]))
 
 
@@ -184,18 +184,18 @@ def hundred(exe):
         std = [STD] * 7
         cases = (
             ("stock, 49 computer karts, 100 points", True, 4, 50, 100, dict(karts=50)),
-            ("Startplatz ganz hinten, Verbessert 6, Pro Figur Eigene at stock values", True, 4, 50, 100,
+            ("Startplatz ganz hinten, Verbessert 6, Pro Fahrer Eigene at stock values", True, 4, 50, 100,
              dict(karts=50, startpos=1, new=6, perchar=P.PERCHAR_ON, char_tempo=std, char_smart=[1] * 7)),
-            ("Pro Figur off with sizes and Tempo per character set", True, 4, 50, 100,
+            ("Pro Fahrer off with sizes and Tempo per character set", True, 4, 50, 100,
              dict(karts=50, perchar=P.PERCHAR_OFF, char_tempo=[150] * 7, sizes=[200] * 8)),
-            ("Tempo 200 % and 6 improved hidden behind Pro Figur", True, 4, 50, 100,
+            ("Tempo 200 % and 6 improved hidden behind Pro Fahrer", True, 4, 50, 100,
              dict(karts=50, tempo=P.TEMPO_MAX, new=6, perchar=P.PERCHAR_ON, char_tempo=std)),
             ("97 points", False, 4, 50, 97, dict(karts=50)),
             ("48 computer karts", False, 4, 49, 100, dict(karts=49)),
             ("Tempo 100 %", False, 4, 50, 100, dict(karts=50, tempo=100)),
-            ("Pro Figur Eigene, one size 190 %", False, 4, 50, 100,
+            ("Pro Fahrer Eigene, one size 190 %", False, 4, 50, 100,
              dict(karts=50, perchar=P.PERCHAR_ON, char_tempo=std, sizes=[100] * 6 + [190, 100])),
-            ("Pro Figur Eigene, a character off", False, 4, 50, 100,
+            ("Pro Fahrer Eigene, a character off", False, 4, 50, 100,
              dict(karts=50, perchar=P.PERCHAR_ON, char_tempo=std, char_on=[1] * 6 + [0])),
             ("200 cc", False, 3, 50, 100, dict(karts=50)),
         )
@@ -303,6 +303,7 @@ def look(exe):
             its = [s for _, _, s in S.items(g)]
             lang = "de" if "Zurück" in its else "en"
             name, desc = P.TEXTS[lang]["ach"][key]
+            desc = desc.replace("<br>", "")                  # (S.items takes the marks out)
             check("page of achievements (%s): '%s' in the list, its explanation" % (lang, name),
                   name in its and any(s.startswith(desc) for s in its), repr(its))
             F.show(g, "achievements page")

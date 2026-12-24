@@ -1,9 +1,9 @@
 """#43 point 5: "Zufall" in the three preset lists, in a test build without keys, focus or mouse:
-the button "Zufall" of the tuning page, of "Figuren" and of "Items". Each
+the button "Zufall" of the tuning page, of "Fahrer" and of "Items". Each
 is selected several times; after each press the chosen preset must be another built-in one (never
 the one chosen before), the cursor on it, its name green, its description or values shown, its
 values in the rows. Then a race with the last one drawn: the race must use its values (tuning: the
-gravity; "Figuren": the size of every kart; "Items": every strength of ITEM_FX). Pictures of each
+gravity; "Fahrer": the size of every kart; "Items": every strength of ITEM_FX). Pictures of each
 list before and after the draws. Belongs in .claude/sandbox/tools/.
 
 usage: zufall_test.py <out dir> [tuning] [figl] [itml]   (default: all three)

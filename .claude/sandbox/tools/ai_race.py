@@ -35,10 +35,10 @@ the game counts (car+264h) is printed as "lap: kart K lap N at T".
 --thr off | k=v,... sets the computer karts' throttle sense (thr_params.py; builds from 1.13).
 --char N sets the player's character (0 moorhuhn .. 6 hank); the computer karts get the others.
 The line "characters: ..." gives every kart's character (car+330h), the player's first.
---chars-on 0010101 switches "Pro Figur" on (every "Tempo" Standard, "Verbessert" no) with "An" of the
+--chars-on 0010101 switches "Pro Fahrer" on (every "Tempo" Standard, "Verbessert" no) with "An" of the
 seven characters as given (builds from 1.14-pre22, issue #41); --chars-on off switches it off.
 --char-tempo 100 | t0,..,t6 ("std" = Standard) and --char-smart 0010000 set "Tempo" and "Verbessert" of
-"Figuren" for this run (with --chars-on; without them every "Tempo" is Standard and none improved).
+"Fahrer" for this run (with --chars-on; without them every "Tempo" is Standard and none improved).
 --watch off switches the watch off (geo_watch in geo_driver.asm: a kart without progress for WT
 seconds goes back to the road), --watch WT[,WA] sets its times and switches it on in every class.
 One row per kart per game frame; the last columns are the kart number, laps + progress
@@ -97,11 +97,11 @@ def main():
     ap.add_argument("--cans", action="store_true")
     ap.add_argument("--char", type=int, default=None)
     ap.add_argument("--skip-box", action="append", default=[])
-    ap.add_argument("--chars-on", default=None)   # "Pro Figur" on, "An" of the 7 characters as 0/1 digits (1.14, #41)
-    ap.add_argument("--char-tempo", default=None)  # "Tempo" of the 7 characters (one value or 7, "std" = Standard), with "Pro Figur" (#41)
-    ap.add_argument("--char-smart", default=None)  # "Verbessert" of the 7 characters as 0/1 digits, with "Pro Figur" (#41)
+    ap.add_argument("--chars-on", default=None)   # "Pro Fahrer" on, "An" of the 7 characters as 0/1 digits (1.14, #41)
+    ap.add_argument("--char-tempo", default=None)  # "Tempo" of the 7 characters (one value or 7, "std" = Standard), with "Pro Fahrer" (#41)
+    ap.add_argument("--char-smart", default=None)  # "Verbessert" of the 7 characters as 0/1 digits, with "Pro Fahrer" (#41)
     ap.add_argument("--karts", type=int, default=None)  # the row "Computer-Karts": karts in the race, 7..50 (issue #16)
-    ap.add_argument("--chars-preset", type=int, default=None)  # the chosen entry of the list of "Figuren" (1 = Gleich schnell)
+    ap.add_argument("--chars-preset", type=int, default=None)  # the chosen entry of the list of "Fahrer" (1 = Gleich schnell)
     a = ap.parse_args()
     exe = os.path.abspath(a.exe)
     log = os.path.join(os.path.dirname(exe), "log.txt")
@@ -138,7 +138,7 @@ def main():
         import patch_200cc as P
         r.write(r.gp + P.KARTS_VALUE, struct.pack("<i", a.karts))
         r.write(r.gp + P.KARTS_MARK, struct.pack("<I", P.KARTS_MAGIC))
-    if a.chars_on is not None:                         # builds from 1.14-pre22: "Pro Figur" on, "Figuren" Standard / no,
+    if a.chars_on is not None:                         # builds from 1.14-pre22: "Pro Fahrer" on, "Fahrer" Standard / no,
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools"))
         import patch_200cc as P                        # and the column "An" as given
         on = [1] * 7 if a.chars_on == "off" else [int(ch) for ch in a.chars_on]

@@ -2,7 +2,7 @@
 menu, and the race itself. Sandbox only; no keyboard, focus or mouse. Belongs in .claude/sandbox/tools/ (MHK2_TOOLS until then).
 
 usage: combos_challenge.py <build dir> <out dir> daily|random [seed]     (E2E_PLANNERS)
-  daily, random  random settings (combos_rand.py) of "Gegner", "Figuren", "Items", variants, the resets, own slots; then
+  daily, random  random settings (combos_rand.py) of "Gegner", "Fahrer", "Items", variants, the resets, own slots; then
            challenge_flow.run; in its race every kart is 100 % / 100 %, the items are the game's; after it nothing changed
 (the time of a fall in a challenge: combos_fall.py, mode 4)"""
 import os

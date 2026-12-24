@@ -327,9 +327,9 @@ of 2 karts, 150 cc, player 1 standing; runs `runs\items43c` .. `items43f`):
   line at 388 (`champ_build`, payload/opponents.py), the game's line at 505, *Starte* at 510. A
   button *Items* at about y 420 with its line at about 452 fits above the line (≥ 20 units).
   The button appears only where *Gegner* does (tuning class unlocked, `unlock_level` ≥ 5).
-- Free page numbers: 28h, 29h (used: 1Dh tuning, 1Eh own presets, 1Fh kart, 20h *Figuren* list,
+- Free page numbers: 28h, 29h (used: 1Dh tuning, 1Eh own presets, 1Fh kart, 20h *Fahrer* list,
   21h *Gegner*, 22h challenge, 23h challenge list, 24h stats, 25h achievements, 26h question,
-  27h *Figuren* details). *Items* = 28h (main page with *Pro Item*, respawn, special, presets),
+  27h *Fahrer* details). *Items* = 28h (main page with *Pro Item*, respawn, special, presets),
   the list per item = 29h, like PAGE_FIGL / PAGE_CHARS (`figl_build` / `figl_update`,
   `chars_choose` / `chars_edit`, CHAR_PRESETS).
 - Storage in settings.dat: highscore entries the game never reaches. Free (not in HS_USED or
@@ -416,7 +416,7 @@ Code: `payload/items.py` (`emit_items_texts`, `emit_items_race`, `emit_items_spe
 Code: `payload/items_list.py` (list and grid pages, `items_choose` / `items_edit`),
 `payload/items.py` (`items_peritem`, `items_custom`, the draw in `item_got`, `emit_items_strengths`:
 `items_fx`, `items_gs_read`, `hit_t<kind>`), `payload/chars_list.py` (`list_build` / `list_input`
-now shared by *Figuren* and *Items*, `preset_text`), constants in `consts/tuning.py` (rows,
+now shared by *Fahrer* and *Items*, `preset_text`), constants in `consts/tuning.py` (rows,
 ITEM_CELLS, ITEM_PRESETS, pages 29h / 2Ah, layout), `consts/presets.py` (storage),
 `consts/extras.py` (ITEM_FX, ITEM_HIT_SITES, GS_READ_END), `consts/menu.py` (texts 930..992).
 Model: `model.items_choose`, `items_edit`, `item_draw`, `item_fx`, `opp_custom(peritem, cells)`.
@@ -425,7 +425,7 @@ Model: `model.items_choose`, `items_edit`, `item_draw`, `item_fx`, `opp_custom(p
   *Spezial-Items* (44) in that order (ITEMS_ITEM_ROWS); with *Pro Item* on, row 44 is hidden
   (`opp_hidden`) and the button *Items: <entry>* (ITEMS_ITEM_LIST 3) sits in its place. A change
   of *Pro Item* builds the page anew with the cursor on it. The button opens the list (29h, the
-  *Figuren* list's code with ITML_LIST: *Eigene* | *Standard*, *Alle gleich*, *Nur Angriff*, *Nur
+  *Fahrer* list's code with ITML_LIST: *Eigene* | *Standard*, *Alle gleich*, *Nur Angriff*, *Nur
   Tempo* | *Starke Items*, *Schwache Items*, *Chaos* | since 1.14-pre139 *Große Fallen*, *Lang gestoppt*,
   *Kurz gestoppt*, *Fallen-Chaos*, see "Built: the presets of *Fallen*"; point 5's *Zufall* under *Eigene*, see
   "Built: *Zufall*").
@@ -438,7 +438,7 @@ Model: `model.items_choose`, `items_edit`, `item_draw`, `item_fx`, `opp_custom(p
   and 252 .. 758: a selected *Nie* had its right arrow cut at the screen edge, and the German
   headings *Treffer*, *Reichweite*, *Liegezeit* touched). Back: grid →
   list (cursor on *Bearbeiten*) → *Items* (cursor on the button) → the championship page. A change
-  of a cell on a built-in entry makes it *Eigene* (as *Figuren*).
+  of a cell on a built-in entry makes it *Eigene* (as *Fahrer*).
 - **Storage (entry 57):** +0Ch *Pro Item*, +10h the cells as dwords (33 in point 3; since point 4
   the three *Liegezeit* cells at +94h..+9Fh), +A8h the chosen entry, +ACh the marker (`ITM3` in
   point 3, `ITM4` since point 4, `ITM6` since *Dauer* is in seconds, see "Built: *Dauer* in seconds"). The own cells in entry 56 (2994h; settings.dat 0x2990, file =
@@ -703,7 +703,7 @@ tests `test_ball_room`, `test_body_slots` (tests/test_items.py).
 - **Not checked:** two players; the sound by ear (the same code path plays "PGB_fail"); a ball of a
   long *Reichweite* cut short in a real race (only when the table is almost full).
 
-## Built: own slots in the lists of *Figuren* and *Items* (1.14, 2026-12-19)
+## Built: own slots in the lists of *Fahrer* and *Items* (1.14, 2026-12-19)
 
 The user: "make tuning, gegner and items settings more similar. can we add the 8 slows from tuning for
 the other 2 too. and the "Zufall" button should be at the same place for all too" ("yes, I meant the 8 slots").
@@ -711,11 +711,11 @@ the other 2 too. and the "Zufall" button should be at the same place for all too
 - **Code:** `payload/list_slots.py`, emitted once per list (`SLOT_LISTS`, prefix `figl_` / `itml_`):
   `_ptr` (an entry's values, "equal" for an empty slot), `_equal`, `_copy`, `_choose`, `_match`, `_name`, `_base`,
   `_own`, `_free`, `_store`, `_clear`, `_reset`, `_title`, `_preset_text`. The edit pages' buttons, the question page
-  and the name page call `lst_*`, which dispatch on OWN_LIST (0 tuning `own_*`, 1 *Figuren*, 2 *Items*; table
+  and the name page call `lst_*`, which dispatch on OWN_LIST (0 tuning `own_*`, 1 *Fahrer*, 2 *Items*; table
   `lst_tab`). `nav_target` (common.py) is the key routine of all three lists. The mirrors: `model.list_match`,
   `list_base`, `list_migrate`.
 - **Entry numbers:** 0 *Geändert*, 1.. the built-in presets (unchanged, so *Profis*, *David* and *Gleich schnell*
-  work as before), 20h..27h the own slots (LIST_OWN0: a later preset moves no slot). *Standard* of *Figuren* is
+  work as before), 20h..27h the own slots (LIST_OWN0: a later preset moves no slot). *Standard* of *Fahrer* is
   new (`cp_std`, CHARS_STD 10, shown on top of its column): the base of *Standardwerte* and what a new save has.
 - **Choice:** the preset value is the entry the rows equal now (`lists_changed` after every step: the one
   copied last, the built-in ones, the slots, else 0); FIGL_LAST / ITML_LAST, as TUNE_LAST, is the base for
@@ -749,7 +749,7 @@ The user (2026-12-14): "allow to pick a random preset (should be added to all 3 
 Gegner, Items)", "like the Zufall Meisterschaft, so it just selects a random one", "not when the
 race starts. right after selecting Zufall it jumps to the randomly chosen one".
 
-- **Where:** the lists of *Figuren* and *Items* get an entry *Zufall* under *Eigene* (as the
+- **Where:** the lists of *Fahrer* and *Items* get an entry *Zufall* under *Eigene* (as the
   stock championship list has *Zufall* after *Benutzerdefiniert*). The tuning page gets a fourth
   button, left of *Bearbeiten*: its own column holds up to nine entries (eight slots and
   *Geändert*), a tenth would sit at y 358 on the values line at 372. The row is *Zufall*,
@@ -761,7 +761,7 @@ race starts. right after selecting Zufall it jumps to the randomly chosen one".
   and ITML_RANDOM = ITML_N are the numbers of *Zufall* in figl_tab / itml_tab, FIGL_ITEMS /
   ITML_ITEMS the items (`list_build` / `list_input` count these: L.N). PICK_ITEM_RANDOM =
   PICK_ITEM_BACK + 1 (last in item order, first in the row; PICK_ITEM_HEADS and on moved up one,
-  PICK_NAV_N + 1). The texts of *Figuren* moved: names 880..890, descriptions 891..901, the line
+  PICK_NAV_N + 1). The texts of *Fahrer* moved: names 880..890, descriptions 891..901, the line
   902..910, headings 911..914, title 915, button 916 (was 890.., 900.., 909..).
 - **The draw:** `random_preset` (payload/chars_list.py, `emit_random_preset`; model.random_preset):
   eax = n built-in presets, edx = the one chosen now; rand(n − 1) (RAND_MOD 0x4922D0), and from the
@@ -778,7 +778,7 @@ race starts. right after selecting Zufall it jumps to the randomly chosen one".
 - **Measured** (`zufall_test.py`, runs/zufall_de, zufall_en; 6 to 9 draws per list): never the
   same one twice in a row, the cursor on it, green, its description or values line; *Eigene*
   after the draws brings the own values back. Races: tuning *Federleicht* gravity −29.43, *Wahnsinn*
-  −58.86, *Mondrakete* −9.81 (as the preset); *Figuren* *Chaos* and *David gegen Goliath*: every
+  −58.86, *Mondrakete* −9.81 (as the preset); *Fahrer* *Chaos* and *David gegen Goliath*: every
   kart's km_size as the preset (yours: *Du*); *Items* *Chaos* and *Schwache Items*: all 28 ITEM_FX
   values as `model.item_fx`. No game took the focus.
 - **Pictures:** `screenshots/08-tuning-page.png` (pick_test.py's `pick_rakete.png`, English),
@@ -989,7 +989,7 @@ range". So only *Dauer* (and *Liegezeit*) is in seconds.
   `item_std` and `item_100` are gone. `items_fx`: f = cell / the row's default (`fidiv`), exactly 1.0 at the game's value.
 - **Alle Items** is in %: `item_pct_of`, `item_col_eq` and `items_edit` (each cell = its own time x the %).
 - ***Treffer*'s explanation** names 100 % as a range over the characters: "100 %: wie im Spiel, 1,8 bis 3 s, je nach
-  Figur." (Wurfloch 1,1 bis 1,4 s, X-Feld 2 s, *Alle Items* 1,1 bis 3 s, "je nach Item und Figur"). `hit_range` takes it
+  Fahrer." (Wurfloch 1,1 bis 1,4 s, X-Feld 2 s, *Alle Items* 1,1 bis 3 s, "je nach Item und Fahrer"). `hit_range` takes it
   from `hit_time` (HIT_ANIM_LEN, HIT_XFIELD_S), which `model.hit_seconds` uses too.
 - **Save:** `ITM6`. `tune_defaults` converts the cells and the own ones once: `ITM3` gets *Nie* in *Liegezeit*, then as
   `ITM4`: *Dauer* from %; `ITM5` (only the build of 4cacc50, which the hook put into the user's games): *Treffer* from

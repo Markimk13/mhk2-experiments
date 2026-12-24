@@ -1,4 +1,4 @@
-"""Random settings of "Gegner", "Figuren", "Items" with variants, the tuning class and the own slots, as bytes for
+"""Random settings of "Gegner", "Fahrer", "Items" with variants, the tuning class and the own slots, as bytes for
 GameParameters or settings.dat (combos_save.py, combos_champ.py, combos_challenge.py). Belongs in .claude/sandbox/tools/."""
 import os
 import struct
@@ -41,7 +41,7 @@ def items_values(rng):
 
 
 def figures(rng):
-    """The 29 values of "Figuren": tempo, improved, on, size with strength, "Du"."""
+    """The 29 values of "Fahrer": tempo, improved, on, size with strength, "Du"."""
     size = lambda: rng.randrange(50, 201, 10)
     pack = lambda: Q.char_size_pack(size(), rng.choice((0, 50, 100, 200, size())))
     on = [rng.randrange(2) for _ in range(7)]

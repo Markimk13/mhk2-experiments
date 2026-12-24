@@ -1,10 +1,10 @@
-r"""Race pace of each character as a computer kart, with "Pro Figur" (issue #41, the presets of the row).
+r"""Race pace of each character as a computer kart, with "Pro Fahrer" (issue #41, the presets of the row).
 
 usage: char_pace.py <out folder> [--variants "name=T0,..,T6[/smart];..."] [--cls 4] [--tracks 0,1,2,3,4,5,6,7] [--tune a,b,c,d,e,f,g,h]
                     [--races 2] [--seconds 90] [--exe fps200.exe] [--report]
 
 Every race: 8 karts (the player standing at the start, 7 computer karts with every character once:
-"Pro Figur" on, every character on), the 60 FPS switch on, the player's character rotating with the
+"Pro Fahrer" on, every character on), the 60 FPS switch on, the player's character rotating with the
 race number so that each character starts from other places of the grid. A variant gives the seven
 "Tempo" values (moorhuhn .. hank; "std" = Standard) and optionally "Verbessert" as 7 digits after a
 slash, e.g. eq=100,100,90,110,100,110,100 or pro=150/1111111. Three games at a time (game, game2,

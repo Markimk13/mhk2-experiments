@@ -1,6 +1,6 @@
 ---
 name: mhk2-more-opponents
-description: "Issue #16, more than six computer karts: where the game fixes the field at 7 karts (arrays of 7 in the game parameters and GameMK2), what is already dynamic (the car list, the ranking), the row "Karts" of "Gegner" (7..50, 1.14; the game's physics holds 50 karts; FPS 200 at 25 karts, 179 at 49), the hooks, the championship of all karts (grid, points tables, result pages with paging, trophy place), the achievements' arrays, and how duplicated karts could look different (the game's own per-kart texture swap, extra textures in an added archive, hats as extra geometry), the column "An" of "Figuren" (characters on / off, km_char, #41), the list of "Figuren" (Eigene and nine presets, a details page; CHARS_PRESET_VALUE, CHARS_OWN_VALUES / CHARS_OWN2, chars_choose / chars_edit), the championship highscore lists of own Gegner settings (ch_custom, #41)"
+description: "Issue #16, more than six computer karts: where the game fixes the field at 7 karts (arrays of 7 in the game parameters and GameMK2), what is already dynamic (the car list, the ranking), the row "Karts" of "Gegner" (7..50, 1.14; the game's physics holds 50 karts; FPS 200 at 25 karts, 179 at 49), the hooks, the championship of all karts (grid, points tables, result pages with paging, trophy place), the achievements' arrays, and how duplicated karts could look different (the game's own per-kart texture swap, extra textures in an added archive, hats as extra geometry), the column "An" of "Fahrer" (characters on / off, km_char, #41), the list of "Fahrer" (Eigene and nine presets, a details page; CHARS_PRESET_VALUE, CHARS_OWN_VALUES / CHARS_OWN2, chars_choose / chars_edit), the championship highscore lists of own Gegner settings (ch_custom, #41)"
 ---
 
 Traced on 2026-12-06 from the disassembly (`dis.py`); test builds with up to 25 karts raced the
@@ -368,22 +368,22 @@ last places could not finish without a crash.
 - **Fix `anim_busy`** (ANIM_BUSY_SITE 0x42D6F0, 5 bytes): in states 10 and 11 the chooser runs
   on while the model blends. `eg50_fix.csv`: every 10 / 11 over by 1.8 s. Other states (24 after
   a hit) are left as they were.
-- Page *Gegner* details (user 2026-12-12, #41): a row of two values (*Startplatz*, *Pro Figur*,
-  the seven *Verbessert* of *Figuren*; max - min = step in `tune_rows`) turns around
-  (`tune_wrap2` in `tune_step`). The button *Figuren* exists only while *Pro Figur* is on, at the
+- Page *Gegner* details (user 2026-12-12, #41): a row of two values (*Startplatz*, *Pro Fahrer*,
+  the seven *Verbessert* of *Fahrer*; max - min = step in `tune_rows`) turns around
+  (`tune_wrap2` in `tune_step`). The button *Fahrer* exists only while *Pro Fahrer* is on, at the
   y of the hidden *Tempo* (`sub_y` of item OPP_ITEM_PERCHAR + 1); off, an empty label keeps
   item 5, so *Zurück* stays item 6. Back from *Gegner* selects CHAMP_ITEM_START. The line under
-  the button *Gegner* with *Pro Figur* (until 1.14-pre180: `opp_text`, texts 850..852, `opp_chars_sum`): the tempo range of the
+  the button *Gegner* with *Pro Fahrer* (until 1.14-pre180: `opp_text`, texts 850..852, `opp_chars_sum`): the tempo range of the
   characters no human drives (*Standard* as the class's OPP_CLASS_TEMPO; all *Standard*: "Tempo
   Standard") and how many of them drive improved, `opp_chars_sum` = `model.opp_chars_summary`;
   its buffer OPP_TEXT_BUF (60h) on the championship page and the pause page.
 
-## Characters on / off: the column "An" of "Figuren" (1.14-pre22, #41 point 1)
+## Characters on / off: the column "An" of "Fahrer" (1.14-pre22, #41 point 1)
 
 User 2026-12-13 (via the session that split #41 into four): a column *An* per character; with
-*Pro Figur* on the computer karts take only characters that are on, the player's own too (a
-second Moorhuhn), copies fill the grid; at least one stays on; *Pro Figur* off changes nothing;
-default all on. Later sessions of #41: the *Pro Figur* row as presets, six championship lists for
+*Pro Fahrer* on the computer karts take only characters that are on, the player's own too (a
+second Moorhuhn), copies fill the grid; at least one stays on; *Pro Fahrer* off changes nothing;
+default all on. Later sessions of #41: the *Pro Fahrer* row as presets, six championship lists for
 custom *Gegner*, a column *Größe* and a row *Du* (#19).
 - **Storage:** rows 28..34 (ROW_CHAR_ON, ON_ROW (0, 1, 1, 1)), dwords CHAR_ON_VALUES right behind
   *Verbessert* in the FIGR entry; marker CHARS_ON_MARK "FGON" in the entry's **last** dword
@@ -402,12 +402,12 @@ custom *Gegner*, a column *Größe* and a row *Du* (#19).
 - **Race start:** `kart_char` (0x409833) at kart 0 calls `chars_list` (model.char_order: slots
   h..6 that are on, in slot order = the championship's draw, then the humans' slots that are on;
   none on: slots h..6) into km_clist / km_cn; per kart `kart_pick` (model.kart_char) writes
-  `km_char[k]` (bytes in `.mod200d`) and ORs km_omask for k >= 1: humans and *Pro Figur* off take
+  `km_char[k]` (bytes in `.mod200d`) and ORs km_omask for k >= 1: humans and *Pro Fahrer* off take
   their slot's character (kart_slot), computer karts with it km_clist[(k - h) % km_cn]. Strength and
   kart sheet stay per slot. All on: karts 1..6 as before, kart 7 is the player's character.
 - **Readers of km_char:** `opp_car_char` (Tempo / Verbessert per car, also the geo driver),
   `kart_name` (result pages: the name of the slot that has the character + its count among karts
-  with a lower number, model.char_group; equals the old group rule without *Pro Figur*),
+  with a lower number, model.char_group; equals the old group rule without *Pro Fahrer*),
   *Jeder kriegt was* above 8 karts (needed = km_omask, was slots 1..6 minus player 1's),
   `ach_gegner` (*Kopf an Kopf*; it also reads km_size / km_szon for *David gegen Goliath*; the
   old `opp_all200` of tempo200 is gone, 1.14). The line of *Gegner* (`opp_chars_sum`, gone since 1.14-pre181) took
@@ -415,38 +415,42 @@ custom *Gegner*, a column *Größe* and a row *Du* (#19).
   ("Zufall": all); it rewrites km_clist (harmless after the start).
 - **Tested 2026-12-13** (`runs/an`, `ai_race.py --chars-on`): 13 karts with 0010101 → `0 2 6 4 2 6
   4 ...`; all on 13 karts → `0 3 1 2 5 4 6 0 3 1 2 5 4`; only Moorhuhn, 5 karts → all 0; mode 3 with
-  1000100 → `0 2 | 4 0 4 0 ...`; *Pro Figur* off 13 karts → slots 1..6 repeated, mode 3 off →
+  1000100 → `0 2 | 4 0 4 0 ...`; *Pro Fahrer* off 13 karts → slots 1..6 repeated, mode 3 off →
   slots 2..6 repeated. Careful: ai_race.py keeps the save of the run before (the game saves at the
   race start), so an "off" run needs `--chars-on off`. `classtest.py gegner` checks the page,
   `chars_page_look.py` takes its pictures.
 
-## The list of "Figuren" (1.14, #41 point 2; reworked 2026-12-13)
+## The list of "Fahrer" (1.14, #41 point 2; reworked 2026-12-13)
 
-1.14-pre24..pre40 had the presets in the row *Pro Figur* (Aus / Eigene / Gleich schnell / Rivale /
+The page, the row and the texts said *Figur* / *Figuren* (*character*) up to 1.14-pre221, *Fahrer* (*driver*) since 1.14-pre222 (user
+2026-12-24: "ja, fahrer"), as the challenges did already. The code keeps its names (`km_char`, `chars_*`, `figl_*`). In running text
+of the notes, "character" is still the one of the game (car+330h).
+
+1.14-pre24..pre40 had the presets in the row *Pro Fahrer* (Aus / Eigene / Gleich schnell / Rivale /
 Umgekehrt / Profis). User 2026-12-13: "doch nur mit An/Aus machen und die Figuren page sollte
 gleich aufgebaut sein wie die Tuning pages (eine Liste, eine Details-Seite)", with more presets
 (size, one character on, combinations, *David gegen Goliath*). **Since 2026-12-19 the list has eight own
 slots, *Geändert*, *Standard* and the button *Zufall*; what that changed of the points below is in
-"Own slots in the lists of *Figuren* and *Items*" in [[mhk2-items]]** (the single *Eigene*,
+"Own slots in the lists of *Fahrer* and *Items*" in [[mhk2-items]]** (the single *Eigene*,
 `chars_choose`, `chars_edit`, CHARS_OWN_VALUES and CHARS_OWN2 in use are the state up to 1.14-pre90). Now:
 
-- **Gegner:** *Pro Figur* is *Aus* / *An* again (PERCHAR_ROW (0, 1, 1, 0); a row of two values
+- **Gegner:** *Pro Fahrer* is *Aus* / *An* again (PERCHAR_ROW (0, 1, 1, 0); a row of two values
   toggles on left and right, like *Startplatz*). With *An* the button under it reads
-  "Figuren: <the chosen entry>" (TXT_CHARS_BUTTON_PRESET 914, `chars_preset_text` +
+  "Fahrer: <the chosen entry>" (TXT_CHARS_BUTTON_PRESET 914, `chars_preset_text` +
   `item_setstr(OPP_ITEM_CHARS)` in `page_build`) and opens the list.
 - **The list (PAGE_FIGL 0x20,** the former PAGE_WORLD, unused): built like the tuning pick page
   (`figl_build` / `figl_update`, payload/chars_list.py). Four columns with orange headings
-  (FIGL_X, y FIGL_Y_HEAD 116; TXT_FIGL_HEAD0 911..914 *Eigene*, *Tempo*, *Größe*, *Figuren*), the
+  (FIGL_X, y FIGL_Y_HEAD 116; TXT_FIGL_HEAD0 911..914 *Eigene*, *Tempo*, *Größe*, *Fahrer*), the
   entries under them (FIGL_ENTRIES: entry, column, y 142 + 24 r; since #43 point 5 *Zufall*
   under *Eigene*, see [[mhk2-items]] "Built: *Zufall*"), the chosen one green, a description of
   the entry under the cursor at y 290 (TXT_FIGL_INFO0 891..901, up to three lines at scale 0.7),
   *Bearbeiten* and *Zurück* at y 525. Keys from `figl_nav()` (like `pick_nav`).
   Enter on an entry: `chars_choose`, the click sound, the page anew with the cursor on *Zurück*;
   on *Zufall*: a preset at random (`random_preset`), the cursor on it.
-  *Bearbeiten* -> PAGE_CHARS; *Zurück* / menu back -> *Gegner* on the button *Figuren*. The title
-  stays "Gegner pro Figur" (TXT_CHARS_TITLE).
-- **The details page** is the old *Figuren* page (An, Tempo, Verbessert, Größe, row *Du*); its
-  title is "Figuren: <the chosen entry>" (TXT_CHARS_TITLE_PRESET 913, item CHARS_ITEM_TITLE, set
+  *Bearbeiten* -> PAGE_CHARS; *Zurück* / menu back -> *Gegner* on the button *Fahrer*. The title
+  stays "Gegner pro Fahrer" (TXT_CHARS_TITLE).
+- **The details page** is the old *Fahrer* page (An, Tempo, Verbessert, Größe, row *Du*); its
+  title is "Fahrer: <the chosen entry>" (TXT_CHARS_TITLE_PRESET 913, item CHARS_ITEM_TITLE, set
   again in `tune_refresh` after each step). Back -> the list with the cursor on *Bearbeiten*.
 - **Storage:** CHARS_PRESET_VALUE = CHARS_END (CHARS_BASE + 7Ch, a dword: 0 *Eigene*, k = built-in
   preset k, 1..FIGL_N-1); CHARS_OWN2 = + 80h, 15 bytes (the own *An* 7, *Größe* 7, *Du* 1) next to
@@ -457,7 +461,7 @@ slots, *Geändert*, *Standard* and the button *Zufall*; what that changed of the
   (`chars_keep_own`), the preset's 29 values go into the rows (`chars_load`, table
   `chars_presets`, 29 words per preset); preset to preset: the new preset's values; back on
   *Eigene*: the kept ones return (`chars_own_back`). Every preset sets every column now (*An*,
-  *Größe* and *Du* too). `chars_edit` (in `tune_step`, model.chars_edit): any value of *Figuren*
+  *Größe* and *Du* too). `chars_edit` (in `tune_step`, model.chars_edit): any value of *Fahrer*
   that changes while a preset is chosen makes the choice *Eigene* with the rows as they are; the
   own values kept before are dropped (as *Geändert* on the tuning page). A press that changes
   nothing (the last character that is on, a size at 200) keeps the preset.
@@ -466,16 +470,16 @@ slots, *Geändert*, *Standard* and the button *Zufall*; what that changed of the
   all on); *Riesen* (computer karts 150 %), *Zwerge* (50 %), *David gegen Goliath* (computer karts
   200 %, *Du* 50: the achievement's sizes; CHARS_DAVID asserts that) (column *Größe*);
   *Schneemänner* (only Schneemann on), *Chaos* (each character its own size and tempo) (column
-  *Figuren*). Every built-in preset has *Verbessert* on for all seven (user 2026-12-13: "all
+  *Fahrer*). Every built-in preset has *Verbessert* on for all seven (user 2026-12-13: "all
   presets should be with Verbesserte Gegner"; 1.14-pre49), *Rivale* and the old presets
-  included, so an old save with *Rivale* in *Pro Figur* now loads it all improved. Names
+  included, so an old save with *Rivale* in *Pro Fahrer* now loads it all improved. Names
   TXT_FIGL_NAME0 880..889 (0 = *Eigene*).
 - **Old saves** (`tune_defaults`, model.chars_convert): PERCHAR_VALUE 2..5 (CHARS_OLD_PRESET0..)
   becomes *An* with preset value - 1 chosen; the rows' *An* and *Größe* go into CHARS_OWN2 (the
   old presets left them to the player), CHARS_OWN_VALUES already held the old *Eigene* tempo and
   smart, then `chars_load` writes the preset. PERCHAR_VALUE >= 6 or < 0 -> *Aus*;
   CHARS_PRESET_VALUE outside 0..FIGL_N-1 -> *Eigene*.
-- **Profis:** the achievement needs CHARS_PRESET_VALUE = CHARS_PROS (4) with *Pro Figur* on
+- **Profis:** the achievement needs CHARS_PRESET_VALUE = CHARS_PROS (4) with *Pro Fahrer* on
   (`gegner_ach`, model.ach_pros); an own slot with the same values does not count.
 - **Texts:** 857..864 are free (the old row values and lines). 900..908 the line of *Gegner* with a
   preset ("Gleich schnell, Computer-Karts 12", `opp_text`, TXT_OPP_VALUES_PRESET + k - 1;
@@ -499,17 +503,17 @@ slots, *Geändert*, *Standard* and the button *Zufall*; what that changed of the
 
 **Championship highscores of own settings** (#41 point 3, 1.14): a championship whose *Gegner*
 settings differ from the stock race (more or fewer karts, Zufall, *Tempo*, per-character *Tempo*
-or a character off with *Pro Figur*) puts its result into a list of its own per class and
+or a character off with *Pro Fahrer*) puts its result into a list of its own per class and
 championship; *Startplatz* and *Verbessert* count as stock. One check, `ch_custom`
 (payload/highscores.py) with the mirror `model.opp_custom`; point 4 (size per character and *Du*)
 adds one condition to each (size != 100 % -> custom). Storage, browser rows and tests:
 [[mhk2-engine-classes]], bullet "Championship lists of own *Gegner* settings".
 
-## Column "Größe" and row "Du" of "Figuren" (1.14, #41 point 4)
+## Column "Größe" and row "Du" of "Fahrer" (1.14, #41 point 4)
 
 User 2026-12-13 (brief of the session that split #41): one size per character (computer karts
 and their copies) and a row *Du* for the human karts (both in two-player mode), 50..200 % step 10,
-default 100; only with *Pro Figur* on and only in races with computer karts; the presets of 1.14-pre24..pre40 never
+default 100; only with *Pro Fahrer* on and only in races with computer karts; the presets of 1.14-pre24..pre40 never
 touched the sizes (the list of 2026-12-13 sets them); a size != 100 makes the championship custom. Physics: [[mhk2-kart-parameters]],
 "Kart size".
 
@@ -533,9 +537,9 @@ touched the sizes (the list of 2026-12-13 sets them); a size != 100 makes the ch
   `kart_size_pick` (eax = kart, edx = its character from `kart_pick`) writes `km_size[k]`. The
   Car load runs after it (0x409847), so `kart_scale` and `kart_box` see the size. The reset / rebuild Car loads
   (0x436E70, 0x437080) read the same byte by car+304h.
-- **ch_custom:** inside the *Pro Figur* branch, with the marker FGSZ: any of the eight sizes != 100
+- **ch_custom:** inside the *Pro Fahrer* branch, with the marker FGSZ: any of the eight sizes != 100
   -> custom. `classtest.py champ` cases *Riese* (Pumpkin 200), *Klein* (*Du* 50), *GrAus* (sizes
-  with *Pro Figur* off -> stock).
+  with *Pro Fahrer* off -> stock).
 - **Pictures:** `chars_size_look.py` (German; MHK2_GAME=game_en for English).
 
 Tests 2026-12-13: classtest gegner 102 ok and champ ok with the diff in the shared notes; page pictures in German and English (`screenshots/25-characters.png` is the English one).
@@ -554,7 +558,7 @@ Tests 2026-12-13: classtest gegner 102 ok and champ ok with the diff in the shar
   - `live`, every kart against the model within 0.05 s, the order right: 7 karts (track 0), 50 karts (Sumpf, two of them held on the grid: 0 laps, 12:17 and 12:26 at 3:04.81), two players and 10 karts, the user's setting with three karts held on the grid (10:09 to 10:13 at 2:33.52). The old build in the same 50-kart race gave the two on the grid 4:34.
   - Championship of four races with 50 karts (`karts_champ.py`, last build): 0 problems in the grid, places, points, total times, result pages and trophy page. On the 200 places no estimated time is before the one in front; one pair of karts that were through before the player differs by 0.01 s (they crossed the line in the same frame, the game rounds each lap). A championship of two players and a challenge (`e2e_race.py`): 0 problems. Two karts got times over 1.5 x the winner's; both were really about a lap or more back (progress 2.92 and 1.03).
 
-## Column "Stärke" of "Figuren" (1.14, #41)
+## Column "Stärke" of "Fahrer" (1.14, #41)
 
 - **Storage:** no new field. The dword (word in a slot) of *Größe* holds the size in its low byte and n in the next: 0 *wie Größe*, 1..16 = (n + 4) x 10 % (`char_size_pack`, `char_size_split`). So old saves, own slots, presets, `figl_match` and `ch_custom` needed no change; a number equal to the size still makes the championship an own one.
 - **Rows:** ROW_CHAR_STR 89..95, ROW_STR_DU 96; ROW_ITEMX0 97, ROW_EDITX0 103, ROW_CHARSX0 112 (past 7Fh: compares need imm32). `size_join` keeps the other half of the dword on a step.

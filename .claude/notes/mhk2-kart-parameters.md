@@ -88,7 +88,7 @@ The first 0.5 s are identical (22.2 units/s² in every class); the classes part 
 
 **Kart size** (1.14, #41 point 4, first step of #19; built 2026-12-13)
 
-User: size 50..200 % per character (column *Größe* of *Figuren*) and for the human karts (row
+User: size 50..200 % per character (column *Größe* of *Fahrer*) and for the human karts (row
 *Du*). First step (1.14-pre41): only the look and the collision box. The user's test of that
 (2026-12-13, video 17:22): "große Karts hängen in der Strecke drin, sollten stärker sein, Kamera
 muss weiter weg ...; genau das Gegenteilige für kleine Karts, sind z.B. in der Luft". Second

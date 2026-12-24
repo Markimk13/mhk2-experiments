@@ -150,7 +150,7 @@ def look_pages(g, step, shot):
             if step >= {P.ROW_KARTS: 2, P.ROW_STARTPOS: 2, P.ROW_PERCHAR: P.TOUR_CHARS}.get(r, 1)]
     got = [k for k in shown(g) if k < len(P.OPP_ITEM_ROWS)]
     if step >= P.TOUR_CHARS:
-        check("step %d: Pro Figur %d" % (step, v(g, P.PERCHAR_VALUE)), P.OPP_ITEM_PERCHAR in got)
+        check("step %d: Pro Fahrer %d" % (step, v(g, P.PERCHAR_VALUE)), P.OPP_ITEM_PERCHAR in got)
     else:
         check("step %d: the rows of Gegner" % step, got, rows)
         check("... down from the tab: the first one", C.nav(g, "down", first + P.TAB_OPP), rows[0])
@@ -240,7 +240,7 @@ def test_steps(out, first=0, last=3):
 
 
 def test_later(out):
-    test_steps(out, 2, P.TOUR_STEPS)                      # (from 2: the win opens "Pro Figur" with its preset)
+    test_steps(out, 2, P.TOUR_STEPS)                      # (from 2: the win opens "Pro Fahrer" with its preset)
 
 
 def walk(g, first, last, shot):
@@ -574,7 +574,7 @@ def test_race(out):
 
 
 def test_line(out):
-    """The line under "Erweitert": "Pro Figur" and "Pro Item" on, but not open (or off): the values of "Gegner" and
+    """The line under "Erweitert": "Pro Fahrer" and "Pro Item" on, but not open (or off): the values of "Gegner" and
     "Items", not the name of a preset and not "Geändert" (user, 2026-12-20); with them open the preset."""
     import erw_page as E
     save(3, 7)
@@ -608,7 +608,7 @@ def test_line(out):
 
 
 def test_old(out):
-    """A save of 1.14-pre98 to pre105 (TOUR_MAGIC_OLD, "Items" before "Pro Figur"): nothing that was open is locked,
+    """A save of 1.14-pre98 to pre105 (TOUR_MAGIC_OLD, "Items" before "Pro Fahrer"): nothing that was open is locked,
     the conversion runs once."""
     opened = {1: "opp", 2: "karts", 3: "items", 4: "chars", 5: "peritem edit", 6: "all"}         # the old order
     need = dict(opp=P.TOUR_OPP, karts=P.TOUR_KARTS, items=P.TOUR_ITEMS, chars=P.TOUR_CHARS, peritem=P.TOUR_PERITEM,
@@ -626,7 +626,7 @@ def test_old(out):
             lost = [x for n in range(1, step + 1) for x in opened[n].split() if v(g, P.TOUR_STEP) < need[x]]
             check("... nothing it had opened is locked", lost, [])
             if step == 3:
-                check("... Pro Figur starts with Gleich schnell", v(g, P.CHARS_PRESET_VALUE), P.CHARS_EQUAL)
+                check("... Pro Fahrer starts with Gleich schnell", v(g, P.CHARS_PRESET_VALUE), P.CHARS_EQUAL)
             g.start_time_trial(0, 0)                              # leaving the menu writes settings.dat
             time.sleep(1.0)
         finally:
@@ -660,7 +660,7 @@ def test_random(out):
                 press(g, "select", 0)
             seen.add(values())
             opp.add(v(g, P.CHARS_PRESET_VALUE))
-        check("%s: the values of Figuren stay" % what, len(opp), 1)
+        check("%s: the values of Fahrer stay" % what, len(opp), 1)
         return seen == {before}, seen
     try:
         champ(g, 2)

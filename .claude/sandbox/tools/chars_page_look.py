@@ -1,5 +1,5 @@
-"""Pictures of the page "Figuren" (issue #41) without a race: the first row selected ("An"), then
-"Tempo" of the first row selected, with "Pro Figur" on; then "Gegner" with the preset "Gleich
+"""Pictures of the page "Fahrer" (issue #41) without a race: the first row selected ("An"), then
+"Tempo" of the first row selected, with "Pro Fahrer" on; then "Gegner" with the preset "Gleich
 schnell" and its explanation, and the championship page's line with it (#41 point 2). MHK2_GAME=game_en (with an English
 text-20.csv) for the English page. usage: chars_page_look.py <out dir>"""
 import os

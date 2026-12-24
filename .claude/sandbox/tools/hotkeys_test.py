@@ -241,8 +241,8 @@ def test_figuren(out):
             for i, r in enumerate(Q.CHARS_ITEM_ROWS):
                 k = (r - Q.ROW_CHAR_TEMPO) if r < Q.ROW_CHAR_STR else (r - Q.ROW_CHAR_STR + Q.ROW_CHAR_SIZE - Q.ROW_CHAR_TEMPO)
                 std = base[k] >> 8 if r >= Q.ROW_CHAR_STR else base[k] & 255 if r >= Q.ROW_CHAR_SIZE else base[k]
-                ok.append(one(g, i, r, std, "Figuren", 2))
-            check("Figuren, preset %d: R and Entf in %d cells" % (entry, len(ok)), all(ok))
+                ok.append(one(g, i, r, std, "Fahrer", 2))
+            check("Fahrer, preset %d: R and Entf in %d cells" % (entry, len(ok)), all(ok))
             check("... every value back: the preset again", v(g, Q.CHARS_PRESET_VALUE), entry)
             cursor(g, 9)
             tap(g, R)
@@ -464,7 +464,7 @@ def test_whole(out):
             tab = Q.TAB_ITEM0[Q.PAGE_OPP] + Q.TAB_OPP
             cursor(g, tab)
             tap(g, R, wait=0.4)
-            check("Figuren changed, R on the tab: the question", (g.menu_state(), C.sel(g)), (Q.PAGE_CONF, Q.CONF_ITEM_NO))
+            check("Fahrer changed, R on the tab: the question", (g.menu_state(), C.sel(g)), (Q.PAGE_CONF, Q.CONF_ITEM_NO))
             before = state(g)
             tap(g, R)
             tap(g, DEL)
@@ -508,7 +508,7 @@ def test_lists(out):
     g = start()
     try:
         for name, n, off, std, last in (("Tuning", Q.PAGE_TUNING, Q.TUNE_LAST, Q.TUNE_PRESET_DEFAULT, len(Q.TUNE_PRESETS)),
-                                        ("Figuren", Q.PAGE_FIGL, Q.CHARS_PRESET_VALUE, Q.CHARS_STD, 0x20), ("Items", Q.PAGE_ITML, Q.ITEM_PRESET_VALUE, Q.ITEMS_STD, 0x20)):
+                                        ("Fahrer", Q.PAGE_FIGL, Q.CHARS_PRESET_VALUE, Q.CHARS_STD, 0x20), ("Items", Q.PAGE_ITML, Q.ITEM_PRESET_VALUE, Q.ITEMS_STD, 0x20)):
             page(g, n)
             cursor(g, -1)
             before = state(g)
@@ -557,7 +557,7 @@ def test_off(out):
         page(g, Q.PAGE_CHARS)
         time.sleep(0.2)
         check("... nothing is kept for later", diff(before, state(g)), {})
-        # hidden rows: "Tempo" and "Verbessert" while "Pro Figur" is on, "Spezial" while "Pro Item" is
+        # hidden rows: "Tempo" and "Verbessert" while "Pro Fahrer" is on, "Spezial" while "Pro Item" is
         put_list(g, "itml", 3)
         for n, rows, hidden in ((Q.PAGE_OPP, Q.OPP_ITEM_ROWS, (Q.ROW_OPP, Q.ROW_NEW)), (Q.PAGE_ITEMS, Q.ITEMS_ITEM_ROWS, (Q.ROW_ITEM_SPECIAL,))):
             page(g, n)
@@ -729,7 +729,7 @@ def test_hint(out):
         put_list(g, "figl", 5)
         put_list(g, "itml", 3)
         for name, n in (("tab Tuning", Q.PAGE_ERW), ("tab Gegner", Q.PAGE_OPP), ("tab Items", Q.PAGE_ITEMS), ("tab Reset", Q.PAGE_RESET),
-                        ("list Tuning", Q.PAGE_TUNING), ("list Figuren", Q.PAGE_FIGL), ("list Items", Q.PAGE_ITML)):
+                        ("list Tuning", Q.PAGE_TUNING), ("list Fahrer", Q.PAGE_FIGL), ("list Items", Q.PAGE_ITML)):
             C.set_i32(g, Q.PERCHAR_VALUE, 1)
             C.set_i32(g, Q.ITEM_PERITEM_VALUE, 1)
             page(g, n)

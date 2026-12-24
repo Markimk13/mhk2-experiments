@@ -1,4 +1,4 @@
-"""The column "Stärke" of "Figuren" (1.14, #41): a kart alone drives the same at any strength, a strong kart
+"""The column "Stärke" of "Fahrer" (1.14, #41): a kart alone drives the same at any strength, a strong kart
 pushes a weak one away (sandbox; no keyboard, focus or mouse).
 
 usage: strength_test.py <build dir> <out dir> [part ...] [--sets S:T,S:T,...] [--hits A:B,A:B,...] [--reps N]
@@ -7,7 +7,7 @@ usage: strength_test.py <build dir> <out dir> [part ...] [--sets S:T,S:T,...] [-
 sets: "Größe":"Stärke" in percent of player 1's kart, Stärke 0 = "wie Größe" (default 100:0,100:50,100:200).
 A championship race of 2 karts on Ägypten, whose start straight runs along -x. Parts (default: all but mix):
 - pick: the size and the mass of every kart, each character another pair: a championship race with 7 and with 50
-  karts, of two players, with "Pro Figur" off, a time trial, a duel (there all 100)
+  karts, of two players, with "Pro Fahrer" off, a time trial, a duel (there all 100)
 - mix: 50 karts for --secs, each character another pair, then all 100: laps per pair, flips, resets, speeds over 150
 - values: the values of the Car the size and the strength scale, and km_size / km_str
 - start: full throttle without steering: the height at rest, the speed at 0.5 .. 3 s and after 90 units
@@ -94,8 +94,8 @@ def pick(g, _=None):
     """Which kart gets which size and mass: every character and "Du" another pair (model.kart_size, kart_strength)."""
     from mhk2patch import model
     sizes = [pack(*v) for v in ((50, 0), (80, 200), (120, 50), (150, 0), (200, 100), (70, 60), (100, 190), (130, 90))]
-    base = {}                                                   # the characters' own masses, read with "Pro Figur" off
-    for what, mode, karts, on in (("Pro Figur off", 1, 7, 0), ("championship", 1, 7, 1), ("50 karts", 1, 50, 1),
+    base = {}                                                   # the characters' own masses, read with "Pro Fahrer" off
+    for what, mode, karts, on in (("Pro Fahrer off", 1, 7, 0), ("championship", 1, 7, 1), ("50 karts", 1, 50, 1),
                                   ("championship of two", 3, 7, 1), ("time trial", 0, 7, 1), ("duel", 2, 7, 1)):
         K.set_sizes(g, 100)
         g.write(g.gp + P.CHAR_SIZE_VALUES, struct.pack("<8i", *sizes))

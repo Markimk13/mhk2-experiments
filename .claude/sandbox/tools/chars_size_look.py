@@ -1,4 +1,4 @@
-"""Pictures of the page "Figuren" with the column "Größe" and the row "Du" (#41 point 4).
+"""Pictures of the page "Fahrer" with the column "Größe" and the row "Du" (#41 point 4).
 
 usage: chars_size_look.py <out dir>   (MHK2_GAME=game_en for English; MHK2_TOOLS = the tools folder
 when the script is not in it)"""

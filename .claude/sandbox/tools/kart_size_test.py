@@ -1,4 +1,4 @@
-"""The kart size of "Figuren" (#41 point 4): races with every kart at one size, in the sandbox
+"""The kart size of "Fahrer" (#41 point 4): races with every kart at one size, in the sandbox
 (no keyboard, focus or mouse). Belongs in .claude/sandbox/tools/ (set TOOLS below to its folder).
 Since the size scales the physics and the camera too (1.14, model.kart_scaled): per kart its mass
 and wheel radius from the Car object, the speed 2 s and 4 s after the start, the camera's longest
@@ -8,7 +8,7 @@ usage: kart_size_test.py <build dir> <out dir> [size,size,...] [track,track,...]
                          [--cls N] [--preset NAME]   (class 0..5, default 4 = 250 cc; --preset: a tuning
                                                       preset for class 5, such as "Maximale Energie")
 
-For each track and size (default 100, 50, 200 on Insel and Ägypten): "Pro Figur" on, every
+For each track and size (default 100, 50, 200 on Insel and Ägypten): "Pro Fahrer" on, every
 character and "Du" at that size, a single championship race at 250 cc with six computer karts,
 player 1 driven by the game's computer driver (e2e_race.take_over). Checks and counts per race:
 - km_szon and km_size of every kart (the size, or 100 where the race does not count),
@@ -131,7 +131,7 @@ MIX = [50, 80, 120, 150, 200, 70, 180, 130]     # "mix": the seven characters an
 
 
 def set_sizes(g, size):
-    """"Pro Figur" on (own values: every character "Standard", not improved, on), every size at size."""
+    """"Pro Fahrer" on (own values: every character "Standard", not improved, on), every size at size."""
     g.write(g.gp + P.PERCHAR_VALUE, struct.pack("<i", P.PERCHAR_ON))
     g.write(g.gp + P.CHAR_TEMPO_VALUES, struct.pack("<7i", *[P.OPP_STANDARD] * 7))
     g.write(g.gp + P.CHAR_SMART_VALUES, struct.pack("<7i", *[0] * 7))

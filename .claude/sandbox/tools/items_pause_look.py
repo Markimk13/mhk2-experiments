@@ -7,7 +7,7 @@ usage: items_pause_look.py <build dir> <out dir> [--lang de|en] [step ...]
 <build dir>: a patcher output (with --lang en: built with it). The tool makes a test build of it
 (prep_class5.py) in a free game folder and puts the build's text-20.csv there for the run. Steps
 (one race each; no argument: all but doc), in which the page is built anew for each set of values
-(`cases`: no line, one, two, three, the longest ones, "Pro Figur" / "Pro Item" on):
+(`cases`: no line, one, two, three, the longest ones, "Pro Fahrer" / "Pro Item" on):
 
   class    championship, 150 cc
   tuning   championship in the tuning class with the longest tuning values
@@ -60,7 +60,7 @@ def set_items(g, respawn, special=0, entry=None):
 
 
 def set_opp(g, karts=7, back=0, tempo=C.OPP_STD, improved=0, entry=None, resets=P.RESET_DEFAULTS, smart=0, laps=P.LAPS_STD):
-    """"Gegner" and the resets; entry: "Pro Figur" on with this entry of "Figuren" (its values: the game's, the first `smart` characters improved)."""
+    """"Gegner" and the resets; entry: "Pro Fahrer" on with this entry of "Fahrer" (its values: the game's, the first `smart` characters improved)."""
     for k, value in enumerate(P.char_preset_values(P.CHARS_STD)):
         i32w(g, P.CHAR_TEMPO_VALUES + 4 * k, value)
     for k in range(smart):

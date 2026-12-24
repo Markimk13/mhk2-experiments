@@ -1,4 +1,4 @@
-"""The eight own slots of the lists of "Figuren" and "Items" (#43, #41), in a test build without keys, focus
+"""The eight own slots of the lists of "Fahrer" and "Items" (#43, #41), in a test build without keys, focus
 or mouse. Belongs in .claude/sandbox/tools/.
 
 usage: own_slots.py <out dir> [figl] [itml] [mouse_figl] [mouse_itml] [look] [doc] [mig_figl:<old build dir>] [mig_itml:<old build dir>] [race]

@@ -8,7 +8,7 @@ usage: menu_markers.py <build dir> <out dir> [menu] [results] [race]
 <build dir>: a patcher output. The tool makes a test build of it in a free game folder and puts the
 build's text-20.csv there while it runs. Parts (default all):
   menu     the pages of the main menu: the list, the grid and the strengths of "Items" (the shares
-           with a sum and without one: "Platz"), "Figuren", the tuning pages without own presets
+           with a sum and without one: "Platz"), "Fahrer", the tuning pages without own presets
            and with one, the challenge tabs, the questions, the name page
   results  the result pages of a championship with 13 karts (10h to 12h) and the trophy page
   race     the pause page of a time trial and of a championship race, the result overlay
@@ -159,7 +159,7 @@ def part_menu(g):
         page(g, "walkthrough: Gegner, step %d" % step, P.PAGE_OPP)
     page(g, "walkthrough: Items: presets, step 5", P.PAGE_ITML)
     C.set_i32(g, P.TOUR_STEP, P.TOUR_CHARS)
-    page(g, "walkthrough: Figuren: presets, step 3", P.PAGE_FIGL)
+    page(g, "walkthrough: Fahrer: presets, step 3", P.PAGE_FIGL)
     C.set_i32(g, P.TOUR_STEP, P.TOUR_STEPS)
     C.set_i32(g, P.TOUR_DONE, P.TOUR_DONE_ALL)
     for n in range(1, P.TOUR_PAGES + 1):
@@ -170,20 +170,20 @@ def part_menu(g):
         look(g, "walkthrough: page %d" % n, P.PAGE_TOUR)
     g.page(0)
     put(g, 0x10, 5)
-    # "Gegner" and "Figuren"
+    # "Gegner" and "Fahrer"
     for on, name in enumerate(("off", "on")):
         put(g, P.PERCHAR_VALUE, on)
-        page(g, "Gegner, Pro Figur " + name, P.PAGE_OPP)
+        page(g, "Gegner, Pro Fahrer " + name, P.PAGE_OPP)
     page(g, "Reset", P.PAGE_RESET)
-    page(g, "Figuren: presets", P.PAGE_FIGL)
-    page(g, "Figuren: values", P.PAGE_CHARS)
+    page(g, "Fahrer: presets", P.PAGE_FIGL)
+    page(g, "Fahrer: values", P.PAGE_CHARS)
     own_slots(g, P.CHAR_TEMPO_VALUES, P.CHARS_PRESET_ROWS, P.FIGL_SLOTS, P.CHARS_PRESET_VALUE, P.FIGL_LAST)
-    page(g, "Figuren: presets, own slots", P.PAGE_FIGL)
-    page(g, "Figuren: values of an own slot", P.PAGE_CHARS)
+    page(g, "Fahrer: presets, own slots", P.PAGE_FIGL)
+    page(g, "Fahrer: values of an own slot", P.PAGE_CHARS)
     page(g, "Gegner, an own slot", P.PAGE_OPP)
     put(g, P.OWN_LIST, P.OWN_LIST_FIGL)
     g.write(P.CONF_KIND, struct.pack("<I", P.CONF_OWN_DELETE))
-    page(g, "Figuren: question delete", P.PAGE_CONF)
+    page(g, "Fahrer: question delete", P.PAGE_CONF)
     put(g, P.OWN_LIST, 0)
     # "Items"
     for on, name in enumerate(("off", "on")):

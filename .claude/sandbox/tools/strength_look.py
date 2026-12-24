@@ -1,4 +1,4 @@
-"""The column "Stärke" of "Figuren" (1.14, #41) on the menu pages (sandbox; no keyboard, focus or mouse): an old
+"""The column "Stärke" of "Fahrer" (1.14, #41) on the menu pages (sandbox; no keyboard, focus or mouse): an old
 save shows "wie Größe", the steps and limits of a character's and of "Du"'s cell, "Größe" and "Stärke" leave each
 other alone, "(geändert)", an own slot saves and loads it, a built-in preset sets it back, the line of "Erweitert",
 "Zufall". A picture with a selected cell of each column.

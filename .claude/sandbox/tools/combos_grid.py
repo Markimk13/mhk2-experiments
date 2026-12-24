@@ -6,7 +6,7 @@ sizes: one for all, or seven with commas (the characters; "Du" 100); 190/50: *Gr
 reference: the later ones print the karts that stand more than 0.5 units from its places at the start, with character, size, strength. Player 1 at the back ("Startplatz"). Per race: each kart's place in
 the order of the grid at the first frame, how far it moved until the clock starts, the pairs that changed their order in the
 race's places, the nearest two karts. Then at 0.1 to 1 s of the race: player 1's place (it stands), how far the others moved.
-SEED=n (environment): "Figuren" and the tuning of combos_champ.py's seed n instead of the sizes; PRESET=name: a tuning preset;
+SEED=n (environment): "Fahrer" and the tuning of combos_champ.py's seed n instead of the sizes; PRESET=name: a tuning preset;
 OLD=1: a build before the variants (the walkthrough's older marker)."""
 import math
 import os

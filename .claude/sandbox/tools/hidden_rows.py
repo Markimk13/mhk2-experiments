@@ -1,5 +1,5 @@
 """A setting that its page hides has no effect (1.14, user 2026-12-23): the rows "Tempo" and "Verbesserte Gegner" while "Pro
-Figur" is on, "Spezial-Items" while "Pro Item" is on, the cell "Spezial" of an item with own variants, and whatever the walkthrough
+Fahrer" is on, "Spezial-Items" while "Pro Item" is on, the cell "Spezial" of an item with own variants, and whatever the walkthrough
 has not opened. In a test build, no keyboard, focus or mouse. Belongs in .claude/sandbox/tools/.
 
 usage: hidden_rows.py <build dir> <out dir> [part ...]
@@ -7,13 +7,13 @@ usage: hidden_rows.py <build dir> <out dir> [part ...]
 <build dir>: a patcher output with labels.json (LABELS below writes it when it is missing: the build must be the working tree's).
 Parts (default all):
   opp      races in 150 cc: the hidden rows at 200 % and 6 improved karts; what each computer kart gets (opp_tempo_car, opp_smart)
-           and how far they drive in DRIVE s, against the same race with the rows as the game has them, and with "Pro Figur" off
+           and how far they drive in DRIVE s, against the same race with the rows as the game has them, and with "Pro Fahrer" off
   items    races of 50 karts: "Spezial-Items" 100 % behind "Pro Item"; the variants of the race (km_var), the items the karts draw
   cell     the same for a cell "Spezial" that the item's own variants hide, and own variants the walkthrough has not opened
   tour     a race at each step of the walkthrough with everything changed: only what is open counts
   lists    a championship's result with a hidden value: the page of the result, the highscore list it goes into, the line
   win      the walkthrough's win: a hidden row is no changed value
-  tabs     "Zufall" and "Standardwerte" leave what the walkthrough hides, without a question; "Zufall" the rows "Pro Figur" hides
+  tabs     "Zufall" and "Standardwerte" leave what the walkthrough hides, without a question; "Zufall" the rows "Pro Fahrer" hides
   fuzz     random settings and steps (SEED, ROUNDS): ch_custom as the model says, own settings always have a line, else a grey one
 """
 import json
@@ -268,7 +268,7 @@ def test_tour(out):
                 code = Code(g)
                 settings(g, step=step, done=0, perchar=perchar, peritem=1, **ALL)
                 on = perchar and step >= P.TOUR_CHARS
-                what = "step %d%s" % (step, ", Pro Figur on" if perchar else "")
+                what = "step %d%s" % (step, ", Pro Fahrer on" if perchar else "")
                 check("%s: own settings" % what, code.custom(), step >= P.TOUR_OPP)
                 cars = race(g)
                 order = [struct.unpack("<i", g.read(c + 0x304, 4))[0] for c in cars]
@@ -359,7 +359,7 @@ def test_win(out):
     g = game()
     try:
         for name, step, args, want in (
-                ("Tempo and improved behind Pro Figur", P.TOUR_OPP, dict(tempo=200, new=6, perchar=1), 0),
+                ("Tempo and improved behind Pro Fahrer", P.TOUR_OPP, dict(tempo=200, new=6, perchar=1), 0),
                 ("Tempo", P.TOUR_OPP, dict(tempo=200), 1), ("improved", P.TOUR_OPP, dict(new=1), 1),
                 ("Spezial-Items behind Pro Item", P.TOUR_ITEMS, dict(special=100, peritem=1), 0),
                 ("Neue Box with Pro Item", P.TOUR_ITEMS, dict(respawn=10, special=100, peritem=1), 1),
@@ -395,7 +395,7 @@ def test_tabs(out):
                 check("%s: no question" % what, g.menu_state(), page)
                 check("%s: the hidden rows keep their values" % what, [v(g, getattr(P, n)) for n in hidden], keep)
                 now = area()
-                check("%s: ... 'Figuren' too" % what, now[0] == chars, True)
+                check("%s: ... 'Fahrer' too" % what, now[0] == chars, True)
                 cells = P.ITEM_CELL_VALUES - P.ITEMS_MARK
                 check("%s: ... the values per item too" % what, (now[1][cells:], now[2]) == (items[cells:], block), True)
                 if button == P.TAB_STD:
@@ -406,7 +406,7 @@ def test_tabs(out):
                     g.shot(os.path.join(out, "tabs_%d.png" % step))
                 g.page(0)
                 time.sleep(0.2)
-        # "Pro Figur" and "Pro Item" on and open: "Zufall" leaves what they hide, "Standardwerte" switches them off
+        # "Pro Fahrer" and "Pro Item" on and open: "Zufall" leaves what they hide, "Standardwerte" switches them off
         for page, rows, switch, std in ((P.PAGE_OPP, ("OPP_VALUE", "NEW_VALUE"), "PERCHAR_VALUE", [STD, 0]), (P.PAGE_ITEMS, ("ITEM_SPECIAL_VALUE",), "ITEM_PERITEM_VALUE", [0])):
             settings(g, perchar=1, peritem=1, chars_preset=2, itml=2, tempo=150, new=4, special=70)
             g.page(page)

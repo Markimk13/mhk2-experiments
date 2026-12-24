@@ -1,8 +1,8 @@
-"""The list of "Figuren" and its details page (2026-12-13, #41): the row "Pro Figur" An / Aus, the
-button "Figuren: <preset>" of "Gegner", the list (entries, the chosen one green, the description
+"""The list of "Fahrer" and its details page (2026-12-13, #41): the row "Pro Fahrer" An / Aus, the
+button "Fahrer: <preset>" of "Gegner", the list (entries, the chosen one green, the description
 under the cursor, the keys, Enter chooses), "Bearbeiten" -> the details page with the preset in the
 title, an edit -> "Geändert", the championship page's line, the
-conversion of a save of 1.14-pre24..pre40 (the preset in "Pro Figur"). Pictures of each page.
+conversion of a save of 1.14-pre24..pre40 (the preset in "Pro Fahrer"). Pictures of each page.
 
 usage: figl_test.py <out dir> [look]   (look: only the pictures; MHK2_GAME=game_en for English, with
 the build's ghost_new.exe and English text-20.csv in game_en; MHK2_TOOLS = the tools folder when the
@@ -76,12 +76,12 @@ def main(out, look=False):
         g.page(C.PAGE_OPP)
         time.sleep(0.8)
         t = texts(g)
-        check("Gegner: the row 'Pro Figur: Geändert', the button 'Alle Vorlagen'",
+        check("Gegner: the row 'Pro Fahrer: Geändert', the button 'Alle Vorlagen'",
               (t[P.OPP_ITEM_PERCHAR], t[P.OPP_ITEM_CHARS]), (name[0], L[P.TXT_CHARS_BUTTON_PRESET]))
         C.press(g, "select", P.OPP_ITEM_CHARS)
         time.sleep(0.4)
         t = texts(g)
-        check("Figuren opens the list, the cursor on 'Geändert' (green), its description",
+        check("Fahrer opens the list, the cursor on 'Geändert' (green), its description",
               (g.menu_state(), C.sel(g), t[item_of(P.CHARS_STD):][:2], name[0] + ":" in t[P.FIGL_ITEM_INFO]),
               (P.PAGE_FIGL, item_of(0), [name[P.CHARS_STD], name[1]], True))
         g.shot(os.path.join(out, "list_own.png"))
@@ -136,14 +136,14 @@ def main(out, look=False):
         C.press(g, "select", item_of(P.CHARS_PROS))
         C.leave(g)
         t = texts(g)
-        check("back: Gegner, the cursor on 'Pro Figur: Profis'",
+        check("back: Gegner, the cursor on 'Pro Fahrer: Profis'",
               (g.menu_state(), C.sel(g), t[P.OPP_ITEM_PERCHAR]),
               (C.PAGE_OPP, P.OPP_ITEM_PERCHAR, name[P.CHARS_PROS]))
         g.shot(os.path.join(out, "gegner_profis.png"))
         C.set_i32(g, P.PERCHAR_VALUE, 0)
         g.page(C.PAGE_OPP)
         time.sleep(0.5)
-        check("Pro Figur Aus: the values stay", (C.gp_i32(g, P.PERCHAR_VALUE), preset(g), values(g)),
+        check("Pro Fahrer Aus: the values stay", (C.gp_i32(g, P.PERCHAR_VALUE), preset(g), values(g)),
               (0, P.CHARS_PROS, list(P.char_preset_values(P.CHARS_PROS))))
         C.press(g, "right", P.OPP_ITEM_PERCHAR)
         check("right on Aus: An again", C.gp_i32(g, P.PERCHAR_VALUE), 1)
@@ -154,7 +154,7 @@ def main(out, look=False):
         line = [x for x in texts(g) if "Für den Erfolg Profis" in x]
         check("the text of the tab 'Gegner': what 'Profis' does", (g.menu_state(), len(line)), (C.PAGE_OPP, 1))
         g.shot(os.path.join(out, "champ_profis.png"))
-        # a save of 1.14-pre24..pre40: "Pro Figur" = 3 (Rivale), Moorfrosch off, Pumpkin 150 %
+        # a save of 1.14-pre24..pre40: "Pro Fahrer" = 3 (Rivale), Moorfrosch off, Pumpkin 150 %
         C.set_i32(g, P.PERCHAR_VALUE, 3)
         C.set_i32(g, P.CHARS_PRESET_VALUE, 0)
         old_rows = list(P.char_preset_values(2))[:2 * P.CHARS] + [1, 1, 0, 1, 1, 1, 1] + [100, 100, 100, 150, 100, 100, 100, 100]
@@ -163,7 +163,7 @@ def main(out, look=False):
         g.write(g.gp + P.CHARS_OWN2, bytes(P.CHARS_OWN2_N))
         g.page(C.PAGE_OPP)
         time.sleep(0.8)
-        check("an old save with 'Pro Figur: Rivale': An, Rivale chosen, its values",
+        check("an old save with 'Pro Fahrer: Rivale': An, Rivale chosen, its values",
               (C.gp_i32(g, P.PERCHAR_VALUE), preset(g), values(g)),
               (1, 2, list(P.char_preset_values(2))))
     finally:

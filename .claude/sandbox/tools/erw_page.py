@@ -265,7 +265,7 @@ def test_plain(out):
         for k in (P.TAB_ITEMS, P.TAB_RESET):
             press(g, "select", tab(g, k))
             press(g, "select", tab(g, P.TAB_RANDOM))
-            check("Figuren changed, Zufall on tab %d: no question" % k, (where(g), v(g, P.CHAR_TEMPO_VALUES)), ((k, tab(g, P.TAB_RANDOM)), 110))
+            check("Fahrer changed, Zufall on tab %d: no question" % k, (where(g), v(g, P.CHAR_TEMPO_VALUES)), ((k, tab(g, P.TAB_RANDOM)), 110))
         press(g, "select", tab(g, P.TAB_OPP))
         press(g, "select", tab(g, P.TAB_RANDOM))
         check("... on Gegner: the question", (g.menu_state(), texts(g)[3], C.sel(g)), (P.PAGE_CONF, T[P.TXT_ERW_CONF0], P.CONF_ITEM_NO))
@@ -278,16 +278,16 @@ def test_plain(out):
         put(g, CHARS_PRESET_VALUE=0)
         C.set_i32(g, P.CHAR_TEMPO_VALUES, 110)
         press(g, "select", tab(g, P.TAB_STD))
-        check("Standardwerte: no question (the values of Figuren stay)", (where(g), v(g, P.CHAR_TEMPO_VALUES)), ((P.TAB_OPP, tab(g, P.TAB_STD)), 110))
+        check("Standardwerte: no question (the values of Fahrer stay)", (where(g), v(g, P.CHAR_TEMPO_VALUES)), ((P.TAB_OPP, tab(g, P.TAB_STD)), 110))
         press(g, "select", tab(g, P.TAB_RANDOM))
-        check("Zufall while Pro Figur is off: no question either, they stay", (where(g), v(g, P.CHAR_TEMPO_VALUES)), ((P.TAB_OPP, tab(g, P.TAB_RANDOM)), 110))
+        check("Zufall while Pro Fahrer is off: no question either, they stay", (where(g), v(g, P.CHAR_TEMPO_VALUES)), ((P.TAB_OPP, tab(g, P.TAB_RANDOM)), 110))
         check("outside the tuning class the tuning values stay", [v(g, P.TUNE_VALUES + 4 * k) for k in range(8)], list(C.TUNE_DEFAULT))
     finally:
         g.kill()
         C.restore()
 
 
-HIDDEN = (P.OPP_VALUE, P.NEW_VALUE, P.ITEM_SPECIAL_VALUE)      # the rows that "Pro Figur" / "Pro Item" hides
+HIDDEN = (P.OPP_VALUE, P.NEW_VALUE, P.ITEM_SPECIAL_VALUE)      # the rows that "Pro Fahrer" / "Pro Item" hides
 
 
 def test_draws(out, n=40):
@@ -513,7 +513,7 @@ def test_desc(out, second=False):
         shot("own")
         put(g, PERCHAR_VALUE=0, ITEM_PERITEM_VALUE=0)
         page()
-        same("Pro Figur and Pro Item off")
+        same("Pro Fahrer and Pro Item off")
         shot("none")
         put(g, PERCHAR_VALUE=1, ITEM_PERITEM_VALUE=1, CHARS_PRESET_VALUE=P.CHARS_STD, ITEM_PRESET_VALUE=P.ITEMS_STD)
         cells(P.CHAR_TEMPO_VALUES, P.char_preset_values(P.CHARS_STD))

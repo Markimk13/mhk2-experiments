@@ -898,15 +898,15 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
     and a Zufall that drew 50 counts (km_n). Checked in `ach_hundred` from `trophy_build` right
     after `st_inc champs` (once per championship won: RT_TROPHY, kart 0 first in gp+1FCh).
   - *Kopf an Kopf* (`rival200`, the bit of the old `tempo200`): a race won (st_finish, place 0)
-    with km_n - kart_h = 1. With *Pro Figur* on (opp_perchar) km_char[humans]'s
+    with km_n - kart_h = 1. With *Pro Fahrer* on (opp_perchar) km_char[humans]'s
     CHAR_TEMPO_VALUES = TEMPO_MAX and CHAR_SMART_VALUES != 0; else STD_MARK, OPP_VALUE = TEMPO_MAX
     and NEW_VALUE >= 1 (opp_smart: the one computer kart is computer slot 1). Any class, also
     the championship of two (km_n 3).
-  - *Profis* (`pros`, bit 37): a race won, class 4, km_n - kart_h = 49 (so one player), Pro Figur
-    on and CHARS_PRESET_VALUE = CHARS_PROS (4, the list of *Figuren*). An edit on *Figuren* makes the choice *Geändert*: no longer
+  - *Profis* (`pros`, bit 37): a race won, class 4, km_n - kart_h = 49 (so one player), Pro Fahrer
+    on and CHARS_PRESET_VALUE = CHARS_PROS (4, the list of *Fahrer*). An edit on *Fahrer* makes the choice *Geändert*: no longer
     Profis. Sizes, *An* free.
   - *David gegen Goliath* (`david`, bit 38): a race won, km_szon 1 (sizes count: championship,
-    *Pro Figur* on, FGSZ), km_n - kart_h >= DAVID_MIN 6 (my choice in the brief), km_size[0] = 50,
+    *Pro Fahrer* on, FGSZ), km_n - kart_h >= DAVID_MIN 6 (my choice in the brief), km_size[0] = 50,
     km_size[k] = 200 for k = kart_h .. km_n - 1 (a never-set byte 0 fails, as wanted).
   Routines `ach_gegner` (from st_finish in place of the old `opp_all200`, which is gone; km_omask
   stays for *Jeder kriegt was*) and `ach_hundred`, module `payload/gegner_ach.py`. Mirrors
@@ -981,7 +981,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - The rows of the page (user, same day: "a generated description of the changes only (for Geändert possibly still an
   option? ...) but the existing description texts are also fine, then just change the order to "other setting,
   Preset name: Preset description" (also relevant for other locations ... but cut the description if no space)"):
-  `payload/changes.py`, `model.erw_row`. Built-in presets of *Figuren* / *Items*: the lists' texts (`figl_info`,
+  `payload/changes.py`, `model.erw_row`. Built-in presets of *Fahrer* / *Items*: the lists' texts (`figl_info`,
   `itml_info`) without `<br>` (`TXT_ERW_D_*`, through tune_printf, so `%%`). Tuning: no texts of its own, always the list
   `chg_tune` (the gearing, and what is not 100 %: 250 cc is the default, but "Motorkraft 200 %" says more than
   nothing). *Geändert* and own ones: `chg_chars`, `chg_items`, since step 4 below as groups.
@@ -990,7 +990,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - The same order without a description (no room): the lines under the button (`erw_opp`: "Karts 49, Riesen"), the pause
   page (the same lines without *Tuning* since 2026-12-23: `erw_lines`, `TXT_PAUSE_LINES`; and *Vorlage* last in its first line, its values below).
   Not touched: result and highscore titles ("Tuning: Mondfahrt, eigene Einstellungen": the class's name, not a
-  list of settings), the buttons *Figuren: Riesen* / *Items: Chaos* (no other setting), the challenges (no preset).
+  list of settings), the buttons *Fahrer: Riesen* / *Items: Chaos* (no other setting), the challenges (no preset).
 - Positions: a window picture of 688 x 528 shows the 800 x 600 units at 0.86 / 0.88. A button's letters go from
   y + 8 to y + 35, a small line's from y + 5 to y + 21; a line of scale 0.6 is 27 high, of 0.5 25.
 - The gap on the pause page between *Top speed* and *Gegner*: a line of scale 0.2 with an invisible dot
@@ -1003,7 +1003,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   instruction start, 5 mismatches). The class stays. The question still comes only for the three lists' and the
   tuning values, not for these rows. Test: `erw_page.py draws` (40 draws, counts, pictures). Since the own slots a list does not keep the values of *Geändert*,
   so it asks first when the tab's list is *Geändert* without being saved. *Standardwerte* leaves the
-  rows of *Figuren* and *Items* alone (it only switches them off), so it asks only for tuning values.
+  rows of *Fahrer* and *Items* alone (it only switches them off), so it asks only for tuning values.
 - Tests: `erw_page.py` (all ok, German and English), classtest gegner, tunemouse, unlockall, `menu_markers.py`.
 
 ## The tables and faster values (built 2026-12-22, 1.14; user 2026-12-21: "next/prev. selection in tables are too many values to select when you only wanna reach a certain one")
@@ -1015,8 +1015,8 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   *Geändert*. 4 generated descriptions: the largest deviation first (as a ratio), grouped per character / item,
   *Nur ...* first, variants with chance and largest deviation, *(geändert)* only against its base preset. 5 tabs
   *Tuning | Gegner | Items* in place of *Erweitert*, details of the chosen tab only, *Alles Zufall* / *Alles Standard*
-  below every tab, *Pro Figur* / *Pro Item* gone (a preset switches them on).
-- **`payload/grid.py`**, pages GRID_PAGES (*Figuren*, the items' grid, the variants). `grid_nav` stands in place of
+  below every tab, *Pro Fahrer* / *Pro Item* gone (a preset switches them on).
+- **`payload/grid.py`**, pages GRID_PAGES (*Fahrer*, the items' grid, the variants). `grid_nav` stands in place of
   the call of Menu::Navigate in `page_update_go` and `vars_update`. `grid_target` (model.grid_target) finds the next item
   from the items' own x / y, so no table per page: up / down the next row and there the item nearest to `km_gx`, the
   column kept over rows without it; left / right in the row; round at the edges.
@@ -1038,7 +1038,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 
 ## Own presets save themselves (step 3, built 2026-12-22, 1.14-pre156)
 
-- **`edit_leave`** (from `tune_sub_back` for the pages 1Fh, *Figuren*, the items' grid): the base is an own slot -> the
+- **`edit_leave`** (from `tune_sub_back` for the pages 1Fh, *Fahrer*, the items' grid): the base is an own slot -> the
   values go into it. The pages of an item's strengths / variants and the name and question pages are no leaving. A game
   closed on the edit page: the values are in settings.dat with the slot as their base, but not in the slot.
 - **`<list>_detach`** runs before every *Bearbeiten*: the chosen entry becomes the base. Changed values whose base is an own
@@ -1058,7 +1058,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - **Score:** the ratio in % (`chg_ratio`, at most 1200); *Tempo* 100 + the distance (Standard counts as 100 %), *verbessert*
   150, *Liegezeit* from or to *Nie* 300, *Spezial* 3 x the difference, a variant chance x ratio (so 70 % at 50 % comes
   before 5 % at 1000 %), the gearing always first. *Stärke* against the size when one is *wie Größe*.
-- **Who takes part** first: "Nur Hank" (at most half), "Ohne Hank", "Nur Fallen", "Alle Figuren" only when the base had
+- **Who takes part** first: "Nur Hank" (at most half), "Ohne Hank", "Nur Fallen", "Alle Fahrer" only when the base had
   fewer. Values of a character that is off or an item with share 0 are not listed.
 - **The base:** the game's values; for *Geändert* the built-in preset it started from, named "Riesen (geändert)"
   (`figl_row_name` ...). The lines on the championship page still say *Geändert* (no room).
@@ -1076,7 +1076,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - **The page *Erweitert* with its three buttons and lines is gone.** The text of a tab (`erw_row_*`, up to five lines) is the
   explanation while the cursor is on a tab, a button or the row of a preset that is on (`tab_info`).
 - **The row of a preset** (`tab_step`): off, the built-in ones, the own slots; it stops at both ends. Switching on keeps the entry
-  chosen (the walkthrough chooses *Gleich schnell* / *Alle gleich* before), only *Standard* of *Figuren*, the last built-in
+  chosen (the walkthrough chooses *Gleich schnell* / *Alle gleich* before), only *Standard* of *Fahrer*, the last built-in
   one, becomes the first. *Geändert* (since 2026-12-22,
   user: "pro figur sollte weiterblättern"): a step away keeps the values in memory (`km_keep_tune` / `_figl` / `_itml`: the base + 1, the values, for
   *Items* the variants), and they stand right behind their base preset; `keep_<list>`, `keep_back_<list>`, `step_loop`,
@@ -1085,7 +1085,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - **The hint** *Enter: Bearbeiten* (`TXT_ERW_ROW_HINT` in place of `TXT_ERW_ROW_LABEL`): only on the row of a preset that is on and whose table is open.
 - **Gegner:** the explanation stands right below *Alle Vorlagen* (`OPP_Y_INFO_ON`; off: below the fifth row). All four tabs: 16 units below the last
   row or button (`TUNE_Y_INFO`), room for five lines.
-- **Groups of a tab are apart** by `OPP_Y_GAP` (user: "generell bei allen tabs hier schauen, dass eigene gruppen durch spaces getrennt sind"): above *Pro Figur*,
+- **Groups of a tab are apart** by `OPP_Y_GAP` (user: "generell bei allen tabs hier schauen, dass eigene gruppen durch spaces getrennt sind"): above *Pro Fahrer*,
   above *Pro Item* (once the walkthrough has it), above the three resets (`sub_y`). *Tuning* is one group.
 - **Strecke** (*Reset*) has no preset: `TABS` has None there, its text is TXT_RESET_TAB. The tabs are 160 apart (200 put *Reset* into the logo's "2").
 - **Zufall and Standardwerte (until pre174 *Standard*, until pre180 *Originalwerte*) change only the open tab** (user 2026-12-22: "glaub besser, wenn Zufall und auch Standard nur ihren eigenen Tab jeweils
@@ -1093,13 +1093,13 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   (*Gegner*, *Reset*: `TOUR_CHARS`, *Items*: `TOUR_PERITEM`, *Tuning*: always), no longer with step 6.
 - ***Erweitert* starts on *Gegner***, in the tuning class too (user, same day: the tuning preset was chosen just before).
 - **No value twice** (user 2026-12-22, first for *Tuning*, then "Ja, kürzen" for *Gegner* and *Items*): a tab's text has only what the preset does, not its
-  name, the top speed or the other rows' values. *Pro Figur* / *Pro Item* off: what the tab sets (`TXT_OPP_TAB`, `TXT_ITEMS_TAB`, like `TXT_RESET_TAB`);
+  name, the top speed or the other rows' values. *Pro Fahrer* / *Pro Item* off: what the tab sets (`TXT_OPP_TAB`, `TXT_ITEMS_TAB`, like `TXT_RESET_TAB`);
   an own preset with the game's values: the text of *Standard*. `ERW_WRAP_EARLY` is 7, so "Für den Erfolg" of *David gegen Goliath* starts a line.
 - **Enter** on the row opens the table (`tab_enter`, `km_tabedit` = 1: Esc leads to the row). The list is behind *Alle
-  Vorlagen*; its *Bearbeiten* clears `km_tabedit`. Choosing in the list switches *Pro Figur* / *Pro Item* on.
+  Vorlagen*; its *Bearbeiten* clears `km_tabedit`. Choosing in the list switches *Pro Fahrer* / *Pro Item* on.
 - **A row's text can be long now:** `tune_text_named` writes a name wider than 178 with TXT_PICK's scale, about 90 bytes. The
   row builder had 64 on the stack: the game died on "Gleich schnell (geändert)". A caller of `tune_text` for rows 0,
-  *Pro Figur*, *Pro Item* needs 128 bytes.
+  *Pro Fahrer*, *Pro Item* needs 128 bytes.
 - Tests: `erw_page.py` (plain, draws, tuning, steps (steps0..2: one tab each, two minutes), desc, desc2, fuzz with SEED, look), `tour_test.py`, classtest gegner.
 - **Names on the row of a preset:** full size up to NAME_WIDE (178), so for every built-in name; a wider one (own names, "(geändert)") in scale 0.55
   (`TXT_ROW_NAME_SMALL`). The columns OPP_X_* (-455 / 162) of all four tabs make the room. Until pre168 the limit was 112, from the narrow columns
@@ -1113,7 +1113,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 ## Where "down" leads from the last row to the buttons (user 2026-12-22: the same button from every column)
 
 - Lists of presets: *Bearbeiten* (`pick_nav`, `list_nav`; before, columns 3 and 4 led to *Weiter* / *Zurück*). "Up" from the first entry: *Zurück*.
-- Pages with values (`GRID_BACK`: *Figuren*, *Items*, variants, *Tuning* > *Bearbeiten*): *Zurück*, down and up, because own presets
+- Pages with values (`GRID_BACK`: *Fahrer*, *Items*, variants, *Tuning* > *Bearbeiten*): *Zurück*, down and up, because own presets
   save themselves. `page_target` (model.page_target) wraps `grid_target`. Between the buttons nothing changed: with an own preset, down from
   *Zurück* goes to the lower line, then to the first value.
 - *Tuning* > *Bearbeiten* (`grid_nav_kart`) is no table: left and right still change the values, only up and down go by the places of

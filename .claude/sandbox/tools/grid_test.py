@@ -126,7 +126,7 @@ def ready(g, cls=2):
 def chars(g, out):
     g.page(P.PAGE_CHARS)
     time.sleep(0.8)
-    check((C.sel(g), kind(g)) == (0, 1), "Figuren opens on its first cell, closed", (C.sel(g), kind(g)))
+    check((C.sel(g), kind(g)) == (0, 1), "Fahrer opens on its first cell, closed", (C.sel(g), kind(g)))
     g.shot(os.path.join(out, "chars_closed.png"))
     n = goto(g, Q.CHARS_ITEM_DU)
     check(C.sel(g) == Q.CHARS_ITEM_DU and n <= 10, "Größe of Du in at most 10 presses", n)
@@ -216,7 +216,7 @@ def down(g, out):
                 wrong.append((n, at, up, C.sel(g)))
         check(not wrong, "%s: down and up from every column to Zurück, up from it back to the value" % name, wrong[:4])
 
-    for name, page in (("Figuren", P.PAGE_CHARS), ("Items", P.PAGE_ITEMD), ("variants", P.PAGE_VARS)):
+    for name, page in (("Fahrer", P.PAGE_CHARS), ("Items", P.PAGE_ITEMD), ("variants", P.PAGE_VARS)):
         g.write(P.ITEMX_SEL, struct.pack("<i", 5))
         g.page(page)
         time.sleep(0.8)

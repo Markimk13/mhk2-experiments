@@ -16,11 +16,11 @@ code in `docs/how-it-works.md` (Walkthrough).
 
 ## The order (user, 2026-12-20: "first all Gegner, then Items, so editing Gegner also unlocks one step earlier")
 
-1 *Tempo*, *Verbesserte Gegner*; 2 *Computer-Karts*, *Startplatz*; 3 *Pro Figur*; 4 *Items* and
-*Bearbeiten* of *Figuren* (`TOUR_CHARS_EDIT`); 5 *Pro Item*; 6 *Bearbeiten* of *Items*; then the variants of the items
+1 *Tempo*, *Verbesserte Gegner*; 2 *Computer-Karts*, *Startplatz*; 3 *Pro Fahrer*; 4 *Items* and
+*Bearbeiten* of *Fahrer* (`TOUR_CHARS_EDIT`); 5 *Pro Item*; 6 *Bearbeiten* of *Items*; then the variants of the items
 (`TOUR_VARS`, 12: a bit of `TOUR_DONE`, `TOUR_STEP` stays 6), by a win with *Pro Item* and own values (no built-in preset, `tour_win_vars`).
 A save of up to 1.14-pre140 ("TOU2") gets them with their page when step 6 and the whole tuning page were open (`tour_convert2`).
-1.14-pre98 to pre105 had *Items* as 3, *Pro Figur* as 4 and *Bearbeiten* of *Figuren* in 5 (marker "TOUR", now
+1.14-pre98 to pre105 had *Items* as 3, *Pro Fahrer* as 4 and *Bearbeiten* of *Fahrer* in 5 (marker "TOUR", now
 "TOU2"). `tour_convert`: old step 3 becomes 4, everything else keeps its number, the waiting pages 3 and 4
 change places. Checked for each old step: nothing open gets locked, a second start converts nothing
 (`tour_test.py old`). The code may go when nobody has such a save any more (it was never in a release).
@@ -33,7 +33,7 @@ rest and the own presets, by a win with values of no built-in preset. 11 came la
 so the old bit 8 still means everything and no save needs a conversion (`tour_open(11)` = bit 11 or 8).
 - A new reader asks `TOUR_TUNE_MORE` for "all presets" (the draw, *Am Limit*, `pick_details`, *Alles
   Standard*, the achievements f1 and presets) and `TOUR_TUNE_ALL` for the other rows and own presets.
-- The tab *Strecke* (*Runden* and the resets) opens with *Pro Figur* (`TOUR_CHARS`; `opp_hidden`, `reset_custom`, which `laps_on` asks too).
+- The tab *Strecke* (*Runden* and the resets) opens with *Pro Fahrer* (`TOUR_CHARS`; `opp_hidden`, `reset_custom`, which `laps_on` asks too).
 - Second step: "Geändert" stands alone in the own column (item `OWN_SLOTS`, y of the first line); while it is
   not shown, the column goes and the other three move by `TOUR_PICK_SHIFT`.
 - `tour_tune_page` opens the whole page for good only for an own preset or six other values that are no
@@ -41,10 +41,10 @@ so the old bit 8 still means everything and no save needs a conversion (`tour_op
 
 ## The line under *Erweitert* (user, 2026-12-20: "it shows Gegner: Geändert but should show the stats")
 
-Every reader did ask `opp_perchar` / `items_peritem`, so a locked *Pro Figur* was off everywhere. The line was
+Every reader did ask `opp_perchar` / `items_peritem`, so a locked *Pro Fahrer* was off everywhere. The line was
 wrong for another reason: `erw_opp` and `erw_items` turned **any** changed row into "Geändert". They list the
-changed values now (`model.erw_parts`, `erw_line`); "Geändert" is left for own values of *Figuren* / *Items* with
-*Pro Figur* / *Pro Item* on and open. One line per open part since the same day ([Menu extras](mhk2-menu-extras.md), "The page Erweitert").
+changed values now (`model.erw_parts`, `erw_line`); "Geändert" is left for own values of *Fahrer* / *Items* with
+*Pro Fahrer* / *Pro Item* on and open. One line per open part since the same day ([Menu extras](mhk2-menu-extras.md), "The page Erweitert").
 *Zufall* and *Standardwerte* on the tab *Tuning* ask step 7 too: with class 5 still chosen but locked, the tuning values stay.
 
 ## State
@@ -63,11 +63,11 @@ changed values now (`model.erw_parts`, `erw_line`); "Geändert" is left for own 
 
 ## Hidden rows have no effect (1.14, user 2026-12-23: "ja, ausgeblendete sollten keine auswirkungen haben")
 
-What a tab hides (`opp_hidden`: *Tempo*, *Verbesserte Gegner* with *Pro Figur* on; *Spezial-Items* with *Pro Item* on; what the walkthrough
+What a tab hides (`opp_hidden`: *Tempo*, *Verbesserte Gegner* with *Pro Fahrer* on; *Spezial-Items* with *Pro Item* on; what the walkthrough
 has not opened) counts nowhere, and its value stays in the save. Every reader of a row asks the question of its row first, with
 `opp_perchar` / `items_peritem` (they ask the walkthrough too), never the raw switch `PERCHAR_VALUE` / `ITEM_PERITEM_VALUE`:
 the race (`opp_tempo`, `opp_smart`, `km_special`), `ch_custom`, `ch_opp_stock`, `tour_win` (steps 1 and 4), the lines, `erw_random`,
-`erw_unsaved`, `erw_std` (it switches *Pro Figur* / *Pro Item* off first, then sets the rows that show).
+`erw_unsaved`, `erw_std` (it switches *Pro Fahrer* / *Pro Item* off first, then sets the rows that show).
 The cell *Spezial* of an item with own variants does not count either (`items_custom`; its variants stand in for it).
 Not hidden in this sense: the tuning class's rows in its second step belong to the chosen preset. Test: `hidden_rows.py`.
 
@@ -79,7 +79,7 @@ Not hidden in this sense: the tuning class's rows in its second step belong to t
 - The game drops an empty line of a text, also one with a space. `<br><color 0 0 0 0>.</color><br>` keeps it
   (`orange()` in texts.py).
 - "not equal" without a register: `test esp,esp` (`opp_perchar`, `items_peritem` while locked).
-- *Pro Figur* opens with *Gleich schnell*, *Pro Item* with *Alle gleich* chosen (only when *Standard* was), because with
+- *Pro Fahrer* opens with *Gleich schnell*, *Pro Item* with *Alle gleich* chosen (only when *Standard* was), because with
   *Standard* nothing would change. Both stay off until the player switches them on.
 - The short tuning page: 250 cc (the default) becomes *300 cc* at the first visit. Values that none of
   the five presets has mean that the player knows the whole page (*Alles freigeschaltet*): it opens for good.

@@ -26,7 +26,7 @@ import own_slots as S   # noqa: E402
 P = C.P
 check = S.check
 OPEN = lambda: {"Tuning": P.PAGE_TUNING, "Kart": P.PAGE_KART, "Tab Tuning": P.PAGE_ERW, "Tab Gegner": P.PAGE_OPP, "Tab Items": P.PAGE_ITEMS,
-                "Tab Reset": P.PAGE_RESET, "Liste Figuren": P.PAGE_FIGL, "Figuren": P.PAGE_CHARS, "Liste Items": P.PAGE_ITML,
+                "Tab Reset": P.PAGE_RESET, "Liste Fahrer": P.PAGE_FIGL, "Fahrer": P.PAGE_CHARS, "Liste Items": P.PAGE_ITML,
                 "Items": P.PAGE_ITEMD, "Varianten": P.PAGE_VARS, "Einstellungen": 1, "Herausforderung": P.PAGE_CH,
                 "Gespeicherte": P.PAGE_CHL, "Meisterschaft": C.PAGE_CHAMP, "Statistik": P.PAGE_STATS, "Erfolge": P.PAGE_ACH, "Klassen": P.PAGE_CLASS}
 
@@ -199,7 +199,7 @@ def own(g, out, pages):
 
 def buttons(g, out, pages):
     """The buttons of the edit pages: with a built-in preset two and one in the middle below them, with an own one five (user, 2026-12-23)."""
-    for page, save, name in zip(EDITS, (P.EDIT_ITEM_SAVE, P.CHARS_ITEM_SAVE, P.ITEMD_ITEM_SAVE), ("Kart", "Figuren", "Items")):
+    for page, save, name in zip(EDITS, (P.EDIT_ITEM_SAVE, P.CHARS_ITEM_SAVE, P.ITEMD_ITEM_SAVE), ("Kart", "Fahrer", "Items")):
         for base, want in (("built-in", 3), ("own", 5)):
             g.page(page)
             time.sleep(0.4)
