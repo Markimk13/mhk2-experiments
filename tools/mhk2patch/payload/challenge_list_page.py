@@ -136,6 +136,9 @@ def emit_list_page(a):
     a.raw("8B 44 24 40", "mov         eax,dword ptr [esp+40h]")
     a.raw("8D 54 24 20", "lea         edx,[esp+20h]")
     a.call("chl_read")
+    # an entry with a preset that no challenge has (an older or damaged file) is drawn with 250 cc: its row says so, without its time
+    ins(a, f"movzx eax,byte [esp+0x3E]; dec eax; cmp eax,{CH_N_PRESETS}; jb chl_build_known; test eax,eax; jns chl_build_other; cmp [esp+0x20],0; jne chl_build_known",
+        f"chl_build_other:; mov byte [esp+0x3E],{TUNE_PRESET_DEFAULT + 1}; mov [esp+0x28],0", "chl_build_known:")
     t_lea(a, "eax", "ch_tag_none")                                           # the colour: none
     a.raw("89 44 24 4C", "mov         dword ptr [esp+4Ch],eax")
     a.raw("89 44 24 50", "mov         dword ptr [esp+50h],eax")

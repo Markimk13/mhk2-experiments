@@ -96,10 +96,10 @@ def challenge_day_tuning(day, track):
     while CH_CHAR_OUT[track] >> char & 1:
         char = nxt() % 7
     if (challenge_mix(day >> 1 | CH_PAIR_KEY) ^ day) & 1:
-        k = CH_DAY_PRESETS[nxt() % len(CH_DAY_PRESETS)]
-        while CH_PRESET_OUT[track] >> k & 1:
-            k = CH_DAY_PRESETS[nxt() % len(CH_DAY_PRESETS)]
-        return char, CH_SET_COUNT + k
+        n = nxt() % CH_DAY_SLOTS
+        while n >= len(CH_DAY_PRESETS) or CH_PRESET_OUT[track] >> CH_DAY_PRESETS[n] & 1:
+            n = nxt() % CH_DAY_SLOTS
+        return char, CH_SET_COUNT + CH_DAY_PRESETS[n]
     s = nxt() % CH_SET_COUNT
     while CH_PAIR_OUT[track] >> s & 1:   # a set the computer karts drive badly on this track
         s = nxt() % CH_SET_COUNT

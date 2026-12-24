@@ -8,7 +8,8 @@ from unittest import mock
 import helpers
 from mhk2patch import model
 from mhk2patch.consts import (CH_CHAR_OUT, CH_DAY_PRESETS, CH_DRAW_VERSION, CH_LENGTHS, CH_PAIR_OUT, CH_PATHS, CH_SEED_COUNT,
-                              CH_SEED_FIRST, CH_SET_COUNT, CH_STARTS, CH_PACE_OWN, CH_PACE_PRESET, CH_PRESET_OUT, TUNE_PRESETS)
+                              CH_SEED_FIRST, CH_SET_COUNT, CH_STARTS, CH_N_PRESETS, CH_PACE_OWN, CH_PACE_PRESET, CH_PRESET_OUT,
+                              CH_PRESETS, TUNE_PRESETS)
 
 DAY0 = 155492                       # 2026-09-21
 
@@ -79,7 +80,8 @@ class Draws(unittest.TestCase):
     def test_random_draw_is_the_players_choice(self):
         """The seed fixes the stretch only: the same with every preset and driver."""
         stretch = model.challenge_draw(341720)[:3]
-        for preset, (_, values) in enumerate(TUNE_PRESETS):
+        for preset in CH_PRESETS:
+            values = TUNE_PRESETS[preset][1]
             for char in range(7):
                 self.assertEqual(model.challenge_draw(341720, 0, preset, char), stretch + (char, values))
 
@@ -93,7 +95,7 @@ class Draws(unittest.TestCase):
 
     def test_medals_of_a_preset(self):
         """A lap time in CH_PACE_PRESET is all that a preset's medals need; the player's driver does not count."""
-        laps = tuple(tuple(50.0 if (t, k) == (2, 5) else 0.0 for k in range(len(TUNE_PRESETS))) for t in range(8))
+        laps = tuple(tuple(50.0 if (t, k) == (2, 5) else 0.0 for k in CH_PRESETS) for t in range(8))
         with mock.patch.object(model, "CH_PACE_PRESET", laps), mock.patch.object(model, "CH_PACE_OWN", {}):
             gold, silver, bronze = model.challenge_medals(341720, 0, 5)
             self.assertTrue(0 < gold < silver < bronze < 100)
@@ -101,13 +103,12 @@ class Draws(unittest.TestCase):
             self.assertEqual(model.challenge_medals(441720, 0, 5), (0, 0, 0))
 
     def test_medals_of_every_pair(self):
-        """Medals with every preset on every track but the eight pairs without a usable pace; those are out of the daily."""
-        none = {(t, k) for t in range(8) for k in range(len(TUNE_PRESETS)) if not CH_PACE_PRESET[t][k]}
+        """Medals with every preset on every track but the two pairs without a usable pace; those are out of the daily."""
+        none = {(t, k) for t in range(8) for k in CH_PRESETS if not CH_PACE_PRESET[t][k]}
         self.assertEqual({(CH_PATHS[t], TUNE_PRESETS[k][0]) for t, k in none},
-                         {(CH_PATHS[t], "Maximale Energie") for t in (1, 3, 4, 5, 6, 7)}
-                         | {(CH_PATHS[4], "Schwergewicht"), (CH_PATHS[5], "Glatteis")})
+                         {(CH_PATHS[4], "Schwergewicht"), (CH_PATHS[5], "Glatteis")})
         for t in range(8):
-            for k in range(len(TUNE_PRESETS)):
+            for k in CH_PRESETS:
                 gold, silver, bronze = model.challenge_medals((t + 1) * 100000 + 41720, 0, k)
                 if (t, k) in none:
                     self.assertEqual((gold, silver, bronze), (0, 0, 0))
@@ -121,7 +122,8 @@ class Draws(unittest.TestCase):
         Burg) in the measuring races, so a few golds may be above 1; without CH_PACE_REACH 17 % of these are above 1.05."""
         ratios = []
         for t in range(8):
-            for k, (_, values) in enumerate(TUNE_PRESETS):
+            for k in CH_PRESETS:
+                values = TUNE_PRESETS[k][1]
                 top = sum(model.top_kmh(values, c) for c in range(7)) / 7
                 for r in range(0, 100000, 4999):
                     seed = (t + 1) * 100000 + r
@@ -186,7 +188,13 @@ class Seeds(unittest.TestCase):
 
     def test_daily_presets(self):
         self.assertEqual({TUNE_PRESETS[k][0] for k in range(len(TUNE_PRESETS)) if k not in CH_DAY_PRESETS},
-                         {"50 cc", "100 cc", "Federgewicht", "Schnecke"})
+                         {"50 cc", "100 cc", "Federgewicht", "Schnecke", "Maximale Energie"})
+
+    def test_presets_of_the_challenges(self):
+        """All but Maximale Energie (user, 2026-12-24), the first ones of the tuning class's list: the numbers are stored."""
+        self.assertEqual([TUNE_PRESETS[k][0] for k in range(len(TUNE_PRESETS)) if k not in CH_PRESETS], ["Maximale Energie"])
+        self.assertEqual((CH_PRESETS, CH_N_PRESETS), (tuple(range(19)), 19))
+        self.assertTrue(set(CH_DAY_PRESETS) <= set(CH_PRESETS))
 
 
 class Offers(unittest.TestCase):
@@ -211,12 +219,12 @@ class Offers(unittest.TestCase):
                 self.assertGreater(model.challenge_medals(seed, 0, k)[0], 0, seed)
 
     def test_every_preset_comes_up(self):
-        """On each track every suitable preset but two (no partner within 15 %), often enough and at each of the three places."""
+        """On each track every suitable preset but 150 cc on Winter (no partners within 15 %), often enough and at each of the three places."""
         names = [name for name, _ in TUNE_PRESETS]
         for track in range(8):
             draws = [model.challenge_offers(s) for s in range((track + 1) * 100000, (track + 2) * 100000, 11)]
             suitable = {k for k in CH_DAY_PRESETS if not CH_PRESET_OUT[track] >> k & 1 and CH_PACE_PRESET[track][k]}
-            suitable -= {names.index("Maximale Energie")} | ({names.index("150 cc")} if track == 1 else set())
+            suitable -= {names.index("150 cc")} if track == 1 else set()
             self.assertEqual({k for row in draws for k in row}, suitable, track)
             for k in suitable:
                 self.assertGreater(sum(k in row for row in draws) / len(draws), 0.07, (track, names[k]))

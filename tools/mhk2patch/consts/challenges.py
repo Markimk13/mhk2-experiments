@@ -232,7 +232,7 @@ assert CH_DAY_MUL % 2 and CH_DAY_MUL % 5
 # The seed fixes the stretch only (1.14, #45). The preset and the driver of a random challenge are the player's choice
 # (CH_PICK); its CH_PRESET is set before ch_draw. A daily challenge fixes both from the day: an xorshift32 generator starts
 # from the day with the bit CH_DAY_KEY, mixed by ch_mix; the driver is its first number % 7. Of the two days 2n and
-# 2n + 1 one has a preset of CH_DAY_PRESETS (the next number % 16), the other one of the sets (% CH_SET_COUNT, again
+# 2n + 1 one has a preset of CH_DAY_PRESETS (the next number % CH_DAY_SLOTS), the other one of the sets (% CH_SET_COUNT, again
 # while it is out on the track); which one, bit 0 of the mixed n | CH_PAIR_KEY says.
 CH_DAY_KEY, CH_PAIR_KEY = 0x80000000, 0x40000000
 # The three offers of a seed: the row ch_mix(seed | CH_OFFER_KEY) % 32 of its track in CH_OFFERS (presets.py).
@@ -245,7 +245,7 @@ CH_MIX_SHIFT = (16, 13, 16)
 # Draw versions: version 1 was changed in place for the six-digit seeds (1.14, user 2026-12-24: nobody else had the patch
 # yet); the 32-bit seeds of 1.11..1.14-pre are gone. A saved challenge stores its version (CHL_VER_SHIFT). A typed text
 # that has not exactly six digits is no seed: longer ones stay free for later draw versions. Everything the draw reads
-# belongs to it: the constants above, the 7 characters, the sets CH_SETS_V1, the pairs CH_PAIR_OUT, CH_DAY_PRESETS, the
+# belongs to it: the constants above, the 7 characters, the sets CH_SETS_V1, the pairs CH_PAIR_OUT, CH_DAY_PRESETS, CH_DAY_SLOTS, the
 # offers CH_OFFERS and the values of the presets. The medal tables
 # (CH_PACE_*) are no part of it, they only move the medal times. Once others play it, a change of the draw is a new
 # version.

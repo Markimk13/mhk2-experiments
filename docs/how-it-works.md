@@ -624,10 +624,13 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   k = (k + j * j) % 400`. Every step can be undone. The squares keep the stretches of neighbouring seeds apart.
   The start is k / 400 of the path. The length is `lo + j * step` (`CH_LEN_TAB`): 250 equal steps from
   min(1000 m, 40 % of the path) to min(1600 m, 70 % of the path).
-- **Preset and driver** (1.14). A random challenge takes them from `CH_PICK` in the save (`ch_pick`): the preset 0 to 19 and the
+- **Preset and driver** (1.14). A random challenge takes them from `CH_PICK` in the save (`ch_pick`): the preset 0 to 18 and the
   driver, or 255 for the player's own one. `CH_PRESET` (0x8851F4) holds the preset of the challenge drawn. The two rows are the
   arrow items 7 and 8 of page 22h (`ch_row_add`, `ch_row_input`). A change draws the same seed again and looks for its
   entry in the list (`chl_find`).
+- **The presets of the challenges** (1.14). `CH_PRESETS` in the patcher is the one list for all of them: the presets 0 to 18, without
+  *Maximale Energie* (19). Any other number in the save or in the list file counts as 250 cc (`ch_pick`, `ch_draw`). The list page shows such
+  an entry without its time (`chl_build`), and `chl_find` does not find it. *Löschen* deletes it with its phantom.
 - **Three offers** (1.14). `ch_offers` turns a seed into the address of its three presets. The table `CH_OFFERS` has 32 rows of three presets
   for each track. The row is `ch_mix(seed | 20000000h) & 31`. The table is a part of the draw: a new measurement of the lap times
   does not change it. `challenge_offers()` in the patcher does the same in Python. The mode is `CH_MODE` in the save (`ch_mode`). The save does not
@@ -637,7 +640,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The draw of a day.** `ch_draw` reads `CH_DAY`. The driver and the tuning values of a daily challenge come from an
   xorshift32 generator: `x ^= x << 13; x ^= x >> 17; x ^= x << 5`. It starts from the day with bit 31 set, through
   MurmurHash3's finalizer (`ch_mix`). The first number gives the character (% 7). Of the days 2n and 2n + 1, one has a
-  preset: bit 0 of (`ch_mix(n | 40000000h)` xor day) is 1. The next number chooses one of the 16 presets in `CH_DAY_PRESETS`, else one of
+  preset: bit 0 of (`ch_mix(n | 40000000h)` xor day) is 1. The next number % 16 chooses one of the 15 presets in `CH_DAY_PRESETS` (again for 15), else one of
   64 sets of tuning values. Then `CH_PRESET` is −1. The set number repeats
   while the set is out on the track: `CH_PAIR_OUT` holds 64 bits per track (bit s = set s), and
   the draw tests it with `bt`. 53 of the 512 pairs are out. `challenge_draw()` in the patcher does
@@ -716,10 +719,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Medals.** The draw also computes the three medal times and keeps them at 0x885180. The
   reference time is ((C_t(start + share) − C_t(start)) × LAP[t][s] + LOSS[s]) × CHAR[c]. The column s (`CH_SET`) is a set
   (0 to 63) or 64 + a preset. CHAR counts only for a daily challenge: on *Zufall* the medals are the same for every driver. A
-  preset's LAP is `CH_PACE_PRESET` × `CH_PACE_REACH` (1.00 to 1.22, so that gold stays in reach). Eight pairs have LAP = 0. That gives three
+  preset's LAP is `CH_PACE_PRESET` × `CH_PACE_REACH` (1.00 to 1.22, so that gold stays in reach). Two pairs have LAP = 0. That gives three
   medal times of 0, and then every page, the HUD and the result leave the medals out.
   C_t is the cumulative share of the lap time at 65 points of the path (`CH_PACE_SHAPE`), linear
-  between them, with C(e − 1) + 1 behind the wrap. 26 pairs of track and preset have their own C (`CH_PACE_OWN`). The byte
+  between them, with C(e − 1) + 1 behind the wrap. 25 pairs of track and preset have their own C (`CH_PACE_OWN`). The byte
   table `ch_cum_row` gives the row of `ch_cum_tab` for each track and column. Each medal is the reference × 0.90, 1.00 and
   1.12, rounded to hundredths n. The patch stores (n + 0.99) / 100, because the game's time text
   cuts the hundredths: a float a hair below n would show n − 1. A run wins a medal exactly when
@@ -738,7 +741,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   switch, each kart's path progress per 1/64 lap. LAP[t][s] is the sum of the 30 % quantile of
   every 1/64 over all karts and laps. The shape C_t is the mean over the pairs in the draw. LOSS
   is the cleanest start of each run: the time at 8/64 behind the grid minus the flying time over
-  the same part, the median over the set's pairs. The presets have the same tables from 228 races.
+  the same part, the median over the set's pairs. The presets have the same tables from their own races.
 - **What a daily challenge skips.** `ch_draw_daily` draws the driver, the preset or the set again while its bit is set in
   `CH_CHAR_OUT`, `CH_PRESET_OUT` or `CH_PAIR_OUT` of the track.
 - **Saved challenges** (1.12). The list file `data\Phantom\challenges4.dat` (up to 1.13 `challenges.dat`, with the old seeds) holds 32 bytes per

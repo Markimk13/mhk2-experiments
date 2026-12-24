@@ -234,7 +234,7 @@ versions stay.
   (1 to 8). All 800 000 seeds give different stretches. You can type the space or leave it out. Old
   seeds do not work any more. The list of saved challenges starts empty, and today's best time is gone once.
   ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44)) → [Challenges](docs/challenges.md#challenges-with-friends)
-- **Challenges:** on *Zufall* (random) you choose the preset and the driver yourself, with two rows below the tabs. The seed gives only
+- **Challenges:** on *Zufall* (random) you choose the driver and one of 19 presets, all but *Maximale Energie*. The seed gives only
   the stretch. Your best time counts for the seed and the preset, with every driver, and the phantom shows who drove it.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#preset-and-driver)
 - **Challenges:** with the new row *Auswahl* (choice) on *Zufall*, you can choose from *Drei Angebote* (three offers): three presets
@@ -243,7 +243,7 @@ versions stay.
 - **Challenges:** *Täglich* (daily) has one of the presets every other day, and random tuning values on the other days. Its driver
   is still the same for everybody.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
-- **Challenges:** challenges with a preset have medals too, with their own times for each preset and track. Eight pairs of preset
+- **Challenges:** challenges with a preset have medals too, with their own times for each preset and track. Two pairs of preset
   and track have none. *Täglich* skips presets that do not work on its track, and the Schneemann on *Sumpf* (swamp).
   ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
 - **Challenges:** the length of a stretch changes on every track now. Before, *Fabrik* (factory) always had 882 m, and

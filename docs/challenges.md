@@ -50,8 +50,8 @@ class, track, driver and tuning values are back when you leave.
 
 | Row | Values | Default | What it does |
 | --- | --- | --- | --- |
-| *Choice* | *All presets* (*Alle Vorlagen*) or *Three offers* (*Drei Angebote*) | *All presets* | Sets how you choose the preset: from all 20, or from [three offers](#three-offers). |
-| *Preset* | The 20 built-in presets of the [Tuning class](tuning-class.md), from *50 cc* to *Maximum Energy* (*Maximale Energie*) | *250 cc* | Sets the tuning values of your kart. The best time and the phantom belong to the seed and the preset. The same seed with another preset is another challenge. |
+| *Choice* | *All presets* (*Alle Vorlagen*) or *Three offers* (*Drei Angebote*) | *All presets* | Sets how you choose the preset: from all of them, or from [three offers](#three-offers). |
+| *Preset* | 19 of the 20 built-in presets of the [Tuning class](tuning-class.md): all but *Maximum Energy* (*Maximale Energie*) | *250 cc* | Sets the tuning values of your kart. The best time and the phantom belong to the seed and the preset. The same seed with another preset is another challenge. |
 | *Driver* | The seven drivers of the game | Your own driver | Sets who drives. The best time counts for all drivers together. |
 
 ← and → choose the next value, and so does a click on an arrow. *R* chooses a random value, *Del* (*Entf*) goes back to the default.
@@ -75,7 +75,7 @@ tuning values, its medal times and your best time.
   A new seed has new offers, and the first one is chosen.
 - **Similar lap times.** The three presets need about the same time for a lap of the track. So each of them is a good choice, but they
   drive differently.
-- **Presets that are never an offer.** These are the four slow presets, *Maximum Energy*, and the presets that the daily challenge skips on the
+- **Presets that are never an offer.** These are the four slow presets and the presets that the daily challenge skips on the
   track. On Winter, *150 cc* is never an offer.
 - **The same challenge.** An offer is the same challenge as this preset from *All presets*. Both have the same best time, the same phantom
   and the same place on *Saved list*.
@@ -142,12 +142,11 @@ everywhere. There, the medal times are longer, so that you can reach gold.
 - **Daily.** The times also depend on the driver of the day.
 - **Random.** Each preset has its own times. They are the same for every driver.
 
-On eight pairs of preset and track, the computer karts drive too badly for fair times. A challenge with such a pair has no
+On two pairs of preset and track, the computer karts drive too badly for fair times. A challenge with such a pair has no
 medals, and your driver always cheers at its finish:
 
 | Preset | Tracks without medals |
 | --- | --- |
-| *Maximum Energy* (*Maximale Energie*) | All tracks but Moorhuhn X and Island (*Insel*) |
 | *Heavyweight* (*Schwergewicht*) | Factory (*Fabrik*) |
 | *Black Ice* (*Glatteis*) | Mine (*Bergwerk*) |
 
@@ -238,10 +237,10 @@ these races, it knows:
 - the time that the standing start costs with each set (0 to 3 seconds),
 - a factor for each driver (within 2 %).
 
-For the 20 presets, the patch ran 228 more races: one for each preset on each track, and 68 more for the pairs with unsure times.
-26 of these pairs have their own spread of the lap time over the track, because very slow and very fast karts lose their
-time in other bends. When the other races of a pair predict a race, the time over a stretch is 2.6 % off in the middle.
-Nine stretches in ten are within 11 %.
+For the 19 presets, the patch ran 152 more races, one for each preset on each track. The pairs with unsure times got more races.
+25 of these pairs have their own spread of the lap time over the track, because very slow and very fast karts lose their
+time in other bends. When the other races of a pair predict a race, the time over a stretch is 2.2 % off in the middle.
+Nine stretches in ten are within 10 %.
 
 The computer karts' time is the sum of these for the drawn stretch. Gold is 0.90 of it, silver
 1.00 and bronze 1.12.
@@ -255,8 +254,7 @@ With slow presets, gold at 0.90 was impossible on many stretches. So the patch r
 pairs, by 1 to 22 % (the most for *Snail* on Island). The limit is the top speed on a flat road or the best parts of
 all computer karts, whichever is faster. No gold is faster than this limit.
 
-With *Maximum Energy*, the calculated times did not work on Egypt, Mine, Castle and Swamp. Even bronze was 10 to 34 % faster than the
-best of 18 to 24 computer karts there. So these pairs have no medals.
+*Maximum Energy* is not in the challenges. On six of the eight tracks, the computer karts drive too badly with it for fair times.
 
 A seed stands for one of 400 starts and one of 250 lengths on its track. The starts are evenly spread over the track,
 and so are the lengths between the shortest and the longest one:
@@ -280,13 +278,13 @@ The draw of a daily challenge skips 53 of the 512 pairs of set and track, about 
 With the remaining pairs, the time over a stretch is 1.8 % off the computer karts' own time in
 the middle. Nine stretches in ten are within 6 %.
 
-The daily challenge also skips 14 of the 160 pairs of preset and track. There, the computer karts crawl, their times change
+The daily challenge also skips 8 of the 152 pairs of preset and track. There, the computer karts crawl, their times change
 much from race to race, or the pair has no medals. The tab *Random* still offers these pairs. The daily challenge skips *Snowman* on Swamp
 because a player needed 44 tries for 3 finished runs there, and gold stayed out of reach.
 
 The three offers come from a fixed table with 32 rows for each track. For four rows in five, the slowest of the three presets needs
 at most 10 % more time for a lap than the fastest one. In the other rows it needs up to 15 % more. Otherwise, presets with
-an unusual lap time would never be an offer. Each preset is in 9 to 28 % of the rows of its tracks. *Maximum Energy* and *150 cc* on Winter have no
-two partners within 15 %.
+an unusual lap time would never be an offer. Each preset is in 9 to 28 % of the rows of its tracks. *150 cc* on Winter has no two partners
+within 15 %.
 
 How the patch does it: [How it works](how-it-works.md#challenges).

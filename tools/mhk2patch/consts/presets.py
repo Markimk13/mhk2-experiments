@@ -47,58 +47,64 @@ TUNE_PRESETS = (
     ("Maximale Energie", (400, 1000, 400, 400, 400, 200, 800, 100)),   # 1.13: every kart value at its maximum
 )
 TUNE_PRESET_DEFAULT = 4         # "250 cc"
-# Challenges with a preset (#45). A daily one draws from the presets that are not slower than 150 cc (user, 2026-11-27: "too
-# boring otherwise").
-CH_DAY_PRESETS = tuple(k for k, (name, _) in enumerate(TUNE_PRESETS) if name not in ("50 cc", "100 cc", "Federgewicht", "Schnecke"))
-assert len(CH_DAY_PRESETS) == 16
+# The presets that a challenge may have (#45), the one list for all of them: all but Maximale Energie, which makes no sense there
+# (user, 2026-12-24). The code compares with their number (CH_N_PRESETS), and the pace tables have a column for each, so they must be
+# the first ones of TUNE_PRESETS. Entries, phantoms and CH_PICK store the preset's number: never renumber them.
+CH_PRESETS = tuple(k for k, (name, _) in enumerate(TUNE_PRESETS) if name != "Maximale Energie")
+CH_N_PRESETS = len(CH_PRESETS)
+assert CH_PRESETS == tuple(range(CH_N_PRESETS)) and TUNE_PRESET_DEFAULT in CH_PRESETS
+# A daily one draws from those that are not slower than 150 cc (user, 2026-11-27: "too boring otherwise"). The draw takes a
+# number % 16 and again while it is no place of this list: the 16th was Maximale Energie, so the other days stayed as they were.
+CH_DAY_PRESETS = tuple(k for k in CH_PRESETS if TUNE_PRESETS[k][0] not in ("50 cc", "100 cc", "Federgewicht", "Schnecke"))
+CH_DAY_SLOTS = 16
+assert len(CH_DAY_PRESETS) <= CH_DAY_SLOTS
 # Their medals, as CH_PACE_PAIR and CH_PACE_LOSS for the sets: the lap time per track and preset, the standing start per
 # preset. 0: a challenge with it has no medals anywhere. The factor of the driver (CH_PACE_CHAR) counts only in a daily
-# challenge, which fixes the driver. Measured 2026-12-24 with the build 1.14-pre228: a race per pair (160) and 68 more of
+# challenge, which fixes the driver. Measured 2026-12-24 with the build 1.14-pre228: a race per pair (152) and 68 more of
 # the uncertain ones (stretch_pace.py; pace_pairs.py --presets --tables prints CH_PACE_PRESET, CH_PACE_PRESET_LOSS,
 # CH_PACE_OWN, CH_PRESET_OUT; pace_reach.py --tables prints CH_PACE_REACH).
-# No medals (0): on Fabrik Schwergewicht and Maximale Energie (hardly a kart drives through every part), two pairs whose runs
-# foretell each other's stretches only within 10 % and more (Glatteis on Bergwerk, Maximale Energie on Winter), and Maximale
-# Energie on Ägypten, Bergwerk, Burg and Sumpf: bronze was 10 to 34 % faster than the best of 18 to 24 karts (pace_passes.py).
+# No medals (0): Schwergewicht on Fabrik (hardly a kart drives through every part) and Glatteis on Bergwerk (its runs foretell each
+# other's stretches only within 10 % and more).
 CH_PACE_PRESET = (
     (61.78, 51.40, 45.97, 41.04, 38.52, 28.36, 29.85, 42.89, 55.65, 37.79, 38.24, 50.30, 32.23, 32.58, 110.67, 31.08, 38.78,
-     28.26, 42.35, 18.86),
+     28.26, 42.35),
     (64.12, 55.98, 50.75, 45.05, 41.58, 26.75, 28.54, 40.12, 51.10, 36.90, 41.97, 47.32, 32.23, 34.91, 111.09, 33.37, 45.85,
-     27.55, 41.28, 0.00),
+     27.55, 41.28),
     (87.81, 75.38, 66.73, 59.78, 56.82, 44.64, 45.49, 56.30, 65.21, 55.08, 54.63, 71.75, 51.49, 46.37, 149.96, 46.81, 68.58,
-     43.08, 62.18, 32.68),
+     43.08, 62.18),
     (103.04, 88.95, 80.66, 72.82, 69.47, 52.99, 54.29, 77.87, 109.17, 65.88, 69.49, 83.05, 59.17, 63.96, 176.20, 58.75,
-     80.49, 52.31, 71.27, 0.00),
+     80.49, 52.31, 71.27),
     (45.60, 39.64, 36.36, 32.41, 30.72, 25.32, 24.81, 31.38, 33.09, 28.13, 0.00, 37.84, 26.13, 27.04, 75.46, 22.80, 36.97,
-     23.81, 31.19, 0.00),
+     23.81, 31.19),
     (77.73, 66.09, 59.28, 53.42, 49.42, 40.68, 39.21, 51.25, 0.00, 49.64, 49.92, 62.66, 41.43, 44.43, 133.23, 39.33, 54.65,
-     37.43, 52.51, 0.00),
+     37.43, 52.51),
     (84.71, 69.97, 62.53, 54.81, 52.61, 36.16, 36.83, 50.73, 55.04, 50.71, 53.18, 68.18, 39.62, 46.28, 149.71, 38.50, 52.32,
-     34.72, 58.49, 0.00),
+     34.72, 58.49),
     (70.52, 58.23, 51.40, 47.18, 44.25, 36.19, 36.98, 45.46, 70.14, 44.56, 45.98, 56.24, 41.89, 37.95, 121.28, 37.25, 49.19,
-     35.15, 47.09, 0.00),
+     35.15, 47.09),
 )
 CH_PACE_PRESET_LOSS = (1.47, 1.79, 2.36, 1.23, 1.10, 0.79, 0.70, 0.85, 1.04, 0.99, 0.69, 1.49, 0.75, 0.93, 1.07, 0.76, 2.74,
-    0.82, 1.23, 0.61)
+    0.82, 1.23)
 # The medals' lap is the measured one times this. The slow presets drive at full speed nearly everywhere, there the computer
 # karts leave no 10 % for gold: without it gold was out of reach on 17 % of the stretches (Schnecke: nearly all). With it no
 # gold needs more than the flat top speed or the karts' best pieces, whichever is faster (the can makes up for the start).
 CH_PACE_REACH = (
     (1.09, 1.07, 1.04, 1.05, 1.05, 1.00, 1.00, 1.01, 1.00, 1.00,
-     1.08, 1.05, 1.00, 1.03, 1.13, 1.00, 1.00, 1.00, 1.04, 1.00),
+     1.08, 1.05, 1.00, 1.03, 1.13, 1.00, 1.00, 1.00, 1.04),
     (1.02, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.02, 1.00, 1.00,
-     1.00, 1.04, 1.00, 1.00, 1.07, 1.00, 1.00, 1.00, 1.02, 1.00),
+     1.00, 1.04, 1.00, 1.00, 1.07, 1.00, 1.00, 1.00, 1.02),
     (1.14, 1.08, 1.06, 1.07, 1.07, 1.00, 1.00, 1.05, 1.03, 1.00,
-     1.09, 1.09, 1.00, 1.08, 1.22, 1.00, 1.00, 1.00, 1.11, 1.00),
+     1.09, 1.09, 1.00, 1.08, 1.22, 1.00, 1.00, 1.00, 1.11),
     (1.06, 1.07, 1.00, 1.01, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00,
-     1.01, 1.05, 1.01, 1.04, 1.09, 1.00, 1.00, 1.00, 1.06, 1.00),
+     1.01, 1.05, 1.01, 1.04, 1.09, 1.00, 1.00, 1.00, 1.06),
     (1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00,
-     1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.01, 1.00),
+     1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.01),
     (1.14, 1.08, 1.03, 1.04, 1.07, 1.00, 1.00, 1.12, 1.00, 1.00,
-     1.09, 1.00, 1.01, 1.08, 1.09, 1.01, 1.00, 1.00, 1.04, 1.00),
+     1.09, 1.00, 1.01, 1.08, 1.09, 1.01, 1.00, 1.00, 1.04),
     (1.08, 1.06, 1.03, 1.05, 1.07, 1.00, 1.00, 1.06, 1.04, 1.01,
-     1.06, 1.08, 1.03, 1.00, 1.12, 1.00, 1.00, 1.00, 1.06, 1.00),
+     1.06, 1.08, 1.03, 1.00, 1.12, 1.00, 1.00, 1.00, 1.06),
     (1.10, 1.08, 1.04, 1.06, 1.07, 1.00, 1.00, 1.10, 1.00, 1.00,
-     1.03, 1.02, 1.00, 1.00, 1.17, 1.02, 1.00, 1.00, 1.05, 1.00),
+     1.03, 1.02, 1.00, 1.00, 1.17, 1.02, 1.00, 1.00, 1.05),
 )
 # (track, preset): the time of each 1/64 of the path (any unit) of the pairs that the track's shape (CH_PACE_SHAPE, from the
 # sets) misses by more than 7 % on the worst tenth of the draw's stretches: very slow or fast karts lose their time in other
@@ -113,9 +119,6 @@ CH_PACE_OWN = {
     (2, 16): (98, 102, 100, 121, 119, 117, 117, 114, 107, 102, 102, 104, 117, 131, 117, 117, 109, 117, 107, 114, 107, 119,
              114, 104, 112, 117, 109, 138, 1621, 164, 119, 109, 107, 107, 102, 107, 104, 123, 860, 224, 136, 117, 107, 100,
              103, 103, 105, 112, 112, 121, 141, 132, 120, 117, 125, 124, 127, 179, 157, 165, 248, 134, 117, 104),
-    (2, 19): (87, 92, 92, 102, 127, 148, 118, 109, 102, 97, 92, 97, 102, 133, 117, 117, 102, 102, 94, 99, 92, 102, 97, 87,
-             92, 97, 92, 352, 979, 133, 102, 92, 92, 92, 97, 117, 97, 143, 846, 158, 121, 102, 97, 87, 92, 92, 92, 97, 97,
-             102, 133, 138, 112, 107, 117, 148, 189, 168, 251, 770, 476, 127, 107, 97),
     (3, 0): (160, 150, 181, 198, 166, 159, 146, 144, 139, 141, 170, 136, 298, 173, 157, 149, 147, 189, 184, 129, 142, 116,
              171, 204, 154, 149, 134, 142, 149, 147, 150, 175, 167, 155, 142, 158, 146, 142, 123, 175, 129, 194, 212, 203,
              178, 155, 150, 170, 172, 146, 150, 128, 123, 131, 116, 144, 154, 167, 166, 150, 141, 107, 121, 137),
@@ -186,7 +189,7 @@ CH_PACE_OWN = {
 # Pairs that do not work: per track the presets (bit k = preset k) with an average speed below 0.8 of the track's usual share
 # of the top speed (the karts crawl), with a pace that is chance (laps of repeated races differ), or without medals. The
 # daily challenge skips them; a random one may have them (the player's choice), with medals where they are measured.
-CH_PRESET_OUT = (0x00100, 0x90100, 0x00000, 0x80100, 0x80400, 0x90100, 0x80000, 0x80100)
+CH_PRESET_OUT = (0x00100, 0x10100, 0x00000, 0x00100, 0x00400, 0x10100, 0x00000, 0x00100)
 # Per track the drivers (bit = driver) that the daily challenge skips: the Schneemann on Sumpf (#44: 44 tries of the user, 3
 # finished, the best 21.00 s, the best pieces together 18.8 s, gold 16.80 s). No factor of the medals helps: the computer karts
 # do not see it, their Schneemann is among the fastest there, as everywhere (the drivers' factors differ by 1 to 2 % between tracks).
@@ -196,8 +199,7 @@ CH_CHAR_OUT = (0, 0, 0, 0, 0, 0, 0, 1 << 4)
 # offer_tables.py from CH_PACE_PRESET: the slowest of the three takes at most 10 % longer for a lap than the fastest, up to 15 %
 # only for a preset that would come up in fewer than three trios; at most one step of the cc ladder, and not both Rakete and
 # Formel 1, unless a preset has no other partners. Every suitable preset is in 9 to 28 % of a track's rows, evenly at each
-# place. Out: the four slow presets, CH_PRESET_OUT, and two without a partner within 15 %: Maximale Energie everywhere, 150 cc
-# on track 1.
+# place. Out: the four slow presets, CH_PRESET_OUT, and 150 cc on track 1, which has no two partners within 15 %.
 CH_OFFERS = (
     ((2, 7, 18), (6, 12, 13), (5, 15, 17), (3, 16, 7), (16, 18, 3), (13, 6, 15), (12, 15, 6), (6, 13, 12),
      (15, 12, 13), (12, 13, 6), (15, 17, 5), (17, 6, 15), (7, 2, 18), (9, 3, 16), (13, 6, 12), (18, 7, 2),
@@ -233,9 +235,9 @@ CH_OFFERS = (
      (13, 5, 15), (17, 13, 5), (4, 18, 7), (18, 3, 9), (13, 6, 17), (15, 17, 6), (2, 16, 18), (7, 9, 18)),
 )
 assert all(len(rows) == CH_OFFER_ROWS and all(len(set(row)) == CH_N_OFFERS for row in rows) for rows in CH_OFFERS)
-CH_PACE_COLS = CH_SET_COUNT + len(TUNE_PRESETS)          # a row of the table in the game: the sets, then the presets (CH_SET)
+CH_PACE_COLS = CH_SET_COUNT + CH_N_PRESETS          # a row of the table in the game: the sets, then the presets (CH_SET)
 assert len(CH_PACE_PRESET) == len(CH_PACE_REACH) == len(CH_PRESET_OUT) == len(CH_CHAR_OUT) == len(CH_PATHS)
-assert all(len(laps) == len(TUNE_PRESETS) for laps in CH_PACE_PRESET + CH_PACE_REACH + (CH_PACE_PRESET_LOSS,))
+assert all(len(laps) == CH_N_PRESETS for laps in CH_PACE_PRESET + CH_PACE_REACH + (CH_PACE_PRESET_LOSS,))
 assert all(len(shape) == 64 and CH_PACE_PRESET[t][k] for (t, k), shape in CH_PACE_OWN.items())
 assert len(CH_PATHS) + len(CH_PACE_OWN) < 256                                          # ch_cum_row has bytes
 assert all(any(not out >> k & 1 for k in CH_DAY_PRESETS) for out in CH_PRESET_OUT) and all(out < 0x7F for out in CH_CHAR_OUT)

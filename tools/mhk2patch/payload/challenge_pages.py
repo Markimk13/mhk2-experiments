@@ -78,7 +78,7 @@ def emit_draw(a):
         "pop edi; pop esi")
     # the driver and the tuning: the player's choice, or both from the day
     ins(a, f"mov edx,[ebp+{at(a, CH_DAY)}]; test edx,edx; jne ch_draw_daily; call ch_pick; mov [ebx+0x58],ecx; mov eax,[ebp+{at(a, CH_PRESET)}]",
-        f"cmp eax,{len(TUNE_PRESETS)}; jb ch_draw_preset; mov eax,{TUNE_PRESET_DEFAULT}; jmp ch_draw_preset",               # (a damaged list file)
+        f"cmp eax,{CH_N_PRESETS}; jb. ch_draw_preset; mov eax,{TUNE_PRESET_DEFAULT}; jmp. ch_draw_preset",               # (an older or damaged list file)
         f"ch_draw_daily:; mov eax,edx; shr eax,1; or eax,{CH_PAIR_KEY}; call ch_mix; xor eax,edx; push eax",       # bit 0: a preset
         f"mov eax,edx; or eax,{CH_DAY_KEY}; call ch_mix; mov [ebp+{at(a, CH_SEED)}],eax")
     ch_mod(a, 7, "ch_draw_driver")
@@ -87,8 +87,8 @@ def emit_draw(a):
     ins(a, "jb ch_draw_driver")                                      # a driver that a daily one skips on this track
     a.raw("89 43 58", "mov         dword ptr [ebx+58h],eax")         # player 1's character
     ins(a, "pop eax; test al,1; je ch_draw_set")
-    ch_mod(a, len(CH_DAY_PRESETS), "ch_draw_day_preset")
-    ins(a, f"movzx eax,byte [ebp+eax+{at(a, 'ch_day_presets')}]; mov ecx,[ebx+0x20]; mov ecx,[ebp+ecx*4+{at(a, 'ch_preset_out')}]")
+    ch_mod(a, CH_DAY_SLOTS, "ch_draw_day_preset")
+    ins(a, f"cmp eax,{len(CH_DAY_PRESETS)}; jae ch_draw_day_preset; movzx eax,byte [ebp+eax+{at(a, 'ch_day_presets')}]; mov ecx,[ebx+0x20]; mov ecx,[ebp+ecx*4+{at(a, 'ch_preset_out')}]")
     a.raw("0F A3 C1", "bt          ecx,eax")
     ins(a, "jb ch_draw_day_preset", f"ch_draw_preset:; mov [ebp+{at(a, CH_PRESET)}],eax; lea ecx,[eax+{CH_SET_COUNT}]; mov [ebp+{at(a, CH_SET)}],ecx",
         f"shl eax,4; lea ecx,[ebp+eax+{at(a, 'tune_presets')}]; jmp ch_draw_values")
@@ -153,7 +153,7 @@ def emit_draw(a):
 
     # What the player chose for random challenges (CH_PICK): eax = the preset, ecx = the driver. ebx = GameParameters,
     # ebp = tune_T. Clobbers nothing else.
-    ins(a, f"ch_pick:; call ch_pick_get; movzx eax,cl; cmp eax,{len(TUNE_PRESETS)}; jb ch_pick_driver; mov eax,{TUNE_PRESET_DEFAULT}",
+    ins(a, f"ch_pick:; call ch_pick_get; movzx eax,cl; cmp eax,{CH_N_PRESETS}; jb ch_pick_driver; mov eax,{TUNE_PRESET_DEFAULT}",
         "ch_pick_driver:; movzx ecx,ch; cmp ecx,7; jb ch_pick_out; mov ecx,[ebx+0x58]")               # the player's own
     t_active(a)
     ins(a, f"je ch_pick_out; mov ecx,[ebp+{at(a, CH_SAVE + 4 * CH_SWAP.index(0x58))}]", "ch_pick_out:; ret")
@@ -745,9 +745,8 @@ def emit_rows(a):
     # goes to the next preset or driver, round the list, R takes another one at random, Entf "250 cc" or the player's own
     # driver. In the row of the choice all of them take the other one, Entf all presets. Then the challenge is drawn again with it. "equal": nothing pressed; else the page has to be built anew.
     # Clobbers eax, ecx, edx.
-    n_presets = len(TUNE_PRESETS)
     ins(a, f"ch_row_input:; push edi; mov edi,eax; call hot_take; test eax,eax; je. ch_row_keys; cmp eax,{HOT_STD}; je ch_row_std; cmp edi,{CH_ROW_MODE}; je. ch_row_flip",
-        f"call ch_pick; mov edx,eax; mov eax,{n_presets}; test edi,edi; je ch_row_random; mov edx,ecx; mov eax,7", "ch_row_random:; call random_preset; jmp. ch_row_set",
+        f"call ch_pick; mov edx,eax; mov eax,{CH_N_PRESETS}; test edi,edi; je ch_row_random; mov edx,ecx; mov eax,7", "ch_row_random:; call random_preset; jmp. ch_row_set",
         f"ch_row_std:; xor eax,eax; cmp edi,{CH_ROW_MODE}; je. ch_row_mode; mov eax,{TUNE_PRESET_DEFAULT}; test edi,edi; je. ch_row_set; mov eax,{CH_PICK_OWN}; jmp. ch_row_set", "ch_row_keys:")
     for name, step in ((STR_MENU_LEFT, -1), (STR_MENU_RIGHT, 1)):
         t_lea(a, "eax", name)
@@ -756,7 +755,7 @@ def emit_rows(a):
     ins(a, "call tune_pressed; jne. ch_row_none; mov edx,[esi+0x14C]; lea edx,[edx+edx-3]; cmp edx,1; je ch_row_click; cmp edx,-1; jne. ch_row_none",     # the arrow under the mouse
         "ch_row_click:; mov byte [esi+0x19D],1",                                                      # (the mouse stays on it)
         f"ch_row_step:; cmp edi,{CH_ROW_MODE}; je. ch_row_flip; push edx; call ch_pick; pop edx; test edi,edi; je ch_row_step_preset; mov eax,ecx; mov ecx,7; jmp ch_row_step_add",
-        f"ch_row_step_preset:; mov ecx,{n_presets}",
+        f"ch_row_step_preset:; mov ecx,{CH_N_PRESETS}",
         "ch_row_step_add:; add eax,edx; jns ch_row_step_hi; lea eax,[ecx-1]", "ch_row_step_hi:; cmp eax,ecx; jb ch_row_set; xor eax,eax",
         # eax = the new one: into CH_PICK, and the preset into CH_PRESET
         "ch_row_set:; push eax; call ch_pick_get; pop eax; test edi,edi; jne ch_row_set_driver; and ecx,0xFFFFFF00; or ecx,eax; jmp ch_row_store",
