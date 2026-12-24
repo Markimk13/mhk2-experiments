@@ -251,7 +251,7 @@ def challenge(g, out, base, size):
     g.page(P.PAGE_MODE)
     time.sleep(0.5)
     F.press(g, P.MODE_ITEM_CH)
-    F.press(g, P.CH_ITEM_RANDOM)
+    F.draw(g, P.CH_ITEM_RANDOM)
     n0 = g.init_count()
     F.press(g, P.CH_ITEM_NEXT, wait=0.2)
     t0 = time.time()

@@ -142,10 +142,8 @@ def drive(g, name, seconds=1.5, want=0):
 def to_menu(g):
     g.select(0)
     time.sleep(0.8)
-    n0 = g.init_count()
-    g.select(2)
-    g.wait_menu(n0)
-    time.sleep(1.0)
+    F.leave(g)
+    F.to_main(g)
 
 
 def challenge(g, tab, length=0.05):

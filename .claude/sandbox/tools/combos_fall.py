@@ -216,7 +216,7 @@ def challenge(g, s, track):
     g.page(P.PAGE_MODE)
     time.sleep(1.0)
     F.press(g, P.MODE_ITEM_CH, wait=1.5)
-    if g.menu_state() != P.PAGE_CH:
+    if g.menu_state() != P.PAGE_LV:
         raise RuntimeError("page %X, not the challenge page" % g.menu_state())
     for _ in range(80):
         F.draw(g, P.CH_ITEM_RANDOM, wait=0.5)

@@ -1,19 +1,19 @@
 """The six-digit seeds of the challenges (patch 1.14, issues #44 and #45) in a sandbox game (no keyboard, focus or mouse of the user).
 
-usage: challenge_seeds.py <build dir> <out dir> [draws] [type] [old]     (all three without a word, about 2 minutes)
+usage: challenge_seeds.py <build dir> <out dir> [draws] [type] [old]     (all three without a word)
 
 <build dir>: a patcher output with labels.json (this tool writes it when it is missing: it builds the working tree's patcher).
 Pictures in <out dir>.
 
 draws: the game's own ch_draw for all 800000 seeds and for the daily challenge of 100000 days, called in a loop by a small stub on
        the game's thread, against challenge_draw() and challenge_medals(), the random ones with every preset in turn; ch_daily_seed, ch_mix and ch_parse too.
+       draws0, draws1, draws2: the same in three parts, to run side by side in three game folders.
 type:  "341 720" with the space and "341720" typed with real key presses (the game's WM_KEYDOWN handler), Enter twice; the space
        leaves the field selected; bad seeds: the prompt.
 old:   an old save: challenges.dat with 32-bit seeds, the best time of today under the old marker DAYC, old phantoms
        daily-<today>, chal-current and chal-341720. No old best time, no old phantom in a race, the old list file unchanged. Then a
        list file with seeds that no build writes: no crash.
 """
-import ctypes
 import functools
 import os
 import shutil
@@ -38,71 +38,104 @@ for _name in ("challenge_sets", "challenge_pace_cum"):      # slow; the same on 
     setattr(model, _name, functools.lru_cache(None)(getattr(model, _name)))
 
 
-def alloc(g, size):
-    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    k32.VirtualAllocEx.restype = ctypes.c_void_p
-    k32.VirtualAllocEx.argtypes = (ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_uint32, ctypes.c_uint32)
-    mem = k32.VirtualAllocEx(g.h, None, size, 0x3000, 0x40)
-    assert mem
-    return mem
+def mix(values):
+    """The stub's hash over 32-bit words (FNV-1a, a word at a time)."""
+    h = 0x811C9DC5
+    for v in values:
+        h = (h ^ v) * 0x01000193 & 0xFFFFFFFF
+    return h
 
 
 class Batch:
-    """Runs a routine of the patch for many inputs in one call of the test build's command slot."""
-    N = 100000
+    """Runs a routine of the patch for many inputs in one call of the test build's command slot. It takes no new memory in the
+    game: the stub goes into the zeros at the end of the patch's own section, the rows into the buffer of the update check, which
+    only the start of the game uses. A row's result overwrites its input."""
+    BUF, END = P.UPD_BUF, 0x00886000
 
     def __init__(self, g, lab):
         self.g, self.lab = g, lab
-        self.code, self.inp, self.out = alloc(g, 0x1000), alloc(g, 12 * self.N), alloc(g, 64 * self.N)
+        image, pe = open(C.MOUSE_EXE, "rb").read(), None
+        pe = struct.unpack_from("<I", image, 0x3C)[0]
+        n, opt = struct.unpack_from("<H", image, pe + 6)[0], struct.unpack_from("<H", image, pe + 20)[0]
+        base = struct.unpack_from("<I", image, pe + 52)[0]
+        for k in range(n):
+            at = pe + 24 + opt + 40 * k
+            if image[at:at + 7] == b".mod200":
+                _, va, size, raw = struct.unpack_from("<4I", image, at + 8)
+        self.room = size - len(image[raw:raw + size].rstrip(b"\0")) - 16
+        self.code = base + va + size - self.room
 
-    def run(self, func, rows, fields):
-        """rows: (eax, day[, CH_PRESET]) per call. fields: what is read after it: ("abs", address), ("gp", offset), ("eax",), ("edx",)."""
+    def run(self, func, rows, hashed=(), fields=(("eax",),)):
+        """rows: (eax, day, CH_PRESET) per call. fields: what comes back: ("abs", address), ("eax",), ("edx",); with hashed, a list of
+        ("abs", address) and ("gp", offset), mix() of those comes first."""
         L = lambda v: struct.pack("<I", v & 0xFFFFFFFF)
-        count = self.code + 0xF00
-        c = b"\x60\xBD" + L(self.lab["tune_T"]) + b"\x8B\x1D" + L(P.GP_POINTER) + b"\xBE" + L(self.inp) + b"\xBF" + L(self.out)
+        n_out = len(fields) + bool(hashed)
+        size = 4 * max(3, n_out)
+        per = (self.END - self.BUF - 4) // size
+        count = self.END - 4
+        c = b"\x60\xBD" + L(self.lab["tune_T"]) + b"\x8B\x1D" + L(P.GP_POINTER) + b"\xBE" + L(self.BUF)
         loop = len(c)
         c += b"\x8B\x46\x04\xA3" + L(P.CH_DAY) + b"\x8B\x46\x08\xA3" + L(P.CH_PRESET) + b"\x8B\x06\xB9" + L(self.lab[func]) + b"\xFF\xD1"
-        for k, (kind, *v) in enumerate(fields):
+        at = 0
+        if hashed:
+            c += b"\xBF" + L(0x811C9DC5)                                           # mov edi, the hash
+            for kind, v in hashed:
+                c += (b"\x33\x3D" if kind == "abs" else b"\x33\xBB") + L(v)         # xor edi, the word
+                c += b"\x69\xFF" + L(0x01000193)                                   # imul edi, edi
+            c += b"\x89\x3E"
+            at = 4
+        for kind, *v in fields:
             if kind == "abs":
                 c += b"\xA1" + L(v[0])
-            elif kind == "gp":
-                c += b"\x8B\x83" + L(v[0])
-            c += (b"\x89\x57" if kind == "edx" else b"\x89\x47") + bytes([4 * k])
-        c += b"\x83\xC6\x0C\x83\xC7" + bytes([4 * len(fields)]) + b"\xFF\x0D" + L(count)
+            c += (b"\x89\x56" if kind == "edx" else b"\x89\x46") + bytes([at])
+            at += 4
+        c += b"\x83\xC6" + bytes([size]) + b"\xFF\x0D" + L(count)
         c += b"\x0F\x85" + L(loop - len(c) - 6) + b"\x61\xC3"
-        g, res = self.g, []
+        assert len(c) <= self.room, "%d bytes for the stub, %d free" % (len(c), self.room)
+        g, res, pad = self.g, [], b"\0" * (size - 12)
         g.write(self.code, c)
-        for at in range(0, len(rows), self.N):
-            part = rows[at:at + self.N]
-            g.write(self.inp, struct.pack("<%dI" % (3 * len(part)), *(x & 0xFFFFFFFF for r in part for x in (r if len(r) == 3 else (*r, 0)))))
+        for i in range(0, len(rows), per):
+            part = rows[i:i + per]
+            g.write(self.BUF, b"".join(struct.pack("<3I", *(x & 0xFFFFFFFF for x in r)) + pad for r in part))
             g.write(count, L(len(part)))
-            g.r.call(self.code, timeout=60.0)
-            res.append(g.read(self.out, 4 * len(fields) * len(part)))
-        return b"".join(res)
+            TB.slot(g, self.code, 0)
+            raw = g.read(self.BUF, size * len(part))
+            res += [struct.unpack_from("<%dI" % n_out, raw, size * k) for k in range(len(part))]
+        return res
 
 
-def draws(g, out, build):
+def bits(x):
+    return struct.unpack("<I", struct.pack("<f", x))[0]
+
+
+def draws(g, out, build, part=None):
+    """part: a third of the seeds (by track) and of the days, to run side by side in three game folders."""
     b = Batch(g, F.labels(build))
-    fields = [("gp", 0x20), ("gp", 0x58), ("abs", P.CH_START), ("abs", P.CH_LEN), ("abs", P.CH_SET)]
-    fields += [("abs", P.CH_MEDALS + 4 * k) for k in range(3)] + [("gp", P.TUNE_VALUES + 4 * k) for k in range(8)]
-    days = range(155500, 255500)
+    tracks, all_days = (range(8), range(155500, 255500)) if part is None else (
+        (range(0, 3), range(3, 6), range(6, 8))[part], range(155500 + part * 34000, min(155500 + (part + 1) * 34000, 255500)))
+    hashed = [("gp", 0x20), ("gp", 0x58), ("abs", P.CH_START), ("abs", P.CH_LEN)] + [("gp", P.TUNE_VALUES + 4 * k) for k in range(8)]
+    fields = [("abs", P.CH_SET)] + [("abs", P.CH_MEDALS + 4 * k) for k in range(3)]
     n = P.CH_N_PRESETS
     for f in ("challenge_pace_cum", "challenge_pace_rows"):    # slow, and the same on every call
         setattr(model, f, functools.lru_cache(None)(getattr(model, f)))
     F.put_pick(g, 0, 3)                                         # the driver Pumpkin; the preset comes from CH_PRESET
-    got = b.run("ch_daily_seed", [(d, 0) for d in days], [("eax",)])
-    check("ch_daily_seed of 100000 days is challenge_daily_seed()", list(struct.unpack("<%dI" % len(days), got)) == [P.challenge_daily_seed(d) for d in days])
-    for what, rows in (("all %d seeds" % P.CH_SEED_COUNT, [(s, 0, s % n) for s in range(P.CH_SEED_FIRST, P.CH_SEED_FIRST + P.CH_SEED_COUNT)]),
-                       ("the daily challenges of 100000 days", [(P.challenge_daily_seed(d), d, 7) for d in days])):
+    days = list(all_days)
+    got = [r[0] for r in b.run("ch_daily_seed", [(d, 0, 0) for d in days])]
+    check("ch_daily_seed of %d days is challenge_daily_seed()" % len(days), got == [P.challenge_daily_seed(d) for d in days])
+    seeds = [P.CH_SEED_FIRST + t * P.CH_TRACK_SEEDS + r for t in tracks for r in range(P.CH_TRACK_SEEDS)]
+    for what, rows in (("all %d seeds of the tracks %s" % (len(seeds), list(tracks)), [(s, 0, s % n) for s in seeds]),
+                       ("the daily challenges of %d days" % len(days), [(P.challenge_daily_seed(d), d, 7) for d in days])):
         t0 = time.time()
-        raw = b.run("ch_draw", rows, fields)
-        t1, bad, off, kinds = time.time(), [], [], [0, 0]
-        for (seed, day, preset), v in zip(rows, struct.iter_unpack("<2i2fi3f8i", raw)):
+        res = b.run("ch_draw", rows, hashed, fields)
+        t1, bad, off, kinds, places = time.time(), [], [], [0, 0], set()
+        for (seed, day, preset), (h, col, *medals) in zip(rows, res):
             track, start, share, char, values = model.challenge_draw(seed, day, preset, 3)
-            kinds[v[4] >= P.CH_SET_COUNT] += 1
-            if not (v[:4] == (track, char, start, share) and v[8:] == values and model.challenge_values(v[4]) == values):
-                bad.append((seed, day, v))
-            d = max(abs(a - m) for a, m in zip(v[5:8], model.challenge_medals(seed, day, preset)))
+            if not (h == mix((track, char, bits(start), bits(share)) + tuple(values)) and col < P.CH_SET_COUNT + n and model.challenge_values(col) == values):
+                bad.append((seed, day, col))
+                continue
+            kinds[col >= P.CH_SET_COUNT] += 1
+            places.add((track, start, share))
+            d = max(abs(a - m) for a, m in zip(struct.unpack("<3f", struct.pack("<3I", *medals)), model.challenge_medals(seed, day, preset)))
             if d > 1e-4:
                 off.append((d, seed, day))
         check("%s: track, driver, start and length (every bit) and values as in Python (%d with a set, %d with a preset)" % (what, *kinds), not bad,
@@ -111,21 +144,20 @@ def draws(g, out, build):
         check("%s: the medal times as in Python, in at most 1 of 1000 one hundredth off (rounding)" % what,
               len(off) < len(rows) / 1000 and max(off, default=(0,))[0] < 0.0101, "%d off, at most %.4f s" % (len(off), max(off, default=(0,))[0]))
         if what[:3] == "all":
-            check("... %d different stretches (track, start, length)" % P.CH_SEED_COUNT,
-                  len({raw[k:k + 4] + raw[k + 8:k + 16] for k in range(0, len(raw), 64)}) == P.CH_SEED_COUNT)
+            check("... %d different stretches (track, start, length)" % len(seeds), len(places) == len(seeds), "%d" % len(places))
+    if part:
+        return
     ticks = [k * 700 for k in range(50000)] + [0xFFFFFFFF, 0x80000000]
-    got = struct.unpack("<%dI" % len(ticks), b.run("ch_mix", [(t, 0) for t in ticks], [("eax",)]))
-    check("ch_mix is challenge_mix()", list(got) == [P.challenge_mix(t) for t in ticks])
+    check("ch_mix is challenge_mix()", [r[0] for r in b.run("ch_mix", [(t, 0, 0) for t in ticks])] == [P.challenge_mix(t) for t in ticks])
     texts = ["341720", "341 720", " 3 4 1 7 2 0 ", "100000", "899999", "", " ", "99999", "099999", "900000", "999999", "34172", "3417200",
              "34 172", "0341720", "4294967295", "10000341720", "34172a", "341-720", "341720/", "3417:0", "999999999999999", "000000"]
-    mem, at, rows = alloc(g, 0x1000), 0, []
+    at, rows = b.BUF + 0x800, []                                # behind the few rows of this call
     for t in texts:
-        g.write(mem + at, t.encode() + b"\0")
-        rows.append((mem + at, 0))
+        g.write(at, t.encode() + b"\0")
+        rows.append((at, 0, 0))
         at += len(t) + 1
-    got = struct.unpack("<%dI" % (2 * len(texts)), b.run("ch_parse", rows, [("eax",), ("edx",)]))
+    have = [(d, v) if d else None for v, d in b.run("ch_parse", rows, (), (("eax",), ("edx",)))]
     want = [P.challenge_parse_seed(t) for t in texts]
-    have = [(got[2 * k + 1], got[2 * k]) if got[2 * k + 1] else None for k in range(len(texts))]
     check("ch_parse of %d texts is challenge_parse_seed()" % len(texts), have == want, repr([x for x in zip(texts, have, want) if x[1] != x[2]]))
 
 
@@ -258,7 +290,7 @@ def junk(g, out):
 def main():
     build, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"],
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(C.__file__), "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"],
                    check=True, stdout=subprocess.DEVNULL)
     texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
     shutil.copyfile(texts, texts + ".bak_seeds")
@@ -278,7 +310,10 @@ def main():
                     if step == "junk":
                         junk(g, out)
                     else:
-                        {"draws": draws, "type": typing, "old": old}[step](g, out, build, *args)
+                        if step[:5] == "draws":
+                            draws(g, out, build, int(step[5:]) if step[5:] else None)
+                        else:
+                            {"type": typing, "old": old}[step](g, out, build, *args)
                 finally:
                     g.kill()
                     time.sleep(1.0)

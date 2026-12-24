@@ -138,7 +138,7 @@ def run(g, out, ach_sel, only_ach=False, only_ch=False, only_race=False):
     g.page(P.PAGE_MODE)
     time.sleep(0.5)
     F.press(g, P.MODE_ITEM_CH)
-    F.press(g, P.CH_ITEM_LIST, wait=1.0)
+    F.draw(g, P.CH_ITEM_LIST, wait=1.0)
     for _ in range(4):              # from the tab down to the fourth row (silver), so the gold row above shows its colour
         g.write(C.NAV_INJ + 4, struct.pack("<f", 1.0))
         time.sleep(0.8)
@@ -163,6 +163,22 @@ def challenge_page(g, out, driver=3, preset=5):
     time.sleep(0.5)
     print("challenge page:", [s for _, _, s in C.items(g)])
     g.shot(os.path.join(out, "18-challenge-page.png"))
+    # 36-challenge-levels.png: the tab Level in the middle of the levels (their times: put_levels)
+    F.draw(g, P.CH_ITEM_LEVEL, wait=1.0)
+    g.write(C.NAV_INJ + 4, struct.pack("<f", 1.0))
+    time.sleep(0.8)
+    g.write(C.NAV_INJ + 4, struct.pack("<f", 1.0))
+    time.sleep(0.8)
+    g.shot(os.path.join(out, "36-challenge-levels.png"))
+
+
+def put_levels(n=11):
+    """Best times for the first n levels."""
+    with open(os.path.join(T.GAME, P.STR_LV_FILE), "wb") as f:
+        for k, (seed, preset) in enumerate(P.CH_LEVEL_KEYS[:n]):
+            best = P.challenge_medals(seed, 0, preset)[(0, 0, 1, 0, 2, 1, 0)[k % 7]] - 0.31 - 0.13 * k % 0.4
+            f.write(struct.pack("<IIfiiiii", 0, seed, best, 0, 0, 0, 0, k % 7 | P.CH_DRAW_VERSION << P.CHL_VER_SHIFT | preset + 1 << P.CHL_PRESET_SHIFT))
+
 
 
 def main():
@@ -179,6 +195,7 @@ def main():
     with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
         for e in SAVED:
             f.write(entry(*e))
+    put_levels()
     g = G.Game(exe)
     try:
         run(g, out, ach_sel, "--only-ach" in sys.argv, "--only-ch" in sys.argv, "--only-race" in sys.argv)

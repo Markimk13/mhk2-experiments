@@ -36,6 +36,7 @@ import pause_look as PL         # noqa: E402
 P, G, T = C.P, C.G, C.T
 PLANNERS = int(os.environ.get("E2E_PLANNERS", "8D5000"), 16)     # km_planners (the patcher prints it)
 EXE = os.path.join(T.GAME, "mm_test.exe")
+C.NEW_EXE = EXE                      # km_field reads the section table of this build
 VALUES = (200, 150, 120, 100, 100, 100, 100, 100)      # of the own tuning preset
 SELECTABLE = {1: "button", 3: "arrow item"}
 # its own arrows at full size; the menu's go to <marker> tags too small to see (TXT_RES_PAGE)
@@ -224,8 +225,14 @@ def part_menu(g):
     g.page(0)
     g.page(P.PAGE_MODE)
     F.press(g, P.MODE_ITEM_CH)
+    look(g, "challenge: the levels", P.PAGE_LV)
+    F.press(g, P.LV_ITEM_LIST, wait=0.5)                # (Enter: nothing; right: the month)
+    C.press(g, "right")
+    look(g, "challenge: the stretches of the month", P.PAGE_LV)
+    C.press(g, "right")
+    F.draw(g, P.CH_ITEM_DAILY)
     look(g, "challenge: the day's", P.PAGE_CH)
-    F.press(g, P.CH_ITEM_RANDOM, wait=1.0)
+    F.draw(g, P.CH_ITEM_RANDOM)
     look(g, "challenge: a random one", P.PAGE_CH)
     F.put_pick(g, 10, 5)                            # Schwergewicht, the longest name of a preset
     F.draw(g, P.CH_ITEM_RANDOM)

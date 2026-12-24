@@ -225,7 +225,7 @@ def keys(g, out, build):
         check("... another seed", g.u32(P.CH_SEED0) != was)
     TB.put(g, OFFER0 + 2)
     TB.tap(g, 1 << 8)
-    check("Q from an offer: Täglich, today's challenge, labels", TB.where(g)[:3] == (P.PAGE_CH, 0, 0) and shown(g) is None
+    check("Q from an offer: Täglich, today's challenge, labels", TB.where(g)[:3] == (P.PAGE_CH, P.CH_ITEM_DAILY, P.CH_TAB_DAILY) and shown(g) is None
           and [C.items(g, raw=True)[k][0] for k in (PRESET, DRIVER, MODE)] == [0, 0, 0], repr(TB.where(g)))
     want = P.challenge_draw(P.challenge_daily_seed(g.u32(P.CH_DAY)), g.u32(P.CH_DAY))
     check("Täglich: as in Python", CP.drawn(g)[1:] == want[3:])
@@ -350,7 +350,7 @@ def race(g, out, build):
     g.shot(os.path.join(out, "race_page_offer.png"))
     set_mode(g, 0)
     CP.choose(g, o[2], 0)
-    check("the same preset freely chosen: the same best time and entry", CP.drawn(g)[0] == o[2] and abs(f32(g, P.CH_BEST) - t1) < 1e-4 and i32(g, P.CH_SAVED) == 0)
+    check("the same preset freely chosen: the same best time and entry", CP.drawn(g)[0] == o[2] and abs(f32(g, P.CH_BEST) - t1) < 1e-4 and i32(g, P.CH_SAVED) == 0, "%r, %.2f, entry %d" % (CP.drawn(g), f32(g, P.CH_BEST), i32(g, P.CH_SAVED)))
     CP.start(g)
     check("... its phantom in the race", CP.ghost(g) == (True, 0, "moorhuhn"), repr(CP.ghost(g)))
     t2, _ = CP.run(g, 0.0)
@@ -367,7 +367,7 @@ def race(g, out, build):
 def main():
     build, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"],
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(C.__file__), "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"],
                    check=True, stdout=subprocess.DEVNULL)
     F.labels(build)
     NAMES[:] = [CP.preset_name(build, k) for k in range(len(P.TUNE_PRESETS))]

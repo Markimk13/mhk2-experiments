@@ -108,21 +108,22 @@ def run(g, out, build):
     g.page(P.PAGE_MODE)
     time.sleep(0.5)
     press(g, P.MODE_ITEM_CH)
+    F.draw(g, P.CH_ITEM_DAILY)
     check("the challenge page", g.menu_state() == P.PAGE_CH, "page %02X" % g.menu_state())
     its = items(g)
-    check("it opens on Täglich, today's challenge drawn, 'Speichern' offered",
+    check("Täglich, today's challenge drawn, 'Speichern' offered",
           (C.sel(g), i32(g, P.CH_ACTIVE), g.u32(P.CH_DAY) > 0, its[P.CH_ITEM_SAVE][:3:2]) == (P.CH_ITEM_DAILY, 1, True, (1, w("Speichern"))),
-          repr(its[:6]))
+          repr(its[:7]))
     seeds = []
     for k in range(8):
         F.draw(g, P.CH_ITEM_RANDOM, wait=0.4)
         if k == 0:
             F.show(g, "after a random draw")
             its = items(g)
-            check("seven items: Täglich, Zufall, Gespeicherte, Seed eingeben, Speichern, Weiter, Zurück",
-                  [(t, s) for t, _, s in its[:7]] == [(1, w(s)) for s in ("Täglich", "Zufall", "Gespeicherte", "Seed eingeben", "Speichern", "Weiter", "Zurück")], repr(its[:7]))
-            check("side by side: x of the items 0..5", [C.item_x(g, n) for n in range(6)]
-                  == list(P.CH_X_TABS + P.CH_X_BOTTOM), repr([C.item_x(g, n) for n in range(6)]))
+            check("eight items: Level, Täglich, Zufall, Gespeicherte, Seed eingeben, Speichern, Weiter, Zurück",
+                  [(t, s) for t, _, s in its[:8]] == [(1, w(s)) for s in ("Level", "Täglich", "Zufall", "Gespeicherte", "Seed eingeben", "Speichern", "Weiter", "Zurück")], repr(its[:8]))
+            check("side by side: x of the items 0..6", [C.item_x(g, n) for n in range(7)]
+                  == list(P.CH_X_TABS + P.CH_X_BOTTOM), repr([C.item_x(g, n) for n in range(7)]))
             check("a random draw shows its seed", any("Seed " + P.challenge_seed_text(g.u32(P.CH_SEED0)) in s for _, _, s in its))
             g.shot(os.path.join(out, "1_page.png"))
         check("draw %d: not saved yet" % k, i32(g, P.CH_SAVED) == -1)
@@ -167,11 +168,11 @@ def run(g, out, build):
     its = items(g)
     check("'1 von 9'", any(s == "1 %s 9" % w("von") for _, _, s in its), repr([s for _, _, s in its]))
     check("the newest entry is drawn (the daily one)", g.u32(P.CH_DAY) == day and g.u32(P.CH_SAVED) == 8)
-    check("its lines below the list", any(w("Strecke") in s for _, _, s in its) and any(w("Gold") in s for _, _, s in its))
+    check("its lines below the list", any(F.date_text(day) in s for _, _, s in its) and any(w("Gold") in s for _, _, s in its))
     R, T0 = P.CHL_ROWS, P.CHL_ITEM_TAB0
     check("buttons Seed eingeben, Löschen, Weiter side by side, then Zurück, the tab row",
-          [s for _, _, s in its[R:R + 7]] == [w(s) for s in ("Seed eingeben", "Löschen", "Weiter", "Zurück", "Täglich", "Zufall", "Gespeicherte")]
-          and [C.item_x(g, n) for n in range(R, R + 3)] == list(P.CH_X_BOTTOM), repr(its[R:R + 7]))
+          [s for _, _, s in its[R:R + 8]] == [w(s) for s in ("Seed eingeben", "Löschen", "Weiter", "Zurück", "Level", "Täglich", "Zufall", "Gespeicherte")]
+          and [C.item_x(g, n) for n in range(R, R + 3)] == list(P.CH_X_BOTTOM), repr(its[R:R + 8]))
     check("the tab Gespeicherte selected", C.sel(g) == T0 + P.CH_TAB_LIST, "sel %d" % C.sel(g))
     nav(g, "down")
     check("down from the tab: the first entry", C.sel(g) == 0 and g.u32(P.CHL_SEL) == 0, "sel %d" % C.sel(g))
@@ -357,7 +358,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     F.use_words(build)
     exe = os.path.join(T.GAME, "ch_saved.exe")
-    subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(C.__file__)), "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
     texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
     shutil.copyfile(texts, texts + ".bak_saved")

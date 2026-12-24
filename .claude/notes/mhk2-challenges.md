@@ -559,6 +559,7 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
 `ch_tabs`, `ch_tab_active`, `ch_tab_select`, `ch_tab_go`, `nav_keys`, `tab_side`; test
 `challenge_tabs.py`):
 
+- **Since point 5 of the rework four tabs** (*Level* first, page 30h, preselected; texts 1287..1294; items on page 22h one higher): "The tab Level". Below: the three of the first build.
 - **Two pages that look like one.** Page 22h shows the tabs *Täglich* and *Zufall*, page 23h
   *Gespeicherte*; both build the same tab row (`ch_tabs`, eax = the active tab): three buttons
   at y `CH_Y_TABS` 116, x `CH_X_TABS` -200/0/200, texts 730..732 (grey 160, `<scale 0.8>` with
@@ -738,7 +739,7 @@ daily; best time and medal per preset, not per driver; the daily keeps its given
 - **No medals** (until point 3, next section): `CH_PACE_PRESET` (track x preset, lap times) and `CH_PACE_PRESET_LOSS` in `consts/presets.py` were 0. Lap time 0 gives CH_MEDALS 0, 0, 0, and
   then the pages, the HUD's next medal, the pause page, the result and the colours leave the medals out; the driver cheers; the stats count
   a challenge without a medal. Point 3 only fills these two tables. The driver's factor counts for the daily only.
-- **The rows** (point 4 added the choice and the offers, items 9..12): page 22h items 7 (preset) and 8 (driver), arrow items on Zufall, labels on Täglich (so the keys skip them); page 23h item 11 the driver
+- **The rows** (point 4 added the choice and the offers, items 9..12; one higher each since the fourth tab): page 22h items 7 (preset) and 8 (driver), arrow items on Zufall, labels on Täglich (so the keys skip them); page 23h item 11 the driver
   below the list (a label while a daily entry is selected). Left / right / a click on an arrow, R, Entf (`ch_row_input`). A change draws the same seed again.
   Rows 152 + 25 * n, the driver 248, the count right of it at x 222 (left it lay behind the track's picture), the lines 32 lower than on 22h.
 - **Tests**: `challenge_presets.py` (new). `F.pick`, `F.put_pick`, `F.python_draw` for the choice.
@@ -832,7 +833,7 @@ Pace: measured flying lap (s) / average km/h / share of the top speed (%); * not
 - **The offer chosen is not stored**: `ch_offer_cur` looks for CH_PRESET among the offers of CH_SEED0. `ch_pick_preset` (eax = seed, keeps all registers) sets
   CH_PRESET for the next draw: the first offer, or the free preset. So a new seed (Zufall again, typed) and a change of the mode start at the first offer.
 - **Entries, medals, phantoms**: untouched, seed + preset. An offer and the same preset freely chosen are one entry.
-- **The page**: item 9 the mode (arrow item, on Zufall only), items 10..12 the offers (buttons, green = drawn, only in their mode; item 7 is an empty label
+- **The page** (since the fourth tab each item is one higher): item 9 the mode (arrow item, on Zufall only), items 10..12 the offers (buttons, green = drawn, only in their mode; item 7 is an empty label
   then). Zufall: rows at 152, 186, 220, the lines 10 lower (`CH_RANDOM_DY`); Täglich as before. Keys: tab, choice, preset or the offer drawn, driver, *Weiter*
   (`ch_row_way`, `ch_down`). On an offer left / right takes the next one at once, round; Enter or a click takes the selected one; Enter on the one drawn goes to the driver;
   R another one, Entf the first (`ch_offer_input`). In the row of the mode every key takes the other mode, Entf all presets.
@@ -853,6 +854,115 @@ Pace: measured flying lap (s) / average km/h / share of the top speed (%); * not
 - **Traps of the tools**: `labels.json` of a build folder was used even when the exe was newer (`F.labels` writes it again now); the English `challenge_tabs.py` read the page in the
   frame of a click once, with three games running (it waits up to 1.5 s now).
 
+## The challenge pages after the first try (1.14, before point 5 of the rework, #45, 2026-12-24)
+
+User (2026-12-24): "nach dem race nicht ins hauptmenü sondern zurück zu den challenges wo man das race gestartet hat"; "in random vorlagen sind die nicht
+richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geänderte Werte darstellen"; "bei der strecke noch die minimapp inkl. markierung statt
+1255m ab 14% darstellen und sowieso das weglassen, was schon die bilder der strecke/fahrer anzeigen (werde aber später eh noch das UI überarbeiten)". Commit 304e0ac.
+
+- **The way back**: the game builds page 0 after a race. With a challenge on, `main_build` puts the page of `km_chpage` in its place (22h, 23h, 30h: `ch_return`).
+  GameParameters holds the player's own settings again at that point (the game writes them back), so the challenge is armed and drawn anew; CH_DAY, CH_PRESET, CH_VER,
+  CH_SEED0 survive the race. The buttons of pages 0Ah, 0Bh, 0Fh get `TXT_CH_RETURN` (*Herausforderungen* / *Challenges*) in place of *Hauptmenü*.
+- **Order**: `CH_PRESET_ORDER` (consts/presets.py) = the columns of the tuning page; `step_order_chal`. No number changed, the seed's offers keep their places.
+- **Values**: `values_list()` in model.py / the pages: only those that differ from 250 cc, the top speed always; none: *Standardwerte* / *Default values*.
+- **The map** (payload/challenge_map.py): the game's own path object loads the track's edges from the archive at run time (`ch_map_load`), 128 pieces, drawn with the race's
+  textures. The largest difference to the race's minimap on the 8 tracks: 1.4 % of the map. The metres stay on the pause page and in the rows of *Gespeicherte*.
+- **Left**: the pause page's line "Top speed, Strecke, Fahrer" reaches nearly to the edges of the screen with the longest names.
+
+## The tab Level (1.14, point 5 of the challenge rework, #45, 2026-12-24)
+
+- **Two lists on page 30h** (`payload/challenge_level_page.py`, `lv_build`, `lv_update`): the 50 levels and the 30 stretches of the month (`km_lvlist`, kept while the game
+  runs). Tabs *Level* | *Täglich* | *Zufall* | *Gespeicherte* (`CH_TAB_*` = 0..3, texts 1287..1294); the challenges open on *Level*, its tab selected. Items 0..12 as page
+  23h (rows, buttons, tabs, driver), 13 the list (arrow item), 14 the pager (for the mouse; there is no wheel in the menu), 15..17 the offers of a stretch.
+- **The table** `CH_LEVELS` (consts/levels.py): one line per level, seed and preset name. To re-sort: move lines, run the unit tests, put the new number into `LEVELS_CRC`
+  (test_challenges.py), look at `level_table.py`. The tests want: 50 different stretches, presets with sure medals on the track, no track twice in a row, each track 6 or 7 times.
+- **How they were picked**: by the recorded computer races (`runs/medals`): 90 % shape error of the pair at most 7.3 %, not in `CH_PRESET_OUT`, bronze at least 10 % slower than the
+  best pass, silver 0.95 to 1.13 of the fastest tenth, at least 4 passes. Stretches get longer and faster with the number. Level 30 was chosen by hand. The table is below.
+- **Open** (`lv_scan`; `challenge_levels_open()` in Python): the first, one with a medal, the one behind a medal, all with *Alles freigeschaltet*. So a level with a medal stays open after a
+  re-sort. A locked one: grey, *Gesperrt* in place of the time and of *Weiter*, the reason in place of the best time, no *Speichern*.
+- **The times** (`payload/challenge_levels.py`): `data\Phantom\levels1.dat`, the entry format of `challenges4.dat`: day 0 = a level, 80000000h | month = a stretch; the field of the
+  track = the number of the phantom file. Phantoms `level-<seed>-<preset>.mhk2` (one per level) and `month-<01..30>-<1..3>.mhk2`. Both belong to seed + preset, so a moved line keeps
+  its time. `settings.dat`, `challenges4.dat` and `DAY4` are unchanged.
+- **One best time everywhere**: `chl_find` ends with `lv_find`: the faster one of the saved entry and the level's entry, `km_lvsrc` says whose phantom (`ch_phantom_src`). Only a race
+  from the tab makes a new entry in levels1.dat (`lv_put`; from other tabs it only improves one that is there). So a typed seed opens nothing. A faster time of a saved entry counts for a level
+  that is open, and `lv_scan` copies it with its phantom, so deleting the entry changes no level.
+- **The month**: number = year * 12 + month - 1 (UTC, `lv_now`, `challenge_month`); stretch k = the seed of day `month * 32 + k` (`challenge_month_seed`), far behind every real day. A new
+  month writes over the entries and the 90 names of an older one; until then the old entries stay in the file, but nothing shows them. *Speichern* copies time and phantom to Gespeicherte.
+- **CH_LEVEL** = 0x8851FC (0 none, 1..50, month << 8 | 1..30): the pause page's head line and the recorder's json (`level`, or `month` and `month_stretch`).
+- **After a race** (`lv_return`): with the level's first medal the next level is selected and *Weiter* has the selection; else the same level. When the month ended meanwhile: the new month's first
+  stretch.
+- **Layout**: the driver's picture is 30 lower than on the other tabs (`LV_PIC_DRIVER`), the offers are closer together (`LV_X_OFFERS`): four rows and the offers would lie under the pictures else.
+  "Winter " of the game's texts ends with a space; `lv_build` cuts it.
+- **For point 6** (two players): `chl_find` + `lv_find` give best time, driver and phantom source of any seed + preset; a race for two should not go through `lv_put` / `ch_promote` unless
+  its times are meant to count. `ch_offer_row` / `ch_offer_input` work on any page now (`km_choff` = the first offer's item). Free: text ids from 1310, page 31h; `CH_DATA` is full (0x8851FC was the last dword),
+  the section .mod200d is 4000h long now with room left; the item block for a page like the lists is 0..12.
+- **Tests**: 357 unit tests; patch-check 27864 instructions, 0 mismatches (German, English). `challenge_levels.py`, 0 failed: race 18 / 18 (German / English), keys 38 / 38, month 23 / 23,
+  saved 14 / 14, mouse 13 / 13, open 26 / 26. The others, 0 failed at the end: `challenge_back.py` back 48, order + modes + map0 26; `challenge_tabs.py` 51, stay 84, pages 52, empty 79, enter 57;
+  `challenge_flow.py --tuned` 57, `--random --draws 40` 52; `challenge_saved.py` 80 / 80; `challenge_presets.py` old + gone + days 31, race + medals + nomedal 94, look + keys 89;
+  `challenge_offers.py` keys 58, look + mouse 23, race + seeds0 25; `challenge_times.py` 74; `challenge_pics.py` 94 (the known *Tanne_UV.bmp* / *snow.bmp* failure did not come this time); `challenge_seeds.py` type + old 24;
+  `menu_markers.py` ok; `nav_test.py` 25; `click_test.py` 6; `e2e_race.py` 4:0:341720 5:0:0 0 problems; `kart_size_test.py` 200 on Insel ok; `combos_fall.py` 7:40:7:4:0 three times ok (19 falls).
+  After most of these, only the distance of "Q / E" on *Zufall* and *Gespeicherte* changed; keys (German) and `challenge_tabs.py pages` (English) ran again on that build. `challenge_seeds.py draws` (0 to 2) ran on part A's build.
+- **Trap, the texts**: 304e0ac gave the text ids 109, 195, 229, 269 and 725 another format (`%s` where a number was). An exe from then on with a `text-20.csv` from before it crashes when the challenges open.
+  Release zip and deploy hook always bring both. But the sandbox's own text file is old, and tools on `item_base.Sim` (`combos_fall.py`) do not copy the build's: put the build's text file there first, or the test game dies.
+- **`combos_fall.py` in mode 4** can end without a fall: setting the kart down over water may carry it past the finish. Another `--seed` helps.
+- **After a mouse move**, a page opens without a selection for up to 3 s, and left / right do nothing until up or down selects an item. It was so before the tab Level too.
+- **Not checked**: nobody has driven the levels yet; the times rest on computer karts. The order from about level 13 on is a guess of the difficulty.
+- **Tools**: `challenge_levels.py`, `level_table.py`, `challenge_back.py` (new). A trap: `classtest.km_field(name)` without an exe reads the section table of `ghost_new.exe`, which may be an older
+  build; give it the exe that runs (`grid_test`, `hidden_rows`, `hotkeys_test`, `menu_pics`, `stats_test`, `tour_test`, `variants_names` still rely on it).
+
+| Level | Seed | Preset | Track | Metres | Gold | Silver | Bronze | Bronze needs | Top speed | Bronze / best pass | Passes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 799437 | 150 cc | Burg | 1043 | 22.16 | 24.62 | 27.57 | 136 km/h | 174 km/h | 1.16 | 8 |
+| 2 | 810866 | 150 cc | Sumpf | 1459 | 28.63 | 31.81 | 35.63 | 147 km/h | 174 km/h | 1.21 | 12 |
+| 3 | 408024 | 200 cc | Ägypten | 1094 | 20.72 | 23.02 | 25.78 | 153 km/h | 198 km/h | 1.17 | 12 |
+| 4 | 110478 | 150 cc | Moorhuhn X | 1159 | 23.39 | 25.99 | 29.11 | 143 km/h | 174 km/h | 1.21 | 6 |
+| 5 | 727496 | 200 cc | Burg | 1202 | 22.69 | 25.21 | 28.24 | 153 km/h | 198 km/h | 1.20 | 9 |
+| 6 | 606780 | Jupiter | Bergwerk | 1096 | 19.19 | 21.32 | 23.87 | 165 km/h | 185 km/h | 1.24 | 12 |
+| 7 | 313537 | 150 cc | Insel | 1210 | 24.98 | 27.76 | 31.09 | 140 km/h | 174 km/h | 1.23 | 6 |
+| 8 | 124928 | 200 cc | Moorhuhn X | 1306 | 24.67 | 27.41 | 30.70 | 153 km/h | 198 km/h | 1.25 | 12 |
+| 9 | 279680 | 250 cc | Winter | 800 | 16.46 | 18.28 | 20.48 | 141 km/h | 211 km/h | 1.25 | 10 |
+| 10 | 752344 | Rallye | Burg | 1161 | 20.30 | 22.55 | 25.26 | 166 km/h | 193 km/h | 1.22 | 12 |
+| 11 | 846854 | 200 cc | Sumpf | 1512 | 26.66 | 29.62 | 33.17 | 164 km/h | 198 km/h | 1.21 | 12 |
+| 12 | 441033 | 250 cc | Ägypten | 1193 | 21.78 | 24.20 | 27.10 | 158 km/h | 211 km/h | 1.19 | 11 |
+| 13 | 660037 | Schwergewicht | Bergwerk | 1147 | 20.54 | 22.82 | 25.56 | 162 km/h | 213 km/h | 1.19 | 9 |
+| 14 | 737004 | 300 cc | Burg | 1202 | 17.80 | 19.78 | 22.15 | 195 km/h | 222 km/h | 1.16 | 10 |
+| 15 | 582488 | Jupiter | Fabrik | 610 | 13.72 | 15.25 | 17.08 | 129 km/h | 185 km/h | 1.19 | 8 |
+| 16 | 809474 | 250 cc | Sumpf | 1381 | 23.81 | 26.45 | 29.62 | 168 km/h | 211 km/h | 1.24 | 12 |
+| 17 | 676142 | Rallye | Bergwerk | 1027 | 18.39 | 20.43 | 22.88 | 162 km/h | 193 km/h | 1.21 | 9 |
+| 18 | 257412 | 300 cc | Winter | 873 | 14.19 | 15.77 | 17.66 | 178 km/h | 222 km/h | 1.18 | 8 |
+| 19 | 467148 | Bremsversagen | Ägypten | 1227 | 21.52 | 23.91 | 26.78 | 165 km/h | 223 km/h | 1.26 | 10 |
+| 20 | 301416 | 250 cc | Insel | 1347 | 26.55 | 29.50 | 33.04 | 147 km/h | 211 km/h | 1.23 | 12 |
+| 21 | 187944 | Mondfahrt | Moorhuhn X | 1215 | 22.19 | 24.65 | 27.61 | 158 km/h | 211 km/h | 1.13 | 5 |
+| 22 | 819895 | 300 cc | Sumpf | 1238 | 17.06 | 18.95 | 21.23 | 210 km/h | 222 km/h | 1.11 | 9 |
+| 23 | 441878 | Schwergewicht | Ägypten | 1255 | 25.78 | 28.64 | 32.08 | 141 km/h | 213 km/h | 1.15 | 10 |
+| 24 | 555586 | Federleicht | Fabrik | 592 | 12.14 | 13.49 | 15.11 | 141 km/h | 244 km/h | 1.16 | 8 |
+| 25 | 356716 | Schwergewicht | Insel | 1012 | 19.08 | 21.19 | 23.74 | 153 km/h | 213 km/h | 1.23 | 10 |
+| 26 | 118457 | 300 cc | Moorhuhn X | 1320 | 18.78 | 20.86 | 23.37 | 203 km/h | 222 km/h | 1.23 | 11 |
+| 27 | 282477 | Bremsversagen | Winter | 1051 | 20.93 | 23.25 | 26.04 | 145 km/h | 223 km/h | 1.18 | 5 |
+| 28 | 893868 | Formel 1 | Sumpf | 1027 | 15.93 | 17.70 | 19.83 | 186 km/h | 317 km/h | 1.15 | 12 |
+| 29 | 306290 | Jupiter | Insel | 1330 | 30.00 | 33.33 | 37.33 | 128 km/h | 185 km/h | 1.35 | 12 |
+| 30 | 575846 | Formel 1 | Fabrik | 774 | 15.04 | 16.71 | 18.72 | 149 km/h | 317 km/h | 1.11 | 5 |
+| 31 | 657869 | Federleicht | Bergwerk | 1029 | 13.22 | 14.69 | 16.45 | 225 km/h | 244 km/h | 1.19 | 9 |
+| 32 | 169591 | Bremsversagen | Moorhuhn X | 1304 | 21.09 | 23.44 | 26.25 | 179 km/h | 223 km/h | 1.17 | 10 |
+| 33 | 205845 | Rallye | Winter | 1038 | 19.90 | 22.11 | 24.76 | 151 km/h | 193 km/h | 1.20 | 9 |
+| 34 | 491049 | Formel 1 | Ägypten | 1260 | 18.18 | 20.19 | 22.62 | 201 km/h | 317 km/h | 1.29 | 14 |
+| 35 | 510422 | Mondrakete | Fabrik | 568 | 10.79 | 11.99 | 13.43 | 152 km/h | 333 km/h | 1.14 | 6 |
+| 36 | 640680 | Rakete | Bergwerk | 1133 | 18.38 | 20.42 | 22.87 | 178 km/h | 322 km/h | 1.14 | 9 |
+| 37 | 342803 | Bremsversagen | Insel | 1304 | 23.67 | 26.30 | 29.46 | 159 km/h | 223 km/h | 1.17 | 8 |
+| 38 | 462138 | Federleicht | Ägypten | 1400 | 24.04 | 26.71 | 29.91 | 169 km/h | 244 km/h | 1.11 | 11 |
+| 39 | 186769 | Formel 1 | Moorhuhn X | 1309 | 17.12 | 19.02 | 21.30 | 221 km/h | 317 km/h | 1.19 | 9 |
+| 40 | 520706 | Wahnsinn | Fabrik | 525 | 8.59 | 9.54 | 10.68 | 177 km/h | 276 km/h | 1.24 | 10 |
+| 41 | 741034 | Mondfahrt | Burg | 1347 | 24.49 | 27.22 | 30.48 | 159 km/h | 211 km/h | 1.23 | 10 |
+| 42 | 354742 | Rakete | Insel | 1424 | 21.83 | 24.25 | 27.16 | 189 km/h | 322 km/h | 1.15 | 11 |
+| 43 | 801588 | Wahnsinn | Sumpf | 1437 | 22.02 | 24.47 | 27.40 | 189 km/h | 276 km/h | 1.22 | 10 |
+| 44 | 200401 | Mondrakete | Winter | 1105 | 16.26 | 18.06 | 20.23 | 197 km/h | 333 km/h | 1.12 | 8 |
+| 45 | 598183 | Glatteis | Fabrik | 786 | 16.88 | 18.75 | 21.00 | 135 km/h | 211 km/h | 1.17 | 15 |
+| 46 | 309943 | Formel 1 | Insel | 1467 | 22.76 | 25.29 | 28.32 | 187 km/h | 317 km/h | 1.17 | 8 |
+| 47 | 405446 | Rakete | Ägypten | 1443 | 20.37 | 22.64 | 25.35 | 205 km/h | 322 km/h | 1.22 | 10 |
+| 48 | 685685 | Mondrakete | Bergwerk | 1000 | 15.02 | 16.69 | 18.70 | 193 km/h | 333 km/h | 1.20 | 9 |
+| 49 | 776554 | Glatteis | Burg | 1176 | 22.23 | 24.70 | 27.66 | 153 km/h | 211 km/h | 1.24 | 10 |
+| 50 | 292248 | Wahnsinn | Winter | 774 | 14.63 | 16.25 | 18.20 | 153 km/h | 276 km/h | 1.17 | 5 |
+
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
 
 Built point by point in sub-sessions; a point that is built has its own section. Online is only 2.0.
@@ -866,7 +976,7 @@ Built point by point in sub-sessions; a point that is built has its own section.
    keeps the driver's factor). Evaluate driver x track (Schneemann on Sumpf); bad pairs leave the daily and the offers.
 4. **Free or 3 offers**: built, section above. The offers are presets, computed from the seed, close in pace (about 10 %), never 50 cc, 100 cc, Schnecke
    or Federgewicht. The sender picks one, the receiver drives the same preset, the driver is open.
-5. **Tab "Level"** (first tab): 50 fixed levels (seed + preset, driver free, harder with time); at least bronze opens the next,
+5. **Tab "Level"** (first tab): built, section above. 50 fixed levels (seed + preset, driver free, harder with time); at least bronze opens the next,
    no skips; the user re-sorts them after driving, so the order is one simple table and medals belong to seed + preset. Second list:
    30 monthly stretches, all open at once.
 6. **Two players on one PC**, one after the other, 1:30 per player, best time counts, a running try may be finished; the second

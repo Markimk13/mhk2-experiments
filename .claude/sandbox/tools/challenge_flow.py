@@ -19,7 +19,8 @@ Steps (pictures in <out dir>):
    Checks: settings.dat written at the race start holds the player's own settings.
 4. After the finish: the result overlay's "Weiter" leads to the result list (no name entry); daily:
    data\\Phantom\\daily-<day>.mhk2 and the best time in GameParameters.
-5. "Hauptmenü": the player's settings are back in GameParameters, the challenge is off.
+5. "Herausforderungen" (1.14; before "Hauptmenü"): back on the challenge page with the same challenge; "Zurück": the
+   player's settings are back in GameParameters, the challenge is off.
 6. Daily only: "Täglich" again shows the best time, and the race loads the phantom of the day,
    driven by the challenge's character.
 7. The pause page of a challenge race (daily: the second race; random: a new draw): the line with
@@ -52,6 +53,7 @@ TRACKS = ("Moorhuhn X", "Winter", "Insel", "Ägypten", "Fabrik", "Bergwerk", "Bu
 CHARS = ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank")
 CH_FIELDS = (("class", 0x10), ("mode", 0x1C), ("track", 0x20), ("phys", 0x4C), ("char", 0x58))
 results = []
+LANG = ["de"]                  # use_words(): the language of the build
 WORDS, TEXT = {}, {}           # use_words(): the build's words in place of the German ones written here, its text-20.csv
 
 
@@ -75,6 +77,7 @@ def use_words(build):
         if len(a) == len(b):
             for x, y in zip(a, b):
                 WORDS.setdefault(x, y)
+    LANG[0] = "de" if TEXT[P.TXT_CH_RETURN] == german[P.TXT_CH_RETURN] else "en"
     CHARS = tuple(TEXT.get(P.TXT_CH_CHAR0 + k, CHARS[k]) for k in range(7))
 
 
@@ -130,7 +133,7 @@ def draw(g, item, wait=1.0):
     another tab comes first."""
     if g.menu_state() == P.PAGE_CH and item == (P.CH_ITEM_DAILY if g.u32(P.CH_DAY) else P.CH_ITEM_RANDOM):
         press(g, P.CH_ITEM_DAILY + P.CH_ITEM_RANDOM - item, wait=0.3)
-    press(g, item, wait=wait)
+    press(g, item + (0 if g.menu_state() == P.PAGE_CH else P.CHL_ITEM_TAB0), wait=wait)       # (the lists have their tabs behind the buttons)
 
 
 def labels(build):
@@ -228,6 +231,29 @@ def ticks():
     return ctypes.windll.kernel32.GetTickCount()
 
 
+def drawn_now(g):
+    return g.u32(P.CH_SEED0), g.u32(P.CH_DAY), i32(g, P.CH_PRESET), g.u32(g.gp + 0x58)
+
+
+def leave(g):
+    """The way out of a challenge's result list: the challenge page that the race was started from. Returns (page, the same
+    challenge is drawn and on)."""
+    old, n0 = drawn_now(g), g.init_count()
+    g.select(2)
+    g.wait_menu(n0)
+    time.sleep(1.0)
+    return g.menu_state(), drawn_now(g) == old and i32(g, P.CH_ACTIVE) == 1
+
+
+def to_main(g):
+    """From a challenge page to the main menu; "Zurück" leads to page 4 and switches the challenge off."""
+    press(g, P.CHL_ITEM_BACK if g.menu_state() != P.PAGE_CH else P.CH_ITEM_BACK, wait=0.6)
+    page = g.menu_state()
+    g.page(0)
+    time.sleep(0.3)
+    return page
+
+
 def many_draws(g, n):
     bad, unmixed = [], []
     for k in range(n):
@@ -257,11 +283,13 @@ def many_draws(g, n):
 def pause_check(g, out, daily, drawn, start, length):
     menu, page = PL.pause(g)
     texts = [t for _, t in PL.items(g, menu)]
+    way = texts[6 if page == 0x0B else 5]
+    check("pause page %02X: its way out is 'Herausforderungen'" % page, way == TEXT[P.TXT_CH_RETURN], repr(texts[:8]))
     print("-- pause page %02X" % page)
     for t in texts:
         print("   ", t[:160])
     g.shot(os.path.join(out, "7_pause.png"))
-    head = next((t for t in texts if w("Herausforderung").lower() in t.lower()), "")
+    head = next((t for t in texts if w("Herausforderung").lower() in t.lower() and t != TEXT[P.TXT_CH_RETURN]), "")
     if daily:
         day = i32(g, P.CH_DAY)
         best = f32(g, g.gp + P.DAILY_ENTRY + 8)
@@ -287,7 +315,7 @@ def pause_check(g, out, daily, drawn, start, length):
     metres = round(length * P.CH_PATHS[drawn["track"]])
     line = next((t for t in texts if w("Strecke") + ":" in t), "")
     check("pause: the values, the top speed, track, metres, start and driver in one label",
-          w("Übersetzung") in line and w("Top speed") in line and TRACKS[drawn["track"]] in line
+          re.sub("<[^>]*scale[^>]*>", "", model.values_list(drawn["values"], P.VALUES_PAUSE, LANG[0])) in line and w("Top speed") in line and TRACKS[drawn["track"]] in line
           and "%d %s %d %%" % (metres, w("m ab"), P.challenge_percent(start)) in line and CHARS[drawn["char"]] in line, repr(line))
 
 
@@ -297,7 +325,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     use_words(build)
     exe = os.path.join(T.GAME, "ch_flow.exe")
-    subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(C.__file__)), "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
     texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
     shutil.copyfile(texts, texts + ".bak_flow")
@@ -353,11 +381,13 @@ def run(g, out, daily):
     g.shot(os.path.join(out, "1_mode.png"))
     # 2. the challenge page and the draw
     press(g, P.MODE_ITEM_CH)
-    check("'Herausforderung' opens page 22h", g.menu_state() == P.PAGE_CH, "page %02X" % g.menu_state())
+    check("'Herausforderung' opens the tab Level, the first level drawn (1.14)", (g.menu_state(), i32(g, P.CH_ACTIVE), g.u32(P.CH_LEVEL)) == (P.PAGE_LV, 1, 1), "page %02X" % g.menu_state())
+    draw(g, P.CH_ITEM_DAILY)
+    check("Täglich: page 22h", g.menu_state() == P.PAGE_CH, "page %02X" % g.menu_state())
     show(g, "challenge page")
     g.shot(os.path.join(out, "2_page.png"))
     now_day = int((time.time() + 11644473600) // 86400)
-    check("the page opens on the tab Täglich with today's challenge drawn (1.14)",
+    check("the tab Täglich with today's challenge drawn (1.14)",
           (i32(g, g.menu + 0x148), i32(g, P.CH_ACTIVE), i32(g, P.CH_DAY)) == (P.CH_ITEM_DAILY, 1, now_day),
           "sel %d active %d day %d" % (i32(g, g.menu + 0x148), i32(g, P.CH_ACTIVE), i32(g, P.CH_DAY)))
     draw(g, P.CH_ITEM_DAILY if daily else P.CH_ITEM_RANDOM)
@@ -387,7 +417,7 @@ def run(g, out, daily):
               (drawn["char"], drawn["values"]) == python_draw(g)[3:]
               and lo - 1e-6 <= length <= lo + 249 * step + 1e-6, "%.4f" % length)
     lines = [s for t, _, s in C.items(g) if t == 0]
-    check("the page shows the draw", any(w("Strecke") in s for s in lines) and any(w("Fahrer") + ":" in s for _, _, s in C.items(g)) and any(w("Vorlage") + ":" in s for _, _, s in C.items(g)))
+    check("the page shows the draw", any((date_text(day) if daily else P.challenge_seed_text(g.u32(P.CH_SEED0))) in s for s in lines) and (daily or any(w("Fahrer") + ":" in s for _, _, s in C.items(g))) and any(w("Vorlage") + ":" in s for _, _, s in C.items(g)))
     medals = medals_check(g, seed0 if daily else g.u32(P.CH_SEED0), "draw", day)
     mline = next((s for s in lines if all(w(n) in s for n in ("Gold", "Silber", "Bronze"))), "")   # without colour tags
     check("the page shows the medal times", all(w(n) + " " + time_text(m) in mline
@@ -470,7 +500,7 @@ def run(g, out, daily):
     print("-- result list:", texts)
     g.shot(os.path.join(out, "4d_list.png"))
     check("result list: the buttons, the result lines and the title 'Herausforderung', no highscore table",
-          texts[:3] == ["Rennen wiederholen", w("Speichern"), "Hauptmenü"]
+          texts[:3] == ["Rennen wiederholen", w("Speichern"), TEXT[P.TXT_CH_RETURN]]
           and any(t.startswith(w("Deine Zeit") + ": ") for t in texts) and any(w("Herausforderung") in t for t in texts)
           and not any("Rang" in t or "Highscore" in t or "Spieler" in t for t in texts), repr(texts))
     phantom = os.path.join(T.PH, "daily-%d.mhk2" % day)
@@ -556,12 +586,13 @@ def run(g, out, daily):
         check("its phantom chal-<seed>-<preset>.mhk2 is the run kept", os.path.exists(ph)
               and open(ph, "rb").read() == open(os.path.join(T.PH, "chal-current.mhk2"), "rb").read())
         check("CH_SAVED = 0", i32(g, P.CH_SAVED) == 0)
-    # 5. back to the main menu
-    n0 = g.init_count()
-    page = g.select(2)                       # "Hauptmenü"
-    g.wait_menu(n0)
-    time.sleep(1.0)
-    check("back in the main menu", g.menu_state() == 0, "page %02X" % g.menu_state())
+    # 5. back to the challenges, then out of them
+    page, same = leave(g)
+    check("back on the challenge page, the same challenge drawn", page == P.PAGE_CH and same, "page %02X, %r" % (page, drawn_now(g)))
+    check("... with its values", settings_of(g) == drawn, "%s, draw %s" % (settings_of(g), drawn))
+    show(g, "back from the race")
+    g.shot(os.path.join(out, "4e_back.png"))
+    check("'Zurück' leads to page 4", to_main(g) == P.PAGE_MODE)
     check("the challenge is off", i32(g, P.CH_ACTIVE) == 0)
     check("the player's settings are back", settings_of(g) == own, str(settings_of(g)))
     if not daily:
@@ -569,7 +600,7 @@ def run(g, out, daily):
         g.page(P.PAGE_MODE)
         time.sleep(0.5)
         press(g, P.MODE_ITEM_CH)
-        press(g, P.CH_ITEM_RANDOM)
+        draw(g, P.CH_ITEM_RANDOM)
         drawn = settings_of(g)
         start, length = f32(g, P.CH_START), f32(g, P.CH_LEN)
         n0 = g.init_count()

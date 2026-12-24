@@ -53,7 +53,9 @@ def run(g, out):
     g.page(P.PAGE_MODE)
     time.sleep(0.5)
     F.press(g, P.MODE_ITEM_CH)
-    check("challenge page: opens on the tab Täglich", (g.menu_state(), C.sel(g)) == (P.PAGE_CH, P.CH_ITEM_DAILY),
+    check("challenges: open on the tab Level", (g.menu_state(), C.sel(g)) == (P.PAGE_LV, P.CHL_ITEM_TAB0 + P.CH_TAB_LEVEL), "page %02X sel %d" % (g.menu_state(), C.sel(g)))
+    key(g, "right")
+    check("challenge page: right: the tab Täglich", (g.menu_state(), C.sel(g)) == (P.PAGE_CH, P.CH_ITEM_DAILY),
           "page %02X sel %d" % (g.menu_state(), C.sel(g)))
     key(g, "down")
     seen = [C.sel(g)]
@@ -64,7 +66,8 @@ def run(g, out):
           seen == [P.CH_ITEM_NEXT, P.CH_ITEM_SEED, P.CH_ITEM_SAVE, P.CH_ITEM_NEXT, P.CH_ITEM_BACK, P.CH_ITEM_SAVE, P.CH_ITEM_BACK,
                    P.CH_ITEM_DAILY], repr(seen))
     key(g, "left")
-    check("... left on the tab Täglich: round to the tab Gespeicherte (the list page)",
+    key(g, "left")
+    check("... left twice from the tab Täglich: round to the tab Gespeicherte (the list page)",
           (g.menu_state(), C.sel(g)) == (P.PAGE_CHL, P.CHL_ITEM_TAB0 + P.CH_TAB_LIST),
           "page %02X sel %d" % (g.menu_state(), C.sel(g)))
     g.page(0)

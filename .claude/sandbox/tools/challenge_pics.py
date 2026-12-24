@@ -28,7 +28,7 @@ import variants_page as V
 
 P, check, press, i32 = F.P, F.check, F.press, F.i32
 DRIVERS = ("moorhuhn", "lesshuhn", "moorfrosch", "pumpkin", "snowman", "turtle", "hank")
-PAGES = (P.PAGE_CH, P.PAGE_CHL, P.PAGE_CONF)
+PAGES = (P.PAGE_CH, P.PAGE_CHL, P.PAGE_LV, P.PAGE_CONF)
 
 
 
@@ -182,7 +182,7 @@ def ways(g, out):
 
 def race(g, out):
     first = hud = None
-    for tab in range(3):
+    for tab in (P.CH_TAB_DAILY, P.CH_TAB_RANDOM, P.CH_TAB_LIST):       # (Level: challenge_levels.py)
         TB.to_tab(g, tab)
         right(g, "tab %d before the race" % tab)
         seed = g.u32(P.CH_SEED0)
@@ -210,11 +210,11 @@ def race(g, out):
         g.shot(os.path.join(out, "result%d.png" % tab))
         g.select(0)
         time.sleep(1.0)
-        n0 = g.init_count()
-        g.select(2)
-        g.wait_menu(n0)
-        time.sleep(1.0)
-        none(g, "the main menu after the race")
+        page, same = F.leave(g)
+        check("back on the same challenge", same and page == (P.PAGE_CHL if tab == P.CH_TAB_LIST else P.PAGE_CH), "%02X" % page)
+        right(g, "the page after the race", seed)
+        F.to_main(g)
+        none(g, "the main menu")
         TB.to_tab(g, tab)
         right(g, "tab %d after the race" % tab, seed if tab != P.CH_TAB_RANDOM else None)
         g.shot(os.path.join(out, "after%d.png" % tab))

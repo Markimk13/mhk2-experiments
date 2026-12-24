@@ -87,13 +87,21 @@ def seed_page(g, seed):
     press(g, 0, wait=0.5)
 
 
+def after(at, was, k):
+    """The preset (at 0) or the driver (at 1) k steps to the right of `was`: the presets go in the order of *Erweitert* > *Tuning*."""
+    order = P.CH_PRESET_ORDER if at == 0 else tuple(range(7))
+    return order[(order.index(was) + k) % len(order)]
+
+
 def choose(g, preset, char):
     """On Zufall: the preset and the driver with the right key."""
     g.write(g.menu + 0x150, struct.pack("<f", 1e-6))            # a mouse moved before lets go (it is shown for 3 s)
     time.sleep(0.05)
     for item, want, n, at in ((PRESET, preset, len(NAMES), 0), (DRIVER, char, 7, 1)):
         TB.put(g, item)
-        for _ in range((want - drawn(g)[at]) % n):
+        for _ in range(n):
+            if drawn(g)[at] == want:
+                break
             side(g, "right", 0.15)
 
 
@@ -111,7 +119,7 @@ def look(g, out, build):
     b = lambda v: struct.pack("<I", v & 0xFFFFFFFF)
     code = b"\x60\xBD" + b(lab["tune_T"]) + b"\x8B\x1D" + b(P.GP_POINTER) + b"\xB8" + b(P.challenge_daily_seed(other)) + b"\xB9" + b(lab["ch_draw"]) + b"\xFF\xD1\xB9" + b(lab["chl_find"]) + b"\xFF\xD1\x61\xC3"
     import challenge_seeds as S
-    mem = S.alloc(g, 0x1000)
+    mem = S.Batch(g, lab).code                                   # the zeros behind the patch's own code: no new memory in the game
     g.write(mem, code)
     g.write(P.CH_DAY, b(other))
     g.r.call(mem)
@@ -178,12 +186,12 @@ def keys(g, out, build):
         for _ in range(n):
             side(g, "right", 0.15)
             got.append(drawn(g)[at])
-        check("item %d: right goes through all %d, round" % (item, n), got == [(start + 1 + k) % n for k in range(n)], repr(got))
+        check("item %d: right goes through all %d, round" % (item, n), got == [after(at, start, 1 + k) for k in range(n)], repr(got))
         got = []
         for _ in range(n):
             side(g, "left", 0.15)
             got.append(drawn(g)[at])
-        check("item %d: left goes back" % item, got == [(start - 1 - k) % n for k in range(n)], repr(got))
+        check("item %d: left goes back" % item, got == [after(at, start, -1 - k) for k in range(n)], repr(got))
         check("... the item stays selected, the same stretch", (C.sel(g), g.u32(P.CH_SEED0)) == (item, seed), repr(TB.where(g)))
         got = []
         for _ in range(30):
@@ -222,7 +230,7 @@ def keys(g, out, build):
                 if struct.unpack("<ii", g.read(g.menu + 0x148, 8)) == (item, arrow):
                     break
             click()
-            check("... a click on arrow %d: %+d" % (arrow, step), drawn(g)[at] == (was + step) % (P.CH_N_PRESETS, 7)[at], "%d -> %d" % (was, drawn(g)[at]))
+            check("... a click on arrow %d: %+d" % (arrow, step), drawn(g)[at] == after(at, was, step), "%d -> %d" % (was, drawn(g)[at]))
         off()
     # kept
     choose(g, 6, 3)
@@ -317,10 +325,8 @@ def again(g):
 
 
 def leave(g):
-    n0 = g.init_count()
-    g.select(2)
-    g.wait_menu(n0)
-    time.sleep(1.0)
+    F.leave(g)
+    F.to_main(g)
 
 
 KART = {"mass": 20.0, "grip": 2.2, "steering angle": 40.0, "downforce": 0.5, "gravity": -19.62}      # Moorhuhn, at 100 %
@@ -688,7 +694,7 @@ def days(g, out, build, all_):
 def main():
     build, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"],
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(C.__file__)), "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"],
                    check=True, stdout=subprocess.DEVNULL)
     F.labels(build)
     texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")

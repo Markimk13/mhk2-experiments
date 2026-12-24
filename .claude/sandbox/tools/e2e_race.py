@@ -50,7 +50,7 @@ RACE_VT = 0x595D44
 PLANNER_UPD = 0x439EF0
 BAD_TEXT = re.compile(r"TEXT\*NOT\*FOUND|%[0-9.]*[dsuf]|%%")
 FORWARD = re.compile(r"Weiter|Next|Hauptmen|Main menu|Fortsetzen|OK|Zur.ck zum", re.I)
-FORWARD_ORDER = [re.compile(p, re.I) for p in (r"N.chste|Weiter|Next|Fortsetzen", r"^\s*OK\s*$", r"Hauptmen|Main menu")]
+FORWARD_ORDER = [re.compile(p, re.I) for p in (r"N.chste|Weiter|Next|Fortsetzen", r"^\s*OK\s*$", r"Hauptmen|Main menu|Herausforderungen|Challenges")]
 AVOID = re.compile(r"Neustart|Restart|Beenden|Quit|Nochmal", re.I)
 
 problems = []
@@ -298,8 +298,8 @@ def run_spec(g, a, out, spec, idx):
         g.page(P.PAGE_MODE)
         time.sleep(0.5)
         F.press(g, P.MODE_ITEM_CH)
-        if g.menu_state() != P.PAGE_CH:
-            problem("%s: 'Herausforderung' did not open page 22h (%02X)" % (stem, g.menu_state()))
+        if g.menu_state() != P.PAGE_LV:
+            problem("%s: 'Herausforderung' did not open page 30h (%02X)" % (stem, g.menu_state()))
             return False
         F.draw(g, P.CH_ITEM_DAILY if mode == 5 else P.CH_ITEM_RANDOM)
         g.shot(os.path.join(out, "%s_draw.png" % stem))
