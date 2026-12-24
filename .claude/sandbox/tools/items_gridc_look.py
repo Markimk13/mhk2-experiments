@@ -6,7 +6,7 @@ build in the game folder; MHK2_GAME=game_en with an English text-20.csv for the 
 usage: items_gridc_look.py <out dir>
 
 1. "Standard", "Bearbeiten": the grid (2Ah); a picture. Edit 3, "every strength 200 %, the shares
-   stay": by the arrow keys to Alle Items, select, then right 4, and down 1 + right 4 four times; every
+   stay": by the arrow keys to Alle Items, select, then right 4, down 1 + right 4 four times, down 2 + right 4 ("Tempo"); every
    strength cell 200 %, "Liegezeit" Nie, the shares 0, the entry "Starke Items", which has these values.
 2. "Chaos": edit 1, "Fakebox Anteil 10 -> 0": down 5, select, left 2 (8 keys); edit 2, "Fakebox Treffer
    50 -> 200 %": right 2 (the Fakebox's button), select, down 1, right 6 (10 keys), then back (Esc):
@@ -94,7 +94,7 @@ def main(out):
         open_grid(g, P.ITEMS_STD)
         print("grid (Standard):", texts(g))
         g.shot(os.path.join(out, "grid_std.png"))
-        seq = ["right"] * 4 + (["down"] + ["right"] * 4) * 4
+        seq = ["right"] * 4 + (["down"] + ["right"] * 4) * 4 + ["down"] * 2 + ["right"] * 4       # (not "Liegezeit")
         n = goto(g, P.ITEMD_ITEM_STR0 + P.ITEMX_ALL) + keys(g, ["select"])
         check(g.menu_state() == P.PAGE_ITEMX and C.sel(g) == 0, "by arrow keys, select: the page of Alle Items (%Xh)" % g.menu_state())
         print("Alle Items (Standard):", texts(g))

@@ -76,10 +76,11 @@ def settings(rng, karts=None, perchar=1, peritem=1, slots=True):
             name = ("Slot %d %s" % (s, "WWWWWWWWW"[:rng.randrange(9)])).encode()[:15]
             full = rng.random() < 0.7
             v, (c, b) = figures(rng), items_values(rng)
-            slot = lambda vals: (struct.pack("<%dh" % len(vals), *vals).ljust(Q.LIST_NAME, b"\0") + name.ljust(16, b"\0") + struct.pack("<H", 1)
+            slot = lambda vals: (struct.pack("<%dh" % min(len(vals), Q.LIST_VALUES), *vals[:Q.LIST_VALUES]).ljust(Q.LIST_NAME, b"\0") + name.ljust(16, b"\0") + struct.pack("<H", 1)
                                  if full else bytes(Q.LIST_SLOT))
             out[Q.FIGL_SLOTS + Q.LIST_SLOT * s] = slot(v)
             out[Q.ITML_SLOTS + Q.LIST_SLOT * s] = slot(c)
+            out[Q.ITML_MORE + 2 * s] = struct.pack("<H", c[-1] ^ Q.ITML_MORE_STD if full else 0)      # "Tempo", the 37th value
             out[Q.var_block(1 + s)] = b if full else bytes(Q.VAR_BLOCK)
             t = tune(rng)
             out[Q.OWN_BASE + Q.OWN_SLOT * s] = struct.pack("<8H", *t) + name.ljust(16, b"\0") if full else bytes(Q.OWN_SLOT)

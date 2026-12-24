@@ -77,11 +77,16 @@ class List:
 
     def slot(self, g, s):
         d = g.read(g.gp + self.slots + P.LIST_SLOT * s, P.LIST_SLOT)
-        return (list(struct.unpack_from("<%dh" % self.count, d)), d[P.LIST_NAME:P.LIST_NAME + 16].split(b"\0")[0],
+        values = list(struct.unpack_from("<%dh" % min(self.count, P.LIST_VALUES), d))
+        if self.count > P.LIST_VALUES:                   # "Items": the 37th value, "Tempo", sits apart
+            values.append(struct.unpack("<H", g.read(g.gp + P.ITML_MORE + 2 * s, 2))[0] ^ P.ITML_MORE_STD)
+        return (values, d[P.LIST_NAME:P.LIST_NAME + 16].split(b"\0")[0],
                 struct.unpack_from("<H", d, P.LIST_FILLED)[0])
 
     def fill(self, g, s, values, name=b""):
-        w = struct.pack("<%dh" % self.count, *values).ljust(P.LIST_NAME, b"\0")
+        w = struct.pack("<%dh" % min(self.count, P.LIST_VALUES), *values[:P.LIST_VALUES]).ljust(P.LIST_NAME, b"\0")
+        if self.count > P.LIST_VALUES:
+            g.write(g.gp + P.ITML_MORE + 2 * s, struct.pack("<H", values[-1] ^ P.ITML_MORE_STD))
         g.write(g.gp + self.slots + P.LIST_SLOT * s, w + name.ljust(16, b"\0") + struct.pack("<H", 1))
 
 

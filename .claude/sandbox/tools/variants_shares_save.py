@@ -40,19 +40,23 @@ else:
         v = [(b - a, rnd.choice(Q.VAR_NEW_LOOKS), tuple(rnd.randrange(0, Q.item_cell_table(Q.ITEM_CELLS[k])[1] + 1) for k in Q.var_cells(i)))
              for a, b in zip([0] + cuts, cuts + [100])]
         cells, block = M.var_save(cells, block, i, v)
-print(json.dumps([entry, cells, block.hex(), [M.var_load(cells, block, i) for i in range(Q.ITEMS_N)]]))
+print(json.dumps([Q.ITEMS3_MAGIC, entry, cells, block.hex(), [M.var_load(cells, block, i) for i in range(Q.ITEMS_N)]]))
 """
 
 
 def case(old, out, seed):
-    entry, cells, block, want = json.loads(subprocess.run([sys.executable, "-c", OLD, old, str(seed)], capture_output=True, text=True, check=True).stdout)
+    mark, entry, cells, block, want = json.loads(subprocess.run([sys.executable, "-c", OLD, old, str(seed)], capture_output=True, text=True, check=True).stdout)
     block, want = bytes.fromhex(block), [[(c, look, tuple(st)) for c, look, st in v] for v in want]
+    saved = cells
+    if len(cells) < len(Q.ITEM_CELLS):                        # a build without "Tempo" of the Lenkrakete: 100 % in every variant
+        cells = cells + [100]
+        want[0] = [(c, look, tuple(st) + (100,)) for c, look, st in want[0]]
     C.restore()
     path = os.path.join(C.GAME, "settings.dat")
     d = bytearray(open(path, "rb").read())
-    for off, data in ((Q.LIST_MARK, struct.pack("<I", Q.LIST_MAGIC)), (Q.ITEM_CELL_VALUES, struct.pack("<%di" % len(cells), *cells)), (Q.var_block(0), block), (Q.VAR_MARK, struct.pack("<I", Q.VAR_MAGIC)),
+    for off, data in ((Q.LIST_MARK, struct.pack("<I", Q.LIST_MAGIC)), (Q.ITEM_CELL_VALUES, struct.pack("<%di" % len(saved), *saved)), (Q.var_block(0), block), (Q.VAR_MARK, struct.pack("<I", Q.VAR_MAGIC)),
                       (Q.ITEM_RESPAWN_VALUE, struct.pack("<2i", 30, 0)), (Q.ITEM_PERITEM_VALUE, struct.pack("<i", 1)), (Q.ITEM_PRESET_VALUE, struct.pack("<i", entry)),
-                      (Q.ITEMS_MARK, struct.pack("<I", Q.ITEMS_MAGIC)), (Q.ITEMS3_MARK, struct.pack("<I", Q.ITEMS3_MAGIC))):
+                      (Q.ITEMS_MARK, struct.pack("<I", Q.ITEMS_MAGIC)), (Q.ITEMS3_MARK, struct.pack("<I", mark))):
         d[off - 4:off - 4 + len(data)] = data
     open(path, "wb").write(d)
     g = C.G.Game(C.NEW_EXE)

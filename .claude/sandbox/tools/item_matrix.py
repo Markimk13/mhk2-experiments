@@ -56,6 +56,7 @@ AXES = {
     "special": (0, 100, 50),
     "size": (0, 100, 400),
     "reach": (0, 100, 400),
+    "speed": (100, 0, 400, 1200),                           # "Tempo" of the Lenkrakete
     "hit": (0, 100, 400),
     "push": (0, 100, 400),
     "dur": (0, 100, 400),
@@ -147,7 +148,7 @@ def B_settings(c, _):
     sizes = [c["others"] or (50, 100, 200)[k % 3] for k in range(7)] + [c["me"]]
     return B.settings(track=c["track"], cls=cls, mode=3 if c["players"] == 2 else 1, karts=c["karts"], tuning=tune,
                       sizes=sizes, respawn=c["respawn"], smart=c["smart"], share=10, special=c["special"],
-                      **{k: c[k] for k in ("size", "reach", "hit", "push", "dur", "life")})
+                      **{k: c[k] for k in ("size", "reach", "speed", "hit", "push", "dur", "life")})
 
 
 class Fails(dict):
@@ -270,7 +271,7 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
                 if abs(info["dy"]) > 1.65 + 0.5 * flat + 0.6 * s:
                     fails.add("far", **info)
             elif e["kind"] == P.PU_MISSILE:
-                far = 2.0 + KART * max(0, s - 1) + 0.6
+                far = M.rocket_reach(val(0, var, "reach") / 100, max(100, sizes[k])) + 0.6      # ("Reichweite" is its size too)
             else:
                 far = LOOK[e["kind"]] * size_ + (P.CUBE_KART if e["kind"] in CUBE else KART) * s + MARGIN
                 if not size_:

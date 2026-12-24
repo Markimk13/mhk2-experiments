@@ -110,7 +110,7 @@ I.tuning, I.B_settings, I.run_case, I.pairs = tuning, B_settings, run_case, pair
 
 def patched(name="item_matrix"):
     """run_case with the longer drop in its "longest" (one line of item_matrix.py)."""
-    src = open(os.path.join(TOOLS, name + ".py"), encoding="utf-8").read()
+    src = open(I.__file__, encoding="utf-8").read()
     old = "longest = max(5.0 * most_hit / 100, 1.0) + 2.5"
     assert src.count(old) == 1
     src = src.replace(old, "longest = max(5.0 * most_hit / 100, 1.0, FALL_EXTRA) + 2.5")

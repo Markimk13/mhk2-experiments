@@ -32,11 +32,12 @@ START = PAGES[1:3] + (Q.PAGE_KART, Q.PAGE_OPP, Q.PAGE_FIGL, Q.PAGE_CHARS, Q.PAGE
 def block_errors(cells, block, name):
     bad = []
     for item in range(Q.ITEMS_N):
-        if block[Q.VAR_ITEM * item] > Q.VAR_MAX:
-            bad.append("%s item %d: %d variants" % (name, item, block[Q.VAR_ITEM * item]))
+        n = block[Q.VAR_ITEM * item] & Q.VAR_COUNT_MASK              # (above it: the share of "Normal")
+        if n > Q.VAR_MAX:
+            bad.append("%s item %d: %d variants" % (name, item, n))
             continue
         vs = M.var_load(cells, block, item)
-        if sum(v[0] for v in vs) != 100 or any(not 0 <= v[0] <= 100 for v in vs):
+        if any(not 0 <= v[0] <= 100 for v in vs):
             bad.append("%s item %d: chances %s" % (name, item, [v[0] for v in vs]))
         for v in vs:
             for k, s in zip(Q.var_cells(item), v[2]):
@@ -81,7 +82,8 @@ def errors(g):
     for s in range(Q.LIST_SLOTS):
         raw = g.read(g.gp + Q.ITML_SLOTS + Q.LIST_SLOT * s, Q.LIST_SLOT)
         if struct.unpack_from("<H", raw, Q.LIST_NAME + 16)[0]:
-            bad += block_errors(struct.unpack_from("<%dh" % len(Q.ITEM_CELLS), raw), g.read(g.gp + Q.var_block(1 + s), Q.VAR_BLOCK), "slot %d" % s)
+            more = struct.unpack("<H", g.read(g.gp + Q.ITML_MORE + 2 * s, 2))[0] ^ Q.ITML_MORE_STD
+            bad += block_errors(struct.unpack_from("<%dh" % Q.LIST_VALUES, raw) + (more,), g.read(g.gp + Q.var_block(1 + s), Q.VAR_BLOCK), "slot %d" % s)
         raw = g.read(g.gp + Q.FIGL_SLOTS + Q.LIST_SLOT * s, Q.LIST_SLOT)
         if struct.unpack_from("<H", raw, Q.LIST_NAME + 16)[0]:
             bad += chars_errors(struct.unpack_from("<21h8H", raw), "figures %d" % s)

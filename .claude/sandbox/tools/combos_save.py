@@ -68,12 +68,13 @@ def one(seed):
         import json
         # (a build before the variants / the resets / "Stärke" leaves them out)
         for k in list(v):
-            if k in [Q.var_block(n) for n in range(9)] + [Q.VAR_MARK, Q.RESET_VALUES, Q.RESET_MARK]:
+            if k in [Q.var_block(n) for n in range(9)] + [Q.ITML_MORE + 2 * n for n in range(Q.LIST_SLOTS)] + [Q.VAR_MARK, Q.RESET_VALUES, Q.RESET_MARK]:
                 del v[k]
         v[Q.TOUR_MARK] = R.i32(Q.TOUR_MAGIC2, Q.TOUR_STEPS, Q.TOUR_DONE_ALL & ~(1 << Q.TOUR_VARS), 0)
         cells = list(struct.unpack("<%di" % len(Q.ITEM_CELLS), v[Q.ITEM_CELL_VALUES]))
         top = lambda k: Q.item_cell_table(Q.ITEM_CELLS[k])[3] * 4 if Q.ITEM_COL_SIZE <= Q.ITEM_CELLS[k][0] < Q.ITEM_COL_LIFE else 10 ** 6
-        v[Q.ITEM_CELL_VALUES] = R.i32(*[min(x, top(k)) for k, x in enumerate(cells)])
+        v[Q.ITEM_CELL_VALUES] = R.i32(*[min(x, top(k)) for k, x in enumerate(cells[:Q.ITEM_CELLS_36])])
+        v[Q.ITEMS3_MARK] = R.i32(Q.ITEMS7_OLD)             # the marker of the builds without "Tempo" of the Lenkrakete (1.14-pre219)
     T.restore()
     g = C.G.Game(exe_old if old else exe)
     try:
@@ -90,7 +91,7 @@ def one(seed):
     try:
         g.page(0)
         time.sleep(0.8)
-        skip = (Q.TOUR_MARK,) if old else ()
+        skip = (Q.TOUR_MARK, Q.ITEMS3_MARK) if old else ()
         d = R.differ(lambda o, n: g.read(g.gp + o, n), v, skip)
         check(not d, "after a restart%s" % ("" if not d else ": %s" % d[:6]))
         for page in (Q.PAGE_MODE, C.PAGE_CHAMP, Q.PAGE_ERW, C.PAGE_OPP, Q.PAGE_FIGL, Q.PAGE_CHARS, Q.PAGE_ITEMS, Q.PAGE_ITML, Q.PAGE_ITEMD, C.PAGE_CHAMP, 0):
@@ -102,6 +103,10 @@ def one(seed):
             if any("NOT*FOUND" in x or "%d" in x or "%s" in x for x in texts):
                 check(False, "page %02X: %r" % (page, [x for x in texts if "NOT*" in x or "%" in x][:3]))
         d = R.differ(lambda o, n: g.read(g.gp + o, n), v, skip)
+        if old:
+            speed = Q.ITEM_CELL_VALUES + 4 * Q.ITEM_CELLS_36
+            check(struct.unpack("<i", g.read(g.gp + speed, 4))[0] == 100 and not any(g.read(g.gp + Q.ITML_MORE, 2 * Q.LIST_SLOTS)),
+                  "... Tempo 100 %%, in the own slots too (%d, %s)" % (struct.unpack("<i", g.read(g.gp + speed, 4))[0], g.read(g.gp + Q.ITML_MORE, 2 * Q.LIST_SLOTS).hex()))
         check(not d, "the pages change nothing%s" % ("" if not d else ": %s" % d[:6]))
         cs = race(g, cls)
         raced(g, cs, v)
@@ -142,7 +147,8 @@ def raced(g, cs, v):
         want.append((a, b or a))
     check(len(cs) == n and got == want, "the race: %d karts, sizes and strengths%s" % (len(cs), "" if got == want and len(cs) == n else " %s, wanted %d %s" % (got[:8], n, want[:8])))
     check(all(on[c] for c in chars[1:]), "only characters that are on")
-    cells = list(struct.unpack("<%di" % len(Q.ITEM_CELLS), v[Q.ITEM_CELL_VALUES]))
+    cells = v[Q.ITEM_CELL_VALUES]
+    cells = (list(struct.unpack("<%di" % (len(cells) // 4), cells)) + [100])[:len(Q.ITEM_CELLS)]
     block = v.get(Q.var_block(0), bytes(Q.VAR_BLOCK))
     miss = []
     for item in range(Q.ITEMS_N):

@@ -20,8 +20,8 @@ patch can write GS once per race (race start) and every reader follows.
 | GS+ | karts.txt name | value | read at | use |
 | --- | --- | --- | --- | --- |
 | 24h | respawn delay | 3.0 | 0x45889D (box update, the take) | box timer +6Ch = it |
-| 28h | homing missile speed | 70 | 0x457970 | rocket+78h (patch: × ITEM_K at 0x457CF4) |
-| 2Ch | homing missile arm delay | 2.0 | 0x457982 | rocket+80h (patch: / ITEM_K) |
+| 28h | homing missile speed | 70 | 0x457970 | rocket+78h (patch: × ITEM_K at 0x457CF4, × *Tempo* since 1.14-pre220) |
+| 2Ch | homing missile arm delay | 2.0 | 0x457982 | rocket+80h (patch: / ITEM_K, / *Tempo*; see "the Lenkrakete's Tempo and size") |
 | 30h | homing missile life time | 15 | 0x457990 | rocket+84h, the rocket ends at 0 |
 | 34h | homing missile activation distance | 100 | 0x457BFF | × 1 / path length: a target within 100 units ahead / behind on the path sets the direction rocket+7Ch |
 | 38h | homing missile lock distance | 20 | 0x457E28 | lock rocket+6Ch onto a car within 20 units |
@@ -126,7 +126,7 @@ through 0x4044B0). Deleted by the message "delete game element" (0x463BA0 to [0x
 
 | Item | class, vtable | size (allocator) | update (vfunc +30h) | hit test | stays |
 | --- | --- | --- | --- | --- | --- |
-| Lenkrakete | HomingMissile 0x59B324 | 8Ch (`68 8C 00 00 00` at 0x458216) | 0x457B30 | 2.0 to its locked car (0x457F43, y × 0.25) | life GS+30h 15 s, or until it reaches its point |
+| Lenkrakete | HomingMissile 0x59B324 | 8Ch (`68 8C 00 00 00` at 0x458216) | 0x457B30 | 2.0 to its locked car (0x457F43, y × 0.25; since 1.14-pre220 more or less with *Reichweite*) | life GS+30h 15 s, or until it reaches its point |
 | Glibberkugel | GlibberBall 0x59B2BC | 5Ch (`6A 5C` at 0x457756) | 0x457160 | 1.3 (0x457466, y × 0.25) | GS+44h 20 s, or a hit |
 | Wurfloch | BlackHole 0x59AFBC | 6Ch (`6A 6C` at 0x455BB6) | 0x4555B0 | 1.6 (0x45594B, f64 0x59AFA0, only reader) | until hit; then closes 2 s (+48h = 2.0, shrinks the last 0.25 s) and is deleted. Lands on a slope (normal y < 0.85, f64 0x59AFA8): +4Ch = −99, not armed, deleted after +48h |
 | Fakebox | FakePowerUp 0x59B0A4 | 54h (`6A 54` at 0x456786) | 0x456220 | 1.0 (0x456357, shared 0x595EA0) | until hit (deleted at 0x4563E0) |
@@ -1233,7 +1233,8 @@ mit 70% special".
 
 - **Entries** (ITEM_PRESETS, at the end, because the numbers are in the saves): 8 *Große Fallen* (*Größe* 200 %), 9 *Lang
   gestoppt* (*Treffer* 200 %), 10 *Kurz gestoppt* (*Treffer* 50 %), 11 *Fallen-Chaos* (*Größe* 200 %, *Treffer* 50 %,
-  *Spezial* 70 % for the three). Share 10 each for Wurfloch, Fakebox, X-Feld (ITEM_TRAPS), 0 for the rest. *Größe* and
+  *Spezial* 70 % for the three). Share 10 each for Wurfloch, Fakebox, X-Feld (ITEM_TRAPS), 0 for the rest. Since 1.14-pre219 (245e35b)
+  9 and 10 also give the Lenkrakete and the Glibberkugel and stand in the column *Stärke* (`ITM7`; measured below: the traps only). *Größe* and
   *Treffer* are set for the whole column (as in *Chaos*), so also for the Lenkrakete and the Glibberkugel, which are never drawn.
   The strength dict of a preset names only the columns that are not 100 %.
 - **Page:** a fourth column *Fallen* / *Traps*, ITML_X (-300, -105, 90, 285): at 300, the arrows of a selected *Lang gestoppt*
@@ -1323,3 +1324,27 @@ Older sections above say "special", "factor", km_gs3, km_lensx, km_ballk, km_hol
   and *Zufall* draws from `itml_n` entries. A further preset with variants goes to the end; one without some would have to
   stand before `ITEMS_VAR0`, which the saves forbid, so it needs that rule changed.
   An item that lost the variants its preset has is listed as "2 Varianten". Tests: `items_var_presets.py`.
+
+## Built: the Lenkrakete's *Tempo* and size (1.14-pre220, df52510, 2026-12-24)
+
+The user: "rakete bekommt tempo, ich hab auch schon die ganze zeit wegen ihrer grösse überlegt, würde da kein eigenes setting machen
+(höchstens in beschreibung erwähnen), sondern das Reichweite setting für die grösse nehmen".
+
+- **Cells:** 37 now; the last one is (ITEM_COL_SPEED, PU_MISSILE), `ITEM_CELLS_36` = the ones before. Marker `ITM8`; `ITM7` and older get 100 %.
+  *Alle Items* has it as its seventh row, so the explanation of the page of strengths stands at y 405 (372 before).
+- **Own slots are full with 36 words** (`LIST_VALUES`; LIST_MARK may not move): the 37th is a word per slot at `ITML_MORE`, XOR 100, in room that
+  `VARI` has zeroed, so an old slot reads 100 %. `itml_ptr` joins the 37 words in `km_itmlown`. The same trick in a variant's third strength
+  (`VAR_XOR`). A tool that reads or writes a slot of *Items* must do both parts: one that packs 37 words into it overwrites the name.
+- **Speed:** *Tempo* scales GS+28h and +3Ch in each variant's `km_gsv`. The arm delay (+2Ch) is divided by it (`item_arm`), so a fast missile looks for
+  its target after the same way. For its own thrower the game's delay stays (`rocket_owner`): the leader's own one came back after 0.2 s otherwise.
+- **Short steps** (`rocket_step` on the update 0x457B30): at 1200 % it flies up to 22 units per frame, and it ends only within 1 of its point.
+  At most 1.5 units per step, 0.75 for a small one; the game's one step at the game's values.
+- **Size:** the model's scale = *Reichweite*, `rocket_hit` adds the growth of the drawn half (`ITEM_HALF` 1.94; below 100 % the reach goes from 2.0
+  down to the kart's 0.64), `rocket_aim` ends a large one once its target is in its reach, `rocket_y` lifts it by (s - 1) x 0.6.
+  `model.rocket_reach`, `model.rocket_steps`.
+- **Presets:** *Starke* 200, *Schwache* 50, *Chaos* 150 (decided here), *Wundertüte* and *Jackpot* as their other strengths.
+- **Measured** (`rocket_race.py`, `track=6`): 100 %: 70 / 90 units/s in 150 cc, 86 / 110 in 250 cc, as pre219. 50, 200, 400, 1200 % in proportion;
+  7 or 8 of 8 hit at 1200 % at 60 and 200 FPS, none flew through a kart. *Tempo* 0 stands until its life ends. Shield: 10 of 10 stopped.
+- **Consequences:** GS+34h (search) grows with *Reichweite* since before: a missile past the leader turns later (measured: at 300 % about 600 units until it has a target, at 1200 % about 2400).
+  From about 770 % its reach is above 15 m, so *Entkommen* is not possible with it.
+- Tests: `rocket_values.py`, `rocket_race.py`, `rocket_escape.py`, `rocket_look.py`, `rocket_page_look.py`, saves of pre219: `items_again.py`.

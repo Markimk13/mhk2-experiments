@@ -5,8 +5,8 @@ usage: items_presets.py <out dir> look | save[:<entry>...] | race:<entry>[:karts
 (MHK2_GAME=game_en, with the build's ghost_new.exe and an English text-20.csv, for the English pages;
 E2E_PLANNERS: the hex address the patcher prints as "planners at", default 8D9000)
 
-  look   the list with the cursor on each entry of the column "Fallen" (Enter: its values, the cursor, the
-         description), up, down, left and right in it, the grid of the last one, "Erweitert"; pictures.
+  look   the list with the cursor on each entry of the columns "Stärke" and "Fallen" (Enter: its values, the cursor, the
+         description), up, down, left and right in them, the grid of the last one, "Erweitert"; pictures.
   save   an entry 1..N chosen and saved in settings.dat (the game writes it at a race start), the game started
          anew: the same entry, the same values.
   race   the entry chosen on the list, then a championship race (150 cc, "Neue Box" 1 s, all karts driven by the
@@ -39,6 +39,11 @@ FAILS = []
 TRAPS = (P.PU_HOLE, P.PU_FAKE, P.PU_XFIELD)
 
 
+def comes(e):
+    """The items a kart gets with entry e (by its shares)."""
+    return tuple(i for i in range(P.ITEMS_N) if P.item_preset_values(e)[i])
+
+
 def check(what, got, want=True):
     print("%s  %s%s" % ("ok  " if got == want else "FAIL", what, "" if got == want else "   got %r, want %r" % (got, want)), flush=True)
     if got != want:
@@ -58,8 +63,8 @@ def look(out):
         its = C.items(g)
         print("list:", its)
         g.shot(os.path.join(out, "list.png"))
-        col = P.ITML_COLUMNS[3]
-        for e in col:
+        strong, col = P.ITML_COLUMNS[2], P.ITML_COLUMNS[3]
+        for e in strong + col:
             O.press(g, "select", L.item(e))
             check("entry %d (%s): chosen, its values, the cursor on Bearbeiten" % (e, T[L.name0 + e]),
                   (L.preset(g), L.get(g), C.sel(g)), (e, list(L.preset_values(e)), L.item_edit))
@@ -67,15 +72,23 @@ def look(out):
             t = O.texts(g)
             check("... its description", t[L.info], O.clean(T[P.TXT_ITML_INFO0 + e]))
             g.shot(os.path.join(out, "entry%d.png" % e))
-        for a, b in zip(col, col[1:]):
-            select(g, L.item(a)), C.nav(g, "down")
-            check("down from %d" % a, C.sel(g), L.item(b))
-            select(g, L.item(b)), C.nav(g, "up")
-            check("up from %d" % b, C.sel(g), L.item(a))
-        O.press(g, "left", L.item(col[0]))
-        check("left from the first: the column Stärke", C.sel(g), L.item(P.ITML_COLUMNS[2][0]))
-        O.press(g, "right", L.item(P.ITML_COLUMNS[2][0]))
-        check("... and right back", C.sel(g), L.item(col[0]))
+        for c in (strong, col):
+            for a, b in zip(c, c[1:]):
+                select(g, L.item(a)), C.nav(g, "down")
+                check("down from %d" % a, C.sel(g), L.item(b))
+                select(g, L.item(b)), C.nav(g, "up")
+                check("up from %d" % b, C.sel(g), L.item(a))
+        nav = P.itml_nav()
+        for e in strong + col:                           # left and right: the nearest one of the next column
+            for way, key in ((2, "left"), (3, "right")):
+                select(g, L.item(e))
+                O.press(g, key)
+                want = nav[way * P.ITML_NAV_N + L.item(e)]
+                while want <= P.LIST_SLOTS:              # the own column is empty: the game goes on from its item
+                    want = nav[way * P.ITML_NAV_N + want]
+                check("%s from %d" % (key, e), C.sel(g), want)
+        select(g, L.item(col[-1]))
+        O.press(g, "select", L.item(col[-1]))
         O.press(g, "select", L.item_edit)
         check("Bearbeiten: the grid", (g.menu_state(), O.texts(g)[-2]), (L.edit, T[L.name0 + col[-1]]))
         g.shot(os.path.join(out, "grid.png"))
@@ -135,6 +148,7 @@ def placed(g, car, spec_va, kind, special):
 def race(out, e, karts=20, secs=60):
     L = O.List("itml")
     values = dict(zip(P.ITEM_CELLS, P.item_preset_values(e)))
+    drawn = comes(e)
     f = {k: P.item_pct((P.ITEM_COL_HIT, k), values[(P.ITEM_COL_HIT, k)]) / 100 for k in TRAPS}
     g = O.start("itml")
     try:
@@ -201,7 +215,7 @@ def race(out, e, karts=20, secs=60):
         total = sum(got.values())
         print("  %.0f s of race, %d looks/s, %d karts" % (last - t0, looks / (time.time() - wall), n))
         print("  drawn: %s" % ", ".join("%s %d (%d special)" % (T[P.TXT_ITEM_NAME0 + k], got[k], special[k]) for k in sorted(got)))
-        check("only the three traps drawn", set(got), set(TRAPS))
+        check("only the items with a share drawn", set(got), set(drawn))
         want = values[(P.ITEM_COL_SPECIAL, P.PU_HOLE)]
         share = 100.0 * sum(special.values()) / max(total, 1)
         print("  special: %.0f %% of %d (the preset: %d %%)" % (share, total, want))

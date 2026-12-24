@@ -1,6 +1,6 @@
 """A recorder of items inside a test build, and what the item tests need around it (sandbox only).
 
-The build gets stubs in the slack of .mod200 that write one record per item a kart fires
+The build gets stubs in the slack of .mod200 (or, when that is too small, of the game's small code section _rwcseg) that write one record per item a kart fires
 (pu_create) and per hit of an item (pu_hit, all five kinds) into a ring behind .mod200d (the last
 section and the image get 4000h more bytes). So a test sees every event of every kart, also those
 between two of its own reads. Nothing of the game's or the patch's behaviour changes.
@@ -17,13 +17,14 @@ import struct
 import subprocess
 import sys
 
-TOOLS = os.path.dirname(os.path.abspath(__file__))
+TOOLS = os.environ.get("MHK2_TOOLS") or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
 sys.path.insert(0, os.path.join(TOOLS, "..", "..", "..", "tools"))
 import patch_200cc as P
 
 BASE = 0x400000
 GROW = 0x4000
+CODE = 0x300                             # room for the stubs
 N = 255                                  # records (a ring: the counter counts on)
 REC = 0x40
 REGS = {"eax": 0, "ecx": 1, "edx": 2, "ebx": 3, "esp": 4, "ebp": 5, "esi": 6, "edi": 7}
@@ -54,8 +55,13 @@ def add(d):
     ring = log_va(d)
     struct.pack_into("<I", d, o + 8, P.KART_SECTION_SIZE + GROW)
     struct.pack_into("<I", d, pe + 24 + 56, va + P.KART_SECTION_SIZE + GROW)
-    _, cvs, cva, crs, cro = s[".mod200"]
+    name = ".mod200"
+    _, cvs, cva, crs, cro = s[name]
     at = (cvs + 15) & ~15                          # the slack of the code section
+    if crs - at < CODE:
+        name = "_rwcseg"
+        _, cvs, cva, crs, cro = s[name]
+        at = (cvs + 15) & ~15
     code = bytearray()
     org = BASE + cva + at
 
@@ -112,11 +118,12 @@ def add(d):
         code += rel(0xE8, rec)
         code += b"\x61"
         code += bytes.fromhex("C2 0C 00")
-    assert at + len(code) <= crs, "no room behind .mod200: %d > %d" % (at + len(code), crs)
+    assert at + len(code) <= crs, "no room behind %s: %d > %d" % (name, at + len(code), crs)
     f = cro + at
-    assert not any(d[f:f + len(code)]), "the slack of .mod200 is used"
+    assert not any(d[f:f + len(code)]), "the slack of %s is used" % name
     d[f:f + len(code)] = code
-    struct.pack_into("<I", d, s[".mod200"][0] + 8, at + len(code))
+    assert len(code) <= CODE
+    struct.pack_into("<I", d, s[name][0] + 8, at + len(code))
     return ring
 
 
