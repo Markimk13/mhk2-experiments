@@ -486,6 +486,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_chbtn", 4),              # the button + 1 (CH_BTN_*) that Q or E keeps on the challenge tabs (ch_keep; 0: none)
             ("km_chseed", 4),             # the page that "Seed eingeben" was chosen on: PAGE_CH, PAGE_CHL
             ("km_chpics", 4 * 2),         # the pictures beside the challenge's lines: its track, its driver (rasters; 0: none; ch_lines, ch_pics)
+            ("km_chrows", 4),             # 1 while ch_build adds the challenge's lines: the page has a row for the preset (ch_lines)
             ("km_lrt", 4),                # how long left or right is held (float, s)
             ("km_lrrate", 4),             # the rate of left and right in this frame (float, s)
             ("km_steps", 4))              # the steps of the next change of a value (0 = 1; tune_step, vars_change)

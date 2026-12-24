@@ -8,7 +8,7 @@ A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004
   also gives them a better way to drive, and races you against up to 49 of them.
 - **Items**: a page for the items of your championships. It sets how soon item boxes come back,
   the share and strength of each item, and up to five variants of it.
-- **Challenge** (*Herausforderung*): a short race over one stretch of a track, with a random kart.
+- **Challenge** (*Herausforderung*): a short race over one stretch of a track, with a preset and a driver of your choice.
   You can save challenges and share their seed.
   The daily challenge is the same for all players on the same day.
 - **Own phantoms**: the game races you against your own best time trial. You need no helper
@@ -179,8 +179,8 @@ have up to five *variants* (*Varianten*), each with its own share, strengths and
 
 ![grid of the items](screenshots/29-item-grid.png)
 
-**Challenges.** *Race Mode → Challenge* (*Rennmodus → Herausforderung*) draws a short race: a
-stretch of a track, a driver and tuning values. *Daily* (*Täglich*) gives the same challenge to
+**Challenges.** *Race Mode → Challenge* (*Rennmodus → Herausforderung*) draws a short race
+over a stretch of a track. You choose a preset of the tuning class and a driver. *Daily* (*Täglich*) gives the same challenge to
 all players on one day, and your best run of the day becomes the phantom. *Save* (*Speichern*)
 keeps a challenge to play it
 again later. → [Challenges](docs/challenges.md)

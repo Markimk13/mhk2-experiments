@@ -65,11 +65,13 @@ def emit_hot_hint(a):
     # What the keys do on the selected item -> eax = one of HOT_BACK, + HOT_R (0: neither does anything). It has to say what
     # hot_go, hot_list and vars_hot do. Clobbers ecx, edx, edi.
     ins(a, f"hot_what:; mov ecx,{SEL}; xor eax,eax; test ecx,ecx; jl hot_what_out; imul edx,ecx,{MENU_ITEM_SIZE}; add edx,{ITEMS}; cmp [edx],0; je hot_what_out",
-        f"mov ecx,[esi+0x140]; cmp ecx,{PAGE_VARS}; je. vars_what; mov eax,{HOT_GAME + HOT_R}",
+        f"mov ecx,[esi+0x140]; cmp ecx,{PAGE_VARS}; je. vars_what; cmp ecx,{PAGE_CH}; je hot_what_ch; cmp ecx,{PAGE_CHL}; je hot_what_ch; mov eax,{HOT_GAME + HOT_R}",
         *(f"cmp ecx,{p}; je hot_what_out" for p in (PAGE_TUNING, PAGE_FIGL, PAGE_ITML)),
         f"call tab_of; mov eax,{HOT_GAME + HOT_R}; je hot_what_out",
         # an edit page: R on a value only, Entf also on its buttons
-        "call hot_from; push eax", f"mov eax,{SEL}; call tune_item_row; test eax,eax; pop eax; jl hot_what_out; or eax,{HOT_R}", "hot_what_out:; ret")
+        "call hot_from; push eax", f"mov eax,{SEL}; call tune_item_row; test eax,eax; pop eax; jl hot_what_out; or eax,{HOT_R}", "hot_what_out:; ret",
+        # the challenge pages: on the rows of the preset and the driver, the only arrow items there (ch_row_input)
+        f"hot_what_ch:; cmp [edx],3; jne hot_what_out; mov eax,{HOT_GAME + HOT_R}; ret")
     assert HOT_R == 1
 
     # The preset that the values of an edit page came from (hot_default, "Zurücksetzen") -> eax = HOT_SAVED for an own one,

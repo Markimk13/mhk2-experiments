@@ -234,6 +234,12 @@ versions stay.
   (1 to 8). All 800 000 seeds give different stretches. You can type the space or leave it out. Old
   seeds do not work any more. The list of saved challenges starts empty, and today's best time is gone once.
   ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44)) → [Challenges](docs/challenges.md#challenges-with-friends)
+- **Challenges:** on *Zufall* (random) you choose the preset and the driver yourself, with two rows below the tabs. The seed gives only
+  the stretch. Your best time counts for the seed and the preset, with every driver, and the phantom shows who drove it.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#preset-and-driver)
+- **Challenges:** *Täglich* (daily) has one of the presets every other day, and random tuning values on the other days. Its driver
+  is still the same for everybody. A challenge with a preset has no medals yet.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
 - **Challenges:** the length of a stretch changes on every track now. Before, *Fabrik* (factory) always had 882 m, and
   now it has 504 to 882 m. *Täglich* has another track every day. ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44))
   → [Challenges](docs/challenges.md#the-race)
@@ -391,9 +397,10 @@ versions stay.
 ### For developers
 
 - Challenges: draw version 1 is changed in place: track, start and length come from the seed's digits through a
-  bijection, the driver and the values from a generator. The saved challenges are in the new file
-  `data\Phantom\challenges2.dat`. The marker of the best time of the day in `settings.dat` is `DAY2`. The patch leaves
-  the old `challenges.dat` alone. ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44))
+  bijection. The driver and the values are the player's choice, or come from the day. The saved challenges are in the new file
+  `data\Phantom\challenges3.dat`, their phantoms in `chal-<seed>-<preset>.mhk2`. The marker of the best time of the day in
+  `settings.dat` is `DAY3`. The patch leaves the old `challenges.dat` alone.
+  ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
   → [How it works](docs/how-it-works.md#challenges)
 - The contact code gives a contact at a switched-off edge the normal of its triangle, also when
   the body is almost flat above the road (0x4F5AFE, 0x4EF9CC, 0x4EFA2A). This includes

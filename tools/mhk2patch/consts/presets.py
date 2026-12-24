@@ -47,6 +47,17 @@ TUNE_PRESETS = (
     ("Maximale Energie", (400, 1000, 400, 400, 400, 200, 800, 100)),   # 1.13: every kart value at its maximum
 )
 TUNE_PRESET_DEFAULT = 4         # "250 cc"
+# Challenges with a preset (#45). A daily one draws from the presets that are not slower than 150 cc (user, 2026-11-27: "too
+# boring otherwise").
+CH_DAY_PRESETS = tuple(k for k, (name, _) in enumerate(TUNE_PRESETS) if name not in ("50 cc", "100 cc", "Federgewicht", "Schnecke"))
+assert len(CH_DAY_PRESETS) == 16
+# Their medals, as CH_PACE_PAIR and CH_PACE_LOSS for the sets: the lap time per track and preset, the standing start per
+# preset. 0 = not measured: a challenge with it has no medals anywhere. The factor of the driver (CH_PACE_CHAR) counts only
+# in a daily challenge, which fixes the driver.
+CH_PACE_PRESET = ((0.0,) * len(TUNE_PRESETS),) * len(CH_PATHS)
+CH_PACE_PRESET_LOSS = (0.0,) * len(TUNE_PRESETS)
+CH_PACE_COLS = CH_SET_COUNT + len(TUNE_PRESETS)          # a row of the table in the game: the sets, then the presets (CH_SET)
+assert len(CH_PACE_PRESET) == len(CH_PATHS) and all(len(laps) == len(TUNE_PRESETS) for laps in CH_PACE_PRESET + (CH_PACE_PRESET_LOSS,))
 # The first eight values fill the names of rank 4 and 5; "Tempo" of "Gegner" (patch 1.9) is the
 # character of rank 1 (+0A0h), the marker that of rank 5 (+0B0h).
 assert TUNE_VALUES + 4 * PRESET_VALUES == TUNE_MARK - 0x10 and TUNE_VALUES + 4 * len(TUNE_ROWS) <= TUNE_MARK

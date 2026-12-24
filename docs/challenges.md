@@ -2,8 +2,8 @@
 
 # Challenges
 
-A challenge is a short time trial over one stretch of a track. The game draws the track, the
-stretch, your driver and the tuning values. The daily challenge is the same for all players on
+A challenge is a short time trial over one stretch of a track. The game draws the track and the
+stretch. You choose a preset of the tuning class and a driver. The daily challenge is the same for all players on
 the same day. The game keeps your best run of a challenge as a phantom, and you can save
 challenges to play them again later.
 
@@ -21,10 +21,11 @@ The page has three tabs at the top: *Daily* (*Täglich*), *Random* (*Zufall*) an
 
 1. Choose a tab with ← and →, with *Q* and *E*, or click it. *Daily* shows the challenge of the day, *Random* draws
    a new challenge.
-2. Read the challenge on the page: the track, the length of the stretch, where it starts, your
-   driver, the tuning values and the three medal times. The picture on the left shows the track,
-   the picture on the right shows the driver.
-3. Press ↓ or Enter to go to *Next* (*Weiter*). Press Enter again to start the race.
+2. On *Random*, press ↓ or Enter to go to the rows *Preset* (*Vorlage*) and *Driver* (*Fahrer*). Choose with ← and →, see
+   [Preset and driver](#preset-and-driver).
+3. Read the challenge on the page: the track, the length of the stretch, where it starts and the
+   tuning values. The picture on the left shows the track, the picture on the right shows the driver.
+4. Press ↓ until *Next* (*Weiter*) is selected. Press Enter to start the race.
 
 The buttons are in the same places on all three tabs. A selected button stays selected when you
 press *Q* or *E*. Only *Save* and *Delete* are not on every tab. The selection moves to *Next* if the new tab does
@@ -35,13 +36,29 @@ class, track, driver and tuning values are back when you leave.
 
 | Tab or button | What it does |
 | --- | --- |
-| *Daily* | Shows the challenge of the day. All players get the same one on the same day. It changes at midnight UTC (1:00 in Germany in winter, 2:00 in summer). The page shows its date. |
+| *Daily* | Shows the challenge of the day. All players get the same one on the same day, with the same driver and the same tuning values. It changes at midnight UTC (1:00 in Germany in winter, 2:00 in summer). The page shows its date. |
 | *Random* | Draws a new random challenge each time you choose the tab. For another one, go to the next tab and back, or click *Random* again. The page shows its seed. |
 | *Saved list* | Shows the list of your saved challenges. See [Saved challenges](#saved-challenges). |
 | *Enter seed* (*Seed eingeben*) | Opens a page for the seed of a random challenge, see [Challenges with friends](#challenges-with-friends). |
 | *Save* (*Speichern*) | Saves the challenge on the page. After that, the button says *Saved* (*Gespeichert*). On *Saved list*, the button *Delete* (*Löschen*) is in its place. |
 | *Next* | Starts the race. |
 | *Back* | Goes back to the page *Race Mode* (*Rennmodus*). |
+
+### Preset and driver
+
+*Random* has two rows below the tabs. Both choices stay until you change them, also after you close the game.
+
+| Row | Values | Default | What it does |
+| --- | --- | --- | --- |
+| *Preset* | The 20 built-in presets of the [Tuning class](tuning-class.md), from *50 cc* to *Maximum Energy* (*Maximale Energie*) | *250 cc* | Sets the tuning values of your kart. The best time and the phantom belong to the seed and the preset. The same seed with another preset is another challenge. |
+| *Driver* | The seven drivers of the game | Your own driver | Sets who drives. The best time counts for all drivers together. |
+
+← and → choose the next value, and so does a click on an arrow. *R* chooses a random value, *Del* (*Entf*) goes back to the default.
+The stretch and its seed stay the same.
+
+*Daily* shows the same two lines, but you cannot change them. Of two days in a row, one has a preset. The other
+one has random tuning values: *Preset: none (random values)* (*keine (zufällige Werte)*). The daily challenge never uses the slow presets *50 cc*,
+*100 cc*, *Featherweight* (*Federgewicht*) and *Snail* (*Schnecke*).
 
 ## The race
 
@@ -51,19 +68,19 @@ class, track, driver and tuning values are back when you leave.
 - **Metres to go.** The top left shows *340 m to go* (*Noch 340 m*) instead of the lap.
 - **The times.** The top right shows three lines: *Time* (*Zeit*), the time of the next medal and *Best Time*
   (*Bestzeit*), your best time of the challenge. The next medal is the one above your best time: *Bronze*, *Silver*
-  or *Gold*. After you win gold, this line is gone. There is no *Lap* (*Runde*), because a challenge has no laps.
+  or *Gold*. After you win gold, this line is gone. A challenge without medals never has it. There is no *Lap* (*Runde*), because a challenge has no laps.
 - **The minimap.** It shows the stretch in magenta and the finish in white. The rest of the
   track is grey.
 - **The pause page.** It shows the challenge: *Daily challenge* (*Tägliche Herausforderung*) with
   the date and your best time of the day, or *Random challenge* (*Zufällige Herausforderung*)
   with its seed. Below are the tuning values, the top speed, the track, the stretch, your
-  driver and the medal times.
-- **The kart.** A challenge always uses the tuning class, with values that are hard but drivable.
+  driver, the preset and the medal times.
+- **The kart.** A challenge always uses the tuning class. The random values of a daily challenge are hard but drivable.
   The tuning page would call them *Pushing the limits* (*Am Limit*) or *Right at the limit* (*Hart am Limit*)
-  ([Tuning class](tuning-class.md)). The kart is at least as fast as in 150 cc. The switch
+  ([Tuning class](tuning-class.md)). That kart is at least as fast as in 150 cc. The switch
   *60 FPS driving physics* (*60-FPS-Fahrphysik*) is on for the race.
 - **The top speed.** The challenge page shows the top speed on a road with full grip. On snow,
-  sand and ice, the kart is slower. A challenge never gives values that make the kart crawl on
+  sand and ice, the kart is slower. The random values of a daily challenge never make the kart crawl on
   its track.
 - **The power can.** Every challenge race gives you one power can when the race starts. Fire it
   with the power-up key, at the place where it gains the most time. *Repeat Race* (*Rennen wiederholen*) gives
@@ -78,7 +95,10 @@ class, track, driver and tuning values are back when you leave.
 
 ## Medals
 
-Every challenge has three times: *Gold*, *Silver* (*Silber*) and *Bronze*. The challenge page and
+Only the daily challenges with random tuning values have medals. The presets have no measured
+times yet, so a challenge with a preset shows no medal times and gives no medal. Your driver always cheers at its finish.
+
+A challenge with medals has three times: *Gold*, *Silver* (*Silber*) and *Bronze*. The challenge page and
 the pause page show them. The result page shows the medal that your time won:
 
 | Your time | The result page shows |
@@ -104,13 +124,13 @@ gold, you need a run that is 10 % faster.
 ## Records and phantoms
 
 Every challenge has a best time and a phantom: your best run of that challenge. The next race
-of the same challenge shows the phantom, with the driver of the challenge.
+of the same challenge shows the phantom, with the driver who drove it.
 
 - **Daily.** The page shows your best time of the day. The phantom file is
   `data\Phantom\daily-<day>.mhk2`. A new day starts without a time and without a phantom.
-- **Random.** The game keeps your best time and phantom until you draw the next challenge. Press
-  *Save* to keep them. The phantom file is `data\Phantom\chal-current.mhk2`, and
-  `data\Phantom\chal-<seed>.mhk2` after you save the challenge.
+- **Random.** The game keeps your best time and phantom until you draw the next challenge or choose another preset. Press
+  *Save* to keep them. Each preset has its own best time and phantom. The phantom file is `data\Phantom\chal-current.mhk2`, and
+  `data\Phantom\chal-<seed>-<preset>.mhk2` after you save the challenge.
 - **Normal records.** A challenge never changes your records, your highscore lists or the
   phantoms of your time trials.
 
@@ -127,11 +147,14 @@ Choose the tab *Saved list* on the challenge page to see them. The newest is at 
 1. Press ↓ or Enter to go from the tab into the list. Press ↑ and ↓ to choose a challenge. The list shows
    4 rows and scrolls when you go past its first or last row.
 2. Read the challenge below the list: its values, medal times and your best time. The pictures
-   show its track and its driver.
-3. Press Enter. The selection moves to *Next*, and the challenge stays chosen.
-4. Press Enter again to start the race, or ← for *Delete* (*Löschen*).
+   show its track and its driver. The challenge has the preset you saved it with.
+3. To change the driver, press ↓ after the last challenge, or click an arrow of the row *Driver*. The row is below
+   the list. A daily challenge has its fixed driver.
+4. Press Enter on a challenge. The selection moves to *Next*, and the challenge stays chosen.
+5. Press Enter again to start the race, or ← for *Delete* (*Löschen*).
 
-Each row shows the track, the length of the stretch, where it starts and the top speed. A daily
+Each row shows the track, the length of the stretch, where it starts and the preset. A daily challenge without a preset
+shows the top speed there. A daily
 challenge has its date in front, for example *28/11* (German: *28.11.*). Your best time stands to the right of
 the row, in the colour of its medal: gold, silver or bronze.
 
@@ -146,11 +169,12 @@ the row, in the colour of its medal: gold, silver or bronze.
 ## Challenges with friends
 
 The challenge page shows the seed of a random challenge, for example *seed 341 720*. Give this
-number to a friend. Then you both can drive the same challenge:
+number and the name of your preset to a friend. Then you both can drive the same challenge:
 
 1. Choose *Enter seed* on any tab.
 2. Type the six digits of the seed, with or without the space.
-3. Press *Next*. The tab *Random* shows the challenge of that seed.
+3. Press *Next*. The tab *Random* shows the stretch of that seed.
+4. Choose the same preset. The driver can be another one.
 
 Esc takes you back to the tab you came from, with its challenge. A seed has exactly six
 digits, and the first digit is 1 to 8. For any other number, the page says so in orange above the field and keeps your digits.
@@ -162,7 +186,7 @@ the same stretch. Seeds of version 1.13 and earlier do not work any more.
 
 - The phantom files of earlier days stay in `data\Phantom`. You can delete them, unless you
   saved the challenge of that day.
-- The list of saved challenges is the file `data\Phantom\challenges2.dat`. Copy it with your
+- The list of saved challenges is the file `data\Phantom\challenges3.dat`. Copy it with your
   phantoms to keep your saved challenges. The older file `challenges.dat` belongs to version 1.13 and earlier. The patch does not
   use it any more, and you can delete it.
 - **Medal times.** The times come from computer karts and from the runs of one player. On some
@@ -203,7 +227,7 @@ and so are the lengths between the shortest and the longest one:
 | Swamp | 974 to 1600 m |
 | The other four tracks | 1000 to 1600 m |
 
-The draw skips 53 of the 512 pairs of set and track, about one in ten:
+The draw of a daily challenge skips 53 of the 512 pairs of set and track, about one in ten:
 
 - pairs where the computer karts reach less than 0.8 of the usual share of the top speed on that
   track. One example is set 7 on the snow track: little grip on a road with little grip. The

@@ -17,7 +17,7 @@ CH_ACTIVE, CH_START, CH_LEN, CH_DONE, CH_LAST, CH_LO, CH_HI, CH_DAY, CH_METRES, 
 # CH_ACTIVE: a challenge is drawn; GameParameters then hold its settings (CH_SWAP) and CH_SAVE the
 # player's own. CH_DAY: the day of a daily challenge (days since 1601, UTC), 0 for a random one.
 # CH_METRES: the metres the HUD shows last (for the tests). CH_SEED: the generator's state (driver and
-# tuning set), CH_SEED0: the six-digit seed drawn (the pages show it for a random challenge).
+# tuning of a daily one), CH_SEED0: the six-digit seed drawn (the pages show it for a random challenge).
 # CH_FROM: the challenge page was left with "Zurück" (the race mode page then selects its button).
 CH_NEWBEST = CH_DATA + 0x34    # the last daily run became the best of the day (ch_promote)
 CH_CAN = CH_DATA + 0x38        # the power can of this race was given (ch_finish; ch_grid clears it)
@@ -26,16 +26,17 @@ CH_CAN = CH_DATA + 0x38        # the power can of this race was given (ch_finish
 # fire key (0x4330FA..0x433129); the car reset at the race start and restart (0x436F21) clears it.
 CAR_HELD_POWERUP, POWERUP_CAN = 0x270, 7
 CAR_ACTIVE_POWERUP = 0x274         # the power-up working now (Blaulicht, Schutzschild, Turbodose while on), -1: none
-CH_SET = CH_DATA + 0x3C        # the index of the drawn tuning set (ch_draw)
+CH_SET = CH_DATA + 0x3C        # the column of the pace tables (ch_draw): the tuning set 0..63, or CH_SET_COUNT + the preset
 CH_SAVE = CH_DATA + 0x40
-CH_MEDALS = CH_DATA + 0x80     # three floats: the gold, silver and bronze times of the draw (ch_medals)
+CH_MEDALS = CH_DATA + 0x80     # three floats: the gold, silver and bronze times of the draw (ch_medals); all 0: not measured, no medals
 assert CH_SAVE + 4 * 13 <= CH_MEDALS
 # Saved challenges (patch 1.12, user 2026-11-30): every challenge has a best time and a phantom
 # now, not only the daily one. CH_BEST is the best time of the challenge drawn (0: none yet),
 # CH_SAVED its entry in the list file STR_CHL_FILE (-1: not saved). A saved challenge is one
-# entry of CHL_ENTRY bytes (CHL_FIELDS); the file grows without a limit. Phantoms: daily
-# daily-<day>.mhk2 (as before), a saved random one chal-<seed>.mhk2, the random one drawn last
-# chal-current.mhk2 (copied to chal-<seed>.mhk2 when it is saved after its race).
+# entry of CHL_ENTRY bytes (CHL_FIELDS); the file grows without a limit. A random challenge is a seed and a preset
+# (1.14, #45): the same seed with another preset is another entry. The driver splits nothing. Phantoms: daily
+# daily-<day>.mhk2 (as before), a saved random one chal-<seed>-<preset>.mhk2, the random one drawn last
+# chal-current.mhk2 (copied to chal-<seed>-<preset>.mhk2 when it is saved after its race).
 CH_BEST = CH_DATA + 0x90
 CH_SAVED = CH_DATA + 0x94
 CHL_TOP = CH_DATA + 0x98       # the list page: the first entry it shows (entries count newest first)
@@ -44,21 +45,23 @@ CHL_COUNT = CH_DATA + 0xA0     # ... the number of entries when the page was bui
 CHL_PREV = CH_DATA + 0xA4      # ... the item selected when the page was built
 CH_LINES_DY = CH_DATA + 0xA8   # added to the y of the challenge's lines (the list page shows them lower)
 CH_VER = CH_DATA + 0xAC        # the draw version of the challenge drawn (CH_DRAW_VERSION)
-assert CH_VER + 4 <= CH_DATA + 0x100             # the update check's block follows at CH_DATA + 100h
+CH_PRESET = CH_DATA + 0xF4     # (+B0h..+F3h: the stats of extras.py) the preset (number in TUNE_PRESETS) of the challenge drawn, -1: a daily one with a tuning set
+CH_BESTCHAR = CH_DATA + 0xF8   # who drove the best time CH_BEST: the driver of the phantom (ch_ghostchar, ch_ghostcar)
+assert CH_BESTCHAR + 4 <= CH_DATA + 0x100             # the update check's block follows at CH_DATA + 100h
 CHL_ENTRY = 0x20
 CHL_FIELDS = ("day", "seed", "best", "track", "metres", "start", "kmh", "char")   # dwords; day 0 = random, best a float
-# "char" holds the draw version in its bits 8..15 (since 1.12-pre, 2026-12-01).
-CHL_VER_SHIFT = 8
-# A new file since the six-digit seeds (1.14): the entries of challenges.dat hold seeds of the old draw, which would be
-# other challenges now. The patch leaves the old file alone.
-STR_CHL_FILE = "data\\Phantom\\challenges2.dat"
-STR_CHAL_FMT = "data\\Phantom\\chal-%u.mhk2"
+# "char": bits 0..7 who drove the best time, 8..15 the draw version, 16..23 the preset + 1 (0: a tuning set).
+CHL_VER_SHIFT, CHL_PRESET_SHIFT = 8, 16
+# A new file whenever its entries would be other challenges now: challenges.dat has seeds of the old draw, challenges2.dat
+# entries without a preset (both only before 1.14 was out). The patch leaves the old files alone.
+STR_CHL_FILE = "data\\Phantom\\challenges3.dat"
+STR_CHAL_FMT = "data\\Phantom\\chal-%u-%u.mhk2"    # seed, preset
 STR_CHAL_CUR = "data\\Phantom\\chal-current.mhk2"
 PAGE_CHL = 0x23
 CHL_ROWS = 4                  # 6 until the tab row (1.14) took the room above them
-CHL_Y_ROW0, CHL_Y_ROW_STEP = 156, 26
-CHL_Y_COUNT = 256
-CHL_LINES_DY = 30
+CHL_Y_ROW0, CHL_Y_ROW_STEP = 152, 25
+CHL_Y_COUNT, CHL_X_COUNT = 248, 222.0       # right of the row of the driver, below the times
+CHL_LINES_DY = 32
 # the buttons below the challenge, in the same places on all three tabs (user, 2026-12-23): "Seed eingeben", "Speichern" (on
 # Gespeicherte "Löschen"), "Weiter", and "Zurück" below them; Q and E keep the one selected (ch_keep)
 CH_X_BOTTOM, CH_Y_BOTTOM, CH_Y_BACK = (-245.0, 0.0, 245.0), 510, 550
@@ -81,6 +84,7 @@ CH_TABS = 3
 CH_Y_TABS = 116
 CH_X_TABS = (-200.0, 0.0, 200.0)
 CHL_ITEM_TAB0 = CHL_ITEM_BACK + 1             # the list page's tabs
+CHL_ITEM_DRIVER = CHL_ITEM_TAB0 + CH_TABS      # ... and the row of the driver (none on an empty list)
 TXT_CH_TAB, TXT_CH_TAB_ON = 730, 733          # 730..732 the tabs, 733..735 the active one
 CH_TAB_SCALE, CH_TAB_GREY, CH_TAB_ORANGE = 0.8, "160 160 160 255", "255 170 0 255"
 # The question before a delete or an overwrite (issue #22): page 26h, built for CONF_KIND. Item 0
@@ -143,7 +147,20 @@ TXT_TWO_PLAYERS = 284
 # of the patch's mode: the patch names it "Duel" (user, 2026-12-02)
 TXT_DUEL = 285
 CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST, CH_ITEM_SEED, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(7)   # 0..2 the tabs, then CH_BTN_*
-CH_Y_LINES = (250, 310, 400, 440)    # track and driver, the values, the medals, the best time of the day
+CH_Y_LINES = (250, 310, 400, 440)    # track and seed or date, the values, the medals, the best time (without medals in their place)
+# The rows of the preset and of the driver (1.14, #45): on Zufall arrow items behind the buttons (left / right, a click on
+# an arrow, R, Entf), on Täglich labels, since the day fixes both. Gespeicherte has only the row of the driver
+# (CHL_ITEM_DRIVER). ch_row_add, ch_row_input; the row's number: 0 the preset, 1 the driver.
+CH_ITEM_ROW0 = CH_ITEM_BACK + 1
+CH_ROWS = 2
+CH_Y_ROWS = (164, 200)
+CHL_Y_DRIVER = 248
+TXT_CH_ROW0 = 1271              # 1271, 1272 the arrow items, 1273, 1274 the labels
+TXT_CH_ROW2 = TXT_CH_ROW0 + CH_ROWS
+TXT_CH_PRESET_SET = 1275        # in place of the preset's name: a daily challenge with a tuning set
+TXT_CH_PART_PRESET = 1276       # "Vorlage: %s, " in front of the seed or the date on the pages without a row for it
+TXT_CHL_KMH = 1277              # a row of the list: the top speed in place of the preset's name
+TXT_CH_P_PRESET, TXT_CH_P_MEDALS_ON = 1278, 1279     # the pause page: the preset's line, the medals behind it
 (TXT_CH_MODE, TXT_CH_TITLE, TXT_CH_RANDOM, TXT_CH_DAILY, TXT_CH_DRAW, TXT_CH_BEST,
  TXT_CH_BEST_NONE) = range(150, 157)
 TXT_CH_CHAR0 = 160              # 160..166: the names of the seven characters (karts.txt order)
@@ -155,6 +172,7 @@ TXT_CH_P_DRAW = 167
 # "Neue Bestzeit!".
 TXT_CH_R_TIME, TXT_CH_R_BEST, TXT_CH_R_NEW = 168, 169, 170
 CH_R_Y = (220, 270, 320)
+CH_R_Y_NONE = 270                # ... without medal times (not measured): in the medal's place
 CH_R_Y_BEST2 = 370              # the best time's line below a two-line medal line (silver, bronze, none: the next medal's time)
 CH_R_NEW_COLOR = "<color 80 255 80 255>%s</color>"
 # Medals: the challenge page (171) and the pause page (172) show the three times; the result shows
@@ -201,10 +219,12 @@ CH_LEN_TAB = tuple((min(CH_STRETCH_M[0] / p, CH_STRETCH_SHARE[0]),
 # from the block's number (CH_DAILY_MUL); so two days in a row never have the same track, also from one block to the next.
 CH_DAILY_MUL, CH_DAY_MUL = 0x9E3779B1, 40503
 assert CH_DAY_MUL % 2 and CH_DAY_MUL % 5
-# The driver (% 7) and the set (% CH_SET_COUNT, again while it is out on the track) come from an xorshift32 generator. It
-# starts from the seed of a random challenge, from the day (with this bit) of a daily one, mixed by ch_mix, so they do not
-# depend on each other's numbers.
-CH_DAY_KEY = 0x80000000
+# The seed fixes the stretch only (1.14, #45). The preset and the driver of a random challenge are the player's choice
+# (CH_PICK); its CH_PRESET is set before ch_draw. A daily challenge fixes both from the day: an xorshift32 generator starts
+# from the day with the bit CH_DAY_KEY, mixed by ch_mix; the driver is its first number % 7. Of the two days 2n and
+# 2n + 1 one has a preset of CH_DAY_PRESETS (the next number % 16), the other one of the sets (% CH_SET_COUNT, again
+# while it is out on the track); which one, bit 0 of the mixed n | CH_PAIR_KEY says.
+CH_DAY_KEY, CH_PAIR_KEY = 0x80000000, 0x40000000
 # ch_mix: MurmurHash3's finalizer (fmix32), a bijection. A random seed is the mixed tick count % CH_SEED_COUNT +
 # CH_SEED_FIRST: the tick count alone grew by the milliseconds between two clicks (user, 2026-12-01: "always increased
 # by about 700").
@@ -213,7 +233,8 @@ CH_MIX_SHIFT = (16, 13, 16)
 # Draw versions: version 1 was changed in place for the six-digit seeds (1.14, user 2026-12-24: nobody else had the patch
 # yet); the 32-bit seeds of 1.11..1.14-pre are gone. A saved challenge stores its version (CHL_VER_SHIFT). A typed text
 # that has not exactly six digits is no seed: longer ones stay free for later draw versions. Everything the draw reads
-# belongs to it: the constants above, the 7 characters, the sets CH_SETS_V1, the pairs CH_PAIR_OUT. The medal tables
+# belongs to it: the constants above, the 7 characters, the sets CH_SETS_V1, the pairs CH_PAIR_OUT, CH_DAY_PRESETS and
+# the values of the presets. The medal tables
 # (CH_PACE_*) are no part of it, they only move the medal times. Once others play it, a change of the draw is a new
 # version.
 CH_DRAW_VERSION = 1
@@ -378,7 +399,12 @@ CH_PACE_SHAPE = (
 )
 # The best time of the day: in a highscore entry the game never reaches (50 cc, track 60).
 DAILY_ENTRY = 0x234 + 59 * 0xB4     # 2BB0h: marker, day, best time (float)
-DAILY_MAGIC = 0x32594144            # "DAY2" ("DAYC" up to the six-digit seeds: a best time of the old draw)
+DAILY_MAGIC = 0x33594144            # "DAY3" ("DAYC", "DAY2" before 1.14: best times of other draws)
+# The preset and the driver chosen for random challenges, kept in settings.dat behind the best time of the day: bits 0..7
+# the preset, 8..15 the driver (7 and more: the player's own one, until another is chosen), 16..31 the marker.
+CH_PICK = DAILY_ENTRY + 0x10
+CH_PICK_MAGIC = 0x4350              # "PC"
+CH_PICK_OWN = 0xFF
 STR_DAILY_FMT = "data\\Phantom\\daily-%d.mhk2"
 CH_BAND = 0.008                 # progress around the finish drawn in its colour
 # ARGB. Magenta, far from the kart dots on the minimap (red, blue, green); yellow was too close to
@@ -433,5 +459,9 @@ TXT_CH_HUD_MEDAL = 1267         # 1267..1269: gold, silver, bronze
 # header of the class's and track's phantom file (0x4099B1). A challenge's phantom always has the
 # challenge's driver (the daily draw fixes it), so in a challenge it is player 1's character.
 CH_GHOSTCHAR_HOOK, CH_GHOSTCHAR_ORIG = 0x004099B1, "8B AC 07 EC A9 00 00"
+# The car reset (race start and restart) builds each car again, with its own character and name (0x4343E0): the phantom's
+# car takes the driver of the best time there, who can be another one since the race started (ch_ghostcar).
+CH_GHOSTCAR_HOOK, CH_GHOSTCAR_ORIG = 0x00437048, "8B 86 30 03 00 00"
+CH_CAR_NAMES = ("moorhuhn", "lesshuhn", "moorfrosch", "pumpkin", "snowman", "turtle", "hank")
 CH_DAYS_1601_TO_0 = 584694      # days from 1601-01-01 to the civil_from_days epoch (0000-03-01)
 TXT_TOP_PAUSE = (207, 208)      # on the pause page: behind the values (tuning class), below the class line (others)

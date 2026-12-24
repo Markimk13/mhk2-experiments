@@ -76,14 +76,10 @@ def challenge_stretch(seed):
     return t - 1 & 7, k, j
 
 
-def challenge_draw(seed, day=0):
-    """What the game draws for a seed (mirrors ch_draw): track, start, length (share of the path),
-    character, the eight tuning values. day: of a daily challenge (its character and values come from
-    the day), 0 for a random one."""
-    track, k, j = challenge_stretch(seed)
-    lo, step = CH_LEN_TAB[track]
-    share = _f32(_f32(j * _f32(step)) + _f32(lo))
-    state = challenge_mix(day | CH_DAY_KEY if day else seed)
+def challenge_day_tuning(day, track):
+    """(character, column) of the daily challenge of a day on its track (mirrors ch_draw): the column of the pace tables
+    (CH_SET), 0..63 a tuning set, CH_SET_COUNT + k the preset k."""
+    state = challenge_mix(day | CH_DAY_KEY)
 
     def nxt():
         nonlocal state
@@ -92,10 +88,28 @@ def challenge_draw(seed, day=0):
         state ^= (state << 5) & 0xFFFFFFFF
         return state
     char = nxt() % 7
+    if (challenge_mix(day >> 1 | CH_PAIR_KEY) ^ day) & 1:
+        return char, CH_SET_COUNT + CH_DAY_PRESETS[nxt() % len(CH_DAY_PRESETS)]
     s = nxt() % CH_SET_COUNT
     while CH_PAIR_OUT[track] >> s & 1:   # a set the computer karts drive badly on this track
         s = nxt() % CH_SET_COUNT
-    return track, _f32(k / CH_STARTS), share, char, challenge_sets()[s]
+    return char, s
+
+
+def challenge_values(col):
+    """The eight tuning values of a column of the pace tables: a set or a preset."""
+    return challenge_sets()[col] if col < CH_SET_COUNT else TUNE_PRESETS[col - CH_SET_COUNT][1]
+
+
+def challenge_draw(seed, day=0, preset=TUNE_PRESET_DEFAULT, char=0):
+    """What the game draws for a seed (mirrors ch_draw): track, start, length (share of the path),
+    character, the eight tuning values. day: of a daily challenge (its character and values come from
+    the day), 0 for a random one (they are the player's choice: preset, char)."""
+    track, k, j = challenge_stretch(seed)
+    lo, step = CH_LEN_TAB[track]
+    share = _f32(_f32(j * _f32(step)) + _f32(lo))
+    char, col = challenge_day_tuning(day, track) if day else (char, CH_SET_COUNT + preset)
+    return track, _f32(k / CH_STARTS), share, char, challenge_values(col)
 
 
 def challenge_percent(start):
@@ -121,17 +135,24 @@ def _f32(x):
     return struct.unpack("<f", struct.pack("<f", x))[0]
 
 
-def challenge_medals(seed, day=0):
+def challenge_medals(seed, day=0, preset=TUNE_PRESET_DEFAULT):
     """The gold, silver and bronze times of a draw (mirrors ch_medals): each medal a factor on
-    the reference time (challenge_ref), rounded to hundredths, plus CH_MEDAL_UP hundredths."""
-    track, start, share, char, _ = challenge_draw(seed, day)
-    ref = challenge_ref(track, start, share, char, _draw_set(seed, day))
+    the reference time (challenge_ref), rounded to hundredths, plus CH_MEDAL_UP hundredths. (0, 0, 0) with a preset that is
+    not measured on the track: no medals."""
+    track, start, share, char, _ = challenge_draw(seed, day, preset)
+    ref = challenge_ref(track, start, share, char if day else None, _draw_set(seed, day, preset))
+    if not ref:
+        return 0.0, 0.0, 0.0
     return tuple((round(ref * f * 100) + CH_MEDAL_UP) / 100 for f in CH_MEDAL_FACTORS)
 
 
 def challenge_ref(track, start, share, char, s):
     """The computer karts' time over a stretch: (lap time of set s on the track * share of the
-    lap time over the stretch + standing loss of the set) * factor of the character."""
+    lap time over the stretch + standing loss of the set) * factor of the character (None: 1, the player's choice).
+    s: a column of the pace tables (challenge_day_tuning); 0 when it is not measured."""
+    laps, loss = CH_PACE_PAIR[track] + CH_PACE_PRESET[track], CH_PACE_LOSS + CH_PACE_PRESET_LOSS
+    if not laps[s]:
+        return 0.0
     cum = challenge_pace_cum()[track]
 
     def c(p):
@@ -139,12 +160,12 @@ def challenge_ref(track, start, share, char, s):
         return cum[j] + (p * 64 - j) * (cum[j + 1] - cum[j])
     e = _f32(start + share)
     part = c(e - 1.0) + 1.0 if e >= 1.0 else c(e)
-    return ((part - c(start)) * CH_PACE_PAIR[track][s] + CH_PACE_LOSS[s]) * CH_PACE_CHAR[char]
+    return ((part - c(start)) * laps[s] + loss[s]) * (1.0 if char is None else CH_PACE_CHAR[char])
 
 
-def _draw_set(seed, day=0):
-    """The index of the tuning set a seed draws (the set of challenge_draw)."""
-    return challenge_sets().index(challenge_draw(seed, day)[4])
+def _draw_set(seed, day=0, preset=TUNE_PRESET_DEFAULT):
+    """The column of the pace tables of a draw (CH_SET in the game): its tuning set, or CH_SET_COUNT + its preset."""
+    return challenge_day_tuning(day, challenge_stretch(seed)[0])[1] if day else CH_SET_COUNT + preset
 
 
 def challenge_parse_seed(text):

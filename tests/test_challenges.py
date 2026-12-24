@@ -3,11 +3,12 @@ import functools
 import json
 import os
 import unittest
+from unittest import mock
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import (CH_DRAW_VERSION, CH_LENGTHS, CH_PAIR_OUT, CH_PATHS, CH_SEED_COUNT, CH_SEED_FIRST,
-                              CH_STARTS)
+from mhk2patch.consts import (CH_DAY_PRESETS, CH_DRAW_VERSION, CH_LENGTHS, CH_PAIR_OUT, CH_PATHS, CH_SEED_COUNT,
+                              CH_SEED_FIRST, CH_SET_COUNT, CH_STARTS, TUNE_PRESETS)
 
 DAY0 = 155492                       # 2026-09-21
 
@@ -18,15 +19,15 @@ model.challenge_pace_cum = functools.lru_cache(None)(model.challenge_pace_cum)
 
 class Draws(unittest.TestCase):
     """The snapshot (draw_snapshot.py fixture writes it) shows a change of the draw by accident. Version 1 was changed in
-    place for the six-digit seeds (1.14). Once others play it, a change needs a new draw version."""
+    place for the six-digit seeds and the free choice of preset and driver (1.14). Once others play it, a change needs a new draw version."""
 
     def test_draws_match_snapshot(self):
         with open(os.path.join(helpers.FIXTURES, "challenge_draws_v1.json"), encoding="utf-8") as f:
             snap = json.load(f)
         self.assertGreaterEqual(len(snap["draws"]), 200)
         for key, want in snap["draws"].items():
-            seed, day = (int(x) for x in key.split("/"))
-            track, start, share, char, values = model.challenge_draw(seed, day)
+            seed, day, preset = (int(x) for x in key.split("/"))
+            track, start, share, char, values = model.challenge_draw(seed, day, preset)
             self.assertEqual([track, start, share, char, list(values)], want, "seed %d, day %d" % (seed, day))
             if day:
                 self.assertEqual(model.challenge_daily_seed(day), seed, day)
@@ -66,18 +67,37 @@ class Draws(unittest.TestCase):
         self.assertLess(near, 2000 * 0.02)                       # independent draws: about 1 %
 
     def test_draw_skips_bad_pairs(self):
-        sets = model.challenge_sets()
-        for seed in range(CH_SEED_FIRST, CH_SEED_FIRST + CH_SEED_COUNT, 1201):
-            for day in (0, DAY0 + seed % 1000):
-                track, _, _, _, values = model.challenge_draw(seed, day)
-                self.assertFalse(CH_PAIR_OUT[track] >> sets.index(values) & 1, seed)
+        for day in range(DAY0, DAY0 + 8000):
+            track = model.challenge_stretch(model.challenge_daily_seed(day))[0]
+            _, col = model.challenge_day_tuning(day, track)
+            self.assertFalse(col < CH_SET_COUNT and CH_PAIR_OUT[track] >> col & 1, day)
+
+    def test_random_draw_is_the_players_choice(self):
+        """The seed fixes the stretch only: the same with every preset and driver."""
+        stretch = model.challenge_draw(341720)[:3]
+        for preset, (_, values) in enumerate(TUNE_PRESETS):
+            for char in range(7):
+                self.assertEqual(model.challenge_draw(341720, 0, preset, char), stretch + (char, values))
 
     def test_medals_in_order(self):
-        for seed in range(CH_SEED_FIRST, CH_SEED_FIRST + CH_SEED_COUNT, 16001):
-            gold, silver, bronze = model.challenge_medals(seed)
+        for day in range(DAY0, DAY0 + 200):
+            seed = model.challenge_daily_seed(day)
+            gold, silver, bronze = model.challenge_medals(seed, day)
+            if model._draw_set(seed, day) >= CH_SET_COUNT and not gold:
+                self.assertEqual((silver, bronze), (0, 0))       # a preset that is not measured
+                continue
             self.assertLess(0, gold)
             self.assertLessEqual(gold, silver)
             self.assertLessEqual(silver, bronze)
+
+    def test_medals_of_a_preset(self):
+        """A lap time in CH_PACE_PRESET is all that a preset's medals need; the player's driver does not count."""
+        laps = tuple(tuple(50.0 if (t, k) == (2, 5) else 0.0 for k in range(len(TUNE_PRESETS))) for t in range(8))
+        with mock.patch.object(model, "CH_PACE_PRESET", laps):
+            gold, silver, bronze = model.challenge_medals(341720, 0, 5)
+            self.assertTrue(0 < gold < silver < bronze < 100)
+            self.assertEqual(model.challenge_medals(341720, 0, 6), (0, 0, 0))
+            self.assertEqual(model.challenge_medals(441720, 0, 5), (0, 0, 0))
 
     def test_percent(self):
         self.assertEqual([model.challenge_percent(model._f32(k / 400)) for k in (0, 1, 3, 4, 200, 399)], [0, 0, 1, 1, 50, 100])
@@ -114,10 +134,18 @@ class Seeds(unittest.TestCase):
         self.assertTrue(all(len(set(tracks[k:k + 8])) == 8 for k in range(first, 99992, 8)))
 
     def test_daily_driver_and_set(self):
-        draws = [model.challenge_draw(model.challenge_daily_seed(d), d) for d in range(DAY0, DAY0 + 1400)]
-        self.assertGreater(min(sum(x[3] == c for x in draws) for c in range(7)), 140)       # 200 each on average
-        self.assertEqual(len({x[4] for x in draws}), 63)        # all sets but 13, which is out on every track
-        self.assertLess(sum(a[3] == b[3] for a, b in zip(draws, draws[1:])), 280)           # 200 on average
+        draws = [model.challenge_day_tuning(d, model.challenge_daily_seed(d) // 100000 - 1) for d in range(DAY0, DAY0 + 2800)]
+        self.assertGreater(min(sum(char == c for char, _ in draws) for c in range(7)), 320)      # 400 each on average
+        self.assertLess(sum(a[0] == b[0] for a, b in zip(draws, draws[1:])), 480)                # 400 on average
+        kind = [col >= CH_SET_COUNT for _, col in draws]
+        self.assertTrue(all(a != b for a, b in zip(kind[DAY0 % 2::2], kind[DAY0 % 2 + 1::2])))   # one of two days a preset
+        self.assertTrue(600 < sum(kind[::2]) < 800)                                             # ... not always the same one
+        self.assertEqual(len({col for _, col in draws if col < CH_SET_COUNT}), 63)              # all sets but 13, which is out on every track
+        self.assertEqual({col - CH_SET_COUNT for _, col in draws if col >= CH_SET_COUNT}, set(CH_DAY_PRESETS))
+
+    def test_daily_presets(self):
+        self.assertEqual({TUNE_PRESETS[k][0] for k in range(len(TUNE_PRESETS)) if k not in CH_DAY_PRESETS},
+                         {"50 cc", "100 cc", "Federgewicht", "Schnecke"})
 
 
 class Dates(unittest.TestCase):
@@ -161,6 +189,18 @@ class Tabs(unittest.TestCase):
         self.assertEqual(CHL_ITEM_TAB0, CHL_ITEM_BACK + 1)
         self.assertLess(CHL_ITEM_TAB0 + CH_TABS, 0x80)
 
+    def test_rows(self):
+        from mhk2patch import consts as c
+        # the rows of the preset and the driver: behind the buttons and tabs, so that no other item moves
+        self.assertEqual((c.CH_ITEM_ROW0, c.CHL_ITEM_DRIVER), (c.CH_ITEM_BACK + 1, c.CHL_ITEM_TAB0 + c.CH_TABS))
+        ys = (c.CH_Y_TABS,) + c.CH_Y_ROWS + (c.CH_Y_LINES[0],)
+        self.assertTrue(all(b - a >= 36 for a, b in zip(ys, ys[1:])), ys)
+        # what an entry keeps in one dword: driver, draw version, preset + 1
+        self.assertLess(len(c.TUNE_PRESETS) + 1, 256)
+        self.assertEqual((c.CHL_VER_SHIFT, c.CHL_PRESET_SHIFT), (8, 16))
+        # the choice lies in the highscore row of the daily best time, behind its 12 bytes
+        self.assertTrue(12 <= c.CH_PICK - c.DAILY_ENTRY <= 0xB0)
+
     def test_buttons(self):
         from mhk2patch import consts as c
         from mhk2patch.texts import TEXTS, text_overrides
@@ -173,6 +213,18 @@ class Tabs(unittest.TestCase):
         self.assertEqual(list(c.CH_X_BOTTOM), sorted(c.CH_X_BOTTOM))
         for lang in TEXTS:                                            # nothing says "Spielen" any more
             self.assertNotIn({"de": "Spielen", "en": "Play"}[lang], dict(text_overrides(lang, "1.14", lines_only=True)).values(), lang)
+
+    def test_runtime_fields_apart(self):
+        """The fields of the challenge block, the stats' among them: no two at one address, CH_MEDALS its three floats alone."""
+        from mhk2patch import consts as c
+        block = {}
+        for name, v in vars(c).items():
+            if name.isupper() and isinstance(v, int) and c.CH_DATA < v < c.CH_DATA + 0x100:
+                block.setdefault(v, []).append(name)
+        self.assertEqual({hex(v): n for v, n in block.items() if len(n) > 1}, {})
+        self.assertIn(c.CH_PRESET, block)
+        self.assertIn(c.RT_N_HIT, block)
+        self.assertFalse(set(range(c.CH_MEDALS + 1, c.CH_MEDALS + 12)) & set(block))
 
     def test_pictures(self):
         from mhk2patch import consts as c

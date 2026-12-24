@@ -130,6 +130,7 @@ def emit_race(a):
     t_mem(a, "D8", 3, CH_MEDALS + 8, "fcomp       dword ptr %s")
     fpu_flags(a, 0x41)
     a.raw("0F 95 44 24 1B", "setne       byte ptr [esp+1Bh]")                    # +4: ebp pushed
+    ins(a, f"cmp [ebp+{at(a, CH_MEDALS)}],0; jne ch_finish_cheer; mov byte [esp+0x1B],1", "ch_finish_cheer:")     # no medals: as in a time trial
     a.call("st_finish")
     a.raw("5D", "pop         ebp")
     a.jmp(CH_FINISH_GO)
@@ -254,15 +255,25 @@ def emit_result(a):
     a.raw("C2 0C 00", "ret         0Ch")
 
     # The phantom's driver at race start (in place of "mov ebp,[edi+eax+0A9ECh]", eax =
-    # GameParameters): in a challenge player 1's character, the driver of every challenge phantom.
+    # GameParameters): in a challenge who drove its best time.
     a.label("ch_ghostchar")
     a.call("tune_base")
     t_active(a)
+    a.jcc_short("je", "ch_ghostchar_game")
+    ins(a, f"mov ebp,[ebp+{at(a, CH_BESTCHAR)}]; ret")
+    a.label("ch_ghostchar_game")
     a.raw("8B AC 07 EC A9 00 00", "mov         ebp,dword ptr [edi+eax+0000A9ECh]")   # displaced
-    a.jcc_short("je", "ch_ghostchar_done")
-    a.raw("8B 68 58", "mov         ebp,dword ptr [eax+58h]")
-    a.label("ch_ghostchar_done")
     a.raw("C3", "ret")
+
+    # The car reset loads each car's kart again (in place of "mov eax,[esi+330h]", esi = the car, its name is pushed):
+    # the phantom in a challenge gets the driver of the best time, which a run since the race start may have set.
+    # Frame after the pushes: +0 eax, +4 ebp, +8 the return address, +0Ch the name.
+    a.label("ch_ghostcar")
+    a.raw("8B 86 30 03 00 00", "mov         eax,dword ptr [esi+00000330h]")        # displaced
+    ins(a, "cmp byte [esi+0x2AC],0; je ch_ghostcar_out; push ebp; call tune_base")
+    t_active(a)
+    ins(a, f"je ch_ghostcar_done; mov eax,[ebp+{at(a, CH_BESTCHAR)}]; mov [esi+0x330],eax; push eax; shl eax,4; lea eax,[ebp+eax+{at(a, 'ch_car_names')}]; mov [esp+0x0C],eax; pop eax",
+        "ch_ghostcar_done:; pop ebp", "ch_ghostcar_out:; ret")
 
     # The result overlay (esi = menu): in a challenge no lap lines, but "Deine Zeit" and, in a
     # daily one, the best time of the day or "Neue Bestzeit!". Frame: +0 a std::string, +40h the
@@ -324,6 +335,7 @@ def emit_result(a):
     a.raw("BF " + _le(RS_Y), "mov         edi,%s" % _imm(RS_Y))
     t_active(a)
     a.jcc_short("je", "rs_line_y")
+    ins(a, f"mov edi,{RS_Y_CH_NONE}; cmp [ebp+{at(a, CH_MEDALS)}],0; je rs_line_y")       # no medal times
     a.raw("BF " + _le(RS_Y_CH), "mov         edi,%s" % _imm(RS_Y_CH))
     a.raw("D9 83 " + _le(PHANTOM_RUN + 0x58), "fld         dword ptr [ebx+%08Xh]" % (PHANTOM_RUN + 0x58))
     t_mem(a, "D8", 3, CH_MEDALS, "fcomp       dword ptr %s")
@@ -387,8 +399,8 @@ def emit_result(a):
     a.jmp(CH_HUDBEST_BACK)
 
     # eax = the next better medal than the challenge's best time (0 gold, 1 silver, 2 bronze: also without a best time),
-    # -1 with gold. The times are positive floats, so they compare like integers. ebp = tune_T. Clobbers edx.
-    ins(a, f"ch_next_medal:; mov edx,[ebp+{at(a, CH_BEST)}]; mov eax,2; test edx,edx; je ch_next_medal_out",
+    # -1 with gold or without medal times. The times are positive floats, so they compare like integers. ebp = tune_T. Clobbers edx.
+    ins(a, f"ch_next_medal:; or eax,-1; cmp [ebp+{at(a, CH_MEDALS)}],0; je ch_next_medal_out; mov edx,[ebp+{at(a, CH_BEST)}]; mov eax,2; test edx,edx; je ch_next_medal_out",
         *(f"cmp edx,[ebp+{at(a, CH_MEDALS + 4 * k)}]; ja ch_next_medal_out; dec eax" for k in (2, 1, 0)), "ch_next_medal_out:; ret")
 
     # The lap line top right: in a challenge the next better medal (the lap time is the total time there), no line with gold.
@@ -472,6 +484,7 @@ def emit_result(a):
     a.raw("81 EC 40 01 00 00", "sub         esp,140h")
     time_line(a, PHANTOM_RUN + 0x58, TXT_CH_R_TIME)
     result_label(a, CH_R_Y[0])
+    ins(a, f"mov edi,{TXT_CH_R_NONE}; cmp [ebp+{at(a, CH_MEDALS)}],0; je. ch_result_nomedal")       # no medal times: no such line
     # the medal won (the texts TXT_CH_R_GOLD.. follow each other), or none; silver, bronze and none
     # with the time of the next better medal
     a.raw("BF " + _le(TXT_CH_R_GOLD), "mov         edi,%s" % _imm(TXT_CH_R_GOLD))
@@ -511,6 +524,7 @@ def emit_result(a):
     a.raw("83 C4 08", "add         esp,8")
     a.label("ch_result_medal")
     result_label(a, CH_R_Y[1])
+    a.label("ch_result_nomedal")
     t_mem(a, "8B", 1, CH_NEWBEST, "mov         ecx,dword ptr %s")
     a.raw("85 C9", "test        ecx,ecx")
     a.jcc_short("je", "ch_result_best")
@@ -547,6 +561,7 @@ def emit_result(a):
     a.raw("8B CC", "mov         ecx,esp")
     a.call(STR_DTOR)
     a.label("ch_result_line")
+    ins(a, f"mov edx,{CH_R_Y_NONE}; cmp [ebp+{at(a, CH_MEDALS)}],0; je ch_result_line_y")
     a.raw("BA " + _le(CH_R_Y[2]), "mov         edx,%s" % _imm(CH_R_Y[2]))
     a.raw("81 FF " + _le(TXT_CH_R_GOLD), "cmp         edi,%s" % _imm(TXT_CH_R_GOLD))
     a.jcc_short("je", "ch_result_line_y")
@@ -732,7 +747,12 @@ def emit_pause(a):
     a.call(STR_DTOR)
     a.raw("8D 4C 24 20", "lea         ecx,[esp+20h]")
     a.call(STR_DTOR)
-    # the medals behind them (strings at +0, +20h, +40h, their texts at +170h..+178h)
+    # a second line: the preset (its name at +0), unless a daily one has a tuning set, and the medals, if there are any
+    ins(a, f"mov eax,[ebp+{at(a, CH_PRESET)}]; test eax,eax; js pause_ch_nopreset; mov edx,esp; call tune_preset_name; mov edx,edi",
+        "pause_ch_end3:; cmp byte [edx],0; je pause_ch_preset; inc edx; jmp pause_ch_end3",
+        f"pause_ch_preset:; mov eax,esp; push eax; push {TXT_CH_P_PRESET}; push edx; call tune_printf; add esp,12", "pause_ch_nopreset:",
+        f"cmp [ebp+{at(a, CH_MEDALS)}],0; je. pause_ch_add")
+    # (strings at +0, +20h, +40h, their texts at +170h..+178h)
     medal_times(a, 0x170)
     a.raw("8B D7", "mov         edx,edi")
     a.label("pause_ch_end2")
@@ -744,11 +764,12 @@ def emit_pause(a):
     a.raw("FF B4 24 78 01 00 00", "push        dword ptr [esp+00000178h]")    # bronze
     a.raw("FF B4 24 78 01 00 00", "push        dword ptr [esp+00000178h]")    # silver
     a.raw("FF B4 24 78 01 00 00", "push        dword ptr [esp+00000178h]")    # gold
-    a.raw("68 " + _le(TXT_CH_P_MEDALS), "push        %s" % _imm(TXT_CH_P_MEDALS))
+    ins(a, f"mov eax,{TXT_CH_P_MEDALS}; cmp [ebp+{at(a, CH_PRESET)}],0; jl pause_ch_medals_id; mov eax,{TXT_CH_P_MEDALS_ON}", "pause_ch_medals_id:; push eax")
     a.raw("52", "push        edx")
     a.call("tune_printf")
     a.raw("83 C4 14", "add         esp,14h")
     medal_strings_free(a)
+    a.label("pause_ch_add")
     a.raw("68 " + _le(PAUSE_Y_VALUES), "push        %s" % _imm(PAUSE_Y_VALUES))
     a.raw("8D 84 24 84 01 00 00", "lea         eax,[esp+00000184h]")
     a.raw("50", "push        eax")
@@ -780,12 +801,13 @@ def emit_ghost_and_swap(a):
         a.jcc_short("je", "ch_ghost%d_fmt" % k)
         a.call("ch_phantom_fmt")                      # the best run of this challenge
         a.label("ch_ghost%d_fmt" % k)
+        a.raw("52", "push        edx")
         a.raw("50", "push        eax")
         a.raw("51", "push        ecx")
-        a.raw("8D 84 24 " + _le(str_off + 0x28), "lea         eax,[esp+%08Xh]" % (str_off + 0x28))
+        a.raw("8D 84 24 " + _le(str_off + 0x2C), "lea         eax,[esp+%08Xh]" % (str_off + 0x2C))
         a.raw("50", "push        eax")
         a.call(STR_FORMAT)
-        a.raw("83 C4 0C", "add         esp,0Ch")
+        a.raw("83 C4 10", "add         esp,10h")
         a.jmp_short("ch_ghost%d_done" % k)
         a.label("ch_ghost%d_class" % k)
         a.call(GP_GET)

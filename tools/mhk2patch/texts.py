@@ -143,7 +143,7 @@ TEXTS = {
         "opp": "Gegner", "resets": "Strecke", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
         "ch_left": "Noch %d m",
         "ch_mode": "Herausforderung", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
-        "ch_draw": "Strecke: %s, %d m ab %d %%<br>Fahrer: %s",
+        "ch_draw": "Strecke: %s, %d m ab %d %%",
         "ch_best": "Deine Bestzeit heute: %s", "ch_best_none": "Heute noch keine Zeit",
         "ch_p_daily": "Tägliche Herausforderung:", "ch_p_random": "Zufällige Herausforderung:",
         "ch_p_date": "%02d.%02d.%d", "ch_l_date": "%02d.%02d.", "ch_p_best": "Bestzeit:", "ch_p_best_none": "noch keine Zeit",
@@ -156,13 +156,13 @@ TEXTS = {
         "conf_reset_info": ("Alle Zahlen der Statistik gehen auf null.<br>Deine Erfolge bleiben.",
                             "Alle Erfolge und ihr Stand gehen auf null.<br>Deine Statistik bleibt."),
         "st_reset": "Statistik zurücksetzen", "ach_reset": "Erfolge zurücksetzen",
-        "chl_title": "Gespeichert", "chl_row": "%s, %d m ab %d %%, %d km/h",
+        "chl_title": "Gespeichert", "chl_row": "%s, %d m ab %d %%, %s",
         "chl_empty": "Noch keine Herausforderung gespeichert",
         "chl_seed": "Seed eingeben", "chl_seed_title": "Seed eingeben",
         "chl_seed_prompt": "Gib den Seed einer Herausforderung ein:", "chl_count": "%d von %d",
         "chl_seed_bad": "Kein Seed (6 Ziffern, vorne 1 bis 8):",
         "ch_best_any": "Deine Bestzeit: %s", "ch_best_any_none": "Noch keine Zeit",
-        "ch_draw_seed": "Strecke: %s, %d m ab %d %%<br>Fahrer: %s, Seed %u %03u",
+        "ch_seed": "Seed %u %03u", "ch_preset": "Vorlage:", "ch_driver": "Fahrer:", "ch_preset_set": "keine (zufällige Werte)", "ch_part_preset": ", Vorlage: %s", "chl_kmh": "%d km/h",
         "rs": ("Spitze:", "Schnitt:", "Unfälle:", "Power-ups:", "%d eingesetzt, %d Treffer, %d-mal getroffen"),
         "st_popup": "Erfolg:", "st_button": "Statistik", "st_title": "Statistik", "ach_title": "Erfolge",
         "st_ach": "Erfolge: %d von %d", "st_none": "noch keiner",
@@ -518,7 +518,7 @@ TEXTS = {
         "opp": "Opponents", "resets": "Track", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
         "ch_left": "%d m to go",
         "ch_mode": "Challenge", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
-        "ch_draw": "Track: %s, %d m from %d %%<br>Driver: %s",
+        "ch_draw": "Track: %s, %d m from %d %%",
         "ch_best": "Your best time today: %s", "ch_best_none": "No time yet today",
         "ch_p_daily": "Daily challenge:", "ch_p_random": "Random challenge:",
         "ch_p_date": "%02d/%02d/%d", "ch_l_date": "%02d/%02d", "ch_p_best": "Best time:", "ch_p_best_none": "no time yet",
@@ -531,13 +531,13 @@ TEXTS = {
         "conf_reset_info": ("All numbers of the stats go back to zero.<br>Your achievements stay.",
                             "All achievements and their progress go back to zero.<br>Your stats stay."),
         "st_reset": "Reset stats", "ach_reset": "Reset achievements",
-        "chl_title": "Saved", "chl_row": "%s, %d m from %d %%, %d km/h",
+        "chl_title": "Saved", "chl_row": "%s, %d m from %d %%, %s",
         "chl_empty": "No challenge saved yet",
         "chl_seed": "Enter seed", "chl_seed_title": "Enter seed",
         "chl_seed_prompt": "Type the seed of a challenge:", "chl_count": "%d of %d",
         "chl_seed_bad": "Not a seed (6 digits, first 1 to 8):",
         "ch_best_any": "Your best time: %s", "ch_best_any_none": "No time yet",
-        "ch_draw_seed": "Track: %s, %d m from %d %%<br>Driver: %s, seed %u %03u",
+        "ch_seed": "Seed %u %03u", "ch_preset": "Preset:", "ch_driver": "Driver:", "ch_preset_set": "none (random values)", "ch_part_preset": ", preset: %s", "chl_kmh": "%d km/h",
         "rs": ("Top speed:", "Average:", "Crashes:", "Power-ups:", "%d used, %d hits, hit %d times"),
         "st_popup": "Achievement:", "st_button": "Stats", "st_title": "Stats", "ach_title": "Achievements",
         "st_ach": "Achievements: %d of %d", "st_none": "none yet",
@@ -955,8 +955,14 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CH_DRAW, "<scale 0.7>%s</scale>" % t["ch_draw"]),
         (TXT_CH_BEST, "<scale 0.7>%s</scale>" % (t["ch_best"] % "%s%s%s")),     # the time in its medal's colour
         (TXT_CH_BEST_NONE, "<scale 0.7>%s</scale>" % t["ch_best_none"]),
-        (TXT_CH_DRAW_SEED, "<scale 0.7>%s</scale>" % t["ch_draw_seed"]),
-        (TXT_CH_DRAW_DATE, "<scale 0.7>%s, %s</scale>" % (t["ch_draw"], t["ch_p_date"])),
+        (TXT_CH_DRAW_SEED, "<scale 0.7>%s<br>%s%%s</scale>" % (t["ch_draw"], t["ch_seed"])),
+        (TXT_CH_DRAW_DATE, "<scale 0.7>%s<br>%s%%s</scale>" % (t["ch_draw"], t["ch_p_date"])),
+        *((TXT_CH_ROW0 + k, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
+        *((TXT_CH_ROW2 + k, "<scale 0.8>%s %%s</scale>" % (TXT_GROUP % t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
+        (TXT_CH_PRESET_SET, t["ch_preset_set"]), (TXT_CH_PART_PRESET, t["ch_part_preset"]), (TXT_CHL_KMH, t["chl_kmh"]),
+        (TXT_CH_P_PRESET, "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % t["ch_preset"])),
+        (TXT_CH_P_MEDALS_ON, "<scale 0.5>, %s</scale>" % ", ".join(
+            "<color %s>%s:</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
         (TXT_CH_BEST_ANY, "<scale 0.7>%s</scale>" % (t["ch_best_any"] % "%s%s%s")),
         (TXT_CH_BEST_ANY_NONE, "<scale 0.7>%s</scale>" % t["ch_best_any_none"]),
         (TXT_CH_SAVE, t["ch_save"]), (TXT_CH_SAVED, "<valign center><scale 0.8><color 160 160 160 255>%s</color></scale>" % t["ch_saved"]),
@@ -1226,14 +1232,16 @@ def text_overrides(lang="de", version=None, lines_only=False):
             < PAUSE_FRAME - 0x180)   # the text at +180h
     assert (len(longest[TXT_PAUSE_VALUES].replace("%d.%02d", "4.00") % widest[1:]) + len(longest[TXT_TOP_PAUSE[0]] % 999)
             + len(longest[TXT_CH_P_DRAW] % ("x" * 0x1F, 9999, 100, "x" * 0x1F))
-            + len(longest[TXT_CH_P_MEDALS] % (("99:99:99",) * 3)) < PAUSE_FRAME - 0x180)
+            + len(longest[TXT_CH_P_PRESET] % ("x" * 0x1F)) + len(longest[TXT_CH_P_MEDALS_ON] % (("99:99:99",) * 3)) < PAUSE_FRAME - 0x180)
+    assert all(len(longest[TXT_CH_ROW0 + k] % ("x" * 0x1F)) < 0x80 for k in range(2 * CH_ROWS)) and len(longest[TXT_CH_PRESET_SET]) < 0x40
+    assert len(longest[TXT_CH_PART_PRESET] % ("x" * 0x1F)) < 0x60 and len(longest[TXT_CHL_KMH] % 9999) < 0x20
     assert len(longest[TXT_CH_VALUES].replace("%d.%02d", "4.00") % widest[1:]) + len(longest[TXT_CH_TOP] % 999) < 0x200
     assert len(longest[TXT_CH_MEDALS] % (("99:99:99",) * 3)) < 0x200
     assert all(len(longest[n] % "99:99:99") < 0x100 for n in (TXT_CH_R_NONE, TXT_CH_R_GOLD + 1, TXT_CH_R_GOLD + 2))
     tags = ("<color %s>" % max(CH_MEDAL_COLORS, key=len), "</color>")      # ch_tags around a best time
     assert len(longest[TXT_CH_P_DAILY] % ((31, 12, 30000) + (tags[0], "99:99:99", tags[1]))) < 0x100
     assert all(len(longest[n] % (tags[0], "99:99:99", tags[1])) < 0x100 for n in (TXT_CH_BEST, TXT_CH_R_BEST, TXT_CH_BEST_ANY))
-    assert len(longest[TXT_CHL_ROW_DAILY] % (31, 12, "x" * 0x1F, 9999, 100, 9999)) < 0x100
+    assert len(longest[TXT_CHL_ROW_DAILY] % (31, 12, "x" * 0x1F, 9999, 100, "x" * 0x1F)) < 0x100
     assert len(longest[TXT_CHL_TIME] % (tags[0], "99:99:99", tags[1])) < 0x100
     assert sorted(t["ach"]) == sorted(ACH)
     assert all(len(longest[n] % ((-2147483648,) * k)) < 0x200 for n, k in ((TXT_RS_TT, 3), (TXT_RS_RACE, 6)))
@@ -1245,8 +1253,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len(names) < ACH_NAMES_SIZE and len(longest[TXT_ACH_PRESETS] % (99, names)) < ACH_FRAME_TEXT
     assert all(len(longest[TXT_ACH_ROW] % ("255 255 255 255", longest[TXT_ACH_NAME0 + k])) < 0x100
                for k in range(len(ACHIEVEMENTS)))
-    assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d").replace("%03u", "%03d") % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 899, 999)) < 0x200
-    assert len(longest[TXT_CH_DRAW_DATE] % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 31, 12, 30000)) < 0x200
+    assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d").replace("%03u", "%03d") % ("x" * 0x1F, 9999, 100, 899, 999, "x" * 0x5F)) < 0x180
+    assert len(longest[TXT_CH_DRAW_DATE] % ("x" * 0x1F, 9999, 100, 31, 12, 30000, "x" * 0x5F)) < 0x180
     assert (len(longest[TXT_PAUSE_PLAIN] % ("x" * 0x1F, "x" * 0x1F)) + len(longest[TXT_TOP_PAUSE[1]] % 999)
             + len(longest[TXT_PAUSE_LINES[1]] % "<br>".join(erw_lines[1:]))
             < PAUSE_FRAME - 0x180)   # the text at +180h

@@ -4,7 +4,7 @@ challenge_list_page.
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
-from .ops import ins
+from .ops import at, ins
 
 
 def emit_file(a):
@@ -72,15 +72,20 @@ def emit_file(a):
     t_call_import(a, IMP_CLOSEHANDLE)
     a.raw("C3", "ret")
 
-    # The challenge drawn (CH_DAY, CH_SEED0, CH_VER): CH_SAVED = its entry or -1, CH_BEST = its best time
-    # (the entry's; a daily one of today: DAILY_ENTRY's) or 0. ebx = GameParameters, ebp = tune_T.
-    # Clobbers eax, ecx, edx.
+    # The draw version and the preset of the challenge drawn as an entry has them, without who drove (its last dword):
+    # eax. ebp = tune_T. Clobbers ecx.
+    ins(a, f"chl_key:; mov eax,[ebp+{at(a, CH_PRESET)}]; inc eax; shl eax,{CHL_PRESET_SHIFT}; mov ecx,[ebp+{at(a, CH_VER)}]; shl ecx,{CHL_VER_SHIFT}; or eax,ecx; ret")
+
+    # The challenge drawn (CH_DAY, CH_SEED0, CH_VER, CH_PRESET): CH_SAVED = its entry or -1, CH_BEST = its best time
+    # (the entry's; a daily one of today: DAILY_ENTRY's) or 0, CH_BESTCHAR = who drove it. ebx = GameParameters,
+    # ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("chl_find")
     a.raw("56", "push        esi")
     a.raw("57", "push        edi")
     a.raw("53", "push        ebx")
     t_store(a, CH_SAVED, 0xFFFFFFFF)
     t_store(a, CH_BEST, 0)
+    ins(a, f"mov eax,[ebx+0x58]; mov [ebp+{at(a, CH_BESTCHAR)}],eax")
     a.call("chl_open")
     a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
     a.jcc_near("je", "chl_find_daily")
@@ -104,9 +109,8 @@ def emit_file(a):
     a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")
     t_mem(a, "3B", 0, CH_SEED0, "cmp         eax,dword ptr %s")
     a.jcc_short("jne", "chl_find_next")
-    a.raw("0F B6 44 24 1D", "movzx       eax,byte ptr [esp+1Dh]")          # the entry's draw version
-    t_mem(a, "3B", 0, CH_VER, "cmp         eax,dword ptr %s")
-    a.jcc_short("jne", "chl_find_next")
+    ins(a, "call chl_key; xor eax,[esp+0x1C]; cmp eax,256; jae chl_find_next",       # who drove is what is left
+        f"cmp [esp+8],0; je chl_find_found; cmp eax,7; jae chl_find_found; mov [ebp+{at(a, CH_BESTCHAR)}],eax", "chl_find_found:")
     t_mem(a, "89", 3, CH_SAVED, "mov         dword ptr %s,ebx")
     a.raw("8B 44 24 08", "mov         eax,dword ptr [esp+8]")
     t_mem(a, "89", 0, CH_BEST, "mov         dword ptr %s,eax")
@@ -140,7 +144,7 @@ def emit_save_delete(a):
     """Saves the challenge drawn (ch_save), stores its best time (chl_set_best), deletes an entry
     (chl_delete)."""
     # Saves the challenge drawn, unless it is saved already: one entry at the end of the list
-    # file; a random one with a best time also gets its phantom (chal-current -> chal-<seed>).
+    # file; a random one with a best time also gets its phantom (chal-current -> chal-<seed>-<preset>).
     # ebx = GameParameters, ebp = tune_T. Keeps all registers.
     a.label("ch_save")
     a.raw("60", "pushad")
@@ -168,9 +172,8 @@ def emit_save_delete(a):
     a.raw("8D 93 " + _le(TUNE_VALUES), "lea         edx,[ebx+%08Xh]" % TUNE_VALUES)
     a.call("tune_top")
     a.raw("89 44 24 18", "mov         dword ptr [esp+18h],eax")
-    t_mem(a, "8B", 0, CH_VER, "mov         eax,dword ptr %s")
-    a.raw("C1 E0 %02X" % CHL_VER_SHIFT, "shl         eax,%s" % _imm(CHL_VER_SHIFT))
-    a.raw("0B 43 58", "or          eax,dword ptr [ebx+58h]")          # the character and the draw version
+    a.call("chl_key")
+    t_mem(a, "0B", 0, CH_BESTCHAR, "or          eax,dword ptr %s")          # who drove, the draw version, the preset
     a.raw("89 44 24 1C", "mov         dword ptr [esp+1Ch],eax")
     a.call("chl_open")
     a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
@@ -191,13 +194,14 @@ def emit_save_delete(a):
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "ch_save_free")
     a.raw("83 EC 40", "sub         esp,40h")
+    t_mem(a, "FF", 6, CH_PRESET, "push        dword ptr %s")
     t_mem(a, "FF", 6, CH_SEED0, "push        dword ptr %s")
     t_lea(a, "eax", "ch_chal_fmt")
     a.raw("50", "push        eax")
-    a.raw("8D 44 24 08", "lea         eax,[esp+8]")
+    a.raw("8D 44 24 0C", "lea         eax,[esp+0Ch]")
     a.raw("50", "push        eax")
     t_call_import(a, IMP_WSPRINTF)
-    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("83 C4 10", "add         esp,10h")
     a.raw("6A 00", "push        0")
     a.raw("8D 44 24 04", "lea         eax,[esp+4]")
     a.raw("50", "push        eax")
@@ -211,7 +215,7 @@ def emit_save_delete(a):
     a.raw("61", "popad")
     a.raw("C3", "ret")
 
-    # CH_BEST into the entry CH_SAVED of the list file. ebp = tune_T. Keeps all registers.
+    # CH_BEST and who drove it into the entry CH_SAVED of the list file. ebp = tune_T. Keeps all registers.
     a.label("chl_set_best")
     a.raw("60", "pushad")
     a.call("chl_open")
@@ -226,6 +230,7 @@ def emit_save_delete(a):
     a.call("chl_read")
     t_mem(a, "8B", 0, CH_BEST, "mov         eax,dword ptr %s")
     a.raw("89 44 24 08", "mov         dword ptr [esp+8],eax")
+    ins(a, f"mov eax,[ebp+{at(a, CH_BESTCHAR)}]; mov byte [esp+0x1C],al")
     a.raw("8B C6", "mov         eax,esi")
     t_mem(a, "8B", 1, CH_SAVED, "mov         ecx,dword ptr %s")
     a.call("chl_seek")
@@ -262,13 +267,14 @@ def emit_save_delete(a):
     a.raw("83 3C 24 00", "cmp         dword ptr [esp],0")
     a.jcc_short("jne", "chl_delete_saved")                # a daily phantom stays (the day's best)
     a.raw("83 EC 40", "sub         esp,40h")
-    a.raw("FF 74 24 44", "push        dword ptr [esp+44h]")     # the seed
+    ins(a, "movzx eax,byte [esp+0x5E]; dec eax; push eax")             # its preset
+    a.raw("FF 74 24 48", "push        dword ptr [esp+48h]")     # the seed
     t_lea(a, "eax", "ch_chal_fmt")
     a.raw("50", "push        eax")
-    a.raw("8D 44 24 08", "lea         eax,[esp+8]")
+    a.raw("8D 44 24 0C", "lea         eax,[esp+0Ch]")
     a.raw("50", "push        eax")
     t_call_import(a, IMP_WSPRINTF)
-    a.raw("83 C4 0C", "add         esp,0Ch")
+    a.raw("83 C4 10", "add         esp,10h")
     t_lea(a, "eax", "upd_kernel32")
     a.raw("50", "push        eax")
     t_call_import(a, IMP_LOADLIBRARY)
@@ -335,8 +341,8 @@ def emit_save_delete(a):
 def emit_seed(a):
     """The phantom file and the best time texts of the challenge drawn (ch_phantom_fmt,
     ch_best_ids); a typed seed (ch_parse, name_char)."""
-    # The phantom file of the challenge drawn: ecx = a wsprintf format, eax = its argument
-    # (daily-<day>, chal-<seed> when saved, chal-current). ebp = tune_T. Clobbers edx.
+    # The phantom file of the challenge drawn: ecx = a wsprintf format, eax, edx = its two arguments
+    # (daily-<day>, chal-<seed>-<preset> when saved, chal-current). ebp = tune_T.
     a.label("ch_phantom_fmt")
     t_mem(a, "8B", 0, CH_DAY, "mov         eax,dword ptr %s")
     t_lea(a, "ecx", "ch_daily_fmt")
@@ -349,6 +355,7 @@ def emit_seed(a):
     a.jcc_short("jns", "ch_phantom_fmt_done")
     t_lea(a, "ecx", "ch_chal_cur")
     a.label("ch_phantom_fmt_done")
+    t_mem(a, "8B", 2, CH_PRESET, "mov         edx,dword ptr %s")
     a.raw("C3", "ret")
 
     # The texts of the best time line: eax = with a time, edx = without one ("heute" for the
