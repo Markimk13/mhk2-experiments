@@ -1,4 +1,4 @@
-"""The challenge draw's Python mirror: a seed must give the same challenge in every later build."""
+"""The challenge draw's Python mirror: the 800000 six-digit seeds, the daily challenge, the draws of a snapshot."""
 import functools
 import json
 import os
@@ -6,55 +6,118 @@ import unittest
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import CH_DRAW_VERSION, CH_PAIR_OUT, CH_SEED_DIGITS
+from mhk2patch.consts import (CH_DRAW_VERSION, CH_LENGTHS, CH_PAIR_OUT, CH_PATHS, CH_SEED_COUNT, CH_SEED_FIRST,
+                              CH_STARTS)
+
+DAY0 = 155492                       # 2026-09-21
 
 # slow, and the same on every call
 model.challenge_sets = functools.lru_cache(None)(model.challenge_sets)
 model.challenge_pace_cum = functools.lru_cache(None)(model.challenge_pace_cum)
 
 
-class FrozenDraws(unittest.TestCase):
+class Draws(unittest.TestCase):
+    """The snapshot (draw_snapshot.py fixture writes it) shows a change of the draw by accident. Version 1 was changed in
+    place for the six-digit seeds (1.14). Once others play it, a change needs a new draw version."""
+
     def test_draws_match_snapshot(self):
         with open(os.path.join(helpers.FIXTURES, "challenge_draws_v1.json"), encoding="utf-8") as f:
-            draws = json.load(f)["draws"]
-        for seed, want in draws.items():
-            track, start, share, char, values = model.challenge_draw(int(seed))
-            self.assertEqual([track, start, share, char, list(values)], want, "seed %s" % seed)
+            snap = json.load(f)
+        self.assertGreaterEqual(len(snap["draws"]), 200)
+        for key, want in snap["draws"].items():
+            seed, day = (int(x) for x in key.split("/"))
+            track, start, share, char, values = model.challenge_draw(seed, day)
+            self.assertEqual([track, start, share, char, list(values)], want, "seed %d, day %d" % (seed, day))
+            if day:
+                self.assertEqual(model.challenge_daily_seed(day), seed, day)
+
+    def test_every_seed_its_own_stretch(self):
+        seen = bytearray(CH_SEED_COUNT)
+        for seed in range(CH_SEED_FIRST, CH_SEED_FIRST + CH_SEED_COUNT):
+            track, k, j = model.challenge_stretch(seed)
+            self.assertTrue(track == seed // 100000 - 1 and 0 <= k < CH_STARTS and 0 <= j < CH_LENGTHS, seed)
+            seen[(track * CH_STARTS + k) * CH_LENGTHS + j] = 1
+        self.assertEqual(sum(seen), 800000)                      # each (track, start, length) once
+
+    def test_lengths(self):
+        """The metres of #44: evenly from min(1000 m, 40 %) to min(1600 m, 70 %) of the path, every step another length."""
+        ends = {}
+        for track, path in enumerate(CH_PATHS):
+            shares = {}
+            for seed in range((track + 1) * 100000, (track + 2) * 100000):
+                j = model.challenge_stretch(seed)[2]
+                if j not in shares:
+                    shares[j] = model.challenge_draw(seed)[2]
+                    if len(shares) == CH_LENGTHS:
+                        break
+            metres = [round(shares[j] * path) for j in range(CH_LENGTHS)]
+            self.assertEqual(metres, sorted(set(metres)), track)
+            steps = [b - a for a, b in zip(metres, metres[1:])]
+            self.assertLessEqual(max(steps) - min(steps), 1, track)
+            ends[track] = (metres[0], metres[-1])
+        self.assertEqual(ends, {0: (889, 1555), 1: (720, 1259), 2: (1000, 1600), 3: (1000, 1600), 4: (504, 882),
+                                5: (1000, 1600), 6: (1000, 1600), 7: (974, 1600)})
+
+    def test_neighbours_differ(self):
+        near = 0
+        for seed in range(341000, 343000):
+            (_, k0, j0), (_, k1, j1) = model.challenge_stretch(seed), model.challenge_stretch(seed + 1)
+            near += min((k1 - k0) % 400, (k0 - k1) % 400) < 20 and abs(j1 - j0) < 13
+        self.assertLess(near, 2000 * 0.02)                       # independent draws: about 1 %
 
     def test_draw_skips_bad_pairs(self):
         sets = model.challenge_sets()
-        for seed in range(300):
-            track, _, _, _, values = model.challenge_draw(seed)
-            self.assertFalse(CH_PAIR_OUT[track] >> sets.index(values) & 1, seed)
+        for seed in range(CH_SEED_FIRST, CH_SEED_FIRST + CH_SEED_COUNT, 1201):
+            for day in (0, DAY0 + seed % 1000):
+                track, _, _, _, values = model.challenge_draw(seed, day)
+                self.assertFalse(CH_PAIR_OUT[track] >> sets.index(values) & 1, seed)
 
     def test_medals_in_order(self):
-        for seed in range(50):
+        for seed in range(CH_SEED_FIRST, CH_SEED_FIRST + CH_SEED_COUNT, 16001):
             gold, silver, bronze = model.challenge_medals(seed)
             self.assertLess(0, gold)
             self.assertLessEqual(gold, silver)
             self.assertLessEqual(silver, bronze)
 
+    def test_percent(self):
+        self.assertEqual([model.challenge_percent(model._f32(k / 400)) for k in (0, 1, 3, 4, 200, 399)], [0, 0, 1, 1, 50, 100])
+
 
 class Seeds(unittest.TestCase):
-    def test_text_round_trip(self):
-        for version in range(1, CH_DRAW_VERSION + 1):
-            for seed in (0, 1, 42, 123456789, 0xFFFFFFFF):
-                text = model.challenge_seed_text(version, seed)
-                self.assertEqual(model.challenge_parse_seed(text), (version, seed), text)
+    def test_text(self):
+        self.assertEqual(model.challenge_seed_text(341720), "341 720")
+        self.assertEqual(model.challenge_seed_text(500007), "500 007")
+        for seed in (100000, 341720, 899999):
+            for text in (model.challenge_seed_text(seed), str(seed), " %d " % seed):
+                self.assertEqual(model.challenge_parse_seed(text), (CH_DRAW_VERSION, seed), text)
 
     def test_bad_seeds(self):
-        self.assertIsNone(model.challenge_parse_seed("12a"))
-        self.assertIsNone(model.challenge_parse_seed("-5"))
-        self.assertIsNone(model.challenge_parse_seed("4294967296"))                    # 2^32
-        self.assertIsNone(model.challenge_parse_seed("%d%0*d" % (CH_DRAW_VERSION + 1, CH_SEED_DIGITS, 1)))
+        for text in ("", " ", "0", "34172", "3417201", "0341720", "041720", "099999", "900000", "999999", "34172a", "-34172",
+                     "341.720", "341-720", "4294967295", "10000341720"):
+            self.assertIsNone(model.challenge_parse_seed(text), text)
 
-    def test_leading_zeros(self):
-        self.assertEqual(model.challenge_parse_seed("0007"), (1, 7))
-        self.assertEqual(model.challenge_parse_seed(""), (1, 0))
+    def test_random_seeds(self):
+        seeds = [model.challenge_random_seed(t) for t in range(0, 4000000, 401)] + [model.challenge_random_seed(0xFFFFFFFF)]
+        self.assertTrue(all(CH_SEED_FIRST <= s < CH_SEED_FIRST + CH_SEED_COUNT for s in seeds))
+        tracks = [sum(s // 100000 == t for s in seeds) / len(seeds) for t in range(1, 9)]
+        self.assertTrue(all(0.11 < x < 0.14 for x in tracks), tracks)
 
-    def test_daily_seeds_differ(self):
-        seeds = {model.challenge_daily_seed(d) for d in range(154235, 154235 + 3000)}
-        self.assertEqual(len(seeds), 3000)
+    def test_daily(self):
+        """100000 days (273 years): a valid seed, none twice, another track every day, all eight tracks in each block of
+        eight days."""
+        seeds = [model.challenge_daily_seed(d) for d in range(DAY0, DAY0 + 100000)]
+        self.assertEqual(len(set(seeds)), 100000)
+        self.assertTrue(CH_SEED_FIRST <= min(seeds) and max(seeds) < CH_SEED_FIRST + CH_SEED_COUNT)
+        tracks = [s // 100000 for s in seeds]
+        self.assertFalse(any(a == b for a, b in zip(tracks, tracks[1:])))
+        first = -DAY0 % 8
+        self.assertTrue(all(len(set(tracks[k:k + 8])) == 8 for k in range(first, 99992, 8)))
+
+    def test_daily_driver_and_set(self):
+        draws = [model.challenge_draw(model.challenge_daily_seed(d), d) for d in range(DAY0, DAY0 + 1400)]
+        self.assertGreater(min(sum(x[3] == c for x in draws) for c in range(7)), 140)       # 200 each on average
+        self.assertEqual(len({x[4] for x in draws}), 63)        # all sets but 13, which is out on every track
+        self.assertLess(sum(a[3] == b[3] for a, b in zip(draws, draws[1:])), 280)           # 200 on average
 
 
 class Dates(unittest.TestCase):

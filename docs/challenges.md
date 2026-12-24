@@ -46,8 +46,8 @@ class, track, driver and tuning values are back when you leave.
 ## The race
 
 - **The stretch.** You start somewhere on the track, not on the start line. The stretch is
-  1000 to 1600 m long, which is 30 % to 70 % of the track. At 200 to 250 km/h, it takes 15 to
-  30 seconds.
+  1000 to 1600 m long. On a short track it is shorter, at most 70 % of the track: on *Factory* (*Fabrik*) 504 to
+  882 m. At 200 to 250 km/h, most stretches take 15 to 30 seconds.
 - **Metres to go.** The top left shows *340 m to go* (*Noch 340 m*) instead of the lap.
 - **The times.** The top right shows three lines: *Time* (*Zeit*), the time of the next medal and *Best Time*
   (*Bestzeit*), your best time of the challenge. The next medal is the one above your best time: *Bronze*, *Silver*
@@ -145,24 +145,26 @@ the row, in the colour of its medal: gold, silver or bronze.
 
 ## Challenges with friends
 
-The challenge page shows the seed of a random challenge, for example *seed 532718*. Give this
+The challenge page shows the seed of a random challenge, for example *seed 341 720*. Give this
 number to a friend. Then you both can drive the same challenge:
 
 1. Choose *Enter seed* on any tab.
-2. Type the seed. The field takes only digits.
+2. Type the six digits of the seed, with or without the space.
 3. Press *Next*. The tab *Random* shows the challenge of that seed.
 
-Esc takes you back to the tab you came from, with its challenge. A seed is a number from 0 to 4294967295. For
-any other number, the page says so in orange above the field and keeps your digits.
+Esc takes you back to the tab you came from, with its challenge. A seed has exactly six
+digits, and the first digit is 1 to 8. For any other number, the page says so in orange above the field and keeps your digits.
 
-A seed gives the same challenge in every later version of the patch.
+The first digit is the track: 1 is the first track of the game, 8 is the last one. No two seeds give
+the same stretch. Seeds of version 1.13 and earlier do not work any more.
 
 ## Good to know
 
 - The phantom files of earlier days stay in `data\Phantom`. You can delete them, unless you
   saved the challenge of that day.
-- The list of saved challenges is the file `data\Phantom\challenges.dat`. Copy it with your
-  phantoms to keep your saved challenges.
+- The list of saved challenges is the file `data\Phantom\challenges2.dat`. Copy it with your
+  phantoms to keep your saved challenges. The older file `challenges.dat` belongs to version 1.13 and earlier. The patch does not
+  use it any more, and you can delete it.
 - **Medal times.** The times come from computer karts and from the runs of one player. On some
   stretches, a medal is easier to win than on others. Please report a time that looks wrong in
   the issues.
@@ -189,6 +191,17 @@ These factors come from the best runs of one player, all with the power can. In 
 the best run took 0.88 to 1.38 of the computer karts' time, 1.07 in the middle. With more
 practice, the best runs of 7 saved challenges took 0.77 to 0.93, so the medals became harder in
 1.12 (they were 0.95, 1.05 and 1.2).
+
+A seed stands for one of 400 starts and one of 250 lengths on its track. The starts are evenly spread over the track,
+and so are the lengths between the shortest and the longest one:
+
+| Track | Length of a stretch |
+| --- | --- |
+| Moorhuhn X | 889 to 1555 m |
+| Winter | 720 to 1259 m |
+| Factory | 504 to 882 m |
+| Swamp | 974 to 1600 m |
+| The other four tracks | 1000 to 1600 m |
 
 The draw skips 53 of the 512 pairs of set and track, about one in ten:
 

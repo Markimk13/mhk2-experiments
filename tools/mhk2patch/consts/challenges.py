@@ -1,5 +1,5 @@
 """Challenges: the runtime block, saved challenges and their page, the question page, the
-challenge page's layout and texts, the draw and its frozen sets, the medals' pace tables, the
+challenge page's layout and texts, the draw and its sets, the medals' pace tables, the
 hooks into the race, the HUD and the result pages. Also text ids that 1.13 added for other
 pages (achievements, highscore lists per preset, tuning and edit page).
 """
@@ -16,8 +16,8 @@ CH_ACTIVE, CH_START, CH_LEN, CH_DONE, CH_LAST, CH_LO, CH_HI, CH_DAY, CH_METRES, 
     CH_DATA + 4 * k for k in range(13))
 # CH_ACTIVE: a challenge is drawn; GameParameters then hold its settings (CH_SWAP) and CH_SAVE the
 # player's own. CH_DAY: the day of a daily challenge (days since 1601, UTC), 0 for a random one.
-# CH_METRES: the metres the HUD shows last (for the tests). CH_SEED: the generator's state,
-# CH_SEED0: the seed it started from (the pause page shows it for a random challenge).
+# CH_METRES: the metres the HUD shows last (for the tests). CH_SEED: the generator's state (driver and
+# tuning set), CH_SEED0: the six-digit seed drawn (the pages show it for a random challenge).
 # CH_FROM: the challenge page was left with "Zurück" (the race mode page then selects its button).
 CH_NEWBEST = CH_DATA + 0x34    # the last daily run became the best of the day (ch_promote)
 CH_CAN = CH_DATA + 0x38        # the power can of this race was given (ch_finish; ch_grid clears it)
@@ -47,10 +47,11 @@ CH_VER = CH_DATA + 0xAC        # the draw version of the challenge drawn (CH_DRA
 assert CH_VER + 4 <= CH_DATA + 0x100             # the update check's block follows at CH_DATA + 100h
 CHL_ENTRY = 0x20
 CHL_FIELDS = ("day", "seed", "best", "track", "metres", "start", "kmh", "char")   # dwords; day 0 = random, best a float
-# "char" holds the draw version in its bits 8..15 (since 1.12-pre, 2026-12-01); 0 there, as in
-# the entries saved before, is version 1.
+# "char" holds the draw version in its bits 8..15 (since 1.12-pre, 2026-12-01).
 CHL_VER_SHIFT = 8
-STR_CHL_FILE = "data\\Phantom\\challenges.dat"
+# A new file since the six-digit seeds (1.14): the entries of challenges.dat hold seeds of the old draw, which would be
+# other challenges now. The patch leaves the old file alone.
+STR_CHL_FILE = "data\\Phantom\\challenges2.dat"
 STR_CHAL_FMT = "data\\Phantom\\chal-%u.mhk2"
 STR_CHAL_CUR = "data\\Phantom\\chal-current.mhk2"
 PAGE_CHL = 0x23
@@ -176,32 +177,48 @@ IMP_TICKS = 0x0059514C          # GetTickCount
 IMP_SYSTIME = 0x0059511C        # GetSystemTimeAsFileTime
 DAY_100NS = 864000000000        # one day in FILETIME units (100 ns)
 assert DAY_100NS == (DAY_100NS >> 14) << 14     # ch_today shifts by 14 before it divides
-# The draw: xorshift32 from the seed (random: GetTickCount mixed by `random_seed`; daily: the
-# day * 9E3779B1h xor 5EED35h), five numbers in this order: track (% 8), start (% 1000, per mille of the path),
-# metres (1000 + % 601, then as a share of the path, kept in 0.3..0.7), character (% 7), set of
-# tuning values (% CH_SET_COUNT). Path lengths per track measured in the game (fn 0x4437F0).
+# The draw (user, 2026-12-23/24: exactly six digits, shown as two blocks of three, "die 1. stelle legt direkt die strecke
+# fest"): seed = T * 100000 + r. T = 1..8 is the track + 1 (0 is no seed, 9 stays free for a ninth track, #30). r = 0..99999
+# stands for one of CH_STARTS x CH_LENGTHS pairs of a start and a length, each exactly once: p = (r * CH_R_MUL + CH_R_ADD)
+# % 100000 gives k = p / 250 and j = p % 250, then j = (j + k * k) % 250 and k = (k + j * j) % 400. Every step can be undone,
+# so no pair comes twice, and the squares keep neighbouring seeds apart. Start = k / 400 of the path; the length goes in equal
+# steps from the track's shortest to its longest (CH_LEN_TAB). Path lengths per track measured in the game (fn 0x4437F0).
 CH_PATHS = (2222.0, 1799.0, 2860.0, 3401.0, 1260.0, 2641.0, 2906.0, 2435.0)
-CH_METRES_MIN, CH_METRES_SPAN = 1000, 601
-CH_LEN_MIN, CH_LEN_MAX = 0.3, 0.7
-CH_DAILY_MUL, CH_DAILY_XOR = 0x9E3779B1, 0x5EED35
-# A random seed: the tick count through MurmurHash3's finalizer (fmix32). The tick count alone
-# grew by the milliseconds between two clicks (user, 2026-12-01: "always increased by about
-# 700"); fmix32 spreads it over all 2^32 seeds and stays a bijection, so every seed is reachable.
+CH_SEED_DIGITS = 6
+CH_SEED_FIRST, CH_SEED_COUNT = 100000, 800000            # the seeds 100000..899999
+CH_TRACK_SEEDS = 100000                                  # seeds per track
+CH_STARTS, CH_LENGTHS = 400, 250
+assert CH_STARTS * CH_LENGTHS == CH_TRACK_SEEDS and CH_SEED_COUNT == CH_TRACK_SEEDS * len(CH_PATHS)
+CH_R_MUL, CH_R_ADD = 27183, 31416
+assert CH_R_MUL % 2 and CH_R_MUL % 5 and (CH_TRACK_SEEDS - 1) * CH_R_MUL + CH_R_ADD < 1 << 32
+# Metres of a stretch: 1000..1600, on a short track at most 40 % and 70 % of the path (#44: Fabrik always had 882 m)
+CH_STRETCH_M, CH_STRETCH_SHARE = (1000.0, 1600.0), (0.4, 0.7)
+CH_LEN_TAB = tuple((min(CH_STRETCH_M[0] / p, CH_STRETCH_SHARE[0]),
+                    (min(CH_STRETCH_M[1] / p, CH_STRETCH_SHARE[1]) - min(CH_STRETCH_M[0] / p, CH_STRETCH_SHARE[0])) / (CH_LENGTHS - 1))
+                   for p in CH_PATHS)                     # per track: the shortest share of the path, the step to the next
+# The daily challenge: the day d gives r = d * CH_DAY_MUL % 100000, so no seed comes twice within 100000 days (273 years).
+# The track: every block of eight days has all eight tracks once, (o + i * s) % 8 for its day i, with an even o and an odd s
+# from the block's number (CH_DAILY_MUL); so two days in a row never have the same track, also from one block to the next.
+CH_DAILY_MUL, CH_DAY_MUL = 0x9E3779B1, 40503
+assert CH_DAY_MUL % 2 and CH_DAY_MUL % 5
+# The driver (% 7) and the set (% CH_SET_COUNT, again while it is out on the track) come from an xorshift32 generator. It
+# starts from the seed of a random challenge, from the day (with this bit) of a daily one, mixed by ch_mix, so they do not
+# depend on each other's numbers.
+CH_DAY_KEY = 0x80000000
+# ch_mix: MurmurHash3's finalizer (fmix32), a bijection. A random seed is the mixed tick count % CH_SEED_COUNT +
+# CH_SEED_FIRST: the tick count alone grew by the milliseconds between two clicks (user, 2026-12-01: "always increased
+# by about 700").
 CH_MIX_MUL = (0x85EBCA6B, 0xC2B2AE35)
 CH_MIX_SHIFT = (16, 13, 16)
-# Draw versions (user, 2026-12-01): a seed must give the same challenge in every later build, also
-# when tuning values, tracks or the *Am Limit* line change. Everything the draw reads is therefore
-# frozen per version: the order and ranges of the xorshift numbers (ch_draw / challenge_draw), the
-# 8 tracks and CH_PATHS, the 7 characters, CH_METRES_*, CH_LEN_*, the sets CH_SETS_V1 and the pairs
-# CH_PAIR_OUT. A change of any of them is a new draw version: the old one keeps its code and
-# tables, CH_DRAW_VERSION goes up. The medal tables (CH_PACE_*) are no part of it, they only move
-# the medal times. A saved challenge stores its version (CHL_VER_SHIFT); a typed seed carries it
-# (ch_parse): up to 10 digits are version 1, longer ones end in the 10-digit seed and begin with
-# the version, e.g. 20000012345 = version 2, seed 12345.
+# Draw versions: version 1 was changed in place for the six-digit seeds (1.14, user 2026-12-24: nobody else had the patch
+# yet); the 32-bit seeds of 1.11..1.14-pre are gone. A saved challenge stores its version (CHL_VER_SHIFT). A typed text
+# that has not exactly six digits is no seed: longer ones stay free for later draw versions. Everything the draw reads
+# belongs to it: the constants above, the 7 characters, the sets CH_SETS_V1, the pairs CH_PAIR_OUT. The medal tables
+# (CH_PACE_*) are no part of it, they only move the medal times. Once others play it, a change of the draw is a new
+# version.
 CH_DRAW_VERSION = 1
-CH_SEED_DIGITS = 10             # the digits of a seed in the long form (2^32 - 1 has 10)
 CH_SET_COUNT = 64
-# The 64 sets of draw version 1, frozen on 2026-12-01 (1.12-pre). They were drawn by a generator
+# The 64 sets of draw version 1, a table since 2026-12-01 (1.12-pre). They were drawn by a generator
 # (random.Random(35), random values on each row's grid, gravity 50..200, kept when the tuning page
 # called them "Am Limit" or "Hart am Limit" and when they were at least as fast as 150 cc with
 # every driver, user 2026-11-27: "too boring otherwise"); a change of the tuning rows, the limit
@@ -314,8 +331,7 @@ CH_PACE_PAIR = (
      48.46, 47.62, 45.20, 34.32, 41.06, 38.32, 51.61, 41.55, 38.51, 34.35, 36.43, 38.79),
 )
 # CH_PAIR_OUT: per track the sets the draw skips (bit s = set s; pace_pairs.py OUT_SHARE, OUT_DEV).
-# Part of draw version 1 (frozen 2026-12-01): new pace measurements change CH_PACE_*, never this;
-# skipping other pairs is a new draw version.
+# Part of the draw: new pace measurements change CH_PACE_*, not this.
 CH_PAIR_OUT =(0x0000000000002000, 0x000080001050A084, 0x0000000000002000, 0x0000800000402400,
     0x04438B8241F13744, 0x000802000040B444, 0x0000000000802400, 0x0000800000002400)
 assert len(CH_PACE_PAIR) == 8 and all(len(laps) == CH_SET_COUNT for laps in CH_PACE_PAIR)
@@ -362,7 +378,7 @@ CH_PACE_SHAPE = (
 )
 # The best time of the day: in a highscore entry the game never reaches (50 cc, track 60).
 DAILY_ENTRY = 0x234 + 59 * 0xB4     # 2BB0h: marker, day, best time (float)
-DAILY_MAGIC = 0x43594144            # "DAYC"
+DAILY_MAGIC = 0x32594144            # "DAY2" ("DAYC" up to the six-digit seeds: a best time of the old draw)
 STR_DAILY_FMT = "data\\Phantom\\daily-%d.mhk2"
 CH_BAND = 0.008                 # progress around the finish drawn in its colour
 # ARGB. Magenta, far from the kart dots on the minimap (red, blue, green); yellow was too close to

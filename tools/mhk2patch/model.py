@@ -57,11 +57,33 @@ def challenge_sets():
     return list(CH_SETS_V1)
 
 
-def challenge_draw(seed, version=1):
-    """What the game draws for a seed (mirrors ch_draw): track, start, length (share of the
-    path), character, the eight tuning values. Draw version 1 is the only one so far."""
-    assert version == 1, version
-    state = seed & 0xFFFFFFFF or 1
+def challenge_mix(h):
+    """MurmurHash3's finalizer on 32 bits, a bijection (mirrors ch_mix)."""
+    for k, shift in enumerate(CH_MIX_SHIFT):
+        h ^= h >> shift
+        if k < len(CH_MIX_MUL):
+            h = (h * CH_MIX_MUL[k]) & 0xFFFFFFFF
+    return h
+
+
+def challenge_stretch(seed):
+    """(track, number of the start 0..399, number of the length 0..249) of a seed; each triple belongs to one
+    of the 800000 seeds."""
+    t, r = divmod(seed, CH_TRACK_SEEDS)
+    k, j = divmod((r * CH_R_MUL + CH_R_ADD) % CH_TRACK_SEEDS, CH_LENGTHS)
+    j = (j + k * k) % CH_LENGTHS
+    k = (k + j * j) % CH_STARTS
+    return t - 1 & 7, k, j
+
+
+def challenge_draw(seed, day=0):
+    """What the game draws for a seed (mirrors ch_draw): track, start, length (share of the path),
+    character, the eight tuning values. day: of a daily challenge (its character and values come from
+    the day), 0 for a random one."""
+    track, k, j = challenge_stretch(seed)
+    lo, step = CH_LEN_TAB[track]
+    share = _f32(_f32(j * _f32(step)) + _f32(lo))
+    state = challenge_mix(day | CH_DAY_KEY if day else seed)
 
     def nxt():
         nonlocal state
@@ -69,15 +91,16 @@ def challenge_draw(seed, version=1):
         state ^= state >> 17
         state ^= (state << 5) & 0xFFFFFFFF
         return state
-    track = nxt() % 8
-    start = struct.unpack("<f", struct.pack("<f", (nxt() % 1000) * 0.001))[0]
-    share = (CH_METRES_MIN + nxt() % CH_METRES_SPAN) / CH_PATHS[track]
-    share = min(max(share, CH_LEN_MIN), CH_LEN_MAX)
     char = nxt() % 7
     s = nxt() % CH_SET_COUNT
     while CH_PAIR_OUT[track] >> s & 1:   # a set the computer karts drive badly on this track
         s = nxt() % CH_SET_COUNT
-    return track, start, share, char, challenge_sets()[s]
+    return track, _f32(k / CH_STARTS), share, char, challenge_sets()[s]
+
+
+def challenge_percent(start):
+    """The start in percent as the pages show it (fistp of the float32 product: a half goes to the even number)."""
+    return round(_f32(start * 100))
 
 
 def challenge_pace_cum():
@@ -98,11 +121,11 @@ def _f32(x):
     return struct.unpack("<f", struct.pack("<f", x))[0]
 
 
-def challenge_medals(seed):
+def challenge_medals(seed, day=0):
     """The gold, silver and bronze times of a draw (mirrors ch_medals): each medal a factor on
     the reference time (challenge_ref), rounded to hundredths, plus CH_MEDAL_UP hundredths."""
-    track, start, share, char, _ = challenge_draw(seed)
-    ref = challenge_ref(track, start, share, char, _draw_set(seed))
+    track, start, share, char, _ = challenge_draw(seed, day)
+    ref = challenge_ref(track, start, share, char, _draw_set(seed, day))
     return tuple((round(ref * f * 100) + CH_MEDAL_UP) / 100 for f in CH_MEDAL_FACTORS)
 
 
@@ -119,44 +142,36 @@ def challenge_ref(track, start, share, char, s):
     return ((part - c(start)) * CH_PACE_PAIR[track][s] + CH_PACE_LOSS[s]) * CH_PACE_CHAR[char]
 
 
-def _draw_set(seed):
+def _draw_set(seed, day=0):
     """The index of the tuning set a seed draws (the set of challenge_draw)."""
-    return challenge_sets().index(challenge_draw(seed)[4])
+    return challenge_sets().index(challenge_draw(seed, day)[4])
 
 
 def challenge_parse_seed(text):
-    """A typed seed (mirrors ch_parse): (version, seed), or None when it is no valid seed (a
-    character other than a digit, a number above 2^32 - 1, an unknown version). Up to
-    CH_SEED_DIGITS digits (leading zeros skipped) are a seed of version 1, a longer text is the
-    version followed by the seed in CH_SEED_DIGITS digits."""
-    if not all("0" <= c <= "9" for c in text):
+    """A typed seed (mirrors ch_parse): (version, seed), or None when it is no seed. Spaces do not count; the
+    rest must be exactly six digits, the first one 1..8. Longer texts are kept for later draw versions."""
+    digits = text.replace(" ", "")
+    if len(digits) != CH_SEED_DIGITS or not all("0" <= c <= "9" for c in digits):
         return None
-    digits = text.lstrip("0")
-    head, tail = digits[:-CH_SEED_DIGITS], digits[-CH_SEED_DIGITS:]
-    version = int(head) if head else 1
-    seed = int(tail) if tail else 0
-    if not 1 <= version <= CH_DRAW_VERSION or seed > 0xFFFFFFFF:
-        return None
-    return version, seed
+    seed = int(digits)
+    return (CH_DRAW_VERSION, seed) if CH_SEED_FIRST <= seed < CH_SEED_FIRST + CH_SEED_COUNT else None
 
 
-def challenge_seed_text(version, seed):
-    """The seed as the player types it (the inverse of challenge_parse_seed)."""
-    return "%d" % seed if version == 1 else "%d%0*d" % (version, CH_SEED_DIGITS, seed)
+def challenge_seed_text(seed):
+    """The seed as the pages show it: two blocks of three digits."""
+    return "%d %03d" % divmod(seed, 1000)
 
 
 def challenge_daily_seed(day):
-    return ((day * CH_DAILY_MUL) & 0xFFFFFFFF) ^ CH_DAILY_XOR
+    """The seed of *Täglich* (mirrors ch_daily_seed): another track every day, no seed twice in 100000 days."""
+    h = ((day >> 3) * CH_DAILY_MUL & 0xFFFFFFFF) >> 16
+    track = (h & 6) + (day & 7) * ((h >> 3 & 3) * 2 + 1) & 7
+    return (track + 1) * CH_TRACK_SEEDS + day * CH_DAY_MUL % CH_TRACK_SEEDS
 
 
 def challenge_random_seed(ticks):
     """The seed of *Zufall* from GetTickCount (mirror of `ch_update_random`)."""
-    h = ticks & 0xFFFFFFFF
-    for k, shift in enumerate(CH_MIX_SHIFT):
-        h ^= h >> shift
-        if k < len(CH_MIX_MUL):
-            h = (h * CH_MIX_MUL[k]) & 0xFFFFFFFF
-    return h
+    return CH_SEED_FIRST + challenge_mix(ticks & 0xFFFFFFFF) % CH_SEED_COUNT
 
 
 def challenge_date(day):

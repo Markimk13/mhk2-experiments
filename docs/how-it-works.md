@@ -618,26 +618,34 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   the label again behind the items. So the item numbers of the game's buttons stay the same. The
   button draws the daily challenge and opens the new menu page 22h on the tab *Täglich*. Its
   texts are 150 to 176 in `text-20.csv`.
-- **The draw.** A seed starts an xorshift32 generator: `x ^= x << 13; x ^= x >> 17;
-  x ^= x << 5`. Five numbers follow, in this order: the track (% 8), the start (% 1000, per
-  mille of the track's path), the length (1000 + % 601 metres, as a share of the path, kept in
-  0.3 to 0.7), the character (% 7) and one of 64 sets of tuning values. The set number repeats
+- **The stretch.** A seed is T × 100000 + r with T = 1 to 8 (1.14). T − 1 is the track. 0 is no seed, and 9 is
+  kept for a ninth track. The 100000 values of r are the pairs of 400 starts and 250 lengths, each pair once:
+  `p = (r * 27183 + 31416) % 100000; k = p / 250; j = p % 250; j = (j + k * k) % 250;
+  k = (k + j * j) % 400`. Every step can be undone. The squares keep the stretches of neighbouring seeds apart.
+  The start is k / 400 of the path. The length is `lo + j * step` (`CH_LEN_TAB`): 250 equal steps from
+  min(1000 m, 40 % of the path) to min(1600 m, 70 % of the path).
+- **The draw.** The driver and the tuning values come from an xorshift32 generator: `x ^= x << 13; x ^= x >> 17;
+  x ^= x << 5`. It starts from the seed of a random challenge, or from the day with bit 31 set of a daily one, both
+  through MurmurHash3's finalizer (`ch_mix`). So `ch_draw` also reads `CH_DAY`. The numbers are
+  the character (% 7) and one of 64 sets of tuning values. The set number repeats
   while the set is out on the track: `CH_PAIR_OUT` holds 64 bits per track (bit s = set s), and
   the draw tests it with `bt`. 53 of the 512 pairs are out. `challenge_draw()` in the patcher does
   the same in Python.
-- **Seeds.** *Zufall* takes `GetTickCount` through MurmurHash3's finalizer (fmix32, 1.12). It is
-  a bijection, so every seed stays reachable, and two draws in a row are far apart. *Täglich* takes the day: the days since 1601 from
-  `GetSystemTimeAsFileTime` (UTC), times 9E3779B1h, xor 5EED35h. The patch divides the
+- **Seeds.** *Zufall* takes `GetTickCount` through `ch_mix`, % 800000 + 100000, so two draws in a row are far
+  apart. *Täglich* takes the day d, the days since 1601 from `GetSystemTimeAsFileTime` (UTC). Its r is
+  d × 40503 % 100000, so no seed comes twice within 100000 days. Every block of eight days (d / 8) has all eight tracks once:
+  day i of the block has the track (o + i × s) % 8, with an even o and an odd s from the block's number
+  (× 9E3779B1h). So two days in a row never have the same track (`ch_daily_seed`). The patch divides the
   FILETIME with integers (a shift by 14, then two 32-bit divisions by 52734375): the game runs
   the x87 in single precision, and a float division moved the day change by up to 20 minutes.
 - **Tuning sets.** The 64 sets are a fixed table, `CH_SETS_V1`. A generator with a fixed seed
   drew them once. It kept a set when `tune_limit()` gave it the line *Am Limit* or *Hart am
   Limit* and when `top_speed()` was at least that of the preset *150 cc* for every character.
   The gravity stays in 50 % to 200 %.
-- **Draw versions.** A seed must give the same challenge in every later build. So everything the
-  draw reads belongs to draw version 1: the order of the numbers, 8 tracks with `CH_PATHS`, 7
-  characters, the length range, `CH_SETS_V1` and `CH_PAIR_OUT`. A change of any of them needs
-  draw version 2, and version 1 keeps its code and tables. The medal tables (`CH_PACE_*`) are
+- **Draw versions.** Version 1 was changed in place for the six-digit seeds (1.14), before other players
+  used it. The 32-bit seeds of 1.11 to 1.13 are gone. Everything the draw reads belongs to the version: the
+  formulas above, 8 tracks with `CH_PATHS`, 7 characters, `CH_SETS_V1` and `CH_PAIR_OUT`. A later change of
+  any of them needs draw version 2. Longer texts of a seed are free for it. The medal tables (`CH_PACE_*`) are
   not part of it. They change only the medal times. `CH_VER` (0x8851AC) holds the version of
   the challenge drawn.
 - **Path lengths.** The page shows the length in metres before the track is loaded. So the
@@ -714,10 +722,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   every 1/64 over all karts and laps. The shape C_t is the mean over the pairs in the draw. LOSS
   is the cleanest start of each run: the time at 8/64 behind the grid minus the flying time over
   the same part, the median over the set's pairs.
-- **Saved challenges** (1.12). The list file `data\Phantom\challenges.dat` holds 32 bytes per
+- **Saved challenges** (1.12). The list file `data\Phantom\challenges2.dat` (up to 1.13 `challenges.dat`, with the old seeds) holds 32 bytes per
   challenge, oldest first: day (0 = random), seed, best time (float, 0 = none), track, metres,
   start in percent, top speed in km/h, character. Bits 8 to 15 of the character field hold the
-  draw version (0, as in entries saved before, means 1). Every draw looks for its day, seed and
+  draw version. Every draw looks for its day, seed and
   version in the
   file (`chl_find`) and sets `CH_SAVED` (the entry, −1 = not saved) and `CH_BEST`. *Speichern*
   appends an entry. *Löschen* moves the later entries up by one, cuts the file with
@@ -728,7 +736,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   *Abbrechen* (selected). Then come the challenge's lines or the slot and its values, and the
   question as the title. *Abbrechen* and *menu back* return with the asking button selected.
 - **Best-time column.** For each row with a best time, the list page draws the row's seed
-  (`ch_draw` only computes) and takes the tag of its medal (`ch_tags`). After the rows, it draws
+  with its day (`ch_draw` only computes) and takes the tag of its medal (`ch_tags`). After the rows, it draws
   the challenge that was drawn before once more. The rows are right-aligned (`<halign right>`,
   right edge at x 590); each best time is a label behind all other items (text 119,
   `<halign left>` at x 622), so the item numbers stay.
@@ -757,10 +765,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   three lines that fit between the pictures.
 - **Seed entry.** *Seed eingeben* opens the game's name page (13h) with `OWN_FLAG` = 2 and an
   empty field. `km_chseed` keeps the page it came from, so *menu back* returns there. The game tests each typed character with `strchr` at 0x421DA7. The patch calls
-  `name_char` there, which takes only digits while `OWN_FLAG` = 2. On *Weiter*, `ch_parse`
-  reads the text. Up to 10 digits are a seed of version 1. A longer text is the version
-  followed by the seed in 10 digits, for example `20000012345` (version 2, seed 12345). A number
-  above 2^32 − 1 or an unknown version empties the field. Otherwise the handler draws that
+  `name_char` there, which takes only digits and spaces while `OWN_FLAG` = 2. Space is *menu select* too, which goes from the field to
+  *Weiter*. So `seed_update` selects the field again when the text grew in this frame. On *Weiter*, `ch_parse`
+  reads the text without its spaces. Six digits from 100000 to 899999 are a seed. For every other text, the
+  prompt says so in orange and the text stays. Otherwise the handler draws that
   random challenge. The result list (0Fh) of a challenge says *Speichern* on item 1, the game's
   *Phantom Kart übertragen*, and the same handler saves the challenge on *menu select*.
 - **Pairs out of the draw.** A pair is out when its computer karts reach less than 0.8 of the
@@ -1232,5 +1240,5 @@ patch keeps its records.
 - **Player name.** A highscore entry that the game never reaches: 50 cc, track 64, rank 5,
   offset 0x2F0C, with the marker `NAME` at 0x2F2C.
 - **Best time of the day.** A highscore entry that the game never reaches: 50 cc, track 60,
-  offset 0x2BAC. It holds the marker `DAYC`, the day (days since 1601, UTC) and the best time
+  offset 0x2BAC. It holds the marker `DAY2` (up to 1.13 `DAYC`, for the old draw), the day (days since 1601, UTC) and the best time
   of that day (float, seconds).

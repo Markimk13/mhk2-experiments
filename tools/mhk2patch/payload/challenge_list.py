@@ -105,8 +105,6 @@ def emit_file(a):
     t_mem(a, "3B", 0, CH_SEED0, "cmp         eax,dword ptr %s")
     a.jcc_short("jne", "chl_find_next")
     a.raw("0F B6 44 24 1D", "movzx       eax,byte ptr [esp+1Dh]")          # the entry's draw version
-    a.raw("83 F8 01", "cmp         eax,1")
-    a.raw("83 D0 00", "adc         eax,0")                              # 0 (saved before 1.12-pre) is 1
     t_mem(a, "3B", 0, CH_VER, "cmp         eax,dword ptr %s")
     a.jcc_short("jne", "chl_find_next")
     t_mem(a, "89", 3, CH_SAVED, "mov         dword ptr %s,ebx")
@@ -370,75 +368,17 @@ def emit_seed(a):
     a.raw("BA " + _le(TXT_CH_BEST_ANY_NONE), "mov         edx,%s" % _imm(TXT_CH_BEST_ANY_NONE))
     a.raw("C3", "ret")
 
-    # eax = a typed seed (challenge_parse_seed): eax = the seed, edx = its draw version, or edx = 0
-    # when the text is no seed (a character other than a digit, a number above 2^32 - 1, a version
-    # that does not exist). Leading zeros are skipped; up to CH_SEED_DIGITS digits are a seed of
-    # version 1, the digits before the last CH_SEED_DIGITS the version. Clobbers ecx.
-    a.label("ch_parse")
-    a.raw("56", "push        esi")
-    a.raw("53", "push        ebx")
-    a.raw("8B F0", "mov         esi,eax")
-    a.label("ch_parse_zero")
-    a.raw("80 3E 30", "cmp         byte ptr [esi],30h")
-    a.jcc_short("jne", "ch_parse_count")
-    a.raw("46", "inc         esi")
-    a.jmp_short("ch_parse_zero")
-    a.label("ch_parse_count")
-    a.raw("33 C9", "xor         ecx,ecx")
-    a.label("ch_parse_count_char")
-    a.raw("0F B6 04 0E", "movzx       eax,byte ptr [esi+ecx]")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("je", "ch_parse_counted")
-    a.raw("83 E8 30", "sub         eax,30h")
-    a.raw("83 F8 09", "cmp         eax,9")
-    a.jcc_short("ja", "ch_parse_bad")
-    a.raw("41", "inc         ecx")
-    a.jmp_short("ch_parse_count_char")
-    a.label("ch_parse_counted")
-    a.raw("BB 01 00 00 00", "mov         ebx,1")
-    a.raw("83 E9 %02X" % CH_SEED_DIGITS, "sub         ecx,%s" % _imm(CH_SEED_DIGITS))
-    a.jcc_short("jle", "ch_parse_seed")
-    a.raw("83 F9 05", "cmp         ecx,5")
-    a.jcc_short("ja", "ch_parse_bad")
-    a.raw("33 DB", "xor         ebx,ebx")
-    a.label("ch_parse_version")
-    a.raw("0F B6 06", "movzx       eax,byte ptr [esi]")
-    a.raw("83 E8 30", "sub         eax,30h")
-    a.raw("6B DB 0A", "imul        ebx,ebx,0Ah")
-    a.raw("03 D8", "add         ebx,eax")
-    a.raw("46", "inc         esi")
-    a.raw("49", "dec         ecx")
-    a.jcc_short("jne", "ch_parse_version")
-    a.raw("83 FB %02X" % CH_DRAW_VERSION, "cmp         ebx,%s" % _imm(CH_DRAW_VERSION))
-    a.jcc_short("ja", "ch_parse_bad")
-    a.label("ch_parse_seed")
-    a.raw("33 C0", "xor         eax,eax")
-    a.label("ch_parse_char")
-    a.raw("0F B6 0E", "movzx       ecx,byte ptr [esi]")
-    a.raw("85 C9", "test        ecx,ecx")
-    a.jcc_short("je", "ch_parse_done")
-    a.raw("83 E9 30", "sub         ecx,30h")
-    a.raw("BA 0A 00 00 00", "mov         edx,0Ah")
-    a.raw("F7 E2", "mul         eax,edx")
-    a.raw("85 D2", "test        edx,edx")
-    a.jcc_short("jne", "ch_parse_bad")
-    a.raw("03 C1", "add         eax,ecx")
-    a.jcc_short("jb", "ch_parse_bad")
-    a.raw("46", "inc         esi")
-    a.jmp_short("ch_parse_char")
-    a.label("ch_parse_done")
-    a.raw("8B D3", "mov         edx,ebx")
-    a.raw("5B", "pop         ebx")
-    a.raw("5E", "pop         esi")
-    a.raw("C3", "ret")
-    a.label("ch_parse_bad")
-    a.raw("33 D2", "xor         edx,edx")
-    a.raw("5B", "pop         ebx")
-    a.raw("5E", "pop         esi")
-    a.raw("C3", "ret")
+    # eax = a typed seed (challenge_parse_seed): eax = the seed, edx = its draw version, or edx = 0 when the
+    # text is no seed. Spaces do not count; the rest must be six digits, the first one 1..8. Clobbers ecx.
+    ins(a, "ch_parse:; push esi; mov esi,eax; xor eax,eax; xor edx,edx",
+        "ch_parse_char:; movzx ecx,byte [esi]; inc esi; test ecx,ecx; je ch_parse_end; cmp ecx,0x20; je ch_parse_char",
+        f"sub ecx,0x30; cmp ecx,9; ja ch_parse_bad; inc edx; cmp edx,{CH_SEED_DIGITS}; ja ch_parse_bad",
+        "imul eax,eax,10; add eax,ecx; jmp ch_parse_char",
+        f"ch_parse_end:; cmp edx,{CH_SEED_DIGITS}; jne ch_parse_bad; lea ecx,[eax-{CH_SEED_FIRST}]; cmp ecx,{CH_SEED_COUNT}; jae ch_parse_bad",
+        f"mov edx,{CH_DRAW_VERSION}; pop esi; ret", "ch_parse_bad:; xor edx,edx; pop esi; ret")
 
     # In place of the name page's strchr(allowed characters, typed character) at 0x421DA7: while
-    # the page takes a seed, only the digits; else the game's own (letters, digits, äöüÄÖÜß-.!), for the name of
+    # the page takes a seed, only the digits and the space (seed_update); else the game's own (letters, digits, äöüÄÖÜß-.!), for the name of
     # a variant none behind the VNAME_LENth (ebp = menu).
     a.label("name_char")
     a.raw("55", "push        ebp")
@@ -450,8 +390,10 @@ def emit_seed(a):
     ins(a, f"cmp [eax+{OWN_FLAG}],{OWN_FLAG_VAR}; jne name_char_game; cmp [ebp+0x190],{VNAME_LEN}; jb name_char_game; xor eax,eax; ret", "name_char_game:")
     a.jmp(STRCHR)
     a.label("name_char_seed")
-    a.raw("8B 44 24 08", "mov         eax,dword ptr [esp+8]")
+    # (the byte alone: ToAscii writes one, the game passes a word whose other byte is left over on its stack)
+    ins(a, "movzx eax,byte [esp+8]; cmp eax,0x20; je name_char_space")
     a.raw("83 E8 30", "sub         eax,30h")
     a.raw("83 F8 0A", "cmp         eax,0Ah")
     a.raw("1B C0", "sbb         eax,eax")                     # -1: a digit (any non-zero takes it), 0: not
+    a.label("name_char_space")
     a.raw("C3", "ret")

@@ -38,8 +38,6 @@ def emit_list_page(a):
     a.raw("8B 04 24", "mov         eax,dword ptr [esp]")
     t_mem(a, "89", 0, CH_DAY, "mov         dword ptr %s,eax")
     a.raw("0F B6 44 24 1D", "movzx       eax,byte ptr [esp+1Dh]")          # the entry's draw version
-    a.raw("83 F8 01", "cmp         eax,1")
-    a.raw("83 D0 00", "adc         eax,0")                              # 0 (saved before 1.12-pre) is 1
     t_mem(a, "89", 0, CH_VER, "mov         dword ptr %s,eax")
     a.call("ch_arm")
     a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")
@@ -93,8 +91,8 @@ def emit_list_page(a):
     # The list page (ecx = menu): CHL_ROWS rows from CHL_TOP (buttons; labels behind the last
     # entry), "Seed eingeben", "Löschen", "Weiter", "Zurück", the tab row, then "n von m", the lines of the
     # challenge drawn (the selected one) and the title. Frame: +0 a std::string, +20h an entry,
-    # +40h the handle, +44h the number of entries, +48h the seed drawn before, +4Ch / +50h the
-    # row's colour tags, +80h the text, from CHL_F_BEST per row its best time (0: none), opening
+    # +40h the handle, +44h the number of entries, +48h / +54h the seed and the day drawn before, +4Ch / +50h
+    # the row's colour tags, +80h the text, from CHL_F_BEST per row its best time (0: none), opening
     # and closing tag. A row's best time is a label of the second column (after all other items,
     # so the item numbers stay) in its medal's colour: the row's seed is drawn for the medal times
     # (ch_draw only computes), and the challenge drawn before is drawn again after the rows.
@@ -119,6 +117,7 @@ def emit_list_page(a):
     a.label("chl_build_rows")
     t_mem(a, "8B", 0, CH_SEED0, "mov         eax,dword ptr %s")
     a.raw("89 44 24 48", "mov         dword ptr [esp+48h],eax")
+    ins(a, f"mov eax,[ebp+{at(a, CH_DAY)}]; mov [esp+0x54],eax")
     a.raw("8B 44 24 44", "mov         eax,dword ptr [esp+44h]")
     t_mem(a, "89", 0, CHL_COUNT, "mov         dword ptr %s,eax")
     a.raw("33 FF", "xor         edi,edi")
@@ -142,6 +141,7 @@ def emit_list_page(a):
     a.jcc_short("je", "chl_build_text")
     t_active(a)
     a.jcc_short("je", "chl_build_text")
+    ins(a, f"mov eax,[esp+0x20]; mov [ebp+{at(a, CH_DAY)}],eax")           # the day: a daily one draws its set from it
     a.raw("8B 44 24 24", "mov         eax,dword ptr [esp+24h]")            # the seed
     a.call("ch_draw")
     a.raw("8D 44 24 28", "lea         eax,[esp+28h]")                      # the best time
@@ -208,6 +208,7 @@ def emit_list_page(a):
     a.call("chl_close")
     t_active(a)
     a.jcc_short("je", "chl_build_buttons")
+    ins(a, f"mov eax,[esp+0x54]; mov [ebp+{at(a, CH_DAY)}],eax")
     a.raw("8B 44 24 48", "mov         eax,dword ptr [esp+48h]")            # the challenge drawn before, again
     a.call("ch_draw")
     a.label("chl_build_buttons")
@@ -531,10 +532,10 @@ def emit_seed_page(a):
     (chres_update)."""
     # The name page while it takes a seed (from result_update; ebx = GameParameters, esi = menu):
     # "Weiter" draws the random challenge of the typed seed and shows it on the challenge page;
-    # "menu back" (or an empty field) returns to the tab it came from, on "Seed eingeben"; after a text that is no seed (a
-    # number above 2^32 - 1, a draw version that does not exist) the prompt says so in orange
-    # (TXT_CHL_SEED_BAD) and the text stays to be corrected. Typing is left to the
-    # game, which takes only digits here (name_char).
+    # "menu back" (or an empty field) returns to the tab it came from, on "Seed eingeben"; after a text that is no seed
+    # (ch_parse) the prompt says so in orange (TXT_CHL_SEED_BAD) and the text stays to be corrected. Typing is left to
+    # the game, which takes only digits and spaces here (name_char). Space is "menu select" too, which leads from the field to
+    # "Weiter": when the text grew with it, the field stays selected, so "341 720" can be typed as the pages show it.
     a.label("seed_update")
     t_lea(a, "eax", STR_MENU_BACK)
     a.call("tune_pressed")
@@ -543,7 +544,7 @@ def emit_seed_page(a):
     a.call("tune_pressed")
     a.jcc_near("jne", "rename_game")
     a.raw("83 BE 48 01 00 00 00", "cmp         dword ptr [esi+00000148h],0")   # "Weiter"
-    a.jcc_near("jne", "rename_game")
+    a.jcc_near("jne", "seed_update_field")
     a.raw("83 BE 90 01 00 00 00", "cmp         dword ptr [esi+00000190h],0")   # nothing typed
     a.jcc_near("je", "seed_update_back")
     a.raw("8D 8E 7C 01 00 00", "lea         ecx,[esi+0000017Ch]")
@@ -560,6 +561,9 @@ def emit_seed_page(a):
     a.call("chl_find")
     ch_page(a, PAGE_CH)
     a.jmp("tune_out")
+    ins(a, "seed_update_field:; mov edi,[esi+0x190]; push [esp+0x14]; mov ecx,esi")          # the text's length; the frame time
+    a.call(RESULT_UPDATE)
+    ins(a, "cmp [esi+0x190],edi; jbe. tune_out; mov [esi+0x148],1; jmp. tune_out")
     a.label("seed_update_bad")                             # no seed: the prompt says so, the text stays
     a.raw("81 EC 00 01 00 00", "sub         esp,100h")
     a.raw("68 " + _le(TXT_CHL_SEED_BAD), "push        %s" % _imm(TXT_CHL_SEED_BAD))

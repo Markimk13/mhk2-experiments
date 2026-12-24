@@ -51,45 +51,31 @@ def emit_draw(a):
     t_mem(a, "89", 0, CH_SEED, "mov         dword ptr %s,eax")
     a.raw("C3", "ret")
 
-    # The draw: eax = seed, ebx = GameParameters, ebp = tune_T. Writes the challenge's settings
-    # into GameParameters (see challenge_draw). Clobbers eax, ecx, edx. This is draw version 1,
-    # the only one so far: a version 2 branches on CH_VER here and keeps this code and its tables
-    # for version 1 (chl_build then sets CH_VER per row for the medal colours, and back after).
-    a.label("ch_draw")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("jne", "ch_draw_seed")
-    a.raw("40", "inc         eax")
-    a.label("ch_draw_seed")
-    t_mem(a, "89", 0, CH_SEED, "mov         dword ptr %s,eax")
-    t_mem(a, "89", 0, CH_SEED0, "mov         dword ptr %s,eax")
-    ch_mod(a, 8)
-    a.raw("89 43 20", "mov         dword ptr [ebx+20h],eax")         # track
-    ch_mod(a, 1000)
-    t_mem(a, "89", 0, CH_TMP, "mov         dword ptr %s,eax")
-    t_mem(a, "DB", 0, CH_TMP, "fild        dword ptr %s")
-    t_mem(a, "D8", 1, "ch_milli", "fmul        dword ptr %s")
-    t_mem(a, "D9", 3, CH_START, "fstp        dword ptr %s")
-    ch_mod(a, CH_METRES_SPAN)
-    a.raw("05 " + _le(CH_METRES_MIN), "add         eax,%s" % _imm(CH_METRES_MIN))
-    t_mem(a, "89", 0, CH_TMP, "mov         dword ptr %s,eax")
-    t_mem(a, "DB", 0, CH_TMP, "fild        dword ptr %s")
-    a.raw("8B 4B 20", "mov         ecx,dword ptr [ebx+20h]")
-    disp = tdisp(a, "ch_paths")
-    a.raw("D8 B4 8D " + _le(disp), "fdiv        dword ptr [ebp+ecx*4+%08Xh]" % disp)
-    t_mem(a, "D8", 2, "ch_len_min", "fcom        dword ptr %s")
-    fpu_flags(a, 0x01)
-    a.jcc_short("je", "ch_draw_min")                 # share >= minimum
-    a.raw("DD D8", "fstp        st(0)")
-    t_mem(a, "D9", 0, "ch_len_min", "fld         dword ptr %s")
-    a.label("ch_draw_min")
-    disp = tdisp(a, "ch_len_min") + 4
-    a.raw("D8 95 " + _le(disp), "fcom        dword ptr [ebp+%08Xh]" % disp)
-    fpu_flags(a, 0x41)
-    a.jcc_short("jne", "ch_draw_max")                # share <= maximum
-    a.raw("DD D8", "fstp        st(0)")
-    a.raw("D9 85 " + _le(disp), "fld         dword ptr [ebp+%08Xh]" % disp)
-    a.label("ch_draw_max")
-    t_mem(a, "D9", 3, CH_LEN, "fstp        dword ptr %s")
+    # eax = MurmurHash3's finalizer of eax (challenge_mix). Clobbers ecx.
+    a.label("ch_mix")
+    for k, shift in enumerate(CH_MIX_SHIFT):
+        ins(a, f"mov ecx,eax; shr ecx,{shift}; xor eax,ecx")
+        if k < len(CH_MIX_MUL):
+            ins(a, f"imul eax,eax,{CH_MIX_MUL[k]}")
+    ins(a, "ret")
+
+    # The draw: eax = seed (100000..899999), CH_DAY = the day of a daily challenge or 0, ebx = GameParameters,
+    # ebp = tune_T. Writes the challenge's settings into GameParameters (see challenge_draw). Whoever draws
+    # another challenge than the one shown must set CH_DAY too, and set it back (chl_build). Clobbers eax, ecx, edx.
+    # r -> p -> the start k (esi) and the length j (edi):
+    ins(a, f"ch_draw:; push esi; push edi; mov [ebp+{at(a, CH_SEED0)}],eax; xor edx,edx; mov ecx,{CH_TRACK_SEEDS}; div ecx",
+        "dec eax; and eax,7; mov [ebx+0x20],eax",                              # the track: the first digit - 1
+        f"imul eax,edx,{CH_R_MUL}; add eax,{CH_R_ADD}; xor edx,edx; div ecx",
+        f"mov eax,edx; xor edx,edx; mov ecx,{CH_LENGTHS}; div ecx; mov esi,eax; mov edi,edx",
+        "imul eax,esi; add eax,edi; xor edx,edx; div ecx; mov edi,edx",        # j = (j + k * k) % 250
+        f"mov eax,edi; imul eax,edi; add eax,esi; xor edx,edx; mov ecx,{CH_STARTS}; div ecx",     # k = (k + j * j) % 400
+        f"mov [ebp+{at(a, CH_TMP)}],edx; fild dword [ebp+{at(a, CH_TMP)}]; fdiv dword [ebp+{at(a, 'ch_starts')}]; fstp dword [ebp+{at(a, CH_START)}]",
+        f"mov ecx,[ebx+0x20]; mov [ebp+{at(a, CH_TMP)}],edi; fild dword [ebp+{at(a, CH_TMP)}]",
+        f"fmul dword [ebp+ecx*8+{at(a, 'ch_len_tab', 4)}]; fadd dword [ebp+ecx*8+{at(a, 'ch_len_tab')}]; fstp dword [ebp+{at(a, CH_LEN)}]",
+        "pop edi; pop esi")
+    # the driver and the set: from the seed, or from the day alone
+    ins(a, f"mov eax,[ebp+{at(a, CH_DAY)}]; test eax,eax; je ch_draw_random; or eax,{CH_DAY_KEY}; jmp ch_draw_mix",
+        f"ch_draw_random:; mov eax,[ebp+{at(a, CH_SEED0)}]", f"ch_draw_mix:; call ch_mix; mov [ebp+{at(a, CH_SEED)}],eax")
     ch_mod(a, 7)
     a.raw("89 43 58", "mov         dword ptr [ebx+58h],eax")         # player 1's character
     a.label("ch_draw_set")
@@ -212,6 +198,12 @@ def emit_draw(a):
     a.raw("F7 F1", "div         eax,ecx")
     a.raw("83 C4 08", "add         esp,8")
     a.raw("C3", "ret")
+
+    # eax = a day: eax = the seed of its daily challenge (challenge_daily_seed). Clobbers ecx, edx.
+    ins(a, f"ch_daily_seed:; push esi; push edi; mov esi,eax; mov ecx,{CH_DAY_MUL}; mul ecx; mov ecx,{CH_TRACK_SEEDS}; div ecx; mov edi,edx",
+        f"mov eax,esi; shr eax,3; imul eax,eax,{CH_DAILY_MUL}; shr eax,16; mov ecx,eax",       # the block's number
+        "shr eax,3; and eax,3; lea eax,[eax+eax+1]; and esi,7; imul eax,esi; and ecx,6; add eax,ecx; and eax,7",
+        f"inc eax; imul eax,eax,{CH_TRACK_SEEDS}; add eax,edi; pop edi; pop esi; ret")
 
     # eax = text id, edx = room for a std::string (1Ch bytes, not built yet): eax = the text.
     # Clobbers ecx, edx.
@@ -353,15 +345,14 @@ def emit_pages(a):
     t_mem(a, "D9", 0, CH_START, "fld         dword ptr %s")
     t_mem(a, "D8", 1, "ch_hundred", "fmul        dword ptr %s")
     a.raw("DB 5C 24 74", "fistp       dword ptr [esp+74h]")
-    # three words after the driver: the date of a daily one (day, month, year), the seed of a
-    # random one (and two the text does not read)
+    # three words after the driver: the date of a daily one (day, month, year), the two blocks of the seed of
+    # a random one (and one the text does not read)
     a.raw("89 44 24 78", "mov         dword ptr [esp+78h],eax")       # the driver (free until the medals)
     t_mem(a, "8B", 0, CH_DAY, "mov         eax,dword ptr %s")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("jne", "ch_lines_daily")
     a.raw("50", "push        eax")
-    a.raw("50", "push        eax")
-    t_mem(a, "FF", 6, CH_SEED0, "push        dword ptr %s")
+    push_seed(a)
     a.raw("B9 " + _le(TXT_CH_DRAW_SEED), "mov         ecx,%s" % _imm(TXT_CH_DRAW_SEED))   # random: with its seed
     a.jmp_short("ch_lines_draw")
     a.label("ch_lines_daily")
@@ -574,18 +565,12 @@ def emit_input(a):
     a.label("ch_update_random")
     t_store(a, CH_DAY, 0)
     t_call_import(a, IMP_TICKS)
-    for k, shift in enumerate(CH_MIX_SHIFT):         # challenge_random_seed; ecx is free here
-        a.raw("8B C8", "mov         ecx,eax")
-        a.raw("C1 E9 %02X" % shift, "shr         ecx,%s" % _imm(shift))
-        a.raw("33 C1", "xor         eax,ecx")
-        if k < len(CH_MIX_MUL):
-            a.raw("69 C0 " + _le(CH_MIX_MUL[k]), "imul        eax,eax,%s" % _imm(CH_MIX_MUL[k]))
+    ins(a, f"call ch_mix; xor edx,edx; mov ecx,{CH_SEED_COUNT}; div ecx; lea eax,[edx+{CH_SEED_FIRST}]")    # challenge_random_seed
     a.jmp_short("ch_update_draw")
     a.label("ch_update_daily")
     a.call("ch_today")
     t_mem(a, "89", 0, CH_DAY, "mov         dword ptr %s,eax")
-    a.raw("69 C0 " + _le(CH_DAILY_MUL), "imul        eax,eax,%s" % _imm(CH_DAILY_MUL))
-    a.raw("35 " + _le(CH_DAILY_XOR), "xor         eax,%s" % _imm(CH_DAILY_XOR))
+    a.call("ch_daily_seed")
     a.label("ch_update_draw")
     a.call("ch_arm")
     a.raw("85 DB", "test        ebx,ebx")

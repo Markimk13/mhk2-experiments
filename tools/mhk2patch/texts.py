@@ -147,7 +147,7 @@ TEXTS = {
         "ch_best": "Deine Bestzeit heute: %s", "ch_best_none": "Heute noch keine Zeit",
         "ch_p_daily": "Tägliche Herausforderung:", "ch_p_random": "Zufällige Herausforderung:",
         "ch_p_date": "%02d.%02d.%d", "ch_l_date": "%02d.%02d.", "ch_p_best": "Bestzeit:", "ch_p_best_none": "noch keine Zeit",
-        "ch_p_seed": "Seed %u", "ch_p_track": "Strecke:", "ch_p_from": "%d m ab %d %%", "ch_p_driver": "Fahrer:",
+        "ch_p_seed": "Seed %u %03u", "ch_p_track": "Strecke:", "ch_p_from": "%d m ab %d %%", "ch_p_driver": "Fahrer:",
         "ch_r_time": "Deine Zeit: %s", "ch_r_best": "Bestzeit: %s", "ch_r_new": "Neue Bestzeit!",
         "ch_save": "Speichern", "ch_saved": "Gespeichert", "ch_list": "Gespeicherte",
         "conf": ("Herausforderung löschen?", "Vorlage löschen?"),
@@ -160,9 +160,9 @@ TEXTS = {
         "chl_empty": "Noch keine Herausforderung gespeichert",
         "chl_seed": "Seed eingeben", "chl_seed_title": "Seed eingeben",
         "chl_seed_prompt": "Gib den Seed einer Herausforderung ein:", "chl_count": "%d von %d",
-        "chl_seed_bad": "Kein gültiger Seed (höchstens 4294967295):",
+        "chl_seed_bad": "Kein Seed (6 Ziffern, vorne 1 bis 8):",
         "ch_best_any": "Deine Bestzeit: %s", "ch_best_any_none": "Noch keine Zeit",
-        "ch_draw_seed": "Strecke: %s, %d m ab %d %%<br>Fahrer: %s, Seed %u",
+        "ch_draw_seed": "Strecke: %s, %d m ab %d %%<br>Fahrer: %s, Seed %u %03u",
         "rs": ("Spitze:", "Schnitt:", "Unfälle:", "Power-ups:", "%d eingesetzt, %d Treffer, %d-mal getroffen"),
         "st_popup": "Erfolg:", "st_button": "Statistik", "st_title": "Statistik", "ach_title": "Erfolge",
         "st_ach": "Erfolge: %d von %d", "st_none": "noch keiner",
@@ -522,7 +522,7 @@ TEXTS = {
         "ch_best": "Your best time today: %s", "ch_best_none": "No time yet today",
         "ch_p_daily": "Daily challenge:", "ch_p_random": "Random challenge:",
         "ch_p_date": "%02d/%02d/%d", "ch_l_date": "%02d/%02d", "ch_p_best": "Best time:", "ch_p_best_none": "no time yet",
-        "ch_p_seed": "seed %u", "ch_p_track": "Track:", "ch_p_from": "%d m from %d %%", "ch_p_driver": "Driver:",
+        "ch_p_seed": "seed %u %03u", "ch_p_track": "Track:", "ch_p_from": "%d m from %d %%", "ch_p_driver": "Driver:",
         "ch_r_time": "Your time: %s", "ch_r_best": "Best time: %s", "ch_r_new": "New best time!",
         "ch_save": "Save", "ch_saved": "Saved", "ch_list": "Saved list",
         "conf": ("Delete challenge?", "Delete preset?"),
@@ -535,9 +535,9 @@ TEXTS = {
         "chl_empty": "No challenge saved yet",
         "chl_seed": "Enter seed", "chl_seed_title": "Enter seed",
         "chl_seed_prompt": "Type the seed of a challenge:", "chl_count": "%d of %d",
-        "chl_seed_bad": "Not a valid seed (at most 4294967295):",
+        "chl_seed_bad": "Not a seed (6 digits, first 1 to 8):",
         "ch_best_any": "Your best time: %s", "ch_best_any_none": "No time yet",
-        "ch_draw_seed": "Track: %s, %d m from %d %%<br>Driver: %s, seed %u",
+        "ch_draw_seed": "Track: %s, %d m from %d %%<br>Driver: %s, seed %u %03u",
         "rs": ("Top speed:", "Average:", "Crashes:", "Power-ups:", "%d used, %d hits, hit %d times"),
         "st_popup": "Achievement:", "st_button": "Stats", "st_title": "Stats", "ach_title": "Achievements",
         "st_ach": "Achievements: %d of %d", "st_none": "none yet",
@@ -1245,7 +1245,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len(names) < ACH_NAMES_SIZE and len(longest[TXT_ACH_PRESETS] % (99, names)) < ACH_FRAME_TEXT
     assert all(len(longest[TXT_ACH_ROW] % ("255 255 255 255", longest[TXT_ACH_NAME0 + k])) < 0x100
                for k in range(len(ACHIEVEMENTS)))
-    assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d") % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 4294967295)) < 0x200
+    assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d").replace("%03u", "%03d") % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 899, 999)) < 0x200
     assert len(longest[TXT_CH_DRAW_DATE] % ("x" * 0x1F, 9999, 100, "x" * 0x1F, 31, 12, 30000)) < 0x200
     assert (len(longest[TXT_PAUSE_PLAIN] % ("x" * 0x1F, "x" * 0x1F)) + len(longest[TXT_TOP_PAUSE[1]] % 999)
             + len(longest[TXT_PAUSE_LINES[1]] % "<br>".join(erw_lines[1:]))

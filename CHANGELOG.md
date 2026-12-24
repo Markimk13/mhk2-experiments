@@ -230,6 +230,13 @@ versions stay.
 - **Challenges:** the top right of the race shows the time of the next medal between *Zeit* (time) and *Bestzeit* (best
   time): bronze, silver or gold, until you have gold. It replaces *Runde* (lap), which always had the same time as *Zeit*.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#the-race)
+- **Challenges:** a seed has exactly six digits now, in two blocks: *341 720*. The first digit is the track
+  (1 to 8). All 800 000 seeds give different stretches. You can type the space or leave it out. Old
+  seeds do not work any more. The list of saved challenges starts empty, and today's best time is gone once.
+  ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44)) → [Challenges](docs/challenges.md#challenges-with-friends)
+- **Challenges:** the length of a stretch changes on every track now. Before, *Fabrik* (factory) always had 882 m, and
+  now it has 504 to 882 m. *Täglich* has another track every day. ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44))
+  → [Challenges](docs/challenges.md#the-race)
 - **Menu:** a button below the tabs of *Erweitert* and *Herausforderung* stays selected when *Q* or *E* switches the tab.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
 - **Achievements:** *Kopf an Kopf* replaces *Tempo 200 %*: win a race against a single computer
@@ -383,6 +390,11 @@ versions stay.
 
 ### For developers
 
+- Challenges: draw version 1 is changed in place: track, start and length come from the seed's digits through a
+  bijection, the driver and the values from a generator. The saved challenges are in the new file
+  `data\Phantom\challenges2.dat`. The marker of the best time of the day in `settings.dat` is `DAY2`. The patch leaves
+  the old `challenges.dat` alone. ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44))
+  → [How it works](docs/how-it-works.md#challenges)
 - The contact code gives a contact at a switched-off edge the normal of its triangle, also when
   the body is almost flat above the road (0x4F5AFE, 0x4EF9CC, 0x4EFA2A). This includes
   triangles whose face bit is off, as on bridge decks with a second side below. The normal

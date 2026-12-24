@@ -13,7 +13,7 @@ from .ops import at, ins
 
 __all__ = ["c_disp", "cell_std", "ch_page", "ch_select", "char_of", "dbg_stamp", "emit_tune_base", "esp_op", "fc", "fpu_flags",
            "get_text", "info_new", "button_way", "item_float", "list_side", "nav_keys", "nav_target", "medal_strings_free", "medal_times", "open_page",
-           "phys_flag", "rt_inc", "select_item", "shift_items", "st_inc", "st_unlock_id", "t_active", "tab_side", "t_call_import",
+           "phys_flag", "push_seed", "rt_inc", "select_item", "shift_items", "st_inc", "st_unlock_id", "t_active", "tab_side", "t_call_import",
            "t_lea", "t_tour", "t_mem", "t_mov", "t_store", "tdisp", "upd_off_flag"]
 
 
@@ -59,6 +59,10 @@ def cell_std(a):                        # displacement of item cell 0's default 
 def t_mem(a, op, r, target, text):
     disp = tdisp(a, target)
     a.raw("%s %02X %s" % (op, 0x85 | r << 3, _le(disp)), text % ("[ebp+%08Xh]" % disp))
+
+
+def push_seed(a):                       # the seed drawn as two arguments, its first and its last three digits; clobbers eax, ecx, edx
+    ins(a, f"mov eax,[ebp+{at(a, CH_SEED0)}]; xor edx,edx; mov ecx,1000; div ecx; push edx; push eax")
 
 
 def t_store(a, target, value):          # mov dword ptr [ebp+disp],imm32
