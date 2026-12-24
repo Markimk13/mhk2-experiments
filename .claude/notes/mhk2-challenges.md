@@ -144,7 +144,7 @@ and (only *Täglich*) the best time of the day; *Weiter* races against the best-
 - **Time:** the game's total time is the sum of the three lap times (fn 0x4378D0); a challenge
   counts no lap, so `ch_finish` writes the lap timer car+250h as lap 1.
 - **Daily:** `ch_promote` (in `phantom_promote`) copies new-phantom.mhk2 to
-  `data\Phantom\daily-<day>.mhk2` when faster than the day's best, and keeps marker `DAYC` (`DAY2` since the six-digit seeds), day,
+  `data\Phantom\daily-<day>.mhk2` when faster than the day's best, and keeps marker `DAYC` (`DAY3` since the presets left the seed), day,
   time at gp+`DAILY_ENTRY` (0x2BB0; file 0x2BAC; 50 cc "track 60", never reached). The ghost
   hooks load that file (random: an empty name). Old days' files stay.
 - **Restart** ("Rennen wiederholen") runs the grid hook again: same start, done 0. Tested.
@@ -466,7 +466,7 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   chal-<seed> when saved, else chal-current), writes DAILY_ENTRY only for today's daily (an old
   saved daily must not overwrite today's best) and the list entry (`chl_set_best`). The ghost
   hooks load that file only when CH_BEST != 0.
-- **List file** `data\Phantom\challenges.dat` (`challenges2.dat` since the six-digit seeds), 32 bytes, oldest first: day, seed (CH_SEED0, so a
+- **List file** `data\Phantom\challenges.dat` (`challenges3.dat` since the presets left the seed), 32 bytes, oldest first: day, seed (CH_SEED0, so a
   daily entry stores its derived seed), best, track, metres, start %, km/h (`tune_top`), char.
   Opened per use with OPEN_ALWAYS (creates an empty file). Delete shifts later entries,
   SetEndOfFile (imported, 0x5951E0), DeleteFileA via GetProcAddress for random phantoms.
@@ -691,7 +691,7 @@ place; the 32-bit seeds are gone. This section is the draw as built; the older s
   neighbours only 8 different start distances; with the squares, neighbours are close in both values in 0.9 % (chance: 0.98 %).
   Start k / 400. Length lo + j * step (`CH_LEN_TAB`) from min(1000 m, 40 %) to min(1600 m, 70 %) of the path: Moorhuhn X 889..1555,
   Winter 720..1259, Fabrik 504..882, Sumpf 974..1600, the others 1000..1600 m.
-- **Driver and set**: xorshift32, started from fmix32 (`ch_mix`) of the seed (random) or of day | 80000000h (daily): character % 7,
+- **Driver and set** (only the daily since point 2, next section): xorshift32, started from fmix32 (`ch_mix`) of the seed (random) or of day | 80000000h (daily): character % 7,
   set % 64, again while it is in `CH_PAIR_OUT`. So the daily's driver and set do not hang on its seed: typing the seed of a daily
   challenge gives its stretch with another driver and set. **`ch_draw` reads CH_DAY**: who draws another challenge than the one
   shown sets CH_DAY too and sets it back (`chl_build`, frame +54h). In Python: `challenge_draw(seed, day)`, `challenge_medals(seed, day)`.
@@ -701,10 +701,9 @@ place; the 32-bit seeds are gone. This section is the draw as built; the older s
 - **Typing**: `ch_parse` skips spaces, then wants exactly six digits 100000..899999; longer texts stay free for later versions.
   `name_char` also takes the space. Space is "menu select" too, which moves from the field to *Weiter*: `seed_update_field` runs the
   game's page update and puts the selection back on the field (item 1) when the text grew.
-- **Old data**: the list is the new file `challenges2.dat` (`STR_CHL_FILE`; the old `challenges.dat` is left alone), the marker of
-  today's best is `DAY2`. The ghost hooks load a phantom only when CH_BEST != 0, so an old `daily-<day>`, `chal-current` or
+- **Old data**: the list is the new file `challenges2.dat` (`challenges3.dat` since point 2) (`STR_CHL_FILE`; the old `challenges.dat` is left alone), the marker of
+  today's best is `DAY2` (`DAY3` since point 2). The ghost hooks load a phantom only when CH_BEST != 0, so an old `daily-<day>`, `chal-current` or
   `chal-<number>` file never shows.
-- Track, start and length still belong to point 1; points 2 and 3 move the driver and the set (preset) out of the seed.
 - **Tests** (1.14-pre224): `challenge_seeds.py draws`: all 800000 seeds and 100000 days equal Python in every bit (track, start, length,
   driver, set), 800000 different stretches, 25 s. The medals are 1/100 s off for 433 of 800000 and 65 of 100000: the game adds 24-bit
   floats, Python 53 bits. `type` presses the real keys (`TB.real_press`) and needs `real_select`: a test build's name page reads
@@ -715,12 +714,43 @@ place; the 32-bit seeds are gone. This section is the draw as built; the older s
 - **Random parts of older tests, the same on the build before** (`times medals`, `pics race`): the test kart drives straight on and
   gets stuck on some draws (3 of 18 with the new build, 2 of 18 with the one before), and *Tanne_UV.bmp* / *snow.bmp* are in the menu's textures now and then after a race.
 
+## Preset and driver leave the seed (1.14, point 2 of the challenge rework, #45, 2026-12-24)
+
+User (2026-12-23/24): the about 20 standard presets, no own ones; the player chooses preset and driver; the 64 sets at most for the
+daily; best time and medal per preset, not per driver; the daily keeps its given driver.
+
+- **The choice**: `CH_PICK` = DAILY_ENTRY + 10h in settings.dat: bits 0..7 the preset, 8..15 the driver (FFh: the player's own one),
+  16..31 the marker "PC"; without the marker 250 cc and the own driver. `ch_pick_get` reads it, `ch_pick` gives the driver,
+  `ch_pick_preset` writes `CH_PRESET`. In a challenge the own driver is in `CH_SAVE`, not in GameParameters.
+- **`ch_draw` reads CH_DAY and CH_PRESET** (0x8851F4). Random: the preset from CH_PRESET (a number that is none, from a damaged list file, becomes
+  250 cc), the driver from the pick. Daily: both from the day, and CH_PRESET is set (−1 with a set). `chl_build` saves and
+  restores CH_DAY and CH_PRESET around the rows it draws. `CH_SET` is the column of the pace tables: 0..63 a set, 64 + the preset.
+- **Free places in CH_DATA**: +B0h..+F3h belong to the stats (`RT_*` in extras.py). The two new fields were there at first: every race wrote over
+  them, and only the game showed it. `test_runtime_fields_apart` compares all names now. Free: +FCh.
+- **Daily** (`challenge_day_tuning`): of the days 2n and 2n + 1 one has a preset (one of the 16 of `CH_DAY_PRESETS`: without 50 cc, 100 cc, Federgewicht, Schnecke),
+  the other one a set. 2026-12-24 is Rakete, 2026-12-25 a set.
+- **An entry = seed + preset** (`challenges3.dat`): the last dword is driver | version << 8 | (preset + 1) << 16, 0 = a set. `chl_find`
+  compares day, seed, version, preset and sets CH_BEST, CH_SAVED and `CH_BESTCHAR` (0x8851F8, who drove the best time).
+  Phantoms: `chal-<seed>-<preset>.mhk2`. The marker of today's best is `DAY3`.
+- **The phantom's driver**: at the load `ch_ghostchar` (CH_BESTCHAR in place of the header of the track's phantom). "Rennen wiederholen" does not load:
+  the car reset 0x437000.. builds each car's model again from its name (car +280h), so `ch_ghostcar` (0x437048) gives the phantom's car
+  the driver and the folder name (`CH_CAR_NAMES`) of the best run. Looked at: Moorhuhn's phantom, Kröt drives and wins, then Kröt's phantom.
+- **No medals**: `CH_PACE_PRESET` (track x preset, lap times) and `CH_PACE_PRESET_LOSS` in `consts/presets.py` are 0. Lap time 0 gives CH_MEDALS 0, 0, 0, and
+  then the pages, the HUD's next medal, the pause page, the result and the colours leave the medals out; the driver cheers; the stats count
+  a challenge without a medal. Point 3 only fills these two tables. The driver's factor counts for the daily only.
+- **The rows**: page 22h items 7 (preset) and 8 (driver), arrow items on Zufall, labels on Täglich (so the keys skip them); page 23h item 11 the driver
+  below the list (a label while a daily entry is selected). Left / right / a click on an arrow, R, Entf (`ch_row_input`). A change draws the same seed again.
+  Rows 152 + 25 * n, the driver 248, the count right of it at x 222 (left it lay behind the track's picture), the lines 32 lower than on 22h.
+- **Tests**: `challenge_presets.py` (new). `F.fake_pace()` and `F.pace(g, build)` give the presets made-up times in Python and in the running game, so
+  the older medal tests go on; once `CH_PACE_PRESET` has values they do nothing. `F.pick`, `F.put_pick`, `F.python_draw` for the choice.
+  The test kart does not steer: seed 341 720 (Insel, a straight start) in place of a random one.
+
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
 
 Built point by point in sub-sessions; a point that is built has its own section. Online is only 2.0.
 
 1. **Six-digit seeds and lengths**: built, section above.
-2. **Preset and driver leave the seed.** The seed fixes only the stretch; the player picks one of the 20 built-in presets (no own
+2. **Preset and driver leave the seed**: built, section above. The seed fixes only the stretch; the player picks one of the 20 built-in presets (no own
    slots) and one of the 7 drivers. A list entry = seed + preset, with one best time and one phantom; the driver does not split
    entries, but the phantom keeps its own. The daily keeps a fixed driver and tuning for everybody: half the days one of the
    64 sets, half a preset; the 64 sets exist only there.

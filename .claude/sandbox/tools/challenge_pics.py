@@ -33,17 +33,12 @@ PAGES = (P.PAGE_CH, P.PAGE_CHL, P.PAGE_CONF)
 
 
 def seeds_all():
-    """Eight seeds: every track, every driver."""
-    out, chars = [], set()
-    for seed0 in range(P.CH_SEED_FIRST, P.CH_SEED_FIRST + P.CH_SEED_COUNT, P.CH_TRACK_SEEDS):
-        seed = next(s for s in range(seed0, seed0 + 1000) if len(chars) == 7 or P.challenge_draw(s)[3] not in chars)
-        chars.add(P.challenge_draw(seed)[3])
-        out.append(seed)
-    return out
+    """Eight seeds: every track."""
+    return [seed0 + 77 for seed0 in range(P.CH_SEED_FIRST, P.CH_SEED_FIRST + P.CH_SEED_COUNT, P.CH_TRACK_SEEDS)]
 
 
-def names(seed, day=0):
-    track, _, _, char, _ = P.challenge_draw(seed, day)
+def names(g, seed):
+    track, _, _, char, _ = F.python_draw(g, seed)
     return ["track_%02d.png" % (track + 1), "character_%s.png" % DRIVERS[char]]
 
 
@@ -54,7 +49,7 @@ def shown(g):
 def right(g, what, seed=None):
     """The pictures are those of the challenge drawn (of seed)."""
     got = g.u32(P.CH_SEED0)
-    pics = names(got, g.u32(P.CH_DAY))
+    pics = names(g, got)
     want = [V.raster(g, n) for n in pics]
     check("%s: %s" % (what, pics), g.menu_state() in PAGES and shown(g) == want and all(want) and seed in (None, got),
           "page %02X, seed %s, %s, wanted %s" % (g.menu_state(), got, shown(g), want))
@@ -65,24 +60,14 @@ def none(g, what):
 
 
 def widest():
-    """Seeds with the widest and the shortest lines (by the letters)."""
-    texts = {}
-    for line in open(os.path.join(T.GAME, "data", "MK2", "text-20.csv"), encoding="cp1252"):
-        k, _, t = line.rstrip("\r\n").partition(";")
-        texts[k.strip().strip('"')] = t.strip('"')
-    char = [len(texts.get(str(P.TXT_CH_CHAR0 + k), "x")) for k in range(7)]
-    print("  drivers:", [texts.get(str(P.TXT_CH_CHAR0 + k)) for k in range(7)])
-
+    """(seed, preset, driver) with the widest and the shortest lines."""
     def size(seed):
-        """(the letters of the third line of the values, those of the lines of track and driver)"""
-        track, start, share, c, v = P.challenge_draw(seed)
-        return (sum(len(str(x)) for x in v[6:]) + len(str(P.top_kmh(v, c))),
-                char[c] + {2: 9, 7: 9}.get(track, 6) + (start >= 0.1) + (share * P.CH_PATHS[track] >= 1000))
+        track, start, share, _, _ = P.challenge_draw(seed)
+        return {2: 9, 7: 9}.get(track, 6) + (start >= 0.1) + (share * P.CH_PATHS[track] >= 1000)
     pool = [P.CH_SEED_FIRST + 7919 * k % P.CH_SEED_COUNT for k in range(20000)]
-    third = max(size(s)[0] for s in pool)
-    known = seeds_all()
-    return (max((s for s in pool if size(s)[0] == third), key=lambda s: size(s)[1]), max(pool, key=lambda s: size(s)[1]),
-            min((s for s in pool[:40] if s not in known), key=lambda s: sum(size(s))))
+    known, last = seeds_all(), len(P.TUNE_PRESETS) - 1
+    wide = max(pool, key=size)
+    return (wide, last, 4), (max((s for s in pool if s != wide), key=size), P.TUNE_PRESET_DEFAULT, 2), (min((s for s in pool[:40] if s not in known), key=size), 14, 0)
 
 
 def type_seed(g, seed):
@@ -99,7 +84,8 @@ def type_seed(g, seed):
 
 def look(g, out):
     shot = lambda name: (time.sleep(0.3), g.shot(os.path.join(out, name + ".png")))
-    for name, seed in zip(("third", "wide", "short"), widest()):
+    for name, (seed, preset, char) in zip(("third", "wide", "short"), widest()):
+        F.put_pick(g, preset, char)
         TB.to_tab(g, P.CH_TAB_RANDOM)
         type_seed(g, seed)
         print("  %s: seed %d:" % (name, seed), [C.plain(s) for _, _, s in C.items(g)][7:])
@@ -150,6 +136,7 @@ def ways(g, out):
     TB.to_tab(g, P.CH_TAB_LIST)
     right(g, "the newest entry", all_[-1])
     for n in range(len(all_)):
+        F.put_pick(g, P.TUNE_PRESET_DEFAULT, n % 7)
         TB.key(g, "down")
         right(g, "down, entry %d" % (n + 1), all_[-1 - n])
         g.shot(os.path.join(out, "entry%d.png" % n))
@@ -171,7 +158,8 @@ def ways(g, out):
     for seed in all_:
         type_seed(g, seed)
         right(g, "a seed typed in", seed)
-    for _ in range(20):
+    for k in range(20):
+        F.put_pick(g, k, k % 7)
         F.draw(g, P.CH_ITEM_RANDOM, wait=0.25)
         right(g, "a random draw")
     for bit, what in ((9, "E"), (8, "Q"), (8, "Q")):
@@ -272,7 +260,7 @@ def try_(g, out):
     for n, rects in enumerate(os.environ["RECTS"].split(";")):
         g.write(at, struct.pack("<8f", *[float(x) for r in rects.split() for x in r.split(",")]))
         TB.to_tab(g, P.CH_TAB_RANDOM)
-        type_seed(g, widest()[0])
+        type_seed(g, widest()[0][0])
         time.sleep(0.3)
         g.shot(os.path.join(out, "try%d_random.png" % n))
         TB.to_tab(g, P.CH_TAB_LIST)

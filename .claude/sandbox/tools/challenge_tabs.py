@@ -12,8 +12,8 @@ Steps (pictures in <out dir>):
 1. "Herausforderung" opens page 22h on the tab Täglich: today's daily challenge drawn, the tab
    selected and orange (the others grey).
 2. Right / left on the tab row: Täglich -> Zufall -> Gespeicherte (page 23h) -> Täglich, round
-   both ways. Each time Zufall is chosen it draws a new challenge; Enter on the active Zufall goes to "Weiter".
-3. Up / down on page 22h: down from a tab to "Weiter", up from there to the active tab, up
+   both ways. Each time Zufall is chosen it draws a new challenge; Enter on the active Zufall goes to the preset.
+3. Up / down on page 22h: down from the tab Zufall to the preset, the driver, "Weiter" (Täglich: to "Weiter"), up from the preset to the active tab, up
    from a tab to "Zurück", down from "Zurück" to the active tab; right on "Weiter" goes round
    its row to "Seed eingeben".
 4. The list page: down from the tab to the first entry (the list from its top), up from the first
@@ -149,7 +149,7 @@ def mouse_tools(g):
 def race(g, out, name, start_item, want_seed):
     """Start the race with start_item, check it is the challenge of want_seed, finish it on a
     shortened stretch and go back to the main menu."""
-    track, st, share, char, values = P.challenge_draw(want_seed, g.u32(P.CH_DAY))
+    track, st, share, char, values = F.python_draw(g, want_seed)
     n0 = g.init_count()
     press(g, start_item, wait=0.2)
     t0 = time.time()
@@ -368,9 +368,9 @@ def empty_list(g, out):
     press(g, P.CH_ITEM_SAVE)
     to_tab(g, P.CH_TAB_LIST)
     g.shot(os.path.join(out, "8_one.png"))
-    key(g, "down")
-    key(g, "down")
-    check("one entry: down twice: Weiter", (g.u32(P.CHL_COUNT), C.sel(g)) == (1, P.CHL_ITEM_NEXT), repr(where(g)))
+    for _ in range(3):
+        key(g, "down")
+    check("one entry: down three times (the entry, the driver): Weiter", (g.u32(P.CHL_COUNT), C.sel(g)) == (1, P.CHL_ITEM_NEXT), repr(where(g)))
     key(g, "left")
     press(g, P.CHL_ITEM_DELETE)
     press(g, P.CONF_ITEM_YES)
@@ -401,7 +401,7 @@ def enter(g, out, what="list"):
         before, n0 = state(g), sounds()
         key(g, "down")
         down, n1 = state(g), sounds()
-        want = first(g) + NEXT if tab != P.CH_TAB_LIST else 0 if g.u32(P.CHL_COUNT) else P.CHL_ITEM_SEED
+        want = P.CH_ITEM_NEXT if tab == P.CH_TAB_DAILY else P.CH_ITEM_ROW0 if tab == P.CH_TAB_RANDOM else 0 if g.u32(P.CHL_COUNT) else P.CHL_ITEM_SEED
         check("%s: down: item %d, no click sound" % (name, want), down[1] == want and n1 == n0, "%r -> %r" % (before, down))
         for how, code in (("one-shot select", None), ("Enter", 0x0D), ("Space", 0x20)):
             put(g, tab0(g) + tab)
@@ -505,18 +505,20 @@ def run(g, out):
     check("left, right: Zufall again, again a new draw", c[:4] == b[:4] and c[4] not in (a[4], b[4]), repr(c))
     press(g, P.CH_ITEM_RANDOM)
     d = where(g)
-    check("Enter on the active tab Zufall: Weiter, the same draw", d == (P.PAGE_CH, P.CH_ITEM_NEXT) + c[2:], repr(d))
+    check("Enter on the active tab Zufall: the row of the preset, the same draw", d == (P.PAGE_CH, P.CH_ITEM_ROW0) + c[2:], repr(d))
     key(g, "up")
     # 3. up / down on page 22h
     key(g, "down")
-    check("down from the tab: Weiter", C.sel(g) == P.CH_ITEM_NEXT, repr(where(g)))
+    check("down from the tab: the preset", C.sel(g) == P.CH_ITEM_ROW0, repr(where(g)))
     key(g, "up")
-    check("up from Weiter: the active tab (Zufall)", C.sel(g) == P.CH_ITEM_RANDOM, repr(where(g)))
+    check("up from it: the active tab (Zufall)", C.sel(g) == P.CH_ITEM_RANDOM, repr(where(g)))
     key(g, "up")
     check("up from the tab: Zurück", C.sel(g) == P.CH_ITEM_BACK, repr(where(g)))
     key(g, "down")
     check("down from Zurück: the active tab", C.sel(g) == P.CH_ITEM_RANDOM and where(g)[4] == d[4], repr(where(g)))
-    key(g, "down")
+    for _ in range(3):
+        key(g, "down")
+    check("down three times: the preset, the driver, Weiter", C.sel(g) == P.CH_ITEM_NEXT, repr(where(g)))
     key(g, "right")
     check("right on Weiter: round to Seed eingeben, no draw", C.sel(g) == P.CH_ITEM_SEED and where(g)[4] == d[4],
           repr(where(g)))
@@ -548,8 +550,8 @@ def run(g, out):
     while C.sel(g) != TAB_LIST_ITEM and steps < 20:
         key(g, "down")
         steps += 1
-    check("down on: the last entries, Weiter, Zurück, then the tab (%d steps)" % steps,
-          C.sel(g) == TAB_LIST_ITEM and steps == (n - 1 - 5) + 2 + 1, repr(where(g)))
+    check("down on: the last entries, the driver, Weiter, Zurück, then the tab (%d steps)" % steps,
+          C.sel(g) == TAB_LIST_ITEM and steps == (n - 1 - 5) + 3 + 1, repr(where(g)))
     key(g, "down")
     check("down from the tab: the first entry, the list from its top",
           (C.sel(g), g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), g.u32(P.CH_SEED0)) == (0, 0, 0, d[4]), repr(where(g)))
@@ -615,8 +617,8 @@ def main():
     shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
     T.restore()
     with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
-        for seed, medal in () if what in ("empty", "enter0") else D.SAVED:
-            f.write(D.entry(seed, medal))
+        for e in () if what in ("empty", "enter0") else D.SAVED:
+            f.write(D.entry(*e))
     g = G.Game(exe)
     try:
         {"": run, "stay": buttons, "pages": pages, "empty": empty_list, "enter": enter, "enter0": lambda g, out: enter(g, out, "empty")}[what](g, out)

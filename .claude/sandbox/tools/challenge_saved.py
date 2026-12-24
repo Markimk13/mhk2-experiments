@@ -15,7 +15,7 @@ Steps (pictures in <out dir>):
    "1 von 9", the newest entry drawn, the tab row behind "Zurück".
 4. "menu down" to the last row and once more scrolls the list; "menu up" on the first row
    scrolls back. Each selected row draws its challenge (seed, day). Since 1.12 the page acts as
-   if all entries were visible: the tab, the entries, Weiter (between Löschen and, round the row, Seed eingeben), Zurück,
+   if all entries were visible: the tab, the entries, Weiter (the driver first; between Löschen and, round the row, Seed eingeben), Zurück,
    round (right / left as down / up on the entries, in the row on the buttons).
 5. A saved entry with a best time shows it on the page, and its row is in its medal's colour
    (the others plain; drawing the rows leaves the selected challenge drawn). "Löschen" asks
@@ -139,20 +139,21 @@ def run(g, out, build):
     ent = entries()
     check("nine entries in the list file, in the order saved", [(d, s) for d, s, *_ in ent]
           == [(0, s) for s in seeds] + [(day, P.challenge_daily_seed(day))], repr([(d, s) for d, s, *_ in ent]))
-    track, start, share, char, values = P.challenge_draw(seeds[0])
+    char = F.pick(g)[1]
+    track, start, share, char, values = P.challenge_draw(seeds[0], 0, P.TUNE_PRESET_DEFAULT, char)
     e = ent[0]
     check("an entry: track, metres, start in percent, km/h, driver", e[3:6] == (track, round(share * P.CH_PATHS[track]),
           P.challenge_percent(start)) and e[7] & 0xFF == char and abs(e[6] - P.top_kmh(values, char)) <= 1,
           "%r, python %r %d %d %d %d" % (e, track, round(share * P.CH_PATHS[track]), P.challenge_percent(start),
                                          P.top_kmh(values, char), char))
     check("every entry carries draw version %d" % P.CH_DRAW_VERSION,
-          all(x[7] >> P.CHL_VER_SHIFT == P.CH_DRAW_VERSION for x in ent), repr([x[7] for x in ent]))
+          all(x[7] >> P.CHL_VER_SHIFT & 0xFF == P.CH_DRAW_VERSION for x in ent), repr([x[7] for x in ent]))
     # a best time for the oldest random entry, as a race would have written it
     p = os.path.join(T.GAME, P.STR_CHL_FILE)
     d = bytearray(open(p, "rb").read())
     struct.pack_into("<f", d, 8, 12.34)
     open(p, "wb").write(d)
-    fake = os.path.join(T.PH, "chal-%d.mhk2" % seeds[0])
+    fake = os.path.join(T.PH, "chal-%d-%d.mhk2" % (seeds[0], P.TUNE_PRESET_DEFAULT))
     shutil.copyfile(os.path.join(T.PH, os.listdir(T.PH)[0]), fake)
 
     # 3. the list page
@@ -162,7 +163,7 @@ def run(g, out, build):
     check("'Gespeicherte' opens the list page", g.menu_state() == P.PAGE_CHL, "page %02X" % g.menu_state())
     rows = row_texts(g)
     check("four rows, the newest first (the daily one with its date)", len(rows) == 4 and rows[0].count(".") >= 2
-          and "km/h" in rows[1], repr(rows))
+          and "250 cc" in rows[1], repr(rows))
     its = items(g)
     check("'1 von 9'", any(s == "1 von 9" for _, _, s in its), repr([s for _, _, s in its]))
     check("the newest entry is drawn (the daily one)", g.u32(P.CH_DAY) == day and g.u32(P.CH_SAVED) == 8)
@@ -209,7 +210,7 @@ def run(g, out, build):
     nav(g, "down")
     check("down: the oldest entry again", g.u32(P.CHL_SEL) == 8 and g.u32(P.CH_SEED0) == seeds[0])
     nav(g, "down")
-    check("down at the end leaves the rows (Weiter)", C.sel(g) == P.CHL_ITEM_NEXT and g.u32(P.CHL_TOP) == 9 - R)
+    check("down at the end leaves the rows (the driver)", C.sel(g) == P.CHL_ITEM_DRIVER and g.u32(P.CHL_TOP) == 9 - R)
     # 5. delete the oldest (selected) entry: the question first (issue #22)
     press(g, P.CHL_ITEM_DELETE, wait=1.0)
     its = items(g)
@@ -247,14 +248,15 @@ def run(g, out, build):
     nav(g, "up")
     check("up: 'Löschen', right above it", C.sel(g) == P.CHL_ITEM_DELETE, repr(cur()))
     nav(g, "up")
-    check("up on a button: the last entry (8 entries: top %d, row %d), drawn" % (8 - R, R - 1),
+    check("up on a button (the daily entry is drawn, so the driver is a label): the last entry (8 entries: top %d, row %d), drawn" % (8 - R, R - 1),
           cur() == (8 - R, 7, R - 1) and g.u32(P.CH_SEED0) == ent[0][1], repr(cur()))   # (the list: newest first)
+    nav(g, "down")
     nav(g, "down")
     seen = [C.sel(g)]
     for _ in range(3):
         side(g, "right")
         seen.append(C.sel(g))
-    check("down: Weiter; right: round the row, Seed eingeben, Löschen, Weiter", seen == [P.CHL_ITEM_NEXT, P.CHL_ITEM_SEED,
+    check("down twice: Weiter; right: round the row, Seed eingeben, Löschen, Weiter", seen == [P.CHL_ITEM_NEXT, P.CHL_ITEM_SEED,
                                                                      P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT], repr(seen))
     nav(g, "down")
     side(g, "right")
@@ -272,9 +274,9 @@ def run(g, out, build):
     for _ in range(2):
         nav(g, "up")
     check("up to 'Zurück', twice more: the last entry", cur() == (8 - R, 7, R - 1), repr(cur()))
-    for _ in range(2):
+    for _ in range(3):
         nav(g, "down")
-    check("down twice: 'Zurück'", C.sel(g) == P.CHL_ITEM_BACK, repr(cur()))
+    check("down three times: 'Zurück'", C.sel(g) == P.CHL_ITEM_BACK, repr(cur()))
     nav(g, "down")
     check("once more: the tab", C.sel(g) == T0 + P.CH_TAB_LIST, repr(cur()))
     nav(g, "down")
@@ -360,8 +362,10 @@ def main():
     shutil.copyfile(texts, texts + ".bak_saved")
     shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
     T.restore()
+    F.fake_pace()
     g = G.Game(exe)
     try:
+        F.pace(g, build)
         run(g, out, build)
     finally:
         g.kill()

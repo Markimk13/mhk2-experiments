@@ -44,7 +44,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x8850B8 | ITEM_K (1.13, #42): speed factor of the thrown power-ups for this race (top speed of the class / of 150 cc, at most 2), 0 = stock |
 | 0x8850BC | INPUT_SYNC (1.13): frames since the frame loop started, up to INPUT_SYNC_FRAMES (no input from the loading) |
 | 0x8850C0 | ITEMX_SEL (1.14, #43): the item of the page of strengths 2Bh, 8 = *Alle Items* |
-| 0x885100..0x8851FF | challenge block CH_DATA (1.12: +90h..+ACh saved challenges, +B0h..+DCh stats runtime RT_*, ST_POP_*, +E0h..+F0h this race for the result line RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT) |
+| 0x885100..0x8851FF | challenge block CH_DATA (1.12: +90h..+ACh saved challenges, +B0h..+DCh stats runtime RT_*, ST_POP_*, +E0h..+F0h this race for the result line RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT; 1.14: +F4h CH_PRESET, +F8h CH_BESTCHAR) |
 | 0x885200..0x88521F | update check |
 | 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit (0..31, debug display), +0Ch unused since 1.14 (laps per kart: `km_lapmask`), +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
 | 0x885404 | hide_faces counter (tests) |

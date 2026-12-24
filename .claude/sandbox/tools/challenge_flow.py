@@ -4,7 +4,7 @@ usage: challenge_flow.py <build dir> <out dir> [--random [--draws N]] [--tuned]
 
 --tuned: the player has own tuning values (with marker), 200 cc, Insel and character 5 before the test.
 --draws N: after the first random draw, N more presses of "Zufall", each compared with challenge_draw(),
-the set and challenge_medals(); counts the draws that skipped a set of CH_PAIR_OUT (about 1 in 10).
+the set and challenge_medals(); each with another preset and driver.
 
 <build dir>: a patcher output (MHK2-XXL.exe, data\\MK2\\text-20.csv), e.g. builds\\ch. The tool makes
 a test build of it (prep_class5.py) in a free game folder, puts the build's text-20.csv there
@@ -26,6 +26,7 @@ Steps (pictures in <out dir>):
    the challenge (date and best time / seed) and track and driver behind the values.
 The result overlay (page 0Eh) shows the total only, no lap lines.
 """
+import json
 import os
 import shutil
 import struct
@@ -43,6 +44,7 @@ import classtest as C
 import harness as H
 import patch_200cc as P
 import pause_look as PL
+from mhk2patch import model
 
 MENU_INJ = 0x00884F10          # one-shot back, select, left, right (test builds)
 TRACKS = ("Moorhuhn X", "Winter", "Insel", "Ägypten", "Fabrik", "Bergwerk", "Burg", "Sumpf")
@@ -92,6 +94,61 @@ def draw(g, item, wait=1.0):
     press(g, item, wait=wait)
 
 
+def labels(build):
+    """The routines' and tables' addresses in the working tree's build (labels.json of the build folder; written when it is missing)."""
+    path = os.path.join(build, "labels.json")
+    if not os.path.exists(path):
+        from mhk2patch import pe
+        import paths
+        argv, sys.argv = sys.argv, ["patch_200cc.py", paths.original_exe(), build]
+        if "_en" in os.path.basename(os.path.normpath(build)):
+            sys.argv += ["--lang", "en"]
+        P.main()
+        sys.argv = argv
+        json.dump({n: x for n, x in pe.patch_exe.labels.items() if isinstance(x, int)}, open(path, "w"))
+    return json.load(open(path))
+
+
+FAKE_LAP, FAKE_LOSS = 50.0, 1.0
+
+
+def fake_pace():
+    """The presets have no measured times yet (CH_PACE_PRESET): the model gets made-up ones, so that the tests of the medals work with
+    a preset too. Returns whether it did; pace(g, build) writes them into the game."""
+    if any(map(any, P.CH_PACE_PRESET)):
+        return False
+    n = len(P.TUNE_PRESETS)
+    model.CH_PACE_PRESET = tuple(tuple(FAKE_LAP + t + k / 4 for k in range(n)) for t in range(8))
+    model.CH_PACE_PRESET_LOSS = (FAKE_LOSS,) * n
+    return True
+
+
+def pace(g, build):
+    """The model's times of the presets into the running game's tables."""
+    lab, n = labels(build), len(P.TUNE_PRESETS)
+    for t, laps in enumerate(model.CH_PACE_PRESET):
+        g.write(lab["ch_pace_pair"] + 4 * (t * P.CH_PACE_COLS + P.CH_SET_COUNT), struct.pack("<%df" % n, *laps))
+    g.write(lab["ch_pace_loss"] + 4 * P.CH_SET_COUNT, struct.pack("<%df" % n, *model.CH_PACE_PRESET_LOSS))
+
+
+def pick(g):
+    """(preset, driver) of the next random challenge: the choice in settings.dat (CH_PICK), else 250 cc and the player's driver."""
+    v = g.u32(g.gp + P.CH_PICK)
+    preset, char = (v & 0xFF, v >> 8 & 0xFF) if v >> 16 == P.CH_PICK_MAGIC else (P.TUNE_PRESET_DEFAULT, 0xFF)
+    own = g.u32(P.CH_SAVE + 4 * P.CH_SWAP.index(0x58)) if g.u32(P.CH_ACTIVE) else g.u32(g.gp + 0x58)
+    return preset if preset < len(P.TUNE_PRESETS) else P.TUNE_PRESET_DEFAULT, char if char < 7 else own
+
+
+def put_pick(g, preset, char):
+    g.write(g.gp + P.CH_PICK, struct.pack("<I", P.CH_PICK_MAGIC << 16 | char << 8 | preset))
+
+
+def python_draw(g, seed=None, day=None):
+    """challenge_draw() of the challenge the game has drawn: with its preset (CH_PRESET) and the driver chosen."""
+    return P.challenge_draw(g.u32(P.CH_SEED0) if seed is None else seed, g.u32(P.CH_DAY) if day is None else day,
+                            i32(g, P.CH_PRESET), pick(g)[1])
+
+
 def show(g, title):
     print("--", title, "page %02X" % g.menu_state())
     for n, (typ, y, text) in enumerate(C.items(g)):
@@ -106,7 +163,7 @@ def time_text(t):
 def medals_check(g, seed, where, day=0):
     """The medal times of the draw against challenge_medals(); returns them."""
     got = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
-    want = P.challenge_medals(seed, day)
+    want = P.challenge_medals(seed, day, i32(g, P.CH_PRESET))
     check("%s: the medal times match challenge_medals() and rise gold < silver < bronze" % where,
           all(abs(a - b) < 1e-4 for a, b in zip(got, want)) and got[0] < got[1] < got[2],
           "game %s, python %s" % (["%.2f" % x for x in got], ["%.2f" % x for x in want]))
@@ -147,44 +204,31 @@ def ghost_char(g):
     return None
 
 
-def skipped(seed):
-    """Whether the draw of a seed skipped a set (its first set number is out on its track)."""
-    state = P.challenge_mix(seed)
-    nums = []
-    for _ in range(2):
-        state ^= (state << 13) & 0xFFFFFFFF
-        state ^= state >> 17
-        state ^= (state << 5) & 0xFFFFFFFF
-        nums.append(state)
-    return P.CH_PAIR_OUT[P.challenge_stretch(seed)[0]] >> (nums[1] % P.CH_SET_COUNT) & 1
-
-
 def ticks():
     import ctypes
     return ctypes.windll.kernel32.GetTickCount()
 
 
 def many_draws(g, n):
-    bad, skips, unmixed = [], 0, []
-    for _ in range(n):
+    bad, unmixed = [], []
+    for k in range(n):
+        put_pick(g, k % len(P.TUNE_PRESETS), k % 7)
         t0 = ticks()
         draw(g, P.CH_ITEM_RANDOM, wait=0.3)
         t1 = ticks()
         seed = g.u32(P.CH_SEED0)
         if not any(P.challenge_random_seed(t) == seed for t in range(t0 - 50, t1 + 50)):
             unmixed.append(seed)
-        track, st, share, char, values = P.challenge_draw(seed)
+        track, st, share, char, values = P.challenge_draw(seed, 0, k % len(P.TUNE_PRESETS), k % 7)
         drawn = settings_of(g)
         got_set = i32(g, P.CH_SET)
         got = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
         ok = ((drawn["track"], drawn["char"], drawn["values"]) == (track, char, values)
-              and got_set == P._draw_set(seed) and not P.CH_PAIR_OUT[track] >> got_set & 1
-              and all(abs(a - b) < 1e-4 for a, b in zip(got, P.challenge_medals(seed))))
-        skips += skipped(seed)
+              and got_set == P.CH_SET_COUNT + k % len(P.TUNE_PRESETS)
+              and all(abs(a - b) < 1e-4 for a, b in zip(got, P.challenge_medals(seed, 0, k % len(P.TUNE_PRESETS)))))
         if not ok or not 100000 <= seed <= 899999:
             bad.append(seed)
-    check("%d more random draws match challenge_draw(), the set (never one of CH_PAIR_OUT) and the medals, "
-          "%d of them skipped a set" % (n, skips), not bad and skips > 0, "seeds %s" % bad[:5])
+    check("%d more random draws, each with another preset and driver chosen, match challenge_draw() and the medals" % n, not bad, "seeds %s" % bad[:5])
     check("each random seed is challenge_random_seed() of the tick count at the press",
           not unmixed, "seeds %s" % unmixed[:5])
 
@@ -209,11 +253,13 @@ def pause_check(g, out, daily, drawn, start, length):
               "<color %s>%s</color>" % (P.CH_MEDAL_COLORS[0], mmss) in head, repr(head))
     else:
         seed = g.u32(P.CH_SEED0)
-        track, st, share, char, values = P.challenge_draw(seed)
+        track, st, share, char, values = python_draw(g)
         check("pause: 'Zufällige Herausforderung' and the seed of the draw",
               "Zufällige Herausforderung:" in head and "Seed " + P.challenge_seed_text(seed) in head
               and (drawn["track"], drawn["char"], drawn["values"]) == (track, char, values), repr(head))
-    check("pause: no class, no preset", not any("Klasse" in t or "Vorlage" in t for t in texts))
+    preset = i32(g, P.CH_PRESET)
+    check("pause: no class, the name of the preset if it has one (%d)" % preset, not any("Klasse" in t for t in texts)
+          and ([t for t in texts if "Vorlage:</color> %s<" % P.TUNE_PRESETS[preset][0] in t] if preset >= 0 else not any("Vorlage" in t for t in texts)), repr(texts))
     medals = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
     vals = next((t for t in texts if "Gold:" in t), "")
     check("pause: the three medal times", all(n + ":</color> " + time_text(m) in vals
@@ -239,8 +285,10 @@ def main():
     for f in os.listdir(T.PH):
         if f.startswith("daily-"):
             os.remove(os.path.join(T.PH, f))
+    fake_pace()
     g = G.Game(exe)
     try:
+        pace(g, build)
         run(g, out, daily)
     finally:
         g.kill()
@@ -316,10 +364,11 @@ def run(g, out, daily):
                                                                 (track, char, values), st, share))
     else:
         lo, step = P.CH_LEN_TAB[drawn["track"]]
-        check("a random draw is a valid set, its length one of the track's 250", drawn["values"] in P.challenge_sets()
+        check("a random draw has the values of the preset and the driver chosen, its length is one of the track's 250",
+              (drawn["char"], drawn["values"]) == python_draw(g)[3:]
               and lo - 1e-6 <= length <= lo + 249 * step + 1e-6, "%.4f" % length)
     lines = [s for t, _, s in C.items(g) if t == 0]
-    check("the page shows the draw", any("Strecke" in s for s in lines) and any("Fahrer" in s for s in lines))
+    check("the page shows the draw", any("Strecke" in s for s in lines) and any("Fahrer:" in s for _, _, s in C.items(g)) and any("Vorlage:" in s for _, _, s in C.items(g)))
     medals = medals_check(g, seed0 if daily else g.u32(P.CH_SEED0), "draw", day)
     mline = next((s for s in lines if "Gold" in s and "Silber" in s and "Bronze" in s), "")   # without colour tags
     check("the page shows the medal times", all(n + " " + time_text(m) in mline
@@ -470,7 +519,7 @@ def run(g, out, daily):
     check("again the result list", g.select(0) == 0x0F)
     if not daily:
         # 4c. "Speichern" on the result list (1.12): the list file gets the challenge with its best
-        # time, the run becomes chal-<seed>.mhk2
+        # time, the run becomes chal-<seed>-<preset>.mhk2
         menu = g.overlay()
         g.write(menu + 0x148, struct.pack("<i", 1))
         g.write(MENU_INJ + 4, struct.pack("<f", 1.0))
@@ -484,8 +533,8 @@ def run(g, out, daily):
         check("the list file holds the challenge: day 0, its seed, its best time",
               len(raw) == P.CHL_ENTRY and struct.unpack_from("<IIf", raw) == (0, seed, best) and best > 0,
               "%d bytes, %r, best %.2f" % (len(raw), struct.unpack_from("<IIf", raw) if raw else None, best))
-        ph = os.path.join(T.PH, "chal-%d.mhk2" % seed)
-        check("its phantom chal-<seed>.mhk2 is the run kept", os.path.exists(ph)
+        ph = os.path.join(T.PH, "chal-%d-%d.mhk2" % (seed, i32(g, P.CH_PRESET)))
+        check("its phantom chal-<seed>-<preset>.mhk2 is the run kept", os.path.exists(ph)
               and open(ph, "rb").read() == open(os.path.join(T.PH, "chal-current.mhk2"), "rb").read())
         check("CH_SAVED = 0", i32(g, P.CH_SAVED) == 0)
     # 5. back to the main menu

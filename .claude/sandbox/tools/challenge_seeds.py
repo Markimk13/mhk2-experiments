@@ -6,7 +6,7 @@ usage: challenge_seeds.py <build dir> <out dir> [draws] [type] [old]     (all th
 Pictures in <out dir>.
 
 draws: the game's own ch_draw for all 800000 seeds and for the daily challenge of 100000 days, called in a loop by a small stub on
-       the game's thread, against challenge_draw(), the set and challenge_medals(); ch_daily_seed, ch_mix and ch_parse too.
+       the game's thread, against challenge_draw() and challenge_medals(), the random ones with every preset in turn; ch_daily_seed, ch_mix and ch_parse too.
 type:  "341 720" with the space and "341720" typed with real key presses (the game's WM_KEYDOWN handler), Enter twice; the space
        leaves the field selected; bad seeds: the prompt.
 old:   an old save: challenges.dat with 32-bit seeds, the best time of today under the old marker DAYC, old phantoms
@@ -15,7 +15,6 @@ old:   an old save: challenges.dat with 32-bit seeds, the best time of today und
 """
 import ctypes
 import functools
-import json
 import os
 import shutil
 import struct
@@ -39,19 +38,6 @@ for _name in ("challenge_sets", "challenge_pace_cum"):      # slow; the same on 
     setattr(model, _name, functools.lru_cache(None)(getattr(model, _name)))
 
 
-def labels(build):
-    """The routines' addresses in the working tree's build (labels.json of the build folder)."""
-    path = os.path.join(build, "labels.json")
-    if not os.path.exists(path):
-        from mhk2patch import pe
-        import paths
-        argv, sys.argv = sys.argv, ["patch_200cc.py", paths.original_exe(), build]
-        P.main()
-        sys.argv = argv
-        json.dump({n: x for n, x in pe.patch_exe.labels.items() if isinstance(x, int)}, open(path, "w"))
-    return json.load(open(path))
-
-
 def alloc(g, size):
     k32 = ctypes.WinDLL("kernel32", use_last_error=True)
     k32.VirtualAllocEx.restype = ctypes.c_void_p
@@ -67,28 +53,28 @@ class Batch:
 
     def __init__(self, g, lab):
         self.g, self.lab = g, lab
-        self.code, self.inp, self.out = alloc(g, 0x1000), alloc(g, 8 * self.N), alloc(g, 64 * self.N)
+        self.code, self.inp, self.out = alloc(g, 0x1000), alloc(g, 12 * self.N), alloc(g, 64 * self.N)
 
     def run(self, func, rows, fields):
-        """rows: (eax, day) per call. fields: what is read after it: ("abs", address), ("gp", offset), ("eax",), ("edx",)."""
+        """rows: (eax, day[, CH_PRESET]) per call. fields: what is read after it: ("abs", address), ("gp", offset), ("eax",), ("edx",)."""
         L = lambda v: struct.pack("<I", v & 0xFFFFFFFF)
         count = self.code + 0xF00
         c = b"\x60\xBD" + L(self.lab["tune_T"]) + b"\x8B\x1D" + L(P.GP_POINTER) + b"\xBE" + L(self.inp) + b"\xBF" + L(self.out)
         loop = len(c)
-        c += b"\x8B\x46\x04\xA3" + L(P.CH_DAY) + b"\x8B\x06\xB9" + L(self.lab[func]) + b"\xFF\xD1"
+        c += b"\x8B\x46\x04\xA3" + L(P.CH_DAY) + b"\x8B\x46\x08\xA3" + L(P.CH_PRESET) + b"\x8B\x06\xB9" + L(self.lab[func]) + b"\xFF\xD1"
         for k, (kind, *v) in enumerate(fields):
             if kind == "abs":
                 c += b"\xA1" + L(v[0])
             elif kind == "gp":
                 c += b"\x8B\x83" + L(v[0])
             c += (b"\x89\x57" if kind == "edx" else b"\x89\x47") + bytes([4 * k])
-        c += b"\x83\xC6\x08\x83\xC7" + bytes([4 * len(fields)]) + b"\xFF\x0D" + L(count)
+        c += b"\x83\xC6\x0C\x83\xC7" + bytes([4 * len(fields)]) + b"\xFF\x0D" + L(count)
         c += b"\x0F\x85" + L(loop - len(c) - 6) + b"\x61\xC3"
         g, res = self.g, []
         g.write(self.code, c)
         for at in range(0, len(rows), self.N):
             part = rows[at:at + self.N]
-            g.write(self.inp, struct.pack("<%dI" % (2 * len(part)), *(x & 0xFFFFFFFF for r in part for x in r)))
+            g.write(self.inp, struct.pack("<%dI" % (3 * len(part)), *(x & 0xFFFFFFFF for r in part for x in (r if len(r) == 3 else (*r, 0)))))
             g.write(count, L(len(part)))
             g.r.call(self.code, timeout=60.0)
             res.append(g.read(self.out, 4 * len(fields) * len(part)))
@@ -96,25 +82,30 @@ class Batch:
 
 
 def draws(g, out, build):
-    b = Batch(g, labels(build))
+    b = Batch(g, F.labels(build))
     fields = [("gp", 0x20), ("gp", 0x58), ("abs", P.CH_START), ("abs", P.CH_LEN), ("abs", P.CH_SET)]
     fields += [("abs", P.CH_MEDALS + 4 * k) for k in range(3)] + [("gp", P.TUNE_VALUES + 4 * k) for k in range(8)]
     days = range(155500, 255500)
+    n = len(P.TUNE_PRESETS)
+    F.fake_pace()
+    F.pace(g, build)
+    F.put_pick(g, 0, 3)                                         # the driver Pumpkin; the preset comes from CH_PRESET
     got = b.run("ch_daily_seed", [(d, 0) for d in days], [("eax",)])
     check("ch_daily_seed of 100000 days is challenge_daily_seed()", list(struct.unpack("<%dI" % len(days), got)) == [P.challenge_daily_seed(d) for d in days])
-    for what, rows in (("all %d seeds" % P.CH_SEED_COUNT, [(s, 0) for s in range(P.CH_SEED_FIRST, P.CH_SEED_FIRST + P.CH_SEED_COUNT)]),
-                       ("the daily challenges of 100000 days", [(P.challenge_daily_seed(d), d) for d in days])):
+    for what, rows in (("all %d seeds" % P.CH_SEED_COUNT, [(s, 0, s % n) for s in range(P.CH_SEED_FIRST, P.CH_SEED_FIRST + P.CH_SEED_COUNT)]),
+                       ("the daily challenges of 100000 days", [(P.challenge_daily_seed(d), d, 7) for d in days])):
         t0 = time.time()
         raw = b.run("ch_draw", rows, fields)
-        t1, bad, off, sets = time.time(), [], [], model.challenge_sets()
-        for (seed, day), v in zip(rows, struct.iter_unpack("<2i2fi3f8i", raw)):
-            track, start, share, char, values = model.challenge_draw(seed, day)
-            if not (v[:4] == (track, char, start, share) and v[8:] == values and sets[v[4]] == values):
+        t1, bad, off, kinds = time.time(), [], [], [0, 0]
+        for (seed, day, preset), v in zip(rows, struct.iter_unpack("<2i2fi3f8i", raw)):
+            track, start, share, char, values = model.challenge_draw(seed, day, preset, 3)
+            kinds[v[4] >= P.CH_SET_COUNT] += 1
+            if not (v[:4] == (track, char, start, share) and v[8:] == values and model.challenge_values(v[4]) == values):
                 bad.append((seed, day, v))
-            d = max(abs(a - m) for a, m in zip(v[5:8], model.challenge_medals(seed, day)))
+            d = max(abs(a - m) for a, m in zip(v[5:8], model.challenge_medals(seed, day, preset)))
             if d > 1e-4:
                 off.append((d, seed, day))
-        check("%s: track, driver, start and length (every bit) and set as in Python" % what, not bad,
+        check("%s: track, driver, start and length (every bit) and values as in Python (%d with a set, %d with a preset)" % (what, *kinds), not bad,
               "%d wrong %r; the game %.1f s, Python %.1f s" % (len(bad), bad[:2], t1 - t0, time.time() - t1))
         # the game rounds a sum of 24-bit floats, Python one of 53 bits: close to half a hundredth they can differ by one
         check("%s: the medal times as in Python, in at most 1 of 1000 one hundredth off (rounding)" % what,
@@ -248,13 +239,15 @@ def G_restart(g):
 
 
 JUNK = (0, 1, 99999, 900000, 1834201977, 0xFFFFFFFF)
+JUNK_PRESETS = (0, 6, 21, 255, 20, 0)            # the entries' preset + 1: none (no build writes it for day 0), 5, the first that is none, ...
 
 
 def junk(g, out):
     TB.to_tab(g, P.CH_TAB_LIST)
     TB.key(g, "down")
     for k in range(len(JUNK)):
-        want = P.challenge_draw(JUNK[-1 - k])
+        preset = JUNK_PRESETS[-1 - k] - 1
+        want = P.challenge_draw(JUNK[-1 - k], 0, preset if 0 <= preset < len(P.TUNE_PRESETS) else P.TUNE_PRESET_DEFAULT, F.pick(g)[1])
         got = F.settings_of(g)
         check("a list entry with seed %d: drawn as in Python, no crash" % JUNK[-1 - k], g.u32(P.CH_SEED0) == JUNK[-1 - k]
               and (got["track"], got["char"], got["values"]) == (want[0], want[3], want[4]), repr((got, want)))
@@ -277,8 +270,8 @@ def main():
                 args = old_files() if step == "old" else ()
                 if step == "junk":
                     with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
-                        for s in JUNK:
-                            f.write(struct.pack("<IIfiiiii", 0, s, 0.0, 1, 1200, 40, 250, 3 | P.CH_DRAW_VERSION << P.CHL_VER_SHIFT))
+                        for s, p in zip(JUNK, JUNK_PRESETS):
+                            f.write(struct.pack("<IIfiiiii", 0, s, 0.0, 1, 1200, 40, 250, 3 | P.CH_DRAW_VERSION << P.CHL_VER_SHIFT | p << P.CHL_PRESET_SHIFT))
                 g = G.Game(C.MOUSE_EXE)
                 try:
                     g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))

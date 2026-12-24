@@ -76,6 +76,14 @@ def mouse(g, out, pages):
     for name, page in OPEN().items():
         g.page(page)
         time.sleep(0.35)
+        if page == P.PAGE_CHL:                                  # a jump past the tabs has drawn no challenge yet: a player always comes
+            to(0)                                               # from a tab, with one drawn
+            time.sleep(0.2)
+            move(4.0, 4.0)
+            g.page(P.PAGE_CH)
+            time.sleep(0.35)
+            g.page(page)
+            time.sleep(0.35)
         check("%s: nothing selected" % name, C.sel(g), -1)
         names(name)
     g.page(P.PAGE_OPP)
@@ -303,8 +311,8 @@ def main():
     os.makedirs(out, exist_ok=True)
     C.restore()
     with open(os.path.join(T.GAME, D.P.STR_CHL_FILE), "wb") as f:        # saved challenges, so the page has its buttons
-        for seed, medal in D.SAVED:
-            f.write(D.entry(seed, medal))
+        for e in D.SAVED:
+            f.write(D.entry(*e))
     g = C.G.Game(C.MOUSE_EXE if part == "mouse" else C.NEW_EXE)
     try:
         ready(g)

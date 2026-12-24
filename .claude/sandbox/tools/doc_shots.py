@@ -14,7 +14,7 @@ folder, puts the build's text-20.csv there, writes a list of saved challenges (s
 times, so their best-time column has medal colours) and restores the fixtures before and after.
 
 Pictures in <out dir>: 21-stats.png, 22-achievements.png, 20-challenge-saved.png,
-18-challenge-page.png (a random draw with the driver Pumpkin) (the names of
+18-challenge-page.png (a random draw with the preset "Rakete" and the driver Pumpkin) (the names of
 the files in screenshots/), and the questions of the two resets (conf-stats.png, conf-ach.png). The stats block is written into the running game; the game's own
 check then adds the achievements whose thresholds the numbers reach.
 """
@@ -46,22 +46,24 @@ STATS = {
 }
 EARNED = ("m50", "m100", "m150", "m200", "gold", "rival200", "km100", "f1", "allhit", "escape", "fake")
 # saved challenges, oldest first: (seed or None for the daily one, best time as a share of the
-# medal times: 0 none, 1 gold, 2 silver, 3 bronze)
-SAVED = ((341720, 2), (402917, 0), (290041, 1), (773104, 3), (511800, 0),
-         (129055, 2), (819004, 0), (None, 1), (674126, 0))
+# medal times: 0 none, 1 gold, 2 silver, 3 bronze; the preset; who drove the best time)
+SAVED = ((341720, 2, 4, 0), (402917, 0, 6, 1), (290041, 1, 5, 2), (773104, 3, 13, 3), (511800, 0, 19, 4),
+         (129055, 2, 7, 5), (819004, 0, 16, 6), (None, 1, -1, 0), (674126, 0, 9, 3))
 TODAY = (datetime.date(2026, 11, 30) - datetime.date(1601, 1, 1)).days
 
 
-def entry(seed, medal):
+def entry(seed, medal, preset=P.TUNE_PRESET_DEFAULT, char=0):
     day = 0
     if seed is None:
         day, seed = TODAY, P.challenge_daily_seed(TODAY)
-    track, start, share, char, values = P.challenge_draw(seed, day)
+        col = P._draw_set(seed, day)
+        preset = -1 if col < P.CH_SET_COUNT else col - P.CH_SET_COUNT
+    track, start, share, char, values = P.challenge_draw(seed, day, preset, char)
     best = 0.0
     if medal:
-        best = P.challenge_medals(seed, day)[medal - 1] - 0.37
+        best = (P.challenge_medals(seed, day, preset)[medal - 1] or 30 + 7 * medal) - 0.37     # (a preset without measured times)
     return struct.pack("<IIfiiiii", day, seed, best, track, round(share * P.CH_PATHS[track]), P.challenge_percent(start),
-                       P.top_kmh(values, char), char | P.CH_DRAW_VERSION << P.CHL_VER_SHIFT)
+                       P.top_kmh(values, char), char | P.CH_DRAW_VERSION << P.CHL_VER_SHIFT | preset + 1 << P.CHL_PRESET_SHIFT)
 
 
 def put_stats(g):
@@ -145,19 +147,16 @@ def run(g, out, ach_sel, only_ach=False, only_ch=False, only_race=False):
     challenge_page(g, out)
 
 
-def challenge_page(g, out, driver="Pumpkin", tries=40):
-    """18-challenge-page.png: the challenge page after a random draw whose driver is DRIVER."""
+def challenge_page(g, out, driver=3, preset=5):
+    """18-challenge-page.png: the challenge page after a random draw, Pumpkin and "Rakete" chosen."""
+    F.put_pick(g, preset, driver)
     g.page(0)
     time.sleep(0.3)
     g.page(P.PAGE_MODE)
     time.sleep(0.5)
     F.press(g, P.MODE_ITEM_CH)
-    for n in range(tries):
-        F.draw(g, P.CH_ITEM_RANDOM, wait=1.0)
-        texts = [s for _, _, s in C.items(g)]
-        if any(("Fahrer: %s," % driver) in s or ("Driver: %s," % driver) in s for s in texts):
-            break
-    print("challenge page after %d draws:" % (n + 1), texts)
+    F.draw(g, P.CH_ITEM_RANDOM, wait=1.0)
+    print("challenge page:", [s for _, _, s in C.items(g)])
     g.shot(os.path.join(out, "18-challenge-page.png"))
 
 
@@ -173,8 +172,8 @@ def main():
     shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
     T.restore()
     with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
-        for seed, medal in SAVED:
-            f.write(entry(seed, medal))
+        for e in SAVED:
+            f.write(entry(*e))
     g = G.Game(exe)
     try:
         run(g, out, ach_sel, "--only-ach" in sys.argv, "--only-ch" in sys.argv, "--only-race" in sys.argv)

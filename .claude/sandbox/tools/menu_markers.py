@@ -227,6 +227,9 @@ def part_menu(g):
     look(g, "challenge: the day's", P.PAGE_CH)
     F.press(g, P.CH_ITEM_RANDOM, wait=1.0)
     look(g, "challenge: a random one", P.PAGE_CH)
+    F.put_pick(g, len(P.TUNE_PRESETS) - 1, 5)        # the longest name of a preset
+    F.draw(g, P.CH_ITEM_RANDOM)
+    look(g, "challenge: another preset and driver", P.PAGE_CH)
     F.press(g, P.CH_ITEM_LIST, wait=1.0)
     look(g, "challenge: the saved ones", P.PAGE_CHL)
     g.write(P.CONF_KIND, struct.pack("<I", P.CONF_CHL))
@@ -298,8 +301,8 @@ def main():
             for run in PARTS[part]:              # each in its own game
                 T.restore()
                 with open(os.path.join(T.GAME, D.P.STR_CHL_FILE), "wb") as f:
-                    for seed, medal in D.SAVED:
-                        f.write(D.entry(seed, medal))
+                    for e in D.SAVED:
+                        f.write(D.entry(*e))
                 g = G.Game(EXE)
                 try:
                     run(g)

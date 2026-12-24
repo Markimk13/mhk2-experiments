@@ -11,6 +11,7 @@ first   Zufall without a best time: countdown, race, finish (new best time), res
 medals  the best time without a medal, on each medal's time and just above it: the medal in row 2; a run that wins bronze and one
         that wins silver: the row changes with the best time; the time's text is that of the pause page.
 saved   Täglich and Gespeicherte.
+nomedal a preset without measured times: no medal row; the total and the best time (dashes without one).
 line    a stretch across the start line: no lap time appears, the total runs on.
 normal  after a challenge: a time trial (3 rows, best lap after a lap), a race with computer karts, a duel (two players), each with 3 rows.
 --res   the test window's size in place of 640x480."""
@@ -23,6 +24,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import challenge_flow as F
+import challenge_presets as X
 import challenge_tabs as TB
 import classtest as C
 import doc_shots as D
@@ -148,6 +150,8 @@ def to_menu(g):
 
 def challenge(g, tab, length=0.05):
     TB.to_tab(g, tab)
+    if tab == P.CH_TAB_RANDOM:
+        X.seed_page(g, X.SEED)                                  # (a straight start: the test does not steer)
     load(g, lambda: press(g, TB.first(g) + TB.NEXT, wait=0.2), False)
     g.write(P.CH_LEN, struct.pack("<f", length))
 
@@ -226,6 +230,18 @@ def medals(g):
     line = [t for _, t in PL.items(g, PL.pause(g)[0]) if "Gold" in t or "Silver" in t]
     print("  pause:", line)
     check("the pause page: the same texts", bool(line) and all(texts_of(g, v)[1] in line[0] for v in (0.51, 50.0, 60.0)), repr(line))
+
+
+def nomedal(g):
+    challenge(g, P.CH_TAB_RANDOM, 0.02)
+    g.write(P.CH_MEDALS, bytes(12))
+    time.sleep(1.0)
+    shot(g, "nomedal_nobest", 2)
+    wait_go(g)
+    drive(g, "nomedal_race", 0.7, 2)
+    g.write(P.CH_BEST, struct.pack("<f", 9.0))
+    time.sleep(0.2)
+    shot(g, "nomedal_best", 2)
 
 
 def saved(g):
@@ -321,15 +337,17 @@ def main():
     texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
     shutil.copyfile(texts, texts + ".bak_times")
     shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    F.fake_pace()                               # medal times for every preset, so there is a next medal
     try:
-        for part in args[2:] or ["first", "medals", "saved", "line", "normal"]:
+        for part in args[2:] or ["first", "medals", "nomedal", "saved", "line", "normal"]:
             T.restore()
             with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
-                f.write(D.entry(341720, 2))
+                f.write(D.entry(X.SEED if part == "saved" else 402917, 2))
             g = G.Game(C.MOUSE_EXE)
             try:
                 g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
-                {"first": first, "medals": medals, "saved": saved, "line": line, "normal": normal}[part](g)
+                F.pace(g, build)
+                {"first": first, "medals": medals, "nomedal": nomedal, "saved": saved, "line": line, "normal": normal}[part](g)
             finally:
                 g.kill()
                 time.sleep(1.0)

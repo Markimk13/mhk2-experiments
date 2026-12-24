@@ -29,8 +29,8 @@ def main():
     os.makedirs(sys.argv[1], exist_ok=True)
     C.restore()
     with open(os.path.join(T.GAME, D.P.STR_CHL_FILE), "wb") as f:
-        for seed, medal in D.SAVED:
-            f.write(D.entry(seed, medal))
+        for e in D.SAVED:
+            f.write(D.entry(*e))
     g = C.G.Game(C.NEW_EXE)
     try:
         M.ready(g)

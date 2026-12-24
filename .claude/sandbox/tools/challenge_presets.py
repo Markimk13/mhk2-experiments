@@ -1,0 +1,574 @@
+"""The preset and the driver of a random challenge (patch 1.14, issue #45) in a sandbox game (no keyboard, focus or mouse of the user).
+
+usage: challenge_presets.py <build dir> <out dir> [look] [keys] [race] [medals] [old]     (all without a word)
+
+<build dir>: a build of the working tree, German or English (a folder with "_en" in its name). Pictures in <out dir>.
+
+look:   the page with every preset and driver, the longest names; the daily challenge with a tuning set and with a preset; the list, the
+        question before a delete. Look at the pictures.
+keys:   up and down through tab, preset, driver, "Weiter" and back; left / right, R, Entf, a click on an arrow, a click on the text;
+        the choice is kept over new draws, the other tabs, a typed seed, "Zurück", a race and the end of the game; Gespeicherte: the
+        entry's preset, the row of the driver.
+race:   one seed with two presets: the kart's values in the race, no phantom of the other preset, two best times, two entries, two
+        files. The phantom shows who drove it, after "Rennen wiederholen" too. No medals anywhere without measured times.
+medals: made-up times in the tables (challenge_flow.pace): medals per preset, the same for every driver.
+old:    what builds before this left behind (challenges2.dat, the marker DAY2, phantoms): nothing of it shows.
+"""
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import challenge_flow as F
+import challenge_tabs as TB
+import classtest as C
+import doc_shots as D
+import ghostlib as G
+import ghosttest as T
+import pause_look as PL
+
+P, check, press, i32, f32 = F.P, F.check, F.press, F.i32, F.f32
+PRESET, DRIVER = P.CH_ITEM_ROW0, P.CH_ITEM_ROW0 + 1
+NAMES = [n for n, _ in P.TUNE_PRESETS]
+LONG = NAMES.index("Maximale Energie")
+DEFAULT = P.TUNE_PRESET_DEFAULT
+MAXI = 0x2AC                                  # Car: the phantom's flag
+
+
+def lines(g):
+    return [C.plain(s) for _, _, s in C.items(g, raw=True)]
+
+
+def drawn(g):
+    """(preset, driver, values) as the game has them."""
+    return i32(g, P.CH_PRESET), g.u32(g.gp + 0x58), F.settings_of(g)["values"]
+
+
+def is_drawn(g, what, preset, char, seed=None):
+    got, day = drawn(g), g.u32(P.CH_DAY)
+    check("%s: %s, %s%s" % (what, NAMES[preset], F.CHARS[char], ", seed %d" % seed if seed else ""),
+          got == (preset, char, P.TUNE_PRESETS[preset][1]) and seed in (None, g.u32(P.CH_SEED0)) and day == 0
+          and i32(g, P.CH_SET) == P.CH_SET_COUNT + preset, "%r, seed %d" % (got, g.u32(P.CH_SEED0)))
+
+
+def side(g, key, wait=0.25):
+    g.write(TB.O.MENU_INJ + 4 * TB.O.KEYS[key], struct.pack("<f", 1.0))
+    time.sleep(wait)
+
+
+def hot(g, bit, wait=0.3):
+    g.write(P.REP_INJ, struct.pack("<I", 1 << bit))
+    time.sleep(0.15)                                           # (a busy PC draws the next picture late; held: once)
+    g.write(P.REP_INJ, struct.pack("<I", 0))
+    time.sleep(wait)
+
+
+R, DEL = 10, 11
+
+
+def seed_page(g, seed):
+    press(g, TB.first(g) + TB.SEED, wait=0.5)
+    raw = b"%d" % seed
+    s = bytearray(g.read(g.menu + 0x17C, 0x1C))
+    s[4:5 + len(raw)] = raw + b"\0"
+    struct.pack_into("<II", s, 0x14, len(raw), 15)
+    g.write(g.menu + 0x17C, bytes(s))
+    g.write(g.menu + 0x174, struct.pack("<i", len(raw)))
+    press(g, 0, wait=0.5)
+
+
+def choose(g, preset, char):
+    """On Zufall: the preset and the driver with the right key."""
+    g.write(g.menu + 0x150, struct.pack("<f", 1e-6))            # a mouse moved before lets go (it is shown for 3 s)
+    time.sleep(0.05)
+    for item, want, n, at in ((PRESET, preset, len(NAMES), 0), (DRIVER, char, 7, 1)):
+        TB.put(g, item)
+        for _ in range((want - drawn(g)[at]) % n):
+            side(g, "right", 0.15)
+
+
+def look(g, out, build):
+    shot = lambda name: (time.sleep(0.25), g.shot(os.path.join(out, "look_%s.png" % name)))
+    TB.to_tab(g, P.CH_TAB_DAILY)
+    today = i32(g, P.CH_PRESET)
+    shot("daily_preset" if today >= 0 else "daily_set")
+    print("  today:", lines(g))
+    # the other kind of day
+    lab, day = F.labels(build), g.u32(P.CH_DAY)
+    other = next(d for d in range(day + 1, day + 9)
+                 if (P.challenge_day_tuning(d, P.challenge_daily_seed(d) // 100000 - 1)[1] >= P.CH_SET_COUNT) != (today >= 0))
+    # what ch_update_draw does, for another day
+    b = lambda v: struct.pack("<I", v & 0xFFFFFFFF)
+    code = b"\x60\xBD" + b(lab["tune_T"]) + b"\x8B\x1D" + b(P.GP_POINTER) + b"\xB8" + b(P.challenge_daily_seed(other)) + b"\xB9" + b(lab["ch_draw"]) + b"\xFF\xD1\xB9" + b(lab["chl_find"]) + b"\xFF\xD1\x61\xC3"
+    import challenge_seeds as S
+    mem = S.alloc(g, 0x1000)
+    g.write(mem, code)
+    g.write(P.CH_DAY, b(other))
+    g.r.call(mem)
+    g.page(P.PAGE_CH)
+    shot("daily_set" if today >= 0 else "daily_preset")
+    print("  another day:", lines(g))
+    want = P.challenge_draw(P.challenge_daily_seed(other), other)
+    check("another day: drawn as in Python", (g.u32(g.gp + 0x20), g.u32(g.gp + 0x58), drawn(g)[2]) == (want[0], want[3], want[4]))
+    check("a daily challenge: labels, no arrows", [C.items(g, raw=True)[k][0] for k in (PRESET, DRIVER)] == [0, 0], repr(C.items(g, raw=True)[PRESET:DRIVER + 1]))
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    check("Zufall: two rows with arrows", [C.items(g, raw=True)[k][0] for k in (PRESET, DRIVER)] == [3, 3])
+    shot("random_tab")
+    for preset in range(len(NAMES)):
+        char = preset % 7
+        choose(g, preset, char)
+        is_drawn(g, "chosen", preset, char)
+        TB.put(g, (PRESET, DRIVER)[preset & 1])
+        time.sleep(0.4)
+        text = lines(g)
+        check("... on the page", F.CHARS[char] in text[DRIVER] and any(c in text[PRESET] for c in (NAMES[preset], ":")), repr(text[PRESET:DRIVER + 1]))
+        shot("random_%02d" % preset)
+    press(g, P.CH_ITEM_SAVE)
+    shot("random_saved")
+    TB.to_tab(g, P.CH_TAB_LIST)
+    shot("list_tab")
+    for k in range(6):
+        TB.key(g, "down")
+        shot("list_%d" % k)
+    TB.put(g, P.CHL_ITEM_DRIVER)
+    time.sleep(0.4)
+    shot("list_driver")
+    print("  list:", lines(g))
+    press(g, P.CHL_ITEM_DELETE)
+    shot("question")
+    press(g, P.CONF_ITEM_NO)
+
+
+def keys(g, out, build):
+    own = g.u32(g.gp + 0x58)
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    is_drawn(g, "the first time: 250 cc and the player's own driver", DEFAULT, own)
+    seen = []
+    for key in ("down", "down", "down", "down", "down"):
+        TB.key(g, key)
+        seen.append(C.sel(g))
+    check("down: preset, driver, Weiter, Zurück, the tab", seen == [PRESET, DRIVER, P.CH_ITEM_NEXT, P.CH_ITEM_BACK, P.CH_ITEM_RANDOM], repr(seen))
+    seen = []
+    for key in ("up",) * 5:
+        TB.key(g, key)
+        seen.append(C.sel(g))
+    check("up: Zurück, the button above it, driver, preset, the tab", seen[0] == P.CH_ITEM_BACK and seen[1] in (P.CH_ITEM_SEED, P.CH_ITEM_SAVE, P.CH_ITEM_NEXT)
+          and seen[2:] == [DRIVER, PRESET, P.CH_ITEM_RANDOM], repr(seen))
+    for item in (P.CH_ITEM_SEED, P.CH_ITEM_SAVE, P.CH_ITEM_NEXT):
+        TB.put(g, item)
+        TB.key(g, "up")
+        check("up from button %d: the driver" % item, C.sel(g) == DRIVER, repr(TB.where(g)))
+    press(g, P.CH_ITEM_RANDOM)
+    check("Enter on the active tab: the preset", C.sel(g) == PRESET, repr(TB.where(g)))
+    seed = g.u32(P.CH_SEED0)
+    # left and right, round both ways
+    for item, n, at, start in ((PRESET, len(NAMES), 0, DEFAULT), (DRIVER, 7, 1, own)):
+        TB.put(g, item)
+        got = []
+        for _ in range(n):
+            side(g, "right", 0.15)
+            got.append(drawn(g)[at])
+        check("item %d: right goes through all %d, round" % (item, n), got == [(start + 1 + k) % n for k in range(n)], repr(got))
+        got = []
+        for _ in range(n):
+            side(g, "left", 0.15)
+            got.append(drawn(g)[at])
+        check("item %d: left goes back" % item, got == [(start - 1 - k) % n for k in range(n)], repr(got))
+        check("... the item stays selected, the same stretch", (C.sel(g), g.u32(P.CH_SEED0)) == (item, seed), repr(TB.where(g)))
+        got = []
+        for _ in range(30):
+            hot(g, R, 0.1)
+            got.append(drawn(g)[at])
+        check("R: %d different ones, always another" % len(set(got)), len(set(got)) > min(n, 12) * 0.6 and all(a != b for a, b in zip(got, got[1:])), repr(got))
+        hot(g, DEL)
+        check("Entf: the default", drawn(g)[at] == start and C.sel(g) == item, repr(drawn(g)))
+    before = TB.where(g), drawn(g)
+    for item in (P.CH_ITEM_RANDOM, P.CH_ITEM_SEED, P.CH_ITEM_NEXT, P.CH_ITEM_BACK):
+        TB.put(g, item)
+        hot(g, R)
+        hot(g, DEL)
+    TB.put(g, DRIVER)
+    check("R and Entf do nothing on the tabs and buttons, and nothing later", (TB.where(g), drawn(g)) == before, "%r, %r" % (before, (TB.where(g), drawn(g))))
+    # the mouse
+    mouse, off, _, click = TB.mouse_tools(g)
+    for item, at in ((PRESET, 0), (DRIVER, 1)):
+        y = (C.items(g, raw=True)[item][1] + 14) * 0.88
+        hits = {}
+        for x in range(60, 640, 3):
+            mouse(float(x), y)
+            s, arrow = struct.unpack("<ii", g.read(g.menu + 0x148, 8))
+            if s == item:
+                hits.setdefault(arrow, []).append(float(x))
+        print("  item %d: arrows at" % item, {k: (v[0], v[-1]) for k, v in hits.items()})
+        check("item %d: the mouse finds both arrows" % item, 1 in hits and 2 in hits, repr(hits.keys()))
+        for arrow, step in ((2, 1), (1, -1)):
+            if arrow not in hits:
+                continue
+            was = drawn(g)[at]
+            spot = sum(hits[arrow]) / len(hits[arrow])
+            for _ in range(20):                                 # a busy PC draws the next picture late
+                mouse(spot, y)
+                time.sleep(0.05)
+                if struct.unpack("<ii", g.read(g.menu + 0x148, 8)) == (item, arrow):
+                    break
+            click()
+            check("... a click on arrow %d: %+d" % (arrow, step), drawn(g)[at] == (was + step) % (20, 7)[at], "%d -> %d" % (was, drawn(g)[at]))
+        off()
+    # kept
+    choose(g, 6, 3)
+    is_drawn(g, "chosen", 6, 3)
+    TB.to_tab(g, P.CH_TAB_DAILY)
+    day = drawn(g)
+    want = P.challenge_draw(P.challenge_daily_seed(g.u32(P.CH_DAY)), g.u32(P.CH_DAY))
+    check("Täglich: its own driver and values", day[1:] == want[3:], repr(day))
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    is_drawn(g, "Zufall again", 6, 3)
+    seed_page(g, 341720)
+    is_drawn(g, "a typed seed", 6, 3, 341720)
+    TB.to_tab(g, P.CH_TAB_LIST)
+    n = g.u32(P.CHL_COUNT)
+    for k in range(n):
+        TB.key(g, "down")
+        seed_, _, preset, _ = D.SAVED[n - 1 - k]
+        if seed_:
+            is_drawn(g, "entry %d: its preset, the chosen driver" % k, preset, 3, seed_)
+        else:
+            check("entry %d: the daily one, a label for the driver" % k, g.u32(P.CH_DAY) == D.TODAY and C.items(g, raw=True)[P.CHL_ITEM_DRIVER][0] == 0)
+    TB.key(g, "down")
+    check("down from the last entry: the driver", C.sel(g) == P.CHL_ITEM_DRIVER, repr(TB.where(g)))
+    side(g, "right")
+    is_drawn(g, "the next driver there", D.SAVED[0][2], 4, D.SAVED[0][0])
+    check("... the entry and the row stay selected", (C.sel(g), g.u32(P.CHL_SEL)) == (P.CHL_ITEM_DRIVER, n - 1), repr(TB.where(g)))
+    hot(g, R)
+    check("R there: another driver", drawn(g)[1] != 4)
+    hot(g, DEL)
+    is_drawn(g, "Entf there: the player's own", D.SAVED[0][2], own)
+    side(g, "right")
+    TB.key(g, "up")
+    check("up: the last entry", (C.sel(g), g.u32(P.CHL_SEL)) == (P.CHL_ROWS - 1, n - 1), repr(TB.where(g)))
+    TB.key(g, "down")
+    TB.key(g, "down")
+    check("down twice: Weiter", C.sel(g) == P.CHL_ITEM_NEXT, repr(TB.where(g)))
+    TB.key(g, "up")
+    check("up from it: the driver", C.sel(g) == P.CHL_ITEM_DRIVER, repr(TB.where(g)))
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    is_drawn(g, "Zufall: the preset chosen there, the driver chosen in the list", 6, (own + 1) % 7)
+    press(g, P.CH_ITEM_BACK)
+    check("'Zurück': the player's own driver is back", g.u32(g.gp + 0x58) == own and g.u32(P.CH_ACTIVE) == 0)
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    is_drawn(g, "the challenges again", 6, (own + 1) % 7)
+
+
+def start(g, item=None):
+    n0 = g.init_count()
+    press(g, TB.first(g) + TB.NEXT if item is None else item, wait=0.2)
+    t0 = time.time()
+    while g.init_count() == n0 and time.time() - t0 < 90:
+        time.sleep(0.2)
+    check("the race loads", g.init_count() != n0)
+    g.write(P.CH_LEN, struct.pack("<f", 0.006))
+
+
+def go(g):
+    t0 = time.time()
+    while f32(g, g.u32(0x5E8520) + 0x20) <= 0.0 and time.time() - t0 < 60:
+        time.sleep(0.03)
+
+
+def ghost(g):
+    """(there is a phantom, its character, the name of its model's folder)"""
+    cm = g.u32(0x5E8520)
+    for a in range(g.u32(cm + 0x10), g.u32(cm + 0x14), 4):
+        car = g.u32(a)
+        if car and g.read(car + MAXI, 1)[0] == 1:
+            return bool(g.read(g.gp + 0x54, 1)[0]), i32(g, car + 0x330), TB.C.O.read_str(g.h, car + 0x280)
+    return bool(g.read(g.gp + 0x54, 1)[0]), None, None
+
+
+def run(g, wait=0.0):
+    """Drives the short stretch from the countdown to the result; returns the run's time."""
+    go(g)
+    time.sleep(wait)
+    g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 1.0))
+    ok, state = F.finish_state(g)
+    g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 0.0))
+    check("the stretch is finished", ok)
+    return f32(g, g.gp + P.PHANTOM_RUN + 0x58), state
+
+
+def again(g):
+    """"Rennen wiederholen" on the result list; returns in the countdown."""
+    g.select(0)
+    t0 = time.time()
+    while f32(g, g.u32(0x5E8520) + 0x20) > 0.0 and time.time() - t0 < 30:
+        time.sleep(0.02)
+    time.sleep(1.0)
+    g.write(P.CH_LEN, struct.pack("<f", 0.006))
+
+
+def leave(g):
+    n0 = g.init_count()
+    g.select(2)
+    g.wait_menu(n0)
+    time.sleep(1.0)
+
+
+KART = {"mass": 20.0, "grip": 2.2, "steering angle": 40.0, "downforce": 0.5, "gravity": -19.62}      # Moorhuhn, at 100 %
+SEED = 341720
+
+
+def race(g, out, build):
+    shot = lambda name: g.shot(os.path.join(out, "race_%s.png" % name))
+    a, b = NAMES.index("Rakete"), NAMES.index("Jupiter")
+    lst = os.path.join(T.GAME, P.STR_CHL_FILE)
+    phantom = lambda preset: os.path.join(T.PH, "chal-%d-%d.mhk2" % (SEED, preset))
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    choose(g, a, 0)
+    seed_page(g, SEED)
+    is_drawn(g, "typed", a, 0, SEED)
+    check("no medal times, no best time", struct.unpack("<3f", g.read(P.CH_MEDALS, 12)) == (0, 0, 0) and f32(g, P.CH_BEST) == 0)
+    check("no medals on the page", not any("Gold" in s for s in lines(g)), repr(lines(g)))
+    start(g)
+    check("no phantom", not ghost(g)[0], repr(ghost(g)))
+    for name, preset in ((NAMES[a], a),):
+        v, car = P.TUNE_PRESETS[preset][1], C.car_values(g)
+        print("  the kart:", car)
+        want = {"grip": KART["grip"] * v[2] / 100, "mass": KART["mass"] * v[3] / 100, "steering angle": KART["steering angle"] * v[5] / 100,
+                "downforce": KART["downforce"] * v[6] / 100, "gravity": KART["gravity"] * v[7] / 100, "diff ratio": 6 / (v[0] / 100)}
+        got = {k: car[k][0] if isinstance(car[k], tuple) else car[k] for k in want}
+        check("the kart has the values of %s" % name, all(abs(got[k] - want[k]) < 0.01 for k in want), "%r, wanted %r" % (got, want))
+    go(g)
+    time.sleep(0.6)
+    shot("hud_nobest")
+    t1, state = run(g, 1.5)                                     # slow
+    time.sleep(1.0)
+    shot("result")
+    print("  result:", F.overlay_texts(g))
+    check("the result: no medal, 'Neue Bestzeit'", not any("edaille" in t or "medal" in t or "Gold" in t for t in F.overlay_texts(g)), repr(F.overlay_texts(g)))
+    check("the driver cheers", state == 3, repr(state))
+    st = F.ch_stats(g)
+    check("the stats: one challenge without a medal", st == (1, 0, 0, 0, 1), repr(st))
+    g.select(0)
+    time.sleep(1.0)
+    shot("result_list")
+    again(g)
+    go(g)
+    time.sleep(0.5)
+    check("again: the phantom, the same driver", ghost(g) == (True, 0, "moorhuhn"), repr(ghost(g)))
+    shot("again")
+    menu, _ = PL.pause(g)
+    texts = [t for _, t in PL.items(g, menu)]
+    shot("pause")
+    check("the pause page: the preset, no medals", any("%s</scale>" % C.plain(preset_name(build, a)) in t for t in texts) and not any("Gold" in t for t in texts), repr(texts))
+    G_kill_race(g)
+    # the same seed, another preset: nothing of the first one
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    choose(g, a, 0)
+    seed_page(g, SEED)
+    is_drawn(g, "typed again", a, 0, SEED)
+    start(g)
+    t1, _ = run(g, 1.5)
+    g.select(0)
+    time.sleep(0.6)
+    save_result(g)
+    check("saved: chal-<seed>-<preset>.mhk2, one entry with driver, version, preset", os.path.exists(phantom(a)) and entry(lst, 0)[7] == 0 | 1 << 8 | a + 1 << 16, "%r" % (entry(lst, 0),))
+    check("the phantom's file: driver 0, its time", G.phantom_info(phantom(a))["char"] == 0 and abs(entry(lst, 0)[2] - t1) < 1e-4, repr((G.phantom_info(phantom(a)), t1)))
+    leave(g)
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    choose(g, a, 0)
+    seed_page(g, SEED)
+    check("the page: the best time with this preset", abs(f32(g, P.CH_BEST) - t1) < 1e-4 and i32(g, P.CH_SAVED) == 0)
+    g.shot(os.path.join(out, "race_page_best.png"))
+    choose(g, b, 4)
+    is_drawn(g, "the same seed", b, 4, SEED)
+    check("another preset: no best time, not saved", (f32(g, P.CH_BEST), i32(g, P.CH_SAVED)) == (0.0, -1))
+    start(g)
+    check("... no phantom in its race", not ghost(g)[0], repr(ghost(g)))
+    check("... its gravity", abs(C.world_gravity(g) + 19.62 * 2.5) < 0.01, repr(C.world_gravity(g)))
+    t2, _ = run(g, 1.0)
+    g.select(0)
+    time.sleep(0.6)
+    save_result(g)
+    check("two entries, two phantoms", [entry(lst, k)[1:3] for k in (0, 1)] == [entry(lst, k)[1:3] for k in (0, 1)] and entry(lst, 1)[7] == 4 | 1 << 8 | b + 1 << 16
+          and abs(entry(lst, 0)[2] - t1) < 1e-4 and abs(entry(lst, 1)[2] - t2) < 1e-4 and G.phantom_info(phantom(b))["char"] == 4 and G.phantom_info(phantom(a))["char"] == 0,
+          repr([entry(lst, k) for k in (0, 1)]))
+    leave(g)
+    # the first preset again, from the list, with another driver
+    TB.to_tab(g, P.CH_TAB_LIST)
+    TB.key(g, "down")
+    is_drawn(g, "the newest entry", b, 4, SEED)
+    TB.key(g, "down")
+    is_drawn(g, "the older one", a, 4, SEED)
+    g.shot(os.path.join(out, "race_two_entries.png"))
+    TB.put(g, P.CHL_ITEM_DRIVER)
+    side(g, "right")
+    is_drawn(g, "driver 5", a, 5, SEED)
+    start(g)
+    check("the phantom shows who drove it (0), the player drives 5", ghost(g) == (True, 0, "moorhuhn") and i32(g, g.car() + 0x330) == 5, repr(ghost(g)))
+    m = recorded(g)
+    check("the race recorder's data: preset, driver, set, no medal times", (m["preset"], m["driver"], m["set"], m["seed"], m["medals"])
+          == (a, 5, P.CH_SET_COUNT + a, SEED, [0, 0, 0]), repr(m))
+    go(g)
+    time.sleep(0.5)
+    shot("other_driver")
+    t3, _ = run(g, 0.0)
+    check("faster than the first run", t3 < t1, "%.2f, %.2f" % (t3, t1))
+    check("the entry has the new time and driver, the phantom's file too", abs(entry(lst, 0)[2] - t3) < 1e-4 and entry(lst, 0)[7] & 0xFF == 5
+          and G.phantom_info(phantom(a))["char"] == 5 and G.phantom_info(phantom(b))["char"] == 4, repr(entry(lst, 0)))
+    g.select(0)
+    time.sleep(0.8)
+    again(g)
+    check("'Rennen wiederholen': the phantom is driver 5 now", ghost(g) == (True, 5, "turtle"), repr(ghost(g)))
+    go(g)
+    time.sleep(0.7)
+    shot("restart_ghost")
+    menu, _ = PL.pause(g)
+    time.sleep(0.3)
+    shot("restart_ghost_pause")
+    G_kill_race(g)
+    TB.to_tab(g, P.CH_TAB_LIST)
+    TB.key(g, "down")
+    TB.key(g, "down")
+    check("a new game: the choice of the driver is kept", drawn(g)[1] == 5, repr(drawn(g)))
+
+
+def recorded(g):
+    """The block "challenge" that the race recorder writes for the running race."""
+    import importlib.util
+    import harness as H
+    spec = importlib.util.spec_from_file_location("recorder", os.path.join(os.path.dirname(os.path.abspath(P.__file__)), "race_recorder.py"))
+    RR = importlib.util.module_from_spec(spec)                  # (tools\\race_recorder.py: the sandbox has a file of that name too)
+    spec.loader.exec_module(RR)
+    cm = g.u32(0x5E8520)
+    return RR.meta(RR.Proc(H.get_pid()), [g.u32(x) for x in range(g.u32(cm + 0x10), g.u32(cm + 0x14), 4)])["challenge"]
+
+
+def preset_name(build, k):
+    """The preset's name in the build's language."""
+    for line in open(os.path.join(build, "data", "MK2", "text-20.csv"), encoding="cp1252"):
+        n, _, t = line.rstrip("\r\n").partition(";")
+        if n.strip().strip('"') == str(P.preset_text_id(k)):
+            return t.strip('"')
+    return NAMES[k]
+
+
+def entry(path, k):
+    return struct.unpack_from("<IIfiiiii", open(path, "rb").read(), k * P.CHL_ENTRY)
+
+
+def save_result(g):
+    menu = g.overlay()
+    g.write(menu + 0x148, struct.pack("<i", 1))
+    g.write(F.MENU_INJ + 4, struct.pack("<f", 1.0))
+    time.sleep(0.8)
+
+
+def G_kill_race(g):
+    """A new process with the same files."""
+    g.kill()
+    time.sleep(1.0)
+    g.__init__(C.MOUSE_EXE)
+    g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
+
+
+def medals(g, out, build):
+    F.fake_pace()
+    F.pace(g, build)
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    for preset in (4, 5, LONG):
+        got = set()
+        for char in (0, 3, 6):
+            choose(g, preset, char)
+            got.add(struct.unpack("<3f", g.read(P.CH_MEDALS, 12)))
+            F.medals_check(g, g.u32(P.CH_SEED0), "%s, driver %d" % (NAMES[preset], char))
+        check("the same medals for every driver", len(got) == 1, repr(got))
+        g.shot(os.path.join(out, "medals_%d.png" % preset))
+    choose(g, 4, 0)
+    seed_page(g, SEED)                                          # (a straight start: the test does not steer)
+    start(g)
+    run(g)
+    time.sleep(1.0)
+    check("the result: gold", any("Gold" in t for t in F.overlay_texts(g)), repr(F.overlay_texts(g)))
+    g.shot(os.path.join(out, "medals_result.png"))
+
+
+def old_files():
+    day = TB.today()
+    lst = os.path.join(T.PH, "challenges2.dat")
+    with open(lst, "wb") as f:
+        f.write(struct.pack("<IIfiiiii", 0, SEED, 3.21, 2, 1200, 40, 250, 3 | 1 << 8))
+        f.write(struct.pack("<IIfiiiii", day, P.challenge_daily_seed(day), 4.56, 2, 1100, 20, 260, 2 | 1 << 8))
+    any_ = next(os.path.join(T.PH, f) for f in sorted(os.listdir(T.PH)) if f.endswith(".mhk2"))
+    for name in ("daily-%d" % day, "chal-current", "chal-%d" % SEED):
+        shutil.copyfile(any_, os.path.join(T.PH, name + ".mhk2"))
+    s = os.path.join(T.GAME, "settings.dat")
+    d = bytearray(open(s, "rb").read())
+    struct.pack_into("<IIf", d, P.DAILY_ENTRY - 4, 0x32594144, day, 5.67)
+    open(s, "wb").write(d)
+    return lst, open(lst, "rb").read()
+
+
+def old(g, out, build, lst, raw):
+    TB.to_tab(g, P.CH_TAB_LIST)
+    check("the old list is not shown", g.u32(P.CHL_COUNT) == 0)
+    seed_page(g, SEED)
+    check("the old entry's seed: no best time", f32(g, P.CH_BEST) == 0.0 and g.u32(P.CH_SEED0) == SEED)
+    TB.to_tab(g, P.CH_TAB_DAILY)
+    check("today: no best time of the old build", f32(g, P.CH_BEST) == 0.0 and g.u32(g.gp + P.DAILY_ENTRY) == 0x32594144)
+    g.shot(os.path.join(out, "old_daily.png"))
+    start(g)
+    check("... no phantom", not ghost(g)[0], repr(ghost(g)))
+    run(g)
+    mark, day, best = struct.unpack("<IIf", g.read(g.gp + P.DAILY_ENTRY, 12))
+    check("a run writes the new marker", (mark, day) == (P.DAILY_MAGIC, TB.today()) and best > 0, "%08X" % mark)
+    check("the old list file is unchanged", open(lst, "rb").read() == raw)
+
+
+def main():
+    build, out = sys.argv[1], sys.argv[2]
+    os.makedirs(out, exist_ok=True)
+    subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"],
+                   check=True, stdout=subprocess.DEVNULL)
+    F.labels(build)
+    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
+    shutil.copyfile(texts, texts + ".bak_presets")
+    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    if "_en" in os.path.basename(os.path.normpath(build)):
+        F.CHARS = tuple(next(t for t in [dict(P.text_overrides("en", "1.14", lines_only=True))])[P.TXT_CH_CHAR0 + k] for k in range(7))
+    try:
+        for part in sys.argv[3:] or ("look", "keys", "race", "medals", "old"):
+            print("==", part)
+            T.restore()
+            for f in os.listdir(T.PH):
+                if f.startswith("daily-") or f.startswith("chal"):
+                    os.remove(os.path.join(T.PH, f))
+            args = old_files() if part == "old" else ()
+            if part in ("look", "keys"):
+                with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
+                    for e in D.SAVED:
+                        f.write(D.entry(*e))
+            g = G.Game(C.MOUSE_EXE)
+            try:
+                g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
+                globals()[part](g, out, build, *args)
+            finally:
+                g.kill()
+                time.sleep(1.0)
+    finally:
+        shutil.copyfile(texts + ".bak_presets", texts)
+        os.remove(texts + ".bak_presets")
+        T.restore()
+        for f in os.listdir(T.PH):
+            if f.startswith("daily-") or f.startswith("chal"):
+                os.remove(os.path.join(T.PH, f))
+    bad = [n for n, ok in F.results if not ok]
+    print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()
