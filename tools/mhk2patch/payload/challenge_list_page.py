@@ -476,6 +476,7 @@ def emit_list_input(a):
     a.jcc_near("je", "tune_out")
     t_active(a)
     a.jcc_near("je", "tune_out")
+    t_store(a, "km_chpage", PAGE_CHL)
     a.raw("8B CE", "mov         ecx,esi")
     a.call(START_RACE)
     a.jmp("tune_out")

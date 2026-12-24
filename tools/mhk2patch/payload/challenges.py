@@ -374,12 +374,19 @@ def emit_result(a):
     a.label("ch_list_ch")
     a.raw("B9 01 00 00 00", "mov         ecx,1")
     a.call("ch_save_text")
+    ins(a, f"mov eax,{RESULT_ITEM_MENU}; call ch_return_text")
     a.call("ch_result_lines")
     a.raw("B8 " + _le(TXT_CH_TITLE), "mov         eax,%s" % _imm(TXT_CH_TITLE))
     a.call("tune_title")
     a.raw("5D", "pop         ebp")
     a.raw("83 CD FF", "or          ebp,0FFFFFFFFh")
     a.jmp(CH_LIST_END)
+
+    # Item eax of the page says where the way out of a challenge's race leads (ch_return). esi = menu, ebp = tune_T. Clobbers eax,
+    # ecx, edx.
+    ins(a, f"ch_return_text:; push edi; mov edi,eax; sub esp,0x1C; mov edx,esp; mov eax,{TXT_CH_RETURN}; call ch_text; mov edx,eax; mov eax,edi; call item_setstr; mov ecx,esp")
+    a.call(STR_DTOR)
+    ins(a, "add esp,0x1C; pop edi; ret")
 
     # The HUD's best time (top right; in place of "mov ecx,[esi+eax*4+18h] / push ecx", the
     # best lap of player eax): in a daily challenge the best time of the day, once there is one.
@@ -639,6 +646,8 @@ def emit_pause(a):
     # Frame: +0, +20h two std::strings, +60h the line, +160h the values as words, +170h..17Fh
     # numbers, +180h the values text.
     a.label("pause_ch")
+    # its way out, "Hauptmenü": item 5 of page 0Ah, item 6 of page 0Bh (where page 0Ah has its title, a label)
+    ins(a, f"mov ecx,[esi+0x134]; mov eax,6; cmp [ecx+{6 * MENU_ITEM_SIZE}],1; je pause_ch_way; dec eax", "pause_ch_way:; call ch_return_text")
     a.raw("33 FF", "xor         edi,edi")                                     # no string at +0 yet
     t_mem(a, "8B", 0, CH_DAY, "mov         eax,dword ptr %s")
     a.raw("85 C0", "test        eax,eax")
@@ -702,7 +711,7 @@ def emit_pause(a):
     a.raw("8D 94 24 60 01 00 00", "lea         edx,[esp+00000160h]")
     a.raw("8D 84 24 80 01 00 00", "lea         eax,[esp+00000180h]")
     a.raw("56", "push        esi")
-    a.raw("BE " + _le(TXT_PAUSE_VALUES), "mov         esi,%s" % _imm(TXT_PAUSE_VALUES))
+    a.raw("BE " + _le(VALUES_PAUSE), "mov         esi,%s" % _imm(VALUES_PAUSE))
     a.call("values_text_id")
     a.raw("5E", "pop         esi")
     a.raw("8D BC 24 80 01 00 00", "lea         edi,[esp+00000180h]")

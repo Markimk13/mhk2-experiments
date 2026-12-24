@@ -647,6 +647,8 @@ assert all(p == len(TUNE_PRESETS) + k for k, (p, c, _) in enumerate(PICK_ENTRIES
 
 # The order in which left and right on the row "Vorlage" step through the entries: as the page shows them.
 TUNE_ORDER = tuple(p for col in visual_columns([col for _, col in PICK_COLUMNS], PICK_X) for p in col if p != PICK_CHANGED)
+CH_PRESET_ORDER = tuple(p for p in TUNE_ORDER if p in CH_PRESETS)     # the row "Vorlage" of a random challenge goes the same way (user, 2026-12-24)
+assert sorted(CH_PRESET_ORDER) == list(CH_PRESETS)
 
 
 def pick_nav():

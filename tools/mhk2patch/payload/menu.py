@@ -4,6 +4,7 @@ routines every page uses.
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import at, ins
 
 
 def emit_text_helpers(a):
@@ -79,6 +80,11 @@ def emit_main_page(a):
     a.raw("5D", "pop         ebp")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_near("jne", "tour_build")
+    ins(a, "push ebp; call tune_base")            # back from a challenge's race: to the page it was started from
+    t_mov(a, "eax", MAIN_PROGRAM)
+    ins(a, "test eax,eax; je main_build_game; cmp ecx,[eax+4]; jne main_build_game")
+    t_active(a)
+    ins(a, "jne. ch_return", "main_build_game:; pop ebp")
     a.raw("51", "push        ecx")
     a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
     a.call(PAGE_BUILD_LAST)

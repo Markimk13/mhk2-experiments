@@ -222,7 +222,7 @@ TXT_OWN_TITLE = 266        # 266..277 without 270: the page of own presets (the 
                            # text with an id from 400 to 499 as a track name, so 4xx is out)
 TXT_OWN_BUTTON = 267       # the tuning page's button
 TXT_OWN_SLOT = 268         # "Platz %d: %s"
-TXT_OWN_VALUES = 269       # the values of an own slot, 10 numbers (OWN_VALUES_BUF)
+TXT_OWN_VALUES = 269       # the values of an own slot, one %s (values_text_id; OWN_VALUES_BUF)
 OWN_VALUES_BUF = 0x180     # buffer for that text
 PAUSE_FRAME = 0x480        # the pause page's stack frame; its values text at +180h (challenge: with track, driver, medals)
 TXT_OWN_EMPTY = 271
@@ -236,6 +236,13 @@ def preset_text_id(n):
 assert len(TUNE_ROWS) == 9          # rows 10.. need text ids of their own (TXT_NEW_ROW, TXT_KARTS_ROW)
 TXT_PAUSE_PLAIN, TXT_PAUSE_TUNING = 238, 239     # the pause page's line: class, (preset,) switch
 TXT_PAUSE_VALUES = 229     # ... and the tuning values below it
+# The lists of tuning values (values_text_id): the text around them, how many of them stand in a line, and whether a comma
+# (behind a full line a new line too) follows for the top speed. Only values other than the default (250 cc) are in them,
+# TXT_VALUES_NONE when there is none (user, 2026-12-24).
+VALUES_PER_LINE, VALUES_MORE = 0x10000, 0x80000000
+VALUES_OWN = TXT_OWN_VALUES | 4 * VALUES_PER_LINE
+VALUES_PAUSE = TXT_PAUSE_VALUES | 4 * VALUES_PER_LINE
+VALUES_CH = TXT_CH_VALUES | 3 * VALUES_PER_LINE | VALUES_MORE
 TXT_CLASS0 = 332           # class names: 332 + class (335..337 are the patch's)
 TXT_OWN_LOAD = 272         # 272..275: Laden, Speichern, Umbenennen, Löschen
 TXT_OWN_RENAME_TITLE = 276
@@ -485,6 +492,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_hotat", 4),              # the item that the hint of both keys speaks of (hot_show; INFO_NEW: the page is new)
             ("km_chbtn", 4),              # the button + 1 (CH_BTN_*) that Q or E keeps on the challenge tabs (ch_keep; 0: none)
             ("km_chseed", 4),             # the page that "Seed eingeben" was chosen on: PAGE_CH, PAGE_CHL
+            ("km_chpage", 4),             # the challenge page (its number) that started the race: the way out leads back there (main_build)
+            ("km_chmap", 4),              # the track (number + 1) whose minimap km_chmapp holds, 0: none (ch_map_load)
+            ("km_chmapp", 16 * (CH_MAP_N + 1)),   # ... per point of the road x, y of the left and of the right edge, 0..1 (floats)
+            ("km_chmapt", 4 * 2),         # ... the rasters of the line and of the dots (each time a page is built)
             ("km_chpics", 4 * 2),         # the pictures beside the challenge's lines: its track, its driver (rasters; 0: none; ch_lines, ch_pics)
             ("km_chrows", 4),             # 1 while ch_build adds the challenge's lines: the page has a row for the preset (ch_lines)
             ("km_lrt", 4),                # how long left or right is held (float, s)

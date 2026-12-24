@@ -590,6 +590,20 @@ def chg_only(texts, kind, alive, before, count, names):
         names[s] for s in range(count) if (s in alive) == few), few
 
 
+def values_list(vals, frame, lang="de"):
+    """A list of tuning values (values_text_id; frame: VALUES_...): those that are not the default, in the text around them."""
+    texts = dict(text_overrides(lang, "1.14", lines_only=True))
+    std = TUNE_PRESETS[TUNE_PRESET_DEFAULT][1]
+    parts = [texts[TXT_CHG_TUNE0 + k] % (v if k else divmod(v, 100)) for k, v in enumerate(vals) if v != std[k]]
+    per_line, more = frame >> 16 & 0x7FFF, frame >= VALUES_MORE
+    out = ""
+    for k, part in enumerate(parts + [""] * more):
+        out += ("" if not k else "," + (" " if k % per_line else "<br>")) + part
+    if not parts:
+        out = texts[TXT_VALUES_NONE] + (", " if more else "")
+    return texts[frame & 0xFFFF] % out
+
+
 def changes_tune(texts, values, base=None):
     """The changed tuning values (chg_tune), the strongest deviation first: from a character's own (100 %), the gearing
     always; base: the preset that "(geändert)" started from, then only what differs from it."""

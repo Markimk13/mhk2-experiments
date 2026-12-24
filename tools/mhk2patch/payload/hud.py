@@ -76,7 +76,7 @@ def emit_pause_info(a):
     a.raw("8D 94 24 60 01 00 00", "lea         edx,[esp+00000160h]")
     a.raw("8D 84 24 80 01 00 00", "lea         eax,[esp+00000180h]")
     a.raw("56", "push        esi")
-    a.raw("BE " + _le(TXT_PAUSE_VALUES), "mov         esi,%s" % _imm(TXT_PAUSE_VALUES))
+    a.raw("BE " + _le(VALUES_PAUSE), "mov         esi,%s" % _imm(VALUES_PAUSE))
     a.call("values_text_id")
     a.raw("5E", "pop         esi")
     a.raw("8D BC 24 80 01 00 00", "lea         edi,[esp+00000180h]")

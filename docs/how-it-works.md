@@ -669,8 +669,16 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Settings.** A draw puts class 5, time trial, the track, player 1's character, the eight
   tuning values and the 60 FPS switch into the settings object. The player's own values go to
   a block in the free rest of the `_rwdseg` page (0x885100). They come back when the page
-  *Rennmodus* or the main menu is built. Both writes of `settings.dat` (0x4122BB, 0x403B72) swap
+  *Rennmodus* is built. Both writes of `settings.dat` (0x4122BB, 0x403B72) swap
   the player's values in for the write, so the file never holds a challenge.
+- **The way back** (1.14). The game builds the main menu (page 0) after a race. While a challenge is on, `main_build` puts the page into its
+  place that started the race (`km_chpage`: 22h or 23h, `ch_return`). The settings object holds the player's own values again at that
+  point, so `ch_return` draws the challenge again first. The buttons of the pages 0Ah, 0Bh and 0Fh get text 1285 (`ch_return_text`).
+- **The map** (1.14). The menu has no track loaded. `ch_map_load` creates the game's own path object (0x445D90), loads the edges of the
+  road from the track's folder (0x445290), and deletes it again. It keeps 128 pieces of the road in `km_chmapp`, stretched to the box of
+  the edges as in Hud::DisplayTrack (0x418790). `ch_map_draw` draws them as one triangle strip with `trackline.png`. The start is
+  the green dot of `trackIcons.png`.
+- **The order of the presets** (1.14). The row steps through the table `step_order_chal` (`CH_PRESET_ORDER`), the order of the tuning page.
 - **Start.** The race start reads the track's `start spline offset` at 0x406481. A challenge
   gives its own start there. The game places the grid along the path from this one value.
 - **Finish.** The race update tests "3 laps" at 0x406B5A. In a challenge, it adds up the path
@@ -703,7 +711,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   at 0x418C28. A challenge colours the stretch magenta, the finish white and the rest dim.
 - **Pause page.** In a challenge, the pause page gets other lines than in the tuning class:
   *Tägliche Herausforderung* with the date and the best time of the day, or *Zufällige
-  Herausforderung* with the seed. Then the values, the top speed, the track, the driver, the preset and the medal times. The
+  Herausforderung* with the seed. Then the changed values, the top speed, the track, the driver, the preset and the medal times. The
   date comes from the day number with H. Hinnant's `civil_from_days` (`challenge_date()` in the
   patcher).
 - **Records and phantoms.** In a challenge, the result pages' "top five" test (0x412A90) says no,
@@ -807,6 +815,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   `dt·(c + k·dt)`. Both shrink with the step `dt`. With the switch on, the patch computes
   `1 / (h·(c + k·h))` and `k·dt / (c + k·h)` with a fixed `h` = 1/60 s. This gives the spring
   and the damper of 60 FPS for any `dt`.
+- **Lists of values** (1.14). `values_text_id` writes only the values that differ from the preset *250 cc*, three or four in a line
+  (`VALUES_CH`, `VALUES_PAUSE`, `VALUES_OWN`). Without one, it writes text 1286. `values_list()` in the patcher does the same in Python.
 - **Top speed on the pause page** (1.11). The top speed model is fitted to runs with the switch
   on. With the switch off, the pause page shows `(km/h · 77 + 50) / 100` in integers, the share
   measured at 200 FPS (`TOP_OFF_PCT`). The tuning pages and the challenge page keep the model's

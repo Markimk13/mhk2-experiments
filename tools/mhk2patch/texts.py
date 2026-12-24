@@ -142,7 +142,7 @@ TEXTS = {
         "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte", "ch_custom": "%s: eigene Einstellungen", "res_custom": "%s, eigene Einstellungen", "res_custom2": "%s<br>eigene Einstellungen",
         "opp": "Gegner", "resets": "Strecke", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
         "ch_left": "Noch %d m",
-        "ch_mode": "Herausforderung", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
+        "ch_mode": "Herausforderung", "ch_return": "Herausforderungen", "values_none": "Standardwerte", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
         "ch_draw": "Strecke: %s, %d m ab %d %%",
         "ch_best": "Deine Bestzeit heute: %s", "ch_best_none": "Heute noch keine Zeit",
         "ch_p_daily": "Tägliche Herausforderung:", "ch_p_random": "Zufällige Herausforderung:",
@@ -517,7 +517,7 @@ TEXTS = {
         "hs_tune": "Tuning: %s", "hs_tune_other": "other values", "ch_custom": "%s: custom settings", "res_custom": "%s, custom settings", "res_custom2": "%s<br>custom settings",
         "opp": "Opponents", "resets": "Track", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
         "ch_left": "%d m to go",
-        "ch_mode": "Challenge", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
+        "ch_mode": "Challenge", "ch_return": "Challenges", "values_none": "Default values", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
         "ch_draw": "Track: %s, %d m from %d %%",
         "ch_best": "Your best time today: %s", "ch_best_none": "No time yet today",
         "ch_p_daily": "Daily challenge:", "ch_p_random": "Random challenge:",
@@ -826,10 +826,6 @@ def text_overrides(lang="de", version=None, lines_only=False):
     title = "<font 30px_redoutline>%s</font>"
     row = dict(zip(range(TXT_TUNE_ROW0, TXT_TUNE_ROW0 + 7), t["rows"][:7]))
     r = t["rows"]
-    values = ("<scale 0.6>" + TXT_GROUP % (t["kart"] + ":")
-              + " %s %%d.%%02d, %s %%d %%%%, %s %%d %%%%,<br>" % r[0:3]
-              + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%<br>" % r[3:7]
-              + TXT_GROUP % (t["world"] + ":") + " %s %%d %%%%" % r[7])
     restart = " " + t["restart"]
     lines = [
         (222, t["off"]), (223, t["on"]),
@@ -892,7 +888,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_OWN_DEFAULT, t["own_default"] + " %d"),
         (266, title % t["own"]), (267, t["own"]),
         (268, t["slot"] + " %d: %s"),
-        (269, values + "</scale>"),
+        (TXT_OWN_VALUES, "<scale 0.6>%s</scale>"), (TXT_VALUES_NONE, t["values_none"]),
         (TXT_GROUP_TEXTS[0], "<scale 0.6>%s %%d.%%02d, %s %%d %%%%, %s %%d %%%%,<br>" % r[0:3]
          + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%</scale>" % r[3:7]),
         (TXT_GROUP_TEXTS[1], "<scale 0.6>%s %%d %%%%</scale>" % r[7]),
@@ -942,12 +938,11 @@ def text_overrides(lang="de", version=None, lines_only=False):
                                                                     TXT_GROUP % (t["phys"] + ":"))),
         (TXT_PAUSE_TUNING, "<scale 0.6>%s %%s, %s %%s, %s %%s</scale>" % (
             TXT_GROUP % (t["class"] + ":"), TXT_GROUP % (t["phys"] + ":"), TXT_GROUP % (t["preset"] + ":"))),
-        (TXT_PAUSE_VALUES, "<scale 0.5>%s %%d.%%02d, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%,<br>" % r[0:4]
-         + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%</scale>" % r[4:8]),
+        (TXT_PAUSE_VALUES, "<scale 0.5>%s</scale>"),
         (TXT_TOP, "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (TXT_TOP_PAUSE[0], "<scale 0.5><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
-        (TXT_CH_VALUES, "<scale 0.5>%s %%d.%%02d, %s %%d %%%%, %s %%d %%%%,<br>%s %%d %%%%, %s %%d %%%%, %s %%d %%%%,<br>%s %%d %%%%, %s %%d %%%%,</scale>" % r),
-        (TXT_CH_TOP, "<scale 0.5> %s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
+        (TXT_CH_VALUES, "<scale 0.5>%s</scale>"),
+        (TXT_CH_TOP, "<scale 0.5>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (TXT_SPEED, "<scale 0.75>%d km/h</scale>"),
         (TXT_CH_LEFT, "<scale 0.75>%s</scale>" % t["ch_left"]),
         (TXT_CH_MODE, t["ch_mode"]), (TXT_CH_TITLE, title % t["ch_mode"]), (TXT_DUEL, t["duel"]),
@@ -955,8 +950,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CH_DRAW, "<scale 0.7>%s</scale>" % t["ch_draw"]),
         (TXT_CH_BEST, "<scale 0.7>%s</scale>" % (t["ch_best"] % "%s%s%s")),     # the time in its medal's colour
         (TXT_CH_BEST_NONE, "<scale 0.7>%s</scale>" % t["ch_best_none"]),
-        (TXT_CH_DRAW_SEED, "<scale 0.7>%s<br>%s%%s</scale>" % (t["ch_draw"], t["ch_seed"])),
-        (TXT_CH_DRAW_DATE, "<scale 0.7>%s<br>%s%%s</scale>" % (t["ch_draw"], t["ch_p_date"])),
+        (TXT_CH_DRAW_SEED, "<scale 0.7>%s%%s</scale>" % t["ch_seed"]), (TXT_CH_RETURN, t["ch_return"]),
+        (TXT_CH_DRAW_DATE, "<scale 0.7>%s%%s</scale>" % t["ch_p_date"]),
         *((TXT_CH_ROW0 + k, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
         *((TXT_CH_ROW2 + k, "<scale 0.8>%s %%s</scale>" % (TXT_GROUP % t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
         (TXT_CH_ROW_MODE, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % t["ch_choice"])), *((TXT_CH_MODE0 + k, name) for k, name in enumerate(t["ch_choices"])),
@@ -1024,7 +1019,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
             TXT_GROUP % t["ch_p_daily"], t["ch_p_date"], t["ch_p_best_none"])),
         (TXT_CH_R_TIME, t["ch_r_time"]), (TXT_CH_R_BEST, t["ch_r_best"] % "%s%s%s"),
         (TXT_CH_R_NEW, CH_R_NEW_COLOR % t["ch_r_new"]),
-        (TXT_CH_MEDALS, "<scale 0.7>%s</scale>" % "   ".join(
+        (TXT_CH_MEDALS, "<scale 0.6>%s</scale>" % "   ".join(
             "<color %s>%s</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
         (TXT_CH_P_MEDALS, "<scale 0.5><br>%s</scale>" % ", ".join(
             "<color %s>%s:</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
@@ -1225,21 +1220,23 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len(longest[TXT_CHAR_SIZE] % (name, SIZE_ROW[1])) < 0x40 and len(t["size_du_name"]) < 0x20
     assert all(len(longest[n] % name) < 0x40 for n in (TXT_CHAR_TEMPO_STD, TXT_CHAR_TEMPO_AUTO, TXT_CHAR_SMART, TXT_CHAR_SMART + 1,
                                                           TXT_CHAR_STR_SAME))
-    assert len(longest[269].replace("%d.%02d", "4.00") % widest[1:]) < OWN_VALUES_BUF
+    # the lists of tuning values (values_text_id), all eight in one
+    all_values = "<br>".join(longest[TXT_CHG_TUNE0 + k].replace("%d.%02d", "4.00%%") % (() if not k else widest[k]) for k in range(PRESET_VALUES)).replace("4.00%", "4.00") + ",<br>"
+    assert len(all_values) < 0x200 and len(longest[TXT_OWN_VALUES] % all_values) < OWN_VALUES_BUF
     assert len(longest[TXT_GROUP_TEXTS[0]].replace("%d.%02d", "4.00") % widest[1:7]) < 0x100
     assert all(len(longest[n] % (999, 999)) + len(longest[TXT_TOP] % 999) < 0x100
                for n in TXT_LIMIT + (TXT_LIMIT_LOW, TXT_LIMIT_OVER))
-    assert (len(longest[TXT_PAUSE_VALUES].replace("%d.%02d", "4.00") % widest[1:]) + len(longest[TXT_TOP_PAUSE[0]] % 999)
+    assert (len(longest[TXT_PAUSE_VALUES] % all_values) + len(longest[TXT_TOP_PAUSE[0]] % 999)
             + len(longest[TXT_PAUSE_LINES[0]] % "<br>".join(erw_lines[1:]))
             < PAUSE_FRAME - 0x180)   # the text at +180h
-    assert (len(longest[TXT_PAUSE_VALUES].replace("%d.%02d", "4.00") % widest[1:]) + len(longest[TXT_TOP_PAUSE[0]] % 999)
+    assert (len(longest[TXT_PAUSE_VALUES] % all_values) + len(longest[TXT_TOP_PAUSE[0]] % 999)
             + len(longest[TXT_CH_P_DRAW] % ("x" * 0x1F, 9999, 100, "x" * 0x1F))
             + len(longest[TXT_CH_P_PRESET] % ("x" * 0x1F)) + len(longest[TXT_CH_P_MEDALS_ON] % (("99:99:99",) * 3)) < PAUSE_FRAME - 0x180)
     assert all(len(longest[TXT_CH_ROW0 + k] % ("x" * 0x1F)) < 0x80 for k in range(2 * CH_ROWS)) and len(longest[TXT_CH_PRESET_SET]) < 0x40
     assert all(len(longest[TXT_CH_ROW_MODE] % longest[TXT_CH_MODE0 + k]) < 0x80 and len(longest[TXT_CH_MODE0 + k]) < 0x40 for k in range(2))
     assert all(len(longest[k] % ("x" * 0x1F)) < 0x80 for k in (TXT_CH_OFFER, TXT_CH_OFFER_ON))
     assert len(longest[TXT_CH_PART_PRESET] % ("x" * 0x1F)) < 0x60 and len(longest[TXT_CHL_KMH] % 9999) < 0x20
-    assert len(longest[TXT_CH_VALUES].replace("%d.%02d", "4.00") % widest[1:]) + len(longest[TXT_CH_TOP] % 999) < 0x200
+    assert len(longest[TXT_CH_VALUES] % all_values) + len(longest[TXT_CH_TOP] % 999) < 0x200
     assert len(longest[TXT_CH_MEDALS] % (("99:99:99",) * 3)) < 0x200
     assert all(len(longest[n] % "99:99:99") < 0x100 for n in (TXT_CH_R_NONE, TXT_CH_R_GOLD + 1, TXT_CH_R_GOLD + 2))
     tags = ("<color %s>" % max(CH_MEDAL_COLORS, key=len), "</color>")      # ch_tags around a best time
@@ -1257,8 +1254,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len(names) < ACH_NAMES_SIZE and len(longest[TXT_ACH_PRESETS] % (99, names)) < ACH_FRAME_TEXT
     assert all(len(longest[TXT_ACH_ROW] % ("255 255 255 255", longest[TXT_ACH_NAME0 + k])) < 0x100
                for k in range(len(ACHIEVEMENTS)))
-    assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d").replace("%03u", "%03d") % ("x" * 0x1F, 9999, 100, 899, 999, "x" * 0x5F)) < 0x180
-    assert len(longest[TXT_CH_DRAW_DATE] % ("x" * 0x1F, 9999, 100, 31, 12, 30000, "x" * 0x5F)) < 0x180
+    assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d").replace("%03u", "%03d") % (899, 999, "x" * 0x5F)) < 0x180
+    assert len(longest[TXT_CH_DRAW_DATE] % (31, 12, 30000, "x" * 0x5F)) < 0x180
     assert (len(longest[TXT_PAUSE_PLAIN] % ("x" * 0x1F, "x" * 0x1F)) + len(longest[TXT_TOP_PAUSE[1]] % 999)
             + len(longest[TXT_PAUSE_LINES[1]] % "<br>".join(erw_lines[1:]))
             < PAUSE_FRAME - 0x180)   # the text at +180h

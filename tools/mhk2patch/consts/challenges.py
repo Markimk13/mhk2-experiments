@@ -69,6 +69,20 @@ CH_X_BOTTOM, CH_Y_BOTTOM, CH_Y_BACK = (-245.0, 0.0, 245.0), 510, 550
 # that shows the lines (x, y, width, height)
 CH_PICS = ((22.0, 270.0, 92.0, 92.0), (686.0, 270.0, 92.0, 92.0))
 CH_BTN_SEED, CH_BTN_MIDDLE, CH_BTN_NEXT, CH_BTN_BACK = range(4)
+# The track's minimap below its picture, with the stretch marked (1.14, user 2026-12-24: in place of "1255 m ab 14 %"):
+# CH_MAP_N pieces of the road from the edges of the track that the race loads too (TrackPath), as wide and as stretched as
+# Hud::DisplayTrack draws them. The colours are CH_COLORS; the finish is CH_MAP_BAND of the path to each side, the start
+# the green dot of the race's own map (trackIcons.png, the part CH_MAP_DOT_UV).
+CH_MAP_RECT = (17.0, 372.0, 102.0, 102.0)
+CH_MAP_N = 128
+CH_MAP_BAND = 0.013
+CH_MAP_DOT_UV, CH_MAP_DOT = (0.75, 0.0, 0.25, 0.25), 12.0
+STR_CH_MAP_PATH = "<PP>\\level%02d\\objects\\"
+OP_NEW, TRACK_PATH_SIZE = 0x005787AA, 0xB0        # cdecl; what the race start (0x408EB2) allocates
+TRACK_PATH_CTOR, TRACK_PATH_LOAD, TRACK_PATH_DELETE = 0x00445D90, 0x00445290, 0x00445E40     # thiscall: (), (char* folder), (1)
+TRACK_PATH_LEFT, TRACK_PATH_RIGHT = 0x6C, 0x7C    # of a TrackPath: the vectors (begin, end) of the edges' points, 3 floats each
+RW_ENGINE = 0x0087CB40                            # -> RwEngineInstance: +18h the near z, +30h RwIm2DRenderPrimitive
+RSTATE_INIT, RSTATE_SET, RSTATE_RESTORE = 0x0047CD30, 0x0047CDB0, 0x0047C9E0      # thiscall, a 10h-byte object: (), (state, value), ()
 # the rows' best times (user 2026-12-01: only the time in its medal's colour, not the whole row):
 # a second column of labels (<halign left>: left edge at CHL_X_TIME); the rows <halign right>, right
 # edge at 800 + CHL_X_ROWS (user: "make left side right-aligned"; a long first row may reach the logo)
@@ -147,7 +161,7 @@ TXT_TWO_PLAYERS = 284
 # of the patch's mode: the patch names it "Duel" (user, 2026-12-02)
 TXT_DUEL = 285
 CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST, CH_ITEM_SEED, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(7)   # 0..2 the tabs, then CH_BTN_*
-CH_Y_LINES = (250, 310, 400, 440)    # track and seed or date, the values, the medals, the best time (without medals in their place)
+CH_Y_LINES = (262, 300, 400, 440)    # seed or date, the values, the medals, the best time (without medals in their place)
 # The rows of the preset and of the driver (1.14, #45): on Zufall arrow items behind the buttons (left / right, a click on
 # an arrow, R, Entf), on Täglich labels, since the day fixes both. Gespeicherte has only the row of the driver
 # (CHL_ITEM_DRIVER). ch_row_add, ch_row_input; the row's number: 0 the preset, 1 the driver.
@@ -171,6 +185,8 @@ TXT_CH_PRESET_SET = 1275        # in place of the preset's name: a daily challen
 TXT_CH_PART_PRESET = 1276       # "Vorlage: %s, " in front of the seed or the date on the pages without a row for it
 TXT_CHL_KMH = 1277              # a row of the list: the top speed in place of the preset's name
 TXT_CH_P_PRESET, TXT_CH_P_MEDALS_ON = 1278, 1279     # the pause page: the preset's line, the medals behind it
+TXT_CH_RETURN = 1285            # the way out of a challenge's race, in place of "Hauptmenü" (pause page, result list)
+TXT_VALUES_NONE = 1286          # a list of tuning values where all are the default
 (TXT_CH_MODE, TXT_CH_TITLE, TXT_CH_RANDOM, TXT_CH_DAILY, TXT_CH_DRAW, TXT_CH_BEST,
  TXT_CH_BEST_NONE) = range(150, 157)
 TXT_CH_CHAR0 = 160              # 160..166: the names of the seven characters (karts.txt order)
@@ -452,6 +468,7 @@ CH_RESULT_HOOK, CH_RESULT_BACK, CH_RESULT_END = 0x00422643, 0x0042264A, 0x004233
 CH_RESULT_ORIG = "53 53 E8 A6 F1 FD FF"
 # The result list (page 0Fh): its three buttons, then the highscore table from 0x42351F on, the
 # title "Highscore" and the end at 0x424658. A challenge skips the table.
+RESULT_ITEM_MENU = 2             # its button "Hauptmenü"
 CH_LIST_HOOK, CH_LIST_ORIG, CH_LIST_BACK, CH_LIST_END = 0x0042351F, "53 8D 84 24 60 08 00 00", 0x00423527, 0x00424658
 # Hud::Draw, the best time top right: the best lap [Hud + player * 4 + 18h], read at 0x41965C.
 CH_HUDBEST_HOOK, CH_HUDBEST_ORIG, CH_HUDBEST_BACK = 0x0041965C, "8B 4C 86 18 51", 0x00419661

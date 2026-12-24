@@ -23,8 +23,8 @@ The page has three tabs at the top: *Daily* (*Täglich*), *Random* (*Zufall*) an
    a new challenge.
 2. On *Random*, press ↓ or Enter to go to the rows *Choice* (*Auswahl*), *Preset* (*Vorlage*) and *Driver* (*Fahrer*). Choose
    with ← and →, see [Preset and driver](#preset-and-driver).
-3. Read the challenge on the page: the track, the length of the stretch, where it starts and the
-   tuning values. The picture on the left shows the track, the picture on the right shows the driver.
+3. Read the challenge on the page. The picture on the left shows the track, the picture on the right shows the driver. The
+   [map](#the-map) shows the stretch. The lines show the tuning values that differ from *250 cc*, the top speed and the medal times.
 4. Press ↓ until *Next* (*Weiter*) is selected. Press Enter to start the race.
 
 The buttons are in the same places on all three tabs. A selected button stays selected when you
@@ -44,6 +44,15 @@ class, track, driver and tuning values are back when you leave.
 | *Next* | Starts the race. |
 | *Back* | Goes back to the page *Race Mode* (*Rennmodus*). |
 
+### The map
+
+The small map below the picture of the track shows the whole track. It is the same map as in the race.
+
+- **Magenta:** the stretch that you drive.
+- **Green dot:** the start.
+- **White:** the finish.
+- **Grey:** the rest of the track.
+
 ### Preset and driver
 
 *Random* has three rows below the tabs. Your choices stay until you change them, also after you close the game.
@@ -54,10 +63,11 @@ class, track, driver and tuning values are back when you leave.
 | *Preset* | 19 of the 20 built-in presets of the [Tuning class](tuning-class.md): all but *Maximum Energy* (*Maximale Energie*) | *250 cc* | Sets the tuning values of your kart. The best time and the phantom belong to the seed and the preset. The same seed with another preset is another challenge. |
 | *Driver* | The seven drivers of the game | Your own driver | Sets who drives. The best time counts for all drivers together. |
 
-← and → choose the next value, and so does a click on an arrow. *R* chooses a random value, *Del* (*Entf*) goes back to the default.
+← and → choose the next value, and so does a click on an arrow. *Preset* has the same order as the page
+*Advanced → Tuning* (*Erweitert → Tuning*). *R* chooses a random value, *Del* (*Entf*) goes back to the default.
 The stretch and its seed stay the same.
 
-*Daily* shows the lines *Preset* and *Driver*, but you cannot change them. Of two days in a row, one has a preset. The other
+*Daily* shows the line *Preset* and the picture of the driver, but you cannot change them. Of two days in a row, one has a preset. The other
 one has random tuning values: *Preset: none (random values)* (*keine (zufällige Werte)*). The daily challenge never uses the slow presets *50 cc*,
 *100 cc*, *Featherweight* (*Federgewicht*) and *Snail* (*Schnecke*). It also skips presets that do not work on its track,
 and it never puts *Snowman* (*Schneemann*) on Swamp (*Sumpf*).
@@ -93,7 +103,7 @@ tuning values, its medal times and your best time.
   track is grey.
 - **The pause page.** It shows the challenge: *Daily challenge* (*Tägliche Herausforderung*) with
   the date and your best time of the day, or *Random challenge* (*Zufällige Herausforderung*)
-  with its seed. Below are the tuning values, the top speed, the track, the stretch, your
+  with its seed. Below are the changed tuning values, the top speed, the track, the stretch, your
   driver, the preset and the medal times.
 - **The kart.** A challenge always uses the tuning class. The random values of a daily challenge are hard but drivable.
   The tuning page would call them *Pushing the limits* (*Am Limit*) or *Right at the limit* (*Hart am Limit*)
@@ -107,9 +117,11 @@ tuning values, its medal times and your best time.
   you a new one. The phantom of the day shows where your best run fired it.
 - **The finish.** The race ends after the stretch. The result page shows *Your time* (*Deine Zeit*) and the medal that you won. The line below shows your best time of the challenge, or
   *New best time!* (*Neue Bestzeit!*) in green. *Next* leads to the same lines with the buttons
-  *Repeat Race*, *Save* and *Main Menu* (*Hauptmenü*). No
+  *Repeat Race*, *Save* and *Challenges* (*Herausforderungen*). No
   highscore list follows. *Repeat Race* starts the same stretch again. *Save* saves
   the challenge with your best time and its phantom.
+- **The way back.** *Challenges* leads back to the tab that you started the race from. The same challenge is on the page, with the same
+  preset and driver. The pause page has this button too.
 
 ![challenge race](../screenshots/19-challenge-race.png)
 

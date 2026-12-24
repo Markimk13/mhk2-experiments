@@ -2,6 +2,7 @@
 import functools
 import json
 import os
+import re
 import unittest
 from unittest import mock
 
@@ -340,14 +341,53 @@ class Tabs(unittest.TestCase):
         # below the last row's best time (glyphs down to about 23 below its y), above the medals of the tabs without a list
         self.assertGreaterEqual(y0 - (c.CHL_Y_ROW0 + (c.CHL_ROWS - 1) * c.CHL_Y_ROW_STEP + 23), 10)
         self.assertGreaterEqual(c.CH_Y_LINES[2] - (y0 + h0), 20)
-        # the values between them: three lines, all eight in the pause page's order, the top speed behind the last
+        # the map below the track's picture, around the same middle, above the buttons; its dot is one of the race's
+        x, y, w, h = c.CH_MAP_RECT
+        self.assertEqual((x + w / 2, w), (x0 + w0 / 2, h))
+        self.assertGreaterEqual(y, y0 + h0 + 8)
+        self.assertGreaterEqual(c.CONF_Y_CHL[0] - (y + h), 5)
+        self.assertEqual(c.CH_MAP_DOT_UV, (0.75, 0.0, 0.25, 0.25))
+
+    def test_values(self):
+        """The lists of tuning values have only the changed ones, a line has as many as fit, the top speed follows."""
+        from mhk2patch import consts as c
+        from mhk2patch.model import values_list
+        body = lambda vals, frame, lang="de": re.sub("^<scale [0-9.]+>|</scale>$", "", values_list(vals, frame, lang))
+        std = c.TUNE_PRESETS[c.TUNE_PRESET_DEFAULT][1]
+        self.assertEqual(body(std, c.VALUES_CH), "Standardwerte, ")
+        self.assertEqual(body(std, c.VALUES_OWN, "en"), "Default values")
+        preset = dict(c.TUNE_PRESETS)
+        self.assertEqual(body(preset["150 cc"], c.VALUES_PAUSE), "Übersetzung 1.30, Motorkraft 100 %")
+        self.assertEqual(body(preset["Mondfahrt"], c.VALUES_CH, "en"), "Gravity 25 %, ")
+        self.assertEqual(body(preset["Rallye"], c.VALUES_PAUSE),
+                         "Übersetzung 1.80, Motorkraft 325 %, Haftung 50 %, Gewicht 75 %,<br>Lenkung 125 %")
+        self.assertEqual(body(preset["Schwergewicht"], c.VALUES_CH),
+                         "Motorkraft 250 %, Gewicht 250 %, Bremsen 250 %,<br>Anpressdruck 200 %, ")
+        for lang in ("de", "en"):
+            for name, vals in c.TUNE_PRESETS + tuple(("set", v) for v in c.CH_SETS_V1):
+                for frame, lines in ((c.VALUES_CH, 3), (c.VALUES_PAUSE, 2), (c.VALUES_OWN, 2)):
+                    text = body(vals, frame, lang)
+                    self.assertLess(text.count("<br>"), lines, (name, text))
+                    self.assertEqual(text.count("%") + ("." in text), sum(a != b for a, b in zip(vals, std)), (name, text))
+
+    def test_preset_order(self):
+        """The row "Vorlage" goes through the challenges' presets as the tuning page lists them: its columns, top to bottom."""
+        from mhk2patch import consts as c
+        self.assertEqual(sorted(c.CH_PRESET_ORDER), list(c.CH_PRESETS))
+        places = {p: (c_, y) for p, c_, y in c.PICK_ENTRIES}
+        self.assertEqual(list(c.CH_PRESET_ORDER), [p for p in c.TUNE_ORDER if p in c.CH_PRESETS])
+        columns = [places[p][0] for p in c.CH_PRESET_ORDER]
+        self.assertEqual(len([1 for a, b in zip(columns, columns[1:]) if a != b]), len(set(columns)) - 1)   # column by column
+        for p, q in zip(c.CH_PRESET_ORDER, c.CH_PRESET_ORDER[1:]):
+            self.assertTrue(places[p][0] != places[q][0] or places[p][1] < places[q][1], (p, q))
+
+    def test_return(self):
+        """The way out of a challenge's race names the challenges, in both languages, and is no longer than its place."""
+        from mhk2patch import consts as c
+        from mhk2patch.texts import TEXTS, text_overrides
         for lang in TEXTS:
-            texts = dict(text_overrides(lang, "1.14", lines_only=True))
-            args = (2, 25, 100, 200, 300, 400, 500, 600, 700)
-            one = lambda text: (text % args).replace("<br>", " ").rstrip(",/<>acels").replace(",</scale>", "")
-            self.assertEqual(texts[c.TXT_CH_VALUES].count("<br>"), 2, lang)
-            self.assertNotIn("<br>", texts[c.TXT_CH_TOP], lang)
-            self.assertEqual(one(texts[c.TXT_CH_VALUES]), one(texts[c.TXT_PAUSE_VALUES]), lang)
+            text = dict(text_overrides(lang, "1.14", lines_only=True))[c.TXT_CH_RETURN]
+            self.assertTrue(0 < len(text) <= 20, text)
 
     def test_tab_next(self):
         from mhk2patch import consts as c

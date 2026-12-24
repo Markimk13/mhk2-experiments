@@ -246,6 +246,15 @@ versions stay.
 - **Challenges:** challenges with a preset have medals too, with their own times for each preset and track. Two pairs of preset
   and track have none. *Täglich* skips presets that do not work on its track, and the Schneemann on *Sumpf* (swamp).
   ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
+- **Challenges:** after a race, the last button of the result page and of the pause page is *Herausforderungen* (challenges). It leads back
+  to the tab and the challenge that you started from. Before, it led to the main menu.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
+- **Challenges:** a small map of the track shows the stretch, its start and its finish. It is in place of the text with the length and
+  the start. *Vorlage* (preset) goes through the presets in the order of the tuning page.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#how-to-use-it)
+- **Tuning values:** the challenge pages, the pause page and the tuning page list only the values that differ from *250 cc*. A
+  preset without such a value shows *Standardwerte* (default values).
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Tuning class](docs/tuning-class.md#the-pause-page)
 - **Challenges:** the length of a stretch changes on every track now. Before, *Fabrik* (factory) always had 882 m, and
   now it has 504 to 882 m. *Täglich* has another track every day. ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44))
   → [Challenges](docs/challenges.md#the-race)

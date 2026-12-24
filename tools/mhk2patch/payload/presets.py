@@ -6,7 +6,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
-from .ops import ins
+from .ops import at, ins
 
 
 def emit_own_presets(a):
@@ -974,38 +974,26 @@ def emit_value_texts(a):
     a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")
 
-    # The values text of an own slot (text 269, grouped "Kart" / "Welt"). edx = the
-    # eight values as words, eax = buffer (OWN_VALUES_BUF bytes),
+    # The values text of an own slot (VALUES_OWN). edx = the eight values as words, eax = buffer (OWN_VALUES_BUF bytes),
     # ebp = tune_T. Clobbers eax, ecx, edx.
-    a.label("values_text")
-    a.raw("56", "push        esi")
-    a.raw("BE " + _le(TXT_OWN_VALUES), "mov         esi,%s" % _imm(TXT_OWN_VALUES))
-    a.call("values_text_id")
-    a.raw("5E", "pop         esi")
-    a.raw("C3", "ret")
-    # The same with the format esi (the pause page's, TXT_PAUSE_VALUES).
-    a.label("values_text_id")
-    a.raw("57", "push        edi")
-    a.raw("8B F8", "mov         edi,eax")
-    a.raw("B9 %s" % _le(PRESET_VALUES - 1), "mov         ecx,%d" % (PRESET_VALUES - 1))
-    a.label("values_text_push")                   # the percent values, the last one first
-    a.raw("0F B7 04 4A", "movzx       eax,word ptr [edx+ecx*2]")
-    a.raw("50", "push        eax")
-    a.raw("49", "dec         ecx")
-    a.jcc_short("jne", "values_text_push")
-    a.raw("0F B7 02", "movzx       eax,word ptr [edx]")    # the gearing, in hundredths
-    a.raw("B9 64 00 00 00", "mov         ecx,64h")
-    a.raw("99", "cdq")
-    a.raw("F7 F9", "idiv        eax,ecx")
-    a.raw("52", "push        edx")
-    a.raw("50", "push        eax")
-    a.raw("56", "push        esi")
-    a.raw("57", "push        edi")
-    a.call("tune_printf")
-    n = 4 * (PRESET_VALUES - 1 + 2 + 2)
-    a.raw("83 C4 %02X" % n, "add         esp,%s" % _imm(n))
-    a.raw("5F", "pop         edi")
-    a.raw("C3", "ret")
+    ins(a, f"values_text:; push esi; mov esi,{VALUES_OWN}; call values_text_id; pop esi; ret")
+    # The same with the list esi (VALUES_...): only the values other than the default ones (model.values_list).
+    #   frame: +0 the list, +200h how many are in it, +204h the values, +208h the buffer
+    std = 2 * PRESET_VALUES * TUNE_PRESET_DEFAULT
+    ins(a, "values_text_id:; push ebx; push edi; sub esp,0x20C; mov [esp+0x204],edx; mov [esp+0x208],eax; mov edi,esp; xor ebx,ebx; mov [esp+0x200],ebx",
+        f"values_text_next:; mov edx,[esp+0x204]; movzx eax,word [edx+ebx*2]; movzx ecx,word [ebp+ebx*2+{at(a, 'tune_presets', std)}]; cmp eax,ecx; je. values_text_skip",
+        "cmp [esp+0x200],0; je values_text_add; push eax; mov eax,[esp+0x204]; call values_text_sep; pop eax",
+        f"values_text_add:; inc [esp+0x200]; test ebx,ebx; je values_text_gear; push eax; lea eax,[ebx+{TXT_CHG_TUNE0}]; push eax; push edi; call tune_printf; add esp,12; jmp values_text_end",
+        f"values_text_gear:; xor edx,edx; mov ecx,100; div ecx; push edx; push eax; push {TXT_CHG_TUNE0}; push edi; call tune_printf; add esp,16",
+        "values_text_end:; cmp byte [edi],0; je values_text_skip; inc edi; jmp values_text_end",
+        f"values_text_skip:; inc ebx; cmp ebx,{PRESET_VALUES}; jb. values_text_next",
+        f"cmp [esp+0x200],0; jne values_text_more; push {TXT_VALUES_NONE}; push edi; call tune_printf; add esp,8",
+        "values_text_none:; inc edi; cmp byte [edi],0; jne values_text_none",
+        "values_text_more:; test esi,esi; jns values_text_frame; mov eax,[esp+0x200]; call values_text_sep; mov byte [edi],0",
+        "values_text_frame:; mov eax,esp; mov ecx,[esp+0x208]; push eax; mov eax,esi; and eax,0xFFFF; push eax; push ecx; call tune_printf; add esp,0x218; pop edi; pop ebx; ret",
+        # behind eax values, at edi: a comma, then a space or behind a full line a new one. Clobbers eax, ecx, edx.
+        "values_text_sep:; mov byte [edi],44; inc edi; test eax,eax; je values_text_space; mov ecx,esi; shr ecx,16; and ecx,0x7FFF; xor edx,edx; div ecx; test edx,edx; je values_text_break",
+        f"values_text_space:; mov byte [edi],32; inc edi; ret", f"values_text_break:; mov [edi],{int.from_bytes(b'<br>', 'little')}; add edi,4; ret")
 
     # The values of one group of the tuning page: eax = 0 "Kart" (seven values), 1 "Welt";
     # edx = buffer (100h bytes), ebp = tune_T. Clobbers eax, ecx, edx.

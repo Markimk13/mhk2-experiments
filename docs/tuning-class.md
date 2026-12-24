@@ -174,7 +174,7 @@ on flat ground, without power-ups. The siren and the power can go faster.
 During a race, press Esc. The pause page shows:
 
 - the class and the switch *60 FPS driving physics* (*60-FPS-Fahrphysik*),
-- in the tuning class: the preset that your values match, all 8 kart and gravity values,
+- in the tuning class: the preset that your values match, the kart and gravity values that differ from *250 cc*,
   and the top speed,
 - in a championship: what you changed on the tabs *Opponents*, *Items* and *Track* of the page [Advanced](advanced.md).
 
