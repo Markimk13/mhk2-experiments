@@ -178,7 +178,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   (0x42FF65). The car keeps its own kart number at car + 304h.
 - **Arrays of 7.** The game parameters keep 7 slots per field, and the highscore tables follow
   right behind them. So the patch moves what must grow into a new writable section, `.mod200d`
-  (12 KB): the race state's planners (11 sites, from +E8h), and the points, total times, standings
+  (16 KB): the race state's planners (11 sites, from +E8h), and the points, total times, standings
   and race ranks of every kart. Slots 0..6 go back into the game parameters after each race, so
   the game's own code and save stay as they are.
 - **Championship.** `kart_grid` (fn 0x4061E0) puts the kart of the standings' place p on grid
@@ -616,7 +616,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Menu.** The page *Rennmodus* (menu page 4) is built by the game from a table. After that, the
   patch turns its item 3, the label *Zwei Spieler*, into the button *Herausforderung* and adds
   the label again behind the items. So the item numbers of the game's buttons stay the same. The
-  button draws the daily challenge and opens the new menu page 22h on the tab *Täglich*. Its
+  button opens the new menu page 30h, the tab *Level*. Its
   texts are 150 to 176 in `text-20.csv`.
 - **The stretch.** A seed is T × 100000 + r with T = 1 to 8 (1.14). T − 1 is the track. 0 is no seed, and 9 is
   kept for a ninth track. The 100000 values of r are the pairs of 400 starts and 250 lengths, each pair once:
@@ -626,7 +626,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   min(1000 m, 40 % of the path) to min(1600 m, 70 % of the path).
 - **Preset and driver** (1.14). A random challenge takes them from `CH_PICK` in the save (`ch_pick`): the preset 0 to 18 and the
   driver, or 255 for the player's own one. `CH_PRESET` (0x8851F4) holds the preset of the challenge drawn. The two rows are the
-  arrow items 7 and 8 of page 22h (`ch_row_add`, `ch_row_input`). A change draws the same seed again and looks for its
+  arrow items 8 and 9 of page 22h (`ch_row_add`, `ch_row_input`). A change draws the same seed again and looks for its
   entry in the list (`chl_find`).
 - **The presets of the challenges** (1.14). `CH_PRESETS` in the patcher is the one list for all of them: the presets 0 to 18, without
   *Maximale Energie* (19). Any other number in the save or in the list file counts as 250 cc (`ch_pick`, `ch_draw`). The list page shows such
@@ -635,8 +635,22 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   for each track. The row is `ch_mix(seed | 20000000h) & 31`. The table is a part of the draw: a new measurement of the lap times
   does not change it. `challenge_offers()` in the patcher does the same in Python. The mode is `CH_MODE` in the save (`ch_mode`). The save does not
   hold the offer chosen: `ch_offer_cur` finds `CH_PRESET` in the offers of the seed. Another seed or a change of the
-  mode sets `CH_PRESET` again (`ch_pick_preset`): to the first offer, or to the preset in `CH_PICK`. The row of the mode is item 9 of page 22h, the
-  offers are the buttons 10 to 12 (`ch_offer_row`, `ch_offer_input`). Item 7 is an empty label then. `ch_offer_row` takes any seed, so other pages can use it.
+  mode sets `CH_PRESET` again (`ch_pick_preset`): to the first offer, or to the preset in `CH_PICK`. The row of the mode is item 10 of page 22h, the
+  offers are the buttons 11 to 13 (`ch_offer_row`, `ch_offer_input`). Item 8 is an empty label then. `ch_offer_row` takes any seed and keeps its
+  first item in `km_choff`, so the page of the levels uses it too.
+- **Levels** (1.14). `CH_LEVELS` in `consts/levels.py` is the table: a seed and a preset per line, in the order of the levels. `lv_levels` in the
+  exe holds both in one dword (the preset from bit 20). Stretch i of a month has the seed `ch_daily_seed(month * 32 + i)` with month = year * 12 +
+  month − 1 (UTC, `lv_now`). No real day has such a number. Blocks of eight days hold all eight tracks, so the 30 stretches have each track 3 or 4
+  times. `CH_LEVEL` (0x8851FC) says what is drawn: 0 no level, 1 to 50 the level, or month << 8 | 1 to 30.
+- **The times of the levels** (1.14). `data\Phantom\levels1.dat` has the entries of the list file. The day is 0 for a level and 80000000h | month for
+  a stretch of the month. In place of the track stands the number of the phantom file (stretch * 3 + offer). `lv_put` writes a new best time and
+  copies the phantom. A new month takes the entries and the files of an older month, so there are never more than 90 of each. `lv_find` runs
+  at the end of `chl_find` and takes the faster one of both files. `km_lvsrc` then says that the phantom is a level's file (`ch_phantom_src`).
+- **Open levels** (1.14). `lv_scan` reads both files when the tab opens, draws every level for its medal times and fills `km_lvmed` (0 to 3 the medal,
+  4 locked). A level is open when it is the first, has a medal, or the one before has a medal. A challenge of another tab only changes an entry that is
+  there. So a typed seed never opens a level. `challenge_levels_open()` in the patcher is the same rule in Python.
+- **The page of the levels** (page 30h, `lv_build`, `lv_update`). Its items 0 to 12 are those of page 23h. 13 is the choice of the list, 14 the pager
+  for the mouse, 15 to 17 the offers of a stretch of the month.
 - **The draw of a day.** `ch_draw` reads `CH_DAY`. The driver and the tuning values of a daily challenge come from an
   xorshift32 generator: `x ^= x << 13; x ^= x >> 17; x ^= x << 5`. It starts from the day with bit 31 set, through
   MurmurHash3's finalizer (`ch_mix`). The first number gives the character (% 7). Of the days 2n and 2n + 1, one has a
@@ -672,7 +686,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   *Rennmodus* is built. Both writes of `settings.dat` (0x4122BB, 0x403B72) swap
   the player's values in for the write, so the file never holds a challenge.
 - **The way back** (1.14). The game builds the main menu (page 0) after a race. While a challenge is on, `main_build` puts the page into its
-  place that started the race (`km_chpage`: 22h or 23h, `ch_return`). The settings object holds the player's own values again at that
+  place that started the race (`km_chpage`: 22h, 23h or 30h, `ch_return`). The settings object holds the player's own values again at that
   point, so `ch_return` draws the challenge again first. The buttons of the pages 0Ah, 0Bh and 0Fh get text 1285 (`ch_return_text`).
 - **The map** (1.14). The menu has no track loaded. `ch_map_load` creates the game's own path object (0x445D90), loads the edges of the
   road from the track's folder (0x445290), and deletes it again. It keeps 128 pieces of the road in `km_chmapp`, stretched to the box of
@@ -711,7 +725,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   at 0x418C28. A challenge colours the stretch magenta, the finish white and the rest dim.
 - **Pause page.** In a challenge, the pause page gets other lines than in the tuning class:
   *Tägliche Herausforderung* with the date and the best time of the day, or *Zufällige
-  Herausforderung* with the seed. Then the changed values, the top speed, the track, the driver, the preset and the medal times. The
+  Herausforderung* with the seed. A level or a stretch of the month has its number in front of the seed. Then the changed values, the top speed, the track, the driver, the preset and the medal times. The
   date comes from the day number with H. Hinnant's `civil_from_days` (`challenge_date()` in the
   patcher).
 - **Records and phantoms.** In a challenge, the result pages' "top five" test (0x412A90) says no,
@@ -771,15 +785,15 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   right edge at x 590); each best time is a label behind all other items (text 119,
   `<halign left>` at x 622), so the item numbers stay.
 - **List page** (menu page 23h). Items 0 to 3 are the rows (buttons, or empty labels behind the
-  last entry), 4 *Seed eingeben*, 5 *Löschen*, 6 *Weiter*, 7 *Zurück*, 8 to 10 the tab row, 11 the driver. A
+  last entry), 4 *Seed eingeben*, 5 *Löschen*, 6 *Weiter*, 7 *Zurück*, 8 to 11 the tab row, 12 the driver. A
   row that gets the selection draws its challenge, and the page is built again with that
   challenge's lines. The patch looks at *menu down* on row 3 and *menu up* on row 0 before
   `Menu::Navigate`: with more entries, they move the first row shown instead.
-- **Tabs** (1.14). The pages 22h and 23h look like one page with three tabs (`ch_tabs`, texts 730
-  to 735: grey, and orange for the active tab, at y 116 and x −200, 0, 200). Page 22h has these
-  items: the tabs *Täglich*, *Zufall*, *Gespeicherte*, then *Seed eingeben*, *Speichern* (a label once saved),
-  *Weiter*, *Zurück*, the rows of the preset and the driver (labels on *Täglich*), and on *Zufall* the row of the choice and the three offers. The four buttons have the same places on both pages (`CH_X_BOTTOM`, `CH_Y_BOTTOM`, `CH_Y_BACK`). Its active tab is *Täglich* while a daily challenge is
-  drawn, else *Zufall*. On 23h the tabs follow *Zurück*, so the rows keep their item numbers.
+- **Tabs** (1.14). The pages 30h, 22h and 23h look like one page with four tabs (`ch_tabs`, texts 1287
+  to 1294: grey, and orange for the active tab, at y 116 and the x of `CH_X_TABS`). Page 22h has these
+  items: the tabs *Level*, *Täglich*, *Zufall*, *Gespeicherte*, then *Seed eingeben*, *Speichern* (a label once saved),
+  *Weiter*, *Zurück*, the rows of the preset and the driver (labels on *Täglich*), and on *Zufall* the row of the choice and the three offers. The four buttons have the same places on all pages (`CH_X_BOTTOM`, `CH_Y_BOTTOM`, `CH_Y_BACK`). Its active tab is *Täglich* while a daily challenge is
+  drawn, else *Zufall*. On 23h and 30h the tabs follow *Zurück*, so the rows keep their item numbers.
   Left or right on a tab, and Q or E everywhere, choose the next tab, round the row (`tab_side`). A click
   chooses the tab under the selection (`ch_tab_go`), also the active one. Enter does the same on another tab. On the active tab,
   Enter does what *menu down* does. *menu select* is Enter, Space, the left mouse button or a gamepad button.
@@ -790,7 +804,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Pictures** (1.14). `ch_lines` writes the lines of the challenge. It also keeps the rasters of the track's and the driver's
   picture in `km_chpics`. Both are textures that the menu has loaded for its own pages: the drivers at menu +F4h, the
   tracks at [menu +114h]. So the patch loads nothing. It always takes the unlocked picture, because a challenge can
-  use every track. `ch_pics` draws them at `CH_PICS` on the pages 22h, 23h and 26h. `page_build` clears `km_chpics` for
+  use every track. `ch_pics` draws them at `CH_PICS` on the pages 22h, 23h, 26h and 30h (there the driver is lower, `LV_PIC_DRIVER`). `page_build` clears `km_chpics` for
   every new page, so a page without the lines shows no pictures. The values have their own texts (195 and 763), in
   three lines that fit between the pictures.
 - **Seed entry.** *Seed eingeben* opens the game's name page (13h) with `OWN_FLAG` = 2 and an

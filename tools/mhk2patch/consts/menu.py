@@ -361,7 +361,7 @@ assert KARTS_ROW[:2] == (KARTS_RANDOM, KARTS_MAX) and KARTS_RANDOM == KARTS_MIN 
 # them by their labels (km_...). Per-kart arrays are indexed by the kart number (car+304h), the
 # rank arrays by the place (0 = first).
 KART_SECTION = b".mod200d"
-KART_SECTION_SIZE = 0x3000
+KART_SECTION_SIZE = 0x4000
 _KM_BYTES = (KARTS_MAX + 3) // 4 * 4             # one byte per kart, rounded up to dwords
 KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_humans", 4),             # the race's human players (GameMK2+3Ch), set at the race start
@@ -498,6 +498,17 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_chmapt", 4 * 2),         # ... the rasters of the line and of the dots (each time a page is built)
             ("km_chpics", 4 * 2),         # the pictures beside the challenge's lines: its track, its driver (rasters; 0: none; ch_lines, ch_pics)
             ("km_chrows", 4),             # 1 while ch_build adds the challenge's lines: the page has a row for the preset (ch_lines)
+            ("km_choff", 4),              # the item of the first offer on the page (ch_offer_row, ch_offer_input)
+            # the tab "Level" (challenge_levels.py): the list shown (0 the levels, 1 the month's stretches), per list its first row and the selected one
+            ("km_lvlist", 4), ("km_lvtop", 4 * 2), ("km_lvsel", 4 * 2),
+            ("km_lvmonth", 4), ("km_lvlast", 4), ("km_lvnow", 4),      # the month of the page (challenge_month), its last day; the tag of the month now
+            ("km_lvlock", 4), ("km_lvhad", 4),                         # 1: the one drawn is locked; the medal it had before its race
+            ("km_lvwant", 4), ("km_lvsrc", 4), ("km_lvslot", 4),       # lv_want; where the phantom of the best time is (lv_find)
+            ("km_lvnext", 4), ("km_lvcnt", 4 * 4), ("km_lvn", 4),      # the next to do; how many with a medal, bronze, silver, gold; the keys
+            ("km_lvent", CHL_ENTRY), ("km_lvkey", 4 * LV_KEYS),        # an entry of a file; per key: seed | preset << LV_KEY_SHIFT
+            ("km_lvbest", 4 * LV_KEYS + (LV_KEYS + 3) // 4 * 4),       # ... its best time, then who drove it (bytes)
+            ("km_lvsav", 4 * LV_KEYS + (LV_KEYS + 3) // 4 * 4),        # ... the same under Gespeicherte (behind km_lvbest)
+            ("km_lvmed", (LV_KEYS + 3) // 4 * 4),                      # ... its medal, LV_LOCKED
             ("km_lrt", 4),                # how long left or right is held (float, s)
             ("km_lrrate", 4),             # the rate of left and right in this frame (float, s)
             ("km_steps", 4))              # the steps of the next change of a value (0 = 1; tune_step, vars_change)
@@ -506,7 +517,7 @@ assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 1
 _KM = [name for name, _ in KART_MEM]
 assert all(_KM.index(b) == _KM.index(a) + 1 for a, b in (("km_pts", "km_tot"), ("km_ram_t", "km_ram_anim"),
                                                        ("km_hitmask", "km_lapmask"), ("km_lapmask", "km_charmask"),
-                                                       ("km_chgm", "km_chgon"), ("km_chgon", "km_chgwas")))
+                                                       ("km_chgm", "km_chgon"), ("km_lvbest", "km_lvsav"), ("km_chgon", "km_chgwas")))
 KM_SIZE = dict(KART_MEM)
 # The championship's points per place: the game's table (dwords at 0x597050: 10 8 6 4 2 1 0) up to
 # 11 karts; with more karts more places score, the 25 points only against 49 computer karts (user,

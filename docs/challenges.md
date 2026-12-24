@@ -2,8 +2,9 @@
 
 # Challenges
 
-A challenge is a short time trial over one stretch of a track. The game draws the track and the
-stretch. You choose a preset of the tuning class and a driver. The daily challenge is the same for all players on
+A challenge is a short time trial over one stretch of a track. There are 50 fixed
+levels, 30 stretches that change every month, one challenge for each day, and random ones. You choose the driver, and
+often a preset of the tuning class. The daily challenge is the same for all players on
 the same day. The game keeps your best run of a challenge as a phantom, and you can save
 challenges to play them again later.
 
@@ -16,10 +17,11 @@ third button under *One Player* (*Ein Spieler*). You need nothing to unlock it.
 
 ## How to use it
 
-The page has three tabs at the top: *Daily* (*Täglich*), *Random* (*Zufall*) and *Saved list*
-(*Gespeicherte*). The chosen tab is orange, the others are grey. The page opens on *Daily*.
+The page has four tabs at the top: *Levels* (*Level*), *Daily* (*Täglich*), *Random* (*Zufall*) and *Saved list*
+(*Gespeicherte*). The chosen tab is orange, the others are grey. The page opens on *Levels*.
 
-1. Choose a tab with ← and →, with *Q* and *E*, or click it. *Daily* shows the challenge of the day, *Random* draws
+1. Choose a tab with ← and →, with *Q* and *E*, or click it. *Levels* shows the [levels](#levels) and the
+   [stretches of the month](#stretches-of-the-month), *Daily* shows the challenge of the day, *Random* draws
    a new challenge.
 2. On *Random*, press ↓ or Enter to go to the rows *Choice* (*Auswahl*), *Preset* (*Vorlage*) and *Driver* (*Fahrer*). Choose
    with ← and →, see [Preset and driver](#preset-and-driver).
@@ -27,7 +29,7 @@ The page has three tabs at the top: *Daily* (*Täglich*), *Random* (*Zufall*) an
    [map](#the-map) shows the stretch. The lines show the tuning values that differ from *250 cc*, the top speed and the medal times.
 4. Press ↓ until *Next* (*Weiter*) is selected. Press Enter to start the race.
 
-The buttons are in the same places on all three tabs. A selected button stays selected when you
+The buttons are in the same places on all four tabs. A selected button stays selected when you
 press *Q* or *E*. Only *Save* and *Delete* are not on every tab. The selection moves to *Next* if the new tab does
 not have the button.
 
@@ -90,6 +92,44 @@ tuning values, its medal times and your best time.
 - **The same challenge.** An offer is the same challenge as this preset from *All presets*. Both have the same best time, the same phantom
   and the same place on *Saved list*.
 
+## Levels
+
+The tab *Levels* has 50 fixed challenges. Each level has a fixed stretch and a fixed preset. The driver is your
+choice. The first levels use *150 cc* and *200 cc*. Later ones use faster and wilder presets, up to *Black Ice* (*Glatteis*) and
+*Madness* (*Wahnsinn*).
+
+![levels](../screenshots/36-challenge-levels.png)
+
+- **Unlocking.** *Level 1* is open. A bronze medal or better opens the next level. You cannot skip a level. A
+  locked level is grey and shows *Locked* (*Gesperrt*). You see its stretch and its medal times, but you cannot start it.
+- **Everything unlocked.** This switch (*Alles freigeschaltet*, on the options page) opens all levels.
+- **The list.** It shows 4 levels at a time, with the track, the preset and your best time in the colour of its medal. The page opens on
+  the next level to do. The line above the list says how far you are and how many medals of each kind you have.
+- **The next level.** After your first medal on a level, *Challenges* leads back to the page with the next level chosen. Press Enter to start it.
+
+1. Press ↓ or Enter to go from the tab to the choice of the list, and ↓ again to go to the levels.
+2. Choose a level with ↑ and ↓. ← and → jump by 4 levels. With the mouse, use the arrows of *1-4 of 50*.
+3. Press Enter to go to *Next*. Press Enter again to start the race.
+
+### Stretches of the month
+
+On the choice of the list (*Levels 1-50*), press ← or → for the 30 stretches of the month (*Month 12/2026*). They are the same for all
+players, and all of them are open.
+
+- **Three offers.** Each stretch has the [three offers](#three-offers) of its seed. Press Enter on a stretch to go to them. Each offer has
+  its own best time, medal and phantom.
+- **The medals.** The three letters behind a stretch are the medals of its three offers: *G* gold, *S* silver, *B* bronze and *-* none.
+- **The end of the month.** The line above the list shows the last day, in UTC like the day of the daily challenge. Then 30 new stretches come, and
+  the times and phantoms of the old ones are gone. Press *Save* to keep a stretch: it stays on *Saved list* with its time and phantom.
+
+### Times of the levels
+
+- A best time belongs to the seed and the preset. If you drive the same challenge on *Random* or *Saved list*, all these pages show the
+  same best time, your fastest one.
+- Only a race from the tab *Levels*, or a saved challenge with a medal time, gives a level its medal. A saved time does not open a
+  level that is still locked.
+- You need not save a level. Its time stays when you delete a saved challenge with the same seed.
+
 ## The race
 
 - **The stretch.** You start somewhere on the track, not on the start line. The stretch is
@@ -103,7 +143,7 @@ tuning values, its medal times and your best time.
   track is grey.
 - **The pause page.** It shows the challenge: *Daily challenge* (*Tägliche Herausforderung*) with
   the date and your best time of the day, or *Random challenge* (*Zufällige Herausforderung*)
-  with its seed. Below are the changed tuning values, the top speed, the track, the stretch, your
+  with its seed. A level shows its number (*Level 12*), a stretch of the month too. Below are the changed tuning values, the top speed, the track, the stretch, your
   driver, the preset and the medal times.
 - **The kart.** A challenge always uses the tuning class. The random values of a daily challenge are hard but drivable.
   The tuning page would call them *Pushing the limits* (*Am Limit*) or *Right at the limit* (*Hart am Limit*)
@@ -172,6 +212,8 @@ of the same challenge shows the phantom, with the driver who drove it.
 - **Random.** The game keeps your best time and phantom until you draw the next challenge or choose another preset. Press
   *Save* to keep them. Each preset has its own best time and phantom. The phantom file is `data\Phantom\chal-current.mhk2`, and
   `data\Phantom\chal-<seed>-<preset>.mhk2` after you save the challenge.
+- **Levels.** Each level keeps its best time and its phantom: `data\Phantom\level-<seed>-<preset>.mhk2`. The stretches of the month use
+  the 90 files `data\Phantom\month-<stretch>-<offer>.mhk2`. The next month writes over them.
 - **Normal records.** A challenge never changes your records, your highscore lists or the
   phantoms of your time trials.
 
@@ -227,6 +269,7 @@ the same stretch. Seeds of version 1.13 and earlier do not work any more.
 
 - The phantom files of earlier days stay in `data\Phantom`. You can delete them, unless you
   saved the challenge of that day.
+- The times of the levels and of the stretches of the month are in the file `data\Phantom\levels1.dat`.
 - The list of saved challenges is the file `data\Phantom\challenges4.dat`. Copy it with your
   phantoms to keep your saved challenges. The older file `challenges.dat` belongs to version 1.13 and earlier. The patch does not
   use it any more, and you can delete it.
@@ -298,5 +341,11 @@ The three offers come from a fixed table with 32 rows for each track. For four r
 at most 10 % more time for a lap than the fastest one. In the other rows it needs up to 15 % more. Otherwise, presets with
 an unusual lap time would never be an offer. Each preset is in 9 to 28 % of the rows of its tracks. *150 cc* on Winter has no two partners
 within 15 %.
+
+A stretch of the month is the seed of a day that no calendar reaches. So each of the 8 tracks comes 3 or 4 times in a month, never
+twice in a row.
+
+The 50 levels use only pairs of preset and track with sure medal times. For each level, computer karts drove over the stretch in recorded
+races. The bronze time is at least 10 % slower than the best of these runs.
 
 How the patch does it: [How it works](how-it-works.md#challenges).

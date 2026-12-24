@@ -258,8 +258,98 @@ if __name__ == "__main__":
     unittest.main()
 
 
+LEVELS_CRC = 0x1C8DB085                    # zlib.crc32(repr(CH_LEVELS).encode()): change it together with the table
+MONTHS_CRC = 0x9E76532C                    # ... of the stretches of 2026-12 to 2028-11: they are the same for everybody, so never change them
+
+
+class Levels(unittest.TestCase):
+    """The tab "Level": the 50 levels (consts/levels.py), the 30 stretches of a month, which levels are open."""
+
+    def test_table(self):
+        from mhk2patch.consts import CH_LEVEL_KEYS, CH_LEVELS
+        self.assertEqual(len(CH_LEVELS), 50)
+        self.assertEqual(len(set(CH_LEVELS)), 50, "a line twice")
+        self.assertEqual(len({seed for seed, _ in CH_LEVELS}), 50, "a stretch twice")
+        never = {"50 cc", "100 cc", "Schnecke", "Federgewicht", "Maximale Energie"}
+        for k, ((seed, name), (_, preset)) in enumerate(zip(CH_LEVELS, CH_LEVEL_KEYS)):
+            line = "level %d: %d, %s" % (k + 1, seed, name)
+            self.assertTrue(CH_SEED_FIRST <= seed < CH_SEED_FIRST + CH_SEED_COUNT, line)
+            self.assertEqual(TUNE_PRESETS[preset][0], name, line)
+            self.assertIn(preset, CH_PRESETS, line)
+            self.assertNotIn(name, never, line)
+            self.assertFalse(CH_PRESET_OUT[seed // 100000 - 1] >> preset & 1, line + ": the times of this preset on this track are not sure")
+            gold, silver, bronze = model.challenge_medals(seed, 0, preset)
+            self.assertTrue(0 < gold < silver < bronze, line)
+
+    def test_table_tracks(self):
+        from mhk2patch.consts import CH_LEVELS
+        tracks = [seed // 100000 for seed, _ in CH_LEVELS]
+        self.assertEqual([k + 2 for k, (a, b) in enumerate(zip(tracks, tracks[1:])) if a == b], [], "levels with the track of the one before")
+        self.assertTrue(all(6 <= tracks.count(t) <= 7 for t in range(1, 9)), [tracks.count(t) for t in range(1, 9)])
+        self.assertGreaterEqual(len({name for _, name in CH_LEVELS}), 12)
+
+    def test_table_unchanged(self):
+        import zlib
+        from mhk2patch.consts import CH_LEVELS
+        got = zlib.crc32(repr(CH_LEVELS).encode())
+        self.assertEqual(got, LEVELS_CRC, "the levels have changed: if you meant it, set LEVELS_CRC = 0x%08X" % got)
+
+    def test_months(self):
+        """Months of 100 years: 30 different stretches, every track three or four times, never the same twice in a row; no two months share
+        many; each stretch has three offers."""
+        last = set()
+        for month in range(2026 * 12, 2126 * 12):
+            seeds = [model.challenge_month_seed(month, k) for k in range(30)]
+            tracks = [s // 100000 for s in seeds]
+            self.assertEqual(len(set(seeds)), 30, month)
+            self.assertTrue(all(CH_SEED_FIRST <= s < CH_SEED_FIRST + CH_SEED_COUNT for s in seeds), month)
+            self.assertTrue(all(3 <= tracks.count(t) <= 4 for t in range(1, 9)), month)
+            self.assertFalse(any(a == b for a, b in zip(tracks, tracks[1:])), month)
+            self.assertFalse(last & set(seeds), month)
+            last = set(seeds)
+            for s in seeds:
+                offers = model.challenge_offers(s)
+                self.assertEqual(len(set(offers)), 3, s)
+                self.assertTrue(all(model.challenge_medals(s, 0, p)[0] > 0 for p in offers), s)
+
+    def test_month_of_a_day(self):
+        import datetime
+        first = datetime.date(1601, 1, 1)
+        for day in range(DAY0, DAY0 + 1500):
+            d = first + datetime.timedelta(day)
+            self.assertEqual(model.challenge_month(day), d.year * 12 + d.month - 1)
+        dec, jan = ((datetime.date(*x) - first).days for x in ((2026, 12, 31), (2027, 1, 1)))
+        self.assertEqual(jan, dec + 1)
+        self.assertEqual(model.challenge_month(jan), model.challenge_month(dec) + 1)
+        self.assertGreater(2026 * 12 * 32, DAY0 + 100000)            # no stretch of a month is a day's challenge (test_daily)
+
+    def test_months_unchanged(self):
+        import zlib
+        raw = [(model.challenge_month_seed(m, k), model.challenge_offers(model.challenge_month_seed(m, k))) for m in range(2026 * 12 + 11, 2028 * 12 + 11) for k in range(30)]
+        self.assertEqual(zlib.crc32(repr(raw).encode()), MONTHS_CRC, "the stretches of the months have changed")
+
+    def test_open(self):
+        opened = model.challenge_levels_open
+        self.assertEqual(opened([0] * 5), [True, False, False, False, False])
+        self.assertEqual(opened([1, 0, 0]), [True, True, False])
+        self.assertEqual(opened([0, 0, 3, 0, 0]), [True, False, True, True, False])      # moved lines: a medal keeps its level open
+        self.assertEqual(opened([0] * 3, True), [True] * 3)
+
+    def test_layout(self):
+        from mhk2patch import consts as c
+        self.assertEqual(c.CHL_ITEM_TAB0 + c.CH_TABS, c.CHL_ITEM_DRIVER)
+        self.assertEqual((c.LV_ITEM_LIST, c.LV_ITEM_PAGER, c.LV_ITEM_OFFER0), tuple(range(c.CHL_ITEM_DRIVER + 1, c.CHL_ITEM_DRIVER + 4)))
+        ys = [c.CH_Y_TABS + 4, c.LV_Y_HEAD, c.LV_Y_STATUS - 2] + [c.LV_Y_ROW0 + k * c.LV_Y_ROW_STEP for k in range(c.CHL_ROWS)] + [c.LV_Y_DRIVER[0] - 2]
+        self.assertTrue(all(b - a >= 20 for a, b in zip(ys, ys[1:])), ys)
+        # the fourth row's second column (glyphs 17 high) and the driver's picture, the picture and the buttons
+        self.assertGreaterEqual(c.LV_PIC_DRIVER[1] - (c.LV_Y_ROW0 + (c.CHL_ROWS - 1) * c.LV_Y_ROW_STEP + 17), 20)
+        self.assertGreaterEqual(c.CH_Y_BOTTOM - (c.LV_PIC_DRIVER[1] + c.LV_PIC_DRIVER[3]), 20)
+        self.assertLess(max(p for _, p in c.CH_LEVEL_KEYS), 1 << 32 - c.LV_KEY_SHIFT)
+        self.assertLess(c.CH_SEED_FIRST + c.CH_SEED_COUNT, 1 << c.LV_KEY_SHIFT)
+
+
 class Tabs(unittest.TestCase):
-    """The tab row of the challenge pages (1.14): Täglich | Zufall | Gespeicherte."""
+    """The tab row of the challenge pages (1.14): Level | Täglich | Zufall | Gespeicherte."""
 
     def test_texts(self):
         from mhk2patch.consts import CH_TAB_GREY, CH_TAB_ORANGE, CH_TABS, TXT_CH_TAB, TXT_CH_TAB_ON
@@ -267,7 +357,7 @@ class Tabs(unittest.TestCase):
         self.assertEqual(TXT_CH_TAB_ON, TXT_CH_TAB + CH_TABS)          # ch_tabs adds CH_TABS for the active one
         for lang, t in TEXTS.items():
             texts = dict(text_overrides(lang, "1.14", lines_only=True))
-            for k, name in enumerate(("ch_daily", "ch_random", "ch_list")):
+            for k, name in enumerate(("lv_tab", "ch_daily", "ch_random", "ch_list")):
                 for base, color in ((TXT_CH_TAB, CH_TAB_GREY), (TXT_CH_TAB_ON, CH_TAB_ORANGE)):
                     text = texts[base + k]
                     self.assertIn(t[name], text, lang)
@@ -275,11 +365,11 @@ class Tabs(unittest.TestCase):
                     self.assertEqual(text.count("<marker>"), 2, lang)   # scaled: the » « need the tags
 
     def test_items(self):
-        from mhk2patch.consts import (CH_ITEM_DAILY, CH_ITEM_LIST, CH_ITEM_RANDOM, CH_TAB_DAILY, CH_TAB_LIST,
-                                      CH_TAB_RANDOM, CH_TABS, CH_X_TABS, CHL_ITEM_BACK, CHL_ITEM_TAB0)
-        # page 22h: the tabs are items 0..2 in the order of the row (ch_tab_go, tab_side)
-        self.assertEqual((CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST), (CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST))
-        self.assertEqual((CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST, CH_TABS), (0, 1, 2, 3))
+        from mhk2patch.consts import (CH_ITEM_DAILY, CH_ITEM_LEVEL, CH_ITEM_LIST, CH_ITEM_RANDOM, CH_TAB_DAILY, CH_TAB_LEVEL,
+                                      CH_TAB_LIST, CH_TAB_RANDOM, CH_TABS, CH_X_TABS, CHL_ITEM_BACK, CHL_ITEM_TAB0)
+        # page 22h: the tabs are items 0..3 in the order of the row (ch_tab_go, tab_side)
+        self.assertEqual((CH_ITEM_LEVEL, CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST), (CH_TAB_LEVEL, CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST))
+        self.assertEqual((CH_TAB_LEVEL, CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST, CH_TABS), (0, 1, 2, 3, 4))
         self.assertEqual(list(CH_X_TABS), sorted(CH_X_TABS))
         # page 23h: behind "Zurück"; the input compares with 8-bit immediates
         self.assertEqual(CHL_ITEM_TAB0, CHL_ITEM_BACK + 1)

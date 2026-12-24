@@ -135,6 +135,7 @@ def emit_file(a):
     a.raw("8B 83 " + _le(DAILY_ENTRY + 8), "mov         eax,dword ptr [ebx+%08Xh]" % (DAILY_ENTRY + 8))
     t_mem(a, "89", 0, CH_BEST, "mov         dword ptr %s,eax")
     a.label("chl_find_done")
+    a.call("lv_find")                                     # a level or a stretch of the month: its time, if that is faster
     a.raw("5F", "pop         edi")
     a.raw("5E", "pop         esi")
     a.raw("C3", "ret")
@@ -187,28 +188,15 @@ def emit_save_delete(a):
     a.raw("8B C6", "mov         eax,esi")
     a.call("chl_close")
     t_mem(a, "89", 7, CH_SAVED, "mov         dword ptr %s,edi")
-    t_mem(a, "8B", 0, CH_DAY, "mov         eax,dword ptr %s")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("jne", "ch_save_free")
-    t_mem(a, "8B", 0, CH_BEST, "mov         eax,dword ptr %s")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("je", "ch_save_free")
-    a.raw("83 EC 40", "sub         esp,40h")
-    t_mem(a, "FF", 6, CH_PRESET, "push        dword ptr %s")
-    t_mem(a, "FF", 6, CH_SEED0, "push        dword ptr %s")
-    t_lea(a, "eax", "ch_chal_fmt")
-    a.raw("50", "push        eax")
-    a.raw("8D 44 24 0C", "lea         eax,[esp+0Ch]")
-    a.raw("50", "push        eax")
+    ins(a, f"cmp [ebp+{at(a, CH_DAY)}],0; jne. ch_save_free; cmp [ebp+{at(a, CH_BEST)}],0; je. ch_save_free; sub esp,0x80",
+        f"push [ebp+{at(a, CH_PRESET)}]; push [ebp+{at(a, CH_SEED0)}]; lea eax,[ebp+{at(a, 'ch_chal_fmt')}]; push eax; lea eax,[esp+12]; push eax")
     t_call_import(a, IMP_WSPRINTF)
-    a.raw("83 C4 10", "add         esp,10h")
-    a.raw("6A 00", "push        0")
-    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
-    a.raw("50", "push        eax")
-    t_lea(a, "eax", "ch_chal_cur")
-    a.raw("50", "push        eax")
+    # the run of its best time: chal-current, for a level or a stretch of the month its own file (lv_phantom)
+    ins(a, f"add esp,16; lea eax,[ebp+{at(a, 'ch_chal_cur')}]; cmp [ebp+{at(a, 'km_lvsrc')}],0; je ch_save_from; call lv_phantom; push edx; push eax; push ecx; lea eax,[esp+0x4C]; push eax")
+    t_call_import(a, IMP_WSPRINTF)
+    ins(a, "add esp,16; lea eax,[esp+0x40]", "ch_save_from:; mov ecx,esp; push 0; push ecx; push eax")
     t_call_import(a, IMP_COPYFILE)
-    a.raw("83 C4 40", "add         esp,40h")
+    ins(a, "add esp,0x80")
     a.label("ch_save_free")
     a.raw("83 C4 20", "add         esp,20h")
     a.label("ch_save_done")
@@ -343,6 +331,8 @@ def emit_seed(a):
     ch_best_ids); a typed seed (ch_parse, name_char)."""
     # The phantom file of the challenge drawn: ecx = a wsprintf format, eax, edx = its two arguments
     # (daily-<day>, chal-<seed>-<preset> when saved, chal-current). ebp = tune_T.
+    # ch_phantom_src: the file that has the run of the best time shown (a level's or a month's, lv_find), else the same.
+    ins(a, f"ch_phantom_src:; cmp [ebp+{at(a, 'km_lvsrc')}],0; jne. lv_phantom")
     a.label("ch_phantom_fmt")
     t_mem(a, "8B", 0, CH_DAY, "mov         eax,dword ptr %s")
     t_lea(a, "ecx", "ch_daily_fmt")
@@ -373,6 +363,7 @@ def emit_seed(a):
     a.label("ch_best_ids_any")
     a.raw("B8 " + _le(TXT_CH_BEST_ANY), "mov         eax,%s" % _imm(TXT_CH_BEST_ANY))
     a.raw("BA " + _le(TXT_CH_BEST_ANY_NONE), "mov         edx,%s" % _imm(TXT_CH_BEST_ANY_NONE))
+    ins(a, f"cmp [ebp+{at(a, 'km_lvlock')}],0; je ch_best_ids_open; mov edx,{TXT_LV_WHY}", "ch_best_ids_open:")
     a.raw("C3", "ret")
 
     # eax = a typed seed (challenge_parse_seed): eax = the seed, edx = its draw version, or edx = 0 when the

@@ -204,6 +204,16 @@ def emit_challenge_data(a):
     a.data(STR_CHL_FILE.encode() + b"\0", "the list of saved challenges")
     a.label("ch_chal_fmt")
     a.data(STR_CHAL_FMT.encode() + b"\0", "the phantom of a saved random challenge")
+    for name, text, what in (("lv_file", STR_LV_FILE, "the best times of the levels and of the month's stretches"), ("lv_fmt", STR_LV_FMT, "the phantom of a level"),
+                             ("lv_fmt_month", STR_LV_FMT_MONTH, "the phantom of a stretch of the month"), ("lv_tag_grey", "<color %s>" % CH_TAB_GREY, "the colour tag of no medal")):
+        a.label(name)
+        a.data(text.encode() + b"\0", what)
+    a.label("lv_pic_driver")
+    a.data(struct.pack("<4f", *LV_PIC_DRIVER), "float: the driver's picture on the tab Level")
+    a.label("lv_letters")
+    a.data(b"-\0\0\0B\0\0\0S\0\0\0G\0\0\0", "no medal, bronze, silver, gold")
+    a.label("lv_levels")
+    a.data(struct.pack("<%dI" % LV_LEVELS, *(seed | preset << LV_KEY_SHIFT for seed, preset in CH_LEVEL_KEYS)), "the levels: the seed, from bit %d the preset" % LV_KEY_SHIFT)
     a.label("ch_car_names")
     a.data(b"".join(n.encode().ljust(16, b"\0") for n in CH_CAR_NAMES), "the folders of the seven karts, 16 bytes each")
     a.label("ch_day_presets")

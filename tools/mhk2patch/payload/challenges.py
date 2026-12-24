@@ -688,6 +688,9 @@ def emit_pause(a):
     a.jmp_short("pause_ch_head")
     a.label("pause_ch_random")
     push_seed(a)
+    # a level or a stretch of the month: its number in front of the seed
+    ins(a, f"mov eax,[ebp+{at(a, CH_LEVEL)}]; test eax,eax; je pause_ch_other; mov ecx,{TXT_LV_P_LEVEL}; cmp eax,256; jb pause_ch_number; mov ecx,{TXT_LV_P_MONTH}",
+        "pause_ch_number:; and eax,255; push eax; push ecx; lea eax,[esp+0x70]; push eax; call tune_printf; add esp,20; jmp pause_ch_head", "pause_ch_other:")
     a.raw("68 " + _le(TXT_CH_P_RANDOM), "push        %s" % _imm(TXT_CH_P_RANDOM))
     a.raw("8D 44 24 6C", "lea         eax,[esp+6Ch]")
     a.raw("50", "push        eax")
@@ -808,7 +811,7 @@ def emit_ghost_and_swap(a):
         t_lea(a, "ecx", "ch_no_file")                    # no best time yet: no ghost
         a.raw("85 C0", "test        eax,eax")
         a.jcc_short("je", "ch_ghost%d_fmt" % k)
-        a.call("ch_phantom_fmt")                      # the best run of this challenge
+        a.call("ch_phantom_src")                      # the best run of this challenge
         a.label("ch_ghost%d_fmt" % k)
         a.raw("52", "push        edx")
         a.raw("50", "push        eax")
@@ -880,6 +883,7 @@ def emit_ghost_and_swap(a):
     a.label("ch_disarm")
     a.raw("60", "pushad")
     a.call("tune_base")
+    a.call("lv_off")
     t_active(a)
     a.jcc_short("je", "ch_disarm_done")
     a.call("ch_swap")

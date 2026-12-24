@@ -47,7 +47,8 @@ CH_LINES_DY = CH_DATA + 0xA8   # added to the y of the challenge's lines (the li
 CH_VER = CH_DATA + 0xAC        # the draw version of the challenge drawn (CH_DRAW_VERSION)
 CH_PRESET = CH_DATA + 0xF4     # (+B0h..+F3h: the stats of extras.py) the preset (number in TUNE_PRESETS) of the challenge drawn, -1: a daily one with a tuning set
 CH_BESTCHAR = CH_DATA + 0xF8   # who drove the best time CH_BEST: the driver of the phantom (ch_ghostchar, ch_ghostcar)
-assert CH_BESTCHAR + 4 <= CH_DATA + 0x100             # the update check's block follows at CH_DATA + 100h
+CH_LEVEL = CH_DATA + 0xFC       # what of the tab "Level" is drawn: 0 nothing of it, 1..50 the level, month << 8 | 1..30 a stretch of the month
+assert CH_LEVEL + 4 <= CH_DATA + 0x100             # the update check's block follows at CH_DATA + 100h
 CHL_ENTRY = 0x20
 CHL_FIELDS = ("day", "seed", "best", "track", "metres", "start", "kmh", "char")   # dwords; day 0 = random, best a float
 # "char": bits 0..7 who drove the best time, 8..15 the draw version, 16..23 the preset + 1 (0: a tuning set).
@@ -90,16 +91,16 @@ CHL_X_ROWS, CHL_X_TIME = -210.0, 622.0
 TXT_CHL_TIME = 119
 CHL_ITEM_SEED, CHL_ITEM_DELETE, CHL_ITEM_NEXT, CHL_ITEM_BACK = range(CHL_ROWS, CHL_ROWS + 4)      # CH_BTN_*
 # The tab row (1.14, user 2026-12-14: "they should be 3 tabs, täglich first and pre-selected"):
-# Täglich | Zufall | Gespeicherte on top of both challenge pages. Page 22h shows the first two (its
-# items 0..2 are the tabs), the list page 23h the third (the tabs follow its Zurück, so its rows keep
+# Level (since #45, the first one) | Täglich | Zufall | Gespeicherte on top of the challenge pages. Page 22h shows Täglich and
+# Zufall (its items 0..3 are the tabs), the list page 23h the last and page 30h the first (there the tabs follow Zurück, so the rows keep
 # their item numbers). The active tab is orange, the others grey; the selection shows » «.
-CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST = range(3)
-CH_TABS = 3
+CH_TAB_LEVEL, CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST = range(4)
+CH_TABS = 4
 CH_Y_TABS = 116
-CH_X_TABS = (-200.0, 0.0, 200.0)
+CH_X_TABS = (-250.0, -115.0, 30.0, 205.0)
 CHL_ITEM_TAB0 = CHL_ITEM_BACK + 1             # the list page's tabs
 CHL_ITEM_DRIVER = CHL_ITEM_TAB0 + CH_TABS      # ... and the row of the driver (none on an empty list)
-TXT_CH_TAB, TXT_CH_TAB_ON = 730, 733          # 730..732 the tabs, 733..735 the active one
+TXT_CH_TAB, TXT_CH_TAB_ON = 1287, 1291        # 1287..1290 the tabs, 1291..1294 the active one (730..735 until there were four)
 CH_TAB_SCALE, CH_TAB_GREY, CH_TAB_ORANGE = 0.8, "160 160 160 255", "255 170 0 255"
 # The question before a delete or an overwrite (issue #22): page 26h, built for CONF_KIND. Item 0
 # "Ja, löschen" / "Ja, überschreiben", item 1 "Abbrechen" (selected), then what it is about (the
@@ -160,7 +161,7 @@ TXT_TWO_PLAYERS = 284
 # The two-player mode "Duell" (stock 285) is "Challenge" in the English game's text.csv, the name
 # of the patch's mode: the patch names it "Duel" (user, 2026-12-02)
 TXT_DUEL = 285
-CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST, CH_ITEM_SEED, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(7)   # 0..2 the tabs, then CH_BTN_*
+CH_ITEM_LEVEL, CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST, CH_ITEM_SEED, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(8)   # 0..3 the tabs, then CH_BTN_*
 CH_Y_LINES = (262, 300, 400, 440)    # seed or date, the values, the medals, the best time (without medals in their place)
 # The rows of the preset and of the driver (1.14, #45): on Zufall arrow items behind the buttons (left / right, a click on
 # an arrow, R, Entf), on Täglich labels, since the day fixes both. Gespeicherte has only the row of the driver
@@ -496,3 +497,23 @@ CH_GHOSTCAR_HOOK, CH_GHOSTCAR_ORIG = 0x00437048, "8B 86 30 03 00 00"
 CH_CAR_NAMES = ("moorhuhn", "lesshuhn", "moorfrosch", "pumpkin", "snowman", "turtle", "hank")
 CH_DAYS_1601_TO_0 = 584694      # days from 1601-01-01 to the civil_from_days epoch (0000-03-01)
 TXT_TOP_PAUSE = (207, 208)      # on the pause page: behind the values (tuning class), below the class line (others)
+# The tab "Level" (1.14, #45; payload/challenge_levels.py, challenge_level_page.py): the 50 levels of CH_LEVELS and the 30 stretches of the
+# month, page 30h. A stretch of the month has the seed of a day that no calendar reaches: month * 32 + 0..29 (challenge_month_seed).
+PAGE_LV = 0x30
+LV_LEVELS, LV_MONTHLY = 50, 30
+LV_KEYS = max(LV_LEVELS, LV_MONTHLY * CH_N_OFFERS)      # seed and preset: what has a best time of its own
+LV_KEY_SHIFT = 20                                       # a key: seed | preset << 20
+LV_LOCKED = 4                                           # km_lvmed: 0..3 the medal (3 gold), 4 a locked level
+# The best times: entries like those of challenges4.dat (CHL_FIELDS). Their day is 0 for a level and LV_MONTH_BIT | month for a stretch of
+# the month, their track the number of the phantom file (0..89). LV_ANY (km_lvwant): any of both.
+STR_LV_FILE = "data\\Phantom\\levels1.dat"
+STR_LV_FMT, STR_LV_FMT_MONTH = "data\\Phantom\\level-%d-%d.mhk2", "data\\Phantom\\month-%02d-%d.mhk2"
+LV_MONTH_BIT, LV_ANY = 0x80000000, 1
+LV_ITEM_LIST = CHL_ITEM_DRIVER + 1                      # behind the items of the list page: the choice of the list, the pager, the offers
+LV_ITEM_PAGER, LV_ITEM_OFFER0 = LV_ITEM_LIST + 1, LV_ITEM_LIST + 2
+LV_Y_HEAD, LV_X_LIST, LV_X_PAGER, LV_Y_STATUS = 146, -190.0, 190.0, 172
+LV_Y_ROW0, LV_Y_ROW_STEP, LV_Y_OFFERS, LV_Y_DRIVER, LV_LINES_DY = 192, 23, 284, (292, 309), (40, 42)      # (of the driver and the values: the levels, the month)
+LV_X_OFFERS = 186.0                                     # nearer to the middle than on Zufall: the pictures stand beside them here
+LV_PIC_DRIVER = (686.0, 300.0, 92.0, 92.0)              # the driver below the fourth row's time (CH_PICS)
+(TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, TXT_LV_STATUS_MONTH, TXT_LV_ROW, TXT_LV_ROW_LOCKED, TXT_LV_ROW_MONTH,
+ TXT_LV_LOCKED, TXT_LV_LOCKED_BUTTON, TXT_LV_MEDALS, TXT_LV_SEED, TXT_LV_WHY, TXT_LV_P_LEVEL, TXT_LV_P_MONTH) = range(1295, 1310)

@@ -49,14 +49,14 @@ def emit_pics(a):
     # In place of the call that draws the menu's items and texts (MENU_ITEMS_CALL, ecx = menu): then the page's pictures.
     ins(a, "menu_pics:; push ecx")
     a.call(MENU_ITEMS_DRAW)
-    ins(a, f"pop ecx; cmp [ecx+0x140],{PAGE_VARS}; je vars_pics; cmp [ecx+0x140],{PAGE_CH}; je ch_pics; cmp [ecx+0x140],{PAGE_CHL}; je ch_pics; cmp [ecx+0x140],{PAGE_CONF}; je ch_pics; ret")
+    ins(a, f"pop ecx; cmp [ecx+0x140],{PAGE_VARS}; je. vars_pics; cmp [ecx+0x140],{PAGE_CH}; je ch_pics; cmp [ecx+0x140],{PAGE_CHL}; je ch_pics; cmp [ecx+0x140],{PAGE_LV}; je ch_pics; cmp [ecx+0x140],{PAGE_CONF}; je ch_pics; ret")
 
-    # The pages with a challenge's lines (the three tabs, the question before "Löschen"): its track on the left of them, its
+    # The pages with a challenge's lines (the four tabs, the question before "Löschen"): its track on the left of them, its
     # driver on the right (km_chpics, set by ch_lines; none while the page shows no challenge), its map (ch_map_draw).
     ins(a, "ch_pics:; pushad; mov esi,ecx; call tune_base")
     for k in range(2):
-        ins(a, f"push {f32(1.0)}; lea eax,[ebp+{at(a, 'mark_rgb')}]; push eax; lea eax,[ebp+{at(a, 'pic_full')}]; push eax",
-            f"lea eax,[ebp+{at(a, 'ch_pic_rects', 16 * k)}]; push eax; push [ebp+{at(a, 'km_chpics', 4 * k)}]; call pic_draw")
+        ins(a, f"push {f32(1.0)}; lea eax,[ebp+{at(a, 'mark_rgb')}]; push eax; lea eax,[ebp+{at(a, 'pic_full')}]; push eax; lea eax,[ebp+{at(a, 'ch_pic_rects', 16 * k)}]",
+            *([f"cmp [esi+0x140],{PAGE_LV}; jne ch_pics_driver; lea eax,[ebp+{at(a, 'lv_pic_driver')}]", "ch_pics_driver:"] if k else []), f"push eax; push [ebp+{at(a, 'km_chpics', 4 * k)}]; call pic_draw")
     ins(a, "call ch_map_draw; popad; ret")
 
     # The page of an item's variants: the item's icon in each row as the race shows it (glow_icon): the size, with a colour

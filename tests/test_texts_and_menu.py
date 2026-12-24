@@ -32,7 +32,8 @@ NOT_SELECTABLE = {
     "challenges: the draw, the best time, the medals": [
         ("TXT_CH_ROW2", K.CH_ROWS), "TXT_CH_P_PRESET", "TXT_CH_P_MEDALS_ON",
         "TXT_CH_DRAW", "TXT_CH_DRAW_SEED", "TXT_CH_DRAW_DATE", "TXT_CH_BEST", "TXT_CH_BEST_NONE", "TXT_CH_BEST_ANY",
-        "TXT_CH_BEST_ANY_NONE", "TXT_CH_MEDALS", range(K.TXT_CH_R_GOLD + 1, K.TXT_CH_R_NONE + 1)],
+        "TXT_CH_BEST_ANY_NONE", "TXT_CH_MEDALS", "TXT_LV_STATUS", "TXT_LV_STATUS_MONTH", "TXT_LV_LOCKED",
+        "TXT_LV_LOCKED_BUTTON", "TXT_LV_MEDALS", "TXT_LV_SEED", "TXT_LV_WHY", "TXT_LV_P_LEVEL", "TXT_LV_P_MONTH", range(K.TXT_CH_R_GOLD + 1, K.TXT_CH_R_NONE + 1)],
     "stats and achievements": [
         "TXT_ST_L1", "TXT_ST_L2", "TXT_ST_L3", "TXT_ST_N1", "TXT_ST_N2", "TXT_ST_N3", "TXT_ACH_DONE", "TXT_ACH_DESCF",
         ("TXT_ACH_PROG0", 4), "TXT_ACH_PRESETS"],

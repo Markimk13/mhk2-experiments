@@ -5,6 +5,7 @@ in an order in which each may use the ones before it; `from .consts import *` gi
 from .tuning import *
 from .challenges import *
 from .presets import *
+from .levels import *
 from .extras import *
 from .game import *
 from .menu import *

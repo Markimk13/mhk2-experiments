@@ -6,6 +6,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import at, ins
 
 # Absolute addresses without relocations: ebp = address of a label in this code.
 def pic_base(a, label):
@@ -262,6 +263,9 @@ def emit_stamp_promote(a):
     a.raw("8B 46 58", "mov         eax,dword ptr [esi+58h]")
     a.raw("89 83 " + _le(DAILY_ENTRY + 8), "mov         dword ptr [ebx+%08Xh],eax" % (DAILY_ENTRY + 8))
     a.label("ch_promote_list")
+    ins(a, f"cmp [ebp+{at(a, CH_DAY)}],0; jne ch_promote_nolevel; mov eax,[ebp+{at(a, CH_BEST)}]; mov edx,[ebp+{at(a, CH_BESTCHAR)}]")
+    t_lea(a, "ecx", STR_NEW_PHANTOM)
+    ins(a, "call lv_put", "ch_promote_nolevel:")
     disp = tdisp(a, CH_SAVED)
     a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
     a.jcc_near("jl", "phantom_promote_done")

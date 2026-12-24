@@ -213,6 +213,23 @@ def challenge_daily_seed(day):
     return (track + 1) * CH_TRACK_SEEDS + day * CH_DAY_MUL % CH_TRACK_SEEDS
 
 
+def challenge_month(day):
+    """The number of the month of a day (mirrors lv_now): year * 12 + month - 1."""
+    _, month, year = challenge_date(day)
+    return year * 12 + month - 1
+
+
+def challenge_month_seed(month, k):
+    """The seed of stretch k (0..29) of a month (mirrors lv_key): every track three or four times, never the same one twice in a row."""
+    return challenge_daily_seed(month * 32 + k)
+
+
+def challenge_levels_open(medals, all_open=False):
+    """Which levels are open (mirrors lv_scan), from the medal of each one (0 none): the first, those with a medal, the one behind a
+    medal, with "Alles freigeschaltet" every one."""
+    return [all_open or not k or bool(m) or bool(medals[k - 1]) for k, m in enumerate(medals)]
+
+
 def challenge_random_seed(ticks):
     """The seed of *Zufall* from GetTickCount (mirror of `ch_update_random`)."""
     return CH_SEED_FIRST + challenge_mix(ticks & 0xFFFFFFFF) % CH_SEED_COUNT

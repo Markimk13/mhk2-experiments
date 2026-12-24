@@ -142,6 +142,9 @@ TEXTS = {
         "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte", "ch_custom": "%s: eigene Einstellungen", "res_custom": "%s, eigene Einstellungen", "res_custom2": "%s<br>eigene Einstellungen",
         "opp": "Gegner", "resets": "Strecke", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
         "ch_left": "Noch %d m",
+        "lv_tab": "Level", "lv_month": "Monat %d/%d", "lv_pager": "%d-%d von %d", "lv_level": "Level %d von %d", "lv_until": "Bis %02d.%02d.",
+        "lv_row": "Level %d: %s, %s", "lv_row_month": "Strecke %d: %s", "lv_locked": "Gesperrt", "lv_why": "Gesperrt: erst Bronze im Level davor",
+        "lv_p_level": "Level %d", "lv_p_month": "Strecke %d des Monats",
         "ch_mode": "Herausforderung", "ch_return": "Herausforderungen", "values_none": "Standardwerte", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
         "ch_draw": "Strecke: %s, %d m ab %d %%",
         "ch_best": "Deine Bestzeit heute: %s", "ch_best_none": "Heute noch keine Zeit",
@@ -517,6 +520,9 @@ TEXTS = {
         "hs_tune": "Tuning: %s", "hs_tune_other": "other values", "ch_custom": "%s: custom settings", "res_custom": "%s, custom settings", "res_custom2": "%s<br>custom settings",
         "opp": "Opponents", "resets": "Track", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
         "ch_left": "%d m to go",
+        "lv_tab": "Levels", "lv_month": "Month %d/%d", "lv_pager": "%d-%d of %d", "lv_level": "Level %d of %d", "lv_until": "Until %02d/%02d",
+        "lv_row": "Level %d: %s, %s", "lv_row_month": "Stretch %d: %s", "lv_locked": "Locked", "lv_why": "Locked: win bronze in the level before",
+        "lv_p_level": "Level %d", "lv_p_month": "Stretch %d of the month",
         "ch_mode": "Challenge", "ch_return": "Challenges", "values_none": "Default values", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
         "ch_draw": "Track: %s, %d m from %d %%",
         "ch_best": "Your best time today: %s", "ch_best_none": "No time yet today",
@@ -969,7 +975,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         # the tabs' scale (<marker>)
         (base + k, "<scale %s><marker> <color %s>%s</color> <marker></scale>" % (CH_TAB_SCALE, color, t[name]))
         for base, color in ((TXT_CH_TAB, CH_TAB_GREY), (TXT_CH_TAB_ON, CH_TAB_ORANGE))
-        for k, name in enumerate(("ch_daily", "ch_random", "ch_list"))
+        for k, name in enumerate(("lv_tab", "ch_daily", "ch_random", "ch_list"))
     ] + [
         (base + k, "<scale %s><marker> <color %s>%s</color> <marker></scale>" % (CH_TAB_SCALE, color, t[name]))
         for base, color in ((TXT_TAB0, CH_TAB_GREY), (TXT_TAB_ON0, CH_TAB_ORANGE))
@@ -989,6 +995,19 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CONF_RESET, t["conf_reset_yes"]),
         (TXT_ST_RESET, t["st_reset"]), (TXT_ACH_RESET, t["ach_reset"]),
     ] + [(TXT_CONF_RESET_INFO0 + k, "<scale 0.7>%s</scale>" % q) for k, q in enumerate(t["conf_reset_info"])] + [
+        # the tab Level: the list and the pager (arrow items), how far, the rows
+        (TXT_LV_LIST, "<scale 0.6><marker> %s 1-%d <marker></scale>" % (t["lv_tab"], LV_LEVELS)), (TXT_LV_LIST_MONTH, "<scale 0.6><marker> %s <marker></scale>" % t["lv_month"]),
+        (TXT_LV_PAGER, "<scale 0.6><marker> %s <marker></scale>" % t["lv_pager"]),
+        *((n, "<scale 0.5>%s   %s</scale>" % (t[name], "   ".join("<color %s>%s %%d</color>" % (c, medal) for c, medal in zip(CH_MEDAL_COLORS, t["medals"]))))
+          for n, name in ((TXT_LV_STATUS, "lv_level"), (TXT_LV_STATUS_MONTH, "lv_until"))),
+        (TXT_LV_ROW, "<halign right><scale 0.6><marker> %s <marker></scale></halign>" % t["lv_row"]),
+        (TXT_LV_ROW_LOCKED, "<halign right><scale 0.6><color %s><marker> %s <marker></color></scale></halign>" % (CH_TAB_GREY, t["lv_row"])),
+        (TXT_LV_ROW_MONTH, "<halign right><scale 0.6><marker> %s <marker></scale></halign>" % t["lv_row_month"]),
+        (TXT_LV_LOCKED, "<halign left><scale 0.6><color %s>%s</color></scale></halign>" % (CH_TAB_GREY, t["lv_locked"])),
+        (TXT_LV_LOCKED_BUTTON, "<valign center><scale 0.8><color %s>%s</color></scale>" % (CH_TAB_GREY, t["lv_locked"])),
+        (TXT_LV_MEDALS, "<halign left><scale 0.6>%s%s%s %s%s%s %s%s%s</scale></halign>"),
+        (TXT_LV_SEED, "<scale 0.5>%s</scale>" % (DESC_GREY % t["ch_p_seed"])), (TXT_LV_WHY, "<scale 0.7>%s</scale>" % t["lv_why"]),
+        *((n, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % t[name], t["ch_p_seed"])) for n, name in ((TXT_LV_P_LEVEL, "lv_p_level"), (TXT_LV_P_MONTH, "lv_p_month"))),
         (TXT_CHL_EMPTY, "<scale 0.6>%s</scale>" % t["chl_empty"]),
         (TXT_CHL_DELETE, t["delete"]), (TXT_CHL_SEED, t["chl_seed"]),
         (TXT_CHL_SEED_TITLE, title % t["chl_seed_title"]), (TXT_CHL_SEED_PROMPT, t["chl_seed_prompt"]),

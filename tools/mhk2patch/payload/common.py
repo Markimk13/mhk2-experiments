@@ -234,17 +234,17 @@ def nav_keys(a, prefix):
     a.label(prefix + "_noup")
 
 
-# The challenge pages' tab row (items tab0..tab0+2): a pending left / right on a tab (CHL_PREV, the
+# The challenge pages' tab row (items tab0..tab0+3): a pending left / right on a tab (CHL_PREV, the
 # item before this frame's input) chooses its neighbour, round the row, with the toggle sound
 # (ch_tab_go). Q and E do it from every item, and a button below stays selected (km_chbtn, ch_keep), only
 # "Löschen" does not: "Weiter". After the page's Menu::Navigate; ebx = GameParameters.
-def tab_side(a, prefix, tab0):
+def tab_side(a, prefix, tab0, tab=None):         # tab: the page's one, None: ch_tab_active
     button0 = CHL_ITEM_SEED if tab0 else CH_ITEM_SEED
     ins(a, f"mov eax,[ebp+{at(a, 'km_tabkey')}]; test eax,eax; je {prefix}_nokey; mov [ebp+{at(a, 'km_tabkey')}],0; lea edx,[eax+eax-3]",      # Q, E
         f"mov ecx,[esi+0x148]; sub ecx,{button0 - 1}; cmp ecx,{CH_BTN_BACK + 1}; jbe {prefix}_key_button; xor ecx,ecx",
-        f"{prefix}_key_button:", *([f"cmp ecx,{CH_BTN_MIDDLE + 1}; jne {prefix}_key_keep; inc ecx", f"{prefix}_key_keep:"] if tab0 else []),
+        f"{prefix}_key_button:", *([f"cmp ecx,{CH_BTN_MIDDLE + 1}; jne {prefix}_key_keep; inc ecx", f"{prefix}_key_keep:"] if tab == CH_TAB_LIST else []),
         f"mov [ebp+{at(a, 'km_chbtn')}],ecx",
-        f"mov ecx,{CH_TAB_LIST}; push edx" if tab0 else "push edx; call ch_tab_active; mov ecx,eax", f"pop eax; jmp {prefix}_tab_add", f"{prefix}_nokey:")
+        f"mov ecx,{tab}; push edx" if tab is not None else "push edx; call ch_tab_active; mov ecx,eax", f"pop eax; jmp {prefix}_tab_add", f"{prefix}_nokey:")
     t_mem(a, "8B", 0, NAV_PEND, "mov         eax,dword ptr %s")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", prefix + "_notab")

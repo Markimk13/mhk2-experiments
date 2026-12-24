@@ -884,6 +884,7 @@ def emit_pages_input(a):
     a.jcc_near("je", "ch_update")
     a.raw("83 F8 %02X" % PAGE_CHL, "cmp         eax,%s" % _imm(PAGE_CHL))
     a.jcc_near("je", "chl_update")
+    ins(a, f"cmp eax,{PAGE_LV}; je. lv_update")
     a.raw("83 F8 %02X" % PAGE_CONF, "cmp         eax,%s" % _imm(PAGE_CONF))
     a.jcc_near("je", "conf_update")
     for page, label in ((PAGE_HS, "hs_update"), (PAGE_STATS, "stp_update"), (PAGE_ACH, "ach_update")):

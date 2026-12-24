@@ -17,6 +17,7 @@ def emit_list_page(a):
     # CH_BEST. ebx = GameParameters, ebp = tune_T. Keeps all registers.
     a.label("chl_load")
     a.raw("60", "pushad")
+    a.call("lv_off")
     a.call("chl_open")
     a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
     a.jcc_near("je", "chl_load_done")
@@ -315,7 +316,7 @@ def emit_list_page(a):
     a.label("chl_build_title")
     a.raw("B8 " + _le(TXT_CH_TITLE), "mov         eax,%s" % _imm(TXT_CH_TITLE))   # a tab of the challenge page
     a.call("tune_title")
-    ins(a, f"mov ecx,[esi+0x134]; add ecx,{CHL_ITEM_TAB0 * MENU_ITEM_SIZE}; mov edx,{TAB_X_KEYS[1]}; call tab_keys_label; call hot_hint")
+    ins(a, f"mov ecx,[esi+0x134]; add ecx,{CHL_ITEM_TAB0 * MENU_ITEM_SIZE}; mov edx,{TAB_X_KEYS[0]}; call tab_keys_label; call hot_hint")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     t_mem(a, "89", 0, CHL_PREV, "mov         dword ptr %s,eax")
     a.raw("81 C4 " + _le(CHL_FRAME), "add         esp,%s" % _imm(CHL_FRAME))
@@ -341,7 +342,7 @@ def emit_list_input(a):
     a.raw("8B CE", "mov         ecx,esi")
     a.call(MENU_NAVIGATE)
     a.call("hot_show")
-    tab_side(a, "chl_update", CHL_ITEM_TAB0)
+    tab_side(a, "chl_update", CHL_ITEM_TAB0, CH_TAB_LIST)
     # the row of the driver: down to "Weiter", up to the last entry, else what it takes itself (ch_row_input)
     ins(a, f"cmp [ebp+{at(a, CHL_PREV)}],{CHL_ITEM_DRIVER}; jne chl_update_norow; mov eax,{CHL_ITEM_NEXT}; test edi,1; jne. chl_update_to; mov ecx,[ebp+{at(a, CHL_COUNT)}]; test edi,2; jne. chl_update_last",
         f"chl_update_norow:; cmp [esi+0x148],{CHL_ITEM_DRIVER}; jne chl_update_rows_done; mov eax,1; call ch_row_input; je chl_update_rows_done")
@@ -575,6 +576,7 @@ def emit_seed_page(a):
     t_mem(a, "89", 2, CH_VER, "mov         dword ptr %s,edx")
     a.raw("50", "push        eax")
     t_store(a, CH_DAY, 0)
+    a.call("lv_off")
     a.call("ch_arm")
     a.raw("58", "pop         eax")
     a.call("ch_pick_preset")
@@ -600,7 +602,7 @@ def emit_seed_page(a):
     a.label("seed_update_back")
     ins(a, f"push [ebp+{at(a, 'km_chseed')}]; mov ecx,esi")
     a.call(PAGE_SET)
-    ins(a, f"mov eax,{CH_ITEM_SEED}; cmp [ebp+{at(a, 'km_chseed')}],{PAGE_CHL}; jne seed_update_from; mov eax,{CHL_ITEM_SEED}; mov [ebp+{at(a, CHL_PREV)}],eax",
+    ins(a, f"mov eax,{CH_ITEM_SEED}; cmp [ebp+{at(a, 'km_chseed')}],{PAGE_CH}; je seed_update_from; mov eax,{CHL_ITEM_SEED}; mov [ebp+{at(a, CHL_PREV)}],eax",
         "seed_update_from:; mov [esi+0x148],eax")
     a.jmp("tune_out")
 

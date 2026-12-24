@@ -214,17 +214,16 @@ versions stay.
 - **Menu:** the German texts write seconds with a point too (*2.5 s*), as all other numbers of the
   patch. Before, it was a comma, which also separates the settings in a line.
   The explanations of the tuning values say *Fahrer* now, not *Figur*, as the challenges do.
-- **Challenges:** the challenge page has three tabs at the top: *Täglich* (daily), *Zufall*
-  (random) and *Gespeicherte* (saved list). The page opens on *Täglich* with the challenge of
-  the day. ← and →, or *Q* and *E*, switch to the next tab, and a click on a tab works too. *Zufall* draws a new
-  challenge each time you choose it. On the open tab, Enter goes down like ↓. The saved challenges are the third tab, with 4 rows at a
+- **Challenges:** the challenge page has tabs at the top: *Level*, *Täglich* (daily), *Zufall*
+  (random) and *Gespeicherte* (saved list). ← and →, or *Q* and *E*, switch to the next tab, and a click on a tab works too. *Zufall* draws a new
+  challenge each time you choose it. On the open tab, Enter goes down like ↓. The saved challenges are the last tab, with 4 rows at a
   time (before: 6 rows on a page of their own). *Zurück* goes back to *Rennmodus* from every
   tab. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
   → [Challenges](docs/challenges.md#how-to-use-it)
-- **Challenges:** the buttons are in the same places on all three tabs. *Seed eingeben* is on every tab now, and *Weiter*
+- **Challenges:** the buttons are in the same places on all tabs. *Seed eingeben* is on every tab now, and *Weiter*
   replaces *Spielen* on *Gespeicherte*.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#challenges-with-friends)
-- **Challenges:** all three tabs show a picture of the track on the left and of the driver on the right. The tuning
+- **Challenges:** all tabs show a picture of the track on the left and of the driver on the right. The tuning
   values stand between them in three shorter lines.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#how-to-use-it)
 - **Challenges:** the top right of the race shows the time of the next medal between *Zeit* (time) and *Bestzeit* (best
@@ -246,6 +245,13 @@ versions stay.
 - **Challenges:** challenges with a preset have medals too, with their own times for each preset and track. Two pairs of preset
   and track have none. *Täglich* skips presets that do not work on its track, and the Schneemann on *Sumpf* (swamp).
   ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
+- **Challenges:** the new first tab *Level* has 50 fixed challenges, *Level 1* to *Level 50*. They get harder and faster, from
+  *150 cc* to *Wahnsinn* (madness). At least bronze opens the next level. *Alles freigeschaltet* (everything unlocked) opens all of
+  them. The driver is your choice.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
+- **Challenges:** the tab *Level* also has the 30 *stretches of the month*: the same for all players, new ones every month, all open.
+  Each stretch has three offers of a preset, with a best time and a medal for each.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#stretches-of-the-month)
 - **Challenges:** after a race, the last button of the result page and of the pause page is *Herausforderungen* (challenges). It leads back
   to the tab and the challenge that you started from. Before, it led to the main menu.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)

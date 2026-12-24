@@ -402,7 +402,9 @@ def emit_pages(a):
     a.raw("50", "push        eax")
     a.call("tune_printf")
     a.raw("83 C4 18", "add         esp,18h")
+    ins(a, f"cmp [ebp+{at(a, 'km_chrows')}],2; je. ch_lines_values")       # (the tab "Level" has the seed beside the driver)
     ch_label(a, CH_Y_LINES[0], CH_BUF)
+    a.label("ch_lines_values")
     # the tuning values and the top speed, in lines that leave room for the pictures
     for k in range(PRESET_VALUES):
         a.raw("8B 83 " + _le(TUNE_VALUES + 4 * k), "mov         eax,dword ptr [ebx+%08Xh]" % (TUNE_VALUES + 4 * k))
@@ -477,7 +479,7 @@ def emit_pages(a):
     a.label("ch_build_title")
     a.raw("B8 " + _le(TXT_CH_TITLE), "mov         eax,%s" % _imm(TXT_CH_TITLE))
     a.call("tune_title")
-    ins(a, f"mov ecx,[esi+0x134]; mov edx,{TAB_X_KEYS[1]}; call tab_keys_label")      # "Q / E", behind the items that have a number
+    ins(a, f"mov ecx,[esi+0x134]; mov edx,{TAB_X_KEYS[0]}; call tab_keys_label")      # "Q / E", behind the items that have a number
     a.call("ch_tab_select")
     t_active(a)
     a.jcc_short("je", "ch_build_done")
@@ -494,9 +496,9 @@ def emit_pages(a):
     # ch_draw writes every field of CH_SWAP, CH_DAY, CH_PRESET and CH_VER are still those of the race.
     ins(a, "ch_return:; push ebx; push ecx")
     t_mov(a, "ebx", GP_POINTER)
-    ins(a, f"mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_draw; pop ecx; pop ebx")
-    ins(a, f"mov edx,[ebp+{at(a, 'km_chpage')}]; pop ebp; mov eax,[esp+4]; cmp edx,{PAGE_CHL}; je ch_return_list; mov [eax],{PAGE_CH}; jmp. ch_build",
-        f"ch_return_list:; mov [eax],{PAGE_CHL}; jmp. chl_build")
+    ins(a, f"mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_draw; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_LV}; jne ch_return_drawn; call lv_return", "ch_return_drawn:; pop ecx; pop ebx")
+    ins(a, f"mov edx,[ebp+{at(a, 'km_chpage')}]; pop ebp; mov eax,[esp+4]; cmp edx,{PAGE_LV}; je ch_return_level; cmp edx,{PAGE_CHL}; je ch_return_list; mov [eax],{PAGE_CH}; jmp. ch_build",
+        f"ch_return_list:; mov [eax],{PAGE_CHL}; jmp. chl_build", f"ch_return_level:; mov [eax],{PAGE_LV}; jmp. lv_build")
 
     # The tab row (esi = menu, eax = the active tab): three buttons at CH_Y_TABS, behind the items
     # so far, the active one orange. ebp = tune_T. Keeps ebx, esi, ebp.
@@ -531,7 +533,9 @@ def emit_pages(a):
     disp = tdisp(a, CH_DAY)
     a.raw("39 85 " + _le(disp), "cmp         dword ptr [ebp+%08Xh],eax" % disp)
     a.raw("0F 94 C0", "sete        al")
+    a.raw("40", "inc         eax")
     a.raw("C3", "ret")
+    assert (CH_TAB_DAILY, CH_TAB_RANDOM) == (1, 2)
 
     # "menu select" on the active tab (esi = menu, ebp = tune_T): "not equal" for a click (the left button went down in this
     # frame, as InputController::Read asks it); "equal" for a key (user 2026-12-23: as "down"): the sound of "down" in place
@@ -569,7 +573,7 @@ def emit_input(a):
     a.call(MENU_NAVIGATE)
     t_mov(a, "ebx", GP_POINTER)
     a.call("hot_show")
-    tab_side(a, "ch_update", CH_ITEM_DAILY)
+    tab_side(a, "ch_update", CH_ITEM_LEVEL)
     # up and down from the rows (the choice, the preset or the offers, the driver), then what else the row selected takes
     # (ch_row_input, ch_offer_input)
     n_rows = CH_ITEM_OFFER_END - CH_ITEM_ROW0
@@ -610,7 +614,7 @@ def emit_input(a):
     a.jmp("tune_out")
     a.label("ch_update_select")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
-    for item, label in ((CH_ITEM_RANDOM, "ch_update_random"), (CH_ITEM_DAILY, "ch_update_daily"),
+    for item, label in ((CH_ITEM_LEVEL, "lv_tab"), (CH_ITEM_RANDOM, "ch_update_random"), (CH_ITEM_DAILY, "ch_update_daily"),
                         (CH_ITEM_LIST, "ch_update_list"), (CH_ITEM_SEED, "chl_update_seed"), (CH_ITEM_SAVE, "ch_update_save"),
                         (CH_ITEM_NEXT, "ch_update_go"), (CH_ITEM_BACK, "ch_update_back")):
         a.raw("83 F8 %02X" % item, "cmp         eax,%s" % _imm(item))
@@ -626,6 +630,7 @@ def emit_input(a):
     t_mem(a, "89", 0, CH_DAY, "mov         dword ptr %s,eax")
     a.call("ch_daily_seed")
     a.label("ch_update_draw")
+    a.call("lv_off")
     a.call("ch_arm")                                   # (keeps eax: the seed)
     a.raw("85 DB", "test        ebx,ebx")
     a.jcc_near("je", "tune_out")
@@ -654,9 +659,12 @@ def emit_input(a):
     # The tab's page is there: the button that Q or E keeps (km_chbtn, tab_side) is selected again. "Weiter" stands in for
     # "Speichern" where that is none (saved already, or the list with its "Löschen"), "Seed eingeben" for "Weiter" on
     # an empty list. The mouse lets go, as in tab_nav: it may lie on "Löschen" now. esi = menu, ebp = tune_T. Clobbers eax, ecx.
-    ins(a, f"ch_keep:; mov eax,[ebp+{at(a, 'km_chbtn')}]; test eax,eax; je. ch_keep_out; mov [ebp+{at(a, 'km_chbtn')}],0; dec eax; cmp [esi+0x140],{PAGE_CHL}; je ch_keep_list",
+    ins(a, f"ch_keep:; mov eax,[ebp+{at(a, 'km_chbtn')}]; test eax,eax; je. ch_keep_out; mov [ebp+{at(a, 'km_chbtn')}],0; dec eax; cmp [esi+0x140],{PAGE_CHL}; je ch_keep_list; cmp [esi+0x140],{PAGE_LV}; je ch_keep_level",
         f"cmp eax,{CH_BTN_MIDDLE}; jne ch_keep_page; mov ecx,[esi+0x134]; cmp [ecx+{CH_ITEM_SAVE * MENU_ITEM_SIZE}],1; je ch_keep_page; mov eax,{CH_BTN_NEXT}",
         f"ch_keep_page:; add eax,{CH_ITEM_SEED}; jmp ch_keep_set",
+        # a level: "Zurück" stands in for "Weiter" where it is locked
+        f"ch_keep_level:; cmp eax,{CH_BTN_MIDDLE}; jne ch_keep_level_next; mov ecx,[esi+0x134]; cmp [ecx+{CHL_ITEM_DELETE * MENU_ITEM_SIZE}],1; je ch_keep_there; mov eax,{CH_BTN_NEXT}",
+        f"ch_keep_level_next:; cmp eax,{CH_BTN_NEXT}; jne ch_keep_there; cmp [ebp+{at(a, 'km_lvlock')}],0; je ch_keep_there; mov eax,{CH_BTN_BACK}; jmp ch_keep_there",
         f"ch_keep_list:; cmp eax,{CH_BTN_MIDDLE}; jne ch_keep_next; mov eax,{CH_BTN_NEXT}",
         f"ch_keep_next:; cmp eax,{CH_BTN_NEXT}; jne ch_keep_there; cmp [ebp+{at(a, CHL_COUNT)}],0; jne ch_keep_there; xor eax,eax",
         f"ch_keep_there:; add eax,{CHL_ITEM_SEED}; mov [ebp+{at(a, CHL_PREV)}],eax",
@@ -664,10 +672,12 @@ def emit_input(a):
     assert CH_BTN_SEED == 0 and CH_ITEM_BACK - CH_ITEM_SEED == CHL_ITEM_BACK - CHL_ITEM_SEED == CH_BTN_BACK
 
     # A tab chosen (ecx = the tab; ebx = GameParameters, esi = menu, ebp = tune_T, the registers of
-    # a page input pushed): Täglich draws today's challenge, Zufall a new one each time, Gespeicherte
+    # a page input pushed): Level opens its page, Täglich draws today's challenge, Zufall a new one each time, Gespeicherte
     # opens the list page.
     a.label("ch_tab_go")
     a.raw("85 C9", "test        ecx,ecx")
+    a.jcc_near("je", "lv_tab")
+    a.raw("49", "dec         ecx")
     a.jcc_near("je", "ch_update_daily")
     a.raw("49", "dec         ecx")
     a.jcc_near("je", "ch_update_random")
@@ -705,7 +715,7 @@ def emit_input(a):
     a.call("tune_pressed")
     a.jcc_short("jne", "mode_update_game")
     t_mov(a, "ebx", GP_POINTER)
-    a.jmp("ch_update_daily")                       # the page opens on Täglich, today's challenge drawn
+    a.jmp("lv_tab")                                # the page opens on Level, the next one to do drawn
     a.label("mode_update_game")
     a.raw("8B CE", "mov         ecx,esi")
     a.raw("5D", "pop         ebp")
@@ -785,7 +795,7 @@ def emit_offers(a):
     # Adds the offers of the seed eax as three buttons at y edx, the preset ecx in green (-1: none). For every page that lets
     # a player choose among them: it takes the seed, not the one drawn. esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
     # frame: +0 the text, +80h the name, +C0h the preset chosen, +C4h y
-    ins(a, "ch_offer_row:; push edi; push ebx; push edx; push ecx; call ch_offers; mov edi,eax; xor ebx,ebx; sub esp,0xC0",
+    ins(a, f"ch_offer_row:; push edi; push ebx; push edx; push ecx; push eax; mov eax,[esi+0x138]; sub eax,[esi+0x134]; cdq; mov ecx,{MENU_ITEM_SIZE}; idiv ecx; mov [ebp+{at(a, 'km_choff')}],eax; pop eax; call ch_offers; mov edi,eax; xor ebx,ebx; sub esp,0xC0",
         "ch_offer_row_one:; movzx eax,byte [edi+ebx]; lea edx,[esp+0x80]; call tune_preset_name; movzx eax,byte [edi+ebx]",
         f"mov ecx,{TXT_CH_OFFER}; cmp eax,[esp+0xC0]; jne ch_offer_row_text; mov ecx,{TXT_CH_OFFER_ON}",
         "ch_offer_row_text:; lea eax,[esp+0x80]; push eax; push ecx; lea eax,[esp+8]; push eax; call tune_printf; add esp,12",
@@ -806,11 +816,12 @@ def emit_offers(a):
     # on to the driver. The one taken is drawn and selected. "equal": nothing taken; else the page has to be built anew.
     # Clobbers eax, ecx, edx.
     ins(a, f"ch_offer_input:; call hot_take; test eax,eax; je ch_offer_keys; cmp eax,{HOT_STD}; mov eax,0; je. ch_offer_set; call ch_offer_cur; mov edx,eax; mov eax,{CH_N_OFFERS}; call random_preset; jmp. ch_offer_set",
-        f"ch_offer_keys:; mov ecx,[ebp+{at(a, NAV_PEND)}]; test ecx,ecx; je ch_offer_select; mov [ebp+{at(a, NAV_PEND)}],0; mov eax,[esi+0x148]; sub eax,{CH_ITEM_OFFER0}",
+        f"ch_offer_keys:; mov ecx,[ebp+{at(a, NAV_PEND)}]; test ecx,ecx; je ch_offer_select; mov [ebp+{at(a, NAV_PEND)}],0; mov eax,[esi+0x148]; sub eax,[ebp+{at(a, 'km_choff')}]",
         f"add eax,ecx; jns ch_offer_hi; mov eax,{CH_N_OFFERS - 1}", f"ch_offer_hi:; cmp eax,{CH_N_OFFERS}; jb. ch_offer_key; xor eax,eax; jmp. ch_offer_key", "ch_offer_select:")
     t_lea(a, "eax", STR_MENU_SELECT)
-    ins(a, f"call tune_pressed; jne. ch_offer_none; call ch_offer_cur; add eax,{CH_ITEM_OFFER0}; cmp eax,[esi+0x148]; mov eax,[esi+0x148]; lea eax,[eax-{CH_ITEM_OFFER0}]; jne ch_offer_set",
-        f"call ch_tab_key; jne ch_offer_none; mov [esi+0x148],{CH_ITEM_ROW0 + 1}", "ch_offer_none:; xor eax,eax; ret",
+    ins(a, f"call tune_pressed; jne. ch_offer_none; call ch_offer_cur; add eax,[ebp+{at(a, 'km_choff')}]; cmp eax,[esi+0x148]; jne ch_offer_other",
+        f"call ch_tab_key; jne ch_offer_none; mov eax,{CH_ITEM_ROW0 + 1}; cmp [esi+0x140],{PAGE_CH}; je ch_offer_driver; mov eax,{CHL_ITEM_DRIVER}", "ch_offer_driver:; mov [esi+0x148],eax", "ch_offer_none:; xor eax,eax; ret",
+        f"ch_offer_other:; mov eax,[esi+0x148]; sub eax,[ebp+{at(a, 'km_choff')}]; jmp ch_offer_set",
         "ch_offer_key:; mov [esi+0x150],0x358637BD",                                  # the mouse lets go: it may lie on another one
-        f"ch_offer_set:; push eax; add eax,{CH_ITEM_OFFER0}; mov [esi+0x148],eax; mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_offers; pop ecx; movzx eax,byte [eax+ecx]; mov [ebp+{at(a, CH_PRESET)}],eax",
+        f"ch_offer_set:; push eax; add eax,[ebp+{at(a, 'km_choff')}]; mov [esi+0x148],eax; mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_offers; pop ecx; movzx eax,byte [eax+ecx]; mov [ebp+{at(a, CH_PRESET)}],eax",
         f"mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_draw; call chl_find; call play_toggle; or eax,1; ret")

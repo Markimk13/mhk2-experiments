@@ -830,6 +830,11 @@ def meta(p, cars):
         m["challenge"] = {"start": p.f32(0x885104), "length": p.f32(0x885108), "day": p.i32(0x88511C),
                           "seed": p.u32(0x885128), "set": p.i32(0x88513C), "preset": p.i32(0x8851F4), "driver": p.i32(gp + 0x58),
                           "medals": list(struct.unpack("<3f", p.read(0x885180, 12) or bytes(12)))}
+        level = p.u32(0x8851FC) or 0                    # the tab "Level": the level, or month << 8 | the stretch of the month
+        if level >> 8:
+            m["challenge"].update(month="%d-%02d" % ((level >> 8) // 12, (level >> 8) % 12 + 1), month_stretch=level & 255)
+        elif level:
+            m["challenge"]["level"] = level
     m["kart_index"] = [p.i32(c + 0x304) for c in cars]
     m["human_flag_308"] = [(p.read(c + 0x308, 1) or b"\0")[0] for c in cars]
     return m
