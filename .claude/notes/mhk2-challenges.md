@@ -123,7 +123,7 @@ and (only *Täglich*) the best time of the day; *Weiter* races against the best-
   labels (track + metres + start + driver; the tuning values with `values_text_id` /
   `top_text` like the pause page; daily: best time via 0x411FA0 "mm:ss:hh" or "noch keine Zeit").
   Test builds route `tune_pressed` to MENU_INJ, so tests press keys on both pages.
-- **The draw** (`ch_draw`, Python mirror `challenge_draw()`): xorshift32; track % 8, start % 1000
+- **The draw** (up to 1.14-pre; now see "Six-digit seeds" at the end) (`ch_draw`, Python mirror `challenge_draw()`): xorshift32; track % 8, start % 1000
   per mille, metres 1000 + % 601 -> share of `CH_PATHS` (measured: 2222, 1799, 2860, 3401, 1260,
   2641, 2906, 2435), kept in 0.3..0.7; character % 7; set % 64 of `challenge_sets()` (random grid
   values, gravity 50..200, kept when `tune_limit` level >= 1). Seeds: GetTickCount (IAT
@@ -144,7 +144,7 @@ and (only *Täglich*) the best time of the day; *Weiter* races against the best-
 - **Time:** the game's total time is the sum of the three lap times (fn 0x4378D0); a challenge
   counts no lap, so `ch_finish` writes the lap timer car+250h as lap 1.
 - **Daily:** `ch_promote` (in `phantom_promote`) copies new-phantom.mhk2 to
-  `data\Phantom\daily-<day>.mhk2` when faster than the day's best, and keeps marker `DAYC`, day,
+  `data\Phantom\daily-<day>.mhk2` when faster than the day's best, and keeps marker `DAYC` (`DAY2` since the six-digit seeds), day,
   time at gp+`DAILY_ENTRY` (0x2BB0; file 0x2BAC; 50 cc "track 60", never reached). The ghost
   hooks load that file (random: an empty name). Old days' files stay.
 - **Restart** ("Rennen wiederholen") runs the grid hook again: same start, done 0. Tested.
@@ -466,7 +466,7 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   chal-<seed> when saved, else chal-current), writes DAILY_ENTRY only for today's daily (an old
   saved daily must not overwrite today's best) and the list entry (`chl_set_best`). The ghost
   hooks load that file only when CH_BEST != 0.
-- **List file** `data\Phantom\challenges.dat`, 32 bytes, oldest first: day, seed (CH_SEED0, so a
+- **List file** `data\Phantom\challenges.dat` (`challenges2.dat` since the six-digit seeds), 32 bytes, oldest first: day, seed (CH_SEED0, so a
   daily entry stores its derived seed), best, track, metres, start %, km/h (`tune_top`), char.
   Opened per use with OPEN_ALWAYS (creates an empty file). Delete shifts later entries,
   SetEndOfFile (imported, 0x5951E0), DeleteFileA via GetProcAddress for random phantoms.
@@ -500,7 +500,8 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   game tests each typed character with strchr(allowed, c) at 0x421DA7 (allowed = 0x597650,
   letters, digits, äöüÄÖÜß-.!; the field keeps at most 15 characters); the patch retargets that
   call to `name_char`, which answers "digit" itself while OWN_FLAG = 2.
-- **Draw versions (user 2026-12-01: "freeze the sets and add a draw version").** Before, the
+- **Draw versions (user 2026-12-01: "freeze the sets and add a draw version").** (Version 1 was changed in place in 1.14, and
+  the 10-digit seeds with their long form are gone: "Six-digit seeds" at the end.) Before, the
   64 sets came from a generator run at build time (`random.Random(35)`, filtered by
   `tune_limit` and `top_speed`), so any change of TUNE_ROWS, LIMIT_POINTS, the top speed fit or
   a 9th tuning value changed every seed; a 9th track (% 9) would have changed the track of 8 of
@@ -656,7 +657,7 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
   moved off every item clears the selection each frame, so the keys find none; stop it with
   moved 0 (`MOUSE_INJ` 0, 0, 0) before keys.
 
-## Fabrik always 882 m, and the daily of 2026-12-12 (analysis 2026-12-14, queued as an issue for 2.0)
+## Fabrik always 882 m, and the daily of 2026-12-12 (analysis 2026-12-14; fixed with the six-digit seeds, #44)
 
 - **882 m**: the draw's metres 1000..1600 / `CH_PATHS[t]`, clamped to `CH_LEN_MIN/MAX` 0.3..0.7
   (`model.py` challenge_draw). Fabrik's 1260 makes every share 0.7 = 882 m; the snow track (1799)
@@ -675,3 +676,61 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
   character for all tracks (Schneemann 0.983, the fastest). Not checked: the pace runs' items and
   resets on Sumpf. The user will label the "invisible pixel" timestamps of the video
   `2026-12-12 23-15-38.mkv` later; none of the repeated hits here was invisible.
+
+## Six-digit seeds (1.14, point 1 of the challenge rework, #44 #45, 2026-12-24)
+
+User (2026-12-23/24): "geht auch genau 6 stellen? also als 2 3er blöcke darstellen?", "oder nur 400 startpunkte und es geht nur
+bis 800'000 und die 1. stelle legt direkt die strecke fest". Nobody else had downloaded the patch, so draw version 1 was changed in
+place; the 32-bit seeds are gone. This section is the draw as built; the older sections describe what it replaced.
+
+- **Seed** = T * 100000 + r, shown as two blocks of three ("341 720"; `push_seed` pushes seed % 1000 and seed / 1000 for "%u %03u").
+  T = 1..8 is the track + 1; 0 is no seed, 9 stays free for a ninth track (#30). `ch_draw` takes T - 1 & 7, so a junk entry in the
+  list file cannot crash.
+- **Stretch**: p = (r * 27183 + 31416) % 100000, k = p / 250, j = p % 250, then j = (j + k * k) % 250 and k = (k + j * j) % 400
+  (`challenge_stretch`). Each step can be undone, so 800000 seeds = 800000 different (track, start, length). A linear map alone gave
+  neighbours only 8 different start distances; with the squares, neighbours are close in both values in 0.9 % (chance: 0.98 %).
+  Start k / 400. Length lo + j * step (`CH_LEN_TAB`) from min(1000 m, 40 %) to min(1600 m, 70 %) of the path: Moorhuhn X 889..1555,
+  Winter 720..1259, Fabrik 504..882, Sumpf 974..1600, the others 1000..1600 m.
+- **Driver and set**: xorshift32, started from fmix32 (`ch_mix`) of the seed (random) or of day | 80000000h (daily): character % 7,
+  set % 64, again while it is in `CH_PAIR_OUT`. So the daily's driver and set do not hang on its seed: typing the seed of a daily
+  challenge gives its stretch with another driver and set. **`ch_draw` reads CH_DAY**: who draws another challenge than the one
+  shown sets CH_DAY too and sets it back (`chl_build`, frame +54h). In Python: `challenge_draw(seed, day)`, `challenge_medals(seed, day)`.
+- **Daily** (`ch_daily_seed`, `challenge_daily_seed`): r = day * 40503 % 100000 (no repeat in 100000 days, 273 years); track
+  (o + (day & 7) * s) & 7 with o even and s odd from the number of the block of eight days: all eight tracks per block, never the
+  same track two days running. **Random**: 100000 + fmix32(GetTickCount) % 800000.
+- **Typing**: `ch_parse` skips spaces, then wants exactly six digits 100000..899999; longer texts stay free for later versions.
+  `name_char` also takes the space. Space is "menu select" too, which moves from the field to *Weiter*: `seed_update_field` runs the
+  game's page update and puts the selection back on the field (item 1) when the text grew.
+- **Old data**: the list is the new file `challenges2.dat` (`STR_CHL_FILE`; the old `challenges.dat` is left alone), the marker of
+  today's best is `DAY2`. The ghost hooks load a phantom only when CH_BEST != 0, so an old `daily-<day>`, `chal-current` or
+  `chal-<number>` file never shows.
+- Track, start and length still belong to point 1; points 2 and 3 move the driver and the set (preset) out of the seed.
+- **Tests** (1.14-pre224): `challenge_seeds.py draws`: all 800000 seeds and 100000 days equal Python in every bit (track, start, length,
+  driver, set), 800000 different stretches, 25 s. The medals are 1/100 s off for 433 of 800000 and 65 of 100000: the game adds 24-bit
+  floats, Python 53 bits. `type` presses the real keys (`TB.real_press`) and needs `real_select`: a test build's name page reads
+  "menu select" from `NAME_STUB`, not from the keys. `old`: "no phantom" is gp+54h = 0; `F.ghost_char` names a second car
+  even without a phantom (same without any old file).
+- **A bug the real keys showed**: the game passes `name_char` a word whose high byte is left over on its stack (ToAscii writes one byte),
+  so `cmp eax,20h` failed in some frames; it reads the byte now (`movzx`).
+- **Random parts of older tests, the same on the build before** (`times medals`, `pics race`): the test kart drives straight on and
+  gets stuck on some draws (3 of 18 with the new build, 2 of 18 with the one before), and *Tanne_UV.bmp* / *snow.bmp* are in the menu's textures now and then after a race.
+
+## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
+
+Built point by point in sub-sessions; a point that is built has its own section. Online is only 2.0.
+
+1. **Six-digit seeds and lengths**: built, section above.
+2. **Preset and driver leave the seed.** The seed fixes only the stretch; the player picks one of the 20 built-in presets (no own
+   slots) and one of the 7 drivers. A list entry = seed + preset, with one best time and one phantom; the driver does not split
+   entries, but the phantom keeps its own. The daily keeps a fixed driver and tuning for everybody: half the days one of the
+   64 sets, half a preset; the 64 sets exist only there.
+3. **Medals per preset**: 20 presets x 8 tracks measured; one medal time per seed + preset, the same for every driver (the daily
+   keeps the driver's factor). Evaluate driver x track (Schneemann on Sumpf); bad pairs leave the daily and the offers.
+4. **Free or 3 offers**: the offers are presets, computed from the seed, close in pace (about 10 %), never 50 cc, 100 cc, Schnecke
+   or Federgewicht. The sender picks one, the receiver drives the same preset, the driver is open.
+5. **Tab "Level"** (first tab): 50 fixed levels (seed + preset, driver free, harder with time); at least bronze opens the next,
+   no skips; the user re-sorts them after driving, so the order is one simple table and medals belong to seed + preset. Second list:
+   30 monthly stretches, all open at once.
+6. **Two players on one PC**, one after the other, 1:30 per player, best time counts, a running try may be finished; the second
+   player drives the same preset against the first one's phantom. A total score in the save, with a reset (question first); in the
+   score line "3 : 2" is larger than "Spieler 1" and "Spieler 2".

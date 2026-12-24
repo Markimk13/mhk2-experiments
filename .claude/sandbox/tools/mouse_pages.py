@@ -302,7 +302,7 @@ def main():
     out, part, pages = sys.argv[1], sys.argv[2], [int(x, 16) for x in sys.argv[3:]]
     os.makedirs(out, exist_ok=True)
     C.restore()
-    with open(os.path.join(T.PH, "challenges.dat"), "wb") as f:        # saved challenges, so the page has its buttons
+    with open(os.path.join(T.GAME, D.P.STR_CHL_FILE), "wb") as f:        # saved challenges, so the page has its buttons
         for seed, medal in D.SAVED:
             f.write(D.entry(seed, medal))
     g = C.G.Game(C.MOUSE_EXE if part == "mouse" else C.NEW_EXE)

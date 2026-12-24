@@ -149,7 +149,7 @@ def mouse_tools(g):
 def race(g, out, name, start_item, want_seed):
     """Start the race with start_item, check it is the challenge of want_seed, finish it on a
     shortened stretch and go back to the main menu."""
-    track, st, share, char, values = P.challenge_draw(want_seed)
+    track, st, share, char, values = P.challenge_draw(want_seed, g.u32(P.CH_DAY))
     n0 = g.init_count()
     press(g, start_item, wait=0.2)
     t0 = time.time()
@@ -278,7 +278,7 @@ def seed_page(g, out, what):
             press(g, first(g) + SEED, wait=0.5)
             check("%s: tab %d: 'Seed eingeben' opens the name page" % (what, tab), g.menu_state() == P.PAGE_NAME, "%02X" % g.menu_state())
             if how == "seed":
-                raw = b"12345"
+                raw = b"341 720"
                 s = bytearray(g.read(g.menu + 0x17C, 0x1C))
                 s[4:4 + len(raw)] = raw
                 struct.pack_into("<II", s, 0x14, len(raw), 15)
@@ -287,7 +287,7 @@ def seed_page(g, out, what):
             press(g, 0, key=0 if how == "back" else 1, wait=0.5)
             now = where(g)
             if how == "seed":
-                check("%s: tab %d: a seed: Zufall with it, 'Weiter' selected" % (what, tab), now == (P.PAGE_CH, P.CH_ITEM_NEXT, P.CH_TAB_RANDOM, 0, 12345), repr(now))
+                check("%s: tab %d: a seed: Zufall with it, 'Weiter' selected" % (what, tab), now == (P.PAGE_CH, P.CH_ITEM_NEXT, P.CH_TAB_RANDOM, 0, 341720), repr(now))
             else:
                 check("%s: tab %d, %s: the same tab and challenge, 'Seed eingeben' selected" % (what, tab, how),
                       now == (before[0], first(g) + SEED) + before[2:] and i32(g, P.CH_ACTIVE) == 1 and (not row or g.u32(P.CHL_SEL) == 1), "%r -> %r" % (before, now))
@@ -614,7 +614,7 @@ def main():
     shutil.copyfile(texts, texts + ".bak_tabs")
     shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
     T.restore()
-    with open(os.path.join(T.PH, "challenges.dat"), "wb") as f:
+    with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
         for seed, medal in () if what in ("empty", "enter0") else D.SAVED:
             f.write(D.entry(seed, medal))
     g = G.Game(exe)

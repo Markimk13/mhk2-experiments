@@ -74,8 +74,8 @@ its inputs from memory. Without a frame cap it runs at the game's own 200 FPS.
 
 First the unit tests, which need no game run (about a second; the build tests are skipped
 without `local.json`): `py -m unittest discover -s tests`. They live in `tests\` at the
-repository root, with their fixture `tests\fixtures\challenge_draws_v1.json` (draws of the
-snapshot of 2026-12-01, which must never change). Run them after every change to the patcher.
+repository root, with their fixture `tests\fixtures\challenge_draws_v1.json` (202 random and
+200 daily draws; `draw_snapshot.py fixture` writes it again after a wanted change of the draw). Run them after every change to the patcher.
 
 The skill [game-test](skills/game-test/SKILL.md) says how: `jobs.py`, single scenarios, the
 rules of `gameslot.py` for several test games at once, and how to stop them. The skill
@@ -392,7 +392,8 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `challenge_pics.py` (the pictures of the track and the driver on the challenge tabs, 1.14; `<build dir> <out dir>`, German or English build, parts of under a minute each: `look` (pictures with the widest and shortest texts), `ways` (the right raster for every track and driver after every way to a challenge, no texture loaded), `race` (before and after a race from each tab), `empty`)
 - `challenge_times.py` (the times top right of a challenge race, 1.14: total time, the next medal (none with gold) and best time, no lap time; `<build dir> <out dir> [--res WxH]`, German or English build, about 3 minutes, parts: `first` (countdown, race, finish, repeat, a slower run, *Neustart*), `medals` (each best time around the medals, a run that wins bronze, the text of the pause page), `saved` (daily, saved), `line` (a stretch across the start line), `normal` (a time trial, computer karts and a duel after a challenge: three lines). Reads the lines from the pictures. `--res` sets the test window's size: 512x384 and 680x510 work, 1024x768 does not start)
 - `challenge_tabs.py` (the tab row of the challenge pages, 1.14: *Täglich* preselected, left / right round the row, *Zufall* draws on every choice, up / down between the tab row and the buttons on both pages, hover and click with the simulated mouse (`prep_class5.py --mouse`), a race from each tab; `<build dir> <out dir>`, German or English build; about a minute each: `stay` (Q and E from every button of every tab), `pages` (the seed page from every tab, clicks), `empty` (an empty list, one entry), `enter` and `enter0` (Enter and Space on the active tab as down, a click there; `enter0`: an empty list))
-- `draw_snapshot.py` (`write` / `check`: draws and medals of 4920 seeds against a snapshot in `work\chdraw\`; a draw must never change, see the draw versions in [mhk2-challenges](notes/mhk2-challenges.md))
+- `challenge_seeds.py` (the six-digit seeds, 1.14; `<build dir> <out dir> [draws] [type] [old]`, German or English build: `draws` runs the game's own `ch_draw` for all 800000 seeds and 100000 days in one call of the command slot (class `Batch`, a small stub in the game) and compares every bit with Python; `type` types seeds with the game's key handler; `old` starts with the files of an older build)
+- `draw_snapshot.py` (`write` / `check`: draws and medals of 4920 challenges against a snapshot in `work\chdraw\`, to notice a change of the draw that nobody wanted; `fixture`: writes the unit tests' fixture; see [mhk2-challenges](notes/mhk2-challenges.md))
 - `result_pages_look.py <out dir> [karts] [page hex]` (the result pages of a championship with more karts in about 15 s, no race:
 - `result_class_look.py <build dir> <out dir> [name:class:preset:custom[:page[:mode]] ...]` (the class line of the championship result pages, 1.14: "Tuning: <preset>", ", eigene Gegner"; opened straight from the main menu with made-up standings; one picture per case; `MHK2_GAME=game_en` for an English build)
   made-up standings in the kart fields, the page opened from the main menu; pictures of each page and of the page number

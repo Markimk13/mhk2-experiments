@@ -297,7 +297,7 @@ def main():
             lines.clear()
             for run in PARTS[part]:              # each in its own game
                 T.restore()
-                with open(os.path.join(T.PH, "challenges.dat"), "wb") as f:
+                with open(os.path.join(T.GAME, D.P.STR_CHL_FILE), "wb") as f:
                     for seed, medal in D.SAVED:
                         f.write(D.entry(seed, medal))
                 g = G.Game(EXE)

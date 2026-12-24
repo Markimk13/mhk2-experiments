@@ -324,8 +324,8 @@ def main():
     try:
         for part in args[2:] or ["first", "medals", "saved", "line", "normal"]:
             T.restore()
-            with open(os.path.join(T.PH, "challenges.dat"), "wb") as f:
-                f.write(D.entry(1834201977, 2))
+            with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
+                f.write(D.entry(341720, 2))
             g = G.Game(C.MOUSE_EXE)
             try:
                 g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))

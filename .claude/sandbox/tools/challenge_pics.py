@@ -34,19 +34,16 @@ PAGES = (P.PAGE_CH, P.PAGE_CHL, P.PAGE_CONF)
 
 def seeds_all():
     """Eight seeds: every track, every driver."""
-    out, seed, tracks, chars = [], 1, set(), set()
-    while len(tracks) < 8:
-        track, _, _, char, _ = P.challenge_draw(seed)
-        if track not in tracks and (char not in chars or len(chars) == 7):
-            tracks.add(track)
-            chars.add(char)
-            out.append(seed)
-        seed += 1
+    out, chars = [], set()
+    for seed0 in range(P.CH_SEED_FIRST, P.CH_SEED_FIRST + P.CH_SEED_COUNT, P.CH_TRACK_SEEDS):
+        seed = next(s for s in range(seed0, seed0 + 1000) if len(chars) == 7 or P.challenge_draw(s)[3] not in chars)
+        chars.add(P.challenge_draw(seed)[3])
+        out.append(seed)
     return out
 
 
-def names(seed):
-    track, _, _, char, _ = P.challenge_draw(seed)
+def names(seed, day=0):
+    track, _, _, char, _ = P.challenge_draw(seed, day)
     return ["track_%02d.png" % (track + 1), "character_%s.png" % DRIVERS[char]]
 
 
@@ -57,8 +54,9 @@ def shown(g):
 def right(g, what, seed=None):
     """The pictures are those of the challenge drawn (of seed)."""
     got = g.u32(P.CH_SEED0)
-    want = [V.raster(g, n) for n in names(got)]
-    check("%s: %s" % (what, names(got)), g.menu_state() in PAGES and shown(g) == want and all(want) and seed in (None, got),
+    pics = names(got, g.u32(P.CH_DAY))
+    want = [V.raster(g, n) for n in pics]
+    check("%s: %s" % (what, pics), g.menu_state() in PAGES and shown(g) == want and all(want) and seed in (None, got),
           "page %02X, seed %s, %s, wanted %s" % (g.menu_state(), got, shown(g), want))
 
 
@@ -79,17 +77,17 @@ def widest():
         """(the letters of the third line of the values, those of the lines of track and driver)"""
         track, start, share, c, v = P.challenge_draw(seed)
         return (sum(len(str(x)) for x in v[6:]) + len(str(P.top_kmh(v, c))),
-                char[c] + len(str(seed)) + {2: 9, 7: 9}.get(track, 6) + (start >= 0.1) + (share * P.CH_PATHS[track] >= 1000))
-    pool = [4294967295 - 7919 * k for k in range(20000)]
+                char[c] + {2: 9, 7: 9}.get(track, 6) + (start >= 0.1) + (share * P.CH_PATHS[track] >= 1000))
+    pool = [P.CH_SEED_FIRST + 7919 * k % P.CH_SEED_COUNT for k in range(20000)]
     third = max(size(s)[0] for s in pool)
     known = seeds_all()
     return (max((s for s in pool if size(s)[0] == third), key=lambda s: size(s)[1]), max(pool, key=lambda s: size(s)[1]),
-            min((s for s in range(1, 40) if s not in known), key=lambda s: sum(size(s))))
+            min((s for s in pool[:40] if s not in known), key=lambda s: sum(size(s))))
 
 
 def type_seed(g, seed):
     TB.press(g, TB.first(g) + TB.SEED, wait=0.5)
-    raw = str(seed).encode()
+    raw = P.challenge_seed_text(seed).encode()
     s = bytearray(g.read(g.menu + 0x17C, 0x1C))
     s[4:5 + len(raw)] = raw + b"\0"
     struct.pack_into("<II", s, 0x14, len(raw), 15)
@@ -246,7 +244,7 @@ def main():
     try:
         for part in parts:
             T.restore()
-            with open(os.path.join(T.PH, "challenges.dat"), "wb") as f:
+            with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
                 for n, seed in enumerate(() if part == "empty" else seeds_all()):
                     f.write(D.entry(seed, (0, 2, 1, 3)[n % 4]))
             g = G.Game(C.MOUSE_EXE)

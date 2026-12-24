@@ -103,10 +103,10 @@ def time_text(t):
     return "%02d:%02d:%02d" % (int(t) // 60, int(t) % 60, int(t * 100) % 100)
 
 
-def medals_check(g, seed, where):
+def medals_check(g, seed, where, day=0):
     """The medal times of the draw against challenge_medals(); returns them."""
     got = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
-    want = P.challenge_medals(seed)
+    want = P.challenge_medals(seed, day)
     check("%s: the medal times match challenge_medals() and rise gold < silver < bronze" % where,
           all(abs(a - b) < 1e-4 for a, b in zip(got, want)) and got[0] < got[1] < got[2],
           "game %s, python %s" % (["%.2f" % x for x in got], ["%.2f" % x for x in want]))
@@ -149,14 +149,14 @@ def ghost_char(g):
 
 def skipped(seed):
     """Whether the draw of a seed skipped a set (its first set number is out on its track)."""
-    state = seed & 0xFFFFFFFF or 1
+    state = P.challenge_mix(seed)
     nums = []
-    for _ in range(5):
+    for _ in range(2):
         state ^= (state << 13) & 0xFFFFFFFF
         state ^= state >> 17
         state ^= (state << 5) & 0xFFFFFFFF
         nums.append(state)
-    return P.CH_PAIR_OUT[nums[0] % 8] >> (nums[4] % P.CH_SET_COUNT) & 1
+    return P.CH_PAIR_OUT[P.challenge_stretch(seed)[0]] >> (nums[1] % P.CH_SET_COUNT) & 1
 
 
 def ticks():
@@ -181,7 +181,7 @@ def many_draws(g, n):
               and got_set == P._draw_set(seed) and not P.CH_PAIR_OUT[track] >> got_set & 1
               and all(abs(a - b) < 1e-4 for a, b in zip(got, P.challenge_medals(seed))))
         skips += skipped(seed)
-        if not ok:
+        if not ok or not 100000 <= seed <= 899999:
             bad.append(seed)
     check("%d more random draws match challenge_draw(), the set (never one of CH_PAIR_OUT) and the medals, "
           "%d of them skipped a set" % (n, skips), not bad and skips > 0, "seeds %s" % bad[:5])
@@ -211,7 +211,7 @@ def pause_check(g, out, daily, drawn, start, length):
         seed = g.u32(P.CH_SEED0)
         track, st, share, char, values = P.challenge_draw(seed)
         check("pause: 'Zufällige Herausforderung' and the seed of the draw",
-              "Zufällige Herausforderung:" in head and "Seed %u" % seed in head
+              "Zufällige Herausforderung:" in head and "Seed " + P.challenge_seed_text(seed) in head
               and (drawn["track"], drawn["char"], drawn["values"]) == (track, char, values), repr(head))
     check("pause: no class, no preset", not any("Klasse" in t or "Vorlage" in t for t in texts))
     medals = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
@@ -222,7 +222,7 @@ def pause_check(g, out, daily, drawn, start, length):
     line = next((t for t in texts if "Strecke:" in t), "")
     check("pause: the values, the top speed, track, metres, start and driver in one label",
           "Übersetzung" in line and "Top speed" in line and TRACKS[drawn["track"]] in line
-          and "%d m ab %d %%" % (metres, round(start * 100)) in line and CHARS[drawn["char"]] in line, repr(line))
+          and "%d m ab %d %%" % (metres, P.challenge_percent(start)) in line and CHARS[drawn["char"]] in line, repr(line))
 
 
 def main():
@@ -309,16 +309,18 @@ def run(g, out, daily):
     check("class 5, time trial, 60 FPS physics", drawn["class"] == 5 and drawn["mode"] == 0
           and drawn["phys"] >> 8 == P.PHYS_MAGIC, str(drawn))
     if daily:
-        track, st, share, char, values = P.challenge_draw(seed0)
+        track, st, share, char, values = P.challenge_draw(seed0, day)
         check("the draw matches challenge_draw()", (drawn["track"], drawn["char"], drawn["values"]) == (track, char, values)
               and abs(start - st) < 1e-6 and abs(length - share) < 1e-6,
               "game %s / %.4f / %.4f, python %s / %.4f / %.4f" % ((drawn["track"], drawn["char"], drawn["values"]), start, length,
                                                                 (track, char, values), st, share))
     else:
-        check("a random draw is a valid set", drawn["values"] in P.challenge_sets() and 0.3 <= length <= 0.7 + 1e-6)
+        lo, step = P.CH_LEN_TAB[drawn["track"]]
+        check("a random draw is a valid set, its length one of the track's 250", drawn["values"] in P.challenge_sets()
+              and lo - 1e-6 <= length <= lo + 249 * step + 1e-6, "%.4f" % length)
     lines = [s for t, _, s in C.items(g) if t == 0]
     check("the page shows the draw", any("Strecke" in s for s in lines) and any("Fahrer" in s for s in lines))
-    medals = medals_check(g, seed0 if daily else g.u32(P.CH_SEED0), "draw")
+    medals = medals_check(g, seed0 if daily else g.u32(P.CH_SEED0), "draw", day)
     mline = next((s for s in lines if "Gold" in s and "Silber" in s and "Bronze" in s), "")   # without colour tags
     check("the page shows the medal times", all(n + " " + time_text(m) in mline
                                                 for n, m in zip(("Gold", "Silber", "Bronze"), medals)), repr(mline))
@@ -476,7 +478,7 @@ def run(g, out, daily):
         texts = overlay_texts(g)
         check("result list: 'Speichern' becomes 'Gespeichert'", "Gespeichert" in texts[1], repr(texts[:3]))
         seed = g.u32(P.CH_SEED0)
-        lst = os.path.join(T.PH, "challenges.dat")
+        lst = os.path.join(T.GAME, P.STR_CHL_FILE)
         raw = open(lst, "rb").read() if os.path.exists(lst) else b""
         best = f32(g, P.CH_BEST)
         check("the list file holds the challenge: day 0, its seed, its best time",

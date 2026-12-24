@@ -76,8 +76,12 @@ def main():
         if not ch:
             continue
         seed = ch["seed"]
-        track, start, share, char, values = P.challenge_draw(seed)
-        s = ch.get("set", P._draw_set(seed))     # the recorded set: the draw may skip it now
+        if not P.CH_SEED_FIRST <= seed < P.CH_SEED_FIRST + P.CH_SEED_COUNT:
+            print("%s: seed %d of the old draw (before the six-digit seeds), left out" % (name, seed))
+            continue
+        day = ch.get("day", 0)
+        track, start, share, char, values = P.challenge_draw(seed, day)
+        s = ch.get("set", P._draw_set(seed, day))
         metres = share * P.CH_PATHS[track]
         top = P.top_kmh(values, char)
         t, cov, fired, vmax = run_of(js[:-5] + ".csv", ch["length"])

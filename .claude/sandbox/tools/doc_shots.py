@@ -47,8 +47,8 @@ STATS = {
 EARNED = ("m50", "m100", "m150", "m200", "gold", "rival200", "km100", "f1", "allhit", "escape", "fake")
 # saved challenges, oldest first: (seed or None for the daily one, best time as a share of the
 # medal times: 0 none, 1 gold, 2 silver, 3 bronze)
-SAVED = ((1834201977, 2), (402917355, 0), (2900417731, 1), (77310452, 3), (3511800967, 0),
-         (1290553148, 2), (2219004536, 0), (None, 1), (3874126509, 0))
+SAVED = ((341720, 2), (402917, 0), (290041, 1), (773104, 3), (511800, 0),
+         (129055, 2), (819004, 0), (None, 1), (674126, 0))
 TODAY = (datetime.date(2026, 11, 30) - datetime.date(1601, 1, 1)).days
 
 
@@ -56,12 +56,12 @@ def entry(seed, medal):
     day = 0
     if seed is None:
         day, seed = TODAY, P.challenge_daily_seed(TODAY)
-    track, start, share, char, values = P.challenge_draw(seed)
+    track, start, share, char, values = P.challenge_draw(seed, day)
     best = 0.0
     if medal:
-        best = P.challenge_medals(seed)[medal - 1] - 0.37
-    return struct.pack("<IIfiiiii", day, seed, best, track, round(share * P.CH_PATHS[track]), round(start * 100),
-                       P.top_kmh(values, char), char)
+        best = P.challenge_medals(seed, day)[medal - 1] - 0.37
+    return struct.pack("<IIfiiiii", day, seed, best, track, round(share * P.CH_PATHS[track]), P.challenge_percent(start),
+                       P.top_kmh(values, char), char | P.CH_DRAW_VERSION << P.CHL_VER_SHIFT)
 
 
 def put_stats(g):
@@ -172,7 +172,7 @@ def main():
     shutil.copyfile(texts, texts + ".bak_doc")
     shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
     T.restore()
-    with open(os.path.join(T.PH, "challenges.dat"), "wb") as f:
+    with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
         for seed, medal in SAVED:
             f.write(entry(seed, medal))
     g = G.Game(exe)
