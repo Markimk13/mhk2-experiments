@@ -88,8 +88,13 @@ def challenge_day_tuning(day, track):
         state ^= (state << 5) & 0xFFFFFFFF
         return state
     char = nxt() % 7
+    while CH_CHAR_OUT[track] >> char & 1:
+        char = nxt() % 7
     if (challenge_mix(day >> 1 | CH_PAIR_KEY) ^ day) & 1:
-        return char, CH_SET_COUNT + CH_DAY_PRESETS[nxt() % len(CH_DAY_PRESETS)]
+        k = CH_DAY_PRESETS[nxt() % len(CH_DAY_PRESETS)]
+        while CH_PRESET_OUT[track] >> k & 1:
+            k = CH_DAY_PRESETS[nxt() % len(CH_DAY_PRESETS)]
+        return char, CH_SET_COUNT + k
     s = nxt() % CH_SET_COUNT
     while CH_PAIR_OUT[track] >> s & 1:   # a set the computer karts drive badly on this track
         s = nxt() % CH_SET_COUNT
@@ -118,10 +123,10 @@ def challenge_percent(start):
 
 
 def challenge_pace_cum():
-    """Per track the 65 points of the cumulative lap time over the path (0 at progress 0, 1 at
-    progress 1), from CH_PACE_SHAPE, as float32 (the table ch_cum_tab)."""
+    """The table ch_cum_tab: the 65 points of the cumulative lap time over the path (0 at progress 0, 1 at progress 1) as
+    float32, per track from CH_PACE_SHAPE, then per pair of CH_PACE_OWN in the order of the dictionary."""
     out = []
-    for shape in CH_PACE_SHAPE:
+    for shape in CH_PACE_SHAPE + tuple(CH_PACE_OWN.values()):
         total, run, cum = sum(shape), 0, []
         for j in range(65):
             cum.append(_f32(run / total))
@@ -129,6 +134,19 @@ def challenge_pace_cum():
                 run += shape[j]
         out.append(cum)
     return out
+
+
+def challenge_pace_laps(track):
+    """The row of a track in the table ch_pace_pair: the lap time that the medals start from, per set, then per preset (the
+    measured one times CH_PACE_REACH; 0: no medals)."""
+    return CH_PACE_PAIR[track] + tuple(lap * reach for lap, reach in zip(CH_PACE_PRESET[track], CH_PACE_REACH[track]))
+
+
+def challenge_pace_rows():
+    """The table ch_cum_row: per track and column of the pace tables the row of challenge_pace_cum(): the track's, or the
+    pair's own (CH_PACE_OWN)."""
+    own = {key: len(CH_PACE_SHAPE) + n for n, key in enumerate(CH_PACE_OWN)}
+    return [[own.get((track, col - CH_SET_COUNT), track) for col in range(CH_PACE_COLS)] for track in range(len(CH_PATHS))]
 
 
 def _f32(x):
@@ -150,10 +168,10 @@ def challenge_ref(track, start, share, char, s):
     """The computer karts' time over a stretch: (lap time of set s on the track * share of the
     lap time over the stretch + standing loss of the set) * factor of the character (None: 1, the player's choice).
     s: a column of the pace tables (challenge_day_tuning); 0 when it is not measured."""
-    laps, loss = CH_PACE_PAIR[track] + CH_PACE_PRESET[track], CH_PACE_LOSS + CH_PACE_PRESET_LOSS
+    laps, loss = challenge_pace_laps(track), CH_PACE_LOSS + CH_PACE_PRESET_LOSS
     if not laps[s]:
         return 0.0
-    cum = challenge_pace_cum()[track]
+    cum = challenge_pace_cum()[challenge_pace_rows()[track][s]]
 
     def c(p):
         j = min(max(int(p * 64), 0), 63)

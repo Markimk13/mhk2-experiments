@@ -649,7 +649,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   The gravity stays in 50 % to 200 %.
 - **Draw versions.** Version 1 was changed in place for the six-digit seeds (1.14), before other players
   used it. The 32-bit seeds of 1.11 to 1.13 are gone. Everything the draw reads belongs to the version: the
-  formulas above, 8 tracks with `CH_PATHS`, 7 characters, `CH_SETS_V1`, `CH_PAIR_OUT`, `CH_DAY_PRESETS` and the values of the presets. A later change of
+  formulas above, 8 tracks with `CH_PATHS`, 7 characters, `CH_SETS_V1`, `CH_PAIR_OUT`, `CH_DAY_PRESETS`,
+  `CH_PRESET_OUT`, `CH_CHAR_OUT` and the values of the presets. A later change of
   any of them needs draw version 2. Longer texts of a seed are free for it. The medal tables (`CH_PACE_*`) are
   not part of it. They change only the medal times. `CH_VER` (0x8851AC) holds the version of
   the challenge drawn.
@@ -708,11 +709,12 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   (0x437048). There the phantom takes `CH_BESTCHAR` too, because the last run can have another driver (`ch_ghostcar`).
 - **Medals.** The draw also computes the three medal times and keeps them at 0x885180. The
   reference time is ((C_t(start + share) − C_t(start)) × LAP[t][s] + LOSS[s]) × CHAR[c]. The column s (`CH_SET`) is a set
-  (0 to 63) or 64 + a preset. CHAR counts only for a daily challenge: on *Zufall* the medals are the same for every driver. The
-  presets are not measured yet: their LAP and LOSS (`CH_PACE_PRESET`, `CH_PACE_PRESET_LOSS`) are 0. LAP = 0 gives three
+  (0 to 63) or 64 + a preset. CHAR counts only for a daily challenge: on *Zufall* the medals are the same for every driver. A
+  preset's LAP is `CH_PACE_PRESET` × `CH_PACE_REACH` (1.00 to 1.22, so that gold stays in reach). Eight pairs have LAP = 0. That gives three
   medal times of 0, and then every page, the HUD and the result leave the medals out.
   C_t is the cumulative share of the lap time at 65 points of the path (`CH_PACE_SHAPE`), linear
-  between them, with C(e − 1) + 1 behind the wrap. Each medal is the reference × 0.90, 1.00 and
+  between them, with C(e − 1) + 1 behind the wrap. 26 pairs of track and preset have their own C (`CH_PACE_OWN`). The byte
+  table `ch_cum_row` gives the row of `ch_cum_tab` for each track and column. Each medal is the reference × 0.90, 1.00 and
   1.12, rounded to hundredths n. The patch stores (n + 0.99) / 100, because the game's time text
   cuts the hundredths: a float a hair below n would show n − 1. A run wins a medal exactly when
   its own time shows n or less. `challenge_medals()` in the patcher does the same in Python. The
@@ -730,8 +732,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   switch, each kart's path progress per 1/64 lap. LAP[t][s] is the sum of the 30 % quantile of
   every 1/64 over all karts and laps. The shape C_t is the mean over the pairs in the draw. LOSS
   is the cleanest start of each run: the time at 8/64 behind the grid minus the flying time over
-  the same part, the median over the set's pairs.
-- **Saved challenges** (1.12). The list file `data\Phantom\challenges3.dat` (up to 1.13 `challenges.dat`, with the old seeds) holds 32 bytes per
+  the same part, the median over the set's pairs. The presets have the same tables from 228 races.
+- **What a daily challenge skips.** `ch_draw_daily` draws the driver, the preset or the set again while its bit is set in
+  `CH_CHAR_OUT`, `CH_PRESET_OUT` or `CH_PAIR_OUT` of the track.
+- **Saved challenges** (1.12). The list file `data\Phantom\challenges4.dat` (up to 1.13 `challenges.dat`, with the old seeds) holds 32 bytes per
   challenge, oldest first: day (0 = random), seed, best time (float, 0 = none), track, metres,
   start in percent, top speed in km/h, character. The character is the driver of the best time. Bits 8 to 15 of its field hold the
   draw version, bits 16 to 23 the preset + 1 (0 = a set). Every draw looks for its day, seed,
@@ -1249,6 +1253,6 @@ patch keeps its records.
 - **Player name.** A highscore entry that the game never reaches: 50 cc, track 64, rank 5,
   offset 0x2F0C, with the marker `NAME` at 0x2F2C.
 - **Best time of the day.** A highscore entry that the game never reaches: 50 cc, track 60,
-  offset 0x2BAC. It holds the marker `DAY3` (up to 1.13 `DAYC`, for the old draw), the day (days since 1601, UTC) and the best time
+  offset 0x2BAC. It holds the marker `DAY4` (up to 1.13 `DAYC`, for the old draw), the day (days since 1601, UTC) and the best time
   of that day (float, seconds). At + 10h (file offset 0x2BBC) is the choice for random challenges (1.14): the preset, the driver (255 = the
   player's own one) and `PC` in the upper 16 bits.

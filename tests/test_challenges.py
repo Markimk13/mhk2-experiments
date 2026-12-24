@@ -7,14 +7,15 @@ from unittest import mock
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import (CH_DAY_PRESETS, CH_DRAW_VERSION, CH_LENGTHS, CH_PAIR_OUT, CH_PATHS, CH_SEED_COUNT,
-                              CH_SEED_FIRST, CH_SET_COUNT, CH_STARTS, TUNE_PRESETS)
+from mhk2patch.consts import (CH_CHAR_OUT, CH_DAY_PRESETS, CH_DRAW_VERSION, CH_LENGTHS, CH_PAIR_OUT, CH_PATHS, CH_SEED_COUNT,
+                              CH_SEED_FIRST, CH_SET_COUNT, CH_STARTS, CH_PACE_OWN, CH_PACE_PRESET, CH_PRESET_OUT, TUNE_PRESETS)
 
 DAY0 = 155492                       # 2026-09-21
 
 # slow, and the same on every call
 model.challenge_sets = functools.lru_cache(None)(model.challenge_sets)
 model.challenge_pace_cum = functools.lru_cache(None)(model.challenge_pace_cum)
+model.challenge_pace_rows = functools.lru_cache(None)(model.challenge_pace_rows)
 
 
 class Draws(unittest.TestCase):
@@ -69,8 +70,11 @@ class Draws(unittest.TestCase):
     def test_draw_skips_bad_pairs(self):
         for day in range(DAY0, DAY0 + 8000):
             track = model.challenge_stretch(model.challenge_daily_seed(day))[0]
-            _, col = model.challenge_day_tuning(day, track)
-            self.assertFalse(col < CH_SET_COUNT and CH_PAIR_OUT[track] >> col & 1, day)
+            char, col = model.challenge_day_tuning(day, track)
+            out = CH_PRESET_OUT[track] >> col - CH_SET_COUNT if col >= CH_SET_COUNT else CH_PAIR_OUT[track] >> col
+            self.assertFalse(out & 1, day)
+            self.assertFalse(CH_CHAR_OUT[track] >> char & 1, day)
+            self.assertGreater(model.challenge_medals(model.challenge_daily_seed(day), day)[0], 0, day)
 
     def test_random_draw_is_the_players_choice(self):
         """The seed fixes the stretch only: the same with every preset and driver."""
@@ -83,9 +87,6 @@ class Draws(unittest.TestCase):
         for day in range(DAY0, DAY0 + 200):
             seed = model.challenge_daily_seed(day)
             gold, silver, bronze = model.challenge_medals(seed, day)
-            if model._draw_set(seed, day) >= CH_SET_COUNT and not gold:
-                self.assertEqual((silver, bronze), (0, 0))       # a preset that is not measured
-                continue
             self.assertLess(0, gold)
             self.assertLessEqual(gold, silver)
             self.assertLessEqual(silver, bronze)
@@ -93,11 +94,51 @@ class Draws(unittest.TestCase):
     def test_medals_of_a_preset(self):
         """A lap time in CH_PACE_PRESET is all that a preset's medals need; the player's driver does not count."""
         laps = tuple(tuple(50.0 if (t, k) == (2, 5) else 0.0 for k in range(len(TUNE_PRESETS))) for t in range(8))
-        with mock.patch.object(model, "CH_PACE_PRESET", laps):
+        with mock.patch.object(model, "CH_PACE_PRESET", laps), mock.patch.object(model, "CH_PACE_OWN", {}):
             gold, silver, bronze = model.challenge_medals(341720, 0, 5)
             self.assertTrue(0 < gold < silver < bronze < 100)
             self.assertEqual(model.challenge_medals(341720, 0, 6), (0, 0, 0))
             self.assertEqual(model.challenge_medals(441720, 0, 5), (0, 0, 0))
+
+    def test_medals_of_every_pair(self):
+        """Medals with every preset on every track but the eight pairs without a usable pace; those are out of the daily."""
+        none = {(t, k) for t in range(8) for k in range(len(TUNE_PRESETS)) if not CH_PACE_PRESET[t][k]}
+        self.assertEqual({(CH_PATHS[t], TUNE_PRESETS[k][0]) for t, k in none},
+                         {(CH_PATHS[t], "Maximale Energie") for t in (1, 3, 4, 5, 6, 7)}
+                         | {(CH_PATHS[4], "Schwergewicht"), (CH_PATHS[5], "Glatteis")})
+        for t in range(8):
+            for k in range(len(TUNE_PRESETS)):
+                gold, silver, bronze = model.challenge_medals((t + 1) * 100000 + 41720, 0, k)
+                if (t, k) in none:
+                    self.assertEqual((gold, silver, bronze), (0, 0, 0))
+                    self.assertTrue(CH_PRESET_OUT[t] >> k & 1)
+                else:
+                    self.assertTrue(5 < gold < silver < bronze < 200, (t, k))
+
+    def test_gold_in_reach(self):
+        """The average speed that gold needs against the top speed on the flat. Downhill and through the inside of the bends
+        the computer karts themselves drove whole stretches at up to 1.22 (300 cc, Moorhuhn X) and 1.33 times it (Federleicht,
+        Burg) in the measuring races, so a few golds may be above 1; without CH_PACE_REACH 17 % of these are above 1.05."""
+        ratios = []
+        for t in range(8):
+            for k, (_, values) in enumerate(TUNE_PRESETS):
+                top = sum(model.top_kmh(values, c) for c in range(7)) / 7
+                for r in range(0, 100000, 4999):
+                    seed = (t + 1) * 100000 + r
+                    gold = model.challenge_medals(seed, 0, k)[0]
+                    if gold:
+                        ratios.append(model.challenge_draw(seed, 0, k)[2] * CH_PATHS[t] / gold * 3.6 / top)
+        self.assertLess(max(ratios), 1.25)
+        self.assertLess(sum(x > 1.05 for x in ratios) / len(ratios), 0.1)
+
+    def test_pace_rows(self):
+        """The row of ch_cum_tab: the track's own for each set and most presets, a row of its own per pair of CH_PACE_OWN."""
+        rows, cum = model.challenge_pace_rows(), model.challenge_pace_cum()
+        self.assertEqual(len(cum), 8 + len(CH_PACE_OWN))
+        self.assertTrue(all(c[0] == 0 and c[-1] == 1 and list(c) == sorted(c) for c in cum))
+        own = [rows[t][CH_SET_COUNT + k] for t, k in CH_PACE_OWN]
+        self.assertEqual(own, list(range(8, len(cum))))
+        self.assertEqual(sum(row != t for t in range(8) for row in rows[t]), len(own))
 
     def test_percent(self):
         self.assertEqual([model.challenge_percent(model._f32(k / 400)) for k in (0, 1, 3, 4, 200, 399)], [0, 0, 1, 1, 50, 100])

@@ -58,7 +58,8 @@ The stretch and its seed stay the same.
 
 *Daily* shows the same two lines, but you cannot change them. Of two days in a row, one has a preset. The other
 one has random tuning values: *Preset: none (random values)* (*keine (zufällige Werte)*). The daily challenge never uses the slow presets *50 cc*,
-*100 cc*, *Featherweight* (*Federgewicht*) and *Snail* (*Schnecke*).
+*100 cc*, *Featherweight* (*Federgewicht*) and *Snail* (*Schnecke*). It also skips presets that do not work on its track,
+and it never puts *Snowman* (*Schneemann*) on Swamp (*Sumpf*).
 
 ## The race
 
@@ -95,10 +96,7 @@ one has random tuning values: *Preset: none (random values)* (*keine (zufällige
 
 ## Medals
 
-Only the daily challenges with random tuning values have medals. The presets have no measured
-times yet, so a challenge with a preset shows no medal times and gives no medal. Your driver always cheers at its finish.
-
-A challenge with medals has three times: *Gold*, *Silver* (*Silber*) and *Bronze*. The challenge page and
+Almost every challenge has three times: *Gold*, *Silver* (*Silber*) and *Bronze*. The challenge page and
 the pause page show them. The result page shows the medal that your time won:
 
 | Your time | The result page shows |
@@ -117,9 +115,22 @@ lost race, and your driver does not cheer.
 Your best time has the colour of the best medal it reaches: on the challenge page, on the pause
 page and on the result page. Without a medal, it stays white.
 
-The times come from races of computer karts with the same track, tuning values and driver. A
+The times come from races of computer karts on the same track with the same tuning values. A
 good run with the power can is about as fast as these computer karts, and that wins silver. For
-gold, you need a run that is 10 % faster.
+gold, you need a run that is 10 % faster. With slow presets, the computer karts already drive at full speed nearly
+everywhere. There, the medal times are longer, so that you can reach gold.
+
+- **Daily.** The times also depend on the driver of the day.
+- **Random.** Each preset has its own times. They are the same for every driver.
+
+On eight pairs of preset and track, the computer karts drive too badly for fair times. A challenge with such a pair has no
+medals, and your driver always cheers at its finish:
+
+| Preset | Tracks without medals |
+| --- | --- |
+| *Maximum Energy* (*Maximale Energie*) | All tracks but Moorhuhn X and Island (*Insel*) |
+| *Heavyweight* (*Schwergewicht*) | Factory (*Fabrik*) |
+| *Black Ice* (*Glatteis*) | Mine (*Bergwerk*) |
 
 ## Records and phantoms
 
@@ -186,7 +197,7 @@ the same stretch. Seeds of version 1.13 and earlier do not work any more.
 
 - The phantom files of earlier days stay in `data\Phantom`. You can delete them, unless you
   saved the challenge of that day.
-- The list of saved challenges is the file `data\Phantom\challenges3.dat`. Copy it with your
+- The list of saved challenges is the file `data\Phantom\challenges4.dat`. Copy it with your
   phantoms to keep your saved challenges. The older file `challenges.dat` belongs to version 1.13 and earlier. The patch does not
   use it any more, and you can delete it.
 - **Medal times.** The times come from computer karts and from the runs of one player. On some
@@ -208,6 +219,11 @@ these races, it knows:
 - the time that the standing start costs with each set (0 to 3 seconds),
 - a factor for each driver (within 2 %).
 
+For the 20 presets, the patch ran 228 more races: one for each preset on each track, and 68 more for the pairs with unsure times.
+26 of these pairs have their own spread of the lap time over the track, because very slow and very fast karts lose their
+time in other bends. When the other races of a pair predict a race, the time over a stretch is 2.6 % off in the middle.
+Nine stretches in ten are within 11 %.
+
 The computer karts' time is the sum of these for the drawn stretch. Gold is 0.90 of it, silver
 1.00 and bronze 1.12.
 
@@ -215,6 +231,13 @@ These factors come from the best runs of one player, all with the power can. In 
 the best run took 0.88 to 1.38 of the computer karts' time, 1.07 in the middle. With more
 practice, the best runs of 7 saved challenges took 0.77 to 0.93, so the medals became harder in
 1.12 (they were 0.95, 1.05 and 1.2).
+
+With slow presets, gold at 0.90 was impossible on many stretches. So the patch raises the computer karts' lap time for these
+pairs, by 1 to 22 % (the most for *Snail* on Island). The limit is the top speed on a flat road or the best parts of
+all computer karts, whichever is faster. No gold is faster than this limit.
+
+With *Maximum Energy*, the calculated times did not work on Egypt, Mine, Castle and Swamp. Even bronze was 10 to 34 % faster than the
+best of 18 to 24 computer karts there. So these pairs have no medals.
 
 A seed stands for one of 400 starts and one of 250 lengths on its track. The starts are evenly spread over the track,
 and so are the lengths between the shortest and the longest one:
@@ -237,5 +260,9 @@ The draw of a daily challenge skips 53 of the 512 pairs of set and track, about 
 
 With the remaining pairs, the time over a stretch is 1.8 % off the computer karts' own time in
 the middle. Nine stretches in ten are within 6 %.
+
+The daily challenge also skips 14 of the 160 pairs of preset and track. There, the computer karts crawl, their times change
+much from race to race, or the pair has no medals. The tab *Random* still offers these pairs. The daily challenge skips *Snowman* on Swamp
+because a player needed 44 tries for 3 finished runs there, and gold stayed out of reach.
 
 How the patch does it: [How it works](how-it-works.md#challenges).

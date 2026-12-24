@@ -53,8 +53,8 @@ CHL_FIELDS = ("day", "seed", "best", "track", "metres", "start", "kmh", "char") 
 # "char": bits 0..7 who drove the best time, 8..15 the draw version, 16..23 the preset + 1 (0: a tuning set).
 CHL_VER_SHIFT, CHL_PRESET_SHIFT = 8, 16
 # A new file whenever its entries would be other challenges now: challenges.dat has seeds of the old draw, challenges2.dat
-# entries without a preset (both only before 1.14 was out). The patch leaves the old files alone.
-STR_CHL_FILE = "data\\Phantom\\challenges3.dat"
+# entries without a preset, challenges3.dat daily ones of another draw (all only before 1.14 was out). The patch leaves the old files alone.
+STR_CHL_FILE = "data\\Phantom\\challenges4.dat"
 STR_CHAL_FMT = "data\\Phantom\\chal-%u-%u.mhk2"    # seed, preset
 STR_CHAL_CUR = "data\\Phantom\\chal-current.mhk2"
 PAGE_CHL = 0x23
@@ -399,7 +399,7 @@ CH_PACE_SHAPE = (
 )
 # The best time of the day: in a highscore entry the game never reaches (50 cc, track 60).
 DAILY_ENTRY = 0x234 + 59 * 0xB4     # 2BB0h: marker, day, best time (float)
-DAILY_MAGIC = 0x33594144            # "DAY3" ("DAYC", "DAY2" before 1.14: best times of other draws)
+DAILY_MAGIC = 0x34594144            # "DAY4" ("DAYC", "DAY2", "DAY3" before 1.14: best times of other draws)
 # The preset and the driver chosen for random challenges, kept in settings.dat behind the best time of the day: bits 0..7
 # the preset, 8..15 the driver (7 and more: the player's own one, until another is chosen), 16..31 the marker.
 CH_PICK = DAILY_ENTRY + 0x10

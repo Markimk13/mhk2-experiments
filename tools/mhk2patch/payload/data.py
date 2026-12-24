@@ -3,7 +3,7 @@ import math
 import struct
 
 from ..consts import *
-from ..model import challenge_pace_cum, challenge_sets, limit_table, top_const, trophy_step
+from ..model import challenge_pace_cum, challenge_pace_laps, challenge_pace_rows, challenge_sets, limit_table, top_const, trophy_step
 from ..version import PATCH_VERSION
 from .common import *
 from .list_slots import LST_TAB
@@ -208,6 +208,10 @@ def emit_challenge_data(a):
     a.data(b"".join(n.encode().ljust(16, b"\0") for n in CH_CAR_NAMES), "the folders of the seven karts, 16 bytes each")
     a.label("ch_day_presets")
     a.data(bytes(CH_DAY_PRESETS), "the presets that a daily challenge can have")
+    a.label("ch_preset_out")
+    a.data(struct.pack("<8I", *CH_PRESET_OUT), "the presets that a daily challenge skips, 32 bits per track (bit = preset)")
+    a.label("ch_char_out")
+    a.data(bytes(CH_CHAR_OUT), "the drivers that a daily challenge skips, 8 bits per track (bit = driver)")
     a.label("ch_chal_cur")
     a.data(STR_CHAL_CUR.encode() + b"\0", "the phantom of the random challenge drawn last")
     a.label("chl_delete_file")
@@ -243,7 +247,7 @@ def emit_challenge_data(a):
     a.label("ch_medal_factors")
     a.data(struct.pack("<3f", *CH_MEDAL_FACTORS), "float %g, %g, %g: gold, silver, bronze on the reference time" % CH_MEDAL_FACTORS)
     a.label("ch_pace_pair")
-    a.data(b"".join(struct.pack("<%df" % CH_PACE_COLS, *laps, *presets) for laps, presets in zip(CH_PACE_PAIR, CH_PACE_PRESET)),
+    a.data(b"".join(struct.pack("<%df" % CH_PACE_COLS, *challenge_pace_laps(track)) for track in range(len(CH_PATHS))),
            "float: medals, lap time per track and tuning set, then preset (0: not measured), %d per track" % CH_PACE_COLS)
     a.label("ch_pair_out")
     a.data(struct.pack("<8Q", *CH_PAIR_OUT), "the sets the draw skips, 64 bits per track (bit = set)")
@@ -253,7 +257,9 @@ def emit_challenge_data(a):
     a.data(struct.pack("<7f", *CH_PACE_CHAR), "float: medals, factor per character")
     a.label("ch_cum_tab")
     a.data(b"".join(struct.pack("<65f", *cum) for cum in challenge_pace_cum()),
-           "float: medals, share of the lap time up to each 1/64 of the path, 65 per track")
+           "float: medals, share of the lap time up to each 1/64 of the path, 65 per track, then per pair of CH_PACE_OWN")
+    a.label("ch_cum_row")
+    a.data(b"".join(map(bytes, challenge_pace_rows())), "medals: the row of ch_cum_tab per track and column of ch_pace_pair")
 
 
 def emit_menu_data(a, version, hsv_all):

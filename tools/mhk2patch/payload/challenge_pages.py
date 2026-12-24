@@ -19,7 +19,9 @@ def ch_label(a, y, buf):                # Menu::AddLabel(text at [esp+buf], y + 
     a.call(ADD_LABEL)
 
 
-def ch_mod(a, n):                       # eax = edx = the next number % n (unsigned)
+def ch_mod(a, n, label=None):           # eax = edx = the next number % n (unsigned); label: of a loop that draws again
+    if label:
+        a.label(label)
     a.call("ch_next")
     a.raw("33 D2", "xor         edx,edx")
     a.raw("B9 " + _le(n), "mov         ecx,%s" % _imm(n))
@@ -79,11 +81,16 @@ def emit_draw(a):
         f"cmp eax,{len(TUNE_PRESETS)}; jb ch_draw_preset; mov eax,{TUNE_PRESET_DEFAULT}; jmp ch_draw_preset",               # (a damaged list file)
         f"ch_draw_daily:; mov eax,edx; shr eax,1; or eax,{CH_PAIR_KEY}; call ch_mix; xor eax,edx; push eax",       # bit 0: a preset
         f"mov eax,edx; or eax,{CH_DAY_KEY}; call ch_mix; mov [ebp+{at(a, CH_SEED)}],eax")
-    ch_mod(a, 7)
+    ch_mod(a, 7, "ch_draw_driver")
+    ins(a, f"mov ecx,[ebx+0x20]; movzx ecx,byte [ebp+ecx+{at(a, 'ch_char_out')}]")
+    a.raw("0F A3 C1", "bt          ecx,eax")
+    ins(a, "jb ch_draw_driver")                                      # a driver that a daily one skips on this track
     a.raw("89 43 58", "mov         dword ptr [ebx+58h],eax")         # player 1's character
     ins(a, "pop eax; test al,1; je ch_draw_set")
-    ch_mod(a, len(CH_DAY_PRESETS))
-    ins(a, f"movzx eax,byte [ebp+eax+{at(a, 'ch_day_presets')}]", f"ch_draw_preset:; mov [ebp+{at(a, CH_PRESET)}],eax; lea ecx,[eax+{CH_SET_COUNT}]; mov [ebp+{at(a, CH_SET)}],ecx",
+    ch_mod(a, len(CH_DAY_PRESETS), "ch_draw_day_preset")
+    ins(a, f"movzx eax,byte [ebp+eax+{at(a, 'ch_day_presets')}]; mov ecx,[ebx+0x20]; mov ecx,[ebp+ecx*4+{at(a, 'ch_preset_out')}]")
+    a.raw("0F A3 C1", "bt          ecx,eax")
+    ins(a, "jb ch_draw_day_preset", f"ch_draw_preset:; mov [ebp+{at(a, CH_PRESET)}],eax; lea ecx,[eax+{CH_SET_COUNT}]; mov [ebp+{at(a, CH_SET)}],ecx",
         f"shl eax,4; lea ecx,[ebp+eax+{at(a, 'tune_presets')}]; jmp ch_draw_values")
     a.label("ch_draw_set")
     ch_mod(a, CH_SET_COUNT)
@@ -115,7 +122,7 @@ def emit_draw(a):
     a.call("ch_medals")
     a.raw("C3", "ret")
 
-    # st0 = p (progress, 0 <= p < 1), ecx = track: st0 = the share of the lap time up to p
+    # st0 = p (progress, 0 <= p < 1), ecx = the row of ch_cum_tab (ch_cum_row): st0 = the share of the lap time up to p
     # (ch_cum_tab, between two of its 65 points). ebp = tune_T. Clobbers eax, edx.
     cum = tdisp(a, "ch_cum_tab")
     a.label("ch_cum")
@@ -162,8 +169,7 @@ def emit_draw(a):
     ins(a, f"imul ecx,[ebx+0x20],{CH_PACE_COLS}; add ecx,[ebp+{at(a, CH_SET)}]; cmp [ebp+ecx*4+{at(a, 'ch_pace_pair')}],0; jne ch_medals_known")
     for k in range(3):
         t_store(a, CH_MEDALS + 4 * k, 0)
-    ins(a, "ret", "ch_medals_known:")
-    a.raw("8B 4B 20", "mov         ecx,dword ptr [ebx+20h]")                  # the track
+    ins(a, "ret", f"ch_medals_known:; movzx ecx,byte [ebp+ecx+{at(a, 'ch_cum_row')}]")      # the shape: the track's, or the pair's own
     t_mem(a, "D9", 0, CH_START, "fld         dword ptr %s")
     t_mem(a, "D8", 0, CH_LEN, "fadd        dword ptr %s")                    # the end
     t_mem(a, "D8", 2, "ch_one", "fcom        dword ptr %s")
@@ -180,7 +186,7 @@ def emit_draw(a):
     a.call("ch_cum")
     a.raw("DE E9", "fsubp       st(1),st")                                   # share of the lap
     t_mem(a, "8B", 0, CH_SET, "mov         eax,dword ptr %s")
-    ins(a, f"imul ecx,ecx,{CH_PACE_COLS}; add ecx,eax")                           # the track's row + the set or the preset
+    ins(a, f"imul ecx,[ebx+0x20],{CH_PACE_COLS}; add ecx,eax")                           # the track's row + the set or the preset
     disp = tdisp(a, "ch_pace_pair")
     a.raw("D8 8C 8D " + _le(disp), "fmul        dword ptr [ebp+ecx*4+%08Xh]" % disp)
     disp = tdisp(a, "ch_pace_loss")
