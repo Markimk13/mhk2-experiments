@@ -423,7 +423,8 @@ class TwoPlayers(unittest.TestCase):
         from mhk2patch.texts import TEXTS, text_overrides
         for lang, t in TEXTS.items():
             texts = dict(text_overrides(lang, "1.14", lines_only=True))
-            self.assertEqual([texts[c.TXT_MODE_PLAYERS + k] for k in (0, 1)], list(t["mode_players"]))
+            self.assertEqual([texts[c.TXT_MODE_PLAYERS + k] for k in (0, 1)],
+                             ["<font 30px_redoutline>%s</font>" % name for name in t["mode_players"]])      # yellow like the game's headings there
             # the time to beat top right: the other player's name, not "Bestzeit"
             for k in (0, 1):
                 self.assertIn(t["tp_player"] % (k + 1), texts[c.TXT_TP_HUD_BEAT + k])

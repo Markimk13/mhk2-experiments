@@ -1019,7 +1019,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         *((n, "<valign center> <scale %s><marker> %s <marker></scale> " % (size, t[k])) for n, k, size in ((TXT_TP_NEW, "tp_new", 0.7), (TXT_TP_ABORT_PAGE, "tp_abort", 0.7), (TXT_TP_ROUND, "tp_round", 0.8), (TXT_TP_RESET, "tp_reset", 0.7))),
         (TXT_TP_CONF_TITLE, title % t["tp_conf"][0]), (TXT_TP_CONF_INFO, "<scale 0.7>%s</scale>" % t["tp_conf"][1]),
         *((TXT_TP_HUD_LEFT + k, name) for k, name in enumerate(t["tp_hud"])), *((TXT_TP_HUD_BEAT + k, "<scale 0.5>%s</scale>" % (t["tp_player"] % (k + 1))) for k in range(2)),
-        *((TXT_MODE_PLAYERS + k, name) for k, name in enumerate(t["mode_players"])), *((TXT_TP_R_TIME + k, "<scale 0.8>%s</scale>" % name if k else name) for k, name in enumerate(t["tp_r"])),
+        *((TXT_MODE_PLAYERS + k, "<font 30px_redoutline>%s</font>" % name) for k, name in enumerate(t["mode_players"])), *((TXT_TP_R_TIME + k, "<scale 0.8>%s</scale>" % name if k else name) for k, name in enumerate(t["tp_r"])),
         (TXT_TP_P_HEAD, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % t["tp_p"], t["tp_p_head"])),
         # the tab Level: the list and the pager (arrow items), how far, the rows
         (TXT_LV_LIST, "<scale 0.6><marker> %s 1-%d <marker></scale>" % (t["lv_tab"], LV_LEVELS)), (TXT_LV_LIST_MONTH, "<scale 0.6><marker> %s <marker></scale>" % t["lv_month"]),
