@@ -614,9 +614,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 ## Challenges
 
 - **Menu.** The page *Rennmodus* (menu page 4) is built by the game from a table. After that, the
-  patch turns its item 3, the label *Zwei Spieler*, into the button *Herausforderung* and adds
-  the label again behind the items. So the item numbers of the game's buttons stay the same. The
-  button opens the new menu page 30h, the tab *Level*. Its
+  patch changes its two labels (`mode_build`). Item 0, *Ein Spieler*, becomes the arrow item *1 Spieler* / *2 Spieler*, and item 3, *Zwei Spieler*,
+  the button *Herausforderung*. The two buttons of the other choice become empty labels: items 4 and 5, or 1 and 2. So the item
+  numbers of the game's buttons stay the same, and its own input code still starts them. `km_mode2` holds the choice and `km_modeit` the
+  item chosen last. Both live only in memory. The button opens the new menu page 30h, the tab *Level*, or page 31h for two players. Its
   texts are 150 to 176 in `text-20.csv`.
 - **The stretch.** A seed is T × 100000 + r with T = 1 to 8 (1.14). T − 1 is the track. 0 is no seed, and 9 is
   kept for a ninth track. The 100000 values of r are the pairs of 400 starts and 250 lengths, each pair once:
@@ -655,8 +656,13 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   while `km_tp` is set, `ch_promote` goes to `tp_promote`. That keeps the best time of the turn in `km_tptime` and copies the run to
   `data\Phantom\two-1.mhk2` or `two-2.mhk2`. It writes no list, no level, no daily entry and no medal. `km_tpphase` is 0 for the first turn, 1 for the second
   and 2 for the result.
-- **The clock of a turn** (1.14). `km_tpbase` holds the time of the tries before, `km_tpcur` the race time of the running one. `tp_left` is 90 s minus both.
-  `tp_score` compares the times in hundredths, cut as the game shows them. `two_player_round()` in the patcher is the same rule in Python.
+- **The clock of a turn** (1.14). `race_tick` hooks the update of the race state at 0x406ADA. The paused frames leave before it. It adds the frame time
+  to `km_tptaken` from the first countdown on (phase [state + 118h] = 1). The game limits a frame to 0.3 s, so loading adds almost nothing.
+  A game that is minimized, or not in front in full screen, runs no frames. Then the clock stands. `tp_left` is 90 s minus `km_tptaken`. When nothing is left before the green light, the hook jumps to the game's own way out of the race (0x406A5D). In phase 4,
+  behind the finish line, Enter shortens the wait of 4 s. In phase 5, `tp_page_left` writes the time left into the result page once a second.
+- **The display of a race of two** (1.14). `tp_hud` draws the time left with the game's own HUD font, in the middle at the top. The third row at the top
+  right (hook at 0x4195D2, `ch_hudbeat`) shows the other player's time. Without a time, the hook skips the row.
+- **The points of a round** (1.14). `tp_score` compares the times in hundredths, cut as the game shows them. `two_player_round()` in the patcher is the same rule in Python.
 - **The draw of a day.** `ch_draw` reads `CH_DAY`. The driver and the tuning values of a daily challenge come from an
   xorshift32 generator: `x ^= x << 13; x ^= x >> 17; x ^= x << 5`. It starts from the day with bit 31 set, through
   MurmurHash3's finalizer (`ch_mix`). The first number gives the character (% 7). Of the days 2n and 2n + 1, one has a
@@ -1298,5 +1304,5 @@ patch keeps its records.
   offset 0x2BAC. It holds the marker `DAY4` (up to 1.13 `DAYC`, for the old draw), the day (days since 1601, UTC) and the best time
   of that day (float, seconds). At + 10h (file offset 0x2BBC) is the choice for random challenges (1.14): the preset, the driver (255 = the
   player's own one) and `PC` in the upper 16 bits. At + 14h (file offset 0x2BC0) is `OFR3` while *Zufall* shows three offers. Any other value means
-  all presets. From + 18h (file offset 0x2BC4) are the values of *Zu zweit*: the marker `2PL1`, the points of both players, the player who starts (0 or 1) and
+  all presets. From + 18h (file offset 0x2BC4) are the values of the challenge of two players: the marker `2PL1`, the points of both players, the player who starts (0 or 1) and
   each player's driver, in the form of the choice for random challenges.

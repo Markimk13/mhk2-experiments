@@ -91,16 +91,16 @@ CHL_X_ROWS, CHL_X_TIME = -210.0, 622.0
 TXT_CHL_TIME = 119
 CHL_ITEM_SEED, CHL_ITEM_DELETE, CHL_ITEM_NEXT, CHL_ITEM_BACK = range(CHL_ROWS, CHL_ROWS + 4)      # CH_BTN_*
 # The tab row (1.14, user 2026-12-14: "they should be 3 tabs, täglich first and pre-selected"):
-# Level (since #45, the first one) | Täglich | Zufall | Gespeicherte | Zu zweit (#45 too) on top of the challenge pages. Page 22h shows
-# Täglich and Zufall (its items 0..4 are the tabs), the list page 23h Gespeicherte, page 30h Level and page 31h Zu zweit (there the tabs
-# follow Zurück, so the rows keep their item numbers). The active tab is orange, the others grey; the selection shows » «.
-CH_TAB_LEVEL, CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST, CH_TAB_TWO = range(5)
-CH_TABS = 5
+# Level (since #45, the first one) | Täglich | Zufall | Gespeicherte on top of the challenge pages. Page 22h shows Täglich and
+# Zufall (its items 0..3 are the tabs), the list page 23h the last and page 30h the first (there the tabs follow Zurück, so the rows keep
+# their item numbers). The active tab is orange, the others grey; the selection shows » «.
+CH_TAB_LEVEL, CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST = range(4)
+CH_TABS = 4
 CH_Y_TABS = 116
-CH_X_TABS = (-265.0, -152.0, -34.0, 114.0, 282.0)
+CH_X_TABS = (-250.0, -115.0, 30.0, 205.0)
 CHL_ITEM_TAB0 = CHL_ITEM_BACK + 1             # the list page's tabs
 CHL_ITEM_DRIVER = CHL_ITEM_TAB0 + CH_TABS      # ... and the row of the driver (none on an empty list)
-TXT_CH_TAB, TXT_CH_TAB_ON = 1310, 1315        # 1310..1314 the tabs, 1315..1319 the active one (1287..1294 until there were five)
+TXT_CH_TAB, TXT_CH_TAB_ON = 1287, 1291        # 1287..1290 the tabs, 1291..1294 the active one (730..735 until there were four)
 CH_TAB_SCALE, CH_TAB_GREY, CH_TAB_ORANGE = 0.8, "160 160 160 255", "255 170 0 255"
 # The question before a delete or an overwrite (issue #22): page 26h, built for CONF_KIND. Item 0
 # "Ja, löschen" / "Ja, überschreiben", item 1 "Abbrechen" (selected), then what it is about (the
@@ -109,7 +109,7 @@ PAGE_CONF = 0x26
 CONF_KIND = 0x008850A0          # 1 delete the saved challenge, 2 delete the own preset, 4 reset the stats,
                                 # 5 reset the achievements (1.13); up to 1.14-pre155 also 3 overwrite the own
                                 # preset, 6 reset the values to their preset
-CONF_TP_RESET = 3                # reset the points of "Zu zweit" (1.14)
+CONF_TP_RESET = 3                # reset the points of the two players (1.14)
 CONF_CHL, CONF_OWN_DELETE, CONF_ST_RESET, CONF_ACH_RESET = 1, 2, 4, 5
 CONF_ERW_RANDOM, CONF_ERW_STD = 7, 8      # "Zufall", "Standardwerte" of a tab over values that no preset has (1.14)
 CONF_ITEM_YES, CONF_ITEM_NO = 0, 1
@@ -152,17 +152,20 @@ TXT_CH_TOP = 763                # TXT_CH_VALUES, TXT_CH_TOP: a challenge's value
 TXT_CH_BEST_ANY, TXT_CH_BEST_ANY_NONE, TXT_CHL_COUNT, TXT_CH_DRAW_SEED = range(106, 110)
 CH_SWAP = (0x10, 0x1C, 0x20, 0x4C, 0x58) + tuple(0x2E4C + 4 * k for k in range(8))   # class, mode, track,
 # the 60 FPS switch, player 1's character, the eight tuning values (TUNE_VALUES)
-# The menu: page 4 ("Rennmodus") gets the button "Herausforderung" as its item 3 (the game's
-# label "Zwei Spieler" there becomes it, and the label comes again behind the game's items), which
-# opens the challenge page 22h with today's daily challenge drawn: the tabs, "Seed eingeben", "Speichern",
-# "Weiter", "Zurück" and the lines with the challenge. "Weiter" starts the race with the game's own start (0x4122E0).
+# The menu: page 4 ("Rennmodus"). The game's items: 0 the label "Ein Spieler", 1 Zeitfahren, 2 Meisterschaft, 3 the label "Zwei Spieler",
+# 4 Duell, 5 Meisterschaft, 6 Zurück, 7..9 the lines, 10 the title; its input goes by these numbers (1, 2, 4, 5: game mode 0..3). The patch
+# (1.14, #45): item 0 is the picker "1 Spieler" / "2 Spieler" (km_mode2), item 3 the button "Herausforderung", and of the game's two pairs
+# only the one of the choice shows, in the same places; the other pair is empty labels. "Herausforderung" opens the challenge pages, or
+# for two players page 31h. There "Weiter" starts the race with the game's own start (0x4122E0).
 PAGE_MODE, PAGE_CH = 4, 0x22
-MODE_ITEM_CH, MODE_Y_CH, MODE_Y_TWO = 3, 300, 350
-TXT_TWO_PLAYERS = 284
+MODE_ITEM_PLAYERS, MODE_ITEM_CH, MODE_ITEM_LINE = 0, 3, 8
+MODE_ITEMS = ((1, 2), (4, 5))                    # the game's pair for one player, for two
+MODE_Y = (230, 275, 320)                         # the pair, Herausforderung
+TXT_MODE_PLAYERS = 1310                          # 1310 "1 Spieler", 1311 "2 Spieler"
 # The two-player mode "Duell" (stock 285) is "Challenge" in the English game's text.csv, the name
 # of the patch's mode: the patch names it "Duel" (user, 2026-12-02)
 TXT_DUEL = 285
-CH_ITEM_LEVEL, CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST, CH_ITEM_TWO, CH_ITEM_SEED, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(9)   # 0..4 the tabs, then CH_BTN_*
+CH_ITEM_LEVEL, CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST, CH_ITEM_SEED, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(8)   # 0..3 the tabs, then CH_BTN_*
 CH_Y_LINES = (262, 300, 400, 440)    # seed or date, the values, the medals, the best time (without medals in their place)
 # The rows of the preset and of the driver (1.14, #45): on Zufall arrow items behind the buttons (left / right, a click on
 # an arrow, R, Entf), on Täglich labels, since the day fixes both. Gespeicherte has only the row of the driver
@@ -479,6 +482,10 @@ CH_HUDBEST_HOOK, CH_HUDBEST_ORIG, CH_HUDBEST_BACK = 0x0041965C, "8B 4C 86 18 51"
 # always equals the total: no lap time there (user 2026-12-23). The best time takes its line when no medal is left.
 CH_HUDLAP_HOOK, CH_HUDLAP_ORIG, CH_HUDLAP_BACK = 0x004193FA, "57 8D 54 24 28 6A 67", 0x00419401
 CH_HUDLAP_END = 0x004195D2
+# Two players (1.14, #45): the lap line is the player's own best time of the turn (with the game's text 104, "Bestzeit"), the third line the
+# time to beat of the other one, with the player's name; each one only when there is such a time.
+CH_HUDBEAT_HOOK, CH_HUDBEAT_ORIG, CH_HUDBEAT_BACK = CH_HUDLAP_END, "57 8D 4C 24 28 6A 68", 0x004195D9
+CH_HUDBEAT_END, TXT_HUD_BEST = 0x004197A4, 104          # behind the third line (ebp = 0Fh there)
 CH_HUDROW_HOOK, CH_HUDROW_ORIG, CH_HUDROW_BACK = 0x004195E6, "D9 44 24 10 D8", 0x004195F0
 HUD_ROW_LAP, HUD_ROW_BEST = 0x0059731C, 0x005965D8     # the game's floats 40.0 and 60.0
 # In a challenge the lap line is the next better medal than CH_BEST (user 2026-12-23): its name in its colour in place
@@ -518,7 +525,7 @@ LV_X_OFFERS = 186.0                                     # nearer to the middle t
 LV_PIC_DRIVER = (686.0, 300.0, 92.0, 92.0)              # the driver below the fourth row's time (CH_PICS)
 (TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, TXT_LV_STATUS_MONTH, TXT_LV_ROW, TXT_LV_ROW_LOCKED, TXT_LV_ROW_MONTH,
  TXT_LV_LOCKED, TXT_LV_LOCKED_BUTTON, TXT_LV_MEDALS, TXT_LV_SEED, TXT_LV_WHY, TXT_LV_P_LEVEL, TXT_LV_P_MONTH) = range(1295, 1310)
-# The tab "Zu zweit" (1.14, #45; payload/challenge_two.py, challenge_two_page.py): two players on one PC, one after the other, page 31h. A
+# The challenge of two players (1.14, #45; payload/challenge_two.py, challenge_two_page.py) on one PC, one after the other, page 31h. A
 # round: the same stretch and preset for both, TP_LIMIT seconds of driving for each. Its phases (km_tpphase): the starter picks the
 # preset and drives, the other one drives, the result.
 PAGE_TP = 0x31
@@ -538,10 +545,18 @@ FTOL = 0x0056055C                                       # st0 -> eax, cut (what 
 # seed; then the three offers, or the preset as a label.
 TP_ITEM_RESET, TP_ITEM_SEED = CHL_ITEM_DRIVER + 1, CHL_ITEM_DRIVER + 2
 assert TP_ITEM_SEED + 1 == LV_ITEM_OFFER0
-TP_Y_POINTS, TP_Y_STATUS, TP_Y_OFFERS, TP_Y_DRIVER, TP_LINES_DY, TP_Y_TIMES = 144, 186, 216, 247, -4, (396, 424)
-HUD_NO_TIME = 0xC0000000                                # -2.0 in place of a time top right: no text
+TP_Y_POINTS, TP_Y_STATUS, TP_Y_OFFERS, TP_Y_DRIVER, TP_LINES_DY, TP_Y_TIMES = 132, 176, 216, 247, -4, (396, 424)
+# The clock: from the first countdown of a turn on every frame counts (race_tick, in the race update behind its pause branch: no pause, no
+# loading), over the finish, the result pages and a restart. A countdown (or the camera before it) that still runs when the time is up
+# ends the turn as "Fertig" does (the race state's way out). Enter ends the wait of 4 s behind the finish line (+138h).
+RACE_TICK_HOOK, RACE_TICK_ORIG, RACE_TICK_BACK = 0x00406ADA, "39 AF 18 01 00 00", 0x00406AE0
+RACE_LEAVE = 0x00406A5D                                 # phase 3, the fade, the main menu; esi = 1.0
+PAGE_OVERLAY, PAGE_RLIST = 0x0E, 0x0F                   # the result overlay, the result list
+RACE_PHASE, RACE_FINISH_WAIT, RACE_MENU = 0x118, 0x138, 0x144
+TP_HUD_Y = 16.0                                         # the time left in the middle at the top (times the HUD's y scale)
 TP_R_Y = (210, 255, 300, 345)                           # the result: the time, the best one, the time left, the one to beat
 (TXT_TP_POINTS, TXT_TP_STARTS, TXT_TP_NEXT, TXT_TP_WINS, TXT_TP_TIE, TXT_TP_NOBODY, TXT_TP_TIME, TXT_TP_TIME_NONE,
  TXT_TP_RULES, TXT_TP_BROKEN, TXT_TP_NEW, TXT_TP_ABORT, TXT_TP_ROUND, TXT_TP_RESET, TXT_TP_CONF_TITLE, TXT_TP_CONF_INFO, TXT_TP_END,
  TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, TXT_TP_R_TIME, TXT_TP_R_BEST, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_BEAT, TXT_TP_P_HEAD,
  TXT_TP_ABORT_PAGE) = range(1320, 1346)                  # (the pause page has TXT_TP_ABORT in its own size)
+TXT_TP_HUD_BEAT = 1312                                  # 1312, 1313: the time to beat of player 1, 2

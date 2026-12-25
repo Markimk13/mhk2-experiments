@@ -45,7 +45,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     challenge_levels     the levels and the stretches of the month: their times, which are open
     challenge_level_page the tab Level
     challenge_two        two players one after the other: the round, its clock, the points
-    challenge_two_page   the tab Zu zweit
+    challenge_two_page   the page of a challenge of two players
     challenge_map        the track's minimap on the challenge pages
     variants_page        the page of an item's variants
     items_list           the settings per item of "Items": its list of presets, the grid

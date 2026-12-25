@@ -509,12 +509,14 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_lvbest", 4 * LV_KEYS + (LV_KEYS + 3) // 4 * 4),       # ... its best time, then who drove it (bytes)
             ("km_lvsav", 4 * LV_KEYS + (LV_KEYS + 3) // 4 * 4),        # ... the same under Gespeicherte (behind km_lvbest)
             ("km_lvmed", (LV_KEYS + 3) // 4 * 4),                      # ... its medal, LV_LOCKED
-            # the tab "Zu zweit" (challenge_two.py): 1 while it or its race is on; what ch_pick_get adds to CH_PICK (0: the player's own)
+            # the challenge of two players (challenge_two.py): 1 while its page or race is on; what ch_pick_get adds to CH_PICK (0: the player's own)
             ("km_tp", 4), ("km_tpoff", 4),
             # the round: its phase, its seed (0: none yet) and preset, per player the best time (float, 0: none) and its driver, who won
             ("km_tpphase", 4), ("km_tpseed", 4), ("km_tppreset", 4), ("km_tptime", 4 * 2), ("km_tpchar", 4 * 2), ("km_tpwin", 4),
-            # the clock (floats): the tries before, the one on the road; 1 from the grid to the finish
-            ("km_tpbase", 4), ("km_tpcur", 4), ("km_tprun", 4),
+            # the clock (float): the seconds of the turn so far; 1 from the grid to the finish; the item of the result page with the time
+            # left (0: none), the second it shows
+            ("km_tptaken", 4), ("km_tprun", 4), ("km_tplab", 4), ("km_tpsec", 4),
+            ("km_mode2", 4), ("km_modeit", 4),    # Rennmodus: 0 one player, 1 two; the item chosen last (0: none)
             ("km_tpnote", 4), ("km_tpghost", 4),                       # 1: the last round was broken off; the phantom's file (1, 2)
             ("km_lrt", 4),                # how long left or right is held (float, s)
             ("km_lrrate", 4),             # the rate of left and right in this frame (float, s)

@@ -1,4 +1,4 @@
-"""The question page before a delete or a reset (a saved challenge, an own preset, "Erweitert", the stats, the achievements, the points of "Zu zweit").
+"""The question page before a delete or a reset (a saved challenge, an own preset, "Erweitert", the stats, the achievements, the points of two players).
 """
 from ..asm import _imm, _le
 from ..consts import *

@@ -253,8 +253,11 @@ versions stay.
 - **Challenges:** the tab *Level* also has the 30 *stretches of the month*: the same for all players, new ones every month, all open.
   Each stretch has three offers of a preset, with a best time and a medal for each.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#stretches-of-the-month)
-- **Challenges:** the new last tab *Zu zweit* (2 players) is for two players on one PC, one after the other. Each has 1:30 minutes for the same
-  stretch, and the best time wins a point. The points stay in the save.
+- **Race mode:** a picker at the top of *Rennmodus* (race mode) chooses *1 Spieler* or *2 Spieler* (1 or 2 players). The page shows only the
+  buttons of that choice.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#where-to-find-it)
+- **Challenges:** with *2 Spieler*, *Herausforderung* (challenge) is for two players on one PC, one after the other. Each has 1:30 minutes in one
+  go for the same stretch, and the best time wins a point. The points stay in the save.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** after a race, the last button of the result page and of the pause page is *Herausforderungen* (challenges). It leads back
   to the tab and the challenge that you started from. Before, it led to the main menu.

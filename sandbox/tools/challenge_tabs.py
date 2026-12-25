@@ -64,7 +64,7 @@ def key(g, name):
 
 
 def tab0(g):
-    return P.CHL_ITEM_TAB0 if g.menu_state() in (P.PAGE_CHL, P.PAGE_LV, P.PAGE_TP) else 0
+    return P.CHL_ITEM_TAB0 if g.menu_state() in (P.PAGE_CHL, P.PAGE_LV) else 0
 
 
 def tabs(g):
@@ -196,7 +196,7 @@ NAMES = ("Seed eingeben", "Speichern / Löschen", "Weiter", "Zurück")
 
 
 def first(g):
-    return P.CHL_ITEM_SEED if g.menu_state() in (P.PAGE_CHL, P.PAGE_LV, P.PAGE_TP) else P.CH_ITEM_SEED
+    return P.CHL_ITEM_SEED if g.menu_state() in (P.PAGE_CHL, P.PAGE_LV) else P.CH_ITEM_SEED
 
 
 def tap(g, bits):
@@ -215,11 +215,12 @@ def to_tab(g, tab):
     """The tab by Enter on its name; from another page through page 4."""
     g.write(g.menu + 0x150, struct.pack("<f", 1e-6))            # a mouse moved before lets go (it is shown for 3 s)
     time.sleep(0.05)
-    pages = (P.PAGE_CH, P.PAGE_CHL, P.PAGE_LV, P.PAGE_TP)
+    pages = (P.PAGE_CH, P.PAGE_CHL, P.PAGE_LV)
     for _ in range(4):                                          # (a press can fall into the page change)
         if g.menu_state() not in pages:
             g.page(P.PAGE_MODE)
             time.sleep(0.3)
+            F.players(g, 0)
             press(g, P.MODE_ITEM_CH, wait=0.35)
         if g.menu_state() in pages:
             if where(g)[2] == tab:                              # (Enter on the active tab goes down)
@@ -259,11 +260,10 @@ def stays(g, out, what):
                     want = SEED
                 item = first(g) + want if isinstance(want, int) else tab0(g) + to
                 drawn = {P.CH_TAB_LEVEL: g.u32(P.CH_LEVEL) == 1 and now[4] == P.CH_LEVELS[0][0], P.CH_TAB_DAILY: now[4] == P.challenge_daily_seed(today()), P.CH_TAB_RANDOM: now[3] == 0 and now[4] != before[4],
-                         P.CH_TAB_LIST: not g.u32(P.CHL_COUNT) or (g.u32(P.CHL_SEL), i32(g, P.CH_SAVED)) == (0, g.u32(P.CHL_COUNT) - 1),
-                         P.CH_TAB_TWO: now[3] == 0 and now[4] != 0}[to]
+                         P.CH_TAB_LIST: not g.u32(P.CHL_COUNT) or (g.u32(P.CHL_SEL), i32(g, P.CH_SAVED)) == (0, g.u32(P.CHL_COUNT) - 1)}[to]
                 time.sleep(0.12)
                 check("%s: tab %d, %s on %s: tab %d, item %d" % (what, tab, "E" if way > 0 else "Q", NAMES[button] if isinstance(button, int) else button or "the tab", to, item),
-                      now[:3] == ({P.CH_TAB_LIST: P.PAGE_CHL, P.CH_TAB_LEVEL: P.PAGE_LV, P.CH_TAB_TWO: P.PAGE_TP}.get(to, P.PAGE_CH), item, to) and drawn and where(g) == now, "%r, %r" % (now, where(g)))
+                      now[:3] == ({P.CH_TAB_LIST: P.PAGE_CHL, P.CH_TAB_LEVEL: P.PAGE_LV}.get(to, P.PAGE_CH), item, to) and drawn and where(g) == now, "%r, %r" % (now, where(g)))
                 if way > 0:
                     g.shot(os.path.join(out, "7_%s_%d_%s.png" % (what.split()[0], to, "tab" if button is None else button)))
 
@@ -291,8 +291,8 @@ def seed_page(g, out, what):
             press(g, 0, key=0 if how == "back" else 1, wait=0.5)
             now = where(g)
             if how == "seed":
-                check("%s: tab %d: a seed: Zufall (Zu zweit: the same tab) with it, 'Weiter' selected" % (what, tab),
-                      now == ((P.PAGE_TP, P.CHL_ITEM_NEXT, P.CH_TAB_TWO) if tab == P.CH_TAB_TWO else (P.PAGE_CH, P.CH_ITEM_NEXT, P.CH_TAB_RANDOM)) + (0, 341720), repr(now))
+                check("%s: tab %d: a seed: Zufall with it, 'Weiter' selected" % (what, tab),
+                      now == (P.PAGE_CH, P.CH_ITEM_NEXT, P.CH_TAB_RANDOM, 0, 341720), repr(now))
             else:
                 check("%s: tab %d, %s: the same tab and challenge, 'Seed eingeben' selected" % (what, tab, how),
                       now == (before[0], first(g) + SEED) + before[2:] and i32(g, P.CH_ACTIVE) == 1 and (not row or g.u32(P.CHL_SEL) == 1), "%r -> %r" % (before, now))
@@ -328,8 +328,7 @@ def clicks(g, out, what):
             mouse(*spot(MID))
             time.sleep(0.2)
             g.write(C.MOUSE_INJ, struct.pack("<f", 0.0))            # it rests there, still shown
-            for _ in range(2 if tab == P.CH_TAB_LEVEL else 1):           # (Q from Level: Zu zweit, then Gespeicherte)
-                tap(g, 1 << (8 if tab == P.CH_TAB_LEVEL else 9))
+            tap(g, 1 << (8 if tab == P.CH_TAB_LEVEL else 9))
             time.sleep(0.6)
             check("%s: the mouse on Speichern, to Gespeicherte: not on Löschen" % what,
                   where(g)[:2] == (P.PAGE_CHL, P.CHL_ITEM_NEXT if g.u32(P.CHL_COUNT) else P.CHL_ITEM_SEED), repr(where(g)))
@@ -407,7 +406,7 @@ def enter(g, out, what="list"):
         before, n0 = state(g), sounds()
         key(g, "down")
         down, n1 = state(g), sounds()
-        want = P.LV_ITEM_LIST if tab == P.CH_TAB_LEVEL else P.CH_ITEM_NEXT if tab == P.CH_TAB_DAILY else P.CH_ITEM_MODE if tab == P.CH_TAB_RANDOM else P.LV_ITEM_OFFER0 if tab == P.CH_TAB_TWO else 0 if g.u32(P.CHL_COUNT) else P.CHL_ITEM_SEED
+        want = P.LV_ITEM_LIST if tab == P.CH_TAB_LEVEL else P.CH_ITEM_NEXT if tab == P.CH_TAB_DAILY else P.CH_ITEM_MODE if tab == P.CH_TAB_RANDOM else 0 if g.u32(P.CHL_COUNT) else P.CHL_ITEM_SEED
         check("%s: down: item %d, no click sound" % (name, want), down[1] == want and n1 == n0, "%r -> %r" % (before, down))
         for how, code in (("one-shot select", None), ("Enter", 0x0D), ("Space", 0x20)):
             put(g, tab0(g) + tab)
@@ -500,14 +499,9 @@ def run(g, out):
           where(g)[:3] == (P.PAGE_CHL, TAB_LIST_ITEM, P.CH_TAB_LIST), repr(where(g)))
     g.shot(os.path.join(out, "2_list.png"))
     key(g, "right")
-    two = (P.PAGE_TP, P.CHL_ITEM_TAB0 + P.CH_TAB_TWO, P.CH_TAB_TWO)
-    check("right on Gespeicherte: Zu zweit", where(g)[:3] == two, repr(where(g)))
-    key(g, "right")
-    check("right on Zu zweit: round to Level", where(g) == level, repr(where(g)))
+    check("right on Gespeicherte: round to Level", where(g) == level, repr(where(g)))
     key(g, "left")
-    check("left on Level: round to Zu zweit", where(g)[:3] == two, repr(where(g)))
-    key(g, "left")
-    check("left on Zu zweit: Gespeicherte", where(g)[:3] == (P.PAGE_CHL, TAB_LIST_ITEM, P.CH_TAB_LIST),
+    check("left on Level: round to Gespeicherte", where(g)[:3] == (P.PAGE_CHL, TAB_LIST_ITEM, P.CH_TAB_LIST),
           repr(where(g)))
     key(g, "left")
     b = where(g)
@@ -618,8 +612,7 @@ def run(g, out):
     race(g, out, "random", P.CH_ITEM_NEXT, g.u32(P.CH_SEED0))
     open_page(g)
     key(g, "left")
-    key(g, "left")
-    check("left twice on Level: the list page", g.menu_state() == P.PAGE_CHL)
+    check("left on Level: the list page", g.menu_state() == P.PAGE_CHL)
     key(g, "down")
     key(g, "down")                               # the second entry
     seed = g.u32(P.CH_SEED0)

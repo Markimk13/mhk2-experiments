@@ -378,7 +378,7 @@ class Levels(unittest.TestCase):
 
 
 class TwoPlayers(unittest.TestCase):
-    """The tab Zu zweit (#45): the round's points, its place in the save, its page."""
+    """Two players (#45): the round's points, its place in the save, its page, the picker on Rennmodus."""
 
     def test_cents(self):
         cents = model.two_player_cents
@@ -401,7 +401,7 @@ class TwoPlayers(unittest.TestCase):
         self.assertGreaterEqual(c.TP_SAVE, c.CH_MODE + 4)
         self.assertLessEqual(c.TP_PICKS + 8, c.DAILY_ENTRY + 0xB4)
         self.assertEqual((c.TP_ITEM_RESET, c.TP_ITEM_SEED, c.LV_ITEM_OFFER0), tuple(range(c.CHL_ITEM_DRIVER + 1, c.CHL_ITEM_DRIVER + 4)))
-        ys = (c.CH_Y_TABS, c.TP_Y_POINTS, c.TP_Y_STATUS, c.TP_Y_OFFERS, c.TP_Y_DRIVER, c.CH_Y_LINES[1] + c.TP_LINES_DY) + c.TP_Y_TIMES + (c.CH_Y_BOTTOM,)
+        ys = (c.TP_Y_POINTS, c.TP_Y_STATUS, c.TP_Y_OFFERS, c.TP_Y_DRIVER, c.CH_Y_LINES[1] + c.TP_LINES_DY) + c.TP_Y_TIMES + (c.CH_Y_BOTTOM,)
         self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)
         # the points stand on one line with the names, larger than them
         from mhk2patch.texts import text_overrides
@@ -417,6 +417,29 @@ class TwoPlayers(unittest.TestCase):
                 self.assertRegex(short, r"[^, ]</scale>$")
                 self.assertRegex(text, "^" + re.escape(short[:-len("</scale>")]) + r",( |<br>)</scale>$")
         self.assertTrue(all(b - a >= 28 for a, b in zip(c.TP_R_Y + (c.RS_Y_TP, 440), c.TP_R_Y[1:] + (c.RS_Y_TP, 440))))
+
+    def test_texts(self):
+        from mhk2patch import consts as c
+        from mhk2patch.texts import TEXTS, text_overrides
+        for lang, t in TEXTS.items():
+            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            self.assertEqual([texts[c.TXT_MODE_PLAYERS + k] for k in (0, 1)], list(t["mode_players"]))
+            # the time to beat top right: the other player's name, not "Bestzeit"
+            for k in (0, 1):
+                self.assertIn(t["tp_player"] % (k + 1), texts[c.TXT_TP_HUD_BEAT + k])
+            self.assertEqual(texts[c.TXT_TP_HUD_LEFT] % (1, 5), "1:05")
+            # the mode goes by its button's name everywhere: the page is titled like it, the pause page says so
+            self.assertIn(t["ch_mode"] + ":", texts[c.TXT_TP_P_HEAD])
+            self.assertNotIn("Zu zweit", "".join(texts.values()))
+
+    def test_race_mode_page(self):
+        from mhk2patch import consts as c
+        # the game's items and its input's numbers: 1, 2 one player, 3 its second label, 4, 5 two players, 6 Zurück, 7..9 the lines
+        items = sorted(sum(c.MODE_ITEMS, ()) + (c.MODE_ITEM_PLAYERS, c.MODE_ITEM_CH, 6))
+        self.assertEqual(items, list(range(7)))
+        self.assertIn(c.MODE_ITEM_LINE, (7, 8, 9))
+        ys = (160, 205) + c.MODE_Y + (510,)                    # the picker, the line below it, the line above Zurück
+        self.assertTrue(all(b - a >= 20 for a, b in zip(ys, ys[1:])), ys)
 
 
 class TwoPlayersInput(unittest.TestCase):
@@ -434,7 +457,7 @@ class TwoPlayersInput(unittest.TestCase):
 
 
 class Tabs(unittest.TestCase):
-    """The tab row of the challenge pages (1.14): Level | Täglich | Zufall | Gespeicherte | Zu zweit."""
+    """The tab row of the challenge pages (1.14): Level | Täglich | Zufall | Gespeicherte."""
 
     def test_texts(self):
         from mhk2patch.consts import CH_TAB_GREY, CH_TAB_ORANGE, CH_TABS, TXT_CH_TAB, TXT_CH_TAB_ON
@@ -442,7 +465,7 @@ class Tabs(unittest.TestCase):
         self.assertEqual(TXT_CH_TAB_ON, TXT_CH_TAB + CH_TABS)          # ch_tabs adds CH_TABS for the active one
         for lang, t in TEXTS.items():
             texts = dict(text_overrides(lang, "1.14", lines_only=True))
-            for k, name in enumerate(("lv_tab", "ch_daily", "ch_random", "ch_list", "tp_tab")):
+            for k, name in enumerate(("lv_tab", "ch_daily", "ch_random", "ch_list")):
                 for base, color in ((TXT_CH_TAB, CH_TAB_GREY), (TXT_CH_TAB_ON, CH_TAB_ORANGE)):
                     text = texts[base + k]
                     self.assertIn(t[name], text, lang)
@@ -451,10 +474,10 @@ class Tabs(unittest.TestCase):
 
     def test_items(self):
         from mhk2patch.consts import (CH_ITEM_DAILY, CH_ITEM_LEVEL, CH_ITEM_LIST, CH_ITEM_RANDOM, CH_TAB_DAILY, CH_TAB_LEVEL,
-                                      CH_ITEM_TWO, CH_TAB_LIST, CH_TAB_RANDOM, CH_TAB_TWO, CH_TABS, CH_X_TABS, CHL_ITEM_BACK, CHL_ITEM_TAB0)
-        # page 22h: the tabs are items 0..4 in the order of the row (ch_tab_go, tab_side)
-        self.assertEqual((CH_ITEM_LEVEL, CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST, CH_ITEM_TWO), (CH_TAB_LEVEL, CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST, CH_TAB_TWO))
-        self.assertEqual((CH_TAB_LEVEL, CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST, CH_TAB_TWO, CH_TABS), (0, 1, 2, 3, 4, 5))
+                                      CH_TAB_LIST, CH_TAB_RANDOM, CH_TABS, CH_X_TABS, CHL_ITEM_BACK, CHL_ITEM_TAB0)
+        # page 22h: the tabs are items 0..3 in the order of the row (ch_tab_go, tab_side)
+        self.assertEqual((CH_ITEM_LEVEL, CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST), (CH_TAB_LEVEL, CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST))
+        self.assertEqual((CH_TAB_LEVEL, CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST, CH_TABS), (0, 1, 2, 3, 4))
         self.assertEqual(list(CH_X_TABS), sorted(CH_X_TABS))
         # page 23h: behind "Zurück"; the input compares with 8-bit immediates
         self.assertEqual(CHL_ITEM_TAB0, CHL_ITEM_BACK + 1)

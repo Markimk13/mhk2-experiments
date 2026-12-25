@@ -96,7 +96,6 @@ def emit_race(a):
     disp = tdisp(a, CH_CAN)
     a.raw("C7 85 %s 01 00 00 00" % _le(disp), "mov         dword ptr [ebp+%08Xh],1" % disp)
     a.label("ch_finish_has_can")
-    ins(a, f"mov eax,[esi+0x250]; mov [ebp+{at(a, 'km_tpcur')}],eax")       # the clock of two players
     a.raw("D9 86 24 02 00 00", "fld         dword ptr [esi+00000224h]")
     a.raw("D9 C0", "fld         st(0)")
     t_mem(a, "D8", 4, CH_LAST, "fsub        dword ptr %s")
@@ -427,8 +426,8 @@ def emit_result(a):
     a.jmp(CH_HUDLAP_BACK)
     a.label("ch_hudlap_none")
     a.jmp(CH_HUDLAP_END)
-    # two players: the time left
-    ins(a, f"ch_hudlap_two:; call tp_left; pop ebp; push edi; lea edx,[esp+0x28]; test eax,eax; mov eax,{TXT_TP_HUD_LEFT}; jne ch_hudlap_left; mov eax,{TXT_TP_HUD_LAST}", "ch_hudlap_left:; push eax")
+    # two players: the own best time of the turn
+    ins(a, f"ch_hudlap_two:; call tp_own; pop ebp; test eax,eax; je ch_hudlap_none; push edi; lea edx,[esp+0x28]; push {TXT_HUD_BEST}")
     a.jmp(CH_HUDLAP_BACK)
     ins(a, "ch_hudlap_game:; pop ebp")
     a.raw("57", "push        edi")                                               # displaced
@@ -443,21 +442,26 @@ def emit_result(a):
     a.call("tune_base")
     t_active(a)
     a.jcc_short("je", "ch_hudmed_done")
-    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je ch_hudmed_medal; call tp_left; mov ecx,eax; test eax,eax; jne ch_hudmed_done; mov ecx,{HUD_NO_TIME}; jmp ch_hudmed_done",
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je ch_hudmed_medal; call tp_own; mov ecx,eax; jmp ch_hudmed_done",
         f"ch_hudmed_medal:; call ch_next_medal; mov ecx,[ebp+eax*4+{at(a, CH_MEDALS)}]", "ch_hudmed_done:; pop ebp; push ecx")    # displaced
     a.jmp(CH_HUDMED_BACK)
 
-    # ... and its text (in place of the call of HUD_TIME_TEXT): the menu's; nothing for HUD_NO_TIME (two players, the time is up).
+    # ... and its text (in place of the call of HUD_TIME_TEXT): the menu's.
     a.label("ch_hudtime")
     a.raw("55", "push        ebp")
     a.call("tune_base")
     t_active(a)
     a.raw("5D", "pop         ebp")
     a.jcc_near("je", HUD_TIME_TEXT)
-    ins(a, f"cmp [esp+8],{HUD_NO_TIME}; jne. ch_hudtime_text; push ebp; call tune_base; lea eax,[ebp+{at(a, 'ch_no_file')}]; pop ebp; mov ecx,[esp+4]; push eax")
-    a.call(STR_CTOR)
-    ins(a, "mov eax,[esp+4]; ret 8", "ch_hudtime_text:")
     a.jmp(TIME_TEXT)
+
+    # The third line top right: for two players the time to beat of the other one, or no line.
+    ins(a, f"ch_hudbeat:; push ebp; call tune_base; cmp [ebp+{at(a, 'km_tp')}],0; jne ch_hudbeat_two; pop ebp; push edi; lea ecx,[esp+0x28]; push {TXT_HUD_BEST}")    # displaced
+    a.jmp(CH_HUDBEAT_BACK)
+    ins(a, f"ch_hudbeat_two:; call tp_beat; pop ebp; test eax,eax; je ch_hudbeat_none; lea eax,[edx+{TXT_TP_HUD_BEAT}]; push edi; lea ecx,[esp+0x28]; push eax")
+    a.jmp(CH_HUDBEAT_BACK)
+    ins(a, "ch_hudbeat_none:; mov ebp,15")
+    a.jmp(CH_HUDBEAT_END)
 
     # The height of the best time's line: with gold in a challenge that of the lap line. st0 = the height
     # times the HUD's scale; eax = the text: kept.
@@ -701,9 +705,9 @@ def emit_pause(a):
     a.raw("83 C4 20", "add         esp,20h")
     a.jmp("pause_ch_head")
     a.label("pause_ch_random")
-    # two players: who drives, the time left (its string at +0)
-    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je pause_ch_seed; call tp_left; mov edx,esp; call tp_time_text; push eax; call tp_now; inc eax; push eax",
-        f"push {TXT_TP_P_HEAD}; lea eax,[esp+0x6C]; push eax; call tune_printf; add esp,16; mov edi,1; jmp. pause_ch_head", "pause_ch_seed:")
+    # two players: who drives, the time left
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je pause_ch_seed; call tp_left_ms; push edx; push eax; call tp_now; inc eax; push eax",
+        f"push {TXT_TP_P_HEAD}; lea eax,[esp+0x70]; push eax; call tune_printf; add esp,20; xor edi,edi; jmp. pause_ch_head", "pause_ch_seed:")
     push_seed(a)
     # a level or a stretch of the month: its number in front of the seed
     ins(a, f"mov eax,[ebp+{at(a, CH_LEVEL)}]; test eax,eax; je pause_ch_other; mov ecx,{TXT_LV_P_LEVEL}; cmp eax,256; jb pause_ch_number; mov ecx,{TXT_LV_P_MONTH}",

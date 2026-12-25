@@ -288,6 +288,8 @@ def site_patches(labels):
     jump(CH_HUDLAP_HOOK, CH_HUDLAP_ORIG, "ch_hudlap", "challenge: the next medal top right in place of the lap time, with gold no such line")
     jump(CH_HUDMED_HOOK, CH_HUDMED_ORIG, "ch_hudmed", "challenge: the next medal's time top right")
     retarget(CH_HUDTIME_CALL, HUD_TIME_TEXT, "ch_hudtime", "challenge: the next medal's time as the menu writes it")
+    jump(CH_HUDBEAT_HOOK, CH_HUDBEAT_ORIG, "ch_hudbeat", "two players: the time to beat top right, or no such line")
+    jump(RACE_TICK_HOOK, RACE_TICK_ORIG, "race_tick", "two players: the clock of the turn")
     jump(CH_HUDROW_HOOK, CH_HUDROW_ORIG, "ch_hudrow", "challenge: with gold the best time top right in the lap time's line")
     jump(CH_MAP_HOOK, "C7 44 01 F4 C0 C0 C0 FF", "ch_mapcol", "challenge: the stretch in colour on the minimap")
     for va in TOP_FIVE_CALLS:

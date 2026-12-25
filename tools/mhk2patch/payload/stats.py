@@ -639,6 +639,8 @@ def emit_popup(a):
     a.call("st_frame")
     a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")              # the x of "Runde"
     a.call("dbg_hud")
+    a.raw("8B 0C 24", "mov         ecx,dword ptr [esp]")              # the y scale
+    a.call("tp_hud")
     a.call("st_pop")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_near("js", "st_hud_done")

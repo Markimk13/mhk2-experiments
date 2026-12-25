@@ -1,17 +1,19 @@
-"""The tab "Zu zweit" of the challenges (1.14, issue #45) in a sandbox game: two players, one after the other. No keyboard, focus or mouse.
-usage: challenge_two.py <build dir> <out dir> [--prepared] [prep] [look] [keys] [round] [clock] [ends] [save] [reset] [others] [mouse]     (German or English build)
+"""The challenge of two players (Rennmodus: "2 Spieler", Herausforderung; 1.14, issue #45) in a sandbox game: two players, one after the other. No keyboard, focus or mouse.
+usage: challenge_two.py <build dir> <out dir> [--prepared] [prep] [mode] [look] [keys] [round] [clock] [ends] [save] [reset] [others] [mouse] [hud]     (German or English build)
 
+mode    the picker "1 Spieler / 2 Spieler" on Rennmodus: keys and mouse, the items of both choices, the game's own two, the way back.
 look    pictures of the page in every phase, the question, the race, the result pages, the pause page.
-keys    the way of the keys over the page in each phase; Q / E from every button; R / Entf; a typed seed.
+keys    the way of the keys over the page in each phase; Q / E do nothing; R / Entf; a typed seed.
 round   whole rounds: who starts, the same stretch and preset for both, each one's driver, player 1's phantom with player 1's driver for
         player 2; who wins: both times, the same time, one missing, both missing; the points and the next starter against two_player_round().
-clock   what counts: the driving; not the countdown, the pause, the result pages; a restart; the time up in a try, between two tries,
-        no other try then; TIME_TEXT and tp_cents against two_player_cents().
+clock   the time runs from the first countdown on: race, finish, result pages (shown there), restart, next countdown; not in the pause;
+        Enter behind the finish line; the time up in a try, on the result list, in a countdown; TIME_TEXT and tp_cents against two_player_cents().
 ends    a round broken off by the pause page and by "Runde abbrechen": it does not count, the same player starts; the tab left and opened.
 save    the points and the starter after the game was closed and started again; an old save; a round left open is gone.
 reset   "Punkte zurücksetzen": no, yes.
 others  what a round may not change: the player's own best times, phantoms, lists, choice, challenge counters; the other tabs behind it.
-mouse   the buttons, the offers and the tabs with the test build's simulated mouse.
+hud     pictures of the race's display: both turns with and without a time, the countdown; --res WxH: another window.
+mouse   the buttons and the offers with the test build's simulated mouse.
 
 Up to three at once: each process claims its own game folder (game, game2, game3; MHK2_GAME picks one) and prepares the test build there.
 prep      only prepares the test build in this process's folder.
@@ -39,10 +41,10 @@ import ghostlib as G
 import ghosttest as T
 import harness as H
 import pause_look as PL
+import prep_fps as PF
 from mhk2patch import model
 
 P, check, press, i32, f32 = F.P, F.check, F.press, F.i32, F.f32
-TAB = P.CHL_ITEM_TAB0 + P.CH_TAB_TWO
 SEED, MID, NEXT, BACK, DRIVER, RESET, OFFER0 = (P.CHL_ITEM_SEED, P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT, P.CHL_ITEM_BACK, P.CHL_ITEM_DRIVER, P.TP_ITEM_RESET,
                                                P.LV_ITEM_OFFER0)
 STRAIGHT = 341720                          # a stretch that begins on a straight: the test does not steer
@@ -104,7 +106,9 @@ def text(n, *args):
 
 
 def open_tab(g):
-    TB.to_tab(g, P.CH_TAB_TWO)
+    F.open_two(g)
+    if g.menu_state() != P.PAGE_TP:
+        raise SystemExit("FAIL: page %02X instead of the page of two" % g.menu_state())
 
 
 def fresh(g, points_=(0, 0), start=0):
@@ -273,7 +277,7 @@ def turn_of(g, seconds, char=None, name=None):
     if name:
         shot(g, name + "_race")
     if seconds is None:                              # the time runs out, the pause page ends the turn
-        g.write(fld("km_tpbase"), struct.pack("<f", P.TP_LIMIT))
+        g.write(fld("km_tptaken"), struct.pack("<f", P.TP_LIMIT))
         time.sleep(0.2)
         menu, page, its = pause(g, name and name + "_pause_up")
         check("the time is up: no restart on the pause page, 'Fertig'", (page, its[5][0], C.untag(its[5][1]).strip(), its[6][1]) == (0x0B, 0, "", text(P.TXT_TP_END)), repr(its[4:7]))
@@ -386,7 +390,7 @@ def rounds(g):
                 start(g)
                 check("no time of the first player: no phantom of theirs", km(g, "km_tptime", who) == 0 and i32(g, P.CH_BEST) == 0 and phantom(g) is None and km(g, "km_tpghost") == 0)
                 if second is None:
-                    g.write(fld("km_tpbase"), struct.pack("<f", P.TP_LIMIT))
+                    g.write(fld("km_tptaken"), struct.pack("<f", P.TP_LIMIT))
                     time.sleep(0.2)
                     pause_leave(g, pause(g)[0])
                 else:
@@ -410,72 +414,139 @@ def rounds(g):
 
 
 def left(g):
-    return P.TP_LIMIT - kf(g, "km_tpbase") - kf(g, "km_tpcur")
+    return P.TP_LIMIT - kf(g, "km_tptaken")
+
+
+def phase_of(g):
+    """The race state's phase (0 camera, 1 countdown, 2 race, 3 way out, 4 behind the finish, 5 result pages)."""
+    return g.u32(g.u32(g.u32(0x5E851C) + 4) + P.RACE_PHASE)
+
+
+def until(g, phase, t=30):
+    t0 = time.time()
+    while phase_of(g) != phase and time.time() - t0 < t:
+        time.sleep(0.01)
+    check("phase %d reached" % phase, phase_of(g) == phase, "%d" % phase_of(g))
+
+
+def runs(g, what, seconds):
+    a, t0 = left(g), time.time()
+    time.sleep(seconds)
+    b, t1 = left(g), time.time()
+    check("%s: the time runs (%.2f s in %.2f s)" % (what, a - b, t1 - t0), abs((a - b) - (t1 - t0)) < 0.25)
+
+
+def ms(t):
+    return divmod(int(t + 0.99), 60)
+
+
+def list_says_left(g, what):
+    for _ in range(3):                                # (the text changes once a second)
+        a = left(g)
+        its = [t for _, t in PL.items(g, g.overlay())]
+        if int(a + 0.99) == int(left(g) + 0.99):
+            break
+    check("%s: the time left on it" % what, any(text(P.TXT_TP_R_LEFT, *ms(max(0, a + d))) in its for d in (0, 0.05)), "%.2f %r" % (a, its))
+
+
+def to_countdown(g):
+    n0 = g.init_count()
+    press(g, NEXT, wait=0.2)
+    while g.init_count() == n0:
+        time.sleep(0.05)
+    check("the loading and the camera take nothing", P.TP_LIMIT - 0.1 < left(g) <= P.TP_LIMIT and phase_of(g) in (0, 1), "%.2f, phase %d" % (left(g), phase_of(g)))
+    g.write(P.CH_LEN, struct.pack("<f", 0.012))
+    until(g, 1)
 
 
 def clock(g):
     fresh(g)
-    n0 = g.init_count()
-    press(g, NEXT, wait=0.2)
-    while g.init_count() == n0:
-        time.sleep(0.2)
-    g.write(P.CH_LEN, struct.pack("<f", 0.012))
-    time.sleep(1.0)
-    check("the countdown: the whole time is left", left(g) == P.TP_LIMIT and f32(g, g.u32(0x5E8520) + 0x20) <= 0, "%.2f" % left(g))
+    to_countdown(g)
+    runs(g, "the countdown", 1.0)
     shot(g, "clock_countdown")
     wait_go(g)
-    t0, a = f32(g, g.u32(0x5E8520) + 0x20), left(g)
-    time.sleep(3.0)
-    t1, b = f32(g, g.u32(0x5E8520) + 0x20), left(g)
-    check("in the race the time runs like the race clock", abs((a - b) - (t1 - t0)) < 0.1, "%.2f %.2f" % (a - b, t1 - t0))
+    runs(g, "the race", 3.0)
     menu, _, its = pause(g)
     a = left(g)
     time.sleep(3.0)
     check("the pause takes no time", left(g) == a, "%.2f %.2f" % (a, left(g)))
-    check("the pause page: 'Runde abbrechen', the restart is there", its[6][1] == text(P.TXT_TP_ABORT) and its[5][0] == 1 and any(text(P.TXT_TP_P_HEAD, 1, F.time_text(a)) == t for _, t in its), repr(its))
+    check("the pause page: 'Runde abbrechen', the restart is there", its[6][1] == text(P.TXT_TP_ABORT) and its[5][0] == 1 and any(text(P.TXT_TP_P_HEAD, 1, *ms(a)) == t for _, t in its), repr(its))
     begin(g, lambda: pause_press(g, menu, 5))
-    check("a restart: the broken try has taken its time", abs(kf(g, "km_tpbase") - (P.TP_LIMIT - a)) < 0.05 and P.TP_LIMIT - left(g) < P.TP_LIMIT - a + 0.6, "%.2f, base %.2f" % (left(g), kf(g, "km_tpbase")))
-    base = kf(g, "km_tpbase")
-    run = drive(g, 0.0)
+    check("a restart: the clock went on", P.TP_LIMIT / 2 < left(g) < a - 1.0, "%.2f after %.2f" % (left(g), a))
+    throttle(g, 1.0)
+    until(g, 4, 60)
+    throttle(g, 0.0)
+    run = f32(g, g.gp + P.PHANTOM_RUN + 0x58)
+    runs(g, "behind the finish line", 1.0)
+    until(g, 5)
+    runs(g, "the first result page", 1.5)
+    list_says_left(g, "the first result page")
+    shot(g, "clock_overlay")
+    g.select(0)
+    time.sleep(0.8)
+    runs(g, "the result list", 2.5)
+    list_says_left(g, "the result list")
     a = left(g)
-    check("the finish: base and this run", abs(P.TP_LIMIT - a - base - run) < 0.03, "%.3f %.3f %.3f" % (a, base, run))
-    its = [t for _, t in PL.items(g, g.overlay())]
-    check("the result list says the time left", text(P.TXT_TP_R_LEFT) % F.time_text(a) in its, repr(its))
-    time.sleep(2.5)
-    check("the result pages take no time", left(g) == a)
     begin(g, lambda: g.select(0))
-    check("another try: the clock goes on", abs(kf(g, "km_tpbase") - base - run) < 0.03, "%.3f" % kf(g, "km_tpbase"))
+    check("another try: the clock went on", left(g) < a - 1.0, "%.2f after %.2f" % (left(g), a))
+    # Enter behind the finish line
+    throttle(g, 1.0)
+    until(g, 4, 60)
+    throttle(g, 0.0)
+    a = left(g)
+    TB.real_press(g, 0x0D)
+    until(g, 5)
+    check("Enter ends the wait behind the finish line", a - left(g) < 3.0, "%.2f s" % (a - left(g)))
     # the time is up in the middle of a try: it may be finished, it counts, no other one
+    g.select(0)
+    time.sleep(0.5)
+    begin(g, lambda: g.select(0))
     best = kf(g, "km_tptime", 0)
     set_time(g, 0, best + 60)
-    g.write(fld("km_tpbase"), struct.pack("<f", P.TP_LIMIT - 1.0 - kf(g, "km_tpcur")))
-    time.sleep(1.6)
-    check("the time is up, the race goes on", left(g) < 0 and km(g, "km_tprun") == 1)
+    g.write(fld("km_tptaken"), struct.pack("<f", P.TP_LIMIT - 0.8))
+    time.sleep(1.4)
+    check("the time is up, the race goes on", left(g) < 0 and phase_of(g) == 2, "%.2f" % left(g))
     shot(g, "clock_last")
     run = drive(g, 0.0, to_list=False)
     check("the running try counts", abs(kf(g, "km_tptime", 0) - run) < 1e-4)
     shot(g, "clock_up_overlay")
-    its = PL.items(g, g.overlay())
-    print("the overlay's items", its)
     g.select(0)
     time.sleep(0.8)
     shot(g, "clock_up_list")
-    its = PL.items(g, g.overlay())
-    check("no other try: 'Rennen wiederholen' is gone, 'Fertig' selected", its[0][0] == 0 and C.untag(its[0][1]).strip() == "" and i32(g, H_SEL(g)) == 2 and its[2][1] == text(P.TXT_TP_END)
-          and text(P.TXT_TP_R_OVER) in [t for _, t in its], repr((i32(g, H_SEL(g)), its)))
-    n0, t0 = g.init_count(), kf(g, "km_tpbase")
-    g.write(H_SEL(g), struct.pack("<i", 0))
-    time.sleep(0.2)
-    check("item 0 cannot be selected", i32(g, H_SEL(g)) == 2 and (g.init_count(), kf(g, "km_tpbase")) == (n0, t0))
+    no_more(g, "the result list")
     out_of_race(g)
     check("player 2 has the whole time", km(g, "km_tpphase") == P.TP_SECOND and left(g) == P.TP_LIMIT)
-    # the time is up exactly between two tries
+    # the time ends on the result list: no other try from there
     start(g)
-    g.write(fld("km_tpbase"), struct.pack("<f", P.TP_LIMIT - 60))
     drive(g, 0.0)
-    g.write(fld("km_tpbase"), struct.pack("<f", P.TP_LIMIT - kf(g, "km_tpcur")))
-    check("not a hundredth left", left(g) <= 1e-4)
+    check("the result list with time left: another try", PL.items(g, g.overlay())[0][0] == 1)
+    g.write(fld("km_tptaken"), struct.pack("<f", P.TP_LIMIT - 1.0))
+    time.sleep(1.6)
+    shot(g, "clock_ends_on_list")
+    no_more(g, "the time ends on the result list")
     out_of_race(g)
+    check("both have driven: the result", km(g, "km_tpphase") == P.TP_RESULT)
+    # the time ends in a countdown: no try, the turn is over; without a time and with one
+    for tries in (0, 1):
+        press(g, NEXT, wait=0.5)
+        type_seed(g, STRAIGHT)
+        who = turn(g)
+        if tries:
+            start(g)
+            drive(g, 0.0)
+            t = kf(g, "km_tptime", who)
+            g.select(0)
+            until(g, 1)
+        else:
+            to_countdown(g)
+        n0 = g.init_count()
+        g.write(fld("km_tptaken"), struct.pack("<f", P.TP_LIMIT - 0.3))
+        check("the time ends in a countdown (%d tries before): out of the race" % tries, bool(g.wait_menu(n0)))
+        time.sleep(0.8)
+        check("... the other player's turn, the time so far counts", (g.menu_state(), km(g, "km_tpphase"), km(g, "km_tpnote")) == (P.PAGE_TP, P.TP_SECOND, 0)
+              and kf(g, "km_tptime", who) == (t if tries else 0), "%02X %d %.2f" % (g.menu_state(), km(g, "km_tpphase"), kf(g, "km_tptime", who)))
+        shot(g, "clock_countdown_end%d" % tries)
+        turn_of(g, 0.0)
     # the hundredths, as the menu writes them and as the points are given
     bad = []
     for n in range(400):
@@ -487,6 +558,16 @@ def clock(g):
         if int(s[:2]) * 6000 + int(s[3:5]) * 100 + int(s[6:]) != model.two_player_cents(t):
             bad.append((t, s, model.two_player_cents(t)))
     check("TIME_TEXT and two_player_cents: 400 times", not bad, repr(bad[:4]))
+
+
+def no_more(g, what):
+    its = PL.items(g, g.overlay())
+    check("%s: 'Rennen wiederholen' is gone, 'Fertig' selected" % what, its[0][0] == 0 and C.untag(its[0][1]).strip() == "" and i32(g, H_SEL(g)) == 2 and its[2][1] == text(P.TXT_TP_END)
+          and text(P.TXT_TP_R_OVER) in [t for _, t in its], repr((i32(g, H_SEL(g)), its)))
+    n0 = g.init_count()
+    g.write(H_SEL(g), struct.pack("<i", 0))
+    time.sleep(0.2)
+    check("... item 0 cannot be selected", i32(g, H_SEL(g)) == 2 and g.init_count() == n0)
 
 
 def ends(g):
@@ -509,9 +590,9 @@ def ends(g):
     type_seed(g, STRAIGHT)
     turn_of(g, 0.0)
     t = kf(g, "km_tptime", 1)
-    press(g, TAB - 1, wait=0.6)
+    press(g, BACK, wait=0.6)
     open_tab(g)
-    check("the tab left and opened: the open round is there", (km(g, "km_tpphase"), kf(g, "km_tptime", 1), g.u32(P.CH_SEED0), turn(g)) == (P.TP_SECOND, t, STRAIGHT, 0))
+    check("the page left and opened: the open round is there", (km(g, "km_tpphase"), kf(g, "km_tptime", 1), g.u32(P.CH_SEED0), turn(g)) == (P.TP_SECOND, t, STRAIGHT, 0))
     press(g, MID, wait=0.6)
     check("'Runde abbrechen': no point, player 2 starts again", (points(g), starter(g), km(g, "km_tpphase")) == ((1, 1), 1, P.TP_FIRST) and said(g)[3] == says(P.TXT_TP_BROKEN))
     press(g, MID, wait=0.6)
@@ -524,23 +605,22 @@ def keys(g):
     for phase in range(3):
         g.write(fld("km_tpphase"), struct.pack("<i", phase))
         g.write(fld("km_tpwin"), struct.pack("<i", 0))
-        press(g, TAB - 1, wait=0.6)
+        press(g, BACK, wait=0.6)
+        check("phase %d: 'Zurück': Rennmodus with 2 players, on Herausforderung" % phase, (g.menu_state(), C.sel(g), km(g, "km_mode2")) == (P.PAGE_MODE, P.MODE_ITEM_CH, 1), "%02X %d" % (g.menu_state(), C.sel(g)))
         open_tab(g)
         shot(g, "keys_%d" % phase)
         below = [OFFER0, DRIVER, NEXT][phase]
-        check("phase %d: down from the tab" % phase, go("down") == below, "%d" % C.sel(g))
+        check("... the page opens on the first thing to choose", C.sel(g) == below, "%d" % C.sel(g))
         if phase == P.TP_FIRST:
             check("... right and left take an offer", go("right") == OFFER0 + 1 and i32(g, P.CH_PRESET) == km(g, "km_tppreset") == model.challenge_offers(STRAIGHT)[1] and go("left") == OFFER0)
-            check("... down: the driver, the button; up again", (go("down"), go("down"), go("up"), go("up"), go("up")) == (DRIVER, NEXT, DRIVER, OFFER0, TAB))
+            check("... down: the driver, the button; up again", (go("down"), go("down"), go("up"), go("up"), go("up"), go("down")) == (DRIVER, NEXT, DRIVER, OFFER0, BACK, OFFER0))
             press(g, OFFER0, wait=0.3)
             check("... Enter on the offer chosen", C.sel(g) in (OFFER0, DRIVER), "%d" % C.sel(g))
         elif phase == P.TP_SECOND:
-            check("... down, up, up", (go("down"), go("up"), go("up")) == (NEXT, DRIVER, TAB))
+            check("... down, up, up", (go("down"), go("up"), go("up")) == (NEXT, DRIVER, BACK))
         else:
-            check("... up", go("up") == TAB)
-        g.write(g.menu + 0x148, struct.pack("<i", TAB))         # (Enter on the offer went on to the driver)
-        time.sleep(0.12)
-        check("... up from the tab: 'Zurück'; down from it: the tab", (go("up"), go("down")) == (BACK, TAB), "%d" % C.sel(g))
+            got = go("up"), go("down")
+            check("... up round to the button below it, down", got == (RESET, NEXT), repr(got))
         g.write(g.menu + 0x148, struct.pack("<i", NEXT))
         time.sleep(0.1)
         row = [k for k in (SEED, MID, NEXT) if raw(g)[k][0] == 1]
@@ -553,22 +633,17 @@ def keys(g):
             g.write(g.menu + 0x148, struct.pack("<i", RESET))
             time.sleep(0.1)
             check("... up from it: 'Weiter'", go("up") == NEXT, "%d" % C.sel(g))
-        for bit, to in ((1 << 9, P.CH_TAB_LEVEL), (1 << 8, P.CH_TAB_LIST)):
-            for item in (SEED, MID, NEXT, BACK, RESET, DRIVER):
+        for bit in (1 << 9, 1 << 8):
+            for item in (SEED, NEXT, BACK, DRIVER):
                 if raw(g)[item][0] == 0:
                     continue
-                open_tab(g)
                 g.write(g.menu + 0x148, struct.pack("<i", item))
                 time.sleep(0.12)
                 TB.tap(g, bit)
-                time.sleep(0.4)
-                check("phase %d: %s from item %d: tab %d" % (phase, "E" if bit == 512 else "Q", item, to), TB.where(g)[2] == to, repr(TB.where(g)))
-                TB.tap(g, bit ^ 0x300)
-                time.sleep(0.4)
-                check("... and back", TB.where(g)[2] == P.CH_TAB_TWO and raw(g)[C.sel(g)][0] in (1, 3), repr(TB.where(g)))
-            open_tab(g)
+                time.sleep(0.3)
+                check("... %s on item %d: nothing" % ("E" if bit == 512 else "Q", item), (g.menu_state(), C.sel(g), km(g, "km_tpphase")) == (P.PAGE_TP, item, phase), "%02X %d" % (g.menu_state(), C.sel(g)))
     g.write(fld("km_tpphase"), struct.pack("<i", 0))
-    press(g, TAB - 1, wait=0.6)
+    press(g, BACK, wait=0.6)
     open_tab(g)
     seen = set()
     for _ in range(8):                                    # R: another driver, another offer; Entf: the first offer, the own driver
@@ -717,11 +792,8 @@ def mouse(g):
         check("the mouse on %s, a click" % name, item in got and seen(), "%r page %02X" % (set(got), g.menu_state()))
     off()
     open_tab(g)
-    for k in range(P.CH_TABS):
-        at = tab_spot(k)
-        check("the mouse finds tab %d" % k, at is not None, repr(at))
     g.write(fld("km_tpphase"), struct.pack("<i", 2))
-    press(g, TAB - 1, wait=0.6)
+    press(g, BACK, wait=0.6)
     open_tab(g)
     for item in (0, 1, 2, 3, SEED, MID, DRIVER, P.TP_ITEM_SEED, OFFER0):
         move(*spot(item))
@@ -731,7 +803,118 @@ def mouse(g):
     off()
 
 
-PARTS = {"look": look, "keys": keys, "round": rounds, "clock": clock, "ends": ends, "save": save, "reset": reset, "others": others, "mouse": mouse}
+def mode(g):
+    """Rennmodus: the picker and the options of each choice."""
+    label = lambda k: C.untag(text(P.TXT_MODE_PLAYERS + k)).strip()
+    g.page(P.PAGE_MODE)
+    time.sleep(0.5)
+
+    def shown():
+        its = raw(g)
+        return [(k, round(its[k][1])) for k in (1, 2, P.MODE_ITEM_CH, 4, 5) if its[k][0] == 1]
+    own_two = {0: P.MODE_ITEMS[0], 1: P.MODE_ITEMS[1]}
+
+    def is_(n, what, sel=None):
+        want = list(zip((*own_two[n], P.MODE_ITEM_CH), P.MODE_Y))
+        check("%s: '%s', its three options in the same places" % (what, label(n)), C.untag(raw(g)[0][2]).strip() == label(n) and raw(g)[0][0] == 3 and sorted(shown()) == sorted(want)
+              and km(g, "km_mode2") == n and (sel is None or C.sel(g) == sel), repr((raw(g)[:7], C.sel(g))))
+    is_(0, "the first start", 1)
+    shot(g, "mode_1")
+    go = lambda *names: [TB.key(g, n) for n in names] and C.sel(g)
+    check("up and down go round all of them", [go("down") for _ in range(5)] == [2, P.MODE_ITEM_CH, 6, 0, 1] and [go("up") for _ in range(5)] == [0, 6, P.MODE_ITEM_CH, 2, 1], "%d" % C.sel(g))
+    for n, name in enumerate(("right", "right", "left", "left")):
+        g.write(g.menu + 0x148, struct.pack("<i", 0))
+        time.sleep(0.1)
+        go(name)
+        is_(1 - n % 2, name, 0)
+    go("right")
+    shot(g, "mode_2")
+    check("2 players: down and up", [go("down") for _ in range(5)] == [4, 5, P.MODE_ITEM_CH, 6, 0] and go("up", "up") == P.MODE_ITEM_CH, "%d" % C.sel(g))
+    # the game's own options, through its own input (the test build's one-shot floats do not reach them): its mode number, the next page, and back
+    def enter(item, vk=0x0D):
+        g.write(g.menu + 0x148, struct.pack("<i", item))
+        time.sleep(0.1)
+        TB.real_press(g, vk)
+        time.sleep(0.6)
+    for n in (0, 1):
+        for k, item in enumerate(own_two[n]):
+            F.players(g, n)
+            enter(item)
+            check("'%s', item %d: game mode %d, page 8" % (label(n), item, 2 * n + k), (g.menu_state(), i32(g, g.gp + 0x1C)) == (8, 2 * n + k), "%02X %d" % (g.menu_state(), i32(g, g.gp + 0x1C)))
+            for _ in range(3):
+                if g.menu_state() == P.PAGE_MODE:
+                    break
+                enter(0, 0x1B)
+            is_(n, "back from there", item)
+    # Herausforderung and back, by its button and by the back key
+    for n, page, back in ((0, P.PAGE_LV, P.CHL_ITEM_BACK), (1, P.PAGE_TP, BACK)):
+        for key in (1, 0):
+            F.players(g, n)
+            press(g, P.MODE_ITEM_CH, wait=0.6)
+            check("Herausforderung with '%s'" % label(n), g.menu_state() == page, "%02X" % g.menu_state())
+            press(g, back, key=key, wait=0.6)
+            is_(n, "back from it", P.MODE_ITEM_CH)
+    enter(6)
+    check("'Zurück': the main menu", g.menu_state() == 0)
+    g.page(P.PAGE_MODE)
+    time.sleep(0.5)
+    is_(1, "opened again")
+    # the mouse: hovering, a click on each arrow, on the button
+    move, off, _, click = TB.mouse_tools(g)
+    y = (raw(g)[0][1] + 20) * 0.88
+    xs = {}
+    for x in range(200, 500, 6):
+        move(float(x), y)
+        if C.sel(g) == 0:
+            xs[x] = 1
+    check("the mouse finds the picker", bool(xs), repr(sorted(xs)[:1] + sorted(xs)[-1:]))
+    for x in (min(xs) + 10, max(xs) - 12) * 2:                # (the arrows stand a little closer with "1 player")
+        n = km(g, "km_mode2")
+        move(float(x), y)
+        time.sleep(0.2)
+        click()
+        is_(1 - n, "a click at x %d" % x)
+    off()
+    F.players(g, 1)
+    move(344.0, (P.MODE_Y[2] + 20) * 0.88)
+    time.sleep(0.2)
+    click()
+    check("a click on Herausforderung", g.menu_state() == P.PAGE_TP, "%02X" % g.menu_state())
+    off()
+
+
+def hud(g):
+    fresh(g, (3, 2))
+    n0 = g.init_count()
+    press(g, NEXT, wait=0.2)
+    while g.init_count() == n0:
+        time.sleep(0.05)
+    shot(g, "hud_camera")
+    until(g, 1)
+    for k in range(4):
+        shot(g, "hud_countdown%d" % k)
+        time.sleep(0.4)
+    wait_go(g)
+    shot(g, "hud_go")
+    time.sleep(1.5)
+    shot(g, "hud_first_none")
+    g.write(P.CH_LEN, struct.pack("<f", 0.012))
+    drive(g, 0.0)
+    begin(g, lambda: g.select(0))
+    time.sleep(1.0)
+    shot(g, "hud_first_best")
+    drive(g, 0.0)
+    out_of_race(g)
+    start(g)
+    time.sleep(1.0)
+    shot(g, "hud_second_none")
+    drive(g, 0.0)
+    begin(g, lambda: g.select(0))
+    time.sleep(0.5)
+    shot(g, "hud_second_best")
+
+
+PARTS = {"mode": mode, "look": look, "keys": keys, "round": rounds, "clock": clock, "ends": ends, "save": save, "reset": reset, "others": others, "mouse": mouse, "hud": hud}
 
 
 def main():
@@ -739,6 +922,11 @@ def main():
     os.makedirs(OUT[0], exist_ok=True)
     F.use_words(build)
     exe, words = os.path.join(build, "MHK2-XXL.exe"), sys.argv[3:]
+    res = None
+    if "--res" in words:
+        i = words.index("--res")
+        res = [int(v) for v in words[i + 1].split("x")]
+        del words[i:i + 2]
     if "--prepared" in words:
         words.remove("--prepared")
         if not os.path.exists(C.MOUSE_EXE) or os.path.getmtime(C.MOUSE_EXE) < os.path.getmtime(exe):
@@ -747,6 +935,12 @@ def main():
         subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(C.__file__)), "prep_class5.py"), exe, C.MOUSE_EXE, "60", "--mouse"],
                        check=True, stdout=subprocess.DEVNULL)
     print("game folder:", os.path.basename(T.GAME))
+    if res:
+        data = bytearray(open(C.MOUSE_EXE, "rb").read())
+        for va, size, v in ((0x0046F85C, 0x28, res[0]), (0x0046F864, 0x2C, res[1])):       # the table's first size, 640x480
+            old = struct.pack("<4sI", bytes((0xC7, 0x44, 0x24, size)), {0x28: 640, 0x2C: 480}[size])
+            PF.patch(data, va, old.hex(" "), old[:4] + struct.pack("<I", v))
+        open(C.MOUSE_EXE, "wb").write(data)
     if words == ["prep"]:
         return
     csv = os.path.join(T.GAME, "data", "MK2", "text-20.csv")

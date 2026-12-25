@@ -36,7 +36,6 @@ import ghosttest as GT          # noqa: E402
 import pause_look as PL         # noqa: E402
 
 P, G, T = C.P, C.G, C.T
-PLANNERS = int(os.environ.get("E2E_PLANNERS", "8D5000"), 16)     # km_planners (the patcher prints it)
 EXE = os.path.join(T.GAME, "mm_test.exe")
 C.NEW_EXE = EXE                      # km_field reads the section table of this build
 VALUES = (200, 150, 120, 100, 100, 100, 100, 100)      # of the own tuning preset
@@ -251,14 +250,13 @@ def part_menu(g):
 
 
 def two(g):
-    """The tab of two players: the start of a round, the second player, the result; wide points; the question of the reset."""
+    """The page of two players: the start of a round, the second player, the result; wide points; the question of the reset."""
     phase = C.km_field("km_tpphase", EXE)
     for name, n in (("the first player", P.TP_FIRST), ("the second player", P.TP_SECOND), ("the result", P.TP_RESULT)):
-        F.draw(g, P.CH_TAB_TWO, wait=0.6)
+        F.open_two(g)
         g.write(g.gp + P.TP_POINTS, struct.pack("<2I", P.TP_MAX, P.TP_MAX))
         g.write(phase, struct.pack("<I", n))
-        F.press(g, P.CHL_ITEM_TAB0 + P.CH_TAB_LEVEL, wait=0.6)            # (the tab opened again draws the round as it is)
-        F.press(g, P.CHL_ITEM_TAB0 + P.CH_TAB_TWO, wait=0.6)
+        F.open_two(g)                                                     # (opened again it draws the round as it is)
         if g.u32(phase) != n:
             faults.append("two players: phase %d instead of %d" % (g.u32(phase), n))
         look(g, "two players: " + name, P.PAGE_TP)
@@ -271,15 +269,14 @@ def part_two(g, over):
     """The pause page and the result pages of a turn, with time left and with the time up."""
     g.page(P.PAGE_MODE)
     time.sleep(0.5)
-    F.press(g, P.MODE_ITEM_CH)
-    F.draw(g, P.CH_TAB_TWO)
+    F.open_two(g)
     n0, t0 = g.init_count(), time.time()
     F.press(g, P.CHL_ITEM_NEXT, wait=0.2)
     while g.init_count() == n0 and time.time() - t0 < 90:
         time.sleep(0.2)
     GT.wait_racing(g)
     if over is not None:
-        g.write(C.km_field("km_tpbase", EXE), struct.pack("<f", P.TP_LIMIT * over))
+        g.write(C.km_field("km_tptaken", EXE), struct.pack("<f", P.TP_LIMIT * over))
         g.write(P.CH_LEN, struct.pack("<f", 0.006))
         g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 1.0))
         F.finish_state(g)
@@ -293,7 +290,7 @@ def part_two(g, over):
 
 
 def part_results(g):
-    karts, at, a = 13, {}, PLANNERS
+    karts, at, a = 13, {}, C.km_field("km_planners", EXE)
     for name, size in P.KART_MEM:
         at[name] = a
         a += size

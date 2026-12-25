@@ -11,14 +11,15 @@ challenges to play them again later. Two players can also drive against each oth
 ## Where to find it
 
 Open *Main Menu → Race Mode → Challenge* (*Hauptmenü → Rennmodus → Herausforderung*). It is the
-third button under *One Player* (*Ein Spieler*). You need nothing to unlock it.
+third button below *1 player* (*1 Spieler*). With *2 players* (*2 Spieler*) at the top of *Race Mode*, the same button opens the
+challenge for [two players](#two-players). You need nothing to unlock it.
 
 ![challenge page](../screenshots/18-challenge-page.png)
 
 ## How to use it
 
-The page has five tabs at the top: *Levels* (*Level*), *Daily* (*Täglich*), *Random* (*Zufall*), *Saved list*
-(*Gespeicherte*) and *2 players* (*Zu zweit*). The chosen tab is orange, the others are grey. The page opens on *Levels*.
+The page has four tabs at the top: *Levels* (*Level*), *Daily* (*Täglich*), *Random* (*Zufall*) and *Saved list*
+(*Gespeicherte*). The chosen tab is orange, the others are grey. The page opens on *Levels*.
 
 1. Choose a tab with ← and →, with *Q* and *E*, or click it. *Levels* shows the [levels](#levels) and the
    [stretches of the month](#stretches-of-the-month), *Daily* shows the challenge of the day, *Random* draws
@@ -41,7 +42,6 @@ class, track, driver and tuning values are back when you leave.
 | *Daily* | Shows the challenge of the day. All players get the same one on the same day, with the same driver and the same tuning values. It changes at midnight UTC (1:00 in Germany in winter, 2:00 in summer). The page shows its date. |
 | *Random* | Draws a new random challenge each time you choose the tab. For another one, go to the next tab and back, or click *Random* again. The page shows its seed. |
 | *Saved list* | Shows the list of your saved challenges. See [Saved challenges](#saved-challenges). |
-| *2 players* | Shows the round of two players on one PC. See [Two players](#two-players). |
 | *Enter seed* (*Seed eingeben*) | Opens a page for the seed of a random challenge, see [Challenges with friends](#challenges-with-friends). |
 | *Save* (*Speichern*) | Saves the challenge on the page. After that, the button says *Saved* (*Gespeichert*). On *Saved list*, the button *Delete* (*Löschen*) is in its place. |
 | *Next* | Starts the race. |
@@ -270,8 +270,11 @@ the same stretch. Seeds of version 1.13 and earlier do not work any more.
 
 ## Two players
 
-The tab *2 players* (*Zu zweit*) is for two players on one PC. You drive one after the other, on the same stretch and with the
+Two players can play a challenge on one PC. You drive one after the other, on the same stretch and with the
 same preset. Each player has 1:30 minutes and as many tries as fit into them. The best time counts.
+
+Open *Main Menu → Race Mode* (*Hauptmenü → Rennmodus*). Choose *2 players* (*2 Spieler*) at the top with ← and →, or click an arrow.
+Then press Enter on *Challenge* (*Herausforderung*).
 
 ![two players](../screenshots/37-two-players.png)
 
@@ -282,10 +285,14 @@ same preset. Each player has 1:30 minutes and as many tries as fit into them. Th
 5. After the second player, the page shows both times and the points. *Next round* (*Nächste Runde*) draws a new stretch.
    The other player starts that round.
 
-- **The time.** The top right of the race shows *Time left* (*Restzeit*). Only driving takes time. The countdown, the pause and the result
-  pages take none. A try that you restart takes its time too.
-- **The last try.** When the time is up, the race shows *Time up* (*Zeit um*). You can finish the try that you are driving, and it counts.
-  There is no other try after it.
+- **The time.** The time starts with your first countdown and then runs without a stop. It also runs on the result pages and in the next
+  countdown. Only the pause page and the loading stop it. The race shows it in the middle at the top. The result pages show it as
+  *Time left* (*Restzeit*).
+- **The times to beat.** The top right of the race shows your best time. The second player also sees the time of the other player,
+  for example *Player 1* (*Spieler 1*).
+- **The last try.** When the time is up in the race, it shows *Time up* (*Zeit um*). You can finish the try that you are driving, and it
+  counts. There is no other try after it. When the time ends in a countdown, your turn ends at once.
+- **Less waiting.** Press Enter behind the finish line to see the result at once.
 - **The points.** The better time gets 1 point. With the same time, both players get 1 point. A player without a finished try gets none.
 - **Another stretch.** *New stretch* (*Neue Strecke*) draws another one before the round starts. *Enter seed* takes one that you know.
 - **Cancel round** (*Runde abbrechen*). This button is on the page between the two turns, and on the pause page while there is time left. The round does not

@@ -257,7 +257,7 @@ def two_player_cents(t):
 
 
 def two_player_round(first, second):
-    """A round of "Zu zweit" (mirrors tp_score): (who won, the points of both) from the best times of player 1 and 2, 0 for none."""
+    """A round of two players (mirrors tp_score): (who won, the points of both) from the best times of player 1 and 2, 0 for none."""
     a, b = (two_player_cents(t) if t else None for t in (first, second))
     if a == b:
         return (TP_NOBODY, (0, 0)) if a is None else (TP_TIE, (1, 1))

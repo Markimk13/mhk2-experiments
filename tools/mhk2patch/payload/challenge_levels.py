@@ -25,7 +25,7 @@ def entry(a, field):                             # the address (from ebp) of a f
 
 def emit_levels(a):
     m = lambda name, off=0: at(a, name, off)
-    # The next challenge is none of the tabs "Level" and "Zu zweit". Keeps every register.
+    # The next challenge is none of the tab "Level" and none of two players. Keeps every register.
     ins(a, f"lv_off:; mov [ebp+{m(CH_LEVEL)}],0; mov [ebp+{m('km_lvlock')}],0; mov [ebp+{m('km_tp')}],0; mov [ebp+{m('km_tpoff')}],0; ret")
 
     # eax = the number of the month now (UTC; year * 12 + month - 1, challenge_month), km_lvnow = its tag. Clobbers ecx, edx.

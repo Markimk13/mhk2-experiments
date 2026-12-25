@@ -136,6 +136,28 @@ def draw(g, item, wait=1.0):
     press(g, item + (0 if g.menu_state() == P.PAGE_CH else P.CHL_ITEM_TAB0), wait=wait)       # (the lists have their tabs behind the buttons)
 
 
+def players(g, two):
+    """The picker at the top of Rennmodus (page 4) on "1 Spieler" (0) or "2 Spieler" (1), by the right key."""
+    import classtest as C
+    if g.menu_state() != P.PAGE_MODE:
+        g.page(P.PAGE_MODE)
+        time.sleep(0.4)
+    field = C.km_field("km_mode2")
+    g.write(g.menu + 0x150, struct.pack("<f", 1e-6))            # a mouse moved before lets go (it is shown for 3 s)
+    time.sleep(0.05)
+    for _ in range(3):
+        if i32(g, field) == two:
+            return
+        press(g, P.MODE_ITEM_PLAYERS, key=3, wait=0.4)
+    raise SystemExit("FAIL: the picker of the players stays on %d" % i32(g, field))
+
+
+def open_two(g, wait=0.6):
+    """The page of the challenge of two players, from anywhere in the menu."""
+    players(g, 1)
+    press(g, P.MODE_ITEM_CH, wait=wait)
+
+
 def labels(build):
     """The routines' and tables' addresses in the working tree's build (labels.json of the build folder; written when it is missing or older than the exe)."""
     path = os.path.join(build, "labels.json")
@@ -377,7 +399,7 @@ def run(g, out, daily):
     its = C.items(g)
     check("page 4 item 3 is the button 'Herausforderung'", len(its) > 3 and its[3][0] == 1 and w("Herausforderung") in its[3][2],
           repr(its[3] if len(its) > 3 else None))
-    check("page 4 has the label 'Zwei Spieler' again", any(t == 0 and "Zwei Spieler" in s for t, _, s in its))
+    check("page 4 item 0 is the picker of the players", its[0][0] == 3 and w("1 Spieler") in its[0][2], repr(its[0]))
     g.shot(os.path.join(out, "1_mode.png"))
     # 2. the challenge page and the draw
     press(g, P.MODE_ITEM_CH)

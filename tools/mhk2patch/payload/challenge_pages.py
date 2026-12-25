@@ -6,6 +6,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .items_list import f32
 from .ops import at, ins
 
 
@@ -157,7 +158,7 @@ def emit_draw(a):
         "ch_pick_driver:; movzx ecx,ch; cmp ecx,7; jb ch_pick_out; mov ecx,[ebx+0x58]")               # the player's own
     t_active(a)
     ins(a, f"je ch_pick_out; mov ecx,[ebp+{at(a, CH_SAVE + 4 * CH_SWAP.index(0x58))}]", "ch_pick_out:; ret")
-    # ecx = CH_PICK (on the tab "Zu zweit" what that player picked, km_tpoff), or its default without the marker. Clobbers eax.
+    # ecx = CH_PICK (with two players what that player picked, km_tpoff), or its default without the marker. Clobbers eax.
     ins(a, f"ch_pick_get:; mov ecx,[ebp+{at(a, 'km_tpoff')}]; mov ecx,[ebx+ecx+{CH_PICK}]; mov eax,ecx; shr eax,16; cmp eax,{CH_PICK_MAGIC}; je ch_pick_get_out",
         f"mov ecx,{CH_PICK_MAGIC << 16 | CH_PICK_OWN << 8 | TUNE_PRESET_DEFAULT}", "ch_pick_get_out:; ret")
     # The preset of the next draw (CH_PRESET), of the seed eax: the one chosen, or the seed's first offer. Keeps all registers.
@@ -258,11 +259,10 @@ def emit_draw(a):
 
 
 def emit_pages(a):
-    """The race mode page with "Herausforderung" (mode_build), the challenge page (ch_build) and
+    """The race mode page with the picker of the players and "Herausforderung" (mode_build), the challenge page (ch_build) and
     the lines of the challenge drawn (ch_lines)."""
-    # The race mode page (4), after the game built it (ecx = menu): in the main menu its item 3,
-    # the label "Zwei Spieler", becomes the button "Herausforderung", and the label comes again
-    # behind the items. A challenge drawn before ends here.
+    # The race mode page (4), after the game built it (ecx = menu), in the main menu: the picker of the players, the pair of the
+    # choice and "Herausforderung" (MODE_ITEMS); the item chosen last is selected. A challenge drawn before ends here.
     a.label("mode_build")
     a.raw("51", "push        ecx")
     a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
@@ -272,45 +272,18 @@ def emit_pages(a):
     a.raw("8B F1", "mov         esi,ecx")
     a.call("tune_base")
     t_mov(a, "eax", MAIN_PROGRAM)
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_near("je", "mode_build_done")
-    a.raw("3B 70 04", "cmp         esi,dword ptr [eax+4]")
-    a.jcc_near("jne", "mode_build_done")
-    a.call("ch_disarm")
-    a.raw("8B 86 34 01 00 00", "mov         eax,dword ptr [esi+00000134h]")
-    a.raw("8B 8E 38 01 00 00", "mov         ecx,dword ptr [esi+00000138h]")
-    a.raw("2B C8", "sub         ecx,eax")
-    a.raw("81 F9 " + _le(7 * MENU_ITEM_SIZE), "cmp         ecx,%s" % _imm(7 * MENU_ITEM_SIZE))
-    a.jcc_near("jb", "mode_build_done")
-    item = MODE_ITEM_CH * MENU_ITEM_SIZE
-    a.raw("C7 80 %s 01 00 00 00" % _le(item), "mov         dword ptr [eax+%08Xh],1" % item)   # a button
-    bits = struct.unpack("<I", struct.pack("<f", MODE_Y_CH))[0]
-    a.raw("C7 80 %s %s" % (_le(item + 0x28), _le(bits)), "mov         dword ptr [eax+%08Xh],%s" % (item + 0x28, _imm(bits)))
-    a.raw("83 EC 1C", "sub         esp,1Ch")
-    a.raw("B8 " + _le(TXT_CH_MODE), "mov         eax,%s" % _imm(TXT_CH_MODE))
-    a.raw("8B D4", "mov         edx,esp")
-    a.call("ch_text")
-    a.raw("8B D0", "mov         edx,eax")
-    a.raw("8B 8E 34 01 00 00", "mov         ecx,dword ptr [esi+00000134h]")
-    a.raw("81 C1 " + _le(item + 8), "add         ecx,%s" % _imm(item + 8))
-    a.call("str_setc")
-    a.raw("8B CC", "mov         ecx,esp")
-    a.call(STR_DTOR)
-    a.raw("B8 " + _le(TXT_TWO_PLAYERS), "mov         eax,%s" % _imm(TXT_TWO_PLAYERS))
-    a.raw("8B D4", "mov         edx,esp")
-    a.call("ch_text")
-    a.raw("68 " + _le(MODE_Y_TWO), "push        %s" % _imm(MODE_Y_TWO))
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(ADD_LABEL)
-    a.raw("8B CC", "mov         ecx,esp")
-    a.call(STR_DTOR)
-    a.raw("83 C4 1C", "add         esp,1Ch")
-    disp = tdisp(a, CH_FROM)
-    a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
-    a.jcc_short("je", "mode_build_done")
-    t_store(a, CH_FROM, 0)
-    ch_select(a, MODE_ITEM_CH)
+    ins(a, "test eax,eax; je. mode_build_done; cmp esi,[eax+4]; jne. mode_build_done; call ch_disarm")
+    ins(a, f"mov ecx,[esi+0x138]; sub ecx,[esi+0x134]; cmp ecx,{(MODE_ITEM_LINE + 1) * MENU_ITEM_SIZE}; jb. mode_build_done")
+    item = lambda k, off=0: f"[ecx+{k * MENU_ITEM_SIZE + off}]"
+    ins(a, f"mov eax,{MODE_ITEM_PLAYERS}; mov edx,[ebp+{at(a, 'km_mode2')}]; add edx,{TXT_MODE_PLAYERS}; call ch_item_text; mov eax,{MODE_ITEM_CH}; mov edx,{TXT_CH_MODE}; call ch_item_text",
+        f"mov ecx,[esi+0x134]; mov {item(MODE_ITEM_PLAYERS)},3; mov {item(MODE_ITEM_CH)},1; mov {item(MODE_ITEM_CH, 0x28)},{f32(MODE_Y[2])}; mov {item(MODE_ITEM_LINE)},0",       # (the line above "Zwei Spieler")
+        *(f"mov {item(k, 0x28)},{f32(y)}" for pair in MODE_ITEMS for k, y in zip(pair, MODE_Y)),
+        f"mov edi,{MODE_ITEMS[1][0]}; cmp [ebp+{at(a, 'km_mode2')}],0; je mode_build_hide; mov edi,{MODE_ITEMS[0][0]}",
+        "mode_build_hide:; mov eax,edi; call tp_no_item; lea eax,[edi+1]; call tp_no_item",
+        # the selection
+        f"mov eax,[ebp+{at(a, 'km_modeit')}]; cmp [ebp+{at(a, CH_FROM)}],0; je mode_build_last; mov [ebp+{at(a, CH_FROM)}],0; mov eax,{MODE_ITEM_CH}",
+        f"mode_build_last:; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; cmp [ecx],1; je mode_build_select; mov eax,{sum(p[0] for p in MODE_ITEMS)}; sub eax,edi",      # (the first of the pair)
+        "mode_build_select:; mov [esi+0x148],eax")
     a.label("mode_build_done")
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
@@ -626,7 +599,7 @@ def emit_input(a):
     a.label("ch_update_select")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     for item, label in ((CH_ITEM_LEVEL, "lv_tab"), (CH_ITEM_RANDOM, "ch_update_random"), (CH_ITEM_DAILY, "ch_update_daily"),
-                        (CH_ITEM_LIST, "ch_update_list"), (CH_ITEM_TWO, "tp_tab"), (CH_ITEM_SEED, "chl_update_seed"), (CH_ITEM_SAVE, "ch_update_save"),
+                        (CH_ITEM_LIST, "ch_update_list"), (CH_ITEM_SEED, "chl_update_seed"), (CH_ITEM_SAVE, "ch_update_save"),
                         (CH_ITEM_NEXT, "ch_update_go"), (CH_ITEM_BACK, "ch_update_back")):
         a.raw("83 F8 %02X" % item, "cmp         eax,%s" % _imm(item))
         a.jcc_near("je", label)
@@ -674,14 +647,12 @@ def emit_input(a):
     # The tab's page is there: the button that Q or E keeps (km_chbtn, tab_side) is selected again. "Weiter" stands in for
     # "Speichern" where that is none (saved already, or the list with its "Löschen"), "Seed eingeben" for "Weiter" on
     # an empty list. The mouse lets go, as in tab_nav: it may lie on "Löschen" now. esi = menu, ebp = tune_T. Clobbers eax, ecx.
-    ins(a, f"ch_keep:; mov eax,[ebp+{at(a, 'km_chbtn')}]; test eax,eax; je. ch_keep_out; mov [ebp+{at(a, 'km_chbtn')}],0; dec eax; cmp [esi+0x140],{PAGE_CHL}; je ch_keep_list; cmp [esi+0x140],{PAGE_LV}; je ch_keep_level; cmp [esi+0x140],{PAGE_TP}; je ch_keep_two",
+    ins(a, f"ch_keep:; mov eax,[ebp+{at(a, 'km_chbtn')}]; test eax,eax; je. ch_keep_out; mov [ebp+{at(a, 'km_chbtn')}],0; dec eax; cmp [esi+0x140],{PAGE_CHL}; je ch_keep_list; cmp [esi+0x140],{PAGE_LV}; je ch_keep_level",
         f"cmp eax,{CH_BTN_MIDDLE}; jne ch_keep_page; mov ecx,[esi+0x134]; cmp [ecx+{CH_ITEM_SAVE * MENU_ITEM_SIZE}],1; je ch_keep_page; mov eax,{CH_BTN_NEXT}",
         f"ch_keep_page:; add eax,{CH_ITEM_SEED}; jmp ch_keep_set",
         # a level: "Zurück" stands in for "Weiter" where it is locked
         f"ch_keep_level:; cmp eax,{CH_BTN_MIDDLE}; jne ch_keep_level_next; mov ecx,[esi+0x134]; cmp [ecx+{CHL_ITEM_DELETE * MENU_ITEM_SIZE}],1; je ch_keep_there; mov eax,{CH_BTN_NEXT}",
         f"ch_keep_level_next:; cmp eax,{CH_BTN_NEXT}; jne ch_keep_there; cmp [ebp+{at(a, 'km_lvlock')}],0; je ch_keep_there; mov eax,{CH_BTN_BACK}; jmp ch_keep_there",
-        # two players: "Weiter" stands in for a button that is none in this phase
-        f"ch_keep_two:; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; cmp [ecx+{CHL_ITEM_SEED * MENU_ITEM_SIZE}],1; je ch_keep_there; mov eax,{CH_BTN_NEXT}; jmp ch_keep_there",
         f"ch_keep_list:; cmp eax,{CH_BTN_MIDDLE}; jne ch_keep_next; mov eax,{CH_BTN_NEXT}",
         f"ch_keep_next:; cmp eax,{CH_BTN_NEXT}; jne ch_keep_there; cmp [ebp+{at(a, CHL_COUNT)}],0; jne ch_keep_there; xor eax,eax",
         f"ch_keep_there:; add eax,{CHL_ITEM_SEED}; mov [ebp+{at(a, CHL_PREV)}],eax",
@@ -690,7 +661,7 @@ def emit_input(a):
 
     # A tab chosen (ecx = the tab; ebx = GameParameters, esi = menu, ebp = tune_T, the registers of
     # a page input pushed): Level opens its page, Täglich draws today's challenge, Zufall a new one each time, Gespeicherte
-    # opens the list page, Zu zweit its own.
+    # opens the list page.
     a.label("ch_tab_go")
     a.raw("85 C9", "test        ecx,ecx")
     a.jcc_near("je", "lv_tab")
@@ -698,7 +669,6 @@ def emit_input(a):
     a.jcc_near("je", "ch_update_daily")
     a.raw("49", "dec         ecx")
     a.jcc_near("je", "ch_update_random")
-    ins(a, "dec ecx; jne. tp_tab")
     a.jmp("ch_update_list")
     a.label("ch_update_save")
     a.call("ch_save")
@@ -718,29 +688,32 @@ def emit_input(a):
     ch_page(a, PAGE_MODE)
     a.jmp("tune_out")
 
-    # The race mode page's input (ecx = menu): "menu select" on "Herausforderung" opens the
-    # challenge page; everything else goes to the game's handler.
-    a.label("mode_update")
-    a.raw("53", "push        ebx")
-    a.raw("56", "push        esi")
-    a.raw("57", "push        edi")
-    a.raw("55", "push        ebp")
-    a.raw("8B F1", "mov         esi,ecx")
-    a.call("tune_base")
-    a.raw("83 BE 48 01 00 00 %02X" % MODE_ITEM_CH, "cmp         dword ptr [esi+00000148h],%s" % _imm(MODE_ITEM_CH))
-    a.jcc_short("jne", "mode_update_game")
-    t_lea(a, "eax", STR_MENU_SELECT)
-    a.call("tune_pressed")
-    a.jcc_short("jne", "mode_update_game")
+    # The race mode page's input (ecx = menu, [esp+4] = frame time): the game's own handler, then left / right or a click on an arrow of
+    # the picker, and "menu select" on "Herausforderung". The choice and the item stay while the game runs (km_mode2, km_modeit).
+    ins(a, "mode_update:; push ebx; push esi; push edi; push ebp; mov esi,ecx; call tune_base")
+    nav_keys(a, "mode_update")
+    ins(a, f"mov eax,[esi+0x148]; mov [ebp+{at(a, CHL_PREV)}],eax; push [esp+20]; mov ecx,esi")
+    a.call(PAGE_UPDATE_MAIN)
     t_mov(a, "ebx", GP_POINTER)
-    a.jmp("lv_tab")                                # the page opens on Level, the next one to do drawn
-    a.label("mode_update_game")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.raw("5D", "pop         ebp")
-    a.raw("5F", "pop         edi")
-    a.raw("5E", "pop         esi")
-    a.raw("5B", "pop         ebx")
-    a.jmp(PAGE_UPDATE_MAIN)
+    ins(a, f"mov ecx,[esi+0x140]; cmp ecx,{PAGE_MODE}; je mode_update_here; cmp ecx,8; je mode_update_race; test ecx,ecx; jne mode_update_out; mov [ebp+{at(a, 'km_modeit')}],0; jmp mode_update_out",
+        # one of the game's four: its item from the game mode 0..3 it has set
+        f"mode_update_race:; mov ecx,[ebx+0x1C]; cmp ecx,2; jb mode_update_item; inc ecx", f"mode_update_item:; inc ecx; mov [ebp+{at(a, 'km_modeit')}],ecx",
+        "mode_update_out:; pop ebp; pop edi; pop esi; pop ebx; ret 4", "mode_update_here:")
+    assert MODE_ITEMS == ((1, 2), (4, 5))
+    # up and down by the places (grid_target): for two players the pair stands above the item before it
+    ins(a, f"test edi,3; je mode_update_noway; mov ecx,edi; and ecx,1; mov eax,[ebp+{at(a, CHL_PREV)}]; mov [ebp+{at(a, 'km_gx')}],0; call grid_target; mov [esi+0x148],eax; jmp. tune_out", "mode_update_noway:")
+    ins(a, f"mov eax,[esi+0x148]; cmp eax,{MODE_ITEM_CH}; je mode_update_ch; cmp eax,{MODE_ITEM_PLAYERS}; jne. tune_out")
+    for name in (STR_MENU_LEFT, STR_MENU_RIGHT):
+        t_lea(a, "eax", name)
+        ins(a, "call tune_pressed; je mode_update_flip")
+    t_lea(a, "eax", STR_MENU_SELECT)
+    ins(a, "call tune_pressed; jne. tune_out; mov eax,[esi+0x14C]; dec eax; cmp eax,1; ja. tune_out; mov byte [esi+0x19D],1",                       # the arrow under the mouse
+        f"mode_update_flip:; xor [ebp+{at(a, 'km_mode2')}],1; call play_toggle")
+    ch_page(a, PAGE_MODE)
+    ch_select(a, MODE_ITEM_PLAYERS)
+    ins(a, "jmp. tune_out", "mode_update_ch:")
+    t_lea(a, "eax", STR_MENU_SELECT)
+    ins(a, f"call tune_pressed; jne. tune_out; mov [ebp+{at(a, 'km_modeit')}],{MODE_ITEM_CH}; cmp [ebp+{at(a, 'km_mode2')}],0; je. lv_tab; jmp. tp_open")      # one player: Level, the next one to do drawn
 
 
 def emit_rows(a):
