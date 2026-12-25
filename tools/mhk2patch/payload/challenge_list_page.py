@@ -643,7 +643,7 @@ def emit_seed_page(a):
     t_lea(a, "eax", STR_MENU_SELECT)
     ins(a, "call tune_pressed; jne chres_update_page; inc ebx", "chres_update_page:; push [esp+0x14]; mov ecx,esi")
     a.call(RESULT_UPDATE)
-    ins(a, f"test ebx,ebx; je chres_update_out; mov ecx,[esi+0x148]; cmp ecx,{RESULT_ITEM_NEXT}; jne chres_update_way; mov ecx,[ebp+{at(a, 'km_chnextk')}]; mov [ebp+{at(a, 'km_chnext')}],ecx; jmp chres_update_leave",
+    ins(a, f"test ebx,ebx; je chres_update_out; mov ecx,[esi+0x148]; cmp ecx,{RESULT_ITEM_NEXT}; jne chres_update_way; call ch_after_press; jmp chres_update_leave",
         f"chres_update_way:; cmp ecx,{RESULT_ITEM_OUT}; jne chres_update_out", "chres_update_leave:; mov eax,1", "chres_update_out:; pop ebp; pop edi; pop esi; pop ebx; ret 4")
     a.label("chres_update_all")
     a.raw("8B CE", "mov         ecx,esi")

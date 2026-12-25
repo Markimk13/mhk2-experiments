@@ -493,8 +493,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_chbtn", 4),              # the button + 1 (CH_BTN_*) that Q or E keeps on the challenge tabs (ch_keep; 0: none)
             ("km_chseed", 4),             # the page that "Seed eingeben" was chosen on: PAGE_CH, PAGE_CHL
             ("km_chpage", 4),             # the challenge page (its number) that started the race: the way out leads back there (main_build)
-            ("km_chnextk", 4),            # the result list of a challenge: the place in its list that the button for the next one starts (0: no button)
+            ("km_chnextk", 4),            # the result list and the pause page of a challenge: the place in its list that the button for the next one starts (0: no button)
             ("km_chnext", 4),             # ... that button was pressed: the page of km_chpage starts this place at once (0: no)
+            ("km_chpic", 4),              # ... 1: the menu loads with the picture of that race's track (km_chpicf)
+            ("km_chpicf", 64),            # ... its path
             ("km_chmap", 4),              # the track (number + 1) whose minimap km_chmapp holds, 0: none (ch_map_load)
             ("km_chmapp", 16 * (CH_MAP_N + 1)),   # ... per point of the road x, y of the left and of the right edge, 0..1 (floats)
             ("km_chmapt", 4 * 2),         # ... the rasters of the line and of the dots (each time a page is built)

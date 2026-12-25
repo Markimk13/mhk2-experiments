@@ -382,7 +382,7 @@ def emit_result(a):
     a.raw("B9 01 00 00 00", "mov         ecx,1")
     a.call("ch_save_text")
     # a next one in its list: its button above the way out, the four closer together
-    ins(a, f"call ch_after; mov [ebp+{at(a, 'km_chnextk')}],eax; test eax,eax; je ch_list_way; mov eax,{RESULT_ITEM_NEXT}; call ch_item_text",
+    ins(a, f"call ch_after; mov [ebp+{at(a, 'km_chnextk')}],eax; test eax,eax; je ch_list_way; mov eax,{RESULT_ITEM_NEXT}; call ch_after_text",
         f"mov eax,{TXT_CH_RETURN}; mov edx,{RESULT_Y_NEXT[-1]}; call tune_button; mov eax,[esi+0x134]")
     for k, y in enumerate(RESULT_Y_NEXT[:-1]):
         item_float(a, k, 0x28, y)
@@ -397,13 +397,38 @@ def emit_result(a):
     a.jmp(CH_LIST_END)
 
     # What follows the challenge just driven in its list: eax = its place (0: nothing), edx = the text of its button. A level only
-    # when it is open: the one driven has a medal, or it was open before. Two players, Täglich, Zufall: nothing. ebp = tune_T. Clobbers ecx.
+    # when it is open: the one driven has a medal, or it was open before; else its text is grey (TXT_CH_NEXT_LOCKED).
+    # Two players, Täglich, Zufall: nothing. ebp = tune_T. Clobbers ecx.
     near(a, f"ch_after:; mov edx,{TXT_CH_NEXT + 2}; mov eax,[ebp+{at(a, 'km_chpage')}]; cmp eax,{PAGE_LV}; je ch_after_level; cmp eax,{PAGE_CHL}; jne ch_after_none",
          f"mov eax,[ebp+{at(a, CHL_SEL)}]; inc eax; cmp eax,[ebp+{at(a, CHL_COUNT)}]; jae ch_after_none; ret",
          f"ch_after_level:; call lv_cur; inc eax; mov ecx,eax; call lv_count; cmp ecx,eax; jae ch_after_none; mov eax,ecx; mov edx,{TXT_CH_NEXT + 1}; cmp [ebp+{at(a, 'km_lvlist')}],0; jne ch_after_out",
          f"mov edx,{TXT_CH_NEXT}; test byte [ebp+eax+{at(a, 'km_lvmed')}],{LV_LOCKED}; je ch_after_out",
-         f"push eax; mov eax,[ebp+{at(a, CH_BEST)}]; call lv_medal; mov ecx,eax; pop eax; test ecx,ecx; jne ch_after_out",
+         f"push eax; mov eax,[ebp+{at(a, CH_BEST)}]; call lv_medal; mov ecx,eax; pop eax; mov edx,{TXT_CH_NEXT}; test ecx,ecx; jne ch_after_out; mov edx,{TXT_CH_NEXT_LOCKED}; ret",
          "ch_after_none:; xor eax,eax", "ch_after_out:; ret")
+
+    # Item eax of the page becomes the button for the next one: the text edx of ch_after, a label when it is grey (no key and no mouse
+    # selects it). esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
+    near(a, f"ch_after_text:; cmp edx,{TXT_CH_NEXT_LOCKED}; jne ch_item_text; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; mov [ecx],0; jmp ch_item_text")
+    # That button was pressed: the page of km_chpage starts the place of km_chnextk (km_chnext), the menu loads with the picture of its track.
+    # ebp = tune_T. Keeps all registers.
+    near(a, f"ch_after_press:; pushad; mov eax,[ebp+{at(a, 'km_chnextk')}]; mov [ebp+{at(a, 'km_chnext')}],eax; call ch_after_track; test eax,eax; js ch_after_press_out")
+    t_mov(a, "ecx", GP_POINTER)
+    ins(a, f"mov eax,[ecx+eax*4+{GP_TRACK_LIST}]; inc eax; push eax")
+    t_lea(a, "eax", STR_LOADPIC_TRACK)
+    ins(a, f"push eax; lea eax,[ebp+{at(a, 'km_chpicf')}]; push eax")
+    t_call_import(a, IMP_WSPRINTF)
+    ins(a, f"add esp,12; mov [ebp+{at(a, 'km_chpic')}],1", "ch_after_press_out:; popad; ret")
+    # The track of place eax of the list of km_chpage: eax = its position in the track list, -1 without the file. Clobbers ecx, edx.
+    near(a, f"ch_after_track:; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_LV}; jne ch_after_track_list; call lv_key; xor edx,edx; mov ecx,{CH_TRACK_SEEDS}; div ecx; dec eax; ret",
+         "ch_after_track_list:; push esi; push edi; mov edi,eax; call chl_open; mov esi,eax; cmp eax,-1; je ch_after_track_out; call chl_count; sub eax,edi; dec eax; js ch_after_track_close",
+         f"mov ecx,eax; mov eax,esi; call chl_seek; sub esp,{CHL_ENTRY}; mov eax,esi; mov edx,esp; call chl_read; mov edi,[esp+{CHL_E_TRACK}]; add esp,{CHL_ENTRY}; mov eax,esi; call chl_close; mov eax,edi; jmp ch_after_track_out",
+         "ch_after_track_close:; mov eax,esi; call chl_close; or eax,-1", "ch_after_track_out:; pop edi; pop esi; ret")
+    # In place of the call between the path of the menu's loading picture ([esp+4]) and its read.
+    a.label("load_pic")
+    a.raw("55", "push        ebp")
+    a.call("tune_base")
+    ins(a, f"cmp [ebp+{at(a, 'km_chpic')}],0; je load_pic_out; mov [ebp+{at(a, 'km_chpic')}],0; lea eax,[ebp+{at(a, 'km_chpicf')}]; mov [esp+8],eax", "load_pic_out:; pop ebp")
+    a.jmp(LOADPIC_ORIG)
 
     # Item eax of the page says where the way out of a challenge's race leads (ch_return), or what it does to a round of two players.
     # ch_item_text: it gets the text edx (an id). esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
@@ -684,7 +709,10 @@ def emit_pause(a):
     # numbers, +180h the values text.
     a.label("pause_ch")
     # its way out, "Hauptmenü": item 5 of page 0Ah, item 6 of page 0Bh (where page 0Ah has its title, a label)
-    ins(a, f"mov ecx,[esi+0x134]; mov eax,6; cmp [ecx+{6 * MENU_ITEM_SIZE}],1; je pause_ch_way; dec eax", "pause_ch_way:; call ch_return_text; call tp_pause_items")
+    ins(a, f"mov ecx,[esi+0x134]; mov eax,6; cmp [ecx+{6 * MENU_ITEM_SIZE}],1; je pause_ch_way; dec eax", "pause_ch_way:; push eax; call ch_return_text; call tp_pause_items")
+    # a next one in its list: its button in place of the way out, which comes below it
+    ins(a, f"call ch_after; mov [ebp+{at(a, 'km_chnextk')}],eax; mov ecx,eax; pop eax; test ecx,ecx; je pause_ch_items; push eax; call ch_after_text; pop eax; mov edx,{PAUSE_Y_WAY}; cmp eax,{PAUSE_ITEM_WAY[0x0A]}; jne pause_ch_next; mov edx,{PAUSE_Y_NEW[-1]}",
+        f"pause_ch_next:; mov eax,{TXT_CH_RETURN}; call tune_button", "pause_ch_items:")
     a.raw("33 FF", "xor         edi,edi")                                     # no string at +0 yet
     t_mem(a, "8B", 0, CH_DAY, "mov         eax,dword ptr %s")
     a.raw("85 C0", "test        eax,eax")
@@ -828,6 +856,19 @@ def emit_pause(a):
     a.raw("8B CE", "mov         ecx,esi")
     a.call(ADD_LABEL)
     a.jmp("pause_info_done")
+
+
+def emit_pause_next(a):
+    """The pause page of a challenge with a button for the next one (pause_sel)."""
+    # "Menu select" on item [esi+148h] of the pause page: eax = the item. The button for the next one stands where the game has the way
+    # out: it notes the place and leaves as that. The way out below it (two behind) becomes the game's. Keeps all other registers.
+    a.label("pause_sel")
+    ins(a, "push ebp; push ecx; mov eax,[esi+0x148]")
+    a.call("tune_base")
+    t_active(a)
+    ins(a, f"je pause_sel_out; cmp [ebp+{at(a, 'km_chnextk')}],0; je pause_sel_out; mov ecx,{PAUSE_ITEM_WAY[0x0A]}; cmp [esi+0x140],10; je pause_sel_item; inc ecx",
+        "pause_sel_item:; cmp eax,ecx; jne pause_sel_way; call ch_after_press; jmp pause_sel_out",
+        "pause_sel_way:; sub eax,2; cmp eax,ecx; mov eax,[esi+0x148]; jne pause_sel_out; mov eax,ecx; mov [esi+0x148],eax", "pause_sel_out:; pop ecx; pop ebp; ret")
 
 
 def emit_ghost_and_swap(a):

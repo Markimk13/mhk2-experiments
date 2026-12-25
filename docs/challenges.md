@@ -106,8 +106,8 @@ choice. The first levels use *150 cc* and *200 cc*. Later ones use faster and wi
 - **Everything unlocked.** This switch (*Alles freigeschaltet*, on the options page) opens all levels.
 - **The list.** It shows 4 levels at a time, with the track, the preset and your best time in the colour of its medal. The page opens on
   the next level to do. The line above the list says how far you are and how many medals of each kind you have.
-- **The next level.** When the next level is open, the result page has the button *Next level* (*Nächstes Level*). It starts that level at
-  once, with the same driver. After your first medal on a level, *Challenges* leads back to the page with the next level chosen.
+- **The next level.** The result page and the pause page have the button *Next level* (*Nächstes Level*). It starts the next level at
+  once, with the same driver. While that level is locked, the button is grey. After your first medal on a level, *Challenges* leads back to the page with the next level chosen.
 
 1. Press ↓ or Enter to go from the tab to the choice of the list, and ↓ again to go to the levels.
 2. Choose a level with ↑ and ↓. ← and → jump by 4 levels. With the mouse, use the arrows of *1-4 of 50*.
@@ -121,7 +121,7 @@ players, and all of them are open.
 - **Three offers.** Each stretch has the [three offers](#three-offers) of its seed. Press Enter on a stretch to go to them. Each offer has
   its own best time, medal and phantom.
 - **The medals.** The three letters behind a stretch are the medals of its three offers: *G* gold, *S* silver, *B* bronze and *-* none.
-- **The next stretch.** After a race, the button *Next stretch* (*Nächste Strecke*) starts the next stretch at once, with its first offer.
+- **The next stretch.** On the same two pages, the button *Next stretch* (*Nächste Strecke*) starts the next stretch at once, with its first offer.
 - **The end of the month.** The line above the list shows the last day, in UTC like the day of the daily challenge. Then 30 new stretches come, and
   the times and phantoms of the old ones are gone. Press *Save* to keep a stretch: it stays on *Saved list* with its time and phantom.
 
@@ -163,9 +163,9 @@ players, and all of them are open.
   *Repeat Race*, *Save* and *Challenges* (*Herausforderungen*). No
   highscore list follows. *Repeat Race* starts the same stretch again. *Save* saves
   the challenge with your best time and its phantom.
-- **The next one.** After a level, a stretch of the month or a saved challenge, the result page has one more button: *Next level*,
+- **The next one.** For a level, a stretch of the month or a saved challenge, the result page and the pause page have one more button: *Next level*,
   *Next stretch* or *Next challenge* (*Nächste Herausforderung*). It starts the next one of the list. You do not go to the challenge
-  page first. After the last one of the list, the button is not there.
+  page first. A race that you leave from the pause page does not count. The last one of the list does not have this button.
 - **The way back.** *Challenges* leads back to the tab that you started the race from. The same challenge is on the page, with the same
   preset and driver. The pause page has this button too.
 

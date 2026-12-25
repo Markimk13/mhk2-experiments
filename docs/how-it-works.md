@@ -705,9 +705,12 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   place that started the race (`km_chpage`: 22h, 23h or 30h, `ch_return`). The settings object holds the player's own values again at that
   point, so `ch_return` draws the challenge again first. The buttons of the pages 0Ah, 0Bh and 0Fh get text 1285 (`ch_return_text`).
 - **The next one** (1.14). `ch_after` finds the place below the challenge just driven, on the pages 23h and 30h only. The result list (page 0Fh)
-  then has the new button as item 2 and the way out as item 4. Item 3 is the game's line. `km_chnextk` holds the place.
-  The button copies it to `km_chnext` and leaves the race to the main menu. `ch_return` then selects that place (`ch_after_take`),
-  and the first frame of the page starts the race (`ch_after_go`). A new month clears `km_chnext`.
+  then has the new button as item 2 and the way out as item 4. Item 3 is the game's line. The pause page has the button in place of its way out
+  (item 5 of page 0Ah, 6 of page 0Bh). The way out is two items behind it. A locked level makes the button a grey label (type 0).
+- **The jump** (1.14). `km_chnextk` holds the place. The button copies it to `km_chnext` (`ch_after_press`) and leaves the race to the main menu.
+  On the pause page, `pause_sel` (0x414BD8) does this. `ch_return` then selects that place (`ch_after_take`),
+  and the first frame of the page starts the race (`ch_after_go`). A new month clears `km_chnext`. The menu loads with `loading_menu.bmp`.
+  After the button, `load_pic` (the call at 0x4161B9) gives it the picture of the next track instead, `loading_%02d.bmp`.
 - **The map** (1.14). The menu has no track loaded. `ch_map_load` creates the game's own path object (0x445D90), loads the edges of the
   road from the track's folder (0x445290), and deletes it again. It keeps 128 pieces of the road in `km_chmapp`, stretched to the box of
   the edges as in Hud::DisplayTrack (0x418790). `ch_map_draw` draws them as one triangle strip with `trackline.png`. The start is

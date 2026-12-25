@@ -1,14 +1,15 @@
 """From a challenge's result page straight to the next one (1.14, issue #45) in a sandbox game: the levels, the stretches of the
 month, the saved challenges. No keyboard, focus or mouse.
-usage: challenge_next.py <build dir> <out dir> [level] [last] [month] [saved] [others] [mouse]     (German or English build)
+usage: challenge_next.py <build dir> <out dir> [level] [last] [month] [saved] [others] [mouse] [pause] [pause_saved]     (German or English build)
 
-level   level 1 without a medal: no button; "Rennen wiederholen", bronze: the button, "Rennen wiederholen" stays selected; level 2 as
+level   level 1 without a medal: the button grey; "Rennen wiederholen", bronze: the button, "Rennen wiederholen" stays selected; level 2 as
         if it was chosen on the page; its time, medal and phantom are its own; on to 3 (with a phantom) and 4; the keys; the ways back.
 last    level 49 -> 50, no button behind 50; "Alles freigeschaltet" without a medal.
 month   stretch 1 with its second offer -> 2; 29 -> 30, none behind it; the month ends during the race.
 saved   the list from the top: random, a daily one of an earlier day, random ... down to the last one, none behind it.
 others  Täglich, Zufall: three buttons as before.
 mouse   a click on the button and one on the way out.
+pause   the same button on the pause page: grey, open, level 50, the month; the try left does not count. pause_saved: the list, Täglich, Zufall.
 """
 import os
 import shutil
@@ -29,6 +30,7 @@ import ghostlib as G
 import ghosttest as T
 import pause_look as PL
 from challenge_back import by_pause
+from challenge_two import pause_press
 
 P, check, press, i32, f32 = F.P, F.check, F.press, F.i32, F.f32
 CHL = os.path.join(T.GAME, P.STR_CHL_FILE)
@@ -55,25 +57,43 @@ def on_list(g, out, name):
     return [(y, text) for typ, y, text in its if typ == 1], i32(g, menu + 0x148)
 
 
+LOCKED = "locked"
+
+
+def grey_label(g, menu, item):
+    """The button for the next level is there, grey, a label."""
+    typ, text = PL.items(g, menu)[item]
+    return typ == 0 and text == F.TEXT[P.TXT_CH_NEXT_LOCKED]
+
+
 def expect(g, out, name, kind):
-    """kind: None no next one, else 0 a level, 1 a stretch, 2 a saved one."""
+    """kind: None no next one, LOCKED the next level grey, else 0 a level, 1 a stretch, 2 a saved one."""
     got, sel = on_list(g, out, name)
+    if kind == LOCKED:
+        way = [key(g, k) for k in ("down", "down", "down", "up")]
+        check("%s: the next level grey, the keys pass over it, the first one selected" % name, grey_label(g, g.overlay(), P.RESULT_ITEM_NEXT) and sel == 0 and way[2:] == [0, 4]
+              and way[1] == P.RESULT_ITEM_OUT and got[-1] == (P.RESULT_Y_NEXT[-1], F.TEXT[P.TXT_CH_RETURN]), repr((got, sel, way)))
+        return
     texts = [F.TEXT[P.TXT_CH_RETURN]] if kind is None else [F.TEXT[P.TXT_CH_NEXT + kind], F.TEXT[P.TXT_CH_RETURN]]
     ys = (440, 490, 550) if kind is None else P.RESULT_Y_NEXT
     check("%s: %s, the first one selected" % (name, "no button for a next one" if kind is None else "the button %r" % texts[0]),
           [t for _, t in got][2:] == texts and tuple(y for y, _ in got) == ys and sel == 0, repr((got, sel)))
 
 
-def jump(g, name, pics=None):
-    """The button; the next race. pics: pictures of the way there go into that folder."""
+def jump(g, name, pics=None, pause=None):
+    """The button of the result list, or of the pause page (pause: its menu and page); the next race. pics: pictures of the way there
+    go into that folder."""
     n0, t0 = g.init_count(), time.time()
-    g.write(g.overlay() + 0x148, struct.pack("<i", P.RESULT_ITEM_NEXT))
-    g.write(F.MENU_INJ + 4, struct.pack("<f", 1.0))            # (the patch's own look at "menu select")
+    if pause:
+        pause_press(g, pause[0], P.PAUSE_ITEM_WAY[pause[1]])
+    else:
+        g.write(g.overlay() + 0x148, struct.pack("<i", P.RESULT_ITEM_NEXT))
+        g.write(F.MENU_INJ + 4, struct.pack("<f", 1.0))        # (the patch's own look at "menu select")
     k = 0
     while g.init_count() < n0 + 2 and time.time() - t0 < 60:
         time.sleep(0.02)
-        if pics and time.time() - t0 > 0.35 * k:
-            g.shot(os.path.join(pics, "jump_%02d.png" % k))
+        if pics:
+            g.shot(os.path.join(pics, "%s_%02d_%03.0f.png" % (name.replace(" ", "").replace("->", "_"), k, 100 * (time.time() - t0))))
             k += 1
     load = time.time() - t0
     ok = g.init_count() == n0 + 2 and T.wait_racing(g)
@@ -109,7 +129,7 @@ def level(g, out):
     L.open_level(g)
     L.start(g)
     L.drive(g, "level 1, no medal", med[0][2] + 0.5)
-    expect(g, out, "level1_none", None)
+    expect(g, out, "level1_none", LOCKED)
     again(g)
     L.drive(g, "level 1, bronze", med[0][1] + 0.3)
     expect(g, out, "level1_bronze", 0)
@@ -148,14 +168,14 @@ def level(g, out):
     expect(g, out, "level3_gold", 0)
     jump(g, "level 3 -> 4 again")
     L.drive(g, "level 4, no medal", med[3][2] + 0.5)
-    expect(g, out, "level4_none", None)
+    expect(g, out, "level4_none", LOCKED)
     way_back(g)
     check("back: level 4, the one driven last", L.state(g) == (P.CHL_ITEM_NEXT, 4) + L.KEYS[3] + (4,), repr(L.state(g)))
     g.shot(os.path.join(out, "level4_back.png"))
     L.goto(g, 4)
     L.start(g)
     page = snap(g)
-    L.drive(g, "level 4 again", med[3][2] + 0.5)
+    L.drive(g, "level 4 again", med[3][2] + 2.5)                              # (surely slower than the time of `page`)
     g.select(0)
     time.sleep(0.8)
     way_back(g)
@@ -284,6 +304,115 @@ def others(g, out):
         check("%s: back on its tab" % name, TB.where(g)[2] == tab, repr(TB.where(g)))
 
 
+def on_pause(g, out, name, kind):
+    """The pause page and what it has: kind as for expect. Returns its menu and page."""
+    menu, page = PL.pause(g)
+    g.shot(os.path.join(out, "pause_%s.png" % name))
+    at, its, sel = P.PAUSE_ITEM_WAY[page], PL.items(g, menu), i32(g, menu + 0x148)
+    way = lambda *keys: [(g.write(C.NAV_INJ + 4 * ("up", "down").index(k), struct.pack("<f", 1.0)), time.sleep(0.4), i32(g, menu + 0x148))[2] for k in keys]
+    if kind is None:
+        ok = its[at] == (1, F.TEXT[P.TXT_CH_RETURN]) and sum(t == F.TEXT[P.TXT_CH_RETURN] for _, t in its) == 1
+        got, want = way("up", "up"), None
+    else:
+        ok = its[at + 2] == (1, F.TEXT[P.TXT_CH_RETURN]) and (grey_label(g, menu, at) if kind == LOCKED else its[at] == (1, F.TEXT[P.TXT_CH_NEXT + kind]))
+        got = way(*["down"] * (at - 4 + (kind != LOCKED)), "up")
+        want = list(range(5, at)) + ([at + 2, at - 1] if kind == LOCKED else [at, at + 2, at])
+    check("pause page %02X of %s: %s, Rennen fortsetzen selected, the keys" % (page, name, {None: "no next one", LOCKED: "the next one grey"}.get(kind, "the next one")),
+          ok and sel == 4 and want in (None, got), repr((its, sel, got, want)))
+    if kind in (0, 1, 2):
+        spots, got = [at - 1, at, at + 2], []
+        begin = g.u32(menu + 0x134)
+        for n in spots:
+            g.write(C.MOUSE_INJ, struct.pack("<3f", 1.0, 352.0, (f32(g, begin + 0x54 * n + 0x28) + 12) * 0.88))
+            time.sleep(0.12)
+            got.append(i32(g, menu + 0x148))
+        check("... the mouse finds each of them", got == spots, repr((got, spots)))
+        g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
+        g.write(menu + 0x150, struct.pack("<f", 1e-6))
+    return menu, page
+
+
+def go_on(g, pause):
+    """Rennen fortsetzen."""
+    pause_press(g, pause[0], 4)
+    time.sleep(1.0)
+
+
+def pause(g, out):
+    med = [P.challenge_medals(s, 0, p) for s, p in L.KEYS[:4]]
+    F.put_pick(g, 14, 4)                                          # Schneemann: the longest name
+    L.open_level(g)
+    L.start(g)
+    p = on_pause(g, out, "level1_locked", LOCKED)
+    at = P.PAUSE_ITEM_WAY[p[1]]
+    for y in range(P.PAUSE_Y_NEW[-1], P.PAUSE_Y_NEW[-1] + 30, 6):
+        g.write(C.MOUSE_INJ, struct.pack("<3f", 1.0, 352.0, y * 0.88))
+        time.sleep(0.1)
+        if i32(g, p[0] + 0x148) == at:
+            check("the mouse selects the grey button", False, str(y))
+    g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
+    g.write(p[0] + 0x150, struct.pack("<f", 1e-6))
+    go_on(g, p)
+    L.drive(g, "level 1, gold", 0.0)
+    again(g)
+    before, ph = L.read_file(L.FILE), files()
+    jump(g, "pause, level 1 -> 2", out, on_pause(g, out, "level1", 0))
+    s = snap(g)
+    check("level 2, the same driver; the try left does not count", (s["CH_LEVEL"], s["CH_SEED0"], s["CH_PRESET"], s["char"]) == (2,) + L.KEYS[1] + (4,) and L.read_file(L.FILE) == before and files() == ph, repr(s))
+    p = on_pause(g, out, "level2_locked", LOCKED)
+    n0 = g.init_count()
+    pause_press(g, p[0], P.PAUSE_ITEM_WAY[p[1]] + 2)
+    g.wait_menu(n0)
+    time.sleep(2.0)
+    check("Herausforderungen: level 2, no race", L.state(g)[1] == 2 and g.menu_state() == P.PAGE_LV and g.init_count() == n0 + 1, repr(L.state(g)))
+    L.put_file(L.FILE, [L.level_entry(k, 3, 0) for k in range(50)])
+    TB.to_tab(g, P.CH_TAB_DAILY)
+    L.open_level(g)
+    L.goto(g, 49)
+    L.start(g)
+    jump(g, "pause, level 49 -> 50", None, on_pause(g, out, "level49", 0))
+    p = on_pause(g, out, "level50", None)
+    check("level 50", snap(g)["CH_LEVEL"] == 50)
+    n0 = g.init_count()
+    pause_press(g, p[0], P.PAUSE_ITEM_WAY[p[1]])
+    g.wait_menu(n0)
+    time.sleep(1.5)
+    L.to_list(g, True)
+    no = L.km(g, "km_lvmonth")
+    L.goto(g, 29)
+    L.start(g)
+    jump(g, "pause, stretch 29 -> 30", None, on_pause(g, out, "stretch29", 1))
+    s = snap(g)
+    check("stretch 30 with its first offer", (s["CH_LEVEL"], s["CH_SEED0"], s["CH_PRESET"]) == (no << 8 | 30,) + L.month_key(no, 29, 0), repr(s))
+    p = on_pause(g, out, "stretch30", None)
+    n0 = g.init_count()
+    pause_press(g, p[0], P.PAUSE_ITEM_WAY[p[1]])
+    g.wait_menu(n0)
+    time.sleep(1.5)
+
+
+def pause_saved(g, out):
+    rows = L.read_file(CHL)[::-1]
+    F.put_pick(g, 14, 4)
+    TB.to_tab(g, P.CH_TAB_LIST)
+    TB.key(g, "down")
+    L.start(g)
+    for k in range(len(rows) - 1):
+        jump(g, "pause, entry %d -> %d" % (k + 1, k + 2), out if k == 0 else None, on_pause(g, out, "entry%d" % (k + 1), 2))
+        s = snap(g)
+        check("entry %d; the list as it was" % (k + 2), (s["CH_DAY"], s["CH_SEED0"], s["CH_PRESET"]) == rows[k + 1][:3] and L.read_file(CHL)[::-1] == rows, repr(s))
+    p = on_pause(g, out, "entry_last", None)
+    n0 = g.init_count()
+    pause_press(g, p[0], P.PAUSE_ITEM_WAY[p[1]])
+    g.wait_menu(n0)
+    time.sleep(1.5)
+    for tab, name in ((P.CH_TAB_DAILY, "daily"), (P.CH_TAB_RANDOM, "random")):
+        TB.to_tab(g, tab)
+        L.start(g, P.CH_ITEM_NEXT)
+        by_pause(g, out, name, True)
+        check("%s: no next one on the pause page" % name, i32(g, C.km_field("km_chnextk")) == 0)
+
+
 def mouse(g, out):
     L.open_level(g)
     L.goto(g, 1)
@@ -324,16 +453,16 @@ def main():
     shutil.copyfile(game_texts, game_texts + ".bak_next")
     shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), game_texts)
     try:
-        for part in sys.argv[3:] or ("level", "last", "month", "saved", "others", "mouse"):
+        for part in sys.argv[3:] or ("level", "last", "month", "saved", "others", "mouse", "pause", "pause_saved"):
             T.restore(tour=True)
-            L.put_file(CHL, [D.entry(*e) for e in D.SAVED] if part == "saved" else [])
+            L.put_file(CHL, [D.entry(*e) for e in D.SAVED] if part in ("saved", "pause_saved") else [])
             if part == "last":
                 L.put_file(L.FILE, [L.level_entry(k, 3, 0) for k in range(48)])
             g = G.Game(C.MOUSE_EXE)
             try:
                 g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
                 print("--", part, flush=True)
-                {"level": level, "last": last, "month": month, "saved": saved, "others": others, "mouse": mouse}[part](g, out)
+                {"level": level, "last": last, "month": month, "saved": saved, "others": others, "mouse": mouse, "pause": pause, "pause_saved": pause_saved}[part](g, out)
             finally:
                 g.kill()
                 time.sleep(1.0)

@@ -971,6 +971,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CH_BEST, "<scale 0.7>%s</scale>" % (t["ch_best"] % "%s%s%s")),     # the time in its medal's colour
         (TXT_CH_BEST_NONE, "<scale 0.7>%s</scale>" % t["ch_best_none"]),
         (TXT_CH_DRAW_SEED, "<scale 0.7>%s%%s</scale>" % t["ch_seed"]), (TXT_CH_RETURN, t["ch_return"]), *((TXT_CH_NEXT + k, name) for k, name in enumerate(t["ch_next"])),
+        (TXT_CH_NEXT_LOCKED, "<valign center><scale 0.8><color %s>%s</color></scale>" % (CH_TAB_GREY, t["ch_next"][0])),
         (TXT_CH_DRAW_DATE, "<scale 0.7>%s%%s</scale>" % t["ch_p_date"]),
         *((TXT_CH_ROW0 + k, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
         *((TXT_CH_ROW2 + k, "<scale 0.8>%s %%s</scale>" % (TXT_GROUP % t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),

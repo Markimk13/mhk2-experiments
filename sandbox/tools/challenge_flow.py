@@ -262,6 +262,11 @@ def way_out(g):
     return P.RESULT_ITEM_OUT if i32(g, C.km_field("km_chnextk")) else P.RESULT_ITEM_MENU
 
 
+def pause_way(g, page):
+    """The item of a challenge's pause page that leads out of the race: two behind the button for the next one, if there is one."""
+    return P.PAUSE_ITEM_WAY[page] + (2 if i32(g, C.km_field("km_chnextk")) else 0)
+
+
 def result_press(g, item):
     """Enter on an item of the result list. The way out behind a next one is a button of the patch: it reads "menu select" itself."""
     if item != P.RESULT_ITEM_OUT:

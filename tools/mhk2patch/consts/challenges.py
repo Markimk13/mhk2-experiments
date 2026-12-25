@@ -482,6 +482,17 @@ RESULT_Y_NEXT = (410, 450, 490, 550)                 # the four buttons
 RESULT_Y_LINE = 540
 RESULT_LINES_UP = 30
 TXT_CH_NEXT = 1314               # 1314 "Nächstes Level", 1315 "Nächste Strecke", 1316 "Nächste Herausforderung"
+TXT_CH_NEXT_LOCKED = 1318        # "Nächstes Level", grey
+# The same button on the pause page (0Bh; 0Ah without "Neustart"): in place of the way out, which moves down (added behind the title).
+PAUSE_ITEM_WAY = {0x0A: 5, 0x0B: 6}
+PAUSE_Y_WAY = 490                # its y below a button for the next one
+# The pause page has read "menu select": mov eax,[esi+148h], the selection it acts on.
+PAUSE_SEL_HOOK, PAUSE_SEL_ORIG = 0x00414BD8, "8B 86 48 01 00 00"
+# The menu's loading picture (fn 0x415E70): the call between its path ([esp]) and the read. The race's one: loading_%02d.bmp, the number
+# is the track's folder: gp+0xFB78 (the track list) of its position + 1.
+LOADPIC_CALL, LOADPIC_ORIG = 0x004161B9, 0x004082B0
+STR_LOADPIC_TRACK, GP_TRACK_LIST = 0x0059644C, 0xFB78
+CHL_E_TRACK = 0x0C               # an entry of the list file: its track
 CH_LIST_HOOK, CH_LIST_ORIG, CH_LIST_BACK, CH_LIST_END = 0x0042351F, "53 8D 84 24 60 08 00 00", 0x00423527, 0x00424658
 # Hud::Draw, the best time top right: the best lap [Hud + player * 4 + 18h], read at 0x41965C.
 CH_HUDBEST_HOOK, CH_HUDBEST_ORIG, CH_HUDBEST_BACK = 0x0041965C, "8B 4C 86 18 51", 0x00419661

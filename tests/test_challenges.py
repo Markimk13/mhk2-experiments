@@ -613,6 +613,9 @@ class Tabs(unittest.TestCase):
             texts = dict(text_overrides(lang, "1.14", lines_only=True))
             self.assertEqual([texts[c.TXT_CH_NEXT + k] for k in range(3)], list(t["ch_next"]))
             self.assertTrue(all(0 < len(x) <= 24 for x in t["ch_next"]))
+            self.assertIn(">%s<" % t["ch_next"][0], texts[c.TXT_CH_NEXT_LOCKED])
+        # the pause page: the way out as far below the button as the page's other buttons stand apart
+        self.assertEqual(c.PAUSE_Y_WAY - c.PAUSE_Y_NEW[-1], c.PAUSE_Y_NEW[-1] - c.PAUSE_Y_NEW[-2])
 
     def test_tab_next(self):
         from mhk2patch import consts as c

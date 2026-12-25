@@ -66,8 +66,8 @@ def by_result(g, out, name):
 def by_pause(g, out, name, want):
     menu, page = PL.pause(g)
     texts = [t for _, t in PL.items(g, menu)]
-    item = 6 if page == 0x0B else 5
-    check("%s: the pause page's way out (page %02X)" % (name, page), (texts[item] == F.TEXT[P.TXT_CH_RETURN]) == want, repr(texts[:8]))
+    item = F.pause_way(g, page)
+    check("%s: the pause page's way out (page %02X)" % (name, page), (texts[item] == F.TEXT[P.TXT_CH_RETURN]) == want, repr(texts))
     g.shot(os.path.join(out, name + "_pause.png"))
     n0 = g.init_count()
     stub = b"\xE8" + struct.pack("<i", 0x00593A40 - 0x00414BC0 - 5)      # as combos_restart.press_pause

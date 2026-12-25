@@ -42,6 +42,8 @@ def site_patches(labels):
     def data(va, orig_hex, new_hex, what):
         P.append((va, bytes.fromhex(orig_hex), bytes.fromhex(new_hex), what))
 
+    retarget(LOADPIC_CALL, LOADPIC_ORIG, "load_pic", "loading picture of the menu: the next challenge's track")
+    call(PAUSE_SEL_HOOK, PAUSE_SEL_ORIG, "pause_sel", "pause page: the button for the next challenge")
     # record table slots
     call(0x004099A4, "C1 E7 06 03 FD", "hs_edi_ebp", "race start: phantom header slot")
     call(0x00412C59, "89 94 B7 A0 00 00 00", "hsv_tt_store", "time trial highscore: the version with the character")

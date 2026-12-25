@@ -128,6 +128,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     challenges.emit_result(a)
     challenges.emit_date(a)
     challenges.emit_pause(a)
+    challenges.emit_pause_next(a)
     challenges.emit_ghost_and_swap(a)
     challenge_list.emit_file(a)
     challenge_list.emit_save_delete(a)
