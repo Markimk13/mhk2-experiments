@@ -214,6 +214,7 @@ def emit_stamp_promote(a):
     # challenge's best time (or its first) becomes its phantom (ch_phantom_fmt) and CH_BEST; the
     # daily challenge of today also keeps it in DAILY_ENTRY, a saved one in the list file.
     a.label("ch_promote")
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne. tp_promote")
     a.call("st_challenge")
     disp = tdisp(a, CH_NEWBEST)
     a.raw("C7 85 %s 00 00 00 00" % _le(disp), "mov         dword ptr [ebp+%08Xh],0" % disp)

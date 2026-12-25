@@ -157,8 +157,8 @@ def emit_draw(a):
         "ch_pick_driver:; movzx ecx,ch; cmp ecx,7; jb ch_pick_out; mov ecx,[ebx+0x58]")               # the player's own
     t_active(a)
     ins(a, f"je ch_pick_out; mov ecx,[ebp+{at(a, CH_SAVE + 4 * CH_SWAP.index(0x58))}]", "ch_pick_out:; ret")
-    # ecx = CH_PICK, or its default without the marker. Clobbers eax.
-    ins(a, f"ch_pick_get:; mov ecx,[ebx+{CH_PICK}]; mov eax,ecx; shr eax,16; cmp eax,{CH_PICK_MAGIC}; je ch_pick_get_out",
+    # ecx = CH_PICK (on the tab "Zu zweit" what that player picked, km_tpoff), or its default without the marker. Clobbers eax.
+    ins(a, f"ch_pick_get:; mov ecx,[ebp+{at(a, 'km_tpoff')}]; mov ecx,[ebx+ecx+{CH_PICK}]; mov eax,ecx; shr eax,16; cmp eax,{CH_PICK_MAGIC}; je ch_pick_get_out",
         f"mov ecx,{CH_PICK_MAGIC << 16 | CH_PICK_OWN << 8 | TUNE_PRESET_DEFAULT}", "ch_pick_get_out:; ret")
     # The preset of the next draw (CH_PRESET), of the seed eax: the one chosen, or the seed's first offer. Keeps all registers.
     ins(a, f"ch_pick_preset:; pushad; mov ecx,eax; call ch_mode; test eax,eax; jne ch_pick_offer; call ch_pick; jmp ch_pick_preset_set",
@@ -167,7 +167,8 @@ def emit_draw(a):
     # The medal times of the draw (ebx = GameParameters, ebp = tune_T; see challenge_medals); 0 when the preset is not
     # measured here. Clobbers eax, ecx, edx.
     a.label("ch_medals")
-    ins(a, f"imul ecx,[ebx+0x20],{CH_PACE_COLS}; add ecx,[ebp+{at(a, CH_SET)}]; cmp [ebp+ecx*4+{at(a, 'ch_pace_pair')}],0; jne ch_medals_known")
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne ch_medals_none")          # two players: no medals
+    ins(a, f"imul ecx,[ebx+0x20],{CH_PACE_COLS}; add ecx,[ebp+{at(a, CH_SET)}]; cmp [ebp+ecx*4+{at(a, 'ch_pace_pair')}],0; jne ch_medals_known", "ch_medals_none:")
     for k in range(3):
         t_store(a, CH_MEDALS + 4 * k, 0)
     ins(a, "ret", f"ch_medals_known:; movzx ecx,byte [ebp+ecx+{at(a, 'ch_cum_row')}]")      # the shape: the track's, or the pair's own
@@ -412,13 +413,16 @@ def emit_pages(a):
     a.raw("8D 54 24 60", "lea         edx,[esp+60h]")
     a.raw("8D 84 24 " + _le(CH_BUF), "lea         eax,[esp+%08Xh]" % CH_BUF)
     a.raw("56", "push        esi")
-    a.raw("BE " + _le(VALUES_CH), "mov         esi,%s" % _imm(VALUES_CH))
+    # (the top speed depends on the driver: none in the result of two players, who have one each, so no comma behind the values)
+    ins(a, f"mov esi,{VALUES_CH}; cmp [ebp+{at(a, 'km_tp')}],0; je ch_lines_values_id; cmp [ebp+{at(a, 'km_tpphase')}],{TP_RESULT}; jne ch_lines_values_id; and esi,{VALUES_MORE - 1}", "ch_lines_values_id:")
     a.call("values_text_id")
     a.raw("5E", "pop         esi")
     a.raw("8D BC 24 " + _le(CH_BUF), "lea         edi,[esp+%08Xh]" % CH_BUF)
     a.raw("8D 93 " + _le(TUNE_VALUES), "lea         edx,[ebx+%08Xh]" % TUNE_VALUES)
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je ch_lines_top; cmp [ebp+{at(a, 'km_tpphase')}],{TP_RESULT}; je ch_lines_notop", "ch_lines_top:")
     a.raw("B8 " + _le(TXT_CH_TOP), "mov         eax,%s" % _imm(TXT_CH_TOP))
     a.call("top_text")
+    a.label("ch_lines_notop")
     ch_label(a, CH_Y_LINES[1], CH_BUF)
     # the medals: three times into the strings at +0, +20h, +40h, their texts at +70h..+78h
     ins(a, f"cmp [ebp+{at(a, CH_MEDALS)}],0; je. ch_lines_nomedal")
@@ -434,6 +438,7 @@ def emit_pages(a):
     ch_label(a, CH_Y_LINES[2], CH_BUF)
     medal_strings_free(a)
     a.label("ch_lines_nomedal")
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne. ch_build_lines_done")            # two players: their page has the times
     # the best time (of the day, for the daily challenge of today)
     a.call("ch_best_ids")
     a.raw("8B F8", "mov         edi,eax")
@@ -496,11 +501,12 @@ def emit_pages(a):
     # ch_draw writes every field of CH_SWAP, CH_DAY, CH_PRESET and CH_VER are still those of the race.
     ins(a, "ch_return:; push ebx; push ecx")
     t_mov(a, "ebx", GP_POINTER)
-    ins(a, f"mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_draw; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_LV}; jne ch_return_drawn; call lv_return", "ch_return_drawn:; pop ecx; pop ebx")
-    ins(a, f"mov edx,[ebp+{at(a, 'km_chpage')}]; pop ebp; mov eax,[esp+4]; cmp edx,{PAGE_LV}; je ch_return_level; cmp edx,{PAGE_CHL}; je ch_return_list; mov [eax],{PAGE_CH}; jmp. ch_build",
-        f"ch_return_list:; mov [eax],{PAGE_CHL}; jmp. chl_build", f"ch_return_level:; mov [eax],{PAGE_LV}; jmp. lv_build")
+    ins(a, f"mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_draw; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_LV}; jne ch_return_drawn; call lv_return",
+        f"ch_return_drawn:; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_TP}; jne ch_return_one; call tp_return", "ch_return_one:; pop ecx; pop ebx")
+    ins(a, f"mov edx,[ebp+{at(a, 'km_chpage')}]; pop ebp; mov eax,[esp+4]; cmp edx,{PAGE_LV}; je ch_return_level; cmp edx,{PAGE_TP}; je ch_return_two; cmp edx,{PAGE_CHL}; je ch_return_list; mov [eax],{PAGE_CH}; jmp. ch_build",
+        f"ch_return_list:; mov [eax],{PAGE_CHL}; jmp. chl_build", f"ch_return_level:; mov [eax],{PAGE_LV}; jmp. lv_build", f"ch_return_two:; mov [eax],{PAGE_TP}; jmp. tp_build")
 
-    # The tab row (esi = menu, eax = the active tab): three buttons at CH_Y_TABS, behind the items
+    # The tab row (esi = menu, eax = the active tab): CH_TABS buttons at CH_Y_TABS, behind the items
     # so far, the active one orange. ebp = tune_T. Keeps ebx, esi, ebp.
     a.label("ch_tabs")
     a.raw("53", "push        ebx")
@@ -615,15 +621,14 @@ def emit_input(a):
     a.label("ch_update_select")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     for item, label in ((CH_ITEM_LEVEL, "lv_tab"), (CH_ITEM_RANDOM, "ch_update_random"), (CH_ITEM_DAILY, "ch_update_daily"),
-                        (CH_ITEM_LIST, "ch_update_list"), (CH_ITEM_SEED, "chl_update_seed"), (CH_ITEM_SAVE, "ch_update_save"),
+                        (CH_ITEM_LIST, "ch_update_list"), (CH_ITEM_TWO, "tp_tab"), (CH_ITEM_SEED, "chl_update_seed"), (CH_ITEM_SAVE, "ch_update_save"),
                         (CH_ITEM_NEXT, "ch_update_go"), (CH_ITEM_BACK, "ch_update_back")):
         a.raw("83 F8 %02X" % item, "cmp         eax,%s" % _imm(item))
         a.jcc_near("je", label)
     a.jmp("tune_out")
     a.label("ch_update_random")
     t_store(a, CH_DAY, 0)
-    t_call_import(a, IMP_TICKS)
-    ins(a, f"call ch_mix; xor edx,edx; mov ecx,{CH_SEED_COUNT}; div ecx; lea eax,[edx+{CH_SEED_FIRST}]")    # challenge_random_seed
+    a.call("ch_random_seed")
     a.jmp_short("ch_update_draw")
     a.label("ch_update_daily")
     a.call("ch_today")
@@ -652,6 +657,11 @@ def emit_input(a):
     a.call("ch_keep")
     a.jmp("tune_out")
 
+    # eax = a random seed (challenge_random_seed). Clobbers ecx, edx.
+    a.label("ch_random_seed")
+    t_call_import(a, IMP_TICKS)
+    ins(a, f"call ch_mix; xor edx,edx; mov ecx,{CH_SEED_COUNT}; div ecx; lea eax,[edx+{CH_SEED_FIRST}]; ret")
+
     # Down from the tabs: the first row, or "Weiter" where the rows are labels (Täglich). esi = menu. Clobbers eax.
     ins(a, f"ch_down:; mov eax,[esi+0x134]; cmp [eax+{CH_ITEM_ROW0 * MENU_ITEM_SIZE + MENU_ITEM_SIZE}],3; mov eax,{CH_ITEM_MODE}; je ch_down_to; mov eax,{CH_ITEM_NEXT}",
         "ch_down_to:; mov [esi+0x148],eax; ret")
@@ -659,12 +669,14 @@ def emit_input(a):
     # The tab's page is there: the button that Q or E keeps (km_chbtn, tab_side) is selected again. "Weiter" stands in for
     # "Speichern" where that is none (saved already, or the list with its "Löschen"), "Seed eingeben" for "Weiter" on
     # an empty list. The mouse lets go, as in tab_nav: it may lie on "Löschen" now. esi = menu, ebp = tune_T. Clobbers eax, ecx.
-    ins(a, f"ch_keep:; mov eax,[ebp+{at(a, 'km_chbtn')}]; test eax,eax; je. ch_keep_out; mov [ebp+{at(a, 'km_chbtn')}],0; dec eax; cmp [esi+0x140],{PAGE_CHL}; je ch_keep_list; cmp [esi+0x140],{PAGE_LV}; je ch_keep_level",
+    ins(a, f"ch_keep:; mov eax,[ebp+{at(a, 'km_chbtn')}]; test eax,eax; je. ch_keep_out; mov [ebp+{at(a, 'km_chbtn')}],0; dec eax; cmp [esi+0x140],{PAGE_CHL}; je ch_keep_list; cmp [esi+0x140],{PAGE_LV}; je ch_keep_level; cmp [esi+0x140],{PAGE_TP}; je ch_keep_two",
         f"cmp eax,{CH_BTN_MIDDLE}; jne ch_keep_page; mov ecx,[esi+0x134]; cmp [ecx+{CH_ITEM_SAVE * MENU_ITEM_SIZE}],1; je ch_keep_page; mov eax,{CH_BTN_NEXT}",
         f"ch_keep_page:; add eax,{CH_ITEM_SEED}; jmp ch_keep_set",
         # a level: "Zurück" stands in for "Weiter" where it is locked
         f"ch_keep_level:; cmp eax,{CH_BTN_MIDDLE}; jne ch_keep_level_next; mov ecx,[esi+0x134]; cmp [ecx+{CHL_ITEM_DELETE * MENU_ITEM_SIZE}],1; je ch_keep_there; mov eax,{CH_BTN_NEXT}",
         f"ch_keep_level_next:; cmp eax,{CH_BTN_NEXT}; jne ch_keep_there; cmp [ebp+{at(a, 'km_lvlock')}],0; je ch_keep_there; mov eax,{CH_BTN_BACK}; jmp ch_keep_there",
+        # two players: "Weiter" stands in for a button that is none in this phase
+        f"ch_keep_two:; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; cmp [ecx+{CHL_ITEM_SEED * MENU_ITEM_SIZE}],1; je ch_keep_there; mov eax,{CH_BTN_NEXT}; jmp ch_keep_there",
         f"ch_keep_list:; cmp eax,{CH_BTN_MIDDLE}; jne ch_keep_next; mov eax,{CH_BTN_NEXT}",
         f"ch_keep_next:; cmp eax,{CH_BTN_NEXT}; jne ch_keep_there; cmp [ebp+{at(a, CHL_COUNT)}],0; jne ch_keep_there; xor eax,eax",
         f"ch_keep_there:; add eax,{CHL_ITEM_SEED}; mov [ebp+{at(a, CHL_PREV)}],eax",
@@ -673,7 +685,7 @@ def emit_input(a):
 
     # A tab chosen (ecx = the tab; ebx = GameParameters, esi = menu, ebp = tune_T, the registers of
     # a page input pushed): Level opens its page, Täglich draws today's challenge, Zufall a new one each time, Gespeicherte
-    # opens the list page.
+    # opens the list page, Zu zweit its own.
     a.label("ch_tab_go")
     a.raw("85 C9", "test        ecx,ecx")
     a.jcc_near("je", "lv_tab")
@@ -681,6 +693,7 @@ def emit_input(a):
     a.jcc_near("je", "ch_update_daily")
     a.raw("49", "dec         ecx")
     a.jcc_near("je", "ch_update_random")
+    ins(a, "dec ecx; jne. tp_tab")
     a.jmp("ch_update_list")
     a.label("ch_update_save")
     a.call("ch_save")
@@ -767,7 +780,7 @@ def emit_rows(a):
         "ch_row_step_add:; add eax,edx; jns ch_row_step_hi; lea eax,[ecx-1]", "ch_row_step_hi:; cmp eax,ecx; jb ch_row_set; xor eax,eax",
         # eax = the new one: into CH_PICK, and the preset into CH_PRESET
         "ch_row_set:; push eax; call ch_pick_get; pop eax; test edi,edi; jne ch_row_set_driver; and ecx,0xFFFFFF00; or ecx,eax; jmp ch_row_store",
-        "ch_row_set_driver:; and ecx,0xFFFF00FF; shl eax,8; or ecx,eax", f"ch_row_store:; mov [ebx+{CH_PICK}],ecx; test edi,edi; jne ch_row_draw",
+        "ch_row_set_driver:; and ecx,0xFFFF00FF; shl eax,8; or ecx,eax", f"ch_row_store:; mov edx,[ebp+{at(a, 'km_tpoff')}]; mov [ebx+edx+{CH_PICK}],ecx; test edi,edi; jne ch_row_draw",
         f"ch_row_first:; mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_pick_preset",
         f"ch_row_draw:; mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_draw; call chl_find; call play_toggle; or eax,1; pop edi; ret",
         "ch_row_none:; xor eax,eax; pop edi; ret",

@@ -651,6 +651,12 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   there. So a typed seed never opens a level. `challenge_levels_open()` in the patcher is the same rule in Python.
 - **The page of the levels** (page 30h, `lv_build`, `lv_update`). Its items 0 to 12 are those of page 23h. 13 is the choice of the list, 14 the pager
   for the mouse, 15 to 17 the offers of a stretch of the month.
+- **Two players** (1.14, page 31h, `payload/challenge_two.py` and `challenge_two_page.py`). A round is a random challenge that belongs to nobody:
+  while `km_tp` is set, `ch_promote` goes to `tp_promote`. That keeps the best time of the turn in `km_tptime` and copies the run to
+  `data\Phantom\two-1.mhk2` or `two-2.mhk2`. It writes no list, no level, no daily entry and no medal. `km_tpphase` is 0 for the first turn, 1 for the second
+  and 2 for the result.
+- **The clock of a turn** (1.14). `km_tpbase` holds the time of the tries before, `km_tpcur` the race time of the running one. `tp_left` is 90 s minus both.
+  `tp_score` compares the times in hundredths, cut as the game shows them. `two_player_round()` in the patcher is the same rule in Python.
 - **The draw of a day.** `ch_draw` reads `CH_DAY`. The driver and the tuning values of a daily challenge come from an
   xorshift32 generator: `x ^= x << 13; x ^= x >> 17; x ^= x << 5`. It starts from the day with bit 31 set, through
   MurmurHash3's finalizer (`ch_mix`). The first number gives the character (% 7). Of the days 2n and 2n + 1, one has a
@@ -1289,4 +1295,5 @@ patch keeps its records.
   offset 0x2BAC. It holds the marker `DAY4` (up to 1.13 `DAYC`, for the old draw), the day (days since 1601, UTC) and the best time
   of that day (float, seconds). At + 10h (file offset 0x2BBC) is the choice for random challenges (1.14): the preset, the driver (255 = the
   player's own one) and `PC` in the upper 16 bits. At + 14h (file offset 0x2BC0) is `OFR3` while *Zufall* shows three offers. Any other value means
-  all presets.
+  all presets. From + 18h (file offset 0x2BC4) are the values of *Zu zweit*: the marker `2PL1`, the points of both players, the player who starts (0 or 1) and
+  each player's driver, in the form of the choice for random challenges.

@@ -9,7 +9,7 @@ A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004
 - **Items**: a page for the items of your championships. It sets how soon item boxes come back,
   the share and strength of each item, and up to five variants of it.
 - **Challenge** (*Herausforderung*): a short race over one stretch of a track, with a preset and a driver of your choice.
-  50 levels get harder one by one. You can save challenges and share their seed.
+  50 levels get harder one by one. You can save challenges and share their seed. Two players can drive against each other on one PC.
   The daily challenge is the same for all players on the same day.
 - **Own phantoms**: the game races you against your own best time trial. You need no helper
   program.
@@ -184,7 +184,7 @@ over a stretch of a track. You choose a driver and a preset of the tuning class,
 50 fixed challenges, and a bronze medal opens the next one. It also has 30 stretches that are new each month. *Daily* (*Täglich*) gives the same challenge to
 all players on one day, and your best run of the day becomes the phantom. *Save* (*Speichern*)
 keeps a challenge to play it
-again later. → [Challenges](docs/challenges.md)
+again later. On *2 players* (*Zu zweit*), two players drive the same stretch one after the other for points. → [Challenges](docs/challenges.md)
 
 ![challenge page](screenshots/18-challenge-page.png)
 
@@ -236,7 +236,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [Advanced](docs/advanced.md) | The page *Advanced*: all settings of a championship on four tabs, the wait before a kart is back on the road, *Random*, *Defaults* |
 | [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, pace, kart size and strength per driver with ten presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
 | [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with 15 presets and 8 of your own, up to five variants of each item, how long placed items stay |
-| [Challenges](docs/challenges.md) | The page *Challenge*: the 50 levels, the stretches of the month, random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
+| [Challenges](docs/challenges.md) | The page *Challenge*: the 50 levels, the stretches of the month, random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds, two players on one PC |
 | [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |
 | [Stats and achievements](docs/stats.md) | The page *Stats*: race time, distance, wins, medals; the 39 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |
 | [60 FPS physics switch](docs/60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |

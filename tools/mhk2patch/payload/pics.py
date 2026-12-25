@@ -49,9 +49,9 @@ def emit_pics(a):
     # In place of the call that draws the menu's items and texts (MENU_ITEMS_CALL, ecx = menu): then the page's pictures.
     ins(a, "menu_pics:; push ecx")
     a.call(MENU_ITEMS_DRAW)
-    ins(a, f"pop ecx; cmp [ecx+0x140],{PAGE_VARS}; je. vars_pics; cmp [ecx+0x140],{PAGE_CH}; je ch_pics; cmp [ecx+0x140],{PAGE_CHL}; je ch_pics; cmp [ecx+0x140],{PAGE_LV}; je ch_pics; cmp [ecx+0x140],{PAGE_CONF}; je ch_pics; ret")
+    ins(a, f"pop ecx; cmp [ecx+0x140],{PAGE_VARS}; je. vars_pics; cmp [ecx+0x140],{PAGE_CH}; je ch_pics; cmp [ecx+0x140],{PAGE_CHL}; je ch_pics; cmp [ecx+0x140],{PAGE_LV}; je ch_pics; cmp [ecx+0x140],{PAGE_TP}; je ch_pics; cmp [ecx+0x140],{PAGE_CONF}; je ch_pics; ret")
 
-    # The pages with a challenge's lines (the four tabs, the question before "Löschen"): its track on the left of them, its
+    # The pages with a challenge's lines (the five tabs, the question before "Löschen"): its track on the left of them, its
     # driver on the right (km_chpics, set by ch_lines; none while the page shows no challenge), its map (ch_map_draw).
     ins(a, "ch_pics:; pushad; mov esi,ecx; call tune_base")
     for k in range(2):

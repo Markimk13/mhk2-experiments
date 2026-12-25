@@ -91,16 +91,16 @@ CHL_X_ROWS, CHL_X_TIME = -210.0, 622.0
 TXT_CHL_TIME = 119
 CHL_ITEM_SEED, CHL_ITEM_DELETE, CHL_ITEM_NEXT, CHL_ITEM_BACK = range(CHL_ROWS, CHL_ROWS + 4)      # CH_BTN_*
 # The tab row (1.14, user 2026-12-14: "they should be 3 tabs, täglich first and pre-selected"):
-# Level (since #45, the first one) | Täglich | Zufall | Gespeicherte on top of the challenge pages. Page 22h shows Täglich and
-# Zufall (its items 0..3 are the tabs), the list page 23h the last and page 30h the first (there the tabs follow Zurück, so the rows keep
-# their item numbers). The active tab is orange, the others grey; the selection shows » «.
-CH_TAB_LEVEL, CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST = range(4)
-CH_TABS = 4
+# Level (since #45, the first one) | Täglich | Zufall | Gespeicherte | Zu zweit (#45 too) on top of the challenge pages. Page 22h shows
+# Täglich and Zufall (its items 0..4 are the tabs), the list page 23h Gespeicherte, page 30h Level and page 31h Zu zweit (there the tabs
+# follow Zurück, so the rows keep their item numbers). The active tab is orange, the others grey; the selection shows » «.
+CH_TAB_LEVEL, CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST, CH_TAB_TWO = range(5)
+CH_TABS = 5
 CH_Y_TABS = 116
-CH_X_TABS = (-250.0, -115.0, 30.0, 205.0)
+CH_X_TABS = (-265.0, -152.0, -34.0, 114.0, 282.0)
 CHL_ITEM_TAB0 = CHL_ITEM_BACK + 1             # the list page's tabs
 CHL_ITEM_DRIVER = CHL_ITEM_TAB0 + CH_TABS      # ... and the row of the driver (none on an empty list)
-TXT_CH_TAB, TXT_CH_TAB_ON = 1287, 1291        # 1287..1290 the tabs, 1291..1294 the active one (730..735 until there were four)
+TXT_CH_TAB, TXT_CH_TAB_ON = 1310, 1315        # 1310..1314 the tabs, 1315..1319 the active one (1287..1294 until there were five)
 CH_TAB_SCALE, CH_TAB_GREY, CH_TAB_ORANGE = 0.8, "160 160 160 255", "255 170 0 255"
 # The question before a delete or an overwrite (issue #22): page 26h, built for CONF_KIND. Item 0
 # "Ja, löschen" / "Ja, überschreiben", item 1 "Abbrechen" (selected), then what it is about (the
@@ -109,6 +109,7 @@ PAGE_CONF = 0x26
 CONF_KIND = 0x008850A0          # 1 delete the saved challenge, 2 delete the own preset, 4 reset the stats,
                                 # 5 reset the achievements (1.13); up to 1.14-pre155 also 3 overwrite the own
                                 # preset, 6 reset the values to their preset
+CONF_TP_RESET = 3                # reset the points of "Zu zweit" (1.14)
 CONF_CHL, CONF_OWN_DELETE, CONF_ST_RESET, CONF_ACH_RESET = 1, 2, 4, 5
 CONF_ERW_RANDOM, CONF_ERW_STD = 7, 8      # "Zufall", "Standardwerte" of a tab over values that no preset has (1.14)
 CONF_ITEM_YES, CONF_ITEM_NO = 0, 1
@@ -161,7 +162,7 @@ TXT_TWO_PLAYERS = 284
 # The two-player mode "Duell" (stock 285) is "Challenge" in the English game's text.csv, the name
 # of the patch's mode: the patch names it "Duel" (user, 2026-12-02)
 TXT_DUEL = 285
-CH_ITEM_LEVEL, CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST, CH_ITEM_SEED, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(8)   # 0..3 the tabs, then CH_BTN_*
+CH_ITEM_LEVEL, CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST, CH_ITEM_TWO, CH_ITEM_SEED, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(9)   # 0..4 the tabs, then CH_BTN_*
 CH_Y_LINES = (262, 300, 400, 440)    # seed or date, the values, the medals, the best time (without medals in their place)
 # The rows of the preset and of the driver (1.14, #45): on Zufall arrow items behind the buttons (left / right, a click on
 # an arrow, R, Entf), on Täglich labels, since the day fixes both. Gespeicherte has only the row of the driver
@@ -517,3 +518,30 @@ LV_X_OFFERS = 186.0                                     # nearer to the middle t
 LV_PIC_DRIVER = (686.0, 300.0, 92.0, 92.0)              # the driver below the fourth row's time (CH_PICS)
 (TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, TXT_LV_STATUS_MONTH, TXT_LV_ROW, TXT_LV_ROW_LOCKED, TXT_LV_ROW_MONTH,
  TXT_LV_LOCKED, TXT_LV_LOCKED_BUTTON, TXT_LV_MEDALS, TXT_LV_SEED, TXT_LV_WHY, TXT_LV_P_LEVEL, TXT_LV_P_MONTH) = range(1295, 1310)
+# The tab "Zu zweit" (1.14, #45; payload/challenge_two.py, challenge_two_page.py): two players on one PC, one after the other, page 31h. A
+# round: the same stretch and preset for both, TP_LIMIT seconds of driving for each. Its phases (km_tpphase): the starter picks the
+# preset and drives, the other one drives, the result.
+PAGE_TP = 0x31
+TP_FIRST, TP_SECOND, TP_RESULT = range(3)
+TP_LIMIT = 90.0
+TP_P1, TP_P2, TP_TIE, TP_NOBODY = range(4)               # km_tpwin: who won the round
+TP_MAX = 999                                            # the points stop there
+# In settings.dat behind CH_MODE: the marker, the points of both players, who starts the next round (0, 1), the driver each one
+# picked last (as CH_PICK, which stays the player's own).
+TP_SAVE = CH_PICK + 8
+TP_MAGIC = 0x314C5032                                   # "2PL1"
+TP_POINTS, TP_START, TP_PICKS = TP_SAVE + 4, TP_SAVE + 12, TP_SAVE + 16
+assert TP_PICKS + 8 <= DAILY_ENTRY + 0xB4
+STR_TP_FMT = "data\\Phantom\\two-%d.mhk2"               # the best run of this round of player 1, 2
+FTOL = 0x0056055C                                       # st0 -> eax, cut (what TIME_TEXT cuts the hundredths with)
+# Its items: 0..3 the points, what comes next, two lines below the values; CHL_ITEM_* as on the other pages; the button of the reset, the
+# seed; then the three offers, or the preset as a label.
+TP_ITEM_RESET, TP_ITEM_SEED = CHL_ITEM_DRIVER + 1, CHL_ITEM_DRIVER + 2
+assert TP_ITEM_SEED + 1 == LV_ITEM_OFFER0
+TP_Y_POINTS, TP_Y_STATUS, TP_Y_OFFERS, TP_Y_DRIVER, TP_LINES_DY, TP_Y_TIMES = 144, 186, 216, 247, -4, (396, 424)
+HUD_NO_TIME = 0xC0000000                                # -2.0 in place of a time top right: no text
+TP_R_Y = (210, 255, 300, 345)                           # the result: the time, the best one, the time left, the one to beat
+(TXT_TP_POINTS, TXT_TP_STARTS, TXT_TP_NEXT, TXT_TP_WINS, TXT_TP_TIE, TXT_TP_NOBODY, TXT_TP_TIME, TXT_TP_TIME_NONE,
+ TXT_TP_RULES, TXT_TP_BROKEN, TXT_TP_NEW, TXT_TP_ABORT, TXT_TP_ROUND, TXT_TP_RESET, TXT_TP_CONF_TITLE, TXT_TP_CONF_INFO, TXT_TP_END,
+ TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, TXT_TP_R_TIME, TXT_TP_R_BEST, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_BEAT, TXT_TP_P_HEAD,
+ TXT_TP_ABORT_PAGE) = range(1320, 1346)                  # (the pause page has TXT_TP_ABORT in its own size)

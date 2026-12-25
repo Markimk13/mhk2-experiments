@@ -6,7 +6,7 @@ A challenge is a short time trial over one stretch of a track. There are 50 fixe
 levels, 30 stretches that change every month, one challenge for each day, and random ones. You choose the driver, and
 often a preset of the tuning class. The daily challenge is the same for all players on
 the same day. The game keeps your best run of a challenge as a phantom, and you can save
-challenges to play them again later.
+challenges to play them again later. Two players can also drive against each other on one PC, one after the other.
 
 ## Where to find it
 
@@ -17,8 +17,8 @@ third button under *One Player* (*Ein Spieler*). You need nothing to unlock it.
 
 ## How to use it
 
-The page has four tabs at the top: *Levels* (*Level*), *Daily* (*Täglich*), *Random* (*Zufall*) and *Saved list*
-(*Gespeicherte*). The chosen tab is orange, the others are grey. The page opens on *Levels*.
+The page has five tabs at the top: *Levels* (*Level*), *Daily* (*Täglich*), *Random* (*Zufall*), *Saved list*
+(*Gespeicherte*) and *2 players* (*Zu zweit*). The chosen tab is orange, the others are grey. The page opens on *Levels*.
 
 1. Choose a tab with ← and →, with *Q* and *E*, or click it. *Levels* shows the [levels](#levels) and the
    [stretches of the month](#stretches-of-the-month), *Daily* shows the challenge of the day, *Random* draws
@@ -29,7 +29,7 @@ The page has four tabs at the top: *Levels* (*Level*), *Daily* (*Täglich*), *Ra
    [map](#the-map) shows the stretch. The lines show the tuning values that differ from *250 cc*, the top speed and the medal times.
 4. Press ↓ until *Next* (*Weiter*) is selected. Press Enter to start the race.
 
-The buttons are in the same places on all four tabs. A selected button stays selected when you
+The buttons are in the same places on all tabs. A selected button stays selected when you
 press *Q* or *E*. Only *Save* and *Delete* are not on every tab. The selection moves to *Next* if the new tab does
 not have the button.
 
@@ -41,6 +41,7 @@ class, track, driver and tuning values are back when you leave.
 | *Daily* | Shows the challenge of the day. All players get the same one on the same day, with the same driver and the same tuning values. It changes at midnight UTC (1:00 in Germany in winter, 2:00 in summer). The page shows its date. |
 | *Random* | Draws a new random challenge each time you choose the tab. For another one, go to the next tab and back, or click *Random* again. The page shows its seed. |
 | *Saved list* | Shows the list of your saved challenges. See [Saved challenges](#saved-challenges). |
+| *2 players* | Shows the round of two players on one PC. See [Two players](#two-players). |
 | *Enter seed* (*Seed eingeben*) | Opens a page for the seed of a random challenge, see [Challenges with friends](#challenges-with-friends). |
 | *Save* (*Speichern*) | Saves the challenge on the page. After that, the button says *Saved* (*Gespeichert*). On *Saved list*, the button *Delete* (*Löschen*) is in its place. |
 | *Next* | Starts the race. |
@@ -264,6 +265,34 @@ digits, and the first digit is 1 to 8. For any other number, the page says so in
 
 The first digit is the track: 1 is the first track of the game, 8 is the last one. No two seeds give
 the same stretch. Seeds of version 1.13 and earlier do not work any more.
+
+## Two players
+
+The tab *2 players* (*Zu zweit*) is for two players on one PC. You drive one after the other, on the same stretch and with the
+same preset. Each player has 1:30 minutes and as many tries as fit into them. The best time counts.
+
+![two players](../screenshots/37-two-players.png)
+
+1. The page says who starts. This player chooses one of the [three offers](#three-offers) and a driver.
+2. Press Enter on *Next* and drive. For another try, use *Restart* (*Neustart*) on the pause page or the first button of the result page.
+3. Choose *Done* (*Fertig*) on the result page after your last try.
+4. The other player chooses a driver and presses *Next*. The phantom in the race is the best run of the first player.
+5. After the second player, the page shows both times and the points. *Next round* (*Nächste Runde*) draws a new stretch.
+   The other player starts that round.
+
+- **The time.** The top right of the race shows *Time left* (*Restzeit*). Only driving takes time. The countdown, the pause and the result
+  pages take none. A try that you restart takes its time too.
+- **The last try.** When the time is up, the race shows *Time up* (*Zeit um*). You can finish the try that you are driving, and it counts.
+  There is no other try after it.
+- **The points.** The better time gets 1 point. With the same time, both players get 1 point. A player without a finished try gets none.
+- **Another stretch.** *New stretch* (*Neue Strecke*) draws another one before the round starts. *Enter seed* takes one that you know.
+- **Cancel round** (*Runde abbrechen*). This button is on the page between the two turns, and on the pause page while there is time left. The round does not
+  count, and the same player starts again.
+- **Reset points** (*Punkte zurücksetzen*). The points go back to 0 : 0 and player 1 starts. The game asks before.
+- **What stays.** The points, the player who starts and the two drivers stay when you close the game. A round that is not finished is gone.
+
+These times are not your own best times. They give no medals and do not change the levels, the saved challenges or the daily challenge.
+The [Stats](stats.md) count the driving, for example the distance, but no challenge.
 
 ## Good to know
 

@@ -55,6 +55,7 @@ def emit_race(a):
     a.call("tune_base")
     t_active(a)
     a.jcc_short("je", "ch_grid_stock")
+    a.call("tp_grid")
     t_mem(a, "8B", 0, CH_START, "mov         eax,dword ptr %s")
     t_mem(a, "89", 0, CH_LAST, "mov         dword ptr %s,eax")
     a.raw("33 C9", "xor         ecx,ecx")
@@ -95,6 +96,7 @@ def emit_race(a):
     disp = tdisp(a, CH_CAN)
     a.raw("C7 85 %s 01 00 00 00" % _le(disp), "mov         dword ptr [ebp+%08Xh],1" % disp)
     a.label("ch_finish_has_can")
+    ins(a, f"mov eax,[esi+0x250]; mov [ebp+{at(a, 'km_tpcur')}],eax")       # the clock of two players
     a.raw("D9 86 24 02 00 00", "fld         dword ptr [esi+00000224h]")
     a.raw("D9 C0", "fld         st(0)")
     t_mem(a, "D8", 4, CH_LAST, "fsub        dword ptr %s")
@@ -132,6 +134,7 @@ def emit_race(a):
     a.raw("0F 95 44 24 1B", "setne       byte ptr [esp+1Bh]")                    # +4: ebp pushed
     ins(a, f"cmp [ebp+{at(a, CH_MEDALS)}],0; jne ch_finish_cheer; mov byte [esp+0x1B],1", "ch_finish_cheer:")     # no medals: as in a time trial
     a.call("st_finish")
+    ins(a, f"mov [ebp+{at(a, 'km_tprun')}],0")
     a.raw("5D", "pop         ebp")
     a.jmp(CH_FINISH_GO)
     a.label("ch_finish_not")
@@ -335,6 +338,7 @@ def emit_result(a):
     a.raw("BF " + _le(RS_Y), "mov         edi,%s" % _imm(RS_Y))
     t_active(a)
     a.jcc_short("je", "rs_line_y")
+    ins(a, f"mov edi,{RS_Y_TP}; cmp [ebp+{at(a, 'km_tp')}],0; jne. rs_line_y")
     ins(a, f"mov edi,{RS_Y_CH_NONE}; cmp [ebp+{at(a, CH_MEDALS)}],0; je rs_line_y")       # no medal times
     a.raw("BF " + _le(RS_Y_CH), "mov         edi,%s" % _imm(RS_Y_CH))
     a.raw("D9 83 " + _le(PHANTOM_RUN + 0x58), "fld         dword ptr [ebx+%08Xh]" % (PHANTOM_RUN + 0x58))
@@ -372,6 +376,7 @@ def emit_result(a):
     a.raw("8D 84 24 60 08 00 00", "lea         eax,[esp+00000860h]")
     a.jmp(CH_LIST_BACK)
     a.label("ch_list_ch")
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne. tp_list")
     a.raw("B9 01 00 00 00", "mov         ecx,1")
     a.call("ch_save_text")
     ins(a, f"mov eax,{RESULT_ITEM_MENU}; call ch_return_text")
@@ -382,9 +387,10 @@ def emit_result(a):
     a.raw("83 CD FF", "or          ebp,0FFFFFFFFh")
     a.jmp(CH_LIST_END)
 
-    # Item eax of the page says where the way out of a challenge's race leads (ch_return). esi = menu, ebp = tune_T. Clobbers eax,
-    # ecx, edx.
-    ins(a, f"ch_return_text:; push edi; mov edi,eax; sub esp,0x1C; mov edx,esp; mov eax,{TXT_CH_RETURN}; call ch_text; mov edx,eax; mov eax,edi; call item_setstr; mov ecx,esp")
+    # Item eax of the page says where the way out of a challenge's race leads (ch_return), or what it does to a round of two players.
+    # ch_item_text: it gets the text edx (an id). esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
+    ins(a, f"ch_return_text:; mov edx,{TXT_CH_RETURN}; cmp [ebp+{at(a, 'km_tp')}],0; je ch_item_text; call tp_out_text",
+        "ch_item_text:; push edi; mov edi,eax; sub esp,0x1C; mov eax,edx; mov edx,esp; call ch_text; mov edx,eax; mov eax,edi; call item_setstr; mov ecx,esp")
     a.call(STR_DTOR)
     ins(a, "add esp,0x1C; pop edi; ret")
 
@@ -415,12 +421,15 @@ def emit_result(a):
     a.raw("55", "push        ebp")
     a.call("tune_base")
     t_active(a)
-    a.jcc_short("je", "ch_hudlap_game")
-    ins(a, "call ch_next_medal; pop ebp; test eax,eax; js ch_hudlap_none",
+    a.jcc_near("je", "ch_hudlap_game")
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne ch_hudlap_two; call ch_next_medal; pop ebp; test eax,eax; js ch_hudlap_none",
         f"push edi; lea edx,[esp+0x28]; add eax,{TXT_CH_HUD_MEDAL}; push eax")
     a.jmp(CH_HUDLAP_BACK)
     a.label("ch_hudlap_none")
     a.jmp(CH_HUDLAP_END)
+    # two players: the time left
+    ins(a, f"ch_hudlap_two:; call tp_left; pop ebp; push edi; lea edx,[esp+0x28]; test eax,eax; mov eax,{TXT_TP_HUD_LEFT}; jne ch_hudlap_left; mov eax,{TXT_TP_HUD_LAST}", "ch_hudlap_left:; push eax")
+    a.jmp(CH_HUDLAP_BACK)
     ins(a, "ch_hudlap_game:; pop ebp")
     a.raw("57", "push        edi")                                               # displaced
     a.raw("8D 54 24 28", "lea         edx,[esp+28h]")
@@ -434,16 +443,20 @@ def emit_result(a):
     a.call("tune_base")
     t_active(a)
     a.jcc_short("je", "ch_hudmed_done")
-    ins(a, f"call ch_next_medal; mov ecx,[ebp+eax*4+{at(a, CH_MEDALS)}]", "ch_hudmed_done:; pop ebp; push ecx")    # displaced
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je ch_hudmed_medal; call tp_left; mov ecx,eax; test eax,eax; jne ch_hudmed_done; mov ecx,{HUD_NO_TIME}; jmp ch_hudmed_done",
+        f"ch_hudmed_medal:; call ch_next_medal; mov ecx,[ebp+eax*4+{at(a, CH_MEDALS)}]", "ch_hudmed_done:; pop ebp; push ecx")    # displaced
     a.jmp(CH_HUDMED_BACK)
 
-    # ... and its text (in place of the call of HUD_TIME_TEXT): the menu's.
+    # ... and its text (in place of the call of HUD_TIME_TEXT): the menu's; nothing for HUD_NO_TIME (two players, the time is up).
     a.label("ch_hudtime")
     a.raw("55", "push        ebp")
     a.call("tune_base")
     t_active(a)
     a.raw("5D", "pop         ebp")
     a.jcc_near("je", HUD_TIME_TEXT)
+    ins(a, f"cmp [esp+8],{HUD_NO_TIME}; jne. ch_hudtime_text; push ebp; call tune_base; lea eax,[ebp+{at(a, 'ch_no_file')}]; pop ebp; mov ecx,[esp+4]; push eax")
+    a.call(STR_CTOR)
+    ins(a, "mov eax,[esp+4]; ret 8", "ch_hudtime_text:")
     a.jmp(TIME_TEXT)
 
     # The height of the best time's line: with gold in a challenge that of the lap line. st0 = the height
@@ -454,7 +467,7 @@ def emit_result(a):
     a.call("tune_base")
     t_active(a)
     a.jcc_short("je", "ch_hudrow_stock")
-    ins(a, "push eax; call ch_next_medal; test eax,eax; pop eax; jns ch_hudrow_stock")
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne ch_hudrow_stock; push eax; call ch_next_medal; test eax,eax; pop eax; jns ch_hudrow_stock")
     t_mem(a, "D8", 1, HUD_ROW_LAP, "fmul        dword ptr %s")
     a.jmp_short("ch_hudrow_done")
     a.label("ch_hudrow_stock")
@@ -488,6 +501,7 @@ def emit_result(a):
     a.raw("60", "pushad")
     a.call("tune_base")
     t_mov(a, "ebx", GP_POINTER)
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne. tp_result_lines")
     a.raw("81 EC 40 01 00 00", "sub         esp,140h")
     time_line(a, PHANTOM_RUN + 0x58, TXT_CH_R_TIME)
     result_label(a, CH_R_Y[0])
@@ -647,7 +661,7 @@ def emit_pause(a):
     # numbers, +180h the values text.
     a.label("pause_ch")
     # its way out, "Hauptmenü": item 5 of page 0Ah, item 6 of page 0Bh (where page 0Ah has its title, a label)
-    ins(a, f"mov ecx,[esi+0x134]; mov eax,6; cmp [ecx+{6 * MENU_ITEM_SIZE}],1; je pause_ch_way; dec eax", "pause_ch_way:; call ch_return_text")
+    ins(a, f"mov ecx,[esi+0x134]; mov eax,6; cmp [ecx+{6 * MENU_ITEM_SIZE}],1; je pause_ch_way; dec eax", "pause_ch_way:; call ch_return_text; call tp_pause_items")
     a.raw("33 FF", "xor         edi,edi")                                     # no string at +0 yet
     t_mem(a, "8B", 0, CH_DAY, "mov         eax,dword ptr %s")
     a.raw("85 C0", "test        eax,eax")
@@ -685,8 +699,11 @@ def emit_pause(a):
     a.raw("50", "push        eax")
     a.call("tune_printf")
     a.raw("83 C4 20", "add         esp,20h")
-    a.jmp_short("pause_ch_head")
+    a.jmp("pause_ch_head")
     a.label("pause_ch_random")
+    # two players: who drives, the time left (its string at +0)
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je pause_ch_seed; call tp_left; mov edx,esp; call tp_time_text; push eax; call tp_now; inc eax; push eax",
+        f"push {TXT_TP_P_HEAD}; lea eax,[esp+0x6C]; push eax; call tune_printf; add esp,16; mov edi,1; jmp. pause_ch_head", "pause_ch_seed:")
     push_seed(a)
     # a level or a stretch of the month: its number in front of the seed
     ins(a, f"mov eax,[ebp+{at(a, CH_LEVEL)}]; test eax,eax; je pause_ch_other; mov ecx,{TXT_LV_P_LEVEL}; cmp eax,256; jb pause_ch_number; mov ecx,{TXT_LV_P_MONTH}",

@@ -145,6 +145,13 @@ TEXTS = {
         "lv_tab": "Level", "lv_month": "Monat %d/%d", "lv_pager": "%d-%d von %d", "lv_level": "Level %d von %d", "lv_until": "Bis %02d.%02d.",
         "lv_row": "Level %d: %s, %s", "lv_row_month": "Strecke %d: %s", "lv_locked": "Gesperrt", "lv_why": "Gesperrt: erst Bronze im Level davor",
         "lv_p_level": "Level %d", "lv_p_month": "Strecke %d des Monats",
+        "tp_tab": "Zu zweit", "tp_player": "Spieler %d", "tp_starts": "Spieler %d fängt an", "tp_next": "Spieler %d ist dran", "tp_wins": "Spieler %d gewinnt die Runde",
+        "tp_tie": "Gleiche Zeit: ein Punkt für beide", "tp_nobody": "Keine Zeit, kein Punkt", "tp_none": "keine Zeit",
+        "tp_rules": "%d:%02d Minuten für jeden, die beste Zeit zählt", "tp_broken": "Die letzte Runde wurde abgebrochen und zählt nicht",
+        "tp_new": "Neue Strecke", "tp_abort": "Runde abbrechen", "tp_round": "Nächste Runde", "tp_reset": "Punkte zurücksetzen",
+        "tp_conf": ("Punkte zurücksetzen?", "Der Punktestand geht auf 0 : 0.<br>Spieler 1 fängt die nächste Runde an."), "tp_end": "Fertig",
+        "tp_hud": ("Restzeit", "Zeit um"), "tp_r": ("Deine Zeit: %s", "Deine beste Zeit: %s", "Restzeit: %s", "Deine Zeit ist um", "Zu schlagen: %s"),
+        "tp_p": "Zu zweit:", "tp_p_head": "Spieler %d, Restzeit %s",
         "ch_mode": "Herausforderung", "ch_return": "Herausforderungen", "values_none": "Standardwerte", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
         "ch_draw": "Strecke: %s, %d m ab %d %%",
         "ch_best": "Deine Bestzeit heute: %s", "ch_best_none": "Heute noch keine Zeit",
@@ -523,6 +530,13 @@ TEXTS = {
         "lv_tab": "Levels", "lv_month": "Month %d/%d", "lv_pager": "%d-%d of %d", "lv_level": "Level %d of %d", "lv_until": "Until %02d/%02d",
         "lv_row": "Level %d: %s, %s", "lv_row_month": "Stretch %d: %s", "lv_locked": "Locked", "lv_why": "Locked: win bronze in the level before",
         "lv_p_level": "Level %d", "lv_p_month": "Stretch %d of the month",
+        "tp_tab": "2 players", "tp_player": "Player %d", "tp_starts": "Player %d starts", "tp_next": "Player %d is next", "tp_wins": "Player %d wins the round",
+        "tp_tie": "Same time: a point for both", "tp_nobody": "No time, no point", "tp_none": "no time",
+        "tp_rules": "%d:%02d minutes for each, the best time counts", "tp_broken": "The last round was cancelled and does not count",
+        "tp_new": "New stretch", "tp_abort": "Cancel round", "tp_round": "Next round", "tp_reset": "Reset points",
+        "tp_conf": ("Reset points?", "The score goes back to 0 : 0.<br>Player 1 starts the next round."), "tp_end": "Done",
+        "tp_hud": ("Time left", "Time up"), "tp_r": ("Your time: %s", "Your best time: %s", "Time left: %s", "Your time is up", "To beat: %s"),
+        "tp_p": "2 players:", "tp_p_head": "Player %d, time left %s",
         "ch_mode": "Challenge", "ch_return": "Challenges", "values_none": "Default values", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
         "ch_draw": "Track: %s, %d m from %d %%",
         "ch_best": "Your best time today: %s", "ch_best_none": "No time yet today",
@@ -975,7 +989,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         # the tabs' scale (<marker>)
         (base + k, "<scale %s><marker> <color %s>%s</color> <marker></scale>" % (CH_TAB_SCALE, color, t[name]))
         for base, color in ((TXT_CH_TAB, CH_TAB_GREY), (TXT_CH_TAB_ON, CH_TAB_ORANGE))
-        for k, name in enumerate(("lv_tab", "ch_daily", "ch_random", "ch_list"))
+        for k, name in enumerate(("lv_tab", "ch_daily", "ch_random", "ch_list", "tp_tab"))
     ] + [
         (base + k, "<scale %s><marker> <color %s>%s</color> <marker></scale>" % (CH_TAB_SCALE, color, t[name]))
         for base, color in ((TXT_TAB0, CH_TAB_GREY), (TXT_TAB_ON0, CH_TAB_ORANGE))
@@ -995,6 +1009,17 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CONF_RESET, t["conf_reset_yes"]),
         (TXT_ST_RESET, t["st_reset"]), (TXT_ACH_RESET, t["ach_reset"]),
     ] + [(TXT_CONF_RESET_INFO0 + k, "<scale 0.7>%s</scale>" % q) for k, q in enumerate(t["conf_reset_info"])] + [
+        # the tab Zu zweit: the points with larger numbers, the lines, the buttons, in the race
+        (TXT_TP_POINTS, "<valign center><scale 0.8>%s  </scale><scale 1.1><color 255 210 60 255>%%d : %%d</color></scale><scale 0.8>  %s</scale>" % (t["tp_player"] % 1, t["tp_player"] % 2)),
+        *((n, "<scale 0.8><color 255 210 60 255>%s</color></scale>" % t[k]) for n, k in ((TXT_TP_STARTS, "tp_starts"), (TXT_TP_NEXT, "tp_next"), (TXT_TP_WINS, "tp_wins"), (TXT_TP_TIE, "tp_tie"), (TXT_TP_NOBODY, "tp_nobody"))),
+        (TXT_TP_TIME, "<scale 0.7>%s: %%s</scale>" % t["tp_player"]), (TXT_TP_TIME_NONE, "<scale 0.7>%s: %s</scale>" % (t["tp_player"], t["tp_none"])),
+        (TXT_TP_RULES, "<scale 0.6>%s</scale>" % (t["tp_rules"] % divmod(int(TP_LIMIT), 60))), (TXT_TP_BROKEN, "<scale 0.6>%s</scale>" % t["tp_broken"]),
+        (TXT_TP_END, t["tp_end"]), (TXT_TP_ABORT, t["tp_abort"]),
+        # the longer buttons are smaller, in the middle of their row (as TXT_ROW_NAME_SMALL)
+        *((n, "<valign center> <scale %s><marker> %s <marker></scale> " % (size, t[k])) for n, k, size in ((TXT_TP_NEW, "tp_new", 0.7), (TXT_TP_ABORT_PAGE, "tp_abort", 0.7), (TXT_TP_ROUND, "tp_round", 0.8), (TXT_TP_RESET, "tp_reset", 0.7))),
+        (TXT_TP_CONF_TITLE, title % t["tp_conf"][0]), (TXT_TP_CONF_INFO, "<scale 0.7>%s</scale>" % t["tp_conf"][1]),
+        *((TXT_TP_HUD_LEFT + k, "<scale 0.5>%s</scale>" % name) for k, name in enumerate(t["tp_hud"])), *((TXT_TP_R_TIME + k, "<scale 0.8>%s</scale>" % name if k else name) for k, name in enumerate(t["tp_r"])),
+        (TXT_TP_P_HEAD, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % t["tp_p"], t["tp_p_head"])),
         # the tab Level: the list and the pager (arrow items), how far, the rows
         (TXT_LV_LIST, "<scale 0.6><marker> %s 1-%d <marker></scale>" % (t["lv_tab"], LV_LEVELS)), (TXT_LV_LIST_MONTH, "<scale 0.6><marker> %s <marker></scale>" % t["lv_month"]),
         (TXT_LV_PAGER, "<scale 0.6><marker> %s <marker></scale>" % t["lv_pager"]),
@@ -1263,6 +1288,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert all(len(longest[n] % (tags[0], "99:99:99", tags[1])) < 0x100 for n in (TXT_CH_BEST, TXT_CH_R_BEST, TXT_CH_BEST_ANY))
     assert len(longest[TXT_CHL_ROW_DAILY] % (31, 12, "x" * 0x1F, 9999, 100, "x" * 0x1F)) < 0x100
     assert len(longest[TXT_CHL_TIME] % (tags[0], "99:99:99", tags[1])) < 0x100
+    assert all(len(longest[n].replace("%s", "99:99:99")) < 0xF0 for n in range(TXT_TP_POINTS, TXT_TP_P_HEAD + 1))       # (100h: the pause page's line)
     assert sorted(t["ach"]) == sorted(ACH)
     assert all(len(longest[n] % ((-2147483648,) * k)) < 0x200 for n, k in ((TXT_RS_TT, 3), (TXT_RS_RACE, 6)))
     big = 99999999

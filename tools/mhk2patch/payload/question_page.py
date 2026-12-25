@@ -1,8 +1,9 @@
-"""The question page before a delete or a reset (a saved challenge, an own preset, "Erweitert", the stats, the achievements).
+"""The question page before a delete or a reset (a saved challenge, an own preset, "Erweitert", the stats, the achievements, the points of "Zu zweit").
 """
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import at, ins
 
 
 def emit_question_page(a):
@@ -31,6 +32,7 @@ def emit_question_page(a):
     a.call("ch_lines")                                    # the challenge (the entry selected is drawn)
     a.jmp("conf_build_title")
     a.label("conf_build_own")
+    ins(a, f"cmp edi,{CONF_TP_RESET}; je. conf_build_reset")
     a.raw("83 FF %02X" % CONF_ST_RESET, "cmp         edi,%s" % _imm(CONF_ST_RESET))
     a.jcc_near("jae", "conf_build_reset")
     a.raw("B8 " + _le(TXT_CONF_DELETE), "mov         eax,%s" % _imm(TXT_CONF_DELETE))
@@ -63,6 +65,7 @@ def emit_question_page(a):
         a.call("tune_button")
     a.raw("83 EC 1C", "sub         esp,1Ch")
     a.raw("8D 87 " + _le(TXT_CONF_RESET_INFO0 - CONF_ST_RESET), "lea         eax,[edi+%08Xh]" % (TXT_CONF_RESET_INFO0 - CONF_ST_RESET))
+    ins(a, f"cmp edi,{CONF_TP_RESET}; jne conf_build_info; mov eax,{TXT_TP_CONF_INFO}", "conf_build_info:")
     a.raw("8B D4", "mov         edx,esp")
     a.call("ch_text")
     a.raw("68 " + _le(CONF_Y_RESET_INFO), "push        %s" % _imm(CONF_Y_RESET_INFO))
@@ -75,6 +78,7 @@ def emit_question_page(a):
     a.jmp("conf_build_title")
     a.label("conf_build_title")
     t_mem(a, "8B", 0, CONF_KIND, "mov         eax,dword ptr %s")
+    ins(a, f"cmp eax,{CONF_TP_RESET}; jne conf_build_title_any; mov eax,{TXT_TP_CONF_TITLE}; jmp conf_build_title_go", "conf_build_title_any:")
     a.raw("83 F8 %02X" % CONF_ST_RESET, "cmp         eax,%s" % _imm(CONF_ST_RESET))
     a.jcc_short("jae", "conf_build_title_reset")
     a.raw("83 C0 %02X" % (TXT_CONF_TITLE0 - 1), "add         eax,%s" % _imm(TXT_CONF_TITLE0 - 1))
@@ -115,6 +119,7 @@ def emit_question_page(a):
     a.jcc_near("jae", "erw_conf_yes")
     a.raw("83 F8 %02X" % CONF_CHL, "cmp         eax,%s" % _imm(CONF_CHL))
     a.jcc_near("je", "chl_delete_yes")
+    ins(a, f"cmp eax,{CONF_TP_RESET}; je. tp_reset")
     a.raw("83 F8 %02X" % CONF_ST_RESET, "cmp         eax,%s" % _imm(CONF_ST_RESET))
     a.jcc_short("jne", "conf_yes_notstats")
     a.call("st_init")
@@ -137,6 +142,7 @@ def emit_question_page(a):
     t_mem(a, "8B", 0, CONF_KIND, "mov         eax,dword ptr %s")
     a.raw("83 F8 %02X" % CONF_ERW_RANDOM, "cmp         eax,%s" % _imm(CONF_ERW_RANDOM))
     a.jcc_near("jae", "erw_conf_no")
+    ins(a, f"cmp eax,{CONF_TP_RESET}; je. tp_reset_no")
     a.raw("83 F8 %02X" % CONF_ST_RESET, "cmp         eax,%s" % _imm(CONF_ST_RESET))
     a.jcc_short("jne", "conf_no_notstats")
     ch_page(a, PAGE_STATS)                                   # back to the button that asked

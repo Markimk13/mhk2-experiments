@@ -80,6 +80,7 @@ def emit_file(a):
     # (the entry's; a daily one of today: DAILY_ENTRY's) or 0, CH_BESTCHAR = who drove it. ebx = GameParameters,
     # ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("chl_find")
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne. tp_find")                  # two players: the times of the round
     a.raw("56", "push        esi")
     a.raw("57", "push        edi")
     a.raw("53", "push        ebx")
@@ -332,7 +333,7 @@ def emit_seed(a):
     # The phantom file of the challenge drawn: ecx = a wsprintf format, eax, edx = its two arguments
     # (daily-<day>, chal-<seed>-<preset> when saved, chal-current). ebp = tune_T.
     # ch_phantom_src: the file that has the run of the best time shown (a level's or a month's, lv_find), else the same.
-    ins(a, f"ch_phantom_src:; cmp [ebp+{at(a, 'km_lvsrc')}],0; jne. lv_phantom")
+    ins(a, f"ch_phantom_src:; cmp [ebp+{at(a, 'km_tp')}],0; jne. tp_phantom; cmp [ebp+{at(a, 'km_lvsrc')}],0; jne. lv_phantom")
     a.label("ch_phantom_fmt")
     t_mem(a, "8B", 0, CH_DAY, "mov         eax,dword ptr %s")
     t_lea(a, "ecx", "ch_daily_fmt")

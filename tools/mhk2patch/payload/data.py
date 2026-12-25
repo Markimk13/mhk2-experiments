@@ -205,9 +205,11 @@ def emit_challenge_data(a):
     a.label("ch_chal_fmt")
     a.data(STR_CHAL_FMT.encode() + b"\0", "the phantom of a saved random challenge")
     for name, text, what in (("lv_file", STR_LV_FILE, "the best times of the levels and of the month's stretches"), ("lv_fmt", STR_LV_FMT, "the phantom of a level"),
-                             ("lv_fmt_month", STR_LV_FMT_MONTH, "the phantom of a stretch of the month"), ("lv_tag_grey", "<color %s>" % CH_TAB_GREY, "the colour tag of no medal")):
+                             ("lv_fmt_month", STR_LV_FMT_MONTH, "the phantom of a stretch of the month"), ("tp_fmt", STR_TP_FMT, "the best run of a round of player 1, 2"), ("lv_tag_grey", "<color %s>" % CH_TAB_GREY, "the colour tag of no medal")):
         a.label(name)
         a.data(text.encode() + b"\0", what)
+    a.label("tp_limit")
+    a.data(struct.pack("<f", TP_LIMIT), "float %g: the seconds that each of two players may drive" % TP_LIMIT)
     a.label("lv_pic_driver")
     a.data(struct.pack("<4f", *LV_PIC_DRIVER), "float: the driver's picture on the tab Level")
     a.label("lv_letters")

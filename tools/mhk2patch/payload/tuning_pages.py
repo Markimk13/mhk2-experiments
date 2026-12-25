@@ -72,7 +72,7 @@ def emit_page_builder(a):
     a.jcc_near("je", "ch_build")
     a.raw("83 F8 %02X" % PAGE_CHL, "cmp         eax,%s" % _imm(PAGE_CHL))
     a.jcc_near("je", "chl_build")
-    ins(a, f"cmp eax,{PAGE_LV}; je. lv_build")
+    ins(a, f"cmp eax,{PAGE_LV}; je. lv_build; cmp eax,{PAGE_TP}; je. tp_build")
     a.raw("83 F8 %02X" % PAGE_CONF, "cmp         eax,%s" % _imm(PAGE_CONF))
     a.jcc_near("je", "conf_build")
     for page, label in ((PAGE_HS, "hs_build"), (PAGE_STATS, "stp_build"), (PAGE_ACH, "ach_build"), (0x1B, "trophy_build")):

@@ -44,6 +44,8 @@ the two passes of build_payload resolve labels that are defined further down (a.
     pics                 pictures on the menu's pages
     challenge_levels     the levels and the stretches of the month: their times, which are open
     challenge_level_page the tab Level
+    challenge_two        two players one after the other: the round, its clock, the points
+    challenge_two_page   the tab Zu zweit
     challenge_map        the track's minimap on the challenge pages
     variants_page        the page of an item's variants
     items_list           the settings per item of "Items": its list of presets, the grid
@@ -56,7 +58,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     data                 the tables, numbers and strings behind the code
 """
 from . import (
-    advanced, changes, challenge_level_page, challenge_levels, challenge_list, challenge_list_page, challenge_map, challenge_pages, challenges, chars_list, classes, common, data,
+    advanced, changes, challenge_level_page, challenge_levels, challenge_list, challenge_list_page, challenge_map, challenge_pages, challenge_two, challenge_two_page, challenges, chars_list, classes, common, data,
     debug_hud, finish_times, gegner_ach, highscores, hud, items, items_list, kart_size, laps, limit, list_slots, logo, menu,
     grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, stats,
     stats_finish, stats_pages, tabs, tour, tuning_input, tuning_pages, update_check, variants, variants_page, water)
@@ -160,6 +162,10 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     challenge_levels.emit_level_scan(a)
     challenge_level_page.emit_level_page(a)
     challenge_level_page.emit_level_input(a)
+    challenge_two.emit_two(a)
+    challenge_two.emit_two_race(a)
+    challenge_two_page.emit_two_page(a)
+    challenge_two_page.emit_two_input(a)
     update_check.emit_update_check(a, version)
     tuning_input.emit_rows_refresh(a)
     tuning_input.emit_chars_names(a)

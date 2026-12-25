@@ -25,8 +25,8 @@ def entry(a, field):                             # the address (from ebp) of a f
 
 def emit_levels(a):
     m = lambda name, off=0: at(a, name, off)
-    # The next challenge is none of the tab "Level". Keeps every register.
-    ins(a, f"lv_off:; mov [ebp+{m(CH_LEVEL)}],0; mov [ebp+{m('km_lvlock')}],0; ret")
+    # The next challenge is none of the tabs "Level" and "Zu zweit". Keeps every register.
+    ins(a, f"lv_off:; mov [ebp+{m(CH_LEVEL)}],0; mov [ebp+{m('km_lvlock')}],0; mov [ebp+{m('km_tp')}],0; mov [ebp+{m('km_tpoff')}],0; ret")
 
     # eax = the number of the month now (UTC; year * 12 + month - 1, challenge_month), km_lvnow = its tag. Clobbers ecx, edx.
     ins(a, "lv_now:; call ch_today; call ch_date; lea eax,[edx+edx*2]; lea eax,[ecx+eax*4-1]; mov ecx,eax",
@@ -57,7 +57,7 @@ def emit_levels(a):
          f"lv_goto_top:; mov [ebp+ecx*4+{m('km_lvtop')}],edx; call lv_load; popad; ret")
 
     # The tab opens: the month, the medals, and the list on the next one to do. Keeps every register.
-    ins(a, f"lv_enter:; pushad; mov [ebp+{m(CH_DAY)}],0; mov [ebp+{m(CH_VER)}],{CH_DRAW_VERSION}; mov [ebp+{m('km_lvhad')}],0; call ch_arm; call lv_month; call lv_scan; mov eax,[ebp+{m('km_lvnext')}]; call lv_goto; popad; ret")
+    ins(a, f"lv_enter:; pushad; call lv_off; mov [ebp+{m(CH_DAY)}],0; mov [ebp+{m(CH_VER)}],{CH_DRAW_VERSION}; mov [ebp+{m('km_lvhad')}],0; call ch_arm; call lv_month; call lv_scan; mov eax,[ebp+{m('km_lvnext')}]; call lv_goto; popad; ret")
 
     # Back from the race of a level or a stretch of the month: its medals anew. A level that has its first medal now leads on to the
     # next one, a new month to its first stretch. Keeps every register.

@@ -230,6 +230,22 @@ def challenge_levels_open(medals, all_open=False):
     return [all_open or not k or bool(m) or bool(medals[k - 1]) for k, m in enumerate(medals)]
 
 
+def two_player_cents(t):
+    """The hundredths of a second of a time, as the game shows it: cut, not rounded, in single precision (mirrors tp_cents, TIME_TEXT)."""
+    single = lambda x: struct.unpack("<f", struct.pack("<f", x))[0]
+    t = single(t)
+    secs = int(t)
+    return secs * 100 + int(single(single(t * 100) - secs * 100))
+
+
+def two_player_round(first, second):
+    """A round of "Zu zweit" (mirrors tp_score): (who won, the points of both) from the best times of player 1 and 2, 0 for none."""
+    a, b = (two_player_cents(t) if t else None for t in (first, second))
+    if a == b:
+        return (TP_NOBODY, (0, 0)) if a is None else (TP_TIE, (1, 1))
+    return (TP_P1, (1, 0)) if b is None or a is not None and a < b else (TP_P2, (0, 1))
+
+
 def challenge_random_seed(ticks):
     """The seed of *Zufall* from GetTickCount (mirror of `ch_update_random`)."""
     return CH_SEED_FIRST + challenge_mix(ticks & 0xFFFFFFFF) % CH_SEED_COUNT
