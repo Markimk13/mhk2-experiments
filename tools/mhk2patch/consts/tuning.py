@@ -1059,7 +1059,7 @@ ITEMX_ITEM_TITLE = ITEMX_ITEM_NAMES + ITEMX_SLOTS
 
 # Top speed (1.9, the user asked on 2026-11-23): the tuning pages and the pause page show the
 # top speed the values give, in km/h (1 unit/s = 3.6 km/h). Measured on an endless straight
-# (.claude/sandbox/tools/topspeed.py: about 420 runs of 60 FPS physics, all seven characters)
+# (sandbox/tools/topspeed.py: about 420 runs of 60 FPS physics, all seven characters)
 # and fitted by a force balance (fit error: median 1.8 %, 90 % of the sets within 6.6 %, every
 # built-in preset within 2.5 %):
 # - drive: the engine's torque curve (1.4 at 0 rpm, 1.0 at 2000, 0.6 at 4000, 0 at 6000) times

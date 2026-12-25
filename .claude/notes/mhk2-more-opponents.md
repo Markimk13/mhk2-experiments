@@ -499,7 +499,7 @@ slots, *Geändert*, *Standard* and the button *Zufall*; what that changed of the
   both pages, keys, Enter, edit -> Eigene, own values kept, the championship line, an old save;
   German and English pictures, `look` for every description); `classtest.py gegner` (the walk
   through the list); `gegner_ach_test.py rival pros`. Pictures of 2026-12-13:
-  `.claude/sandbox/figlist/` (de, de_look, en).
+  `sandbox/figlist/` (de, de_look, en).
 
 **Championship highscores of own settings** (#41 point 3, 1.14): a championship whose *Gegner*
 settings differ from the stock race (more or fewer karts, Zufall, *Tempo*, per-character *Tempo*

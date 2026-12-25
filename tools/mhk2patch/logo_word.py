@@ -1,4 +1,4 @@
-"""The word EXPERIMENTS of the logo, written by .claude/sandbox/tools/logo_word.py.
+"""The word EXPERIMENTS of the logo, written by sandbox/tools/logo_word.py.
 
 Never edit it by hand. One byte per pixel: the high nibble is the opacity, the low nibble the
 colour from LOGO_RED (0) to LOGO_YELLOW (15).

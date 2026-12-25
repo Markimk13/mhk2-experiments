@@ -2,7 +2,7 @@
 paths:
   - "tools/patch_200cc.py"
   - "tools/mhk2patch/**/*.py"
-  - ".claude/sandbox/tools/*.asm"
+  - "sandbox/tools/*.asm"
 ---
 
 # Patcher rules
@@ -81,8 +81,8 @@ paths:
 
 Use this for a move, a rename or a cleanup of patcher code.
 
-1. Run `py .claude\sandbox\tools\build_identical.py record --rev HEAD`. It stores the output of
+1. Run `py sandbox\tools\build_identical.py record --rev HEAD`. It stores the output of
    the committed patcher.
 2. Make one step of the change.
-3. Run `py .claude\sandbox\tools\build_identical.py`. It must print `identical`.
+3. Run `py sandbox\tools\build_identical.py`. It must print `identical`.
 4. Repeat steps 2 and 3 for each step.

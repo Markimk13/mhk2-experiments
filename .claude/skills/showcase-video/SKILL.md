@@ -13,7 +13,7 @@ issues, PRs, release notes and the README (free account), so the clip must stay 
 - At most ~20 s of settings, and only the most important ones.
 - No track names in the labels ("we all know them").
 - Few race clips (5), each 7-8 s, rather than many short ones.
-- *Verbesserte Gegner* shows an opponent crossing a difficult part. `.claude/sandbox/tools/opp_ahead.py` finds
+- *Verbesserte Gegner* shows an opponent crossing a difficult part. `sandbox/tools/opp_ahead.py` finds
   opponents ahead of the player in curves and jumps (the 2026-11-26 clip used the Insel bridge).
 - No scene in which a computer kart shows a bug.
 - Menus get one continuous soundtrack: mark every menu scene after the first with `+` in the
@@ -25,7 +25,7 @@ issues, PRs, release notes and the README (free account), so the clip must stay 
 **With the race recorder (preferred).** The user plays; Claude does not start the real game.
 
 ```powershell
-py .claude\sandbox\tools\race_recorder.py --video --audio
+py sandbox\tools\race_recorder.py --video --audio
 ```
 
 - `--video` films the game window with ffmpeg's `gfxcapture` (only the game window, even when
@@ -49,19 +49,19 @@ up in a corner.
 
 ## 2. Find the scenes
 
-1. `py .claude\sandbox\tools\video_scenes.py races RECORDING` lists the recorder's races at
+1. `py sandbox\tools\video_scenes.py races RECORDING` lists the recorder's races at
    their video times (`--video` file: from `video_t`; OBS file: from its name's start time and
    the CSV file times, about ±1 s), and where karts were closest to the player.
 2. `video_scenes.py sheet RECORDING FROM TO` makes a 1-second contact sheet. Pick menu scenes
    from it with about 0.5 s slack: a tile shows the frame at its time. Scenes cut on 3-second
    sheets came out wrong.
-3. Write the scene list (`MM:SS-MM:SS label`). Example: `.claude/sandbox/tools/cut_video_example.txt`
+3. Write the scene list (`MM:SS-MM:SS label`). Example: `sandbox/tools/cut_video_example.txt`
    (the 2026-11-26 clip: 15 scenes, 80 s at 800x600 30 fps with `--fps 30`, 9.3 MB).
 
 ## 3. Cut
 
 ```powershell
-py .claude\sandbox\tools\cut_video.py RECORDING SCENES.txt --height 448
+py sandbox\tools\cut_video.py RECORDING SCENES.txt --height 448
 ```
 
 `--height`: twice the game picture in the recording; leave it out for a full-size recording.

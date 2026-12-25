@@ -310,7 +310,7 @@ CH_SETS_V1 = (
 )
 assert len(CH_SETS_V1) == CH_SET_COUNT and len(set(CH_SETS_V1)) == CH_SET_COUNT
 # Medals (bronze, silver, gold): a reference time for every draw, from pace tables measured in the
-# sandbox (computer karts with the learned driver at full throttle, .claude/sandbox/tools/
+# sandbox (computer karts with the learned driver at full throttle, sandbox/tools/
 # stretch_pace.py and pace_pairs.py --tables; 2026-11-28: every set on every track, 512 races with
 # the 1.11-pre17 build). CH_PACE_PAIR: lap time per track and set; CH_PACE_LOSS: the standing
 # start per set (seconds); CH_PACE_CHAR: factor per character; CH_PACE_SHAPE: per track the time

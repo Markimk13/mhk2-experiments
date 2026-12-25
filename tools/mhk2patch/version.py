@@ -12,12 +12,12 @@ PATCH_RELEASE = "1.13"
 def patch_version(release=False):
     """1.10-preN while working (the next release, N = commits since tag v1.9 plus the one this
     build goes into), the plain release number (1.10) with release=True. Only a checkout of the
-    repository (the one with the sandbox in .claude) counts commits; a copy of the patcher
+    repository (the one with the sandbox) counts commits; a copy of the patcher
     anywhere else, such as the one in the release zips, builds the release number."""
     major, minor = PATCH_RELEASE.split(".")
     next_release = "%s.%d" % (major, int(minor) + 1)
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # tools
-    if release or not os.path.isdir(os.path.join(here, "..", ".claude", "sandbox")):
+    if release or not os.path.isdir(os.path.join(here, "..", "sandbox", "tools")):
         return next_release
     import subprocess
     try:

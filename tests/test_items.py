@@ -550,7 +550,7 @@ class Special(unittest.TestCase):
         self.assertEqual((v, h), (0.0, 1.0))
 
 
-@unittest.skipUnless(EXE, "no original exe on this PC (.claude/sandbox/local.json)")
+@unittest.skipUnless(EXE, "no original exe on this PC (sandbox/local.json)")
 class Build(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

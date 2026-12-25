@@ -18,10 +18,10 @@ files moved into this one, without its history (first drafted on 2026-11-22, don
   history (it holds the game files and commits under a personal e-mail address), the private
   one-file README (this repository's README and `docs/` replace it), the issue queue and the user's local hooks
   (ignored here, see `.gitignore`).
-- **Recordings** of the race recorder (`tools/race_recorder.py`, in the zip since 1.13) are never committed: `recordings/` and `.claude/sandbox/runs/` are ignored. Players attach them to issues, so a recording must hold no personal data: the race .json has game values and file names only (no player name, folder, PC name, pid or window handle), the video films only the game window without the cursor, the sound is only the game's. Keep it so when a column or a field is added.
+- **Recordings** of the race recorder (`tools/race_recorder.py`, in the zip since 1.13) are never committed: `recordings/` and `sandbox/runs/` are ignored. Players attach them to issues, so a recording must hold no personal data: the race .json has game values and file names only (no player name, folder, PC name, pid or window handle), the video films only the game window without the cursor, the sound is only the game's. Keep it so when a column or a field is added.
 - **Game files** are never committed (`.gitignore`: `*.exe`, `*.dat`, `output/`, `dist/`; the
   fixture `settings.dat` is the one exception). The sandbox finds them through
-  `.claude/sandbox/local.json` (ignored), read by `.claude/sandbox/tools/paths.py`; on the user's
+  `sandbox/local.json` (ignored), read by `sandbox/tools/paths.py`; on the user's
   PC it points into `mhk2-originals/` in this repository (ignored by git: the original exe,
   `data/mhk2-00.dat`, `data/source/mhk2-01.dat`), copied there on 2026-11-26 from the private
   repository's game folders, so that the private repository can be deleted after 1.10.
@@ -59,7 +59,7 @@ files moved into this one, without its history (first drafted on 2026-11-22, don
   texts (menu titles, the stock pages' buttons) stay German. Since 2026-12-01 the patch's pages
   and the engine menu take *Weiter* / *Zurück* from the patch's own texts 125 / 124 (*Next* /
   *Back*); before, they used the stock 392 / 323 and showed German in the English build. The game's own `text.csv` has 383 lines
-  (13 KB, `.claude/sandbox/work/txt/data/mk2/text.csv`), so a full English overlay in
+  (13 KB, `sandbox/work/txt/data/mk2/text.csv`), so a full English overlay in
   `text-20.csv` would be possible (not done). Checked on 2026-11-19: the English texts fit on
   the class menu, tuning, Kart, Welt and own-preset pages.
 - **English game data** (user 2026-12-01, `mhk2-originals/data-en/mhk2-00.dat`, 144 124 736

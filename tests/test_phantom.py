@@ -58,7 +58,7 @@ class Replay(unittest.TestCase):
         self.assertLess(x / 40.0, fr[-2][0] + 0.01)      # still one frame behind
 
 
-@unittest.skipUnless(EXE, "no original exe on this PC (.claude/sandbox/local.json)")
+@unittest.skipUnless(EXE, "no original exe on this PC (sandbox/local.json)")
 class Site(unittest.TestCase):
     def test_patched_exe_starts_at_frame_i_minus_1(self):
         data, _, _ = p.patch_exe(EXE, (p.FACTOR_200, p.FACTOR_250), (p.PULL_200, p.PULL_250), version="1.13")

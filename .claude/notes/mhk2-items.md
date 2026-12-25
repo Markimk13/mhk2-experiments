@@ -1031,7 +1031,7 @@ it much be changed that I'm not hit immediately by putting my own item".
   ball 0x456EC0, X-Feld and rocket 0x4577C0. The code was `mark_draw` with a pool of 32 clones
   (km_mark, km_mproto, km_mpool) and `mark_free_all` at 0x403999. It is all gone; the call at
   0x403999 is the game's again. The step `mark` of items_special.py is gone too (2026-12-21).
-- **Tried, not taken** (pictures in `.claude/sandbox/results/items43s/mark` and `mark2`):
+- **Tried, not taken** (pictures in `sandbox/results/items43s/mark` and `mark2`):
   particles of the race's particle systems ([0x5E87F8] "explosion1", [0x5E87F4]
   "explosion2", [0x5E87FC] "slime"; the game's emit pattern of 0x4311DE: system vfunc +40h ->
   emitter, PS_NEW 0x4671F0 -> particle or 0 when full, particle vfunc +1Ch offset, +18h place)

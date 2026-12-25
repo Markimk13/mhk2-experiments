@@ -14,12 +14,13 @@ notes; read the ones the task touches. This repository is **public**.
 | `README.md`, `docs/`, `CHANGELOG.md` | Documentation of the patch: `README.md` is the overview, `docs/` the details for players and developers, `CHANGELOG.md` one section per release. Structure and style: skill [public-docs](.claude/skills/public-docs/SKILL.md). |
 | `TODO.md` | Technical details of the open points; the points themselves are GitHub issues of this repository (see [Public release](.claude/notes/mhk2-public-release.md)). |
 | `screenshots/` | Pictures used by the README. |
-| `.claude/` | Claude's notes (`notes/`), rules for parts of the project (`rules/`), skills (`skills/`) and the sandbox (`sandbox/`: test tools and fixtures in git; the game copy, disassembly, builds and test results there are ignored by git), see [.claude/README.md](.claude/README.md). |
-| `.githooks/` | Git hooks: `post-commit` copies each build on `main` into the user's games. On once per clone: `py .claude\sandbox\tools\deploy_build.py --install`. |
+| `.claude/` | Claude's notes (`notes/`), rules for parts of the project (`rules/`) and skills (`skills/`), see [.claude/README.md](.claude/README.md). |
+| `sandbox/` | Claude's test tools (`tools/`) and fixtures (`fixtures/`) in git; the game copies, disassembly, builds and test results there are ignored by git. See [sandbox/README.md](sandbox/README.md). |
+| `.githooks/` | Git hooks: `post-commit` copies each build on `main` into the user's games. On once per clone: `py sandbox\tools\deploy_build.py --install`. |
 | `output/`, `dist/` | Generated (patcher output, release zips); ignored by git. |
 
-No game files are in this repository. `.claude/sandbox/local.json` (ignored by git) names the
-original exe and the game data on this PC; `.claude/sandbox/tools/paths.py` reads it. On the
+No game files are in this repository. `sandbox/local.json` (ignored by git) names the
+original exe and the game data on this PC; `sandbox/tools/paths.py` reads it. On the
 user's PC those files sit in `mhk2-originals/` (ignored by git), a copy taken from their game
 folders; the game folders themselves hold real records and phantoms.
 
@@ -28,9 +29,9 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
 ## Rules
 
 - Never change the user's game folders or `mhk2-originals/`: the game folders are real installs
-  with real records. Test in the sandbox, `.claude/sandbox/game` (a copy that git ignores;
-  `py .claude\sandbox\tools\setup_sandbox.py` rebuilds it). One exception the user set up: the
-  post-commit hook (`.githooks/post-commit` -> `.claude/sandbox/tools/deploy_build.py`) copies each new build on `main` into
+  with real records. Test in the sandbox, `sandbox/game` (a copy that git ignores;
+  `py sandbox\tools\setup_sandbox.py` rebuilds it). One exception the user set up: the
+  post-commit hook (`.githooks/post-commit` -> `sandbox/tools/deploy_build.py`) copies each new build on `main` into
   the game folders that `local.json` names under `"deploy"` (exe and `text-20.csv` only). Never
   run that script or the hook by hand (`git hook run` included); a commit on `main` runs it.
 - Commit and push only when the user says so.
@@ -67,8 +68,8 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
 - Patcher conventions and the menu layout: [.claude/rules/patcher.md](.claude/rules/patcher.md),
   loaded when a session works on the patcher.
 - Knowledge about this project belongs in `.claude/notes/` (plus a line below), not in
-  Claude's private memory, and reusable helper scripts in `.claude/sandbox/tools/`. Working
-  files (builds to check, test results, pictures) go into `.claude/sandbox/` too, not into a
+  Claude's private memory, and reusable helper scripts in `sandbox/tools/`. Working
+  files (builds to check, test results, pictures) go into `sandbox/` too, not into a
   temp folder; what can be rebuilt is ignored by git.
 - Write GitHub issues, PR descriptions and docs in the style of
   [.claude/writing-style.md](.claude/writing-style.md). Read it before you
@@ -96,4 +97,4 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
 - [Public release](.claude/notes/mhk2-public-release.md) – how the project became public (2026-11-22 to 2026-11-26), what never goes in, the game paths in `local.json`, the fixtures, the release zips (German / English texts), privacy checks before a commit.
 - [Notes live in the repo](.claude/notes/mhk2-notes-live-in-repo.md) – why this folder exists and how to keep it current.
 - [Exe physics constants](.claude/notes/exe-physics-constants.md) – gravity, time step and frame limit traced from the exe (older note, with corrections).
-- [Sandbox and working tools](.claude/README.md) – what is in `.claude/sandbox/`, how to rebuild it, the scripts, how to check new patcher code.
+- [Sandbox and working tools](sandbox/README.md) – what is in `sandbox/`, how to rebuild it, the scripts, how to check new patcher code.

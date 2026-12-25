@@ -13,26 +13,26 @@ patcher's assembler encoded something else than its listing says.
 One command does it all (Git Bash, from the repository root):
 
 ```sh
-sh .claude/sandbox/tools/build_check.sh [name]
+sh sandbox/tools/build_check.sh [name]
 ```
 
-It builds into `.claude\sandbox\builds\<name>` (default `new`) and prints the result of the
+It builds into `sandbox\builds\<name>` (default `new`) and prints the result of the
 comparison. The same in three steps, in PowerShell:
 
 ```powershell
-py tools\patch_200cc.py "<original exe>" .claude\sandbox\builds\new --listing .claude\sandbox\builds\new\listing.txt
+py tools\patch_200cc.py "<original exe>" sandbox\builds\new --listing sandbox\builds\new\listing.txt
 ```
 
 ```powershell
-& "<dumpbin.exe>" /disasm /section:.mod200 .claude\sandbox\builds\new\MHK2-XXL.exe > .claude\sandbox\builds\new\mod200.dis.txt
+& "<dumpbin.exe>" /disasm /section:.mod200 sandbox\builds\new\MHK2-XXL.exe > sandbox\builds\new\mod200.dis.txt
 ```
 
 ```powershell
-py .claude\sandbox\tools\verify_listing.py .claude\sandbox\builds\new\listing.txt .claude\sandbox\builds\new\mod200.dis.txt
+py sandbox\tools\verify_listing.py sandbox\builds\new\listing.txt sandbox\builds\new\mod200.dis.txt
 ```
 
 The check passes only with 0 mismatches. The original exe is `original_exe` in
-`.claude\sandbox\local.json`. `dumpbin.exe` is in Visual Studio's folder
+`sandbox\local.json`. `dumpbin.exe` is in Visual Studio's folder
 `VC\Tools\MSVC\<version>\bin\Hostx64\x86`.
 
 The other patcher rules (original bytes at every patch site, position independent code, no
@@ -46,11 +46,11 @@ five variants (German, English, `--hs-version-all`, the release number, other cl
 the commands that change a `settings.dat`, and the names the tools use as `P.NAME`.
 
 ```powershell
-py .claude\sandbox\tools\build_identical.py record --rev HEAD
+py sandbox\tools\build_identical.py record --rev HEAD
 ```
 
 ```powershell
-py .claude\sandbox\tools\build_identical.py
+py sandbox\tools\build_identical.py
 ```
 
 The first command stores what the committed patcher builds. The second one builds with the

@@ -1,4 +1,4 @@
-"""A full build from the original exe (skipped where .claude/sandbox/local.json names none)."""
+"""A full build from the original exe (skipped where sandbox/local.json names none)."""
 import os
 import shutil
 import struct
@@ -37,7 +37,7 @@ class SeamNormal(unittest.TestCase):
             self.assertTrue(self.texts[i + 2].startswith("jmp"))
 
 
-@unittest.skipUnless(EXE, "no original exe on this PC (.claude/sandbox/local.json)")
+@unittest.skipUnless(EXE, "no original exe on this PC (sandbox/local.json)")
 class Build(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

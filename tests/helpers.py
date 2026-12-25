@@ -6,16 +6,16 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS = os.path.join(ROOT, "tools")
 FIXTURES = os.path.join(ROOT, "tests", "fixtures")
-SANDBOX_FIXTURES = os.path.join(ROOT, ".claude", "sandbox", "fixtures")
+SANDBOX_FIXTURES = os.path.join(ROOT, "sandbox", "fixtures")
 if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
 
 
 def original_exe():
-    """The original MHK2-XXL.exe named in .claude/sandbox/local.json, or None (no game files on
+    """The original MHK2-XXL.exe named in sandbox/local.json, or None (no game files on
     this PC: the tests that need it are skipped)."""
     try:
-        with open(os.path.join(ROOT, ".claude", "sandbox", "local.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "sandbox", "local.json"), encoding="utf-8") as f:
             path = json.load(f).get("original_exe")
     except (OSError, ValueError):
         return None

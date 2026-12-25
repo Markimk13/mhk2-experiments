@@ -146,7 +146,7 @@ Final 1.4 build, no runaway in any of them:
 - What did not work: Schwergewicht as 155, 400, 100, 400, 200, 100, 100 reached 19 units/s on the straight and slowed down again; computer karts 34.9 with 17 s still. With Gewicht 200 and Motorkraft 300 they stood still for 12 s. Much thrust on a heavy kart is the problem; why exactly was not looked at.
 - The names and values are my proposals. The user has not chosen any yet. (1.9 changed six of them, see Am Limit.)
 
-**Testing** (scripts in `.claude/sandbox/tools`, see [[mhk2-windowed-test-recipe]])
+**Testing** (scripts in `sandbox/tools`, see [[mhk2-windowed-test-recipe]])
 - `classtest.py tunelimit`: the "Am Limit" line as the patcher's `tune_limit` computes it: presets, 24 random sets (eight per level) on all four pages, stepping Übersetzung up from the defaults.
 - `classtest.py tuning save16 tunemouse tunekart tttune`: the three pages (items, rows, steps, limits, the Vorlage row through every preset both ways, "Ungespeichert" and where left / right go from there, reset, ways in and out, mouse arrows), the conversion of a 1.6 save, the values in the kart and the world's gravity in a race, records and phantom of the class.
 - `tune_shot.py <out.png> [a,b,c,d,e,f,g] [--item N]`: a picture of the tuning page with given values (up to 1.6 README screenshot 08 came from it; since 1.7 screenshots 08, 10 and 11 are `tune_page_preset.png`, `tune_kart.png` and `tune_world.png` from `classtest.py tuning`).

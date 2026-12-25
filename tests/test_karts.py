@@ -137,7 +137,7 @@ class ResultPages(unittest.TestCase):
         self.assertEqual(model.champ_order([0, 0], [1.0, 1.0]), [0, 1])
 
 
-@unittest.skipUnless(EXE, "no original exe on this PC (.claude/sandbox/local.json)")
+@unittest.skipUnless(EXE, "no original exe on this PC (sandbox/local.json)")
 class KartsBuild(unittest.TestCase):
     def build(self):
         return p.patch_exe(EXE, (FACTOR_200, FACTOR_250), (PULL_200, PULL_250), version="1.13")

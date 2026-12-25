@@ -42,7 +42,7 @@ it with `set_session_title` when the skill starts, if the title doesn't have it 
 - **Test video:** when the user says "see video of 17:22" or "my latest video", find it in the
   game folder's `recordings/video/` (the newest `.mkv`, or the one named by the time). The JSON
   next to each race in `recordings/data/` gives class, track, karts, tuning and `video_t` (with a pause in the race also `shifts`, see `media_time()` in `tools/race_recorder.py`), the
-  second in the video. Make contact sheets into `.claude/sandbox/video_<time>/` (ffmpeg, one frame
+  second in the video. Make contact sheets into `sandbox/video_<time>/` (ffmpeg, one frame
   per 15..20 s, `tile=4x4`, 320x240) and look at them, so each brief can name the right seconds.
   The video and the data are read only.
 - Give each point's brief the video path, the seconds of its scenes and the data files.
@@ -63,8 +63,10 @@ it with `set_session_title` when the skill starts, if the title doesn't have it 
   focus, keys or the mouse; stop only its own processes; never run `deploy_build.py` or the hook
   by hand; open questions take the recommended option.
 - Which commits landed on `main` since the area was last touched, so it reads the current state.
-- **The hand-over:** a sub-session cannot write under `.claude/`. It puts every file meant for
-  `.claude/` (notes, sandbox tools, `.claude/README.md` lines) and the `CLAUDE.md` note line into
+- **Tools** go straight into `sandbox/tools/`, with their line in `sandbox/README.md`, and into the
+  sub-session's own commit. No copy of the tools folder.
+- **The hand-over:** a sub-session cannot write under `.claude/`. It puts every edit meant for
+  `.claude/` (notes, skills) and the `CLAUDE.md` note line into
   the orchestrator's shared notes folder (the app's `side-session-notes/<orchestrator session id>/`
   folder, whose path the orchestrator gives in the brief) with a hand-over file named after the
   point (`<point>-handover.md`): where each file goes, and the exact old and new text of each
@@ -79,7 +81,7 @@ hours, see below):
 - The app refuses `start_session` in a turn that another session's message began. So do not let the
   other session wake this one: start the first sub-session at once, in the user's own turn, with a
   brief that begins with waiting.
-- **The signal is a file**, `.claude/sandbox/<topic>/GO.txt` (ignored by git). The other orchestrator
+- **The signal is a file**, `sandbox/<topic>/GO.txt` (ignored by git). The other orchestrator
   creates it when ALL its points are done, its notes are committed, the tree is clean and none of its
   sessions runs. It sends no message here.
 - **The user passes the request on, never `SendMessage`.** Give the user a short text to paste into the
@@ -100,15 +102,13 @@ hours, see below):
 ## When a sub-session reports
 
 1. `git log` / `git status`: the commit is there, the tree is clean.
-2. Read the hand-over file. Copy the tools into `.claude/sandbox/tools/`. Apply the note edits
-   with a small Python script in `.claude/sandbox/` (deleted after use):
+2. Read the hand-over file. Apply the note edits with a small Python script in `sandbox/work/`
+   (deleted after use):
    - read and write UTF-8 with `newline=""` and keep each file's line ending (CRLF or LF);
    - take the new text from the hand-over's fenced blocks with a line-based parser (fences may be
      indented or carry a language: a regex over the whole file mismatches them);
    - assert that each old text occurs exactly once before replacing; when it fails, look at the
-     file (the text is often wrapped differently) and fix the anchor, not the assert;
-   - copies of tracked tools that a session left with absolute paths are never copied: apply
-     their diff (`diff --strip-trailing-cr`) to the tracked file instead.
+     file (the text is often wrapped differently) and fix the anchor, not the assert.
 3. `py -m unittest discover -s tests`, then commit the `.claude/` files (and `CLAUDE.md`) with a
    short message and the same `Refs`. The hook deploys again.
 4. Start the next point, then tell the user: what the point changed, the numbers measured, the
@@ -173,7 +173,7 @@ when everything is ready to test (2026-12-20). When the orchestrator starts:
 ## Sandbox slots
 
 Leftover test games of a finished sub-session block the three slots. When a sub-session asks,
-check the process (`Get-CimInstance Win32_Process`: path under `.claude\sandbox\game*`, started
+check the process (`Get-CimInstance Win32_Process`: path under `sandbox\game*`, started
 by a session of this orchestrator) and stop it by its pid only then. Never stop the user's game.
 
 ## At the end

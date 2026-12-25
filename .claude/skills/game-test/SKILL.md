@@ -13,7 +13,7 @@ the foreground and take their inputs from memory. How they do it, with the addre
 ## 1. Build and set up
 
 ```powershell
-py .claude\sandbox\tools\setup_sandbox.py
+py sandbox\tools\setup_sandbox.py
 ```
 
 This builds `output\` with the patcher, the test builds and the game folder `game\`. Run it
@@ -27,7 +27,7 @@ one classtest or ghosttest scenario, one race set or one straight run. Each work
 longest job left, using the times of earlier runs (`runs\jobtimes.json`).
 
 ```powershell
-py .claude\sandbox\tools\jobs.py <name>
+py sandbox\tools\jobs.py <name>
 ```
 
 That runs everything: test builds from `output\`, then 62 jobs, in about 16 minutes. Results go
@@ -36,7 +36,7 @@ to `runs\<name>`: `summary.txt`, `progress.log`, one log per job in `jobs\`, and
 `lift.log`, `ai.log`). After a change, run only the part it touches:
 
 ```powershell
-py .claude\sandbox\tools\jobs.py <name> classtest --no-setup
+py sandbox\tools\jobs.py <name> classtest --no-setup
 ```
 
 Selectors are groups (`classtest`, `ghosttest`, `races` = `corners` + `singles`, `straight` =
@@ -48,11 +48,11 @@ background.
 The scripts also run on their own, one game at a time:
 
 ```powershell
-py .claude\sandbox\tools\classtest.py tuning tunemouse tunepick tunekart tttune menu tt250 tt200 champ oldsave browser
+py sandbox\tools\classtest.py tuning tunemouse tunepick tunekart tttune menu tt250 tt200 champ oldsave browser
 ```
 
 ```powershell
-py .claude\sandbox\tools\ghosttest.py main cc200 options
+py sandbox\tools\ghosttest.py main cc200 options
 ```
 
 `ghosttest.py` also has `stock version cliname import`. Every scenario first puts the fixtures
@@ -81,7 +81,7 @@ start a game exe another way. It keeps these rules:
   after 40 s without any game.
 - One start at a time on the whole PC, until the game reaches its menu.
 
-`py .claude\sandbox\tools\gameslot.py` lists the running games. The pid of a started game is in
+`py sandbox\tools\gameslot.py` lists the running games. The pid of a started game is in
 `<game folder>\game.pid`. `parallel_check.py` checks all of these rules with two live games.
 
 Also:

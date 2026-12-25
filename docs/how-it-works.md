@@ -977,7 +977,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   `ach_rival`, `ach_pros` and `ach_david`.
 - ***Geschenkesammler* (1.13).** The table `BOX_GROUPS` holds the item boxes of each track in
   groups (x, z and radius of each row or single box; made from the tracks' `objects.txt` by
-  `.claude/sandbox/tools/box_groups.py`). A hook where a kart takes a box (0x45889D) puts the
+  `sandbox/tools/box_groups.py`). A hook where a kart takes a box (0x45889D) puts the
   box's group into a mask when the kart is player 1. Each new lap of player 1 checks the mask
   of the lap before; the finish checks the last lap. Every lap of a race of at least three laps with every group earns it.
 - **Two-player races (1.13).** In modes 2 (duel) and 3 (championship of two), player 1 counts

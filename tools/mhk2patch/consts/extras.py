@@ -987,7 +987,7 @@ PHOTO_S = 3.0                       # Turbofinish: behind and with the Turbodose
 # enough to collect one of each group per lap)"): the item boxes of each track (levelNN - 1: gp+50h,
 # which the race start sets; gp+20h is the menu's position, not the track of a championship race) in
 # groups, a row across the road or a single box (most of those off the racing line), as (x, z,
-# radius) of the group's middle. Made by .claude/sandbox/tools/box_groups.py from the tracks'
+# radius) of the group's middle. Made by sandbox/tools/box_groups.py from the tracks'
 # objects.txt (V1.0 and V1.1 have the same boxes). A box player 1 takes counts for the group whose
 # circle holds it (box_take); each lap of a race of at least RACE_LAPS laps needs every group of the track.
 BOX_GROUPS = (

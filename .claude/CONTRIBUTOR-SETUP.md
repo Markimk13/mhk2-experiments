@@ -25,12 +25,12 @@ English texts.
 
 The test tools in `sandbox\tools\` need more files:
 
-1. Make `.claude\sandbox\local.json`. Git ignores it. It names the game files on your PC; see
+1. Make `sandbox\local.json`. Git ignores it. It names the game files on your PC; see
    [Rebuilding it](README.md#rebuilding-it) for the format. Only `original_exe` is required.
 2. Install Visual Studio's C++ tools ("Desktop development with C++"). `setup_sandbox.py`
    needs `dumpbin.exe` for the disassembly, and the check of new patcher code needs it too.
    `ml.exe` builds the `.asm` files. `paths.py` finds both in any Visual Studio version.
-3. Run `py .claude\sandbox\tools\setup_sandbox.py`. It builds `output\`, `work\`, `game\` and
+3. Run `py sandbox\tools\setup_sandbox.py`. It builds `output\`, `work\`, `game\` and
    the test builds. Without `dumpbin.exe` it skips the disassembly, and `dis.py` does not work.
 
 Some tools need more programs. You do not need them for the other tools:
@@ -49,8 +49,8 @@ still uses the German V1.0 exe with this data file. Details:
 
 `local.json` has no entry for this file, and `setup_sandbox.py` does not use it. To test with it:
 
-1. Copy the folder `.claude\sandbox\game` to `.claude\sandbox\game_en`.
+1. Copy the folder `sandbox\game` to `sandbox\game_en`.
 2. Replace `game_en\data\mhk2-00.dat` with the English file.
 3. Start the tests with the environment variable `MHK2_GAME=game_en`, for example
-   `$env:MHK2_GAME = "game_en"; py .claude\sandbox\tools\classtest.py v11`. With the English
+   `$env:MHK2_GAME = "game_en"; py sandbox\tools\classtest.py v11`. With the English
    data file, this scenario checks that *V1.1-Daten* is always on.

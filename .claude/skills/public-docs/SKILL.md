@@ -192,7 +192,7 @@ These rules for the docs come on top:
 - **English names in italics, with the German name at the first use on a page:** "*Opponents*
   (*Gegner*)". After that, use only the English name. The screenshots are English too
   (user 2026-12-06). Use the exact menu text: the patch's English `text-20.csv` (`--lang en`)
-  and the English game's `text.csv` (`.claude/sandbox/text_en.csv`). Power-ups have no menu
+  and the English game's `text.csv` (`sandbox/text_en.csv`). Power-ups have no menu
   text: write them as the patch's English texts do, "homing rocket (*Lenkrakete*)". Proper names
   stay as they are (*10 Jahre Moorhuhn*).
 - **Menu paths with →:** `*Main Menu → Settings → 60 FPS driving physics*`.

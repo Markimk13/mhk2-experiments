@@ -430,7 +430,7 @@ versions stay.
   the body is almost flat above the road (0x4F5AFE, 0x4EF9CC, 0x4EFA2A). This includes
   triangles whose face bit is off, as on bridge decks with a second side below. The normal
   always points to the side to which the contact already pushes. Source:
-  `.claude/sandbox/tools/seam_normal.asm`.
+  `sandbox/tools/seam_normal.asm`.
   ([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))
 - `settings.dat`: the row *Computer-Karts* holds the karts of the race (7 to 50), a dword behind
   *Verbesserte Gegner*, with the marker `KRTS`. The row *Startplatz* is the dword behind it, with
@@ -721,7 +721,7 @@ medals. Fewer sudden stops on fast karts, and a switch for the V1.1 track data.
 
 - Before each race, a pass removes from level.bsp the steep faces whose front the road covers
   (hook 0x408DBF, in front of the game's edge flags; the count goes to 0x885404). Source:
-  `.claude/sandbox/tools/hide_faces.asm`. ([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))
+  `sandbox/tools/hide_faces.asm`. ([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))
 - Lap count: at 0x43068E, `jne` became `jl`. A lap counts when the wrap counter car+230h has
   reached the expected value or passed it (before: only when equal). ([#34](https://github.com/Markimk13/mhk2-experiments/issues/34))
 - Drive force (hook 0x43FB71, in place of the call of AddForceAtPosition): in the tuning class

@@ -8,7 +8,7 @@
 >   shorter ones step with the short `dt`. That is the root of the 200 FPS behaviour, see
 >   [mhk2-fps-physics-root-cause.md](mhk2-fps-physics-root-cause.md).
 > - The game files are not in this repository; the sandbox reads them from the paths in
->   `.claude/sandbox/local.json` (see `.claude/sandbox/tools/paths.py`).
+>   `sandbox/local.json` (see `sandbox/tools/paths.py`).
 
 # Exe-bound physics constants — TRACED from MHK2-XXL.exe
 

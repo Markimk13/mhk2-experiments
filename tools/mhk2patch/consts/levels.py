@@ -6,7 +6,7 @@ the lines is the order of the levels. To sort them anew, move the lines. To repl
 1. `py -m unittest discover -s tests`: test_challenges.py checks the table (50 lines, seeds, presets with medals on the track,
    no line twice, no track twice in a row) and names the line that is wrong. Its fixture (LEVELS_CRC) holds the table as it was: put the
    new number there, so that the levels never change by mistake.
-2. `py .claude/sandbox/tools/level_table.py` compares each line with what the computer karts really drove over that stretch
+2. `py sandbox/tools/level_table.py` compares each line with what the computer karts really drove over that stretch
    (races recorded per preset and track): bronze must be clearly within reach.
 
 A best time belongs to the seed and the preset, not to the number of the level. So a player keeps times and medals when the lines move, and

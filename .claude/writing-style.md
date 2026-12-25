@@ -11,7 +11,7 @@ unambiguous and easy to read, also for non-native English speakers.
   or "so that" when each part says something different.
 - **Active voice.** "The parser drops the last line", not "The last line
   is dropped". Passive voice hides who or what does the action.
-- **Imperative for instructions.** "Run `py .claude\sandbox\tools\setup_sandbox.py`",
+- **Imperative for instructions.** "Run `py sandbox\tools\setup_sandbox.py`",
   not "You should run" or "It is recommended to run".
 - **One word, one meaning.** Use one term per concept and keep it. Don't
   switch between synonyms (e.g. "remove" / "delete" / "drop"), because

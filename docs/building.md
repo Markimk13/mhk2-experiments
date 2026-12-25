@@ -81,7 +81,7 @@ py tools\patch_200cc.py --debug-hud on settings.dat
 ```
 
 The unit tests need only Python. They check the patcher's assembler, the challenge draws, the
-texts and the `settings.dat` commands. With an original exe named in `.claude\sandbox\local.json`,
+texts and the `settings.dat` commands. With an original exe named in `sandbox\local.json`,
 they also build the exe and check it:
 
 ```powershell
