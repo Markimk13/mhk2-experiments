@@ -750,6 +750,7 @@ daily; best time and medal per preset, not per driver; the daily keeps its given
 - **Measured**: 160 races (20 presets x 8 tracks, `stretch_pace.py --sets presets`, columns 64..83 of the pace tables), 68 more of the
   uncertain pairs. Old sets repeated came out at 0.98..1.02 of their table, so the table of the sets still holds.
 - **Reference** = ((C(end) - C(start)) x `CH_PACE_PRESET` x `CH_PACE_REACH` + `CH_PACE_PRESET_LOSS`) x CHAR (daily only); 0.90 / 1.00 / 1.12.
+  Since 2026-12-25 at least the full-throttle limit, section "The full-throttle limit of the medals".
   `CH_PACE_PRESET` stays the **pure measured lap** (points 4 and 5 want the pace), REACH is a factor of its own.
 - **Shape**: the track's shape is 2.2 % off in the middle, 90 % within 5.4 % (pairs that are not out). 26 pairs whose worst tenth is off by more
   than 7 % have their own (`CH_PACE_OWN`): more rows of `ch_cum_tab` behind the 8 tracks, the byte table `ch_cum_row` (track x column) names the
@@ -773,8 +774,7 @@ daily; best time and medal per preset, not per driver; the daily keeps its given
   daily. That rests on the user's tries, not on the races. `CH_PACE_CHAR` is unchanged and counts for the daily only.
 - **The daily draw** draws the driver, the preset or the set again while its bit is set (`ch_draw_driver`, `ch_draw_day_preset`; Python
   `challenge_day_tuning`). So other days have other challenges: marker `DAY4`, list `challenges4.dat`, no old best time or phantom shows.
-- **Not known**: whether the golds of the 64 sets are in reach on Moorhuhn X and Burg, where their share of the top speed is 0.92 and 0.96 too
-  (`pace_reach.py` does the presets only). Nobody has driven the presets' medals yet.
+- **The 64 sets** on Moorhuhn X and Burg, and the first races of the user with the presets: section "The full-throttle limit of the medals".
 - **English builds**: `challenge_flow.py` and `challenge_saved.py` compared German words and failed there (until point 4, `F.use_words`).
 - **Seen, not changed**: the pause page's line "Top speed, Strecke, Fahrer" (German, scale 0.5) is as wide as the screen with Schneemann.
 - **Tests**: `test_medals_of_every_pair`, `test_gold_in_reach` (max 1.25, at most 10 % above 1.05 times the flat top speed; 17 % without REACH),
@@ -913,16 +913,16 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 | Level | Seed | Preset | Track | Metres | Gold | Silver | Bronze | Bronze needs | Top speed | Bronze / best pass | Passes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 799437 | 150 cc | Burg | 1043 | 22.16 | 24.62 | 27.57 | 136 km/h | 174 km/h | 1.16 | 8 |
-| 2 | 810866 | 150 cc | Sumpf | 1459 | 28.63 | 31.81 | 35.63 | 147 km/h | 174 km/h | 1.21 | 12 |
+| 2 | 810866 | 150 cc | Sumpf | 1459 | 29.66 | 32.96 | 36.91 | 142 km/h | 174 km/h | 1.25 | 12 |
 | 3 | 408024 | 200 cc | Ägypten | 1094 | 20.72 | 23.02 | 25.78 | 153 km/h | 198 km/h | 1.17 | 12 |
-| 4 | 110478 | 150 cc | Moorhuhn X | 1159 | 23.39 | 25.99 | 29.11 | 143 km/h | 174 km/h | 1.21 | 6 |
+| 4 | 110478 | 150 cc | Moorhuhn X | 1159 | 23.46 | 26.07 | 29.19 | 143 km/h | 174 km/h | 1.21 | 6 |
 | 5 | 727496 | 200 cc | Burg | 1202 | 22.69 | 25.21 | 28.24 | 153 km/h | 198 km/h | 1.20 | 9 |
-| 6 | 606780 | Jupiter | Bergwerk | 1096 | 19.19 | 21.32 | 23.87 | 165 km/h | 185 km/h | 1.24 | 12 |
+| 6 | 606780 | Jupiter | Bergwerk | 1096 | 20.25 | 22.50 | 25.20 | 157 km/h | 185 km/h | 1.31 | 12 |
 | 7 | 313537 | 150 cc | Insel | 1210 | 24.98 | 27.76 | 31.09 | 140 km/h | 174 km/h | 1.23 | 6 |
 | 8 | 124928 | 200 cc | Moorhuhn X | 1306 | 24.67 | 27.41 | 30.70 | 153 km/h | 198 km/h | 1.25 | 12 |
 | 9 | 279680 | 250 cc | Winter | 800 | 16.46 | 18.28 | 20.48 | 141 km/h | 211 km/h | 1.25 | 10 |
 | 10 | 752344 | Rallye | Burg | 1161 | 20.30 | 22.55 | 25.26 | 166 km/h | 193 km/h | 1.22 | 12 |
-| 11 | 846854 | 200 cc | Sumpf | 1512 | 26.66 | 29.62 | 33.17 | 164 km/h | 198 km/h | 1.21 | 12 |
+| 11 | 846854 | 200 cc | Sumpf | 1512 | 27.59 | 30.65 | 34.33 | 159 km/h | 198 km/h | 1.25 | 12 |
 | 12 | 441033 | 250 cc | Ägypten | 1193 | 21.78 | 24.20 | 27.10 | 158 km/h | 211 km/h | 1.19 | 11 |
 | 13 | 660037 | Schwergewicht | Bergwerk | 1147 | 20.54 | 22.82 | 25.56 | 162 km/h | 213 km/h | 1.19 | 9 |
 | 14 | 737004 | 300 cc | Burg | 1202 | 17.80 | 19.78 | 22.15 | 195 km/h | 222 km/h | 1.16 | 10 |
@@ -991,6 +991,31 @@ Test: `challenge_two.py <build> <out> [look] [keys] [round] [clock] [ends] [save
 
 - **gp+50h** is the track of the last race, not a setting: a level's race changes it too (0 -> 6), so the test leaves it out.
 - **`e2e_race.py`** needs `E2E_PLANNERS` as the patcher prints it. Without it the test kart does not steer ("no progress"), and the game may end.
+
+## The full-throttle limit of the medals (1.14, second round, #44 #45, 2026-12-25)
+
+- **The report** (user, 1.14-pre240): "das gefühl, dass bei langsameren vorlagen man 90% der computer zeit schwerer erreichen kann und auch turbo
+  weniger bringt, siehe level 2". True: level 2 (150 cc, Sumpf, 1459 m) had gold at 28.63 s = 183 km/h on average from a standing start, top speed 180.
+  A perfect full-throttle run with one Turbodose at the start takes about 28.4 s, with it on the road 29.4; the user drove 29.40 after 7 finished runs.
+- **Why**: `CH_PACE_REACH` compares with the flat top speed (mean of the drivers) and leaves out the start, "the can makes up for it". With 150 cc and
+  a can on the road it does not (start 1.8 s, can 1.5 s).
+- **The rule**: ref = max(the karts' time as before, metres x `ch_flat_pace`[col][driver] + `ch_flat_start`[col]); gold is so at least 1.035
+  (`CH_FLAT_MARGIN`) of a full-throttle run. `CH_FLAT_START` (83 columns) = start minus one can fired from 0.7 s on, from the force model
+  (`can_model.py --tables`; the tables hold margin / 0.90 already). Speed = `top_speed()`, or the karts' fastest lap average / 0.97 where that is higher (Rallye, 300 cc, Federleicht, Jupiter,
+  a little 50 cc, 100 cc, Federgewicht, Wahnsinn: the flat model is too low for light karts with a strong engine). Python `challenge_flat(col, char)`.
+- **Per stretch, not per pair**: a higher REACH would have eased every stretch of a pair by up to 8 %. The limit touches 6 % of the presets' stretches (Moorhuhn X,
+  Sumpf, Bergwerk, Burg; up to x1.09), 10 % of the dailies (up to x1.21). **Nothing got harder**, the fast presets are unchanged.
+- **Silver and bronze** move with gold (the limit is on the reference): the steps 10 % and 12 % stay, and on these stretches silver was as close to the limit as gold.
+- **Drivers**: with 50 to 250 cc the Kröt needs 12 to 14 % longer than the Moorhuhn at full throttle, 7 to 8 % over a whole lap; Moorfrosch 8 and 5 to 7 %, Pumpkin 4 %. `CH_PACE_CHAR` (all
+  sets) has 2.4 %. So the limit counts the driver in a daily; a free choice counts the Moorhuhn (no driver is faster by the model). Over bends the daily still has CH_PACE_CHAR only.
+- **The 64 sets** were checked with the same limit: on Moorhuhn X 15 %, Burg 17 %, Bergwerk 9 % of the stretches with the Moorhuhn, 33, 42 and 20 % with the Kröt, had gold too close to it (up to x1.31), now none (open point of point 3, done).
+- **Measured**: the user's runs, can in the middle: 150 cc saves about 1.2 s, 200 cc 0.9 s. Straight runs (`pu_run.py --boost 7`): the top speed with a can is the model's (Schnecke 24.0, 100 cc 52, 150 cc 59.6 units/s);
+  fired at the start line the real launch is 0.1 to 0.3 s behind the model, so the reserve is about 3 % there. Computer karts with cans (`stretch_pace.py --cans 5`, `can_gain.py`, 27 races on Sumpf and Moorhuhn X)
+  save less with slow presets (150 cc 0.9 s at best, 198 km/h where the user reaches 220): their driver lifts. No measure for a player.
+- **The user's best runs / the full-throttle run**: levels 1 to 5: 1.06 1.03 1.05 1.00 1.06.
+- **The levels**: changed 2 (28.63 -> 29.66), 4 (23.39 -> 23.46), 6 (19.19 -> 20.25), 11 (26.66 -> 27.59). The order was not touched.
+- **Seen, not changed**: light and fast presets have more room: gold / full-throttle run 1.1 to 1.3 for Rallye, 300 cc, Bremsversagen, more on winding tracks. How much a player can use of it is not known.
+- **Tools**: `medal_limit.py` (levels, a month, presets x tracks, dailies; without and with), `can_model.py`, `can_gain.py`. Tests: `test_flat_limit`, `test_flat_limit_of_the_driver`.
 
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
 
