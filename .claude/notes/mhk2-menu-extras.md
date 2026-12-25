@@ -1197,11 +1197,21 @@ User: "ausgegraute buttons sollten generell keinen focus bekommen", "ausnahme si
 
 - A grey button is a **label (type 0)**: Menu::Navigate, the hover and `nav_move` skip it. Most were labels already (locked classes, *Gesperrt*, *Lade Phantom Kart*, V1.1 data).
 - Three were not: *Rennen starten* on a locked track (page 7; `track_nav` in place of Navigate at 0x41DF10 sets the type each frame), *Starte Meisterschaft* (page 0Ch;
-  `champ_start` in place of AddButton at 0x41BD53), *Gespeichert* on the result page (`ch_save_text`; `chres_update` selects *Rennen wiederholen*).
+  `champ_start` in place of AddButton at 0x41BD53), *Gespeichert* on the result page (`ch_save_text`).
   `grey_text` knows the game's grey by the start of the text (`<color 128 128 128 255>`, 0x597520).
 - **`sel_fix`** (end of `nav_wrap`, every page of the main menu): a selection on a label goes to the next item above that takes it, else below. So a page never opens with one,
   and a test can no longer select a hidden row by writing menu+148h.
 - **Keep the focus**: achievements not earned (what to do), locked levels (what opens it), the locked tracks of an own championship (type 3: left / right choose another one),
   tabs that are not active and the grey *wie im Spiel* cells of *Pro Item* (not locked).
-- After *Speichern* on the challenge pages the focus goes to *Weiter*, as before.
+- **Just turned grey** (user: "wenn der button grad grau wird, soll er noch ausgewählt bleiben, nur danach nicht mehr. und ausgegraute sollten generell gleich gross sein wie normale";
+  commit b3ed2ad): the selected button stays selected, drawn with orange » « (the menu tints the grey text dark orange), until the selection leaves it. `sel_fix` keeps item, page and menu of the last frame
+  (`km_gritem`, `km_gpage`, `km_gmenu`, `km_greal`): a grey label where a button was selected becomes a button again (type 1, `km_gheld`), and a label once it is left.
+  While held, "menu select" is not read (`tune_pressed`, `read_hook`), also not a test's injected one: clear MENU_INJ+4 before the selection moves on. A page's builder must
+  select the item itself after `ch_page` (*Speichern* on Level, Täglich, Zufall). In a test, select a frame before Enter: both in one frame is no button that was selected before.
+  The saves call `sel_keep` (a mouse that reaches the button and clicks in one frame).
+  A normal text again: a button that works at once. No key turns *Rennen starten* or *Starte Meisterschaft* grey while selected; written into the memory, they stay selected too.
+- **Size**: grey buttons have the full size (*Gespeichert*, *Nächstes Level* locked, *Gesperrt* in place of *Weiter*). Smaller ones left: rows, cells, tabs, hints.
+- **Two traps found**: a field name used twice in `KART_MEM` gives both features one address (a unit test checks it now, `test_no_field_twice`). With nothing selected (-1, the mouse
+  beside the items), a click on *Level* or the two players' page took "offer -1" and drew another preset (`ch_offer_input` checks it now). `real_press` looks up an address in
+  `C.MOUSE_EXE`: set it to the exe that runs.
 - **Check**: `grey_focus.py` (every page; `KEEP` = the exceptions; a new grey button that takes the focus fails it).

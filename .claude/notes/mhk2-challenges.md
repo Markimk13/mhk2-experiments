@@ -597,8 +597,8 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
 - **The buttons of the tabs (2026-12-23, 1.14-pre187)**, which replaces the button numbers and "down from a tab" above. User: "falls man in den
   unteren 3 buttons steht ..., dann sollte man beim tab wechsel dort stehenbleiben ... gleiches auch bei den challenges tabs: dort zudem Seed
   eingeben links, sodass Spielen rechts und auch Weiter heisst. dann ist bei saved nur löschen neu". On both pages *Seed eingeben*, *Speichern* /
-  *Löschen*, *Weiter* at `CH_X_BOTTOM` -245/0/245, y `CH_Y_BOTTOM` 510, *Zurück* at `CH_Y_BACK` 550 (-230 let » « touch *Speichern*). The label *Gespeichert* is wider than *Speichern*, so its text
-  is at `<scale 0.8>`: at full size the « of *Seed eingeben* touches it.
+  *Löschen*, *Weiter* at `CH_X_BOTTOM` -245/14/245 (14 since 1.14-pre255), y `CH_Y_BOTTOM` 510, *Zurück* at `CH_Y_BACK` 550 (-230 let » « touch *Speichern*). The label *Gespeichert* is wider than *Speichern*: at x 0 and full size
+  the « of *Seed eingeben* touches it, so the middle button is 14 to the right.
   `CH_BTN_*` 0..3 = the button's number behind `CH_ITEM_SEED` (3) on 22h and `CHL_ITEM_SEED` (4) on 23h, so *Zurück* is 6 / 7.
 - **Q / E keep the button:** `tab_side` puts it + 1 into `km_chbtn` (*Löschen* counts as *Weiter*), `ch_keep` selects it at the end of the tab
   change: *Weiter* for *Speichern* that is a label or on the list, *Seed eingeben* for *Weiter* on an empty list (there *Weiter* and *Löschen* do
