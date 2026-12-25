@@ -1029,7 +1029,7 @@ Test: `challenge_two.py <build> <out> [look] [keys] [round] [clock] [ends] [save
 - **`PAGE_UPDATE_MAIN` needs ecx = menu.** Without it the page moved the selection of nothing and lost keys; the first test run found it.
 - **Race state** (update 0x4067B0; edi = state): phase +118h: 0 the camera before the countdown (Enter starts), 1 countdown, 2 race, 3 way out, 4 behind the finish (+138h = 4.0 s, then a fade of about 2 s), 5 result pages.
   +144h the menu, +148h paused. 0x406ADA runs in every frame that is not paused: `RACE_TICK_HOOK`. The frame time [esp+D4h] is limited to 0.3 s. 0x406A5D (`RACE_LEAVE`, esi = 1.0f) is the way out.
-- **The clock** (`race_tick`): `km_tptaken` grows from the first phase 1 of a turn on. The time up in phase 0 or 1 ends the turn like *Fertig* (the times so far count). In phase 2 the try may be finished. In
+- **The clock** (`race_tick`): `km_tptaken` grows from the first phase 1 of a turn on (since the third round: from the first phase 2). The time up in phase 0 or 1 ends the turn like *Fertig* (the times so far count). In phase 2 the try may be finished. In
   phase 4 Enter sets the wait to 0.001 s. In phase 5 `tp_page_left` writes the time left into the label `km_tplab` once a second (`km_tpsec`) and takes *Rennen wiederholen* away at 0.
 - **The display**: `tp_hud` (from `st_hud`) draws *1:09* or *Zeit um* centred at y 16 of 600, above the countdown; text renderer +34h = 2 is centred with x = 0. Row 2 top right is the own best time, row 3 the other
   player's, named *Spieler 1* (`ch_hudbeat`, 0x4195D2). A row without a time is left out. The achievement popup is at the bottom left.
@@ -1054,6 +1054,23 @@ User: "von level 1 auf 2 etc. direkt springen können, auch bei monat/gespeicher
 - **Unchanged**: *Herausforderungen* after a level's first medal still selects the next level (not the one driven), as since 5162616.
 - **Tests**: `challenge_next.py`. In the tools, `F.way_out(g)` is the way out's item (2 or 4) and `F.result_press` presses it: item 4 is a button of the patch and reads
   "menu select" itself (MENU_INJ), `Game.select` does not reach it.
+
+## Two players, third round: the arrows, the green light, the boo, Überspringen, the end (1.14, #45, 2026-12-25)
+
+- **User:** "können die pfeile dort immer da sein, dass man sieht, dass man was auswählen kann?"; "1:30 sollten erst beim ersten start beginnen, wenn man auch losfahren kann. falls keine neue bestzeit
+  (bzw. spieler 2 noch nicht spieler 1 geschlagen), sollte booh statt klatschen am ende kommen"; "kann dafür auch ein Überspringen button angezeigt werden? sobald spieler 2 die zeit von spieler 1
+  geschlagen hat, sollte direkt beendet sein".
+- **The arrows**: texts 1310, 1311 are `[ <font ...>1 Spieler</font> ]<scale 0.01><marker><marker></scale>`, as the page number of the result pages. The font draws "[" and "]" as ◀ ▶. The selection tints them
+  orange, else they are white like the other buttons. No code. A click works in both states, because hovering selects the row first.
+- **The clock** starts in phase 2 (the green light): `race_tick` leaves phases 0 and 1 out while `km_tptaken` is 0. The game does not open the pause page before phase 2.
+- **Applause or boo** (`tp_finish`, from `ch_finish`; `model.two_player_finish`): in hundredths against the own best time of the turn, in the second turn against the other player's. No time to beat: applause.
+  Car state 3 + `RACE_finish`, or state 4 + `RACE_failure`; state 4 has no animation of its own in the game.
+- **The end**: applause in the second turn sets `km_tpwon`; when the wait behind the finish is over, `race_tick` jumps to `RACE_LEAVE` (phase 3) in place of the result pages (phase 5). `tp_grid` clears it.
+- **Überspringen** (text 1317, y 536): drawn by `tp_hud` in phase 4 while the wait is > 0.01 s; `km_tprace` = the race state. The race has no cursor. "menu select" holds the left mouse button, so a click
+  anywhere skips.
+- **Trap: a text of the CSV ends at ";"**, so `&gt;` in a text cuts it ("gt" on the screen). The » « come as `%s` from the game's strings `STR_MARK_LEFT`, `STR_MARK_RIGHT`. A unit test looks for ";" now.
+- **Trap in tests: 0x884FC0..CF is the test build's "menu up" / "menu down"** (`prep_class5.py` NAV_INJ). A log there pressed "up" on the next page.
+- **Tests:** `challenge_two.py ... finish rule clock`. `listen(g)` notes the name of the sound that the finish starts: a stub in the test game at the call 0x406D8A.
 
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
 
