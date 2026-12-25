@@ -11,13 +11,8 @@ from .items_list import f32
 from .ops import at, ins
 
 
-def ch_label(a, y, buf):                # Menu::AddLabel(text at [esp+buf], y + CH_LINES_DY), esi = menu
-    t_mem(a, "8B", 0, CH_LINES_DY, "mov         eax,dword ptr %s")
-    a.raw("05 " + _le(y), "add         eax,%s" % _imm(y))
-    a.raw("50", "push        eax")
-    a.raw("8D 84 24 " + _le(buf + 4), "lea         eax,[esp+%08Xh]" % (buf + 4))
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
+def ch_label(a, y, buf):                # Menu::AddLabel(text at [esp+buf], y), esi = menu
+    ins(a, f"push {y}; lea eax,[esp+{buf + 4}]; push eax; mov ecx,esi")
     a.call(ADD_LABEL)
 
 
@@ -292,9 +287,8 @@ def emit_pages(a):
 
     # The challenge page (ecx = menu): the tabs, the buttons, and after a draw the lines with the
     # challenge. Stack: +0 and +20h two std::strings (track, character), +40h one for the time,
-    # +60h the eight values as words, +70h two numbers, +80h the text (200h bytes; the first one only 180h: NAME, PART).
+    # +60h the eight values as words, +70h two numbers, +80h the text (200h bytes).
     CH_FRAME, CH_BUF = 0x280, 0x80
-    NAME, PART = CH_BUF + 0x180, CH_BUF + 0x1A0          # the preset's name (20h bytes), ", Vorlage: <name>" (60h)
     a.label("ch_build")
     a.raw("60", "pushad")
     a.raw("8B F1", "mov         esi,ecx")
@@ -329,63 +323,28 @@ def emit_pages(a):
         item_float(a, item, 0x24, x)
     t_active(a)
     a.jcc_near("je", "ch_build_title")
-    t_store(a, CH_LINES_DY, 0)
-    ins(a, f"cmp [ebp+{at(a, CH_DAY)}],0; je. ch_build_random")
-    for row, y in enumerate(CH_Y_ROWS):                # CH_ITEM_ROW0..: the preset, the driver
-        ins(a, f"mov eax,{row}; mov edx,{y}; call ch_row_add")
-    y0, y1 = CH_Y_RANDOM_ROWS
-    ins(a, "jmp. ch_build_lines", f"ch_build_random:; call ch_mode; test eax,eax; jne ch_build_no_preset; mov edx,{y0}; call ch_row_add; jmp ch_build_driver",
-        f"ch_build_no_preset:; mov eax,{TXT_OPT_EMPTY}; mov edx,{y0}; call tune_label",                       # the offers stand here
-        f"ch_build_driver:; mov eax,1; mov edx,{y1}; call ch_row_add; mov eax,{CH_ROW_MODE}; mov edx,{CH_Y_MODE}; call ch_row_add; call ch_mode; test eax,eax; je ch_build_no_offers",
-        f"mov eax,[ebp+{at(a, CH_SEED0)}]; mov ecx,[ebp+{at(a, CH_PRESET)}]; mov edx,{y0}; call ch_offer_row", "ch_build_no_offers:")
-    t_store(a, CH_LINES_DY, CH_RANDOM_DY)
-    a.label("ch_build_lines")
-    t_store(a, "km_chrows", 1)
+    # CH_ITEM_ROW0..: the preset (an empty label while the offers stand there), the driver; on Zufall the choice, the offers
+    add_row = lambda row, y: f"mov eax,{row}; mov edx,{y}; call ch_row_add"
+    near(a, f"cmp [ebp+{at(a, CH_DAY)}],0; jne ch_build_preset; call ch_mode; test eax,eax; je ch_build_preset; mov eax,{TXT_OPT_EMPTY}; mov edx,{CH_Y_PRESET}; call tune_label; jmp ch_build_driver",
+         f"ch_build_preset:; {add_row(0, CH_Y_PRESET)}", f"ch_build_driver:; {add_row(1, CH_Y_DRIVER)}",
+         f"cmp [ebp+{at(a, CH_DAY)}],0; jne ch_build_lines; {add_row(CH_ROW_MODE, CH_Y_CHOICE)}; call ch_mode; test eax,eax; je ch_build_lines; call ch_offer_row", "ch_build_lines:")
     a.call("ch_lines")
-    t_store(a, "km_chrows", 0)
-    t_store(a, CH_LINES_DY, 0)
     a.jmp("ch_build_title")
 
-    # The lines of the challenge drawn (esi = menu, ebx = GameParameters, ebp = tune_T), at
-    # CH_Y_LINES + CH_LINES_DY: the seed or the date (then the preset, unless the page has a row for it: km_chrows), the changed values
-    # and the top speed, the medal times (if there are any), the best time. Keeps ebx, esi, ebp.
+    # The lines of the challenge drawn (esi = menu, ebx = GameParameters, ebp = tune_T), at the same heights on every page: the seed or the
+    # date small beside the driver, the changed values and the top speed, the medal times (if there are any), the best time. Keeps ebx, esi, ebp.
     a.label("ch_lines")
     a.call("ch_map_load")
     # the pictures: the menu's own textures (loaded with the menu, gone with it), for ch_pics
     ins(a, f"mov eax,[ebx+0x20]; mov ecx,[esi+{MENU_TRACK_PICS}]; mov eax,[ecx+eax*4]; mov eax,[eax+{TEX_RASTER}]; mov [ebp+{at(a, 'km_chpics')}],eax",
         f"mov eax,[ebx+0x58]; mov eax,[esi+eax*4+{MENU_DRIVER_PICS}]; mov eax,[eax+{TEX_RASTER}]; mov [ebp+{at(a, 'km_chpics', 4)}],eax")
     a.raw("81 EC " + _le(CH_FRAME), "sub         esp,%s" % _imm(CH_FRAME))
-    # ", Vorlage: ..." at +PART, or nothing
-    ins(a, f"lea edx,[esp+{PART}]; mov byte [edx],0; cmp [ebp+{at(a, 'km_chrows')}],0; jne ch_lines_nopart; mov eax,[ebp+{at(a, CH_PRESET)}]; test eax,eax; js ch_lines_nopart",
-        f"lea edx,[esp+{NAME}]; call tune_preset_name; lea eax,[esp+{NAME}]; push eax; push {TXT_CH_PART_PRESET}; lea eax,[esp+{PART + 8}]; push eax; call tune_printf; add esp,12",
-        f"ch_lines_nopart:; lea eax,[esp+{PART}]")
-    # four words: the date of a daily one (day, month, year) or the two blocks of the seed of a random one,
-    # the preset's part (and one the text does not read)
-    a.raw("89 44 24 78", "mov         dword ptr [esp+78h],eax")       # the preset's part (free until the medals)
-    t_mem(a, "8B", 0, CH_DAY, "mov         eax,dword ptr %s")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("jne", "ch_lines_daily")
-    a.raw("50", "push        eax")
-    a.raw("FF 74 24 7C", "push        dword ptr [esp+7Ch]")         # the preset's part
+    near(a, f"mov eax,[ebp+{at(a, CH_DAY)}]; test eax,eax; jne ch_lines_daily; push eax")          # (one word the text does not read)
     push_seed(a)
-    a.raw("B9 " + _le(TXT_CH_DRAW_SEED), "mov         ecx,%s" % _imm(TXT_CH_DRAW_SEED))   # random: with its seed
-    a.jmp_short("ch_lines_draw")
-    a.label("ch_lines_daily")
-    a.raw("FF 74 24 78", "push        dword ptr [esp+78h]")
-    a.call("ch_date")
-    a.raw("52", "push        edx")                                   # year
-    a.raw("51", "push        ecx")                                   # month
-    a.raw("50", "push        eax")                                   # day
-    a.raw("B9 " + _le(TXT_CH_DRAW_DATE), "mov         ecx,%s" % _imm(TXT_CH_DRAW_DATE))   # daily: with its date
-    a.label("ch_lines_draw")
-    a.raw("51", "push        ecx")
-    a.raw("8D 84 24 " + _le(CH_BUF + 0x14), "lea         eax,[esp+%08Xh]" % (CH_BUF + 0x14))
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 18", "add         esp,18h")
-    ins(a, f"cmp [ebp+{at(a, 'km_chrows')}],2; je. ch_lines_values")       # (the tab "Level" has the seed beside the driver)
-    ch_label(a, CH_Y_LINES[0], CH_BUF)
-    a.label("ch_lines_values")
+    ins(a, f"mov ecx,{TXT_CH_DRAW_SEED}; jmp ch_lines_draw", f"ch_lines_daily:; call ch_date; push edx; push ecx; push eax; mov ecx,{TXT_CH_DRAW_DATE}",      # year, month, day
+        f"ch_lines_draw:; push ecx; lea eax,[esp+{CH_BUF + 0x10}]; push eax; call tune_printf; add esp,20")
+    ch_label(a, CH_Y_SEED, CH_BUF)
+    ins(a, f"mov eax,{f32(CH_X_SEED)}; call st_last_x")
     # the tuning values and the top speed, in lines that leave room for the pictures
     for k in range(PRESET_VALUES):
         a.raw("8B 83 " + _le(TUNE_VALUES + 4 * k), "mov         eax,dword ptr [ebx+%08Xh]" % (TUNE_VALUES + 4 * k))
@@ -393,17 +352,16 @@ def emit_pages(a):
     a.raw("8D 54 24 60", "lea         edx,[esp+60h]")
     a.raw("8D 84 24 " + _le(CH_BUF), "lea         eax,[esp+%08Xh]" % CH_BUF)
     a.raw("56", "push        esi")
-    # (the top speed depends on the driver: none in the result of two players, who have one each, so no comma behind the values)
-    ins(a, f"mov esi,{VALUES_CH}; cmp [ebp+{at(a, 'km_tp')}],0; je ch_lines_values_id; cmp [ebp+{at(a, 'km_tpphase')}],{TP_RESULT}; jne ch_lines_values_id; and esi,{VALUES_MORE - 1}", "ch_lines_values_id:")
+    ins(a, f"mov esi,{VALUES_CH}")
     a.call("values_text_id")
     a.raw("5E", "pop         esi")
     a.raw("8D BC 24 " + _le(CH_BUF), "lea         edi,[esp+%08Xh]" % CH_BUF)
     a.raw("8D 93 " + _le(TUNE_VALUES), "lea         edx,[ebx+%08Xh]" % TUNE_VALUES)
-    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je ch_lines_top; cmp [ebp+{at(a, 'km_tpphase')}],{TP_RESULT}; je ch_lines_notop", "ch_lines_top:")
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je ch_lines_top; cmp [ebp+{at(a, 'km_tpphase')}],{TP_RESULT}; jne ch_lines_top; call tp_top_text; jmp ch_lines_topped", "ch_lines_top:")
     a.raw("B8 " + _le(TXT_CH_TOP), "mov         eax,%s" % _imm(TXT_CH_TOP))
     a.call("top_text")
-    a.label("ch_lines_notop")
-    ch_label(a, CH_Y_LINES[1], CH_BUF)
+    a.label("ch_lines_topped")
+    ch_label(a, CH_Y_VALUES, CH_BUF)
     # the medals: three times into the strings at +0, +20h, +40h, their texts at +70h..+78h
     ins(a, f"cmp [ebp+{at(a, CH_MEDALS)}],0; je. ch_lines_nomedal")
     medal_times(a, 0x70)
@@ -415,7 +373,7 @@ def emit_pages(a):
     a.raw("50", "push        eax")
     a.call("tune_printf")
     a.raw("83 C4 14", "add         esp,14h")
-    ch_label(a, CH_Y_LINES[2], CH_BUF)
+    ch_label(a, CH_Y_MEDALS, CH_BUF)
     medal_strings_free(a)
     a.label("ch_lines_nomedal")
     ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne. ch_build_lines_done")            # two players: their page has the times
@@ -454,10 +412,7 @@ def emit_pages(a):
     a.call("tune_printf")
     a.raw("83 C4 08", "add         esp,8")
     a.label("ch_build_best")
-    ins(a, f"cmp [ebp+{at(a, CH_MEDALS)}],0; je ch_build_best_up")
-    ch_label(a, CH_Y_LINES[3], CH_BUF)
-    ins(a, "jmp ch_build_lines_done", "ch_build_best_up:")          # no medals: in their place
-    ch_label(a, CH_Y_LINES[2], CH_BUF)
+    ch_label(a, CH_Y_BEST, CH_BUF)
     a.label("ch_build_lines_done")
     a.raw("81 C4 " + _le(CH_FRAME), "add         esp,%s" % _imm(CH_FRAME))
     a.raw("C3", "ret")
@@ -489,8 +444,7 @@ def emit_pages(a):
     # The button for the next one was pressed: its page shows and draws it, then starts it with its first input (ch_after_go).
     # ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx.
     near(a, f"ch_after_take:; mov eax,[ebp+{at(a, 'km_chnext')}]; test eax,eax; je ch_after_take_out; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_LV}; jne ch_after_take_list; jmp lv_goto",
-         f"ch_after_take_list:; mov [ebp+{at(a, CHL_SEL)}],eax; sub eax,{CHL_ROWS - 1}; cmp eax,[ebp+{at(a, CHL_TOP)}]; jle ch_after_take_load; mov [ebp+{at(a, CHL_TOP)}],eax",
-         "ch_after_take_load:; jmp chl_load", "ch_after_take_out:; ret")
+         "ch_after_take_list:; jmp chl_goto", "ch_after_take_out:; ret")
     # "Not equal": the page is to start its challenge now (once). ebp = tune_T. Clobbers eax.
     ins(a, f"ch_after_go:; mov eax,[ebp+{at(a, 'km_chnext')}]; mov [ebp+{at(a, 'km_chnext')}],0; test eax,eax; ret")
 
@@ -641,7 +595,6 @@ def emit_input(a):
     a.call("chl_load")
     ch_page(a, PAGE_CHL)
     ch_select(a, CHL_ITEM_TAB0 + CH_TAB_LIST)
-    t_store(a, CHL_PREV, CHL_ITEM_TAB0 + CH_TAB_LIST)
     a.call("ch_keep")
     a.jmp("tune_out")
 
@@ -665,7 +618,7 @@ def emit_input(a):
         f"ch_keep_level_next:; cmp eax,{CH_BTN_NEXT}; jne ch_keep_there; cmp [ebp+{at(a, 'km_lvlock')}],0; je ch_keep_there; mov eax,{CH_BTN_BACK}; jmp ch_keep_there",
         f"ch_keep_list:; cmp eax,{CH_BTN_MIDDLE}; jne ch_keep_next; mov eax,{CH_BTN_NEXT}",
         f"ch_keep_next:; cmp eax,{CH_BTN_NEXT}; jne ch_keep_there; cmp [ebp+{at(a, CHL_COUNT)}],0; jne ch_keep_there; xor eax,eax",
-        f"ch_keep_there:; add eax,{CHL_ITEM_SEED}; mov [ebp+{at(a, CHL_PREV)}],eax",
+        f"ch_keep_there:; add eax,{CHL_ITEM_SEED}",
         "ch_keep_set:; mov [esi+0x148],eax; mov [esi+0x150],0x358637BD", "ch_keep_out:; ret")
     assert CH_BTN_SEED == 0 and CH_ITEM_BACK - CH_ITEM_SEED == CHL_ITEM_BACK - CHL_ITEM_SEED == CH_BTN_BACK
 
@@ -742,20 +695,21 @@ def emit_rows(a):
     # Clobbers eax, ecx, edx.
     ins(a, f"ch_preset_text:; mov eax,[ebp+{at(a, CH_PRESET)}]; test eax,eax; jns. tune_preset_name; push {TXT_CH_PRESET_SET}; push edx; call tune_printf; add esp,8; ret")
 
-    # Adds row eax (0 the preset, 1 the driver, 2 the choice) at y edx: an arrow item, for a daily challenge a label (empty for the driver). esi = menu,
-    # ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.   frame: +0 the text, +80h the name
-    ins(a, "ch_row_add:; push edi; push edx; sub esp,0xC0; mov edi,eax; lea edx,[esp+0x80]; test edi,edi; jne ch_row_add_other; call ch_preset_text; jmp ch_row_add_text",
+    # Adds row eax (0 the preset, 1 the driver, 2 the choice) at y edx: an arrow item, for a daily challenge a label, which nothing selects;
+    # ch_row_label: a label anyway. esi = menu, ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
+    # frame: +0 the text, +80h the name, +C0h y, +C8h not 0: a label
+    ins(a, "ch_row_label:; push 1; jmp ch_row_add_any", f"ch_row_add:; push [ebp+{at(a, CH_DAY)}]",
+        "ch_row_add_any:; push edi; push edx; sub esp,0xC0; mov edi,eax; lea edx,[esp+0x80]; test edi,edi; jne ch_row_add_other; call ch_preset_text; jmp ch_row_add_text",
         f"ch_row_add_other:; cmp edi,{CH_ROW_MODE}; jne ch_row_add_driver; call ch_mode; add eax,{TXT_CH_MODE0}; push eax; push edx; call tune_printf; add esp,8",
         f"lea eax,[esp+0x80]; push eax; mov eax,{TXT_CH_ROW_MODE}; jmp ch_row_add_print",
-        f"ch_row_add_driver:; cmp [ebp+{at(a, CH_DAY)}],0; je ch_row_add_name; mov byte [esp],0; jmp. ch_row_add_label",       # (the picture says it)
-        f"ch_row_add_name:; mov eax,[ebx+0x58]; add eax,{TXT_CH_CHAR0}; push eax; push edx; call tune_printf; add esp,8",
-        f"ch_row_add_text:; lea eax,[esp+0x80]; push eax; lea eax,[edi+{TXT_CH_ROW0}]; cmp [ebp+{at(a, CH_DAY)}],0; je ch_row_add_print; add eax,{CH_ROWS}",
+        f"ch_row_add_driver:; mov eax,[ebx+0x58]; add eax,{TXT_CH_CHAR0}; push eax; push edx; call tune_printf; add esp,8",
+        f"ch_row_add_text:; lea eax,[esp+0x80]; push eax; lea eax,[edi+{TXT_CH_ROW0}]; cmp [esp+0xCC],0; je ch_row_add_print; add eax,{CH_ROWS}",
         f"ch_row_add_print:; push eax; lea eax,[esp+8]; push eax; call tune_printf; add esp,12",
-        f"cmp [ebp+{at(a, CH_DAY)}],0; jne ch_row_add_label; push [esp+0xC0]; lea eax,[esp+4]; push eax; mov ecx,esi")
+        "cmp [esp+0xC8],0; jne ch_row_add_label; push [esp+0xC0]; lea eax,[esp+4]; push eax; mov ecx,esi")
     a.call(ADD_BUTTON)
     ins(a, "mov [eax],3; jmp ch_row_add_out", "ch_row_add_label:; push [esp+0xC0]; lea eax,[esp+4]; push eax; mov ecx,esi")
     a.call(ADD_LABEL)
-    ins(a, "ch_row_add_out:; add esp,0xC0; pop edx; pop edi; ret")
+    ins(a, "ch_row_add_out:; add esp,0xC0; pop edx; pop edi; pop ecx; ret")
 
     # The input of row eax (selected; esi = menu, ebx = GameParameters, ebp = tune_T): left / right or a click on an arrow
     # goes to the next preset or driver, round the list, R takes another one at random, Entf "250 cc" or the player's own
@@ -803,10 +757,10 @@ def emit_offers(a):
         f"ch_offer_cur_one:; cmp dl,byte [eax+ecx]; je ch_offer_cur_out; inc ecx; cmp ecx,{CH_N_OFFERS}; jb ch_offer_cur_one; xor ecx,ecx",
         "ch_offer_cur_out:; mov eax,ecx; ret")
 
-    # Adds the offers of the seed eax as three buttons at y edx, the preset ecx in green (-1: none). For every page that lets
-    # a player choose among them: it takes the seed, not the one drawn. esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
+    # Adds the offers of the seed drawn as three buttons in the place of the preset's row, the preset drawn in green. esi = menu, ebp = tune_T.
+    # Clobbers eax, ecx, edx.
     # frame: +0 the text, +80h the name, +C0h the preset chosen, +C4h y
-    ins(a, f"ch_offer_row:; push edi; push ebx; push edx; push ecx; push eax; mov eax,[esi+0x138]; sub eax,[esi+0x134]; cdq; mov ecx,{MENU_ITEM_SIZE}; idiv ecx; mov [ebp+{at(a, 'km_choff')}],eax; pop eax; call ch_offers; mov edi,eax; xor ebx,ebx; sub esp,0xC0",
+    ins(a, f"ch_offer_row:; mov eax,[ebp+{at(a, CH_SEED0)}]; mov ecx,[ebp+{at(a, CH_PRESET)}]; mov edx,{CH_Y_PRESET}; push edi; push ebx; push edx; push ecx; push eax; mov eax,[esi+0x138]; sub eax,[esi+0x134]; cdq; mov ecx,{MENU_ITEM_SIZE}; idiv ecx; mov [ebp+{at(a, 'km_choff')}],eax; pop eax; call ch_offers; mov edi,eax; xor ebx,ebx; sub esp,0xC0",
         "ch_offer_row_one:; movzx eax,byte [edi+ebx]; lea edx,[esp+0x80]; call tune_preset_name; movzx eax,byte [edi+ebx]",
         f"mov ecx,{TXT_CH_OFFER}; cmp eax,[esp+0xC0]; jne ch_offer_row_text; mov ecx,{TXT_CH_OFFER_ON}",
         "ch_offer_row_text:; lea eax,[esp+0x80]; push eax; push ecx; lea eax,[esp+8]; push eax; call tune_printf; add esp,12",

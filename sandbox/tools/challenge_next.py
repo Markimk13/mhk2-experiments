@@ -290,7 +290,7 @@ def saved(g, out):
             jump(g, "entry %d -> %d" % (k + 1, k + 2))
     way_back(g)
     sel, top = g.u32(P.CHL_SEL), g.u32(P.CHL_TOP)
-    check("back: the last entry, selected, in the rows shown", g.menu_state() == P.PAGE_CHL and sel == len(rows) - 1 and top == len(rows) - P.CHL_ROWS and C.sel(g) == sel - top
+    check("back: the last entry in the rows shown, Weiter selected", g.menu_state() == P.PAGE_CHL and sel == len(rows) - 1 and top == len(rows) - P.CHL_ROWS and C.sel(g) == P.CHL_ITEM_NEXT
           and g.u32(P.CH_SEED0) == rows[-1][1], repr((sel, top, C.sel(g))))
     g.shot(os.path.join(out, "saved_back.png"))
 

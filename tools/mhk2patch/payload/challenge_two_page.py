@@ -4,8 +4,9 @@ One page for the three phases of a round (km_tpphase): who starts picks one of t
 the same preset and picks only the driver; the result. An item that a phase does not have is an empty label, so the numbers stay.
 """
 from ..consts import *
-from .challenge_level_page import FRAME, NAME, NUM, PRESET, SEL, STR, TEXT, TRACK, add_text
+from .challenge_level_page import FRAME, NUM, STR, TRACK, add_text
 from .challenge_levels import near
+from .challenge_list_keys import SEL
 from .common import *
 from .items_list import f32
 from .ops import at, ins
@@ -55,20 +56,14 @@ def emit_two_page(a):
     # 4..7: the four buttons, in the places they have on the other challenge pages; empty labels in place of the tabs there, the driver, the
     # button of the reset
     near(a, f"cmp {phase},{TP_FIRST}; je tp_build_seed; {empty(CH_Y_BOTTOM)}; jmp tp_build_middle", f"tp_build_seed:; mov eax,{TXT_CHL_SEED}; mov edx,{CH_Y_BOTTOM}; call tune_button; mov eax,{f32(CH_X_BOTTOM[0])}; call st_last_x",
-         f"tp_build_middle:; mov eax,{TXT_TP_NEW}; cmp {phase},{TP_SECOND}; jb tp_build_middle_add; mov eax,{TXT_TP_ABORT_PAGE}; je tp_build_middle_add; {empty(CH_Y_BOTTOM)}; jmp tp_build_next",
-         f"tp_build_middle_add:; mov edx,{CH_Y_BOTTOM}; call tune_button",
-         f"tp_build_next:; mov eax,{TXT_NEXT}; cmp {phase},{TP_RESULT}; jne tp_build_next_add; mov eax,{TXT_TP_ROUND}", f"tp_build_next_add:; mov edx,{CH_Y_BOTTOM}; call tune_button; mov eax,{f32(CH_X_BOTTOM[2])}; call st_last_x",
+         f"tp_build_middle:; mov eax,{TXT_TP_NEW}; mov ecx,{f32(TP_X_NEW)}; cmp {phase},{TP_SECOND}; jb tp_build_middle_add; mov eax,{TXT_TP_ABORT}; mov ecx,{f32(TP_X_ABORT)}; je tp_build_middle_add; {empty(CH_Y_BOTTOM)}; jmp tp_build_next",
+         f"tp_build_middle_add:; push ecx; mov edx,{CH_Y_BOTTOM}; call tune_button; pop eax; call st_last_x",
+         f"tp_build_next:; mov eax,{TXT_NEXT}; mov ecx,{f32(CH_X_BOTTOM[2])}; cmp {phase},{TP_RESULT}; jne tp_build_next_add; mov eax,{TXT_TP_ROUND}; mov ecx,{f32(TP_X_ROUND)}", f"tp_build_next_add:; push ecx; mov edx,{CH_Y_BOTTOM}; call tune_button; pop eax; call st_last_x",
          f"mov eax,{TXT_BACK}; mov edx,{CH_Y_BACK}; call tune_button", *([empty(CH_Y_BACK)] * CH_TABS),
-         f"cmp {phase},{TP_RESULT}; je tp_build_nodriver; mov eax,1; mov edx,{TP_Y_DRIVER}; call ch_row_add; jmp tp_build_reset", f"tp_build_nodriver:; {empty(TP_Y_DRIVER)}",
-         f"tp_build_reset:; cmp {phase},{TP_SECOND}; je tp_build_noreset; mov eax,{TXT_TP_RESET}; mov edx,{CH_Y_BACK}; call tune_button; mov eax,{f32(CH_X_BOTTOM[2])}; call st_last_x; jmp tp_build_seedno", f"tp_build_noreset:; {empty(CH_Y_BACK)}", "tp_build_seedno:")
-    # the seed, the offers or the preset, the lines of the challenge
-    push_seed(a)
-    ins(a, f"pop eax; pop edx; mov [esp+{NUM}],eax; mov [esp+{TRACK}],edx")
-    add_text(a, TXT_LV_SEED, [(NUM,), (TRACK,)], TP_Y_DRIVER + 4, None, CHL_X_COUNT)
-    near(a, f"cmp {phase},{TP_FIRST}; jne tp_build_preset; mov eax,[ebp+{m(CH_SEED0)}]; mov ecx,[ebp+{m(CH_PRESET)}]; mov edx,{TP_Y_OFFERS}; call ch_offer_row; jmp tp_build_lines",
-         f"tp_build_preset:; mov eax,[ebp+{m(CH_PRESET)}]; lea edx,[esp+{NAME}]; call tune_preset_name; lea eax,[esp+{NAME}]; mov [esp+{PRESET}],eax")
-    add_text(a, TXT_CH_ROW0 + CH_ROWS, [(PRESET,)], TP_Y_OFFERS)
-    near(a, f"tp_build_lines:; mov [ebp+{m('km_chrows')}],2; mov [ebp+{m(CH_LINES_DY)}],{TP_LINES_DY}; call ch_lines; mov [ebp+{m('km_chrows')}],0; mov [ebp+{m(CH_LINES_DY)}],0",
+         f"cmp {phase},{TP_RESULT}; je tp_build_nodriver; mov eax,1; mov edx,{CH_Y_DRIVER}; call ch_row_add; jmp tp_build_reset", f"tp_build_nodriver:; {empty(CH_Y_DRIVER)}",
+         f"tp_build_reset:; cmp {phase},{TP_SECOND}; je tp_build_noreset; mov eax,{TXT_TP_RESET}; mov edx,{CH_Y_BACK}; call tune_button; mov eax,{f32(CH_X_BOTTOM[2])}; call st_last_x; jmp tp_build_offers", f"tp_build_noreset:; {empty(CH_Y_BACK)}", f"tp_build_offers:; {empty(CH_Y_BACK)}",
+         # the offers, or the preset the round has; the lines of the challenge
+         f"cmp {phase},{TP_FIRST}; jne tp_build_preset; call ch_offer_row; jmp tp_build_lines", f"tp_build_preset:; xor eax,eax; mov edx,{CH_Y_PRESET}; call ch_row_label", "tp_build_lines:; call ch_lines",
          f"cmp {phase},{TP_RESULT}; jne tp_build_title; mov [ebp+{m('km_chpics', 4)}],0",           # (nobody's driver)
          f"tp_build_title:; mov eax,{TXT_CH_TITLE}; call tune_title; call hot_hint",
          f"mov {SEL},{CHL_ITEM_NEXT}; add esp,{FRAME}; popad; ret 4")

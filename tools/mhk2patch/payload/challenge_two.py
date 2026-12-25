@@ -141,6 +141,15 @@ def emit_two_race(a):
     # Its file (as ch_phantom_src): ecx = the format, eax, edx = the arguments.
     ins(a, f"tp_phantom:; lea ecx,[ebp+{m('tp_fmt')}]; mov eax,[ebp+{m('km_tpghost')}]; xor edx,edx; ret")
 
+    # Behind the values of the result (edi = the text; ebx = GameParameters, ebp = tune_T): the top speed. It depends on the driver, so there
+    # are two of them when the players' best tries had different ones (player 1 / player 2). Clobbers eax, ecx, edx.
+    near(a, "tp_top_text:; push -1; push -1",
+         *(f"cmp [ebp+{m('km_tptime', 4 * k)}],0; je tp_top_none{k}; mov ecx,[ebp+{m('km_tpchar', 4 * k)}]; lea edx,[ebx+{TUNE_VALUES}]; call tune_top_of; mov [esp+{4 * k}],eax; tp_top_none{k}:" for k in range(2)),
+         f"pop eax; pop edx; test eax,eax; jns tp_top_first; mov eax,edx; test eax,eax; jns tp_top_one; mov ecx,[ebx+0x58]; lea edx,[ebx+{TUNE_VALUES}]; call tune_top_of; jmp tp_top_one",
+         "tp_top_first:; test edx,edx; js tp_top_one; cmp eax,edx; je tp_top_one", "mov ecx,edi",
+         f"tp_top_end:; cmp byte [ecx],0; je tp_top_two; inc ecx; jmp tp_top_end", f"tp_top_two:; push edx; push eax; push {TXT_CH_TOP_TWO}; push ecx; call tune_printf; add esp,16; ret",
+         f"tp_top_one:; push {TXT_CH_TOP}; jmp top_text_have")
+
     # In place of ch_promote (ebp = tune_T, inside phantom_promote's pushad): the best time of the turn, with its phantom.
     near(a, f"tp_promote:; mov [ebp+{m(CH_NEWBEST)}],0")
     t_mov(a, "ebx", GP_POINTER)

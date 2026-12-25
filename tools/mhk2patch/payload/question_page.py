@@ -29,7 +29,9 @@ def emit_question_page(a):
         a.call("tune_button")
     t_active(a)
     a.jcc_near("je", "conf_build_title")
-    a.call("ch_lines")                                    # the challenge (the entry selected is drawn)
+    for row, y in enumerate((CH_Y_PRESET, CH_Y_DRIVER)):  # the challenge (the entry selected is drawn), as its page shows it
+        ins(a, f"mov eax,{row}; mov edx,{y}; call ch_row_label")
+    a.call("ch_lines")
     a.jmp("conf_build_title")
     a.label("conf_build_own")
     ins(a, f"cmp edi,{CONF_TP_RESET}; je. conf_build_reset")
@@ -160,7 +162,6 @@ def emit_question_page(a):
     a.jcc_short("jne", "conf_no_own")
     ch_page(a, PAGE_CHL)
     ch_select(a, CHL_ITEM_DELETE)
-    t_store(a, CHL_PREV, CHL_ITEM_DELETE)
     a.jmp("tune_out")
     a.label("conf_no_own")                                # the edit page, on the button that asked
     a.raw("B8 " + _le(EDIT_ITEM_DELETE - EDIT_ITEM_SAVE), "mov         eax,%s" % _imm(EDIT_ITEM_DELETE - EDIT_ITEM_SAVE))

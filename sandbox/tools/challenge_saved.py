@@ -12,11 +12,11 @@ Steps (pictures in <out dir>):
 2. Eight random draws and one daily draw, each saved with "Speichern": the list file grows by one
    entry each, the item becomes "Gespeichert".
 3. "Gespeicherte": the list page, newest first, four rows (six before the tab row of 1.14),
-   "1 von 9", the newest entry drawn, the tab row behind "Zurück".
+   "1-4 von 9" (the pager), the newest entry drawn, the tab row behind "Zurück".
 4. "menu down" to the last row and once more scrolls the list; "menu up" on the first row
    scrolls back. Each selected row draws its challenge (seed, day). Since 1.12 the page acts as
    if all entries were visible: the tab, the entries, Weiter (the driver first; between Löschen and, round the row, Seed eingeben), Zurück,
-   round (right / left as down / up on the entries, in the row on the buttons).
+   round. Right / left on the entries go by four, round only from the ends; back on the list the entry chosen is selected.
 5. A saved entry with a best time shows it on the page, and its row is in its medal's colour
    (the others plain; drawing the rows leaves the selected challenge drawn). "Löschen" asks
    first (page 26h, issue #22): "Abbrechen" keeps the entry, "Ja, löschen" removes it and the
@@ -153,7 +153,7 @@ def run(g, out, build):
     check("four rows, the newest first (the daily one with its date)", len(rows) == 4 and re.search(r"\d\d(\.|/)\d\d\b", rows[0]) is not None
           and "250 cc" in rows[1], repr(rows))
     its = items(g)
-    check("'1 von 9'", any(s == "1 %s 9" % w("von") for _, _, s in its), repr([s for _, _, s in its]))
+    check("'1-4 von 9'", any(s == "1-4 %s 9" % w("von") for _, _, s in its), repr([s for _, _, s in its]))
     check("the newest entry is drawn (the daily one)", g.u32(P.CH_DAY) == day and g.u32(P.CH_SAVED) == 8)
     check("its lines below the list", any(F.date_text(day) in s for _, _, s in its) and any(w("Gold") in s for _, _, s in its))
     R, T0 = P.CHL_ROWS, P.CHL_ITEM_TAB0
@@ -236,15 +236,15 @@ def run(g, out, build):
     nav(g, "up")
     check("up: 'Löschen', right above it", C.sel(g) == P.CHL_ITEM_DELETE, repr(cur()))
     nav(g, "up")
-    check("up on a button (the daily entry is drawn, so the driver is a label): the last entry (8 entries: top %d, row %d), drawn" % (8 - R, R - 1),
-          cur() == (8 - R, 7, R - 1) and g.u32(P.CH_SEED0) == ent[0][1], repr(cur()))   # (the list: newest first)
-    nav(g, "down")
-    nav(g, "down")
+    check("up on a button (the daily entry is drawn, so the driver is a label): the entry chosen, still drawn",
+          cur() == (0, 0, 0) and g.u32(P.CH_SEED0) == ent[7][1], repr(cur()))   # (the list: newest first)
+    g.write(g.menu + 0x148, struct.pack("<i", P.CHL_ITEM_NEXT))
+    time.sleep(0.3)
     seen = [C.sel(g)]
     for _ in range(3):
         side(g, "right")
         seen.append(C.sel(g))
-    check("down twice: Weiter; right: round the row, Seed eingeben, Löschen, Weiter", seen == [P.CHL_ITEM_NEXT, P.CHL_ITEM_SEED,
+    check("Weiter; right: round the row, Seed eingeben, Löschen, Weiter", seen == [P.CHL_ITEM_NEXT, P.CHL_ITEM_SEED,
                                                                      P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT], repr(seen))
     nav(g, "down")
     side(g, "right")
@@ -254,21 +254,21 @@ def run(g, out, build):
     check("down on 'Zurück': the tab Gespeicherte", C.sel(g) == T0 + P.CH_TAB_LIST and g.menu_state() == P.PAGE_CHL,
           repr(cur()))
     nav(g, "down")
-    check("down on the tab: the first entry, the list from its top",
-          cur() == (0, 0, 0) and g.u32(P.CH_SEED0) == ent[7][1], repr(cur()))
+    check("down on the tab: the entry chosen", cur() == (0, 0, 0) and g.u32(P.CH_SEED0) == ent[7][1], repr(cur()))
+    got = []
+    for key in ("left", "right", "right", "right", "right", "left", "left"):
+        side(g, key)
+        got.append(cur() + (g.u32(P.CH_SEED0) == ent[7 - g.u32(P.CHL_SEL)][1],))
+    last, first, mid4 = (8 - R, 7, R - 1, True), (0, 0, 0, True), (4 - R + 1, 4, R - 1, True)
+    check("left / right on a row go by four, stop at the ends and go round from there", got[:6] == [last, first, mid4, last, first, last] and got[6][1] == 3, repr(got))
+    here = cur()
+    for item, key, name in ((T0 + P.CH_TAB_LIST, "down", "down from the tab"), (P.CHL_ITEM_DRIVER, "up", "up from the driver")):
+        g.write(g.menu + 0x148, struct.pack("<i", item))
+        time.sleep(0.3)
+        nav(g, key)
+        check(name + ": the entry chosen, the list as it was", cur() == here, repr((here, cur())))
     side(g, "left")
-    check("left on the first entry: the tab", C.sel(g) == T0 + P.CH_TAB_LIST, repr(cur()))
-    nav(g, "up")
-    for _ in range(2):
-        nav(g, "up")
-    check("up to 'Zurück', twice more: the last entry", cur() == (8 - R, 7, R - 1), repr(cur()))
-    for _ in range(3):
-        nav(g, "down")
-    check("down three times: 'Zurück'", C.sel(g) == P.CHL_ITEM_BACK, repr(cur()))
-    nav(g, "down")
-    check("once more: the tab", C.sel(g) == T0 + P.CH_TAB_LIST, repr(cur()))
-    nav(g, "down")
-    check("once more: the first entry, the list from its top", cur() == (0, 0, 0), repr(cur()))
+    check("left: the first entry", cur() == (0, 0, 0), repr(cur()))
     # 5b. Enter on a row only moves to 'Weiter' (user 2026-12-01), so a middle entry can be
     # deleted with the keyboard (before, every way to 'Löschen' passed the other rows)
     for _ in range(3):

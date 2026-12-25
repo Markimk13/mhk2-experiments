@@ -367,7 +367,7 @@ def look(g):
     turn_of(g, 1.0, 5, "4_p2")
     shot(g, "5_result")
     F.show(g, "result")
-    check("the values of the result end without a comma", not any(re.search(r", *$", t) for t in said(g)), repr(said(g)))
+    check("no list of values ends with a comma", not any(re.search(r", *$", t) for t in said(g)), repr(said(g)))
     press(g, RESET, wait=0.5)
     check("the question", g.menu_state() == P.PAGE_CONF)
     F.show(g, "question")
@@ -956,7 +956,7 @@ def mouse(g):
     g.write(fld("km_tpphase"), struct.pack("<i", 2))
     press(g, BACK, wait=0.6)
     open_tab(g)
-    for item in (0, 1, 2, 3, SEED, MID, DRIVER, P.TP_ITEM_SEED, OFFER0):
+    for item in (0, 1, 2, 3, SEED, MID, DRIVER, P.LV_ITEM_PAGER, OFFER0):
         move(*spot(item))
         time.sleep(0.1)
         got = {C.sel(g) for _ in range(20) if not time.sleep(0.005)}

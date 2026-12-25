@@ -140,7 +140,7 @@ TEXTS = {
         "ach_hidden": ("?", "Ein versteckter Erfolg. Er erscheint,<br>wenn Du die Einstellung dafür freischaltest."),
         "erw_last": ("Keine eigenen Einstellungen", "Zählt in den Bestenlisten als Standard"),
         "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte", "ch_custom": "%s: eigene Einstellungen", "res_custom": "%s, eigene Einstellungen", "res_custom2": "%s<br>eigene Einstellungen",
-        "opp": "Gegner", "resets": "Strecke", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h",
+        "opp": "Gegner", "resets": "Strecke", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h", "top_two": "ca. %d / %d km/h",
         "ch_left": "Noch %d m",
         "lv_tab": "Level", "lv_month": "Monat %d/%d", "lv_pager": "%d-%d von %d", "lv_level": "Level %d von %d", "lv_until": "Bis %02d.%02d.",
         "lv_row": "Level %d: %s, %s", "lv_row_month": "Strecke %d: %s", "lv_locked": "Gesperrt", "lv_why": "Gesperrt: erst Bronze im Level davor",
@@ -172,7 +172,7 @@ TEXTS = {
         "chl_seed_prompt": "Gib den Seed einer Herausforderung ein:", "chl_count": "%d von %d",
         "chl_seed_bad": "Kein Seed (6 Ziffern, vorne 1 bis 8):",
         "ch_best_any": "Deine Bestzeit: %s", "ch_best_any_none": "Noch keine Zeit",
-        "ch_seed": "Seed %u %03u", "ch_preset": "Vorlage:", "ch_driver": "Fahrer:", "ch_choice": "Auswahl:", "ch_choices": ("Alle Vorlagen", "Drei Angebote"), "ch_preset_set": "keine (zufällige Werte)", "ch_part_preset": ", Vorlage: %s", "chl_kmh": "%d km/h",
+        "ch_seed": "Seed %u %03u", "ch_preset": "Vorlage:", "ch_driver": "Fahrer:", "ch_choice": "Auswahl:", "ch_choices": ("Alle Vorlagen", "Drei Angebote"), "ch_preset_set": "keine (zufällige Werte)", "chl_kmh": "%d km/h",
         "rs": ("Spitze:", "Schnitt:", "Unfälle:", "Power-ups:", "%d eingesetzt, %d Treffer, %d-mal getroffen"),
         "st_popup": "Erfolg:", "st_button": "Statistik", "st_title": "Statistik", "ach_title": "Erfolge",
         "st_ach": "Erfolge: %d von %d", "st_none": "noch keiner",
@@ -525,7 +525,7 @@ TEXTS = {
         "ach_hidden": ("?", "A hidden achievement. It appears<br>when you unlock the setting for it."),
         "erw_last": ("No custom settings", "Counts as default in the highscore lists"),
         "hs_tune": "Tuning: %s", "hs_tune_other": "other values", "ch_custom": "%s: custom settings", "res_custom": "%s, custom settings", "res_custom2": "%s<br>custom settings",
-        "opp": "Opponents", "resets": "Track", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h",
+        "opp": "Opponents", "resets": "Track", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h", "top_two": "about %d / %d km/h",
         "ch_left": "%d m to go",
         "lv_tab": "Levels", "lv_month": "Month %d/%d", "lv_pager": "%d-%d of %d", "lv_level": "Level %d of %d", "lv_until": "Until %02d/%02d",
         "lv_row": "Level %d: %s, %s", "lv_row_month": "Stretch %d: %s", "lv_locked": "Locked", "lv_why": "Locked: win bronze in the level before",
@@ -557,7 +557,7 @@ TEXTS = {
         "chl_seed_prompt": "Type the seed of a challenge:", "chl_count": "%d of %d",
         "chl_seed_bad": "Not a seed (6 digits, first 1 to 8):",
         "ch_best_any": "Your best time: %s", "ch_best_any_none": "No time yet",
-        "ch_seed": "Seed %u %03u", "ch_preset": "Preset:", "ch_driver": "Driver:", "ch_choice": "Choice:", "ch_choices": ("All presets", "Three offers"), "ch_preset_set": "none (random values)", "ch_part_preset": ", preset: %s", "chl_kmh": "%d km/h",
+        "ch_seed": "Seed %u %03u", "ch_preset": "Preset:", "ch_driver": "Driver:", "ch_choice": "Choice:", "ch_choices": ("All presets", "Three offers"), "ch_preset_set": "none (random values)", "chl_kmh": "%d km/h",
         "rs": ("Top speed:", "Average:", "Crashes:", "Power-ups:", "%d used, %d hits, hit %d times"),
         "st_popup": "Achievement:", "st_button": "Stats", "st_title": "Stats", "ach_title": "Achievements",
         "st_ach": "Achievements: %d of %d", "st_none": "none yet",
@@ -973,14 +973,14 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CH_DRAW, "<scale 0.7>%s</scale>" % t["ch_draw"]),
         (TXT_CH_BEST, "<scale 0.7>%s</scale>" % (t["ch_best"] % "%s%s%s")),     # the time in its medal's colour
         (TXT_CH_BEST_NONE, "<scale 0.7>%s</scale>" % t["ch_best_none"]),
-        (TXT_CH_DRAW_SEED, "<scale 0.7>%s%%s</scale>" % t["ch_seed"]), (TXT_CH_RETURN, t["ch_return"]), *((TXT_CH_NEXT + k, name) for k, name in enumerate(t["ch_next"])),
+        (TXT_CH_DRAW_SEED, "<scale 0.5>%s</scale>" % (DESC_GREY % t["ch_seed"])), (TXT_CH_RETURN, t["ch_return"]), *((TXT_CH_NEXT + k, name) for k, name in enumerate(t["ch_next"])),
         (TXT_CH_NEXT_LOCKED, "<color %s>%s</color>" % (CH_TAB_GREY, t["ch_next"][0])),
-        (TXT_CH_DRAW_DATE, "<scale 0.7>%s%%s</scale>" % t["ch_p_date"]),
+        (TXT_CH_DRAW_DATE, "<scale 0.5>%s</scale>" % (DESC_GREY % t["ch_p_date"])),
         *((TXT_CH_ROW0 + k, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
         *((TXT_CH_ROW2 + k, "<scale 0.8>%s %%s</scale>" % (TXT_GROUP % t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
         (TXT_CH_ROW_MODE, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % t["ch_choice"])), *((TXT_CH_MODE0 + k, name) for k, name in enumerate(t["ch_choices"])),
         (TXT_CH_OFFER, "<scale 0.7><marker> %s <marker></scale>"), (TXT_CH_OFFER_ON, "<scale 0.7><color 120 230 120 255><marker> %s <marker></color></scale>"),
-        (TXT_CH_PRESET_SET, t["ch_preset_set"]), (TXT_CH_PART_PRESET, t["ch_part_preset"]), (TXT_CHL_KMH, t["chl_kmh"]),
+        (TXT_CH_PRESET_SET, t["ch_preset_set"]), (TXT_CH_TOP_TWO, "<scale 0.5>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_two"])), (TXT_CHL_KMH, t["chl_kmh"]),
         (TXT_CH_P_PRESET, "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % t["ch_preset"])),
         (TXT_CH_P_MEDALS_ON, "<scale 0.5>, %s</scale>" % ", ".join(
             "<color %s>%s:</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
@@ -1019,8 +1019,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_TP_TIME, "<scale 0.7>%s: %%s</scale>" % t["tp_player"]), (TXT_TP_TIME_NONE, "<scale 0.7>%s: %s</scale>" % (t["tp_player"], t["tp_none"])),
         (TXT_TP_RULES, "<scale 0.6>%s</scale>" % (t["tp_rules"] % divmod(int(TP_LIMIT), 60))), (TXT_TP_BROKEN, "<scale 0.6>%s</scale>" % t["tp_broken"]),
         (TXT_TP_END, t["tp_end"]), (TXT_TP_ABORT, t["tp_abort"]),
-        # the longer buttons are smaller, in the middle of their row (as TXT_ROW_NAME_SMALL)
-        *((n, "<valign center> <scale %s><marker> %s <marker></scale> " % (size, t[k])) for n, k, size in ((TXT_TP_NEW, "tp_new", 0.7), (TXT_TP_ABORT_PAGE, "tp_abort", 0.7), (TXT_TP_ROUND, "tp_round", 0.8), (TXT_TP_RESET, "tp_reset", 0.7))),
+        (TXT_TP_NEW, t["tp_new"]), (TXT_TP_ROUND, t["tp_round"]),
+        # (in the size of the others "Punkte zurücksetzen" does not fit beside "Zurück")
+        (TXT_TP_RESET, "<valign center> <scale 0.7><marker> %s <marker></scale> " % t["tp_reset"]),
         (TXT_TP_CONF_TITLE, title % t["tp_conf"][0]), (TXT_TP_CONF_INFO, "<scale 0.7>%s</scale>" % t["tp_conf"][1]),
         *((TXT_TP_HUD_LEFT + k, name) for k, name in enumerate(t["tp_hud"])), *((TXT_TP_HUD_BEAT + k, "<scale 0.5>%s</scale>" % (t["tp_player"] % (k + 1))) for k in range(2)),
         (TXT_TP_SKIP, "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % t["tp_skip"]),       # (as a selected button, with its » «)
@@ -1040,7 +1041,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_LV_LOCKED, "<halign left><scale 0.6><color %s>%s</color></scale></halign>" % (CH_TAB_GREY, t["lv_locked"])),
         (TXT_LV_LOCKED_BUTTON, "<color %s>%s</color>" % (CH_TAB_GREY, t["lv_locked"])),
         (TXT_LV_MEDALS, "<halign left><scale 0.6>%s%s%s %s%s%s %s%s%s</scale></halign>"),
-        (TXT_LV_SEED, "<scale 0.5>%s</scale>" % (DESC_GREY % t["ch_p_seed"])), (TXT_LV_WHY, "<scale 0.7>%s</scale>" % t["lv_why"]),
+        (TXT_LV_WHY, "<scale 0.7>%s</scale>" % t["lv_why"]),
         *((n, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % t[name], t["ch_p_seed"])) for n, name in ((TXT_LV_P_LEVEL, "lv_p_level"), (TXT_LV_P_MONTH, "lv_p_month"))),
         (TXT_CHL_EMPTY, "<scale 0.6>%s</scale>" % t["chl_empty"]),
         (TXT_CHL_DELETE, t["delete"]), (TXT_CHL_SEED, t["chl_seed"]),
@@ -1288,8 +1289,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert all(len(longest[TXT_CH_ROW0 + k] % ("x" * 0x1F)) < 0x80 for k in range(2 * CH_ROWS)) and len(longest[TXT_CH_PRESET_SET]) < 0x40
     assert all(len(longest[TXT_CH_ROW_MODE] % longest[TXT_CH_MODE0 + k]) < 0x80 and len(longest[TXT_CH_MODE0 + k]) < 0x40 for k in range(2))
     assert all(len(longest[k] % ("x" * 0x1F)) < 0x80 for k in (TXT_CH_OFFER, TXT_CH_OFFER_ON))
-    assert len(longest[TXT_CH_PART_PRESET] % ("x" * 0x1F)) < 0x60 and len(longest[TXT_CHL_KMH] % 9999) < 0x20
-    assert len(longest[TXT_CH_VALUES] % all_values) + len(longest[TXT_CH_TOP] % 999) < 0x200
+    assert len(longest[TXT_CHL_KMH] % 9999) < 0x20
+    assert len(longest[TXT_CH_VALUES] % all_values) + max(len(longest[TXT_CH_TOP] % 999), len(longest[TXT_CH_TOP_TWO] % (999, 999))) < 0x200
     assert len(longest[TXT_CH_MEDALS] % (("99:99:99",) * 3)) < 0x200
     assert all(len(longest[n] % "99:99:99") < 0x100 for n in (TXT_CH_R_NONE, TXT_CH_R_GOLD + 1, TXT_CH_R_GOLD + 2))
     tags = ("<color %s>" % max(CH_MEDAL_COLORS, key=len), "</color>")      # ch_tags around a best time
@@ -1308,8 +1309,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len(names) < ACH_NAMES_SIZE and len(longest[TXT_ACH_PRESETS] % (99, names)) < ACH_FRAME_TEXT
     assert all(len(longest[TXT_ACH_ROW] % ("255 255 255 255", longest[TXT_ACH_NAME0 + k])) < 0x100
                for k in range(len(ACHIEVEMENTS)))
-    assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d").replace("%03u", "%03d") % (899, 999, "x" * 0x5F)) < 0x180
-    assert len(longest[TXT_CH_DRAW_DATE] % (31, 12, 30000, "x" * 0x5F)) < 0x180
+    assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d").replace("%03u", "%03d") % (899, 999)) < 0x200
+    assert len(longest[TXT_CH_DRAW_DATE] % (31, 12, 30000)) < 0x200
     assert (len(longest[TXT_PAUSE_PLAIN] % ("x" * 0x1F, "x" * 0x1F)) + len(longest[TXT_TOP_PAUSE[1]] % 999)
             + len(longest[TXT_PAUSE_LINES[1]] % "<br>".join(erw_lines[1:]))
             < PAUSE_FRAME - 0x180)   # the text at +180h

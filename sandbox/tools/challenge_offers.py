@@ -278,7 +278,7 @@ def mouse(g, out, build):
             if C.sel(g) == item:
                 return True
         return False
-    y = (P.CH_Y_MODE + 14) * 0.88
+    y = (P.CH_Y_CHOICE + 14) * 0.88
     hits = scan((MODE,), y)
     print("  the choice: arrows at", {k: (v[0], v[-1]) for k, v in hits.items()})
     check("the choice: the mouse finds both arrows", {(MODE, 1), (MODE, 2)} <= set(hits), repr(hits.keys()))
@@ -287,7 +287,7 @@ def mouse(g, out, build):
         rest(v[len(v) // 2], y, MODE)
         click()
         check("a click on arrow %d: %d" % (arrow, want), mode(g) == want)
-    y = (P.CH_Y_RANDOM_ROWS[0] + 14) * 0.88
+    y = (P.CH_Y_PRESET + 14) * 0.88
     hits = {}
     for (s, _), v in scan(range(OFFER0, OFFER0 + 3), y).items():
         hits.setdefault(s, []).extend(v)

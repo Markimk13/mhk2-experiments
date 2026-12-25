@@ -37,7 +37,7 @@ def emit_levels(a):
          f"mov [ebp+{m('km_lvlast')}],esi; popad; ret")
 
     # The list that the page shows: eax = its length. Keeps the others.
-    near(a, f"lv_count:; mov eax,{LV_LEVELS}; cmp [ebp+{m('km_lvlist')}],0; je lv_count_out; mov eax,{LV_MONTHLY}", "lv_count_out:; ret")
+    near(a, f"lv_total:; mov eax,{LV_LEVELS}; cmp [ebp+{m('km_lvlist')}],0; je lv_total_out; mov eax,{LV_MONTHLY}", "lv_total_out:; ret")
     # eax = a place in that list: eax = its seed, edx = its preset (a stretch of the month: its first offer). Clobbers ecx.
     near(a, f"lv_key:; cmp [ebp+{m('km_lvlist')}],0; jne lv_key_month; mov eax,[ebp+eax*4+{m('lv_levels')}]; mov edx,eax; shr edx,{LV_KEY_SHIFT}; and eax,{(1 << LV_KEY_SHIFT) - 1}; ret",
          f"lv_key_month:; mov edx,[ebp+{m('km_lvmonth')}]; shl edx,5; add eax,edx; call ch_daily_seed; push eax; call ch_offers; movzx edx,byte [eax]; pop eax; ret")
@@ -153,7 +153,7 @@ def emit_level_scan(a):
          f"lea edi,[ebp+{m('km_lvkey')}]; xor esi,esi", f"lv_scan_key:; mov eax,esi; cmp [ebp+{m('km_lvlist')}],0; jne lv_scan_key_month; mov eax,[ebp+eax*4+{m('lv_levels')}]; mov [edi],eax; add edi,4; jmp lv_scan_key_next",
          "lv_scan_key_month:; call lv_key; push eax; call ch_offers; pop ecx",
          *(f"movzx edx,byte [eax+{k}]; shl edx,{LV_KEY_SHIFT}; or edx,ecx; mov [edi+{4 * k}],edx" for k in range(CH_N_OFFERS)), f"add edi,{4 * CH_N_OFFERS}",
-         f"lv_scan_key_next:; inc esi; call lv_count; cmp esi,eax; jb lv_scan_key; lea eax,[ebp+{m('km_lvkey')}]; sub edi,eax; shr edi,2; mov [ebp+{m('km_lvn')}],edi",
+         f"lv_scan_key_next:; inc esi; call lv_total; cmp esi,eax; jb lv_scan_key; lea eax,[ebp+{m('km_lvkey')}]; sub edi,eax; shr edi,2; mov [ebp+{m('km_lvn')}],edi",
          # the times of both files
          f"xor eax,eax; mov ecx,{(KM_SIZE['km_lvbest'] + KM_SIZE['km_lvsav']) // 4}; lea edi,[ebp+{m('km_lvbest')}]; rep stosd",
          f"cmp [ebp+{m('km_lvlist')}],0; je lv_scan_tag; mov eax,[ebp+{m('km_lvmonth')}]; or eax,{LV_MONTH_BIT}", f"lv_scan_tag:; mov [ebp+{m('km_lvwant')}],eax",
@@ -176,6 +176,6 @@ def emit_level_scan(a):
          *(f"movzx ecx,byte [ebp+edx+{m('km_lvmed', k)}]; cmp ecx,eax; jbe lv_scan_count_{k}; mov eax,ecx; lv_scan_count_{k}:" for k in range(1, CH_N_OFFERS)),
          f"lv_scan_count_has:; test eax,3; je lv_scan_count_none; inc [ebp+{m('km_lvcnt')}]; inc [ebp+eax*4+{m('km_lvcnt')}]; jmp lv_scan_count_next",
          f"lv_scan_count_none:; cmp [ebp+{m('km_lvnext')}],0; jge lv_scan_count_next; mov [ebp+{m('km_lvnext')}],esi",
-         f"lv_scan_count_next:; inc esi; call lv_count; cmp esi,eax; jb lv_scan_count; cmp [ebp+{m('km_lvnext')}],0; jge lv_scan_back; mov [ebp+{m('km_lvnext')}],0",
+         f"lv_scan_count_next:; inc esi; call lv_total; cmp esi,eax; jb lv_scan_count; cmp [ebp+{m('km_lvnext')}],0; jge lv_scan_back; mov [ebp+{m('km_lvnext')}],0",
          "lv_scan_back:", *(f"mov eax,[esp+{0x40 + 4 * n}]; mov [ebp+{m(k)}],eax" for n, k in enumerate(keep)),
          f"mov eax,[ebp+{m(CH_SEED0)}]; call ch_draw; add esp,{0x40 + 4 * len(keep)}; popad; ret")

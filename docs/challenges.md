@@ -26,8 +26,9 @@ The page has four tabs at the top: *Levels* (*Level*), *Daily* (*Täglich*), *Ra
    a new challenge.
 2. On *Random*, press ↓ or Enter to go to the rows *Choice* (*Auswahl*), *Preset* (*Vorlage*) and *Driver* (*Fahrer*). Choose
    with ← and →, see [Preset and driver](#preset-and-driver).
-3. Read the challenge on the page. The picture on the left shows the track, the picture on the right shows the driver. The
-   [map](#the-map) shows the stretch. The lines show the tuning values that differ from *250 cc*, the top speed and the medal times.
+3. Read the challenge on the page. Every tab has the same things in the same places. The picture on the left shows the track, the picture on the right shows the driver. The
+   [map](#the-map) shows the stretch. The lines show the tuning values that differ from *250 cc*, the top speed and the medal times. To the
+   right of the driver, small and grey, is the seed or the date of the daily challenge.
 4. Press ↓ until *Next* (*Weiter*) is selected. Press Enter to start the race.
 
 The buttons are in the same places on all tabs. A selected button stays selected when you
@@ -70,7 +71,7 @@ The small map below the picture of the track shows the whole track. It is the sa
 *Advanced → Tuning* (*Erweitert → Tuning*). *R* chooses a random value, *Del* (*Entf*) goes back to the default.
 The stretch and its seed stay the same.
 
-*Daily* shows the line *Preset* and the picture of the driver, but you cannot change them. Of two days in a row, one has a preset. The other
+*Daily* shows the preset and the driver, but you cannot change them. Of two days in a row, one has a preset. The other
 one has random tuning values: *Preset: none (random values)* (*keine (zufällige Werte)*). The daily challenge never uses the slow presets *50 cc*,
 *100 cc*, *Featherweight* (*Federgewicht*) and *Snail* (*Schnecke*). It also skips presets that do not work on its track,
 and it never puts *Snowman* (*Schneemann*) on Swamp (*Sumpf*).
@@ -110,7 +111,7 @@ choice. The first levels use *150 cc* and *200 cc*. Later ones use faster and wi
   once, with the same driver. While that level is locked, the button is grey. After your first medal on a level, *Challenges* leads back to the page with the next level chosen.
 
 1. Press ↓ or Enter to go from the tab to the choice of the list, and ↓ again to go to the levels.
-2. Choose a level with ↑ and ↓. ← and → jump by 4 levels. With the mouse, use the arrows of *1-4 of 50*.
+2. Choose a level with ↑ and ↓. ← and → jump by 4 levels. With the mouse, use the arrows of *1-4 of 50* at the top right.
 3. Press Enter to go to *Next*. Press Enter again to start the race.
 
 ### Stretches of the month
@@ -235,10 +236,10 @@ saved challenges.
 
 Choose the tab *Saved list* on the challenge page to see them. The newest is at the top.
 
-1. Press ↓ or Enter to go from the tab into the list. Press ↑ and ↓ to choose a challenge. The list shows
-   4 rows and scrolls when you go past its first or last row.
+1. Press ↓ or Enter to go from the tab into the list. Press ↑ and ↓ to choose a challenge. ← and → jump by 4 challenges. With the
+   mouse, use the arrows of *1-4 of 10* at the top right. The list shows 4 rows and scrolls when you go past its first or last row.
 2. Read the challenge below the list: its values, medal times and your best time. The pictures
-   show its track and its driver. The challenge has the preset you saved it with.
+   show its track and its driver. The challenge keeps the preset you saved it with, and you cannot change it here.
 3. To change the driver, press ↓ after the last challenge, or click an arrow of the row *Driver*. The row is below
    the list. A daily challenge has its fixed driver.
 4. Press Enter on a challenge. The selection moves to *Next*, and the challenge stays chosen.

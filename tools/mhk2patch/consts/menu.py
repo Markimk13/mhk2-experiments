@@ -505,7 +505,6 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_chmapp", 16 * (CH_MAP_N + 1)),   # ... per point of the road x, y of the left and of the right edge, 0..1 (floats)
             ("km_chmapt", 4 * 2),         # ... the rasters of the line and of the dots (each time a page is built)
             ("km_chpics", 4 * 2),         # the pictures beside the challenge's lines: its track, its driver (rasters; 0: none; ch_lines, ch_pics)
-            ("km_chrows", 4),             # 1 while ch_build adds the challenge's lines: the page has a row for the preset (ch_lines)
             ("km_choff", 4),              # the item of the first offer on the page (ch_offer_row, ch_offer_input)
             # the tab "Level" (challenge_levels.py): the list shown (0 the levels, 1 the month's stretches), per list its first row and the selected one
             ("km_lvlist", 4), ("km_lvtop", 4 * 2), ("km_lvsel", 4 * 2),

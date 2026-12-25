@@ -217,8 +217,6 @@ def emit_challenge_data(a):
     a.data(struct.pack("<f", TP_SKIP_Y), "float %g: the y of the skip button (times the HUD's y scale)" % TP_SKIP_Y)
     a.label("tp_hud_y")
     a.data(struct.pack("<f", TP_HUD_Y), "float %g: the y of the time left (times the HUD's y scale)" % TP_HUD_Y)
-    a.label("lv_pic_driver")
-    a.data(struct.pack("<4f", *LV_PIC_DRIVER), "float: the driver's picture on the tab Level")
     a.label("lv_letters")
     a.data(b"-\0\0\0B\0\0\0S\0\0\0G\0\0\0", "no medal, bronze, silver, gold")
     a.label("lv_levels")

@@ -16,7 +16,7 @@ Steps (pictures in <out dir>):
 3. Up / down on page 22h: down from the tab Zufall to the choice, the preset, the driver, "Weiter" (Täglich: to "Weiter"), up from the choice to the active tab, up
    from a tab to "Zurück", down from "Zurück" to the active tab; right on "Weiter" goes round
    its row to "Seed eingeben".
-4. The list page: down from the tab to the first entry (the list from its top), up from the first
+4. The list page: down from the tab to the entry chosen, up from the first
    entry to the tab, up from the tab to "Zurück", down from "Zurück" to the tab; "Zurück" leads
    to page 4.
 5. The mouse: each tab can be hovered on both pages; hovering a tab chooses nothing (no draw, no
@@ -454,7 +454,7 @@ def enter(g, out, what="list"):
         check("%s: Enter on the next tab under the mouse: opens it" % name, state(g)[1:3] == (tab0(g) + (tab + 1) % P.CH_TABS, (tab + 1) % P.CH_TABS), repr(where(g)))
         off()
     if g.u32(P.CHL_COUNT) > P.CHL_ROWS or what == "list":
-        # a list scrolled down, then its tab from "Zurück": to the first entry, the list from its top
+        # a list scrolled down, then its tab from "Zurück": to the entry chosen
         got = []
         for how in ("down", "enter"):
             to_tab(g, P.CH_TAB_LIST)
@@ -466,7 +466,7 @@ def enter(g, out, what="list"):
             key(g, "down") if how == "down" else real_press(g, 0x0D)
             time.sleep(0.5)
             got.append((old, state(g)))
-        check("list: scrolled, the tab, Enter as down: the first entry, from the top", got[0] == got[1] and got[0][0][5] > 0 and got[0][1][5:7] == (0, 0), repr(got))
+        check("list: scrolled, the tab, Enter as down: the entry chosen", all(old[5] > 0 and new[5:7] == old[5:7] and new[1] < P.CHL_ROWS for old, new in got), repr(got))
 
 
 def run(g, out):
@@ -561,8 +561,8 @@ def run(g, out):
     check("down on: the last entries, the driver, Weiter, Zurück, then the tab (%d steps)" % steps,
           C.sel(g) == TAB_LIST_ITEM and steps == (n - 1 - 5) + 3 + 1, repr(where(g)))
     key(g, "down")
-    check("down from the tab: the first entry, the list from its top",
-          (C.sel(g), g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), g.u32(P.CH_SEED0)) == (0, 0, 0, d[4]), repr(where(g)))
+    check("down from the tab: the entry chosen, the last one",
+          (C.sel(g), g.u32(P.CHL_TOP), g.u32(P.CHL_SEL)) == (P.CHL_ROWS - 1, n - P.CHL_ROWS, n - 1), repr(where(g)))
     press(g, P.CHL_ITEM_BACK)
     check("Zurück on the list page: page 4, Herausforderung selected, the challenge off",
           (g.menu_state(), C.sel(g), i32(g, P.CH_ACTIVE)) == (P.PAGE_MODE, P.MODE_ITEM_CH, 0), repr(where(g)))

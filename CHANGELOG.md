@@ -217,12 +217,12 @@ versions stay.
 - **Challenges:** the challenge page has tabs at the top: *Level*, *Täglich* (daily), *Zufall*
   (random) and *Gespeicherte* (saved list). ← and →, or *Q* and *E*, switch to the next tab, and a click on a tab works too. *Zufall* draws a new
   challenge each time you choose it. On the open tab, Enter goes down like ↓. The saved challenges are the last tab, with 4 rows at a
-  time (before: 6 rows on a page of their own). *Zurück* goes back to *Rennmodus* from every
+  time (before: 6 rows on a page of their own). ← and → jump by 4 rows there. *Zurück* goes back to *Rennmodus* from every
   tab. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
   → [Challenges](docs/challenges.md#how-to-use-it)
-- **Challenges:** the buttons are in the same places on all tabs. *Seed eingeben* is on every tab now, and *Weiter*
-  replaces *Spielen* on *Gespeicherte*.
-  ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#challenges-with-friends)
+- **Challenges:** all tabs and the page of two players have the same things in the same places: preset, driver, seed or date, tuning values,
+  medals, best time, pictures and buttons. *Seed eingeben* is on every tab now, and *Weiter* replaces *Spielen* on *Gespeicherte*.
+  ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#challenges-with-friends)
 - **Challenges:** all tabs show a picture of the track on the left and of the driver on the right. The tuning
   values stand between them in three shorter lines.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#how-to-use-it)

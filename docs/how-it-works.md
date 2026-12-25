@@ -652,7 +652,14 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   4 locked). A level is open when it is the first, has a medal, or the one before has a medal. A challenge of another tab only changes an entry that is
   there. So a typed seed never opens a level. `challenge_levels_open()` in the patcher is the same rule in Python.
 - **The page of the levels** (page 30h, `lv_build`, `lv_update`). Its items 0 to 12 are those of page 23h. 13 is the choice of the list, 14 the pager
-  for the mouse, 15 to 17 the offers of a stretch of the month.
+  for the mouse, 15 to 17 the offers of a stretch of the month. For a level, 15 is its preset, a label.
+- **One layout for all challenge pages** (1.14). The heights are one set of constants in `consts/challenges.py`: the tabs `CH_Y_TABS`, the line of the
+  list `CH_Y_HEAD`, the state `CH_Y_STATUS`, the rows `CH_Y_ROW0`, the preset or the offers `CH_Y_PRESET`, the driver `CH_Y_DRIVER` with the seed or
+  the date beside it (`CH_X_SEED`), the values `CH_Y_VALUES`, the medals `CH_Y_MEDALS` and the best time `CH_Y_BEST`. The tab *Level* has the least room, so it sets them.
+  `ch_lines` draws the seed, values, medals and best time for every page. A preset or driver that the player cannot change is a label (`ch_row_label`).
+- **Keys of both lists** (1.14). `list_input` in `payload/challenge_list_keys.py` writes the same input for the pages 23h and 30h: up and down by one
+  entry with scrolling, left and right by four. A jump stops at the first and the last entry, and goes round only from there. Down from the tab and up from
+  the driver go to the entry chosen.
 - **Two players** (1.14, page 31h, `payload/challenge_two.py` and `challenge_two_page.py`). A round is a random challenge that belongs to nobody:
   while `km_tp` is set, `ch_promote` goes to `tp_promote`. That keeps the best time of the turn in `km_tptime` and copies the run to
   `data\Phantom\two-1.mhk2` or `two-2.mhk2`. It writes no list, no level, no daily entry and no medal. `km_tpphase` is 0 for the first turn, 1 for the second
@@ -812,7 +819,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   right edge at x 590); each best time is a label behind all other items (text 119,
   `<halign left>` at x 622), so the item numbers stay.
 - **List page** (menu page 23h). Items 0 to 3 are the rows (buttons, or empty labels behind the
-  last entry), 4 *Seed eingeben*, 5 *Löschen*, 6 *Weiter*, 7 *Zurück*, 8 to 11 the tab row, 12 the driver. A
+  last entry), 4 *Seed eingeben*, 5 *Löschen*, 6 *Weiter*, 7 *Zurück*, 8 to 11 the tab row, 12 the driver, 14 the pager for the mouse
+  (`ch_pager`, shared with the levels), 15 the preset (a label). A
   row that gets the selection draws its challenge, and the page is built again with that
   challenge's lines. The patch looks at *menu down* on row 3 and *menu up* on row 0 before
   `Menu::Navigate`: with more entries, they move the first row shown instead.
@@ -825,13 +833,13 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   chooses the tab under the selection (`ch_tab_go`), also the active one. Enter does the same on another tab. On the active tab,
   Enter does what *menu down* does. *menu select* is Enter, Space, the left mouse button or a gamepad button.
   `ch_tab_key` tells a click by the mouse's own press in this frame (mouse +30h and not +2Ch). After `Menu::Navigate`, down from a
-  tab goes to the choice, *Weiter* (*Täglich*) or the first row, up goes to *Zurück*, and a key move from below onto the tab
+  tab goes to the choice, *Weiter* (*Täglich*) or the chosen row of the list, up goes to *Zurück*, and a key move from below onto the tab
   row lands on the active tab. Q and E keep a selected button: `tab_side` notes it in `km_chbtn`, and `ch_keep` selects it on the
   new page. *Weiter* replaces *Speichern* and *Löschen* there. On an empty list, *Seed eingeben* replaces *Weiter*. *Zurück* on 23h leaves to page 4, like *Zurück* on 22h.
 - **Pictures** (1.14). `ch_lines` writes the lines of the challenge. It also keeps the rasters of the track's and the driver's
   picture in `km_chpics`. Both are textures that the menu has loaded for its own pages: the drivers at menu +F4h, the
   tracks at [menu +114h]. So the patch loads nothing. It always takes the unlocked picture, because a challenge can
-  use every track. `ch_pics` draws them at `CH_PICS` on the pages 22h, 23h, 26h and 30h (there the driver is lower, `LV_PIC_DRIVER`). `page_build` clears `km_chpics` for
+  use every track. `ch_pics` draws them at `CH_PICS` on the pages 22h, 23h, 26h, 30h and 31h, always at the same place. `page_build` clears `km_chpics` for
   every new page, so a page without the lines shows no pictures. The values have their own texts (195 and 763), in
   three lines that fit between the pictures.
 - **Seed entry.** *Seed eingeben* opens the game's name page (13h) with `OWN_FLAG` = 2 and an
@@ -1142,11 +1150,11 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   mouse that reaches it and clicks in one frame. So the menu draws it as selected (» «, the text in dark orange),
   and the keys lead on from it. "menu select" is not read in this state (`tune_pressed`, `read_hook`), so Enter and a click do nothing. When
   the selection leaves the item, it becomes a label.
-- **Lists.** The pages of achievements (25h) and saved challenges (23h) take left and right as
-  up and down in their own input. They act as if all entries were visible: ↑ on the first entry
-  goes to the page's last item (*Zurück*; on 23h, since 1.14, to the tab row first), ↑ on a
+- **Lists.** The page of achievements (25h) takes left and right as up and down in its own input. The two lists of challenges
+  jump by four entries instead (see *Keys of both lists* under [Challenges](#challenges)). All of them act as if all entries were visible: ↑ on the first entry
+  goes to the page's last item (*Zurück*; on 23h and 30h, since 1.14, to the row above first), ↑ on a
   button below the list goes to the last entry, and ↓ on *Zurück* starts the list at its
-  top (on 23h: ↓ on the tab row).
+  top. On 23h and 30h, the list keeps the chosen entry.
 - **Held keys.** The keyboard object (fn 0x401A20, which the keyboard device's Read 0x45DB70
   also takes) keeps a map of held keys (fn 0x45FEF0). In each menu frame the patch adds the frame time to a timer per arrow key
   while it is held and the game's window is active. At 0.4 s the key fires, then every 0.1 s.

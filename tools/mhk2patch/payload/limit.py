@@ -211,6 +211,7 @@ def emit_top_speed(a):
     chars = tdisp(a, "top_chars")
     a.label("tune_top")
     a.raw("8B 4B 58", "mov         ecx,dword ptr [ebx+58h]")      # player 1's character
+    a.label("tune_top_of")                                        # ... or the one in ecx
     a.call("tune_top_v")
     fc(a, "fmul", "kmh")
     a.raw("50", "push        eax")

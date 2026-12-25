@@ -187,7 +187,8 @@ def race(g, out):
         right(g, "tab %d before the race" % tab)
         seed = g.u32(P.CH_SEED0)
         # the game itself: title.bmp only at the program's start, loading_menu.bmp in its place after a race
-        now = sorted("title.bmp" if t == "loading_menu.bmp" else t for t in V.textures(g))
+        # (and the snow and the firs of the Winter scene, one of the backgrounds that the menu picks at random)
+        now = sorted("title.bmp" if t == "loading_menu.bmp" else t for t in V.textures(g) if t not in ("snow.bmp", "Tanne_UV.bmp"))
         first = first or now
         check("the menu's textures: %d" % len(now), now == first, repr([t for t in set(now) | set(first) if now.count(t) != first.count(t)]))
         n0 = g.init_count()

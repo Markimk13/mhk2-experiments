@@ -5,6 +5,8 @@ import struct
 
 from ..asm import _imm, _le
 from ..consts import *
+from .challenge_levels import near
+from .challenge_list_keys import list_input
 from .common import *
 from .items_list import f32
 from .ops import at, ins
@@ -93,8 +95,8 @@ def emit_list_page(a):
     a.raw("C3", "ret")
 
     # The list page (ecx = menu): CHL_ROWS rows from CHL_TOP (buttons; labels behind the last
-    # entry), "Seed eingeben", "Löschen", "Weiter", "Zurück", the tab row, the row of the driver, then "n von m", the lines of the
-    # challenge drawn (the selected one) and the title. Frame: +0 a std::string, +20h an entry,
+    # entry), "Seed eingeben", "Löschen", "Weiter", "Zurück", the tab row, the row of the driver, the pager, the preset, then the lines of
+    # the challenge drawn (the selected one) and the title. Frame: +0 a std::string, +20h an entry,
     # +40h the handle, +44h the number of entries, +48h / +54h / +58h the seed, the day and the preset drawn before,
     # +4Ch / +50h the row's colour tags, +60h its preset's name or top speed, +80h the text, from CHL_F_BEST per row its best time (0: none), opening
     # and closing tag. A row's best time is a label of the second column (after all other items,
@@ -192,8 +194,8 @@ def emit_list_page(a):
     a.label("chl_build_add")
     a.raw("8B CC", "mov         ecx,esp")
     a.call(STR_DTOR)
-    a.raw("6B C7 %02X" % CHL_Y_ROW_STEP, "imul        eax,edi,%s" % _imm(CHL_Y_ROW_STEP))
-    a.raw("05 " + _le(CHL_Y_ROW0), "add         eax,%s" % _imm(CHL_Y_ROW0))
+    a.raw("6B C7 %02X" % CH_Y_ROW_STEP, "imul        eax,edi,%s" % _imm(CH_Y_ROW_STEP))
+    a.raw("05 " + _le(CH_Y_ROW0), "add         eax,%s" % _imm(CH_Y_ROW0))
     a.raw("50", "push        eax")
     a.raw("8D 84 24 84 00 00 00", "lea         eax,[esp+00000084h]")
     a.raw("50", "push        eax")
@@ -202,8 +204,8 @@ def emit_list_page(a):
     a.jmp_short("chl_build_next")
     a.label("chl_build_empty")                                           # no entry: an empty label
     a.raw("C7 84 BC %s 00 00 00 00" % _le(CHL_F_BEST), "mov         dword ptr [esp+edi*4+%08Xh],0" % CHL_F_BEST)
-    a.raw("6B C7 %02X" % CHL_Y_ROW_STEP, "imul        eax,edi,%s" % _imm(CHL_Y_ROW_STEP))
-    a.raw("05 " + _le(CHL_Y_ROW0), "add         eax,%s" % _imm(CHL_Y_ROW0))
+    a.raw("6B C7 %02X" % CH_Y_ROW_STEP, "imul        eax,edi,%s" % _imm(CH_Y_ROW_STEP))
+    a.raw("05 " + _le(CH_Y_ROW0), "add         eax,%s" % _imm(CH_Y_ROW0))
     a.raw("50", "push        eax")
     t_lea(a, "eax", "ch_no_file")
     a.raw("50", "push        eax")
@@ -252,27 +254,12 @@ def emit_list_page(a):
     ch_select(a, CHL_ITEM_SEED)
     a.jmp("chl_build_title")
     a.label("chl_build_have")
-    ins(a, f"mov eax,1; mov edx,{CHL_Y_DRIVER}; call ch_row_add")              # CHL_ITEM_DRIVER
-    a.raw("FF 74 24 44", "push        dword ptr [esp+44h]")
-    t_mem(a, "8B", 0, CHL_SEL, "mov         eax,dword ptr %s")
-    a.raw("40", "inc         eax")
-    a.raw("50", "push        eax")
-    a.raw("68 " + _le(TXT_CHL_COUNT), "push        %s" % _imm(TXT_CHL_COUNT))
-    a.raw("8D 84 24 8C 00 00 00", "lea         eax,[esp+0000008Ch]")
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 10", "add         esp,10h")
-    a.raw("68 " + _le(CHL_Y_COUNT), "push        %s" % _imm(CHL_Y_COUNT))
-    a.raw("8D 84 24 84 00 00 00", "lea         eax,[esp+00000084h]")
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(ADD_LABEL)
-    ins(a, f"mov eax,{f32(CHL_X_COUNT)}; call st_last_x")
+    # CHL_ITEM_DRIVER, an empty label (where Level has the choice of its list), LV_ITEM_PAGER, the preset
+    ins(a, f"mov eax,1; mov edx,{CH_Y_DRIVER}; call ch_row_add; mov eax,{TXT_OPT_EMPTY}; mov edx,{CH_Y_HEAD}; call tune_label",
+        f"mov eax,[ebp+{at(a, CHL_TOP)}]; mov ecx,[esp+0x44]; call ch_pager; xor eax,eax; mov edx,{CH_Y_PRESET}; call ch_row_label")
     t_active(a)
     a.jcc_short("je", "chl_build_times")
-    t_store(a, CH_LINES_DY, CHL_LINES_DY)
     a.call("ch_lines")
-    t_store(a, CH_LINES_DY, 0)
     a.label("chl_build_times")                         # the second column: the rows' best times
     a.raw("33 FF", "xor         edi,edi")
     a.label("chl_build_time")
@@ -296,8 +283,8 @@ def emit_list_page(a):
     a.raw("83 C4 14", "add         esp,14h")
     a.raw("8B CC", "mov         ecx,esp")
     a.call(STR_DTOR)
-    a.raw("6B C7 %02X" % CHL_Y_ROW_STEP, "imul        eax,edi,%s" % _imm(CHL_Y_ROW_STEP))
-    a.raw("05 " + _le(CHL_Y_ROW0), "add         eax,%s" % _imm(CHL_Y_ROW0))
+    a.raw("6B C7 %02X" % CH_Y_ROW_STEP, "imul        eax,edi,%s" % _imm(CH_Y_ROW_STEP))
+    a.raw("05 " + _le(CH_Y_ROW0), "add         eax,%s" % _imm(CH_Y_ROW0))
     a.raw("50", "push        eax")
     a.raw("8D 84 24 84 00 00 00", "lea         eax,[esp+00000084h]")
     a.raw("50", "push        eax")
@@ -310,169 +297,32 @@ def emit_list_page(a):
     a.raw("47", "inc         edi")
     a.raw("83 FF %02X" % CHL_ROWS, "cmp         edi,%s" % _imm(CHL_ROWS))
     a.jcc_near("jb", "chl_build_time")
-    a.label("chl_build_select")
-    t_mem(a, "8B", 0, CHL_SEL, "mov         eax,dword ptr %s")
-    t_mem(a, "2B", 0, CHL_TOP, "sub         eax,dword ptr %s")
-    a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
+    ch_select(a, CHL_ITEM_NEXT)                        # as on the other pages; whoever opens it may choose another item
     a.label("chl_build_title")
     a.raw("B8 " + _le(TXT_CH_TITLE), "mov         eax,%s" % _imm(TXT_CH_TITLE))   # a tab of the challenge page
     a.call("tune_title")
     ins(a, f"mov ecx,[esi+0x134]; add ecx,{CHL_ITEM_TAB0 * MENU_ITEM_SIZE}; mov edx,{TAB_X_KEYS[0]}; call tab_keys_label; call hot_hint")
-    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
-    t_mem(a, "89", 0, CHL_PREV, "mov         dword ptr %s,eax")
     a.raw("81 C4 " + _le(CHL_FRAME), "add         esp,%s" % _imm(CHL_FRAME))
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
 
 
 def emit_list_input(a):
-    """The list page's input: rows, scrolling, Seed eingeben, Löschen, Weiter (chl_update)."""
-    # The list page's input (ecx = menu, [esp+4] = frame time). A row selected (keys or mouse)
-    # draws its challenge and builds the page again; "menu down" on the last row and "menu up" on
-    # the first scroll the list.
-    a.label("chl_update")
-    a.raw("53", "push        ebx")
-    a.raw("56", "push        esi")
-    a.raw("57", "push        edi")
-    a.raw("55", "push        ebp")
-    a.raw("8B F1", "mov         esi,ecx")
-    a.call("tune_base")
-    t_mov(a, "ebx", GP_POINTER)
-    ins(a, "call ch_after_go; jne. chl_update_go")
-    nav_keys(a, "chl_update")
-    a.raw("FF 74 24 14", "push        dword ptr [esp+14h]")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(MENU_NAVIGATE)
-    a.call("hot_show")
-    tab_side(a, "chl_update", CHL_ITEM_TAB0, CH_TAB_LIST)
-    # the row of the driver: down to "Weiter", up to the last entry, else what it takes itself (ch_row_input)
-    ins(a, f"cmp [ebp+{at(a, CHL_PREV)}],{CHL_ITEM_DRIVER}; jne chl_update_norow; mov eax,{CHL_ITEM_NEXT}; test edi,1; jne. chl_update_to; mov ecx,[ebp+{at(a, CHL_COUNT)}]; test edi,2; jne. chl_update_last",
-        f"chl_update_norow:; cmp [esi+0x148],{CHL_ITEM_DRIVER}; jne chl_update_rows_done; mov eax,1; call ch_row_input; je chl_update_rows_done")
-    ch_page(a, PAGE_CHL)
-    ins(a, f"mov eax,{CHL_ITEM_DRIVER}; jmp. chl_update_to", "chl_update_rows_done:")
-    ins(a, f"cmp [ebp+{at(a, CHL_PREV)}],{CHL_ITEM_BACK}; ja chl_update_noway")
-    button_way(a, "chl_update", CHL_ITEM_SEED, "chl_update_ways")
-    list_side(a, "chl_update")
-    a.label("chl_update_way_done")
-    t_lea(a, "eax", STR_MENU_BACK)
-    a.call("tune_pressed")
-    a.jcc_near("je", "chl_update_back")
-    t_mem(a, "8B", 1, CHL_COUNT, "mov         ecx,dword ptr %s")
-    t_mem(a, "8B", 0, CHL_PREV, "mov         eax,dword ptr %s")
-    a.raw("83 F8 %02X" % CHL_ITEM_TAB0, "cmp         eax,%s" % _imm(CHL_ITEM_TAB0))
-    a.jcc_near("jae", "chl_update_fromtab")
-    a.raw("85 C9", "test        ecx,ecx")
-    a.jcc_near("je", "chl_update_totab")
-    a.raw("F7 C7 01 00 00 00", "test        edi,1")
-    a.jcc_short("je", "chl_update_up")
-    a.raw("83 F8 %02X" % (CHL_ROWS - 1), "cmp         eax,%s" % _imm(CHL_ROWS - 1))
-    a.jcc_short("jne", "chl_update_up")
-    t_mem(a, "8B", 2, CHL_SEL, "mov         edx,dword ptr %s")
-    a.raw("42", "inc         edx")
-    a.raw("3B D1", "cmp         edx,ecx")
-    a.jcc_short("jae", "chl_update_up")
-    t_mem(a, "89", 2, CHL_SEL, "mov         dword ptr %s,edx")
-    t_mem(a, "FF", 0, CHL_TOP, "inc         dword ptr %s")
-    a.jmp("chl_update_reload")
-    a.label("chl_update_ways")                          # up or down (ecx) from a button to item eax: one of them, a row, the driver, a tab
-    ins(a, f"mov edx,[ebp+{at(a, CHL_COUNT)}]; cmp eax,{CHL_ITEM_DRIVER}; je chl_update_ways_to; cmp eax,{CHL_ITEM_TAB0}; jae chl_update_ways_tab; cmp eax,{CHL_ITEM_SEED}; jae chl_update_ways_to",
-        "mov ecx,edx; test edx,edx; jne. chl_update_last", f"chl_update_ways_tab:; mov eax,{CHL_ITEM_TAB0 + CH_TAB_LIST}", "chl_update_ways_to:; jmp. chl_update_to")
-    a.label("chl_update_up")
-    a.raw("F7 C7 02 00 00 00", "test        edi,2")
-    a.jcc_short("je", "chl_update_totab")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("jne", "chl_update_totab")
-    t_mem(a, "8B", 2, CHL_TOP, "mov         edx,dword ptr %s")
-    a.raw("85 D2", "test        edx,edx")
-    a.jcc_short("je", "chl_update_totab")                  # up on the first entry: the tab row
-    a.raw("4A", "dec         edx")
-    t_mem(a, "89", 2, CHL_TOP, "mov         dword ptr %s,edx")
-    t_mem(a, "89", 2, CHL_SEL, "mov         dword ptr %s,edx")
-    a.jmp("chl_update_reload")
-    a.label("chl_update_last")                          # the last entry
-    a.raw("8D 41 FF", "lea         eax,[ecx-1]")
-    t_mem(a, "89", 0, CHL_SEL, "mov         dword ptr %s,eax")
-    a.raw("83 E9 %02X" % CHL_ROWS, "sub         ecx,%s" % _imm(CHL_ROWS))
-    a.jcc_short("jge", "chl_update_lasttop")
-    a.raw("33 C9", "xor         ecx,ecx")
-    a.label("chl_update_lasttop")
-    t_mem(a, "89", 1, CHL_TOP, "mov         dword ptr %s,ecx")
-    a.jmp("chl_update_reload")
-    # A key moved the selection from below onto the tab row (up on the first entry, down on
-    # "Zurück"): the active tab, Gespeicherte.
-    a.label("chl_update_totab")
-    a.raw("F7 C7 03 00 00 00", "test        edi,3")
-    a.jcc_near("je", "chl_update_moved")
-    # down from the last entry (Menu::Navigate goes by the item numbers, to "Seed eingeben"): the driver, "Weiter" where the
-    # day fixes it (a label)
-    ins(a, f"cmp eax,{CHL_ROWS}; jae chl_update_totab_tab; cmp [esi+0x148],{CHL_ITEM_SEED}; jne chl_update_totab_tab",
-        f"mov ecx,[esi+0x134]; mov eax,{CHL_ITEM_DRIVER}; cmp [ecx+{CHL_ITEM_DRIVER * MENU_ITEM_SIZE}],3; je. chl_update_to; mov eax,{CHL_ITEM_NEXT}; jmp. chl_update_to", "chl_update_totab_tab:")
-    a.raw("83 BE 48 01 00 00 %02X" % CHL_ITEM_TAB0, "cmp         dword ptr [esi+00000148h],%s" % _imm(CHL_ITEM_TAB0))
-    a.jcc_near("jb", "chl_update_moved")
-    a.raw("B8 " + _le(CHL_ITEM_TAB0 + CH_TAB_LIST), "mov         eax,%s" % _imm(CHL_ITEM_TAB0 + CH_TAB_LIST))
-    a.jmp_short("chl_update_to")
-    # From a tab: down to the first entry (the list from its top), up to "Zurück"
-    a.label("chl_update_fromtab")
-    a.raw("F7 C7 01 00 00 00", "test        edi,1")
-    a.jcc_short("je", "chl_update_fromtab_up")
-    t_store(a, CHL_TOP, 0)
-    t_store(a, CHL_SEL, 0)
-    a.raw("85 C9", "test        ecx,ecx")
-    a.jcc_near("jne", "chl_update_reload")
-    a.raw("B8 " + _le(CHL_ITEM_SEED), "mov         eax,%s" % _imm(CHL_ITEM_SEED))   # no entry: "Seed eingeben", all that works then
-    a.jmp_short("chl_update_to")
-    a.label("chl_update_fromtab_up")
-    a.raw("F7 C7 02 00 00 00", "test        edi,2")
-    a.jcc_near("je", "chl_update_moved")
-    a.raw("B8 " + _le(CHL_ITEM_BACK), "mov         eax,%s" % _imm(CHL_ITEM_BACK))
-    a.label("chl_update_to")
-    a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
-    t_mem(a, "89", 0, CHL_PREV, "mov         dword ptr %s,eax")
-    a.jmp("tune_out")
-    a.label("chl_update_moved")
-    a.raw("8B 96 48 01 00 00", "mov         edx,dword ptr [esi+00000148h]")
-    a.raw("3B D0", "cmp         edx,eax")
-    a.jcc_short("je", "chl_update_input")
-    t_mem(a, "89", 2, CHL_PREV, "mov         dword ptr %s,edx")
-    a.raw("83 FA %02X" % CHL_ROWS, "cmp         edx,%s" % _imm(CHL_ROWS))
-    a.jcc_short("jae", "chl_update_input")
-    t_mem(a, "03", 2, CHL_TOP, "add         edx,dword ptr %s")
-    a.raw("3B D1", "cmp         edx,ecx")
-    a.jcc_short("jae", "chl_update_input")
-    t_mem(a, "89", 2, CHL_SEL, "mov         dword ptr %s,edx")
-    a.label("chl_update_reload")
-    a.call("chl_load")
-    a.label("chl_update_rebuild")
-    ch_page(a, PAGE_CHL)
-    a.jmp("tune_out")
-    a.label("chl_update_input")
-    t_lea(a, "eax", STR_MENU_SELECT)
-    a.call("tune_pressed")
-    a.jcc_near("jne", "tune_out")
-    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
-    a.raw("83 F8 %02X" % CHL_ITEM_NEXT, "cmp         eax,%s" % _imm(CHL_ITEM_NEXT))
-    a.jcc_short("je", "chl_update_go")
-    a.raw("83 F8 %02X" % CHL_ROWS, "cmp         eax,%s" % _imm(CHL_ROWS))
-    a.jcc_short("jb", "chl_update_row")                   # a row: on to "Weiter"
-    a.raw("83 F8 %02X" % CHL_ITEM_DELETE, "cmp         eax,%s" % _imm(CHL_ITEM_DELETE))
-    a.jcc_near("je", "chl_update_delete")
-    a.raw("83 F8 %02X" % CHL_ITEM_SEED, "cmp         eax,%s" % _imm(CHL_ITEM_SEED))
-    a.jcc_near("je", "chl_update_seed")
-    a.raw("83 F8 %02X" % CHL_ITEM_BACK, "cmp         eax,%s" % _imm(CHL_ITEM_BACK))
-    a.jcc_near("je", "chl_update_back")
-    ins(a, f"cmp eax,{CHL_ITEM_TAB0 + CH_TAB_LIST}; jne chl_update_tab; call ch_tab_key; mov eax,[esi+0x148]; jne chl_update_tab",
-        f"mov edi,1; mov ecx,[ebp+{at(a, CHL_COUNT)}]; jmp. chl_update_fromtab", "chl_update_tab:")      # Enter on the active tab: as "down"
-    a.raw("8D 48 %02X" % (-CHL_ITEM_TAB0 & 0xFF), "lea         ecx,[eax-%s]" % _imm(CHL_ITEM_TAB0))
-    a.raw("83 F9 %02X" % CH_TABS, "cmp         ecx,%s" % _imm(CH_TABS))
-    a.jcc_near("jb", "ch_tab_go")                         # a tab
-    a.jmp("tune_out")
-    # Enter on a row (user 2026-12-01): only the focus moves to "Weiter" (the entry stays drawn),
-    # a second Enter starts. Without it the keyboard reached "Löschen" only with the newest or the
-    # oldest entry, since every way from a row to the buttons passes the other rows.
-    a.label("chl_update_row")
-    ch_select(a, CHL_ITEM_NEXT)
-    t_store(a, CHL_PREV, CHL_ITEM_NEXT)
-    a.jmp("tune_out")
+    """The list page's input: list_input with its own ways, "Löschen", "Weiter", "Seed eingeben"."""
+    m = lambda name, off=0: at(a, name, off)
+    next_ = CHL_ITEM_NEXT
+    # What list_input asks for: the list in the file, newest first. No entry: "Seed eingeben", all that works then. Clobbers ecx.
+    near(a, f"chl_cur:; mov eax,[ebp+{m(CHL_SEL)}]; ret", f"chl_total:; mov eax,[ebp+{m(CHL_COUNT)}]; ret",
+         f"chl_goto:; pushad; mov [ebp+{m(CHL_SEL)}],eax; mov edx,[ebp+{m(CHL_TOP)}]; cmp eax,edx; jae chl_goto_low; mov edx,eax",
+         f"chl_goto_low:; sub eax,{CHL_ROWS - 1}; cmp edx,eax; jge chl_goto_top; mov edx,eax", f"chl_goto_top:; mov [ebp+{m(CHL_TOP)}],edx; call chl_load; popad; ret",
+         f"chl_row:; mov eax,{CHL_ITEM_SEED}; cmp [ebp+{m(CHL_COUNT)}],0; je chl_row_out; mov eax,[ebp+{m(CHL_SEL)}]; sub eax,[ebp+{m(CHL_TOP)}]", "chl_row_out:; ret",
+         f"chl_first:; jmp chl_row", f"chl_over:; jmp chl_row", f"chl_head:; mov eax,{CHL_ITEM_TAB0 + CH_TAB_LIST}; ret", f"chl_next:; mov eax,{next_}; ret",
+         # the driver, for a daily one, whose day fixes it, "Weiter" below the rows and the row above the buttons; with no entry the tab
+         f"chl_driver:; mov ecx,[esi+0x134]; cmp [ecx+{CHL_ITEM_DRIVER * MENU_ITEM_SIZE}],3; mov eax,{CHL_ITEM_DRIVER}; ret",
+         f"chl_below:; call chl_driver; je chl_below_out; mov eax,{next_}", "chl_below_out:; ret",
+         f"chl_above:; cmp [ebp+{m(CHL_COUNT)}],0; je chl_head; call chl_driver; jne chl_row; ret")
+    list_input(a, "chl", PAGE_CHL, CH_TAB_LIST)
+    ins(a, "jmp. chl_update_delete", "chl_update_enter:; jmp. chl_update_down_driver")          # Enter on a row: "Weiter"
     a.label("chl_update_go")
     disp = tdisp(a, CHL_COUNT)
     a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
@@ -502,7 +352,7 @@ def emit_list_input(a):
     t_mem(a, "8B", 1, CHL_COUNT, "mov         ecx,dword ptr %s")
     a.raw("49", "dec         ecx")
     t_mem(a, "89", 1, CHL_COUNT, "mov         dword ptr %s,ecx")
-    a.jcc_near("je", "chl_update_rebuild")                # the last one went: nothing to draw
+    ins(a, "je. chl_delete_show")                        # the last one went: nothing to draw
     t_mem(a, "8B", 0, CHL_SEL, "mov         eax,dword ptr %s")
     a.raw("3B C1", "cmp         eax,ecx")
     a.jcc_short("jb", "chl_update_sel_ok")
@@ -524,7 +374,8 @@ def emit_list_input(a):
     a.raw("8B D0", "mov         edx,eax")
     a.label("chl_update_top_ok")
     t_mem(a, "89", 2, CHL_TOP, "mov         dword ptr %s,edx")
-    a.jmp("chl_update_reload")
+    a.call("chl_load")
+    ins(a, "chl_delete_show:; call chl_row; jmp. chl_update_show")
     a.label("chl_update_seed")                           # the game's name page takes the seed (ch_update comes here too)
     ins(a, f"mov eax,[esi+0x140]; mov [ebp+{at(a, 'km_chseed')}],eax")
     ch_page(a, PAGE_NAME)
@@ -546,8 +397,6 @@ def emit_list_input(a):
         a.call("item_setstr")
     a.raw("81 C4 00 01 00 00", "add         esp,100h")
     a.jmp("tune_out")
-    a.label("chl_update_back")                           # back as from the other tabs: page 4
-    a.jmp("ch_update_back")
 
 
 def emit_seed_page(a):
@@ -605,7 +454,7 @@ def emit_seed_page(a):
     a.label("seed_update_back")
     ins(a, f"push [ebp+{at(a, 'km_chseed')}]; mov ecx,esi")
     a.call(PAGE_SET)
-    ins(a, f"mov eax,{CH_ITEM_SEED}; cmp [ebp+{at(a, 'km_chseed')}],{PAGE_CH}; je seed_update_from; mov eax,{CHL_ITEM_SEED}; mov [ebp+{at(a, CHL_PREV)}],eax",
+    ins(a, f"mov eax,{CH_ITEM_SEED}; cmp [ebp+{at(a, 'km_chseed')}],{PAGE_CH}; je seed_update_from; mov eax,{CHL_ITEM_SEED}",
         "seed_update_from:; mov [esi+0x148],eax")
     a.jmp("tune_out")
 

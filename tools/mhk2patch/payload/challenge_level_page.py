@@ -6,11 +6,11 @@ the pager (for the mouse; the keys have left and right on a row) and, for a stre
 """
 from ..consts import *
 from .challenge_levels import near
+from .challenge_list_keys import SEL, list_input
 from .common import *
 from .items_list import f32
 from .ops import at, ins
 
-SEL = "[esi+0x148]"
 #   the frame of lv_build: a std::string, then numbers and pointers, the preset's name, the text
 STR, NUM, PRESET, TRACK, NAME, TEXT, FRAME = 0, 0x20, 0x24, 0x28, 0x60, 0x80, 0x200
 
@@ -29,8 +29,16 @@ def add_text(a, text_id, args, y, kind=None, x=None):
         ins(a, f"mov eax,{f32(x)}; call st_last_x")
 
 
+def emit_pager(a):
+    """ch_pager: the pager in the head of a list, "9-12 von 50" (Level, Gespeicherte)."""
+    # eax = the first place shown (from 0), ecx = the length of the list; esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
+    near(a, f"ch_pager:; sub esp,{FRAME}; mov [esp+{PRESET}],ecx; inc eax; mov [esp+{NUM}],eax; add eax,{CHL_ROWS - 1}; cmp eax,ecx; jbe ch_pager_last; mov eax,ecx", f"ch_pager_last:; mov [esp+{TRACK}],eax")
+    add_text(a, TXT_LV_PAGER, [(NUM,), (TRACK,), (PRESET,)], CH_Y_HEAD, 3, LV_X_PAGER)
+    ins(a, f"add esp,{FRAME}; ret")
+
+
 def row_y(a):                                    # eax = the y of row edi
-    ins(a, f"imul eax,edi,{LV_Y_ROW_STEP}; add eax,{LV_Y_ROW0}")
+    ins(a, f"imul eax,edi,{CH_Y_ROW_STEP}; add eax,{CH_Y_ROW0}")
 
 
 def emit_level_page(a):
@@ -63,28 +71,22 @@ def emit_level_page(a):
          f"lv_build_next:; mov eax,{f32(CH_X_BOTTOM[1])}; call st_last_x; mov edx,{CH_Y_BOTTOM}; cmp [ebp+{m('km_lvlock')}],0; jne lv_build_nonext; mov eax,{TXT_NEXT}; call tune_button; jmp lv_build_back",
          f"lv_build_nonext:; mov eax,{TXT_LV_LOCKED_BUTTON}; call tune_label", f"lv_build_back:; mov eax,{f32(CH_X_BOTTOM[2])}; call st_last_x",
          f"mov eax,{TXT_BACK}; mov edx,{CH_Y_BACK}; call tune_button; mov eax,{CH_TAB_LEVEL}; call ch_tabs",
-         f"mov edx,{LV_Y_DRIVER[0]}; cmp [ebp+{m('km_lvlist')}],0; je lv_build_driver; mov edx,{LV_Y_DRIVER[1]}", "lv_build_driver:; mov eax,1; call ch_row_add")
+         f"mov edx,{CH_Y_DRIVER}; mov eax,1; call ch_row_add")
     # the choice of the list, the pager
     near(a, f"cmp [ebp+{m('km_lvlist')}],0; jne lv_build_month")
-    add_text(a, TXT_LV_LIST, [], LV_Y_HEAD, 3, LV_X_LIST)
+    add_text(a, TXT_LV_LIST, [], CH_Y_HEAD, 3, LV_X_LIST)
     near(a, "jmp lv_build_pager", f"lv_build_month:; mov eax,[ebp+{m('km_lvmonth')}]; xor edx,edx; mov ecx,12; div ecx; inc edx; mov [esp+{NUM}],edx; mov [esp+{TRACK}],eax")
-    add_text(a, TXT_LV_LIST_MONTH, [(NUM,), (TRACK,)], LV_Y_HEAD, 3, LV_X_LIST)
-    near(a, f"lv_build_pager:; call lv_count; mov [esp+{PRESET}],eax; mov eax,[ebp+{m('km_lvlist')}]; mov eax,[ebp+eax*4+{m('km_lvtop')}]; inc eax; mov [esp+{NUM}],eax; add eax,{CHL_ROWS - 1}; mov [esp+{TRACK}],eax")
-    add_text(a, TXT_LV_PAGER, [(NUM,), (TRACK,), (PRESET,)], LV_Y_HEAD, 3, LV_X_PAGER)
-    # the offers of a stretch of the month
-    near(a, f"cmp [ebp+{m('km_lvlist')}],0; je lv_build_status; mov eax,[ebp+{m(CH_SEED0)}]; mov ecx,[ebp+{m(CH_PRESET)}]; mov edx,{LV_Y_OFFERS}; call ch_offer_row",
-         f"mov eax,[esi+0x138]; mov [eax-{CH_N_OFFERS * MENU_ITEM_SIZE - 0x24}],{f32(-LV_X_OFFERS)}; mov [eax-{MENU_ITEM_SIZE - 0x24}],{f32(LV_X_OFFERS)}", "lv_build_status:")
+    add_text(a, TXT_LV_LIST_MONTH, [(NUM,), (TRACK,)], CH_Y_HEAD, 3, LV_X_LIST)
+    near(a, f"lv_build_pager:; call lv_total; mov ecx,eax; mov eax,[ebp+{m('km_lvlist')}]; mov eax,[ebp+eax*4+{m('km_lvtop')}]; call ch_pager")
+    # the offers of a stretch of the month, the preset of a level
+    near(a, f"cmp [ebp+{m('km_lvlist')}],0; je lv_build_preset; call ch_offer_row; jmp lv_build_status", f"lv_build_preset:; xor eax,eax; mov edx,{CH_Y_PRESET}; call ch_row_label", "lv_build_status:")
     # how far the player is, how many medals of each kind; until when the month runs
     near(a, f"cmp [ebp+{m('km_lvlist')}],0; jne lv_build_until; mov eax,[ebp+{m('km_lvnext')}]; inc eax; cmp {cnt(0)},{LV_LEVELS}; jb lv_build_far; mov eax,{LV_LEVELS}", f"lv_build_far:; mov [esp+{NUM}],eax")
-    add_text(a, TXT_LV_STATUS, [(NUM,), LV_LEVELS, cnt(3), cnt(2), cnt(1)], LV_Y_STATUS)
+    add_text(a, TXT_LV_STATUS, [(NUM,), LV_LEVELS, cnt(3), cnt(2), cnt(1)], CH_Y_STATUS)
     near(a, f"jmp lv_build_lines", f"lv_build_until:; mov eax,[ebp+{m('km_lvmonth')}]; xor edx,edx; mov ecx,12; div ecx; inc edx; mov [esp+{NUM}],edx")
-    add_text(a, TXT_LV_STATUS_MONTH, [f"[ebp+{m('km_lvlast')}]", (NUM,), cnt(3), cnt(2), cnt(1)], LV_Y_STATUS)
-    # the lines of the challenge drawn; its seed stands beside the driver, as on Gespeicherte the place in the list
-    near(a, "lv_build_lines:")
-    push_seed(a)
-    ins(a, f"pop eax; pop edx; mov [esp+{NUM}],eax; mov [esp+{TRACK}],edx; mov edx,{LV_Y_DRIVER[0] + 4}; cmp [ebp+{m('km_lvlist')}],0; je lv_build_seed; mov edx,{LV_Y_DRIVER[1] + 4}; lv_build_seed:; mov [esp+48],edx")
-    add_text(a, TXT_LV_SEED, [(NUM,), (TRACK,)], "[esp+48]", None, CHL_X_COUNT)
-    ins(a, f"mov [ebp+{m('km_chrows')}],2; mov eax,{LV_LINES_DY[0]}; cmp [ebp+{m('km_lvlist')}],0; je lv_build_values; mov eax,{LV_LINES_DY[1]}; lv_build_values:; mov [ebp+{m(CH_LINES_DY)}],eax; call ch_lines; mov [ebp+{m('km_chrows')}],0; mov [ebp+{m(CH_LINES_DY)}],0; xor edi,edi")
+    add_text(a, TXT_LV_STATUS_MONTH, [f"[ebp+{m('km_lvlast')}]", (NUM,), cnt(3), cnt(2), cnt(1)], CH_Y_STATUS)
+    # the lines of the challenge drawn
+    ins(a, "lv_build_lines:; call ch_lines; xor edi,edi")
     # the second column: a level's best time in its medal's colour, "Gesperrt" or nothing; a stretch's medals, one letter per offer
     near(a, f"lv_build_time:; mov eax,[ebp+{m('km_lvlist')}]; mov ecx,[ebp+eax*4+{m('km_lvtop')}]; add ecx,edi; mov [esp+{NUM}],ecx")
     row_y(a)
@@ -117,75 +119,22 @@ def emit_level_page(a):
     near(a, f"lv_next:; mov eax,{CHL_ITEM_NEXT}; cmp [ebp+{m('km_lvlock')}],0; je lv_next_out; mov eax,{CHL_ITEM_BACK}", "lv_next_out:; ret")
     # eax = the item of the row selected. Clobbers ecx.
     ins(a, f"lv_row:; mov ecx,[ebp+{m('km_lvlist')}]; mov eax,[ebp+ecx*4+{m('km_lvsel')}]; sub eax,[ebp+ecx*4+{m('km_lvtop')}]; ret")
-    # eax = what is below the rows: the offer chosen, the driver for a level. Clobbers ecx, edx.
-    near(a, f"lv_below:; mov eax,{CHL_ITEM_DRIVER}; cmp [ebp+{m('km_lvlist')}],0; je lv_below_out; call ch_offer_cur; add eax,{LV_ITEM_OFFER0}", "lv_below_out:; ret")
+    # What list_input asks for. Clobbers ecx, edx. Below the tabs and above the rows: the choice of the list
+    ins(a, f"lv_first:; lv_head:; mov eax,{LV_ITEM_LIST}; ret", f"lv_above:; mov eax,{CHL_ITEM_DRIVER}; ret")
+    # below the rows the offer chosen, for a level (its preset is a label) the driver; above the driver the offer, for a level the row
+    near(a, f"lv_over:; cmp [ebp+{m('km_lvlist')}],0; je lv_row; jmp lv_offer", f"lv_below:; mov eax,{CHL_ITEM_DRIVER}; cmp [ebp+{m('km_lvlist')}],0; je lv_below_out", f"lv_offer:; call ch_offer_cur; add eax,{LV_ITEM_OFFER0}", "lv_below_out:; ret")
 
 
 def emit_level_input(a):
     m = lambda name, off=0: at(a, name, off)
-    prev = f"[ebp+{at(a, CHL_PREV)}]"
-    # The input of the page (ecx = menu, [esp+4] = the frame time). CHL_PREV: the item before this frame's move.
-    ins(a, "lv_update:; push ebx; push esi; push edi; push ebp; mov esi,ecx; call tune_base; call ch_after_go; jne. lv_update_go")
-    nav_keys(a, "lv_update")
-    ins(a, f"mov eax,{SEL}; mov {prev},eax; push [esp+20]; mov ecx,esi")
-    a.call(MENU_NAVIGATE)
-    t_mov(a, "ebx", GP_POINTER)
-    a.call("hot_show")
-    tab_side(a, "lv_update", CHL_ITEM_TAB0, CH_TAB_LEVEL)
-    t_lea(a, "eax", STR_MENU_BACK)
-    near(a, "call tune_pressed; je ch_update_back")
-    ins(a, f"cmp {prev},{CHL_ITEM_BACK}; ja. lv_update_way_done")
-    button_way(a, "lv_update", CHL_ITEM_SEED, "lv_update_ways")
-    a.label("lv_update_way_done")
-    # down
-    near(a, f"mov eax,{prev}; test edi,1; je lv_update_notdown; cmp eax,{CHL_ROWS}; jb lv_update_row_down; cmp eax,{CHL_ITEM_TAB0}; jb lv_update_moved",
-         f"cmp eax,{CHL_ITEM_DRIVER}; jb lv_update_to_list; je lv_update_to_next; cmp eax,{LV_ITEM_OFFER0}; jae lv_update_to_driver", "lv_update_to_row:; call lv_row; jmp lv_update_to",
-         f"lv_update_to_list:; mov eax,{LV_ITEM_LIST}; jmp lv_update_to", "lv_update_to_next:; call lv_next; jmp lv_update_to", f"lv_update_to_driver:; mov eax,{CHL_ITEM_DRIVER}; jmp lv_update_to",
-         "lv_update_row_down:; call lv_cur; mov edx,eax; inc edx; call lv_count; cmp edx,eax; jae lv_update_to_below; mov eax,edx; jmp lv_update_goto", "lv_update_to_below:; call lv_below; jmp lv_update_to",
-         # up
-         f"lv_update_notdown:; test edi,2; je lv_update_sides; cmp eax,{CHL_ROWS}; jb lv_update_row_up; cmp eax,{CHL_ITEM_TAB0}; jb lv_update_moved; cmp eax,{CHL_ITEM_DRIVER}; jae lv_update_up_low; mov eax,{CHL_ITEM_BACK}; jmp lv_update_to",
-         f"lv_update_up_low:; je lv_update_up_driver; cmp eax,{LV_ITEM_OFFER0}; jae lv_update_to_row; mov eax,{CHL_ITEM_TAB0 + CH_TAB_LEVEL}; jmp lv_update_to",
-         f"lv_update_up_driver:; cmp [ebp+{m('km_lvlist')}],0; je lv_update_to_row; call lv_below; jmp lv_update_to",
-         "lv_update_row_up:; call lv_cur; test eax,eax; je lv_update_to_list; dec eax; jmp lv_update_goto",
-         # up or down (ecx) from a button to item eax: another button, up the driver, down the tab
-         f"lv_update_ways:; cmp eax,{CHL_ITEM_SEED}; jb lv_update_ways_far; cmp eax,{CHL_ITEM_BACK}; jbe lv_update_to", f"lv_update_ways_far:; test ecx,ecx; je lv_update_to_driver; mov eax,{CHL_ITEM_TAB0 + CH_TAB_LEVEL}; jmp lv_update_to",
-         # left and right on a row: four rows on
-         f"lv_update_sides:; cmp eax,{CHL_ROWS}; jae lv_update_moved; mov edx,[ebp+{m(NAV_PEND)}]; test edx,edx; je lv_update_moved; mov [ebp+{m(NAV_PEND)}],0; push edx; call pick_sound; pop edx; jmp lv_update_page",
-         # the mouse has gone to a row: it is selected
-         f"lv_update_moved:; mov eax,{SEL}; cmp eax,{CHL_ROWS}; jae lv_update_input; mov ecx,[ebp+{m('km_lvlist')}]; add eax,[ebp+ecx*4+{m('km_lvtop')}]; cmp eax,[ebp+ecx*4+{m('km_lvsel')}]; jne lv_update_goto",
-         # what the item selected takes itself
-         f"lv_update_input:; mov eax,{SEL}; cmp eax,{CHL_ITEM_DRIVER}; jb lv_update_select; jne lv_update_nodriver; mov eax,1; call ch_row_input; je lv_update_select; jmp lv_update_again",
-         f"lv_update_nodriver:; cmp eax,{LV_ITEM_OFFER0}; jb lv_update_arrow; call ch_offer_input; je lv_update_select", f"lv_update_again:; mov eax,{SEL}; jmp lv_update_show",
-         f"lv_update_arrow:; call lv_arrow; test edx,edx; je lv_update_out; push edx; call play_toggle; pop edx; cmp {SEL},{LV_ITEM_LIST}; jne lv_update_page",
-         f"xor [ebp+{m('km_lvlist')}],1; mov [ebp+{m('km_lvhad')}],0; call lv_enter; mov eax,{LV_ITEM_LIST}; jmp lv_update_show",
-         # edx = -1, 1: four rows back or on, round the list only from its ends
-         f"lv_update_page:; call lv_count; mov ecx,eax; call lv_cur; test edx,edx; js lv_update_page_back; add eax,{CHL_ROWS}; cmp eax,ecx; jb lv_update_page_go; sub eax,{CHL_ROWS}; inc eax; cmp eax,ecx; mov eax,0; je lv_update_page_go; lea eax,[ecx-1]; jmp lv_update_page_go",
-         f"lv_update_page_back:; sub eax,{CHL_ROWS}; jns lv_update_page_go; add eax,{CHL_ROWS}; mov eax,0; jne lv_update_page_go; lea eax,[ecx-1]",
-         f"lv_update_page_go:; call lv_goto; mov eax,{SEL}; cmp eax,{CHL_ROWS}; jae lv_update_show; call lv_row; jmp lv_update_show",
-         "lv_update_goto:; call lv_goto; call lv_row",
-         # the page anew, item eax selected
-         "lv_update_show:; push eax")
-    ch_page(a, PAGE_LV)
-    ins(a, "pop eax", f"lv_update_to:; mov {SEL},eax", "lv_update_out:; jmp. tune_out", "lv_update_select:")
-    t_lea(a, "eax", STR_MENU_SELECT)
-    near(a, f"call tune_pressed; jne lv_update_out; mov eax,{SEL}; cmp eax,{CHL_ROWS}; jb lv_update_enter", *(f"cmp eax,{item}; je {to}" for item, to in (
-            (CHL_ITEM_SEED, "chl_update_seed"), (CHL_ITEM_DELETE, "lv_update_save"), (CHL_ITEM_NEXT, "lv_update_go"), (CHL_ITEM_BACK, "ch_update_back"))),
-         f"cmp eax,{CHL_ITEM_TAB0 + CH_TAB_LEVEL}; jne lv_update_tab; call ch_tab_key; je lv_update_to_list; mov eax,{SEL}", f"lv_update_tab:; lea ecx,[eax-{CHL_ITEM_TAB0}]; cmp ecx,{CH_TABS}; jb ch_tab_go; jmp lv_update_out",
+    list_input(a, "lv", PAGE_LV, CH_TAB_LEVEL)
+    near(a, f"lv_update_save:; call sel_keep; call ch_save; call play_toggle; mov eax,{CHL_ITEM_DELETE}; jmp lv_update_show",
+         f"lv_update_list:; xor [ebp+{m('km_lvlist')}],1; mov [ebp+{m('km_lvhad')}],0; call lv_enter; mov eax,{LV_ITEM_LIST}; jmp lv_update_show",
          # Enter on a row: "Weiter", for a stretch of the month its offers first
-         f"lv_update_enter:; cmp [ebp+{m('km_lvlist')}],0; jne lv_update_to_below; jmp lv_update_to_next",
-         f"lv_update_save:; call sel_keep; call ch_save; call play_toggle; mov eax,{CHL_ITEM_DELETE}; jmp lv_update_show",
+         f"lv_update_enter:; cmp [ebp+{m('km_lvlist')}],0; jne lv_update_to_below; jmp lv_update_down_driver",
          f"lv_update_go:; cmp [ebp+{m('km_lvlock')}],0; jne lv_update_out; mov [ebp+{m('km_chpage')}],{PAGE_LV}; call lv_cur; movzx eax,byte [ebp+eax+{m('km_lvmed')}]; and eax,3; mov [ebp+{m('km_lvhad')}],eax; mov ecx,esi")
     a.call(START_RACE)
     ins(a, "jmp. tune_out")
-
-    # An arrow item of the page (the list, the pager): edx = -1, 1 for left, right or a click on an arrow, else 0. Clobbers eax, ecx.
-    a.label("lv_arrow")
-    for name, step in ((STR_MENU_LEFT, -1), (STR_MENU_RIGHT, 1)):
-        t_lea(a, "eax", name)
-        near(a, f"call tune_pressed; mov edx,{step}; je lv_arrow_out")
-    t_lea(a, "eax", STR_MENU_SELECT)
-    near(a, "call tune_pressed; jne lv_arrow_none; mov edx,[esi+0x14C]; lea edx,[edx+edx-3]; cmp edx,1; je lv_arrow_click; cmp edx,-1; jne lv_arrow_none",
-         "lv_arrow_click:; mov byte [esi+0x19D],1", "lv_arrow_out:; ret", "lv_arrow_none:; xor edx,edx; ret")
 
     # The tab "Level" chosen (from ch_tab_go, with the registers of a page's input pushed).
     ins(a, "lv_tab:; call lv_enter")
