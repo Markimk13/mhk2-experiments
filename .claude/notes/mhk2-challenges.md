@@ -1061,7 +1061,11 @@ User: "von level 1 auf 2 etc. direkt springen können, auch bei monat/gespeicher
   (bzw. spieler 2 noch nicht spieler 1 geschlagen), sollte booh statt klatschen am ende kommen"; "kann dafür auch ein Überspringen button angezeigt werden? sobald spieler 2 die zeit von spieler 1
   geschlagen hat, sollte direkt beendet sein".
 - **The arrows**: texts 1310, 1311 are `[ <font ...>1 Spieler</font> ]<scale 0.01><marker><marker></scale>`, as the page number of the result pages. The font draws "[" and "]" as ◀ ▶. The selection tints them
-  orange, else they are white like the other buttons. No code. A click works in both states, because hovering selects the row first.
+  orange. Not selected (user: "die pfeile bei 1/2 spieler sollten orange aber kleiner sein wenn nicht ausgewählt"), the row has the texts 1346, 1347 (`TXT_MODE_PLAYERS_OFF`): the arrows at 65 %, orange by a tag,
+  between spaces of 0.57 that fill the width of a large one, so the yellow text stays in its place and the mouse finds the row at the same edges (within 3 pixels of 688). `mode_arrows` (from `mode_build` and in each frame from
+  `mode_update`) changes the text when the state does (`km_modetx`). A click works in both states, because hovering selects the row first.
+- ***Zurück* further up** (user: "in rennmodus, kann der zurück button und die trennlinie mit hoch zu den anderen optionen?"): item 9 (the lower line) 510 -> 381, item 6 520 -> 391 (`MODE_Y_LINE_BACK`, `MODE_Y_BACK`).
+  The line is as far below the letters of the third option as the first option is below its line: 43 units (a row's letters have their middle at y + 22, a line at y + 4).
 - **The clock** starts in phase 2 (the green light): `race_tick` leaves phases 0 and 1 out while `km_tptaken` is 0. The game does not open the pause page before phase 2.
 - **Applause or boo** (`tp_finish`, from `ch_finish`; `model.two_player_finish`): in hundredths against the own best time of the turn, in the second turn against the other player's. No time to beat: applause.
   Car state 3 + `RACE_finish`, or state 4 + `RACE_failure`; state 4 has no animation of its own in the game.
