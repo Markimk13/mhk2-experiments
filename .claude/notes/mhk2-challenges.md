@@ -1072,6 +1072,19 @@ User: "von level 1 auf 2 etc. direkt springen können, auch bei monat/gespeicher
 - **Trap in tests: 0x884FC0..CF is the test build's "menu up" / "menu down"** (`prep_class5.py` NAV_INJ). A log there pressed "up" on the next page.
 - **Tests:** `challenge_two.py ... finish rule clock`. `listen(g)` notes the name of the sound that the finish starts: a stub in the test game at the call 0x406D8A.
 
+## The next one from the pause page, its loading picture (1.14, #45, 2026-12-25)
+
+User: "kann da direkt der von der nächsten strecke kommen?", "nächstes level sollte auch über pause möglich sein", "an beiden stellen jeweils ausgegraut, falls noch
+nicht freigeschalten", "nein, immer auf wiederholen" (the first item of the result page, also after a new medal). Commit 6e7a49a.
+
+- **Loading picture**: the menu still loads between the two races (the safer way: the race is the one the page starts). `load_pic` (call at 0x4161B9, `loading_menu.bmp`)
+  gives it `loading_%02d.bmp` of the next track once (`km_chpic`, path in `km_chpicf`, set by `ch_after_press`). The bar fills twice, the menu's and the race's.
+  Jump: 3.0 to 3.5 s to the race's loading, as before.
+- **Pause page**: the button in place of the way out (item 5 of page 0Ah, which has no *Neustart*, 6 of 0Bh), the way out two items behind it (7, 8). `pause_sel` (0x414BD8)
+  takes the press. Text and lock from `ch_after`, as on the result page. *Rennen fortsetzen* stays selected. In the tools: `F.pause_way(g, page)`.
+- **Locked next level**: `ch_after` answers with TXT_CH_NEXT_LOCKED (1318), `ch_after_text` makes the item a label (type 0). This replaces "without bronze no button". No next one at all: no button.
+- **Tests**: `challenge_next.py` parts `pause`, `pause_saved`, `saving`. Its check of the best time drives level 4 to a set time, not as fast as it can (0.1 s of chance before).
+
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
 
 Built point by point in sub-sessions; a point that is built has its own section. Online is only 2.0.

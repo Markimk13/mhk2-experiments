@@ -1190,3 +1190,18 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 
 - **The mouse and names that came late:** a page opened with the mouse has no item selected (-1), and the pages set `INFO_SHOWN` to -1 = "nothing shown yet"
   as well, so `tune_info` saw no change until the mouse met a row. A new page writes `INFO_NEW` (-2) now. Check: `mouse_pages.py <out> mouse`.
+
+## Grey buttons take no focus (1.14, 2026-12-25)
+
+User: "ausgegraute buttons sollten generell keinen focus bekommen", "ausnahme sind die noch nicht geschafften achievements, dort will man ja sehen, was man schaffen muss". Commit 49f827e.
+
+- A grey button is a **label (type 0)**: Menu::Navigate, the hover and `nav_move` skip it. Most were labels already (locked classes, *Gesperrt*, *Lade Phantom Kart*, V1.1 data).
+- Three were not: *Rennen starten* on a locked track (page 7; `track_nav` in place of Navigate at 0x41DF10 sets the type each frame), *Starte Meisterschaft* (page 0Ch;
+  `champ_start` in place of AddButton at 0x41BD53), *Gespeichert* on the result page (`ch_save_text`; `chres_update` selects *Rennen wiederholen*).
+  `grey_text` knows the game's grey by the start of the text (`<color 128 128 128 255>`, 0x597520).
+- **`sel_fix`** (end of `nav_wrap`, every page of the main menu): a selection on a label goes to the next item above that takes it, else below. So a page never opens with one,
+  and a test can no longer select a hidden row by writing menu+148h.
+- **Keep the focus**: achievements not earned (what to do), locked levels (what opens it), the locked tracks of an own championship (type 3: left / right choose another one),
+  tabs that are not active and the grey *wie im Spiel* cells of *Pro Item* (not locked).
+- After *Speichern* on the challenge pages the focus goes to *Weiter*, as before.
+- **Check**: `grey_focus.py` (every page; `KEEP` = the exceptions; a new grey button that takes the focus fails it).
