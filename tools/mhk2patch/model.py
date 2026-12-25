@@ -2,6 +2,7 @@
 speed of a set of tuning values, a challenge's draw, its medal times, seeds and dates.
 The tests compare the game with these; the patcher takes its tables from them.
 """
+import functools
 import math
 import re
 import struct
@@ -154,6 +155,20 @@ def challenge_pace_rows():
     return [[own.get((track, col - CH_SET_COUNT), track) for col in range(CH_PACE_COLS)] for track in range(len(CH_PATHS))]
 
 
+@functools.lru_cache(None)
+def _col_top(col, char):
+    return top_speed(challenge_values(col), char)
+
+
+def challenge_flat(col, char=0):
+    """The medals' full-throttle limit (CH_FLAT_MARGIN) of a column of the pace tables and a driver: the seconds per metre and the
+    seconds that do not depend on the length, on the scale of the reference (gold is CH_MEDAL_FACTORS[0] of it)."""
+    k, s = CH_FLAT_MARGIN / CH_MEDAL_FACTORS[0], col - CH_SET_COUNT
+    laps = [CH_PACE_PAIR[track][col] if s < 0 else CH_PACE_PRESET[track][s] for track in range(len(CH_PATHS))]
+    best = max([_col_top(col, 0)] + [path / (CH_FLAT_KARTS * lap) for path, lap in zip(CH_PATHS, laps) if lap])
+    return _f32(k / (best * min(1.0, _col_top(col, char) / _col_top(col, 0)))), _f32(k * CH_FLAT_START[col])
+
+
 def _f32(x):
     return struct.unpack("<f", struct.pack("<f", x))[0]
 
@@ -171,7 +186,8 @@ def challenge_medals(seed, day=0, preset=TUNE_PRESET_DEFAULT):
 
 def challenge_ref(track, start, share, char, s):
     """The computer karts' time over a stretch: (lap time of set s on the track * share of the
-    lap time over the stretch + standing loss of the set) * factor of the character (None: 1, the player's choice).
+    lap time over the stretch + standing loss of the set) * factor of the character (None: 1, the player's choice). At least the
+    full-throttle limit (challenge_flat) of the driver, None: of the Moorhuhn.
     s: a column of the pace tables (challenge_day_tuning); 0 when it is not measured."""
     laps, loss = challenge_pace_laps(track), CH_PACE_LOSS + CH_PACE_PRESET_LOSS
     if not laps[s]:
@@ -183,7 +199,9 @@ def challenge_ref(track, start, share, char, s):
         return cum[j] + (p * 64 - j) * (cum[j + 1] - cum[j])
     e = _f32(start + share)
     part = c(e - 1.0) + 1.0 if e >= 1.0 else c(e)
-    return ((part - c(start)) * laps[s] + loss[s]) * (1.0 if char is None else CH_PACE_CHAR[char])
+    ref = ((part - c(start)) * laps[s] + loss[s]) * (1.0 if char is None else CH_PACE_CHAR[char])
+    pace, begin = challenge_flat(s, char or 0)
+    return max(ref, share * CH_PATHS[track] * pace + begin)
 
 
 def _draw_set(seed, day=0, preset=TUNE_PRESET_DEFAULT):

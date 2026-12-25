@@ -745,7 +745,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   (0x8851F8) instead: the driver of the best time (`ch_ghostchar`). *Rennen wiederholen* builds the cars' models again without a load
   (0x437048). There the phantom takes `CH_BESTCHAR` too, because the last run can have another driver (`ch_ghostcar`).
 - **Medals.** The draw also computes the three medal times and keeps them at 0x885180. The
-  reference time is ((C_t(start + share) − C_t(start)) × LAP[t][s] + LOSS[s]) × CHAR[c]. The column s (`CH_SET`) is a set
+  reference time is ((C_t(start + share) − C_t(start)) × LAP[t][s] + LOSS[s]) × CHAR[c], but at least FLAT (below). The column s (`CH_SET`) is a set
   (0 to 63) or 64 + a preset. CHAR counts only for a daily challenge: on *Zufall* the medals are the same for every driver. A
   preset's LAP is `CH_PACE_PRESET` × `CH_PACE_REACH` (1.00 to 1.22, so that gold stays in reach). Two pairs have LAP = 0. That gives three
   medal times of 0, and then every page, the HUD and the result leave the medals out.
@@ -754,7 +754,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   table `ch_cum_row` gives the row of `ch_cum_tab` for each track and column. Each medal is the reference × 0.90, 1.00 and
   1.12, rounded to hundredths n. The patch stores (n + 0.99) / 100, because the game's time text
   cuts the hundredths: a float a hair below n would show n − 1. A run wins a medal exactly when
-  its own time shows n or less. `challenge_medals()` in the patcher does the same in Python. The
+  its own time shows n or less. `challenge_medals()` in the patcher does the same in Python. FLAT = metres × `ch_flat_pace`[s][c] +
+  `ch_flat_start`[s] is a full-throttle run of the driver c (0 on *Zufall*), times 1.035 / 0.90 (`CH_FLAT_MARGIN`): gold is at least 1.035 of
+  that run. The speed is `top_speed()`, or the karts' fastest lap average / 0.97 where that is higher. `CH_FLAT_START` is the standing start
+  minus one Powerdose, from the force model (`can_model.py --tables` in the sandbox tools). The
   result compares the run's time with each medal (time ≤ medal wins) and shows text 173 to 175,
   or text 176 with the bronze time.
 - **Cheering.** At the finish, the game sets a flag when the player's place is under 3 (0x406B55).

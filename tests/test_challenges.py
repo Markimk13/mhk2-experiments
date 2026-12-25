@@ -8,7 +8,8 @@ from unittest import mock
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import (CH_CHAR_OUT, CH_DAY_PRESETS, CH_DRAW_VERSION, CH_LENGTHS, CH_PAIR_OUT, CH_PATHS, CH_SEED_COUNT,
+from mhk2patch.consts import (CH_CHAR_OUT, CH_DAY_PRESETS, CH_DRAW_VERSION, CH_FLAT_MARGIN, CH_FLAT_START, CH_LENGTHS, CH_PAIR_OUT,
+                              CH_PATHS, CH_SEED_COUNT,
                               CH_SEED_FIRST, CH_SET_COUNT, CH_STARTS, CH_N_PRESETS, CH_PACE_OWN, CH_PACE_PRESET, CH_PRESET_OUT,
                               CH_PRESETS, TUNE_PRESETS)
 
@@ -133,6 +134,34 @@ class Draws(unittest.TestCase):
                         ratios.append(model.challenge_draw(seed, 0, k)[2] * CH_PATHS[t] / gold * 3.6 / top)
         self.assertLess(max(ratios), 1.25)
         self.assertLess(sum(x > 1.05 for x in ratios) / len(ratios), 0.1)
+
+    def test_flat_limit(self):
+        """No gold is faster than CH_FLAT_MARGIN times a full-throttle run of the driver with one Turbodose: random challenges with every
+        preset that its top speed on the flat describes. On the others the computer karts drive faster than it, and their pace counts."""
+        tops = [model.top_speed(TUNE_PRESETS[k][1]) for k in CH_PRESETS]
+        light = {k for k in CH_PRESETS if model.challenge_flat(CH_SET_COUNT + k)[0] * 0.9 / CH_FLAT_MARGIN * tops[k] < 0.999}
+        self.assertEqual({TUNE_PRESETS[k][0] for k in light},
+                         {"50 cc", "100 cc", "Rallye", "Federgewicht", "Federleicht", "300 cc", "Schnecke", "Wahnsinn",
+                          "Jupiter"})
+        for t in range(8):
+            for k in CH_PRESETS:
+                for r in range(0, 100000, 4999):
+                    _, _, share = model.challenge_draw((t + 1) * 100000 + r, 0, k)[:3]
+                    gold = model.challenge_medals((t + 1) * 100000 + r, 0, k)[0]
+                    if gold and k not in light:
+                        run = share * CH_PATHS[t] / tops[k] + CH_FLAT_START[CH_SET_COUNT + k]
+                        self.assertGreater(gold, CH_FLAT_MARGIN * run - 0.01, (t, k, r))
+        self.assertAlmostEqual(model.challenge_medals(810866, 0, 2)[0], 29.66, 2)          # level 2: 28.63 without the limit
+
+    def test_flat_limit_of_the_driver(self):
+        """With 150 cc at full throttle the Kroet needs longer than the Moorhuhn, in a daily challenge only."""
+        col, args = CH_SET_COUNT + 2, (7, 0.2, 0.6)
+        times = [model.challenge_ref(*args, char, col) for char in range(7)]
+        self.assertEqual(max(times), times[5])
+        self.assertGreater(times[5], 1.08 * times[0])
+        for col in range(CH_SET_COUNT + CH_N_PRESETS):
+            pace = [model.challenge_flat(col, char)[0] for char in range(7)]
+            self.assertEqual(min(pace), pace[0])
 
     def test_pace_rows(self):
         """The row of ch_cum_tab: the track's own for each set and most presets, a row of its own per pair of CH_PACE_OWN."""

@@ -28,6 +28,8 @@ per class, --geo k=v,... sets its values for every kart, --geo-kart N:k=v,... fo
 --cans gives every computer kart a power can ("Powerdose", car+270h = 7) whenever it holds no
 power-up and none is active; the computer karts fire it themselves (as in a race with item
 boxes). Prints how many cans they fired. For the challenges, which give the player one can.
+--can-gap S: with --cans, the next can comes S seconds after the last one ended (0 without it), so that each
+can is seen on its own; the tool presses their fire flag (controller +22h), because they themselves wait up to 30 s.
 --skip-box K@T adds 1 to the wrap counter car+230h of kart K at race time T (repeatable), as
 if the kart had passed path progress 0 without entering the start box (issue #34). Every lap
 the game counts (car+264h) is printed as "lap: kart K lap N at T".
@@ -95,6 +97,7 @@ def main():
     ap.add_argument("--thr", default=None)
     ap.add_argument("--df-speed", type=float, default=None)
     ap.add_argument("--cans", action="store_true")
+    ap.add_argument("--can-gap", type=float, default=0.0)
     ap.add_argument("--char", type=int, default=None)
     ap.add_argument("--skip-box", action="append", default=[])
     ap.add_argument("--chars-on", default=None)   # "Pro Fahrer" on, "An" of the 7 characters as 0/1 digits (1.14, #41)
@@ -289,6 +292,7 @@ def main():
     stop_at = None
     fired = [0] * len(cars)
     was_can = [False] * len(cars)
+    can_next = [0.0] * len(cars)
     skips = [(int(k), float(t)) for k, t in (x.split("@") for x in a.skip_box)]
     laps = [H.u32(h, c + 0x264) for c in cars]
     wall0 = time.time()
@@ -324,9 +328,13 @@ def main():
             if a.cans and i:
                 if active == 7 and not was_can[i]:
                     fired[i] += 1
+                if was_can[i] and active != 7:
+                    can_next[i] = rt + a.can_gap
                 was_can[i] = active == 7
-                if held == -1 and active == -1:
+                if held == -1 and active == -1 and rt >= can_next[i]:
                     r.write(c + 0x270, struct.pack("<i", 7))
+                if a.can_gap and held == 7 and active == -1 and ctls[i]:
+                    r.write(ctls[i] + 0x22, b"\1")
             prog = f32(h, c + 0x220)
             cl = struct.unpack("<4f", H.read(h, ctls[i] + 0x14, 12) + H.read(h, ctls[i] + 0x88, 4)) if ctls[i] else (0, 0, 0, 0)
             surf = [struct.unpack_from("<i", w, k * 0x84 + 0x14)[0] for k in range(4)]

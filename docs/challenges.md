@@ -190,10 +190,12 @@ page and on the result page. Without a medal, it stays white.
 The times come from races of computer karts on the same track with the same tuning values. A
 good run with the power can is about as fast as these computer karts, and that wins silver. For
 gold, you need a run that is 10 % faster. With slow presets, the computer karts already drive at full speed nearly
-everywhere. There, the medal times are longer, so that you can reach gold.
+everywhere. There, the medal times are longer. No gold time is faster than a run at full speed
+with one power can.
 
 - **Daily.** The times also depend on the driver of the day.
-- **Random.** Each preset has its own times. They are the same for every driver.
+- **Levels and Random.** Each preset has its own times. They are the same for every driver. With slow presets, a fast driver
+  helps: *Moorhuhn*, *Lesshuhn* and *Snowman* (*Schneemann*) have the highest top speeds, *Kröt* the lowest.
 
 On two pairs of preset and track, the computer karts drive too badly for fair times. A challenge with such a pair has no
 medals, and your driver always cheers at its finish:
@@ -336,7 +338,26 @@ practice, the best runs of 7 saved challenges took 0.77 to 0.93, so the medals b
 
 With slow presets, gold at 0.90 was impossible on many stretches. So the patch raises the computer karts' lap time for these
 pairs, by 1 to 22 % (the most for *Snail* on Island). The limit is the top speed on a flat road or the best parts of
-all computer karts, whichever is faster. No gold is faster than this limit.
+all computer karts, whichever is faster.
+
+This limit was not enough for long stretches at full speed. It left out the standing start, and it did not count what the power can gives.
+On *Level 2* (*150 cc* on Swamp, 1459 m), gold needed 183 km/h on average, with a top speed of 180 km/h. So the patch also computes
+a run at full speed over each stretch: the top speed, the standing start and one power can. The computer karts' time that counts for
+the medals is at least so long that gold is 3.5 % slower than this run. This changes three levels by more than 0.1 seconds:
+
+| Level | Preset, track | Gold before | Gold now |
+| --- | --- | --- | --- |
+| 2 | *150 cc*, Swamp | 28.63 s | 29.66 s |
+| 6 | *Jupiter*, Mine | 19.19 s | 20.25 s |
+| 11 | *200 cc*, Swamp | 26.66 s | 27.59 s |
+
+The time that one power can saves depends on the preset. The patch's formula gives these values for a flat road at top speed: 1.5 seconds
+with *150 cc*, 0.6 seconds with *200 cc*, and 2.6 seconds with *300 cc* and *Rocket* (*Rakete*). Right after the start, a power can saves
+about 2.3 seconds with *150 cc*.
+
+The limit makes 6 % of all stretches with a preset easier, by up to 9 %. They are on Moorhuhn X, Swamp, Mine and Castle, with *50 cc* to
+*250 cc*, *Snail*, *Jupiter* and other slow presets. No medal time became harder. The limit also counts for random tuning values. A daily challenge uses the top speed of its driver:
+at full speed, *Kröt* needs 13 % longer than *Moorhuhn* with *150 cc*.
 
 *Maximum Energy* is not in the challenges. On six of the eight tracks, the computer karts drive too badly with it for fair times.
 

@@ -4,6 +4,7 @@ usage: pace_reach.py <pace dir> [more dirs] [--tables]
 The limit of a stretch: the faster one of the flat top speed (mean of the drivers) over its whole length and the computer
 karts' best pieces (per 1/64 lap the 5 % quantile of all passes). The standing start is left out: the power can, which the karts
 do not have, makes up for it. A gold time below the limit is out of reach.
+For full-throttle stretches that was too lenient (user, 2026-12-25): the limit with the start and the can is challenge_flat, medal_limit.py.
 Per preset and track: gold / limit over the draw's stretches, the lowest and the share of stretches below 1, with the
 patcher's tables as they are. --tables: without CH_PACE_REACH, and the line CH_PACE_REACH that keeps every gold
 above the limit.
@@ -36,6 +37,7 @@ def main():
     if tables:
         args.remove("--tables")
         model.CH_PACE_REACH = ((1.0,) * P.CH_N_PRESETS,) * 8
+        model.challenge_flat = lambda *a: (0.0, 0.0)          # the full-throttle limit comes on top (medal_limit.py)
     runs = PP.merged(args)
     n = total = 0
     reach = [[1.0] * P.CH_N_PRESETS for _ in range(8)]

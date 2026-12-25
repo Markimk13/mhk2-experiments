@@ -2,6 +2,7 @@
 
 usage: stretch_pace.py <out dir> [--seconds 75] [--folders game,game2,game3] [--sets 0-63]
                        [--tracks 0,1,..] [--pairs s:t,s:t,..] [--char N] [--keep-csv] [--exe c5_new60.exe]
+                       [--cans GAP]
 --sets: columns of the pace tables (CH_SET): 0..63 the tuning sets, 64..83 the presets (64 + the
 preset's number); "presets" = 64-83.
 --pairs: these pairs of set and track in place of --sets x --tracks.
@@ -10,6 +11,9 @@ flying lap too; more for slow values: AUTO_LAPS laps at 0.75 of the slowest driv
 --char N: the player's character (it stands on the grid, the other six drive); without it
 (set + track) % 7.
 --exe: the build in each game folder (default c5_new60.exe).
+--cans GAP: the computer karts get Turbodosen (ai_race.py --cans --can-gap GAP), and each kart gets "cans", a list of
+[progress on the scale of "cross", time, speed when it fired, highest speed within 5 s]. can_gain.py compares such races with the
+ones without.
 
 For the medals of the challenges (issue #35). Each run is a championship race in the tuning
 class with one set of challenge_sets() on one track: the six computer karts drive the learned
@@ -72,16 +76,16 @@ def reduce_csv(path):
             if not k:
                 continue
             karts.setdefault(k, []).append((float(r["t"]), float(r["pathprog"]),
-                                            math.sqrt(float(r["vx"]) ** 2 + float(r["vz"]) ** 2)))
+                                            math.sqrt(float(r["vx"]) ** 2 + float(r["vz"]) ** 2), int(r["pu"]) == 7))
     out = []
     for k in sorted(karts):
         rows = karts[k]
         p0 = rows[0][1]
-        t_move = next((t for t, _, v in rows if v > 0.5), None)
+        t_move = next((t for t, _, v, _ in rows if v > 0.5), None)
         cum, last, best = 0.0, p0, 0.0
         nxt = math.floor(p0 * N) + 1           # the next grid point, in 1/64 laps from progress 0
-        cross = []
-        for t, p, _ in rows:
+        cross, cans, was = [], [], False
+        for i, (t, p, v, can) in enumerate(rows):
             d = p - last
             d -= round(d)                      # wrapped into -0.5..0.5
             cum += d
@@ -91,7 +95,13 @@ def reduce_csv(path):
                 while p0 + best >= nxt / N:
                     cross.append([nxt, round(t, 4)])
                     nxt += 1
+            if can and not was:
+                top = max(r[2] for r in rows[i:] if r[0] <= t + 5)
+                cans.append([round((p0 + cum) * N, 3), round(t, 4), round(v, 2), round(top, 2)])
+            was = can
         out.append({"kart": k, "p0": round(p0, 6), "t_move": t_move, "cross": cross})
+        if cans:
+            out[-1]["cans"] = cans
     return out
 
 
@@ -107,7 +117,7 @@ def fresh_settings(folder):
     open(os.path.join(folder, "settings.dat"), "wb").write(d)
 
 
-def run_one(exe, out, s, track, values, seconds, keep, char=None):
+def run_one(exe, out, s, track, values, seconds, keep, char=None, cans=None):
     name = os.path.join(out, "pace_s%02d_t%d" % (s, track))
     if os.path.exists(name + ".json"):
         return "s%02d t%d: exists" % (s, track)
@@ -116,7 +126,8 @@ def run_one(exe, out, s, track, values, seconds, keep, char=None):
     r = subprocess.run([sys.executable, os.path.join(HERE, "ai_race.py"), exe, csv_path, "--seconds", str(seconds),
                         "--mode", "1", "--cls", "5", "--track", str(track),
                         "--tune", ",".join(str(v) for v in values), "--tempo", "100", "--improved", "6",
-                        "--physics60", "--char", str((s + track) % 7 if char is None else char)], capture_output=True, text=True)
+                        "--physics60", "--char", str((s + track) % 7 if char is None else char)]
+                       + ([] if cans is None else ["--cans", "--can-gap", cans]), capture_output=True, text=True)
     if not os.path.exists(csv_path):
         return "s%02d t%d: NO DATA %s" % (s, track, (r.stdout + r.stderr).strip()[-200:])
     karts = reduce_csv(csv_path)
@@ -139,6 +150,7 @@ def main():
     tracks = parse_range(opt(args, "--tracks", "0-7"))
     pairs = opt(args, "--pairs", None)
     char = opt(args, "--char", None)
+    cans = opt(args, "--cans", None)
     exe_name = opt(args, "--exe", "c5_new60.exe")
     keep = "--keep-csv" in args
     if keep:
@@ -160,7 +172,7 @@ def main():
                     return
                 s, t = queue.pop(0)
             sec = auto_seconds(t, all_sets[s]) if seconds == "auto" else float(seconds)
-            line = run_one(exe, out, s, t, all_sets[s], sec, keep, None if char is None else int(char))
+            line = run_one(exe, out, s, t, all_sets[s], sec, keep, None if char is None else int(char), cans)
             with lock:
                 print(line, flush=True)
                 log.write(line + "\n")

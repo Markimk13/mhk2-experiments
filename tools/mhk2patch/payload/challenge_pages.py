@@ -193,11 +193,16 @@ def emit_draw(a):
     a.raw("D8 8C 8D " + _le(disp), "fmul        dword ptr [ebp+ecx*4+%08Xh]" % disp)
     disp = tdisp(a, "ch_pace_loss")
     a.raw("D8 84 85 " + _le(disp), "fadd        dword ptr [ebp+eax*4+%08Xh]" % disp)
-    ins(a, f"cmp [ebp+{at(a, CH_DAY)}],0; je ch_medals_any")                        # who drives a random one splits nothing
-    a.raw("8B 43 58", "mov         eax,dword ptr [ebx+58h]")
-    disp = tdisp(a, "ch_pace_char")
-    a.raw("D8 8C 85 " + _le(disp), "fmul        dword ptr [ebp+eax*4+%08Xh]" % disp)
-    a.label("ch_medals_any")
+    ins(a, f"xor edx,edx; cmp [ebp+{at(a, CH_DAY)}],0; je ch_medals_any; mov edx,[ebx+0x58]",      # who drives a random one splits nothing
+        f"fmul [ebp+edx*4+{at(a, 'ch_pace_char')}]",
+        # never faster than a full-throttle run of the driver (random: the Moorhuhn) with one Turbodose
+        f"ch_medals_any:; mov ecx,[ebx+0x20]; fld [ebp+{at(a, CH_LEN)}]; fmul [ebp+ecx*4+{at(a, 'ch_paths')}]",
+        f"imul ecx,eax,7; add ecx,edx; fmul [ebp+ecx*4+{at(a, 'ch_flat_pace')}]; fadd [ebp+eax*4+{at(a, 'ch_flat_start')}]")
+    a.raw("D8 D1", "fcom        st(1)")
+    fpu_flags(a, 0x01)
+    a.jcc_short("jne", "ch_medals_karts")                                    # the longer one stays
+    a.raw("D9 C9", "fxch        st(1)")
+    ins(a, "ch_medals_karts:; fstp st(0)")
     for k in range(3):
         if k < 2:
             a.raw("D9 C0", "fld         st(0)")

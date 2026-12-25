@@ -87,7 +87,7 @@ CH_PACE_PRESET_LOSS = (1.47, 1.79, 2.36, 1.23, 1.10, 0.79, 0.70, 0.85, 1.04, 0.9
     0.82, 1.23)
 # The medals' lap is the measured one times this. The slow presets drive at full speed nearly everywhere, there the computer
 # karts leave no 10 % for gold: without it gold was out of reach on 17 % of the stretches (Schnecke: nearly all). With it no
-# gold needs more than the flat top speed or the karts' best pieces, whichever is faster (the can makes up for the start).
+# gold needs more than the flat top speed or the karts' best pieces, whichever is faster. The start and the can: CH_FLAT_MARGIN below.
 CH_PACE_REACH = (
     (1.09, 1.07, 1.04, 1.05, 1.05, 1.00, 1.00, 1.01, 1.00, 1.00,
      1.08, 1.05, 1.00, 1.03, 1.13, 1.00, 1.00, 1.00, 1.04),
@@ -236,6 +236,23 @@ CH_OFFERS = (
 )
 assert all(len(rows) == CH_OFFER_ROWS and all(len(set(row)) == CH_N_OFFERS for row in rows) for rows in CH_OFFERS)
 CH_PACE_COLS = CH_SET_COUNT + CH_N_PRESETS          # a row of the table in the game: the sets, then the presets (CH_SET)
+# The medals' reference is never faster than a full-throttle run over the stretch (user, 2026-12-25: gold is harder with slow presets, and
+# the Turbodose gives them less; level 2, 150 cc on Sumpf, asked for 183 km/h on average at a top speed of 180). Such a run =
+# metres / speed + CH_FLAT_START, and gold is at least CH_FLAT_MARGIN times it. Speed: the driver's top speed on the flat; where the
+# computer karts drive faster than that (light karts with a strong engine: 300 cc, Rallye, Jupiter), their fastest lap average / CH_FLAT_KARTS. A
+# random challenge counts the Moorhuhn (none is faster), a daily one the driver drawn: with 150 cc the Kröt needs 13 % longer at full
+# throttle, CH_PACE_CHAR has 2 %. The user's best runs of levels 1 to 5 took 1.00 to 1.06 times this run, level 2 1.03.
+# CH_FLAT_START: per set, then per preset, the seconds that the standing start costs minus what one Turbodose saves (can_model.py --tables).
+CH_FLAT_MARGIN, CH_FLAT_KARTS = 1.035, 0.97
+CH_FLAT_START = (
+    -1.19, -2.13, -3.59, -2.28, -5.65, -2.37, -0.72, -4.20, -1.18, -1.23, -1.79, -1.36, -1.05, 1.02, -2.85, -4.79,
+    -0.77, -1.55, -1.68, -2.66, 1.11, 0.61, -0.51, -0.38, -0.16, -1.53, 0.49, -4.19, -2.69, -1.33, -1.21, -1.45,
+    -1.89, -3.57, -0.68, 0.28, -3.78, -2.11, -1.79, 0.03, -0.26, -3.03, -2.40, -1.96, -3.08, -0.97, -1.16, -1.28,
+    -2.00, -2.15, -1.83, -5.60, -2.39, -1.36, -1.96, 0.11, -2.38, -1.67, -2.88, -2.06, -1.96, -1.97, -1.24, -2.41,
+    -0.55, -0.50, -0.49, 0.24, 0.22, -0.95, -1.06, -2.07, -0.35, -3.20, 0.73, -1.05, -3.57, -1.92, -0.81, -2.93,
+    0.14, -0.67, -0.71,
+)
+assert len(CH_FLAT_START) == CH_PACE_COLS
 assert len(CH_PACE_PRESET) == len(CH_PACE_REACH) == len(CH_PRESET_OUT) == len(CH_CHAR_OUT) == len(CH_PATHS)
 assert all(len(laps) == CH_N_PRESETS for laps in CH_PACE_PRESET + CH_PACE_REACH + (CH_PACE_PRESET_LOSS,))
 assert all(len(shape) == 64 and CH_PACE_PRESET[t][k] for (t, k), shape in CH_PACE_OWN.items())

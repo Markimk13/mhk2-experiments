@@ -3,7 +3,8 @@ import math
 import struct
 
 from ..consts import *
-from ..model import challenge_pace_cum, challenge_pace_laps, challenge_pace_rows, challenge_sets, limit_table, top_const, trophy_step
+from ..model import (challenge_flat, challenge_pace_cum, challenge_pace_laps, challenge_pace_rows, challenge_sets,
+                     limit_table, top_const, trophy_step)
 from ..version import PATCH_VERSION
 from .common import *
 from .list_slots import LST_TAB
@@ -271,6 +272,11 @@ def emit_challenge_data(a):
     a.data(struct.pack("<%df" % CH_PACE_COLS, *CH_PACE_LOSS, *CH_PACE_PRESET_LOSS), "float: medals, standing start per tuning set, then preset")
     a.label("ch_pace_char")
     a.data(struct.pack("<7f", *CH_PACE_CHAR), "float: medals, factor per character")
+    a.label("ch_flat_pace")
+    a.data(b"".join(struct.pack("<7f", *(challenge_flat(col, char)[0] for char in range(CHARS))) for col in range(CH_PACE_COLS)),
+           "float: medals, seconds per metre at full throttle, 7 drivers per tuning set, then preset")
+    a.label("ch_flat_start")
+    a.data(struct.pack("<%df" % CH_PACE_COLS, *(challenge_flat(col)[1] for col in range(CH_PACE_COLS))), "float: medals, standing start minus one Turbodose, per column")
     a.label("ch_cum_tab")
     a.data(b"".join(struct.pack("<65f", *cum) for cum in challenge_pace_cum()),
            "float: medals, share of the lap time up to each 1/64 of the path, 65 per track, then per pair of CH_PACE_OWN")
