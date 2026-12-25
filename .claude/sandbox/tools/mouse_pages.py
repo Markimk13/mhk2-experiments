@@ -4,7 +4,7 @@ builds without keys, focus or mouse of the user. Belongs in .claude/sandbox/tool
 usage: mouse_pages.py <out dir> mouse|keys|ways|own|buttons [page hex ...]
   mouse  (ghost_mouse.exe) every page opened with the mouse beside its items (nothing selected) and by clicks: the names and
          texts beside the items must be there at once, not only when the mouse comes over a row; clicks through the tabs
-  keys   Q and E on the four tabs and on the three of the challenges: the tab before, the next one, round; held: once; from
+  keys   Q and E on the four tabs and on the five of the challenges: the tab before, the next one, round; held: once; from
          a row the cursor goes to the tab, a button ("Zufall", "Standardwerte", "Weiter") stays selected
   ways   every item of every page (or of those given), every arrow key: while there is an item that way, the key must lead that
          way, not back. Left and right on a button stay in its line, round its ends; from a button alone in its line they lead to the
@@ -28,7 +28,7 @@ check = S.check
 OPEN = lambda: {"Tuning": P.PAGE_TUNING, "Kart": P.PAGE_KART, "Tab Tuning": P.PAGE_ERW, "Tab Gegner": P.PAGE_OPP, "Tab Items": P.PAGE_ITEMS,
                 "Tab Reset": P.PAGE_RESET, "Liste Fahrer": P.PAGE_FIGL, "Fahrer": P.PAGE_CHARS, "Liste Items": P.PAGE_ITML,
                 "Items": P.PAGE_ITEMD, "Varianten": P.PAGE_VARS, "Einstellungen": 1, "Herausforderung": P.PAGE_CH,
-                "Gespeicherte": P.PAGE_CHL, "Meisterschaft": C.PAGE_CHAMP, "Statistik": P.PAGE_STATS, "Erfolge": P.PAGE_ACH, "Klassen": P.PAGE_CLASS}
+                "Gespeicherte": P.PAGE_CHL, "Level": P.PAGE_LV, "Zu zweit": P.PAGE_TP, "Meisterschaft": C.PAGE_CHAMP, "Statistik": P.PAGE_STATS, "Erfolge": P.PAGE_ACH, "Klassen": P.PAGE_CLASS}
 
 
 def ready(g):
@@ -179,11 +179,12 @@ def keys(g, out, pages):
     g.page(P.PAGE_CH)
     time.sleep(0.6)
     where = lambda: (g.menu_state(), C.sel(g))
-    ways = [(P.PAGE_CH, P.CH_TAB_DAILY), (P.PAGE_CH, P.CH_TAB_RANDOM), (P.PAGE_CHL, P.CHL_ITEM_TAB0 + P.CH_TAB_LIST)]
+    ways = [(P.PAGE_LV, P.CHL_ITEM_TAB0 + P.CH_TAB_LEVEL), (P.PAGE_CH, P.CH_TAB_DAILY), (P.PAGE_CH, P.CH_TAB_RANDOM), (P.PAGE_CHL, P.CHL_ITEM_TAB0 + P.CH_TAB_LIST),
+            (P.PAGE_TP, P.CHL_ITEM_TAB0 + P.CH_TAB_TWO)]
     n = [k for k, x in enumerate(ways) if x == where()] or [0]
     n = n[0]
-    for key, way in ((e, 1),) * 4 + ((q, -1),) * 5:
-        n = (n + way) % 3
+    for key, way in ((e, 1),) * 6 + ((q, -1),) * 7:
+        n = (n + way) % len(ways)
         tap(g, key)
         time.sleep(0.2)
         check("challenges, %s" % ("E" if way > 0 else "Q"), where(), ways[n])
@@ -292,7 +293,7 @@ def ways(g, out, pages, own=False):
                     time.sleep(0.4)
                     continue
                 now = C.sel(g)
-                if now == n and (page, way) in ((P.PAGE_CHL, "down"), (P.PAGE_ACH, "down")):
+                if now == n and (page, way) in ((P.PAGE_CHL, "down"), (P.PAGE_LV, "down"), (P.PAGE_ACH, "down")):
                     continue                                          # the last row of a list that scrolls
                 if aside:                                             # in the line, round its ends
                     order = sorted(line, key=lambda k: items[k][1])

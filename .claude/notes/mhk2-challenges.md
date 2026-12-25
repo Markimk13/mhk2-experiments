@@ -903,12 +903,12 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
   `menu_markers.py` ok; `nav_test.py` 25; `click_test.py` 6; `e2e_race.py` 4:0:341720 5:0:0 0 problems; `kart_size_test.py` 200 on Insel ok; `combos_fall.py` 7:40:7:4:0 three times ok (19 falls).
   After most of these, only the distance of "Q / E" on *Zufall* and *Gespeicherte* changed; keys (German) and `challenge_tabs.py pages` (English) ran again on that build. `challenge_seeds.py draws` (0 to 2) ran on part A's build.
 - **Trap, the texts**: 304e0ac gave the text ids 109, 195, 229, 269 and 725 another format (`%s` where a number was). An exe from then on with a `text-20.csv` from before it crashes when the challenges open.
-  Release zip and deploy hook always bring both. But the sandbox's own text file is old, and tools on `item_base.Sim` (`combos_fall.py`) do not copy the build's: put the build's text file there first, or the test game dies.
+  Release zip and deploy hook always bring both. The sandbox's own text file is old: tools on `item_base.Sim` (`combos_fall.py`) put the build's there and the old one back (since 2026-12-25); for other tools put it there first, or the test game dies.
 - **`combos_fall.py` in mode 4** can end without a fall: setting the kart down over water may carry it past the finish. Another `--seed` helps.
 - **After a mouse move**, a page opens without a selection for up to 3 s, and left / right do nothing until up or down selects an item. It was so before the tab Level too.
 - **Not checked**: nobody has driven the levels yet; the times rest on computer karts. The order from about level 13 on is a guess of the difficulty.
-- **Tools**: `challenge_levels.py`, `level_table.py`, `challenge_back.py` (new). A trap: `classtest.km_field(name)` without an exe reads the section table of `ghost_new.exe`, which may be an older
-  build; give it the exe that runs (`grid_test`, `hidden_rows`, `hotkeys_test`, `menu_pics`, `stats_test`, `tour_test`, `variants_names` still rely on it).
+- **Tools**: `challenge_levels.py`, `level_table.py`, `challenge_back.py` (new). `classtest.km_field(name)` without an exe reads the section table of
+  the game started last (`ghostlib.Game.last_exe`, since 2026-12-25), and only without a game that of `ghost_new.exe`, which may be an older build.
 
 | Level | Seed | Preset | Track | Metres | Gold | Silver | Bronze | Bronze needs | Top speed | Bronze / best pass | Passes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -962,6 +962,35 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 | 48 | 685685 | Mondrakete | Bergwerk | 1000 | 15.02 | 16.69 | 18.70 | 193 km/h | 333 km/h | 1.20 | 9 |
 | 49 | 776554 | Glatteis | Burg | 1176 | 22.23 | 24.70 | 27.66 | 153 km/h | 211 km/h | 1.24 | 10 |
 | 50 | 292248 | Wahnsinn | Winter | 774 | 14.63 | 16.25 | 18.20 | 153 km/h | 276 km/h | 1.17 | 5 |
+
+## Two players on one PC (1.14, #45 point 6)
+
+- **Rules (user).** One after the other, 1:30 minutes each, the best time counts, a running try may be finished. The starter picks one of the three
+  offers, the other drives the same preset against the starter's phantom. Drivers are free. The better time 1 point, the same time 1 each, no time none. The starter
+  swaps each round. The points and the starter are in the save.
+- **The page** 31h (`PAGE_TP`, tab `CH_TAB_TWO` = 4), items like page 23h: 0 points, 1 to 3 lines, 4 *Seed eingeben*, 5 *Neue Strecke* / *Runde abbrechen*, 6 *Weiter* /
+  *Nächste Runde*, 7 *Zurück*, 8 to 12 tabs, 13 driver, 14 *Punkte zurücksetzen*, 15 seed, 16 to 18 offers. Code: `payload/challenge_two.py`, `challenge_two_page.py`.
+- **State** in KART_MEM: `km_tp` (a round's challenge is drawn), `km_tpoff` (offset from CH_PICK to the driver pick of the player on turn), `km_tpphase` (0, 1, 2 = result),
+  `km_tpseed`, `km_tppreset`, `km_tptime`, `km_tpchar`, `km_tpwin`, `km_tpbase` + `km_tpcur` (the clock), `km_tprun`, `km_tpnote`, `km_tpghost`. `lv_off` clears `km_tp`, so every other
+  tab is safe. Save: `TP_SAVE` = CH_PICK + 8 (marker `2PL1`, points, starter, two driver picks).
+- **What a round changes:** the settings above, `two-1.mhk2`, `two-2.mhk2` and the numbers of driving in the stats (races, km, crashes). `ch_promote` goes to `tp_promote`: no list,
+  no level, no daily entry, no medal, no challenge counter, no streak.
+- **Decisions (Claude, the user may change them).** A fifth tab. A random seed per round, *Neue Strecke* or a typed one. The clock counts driving only. The pause page's way out breaks the
+  round off while there is time, and is *Fertig* once it is up. A round left open lives until the game closes.
+- **What the first run found.** *Nächste Runde* crashed: `play_toggle` overwrites eax, and `tp_update_show` takes eax as the item to select. Reload eax after such a call
+  (`TwoPlayersInput` in the tests looks at every way there). A seed that a tool writes into the name page needs its zero byte: behind a race old bytes lie in the field, and `ch_parse` refuses the text.
+- **Looks.** The points are one line with `<valign center>`, the numbers at 1.1 beside names at 0.8. *Neue Strecke*, *Runde abbrechen* (`TXT_TP_ABORT_PAGE`; the pause page has its own size) and *Nächste Runde* are smaller buttons.
+  With the time up, the race shows *Zeit um* and no time (`HUD_NO_TIME`, `ch_hudtime`). The result shows no top speed, because it depends on the driver, and so `ch_lines` takes `VALUES_CH` without `VALUES_MORE` there
+  (no comma behind the last value).
+- **Is there a phantom?** Ask gp+54h (set at 0x409BCB, once the phantom has loaded). The race start makes the car with +2ACh = 1 (0x409A20) in any case, so `F.ghost_char` names a driver without a phantom too. `tp_find` sets `km_tpghost` to 0
+  when there is no time, so a stale `two-1` / `two-2` file is never used.
+- **GameParameters below +234h** differ after any race: +54h the phantom flag, +5Ch the computer karts' drivers, +74h times, +E4h names, +1A8h places, +1C4h, +1E0h, +1FCh, +218h strengths dealt at each start. They are no settings. The highscores begin at +234h.
+- **Equal** = the same hundredth as shown (`tp_cents`, `two_player_cents`).
+
+Test: `challenge_two.py <build> <out> [look] [keys] [round] [clock] [ends] [save] [reset] [others] [mouse]`. Up to three processes at once, each in its own game folder; `prep` and `--prepared` keep the preparation apart. `challenge_tabs.py`, `challenge_saved.py`, `nav_test.py` and `mouse_pages.py` know the fifth tab; `challenge_back.py` leaves it out (it leads on to the next player). `menu_markers.py` has its pages in `menu` and the race's in `two`; `doc_shots.py --only-ch` makes 37-two-players.png.
+
+- **gp+50h** is the track of the last race, not a setting: a level's race changes it too (0 -> 6), so the test leaves it out.
+- **`e2e_race.py`** needs `E2E_PLANNERS` as the patcher prints it. Without it the test kart does not steer ("no progress"), and the game may end.
 
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
 

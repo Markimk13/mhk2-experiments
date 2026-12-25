@@ -170,6 +170,12 @@ def challenge_page(g, out, driver=3, preset=5):
     g.write(C.NAV_INJ + 4, struct.pack("<f", 1.0))
     time.sleep(0.8)
     g.shot(os.path.join(out, "36-challenge-levels.png"))
+    # 37-two-players.png: the tab of two players at the start of a round, 3 : 2, Weiter selected
+    g.write(g.gp + P.TP_SAVE, struct.pack("<4I", P.TP_MAGIC, 3, 2, 0))
+    F.draw(g, P.CH_TAB_TWO, wait=1.0)
+    g.write(g.menu + 0x148, struct.pack("<i", P.CHL_ITEM_NEXT))
+    time.sleep(0.5)
+    g.shot(os.path.join(out, "37-two-players.png"))
 
 
 def put_levels(n=11):

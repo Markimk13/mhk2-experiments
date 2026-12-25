@@ -120,10 +120,10 @@ def run(g, out, build):
         if k == 0:
             F.show(g, "after a random draw")
             its = items(g)
-            check("eight items: Level, Täglich, Zufall, Gespeicherte, Seed eingeben, Speichern, Weiter, Zurück",
-                  [(t, s) for t, _, s in its[:8]] == [(1, w(s)) for s in ("Level", "Täglich", "Zufall", "Gespeicherte", "Seed eingeben", "Speichern", "Weiter", "Zurück")], repr(its[:8]))
-            check("side by side: x of the items 0..6", [C.item_x(g, n) for n in range(7)]
-                  == list(P.CH_X_TABS + P.CH_X_BOTTOM), repr([C.item_x(g, n) for n in range(7)]))
+            check("nine items: Level, Täglich, Zufall, Gespeicherte, Zu zweit, Seed eingeben, Speichern, Weiter, Zurück",
+                  [(t, s) for t, _, s in its[:9]] == [(1, w(s)) for s in ("Level", "Täglich", "Zufall", "Gespeicherte", "Zu zweit", "Seed eingeben", "Speichern", "Weiter", "Zurück")], repr(its[:9]))
+            check("side by side: x of the items 0..7", [C.item_x(g, n) for n in range(8)]
+                  == list(P.CH_X_TABS + P.CH_X_BOTTOM), repr([C.item_x(g, n) for n in range(8)]))
             check("a random draw shows its seed", any("Seed " + P.challenge_seed_text(g.u32(P.CH_SEED0)) in s for _, _, s in its))
             g.shot(os.path.join(out, "1_page.png"))
         check("draw %d: not saved yet" % k, i32(g, P.CH_SAVED) == -1)
@@ -171,8 +171,8 @@ def run(g, out, build):
     check("its lines below the list", any(F.date_text(day) in s for _, _, s in its) and any(w("Gold") in s for _, _, s in its))
     R, T0 = P.CHL_ROWS, P.CHL_ITEM_TAB0
     check("buttons Seed eingeben, Löschen, Weiter side by side, then Zurück, the tab row",
-          [s for _, _, s in its[R:R + 8]] == [w(s) for s in ("Seed eingeben", "Löschen", "Weiter", "Zurück", "Level", "Täglich", "Zufall", "Gespeicherte")]
-          and [C.item_x(g, n) for n in range(R, R + 3)] == list(P.CH_X_BOTTOM), repr(its[R:R + 8]))
+          [s for _, _, s in its[R:R + 9]] == [w(s) for s in ("Seed eingeben", "Löschen", "Weiter", "Zurück", "Level", "Täglich", "Zufall", "Gespeicherte", "Zu zweit")]
+          and [C.item_x(g, n) for n in range(R, R + 3)] == list(P.CH_X_BOTTOM), repr(its[R:R + 9]))
     check("the tab Gespeicherte selected", C.sel(g) == T0 + P.CH_TAB_LIST, "sel %d" % C.sel(g))
     nav(g, "down")
     check("down from the tab: the first entry", C.sel(g) == 0 and g.u32(P.CHL_SEL) == 0, "sel %d" % C.sel(g))

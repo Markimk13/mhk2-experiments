@@ -3,7 +3,7 @@ game (no keyboard, focus or mouse). The menu writes the selected item's arrows (
 type 1; ◀ ▶ of an arrow item, type 3) in place of the <marker> tags of its text. A text with a
 <scale> and no <marker> tags inside it gets them at full size, outside the text (fn 0x411300).
 
-usage: menu_markers.py <build dir> <out dir> [menu] [results] [race]
+usage: menu_markers.py <build dir> <out dir> [menu] [results] [race] [two]
 
 <build dir>: a patcher output. The tool makes a test build of it in a free game folder and puts the
 build's text-20.csv there while it runs. Parts (default all):
@@ -12,6 +12,7 @@ build's text-20.csv there while it runs. Parts (default all):
            and with one, the challenge tabs, the questions, the name page
   results  the result pages of a championship with 13 karts (10h to 12h) and the trophy page
   race     the pause page of a time trial and of a championship race, the result overlay
+  two      the pause page and the result list of a turn of two players
 
 Prints the number of items per page that a player can select, and of those with a <scale>, and
 every fault. All items go to <out dir>/items_<part>.txt. Ends with RESULT ok or FAIL.
@@ -31,6 +32,7 @@ sys.path.insert(0, TOOLS)
 import challenge_flow as F      # noqa: E402
 import classtest as C           # noqa: E402
 import doc_shots as D           # noqa: E402
+import ghosttest as GT          # noqa: E402
 import pause_look as PL         # noqa: E402
 
 P, G, T = C.P, C.G, C.T
@@ -242,9 +244,52 @@ def part_menu(g):
     look(g, "challenge: the three offers", P.PAGE_CH)
     F.press(g, P.CH_ITEM_LIST, wait=1.0)
     look(g, "challenge: the saved ones", P.PAGE_CHL)
+    two(g)
     g.write(P.CONF_KIND, struct.pack("<I", P.CONF_CHL))
     page(g, "question 1", P.PAGE_CONF)
     page(g, "name entry", P.PAGE_NAME)
+
+
+def two(g):
+    """The tab of two players: the start of a round, the second player, the result; wide points; the question of the reset."""
+    phase = C.km_field("km_tpphase", EXE)
+    for name, n in (("the first player", P.TP_FIRST), ("the second player", P.TP_SECOND), ("the result", P.TP_RESULT)):
+        F.draw(g, P.CH_TAB_TWO, wait=0.6)
+        g.write(g.gp + P.TP_POINTS, struct.pack("<2I", P.TP_MAX, P.TP_MAX))
+        g.write(phase, struct.pack("<I", n))
+        F.press(g, P.CHL_ITEM_TAB0 + P.CH_TAB_LEVEL, wait=0.6)            # (the tab opened again draws the round as it is)
+        F.press(g, P.CHL_ITEM_TAB0 + P.CH_TAB_TWO, wait=0.6)
+        if g.u32(phase) != n:
+            faults.append("two players: phase %d instead of %d" % (g.u32(phase), n))
+        look(g, "two players: " + name, P.PAGE_TP)
+    F.press(g, P.TP_ITEM_RESET, wait=0.6)
+    look(g, "two players: the question of the reset", P.PAGE_CONF)
+    F.press(g, P.CONF_ITEM_NO, wait=0.6)
+
+
+def part_two(g, over):
+    """The pause page and the result pages of a turn, with time left and with the time up."""
+    g.page(P.PAGE_MODE)
+    time.sleep(0.5)
+    F.press(g, P.MODE_ITEM_CH)
+    F.draw(g, P.CH_TAB_TWO)
+    n0, t0 = g.init_count(), time.time()
+    F.press(g, P.CHL_ITEM_NEXT, wait=0.2)
+    while g.init_count() == n0 and time.time() - t0 < 90:
+        time.sleep(0.2)
+    GT.wait_racing(g)
+    if over is not None:
+        g.write(C.km_field("km_tpbase", EXE), struct.pack("<f", P.TP_LIMIT * over))
+        g.write(P.CH_LEN, struct.pack("<f", 0.006))
+        g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 1.0))
+        F.finish_state(g)
+        g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 0.0))
+        g.select(0)
+        time.sleep(0.8)
+        look(g, "two players: the result list, " + ("the time is up" if over else "time left"), 0x0F, g.overlay())
+        return
+    menu, number = PL.pause(g)
+    look(g, "two players: pause", number, menu)
 
 
 def part_results(g):
@@ -293,7 +338,8 @@ def part_overlay(g):
 
 
 PARTS = {"menu": (part_menu,), "results": (part_results,),
-         "race": (lambda g: part_pause(g, 0), lambda g: part_pause(g, 1), part_overlay)}
+         "race": (lambda g: part_pause(g, 0), lambda g: part_pause(g, 1), part_overlay),
+         "two": (lambda g: part_two(g, None), lambda g: part_two(g, 0), lambda g: part_two(g, 1))}
 
 
 def main():

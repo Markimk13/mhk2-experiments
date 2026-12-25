@@ -2,7 +2,7 @@
 sandbox game. No keyboard, focus or mouse.
 usage: challenge_back.py <build dir> <out dir> [back] [order] [modes] [map0] [map1] [map2]     (German or English build)
 
-back    a race from each tab, out of it by the result list and by the pause page: the same tab, entry, seed, preset and driver;
+back    a race from each tab but Zu zweit, out of it by the result list and by the pause page: the same tab, entry, seed, preset and driver;
         "Zurück" gives the player's own settings back.
 order   right / left on the row "Vorlage": the order of the tuning page, round both ways; the values under it: the changed ones.
 modes   a time trial and a championship race: the pause page still says "Hauptmenü" and leads to the main menu.
@@ -92,7 +92,7 @@ def player(g):
 def back(g, out):
     player(g)
     own = F.settings_of(g)
-    for tab in range(P.CH_TABS):
+    for tab in range(P.CH_TAB_TWO):                         # (Zu zweit leads on to the next player: challenge_two.py)
         for way in ("result", "pause"):
             name = "tab%d_%s" % (tab, way)
             F.put_pick(g, 14, 2)

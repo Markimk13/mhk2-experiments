@@ -65,9 +65,9 @@ def run(g, out):
     check("challenge page: down from the tab to Weiter, right round its row, down leads to Zurück and round to the active tab",
           seen == [P.CH_ITEM_NEXT, P.CH_ITEM_SEED, P.CH_ITEM_SAVE, P.CH_ITEM_NEXT, P.CH_ITEM_BACK, P.CH_ITEM_SAVE, P.CH_ITEM_BACK,
                    P.CH_ITEM_DAILY], repr(seen))
-    key(g, "left")
-    key(g, "left")
-    check("... left twice from the tab Täglich: round to the tab Gespeicherte (the list page)",
+    for _ in range(3):                                           # (Level, Zu zweit, Gespeicherte)
+        key(g, "left")
+    check("... left three times from the tab Täglich: round to the tab Gespeicherte (the list page)",
           (g.menu_state(), C.sel(g)) == (P.PAGE_CHL, P.CHL_ITEM_TAB0 + P.CH_TAB_LIST),
           "page %02X sel %d" % (g.menu_state(), C.sel(g)))
     g.page(0)
