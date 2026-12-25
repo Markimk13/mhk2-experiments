@@ -65,7 +65,7 @@ CHL_Y_COUNT, CHL_X_COUNT = 248, 222.0       # right of the row of the driver, be
 CHL_LINES_DY = 32
 # the buttons below the challenge, in the same places on all three tabs (user, 2026-12-23): "Seed eingeben", "Speichern" (on
 # Gespeicherte "Löschen"), "Weiter", and "Zurück" below them; Q and E keep the one selected (ch_keep)
-CH_X_BOTTOM, CH_Y_BOTTOM, CH_Y_BACK = (-245.0, 0.0, 245.0), 510, 550
+CH_X_BOTTOM, CH_Y_BOTTOM, CH_Y_BACK = (-245.0, 14.0, 245.0), 510, 550        # (14: "Gespeichert" beside "Seed eingeben «")
 # the pictures of the track and the driver left and right of the challenge's lines, in the same places on every page
 # that shows the lines (x, y, width, height)
 CH_PICS = ((22.0, 270.0, 92.0, 92.0), (686.0, 270.0, 92.0, 92.0))

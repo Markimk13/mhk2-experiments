@@ -684,6 +684,8 @@ def emit_input(a):
     a.call("ch_save")
     a.call("play_toggle")
     ch_page(a, PAGE_CH)
+    ch_select(a, CH_ITEM_SAVE)                         # grey now, and still selected
+    a.call("sel_keep")
     a.jmp("tune_out")
     a.label("ch_update_go")
     t_active(a)
@@ -824,7 +826,8 @@ def emit_offers(a):
     # the three, a click or Enter the selected one, R another one at random, Entf the first. Enter on the one chosen goes
     # on to the driver. The one taken is drawn and selected. "equal": nothing taken; else the page has to be built anew.
     # Clobbers eax, ecx, edx.
-    ins(a, f"ch_offer_input:; call hot_take; test eax,eax; je ch_offer_keys; cmp eax,{HOT_STD}; mov eax,0; je. ch_offer_set; call ch_offer_cur; mov edx,eax; mov eax,{CH_N_OFFERS}; call random_preset; jmp. ch_offer_set",
+    # (nothing selected, -1: the mouse is beside the items, so a click is no offer)
+    ins(a, f"ch_offer_input:; call hot_take; cmp [esi+0x148],0; jl. ch_offer_none; test eax,eax; je ch_offer_keys; cmp eax,{HOT_STD}; mov eax,0; je. ch_offer_set; call ch_offer_cur; mov edx,eax; mov eax,{CH_N_OFFERS}; call random_preset; jmp. ch_offer_set",
         f"ch_offer_keys:; mov ecx,[ebp+{at(a, NAV_PEND)}]; test ecx,ecx; je ch_offer_select; mov [ebp+{at(a, NAV_PEND)}],0; mov eax,[esi+0x148]; sub eax,[ebp+{at(a, 'km_choff')}]",
         f"add eax,ecx; jns ch_offer_hi; mov eax,{CH_N_OFFERS - 1}", f"ch_offer_hi:; cmp eax,{CH_N_OFFERS}; jb. ch_offer_key; xor eax,eax; jmp. ch_offer_key", "ch_offer_select:")
     t_lea(a, "eax", STR_MENU_SELECT)

@@ -173,7 +173,10 @@ def emit_name_page(a):
 def emit_action_pressed(a):
     """Was an action pressed in this frame (tune_pressed)?"""
     # Was the action pressed in this frame? eax = its name. Returns "equal" if it was.
-    a.label("tune_pressed")
+    # Never "menu select" while a button that has just turned grey is selected (km_gheld).
+    ins(a, f"tune_pressed:; cmp [ebp+{at(a, 'km_gheld')}],0; je tune_pressed_read")
+    t_lea(a, "ecx", STR_MENU_SELECT)
+    ins(a, "cmp eax,ecx; jne tune_pressed_read; test esp,esp; ret", "tune_pressed_read:")
     a.raw("50", "push        eax")
     a.call(INPUT_GET)
     a.raw("8B C8", "mov         ecx,eax")

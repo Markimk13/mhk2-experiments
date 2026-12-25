@@ -1134,8 +1134,14 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Grey buttons** (1.14). A grey button is a label (type 0), so the keys, the mouse and a click pass over it. The game had two that kept the
   selection. *Rennen starten* on the track page changes its type with its text (`track_nav`, 0x41DF10). *Starte Meisterschaft* is added as
   a label (`champ_start`, 0x41BD53). Both look at the start of the text, the game's own grey colour (`grey_text`). *Gespeichert* on the
-  result page becomes a label in `ch_save_text`, and *Rennen wiederholen* is selected. After each input of a page, `sel_fix` moves the
+  result page becomes a label in `ch_save_text`. After each input of a page, `sel_fix` moves the
   selection from a label to the next item above that takes it, else below. Locked levels and achievements stay buttons.
+
+  A button that turns grey while it is selected keeps the selection. `sel_fix` remembers the item, page and menu of the last frame. When
+  the item there was a button and is a grey label now, it makes it a button again (`km_gheld`). *Speichern* notes itself (`sel_keep`), for a
+  mouse that reaches it and clicks in one frame. So the menu draws it as selected (» «, the text in dark orange),
+  and the keys lead on from it. "menu select" is not read in this state (`tune_pressed`, `read_hook`), so Enter and a click do nothing. When
+  the selection leaves the item, it becomes a label.
 - **Lists.** The pages of achievements (25h) and saved challenges (23h) take left and right as
   up and down in their own input. They act as if all entries were visible: ↑ on the first entry
   goes to the page's last item (*Zurück*; on 23h, since 1.14, to the tab row first), ↑ on a

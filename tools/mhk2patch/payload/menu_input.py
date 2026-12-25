@@ -61,31 +61,49 @@ def emit_nav_wrap(a):
     a.label("nav_wrap_done")
     t_store(a, NAV_PEND, 0)
     t_store(a, REP_FIRE, 0)                                  # no repeat outside the menu's frame
-    ins(a, "mov esi,[esp+0x20]; call sel_fix")               # the menu
+    ins(a, "mov esi,[esp+0x20]; call sel_fix")               # the menu; a grey button that is selected
     a.raw("61", "popad")
     a.raw("59", "pop         ecx")
     a.raw("C2 04 00", "ret         4")
 
 
 def emit_grey(a):
-    """A grey button takes no focus: it is a label (type 0), which the keys and the mouse skip."""
-    # Menu esi: a selected label (a button that turned grey, a page that opens on one) passes the selection to the next item
-    # above that can take it, else below. The game's pages and the patch's (nav_wrap). Clobbers eax, ecx, edx.
-    ins(a, f"sel_fix:; mov eax,[esi+0x148]; test eax,eax; jl sel_fix_out; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; mov edx,ecx",
-        "cmp ecx,[esi+0x138]; jae sel_fix_out; test [ecx],1; jne sel_fix_out",
-        f"sel_fix_up:; sub ecx,{MENU_ITEM_SIZE}; cmp ecx,[esi+0x134]; jb sel_fix_down; test [ecx],1; je sel_fix_up; jmp sel_fix_set",
-        f"sel_fix_down:; mov ecx,edx", f"sel_fix_next:; add ecx,{MENU_ITEM_SIZE}; cmp ecx,[esi+0x138]; jae sel_fix_out; test [ecx],1; je sel_fix_next",
-        f"sel_fix_set:; mov eax,ecx; sub eax,[esi+0x134]; xor edx,edx; mov ecx,{MENU_ITEM_SIZE}; div ecx; mov [esi+0x148],eax", "sel_fix_out:; ret")
-    # eax = a text: "equal" when it is one of the game's grey ones ("<color 128 128 128 255>...").
-    ins(a, f"grey_text:; cmp [eax],{GREY_TAG[0]}; jne grey_text_out; cmp [eax+7],{GREY_TAG[1]}", "grey_text_out:; ret")
+    """A grey button takes no focus: it is a label (type 0), which the keys and the mouse skip. Only the one that turns grey
+    while it is selected stays selected until the selection leaves it (km_gheld)."""
+    held, last, real = (f"[ebp+{at(a, name)}]" for name in ("km_gheld", "km_gritem", "km_greal"))
+    page, menu = (f"[ebp+{at(a, name)}]" for name in ("km_gpage", "km_gmenu"))
+    # Menu esi, at the end of each frame's input (nav_wrap; ebp = tune_T). Clobbers eax, ecx, edx.
+    # km_gheld: the grey button stays a button (type 1), so it is drawn as selected and the keys lead on from it; "menu select" is not
+    # read then (tune_pressed, read_hook). Once the selection is elsewhere, it becomes a label.
+    ins(a, f"sel_fix:; cmp {held},0; je sel_fix_look; call sel_same; je sel_fix_look; cmp esi,{menu}; jne. sel_fix_drop; mov eax,[esi+0x140]; cmp eax,{page}; jne sel_fix_drop",
+        f"mov eax,{last}; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; cmp ecx,[esi+0x138]; jae sel_fix_drop; call item_grey; jne sel_fix_drop; mov [ecx],0",
+        f"sel_fix_drop:; mov {held},0; mov {real},0")
+    # the item selected: a button; or a label, and in the last frame a button in this place: it has just turned grey
+    ins(a, f"sel_fix_look:; mov eax,[esi+0x148]; test eax,eax; jl. sel_fix_none; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; cmp ecx,[esi+0x138]; jae. sel_fix_none",
+        f"test [ecx],1; je sel_fix_label; call item_grey; je. sel_fix_store; mov {held},0; jmp. sel_fix_store",
+        f"sel_fix_label:; mov edx,ecx; cmp {real},0; je sel_fix_up; call sel_same; jne sel_fix_up; call item_grey; jne sel_fix_up; mov [ecx],1; mov {held},1; jmp. sel_fix_store")
+    # any other label (a page that opens on one, a row that is hidden now) passes the selection to the next item above that takes it, else below
+    ins(a, f"sel_fix_up:; sub ecx,{MENU_ITEM_SIZE}; cmp ecx,[esi+0x134]; jb sel_fix_down; test [ecx],1; je sel_fix_up; jmp sel_fix_set",
+        f"sel_fix_down:; mov ecx,edx", f"sel_fix_next:; add ecx,{MENU_ITEM_SIZE}; cmp ecx,[esi+0x138]; jae. sel_fix_none; test [ecx],1; je sel_fix_next",
+        f"sel_fix_set:; mov {held},0; mov eax,ecx; sub eax,[esi+0x134]; xor edx,edx; mov ecx,{MENU_ITEM_SIZE}; div ecx; mov [esi+0x148],eax",
+        f"sel_fix_store:; mov eax,[esi+0x148]; mov {last},eax; mov eax,[esi+0x140]; mov {page},eax; mov {menu},esi; mov {real},1; ret",
+        f"sel_fix_none:; mov {held},0; mov {real},0; ret")
+    # "Speichern" was pressed (menu esi, that item selected): it stays selected although it is grey now, also when the mouse came to it and
+    # clicked in one frame. Clobbers eax.
+    ins(a, f"sel_keep:; mov eax,[esi+0x148]; mov {last},eax; mov eax,[esi+0x140]; mov {page},eax; mov {menu},esi; mov {real},1; ret")
+    # "equal": menu esi has the item, page and menu of the last frame selected. Clobbers eax.
+    ins(a, f"sel_same:; cmp esi,{menu}; jne sel_same_out; mov eax,[esi+0x140]; cmp eax,{page}; jne sel_same_out; mov eax,[esi+0x148]; cmp eax,{last}", "sel_same_out:; ret")
+    # "equal": the text of item ecx is a grey button's (a long text, so not inside its std::string). Clobbers eax.
+    ins(a, "item_grey:; mov eax,[ecx+0x20]; and eax,0xFFFFFFF0; jne item_grey_long; inc eax; ret", "item_grey_long:; mov eax,[ecx+0xC]")
+    # eax = a text: "equal" when it is a grey button's: "<color 128 128 128 255>..." (the game's), "<color 160 ...".
+    ins(a, f"grey_text:; cmp [eax],{GREY_TAG[0]}; jne grey_text_out; cmp [eax+7],{GREY_TAG[1]}; je grey_text_out; cmp [eax+7],{GREY_TAG_OWN}", "grey_text_out:; ret")
     # In place of Menu::AddButton for "Starte Meisterschaft" (ecx = menu, [esp+4] = the text): grey while a track of it is locked.
     ins(a, "champ_start:; mov eax,[esp+4]; call grey_text")
     a.jcc_near("je", ADD_LABEL)
     a.jmp(ADD_BUTTON)
-    # In place of Menu::Navigate on the track page (ecx = menu): item 1, "Rennen starten", whose text the page has just set. Grey, it
-    # is a label (the text is long then, so not inside its std::string).
-    ins(a, f"track_nav:; mov edx,[ecx+0x134]; add edx,{MENU_ITEM_SIZE}; mov [edx],1; cmp [edx+0x20],0x10; jb track_nav_go; mov eax,[edx+0xC]; call grey_text; jne track_nav_go; mov [edx],0",
-        "track_nav_go:")
+    # In place of Menu::Navigate on the track page (ecx = menu): item 1, "Rennen starten", whose text the page has just set.
+    ins(a, f"track_nav:; push ecx; mov ecx,[ecx+0x134]; add ecx,{MENU_ITEM_SIZE}; mov [ecx],1; call item_grey; jne track_nav_go; mov [ecx],0",
+        "track_nav_go:; pop ecx")
     a.jmp(MENU_NAVIGATE)
 
 
@@ -215,6 +233,11 @@ def emit_read_and_click(a):
     a.label("read_hook")
     a.raw("55", "push        ebp")
     a.call("tune_base")
+    ins(a, f"cmp [ebp+{at(a, 'km_gheld')}],0; je read_hook_free")              # on a button that has just turned grey: no "menu select"
+    t_lea(a, "eax", STR_MENU_SELECT)
+    ins(a, "cmp eax,[esp+8]; jne read_hook_free; pop ebp")
+    a.raw("D9 EE", "fldz")
+    ins(a, "ret 4", "read_hook_free:")
     t_mov(a, "edx", REP_FIRE)
     a.raw("85 D2", "test        edx,edx")
     a.jcc_short("je", "read_hook_game")
@@ -266,6 +289,7 @@ def emit_read_and_click(a):
     a.call("tune_base")
     t_store(a, NAV_PEND, 0)
     t_store(a, CLK_PEND, 0)
+    ins(a, f"call sel_same; je nav_pre_same; mov [ebp+{at(a, 'km_gheld')}],0", "nav_pre_same:")       # another page or menu by now
     t_mem(a, "89", 6, NAV_MENU, "mov         dword ptr %s,esi")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
     a.raw("85 C0", "test        eax,eax")
@@ -286,6 +310,7 @@ def emit_read_and_click(a):
         if page not in NAV_NOT_PAGES:
             a.raw("83 F9 %02X" % page, "cmp         ecx,%s" % _imm(page))
             a.jcc_short("je", "nav_pre_lr")
+    ins(a, f"cmp [ebp+{at(a, 'km_gheld')}],0; jne nav_pre_lr")          # (no click sound on a grey button)
     # "menu select" read straight (not through tune_pressed, which a test build serves from its
     # one-shot keys: this look must not take the key from the page's input)
     t_lea(a, "eax", STR_MENU_SELECT)

@@ -274,8 +274,8 @@ versions stay.
 - **Challenges:** the length of a stretch changes on every track now. Before, *Fabrik* (factory) always had 882 m, and
   now it has 504 to 882 m. *Täglich* has another track every day. ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44))
   → [Challenges](docs/challenges.md#the-race)
-- **Menu:** grey buttons cannot be selected any more, for example *Rennen starten* (start race) on a locked track. After *Speichern* (save) on
-  the result page of a challenge, *Rennen wiederholen* (repeat race) is selected.
+- **Menu:** grey buttons cannot be selected any more, for example *Rennen starten* (start race) on a locked track. A button that turns grey
+  while it is selected, for example *Speichern* (save), stays selected until you leave it. Grey buttons are as large as the others.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Good to know](docs/good-to-know.md#limits)
 - **Menu:** a button below the tabs of *Erweitert* and *Herausforderung* stays selected when *Q* or *E* switches the tab.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#35](https://github.com/Markimk13/mhk2-experiments/issues/35))

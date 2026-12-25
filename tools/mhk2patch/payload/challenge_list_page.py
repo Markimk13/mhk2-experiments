@@ -633,8 +633,8 @@ def emit_seed_page(a):
     a.call("ch_save")
     a.raw("B9 01 00 00 00", "mov         ecx,1")
     a.call("ch_save_text")
-    ch_select(a, 0)                                       # "Rennen wiederholen": "Gespeichert" takes no focus
     a.call("play_toggle")
+    a.call("sel_keep")
     a.jmp("tune_out")
     a.label("chres_update_game")
     # with a next one (km_chnextk) the game leaves the race from item 2: to start that one. Item 3 leaves it too, to the challenges.

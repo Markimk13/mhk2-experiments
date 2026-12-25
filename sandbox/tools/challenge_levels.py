@@ -450,7 +450,7 @@ def saved(g, out):
     press(g, P.CHL_ITEM_DELETE, wait=0.6)
     e = read_file(CHL)
     check("'Speichern' on level 1: its entry with time and phantom", len(e) == 1 and e[0][1:3] == KEYS[0] and abs(e[0][4] - times(0)[0] + 1) < 0.01 and phantom_file(name(0, "chal")), repr(e))
-    check("... the page says so, 'Weiter' selected", C.items(g, raw=True)[P.CHL_ITEM_DELETE][0] == 0 and C.sel(g) == P.CHL_ITEM_NEXT, repr(state(g)))
+    check("... the page says so, grey and still selected", C.items(g, raw=True)[P.CHL_ITEM_DELETE][2] == C.plain(F.TEXT[P.TXT_CH_SAVED]) and C.sel(g) == P.CHL_ITEM_DELETE, repr(state(g)))
     shot(g, out, "saved_level")
 
 

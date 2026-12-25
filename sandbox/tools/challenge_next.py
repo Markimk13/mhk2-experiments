@@ -327,7 +327,7 @@ def on_pause(g, out, name, kind):
         for n in spots:
             g.write(C.MOUSE_INJ, struct.pack("<3f", 1.0, 352.0, (f32(g, begin + 0x54 * n + 0x28) + 12) * 0.88))
             time.sleep(0.12)
-            got.append(i32(g, menu + 0x148))
+            got.append(max(i32(g, menu + 0x148) for _ in range(20)))        # (-1 for a moment in each frame, while the game looks for the item)
         check("... the mouse finds each of them", got == spots, repr((got, spots)))
         g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
         g.write(menu + 0x150, struct.pack("<f", 1e-6))
@@ -416,7 +416,7 @@ def pause_saved(g, out):
 
 
 def saving(g, out):
-    """"Speichern" -> "Gespeichert": grey, so no focus; "Rennen wiederholen" gets it."""
+    """"Speichern" -> "Gespeichert": grey, selected until the selection leaves it, never again after that."""
     L.open_level(g)
     L.start(g)
     for n, name in enumerate(("Speichern pressed", "saved already")):
@@ -426,12 +426,28 @@ def saving(g, out):
         if n == 0:
             check("the result list: 'Speichern' is a button, the first one selected", len(got) == 4 and got[1][1] == F.TEXT[P.TXT_CH_SAVE] and sel == 0, repr((got, sel)))
             g.write(menu + 0x148, struct.pack("<i", 1))
+            time.sleep(0.1)
             g.write(F.MENU_INJ + 4, struct.pack("<f", 1.0))
             time.sleep(0.6)
             g.shot(os.path.join(out, "saving_pressed.png"))
+            size = os.path.getsize(CHL)
+            g.write(F.MENU_INJ + 4, struct.pack("<f", 1.0))
+            time.sleep(0.6)
+            again_ = i32(g, menu + 0x148), g.overlay() == menu, g.init_count() == races
+            g.write(F.MENU_INJ + 4, struct.pack("<f", 0.0))
+            g.write(C.MOUSE_INJ, struct.pack("<3f", 1.0, 352.0, (P.RESULT_Y_NEXT[1] + 12) * 0.88))
+            time.sleep(0.2)
+            over = i32(g, menu + 0x148)
+            TB.real_press(g, "mouse")
+            time.sleep(1.0)
+            check("grey and still selected; Enter and a click do nothing", again_ == (1, True, True) and over == 1 and i32(g, menu + 0x148) == 1 and g.overlay() == menu
+                  and g.init_count() == races and os.path.getsize(CHL) == size, repr((again_, over, i32(g, menu + 0x148))))
+            g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
+            g.write(menu + 0x150, struct.pack("<f", 1e-6))
+            time.sleep(0.2)
         way = [i32(g, menu + 0x148)] + [key(g, k) for k in ("down", "down", "down", "up", "up")]
-        check("%s: 'Gespeichert' is a label, the focus on 'Rennen wiederholen', the keys pass over it" % name,
-              PL.items(g, menu)[1] == (0, F.TEXT[P.TXT_CH_SAVED]) and way == [0, 2, 4, 0, 4, 2], repr((PL.items(g, menu)[1], way)))
+        check("%s: the keys lead on from where the selection is, then pass over 'Gespeichert'" % name,
+              PL.items(g, menu)[1] == (0, F.TEXT[P.TXT_CH_SAVED]) and way == [1 - n, 2, 4, 0, 4, 2], repr((PL.items(g, menu)[1], way)))
         g.write(C.MOUSE_INJ, struct.pack("<3f", 1.0, 352.0, (P.RESULT_Y_NEXT[1] + 12) * 0.88))
         time.sleep(0.2)
         over = i32(g, menu + 0x148)

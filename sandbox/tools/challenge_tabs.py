@@ -346,7 +346,7 @@ def buttons(g, out):
     to_tab(g, P.CH_TAB_DAILY)
     if C.items(g, raw=True)[P.CH_ITEM_SAVE][0] == 1:
         press(g, P.CH_ITEM_SAVE)
-        check("saved: 'Weiter' selected", C.sel(g) == P.CH_ITEM_NEXT)
+        check("saved: 'Gespeichert' still selected", C.sel(g) == P.CH_ITEM_SAVE)
     stays(g, out, "saved")
 
 
@@ -531,8 +531,8 @@ def run(g, out):
     check("right on Weiter: round to Seed eingeben, no draw", C.sel(g) == P.CH_ITEM_SEED and where(g)[4] == d[4],
           repr(where(g)))
     press(g, P.CH_ITEM_SAVE)
-    check("Speichern on the Zufall tab: saved, Weiter selected, still the Zufall tab",
-          i32(g, P.CH_SAVED) >= 0 and where(g)[:3] == (P.PAGE_CH, P.CH_ITEM_NEXT, P.CH_TAB_RANDOM), repr(where(g)))
+    check("Speichern on the Zufall tab: saved, 'Gespeichert' selected, still the Zufall tab",
+          i32(g, P.CH_SAVED) >= 0 and where(g)[:3] == (P.PAGE_CH, P.CH_ITEM_SAVE, P.CH_TAB_RANDOM), repr(where(g)))
     # 4. the list page
     press(g, P.CH_ITEM_LIST, wait=1.0)
     n = len(D.SAVED) + 1

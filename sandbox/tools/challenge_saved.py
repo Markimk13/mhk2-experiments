@@ -130,7 +130,7 @@ def run(g, out, build):
         seeds.append(g.u32(P.CH_SEED0))
         press(g, P.CH_ITEM_SAVE, wait=0.6)
         check("draw %d saved: entry %d, the item says 'Gespeichert'" % (k, k),
-              i32(g, P.CH_SAVED) == k and items(g)[P.CH_ITEM_SAVE][2] == w("Gespeichert") and items(g)[P.CH_ITEM_SAVE][0] == 0,
+              i32(g, P.CH_SAVED) == k and items(g)[P.CH_ITEM_SAVE][2] == w("Gespeichert") and C.sel(g) == P.CH_ITEM_SAVE,
               "saved %d, %r" % (i32(g, P.CH_SAVED), items(g)[P.CH_ITEM_SAVE]))
         time.sleep(0.05)
     F.draw(g, P.CH_ITEM_DAILY, wait=0.6)

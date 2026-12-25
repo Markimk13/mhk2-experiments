@@ -20,7 +20,7 @@ NOT_SELECTABLE = {
         "TXT_CHARS_HEADS", ("TXT_CHARS_NAME", 2),
         ("TXT_FIGL_HEAD0", 4), ("TXT_ITML_HEAD0", 4), ("TXT_ITEMD_HEAD0", 3), "TXT_ITEMD_NAME_FMT", "TXT_VERSION",
         "TXT_VARS_HEAD", "TXT_VNAME_INFO", ("TXT_VARS_COL0", K.VARS_HEADS_TXT),
-        "TXT_PICK_NONE", "TXT_OWN_EMPTY", "TXT_CHL_EMPTY", "TXT_CHL_COUNT", "TXT_CHL_TIME", "TXT_CH_SAVED", "TXT_CH_NEXT_LOCKED",
+        "TXT_PICK_NONE", "TXT_OWN_EMPTY", "TXT_CHL_EMPTY", "TXT_CHL_COUNT", "TXT_CHL_TIME", 
         ("TXT_TP_POINTS", 6), ("TXT_TP_TIME", 4), "TXT_TP_CONF_INFO", ("TXT_TP_HUD_BEAT", 2), "TXT_TP_SKIP", ("TXT_TP_R_BEST", 4), "TXT_TP_P_HEAD"],
     "explanations and lines of values": [
         "TXT_INFO", "TXT_HINT", ("TXT_FIGL_INFO0", K.FIGL_N + 1), ("TXT_ITML_INFO0", K.ITML_N + 1), "TXT_ITEMD_LINE",
@@ -34,7 +34,7 @@ NOT_SELECTABLE = {
         ("TXT_CH_ROW2", K.CH_ROWS), "TXT_CH_P_PRESET", "TXT_CH_P_MEDALS_ON",
         "TXT_CH_DRAW", "TXT_CH_DRAW_SEED", "TXT_CH_DRAW_DATE", "TXT_CH_BEST", "TXT_CH_BEST_NONE", "TXT_CH_BEST_ANY",
         "TXT_CH_BEST_ANY_NONE", "TXT_CH_MEDALS", "TXT_LV_STATUS", "TXT_LV_STATUS_MONTH", "TXT_LV_LOCKED",
-        "TXT_LV_LOCKED_BUTTON", "TXT_LV_MEDALS", "TXT_LV_SEED", "TXT_LV_WHY", "TXT_LV_P_LEVEL", "TXT_LV_P_MONTH", range(K.TXT_CH_R_GOLD + 1, K.TXT_CH_R_NONE + 1)],
+        "TXT_LV_MEDALS", "TXT_LV_SEED", "TXT_LV_WHY", "TXT_LV_P_LEVEL", "TXT_LV_P_MONTH", range(K.TXT_CH_R_GOLD + 1, K.TXT_CH_R_NONE + 1)],
     "stats and achievements": [
         "TXT_ST_L1", "TXT_ST_L2", "TXT_ST_L3", "TXT_ST_N1", "TXT_ST_N2", "TXT_ST_N3", "TXT_ACH_DONE", "TXT_ACH_DESCF",
         ("TXT_ACH_PROG0", 4), "TXT_ACH_PRESETS"],
@@ -146,6 +146,10 @@ class Menu(unittest.TestCase):
         nav = pick_nav()
         self.assertEqual(len(nav), 4 * PICK_NAV_N)
         self.assertTrue(all(b < PICK_NAV_N or b == PICK_LAST_ITEM for b in nav))   # FEh: the entry selected last
+
+    def test_no_field_twice(self):
+        names = [name for name, _ in K.KART_MEM]
+        self.assertEqual([name for name in names if names.count(name) > 1], [])
 
     def test_version_order(self):
         order = ["1.12", "1.13-pre1", "1.13-pre54", "1.13", "1.14-pre1", "2.0-pre1"]

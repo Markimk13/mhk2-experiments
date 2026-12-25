@@ -1,10 +1,12 @@
 """No grey button takes the focus (1.14), on every page of the menu, in test builds without keys, focus or mouse of the user.
 Belongs in sandbox/tools/.
 
-usage: grey_focus.py <build dir> <out dir> [menu] [results] [race] [two] [locked]      (default: all)
+usage: grey_focus.py <build dir> <out dir> [menu] [results] [race] [two] [locked] [held]      (default: all)
 
 The pages are those of menu_markers.py (menu, results, race, two), and more:
   locked   a new player: classes, tracks, championships, levels, the walkthrough's settings
+  held     "Speichern" on Level, Täglich and Zufall turns grey while selected: it stays selected and does nothing, for Enter and
+           a click; once left, neither the keys nor the mouse select it; the page opened again starts elsewhere
 The result page of a level ("Speichern", which turns grey): challenge_next.py, part saving.
 On each page: every item that a player can select and that is grey is listed with the text beside it (KEEP says which ones may);
 "up" and "down" from every item reach only items that a player can select, never a grey one, and from each of them the way out
@@ -175,10 +177,23 @@ def start(g, name, item, above, field, locked, free):
     now = types()[item], sel(g, g.menu)
     if open_ != (1, item):
         bad(name, "the start button of an open one: %r" % (open_,))
-    if now[0] != 0 or types()[now[1]] not in M.SELECTABLE or now[1] >= item or above is not None and now[1] != above:
+    if now != (1, item):
         bad(name, "locked while selected: %r" % (now,))
+    g.shot(os.path.join(OUT, "start_%s.png" % name))
     if enter(item) != before:
         bad(name, "Enter on the locked start button does something")
+    g.write(C.O.MENU_INJ + 4 * C.O.KEYS["select"], struct.pack("<f", 0.0))
+    M.put(g, field, free)                                     # open again while selected: a button that works
+    time.sleep(0.3)
+    if (types()[item], sel(g, g.menu), g.u32(C.km_field("km_gheld", M.EXE))) != (1, item, 0):
+        bad(name, "open again while selected: %r" % ((types()[item], sel(g, g.menu)),))
+    M.put(g, field, locked)
+    time.sleep(0.3)
+    away, back = nav(g, g.menu, "up"), None
+    time.sleep(0.3)
+    back = nav(g, g.menu, "down")
+    if types()[item] != 0 or away >= item or back == item or above is not None and away != above:
+        bad(name, "left: type %d, up %d, down %d" % (types()[item], away, back))
     print("ok    the start button of the %s page: open %r, locked %r" % (name, open_, now))
 
 
@@ -223,8 +238,88 @@ def part_locked(g):
     shots("levels")
 
 
+def pick(g, item):
+    """Selected first, Enter some frames later, as a player does (both in one frame is no button that was selected before)."""
+    sel(g, g.menu, item)
+    time.sleep(0.1)
+    F.press(g, item, wait=0.5)
+
+
+def part_held(g):
+    """"Speichern" on the three tabs that have it."""
+    import challenge_tabs as TB
+    C.MOUSE_EXE = M.EXE                          # (real_press looks up an address in the exe that runs)
+    count = lambda: os.path.getsize(os.path.join(T.GAME, P.STR_CHL_FILE)) // len(D.entry(*D.SAVED[0]))
+    g.page(P.PAGE_MODE)
+    time.sleep(0.5)
+    F.press(g, P.MODE_ITEM_CH)
+    time.sleep(0.5)
+    for tab, page, item, n in ((P.CH_TAB_LEVEL, P.PAGE_LV, P.CHL_ITEM_DELETE, "level"), (P.CH_TAB_DAILY, P.PAGE_CH, P.CH_ITEM_SAVE, "daily"),
+                               (P.CH_TAB_RANDOM, P.PAGE_CH, P.CH_ITEM_SAVE, "random")):
+        TB.to_tab(g, tab)
+        time.sleep(0.4)
+        now = lambda: (g.menu_state(), sel(g, g.menu), count(), g.init_count())
+        had, races = count(), g.init_count()
+        sel(g, g.menu, item)
+        g.shot(os.path.join(OUT, "held_%s_0.png" % n))
+        pick(g, item)
+        want = (page, item, had + 1, races)
+        if now() != want or not is_grey(M.stable_items(g, g.menu)[item][1]):
+            bad(n, "saved: %r instead of %r" % (now(), want))
+        g.shot(os.path.join(OUT, "held_%s_1.png" % n))
+        F.press(g, item, wait=0.5)
+        g.write(C.O.MENU_INJ + 4, struct.pack("<f", 0.0))
+        if now() != want:
+            bad(n, "Enter again: %r" % (now(),))
+        x, y = spot(g, g.menu, item)
+        point = lambda dx=0.0, dy=20: (g.write(C.MOUSE_INJ, struct.pack("<3f", 1.0, (400 + x + dx) * 0.86, (y + dy) * 0.88)), time.sleep(0.15))
+        point()
+        over = sel(g, g.menu)
+        TB.real_press(g, "mouse")
+        time.sleep(0.6)
+        if over != item or now() != want:
+            bad(n, "a click on it: %r, %r" % (over, now()))
+        point(dy=-60)                                              # the mouse leaves it and comes back
+        gone = sel(g, g.menu), M.stable_items(g, g.menu)[item][0]
+        point()
+        TB.real_press(g, "mouse")
+        time.sleep(0.5)
+        if gone[0] == item or gone[1] != 0 or now()[1] == item or now()[2:] != want[2:]:
+            bad(n, "the mouse left it and came back: %r, %r" % (gone, now()))
+        drawn = g.u32(P.CH_SEED0), g.u32(P.CH_PRESET)              # a click beside everything takes nothing (once: offer -1)
+        g.write(C.MOUSE_INJ, struct.pack("<3f", 1.0, 340.0, 40.0))
+        time.sleep(0.2)
+        TB.real_press(g, "mouse")
+        time.sleep(0.3)
+        if (g.u32(P.CH_SEED0), g.u32(P.CH_PRESET)) != drawn or now()[2:] != want[2:]:
+            bad(n, "a click beside everything: %r" % (now(),))
+        g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
+        g.write(g.menu + 0x150, struct.pack("<f", 1e-6))
+        look(g, "saved, " + n, page)                               # (the keys from every item)
+        other = P.CH_TAB_LIST
+        TB.to_tab(g, other)
+        if tab != P.CH_TAB_RANDOM:                                 # (Zufall draws a new one)
+            TB.to_tab(g, tab)
+            time.sleep(0.4)
+            if sel(g, g.menu) == item or M.stable_items(g, g.menu)[item][0] != 0:
+                bad(n, "opened again: %r" % (now(),))
+        # with the keys: another one saved, left, back
+        if tab == P.CH_TAB_RANDOM:
+            TB.to_tab(g, tab)
+            time.sleep(0.4)
+            pick(g, item)
+            first, way = sel(g, g.menu), []
+            for key in ("left", "right", "up", "down", "right", "left"):
+                (C.press(g, key) if key in ("left", "right") else nav(g, g.menu, key))
+                time.sleep(0.2)
+                way.append(sel(g, g.menu))
+            if first != item or way[0] != P.CH_ITEM_SEED or item in way:
+                bad(n, "the keys after saving: %d, %r" % (first, way))
+        print("ok    'Speichern' turned grey: %s, %d saved" % (n, count()), flush=True)
+
+
 M.look = look
-PARTS = dict(M.PARTS, locked=(part_locked,))
+PARTS = dict(M.PARTS, locked=(part_locked,), held=(part_held,))
 SCROLL = (P.PAGE_ACH, P.PAGE_LV, P.PAGE_CHL)       # lists: at their edge the key moves the rows, not the selection
 TAB_NAMES, WAY_OUT, OUT = set(), set(), "."
 

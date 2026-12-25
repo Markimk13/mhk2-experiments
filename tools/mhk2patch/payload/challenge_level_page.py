@@ -60,7 +60,7 @@ def emit_level_page(a):
     near(a, f"mov eax,{TXT_CHL_SEED}; mov edx,{CH_Y_BOTTOM}; call tune_button; mov eax,{f32(CH_X_BOTTOM[0])}; call st_last_x",
          f"mov edx,{CH_Y_BOTTOM}; mov eax,{TXT_OPT_EMPTY}; cmp [ebp+{m('km_lvlock')}],0; jne lv_build_nosave; mov eax,{TXT_CH_SAVED}; cmp [ebp+{m(CH_SAVED)}],0; jge lv_build_nosave",
          f"mov eax,{TXT_CH_SAVE}; call tune_button; jmp lv_build_next", "lv_build_nosave:; call tune_label",
-         f"lv_build_next:; mov edx,{CH_Y_BOTTOM}; cmp [ebp+{m('km_lvlock')}],0; jne lv_build_nonext; mov eax,{TXT_NEXT}; call tune_button; jmp lv_build_back",
+         f"lv_build_next:; mov eax,{f32(CH_X_BOTTOM[1])}; call st_last_x; mov edx,{CH_Y_BOTTOM}; cmp [ebp+{m('km_lvlock')}],0; jne lv_build_nonext; mov eax,{TXT_NEXT}; call tune_button; jmp lv_build_back",
          f"lv_build_nonext:; mov eax,{TXT_LV_LOCKED_BUTTON}; call tune_label", f"lv_build_back:; mov eax,{f32(CH_X_BOTTOM[2])}; call st_last_x",
          f"mov eax,{TXT_BACK}; mov edx,{CH_Y_BACK}; call tune_button; mov eax,{CH_TAB_LEVEL}; call ch_tabs",
          f"mov edx,{LV_Y_DRIVER[0]}; cmp [ebp+{m('km_lvlist')}],0; je lv_build_driver; mov edx,{LV_Y_DRIVER[1]}", "lv_build_driver:; mov eax,1; call ch_row_add")
@@ -173,7 +173,7 @@ def emit_level_input(a):
          f"cmp eax,{CHL_ITEM_TAB0 + CH_TAB_LEVEL}; jne lv_update_tab; call ch_tab_key; je lv_update_to_list; mov eax,{SEL}", f"lv_update_tab:; lea ecx,[eax-{CHL_ITEM_TAB0}]; cmp ecx,{CH_TABS}; jb ch_tab_go; jmp lv_update_out",
          # Enter on a row: "Weiter", for a stretch of the month its offers first
          f"lv_update_enter:; cmp [ebp+{m('km_lvlist')}],0; jne lv_update_to_below; jmp lv_update_to_next",
-         "lv_update_save:; call ch_save; call play_toggle; call lv_next; jmp lv_update_show",
+         f"lv_update_save:; call sel_keep; call ch_save; call play_toggle; mov eax,{CHL_ITEM_DELETE}; jmp lv_update_show",
          f"lv_update_go:; cmp [ebp+{m('km_lvlock')}],0; jne lv_update_out; mov [ebp+{m('km_chpage')}],{PAGE_LV}; call lv_cur; movzx eax,byte [ebp+eax+{m('km_lvmed')}]; and eax,3; mov [ebp+{m('km_lvhad')}],eax; mov ecx,esi")
     a.call(START_RACE)
     ins(a, "jmp. tune_out")

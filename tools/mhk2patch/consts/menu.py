@@ -497,6 +497,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_chnext", 4),             # ... that button was pressed: the page of km_chpage starts this place at once (0: no)
             ("km_chpic", 4),              # ... 1: the menu loads with the picture of that race's track (km_chpicf)
             ("km_chpicf", 64),            # ... its path
+            ("km_gheld", 4),              # 1: the item selected is a button that has just turned grey (sel_fix)
+            ("km_gritem", 4),             # the item selected at the end of the last frame of the menu
+            ("km_gpage", 4), ("km_gmenu", 4),       # ... its page and menu
+            ("km_greal", 4),              # ... 1: a button or an arrow item
             ("km_chmap", 4),              # the track (number + 1) whose minimap km_chmapp holds, 0: none (ch_map_load)
             ("km_chmapp", 16 * (CH_MAP_N + 1)),   # ... per point of the road x, y of the left and of the right edge, 0..1 (floats)
             ("km_chmapt", 4 * 2),         # ... the rasters of the line and of the dots (each time a page is built)
