@@ -55,10 +55,10 @@ def by_result(g, out, name):
     g.select(0)
     time.sleep(0.8)
     texts = F.overlay_texts(g)
-    check("%s: the result list's way out" % name, texts[2] == F.TEXT[P.TXT_CH_RETURN], repr(texts[:4]))
+    check("%s: the result list's way out" % name, texts[F.way_out(g)] == F.TEXT[P.TXT_CH_RETURN], repr(texts[:5]))
     g.shot(os.path.join(out, name + "_list.png"))
     n0 = g.init_count()
-    g.select(2)
+    F.result_press(g, F.way_out(g))
     g.wait_menu(n0)
     time.sleep(1.0)
 

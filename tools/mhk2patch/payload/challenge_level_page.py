@@ -125,7 +125,7 @@ def emit_level_input(a):
     m = lambda name, off=0: at(a, name, off)
     prev = f"[ebp+{at(a, CHL_PREV)}]"
     # The input of the page (ecx = menu, [esp+4] = the frame time). CHL_PREV: the item before this frame's move.
-    ins(a, "lv_update:; push ebx; push esi; push edi; push ebp; mov esi,ecx; call tune_base")
+    ins(a, "lv_update:; push ebx; push esi; push edi; push ebp; mov esi,ecx; call tune_base; call ch_after_go; jne. lv_update_go")
     nav_keys(a, "lv_update")
     ins(a, f"mov eax,{SEL}; mov {prev},eax; push [esp+20]; mov ecx,esi")
     a.call(MENU_NAVIGATE)

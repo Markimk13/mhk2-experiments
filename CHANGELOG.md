@@ -259,6 +259,9 @@ versions stay.
 - **Challenges:** with *2 Spieler*, *Herausforderung* (challenge) is for two players on one PC, one after the other. Each has 1:30 minutes in one
   go for the same stretch, and the best time wins a point. The points stay in the save.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
+- **Challenges:** after a level, a stretch of the month or a saved challenge, the result page has a button for the next one: *Nächstes
+  Level* (next level), *Nächste Strecke* (next stretch) or *Nächste Herausforderung* (next challenge). It starts that race at once.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** after a race, the last button of the result page and of the pause page is *Herausforderungen* (challenges). It leads back
   to the tab and the challenge that you started from. Before, it led to the main menu.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)

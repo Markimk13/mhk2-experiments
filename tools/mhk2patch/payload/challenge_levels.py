@@ -62,7 +62,7 @@ def emit_levels(a):
     # Back from the race of a level or a stretch of the month: its medals anew. A level that has its first medal now leads on to the
     # next one, a new month to its first stretch. Keeps every register.
     near(a, f"lv_return:; pushad; mov edi,[ebp+{m('km_lvmonth')}]; call lv_month; call lv_scan; cmp [ebp+{m('km_lvlist')}],0; je lv_return_level",
-         f"xor eax,eax; cmp edi,[ebp+{m('km_lvmonth')}]; jne lv_return_go; jmp lv_return_out",
+         f"xor eax,eax; cmp edi,[ebp+{m('km_lvmonth')}]; je lv_return_out; mov [ebp+{m('km_chnext')}],0; jmp lv_return_go",
          f"lv_return_level:; call lv_cur; cmp [ebp+{m('km_lvhad')}],0; jne lv_return_out; test byte [ebp+eax+{m('km_lvmed')}],3; je lv_return_out",
          f"inc eax; cmp eax,{LV_LEVELS}; jae lv_return_out", "lv_return_go:; call lv_goto", "lv_return_out:; popad; ret")
 

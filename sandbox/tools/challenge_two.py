@@ -765,9 +765,9 @@ def others(g):
     g.write(P.CH_LEN, struct.pack("<f", 0.012))
     run = drive(g, 0.0)
     its = [t for _, t in PL.items(g, g.overlay())]
-    check("a level: 'Speichern' and 'Herausforderungen' as before", F.TEXT[P.TXT_CH_RETURN] == its[2] and its[1] in (F.TEXT[P.TXT_CH_SAVE], F.TEXT[P.TXT_CH_SAVED]), repr(its))
+    check("a level: 'Speichern' and 'Herausforderungen' as before", F.TEXT[P.TXT_CH_RETURN] == its[F.way_out(g)] and its[1] in (F.TEXT[P.TXT_CH_SAVE], F.TEXT[P.TXT_CH_SAVED]), repr(its))
     n0 = g.init_count()
-    g.select(2)
+    F.result_press(g, F.way_out(g))
     g.wait_menu(n0)
     time.sleep(0.8)
     check("... back on the tab Level, the time is in its file", g.menu_state() == P.PAGE_LV and os.path.exists(os.path.join(T.GAME, P.STR_LV_FILE)), "%.2f" % run)

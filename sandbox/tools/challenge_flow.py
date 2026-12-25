@@ -257,11 +257,24 @@ def drawn_now(g):
     return g.u32(P.CH_SEED0), g.u32(P.CH_DAY), i32(g, P.CH_PRESET), g.u32(g.gp + 0x58)
 
 
+def way_out(g):
+    """The item of a challenge's result list that leads out of the race: 3 with a button for the next one, else 2."""
+    return P.RESULT_ITEM_OUT if i32(g, C.km_field("km_chnextk")) else P.RESULT_ITEM_MENU
+
+
+def result_press(g, item):
+    """Enter on an item of the result list. The way out behind a next one is a button of the patch: it reads "menu select" itself."""
+    if item != P.RESULT_ITEM_OUT:
+        return g.select(item)
+    g.write(g.overlay() + 0x148, struct.pack("<i", item))
+    g.write(MENU_INJ + 4, struct.pack("<f", 1.0))
+
+
 def leave(g):
     """The way out of a challenge's result list: the challenge page that the race was started from. Returns (page, the same
     challenge is drawn and on)."""
     old, n0 = drawn_now(g), g.init_count()
-    g.select(2)
+    result_press(g, way_out(g))
     g.wait_menu(n0)
     time.sleep(1.0)
     return g.menu_state(), drawn_now(g) == old and i32(g, P.CH_ACTIVE) == 1

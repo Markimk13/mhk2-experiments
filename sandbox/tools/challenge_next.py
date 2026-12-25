@@ -1,0 +1,353 @@
+"""From a challenge's result page straight to the next one (1.14, issue #45) in a sandbox game: the levels, the stretches of the
+month, the saved challenges. No keyboard, focus or mouse.
+usage: challenge_next.py <build dir> <out dir> [level] [last] [month] [saved] [others] [mouse]     (German or English build)
+
+level   level 1 without a medal: no button; "Rennen wiederholen", bronze: the button, "Rennen wiederholen" stays selected; level 2 as
+        if it was chosen on the page; its time, medal and phantom are its own; on to 3 (with a phantom) and 4; the keys; the ways back.
+last    level 49 -> 50, no button behind 50; "Alles freigeschaltet" without a medal.
+month   stretch 1 with its second offer -> 2; 29 -> 30, none behind it; the month ends during the race.
+saved   the list from the top: random, a daily one of an earlier day, random ... down to the last one, none behind it.
+others  Täglich, Zufall: three buttons as before.
+mouse   a click on the button and one on the way out.
+"""
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import time
+
+TOOLS = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, TOOLS)
+import challenge_flow as F
+import challenge_levels as L
+import challenge_presets as S
+import challenge_tabs as TB
+import classtest as C
+import doc_shots as D
+import ghostlib as G
+import ghosttest as T
+import pause_look as PL
+from challenge_back import by_pause
+
+P, check, press, i32, f32 = F.P, F.check, F.press, F.i32, F.f32
+CHL = os.path.join(T.GAME, P.STR_CHL_FILE)
+BUTTONS = (0, 1, P.RESULT_ITEM_NEXT, P.RESULT_ITEM_OUT)
+
+
+def snap(g):
+    """What a race of a challenge has: the settings, the seed, the stretch, the medals, the best time and its driver."""
+    out = F.settings_of(g)
+    out.update({n: i32(g, getattr(P, n)) for n in ("CH_ACTIVE", "CH_SEED0", "CH_DAY", "CH_VER", "CH_PRESET", "CH_SET", "CH_START", "CH_LEN", "CH_BEST", "CH_BESTCHAR", "CH_SAVED", "CH_LEVEL")})
+    out["medals"] = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
+    out["had"], out["ghost"] = L.km(g, "km_lvhad"), S.ghost(g)
+    return out
+
+
+def on_list(g, out, name):
+    """From the overlay to the result list; its buttons."""
+    g.select(0)
+    time.sleep(0.8)
+    g.shot(os.path.join(out, name + ".png"))
+    menu = g.overlay()
+    begin, end = struct.unpack("<II", g.read(menu + 0x134, 8))
+    its = [(i32(g, at), f32(g, at + 0x28), text) for at, (_, text) in zip(range(begin, end, 0x54), PL.items(g, menu))]
+    return [(y, text) for typ, y, text in its if typ == 1], i32(g, menu + 0x148)
+
+
+def expect(g, out, name, kind):
+    """kind: None no next one, else 0 a level, 1 a stretch, 2 a saved one."""
+    got, sel = on_list(g, out, name)
+    texts = [F.TEXT[P.TXT_CH_RETURN]] if kind is None else [F.TEXT[P.TXT_CH_NEXT + kind], F.TEXT[P.TXT_CH_RETURN]]
+    ys = (440, 490, 550) if kind is None else P.RESULT_Y_NEXT
+    check("%s: %s, the first one selected" % (name, "no button for a next one" if kind is None else "the button %r" % texts[0]),
+          [t for _, t in got][2:] == texts and tuple(y for y, _ in got) == ys and sel == 0, repr((got, sel)))
+
+
+def jump(g, name, pics=None):
+    """The button; the next race. pics: pictures of the way there go into that folder."""
+    n0, t0 = g.init_count(), time.time()
+    g.write(g.overlay() + 0x148, struct.pack("<i", P.RESULT_ITEM_NEXT))
+    g.write(F.MENU_INJ + 4, struct.pack("<f", 1.0))            # (the patch's own look at "menu select")
+    k = 0
+    while g.init_count() < n0 + 2 and time.time() - t0 < 60:
+        time.sleep(0.02)
+        if pics and time.time() - t0 > 0.35 * k:
+            g.shot(os.path.join(pics, "jump_%02d.png" % k))
+            k += 1
+    load = time.time() - t0
+    ok = g.init_count() == n0 + 2 and T.wait_racing(g)
+    check("%s: the next race runs" % name, ok, "%.1f s to its loading" % load)
+
+
+def again(g):
+    g.select(0)
+    T.wait_racing(g)
+
+
+def way_back(g):
+    """The way out: with a next one it is the patch's button, else the game's."""
+    n0, item = g.init_count(), F.way_out(g)
+    F.result_press(g, item)
+    g.wait_menu(n0)
+    time.sleep(1.5)
+
+
+def key(g, name):
+    g.write(C.NAV_INJ + 4 * ("up", "down").index(name), struct.pack("<f", 1.0))
+    time.sleep(0.4)
+    return i32(g, g.overlay() + 0x148)
+
+
+def files():
+    return {f: os.path.getmtime(os.path.join(T.PH, f)) for f in os.listdir(T.PH) if f.startswith(("level-", "month-", "chal-", "daily-"))}
+
+
+def level(g, out):
+    med = [P.challenge_medals(s, 0, p) for s, p in L.KEYS[:4]]
+    F.put_pick(g, 14, 4)
+    L.open_level(g)
+    L.start(g)
+    L.drive(g, "level 1, no medal", med[0][2] + 0.5)
+    expect(g, out, "level1_none", None)
+    again(g)
+    L.drive(g, "level 1, bronze", med[0][1] + 0.3)
+    expect(g, out, "level1_bronze", 0)
+    way = [key(g, k) for k in ("down", "down", "down", "up", "up", "up")]
+    check("the keys: down through the four buttons, up again", way == [1, 2, 4, 2, 1, 0], repr(way))
+    before, ph = L.read_file(L.FILE), files()
+    jump(g, "level 1 -> 2", out)
+    first = snap(g)
+    check("level 2: its seed, preset, number, medal times, the same driver", (first["CH_SEED0"], first["CH_PRESET"], first["CH_LEVEL"], first["char"]) == L.KEYS[1] + (2, 4)
+          and all(abs(a - b) < 1e-4 for a, b in zip(first["medals"], med[1])) and first["CH_BEST"] == 0 and not first["ghost"][0], repr(first))
+    g.shot(os.path.join(out, "level2_race.png"))
+    L.drive(g, "level 2, gold", 0.0)
+    rows, now = L.read_file(L.FILE), files()
+    name = lambda k: "level-%d-%d.mhk2" % L.KEYS[k]
+    check("its time and phantom are level 2's; level 1 is as it was", rows[:1] == before and len(rows) == 2 and rows[1][1:3] == L.KEYS[1] and 0 < rows[1][4] < med[1][0]
+          and now.get(name(0)) == ph[name(0)] and name(1) in now and set(now) - set(ph) == {name(1)}, repr((rows, now)))
+    expect(g, out, "level2_gold", 0)
+    # level 3 has a slow time already, driven by character 5
+    shutil.copyfile(os.path.join(T.PH, name(1)), os.path.join(T.PH, name(2)))
+    L.put_file(L.FILE, [struct.pack("<IIfiiiii", d, s, b, slot, 0, 0, 0, c | P.CH_DRAW_VERSION << P.CHL_VER_SHIFT | p + 1 << P.CHL_PRESET_SHIFT) for d, s, p, slot, b, c in
+                        rows + [(0,) + L.KEYS[2] + (0, med[2][2] + 2.0, 5)]])
+    jump(g, "level 2 -> 3")
+    s3 = snap(g)
+    check("level 3: its best time, its phantom with its driver", s3["CH_LEVEL"] == 3 and abs(f32(g, P.CH_BEST) - med[2][2] - 2) < 0.01 and s3["ghost"][:2] == (True, 5), repr(s3))
+    L.drive(g, "level 3, silver", med[2][0] + 0.3)
+    expect(g, out, "level3_silver", 0)
+    jump(g, "level 3 -> 4")
+    by_pause(g, out, "level4", True)
+    check("out of level 4 by the pause page: the tab Level on 4, it stays there", L.state(g)[1:] == (4,) + L.KEYS[3] + (4,) and L.medals_of(g, 5) == [1, 3, 2, 0, 4], repr((L.state(g), L.medals_of(g, 5))))
+    time.sleep(1.0)
+    check("... no race starts", g.menu_state() == P.PAGE_LV)
+    # the way back from the result page after a jump, and level 2 from the page: the same race as by the button
+    L.goto(g, 3)
+    L.start(g)
+    L.drive(g, "level 3 again", 0.0)
+    expect(g, out, "level3_gold", 0)
+    jump(g, "level 3 -> 4 again")
+    L.drive(g, "level 4, no medal", med[3][2] + 0.5)
+    expect(g, out, "level4_none", None)
+    way_back(g)
+    check("back: level 4, the one driven last", L.state(g) == (P.CHL_ITEM_NEXT, 4) + L.KEYS[3] + (4,), repr(L.state(g)))
+    g.shot(os.path.join(out, "level4_back.png"))
+    L.goto(g, 4)
+    L.start(g)
+    page = snap(g)
+    L.drive(g, "level 4 again", med[3][2] + 0.5)
+    g.select(0)
+    time.sleep(0.8)
+    way_back(g)
+    L.goto(g, 3)
+    L.start(g)
+    L.drive(g, "level 3 once more", 0.0)
+    g.select(0)
+    time.sleep(0.8)
+    jump(g, "level 3 -> 4 once more")
+    now = snap(g)
+    check("level 4 by the button is the race that the page starts", now == page, repr({k: (page[k], now[k]) for k in page if page[k] != now[k]}))
+    L.drive(g, "level 4, a first medal", med[3][0] - 0.5)                   # (this start needs 4.8 s more to its finish)
+    expect(g, out, "level4_medal", 0)
+    way_back(g)
+    check("Herausforderungen after a first medal: as before, level 5 selected, no race", L.state(g) == (P.CHL_ITEM_NEXT, 5) + L.KEYS[4] + (5,), repr(L.state(g)))
+    time.sleep(1.5)
+    check("... no race starts", g.menu_state() == P.PAGE_LV)
+
+
+def last(g, out):
+    L.open_level(g)
+    L.goto(g, 49)
+    L.start(g)
+    L.drive(g, "level 49", 0.0)
+    expect(g, out, "level49", 0)
+    jump(g, "level 49 -> 50")
+    check("level 50", snap(g)["CH_LEVEL"] == 50)
+    L.drive(g, "level 50", 0.0)
+    expect(g, out, "level50", None)
+    way_back(g)
+    check("back: level 50, in the rows shown", L.state(g)[1:] == (50,) + L.KEYS[49] + (50,) and L.km(g, "km_lvtop") == 46, repr(L.state(g)))
+    L.put_file(L.FILE, [])
+    g.write(g.gp + P.UNLOCK_MARK, struct.pack("<I", P.UNLOCK_MAGIC))
+    TB.to_tab(g, P.CH_TAB_DAILY)
+    L.open_level(g)
+    L.goto(g, 7)
+    L.start(g)
+    L.drive(g, "level 7, no medal", P.challenge_medals(L.KEYS[6][0], 0, L.KEYS[6][1])[2] + 0.5)
+    expect(g, out, "level7_free", 0)
+    jump(g, "level 7 -> 8")
+    check("level 8", snap(g)["CH_LEVEL"] == 8)
+
+
+def month(g, out):
+    L.open_level(g)
+    L.to_list(g, True)
+    no = L.km(g, "km_lvmonth")
+    L.goto(g, 1)
+    g.write(g.menu + 0x148, struct.pack("<i", P.LV_ITEM_OFFER0 + 1))
+    L.enter(g)
+    L.start(g)
+    L.drive(g, "stretch 1", 0.0)
+    expect(g, out, "stretch1", 1)
+    jump(g, "stretch 1 -> 2")
+    s = snap(g)
+    check("stretch 2 with its first offer", (s["CH_LEVEL"], s["CH_SEED0"], s["CH_PRESET"]) == (no << 8 | 2,) + L.month_key(no, 1, 0), repr(s))
+    L.drive(g, "stretch 2", 0.0)
+    rows = L.read_file(L.FILE)
+    check("each time at its own stretch and offer", [r[:4] for r in rows] == [(P.LV_MONTH_BIT | no,) + L.month_key(no, 0, 1) + (1,), (P.LV_MONTH_BIT | no,) + L.month_key(no, 1, 0) + (3,)]
+          and L.phantom_file("month-01-2.mhk2") and L.phantom_file("month-02-1.mhk2"), repr(rows))
+    g.select(0)
+    time.sleep(0.8)
+    way_back(g)
+    check("back: stretch 2 in the month's list", L.km(g, "km_lvlist") == 1 and L.state(g)[1:4] == (2,) + L.month_key(no, 1, 0), repr(L.state(g)))
+    L.goto(g, 29)
+    L.start(g)
+    L.drive(g, "stretch 29, no medal", P.challenge_medals(L.month_key(no, 28, 0)[0], 0, L.month_key(no, 28, 0)[1])[2] + 0.5)
+    expect(g, out, "stretch29", 1)
+    jump(g, "stretch 29 -> 30")
+    check("stretch 30", snap(g)["CH_LEVEL"] == no << 8 | 30)
+    L.drive(g, "stretch 30", 0.0)
+    expect(g, out, "stretch30", None)
+    way_back(g)
+    # the month ends while the race runs: no race of a stretch that nobody saw, but the page
+    L.goto(g, 4)
+    L.start(g)
+    L.set_day(g, L.day_of(no // 12 + (no % 12 == 11), (no + 1) % 12 + 1, 1))
+    L.drive(g, "a race over the end of the month", 0.0)
+    expect(g, out, "month_end", 1)
+    n0 = g.init_count()
+    g.write(g.overlay() + 0x148, struct.pack("<i", P.RESULT_ITEM_NEXT))
+    g.write(F.MENU_INJ + 4, struct.pack("<f", 1.0))
+    g.wait_menu(n0)
+    time.sleep(2.0)
+    check("the month has ended: the page with the new month's first stretch, no race", g.menu_state() == P.PAGE_LV and L.state(g)[1:4] == (1,) + L.month_key(no + 1, 0, 0) and g.init_count() == n0 + 1, repr(L.state(g)))
+
+
+def saved(g, out):
+    rows = L.read_file(CHL)[::-1]                          # as the page shows them
+    F.put_pick(g, 14, 4)
+    TB.to_tab(g, P.CH_TAB_LIST)
+    TB.key(g, "down")
+    L.start(g)
+    for k in range(len(rows)):
+        s = snap(g)
+        day, seed, preset = rows[k][:3]
+        want = P.challenge_draw(seed, day, preset, 4)
+        check("entry %d (%s): its day, seed, preset, values, driver, best time" % (k + 1, "daily" if day else "random"),
+              (s["CH_DAY"], s["CH_SEED0"], s["CH_PRESET"], s["CH_LEVEL"], s["track"], s["char"], s["values"]) == (day, seed, preset, 0, want[0], want[3], want[4])
+              and abs(f32(g, P.CH_BEST) - rows[k][4]) < 1e-3 and s["CH_SAVED"] == len(rows) - 1 - k, repr((s, want)))
+        ph = files()
+        L.drive(g, "entry %d" % (k + 1), 0.0)
+        now, new = L.read_file(CHL)[::-1], files()
+        name = "daily-%d.mhk2" % day if day else "chal-%d-%d.mhk2" % (seed, preset)
+        changed = {f for f in new if new[f] != ph.get(f)}
+        check("... its time is its own, with its phantom", [n for n in range(len(rows)) if now[n] != rows[n]] == [k] and 0 < now[k][4] < 10 and changed == {name}, repr((now[k], changed, name)))
+        rows = now
+        expect(g, out, "saved%d" % (k + 1), 2 if k < len(rows) - 1 else None)
+        if k < len(rows) - 1:
+            jump(g, "entry %d -> %d" % (k + 1, k + 2))
+    way_back(g)
+    sel, top = g.u32(P.CHL_SEL), g.u32(P.CHL_TOP)
+    check("back: the last entry, selected, in the rows shown", g.menu_state() == P.PAGE_CHL and sel == len(rows) - 1 and top == len(rows) - P.CHL_ROWS and C.sel(g) == sel - top
+          and g.u32(P.CH_SEED0) == rows[-1][1], repr((sel, top, C.sel(g))))
+    g.shot(os.path.join(out, "saved_back.png"))
+
+
+def others(g, out):
+    for tab, name in ((P.CH_TAB_DAILY, "daily"), (P.CH_TAB_RANDOM, "random")):
+        F.put_pick(g, 14, 2)
+        TB.to_tab(g, tab)
+        L.start(g, P.CH_ITEM_NEXT)
+        L.drive(g, name, 0.0)
+        expect(g, out, name, None)
+        way_back(g)
+        check("%s: back on its tab" % name, TB.where(g)[2] == tab, repr(TB.where(g)))
+
+
+def mouse(g, out):
+    L.open_level(g)
+    L.goto(g, 1)
+    L.start(g)
+    for item, name in ((P.RESULT_ITEM_NEXT, "the next level"), (P.RESULT_ITEM_OUT, "the way out")):
+        L.drive(g, "level %d" % (1 if item == P.RESULT_ITEM_NEXT else 2), 0.0)
+        g.select(0)
+        time.sleep(0.8)
+        menu = g.overlay()
+        spots = {}
+        for k, y in zip(BUTTONS, P.RESULT_Y_NEXT):
+            g.write(C.MOUSE_INJ, struct.pack("<3f", 1.0, 352.0, (y + 12) * 0.88))
+            time.sleep(0.1)
+            spots[k] = i32(g, menu + 0x148)
+        check("%s: each of the four buttons is under the mouse at its place" % name, spots == {k: k for k in BUTTONS}, repr(spots))
+        g.write(C.MOUSE_INJ, struct.pack("<3f", 1.0, 352.0, (P.RESULT_Y_NEXT[BUTTONS.index(item)] + 12) * 0.88))
+        time.sleep(0.2)
+        n0 = g.init_count()
+        TB.real_press(g, "mouse")
+        g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
+        t0, want = time.time(), n0 + (2 if item == P.RESULT_ITEM_NEXT else 1)
+        while g.init_count() < want and time.time() - t0 < 40:
+            time.sleep(0.1)
+        if item == P.RESULT_ITEM_NEXT:
+            check("a click on it: level 2 runs", T.wait_racing(g) and g.u32(P.CH_LEVEL) == 2)
+        else:
+            time.sleep(3.0)
+            check("a click on it: the challenges, no race", g.init_count() == want and g.menu_state() == P.PAGE_LV and L.state(g)[1] == 3, repr(L.state(g)))
+
+
+def main():
+    build, out = sys.argv[1], sys.argv[2]
+    os.makedirs(out, exist_ok=True)
+    F.use_words(build)
+    L.LAB.update(F.labels(build))
+    subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"], check=True, stdout=subprocess.DEVNULL)
+    game_texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
+    shutil.copyfile(game_texts, game_texts + ".bak_next")
+    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), game_texts)
+    try:
+        for part in sys.argv[3:] or ("level", "last", "month", "saved", "others", "mouse"):
+            T.restore(tour=True)
+            L.put_file(CHL, [D.entry(*e) for e in D.SAVED] if part == "saved" else [])
+            if part == "last":
+                L.put_file(L.FILE, [L.level_entry(k, 3, 0) for k in range(48)])
+            g = G.Game(C.MOUSE_EXE)
+            try:
+                g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
+                print("--", part, flush=True)
+                {"level": level, "last": last, "month": month, "saved": saved, "others": others, "mouse": mouse}[part](g, out)
+            finally:
+                g.kill()
+                time.sleep(1.0)
+    finally:
+        shutil.copyfile(game_texts + ".bak_next", game_texts)
+        os.remove(game_texts + ".bak_next")
+        T.restore()
+        for f in os.listdir(T.PH):
+            if f.startswith(("daily-", "chal-", "level-", "month-")):
+                os.remove(os.path.join(T.PH, f))
+    bad = [n for n, ok in F.results if not ok]
+    print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

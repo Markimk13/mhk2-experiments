@@ -5,7 +5,9 @@ import struct
 
 from ..asm import _imm, _le
 from ..consts import *
+from .challenge_levels import near
 from .common import *
+from .items_list import f32
 from .ops import at, ins
 
 
@@ -375,16 +377,32 @@ def emit_result(a):
     a.raw("8D 84 24 60 08 00 00", "lea         eax,[esp+00000860h]")
     a.jmp(CH_LIST_BACK)
     a.label("ch_list_ch")
-    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne. tp_list")
+    ins(a, f"mov [ebp+{at(a, 'km_chnextk')}],0; mov [ebp+{at(a, 'km_chnext')}],0; cmp [ebp+{at(a, 'km_tp')}],0; jne. tp_list")
     a.raw("B9 01 00 00 00", "mov         ecx,1")
     a.call("ch_save_text")
-    ins(a, f"mov eax,{RESULT_ITEM_MENU}; call ch_return_text")
+    # a next one in its list: its button above the way out, the four closer together
+    ins(a, f"call ch_after; mov [ebp+{at(a, 'km_chnextk')}],eax; test eax,eax; je ch_list_way; mov eax,{RESULT_ITEM_NEXT}; call ch_item_text",
+        f"mov eax,{TXT_CH_RETURN}; mov edx,{RESULT_Y_NEXT[-1]}; call tune_button; mov eax,[esi+0x134]")
+    for k, y in enumerate(RESULT_Y_NEXT[:-1]):
+        item_float(a, k, 0x28, y)
+    ins(a, "jmp ch_list_lines", f"ch_list_way:; mov eax,{RESULT_ITEM_MENU}; call ch_return_text", "ch_list_lines:")
     a.call("ch_result_lines")
+    ins(a, f"cmp [ebp+{at(a, 'km_chnextk')}],0; je ch_list_title; push {f32(-RESULT_LINES_UP)}; mov eax,[esi+0x134]; add eax,{(RESULT_ITEM_OUT + 1) * MENU_ITEM_SIZE}",
+        "ch_list_up:; cmp eax,[esi+0x138]; jae ch_list_up_done; fld [eax+0x28]; fadd [esp]; fstp [eax+0x28]; add eax,%d; jmp ch_list_up" % MENU_ITEM_SIZE, "ch_list_up_done:; pop ecx", "ch_list_title:")
     a.raw("B8 " + _le(TXT_CH_TITLE), "mov         eax,%s" % _imm(TXT_CH_TITLE))
     a.call("tune_title")
     a.raw("5D", "pop         ebp")
     a.raw("83 CD FF", "or          ebp,0FFFFFFFFh")
     a.jmp(CH_LIST_END)
+
+    # What follows the challenge just driven in its list: eax = its place (0: nothing), edx = the text of its button. A level only
+    # when it is open: the one driven has a medal, or it was open before. Two players, Täglich, Zufall: nothing. ebp = tune_T. Clobbers ecx.
+    near(a, f"ch_after:; mov edx,{TXT_CH_NEXT + 2}; mov eax,[ebp+{at(a, 'km_chpage')}]; cmp eax,{PAGE_LV}; je ch_after_level; cmp eax,{PAGE_CHL}; jne ch_after_none",
+         f"mov eax,[ebp+{at(a, CHL_SEL)}]; inc eax; cmp eax,[ebp+{at(a, CHL_COUNT)}]; jae ch_after_none; ret",
+         f"ch_after_level:; call lv_cur; inc eax; mov ecx,eax; call lv_count; cmp ecx,eax; jae ch_after_none; mov eax,ecx; mov edx,{TXT_CH_NEXT + 1}; cmp [ebp+{at(a, 'km_lvlist')}],0; jne ch_after_out",
+         f"mov edx,{TXT_CH_NEXT}; test byte [ebp+eax+{at(a, 'km_lvmed')}],{LV_LOCKED}; je ch_after_out",
+         f"push eax; mov eax,[ebp+{at(a, CH_BEST)}]; call lv_medal; mov ecx,eax; pop eax; test ecx,ecx; jne ch_after_out",
+         "ch_after_none:; xor eax,eax", "ch_after_out:; ret")
 
     # Item eax of the page says where the way out of a challenge's race leads (ch_return), or what it does to a round of two players.
     # ch_item_text: it gets the text edx (an id). esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.

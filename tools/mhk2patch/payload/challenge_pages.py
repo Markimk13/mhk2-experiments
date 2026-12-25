@@ -5,6 +5,7 @@ import struct
 
 from ..asm import _imm, _le
 from ..consts import *
+from .challenge_levels import near
 from .common import *
 from .items_list import f32
 from .ops import at, ins
@@ -480,9 +481,17 @@ def emit_pages(a):
     ins(a, "ch_return:; push ebx; push ecx")
     t_mov(a, "ebx", GP_POINTER)
     ins(a, f"mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_draw; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_LV}; jne ch_return_drawn; call lv_return",
-        f"ch_return_drawn:; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_TP}; jne ch_return_one; call tp_return", "ch_return_one:; pop ecx; pop ebx")
+        f"ch_return_drawn:; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_TP}; jne ch_return_one; call tp_return", "ch_return_one:; call ch_after_take; pop ecx; pop ebx")
     ins(a, f"mov edx,[ebp+{at(a, 'km_chpage')}]; pop ebp; mov eax,[esp+4]; cmp edx,{PAGE_LV}; je ch_return_level; cmp edx,{PAGE_TP}; je ch_return_two; cmp edx,{PAGE_CHL}; je ch_return_list; mov [eax],{PAGE_CH}; jmp. ch_build",
         f"ch_return_list:; mov [eax],{PAGE_CHL}; jmp. chl_build", f"ch_return_level:; mov [eax],{PAGE_LV}; jmp. lv_build", f"ch_return_two:; mov [eax],{PAGE_TP}; jmp. tp_build")
+
+    # The button for the next one was pressed: its page shows and draws it, then starts it with its first input (ch_after_go).
+    # ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx.
+    near(a, f"ch_after_take:; mov eax,[ebp+{at(a, 'km_chnext')}]; test eax,eax; je ch_after_take_out; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_LV}; jne ch_after_take_list; jmp lv_goto",
+         f"ch_after_take_list:; mov [ebp+{at(a, CHL_SEL)}],eax; sub eax,{CHL_ROWS - 1}; cmp eax,[ebp+{at(a, CHL_TOP)}]; jle ch_after_take_load; mov [ebp+{at(a, CHL_TOP)}],eax",
+         "ch_after_take_load:; jmp chl_load", "ch_after_take_out:; ret")
+    # "Not equal": the page is to start its challenge now (once). ebp = tune_T. Clobbers eax.
+    ins(a, f"ch_after_go:; mov eax,[ebp+{at(a, 'km_chnext')}]; mov [ebp+{at(a, 'km_chnext')}],0; test eax,eax; ret")
 
     # The tab row (esi = menu, eax = the active tab): CH_TABS buttons at CH_Y_TABS, behind the items
     # so far, the active one orange. ebp = tune_T. Keeps ebx, esi, ebp.

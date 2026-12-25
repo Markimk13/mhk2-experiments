@@ -337,6 +337,7 @@ def emit_list_input(a):
     a.raw("8B F1", "mov         esi,ecx")
     a.call("tune_base")
     t_mov(a, "ebx", GP_POINTER)
+    ins(a, "call ch_after_go; jne. chl_update_go")
     nav_keys(a, "chl_update")
     a.raw("FF 74 24 14", "push        dword ptr [esp+14h]")
     a.raw("8B CE", "mov         ecx,esi")
@@ -634,6 +635,17 @@ def emit_seed_page(a):
     a.call("play_toggle")
     a.jmp("tune_out")
     a.label("chres_update_game")
+    # with a next one (km_chnextk) the game leaves the race from item 2: to start that one. Item 3 leaves it too, to the challenges.
+    # The game's page moves the selection to what a click hits, so the item counts behind it.
+    ins(a, f"cmp [ebp+{at(a, 'km_chnextk')}],0; je. chres_update_all")
+    t_active(a)
+    ins(a, "je. chres_update_all; xor ebx,ebx")
+    t_lea(a, "eax", STR_MENU_SELECT)
+    ins(a, "call tune_pressed; jne chres_update_page; inc ebx", "chres_update_page:; push [esp+0x14]; mov ecx,esi")
+    a.call(RESULT_UPDATE)
+    ins(a, f"test ebx,ebx; je chres_update_out; mov ecx,[esi+0x148]; cmp ecx,{RESULT_ITEM_NEXT}; jne chres_update_way; mov ecx,[ebp+{at(a, 'km_chnextk')}]; mov [ebp+{at(a, 'km_chnext')}],ecx; jmp chres_update_leave",
+        f"chres_update_way:; cmp ecx,{RESULT_ITEM_OUT}; jne chres_update_out", "chres_update_leave:; mov eax,1", "chres_update_out:; pop ebp; pop edi; pop esi; pop ebx; ret 4")
+    a.label("chres_update_all")
     a.raw("8B CE", "mov         ecx,esi")
     a.raw("5D", "pop         ebp")
     a.raw("5F", "pop         edi")

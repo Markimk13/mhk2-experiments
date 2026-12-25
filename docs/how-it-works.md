@@ -700,6 +700,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The way back** (1.14). The game builds the main menu (page 0) after a race. While a challenge is on, `main_build` puts the page into its
   place that started the race (`km_chpage`: 22h, 23h or 30h, `ch_return`). The settings object holds the player's own values again at that
   point, so `ch_return` draws the challenge again first. The buttons of the pages 0Ah, 0Bh and 0Fh get text 1285 (`ch_return_text`).
+- **The next one** (1.14). `ch_after` finds the place below the challenge just driven, on the pages 23h and 30h only. The result list (page 0Fh)
+  then has the new button as item 2 and the way out as item 4. Item 3 is the game's line. `km_chnextk` holds the place.
+  The button copies it to `km_chnext` and leaves the race to the main menu. `ch_return` then selects that place (`ch_after_take`),
+  and the first frame of the page starts the race (`ch_after_go`). A new month clears `km_chnext`.
 - **The map** (1.14). The menu has no track loaded. `ch_map_load` creates the game's own path object (0x445D90), loads the edges of the
   road from the track's folder (0x445290), and deletes it again. It keeps 128 pieces of the road in `km_chmapp`, stretched to the box of
   the edges as in Hud::DisplayTrack (0x418790). `ch_map_draw` draws them as one triangle strip with `trackline.png`. The start is

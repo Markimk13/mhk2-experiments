@@ -588,6 +588,20 @@ class Tabs(unittest.TestCase):
             text = dict(text_overrides(lang, "1.14", lines_only=True))[c.TXT_CH_RETURN]
             self.assertTrue(0 < len(text) <= 20, text)
 
+    def test_result_next(self):
+        """The result list with a button for the next one: four buttons, clear of the lines above and of the game's line at 540."""
+        from mhk2patch import consts as c
+        from mhk2patch.texts import TEXTS, text_overrides
+        self.assertEqual((c.RESULT_ITEM_NEXT, c.RESULT_ITEM_OUT), (c.RESULT_ITEM_MENU, c.RESULT_ITEM_MENU + 2))      # (the line is between them)
+        ys = c.RESULT_Y_NEXT
+        self.assertGreaterEqual(min(b - a for a, b in zip(ys, ys[1:])), 40)
+        self.assertGreaterEqual(c.RESULT_Y_LINE - (ys[c.RESULT_ITEM_NEXT] + 30), 20)             # (a line of text is 30 high)
+        self.assertGreaterEqual(ys[0] - (c.CH_R_Y_BEST2 - c.RESULT_LINES_UP + 30), 20)
+        for lang, t in TEXTS.items():
+            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            self.assertEqual([texts[c.TXT_CH_NEXT + k] for k in range(3)], list(t["ch_next"]))
+            self.assertTrue(all(0 < len(x) <= 24 for x in t["ch_next"]))
+
     def test_tab_next(self):
         from mhk2patch import consts as c
         # "Weiter" of each tab of "Erweitert" is right in front of its explanation (tab_nav)
