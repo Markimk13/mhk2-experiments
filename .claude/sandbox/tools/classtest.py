@@ -501,9 +501,9 @@ def scenario_namefill():
 
 
 def km_field(name, exe=None):
-    """The address of a field of the section .mod200d (KART_MEM) in the test build (patch 1.14) or in exe."""
+    """The address of a field of the section .mod200d (KART_MEM) in exe, else in the exe of the game started last, else in NEW_EXE."""
     from mhk2patch.pe import PE
-    data = open(exe or NEW_EXE, "rb").read()
+    data = open(exe or G.Game.last_exe or NEW_EXE, "rb").read()
     rva = next(r for n, r, *_ in PE(data).sections() if n.rstrip(b"\0") == P.KART_SECTION)
     at = 0x400000 + rva
     for field, size in P.KART_MEM:
@@ -2549,23 +2549,25 @@ def upd_tag(g):
     return g.read(UPD_TAG, 16).split(b"\0")[0].decode()
 
 
+UPD_STUB = 0x00593D00                                    # zero bytes behind the game's code (hidden_rows.py uses them in its own exe)
+
+
 def upd_stub(g):
-    """ShellExecuteA -> a stub that counts its calls (the test must not open a browser).
-    Returns the counter's address."""
+    """ShellExecuteA -> a stub that counts its calls (the test must not open a browser). It takes no memory in the game:
+    the stub goes into unused zero bytes behind the code, the counter to the end of the buffer of the update check, which
+    a test build does not use. Returns the counter's address."""
     import ctypes
     k32 = ctypes.WinDLL("kernel32", use_last_error=True)     # its own instance: harness sets other argtypes
-    k32.VirtualAllocEx.restype = ctypes.c_void_p
-    k32.VirtualAllocEx.argtypes = (ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_uint32, ctypes.c_uint32)
-    mem = k32.VirtualAllocEx(g.h, None, 0x1000, 0x3000, 0x40)    # MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE
-    assert mem
-    counter = mem + 0x100
-    g.write(mem, b"\xFF\x05" + struct.pack("<I", counter) + b"\xC2\x18\x00")   # inc dword ptr [counter] / ret 18h
+    counter = P.UPD_BUF + P.UPD_BUF_SIZE - 0x10
+    stub = b"\xFF\x05" + struct.pack("<I", counter) + b"\xC2\x18\x00"        # inc dword ptr [counter] / ret 18h
+    assert g.read(UPD_STUB, len(stub)) in (bytes(len(stub)), stub)
+    g.write(UPD_STUB, stub)
     g.write(counter, struct.pack("<I", 0))
     k32.VirtualProtectEx.argtypes = (ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_uint32,
                                      ctypes.POINTER(ctypes.c_uint32))
     old = ctypes.c_uint32()
     assert k32.VirtualProtectEx(g.h, SHELLEXECUTE_IAT, 4, 0x04, ctypes.byref(old))   # the import table is read-only
-    g.write(SHELLEXECUTE_IAT, struct.pack("<I", mem))
+    g.write(SHELLEXECUTE_IAT, struct.pack("<I", UPD_STUB))
     return counter
 
 

@@ -27,10 +27,10 @@ and the update button" -> button at y 515, version line 540 -> 552.
   .mod200 (`update_check(d, on)`); jobs would otherwise send ~60 requests per run (GitHub allows
   60 per hour without a token).
 - `classtest.py update`: fakes state 3 + tag "1.99", checks the button, "menu down" reaches it,
-  "menu select" calls a ShellExecuteA stub (VirtualAllocEx in the game, the IAT page made
+  "menu select" calls a ShellExecuteA stub (since 2026-12-25 in unused zero bytes behind the code, `UPD_STUB`, no memory taken in the game; the IAT page made
   writable with VirtualProtectEx; never open a browser in a test: it takes the focus), then one
   real request with `upd_net.exe` (tag 1.11 on 2026-11-30, state 2) and the switch off / on.
-  Use `ctypes.WinDLL("kernel32")` for VirtualAllocEx: harness's kernel32 argtypes break it.
+  Use `ctypes.WinDLL("kernel32")` for VirtualProtectEx: harness's kernel32 argtypes break it.
 
 ## Free runtime memory, _rwdseg page 0x885000..0x885FFF
 

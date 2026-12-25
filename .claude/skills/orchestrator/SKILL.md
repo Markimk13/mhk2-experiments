@@ -117,6 +117,13 @@ hours, see below):
 A note that a session "finished a turn" is not the end of its point: it may be waiting for test
 races. Say so in a line and wait for the next note.
 
+## When the app holds back a note
+
+When the user wrote in the sub-session, the app holds back the note for the turn they started (2026-12-24: the push of a
+whole point was missing). So whenever the user has answered in one, start a watcher with `run_in_background` on its
+hand-over file and the age of its transcript; its end wakes the orchestrator. Limits: 5 min quiet with the hand-over there,
+15 min quiet without. The longest normal pause was 12 min; measuring runs took up to 68 min, so give those more.
+
 ## When a sub-session waits for the user
 
 A sub-session that needs the user (a blocked command, a permission, a decision) holds up every

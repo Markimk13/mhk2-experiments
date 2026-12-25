@@ -7,6 +7,7 @@ without keyboard, focus or mouse. The test build has item_log's recorder.
 """
 import math
 import os
+import shutil
 import struct
 import sys
 import time
@@ -68,10 +69,19 @@ class Sim(G.Game):
         exe = os.path.join(T.GAME, name)
         L.build(os.path.join(build, "MHK2-XXL.exe"), exe, fps)
         T.restore()
+        self.texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")      # the build's own texts: the ids' formats change between builds
+        if not os.path.exists(self.texts + ".bak_sim"):                       # (there: a run that broke off left it)
+            shutil.copyfile(self.texts, self.texts + ".bak_sim")
+        shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), self.texts)
         super().__init__(exe)
         self.log_items = L.Log(self)
         self.base = int(os.environ["E2E_PLANNERS"], 16)
         self.cs = []
+
+    def kill(self):
+        super().kill()
+        if os.path.exists(self.texts + ".bak_sim"):
+            os.replace(self.texts + ".bak_sim", self.texts)
 
     # -- reading --
     def i32(self, a):

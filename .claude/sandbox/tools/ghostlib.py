@@ -34,8 +34,10 @@ def f32(h, a):
 
 
 class Game:
+    last_exe = None          # the exe of the game started last (classtest.km_field reads its section table)
+
     def __init__(self, exe):
-        self.exe = os.path.abspath(exe)
+        self.exe = Game.last_exe = os.path.abspath(exe)
         self.dir = os.path.dirname(self.exe)
         self.log = os.path.join(self.dir, "log.txt")
         wait_free()
