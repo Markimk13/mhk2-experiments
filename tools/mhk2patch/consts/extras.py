@@ -907,10 +907,24 @@ HSV_BUF = 0x008854A0                # 60h bytes of runtime memory: the row's nam
 HSV_GREY = "<color 128 128 128 255>%s</color>"   # as the dead online buttons
 
 
+HSV_PRE_MAX = 254                   # one byte, FFh is a release: every later pre version is stored as this one, so
+                                    # HSV_LISTS cannot name one above it (1.14 came to pre256 on 2026-12-25)
+
+
+def hsv_parts(version):
+    """(major, minor, pre) as a highscore stores them; pre: 0 in a release, at most HSV_PRE_MAX."""
+    major, minor, pre = (int(x or 0) for x in re.match(r"(\d+)\.(\d+)(?:-pre(\d+))?$", version).groups())
+    assert 0 < major < 256 and minor < 256
+    return major, minor, min(pre, HSV_PRE_MAX)
+
+
 def hsv_key(version):
     """The order of two versions in the exe: major << 16 | minor << 8 | pre (FFh: a release)."""
-    major, minor, pre = re.match(r"(\d+)\.(\d+)(?:-pre(\d+))?$", version).groups()
-    return int(major) << 16 | int(minor) << 8 | (int(pre) if pre else 0xFF)
+    major, minor, pre = hsv_parts(version)
+    return major << 16 | minor << 8 | (pre or 0xFF)
+
+
+assert all(int((v.split("-pre") + ["0"])[1]) <= HSV_PRE_MAX for v in HSV_LISTS.values())
 
 
 HSV_SCALE = 0.4                     # absolute: the rows' own text is about 0.5

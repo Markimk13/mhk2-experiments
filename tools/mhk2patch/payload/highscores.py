@@ -1,8 +1,6 @@
 """Highscore lists: the rows of the new classes and of the presets, the patch version in
 each entry, the highscore browser's class row, the highscore music, the championship tables.
 """
-import re
-
 from ..asm import _imm, _le
 from ..consts import *
 from ..version import patch_version
@@ -192,9 +190,7 @@ def emit_versions(a, version):
     """The patch version in each new highscore (hsv_tt_store, hsv_ch_store), old entries
     (hsv_old) and their grey rows with the version behind the name (hsv_*_name, hsv_*_grey)."""
     # The version of the patch in each new highscore (see HSV_LISTS).
-    ver = re.match(r"(\d+)\.(\d+)(?:-pre(\d+))?$", version or patch_version())
-    hsv = [int(x or 0) for x in ver.groups()]
-    assert all(0 <= x < 256 for x in hsv) and hsv[0] > 0
+    hsv = hsv_parts(version or patch_version())
     HSV = hsv[0] << 8 | hsv[1] << 16 | hsv[2] << 24
     a.label("hsv_tt_store")                       # in place of the time trial insert's character
     a.raw("81 CA " + _le(HSV), "or          edx,%s" % _imm(HSV))

@@ -64,19 +64,6 @@ def entries():
     return [struct.unpack_from("<IIfiiiii", d, k) for k in range(0, len(d) - len(d) % 32, 32)]
 
 
-def name_char_va(build):
-    """The address of name_char in the build: the last push ebp before its jump to strchr (listing.txt
-    of build_check.sh)."""
-    start = None
-    for line in open(os.path.join(build, "listing.txt")):
-        words = line[10:].split()
-        if words == ["push", "ebp"]:
-            start = int(line[:8], 16)
-        if words in (["jne", "%08X" % P.STRCHR], ["jmp", "%08X" % P.STRCHR]):
-            return start
-    raise SystemExit("no name_char in %s (build it with build_check.sh)" % os.path.join(build, "listing.txt"))
-
-
 def nav(g, key):
     g.write(NAV_INJ + 4 * ("up", "down").index(key), struct.pack("<f", 1.0))
     time.sleep(0.8)
@@ -305,7 +292,7 @@ def run(g, out, build):
           and g.u32(g.gp + P.OWN_FLAG) == P.OWN_FLAG_SEED, "page %02X" % g.menu_state())
     F.show(g, "seed entry")
     g.shot(os.path.join(out, "5_seed.png"))
-    name_char = name_char_va(build)
+    name_char = F.labels(build)["name_char"]
     allowed = 0x00597650                                  # the game's own allowed characters
     took = {c: g.r.call(name_char, args=(allowed, ord(c))) != 0 for c in "0159 a/:Z-"}
     check("the seed field takes only digits and the space", took == {c: c.isdigit() or c == " " for c in took}, repr(took))

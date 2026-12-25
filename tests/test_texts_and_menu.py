@@ -5,7 +5,7 @@ import unittest
 
 import helpers  # noqa: F401 - puts tools on sys.path
 import mhk2patch.consts as K
-from mhk2patch.consts import PICK_LAST_ITEM, PICK_NAV_N, TUNE_PRESETS, hsv_key, pick_nav, preset_text_id
+from mhk2patch.consts import PICK_LAST_ITEM, PICK_NAV_N, TUNE_PRESETS, hsv_key, hsv_parts, pick_nav, preset_text_id
 from mhk2patch.consts import TROPHY_MSG_LINE, TROPHY_N, TROPHY_Y_BACK, TROPHY_Y_BACK_MAX, TROPHY_Y_MSG
 from mhk2patch.consts import RES_CLASS_FRAME, RES_CLASS_RIGHT, TXT_RES_CLASS, TXT_RES_CUSTOM, TXT_RES_CUSTOM2, TXT_RES_TUNE
 from mhk2patch.model import trophy_layout, trophy_step
@@ -154,6 +154,13 @@ class Menu(unittest.TestCase):
     def test_version_order(self):
         order = ["1.12", "1.13-pre1", "1.13-pre54", "1.13", "1.14-pre1", "2.0-pre1"]
         self.assertEqual(sorted(order, key=hsv_key), order)
+
+    def test_version_above_a_byte(self):
+        self.assertEqual(hsv_parts("1.14-pre254"), (1, 14, 254))
+        self.assertEqual(hsv_parts("1.14-pre255"), (1, 14, 254))        # FFh would be the release
+        self.assertEqual(hsv_parts("1.14-pre1000"), (1, 14, 254))
+        self.assertEqual(hsv_parts("1.14"), (1, 14, 0))
+        self.assertLess(hsv_key("1.14-pre1000"), hsv_key("1.14"))
 
 
 if __name__ == "__main__":

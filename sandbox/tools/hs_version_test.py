@@ -45,7 +45,8 @@ def version_bytes(build):
     log = open(os.path.join(build, "build.log"), encoding="utf-8").read() if os.path.exists(
         os.path.join(build, "build.log")) else ""
     m = re.search(r"version (\d+)\.(\d+)(?:-pre(\d+))?", log)
-    return tuple(int(x or 0) for x in m.groups())
+    major, minor, pre = (int(x or 0) for x in m.groups())
+    return major, minor, min(pre, P.HSV_PRE_MAX)            # as the exe stores it
 
 
 def vtext(v):
