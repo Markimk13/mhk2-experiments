@@ -55,9 +55,10 @@ def emit_list_page(a):
     a.raw("C3", "ret")
 
     # Item ecx of the page (esi = menu) says "Speichern" or, once the challenge is saved,
-    # "Gespeichert". ebp = tune_T. Keeps all registers.
+    # "Gespeichert", a label then. ebp = tune_T. Keeps all registers.
     a.label("ch_save_text")
     a.raw("60", "pushad")
+    ins(a, f"imul eax,ecx,{MENU_ITEM_SIZE}; add eax,[esi+0x134]; mov [eax],1; cmp [ebp+{at(a, CH_SAVED)}],0; jl ch_save_type; mov [eax],0", "ch_save_type:")
     a.raw("8B F9", "mov         edi,ecx")
     a.raw("B8 " + _le(TXT_CH_SAVE), "mov         eax,%s" % _imm(TXT_CH_SAVE))
     disp = tdisp(a, CH_SAVED)
@@ -632,6 +633,7 @@ def emit_seed_page(a):
     a.call("ch_save")
     a.raw("B9 01 00 00 00", "mov         ecx,1")
     a.call("ch_save_text")
+    ch_select(a, 0)                                       # "Rennen wiederholen": "Gespeichert" takes no focus
     a.call("play_toggle")
     a.jmp("tune_out")
     a.label("chres_update_game")

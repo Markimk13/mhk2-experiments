@@ -76,8 +76,10 @@ def expect(g, out, name, kind):
         return
     texts = [F.TEXT[P.TXT_CH_RETURN]] if kind is None else [F.TEXT[P.TXT_CH_NEXT + kind], F.TEXT[P.TXT_CH_RETURN]]
     ys = (440, 490, 550) if kind is None else P.RESULT_Y_NEXT
+    if PL.items(g, g.overlay())[1][1] == F.TEXT[P.TXT_CH_SAVED]:                       # saved already: a grey label
+        ys = ys[:1] + ys[2:]
     check("%s: %s, the first one selected" % (name, "no button for a next one" if kind is None else "the button %r" % texts[0]),
-          [t for _, t in got][2:] == texts and tuple(y for y, _ in got) == ys and sel == 0, repr((got, sel)))
+          [t for _, t in got][len(ys) - len(texts):] == texts and tuple(y for y, _ in got) == ys and sel == 0, repr((got, sel)))
 
 
 def jump(g, name, pics=None, pause=None):
@@ -413,6 +415,37 @@ def pause_saved(g, out):
         check("%s: no next one on the pause page" % name, i32(g, C.km_field("km_chnextk")) == 0)
 
 
+def saving(g, out):
+    """"Speichern" -> "Gespeichert": grey, so no focus; "Rennen wiederholen" gets it."""
+    L.open_level(g)
+    L.start(g)
+    for n, name in enumerate(("Speichern pressed", "saved already")):
+        L.drive(g, "level 1", 0.0)
+        got, sel = on_list(g, out, "saving%d" % n)
+        menu, races = g.overlay(), g.init_count()
+        if n == 0:
+            check("the result list: 'Speichern' is a button, the first one selected", len(got) == 4 and got[1][1] == F.TEXT[P.TXT_CH_SAVE] and sel == 0, repr((got, sel)))
+            g.write(menu + 0x148, struct.pack("<i", 1))
+            g.write(F.MENU_INJ + 4, struct.pack("<f", 1.0))
+            time.sleep(0.6)
+            g.shot(os.path.join(out, "saving_pressed.png"))
+        way = [i32(g, menu + 0x148)] + [key(g, k) for k in ("down", "down", "down", "up", "up")]
+        check("%s: 'Gespeichert' is a label, the focus on 'Rennen wiederholen', the keys pass over it" % name,
+              PL.items(g, menu)[1] == (0, F.TEXT[P.TXT_CH_SAVED]) and way == [0, 2, 4, 0, 4, 2], repr((PL.items(g, menu)[1], way)))
+        g.write(C.MOUSE_INJ, struct.pack("<3f", 1.0, 352.0, (P.RESULT_Y_NEXT[1] + 12) * 0.88))
+        time.sleep(0.2)
+        over = i32(g, menu + 0x148)
+        TB.real_press(g, "mouse")
+        time.sleep(1.0)
+        check("... the mouse on it selects nothing, a click does nothing", over == -1 and g.overlay() == menu and g.init_count() == races, repr((over, g.init_count() - races)))
+        g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
+        g.write(menu + 0x150, struct.pack("<f", 1e-6))                                   # (the mouse lets go at once)
+        time.sleep(0.2)
+        if n == 0:
+            again(g)
+    way_back(g)
+
+
 def mouse(g, out):
     L.open_level(g)
     L.goto(g, 1)
@@ -453,7 +486,7 @@ def main():
     shutil.copyfile(game_texts, game_texts + ".bak_next")
     shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), game_texts)
     try:
-        for part in sys.argv[3:] or ("level", "last", "month", "saved", "others", "mouse", "pause", "pause_saved"):
+        for part in sys.argv[3:] or ("level", "last", "month", "saved", "others", "mouse", "pause", "pause_saved", "saving"):
             T.restore(tour=True)
             L.put_file(CHL, [D.entry(*e) for e in D.SAVED] if part in ("saved", "pause_saved") else [])
             if part == "last":
@@ -462,7 +495,7 @@ def main():
             try:
                 g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
                 print("--", part, flush=True)
-                {"level": level, "last": last, "month": month, "saved": saved, "others": others, "mouse": mouse, "pause": pause, "pause_saved": pause_saved}[part](g, out)
+                {"level": level, "last": last, "month": month, "saved": saved, "others": others, "mouse": mouse, "pause": pause, "pause_saved": pause_saved, "saving": saving}[part](g, out)
             finally:
                 g.kill()
                 time.sleep(1.0)

@@ -55,6 +55,12 @@ def cursor(g, item):
     time.sleep(0.06)
 
 
+def moved_off(g, item):
+    """A hidden row or a grey button (a label) loses the selection at once to an item that takes it (sel_fix, 1.14)."""
+    cursor(g, item)
+    return C.sel(g) != item and S.raw(g)[C.sel(g)][0] in (1, 3)
+
+
 def v(g, off):
     return C.gp_i32(g, off)
 
@@ -562,13 +568,10 @@ def test_off(out):
         for n, rows, hidden in ((Q.PAGE_OPP, Q.OPP_ITEM_ROWS, (Q.ROW_OPP, Q.ROW_NEW)), (Q.PAGE_ITEMS, Q.ITEMS_ITEM_ROWS, (Q.ROW_ITEM_SPECIAL,))):
             page(g, n)
             for r in hidden:
-                cursor(g, rows.index(r))
                 before = state(g)
                 if S.raw(g)[rows.index(r)][0] == 1:
                     continue
-                tap(g, R)
-                tap(g, DEL)
-                check("page %Xh: row %d is hidden: nothing" % (n, r), diff(before, state(g)), {})
+                check("page %Xh: row %d is hidden: it cannot be selected" % (n, r), (moved_off(g, rows.index(r)), diff(before, state(g))), (True, {}))
         # outside the tuning class its preset row does not change
         C.set_i32(g, 0x10, 2)
         page(g, Q.PAGE_ERW)
@@ -591,6 +594,10 @@ def test_off(out):
                 wrong, free = [], 0
                 for i, r in enumerate(rows):
                     if r in (Q.ROW_PERCHAR, Q.ROW_ITEM_PERITEM):
+                        continue
+                    if shown[i][0] == 0:
+                        if not moved_off(g, i):
+                            wrong.append((r, "selected"))
                         continue
                     before = state(g)
                     cursor(g, i)
@@ -886,6 +893,10 @@ def test_hintv(out):
                 check("three variants", len(variants(g, item)), 3)
                 wrong, shown = [], S.raw(g)
                 for i in [k for k in range(Q.VARS_ITEM_BACK + 1) if shown[k][0] or k % Q.VARS_COLS == Q.VARS_COL_DEL or k >= 3 * Q.VARS_COLS and k < Q.VARS_CELLS]:
+                    if shown[i][0] == 0:
+                        if not moved_off(g, i):
+                            wrong.append((i, "selected"))
+                        continue
                     cursor(g, i)
                     time.sleep(0.05)
                     says = hint(g)

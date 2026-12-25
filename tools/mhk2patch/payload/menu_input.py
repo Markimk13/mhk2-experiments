@@ -23,7 +23,7 @@ def emit_nav_wrap(a):
     a.raw("59", "pop         ecx")
     a.jmp(OPTIONS_UPDATE)
     a.label("nav_wrap")
-    a.raw("FF 74 24 04", "push        dword ptr [esp+4]")
+    ins(a, "push ecx; push [esp+8]")
     a.call("page_update")
     a.raw("60", "pushad")
     a.call("tune_base")
@@ -61,8 +61,32 @@ def emit_nav_wrap(a):
     a.label("nav_wrap_done")
     t_store(a, NAV_PEND, 0)
     t_store(a, REP_FIRE, 0)                                  # no repeat outside the menu's frame
+    ins(a, "mov esi,[esp+0x20]; call sel_fix")               # the menu
     a.raw("61", "popad")
+    a.raw("59", "pop         ecx")
     a.raw("C2 04 00", "ret         4")
+
+
+def emit_grey(a):
+    """A grey button takes no focus: it is a label (type 0), which the keys and the mouse skip."""
+    # Menu esi: a selected label (a button that turned grey, a page that opens on one) passes the selection to the next item
+    # above that can take it, else below. The game's pages and the patch's (nav_wrap). Clobbers eax, ecx, edx.
+    ins(a, f"sel_fix:; mov eax,[esi+0x148]; test eax,eax; jl sel_fix_out; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; mov edx,ecx",
+        "cmp ecx,[esi+0x138]; jae sel_fix_out; test [ecx],1; jne sel_fix_out",
+        f"sel_fix_up:; sub ecx,{MENU_ITEM_SIZE}; cmp ecx,[esi+0x134]; jb sel_fix_down; test [ecx],1; je sel_fix_up; jmp sel_fix_set",
+        f"sel_fix_down:; mov ecx,edx", f"sel_fix_next:; add ecx,{MENU_ITEM_SIZE}; cmp ecx,[esi+0x138]; jae sel_fix_out; test [ecx],1; je sel_fix_next",
+        f"sel_fix_set:; mov eax,ecx; sub eax,[esi+0x134]; xor edx,edx; mov ecx,{MENU_ITEM_SIZE}; div ecx; mov [esi+0x148],eax", "sel_fix_out:; ret")
+    # eax = a text: "equal" when it is one of the game's grey ones ("<color 128 128 128 255>...").
+    ins(a, f"grey_text:; cmp [eax],{GREY_TAG[0]}; jne grey_text_out; cmp [eax+7],{GREY_TAG[1]}", "grey_text_out:; ret")
+    # In place of Menu::AddButton for "Starte Meisterschaft" (ecx = menu, [esp+4] = the text): grey while a track of it is locked.
+    ins(a, "champ_start:; mov eax,[esp+4]; call grey_text")
+    a.jcc_near("je", ADD_LABEL)
+    a.jmp(ADD_BUTTON)
+    # In place of Menu::Navigate on the track page (ecx = menu): item 1, "Rennen starten", whose text the page has just set. Grey, it
+    # is a label (the text is long then, so not inside its std::string).
+    ins(a, f"track_nav:; mov edx,[ecx+0x134]; add edx,{MENU_ITEM_SIZE}; mov [edx],1; cmp [edx+0x20],0x10; jb track_nav_go; mov eax,[edx+0xC]; call grey_text; jne track_nav_go; mov [edx],0",
+        "track_nav_go:")
+    a.jmp(MENU_NAVIGATE)
 
 
 def emit_held_keys(a):

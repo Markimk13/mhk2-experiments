@@ -1130,6 +1130,11 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   Since 1.14, a button alone in its row leads to the next row of two or more (`lone_target` in `model.py`):
   ← to the first button of the row above, → to the last one of the row below. When only one of these rows is
   there, both keys go to it. This holds for the tabs, the edit pages and the challenge pages.
+- **Grey buttons** (1.14). A grey button is a label (type 0), so the keys, the mouse and a click pass over it. The game had two that kept the
+  selection. *Rennen starten* on the track page changes its type with its text (`track_nav`, 0x41DF10). *Starte Meisterschaft* is added as
+  a label (`champ_start`, 0x41BD53). Both look at the start of the text, the game's own grey colour (`grey_text`). *Gespeichert* on the
+  result page becomes a label in `ch_save_text`, and *Rennen wiederholen* is selected. After each input of a page, `sel_fix` moves the
+  selection from a label to the next item above that takes it, else below. Locked levels and achievements stay buttons.
 - **Lists.** The pages of achievements (25h) and saved challenges (23h) take left and right as
   up and down in their own input. They act as if all entries were visible: ↑ on the first entry
   goes to the page's last item (*Zurück*; on 23h, since 1.14, to the tab row first), ↑ on a

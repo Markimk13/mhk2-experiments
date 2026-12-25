@@ -225,7 +225,12 @@ def test_steps(out, first=0, last=3):
             return
         champ(g, 1, shot)
         check("step 0: no button Erweitert", P.CHAMP_ITEM_ERW in shown(g), False)
-        check("... the keys: championship, start, back", [C.nav(g, "down") for _ in range(3)], [P.CHAMP_ITEM_START, P.CHAMP_ITEM_BACK, 0])
+        chosen = v(g, 0x24)                                  # Meisterschaft 2, locked: its start button is grey, no focus
+        check("... the keys on a locked one: championship, back", (chosen, [C.nav(g, "down") for _ in range(2)]), (3, [P.CHAMP_ITEM_BACK, 0]))
+        C.set_i32(g, 0x24, 2)
+        time.sleep(0.4)
+        check("... on an open one: championship, start, back", [C.nav(g, "down") for _ in range(3)], [P.CHAMP_ITEM_START, P.CHAMP_ITEM_BACK, 0])
+        C.set_i32(g, 0x24, chosen)
         win(g, 1, rank=1)
         check("second place: nothing", state(g)[0], 0)
         win(g, 1)
