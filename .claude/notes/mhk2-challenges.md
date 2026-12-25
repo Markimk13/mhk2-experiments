@@ -968,26 +968,26 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 - **Rules (user).** One after the other, 1:30 minutes each, the best time counts, a running try may be finished. The starter picks one of the three
   offers, the other drives the same preset against the starter's phantom. Drivers are free. The better time 1 point, the same time 1 each, no time none. The starter
   swaps each round. The points and the starter are in the save.
-- **The page** 31h (`PAGE_TP`, tab `CH_TAB_TWO` = 4), items like page 23h: 0 points, 1 to 3 lines, 4 *Seed eingeben*, 5 *Neue Strecke* / *Runde abbrechen*, 6 *Weiter* /
-  *Nächste Runde*, 7 *Zurück*, 8 to 12 tabs, 13 driver, 14 *Punkte zurücksetzen*, 15 seed, 16 to 18 offers. Code: `payload/challenge_two.py`, `challenge_two_page.py`.
+- **The page** 31h (`PAGE_TP`, opened by *Herausforderung* with *2 Spieler* since the second round below, no tab), items like page 23h: 0 points, 1 to 3 lines, 4 *Seed eingeben*, 5 *Neue Strecke* / *Runde abbrechen*, 6 *Weiter* /
+  *Nächste Runde*, 7 *Zurück*, 8 to 11 empty labels (the tabs of the other pages), 12 driver, 13 *Punkte zurücksetzen*, 14 seed, 15 to 17 offers. Code: `payload/challenge_two.py`, `challenge_two_page.py`.
 - **State** in KART_MEM: `km_tp` (a round's challenge is drawn), `km_tpoff` (offset from CH_PICK to the driver pick of the player on turn), `km_tpphase` (0, 1, 2 = result),
-  `km_tpseed`, `km_tppreset`, `km_tptime`, `km_tpchar`, `km_tpwin`, `km_tpbase` + `km_tpcur` (the clock), `km_tprun`, `km_tpnote`, `km_tpghost`. `lv_off` clears `km_tp`, so every other
+  `km_tpseed`, `km_tppreset`, `km_tptime`, `km_tpchar`, `km_tpwin`, `km_tptaken` (the clock), `km_tprun`, `km_tpnote`, `km_tpghost`. `lv_off` clears `km_tp`, so every other
   tab is safe. Save: `TP_SAVE` = CH_PICK + 8 (marker `2PL1`, points, starter, two driver picks).
 - **What a round changes:** the settings above, `two-1.mhk2`, `two-2.mhk2` and the numbers of driving in the stats (races, km, crashes). `ch_promote` goes to `tp_promote`: no list,
   no level, no daily entry, no medal, no challenge counter, no streak.
-- **Decisions (Claude, the user may change them).** A fifth tab. A random seed per round, *Neue Strecke* or a typed one. The clock counts driving only. The pause page's way out breaks the
+- **Decisions (Claude, the user may change them).** A random seed per round, *Neue Strecke* or a typed one. The pause page's way out breaks the
   round off while there is time, and is *Fertig* once it is up. A round left open lives until the game closes.
 - **What the first run found.** *Nächste Runde* crashed: `play_toggle` overwrites eax, and `tp_update_show` takes eax as the item to select. Reload eax after such a call
   (`TwoPlayersInput` in the tests looks at every way there). A seed that a tool writes into the name page needs its zero byte: behind a race old bytes lie in the field, and `ch_parse` refuses the text.
 - **Looks.** The points are one line with `<valign center>`, the numbers at 1.1 beside names at 0.8. *Neue Strecke*, *Runde abbrechen* (`TXT_TP_ABORT_PAGE`; the pause page has its own size) and *Nächste Runde* are smaller buttons.
-  With the time up, the race shows *Zeit um* and no time (`HUD_NO_TIME`, `ch_hudtime`). The result shows no top speed, because it depends on the driver, and so `ch_lines` takes `VALUES_CH` without `VALUES_MORE` there
+  With the time up, the race shows *Zeit um* and no time. The result shows no top speed, because it depends on the driver, and so `ch_lines` takes `VALUES_CH` without `VALUES_MORE` there
   (no comma behind the last value).
 - **Is there a phantom?** Ask gp+54h (set at 0x409BCB, once the phantom has loaded). The race start makes the car with +2ACh = 1 (0x409A20) in any case, so `F.ghost_char` names a driver without a phantom too. `tp_find` sets `km_tpghost` to 0
   when there is no time, so a stale `two-1` / `two-2` file is never used.
 - **GameParameters below +234h** differ after any race: +54h the phantom flag, +5Ch the computer karts' drivers, +74h times, +E4h names, +1A8h places, +1C4h, +1E0h, +1FCh, +218h strengths dealt at each start. They are no settings. The highscores begin at +234h.
 - **Equal** = the same hundredth as shown (`tp_cents`, `two_player_cents`).
 
-Test: `challenge_two.py <build> <out> [look] [keys] [round] [clock] [ends] [save] [reset] [others] [mouse]`. Up to three processes at once, each in its own game folder; `prep` and `--prepared` keep the preparation apart. `challenge_tabs.py`, `challenge_saved.py`, `nav_test.py` and `mouse_pages.py` know the fifth tab; `challenge_back.py` leaves it out (it leads on to the next player). `menu_markers.py` has its pages in `menu` and the race's in `two`; `doc_shots.py --only-ch` makes 37-two-players.png.
+Test: `challenge_two.py <build> <out> [look] [keys] [round] [clock] [ends] [save] [reset] [others] [mouse]`. Up to three processes at once, each in its own game folder; `prep` and `--prepared` keep the preparation apart. `menu_markers.py` has its pages in `menu` and the race's in `two`; `doc_shots.py --only-ch` makes 37-two-players.png.
 
 - **gp+50h** is the track of the last race, not a setting: a level's race changes it too (0 -> 6), so the test leaves it out.
 - **`e2e_race.py`** needs `E2E_PLANNERS` as the patcher prints it. Without it the test kart does not steer ("no progress"), and the game may end.
@@ -1016,6 +1016,27 @@ Test: `challenge_two.py <build> <out> [look] [keys] [round] [clock] [ends] [save
 - **The levels**: changed 2 (28.63 -> 29.66), 4 (23.39 -> 23.46), 6 (19.19 -> 20.25), 11 (26.66 -> 27.59). The order was not touched.
 - **Seen, not changed**: light and fast presets have more room: gold / full-throttle run 1.1 to 1.3 for Rallye, 300 cc, Bremsversagen, more on winding tracks. How much a player can use of it is not known.
 - **Tools**: `medal_limit.py` (levels, a month, presets x tracks, dailies; without and with), `can_model.py`, `can_gain.py`. Tests: `test_flat_limit`, `test_flat_limit_of_the_driver`.
+
+## Two players, second round: the picker, the display, the clock (1.14, #45, 2026-12-25)
+
+- **User:** "auswahl zw. 1/2 spieler als picker und zu zweit soll dann dort bei 2 Spieler rein"; "restzeit in mitte, gegner zeit als 3. zeile"; "animationen dauern zu lange, und 1:30
+  ist eher zu lange wenn pause zwischendrin (denke dass animationen mitzählen sollten, nur pause nicht)".
+- **Page 4** (`mode_build`, `mode_update`): the game's item 0 (label "Ein Spieler") is the arrow item *1 Spieler* / *2 Spieler*, item 3 ("Zwei Spieler") the button *Herausforderung*. The pair of the other
+  choice (1, 2 or 4, 5) are empty labels at the same places. The game's own handler (0x41D701 inside `PAGE_UPDATE_MAIN`) runs first and still starts 1, 2, 4, 5 by number: game mode gp+1Ch = 0..3, page 8. It ignores
+  0 and 3. Up and down go by `grid_target`, because item 3 stands below 4 and 5. `km_mode2` (choice) and `km_modeit` (item) live only in memory.
+- **The picker is yellow** (user: "kann der 1/2 spieler picker trotzdem gelb bleiben, also so wie vorher?"): its texts 1310, 1311 stand in `<font 30px_redoutline>`, the font of the game's headings. The
+  selection's orange tint does not reach that font, so the text stays yellow when selected. The two arrows, drawn in the menu's own font, show the selection.
+- **`PAGE_UPDATE_MAIN` needs ecx = menu.** Without it the page moved the selection of nothing and lost keys; the first test run found it.
+- **Race state** (update 0x4067B0; edi = state): phase +118h: 0 the camera before the countdown (Enter starts), 1 countdown, 2 race, 3 way out, 4 behind the finish (+138h = 4.0 s, then a fade of about 2 s), 5 result pages.
+  +144h the menu, +148h paused. 0x406ADA runs in every frame that is not paused: `RACE_TICK_HOOK`. The frame time [esp+D4h] is limited to 0.3 s. 0x406A5D (`RACE_LEAVE`, esi = 1.0f) is the way out.
+- **The clock** (`race_tick`): `km_tptaken` grows from the first phase 1 of a turn on. The time up in phase 0 or 1 ends the turn like *Fertig* (the times so far count). In phase 2 the try may be finished. In
+  phase 4 Enter sets the wait to 0.001 s. In phase 5 `tp_page_left` writes the time left into the label `km_tplab` once a second (`km_tpsec`) and takes *Rennen wiederholen* away at 0.
+- **The display**: `tp_hud` (from `st_hud`) draws *1:09* or *Zeit um* centred at y 16 of 600, above the countdown; text renderer +34h = 2 is centred with x = 0. Row 2 top right is the own best time, row 3 the other
+  player's, named *Spieler 1* (`ch_hudbeat`, 0x4195D2). A row without a time is left out. The achievement popup is at the bottom left.
+- **Decisions (Claude, the user may change them).** The picker is the game's item 0. The countdown and all animations count, only the pause page and the loading do not; the short camera before the
+  first countdown neither. Time up in a countdown: no try, turn over. Only races of two have the Enter behind the finish line.
+- **Tests:** `challenge_two.py ... mode` (picker, both choices, ways back; the game's own items need `TB.real_press`, the one-shot floats do not reach them) and `hud` (`--res 852x480`: wide). `F.players(g, n)`
+  sets the picker, `F.open_two(g)` opens the page. A simulated mouse that moved before keeps hovering for 3 s: menu+150h = 1e-6 lets it go.
 
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
 
