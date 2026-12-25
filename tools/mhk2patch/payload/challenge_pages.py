@@ -276,15 +276,16 @@ def emit_pages(a):
     ins(a, "test eax,eax; je. mode_build_done; cmp esi,[eax+4]; jne. mode_build_done; call ch_disarm")
     ins(a, f"mov ecx,[esi+0x138]; sub ecx,[esi+0x134]; cmp ecx,{(MODE_ITEM_LINE + 1) * MENU_ITEM_SIZE}; jb. mode_build_done")
     item = lambda k, off=0: f"[ecx+{k * MENU_ITEM_SIZE + off}]"
-    ins(a, f"mov eax,{MODE_ITEM_PLAYERS}; mov edx,[ebp+{at(a, 'km_mode2')}]; add edx,{TXT_MODE_PLAYERS}; call ch_item_text; mov eax,{MODE_ITEM_CH}; mov edx,{TXT_CH_MODE}; call ch_item_text",
+    ins(a, f"mov eax,{MODE_ITEM_CH}; mov edx,{TXT_CH_MODE}; call ch_item_text",
         f"mov ecx,[esi+0x134]; mov {item(MODE_ITEM_PLAYERS)},3; mov {item(MODE_ITEM_CH)},1; mov {item(MODE_ITEM_CH, 0x28)},{f32(MODE_Y[2])}; mov {item(MODE_ITEM_LINE)},0",       # (the line above "Zwei Spieler")
+        f"mov {item(MODE_ITEM_LINE_BACK, 0x28)},{f32(MODE_Y_LINE_BACK)}; mov {item(MODE_ITEM_BACK, 0x28)},{f32(MODE_Y_BACK)}",
         *(f"mov {item(k, 0x28)},{f32(y)}" for pair in MODE_ITEMS for k, y in zip(pair, MODE_Y)),
         f"mov edi,{MODE_ITEMS[1][0]}; cmp [ebp+{at(a, 'km_mode2')}],0; je mode_build_hide; mov edi,{MODE_ITEMS[0][0]}",
         "mode_build_hide:; mov eax,edi; call tp_no_item; lea eax,[edi+1]; call tp_no_item",
         # the selection
         f"mov eax,[ebp+{at(a, 'km_modeit')}]; cmp [ebp+{at(a, CH_FROM)}],0; je mode_build_last; mov [ebp+{at(a, CH_FROM)}],0; mov eax,{MODE_ITEM_CH}",
         f"mode_build_last:; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; cmp [ecx],1; je mode_build_select; mov eax,{sum(p[0] for p in MODE_ITEMS)}; sub eax,edi",      # (the first of the pair)
-        "mode_build_select:; mov [esi+0x148],eax")
+        f"mode_build_select:; mov [esi+0x148],eax; mov [ebp+{at(a, 'km_modetx')}],0; call mode_arrows")
     a.label("mode_build_done")
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
@@ -701,6 +702,7 @@ def emit_input(a):
     # the picker, and "menu select" on "Herausforderung". The choice and the item stay while the game runs (km_mode2, km_modeit).
     ins(a, "mode_update:; push ebx; push esi; push edi; push ebp; mov esi,ecx; call tune_base")
     nav_keys(a, "mode_update")
+    ins(a, "call mode_arrows")
     ins(a, f"mov eax,[esi+0x148]; mov [ebp+{at(a, CHL_PREV)}],eax; push [esp+20]; mov ecx,esi")
     a.call(PAGE_UPDATE_MAIN)
     t_mov(a, "ebx", GP_POINTER)
@@ -723,6 +725,13 @@ def emit_input(a):
     ins(a, "jmp. tune_out", "mode_update_ch:")
     t_lea(a, "eax", STR_MENU_SELECT)
     ins(a, f"call tune_pressed; jne. tune_out; mov [ebp+{at(a, 'km_modeit')}],{MODE_ITEM_CH}; cmp [ebp+{at(a, 'km_mode2')}],0; je. lv_tab; jmp. tp_open")      # one player: Level, the next one to do drawn
+
+
+def emit_mode_arrows(a):
+    """The arrows of the picker on the race mode page: smaller while its row is not selected."""
+    # esi = menu, ebp = tune_T: the picker gets the text of its state when that changes (km_modetx). Clobbers eax, ecx, edx.
+    ins(a, f"mode_arrows:; mov edx,[ebp+{at(a, 'km_mode2')}]; add edx,{TXT_MODE_PLAYERS}; cmp [esi+0x148],{MODE_ITEM_PLAYERS}; je mode_arrows_id; add edx,{TXT_MODE_PLAYERS_OFF - TXT_MODE_PLAYERS}",
+        f"mode_arrows_id:; cmp edx,[ebp+{at(a, 'km_modetx')}]; je mode_arrows_out; mov [ebp+{at(a, 'km_modetx')}],edx; mov eax,{MODE_ITEM_PLAYERS}; call ch_item_text", "mode_arrows_out:; ret")
 
 
 def emit_rows(a):

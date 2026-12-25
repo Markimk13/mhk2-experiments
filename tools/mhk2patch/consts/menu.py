@@ -521,6 +521,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # left (0: none), the second it shows
             ("km_tptaken", 4), ("km_tprun", 4), ("km_tplab", 4), ("km_tpsec", 4), ("km_tpwon", 4), ("km_tprace", 4),        # the last try has beaten the first player's time; the race state
             ("km_mode2", 4), ("km_modeit", 4),    # Rennmodus: 0 one player, 1 two; the item chosen last (0: none)
+            ("km_modetx", 4),                     # ... the text its picker has now
             ("km_tpnote", 4), ("km_tpghost", 4),                       # 1: the last round was broken off; the phantom's file (1, 2)
             ("km_lrt", 4),                # how long left or right is held (float, s)
             ("km_lrrate", 4),             # the rate of left and right in this frame (float, s)

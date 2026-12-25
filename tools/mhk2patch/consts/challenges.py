@@ -160,8 +160,11 @@ CH_SWAP = (0x10, 0x1C, 0x20, 0x4C, 0x58) + tuple(0x2E4C + 4 * k for k in range(8
 PAGE_MODE, PAGE_CH = 4, 0x22
 MODE_ITEM_PLAYERS, MODE_ITEM_CH, MODE_ITEM_LINE = 0, 3, 8
 MODE_ITEMS = ((1, 2), (4, 5))                    # the game's pair for one player, for two
+MODE_ITEM_BACK, MODE_ITEM_LINE_BACK = 6, 9
 MODE_Y = (230, 275, 320)                         # the pair, Herausforderung
+MODE_Y_LINE_BACK, MODE_Y_BACK = 381, 391         # as far below Herausforderung as the pair is below its line (the game: 510, 520)
 TXT_MODE_PLAYERS = 1310                          # 1310 "1 Spieler", 1311 "2 Spieler"
+TXT_MODE_PLAYERS_OFF = 1346                      # 1346, 1347: the same while the row is not selected, with smaller arrows
 # The two-player mode "Duell" (stock 285) is "Challenge" in the English game's text.csv, the name
 # of the patch's mode: the patch names it "Duel" (user, 2026-12-02)
 TXT_DUEL = 285

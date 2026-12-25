@@ -779,6 +779,9 @@ assert all(len(TEXTS[lang]["presets"]) == len(TUNE_PRESETS) and len(TEXTS[lang][
 
 
 # A line of less height (the game drops an empty one): the gap on the pause page between the kart and "Gegner"
+# The picker of the players on Rennmodus, and an arrow of it at 65 %: the spaces beside it fill the width of a large one.
+MODE_PICKER = "%s <font 30px_redoutline>%s</font> %s<scale 0.01><marker><marker></scale>"
+MODE_ARROW = "<valign center><scale 0.57> </scale><scale 0.65><color 255 170 0 255>%s</color></scale><scale 0.57> </scale></valign>"
 PAUSE_GAP = "<scale 0.2><br><color 0 0 0 0>.</color></scale>"
 
 
@@ -1022,7 +1025,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
         *((TXT_TP_HUD_LEFT + k, name) for k, name in enumerate(t["tp_hud"])), *((TXT_TP_HUD_BEAT + k, "<scale 0.5>%s</scale>" % (t["tp_player"] % (k + 1))) for k in range(2)),
         (TXT_TP_SKIP, "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % t["tp_skip"]),       # (as a selected button, with its » «)
         # the picker: "[ ]" are the arrows of a selected row, here they always stand there; the menu's own pair goes into the tiny tags
-        *((TXT_MODE_PLAYERS + k, "[ <font 30px_redoutline>%s</font> ]<scale 0.01><marker><marker></scale>" % name) for k, name in enumerate(t["mode_players"])), *((TXT_TP_R_TIME + k, "<scale 0.8>%s</scale>" % name if k else name) for k, name in enumerate(t["tp_r"])),
+        *((TXT_MODE_PLAYERS + k, MODE_PICKER % ("[", name, "]")) for k, name in enumerate(t["mode_players"])),
+        # not selected: smaller arrows in the middle of the places of the large ones
+        *((TXT_MODE_PLAYERS_OFF + k, MODE_PICKER % (MODE_ARROW % "[", name, MODE_ARROW % "]")) for k, name in enumerate(t["mode_players"])), *((TXT_TP_R_TIME + k, "<scale 0.8>%s</scale>" % name if k else name) for k, name in enumerate(t["tp_r"])),
         (TXT_TP_P_HEAD, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % t["tp_p"], t["tp_p_head"])),
         # the tab Level: the list and the pager (arrow items), how far, the rows
         (TXT_LV_LIST, "<scale 0.6><marker> %s 1-%d <marker></scale>" % (t["lv_tab"], LV_LEVELS)), (TXT_LV_LIST_MONTH, "<scale 0.6><marker> %s <marker></scale>" % t["lv_month"]),

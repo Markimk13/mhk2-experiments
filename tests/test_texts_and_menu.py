@@ -46,7 +46,7 @@ NOT_SELECTABLE = {
         "TXT_CH_P_DAILY", "TXT_CH_P_DAILY_NONE", "TXT_CH_P_RANDOM", "TXT_CH_P_DRAW", "TXT_CH_P_MEDALS", "TXT_CH_VALUES", "TXT_CH_TOP"],
 }
 # Its arrows are its own, at full size; the menu's go to <marker> tags too small to see (texts.py).
-SCALED_SPECIAL = {K.TXT_RES_PAGE, K.TXT_MODE_PLAYERS, K.TXT_MODE_PLAYERS + 1}
+SCALED_SPECIAL = {K.TXT_RES_PAGE, K.TXT_MODE_PLAYERS, K.TXT_MODE_PLAYERS + 1, K.TXT_MODE_PLAYERS_OFF, K.TXT_MODE_PLAYERS_OFF + 1}
 
 
 def not_selectable():

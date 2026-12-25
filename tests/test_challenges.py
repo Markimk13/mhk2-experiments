@@ -429,6 +429,13 @@ class TwoPlayers(unittest.TestCase):
                 self.assertRegex(text, "^" + re.escape(short[:-len("</scale>")]) + r",( |<br>)</scale>$")
         self.assertTrue(all(b - a >= 28 for a, b in zip(c.TP_R_Y + (c.RS_Y_TP, 440), c.TP_R_Y[1:] + (c.RS_Y_TP, 440))))
 
+    def test_mode_page(self):
+        from mhk2patch import consts as c
+        # "Zurück" and its line follow the options as the first option follows its line; the game's 10 between them
+        self.assertEqual(c.MODE_Y_BACK - c.MODE_Y_LINE_BACK, 10)
+        glyphs = lambda y: y + 22                          # the middle of a row's letters; a line's is at y + 4
+        self.assertEqual(c.MODE_Y_LINE_BACK + 4 - glyphs(c.MODE_Y[-1]), glyphs(c.MODE_Y[0]) - (205 + 4))
+
     def test_texts(self):
         from mhk2patch import consts as c
         from mhk2patch.texts import TEXTS, text_overrides
@@ -436,6 +443,11 @@ class TwoPlayers(unittest.TestCase):
             texts = dict(text_overrides(lang, "1.14", lines_only=True))
             self.assertEqual([texts[c.TXT_MODE_PLAYERS + k] for k in (0, 1)],
                              ["[ <font 30px_redoutline>%s</font> ]<scale 0.01><marker><marker></scale>" % name for name in t["mode_players"]])
+            # not selected: the same text between smaller orange arrows
+            for k, name in enumerate(t["mode_players"]):
+                off = texts[c.TXT_MODE_PLAYERS_OFF + k]
+                self.assertIn(" <font 30px_redoutline>%s</font> " % name, off)
+                self.assertEqual([off.count("<scale 0.65><color %s>%s</color></scale>" % (c.CH_TAB_ORANGE, mark)) for mark in "[]"], [1, 1])
             # yellow like the game's headings there, the arrows always beside it
             # the time to beat top right: the other player's name, not "Bestzeit"
             for k in (0, 1):

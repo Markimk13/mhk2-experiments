@@ -966,7 +966,8 @@ def mouse(g):
 
 def mode(g):
     """Rennmodus: the picker and the options of each choice."""
-    label = lambda k: C.untag(text(P.TXT_MODE_PLAYERS + k)).strip()
+    words = lambda s: " ".join(C.untag(s).split())            # (without the tags and the spaces around the small arrows)
+    label = lambda k: words(text(P.TXT_MODE_PLAYERS + k))
     g.page(P.PAGE_MODE)
     time.sleep(0.5)
 
@@ -977,17 +978,29 @@ def mode(g):
 
     def is_(n, what, sel=None):
         want = list(zip((*own_two[n], P.MODE_ITEM_CH), P.MODE_Y))
-        check("%s: '%s', its three options in the same places" % (what, label(n)), C.untag(raw(g)[0][2]).strip() == label(n) and raw(g)[0][0] == 3 and sorted(shown()) == sorted(want)
+        check("%s: '%s', its three options in the same places" % (what, label(n)), words(raw(g)[0][2]) == label(n) and raw(g)[0][0] == 3 and sorted(shown()) == sorted(want)
               and km(g, "km_mode2") == n and (sel is None or C.sel(g) == sel), repr((raw(g)[:7], C.sel(g))))
+    def arrows(what):
+        """The picker's text: large arrows while its row is selected, else small ones; "Zurück" and its line below the options."""
+        on = C.sel(g) == P.MODE_ITEM_PLAYERS
+        want = C.plain(text((P.TXT_MODE_PLAYERS if on else P.TXT_MODE_PLAYERS_OFF) + km(g, "km_mode2")))
+        its = raw(g)
+        check("%s: %s arrows, 'Zurück' below the options" % (what, "large" if on else "small"), its[P.MODE_ITEM_PLAYERS][2] == want
+              and [round(its[k][1]) for k in (P.MODE_ITEM_LINE_BACK, P.MODE_ITEM_BACK)] == [P.MODE_Y_LINE_BACK, P.MODE_Y_BACK], repr((C.sel(g), its)))
     is_(0, "the first start", 1)
+    arrows("the first start")
     shot(g, "mode_1")
     go = lambda *names: [TB.key(g, n) for n in names] and C.sel(g)
     check("up and down go round all of them", [go("down") for _ in range(5)] == [2, P.MODE_ITEM_CH, 6, 0, 1] and [go("up") for _ in range(5)] == [0, 6, P.MODE_ITEM_CH, 2, 1], "%d" % C.sel(g))
+    for name in ["down"] * 5 + ["up"] * 5:
+        go(name)
+        arrows("%s to item %d" % (name, C.sel(g)))
     for n, name in enumerate(("right", "right", "left", "left")):
         g.write(g.menu + 0x148, struct.pack("<i", 0))
         time.sleep(0.1)
         go(name)
         is_(1 - n % 2, name, 0)
+        arrows(name)
     go("right")
     shot(g, "mode_2")
     check("2 players: down and up", [go("down") for _ in range(5)] == [4, 5, P.MODE_ITEM_CH, 6, 0] and go("up", "up") == P.MODE_ITEM_CH, "%d" % C.sel(g))
@@ -1035,6 +1048,33 @@ def mode(g):
         time.sleep(0.2)
         click()
         is_(1 - n, "a click at x %d" % x)
+    # from another row: the small arrows, to the same edges as the large ones, and the click on them
+    for n in (0, 1):
+        off()
+        F.players(g, n)
+        reach = []
+        for large in (True, False):
+            hit = []
+            for x in range(240, 450):
+                if large:
+                    move(344.0, y)
+                else:
+                    move(344.0, (P.MODE_Y[1] + 20) * 0.88)
+                    time.sleep(0.04)
+                move(float(x), y)
+                hit += [x] if C.sel(g) == 0 else []
+            reach.append((min(hit), max(hit)))
+        check("%d: the small arrows are as wide for the mouse as the large ones" % (n + 1), max(abs(p - q) for p, q in zip(*reach)) <= 4, repr(reach))
+        for x in (reach[0][0] + 4, reach[0][1] - 4) * 2:
+            off()
+            F.players(g, n)
+            move(344.0, (P.MODE_Y[1] + 20) * 0.88)
+            time.sleep(0.2)
+            arrows("the mouse on another row")
+            move(float(x), y)
+            click()
+            is_(1 - n, "a click on the small arrow at x %d" % x)
+            arrows("... clicked")
     off()
     F.players(g, 1)
     move(344.0, (P.MODE_Y[2] + 20) * 0.88)

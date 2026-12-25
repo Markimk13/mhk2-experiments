@@ -614,9 +614,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 ## Challenges
 
 - **Menu.** The page *Rennmodus* (menu page 4) is built by the game from a table. After that, the
-  patch changes its two labels (`mode_build`). Item 0, *Ein Spieler*, becomes the arrow item *1 Spieler* / *2 Spieler* (its text brings its own two arrows, so they always show), and item 3, *Zwei Spieler*,
+  patch changes its two labels (`mode_build`). Item 0, *Ein Spieler*, becomes the arrow item *1 Spieler* / *2 Spieler* (its text brings its own two arrows, so they always show;
+  `mode_arrows` gives it a text with smaller ones while the row is not selected), and item 3, *Zwei Spieler*,
   the button *Herausforderung*. The two buttons of the other choice become empty labels: items 4 and 5, or 1 and 2. So the item
-  numbers of the game's buttons stay the same, and its own input code still starts them. `km_mode2` holds the choice and `km_modeit` the
+  numbers of the game's buttons stay the same, and its own input code still starts them. *Zurück* and the line above it move up, below the options. `km_mode2` holds the choice and `km_modeit` the
   item chosen last. Both live only in memory. The button opens the new menu page 30h, the tab *Level*, or page 31h for two players. Its
   texts are 150 to 176 in `text-20.csv`.
 - **The stretch.** A seed is T × 100000 + r with T = 1 to 8 (1.14). T − 1 is the track. 0 is no seed, and 9 is

@@ -154,6 +154,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     stats_pages.emit_input(a)
     challenge_pages.emit_draw(a)
     challenge_pages.emit_pages(a)
+    challenge_pages.emit_mode_arrows(a)
     challenge_pages.emit_rows(a)
     challenge_pages.emit_offers(a)
     challenge_pages.emit_input(a)
