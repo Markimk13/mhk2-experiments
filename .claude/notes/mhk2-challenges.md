@@ -593,7 +593,7 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
   Spielen with no entry), up → Zurück; a key move from below onto any tab (22h: up from
   Speichern / Weiter, down from Zurück; 23h: up on row 0 at top 0, down from Zurück) → the active
   tab. The mouse is left alone: hovering a tab only selects it, a click chooses it. 23h's old
-  "down on Zurück → top of the list" is now "down on the tab".
+  "down on Zurück → top of the list" became "down on the tab"; since 1.14-pre258 down on the tab goes to the entry chosen.
 - **The buttons of the tabs (2026-12-23, 1.14-pre187)**, which replaces the button numbers and "down from a tab" above. User: "falls man in den
   unteren 3 buttons steht ..., dann sollte man beim tab wechsel dort stehenbleiben ... gleiches auch bei den challenges tabs: dort zudem Seed
   eingeben links, sodass Spielen rechts und auch Weiter heisst. dann ist bei saved nur löschen neu". On both pages *Seed eingeben*, *Speichern* /
@@ -639,7 +639,7 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
 - Test: `challenge_times.py <build> <out> [--res 512x384] [first] [medals] [saved] [line] [normal]`. Trap: its kart is not steered; on some random draws it stops at a
   tree or a rock and `... finished` fails: run it again.
 - **Enter on the active tab = down (user, 2026-12-23: "wenn tab selektiert und enter gedrückt, soll es dasselbe machen wie die nach unten taste").** On
-  22h and 23h (`ch_tab_key`): the item that down leads to (*Weiter*; the first entry, the list from its top; *Seed eingeben* on an empty list), the sound
+  22h and 23h (`ch_tab_key`): the item that down leads to (*Weiter*; the entry chosen; *Seed eingeben* on an empty list), the sound
   of down (`pick_sound`; CLK_PEND cleared, so no click), the mouse lets go (menu+150h), else one resting on the tab would select it again. A click keeps
   its meaning: the tab again, *Zufall* a new draw. Enter on another tab (under the mouse) opens it.
 - **A click or a key:** "menu select" (0x45ECF4) is Space, Enter, the left button's press or a gamepad's first button. menu+14Ch does not tell them apart (0 also
@@ -834,7 +834,7 @@ Pace: measured flying lap (s) / average km/h / share of the top speed (%); * not
   CH_PRESET for the next draw: the first offer, or the free preset. So a new seed (Zufall again, typed) and a change of the mode start at the first offer.
 - **Entries, medals, phantoms**: untouched, seed + preset. An offer and the same preset freely chosen are one entry.
 - **The page** (since the fourth tab each item is one higher): item 9 the mode (arrow item, on Zufall only), items 10..12 the offers (buttons, green = drawn, only in their mode; item 7 is an empty label
-  then). Zufall: rows at 152, 186, 220, the lines 10 lower (`CH_RANDOM_DY`); Täglich as before. Keys: tab, choice, preset or the offer drawn, driver, *Weiter*
+  then). Heights: see *One layout and one behaviour* below. Keys: tab, choice, preset or the offer drawn, driver, *Weiter*
   (`ch_row_way`, `ch_down`). On an offer left / right takes the next one at once, round; Enter or a click takes the selected one; Enter on the one drawn goes to the driver;
   R another one, Entf the first (`ch_offer_input`). In the row of the mode every key takes the other mode, Entf all presets.
 - **For points 5 and 6**: `ch_offers` / `challenge_offers()` take any seed. `ch_offer_row` (eax = seed, ecx = the preset to show in green or -1, edx = y; esi = menu)
@@ -891,7 +891,7 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 - **CH_LEVEL** = 0x8851FC (0 none, 1..50, month << 8 | 1..30): the pause page's head line and the recorder's json (`level`, or `month` and `month_stretch`).
 - **After a race** (`lv_return`): with the level's first medal the next level is selected and *Weiter* has the selection; else the same level. When the month ended meanwhile: the new month's first
   stretch.
-- **Layout**: the driver's picture is 30 lower than on the other tabs (`LV_PIC_DRIVER`), the offers are closer together (`LV_X_OFFERS`): four rows and the offers would lie under the pictures else.
+- **Layout**: since 1.14-pre258 the same as on all other tabs, see *One layout and one behaviour* below.
   "Winter " of the game's texts ends with a space; `lv_build` cuts it.
 - **For point 6** (two players): `chl_find` + `lv_find` give best time, driver and phantom source of any seed + preset; a race for two should not go through `lv_put` / `ch_promote` unless
   its times are meant to count. `ch_offer_row` / `ch_offer_input` work on any page now (`km_choff` = the first offer's item). Free: text ids from 1310, page 31h; `CH_DATA` is full (0x8851FC was the last dword),
@@ -979,9 +979,8 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
   round off while there is time, and is *Fertig* once it is up. A round left open lives until the game closes.
 - **What the first run found.** *Nächste Runde* crashed: `play_toggle` overwrites eax, and `tp_update_show` takes eax as the item to select. Reload eax after such a call
   (`TwoPlayersInput` in the tests looks at every way there). A seed that a tool writes into the name page needs its zero byte: behind a race old bytes lie in the field, and `ch_parse` refuses the text.
-- **Looks.** The points are one line with `<valign center>`, the numbers at 1.1 beside names at 0.8. *Neue Strecke*, *Runde abbrechen* (`TXT_TP_ABORT_PAGE`; the pause page has its own size) and *Nächste Runde* are smaller buttons.
-  With the time up, the race shows *Zeit um* and no time. The result shows no top speed, because it depends on the driver, and so `ch_lines` takes `VALUES_CH` without `VALUES_MORE` there
-  (no comma behind the last value).
+- **Looks.** The points are one line with `<valign center>`, the numbers at 1.1 beside names at 0.8. The buttons have full size since 1.14-pre258, only *Punkte zurücksetzen* is smaller.
+  With the time up, the race shows *Zeit um* and no time. The result shows the top speeds of both drivers since 1.14-pre258 (`tp_top_text`).
 - **Is there a phantom?** Ask gp+54h (set at 0x409BCB, once the phantom has loaded). The race start makes the car with +2ACh = 1 (0x409A20) in any case, so `F.ghost_char` names a driver without a phantom too. `tp_find` sets `km_tpghost` to 0
   when there is no time, so a stale `two-1` / `two-2` file is never used.
 - **GameParameters below +234h** differ after any race: +54h the phantom flag, +5Ch the computer karts' drivers, +74h times, +E4h names, +1A8h places, +1C4h, +1E0h, +1FCh, +218h strengths dealt at each start. They are no settings. The highscores begin at +234h.
@@ -1088,6 +1087,26 @@ nicht freigeschalten", "nein, immer auf wiederholen" (the first item of the resu
   takes the press. Text and lock from `ch_after`, as on the result page. *Rennen fortsetzen* stays selected. In the tools: `F.pause_way(g, page)`.
 - **Locked next level**: `ch_after` answers with TXT_CH_NEXT_LOCKED (1318), `ch_after_text` makes the item a label (type 0). This replaces "without bronze no button". No next one at all: no button.
 - **Tests**: `challenge_next.py` parts `pause`, `pause_saved`, `saving`. Its check of the best time drives level 4 to a set time, not as fast as it can (0.1 s of chance before).
+
+## One layout and one behaviour for all challenge pages (1.14, #45, 2026-12-26)
+
+User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs gleich funktionieren bei gleichen sachen", then "ja angleichen" to a table. Commit eaf8f05 (1.14-pre258).
+
+- **Heights**: one set in `consts/challenges.py`: `CH_Y_TABS`, `CH_Y_HEAD` (choice of the list, pager), `CH_Y_STATUS`, `CH_Y_ROW0` / `CH_Y_ROW_STEP`, `CH_Y_CHOICE` (*Auswahl*, only Zufall), `CH_Y_PRESET`
+  (preset or offers), `CH_Y_DRIVER`, `CH_Y_SEED` / `CH_X_SEED` (seed or date, small and grey beside the driver), `CH_Y_VALUES`, `CH_Y_MEDALS`, `CH_Y_BEST`, `CH_PICS`, `CH_MAP_RECT`. *Level* has the least room and sets them.
+  Pages 22h, 23h, 26h, 30h, 31h take them; `ch_lines` has no offset any more. All `*_LINES_DY`, `CHL_Y_*`, `LV_Y_*`, `LV_PIC_DRIVER`, `LV_X_OFFERS`, `TP_Y_OFFERS` are gone. Unit test: `test_heights`.
+- **Labels**: what cannot be changed is `ch_row_label` (no arrows, no focus): preset and driver on Täglich, the preset of a level and of a saved entry.
+- **Lists**: `payload/challenge_list_keys.py`, `list_input(a, p, page, tab)` writes the input of 23h (`chl_`) and 30h (`lv_`) from ten small routines per page. Left / right go by four, stop at the ends and
+  go round only from there. Down from the tab and up from the driver lead to the entry chosen; the list no longer jumps to its top. Pager `ch_pager` (item 14), "1-4 von 10", on both.
+  `lv_count` is `lv_total` now, `lv_arrow` is `ch_arrow`.
+- **After a race** *Weiter* is selected on every tab (Gespeicherte had the row); on a locked level *Zurück*.
+- **Kept different, with a reason**: down from the tab *Level* goes to the choice of the list first (Gespeicherte has none); Enter on a stretch of the month goes to its offers, on every other row to *Weiter*;
+  after *Löschen* the entry in its place is selected; two players have no tabs, so the page opens on the first thing to choose.
+- **Two players**: full-size buttons; the longer texts are a little beside `CH_X_BOTTOM` (`TP_X_NEW`, `TP_X_ABORT`, `TP_X_ROUND`). *Punkte zurücksetzen* stays at 0.7: at full size it touches *Zurück* and runs over the edge.
+  The result shows the top speeds of both drivers, "ca. 182 / 180 km/h", one number if equal (`tp_top_text`, `TXT_CH_TOP_TWO` 1276; `tune_top_of` in `limit.py`: the speed for character ecx).
+- **Test**: `challenge_layout.py` (pictures of every page, the heights read from the menu, a sheet). `--res 680x382` is a wide window that starts; 1280x720 and 1360x768 do not reach the menu.
+- **Trap**: the menu picks its background at random after each race. With Winter the textures `snow.bmp` and `Tanne_UV.bmp` are loaded; `challenge_pics.py race` ignores them.
+- Free text ids: 1306, 1345.
 
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
 
