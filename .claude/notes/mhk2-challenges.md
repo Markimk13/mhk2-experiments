@@ -1038,6 +1038,23 @@ Test: `challenge_two.py <build> <out> [look] [keys] [round] [clock] [ends] [save
 - **Tests:** `challenge_two.py ... mode` (picker, both choices, ways back; the game's own items need `TB.real_press`, the one-shot floats do not reach them) and `hud` (`--res 852x480`: wide). `F.players(g, n)`
   sets the picker, `F.open_two(g)` opens the page. A simulated mouse that moved before keeps hovering for 3 s: menu+150h = 1e-6 lets it go.
 
+## The next one from the result page (1.14, #45, 2026-12-25)
+
+User: "von level 1 auf 2 etc. direkt springen können, auch bei monat/gespeichert (wobei so wie jetzt ist auch schon ziemlich gut)". Commit cc8bf3b.
+
+- **The button** (`TXT_CH_NEXT` + 0..2: *Nächstes Level*, *Nächste Strecke*, *Nächste Herausforderung*) on the result list (page 0Fh). `ch_after` says which place comes next:
+  the one below in the list of the page, 0 after the last one, on Täglich, Zufall and with two players. A level only when it is open: `km_lvmed` of the next one, or a medal
+  time in CH_BEST (this race has just opened it). Without bronze no button: the medal line already says which time is missing.
+- **Items of the page**: 0 *Rennen wiederholen*, 1 *Speichern*, 2 the next one (else the way out), **3 the game's red line (at y 540, no button)**, 4 the way out, added with
+  `tune_button`. `RESULT_ITEM_NEXT`, `RESULT_ITEM_OUT`, `RESULT_Y_NEXT`. The lines of the result move up by `RESULT_LINES_UP` (30) for the fourth button. Selected stays *Rennen wiederholen*.
+- **The way**: `chres_update` copies `km_chnextk` to `km_chnext` and returns 1 (leave to the main menu); `main_build` -> `ch_return` -> `ch_after_take` selects and draws the place;
+  the first frame of page 23h / 30h starts it (`ch_after_go`). So the race is the one that the page starts (compared: the same settings, seed, medals, phantom). 3.1 to 3.5 s
+  from the button to the loading of the race, in the test window. In the pictures (every 0.35 s) there is a fade and two loading screens, never the page.
+- **Month**: the next stretch starts with its first offer. When the month ends during the race, `lv_return` clears `km_chnext`: the page shows the new month, no race starts.
+- **Unchanged**: *Herausforderungen* after a level's first medal still selects the next level (not the one driven), as since 5162616.
+- **Tests**: `challenge_next.py`. In the tools, `F.way_out(g)` is the way out's item (2 or 4) and `F.result_press` presses it: item 4 is a button of the patch and reads
+  "menu select" itself (MENU_INJ), `Game.select` does not reach it.
+
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
 
 Built point by point in sub-sessions; a point that is built has its own section. Online is only 2.0.
