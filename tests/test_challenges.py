@@ -395,6 +395,17 @@ class TwoPlayers(unittest.TestCase):
         self.assertEqual(play(0, 89.0), (TP_P2, (0, 1)))
         self.assertEqual(play(0, 0), (TP_NOBODY, (0, 0)))
 
+    def test_finish(self):
+        end = model.two_player_finish
+        # the first player: applause for the first time and a new best one of this turn; nothing ends the turn
+        self.assertEqual([end(t, own, 0, False) for t, own in ((30.5, 0), (30.5, 31.0), (31.0, 30.5), (30.507, 30.509))], [(True, False), (True, False), (False, False), (False, False)])
+        # the second: only the other one's time counts, and beating it ends the round
+        self.assertEqual([end(t, own, other, True) for t, own, other in ((30.5, 0, 31.0), (31.5, 32.0, 31.0), (31.501, 0, 31.509), (50.0, 0, 0))],
+                         [(True, True), (False, False), (False, False), (True, True)])
+        # it ends exactly when the second player wins the round
+        for a, b in ((30.5, 30.4), (30.5, 30.5), (30.509, 30.501), (30.5, 30.6), (0, 45.0)):
+            self.assertEqual(end(b, 0, a, True)[1], model.two_player_round(a, b)[1] == (0, 1), (a, b))
+
     def test_layout(self):
         from mhk2patch import consts as c
         # the save: behind CH_MODE, inside the highscore row of the daily best time
@@ -424,7 +435,8 @@ class TwoPlayers(unittest.TestCase):
         for lang, t in TEXTS.items():
             texts = dict(text_overrides(lang, "1.14", lines_only=True))
             self.assertEqual([texts[c.TXT_MODE_PLAYERS + k] for k in (0, 1)],
-                             ["<font 30px_redoutline>%s</font>" % name for name in t["mode_players"]])      # yellow like the game's headings there
+                             ["[ <font 30px_redoutline>%s</font> ]<scale 0.01><marker><marker></scale>" % name for name in t["mode_players"]])
+            # yellow like the game's headings there, the arrows always beside it
             # the time to beat top right: the other player's name, not "Bestzeit"
             for k in (0, 1):
                 self.assertIn(t["tp_player"] % (k + 1), texts[c.TXT_TP_HUD_BEAT + k])

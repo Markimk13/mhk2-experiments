@@ -264,6 +264,14 @@ def two_player_round(first, second):
     return (TP_P1, (1, 0)) if b is None or a is not None and a < b else (TP_P2, (0, 1))
 
 
+def two_player_finish(time, own, other, second):
+    """A try of two players at the finish (mirrors tp_finish): (applause, not the boo; the round ends). own: the best time of this turn so
+    far, other: the other player's, 0 for none; second: the second player's turn. The same hundredth is not faster."""
+    beat = other if second else own
+    good = not beat or two_player_cents(time) < two_player_cents(beat)
+    return good, good and second
+
+
 def challenge_random_seed(ticks):
     """The seed of *Zufall* from GetTickCount (mirror of `ch_update_random`)."""
     return CH_SEED_FIRST + challenge_mix(ticks & 0xFFFFFFFF) % CH_SEED_COUNT

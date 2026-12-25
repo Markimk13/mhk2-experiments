@@ -21,7 +21,7 @@ NOT_SELECTABLE = {
         ("TXT_FIGL_HEAD0", 4), ("TXT_ITML_HEAD0", 4), ("TXT_ITEMD_HEAD0", 3), "TXT_ITEMD_NAME_FMT", "TXT_VERSION",
         "TXT_VARS_HEAD", "TXT_VNAME_INFO", ("TXT_VARS_COL0", K.VARS_HEADS_TXT),
         "TXT_PICK_NONE", "TXT_OWN_EMPTY", "TXT_CHL_EMPTY", "TXT_CHL_COUNT", "TXT_CHL_TIME", "TXT_CH_SAVED",
-        ("TXT_TP_POINTS", 6), ("TXT_TP_TIME", 4), "TXT_TP_CONF_INFO", ("TXT_TP_HUD_BEAT", 2), ("TXT_TP_R_BEST", 4), "TXT_TP_P_HEAD"],
+        ("TXT_TP_POINTS", 6), ("TXT_TP_TIME", 4), "TXT_TP_CONF_INFO", ("TXT_TP_HUD_BEAT", 2), "TXT_TP_SKIP", ("TXT_TP_R_BEST", 4), "TXT_TP_P_HEAD"],
     "explanations and lines of values": [
         "TXT_INFO", "TXT_HINT", ("TXT_FIGL_INFO0", K.FIGL_N + 1), ("TXT_ITML_INFO0", K.ITML_N + 1), "TXT_ITEMD_LINE",
         "TXT_ITEMD_LINE2", "TXT_VARS_LINE", "TXT_VARS_INFO_DEL", "TXT_VARS_INFO_NEW", "TXT_VARS_INFO_SHARE", ("TXT_VARS_LOOK0", len(K.VAR_LOOKS)),
@@ -46,7 +46,7 @@ NOT_SELECTABLE = {
         "TXT_CH_P_DAILY", "TXT_CH_P_DAILY_NONE", "TXT_CH_P_RANDOM", "TXT_CH_P_DRAW", "TXT_CH_P_MEDALS", "TXT_CH_VALUES", "TXT_CH_TOP"],
 }
 # Its arrows are its own, at full size; the menu's go to <marker> tags too small to see (texts.py).
-SCALED_SPECIAL = {K.TXT_RES_PAGE}
+SCALED_SPECIAL = {K.TXT_RES_PAGE, K.TXT_MODE_PLAYERS, K.TXT_MODE_PLAYERS + 1}
 
 
 def not_selectable():
@@ -96,6 +96,7 @@ class Texts(unittest.TestCase):
         for lang in TEXTS:
             for i, text in text_overrides(lang, "1.13", lines_only=True):
                 self.assertNotIn("\n", text, (lang, i))
+                self.assertNotIn(";", text, (lang, i))      # the text would end there
                 text.encode("cp1252")                       # the game reads cp1252
 
     def test_tags_balanced(self):

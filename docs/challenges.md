@@ -278,7 +278,7 @@ the same stretch. Seeds of version 1.13 and earlier do not work any more.
 Two players can play a challenge on one PC. You drive one after the other, on the same stretch and with the
 same preset. Each player has 1:30 minutes and as many tries as fit into them. The best time counts.
 
-Open *Main Menu → Race Mode* (*Hauptmenü → Rennmodus*). Choose *2 players* (*2 Spieler*) at the top with ← and →, or click an arrow.
+Open *Main Menu → Race Mode* (*Hauptmenü → Rennmodus*). Choose *2 players* (*2 Spieler*) at the top with ← and →, or click one of the arrows beside it.
 Then press Enter on *Challenge* (*Herausforderung*).
 
 ![two players](../screenshots/37-two-players.png)
@@ -287,17 +287,22 @@ Then press Enter on *Challenge* (*Herausforderung*).
 2. Press Enter on *Next* and drive. For another try, use *Restart* (*Neustart*) on the pause page or the first button of the result page.
 3. Choose *Done* (*Fertig*) on the result page after your last try.
 4. The other player chooses a driver and presses *Next*. The phantom in the race is the best run of the first player.
-5. After the second player, the page shows both times and the points. *Next round* (*Nächste Runde*) draws a new stretch.
+5. The round ends when the second player beats the time of the first one, or chooses *Done*. Then the page shows both times and the points.
+   *Next round* (*Nächste Runde*) draws a new stretch.
    The other player starts that round.
 
-- **The time.** The time starts with your first countdown and then runs without a stop. It also runs on the result pages and in the next
-  countdown. Only the pause page and the loading stop it. The race shows it in the middle at the top. The result pages show it as
+- **The time.** The time starts with the green light of your first try and then runs without a stop. It also runs on the result pages and in the
+  next countdowns. Only the pause page and the loading stop it. The race shows it in the middle at the top. The result pages show it as
   *Time left* (*Restzeit*).
 - **The times to beat.** The top right of the race shows your best time. The second player also sees the time of the other player,
   for example *Player 1* (*Spieler 1*).
 - **The last try.** When the time is up in the race, it shows *Time up* (*Zeit um*). You can finish the try that you are driving, and it
   counts. There is no other try after it. When the time ends in a countdown, your turn ends at once.
-- **Less waiting.** Press Enter behind the finish line to see the result at once.
+- **Applause or boos.** The first player gets applause for a new best time of this turn. The second player gets it only for a time that beats the
+  first player. Any other finish gets boos, also one with the same time.
+- **The round is decided.** When the second player beats the first one, the round is over at once. There is no other try. If the first player
+  has no time, the first finish of the second player ends the round.
+- **Less waiting.** *Skip* (*Überspringen*) shows at the bottom behind the finish line. Press Enter or click to go on at once.
 - **The points.** The better time gets 1 point. With the same time, both players get 1 point. A player without a finished try gets none.
 - **Another stretch.** *New stretch* (*Neue Strecke*) draws another one before the round starts. *Enter seed* takes one that you know.
 - **Cancel round** (*Runde abbrechen*). This button is on the page between the two turns, and on the pause page while there is time left. The round does not

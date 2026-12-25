@@ -213,6 +213,8 @@ def emit_challenge_data(a):
     a.data(struct.pack("<f", TP_LIMIT), "float %g: the seconds that each of two players may drive" % TP_LIMIT)
     a.label("tp_ceil")
     a.data(struct.pack("<f", 0.99), "float 0.99: the time left in seconds, rounded up")
+    a.label("tp_skip_y")
+    a.data(struct.pack("<f", TP_SKIP_Y), "float %g: the y of the skip button (times the HUD's y scale)" % TP_SKIP_Y)
     a.label("tp_hud_y")
     a.data(struct.pack("<f", TP_HUD_Y), "float %g: the y of the time left (times the HUD's y scale)" % TP_HUD_Y)
     a.label("lv_pic_driver")

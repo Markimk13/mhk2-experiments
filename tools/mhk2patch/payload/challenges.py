@@ -133,7 +133,8 @@ def emit_race(a):
     t_mem(a, "D8", 3, CH_MEDALS + 8, "fcomp       dword ptr %s")
     fpu_flags(a, 0x41)
     a.raw("0F 95 44 24 1B", "setne       byte ptr [esp+1Bh]")                    # +4: ebp pushed
-    ins(a, f"cmp [ebp+{at(a, CH_MEDALS)}],0; jne ch_finish_cheer; mov byte [esp+0x1B],1", "ch_finish_cheer:")     # no medals: as in a time trial
+    ins(a, f"cmp [ebp+{at(a, CH_MEDALS)}],0; jne ch_finish_cheer; mov byte [esp+0x1B],1", "ch_finish_cheer:",     # no medals: as in a time trial
+        f"cmp [ebp+{at(a, 'km_tp')}],0; je ch_finish_mine; mov eax,[esi+0x258]; call tp_finish; mov byte [esp+0x1B],al", "ch_finish_mine:")
     a.call("st_finish")
     ins(a, f"mov [ebp+{at(a, 'km_tprun')}],0")
     a.raw("5D", "pop         ebp")

@@ -5,8 +5,9 @@ km_tp is 1 while its page or race is on; then the round's times stand in for the
 nothing of it goes into the lists, the medals or the player's own best times. The round itself lives in memory; the points, who
 starts the next round and the driver each one picked last are in settings.dat (TP_SAVE).
 
-The clock (km_tptaken) runs from the first countdown of a turn on without a stop, over the finish, the result pages, a restart and the
-next countdown (race_tick). Only the pause page and the loading take no time.
+The clock (km_tptaken) runs from the first green light of a turn on without a stop, over the finish, the result pages, a restart and the
+next countdowns (race_tick). Only the pause page and the loading take no time. The second player's turn also ends with the first try that
+beats the other one's time (tp_finish).
 """
 from ..consts import *
 from .challenge_levels import near
@@ -80,20 +81,28 @@ def emit_two(a):
 
 def emit_two_race(a):
     m = lambda name, off=0: at(a, name, off)
+    phase = f"[ebp+{m('km_tpphase')}]"
     # A race starts or starts again (from ch_grid). Keeps every register.
-    near(a, f"tp_grid:; cmp [ebp+{m('km_tp')}],0; je tp_grid_out; mov [ebp+{m('km_tprun')}],1", "tp_grid_out:; ret")
+    near(a, f"tp_grid:; cmp [ebp+{m('km_tp')}],0; je tp_grid_out; mov [ebp+{m('km_tprun')}],1; mov [ebp+{m('km_tpwon')}],0; mov [ebp+{m('km_tprace')}],0", "tp_grid_out:; ret")
+    # Through the finish (from ch_finish; eax = the time): eax = 1 for the applause, 0 for the boo (two_player_finish). To beat, in hundredths:
+    # the other player's time in the second turn, else the own best one so far. The second player's applause ends the round. Clobbers ecx, edx.
+    near(a, f"tp_finish:; push ebx; call tp_cents; mov ebx,eax; call tp_beat; cmp {phase},{TP_SECOND}; je tp_finish_has; call tp_own",
+         f"tp_finish_has:; test eax,eax; je tp_finish_good; call tp_cents; cmp ebx,eax; jb tp_finish_good; xor eax,eax; pop ebx; ret",
+         f"tp_finish_good:; xor eax,eax; inc eax; pop ebx; cmp {phase},{TP_SECOND}; jne tp_finish_out; mov [ebp+{m('km_tpwon')}],eax", "tp_finish_out:; ret")
 
     # Every frame of the race state but the paused ones (RACE_TICK_HOOK; edi = the state, ebp = 2, [esp+0D4h] = the frame time): the clock.
     # Phases: 0 the camera before the countdown, 1 the countdown, 2 the race, 3 the way out, 4 behind the finish, 5 the result pages.
     # The time is up before the green light: no new try, the turn ends (RACE_LEAVE).
-    near(a, "race_tick:; pushad; call tune_base", f"cmp [ebp+{m('km_tp')}],0; je race_tick_out; mov eax,[edi+{RACE_PHASE}]; cmp eax,3; je race_tick_out; cmp eax,1; je race_tick_add",
+    near(a, "race_tick:; pushad; call tune_base", f"cmp [ebp+{m('km_tp')}],0; je race_tick_out; mov [ebp+{m('km_tprace')}],edi; mov eax,[edi+{RACE_PHASE}]; cmp eax,3; je race_tick_out; cmp eax,2; jae race_tick_add",
          f"cmp [ebp+{m('km_tptaken')}],0; je race_tick_out", f"race_tick_add:; fld [ebp+{m('km_tptaken')}]; fadd [esp+{0xD4 + 0x20}]; fstp [ebp+{m('km_tptaken')}]",
-         "cmp eax,2; jae race_tick_road; call tp_left; test eax,eax; jne race_tick_out; popad; mov esi,0x3F800000")
+         "cmp eax,2; jae race_tick_road; call tp_left; test eax,eax; jne race_tick_out", "race_tick_leave:; popad; mov esi,0x3F800000")
     a.jmp(RACE_LEAVE)
-    # Enter ends the wait behind the finish line
-    near(a, f"race_tick_road:; cmp eax,4; jne race_tick_page; cmp [edi+{RACE_FINISH_WAIT}],{f32(0.01)}; jle race_tick_out")
+    # Enter or a click ends the wait behind the finish line; when the round is decided, the way out follows it
+    near(a, f"race_tick_road:; cmp eax,4; jne race_tick_page; cmp [edi+{RACE_FINISH_WAIT}],{f32(0.01)}; jle race_tick_won")
     t_lea(a, "eax", STR_MENU_SELECT)
-    near(a, f"call tune_pressed; jne race_tick_out; mov [edi+{RACE_FINISH_WAIT}],{f32(0.001)}; jmp race_tick_out", "race_tick_page:; cmp eax,5; jne race_tick_out; call tp_page_left",
+    near(a, f"call tune_pressed; jne race_tick_won; mov [edi+{RACE_FINISH_WAIT}],{f32(0.001)}",
+         f"race_tick_won:; cmp [ebp+{m('km_tpwon')}],0; je race_tick_out; mov eax,[edi+{RACE_FINISH_WAIT}]; cmp eax,[esp+{0xD4 + 0x20}]; jle race_tick_leave; jmp race_tick_out",
+         "race_tick_page:; cmp eax,5; jne race_tick_out; call tp_page_left",
          "race_tick_out:; popad; cmp [edi+0x118],ebp")                       # displaced
     a.jmp(RACE_TICK_BACK)
     # The time left on the result pages (edi = the race state): the label's text, once a second; when the time is up, no other try.
@@ -106,14 +115,23 @@ def emit_two_race(a):
     # "Rennen wiederholen" of the result list goes; the selection on it moves to the way out. esi = menu. Clobbers eax, ecx, edx.
     near(a, f"tp_no_try:; xor eax,eax; call tp_no_item; cmp [esi+0x148],0; jne tp_no_try_out; mov [esi+0x148],{RESULT_ITEM_MENU}", "tp_no_try_out:; ret")
 
-    # The time left in the race, in the middle at the top (from st_hud; ecx = the HUD's y scale, a float). Keeps every register.
-    near(a, f"tp_hud:; cmp [ebp+{m('km_tp')}],0; je tp_hud_out; pushad; sub esp,0x80; push ecx; fld [esp]; fmul [ebp+{m('tp_hud_y')}]; fstp [esp]",
-         f"call tp_left; test eax,eax; je tp_hud_up; call tp_left_ms; push edx; push eax; push {TXT_TP_HUD_LEFT}; lea eax,[esp+16]; push eax; call tune_printf; add esp,16; jmp tp_hud_draw",
-         f"tp_hud_up:; push {TXT_TP_HUD_LAST}; lea eax,[esp+8]; push eax; call tune_printf; add esp,8", "tp_hud_draw:")
+    # The time left in the race, in the middle at the top, and "Überspringen" at the bottom while Enter can end the wait behind the finish
+    # line (from st_hud; ecx = the HUD's y scale, a float). Keeps every register.
+    near(a, f"tp_hud:; cmp [ebp+{m('km_tp')}],0; je tp_hud_out; pushad; sub esp,0x80; mov ebx,ecx",
+         f"call tp_left; test eax,eax; je tp_hud_up; call tp_left_ms; push edx; push eax; push {TXT_TP_HUD_LEFT}; lea eax,[esp+12]; push eax; call tune_printf; add esp,16; jmp tp_hud_draw",
+         f"tp_hud_up:; push {TXT_TP_HUD_LAST}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8", f"tp_hud_draw:; mov eax,esp; mov edx,[ebp+{m('tp_hud_y')}]; call tp_hud_text",
+         f"mov eax,[ebp+{m('km_tprace')}]; test eax,eax; je tp_hud_done; cmp [eax+{RACE_PHASE}],4; jne tp_hud_done; cmp [eax+{RACE_FINISH_WAIT}],{f32(0.01)}; jle tp_hud_done")
+    for mark in (STR_MARK_RIGHT, STR_MARK_LEFT):
+        t_lea(a, "eax", mark)
+        ins(a, "push eax")
+    near(a, f"push {TXT_TP_SKIP}; lea eax,[esp+12]; push eax; call tune_printf; add esp,16; mov eax,esp; mov edx,[ebp+{m('tp_skip_y')}]; call tp_hud_text",
+         "tp_hud_done:; add esp,0x80; popad", "tp_hud_out:; ret")
+    # eax = a text, edx = its y (a float of 600), ebx = the y scale: drawn in the middle. Clobbers eax, ecx, edx, esi, edi.
+    ins(a, "tp_hud_text:; push eax; push ebx; fld [esp]; push edx; fmul [esp]; pop edx; fstp [esp]")
     a.call(HUD_FONT)
-    ins(a, "mov ecx,eax; mov edi,eax; pop edx; mov eax,esp; mov esi,[edi+0x34]; mov [edi+0x34],2; push edx; push 0; push eax")         # +34h: 2 in the middle
+    ins(a, "mov ecx,eax; mov edi,eax; pop edx; pop eax; mov esi,[edi+0x34]; mov [edi+0x34],2; push edx; push 0; push eax")         # +34h: 2 in the middle
     a.call(HUD_DRAW_TEXT)
-    near(a, "mov [edi+0x34],esi; add esp,0x80; popad", "tp_hud_out:; ret")
+    ins(a, "mov [edi+0x34],esi; ret")
 
     # In place of chl_find: the challenge is no entry of a list, and its best time is the phantom's: the second player sees the one who
     # started, everybody else their own best run of this turn. ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.

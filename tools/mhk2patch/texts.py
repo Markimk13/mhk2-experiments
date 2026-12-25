@@ -150,7 +150,7 @@ TEXTS = {
         "tp_rules": "Jeder hat %d:%02d Minuten am Stück, die beste Zeit zählt", "tp_broken": "Die letzte Runde wurde abgebrochen und zählt nicht",
         "tp_new": "Neue Strecke", "tp_abort": "Runde abbrechen", "tp_round": "Nächste Runde", "tp_reset": "Punkte zurücksetzen",
         "tp_conf": ("Punkte zurücksetzen?", "Der Punktestand geht auf 0 : 0.<br>Spieler 1 fängt die nächste Runde an."), "tp_end": "Fertig",
-        "tp_hud": ("%d:%02d", "Zeit um"), "tp_r": ("Deine Zeit: %s", "Deine beste Zeit: %s", "Restzeit: %d:%02d", "Deine Zeit ist um", "Zu schlagen: %s"),
+        "tp_hud": ("%d:%02d", "Zeit um"), "tp_skip": "Überspringen", "tp_r": ("Deine Zeit: %s", "Deine beste Zeit: %s", "Restzeit: %d:%02d", "Deine Zeit ist um", "Zu schlagen: %s"),
         "tp_p": "Herausforderung:", "tp_p_head": "Spieler %d, Restzeit %d:%02d",
         "ch_mode": "Herausforderung", "ch_return": "Herausforderungen", "values_none": "Standardwerte", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
         "ch_draw": "Strecke: %s, %d m ab %d %%",
@@ -535,7 +535,7 @@ TEXTS = {
         "tp_rules": "%d:%02d minutes in one go for each, the best time counts", "tp_broken": "The last round was cancelled and does not count",
         "tp_new": "New stretch", "tp_abort": "Cancel round", "tp_round": "Next round", "tp_reset": "Reset points",
         "tp_conf": ("Reset points?", "The score goes back to 0 : 0.<br>Player 1 starts the next round."), "tp_end": "Done",
-        "tp_hud": ("%d:%02d", "Time up"), "tp_r": ("Your time: %s", "Your best time: %s", "Time left: %d:%02d", "Your time is up", "To beat: %s"),
+        "tp_hud": ("%d:%02d", "Time up"), "tp_skip": "Skip", "tp_r": ("Your time: %s", "Your best time: %s", "Time left: %d:%02d", "Your time is up", "To beat: %s"),
         "tp_p": "Challenge:", "tp_p_head": "Player %d, time left %d:%02d",
         "ch_mode": "Challenge", "ch_return": "Challenges", "values_none": "Default values", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
         "ch_draw": "Track: %s, %d m from %d %%",
@@ -1019,7 +1019,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
         *((n, "<valign center> <scale %s><marker> %s <marker></scale> " % (size, t[k])) for n, k, size in ((TXT_TP_NEW, "tp_new", 0.7), (TXT_TP_ABORT_PAGE, "tp_abort", 0.7), (TXT_TP_ROUND, "tp_round", 0.8), (TXT_TP_RESET, "tp_reset", 0.7))),
         (TXT_TP_CONF_TITLE, title % t["tp_conf"][0]), (TXT_TP_CONF_INFO, "<scale 0.7>%s</scale>" % t["tp_conf"][1]),
         *((TXT_TP_HUD_LEFT + k, name) for k, name in enumerate(t["tp_hud"])), *((TXT_TP_HUD_BEAT + k, "<scale 0.5>%s</scale>" % (t["tp_player"] % (k + 1))) for k in range(2)),
-        *((TXT_MODE_PLAYERS + k, "<font 30px_redoutline>%s</font>" % name) for k, name in enumerate(t["mode_players"])), *((TXT_TP_R_TIME + k, "<scale 0.8>%s</scale>" % name if k else name) for k, name in enumerate(t["tp_r"])),
+        (TXT_TP_SKIP, "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % t["tp_skip"]),       # (as a selected button, with its » «)
+        # the picker: "[ ]" are the arrows of a selected row, here they always stand there; the menu's own pair goes into the tiny tags
+        *((TXT_MODE_PLAYERS + k, "[ <font 30px_redoutline>%s</font> ]<scale 0.01><marker><marker></scale>" % name) for k, name in enumerate(t["mode_players"])), *((TXT_TP_R_TIME + k, "<scale 0.8>%s</scale>" % name if k else name) for k, name in enumerate(t["tp_r"])),
         (TXT_TP_P_HEAD, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % t["tp_p"], t["tp_p_head"])),
         # the tab Level: the list and the pager (arrow items), how far, the rows
         (TXT_LV_LIST, "<scale 0.6><marker> %s 1-%d <marker></scale>" % (t["lv_tab"], LV_LEVELS)), (TXT_LV_LIST_MONTH, "<scale 0.6><marker> %s <marker></scale>" % t["lv_month"]),

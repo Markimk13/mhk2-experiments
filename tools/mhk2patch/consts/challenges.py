@@ -554,13 +554,15 @@ FTOL = 0x0056055C                                       # st0 -> eax, cut (what 
 TP_ITEM_RESET, TP_ITEM_SEED = CHL_ITEM_DRIVER + 1, CHL_ITEM_DRIVER + 2
 assert TP_ITEM_SEED + 1 == LV_ITEM_OFFER0
 TP_Y_POINTS, TP_Y_STATUS, TP_Y_OFFERS, TP_Y_DRIVER, TP_LINES_DY, TP_Y_TIMES = 132, 176, 216, 247, -4, (396, 424)
-# The clock: from the first countdown of a turn on every frame counts (race_tick, in the race update behind its pause branch: no pause, no
+# The clock: from the first green light of a turn on every frame counts (race_tick, in the race update behind its pause branch: no pause, no
 # loading), over the finish, the result pages and a restart. A countdown (or the camera before it) that still runs when the time is up
-# ends the turn as "Fertig" does (the race state's way out). Enter ends the wait of 4 s behind the finish line (+138h).
+# ends the turn as "Fertig" does (the race state's way out). Enter ends the wait of 4 s behind the finish line (+138h). A try of the second
+# player that beats the first one's time ends the round (km_tpwon): behind that wait comes the way out in place of the result pages.
 RACE_TICK_HOOK, RACE_TICK_ORIG, RACE_TICK_BACK = 0x00406ADA, "39 AF 18 01 00 00", 0x00406AE0
 RACE_LEAVE = 0x00406A5D                                 # phase 3, the fade, the main menu; esi = 1.0
 PAGE_OVERLAY, PAGE_RLIST = 0x0E, 0x0F                   # the result overlay, the result list
 RACE_PHASE, RACE_FINISH_WAIT, RACE_MENU = 0x118, 0x138, 0x144
+TP_SKIP_Y = 536.0                                       # "Überspringen" behind the finish line, in the middle at the bottom
 TP_HUD_Y = 16.0                                         # the time left in the middle at the top (times the HUD's y scale)
 TP_R_Y = (210, 255, 300, 345)                           # the result: the time, the best one, the time left, the one to beat
 (TXT_TP_POINTS, TXT_TP_STARTS, TXT_TP_NEXT, TXT_TP_WINS, TXT_TP_TIE, TXT_TP_NOBODY, TXT_TP_TIME, TXT_TP_TIME_NONE,
@@ -568,3 +570,4 @@ TP_R_Y = (210, 255, 300, 345)                           # the result: the time, 
  TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, TXT_TP_R_TIME, TXT_TP_R_BEST, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_BEAT, TXT_TP_P_HEAD,
  TXT_TP_ABORT_PAGE) = range(1320, 1346)                  # (the pause page has TXT_TP_ABORT in its own size)
 TXT_TP_HUD_BEAT = 1312                                  # 1312, 1313: the time to beat of player 1, 2
+TXT_TP_SKIP = 1317                                      # "Überspringen" (1314..1316: TXT_CH_NEXT)

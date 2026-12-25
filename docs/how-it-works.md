@@ -614,7 +614,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 ## Challenges
 
 - **Menu.** The page *Rennmodus* (menu page 4) is built by the game from a table. After that, the
-  patch changes its two labels (`mode_build`). Item 0, *Ein Spieler*, becomes the arrow item *1 Spieler* / *2 Spieler*, and item 3, *Zwei Spieler*,
+  patch changes its two labels (`mode_build`). Item 0, *Ein Spieler*, becomes the arrow item *1 Spieler* / *2 Spieler* (its text brings its own two arrows, so they always show), and item 3, *Zwei Spieler*,
   the button *Herausforderung*. The two buttons of the other choice become empty labels: items 4 and 5, or 1 and 2. So the item
   numbers of the game's buttons stay the same, and its own input code still starts them. `km_mode2` holds the choice and `km_modeit` the
   item chosen last. Both live only in memory. The button opens the new menu page 30h, the tab *Level*, or page 31h for two players. Its
@@ -657,11 +657,15 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   `data\Phantom\two-1.mhk2` or `two-2.mhk2`. It writes no list, no level, no daily entry and no medal. `km_tpphase` is 0 for the first turn, 1 for the second
   and 2 for the result.
 - **The clock of a turn** (1.14). `race_tick` hooks the update of the race state at 0x406ADA. The paused frames leave before it. It adds the frame time
-  to `km_tptaken` from the first countdown on (phase [state + 118h] = 1). The game limits a frame to 0.3 s, so loading adds almost nothing.
+  to `km_tptaken` from the first green light on (phase [state + 118h] = 2), then also in later countdowns. The game limits a frame to 0.3 s, so loading adds almost nothing.
   A game that is minimized, or not in front in full screen, runs no frames. Then the clock stands. `tp_left` is 90 s minus `km_tptaken`. When nothing is left before the green light, the hook jumps to the game's own way out of the race (0x406A5D). In phase 4,
-  behind the finish line, Enter shortens the wait of 4 s. In phase 5, `tp_page_left` writes the time left into the result page once a second.
+  behind the finish line, "menu select" (Enter, Space, the left mouse button) shortens the wait of 4 s, and `tp_hud` draws *Überspringen* until then. In phase 5, `tp_page_left` writes the time left into the result page once a second.
 - **The display of a race of two** (1.14). `tp_hud` draws the time left with the game's own HUD font, in the middle at the top. The third row at the top
   right (hook at 0x4195D2, `ch_hudbeat`) shows the other player's time. Without a time, the hook skips the row.
+- **The finish of a race of two** (1.14). `ch_finish` calls `tp_finish`. It compares the time with the best one of the turn, or in the second turn with the
+  other player's. A faster time gives the game's car state 3 with the sound `RACE_finish`, any other one state 4 with `RACE_failure`. The game has no animation for state 4.
+  In the second turn a faster time also sets `km_tpwon`. Then `race_tick` takes the way out of the race after the wait, in place of the result pages.
+  `two_player_finish()` in the patcher is the same rule in Python.
 - **The points of a round** (1.14). `tp_score` compares the times in hundredths, cut as the game shows them. `two_player_round()` in the patcher is the same rule in Python.
 - **The draw of a day.** `ch_draw` reads `CH_DAY`. The driver and the tuning values of a daily challenge come from an
   xorshift32 generator: `x ^= x << 13; x ^= x >> 17; x ^= x << 5`. It starts from the day with bit 31 set, through

@@ -238,6 +238,7 @@ INPUT_READ = 0x0045C890        # float InputController::Read(const char* action)
 CAR_REBUILD = 0x0042BFF0       # Car: drops the physics objects before they are built again from the values
 STR_MENU_BACK = 0x00597570     # "menu back"
 STR_MENU_SELECT = 0x00595F1C   # "menu select"
+STR_MARK_LEFT, STR_MARK_RIGHT = 0x00596AE8, 0x00596AF0     # "&gt; ", " &lt;": the » « of a selected button (a text of the CSV cannot hold a ";")
 STR_MENU_LEFT = 0x00596D4C     # "menu left"
 STR_MENU_RIGHT = 0x00596D40    # "menu right"
 STR_MENU_UP = 0x00596B44       # "menu up"
