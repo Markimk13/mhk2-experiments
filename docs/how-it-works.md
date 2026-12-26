@@ -772,10 +772,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Medals.** The draw also computes the three medal times and keeps them at 0x885180. The
   reference time is ((C_t(start + share) − C_t(start)) × LAP[t][s] + LOSS[s]) × CHAR[c], but at least FLAT (below). The column s (`CH_SET`) is a set
   (0 to 63) or 64 + a preset. CHAR counts only for a daily challenge: on *Zufall* the medals are the same for every driver. A
-  preset's LAP is `CH_PACE_PRESET` × `CH_PACE_REACH` (1.00 to 1.22, so that gold stays in reach). Two pairs have LAP = 0. That gives three
-  medal times of 0, and then every page, the HUD and the result leave the medals out.
+  preset's LAP is `CH_PACE_PRESET` × `CH_PACE_REACH` (1.00 to 1.22, so that gold stays in reach). LAP = 0 stands for a pair without
+  a measured time. No pair has it now. It gives three medal times of 0, and then every page, the HUD and the result leave the medals out.
   C_t is the cumulative share of the lap time at 65 points of the path (`CH_PACE_SHAPE`), linear
-  between them, with C(e − 1) + 1 behind the wrap. 25 pairs of track and preset have their own C (`CH_PACE_OWN`). The byte
+  between them, with C(e − 1) + 1 behind the wrap. 28 pairs of track and preset have their own C (`CH_PACE_OWN`). The byte
   table `ch_cum_row` gives the row of `ch_cum_tab` for each track and column. Each medal is the reference × 0.90, 1.00 and
   1.12, rounded to hundredths n. The patch stores (n + 0.99) / 100, because the game's time text
   cuts the hundredths: a float a hair below n would show n − 1. A run wins a medal exactly when

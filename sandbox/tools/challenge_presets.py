@@ -1,6 +1,6 @@
 """The preset and the driver of a random challenge (patch 1.14, issue #45) in a sandbox game (no keyboard, focus or mouse of the user).
 
-usage: challenge_presets.py <build dir> <out dir> [look] [keys] [race] [medals] [nomedal] [old] [gone] [days]     (all without a word)
+usage: challenge_presets.py <build dir> <out dir> [look] [keys] [race] [medals] [pairs] [nomedal] [old] [gone] [days]     (all without a word)
 
 <build dir>: a build of the working tree, German or English (a folder with "_en" in its name). Pictures in <out dir>.
 
@@ -13,7 +13,9 @@ race:   one seed with two presets: the kart's values in the race, no phantom of 
         files. The phantom shows who drove it, after "Rennen wiederholen" too. The medal times of the preset on the page, the pause
         page and in the race recorder's data; the result with gold.
 medals: medals per preset, the same for every driver, as in Python; the list's best times in the colour of their medal.
-nomedal: a pair of preset and track without a lap time (Glatteis on Bergwerk): no medals anywhere.
+pairs:  the medals of the pairs measured last (Schwergewicht on Fabrik, Glatteis on Bergwerk, Mondfahrt on Winter) on the page, as in Python.
+nomedal: a pair of preset and track without a lap time: no medals anywhere. Since 1.14-pre260 every pair has one, so the test sets the
+        lap time of Glatteis on Bergwerk to 0 in the running game.
 old:    what builds before this left behind (challenges3.dat, the marker DAY3, phantoms): nothing of it shows.
 gone:   a preset that no challenge has (Maximale Energie, since 1.14-pre232; a damaged number) as the kept choice and in the list: 250 cc,
         without its time and phantom; such an entry is deleted with its phantom.
@@ -532,10 +534,24 @@ def list_colours(g, out):
     g.shot(os.path.join(out, "medals_list.png"))
 
 
+def pairs(g, out, build):
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    for name, seed in (("Schwergewicht", 512345), ("Glatteis", 620370), ("Mondfahrt", 211155)):
+        choose(g, NAMES.index(name), 0)
+        seed_page(g, seed)
+        check("%s, seed %d" % (name, seed), drawn(g)[0] == NAMES.index(name) and g.u32(P.CH_SEED0) == seed, repr(drawn(g)))
+        F.medals_check(g, seed, name)
+        want = [F.time_text(t) for t in P.challenge_medals(seed, 0, NAMES.index(name))]
+        check("%s: %s on the page" % (name, " / ".join(want)), any(all(w in s for w in want) for s in lines(g)), repr(lines(g)))
+        g.shot(os.path.join(out, "pairs_%d.png" % seed))
+
+
 def nomedal(g, out, build):
-    """A pair without medals (0 in CH_PACE_PRESET): Glatteis on Bergwerk."""
+    """A pair without medals (0 in ch_pace_pair, set here): Glatteis on Bergwerk."""
     a, seed = NAMES.index("Glatteis"), 641720
-    check("the pair has no lap time", P.CH_PACE_PRESET[seed // 100000 - 1][a] == 0)
+    at = F.labels(build)["ch_pace_pair"] + 4 * ((seed // 100000 - 1) * P.CH_PACE_COLS + P.CH_SET_COUNT + a)
+    check("the pair's lap time in the game", abs(f32(g, at) - 57.34 * 1.01) < 0.01, repr(f32(g, at)))
+    g.write(at, struct.pack("<f", 0.0))
     TB.to_tab(g, P.CH_TAB_RANDOM)
     choose(g, a, 0)
     seed_page(g, seed)
@@ -703,7 +719,7 @@ def main():
     if "_en" in os.path.basename(os.path.normpath(build)):
         F.CHARS = tuple(next(t for t in [dict(P.text_overrides("en", "1.14", lines_only=True))])[P.TXT_CH_CHAR0 + k] for k in range(7))
     try:
-        for part in sys.argv[3:] or ("look", "keys", "race", "medals", "nomedal", "old", "gone", "days"):
+        for part in sys.argv[3:] or ("look", "keys", "race", "medals", "pairs", "nomedal", "old", "gone", "days"):
             print("==", part)
             T.restore()
             for f in os.listdir(T.PH):

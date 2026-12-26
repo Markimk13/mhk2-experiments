@@ -105,18 +105,27 @@ class Draws(unittest.TestCase):
             self.assertEqual(model.challenge_medals(441720, 0, 5), (0, 0, 0))
 
     def test_medals_of_every_pair(self):
-        """Medals with every preset on every track but the two pairs without a usable pace; those are out of the daily."""
-        none = {(t, k) for t in range(8) for k in CH_PRESETS if not CH_PACE_PRESET[t][k]}
-        self.assertEqual({(CH_PATHS[t], TUNE_PRESETS[k][0]) for t, k in none},
-                         {(CH_PATHS[4], "Schwergewicht"), (CH_PATHS[5], "Glatteis")})
+        """Medals with every preset on every track. The user's best runs of 2026-12-26 with the two least sure pairs win gold."""
+        self.assertTrue(all(laps[k] for laps in CH_PACE_PRESET for k in CH_PRESETS))
         for t in range(8):
             for k in CH_PRESETS:
                 gold, silver, bronze = model.challenge_medals((t + 1) * 100000 + 41720, 0, k)
-                if (t, k) in none:
-                    self.assertEqual((gold, silver, bronze), (0, 0, 0))
-                    self.assertTrue(CH_PRESET_OUT[t] >> k & 1)
-                else:
-                    self.assertTrue(5 < gold < silver < bronze < 200, (t, k))
+                self.assertTrue(5 < gold < silver < bronze < 200, (t, k))
+        for (seed, preset), best in {(512345, 10): 10.82, (620370, 8): 21.71}.items():
+            self.assertGreater(model.challenge_medals(seed, 0, preset)[0], best)
+            self.assertTrue(CH_PRESET_OUT[seed // 100000 - 1] >> preset & 1)
+
+    def test_ice_passage(self):
+        """Mondfahrt on Winter: a stretch through the narrow ice passage has 1.41 s more than the track's shape gives, the others nothing."""
+        self.assertAlmostEqual(model.challenge_medals(211155, 0, 16)[0], 27.25, 2)         # 25.98 without it
+        col, lap = CH_SET_COUNT + 16, CH_PACE_PRESET[1][16]
+        plain = lambda *args: model.challenge_ref(1, *args, None, col)
+        with mock.patch.object(model, "CH_PACE_OWN", {}), mock.patch.object(model, "challenge_pace_laps", lambda t: (lap,) * (col + 1)), \
+                mock.patch.object(model, "challenge_pace_cum", lambda cum=model.challenge_pace_cum(): cum), \
+                mock.patch.object(model, "challenge_pace_rows", lambda: [[t] * (col + 1) for t in range(8)]):
+            old = [plain(*args) for args in ((0.25, 0.6), (0.95, 0.5))]
+        self.assertAlmostEqual(plain(0.25, 0.6), old[0], 2)
+        self.assertAlmostEqual(plain(0.95, 0.5), old[1] + 1.41, 2)
 
     def test_gold_in_reach(self):
         """The average speed that gold needs against the top speed on the flat. Downhill and through the inside of the bends

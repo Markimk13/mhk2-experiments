@@ -63,8 +63,9 @@ assert len(CH_DAY_PRESETS) <= CH_DAY_SLOTS
 # challenge, which fixes the driver. Measured 2026-12-24 with the build 1.14-pre228: a race per pair (152) and 68 more of
 # the uncertain ones (stretch_pace.py; pace_pairs.py --presets --tables prints CH_PACE_PRESET, CH_PACE_PRESET_LOSS,
 # CH_PACE_OWN, CH_PRESET_OUT; pace_reach.py --tables prints CH_PACE_REACH).
-# No medals (0): Schwergewicht on Fabrik (hardly a kart drives through every part) and Glatteis on Bergwerk (its runs foretell each
-# other's stretches only within 10 % and more).
+# Schwergewicht on Fabrik and Glatteis on Bergwerk are the least sure ones: 10 races each (2026-12-26, pace_spans.py), one race
+# foretells another only within 7 to 10 % in the middle. On Fabrik most karts are put back on the road at 51/64 to 56/64 of the lap, so
+# this passage counts as a whole. Both are in CH_PRESET_OUT.
 CH_PACE_PRESET = (
     (61.78, 51.40, 45.97, 41.04, 38.52, 28.36, 29.85, 42.89, 55.65, 37.79, 38.24, 50.30, 32.23, 32.58, 110.67, 31.08, 38.78,
      28.26, 42.35),
@@ -74,9 +75,9 @@ CH_PACE_PRESET = (
      43.08, 62.18),
     (103.04, 88.95, 80.66, 72.82, 69.47, 52.99, 54.29, 77.87, 109.17, 65.88, 69.49, 83.05, 59.17, 63.96, 176.20, 58.75,
      80.49, 52.31, 71.27),
-    (45.60, 39.64, 36.36, 32.41, 30.72, 25.32, 24.81, 31.38, 33.09, 28.13, 0.00, 37.84, 26.13, 27.04, 75.46, 22.80, 36.97,
+    (45.60, 39.64, 36.36, 32.41, 30.72, 25.32, 24.81, 31.38, 33.09, 28.13, 32.48, 37.84, 26.13, 27.04, 75.46, 22.80, 36.97,
      23.81, 31.19),
-    (77.73, 66.09, 59.28, 53.42, 49.42, 40.68, 39.21, 51.25, 0.00, 49.64, 49.92, 62.66, 41.43, 44.43, 133.23, 39.33, 54.65,
+    (77.73, 66.09, 59.28, 53.42, 49.42, 40.68, 39.21, 51.25, 57.34, 49.64, 49.92, 62.66, 41.43, 44.43, 133.23, 39.33, 54.65,
      37.43, 52.51),
     (84.71, 69.97, 62.53, 54.81, 52.61, 36.16, 36.83, 50.73, 55.04, 50.71, 53.18, 68.18, 39.62, 46.28, 149.71, 38.50, 52.32,
      34.72, 58.49),
@@ -88,18 +89,23 @@ CH_PACE_PRESET_LOSS = (1.47, 1.79, 2.36, 1.23, 1.10, 0.79, 0.70, 0.85, 1.04, 0.9
 # The medals' lap is the measured one times this. The slow presets drive at full speed nearly everywhere, there the computer
 # karts leave no 10 % for gold: without it gold was out of reach on 17 % of the stretches (Schnecke: nearly all). With it no
 # gold needs more than the flat top speed or the karts' best pieces, whichever is faster. The start and the can: CH_FLAT_MARGIN below.
+# Mondfahrt on Winter: 1.41 s more for the narrow ice passage (5/64 to 13/64 of the lap), and nothing for the rest of the lap. Single karts
+# come through its parts fast, but a whole passage takes them 2 to 3 s longer than the sum of the parts; elsewhere that is 0.5 s at most.
+# The user had 2 finishes in 19 tries of seed 211155 and was 2.2 s above gold (2026-12-26). The shape is in CH_PACE_OWN.
+CH_PACE_ICE_SHAPE = tuple(10 * x + (384 if 5 <= j < 13 else 0) for j, x in enumerate(CH_PACE_SHAPE[1]))
+CH_PACE_REACH_ICE = sum(CH_PACE_ICE_SHAPE) / (10 * sum(CH_PACE_SHAPE[1]))          # 1.031
 CH_PACE_REACH = (
     (1.09, 1.07, 1.04, 1.05, 1.05, 1.00, 1.00, 1.01, 1.00, 1.00,
      1.08, 1.05, 1.00, 1.03, 1.13, 1.00, 1.00, 1.00, 1.04),
     (1.02, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.02, 1.00, 1.00,
-     1.00, 1.04, 1.00, 1.00, 1.07, 1.00, 1.00, 1.00, 1.02),
+     1.00, 1.04, 1.00, 1.00, 1.07, 1.00, CH_PACE_REACH_ICE, 1.00, 1.02),
     (1.14, 1.08, 1.06, 1.07, 1.07, 1.00, 1.00, 1.05, 1.03, 1.00,
      1.09, 1.09, 1.00, 1.08, 1.22, 1.00, 1.00, 1.00, 1.11),
     (1.06, 1.07, 1.00, 1.01, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00,
      1.01, 1.05, 1.01, 1.04, 1.09, 1.00, 1.00, 1.00, 1.06),
     (1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00,
      1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.01),
-    (1.14, 1.08, 1.03, 1.04, 1.07, 1.00, 1.00, 1.12, 1.00, 1.00,
+    (1.14, 1.08, 1.03, 1.04, 1.07, 1.00, 1.00, 1.12, 1.01, 1.00,
      1.09, 1.00, 1.01, 1.08, 1.09, 1.01, 1.00, 1.00, 1.04),
     (1.08, 1.06, 1.03, 1.05, 1.07, 1.00, 1.00, 1.06, 1.04, 1.01,
      1.06, 1.08, 1.03, 1.00, 1.12, 1.00, 1.00, 1.00, 1.06),
@@ -113,6 +119,7 @@ CH_PACE_OWN = {
     (0, 8): (94, 109, 124, 106, 126, 112, 133, 201, 329, 186, 123, 116, 108, 102, 105, 103, 105, 87, 96, 146, 313, 210, 163,
              141, 119, 114, 108, 84, 114, 177, 217, 158, 106, 135, 145, 166, 148, 365, 177, 108, 113, 97, 115, 136, 305,
              433, 125, 106, 123, 181, 174, 129, 96, 132, 161, 801, 174, 132, 114, 109, 82, 109, 104, 76),
+    (1, 16): CH_PACE_ICE_SHAPE,
     (2, 8): (102, 105, 107, 128, 150, 135, 127, 120, 115, 110, 107, 115, 132, 143, 130, 130, 122, 127, 115, 125, 115, 125,
              120, 110, 115, 123, 115, 136, 1230, 176, 130, 120, 125, 138, 165, 164, 165, 142, 491, 222, 146, 125, 116, 108,
              113, 112, 111, 116, 120, 137, 169, 153, 123, 117, 128, 135, 133, 125, 114, 149, 422, 130, 116, 107),
@@ -158,6 +165,9 @@ CH_PACE_OWN = {
     (4, 9): (124, 130, 124, 124, 124, 127, 130, 131, 124, 131, 154, 148, 142, 231, 237, 154, 142, 137, 130, 184, 130, 147,
              142, 142, 142, 130, 136, 130, 118, 118, 118, 118, 124, 118, 101, 112, 112, 112, 118, 171, 160, 130, 183, 172,
              118, 124, 130, 136, 142, 136, 142, 355, 400, 323, 655, 166, 152, 142, 142, 136, 136, 130, 127, 89),
+    (4, 10): (97, 103, 97, 97, 97, 97, 97, 103, 103, 118, 161, 169, 190, 313, 272, 144, 128, 118, 113, 164, 241, 164, 128,
+             113, 113, 108, 113, 108, 103, 103, 103, 103, 103, 97, 87, 97, 103, 113, 128, 226, 174, 154, 185, 169, 128, 128,
+             118, 133, 133, 122, 154, 358, 406, 287, 185, 1009, 154, 144, 128, 113, 108, 103, 103, 72),
     (4, 13): (111, 117, 117, 111, 111, 111, 113, 117, 111, 117, 185, 172, 172, 293, 245, 142, 129, 117, 111, 262, 203, 166,
              142, 117, 117, 114, 117, 111, 105, 105, 105, 111, 111, 105, 92, 99, 99, 105, 117, 222, 172, 123, 191, 172, 117,
              117, 111, 136, 148, 123, 136, 474, 418, 450, 292, 421, 154, 148, 136, 118, 117, 111, 111, 80),
@@ -167,6 +177,9 @@ CH_PACE_OWN = {
     (4, 16): (86, 90, 86, 87, 86, 90, 87, 91, 90, 104, 135, 144, 164, 365, 258, 158, 131, 113, 104, 153, 374, 233, 140, 113,
              104, 99, 99, 95, 90, 95, 90, 90, 90, 90, 80, 90, 95, 99, 108, 137, 162, 130, 232, 917, 122, 123, 113, 131, 143,
              117, 117, 238, 339, 414, 230, 561, 153, 147, 126, 104, 100, 95, 95, 63),
+    (5, 8): (122, 122, 134, 151, 148, 128, 429, 186, 212, 437, 389, 171, 139, 163, 163, 134, 131, 122, 122, 125, 122, 131,
+             125, 122, 110, 97, 122, 174, 125, 107, 110, 115, 119, 123, 119, 116, 119, 125, 142, 195, 195, 329, 279, 154,
+             131, 122, 110, 113, 125, 125, 154, 158, 127, 139, 128, 139, 171, 278, 189, 122, 113, 125, 122, 104),
     (5, 11): (154, 149, 149, 157, 164, 145, 268, 178, 189, 279, 258, 159, 112, 165, 159, 151, 156, 154, 158, 159, 157, 183,
              150, 144, 137, 117, 117, 127, 125, 127, 137, 140, 144, 152, 154, 154, 153, 146, 178, 175, 117, 181, 178, 157,
              150, 153, 145, 132, 136, 133, 138, 165, 138, 159, 154, 157, 140, 199, 187, 139, 136, 152, 152, 125),
@@ -187,8 +200,8 @@ CH_PACE_OWN = {
              132, 135, 141, 147, 176, 150, 125, 119, 143, 251, 1224, 190, 156, 140, 123, 149, 129, 122, 135, 115),
 }
 # Pairs that do not work: per track the presets (bit k = preset k) with an average speed below 0.8 of the track's usual share
-# of the top speed (the karts crawl), with a pace that is chance (laps of repeated races differ), or without medals. The
-# daily challenge skips them; a random one may have them (the player's choice), with medals where they are measured.
+# of the top speed (the karts crawl), or with a pace that is chance (laps of repeated races differ). The
+# daily challenge skips them; a random one may have them (the player's choice).
 CH_PRESET_OUT = (0x00100, 0x10100, 0x00000, 0x00100, 0x00400, 0x10100, 0x00000, 0x00100)
 # Per track the drivers (bit = driver) that the daily challenge skips: the Schneemann on Sumpf (#44: 44 tries of the user, 3
 # finished, the best 21.00 s, the best pieces together 18.8 s, gold 16.80 s). No factor of the medals helps: the computer karts

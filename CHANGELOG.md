@@ -243,8 +243,8 @@ versions stay.
   is still the same for everybody.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
 - **Challenges:** challenges with a preset have medals too, with their own times for each preset and track. No gold time is faster
-  than a run at full speed with one *Powerdose* (power can). Two pairs of preset and track have none. *Täglich* skips presets that
-  do not work on its track, and the Schneemann on *Sumpf* (swamp).
+  than a run at full speed with one *Powerdose* (power can). *Täglich* skips presets that do not work on its
+  track, and the Schneemann on *Sumpf* (swamp).
   ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
 - **Challenges:** the new first tab *Level* has 50 fixed challenges, *Level 1* to *Level 50*. They get harder and faster, from
   *150 cc* to *Wahnsinn* (madness). At least bronze opens the next level. *Alles freigeschaltet* (everything unlocked) opens all of

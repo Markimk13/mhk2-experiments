@@ -203,13 +203,9 @@ with one power can.
 - **Levels and Random.** Each preset has its own times. They are the same for every driver. With slow presets, a fast driver
   helps: *Moorhuhn*, *Lesshuhn* and *Snowman* (*Schneemann*) have the highest top speeds, *Kröt* the lowest.
 
-On two pairs of preset and track, the computer karts drive too badly for fair times. A challenge with such a pair has no
-medals, and your driver always cheers at its finish:
-
-| Preset | Tracks without medals |
-| --- | --- |
-| *Heavyweight* (*Schwergewicht*) | Factory (*Fabrik*) |
-| *Black Ice* (*Glatteis*) | Mine (*Bergwerk*) |
+On some pairs of preset and track, the computer karts drive badly, and their times change much from race to race. There, the
+medal times are less exact. Examples are *Heavyweight* (*Schwergewicht*) on Factory (*Fabrik*) and *Black Ice* (*Glatteis*)
+on Mine (*Bergwerk*).
 
 ## Records and phantoms
 
@@ -342,7 +338,7 @@ these races, it knows:
 - a factor for each driver (within 2 %).
 
 For the 19 presets, the patch ran 152 more races, one for each preset on each track. The pairs with unsure times got more races.
-25 of these pairs have their own spread of the lap time over the track, because very slow and very fast karts lose their
+28 of these pairs have their own spread of the lap time over the track, because very slow and very fast karts lose their
 time in other bends. When the other races of a pair predict a race, the time over a stretch is 2.2 % off in the middle.
 Nine stretches in ten are within 10 %.
 
@@ -377,6 +373,14 @@ The limit makes 6 % of all stretches with a preset easier, by up to 9 %. They ar
 *250 cc*, *Snail*, *Jupiter* and other slow presets. No medal time became harder. The limit also counts for random tuning values. A daily challenge uses the top speed of its driver:
 at full speed, *Kröt* needs 13 % longer than *Moorhuhn* with *150 cc*.
 
+Three pairs needed a closer look, with 10 races each:
+
+- **Heavyweight on Factory.** At one place, most computer karts fall and return to the road further ahead. The patch counts this place as one
+  passage. The lap takes 32.5 seconds.
+- **Black Ice on Mine.** The lap takes 57.3 seconds. One race predicts another only within 7 % in the middle.
+- **Moon Ride (*Mondfahrt*) on Winter.** In the narrow ice passage, the computer karts lose 2 to 3 seconds more than their best parts show.
+  So a stretch through this passage has up to 1.4 seconds more for silver. The rest of the track keeps its times.
+
 *Maximum Energy* is not in the challenges. On six of the eight tracks, the computer karts drive too badly with it for fair times.
 
 A seed stands for one of 400 starts and one of 250 lengths on its track. The starts are evenly spread over the track,
@@ -402,7 +406,7 @@ With the remaining pairs, the time over a stretch is 1.8 % off the computer kart
 the middle. Nine stretches in ten are within 6 %.
 
 The daily challenge also skips 8 of the 152 pairs of preset and track. There, the computer karts crawl, their times change
-much from race to race, or the pair has no medals. The tab *Random* still offers these pairs. The daily challenge skips *Snowman* on Swamp
+much from race to race. The tab *Random* still offers these pairs. The daily challenge skips *Snowman* on Swamp
 because a player needed 44 tries for 3 finished runs there, and gold stayed out of reach.
 
 The three offers come from a fixed table with 32 rows for each track. For four rows in five, the slowest of the three presets needs
