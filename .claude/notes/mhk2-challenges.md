@@ -762,7 +762,7 @@ daily; best time and medal per preset, not per driver; the daily keeps its given
   go at 1.22 (300 cc, Moorhuhn X) and 1.33 times it (Federleicht, Burg): downhill, and through the inside of the bends against the
   measured path (one 1/64 on Burg and Sumpf is 1.7 to 2 times as fast for every kart). `pace_passes.py`: the 54 fastest golds are 0.948 of
   the best unbroken pass in the middle.
-- **No medals** (0 in `CH_PACE_PRESET`): Schwergewicht and Maximale Energie on Fabrik (one kart got through every part), Glatteis on Bergwerk and
+- **No medals** (0 in `CH_PACE_PRESET`; since 2026-12-26 every pair of the 19 presets has some, section "Medals for every pair"): Schwergewicht and Maximale Energie on Fabrik (one kart got through every part), Glatteis on Bergwerk and
   Maximale Energie on Winter (error of a foretold race 11 % and 10 %), Maximale Energie on Ägypten, Bergwerk, Burg, Sumpf (bronze 10, 34, 13, 14 %
   faster than the best unbroken pass of 18 to 24 karts, in the middle; `NONE_PASS`). Rather none than a wrong one. Laps below, marked **.
 - **Out of the daily** (`CH_PRESET_OUT`, bit = preset, 14 pairs; 8 without Maximale Energie, which left the challenges in 1.14-pre232, next section): these 8, the pairs with a share of the top speed below 0.8 of the track's usual one
@@ -792,9 +792,9 @@ Pace: measured flying lap (s) / average km/h / share of the top speed (%); * not
 | Rakete | 28.4 / 282 / 88 | 26.8 / 242 / 75 | 44.6 / 231 / 72 | 53.0 / 231 / 72 | 25.3 / 179 / 56 | 40.7 / 234 / 73 | 36.2 / 289 / 90 | 36.2 / 242 / 75 |
 | Formel 1 | 29.9 / 268 / 85 | 28.5 / 227 / 72 | 45.5 / 226 / 71 | 54.3 / 226 / 71 | 24.8 / 183 / 58 | 39.2 / 242 / 77 | 36.8 / 284 / 90 | 37.0 / 237 / 75 |
 | Rallye | 42.9 / 187 / 97 | 40.1 / 161 / 84 | 56.3 / 183 / 95 | 77.9 / 157 / 81 | 31.4 / 145 / 75 | 51.2 / 186 / 96 | 50.7 / 206 / 107 | 45.5 / 193 / 100 |
-| Glatteis | 55.6 / 144 / 68 * | 51.1 / 127 / 60 * | 65.2 / 158 / 75 | 109.2 / 112 / 53 * | 33.1 / 137 / 65 | 60.2 / 158 / 75 ** | 55.0 / 190 / 90 | 70.1 / 125 / 59 * |
+| Glatteis | 55.6 / 144 / 68 * | 51.1 / 127 / 60 * | 65.2 / 158 / 75 | 109.2 / 112 / 53 * | 33.1 / 137 / 65 | 57.3 / 166 / 78 * | 55.0 / 190 / 90 | 70.1 / 125 / 59 * |
 | Bremsversagen | 37.8 / 212 / 95 | 36.9 / 176 / 79 | 55.1 / 187 / 84 | 65.9 / 186 / 84 | 28.1 / 161 / 72 | 49.6 / 192 / 86 | 50.7 / 206 / 93 | 44.6 / 197 / 88 |
-| Schwergewicht | 38.2 / 209 / 98 | 42.0 / 154 / 72 | 54.6 / 188 / 88 | 69.5 / 176 / 83 | 40.2 / 113 / 53 ** | 49.9 / 190 / 89 | 53.2 / 197 / 92 | 46.0 / 191 / 89 |
+| Schwergewicht | 38.2 / 209 / 98 | 42.0 / 154 / 72 | 54.6 / 188 / 88 | 69.5 / 176 / 83 | 32.5 / 140 / 66 * | 49.9 / 190 / 89 | 53.2 / 197 / 92 | 46.0 / 191 / 89 |
 | Federgewicht | 50.3 / 159 / 101 | 47.3 / 137 / 87 | 71.8 / 143 / 91 | 83.0 / 147 / 94 | 37.8 / 120 / 76 | 62.7 / 152 / 97 | 68.2 / 153 / 98 | 56.2 / 156 / 99 |
 | Federleicht | 32.2 / 248 / 102 | 32.2 / 201 / 82 | 51.5 / 200 / 82 | 59.2 / 207 / 85 | 26.1 / 174 / 71 | 41.4 / 229 / 94 | 39.6 / 264 / 108 | 41.9 / 209 / 86 |
 | 300 cc | 32.6 / 246 / 111 | 34.9 / 186 / 84 | 46.4 / 222 / 100 | 64.0 / 191 / 86 | 27.0 / 168 / 76 | 44.4 / 214 / 96 | 46.3 / 226 / 102 | 38.0 / 231 / 104 |
@@ -1107,6 +1107,26 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
 - **Test**: `challenge_layout.py` (pictures of every page, the heights read from the menu, a sheet). `--res 680x382` is a wide window that starts; 1280x720 and 1360x768 do not reach the menu.
 - **Trap**: the menu picks its background at random after each race. With Winter the textures `snow.bmp` and `Tanne_UV.bmp` are loaded; `challenge_pics.py race` ignores them.
 - Free text ids: 1306, 1345.
+
+## Medals for every pair, Mondfahrt on Winter (1.14, third round, #45, 2026-12-26)
+
+- **User** (after all saved challenges on 1.14-pre259): "nein, so lassen, ist ok, wenn manche etwas einfacher sind. ich fand eher 211155 zu schwer [...] sind die 2 ohne mediallien
+  die einzigen kombinationen? dann ja, gerne welche machen."
+- **Measured**: 21 more races, 7 per pair with every driver as player 1 (`stretch_pace.py --pairs 74:4,72:5,80:1 --char N`), with the older ones 10 races and 60 karts per pair. `pace_spans.py` compares the
+  sum of the clean parts (30 % quantile per 1/64) with whole passes of one kart.
+- **Schwergewicht on Fabrik**: lap 32.48 (was 0; the old 40.2 was wrong). At the marks 51 to 56 most karts are put back on the road further on, so single parts have 4 to 7 clean times of 60. As one passage
+  (62 passes, 7.29 s) the lap fits between 200 cc (32.4) and 250 cc (30.7). Own shape.
+- **Glatteis on Bergwerk**: lap 57.34, REACH 1.01, own shape (the track's would do: 2.3 % off in the middle). The karts fall in many places, a whole pass takes much longer than the parts.
+- **How sure**: one race foretells another within 9.5 % (Schwergewicht) and 7 % (Glatteis) in the middle, 90 % within 32 % and 18 %. Gold / best pass of 60 karts 0.92 and 0.85 in the middle, gold / gold of 250 cc 1.06
+  and 1.08 (0.93 to 1.15 over all stretches). Both stay in `CH_PRESET_OUT`.
+- **Mondfahrt on Winter**: only the narrow ice passage is off. Whole passes over the marks 0..8 and 4..12 take the karts 3.1 and 2.1 s longer than the parts, everywhere else at most 0.5 s. So `CH_PACE_ICE_SHAPE` =
+  the track's shape plus 1.41 s over the marks 5 to 13, `CH_PACE_REACH_ICE` = 1.031 makes up for it: stretches outside keep their times to the hundredth, through it up to x1.065.
+- **Medals** (gold / silver / bronze): 512345 Schwergewicht none -> 12.05 / 13.39 / 15.00, 620370 Glatteis none -> 25.18 / 27.98 / 31.34, 211155 Mondfahrt 25.98 / 28.87 / 32.33 -> 27.25 / 30.28 / 33.91.
+  (The page cuts the hundredths and may show one less.)
+- **Against the user**: 10.82, 21.71 (others 25.28 to 27.54) and 28.17. On Fabrik every run of the user cuts the bend at the marks 10 to 18 (about 50 m driven for 161 m of path), which the computer karts never do; the medals do not count
+  on it, as with the other presets there. On Bergwerk a gold at 21.7 would be faster than 250 cc's (23.90) there.
+- **Unchanged**, compared before and after: the draws, 2500 dailies, the offers, the 50 levels, 36 months of stretches, every other pair. The mechanism for a pair without medals (lap 0) stays in the code;
+  `challenge_presets.py nomedal` sets a 0 in the running game, `pairs` checks the three seeds.
 
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
 

@@ -405,7 +405,7 @@ The draw of a daily challenge skips 53 of the 512 pairs of set and track, about 
 With the remaining pairs, the time over a stretch is 1.8 % off the computer karts' own time in
 the middle. Nine stretches in ten are within 6 %.
 
-The daily challenge also skips 8 of the 152 pairs of preset and track. There, the computer karts crawl, their times change
+The daily challenge also skips 8 of the 152 pairs of preset and track. There, the computer karts crawl, or their times change
 much from race to race. The tab *Random* still offers these pairs. The daily challenge skips *Snowman* on Swamp
 because a player needed 44 tries for 3 finished runs there, and gold stayed out of reach.
 
