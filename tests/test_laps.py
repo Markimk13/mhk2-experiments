@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 
 from mhk2patch import consts as K, model
 from mhk2patch.payload import build_payload
-from mhk2patch.texts import text_overrides
+from mhk2patch.texts import TEXTS, text_overrides
 
 BASE = 0x008D6000
 
@@ -47,6 +47,14 @@ class Laps(unittest.TestCase):
             self.assertEqual([t.get(K.TXT_HUD_LAPS + n, "") % 1 if n != 3 else None for n in range(1, 6)],
                              ["<scale 0.75>Runde 1/%d</scale>" % n if n != 3 else None for n in range(1, 6)])
             self.assertNotIn(K.TXT_HUD_LAPS + 3, t)                 # three laps: the game's own text 100
+
+    def test_achievements_from_one_lap(self):
+        """Perfektes Rennen, Erzfeind and Geschenkesammler count with any number of laps (user 2026-12-26); only Aufholjagd needs two."""
+        for lang, two in (("de", "ab zwei Runden"), ("en", "two or more laps")):
+            ach = TEXTS[lang]["ach"]
+            for key in ("perfect", "lapshit", "boxes"):
+                self.assertNotRegex(ach[key][1], "Runden|laps")
+            self.assertIn(two, ach["comeback"][1])
 
     def test_result_lines(self):
         # the lines of the overlay keep their distance and end above the winner's line (355) and "rs_line"

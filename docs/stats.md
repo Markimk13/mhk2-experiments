@@ -74,8 +74,8 @@ The page lists the achievements in eight groups, in the order of this table:
 | | *One week* (*Eine Woche*) | Drive the daily challenge on 7 days in a row. |
 | | *Challenger* (*Herausforderer*) | Finish 50 challenges. |
 | Races | *No help* (*Ohne Hilfe*) | Win a race without picking up a power-up. |
-| | *Gift collector* (*Geschenkesammler*) | Pick up every item box in every lap of a race of three or more laps. One box of each row is enough. You do not have to win. |
-| | *Perfect race* (*Perfektes Rennen*) | Win a race of three or more laps in 150 cc, 200 cc or 250 cc without a crash and without a power-up that stops your kart. |
+| | *Gift collector* (*Geschenkesammler*) | Pick up every item box in every lap of a race. One box of each row is enough. You do not have to win. |
+| | *Perfect race* (*Perfektes Rennen*) | Win a race in 150 cc, 200 cc or 250 cc without a crash and without a power-up that stops your kart. |
 | | *Comeback* (*Aufholjagd*) | Win a race of two or more laps in which you were last when the last lap started. |
 | | *Turbo finish* (*Turbofinish*) | Overtake for the win in the last 3 seconds of a race, with a turbo can on. |
 | | *Never give up* (*Stehaufmännchen*) | Win a race in 150 cc, 200 cc or 250 cc with at least 25 crashes. |
@@ -84,7 +84,7 @@ The page lists the achievements in eight groups, in the order of this table:
 | Power-ups | *Power-up pro* (*Power-up-Profi*) | Use 100 power-ups. |
 | | *Power-up master* (*Power-up-Meister*) | Hit a kart with a power-up 500 times. |
 | | *Something for everyone* (*Jeder kriegt was*) | Hit every other kart with a power-up in one race. |
-| | *Arch enemy* (*Erzfeind*) | Hit the same kart in every lap of a race of three or more laps. |
+| | *Arch enemy* (*Erzfeind*) | Hit the same kart in every lap of a race. |
 | | *Make way!* (*Platz da!*) | Touch a kart while your blue light (*Blaulicht*) is on. The kart crashes or falls off the track within 4 seconds. |
 | | *Bounced off* (*Abgeprallt*) | A homing rocket (*Lenkrakete*) bounces off your shield (*Schutzschild*). |
 | | *Escaped* (*Entkommen*) | A homing rocket has locked onto you. It explodes at most 15 m from you and misses. Your shield and blue light are off, and you did not reset. |
@@ -92,7 +92,7 @@ The page lists the achievements in eight groups, in the order of this table:
 | | *Rear mirror* (*Rückspiegel*) | Hit the kart right behind you with the X field (*X-Feld*): within 1 second after you drop it. |
 | | *Decoy* (*Täuschung*) | Drop a fake box (*Fakebox*) within 4 m of a real item box, and hit a kart with it. |
 | | *Bull's eye* (*Volltreffer*) | Throw a hole (*Wurfloch*) forwards, and catch a kart with it within 2.5 seconds. |
-| Opponents ([Opponents](opponents.md)) | *A hundred against 49* (*Hundert gegen 49*) | Score 100 points in a 250 cc championship against 49 computer karts: win all four races. The other settings of *Opponents* stay as in the game: *Pace* (*Tempo*) at *default* (*Standard*), and with *Per driver* (*Pro Fahrer*) on every driver at *default*, on, and at size 100 %. *Start position* (*Startplatz*) and *Improved opponents* (*Verbesserte Gegner*) can be anything. The [Items](items.md) stay as in the game. |
+| Opponents ([Opponents](opponents.md)) | *A hundred against 49* (*Hundert gegen 49*) | Score 100 points in a 250 cc championship against 49 computer karts: win all four races. The other settings of *Opponents* stay as in the game: *Pace* (*Tempo*) at *default* (*Standard*), and with *Per driver* (*Pro Fahrer*) on every driver at *default*, on, and at size 100 %. *Start position* (*Startplatz*) and *Improved opponents* (*Verbesserte Gegner*) can be anything. The [Items](items.md) and the tab [*Track*](advanced.md#the-tab-track) stay as in the game: three laps. |
 | | *Head to head* (*Kopf an Kopf*) | Win a race against a single computer kart that drives at *Pace* 200 % and improved. With *Per driver* on, the values of its driver count. Any class. |
 | | *Pros* (*Profis*) | Win a 250 cc race against 49 computer karts with *Per driver* on and the preset *Pros* (*Profis*) chosen under *Drivers* (*Fahrer*). *Custom* with the same values does not count. |
 | | *David and Goliath* (*David gegen Goliath*) | Win a race with your kart at size 50 % (*You*, *Du*) against at least 6 computer karts that are all at 200 %. Sizes count only in a championship with *Per driver* on. The preset *David and Goliath* (*Drivers*) sets these sizes. |

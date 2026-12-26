@@ -337,8 +337,8 @@ and 7700 bytes of data in a new section, `.mod200`.
     starts below 0, and the slot would be the best lap or the lap timer. The hook `lap_store` (0x430702) adds these laps to the
     first slot. The three slots always add up to the race time. `km_lapx` keeps each of these laps for the human players.
   - *Display*: the HUD subtracts `km_lap0` and takes the text with the correct total. `laps_lines` writes the result page.
-  - *Achievements*: a win counts with any number of laps. *Aufholjagd* needs `km_lap0` below 2, so at least two laps. *Perfektes Rennen* needs `km_lap0` at 0 or below, so at least
-    three laps. *Erzfeind* and *Geschenkesammler* need every lap of a race of at least three laps.
+  - *Achievements*: a win counts with any number of laps. *Aufholjagd* needs `km_lap0` below 2, so at least two laps.
+    *Erzfeind* and *Geschenkesammler* need all 3 − `km_lap0` laps of the race.
 - **The waits before a reset** (1.14: *Wasser / Abgrund*, *Streckenrand*, *Reset-Taste*). At the race start,
   `items_on` writes them into `km_reset`, three floats in seconds. They count in modes 1 and 3 only. In time
   trials and challenges they stay below 0, 0 and 0: the game's times.
@@ -715,6 +715,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The next one** (1.14). `ch_after` finds the place below the challenge just driven, on the pages 23h and 30h only. The result list (page 0Fh)
   then has the new button as item 2 and the way out as item 4. Item 3 is the game's line. The pause page has the button in place of its way out
   (item 5 of page 0Ah, 6 of page 0Bh). The way out is two items behind it. A locked level makes the button a grey label (type 0).
+  The button has the same text in all three lists (1314, grey 1318).
 - **The jump** (1.14). `km_chnextk` holds the place. The button copies it to `km_chnext` (`ch_after_press`) and leaves the race to the main menu.
   On the pause page, `pause_sel` (0x414BD8) does this. `ch_return` then selects that place (`ch_after_take`),
   and the first frame of the page starts the race (`ch_after_go`). A new month clears `km_chnext`. The menu loads with `loading_menu.bmp`.
@@ -831,8 +832,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   drawn, else *Zufall*. On 23h and 30h the tabs follow *Zurück*, so the rows keep their item numbers.
   Left or right on a tab, and Q or E everywhere, choose the next tab, round the row (`tab_side`). A click
   chooses the tab under the selection (`ch_tab_go`), also the active one. Enter does the same on another tab. On the active tab,
-  Enter does what *menu down* does. *menu select* is Enter, Space, the left mouse button or a gamepad button.
-  `ch_tab_key` tells a click by the mouse's own press in this frame (mouse +30h and not +2Ch). After `Menu::Navigate`, down from a
+  Enter does what *menu down* does. It does the same on the row of the driver. *menu select* is Enter, Space, the left mouse button or a gamepad button.
+  `ch_click` tells a click by the mouse's own press in this frame (mouse +30h and not +2Ch). After `Menu::Navigate`, down from a
   tab goes to the choice, *Weiter* (*Täglich*) or the chosen row of the list, up goes to *Zurück*, and a key move from below onto the tab
   row lands on the active tab. Q and E keep a selected button: `tab_side` notes it in `km_chbtn`, and `ch_keep` selects it on the
   new page. *Weiter* replaces *Speichern* and *Löschen* there. On an empty list, *Seed eingeben* replaces *Weiter*. *Zurück* on 23h leaves to page 4, like *Zurück* on 22h.
@@ -1008,7 +1009,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   groups (x, z and radius of each row or single box; made from the tracks' `objects.txt` by
   `sandbox/tools/box_groups.py`). A hook where a kart takes a box (0x45889D) puts the
   box's group into a mask when the kart is player 1. Each new lap of player 1 checks the mask
-  of the lap before; the finish checks the last lap. Every lap of a race of at least three laps with every group earns it.
+  of the lap before; the finish checks the last lap. The achievement needs every group in every lap of the race.
 - **Two-player races (1.13).** In modes 2 (duel) and 3 (championship of two), player 1 counts
   for the stats, the `a_*` and the achievements as in a race of one player. Player 2 counts for
   nothing. A duel has no computer karts: `st_finish` skips `opp_races`, places, wins and the win

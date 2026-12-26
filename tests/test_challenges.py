@@ -611,6 +611,14 @@ class Tabs(unittest.TestCase):
             text = dict(text_overrides(lang, "1.14", lines_only=True))[c.TXT_CH_RETURN]
             self.assertTrue(0 < len(text) <= 20, text)
 
+    def test_track_name(self):
+        """The game's own text 401 is "Winter " with a space; it is right in both languages (German and English have the same name)."""
+        from mhk2patch import consts as c
+        from mhk2patch.texts import TEXTS, text_overrides
+        for lang in TEXTS:
+            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            self.assertEqual({n: t for n, t in texts.items() if c.TXT_TRACK0 <= n < c.TXT_TRACK0 + 8}, {c.TXT_TRACK0 + 1: "Winter"})
+
     def test_result_next(self):
         """The result list with a button for the next one: four buttons, clear of the lines above and of the game's line at 540."""
         from mhk2patch import consts as c
@@ -622,9 +630,9 @@ class Tabs(unittest.TestCase):
         self.assertGreaterEqual(ys[0] - (c.CH_R_Y_BEST2 - c.RESULT_LINES_UP + 30), 20)
         for lang, t in TEXTS.items():
             texts = dict(text_overrides(lang, "1.14", lines_only=True))
-            self.assertEqual([texts[c.TXT_CH_NEXT + k] for k in range(3)], list(t["ch_next"]))
-            self.assertTrue(all(0 < len(x) <= 24 for x in t["ch_next"]))
-            self.assertIn(">%s<" % t["ch_next"][0], texts[c.TXT_CH_NEXT_LOCKED])
+            # one text for a level, a stretch and a saved challenge (user 2026-12-26)
+            self.assertEqual(texts[c.TXT_CH_NEXT], {"de": "Nächstes Level", "en": "Next level"}[lang])
+            self.assertIn(">%s<" % t["ch_next"], texts[c.TXT_CH_NEXT_LOCKED])
         # the pause page: the way out as far below the button as the page's other buttons stand apart
         self.assertEqual(c.PAUSE_Y_WAY - c.PAUSE_Y_NEW[-1], c.PAUSE_Y_NEW[-1] - c.PAUSE_Y_NEW[-2])
 

@@ -143,8 +143,8 @@ for the players alone.
 
 - ***Laps*:** the race ends when you finish the last lap. The display in the race and the result page show all laps. The
   points stay the same.
-- ***Laps* and achievements:** a win counts with any number of laps. Three achievements need a race of at least 3 laps:
-  *Perfect race*, *Gift collector* and *Arch enemy* ([Stats](stats.md#the-achievements)).
+- ***Laps* and achievements:** a win counts with any number of laps, from 1 to 5. Only *Comeback* needs a race of at least 2 laps.
+  *Gift collector* and *Arch enemy* need every lap of the race. *A hundred against 49* needs the default of 3 laps ([Stats](stats.md#the-achievements)).
 - ***Water / abyss*:** *default* is the time of the game, 1.1 to 1.4 s, depending on the driver.
 - ***Track border*:** in the game, a kart that touches the border is back at once. With a time, it
   falls out of sight first, as in water.

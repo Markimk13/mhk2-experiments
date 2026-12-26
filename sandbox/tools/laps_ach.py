@@ -1,5 +1,5 @@
 """The achievements and the number of laps (row "Runden" of "Strecke", 1.14): a won race or championship counts with any number,
-"Aufholjagd" with at least two, "Perfektes Rennen" with at least three, "Geschenkesammler" and "Erzfeind" only for every lap of a race of at least three. Sandbox only; no keyboard, focus or mouse.
+"Aufholjagd" with at least two, "Geschenkesammler" and "Erzfeind" only for every lap of the race. Sandbox only; no keyboard, focus or mouse.
 usage: laps_ach.py <build dir> <out dir> [boxes] [hits] [trophy] [aftertrophy]"""
 import os
 import struct
@@ -69,9 +69,9 @@ def race(g, n, boxes, hits=(), karts=2):
     check("%d laps: Kopf an Kopf %s, Ohne Hilfe" % (n, karts == 2), got["rival200"] == (karts == 2)
           and got["noitems"] == (not g.u32(P.RT_FLAGS) & P.RT_PICKED), got)      # (the test's own shot can count as picked up)
     crashed = g.u32(P.RT_FLAGS) & (P.RT_CRASH | P.RT_HIT)
-    check("%d laps: Perfektes Rennen %s" % (n, n >= 3 and not crashed), got["perfect"] == (n >= 3 and not crashed), "flags %X" % g.u32(P.RT_FLAGS))
+    check("%d laps: Perfektes Rennen %s" % (n, not crashed), got["perfect"] == (not crashed), "flags %X" % g.u32(P.RT_FLAGS))
     check("%d laps: Aufholjagd %s" % (n, n >= 2), got["comeback"] == (n >= 2), "flags %X" % g.u32(P.RT_FLAGS))
-    all_ = lambda x: n >= 3 and set(x) >= set(range(n))
+    all_ = lambda x: set(x) >= set(range(n))
     check("%d laps, boxes in %s: Geschenkesammler %s" % (n, sorted(boxes), all_(boxes)), got["boxes"] == all_(boxes))
     check("%d laps, hits in %s: Erzfeind %s" % (n, sorted(hits), all_(hits)), got["lapshit"] == all_(hits))
 
@@ -106,10 +106,10 @@ T.restore()
 g = G.Game(exe)
 try:
     if "boxes" in parts:
-        for n, boxes in ((1, {0}), (2, {0, 1}), (3, {0, 1, 2}), (5, {0, 1, 2, 3, 4}), (5, {2, 3, 4})):
+        for n, boxes in ((1, {0}), (1, ()), (2, {0, 1}), (2, {1}), (2, {0}), (3, {0, 1, 2}), (3, {1, 2}), (5, {0, 1, 2, 3, 4}), (5, {2, 3, 4})):
             race(g, n, boxes)
     if "hits" in parts:
-        for n, hits in ((1, {0}), (2, {0, 1}), (3, {0, 1, 2}), (5, {0, 1, 2, 3, 4}), (5, {0, 1, 2})):
+        for n, hits in ((1, {0}), (1, ()), (2, {0, 1}), (2, {0}), (3, {0, 1, 2}), (3, {0, 1}), (5, {0, 1, 2, 3, 4}), (5, {0, 1, 2})):
             race(g, n, (), hits, 7)
     if "aftertrophy" in parts:
         g.start_time_trial(2, 3, mode=1)

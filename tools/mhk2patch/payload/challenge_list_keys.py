@@ -67,7 +67,8 @@ def list_input(a, p, page, tab):
     ins(a, "pop eax", f"{p}_update_to:; mov {SEL},eax", f"{p}_update_out:; jmp. tune_out", f"{p}_update_select:")
     t_lea(a, "eax", STR_MENU_SELECT)
     near(a, f"call tune_pressed; jne {p}_update_out; mov eax,{SEL}; cmp eax,{CHL_ROWS}; jb {p}_update_enter; cmp eax,{CHL_ITEM_BACK}; jbe {p}_update_button",
-         # Enter on the active tab: as "down"
+         # Enter on the active tab and on the driver: as "down"
+         f"cmp eax,{CHL_ITEM_DRIVER}; jne {p}_update_nodrv; call ch_tab_key; je {p}_update_down_driver; jmp {p}_update_out", f"{p}_update_nodrv:",
          f"cmp eax,{tab_item}; jne {p}_update_tab; call ch_tab_key; je {p}_update_down_tab; mov eax,{SEL}", f"{p}_update_tab:; lea ecx,[eax-{CHL_ITEM_TAB0}]; cmp ecx,{CH_TABS}; jb ch_tab_go; jmp {p}_update_out",
          f"{p}_update_button:; cmp eax,{CHL_ITEM_SEED}; je chl_update_seed; cmp eax,{CHL_ITEM_BACK}; je ch_update_back; cmp eax,{CHL_ITEM_NEXT}; je {p}_update_go")
 

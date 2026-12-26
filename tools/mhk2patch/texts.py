@@ -144,7 +144,7 @@ TEXTS = {
         "ch_left": "Noch %d m",
         "lv_tab": "Level", "lv_month": "Monat %d/%d", "lv_pager": "%d-%d von %d", "lv_level": "Level %d von %d", "lv_until": "Bis %02d.%02d.",
         "lv_row": "Level %d: %s, %s", "lv_row_month": "Strecke %d: %s", "lv_locked": "Gesperrt", "lv_why": "Gesperrt: erst Bronze im Level davor",
-        "lv_p_level": "Level %d", "lv_p_month": "Strecke %d des Monats", "ch_next": ("Nächstes Level", "Nächste Strecke", "Nächste Herausforderung"),
+        "lv_p_level": "Level %d", "lv_p_month": "Strecke %d des Monats", "ch_next": "Nächstes Level",
         "mode_players": ("1 Spieler", "2 Spieler"), "tp_player": "Spieler %d", "tp_starts": "Spieler %d fängt an", "tp_next": "Spieler %d ist dran", "tp_wins": "Spieler %d gewinnt die Runde",
         "tp_tie": "Gleiche Zeit: ein Punkt für beide", "tp_nobody": "Keine Zeit, kein Punkt", "tp_none": "keine Zeit",
         "tp_rules": "Jeder hat %d:%02d Minuten am Stück, die beste Zeit zählt", "tp_broken": "Die letzte Runde wurde abgebrochen und zählt nicht",
@@ -204,9 +204,9 @@ TEXTS = {
                 "f1": ("Formel 1", "Gewinne ein Rennen in der Tuning-Klasse mit der Vorlage Formel 1."),
                 "presets": ("Alle Vorlagen", "Gewinne mit jeder der %d Vorlagen ab Rakete ein Rennen." % len(PRESETS_OWN)),
                 "ch50": ("Herausforderer", "Fahre 50 Herausforderungen zu Ende."),
-                "perfect": ("Perfektes Rennen", "Gewinne ein Rennen ab drei Runden in 150 cc bis 250 cc ohne Unfall und ohne Treffer."),
+                "perfect": ("Perfektes Rennen", "Gewinne ein Rennen in 150 cc bis 250 cc ohne Unfall und ohne Treffer."),
                 "allhit": ("Jeder kriegt was", "Triff in einem Rennen jedes andere Kart mit einem Power-up."),
-                "lapshit": ("Erzfeind", "Triff dasselbe Kart in jeder Runde eines Rennens ab drei Runden."),
+                "lapshit": ("Erzfeind", "Triff dasselbe Kart in jeder Runde eines Rennens."),
                 "escape": ("Entkommen", "Lass eine Lenkrakete, die Dich im Visier hat, höchstens %d m neben Dir explodieren:"
                            " ohne Schutzschild, Blaulicht und Zurücksetzen." % PU_ESCAPE_M),
                 "sniper": ("Scharfschütze", "Triff ein Kart mit einer Glibberkugel, die mindestens %d m weit geflogen ist."
@@ -216,7 +216,7 @@ TEXTS = {
                 "hole": ("Volltreffer", "Wirf ein Wurfloch genau vor das Kart vor Dir."),
                 "shield": ("Abgeprallt", "Lass eine Lenkrakete an Deinem Schutzschild abprallen."),
                 "hits500": ("Power-up-Meister", "Triff %d-mal ein Kart mit einem Power-up." % HITS_N),
-                "boxes": ("Geschenkesammler", "Sammle in jeder Runde eines Rennens ab drei Runden jede Item-Box ein."
+                "boxes": ("Geschenkesammler", "Sammle in jeder Runde eines Rennens jede Item-Box ein."
                           " Eine aus jeder Reihe genügt."),
                 "comeback": ("Aufholjagd", "Gewinne ein Rennen ab zwei Runden, in dem Du zu Beginn der letzten Runde Letzter warst."),
                 "ram": ("Platz da!", "Ramme mit dem Blaulicht ein Kart, sodass es einen Unfall baut oder von der Strecke fällt."),
@@ -529,7 +529,7 @@ TEXTS = {
         "ch_left": "%d m to go",
         "lv_tab": "Levels", "lv_month": "Month %d/%d", "lv_pager": "%d-%d of %d", "lv_level": "Level %d of %d", "lv_until": "Until %02d/%02d",
         "lv_row": "Level %d: %s, %s", "lv_row_month": "Stretch %d: %s", "lv_locked": "Locked", "lv_why": "Locked: win bronze in the level before",
-        "lv_p_level": "Level %d", "lv_p_month": "Stretch %d of the month", "ch_next": ("Next level", "Next stretch", "Next challenge"),
+        "lv_p_level": "Level %d", "lv_p_month": "Stretch %d of the month", "ch_next": "Next level",
         "mode_players": ("1 player", "2 players"), "tp_player": "Player %d", "tp_starts": "Player %d starts", "tp_next": "Player %d is next", "tp_wins": "Player %d wins the round",
         "tp_tie": "Same time: a point for both", "tp_nobody": "No time, no point", "tp_none": "no time",
         "tp_rules": "%d:%02d minutes in one go for each, the best time counts", "tp_broken": "The last round was cancelled and does not count",
@@ -589,9 +589,9 @@ TEXTS = {
                 "f1": ("Formula 1", "Win a race in the tuning class with the preset Formula 1."),
                 "presets": ("All presets", "Win a race with each of the %d presets from Rocket on." % len(PRESETS_OWN)),
                 "ch50": ("Challenger", "Finish 50 challenges."),
-                "perfect": ("Perfect race", "Win a race of three or more laps in 150 cc to 250 cc without a crash and without a hit."),
+                "perfect": ("Perfect race", "Win a race in 150 cc to 250 cc without a crash and without a hit."),
                 "allhit": ("Something for everyone", "Hit every other kart with a power-up in one race."),
-                "lapshit": ("Arch enemy", "Hit the same kart in every lap of a race of three or more laps."),
+                "lapshit": ("Arch enemy", "Hit the same kart in every lap of a race."),
                 "escape": ("Escaped", "Let a homing rocket (Lenkrakete) that has locked onto you explode at most %d m from you,"
                            " without a shield, blue light or reset." % PU_ESCAPE_M),
                 "sniper": ("Sniper", "Hit a kart with a slime ball (Glibberkugel) that flew at least %d m." % PU_SNIPER_M),
@@ -600,7 +600,7 @@ TEXTS = {
                 "hole": ("Bull's eye", "Throw a hole (Wurfloch) right in front of the kart ahead of you."),
                 "shield": ("Bounced off", "Let a homing rocket (Lenkrakete) bounce off your shield (Schutzschild)."),
                 "hits500": ("Power-up master", "Hit a kart with a power-up %d times." % HITS_N),
-                "boxes": ("Gift collector", "Pick up every item box in every lap of a race of three or more laps."
+                "boxes": ("Gift collector", "Pick up every item box in every lap of a race."
                           " One of each row is enough."),
                 "comeback": ("Comeback", "Win a race of two or more laps in which you were last at the start of the last lap."),
                 "ram": ("Make way!", "Ram a kart with the blue light (Blaulicht) so that it crashes or falls off the track."),
@@ -857,6 +857,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_OPT_VOLUMES[0], "%d %%"), (TXT_OPT_VOLUMES[1], "%d %%"), (215, t["res_button"]),
     ] + [(TXT_OPT_QUALITY + k, q) for k, q in enumerate(t["qualities"])] + [
         (TXT_UNLOCK_OFF, t["off"]), (TXT_UNLOCK_OFF + 1, t["on"]),
+        (TXT_TRACK0 + 1, "Winter"),                        # (the game's own text ends with a space)
         (TXT_PHYS_OPT_OFF, t["off"]), (TXT_PHYS_OPT_OFF + 1, t["on"]),
         (TXT_V11_OFF, t["off"]), (TXT_V11_OFF + 1, t["on"]),
         (TXT_V11_OFF + 2, t["off"] + restart), (TXT_V11_OFF + 3, t["on"] + restart),
@@ -973,8 +974,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CH_DRAW, "<scale 0.7>%s</scale>" % t["ch_draw"]),
         (TXT_CH_BEST, "<scale 0.7>%s</scale>" % (t["ch_best"] % "%s%s%s")),     # the time in its medal's colour
         (TXT_CH_BEST_NONE, "<scale 0.7>%s</scale>" % t["ch_best_none"]),
-        (TXT_CH_DRAW_SEED, "<scale 0.5>%s</scale>" % (DESC_GREY % t["ch_seed"])), (TXT_CH_RETURN, t["ch_return"]), *((TXT_CH_NEXT + k, name) for k, name in enumerate(t["ch_next"])),
-        (TXT_CH_NEXT_LOCKED, "<color %s>%s</color>" % (CH_TAB_GREY, t["ch_next"][0])),
+        (TXT_CH_DRAW_SEED, "<scale 0.5>%s</scale>" % (DESC_GREY % t["ch_seed"])), (TXT_CH_RETURN, t["ch_return"]), (TXT_CH_NEXT, t["ch_next"]),
+        (TXT_CH_NEXT_LOCKED, "<color %s>%s</color>" % (CH_TAB_GREY, t["ch_next"])),
         (TXT_CH_DRAW_DATE, "<scale 0.5>%s</scale>" % (DESC_GREY % t["ch_p_date"])),
         *((TXT_CH_ROW0 + k, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
         *((TXT_CH_ROW2 + k, "<scale 0.8>%s %%s</scale>" % (TXT_GROUP % t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
@@ -1228,8 +1229,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
     # the finish message from place 8, like the game's 140..146 ("Du bist Siebter geworden!")
     lines += [(TXT_FINISH_PLACE + place - 7, "<scale 2>%s</scale>" % (t["finish_place"] % (place + 1)))
               for place in range(7, KARTS_MAX)]
-    # the game lists every text with an id from 400 to 499 as a track ("Available tracks" in log.txt)
-    assert not any(400 <= n < 500 for n, _ in lines)
+    # the game lists every text with an id from 400 to 499 as a track ("Available tracks" in log.txt): only the name of one it has
+    assert [n for n, _ in lines if 400 <= n < 500] == [TXT_TRACK0 + 1]
     assert not [n for n, _ in lines if n in STOCK_TEXT_IDS - STOCK_TEXT_OVERRIDES], "a stock text id"
     assert len({n for n, _ in lines}) == len(lines)
     # the longest values lines must fit their buffers

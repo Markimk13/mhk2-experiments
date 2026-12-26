@@ -553,8 +553,8 @@ def emit_hit(a):
     disp = tdisp(a, lapmask)
     a.raw("08 94 3D " + _le(disp), "or          byte ptr [ebp+edi+%08Xh],dl" % disp)
     a.raw("8A 94 3D " + _le(disp), "mov         dl,byte ptr [ebp+edi+%08Xh]" % disp)
-    ins(a, f"mov ecx,{RACE_LAPS}; sub ecx,[ebp+{at(a, 'km_lap0')}]; cmp ecx,{RACE_LAPS}; jl pu_hit_laps")
-    a.raw("B6 01", "mov         dh,1")                                    # every lap of a race of at least three
+    ins(a, f"mov ecx,{RACE_LAPS}; sub ecx,[ebp+{at(a, 'km_lap0')}]")
+    a.raw("B6 01", "mov         dh,1")                                    # every lap of the race
     a.raw("D2 E6", "shl         dh,cl")
     a.raw("FE CE", "dec         dh")
     a.raw("22 D6", "and         dl,dh")

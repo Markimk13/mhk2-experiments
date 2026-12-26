@@ -258,8 +258,8 @@ STOCK_TEXT_IDS = frozenset(n for a, b in (
     (270, 270), (280, 287), (290, 292), (300, 304), (310, 316), (320, 323), (330, 336), (340, 341),
     (350, 354), (358, 364), (367, 383), (390, 394), (400, 407), (480, 483), (500, 504), (510, 514),
     (520, 524), (530, 534), (540, 546), (550, 556), (560, 576), (580, 585), (590, 592)) for n in range(a, b + 1))
-STOCK_TEXT_OVERRIDES = frozenset((131, 132, 133, 134, 211, 212, 213, 214, 215, 216, 218, 219, 220, 285, 335, 336, 377, 531, 583))
-# (377 and 531: the dead online buttons, grey since 2026-12-05)
+STOCK_TEXT_OVERRIDES = frozenset((131, 132, 133, 134, 211, 212, 213, 214, 215, 216, 218, 219, 220, 285, 335, 336, 377, 401, 531, 583))
+# (377 and 531: the dead online buttons, grey since 2026-12-05; 401: "Winter " without its space)
 TXT_BACK = 124
 TXT_200CC_LOCKED = 0x152   # 338: greyed-out "200 cc"
 TXT_PH_TRANSFER = 377      # the result list's "Phantom Kart übertragen" (online, dead): grey

@@ -67,14 +67,14 @@ def grey_label(g, menu, item):
 
 
 def expect(g, out, name, kind):
-    """kind: None no next one, LOCKED the next level grey, else 0 a level, 1 a stretch, 2 a saved one."""
+    """kind: None no next one, LOCKED the next level grey, else 0 a level, 1 a stretch, 2 a saved one (the same text for all)"""
     got, sel = on_list(g, out, name)
     if kind == LOCKED:
         way = [key(g, k) for k in ("down", "down", "down", "up")]
         check("%s: the next level grey, the keys pass over it, the first one selected" % name, grey_label(g, g.overlay(), P.RESULT_ITEM_NEXT) and sel == 0 and way[2:] == [0, 4]
               and way[1] == P.RESULT_ITEM_OUT and got[-1] == (P.RESULT_Y_NEXT[-1], F.TEXT[P.TXT_CH_RETURN]), repr((got, sel, way)))
         return
-    texts = [F.TEXT[P.TXT_CH_RETURN]] if kind is None else [F.TEXT[P.TXT_CH_NEXT + kind], F.TEXT[P.TXT_CH_RETURN]]
+    texts = [F.TEXT[P.TXT_CH_RETURN]] if kind is None else [F.TEXT[P.TXT_CH_NEXT], F.TEXT[P.TXT_CH_RETURN]]
     ys = (440, 490, 550) if kind is None else P.RESULT_Y_NEXT
     if PL.items(g, g.overlay())[1][1] == F.TEXT[P.TXT_CH_SAVED]:                       # saved already: a grey label
         ys = ys[:1] + ys[2:]
@@ -316,7 +316,7 @@ def on_pause(g, out, name, kind):
         ok = its[at] == (1, F.TEXT[P.TXT_CH_RETURN]) and sum(t == F.TEXT[P.TXT_CH_RETURN] for _, t in its) == 1
         got, want = way("up", "up"), None
     else:
-        ok = its[at + 2] == (1, F.TEXT[P.TXT_CH_RETURN]) and (grey_label(g, menu, at) if kind == LOCKED else its[at] == (1, F.TEXT[P.TXT_CH_NEXT + kind]))
+        ok = its[at + 2] == (1, F.TEXT[P.TXT_CH_RETURN]) and (grey_label(g, menu, at) if kind == LOCKED else its[at] == (1, F.TEXT[P.TXT_CH_NEXT]))
         got = way(*["down"] * (at - 4 + (kind != LOCKED)), "up")
         want = list(range(5, at)) + ([at + 2, at - 1] if kind == LOCKED else [at, at + 2, at])
     check("pause page %02X of %s: %s, Rennen fortsetzen selected, the keys" % (page, name, {None: "no next one", LOCKED: "the next one grey"}.get(kind, "the next one")),
@@ -497,6 +497,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     F.use_words(build)
     L.LAB.update(F.labels(build))
+    check("the button's text", F.TEXT[P.TXT_CH_NEXT] == {"de": "Nächstes Level", "en": "Next level"}[F.LANG[0]] and F.TEXT[P.TXT_CH_NEXT] in F.TEXT[P.TXT_CH_NEXT_LOCKED], F.TEXT[P.TXT_CH_NEXT])
     subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"], check=True, stdout=subprocess.DEVNULL)
     game_texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
     shutil.copyfile(game_texts, game_texts + ".bak_next")

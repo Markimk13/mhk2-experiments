@@ -53,8 +53,6 @@ def emit_level_page(a):
     # the rows: "Level 12: Winter, 250 cc", a locked one grey; "Strecke 5: Winter" for a stretch of the month
     near(a, f"lv_build_row:; mov eax,[ebp+{m('km_lvlist')}]; mov eax,[ebp+eax*4+{m('km_lvtop')}]; add eax,edi; mov [esp+{NUM}],eax; inc [esp+{NUM}]; call lv_key; mov [esp+{PRESET}],edx",
          f"xor edx,edx; mov ecx,{CH_TRACK_SEEDS}; div ecx; add eax,{TXT_TRACK0 - 1}; lea edx,[esp+{STR}]; call ch_text; mov [esp+{TRACK}],eax",
-         # (the game's "Winter " ends with a space)
-         "lv_build_row_end:; inc eax; cmp byte [eax],0; jne lv_build_row_end; cmp byte [eax-1],32; jne lv_build_row_name; mov byte [eax-1],0", "lv_build_row_name:",
          f"mov eax,[esp+{PRESET}]; lea edx,[esp+{NAME}]; call tune_preset_name; lea eax,[esp+{NAME}]; mov [esp+{PRESET}],eax",
          f"mov ecx,{TXT_LV_ROW_MONTH}; cmp [ebp+{m('km_lvlist')}],0; jne lv_build_row_add; mov ecx,{TXT_LV_ROW}; mov eax,[esp+{NUM}]; test byte [ebp+eax+{m('km_lvmed', -1)}],{LV_LOCKED}; je lv_build_row_add; mov ecx,{TXT_LV_ROW_LOCKED}",
          "lv_build_row_add:; mov [esp+44],ecx; push edi")

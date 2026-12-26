@@ -486,7 +486,7 @@ RESULT_ITEM_NEXT, RESULT_ITEM_OUT = 2, 4             # (3 is the line)
 RESULT_Y_NEXT = (410, 450, 490, 550)                 # the four buttons
 RESULT_Y_LINE = 540
 RESULT_LINES_UP = 30
-TXT_CH_NEXT = 1314               # 1314 "Nächstes Level", 1315 "Nächste Strecke", 1316 "Nächste Herausforderung"
+TXT_CH_NEXT = 1314               # "Nächstes Level", for a stretch of the month and a saved challenge too (1315, 1316: free)
 TXT_CH_NEXT_LOCKED = 1318        # "Nächstes Level", grey
 # The same button on the pause page (0Bh; 0Ah without "Neustart"): in place of the way out, which moves down (added behind the title).
 PAUSE_ITEM_WAY = {0x0A: 5, 0x0B: 6}
@@ -586,4 +586,4 @@ TP_R_Y = (210, 255, 300, 345)                           # the result: the time, 
  TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, TXT_TP_R_TIME, TXT_TP_R_BEST, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_BEAT, TXT_TP_P_HEAD,
  _) = range(1320, 1346)                                  # (1345: free)
 TXT_TP_HUD_BEAT = 1312                                  # 1312, 1313: the time to beat of player 1, 2
-TXT_TP_SKIP = 1317                                      # "Überspringen" (1314..1316: TXT_CH_NEXT)
+TXT_TP_SKIP = 1317                                      # "Überspringen"

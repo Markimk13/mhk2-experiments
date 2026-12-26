@@ -1003,7 +1003,7 @@ PHOTO_S = 3.0                       # Turbofinish: behind and with the Turbodose
 # groups, a row across the road or a single box (most of those off the racing line), as (x, z,
 # radius) of the group's middle. Made by sandbox/tools/box_groups.py from the tracks'
 # objects.txt (V1.0 and V1.1 have the same boxes). A box player 1 takes counts for the group whose
-# circle holds it (box_take); each lap of a race of at least RACE_LAPS laps needs every group of the track.
+# circle holds it (box_take); each lap of the race needs every group of the track.
 BOX_GROUPS = (
     ((-266.4, -1.2, 7), (-245.3, -110.5, 6), (-238.3, -39.6, 1), (-216.4, 222.6, 6), (-172.9, 75.1, 6), (-125.8, -75.5, 6),
      (12.4, -75.7, 6), (76.8, 124.8, 6), (134.0, 184.8, 3), (194.0, 97.9, 5)),
@@ -1023,7 +1023,7 @@ BOX_GROUPS = (
      (71.8, -125.0, 6), (178.8, 10.2, 5), (188.7, 237.2, 5), (233.7, -133.3, 5)),
 )
 assert all(0 < len(g) < 32 for g in BOX_GROUPS)
-RACE_LAPS = LAPS_STD                # the race ends at car+264h = 3; those for a whole race (Perfektes Rennen, Geschenkesammler, Erzfeind) need as many laps
+RACE_LAPS = LAPS_STD                # the race ends at car+264h = 3; a race has RACE_LAPS - km_lap0 laps (Geschenkesammler and Erzfeind need every one)
 TXT_ACH_NAME0, TXT_ACH_DESC0 = 600, 640
 assert TXT_ACH_NAME0 + len(ACHIEVEMENTS) <= TXT_ACH_DESC0 and TXT_ACH_DESC0 + len(ACHIEVEMENTS) <= 680
 TXT_ST_POPUP, TXT_ACH_ROW, TXT_ST_BUTTON, TXT_ST_TITLE, TXT_ACH_TITLE, TXT_ST_ACH, TXT_ST_L1, TXT_ST_L2, TXT_ST_L3, \

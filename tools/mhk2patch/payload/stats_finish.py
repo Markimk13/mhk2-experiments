@@ -125,9 +125,8 @@ def emit_finish(a):
     a.jcc_short("jne", "st_finish_boxlap")
     a.raw("40", "inc         eax")
     a.label("st_finish_boxlap")
-    ins(a, f"mov ecx,[ebp+{at(a, 'km_lap0')}]; test ecx,ecx; jg st_finish_boxes",      # every lap, at least three
-        f"neg ecx; add ecx,{RACE_LAPS}; cmp eax,ecx")          # (eax can be BOX_FAIL: nothing is added to it)
-    a.jcc_short("jl", "st_finish_boxes")                  # a lap without all, or too few laps
+    ins(a, f"mov ecx,{RACE_LAPS}; sub ecx,[ebp+{at(a, 'km_lap0')}]; cmp eax,ecx")      # every lap of this race (eax can be BOX_FAIL: nothing is added to it)
+    a.jcc_short("jl", "st_finish_boxes")                  # a lap without all
     disp = tdisp(a, BOX_FULL)
     a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
     a.jcc_short("je", "st_finish_boxes")                  # a track without a table
@@ -171,7 +170,6 @@ def emit_finish(a):
     a.jcc_short("ja", "st_finish_class")                  # not 150 cc to 250 cc
     a.raw("F6 C1 %02X" % (RT_CRASH | RT_HIT), "test        cl,%s" % _imm(RT_CRASH | RT_HIT))
     a.jcc_short("jne", "st_finish_perfect")
-    ins(a, f"cmp [ebp+{at(a, 'km_lap0')}],0; jg st_finish_perfect")      # at least three laps
     st_unlock_id(a, "perfect")
     a.label("st_finish_perfect")
     t_mem(a, "8B", 0, RT_N_CRASH, "mov         eax,dword ptr %s")

@@ -25,7 +25,7 @@ The page has four tabs at the top: *Levels* (*Level*), *Daily* (*Täglich*), *Ra
    [stretches of the month](#stretches-of-the-month), *Daily* shows the challenge of the day, *Random* draws
    a new challenge.
 2. On *Random*, press ↓ or Enter to go to the rows *Choice* (*Auswahl*), *Preset* (*Vorlage*) and *Driver* (*Fahrer*). Choose
-   with ← and →, see [Preset and driver](#preset-and-driver).
+   with ← and →, see [Preset and driver](#preset-and-driver). On every tab, Enter on the row *Driver* goes on like ↓.
 3. Read the challenge on the page. Every tab has the same things in the same places. The picture on the left shows the track, the picture on the right shows the driver. The
    [map](#the-map) shows the stretch. The lines show the tuning values that differ from *250 cc*, the top speed and the medal times. To the
    right of the driver, small and grey, is the seed or the date of the daily challenge.
@@ -122,7 +122,7 @@ players, and all of them are open.
 - **Three offers.** Each stretch has the [three offers](#three-offers) of its seed. Press Enter on a stretch to go to them. Each offer has
   its own best time, medal and phantom.
 - **The medals.** The three letters behind a stretch are the medals of its three offers: *G* gold, *S* silver, *B* bronze and *-* none.
-- **The next stretch.** On the same two pages, the button *Next stretch* (*Nächste Strecke*) starts the next stretch at once, with its first offer.
+- **The next stretch.** On the same two pages, the button *Next level* (*Nächstes Level*) starts the next stretch at once, with its first offer.
 - **The end of the month.** The line above the list shows the last day, in UTC like the day of the daily challenge. Then 30 new stretches come, and
   the times and phantoms of the old ones are gone. Press *Save* to keep a stretch: it stays on *Saved list* with its time and phantom.
 
@@ -164,8 +164,8 @@ players, and all of them are open.
   *Repeat Race*, *Save* and *Challenges* (*Herausforderungen*). No
   highscore list follows. *Repeat Race* starts the same stretch again. *Save* saves
   the challenge with your best time and its phantom.
-- **The next one.** For a level, a stretch of the month or a saved challenge, the result page and the pause page have one more button: *Next level*,
-  *Next stretch* or *Next challenge* (*Nächste Herausforderung*). It starts the next one of the list. You do not go to the challenge
+- **The next one.** For a level, a stretch of the month or a saved challenge, the result page and the pause page have one more button:
+  *Next level* (*Nächstes Level*). It starts the next one of the list. You do not go to the challenge
   page first. A race that you leave from the pause page does not count. The last one of the list does not have this button.
 - **The way back.** *Challenges* leads back to the tab that you started the race from. The same challenge is on the page, with the same
   preset and driver. The pause page has this button too.

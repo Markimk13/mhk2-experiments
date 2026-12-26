@@ -106,7 +106,9 @@ def emit_two_input(a):
     ch_page(a, PAGE_TP)
     ins(a, "pop eax", f"tp_update_to:; mov {SEL},eax", "tp_update_out:; jmp. tune_out", "tp_update_select:")
     t_lea(a, "eax", STR_MENU_SELECT)
-    near(a, f"call tune_pressed; jne tp_update_out; mov eax,{SEL}", *(f"cmp eax,{item}; je {to}" for item, to in (
+    near(a, f"call tune_pressed; jne tp_update_out; mov eax,{SEL}",
+         # Enter on the driver: as "down"
+         f"cmp eax,{CHL_ITEM_DRIVER}; jne tp_update_nodrv; call ch_tab_key; je tp_update_to_next; jmp tp_update_out", "tp_update_nodrv:", *(f"cmp eax,{item}; je {to}" for item, to in (
             (CHL_ITEM_SEED, "chl_update_seed"), (CHL_ITEM_DELETE, "tp_update_new"), (CHL_ITEM_NEXT, "tp_update_go"), (CHL_ITEM_BACK, "ch_update_back"), (TP_ITEM_RESET, "tp_update_reset"))),
          "jmp tp_update_out",
          # "Neue Strecke", or "Runde abbrechen" before the second player has driven

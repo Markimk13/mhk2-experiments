@@ -153,7 +153,7 @@ versions stay.
   preset, *Umbenennen* and *Löschen* join them. The pages of *Fahrer* and *Items* look the same.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Tuning class](docs/tuning-class.md#where-to-find-it)
 - **Championship:** the row *Runden* on the tab *Strecke* of *Erweitert* sets how many laps each race of a championship has,
-  from 1 to 5. The default is 3, as in the game. *Perfektes Rennen* needs at least 3 laps, *Aufholjagd* at least 2.
+  from 1 to 5. The default is 3, as in the game. Achievements for a won race count with any number of laps, only *Aufholjagd* needs at least 2.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Advanced](docs/advanced.md#the-tab-track)
 - **Championship:** three more rows of the tab *Strecke* set how long a kart waits until it is back on the road:
   *Wasser / Abgrund* after a fall, *Streckenrand* at the border of the track, and *Reset-Taste* after your own
@@ -216,7 +216,7 @@ versions stay.
   The explanations of the tuning values say *Fahrer* now, not *Figur*, as the challenges do.
 - **Challenges:** the challenge page has tabs at the top: *Level*, *Täglich* (daily), *Zufall*
   (random) and *Gespeicherte* (saved list). ← and →, or *Q* and *E*, switch to the next tab, and a click on a tab works too. *Zufall* draws a new
-  challenge each time you choose it. On the open tab, Enter goes down like ↓. The saved challenges are the last tab, with 4 rows at a
+  challenge each time you choose it. On the open tab and on the row *Fahrer* (driver), Enter goes down like ↓. The saved challenges are the last tab, with 4 rows at a
   time (before: 6 rows on a page of their own). ← and → jump by 4 rows there. *Zurück* goes back to *Rennmodus* from every
   tab. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
   → [Challenges](docs/challenges.md#how-to-use-it)
@@ -259,8 +259,8 @@ versions stay.
 - **Challenges:** with *2 Spieler*, *Herausforderung* (challenge) is for two players on one PC, one after the other. Each has 1:30 minutes in one
   go for the same stretch, and the best time wins a point, which stays in the save. The round ends as soon as the second player beats the first one.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
-- **Challenges:** the result page and the pause page have a button for the next one of the list: *Nächstes Level* (next level), *Nächste
-  Strecke* (next stretch) or *Nächste Herausforderung* (next challenge). It starts that race at once. While the next level is locked, it is grey.
+- **Challenges:** the result page and the pause page have the button *Nächstes Level* (next level). It starts the next level,
+  stretch of the month or saved challenge at once. While the next level is locked, it is grey.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** after a race, the last button of the result page and of the pause page is *Herausforderungen* (challenges). It leads back
   to the tab and the challenge that you started from. Before, it led to the main menu.
@@ -345,6 +345,8 @@ versions stay.
 
 - **Menu:** with the mouse, the names of the settings are there as soon as a page opens. Before, they
   could stay empty until the pointer touched a row.
+- **Menu:** the name of the track *Winter* has no space behind it any more, for example in *Winter, 250 cc*.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
 - **Race recorder:** the sound fits the picture better. Before, it was 0.2 seconds early in a test
   with an NVIDIA graphics chip.
 - **Races:** fast karts jump or turn away far less often on smooth road with nothing in sight.
