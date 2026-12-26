@@ -973,15 +973,15 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 - **Rules (user).** One after the other, 1:30 minutes each, the best time counts, a running try may be finished. The starter picks one of the three
   offers, the other drives the same preset against the starter's phantom. Drivers are free. The better time 1 point, the same time 1 each, no time none. The starter
   swaps each round. The points and the starter are in the save.
-- **The page** 31h (`PAGE_TP`, opened by *Herausforderung* with *2 Spieler* since the second round below, no tab), items like page 23h: 0 points, 1 to 3 lines, 4 *Seed eingeben*, 5 *Neue Strecke* / *Runde abbrechen*, 6 *Weiter* /
+- **The page** 31h (`PAGE_TP`, opened by *Herausforderung* with *2 Spieler* since the second round below, no tab), items like page 23h: 0 points, 1 to 3 lines, 4 *Seed eingeben*, 5 *Neue Strecke* / *Aufgeben*, 6 *Weiter* /
   *Nächste Runde*, 7 *Zurück*, 8 to 11 empty labels (the tabs of the other pages), 12 driver, 13 *Punkte zurücksetzen*, 14 seed, 15 to 17 offers. Code: `payload/challenge_two.py`, `challenge_two_page.py`.
 - **State** in KART_MEM: `km_tp` (a round's challenge is drawn), `km_tpoff` (offset from CH_PICK to the driver pick of the player on turn), `km_tpphase` (0, 1, 2 = result),
-  `km_tpseed`, `km_tppreset`, `km_tptime`, `km_tpchar`, `km_tpwin`, `km_tptaken` (the clock), `km_tprun`, `km_tpnote`, `km_tpghost`. `lv_off` clears `km_tp`, so every other
+  `km_tpseed`, `km_tppreset`, `km_tptime`, `km_tpchar`, `km_tpwin`, `km_tptaken` (the clock), `km_tpghost`, `km_tpfile` (the open round as its file has it). `lv_off` clears `km_tp`, so every other
   tab is safe. Save: `TP_SAVE` = CH_PICK + 8 (marker `2PL1`, points, starter, two driver picks).
-- **What a round changes:** the settings above, `two-1.mhk2`, `two-2.mhk2` and the numbers of driving in the stats (races, km, crashes). `ch_promote` goes to `tp_promote`: no list,
+- **What a round changes:** the settings above, `two-1.mhk2`, `two-2.mhk2`, `two-round.dat` and the numbers of driving in the stats (races, km, crashes). `ch_promote` goes to `tp_promote`: no list,
   no level, no daily entry, no medal, no challenge counter, no streak.
-- **Decisions (Claude, the user may change them).** A random seed per round, *Neue Strecke* or a typed one. The pause page's way out breaks the
-  round off while there is time, and is *Fertig* once it is up. A round left open lives until the game closes.
+- **Decisions (Claude, the user may change them).** A random seed per round, *Neue Strecke* or a typed one. (Until 1.14-pre264 the pause page's way out broke the
+  round off and closing the game lost it; now a turn that has begun counts, see "Behind the finish line, giving up" below.)
 - **What the first run found.** *Nächste Runde* crashed: `play_toggle` overwrites eax, and `tp_update_show` takes eax as the item to select. Reload eax after such a call
   (`TwoPlayersInput` in the tests looks at every way there). A seed that a tool writes into the name page needs its zero byte: behind a race old bytes lie in the field, and `ch_parse` refuses the text.
 - **Looks.** The points are one line with `<valign center>`, the numbers at 1.1 beside names at 0.8. The buttons have full size since 1.14-pre258, only *Punkte zurücksetzen* is smaller.
@@ -1034,8 +1034,8 @@ Test: `challenge_two.py <build> <out> [look] [keys] [round] [clock] [ends] [save
 - **Race state** (update 0x4067B0; edi = state): phase +118h: 0 the camera before the countdown (Enter starts), 1 countdown, 2 race, 3 way out, 4 behind the finish (+138h = 4.0 s, then a fade of about 2 s), 5 result pages.
   +144h the menu, +148h paused. 0x406ADA runs in every frame that is not paused: `RACE_TICK_HOOK`. The frame time [esp+D4h] is limited to 0.3 s. 0x406A5D (`RACE_LEAVE`, esi = 1.0f) is the way out.
 - **The clock** (`race_tick`): `km_tptaken` grows from the first phase 1 of a turn on (since the third round: from the first phase 2). The time up in phase 0 or 1 ends the turn like *Fertig* (the times so far count). In phase 2 the try may be finished. In
-  phase 4 Enter sets the wait to 0.001 s. In phase 5 `tp_page_left` writes the time left into the label `km_tplab` once a second (`km_tpsec`) and takes *Rennen wiederholen* away at 0.
-- **The display**: `tp_hud` (from `st_hud`) draws *1:09* or *Zeit um* centred at y 16 of 600, above the countdown; text renderer +34h = 2 is centred with x = 0. Row 2 top right is the own best time, row 3 the other
+  phase 4 Enter starts the next try, or sets the wait to 0.001 s when there is none (*Fertig*). In phase 5 `tp_page_left` writes the time left into the label `km_tplab` once a second (`km_tpsec`) and takes *Rennen wiederholen* away at 0.
+- **The display**: `race_hud` (from `st_hud`, in `payload/race_state.py`) draws *1:09* or *Zeit um* centred at y 16 of 600, above the countdown; text renderer +34h = 2 is centred with x = 0. Row 2 top right is the own best time, row 3 the other
   player's, named *Spieler 1* (`ch_hudbeat`, 0x4195D2). A row without a time is left out. The achievement popup is at the bottom left.
 - **Decisions (Claude, the user may change them).** The picker is the game's item 0. The countdown and all animations count, only the pause page and the loading do not; the short camera before the
   first countdown neither. Time up in a countdown: no try, turn over. Only races of two have the Enter behind the finish line.
@@ -1074,8 +1074,8 @@ User: "von level 1 auf 2 etc. direkt springen können, auch bei monat/gespeicher
 - **Applause or boo** (`tp_finish`, from `ch_finish`; `model.two_player_finish`): in hundredths against the own best time of the turn, in the second turn against the other player's. No time to beat: applause.
   Car state 3 + `RACE_finish`, or state 4 + `RACE_failure`; state 4 has no animation of its own in the game.
 - **The end**: applause in the second turn sets `km_tpwon`; when the wait behind the finish is over, `race_tick` jumps to `RACE_LEAVE` (phase 3) in place of the result pages (phase 5). `tp_grid` clears it.
-- **Überspringen** (text 1317, y 536): drawn by `tp_hud` in phase 4 while the wait is > 0.01 s; `km_tprace` = the race state. The race has no cursor. "menu select" holds the left mouse button, so a click
-  anywhere skips.
+- **The button behind the finish line** (texts 1317, 1329, y 536; was *Überspringen*, since package 2 *Rennen wiederholen* or *Fertig*): drawn by `race_hud` in phase 4 while the wait is > 0.01 s; `km_tprace` = the race state.
+  The race has no cursor. "menu select" holds the left mouse button, so a click anywhere presses it.
 - **Trap: a text of the CSV ends at ";"**, so `&gt;` in a text cuts it ("gt" on the screen). The » « come as `%s` from the game's strings `STR_MARK_LEFT`, `STR_MARK_RIGHT`. A unit test looks for ";" now.
 - **Trap in tests: 0x884FC0..CF is the test build's "menu up" / "menu down"** (`prep_class5.py` NAV_INJ). A log there pressed "up" on the next page.
 - **Tests:** `challenge_two.py ... finish rule clock`. `listen(g)` notes the name of the sound that the finish starts: a stub in the test game at the call 0x406D8A.
@@ -1107,11 +1107,35 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
 - **After a race** *Weiter* is selected on every tab (Gespeicherte had the row); on a locked level *Zurück*.
 - **Kept different, with a reason**: down from the tab *Level* goes to the choice of the list first (Gespeicherte has none); Enter on a stretch of the month goes to its offers, on every other row to *Weiter*;
   after *Löschen* the entry in its place is selected; two players have no tabs, so the page opens on the first thing to choose.
-- **Two players**: full-size buttons; the longer texts are a little beside `CH_X_BOTTOM` (`TP_X_NEW`, `TP_X_ABORT`, `TP_X_ROUND`). *Punkte zurücksetzen* stays at 0.7: at full size it touches *Zurück* and runs over the edge.
+- **Two players**: full-size buttons; the longer texts are a little beside `CH_X_BOTTOM` (`TP_X_NEW`, `TP_X_ROUND`; *Aufgeben* is in the middle place, `TP_X_GIVEUP`). *Punkte zurücksetzen* stays at 0.7: at full size it touches *Zurück* and runs over the edge.
   The result shows the top speeds of both drivers, "ca. 182 / 180 km/h", one number if equal (`tp_top_text`, `TXT_CH_TOP_TWO` 1276; `tune_top_of` in `limit.py`: the speed for character ecx).
 - **Test**: `challenge_layout.py` (pictures of every page, the heights read from the menu, a sheet). `--res 680x382` is a wide window that starts; 1280x720 and 1360x768 do not reach the menu.
 - **Trap**: the menu picks its background at random after each race. With Winter the textures `snow.bmp` and `Tanne_UV.bmp` are loaded; `challenge_pics.py race` ignores them.
 - Free text ids: 1306, 1315, 1316, 1345.
+
+## Behind the finish line, giving up, looking back (1.14, #45, 2026-12-26, package 2)
+
+- **User:** "zurückschauen sollte auch beim countsown schon möglich sein"; "nach ende sollte wiederum keine steuerung mehr mgl. sein (geht heute teils bei challenges)"; "endanimation: besser gleich
+  "Rennen wiederholen" statt "überspringen", weil das will ich normalerweise. oder "Fertig" falls zeit rum. das auch bei 1 spieler anbieten."; "runde abbrechen: das spiel mitten im rennen beenden sollte
+  immer als niederlage zählen bzw. nur die zeit geschafft, die bis dahin stand. also eigentlich das gleiche wie "Fertig"".
+- **Code**: `payload/race_state.py` (views, hand-over, `race_tick`, the button, `race_hud`), `emit_two_file` in `challenge_two.py`.
+- **Rear view in the countdown**: fn 0x4032B0 (ecx = state, frame time on the stack) asks "camera %d" and "rear view %d" per player, the game calls it in phase 2 only (0x4074AC). `race_tick` calls it in phase 1 too.
+  `rear_cam` (0x40338B) leaves the camera key out there, `rear_player` (0x40330F) skips a split screen player in car state 3 or 4 (the game let them switch views while the other one still drove). Views: +34h / +38h, 1 and 7
+  behind the kart, 4 and 10 back, 5 and 11 the finish. Car +31Dh "looks back" also sends items backwards. Keys: right Ctrl player 1, left Ctrl player 2; camera "-" and C; reset Entf and R.
+- **Why the player kept the control** (a bug of the game, every mode, from the second try on): at the finish 0x406C9F makes a planner [state+E8h+4i] and a computer controller (0x43ABE0) only when that planner is 0.
+  The restart (vtable +20h = 0x4061E0) gives the kart a new controller of a player (0x43B270, vtable 0x598D50) and leaves the planner. `finish_ai` (0x406CA6) asks for the controller instead. Measured (2.2 s behind the line,
+  steering held left / right): old build first try -92 / -92 degrees, after a repeat +132 / -251 degrees and the player's controller; new build -92 / -92 in every try (time trial, duel, challenge).
+- **The button in phase 4** jumps to 0x406A39, the pause page's restart (vtable call), so nothing else is needed: the frame of the finish has booked all (best time, file, phantom, medal, stats, achievements), phase 5 only copies
+  times for the result page. No press in the first 0.5 s (`RACE_PRESS_GUARD`): Space is "menu select" and fires items for one player. The wait is 4 s, then a fade of 2 s in phase 4 with no button.
+- **Giving up** (`tp_return`): every way out of the race and *Aufgeben* on the page end the turn; the best time so far counts. *Neue Strecke* is free before anybody has driven. `tp_broken`, `km_tprun`, `km_tpnote` are gone.
+- **The open round on disk**: `data\Phantom\two-round.dat`, 13 dwords (`TPR_FIELDS`), written by `tp_store` at each start of a race, after a better time, at the end of a turn (state 0 the second player has not begun, 1 a turn runs or is
+  not booked, 2 none: after the reset). `tp_load` from `tp_enter`, once per game start (`km_tpseed` = 0). **Booked once**: the file has points and starter from before the round; settings.dat is written at the menu's end and
+  at the game's end only, and each decided round changes the starter. Both the same: not booked yet. `model.two_player_reopen`.
+- **The phantom loads at the green light** (hook 0x407304 is in the update, not in 0x4061E0): gp+54h in the countdown is still that of the try before.
+- **Tests**: `race_state_test.py` (`--old` only prints, for the build before), `challenge_two.py done give killed1 killed2`. The Ctrl keys come from GetKeyState, so the test game gets V and B (`keys_of`).
+  Trap: a `timeout` around a test kills the game too, and the last lines then look like a crash of the game.
+- **One exit of the game, cause unknown** (2026-12-26, `challenge_next.py saved`, entry 2 -> 3, 1.14-pre264): no word, log.txt ends in the game's own `SampleManager::RemoveAllSamples` (0x485930, it releases the menu's
+  sound buffers) at the jump from the menu to the next race. Not seen again in 72 such jumps (48 with `--crash-log`, 24 with the build before). Like the exit of 2026-12-04 (`mhk2-menu-extras.md`).
 
 ## Medals for every pair, Mondfahrt on Winter (1.14, third round, #45, 2026-12-26)
 
