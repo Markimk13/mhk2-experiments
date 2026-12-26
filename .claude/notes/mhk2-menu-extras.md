@@ -591,7 +591,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   collect every possible item box in a race (of course it's enough to collect one of each group
   per lap)"; then "the achievement about 1000 power-ups should be rewritten to Treffer, then 500
   is enough". Texts and the rule details are my choice: no win needed, every race with computer
-  karts (not time trial, not duel), all three laps (1.14: every lap of a race of at least three).
+  karts (not time trial, not duel), all three laps (1.14: every lap of the race, 1 to 5).
 - **Item boxes**: the box update 0x4586D0 loops over all cars; a car within reach takes the box
   whatever it holds (the message 0x463BA0 at 0x458893, then +6Ch = respawn time, +68h = 0 at
   0x45889D..0x4588A6). PowerUpElement vtable 0x59B41C (update = vfunc +30h). The box's x / z are
@@ -617,7 +617,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   BOX_FULL, else BOX_OK = 80000000h for good), `box_take` (hook BOX_TAKE 0x45889D, 10 bytes;
   edi = box, ebp = the kart's index in the car list; player 1 = RT_CAR), check in st_finish
   after the duel exit (BOX_OK + 1 if the last mask is full and car+264h did not move on yet,
-  >= RACE_LAPS 3, BOX_FULL != 0).
+  >= RACE_LAPS - `km_lap0`, the laps of the race, BOX_FULL != 0).
 - **Power-up-Meister**: `hits500`, threshold `a_hits` >= HITS_N 500; `a_hits` is a new dword
   behind rec_bits2 (stats block 44 dwords of 45), counted with hits_given in pu_hit. Marker
   `ACH4`: every older save copies hits_given into a_hits; an `ACH3` save (1.13 builds before

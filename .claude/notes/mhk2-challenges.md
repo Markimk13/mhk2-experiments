@@ -647,6 +647,10 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
   game's own read, in the same frame.
 - Tests: `challenge_tabs.py <build> <out> enter | enter0` (an empty list). They press Enter, Space and the button through the game's own handlers (`real_press`: the
   patch's reads take InputController::Read again for that moment). In the other tools `challenge_flow.draw` chooses a tab so that it draws.
+- **Enter on the driver = down (user, 2026-12-26: "beim fahrer auf enter sollte zum nächsten eintrag springen").** On Level, the month, Zufall, Gespeicherte and with two
+  players: *Weiter* (*Zurück* on a locked level). Before, Enter did nothing there, but with the mouse resting on an arrow it changed the driver. `ch_click` is the question
+  "click or key" alone (`ch_tab_key` = `ch_click` + the sound + the mouse lets go). `ch_row_input` leaves a key on the driver to the page's "menu select". A click is as before:
+  an arrow changes the driver, the text does nothing. The rows *Auswahl* and *Vorlage* have not changed. Test: `challenge_driver.py`.
 - **Trap found by patch-check:** `CHL_Y_ROW0` 156 no longer fits `add eax,imm8` (83 C0 9C is
   -100); the three adds are `05 imm32` now. A unit test keeps CHL_ITEM_TAB0 + 3 below 80h for the
   8-bit compares.
@@ -892,7 +896,8 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 - **After a race** (`lv_return`): with the level's first medal the next level is selected and *Weiter* has the selection; else the same level. When the month ended meanwhile: the new month's first
   stretch.
 - **Layout**: since 1.14-pre258 the same as on all other tabs, see *One layout and one behaviour* below.
-  "Winter " of the game's texts ends with a space; `lv_build` cuts it.
+  The game's own text 401 is "Winter " with a space at its end, in both languages. Since 1.14-pre262 `text-20.csv` has it without the space, so it is
+  right on every page (before, only `lv_build` cut it).
 - **For point 6** (two players): `chl_find` + `lv_find` give best time, driver and phantom source of any seed + preset; a race for two should not go through `lv_put` / `ch_promote` unless
   its times are meant to count. `ch_offer_row` / `ch_offer_input` work on any page now (`km_choff` = the first offer's item). Free: text ids from 1310, page 31h; `CH_DATA` is full (0x8851FC was the last dword),
   the section .mod200d is 4000h long now with room left; the item block for a page like the lists is 0..12.
@@ -1041,7 +1046,7 @@ Test: `challenge_two.py <build> <out> [look] [keys] [round] [clock] [ends] [save
 
 User: "von level 1 auf 2 etc. direkt springen können, auch bei monat/gespeichert (wobei so wie jetzt ist auch schon ziemlich gut)". Commit cc8bf3b.
 
-- **The button** (`TXT_CH_NEXT` + 0..2: *Nächstes Level*, *Nächste Strecke*, *Nächste Herausforderung*) on the result list (page 0Fh). `ch_after` says which place comes next:
+- **The button** (`TXT_CH_NEXT` 1314: *Nächstes Level* for all three lists since 1.14-pre262, user: "sollte immer nächstes Level heissen"; before, three texts) on the result list (page 0Fh). `ch_after` says which place comes next:
   the one below in the list of the page, 0 after the last one, on Täglich, Zufall and with two players. A level only when it is open: `km_lvmed` of the next one, or a medal
   time in CH_BEST (this race has just opened it). Without bronze no button: the medal line already says which time is missing.
 - **Items of the page**: 0 *Rennen wiederholen*, 1 *Speichern*, 2 the next one (else the way out), **3 the game's red line (at y 540, no button)**, 4 the way out, added with
@@ -1106,7 +1111,7 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
   The result shows the top speeds of both drivers, "ca. 182 / 180 km/h", one number if equal (`tp_top_text`, `TXT_CH_TOP_TWO` 1276; `tune_top_of` in `limit.py`: the speed for character ecx).
 - **Test**: `challenge_layout.py` (pictures of every page, the heights read from the menu, a sheet). `--res 680x382` is a wide window that starts; 1280x720 and 1360x768 do not reach the menu.
 - **Trap**: the menu picks its background at random after each race. With Winter the textures `snow.bmp` and `Tanne_UV.bmp` are loaded; `challenge_pics.py race` ignores them.
-- Free text ids: 1306, 1345.
+- Free text ids: 1306, 1315, 1316, 1345.
 
 ## Medals for every pair, Mondfahrt on Winter (1.14, third round, #45, 2026-12-26)
 
