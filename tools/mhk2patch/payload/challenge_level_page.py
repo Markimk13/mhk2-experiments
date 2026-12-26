@@ -1,8 +1,8 @@
 """The tab "Level" of the challenges: its page (lv_build) and the input there (lv_update). The data: challenge_levels.
 
-Two lists in one place, the 50 levels and the 30 stretches of the month (km_lvlist), CHL_ROWS rows at a time. The rows, the four
+Three lists in one place, the 48 levels, the 24 of the month and those of the month before (km_lvlist), CHL_ROWS rows at a time. The rows, the four
 buttons, the tabs and the driver have the item numbers of the page of the saved challenges (CHL_ITEM_*). Then come the choice of the list,
-the pager (for the mouse; the keys have left and right on a row) and, for a stretch of the month, the three offers of its seed.
+the pager (for the mouse; the keys have left and right on a row) and, for a level of a month, the three offers of its seed.
 """
 from ..consts import *
 from .challenge_levels import near
@@ -50,7 +50,7 @@ def emit_level_page(a):
     ins(a, "lea ecx,[esi+0x130]")
     a.call(ITEMS_CLEAR)
     ins(a, f"sub esp,{FRAME}; xor edi,edi")
-    # the rows: "Level 12: Winter, 250 cc", a locked one grey; "Strecke 5: Winter" for a stretch of the month
+    # the rows: "Level 12: Winter, 250 cc", a locked one grey; "Level 10: Winter" for one of a month
     near(a, f"lv_build_row:; mov eax,[ebp+{m('km_lvlist')}]; mov eax,[ebp+eax*4+{m('km_lvtop')}]; add eax,edi; mov [esp+{NUM}],eax; inc [esp+{NUM}]; call lv_key; mov [esp+{PRESET}],edx",
          f"xor edx,edx; mov ecx,{CH_TRACK_SEEDS}; div ecx; add eax,{TXT_TRACK0 - 1}; lea edx,[esp+{STR}]; call ch_text; mov [esp+{TRACK}],eax",
          f"mov eax,[esp+{PRESET}]; lea edx,[esp+{NAME}]; call tune_preset_name; lea eax,[esp+{NAME}]; mov [esp+{PRESET}],eax",
@@ -76,16 +76,17 @@ def emit_level_page(a):
     near(a, "jmp lv_build_pager", f"lv_build_month:; mov eax,[ebp+{m('km_lvmonth')}]; xor edx,edx; mov ecx,12; div ecx; inc edx; mov [esp+{NUM}],edx; mov [esp+{TRACK}],eax")
     add_text(a, TXT_LV_LIST_MONTH, [(NUM,), (TRACK,)], CH_Y_HEAD, 3, LV_X_LIST)
     near(a, f"lv_build_pager:; call lv_total; mov ecx,eax; mov eax,[ebp+{m('km_lvlist')}]; mov eax,[ebp+eax*4+{m('km_lvtop')}]; call ch_pager")
-    # the offers of a stretch of the month, the preset of a level
+    # the offers of a level of a month, the preset of the others
     near(a, f"cmp [ebp+{m('km_lvlist')}],0; je lv_build_preset; call ch_offer_row; jmp lv_build_status", f"lv_build_preset:; xor eax,eax; mov edx,{CH_Y_PRESET}; call ch_row_label", "lv_build_status:")
-    # how far the player is, how many medals of each kind; until when the month runs
+    # how far the player is, how many medals of each kind; until when the list of a month stays: the end of the month now, for the
+    # month before too
     near(a, f"cmp [ebp+{m('km_lvlist')}],0; jne lv_build_until; mov eax,[ebp+{m('km_lvnext')}]; inc eax; cmp {cnt(0)},{LV_LEVELS}; jb lv_build_far; mov eax,{LV_LEVELS}", f"lv_build_far:; mov [esp+{NUM}],eax")
     add_text(a, TXT_LV_STATUS, [(NUM,), LV_LEVELS, cnt(3), cnt(2), cnt(1)], CH_Y_STATUS)
-    near(a, f"jmp lv_build_lines", f"lv_build_until:; mov eax,[ebp+{m('km_lvmonth')}]; xor edx,edx; mov ecx,12; div ecx; inc edx; mov [esp+{NUM}],edx")
+    near(a, f"jmp lv_build_lines", f"lv_build_until:; mov eax,[ebp+{m('km_lvmonth')}]; cmp [ebp+{m('km_lvlist')}],2; jne lv_build_until_this; inc eax", f"lv_build_until_this:; xor edx,edx; mov ecx,12; div ecx; inc edx; mov [esp+{NUM}],edx")
     add_text(a, TXT_LV_STATUS_MONTH, [f"[ebp+{m('km_lvlast')}]", (NUM,), cnt(3), cnt(2), cnt(1)], CH_Y_STATUS)
     # the lines of the challenge drawn
     ins(a, "lv_build_lines:; call ch_lines; xor edi,edi")
-    # the second column: a level's best time in its medal's colour, "Gesperrt" or nothing; a stretch's medals, one letter per offer
+    # the second column: a level's best time in its medal's colour, "Gesperrt" or nothing; the medals of a month's one, one letter per offer
     near(a, f"lv_build_time:; mov eax,[ebp+{m('km_lvlist')}]; mov ecx,[ebp+eax*4+{m('km_lvtop')}]; add ecx,edi; mov [esp+{NUM}],ecx")
     row_y(a)
     near(a, f"mov [esp+48],eax; cmp [ebp+{m('km_lvlist')}],0; jne lv_build_medals; mov ecx,[esp+{NUM}]; movzx eax,byte [ebp+ecx+{m('km_lvmed')}]; cmp eax,{LV_LOCKED}; je lv_build_locked",
@@ -127,8 +128,10 @@ def emit_level_input(a):
     m = lambda name, off=0: at(a, name, off)
     list_input(a, "lv", PAGE_LV, CH_TAB_LEVEL)
     near(a, f"lv_update_save:; call sel_keep; call ch_save; call play_toggle; mov eax,{CHL_ITEM_DELETE}; jmp lv_update_show",
-         f"lv_update_list:; xor [ebp+{m('km_lvlist')}],1; mov [ebp+{m('km_lvhad')}],0; call lv_enter; mov eax,{LV_ITEM_LIST}; jmp lv_update_show",
-         # Enter on a row: "Weiter", for a stretch of the month its offers first
+         # round the lists: the levels, this month, the month before (edx = -1, 1)
+         f"lv_update_list:; mov eax,[ebp+{m('km_lvlist')}]; add eax,edx; jns lv_update_list_up; mov eax,{LV_LISTS - 1}", f"lv_update_list_up:; cmp eax,{LV_LISTS}; jb lv_update_list_go; xor eax,eax",
+         f"lv_update_list_go:; mov [ebp+{m('km_lvlist')}],eax; mov [ebp+{m('km_lvhad')}],0; call lv_enter; mov eax,{LV_ITEM_LIST}; jmp lv_update_show",
+         # Enter on a row: "Weiter", for a level of a month its offers first
          f"lv_update_enter:; cmp [ebp+{m('km_lvlist')}],0; jne lv_update_to_below; jmp lv_update_down_driver",
          f"lv_update_go:; cmp [ebp+{m('km_lvlock')}],0; jne lv_update_out; mov [ebp+{m('km_chpage')}],{PAGE_LV}; call lv_cur; movzx eax,byte [ebp+eax+{m('km_lvmed')}]; and eax,3; mov [ebp+{m('km_lvhad')}],eax; mov ecx,esi")
     a.call(START_RACE)

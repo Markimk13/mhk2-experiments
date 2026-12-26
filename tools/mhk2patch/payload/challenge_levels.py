@@ -1,11 +1,15 @@
-"""The tab "Level" of the challenges, its data: the 50 fixed levels and the 30 stretches of the month (lv_key), their best times
+"""The tab "Level" of the challenges, its data: the 48 fixed levels, the 24 levels of the month and those of the month before (lv_key), their best times
 in a file of their own (lv_match, lv_find, lv_put), which of them are open and which medal each one has (lv_scan), the one
 selected (lv_load). The page is in challenge_level_page.
 
-A level or a stretch of the month is a random challenge with a seed and a preset. CH_LEVEL says which one is drawn (0: none, a
-challenge of another tab). The file STR_LV_FILE has the entries of the saved challenges (CHL_FIELDS) with the day LV_MONTH_BIT |
-month (0: a level) and, in place of the track, the number of the phantom file. A new month writes over the entries and the phantoms of an
-older one, so both stop at 30 x 3.
+A level is a random challenge with a seed and a preset, one of a month a seed with its three offers. CH_LEVEL, its id, says which one is
+drawn (0: none, a challenge of another tab). For any use elsewhere: lv_all (one of all LV_ALL: its id), lv_of (an id: seed and preset),
+lv_name (an id: its name); in Python challenge_level_id, challenge_level_of and texts.level_name.
+
+The file STR_LV_FILE has the entries of the saved challenges (CHL_FIELDS) with the day LV_MONTH_BIT | month (0: a level) and, in place of the
+track, the number of the phantom file. Even and odd months have their own LV_MONTHLY x 3 numbers. A new time of a month writes over the entry
+with its number, which is that month's own or that of one at least two months away. So the times of this month and of the one
+before stay, and entries and phantoms stop at 2 x LV_MONTHLY x 3.
 """
 import re
 
@@ -31,18 +35,30 @@ def emit_levels(a):
     # eax = the number of the month now (UTC; year * 12 + month - 1, challenge_month), km_lvnow = its tag. Clobbers ecx, edx.
     ins(a, "lv_now:; call ch_today; call ch_date; lea eax,[edx+edx*2]; lea eax,[ecx+eax*4-1]; mov ecx,eax",
         f"or ecx,{LV_MONTH_BIT}; mov [ebp+{m('km_lvnow')}],ecx; ret")
-    # The month that the page shows: km_lvmonth, its last day km_lvlast. Keeps every register.
-    near(a, f"lv_month:; pushad; call lv_now; mov [ebp+{m('km_lvmonth')}],eax; call ch_today; mov edi,eax",
+    # The month of the list shown: km_lvmonth. The last day of the month now: km_lvlast (both lists of months stay until then). Keeps
+    # every register.
+    near(a, f"lv_month:; pushad; call lv_now; cmp [ebp+{m('km_lvlist')}],2; jne lv_month_this; dec eax", f"lv_month_this:; mov [ebp+{m('km_lvmonth')}],eax; call ch_today; mov edi,eax",
          "lv_month_day:; mov eax,edi; call ch_date; mov esi,eax; inc edi; mov eax,edi; call ch_date; cmp eax,1; jne lv_month_day",
          f"mov [ebp+{m('km_lvlast')}],esi; popad; ret")
 
     # The list that the page shows: eax = its length. Keeps the others.
     near(a, f"lv_total:; mov eax,{LV_LEVELS}; cmp [ebp+{m('km_lvlist')}],0; je lv_total_out; mov eax,{LV_MONTHLY}", "lv_total_out:; ret")
-    # eax = a place in that list: eax = its seed, edx = its preset (a stretch of the month: its first offer). Clobbers ecx.
-    near(a, f"lv_key:; cmp [ebp+{m('km_lvlist')}],0; jne lv_key_month; mov eax,[ebp+eax*4+{m('lv_levels')}]; mov edx,eax; shr edx,{LV_KEY_SHIFT}; and eax,{(1 << LV_KEY_SHIFT) - 1}; ret",
-         f"lv_key_month:; mov edx,[ebp+{m('km_lvmonth')}]; shl edx,5; add eax,edx; call ch_daily_seed; push eax; call ch_offers; movzx edx,byte [eax]; pop eax; ret")
-    # eax = a place in the list: CH_LEVEL for it. Clobbers ecx.
-    near(a, f"lv_id:; inc eax; cmp [ebp+{m('km_lvlist')}],0; je lv_id_out; mov ecx,[ebp+{m('km_lvmonth')}]; shl ecx,8; or eax,ecx", "lv_id_out:; ret")
+    # eax = a place in that list: eax = its seed, edx = its preset (a level of a month: its first offer). Clobbers ecx.
+    ins(a, "lv_key:; call lv_id")
+    # The same for eax = an id (challenge_level_of): of a level, or of a month's one (challenge_month_seed), whose three offers ch_offers has.
+    near(a, f"lv_of:; cmp eax,{1 << LV_MONTH_ID}; jae lv_of_month; mov eax,[ebp+eax*4+{m('lv_levels', -4)}]; mov edx,eax; shr edx,{LV_KEY_SHIFT}; and eax,{(1 << LV_KEY_SHIFT) - 1}; ret",
+         f"lv_of_month:; movzx ecx,al; dec ecx; push ecx; shr eax,{LV_MONTH_ID}; shl eax,5; add eax,ecx; mov ecx,{CH_DAY_MUL}; mul ecx; mov ecx,{CH_TRACK_SEEDS}; div ecx",
+         f"pop eax; and eax,7; inc eax; imul eax,eax,{CH_TRACK_SEEDS}; add eax,edx; push eax; call ch_offers; movzx edx,byte [eax]; pop eax; ret")
+    # eax = a place in the list: its id, CH_LEVEL for it. Clobbers ecx.
+    near(a, f"lv_id:; inc eax; cmp [ebp+{m('km_lvlist')}],0; je lv_id_out; mov ecx,[ebp+{m('km_lvmonth')}]; shl ecx,{LV_MONTH_ID}; or eax,ecx", "lv_id_out:; ret")
+    # eax = 0..LV_ALL - 1, one of all: the levels, then this month's, then those of the month before: eax = its id (challenge_level_id).
+    # Clobbers ecx, edx.
+    near(a, f"lv_all:; cmp eax,{LV_LEVELS}; jae lv_all_month; inc eax; ret", f"lv_all_month:; push eax; call lv_now; pop ecx; sub ecx,{LV_LEVELS}; cmp ecx,{LV_MONTHLY}; jb lv_all_this; dec eax; sub ecx,{LV_MONTHLY}",
+         f"lv_all_this:; shl eax,{LV_MONTH_ID}; lea eax,[eax+ecx+1]; ret")
+    # eax = an id: eax -> its name, "Level 7" or "Monat 12/2026, Level 7" (km_lvname). Clobbers ecx, edx.
+    near(a, f"lv_name:; cmp eax,{1 << LV_MONTH_ID}; jae lv_name_month; push eax; push {TXT_LV_NAME}; lea eax,[ebp+{m('km_lvname')}]; push eax; call tune_printf; add esp,12; jmp lv_name_out",
+         f"lv_name_month:; movzx ecx,al; push ecx; shr eax,{LV_MONTH_ID}; xor edx,edx; mov ecx,12; div ecx; inc edx; push eax; push edx; push {TXT_LV_NAME_MONTH}; lea eax,[ebp+{m('km_lvname')}]; push eax; call tune_printf; add esp,20",
+         f"lv_name_out:; lea eax,[ebp+{m('km_lvname')}]; ret")
     # eax = km_lvsel of the list shown
     near(a, f"lv_cur:; mov eax,[ebp+{m('km_lvlist')}]; mov eax,[ebp+eax*4+{m('km_lvsel')}]; ret")
 
@@ -59,11 +75,14 @@ def emit_levels(a):
     # The tab opens: the month, the medals, and the list on the next one to do. Keeps every register.
     ins(a, f"lv_enter:; pushad; call lv_off; mov [ebp+{m(CH_DAY)}],0; mov [ebp+{m(CH_VER)}],{CH_DRAW_VERSION}; mov [ebp+{m('km_lvhad')}],0; call ch_arm; call lv_month; call lv_scan; mov eax,[ebp+{m('km_lvnext')}]; call lv_goto; popad; ret")
 
-    # Back from the race of a level or a stretch of the month: its medals anew. A level that has its first medal now leads on to the
-    # next one, a new month to its first stretch. Keeps every register.
-    near(a, f"lv_return:; pushad; mov edi,[ebp+{m('km_lvmonth')}]; call lv_month; call lv_scan; cmp [ebp+{m('km_lvlist')}],0; je lv_return_level",
-         f"xor eax,eax; cmp edi,[ebp+{m('km_lvmonth')}]; je lv_return_out; mov [ebp+{m('km_chnext')}],0; jmp lv_return_go",
-         f"lv_return_level:; call lv_cur; cmp [ebp+{m('km_lvhad')}],0; jne lv_return_out; test byte [ebp+eax+{m('km_lvmed')}],3; je lv_return_out",
+    # Back from the race of a level: its medals anew. One of the 48 that has its first medal now leads on to the next one. When the
+    # month ended meanwhile, the list of its race is the one of the month before now, with the same place. A list that is gone leads to this
+    # month's first level, and no race of the next one starts (km_chnext). Keeps every register.
+    near(a, f"lv_return:; pushad; mov edx,[ebp+{m('km_lvlist')}]; test edx,edx; je lv_return_level; push edx; call lv_now; pop edx; sub eax,[ebp+{m('km_lvmonth')}]; cmp eax,1; ja lv_return_gone",
+         *(f"mov ecx,[ebp+edx*4+{m(k)}]; mov [ebp+eax*4+{m(k, 4)}],ecx" for k in ("km_lvsel", "km_lvtop")),
+         f"inc eax; mov [ebp+{m('km_lvlist')}],eax; call lv_month; call lv_scan; jmp lv_return_out",
+         f"lv_return_gone:; mov [ebp+{m('km_lvlist')}],1; mov [ebp+{m('km_chnext')}],0; call lv_month; call lv_scan; xor eax,eax; jmp lv_return_go",
+         f"lv_return_level:; call lv_scan; call lv_cur; cmp [ebp+{m('km_lvhad')}],0; jne lv_return_out; test byte [ebp+eax+{m('km_lvmed')}],3; je lv_return_out",
          f"inc eax; cmp eax,{LV_LEVELS}; jae lv_return_out", "lv_return_go:; call lv_goto", "lv_return_out:; popad; ret")
 
 
@@ -75,22 +94,24 @@ def emit_level_file(a):
     ins(a, "ret")
 
     # km_lvwant = the day of the entry that the challenge drawn has: 0 a level, the month's tag, LV_ANY for one of another tab (it finds
-    # a level or a stretch of this month with the same seed and preset). Clobbers eax, ecx, edx.
-    near(a, f"lv_want:; call lv_now; mov eax,[ebp+{m(CH_LEVEL)}]; test eax,eax; jne lv_want_mine; mov eax,{LV_ANY}; jmp lv_want_out",
-         f"lv_want_mine:; shr eax,8; je lv_want_out; or eax,{LV_MONTH_BIT}", f"lv_want_out:; mov [ebp+{m('km_lvwant')}],eax; ret")
+    # a level, of this month or of the one before too, with the same seed and preset). km_lvmine = the number of its phantom file
+    # (challenge_month_slot; 0 without a month). Clobbers eax, ecx, edx.
+    near(a, f"lv_want:; call lv_now; mov [ebp+{m('km_lvmine')}],0; mov eax,[ebp+{m(CH_LEVEL)}]; test eax,eax; jne lv_want_mine; mov eax,{LV_ANY}; jmp lv_want_out",
+         f"lv_want_mine:; shr eax,{LV_MONTH_ID}; je lv_want_out; push eax; and eax,1; imul eax,eax,{LV_MONTHLY}; movzx ecx,byte [ebp+{m(CH_LEVEL)}]; lea eax,[eax+ecx-1]; lea eax,[eax+eax*2]; push eax; call ch_offer_cur; pop ecx; add eax,ecx",
+         f"mov [ebp+{m('km_lvmine')}],eax; pop eax; or eax,{LV_MONTH_BIT}", f"lv_want_out:; mov [ebp+{m('km_lvwant')}],eax; ret")
 
-    # eax = the handle: eax = the entry of the challenge drawn (it is in km_lvent) or -1, edx = an entry of another month to
-    # write over, or -1. Clobbers ecx.
+    # eax = the handle: eax = the entry of the challenge drawn (it is in km_lvent) or -1, edx = the entry to write over when it is -1:
+    # the one with the number of its phantom file, or -1 (challenge_month_entry). Clobbers ecx.
     near(a, f"lv_match:; push esi; push edi; push ebx; push -1; mov esi,eax; call chl_count; mov edi,eax; mov eax,esi; xor ecx,ecx; call chl_seek; xor ebx,ebx",
          f"lv_match_next:; cmp ebx,edi; jae lv_match_none; mov eax,esi; lea edx,[ebp+{m('km_lvent')}]; call chl_read",
          f"mov ecx,[ebp+{entry(a, 'day')}]; mov eax,[ebp+{m('km_lvwant')}]; cmp ecx,eax; je lv_match_key; cmp eax,{LV_ANY}; je lv_match_any",
-         "test eax,eax; jns lv_match_skip; test ecx,ecx; jns lv_match_skip; mov [esp],ebx; jmp lv_match_skip",
-         f"lv_match_any:; test ecx,ecx; je lv_match_key; cmp ecx,[ebp+{m('km_lvnow')}]; jne lv_match_skip",
-         f"lv_match_key:; mov eax,[ebp+{entry(a, 'seed')}]; cmp eax,[ebp+{m(CH_SEED0)}]; jne lv_match_skip",
-         f"call chl_key; xor eax,[ebp+{entry(a, 'char')}]; cmp eax,256; jae lv_match_skip; mov eax,ebx; jmp lv_match_out",
+         f"lv_match_slot:; cmp [ebp+{m('km_lvwant')}],0; jge lv_match_skip; cmp [ebp+{entry(a, 'day')}],0; jge lv_match_skip; mov ecx,[ebp+{entry(a, 'track')}]; cmp ecx,[ebp+{m('km_lvmine')}]; jne lv_match_skip; mov [esp],ebx; jmp lv_match_skip",
+         f"lv_match_any:; test ecx,ecx; je lv_match_key; mov eax,[ebp+{m('km_lvnow')}]; sub eax,ecx; cmp eax,1; ja lv_match_skip",
+         f"lv_match_key:; mov eax,[ebp+{entry(a, 'seed')}]; cmp eax,[ebp+{m(CH_SEED0)}]; jne lv_match_slot",
+         f"call chl_key; xor eax,[ebp+{entry(a, 'char')}]; cmp eax,256; jae lv_match_slot; mov eax,ebx; jmp lv_match_out",
          "lv_match_skip:; inc ebx; jmp lv_match_next", "lv_match_none:; mov eax,-1", "lv_match_out:; pop edx; pop ebx; pop edi; pop esi; ret")
 
-    # After chl_find: the best time that the challenge drawn has as a level or as a stretch of this month, when it is faster than the one of
+    # After chl_find: the best time that the challenge drawn has as a level, also of this month or of the one before, when it is faster than the one of
     # the saved challenge. km_lvsrc: 0 no, else the phantom is that file (lv_phantom). Keeps every register.
     near(a, f"lv_find:; pushad; mov [ebp+{m('km_lvsrc')}],0; cmp [ebp+{m(CH_DAY)}],0; jne lv_find_out; cmp [ebp+{m('km_lvlock')}],0; je lv_find_open; mov [ebp+{m(CH_BEST)}],0; jmp lv_find_out",
          "lv_find_open:; call lv_want; call lv_open; cmp eax,-1; je lv_find_out; mov esi,eax; call lv_match; mov edi,eax; mov eax,esi; call chl_close; test edi,edi; js lv_find_out",
@@ -104,14 +125,13 @@ def emit_level_file(a):
          f"lv_phantom_month:; mov eax,[ebp+{m('km_lvslot')}]; xor edx,edx; mov ecx,{CH_N_OFFERS}; div ecx; inc eax; inc edx; lea ecx,[ebp+{m('lv_fmt_month')}]; ret")
 
     # A new best time of the challenge drawn: eax = the time (its bits), edx = who drove it, ecx -> the name of the run's phantom file. A
-    # level or a stretch of the month (CH_LEVEL) gets its entry; a challenge of another tab only changes one that is there, so
+    # level (CH_LEVEL) gets its entry; a challenge of another tab only changes one that is there, so
     # no level gets a medal before it is open. Keeps every register.
     #   pushad's frame: +14h edx, +18h ecx, +1Ch eax
     near(a, "lv_put:; pushad; call lv_want; call lv_open; cmp eax,-1; je lv_put_out; mov esi,eax; call lv_match; mov edi,eax; test edi,edi; jns lv_put_have",
          f"cmp [ebp+{m('km_lvwant')}],{LV_ANY}; je lv_put_close; mov edi,edx; test edi,edi; jns lv_put_new; mov eax,esi; call chl_count; mov edi,eax",
-         f"lv_put_new:; mov eax,[ebp+{m('km_lvwant')}]; mov [ebp+{entry(a, 'day')}],eax; test eax,eax; mov eax,[ebp+{m(CH_SEED0)}]; mov [ebp+{entry(a, 'seed')}],eax",
-         "mov eax,0; jns lv_put_slot; call ch_offer_cur", f"push eax; movzx eax,byte [ebp+{m(CH_LEVEL)}]; dec eax; lea eax,[eax+eax*2]; pop ecx; add eax,ecx",
-         f"lv_put_slot:; mov [ebp+{entry(a, 'track')}],eax", *(f"mov [ebp+{entry(a, f)}],0" for f in ("metres", "start", "kmh")),
+         f"lv_put_new:; mov eax,[ebp+{m('km_lvwant')}]; mov [ebp+{entry(a, 'day')}],eax; mov eax,[ebp+{m(CH_SEED0)}]; mov [ebp+{entry(a, 'seed')}],eax",
+         f"mov eax,[ebp+{m('km_lvmine')}]; mov [ebp+{entry(a, 'track')}],eax", *(f"mov [ebp+{entry(a, f)}],0" for f in ("metres", "start", "kmh")),
          f"lv_put_have:; mov eax,[esp+28]; mov [ebp+{entry(a, 'best')}],eax; call chl_key; or eax,[esp+20]; mov [ebp+{entry(a, 'char')}],eax",
          f"mov eax,esi; mov ecx,edi; call chl_seek; mov eax,esi; lea edx,[ebp+{m('km_lvent')}]; call chl_write; mov eax,esi; call chl_close; call lv_source",
          "sub esp,64; call lv_phantom; push edx; push eax; push ecx; lea eax,[esp+12]; push eax")
@@ -140,10 +160,10 @@ def emit_level_scan(a):
     near(a, f"lv_medal:; mov ecx,eax; xor eax,eax; test ecx,ecx; je lv_medal_out; cmp ecx,[ebp+{m(CH_MEDALS, 8)}]; ja lv_medal_out; inc eax",
          f"cmp ecx,[ebp+{m(CH_MEDALS, 4)}]; ja lv_medal_out; inc eax; cmp ecx,[ebp+{m(CH_MEDALS)}]; ja lv_medal_out; inc eax", "lv_medal_out:; ret")
 
-    # The whole list: km_lvbest and km_lvmed per key (a level; an offer of a stretch), LV_LOCKED for a level that is not open: it is open
+    # The whole list: km_lvbest and km_lvmed per key (a level; an offer of one of a month), LV_LOCKED for a level that is not open: it is open
     # when it is the first, when it has a medal, when the one before has one, or with "Alles freigeschaltet". A faster time of the
     # same challenge under Gespeicherte counts for an open one: it goes into the file with its phantom, so it stays when that
-    # entry is deleted. km_lvcnt: how many have a medal, then bronze, silver, gold (a stretch of the month: its best one). km_lvnext:
+    # entry is deleted. km_lvcnt: how many have a medal, then bronze, silver, gold (one of a month: its best one). km_lvnext:
     # the first open one without a medal (0 when all have one). The settings must be armed (ch_arm). ebx = GameParameters,
     # ebp = tune_T. The challenge drawn is the same behind it. Keeps every register.
     #   frame: +0 the name of a phantom file (40h), +40h what the challenge drawn had

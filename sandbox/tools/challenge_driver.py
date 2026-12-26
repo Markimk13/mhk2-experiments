@@ -165,7 +165,7 @@ def winter(g):
     look("level")
     L.to_list(g, True)
     no = L.km(g, "km_lvmonth")
-    L.goto(g, next(k for k in range(30) if L.month_key(no, k, 0)[0] // P.CH_TRACK_SEEDS == T_WINTER + 1) + 1)
+    L.goto(g, next(k for k in range(24) if L.month_key(no, k, 0)[0] // P.CH_TRACK_SEEDS == T_WINTER + 1) + 1)
     look("month")
     L.to_list(g, False)
     TB.to_tab(g, P.CH_TAB_RANDOM)

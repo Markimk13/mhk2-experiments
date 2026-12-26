@@ -11,7 +11,7 @@ from mhk2patch import model
 from mhk2patch.consts import (CH_CHAR_OUT, CH_DAY_PRESETS, CH_DRAW_VERSION, CH_FLAT_MARGIN, CH_FLAT_START, CH_LENGTHS, CH_PAIR_OUT,
                               CH_PATHS, CH_SEED_COUNT,
                               CH_SEED_FIRST, CH_SET_COUNT, CH_STARTS, CH_N_PRESETS, CH_PACE_OWN, CH_PACE_PRESET, CH_PRESET_OUT,
-                              CH_PRESETS, TUNE_PRESETS)
+                              CH_PRESETS, LV_MONTH_BIT, TUNE_PRESETS)
 
 DAY0 = 155492                       # 2026-09-21
 
@@ -296,18 +296,18 @@ if __name__ == "__main__":
     unittest.main()
 
 
-LEVELS_CRC = 0x1C8DB085                    # zlib.crc32(repr(CH_LEVELS).encode()): change it together with the table
-MONTHS_CRC = 0x9E76532C                    # ... of the stretches of 2026-12 to 2028-11: they are the same for everybody, so never change them
+LEVELS_CRC = 0xC2656D19                    # zlib.crc32(repr(CH_LEVELS).encode()): change it together with the table
+MONTHS_CRC = 0x2C59EE0C                    # ... of the stretches of 2026-12 to 2028-11: they are the same for everybody, so never change them
 
 
 class Levels(unittest.TestCase):
-    """The tab "Level": the 50 levels (consts/levels.py), the 30 stretches of a month, which levels are open."""
+    """The tab "Level": the 48 levels (consts/levels.py), the 24 levels of a month, their times in the file, which levels are open."""
 
     def test_table(self):
         from mhk2patch.consts import CH_LEVEL_KEYS, CH_LEVELS
-        self.assertEqual(len(CH_LEVELS), 50)
-        self.assertEqual(len(set(CH_LEVELS)), 50, "a line twice")
-        self.assertEqual(len({seed for seed, _ in CH_LEVELS}), 50, "a stretch twice")
+        self.assertEqual(len(CH_LEVELS), 48)
+        self.assertEqual(len(set(CH_LEVELS)), 48, "a line twice")
+        self.assertEqual(len({seed for seed, _ in CH_LEVELS}), 48, "a stretch twice")
         never = {"50 cc", "100 cc", "Schnecke", "Federgewicht", "Maximale Energie"}
         for k, ((seed, name), (_, preset)) in enumerate(zip(CH_LEVELS, CH_LEVEL_KEYS)):
             line = "level %d: %d, %s" % (k + 1, seed, name)
@@ -319,12 +319,20 @@ class Levels(unittest.TestCase):
             gold, silver, bronze = model.challenge_medals(seed, 0, preset)
             self.assertTrue(0 < gold < silver < bronze, line)
 
-    def test_table_tracks(self):
-        from mhk2patch.consts import CH_LEVELS
-        tracks = [seed // 100000 for seed, _ in CH_LEVELS]
-        self.assertEqual([k + 2 for k, (a, b) in enumerate(zip(tracks, tracks[1:])) if a == b], [], "levels with the track of the one before")
-        self.assertTrue(all(6 <= tracks.count(t) <= 7 for t in range(1, 9)), [tracks.count(t) for t in range(1, 9)])
+    def test_table_packs(self):
+        """Six packs of 8: every track once, in the order of the game; at least four presets in each (the first pack is for beginners), and
+        the karts get faster from pack to pack (Glatteis, slow and hard, left out)."""
+        from mhk2patch.consts import CH_LEVEL_KEYS, CH_LEVELS
+        self.assertEqual([k + 1 for k, (seed, _) in enumerate(CH_LEVELS) if seed // 100000 != k % 8 + 1], [], "levels on another track than their place in the pack")
+        packs = [CH_LEVELS[k:k + 8] for k in range(0, 48, 8)]
+        self.assertTrue(all(len({name for _, name in p}) >= 4 for p in packs), [len({name for _, name in p}) for p in packs])
         self.assertGreaterEqual(len({name for _, name in CH_LEVELS}), 12)
+        self.assertFalse({441033, 306290} & {seed for seed, _ in CH_LEVELS}, "a level that was taken out")
+        tops = []
+        for k in range(0, 48, 8):
+            of = [sum(model.top_kmh(TUNE_PRESETS[p][1], ch) for ch in range(7)) / 7 for _, p in CH_LEVEL_KEYS[k:k + 8] if TUNE_PRESETS[p][0] != "Glatteis"]
+            tops.append(sum(of) / len(of))
+        self.assertEqual(tops, sorted(tops))
 
     def test_table_unchanged(self):
         import zlib
@@ -333,16 +341,15 @@ class Levels(unittest.TestCase):
         self.assertEqual(got, LEVELS_CRC, "the levels have changed: if you meant it, set LEVELS_CRC = 0x%08X" % got)
 
     def test_months(self):
-        """Months of 100 years: 30 different stretches, every track three or four times, never the same twice in a row; no two months share
-        many; each stretch has three offers."""
+        """Months of 100 years: 24 different stretches in packs of 8 with the tracks in the order of the game, none of the month before again;
+        each has three offers with medals."""
         last = set()
         for month in range(2026 * 12, 2126 * 12):
-            seeds = [model.challenge_month_seed(month, k) for k in range(30)]
+            seeds = [model.challenge_month_seed(month, k) for k in range(24)]
             tracks = [s // 100000 for s in seeds]
-            self.assertEqual(len(set(seeds)), 30, month)
+            self.assertEqual(len(set(seeds)), 24, month)
             self.assertTrue(all(CH_SEED_FIRST <= s < CH_SEED_FIRST + CH_SEED_COUNT for s in seeds), month)
-            self.assertTrue(all(3 <= tracks.count(t) <= 4 for t in range(1, 9)), month)
-            self.assertFalse(any(a == b for a, b in zip(tracks, tracks[1:])), month)
+            self.assertEqual(tracks, list(range(1, 9)) * 3, month)
             self.assertFalse(last & set(seeds), month)
             last = set(seeds)
             for s in seeds:
@@ -363,8 +370,56 @@ class Levels(unittest.TestCase):
 
     def test_months_unchanged(self):
         import zlib
-        raw = [(model.challenge_month_seed(m, k), model.challenge_offers(model.challenge_month_seed(m, k))) for m in range(2026 * 12 + 11, 2028 * 12 + 11) for k in range(30)]
+        raw = [(model.challenge_month_seed(m, k), model.challenge_offers(model.challenge_month_seed(m, k))) for m in range(2026 * 12 + 11, 2028 * 12 + 11) for k in range(24)]
         self.assertEqual(zlib.crc32(repr(raw).encode()), MONTHS_CRC, "the stretches of the months have changed")
+
+    def test_month_file(self):
+        """The numbers of the phantom files: two months in a row never share one, all fit "month-%02d-%d". A new time takes the entry with
+        its number only, so this month and the one before keep theirs, also over the year's end, a skipped month and a clock set back."""
+        import random
+        slots = lambda m: {model.challenge_month_slot(m, k, o) for k in range(24) for o in range(3)}
+        for m in range(2026 * 12, 2028 * 12):
+            self.assertEqual((len(slots(m)), slots(m) & slots(m + 1), slots(m) | slots(m + 1)), (72, set(), set(range(144))))
+        rnd, dec = random.Random(3), 2026 * 12 + 11
+        # the file of 1.14-pre266: a level, 90 entries of December with another bit
+        rows = [(0, 110478, 3, 0)] + [(0x80000000 | dec, 100000 + n, 3, n) for n in range(90)]
+        months = [dec, dec, dec + 1, dec + 2, dec + 4, dec + 4, dec + 3, dec + 5, dec + 6]       # skipped one, then back one, then on
+        want = {}
+        for now in months:
+            for _ in range(60):
+                m, k, o = now - rnd.randrange(2), rnd.randrange(24), rnd.randrange(3)
+                seed = model.challenge_month_seed(m, k)
+                row = (LV_MONTH_BIT | m, seed, model.challenge_offers(seed)[o], model.challenge_month_slot(m, k, o))
+                at = model.challenge_month_entry(rows, m, k, o)
+                if at is None:
+                    rows.append(row)
+                else:
+                    gone = rows[at]
+                    self.assertTrue(gone == row or gone[0] != LV_MONTH_BIT | now and gone[0] != LV_MONTH_BIT | now - 1, gone)
+                    rows[at] = row
+                want = {key: r for key, r in want.items() if r[3] != row[3]}
+                want[row[:3]] = row
+            for r in want.values():
+                self.assertIn(r, rows)
+            new = [r[3] for r in rows if r[0] >= LV_MONTH_BIT]
+            self.assertEqual(len(new), len(set(new)))
+            self.assertLessEqual(len(rows), 1 + 90 + 144)
+            self.assertEqual(rows[0], (0, 110478, 3, 0))
+
+    def test_all_levels(self):
+        """All 96 in one row (package 7 draws from them): the levels, this month, the month before; what an id stands for, its name."""
+        from mhk2patch import consts as c
+        from mhk2patch.texts import level_name
+        jan = 2027 * 12
+        ids = [model.challenge_level_id(n, jan) for n in range(1, c.LV_ALL + 1)]
+        self.assertEqual((c.LV_ALL, len(set(ids))), (96, 96))
+        self.assertEqual((ids[0], ids[47], ids[48], ids[71], ids[72], ids[95]), (1, 48, jan << 8 | 1, jan << 8 | 24, jan - 1 << 8 | 1, jan - 1 << 8 | 24))
+        of = [model.challenge_level_of(i) for i in ids]
+        self.assertEqual([seed // 100000 for seed, _ in of], list(range(1, 9)) * 12)
+        self.assertEqual([len(p) for _, p in of], [1] * 48 + [3] * 48)
+        self.assertTrue(all(model.challenge_medals(seed, 0, p)[0] > 0 for seed, presets in of for p in presets))
+        self.assertEqual([level_name("de", ids[k]) for k in (6, 54, 78)], ["Level 7", "Monat 1/2027, Level 7", "Monat 12/2026, Level 7"])
+        self.assertEqual([level_name("en", ids[k]) for k in (6, 78)], ["Level 7", "Month 12/2026, level 7"])
 
     def test_open(self):
         opened = model.challenge_levels_open

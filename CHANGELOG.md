@@ -246,12 +246,12 @@ versions stay.
   than a run at full speed with one *Powerdose* (power can). *Täglich* skips presets that do not work on its
   track, and the Schneemann on *Sumpf* (swamp).
   ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
-- **Challenges:** the new first tab *Level* has 50 fixed challenges, *Level 1* to *Level 50*. They get harder and faster, from
-  *150 cc* to *Wahnsinn* (madness). At least bronze opens the next level. *Alles freigeschaltet* (everything unlocked) opens all of
+- **Challenges:** the new first tab *Level* has 48 fixed challenges, *Level 1* to *Level 48*. They get harder and faster, from
+  *150 cc* to *Wahnsinn* (madness), and every eight levels have each track once. At least bronze opens the next level. *Alles freigeschaltet* (everything unlocked) opens all of
   them. The driver is your choice.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
-- **Challenges:** the tab *Level* also has the 30 *stretches of the month*: the same for all players, new ones every month, all open.
-  Each stretch has three offers of a preset, with a best time and a medal for each.
+- **Challenges:** the tab *Level* also has 24 *levels of the month*: the same for all players, new ones every month, all open.
+  Each has three offers of a preset, with a best time and a medal for each. The levels of the month before stay open too, in their own list.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#stretches-of-the-month)
 - **Race mode:** a picker at the top of *Rennmodus* (race mode) chooses *1 Spieler* or *2 Spieler* (1 or 2 players). The page shows only the
   buttons of that choice.
@@ -264,7 +264,7 @@ versions stay.
   phantom are already saved.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** the result page and the pause page have the button *Nächstes Level* (next level). It starts the next level,
-  stretch of the month or saved challenge at once. While the next level is locked, it is grey.
+  level of the month or saved challenge at once. While the next level is locked, it is grey.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** after a race, the last button of the result page and of the pause page is *Herausforderungen* (challenges). It leads back
   to the tab and the challenge that you started from. Before, it led to the main menu.

@@ -755,9 +755,9 @@ def emit_pause(a):
     ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je pause_ch_seed; call tp_left_ms; push edx; push eax; call tp_now; inc eax; push eax",
         f"push {TXT_TP_P_HEAD}; lea eax,[esp+0x70]; push eax; call tune_printf; add esp,20; xor edi,edi; jmp. pause_ch_head", "pause_ch_seed:")
     push_seed(a)
-    # a level or a stretch of the month: its number in front of the seed
-    ins(a, f"mov eax,[ebp+{at(a, CH_LEVEL)}]; test eax,eax; je pause_ch_other; mov ecx,{TXT_LV_P_LEVEL}; cmp eax,256; jb pause_ch_number; mov ecx,{TXT_LV_P_MONTH}",
-        "pause_ch_number:; and eax,255; push eax; push ecx; lea eax,[esp+0x70]; push eax; call tune_printf; add esp,20; jmp pause_ch_head", "pause_ch_other:")
+    # a level: its name in front of the seed
+    ins(a, f"mov eax,[ebp+{at(a, CH_LEVEL)}]; test eax,eax; je pause_ch_other; call lv_name; push eax; push {TXT_LV_PAUSE}",
+        "lea eax,[esp+0x70]; push eax; call tune_printf; add esp,20; jmp pause_ch_head", "pause_ch_other:")
     a.raw("68 " + _le(TXT_CH_P_RANDOM), "push        %s" % _imm(TXT_CH_P_RANDOM))
     a.raw("8D 44 24 6C", "lea         eax,[esp+6Ch]")
     a.raw("50", "push        eax")

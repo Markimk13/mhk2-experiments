@@ -506,11 +506,13 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_chmapt", 4 * 2),         # ... the rasters of the line and of the dots (each time a page is built)
             ("km_chpics", 4 * 2),         # the pictures beside the challenge's lines: its track, its driver (rasters; 0: none; ch_lines, ch_pics)
             ("km_choff", 4),              # the item of the first offer on the page (ch_offer_row, ch_offer_input)
-            # the tab "Level" (challenge_levels.py): the list shown (0 the levels, 1 the month's stretches), per list its first row and the selected one
-            ("km_lvlist", 4), ("km_lvtop", 4 * 2), ("km_lvsel", 4 * 2),
-            ("km_lvmonth", 4), ("km_lvlast", 4), ("km_lvnow", 4),      # the month of the page (challenge_month), its last day; the tag of the month now
+            # the tab "Level" (challenge_levels.py): the list shown (0 the levels, 1 this month, 2 the month before), per list its first row and the selected one
+            ("km_lvlist", 4), ("km_lvtop", 4 * LV_LISTS), ("km_lvsel", 4 * LV_LISTS),
+            ("km_lvmonth", 4), ("km_lvlast", 4), ("km_lvnow", 4),      # the month of the list shown (challenge_month); the last day of the month now, its tag
             ("km_lvlock", 4), ("km_lvhad", 4),                         # 1: the one drawn is locked; the medal it had before its race
             ("km_lvwant", 4), ("km_lvsrc", 4), ("km_lvslot", 4),       # lv_want; where the phantom of the best time is (lv_find)
+            ("km_lvmine", 4),             # ... the number of the phantom file that the challenge drawn has as a level of a month (lv_want)
+            ("km_lvname", 64),            # the name of a level (lv_name)
             ("km_lvnext", 4), ("km_lvcnt", 4 * 4), ("km_lvn", 4),      # the next to do; how many with a medal, bronze, silver, gold; the keys
             ("km_lvent", CHL_ENTRY), ("km_lvkey", 4 * LV_KEYS),        # an entry of a file; per key: seed | preset << LV_KEY_SHIFT
             ("km_lvbest", 4 * LV_KEYS + (LV_KEYS + 3) // 4 * 4),       # ... its best time, then who drove it (bytes)

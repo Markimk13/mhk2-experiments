@@ -1,4 +1,4 @@
-"""The table of the 50 levels (consts/levels.py) against the recorded races of the computer karts (1.14, issue #45). No game run.
+"""The table of the 48 levels (consts/levels.py) against the recorded races of the computer karts (1.14, issue #45). No game run.
 usage: level_table.py [runs folder] [--md]     (default: sandbox/runs/medals; the folders pace, rep, rep2 of pace_reach.py)
 
 One line per level: the medal times, the average speed that bronze needs and the kart's top speed (average of the seven drivers), and

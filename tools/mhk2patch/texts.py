@@ -143,8 +143,8 @@ TEXTS = {
         "opp": "Gegner", "resets": "Strecke", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h", "top_two": "ca. %d / %d km/h",
         "ch_left": "Noch %d m",
         "lv_tab": "Level", "lv_month": "Monat %d/%d", "lv_pager": "%d-%d von %d", "lv_level": "Level %d von %d", "lv_until": "Bis %02d.%02d.",
-        "lv_row": "Level %d: %s, %s", "lv_row_month": "Strecke %d: %s", "lv_locked": "Gesperrt", "lv_why": "Gesperrt: erst Bronze im Level davor",
-        "lv_p_level": "Level %d", "lv_p_month": "Strecke %d des Monats", "ch_next": "Nächstes Level",
+        "lv_row": "Level %d: %s, %s", "lv_row_month": "Level %d: %s", "lv_locked": "Gesperrt", "lv_why": "Gesperrt: erst Bronze im Level davor",
+        "lv_name": "Level %d", "lv_name_month": "Monat %d/%d, Level %d", "ch_next": "Nächstes Level",
         "mode_players": ("1 Spieler", "2 Spieler"), "tp_player": "Spieler %d", "tp_starts": "Spieler %d fängt an", "tp_next": "Spieler %d ist dran", "tp_wins": "Spieler %d gewinnt die Runde",
         "tp_tie": "Gleiche Zeit: ein Punkt für beide", "tp_nobody": "Keine Zeit, kein Punkt", "tp_none": "keine Zeit",
         "tp_rules": "Jeder hat %d:%02d Minuten am Stück, die beste Zeit zählt",
@@ -528,8 +528,8 @@ TEXTS = {
         "opp": "Opponents", "resets": "Track", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h", "top_two": "about %d / %d km/h",
         "ch_left": "%d m to go",
         "lv_tab": "Levels", "lv_month": "Month %d/%d", "lv_pager": "%d-%d of %d", "lv_level": "Level %d of %d", "lv_until": "Until %02d/%02d",
-        "lv_row": "Level %d: %s, %s", "lv_row_month": "Stretch %d: %s", "lv_locked": "Locked", "lv_why": "Locked: win bronze in the level before",
-        "lv_p_level": "Level %d", "lv_p_month": "Stretch %d of the month", "ch_next": "Next level",
+        "lv_row": "Level %d: %s, %s", "lv_row_month": "Level %d: %s", "lv_locked": "Locked", "lv_why": "Locked: win bronze in the level before",
+        "lv_name": "Level %d", "lv_name_month": "Month %d/%d, level %d", "ch_next": "Next level",
         "mode_players": ("1 player", "2 players"), "tp_player": "Player %d", "tp_starts": "Player %d starts", "tp_next": "Player %d is next", "tp_wins": "Player %d wins the round",
         "tp_tie": "Same time: a point for both", "tp_nobody": "No time, no point", "tp_none": "no time",
         "tp_rules": "%d:%02d minutes in one go for each, the best time counts",
@@ -842,6 +842,12 @@ def itemd_time_info(t, cell):
         range_text(hit_range((item,)), t["range_to"]))
 
 
+def level_name(lang, level):
+    """The name of a level by its id (challenge_level_id; mirrors lv_name): "Level 7", "Monat 12/2026, Level 7"."""
+    t, month = TEXTS[lang], level >> LV_MONTH_ID
+    return t["lv_name_month"] % (month % 12 + 1, month // 12, level & 255) if month else t["lv_name"] % level
+
+
 def text_overrides(lang="de", version=None, lines_only=False):
     """The contents of text-20.csv in one language; version = the patch version on the main menu.
     lines_only: the (id, text) pairs instead."""
@@ -1043,7 +1049,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_LV_LOCKED_BUTTON, "<color %s>%s</color>" % (CH_TAB_GREY, t["lv_locked"])),
         (TXT_LV_MEDALS, "<halign left><scale 0.6>%s%s%s %s%s%s %s%s%s</scale></halign>"),
         (TXT_LV_WHY, "<scale 0.7>%s</scale>" % t["lv_why"]),
-        *((n, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % t[name], t["ch_p_seed"])) for n, name in ((TXT_LV_P_LEVEL, "lv_p_level"), (TXT_LV_P_MONTH, "lv_p_month"))),
+        # the name of a level (lv_name), on the pause page in front of its seed
+        (TXT_LV_NAME, t["lv_name"]), (TXT_LV_NAME_MONTH, t["lv_name_month"]), (TXT_LV_PAUSE, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % "%s", t["ch_p_seed"])),
         (TXT_CHL_EMPTY, "<scale 0.6>%s</scale>" % t["chl_empty"]),
         (TXT_CHL_DELETE, t["delete"]), (TXT_CHL_SEED, t["chl_seed"]),
         (TXT_CHL_SEED_TITLE, title % t["chl_seed_title"]), (TXT_CHL_SEED_PROMPT, t["chl_seed_prompt"]),

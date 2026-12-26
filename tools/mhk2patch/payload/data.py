@@ -205,8 +205,8 @@ def emit_challenge_data(a):
     a.data(STR_CHL_FILE.encode() + b"\0", "the list of saved challenges")
     a.label("ch_chal_fmt")
     a.data(STR_CHAL_FMT.encode() + b"\0", "the phantom of a saved random challenge")
-    for name, text, what in (("lv_file", STR_LV_FILE, "the best times of the levels and of the month's stretches"), ("lv_fmt", STR_LV_FMT, "the phantom of a level"),
-                             ("lv_fmt_month", STR_LV_FMT_MONTH, "the phantom of a stretch of the month"), ("tp_fmt", STR_TP_FMT, "the best run of a round of player 1, 2"), ("tp_file", STR_TPR_FILE, "the open round of two players"), ("lv_tag_grey", "<color %s>" % CH_TAB_GREY, "the colour tag of no medal")):
+    for name, text, what in (("lv_file", STR_LV_FILE, "the best times of the levels, also of the months"), ("lv_fmt", STR_LV_FMT, "the phantom of a level"),
+                             ("lv_fmt_month", STR_LV_FMT_MONTH, "the phantom of a level of a month"), ("tp_fmt", STR_TP_FMT, "the best run of a round of player 1, 2"), ("tp_file", STR_TPR_FILE, "the open round of two players"), ("lv_tag_grey", "<color %s>" % CH_TAB_GREY, "the colour tag of no medal")):
         a.label(name)
         a.data(text.encode() + b"\0", what)
     a.label("tp_limit")

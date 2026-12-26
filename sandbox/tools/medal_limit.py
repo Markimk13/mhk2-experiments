@@ -2,7 +2,7 @@
 
 usage: medal_limit.py [--month YYYY-MM] [--days N]
 The limit: gold is at least CH_FLAT_MARGIN times a run at top speed over the stretch with the standing start and one Turbodose.
-Prints the 50 levels (Markdown) with the medals without and with it (* = changed), the stretches of a month that it changes, per preset and
+Prints the 48 levels (Markdown) with the medals without and with it (* = changed), the levels of a month that it changes, per preset and
 track the share of the draw's stretches that it makes easier with the largest change, and the same for the daily challenges of
 N days (default 3000) per driver. "gold / run": gold against the full-throttle run, below CH_FLAT_MARGIN never.
 """
@@ -53,8 +53,8 @@ def main():
             n, "*" if new[0] > old[0] else "", seed, c.TUNE_PRESETS[k][0], TRACKS[t], share * c.CH_PATHS[t], *old, *new,
             new[0] / run(t, share, c.CH_SET_COUNT + k)))
     y, m = map(int, month.split("-"))
-    print("\nstretches of %s, 30 x 3 offers, changed:" % month)
-    for i in range(30):
+    print("\nlevels of %s, 24 x 3 offers, changed:" % month)
+    for i in range(24):
         seed = model.challenge_month_seed(y * 12 + m - 1, i)
         for k in model.challenge_offers(seed):
             old, new = without(seed, 0, k), model.challenge_medals(seed, 0, k)

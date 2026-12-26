@@ -5,11 +5,12 @@ usage: challenge_next.py <build dir> <out dir> [level] [last] [month] [saved] [o
 level   level 1 without a medal: the button grey; "Rennen wiederholen", bronze: the button, "Rennen wiederholen" stays selected; level 2 as
         if it was chosen on the page; its time, medal and phantom are its own; on to 3 (with a phantom) and 4; the keys; the ways back.
 last    level 49 -> 50, no button behind 50; "Alles freigeschaltet" without a medal.
-month   stretch 1 with its second offer -> 2; 29 -> 30, none behind it; the month ends during the race.
+month   level 1 of the month with its second offer -> 2; 23 -> 24, none behind it; the month ends during the race: 5 follows 4 in the list of
+        the month before; in that list, two months on, none follows.
 saved   the list from the top: random, a daily one of an earlier day, random ... down to the last one, none behind it.
 others  Täglich, Zufall: three buttons as before.
 mouse   a click on the button and one on the way out.
-pause   the same button on the pause page: grey, open, level 50, the month; the try left does not count. pause_saved: the list, Täglich, Zufall.
+pause   the same button on the pause page: grey, open, level 48, the month; the try left does not count. pause_saved: the list, Täglich, Zufall.
 """
 import os
 import shutil
@@ -133,7 +134,7 @@ def level(g, out):
     L.drive(g, "level 1, no medal", med[0][2] + 0.5)
     expect(g, out, "level1_none", LOCKED)
     again(g)
-    L.drive(g, "level 1, bronze", med[0][1] + 0.3)
+    L.drive(g, "level 1, bronze", (med[0][1] + med[0][2]) / 2 - 4.8)      # (the way itself takes 4 to 5 s)
     expect(g, out, "level1_bronze", 0)
     way = [key(g, k) for k in ("down", "down", "down", "up", "up", "up")]
     check("the keys: down through the four buttons, up again", way == [1, 2, 4, 2, 1, 0], repr(way))
@@ -156,7 +157,7 @@ def level(g, out):
     jump(g, "level 2 -> 3")
     s3 = snap(g)
     check("level 3: its best time, its phantom with its driver", s3["CH_LEVEL"] == 3 and abs(f32(g, P.CH_BEST) - med[2][2] - 2) < 0.01 and s3["ghost"][:2] == (True, 5), repr(s3))
-    L.drive(g, "level 3, silver", med[2][0] + 0.3)
+    L.drive(g, "level 3, silver", med[2][0] - 1.0)                      # (the way itself: 2 to 3.5 s)
     expect(g, out, "level3_silver", 0)
     jump(g, "level 3 -> 4")
     by_pause(g, out, "level4", True)
@@ -189,7 +190,7 @@ def level(g, out):
     jump(g, "level 3 -> 4 once more")
     now = snap(g)
     check("level 4 by the button is the race that the page starts", now == page, repr({k: (page[k], now[k]) for k in page if page[k] != now[k]}))
-    L.drive(g, "level 4, a first medal", med[3][0] - 0.5)                   # (this start needs 4.8 s more to its finish)
+    L.drive(g, "level 4, a first medal", med[3][0] - 0.5)                   # (the way itself takes 2 s or more)
     expect(g, out, "level4_medal", 0)
     way_back(g)
     check("Herausforderungen after a first medal: as before, level 5 selected, no race", L.state(g) == (P.CHL_ITEM_NEXT, 5) + L.KEYS[4] + (5,), repr(L.state(g)))
@@ -199,16 +200,16 @@ def level(g, out):
 
 def last(g, out):
     L.open_level(g)
-    L.goto(g, 49)
+    L.goto(g, 47)
     L.start(g)
-    L.drive(g, "level 49", 0.0)
-    expect(g, out, "level49", 0)
-    jump(g, "level 49 -> 50")
-    check("level 50", snap(g)["CH_LEVEL"] == 50)
-    L.drive(g, "level 50", 0.0)
-    expect(g, out, "level50", None)
+    L.drive(g, "level 47", 0.0)
+    expect(g, out, "level47", 0)
+    jump(g, "level 47 -> 48")
+    check("level 48", snap(g)["CH_LEVEL"] == 48)
+    L.drive(g, "level 48", 0.0)
+    expect(g, out, "level48", None)
     way_back(g)
-    check("back: level 50, in the rows shown", L.state(g)[1:] == (50,) + L.KEYS[49] + (50,) and L.km(g, "km_lvtop") == 46, repr(L.state(g)))
+    check("back: level 48, in the rows shown", L.state(g)[1:] == (48,) + L.KEYS[47] + (48,) and L.km(g, "km_lvtop") == 44, repr(L.state(g)))
     L.put_file(L.FILE, [])
     g.write(g.gp + P.UNLOCK_MARK, struct.pack("<I", P.UNLOCK_MAGIC))
     TB.to_tab(g, P.CH_TAB_DAILY)
@@ -236,22 +237,22 @@ def month(g, out):
     check("stretch 2 with its first offer", (s["CH_LEVEL"], s["CH_SEED0"], s["CH_PRESET"]) == (no << 8 | 2,) + L.month_key(no, 1, 0), repr(s))
     L.drive(g, "stretch 2", 0.0)
     rows = L.read_file(L.FILE)
-    check("each time at its own stretch and offer", [r[:4] for r in rows] == [(P.LV_MONTH_BIT | no,) + L.month_key(no, 0, 1) + (1,), (P.LV_MONTH_BIT | no,) + L.month_key(no, 1, 0) + (3,)]
-          and L.phantom_file("month-01-2.mhk2") and L.phantom_file("month-02-1.mhk2"), repr(rows))
+    check("each time at its own stretch and offer", [r[:4] for r in rows] == [(P.LV_MONTH_BIT | no,) + L.month_key(no, 0, 1) + (L.slot(no, 0, 1),), (P.LV_MONTH_BIT | no,) + L.month_key(no, 1, 0) + (L.slot(no, 1, 0),)]
+          and L.phantom_file(L.month_file(no, 0, 1)) and L.phantom_file(L.month_file(no, 1, 0)), repr(rows))
     g.select(0)
     time.sleep(0.8)
     way_back(g)
     check("back: stretch 2 in the month's list", L.km(g, "km_lvlist") == 1 and L.state(g)[1:4] == (2,) + L.month_key(no, 1, 0), repr(L.state(g)))
-    L.goto(g, 29)
+    L.goto(g, 23)
     L.start(g)
-    L.drive(g, "stretch 29, no medal", P.challenge_medals(L.month_key(no, 28, 0)[0], 0, L.month_key(no, 28, 0)[1])[2] + 0.5)
-    expect(g, out, "stretch29", 1)
-    jump(g, "stretch 29 -> 30")
-    check("stretch 30", snap(g)["CH_LEVEL"] == no << 8 | 30)
-    L.drive(g, "stretch 30", 0.0)
-    expect(g, out, "stretch30", None)
+    L.drive(g, "number 23, no medal", P.challenge_medals(L.month_key(no, 22, 0)[0], 0, L.month_key(no, 22, 0)[1])[2] + 0.5)
+    expect(g, out, "month23", 1)
+    jump(g, "number 23 -> 24")
+    check("number 24", snap(g)["CH_LEVEL"] == no << 8 | 24)
+    L.drive(g, "number 24", 0.0)
+    expect(g, out, "month24", None)
     way_back(g)
-    # the month ends while the race runs: no race of a stretch that nobody saw, but the page
+    # the month ends while the race runs: its list is the month before's now, and the next one of it starts
     L.goto(g, 4)
     L.start(g)
     L.set_day(g, L.day_of(no // 12 + (no % 12 == 11), (no + 1) % 12 + 1, 1))
@@ -262,7 +263,18 @@ def month(g, out):
     g.write(F.MENU_INJ + 4, struct.pack("<f", 1.0))
     g.wait_menu(n0)
     time.sleep(2.0)
-    check("the month has ended: the page with the new month's first stretch, no race", g.menu_state() == P.PAGE_LV and L.state(g)[1:4] == (1,) + L.month_key(no + 1, 0, 0) and g.init_count() == n0 + 1, repr(L.state(g)))
+    T.wait_racing(g)
+    s = snap(g)
+    check("the month has ended: number 5 of the same month runs", (s["CH_LEVEL"], s["CH_SEED0"], s["CH_PRESET"], L.km(g, "km_lvlist")) == (no << 8 | 5,) + L.month_key(no, 4, 0) + (2,), repr(s))
+    L.set_day(g, L.day_of((no + 2) // 12, (no + 2) % 12 + 1, 1))
+    L.drive(g, "a race whose month goes meanwhile", 0.0)
+    expect(g, out, "month_gone", 1)
+    n0 = g.init_count()
+    g.write(g.overlay() + 0x148, struct.pack("<i", P.RESULT_ITEM_NEXT))
+    g.write(F.MENU_INJ + 4, struct.pack("<f", 1.0))
+    g.wait_menu(n0)
+    time.sleep(2.0)
+    check("the month is gone: the page with this month's first level, no race", g.menu_state() == P.PAGE_LV and L.state(g)[1:4] == (1,) + L.month_key(no + 2, 0, 0) and g.init_count() == n0 + 1, repr(L.state(g)))
 
 
 def saved(g, out):
@@ -367,26 +379,26 @@ def pause(g, out):
     g.wait_menu(n0)
     time.sleep(2.0)
     check("Herausforderungen: level 2, no race", L.state(g)[1] == 2 and g.menu_state() == P.PAGE_LV and g.init_count() == n0 + 1, repr(L.state(g)))
-    L.put_file(L.FILE, [L.level_entry(k, 3, 0) for k in range(50)])
+    L.put_file(L.FILE, [L.level_entry(k, 3, 0) for k in range(48)])
     TB.to_tab(g, P.CH_TAB_DAILY)
     L.open_level(g)
-    L.goto(g, 49)
+    L.goto(g, 47)
     L.start(g)
-    jump(g, "pause, level 49 -> 50", None, on_pause(g, out, "level49", 0))
-    p = on_pause(g, out, "level50", None)
-    check("level 50", snap(g)["CH_LEVEL"] == 50)
+    jump(g, "pause, level 47 -> 48", None, on_pause(g, out, "level47", 0))
+    p = on_pause(g, out, "level48", None)
+    check("level 48", snap(g)["CH_LEVEL"] == 48)
     n0 = g.init_count()
     pause_press(g, p[0], P.PAUSE_ITEM_WAY[p[1]])
     g.wait_menu(n0)
     time.sleep(1.5)
     L.to_list(g, True)
     no = L.km(g, "km_lvmonth")
-    L.goto(g, 29)
+    L.goto(g, 23)
     L.start(g)
-    jump(g, "pause, stretch 29 -> 30", None, on_pause(g, out, "stretch29", 1))
+    jump(g, "pause, number 23 -> 24", None, on_pause(g, out, "month23", 1))
     s = snap(g)
-    check("stretch 30 with its first offer", (s["CH_LEVEL"], s["CH_SEED0"], s["CH_PRESET"]) == (no << 8 | 30,) + L.month_key(no, 29, 0), repr(s))
-    p = on_pause(g, out, "stretch30", None)
+    check("number 24 with its first offer", (s["CH_LEVEL"], s["CH_SEED0"], s["CH_PRESET"]) == (no << 8 | 24,) + L.month_key(no, 23, 0), repr(s))
+    p = on_pause(g, out, "month24", None)
     n0 = g.init_count()
     pause_press(g, p[0], P.PAUSE_ITEM_WAY[p[1]])
     g.wait_menu(n0)

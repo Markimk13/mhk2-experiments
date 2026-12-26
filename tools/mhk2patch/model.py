@@ -238,8 +238,41 @@ def challenge_month(day):
 
 
 def challenge_month_seed(month, k):
-    """The seed of stretch k (0..29) of a month (mirrors lv_key): every track three or four times, never the same one twice in a row."""
-    return challenge_daily_seed(month * 32 + k)
+    """The seed of level k (0..LV_MONTHLY - 1) of a month (mirrors lv_of): packs of 8 with the tracks in the order of the game."""
+    return (k % 8 + 1) * CH_TRACK_SEEDS + (month * 32 + k) * CH_DAY_MUL % CH_TRACK_SEEDS
+
+
+def challenge_month_slot(month, k, offer):
+    """The number of the phantom file of an offer of level k of a month (mirrors lv_want), 0..143: month-<slot // 3 + 1>-<offer + 1>."""
+    return ((month & 1) * LV_MONTHLY + k) * CH_N_OFFERS + offer
+
+
+def challenge_month_entry(rows, month, k, offer):
+    """Where a new time of a month's level goes in levels1.dat (mirrors lv_match): the index of its entry, of the one whose number it takes, or
+    None for a new entry at the end. rows: (day, seed, preset, slot, ...) per entry."""
+    seed = challenge_month_seed(month, k)
+    key = (LV_MONTH_BIT | month, seed, challenge_offers(seed)[offer])
+    have = [n for n, r in enumerate(rows) if tuple(r[:3]) == key]
+    same = [n for n, r in enumerate(rows) if r[0] & 0x80000000 and r[3] == challenge_month_slot(month, k, offer)]
+    return have[0] if have else same[-1] if same else None
+
+
+def challenge_level_id(n, month):
+    """The id of number n (1..LV_ALL) of all levels in a month (mirrors lv_all): the 48 levels, the 24 of the month, the 24 of the month
+    before. The id is what CH_LEVEL holds: 1..48, or month << 8 | 1..24."""
+    if n <= LV_LEVELS:
+        return n
+    n -= LV_LEVELS
+    return month << LV_MONTH_ID | n if n <= LV_MONTHLY else month - 1 << LV_MONTH_ID | n - LV_MONTHLY
+
+
+def challenge_level_of(level):
+    """(seed, presets) of an id (mirrors lv_of): one preset for a level, the three offers for one of a month."""
+    if level < 1 << LV_MONTH_ID:
+        seed, preset = CH_LEVEL_KEYS[level - 1]
+        return seed, (preset,)
+    seed = challenge_month_seed(level >> LV_MONTH_ID, (level & 255) - 1)
+    return seed, tuple(challenge_offers(seed))
 
 
 def challenge_levels_open(medals, all_open=False):
