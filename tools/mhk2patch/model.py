@@ -272,6 +272,19 @@ def two_player_finish(time, own, other, second):
     return good, good and second
 
 
+def two_player_reopen(file, points, start):
+    """What the page of two players opens with after a start of the game (mirrors tp_enter, tp_load, tp_return): "new" for a new round,
+    "second" when the second player is next, "result" when the round is decided now. file: the open round (TPR_FIELDS as a dict) or None,
+    points and start: from settings.dat, which has those of a decided round only once it was written after it."""
+    if not file or file["magic"] != TPR_MAGIC or file["version"] != CH_DRAW_VERSION or not file["seed"] or file["state"] > TPR_TURN:
+        return "new"
+    if (file["points1"], file["points2"], file["start"]) != (*points, start):         # booked, or the points of another save
+        return "new"
+    if file["state"] == TPR_WAITS:
+        return "second"
+    return "second" if file["phase"] == TP_FIRST else "result"
+
+
 def challenge_random_seed(ticks):
     """The seed of *Zufall* from GetTickCount (mirror of `ch_update_random`)."""
     return CH_SEED_FIRST + challenge_mix(ticks & 0xFFFFFFFF) % CH_SEED_COUNT

@@ -15,15 +15,14 @@ def emit_file(a):
     # list page counts them newest first. Every routine opens and closes the file itself.
 
     # eax = a handle of the list file (made when missing; read and write) or -1. ebp = tune_T.
-    # Clobbers ecx, edx.
-    a.label("chl_open")
+    # Clobbers ecx, edx. file_open: any file, eax = its name, edx = OPEN_ALWAYS or OPEN_EXISTING.
+    ins(a, f"chl_open:; lea eax,[ebp+{at(a, 'chl_file')}]; mov edx,{OPEN_ALWAYS}", "file_open:")
     a.raw("6A 00", "push        0")
     a.raw("68 80 00 00 00", "push        80h")
-    a.raw("6A 04", "push        4")                           # OPEN_ALWAYS
+    ins(a, "push edx")
     a.raw("6A 00", "push        0")
     a.raw("6A 03", "push        3")                           # others may read and write
     a.raw("68 00 00 00 C0", "push        0C0000000h")         # GENERIC_READ | GENERIC_WRITE
-    t_lea(a, "eax", "chl_file")
     a.raw("50", "push        eax")
     t_call_import(a, IMP_CREATEFILE)
     a.raw("C3", "ret")

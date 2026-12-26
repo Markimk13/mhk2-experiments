@@ -159,6 +159,8 @@ players, and all of them are open.
 - **The power can.** Every challenge race gives you one power can when the race starts. Fire it
   with the power-up key, at the place where it gains the most time. *Repeat Race* (*Rennen wiederholen*) gives
   you a new one. The phantom of the day shows where your best run fired it.
+- **Behind the finish line.** You do not drive any more. Press Enter or click for *Repeat Race* (*Rennen wiederholen*) at the bottom: the
+  race starts again at once. Your time, medal and phantom are already saved. Without a press, the result page follows.
 - **The finish.** The race ends after the stretch. The result page shows *Your time* (*Deine Zeit*) and the medal that you won. The line below shows your best time of the challenge, or
   *New best time!* (*Neue Bestzeit!*) in green. *Next* leads to the same lines with the buttons
   *Repeat Race*, *Save* and *Challenges* (*Herausforderungen*). No
@@ -281,7 +283,7 @@ Then press Enter on *Challenge* (*Herausforderung*).
 ![two players](../screenshots/37-two-players.png)
 
 1. The page says who starts. This player chooses one of the [three offers](#three-offers) and a driver.
-2. Press Enter on *Next* and drive. For another try, use *Restart* (*Neustart*) on the pause page or the first button of the result page.
+2. Press Enter on *Next* and drive. For another try, press Enter behind the finish line, or use *Restart* (*Neustart*) on the pause page.
 3. Choose *Done* (*Fertig*) on the result page after your last try.
 4. The other player chooses a driver and presses *Next*. The phantom in the race is the best run of the first player.
 5. The round ends when the second player beats the time of the first one, or chooses *Done*. Then the page shows both times and the points.
@@ -299,13 +301,16 @@ Then press Enter on *Challenge* (*Herausforderung*).
   first player. Any other finish gets boos, also one with the same time.
 - **The round is decided.** When the second player beats the first one, the round is over at once. There is no other try. If the first player
   has no time, the first finish of the second player ends the round.
-- **Less waiting.** *Skip* (*Überspringen*) shows at the bottom behind the finish line. Press Enter or click to go on at once.
+- **Behind the finish line.** *Repeat Race* starts your next try at once. When you have no other try, the
+  button is *Done* (*Fertig*) and leads on.
 - **The points.** The better time gets 1 point. With the same time, both players get 1 point. A player without a finished try gets none.
 - **Another stretch.** *New stretch* (*Neue Strecke*) draws another one before the round starts. *Enter seed* takes one that you know.
-- **Cancel round** (*Runde abbrechen*). This button is on the page between the two turns, and on the pause page while there is time left. The round does not
-  count, and the same player starts again.
+- **Giving up.** A turn that has begun always counts. *Done* on the pause page ends it, also in the middle of a try. Your best time so far counts.
+  Without a time, you have none in this round. The second player can also choose *Give up* (*Aufgeben*) before the start.
+- **Closing the game.** This ends the turn in the same way. After the next start of the game, open the page again: the other player is next, or the
+  page shows the result and the points.
 - **Reset points** (*Punkte zurücksetzen*). The points go back to 0 : 0 and player 1 starts. The game asks before.
-- **What stays.** The points, the player who starts and the two drivers stay when you close the game. A round that is not finished is gone.
+- **What stays.** The points, the player who starts, the two drivers and a round that has begun stay when you close the game.
 
 These times are not your own best times. They give no medals and do not change the levels, the saved challenges or the daily challenge.
 The [Stats](stats.md) count the driving, for example the distance, but no challenge.
@@ -315,6 +320,7 @@ The [Stats](stats.md) count the driving, for example the distance, but no challe
 - The phantom files of earlier days stay in `data\Phantom`. You can delete them, unless you
   saved the challenge of that day.
 - The times of the levels and of the stretches of the month are in the file `data\Phantom\levels1.dat`.
+- The open round of two players is in the file `data\Phantom\two-round.dat`.
 - The list of saved challenges is the file `data\Phantom\challenges4.dat`. Copy it with your
   phantoms to keep your saved challenges. The older file `challenges.dat` belongs to version 1.13 and earlier. The patch does not
   use it any more, and you can delete it.

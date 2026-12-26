@@ -666,9 +666,18 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   and 2 for the result.
 - **The clock of a turn** (1.14). `race_tick` hooks the update of the race state at 0x406ADA. The paused frames leave before it. It adds the frame time
   to `km_tptaken` from the first green light on (phase [state + 118h] = 2), then also in later countdowns. The game limits a frame to 0.3 s, so loading adds almost nothing.
-  A game that is minimized, or not in front in full screen, runs no frames. Then the clock stands. `tp_left` is 90 s minus `km_tptaken`. When nothing is left before the green light, the hook jumps to the game's own way out of the race (0x406A5D). In phase 4,
-  behind the finish line, "menu select" (Enter, Space, the left mouse button) shortens the wait of 4 s, and `tp_hud` draws *Überspringen* until then. In phase 5, `tp_page_left` writes the time left into the result page once a second.
-- **The display of a race of two** (1.14). `tp_hud` draws the time left with the game's own HUD font, in the middle at the top. The third row at the top
+  A game that is minimized, or not in front in full screen, runs no frames. Then the clock stands. `tp_left` is 90 s minus `km_tptaken`. When nothing is left before the green light, the hook jumps to the game's own way out of the race (0x406A5D). In phase 5, `tp_page_left` writes the time left into the result page once a second.
+- **The button behind the finish line** (1.14, every challenge, `payload/race_state.py`). In phase 4 the state waits 4 s ([state + 138h]). `race_hud` draws
+  *Rennen wiederholen* then, and `race_tick` reads "menu select" (Enter, Space, the left mouse button). A press jumps to the restart of
+  the pause page (0x406A39). The frame of the finish has already booked everything. In the first 0.5 s nothing happens, because Space also fires a power-up.
+  `race_again` says if two players have another try. If not, the button is *Fertig* and only ends the wait. The game's fade of 2 s follows.
+- **An open round** (1.14). A turn that has begun counts. `tp_return` ends it after every way out of the race and after *Aufgeben*. `tp_store` writes the
+  round to `data\Phantom\two-round.dat` (13 dwords, `TPR_FIELDS`) at each start of a race, after a better time and at the end of a turn. `tp_load`
+  reads it when the page opens for the first time after a start of the game. A turn that still ran is over then.
+- **No points twice** (1.14). The file holds the points and the starter from before the round. The game writes `settings.dat` only when it leaves the menu or closes.
+  Each decided round changes the starter. So the round is still open only while both files have the same points and starter. `two_player_reopen()` in the
+  patcher is the same rule in Python.
+- **The display of a race of two** (1.14). `race_hud` draws the time left with the game's own HUD font, in the middle at the top. The third row at the top
   right (hook at 0x4195D2, `ch_hudbeat`) shows the other player's time. Without a time, the hook skips the row.
 - **The finish of a race of two** (1.14). `ch_finish` calls `tp_finish`. It compares the time with the best one of the turn, or in the second turn with the
   other player's. A faster time gives the game's car state 3 with the sound `RACE_finish`, any other one state 4 with `RACE_failure`. The game has no animation for state 4.
@@ -952,6 +961,14 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   music went on. The patch notes the music object (0x5E857C) it started; the restart (0x421A0D,
   return value 3) stops it while it still plays and loads `<LP>\Music\music.ogg` as the race
   setup does.
+
+- **Rear view in the countdown** (1.14, `payload/race_state.py`). The game asks for the keys of the views (0x4032B0) only in phase 2, the race.
+  `race_tick` also calls this function in phase 1, the countdown. There `rear_cam` (0x40338B) skips the camera key. `rear_player`
+  (0x40330F) skips a player of the split screen who has finished.
+- **No control behind the finish line** (1.14). At the finish (0x406C9F) the game gives the kart a computer driver, but only when the kart has no planner
+  yet ([state + E8h + 4 × kart]). *Rennen wiederholen* gives the kart back to the player and keeps the planner. So from the second
+  try on, the player kept the control. `finish_ai` (0x406CA6) looks at the controller of the kart instead ([car + 1F4h], vtable 0x598D50 for a player)
+  and takes the planner that is there. It also clears the kart's flag for the rear view (car + 31Dh).
 
 ## Update check
 

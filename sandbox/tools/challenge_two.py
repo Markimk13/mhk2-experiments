@@ -1,18 +1,21 @@
 """The challenge of two players (Rennmodus: "2 Spieler", Herausforderung; 1.14, issue #45) in a sandbox game: two players, one after the other. No keyboard, focus or mouse.
-usage: challenge_two.py <build dir> <out dir> [--prepared] [prep] [mode] [look] [keys] [round] [clock] [finish] [rule] [ends] [save] [reset] [others] [mouse] [hud]     (German or English build)
+usage: challenge_two.py <build dir> <out dir> [--prepared] [prep] [mode] [look] [keys] [round] [clock] [finish] [done] [rule] [ends] [give] [killed1] [killed2] [save] [reset] [others] [mouse] [hud]     (German or English build)
 
 mode    the picker "1 Spieler / 2 Spieler" on Rennmodus: keys and mouse, the items of both choices, the game's own two, the way back.
 look    pictures of the page in every phase, the question, the race, the result pages, the pause page.
 keys    the way of the keys over the page in each phase; Q / E do nothing; R / Entf; a typed seed.
 round   whole rounds: who starts, the same stretch and preset for both, each one's driver, player 1's phantom with player 1's driver for
         player 2; who wins: both times, the same time, one missing, both missing; the points and the next starter against two_player_round().
+done    "Fertig" behind the finish line when the time is up there.
 clock   the time runs from the first green light on: race, finish, result pages (shown there), restart, next countdown; not in the pause;
-        Enter behind the finish line; the time up in a try, on the result list, in a countdown; TIME_TEXT and tp_cents against two_player_cents().
-finish  applause or boo at the finish against two_player_finish(), the sound read from the game; "Überspringen": shown, Enter, a click; the round ends
-        with player 2's first faster try.
+        the time up in a try, on the result list, in a countdown; TIME_TEXT and tp_cents against two_player_cents().
+finish  applause or boo at the finish against two_player_finish(), the sound read from the game; the button behind the finish line: "Rennen wiederholen" by
+        Enter and a click, "Fertig" when the time is up; the round ends with player 2's first faster try.
 rule    that rule called in the game with times around the one to beat.
-ends    a round broken off by the pause page and by "Runde abbrechen": it does not count, the same player starts; the tab left and opened.
-save    the points and the starter after the game was closed and started again; an old save; a round left open is gone.
+ends    the tab left and opened between the turns; "Neue Strecke".
+give    giving up, from the pause page and by "Aufgeben": the turn is over, the time so far counts, for both players, with and without a time.
+killed1, killed2   the game killed in the first or second turn, on the pages, and closed in a turn: the round goes on or is decided, its points come once.
+save    the points, the starter and the open round after the game was closed and started again; an old save.
 reset   "Punkte zurücksetzen": no, yes.
 others  what a round may not change: the player's own best times, phantoms, lists, choice, challenge counters; the other tabs behind it.
 hud     pictures of the race's display: both turns with and without a time, the countdown; --res WxH: another window.
@@ -54,6 +57,7 @@ STRAIGHT = 341720                          # a stretch that begins on a straight
 EAR, RULE, HEARD = 0x00593F40, 0x00593F60, 0x00884FD8        # listen(): zero bytes behind the test build's stub, and of the data
 SELECT, STUB = 0x00414BC0, 0x00593A40      # the pause page's "menu select"; the test build's stub (combos_restart.py)
 LAB, OUT = {}, [""]
+ROUND = os.path.join(T.GAME, P.STR_TPR_FILE)
 
 
 def fld(name, k=0):
@@ -123,6 +127,8 @@ def fresh(g, points_=(0, 0), start=0):
     for k in range(2):
         g.write(g.gp + P.TP_PICKS + 4 * k, struct.pack("<I", 0))
     g.write(fld("km_tpseed"), struct.pack("<I", 0))
+    if os.path.exists(ROUND):
+        os.remove(ROUND)
     open_tab(g)
     type_seed(g, STRAIGHT)
 
@@ -208,7 +214,7 @@ def heard(g):
 
 def cross(g, name=None):
     """Full throttle over the finish line: the time of the run. Applause or boo, by the car's state and by the sound the game starts."""
-    second, who = km(g, "km_tpphase") == P.TP_SECOND, turn(g)
+    second, who = bool(km(g, "km_tp")) and km(g, "km_tpphase") == P.TP_SECOND, turn(g)      # (one player: an open round of two stays as it is)
     own, other = kf(g, "km_tptime", who), kf(g, "km_tptime", 1 - who) if second else 0.0
     listen(g)
     throttle(g, 1.0)
@@ -306,7 +312,7 @@ def files():
     found = {}
     for path in [os.path.join(T.GAME, P.STR_CHL_FILE), os.path.join(T.GAME, P.STR_LV_FILE)] + [os.path.join(T.PH, f) for f in sorted(os.listdir(T.PH))]:
         name = os.path.basename(path)
-        if os.path.isfile(path) and name not in ("two-1.mhk2", "two-2.mhk2", "new-phantom.mhk2"):
+        if os.path.isfile(path) and name not in ("two-1.mhk2", "two-2.mhk2", "two-round.dat", "new-phantom.mhk2"):
             found[name] = hashlib.md5(open(path, "rb").read()).hexdigest()
     return found
 
@@ -382,7 +388,11 @@ def look(g):
     menu, _, its = pause(g, "9_pause")
     print([C.untag(t) for _, t in its])
     pause_leave(g, menu)
-    shot(g, "9_broken")
+    shot(g, "9_given_up")
+    fresh(g)
+    turn_of(g, 0.0)
+    press(g, MID, wait=0.6)
+    shot(g, "9_given_up_between")
     for n in (999, 0):
         fresh(g, (n, 0))
         shot(g, "points_%d" % n)
@@ -532,7 +542,7 @@ def clock(g):
     a = left(g)
     time.sleep(3.0)
     check("the pause takes no time", left(g) == a, "%.2f %.2f" % (a, left(g)))
-    check("the pause page: 'Runde abbrechen', the restart is there", its[6][1] == text(P.TXT_TP_ABORT) and its[5][0] == 1 and any(text(P.TXT_TP_P_HEAD, 1, *ms(a)) == t for _, t in its), repr(its))
+    check("the pause page: 'Fertig', the restart is there", its[6][1] == text(P.TXT_TP_END) and its[5][0] == 1 and any(text(P.TXT_TP_P_HEAD, 1, *ms(a)) == t for _, t in its), repr(its))
     begin(g, lambda: pause_press(g, menu, 5))
     check("a restart: the clock went on", P.TP_LIMIT / 2 < left(g) < a - 1.0, "%.2f after %.2f" % (left(g), a))
     throttle(g, 1.0)
@@ -554,14 +564,15 @@ def clock(g):
     runs(g, "a later countdown", 1.0)
     wait_go(g)
     check("another try: the clock went on", left(g) < a - 1.0, "%.2f after %.2f" % (left(g), a))
-    # Enter behind the finish line
+    # Enter behind the finish line: the next try, the clock goes on
     throttle(g, 1.0)
     until(g, 4, 60)
     throttle(g, 0.0)
+    time.sleep(0.6)
     a = left(g)
-    TB.real_press(g, 0x0D)
-    until(g, 5)
-    check("Enter ends the wait behind the finish line", a - left(g) < 3.0, "%.2f s" % (a - left(g)))
+    begin(g, lambda: TB.real_press(g, 0x0D))
+    check("Enter behind the finish line: another try, the clock went on", 3.0 < a - left(g) < 9.0, "%.2f s" % (a - left(g)))
+    drive(g, 0.0, to_list=False)
     # the time is up in the middle of a try: it may be finished, it counts, no other one
     g.select(0)
     time.sleep(0.5)
@@ -607,7 +618,7 @@ def clock(g):
         g.write(fld("km_tptaken"), struct.pack("<f", P.TP_LIMIT - 0.3))
         check("the time ends in a countdown (%d tries before): out of the race" % tries, bool(g.wait_menu(n0)))
         time.sleep(0.8)
-        check("... the other player's turn, the time so far counts", (g.menu_state(), km(g, "km_tpphase"), km(g, "km_tpnote")) == (P.PAGE_TP, P.TP_SECOND, 0)
+        check("... the other player's turn, the time so far counts", (g.menu_state(), km(g, "km_tpphase")) == (P.PAGE_TP, P.TP_SECOND)
               and kf(g, "km_tptime", who) == (t if tries else 0), "%02X %d %.2f" % (g.menu_state(), km(g, "km_tpphase"), kf(g, "km_tptime", who)))
         shot(g, "clock_countdown_end%d" % tries)
         turn_of(g, 0.0)
@@ -649,17 +660,10 @@ def finish(g):
     t1 = kf(g, "km_tptime", 0)
     slow = cross(g)                                       # slower: the boo
     check("(slower)", slow > t1)
-    time.sleep(0.5)
+    time.sleep(0.6)
     shot(g, "finish_boo")
-    t0 = time.time()
-    TB.real_press(g, "mouse")
-    check("a click: skipped", ls()[1] < 0.01, repr(ls()))
-    shot(g, "finish_skipped")
-    until(g, 5)
-    check("... the result page %.1f s behind it" % (time.time() - t0), time.time() - t0 < 3.2)
-    g.select(0)
-    time.sleep(0.8)
-    begin(g, lambda: g.select(0))
+    begin(g, lambda: TB.real_press(g, "mouse"))
+    check("a click: the next try, with the turn's best time", phase_of(g) == 2 and abs(kf(g, "km_tptime", 0) - t1) < 1e-4 and phantom(g) is not None, repr(ls()))
     set_time(g, 0, 50.0)                                  # a new best time of the turn: applause again; with an achievement's line
     g.write(P.ST_POP_Q, struct.pack("<I", 1 << P.ACH["km100"]))
     cross(g)
@@ -691,6 +695,8 @@ def finish(g):
     shot(g, "finish_won")
     check("the points are not given before the page", points(g) == (0, 0))
     t0 = time.time()
+    time.sleep(0.5)
+    shot(g, "finish_won_button")
     TB.real_press(g, 0x0D)
     decided(g, n0)
     check("... with Enter %.1f s" % (time.time() - t0), points(g) == (0, 1), repr(points(g)))
@@ -703,6 +709,143 @@ def finish(g):
     start(g)
     drive(g, 0.5)
     check("no time of the first player: the first finish ends the round", (km(g, "km_tpphase"), km(g, "km_tpwin")) == (P.TP_RESULT, 1 - who))
+
+
+def done(g):
+    """The time is up behind the finish line: "Fertig" there, which leads to the result page as the game's wait does."""
+    fresh(g)
+    start(g)
+    g.write(fld("km_tptaken"), struct.pack("<f", P.TP_LIMIT - 0.3))
+    cross(g)
+    time.sleep(0.6)
+    shot(g, "done_button")
+    check("the time is up behind the line", left(g) <= 0 and phase_of(g) == 4)
+    n0, t0 = g.init_count(), time.time()
+    TB.real_press(g, 0x0D)
+    until(g, 5)
+    check("Enter on 'Fertig': the result page behind the fade of 2 s", time.time() - t0 < 2.6 and g.init_count() == n0, "%.2f" % (time.time() - t0))
+    time.sleep(0.5)
+    g.select(0)
+    time.sleep(0.8)
+    no_more(g, "behind it")
+    out_of_race(g)
+    check("the other player is next", km(g, "km_tpphase") == P.TP_SECOND)
+
+
+def round_file():
+    data = open(ROUND, "rb").read()
+    return dict(zip(P.TPR_FIELDS, struct.unpack("<%dI" % len(P.TPR_FIELDS), data)))
+
+
+def reopen(kill_g, what):
+    """The game is killed, as in a crash, and started again: the page of two."""
+    kill_g.kill()
+    time.sleep(1.0)
+    print("   killed", what)
+    g = G.Game(C.MOUSE_EXE)
+    open_tab(g)
+    return g
+
+
+def give(g, first=True):
+    """Giving up from the pause page: the turn is over, the time so far counts (two_player_round)."""
+    fresh(g, (4, 4))
+    start(g)
+    time.sleep(0.5)
+    pause_leave(g, pause(g)[0])
+    check("player 1 gives up without a time: player 2 is next, the same stretch", (km(g, "km_tpphase"), turn(g), points(g), g.u32(P.CH_SEED0), kf(g, "km_tptime", 0)) == (P.TP_SECOND, 1, (4, 4), STRAIGHT, 0.0))
+    check("... the page: no time", says(P.TXT_TP_TIME_NONE, 1) in said(g), repr(said(g)[:4]))
+    shot(g, "give_first_none")
+    start(g)
+    time.sleep(0.5)
+    pause_leave(g, pause(g)[0])
+    check("player 2 too: no time, no point", (km(g, "km_tpphase"), km(g, "km_tpwin"), points(g), starter(g)) == (P.TP_RESULT, P.TP_NOBODY, (4, 4), 1))
+    shot(g, "give_both_none")
+    press(g, NEXT, wait=0.5)
+    type_seed(g, STRAIGHT)                                 # player 2 starts: a time, then the second try left on the road
+    start(g)
+    t = drive(g, 0.3)
+    begin(g, lambda: g.select(0))
+    time.sleep(0.5)
+    pause_leave(g, pause(g)[0])
+    check("player 2 gives up with a time: it counts", (km(g, "km_tpphase"), turn(g)) == (P.TP_SECOND, 0) and abs(kf(g, "km_tptime", 1) - t) < 1e-4)
+    shot(g, "give_first_time")
+    start(g)
+    time.sleep(0.4)
+    pause_leave(g, pause(g)[0])
+    check("player 1 gives up without a time: the point is player 2's", (km(g, "km_tpphase"), km(g, "km_tpwin"), points(g), starter(g)) == (P.TP_RESULT, P.TP_P2, (4, 5), 0), repr((km(g, "km_tpwin"), points(g))))
+    shot(g, "give_second_none")
+    press(g, NEXT, wait=0.5)
+    type_seed(g, STRAIGHT)
+    turn_of(g, 0.0)
+    press(g, MID, wait=0.6)
+    check("'Aufgeben' between the turns: the point is player 1's, 'Nächste Runde' selected", (km(g, "km_tpphase"), km(g, "km_tpwin"), points(g), starter(g), C.sel(g)) == (P.TP_RESULT, P.TP_P1, (5, 5), 1, NEXT), repr(points(g)))
+    # the second player with a time that does not beat the first one's: the point is the first one's
+    press(g, NEXT, wait=0.5)
+    type_seed(g, STRAIGHT)
+    turn_of(g, 0.0)
+    start(g)
+    drive(g, 1.2)
+    begin(g, lambda: g.select(0))
+    pause_leave(g, pause(g)[0])
+    check("the second one gives up with a slower time: the point is the first one's", (km(g, "km_tpwin"), points(g)) == (P.TP_P2, (5, 6)), repr((km(g, "km_tpwin"), points(g))))
+
+
+def killed1(g):
+    """The game killed in the first turn: without a time, with one, between the turns."""
+    fresh(g, (2, 1))
+    start(g)
+    check("the file: a turn runs", (round_file()["state"], round_file()["phase"], round_file()["points1"], round_file()["points2"]) == (P.TPR_TURN, P.TP_FIRST, 2, 1), repr(round_file()))
+    g = reopen(g, "in the first turn, no time")
+    check("the first turn is over without a time, player 2 is next on the same stretch", (km(g, "km_tpphase"), turn(g), points(g), g.u32(P.CH_SEED0), kf(g, "km_tptime", 0)) == (P.TP_SECOND, 1, (2, 1), STRAIGHT, 0.0), repr(said(g)[:4]))
+    shot(g, "killed_first")
+    g = reopen(g, "on the page between the turns")
+    check("... still so", (km(g, "km_tpphase"), turn(g), points(g), g.u32(P.CH_SEED0)) == (P.TP_SECOND, 1, (2, 1), STRAIGHT))
+    turn_of(g, 0.0)
+    check("... player 2 drives and wins", (km(g, "km_tpwin"), points(g), starter(g)) == (P.TP_P2, (2, 2), 1), repr(points(g)))
+    press(g, NEXT, wait=0.5)
+    type_seed(g, STRAIGHT)
+    start(g)
+    t = drive(g, 0.0)
+    begin(g, lambda: g.select(0))
+    g = reopen(g, "in the first turn's second try")
+    check("the time of the first try counts", (km(g, "km_tpphase"), turn(g), points(g)) == (P.TP_SECOND, 0, (2, 2)) and abs(kf(g, "km_tptime", 1) - t) < 1e-4, repr((points(g), kf(g, "km_tptime", 1), t)))
+    start(g)
+    check("... with its phantom", phantom(g) is not None and abs(f32(g, P.CH_BEST) - t) < 1e-4)
+    return g
+
+
+def killed2(g):
+    """The game killed in the second turn and on the page with the result: the points come exactly once."""
+    fresh(g, (2, 1))
+    t = turn_of(g, 0.0)
+    start(g)
+    g = reopen(g, "in the second turn, no time")
+    check("the round is decided: player 1 has won", (km(g, "km_tpphase"), km(g, "km_tpwin"), points(g), starter(g)) == (P.TP_RESULT, P.TP_P1, (3, 1), 1), repr((km(g, "km_tpphase"), points(g))))
+    check("... with the time of the first turn", abs(kf(g, "km_tptime", 0) - t) < 1e-4)
+    shot(g, "killed_second")
+    g = reopen(g, "on the page with the result, before settings.dat had the points")
+    check("the same result again, one point", (km(g, "km_tpphase"), km(g, "km_tpwin"), points(g), starter(g)) == (P.TP_RESULT, P.TP_P1, (3, 1), 1), repr((km(g, "km_tpphase"), points(g))))
+    press(g, BACK, wait=0.5)
+    open_tab(g)
+    check("the page left and opened: no second point", points(g) == (3, 1))
+    close(g)                                               # (as the player: settings.dat gets the points)
+    g = G.Game(C.MOUSE_EXE)
+    open_tab(g)
+    check("closed and started again: the points once, a new round, player 2 starts", (points(g), starter(g), km(g, "km_tpphase")) == ((3, 1), 1, P.TP_FIRST), repr((points(g), starter(g), km(g, "km_tpphase"))))
+    type_seed(g, STRAIGHT)
+    turn_of(g, 0.8)
+    start(g)
+    t = drive(g, 1.6)                                      # slower than player 2
+    begin(g, lambda: g.select(0))
+    close(g)                                               # the window closed in the middle of the turn
+    g = G.Game(C.MOUSE_EXE)
+    open_tab(g)
+    check("the window closed in the second turn: both times count, player 2 has the point", (km(g, "km_tpphase"), km(g, "km_tpwin"), points(g), starter(g)) == (P.TP_RESULT, P.TP_P2, (3, 2), 0) and abs(kf(g, "km_tptime", 0) - t) < 1e-4, repr(points(g)))
+    press(g, RESET, wait=0.5)
+    press(g, P.CONF_ITEM_YES, wait=0.5)
+    check("the reset: no open round on disk", round_file()["state"] == P.TPR_NONE and points(g) == (0, 0))
+    return g
 
 
 def rule(g):
@@ -732,32 +875,19 @@ def rule(g):
 
 
 def ends(g):
+    """The page left between the turns; "Neue Strecke" before anybody has driven."""
     fresh(g, (1, 1), 1)
-    seed = g.u32(P.CH_SEED0)
-    start(g)
-    drive(g, 0.0)
-    begin(g, lambda: g.select(0))                      # a valid time is there, the second try is left on the road
-    time.sleep(1.0)
-    pause_leave(g, pause(g)[0])
-    check("broken off in player 2's turn: no point, player 2 starts again, a new stretch", (points(g), starter(g), km(g, "km_tpphase")) == ((1, 1), 1, P.TP_FIRST) and g.u32(P.CH_SEED0) != seed
-          and km(g, "km_tptime", 0) == km(g, "km_tptime", 1) == 0)
-    check("... the page says so", said(g)[3] == says(P.TXT_TP_BROKEN), repr(raw(g)[3]))
-    type_seed(g, STRAIGHT)
-    turn_of(g, 0.0)
-    start(g)
-    time.sleep(1.0)
-    pause_leave(g, pause(g)[0])
-    check("broken off in the second turn: the same", (points(g), starter(g), km(g, "km_tpphase")) == ((1, 1), 1, P.TP_FIRST), repr((points(g), starter(g))))
-    type_seed(g, STRAIGHT)
     turn_of(g, 0.0)
     t = kf(g, "km_tptime", 1)
     press(g, BACK, wait=0.6)
     open_tab(g)
     check("the page left and opened: the open round is there", (km(g, "km_tpphase"), kf(g, "km_tptime", 1), g.u32(P.CH_SEED0), turn(g)) == (P.TP_SECOND, t, STRAIGHT, 0))
     press(g, MID, wait=0.6)
-    check("'Runde abbrechen': no point, player 2 starts again", (points(g), starter(g), km(g, "km_tpphase")) == ((1, 1), 1, P.TP_FIRST) and said(g)[3] == says(P.TXT_TP_BROKEN))
+    press(g, NEXT, wait=0.5)
+    seed = g.u32(P.CH_SEED0)
+    base = points(g), starter(g)
     press(g, MID, wait=0.6)
-    check("'Neue Strecke': another seed, the line is gone", km(g, "km_tpphase") == P.TP_FIRST and said(g)[3] != says(P.TXT_TP_BROKEN) and C.sel(g) == MID)
+    check("'Neue Strecke': another seed, nothing counted", km(g, "km_tpphase") == P.TP_FIRST and g.u32(P.CH_SEED0) != seed and C.sel(g) == MID and base == (points(g), starter(g)))
 
 
 def keys(g):
@@ -871,14 +1001,15 @@ def save(g):
     g = G.Game(C.MOUSE_EXE)
     try:
         open_tab(g)
-        check("after a restart of the game: the points, the starter; the open round is gone", (points(g), starter(g), km(g, "km_tpphase"), turn(g)) == (pts, 1, P.TP_FIRST, 1), repr((points(g), starter(g))))
-        check("... the driver of each player", (g.u32(g.gp + 0x58), g.u32(g.gp + P.TP_PICKS) >> 8 & 0xFF) == (1, 6))
+        check("after a restart of the game: the points, the starter; the open round is still there", (points(g), starter(g), km(g, "km_tpphase"), turn(g), g.u32(P.CH_SEED0)) == (pts, 1, P.TP_SECOND, 0, STRAIGHT), repr((points(g), starter(g))))
+        check("... the driver of each player", (g.u32(g.gp + 0x58), g.u32(g.gp + P.TP_PICKS + 4) >> 8 & 0xFF) == (6, 1))
     finally:
         g.kill()
         time.sleep(1.0)
+    os.remove(ROUND)                                       # (no save before this version has it)
     # an old save without the data, and one with rubbish there
     path = os.path.join(T.GAME, "settings.dat")
-    for name, junk in (("an old save", b"\0" * 24), ("rubbish behind the marker", struct.pack("<6I", P.TP_MAGIC, 2, 3, 7, 0xFFFFFFFF, 0x12345678)), ("rubbish", b"\xEE" * 24)):
+    for name, junk in (("no file of the round", data[P.TP_SAVE - 4:P.TP_SAVE + 20]), ("an old save", b"\0" * 24), ("rubbish behind the marker", struct.pack("<6I", P.TP_MAGIC, 2, 3, 7, 0xFFFFFFFF, 0x12345678)), ("rubbish", b"\xEE" * 24)):
         new = bytearray(data)
         new[P.TP_SAVE - 4:P.TP_SAVE + 20] = junk
         open(path, "wb").write(new)
@@ -886,8 +1017,8 @@ def save(g):
         try:
             own_char = g.u32(g.gp + 0x58)
             open_tab(g)
-            want = ((2, 3), 1) if "behind" in name else ((0, 0), 0)
-            check("%s: %r, both with the player's own driver" % (name, want), (points(g), starter(g), g.u32(g.gp + 0x58)) == (*want, own_char), repr((points(g), starter(g), g.u32(g.gp + 0x58))))
+            want = ((2, 3), 1) if "behind" in name else (pts, 1) if "file" in name else ((0, 0), 0)
+            check("%s: %r, a new round, both with the player's own driver" % (name, want), (points(g), starter(g), km(g, "km_tpphase")) == (*want, P.TP_FIRST) and ("file" in name or g.u32(g.gp + 0x58) == own_char), repr((points(g), starter(g), g.u32(g.gp + 0x58))))
         finally:
             g.kill()
             time.sleep(1.0)
@@ -1109,13 +1240,14 @@ def hud(g):
     start(g)
     time.sleep(1.0)
     shot(g, "hud_second_none")
+    set_time(g, 1 - turn(g), 1.0)                         # (out of reach: a faster first try would decide the round)
     drive(g, 0.0)
     begin(g, lambda: g.select(0))
     time.sleep(0.5)
     shot(g, "hud_second_best")
 
 
-PARTS = {"mode": mode, "look": look, "keys": keys, "round": rounds, "clock": clock, "finish": finish, "rule": rule, "ends": ends, "save": save, "reset": reset, "others": others, "mouse": mouse, "hud": hud}
+PARTS = {"mode": mode, "look": look, "keys": keys, "round": rounds, "clock": clock, "finish": finish, "done": done, "rule": rule, "ends": ends, "give": give, "killed1": killed1, "killed2": killed2, "save": save, "reset": reset, "others": others, "mouse": mouse, "hud": hud}
 
 
 def main():
@@ -1158,7 +1290,7 @@ def main():
             try:
                 g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
                 g.write(g.gp + P.CH_PICK, struct.pack("<2I", *PICK))
-                PARTS[part](g)
+                g = PARTS[part](g) or g                      # (a part that starts the game again returns the last one)
             except (Exception, SystemExit) as err:
                 traceback.print_exc()
                 check("%s: runs to its end" % part, False, "%s: %s" % (type(err).__name__, err))

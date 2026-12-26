@@ -520,12 +520,12 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_tp", 4), ("km_tpoff", 4),
             # the round: its phase, its seed (0: none yet) and preset, per player the best time (float, 0: none) and its driver, who won
             ("km_tpphase", 4), ("km_tpseed", 4), ("km_tppreset", 4), ("km_tptime", 4 * 2), ("km_tpchar", 4 * 2), ("km_tpwin", 4),
-            # the clock (float): the seconds of the turn so far; 1 from the grid to the finish; the item of the result page with the time
+            # the clock (float): the seconds of the turn so far; the item of the result page with the time
             # left (0: none), the second it shows
-            ("km_tptaken", 4), ("km_tprun", 4), ("km_tplab", 4), ("km_tpsec", 4), ("km_tpwon", 4), ("km_tprace", 4),        # the last try has beaten the first player's time; the race state
+            ("km_tptaken", 4), ("km_tplab", 4), ("km_tpsec", 4), ("km_tpwon", 4), ("km_tprace", 4),        # the last try has beaten the first player's time; the race state
             ("km_mode2", 4), ("km_modeit", 4),    # Rennmodus: 0 one player, 1 two; the item chosen last (0: none)
             ("km_modetx", 4),                     # ... the text its picker has now
-            ("km_tpnote", 4), ("km_tpghost", 4),                       # 1: the last round was broken off; the phantom's file (1, 2)
+            ("km_tpghost", 4), ("km_tpfile", 4 * len(TPR_FIELDS)),     # the phantom's file (1, 2); the open round as its file has it
             ("km_lrt", 4),                # how long left or right is held (float, s)
             ("km_lrrate", 4),             # the rate of left and right in this frame (float, s)
             ("km_steps", 4))              # the steps of the next change of a value (0 = 1; tune_step, vars_change)

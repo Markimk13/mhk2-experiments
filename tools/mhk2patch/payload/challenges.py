@@ -136,7 +136,6 @@ def emit_race(a):
     ins(a, f"cmp [ebp+{at(a, CH_MEDALS)}],0; jne ch_finish_cheer; mov byte [esp+0x1B],1", "ch_finish_cheer:",     # no medals: as in a time trial
         f"cmp [ebp+{at(a, 'km_tp')}],0; je ch_finish_mine; mov eax,[esi+0x258]; call tp_finish; mov byte [esp+0x1B],al", "ch_finish_mine:")
     a.call("st_finish")
-    ins(a, f"mov [ebp+{at(a, 'km_tprun')}],0")
     a.raw("5D", "pop         ebp")
     a.jmp(CH_FINISH_GO)
     a.label("ch_finish_not")
@@ -430,9 +429,9 @@ def emit_result(a):
     ins(a, f"cmp [ebp+{at(a, 'km_chpic')}],0; je load_pic_out; mov [ebp+{at(a, 'km_chpic')}],0; lea eax,[ebp+{at(a, 'km_chpicf')}]; mov [esp+8],eax", "load_pic_out:; pop ebp")
     a.jmp(LOADPIC_ORIG)
 
-    # Item eax of the page says where the way out of a challenge's race leads (ch_return), or what it does to a round of two players.
+    # Item eax of the page says where the way out of a challenge's race leads (ch_return), or that it ends the turn of two players.
     # ch_item_text: it gets the text edx (an id). esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
-    ins(a, f"ch_return_text:; mov edx,{TXT_CH_RETURN}; cmp [ebp+{at(a, 'km_tp')}],0; je ch_item_text; call tp_out_text",
+    ins(a, f"ch_return_text:; mov edx,{TXT_CH_RETURN}; cmp [ebp+{at(a, 'km_tp')}],0; je ch_item_text; mov edx,{TXT_TP_END}",
         "ch_item_text:; push edi; mov edi,eax; sub esp,0x1C; mov eax,edx; mov edx,esp; call ch_text; mov edx,eax; mov eax,edi; call item_setstr; mov ecx,esp")
     a.call(STR_DTOR)
     ins(a, "add esp,0x1C; pop edi; ret")

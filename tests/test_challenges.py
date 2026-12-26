@@ -410,6 +410,41 @@ class TwoPlayers(unittest.TestCase):
         for a, b in ((30.5, 30.4), (30.5, 30.5), (30.509, 30.501), (30.5, 30.6), (0, 45.0)):
             self.assertEqual(end(b, 0, a, True)[1], model.two_player_round(a, b)[1] == (0, 1), (a, b))
 
+    def test_open_round(self):
+        """The file of the open round: a game that ends at any moment neither loses a turn nor books a round twice."""
+        from mhk2patch import consts as c
+        self.assertEqual((len(c.TPR_FIELDS), c.TPR_WAITS, c.TPR_TURN), (13, 0, 1))
+        base = dict(zip(c.TPR_FIELDS, (c.TPR_MAGIC, c.CH_DRAW_VERSION, c.TPR_TURN, 3, 2, 1, c.TP_FIRST, 341720, 7, 0, 0, 0, 0)))
+        opens = lambda points=(3, 2), start=1, **change: model.two_player_reopen({**base, **change}, points, start)
+        self.assertEqual(model.two_player_reopen(None, (0, 0), 0), "new")                                 # an old save
+        self.assertEqual(opens(), "second")                                                               # closed in the first turn
+        self.assertEqual(opens(state=c.TPR_WAITS, phase=c.TP_SECOND), "second")                           # ... between the turns
+        self.assertEqual(opens(phase=c.TP_SECOND), "result")                                              # ... in the second one
+        self.assertEqual([opens(state=c.TPR_NONE), opens(seed=0), opens(magic=0), opens(version=0)], ["new"] * 4)
+        # closed behind the decision: settings.dat has the points of before (booked now) or those of behind it (never again)
+        for first, second in ((30.5, 31.5), (31.5, 30.5), (30.5, 30.5), (0, 40.0), (0, 0)):
+            won = model.two_player_round(first, second)[1]
+            after = (3 + won[0], 2 + won[1]), 0
+            self.assertEqual(opens(phase=c.TP_SECOND), "result")
+            self.assertEqual(opens(*after, phase=c.TP_SECOND), "new", (first, second))
+
+    def test_giving_up(self):
+        """No turn is taken back: nothing says that a round does not count, and the way out of the race is "Fertig"."""
+        from mhk2patch import consts as c
+        from mhk2patch.texts import text_overrides
+        for lang, giveup, done, again in (("de", "Aufgeben", "Fertig", "Rennen wiederholen"), ("en", "Give up", "Done", "Repeat Race")):
+            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            self.assertEqual((texts[c.TXT_TP_GIVEUP], texts[c.TXT_TP_END]), (giveup, done))
+            # the button behind the finish line looks like a selected one, both texts alike
+            self.assertEqual(texts[c.TXT_RACE_AGAIN].replace(again, done), texts[c.TXT_RACE_DONE])
+            self.assertEqual(texts[c.TXT_RACE_DONE].count("%s"), 2)
+            self.assertFalse(any("abgebrochen und" in t or "Runde abbrechen" in t or "Cancel round" in t for t in texts.values()))
+
+    def test_button_wait(self):
+        """The button behind the finish line: not in the first half second (the key of the items presses it too), then for most of the wait."""
+        from mhk2patch import consts as c
+        self.assertEqual((c.RACE_FINISH_TIME, c.RACE_PRESS_GUARD), (4.0, 0.5))
+
     def test_layout(self):
         from mhk2patch import consts as c
         # the save: behind CH_MODE, inside the highscore row of the daily best time

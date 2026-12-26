@@ -258,7 +258,11 @@ versions stay.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#where-to-find-it)
 - **Challenges:** with *2 Spieler*, *Herausforderung* (challenge) is for two players on one PC, one after the other. Each has 1:30 minutes in one
   go for the same stretch, and the best time wins a point, which stays in the save. The round ends as soon as the second player beats the first one.
+  A turn that has begun always counts, also when you leave the race or close the game.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
+- **Challenges:** behind the finish line, Enter or a click on *Rennen wiederholen* (repeat race) starts the race again at once. Your time, medal and
+  phantom are already saved.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** the result page and the pause page have the button *Nächstes Level* (next level). It starts the next level,
   stretch of the month or saved challenge at once. While the next level is locked, it is grey.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
@@ -316,6 +320,8 @@ versions stay.
 - **Championship:** the button *Gegner* of the championship page is a tab of the new page
   *Erweitert* now. Back from *Erweitert*, the cursor is on *Starte Meisterschaft*, the next thing you
   usually want.
+- **Races:** you can look back during the countdown too, in every mode and for both players of the split screen.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
 - **Finish:** the last place of a race always gets the animation and sound of a lost race,
   also in a field of 2 or 3 karts. Before, places 1 to 3 always cheered.
 - **Championship:** every free driver is equally likely as a computer kart. Before, the
@@ -378,6 +384,9 @@ versions stay.
 - **Power-ups:** the game no longer crashes when you repeat a race (*Rennen wiederholen*)
   after you dropped a fake box. The patch's list of your power-ups still held the boxes of the
   race before.
+- **Races:** behind the finish line you no longer drive after a repeated race (*Rennen wiederholen*). From the second try on, the original game left the
+  steering to you there, in every mode.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
 - **Races:** after a kart is set back on the track, items hit it again as soon as it lands. With a high
   *Schwerkraft* or a large kart, it landed so early that the game missed it, and no item could
   hit it until its driver steered. A *Wurfloch*, *Fakebox* or *X-Feld* where a kart is set back stays

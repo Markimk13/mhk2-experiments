@@ -561,29 +561,46 @@ TP_MAGIC = 0x314C5032                                   # "2PL1"
 TP_POINTS, TP_START, TP_PICKS = TP_SAVE + 4, TP_SAVE + 12, TP_SAVE + 16
 assert TP_PICKS + 8 <= DAILY_ENTRY + 0xB4
 STR_TP_FMT = "data\\Phantom\\two-%d.mhk2"               # the best run of this round of player 1, 2
+# The open round in a file of its own, one dword per field: what runs, then the points and the starter from before it, then the round.
+STR_TPR_FILE = "data\\Phantom\\two-round.dat"
+TPR_FIELDS = ("magic", "version", "state", "points1", "points2", "start", "phase", "seed", "preset", "time1", "time2", "char1", "char2")
+TPR_MAGIC = 0x31525054                                  # "TPR1"
+TPR_WAITS, TPR_TURN, TPR_NONE = range(3)                # the second player has not begun; a turn runs, or is over but not booked; no round
+OPEN_EXISTING, OPEN_ALWAYS = 3, 4
 FTOL = 0x0056055C                                       # st0 -> eax, cut (what TIME_TEXT cuts the hundredths with)
 # Its items: 0..3 the points, what comes next, two lines below the values (the times of both, in the places of the medals and the best
 # time); CHL_ITEM_* as on the other pages; the button of the reset, an empty label (LV_ITEM_PAGER); then the offers, or the preset as a label.
 TP_ITEM_RESET = CHL_ITEM_DRIVER + 1
 assert TP_ITEM_RESET == LV_ITEM_LIST
-# The middle button beside "Seed eingeben" ("Neue Strecke") and without it ("Runde abbrechen"), "Nächste Runde": a little beside CH_X_BOTTOM,
+# The middle button beside "Seed eingeben" ("Neue Strecke") and without it ("Aufgeben"), "Nächste Runde": a little beside CH_X_BOTTOM,
 # so that these longer texts stay clear of their neighbours and of the edge
-TP_X_NEW, TP_X_ABORT, TP_X_ROUND = 28.0, -40.0, 225.0
+TP_X_NEW, TP_X_GIVEUP, TP_X_ROUND = 28.0, CH_X_BOTTOM[1], 225.0
 TP_Y_POINTS, TP_Y_STATUS, TP_Y_TIMES = 146, 196, (CH_Y_MEDALS, CH_Y_BEST)          # (the first two where the tabs and the lists are)
 # The clock: from the first green light of a turn on every frame counts (race_tick, in the race update behind its pause branch: no pause, no
 # loading), over the finish, the result pages and a restart. A countdown (or the camera before it) that still runs when the time is up
-# ends the turn as "Fertig" does (the race state's way out). Enter ends the wait of 4 s behind the finish line (+138h). A try of the second
+# ends the turn as "Fertig" does (the race state's way out). A try of the second
 # player that beats the first one's time ends the round (km_tpwon): behind that wait comes the way out in place of the result pages.
 RACE_TICK_HOOK, RACE_TICK_ORIG, RACE_TICK_BACK = 0x00406ADA, "39 AF 18 01 00 00", 0x00406AE0
 RACE_LEAVE = 0x00406A5D                                 # phase 3, the fade, the main menu; esi = 1.0
 PAGE_OVERLAY, PAGE_RLIST = 0x0E, 0x0F                   # the result overlay, the result list
 RACE_PHASE, RACE_FINISH_WAIT, RACE_MENU = 0x118, 0x138, 0x144
-TP_SKIP_Y = 536.0                                       # "Überspringen" behind the finish line, in the middle at the bottom
+# The button behind the finish line in every challenge (race_state.py), in the middle at the bottom, during the wait of 4 s there (+138h) without
+# its first half second: "Rennen wiederholen", as on the pause page (RACE_REPEAT), or "Fertig" when two players have no other try.
+RACE_REPEAT = 0x00406A39
+RACE_FINISH_TIME, RACE_PRESS_GUARD, RACE_BTN_Y = 4.0, 0.5, 536.0
+# The hand-over of a kart to the computer at the finish line, and the keys of the views (fn REAR_POLL, the game asks them in phase 2 only)
+FINISH_AI_HOOK, FINISH_AI_ORIG = 0x00406CA6, "85 C0 0F 85 A0 00 00 00"
+FINISH_AI_NEW, FINISH_AI_HAVE, FINISH_AI_NOT = 0x00406CAE, 0x00406CD7, 0x00406D4E      # no planner yet, one to use (eax), nothing to do
+HUMAN_VT = 0x00598D50                                   # the controller of a player
+CAR_CONTROLLER, CAR_STATE, CAR_LOOKS_BACK = 0x1F4, 0x2D0, 0x31D
+REAR_POLL = 0x004032B0
+REAR_CAM_HOOK, REAR_CAM_ORIG, REAR_CAM_BACK, REAR_CAM_SKIP = 0x0040338B, "8B 06 8B 4F 28", 0x00403390, 0x004033CF
+REAR_PLAYER_HOOK, REAR_PLAYER_ORIG, REAR_PLAYER_BACK, REAR_PLAYER_SKIP = 0x0040330F, "55 8D 44 24 24", 0x00403314, 0x00403539
 TP_HUD_Y = 16.0                                         # the time left in the middle at the top (times the HUD's y scale)
 TP_R_Y = (210, 255, 300, 345)                           # the result: the time, the best one, the time left, the one to beat
 (TXT_TP_POINTS, TXT_TP_STARTS, TXT_TP_NEXT, TXT_TP_WINS, TXT_TP_TIE, TXT_TP_NOBODY, TXT_TP_TIME, TXT_TP_TIME_NONE,
- TXT_TP_RULES, TXT_TP_BROKEN, TXT_TP_NEW, TXT_TP_ABORT, TXT_TP_ROUND, TXT_TP_RESET, TXT_TP_CONF_TITLE, TXT_TP_CONF_INFO, TXT_TP_END,
+ TXT_TP_RULES, TXT_RACE_DONE, TXT_TP_NEW, TXT_TP_GIVEUP, TXT_TP_ROUND, TXT_TP_RESET, TXT_TP_CONF_TITLE, TXT_TP_CONF_INFO, TXT_TP_END,
  TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, TXT_TP_R_TIME, TXT_TP_R_BEST, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_BEAT, TXT_TP_P_HEAD,
  _) = range(1320, 1346)                                  # (1345: free)
 TXT_TP_HUD_BEAT = 1312                                  # 1312, 1313: the time to beat of player 1, 2
-TXT_TP_SKIP = 1317                                      # "Überspringen"
+TXT_RACE_AGAIN = 1317                                   # "Rennen wiederholen" behind the finish line (TXT_RACE_DONE: "Fertig")

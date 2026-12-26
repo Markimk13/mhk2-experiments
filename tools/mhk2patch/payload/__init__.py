@@ -61,7 +61,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
 from . import (
     advanced, changes, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_two, challenge_two_page, challenges, chars_list, classes, common, data,
     debug_hud, finish_times, gegner_ach, highscores, hud, items, items_list, kart_size, laps, limit, list_slots, logo, menu,
-    grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, stats,
+    grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, race_state, stats,
     stats_finish, stats_pages, tabs, tour, tuning_input, tuning_pages, update_check, variants, variants_page, water)
 from ..asm import Asm, emit_table
 from ..consts import HSV_ALL, KART_MEM, section_size
@@ -168,7 +168,10 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     challenge_level_page.emit_level_page(a)
     challenge_level_page.emit_level_input(a)
     challenge_two.emit_two(a)
+    challenge_two.emit_two_file(a)
     challenge_two.emit_two_race(a)
+    race_state.emit_views(a)
+    race_state.emit_race_tick(a)
     challenge_two_page.emit_two_page(a)
     challenge_two_page.emit_two_input(a)
     update_check.emit_update_check(a, version)

@@ -52,11 +52,11 @@ def emit_two_page(a):
     time_row(a, "tp_build_p2", TP_Y_TIMES[1])
     near(a, "jmp tp_build_buttons", "tp_build_rules:")
     add_text(a, TXT_TP_RULES, [], TP_Y_TIMES[0])
-    near(a, f"mov eax,{TXT_OPT_EMPTY}; cmp [ebp+{m('km_tpnote')}],0; je tp_build_note; mov eax,{TXT_TP_BROKEN}", f"tp_build_note:; mov edx,{TP_Y_TIMES[1]}; call tune_label", "tp_build_buttons:")
+    near(a, empty(TP_Y_TIMES[1]), "tp_build_buttons:")
     # 4..7: the four buttons, in the places they have on the other challenge pages; empty labels in place of the tabs there, the driver, the
     # button of the reset
     near(a, f"cmp {phase},{TP_FIRST}; je tp_build_seed; {empty(CH_Y_BOTTOM)}; jmp tp_build_middle", f"tp_build_seed:; mov eax,{TXT_CHL_SEED}; mov edx,{CH_Y_BOTTOM}; call tune_button; mov eax,{f32(CH_X_BOTTOM[0])}; call st_last_x",
-         f"tp_build_middle:; mov eax,{TXT_TP_NEW}; mov ecx,{f32(TP_X_NEW)}; cmp {phase},{TP_SECOND}; jb tp_build_middle_add; mov eax,{TXT_TP_ABORT}; mov ecx,{f32(TP_X_ABORT)}; je tp_build_middle_add; {empty(CH_Y_BOTTOM)}; jmp tp_build_next",
+         f"tp_build_middle:; mov eax,{TXT_TP_NEW}; mov ecx,{f32(TP_X_NEW)}; cmp {phase},{TP_SECOND}; jb tp_build_middle_add; mov eax,{TXT_TP_GIVEUP}; mov ecx,{f32(TP_X_GIVEUP)}; je tp_build_middle_add; {empty(CH_Y_BOTTOM)}; jmp tp_build_next",
          f"tp_build_middle_add:; push ecx; mov edx,{CH_Y_BOTTOM}; call tune_button; pop eax; call st_last_x",
          f"tp_build_next:; mov eax,{TXT_NEXT}; mov ecx,{f32(CH_X_BOTTOM[2])}; cmp {phase},{TP_RESULT}; jne tp_build_next_add; mov eax,{TXT_TP_ROUND}; mov ecx,{f32(TP_X_ROUND)}", f"tp_build_next_add:; push ecx; mov edx,{CH_Y_BOTTOM}; call tune_button; pop eax; call st_last_x",
          f"mov eax,{TXT_BACK}; mov edx,{CH_Y_BACK}; call tune_button", *([empty(CH_Y_BACK)] * CH_TABS),
@@ -111,12 +111,13 @@ def emit_two_input(a):
          f"cmp eax,{CHL_ITEM_DRIVER}; jne tp_update_nodrv; call ch_tab_key; je tp_update_to_next; jmp tp_update_out", "tp_update_nodrv:", *(f"cmp eax,{item}; je {to}" for item, to in (
             (CHL_ITEM_SEED, "chl_update_seed"), (CHL_ITEM_DELETE, "tp_update_new"), (CHL_ITEM_NEXT, "tp_update_go"), (CHL_ITEM_BACK, "ch_update_back"), (TP_ITEM_RESET, "tp_update_reset"))),
          "jmp tp_update_out",
-         # "Neue Strecke", or "Runde abbrechen" before the second player has driven
-         f"tp_update_new:; xor edi,edi; cmp {phase},{TP_FIRST}; je tp_update_round; inc edi", f"tp_update_round:; call tp_new; mov [ebp+{m('km_tpnote')}],edi; call play_toggle; mov eax,{SEL}; jmp tp_update_show",
+         # "Neue Strecke" before anybody has driven, or "Aufgeben" of the second player
+         f"tp_update_new:; cmp {phase},{TP_FIRST}; jne tp_update_giveup; call tp_new; call play_toggle; mov eax,{SEL}; jmp tp_update_show",
+         f"tp_update_giveup:; call tp_return; call play_toggle; mov eax,{CHL_ITEM_NEXT}; jmp tp_update_show",
          f"tp_update_reset:; mov [ebp+{m(CONF_KIND)}],{CONF_TP_RESET}")
     ch_page(a, PAGE_CONF)
     near(a, "jmp tp_update_out", f"tp_update_go:; cmp {phase},{TP_RESULT}; jne tp_update_race; call tp_new; call play_toggle; mov eax,{CHL_ITEM_NEXT}; jmp tp_update_show",
-         f"tp_update_race:; call tp_clock; mov [ebp+{m('km_tpnote')}],0; mov [ebp+{m('km_chpage')}],{PAGE_TP}; mov ecx,esi")
+         f"tp_update_race:; call tp_clock; mov [ebp+{m('km_chpage')}],{PAGE_TP}; mov ecx,esi")
     a.call(START_RACE)
     ins(a, "jmp. tune_out")
 
@@ -129,7 +130,7 @@ def emit_two_input(a):
     ch_page(a, PAGE_TP)
     ins(a, "jmp. tune_out")
     # The question before the reset (conf_update): the points go to zero, player 1 starts. Both answers lead back to the button.
-    near(a, "tp_reset:", *(f"mov [ebx+{off}],0" for off in (TP_POINTS, TP_POINTS + 4, TP_START)), "call tp_draw; call play_toggle", "tp_reset_no:")
+    near(a, "tp_reset:", *(f"mov [ebx+{off}],0" for off in (TP_POINTS, TP_POINTS + 4, TP_START)), f"mov eax,{TPR_NONE}; call tp_store; call tp_draw; call play_toggle", "tp_reset_no:")
     ch_page(a, PAGE_TP)
     ch_select(a, TP_ITEM_RESET)
     ins(a, f"mov {prev},{TP_ITEM_RESET}; jmp. tune_out")
