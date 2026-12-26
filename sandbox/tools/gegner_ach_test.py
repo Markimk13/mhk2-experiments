@@ -18,7 +18,7 @@ parts (default all): rival pros david hundred reset look
   Tempo 100 %, a size 190 %, a character off, 200 cc: not.
 - reset: an old save (ACH4) with the old Tempo 200 % and three others: Tempo 200 %'s bit goes, the
   others and the counters stay, the marker becomes ACH5; a save of 1.12 drops it as before.
-- look: pictures of the page of achievements with each new one selected (earned and not), and with
+- look: pictures of the page of achievements with each new one and Erzfeind selected (earned and not), and with
   the tuning class locked ("?"). With an English build (patch_200cc.py --lang en) the texts are English.
 
 <build dir>: a patcher output. The tool makes a test build of it (prep_class5.py) in a free game
@@ -292,7 +292,7 @@ def look(exe):
         earned = sum(1 << ACH[k] for k in ("hundred49", "david"))
         wi(g, ST["ach"], earned & 0xFFFFFFFF, earned >> 32)
         last = len(P.ACH_ORDER) - 1
-        for key in NEW:
+        for key in NEW + ("lapshit",):
             pos = P.ACH_POS[key]
             g.page(0)
             time.sleep(0.3)

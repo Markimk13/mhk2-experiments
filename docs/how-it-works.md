@@ -338,7 +338,7 @@ and 7700 bytes of data in a new section, `.mod200`.
     first slot. The three slots always add up to the race time. `km_lapx` keeps each of these laps for the human players.
   - *Display*: the HUD subtracts `km_lap0` and takes the text with the correct total. `laps_lines` writes the result page.
   - *Achievements*: a win counts with any number of laps. *Aufholjagd* needs `km_lap0` below 2, so at least two laps.
-    *Erzfeind* and *Geschenkesammler* need all 3 − `km_lap0` laps of the race.
+    *Erzfeind* and *Geschenkesammler* need all 3 − `km_lap0` laps of the race. *Erzfeind* also needs `km_lap0` at 0 or below, so at least three laps.
 - **The waits before a reset** (1.14: *Wasser / Abgrund*, *Streckenrand*, *Reset-Taste*). At the race start,
   `items_on` writes them into `km_reset`, three floats in seconds. They count in modes 1 and 3 only. In time
   trials and challenges they stay below 0, 0 and 0: the game's times.

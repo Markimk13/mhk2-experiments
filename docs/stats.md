@@ -84,7 +84,7 @@ The page lists the achievements in eight groups, in the order of this table:
 | Power-ups | *Power-up pro* (*Power-up-Profi*) | Use 100 power-ups. |
 | | *Power-up master* (*Power-up-Meister*) | Hit a kart with a power-up 500 times. |
 | | *Something for everyone* (*Jeder kriegt was*) | Hit every other kart with a power-up in one race. |
-| | *Arch enemy* (*Erzfeind*) | Hit the same kart in every lap of a race. |
+| | *Arch enemy* (*Erzfeind*) | Hit the same kart in every lap of a race of three or more laps. |
 | | *Make way!* (*Platz da!*) | Touch a kart while your blue light (*Blaulicht*) is on. The kart crashes or falls off the track within 4 seconds. |
 | | *Bounced off* (*Abgeprallt*) | A homing rocket (*Lenkrakete*) bounces off your shield (*Schutzschild*). |
 | | *Escaped* (*Entkommen*) | A homing rocket has locked onto you. It explodes at most 15 m from you and misses. Your shield and blue light are off, and you did not reset. |

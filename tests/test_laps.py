@@ -49,12 +49,14 @@ class Laps(unittest.TestCase):
             self.assertNotIn(K.TXT_HUD_LAPS + 3, t)                 # three laps: the game's own text 100
 
     def test_achievements_from_one_lap(self):
-        """Perfektes Rennen, Erzfeind and Geschenkesammler count with any number of laps (user 2026-12-26); only Aufholjagd needs two."""
-        for lang, two in (("de", "ab zwei Runden"), ("en", "two or more laps")):
+        """Perfektes Rennen and Geschenkesammler count with any number of laps, Aufholjagd needs two, Erzfeind three (user 2026-12-26: with
+        one lap, one hit would do)."""
+        for lang, two, three in (("de", "ab zwei Runden", "ab drei Runden"), ("en", "two or more laps", "three or more laps")):
             ach = TEXTS[lang]["ach"]
-            for key in ("perfect", "lapshit", "boxes"):
+            for key in ("perfect", "boxes"):
                 self.assertNotRegex(ach[key][1], "Runden|laps")
             self.assertIn(two, ach["comeback"][1])
+            self.assertIn(three, ach["lapshit"][1])
 
     def test_result_lines(self):
         # the lines of the overlay keep their distance and end above the winner's line (355) and "rs_line"

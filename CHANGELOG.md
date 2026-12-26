@@ -153,7 +153,7 @@ versions stay.
   preset, *Umbenennen* and *Löschen* join them. The pages of *Fahrer* and *Items* look the same.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Tuning class](docs/tuning-class.md#where-to-find-it)
 - **Championship:** the row *Runden* on the tab *Strecke* of *Erweitert* sets how many laps each race of a championship has,
-  from 1 to 5. The default is 3, as in the game. Achievements for a won race count with any number of laps, only *Aufholjagd* needs at least 2.
+  from 1 to 5. The default is 3, as in the game. Achievements for a won race count with any number of laps, only *Aufholjagd* needs at least 2 and *Erzfeind* (arch enemy) at least 3.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Advanced](docs/advanced.md#the-tab-track)
 - **Championship:** three more rows of the tab *Strecke* set how long a kart waits until it is back on the road:
   *Wasser / Abgrund* after a fall, *Streckenrand* at the border of the track, and *Reset-Taste* after your own

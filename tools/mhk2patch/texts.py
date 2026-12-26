@@ -206,7 +206,7 @@ TEXTS = {
                 "ch50": ("Herausforderer", "Fahre 50 Herausforderungen zu Ende."),
                 "perfect": ("Perfektes Rennen", "Gewinne ein Rennen in 150 cc bis 250 cc ohne Unfall und ohne Treffer."),
                 "allhit": ("Jeder kriegt was", "Triff in einem Rennen jedes andere Kart mit einem Power-up."),
-                "lapshit": ("Erzfeind", "Triff dasselbe Kart in jeder Runde eines Rennens."),
+                "lapshit": ("Erzfeind", "Triff dasselbe Kart in jeder Runde eines Rennens ab drei Runden."),
                 "escape": ("Entkommen", "Lass eine Lenkrakete, die Dich im Visier hat, höchstens %d m neben Dir explodieren:"
                            " ohne Schutzschild, Blaulicht und Zurücksetzen." % PU_ESCAPE_M),
                 "sniper": ("Scharfschütze", "Triff ein Kart mit einer Glibberkugel, die mindestens %d m weit geflogen ist."
@@ -225,7 +225,7 @@ TEXTS = {
                 "photo": ("Turbofinish", "Überhole in den letzten %d Sekunden eines Rennens mit der Turbodose zum Sieg."
                           % PHOTO_S),
                 "hundred49": ("Hundert gegen %d" % ACH_OPP, "Hole %d Punkte in einer Meisterschaft in 250 cc gegen %d"
-                              " Computer-Karts, sonst mit Gegner wie im Spiel." % (HUNDRED_POINTS, ACH_OPP)),
+                              " Computer-Karts, sonst ohne eigene Einstellungen." % (HUNDRED_POINTS, ACH_OPP)),
                 "pros": ("Profis", "Gewinne ein Rennen in 250 cc gegen %d Computer-Karts<br>mit der Vorlage Profis bei Pro Fahrer." % ACH_OPP),
                 "david": ("David gegen Goliath", "Gewinne ein Rennen einer Meisterschaft mit Größe %d %% gegen mindestens"
                           " %d Computer-Karts, alle mit Größe %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP))},
@@ -591,7 +591,7 @@ TEXTS = {
                 "ch50": ("Challenger", "Finish 50 challenges."),
                 "perfect": ("Perfect race", "Win a race in 150 cc to 250 cc without a crash and without a hit."),
                 "allhit": ("Something for everyone", "Hit every other kart with a power-up in one race."),
-                "lapshit": ("Arch enemy", "Hit the same kart in every lap of a race."),
+                "lapshit": ("Arch enemy", "Hit the same kart in every lap of a race of three or more laps."),
                 "escape": ("Escaped", "Let a homing rocket (Lenkrakete) that has locked onto you explode at most %d m from you,"
                            " without a shield, blue light or reset." % PU_ESCAPE_M),
                 "sniper": ("Sniper", "Hit a kart with a slime ball (Glibberkugel) that flew at least %d m." % PU_SNIPER_M),
@@ -609,7 +609,7 @@ TEXTS = {
                 "photo": ("Turbo finish", "Overtake for the win in the last %d seconds of a race, with a turbo can"
                           " (Turbodose) on." % PHOTO_S),
                 "hundred49": ("A hundred against %d" % ACH_OPP, "Score %d points in a 250 cc championship against %d"
-                              " computer karts, other settings as in the game." % (HUNDRED_POINTS, ACH_OPP)),
+                              " computer karts,<br>otherwise without custom settings." % (HUNDRED_POINTS, ACH_OPP)),
                 "pros": ("Pros", "Win a 250 cc race against %d computer karts<br>with the preset Pros of Per driver." % ACH_OPP),
                 "david": ("David and Goliath", "Win a championship race at size %d %% against at least %d computer karts,"
                           " all at size %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP))},
