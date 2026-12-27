@@ -1,6 +1,7 @@
 r"""Looks for shortcuts of a track from its files alone, without a recording (issue #41, point 9: a trial).
 
 usage: route_find.py <track 0..7> [--cell 2.5] [--min 0.3] [--known cuts.txt] [--out found.json]
+       route_find.py --routes <found.json> <track> <spec.json> [number ...]     the ways as routes for route_build.py (all, or by rank)
 
 1. The floor: the up-facing triangles of level.bsp on a grid of `cell` units, several floors per cell, each with the
    `material resistance` of its texture (objects.txt). Steep triangles of level.bsp and collision_objects.dff are walls,
@@ -267,7 +268,46 @@ def find(track, cell, least):
     return m, out
 
 
+def smooth(pts, rounds):
+    for _ in range(rounds):
+        pts = [pts[0]] + [tuple((a[c] + 2 * b[c] + d[c]) / 4 for c in range(3)) for a, b, d in zip(pts, pts[1:], pts[2:])] + [pts[-1]]
+    return pts
+
+
+def to_route(track, line, sp, way, name, lead=30.0, tail=62.0, side=30.0, brake=20.0):
+    """a way -> a route: a piece of the road before and behind it, smoothed, with speeds (bends: side units/s^2)"""
+    n, st = line.n, line.step
+    i0, i1 = int(round(way["k0"] * n)), int(round(way["k1"] * n))
+    pre = [line.pts[(i0 - k) % n] for k in range(int(lead / st), 1, -1)]
+    post = [line.pts[(i1 + k) % n] for k in range(2, int(tail / st) + 1)]
+    raw = pre + [tuple(p) for p in way["pts"]] + post
+    dense = []
+    for a, b in zip(raw, raw[1:]):                      # one point per 2 units, then the corners of the grid go
+        k = max(1, int(math.dist(a, b) / 2))
+        dense += [tuple(a[c] + (b[c] - a[c]) * j / k for c in range(3)) for j in range(k)]
+    pts = smooth(dense + [raw[-1]], 12)
+    v = []
+    for i, p in enumerate(pts):
+        a, b = pts[max(0, i - 3)], pts[min(len(pts) - 1, i + 3)]
+        la, lb, lc = math.dist(a[::2], p[::2]), math.dist(p[::2], b[::2]), math.dist(a[::2], b[::2])
+        cr = abs((p[0] - a[0]) * (b[2] - p[2]) - (p[2] - a[2]) * (b[0] - p[0]))
+        kap = 2 * cr / (la * lb * lc) if la * lb * lc > 1e-6 else 0
+        v.append(max(14.0, min(66.0, math.sqrt(side / kap) if kap > 1e-4 else 66.0)))
+    for i in range(len(v) - 2, -1, -1):
+        v[i] = min(v[i], math.sqrt(v[i + 1] ** 2 + 2 * brake * math.dist(pts[i], pts[i + 1])))
+    length = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
+    return dict(name=name, track=track, chance=1 / 3, vmin=0, entry=((i0 - int(lead / st)) % n) / n, tmax=round(length / 18 + 2, 1),
+                points=[[*p, w] for p, w in zip(pts, v)])
+
+
 def main():
+    if sys.argv[1] == "--routes":
+        found, track, out = json.load(open(sys.argv[2])), int(sys.argv[3]), sys.argv[4]
+        ln = Line(track, step=2.0)
+        sp = road_time(track, ln)[2]
+        pick = [int(x) for x in sys.argv[5:]] or range(len(found))
+        json.dump([to_route(track, ln, sp, found[k], "t%d-found-%d" % (track, k)) for k in pick], open(out, "w"))
+        return
     ap = argparse.ArgumentParser()
     ap.add_argument("track", type=int)
     ap.add_argument("--cell", type=float, default=2.5)

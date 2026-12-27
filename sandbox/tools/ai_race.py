@@ -103,6 +103,8 @@ def main():
     ap.add_argument("--chars-on", default=None)   # "Pro Fahrer" on, "An" of the 7 characters as 0/1 digits (1.14, #41)
     ap.add_argument("--char-tempo", default=None)  # "Tempo" of the 7 characters (one value or 7, "std" = Standard), with "Pro Fahrer" (#41)
     ap.add_argument("--char-smart", default=None)  # "Verbessert" of the 7 characters as 0/1 digits, with "Pro Fahrer" (#41)
+    ap.add_argument("--routes", default=None)       # the routes of the computer karts (trial): one chance or 8, 0..255 (255 = the route's own)
+    ap.add_argument("--routes-file", default=None)  # with --routes: another geo_routes.inc for this run (not longer than the built one)
     ap.add_argument("--karts", type=int, default=None)  # the row "Computer-Karts": karts in the race, 7..50 (issue #16)
     ap.add_argument("--chars-preset", type=int, default=None)  # the chosen entry of the list of "Fahrer" (1 = Gleich schnell)
     a = ap.parse_args()
@@ -178,6 +180,25 @@ def main():
         else:
             w = [float(x) for x in a.watch.split(",")]
             r.write(va, bytes([1, 1, 1, 1, 1, 1, 0, 0]) + struct.pack("<f", w[0]) + (struct.pack("<f", -w[1]) if len(w) > 1 else b""))
+    if a.routes is not None:                           # the shortcuts (geo_driver.asm, "Routes"): per kart number 0..6 and 7+
+        import geo_params as G
+        import route_build as RB
+        va = G.routes_va(exe)
+        ch = [int(x) for x in a.routes.split(",")]
+        ch = ch * 8 if len(ch) == 1 else ch
+        assert len(ch) == 8, "--routes: one chance or eight"
+        built = len(RB.read_inc()) + 16
+        if a.routes_file:
+            blob = RB.read_inc(a.routes_file)
+            assert len(blob) + 16 <= built, "--routes-file: %d bytes, room for %d" % (len(blob) + 16, built)
+            r.write(G.routes_data_va(exe), blob + bytes(16))
+        rt_at, at = {0: 0}, G.routes_data_va(exe)      # the header's address -> 1, 2, ... in the file's order
+        for k, q in enumerate(RB.decode(RB.read_inc(a.routes_file) if a.routes_file else RB.read_inc())):
+            rt_at[at] = k + 1
+            at += 16 + 8 * len(q["points"])
+        r.write(va + 4, bytes(ch))
+        r.write(va, bytes([1]))
+        print("routes: chances %s, %s" % (ch, a.routes_file or "as built"), flush=True)
     # the switch's marker bytes; always written, because the game stores them in settings.dat
     # when a race starts and the next run would inherit them
     r.write(r.gp + 0x4D, b"60F" if a.physics60 else b"OFF")     # on unless "OFF" (1.14)
@@ -340,12 +361,13 @@ def main():
             surf = [struct.unpack_from("<i", w, k * 0x84 + 0x14)[0] for k in range(4)]
             rows.append((rt, i, mass[i], x, y, z, vx, vy, vz, m[0], m[1], m[2], m[8], m[9], m[10], *wheels,
                          knum[i], prog, cl[3], cl[0], cl[1], cl[2], f32(h, c + 0x22C), f32(h, c + 0x224),
-                         *surf, m[4], m[5], m[6], H.u32(h, c + 0x29C), active))
+                         *surf, m[4], m[5], m[6], H.u32(h, c + 0x29C), active)
+                        + (() if a.routes is None else (rt_at.get(H.u32(h, ctls[i] + 0xCC), -1), f32(h, ctls[i] + 0xD0)) if ctls[i] else (0, 0.0)))
     else:
         raise SystemExit("race clock stopped (paused?)")
     with open(a.out, "w") as f:
         f.write("t,kart,mass,x,y,z,vx,vy,vz,fx,fy,fz,sx,sy,sz," + ",".join(f"c{k},load{k}" for k in range(4))
-                + ",knum,prog,allow,thr,brk,steer,lat,pathprog,surf0,surf1,surf2,surf3,ux,uy,uz,cstate,pu\n")
+                + ",knum,prog,allow,thr,brk,steer,lat,pathprog,surf0,surf1,surf2,surf3,ux,uy,uz,cstate,pu" + (",route,rts" if a.routes is not None else "") + "\n")
         for row in rows:
             f.write(",".join("%.5f" % v if isinstance(v, float) else str(v) for v in row) + "\n")
     if a.cans:
