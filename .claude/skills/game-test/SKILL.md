@@ -22,7 +22,8 @@ patcher code is used, run the skill [patch-check](../patch-check/SKILL.md).
 
 ## 2. Run the checks
 
-`jobs.py` runs the checks as small jobs, three at a time, each in its own game folder. A job is
+`jobs.py` runs the checks as small jobs, up to six at a time, each in its own game folder; the
+groups that measure driving (races, straight) come last, three at a time. A job is
 one classtest or ghosttest scenario, one race set or one straight run. Each worker takes the
 longest job left, using the times of earlier runs (`runs\jobtimes.json`).
 
@@ -73,10 +74,14 @@ start a game exe another way. It keeps these rules:
 - One game per game folder, because a game writes `settings.dat`, `log.txt` and
   `data\Phantom` there. A test claims its folder with a lock file (`.claim.lock`) that Windows
   frees when the test process ends. `ghosttest.py` and `classtest.py` take the first free one
-  of `game`, `game2`, `game3` (`MHK2_GAME=game2` picks one).
+  of `game`, `game2` .. `game6` (`MHK2_GAME=game2` picks one).
 - Nothing starts while the user's real game runs.
-- At most `MHK2_MAX_GAMES` test games (default 3) on the whole PC, all sandboxes and worktrees
-  together.
+- At most `MHK2_MAX_GAMES` test games (default 6 since 2026-12-27, 3 before; the user agreed) on the
+  whole PC, all sandboxes and worktrees together.
+- **What measures (speeds, lap times, medal paces, FPS) runs with at most three games on the PC:** set
+  `MHK2_MAX_GAMES=3` for it, and start nothing else beside it. Six games fill the small graphics chip
+  the games run on (98 %), and 4 of 15 straight runs came out wrong, one top speed as 1380 km/h.
+  Checks of menus, texts, files and rules may run six at a time.
 - A build that still has the single-instance lock (an old build, the original exe) runs alone,
   after 40 s without any game.
 - One start at a time on the whole PC, until the game reaches its menu.

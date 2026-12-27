@@ -41,7 +41,7 @@ import harness as H
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SANDBOX = os.path.dirname(HERE)
-MAX_GAMES = int(os.environ.get("MHK2_MAX_GAMES", "3"))
+MAX_GAMES = int(os.environ.get("MHK2_MAX_GAMES", "6"))
 QUIET = 40                                  # seconds of no game before a build with the lock starts
 
 LOCK_VA = 0x0046F3AC                        # call InstanceLock (file offset == rva - 0x400000 here)

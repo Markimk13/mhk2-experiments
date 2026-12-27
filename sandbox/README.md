@@ -69,7 +69,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 
 - `paths.py` (where the game files are: `local.json`)
 - `setup_sandbox.py` (rebuilds `output\`, `work\` and `game\`)
-- `jobs.py` (all checks or a part, as small jobs on three game folders at once)
+- `jobs.py` (all checks or a part, as small jobs on up to six game folders at once; the groups that measure driving come last, on three)
 - `run_checks.sh` (the same for Git Bash)
 - `deploy_build.py` (run by the git hook `.githooks/post-commit`, which `--install` turns on per clone with `core.hooksPath`: after each commit on `main` builds the exe and copies it with `text-20.csv` into the game folders `local.json` names under `"deploy"`, `{"de": ..., "en": ...}`; only over an exe that is already patched, never while that game runs)
 - `sandbox_cleanup.py` (also run by `.githooks/post-commit`, at most once a day, in the background: deletes the sandbox entries unchanged for `delete_after_days` days, except its list `PROTECTED` and the paths in `keep`; settings in `local.json`, `"sandbox_cleanup": {"delete_after_days": 7, "keep": ["game_v11"]}`, 0 or missing = off; report in `cleanup.log`; without arguments it only lists what would go, `--delete` deletes now)

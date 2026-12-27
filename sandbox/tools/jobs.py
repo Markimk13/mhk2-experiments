@@ -1,4 +1,4 @@
-r"""The sandbox checks as small jobs, run by up to three workers at once (each in its own game folder).
+r"""The sandbox checks as small jobs, run by up to six workers at once (each in its own game folder).
 
 usage: py jobs.py <name> [selector ...] [--workers N] [--no-setup]
        py jobs.py --list [selector ...]
@@ -10,8 +10,10 @@ usage: py jobs.py <name> [selector ...] [--workers N] [--no-setup]
                 singles, straight, tune, classes, lift, ai), a job (classtest:tt250,
                 "tune:pull max", corners:200off m50, ...) or a prefix of job names (classtest:tune).
                 Several selectors add up.
-  --workers N   game folders used at once (default 3: game, game2, game3; MHK2_GAMES="game4
+  --workers N   game folders used at once (default 6: game, game2 .. game6; MHK2_GAMES="game4
                 game5" picks others). gameslot.py still keeps the PC-wide limit.
+                The groups that measure driving (races, straight) run after the others, three
+                at a time: six games fill the graphics chip, and the speeds came out wrong.
   --no-setup    skip setup_sandbox.py (test builds from output\) when the builds are current
   --list        show the jobs and their expected times, run nothing
 
@@ -47,6 +49,8 @@ JOINED = {"classtest": "classtest.log", "ghosttest": "ghosttest.log", "corners":
           "tune": "tune.log", "classes": "classes.log", "lift": "lift.log", "ai": "ai.log",
           "topspeed": "topspeed.log", "release": "release.log"}
 SUPER = {"races": ("corners", "singles"), "straight": ("tune", "classes", "lift", "ai", "topspeed")}
+MEASURE = ("corners", "singles") + SUPER["straight"]     # they measure speeds: never next to more than MEASURE_GAMES - 1 others
+MEASURE_GAMES = 3
 GUESS = {"classtest": 60, "ghosttest": 40, "corners": 60, "singles": 55, "tune": 16, "classes": 30, "lift": 40, "ai": 95, "topspeed": 45, "release": 30}
 
 
@@ -127,13 +131,16 @@ class Runner:
                 f.write("%s %s\n" % (time.strftime("%H:%M:%S"), text))
             print(text, flush=True)
 
-    def worker(self, folder):
+    def worker(self, folder, measure):
         env = dict(os.environ, MHK2_GAME=folder)
+        if measure:
+            env["MHK2_MAX_GAMES"] = str(min(MEASURE_GAMES, int(env.get("MHK2_MAX_GAMES", MEASURE_GAMES))))
         while True:
             with self.lock:
-                if not self.todo or os.path.exists(os.path.join(self.out, "stop")):
+                job = next((j for j in self.todo if (j.group in MEASURE) == measure), None)
+                if not job or os.path.exists(os.path.join(self.out, "stop")):
                     return
-                job = self.todo.pop(0)
+                self.todo.remove(job)
             self.log("%-6s start %s" % (folder, job.name))
             t0 = time.time()
             rc = 0
@@ -149,12 +156,13 @@ class Runner:
             self.log("%-6s done  %s (%.0f s%s)" % (folder, job.name, dt, "" if rc == 0 else ", exit code %d" % rc))
 
     def run(self):
-        threads = [threading.Thread(target=self.worker, args=(f,)) for f in self.folders]
-        for th in threads:
-            th.start()
-            time.sleep(0.5)
-        for th in threads:
-            th.join()
+        for measure, folders in ((False, self.folders), (True, self.folders[:MEASURE_GAMES])):
+            threads = [threading.Thread(target=self.worker, args=(f, measure)) for f in folders]
+            for th in threads:
+                th.start()
+                time.sleep(0.5)
+            for th in threads:
+                th.join()
 
 
 def joined_logs(out, jobs):
@@ -211,7 +219,7 @@ def summary(out, runner, jobs, minutes):
 
 def main():
     args = sys.argv[1:]
-    workers = 3
+    workers = 6
     if "--workers" in args:
         i = args.index("--workers")
         workers = int(args[i + 1])

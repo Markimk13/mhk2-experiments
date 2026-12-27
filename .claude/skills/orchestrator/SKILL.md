@@ -37,6 +37,23 @@ it with `set_session_title` when the skill starts, if the title doesn't have it 
 - **Follow-ups to a point already done** go to the session that built it (`SendMessage` with its
   `local_…` id), not to a new one. Several follow-ups in a row may be queued to the same session.
 
+## Overlap, tests, health (agreed with the user 2026-12-27)
+
+- **The next point reads while the one before tests.** Start it in the user's own turn with a brief that waits
+  for a signal file (`sandbox/<topic>/GO.txt`, see *Waiting for another orchestrator*); it reads and plans until then.
+  A session that waits counts as working, so the app does not wake the orchestrator when another one ends: start
+  a watcher on that one's hand-over file and transcript.
+- **Worktree: a trial with one package** (traps, package 8 of the challenges list). Only for a point that touches
+  other files than the one beside it. Its `sandbox/local.json` has absolute paths and no `deploy`; it commits on
+  its branch, the orchestrator merges when `main` is quiet and has it tested again. The test games of all
+  checkouts share the PC's limit; the point on `main` gets the larger part.
+- **Test what the change touches while building, the whole row once before the commit.**
+- **Flaky tests** go into the report and from there into `.claude/notes/mhk2-flaky-tests.md`. A session of its own
+  repairs them between two points, never inside one.
+- **Health check** after each larger round and before a release, read only, with a report to the user; what it finds
+  is cleaned up in a commit of its own: changes that do not belong to a commit's purpose, code, texts and tools
+  nobody needs any more, notes that no longer fit the code, the same thing built in two ways.
+
 ## Before the first brief
 
 - **Test video:** when the user says "see video of 17:22" or "my latest video", find it in the
@@ -59,7 +76,7 @@ it with `set_session_title` when the skill starts, if the title doesn't have it 
   feature, then the commit on `main` with `Refs #N` (the issue of the point; `Refs #41, #19` and
   so on).
 - The rules: read `CLAUDE.md` and `.claude/rules/patcher.md`; never touch the user's game folders
-  or `mhk2-originals/`; test games only through `gameslot.spawn`, at most three, never take
+  or `mhk2-originals/`; test games only through `gameslot.spawn`, at most six on the PC (three when it measures), never take
   focus, keys or the mouse; stop only its own processes; never run `deploy_build.py` or the hook
   by hand; open questions take the recommended option.
 - Which commits landed on `main` since the area was last touched, so it reads the current state.
@@ -172,7 +189,7 @@ when everything is ready to test (2026-12-20). When the orchestrator starts:
 
 ## Sandbox slots
 
-Leftover test games of a finished sub-session block the three slots. When a sub-session asks,
+Leftover test games of a finished sub-session block the slots. When a sub-session asks,
 check the process (`Get-CimInstance Win32_Process`: path under `sandbox\game*`, started
 by a session of this orchestrator) and stop it by its pid only then. Never stop the user's game.
 

@@ -58,7 +58,7 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
   save). Check screenshots for player names. See [Public release](.claude/notes/mhk2-public-release.md).
 - The user works on this PC while tests run. A test may not take the keyboard focus, send keys
   or move the mouse. Start test games only through the sandbox tools (`gameslot.spawn`): up to
-  three test games at once, each in its own game folder, never while the user's real game runs.
+  six test games at once (three when speeds or times are measured), each in its own game folder, never while the user's real game runs.
   Stop only processes you started. How: skill [game-test](.claude/skills/game-test/SKILL.md).
 - Nothing that can record or read along outside this project (keys, mouse, screen, windows, other
   programs, system-wide) without an explicit yes from the user before it starts. The question says what
@@ -97,4 +97,5 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
 - [Public release](.claude/notes/mhk2-public-release.md) – how the project became public (2026-11-22 to 2026-11-26), what never goes in, the game paths in `local.json`, the fixtures, the release zips (German / English texts), privacy checks before a commit.
 - [Notes live in the repo](.claude/notes/mhk2-notes-live-in-repo.md) – why this folder exists and how to keep it current.
 - [Exe physics constants](.claude/notes/exe-physics-constants.md) – gravity, time step and frame limit traced from the exe (older note, with corrections).
+- [Flaky and outdated tests](.claude/notes/mhk2-flaky-tests.md) – tests that fail without a fault in the patch, what was seen, how often; repaired in a session of its own between two packages.
 - [Sandbox and working tools](sandbox/README.md) – what is in `sandbox/`, how to rebuild it, the scripts, how to check new patcher code.
