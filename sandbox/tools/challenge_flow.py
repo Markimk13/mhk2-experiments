@@ -92,7 +92,7 @@ def date_text(day):
 
 
 def preset_name(k):
-    return TEXT.get(P.preset_text_id(k), P.TUNE_PRESETS[k][0])
+    return "Mix %d" % (k - P.CH_PRESET_MIX + 1) if k >= P.CH_PRESET_MIX else TEXT.get(P.preset_text_id(k), P.TUNE_PRESETS[k][0])
 
 
 def check(name, ok, detail=""):
@@ -174,11 +174,12 @@ def labels(build):
 
 
 def pick(g):
-    """(preset, driver) of the next random challenge: the choice in settings.dat (CH_PICK), else 250 cc and the player's driver."""
+    """(preset, driver) of the next random challenge: the choice in settings.dat (CH_PICK), else 250 cc and the player's driver.
+    CH_PRESET_MIX: a Mix, whichever."""
     v = g.u32(g.gp + P.CH_PICK)
     preset, char = (v & 0xFF, v >> 8 & 0xFF) if v >> 16 == P.CH_PICK_MAGIC else (P.TUNE_PRESET_DEFAULT, 0xFF)
     own = g.u32(P.CH_SAVE + 4 * P.CH_SWAP.index(0x58)) if g.u32(P.CH_ACTIVE) else g.u32(g.gp + 0x58)
-    return preset if preset < P.CH_N_PRESETS else P.TUNE_PRESET_DEFAULT, char if char < 7 else own
+    return preset if preset in P.CH_PRESET_ORDER else P.TUNE_PRESET_DEFAULT, char if char < 7 else own
 
 
 def put_pick(g, preset, char):
@@ -207,7 +208,7 @@ def medals_check(g, seed, where, day=0):
     got = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
     want = P.challenge_medals(seed, day, i32(g, P.CH_PRESET))
     track, preset = i32(g, g.gp + 0x20) if not seed else P.challenge_draw(seed, day, i32(g, P.CH_PRESET))[0], i32(g, P.CH_PRESET)
-    none = preset >= 0 and not P.CH_PACE_PRESET[track][preset]                # a pair without medals
+    none = 0 <= preset < P.CH_PRESET_MIX and not (P.CH_PACE_PRESET[track] + (0,))[preset]     # a pair without medals, Maximale Energie
     check("%s: the medal times match challenge_medals() and %s" % (where, "are 0 (a pair without medals)" if none else "rise gold < silver < bronze"),
           all(abs(a - b) < 1e-4 for a, b in zip(got, want)) and (got == (0, 0, 0) if none else 0 < got[0] < got[1] < got[2]),
           "game %s, python %s" % (["%.2f" % x for x in got], ["%.2f" % x for x in want]))
@@ -297,20 +298,22 @@ def to_main(g):
 def many_draws(g, n):
     bad, unmixed = [], []
     for k in range(n):
-        put_pick(g, k % P.CH_N_PRESETS, k % 7)
+        preset = P.CH_PRESET_ORDER[k % len(P.CH_PRESET_ORDER)]
+        put_pick(g, preset, k % 7)
         t0 = ticks()
         draw(g, P.CH_ITEM_RANDOM, wait=0.3)
         t1 = ticks()
         seed = g.u32(P.CH_SEED0)
         if not any(P.challenge_random_seed(t) == seed for t in range(t0 - 50, t1 + 50)):
             unmixed.append(seed)
-        track, st, share, char, values = P.challenge_draw(seed, 0, k % P.CH_N_PRESETS, k % 7)
+        preset = P.challenge_mix_preset(seed) if preset == P.CH_PRESET_MIX else preset
+        track, st, share, char, values = P.challenge_draw(seed, 0, preset, k % 7)
         drawn = settings_of(g)
         got_set = i32(g, P.CH_SET)
         got = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
         ok = ((drawn["track"], drawn["char"], drawn["values"]) == (track, char, values)
-              and got_set == P.CH_SET_COUNT + k % P.CH_N_PRESETS
-              and all(abs(a - b) < 1e-4 for a, b in zip(got, P.challenge_medals(seed, 0, k % P.CH_N_PRESETS))))
+              and (i32(g, P.CH_PRESET), got_set) == (preset, preset ^ P.CH_PRESET_MIX)
+              and all(abs(a - b) < 1e-4 for a, b in zip(got, P.challenge_medals(seed, 0, preset))))
         if not ok or not 100000 <= seed <= 899999:
             bad.append(seed)
     check("%d more random draws, each with another preset and driver chosen, match challenge_draw() and the medals" % n, not bad, "seeds %s" % bad[:5])
@@ -346,8 +349,9 @@ def pause_check(g, out, daily, drawn, start, length):
               w("Zufällige Herausforderung") + ":" in head and "seed " + P.challenge_seed_text(seed) in head.lower()
               and (drawn["track"], drawn["char"], drawn["values"]) == (track, char, values), repr(head))
     preset = i32(g, P.CH_PRESET)
-    check("pause: no class, the name of the preset if it has one (%d)" % preset, not any(w("Klasse") + ":" in t for t in texts)
-          and ([t for t in texts if "%s:</color> %s<" % (w("Vorlage"), preset_name(preset)) in t] if preset >= 0 else not any(w("Vorlage") in t for t in texts)), repr(texts))
+    name = preset_name(preset if preset >= 0 else i32(g, P.CH_SET) ^ P.CH_PRESET_MIX)           # (a tuning set of a daily one: its Mix)
+    check("pause: no class, the name of the preset (%d)" % preset, not any(w("Klasse") + ":" in t for t in texts)
+          and any("%s:</color> %s<" % (w("Vorlage"), name) in t for t in texts), repr(texts))
     medals = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
     vals = next((t for t in texts if w("Gold") + ":" in t), "")
     check("pause: the three medal times", all(w(n) + ":</color> " + time_text(m) in vals

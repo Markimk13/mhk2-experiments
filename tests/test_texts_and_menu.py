@@ -31,7 +31,7 @@ NOT_SELECTABLE = {
         ("TXT_TOUR_TEXT0", K.TOUR_PAGES), ("TXT_TOUR_GOAL0", K.TOUR_STEPS + 3), ("TXT_TOUR_PICK0", len(K.TOUR_PRESETS)),
         "TXT_ERW_ROW_LABEL", "TXT_TRAP_HUD"],
     "challenges: the draw, the best time, the medals": [
-        ("TXT_CH_ROW2", K.CH_ROWS), "TXT_CH_P_PRESET", "TXT_CH_P_MEDALS_ON",
+        ("TXT_CH_ROW2", K.CH_ROWS), "TXT_CH_P_PRESET", "TXT_CH_P_MEDALS",
         "TXT_CH_DRAW", "TXT_CH_TOP_TWO", "TXT_CH_DRAW_SEED", "TXT_CH_DRAW_DATE", "TXT_CH_BEST", "TXT_CH_BEST_NONE", "TXT_CH_BEST_ANY",
         "TXT_CH_BEST_ANY_NONE", "TXT_CH_MEDALS", "TXT_LV_STATUS", "TXT_LV_STATUS_MONTH",
         "TXT_LV_WHY", "TXT_LV_PAUSE", range(K.TXT_CH_R_GOLD + 1, K.TXT_CH_R_NONE + 1)],
@@ -43,7 +43,7 @@ NOT_SELECTABLE = {
         "TXT_KART_PLACE", "TXT_RS_TT", "TXT_RS_RACE"],
     "lines on the pause page": [
         "TXT_PAUSE_VALUES", "TXT_PAUSE_PLAIN", "TXT_PAUSE_TUNING", "TXT_PAUSE_LINES", "TXT_ERW_ROW_HINT", "TXT_ERW_ROW_GAP", "TXT_TAB_KEYS", range(K.TXT_HOT0 + 1, K.TXT_HOT0 + 8), "TXT_TOP_PAUSE",
-        "TXT_CH_P_DAILY", "TXT_CH_P_DAILY_NONE", "TXT_CH_P_RANDOM", "TXT_CH_P_DRAW", "TXT_CH_P_MEDALS", "TXT_CH_VALUES", "TXT_CH_TOP"],
+        "TXT_CH_P_DAILY", "TXT_CH_P_DAILY_NONE", "TXT_CH_P_RANDOM", "TXT_CH_P_DRAW", "TXT_CH_VALUES", "TXT_CH_TOP"],
 }
 # Its arrows are its own, at full size; the menu's go to <marker> tags too small to see (texts.py).
 SCALED_SPECIAL = {K.TXT_RES_PAGE}

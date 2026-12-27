@@ -14,7 +14,7 @@ folder, puts the build's text-20.csv there, writes a list of saved challenges (s
 times, so their best-time column has medal colours) and restores the fixtures before and after.
 
 Pictures in <out dir>: 21-stats.png, 22-achievements.png, 20-challenge-saved.png,
-18-challenge-page.png (a random draw with the preset "Rakete" and the driver Pumpkin) (the names of
+18-challenge-page.png (three offers, a Mix and the driver Pumpkin chosen) (the names of
 the files in screenshots/), and the questions of the two resets (conf-stats.png, conf-ach.png). The stats block is written into the running game; the game's own
 check then adds the achievements whose thresholds the numbers reach.
 """
@@ -147,8 +147,9 @@ def run(g, out, ach_sel, only_ach=False, only_ch=False, only_race=False):
 
 
 def challenge_page(g, out, driver=3, preset=5):
-    """18-challenge-page.png: the challenge page after a random draw: the seed's three offers, the second one and Pumpkin chosen
+    """18-challenge-page.png: the challenge page with a seed whose three offers have a Mix: the second one and Pumpkin chosen
     (preset: the choice of "all presets", not seen)."""
+    import challenge_presets as CP
     F.put_pick(g, preset, driver)
     g.write(g.gp + P.CH_MODE, struct.pack("<I", P.CH_MODE_OFFERS))
     g.page(0)
@@ -157,6 +158,7 @@ def challenge_page(g, out, driver=3, preset=5):
     time.sleep(0.5)
     F.press(g, P.MODE_ITEM_CH)
     F.draw(g, P.CH_ITEM_RANDOM, wait=1.0)
+    CP.seed_page(g, next(s for s in range(341720, 350000) if P.challenge_random_offers(s)[1] >= P.CH_PRESET_MIX))
     F.press(g, P.CH_ITEM_OFFER0 + 1, wait=1.0)
     g.write(g.menu + 0x148, struct.pack("<i", P.CH_ITEM_NEXT))
     time.sleep(0.5)

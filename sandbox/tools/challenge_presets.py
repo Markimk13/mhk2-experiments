@@ -1,6 +1,6 @@
 """The preset and the driver of a random challenge (patch 1.14, issue #45) in a sandbox game (no keyboard, focus or mouse of the user).
 
-usage: challenge_presets.py <build dir> <out dir> [look] [keys] [race] [medals] [pairs] [nomedal] [old] [gone] [days]     (all without a word)
+usage: challenge_presets.py <build dir> <out dir> [look] [keys] [race] [medals] [pairs] [nomedal] [old] [gone] [days] [mix] [most]     (all without a word)
 
 <build dir>: a build of the working tree, German or English (a folder with "_en" in its name). Pictures in <out dir>.
 
@@ -17,9 +17,12 @@ pairs:  the medals of the pairs measured last (Schwergewicht on Fabrik, Glatteis
 nomedal: a pair of preset and track without a lap time: no medals anywhere. Since 1.14-pre260 every pair has one, so the test sets the
         lap time of Glatteis on Bergwerk to 0 in the running game.
 old:    what builds before this left behind (challenges3.dat, the marker DAY3, phantoms): nothing of it shows.
-gone:   a preset that no challenge has (Maximale Energie, since 1.14-pre232; a damaged number) as the kept choice and in the list: 250 cc,
+gone:   a preset that no challenge has (an own one of the tuning class, a damaged number) as the kept choice and in the list: 250 cc,
         without its time and phantom; such an entry is deleted with its phantom.
 days:   30 days whose daily draw skipped the place of Maximale Energie and 30 others, drawn by the game as entries of the list, against Python.
+mix:    the Mix at the end of the presets: the seed's first one, R and coming back give the next ones, a typed seed and a new one start again,
+        driver, Q / E, saved, opened from the list, race, result, pause page.
+most:   Maximale Energie: chosen, no medals on any page, saved, raced, its time and phantom there again.
 """
 import os
 import shutil
@@ -40,8 +43,10 @@ import pause_look as PL
 
 P, check, press, i32, f32 = F.P, F.check, F.press, F.i32, F.f32
 PRESET, DRIVER, MODE = P.CH_ITEM_ROW0, P.CH_ITEM_ROW0 + 1, P.CH_ITEM_MODE
-NAMES = [P.TUNE_PRESETS[k][0] for k in P.CH_PRESETS]         # the presets that a challenge may have
-GONE = len(NAMES)                             # Maximale Energie: has a number, but is none of them
+NAMES = [n for n, _ in P.TUNE_PRESETS]        # the named presets that a random challenge may have
+MIX = P.CH_PRESET_MIX                         # this and the 63 numbers behind it: the Mixes
+MOST = P.CH_N_PRESETS                         # Maximale Energie: only on Zufall, without medals
+GONE = len(NAMES)                             # the first own preset of the tuning class: has a number, but is no challenge's
 LONG = NAMES.index("Schwergewicht")
 DEFAULT = P.TUNE_PRESET_DEFAULT
 MAXI = 0x2AC                                  # Car: the phantom's flag
@@ -56,11 +61,24 @@ def drawn(g):
     return i32(g, P.CH_PRESET), g.u32(g.gp + 0x58), F.settings_of(g)["values"]
 
 
+def name_of(k):
+    return "Mix %d" % (k - MIX + 1) if k >= MIX else NAMES[k]
+
+
+def values_of(k):
+    return P.challenge_values(k ^ MIX)
+
+
+def place(k):
+    """The entry of the row "Vorlage" that preset k has: one for all the Mixes."""
+    return min(k, MIX)
+
+
 def is_drawn(g, what, preset, char, seed=None):
     got, day = drawn(g), g.u32(P.CH_DAY)
-    check("%s: %s, %s%s" % (what, NAMES[preset], F.CHARS[char], ", seed %d" % seed if seed else ""),
-          got == (preset, char, P.TUNE_PRESETS[preset][1]) and seed in (None, g.u32(P.CH_SEED0)) and day == 0
-          and i32(g, P.CH_SET) == P.CH_SET_COUNT + preset, "%r, seed %d" % (got, g.u32(P.CH_SEED0)))
+    check("%s: %s, %s%s" % (what, name_of(preset), F.CHARS[char], ", seed %d" % seed if seed else ""),
+          got == (preset, char, values_of(preset)) and seed in (None, g.u32(P.CH_SEED0)) and day == 0
+          and i32(g, P.CH_SET) == preset ^ MIX, "%r, seed %d" % (got, g.u32(P.CH_SEED0)))
 
 
 def side(g, key, wait=0.25):
@@ -96,16 +114,17 @@ def after(at, was, k):
 
 
 def choose(g, preset, char):
-    """On Zufall: the preset and the driver with the left or right key (the rows stop at both ends)."""
+    """On Zufall: the preset (MIX: whichever Mix comes) and the driver with the left or right key (the rows stop at both ends)."""
     g.write(g.menu + 0x150, struct.pack("<f", 1e-6))            # a mouse moved before lets go (it is shown for 3 s)
     time.sleep(0.05)
-    for item, want, n, at in ((PRESET, preset, len(NAMES), 0), (DRIVER, char, 7, 1)):
+    for item, want, n, at in ((PRESET, place(preset), len(P.CH_PRESET_ORDER), 0), (DRIVER, char, 7, 1)):
         TB.put(g, item)
         order = P.CH_PRESET_ORDER if at == 0 else tuple(range(7))
         for _ in range(n):
-            if drawn(g)[at] == want:
+            now = place(drawn(g)[at])
+            if now == want:
                 break
-            side(g, "right" if order.index(drawn(g)[at]) < order.index(want) else "left", 0.15)
+            side(g, "right" if order.index(now) < order.index(want) else "left", 0.15)
 
 
 def look(g, out, build):
@@ -183,12 +202,12 @@ def keys(g, out, build):
     check("Enter on the active tab: the preset", C.sel(g) == PRESET, repr(TB.where(g)))
     seed = g.u32(P.CH_SEED0)
     # left and right, to both ends and no further (menu rule 16)
-    for item, n, at, start in ((PRESET, len(NAMES), 0, DEFAULT), (DRIVER, 7, 1, own)):
+    for item, n, at, start in ((PRESET, len(P.CH_PRESET_ORDER), 0, DEFAULT), (DRIVER, 7, 1, own)):
         TB.put(g, item)
         got = []
         for _ in range(n):
             side(g, "right", 0.15)
-            got.append(drawn(g)[at])
+            got.append(place(drawn(g)[at]))
         check("item %d: right goes on to the last of %d and stops" % (item, n), got == [after(at, start, 1 + k) for k in range(n)], repr(got))
         got, last = [], after(at, start, n)
         for _ in range(n + 1):
@@ -464,6 +483,8 @@ def recorded(g):
 
 def preset_name(build, k):
     """The preset's name in the build's language."""
+    if k >= MIX:
+        return name_of(k)
     for line in open(os.path.join(build, "data", "MK2", "text-20.csv"), encoding="cp1252"):
         n, _, t = line.rstrip("\r\n").partition(";")
         if n.strip().strip('"') == str(P.preset_text_id(k)):
@@ -614,7 +635,7 @@ GONE_LIST = ((OTHER, DEFAULT, 8.88), (OTHER, GONE, 1.11), (SEED, GONE, 2.22), (5
 
 
 def gone_files():
-    """Maximale Energie kept as the choice, and in the list; an entry with a number that no preset has; their phantoms."""
+    """An own preset of the tuning class kept as the choice, and in the list; an entry with a number that no preset has; their phantoms."""
     raw = b"".join(struct.pack("<IIfiiiii", 0, seed, best, seed // 100000 - 1, 1200, 40, 250, 3 | 1 << 8 | preset + 1 << 16) for seed, preset, best in GONE_LIST)
     with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
         f.write(raw)
@@ -633,7 +654,7 @@ def gone(g, out, build, raw):
     size, name = P.CHL_ENTRY, preset_name(build, DEFAULT)
     check("the kept choice is loaded", g.u32(g.gp + P.CH_PICK) & 0xFF == GONE, "%X" % g.u32(g.gp + P.CH_PICK))
     TB.to_tab(g, P.CH_TAB_RANDOM)
-    is_drawn(g, "kept: Maximale Energie", DEFAULT, own)
+    is_drawn(g, "kept: an own preset", DEFAULT, own)
     check("... no time", f32(g, P.CH_BEST) == 0.0)
     g.shot(os.path.join(out, "gone_random.png"))
     TB.put(g, PRESET)
@@ -644,7 +665,7 @@ def gone(g, out, build, raw):
     TB.to_tab(g, P.CH_TAB_LIST)
     TB.to_entry(g, 3)                                          # (the newest one, the last row)
     text = [s for _, _, s in C.items(g)]
-    check("the four rows say 250 cc", sum("<halign left>" in s and name in s for s in text) == 4 and preset_name(build, GONE) not in " ".join(text), repr(text))
+    check("the four rows say 250 cc", sum("<halign left>" in s and name in s for s in text) == 4, repr(text))
     check("... only the real one has a time", [w for w in ("01:11", "02:22", "03:33") if any(w in s for s in text)] == [] and any("08:88" in s for s in text), repr(text))
     g.shot(os.path.join(out, "gone_list.png"))
     for k, (seed, preset, best) in enumerate(reversed(GONE_LIST)):
@@ -678,7 +699,7 @@ def skipped_days(n=30):
     for day in range(155586, 175586):
         track = P.challenge_daily_seed(day) // 100000 - 1
         new = P.challenge_day_tuning(day, track)
-        model.CH_DAY_PRESETS = P.CH_DAY_PRESETS + (GONE,)
+        model.CH_DAY_PRESETS = P.CH_DAY_PRESETS + (MOST,)
         (hit if P.challenge_day_tuning(day, track) != new else rest).append(day)
         model.CH_DAY_PRESETS = P.CH_DAY_PRESETS
         if len(hit) == n:
@@ -707,6 +728,144 @@ def days(g, out, build, all_):
     check("%d days in the list, half of them drew the place without a preset: as in Python" % len(all_), not bad and len(all_) == 60, repr(bad[:3]))
 
 
+def show(g, out, name):
+    time.sleep(0.4)
+    g.shot(os.path.join(out, name + ".png"))
+
+
+def mixes(seed, n):
+    got = [P.challenge_mix_preset(seed)]
+    while len(got) < n:
+        got.append(P.challenge_mix_preset(seed, got[-1]))
+    return got
+
+
+def mix(g, out, build):
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    choose(g, MIX, 2)
+    seed = g.u32(P.CH_SEED0)
+    is_drawn(g, "right to the end: the seed's first Mix", mixes(seed, 1)[0], 2, seed)
+    F.medals_check(g, seed, "a Mix")
+    TB.put(g, PRESET)
+    show(g, out, "mix_first")
+    side(g, "right")
+    is_drawn(g, "right again: the row stops there", mixes(seed, 1)[0], 2, seed)
+    want = mixes(seed, 9)
+    for k in want[1:7]:
+        hot(g, R)
+        is_drawn(g, "R: the next Mix", k, 2, seed)
+    show(g, out, "mix_r")
+    side(g, "left")
+    is_drawn(g, "left: the last one with a name", P.CH_PRESET_ORDER[-2], 2, seed)
+    side(g, "right")
+    is_drawn(g, "right: the next Mix", want[7], 2, seed)
+    TB.put(g, DRIVER)
+    side(g, "right")
+    is_drawn(g, "another driver: the same Mix", want[7], 3, seed)
+    press(g, P.CH_ITEM_SAVE)
+    for bit in (9, 8):
+        TB.tap(g, 1 << bit)
+        time.sleep(0.3)
+    check("Q / E and back: a new seed with its first Mix", drawn(g)[0] == mixes(g.u32(P.CH_SEED0), 1)[0] and g.u32(P.CH_SEED0) != seed, repr(drawn(g)))
+    TB.put(g, PRESET)
+    hot(g, DEL)
+    is_drawn(g, "Entf: 250 cc", DEFAULT, 3)
+    choose(g, MIX, 3)
+    seed_page(g, SEED)
+    want = mixes(SEED, 3)
+    is_drawn(g, "a typed seed: its first Mix", want[0], 3, SEED)
+    TB.put(g, PRESET)
+    hot(g, R)
+    is_drawn(g, "R there", want[1], 3, SEED)
+    seed_page(g, SEED)
+    is_drawn(g, "typed again: the first one again", want[0], 3, SEED)
+    TB.to_tab(g, P.CH_TAB_LIST)
+    TB.to_entry(g, 0)
+    is_drawn(g, "the saved Mix: seed and Mix", mixes(seed, 8)[7], 3, seed)
+    text = lines(g)
+    check("... its name in the row and beside the driver", sum(name_of(mixes(seed, 8)[7]) in t for t in text) >= 2, repr(text))
+    show(g, out, "mix_list")
+    # race, result, pause page
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    choose(g, MIX, 0)
+    seed_page(g, SEED)
+    a = want[0]
+    gold = F.medals_check(g, SEED, "the Mix")
+    start(g)
+    v, car = values_of(a), C.car_values(g)
+    want_ = {"grip": KART["grip"] * v[2] / 100, "gravity": KART["gravity"] * v[7] / 100, "diff ratio": 6 / (v[0] / 100)}
+    got = {k: car[k][0] if isinstance(car[k], tuple) else car[k] for k in want_}
+    check("the race has the values of %s" % name_of(a), all(abs(got[k] - want_[k]) < 0.01 for k in want_), "%r, wanted %r" % (got, want_))
+    m = recorded(g)
+    check("the race recorder's data", (m["preset"], m["set"], m["seed"]) == (a, a ^ MIX, SEED), repr(m))
+    t1, _ = run(g, 1.0)
+    time.sleep(1.0)
+    check("the result: gold", any("Gold" in t for t in F.overlay_texts(g)), repr(F.overlay_texts(g)))
+    show(g, out, "mix_result")
+    g.select(0)
+    time.sleep(0.8)
+    show(g, out, "mix_result_list")
+    save_result(g)
+    leave(g)
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    seed_page(g, SEED)
+    start(g)
+    go(g)
+    time.sleep(0.5)
+    check("again: its phantom", ghost(g)[0], repr(ghost(g)))
+    texts = [t for _, t in PL.items(g, PL.pause(g)[0])]
+    check("the pause page: the Mix and its medals", any(name_of(a) + "</scale>" in t for t in texts) and any(all(F.time_text(x) in t for x in gold) for t in texts), repr(texts))
+    show(g, out, "mix_pause")
+    G_kill_race(g)
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    check("a new game: the Mix is still the choice", drawn(g)[0] == mixes(g.u32(P.CH_SEED0), 1)[0], repr(drawn(g)))
+    seed_page(g, SEED)
+    check("the seed again: its best time", drawn(g)[0] == a and abs(f32(g, P.CH_BEST) - t1) < 1e-4, "%r %r" % (drawn(g), f32(g, P.CH_BEST)))
+
+
+def most(g, out, build):
+    lst = os.path.join(T.GAME, P.STR_CHL_FILE)
+    none = lambda: struct.unpack("<3f", g.read(P.CH_MEDALS, 12)) == (0, 0, 0)
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    choose(g, MOST, 0)
+    seed_page(g, SEED)
+    is_drawn(g, "chosen", MOST, 0, SEED)
+    check("no medals", none() and not any("Gold" in s for s in lines(g)), repr(lines(g)))
+    TB.put(g, PRESET)
+    show(g, out, "most_page")
+    start(g)
+    t1, state = run(g, 1.0)
+    time.sleep(1.0)
+    texts = F.overlay_texts(g)
+    check("the result: no medal, the driver cheers", state == 3 and not any("edaille" in t or "medal" in t or "Gold" in t for t in texts), repr(texts))
+    show(g, out, "most_result")
+    check("the stats: one challenge without a medal", F.ch_stats(g) == (1, 0, 0, 0, 1), repr(F.ch_stats(g)))
+    g.select(0)
+    time.sleep(1.0)
+    save_result(g)
+    leave(g)
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    seed_page(g, SEED)
+    start(g)
+    go(g)
+    time.sleep(0.5)
+    check("again: its phantom", ghost(g)[0], repr(ghost(g)))
+    texts = [t for _, t in PL.items(g, PL.pause(g)[0])]
+    check("the pause page: the preset, no medals", any(C.plain(preset_name(build, MOST)) in t for t in texts) and not any("Gold" in t for t in texts), repr(texts))
+    show(g, out, "most_pause")
+    G_kill_race(g)
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    is_drawn(g, "a new game: still the choice", MOST, 0)
+    seed_page(g, SEED)
+    check("its best time", abs(f32(g, P.CH_BEST) - t1) < 1e-4, "%r" % f32(g, P.CH_BEST))
+    press(g, P.CH_ITEM_SAVE)
+    check("saved with its number", entry(lst, 0)[7] >> 16 == MOST + 1, repr(entry(lst, 0)))
+    TB.to_tab(g, P.CH_TAB_LIST)
+    TB.to_entry(g, 0)
+    is_drawn(g, "the entry", MOST, 0, SEED)
+    show(g, out, "most_list")
+
+
 def main():
     build, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
@@ -719,7 +878,7 @@ def main():
     if "_en" in os.path.basename(os.path.normpath(build)):
         F.CHARS = tuple(next(t for t in [dict(P.text_overrides("en", "1.14", lines_only=True))])[P.TXT_CH_CHAR0 + k] for k in range(7))
     try:
-        for part in sys.argv[3:] or ("look", "keys", "race", "medals", "pairs", "nomedal", "old", "gone", "days"):
+        for part in sys.argv[3:] or ("look", "keys", "race", "medals", "pairs", "nomedal", "old", "gone", "days", "mix", "most"):
             print("==", part)
             T.restore()
             for f in os.listdir(T.PH):

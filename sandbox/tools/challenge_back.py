@@ -126,9 +126,10 @@ def order(g, out):
         for k in seq:
             g.write(g.menu + 0x148, struct.pack("<i", P.CH_ITEM_ROW0))
             TB.key(g, word)
-            got.append(i32(g, P.CH_PRESET))
+            preset = i32(g, P.CH_PRESET)
+            got.append(min(preset, P.CH_PRESET_MIX))
             text = [t for _, t in PL.items(g, g.menu)]
-            vals = model.values_list(P.TUNE_PRESETS[k][1], P.VALUES_CH, "de" if F.TEXT[P.TXT_CH_RETURN] == "Herausforderungen" else "en")
+            vals = model.values_list(model.challenge_values(preset ^ P.CH_PRESET_MIX), P.VALUES_CH, "de" if F.TEXT[P.TXT_CH_RETURN] == "Herausforderungen" else "en")
             if not any(t.startswith(vals) for t in text):
                 check("the values of preset %d" % k, False, "%r not in %r" % (vals, text))
             if word == "right":

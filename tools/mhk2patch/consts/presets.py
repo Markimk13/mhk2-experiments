@@ -47,12 +47,19 @@ TUNE_PRESETS = (
     ("Maximale Energie", (400, 1000, 400, 400, 400, 200, 800, 100)),   # 1.13: every kart value at its maximum
 )
 TUNE_PRESET_DEFAULT = 4         # "250 cc"
-# The presets that a challenge may have (#45), the one list for all of them: all but Maximale Energie, which makes no sense there
-# (user, 2026-12-24). The code compares with their number (CH_N_PRESETS), and the pace tables have a column for each, so they must be
+# The presets that a level, a daily challenge and an offer may have (#45), the one list for all of them: all but Maximale Energie, which
+# makes no sense there (user, 2026-12-24). The code compares with their number (CH_N_PRESETS), and the pace tables have a column for each, so they must be
 # the first ones of TUNE_PRESETS. Entries, phantoms and CH_PICK store the preset's number: never renumber them.
 CH_PRESETS = tuple(k for k, (name, _) in enumerate(TUNE_PRESETS) if name != "Maximale Energie")
 CH_N_PRESETS = len(CH_PRESETS)
 assert CH_PRESETS == tuple(range(CH_N_PRESETS)) and TUNE_PRESET_DEFAULT in CH_PRESETS
+# What a random challenge may have too when the player chooses it (user, 2026-12-27): Maximale Energie, without medals, and the 64 tuning
+# sets of the daily challenge as "Mix 1" to "Mix 64" (the set + 1), with the medals that were measured for them. A set has the number
+# CH_PRESET_MIX + set wherever a preset's number is kept (CH_PRESET, entries, phantoms); in CH_PICK CH_PRESET_MIX stands for whichever Mix
+# comes. Numbers behind CH_N_NAMED belong to the own presets of the tuning class.
+CH_N_NAMED, CH_PRESET_MIX = len(TUNE_PRESETS), 64
+assert CH_PRESET_MIX == CH_SET_COUNT                 # so CH_SET, the column of the pace tables, is the number ^ 64
+assert CH_PRESET_MIX + CH_SET_COUNT < 0xFF           # an entry has the number + 1 in a byte, CH_PICK_OWN is FFh
 # A daily one draws from those that are not slower than 150 cc (user, 2026-11-27: "too boring otherwise"). The draw takes a
 # number % 16 and again while it is no place of this list: the 16th was Maximale Energie, so the other days stayed as they were.
 CH_DAY_PRESETS = tuple(k for k in CH_PRESETS if TUNE_PRESETS[k][0] not in ("50 cc", "100 cc", "Federgewicht", "Schnecke"))
@@ -201,13 +208,13 @@ CH_PACE_OWN = {
 }
 # Pairs that do not work: per track the presets (bit k = preset k) with an average speed below 0.8 of the track's usual share
 # of the top speed (the karts crawl), or with a pace that is chance (laps of repeated races differ). The
-# daily challenge skips them; a random one may have them (the player's choice).
+# daily challenge and the offers skip them; a random one may have them (the player's choice).
 CH_PRESET_OUT = (0x00100, 0x10100, 0x00000, 0x00100, 0x00400, 0x10100, 0x00000, 0x00100)
 # Per track the drivers (bit = driver) that the daily challenge skips: the Schneemann on Sumpf (#44: 44 tries of the user, 3
 # finished, the best 21.00 s, the best pieces together 18.8 s, gold 16.80 s). No factor of the medals helps: the computer karts
 # do not see it, their Schneemann is among the fastest there, as everywhere (the drivers' factors differ by 1 to 2 % between tracks).
 CH_CHAR_OUT = (0, 0, 0, 0, 0, 0, 0, 1 << 4)
-# The three presets that a seed offers on Zufall: per track 32 rows of three presets, in the order of the page (challenge_offers).
+# The three presets of a level of a month and of a round of two players (Zufall draws its own, CH_RANDOM_KEY): per track 32 rows of three presets, in the order of the page (challenge_offers).
 # A frozen table and part of the draw: everybody sees the same three, also after a new measurement of the pace. Made by
 # offer_tables.py from CH_PACE_PRESET: the slowest of the three takes at most 10 % longer for a lap than the fastest, up to 15 %
 # only for a preset that would come up in fewer than three trios; at most one step of the cc ladder, and not both Rakete and
@@ -677,8 +684,9 @@ assert all(p == len(TUNE_PRESETS) + k for k, (p, c, _) in enumerate(PICK_ENTRIES
 
 # The order in which left and right on the row "Vorlage" step through the entries: as the page shows them.
 TUNE_ORDER = tuple(p for col in visual_columns([col for _, col in PICK_COLUMNS], PICK_X) for p in col if p != PICK_CHANGED)
-CH_PRESET_ORDER = tuple(p for p in TUNE_ORDER if p in CH_PRESETS)     # the row "Vorlage" of a random challenge goes the same way (user, 2026-12-24)
-assert sorted(CH_PRESET_ORDER) == list(CH_PRESETS)
+# the row "Vorlage" of a random challenge goes the same way (user, 2026-12-24), at its end the Mix
+CH_PRESET_ORDER = tuple(p for p in TUNE_ORDER if p < CH_N_NAMED) + (CH_PRESET_MIX,)
+assert sorted(CH_PRESET_ORDER) == [*range(CH_N_NAMED), CH_PRESET_MIX] and CH_N_NAMED + OWN_SLOTS <= CH_PRESET_MIX
 
 
 def pick_nav():

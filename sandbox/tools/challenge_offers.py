@@ -6,8 +6,8 @@ usage: challenge_offers.py <build dir> <out dir> [look] [seeds] [keys] [mouse] [
 <build dir>: a build of the working tree, German or English (a folder with "_en" in its name). Pictures in <out dir>.
 
 look:   both kinds of the page, each with every row and every offer selected; the longest names. Look at the pictures.
-seeds:  the table of the offers in the game, then one seed for each of its 32 rows on every track, typed in: the names on the
-        three buttons, the preset drawn, the medals as in Python (challenge_offers, challenge_medals).
+seeds:  32 seeds of every track, a third of them with a Mix, typed in: the names on the three buttons, the preset drawn, the medals as in
+        Python (challenge_random_offers, challenge_medals). challenge_seeds.py draws compares the offers of all seeds.
         seeds0, seeds1, seeds2: the same in three parts, to run side by side.
 keys:   up and down through every item, left / right round the three, Enter, R, Entf; the choice of the mode; a typed seed, Zufall
         again, Q / E; Täglich and Gespeicherte stay as they are; the choice is there after a restart of the game.
@@ -36,11 +36,12 @@ import ghosttest as T
 P, check, press, i32, f32 = F.P, F.check, F.press, F.i32, F.f32
 PRESET, DRIVER, MODE, OFFER0 = P.CH_ITEM_ROW0, P.CH_ITEM_ROW0 + 1, P.CH_ITEM_MODE, P.CH_ITEM_OFFER0
 GREEN = "<color 120 230 120 255>"
-NAMES = []
+NAMES = {}
+MIX = P.CH_PRESET_MIX
 
 
 def offers(g):
-    return P.challenge_offers(g.u32(P.CH_SEED0))
+    return P.challenge_random_offers(g.u32(P.CH_SEED0))
 
 
 def mode(g):
@@ -60,7 +61,7 @@ def is_offer(g, what, k, sel=None):
     o, char = offers(g), F.pick(g)[1]
     want = [NAMES[p] for p in o], [k]
     time.sleep(0.1)
-    ok = shown(g) == want and CP.drawn(g) == (o[k], char, P.TUNE_PRESETS[o[k]][1]) and mode(g) == 1 and g.u32(P.CH_DAY) == 0
+    ok = shown(g) == want and CP.drawn(g) == (o[k], char, CP.values_of(o[k])) and mode(g) == 1 and g.u32(P.CH_DAY) == 0
     check("%s: offer %d (%s)%s" % (what, k, NAMES[o[k]], "" if sel is None else ", item %d selected" % sel), ok and sel in (None, C.sel(g)),
           "%r, wanted %r; drawn %r; sel %d" % (shown(g), want, CP.drawn(g), C.sel(g)))
 
@@ -82,7 +83,7 @@ def look(g, out, build):
     for name, item in (("mode", MODE), ("preset", PRESET), ("driver", DRIVER)):
         TB.put(g, item)
         shot("free_" + name)
-    CP.choose(g, max(P.CH_PRESET_ORDER, key=lambda k: len(NAMES[k])), 2)
+    CP.choose(g, max(P.CH_PRESET_ORDER[:-1], key=lambda k: len(NAMES[k])), 2)
     TB.put(g, PRESET)
     shot("free_longest")
     set_mode(g, 1)
@@ -93,10 +94,14 @@ def look(g, out, build):
     TB.put(g, DRIVER)
     shot("offers_driver")
     # the widest rows of names
-    rows = sorted({(sum(len(NAMES[p]) for p in P.CH_OFFERS[t][r]), t, r) for t in range(8) for r in range(P.CH_OFFER_ROWS)}, reverse=True)[:3]
-    for n, (_, t, r) in enumerate(rows):
-        CP.seed_page(g, seed_of(t, r))
-        TB.put(g, OFFER0 + n)
+    some = [(P.challenge_random_offers(s), s) for s in range(100037, 900000, 13)]
+    wide = sorted(((sum(len(NAMES[p]) for p in o), s) for o, s in some), reverse=True)[:2]
+    # with a Mix: the widest rows with it at each place, and the Mix with the longest lines of values
+    long_ = max(range(MIX, MIX + P.CH_SET_COUNT), key=lambda k: len(P.values_list(CP.values_of(k), P.VALUES_CH, "de")))
+    wide += [max((sum(len(NAMES[p]) for p in o), s) for o, s in some if o[k] >= MIX) for k in range(3)] + [next((0, s) for o, s in some if o[2] == long_)]
+    for n, (_, s) in enumerate(wide):
+        CP.seed_page(g, s)
+        press(g, OFFER0 + n % 3, wait=0.4) if n % 3 else TB.put(g, OFFER0)
         shot("offers_wide_%d" % n)
         print("  ", shown(g))
     press(g, P.CH_ITEM_SAVE)
@@ -105,21 +110,16 @@ def look(g, out, build):
     shot("list")
 
 
-def seed_of(track, row):
-    return next(s for s in range((track + 1) * 100000 + 137, (track + 2) * 100000) if P.challenge_mix(s | P.CH_OFFER_KEY) % P.CH_OFFER_ROWS == row)
-
-
 def seeds(g, out, build, tracks=range(8)):
-    table = g.read(F.labels(build)["ch_offer_tab"], 768)
-    check("the table of the offers in the game", table == bytes(k for rows in P.CH_OFFERS for row in rows for k in row))
     TB.to_tab(g, P.CH_TAB_RANDOM)
     set_mode(g, 1)
     bad, n = [], 0
     for track in tracks:
-        for row in range(P.CH_OFFER_ROWS):
-            seed = seed_of(track, row)
+        some = [(track + 1) * 100000 + 137 + 311 * k for k in range(200)]
+        mixed = lambda s: max(P.challenge_random_offers(s)) >= MIX
+        for seed in [s for s in some if not mixed(s)][:21] + [s for s in some if mixed(s)][:11]:
             CP.seed_page(g, seed)
-            o = P.challenge_offers(seed)
+            o = P.challenge_random_offers(seed)
             for _ in range(10):                                  # (a busy PC draws the next picture late)
                 got = g.u32(P.CH_SEED0), shown(g), i32(g, P.CH_PRESET), struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
                 ok = got[:3] == (seed, ([NAMES[p] for p in o], [0]), o[0]) and all(abs(a - b) < 0.0101 for a, b in zip(got[3], P.challenge_medals(seed, 0, o[0])))
@@ -129,7 +129,7 @@ def seeds(g, out, build, tracks=range(8)):
             n += 1
             if not ok:
                 bad.append((seed, o, got))
-    check("%d typed seeds, one for each row of the tracks %s: the offers as in Python, the first one drawn, its medals" % (n, list(tracks)), not bad, "%d wrong %r" % (len(bad), bad[:3]))
+    check("%d typed seeds of the tracks %s: the offers as in Python, the first one drawn, its medals" % (n, list(tracks)), not bad, "%d wrong %r" % (len(bad), bad[:3]))
 
 
 def seeds0(*args):
@@ -312,8 +312,8 @@ def mouse(g, out, build):
 
 
 def race(g, out, build):
-    seed = CP.SEED
-    o = P.challenge_offers(seed)
+    seed = next(s for s in range(341720, 400000) if P.challenge_random_offers(s)[2] >= MIX and all(P.challenge_medals(s, 0, k)[0] for k in P.challenge_random_offers(s)))
+    o = P.challenge_random_offers(seed)                        # (the last one a Mix)
     lst = os.path.join(T.GAME, P.STR_CHL_FILE)
     TB.to_tab(g, P.CH_TAB_RANDOM)
     set_mode(g, 1)
@@ -327,7 +327,7 @@ def race(g, out, build):
         press(g, OFFER0 + k, wait=0.5) if k else None
         is_offer(g, "seed %d" % seed, k)
         CP.start(g)
-        v, car = P.TUNE_PRESETS[o[k]][1], C.car_values(g)
+        v, car = CP.values_of(o[k]), C.car_values(g)
         kart = CP.KART
         want = {"grip": kart["grip"] * v[2] / 100, "mass": kart["mass"] * v[3] / 100, "steering angle": kart["steering angle"] * v[5] / 100,
                 "downforce": kart["downforce"] * v[6] / 100, "gravity": kart["gravity"] * v[7] / 100, "diff ratio": 6 / (v[0] / 100)}
@@ -350,7 +350,7 @@ def race(g, out, build):
     g.shot(os.path.join(out, "race_page_offer.png"))
     set_mode(g, 0)
     CP.choose(g, o[2], 0)
-    check("the same preset freely chosen: the same best time and entry", CP.drawn(g)[0] == o[2] and abs(f32(g, P.CH_BEST) - t1) < 1e-4 and i32(g, P.CH_SAVED) == 0, "%r, %.2f, entry %d" % (CP.drawn(g), f32(g, P.CH_BEST), i32(g, P.CH_SAVED)))
+    check("the same Mix freely chosen: the same best time and entry", CP.drawn(g)[0] == o[2] and abs(f32(g, P.CH_BEST) - t1) < 1e-4 and i32(g, P.CH_SAVED) == 0, "%r, %.2f, entry %d" % (CP.drawn(g), f32(g, P.CH_BEST), i32(g, P.CH_SAVED)))
     CP.start(g)
     check("... its phantom in the race", CP.ghost(g) == (True, 0, "moorhuhn"), repr(CP.ghost(g)))
     t2, _ = CP.run(g, 0.0)
@@ -370,7 +370,7 @@ def main():
     subprocess.run([sys.executable, os.path.join(os.path.dirname(C.__file__), "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"],
                    check=True, stdout=subprocess.DEVNULL)
     F.labels(build)
-    NAMES[:] = [CP.preset_name(build, k) for k in range(len(P.TUNE_PRESETS))]
+    NAMES.update({k: CP.preset_name(build, k) for k in (*range(P.CH_N_NAMED), *range(MIX, MIX + P.CH_SET_COUNT))})
     texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
     shutil.copyfile(texts, texts + ".bak_offers")
     shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)

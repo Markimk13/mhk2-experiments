@@ -524,6 +524,8 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_chmapt", 4 * 2),         # ... the rasters of the line and of the dots (each time a page is built)
             ("km_chpics", 4 * 2),         # the pictures beside the challenge's lines: its track, its driver (rasters; 0: none; ch_lines, ch_pics)
             ("km_choff", 4),              # the item of the first offer on the page (ch_offer_row, ch_offer_input)
+            ("km_offers", 4),             # the three offers of Zufall (ch_offers_random), one byte each
+            ("km_mixseed", 4), ("km_mixset", 4),     # the Mix that Zufall gave last, and its seed (mix_more)
             # the tab "Level" (challenge_levels.py): the list shown (0 the levels, 1 this month, 2 the month before), per list its first row and the selected one
             ("km_lvlist", 4), ("km_lvtop", 4 * LV_LISTS), ("km_lvsel", 4 * LV_LISTS),
             ("km_lvmonth", 4), ("km_lvlast", 4), ("km_lvnow", 4),      # the month of the list shown (challenge_month); the last day of the month now, its tag

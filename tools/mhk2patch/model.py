@@ -78,21 +78,46 @@ def challenge_stretch(seed):
 
 
 def challenge_offers(seed):
-    """The three presets that a seed offers, in the order of the page (mirrors ch_offers)."""
+    """The three presets of a level of a month or of a round of two players, in the order of the page (mirrors ch_offers)."""
     return CH_OFFERS[seed // CH_TRACK_SEEDS - 1 & 7][challenge_mix(seed | CH_OFFER_KEY) % CH_OFFER_ROWS]
+
+
+def _xorshift(state):
+    """The numbers of ch_next from CH_SEED = state on."""
+    while True:
+        state ^= (state << 13) & 0xFFFFFFFF
+        state ^= state >> 17
+        state ^= (state << 5) & 0xFFFFFFFF
+        yield state
+
+
+def challenge_mix_preset(seed, before=None):
+    """The Mix (its preset number) that Zufall takes for a seed, or the one behind `before` (mirrors mix_of)."""
+    h = challenge_mix(seed | CH_MIX_KEY)
+    s = h if before is None else before + (h >> 6 | 1)
+    while CH_PAIR_OUT[seed // CH_TRACK_SEEDS - 1 & 7] >> s % CH_SET_COUNT & 1:
+        s += h >> 6 | 1
+    return CH_PRESET_MIX + s % CH_SET_COUNT
+
+
+def challenge_random_offers(seed):
+    """The three presets that a seed offers on Zufall, in the order of the page (mirrors ch_offers_random)."""
+    numbers, taken, out = _xorshift(challenge_mix(seed | CH_RANDOM_KEY)), CH_PRESET_OUT[seed // CH_TRACK_SEEDS - 1 & 7], []
+    while len(out) < CH_N_OFFERS:
+        k = next(numbers) % CH_N_PRESETS
+        if not taken >> k & 1:
+            taken |= 1 << k
+            out.append(k)
+    n = next(numbers)
+    if n % CH_OFFER_MIX == 0:
+        out[n // CH_OFFER_MIX % CH_N_OFFERS] = challenge_mix_preset(seed)
+    return tuple(out)
 
 
 def challenge_day_tuning(day, track):
     """(character, column) of the daily challenge of a day on its track (mirrors ch_draw): the column of the pace tables
     (CH_SET), 0..63 a tuning set, CH_SET_COUNT + k the preset k."""
-    state = challenge_mix(day | CH_DAY_KEY)
-
-    def nxt():
-        nonlocal state
-        state ^= (state << 13) & 0xFFFFFFFF
-        state ^= state >> 17
-        state ^= (state << 5) & 0xFFFFFFFF
-        return state
+    nxt = _xorshift(challenge_mix(day | CH_DAY_KEY)).__next__
     char = nxt() % 7
     while CH_CHAR_OUT[track] >> char & 1:
         char = nxt() % 7
@@ -119,7 +144,7 @@ def challenge_draw(seed, day=0, preset=TUNE_PRESET_DEFAULT, char=0):
     track, k, j = challenge_stretch(seed)
     lo, step = CH_LEN_TAB[track]
     share = _f32(_f32(j * _f32(step)) + _f32(lo))
-    char, col = challenge_day_tuning(day, track) if day else (char, CH_SET_COUNT + preset)
+    char, col = challenge_day_tuning(day, track) if day else (char, preset ^ CH_PRESET_MIX)
     return track, _f32(k / CH_STARTS), share, char, challenge_values(col)
 
 
@@ -188,9 +213,9 @@ def challenge_ref(track, start, share, char, s):
     """The computer karts' time over a stretch: (lap time of set s on the track * share of the
     lap time over the stretch + standing loss of the set) * factor of the character (None: 1, the player's choice). At least the
     full-throttle limit (challenge_flat) of the driver, None: of the Moorhuhn.
-    s: a column of the pace tables (challenge_day_tuning); 0 when it is not measured."""
+    s: a column of the pace tables (challenge_day_tuning); 0 when it is not measured (Maximale Energie has no column)."""
     laps, loss = challenge_pace_laps(track), CH_PACE_LOSS + CH_PACE_PRESET_LOSS
-    if not laps[s]:
+    if s >= CH_PACE_COLS or not laps[s]:
         return 0.0
     cum = challenge_pace_cum()[challenge_pace_rows()[track][s]]
 
@@ -206,7 +231,7 @@ def challenge_ref(track, start, share, char, s):
 
 def _draw_set(seed, day=0, preset=TUNE_PRESET_DEFAULT):
     """The column of the pace tables of a draw (CH_SET in the game): its tuning set, or CH_SET_COUNT + its preset."""
-    return challenge_day_tuning(day, challenge_stretch(seed)[0])[1] if day else CH_SET_COUNT + preset
+    return challenge_day_tuning(day, challenge_stretch(seed)[0])[1] if day else preset ^ CH_PRESET_MIX
 
 
 def challenge_parse_seed(text):

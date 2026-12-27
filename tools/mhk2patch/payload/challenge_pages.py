@@ -75,7 +75,7 @@ def emit_draw(a):
         "pop edi; pop esi")
     # the driver and the tuning: the player's choice, or both from the day
     ins(a, f"mov edx,[ebp+{at(a, CH_DAY)}]; test edx,edx; jne ch_draw_daily; call ch_pick; mov [ebx+0x58],ecx; mov eax,[ebp+{at(a, CH_PRESET)}]",
-        f"cmp eax,{CH_N_PRESETS}; jb. ch_draw_preset; mov eax,{TUNE_PRESET_DEFAULT}; jmp. ch_draw_preset",               # (an older or damaged list file)
+        f"call ch_known; jb. ch_draw_preset; mov eax,{TUNE_PRESET_DEFAULT}; jmp. ch_draw_preset",               # (an older or damaged list file)
         f"ch_draw_daily:; mov eax,edx; shr eax,1; or eax,{CH_PAIR_KEY}; call ch_mix; xor eax,edx; push eax",       # bit 0: a preset
         f"mov eax,edx; or eax,{CH_DAY_KEY}; call ch_mix; mov [ebp+{at(a, CH_SEED)}],eax")
     ch_mod(a, 7, "ch_draw_driver")
@@ -87,19 +87,16 @@ def emit_draw(a):
     ch_mod(a, CH_DAY_SLOTS, "ch_draw_day_preset")
     ins(a, f"cmp eax,{len(CH_DAY_PRESETS)}; jae ch_draw_day_preset; movzx eax,byte [ebp+eax+{at(a, 'ch_day_presets')}]; mov ecx,[ebx+0x20]; mov ecx,[ebp+ecx*4+{at(a, 'ch_preset_out')}]")
     a.raw("0F A3 C1", "bt          ecx,eax")
-    ins(a, "jb ch_draw_day_preset", f"ch_draw_preset:; mov [ebp+{at(a, CH_PRESET)}],eax; lea ecx,[eax+{CH_SET_COUNT}]; mov [ebp+{at(a, CH_SET)}],ecx",
-        f"shl eax,4; lea ecx,[ebp+eax+{at(a, 'tune_presets')}]; jmp ch_draw_values")
+    # (a Mix, CH_PRESET_MIX + its set, gets the set's column this way too)
+    ins(a, "jb ch_draw_day_preset", f"ch_draw_preset:; mov [ebp+{at(a, CH_PRESET)}],eax; xor eax,{CH_PRESET_MIX}; mov [ebp+{at(a, CH_SET)}],eax; test al,{CH_SET_COUNT}; je ch_draw_set_values",
+        f"shl eax,4; lea ecx,[ebp+eax+{at(a, 'tune_presets', -16 * CH_SET_COUNT)}]; jmp ch_draw_values")
     a.label("ch_draw_set")
     ch_mod(a, CH_SET_COUNT)
     a.raw("8B 4B 20", "mov         ecx,dword ptr [ebx+20h]")
     disp = tdisp(a, "ch_pair_out")                      # 8 bytes per track, bit = set
     a.raw("0F A3 84 CD " + _le(disp), "bt          dword ptr [ebp+ecx*8+%08Xh],eax" % disp)
     a.jcc_short("jb", "ch_draw_set")                 # a set the computer karts drive badly here
-    t_mem(a, "89", 0, CH_SET, "mov         dword ptr %s,eax")
-    a.raw("C1 E0 04", "shl         eax,4")
-    t_lea(a, "ecx", "ch_sets")
-    a.raw("03 C8", "add         ecx,eax")
-    ins(a, f"mov [ebp+{at(a, CH_PRESET)}],-1", "ch_draw_values:")
+    ins(a, f"mov [ebp+{at(a, CH_SET)}],eax; mov [ebp+{at(a, CH_PRESET)}],-1", f"ch_draw_set_values:; shl eax,4; lea ecx,[ebp+eax+{at(a, 'ch_sets')}]", "ch_draw_values:")
     for k in range(PRESET_VALUES):
         if k:
             a.raw("0F B7 41 %02X" % (2 * k), "movzx       eax,word ptr [ecx+%s]" % _imm(2 * k))
@@ -148,23 +145,27 @@ def emit_draw(a):
     a.raw("DD D9", "fstp        st(1)")
     a.raw("C3", "ret")
 
-    # What the player chose for random challenges (CH_PICK): eax = the preset, ecx = the driver. ebx = GameParameters,
-    # ebp = tune_T. Clobbers nothing else.
-    ins(a, f"ch_pick:; call ch_pick_get; movzx eax,cl; cmp eax,{CH_N_PRESETS}; jb ch_pick_driver; mov eax,{TUNE_PRESET_DEFAULT}",
+    # Is eax a preset that a random challenge may have? "Below": yes. Clobbers nothing else.
+    ins(a, f"ch_known:; cmp eax,{CH_N_NAMED}; jb ch_known_out; push eax; sub eax,{CH_PRESET_MIX}; cmp eax,{CH_SET_COUNT}; pop eax", "ch_known_out:; ret")
+
+    # What the player chose for random challenges (CH_PICK): eax = the preset (CH_PRESET_MIX: a Mix, any), ecx = the driver.
+    # ebx = GameParameters, ebp = tune_T. Clobbers nothing else.
+    ins(a, f"ch_pick:; call ch_pick_get; movzx eax,cl; cmp eax,{CH_PRESET_MIX}; je ch_pick_driver; cmp eax,{CH_N_NAMED}; jb ch_pick_driver; mov eax,{TUNE_PRESET_DEFAULT}",
         "ch_pick_driver:; movzx ecx,ch; cmp ecx,7; jb ch_pick_out; mov ecx,[ebx+0x58]")               # the player's own
     t_active(a)
     ins(a, f"je ch_pick_out; mov ecx,[ebp+{at(a, CH_SAVE + 4 * CH_SWAP.index(0x58))}]", "ch_pick_out:; ret")
     # ecx = CH_PICK (with two players what that player picked, km_tpoff), or its default without the marker. Clobbers eax.
     ins(a, f"ch_pick_get:; mov ecx,[ebp+{at(a, 'km_tpoff')}]; mov ecx,[ebx+ecx+{CH_PICK}]; mov eax,ecx; shr eax,16; cmp eax,{CH_PICK_MAGIC}; je ch_pick_get_out",
         f"mov ecx,{CH_PICK_MAGIC << 16 | CH_PICK_OWN << 8 | TUNE_PRESET_DEFAULT}", "ch_pick_get_out:; ret")
-    # The preset of the next draw (CH_PRESET), of the seed eax: the one chosen, or the seed's first offer. Keeps all registers.
-    ins(a, f"ch_pick_preset:; pushad; mov ecx,eax; call ch_mode; test eax,eax; jne ch_pick_offer; call ch_pick; jmp ch_pick_preset_set",
-        f"ch_pick_offer:; mov eax,ecx; call ch_offers; movzx eax,byte [eax]", f"ch_pick_preset_set:; mov [ebp+{at(a, CH_PRESET)}],eax; popad; ret")
+    # The preset of the next draw (CH_PRESET), of the seed eax: the one chosen (of the Mixes the seed's first), or the seed's first offer.
+    # Keeps all registers.
+    ins(a, f"ch_pick_preset:; pushad; mov esi,eax; call ch_mode; test eax,eax; jne ch_pick_offer; call ch_pick; cmp eax,{CH_PRESET_MIX}; jne ch_pick_preset_set; mov eax,esi; call mix_first; jmp ch_pick_preset_set",
+        f"ch_pick_offer:; mov eax,esi; call ch_offers_random; movzx eax,byte [eax]", f"ch_pick_preset_set:; mov [ebp+{at(a, CH_PRESET)}],eax; popad; ret")
 
     # The medal times of the draw (ebx = GameParameters, ebp = tune_T; see challenge_medals); 0 when the preset is not
     # measured here. Clobbers eax, ecx, edx.
     a.label("ch_medals")
-    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne ch_medals_none")          # two players: no medals
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne ch_medals_none; cmp [ebp+{at(a, CH_SET)}],{CH_PACE_COLS}; jae ch_medals_none")      # two players and Maximale Energie: no medals
     ins(a, f"imul ecx,[ebx+0x20],{CH_PACE_COLS}; add ecx,[ebp+{at(a, CH_SET)}]; cmp [ebp+ecx*4+{at(a, 'ch_pace_pair')}],0; jne ch_medals_known", "ch_medals_none:")
     for k in range(3):
         t_store(a, CH_MEDALS + 4 * k, 0)
@@ -699,9 +700,10 @@ def emit_mode_tab(a):
 
 def emit_rows(a):
     """The rows of the preset, the driver and the choice on the challenge pages (ch_row_add, ch_row_input, ch_preset_text)."""
-    # edx = a buffer (40h bytes): the name of the challenge's preset, or what a daily one with a tuning set has instead.
-    # Clobbers eax, ecx, edx.
-    ins(a, f"ch_preset_text:; mov eax,[ebp+{at(a, CH_PRESET)}]; test eax,eax; jns. tune_preset_name; push {TXT_CH_PRESET_SET}; push edx; call tune_printf; add esp,8; ret")
+    # edx = a buffer (40h bytes): the name of the challenge's preset; ch_preset_name: of the preset eax (a Mix too), ch_set_name: of the tuning
+    # set drawn. Clobbers eax, ecx, edx.
+    ins(a, f"ch_preset_text:; mov eax,[ebp+{at(a, CH_PRESET)}]; test eax,eax; jns ch_preset_name", f"ch_set_name:; mov eax,[ebp+{at(a, CH_SET)}]; xor eax,{CH_PRESET_MIX}",
+        f"ch_preset_name:; cmp eax,{CH_PRESET_MIX}; jb. tune_preset_name; sub eax,{CH_PRESET_MIX - 1}; push eax; push {TXT_CH_MIX}; push edx; call tune_printf; add esp,12; ret")
 
     # Adds row eax (0 the preset, 1 the driver, 2 the choice) at y edx: an arrow item, for a daily challenge a label, which nothing selects;
     # ch_row_label: a label anyway. esi = menu, ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
@@ -720,11 +722,12 @@ def emit_rows(a):
     ins(a, "ch_row_add_out:; add esp,0xC0; pop edx; pop edi; pop ecx; ret")
 
     # The input of row eax (selected; esi = menu, ebx = GameParameters, ebp = tune_T): left / right or a click on an arrow
-    # goes to the next preset or driver, at the ends of the list nothing happens (menu rule 16), R takes another one at random, Entf "250 cc" or the player's own
+    # goes to the next preset or driver, at the ends of the list nothing happens (menu rule 16), R takes another one at random (with a Mix
+    # the next Mix; so does coming back to it), Entf "250 cc" or the player's own
     # driver; Enter on the driver is for the page (as "down"), wherever the mouse rests. In the row of the choice all of them take the other one, Entf all presets. Then the challenge is drawn again with it. "equal": nothing pressed; else the page has to be built anew.
     # Clobbers eax, ecx, edx.
     ins(a, f"ch_row_input:; push edi; mov edi,eax; call hot_take; test eax,eax; je. ch_row_keys; cmp eax,{HOT_STD}; je ch_row_std; cmp edi,{CH_ROW_MODE}; je. ch_row_flip",
-        f"call ch_pick; mov edx,eax; mov eax,{CH_N_PRESETS}; test edi,edi; je ch_row_random; mov edx,ecx; mov eax,7", "ch_row_random:; call random_preset; jmp. ch_row_set",
+        f"call ch_pick; test edi,edi; mov edx,ecx; mov ecx,eax; mov eax,7; jne ch_row_random; cmp ecx,{CH_PRESET_MIX}; je. ch_row_mix; mov edx,ecx; mov eax,{CH_N_NAMED}", "ch_row_random:; call random_preset; jmp. ch_row_set",
         f"ch_row_std:; xor eax,eax; cmp edi,{CH_ROW_MODE}; je. ch_row_mode; mov eax,{TUNE_PRESET_DEFAULT}; test edi,edi; je. ch_row_set; mov eax,{CH_PICK_OWN}; jmp. ch_row_set", "ch_row_keys:")
     for name, step in ((STR_MENU_LEFT, -1), (STR_MENU_RIGHT, 1)):
         t_lea(a, "eax", name)
@@ -739,7 +742,8 @@ def emit_rows(a):
         "ch_row_step_add:; add eax,edx; cmp eax,ecx; jae ch_row_none",
         # eax = the new one: into CH_PICK, and the preset into CH_PRESET
         "ch_row_set:; push eax; call ch_pick_get; pop eax; test edi,edi; jne ch_row_set_driver; and ecx,0xFFFFFF00; or ecx,eax; jmp ch_row_store",
-        "ch_row_set_driver:; and ecx,0xFFFF00FF; shl eax,8; or ecx,eax", f"ch_row_store:; mov edx,[ebp+{at(a, 'km_tpoff')}]; mov [ebx+edx+{CH_PICK}],ecx; test edi,edi; jne ch_row_draw",
+        "ch_row_set_driver:; and ecx,0xFFFF00FF; shl eax,8; or ecx,eax", f"ch_row_store:; mov edx,[ebp+{at(a, 'km_tpoff')}]; mov [ebx+edx+{CH_PICK}],ecx; test edi,edi; jne ch_row_draw; cmp cl,{CH_PRESET_MIX}; jne ch_row_first",
+        f"ch_row_mix:; call mix_more; mov [ebp+{at(a, CH_PRESET)}],eax; jmp ch_row_draw",
         f"ch_row_first:; mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_pick_preset",
         f"ch_row_draw:; mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_draw; call chl_find; call play_toggle; or eax,1; pop edi; ret",
         "ch_row_none:; xor eax,eax; pop edi; ret",
@@ -749,26 +753,50 @@ def emit_rows(a):
 
 
 def emit_offers(a):
-    """The three presets that a seed offers (ch_offers; challenge_offers() is the same in Python), their buttons
-    (ch_offer_row) and the input of Zufall's choice between all presets and them."""
+    """The three presets that a seed offers (ch_offers_random; of a month's level and of two players ch_offers), the Mixes of a seed
+    (mix_of), the offers' buttons (ch_offer_row) and their input (ch_offer_input). In Python: challenge_random_offers(),
+    challenge_offers(), challenge_mix_preset()."""
     # eax = 1: Zufall shows the offers, 0: all presets. ebx = GameParameters. Clobbers nothing else.
     ins(a, f"ch_mode:; xor eax,eax; cmp [ebx+{CH_MODE}],{CH_MODE_OFFERS}; jne ch_mode_out; inc eax", "ch_mode_out:; ret")
 
-    # eax = a seed: eax -> its three offers, one byte each. ebp = tune_T. Clobbers ecx, edx.
+    # eax = a seed: eax -> its three offers as a level of a month or as a round of two players, one byte each. ebp = tune_T. Clobbers ecx, edx.
     ins(a, f"ch_offers:; push eax; or eax,{CH_OFFER_KEY}; call ch_mix; and eax,{CH_OFFER_ROWS - 1}; lea eax,[eax+eax*2]; pop ecx; push eax; mov eax,ecx",
         f"xor edx,edx; mov ecx,{CH_TRACK_SEEDS}; div ecx; dec eax; and eax,7; imul eax,eax,{CH_OFFER_ROWS * CH_N_OFFERS}; pop ecx; add eax,ecx",
         f"lea eax,[ebp+eax+{at(a, 'ch_offer_tab')}]; ret")
+    # eax -> the offers of the seed drawn, for the page that shows it. Clobbers ecx, edx.
+    ins(a, f"ch_offers_here:; mov eax,[ebp+{at(a, CH_SEED0)}]; cmp [ebp+{at(a, 'km_tp')}],0; jne ch_offers; cmp [ebp+{at(a, CH_LEVEL)}],{1 << LV_MONTH_ID}; jae ch_offers")
+    # eax = a seed: eax -> its three offers on Zufall (km_offers), one byte each. ebp = tune_T. Clobbers ecx, edx.
+    # ebx: the presets of the track that are out, then those taken too
+    ins(a, f"ch_offers_random:; push ebx; push esi; push edi; mov esi,eax; or eax,{CH_RANDOM_KEY}; call ch_mix; mov [ebp+{at(a, CH_SEED)}],eax; mov eax,esi; call seed_track; mov ebx,[ebp+eax*4+{at(a, 'ch_preset_out')}]; xor edi,edi")
+    ch_mod(a, CH_N_PRESETS, "ch_offers_next")
+    a.raw("0F AB C3", "bts         ebx,eax")
+    ins(a, f"jb ch_offers_next; mov byte [ebp+edi+{at(a, 'km_offers')}],al; inc edi; cmp edi,{CH_N_OFFERS}; jb ch_offers_next",
+        f"call ch_next; test al,{CH_OFFER_MIX - 1}; jne ch_offers_done; shr eax,{CH_OFFER_MIX.bit_length() - 1}; xor edx,edx; mov ecx,{CH_N_OFFERS}; div ecx; mov edi,edx",
+        f"mov eax,esi; or edx,-1; call mix_of; mov byte [ebp+edi+{at(a, 'km_offers')}],al",
+        f"ch_offers_done:; lea eax,[ebp+{at(a, 'km_offers')}]; pop edi; pop esi; pop ebx; ret")
+    # eax = a seed: eax = its track 0..7. Clobbers ecx, edx.
+    ins(a, f"seed_track:; xor edx,edx; mov ecx,{CH_TRACK_SEEDS}; div ecx; dec eax; and eax,7; ret")
+    # eax = a seed, edx = a Mix (its preset number), or -1: eax = the Mix that the seed gives behind it, for -1 its first one. Clobbers ecx, edx.
+    ins(a, f"mix_of:; push ebx; push esi; push edi; mov esi,edx; push eax; call seed_track; mov edi,eax; pop eax; or eax,{CH_MIX_KEY}; call ch_mix; mov ebx,eax; shr ebx,6; or ebx,1; test esi,esi; jns mix_of_next; mov esi,eax; jmp mix_of_test",
+        f"mix_of_next:; add esi,ebx", f"mix_of_test:; and esi,{CH_SET_COUNT - 1}")
+    disp = tdisp(a, "ch_pair_out")
+    a.raw("0F A3 B4 FD " + _le(disp), "bt          dword ptr [ebp+edi*8+%08Xh],esi" % disp)
+    ins(a, f"jb mix_of_next; lea eax,[esi+{CH_PRESET_MIX}]; pop edi; pop esi; pop ebx; ret")
+    # eax = the Mix that Zufall takes: mix_first of the seed eax the first one, mix_more of the seed drawn the one behind the last. ebp = tune_T.
+    # Clobbers ecx, edx.
+    ins(a, "mix_first:; or edx,-1; jmp mix_keep", f"mix_more:; mov eax,[ebp+{at(a, CH_SEED0)}]; or edx,-1; cmp eax,[ebp+{at(a, 'km_mixseed')}]; jne mix_keep; mov edx,[ebp+{at(a, 'km_mixset')}]",
+        f"mix_keep:; mov [ebp+{at(a, 'km_mixseed')}],eax; call mix_of; mov [ebp+{at(a, 'km_mixset')}],eax; ret")
 
     # eax = the place 0..2 of CH_PRESET in the offers of the seed drawn (0 when it is none of them). Clobbers ecx, edx.
-    ins(a, f"ch_offer_cur:; mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_offers; mov edx,[ebp+{at(a, CH_PRESET)}]; xor ecx,ecx",
+    ins(a, f"ch_offer_cur:; call ch_offers_here; mov edx,[ebp+{at(a, CH_PRESET)}]; xor ecx,ecx",
         f"ch_offer_cur_one:; cmp dl,byte [eax+ecx]; je ch_offer_cur_out; inc ecx; cmp ecx,{CH_N_OFFERS}; jb ch_offer_cur_one; xor ecx,ecx",
         "ch_offer_cur_out:; mov eax,ecx; ret")
 
     # Adds the offers of the seed drawn as three buttons in the place of the preset's row, the preset drawn in green. esi = menu, ebp = tune_T.
     # Clobbers eax, ecx, edx.
     # frame: +0 the text, +80h the name, +C0h the preset chosen, +C4h y
-    ins(a, f"ch_offer_row:; mov eax,[ebp+{at(a, CH_SEED0)}]; mov ecx,[ebp+{at(a, CH_PRESET)}]; mov edx,{CH_Y_PRESET}; push edi; push ebx; push edx; push ecx; push eax; mov eax,[esi+0x138]; sub eax,[esi+0x134]; cdq; mov ecx,{MENU_ITEM_SIZE}; idiv ecx; mov [ebp+{at(a, 'km_choff')}],eax; pop eax; call ch_offers; mov edi,eax; xor ebx,ebx; sub esp,0xC0",
-        "ch_offer_row_one:; movzx eax,byte [edi+ebx]; lea edx,[esp+0x80]; call tune_preset_name; movzx eax,byte [edi+ebx]",
+    ins(a, f"ch_offer_row:; mov ecx,[ebp+{at(a, CH_PRESET)}]; mov edx,{CH_Y_PRESET}; push edi; push ebx; push edx; push ecx; mov eax,[esi+0x138]; sub eax,[esi+0x134]; cdq; mov ecx,{MENU_ITEM_SIZE}; idiv ecx; mov [ebp+{at(a, 'km_choff')}],eax; call ch_offers_here; mov edi,eax; xor ebx,ebx; sub esp,0xC0",
+        "ch_offer_row_one:; movzx eax,byte [edi+ebx]; lea edx,[esp+0x80]; call ch_preset_name; movzx eax,byte [edi+ebx]",
         f"mov ecx,{TXT_CH_OFFER}; cmp eax,[esp+0xC0]; jne ch_offer_row_text; mov ecx,{TXT_CH_OFFER_ON}",
         "ch_offer_row_text:; lea eax,[esp+0x80]; push eax; push ecx; lea eax,[esp+8]; push eax; call tune_printf; add esp,12",
         "push [esp+0xC4]; lea eax,[esp+4]; push eax; mov ecx,esi")
@@ -797,5 +825,5 @@ def emit_offers(a):
         f"call ch_tab_key; jne ch_offer_none; mov eax,{CH_ITEM_ROW0 + 1}; cmp [esi+0x140],{PAGE_CH}; je ch_offer_driver; mov eax,{CHL_ITEM_DRIVER}", "ch_offer_driver:; mov [esi+0x148],eax; or eax,1; ret", "ch_offer_none:; xor eax,eax; ret",
         f"ch_offer_other:; mov eax,[esi+0x148]; sub eax,[ebp+{at(a, 'km_choff')}]; jmp ch_offer_set",
         "ch_offer_key:; mov [esi+0x150],0x358637BD",                                  # the mouse lets go: it may lie on another one
-        f"ch_offer_set:; push eax; add eax,[ebp+{at(a, 'km_choff')}]; mov [esi+0x148],eax; mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_offers; pop ecx; movzx eax,byte [eax+ecx]; mov [ebp+{at(a, CH_PRESET)}],eax",
+        f"ch_offer_set:; push eax; add eax,[ebp+{at(a, 'km_choff')}]; mov [esi+0x148],eax; call ch_offers_here; pop ecx; movzx eax,byte [eax+ecx]; mov [ebp+{at(a, CH_PRESET)}],eax",
         f"mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_draw; call chl_find; call play_toggle; or eax,1; ret")

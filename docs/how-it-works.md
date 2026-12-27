@@ -631,14 +631,22 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   k = (k + j * j) % 400`. Every step can be undone. The squares keep the stretches of neighbouring seeds apart.
   The start is k / 400 of the path. The length is `lo + j * step` (`CH_LEN_TAB`): 250 equal steps from
   min(1000 m, 40 % of the path) to min(1600 m, 70 % of the path).
-- **Preset and driver** (1.14). A random challenge takes them from `CH_PICK` in the save (`ch_pick`): the preset 0 to 18 and the
+- **Preset and driver** (1.14). A random challenge takes them from `CH_PICK` in the save (`ch_pick`): the preset 0 to 19, or 64 for a Mix, and the
   driver, or 255 for the player's own one. `CH_PRESET` (0x8851F4) holds the preset of the challenge drawn. The two rows are the
   arrow items 8 and 9 of page 22h (`ch_row_add`, `ch_row_input`). They stop at both ends. A change draws the same seed again and looks for its
   entry in the list (`chl_find`).
-- **The presets of the challenges** (1.14). `CH_PRESETS` in the patcher is the one list for all of them: the presets 0 to 18, without
-  *Maximale Energie* (19). Any other number in the save or in the list file counts as 250 cc (`ch_pick`, `ch_draw`). The list page shows such
+- **The presets of the challenges** (1.14). `CH_PRESETS` in the patcher is the list for the levels, the days and the offers: the presets 0 to 18, without
+  *Maximale Energie* (19). A random challenge can have 19 too, without medals, and 64 to 127: the tuning set `preset − 64` of the daily challenge, shown as
+  *Mix 1* to *Mix 64* (`ch_known`, `ch_preset_name`). `CH_SET`, the column of the pace tables, is `CH_PRESET ^ 64`. So a Mix has the medals of its set.
+  Any other number in the save or in the list file counts as 250 cc (`ch_pick`, `ch_draw`). The list page shows such
   an entry without its time (`chl_build`), and `chl_find` does not find it. *Löschen* deletes it with its phantom.
-- **Three offers** (1.14). `ch_offers` turns a seed into the address of its three presets. The table `CH_OFFERS` has 32 rows of three presets
+- **The Mix of a seed** (1.14). `mix_of` starts from h = `ch_mix(seed | 08000000h)`: the first set is h % 64, and each next one is (h >> 6 | 1) further. The step is
+  odd, so all 64 come once. The sets that are out on the track (`CH_PAIR_OUT`) are skipped. `km_mixseed` and `km_mixset` hold the last one in memory. `mix_first` takes the
+  first one for a new seed, `mix_more` the next one. `challenge_mix_preset()` in the patcher does the same in Python.
+- **Three offers of *Zufall*** (1.14). `ch_offers_random` draws them with xorshift32 from `ch_mix(seed | 10000000h)`: each number % 19 is a preset, again when it is
+  taken or out on the track (`CH_PRESET_OUT`). One more number n follows. If n % 4 is 0, the place n / 4 % 3 gets the first Mix of the seed.
+  `challenge_random_offers()` in the patcher does the same in Python.
+- **Three offers of a month and of two players** (1.14). `ch_offers_here` takes these for a level of a month and for two players. `ch_offers` turns a seed into the address of its three presets. The table `CH_OFFERS` has 32 rows of three presets
   for each track. The row is `ch_mix(seed | 20000000h) & 31`. The table is a part of the draw: a new measurement of the lap times
   does not change it. `challenge_offers()` in the patcher does the same in Python. The mode is `CH_MODE` in the save (`ch_mode`). The save does not
   hold the offer chosen: `ch_offer_cur` finds `CH_PRESET` in the offers of the seed. Another seed or a change of the
@@ -713,7 +721,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   xorshift32 generator: `x ^= x << 13; x ^= x >> 17; x ^= x << 5`. It starts from the day with bit 31 set, through
   MurmurHash3's finalizer (`ch_mix`). The first number gives the character (% 7). Of the days 2n and 2n + 1, one has a
   preset: bit 0 of (`ch_mix(n | 40000000h)` xor day) is 1. The next number % 16 chooses one of the 15 presets in `CH_DAY_PRESETS` (again for 15), else one of
-  64 sets of tuning values. Then `CH_PRESET` is −1. The set number repeats
+  64 sets of tuning values. Then `CH_PRESET` is −1, and the pages show the name of the set's Mix (`ch_set_name`). The set number repeats
   while the set is out on the track: `CH_PAIR_OUT` holds 64 bits per track (bit s = set s), and
   the draw tests it with `bt`. 53 of the 512 pairs are out. `challenge_draw()` in the patcher does
   the same in Python.

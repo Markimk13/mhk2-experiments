@@ -172,7 +172,7 @@ TEXTS = {
         "chl_seed_prompt": "Gib den Seed einer Herausforderung ein:", "chl_count": "%d von %d",
         "chl_seed_bad": "Kein Seed (6 Ziffern, vorne 1 bis 8):",
         "ch_best_any": "Deine Bestzeit: %s", "ch_best_any_none": "Noch keine Zeit",
-        "ch_seed": "Seed %u %03u", "ch_preset": "Vorlage:", "ch_driver": "Fahrer:", "ch_choice": "Auswahl:", "ch_choices": ("Alle Vorlagen", "Drei Angebote"), "ch_preset_set": "keine (zufällige Werte)", "chl_kmh": "%d km/h",
+        "ch_seed": "Seed %u %03u", "ch_preset": "Vorlage:", "ch_driver": "Fahrer:", "ch_choice": "Auswahl:", "ch_choices": ("Alle Vorlagen", "Drei Angebote"), "ch_mix": "Mix %d",
         "rs": ("Spitze:", "Schnitt:", "Unfälle:", "Power-ups:", "%d eingesetzt, %d Treffer, %d-mal getroffen"),
         "st_popup": "Erfolg:", "st_button": "Statistik", "st_title": "Statistik", "ach_title": "Erfolge",
         "st_ach": "Erfolge: %d von %d", "st_none": "noch keiner",
@@ -557,7 +557,7 @@ TEXTS = {
         "chl_seed_prompt": "Type the seed of a challenge:", "chl_count": "%d of %d",
         "chl_seed_bad": "Not a seed (6 digits, first 1 to 8):",
         "ch_best_any": "Your best time: %s", "ch_best_any_none": "No time yet",
-        "ch_seed": "Seed %u %03u", "ch_preset": "Preset:", "ch_driver": "Driver:", "ch_choice": "Choice:", "ch_choices": ("All presets", "Three offers"), "ch_preset_set": "none (random values)", "chl_kmh": "%d km/h",
+        "ch_seed": "Seed %u %03u", "ch_preset": "Preset:", "ch_driver": "Driver:", "ch_choice": "Choice:", "ch_choices": ("All presets", "Three offers"), "ch_mix": "Mix %d",
         "rs": ("Top speed:", "Average:", "Crashes:", "Power-ups:", "%d used, %d hits, hit %d times"),
         "st_popup": "Achievement:", "st_button": "Stats", "st_title": "Stats", "ach_title": "Achievements",
         "st_ach": "Achievements: %d of %d", "st_none": "none yet",
@@ -985,10 +985,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
         *((TXT_CH_ROW0 + k, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
         *((TXT_CH_ROW2 + k, "<scale 0.8>%s %%s</scale>" % (TXT_GROUP % t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
         (TXT_CH_ROW_MODE, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % t["ch_choice"])), *((TXT_CH_MODE0 + k, name) for k, name in enumerate(t["ch_choices"])),
-        (TXT_CH_OFFER, "<scale 0.7><marker> %s <marker></scale>"), (TXT_CH_OFFER_ON, "<scale 0.7><color 120 230 120 255><marker> %s <marker></color></scale>"),
-        (TXT_CH_PRESET_SET, t["ch_preset_set"]), (TXT_CH_TOP_TWO, "<scale 0.5>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_two"])), (TXT_CHL_KMH, t["chl_kmh"]),
+        (TXT_CH_OFFER, "<scale 0.6><marker> %s <marker></scale>"), (TXT_CH_OFFER_ON, "<scale 0.6><color 120 230 120 255><marker> %s <marker></color></scale>"),
+        (TXT_CH_MIX, t["ch_mix"]), (TXT_CH_TOP_TWO, "<scale 0.5>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_two"])),
         (TXT_CH_P_PRESET, "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % t["ch_preset"])),
-        (TXT_CH_P_MEDALS_ON, "<scale 0.5>, %s</scale>" % ", ".join(
+        (TXT_CH_P_MEDALS, "<scale 0.5>, %s</scale>" % ", ".join(
             "<color %s>%s:</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
         (TXT_CH_BEST_ANY, "<scale 0.7>%s</scale>" % (t["ch_best_any"] % "%s%s%s")),
         (TXT_CH_BEST_ANY_NONE, "<scale 0.7>%s</scale>" % t["ch_best_any_none"]),
@@ -1082,8 +1082,6 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CH_R_NEW, CH_R_NEW_COLOR % t["ch_r_new"]),
         (TXT_CH_MEDALS, "<scale 0.6>%s</scale>" % "   ".join(
             "<color %s>%s</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
-        (TXT_CH_P_MEDALS, "<scale 0.5><br>%s</scale>" % ", ".join(
-            "<color %s>%s:</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
     ] + [(TXT_DR_HUD + k, "<scale %s>%s</scale>" % ("0.45" if len(name) > 9 else "0.5", name)) for k, name in enumerate(t["chars"])] + [(TXT_CH_HUD_MEDAL + k, "<scale 0.5><color %s>%s</color></scale>" % (c, m))      # beside the game's labels (102..104)
          for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))] + [
     ] + [(TXT_CH_R_GOLD + k, (m if k == 3 else "<color %s>%s</color>" % (CH_MEDAL_COLORS[k], m))
@@ -1292,11 +1290,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
             < PAUSE_FRAME - 0x180)   # the text at +180h
     assert (len(longest[TXT_PAUSE_VALUES] % all_values) + len(longest[TXT_TOP_PAUSE[0]] % 999)
             + len(longest[TXT_CH_P_DRAW] % ("x" * 0x1F, 9999, 100, "x" * 0x1F))
-            + len(longest[TXT_CH_P_PRESET] % ("x" * 0x1F)) + len(longest[TXT_CH_P_MEDALS_ON] % (("99:99:99",) * 3)) < PAUSE_FRAME - 0x180)
-    assert all(len(longest[TXT_CH_ROW0 + k] % ("x" * 0x1F)) < 0x80 for k in range(2 * CH_ROWS)) and len(longest[TXT_CH_PRESET_SET]) < 0x40
+            + len(longest[TXT_CH_P_PRESET] % ("x" * 0x1F)) + len(longest[TXT_CH_P_MEDALS] % (("99:99:99",) * 3)) < PAUSE_FRAME - 0x180)
+    assert all(len(longest[TXT_CH_ROW0 + k] % ("x" * 0x1F)) < 0x80 for k in range(2 * CH_ROWS)) and len(longest[TXT_CH_MIX] % 64) < 0x20
     assert all(len(longest[TXT_CH_ROW_MODE] % longest[TXT_CH_MODE0 + k]) < 0x80 and len(longest[TXT_CH_MODE0 + k]) < 0x40 for k in range(2))
     assert all(len(longest[k] % ("x" * 0x1F)) < 0x80 for k in (TXT_CH_OFFER, TXT_CH_OFFER_ON))
-    assert len(longest[TXT_CHL_KMH] % 9999) < 0x20
     assert len(longest[TXT_CH_VALUES] % all_values) + max(len(longest[TXT_CH_TOP] % 999), len(longest[TXT_CH_TOP_TWO] % (999, 999))) < 0x200
     assert len(longest[TXT_CH_MEDALS] % (("99:99:99",) * 3)) < 0x200
     assert all(len(longest[n] % "99:99:99") < 0x100 for n in (TXT_CH_R_NONE, TXT_CH_R_GOLD + 1, TXT_CH_R_GOLD + 2))

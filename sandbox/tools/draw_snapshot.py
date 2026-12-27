@@ -6,7 +6,8 @@ seed/day/preset, day 0 = random; the preset of a daily one is -1 here: the day f
 check: a changed draw or medal is printed, to notice a change that nobody wanted; medals may change (pace tables).
 fixture: writes tests/fixtures/challenge_draws_v1.json (202 random seeds, 200 days), which the unit tests compare. Version 1
 was changed in place for the six-digit seeds and the free choice of preset and driver (1.14, 2026-12-24); write both again after a wanted change of the draw.
-offers: writes tests/fixtures/challenge_offers_v1.json, the three presets that 416 seeds offer on Zufall (challenge_offers).
+offers: writes the three presets of 416 seeds: tests/fixtures/challenge_random_offers_v1.json for Zufall, with the seed's first three
+Mixes behind them (challenge_random_offers, challenge_mix_preset), and challenge_offers_v1.json for the months and two players (challenge_offers).
 """
 import json
 import os
@@ -53,11 +54,17 @@ def fixture():
 def offers():
     rnd = random.Random(45)
     seeds = sorted({t * 100000 + rnd.randrange(100000) for t in range(1, 9) for _ in range(50)} | {t * 100000 + r for t in range(1, 9) for r in (0, 99999)})
-    about = "The three presets (numbers in TUNE_PRESETS) that a seed offers on Zufall, draw version 1. Written by draw_snapshot.py offers."
-    path = os.path.join(HERE, "..", "..", "tests", "fixtures", "challenge_offers_v1.json")
-    with open(path, "w") as f:
-        json.dump({"about": about, "offers": {s: list(p.challenge_offers(s)) for s in seeds}}, f, separators=(",", ":"))
-    print("wrote the offers of %d seeds to tests/fixtures/challenge_offers_v1.json" % len(seeds))
+    def with_mixes(s):
+        mix = [p.challenge_mix_preset(s)]
+        for _ in range(2):
+            mix.append(p.challenge_mix_preset(s, mix[-1]))
+        return [*p.challenge_random_offers(s), *mix]
+    for name, what, of in (("challenge_offers_v1", "that a seed offers as a level of a month or a round of two players", lambda s: list(p.challenge_offers(s))),
+                           ("challenge_random_offers_v1", "that a seed offers on Zufall, and its first three Mixes (64 + the tuning set)", with_mixes)):
+        about = "The three presets (numbers in TUNE_PRESETS) %s, draw version 1. Written by draw_snapshot.py offers." % what
+        with open(os.path.join(HERE, "..", "..", "tests", "fixtures", name + ".json"), "w") as f:
+            json.dump({"about": about, "offers": {s: of(s) for s in seeds}}, f, separators=(",", ":"))
+        print("wrote the offers of %d seeds to tests/fixtures/%s.json" % (len(seeds), name))
 
 
 def snap():

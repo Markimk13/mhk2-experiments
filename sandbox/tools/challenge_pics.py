@@ -154,7 +154,7 @@ def ways(g, out):
     for seed in all_:
         type_seed(g, seed)
         right(g, "a seed typed in", seed)
-    for k in range(P.CH_N_PRESETS):
+    for k in P.CH_PRESET_ORDER:
         F.put_pick(g, k, k % 7)
         F.draw(g, P.CH_ITEM_RANDOM, wait=0.25)
         right(g, "a random draw")

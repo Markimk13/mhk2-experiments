@@ -837,10 +837,10 @@ def emit_pause(a):
     a.call(STR_DTOR)
     a.raw("8D 4C 24 20", "lea         ecx,[esp+20h]")
     a.call(STR_DTOR)
-    # a second line: the preset (its name at +0), unless a daily one has a tuning set, and the medals, if there are any
-    ins(a, f"mov eax,[ebp+{at(a, CH_PRESET)}]; test eax,eax; js pause_ch_nopreset; mov edx,esp; call tune_preset_name; mov edx,edi",
+    # a second line: the preset (its name at +0) and the medals, if there are any
+    ins(a, "mov edx,esp; call ch_preset_text; mov edx,edi",
         "pause_ch_end3:; cmp byte [edx],0; je pause_ch_preset; inc edx; jmp pause_ch_end3",
-        f"pause_ch_preset:; mov eax,esp; push eax; push {TXT_CH_P_PRESET}; push edx; call tune_printf; add esp,12", "pause_ch_nopreset:",
+        f"pause_ch_preset:; mov eax,esp; push eax; push {TXT_CH_P_PRESET}; push edx; call tune_printf; add esp,12",
         f"cmp [ebp+{at(a, CH_MEDALS)}],0; je. pause_ch_add")
     # (strings at +0, +20h, +40h, their texts at +170h..+178h)
     medal_times(a, 0x170)
@@ -854,7 +854,7 @@ def emit_pause(a):
     a.raw("FF B4 24 78 01 00 00", "push        dword ptr [esp+00000178h]")    # bronze
     a.raw("FF B4 24 78 01 00 00", "push        dword ptr [esp+00000178h]")    # silver
     a.raw("FF B4 24 78 01 00 00", "push        dword ptr [esp+00000178h]")    # gold
-    ins(a, f"mov eax,{TXT_CH_P_MEDALS}; cmp [ebp+{at(a, CH_PRESET)}],0; jl pause_ch_medals_id; mov eax,{TXT_CH_P_MEDALS_ON}", "pause_ch_medals_id:; push eax")
+    ins(a, f"push {TXT_CH_P_MEDALS}")
     a.raw("52", "push        edx")
     a.call("tune_printf")
     a.raw("83 C4 14", "add         esp,14h")

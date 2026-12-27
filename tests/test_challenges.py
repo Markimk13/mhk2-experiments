@@ -1,4 +1,5 @@
 """The challenge draw's Python mirror: the 800000 six-digit seeds, the daily challenge, the draws of a snapshot."""
+import collections
 import functools
 import json
 import os
@@ -11,7 +12,7 @@ from mhk2patch import model
 from mhk2patch.consts import (CH_CHAR_OUT, CH_DAY_PRESETS, CH_DRAW_VERSION, CH_FLAT_MARGIN, CH_FLAT_START, CH_LENGTHS, CH_PAIR_OUT,
                               CH_PATHS, CH_SEED_COUNT,
                               CH_SEED_FIRST, CH_SET_COUNT, CH_STARTS, CH_N_PRESETS, CH_PACE_OWN, CH_PACE_PRESET, CH_PRESET_OUT,
-                              CH_PRESETS, LV_MONTH_BIT, TUNE_PRESETS)
+                              CH_PRESETS, CH_PRESET_MIX, CH_SETS_V1, LV_MONTH_BIT, TUNE_PRESETS)
 
 DAY0 = 155492                       # 2026-09-21
 
@@ -86,6 +87,9 @@ class Draws(unittest.TestCase):
             values = TUNE_PRESETS[preset][1]
             for char in range(7):
                 self.assertEqual(model.challenge_draw(341720, 0, preset, char), stretch + (char, values))
+        # Maximale Energie and the 64 Mixes too
+        for preset, values in ((CH_N_PRESETS, TUNE_PRESETS[CH_N_PRESETS][1]), *((CH_PRESET_MIX + k, v) for k, v in enumerate(CH_SETS_V1))):
+            self.assertEqual(model.challenge_draw(341720, 0, preset, 3), stretch + (3, values))
 
     def test_medals_in_order(self):
         for day in range(DAY0, DAY0 + 200):
@@ -103,6 +107,15 @@ class Draws(unittest.TestCase):
             self.assertTrue(0 < gold < silver < bronze < 100)
             self.assertEqual(model.challenge_medals(341720, 0, 6), (0, 0, 0))
             self.assertEqual(model.challenge_medals(441720, 0, 5), (0, 0, 0))
+
+    def test_medals_of_a_mix(self):
+        """Those of its tuning set in a daily challenge on the same stretch; Maximale Energie has none."""
+        for t in range(8):
+            seed = (t + 1) * 100000 + 41720
+            for k in range(CH_SET_COUNT):
+                medals = model.challenge_medals(seed, 0, CH_PRESET_MIX + k)
+                self.assertTrue(0 < medals[0] < medals[1] < medals[2], (seed, k))
+            self.assertEqual(model.challenge_medals(seed, 0, CH_N_PRESETS), (0, 0, 0))
 
     def test_medals_of_every_pair(self):
         """Medals with every preset on every track. The user's best runs of 2026-12-26 with the two least sure pairs win gold."""
@@ -230,14 +243,65 @@ class Seeds(unittest.TestCase):
                          {"50 cc", "100 cc", "Federgewicht", "Schnecke", "Maximale Energie"})
 
     def test_presets_of_the_challenges(self):
-        """All but Maximale Energie (user, 2026-12-24), the first ones of the tuning class's list: the numbers are stored."""
+        """Levels, days, offers: all but Maximale Energie (user, 2026-12-24), the first ones of the tuning class's list: the numbers are stored."""
         self.assertEqual([TUNE_PRESETS[k][0] for k in range(len(TUNE_PRESETS)) if k not in CH_PRESETS], ["Maximale Energie"])
         self.assertEqual((CH_PRESETS, CH_N_PRESETS), (tuple(range(19)), 19))
         self.assertTrue(set(CH_DAY_PRESETS) <= set(CH_PRESETS))
 
 
+class RandomOffers(unittest.TestCase):
+    """The three presets that a seed offers on Zufall, and the Mixes that it gives."""
+
+    def test_match_fixture(self):
+        """Written by draw_snapshot.py offers. They belong to the draw: everybody finds the same behind a seed."""
+        with open(os.path.join(helpers.FIXTURES, "challenge_random_offers_v1.json"), encoding="utf-8") as f:
+            offers = json.load(f)["offers"]
+        self.assertGreaterEqual(len(offers), 400)
+        self.assertEqual({s: [*model.challenge_random_offers(int(s)), *mixes(int(s), 3)] for s in offers}, offers)
+
+    def test_rules(self):
+        """Three different ones, none that is out on the track, never two Mixes; one Mix in 25 % of the seeds, at each place."""
+        places, seeds = [0, 0, 0], range(CH_SEED_FIRST, CH_SEED_FIRST + CH_SEED_COUNT, 17)
+        for seed in seeds:
+            track, offers = seed // 100000 - 1, model.challenge_random_offers(seed)
+            self.assertEqual(len(set(offers)), 3, seed)
+            mix = [n for n, k in enumerate(offers) if k >= CH_PRESET_MIX]
+            self.assertLessEqual(len(mix), 1, seed)
+            for n in mix:
+                places[n] += 1
+                self.assertEqual(offers[n], model.challenge_mix_preset(seed))
+            for k in offers:
+                if k < CH_PRESET_MIX:
+                    self.assertIn(k, CH_PRESETS, seed)
+                    self.assertFalse(CH_PRESET_OUT[track] >> k & 1, seed)
+        self.assertAlmostEqual(sum(places) / len(seeds), 0.25, delta=0.01)
+        for n in places:
+            self.assertAlmostEqual(n / sum(places), 1 / 3, delta=0.02)
+
+    def test_every_preset_as_often(self):
+        for track in range(8):
+            draws = [model.challenge_random_offers(s) for s in range((track + 1) * 100000, (track + 2) * 100000, 7)]
+            count = collections.Counter(k for row in draws for k in row if k < CH_PRESET_MIX)
+            self.assertEqual(set(count), {k for k in CH_PRESETS if not CH_PRESET_OUT[track] >> k & 1}, track)
+            self.assertLess(max(count.values()), 1.12 * min(count.values()), track)
+
+    def test_mixes_of_a_seed(self):
+        """Every one that the track allows, each once before the first comes again."""
+        for seed in (100000, 234567, 341720, 455555, 512345, 699999, 700001, 899999):
+            allowed = {CH_PRESET_MIX + k for k in range(CH_SET_COUNT) if not CH_PAIR_OUT[seed // 100000 - 1] >> k & 1}
+            got = mixes(seed, len(allowed) + 1)
+            self.assertEqual((set(got), got[-1]), (allowed, got[0]), seed)
+
+
+def mixes(seed, n):
+    got = [model.challenge_mix_preset(seed)]
+    while len(got) < n:
+        got.append(model.challenge_mix_preset(seed, got[-1]))
+    return got
+
+
 class Offers(unittest.TestCase):
-    """The three presets that a seed offers on Zufall."""
+    """The three presets of a level of a month and of a round of two players."""
 
     def test_match_fixture(self):
         """Written by draw_snapshot.py offers. A new measurement of the pace must not change them: they belong to the draw."""
@@ -689,14 +753,15 @@ class Tabs(unittest.TestCase):
                     self.assertEqual(text.count("%") + ("." in text), sum(a != b for a, b in zip(vals, std)), (name, text))
 
     def test_preset_order(self):
-        """The row "Vorlage" goes through the challenges' presets as the tuning page lists them: its columns, top to bottom."""
+        """The row "Vorlage" goes through the named presets as the tuning page lists them: its columns, top to bottom; at its end the Mix."""
         from mhk2patch import consts as c
-        self.assertEqual(sorted(c.CH_PRESET_ORDER), list(c.CH_PRESETS))
+        order = c.CH_PRESET_ORDER[:-1]
+        self.assertEqual((sorted(order), c.CH_PRESET_ORDER[-1]), (list(range(len(c.TUNE_PRESETS))), c.CH_PRESET_MIX))
         places = {p: (c_, y) for p, c_, y in c.PICK_ENTRIES}
-        self.assertEqual(list(c.CH_PRESET_ORDER), [p for p in c.TUNE_ORDER if p in c.CH_PRESETS])
-        columns = [places[p][0] for p in c.CH_PRESET_ORDER]
+        self.assertEqual(list(order), [p for p in c.TUNE_ORDER if p < len(c.TUNE_PRESETS)])
+        columns = [places[p][0] for p in order]
         self.assertEqual(len([1 for a, b in zip(columns, columns[1:]) if a != b]), len(set(columns)) - 1)   # column by column
-        for p, q in zip(c.CH_PRESET_ORDER, c.CH_PRESET_ORDER[1:]):
+        for p, q in zip(order, order[1:]):
             self.assertTrue(places[p][0] != places[q][0] or places[p][1] < places[q][1], (p, q))
 
     def test_return(self):

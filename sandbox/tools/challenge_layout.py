@@ -35,14 +35,14 @@ def places(g, name, best=True, driver=True):
     def ys(want):
         return sorted({round(y) for y, t in its if want(C.untag(t).replace("»", "").replace("«", "").strip())})
     small = ys(lambda t: re.fullmatch(r"Seed \d+ \d{3}|\d\d[./]\d\d[./]\d{4}", t))
-    names = {F.TEXT[P.preset_text_id(k)] for k in P.CH_PRESETS}
+    names = {F.preset_name(k) for k in (*P.CH_PRESETS, *range(P.CH_PRESET_MIX, P.CH_PRESET_MIX + P.CH_SET_COUNT))}
     offers = [round(y) for y, t in its if C.untag(t).replace("»", "").replace("«", "").strip() in names]
     offers = offers if len(offers) == 3 else []
     got = {"driver": ys(lambda t: t.startswith(plain(P.TXT_CH_ROW0 + 1))), "seed": small, "preset": ys(lambda t: t.startswith(plain(P.TXT_CH_ROW0))) or sorted(set(offers)),
            "values": ys(lambda t: plain(P.TXT_CH_TOP) in t), "medals": ys(lambda t: t.startswith(plain(P.TXT_CH_MEDALS)) and ":" in t)}
     want = {"driver": [P.CH_Y_DRIVER] if driver else [], "seed": [P.CH_Y_SEED], "preset": [P.CH_Y_PRESET], "values": [P.CH_Y_VALUES], "medals": [P.CH_Y_MEDALS]}
-    if name.startswith(("7", "8", "9")):
-        want["medals"] = []                                            # two players: their times stand there
+    if name.startswith(("7", "8", "9")) or g.u32(P.CH_PRESET) == P.CH_N_PRESETS:
+        want["medals"] = []                                            # two players: their times stand there; Maximale Energie: none
     check("%s: the common heights" % name, got == want, "%r instead of %r" % (got, want))
     if best:
         check("%s: the best time" % name, P.CH_Y_BEST in [round(y) for y, _ in its], repr([round(y) for y, _ in its]))
@@ -151,8 +151,8 @@ def lists(g):
 
 def wide(g):
     from mhk2patch import model
-    lines = lambda k: model.values_list(P.TUNE_PRESETS[k][1], P.VALUES_CH, "de").count("<br>")
-    long_ = sorted(P.CH_PRESETS, key=lambda k: (lines(k), len(P.TUNE_PRESETS[k][0])))[-3:]
+    values = lambda k: model.values_list(model.challenge_values(k ^ P.CH_PRESET_MIX), P.VALUES_CH, "de")
+    long_ = sorted(range(P.CH_N_NAMED), key=lambda k: (values(k).count("<br>"), len(P.TUNE_PRESETS[k][0])))[-3:]
     TB.to_tab(g, P.CH_TAB_RANDOM)
     O.set_mode(g, 0)
     for k in long_:

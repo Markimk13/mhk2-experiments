@@ -92,7 +92,7 @@ def emit_list_page(a):
     # The list page (ecx = menu): CHL_ROWS rows from CHL_TOP (challenge_rows: buttons, empty labels behind the last entry), "Seed eingeben",
     # "Löschen", "Weiter", "Zurück", the tab row, the row of the driver, the pager, the preset, then the lines of the challenge drawn (the selected
     # one), the other columns of the rows and the title. The frame of challenge_rows, from 40h on: the handle, the number of entries, the seed, the
-    # day and the preset drawn before; +60h a preset's name, from ENTRY on an entry. For the colour of its best time an entry is drawn (ch_draw only
+    # day and the preset drawn before; +60h a preset's name, from ENTRY on an entry. For the colour of its best time and the name of its set an entry is drawn (ch_draw only
     # computes), and the challenge drawn before is drawn again after the rows.
     m = lambda name, off=0: at(a, name, off)
     HANDLE, COUNT, SEED, DAY, PRE, WHAT = 0x40, 0x44, 0x48, 0x4C, 0x50, 0x60
@@ -109,12 +109,11 @@ def emit_list_page(a):
          f"lea eax,[ecx+1]; mov [edx+{R_NUM}],eax; mov byte [edx+{R_TIME}],0; xor eax,eax; cmp ecx,[ebp+{m(CHL_SEL)}]; jne chl_build_tag; lea eax,[ebp+{m('lv_tag_on')}]", f"chl_build_tag:; mov [edx+{R_TAG}],eax",
          f"mov eax,[esp+{HANDLE}]; call chl_seek; mov eax,[esp+{HANDLE}]; lea edx,[esp+{ENTRY}]; call chl_read; mov edx,[esp+{REC}]; mov eax,[esp+{e('track')}]; mov [edx+{R_TRACK}],eax",
          # an entry with a preset that no challenge has (an older or damaged file) is drawn with 250 cc: its row says so, without its time
-         f"movzx eax,byte [esp+{e('char') + 2}]; dec eax; cmp eax,{CH_N_PRESETS}; jb chl_build_known; test eax,eax; jns chl_build_other; cmp [esp+{e('day')}],0; jne chl_build_known",
-         f"chl_build_other:; mov byte [esp+{e('char') + 2}],{TUNE_PRESET_DEFAULT + 1}; mov [esp+{e('best')}],0", f"chl_build_known:; cmp [esp+{e('best')}],0; je chl_build_preset; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_preset",
-         f"mov eax,[esp+{e('day')}]; mov {day},eax; movzx eax,byte [esp+{e('char') + 2}]; dec eax; mov {preset},eax; mov eax,[esp+{e('seed')}]; call ch_draw; lea eax,[esp+{e('best')}]; call ch_tags; mov ecx,eax; mov eax,[esp+{e('best')}]; call ch_row_time",
-         # the preset's name, with a tuning set the top speed; of a daily one behind its day
-         f"chl_build_preset:; mov edx,[esp+{REC}]; add edx,{R_PRESET}; cmp [esp+{e('day')}],0; je chl_build_name; lea edx,[esp+{WHAT}]", f"chl_build_name:; movzx eax,byte [esp+{e('char') + 2}]; dec eax; js chl_build_kmh; call tune_preset_name; jmp chl_build_day",
-         f"chl_build_kmh:; push [esp+{e('kmh')}]; push {TXT_CHL_KMH}; push edx; call tune_printf; add esp,12",
+         f"movzx eax,byte [esp+{e('char') + 2}]; dec eax; call ch_known; jb chl_build_known; test eax,eax; jns chl_build_other; cmp [esp+{e('day')}],0; jne chl_build_known",
+         f"chl_build_other:; mov byte [esp+{e('char') + 2}],{TUNE_PRESET_DEFAULT + 1}; mov [esp+{e('best')}],0", f"chl_build_known:; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_preset",
+         f"mov eax,[esp+{e('day')}]; mov {day},eax; movzx eax,byte [esp+{e('char') + 2}]; dec eax; mov {preset},eax; mov eax,[esp+{e('seed')}]; call ch_draw; cmp [esp+{e('best')}],0; je chl_build_preset; lea eax,[esp+{e('best')}]; call ch_tags; mov ecx,eax; mov eax,[esp+{e('best')}]; call ch_row_time",
+         # the preset's name; of a daily one behind its day
+         f"chl_build_preset:; mov edx,[esp+{REC}]; add edx,{R_PRESET}; cmp [esp+{e('day')}],0; je chl_build_name; lea edx,[esp+{WHAT}]", f"chl_build_name:; movzx eax,byte [esp+{e('char') + 2}]; dec eax; js chl_build_set; call ch_preset_name; jmp chl_build_day", "chl_build_set:; call ch_set_name",
          f"chl_build_day:; mov eax,[esp+{e('day')}]; test eax,eax; je chl_build_next; call ch_date; lea edx,[esp+{WHAT}]; push edx; push ecx; push eax; push {TXT_CHL_DAY}; mov edx,[esp+{REC + 16}]; add edx,{R_PRESET}; push edx; call tune_printf; add esp,20",
          f"chl_build_next:; inc edi; cmp edi,{CHL_ROWS}; jb chl_build_row; mov eax,[esp+{HANDLE}]; cmp eax,-1; je chl_build_names; call chl_close; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_names",
          f"mov eax,[esp+{DAY}]; mov {day},eax; mov eax,[esp+{PRE}]; mov {preset},eax; mov eax,[esp+{SEED}]; call ch_draw", f"chl_build_names:; mov eax,{TXT_CHL_ROW}; call ch_rows")

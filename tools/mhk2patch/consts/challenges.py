@@ -44,7 +44,7 @@ CHL_SEL = CH_DATA + 0x9C       # ... the entry selected (and drawn)
 CHL_COUNT = CH_DATA + 0xA0     # ... the number of entries when the page was built
 CHL_PREV = CH_DATA + 0xA4      # ... the item selected when the page was built
 CH_VER = CH_DATA + 0xAC        # the draw version of the challenge drawn (CH_DRAW_VERSION)
-CH_PRESET = CH_DATA + 0xF4     # (+B0h..+F3h: the stats of extras.py) the preset (number in TUNE_PRESETS) of the challenge drawn, -1: a daily one with a tuning set
+CH_PRESET = CH_DATA + 0xF4     # (+B0h..+F3h: the stats of extras.py) the preset (number in TUNE_PRESETS, or CH_PRESET_MIX + a tuning set) of the challenge drawn, -1: a daily one with a tuning set
 CH_BESTCHAR = CH_DATA + 0xF8   # who drove the best time CH_BEST: the driver of the phantom (ch_ghostchar, ch_ghostcar)
 CH_LEVEL = CH_DATA + 0xFC       # what of the tab "Level" is drawn: 0 nothing of it, 1..48 the level, month << 8 | 1..24 a level of that month (LV_MONTH_ID)
 assert CH_LEVEL + 4 <= CH_DATA + 0x100             # the update check's block follows at CH_DATA + 100h
@@ -192,14 +192,13 @@ CH_ITEM_MODE = CH_ITEM_ROW0 + CH_ROW_MODE
 CH_ITEM_OFFER0 = CH_ITEM_MODE + 1
 CH_N_OFFERS = 3
 CH_ITEM_OFFER_END = CH_ITEM_OFFER0 + CH_N_OFFERS
-CH_X_OFFERS = (-186.0, 0.0, 186.0)                                      # (between the pictures)
+CH_X_OFFERS = (-186.0, 0.0, 186.0)                                      # (between the pictures; TXT_CH_OFFER is so small that the three longest names fit)
 TXT_CH_ROW_MODE, TXT_CH_MODE0, TXT_CH_OFFER, TXT_CH_OFFER_ON = 1280, 1281, 1283, 1284     # 1281, 1282: the two choices
 TXT_CH_ROW0 = 1271              # 1271, 1272 the arrow items, 1273, 1274 the labels
 TXT_CH_ROW2 = TXT_CH_ROW0 + CH_ROWS
-TXT_CH_PRESET_SET = 1275        # in place of the preset's name: a daily challenge with a tuning set
+TXT_CH_MIX = 1275               # "Mix 37": the name of a tuning set (CH_PRESET_MIX), in a daily challenge too
 TXT_CH_TOP_TWO = 1276           # TXT_CH_TOP with a top speed for each of two players (they may have different drivers)
-TXT_CHL_KMH = 1277              # a row of the list: the top speed in place of the preset's name
-TXT_CH_P_PRESET, TXT_CH_P_MEDALS_ON = 1278, 1279     # the pause page: the preset's line, the medals behind it
+TXT_CH_P_PRESET, TXT_CH_P_MEDALS = 1278, 1279        # the pause page: the preset's line, the medals behind it
 TXT_CH_RETURN = 1285            # the way out of a challenge's race, in place of "Hauptmenü" (pause page, result list)
 TXT_VALUES_NONE = 1286          # a list of tuning values where all are the default
 (TXT_CH_MODE, TXT_CH_TITLE, TXT_CH_RANDOM, TXT_CH_DAILY, TXT_CH_DRAW, TXT_CH_BEST,
@@ -216,9 +215,9 @@ CH_R_Y = (220, 270, 320)
 CH_R_Y_NONE = 270                # ... without medal times (not measured): in the medal's place
 CH_R_Y_BEST2 = 370              # the best time's line below a two-line medal line (silver, bronze, none: the next medal's time)
 CH_R_NEW_COLOR = "<color 80 255 80 255>%s</color>"
-# Medals: the challenge page (171) and the pause page (172) show the three times; the result shows
+# Medals: the challenge page (171) and the pause page (TXT_CH_P_MEDALS) show the three times; the result shows
 # the medal won (173..175, in this order) or "no medal" with the bronze time (176).
-TXT_CH_MEDALS, TXT_CH_P_MEDALS = 171, 172
+TXT_CH_MEDALS = 171
 TXT_CH_R_GOLD, TXT_CH_R_NONE = 173, 176
 # At the finish line the HUD shows the medal won ("Gold!!!", 127..129 for gold..bronze; nothing
 # without one) big and centred, the way the two-player races show "Gewinner!!!" (stock 147, fn
@@ -266,8 +265,17 @@ assert CH_DAY_MUL % 2 and CH_DAY_MUL % 5
 # 2n + 1 one has a preset of CH_DAY_PRESETS (the next number % CH_DAY_SLOTS), the other one of the sets (% CH_SET_COUNT, again
 # while it is out on the track); which one, bit 0 of the mixed n | CH_PAIR_KEY says.
 CH_DAY_KEY, CH_PAIR_KEY = 0x80000000, 0x40000000
-# The three offers of a seed: the row ch_mix(seed | CH_OFFER_KEY) % 32 of its track in CH_OFFERS (presets.py).
+# The three offers of a level of a month and of a round of two players: the row ch_mix(seed | CH_OFFER_KEY) % 32 of its track in
+# CH_OFFERS (presets.py). They are close in pace.
 CH_OFFER_KEY, CH_OFFER_ROWS = 0x20000000, 32
+# The three offers of Zufall (user, 2026-12-27: "komplett zufällig"): xorshift32 from ch_mix(seed | CH_RANDOM_KEY) gives three different
+# presets of CH_PRESETS without those of CH_PRESET_OUT on the track. Of one seed in CH_OFFER_MIX one of them, at a random place, is
+# the first Mix of the seed instead (user: "immer 0 oder 1 davon", "1 mit 25% chance").
+CH_RANDOM_KEY, CH_OFFER_MIX = 0x10000000, 4
+assert CH_OFFER_MIX & (CH_OFFER_MIX - 1) == 0
+# The order in which a seed gives the Mixes: h = ch_mix(seed | CH_MIX_KEY), the first one h % 64, each step on (h >> 6 | 1); without
+# the sets of CH_PAIR_OUT on the track. So everybody finds the same Mix behind a seed, and every one comes before any comes again.
+CH_MIX_KEY = 0x08000000
 # ch_mix: MurmurHash3's finalizer (fmix32), a bijection. A random seed is the mixed tick count % CH_SEED_COUNT +
 # CH_SEED_FIRST: the tick count alone grew by the milliseconds between two clicks (user, 2026-12-01: "always increased
 # by about 700").
@@ -276,7 +284,7 @@ CH_MIX_SHIFT = (16, 13, 16)
 # Draw versions: version 1 was changed in place for the six-digit seeds (1.14, user 2026-12-24: nobody else had the patch
 # yet); the 32-bit seeds of 1.11..1.14-pre are gone. A saved challenge stores its version (CHL_VER_SHIFT). A typed text
 # that has not exactly six digits is no seed: longer ones stay free for later draw versions. Everything the draw reads
-# belongs to it: the constants above, the 7 characters, the sets CH_SETS_V1, the pairs CH_PAIR_OUT, CH_DAY_PRESETS, CH_DAY_SLOTS, the
+# belongs to it: the constants above, the 7 characters, the sets CH_SETS_V1, the pairs CH_PAIR_OUT, CH_PRESET_OUT, CH_DAY_PRESETS, CH_DAY_SLOTS, the
 # offers CH_OFFERS and the values of the presets. The medal tables
 # (CH_PACE_*) are no part of it, they only move the medal times. Once others play it, a change of the draw is a new
 # version.

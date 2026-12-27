@@ -63,7 +63,7 @@ The small map below the picture of the track shows the whole track. It is the sa
 
 | Row | Values | Default | What it does |
 | --- | --- | --- | --- |
-| *Preset* | 19 of the 20 built-in presets of the [Tuning class](tuning-class.md): all but *Maximum Energy* (*Maximale Energie*) | *250 cc* | Sets the tuning values of your kart. The best time and the phantom belong to the seed and the preset. The same seed with another preset is another challenge. |
+| *Preset* | The 20 built-in presets of the [Tuning class](tuning-class.md), and a [*Mix*](#mix) at the end | *250 cc* | Sets the tuning values of your kart. The best time and the phantom belong to the seed and the preset. The same seed with another preset is another challenge. |
 | *Driver* | The seven drivers of the game | Your own driver | Sets who drives. The best time counts for all drivers together. |
 | *Choice* | *All presets* (*Alle Vorlagen*) or *Three offers* (*Drei Angebote*) | *All presets* | Sets how you choose the preset: from all of them, or from [three offers](#three-offers). |
 
@@ -71,10 +71,23 @@ The small map below the picture of the track shows the whole track. It is the sa
 *Advanced → Tuning* (*Erweitert → Tuning*). *R* chooses a random value, *Del* (*Entf*) goes back to the default.
 The stretch and its seed stay the same.
 
+*Maximum Energy* (*Maximale Energie*) has no medals. It is not on *Daily*, not on *Levels* and not among the three offers.
+
 *Daily* shows the preset and the driver, but you cannot change them. Of two days in a row, one has a preset. The other
-one has random tuning values: *Preset: none (random values)* (*keine (zufällige Werte)*). The daily challenge never uses the slow presets *50 cc*,
+one has a [*Mix*](#mix). The daily challenge never uses the slow presets *50 cc*,
 *100 cc*, *Featherweight* (*Federgewicht*) and *Snail* (*Schnecke*). It also skips presets that do not work on its track,
 and it never puts *Snowman* (*Schneemann*) on Swamp (*Sumpf*).
+
+### Mix
+
+*Mix 1* to *Mix 64* are 64 sets of tuning values. Go to the end of the row *Preset* to get one. The page shows
+its number, its values and its medal times.
+
+- **Another one.** Press *R*, or leave the end of the row and come back.
+- **The same for everybody.** The seed fixes which *Mix* comes first and which ones come next. Type the seed of a friend and choose *Mix* to
+  get the same one.
+- **All of them.** Each *Mix* that works on the track comes once before the first one comes again.
+- **Saved.** *Save* keeps the seed and the number of the *Mix*.
 
 ### Three offers
 
@@ -87,10 +100,9 @@ tuning values, its medal times and your best time.
 
 - **The same for everybody.** The seed fixes the three offers and their order. Everybody with the same seed sees the same three.
   A new seed has new offers, and the first one is chosen.
-- **Similar lap times.** The three presets need about the same time for a lap of the track. So each of them is a good choice, but they
-  drive differently.
-- **Presets that are never an offer.** These are the four slow presets and the presets that the daily challenge skips on the
-  track. On Winter, *150 cc* is never an offer.
+- **Random.** The three presets are always different ones. A slow preset can stand beside a very fast one.
+- **Sometimes a Mix.** In one seed of four, one of the three offers is a [*Mix*](#mix). It is the first *Mix* of the seed.
+- **Presets that are never an offer.** These are *Maximum Energy* and the presets that the daily challenge skips on the track.
 - **The same challenge.** An offer is the same challenge as this preset from *All presets*. Both have the same best time, the same phantom
   and the same place on *Saved list*.
 
@@ -119,7 +131,7 @@ choice. Levels 1 to 8 have each of the 8 tracks once, and so do the next eight, 
 On the choice of the list (*Levels*), press → for the 24 levels of the month (*Month 12/2026*). Press → again for the levels of the
 month before (*Month 11/2026*). They are the same for all players, and all of them are open. Each track comes three times in a month.
 
-- **Three offers.** Each level of a month has the [three offers](#three-offers) of its seed. Press Enter on a level to go to them. Each offer has
+- **Three offers.** Each level of a month has three presets to choose from. They need about the same time for a lap. Press Enter on a level to go to them. Each offer has
   its own best time, medal and phantom.
 - **The medals.** The three letters behind a level are the medals of its three offers: *G* gold, *S* silver, *B* bronze and *-* none.
 - **The next level.** On the result page and the pause page, the button *Next level* (*Nächstes Level*) starts the next level of the same month at once, with its first offer.
@@ -151,12 +163,12 @@ month before (*Month 11/2026*). They are the same for all players, and all of th
   the date and your best time of the day, or *Random challenge* (*Zufällige Herausforderung*)
   with its seed. A level shows its number (*Level 12*), a level of a month also its month (*Month 12/2026, level 3*). A saved challenge shows its number (*Saved 3*). A saved level has both names. Below are the changed tuning values, the top speed, the track, the stretch, your
   driver, the preset and the medal times.
-- **The kart.** A challenge always uses the tuning class. The random values of a daily challenge are hard but drivable.
+- **The kart.** A challenge always uses the tuning class. The values of a *Mix* are hard but drivable.
   The tuning page would call them *Pushing the limits* (*Am Limit*) or *Right at the limit* (*Hart am Limit*)
   ([Tuning class](tuning-class.md)). That kart is at least as fast as in 150 cc. The switch
   *60 FPS driving physics* (*60-FPS-Fahrphysik*) is on for the race.
 - **The top speed.** The challenge page shows the top speed on a road with full grip. On snow,
-  sand and ice, the kart is slower. The random values of a daily challenge never make the kart crawl on
+  sand and ice, the kart is slower. The values of a *Mix* never make the kart crawl on
   its track.
 - **The power can.** Every challenge race gives you one power can when the race starts. Fire it
   with the power-up key, at the place where it gains the most time. *Repeat Race* (*Rennen wiederholen*) gives
@@ -259,7 +271,7 @@ next number. After you delete one, the numbers behind it go down by one. The pag
 5. Press Enter again to start the race, or ← for *Delete* (*Löschen*).
 
 Each row shows the number, the track, the preset and your best time in the colour of its medal: gold, silver or bronze. A daily
-challenge has its date in front of the preset, for example *28/11* (German: *28.11.*). Without a preset, it shows the top speed there.
+challenge has its date in front of the preset, for example *28/11* (German: *28.11.*). It can have a *Mix* there too, for example *28/11, Mix 41*.
 
 | Button | What it does |
 | --- | --- |
@@ -295,7 +307,7 @@ Then press Enter on *Challenge* (*Herausforderung*).
 
 ![two players](../screenshots/37-two-players.png)
 
-1. The page says who starts. This player chooses one of the [three offers](#three-offers) and a driver.
+1. The page says who starts. This player chooses one of three offers and a driver.
 2. Press Enter on *Next* and drive. For another try, press Enter behind the finish line, or use *Restart* (*Neustart*) on the pause page.
 3. Choose *Done* (*Fertig*) on the result page after your last try.
 4. The other player chooses a driver and presses *Next*. The phantom in the race is the best run of the first player.
@@ -390,7 +402,7 @@ with *150 cc*, 0.6 seconds with *200 cc*, and 2.6 seconds with *300 cc* and *Roc
 about 2.3 seconds with *150 cc*.
 
 The limit makes 6 % of all stretches with a preset easier, by up to 9 %. They are on Moorhuhn X, Swamp, Mine and Castle, with *50 cc* to
-*250 cc*, *Snail*, *Jupiter* and other slow presets. No medal time became harder. The limit also counts for random tuning values. A daily challenge uses the top speed of its driver:
+*250 cc*, *Snail*, *Jupiter* and other slow presets. No medal time became harder. The limit also counts for each *Mix*. A daily challenge uses the top speed of its driver:
 at full speed, *Kröt* needs 13 % longer than *Moorhuhn* with *150 cc*.
 
 Three pairs needed a closer look, with 10 races each:
@@ -426,10 +438,13 @@ With the remaining pairs, the time over a stretch is 1.8 % off the computer kart
 the middle. Nine stretches in ten are within 6 %.
 
 The daily challenge also skips 8 of the 152 pairs of preset and track. There, the computer karts crawl, or their times change
-much from race to race. The tab *Random* still offers these pairs. The daily challenge skips *Snowman* on Swamp
+much from race to race. On *Random* you can still choose these pairs in the row *Preset*. The daily challenge skips *Snowman* on Swamp
 because a player needed 44 tries for 3 finished runs there, and gold stayed out of reach.
 
-The three offers come from a fixed table with 32 rows for each track. For four rows in five, the slowest of the three presets needs
+The three offers of *Random* are a random draw from the seed. Each preset that is possible on a track comes about equally often. On *Random*,
+25 % of the seeds have a *Mix*. A *Mix* that the daily challenge skips on the track does not come there either.
+
+The three offers of a level of the month, and of a round of two players, come from a fixed table with 32 rows for each track. For four rows in five, the slowest of the three presets needs
 at most 10 % more time for a lap than the fastest one. In the other rows it needs up to 15 % more. Otherwise, presets with
 an unusual lap time would never be an offer. Each preset is in 9 to 28 % of the rows of its tracks. *150 cc* on Winter has no two partners
 within 15 %.
