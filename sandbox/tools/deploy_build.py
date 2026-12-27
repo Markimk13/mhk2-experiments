@@ -22,6 +22,10 @@ starten" writes (the game then runs race_recorder.pyw --with-game when it opens)
 the file stays as it is (the box sets it). The launcher in the Windows startup folder of the
 version before (1.14-pre20) is removed.
 
+The hook builds only when something under tools/ (the patcher, the recorder) differs from the commit
+deployed last, which sandbox/deployed.txt names: a commit of notes, docs, tests or sandbox tools copies
+nothing. A copy that failed (game running) is tried again at the next commit.
+
 The version is the one of the commit just made (1.13-pre14 = the 14th commit since v1.12), not
 the next one patch_version() names for a build before a commit. The release commit (the one that
 sets PATCH_RELEASE, before its tag exists) gets the release number, as in the release zips.
@@ -51,6 +55,25 @@ def head_version():
     if count in (None, "0"):
         return P.PATCH_RELEASE
     return "%s.%d-pre%s" % (major, int(minor) + 1, count)
+
+
+DEPLOYED = os.path.join(paths.SANDBOX, "deployed.txt")      # the commit whose build the game folders have
+
+
+def build_needed(marker=None):
+    """For the hook: True when tools/ of HEAD differs from the commit deployed last (unknown: True). A build
+    held back from an earlier commit waits while tools/ has uncommitted work, which would get into it."""
+    try:
+        with open(marker or DEPLOYED, encoding="ascii") as f:
+            last = f.read().strip()
+    except OSError:
+        return True
+    if not last or git("cat-file", "-e", last + "^{commit}") is None:
+        return True
+    if git("diff", "--name-only", last, "HEAD", "--", "tools") == "":
+        return False
+    return git("diff", "--name-only", "HEAD^", "HEAD", "--", "tools") != "" or \
+        git("status", "--porcelain", "--", "tools") == ""
 
 
 def write_if_changed(path, data):
@@ -137,6 +160,9 @@ def deploy():
                                                "updated" if new_exe or new_txt else "already current"))
     for line in autostart(config):            # after the copy: recordings\ exists then
         print(line)
+    if not failed:
+        with open(DEPLOYED, "w", encoding="ascii") as f:
+            f.write((git("rev-parse", "HEAD") or "") + "\n")
     return 1 if failed else 0
 
 
@@ -159,6 +185,9 @@ def main():
             return 0
         if os.path.abspath(os.path.join(paths.REPO, git("rev-parse", "--git-dir") or "")) != \
                 os.path.abspath(os.path.join(paths.REPO, git("rev-parse", "--git-common-dir") or "x")):
+            return 0
+        if not build_needed():
+            print("deploy_build: tools/ is as deployed - no new build")
             return 0
     return deploy()
 

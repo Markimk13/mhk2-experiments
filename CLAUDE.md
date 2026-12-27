@@ -32,7 +32,8 @@ The manager program (`mhk2_manager`, github.com/Markimk13/mhk2_manager) is the u
   with real records. Test in the sandbox, `sandbox/game` (a copy that git ignores;
   `py sandbox\tools\setup_sandbox.py` rebuilds it). One exception the user set up: the
   post-commit hook (`.githooks/post-commit` -> `sandbox/tools/deploy_build.py`) copies each new build on `main` into
-  the game folders that `local.json` names under `"deploy"` (exe and `text-20.csv` only). Never
+  the game folders that `local.json` names under `"deploy"` (exe and `text-20.csv` only); a commit that
+  changes nothing under `tools/` (notes, docs, tests) makes no build. Never
   run that script or the hook by hand (`git hook run` included); a commit on `main` runs it.
 - Commit and push only when the user says so.
 - A commit that worked on a GitHub issue names it in the message, on its
