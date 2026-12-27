@@ -928,6 +928,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   the button *Lade Phantom Kart*. In the view of the drivers, `hsb_view_table` (0x41C3D0) writes seven rows in place of the game's six. The times come from the headers
   of the `own-` files. When the track's phantom is the player's own run and faster than its driver's file, its time counts, because a build before may have left it. The game builds the page anew when
   the track, the class or the view changes, so the files are read only then.
+- **Ends of the highscore rows** (1.14). The game counts the track and the class modulo their number. `HSB_CLICKS` and `HSB_SIDES` are the seven branches that lead to a step, and
+  `hsb_end_*` skips it at the first and the last entry, before the sound. The championship's own row has two entries and still turns over.
 - **Online buttons** (1.13). The game's *Phantom Kart übertragen* (result list, item 1) and
   *Lade Phantom Kart* (time trial highscore browser) needed the game's server. The second one only opened
   a web address with the track and the class (text 556, fn 0x496C50), and the view of the drivers has its place now.

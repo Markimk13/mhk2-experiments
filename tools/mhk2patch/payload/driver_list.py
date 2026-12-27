@@ -28,18 +28,14 @@ def emit_driver_list(a):
     a.raw("FF 52 28", "call        dword ptr [edx+28h]")
     ins(a, "hsb_view_turned:; popad; ret")
 
-    # A click on the row's arrows (the page's jump table: +14Ch is 1 or 2), left and right on it (eax = the item - 1). esi = the menu.
+    # A click on the row's arrows (the page's jump table: +14Ch is 1 or 2), left and right on it (from hsb_side_*). esi = the menu.
     ins(a, "hsb_view_click:; mov eax,[esi+0x14C]; dec eax; cmp eax,1; ja hsb_view_click_no; call hsb_view_turn")
     a.jmp(SEL_BACK["click"])
     a.label("hsb_view_click_no")
     a.jmp(0x0041EE5B)
-    for side, row, out in (("left", 0x0041EE91, 0x0041EF14), ("right", 0x0041EF4A, 0x0041F678)):
-        ins(a, f"hsb_view_{side}:; dec eax; je hsb_view_{side}_class; dec eax; jne hsb_view_{side}_out; call hsb_view_turn")
+    for side in ("left", "right"):
+        ins(a, f"hsb_view_{side}:; call hsb_view_turn")
         a.jmp(SEL_BACK[side])
-        a.label(f"hsb_view_{side}_class")
-        a.jmp(row)
-        a.label(f"hsb_view_{side}_out")
-        a.jmp(out)
 
     # The build of the page (esi = the menu, ebx = 0): the row itself ...
     ins(a, f"hsb_view_item:; pushad; call tune_base; mov eax,[ebp+{m('km_hsview')}]; add eax,{TXT_HS_VIEW}; push {HS_Y_VIEW}; sub esp,0x1C; mov edx,esp; call ch_text; push [esp+0x1C]; push eax; mov ecx,esi")

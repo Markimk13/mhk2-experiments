@@ -275,6 +275,7 @@ versions stay.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Phantom karts](docs/phantom-karts.md#a-phantom-for-each-driver)
 - **Highscores:** in the time trial, the new row *Rangliste* (ranking) switches to *Pro Fahrer* (per driver): the best time of each driver on the track, the fastest
   on top. It replaces the grey button *Lade Phantom Kart* (load phantom kart), which only opened a web page that no longer exists.
+  The rows of the track and the class stop at their first and last entry now, also in the championships. Hold an arrow key to get there.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Phantom karts](docs/phantom-karts.md#the-times-of-your-drivers)
 - **Challenges:** the result page and the pause page have the button *Nächstes Level* (next level). It starts the next level,
   level of the month or saved challenge at once. While the next level is locked, it is grey.

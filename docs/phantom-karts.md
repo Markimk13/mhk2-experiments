@@ -50,6 +50,7 @@ Each driver keeps their own best run on every track and in every class, beside t
 - ***Ranking*** (*Rangliste*) is the list of the game: your five best runs, the phantom and the best lap.
 - ***Per driver*** (*Pro Fahrer*) shows the best time of each driver for the whole race, the fastest on top. Drivers without a time are grey.
   The line *Best Lap* below the table is the same in both views.
+- **Rows.** ← and → stop at the first and the last track and class, on the page of the championships too. The row of the two views changes with each press.
 - **Presets.** Each preset of the tuning class from *Rocket* (*Rakete*) on has its own times. *Tuning: other values* (*Tuning: andere Werte*) shows the best runs with all
   other values together, so these times can come from different settings.
 - **Start.** The view starts with the runs since version 1.14. An older best run counts too when it is your own and still the phantom of the track.

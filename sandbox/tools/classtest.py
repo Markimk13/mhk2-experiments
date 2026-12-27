@@ -1030,7 +1030,7 @@ def scenario_browser():
             time.sleep(0.3)
             g.page(state)
             time.sleep(0.6)
-            for key, want in (("right", order[1:] + order[:1]), ("left", order[::-1])):
+            for key, want in (("right", order[1:] + order[-1:]), ("left", order[-2::-1] + order[:1])):     # it stops at both ends
                 seen, shown = [], []
                 for _ in range(len(order)):
                     g.write(g.menu + 0x148, struct.pack("<i", 1))            # the class row

@@ -273,11 +273,11 @@ def step2(g, out):
     for level, n in ((4, P.HS_ORDER_LOCKED), (5, len(order))):
         g.write(g.gp + UNLOCKED, struct.pack("<i", level))
         open_browser(g, 0x17, 0)
-        want = order[1:n] + [0]
+        want = order[1:n] + [order[n - 1]]                                 # it stops at both ends (menu rule 16)
         seen, shown = step_class(g, 0x17, "right", n)
         check("time trial lists, tuning class %s: right %d times" % ("locked" if level < 5 else "open", n),
               seen == want and shown == [name_of(c, None) for c in want], repr((seen, shown)))
-        want = list(reversed(order[:n]))
+        want = list(reversed(order[:n - 1])) + [0]
         seen, shown = step_class(g, 0x17, "left", n)
         check("... left %d times" % n, seen == want and shown == [name_of(c, None) for c in want],
               repr((seen, shown)))
@@ -285,9 +285,9 @@ def step2(g, out):
         ch = list(P.CH_ORDER) if level == 5 else list(P.CH_ORDER[:P.CH_ORDER_LOCKED])   # with the lists of own Gegner settings (#41)
         m = len(ch)
         seen, shown = step_class(g, 0x19, "right", m)
-        check("championship lists: right %d times" % m, seen == ch[1:] + ch[:1], repr((seen, shown)))
+        check("championship lists: right %d times" % m, seen == ch[1:] + ch[-1:], repr((seen, shown)))
         seen, shown = step_class(g, 0x19, "left", m)
-        check("... left %d times" % m, seen == ch[::-1], repr((seen, shown)))
+        check("... left %d times" % m, seen == ch[-2::-1] + ch[:1], repr((seen, shown)))
     # Rakete's list with the record of step 1 (track Winter)
     rakete = [n for n, _ in P.TUNE_PRESETS].index("Rakete")
     g.write(g.gp + UNLOCKED, struct.pack("<i", 5))

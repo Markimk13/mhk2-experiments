@@ -267,6 +267,20 @@ TXT_PH_TRANSFER = 377      # the result list's "Phantom Kart übertragen" (onlin
 # which opened a page of the game's server; the head of the names in the view of the drivers; that view's seven rows between the game's two lines
 TXT_HS_VIEW, TXT_HS_DRIVER = 1359, 1361        # 1359, 1360: the two views
 HS_Y_VIEW, HS_VIEW_Y0, HS_VIEW_STEP = 500, 220, 21
+# Both highscore pages: the rows of the track and the class stop at their ends (menu rule 16, user 2026-12-27; the game went round). Where the game begins a
+# step, with its sound: the address, the row, the step, and where the page goes on when nothing happens. The championship's own
+# row has two entries and turns over.
+HSB_ENDS = ((0x0041EC96, "track", 1, 0x0041EE5B), (0x0041ECD4, "track", -1, 0x0041EE5B), (0x0041ED22, "tt", 1, 0x0041EE5B), (0x0041ED6A, "tt", -1, 0x0041EE5B),
+            (0x0041EEC8, "track", -1, 0x0041EF14), (0x0041EE91, "tt", -1, 0x0041EF14), (0x0041EF92, "track", 1, 0x0041F678), (0x0041EF4A, "tt", 1, 0x0041F678),
+            (0x0041F07E, "champ", 1, 0x0041F17E), (0x0041F0B6, "champ", -1, 0x0041F17E), (0x0041F1B4, "champ", -1, 0x0041F237), (0x0041F26D, "champ", 1, 0x0041F678))
+# The branches that lead there (their bytes have no relocation): a click (the address, the step up, down, else), left / right (... of item 0, item 1, else)
+HSB_CLICKS = ((0x0041EC8C, 0x0041EC96, 0x0041ECD4, 0x0041EE5B, "48 74 45 48 0F 85 C5 01 00 00"),
+              (0x0041ED18, 0x0041ED22, 0x0041ED6A, 0x0041EE5B, "48 74 4F 48 0F 85 39 01 00 00"),
+              (0x0041F074, 0x0041F07E, 0x0041F0B6, 0x0041F17E, "48 74 3F 48 0F 85 00 01 00 00"))
+HSB_SIDES = ((0x0041EE85, 0x0041EEC8, 0x0041EE91, 0x0041EF14, "83 E8 00 74 3E 48 0F 85 83 00 00 00"),
+             (0x0041EF3E, 0x0041EF92, 0x0041EF4A, 0x0041F678, "83 E8 00 74 4F 48 0F 85 2E 07 00 00"),
+             (0x0041F1A8, 0x0041F1EB, 0x0041F1B4, 0x0041F237, "83 E8 00 74 3E 48 0F 85 83 00 00 00"),
+             (0x0041F261, 0x0041F2B5, 0x0041F26D, 0x0041F678, "83 E8 00 74 4F 48 0F 85 0B 04 00 00"))
 TXT_250CC_LOCKED = 0x153   # 339: greyed-out "250 cc"
 TXT_CHAMP2_UNLOCKED = 0x244        # 580 + class: "championship 2 unlocked in this class" (stock: 580..582)
 TXT_CHAMP2_UNLOCKED_250 = 0x24C    # 588, because 580 + 4 is the stock text "championship 1 unlocked in 100 cc"

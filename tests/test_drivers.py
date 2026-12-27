@@ -49,6 +49,20 @@ class TimeTrial(unittest.TestCase):
             self.assertNotEqual(texts[C.TXT_HS_VIEW], texts[C.TXT_HS_VIEW + 1])
 
     @unittest.skipUnless(EXE, "no original exe on this PC (sandbox/local.json)")
+    def test_ends(self):
+        """The rows of the highscore pages: each step for a key and a click, and nothing else of the game stands there."""
+        with open(EXE, "rb") as f:
+            stock = f.read()
+        for va, _, _, _ in C.HSB_ENDS:                              # push 1; push "MENU_toggle"
+            self.assertEqual(stock[va - 0x400000:va - 0x400000 + 7].hex(" "), "6a 01 68 20 56 59 00", hex(va))
+        for va, *to, orig in C.HSB_CLICKS + C.HSB_SIDES:
+            self.assertEqual(stock[va - 0x400000:va - 0x400000 + len(bytes.fromhex(orig))], bytes.fromhex(orig), hex(va))
+        reached = [x for _, *to, _ in C.HSB_CLICKS + C.HSB_SIDES for x in to[:2]]
+        self.assertEqual({va for va, *_ in C.HSB_ENDS} - set(reached), set())
+        for row in ("track", "tt", "champ"):
+            self.assertEqual(sorted(s for _, r, s, _ in C.HSB_ENDS if r == row), [-1, -1, 1, 1])
+
+    @unittest.skipUnless(EXE, "no original exe on this PC (sandbox/local.json)")
     def test_dead_button(self):
         """What "Lade Phantom Kart" did: it only opened an address (ShellExecuteA, fn 0x496C50), so nothing of the game goes with it."""
         with open(EXE, "rb") as f:
