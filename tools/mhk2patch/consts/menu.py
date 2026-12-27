@@ -1,5 +1,6 @@
 """Text ids, the rows of the engine class menu, the options menu and the update check."""
 from .game import *
+from .traps import *
 
 # --- text ids ----------------------------------------------------------------
 TXT_200CC = 0x14F          # 335: was the engine menu's "Zurück"; class names are looked up as 332 + class
@@ -533,6 +534,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_ph2on", 4), ("km_ph2make", 4), ("km_ttent", 4), ("km_ttown", 4), ("km_tthdr", 12),        # the second phantom has a recording; the race start makes its car now
             ("km_mode2", 4), ("km_modeit", 4),    # Rennmodus: 0 one player, 1 two; the item chosen last (0: none)
             ("km_tpghost", 4), ("km_tpfile", 4 * len(TPR_FIELDS)),     # the phantom's file (1, 2); the open round as its file has it
+            *TRAP_MEM,                    # ... the traps of the first player (consts/traps.py)
             ("km_lrt", 4),                # how long left or right is held (float, s)
             ("km_lrrate", 4),             # the rate of left and right in this frame (float, s)
             ("km_steps", 4))              # the steps of the next change of a value (0 = 1; tune_step, vars_change)

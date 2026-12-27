@@ -54,7 +54,7 @@ def emit_race_tick(a):
          "race_tick_again:; popad")                                         # as "Rennen wiederholen" of the pause page
     a.jmp(RACE_REPEAT)
     # Two players: the clock. The time is up before the green light: no new try, the turn ends (RACE_LEAVE).
-    near(a, f"race_tick_two:; cmp eax,3; je race_tick_out; cmp eax,2; jae race_tick_add; cmp [ebp+{m('km_tptaken')}],0; je race_tick_out",
+    near(a, f"race_tick_two:; call trap_tick; cmp eax,3; je race_tick_out; cmp eax,2; jae race_tick_add; cmp [ebp+{m('km_tptaken')}],0; je race_tick_out",
          f"race_tick_add:; fld [ebp+{m('km_tptaken')}]; fadd [esp+{FRAME_TIME}]; fstp [ebp+{m('km_tptaken')}]",
          "cmp eax,2; jae race_tick_road; call tp_left; test eax,eax; jne race_tick_out", "race_tick_leave:; popad; mov esi,0x3F800000")
     a.jmp(RACE_LEAVE)

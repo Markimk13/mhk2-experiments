@@ -299,6 +299,7 @@ def site_patches(labels):
     call(PH2_SHOWN_HOOK, PH2_SHOWN_ORIG, "ph2_shown", "the second phantom is drawn only with a recording")
     call(PH2_DOT_HOOK, PH2_DOT_ORIG, "ph2_dot", "... and has its dot on the minimap only then")
     jump(PH2_CAR_HOOK, PH2_CAR_ORIG, "ph2_car", "race start: a second phantom's car")
+    call(TRAP_BOX_SITE, TRAP_BOX_ORIG, "trap_boxes", "challenge of two with traps: the first player has item boxes")
     jump(RACE_TICK_HOOK, RACE_TICK_ORIG, "race_tick", "the rear view in the countdown; challenge: the button behind the finish line, two players' clock")
     jump(FINISH_AI_HOOK, FINISH_AI_ORIG, "finish_ai", "the computer takes the kart at the finish line after a repeat too")
     jump(REAR_CAM_HOOK, REAR_CAM_ORIG, "rear_cam", "countdown: the rear view only, no other camera")

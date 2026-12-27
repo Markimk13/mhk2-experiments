@@ -50,7 +50,7 @@ def emit_two(a):
          f"mov eax,[ebp+{m('km_tpseed')}]; call ch_draw; call tp_find; popad; ret")
     # A new round on the seed eax (tp_new: a random one), with its first offer. Keeps every register.
     near(a, "tp_new:; push eax; push ecx; push edx; call ch_random_seed; call tp_round; pop edx; pop ecx; pop eax; ret",
-         f"tp_round:; pushad; mov [ebp+{m('km_tpseed')}],eax; call ch_offers; movzx eax,byte [eax]; mov [ebp+{m('km_tppreset')}],eax; xor eax,eax",
+         f"tp_round:; call trap_clear; pushad; mov [ebp+{m('km_tpseed')}],eax; call ch_offers; movzx eax,byte [eax]; mov [ebp+{m('km_tppreset')}],eax; xor eax,eax",
          *(f"mov [ebp+{m(name, off)}],eax" for name, off in (("km_tpphase", 0), ("km_tptime", 0), ("km_tptime", 4), ("km_tpchar", 0), ("km_tpchar", 4))), "call tp_clock; call tp_draw; popad; ret")
     assert TP_FIRST == 0
     # The clock of a turn from the start. Keeps every register.
@@ -114,7 +114,7 @@ def emit_two_race(a):
     m = lambda name, off=0: at(a, name, off)
     phase = f"[ebp+{m('km_tpphase')}]"
     # A challenge's race starts or starts again (from ch_grid): with two players the turn runs, on disk too. Keeps every register.
-    near(a, f"tp_grid:; mov [ebp+{m('km_tprace')}],0; mov [ebp+{m('km_tpwon')}],0; cmp [ebp+{m('km_tp')}],0; je tp_grid_out; push eax; mov eax,{TPR_TURN}; call tp_store; pop eax", "tp_grid_out:; ret")
+    near(a, f"tp_grid:; mov [ebp+{m('km_tprace')}],0; mov [ebp+{m('km_tpwon')}],0; cmp [ebp+{m('km_tp')}],0; je tp_grid_out; mov [ebp+{m('km_trapset')}],0; push eax; mov eax,{TPR_TURN}; call tp_store; pop eax", "tp_grid_out:; ret")
     # Through the finish (from ch_finish; eax = the time): eax = 1 for the applause, 0 for the boo (two_player_finish). To beat, in hundredths:
     # the other player's time in the second turn, else the own best one so far. The second player's applause ends the round. Clobbers ecx, edx.
     near(a, f"tp_finish:; push ebx; call tp_cents; mov ebx,eax; call tp_beat; cmp {phase},{TP_SECOND}; je tp_finish_has; call tp_own",
@@ -152,7 +152,7 @@ def emit_two_race(a):
     near(a, f"tp_promote:; mov [ebp+{m(CH_NEWBEST)}],0")
     t_mov(a, "ebx", GP_POINTER)
     near(a, f"call tp_now; mov edi,eax; mov esi,[ebx+{PHANTOM_RUN + 0x58}]; mov eax,[ebp+edi*4+{m('km_tptime')}]; test eax,eax; je tp_promote_take; cmp esi,eax; jae phantom_promote_done",       # positive floats: as integers
-         f"tp_promote_take:; mov [ebp+edi*4+{m('km_tptime')}],esi; mov eax,[ebx+0x58]; mov [ebp+edi*4+{m('km_tpchar')}],eax; mov [ebp+{m(CH_NEWBEST)}],1",
+         f"tp_promote_take:; mov [ebp+edi*4+{m('km_tptime')}],esi; mov eax,[ebx+0x58]; mov [ebp+edi*4+{m('km_tpchar')}],eax; mov [ebp+{m(CH_NEWBEST)}],1; call trap_store",
          f"sub esp,64; inc edi; push edi; lea eax,[ebp+{m('tp_fmt')}]; push eax; lea eax,[esp+8]; push eax")
     t_call_import(a, IMP_WSPRINTF)
     ins(a, "add esp,12; mov eax,esp; push 0; push eax")
