@@ -17,6 +17,17 @@ TRAP_HOLE_FLIGHT, TRAP_HOLE_LANDED = 0x4C, -10.0
 # in a try: a box comes back after 3 s.
 TRAPS_N, TRAP_SIZE = 32, 32
 assert 0 not in TRAP_KINDS
-# km_trapon is the switch (0 off, the default; 1 on), in memory only, until the page of the two has a row for it.
-TRAP_MEM = (("km_trapon", 4), ("km_trapset", 4),          # ...; 1: the traps of this try are laid
-            ("km_traps", TRAPS_N * TRAP_SIZE), ("km_trapel", 4 * TRAPS_N))      # ...; the element of each in this try (0: none)
+# The block of the traps: this head and the table. It stands behind the open round in its file (STR_TPR_FILE), and in memory
+# the same way (km_tpfile, km_traphead, km_traps), so both are written at once. It is complete in itself: time is the best time that the
+# traps belong to (its bits), count the traps that are left, sum the checksum of the whole block with 0 in its place (model.trap_sum).
+TRAP_HEAD = ("magic", "version", "on", "time", "count", "sum")
+TRAP_MAGIC, TRAP_VERSION = 0x31505254, 1                                # "TRP1"
+TRAP_SUM_START, TRAP_SUM_MUL = 0x811C9DC5, 0x01000193                   # FNV-1a, over dwords
+TRAP_BLOCK = 4 * len(TRAP_HEAD) + TRAPS_N * TRAP_SIZE
+# km_trapon is the switch (0 off, the default; 1 on), of the open round. The page of the two has no row for it yet.
+TRAP_MEM = (("km_traphead", 4 * len(TRAP_HEAD)), ("km_traps", TRAPS_N * TRAP_SIZE), ("km_trapon", 4), ("km_trapset", 4),       # ...; 1: the traps of this try are laid
+            ("km_trapel", 4 * TRAPS_N))                                 # the element of each in this try (0: none)
+# The line top right in the race: "Fallen" and their number, below the time to beat or in its place.
+TXT_TRAP_HUD = 1319
+TRAP_HUD_Y, TRAP_HUD_Y_ALONE = 80.0, 60.0                               # times the HUD's y scale
+STR_TRAP_FMT, STR_TRAP_TIME = "<scale 0.5>%d</scale>", "<scale 0.5>00:00:00</scale>"       # the number; what it ends below

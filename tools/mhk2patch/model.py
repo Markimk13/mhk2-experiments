@@ -318,6 +318,38 @@ def two_player_reopen(file, points, start):
     return "second" if file["phase"] == TP_FIRST else "result"
 
 
+def trap_sum(block):
+    """The checksum of a block of traps (bytes), with 0 in the place of the sum (mirrors trap_sum)."""
+    words = list(struct.unpack("<%dI" % (TRAP_BLOCK // 4), block))
+    words[TRAP_HEAD.index("sum")] = 0
+    h = TRAP_SUM_START
+    for w in words:
+        h = (h ^ w) * TRAP_SUM_MUL & 0xFFFFFFFF
+    return h
+
+
+def trap_block(on, time, traps):
+    """The block of the file for traps [(kind, (x, y, z), (qx, qy, qz, qw)) or None] of the best time (float)."""
+    table = b"".join(struct.pack("<I7f", t[0], *t[1], *t[2]) if t else bytes(TRAP_SIZE) for t in traps).ljust(TRAPS_N * TRAP_SIZE, b"\0")
+    head = [TRAP_MAGIC, TRAP_VERSION, on, struct.unpack("<I", struct.pack("<f", time))[0], sum(1 for t in traps if t), 0]
+    head[-1] = trap_sum(struct.pack("<6I", *head) + table)
+    return struct.pack("<6I", *head) + table
+
+
+def trap_reopen(block, time):
+    """What the game takes from the block (mirrors trap_load): (on, the table's bytes), None when it is missing, damaged or of another time than
+    the first player's (float): then the round goes on without traps."""
+    if len(block) != TRAP_BLOCK:
+        return None
+    head = dict(zip(TRAP_HEAD, struct.unpack_from("<6I", block)))
+    kinds = struct.unpack("<%dI" % (TRAPS_N * TRAP_SIZE // 4), block[4 * len(TRAP_HEAD):])[::TRAP_SIZE // 4]
+    if (head["magic"], head["version"], head["sum"]) != (TRAP_MAGIC, TRAP_VERSION, trap_sum(block)) or head["on"] > 1:
+        return None
+    if head["time"] != struct.unpack("<I", struct.pack("<f", time))[0] or head["count"] != sum(1 for k in kinds if k) or not set(kinds) <= {0, *ITEM_TRAPS}:
+        return None
+    return head["on"], block[4 * len(TRAP_HEAD):]
+
+
 def challenge_random_seed(ticks):
     """The seed of *Zufall* from GetTickCount (mirror of `ch_update_random`)."""
     return CH_SEED_FIRST + challenge_mix(ticks & 0xFFFFFFFF) % CH_SEED_COUNT

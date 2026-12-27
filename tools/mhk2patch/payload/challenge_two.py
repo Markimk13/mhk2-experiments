@@ -84,7 +84,8 @@ def emit_two_file(a):
     """The open round on disk (STR_TPR_FILE, TPR_FIELDS): closing the game during a turn ends it, as leaving the race does.
 
     It has the points and the starter from before the round. settings.dat gets the new ones only when a race starts or the game ends, and
-    every decided round changes the starter: while both are the same, this round is not booked yet (two_player_reopen)."""
+    every decided round changes the starter: while both are the same, this round is not booked yet (two_player_reopen). Behind it stands the
+    block of the first player's traps (trap_save), in the same write, so that the time and the traps of a try stay together."""
     m = lambda name, off=0: at(a, name, off)
     field = lambda name: f"[ebp+{at(a, 'km_tpfile', 4 * TPR_FIELDS.index(name))}]"
     where = {"points1": f"[ebx+{TP_POINTS}]", "points2": f"[ebx+{TP_POINTS + 4}]", "start": f"[ebx+{TP_START}]", "phase": f"[ebp+{m('km_tpphase')}]",
@@ -94,20 +95,20 @@ def emit_two_file(a):
     # The round is written: eax = TPR_WAITS, TPR_TURN or TPR_NONE. Keeps every register.
     ins(a, f"tp_store:; pushad; mov {field('state')},eax; mov {field('magic')},{TPR_MAGIC}; mov {field('version')},{CH_DRAW_VERSION}")
     t_mov(a, "ebx", GP_POINTER)
-    ins(a, *(f"mov eax,{place}; mov {field(name)},eax" for name, place in where.items()))
+    ins(a, *(f"mov eax,{place}; mov {field(name)},eax" for name, place in where.items()), "call trap_save")
     near(a, f"lea eax,[ebp+{m('tp_file')}]; mov edx,{OPEN_ALWAYS}; call file_open; cmp eax,-1; je tp_store_out; mov edi,eax",
-         f"push 0; mov ecx,esp; push 0; push ecx; push {4 * len(TPR_FIELDS)}; lea eax,[ebp+{m('km_tpfile')}]; push eax; push edi")
+         f"push 0; mov ecx,esp; push 0; push ecx; push {4 * len(TPR_FIELDS) + TRAP_BLOCK}; lea eax,[ebp+{m('km_tpfile')}]; push eax; push edi")
     t_call_import(a, IMP_WRITEFILE)
     near(a, "pop ecx; mov eax,edi; call chl_close", "tp_store_out:; popad; ret")
     # The open round of the file becomes the one in memory: eax = its state, or -1 without one. ebx = GameParameters. Clobbers ecx, edx.
     near(a, f"tp_load:; push edi; lea eax,[ebp+{m('tp_file')}]; mov edx,{OPEN_EXISTING}; call file_open; cmp eax,-1; je tp_load_out; mov edi,eax",
-         f"push 0; mov ecx,esp; push 0; push ecx; push {4 * len(TPR_FIELDS)}; lea eax,[ebp+{m('km_tpfile')}]; push eax; push edi")
+         f"push 0; mov ecx,esp; push 0; push ecx; push {4 * len(TPR_FIELDS) + TRAP_BLOCK}; lea eax,[ebp+{m('km_tpfile')}]; push eax; push edi")
     t_call_import(a, IMP_READFILE)
-    near(a, f"mov eax,edi; call chl_close; pop ecx; cmp ecx,{4 * len(TPR_FIELDS)}; jne tp_load_none; cmp {field('magic')},{TPR_MAGIC}; jne tp_load_none; cmp {field('version')},{CH_DRAW_VERSION}; jne tp_load_none",
+    near(a, f"mov eax,edi; call chl_close; pop ecx; mov edi,ecx; cmp ecx,{4 * len(TPR_FIELDS)}; jb tp_load_none; cmp {field('magic')},{TPR_MAGIC}; jne tp_load_none; cmp {field('version')},{CH_DRAW_VERSION}; jne tp_load_none",
          f"cmp {field('state')},{TPR_TURN}; ja tp_load_none; cmp {field('phase')},{TP_SECOND}; ja tp_load_none; cmp {field('seed')},0; je tp_load_none; cmp {field('preset')},{max(CH_PRESETS)}; ja tp_load_none; cmp {field('char1')},{CHARS - 1}; ja tp_load_none; cmp {field('char2')},{CHARS - 1}; ja tp_load_none",
          *(f"mov eax,{field(name)}; cmp eax,{where[name]}; jne tp_load_none" for name in ("points1", "points2", "start")),
          *(f"mov eax,{field(name)}; mov {where[name]},eax" for name in TPR_FIELDS[6:]),
-         f"mov eax,{field('state')}; pop edi; ret", "tp_load_none:; or eax,-1", "tp_load_out:; pop edi; ret")
+         f"call trap_load; mov eax,{field('state')}; pop edi; ret", "tp_load_none:; or eax,-1", "tp_load_out:; pop edi; ret")
 
 
 def emit_two_race(a):

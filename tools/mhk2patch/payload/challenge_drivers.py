@@ -105,7 +105,7 @@ def emit_drivers(a):
     # height and its time come from ch_hudbeat, ch_hudrow and ch_hudbest while km_drhud is on.
     near(a, f"dr_hud:; push ebp; call tune_base; cmp [ebp+{m('km_drhud')}],0; jne dr_hud_out; call dr_own; test eax,eax; je dr_hud_out; mov [ebp+{m('km_drhud')}],eax; pop ebp")
     a.jmp(CH_HUDBEAT_HOOK)
-    ins(a, f"dr_hud_out:; mov [ebp+{m('km_drhud')}],0; pop ebp; mov edx,[esi+4]; fld [esi+edx*4+0x84]")                       # displaced
+    ins(a, f"dr_hud_out:; mov [ebp+{m('km_drhud')}],0; call trap_hud; pop ebp; mov edx,[esi+4]; fld [esi+edx*4+0x84]")                       # displaced
     a.jmp(DR_HUD_BACK)
 
 

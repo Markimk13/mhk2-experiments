@@ -543,7 +543,7 @@ assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 1
 _KM = [name for name, _ in KART_MEM]
 assert all(_KM.index(b) == _KM.index(a) + 1 for a, b in (("km_pts", "km_tot"), ("km_ram_t", "km_ram_anim"),
                                                        ("km_hitmask", "km_lapmask"), ("km_lapmask", "km_charmask"),
-                                                       ("km_chgm", "km_chgon"), ("km_lvbest", "km_lvsav"), ("km_chgon", "km_chgwas")))
+                                                       ("km_tpfile", "km_traphead"), ("km_traphead", "km_traps"), ("km_chgm", "km_chgon"), ("km_lvbest", "km_lvsav"), ("km_chgon", "km_chgwas")))
 KM_SIZE = dict(KART_MEM)
 # The championship's points per place: the game's table (dwords at 0x597050: 10 8 6 4 2 1 0) up to
 # 11 karts; with more karts more places score, the 25 points only against 49 computer karts (user,

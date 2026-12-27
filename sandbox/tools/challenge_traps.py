@@ -1,5 +1,5 @@
 """The traps of the challenge of two players (1.14, #45; payload/traps.py) in a sandbox game. No keyboard, focus or mouse.
-usage: challenge_traps.py <build dir> <out dir> [--prepared] [prep] [boxes] [lay] [second] [turns] [start] [behind] [others] [killed] [many] [full]
+usage: challenge_traps.py <build dir> <out dir> [--prepared] [prep] [boxes] [lay] [second] [turns] [start] [behind] [others] [saved] [line] [many] [full]
 
 boxes    the first player's race has item boxes, they give only traps in place of the Turbodose; with the switch off none.
 lay      traps laid on the way of the first player: at the next try they lie at the same places; a hit one never again; a try that is slower
@@ -9,7 +9,8 @@ turns    giving up without and with a time; a new round begins without traps, th
 start    traps where the karts start: what happens in the countdown.
 behind   the computer drives behind the finish line: a trap that it hits counts as not hit.
 others   with the switch on: a race with one player has no boxes; what a round with traps changes in the statistics.
-killed   the game killed in the second turn: the round goes on without traps.
+saved    the traps and the switch in the file of the open round: the game closed between the turns and killed in both; damaged, cut off, old files.
+line     pictures of the line "Fallen" top right for both players, on the pause page and in the rear view (--res WxH: another window).
 many     ten rounds in one game with 32 traps: elements, bodies of the physics world, frame time.
 full     more traps than there is room for.
 
@@ -334,16 +335,119 @@ def others_part(g):
     check("a level with the switch on: no boxes, no traps", km(g, "km_tp") == 0 and boxes(g) == [] and elements(g) == [], "%d %d" % (len(boxes(g)), len(elements(g))))
 
 
-def killed_part(g):
-    new_round(g)
-    lay_run(g, PLAN, 0.4)
-    CT.out_of_race(g)
-    g = CT.reopen(g, "between the turns")
-    check("the round goes on: the second player", km(g, "km_tpphase") == P.TP_SECOND)
-    switch(g, 1)
-    CT.start(g, 0.015)
-    check("... without the traps", elements(g) == [] and boxes(g) == [])
+def block():
+    """The traps' part of the open round's file."""
+    return open(CT.ROUND, "rb").read()[4 * len(P.TPR_FIELDS):]
+
+
+def in_file(g, first=0):
+    """The file has what the game has, by model.trap_reopen, for the best time of the first player."""
+    return CT.model.trap_reopen(block(), CT.kf(g, "km_tptime", first)) == (km(g, "km_trapon"), g.read(fld("km_traps"), P.TRAPS_N * P.TRAP_SIZE))
+
+
+def next_game(g, how, data=None):
+    """The game is closed or killed, its file changed (data), and the page of two is opened in a new one. Nothing is set by the test."""
+    how(g)
+    time.sleep(1.0)
+    if data is not None:
+        with open(CT.ROUND, "wb") as f:
+            f.write(data)
+    g = CT.G.Game(CT.C.MOUSE_EXE)
+    CT.open_tab(g)
     return g
+
+
+def saved_part(g):
+    kill = lambda g: g.kill()
+    new_round(g)
+    run, end = lay_run(g, PLAN, 0.4)
+    check("the file has the switch, the time and its traps", in_file(g) and len(end) == 3)
+    CT.out_of_race(g)
+    check("... between the turns too", in_file(g))
+    g = next_game(g, CT.close)
+    check("closed between the turns, started again: the second player, the switch on, the same traps", (km(g, "km_tpphase"), km(g, "km_trapon")) == (P.TP_SECOND, 1) and same(held(g), end), show(held(g)))
+    CT.start(g, 0.015)
+    check("... on the road at the same places, no boxes", same(on_road(g), end) and boxes(g) == [], show(on_road(g)))
+    shot(g, "saved_second")
+    gone, _ = hits(g, 1.0)
+    left = [h for h in held(g) if h]
+    check("one or more hit: gone from the file at once, the others are in it", gone and left and in_file(g), "%r, left %s" % (gone, show(left)))
+    g = next_game(g, kill)
+    check("killed in this turn: the round is decided", (km(g, "km_tpphase"), km(g, "km_tpwin")) == (P.TP_RESULT, P.TP_P1))
+    # the first player hits an own one in a later try, the game is killed there
+    new_round(g)
+    run, end = lay_run(g, PLAN, 0.4)
+    CT.again(g)
+    S.fire(g, g.car(), P.PU_FAKE)
+    gone, _ = hits(g, 1.0)
+    left = [h for h in held(g) if h]
+    g = next_game(g, kill)
+    check("killed in a later try of the first player: the time and what is left of its traps, not the one laid last", km(g, "km_tpphase") == P.TP_SECOND and gone and left and same(held(g), left)
+          and abs(CT.kf(g, "km_tptime", 0) - run) < 1e-4, "%r, %s" % (gone, show(held(g))))
+    CT.start(g, 0.015)
+    check("... on the road", same(on_road(g), left), show(on_road(g)))
+    CT.pause_leave(g, CT.pause(g)[0])
+    # files that do not fit; each one is a round between the turns
+    new_round(g)
+    run, end = lay_run(g, PLAN, 0.4)
+    CT.out_of_race(g)
+    good, head = open(CT.ROUND, "rb").read(), 4 * len(P.TPR_FIELDS)
+    size = P.TRAP_SIZE * P.TRAPS_N
+    table = [h for h in held(g)]
+    for what, data in (("a file of the build before (no traps)", good[:head]), ("cut off in the traps", good[:head + 300]), ("a damaged place of a trap", good[:head + 30] + b"\x55" + good[head + 31:]),
+                       ("the traps of another time", good[:head] + CT.model.trap_block(1, run + 1.0, table)), ("a kind that is no trap", good[:head] + CT.model.trap_block(1, run, [(7, *table[0][1:])])),
+                       ("noise", good[:head] + bytes((k * 37 + 11) & 255 for k in range(P.TRAP_BLOCK)))):
+        g = next_game(g, kill, data)
+        check("%s: the round goes on without traps" % what, km(g, "km_tpphase") == P.TP_SECOND and not any(held(g)) and km(g, "km_trapon") == 0 and abs(CT.kf(g, "km_tptime", 0) - run) < 1e-4, show(held(g)))
+    CT.start(g, 0.015)
+    check("... and the race runs", elements(g) == [] and g.race_phase() == 2)
+    g = next_game(g, kill, good[:head] + CT.model.trap_block(1, run, table))
+    check("a block from Python is taken", km(g, "km_trapon") == 1 and same(held(g), end), show(held(g)))
+    return g
+
+
+def line_part(g):
+    """Pictures of the line "Fallen" top right; the number is the one of held()."""
+    left = lambda: sum(1 for h in held(g) if h)
+    new_round(g)
+    S.fire(g, g.car(), P.PU_FAKE)
+    time.sleep(1.6)
+    shot(g, "line_first_none")
+    check("the first player without a time, one laid: 0", left() == 0)
+    lay_run(g, PLAN)
+    check("a finish: behind it the number of the try", left() >= 3, "%d" % left())
+    CT.again(g)
+    time.sleep(1.6)
+    shot(g, "line_first_%d" % left())
+    n = left()
+    hits(g, 1.0)
+    shot(g, "line_first_hit_%d" % left())
+    check("an own one hit: less", 0 < left() < n)
+    CT.out_of_race(g) if g.race_phase() == 5 else CT.pause_leave(g, CT.pause(g, "line_pause")[0])
+    put(g, [(P.ITEM_TRAPS[k % 3], *ahead(60 + 2 * (k // 4), 2.5 * (k % 4) - 4)) for k in range(12)])
+    CT.start(g, 0.015)
+    time.sleep(1.6)
+    shot(g, "line_second_12")
+    g.write(g.car() + 0x31D, b"\1")
+    g.write(g.race_state() + 0x34, struct.pack("<i", 4))
+    shot(g, "line_second_rear")
+    CT.set_time(g, CT.starter(g), 1.0)
+    CT.drive(g, 0.0)
+    CT.again(g)
+    time.sleep(1.6)
+    shot(g, "line_second_best_12")
+    switch(g, 0)
+    shot(g, "line_off")
+    switch(g, 1)
+    CT.pause_leave(g, CT.pause(g)[0])
+    press(g, CT.NEXT, wait=0.5)
+    CT.type_seed(g, CT.STRAIGHT)
+    CT.start(g, 0.015)
+    CT.pause_leave(g, CT.pause(g)[0])
+    CT.start(g, 0.015)
+    time.sleep(1.6)
+    shot(g, "line_second_no_time")
+    check("no time of the first player: 0", left() == 0)
 
 
 def frame_ms(g, secs=2.0):
@@ -403,7 +507,7 @@ def full_part(g):
 
 
 PARTS = {"boxes": boxes_part, "lay": lay_part, "second": second_part, "turns": turns_part, "start": start_part, "behind": behind_part, "others": others_part,
-         "killed": killed_part, "many": many_part, "full": full_part}
+         "saved": saved_part, "line": line_part, "many": many_part, "full": full_part}
 
 if __name__ == "__main__":
     CT.PARTS = PARTS

@@ -150,7 +150,7 @@ TEXTS = {
         "tp_rules": "Jeder hat %d:%02d Minuten am Stück, die beste Zeit zählt",
         "tp_new": "Neue Strecke", "tp_giveup": "Aufgeben", "tp_round": "Nächste Runde", "tp_reset": "Punkte zurücksetzen",
         "tp_conf": ("Punkte zurücksetzen?", "Der Punktestand geht auf 0 : 0.<br>Spieler 1 fängt die nächste Runde an."), "tp_end": "Fertig",
-        "tp_hud": ("%d:%02d", "Zeit um"), "race_again": "Rennen wiederholen", "tp_r": ("Deine Zeit: %s", "Deine beste Zeit: %s", "Restzeit: %d:%02d", "Deine Zeit ist um", "Zu schlagen: %s"),
+        "tp_hud": ("%d:%02d", "Zeit um"), "trap_hud": "Fallen", "race_again": "Rennen wiederholen", "tp_r": ("Deine Zeit: %s", "Deine beste Zeit: %s", "Restzeit: %d:%02d", "Deine Zeit ist um", "Zu schlagen: %s"),
         "tp_p": "Herausforderung:", "tp_p_head": "Spieler %d, Restzeit %d:%02d",
         "ch_mode": "Herausforderung", "ch_return": "Herausforderungen", "values_none": "Standardwerte", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
         "ch_draw": "Strecke: %s, %d m ab %d %%",
@@ -535,7 +535,7 @@ TEXTS = {
         "tp_rules": "%d:%02d minutes in one go for each, the best time counts",
         "tp_new": "New stretch", "tp_giveup": "Give up", "tp_round": "Next round", "tp_reset": "Reset points",
         "tp_conf": ("Reset points?", "The score goes back to 0 : 0.<br>Player 1 starts the next round."), "tp_end": "Done",
-        "tp_hud": ("%d:%02d", "Time up"), "race_again": "Repeat Race", "tp_r": ("Your time: %s", "Your best time: %s", "Time left: %d:%02d", "Your time is up", "To beat: %s"),
+        "tp_hud": ("%d:%02d", "Time up"), "trap_hud": "Traps", "race_again": "Repeat Race", "tp_r": ("Your time: %s", "Your best time: %s", "Time left: %d:%02d", "Your time is up", "To beat: %s"),
         "tp_p": "Challenge:", "tp_p_head": "Player %d, time left %d:%02d",
         "ch_mode": "Challenge", "ch_return": "Challenges", "values_none": "Default values", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
         "ch_draw": "Track: %s, %d m from %d %%",
@@ -1029,7 +1029,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         # (in the size of the others "Punkte zurücksetzen" does not fit beside "Zurück")
         (TXT_TP_RESET, "<valign center> <scale 0.7><marker> %s <marker></scale> " % t["tp_reset"]),
         (TXT_TP_CONF_TITLE, title % t["tp_conf"][0]), (TXT_TP_CONF_INFO, "<scale 0.7>%s</scale>" % t["tp_conf"][1]),
-        *((TXT_TP_HUD_LEFT + k, name) for k, name in enumerate(t["tp_hud"])), *((TXT_TP_HUD_BEAT + k, "<scale 0.5>%s</scale>" % (t["tp_player"] % (k + 1))) for k in range(2)),
+        *((TXT_TP_HUD_LEFT + k, name) for k, name in enumerate(t["tp_hud"])), *((TXT_TP_HUD_BEAT + k, "<scale 0.5>%s</scale>" % (t["tp_player"] % (k + 1))) for k in range(2)), (TXT_TRAP_HUD, "<scale 0.5>%s</scale>" % t["trap_hud"]),
         *((n, "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % t[k]) for n, k in ((TXT_RACE_AGAIN, "race_again"), (TXT_RACE_DONE, "tp_end"), (TXT_RACE_PAIR[1][0], "ch_next"))),       # (as a selected button, with its » «)
         *((n, "<scale 0.8>%s</scale>" % t[k]) for (_, n), k in zip(TXT_RACE_PAIR, ("race_again", "ch_next"))),                   # (as one that is not)
         # the tabs of Rennmodus: the open one, the other one
