@@ -59,6 +59,16 @@ def emit_levels(a):
     near(a, f"lv_name:; cmp eax,{1 << LV_MONTH_ID}; jae lv_name_month; push eax; push {TXT_LV_NAME}; lea eax,[ebp+{m('km_lvname')}]; push eax; call tune_printf; add esp,12; jmp lv_name_out",
          f"lv_name_month:; movzx ecx,al; push ecx; shr eax,{LV_MONTH_ID}; xor edx,edx; mov ecx,12; div ecx; inc edx; push eax; push edx; push {TXT_LV_NAME_MONTH}; lea eax,[ebp+{m('km_lvname')}]; push eax; call tune_printf; add esp,20",
          f"lv_name_out:; lea eax,[ebp+{m('km_lvname')}]; ret")
+    # What the random challenge drawn is called: eax -> the name of the level (its own, CH_LEVEL, or of a saved one the level with the same seed
+    # and preset, lv_which), of the saved one, or both; 0 without any. In km_lvname. Clobbers ecx, edx.
+    near(a, f"ch_names:; mov eax,[ebp+{m(CH_LEVEL)}]; test eax,eax; jne ch_names_level; cmp [ebp+{m(CH_SAVED)}],0; jl ch_names_out; call lv_which; test eax,eax; jne ch_names_level",
+         f"mov eax,[ebp+{m(CH_SAVED)}]; inc eax; push eax; push {TXT_CHL_NAME}; lea eax,[ebp+{m('km_lvname')}]; jmp ch_names_print",
+         f"ch_names_level:; call lv_name; cmp [ebp+{m(CH_SAVED)}],0; jl ch_names_out", "ch_names_end:; cmp byte [eax],0; je ch_names_also; inc eax; jmp ch_names_end",
+         f"ch_names_also:; mov ecx,[ebp+{m(CH_SAVED)}]; inc ecx; push ecx; push {TXT_CHL_NAME_ALSO}", f"ch_names_print:; push eax; call tune_printf; add esp,12; lea eax,[ebp+{m('km_lvname')}]", "ch_names_out:; ret")
+    # eax = the id of the level with the seed and the preset drawn, of a month one of the seed's offers; 0: none. Clobbers ecx, edx.
+    near(a, "lv_which:; push esi; xor esi,esi", f"lv_which_next:; mov eax,esi; call lv_all; push eax; call lv_of; cmp eax,[ebp+{m(CH_SEED0)}]; jne lv_which_skip; cmp [esp],{1 << LV_MONTH_ID}; jb lv_which_one",
+         f"call ch_offers; mov ecx,[ebp+{m(CH_PRESET)}]", *(f"cmp cl,byte [eax+{k}]; je lv_which_found" for k in range(CH_N_OFFERS)), "jmp lv_which_skip",
+         f"lv_which_one:; cmp edx,[ebp+{m(CH_PRESET)}]; je lv_which_found", f"lv_which_skip:; pop eax; inc esi; cmp esi,{LV_ALL}; jb lv_which_next; xor eax,eax; pop esi; ret", "lv_which_found:; pop eax; pop esi; ret")
     # eax = km_lvsel of the list shown
     near(a, f"lv_cur:; mov eax,[ebp+{m('km_lvlist')}]; mov eax,[ebp+eax*4+{m('km_lvsel')}]; ret")
 
@@ -67,10 +77,8 @@ def emit_levels(a):
     near(a, f"lv_load:; pushad; mov [ebp+{m(CH_DAY)}],0; mov [ebp+{m(CH_VER)}],{CH_DRAW_VERSION}; call ch_arm; call lv_cur; mov esi,eax; call lv_id; mov [ebp+{m(CH_LEVEL)}],eax",
          f"xor ecx,ecx; test byte [ebp+esi+{m('km_lvmed')}],{LV_LOCKED}; je lv_load_open; inc ecx", f"lv_load_open:; mov [ebp+{m('km_lvlock')}],ecx",
          f"mov eax,esi; call lv_key; mov [ebp+{m(CH_PRESET)}],edx; call ch_draw; call chl_find; popad; ret")
-    # Selects place eax of the list and draws it; the rows shown follow. Keeps every register.
-    near(a, f"lv_goto:; pushad; mov ecx,[ebp+{m('km_lvlist')}]; mov [ebp+ecx*4+{m('km_lvsel')}],eax; mov edx,[ebp+ecx*4+{m('km_lvtop')}]",
-         f"cmp eax,edx; jae lv_goto_low; mov edx,eax", f"lv_goto_low:; sub eax,{CHL_ROWS - 1}; cmp edx,eax; jge lv_goto_top; mov edx,eax",
-         f"lv_goto_top:; mov [ebp+ecx*4+{m('km_lvtop')}],edx; call lv_load; popad; ret")
+    # Selects place eax of the list and draws it; its group is shown. Keeps every register.
+    near(a, f"lv_goto:; pushad; mov ecx,[ebp+{m('km_lvlist')}]; mov [ebp+ecx*4+{m('km_lvsel')}],eax; and eax,{-CHL_ROWS}; mov [ebp+ecx*4+{m('km_lvtop')}],eax; call lv_load; popad; ret")
 
     # The tab opens: the month, the medals, and the list on the next one to do. Keeps every register.
     ins(a, f"lv_enter:; pushad; call lv_off; mov [ebp+{m(CH_DAY)}],0; mov [ebp+{m(CH_VER)}],{CH_DRAW_VERSION}; mov [ebp+{m('km_lvhad')}],0; call ch_arm; call lv_month; call lv_scan; mov eax,[ebp+{m('km_lvnext')}]; call lv_goto; popad; ret")

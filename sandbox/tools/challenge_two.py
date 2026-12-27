@@ -904,7 +904,8 @@ def keys(g):
         check("... the page opens on the first thing to choose", C.sel(g) == below, "%d" % C.sel(g))
         if phase == P.TP_FIRST:
             check("... right and left take an offer", go("right") == OFFER0 + 1 and i32(g, P.CH_PRESET) == km(g, "km_tppreset") == model.challenge_offers(STRAIGHT)[1] and go("left") == OFFER0)
-            check("... down: the driver, the button; up again", (go("down"), go("down"), go("up"), go("up"), go("up"), go("down")) == (DRIVER, NEXT, DRIVER, OFFER0, BACK, OFFER0))
+            got = [go(key) for key in ("down", "down", "down", "up", "up", "up", "up", "down")]
+            check("... down: the driver, the reset, the button; up again", got == [DRIVER, RESET, NEXT, RESET, DRIVER, OFFER0, BACK, OFFER0], repr(got))
             press(g, OFFER0, wait=0.3)
             check("... Enter on the offer chosen", C.sel(g) in (OFFER0, DRIVER), "%d" % C.sel(g))
         elif phase == P.TP_SECOND:
@@ -918,12 +919,10 @@ def keys(g):
         got = [go("right") for _ in row]
         check("... right along the row of buttons, round", len(row) == 1 or got == row[:-1] + [NEXT] or got[-1] == NEXT, repr((row, got)))
         if raw(g)[RESET][0] == 1:
-            g.write(g.menu + 0x148, struct.pack("<i", BACK))
+            g.write(g.menu + 0x148, struct.pack("<i", NEXT))
             time.sleep(0.1)
-            check("... from 'Zurück' right to 'Punkte zurücksetzen' and back", (go("right"), go("left")) == (RESET, BACK), "%d" % C.sel(g))
-            g.write(g.menu + 0x148, struct.pack("<i", RESET))
-            time.sleep(0.1)
-            check("... up from it: 'Weiter'", go("up") == NEXT, "%d" % C.sel(g))
+            got = go("up"), go("down")
+            check("... up from 'Weiter': 'Punkte zurücksetzen', down: back", got == (RESET, NEXT), repr(got))
         for bit in (1 << 9, 1 << 8):
             for item in (SEED, NEXT, BACK, DRIVER):
                 if raw(g)[item][0] == 0:

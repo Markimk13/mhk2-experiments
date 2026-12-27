@@ -11,17 +11,15 @@ Steps (pictures in <out dir>):
    "Speichern" and "Weiter" side by side, "Zurück"); it opens on Täglich with today's challenge drawn (1.14).
 2. Eight random draws and one daily draw, each saved with "Speichern": the list file grows by one
    entry each, the item becomes "Gespeichert".
-3. "Gespeicherte": the list page, newest first, four rows (six before the tab row of 1.14),
-   "1-4 von 9" (the pager), the newest entry drawn, the tab row behind "Zurück".
-4. "menu down" to the last row and once more scrolls the list; "menu up" on the first row
-   scrolls back. Each selected row draws its challenge (seed, day). Since 1.12 the page acts as
-   if all entries were visible: the tab, the entries, Weiter (the driver first; between Löschen and, round the row, Seed eingeben), Zurück,
-   round. Right / left on the entries go by four, round only from the ends; back on the list the entry chosen is selected.
-5. A saved entry with a best time shows it on the page, and its row is in its medal's colour
-   (the others plain; drawing the rows leaves the selected challenge drawn). "Löschen" asks
-   first (page 26h, issue #22): "Abbrechen" keeps the entry, "Ja, löschen" removes it and the
-   phantom of a random one. Enter on a row only selects "Weiter", so "Löschen" is one step
-   to the left with that entry still selected: a middle entry is deleted that way.
+3. "Gespeicherte": the list page, the oldest first, numbered from 1, in groups of eight (1-8, 9-16, ...); it opens on the newest entry,
+   drawn, its name green. The other columns: track, preset (a daily one: its date in front), time; the pager.
+4. "menu down" and "menu up" go through all entries, also into the next group; each one selected is drawn (seed, day). The page from top to
+   bottom: the tab, the driver (none for a daily one), the entries, Weiter (left of it Löschen, Seed eingeben), Zurück, round. Left / right on
+   an entry: the group before or behind, the same row of it, in a shorter one its last (two groups turn over, more stop).
+5. A saved entry with a best time has it in its row, in its medal's colour (drawing the rows leaves the selected challenge drawn). "Löschen"
+   asks first (page 26h, issue #22): "Abbrechen" keeps the entry, "Ja, löschen" removes it and the phantom of a random one; the numbers
+   close up. Enter on a row only selects "Weiter", so "Löschen" is one step to the left with that entry still selected: a middle entry
+   is deleted that way.
 6. "Seed eingeben": the name page takes a seed, only digits and spaces (name_char, called through the test
    build's call slot); "Weiter" draws that random challenge. The long form (version + 10 digits)
    of version 1 draws the same; after a number above 2^32 - 1 or an unknown version the prompt
@@ -81,14 +79,23 @@ def raw_rows(g):
     return [C.O.read_str(g.h, begin + k * 0x54 + 8) for k in range(P.CHL_ROWS)]
 
 
-def time_labels(g):
-    """The second column: (colour tag, time) of each best-time label (<halign left>)."""
-    return [(re.search(r"<color [0-9 ]+>", s).group(0) if "<color" in s else "", re.search(r"\d\d:\d\d:\d\d", s).group(0))
-            for _, _, s in C.items(g) if s.startswith("<halign left>")]
+def cells(g, x):
+    """{row: (colour tag, text)} of one column of the rows (its left edge x)."""
+    got = {}
+    for n, (typ, y, s) in enumerate(C.items(g)):
+        if s.startswith("<halign left>") and abs(C.item_x(g, n) - x) < 0.5 and typ == 0:
+            got[round((y - P.CH_Y_ROW0) / P.CH_Y_ROW_STEP)] = ("".join(re.findall(r"<color [0-9 ]+>", s)[:1]), re.sub(r"<[^>]*>", "", s).strip())
+    return got
 
 
-def row_texts(g):
-    return [t for _, _, t in items(g)[:P.CHL_ROWS]]
+def names(g):
+    """The names of the rows shown, without the letters that nobody sees behind them; with whether it
+    is the one chosen: green, with the cursor on it white, which the menu draws in its orange (ch_rows_look)."""
+    got = []
+    for s in raw_rows(g):
+        t = re.sub(r"<[^>]*>", "", s.split("<color 0 0 0 0>")[0]).strip()
+        got += [(t, any("<color %s" % c in s for c in ("120 230 120 ", "255 255 255 ")))] if t else []
+    return got
 
 
 def run(g, out, build):
@@ -149,56 +156,67 @@ def run(g, out, build):
     F.show(g, "list page")
     g.shot(os.path.join(out, "3_list.png"))
     check("'Gespeicherte' opens the list page", g.menu_state() == P.PAGE_CHL, "page %02X" % g.menu_state())
-    rows = row_texts(g)
-    check("four rows, the newest first (the daily one with its date)", len(rows) == 4 and re.search(r"\d\d(\.|/)\d\d\b", rows[0]) is not None
-          and "250 cc" in rows[1], repr(rows))
-    its = items(g)
-    check("'1-4 von 9'", any(s == "1-4 %s 9" % w("von") for _, _, s in its), repr([s for _, _, s in its]))
-    check("the newest entry is drawn (the daily one)", g.u32(P.CH_DAY) == day and g.u32(P.CH_SAVED) == 8)
-    check("its lines below the list", any(F.date_text(day) in s for _, _, s in its) and any(w("Gold") in s for _, _, s in its))
     R, T0 = P.CHL_ROWS, P.CHL_ITEM_TAB0
+    name = F.TEXT[P.TXT_CHL_NAME]
+    pager = lambda: next((s.replace("[", "").replace("]", "").strip() for _, y, s in items(g) if round(y) == P.CH_Y_HEAD and w("von") in s), None)
+    cur = lambda: (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), C.sel(g))
+    check("it opens on the newest one: number 9, alone in its group, green", names(g) == [(name % 9, True)] and pager() == "9-9 %s 9" % w("von") and cur() == (8, 8, T0 + P.CH_TAB_LIST), repr((names(g), pager(), cur())))
+    check("a daily one: its date in front of the preset", re.match(r"\d\d[./]\d\d", cells(g, P.CHL_X_PRESET)[0][1]) is not None, repr(cells(g, P.CHL_X_PRESET)))
+    its = items(g)
+    check("the newest entry is drawn (the daily one)", g.u32(P.CH_DAY) == day and g.u32(P.CH_SAVED) == 8)
+    check("its lines", any(F.date_text(day) in s for _, _, s in its) and any(w("Gold") in s for _, _, s in its))
     check("buttons Seed eingeben, Löschen, Weiter side by side, then Zurück, the tab row",
           [s for _, _, s in its[R:R + 8]] == [w(s) for s in ("Seed eingeben", "Löschen", "Weiter", "Zurück", "Level", "Täglich", "Zufall", "Gespeicherte")]
           and [C.item_x(g, n) for n in range(R, R + 3)] == list(P.CH_X_BOTTOM), repr(its[R:R + 8]))
-    check("the tab Gespeicherte selected", C.sel(g) == T0 + P.CH_TAB_LIST, "sel %d" % C.sel(g))
+    # 4. through the list
     nav(g, "down")
-    check("down from the tab: the first entry", C.sel(g) == 0 and g.u32(P.CHL_SEL) == 0, "sel %d" % C.sel(g))
-    # 4. scrolling
-    for k in range(1, R):
-        nav(g, "down")
-        check("down: row %d selected and drawn" % k, C.sel(g) == k and g.u32(P.CHL_SEL) == k
-              and g.u32(P.CH_SEED0) == seeds[7 - k + 1] and g.u32(P.CH_DAY) == 0,
-              "sel %d, CHL_SEL %d, seed %d" % (C.sel(g), g.u32(P.CHL_SEL), g.u32(P.CH_SEED0)))
-    before = row_texts(g)
+    check("down from the tab: the entry (a daily one has no driver to choose)", cur() == (8, 8, 0), repr(cur()))
+    nav(g, "up")
+    check("up from it: the group before, its last row", cur() == (0, 7, 7), repr(cur()))
     nav(g, "down")
-    check("down on the last row scrolls: top 1, the last row selected, entry %d drawn" % R,
-          g.u32(P.CHL_TOP) == 1 and C.sel(g) == R - 1 and g.u32(P.CHL_SEL) == R and g.u32(P.CH_SEED0) == seeds[8 - R]
-          and row_texts(g)[:R - 1] == before[1:], "top %d sel %d CHL_SEL %d" % (g.u32(P.CHL_TOP), C.sel(g), g.u32(P.CHL_SEL)))
-    for _ in range(8 - R):
-        nav(g, "down")
-    check("down %d times more: top %d, the oldest entry with its best time" % (8 - R, 9 - R),
-          g.u32(P.CHL_TOP) == 9 - R and g.u32(P.CHL_SEL) == 8 and g.u32(P.CH_SEED0) == seeds[0]
-          and abs(f32(g, P.CH_BEST) - 12.34) < 1e-4, "top %d sel %d best %.2f" % (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), f32(g, P.CH_BEST)))
-    check("the page shows 'Deine Bestzeit: 00:12:34'", any(w("Deine Bestzeit") + ": 00:12:34" in s for _, _, s in items(g)),
-          repr([s for _, _, s in items(g) if w("Deine Bestzeit") in s]))
-    g.shot(os.path.join(out, "4_scrolled.png"))
+    check("down: back on it", cur() == (8, 8, 0), repr(cur()))
+    side(g, "right")
+    check("right in the last group: round to the first, the same row", cur() == (0, 0, 0) and g.u32(P.CH_SEED0) == seeds[0], repr(cur()))
+    check("eight rows, numbered, only the one chosen green", names(g) == [(name % (k + 1), k == 0) for k in range(R)] and pager() == "1-8 %s 9" % w("von"), repr((names(g), pager())))
+    check("the tracks in the second column", {k: t for k, (_, t) in cells(g, P.CHL_X_TRACK).items()} == {k: F.TRACKS[ent[k][3]] for k in range(R)}, repr(cells(g, P.CHL_X_TRACK)))
+    check("the presets in the third", {t for _, t in cells(g, P.CHL_X_PRESET).values()} == {F.TEXT[P.preset_text_id(P.TUNE_PRESET_DEFAULT)]}, repr(cells(g, P.CHL_X_PRESET)))
     medals = P.challenge_medals(seeds[0])
     want = next((c for c, m in zip(P.CH_MEDAL_COLORS, medals) if 12.34 <= m), None)
-    raw = raw_rows(g)
-    check("the row with a best time: its time 00:12:34 in its medal's colour (%s) in the second column, "
-          "the rows plain" % want, want is not None and time_labels(g) == [("<color %s>" % want, "00:12:34")]
-          and not any("<color" in s for s in raw), repr((raw, time_labels(g))))
+    timed = {0: ("<color %s>" % want, "00:12:34")}
+    at0 = {k: v for k, v in cells(g, P.CHL_X_TIME).items() if v[1]}
+    check("the best time in its row, in its medal's colour (%s)" % want, want is not None and at0 == timed and abs(f32(g, P.CH_BEST) - 12.34) < 1e-4, repr(at0))
+    g.shot(os.path.join(out, "4_first.png"))
+    for k in range(1, R):
+        nav(g, "down")
+        check("down: number %d selected, green and drawn" % (k + 1), cur() == (0, k, k) and g.u32(P.CH_SEED0) == seeds[k] and g.u32(P.CH_DAY) == 0 and [n for n, on in names(g) if on] == [name % (k + 1)]
+              and {r: v for r, v in cells(g, P.CHL_X_TIME).items() if v[1]} == timed and F.settings_of(g)["track"] == P.challenge_draw(seeds[k])[0], repr(cur()))
+    nav(g, "down")
+    check("down on the last row: the next group", cur() == (8, 8, 0) and g.u32(P.CH_DAY) == day, repr(cur()))
+    nav(g, "down")
+    check("down on the last entry: Weiter; its name is green now, orange as the selected one before", C.sel(g) == P.CHL_ITEM_NEXT and "120 230 120" in raw_rows(g)[0], repr((cur(), raw_rows(g)[0])))
     nav(g, "up")
-    g.shot(os.path.join(out, "4a_colour.png"))
-    raw = raw_rows(g)
-    check("up: entry 7 drawn (the coloured row was drawn for its medals, then the selected one again)",
-          g.u32(P.CHL_SEL) == 7 and g.u32(P.CH_SEED0) == seeds[1] and time_labels(g) == [("<color %s>" % want, "00:12:34")]
-          and abs(f32(g, P.CH_BEST)) < 1e-9 and F.settings_of(g)["track"] == P.challenge_draw(seeds[1])[0],
-          "sel %d seed %d best %.2f" % (g.u32(P.CHL_SEL), g.u32(P.CH_SEED0), f32(g, P.CH_BEST)))
-    nav(g, "down")
-    check("down: the oldest entry again", g.u32(P.CHL_SEL) == 8 and g.u32(P.CH_SEED0) == seeds[0])
-    nav(g, "down")
-    check("down at the end leaves the rows (the driver)", C.sel(g) == P.CHL_ITEM_DRIVER and g.u32(P.CHL_TOP) == 9 - R)
+    check("up from it: the entry chosen", cur() == (8, 8, 0), repr(cur()))
+    nav(g, "up")
+    check("up on the first row of a group with a daily one: the group before", cur() == (0, 7, 7), repr(cur()))
+    got = []
+    for key in ("right", "left", "up", "left", "left"):
+        side(g, key) if key != "up" else nav(g, key)
+        got.append(cur())
+    check("right: the short group's last row; left: that row of the group before", got[:2] == [(8, 8, 0), (0, 0, 0)], repr(got))
+    check("up on the first entry: the driver; left there: another driver, the same entry", got[2:] == [(0, 0, P.CHL_ITEM_DRIVER)] * 3 and g.u32(P.CH_SEED0) == seeds[0], repr(got))
+    # Weiter: round the row of buttons, Zurück, the tab, the driver, the entry
+    g.write(g.menu + 0x148, struct.pack("<i", P.CHL_ITEM_NEXT))
+    time.sleep(0.3)
+    seen = [C.sel(g)]
+    for _ in range(3):
+        side(g, "right")
+        seen.append(C.sel(g))
+    check("Weiter; right: round the row, Seed eingeben, Löschen, Weiter", seen == [P.CHL_ITEM_NEXT, P.CHL_ITEM_SEED, P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT], repr(seen))
+    way = []
+    for _ in range(4):
+        nav(g, "down")
+        way.append(C.sel(g))
+    check("down from Weiter: Zurück, the tab, the driver, the entry chosen", way == [P.CHL_ITEM_BACK, T0 + P.CH_TAB_LIST, P.CHL_ITEM_DRIVER, 0] and g.u32(P.CHL_SEL) == 0, repr(way))
     # 5. delete the oldest (selected) entry: the question first (issue #22)
     press(g, P.CHL_ITEM_DELETE, wait=1.0)
     its = items(g)
@@ -210,82 +228,36 @@ def run(g, out, build):
     g.shot(os.path.join(out, "4b_confirm.png"))
     press(g, P.CONF_ITEM_NO, wait=1.0)
     check("'Abbrechen': the list page at 'Löschen', nothing deleted, the same entry drawn",
-          g.menu_state() == P.PAGE_CHL and C.sel(g) == P.CHL_ITEM_DELETE and len(entries()) == 9
-          and g.u32(P.CHL_SEL) == 8 and g.u32(P.CH_SEED0) == seeds[0] and os.path.exists(fake),
-          "page %02X sel %d" % (g.menu_state(), C.sel(g)))
+          g.menu_state() == P.PAGE_CHL and cur() == (0, 0, P.CHL_ITEM_DELETE) and len(entries()) == 9 and g.u32(P.CH_SEED0) == seeds[0] and os.path.exists(fake), "page %02X %r" % (g.menu_state(), cur()))
     press(g, P.CHL_ITEM_DELETE, wait=1.0)
     press(g, P.CONF_ITEM_YES, wait=1.0)
-    check("'Ja, löschen': back on the list page", g.menu_state() == P.PAGE_CHL, "page %02X" % g.menu_state())
     ent = entries()
-    check("'Löschen' removes the oldest entry and its phantom", len(ent) == 8 and ent[0][1] == seeds[1]
+    check("'Ja, löschen' removes the oldest entry and its phantom", g.menu_state() == P.PAGE_CHL and len(ent) == 8 and ent[0][1] == seeds[1]
           and not os.path.exists(fake), "%d entries, first seed %d" % (len(ent), ent[0][1] if ent else -1))
-    check("the selection moves to the last entry left, the list shows %d rows from top %d" % (R, 8 - R),
-          g.u32(P.CHL_SEL) == 7 and g.u32(P.CHL_TOP) == 8 - R and g.u32(P.CH_SEED0) == seeds[1] and g.u32(P.CH_SAVED) == 0,
-          "sel %d top %d seed %d saved %d" % (g.u32(P.CHL_SEL), g.u32(P.CHL_TOP), g.u32(P.CH_SEED0), i32(g, P.CH_SAVED)))
-    for _ in range(7):                     # the last row: R - 1 rows up, then 8 - R scrolls
-        nav(g, "up")
-    check("up to the first row and on: scrolled back to the top", g.u32(P.CHL_TOP) == 0 and g.u32(P.CHL_SEL) == 0
-          and C.sel(g) == 0 and g.u32(P.CH_DAY) == day, "top %d sel %d" % (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL)))
-    # 5a. the list as if all entries were visible (1.12): the entries, then Weiter,
-    # Zurück, the tab, round; the buttons by their places: left / right in their row, down to Zurück
-    cur = lambda: (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), C.sel(g))
-    nav(g, "up")
-    check("up on the first entry: the tab Gespeicherte", C.sel(g) == T0 + P.CH_TAB_LIST and g.u32(P.CHL_TOP) == 0, repr(cur()))
-    nav(g, "up")
-    check("up on the tab: 'Zurück'", C.sel(g) == P.CHL_ITEM_BACK and g.u32(P.CHL_TOP) == 0, repr(cur()))
-    nav(g, "up")
-    check("up: 'Löschen', right above it", C.sel(g) == P.CHL_ITEM_DELETE, repr(cur()))
-    nav(g, "up")
-    check("up on a button (the daily entry is drawn, so the driver is a label): the entry chosen, still drawn",
-          cur() == (0, 0, 0) and g.u32(P.CH_SEED0) == ent[7][1], repr(cur()))   # (the list: newest first)
-    g.write(g.menu + 0x148, struct.pack("<i", P.CHL_ITEM_NEXT))
-    time.sleep(0.3)
-    seen = [C.sel(g)]
-    for _ in range(3):
-        side(g, "right")
-        seen.append(C.sel(g))
-    check("Weiter; right: round the row, Seed eingeben, Löschen, Weiter", seen == [P.CHL_ITEM_NEXT, P.CHL_ITEM_SEED,
-                                                                     P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT], repr(seen))
-    nav(g, "down")
+    check("the numbers close up: the next one is number 1 now and chosen; no pager's arrows with one group", cur() == (0, 0, 0) and g.u32(P.CH_SEED0) == seeds[1] and g.u32(P.CH_SAVED) == 0
+          and names(g) == [(name % (k + 1), k == 0) for k in range(8)] and pager() == "1-8 %s 8" % w("von") and C.items(g)[P.LV_ITEM_PAGER][0] == 0, repr((cur(), names(g), pager())))
     side(g, "right")
-    check("down: Zurück, alone in its row: right leads to the last button of the row above (9a14c6d)", C.sel(g) == P.CHL_ITEM_NEXT, repr(cur()))
-    nav(g, "down")
-    nav(g, "down")
-    check("down on 'Zurück': the tab Gespeicherte", C.sel(g) == T0 + P.CH_TAB_LIST and g.menu_state() == P.PAGE_CHL,
-          repr(cur()))
-    nav(g, "down")
-    check("down on the tab: the entry chosen", cur() == (0, 0, 0) and g.u32(P.CH_SEED0) == ent[7][1], repr(cur()))
-    got = []
-    for key in ("left", "right", "right", "right", "right", "left", "left"):
-        side(g, key)
-        got.append(cur() + (g.u32(P.CH_SEED0) == ent[7 - g.u32(P.CHL_SEL)][1],))
-    last, first, mid4 = (8 - R, 7, R - 1, True), (0, 0, 0, True), (4 - R + 1, 4, R - 1, True)
-    check("left / right on a row go by four, stop at the ends and go round from there", got[:6] == [last, first, mid4, last, first, last] and got[6][1] == 3, repr(got))
-    here = cur()
-    for item, key, name in ((T0 + P.CH_TAB_LIST, "down", "down from the tab"), (P.CHL_ITEM_DRIVER, "up", "up from the driver")):
-        g.write(g.menu + 0x148, struct.pack("<i", item))
-        time.sleep(0.3)
-        nav(g, key)
-        check(name + ": the entry chosen, the list as it was", cur() == here, repr((here, cur())))
-    side(g, "left")
-    check("left: the first entry", cur() == (0, 0, 0), repr(cur()))
-    # 5b. Enter on a row only moves to 'Weiter' (user 2026-12-01), so a middle entry can be
-    # deleted with the keyboard (before, every way to 'Löschen' passed the other rows)
+    check("right with one group: nothing", cur() == (0, 0, 0), repr(cur()))
+    # 5b. Enter on a row only moves to 'Weiter' (user 2026-12-01), so a middle entry can be deleted with the keyboard
     for _ in range(3):
         nav(g, "down")
-    mid = ent[8 - 3 - 1][1]                # CHL_SEL 3 of 8, newest first
-    check("down three times: entry 3 drawn", cur() == (0, 3, 3) and g.u32(P.CH_SEED0) == mid, repr(cur()))
+    mid = ent[3][1]
+    check("down three times: number 4 drawn", cur() == (0, 3, 3) and g.u32(P.CH_SEED0) == mid, repr(cur()))
     press(g, 3, wait=1.0)
-    check("Enter on the row: still the list page, 'Weiter' selected, entry 3 still drawn",
-          g.menu_state() == P.PAGE_CHL and cur() == (0, 3, P.CHL_ITEM_NEXT) and g.u32(P.CH_SEED0) == mid,
-          "page %02X %r" % (g.menu_state(), cur()))
+    check("Enter on the row: still the list page, 'Weiter' selected, number 4 still drawn",
+          g.menu_state() == P.PAGE_CHL and cur() == (0, 3, P.CHL_ITEM_NEXT) and g.u32(P.CH_SEED0) == mid, "page %02X %r" % (g.menu_state(), cur()))
     side(g, "left")
-    check("left: 'Löschen', entry 3 still selected", cur() == (0, 3, P.CHL_ITEM_DELETE), repr(cur()))
+    check("left: 'Löschen', number 4 still chosen", cur() == (0, 3, P.CHL_ITEM_DELETE), repr(cur()))
     press(g, P.CHL_ITEM_DELETE, wait=1.0)
     press(g, P.CONF_ITEM_YES, wait=1.0)
     left = entries()
-    check("'Ja, löschen' removes entry 3, the others stay", len(left) == 7 and mid not in [s for _, s, *_ in left]
-          and [s for _, s, *_ in left] == [s for _, s, *_ in ent if s != mid], repr([s for _, s, *_ in left]))
+    check("'Ja, löschen' removes number 4, the others stay, seven rows and an empty place", len(left) == 7 and [s for _, s, *_ in left] == [s for _, s, *_ in ent if s != mid] and len(names(g)) == 7 and cur() == (0, 3, 3),
+          repr(([s for _, s, *_ in left], names(g), cur())))
+    g.write(g.menu + 0x148, struct.pack("<i", 6))                                     # the last entry (the daily one), deleted: the one before it
+    time.sleep(0.3)
+    for _ in range(4):
+        nav(g, "down")
+    g.shot(os.path.join(out, "4c_seven.png"))
     # 6. a seed typed on the name page
     press(g, P.CHL_ITEM_SEED, wait=1.0)
     check("'Seed eingeben' opens the name page, flag 2", g.menu_state() == P.PAGE_NAME

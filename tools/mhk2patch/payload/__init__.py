@@ -49,6 +49,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     driver_trial         the best time and phantom of each driver in the time trial
     second_phantom       the own best run of the driver chosen as a second phantom
     challenge_list_keys  the input that the tabs Level and Gespeicherte have in common
+    challenge_rows       the rows of their lists
     challenge_two        two players one after the other: the round, its clock, the points
     challenge_two_page   the page of a challenge of two players
     challenge_map        the track's minimap on the challenge pages
@@ -63,7 +64,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     data                 the tables, numbers and strings behind the code
 """
 from . import (
-    advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_two, challenge_two_page, challenges, chars_list, classes, common, data,
+    advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_rows, challenge_two, challenge_two_page, challenges, chars_list, classes, common, data,
     debug_hud, driver_trial, finish_times, gegner_ach, highscores, hud, items, items_list, kart_size, laps, limit, list_slots, logo, menu,
     grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, race_state, second_phantom, stats, tab_look,
     stats_finish, stats_pages, tabs, tour, tuning_input, tuning_pages, update_check, variants, variants_page, water)
@@ -168,7 +169,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     challenge_levels.emit_levels(a)
     challenge_levels.emit_level_file(a)
     challenge_levels.emit_level_scan(a)
-    challenge_level_page.emit_pager(a)
+    challenge_rows.emit_rows_of_list(a)
     challenge_level_page.emit_level_page(a)
     challenge_level_page.emit_level_input(a)
     challenge_drivers.emit_drivers(a)

@@ -82,7 +82,7 @@ def look(g, out, build):
     for name, item in (("mode", MODE), ("preset", PRESET), ("driver", DRIVER)):
         TB.put(g, item)
         shot("free_" + name)
-    CP.choose(g, max(range(len(NAMES)), key=lambda k: len(NAMES[k])), 2)
+    CP.choose(g, max(P.CH_PRESET_ORDER, key=lambda k: len(NAMES[k])), 2)
     TB.put(g, PRESET)
     shot("free_longest")
     set_mode(g, 1)
@@ -155,9 +155,9 @@ def keys(g, out, build):
             TB.key(g, key)
             seen.append(C.sel(g))
         check(what, seen == list(want), "%r, wanted %r" % (seen, want))
-    way("all presets, down: the choice, the preset, the driver, Weiter, Zurück, the tab", "down", (MODE, PRESET, DRIVER, P.CH_ITEM_NEXT, P.CH_ITEM_BACK, P.CH_ITEM_RANDOM))
+    way("all presets, down: the preset, the driver, the choice, Weiter, Zurück, the tab", "down", (PRESET, DRIVER, MODE, P.CH_ITEM_NEXT, P.CH_ITEM_BACK, P.CH_ITEM_RANDOM))
     TB.put(g, P.CH_ITEM_NEXT)
-    way("up from Weiter: the driver, the preset, the choice, the tab", "up", (DRIVER, PRESET, MODE, P.CH_ITEM_RANDOM))
+    way("up from Weiter: the choice, the driver, the preset, the tab", "up", (MODE, DRIVER, PRESET, P.CH_ITEM_RANDOM))
     seed = g.u32(P.CH_SEED0)
     TB.put(g, MODE)
     for key, want in (("right", 1), ("right", 0), ("left", 1), ("left", 0)):
@@ -172,20 +172,20 @@ def keys(g, out, build):
     CP.choose(g, 6, 3)
     set_mode(g, 1)
     is_offer(g, "the offers", 0, MODE)
-    way("offers, down: the first offer, the driver, Weiter", "down", (OFFER0, DRIVER, P.CH_ITEM_NEXT))
+    TB.put(g, P.CH_ITEM_RANDOM)
+    way("offers, down: the first offer, the driver, the choice, Weiter", "down", (OFFER0, DRIVER, MODE, P.CH_ITEM_NEXT))
     TB.put(g, OFFER0)
     for key, order in (("right", (1, 2, 0)), ("left", (2, 1, 0))):
         for k in order:
             CP.side(g, key)
             is_offer(g, key, k, OFFER0 + k)
     CP.side(g, "right")
-    way("up from offer 1: the choice; down: offer 1 again", "up", (MODE,))
+    way("up from offer 1: the tab; down: offer 1 again", "up", (P.CH_ITEM_RANDOM,))
     way("... down", "down", (OFFER0 + 1, DRIVER))
     way("... up from the driver", "up", (OFFER0 + 1,))
     TB.put(g, P.CH_ITEM_RANDOM)
     TB.key(g, "down")
-    TB.key(g, "down")
-    check("down twice from the tab: offer 1", C.sel(g) == OFFER0 + 1, repr(TB.where(g)))
+    check("down from the tab: offer 1", C.sel(g) == OFFER0 + 1, repr(TB.where(g)))
     for k in (2, 0, 1):
         press(g, OFFER0 + k, wait=0.4)
         is_offer(g, "Enter", k, OFFER0 + k)
@@ -237,8 +237,8 @@ def keys(g, out, build):
     TB.to_tab(g, P.CH_TAB_LIST)
     n = g.u32(P.CHL_COUNT)
     for k in range(n):
-        TB.key(g, "down")
-        seed_, _, preset, _ = D.SAVED[n - 1 - k]
+        TB.to_entry(g, k)
+        seed_, _, preset, _ = D.SAVED[k]
         if seed_:
             CP.is_drawn(g, "entry %d: its own preset" % k, preset, 4, seed_)
     TB.to_tab(g, P.CH_TAB_RANDOM)

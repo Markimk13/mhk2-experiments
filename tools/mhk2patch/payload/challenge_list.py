@@ -353,7 +353,6 @@ def emit_seed(a):
     a.label("ch_best_ids_any")
     a.raw("B8 " + _le(TXT_CH_BEST_ANY), "mov         eax,%s" % _imm(TXT_CH_BEST_ANY))
     a.raw("BA " + _le(TXT_CH_BEST_ANY_NONE), "mov         edx,%s" % _imm(TXT_CH_BEST_ANY_NONE))
-    ins(a, f"cmp [ebp+{at(a, 'km_lvlock')}],0; je ch_best_ids_open; mov edx,{TXT_LV_WHY}", "ch_best_ids_open:")
     a.raw("C3", "ret")
 
     # eax = a typed seed (challenge_parse_seed): eax = the seed, edx = its draw version, or edx = 0 when the

@@ -20,7 +20,7 @@ NOT_SELECTABLE = {
         "TXT_CHARS_HEADS", ("TXT_CHARS_NAME", 2),
         ("TXT_FIGL_HEAD0", 4), ("TXT_ITML_HEAD0", 4), ("TXT_ITEMD_HEAD0", 3), "TXT_ITEMD_NAME_FMT", "TXT_VERSION",
         "TXT_VARS_HEAD", "TXT_VNAME_INFO", ("TXT_VARS_COL0", K.VARS_HEADS_TXT),
-        "TXT_PICK_NONE", "TXT_OWN_EMPTY", "TXT_CHL_EMPTY", "TXT_CHL_COUNT", "TXT_CHL_TIME", 
+        "TXT_PICK_NONE", "TXT_OWN_EMPTY", "TXT_CHL_EMPTY", "TXT_CHL_COUNT", "TXT_CHL_CELL", "TXT_LV_PAGER_ONE",
         ("TXT_TP_POINTS", 6), ("TXT_TP_TIME", 4), "TXT_TP_CONF_INFO", ("TXT_TP_HUD_BEAT", 2), "TXT_RACE_AGAIN", "TXT_RACE_DONE", range(1315, 1317), range(1345, 1346), ("TXT_TP_R_BEST", 4), "TXT_TP_P_HEAD"],
     "explanations and lines of values": [
         "TXT_INFO", "TXT_HINT", ("TXT_FIGL_INFO0", K.FIGL_N + 1), ("TXT_ITML_INFO0", K.ITML_N + 1), "TXT_ITEMD_LINE",
@@ -33,8 +33,8 @@ NOT_SELECTABLE = {
     "challenges: the draw, the best time, the medals": [
         ("TXT_CH_ROW2", K.CH_ROWS), "TXT_CH_P_PRESET", "TXT_CH_P_MEDALS_ON",
         "TXT_CH_DRAW", "TXT_CH_TOP_TWO", "TXT_CH_DRAW_SEED", "TXT_CH_DRAW_DATE", "TXT_CH_BEST", "TXT_CH_BEST_NONE", "TXT_CH_BEST_ANY",
-        "TXT_CH_BEST_ANY_NONE", "TXT_CH_MEDALS", "TXT_LV_STATUS", "TXT_LV_STATUS_MONTH", "TXT_LV_LOCKED",
-        "TXT_LV_MEDALS", "TXT_LV_WHY", "TXT_LV_PAUSE", range(K.TXT_CH_R_GOLD + 1, K.TXT_CH_R_NONE + 1)],
+        "TXT_CH_BEST_ANY_NONE", "TXT_CH_MEDALS", "TXT_LV_STATUS", "TXT_LV_STATUS_MONTH",
+        "TXT_LV_WHY", "TXT_LV_PAUSE", range(K.TXT_CH_R_GOLD + 1, K.TXT_CH_R_NONE + 1)],
     "stats and achievements": [
         "TXT_ST_L1", "TXT_ST_L2", "TXT_ST_L3", "TXT_ST_N1", "TXT_ST_N2", "TXT_ST_N3", "TXT_ACH_DONE", "TXT_ACH_DESCF",
         ("TXT_ACH_PROG0", 4), "TXT_ACH_PRESETS"],
@@ -76,6 +76,10 @@ def markers_fit(text):
     (<valign center>) has a space on each side that gives the row its height."""
     if text.startswith("<valign center>"):
         text = re.sub("<scale [^>]*> </scale>", " ", text[len("<valign center>"):]).strip()
+    if text.endswith("]<scale 0.01><marker><marker></scale></scale>") or text.endswith("]</color><scale 0.01><marker><marker></scale></scale>"):
+        return "[" in text                                   # an arrow item with its own arrows, always there: the menu's are as small as nothing
+    if K.CHL_ROW_FILL in text:                               # a row of a challenge list: letters that nobody sees, a colour tag on each side (%s)
+        text = text.replace(K.CHL_ROW_FILL, "").replace("%s<marker>", "<marker>").replace("<marker>%s", "<marker>")
     m = re.fullmatch(r"(?:[^<>:]+: )?((?:<[^>]*>)*)<scale [^>]*>(.*)</scale>((?:</[^>]*>)*)", text)
     return bool(m) and "scale" not in m[2] and m[2].count("<marker>") == text.count("<marker>") == 2 \
         and not re.sub("<[^>]*>", "", m[2].split("<marker>")[0] + m[2].split("<marker>")[2])

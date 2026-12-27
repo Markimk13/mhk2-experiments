@@ -47,7 +47,7 @@ def emit_pics(a):
     ins(a, "add esp,32", "pic_draw_out:; add esp,16; popad; ret 20")
 
     # In place of the call that draws the menu's items and texts (MENU_ITEMS_CALL, ecx = menu): then the page's pictures.
-    ins(a, "menu_pics:; push ecx")
+    ins(a, "menu_pics:; call ch_rows_look; push ecx")
     a.call(MENU_ITEMS_DRAW)
     ins(a, f"pop ecx; call tab_lines; cmp [ecx+0x140],{PAGE_VARS}; je. vars_pics; cmp [ecx+0x140],{PAGE_CH}; je ch_pics; cmp [ecx+0x140],{PAGE_CHL}; je ch_pics; cmp [ecx+0x140],{PAGE_LV}; je ch_pics; cmp [ecx+0x140],{PAGE_TP}; je ch_pics; cmp [ecx+0x140],{PAGE_CONF}; je ch_pics; ret")
 

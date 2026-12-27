@@ -90,21 +90,22 @@ def seed_page(g, seed):
 
 
 def after(at, was, k):
-    """The preset (at 0) or the driver (at 1) k steps to the right of `was`: the presets go in the order of *Erweitert* > *Tuning*."""
+    """The preset (at 0) or the driver (at 1) k steps to the right of `was`, at most the last or first one: the presets go in the order of *Erweitert* > *Tuning*."""
     order = P.CH_PRESET_ORDER if at == 0 else tuple(range(7))
-    return order[(order.index(was) + k) % len(order)]
+    return order[min(max(order.index(was) + k, 0), len(order) - 1)]
 
 
 def choose(g, preset, char):
-    """On Zufall: the preset and the driver with the right key."""
+    """On Zufall: the preset and the driver with the left or right key (the rows stop at both ends)."""
     g.write(g.menu + 0x150, struct.pack("<f", 1e-6))            # a mouse moved before lets go (it is shown for 3 s)
     time.sleep(0.05)
     for item, want, n, at in ((PRESET, preset, len(NAMES), 0), (DRIVER, char, 7, 1)):
         TB.put(g, item)
+        order = P.CH_PRESET_ORDER if at == 0 else tuple(range(7))
         for _ in range(n):
             if drawn(g)[at] == want:
                 break
-            side(g, "right", 0.15)
+            side(g, "right" if order.index(drawn(g)[at]) < order.index(want) else "left", 0.15)
 
 
 def look(g, out, build):
@@ -167,33 +168,33 @@ def keys(g, out, build):
     for key in ("down",) * 6:
         TB.key(g, key)
         seen.append(C.sel(g))
-    check("down: the choice, preset, driver, Weiter, Zurück, the tab", seen == [MODE, PRESET, DRIVER, P.CH_ITEM_NEXT, P.CH_ITEM_BACK, P.CH_ITEM_RANDOM], repr(seen))
+    check("down: preset, driver, the choice, Weiter, Zurück, the tab", seen == [PRESET, DRIVER, MODE, P.CH_ITEM_NEXT, P.CH_ITEM_BACK, P.CH_ITEM_RANDOM], repr(seen))
     seen = []
     for key in ("up",) * 6:
         TB.key(g, key)
         seen.append(C.sel(g))
-    check("up: Zurück, the button above it, driver, preset, the choice, the tab", seen[0] == P.CH_ITEM_BACK and seen[1] in (P.CH_ITEM_SEED, P.CH_ITEM_SAVE, P.CH_ITEM_NEXT)
-          and seen[2:] == [DRIVER, PRESET, MODE, P.CH_ITEM_RANDOM], repr(seen))
+    check("up: Zurück, the button above it, the choice, driver, preset, the tab", seen[0] == P.CH_ITEM_BACK and seen[1] in (P.CH_ITEM_SEED, P.CH_ITEM_SAVE, P.CH_ITEM_NEXT)
+          and seen[2:] == [MODE, DRIVER, PRESET, P.CH_ITEM_RANDOM], repr(seen))
     for item in (P.CH_ITEM_SEED, P.CH_ITEM_SAVE, P.CH_ITEM_NEXT):
         TB.put(g, item)
         TB.key(g, "up")
-        check("up from button %d: the driver" % item, C.sel(g) == DRIVER, repr(TB.where(g)))
+        check("up from button %d: the choice" % item, C.sel(g) == MODE, repr(TB.where(g)))
     press(g, P.CH_ITEM_RANDOM)
-    check("Enter on the active tab: the choice", C.sel(g) == MODE, repr(TB.where(g)))
+    check("Enter on the active tab: the preset", C.sel(g) == PRESET, repr(TB.where(g)))
     seed = g.u32(P.CH_SEED0)
-    # left and right, round both ways
+    # left and right, to both ends and no further (menu rule 16)
     for item, n, at, start in ((PRESET, len(NAMES), 0, DEFAULT), (DRIVER, 7, 1, own)):
         TB.put(g, item)
         got = []
         for _ in range(n):
             side(g, "right", 0.15)
             got.append(drawn(g)[at])
-        check("item %d: right goes through all %d, round" % (item, n), got == [after(at, start, 1 + k) for k in range(n)], repr(got))
-        got = []
-        for _ in range(n):
+        check("item %d: right goes on to the last of %d and stops" % (item, n), got == [after(at, start, 1 + k) for k in range(n)], repr(got))
+        got, last = [], after(at, start, n)
+        for _ in range(n + 1):
             side(g, "left", 0.15)
             got.append(drawn(g)[at])
-        check("item %d: left goes back" % item, got == [after(at, start, -1 - k) for k in range(n)], repr(got))
+        check("item %d: left goes back to the first one and stops" % item, got == [after(at, last, -1 - k) for k in range(n + 1)], repr(got))
         check("... the item stays selected, the same stretch", (C.sel(g), g.u32(P.CH_SEED0)) == (item, seed), repr(TB.where(g)))
         got = []
         for _ in range(30):
@@ -248,29 +249,30 @@ def keys(g, out, build):
     TB.to_tab(g, P.CH_TAB_LIST)
     n = g.u32(P.CHL_COUNT)
     for k in range(n):
-        TB.key(g, "down")
-        seed_, _, preset, _ = D.SAVED[n - 1 - k]
+        TB.to_entry(g, k)
+        seed_, _, preset, _ = D.SAVED[k]
         if seed_:
             is_drawn(g, "entry %d: its preset, the chosen driver" % k, preset, 3, seed_)
         else:
             check("entry %d: the daily one, a label for the driver" % k, g.u32(P.CH_DAY) == D.TODAY and C.items(g, raw=True)[P.CHL_ITEM_DRIVER][0] == 0)
-    TB.key(g, "down")
-    check("down from the last entry: the driver", C.sel(g) == P.CHL_ITEM_DRIVER, repr(TB.where(g)))
+    TB.to_entry(g, 0)
+    TB.key(g, "up")
+    check("up from the first entry: the driver", C.sel(g) == P.CHL_ITEM_DRIVER, repr(TB.where(g)))
     side(g, "right")
     is_drawn(g, "the next driver there", D.SAVED[0][2], 4, D.SAVED[0][0])
-    check("... the entry and the row stay selected", (C.sel(g), g.u32(P.CHL_SEL)) == (P.CHL_ITEM_DRIVER, n - 1), repr(TB.where(g)))
+    check("... the entry and the row stay selected", (C.sel(g), g.u32(P.CHL_SEL)) == (P.CHL_ITEM_DRIVER, 0), repr(TB.where(g)))
     hot(g, R)
     check("R there: another driver", drawn(g)[1] != 4)
     hot(g, DEL)
     is_drawn(g, "Entf there: the player's own", D.SAVED[0][2], own)
     side(g, "right")
-    TB.key(g, "up")
-    check("up: the last entry", (C.sel(g), g.u32(P.CHL_SEL)) == (P.CHL_ROWS - 1, n - 1), repr(TB.where(g)))
     TB.key(g, "down")
+    check("down: the entry", (C.sel(g), g.u32(P.CHL_SEL)) == (0, 0), repr(TB.where(g)))
+    TB.to_entry(g, n - 1)
     TB.key(g, "down")
-    check("down twice: Weiter", C.sel(g) == P.CHL_ITEM_NEXT, repr(TB.where(g)))
+    check("down from the last one: Weiter", C.sel(g) == P.CHL_ITEM_NEXT, repr(TB.where(g)))
     TB.key(g, "up")
-    check("up from it: the driver", C.sel(g) == P.CHL_ITEM_DRIVER, repr(TB.where(g)))
+    check("up from it: the entry", (C.sel(g), g.u32(P.CHL_SEL)) == ((n - 1) % P.CHL_ROWS, n - 1), repr(TB.where(g)))
     TB.to_tab(g, P.CH_TAB_RANDOM)
     is_drawn(g, "Zufall: the preset chosen there, the driver chosen in the list", 6, (own + 1) % 7)
     press(g, P.CH_ITEM_BACK)
@@ -414,9 +416,8 @@ def race(g, out, build):
     leave(g)
     # the first preset again, from the list, with another driver
     TB.to_tab(g, P.CH_TAB_LIST)
-    TB.key(g, "down")
     is_drawn(g, "the newest entry", b, 4, SEED)
-    TB.key(g, "down")
+    TB.to_entry(g, 0)
     is_drawn(g, "the older one", a, 4, SEED)
     g.shot(os.path.join(out, "race_two_entries.png"))
     TB.put(g, P.CHL_ITEM_DRIVER)
@@ -446,8 +447,7 @@ def race(g, out, build):
     shot("restart_ghost_pause")
     G_kill_race(g)
     TB.to_tab(g, P.CH_TAB_LIST)
-    TB.key(g, "down")
-    TB.key(g, "down")
+    TB.to_entry(g, 0)
     check("a new game: the choice of the driver is kept", drawn(g)[1] == 5, repr(drawn(g)))
 
 
@@ -516,17 +516,17 @@ def list_colours(g, out):
     TB.to_tab(g, P.CH_TAB_LIST)
     seen = {}
     for k in range(len(D.SAVED)):
-        TB.key(g, "down")
-        for n, e in enumerate(D.SAVED[::-1]):
+        TB.to_entry(g, k)
+        for n, e in enumerate(D.SAVED):
             if n - i32(g, P.CHL_TOP) in range(P.CHL_ROWS) and e[1]:
                 seen[n] = e
         texts = [t for _, _, t in C.items(g, raw=True)]
         top = i32(g, P.CHL_TOP)
         for n in range(top, min(top + P.CHL_ROWS, len(D.SAVED))):
-            seed, medal, preset, char = D.SAVED[::-1][n]
+            seed, medal, preset, char = D.SAVED[n]
             best = struct.unpack_from("<f", D.entry(seed, medal, preset, char), 8)[0]
             if best:
-                want = "<color %s>%s</halign>" % (P.CH_MEDAL_COLORS[medal - 1], F.time_text(best))
+                want = "<color %s>%s" % (P.CH_MEDAL_COLORS[medal - 1], F.time_text(best))
                 if not any(want in t for t in texts):
                     check("the list, entry %d" % n, False, "%s not in %r" % (want, texts))
                     return
@@ -642,20 +642,20 @@ def gone(g, out, build, raw):
     seed_page(g, SEED)
     check("a seed whose entry has it: no best time", f32(g, P.CH_BEST) == 0.0 and i32(g, P.CH_SAVED) == -1, "%r" % f32(g, P.CH_BEST))
     TB.to_tab(g, P.CH_TAB_LIST)
-    TB.key(g, "down")
+    TB.to_entry(g, 3)                                          # (the newest one, the last row)
     text = [s for _, _, s in C.items(g)]
-    check("the four rows say 250 cc", all(name in s for s in text[:4]) and preset_name(build, GONE) not in " ".join(text), repr(text))
+    check("the four rows say 250 cc", sum("<halign left>" in s and name in s for s in text) == 4 and preset_name(build, GONE) not in " ".join(text), repr(text))
     check("... only the real one has a time", [w for w in ("01:11", "02:22", "03:33") if any(w in s for s in text)] == [] and any("08:88" in s for s in text), repr(text))
     g.shot(os.path.join(out, "gone_list.png"))
     for k, (seed, preset, best) in enumerate(reversed(GONE_LIST)):
-        is_drawn(g, "row %d (preset %d)" % (k, preset), DEFAULT, own, seed)
+        is_drawn(g, "row %d (preset %d)" % (3 - k, preset), DEFAULT, own, seed)
         want = GONE_LIST[0][2] if seed == OTHER else 0.0
         check("... its best time: the real entry's or none", abs(f32(g, P.CH_BEST) - want) < 1e-4, "%r" % f32(g, P.CH_BEST))
         if k < 3:
-            TB.key(g, "down")
-    TB.key(g, "up")
-    TB.key(g, "up")
-    is_drawn(g, "the second row", DEFAULT, own, SEED)
+            TB.key(g, "up")
+    TB.key(g, "down")
+    TB.key(g, "down")
+    is_drawn(g, "the third row", DEFAULT, own, SEED)
     press(g, P.CHL_ITEM_DELETE)
     press(g, P.CONF_ITEM_YES, wait=1.0)
     there = lambda e: os.path.exists(os.path.join(T.PH, "chal-%d-%d.mhk2" % e[:2]))
@@ -663,7 +663,7 @@ def gone(g, out, build, raw):
           repr([there(e) for e in GONE_LIST]))
     TB.to_tab(g, P.CH_TAB_LIST)
     TB.key(g, "down")
-    is_drawn(g, "the first row", DEFAULT, own, 511800)
+    is_drawn(g, "the newest one", DEFAULT, own, 511800)
     before = open(lst, "rb").read()
     start(g, P.CHL_ITEM_NEXT)
     check("... its race: no phantom", not ghost(g)[0], repr(ghost(g)))
@@ -697,8 +697,8 @@ def days_files():
 def days(g, out, build, all_):
     TB.to_tab(g, P.CH_TAB_LIST)
     bad = []
-    for d in all_:
-        TB.key(g, "down")
+    for k, d in enumerate(all_):                               # (from the newest one, the last of the list, up)
+        TB.key(g, "up" if k else "down")
         seed = P.challenge_daily_seed(d)
         want, col = P.challenge_draw(seed, d), P._draw_set(seed, d)
         got = (g.u32(P.CH_DAY), g.u32(g.gp + 0x20), g.u32(g.gp + 0x58), drawn(g)[2], i32(g, P.CH_SET), drawn(g)[0])

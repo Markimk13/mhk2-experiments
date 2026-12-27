@@ -4,9 +4,9 @@ One page for the three phases of a round (km_tpphase): who starts picks one of t
 the same preset and picks only the driver; the result. An item that a phase does not have is an empty label, so the numbers stay.
 """
 from ..consts import *
-from .challenge_level_page import FRAME, NUM, STR, TRACK, add_text
 from .challenge_levels import near
 from .challenge_list_keys import SEL
+from .challenge_rows import FRAME, NUM, STR, TRACK, add_text
 from .common import *
 from .items_list import f32
 from .ops import at, ins
@@ -45,15 +45,16 @@ def emit_two_page(a):
     # 2, 3: the times and the rule
     near(a, f"xor edi,edi; cmp {phase},{TP_RESULT}; je tp_build_times; cmp {phase},{TP_SECOND}; jne tp_build_rules; mov edi,[ebx+{TP_START}]; and edi,1")
     time_row(a, "tp_build_first", TP_Y_TIMES[0])
-    add_text(a, TXT_TP_RULES, [], TP_Y_TIMES[1])
-    near(a, "jmp tp_build_buttons", "tp_build_times:")
+    near(a, "jmp tp_build_rule", "tp_build_times:")
     time_row(a, "tp_build_p1", TP_Y_TIMES[0])
     ins(a, "inc edi")
     time_row(a, "tp_build_p2", TP_Y_TIMES[1])
     near(a, "jmp tp_build_buttons", "tp_build_rules:")
-    add_text(a, TXT_TP_RULES, [], TP_Y_TIMES[0])
-    near(a, empty(TP_Y_TIMES[1]), "tp_build_buttons:")
-    # 4..7: the four buttons, in the places they have on the other challenge pages; empty labels in place of the tabs there, the driver, the
+    ins(a, empty(TP_Y_TIMES[0]), "tp_build_rule:")
+    add_text(a, TXT_TP_RULES, [], TP_Y_TIMES[1])
+    a.label("tp_build_buttons")
+    ins(a, *([empty(TP_Y_TIMES[1])] * (CHL_ITEM_SEED - 4)))                     # (the other pages have CHL_ROWS rows in front of the buttons)
+    # CHL_ITEM_SEED..: the four buttons, in the places they have on the other challenge pages; empty labels in place of the tabs there, the driver, the
     # button of the reset
     near(a, f"cmp {phase},{TP_FIRST}; je tp_build_seed; {empty(CH_Y_BOTTOM)}; jmp tp_build_middle", f"tp_build_seed:; mov eax,{TXT_CHL_SEED}; mov edx,{CH_Y_BOTTOM}; call tune_button; mov eax,{f32(CH_X_BOTTOM[0])}; call st_last_x",
          f"tp_build_middle:; mov eax,{TXT_TP_NEW}; mov ecx,{f32(TP_X_NEW)}; cmp {phase},{TP_SECOND}; jb tp_build_middle_add; mov eax,{TXT_TP_GIVEUP}; mov ecx,{f32(TP_X_GIVEUP)}; je tp_build_middle_add; {empty(CH_Y_BOTTOM)}; jmp tp_build_next",
@@ -61,7 +62,7 @@ def emit_two_page(a):
          f"tp_build_next:; mov eax,{TXT_NEXT}; mov ecx,{f32(CH_X_BOTTOM[2])}; cmp {phase},{TP_RESULT}; jne tp_build_next_add; mov eax,{TXT_TP_ROUND}; mov ecx,{f32(TP_X_ROUND)}", f"tp_build_next_add:; push ecx; mov edx,{CH_Y_BOTTOM}; call tune_button; pop eax; call st_last_x",
          f"mov eax,{TXT_BACK}; mov edx,{CH_Y_BACK}; call tune_button", *([empty(CH_Y_BACK)] * CH_TABS),
          f"cmp {phase},{TP_RESULT}; je tp_build_nodriver; mov eax,1; mov edx,{CH_Y_DRIVER}; call ch_row_add; jmp tp_build_reset", f"tp_build_nodriver:; {empty(CH_Y_DRIVER)}",
-         f"tp_build_reset:; cmp {phase},{TP_SECOND}; je tp_build_noreset; mov eax,{TXT_TP_RESET}; mov edx,{CH_Y_BACK}; call tune_button; mov eax,{f32(CH_X_BOTTOM[2])}; call st_last_x; jmp tp_build_offers", f"tp_build_noreset:; {empty(CH_Y_BACK)}", f"tp_build_offers:; {empty(CH_Y_BACK)}",
+         f"tp_build_reset:; cmp {phase},{TP_SECOND}; je tp_build_noreset; mov eax,{TXT_TP_RESET}; mov edx,{TP_Y_RESET}; call tune_button; jmp tp_build_offers", f"tp_build_noreset:; {empty(CH_Y_BACK)}", f"tp_build_offers:; {empty(CH_Y_BACK)}",
          # the offers, or the preset the round has; the lines of the challenge
          f"cmp {phase},{TP_FIRST}; jne tp_build_preset; call ch_offer_row; jmp tp_build_lines", f"tp_build_preset:; xor eax,eax; mov edx,{CH_Y_PRESET}; call ch_row_label", "tp_build_lines:; call ch_lines",
          f"cmp {phase},{TP_RESULT}; jne tp_build_title; mov [ebp+{m('km_chpics', 4)}],0",           # (nobody's driver)
@@ -91,14 +92,14 @@ def emit_two_input(a):
     button_way(a, "tp_update", CHL_ITEM_SEED, "tp_update_ways")
     a.label("tp_update_way_done")
     near(a, f"mov eax,{prev}; cmp eax,{CHL_ITEM_TAB0}; jb tp_update_input; cmp eax,{TP_ITEM_RESET}; je tp_update_input",
-         # down: the offers, the driver, "Weiter"
-         f"test edi,1; je tp_update_notdown; cmp eax,{CHL_ITEM_DRIVER}; jne tp_update_to_driver",
+         # down: the offers, the driver, the reset (or "Weiter")
+         f"test edi,1; je tp_update_notdown; cmp eax,{CHL_ITEM_DRIVER}; jne tp_update_to_driver", f"tp_update_under:; cmp {phase},{TP_SECOND}; mov eax,{TP_ITEM_RESET}; jne tp_update_to",
          f"tp_update_to_next:; mov eax,{CHL_ITEM_NEXT}; jmp tp_update_to", f"tp_update_to_driver:; mov eax,{CHL_ITEM_DRIVER}; jmp tp_update_to",
          # up
          f"tp_update_notdown:; test edi,2; je tp_update_input; cmp eax,{CHL_ITEM_DRIVER}; ja tp_update_to_back; cmp {phase},{TP_FIRST}; jne tp_update_to_back; call tp_below; jmp tp_update_to",
          f"tp_update_to_back:; mov eax,{CHL_ITEM_BACK}; jmp tp_update_to",
-         # up or down (ecx) from a button to item eax: another button, up the driver, down the first thing to choose
-         f"tp_update_ways:; cmp eax,{TP_ITEM_RESET}; je tp_update_to; cmp eax,{CHL_ITEM_SEED}; jb tp_update_ways_far; cmp eax,{CHL_ITEM_BACK}; jbe tp_update_to", "tp_update_ways_far:; test ecx,ecx; jne tp_update_ways_down; call tp_above; jmp tp_update_to", "tp_update_ways_down:; call tp_below; jmp tp_update_to",
+         # up or down (ecx) from a button to item eax: another button, up the driver, down the first thing to choose; down from the reset "Weiter"
+         f"tp_update_ways:; cmp {prev},{TP_ITEM_RESET}; jne tp_update_ways_near; test ecx,ecx; jne tp_update_to_next", f"tp_update_ways_near:; cmp eax,{TP_ITEM_RESET}; je tp_update_to; cmp eax,{CHL_ITEM_SEED}; jb tp_update_ways_far; cmp eax,{CHL_ITEM_BACK}; jbe tp_update_to", "tp_update_ways_far:; test ecx,ecx; jne tp_update_ways_down; call tp_above; jmp tp_update_to", "tp_update_ways_down:; call tp_below; jmp tp_update_to",
          # what the item selected takes itself
          f"tp_update_input:; mov eax,{SEL}; cmp eax,{CHL_ITEM_DRIVER}; jb tp_update_select; jne tp_update_nodriver; mov eax,1; call ch_row_input; je tp_update_select; jmp tp_update_again",
          f"tp_update_nodriver:; cmp eax,{LV_ITEM_OFFER0}; jb tp_update_select; call ch_offer_input; je tp_update_select; mov eax,[ebp+{m(CH_PRESET)}]; mov [ebp+{m('km_tppreset')}],eax",
@@ -108,7 +109,7 @@ def emit_two_input(a):
     t_lea(a, "eax", STR_MENU_SELECT)
     near(a, f"call tune_pressed; jne tp_update_out; mov eax,{SEL}",
          # Enter on the driver: as "down"
-         f"cmp eax,{CHL_ITEM_DRIVER}; jne tp_update_nodrv; call ch_tab_key; je tp_update_to_next; jmp tp_update_out", "tp_update_nodrv:", *(f"cmp eax,{item}; je {to}" for item, to in (
+         f"cmp eax,{CHL_ITEM_DRIVER}; jne tp_update_nodrv; call ch_tab_key; je tp_update_under; jmp tp_update_out", "tp_update_nodrv:", *(f"cmp eax,{item}; je {to}" for item, to in (
             (CHL_ITEM_SEED, "chl_update_seed"), (CHL_ITEM_DELETE, "tp_update_new"), (CHL_ITEM_NEXT, "tp_update_go"), (CHL_ITEM_BACK, "ch_update_back"), (TP_ITEM_RESET, "tp_update_reset"))),
          "jmp tp_update_out",
          # "Neue Strecke" before anybody has driven, or "Aufgeben" of the second player

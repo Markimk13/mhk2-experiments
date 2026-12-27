@@ -37,7 +37,7 @@ seen, faults = {}, []
 def is_grey(text):
     """The whole text is grey: no letter outside a grey colour."""
     left, grey, stack = "", False, []
-    for part in re.split(r"(<[^>]*>)", text):
+    for part in re.split(r"(<[^>]*>)", text.replace(P.CHL_ROW_FILL, "")):      # (a challenge row's letters that nobody sees)
         if part.startswith("<color"):
             m = GREY.match(part)
             stack.append(bool(m) and len(set(m.groups())) == 1 and 96 <= int(m.group(1)) <= 200)
@@ -52,7 +52,7 @@ def is_grey(text):
 
 
 def plain(text):
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]*>", " ", text)).strip()
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]*>", " ", text.replace(P.CHL_ROW_FILL, ""))).strip()
 
 
 def sel(g, menu, to=None):
@@ -135,6 +135,8 @@ def look(g, name, want, menu=None):
                         C.press(g, key)
                         if g.u32(menu + 0x140) == state and sel(g, menu) in reach:
                             reach.add(n)
+            if state in (P.PAGE_LV, P.PAGE_CHL):                  # (down goes through all groups of the list: challenge_levels.py, challenge_saved.py)
+                reach |= set(range(P.CHL_ROWS))
             if set(graph) - reach:
                 bad(name, "no way to %s from %s" % (plain(its[out][1]), sorted(set(graph) - reach)))
     # the mouse on every grey item that is no button, and a click there

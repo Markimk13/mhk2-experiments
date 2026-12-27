@@ -517,10 +517,9 @@ class TwoPlayers(unittest.TestCase):
         self.assertGreaterEqual(c.TP_SAVE, c.CH_MODE + 4)
         self.assertLessEqual(c.TP_PICKS + 8, c.DAILY_ENTRY + 0xB4)
         self.assertEqual((c.TP_ITEM_RESET, c.LV_ITEM_PAGER, c.LV_ITEM_OFFER0), tuple(range(c.CHL_ITEM_DRIVER + 1, c.CHL_ITEM_DRIVER + 4)))
-        # its own lines where the tabs and lists of the others are; the times where the others have the medals and the best time
-        ys = (c.TP_Y_POINTS, c.TP_Y_STATUS, c.CH_Y_PRESET)
+        # its own lines where the lists of the others are, below the values
+        ys = (c.CH_Y_VALUES + 3 * 19, c.TP_Y_POINTS, c.TP_Y_STATUS, c.TP_Y_RESET, *c.TP_Y_TIMES, c.CH_Y_BOTTOM)
         self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)
-        self.assertEqual(c.TP_Y_TIMES, (c.CH_Y_MEDALS, c.CH_Y_BEST))
         # the points stand on one line with the names, larger than them
         from mhk2patch.texts import text_overrides
         for lang in ("de", "en"):
@@ -653,12 +652,13 @@ class Tabs(unittest.TestCase):
         from mhk2patch import consts as c
         from mhk2patch.texts import TEXTS, text_overrides
         (x0, y0, w0, h0), (x1, y1, w1, h1) = c.CH_PICS                 # the track left, the driver right, as far from the middle
-        self.assertEqual((y0, w0, h0), (y1, w1, h1))
+        self.assertEqual((w0, h0), (w1, h1))
         self.assertEqual((w0, x0 + w0 + x1), (h0, 800))
         self.assertGreaterEqual(x0, 20)
-        # below the last row's best time (glyphs down to about 17 below its y), above the medals of the tabs without a list
-        self.assertGreaterEqual(y0 - (c.CH_Y_ROW0 + (c.CHL_ROWS - 1) * c.CH_Y_ROW_STEP + 17), 20)
-        self.assertGreaterEqual(c.CH_Y_MEDALS - (y0 + h0), 20)
+        # the driver beside the preset and the values, above the head of the list and its times; the track beside the rows
+        self.assertGreaterEqual(y1, c.CH_Y_PRESET)
+        self.assertGreaterEqual(c.CH_Y_HEAD - (y1 + h1), 20)
+        self.assertGreaterEqual(c.CHL_X_NAME - (x0 + w0), 20)
         # the map below the track's picture, around the same middle, above the buttons; its dot is one of the race's
         x, y, w, h = c.CH_MAP_RECT
         self.assertEqual((x + w / 2, w), (x0 + w0 / 2, h))
@@ -739,6 +739,16 @@ class Tabs(unittest.TestCase):
         self.assertEqual(c.TAB_NEXT, {c.PAGE_ERW: c.ERW_ITEM_BACK, c.PAGE_OPP: c.OPP_ITEM_CHARS + 1,
                                       c.PAGE_ITEMS: c.ITEMS_ITEM_LIST + 1, c.PAGE_RESET: len(c.TRACK_ROWS)})
 
+    def test_groups(self):
+        """Left and right in a list: the next group of 8, the same row of it, in a shorter one its last row; two groups turn over, more stop at both ends."""
+        from mhk2patch.model import challenge_group
+        self.assertEqual([challenge_group(p, 48, 1) for p in (0, 7, 40, 47)], [8, 15, 40, 47])
+        self.assertEqual([challenge_group(p, 48, -1) for p in (0, 7, 8, 47)], [0, 7, 0, 39])
+        self.assertEqual([challenge_group(p, 9, 1) for p in (0, 5, 8)], [8, 8, 0])
+        self.assertEqual([challenge_group(p, 9, -1) for p in (0, 5, 8)], [8, 8, 0])
+        self.assertEqual([challenge_group(p, 19, 1) for p in (6, 10, 14, 17)], [14, 18, 18, 17])
+        self.assertEqual([challenge_group(p, 8, s) for p, s in ((3, 1), (3, -1))], [3, 3])
+
     def test_heights(self):
         """One set of heights: no builder of a challenge page has a number of its own, the parts of the page do not touch."""
         import inspect
@@ -752,12 +762,13 @@ class Tabs(unittest.TestCase):
             self.assertIn("CH_Y_DRIVER", code, name)
         for name in ("Level", "Gespeicherte"):
             self.assertIn("call ch_pager", pages[name])
-            self.assertRegex(pages[name] + inspect.getsource(challenge_level_page.row_y), "CH_Y_ROW0")
-        self.assertEqual({n for n in vars(c) if re.match("(LV|CHL|TP)_Y_", n)}, {"TP_Y_POINTS", "TP_Y_STATUS", "TP_Y_TIMES"})
+            self.assertRegex(pages[name], "call ch_rows.*(?s:.*)call ch_row_cells")
+        self.assertEqual({n for n in vars(c) if re.match("(LV|CHL|TP)_Y_", n)}, {"TP_Y_POINTS", "TP_Y_STATUS", "TP_Y_RESET", "TP_Y_TIMES", "LV_Y_WHY"})
         # glyphs: a 0.8 text about 22 units high, a 0.6 row 17, a line of the values 19 (three of them)
-        ys = [c.CH_Y_TABS + 4, c.CH_Y_HEAD, c.CH_Y_STATUS - 2] + [c.CH_Y_ROW0 + k * c.CH_Y_ROW_STEP for k in range(c.CHL_ROWS)] + [c.CH_Y_PRESET, c.CH_Y_DRIVER, c.CH_Y_VALUES]
-        self.assertTrue(all(b - a >= 20 for a, b in zip(ys, ys[1:])), ys)
-        ys = (c.CH_Y_VALUES + 3 * 19, c.CH_Y_MEDALS, c.CH_Y_BEST, c.CH_Y_BOTTOM, c.CH_Y_BACK)
+        ys = [c.CH_Y_TABS, c.CH_Y_PRESET, c.CH_Y_DRIVER, c.CH_Y_VALUES]
         self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)
-        self.assertGreaterEqual(c.CH_Y_PRESET - c.CH_Y_CHOICE, 28)
+        ys = [c.CH_Y_VALUES + 2 * 19, c.CH_Y_HEAD, *(c.CH_Y_ROW0 + k * c.CH_Y_ROW_STEP for k in range(c.CHL_ROWS)), c.CH_Y_MEDALS]
+        self.assertTrue(all(b - a >= 22 for a, b in zip(ys, ys[1:])), ys)
+        ys = (c.CH_Y_CHOICE, c.CH_Y_BEST, c.CH_Y_MEDALS, c.CH_Y_BOTTOM, c.CH_Y_BACK)
+        self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)
         self.assertEqual(c.CONF_Y_CHL, (c.CH_Y_BOTTOM, c.CH_Y_BACK))

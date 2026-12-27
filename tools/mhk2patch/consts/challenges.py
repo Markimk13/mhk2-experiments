@@ -39,7 +39,7 @@ assert CH_SAVE + 4 * 13 <= CH_MEDALS
 # chal-current.mhk2 (copied to chal-<seed>-<preset>.mhk2 when it is saved after its race).
 CH_BEST = CH_DATA + 0x90
 CH_SAVED = CH_DATA + 0x94
-CHL_TOP = CH_DATA + 0x98       # the list page: the first entry it shows (entries count newest first)
+CHL_TOP = CH_DATA + 0x98       # the list page: the first entry it shows (entries count as in the file, the oldest first)
 CHL_SEL = CH_DATA + 0x9C       # ... the entry selected (and drawn)
 CHL_COUNT = CH_DATA + 0xA0     # ... the number of entries when the page was built
 CHL_PREV = CH_DATA + 0xA4      # ... the item selected when the page was built
@@ -58,30 +58,33 @@ STR_CHL_FILE = "data\\Phantom\\challenges4.dat"
 STR_CHAL_FMT = "data\\Phantom\\chal-%u-%u.mhk2"    # seed, preset
 STR_CHAL_CUR = "data\\Phantom\\chal-current.mhk2"
 PAGE_CHL = 0x23
-CHL_ROWS = 4                  # 6 until the tab row (1.14) took the room above them
+CHL_ROWS = 8                  # a group of a list: 1-8, 9-16, ... (user, 2026-12-26: the 8 tracks at once)
+CHL_ROW_SIZE = 256            # a row in km_rows (payload/challenge_rows.py)
+assert CHL_ROWS & (CHL_ROWS - 1) == 0 and CHL_ROW_SIZE & (CHL_ROW_SIZE - 1) == 0
 # The heights of what a challenge page shows: one set for all of them, the four tabs, the page of two players and the question before
-# "Löschen" (#45), so that the same things stand in the same places. Level has the least room (its list stands above the preset); a page
-# without a list has that room free. From the top: the tabs; the choice of the list and the pager; how far; CHL_ROWS rows; the preset or
-# the offers; the driver, with the seed or the date small beside it; the values (one to three lines); the medals; the best time; the buttons.
+# "Löschen" (#45), so that the same things stand in the same places. From the top: the tabs; the preset or the offers; the driver, with the
+# seed or the date small beside it; the values (one to three lines); the head of the list (its choice, how far, the pager); CHL_ROWS rows; the
+# medal times; the buttons. A page without a list has that room free: Zufall for "Auswahl", both pages of 22h for the best time, which a row has.
 CH_Y_TABS = 116
-CH_Y_HEAD, CH_Y_STATUS = 146, 172
-CH_Y_ROW0, CH_Y_ROW_STEP = 192, 23
-CH_Y_PRESET, CH_Y_DRIVER = 284, 312
+CH_Y_PRESET, CH_Y_DRIVER = 146, 174
 CH_Y_SEED, CH_X_SEED = CH_Y_DRIVER + 4, 222.0
-CH_Y_VALUES, CH_Y_MEDALS, CH_Y_BEST = 346, 442, 480
-CH_Y_CHOICE = 250              # Zufall: "Auswahl", right above what it chooses among
+CH_Y_VALUES = 204
+CH_Y_HEAD, CH_Y_STATUS = 268, 270
+CH_Y_ROW0, CH_Y_ROW_STEP = 294, 22
+CH_Y_MEDALS, CH_Y_BEST = 476, 446
+CH_Y_CHOICE = 290              # Zufall: "Auswahl"
 # the buttons below the challenge, in the same places on all three tabs (user, 2026-12-23): "Seed eingeben", "Speichern" (on
 # Gespeicherte "Löschen"), "Weiter", and "Zurück" below them; Q and E keep the one selected (ch_keep)
-CH_X_BOTTOM, CH_Y_BOTTOM, CH_Y_BACK = (-245.0, 14.0, 245.0), 510, 550        # (14: "Gespeichert" beside "Seed eingeben «")
-# the pictures of the track and the driver left and right of the challenge's lines, in the same places on every page
+CH_X_BOTTOM, CH_Y_BOTTOM, CH_Y_BACK = (-245.0, 14.0, 245.0), 508, 550        # (14: "Gespeichert" beside "Seed eingeben «")
+# the pictures of the track, left of the list, and of the driver, right of the preset and the values, in the same places on every page
 # that shows the lines (x, y, width, height)
-CH_PICS = ((22.0, 300.0, 92.0, 92.0), (686.0, 300.0, 92.0, 92.0))        # (the driver below the fourth row's time)
+CH_PICS = ((22.0, 292.0, 88.0, 88.0), (690.0, 146.0, 88.0, 88.0))
 CH_BTN_SEED, CH_BTN_MIDDLE, CH_BTN_NEXT, CH_BTN_BACK = range(4)
 # The track's minimap below its picture, with the stretch marked (1.14, user 2026-12-24: in place of "1255 m ab 14 %"):
 # CH_MAP_N pieces of the road from the edges of the track that the race loads too (TrackPath), as wide and as stretched as
 # Hud::DisplayTrack draws them. The colours are CH_COLORS; the finish is CH_MAP_BAND of the path to each side, the start
 # the green dot of the race's own map (trackIcons.png, the part CH_MAP_DOT_UV).
-CH_MAP_RECT = (17.0, 402.0, 102.0, 102.0)
+CH_MAP_RECT = (17.0, 388.0, 98.0, 98.0)
 CH_MAP_N = 128
 CH_MAP_BAND = 0.013
 CH_MAP_DOT_UV, CH_MAP_DOT = (0.75, 0.0, 0.25, 0.25), 12.0
@@ -91,10 +94,10 @@ TRACK_PATH_CTOR, TRACK_PATH_LOAD, TRACK_PATH_DELETE = 0x00445D90, 0x00445290, 0x
 TRACK_PATH_LEFT, TRACK_PATH_RIGHT = 0x6C, 0x7C    # of a TrackPath: the vectors (begin, end) of the edges' points, 3 floats each
 RW_ENGINE = 0x0087CB40                            # -> RwEngineInstance: +18h the near z, +30h RwIm2DRenderPrimitive
 RSTATE_INIT, RSTATE_SET, RSTATE_RESTORE = 0x0047CD30, 0x0047CDB0, 0x0047C9E0      # thiscall, a 10h-byte object: (), (state, value), ()
-# the rows' best times (user 2026-12-01: only the time in its medal's colour, not the whole row):
-# a second column of labels (<halign left>: left edge at CHL_X_TIME); the rows <halign right>, right
-# edge at 800 + CHL_X_ROWS (user: "make left side right-aligned"; a long first row may reach the logo)
-CHL_X_ROWS, CHL_X_TIME = -210.0, 622.0
+# The columns of a row, their left edges (<halign left>): the name, the track, the preset, the time
+CHL_X_NAME, CHL_X_TRACK, CHL_X_PRESET, CHL_X_TIME = 132.0, 326.0, 464.0, 680.0
+# behind the name letters without a colour: they make the button as wide as the row, so the mouse has the whole row
+CHL_ROW_FILL = "<color 0 0 0 0>%s</color>" % ("M" * 30)
 TXT_CHL_TIME = 119
 CHL_ITEM_SEED, CHL_ITEM_DELETE, CHL_ITEM_NEXT, CHL_ITEM_BACK = range(CHL_ROWS, CHL_ROWS + 4)      # CH_BTN_*
 # The tab row (1.14, user 2026-12-14: "they should be 3 tabs, täglich first and pre-selected"):
@@ -152,7 +155,7 @@ ACH_PRESETS_SCALE = 0.55        # (the others 0.6): 14 names take three lines
 CONF_Y_RESET_INFO = 184         # the line of what a reset clears, above the buttons at CONF_Y_OWN
 OWN_FLAG_SEED = 2                             # OWN_FLAG while the name page takes a seed
 OWN_FLAG_VAR = 3                              # ... the name of a variant (vars_rename)
-TXT_CH_SAVE, TXT_CH_SAVED, TXT_CH_LIST, TXT_CHL_TITLE, TXT_CHL_ROW, TXT_CHL_ROW_DAILY, TXT_CHL_EMPTY, \
+TXT_CH_SAVE, TXT_CH_SAVED, TXT_CH_LIST, TXT_CHL_TITLE, TXT_CHL_ROW, TXT_CHL_DAY, TXT_CHL_EMPTY, \
     TXT_CH_VALUES, TXT_CHL_DELETE, TXT_CHL_SEED, TXT_CHL_SEED_TITLE, TXT_CHL_SEED_PROMPT = range(188, 200)
 TXT_CH_TOP = 763                # TXT_CH_VALUES, TXT_CH_TOP: a challenge's values in three short lines between its pictures, the top speed behind the last
 TXT_CH_BEST_ANY, TXT_CH_BEST_ANY_NONE, TXT_CHL_COUNT, TXT_CH_DRAW_SEED = range(106, 110)
@@ -578,8 +581,10 @@ PHANTOM_CAR_MAKE = 0x00409910                           # ... where the game mak
 DR_ROW = 80.0                                           # its height (with gold HUD_ROW_BEST)
 LV_ITEM_LIST = CHL_ITEM_DRIVER + 1                      # behind the items of the list page: the choice of the list, the pager, the offers
 LV_ITEM_PAGER, LV_ITEM_OFFER0 = LV_ITEM_LIST + 1, LV_ITEM_LIST + 2
-LV_X_LIST, LV_X_PAGER = -190.0, 190.0                   # (the pager also on Gespeicherte)
-(TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, TXT_LV_STATUS_MONTH, TXT_LV_ROW, TXT_LV_ROW_LOCKED, TXT_LV_ROW_MONTH,
+LV_Y_WHY = CH_Y_BOTTOM - 8                               # two small lines in the place of "Speichern"
+LV_X_LIST, LV_X_PAGER = -205.0, 250.0                   # (the pager also on Gespeicherte)
+TXT_CHL_NAME, TXT_CHL_NAME_ALSO, TXT_CH_DAILY_NAME, TXT_CHL_NAME_DAILY = range(1355, 1359)      # a saved one: its name, the same behind a level's name; the day's, the same saved
+(TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, TXT_LV_STATUS_MONTH, TXT_LV_ROW, TXT_LV_PAGER_ONE, TXT_CHL_CELL,
  TXT_LV_LOCKED, TXT_LV_LOCKED_BUTTON, TXT_LV_MEDALS, TXT_LV_PAUSE, TXT_LV_WHY, TXT_LV_NAME, TXT_LV_NAME_MONTH) = range(1295, 1310)
 # The challenge of two players (1.14, #45; payload/challenge_two.py, challenge_two_page.py) on one PC, one after the other, page 31h. A
 # round: the same stretch and preset for both, TP_LIMIT seconds of driving for each. Its phases (km_tpphase): the starter picks the
@@ -603,14 +608,13 @@ TPR_MAGIC = 0x31525054                                  # "TPR1"
 TPR_WAITS, TPR_TURN, TPR_NONE = range(3)                # the second player has not begun; a turn runs, or is over but not booked; no round
 OPEN_EXISTING, OPEN_ALWAYS = 3, 4
 FTOL = 0x0056055C                                       # st0 -> eax, cut (what TIME_TEXT cuts the hundredths with)
-# Its items: 0..3 the points, what comes next, two lines below the values (the times of both, in the places of the medals and the best
-# time); CHL_ITEM_* as on the other pages; the button of the reset, an empty label (LV_ITEM_PAGER); then the offers, or the preset as a label.
+# Its items: 0..3 the points, what comes next, two lines (the times of both, or the rule); CHL_ITEM_* as on the other pages; the button of the reset, an empty label (LV_ITEM_PAGER); then the offers, or the preset as a label.
 TP_ITEM_RESET = CHL_ITEM_DRIVER + 1
 assert TP_ITEM_RESET == LV_ITEM_LIST
 # The middle button beside "Seed eingeben" ("Neue Strecke") and without it ("Aufgeben"), "Nächste Runde": a little beside CH_X_BOTTOM,
 # so that these longer texts stay clear of their neighbours and of the edge
 TP_X_NEW, TP_X_GIVEUP, TP_X_ROUND = 28.0, CH_X_BOTTOM[1], 225.0
-TP_Y_POINTS, TP_Y_STATUS, TP_Y_TIMES = 146, 196, (CH_Y_MEDALS, CH_Y_BEST)          # (the first two where the tabs and the lists are)
+TP_Y_POINTS, TP_Y_STATUS, TP_Y_RESET, TP_Y_TIMES = 318, 362, 400, (436, 466)
 # The clock: from the first green light of a turn on every frame counts (race_tick, in the race update behind its pause branch: no pause, no
 # loading), over the finish, the result pages and a restart. A countdown (or the camera before it) that still runs when the time is up
 # ends the turn as "Fertig" does (the race state's way out). A try of the second

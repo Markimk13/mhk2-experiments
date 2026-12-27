@@ -512,7 +512,8 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_lvlock", 4), ("km_lvhad", 4),                         # 1: the one drawn is locked; the medal it had before its race
             ("km_lvwant", 4), ("km_lvsrc", 4), ("km_lvslot", 4),       # lv_want; where the phantom of the best time is (lv_find)
             ("km_lvmine", 4),             # ... the number of the phantom file that the challenge drawn has as a level of a month (lv_want)
-            ("km_lvname", 64),            # the name of a level (lv_name)
+            ("km_lvname", 64),            # the name of a level (lv_name), of a saved one, or both (ch_names)
+            ("km_rows", CHL_ROWS * CHL_ROW_SIZE),        # the rows of a list on the challenge pages (challenge_rows.py)
             ("km_lvnext", 4), ("km_lvcnt", 4 * 4), ("km_lvn", 4),      # the next to do; how many with a medal, bronze, silver, gold; the keys
             ("km_lvent", CHL_ENTRY), ("km_lvkey", 4 * LV_KEYS),        # an entry of a file; per key: seed | preset << LV_KEY_SHIFT
             ("km_lvbest", 4 * LV_KEYS + (LV_KEYS + 3) // 4 * 4),       # ... its best time, then who drove it (bytes)

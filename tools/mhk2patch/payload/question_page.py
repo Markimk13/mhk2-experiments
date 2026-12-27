@@ -32,6 +32,7 @@ def emit_question_page(a):
     for row, y in enumerate((CH_Y_PRESET, CH_Y_DRIVER)):  # the challenge (the entry selected is drawn), as its page shows it
         ins(a, f"mov eax,{row}; mov edx,{y}; call ch_row_label")
     a.call("ch_lines")
+    a.call("ch_best_line")
     a.jmp("conf_build_title")
     a.label("conf_build_own")
     ins(a, f"cmp edi,{CONF_TP_RESET}; je. conf_build_reset")

@@ -758,19 +758,17 @@ def emit_pause(a):
     a.raw("52", "push        edx")
     a.raw("51", "push        ecx")
     a.raw("50", "push        eax")
-    a.raw("FF B4 24 88 01 00 00", "push        dword ptr [esp+00000188h]")    # the text id
-    a.raw("8D 44 24 7C", "lea         eax,[esp+7Ch]")
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 20", "add         esp,20h")
+    # its name, of a saved one with its number
+    ins(a, f"mov ecx,[ebp+{at(a, CH_SAVED)}]; inc ecx; push ecx; mov eax,{TXT_CH_DAILY_NAME}; je pause_ch_unsaved; mov eax,{TXT_CHL_NAME_DAILY}", f"pause_ch_unsaved:; push eax; lea eax,[ebp+{at(a, 'km_lvname')}]; push eax; call tune_printf; add esp,12",
+        f"lea eax,[ebp+{at(a, 'km_lvname')}]; push eax; push [esp+0x18C]; lea eax,[esp+0x80]; push eax; call tune_printf; add esp,0x24")
     a.jmp("pause_ch_head")
     a.label("pause_ch_random")
     # two players: who drives, the time left
     ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je pause_ch_seed; call tp_left_ms; push edx; push eax; call tp_now; inc eax; push eax",
         f"push {TXT_TP_P_HEAD}; lea eax,[esp+0x70]; push eax; call tune_printf; add esp,20; xor edi,edi; jmp. pause_ch_head", "pause_ch_seed:")
     push_seed(a)
-    # a level: its name in front of the seed
-    ins(a, f"mov eax,[ebp+{at(a, CH_LEVEL)}]; test eax,eax; je pause_ch_other; call lv_name; push eax; push {TXT_LV_PAUSE}",
+    # a level, a saved one: its name in front of the seed
+    ins(a, f"call ch_names; test eax,eax; je pause_ch_other; push eax; push {TXT_LV_PAUSE}",
         "lea eax,[esp+0x70]; push eax; call tune_printf; add esp,20; jmp pause_ch_head", "pause_ch_other:")
     a.raw("68 " + _le(TXT_CH_P_RANDOM), "push        %s" % _imm(TXT_CH_P_RANDOM))
     a.raw("8D 44 24 6C", "lea         eax,[esp+6Ch]")

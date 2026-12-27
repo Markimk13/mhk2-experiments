@@ -125,7 +125,7 @@ def goto(g, n):
         if cur == n:
             return True
         d = n - cur
-        step = ("right" if d > 0 else "left") if abs(d) >= 4 else ("down" if d > 0 else "up")
+        step = ("down" if d > 0 else "up") if (n - 1) // P.CHL_ROWS == (cur - 1) // P.CHL_ROWS else ("right" if d > 0 else "left")
         g.write(TB.C.NAV_INJ + 4 * ("up", "down").index(step), struct.pack("<f", 1.0)) if step in ("up", "down") else g.write(
             TB.O.MENU_INJ + 4 * TB.O.KEYS[step], struct.pack("<f", 1.0))
         time.sleep(0.15)
@@ -134,9 +134,10 @@ def goto(g, n):
 
 def to_list(g, month):
     """The list: False the levels, 1 this month, 2 the month before."""
-    for _ in range((int(month) - km(g, "km_lvlist")) % P.LV_LISTS):
+    way = int(month) - km(g, "km_lvlist")
+    for _ in range(abs(way)):
         g.write(g.menu + 0x148, struct.pack("<i", P.LV_ITEM_LIST))
-        TB.key(g, "right")
+        TB.key(g, "right" if way > 0 else "left")
     return km(g, "km_lvlist") == int(month)
 
 
@@ -190,48 +191,55 @@ def look(g, out, part):
 def keys(g, out):
     open_level(g)
     k = P
-    first = km(g, "km_lvsel")                              # the next to do: 7 (six have a medal), rows 3..6 -> row 3
-    check("the tab opens on the next level to do", (first, C.sel(g), g.u32(k.CH_LEVEL)) == (6, TAB, 7), repr(state(g)))
-    TB.key(g, "down")
-    check("down from the tab: the choice of the list", C.sel(g) == k.LV_ITEM_LIST, repr(state(g)))
-    TB.key(g, "down")
-    row = C.sel(g)
-    check("down: the row selected", row == first - km(g, "km_lvtop") and state(g)[1] == 7, repr(state(g)))
+    first = km(g, "km_lvsel")                              # the next to do: 7 (six have a medal)
+    check("the tab opens on the next level to do, in its group of eight", (first, C.sel(g), g.u32(k.CH_LEVEL), km(g, "km_lvtop")) == (6, TAB, 7, 0), repr(state(g)))
+    seen = []
+    for _ in range(3):
+        TB.key(g, "down")
+        seen.append(C.sel(g))
+    check("down from the tab: the driver, the choice of the list, the level chosen", seen == [k.CHL_ITEM_DRIVER, k.LV_ITEM_LIST, 6] and state(g)[1] == 7, repr(seen))
     TB.key(g, "up")
     check("up: level 6 (not the first of the list)", state(g)[1] == 6 and state(g)[2:4] == KEYS[5], repr(state(g)))
     TB.key(g, "right")
-    check("right on a row: four on", state(g)[1:] == (10,) + KEYS[9] + (10,) and C.sel(g) == 9 - km(g, "km_lvtop"), repr(state(g)))
+    check("right on a row: eight on, the same row", state(g) == (5, 14) + KEYS[13] + (14,) and km(g, "km_lvtop") == 8, repr(state(g)))
     TB.key(g, "left")
     TB.key(g, "left")
-    check("left twice: 2", state(g)[1] == 2, repr(state(g)))
-    TB.key(g, "left")
-    check("left once more: the first", state(g)[1] == 1, repr(state(g)))
-    TB.key(g, "left")
-    check("left on the first: the last", state(g)[1:] == (48,) + KEYS[47] + (48,), repr(state(g)))
+    check("left twice: the first group, there it stops", state(g) == (5, 6) + KEYS[5] + (6,) and km(g, "km_lvtop") == 0, repr(state(g)))
+    for _ in range(6):
+        TB.key(g, "right")
+    check("right six times: the last group, there it stops", state(g) == (5, 46) + KEYS[45] + (46,) and km(g, "km_lvtop") == 40, repr(state(g)))
     TB.key(g, "down")
-    check("down on the last: the driver", C.sel(g) == k.CHL_ITEM_DRIVER, repr(state(g)))
+    TB.key(g, "down")
+    check("down twice: the last level", state(g)[:2] == (7, 48), repr(state(g)))
+    TB.key(g, "down")
+    check("down on the last, a locked level: 'Zurück'", C.sel(g) == k.CHL_ITEM_BACK, repr(state(g)))
+    TB.key(g, "down")
+    check("down from 'Zurück': the tab", C.sel(g) == TAB, repr(state(g)))
+    TB.key(g, "down")
     old = g.u32(g.gp + 0x58)
     TB.key(g, "right")
     check("right on the driver: the next one, the same level", g.u32(g.gp + 0x58) != old and state(g)[1] == 48 and C.sel(g) == k.CHL_ITEM_DRIVER, repr(state(g)))
-    TB.key(g, "down")
-    check("down from the driver of a locked level: 'Zurück'", C.sel(g) == k.CHL_ITEM_BACK, repr(state(g)))
-    TB.key(g, "down")
-    check("down from 'Zurück': the tab", C.sel(g) == TAB, repr(state(g)))
-    TB.key(g, "up")
-    check("up from the tab: 'Zurück'", C.sel(g) == k.CHL_ITEM_BACK, repr(state(g)))
     TB.key(g, "up")
     TB.key(g, "up")
-    check("up twice: the driver", C.sel(g) == k.CHL_ITEM_DRIVER, repr(state(g)))
+    check("up twice: the tab, 'Zurück'", C.sel(g) == k.CHL_ITEM_BACK, repr(state(g)))
     TB.key(g, "up")
-    check("up: the row", C.sel(g) < k.CHL_ROWS and state(g)[1] == 48, repr(state(g)))
+    TB.key(g, "up")
+    check("up twice: the button above it, the row", C.sel(g) == 7 and state(g)[1] == 48, repr(state(g)))
     TB.key(g, "right")
-    check("right on the last: the first", state(g)[1] == 1, repr(state(g)))
+    check("right in the last group: nothing", state(g)[:2] == (7, 48), repr(state(g)))
+    goto(g, 1)
+    seen = []
+    for _ in range(3):
+        TB.key(g, "up")
+        seen.append(C.sel(g))
+    check("up from the first level: the choice of the list, the driver, the tab", seen == [k.LV_ITEM_LIST, k.CHL_ITEM_DRIVER, TAB], repr(seen))
+    goto(g, 1)
     enter(g)
     check("Enter on a row: 'Weiter'", C.sel(g) == k.CHL_ITEM_NEXT and state(g)[1] == 1, repr(state(g)))
     # the pager and the list
     g.write(g.menu + 0x148, struct.pack("<i", k.LV_ITEM_PAGER))
     TB.key(g, "right")
-    check("the pager: four on, it keeps the selection", (C.sel(g), state(g)[1]) == (k.LV_ITEM_PAGER, 5), repr(state(g)))
+    check("the pager: eight on, it keeps the selection", (C.sel(g), state(g)[1]) == (k.LV_ITEM_PAGER, 9), repr(state(g)))
     TB.key(g, "left")
     check("... and back", (C.sel(g), state(g)[1]) == (k.LV_ITEM_PAGER, 1), repr(state(g)))
     check("the list: the month", to_list(g, True) and C.sel(g) == k.LV_ITEM_LIST and state(g)[4] == km(g, "km_lvmonth") << 8 | 1, repr(state(g)))
@@ -239,9 +247,13 @@ def keys(g, out):
     TB.key(g, "right")
     check("right: the month before", (km(g, "km_lvlist"), km(g, "km_lvmonth"), C.sel(g)) == (2, now - 1, k.LV_ITEM_LIST) and state(g)[1:] == (1,) + month_key(now - 1, 0, 0) + (now - 1 << 8 | 1,), repr(state(g)))
     TB.key(g, "right")
-    check("right: the levels", km(g, "km_lvlist") == 0 and state(g)[4] < 256, repr(state(g)))
+    check("right again: nothing, the last list", (km(g, "km_lvlist"), km(g, "km_lvmonth")) == (2, now - 1), repr(state(g)))
     TB.key(g, "left")
-    check("left: the month before", (km(g, "km_lvlist"), km(g, "km_lvmonth")) == (2, now - 1), repr(state(g)))
+    TB.key(g, "left")
+    TB.key(g, "left")
+    check("left three times: the levels, there it stops", km(g, "km_lvlist") == 0 and state(g)[4] < 256, repr(state(g)))
+    TB.key(g, "right")
+    TB.key(g, "right")
     TB.key(g, "left")
     check("left: this month", (km(g, "km_lvlist"), km(g, "km_lvmonth")) == (1, now), repr(state(g)))
     TB.key(g, "down")
@@ -258,8 +270,8 @@ def keys(g, out):
     check("up: the offer chosen", C.sel(g) == k.LV_ITEM_OFFER0 + 1, repr(state(g)))
     enter(g)
     check("Enter on the offer chosen: the driver", C.sel(g) == k.CHL_ITEM_DRIVER, repr(state(g)))
-    TB.key(g, "down")
-    check("down: 'Weiter'", C.sel(g) == k.CHL_ITEM_NEXT and i32(g, k.CH_PRESET) == k.challenge_offers(seed)[1], repr(state(g)))
+    TB.real_press(g, 0x0D, 0.5)                             # (the row and the page both read it)
+    check("Enter on the driver: as down, the choice of the list", C.sel(g) == k.LV_ITEM_LIST and i32(g, k.CH_PRESET) == k.challenge_offers(seed)[1], repr(state(g)))
     # R and Entf
     for item in (k.CHL_ITEM_DRIVER, k.LV_ITEM_OFFER0):
         g.write(g.menu + 0x148, struct.pack("<i", item))
@@ -499,7 +511,6 @@ def saved(g, out):
     TB.to_tab(g, P.CH_TAB_LIST)
     n = g.u32(P.CHL_COUNT)
     for _ in range(n):
-        TB.key(g, "down")
         press(g, P.CHL_ITEM_DELETE, wait=0.5)
         press(g, 0 if P.CONF_ITEM_NO else 1, wait=0.6)
     check("the saved entries are deleted", not read_file(CHL), repr(read_file(CHL)))
@@ -834,7 +845,7 @@ def mouse(g, out):
             move(float(hit), y)
             click()
             now = state(g)
-            check("a click on it: %s" % ("four on" if item == P.LV_ITEM_PAGER else "the month"), now[1] == min(48, before[1] + 4) if item == P.LV_ITEM_PAGER else km(g, "km_lvlist") == 1, "%r -> %r" % (before, now))
+            check("a click on it: %s" % ("eight on" if item == P.LV_ITEM_PAGER else "the month"), now[1] == before[1] + 8 if item == P.LV_ITEM_PAGER else km(g, "km_lvlist") == 1, "%r -> %r" % (before, now))
             off()
     shot(g, out, "mouse_month")
     s = find(P.LV_ITEM_OFFER0 + 2)

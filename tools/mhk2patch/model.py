@@ -266,6 +266,18 @@ def challenge_level_id(n, month):
     return month << LV_MONTH_ID | n if n <= LV_MONTHLY else month - 1 << LV_MONTH_ID | n - LV_MONTHLY
 
 
+def challenge_group(place, count, step):
+    """The place that left (step -1) or right (1) on a row of a challenge list leads to (mirrors ch_group): the same row of the group of CHL_ROWS
+    before or behind, in a shorter group its last row. Two groups turn over, more stop at both ends."""
+    groups = (count + CHL_ROWS - 1) // CHL_ROWS
+    group = place // CHL_ROWS + step
+    if not 0 <= group < groups:
+        if groups != 2:
+            return place
+        group %= 2
+    return min(group * CHL_ROWS + place % CHL_ROWS, count - 1)
+
+
 def challenge_level_of(level):
     """(seed, presets) of an id (mirrors lv_of): one preset for a level, the three offers for one of a month."""
     if level < 1 << LV_MONTH_ID:

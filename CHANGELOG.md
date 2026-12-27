@@ -216,10 +216,14 @@ versions stay.
   The explanations of the tuning values say *Fahrer* now, not *Figur*, as the challenges do.
 - **Challenges:** the challenge page has tabs at the top: *Level*, *Täglich* (daily), *Zufall*
   (random) and *Gespeicherte* (saved list). ← and →, or *Q* and *E*, switch to the next tab, and a click on a tab works too. *Zufall* draws a new
-  challenge each time you choose it. On the open tab and on the row *Fahrer* (driver), Enter goes down like ↓. The saved challenges are the last tab, with 4 rows at a
-  time (before: 6 rows on a page of their own). ← and → jump by 4 rows there. *Zurück* goes back to *Rennmodus* from every
+  challenge each time you choose it. On the open tab and on the row *Fahrer* (driver), Enter goes down like ↓. The saved challenges are the last tab, not a page of their own. *Zurück* goes back to *Rennmodus* from every
   tab. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
   → [Challenges](docs/challenges.md#how-to-use-it)
+- **Challenges:** the lists of the levels and of the saved challenges show 8 rows at a time: 1-8, 9-16 and so on. ← and → go to the next 8 and stay in
+  the same row, as the arrows of *9-16 von 48* above the list show. The chosen row stays green while you are elsewhere on the page. The preset and the driver are above the list now.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
+- **Challenges:** the saved challenges have numbers, *Gespeichert 1* (saved 1) is the oldest one. The pause page shows the number too, and for a saved
+  level both names. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#saved-challenges)
 - **Challenges:** all tabs and the page of two players have the same things in the same places: preset, driver, seed or date, tuning values,
   medals, best time, pictures and buttons. *Seed eingeben* is on every tab now, and *Weiter* replaces *Spielen* on *Gespeicherte*.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#challenges-with-friends)

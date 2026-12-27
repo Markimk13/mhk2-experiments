@@ -294,6 +294,8 @@ def ways(g, out, pages, own=False):
                 now = C.sel(g)
                 if now == n and (page, way) in ((P.PAGE_CHL, "down"), (P.PAGE_LV, "down"), (P.PAGE_ACH, "down")):
                     continue                                          # the last row of a list that scrolls
+                if page in (P.PAGE_CHL, P.PAGE_LV) and (n, way, now) in ((0, "up", P.CHL_ROWS - 1), (P.CHL_ROWS - 1, "down", 0)):
+                    continue                                          # the group before or behind
                 if aside:                                             # in the line, round its ends
                     order = sorted(line, key=lambda k: items[k][1])
                     want = order[(order.index(n) + (1 if way == "right" else -1)) % len(order)] if len(order) > 1 else next_line(items, n, way)

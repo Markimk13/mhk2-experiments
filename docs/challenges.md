@@ -24,7 +24,7 @@ The page has four tabs at the top: *Levels* (*Level*), *Daily* (*Täglich*), *Ra
 1. Choose a tab with ← and →, with *Q* and *E*, or click it. *Levels* shows the [levels](#levels) and the
    [levels of the month](#levels-of-the-month), *Daily* shows the challenge of the day, *Random* draws
    a new challenge.
-2. On *Random*, press ↓ or Enter to go to the rows *Choice* (*Auswahl*), *Preset* (*Vorlage*) and *Driver* (*Fahrer*). Choose
+2. On *Random*, press ↓ or Enter to go to the rows *Preset* (*Vorlage*), *Driver* (*Fahrer*) and *Choice* (*Auswahl*). Choose
    with ← and →, see [Preset and driver](#preset-and-driver). On every tab, Enter on the row *Driver* goes on like ↓.
 3. Read the challenge on the page. Every tab has the same things in the same places. The picture on the left shows the track, the picture on the right shows the driver. The
    [map](#the-map) shows the stretch. The lines show the tuning values that differ from *250 cc*, the top speed and the medal times. To the
@@ -59,15 +59,15 @@ The small map below the picture of the track shows the whole track. It is the sa
 
 ### Preset and driver
 
-*Random* has three rows below the tabs. Your choices stay until you change them, also after you close the game.
+*Random* has three rows. Your choices stay until you change them, also after you close the game.
 
 | Row | Values | Default | What it does |
 | --- | --- | --- | --- |
-| *Choice* | *All presets* (*Alle Vorlagen*) or *Three offers* (*Drei Angebote*) | *All presets* | Sets how you choose the preset: from all of them, or from [three offers](#three-offers). |
 | *Preset* | 19 of the 20 built-in presets of the [Tuning class](tuning-class.md): all but *Maximum Energy* (*Maximale Energie*) | *250 cc* | Sets the tuning values of your kart. The best time and the phantom belong to the seed and the preset. The same seed with another preset is another challenge. |
 | *Driver* | The seven drivers of the game | Your own driver | Sets who drives. The best time counts for all drivers together. |
+| *Choice* | *All presets* (*Alle Vorlagen*) or *Three offers* (*Drei Angebote*) | *All presets* | Sets how you choose the preset: from all of them, or from [three offers](#three-offers). |
 
-← and → choose the next value, and so does a click on an arrow. *Preset* has the same order as the page
+← and → choose the next value, and so does a click on an arrow. At the first and the last preset or driver, the row stops. *Preset* has the same order as the page
 *Advanced → Tuning* (*Erweitert → Tuning*). *R* chooses a random value, *Del* (*Entf*) goes back to the default.
 The stretch and its seed stay the same.
 
@@ -81,7 +81,7 @@ and it never puts *Snowman* (*Schneemann*) on Swamp (*Sumpf*).
 With *Three offers*, the row *Preset* shows three presets side by side. The chosen one is green. The page shows its
 tuning values, its medal times and your best time.
 
-1. Press ↓ to go from *Choice* to the three offers.
+1. Press ↓ or Enter to go from the tab to the three offers.
 2. Choose one with ← and →, or click it. *R* chooses another one at random, *Del* goes back to the first.
 3. Press ↓ or Enter to go to *Driver*.
 
@@ -105,18 +105,18 @@ choice. Levels 1 to 8 have each of the 8 tracks once, and so do the next eight, 
 - **Unlocking.** *Level 1* is open. A bronze medal or better opens the next level. You cannot skip a level. A
   locked level is grey and shows *Locked* (*Gesperrt*). You see its stretch and its medal times, but you cannot start it.
 - **Everything unlocked.** This switch (*Alles freigeschaltet*, on the options page) opens all levels.
-- **The list.** It shows 4 levels at a time, with the track, the preset and your best time in the colour of its medal. The page opens on
-  the next level to do. The line above the list says how far you are and how many medals of each kind you have.
+- **The list.** It shows 8 levels at a time, one for each track: 1-8, 9-16 and so on. Each row has the track, the preset and your best time in the colour of its medal.
+  The page opens on the next level to do. The chosen level stays green while you are elsewhere on the page. The line above the list shows how many medals of each kind you have.
 - **The next level.** The result page and the pause page have the button *Next level* (*Nächstes Level*). It starts the next level at
   once, with the same driver. While that level is locked, the button is grey. After your first medal on a level, *Challenges* leads back to the page with the next level chosen.
 
-1. Press ↓ or Enter to go from the tab to the choice of the list, and ↓ again to go to the levels.
-2. Choose a level with ↑ and ↓. ← and → jump by 4 levels. With the mouse, use the arrows of *1-4 of 48* at the top right.
+1. Press ↓ or Enter to go from the tab to *Driver*. Press it again for the choice of the list, and ↓ again to go to the levels.
+2. Choose a level with ↑ and ↓. ← and → go to the next 8 levels and stay in the same row. The orange arrows of *1-8 of 48* above the list do the same with the mouse.
 3. Press Enter to go to *Next*. Press Enter again to start the race.
 
 ### Levels of the month
 
-On the choice of the list (*Levels 1-48*), press → for the 24 levels of the month (*Month 12/2026*). Press → again for the levels of the
+On the choice of the list (*Levels*), press → for the 24 levels of the month (*Month 12/2026*). Press → again for the levels of the
 month before (*Month 11/2026*). They are the same for all players, and all of them are open. Each track comes three times in a month.
 
 - **Three offers.** Each level of a month has the [three offers](#three-offers) of its seed. Press Enter on a level to go to them. Each offer has
@@ -149,7 +149,7 @@ month before (*Month 11/2026*). They are the same for all players, and all of th
   track is grey.
 - **The pause page.** It shows the challenge: *Daily challenge* (*Tägliche Herausforderung*) with
   the date and your best time of the day, or *Random challenge* (*Zufällige Herausforderung*)
-  with its seed. A level shows its number (*Level 12*), a level of a month also its month (*Month 12/2026, level 3*). Below are the changed tuning values, the top speed, the track, the stretch, your
+  with its seed. A level shows its number (*Level 12*), a level of a month also its month (*Month 12/2026, level 3*). A saved challenge shows its number (*Saved 3*). A saved level has both names. Below are the changed tuning values, the top speed, the track, the stretch, your
   driver, the preset and the medal times.
 - **The kart.** A challenge always uses the tuning class. The random values of a daily challenge are hard but drivable.
   The tuning page would call them *Pushing the limits* (*Am Limit*) or *Right at the limit* (*Hart am Limit*)
@@ -247,21 +247,19 @@ saved challenges.
 
 ![saved challenges](../screenshots/20-challenge-saved.png)
 
-Choose the tab *Saved list* on the challenge page to see them. The newest is at the top.
+Choose the tab *Saved list* on the challenge page to see them. They have numbers: *Saved 1* (*Gespeichert 1*) is the oldest one, and a new one gets the
+next number. After you delete one, the numbers behind it go down by one. The page opens on the newest one.
 
-1. Press ↓ or Enter to go from the tab into the list. Press ↑ and ↓ to choose a challenge. ← and → jump by 4 challenges. With the
-   mouse, use the arrows of *1-4 of 10* at the top right. The list shows 4 rows and scrolls when you go past its first or last row.
-2. Read the challenge below the list: its values, medal times and your best time. The pictures
+1. To change the driver, press ↓ or Enter on the tab, then ← and →. The row *Driver* is above the list. A daily challenge has its fixed driver.
+2. Press ↓ to go to the list. Press ↑ and ↓ to choose a challenge. ← and → go to the next 8 challenges and stay in the same row. In a shorter last
+   group, they go to its last row. The orange arrows of *1-8 of 10* above the list do the same with the mouse.
+3. Read the challenge: its values above the list, its medal times below it. The pictures
    show its track and its driver. The challenge keeps the preset you saved it with, and you cannot change it here.
-3. To change the driver, press ↓ after the last challenge, or click an arrow of the row *Driver*. The row is below
-   the list. A daily challenge has its fixed driver.
 4. Press Enter on a challenge. The selection moves to *Next*, and the challenge stays chosen.
 5. Press Enter again to start the race, or ← for *Delete* (*Löschen*).
 
-Each row shows the track, the length of the stretch, where it starts and the preset. A daily challenge without a preset
-shows the top speed there. A daily
-challenge has its date in front, for example *28/11* (German: *28.11.*). Your best time stands to the right of
-the row, in the colour of its medal: gold, silver or bronze.
+Each row shows the number, the track, the preset and your best time in the colour of its medal: gold, silver or bronze. A daily
+challenge has its date in front of the preset, for example *28/11* (German: *28.11.*). Without a preset, it shows the top speed there.
 
 | Button | What it does |
 | --- | --- |

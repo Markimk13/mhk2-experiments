@@ -214,7 +214,7 @@ def last(g, out):
     L.drive(g, "level 48", 0.0)
     expect(g, out, "level48", None)
     way_back(g)
-    check("back: level 48, in the rows shown", L.state(g)[1:] == (48,) + L.KEYS[47] + (48,) and L.km(g, "km_lvtop") == 44, repr(L.state(g)))
+    check("back: level 48, in the rows shown", L.state(g)[1:] == (48,) + L.KEYS[47] + (48,) and L.km(g, "km_lvtop") == 40, repr(L.state(g)))
     L.put_file(L.FILE, [])
     g.write(g.gp + P.UNLOCK_MARK, struct.pack("<I", P.UNLOCK_MAGIC))
     TB.to_tab(g, P.CH_TAB_DAILY)
@@ -283,10 +283,10 @@ def month(g, out):
 
 
 def saved(g, out):
-    rows = L.read_file(CHL)[::-1]                          # as the page shows them
+    rows = L.read_file(CHL)                          # as the page shows them
     F.put_pick(g, 14, 4)
     TB.to_tab(g, P.CH_TAB_LIST)
-    TB.key(g, "down")
+    TB.to_entry(g, 0)
     L.start(g)
     for k in range(len(rows)):
         s = snap(g)
@@ -294,10 +294,10 @@ def saved(g, out):
         want = P.challenge_draw(seed, day, preset, 4)
         check("entry %d (%s): its day, seed, preset, values, driver, best time" % (k + 1, "daily" if day else "random"),
               (s["CH_DAY"], s["CH_SEED0"], s["CH_PRESET"], s["CH_LEVEL"], s["track"], s["char"], s["values"]) == (day, seed, preset, 0, want[0], want[3], want[4])
-              and abs(f32(g, P.CH_BEST) - rows[k][4]) < 1e-3 and s["CH_SAVED"] == len(rows) - 1 - k, repr((s, want)))
+              and abs(f32(g, P.CH_BEST) - rows[k][4]) < 1e-3 and s["CH_SAVED"] == k, repr((s, want)))
         ph = files()
         L.drive(g, "entry %d" % (k + 1), 0.0)
-        now, new = L.read_file(CHL)[::-1], files()
+        now, new = L.read_file(CHL), files()
         name = "daily-%d.mhk2" % day if day else "chal-%d-%d.mhk2" % (seed, preset)
         changed = {f for f in new if new[f] != ph.get(f)}
         check("... its time is its own, with its phantom", [n for n in range(len(rows)) if now[n] != rows[n]] == [k] and 0 < now[k][4] < 10 and changed == {name}, repr((now[k], changed, name)))
@@ -307,7 +307,7 @@ def saved(g, out):
             jump(g, "entry %d -> %d" % (k + 1, k + 2))
     way_back(g)
     sel, top = g.u32(P.CHL_SEL), g.u32(P.CHL_TOP)
-    check("back: the last entry in the rows shown, Weiter selected", g.menu_state() == P.PAGE_CHL and sel == len(rows) - 1 and top == len(rows) - P.CHL_ROWS and C.sel(g) == P.CHL_ITEM_NEXT
+    check("back: the last entry in the rows shown, Weiter selected", g.menu_state() == P.PAGE_CHL and sel == len(rows) - 1 and top == sel // P.CHL_ROWS * P.CHL_ROWS and C.sel(g) == P.CHL_ITEM_NEXT
           and g.u32(P.CH_SEED0) == rows[-1][1], repr((sel, top, C.sel(g))))
     g.shot(os.path.join(out, "saved_back.png"))
 
@@ -411,15 +411,15 @@ def pause(g, out):
 
 
 def pause_saved(g, out):
-    rows = L.read_file(CHL)[::-1]
+    rows = L.read_file(CHL)
     F.put_pick(g, 14, 4)
     TB.to_tab(g, P.CH_TAB_LIST)
-    TB.key(g, "down")
+    TB.to_entry(g, 0)
     L.start(g)
     for k in range(len(rows) - 1):
         jump(g, "pause, entry %d -> %d" % (k + 1, k + 2), out if k == 0 else None, on_pause(g, out, "entry%d" % (k + 1), 2))
         s = snap(g)
-        check("entry %d; the list as it was" % (k + 2), (s["CH_DAY"], s["CH_SEED0"], s["CH_PRESET"]) == rows[k + 1][:3] and L.read_file(CHL)[::-1] == rows, repr(s))
+        check("entry %d; the list as it was" % (k + 2), (s["CH_DAY"], s["CH_SEED0"], s["CH_PRESET"]) == rows[k + 1][:3] and L.read_file(CHL) == rows, repr(s))
     p = on_pause(g, out, "entry_last", None)
     n0 = g.init_count()
     pause_press(g, p[0], P.PAUSE_ITEM_WAY[p[1]])
@@ -730,9 +730,9 @@ def finish_month(g, out, lists=(1,)):
 
 
 def finish_saved(g, out):
-    rows = L.read_file(CHL)[::-1]
+    rows = L.read_file(CHL)
     TB.to_tab(g, P.CH_TAB_LIST)
-    TB.key(g, "down")
+    TB.to_entry(g, 0)
     L.start(g)
     for k in range(len(rows)):
         s = snap(g)
@@ -749,7 +749,7 @@ def finish_saved(g, out):
     way_back(g)
     for tab, name in ((P.CH_TAB_DAILY, "Täglich"), (P.CH_TAB_RANDOM, "Zufall")):
         TB.to_tab(g, tab)
-        L.start(g)
+        L.start(g, P.CH_ITEM_NEXT)
         over(g, name, 0.0)
         check("%s: one button" % name, pair(g) == (0, 0))
         TB.real_press(g, RIGHT)

@@ -633,7 +633,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   min(1000 m, 40 % of the path) to min(1600 m, 70 % of the path).
 - **Preset and driver** (1.14). A random challenge takes them from `CH_PICK` in the save (`ch_pick`): the preset 0 to 18 and the
   driver, or 255 for the player's own one. `CH_PRESET` (0x8851F4) holds the preset of the challenge drawn. The two rows are the
-  arrow items 8 and 9 of page 22h (`ch_row_add`, `ch_row_input`). A change draws the same seed again and looks for its
+  arrow items 8 and 9 of page 22h (`ch_row_add`, `ch_row_input`). They stop at both ends. A change draws the same seed again and looks for its
   entry in the list (`chl_find`).
 - **The presets of the challenges** (1.14). `CH_PRESETS` in the patcher is the one list for all of them: the presets 0 to 18, without
   *Maximale Energie* (19). Any other number in the save or in the list file counts as 250 cc (`ch_pick`, `ch_draw`). The list page shows such
@@ -665,15 +665,18 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Open levels** (1.14). `lv_scan` reads both files when the tab opens, draws every level for its medal times and fills `km_lvmed` (0 to 3 the medal,
   4 locked). A level is open when it is the first, has a medal, or the one before has a medal. A challenge of another tab only changes an entry that is
   there. So a typed seed never opens a level. `challenge_levels_open()` in the patcher is the same rule in Python.
-- **The page of the levels** (page 30h, `lv_build`, `lv_update`). Its items 0 to 12 are those of page 23h. 13 is the choice of the list, 14 the pager
-  for the mouse, 15 to 17 the offers of a level of the month. For a level, 15 is its preset, a label.
-- **One layout for all challenge pages** (1.14). The heights are one set of constants in `consts/challenges.py`: the tabs `CH_Y_TABS`, the line of the
-  list `CH_Y_HEAD`, the state `CH_Y_STATUS`, the rows `CH_Y_ROW0`, the preset or the offers `CH_Y_PRESET`, the driver `CH_Y_DRIVER` with the seed or
-  the date beside it (`CH_X_SEED`), the values `CH_Y_VALUES`, the medals `CH_Y_MEDALS` and the best time `CH_Y_BEST`. The tab *Level* has the least room, so it sets them.
-  `ch_lines` draws the seed, values, medals and best time for every page. A preset or driver that the player cannot change is a label (`ch_row_label`).
+- **The page of the levels** (page 30h, `lv_build`, `lv_update`). Its items 0 to 16 are those of page 23h. 17 is the choice of the list, 18 the pager
+  for the mouse, 19 to 21 the offers of a level of the month. For a level, 19 is its preset, a label.
+- **One layout for all challenge pages** (1.14). The heights are one set of constants in `consts/challenges.py`: the tabs `CH_Y_TABS`, the preset or the offers
+  `CH_Y_PRESET`, the driver `CH_Y_DRIVER` with the seed or the date beside it (`CH_X_SEED`), the values `CH_Y_VALUES`, the head of the
+  list `CH_Y_HEAD`, the state `CH_Y_STATUS`, the rows `CH_Y_ROW0` and the medals `CH_Y_MEDALS`. The pages with a list have the least room, so they set them.
+  `ch_lines` draws the seed, values and medals for every page. `ch_best_line` adds the best time (`CH_Y_BEST`) on the pages without a list. A preset or driver that the player cannot change is a label (`ch_row_label`).
 - **Keys of both lists** (1.14). `list_input` in `payload/challenge_list_keys.py` writes the same input for the pages 23h and 30h: up and down by one
-  entry with scrolling, left and right by four. A jump stops at the first and the last entry, and goes round only from there. Down from the tab and up from
-  the driver go to the entry chosen.
+  entry, left and right by `CHL_ROWS` (8). The list shows fixed groups of 8. A jump keeps the row and goes to the last row of a shorter group.
+  It stops at the first and the last group, only two groups turn over (`ch_group`, `challenge_group()` in the patcher). From top to bottom: the tab, the offers, the driver, the head of the list, the rows, the buttons.
+- **Rows of both lists** (1.14, `payload/challenge_rows.py`). Each page fills one record per row in `km_rows`: the name, the track, the preset, the time and a colour
+  tag. `ch_rows` makes the rows from them. An item is the name with 30 letters of no opacity behind it (`CHL_ROW_FILL`), so the mouse finds the whole row. The other columns are
+  labels. The row chosen has the green tag. `ch_rows_look` turns it to white while the row is selected, because the menu's orange would darken it.
 - **Two players** (1.14, page 31h, `payload/challenge_two.py` and `challenge_two_page.py`). A round is a random challenge that belongs to nobody:
   while `km_tp` is set, `ch_promote` goes to `tp_promote`. That keeps the best time of the turn in `km_tptime` and copies the run to
   `data\Phantom\two-1.mhk2` or `two-2.mhk2`. It writes no list, no level, no daily entry and no medal. `km_tpphase` is 0 for the first turn, 1 for the second
@@ -789,7 +792,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   at 0x418C28. A challenge colours the stretch magenta, the finish white and the rest dim.
 - **Pause page.** In a challenge, the pause page gets other lines than in the tuning class:
   *Tägliche Herausforderung* with the date and the best time of the day, or *Zufällige
-  Herausforderung* with the seed. A level has its name in front of the seed (`lv_name`). Then the changed values, the top speed, the track, the driver, the preset and the medal times. The
+  Herausforderung* with the seed. A level, a saved challenge or both have their names in front of the seed (`ch_names`). Then the changed values, the top speed, the track, the driver, the preset and the medal times. The
   date comes from the day number with H. Hinnant's `civil_from_days` (`challenge_date()` in the
   patcher).
 - **Records and phantoms.** In a challenge, the result pages' "top five" test (0x412A90) says no,
@@ -848,15 +851,12 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   question as the title. *Abbrechen* and *menu back* return with the asking button selected.
 - **Best-time column.** For each row with a best time, the list page draws the row's seed
   with its day (`ch_draw` only computes) and takes the tag of its medal (`ch_tags`). After the rows, it draws
-  the challenge that was drawn before once more. The rows are right-aligned (`<halign right>`,
-  right edge at x 590); each best time is a label behind all other items (text 119,
-  `<halign left>` at x 622), so the item numbers stay.
-- **List page** (menu page 23h). Items 0 to 3 are the rows (buttons, or empty labels behind the
-  last entry), 4 *Seed eingeben*, 5 *Löschen*, 6 *Weiter*, 7 *Zurück*, 8 to 11 the tab row, 12 the driver, 14 the pager for the mouse
-  (`ch_pager`, shared with the levels), 15 the preset (a label). A
+  the challenge that was drawn before once more.
+- **List page** (menu page 23h). Items 0 to 7 are the rows (buttons, or empty labels behind the
+  last entry), 8 *Seed eingeben*, 9 *Löschen*, 10 *Weiter*, 11 *Zurück*, 12 to 15 the tab row, 16 the driver, 18 the pager for the mouse
+  (`ch_pager`, shared with the levels), 19 the preset (a label). The number of a row is its place in the file + 1. A
   row that gets the selection draws its challenge, and the page is built again with that
-  challenge's lines. The patch looks at *menu down* on row 3 and *menu up* on row 0 before
-  `Menu::Navigate`: with more entries, they move the first row shown instead.
+  challenge's lines.
 - **Tabs** (1.14). The pages 30h, 22h and 23h look like one page with four tabs (`ch_tabs`, texts 1287
   to 1294: grey, and the font of the headings for the active tab, at y 116; `tab_place` sets the x). Page 22h has these
   items: the tabs *Level*, *Täglich*, *Zufall*, *Gespeicherte*, then *Seed eingeben*, *Speichern* (a label once saved),
@@ -866,7 +866,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   chooses the tab under the selection (`ch_tab_go`), also the active one. Enter does the same on another tab. On the active tab,
   Enter does what *menu down* does. It does the same on the row of the driver. *menu select* is Enter, Space, the left mouse button or a gamepad button.
   `ch_click` tells a click by the mouse's own press in this frame (mouse +30h and not +2Ch). After `Menu::Navigate`, down from a
-  tab goes to the choice, *Weiter* (*Täglich*) or the chosen row of the list, up goes to *Zurück*, and a key move from below onto the tab
+  tab goes to the preset or the offer chosen, *Weiter* (*Täglich*) or the driver, up goes to *Zurück*, and a key move from below onto the tab
   row lands on the active tab. Q and E keep a selected button: `tab_side` notes it in `km_chbtn`, and `ch_keep` selects it on the
   new page. *Weiter* replaces *Speichern* and *Löschen* there. On an empty list, *Seed eingeben* replaces *Weiter*. *Zurück* on 23h leaves to page 4, like *Zurück* on 22h.
 - **Pictures** (1.14). `ch_lines` writes the lines of the challenge. It also keeps the rasters of the track's and the driver's
@@ -1197,7 +1197,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   and the keys lead on from it. "menu select" is not read in this state (`tune_pressed`, `read_hook`), so Enter and a click do nothing. When
   the selection leaves the item, it becomes a label.
 - **Lists.** The page of achievements (25h) takes left and right as up and down in its own input. The two lists of challenges
-  jump by four entries instead (see *Keys of both lists* under [Challenges](#challenges)). All of them act as if all entries were visible: ↑ on the first entry
+  jump by eight entries instead (see *Keys of both lists* under [Challenges](#challenges)). All of them act as if all entries were visible: ↑ on the first entry
   goes to the page's last item (*Zurück*; on 23h and 30h, since 1.14, to the row above first), ↑ on a
   button below the list goes to the last entry, and ↓ on *Zurück* starts the list at its
   top. On 23h and 30h, the list keeps the chosen entry.

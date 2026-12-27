@@ -94,7 +94,6 @@ def look(g, out):
             press(g, P.CH_ITEM_SAVE)
         shot(name + "_random_saved")
         TB.to_tab(g, P.CH_TAB_LIST)
-        TB.key(g, "down")
         shot(name + "_list")
         press(g, P.CHL_ITEM_DELETE)
         shot(name + "_question")
@@ -103,8 +102,7 @@ def look(g, out):
     TB.to_tab(g, P.CH_TAB_DAILY)
     shot("daily")
     TB.to_tab(g, P.CH_TAB_LIST)
-    for _ in range(4):
-        TB.key(g, "down")
+    TB.to_entry(g, 3)
     shot("list_row3")
 
 
@@ -137,12 +135,10 @@ def ways(g, out):
     right(g, "the newest entry", all_[-1])
     for n in range(len(all_)):
         F.put_pick(g, P.TUNE_PRESET_DEFAULT, n % 7)
-        TB.key(g, "down")
-        right(g, "down, entry %d" % (n + 1), all_[-1 - n])
+        TB.to_entry(g, n)
+        right(g, "entry %d" % (n + 1), all_[n])
         g.shot(os.path.join(out, "entry%d.png" % n))
-    for n in range(3):
-        TB.key(g, "up")
-        right(g, "up", all_[n + 1])
+    TB.to_entry(g, 3)
     press(g, P.CHL_ITEM_DELETE)
     right(g, "the question", all_[3])
     press(g, P.CONF_ITEM_NO)

@@ -140,13 +140,13 @@ def back(g):
 
 
 def driver(g, char):
-    """The driver on any challenge page with the right key."""
+    """The driver on any challenge page with the left or right key (the row stops at both ends)."""
     g.write(g.menu + 0x150, struct.pack("<f", 1e-6))
     TB.put(g, P.CH_ITEM_ROW0 + 1 if g.menu_state() == P.PAGE_CH else P.CHL_ITEM_DRIVER)
     for _ in range(7):
         if g.u32(g.gp + 0x58) == char:
             return
-        S.side(g, "right", 0.15)
+        S.side(g, "right" if g.u32(g.gp + 0x58) < char else "left", 0.15)
     check("driver %d chosen" % char, g.u32(g.gp + 0x58) == char)
 
 
