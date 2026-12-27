@@ -875,33 +875,43 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 
 ## The tab Level (1.14, point 5 of the challenge rework, #45, 2026-12-24)
 
-- **Two lists on page 30h** (`payload/challenge_level_page.py`, `lv_build`, `lv_update`): the 50 levels and the 30 stretches of the month (`km_lvlist`, kept while the game
+- **Three lists on page 30h** (`payload/challenge_level_page.py`, `lv_build`, `lv_update`): the 48 levels, the 24 levels of the month and those of the month before (`km_lvlist` 0..2, since 1.14-pre267; before 50 levels and 30 stretches in two lists; kept while the game
   runs). Tabs *Level* | *Täglich* | *Zufall* | *Gespeicherte* (`CH_TAB_*` = 0..3, texts 1287..1294); the challenges open on *Level*, its tab selected. Items 0..12 as page
-  23h (rows, buttons, tabs, driver), 13 the list (arrow item), 14 the pager (for the mouse; there is no wheel in the menu), 15..17 the offers of a stretch.
+  23h (rows, buttons, tabs, driver), 13 the list (arrow item), 14 the pager (for the mouse; there is no wheel in the menu), 15..17 the offers of a month's level.
 - **The table** `CH_LEVELS` (consts/levels.py): one line per level, seed and preset name. To re-sort: move lines, run the unit tests, put the new number into `LEVELS_CRC`
-  (test_challenges.py), look at `level_table.py`. The tests want: 50 different stretches, presets with sure medals on the track, no track twice in a row, each track 6 or 7 times.
+  (test_challenges.py), look at `level_table.py`. The tests want: 48 different stretches, presets with sure medals on the track, no track twice in a row, 6 packs of 8 with each track once.
+- **The packs** (1.14-pre267, `test_table_packs`): in every pack the tracks come as Moorhuhn X, Winter, Insel, Ägypten, Fabrik, Bergwerk, Burg, Sumpf. Level n of a track is its n-th by difficulty in the
+  old table, with two swaps by hand: Insel, Schwergewicht (356716) before 250 cc (301416), because it is shorter; Bergwerk, Rallye (676142) before Schwergewicht (660037), because it is easier. Two went:
+  441033 (250 cc, Ägypten, the user's wish) and 306290 (Jupiter on Insel: a slow preset late in the table and the loosest medals, bronze / best pass 1.35).
 - **How they were picked**: by the recorded computer races (`runs/medals`): 90 % shape error of the pair at most 7.3 %, not in `CH_PRESET_OUT`, bronze at least 10 % slower than the
-  best pass, silver 0.95 to 1.13 of the fastest tenth, at least 4 passes. Stretches get longer and faster with the number. Level 30 was chosen by hand. The table is below.
+  best pass, silver 0.95 to 1.13 of the fastest tenth, at least 4 passes. Stretches get longer and faster with the number. 575846 (level 21, 30 in the first table) was chosen by hand. The table is below.
 - **Open** (`lv_scan`; `challenge_levels_open()` in Python): the first, one with a medal, the one behind a medal, all with *Alles freigeschaltet*. So a level with a medal stays open after a
   re-sort. A locked one: grey, *Gesperrt* in place of the time and of *Weiter*, the reason in place of the best time, no *Speichern*.
-- **The times** (`payload/challenge_levels.py`): `data\Phantom\levels1.dat`, the entry format of `challenges4.dat`: day 0 = a level, 80000000h | month = a stretch; the field of the
-  track = the number of the phantom file. Phantoms `level-<seed>-<preset>.mhk2` (one per level) and `month-<01..30>-<1..3>.mhk2`. Both belong to seed + preset, so a moved line keeps
+- **The times** (`payload/challenge_levels.py`): `data\Phantom\levels1.dat`, the entry format of `challenges4.dat`: day 0 = a level, C0000000h | month = a month's level (80000000h before 1.14-pre267, so old entries never match); the field of the
+  track = the number of the phantom file. Phantoms `level-<seed>-<preset>.mhk2` (one per level) and `month-<1..48>-<1..3>.mhk2`: its number is `challenge_month_slot` = ((month & 1) * 24 + k) * 3 + offer. Both belong to seed + preset, so a moved line keeps
   its time. `settings.dat`, `challenges4.dat` and `DAY4` are unchanged.
 - **One best time everywhere**: `chl_find` ends with `lv_find`: the faster one of the saved entry and the level's entry, `km_lvsrc` says whose phantom (`ch_phantom_src`). Only a race
   from the tab makes a new entry in levels1.dat (`lv_put`; from other tabs it only improves one that is there). So a typed seed opens nothing. A faster time of a saved entry counts for a level
   that is open, and `lv_scan` copies it with its phantom, so deleting the entry changes no level.
-- **The month**: number = year * 12 + month - 1 (UTC, `lv_now`, `challenge_month`); stretch k = the seed of day `month * 32 + k` (`challenge_month_seed`), far behind every real day. A new
-  month writes over the entries and the 90 names of an older one; until then the old entries stay in the file, but nothing shows them. *Speichern* copies time and phantom to Gespeicherte.
-- **CH_LEVEL** = 0x8851FC (0 none, 1..50, month << 8 | 1..30): the pause page's head line and the recorder's json (`level`, or `month` and `month_stretch`).
-- **After a race** (`lv_return`): with the level's first medal the next level is selected and *Weiter* has the selection; else the same level. When the month ended meanwhile: the new month's first
-  stretch.
+- **The month**: number = year * 12 + month - 1 (UTC, `lv_now`, `challenge_month`); level k (0..23) = track k % 8 + 1 with the stretch of day `month * 32 + k` (`challenge_month_seed`), so three per track. Even and odd months have their own half of
+  the 144 numbers, so a month writes over the one two months ago, entry by entry, and never over the month before. With the clock set back, a race can write over a newer month's entry with the same number. *Speichern* copies time and phantom to Gespeicherte.
+- **CH_LEVEL** = 0x8851FC (0 none, 1..48, month << 8 | 1..24; `lv_id`, `lv_of`, `lv_name`): the pause page's head line and the recorder's json (`level`, or `month` and `month_stretch`).
+- **After a race** (`lv_return`): with the level's first medal the next level is selected and *Weiter* has the selection; else the same level. When the month ended meanwhile, its list is now the month before, with the same place, and *Nächstes Level* still
+  starts the next one; only a month that is gone leads to this month's first level.
 - **Layout**: since 1.14-pre258 the same as on all other tabs, see *One layout and one behaviour* below.
   The game's own text 401 is "Winter " with a space at its end, in both languages. Since 1.14-pre262 `text-20.csv` has it without the space, so it is
   right on every page (before, only `lv_build` cut it).
 - **For point 6** (two players): `chl_find` + `lv_find` give best time, driver and phantom source of any seed + preset; a race for two should not go through `lv_put` / `ch_promote` unless
   its times are meant to count. `ch_offer_row` / `ch_offer_input` work on any page now (`km_choff` = the first offer's item). Free: text ids from 1310, page 31h; `CH_DATA` is full (0x8851FC was the last dword),
   the section .mod200d is 4000h long now with room left; the item block for a page like the lists is 0..12.
-- **Tests**: 357 unit tests; patch-check 27864 instructions, 0 mismatches (German, English). `challenge_levels.py`, 0 failed: race 18 / 18 (German / English), keys 38 / 38, month 23 / 23,
+- **Tests of the packs and the two months** (1.14-pre267, 0 failed): 378 unit tests; patch-check 29814 instructions, 0 mismatches (German, English). `challenge_levels.py`: look + keys + mouse 57, month 36, old + year 46, race 27, open and saved without a failure, all 9 (English);
+  `challenge_next.py`: month + last 31, pause 19, level 34, mouse + pause_saved 46, saved + others + saving 60; `challenge_tabs.py` 51, `challenge_back.py` 104, `challenge_driver.py` 115, `challenge_layout.py` 53. New parts: `year` (a race over the end of the year, a month
+  skipped, the clock set back), `all` (seed, preset and name of all 96 against Python), `old:<build folder>` (files driven with a build from before pre267).
+- **Trap, a slow time in a test**: level 1 (110478) starts on a slope. A kart that only waits there rolls off the road, and the race never ends. `L.drive` holds its velocity at 0 while it waits. The way itself takes 3.0 to 5.5 s of the time, and
+  silver to bronze are only 3.1 s: the wait is the middle of both minus 4.4 s.
+- **Trap, one build folder**: `F.labels` patches the build folder anew with the working tree. Two tools at once on the same folder write over each other's label file (JSONDecodeError), and an old build becomes a new one. Give each its own copy.
+- **Month tracks**: the three stretches of a track in a month overlap as often as random pairs do (26 % against 28 % share more than 70 %).
+- **Tests of the first build**: 357 unit tests; patch-check 27864 instructions, 0 mismatches (German, English). `challenge_levels.py`, 0 failed: race 18 / 18 (German / English), keys 38 / 38, month 23 / 23,
   saved 14 / 14, mouse 13 / 13, open 26 / 26. The others, 0 failed at the end: `challenge_back.py` back 48, order + modes + map0 26; `challenge_tabs.py` 51, stay 84, pages 52, empty 79, enter 57;
   `challenge_flow.py --tuned` 57, `--random --draws 40` 52; `challenge_saved.py` 80 / 80; `challenge_presets.py` old + gone + days 31, race + medals + nomedal 94, look + keys 89;
   `challenge_offers.py` keys 58, look + mouse 23, race + seeds0 25; `challenge_times.py` 74; `challenge_pics.py` 94 (the known *Tanne_UV.bmp* / *snow.bmp* failure did not come this time); `challenge_seeds.py` type + old 24;
@@ -911,62 +921,60 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
   Release zip and deploy hook always bring both. The sandbox's own text file is old: tools on `item_base.Sim` (`combos_fall.py`) put the build's there and the old one back (since 2026-12-25); for other tools put it there first, or the test game dies.
 - **`combos_fall.py` in mode 4** can end without a fall: setting the kart down over water may carry it past the finish. Another `--seed` helps.
 - **After a mouse move**, a page opens without a selection for up to 3 s, and left / right do nothing until up or down selects an item. It was so before the tab Level too.
-- **Not checked**: nobody has driven the levels yet; the times rest on computer karts. The order from about level 13 on is a guess of the difficulty.
+- **Not checked**: nobody has driven the levels yet; the times rest on computer karts. The order from about the second pack on is a guess of the difficulty.
 - **Tools**: `challenge_levels.py`, `level_table.py`, `challenge_back.py` (new). `classtest.km_field(name)` without an exe reads the section table of
   the game started last (`ghostlib.Game.last_exe`, since 2026-12-25), and only without a game that of `ghost_new.exe`, which may be an older build.
 
 | Level | Seed | Preset | Track | Metres | Gold | Silver | Bronze | Bronze needs | Top speed | Bronze / best pass | Passes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 799437 | 150 cc | Burg | 1043 | 22.16 | 24.62 | 27.57 | 136 km/h | 174 km/h | 1.16 | 8 |
-| 2 | 810866 | 150 cc | Sumpf | 1459 | 29.66 | 32.96 | 36.91 | 142 km/h | 174 km/h | 1.25 | 12 |
-| 3 | 408024 | 200 cc | Ägypten | 1094 | 20.72 | 23.02 | 25.78 | 153 km/h | 198 km/h | 1.17 | 12 |
-| 4 | 110478 | 150 cc | Moorhuhn X | 1159 | 23.46 | 26.07 | 29.19 | 143 km/h | 174 km/h | 1.21 | 6 |
-| 5 | 727496 | 200 cc | Burg | 1202 | 22.69 | 25.21 | 28.24 | 153 km/h | 198 km/h | 1.20 | 9 |
+| 1 | 110478 | 150 cc | Moorhuhn X | 1159 | 23.46 | 26.07 | 29.19 | 143 km/h | 174 km/h | 1.21 | 6 |
+| 2 | 279680 | 250 cc | Winter | 800 | 16.46 | 18.28 | 20.48 | 141 km/h | 211 km/h | 1.25 | 10 |
+| 3 | 313537 | 150 cc | Insel | 1210 | 24.98 | 27.76 | 31.09 | 140 km/h | 174 km/h | 1.23 | 6 |
+| 4 | 408024 | 200 cc | Ägypten | 1094 | 20.72 | 23.02 | 25.78 | 153 km/h | 198 km/h | 1.17 | 12 |
+| 5 | 582488 | Jupiter | Fabrik | 610 | 13.72 | 15.25 | 17.08 | 129 km/h | 185 km/h | 1.19 | 8 |
 | 6 | 606780 | Jupiter | Bergwerk | 1096 | 20.25 | 22.50 | 25.20 | 157 km/h | 185 km/h | 1.31 | 12 |
-| 7 | 313537 | 150 cc | Insel | 1210 | 24.98 | 27.76 | 31.09 | 140 km/h | 174 km/h | 1.23 | 6 |
-| 8 | 124928 | 200 cc | Moorhuhn X | 1306 | 24.67 | 27.41 | 30.70 | 153 km/h | 198 km/h | 1.25 | 12 |
-| 9 | 279680 | 250 cc | Winter | 800 | 16.46 | 18.28 | 20.48 | 141 km/h | 211 km/h | 1.25 | 10 |
-| 10 | 752344 | Rallye | Burg | 1161 | 20.30 | 22.55 | 25.26 | 166 km/h | 193 km/h | 1.22 | 12 |
-| 11 | 846854 | 200 cc | Sumpf | 1512 | 27.59 | 30.65 | 34.33 | 159 km/h | 198 km/h | 1.25 | 12 |
-| 12 | 441033 | 250 cc | Ägypten | 1193 | 21.78 | 24.20 | 27.10 | 158 km/h | 211 km/h | 1.19 | 11 |
-| 13 | 660037 | Schwergewicht | Bergwerk | 1147 | 20.54 | 22.82 | 25.56 | 162 km/h | 213 km/h | 1.19 | 9 |
-| 14 | 737004 | 300 cc | Burg | 1202 | 17.80 | 19.78 | 22.15 | 195 km/h | 222 km/h | 1.16 | 10 |
-| 15 | 582488 | Jupiter | Fabrik | 610 | 13.72 | 15.25 | 17.08 | 129 km/h | 185 km/h | 1.19 | 8 |
-| 16 | 809474 | 250 cc | Sumpf | 1381 | 23.81 | 26.45 | 29.62 | 168 km/h | 211 km/h | 1.24 | 12 |
-| 17 | 676142 | Rallye | Bergwerk | 1027 | 18.39 | 20.43 | 22.88 | 162 km/h | 193 km/h | 1.21 | 9 |
-| 18 | 257412 | 300 cc | Winter | 873 | 14.19 | 15.77 | 17.66 | 178 km/h | 222 km/h | 1.18 | 8 |
-| 19 | 467148 | Bremsversagen | Ägypten | 1227 | 21.52 | 23.91 | 26.78 | 165 km/h | 223 km/h | 1.26 | 10 |
-| 20 | 301416 | 250 cc | Insel | 1347 | 26.55 | 29.50 | 33.04 | 147 km/h | 211 km/h | 1.23 | 12 |
-| 21 | 187944 | Mondfahrt | Moorhuhn X | 1215 | 22.19 | 24.65 | 27.61 | 158 km/h | 211 km/h | 1.13 | 5 |
-| 22 | 819895 | 300 cc | Sumpf | 1238 | 17.06 | 18.95 | 21.23 | 210 km/h | 222 km/h | 1.11 | 9 |
-| 23 | 441878 | Schwergewicht | Ägypten | 1255 | 25.78 | 28.64 | 32.08 | 141 km/h | 213 km/h | 1.15 | 10 |
-| 24 | 555586 | Federleicht | Fabrik | 592 | 12.14 | 13.49 | 15.11 | 141 km/h | 244 km/h | 1.16 | 8 |
-| 25 | 356716 | Schwergewicht | Insel | 1012 | 19.08 | 21.19 | 23.74 | 153 km/h | 213 km/h | 1.23 | 10 |
-| 26 | 118457 | 300 cc | Moorhuhn X | 1320 | 18.78 | 20.86 | 23.37 | 203 km/h | 222 km/h | 1.23 | 11 |
-| 27 | 282477 | Bremsversagen | Winter | 1051 | 20.93 | 23.25 | 26.04 | 145 km/h | 223 km/h | 1.18 | 5 |
-| 28 | 893868 | Formel 1 | Sumpf | 1027 | 15.93 | 17.70 | 19.83 | 186 km/h | 317 km/h | 1.15 | 12 |
-| 29 | 306290 | Jupiter | Insel | 1330 | 30.00 | 33.33 | 37.33 | 128 km/h | 185 km/h | 1.35 | 12 |
-| 30 | 575846 | Formel 1 | Fabrik | 774 | 15.04 | 16.71 | 18.72 | 149 km/h | 317 km/h | 1.11 | 5 |
-| 31 | 657869 | Federleicht | Bergwerk | 1029 | 13.22 | 14.69 | 16.45 | 225 km/h | 244 km/h | 1.19 | 9 |
-| 32 | 169591 | Bremsversagen | Moorhuhn X | 1304 | 21.09 | 23.44 | 26.25 | 179 km/h | 223 km/h | 1.17 | 10 |
-| 33 | 205845 | Rallye | Winter | 1038 | 19.90 | 22.11 | 24.76 | 151 km/h | 193 km/h | 1.20 | 9 |
-| 34 | 491049 | Formel 1 | Ägypten | 1260 | 18.18 | 20.19 | 22.62 | 201 km/h | 317 km/h | 1.29 | 14 |
-| 35 | 510422 | Mondrakete | Fabrik | 568 | 10.79 | 11.99 | 13.43 | 152 km/h | 333 km/h | 1.14 | 6 |
-| 36 | 640680 | Rakete | Bergwerk | 1133 | 18.38 | 20.42 | 22.87 | 178 km/h | 322 km/h | 1.14 | 9 |
-| 37 | 342803 | Bremsversagen | Insel | 1304 | 23.67 | 26.30 | 29.46 | 159 km/h | 223 km/h | 1.17 | 8 |
-| 38 | 462138 | Federleicht | Ägypten | 1400 | 24.04 | 26.71 | 29.91 | 169 km/h | 244 km/h | 1.11 | 11 |
-| 39 | 186769 | Formel 1 | Moorhuhn X | 1309 | 17.12 | 19.02 | 21.30 | 221 km/h | 317 km/h | 1.19 | 9 |
-| 40 | 520706 | Wahnsinn | Fabrik | 525 | 8.59 | 9.54 | 10.68 | 177 km/h | 276 km/h | 1.24 | 10 |
-| 41 | 741034 | Mondfahrt | Burg | 1347 | 24.49 | 27.22 | 30.48 | 159 km/h | 211 km/h | 1.23 | 10 |
-| 42 | 354742 | Rakete | Insel | 1424 | 21.83 | 24.25 | 27.16 | 189 km/h | 322 km/h | 1.15 | 11 |
-| 43 | 801588 | Wahnsinn | Sumpf | 1437 | 22.02 | 24.47 | 27.40 | 189 km/h | 276 km/h | 1.22 | 10 |
-| 44 | 200401 | Mondrakete | Winter | 1105 | 16.26 | 18.06 | 20.23 | 197 km/h | 333 km/h | 1.12 | 8 |
+| 7 | 799437 | 150 cc | Burg | 1043 | 22.16 | 24.62 | 27.57 | 136 km/h | 174 km/h | 1.16 | 8 |
+| 8 | 810866 | 150 cc | Sumpf | 1459 | 29.66 | 32.96 | 36.91 | 142 km/h | 174 km/h | 1.25 | 12 |
+| 9 | 124928 | 200 cc | Moorhuhn X | 1306 | 24.67 | 27.41 | 30.70 | 153 km/h | 198 km/h | 1.25 | 12 |
+| 10 | 257412 | 300 cc | Winter | 873 | 14.19 | 15.77 | 17.66 | 178 km/h | 222 km/h | 1.18 | 8 |
+| 11 | 356716 | Schwergewicht | Insel | 1012 | 19.08 | 21.19 | 23.74 | 153 km/h | 213 km/h | 1.23 | 10 |
+| 12 | 467148 | Bremsversagen | Ägypten | 1227 | 21.52 | 23.91 | 26.78 | 165 km/h | 223 km/h | 1.26 | 10 |
+| 13 | 555586 | Federleicht | Fabrik | 592 | 12.14 | 13.49 | 15.11 | 141 km/h | 244 km/h | 1.16 | 8 |
+| 14 | 676142 | Rallye | Bergwerk | 1027 | 18.39 | 20.43 | 22.88 | 162 km/h | 193 km/h | 1.21 | 9 |
+| 15 | 727496 | 200 cc | Burg | 1202 | 22.69 | 25.21 | 28.24 | 153 km/h | 198 km/h | 1.20 | 9 |
+| 16 | 846854 | 200 cc | Sumpf | 1512 | 27.59 | 30.65 | 34.33 | 159 km/h | 198 km/h | 1.25 | 12 |
+| 17 | 187944 | Mondfahrt | Moorhuhn X | 1215 | 22.19 | 24.65 | 27.61 | 158 km/h | 211 km/h | 1.13 | 5 |
+| 18 | 282477 | Bremsversagen | Winter | 1051 | 20.93 | 23.25 | 26.04 | 145 km/h | 223 km/h | 1.18 | 5 |
+| 19 | 301416 | 250 cc | Insel | 1347 | 26.55 | 29.50 | 33.04 | 147 km/h | 211 km/h | 1.23 | 12 |
+| 20 | 441878 | Schwergewicht | Ägypten | 1255 | 25.78 | 28.64 | 32.08 | 141 km/h | 213 km/h | 1.15 | 10 |
+| 21 | 575846 | Formel 1 | Fabrik | 774 | 15.04 | 16.71 | 18.72 | 149 km/h | 317 km/h | 1.11 | 5 |
+| 22 | 660037 | Schwergewicht | Bergwerk | 1147 | 20.54 | 22.82 | 25.56 | 162 km/h | 213 km/h | 1.19 | 9 |
+| 23 | 752344 | Rallye | Burg | 1161 | 20.30 | 22.55 | 25.26 | 166 km/h | 193 km/h | 1.22 | 12 |
+| 24 | 809474 | 250 cc | Sumpf | 1381 | 23.81 | 26.45 | 29.62 | 168 km/h | 211 km/h | 1.24 | 12 |
+| 25 | 118457 | 300 cc | Moorhuhn X | 1320 | 18.78 | 20.86 | 23.37 | 203 km/h | 222 km/h | 1.23 | 11 |
+| 26 | 205845 | Rallye | Winter | 1038 | 19.90 | 22.11 | 24.76 | 151 km/h | 193 km/h | 1.20 | 9 |
+| 27 | 342803 | Bremsversagen | Insel | 1304 | 23.67 | 26.30 | 29.46 | 159 km/h | 223 km/h | 1.17 | 8 |
+| 28 | 491049 | Formel 1 | Ägypten | 1260 | 18.18 | 20.19 | 22.62 | 201 km/h | 317 km/h | 1.29 | 14 |
+| 29 | 510422 | Mondrakete | Fabrik | 568 | 10.79 | 11.99 | 13.43 | 152 km/h | 333 km/h | 1.14 | 6 |
+| 30 | 657869 | Federleicht | Bergwerk | 1029 | 13.22 | 14.69 | 16.45 | 225 km/h | 244 km/h | 1.19 | 9 |
+| 31 | 737004 | 300 cc | Burg | 1202 | 17.80 | 19.78 | 22.15 | 195 km/h | 222 km/h | 1.16 | 10 |
+| 32 | 819895 | 300 cc | Sumpf | 1238 | 17.06 | 18.95 | 21.23 | 210 km/h | 222 km/h | 1.11 | 9 |
+| 33 | 169591 | Bremsversagen | Moorhuhn X | 1304 | 21.09 | 23.44 | 26.25 | 179 km/h | 223 km/h | 1.17 | 10 |
+| 34 | 200401 | Mondrakete | Winter | 1105 | 16.26 | 18.06 | 20.23 | 197 km/h | 333 km/h | 1.12 | 8 |
+| 35 | 354742 | Rakete | Insel | 1424 | 21.83 | 24.25 | 27.16 | 189 km/h | 322 km/h | 1.15 | 11 |
+| 36 | 462138 | Federleicht | Ägypten | 1400 | 24.04 | 26.71 | 29.91 | 169 km/h | 244 km/h | 1.11 | 11 |
+| 37 | 520706 | Wahnsinn | Fabrik | 525 | 8.59 | 9.54 | 10.68 | 177 km/h | 276 km/h | 1.24 | 10 |
+| 38 | 640680 | Rakete | Bergwerk | 1133 | 18.38 | 20.42 | 22.87 | 178 km/h | 322 km/h | 1.14 | 9 |
+| 39 | 741034 | Mondfahrt | Burg | 1347 | 24.49 | 27.22 | 30.48 | 159 km/h | 211 km/h | 1.23 | 10 |
+| 40 | 893868 | Formel 1 | Sumpf | 1027 | 15.93 | 17.70 | 19.83 | 186 km/h | 317 km/h | 1.15 | 12 |
+| 41 | 186769 | Formel 1 | Moorhuhn X | 1309 | 17.12 | 19.02 | 21.30 | 221 km/h | 317 km/h | 1.19 | 9 |
+| 42 | 292248 | Wahnsinn | Winter | 774 | 14.63 | 16.25 | 18.20 | 153 km/h | 276 km/h | 1.17 | 5 |
+| 43 | 309943 | Formel 1 | Insel | 1467 | 22.76 | 25.29 | 28.32 | 187 km/h | 317 km/h | 1.17 | 8 |
+| 44 | 405446 | Rakete | Ägypten | 1443 | 20.37 | 22.64 | 25.35 | 205 km/h | 322 km/h | 1.22 | 10 |
 | 45 | 598183 | Glatteis | Fabrik | 786 | 16.88 | 18.75 | 21.00 | 135 km/h | 211 km/h | 1.17 | 15 |
-| 46 | 309943 | Formel 1 | Insel | 1467 | 22.76 | 25.29 | 28.32 | 187 km/h | 317 km/h | 1.17 | 8 |
-| 47 | 405446 | Rakete | Ägypten | 1443 | 20.37 | 22.64 | 25.35 | 205 km/h | 322 km/h | 1.22 | 10 |
-| 48 | 685685 | Mondrakete | Bergwerk | 1000 | 15.02 | 16.69 | 18.70 | 193 km/h | 333 km/h | 1.20 | 9 |
-| 49 | 776554 | Glatteis | Burg | 1176 | 22.23 | 24.70 | 27.66 | 153 km/h | 211 km/h | 1.24 | 10 |
-| 50 | 292248 | Wahnsinn | Winter | 774 | 14.63 | 16.25 | 18.20 | 153 km/h | 276 km/h | 1.17 | 5 |
+| 46 | 685685 | Mondrakete | Bergwerk | 1000 | 15.02 | 16.69 | 18.70 | 193 km/h | 333 km/h | 1.20 | 9 |
+| 47 | 776554 | Glatteis | Burg | 1176 | 22.23 | 24.70 | 27.66 | 153 km/h | 211 km/h | 1.24 | 10 |
+| 48 | 801588 | Wahnsinn | Sumpf | 1437 | 22.02 | 24.47 | 27.40 | 189 km/h | 276 km/h | 1.22 | 10 |
 
 ## Two players on one PC (1.14, #45 point 6)
 
@@ -1054,7 +1062,8 @@ User: "von level 1 auf 2 etc. direkt springen können, auch bei monat/gespeicher
 - **The way**: `chres_update` copies `km_chnextk` to `km_chnext` and returns 1 (leave to the main menu); `main_build` -> `ch_return` -> `ch_after_take` selects and draws the place;
   the first frame of page 23h / 30h starts it (`ch_after_go`). So the race is the one that the page starts (compared: the same settings, seed, medals, phantom). 3.1 to 3.5 s
   from the button to the loading of the race, in the test window. In the pictures (every 0.35 s) there is a fade and two loading screens, never the page.
-- **Month**: the next stretch starts with its first offer. When the month ends during the race, `lv_return` clears `km_chnext`: the page shows the new month, no race starts.
+- **Month**: the next level of the month starts with its first offer. When the month ends during the race, the next one of the same month still starts (since 1.14-pre267, from the list of the month before); only a month
+  that is no longer in the lists clears `km_chnext`.
 - **Unchanged**: *Herausforderungen* after a level's first medal still selects the next level (not the one driven), as since 5162616.
 - **Tests**: `challenge_next.py`. In the tools, `F.way_out(g)` is the way out's item (2 or 4) and `F.result_press` presses it: item 4 is a button of the patch and reads
   "menu select" itself (MENU_INJ), `Game.select` does not reach it.
@@ -1105,7 +1114,7 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
   go round only from there. Down from the tab and up from the driver lead to the entry chosen; the list no longer jumps to its top. Pager `ch_pager` (item 14), "1-4 von 10", on both.
   `lv_count` is `lv_total` now, `lv_arrow` is `ch_arrow`.
 - **After a race** *Weiter* is selected on every tab (Gespeicherte had the row); on a locked level *Zurück*.
-- **Kept different, with a reason**: down from the tab *Level* goes to the choice of the list first (Gespeicherte has none); Enter on a stretch of the month goes to its offers, on every other row to *Weiter*;
+- **Kept different, with a reason**: down from the tab *Level* goes to the choice of the list first (Gespeicherte has none); Enter on a level of the month goes to its offers, on every other row to *Weiter*;
   after *Löschen* the entry in its place is selected; two players have no tabs, so the page opens on the first thing to choose.
 - **Two players**: full-size buttons; the longer texts are a little beside `CH_X_BOTTOM` (`TP_X_NEW`, `TP_X_ROUND`; *Aufgeben* is in the middle place, `TP_X_GIVEUP`). *Punkte zurücksetzen* stays at 0.7: at full size it touches *Zurück* and runs over the edge.
   The result shows the top speeds of both drivers, "ca. 182 / 180 km/h", one number if equal (`tp_top_text`, `TXT_CH_TOP_TWO` 1276; `tune_top_of` in `limit.py`: the speed for character ecx).
@@ -1154,7 +1163,7 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
   (The page cuts the hundredths and may show one less.)
 - **Against the user**: 10.82, 21.71 (others 25.28 to 27.54) and 28.17. On Fabrik every run of the user cuts the bend at the marks 10 to 18 (about 50 m driven for 161 m of path), which the computer karts never do; the medals do not count
   on it, as with the other presets there. On Bergwerk a gold at 21.7 would be faster than 250 cc's (23.90) there.
-- **Unchanged**, compared before and after: the draws, 2500 dailies, the offers, the 50 levels, 36 months of stretches, every other pair. The mechanism for a pair without medals (lap 0) stays in the code;
+- **Unchanged**, compared before and after: the draws, 2500 dailies, the offers, the 50 levels of that time, 36 months of stretches, every other pair. The mechanism for a pair without medals (lap 0) stays in the code;
   `challenge_presets.py nomedal` sets a 0 in the running game, `pairs` checks the three seeds.
 
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
