@@ -71,6 +71,23 @@
 ;   the allowed speed at sqrt((its speed + OV)^2 + A2 * distance), so the kart arrives no faster
 ;   than OV above it. OV 0 = off.
 ;
+; Routes (a trial, 2026-12-28, off: rt_on 0): other ways than the track's own line, the shortcuts.
+; Both drivers, the game's and the learned one, steer along the planner's 10 nodes (5 units apart).
+; route_nodes (hooked at 0x439F08, the last step of the planner) puts the nodes of a kart that is on
+; a route onto that route, so one format serves both. route_step (from geo_watch, every frame)
+; decides at a route's first point, once per pass and by the route's chance, moves the kart's place
+; on the route on, and gives up: set back or fallen, more than RT_OFF units beside the route, or
+; longer on it than the route allows (then the game's own way back to the road). After giving up
+; a kart takes no route for half a lap, so it drives the normal way from where it was set back.
+; The route's speed is the allowed speed: for the learned driver in place of the table's, for the
+; game's driver as a speed limit (car+33Ch). While on a route a kart has no 5 s watch, no dodging
+; and no item boxes. The state is in the controller, 20 bytes behind the watch's (route_ctor zeroes it).
+; Format (geo_routes.inc, sandbox/tools/route_build.py): per route a header of 16 bytes: track,
+; number of points, chance in 1/256, least speed at the entry (units/s); floats: progress of the
+; first point (car+224h), most seconds on it, distance at which the normal driver takes over;
+; then the points, 5 units apart, 8 bytes each: x, y, z in 1/32 unit (int16), 2 * speed, 0.
+; A header with 0 points ends the list.
+;
 ; data magic: GEO1
 
 .686
@@ -78,10 +95,13 @@
 .code
 EXTERN X_403790:NEAR, X_42CE50:NEAR, X_4017F0:NEAR, X_4437F0:NEAR, X_4438D0:NEAR
 EXTERN X_43AAF5:NEAR, X_43A9F5:NEAR, X_4395A0:NEAR, X_43A711:NEAR, X_439972:NEAR
+EXTERN X_439E50:NEAR, X_4922D0:NEAR, X_43ABE0:NEAR
 EXTERN L_opp_smart:NEAR, L_opp_changed:NEAR, L_box_aim:NEAR
 PUBLIC geo_line
 PUBLIC geo_watch
 PUBLIC geo_obst
+PUBLIC route_nodes
+PUBLIC route_ctor
 
 LOC     equ 114h
 F       equ LOC + 20h          ; the caller's [esp+0] (behind pushad and the locals)
@@ -122,6 +142,13 @@ P_OB    equ 70h                ; ... and starts OB units before it
 P_OV    equ 74h                ; slow kart ahead: arrive no faster than OV above its speed (0 = no braking for it)
 P_OD    equ 78h                ; ... looked for up to OD units ahead
 
+; the controller's fields for the routes
+C_RT    equ 0CCh               ; the route the kart is on (address of its header) or 0
+C_S     equ 0D0h               ; units along it
+C_TM    equ 0D4h               ; seconds on it
+C_LP    equ 0D8h               ; car+224h of the last frame
+C_BL    equ 0DCh               ; no route before this place (car+220h)
+
 ; locals
 T_OUT   equ 0                  ; point out (16 bytes)
 T_V     equ 10h
@@ -144,6 +171,7 @@ T_BOX   equ 110h               ; a speed limit box may not ask for less than thi
 geo_ai PROC
     pushad
     sub     esp, LOC
+    call    rt_limit                          ; on a route: its speed as the limit car+33Ch
     call    geo_pc
 geo_pc:
     pop     ebx
@@ -340,6 +368,12 @@ geo_notless:
     mov     dword ptr [esp+T_BOX], 0
     cmp     dword ptr [ebp+P_PF], 0           ; the player's speed at this place
     je      geo_notab
+    cmp     dword ptr [esi+C_RT], 0
+    je      geo_noroute
+    fld     dword ptr [edi+33Ch]              ; on a route: its speed (rt_limit), as a table's byte
+    fadd    st(0), st(0)
+    jmp     geo_tset
+geo_noroute:
     mov     eax, [esp+T_TAB]
     test    eax, eax
     jz      geo_notab
@@ -375,6 +409,8 @@ geo_tgear:
     fst     dword ptr [esp+T_ALLOW]
     fmul    dword ptr [ebp+P_BX]
     fstp    dword ptr [esp+T_BOX]
+    cmp     dword ptr [esi+C_RT], 0
+    jne     geo_rtbox                         ; a route overrules every box
     fld     dword ptr [edi+224h]              ; the place: an odd speed byte overrules a box
     mov     dword ptr [esp+T_A], 256
     fimul   dword ptr [esp+T_A]
@@ -385,6 +421,7 @@ geo_tgear:
     mov     ecx, [esp+T_TAB]
     test    byte ptr [ecx+eax*2], 1
     jz      geo_notab
+geo_rtbox:
     mov     eax, [esp+T_ALLOW]
     mov     [esp+T_BOX], eax
     jmp     geo_notab
@@ -701,10 +738,9 @@ geo_oend:
 ; menu. (Up to 1.10-pre16 always +20h: in a real championship that is the track the menu showed
 ; last, so the karts drove another track's line and speed.) While geo_varon is set (the test tools, ai_race.py --geo-tables) every
 ; kart number has a table of its own in geo_var, so one race compares six tables.
-geo_find:
+geo_track:
     push    ecx
     push    edx
-    push    eax
     call    X_403790
     mov     ecx, [eax+1Ch]
     cmp     ecx, 1
@@ -718,6 +754,14 @@ geo_fchamp:
     and     ecx, 3
     mov     eax, [eax+ecx*4+28h]
 geo_fgot:
+    pop     edx
+    pop     ecx
+    ret
+geo_find:
+    push    ecx
+    push    edx
+    push    eax
+    call    geo_track
     call    geo_fpc
 geo_fpc:
     pop     edx
@@ -993,6 +1037,7 @@ geo_lstock:
 ; in: esi = controller, [esp+8Ch] = frame time; eax, ecx, edx free. out: ecx = car,
 ; eax = [car+2D0h], as the two displaced instructions leave them.
 geo_watch::
+    call    route_step
     mov     ecx, [esi+10h]                    ; displaced
     push    ebx
     push    edi
@@ -1018,6 +1063,8 @@ geo_wpc:
     jz      geo_wend
 geo_won:
     mov     byte ptr [ecx+24Ch], 1            ; every reset goes to the road, see above
+    cmp     dword ptr [esi+C_RT], 0
+    jne     geo_wnew                          ; on a route: route_step has its own time limit
     cmp     dword ptr [ecx+29Ch], 20          ; just set back by anything: WA seconds to get going
     je      geo_wgrace
     fld     dword ptr [ecx+220h]
@@ -1070,6 +1117,433 @@ geo_wend:
     mov     eax, [ecx+2D0h]                   ; displaced
     jmp     X_43A711
 
+; ---- the routes ------------------------------------------------------------------------------
+rt_pcb:                                       ; -> ebx = rt_pcn, the base for the data below
+    call    rt_pcn
+rt_pcn:
+    pop     ebx
+    ret
+;
+; rt_point: ebp = route, ebx = base, st0 = units along it -> edx = the point before, st0 = the
+; share of the way to the next (the last piece runs on to its end). Changes eax, ecx.
+rt_point:
+    sub     esp, 8
+    fmul    dword ptr [ebx+(rt_fifth-rt_pcn)]
+    fld     st(0)
+    fsub    dword ptr [ebx+(rt_half-rt_pcn)]
+    fistp   dword ptr [esp]
+    mov     eax, [esp]
+    test    eax, eax
+    jns     rt_p0
+    xor     eax, eax
+rt_p0:
+    movzx   ecx, byte ptr [ebp+1]
+    sub     ecx, 2
+    cmp     eax, ecx
+    jle     rt_p1
+    mov     eax, ecx
+rt_p1:
+    mov     [esp], eax
+    fisub   dword ptr [esp]
+    fld1
+    fcom    st(1)
+    fnstsw  ax
+    test    ah, 1
+    jnz     rt_p2                             ; 1 < share: 1
+    fxch    st(1)
+rt_p2:
+    fstp    st(1)
+    mov     eax, [esp]
+    lea     edx, [ebp+eax*8+16]
+    add     esp, 8
+    ret
+;
+; rt_xyz: as rt_point -> [edi] = the point there (x, y, z).
+rt_xyz:
+    call    rt_point
+    push    esi
+    push    0
+    xor     esi, esi
+rt_x0:
+    movsx   eax, word ptr [edx+esi*2]
+    movsx   ecx, word ptr [edx+esi*2+8]
+    sub     ecx, eax
+    mov     [esp], ecx
+    fild    dword ptr [esp]
+    fmul    st(0), st(1)
+    mov     [esp], eax
+    fiadd   dword ptr [esp]
+    fmul    dword ptr [ebx+(rt_unit-rt_pcn)]
+    fstp    dword ptr [edi+esi*4]
+    inc     esi
+    cmp     esi, 3
+    jl      rt_x0
+    fstp    st(0)
+    pop     eax
+    pop     esi
+    ret
+;
+; rt_limit: esi = controller: on a route its speed, the lower of here and RT_AHEAD seconds ahead,
+; goes to car+33Ch. Keeps the registers.
+rt_limit:
+    pushad
+    mov     ebp, [esi+C_RT]
+    test    ebp, ebp
+    jz      rt_l9
+    call    rt_pcb
+    mov     ecx, [esi+10h]
+    call    X_42CE50
+    fmul    dword ptr [ebx+(rt_ahead-rt_pcn)]
+    fadd    dword ptr [esi+C_S]
+    call    rt_point
+    fstp    st(0)
+    movzx   edi, byte ptr [edx+8+6]
+    fld     dword ptr [esi+C_S]
+    call    rt_point
+    fstp    st(0)
+    movzx   eax, byte ptr [edx+6]
+    cmp     eax, edi
+    jle     rt_l1
+    mov     eax, edi
+rt_l1:
+    push    eax
+    fild    dword ptr [esp]
+    pop     eax
+    fmul    dword ptr [ebx+(rt_half-rt_pcn)]
+    mov     ecx, [esi+10h]
+    fstp    dword ptr [ecx+33Ch]
+rt_l9:
+    popad
+    ret
+;
+; route_step: esi = controller, called first thing in geo_watch ([esp+90h] = the frame time).
+; Keeps the registers.
+R_T     equ 0                                 ; a point
+R_IX    equ 0Ch
+R_UX    equ 10h
+R_UZ    equ 14h
+R_N     equ 18h
+R_FT    equ 20h+20h+4+8Ch
+route_step:
+    pushad
+    sub     esp, 20h
+    call    rt_pcb
+    mov     edi, [esi+10h]
+    cmp     byte ptr [ebx+(rt_on-rt_pcn)], 0
+    je      rt_zero
+    cmp     byte ptr [edi+308h], 0            ; a human drives it
+    jne     rt_zero
+    cmp     dword ptr [edi+2D0h], 2           ; the race runs?
+    jne     rt_zero
+    mov     ebp, [esi+C_RT]
+    test    ebp, ebp
+    jz      rt_idle
+    mov     eax, [edi+29Ch]
+    cmp     eax, 20                           ; set back
+    je      rt_quit
+    cmp     eax, 15                           ; fallen
+    je      rt_quit
+    fld     dword ptr [esi+C_TM]
+    fadd    dword ptr [esp+R_FT]
+    fst     dword ptr [esi+C_TM]
+    fcomp   dword ptr [ebp+8]
+    fnstsw  ax
+    test    ah, 41h
+    jz      rt_late
+    mov     dword ptr [esp+R_N], 4            ; the place on the route: at most 4 pieces a frame
+rt_adv:
+    fld     dword ptr [esi+C_S]
+    call    rt_point
+    fstp    st(0)
+    mov     eax, edx
+    sub     eax, ebp
+    sub     eax, 16
+    sar     eax, 3
+    mov     [esp+R_IX], eax
+    movsx   eax, word ptr [edx+8]
+    movsx   ecx, word ptr [edx]
+    sub     eax, ecx
+    mov     [esp+R_UX], eax
+    mov     [esp+R_T], ecx
+    movsx   eax, word ptr [edx+12]
+    movsx   ecx, word ptr [edx+4]
+    sub     eax, ecx
+    mov     [esp+R_UZ], eax
+    mov     [esp+R_T+8], ecx
+    fld     dword ptr [edi+10h]
+    fmul    dword ptr [ebx+(rt_32-rt_pcn)]
+    fisub   dword ptr [esp+R_T]
+    fimul   dword ptr [esp+R_UX]
+    fld     dword ptr [edi+18h]
+    fmul    dword ptr [ebx+(rt_32-rt_pcn)]
+    fisub   dword ptr [esp+R_T+8]
+    fimul   dword ptr [esp+R_UZ]
+    faddp   st(1), st
+    fild    dword ptr [esp+R_UX]
+    fmul    st(0), st(0)
+    fild    dword ptr [esp+R_UZ]
+    fmul    st(0), st(0)
+    faddp   st(1), st
+    fdivp   st(1), st                         ; the share of this piece
+    fld1
+    fcomp   st(1)
+    fnstsw  ax
+    test    ah, 1
+    jz      rt_in                             ; not beyond its end
+    fstp    st(0)
+    inc     dword ptr [esp+R_IX]
+    fild    dword ptr [esp+R_IX]
+    fmul    dword ptr [ebx+(rt_five-rt_pcn)]
+    fadd    dword ptr [ebx+(rt_eps-rt_pcn)]
+    fstp    dword ptr [esi+C_S]
+    dec     dword ptr [esp+R_N]
+    jnz     rt_adv
+    jmp     rt_there
+rt_in:
+    fiadd   dword ptr [esp+R_IX]
+    fmul    dword ptr [ebx+(rt_five-rt_pcn)]
+    fcom    dword ptr [esi+C_S]
+    fnstsw  ax
+    test    ah, 1
+    jnz     rt_back                           ; never back
+    fst     dword ptr [esi+C_S]
+rt_back:
+    fstp    st(0)
+rt_there:
+    fld     dword ptr [esi+C_S]
+    fcomp   dword ptr [ebp+12]
+    fnstsw  ax
+    test    ah, 1
+    jz      rt_done                           ; through: the normal way again
+    fld     dword ptr [esi+C_S]
+    push    edi
+    lea     edi, [esp+4+R_T]
+    call    rt_xyz
+    pop     edi
+    call    rt_dist2
+    fcomp   dword ptr [ebx+(rt_off2-rt_pcn)]
+    fnstsw  ax
+    test    ah, 41h
+    jz      rt_quit                           ; too far beside it
+    jmp     rt_end
+rt_late:
+    mov     eax, [edi+29Ch]                   ; the game holds the kart: wait
+    cmp     eax, 10
+    je      rt_end
+    cmp     eax, 24
+    je      rt_end
+    mov     byte ptr [edi+24Ch], 1
+    mov     eax, [edi+5Ch]
+    test    eax, eax
+    jz      rt_quit
+    mov     byte ptr [eax+8], 1               ; back to the road, the game's own way
+rt_quit:
+    fld     dword ptr [edi+220h]
+    fadd    dword ptr [ebx+(rt_half-rt_pcn)]
+    fstp    dword ptr [esi+C_BL]
+rt_done:
+    mov     dword ptr [esi+C_RT], 0
+    mov     eax, [edi+224h]
+    mov     [esi+C_LP], eax
+    jmp     rt_end
+rt_zero:
+    xor     eax, eax
+    mov     [esi+C_RT], eax
+    mov     [esi+C_BL], eax
+    mov     [esi+C_LP], eax
+    jmp     rt_end
+rt_idle:                                      ; the normal way: does a route begin here?
+    mov     eax, [esi+C_LP]
+    mov     [esp+R_T], eax
+    mov     ecx, [edi+224h]
+    mov     [esi+C_LP], ecx
+    cmp     eax, ecx
+    je      rt_end
+    fld     dword ptr [edi+224h]
+    fsub    dword ptr [esp+R_T]
+    fldz
+    fcomp   st(1)
+    fnstsw  ax
+    test    ah, 1
+    jz      rt_pop                            ; not forward
+    fcomp   dword ptr [ebx+(rt_jump-rt_pcn)]
+    fnstsw  ax
+    test    ah, 1
+    jz      rt_end                            ; a jump, not driven
+    fld     dword ptr [edi+220h]
+    fcomp   dword ptr [esi+C_BL]
+    fnstsw  ax
+    test    ah, 1
+    jnz     rt_end                            ; gave up a route less than half a lap ago
+    call    geo_track
+    mov     [esp+R_N], eax
+    lea     ebp, [ebx+(rt_data-rt_pcn)]
+rt_next:
+    movzx   ecx, byte ptr [ebp+1]
+    test    ecx, ecx
+    jz      rt_end
+    movzx   eax, byte ptr [ebp]
+    cmp     eax, [esp+R_N]
+    jne     rt_skip
+    fld     dword ptr [ebp+4]                 ; the entry: last frame < entry <= now
+    fcom    dword ptr [esp+R_T]
+    fnstsw  ax
+    test    ah, 41h
+    jnz     rt_skip1
+    fcomp   dword ptr [edi+224h]
+    fnstsw  ax
+    test    ah, 41h
+    jz      rt_skip
+    movzx   eax, byte ptr [edi+304h]          ; this kart's chance (tests), else the route's
+    cmp     eax, 7
+    jbe     rt_k7
+    mov     eax, 7
+rt_k7:
+    movzx   eax, byte ptr [ebx+eax+(rt_kart-rt_pcn)]
+    cmp     eax, 255
+    jne     rt_k8
+    movzx   eax, byte ptr [ebp+2]
+rt_k8:
+    mov     [esp+R_IX], eax
+    push    256
+    call    X_4922D0                          ; rand() % 256
+    add     esp, 4
+    cmp     eax, [esp+R_IX]
+    jge     rt_skip
+    movsx   eax, word ptr [ebp+16]            ; near enough to the first point?
+    mov     [esp+R_T], eax
+    movsx   eax, word ptr [ebp+18]
+    mov     [esp+R_T+4], eax
+    movsx   eax, word ptr [ebp+20]
+    mov     [esp+R_T+8], eax
+    mov     ecx, 2
+rt_u:
+    fild    dword ptr [esp+ecx*4+R_T]
+    fmul    dword ptr [ebx+(rt_unit-rt_pcn)]
+    fstp    dword ptr [esp+ecx*4+R_T]
+    dec     ecx
+    jns     rt_u
+    call    rt_dist2
+    fcomp   dword ptr [ebx+(rt_off2-rt_pcn)]
+    fnstsw  ax
+    test    ah, 41h
+    jz      rt_end
+    mov     ecx, edi                          ; fast enough?
+    call    X_42CE50
+    movzx   eax, byte ptr [ebp+3]
+    mov     [esp+R_IX], eax
+    ficomp  dword ptr [esp+R_IX]
+    fnstsw  ax
+    test    ah, 1
+    jnz     rt_end
+    mov     [esi+C_RT], ebp
+    xor     eax, eax
+    mov     [esi+C_S], eax
+    mov     [esi+C_TM], eax
+    jmp     rt_end
+rt_skip1:
+    fstp    st(0)
+rt_skip:
+    movzx   ecx, byte ptr [ebp+1]
+    lea     ebp, [ebp+ecx*8+16]
+    jmp     rt_next
+rt_pop:
+    fstp    st(0)
+rt_end:
+    add     esp, 20h
+    popad
+    ret
+;
+; rt_dist2: the point in the caller's R_T, edi = the car -> st0 = (distance across the ground) ^ 2
+rt_dist2:
+    fld     dword ptr [esp+4+R_T]
+    fsub    dword ptr [edi+10h]
+    fmul    st(0), st(0)
+    fld     dword ptr [esp+4+R_T+8]
+    fsub    dword ptr [edi+18h]
+    fmul    st(0), st(0)
+    faddp   st(1), st
+    ret
+;
+; route_nodes: in place of the planner's call of 0x439E50 (ecx = esi = planner), which makes the
+; path from the nodes: a kart on a route gets the route's points, the first ones moved towards
+; where the kart is (its distance from the route, 0.6 of it left per node).
+N_T     equ 0
+N_DX    equ 0Ch
+N_DZ    equ 10h
+N_S     equ 14h
+N_N     equ 18h
+route_nodes::
+    pushad
+    sub     esp, 20h
+    mov     edx, [ecx+10h]
+    mov     esi, [edx+1F4h]
+    test    esi, esi
+    jz      rn_end
+    mov     ebp, [esi+C_RT]
+    test    ebp, ebp
+    jz      rn_end
+    cmp     dword ptr [edx+2D0h], 2
+    jne     rn_end
+    mov     eax, [ecx+14h]
+    mov     [esp+N_N], eax
+    mov     esi, [ecx+20h]                    ; the nodes, 2Ch bytes each
+    call    rt_pcb
+    push    edx
+    mov     eax, [edx+1F4h]
+    mov     eax, [eax+C_S]
+    mov     [esp+4+N_S], eax
+    fld     dword ptr [esp+4+N_S]
+    lea     edi, [esp+4+N_T]
+    call    rt_xyz
+    pop     edx
+    fld     dword ptr [edx+10h]
+    fsub    dword ptr [esp+N_T]
+    fstp    dword ptr [esp+N_DX]
+    fld     dword ptr [edx+18h]
+    fsub    dword ptr [esp+N_T+8]
+    fstp    dword ptr [esp+N_DZ]
+rn_next:
+    dec     dword ptr [esp+N_N]
+    js      rn_end
+    fld     dword ptr [esp+N_S]
+    mov     edi, esi
+    call    rt_xyz
+    fld     dword ptr [esp+N_DX]
+    fld     st(0)
+    fadd    dword ptr [esi]
+    fstp    dword ptr [esi]
+    fmul    dword ptr [ebx+(rt_decay-rt_pcn)]
+    fstp    dword ptr [esp+N_DX]
+    fld     dword ptr [esp+N_DZ]
+    fld     st(0)
+    fadd    dword ptr [esi+8]
+    fstp    dword ptr [esi+8]
+    fmul    dword ptr [ebx+(rt_decay-rt_pcn)]
+    fstp    dword ptr [esp+N_DZ]
+    fld     dword ptr [esp+N_S]
+    fadd    dword ptr [ebx+(rt_five-rt_pcn)]
+    fstp    dword ptr [esp+N_S]
+    add     esi, 2Ch
+    jmp     rn_next
+rn_end:
+    add     esp, 20h
+    popad
+    jmp     X_439E50
+;
+; route_ctor: in place of the call of the controller's constructor 0x43ABE0(planner): the added
+; fields start at 0.
+route_ctor::
+    push    dword ptr [esp+4]
+    call    X_43ABE0
+    xor     edx, edx
+    mov     [eax+C_RT], edx
+    mov     [eax+C_S], edx
+    mov     [eax+C_TM], edx
+    mov     [eax+C_LP], edx
+    mov     [eax+C_BL], edx
+    ret     4
+
     db      "GEO1"
 geo_on  db  2, 2, 2, 2, 2, 2, 0, NP           ; per class: 50, 100, 150, 200, 250 cc, tuning; -; NP
 geo_par LABEL DWORD
@@ -1098,6 +1572,22 @@ geo_wdt dd  5.0                               ; WT: seconds without progress
 geo_wda dd  -3.0                              ; -WA: seconds more after the watch set the kart back
 geo_wdd dd  0.02                              ; WD: laps behind the farthest place that start it anew
 geo_wds dd  0.002                             ; WS: laps that count as progress
-    db      0                                 ; so the zeros end where dumpbin reads the next code in step
+    db      "GEO4"                            ; the routes (the test tools find them by this)
+rt_on   db  0, 0, 0, 0                        ; 1: the karts know the routes
+rt_kart db  8 dup (255)                       ; chance per kart number 0..6, 7 and above; 255: the route's
+rt_off2 dd  196.0                             ; RT_OFF ^ 2: 14 units beside the route
+rt_ahead dd 0.25                              ; RT_AHEAD
+rt_decay dd 0.6
+rt_jump dd  0.05
+rt_fifth dd 0.2
+rt_five dd  5.0
+rt_half dd  0.5
+rt_unit dd  0.03125
+rt_32   dd  32.0
+rt_eps  dd  0.001
+rt_data LABEL BYTE
+    INCLUDE geo_routes.inc
+    db      16 dup (0)                        ; the end of the list
+    db      16 dup (90h)                      ; so dumpbin reads the next code in step whatever the data before
 geo_ai ENDP
 END
