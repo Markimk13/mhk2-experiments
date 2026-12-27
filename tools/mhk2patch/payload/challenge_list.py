@@ -135,7 +135,7 @@ def emit_file(a):
     a.raw("8B 83 " + _le(DAILY_ENTRY + 8), "mov         eax,dword ptr [ebx+%08Xh]" % (DAILY_ENTRY + 8))
     t_mem(a, "89", 0, CH_BEST, "mov         dword ptr %s,eax")
     a.label("chl_find_done")
-    a.call("lv_find")                                     # a level or a stretch of the month: its time, if that is faster
+    a.call("lv_find")                                     # a level or a level of the month: its time, if that is faster
     a.raw("5F", "pop         edi")
     a.raw("5E", "pop         esi")
     a.raw("C3", "ret")
@@ -191,7 +191,7 @@ def emit_save_delete(a):
     ins(a, f"cmp [ebp+{at(a, CH_DAY)}],0; jne. ch_save_free; cmp [ebp+{at(a, CH_BEST)}],0; je. ch_save_free; sub esp,0x80",
         f"push [ebp+{at(a, CH_PRESET)}]; push [ebp+{at(a, CH_SEED0)}]; lea eax,[ebp+{at(a, 'ch_chal_fmt')}]; push eax; lea eax,[esp+12]; push eax")
     t_call_import(a, IMP_WSPRINTF)
-    # the run of its best time: chal-current, for a level or a stretch of the month its own file (lv_phantom)
+    # the run of its best time: chal-current, for a level or a level of the month its own file (lv_phantom)
     ins(a, f"add esp,16; lea eax,[ebp+{at(a, 'ch_chal_cur')}]; cmp [ebp+{at(a, 'km_lvsrc')}],0; je ch_save_from; call lv_phantom; push edx; push eax; push ecx; lea eax,[esp+0x4C]; push eax")
     t_call_import(a, IMP_WSPRINTF)
     ins(a, "add esp,16; lea eax,[esp+0x40]", "ch_save_from:; mov ecx,esp; push 0; push ecx; push eax")

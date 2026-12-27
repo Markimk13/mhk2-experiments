@@ -134,7 +134,7 @@ def level(g, out):
     L.drive(g, "level 1, no medal", med[0][2] + 0.5)
     expect(g, out, "level1_none", LOCKED)
     again(g)
-    L.drive(g, "level 1, bronze", (med[0][1] + med[0][2]) / 2 - 4.8)      # (the way itself takes 4 to 5 s)
+    L.drive(g, "level 1, bronze", (med[0][1] + med[0][2]) / 2 - 4.4)      # (the way itself takes 3 to 5.5 s, silver to bronze are 3.1 s)
     expect(g, out, "level1_bronze", 0)
     way = [key(g, k) for k in ("down", "down", "down", "up", "up", "up")]
     check("the keys: down through the four buttons, up again", way == [1, 2, 4, 2, 1, 0], repr(way))

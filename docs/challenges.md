@@ -2,8 +2,8 @@
 
 # Challenges
 
-A challenge is a short time trial over one stretch of a track. There are 50 fixed
-levels, 30 stretches that change every month, one challenge for each day, and random ones. You choose the driver, and
+A challenge is a short time trial over one stretch of a track. There are 48 fixed
+levels, 24 levels that change every month, one challenge for each day, and random ones. You choose the driver, and
 often a preset of the tuning class. The daily challenge is the same for all players on
 the same day. The game keeps your best run of a challenge as a phantom, and you can save
 challenges to play them again later. Two players can also drive against each other on one PC, one after the other.
@@ -22,7 +22,7 @@ The page has four tabs at the top: *Levels* (*Level*), *Daily* (*Täglich*), *Ra
 (*Gespeicherte*). The chosen tab is orange, the others are grey. The page opens on *Levels*.
 
 1. Choose a tab with ← and →, with *Q* and *E*, or click it. *Levels* shows the [levels](#levels) and the
-   [stretches of the month](#stretches-of-the-month), *Daily* shows the challenge of the day, *Random* draws
+   [levels of the month](#levels-of-the-month), *Daily* shows the challenge of the day, *Random* draws
    a new challenge.
 2. On *Random*, press ↓ or Enter to go to the rows *Choice* (*Auswahl*), *Preset* (*Vorlage*) and *Driver* (*Fahrer*). Choose
    with ← and →, see [Preset and driver](#preset-and-driver). On every tab, Enter on the row *Driver* goes on like ↓.
@@ -96,8 +96,8 @@ tuning values, its medal times and your best time.
 
 ## Levels
 
-The tab *Levels* has 50 fixed challenges. Each level has a fixed stretch and a fixed preset. The driver is your
-choice. The first levels use *150 cc* and *200 cc*. Later ones use faster and wilder presets, up to *Black Ice* (*Glatteis*) and
+The tab *Levels* has 48 fixed challenges. Each level has a fixed stretch and a fixed preset. The driver is your
+choice. Levels 1 to 8 have each of the 8 tracks once, and so do the next eight, up to *Level 48*. Most of the first levels use slow presets such as *150 cc*. Later ones use faster and wilder presets, up to *Black Ice* (*Glatteis*) and
 *Madness* (*Wahnsinn*).
 
 ![levels](../screenshots/36-challenge-levels.png)
@@ -111,20 +111,21 @@ choice. The first levels use *150 cc* and *200 cc*. Later ones use faster and wi
   once, with the same driver. While that level is locked, the button is grey. After your first medal on a level, *Challenges* leads back to the page with the next level chosen.
 
 1. Press ↓ or Enter to go from the tab to the choice of the list, and ↓ again to go to the levels.
-2. Choose a level with ↑ and ↓. ← and → jump by 4 levels. With the mouse, use the arrows of *1-4 of 50* at the top right.
+2. Choose a level with ↑ and ↓. ← and → jump by 4 levels. With the mouse, use the arrows of *1-4 of 48* at the top right.
 3. Press Enter to go to *Next*. Press Enter again to start the race.
 
-### Stretches of the month
+### Levels of the month
 
-On the choice of the list (*Levels 1-50*), press ← or → for the 30 stretches of the month (*Month 12/2026*). They are the same for all
-players, and all of them are open.
+On the choice of the list (*Levels 1-48*), press → for the 24 levels of the month (*Month 12/2026*). Press → again for the levels of the
+month before (*Month 11/2026*). They are the same for all players, and all of them are open. Each track comes three times in a month.
 
-- **Three offers.** Each stretch has the [three offers](#three-offers) of its seed. Press Enter on a stretch to go to them. Each offer has
+- **Three offers.** Each level of a month has the [three offers](#three-offers) of its seed. Press Enter on a level to go to them. Each offer has
   its own best time, medal and phantom.
-- **The medals.** The three letters behind a stretch are the medals of its three offers: *G* gold, *S* silver, *B* bronze and *-* none.
-- **The next stretch.** On the same two pages, the button *Next level* (*Nächstes Level*) starts the next stretch at once, with its first offer.
-- **The end of the month.** The line above the list shows the last day, in UTC like the day of the daily challenge. Then 30 new stretches come, and
-  the times and phantoms of the old ones are gone. Press *Save* to keep a stretch: it stays on *Saved list* with its time and phantom.
+- **The medals.** The three letters behind a level are the medals of its three offers: *G* gold, *S* silver, *B* bronze and *-* none.
+- **The next level.** On the result page and the pause page, the button *Next level* (*Nächstes Level*) starts the next level of the same month at once, with its first offer.
+- **The end of the month.** The line above the list shows the last day, in UTC like the day of the daily challenge. Then 24 new levels come.
+  The old ones stay for one more month, as the month before, with their times and phantoms. Press *Save* to keep a level for longer: it stays on *Saved list*
+  with its time and phantom.
 
 ### Times of the levels
 
@@ -147,7 +148,7 @@ players, and all of them are open.
   track is grey.
 - **The pause page.** It shows the challenge: *Daily challenge* (*Tägliche Herausforderung*) with
   the date and your best time of the day, or *Random challenge* (*Zufällige Herausforderung*)
-  with its seed. A level shows its number (*Level 12*), a stretch of the month too. Below are the changed tuning values, the top speed, the track, the stretch, your
+  with its seed. A level shows its number (*Level 12*), a level of a month also its month (*Month 12/2026, level 3*). Below are the changed tuning values, the top speed, the track, the stretch, your
   driver, the preset and the medal times.
 - **The kart.** A challenge always uses the tuning class. The random values of a daily challenge are hard but drivable.
   The tuning page would call them *Pushing the limits* (*Am Limit*) or *Right at the limit* (*Hart am Limit*)
@@ -166,7 +167,7 @@ players, and all of them are open.
   *Repeat Race*, *Save* and *Challenges* (*Herausforderungen*). No
   highscore list follows. *Repeat Race* starts the same stretch again. *Save* saves
   the challenge with your best time and its phantom.
-- **The next one.** For a level, a stretch of the month or a saved challenge, the result page and the pause page have one more button:
+- **The next one.** For a level, a level of the month or a saved challenge, the result page and the pause page have one more button:
   *Next level* (*Nächstes Level*). It starts the next one of the list. You do not go to the challenge
   page first. A race that you leave from the pause page does not count. The last one of the list does not have this button.
 - **The way back.** *Challenges* leads back to the tab that you started the race from. The same challenge is on the page, with the same
@@ -219,8 +220,8 @@ of the same challenge shows the phantom, with the driver who drove it.
 - **Random.** The game keeps your best time and phantom until you draw the next challenge or choose another preset. Press
   *Save* to keep them. Each preset has its own best time and phantom. The phantom file is `data\Phantom\chal-current.mhk2`, and
   `data\Phantom\chal-<seed>-<preset>.mhk2` after you save the challenge.
-- **Levels.** Each level keeps its best time and its phantom: `data\Phantom\level-<seed>-<preset>.mhk2`. The stretches of the month use
-  the 90 files `data\Phantom\month-<stretch>-<offer>.mhk2`. The next month writes over them.
+- **Levels.** Each level keeps its best time and its phantom: `data\Phantom\level-<seed>-<preset>.mhk2`. The levels of the month use
+  the files `data\Phantom\month-<number>-<offer>.mhk2`, with the numbers 1 to 48 for two months. A new month writes over the files of two months ago.
 - **Normal records.** A challenge never changes your records, your highscore lists or the
   phantoms of your time trials.
 
@@ -319,7 +320,7 @@ The [Stats](stats.md) count the driving, for example the distance, but no challe
 
 - The phantom files of earlier days stay in `data\Phantom`. You can delete them, unless you
   saved the challenge of that day.
-- The times of the levels and of the stretches of the month are in the file `data\Phantom\levels1.dat`.
+- The times of the levels and of the levels of the month are in the file `data\Phantom\levels1.dat`.
 - The open round of two players is in the file `data\Phantom\two-round.dat`.
 - The list of saved challenges is the file `data\Phantom\challenges4.dat`. Copy it with your
   phantoms to keep your saved challenges. The older file `challenges.dat` belongs to version 1.13 and earlier. The patch does not
@@ -361,15 +362,15 @@ pairs, by 1 to 22 % (the most for *Snail* on Island). The limit is the top speed
 all computer karts, whichever is faster.
 
 This limit was not enough for long stretches at full speed. It left out the standing start, and it did not count what the power can gives.
-On *Level 2* (*150 cc* on Swamp, 1459 m), gold needed 183 km/h on average, with a top speed of 180 km/h. So the patch also computes
+On *Level 8* (*150 cc* on Swamp, 1459 m), gold needed 183 km/h on average, with a top speed of 180 km/h. So the patch also computes
 a run at full speed over each stretch: the top speed, the standing start and one power can. The computer karts' time that counts for
 the medals is at least so long that gold is 3.5 % slower than this run. This changes three levels by more than 0.1 seconds:
 
 | Level | Preset, track | Gold before | Gold now |
 | --- | --- | --- | --- |
-| 2 | *150 cc*, Swamp | 28.63 s | 29.66 s |
 | 6 | *Jupiter*, Mine | 19.19 s | 20.25 s |
-| 11 | *200 cc*, Swamp | 26.66 s | 27.59 s |
+| 8 | *150 cc*, Swamp | 28.63 s | 29.66 s |
+| 16 | *200 cc*, Swamp | 26.66 s | 27.59 s |
 
 The time that one power can saves depends on the preset. The patch's formula gives these values for a flat road at top speed: 1.5 seconds
 with *150 cc*, 0.6 seconds with *200 cc*, and 2.6 seconds with *300 cc* and *Rocket* (*Rakete*). Right after the start, a power can saves
@@ -420,10 +421,9 @@ at most 10 % more time for a lap than the fastest one. In the other rows it need
 an unusual lap time would never be an offer. Each preset is in 9 to 28 % of the rows of its tracks. *150 cc* on Winter has no two partners
 within 15 %.
 
-A stretch of the month is the seed of a day that no calendar reaches. So each of the 8 tracks comes 3 or 4 times in a month, never
-twice in a row.
+A level of the month is on a stretch of a day that no calendar reaches. The tracks come in the same order as in the fixed levels, three times in a month.
 
-The 50 levels use only pairs of preset and track with sure medal times. For each level, computer karts drove over the stretch in recorded
+The 48 levels use only pairs of preset and track with sure medal times. For each level, computer karts drove over the stretch in recorded
 races. The bronze time is at least 10 % slower than the best of these runs.
 
 How the patch does it: [How it works](how-it-works.md#challenges).

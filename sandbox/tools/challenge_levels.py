@@ -367,7 +367,7 @@ def race(g, out, again):
         F.leave(g)
         check("gold on a level that had bronze: it stays selected", state(g)[1] == 1 and medals_of(g, 1) == [3], repr((state(g), medals_of(g, 2))))
         shot(g, out, "race_gold")
-        # a stretch of the month
+        # a level of the month
         to_list(g, True)
         goto(g, 3)
         g.write(g.menu + 0x148, struct.pack("<i", P.LV_ITEM_OFFER0 + 1))
@@ -375,6 +375,12 @@ def race(g, out, again):
         old = state(g)
         start(g)
         first = S.ghost(g)[0]
+        menu, page = PL.pause(g)
+        pt = [C.plain(t) for _, t in PL.items(g, menu)]
+        check("... the pause page has its name", any(P.level_name(LANG[0], old[-1]) in t and P.challenge_seed_text(old[2]) in t for t in pt), repr(pt))
+        shot(g, out, "race_month_pause")
+        press_continue(g, menu, 4 if page == 0x0B else 3)
+        T.wait_racing(g)
         drive(g, "stretch 3 of the month", 0.0)
         g.select(0)
         time.sleep(0.8)
@@ -385,7 +391,7 @@ def race(g, out, again):
         g.select(0)
         time.sleep(0.8)
         F.leave(g)
-        check("a stretch of the month: back on it, with its offer", state(g)[1:] == old[1:] and medals_of(g, 9)[6:] == [0, 3, 0], repr((old, state(g), medals_of(g, 9))))
+        check("a level of the month: back on it, with its offer", state(g)[1:] == old[1:] and medals_of(g, 9)[6:] == [0, 3, 0], repr((old, state(g), medals_of(g, 9))))
         shot(g, out, "race_month")
         month = km(g, "km_lvmonth")
         have = [e for e in read_file(FILE) if e[0]]
@@ -445,7 +451,7 @@ def race(g, out, again):
     check("no medal: the same level, level 2 stays locked", state(g)[1] == 1 and medals_of(g, 2) == [0, 4] and f32(g, P.CH_BEST) > med[2], repr((state(g), medals_of(g, 3), f32(g, P.CH_BEST))))
     shot(g, out, "race_nomedal_back")
     start(g)
-    drive(g, "bronze", (med[1] + med[2]) / 2 - 4.8)            # (the way itself takes 4 to 5 s)
+    drive(g, "bronze", (med[1] + med[2]) / 2 - 4.4)            # (the way itself takes 3 to 5.5 s, silver to bronze are 3.1 s)
     got = f32(g, P.CH_BEST)
     print("   best %.3f" % got)
     g.select(0)
@@ -698,7 +704,7 @@ def every(g, out):
 
 
 def old_drive(g, out):
-    """In the build before: level 1 with bronze, 2 with gold, all open: level 12 (now gone) and 29, then a stretch of the month. Its fields lie
+    """In the build before: level 1 with bronze, 2 with gold, all open: level 12 (now gone) and 29, then a level of the month. Its fields lie
     elsewhere, so only fixed addresses are read. Returns what was driven: [(CH_LEVEL, seed, preset, driver)]."""
     done = []
 

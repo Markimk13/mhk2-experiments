@@ -371,7 +371,7 @@ class Levels(unittest.TestCase):
     def test_months_unchanged(self):
         import zlib
         raw = [(model.challenge_month_seed(m, k), model.challenge_offers(model.challenge_month_seed(m, k))) for m in range(2026 * 12 + 11, 2028 * 12 + 11) for k in range(24)]
-        self.assertEqual(zlib.crc32(repr(raw).encode()), MONTHS_CRC, "the stretches of the months have changed")
+        self.assertEqual(zlib.crc32(repr(raw).encode()), MONTHS_CRC, "the levels of the months have changed")
 
     def test_month_file(self):
         """The numbers of the phantom files: two months in a row never share one, all fit "month-%02d-%d". A new time takes the entry with

@@ -42,7 +42,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
                          the settings per item (draw, strengths, hit times), "Liegezeit" of placed items
     variants             the variants of each item: their storage, their values in the race, their steps
     pics                 pictures on the menu's pages
-    challenge_levels     the levels and the stretches of the month: their times, which are open
+    challenge_levels     the levels and the levels of the month: their times, which are open
     challenge_level_page the tab Level
     challenge_list_keys  the input that the tabs Level and Gespeicherte have in common
     challenge_two        two players one after the other: the round, its clock, the points

@@ -229,7 +229,7 @@ def part_menu(g):
     look(g, "challenge: the levels", P.PAGE_LV)
     F.press(g, P.LV_ITEM_LIST, wait=0.5)                # (Enter: nothing; right: the month)
     C.press(g, "right")
-    look(g, "challenge: the stretches of the month", P.PAGE_LV)
+    look(g, "challenge: the levels of the month", P.PAGE_LV)
     C.press(g, "right")
     F.draw(g, P.CH_ITEM_DAILY)
     look(g, "challenge: the day's", P.PAGE_CH)

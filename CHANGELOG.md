@@ -252,7 +252,7 @@ versions stay.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
 - **Challenges:** the tab *Level* also has 24 *levels of the month*: the same for all players, new ones every month, all open.
   Each has three offers of a preset, with a best time and a medal for each. The levels of the month before stay open too, in their own list.
-  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#stretches-of-the-month)
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels-of-the-month)
 - **Race mode:** a picker at the top of *Rennmodus* (race mode) chooses *1 Spieler* or *2 Spieler* (1 or 2 players). The page shows only the
   buttons of that choice.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#where-to-find-it)

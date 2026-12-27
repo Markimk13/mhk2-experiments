@@ -479,14 +479,14 @@ CH_RESULT_ORIG = "53 53 E8 A6 F1 FD FF"
 # The result list (page 0Fh): its three buttons, then the highscore table from 0x42351F on, the
 # title "Highscore" and the end at 0x424658. A challenge skips the table.
 RESULT_ITEM_MENU = 2             # its button "Hauptmenü"
-# With a next level, stretch of the month or saved challenge (ch_next) the page has a fourth button: item 2 starts that one, item 3
+# With a next level, level of the month or saved challenge (ch_next) the page has a fourth button: item 2 starts that one, item 3
 # is the way out, below the game's line at 540. Three buttons stand between the lines of the result and that line, where the game has
 # two (440, 490): the lines move up by RESULT_LINES_UP.
 RESULT_ITEM_NEXT, RESULT_ITEM_OUT = 2, 4             # (3 is the line)
 RESULT_Y_NEXT = (410, 450, 490, 550)                 # the four buttons
 RESULT_Y_LINE = 540
 RESULT_LINES_UP = 30
-TXT_CH_NEXT = 1314               # "Nächstes Level", for a stretch of the month and a saved challenge too (1315, 1316: free)
+TXT_CH_NEXT = 1314               # "Nächstes Level", for a level of the month and a saved challenge too (1315, 1316: free)
 TXT_CH_NEXT_LOCKED = 1318        # "Nächstes Level", grey
 # The same button on the pause page (0Bh; 0Ah without "Neustart"): in place of the way out, which moves down (added behind the title).
 PAUSE_ITEM_WAY = {0x0A: 5, 0x0B: 6}
