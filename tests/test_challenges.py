@@ -546,14 +546,10 @@ class TwoPlayers(unittest.TestCase):
         from mhk2patch.texts import TEXTS, text_overrides
         for lang, t in TEXTS.items():
             texts = dict(text_overrides(lang, "1.14", lines_only=True))
-            self.assertEqual([texts[c.TXT_MODE_PLAYERS + k] for k in (0, 1)],
-                             ["[ <font 30px_redoutline>%s</font> ]<scale 0.01><marker><marker></scale>" % name for name in t["mode_players"]])
-            # not selected: the same text between smaller orange arrows
+            # the tabs: the open one as the game's headings, the other one grey
             for k, name in enumerate(t["mode_players"]):
-                off = texts[c.TXT_MODE_PLAYERS_OFF + k]
-                self.assertIn(" <font 30px_redoutline>%s</font> " % name, off)
-                self.assertEqual([off.count("<scale 0.65><color %s>%s</color></scale>" % (c.CH_TAB_ORANGE, mark)) for mark in "[]"], [1, 1])
-            # yellow like the game's headings there, the arrows always beside it
+                self.assertEqual(texts[c.TXT_MODE_PLAYERS + k], "<marker> <font 30px_redoutline>%s</font> <marker>" % name)
+                self.assertEqual(texts[c.TXT_MODE_PLAYERS_OFF + k], "<marker> <color %s>%s</color> <marker>" % (c.CH_TAB_GREY, name))
             # the time to beat top right: the other player's name, not "Bestzeit"
             for k in (0, 1):
                 self.assertIn(t["tp_player"] % (k + 1), texts[c.TXT_TP_HUD_BEAT + k])
@@ -590,25 +586,24 @@ class Tabs(unittest.TestCase):
     """The tab row of the challenge pages (1.14): Level | Täglich | Zufall | Gespeicherte."""
 
     def test_texts(self):
-        from mhk2patch.consts import CH_TAB_GREY, CH_TAB_ORANGE, CH_TABS, TXT_CH_TAB, TXT_CH_TAB_ON
+        from mhk2patch.consts import CH_TAB_FONT, CH_TAB_GREY, CH_TABS, TXT_CH_TAB, TXT_CH_TAB_ON
         from mhk2patch.texts import TEXTS, text_overrides
         self.assertEqual(TXT_CH_TAB_ON, TXT_CH_TAB + CH_TABS)          # ch_tabs adds CH_TABS for the active one
         for lang, t in TEXTS.items():
             texts = dict(text_overrides(lang, "1.14", lines_only=True))
             for k, name in enumerate(("lv_tab", "ch_daily", "ch_random", "ch_list")):
-                for base, color in ((TXT_CH_TAB, CH_TAB_GREY), (TXT_CH_TAB_ON, CH_TAB_ORANGE)):
+                for base, look in ((TXT_CH_TAB, "<color %s>" % CH_TAB_GREY), (TXT_CH_TAB_ON, "<font %s>" % CH_TAB_FONT)):
                     text = texts[base + k]
                     self.assertIn(t[name], text, lang)
-                    self.assertIn("<color %s>" % color, text, lang)
+                    self.assertIn(look + t[name], text, lang)
                     self.assertEqual(text.count("<marker>"), 2, lang)   # scaled: the » « need the tags
 
     def test_items(self):
         from mhk2patch.consts import (CH_ITEM_DAILY, CH_ITEM_LEVEL, CH_ITEM_LIST, CH_ITEM_RANDOM, CH_TAB_DAILY, CH_TAB_LEVEL,
-                                      CH_TAB_LIST, CH_TAB_RANDOM, CH_TABS, CH_X_TABS, CHL_ITEM_BACK, CHL_ITEM_TAB0)
+                                      CH_TAB_LIST, CH_TAB_RANDOM, CH_TABS, CHL_ITEM_BACK, CHL_ITEM_TAB0)
         # page 22h: the tabs are items 0..3 in the order of the row (ch_tab_go, tab_side)
         self.assertEqual((CH_ITEM_LEVEL, CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST), (CH_TAB_LEVEL, CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST))
         self.assertEqual((CH_TAB_LEVEL, CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST, CH_TABS), (0, 1, 2, 3, 4))
-        self.assertEqual(list(CH_X_TABS), sorted(CH_X_TABS))
         # page 23h: behind "Zurück"; the input compares with 8-bit immediates
         self.assertEqual(CHL_ITEM_TAB0, CHL_ITEM_BACK + 1)
         self.assertLess(CHL_ITEM_TAB0 + CH_TABS, 0x80)

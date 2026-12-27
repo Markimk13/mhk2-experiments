@@ -137,7 +137,7 @@ def draw(g, item, wait=1.0):
 
 
 def players(g, two):
-    """The picker at the top of Rennmodus (page 4) on "1 Spieler" (0) or "2 Spieler" (1), by the right key."""
+    """The tab "1 Spieler" (0) or "2 Spieler" (1) of Rennmodus (page 4), by the right key."""
     import classtest as C
     if g.menu_state() != P.PAGE_MODE:
         g.page(P.PAGE_MODE)
@@ -149,7 +149,7 @@ def players(g, two):
         if i32(g, field) == two:
             return
         press(g, P.MODE_ITEM_PLAYERS, key=3, wait=0.4)
-    raise SystemExit("FAIL: the picker of the players stays on %d" % i32(g, field))
+    raise SystemExit("FAIL: the tab of the players stays on %d" % i32(g, field))
 
 
 def open_two(g, wait=0.6):
@@ -417,7 +417,7 @@ def run(g, out, daily):
     its = C.items(g)
     check("page 4 item 3 is the button 'Herausforderung'", len(its) > 3 and its[3][0] == 1 and w("Herausforderung") in its[3][2],
           repr(its[3] if len(its) > 3 else None))
-    check("page 4 item 0 is the picker of the players", its[0][0] == 3 and w("1 Spieler") in its[0][2], repr(its[0]))
+    check("page 4 item 0 is the tab of one player", its[0][0] == 1 and w("1 Spieler") in its[0][2], repr(its[0]))
     g.shot(os.path.join(out, "1_mode.png"))
     # 2. the challenge page and the draw
     press(g, P.MODE_ITEM_CH)

@@ -253,8 +253,8 @@ versions stay.
 - **Challenges:** the tab *Level* also has 24 *levels of the month*: the same for all players, new ones every month, all open.
   Each has three offers of a preset, with a best time and a medal for each. The levels of the month before stay open too, in their own list.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels-of-the-month)
-- **Race mode:** a picker at the top of *Rennmodus* (race mode) chooses *1 Spieler* or *2 Spieler* (1 or 2 players). The page shows only the
-  buttons of that choice.
+- **Race mode:** *Rennmodus* (race mode) has two tabs at the top: *1 Spieler* and *2 Spieler* (1 or 2 players). The page shows only the
+  buttons of the open tab. ← and →, *Q* and *E* or a click switch the tab.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#where-to-find-it)
 - **Challenges:** with *2 Spieler*, *Herausforderung* (challenge) is for two players on one PC, one after the other. Each has 1:30 minutes in one
   go for the same stretch, and the best time wins a point, which stays in the save. The round ends as soon as the second player beats the first one.
@@ -281,6 +281,9 @@ versions stay.
 - **Menu:** grey buttons cannot be selected any more, for example *Rennen starten* (start race) on a locked track. A button that turns grey
   while it is selected, for example *Speichern* (save), stays selected until you leave it. Grey buttons are as large as the others.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Good to know](docs/good-to-know.md#limits)
+- **Menu:** all tabs have the same look, in the style of the game. The open tab is yellow like the headings, the others are grey, and
+  short red lines stand between them.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
 - **Menu:** a button below the tabs of *Erweitert* and *Herausforderung* stays selected when *Q* or *E* switches the tab.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
 - **Achievements:** *Kopf an Kopf* replaces *Tempo 200 %*: win a race against a single computer

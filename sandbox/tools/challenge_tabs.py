@@ -68,7 +68,7 @@ def tab0(g):
 
 
 def tabs(g):
-    """Which tab is shown active (orange, not grey), from the tab items' texts."""
+    """Which tab is shown active (a heading, not grey), from the tab items' texts."""
     its = C.items(g)
     base = tab0(g)
     return [GREY not in its[base + k][2] for k in range(P.CH_TABS)] if len(its) >= base + P.CH_TABS else None
@@ -477,15 +477,15 @@ def run(g, out):
     open_page(g)
     level = (P.PAGE_LV, P.CHL_ITEM_TAB0 + P.CH_TAB_LEVEL, P.CH_TAB_LEVEL, 0, P.CH_LEVELS[0][0])
     check("'Herausforderung' opens the tab Level, selected, level 1 drawn", where(g) == level and g.u32(P.CH_LEVEL) == 1, repr(where(g)))
-    check("its tabs in the same places", [C.item_x(g, P.CHL_ITEM_TAB0 + n) for n in range(P.CH_TABS)] == list(P.CH_X_TABS))
+    xs = [C.item_x(g, P.CHL_ITEM_TAB0 + n) for n in range(P.CH_TABS)]
     key(g, "right")
     F.show(g, "the challenge page")
     g.shot(os.path.join(out, "1_open.png"))
     check("right: page 22h on the tab Täglich, selected, today's challenge drawn",
           where(g) == (P.PAGE_CH, P.CH_ITEM_DAILY, P.CH_TAB_DAILY, day, P.challenge_daily_seed(day))
           and i32(g, P.CH_ACTIVE) == 1, repr(where(g)))
-    check("the tabs side by side at CH_Y_TABS, then Seed eingeben, Speichern, Weiter, Zurück",
-          [C.item_x(g, n) for n in range(P.CH_TABS)] == list(P.CH_X_TABS)
+    check("the tabs side by side at CH_Y_TABS, in the same places as on Level, then Seed eingeben, Speichern, Weiter, Zurück",
+          xs == sorted(xs) and all(abs(C.item_x(g, n) - x) < 1 for n, x in enumerate(xs))
           and [round(y) for _, y, _ in C.items(g)[:P.CH_TABS]] == [P.CH_Y_TABS] * P.CH_TABS
           and [t for t, _, _ in C.items(g)[:P.CH_TABS + 4]] == [1] * (P.CH_TABS + 4), repr(C.items(g)[:P.CH_TABS + 4]))
     # 2. right / left on the tab row

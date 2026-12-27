@@ -107,7 +107,7 @@ def emit_level_page(a):
     close = (NAME + 4,)
     add_text(a, TXT_LV_MEDALS, [(52,), (PRESET,), close, (56,), (TRACK,), close, (60,), (44,), close], "[esp+48]", None, CHL_X_TIME)
     near(a, f"lv_build_time_next:; inc edi; cmp edi,{CHL_ROWS}; jb lv_build_time",
-         f"mov eax,{TXT_CH_TITLE}; call tune_title; mov ecx,[esi+0x134]; add ecx,{CHL_ITEM_TAB0 * MENU_ITEM_SIZE}; mov edx,{TAB_X_KEYS[0]}; call tab_keys_label; call hot_hint",
+         f"mov eax,{TXT_CH_TITLE}; call tune_title; mov eax,{PAGE_LV}; call tab_place; call hot_hint",
          f"call lv_next; mov {SEL},eax; add esp,{FRAME}; popad; ret 4")
 
     # eax = a medal (lv_medal; other bits: none): eax -> its opening colour tag, edx -> the closing one. Every colour closes, a grey

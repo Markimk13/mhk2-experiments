@@ -46,7 +46,18 @@ NOT_SELECTABLE = {
         "TXT_CH_P_DAILY", "TXT_CH_P_DAILY_NONE", "TXT_CH_P_RANDOM", "TXT_CH_P_DRAW", "TXT_CH_P_MEDALS", "TXT_CH_VALUES", "TXT_CH_TOP"],
 }
 # Its arrows are its own, at full size; the menu's go to <marker> tags too small to see (texts.py).
-SCALED_SPECIAL = {K.TXT_RES_PAGE, K.TXT_MODE_PLAYERS, K.TXT_MODE_PLAYERS + 1, K.TXT_MODE_PLAYERS_OFF, K.TXT_MODE_PLAYERS_OFF + 1}
+SCALED_SPECIAL = {K.TXT_RES_PAGE}
+
+
+class TabLook(unittest.TestCase):
+    def test_rows(self):
+        # every page with tabs once; only Rennmodus has the lines below, both as wide as the tabs
+        self.assertEqual(sorted(row[0] for row in K.TAB_LOOK), sorted([K.PAGE_MODE, *K.TAB_ITEM0, K.PAGE_CH, K.PAGE_LV, K.PAGE_CHL]))
+        for page, _, count, _, line, top, bottom, gap, line2 in K.TAB_LOOK:
+            self.assertEqual((line, line2), (K.MODE_Y_LINE_TABS, K.MODE_Y_LINE_BACK) if page == K.PAGE_MODE else (0, 0))
+            self.assertEqual(count, 2 if page == K.PAGE_MODE else 4)
+            self.assertLess(top, bottom)
+            self.assertGreaterEqual(gap, 65)              # a » and the upright line with its clear space on each side
 
 
 def not_selectable():

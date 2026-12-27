@@ -338,7 +338,7 @@ def main():
         m = re.match(r"\s*\"?(\d+)\"?[;,\t]\s*(.*)", line)
         if m:
             n, text = int(m.group(1)), plain(m.group(2).strip('"; \r\n').split('";"')[0])
-            if P.TXT_TAB0 <= n < P.TXT_TAB0 + 4 or P.TXT_CH_TAB <= n < P.TXT_CH_TAB + 4:
+            if P.TXT_TAB0 <= n < P.TXT_TAB0 + 4 or P.TXT_CH_TAB <= n < P.TXT_CH_TAB + 4 or P.TXT_MODE_PLAYERS_OFF <= n < P.TXT_MODE_PLAYERS_OFF + 2:
                 TAB_NAMES.add(text)
             if n == P.TXT_BACK:
                 WAY_OUT.add(text)

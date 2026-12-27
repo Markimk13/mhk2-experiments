@@ -527,7 +527,6 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_tptaken", 4), ("km_tplab", 4), ("km_tpsec", 4), ("km_tpwon", 4), ("km_tprace", 4),        # the last try has beaten the first player's time; the race state
             ("km_racenext", 4), ("km_racesel", 4),                     # behind the finish line: the place that "Nächstes Level" starts (0: no such button); 1: it is selected
             ("km_mode2", 4), ("km_modeit", 4),    # Rennmodus: 0 one player, 1 two; the item chosen last (0: none)
-            ("km_modetx", 4),                     # ... the text its picker has now
             ("km_tpghost", 4), ("km_tpfile", 4 * len(TPR_FIELDS)),     # the phantom's file (1, 2); the open round as its file has it
             ("km_lrt", 4),                # how long left or right is held (float, s)
             ("km_lrrate", 4),             # the rate of left and right in this frame (float, s)
@@ -688,3 +687,17 @@ HOT_VALUES = tuple(hot_values(row) for row in range(1, ROW_ROWS + 1)) \
 HOT_LISTS = tuple(dict.fromkeys(HOT_VALUES))          # each list once
 HOT_ROWS = tuple((sum(len(v) for v in HOT_LISTS[:HOT_LISTS.index(values)]), len(values)) for values in HOT_VALUES)   # (first, number)
 assert [row for row in range(1, ROW_ROWS + 1) if not HOT_VALUES[row - 1]] == [ROW_PERCHAR, ROW_ITEM_PERITEM]
+
+# The rows of tabs (payload/tab_look.py): page, item of the first tab, count, items from one to the next, the y of the line below them (0: none), the top and the
+# bottom of the upright lines between them, the gap between two tabs, the y of a second line as long as the first one. Only Rennmodus has
+# lines below, a pair with the one above "Zurück" (user 2026-12-27). The line is the game's (line.png, TAB_LINE_H high with its empty
+# edges) and goes TAB_LINE_PAD beyond the first and the last tab.
+MENU_LINE_TEX = 0xEC                                                 # menu: the texture line.png
+TEXT_RECT, FONT_SET, STR_FONT_WHITE = 0x004908F0, 0x0048E760, 0x00596398      # the text renderer: (rect*, text) in pixels, (font); "30px_white"
+TAB_LINE_H, TAB_LINE_PAD = 8, 4.0
+TAB_GAP, TAB_GAP_MODE = 65.0, 84.0             # room for the » « of a selected tab beside the upright line (Rennmodus: at full size)
+TAB_X_KEYS = 60.0                              # the middle of "Q / E" in front of the first tab's left end
+TAB_LOOK = ((PAGE_MODE, MODE_ITEM_PLAYERS, 2, MODE_ITEM_TAB2 - MODE_ITEM_PLAYERS, MODE_Y_LINE_TABS, 168.0, 197.0, TAB_GAP_MODE, MODE_Y_LINE_BACK),
+            *((page, item0, TABS_N, 1, 0.0, TAB_Y + 6.0, TAB_Y + 29.0, TAB_GAP, 0.0) for page, item0 in TAB_ITEM0.items()),
+            *((page, item0, CH_TABS, 1, 0.0, CH_Y_TABS + 6.0, CH_Y_TABS + 29.0, TAB_GAP, 0.0)
+              for page, item0 in ((PAGE_CH, CH_ITEM_LEVEL), (PAGE_LV, CHL_ITEM_TAB0), (PAGE_CHL, CHL_ITEM_TAB0))))

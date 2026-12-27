@@ -184,7 +184,7 @@ over a stretch of a track. You choose a driver and a preset of the tuning class,
 48 fixed challenges, and a bronze medal opens the next one. It also has 24 levels that are new each month. *Daily* (*Täglich*) gives the same challenge to
 all players on one day, and your best run of the day becomes the phantom. *Save* (*Speichern*)
 keeps a challenge to play it
-again later. With *2 players* (*2 Spieler*) at the top of *Race Mode*, two players drive the same stretch one after the other for points. → [Challenges](docs/challenges.md)
+again later. On the tab *2 players* (*2 Spieler*) of *Race Mode*, two players drive the same stretch one after the other for points. → [Challenges](docs/challenges.md)
 
 ![challenge page](screenshots/18-challenge-page.png)
 

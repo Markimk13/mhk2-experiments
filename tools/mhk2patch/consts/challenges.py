@@ -100,14 +100,14 @@ CHL_ITEM_SEED, CHL_ITEM_DELETE, CHL_ITEM_NEXT, CHL_ITEM_BACK = range(CHL_ROWS, C
 # The tab row (1.14, user 2026-12-14: "they should be 3 tabs, täglich first and pre-selected"):
 # Level (since #45, the first one) | Täglich | Zufall | Gespeicherte on top of the challenge pages. Page 22h shows Täglich and
 # Zufall (its items 0..3 are the tabs), the list page 23h the last and page 30h the first (there the tabs follow Zurück, so the rows keep
-# their item numbers). The active tab is orange, the others grey; the selection shows » «.
+# their item numbers). The active tab is a yellow heading, the others grey; the selection shows » «.
 CH_TAB_LEVEL, CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST = range(4)
 CH_TABS = 4
-CH_X_TABS = (-250.0, -115.0, 30.0, 205.0)
 CHL_ITEM_TAB0 = CHL_ITEM_BACK + 1             # the list page's tabs
 CHL_ITEM_DRIVER = CHL_ITEM_TAB0 + CH_TABS      # ... and the row of the driver (none on an empty list)
 TXT_CH_TAB, TXT_CH_TAB_ON = 1287, 1291        # 1287..1290 the tabs, 1291..1294 the active one (730..735 until there were four)
-CH_TAB_SCALE, CH_TAB_GREY, CH_TAB_ORANGE = 0.8, "160 160 160 255", "255 170 0 255"
+CH_TAB_SCALE, CH_TAB_GREY = 0.8, "160 160 160 255"
+CH_TAB_FONT = "30px_redoutline"               # the open tab of every row of tabs: the game's headings, yellow with a red outline
 # The question before a delete or an overwrite (issue #22): page 26h, built for CONF_KIND. Item 0
 # "Ja, löschen" / "Ja, überschreiben", item 1 "Abbrechen" (selected), then what it is about (the
 # challenge's lines, or the slot and its values) and the question as the title.
@@ -160,17 +160,19 @@ CH_SWAP = (0x10, 0x1C, 0x20, 0x4C, 0x58) + tuple(0x2E4C + 4 * k for k in range(8
 # the 60 FPS switch, player 1's character, the eight tuning values (TUNE_VALUES)
 # The menu: page 4 ("Rennmodus"). The game's items: 0 the label "Ein Spieler", 1 Zeitfahren, 2 Meisterschaft, 3 the label "Zwei Spieler",
 # 4 Duell, 5 Meisterschaft, 6 Zurück, 7..9 the lines, 10 the title; its input goes by these numbers (1, 2, 4, 5: game mode 0..3). The patch
-# (1.14, #45): item 0 is the picker "1 Spieler" / "2 Spieler" (km_mode2), item 3 the button "Herausforderung", and of the game's two pairs
+# (1.14, #45): item 0 is the tab "1 Spieler", item 11 (behind the game's own) the tab "2 Spieler" (km_mode2: the open one), item 3 the button "Herausforderung", and of the game's two pairs
 # only the one of the choice shows, in the same places; the other pair is empty labels. "Herausforderung" opens the challenge pages, or
 # for two players page 31h. There "Weiter" starts the race with the game's own start (0x4122E0).
 PAGE_MODE, PAGE_CH = 4, 0x22
 MODE_ITEM_PLAYERS, MODE_ITEM_CH, MODE_ITEM_LINE = 0, 3, 8
+MODE_ITEM_LINE_TABS, MODE_ITEM_TAB2 = 7, 11      # the game's line below "Ein Spieler" (hidden: payload/tab_look.py draws both lines, as wide as the tabs), the second tab
 MODE_ITEMS = ((1, 2), (4, 5))                    # the game's pair for one player, for two
 MODE_ITEM_BACK, MODE_ITEM_LINE_BACK = 6, 9
 MODE_Y = (230, 275, 320)                         # the pair, Herausforderung
+MODE_Y_TABS, MODE_Y_LINE_TABS = 160, 205         # the tabs and the line below them, in the places of the game's label "Ein Spieler" and its line
 MODE_Y_LINE_BACK, MODE_Y_BACK = 381, 391         # as far below Herausforderung as the pair is below its line (the game: 510, 520)
-TXT_MODE_PLAYERS = 1310                          # 1310 "1 Spieler", 1311 "2 Spieler"
-TXT_MODE_PLAYERS_OFF = 1346                      # 1346, 1347: the same while the row is not selected, with smaller arrows
+TXT_MODE_PLAYERS = 1310                          # 1310 "1 Spieler", 1311 "2 Spieler": the open tab
+TXT_MODE_PLAYERS_OFF = 1346                      # 1346, 1347: the other one, grey
 # The two-player mode "Duell" (stock 285) is "Challenge" in the English game's text.csv, the name
 # of the patch's mode: the patch names it "Duel" (user, 2026-12-02)
 TXT_DUEL = 285

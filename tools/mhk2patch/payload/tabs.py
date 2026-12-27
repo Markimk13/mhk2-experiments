@@ -68,17 +68,7 @@ def emit_tabs_page(a):
     ins(a, f"jae tabs_build_items; call tab_built; lea eax,[edx+{TAB_ITEMS}]; call tour_hide", "tabs_build_items:")
     t_tour(a, TOUR_CHARS)
     ins(a, f"jae tabs_build_reset; call tab_built; lea eax,[edx+{TAB_RESET}]; call tour_hide", "tabs_build_reset:")
-    # the tabs that are there side by side, TAB_X_STEP apart, in the middle of the page
-    ins(a, f"call tab_built; imul edi,edx,{MENU_ITEM_SIZE}; add edi,{ITEMS}; xor eax,eax; xor ecx,ecx",
-        f"tabs_build_count:; cmp [edi],0; je tabs_build_none; inc eax", f"tabs_build_none:; add edi,{MENU_ITEM_SIZE}; inc ecx; cmp ecx,{TABS_N}; jb tabs_build_count",
-        f"dec eax; imul eax,eax,{-TAB_X_STEP // 2}; sub edi,{TABS_N * MENU_ITEM_SIZE}; xor ecx,ecx",
-        "tabs_build_x:; cmp [edi],0; je tabs_build_skip; push eax; fild [esp]; fstp [edi+0x24]; pop eax",
-        f"add eax,{TAB_X_STEP}", f"tabs_build_skip:; add edi,{MENU_ITEM_SIZE}; inc ecx; cmp ecx,{TABS_N}; jb tabs_build_x",
-        f"mov ecx,edi; sub ecx,{TABS_N * MENU_ITEM_SIZE}; mov edx,{TAB_X_KEYS[0]}; cmp [ecx],0; jne tabs_build_keys; add ecx,{MENU_ITEM_SIZE}; mov edx,{TAB_X_KEYS[1]}", "tabs_build_keys:; call tab_keys_label",
-        f"call hot_hint; call tab_built; pop eax; add eax,edx; mov {SEL},eax; pop edi; pop ebx; ret",
-        # "Q / E" edx units in front of the tab ecx (an item). Clobbers eax, ecx, edx.
-        f"tab_keys_label:; push edx; push [ecx+0x24]; push 0; fld [ecx+0x28]; fistp [esp]; pop edx; mov eax,{TXT_TAB_KEYS}; call tune_label; fld [esp]; fisub [esp+4]",
-        "fstp [esp]; pop eax; pop ecx; jmp. st_last_x")
+    ins(a, f"mov eax,[ebp+{at(a, 'km_tabpage')}]; call tab_place; call hot_hint; call tab_built; pop eax; add eax,edx; mov {SEL},eax; pop edi; pop ebx; ret")
 
     # The page of tab eax, the cursor on its tab. Keeps eax.
     ins(a, f"tab_go:; push eax; cmp eax,{TAB_ITEMS}; mov eax,{PAGE_ITEMS}; je tab_go_set; mov eax,{PAGE_RESET}; ja tab_go_set",

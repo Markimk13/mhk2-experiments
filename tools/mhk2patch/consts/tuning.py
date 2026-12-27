@@ -900,12 +900,11 @@ CHAMP_ITEMS_ALL = CHAMP_ITEM_ERW + 3        # the page's items with the button, 
 # The four tabs behind "Erweitert" (user 2026-12-21; payload/tabs.py): "Tuning" (PAGE_ERW, only in the tuning class),
 # "Gegner" (PAGE_OPP), "Items" (PAGE_ITEMS), "Strecke" (PAGE_RESET). Behind a page's own items (TAB_ITEM0): the four tabs, "Zufall",
 # "Standard" (of the open tab). PAGE_ERW: the row "Vorlage", "Alle Vorlagen", "Zurück", the "Am Limit" line (empty), the
-# explanation, the row's name, the title. The tabs that are there stand TAB_X_STEP apart around the middle.
+# explanation, the row's name, the title. The tabs that are there stand around the middle (tab_place).
 TAB_TUNE, TAB_OPP, TAB_ITEMS, TAB_RESET, TAB_RANDOM, TAB_STD = range(6)
 TABS_N = 4
-TAB_Y, TAB_X_STEP = 108, 160          # (four of them stay left of the logo's "2")
+TAB_Y = 108
 TAB_Y_ALL, TAB_X_ALL = 482, 150.0
-TAB_X_KEYS = 100, 130                 # "Q / E" that far in front of the middle of the first tab: "Tuning", a wider name ("Opponents")
 (ERW_ITEM_ROW, ERW_ITEM_LIST, ERW_ITEM_BACK, ERW_ITEM_LIMIT, ERW_ITEM_INFO, ERW_ITEM_NAME, ERW_ITEM_TITLE) = range(7)
 # The text's width in characters (erw_width): above ERW_LINE_WIDTH it takes two lines, the break at a space from
 # ERW_WRAP_EARLY before its middle on; with a list of changed values it has at most ERW_ROW_WIDTH, and

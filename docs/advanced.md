@@ -37,7 +37,7 @@ achievements. The game keeps its value, and the value counts again when you see 
 
 ![page Advanced](../screenshots/31-advanced.png)
 
-At the top are the tabs. The orange one is open. The page starts on *Opponents*. A text on each tab says what its settings do.
+At the top are the tabs. The yellow one is open. The page starts on *Opponents*. A text on each tab says what its settings do.
 
 | Tab | Content |
 | --- | --- |

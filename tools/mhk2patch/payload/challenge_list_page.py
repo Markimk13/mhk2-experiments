@@ -301,7 +301,7 @@ def emit_list_page(a):
     a.label("chl_build_title")
     a.raw("B8 " + _le(TXT_CH_TITLE), "mov         eax,%s" % _imm(TXT_CH_TITLE))   # a tab of the challenge page
     a.call("tune_title")
-    ins(a, f"mov ecx,[esi+0x134]; add ecx,{CHL_ITEM_TAB0 * MENU_ITEM_SIZE}; mov edx,{TAB_X_KEYS[0]}; call tab_keys_label; call hot_hint")
+    ins(a, f"mov eax,{PAGE_CHL}; call tab_place; call hot_hint")
     a.raw("81 C4 " + _le(CHL_FRAME), "add         esp,%s" % _imm(CHL_FRAME))
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")

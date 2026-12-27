@@ -223,8 +223,10 @@ def part_menu(g):
     g.write(g.gp + P.var_block(0), bytes(P.VAR_BLOCK))
     put(g, P.ITEM_PERITEM_VALUE, 0)
     # the challenges
-    g.page(0)
-    g.page(P.PAGE_MODE)
+    for two_ in (1, 0):
+        g.page(0)
+        F.players(g, two_)
+        look(g, "race mode: the tab %d" % (two_ + 1), P.PAGE_MODE)
     F.press(g, P.MODE_ITEM_CH)
     look(g, "challenge: the levels", P.PAGE_LV)
     F.press(g, P.LV_ITEM_LIST, wait=0.5)                # (Enter: nothing; right: the month)

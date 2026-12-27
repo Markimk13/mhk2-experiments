@@ -146,6 +146,12 @@ and 7700 bytes of data in a new section, `.mod200`.
   button and its line of values. A hook in the menu's drawing moves the picture. The game steps
   through the items of a page by their number. So a hook in front of the page's input handler
   puts the button, the tenth item, between the tracks and *Starte Meisterschaft* for ↑ and ↓.
+- **The look of the tabs** (1.14, `payload/tab_look.py`). The table `TAB_LOOK` has one row for each page with tabs: *Rennmodus*, the four pages of
+  *Erweitert* and the three of the challenges. The open tab has the game's font `30px_redoutline`, the others are grey (`TAB_ON`, `TAB_OFF` in `texts.py`).
+  `tab_place` runs when a page is built. It measures the texts with the game's text renderer (`0x4908F0`) and
+  puts the tabs side by side around the middle, with the gap `TAB_GAP` between any two. So the gaps are the same in both languages. It also adds *Q / E*.
+  `tab_lines` runs in each frame behind the items. It draws the game's `line.png` (menu +ECh), turned by a quarter, in the middle of
+  each gap. On *Rennmodus* it also draws the two long lines.
 - **Erweitert** (1.14, `payload/tabs.py`). The four tabs are four menu pages: 2Ch *Tuning*, 21h *Gegner*,
   28h *Items* and 2Fh *Strecke*. `sub_build` builds each one, and `tabs_build` adds the same seven items behind
   the page's own: the four tabs, *Zufall*, *Standardwerte* (`TAB_ITEM0`) and the labels *Q / E* and the hint of *R* and *Entf*. A tab that is not open is
@@ -614,10 +620,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 ## Challenges
 
 - **Menu.** The page *Rennmodus* (menu page 4) is built by the game from a table. After that, the
-  patch changes its two labels (`mode_build`). Item 0, *Ein Spieler*, becomes the arrow item *1 Spieler* / *2 Spieler* (its text brings its own two arrows, so they always show;
-  `mode_arrows` gives it a text with smaller ones while the row is not selected), and item 3, *Zwei Spieler*,
-  the button *Herausforderung*. The two buttons of the other choice become empty labels: items 4 and 5, or 1 and 2. So the item
-  numbers of the game's buttons stay the same, and its own input code still starts them. *Zurück* and the line above it move up, below the options. `km_mode2` holds the choice and `km_modeit` the
+  patch changes its two labels (`mode_build`). Item 0, *Ein Spieler*, becomes the tab *1 Spieler*, and item 3, *Zwei Spieler*,
+  the button *Herausforderung*. The tab *2 Spieler* is a new item behind the game's own, item 11. The two buttons of the other tab become empty labels: items 4 and 5, or 1 and 2. So the item
+  numbers of the game's buttons stay the same, and its own input code still starts them. *Zurück* moves up, below the options. The game's two lines are hidden, and `tab_lines` draws both as wide as the tabs. `km_mode2` holds the open tab and `km_modeit` the
   item chosen last. Both live only in memory. The button opens the new menu page 30h, the tab *Level*, or page 31h for two players. Its
   texts are 150 to 176 in `text-20.csv`.
 - **The stretch.** A seed is T × 100000 + r with T = 1 to 8 (1.14). T − 1 is the track. 0 is no seed, and 9 is
@@ -840,7 +845,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   challenge's lines. The patch looks at *menu down* on row 3 and *menu up* on row 0 before
   `Menu::Navigate`: with more entries, they move the first row shown instead.
 - **Tabs** (1.14). The pages 30h, 22h and 23h look like one page with four tabs (`ch_tabs`, texts 1287
-  to 1294: grey, and orange for the active tab, at y 116 and the x of `CH_X_TABS`). Page 22h has these
+  to 1294: grey, and the font of the headings for the active tab, at y 116; `tab_place` sets the x). Page 22h has these
   items: the tabs *Level*, *Täglich*, *Zufall*, *Gespeicherte*, then *Seed eingeben*, *Speichern* (a label once saved),
   *Weiter*, *Zurück*, the rows of the preset and the driver (labels on *Täglich*), and on *Zufall* the row of the choice and the three offers. The four buttons have the same places on all pages (`CH_X_BOTTOM`, `CH_Y_BOTTOM`, `CH_Y_BACK`). Its active tab is *Täglich* while a daily challenge is
   drawn, else *Zufall*. On 23h and 30h the tabs follow *Zurück*, so the rows keep their item numbers.

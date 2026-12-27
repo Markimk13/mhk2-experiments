@@ -1,7 +1,7 @@
 """The challenge of two players (Rennmodus: "2 Spieler", Herausforderung; 1.14, issue #45) in a sandbox game: two players, one after the other. No keyboard, focus or mouse.
 usage: challenge_two.py <build dir> <out dir> [--prepared] [prep] [mode] [look] [keys] [round] [clock] [finish] [done] [rule] [ends] [give] [killed1] [killed2] [save] [reset] [others] [mouse] [hud]     (German or English build)
 
-mode    the picker "1 Spieler / 2 Spieler" on Rennmodus: keys and mouse, the items of both choices, the game's own two, the way back.
+mode    the tabs "1 Spieler" | "2 Spieler" on Rennmodus: keys, Q / E and mouse, the items of both, the game's own two, the way back.
 look    pictures of the page in every phase, the question, the race, the result pages, the pause page.
 keys    the way of the keys over the page in each phase; Q / E do nothing; R / Entf; a typed seed.
 round   whole rounds: who starts, the same stretch and preset for both, each one's driver, player 1's phantom with player 1's driver for
@@ -1096,9 +1096,9 @@ def mouse(g):
 
 
 def mode(g):
-    """Rennmodus: the picker and the options of each choice."""
-    words = lambda s: " ".join(C.untag(s).split())            # (without the tags and the spaces around the small arrows)
-    label = lambda k: words(text(P.TXT_MODE_PLAYERS + k))
+    """Rennmodus: the two tabs and the options of each."""
+    label = lambda k, on: C.plain(text((P.TXT_MODE_PLAYERS if on else P.TXT_MODE_PLAYERS_OFF) + k))
+    TAB = (P.MODE_ITEM_PLAYERS, P.MODE_ITEM_TAB2)
     g.page(P.PAGE_MODE)
     time.sleep(0.5)
 
@@ -1108,33 +1108,51 @@ def mode(g):
     own_two = {0: P.MODE_ITEMS[0], 1: P.MODE_ITEMS[1]}
 
     def is_(n, what, sel=None):
+        """Tab n is open: a heading, the other one grey; its three options in the same places, "Zurück" below them, the game's own lines hidden."""
         want = list(zip((*own_two[n], P.MODE_ITEM_CH), P.MODE_Y))
-        check("%s: '%s', its three options in the same places" % (what, label(n)), words(raw(g)[0][2]) == label(n) and raw(g)[0][0] == 3 and sorted(shown()) == sorted(want)
-              and km(g, "km_mode2") == n and (sel is None or C.sel(g) == sel), repr((raw(g)[:7], C.sel(g))))
-    def arrows(what):
-        """The picker's text: large arrows while its row is selected, else small ones; "Zurück" and its line below the options."""
-        on = C.sel(g) == P.MODE_ITEM_PLAYERS
-        want = C.plain(text((P.TXT_MODE_PLAYERS if on else P.TXT_MODE_PLAYERS_OFF) + km(g, "km_mode2")))
         its = raw(g)
-        check("%s: %s arrows, 'Zurück' below the options" % (what, "large" if on else "small"), its[P.MODE_ITEM_PLAYERS][2] == want
-              and [round(its[k][1]) for k in (P.MODE_ITEM_LINE_BACK, P.MODE_ITEM_BACK)] == [P.MODE_Y_LINE_BACK, P.MODE_Y_BACK], repr((C.sel(g), its)))
-    is_(0, "the first start", 1)
-    arrows("the first start")
-    shot(g, "mode_1")
-    go = lambda *names: [TB.key(g, n) for n in names] and C.sel(g)
-    check("up and down go round all of them", [go("down") for _ in range(5)] == [2, P.MODE_ITEM_CH, 6, 0, 1] and [go("up") for _ in range(5)] == [0, 6, P.MODE_ITEM_CH, 2, 1], "%d" % C.sel(g))
-    for name in ["down"] * 5 + ["up"] * 5:
-        go(name)
-        arrows("%s to item %d" % (name, C.sel(g)))
-    for n, name in enumerate(("right", "right", "left", "left")):
-        g.write(g.menu + 0x148, struct.pack("<i", 0))
+        check("%s: tab %d open, its three options in the same places" % (what, n + 1), [its[TAB[k]][::2] for k in (0, 1)] == [(1, label(k, k == n)) for k in (0, 1)]
+              and sorted(shown()) == sorted(want) and [its[k][0] for k in (P.MODE_ITEM_LINE_TABS, P.MODE_ITEM_LINE_BACK)] == [0, 0] and round(its[P.MODE_ITEM_BACK][1]) == P.MODE_Y_BACK
+              and km(g, "km_mode2") == n and (sel is None or C.sel(g) == sel), repr((its, C.sel(g))))
+
+    def put(item):
+        g.write(g.menu + 0x148, struct.pack("<i", item))
         time.sleep(0.1)
+    go = lambda *names: [TB.key(g, n) for n in names] and C.sel(g)
+    CH, BACK_ = P.MODE_ITEM_CH, P.MODE_ITEM_BACK
+    is_(0, "the first start", 1)
+    shot(g, "mode_1")
+    put(1)
+    check("up and down go round all of them", [go("down") for _ in range(5)] == [2, CH, BACK_, TAB[0], 1] and [go("up") for _ in range(5)] == [TAB[0], BACK_, CH, 2, 1], "%d" % C.sel(g))
+    # left and right on a tab: the other one, round
+    put(TAB[0])
+    for n, name in enumerate(("right", "right", "left", "left")):
         go(name)
-        is_(1 - n % 2, name, 0)
-        arrows(name)
+        is_(1 - n % 2, name, TAB[1 - n % 2])
     go("right")
     shot(g, "mode_2")
-    check("2 players: down and up", [go("down") for _ in range(5)] == [4, 5, P.MODE_ITEM_CH, 6, 0] and go("up", "up") == P.MODE_ITEM_CH, "%d" % C.sel(g))
+    check("2 players: down and up", [go("down") for _ in range(5)] == [4, 5, CH, BACK_, TAB[1]] and go("up", "up") == CH, "%d" % C.sel(g))
+    # left and right below the tabs: nothing opens
+    for item in (4, CH, BACK_):
+        put(item)
+        for name in ("left", "right"):
+            go(name)
+            check("%s on item %d: the tab stays" % (name, item), km(g, "km_mode2") == 1, "%d" % C.sel(g))
+    # Q and E: the other tab; "Herausforderung" and "Zurück" stay selected, from the pair the selection goes to the tab
+    for bits, name in ((256, "Q"), (512, "E")):
+        for n in (0, 1):
+            for item in (TAB[n], own_two[n][0], own_two[n][1], CH, BACK_):
+                F.players(g, n)
+                put(item)
+                TB.tap(g, bits)
+                is_(1 - n, "%s from item %d" % (name, item), item if item in (CH, BACK_) else TAB[1 - n])
+    # Enter: on the open tab down, on the other one (only the mouse gets there) it opens
+    for n in (0, 1):
+        F.players(g, n)
+        press(g, TAB[n], wait=0.4)
+        is_(n, "Enter on the open tab", own_two[n][0])
+        press(g, TAB[1 - n], wait=0.4)
+        is_(1 - n, "Enter on the other tab", TAB[1 - n])
     # the game's own options, through its own input (the test build's one-shot floats do not reach them): its mode number, the next page, and back
     def enter(item, vk=0x0D):
         g.write(g.menu + 0x148, struct.pack("<i", item))
@@ -1145,7 +1163,7 @@ def mode(g):
         for k, item in enumerate(own_two[n]):
             F.players(g, n)
             enter(item)
-            check("'%s', item %d: game mode %d, page 8" % (label(n), item, 2 * n + k), (g.menu_state(), i32(g, g.gp + 0x1C)) == (8, 2 * n + k), "%02X %d" % (g.menu_state(), i32(g, g.gp + 0x1C)))
+            check("'%s', item %d: game mode %d, page 8" % (label(n, 1), item, 2 * n + k), (g.menu_state(), i32(g, g.gp + 0x1C)) == (8, 2 * n + k), "%02X %d" % (g.menu_state(), i32(g, g.gp + 0x1C)))
             for _ in range(3):
                 if g.menu_state() == P.PAGE_MODE:
                     break
@@ -1156,7 +1174,7 @@ def mode(g):
         for key in (1, 0):
             F.players(g, n)
             press(g, P.MODE_ITEM_CH, wait=0.6)
-            check("Herausforderung with '%s'" % label(n), g.menu_state() == page, "%02X" % g.menu_state())
+            check("Herausforderung with '%s'" % label(n, 1), g.menu_state() == page, "%02X" % g.menu_state())
             press(g, back, key=key, wait=0.6)
             is_(n, "back from it", P.MODE_ITEM_CH)
     enter(6)
@@ -1164,48 +1182,26 @@ def mode(g):
     g.page(P.PAGE_MODE)
     time.sleep(0.5)
     is_(1, "opened again")
-    # the mouse: hovering, a click on each arrow, on the button
+    # the mouse: hovering and a click on each tab, open or not, and on the button
     move, off, _, click = TB.mouse_tools(g)
-    y = (raw(g)[0][1] + 20) * 0.88
-    xs = {}
-    for x in range(200, 500, 6):
+    y = (P.MODE_Y_TABS + 20) * 0.88
+    spots = {t: [] for t in TAB}
+    move(344.0, (P.MODE_Y[1] + 20) * 0.88)
+    for x in range(100, 600, 4):
         move(float(x), y)
-        if C.sel(g) == 0:
-            xs[x] = 1
-    check("the mouse finds the picker", bool(xs), repr(sorted(xs)[:1] + sorted(xs)[-1:]))
-    for x in (min(xs) + 10, max(xs) - 12) * 2:                # (the arrows stand a little closer with "1 player")
-        n = km(g, "km_mode2")
-        move(float(x), y)
-        time.sleep(0.2)
-        click()
-        is_(1 - n, "a click at x %d" % x)
-    # from another row: the small arrows, to the same edges as the large ones, and the click on them
+        if C.sel(g) in spots:
+            spots[C.sel(g)].append(x)
+    check("the mouse finds both tabs, side by side", all(len(v) > 25 for v in spots.values()) and max(spots[TAB[0]]) < 344 < min(spots[TAB[1]]), repr({t: (v[:1], v[-1:]) for t, v in spots.items()}))
     for n in (0, 1):
-        off()
-        F.players(g, n)
-        reach = []
-        for large in (True, False):
-            hit = []
-            for x in range(240, 450):
-                if large:
-                    move(344.0, y)
-                else:
-                    move(344.0, (P.MODE_Y[1] + 20) * 0.88)
-                    time.sleep(0.04)
+        for k in (0, 1):
+            for x in (spots[TAB[k]][1], spots[TAB[k]][-2]):
+                off()
+                F.players(g, n)
                 move(float(x), y)
-                hit += [x] if C.sel(g) == 0 else []
-            reach.append((min(hit), max(hit)))
-        check("%d: the small arrows are as wide for the mouse as the large ones" % (n + 1), max(abs(p - q) for p, q in zip(*reach)) <= 4, repr(reach))
-        for x in (reach[0][0] + 4, reach[0][1] - 4) * 2:
-            off()
-            F.players(g, n)
-            move(344.0, (P.MODE_Y[1] + 20) * 0.88)
-            time.sleep(0.2)
-            arrows("the mouse on another row")
-            move(float(x), y)
-            click()
-            is_(1 - n, "a click on the small arrow at x %d" % x)
-            arrows("... clicked")
+                time.sleep(0.2)
+                check("the mouse over tab %d opens nothing" % (k + 1), km(g, "km_mode2") == n and C.sel(g) == TAB[k], "%d %d" % (km(g, "km_mode2"), C.sel(g)))
+                click()
+                is_(k, "a click on tab %d at x %d with tab %d open" % (k + 1, x, n + 1))
     off()
     F.players(g, 1)
     move(344.0, (P.MODE_Y[2] + 20) * 0.88)

@@ -42,6 +42,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
                          the settings per item (draw, strengths, hit times), "Liegezeit" of placed items
     variants             the variants of each item: their storage, their values in the race, their steps
     pics                 pictures on the menu's pages
+    tab_look             the places of a page's tabs, the lines between and below them
     challenge_levels     the levels and the levels of the month: their times, which are open
     challenge_level_page the tab Level
     challenge_list_keys  the input that the tabs Level and Gespeicherte have in common
@@ -61,7 +62,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
 from . import (
     advanced, changes, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_two, challenge_two_page, challenges, chars_list, classes, common, data,
     debug_hud, finish_times, gegner_ach, highscores, hud, items, items_list, kart_size, laps, limit, list_slots, logo, menu,
-    grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, race_state, stats,
+    grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, race_state, stats, tab_look,
     stats_finish, stats_pages, tabs, tour, tuning_input, tuning_pages, update_check, variants, variants_page, water)
 from ..asm import Asm, emit_table
 from ..consts import HSV_ALL, KART_MEM, section_size
@@ -156,7 +157,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     stats_pages.emit_input(a)
     challenge_pages.emit_draw(a)
     challenge_pages.emit_pages(a)
-    challenge_pages.emit_mode_arrows(a)
+    challenge_pages.emit_mode_tab(a)
     challenge_pages.emit_rows(a)
     challenge_pages.emit_offers(a)
     challenge_pages.emit_input(a)
@@ -250,6 +251,8 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     grid.emit_grid(a)
     grid.emit_key_step(a)
     pics.emit_pics(a)
+    tab_look.emit_tab_place(a)
+    tab_look.emit_tab_lines(a)
     variants_page.emit_vars_page(a)
     variants_page.emit_vars_input(a)
     variants_page.emit_vars_rename(a)
@@ -266,6 +269,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     data.emit_debug_data(a)
     data.emit_challenge_data(a)
     data.emit_menu_data(a, version, hsv_all)
+    tab_look.emit_data(a)
     tour.emit_tour_data(a)
     logo.emit_logo_data(a)
     # the writable section behind the code (KART_SECTION, added by patch_exe)

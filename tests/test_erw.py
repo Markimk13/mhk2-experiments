@@ -24,8 +24,6 @@ class Erw(unittest.TestCase):
                              (5, K.OPP_Y_GAP, K.TUNE_Y_INFO["opp"]), (4, K.OPP_Y_GAP, K.OPP_Y_INFO_ON)):
             self.assertEqual(y + 5 - (K.TUNE_Y0 + (rows - 1) * K.TUNE_Y_STEP + gap + 35), 16)
             self.assertGreaterEqual(K.TAB_Y_ALL + 8 - (y + 21 + 4 * 23), 16)
-        # the tabs side by side on the page
-        self.assertLess(400 + (K.TABS_N - 1) * K.TAB_X_STEP // 2 + 50, 695)      # clear of the logo
         self.assertGreaterEqual(K.TUNE_Y_BACK - K.TAB_Y_ALL, 40)
         # the championship page: the picture, the button with up to four lines of 28 units (four: the picture smaller), the walkthrough's
         # goal, the game's line at 505

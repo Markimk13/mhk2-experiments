@@ -779,9 +779,8 @@ assert all(len(TEXTS[lang]["presets"]) == len(TUNE_PRESETS) and len(TEXTS[lang][
 
 
 # A line of less height (the game drops an empty one): the gap on the pause page between the kart and "Gegner"
-# The picker of the players on Rennmodus, and an arrow of it at 65 %: the spaces beside it fill the width of a large one.
-MODE_PICKER = "%s <font 30px_redoutline>%s</font> %s<scale 0.01><marker><marker></scale>"
-MODE_ARROW = "<valign center><scale 0.57> </scale><scale 0.65><color 255 170 0 255>%s</color></scale><scale 0.57> </scale></valign>"
+# A tab: the open one in the font of the game's headings, the others grey
+TAB_ON, TAB_OFF = "<font %s>%%s</font>" % CH_TAB_FONT, "<color %s>%%s</color>" % CH_TAB_GREY
 PAUSE_GAP = "<scale 0.2><br><color 0 0 0 0>.</color></scale>"
 
 
@@ -996,14 +995,14 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_CH_SAVE, t["ch_save"]), (TXT_CH_SAVED, "<color %s>%s</color>" % (CH_TAB_GREY, t["ch_saved"])),
         (TXT_CH_LIST, t["ch_list"]), (TXT_CHL_TITLE, title % t["chl_title"]),
     ] + [
-        # the tab row of the challenge pages: grey, the active tab orange; the selection's » « at
+        # the tab row of the challenge pages: the active tab as a heading, the others grey; the selection's » « at
         # the tabs' scale (<marker>)
-        (base + k, "<scale %s><marker> <color %s>%s</color> <marker></scale>" % (CH_TAB_SCALE, color, t[name]))
-        for base, color in ((TXT_CH_TAB, CH_TAB_GREY), (TXT_CH_TAB_ON, CH_TAB_ORANGE))
+        (base + k, "<scale %s><marker> %s <marker></scale>" % (CH_TAB_SCALE, look % t[name]))
+        for base, look in ((TXT_CH_TAB, TAB_OFF), (TXT_CH_TAB_ON, TAB_ON))
         for k, name in enumerate(("lv_tab", "ch_daily", "ch_random", "ch_list"))
     ] + [
-        (base + k, "<scale %s><marker> <color %s>%s</color> <marker></scale>" % (CH_TAB_SCALE, color, t[name]))
-        for base, color in ((TXT_TAB0, CH_TAB_GREY), (TXT_TAB_ON0, CH_TAB_ORANGE))
+        (base + k, "<scale %s><marker> %s <marker></scale>" % (CH_TAB_SCALE, look % t[name]))
+        for base, look in ((TXT_TAB0, TAB_OFF), (TXT_TAB_ON0, TAB_ON))
         for k, name in enumerate(("tuning", "opp", "items", "resets"))
     ] + [
         # <marker>: the menu puts its » « there for the selected row (fn 0x411300), so they take the
@@ -1033,10 +1032,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
         *((TXT_TP_HUD_LEFT + k, name) for k, name in enumerate(t["tp_hud"])), *((TXT_TP_HUD_BEAT + k, "<scale 0.5>%s</scale>" % (t["tp_player"] % (k + 1))) for k in range(2)),
         *((n, "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % t[k]) for n, k in ((TXT_RACE_AGAIN, "race_again"), (TXT_RACE_DONE, "tp_end"), (TXT_RACE_PAIR[1][0], "ch_next"))),       # (as a selected button, with its » «)
         *((n, "<scale 0.8>%s</scale>" % t[k]) for (_, n), k in zip(TXT_RACE_PAIR, ("race_again", "ch_next"))),                   # (as one that is not)
-        # the picker: "[ ]" are the arrows of a selected row, here they always stand there; the menu's own pair goes into the tiny tags
-        *((TXT_MODE_PLAYERS + k, MODE_PICKER % ("[", name, "]")) for k, name in enumerate(t["mode_players"])),
-        # not selected: smaller arrows in the middle of the places of the large ones
-        *((TXT_MODE_PLAYERS_OFF + k, MODE_PICKER % (MODE_ARROW % "[", name, MODE_ARROW % "]")) for k, name in enumerate(t["mode_players"])), *((TXT_TP_R_TIME + k, "<scale 0.8>%s</scale>" % name if k else name) for k, name in enumerate(t["tp_r"])),
+        # the tabs of Rennmodus: the open one, the other one
+        *((base + k, "<marker> %s <marker>" % (look % name)) for base, look in ((TXT_MODE_PLAYERS, TAB_ON), (TXT_MODE_PLAYERS_OFF, TAB_OFF)) for k, name in enumerate(t["mode_players"])),
+        *((TXT_TP_R_TIME + k, "<scale 0.8>%s</scale>" % name if k else name) for k, name in enumerate(t["tp_r"])),
         (TXT_TP_P_HEAD, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % t["tp_p"], t["tp_p_head"])),
         # the tab Level: the list and the pager (arrow items), how far, the rows
         (TXT_LV_LIST, "<scale 0.6><marker> %s 1-%d <marker></scale>" % (t["lv_tab"], LV_LEVELS)), (TXT_LV_LIST_MONTH, "<scale 0.6><marker> %s <marker></scale>" % t["lv_month"]),

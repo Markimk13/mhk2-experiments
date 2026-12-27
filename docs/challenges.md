@@ -11,7 +11,7 @@ challenges to play them again later. Two players can also drive against each oth
 ## Where to find it
 
 Open *Main Menu → Race Mode → Challenge* (*Hauptmenü → Rennmodus → Herausforderung*). It is the
-third button below *1 player* (*1 Spieler*). With *2 players* (*2 Spieler*) at the top of *Race Mode*, the same button opens the
+third button on the tab *1 player* (*1 Spieler*). On the tab *2 players* (*2 Spieler*), the same button opens the
 challenge for [two players](#two-players). You need nothing to unlock it.
 
 ![challenge page](../screenshots/18-challenge-page.png)
@@ -19,7 +19,7 @@ challenge for [two players](#two-players). You need nothing to unlock it.
 ## How to use it
 
 The page has four tabs at the top: *Levels* (*Level*), *Daily* (*Täglich*), *Random* (*Zufall*) and *Saved list*
-(*Gespeicherte*). The chosen tab is orange, the others are grey. The page opens on *Levels*.
+(*Gespeicherte*). The open tab is yellow, the others are grey. The page opens on *Levels*.
 
 1. Choose a tab with ← and →, with *Q* and *E*, or click it. *Levels* shows the [levels](#levels) and the
    [levels of the month](#levels-of-the-month), *Daily* shows the challenge of the day, *Random* draws
@@ -279,7 +279,7 @@ the same stretch. Seeds of version 1.13 and earlier do not work any more.
 Two players can play a challenge on one PC. You drive one after the other, on the same stretch and with the
 same preset. Each player has 1:30 minutes and as many tries as fit into them. The best time counts.
 
-Open *Main Menu → Race Mode* (*Hauptmenü → Rennmodus*). Choose *2 players* (*2 Spieler*) at the top with ← and →, or click one of the arrows beside it.
+Open *Main Menu → Race Mode* (*Hauptmenü → Rennmodus*). Choose the tab *2 players* (*2 Spieler*) at the top with ← and →, with *Q* and *E*, or click it.
 Then press Enter on *Challenge* (*Herausforderung*).
 
 ![two players](../screenshots/37-two-players.png)
