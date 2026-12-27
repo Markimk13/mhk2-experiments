@@ -1189,6 +1189,26 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
 - **Unchanged**, compared before and after: the draws, 2500 dailies, the offers, the 50 levels of that time, 36 months of stretches, every other pair. The mechanism for a pair without medals (lap 0) stays in the code;
   `challenge_presets.py nomedal` sets a 0 in the running game, `pairs` checks the three seeds.
 
+## Best times and phantoms per driver, the second phantom (1.14, #45, 2026-12-27, package 4)
+
+User: "wie aufwändig ist es, die bestzeiten und phantome pro fahrer zu speichern und dann, falls abweichend, 2 phantome anzuzeigen und oben rechts unter bestzeit noch die vom fahrer noch mit
+anzuzeigen? nur bei challenges", then "mit aufnehmen"; later also for the time trial.
+
+- **Rules.** The line and the second phantom are there only when the best time is another driver's and the chosen one has an own time. Medals and unlocking count the best time of all drivers. None in
+  *Täglich* (fixed driver) and with two players. The best time of a file from before belongs to its driver (`CH_BESTCHAR`).
+- **Store** (`payload/challenge_drivers.py`): `drivers1.dat`, entries of `CHL_FIELDS` (seed, preset, driver, time; `chl_key | driver`), phantoms `driver-<seed>-<preset>-<driver>.mhk2`. `dr_load` (end of
+  `chl_find` / `lv_find`) -> `km_drv`; `dr_run` in `ch_promote` before the best time changes; the best time of another driver goes into the store only when it is about to be beaten. Times faster than
+  `CH_BEST` are ignored (their list is gone).
+- **Life.** `dr_drop` when *Löschen* or a month's place written over takes a challenge out of a list and neither `challenges4.dat` nor `levels1.dat` has it any more. Not saved random ones: `km_cudrv` in
+  memory and `driver-current-<driver>.mhk2`, for the challenge that `chal-current` belongs to (`km_cuseed`, `km_cukey`); *Speichern* moves them (`dr_save`). New: such a challenge keeps its best time when
+  the player changes the preset or draws another one and comes back, until a run of another challenge is finished.
+- **Line** (`dr_hud`, 0x4197A4): the code of the best time's line runs once more with `km_drhud`; y 80, with gold 60; texts 1348..1354. "Schneemann" at scale 0.5 ran into the time: longer than 9 letters
+  get 0.45. The challenge pages do not show the times per driver yet.
+- **Second phantom** (`payload/second_phantom.py`): a second recorder ("phantom replay 2") and a second car with 2 in Car+2ACh (the first one has 1, the game only asks for 0). `PH2_CALLS` are all the
+  game's calls for the first recorder. The race start runs the game's own code for the phantom's car (0x409910) once more when the best time is another driver's; without a recording (`km_ph2on` 0) the
+  car is not drawn (0x42E60E) and has no dot (0x433FD2, the only place where the game reads gp+54h).
+- **Tools:** `challenge_drivers.py`, `phantom_two.py` (**results, 1.14-pre275:** both cars 0.000 units off their recordings, one frame behind the clock as the single one, also after 3 restarts and across Nächstes Level; 30 races in one game: 0.29 / 0.31 / 0.34 MB a race with no / one / two phantoms, so the growth is the game's own; 1001 -> 974..993 FPS at the 1000 FPS cap. Time trial (1.14-pre276, `driver_trial.py`): both exact too, 15 races with a restart each 153 -> 167 MB, flat at the end).
+
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
 
 Built point by point in sub-sessions; a point that is built has its own section. Online is only 2.0.
