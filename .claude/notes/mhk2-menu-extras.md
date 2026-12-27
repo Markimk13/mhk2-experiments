@@ -1195,7 +1195,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 
 User: "ausgegraute buttons sollten generell keinen focus bekommen", "ausnahme sind die noch nicht geschafften achievements, dort will man ja sehen, was man schaffen muss". Commit 49f827e.
 
-- A grey button is a **label (type 0)**: Menu::Navigate, the hover and `nav_move` skip it. Most were labels already (locked classes, *Gesperrt*, *Lade Phantom Kart*, V1.1 data).
+- A grey button is a **label (type 0)**: Menu::Navigate, the hover and `nav_move` skip it. Most were labels already (locked classes, *Gesperrt*, V1.1 data).
 - Three were not: *Rennen starten* on a locked track (page 7; `track_nav` in place of Navigate at 0x41DF10 sets the type each frame), *Starte Meisterschaft* (page 0Ch;
   `champ_start` in place of AddButton at 0x41BD53), *Gespeichert* on the result page (`ch_save_text`).
   `grey_text` knows the game's grey by the start of the text (`<color 128 128 128 255>`, 0x597520).
