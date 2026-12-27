@@ -63,6 +63,7 @@ paths:
   where you need it (`tdisp(a, "pick_tab")`), or make it a constant in `consts/`.
 - Keep each `emit_` function below about 300 lines. Split it at a routine's first comment.
 
+- A row of tabs: a row in `TAB_LOOK` (`consts/menu.py`), the texts from `TAB_ON` / `TAB_OFF`, `call tab_place` (eax = page) at the end of the page's build. The places, the lines and *Q / E* come from there.
 - A picture on a page of the menu: `payload/pics.py`. Ask for the raster with `pic_tex` each time the page is built, draw it with
   `pic_draw` from the hook `menu_pics`. Never keep a raster over a race. The drivers' and tracks' pictures: from the menu's own
   pointers (`MENU_DRIVER_PICS`, `MENU_TRACK_PICS`), as `ch_lines` does.

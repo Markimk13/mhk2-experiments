@@ -1160,7 +1160,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - **Q and E switch the tab** (user: "was machen dort andere spiele?": Q / E on a keyboard, LB / RB on a pad): `TAB_KEYS`, `km_tabkey` for one frame, tests with
   REP_INJ bits 8 and 9. The label *Q / E* is the last item of its page: on page 22h it stood behind the tabs first and moved the
   numbers of *Speichern* and the rest. It stands 100 units in front of the middle of *Tuning* and 130 in front of the others
-  (`TAB_X_KEYS`), because *Opponents* with the cursor's arrows reached it.
+  (`TAB_X_KEYS`), because *Opponents* with the cursor's arrows reached it. Since 2026-12-27 `tab_place` measures the tabs and puts it 60 in front of the first one's left end.
 - **Q and E keep the button** (user 2026-12-23): on *Zufall*, *Standardwerte* or *Weiter* the cursor stays on it (`tab_nav`, ebx = the button;
   `TAB_NEXT` = the item of *Weiter* per page, `tab_next`), on *Weiter* when the new tab lacks it. No state of the walkthrough hides one of
   them today; that branch was tested by changing the type it compares with in the game's memory. The challenge tabs: `ch_keep`, [[mhk2-challenges]].

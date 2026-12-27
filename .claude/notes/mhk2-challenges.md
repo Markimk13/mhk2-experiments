@@ -562,7 +562,7 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
 - **Since point 5 of the rework four tabs** (*Level* first, page 30h, preselected; texts 1287..1294; items on page 22h one higher): "The tab Level". Below: the three of the first build.
 - **Two pages that look like one.** Page 22h shows the tabs *Täglich* and *Zufall*, page 23h
   *Gespeicherte*; both build the same tab row (`ch_tabs`, eax = the active tab): three buttons
-  at y `CH_Y_TABS` 116, x `CH_X_TABS` -200/0/200, texts 730..732 (grey 160, `<scale 0.8>` with
+  at y `CH_Y_TABS` 116, x -200/0/200 (since 2026-12-27 `tab_place` sets the x and the active one is a yellow heading), texts 730..732 (grey 160, `<scale 0.8>` with
   `<marker>`) and 733..735 (the active one, orange 255 170 0); the selection adds » « and the
   game's red-orange. Both pages have the title *Herausforderung* (TXT_CHL_TITLE is unused since).
   Why two pages and not one: the list's build and input (its item numbers, scrolling, CHL_PREV,
@@ -1036,7 +1036,7 @@ Test: `challenge_two.py <build> <out> [look] [keys] [round] [clock] [ends] [save
 - **Page 4** (`mode_build`, `mode_update`): the game's item 0 (label "Ein Spieler") is the arrow item *1 Spieler* / *2 Spieler*, item 3 ("Zwei Spieler") the button *Herausforderung*. The pair of the other
   choice (1, 2 or 4, 5) are empty labels at the same places. The game's own handler (0x41D701 inside `PAGE_UPDATE_MAIN`) runs first and still starts 1, 2, 4, 5 by number: game mode gp+1Ch = 0..3, page 8. It ignores
   0 and 3. Up and down go by `grid_target`, because item 3 stands below 4 and 5. `km_mode2` (choice) and `km_modeit` (item) live only in memory.
-- **The picker is yellow** (user: "kann der 1/2 spieler picker trotzdem gelb bleiben, also so wie vorher?"): its texts 1310, 1311 stand in `<font 30px_redoutline>`, the font of the game's headings. The
+- **The picker is yellow** (tabs in the same font since 2026-12-27, "The tabs in the style of the game"; user: "kann der 1/2 spieler picker trotzdem gelb bleiben, also so wie vorher?"): its texts 1310, 1311 stand in `<font 30px_redoutline>`, the font of the game's headings. The
   selection's orange tint does not reach that font, so the text stays yellow when selected. The two arrows, drawn in the menu's own font, show the selection.
 - **`PAGE_UPDATE_MAIN` needs ecx = menu.** Without it the page moved the selection of nothing and lost keys; the first test run found it.
 - **Race state** (update 0x4067B0; edi = state): phase +118h: 0 the camera before the countdown (Enter starts), 1 countdown, 2 race, 3 way out, 4 behind the finish (+138h = 4.0 s, then a fade of about 2 s), 5 result pages.
@@ -1068,12 +1068,28 @@ User: "von level 1 auf 2 etc. direkt springen können, auch bei monat/gespeicher
 - **Tests**: `challenge_next.py`. In the tools, `F.way_out(g)` is the way out's item (2 or 4) and `F.result_press` presses it: item 4 is a button of the patch and reads
   "menu select" itself (MENU_INJ), `Game.select` does not reach it.
 
+## The tabs in the style of the game (1.14, #45, 2026-12-27)
+
+- **User:** "ich sehe, dass 1/2 spieler jetzt ziemlich ähnlich zu tabs ist"; "ja als tabs, genau mir ging es drum den stil des originals beizubehalten, also ggf. trotzdem mit der linie unten und falls möglich
+  auch linien zwischendrin". After test pictures: "option A, waagerechte linie nur bei 1/2 spieler, weil dort sie auch unten nochmal vorkommt. bei den anderen 2 pages kommt sie unten ja nicht vor und würde
+  für mein gefühl auch die seite nicht verbessern".
+- **One look for all rows of tabs** (`payload/tab_look.py`, table `TAB_LOOK` in `consts/menu.py`: *Rennmodus*, the four pages of *Erweitert*, 22h, 23h, 30h). Texts: `TAB_ON` (font `30px_redoutline`, yellow
+  also when selected, only the » « show the selection) and `TAB_OFF` (grey 160) in `texts.py`.
+- **`tab_place`** (eax = page, at the end of a page's build) measures the texts as the mouse does (`TEXT_RECT` 0x4908F0 with the font set by 0x48E760, the renderer's +34h = 2 for centred, put back to 0) and
+  sets the x of the tabs: the same gap everywhere (`TAB_GAP` 65, `TAB_GAP_MODE` 84), around the middle, and "Q / E" 60 in front. There are no fixed x any more (`CH_X_TABS`, `TAB_X_STEP` are gone). The open
+  font is a trace wider: the tabs move by up to 0.4 units from tab to tab, less than a pixel.
+- **`tab_lines`** (from `menu_pics`, each frame): the game's `line.png` (menu +ECh, raster at +10h) turned by a quarter in the middle of each gap. On *Rennmodus* also the line below the tabs and the one above
+  *Zurück*, both as wide as the tabs; the game's own two (items 7 and 9) are hidden (type 0).
+- **Rennmodus:** item 0 is the tab *1 Spieler*, item 11 (added behind the game's title) *2 Spieler*. Left / right on a tab come from `NAV_PEND` (the nav hook has taken the key before `tune_pressed`); Q / E keep
+  *Herausforderung* and *Zurück*; Enter on the open tab goes down. `km_modeit` 0 means none: the first button of the pair is selected (`mode_build_first`; item 0 is a button now, so its type no longer says so).
+- **Tests:** `tabs_look.py` (pictures of each row, `gaps`), `challenge_two.py mode`, `menu_markers.py` (both tabs of *Rennmodus*). The test window has 688 x 528 pictures; `--res 800x600` does not start there.
+
 ## Two players, third round: the arrows, the green light, the boo, Überspringen, the end (1.14, #45, 2026-12-25)
 
 - **User:** "können die pfeile dort immer da sein, dass man sieht, dass man was auswählen kann?"; "1:30 sollten erst beim ersten start beginnen, wenn man auch losfahren kann. falls keine neue bestzeit
   (bzw. spieler 2 noch nicht spieler 1 geschlagen), sollte booh statt klatschen am ende kommen"; "kann dafür auch ein Überspringen button angezeigt werden? sobald spieler 2 die zeit von spieler 1
   geschlagen hat, sollte direkt beendet sein".
-- **The arrows**: texts 1310, 1311 are `[ <font ...>1 Spieler</font> ]<scale 0.01><marker><marker></scale>`, as the page number of the result pages. The font draws "[" and "]" as ◀ ▶. The selection tints them
+- **The arrows** (gone since the tabs of 2026-12-27; `mode_arrows` and `km_modetx` do not exist any more): texts 1310, 1311 were `[ <font ...>1 Spieler</font> ]<scale 0.01><marker><marker></scale>`, as the page number of the result pages. The font draws "[" and "]" as ◀ ▶. The selection tints them
   orange. Not selected (user: "die pfeile bei 1/2 spieler sollten orange aber kleiner sein wenn nicht ausgewählt"), the row has the texts 1346, 1347 (`TXT_MODE_PLAYERS_OFF`): the arrows at 65 %, orange by a tag,
   between spaces of 0.57 that fill the width of a large one, so the yellow text stays in its place and the mouse finds the row at the same edges (within 3 pixels of 688). `mode_arrows` (from `mode_build` and in each frame from
   `mode_update`) changes the text when the state does (`km_modetx`). A click works in both states, because hovering selects the row first.
