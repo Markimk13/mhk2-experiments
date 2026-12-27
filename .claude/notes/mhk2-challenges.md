@@ -475,7 +475,7 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   3 Speichern (button; label "Gespeichert" once saved; empty label before a draw, so item numbers
   never change), 4 Weiter (y 480, x -150/150), 5 Zurück. Item x = MenuItem+24h, set after the
   buttons (`item_float`); hit-testing and the » « markers follow it.
-- **Page 23h (list)** (1.14: 4 rows from y 156, count at 256, the tab row as items 8..10, the buttons in another order, *Spielen* is *Weiter*: see "The buttons of the tabs" below): rows
+- **Page 23h (list)** (8 rows since package 5, see "Lists in groups of 8" at the end; 1.14 before: 4 rows from y 156, count at 256, the tab row as items 8..10, the buttons in another order, *Spielen* is *Weiter*: see "The buttons of the tabs" below): rows
   0..5 (y 96 + 26k, scale 0.6), 6 Spielen, 7 Löschen, 8 Seed eingeben
   (y 510), 9 Zurück (550), then "n von m" (252), the challenge lines via `ch_lines` with
   `CH_LINES_DY` = 30, the title. CHL_TOP/SEL/COUNT/PREV at CH_DATA+98h..A4h. A row that gets the
@@ -576,10 +576,10 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
   into `ch_update_daily`: the page opens with today's challenge drawn and armed, the tab
   selected. A tab chosen (`ch_tab_go`, ecx = tab) → Täglich `ch_update_daily`, Zufall
   `ch_update_random` (a new seed every time; Enter on the active tab since 2026-12-24: see "Enter on the active tab"), Gespeicherte
-  `ch_update_list` (CHL_TOP = CHL_SEL = 0, newest entry drawn, page 23h, its tab selected). The
+  `ch_update_list` (the newest entry, since package 5 the last of the list, drawn, page 23h, its tab selected). The
   selection stays on the tab after a switch (before 1.14 a draw selected *Weiter*); `ch_build`
   still selects *Weiter* when it is built with a challenge drawn (after *Speichern*, after a seed).
-- **Page 23h**: rows 0..3 (`CHL_ROWS` 4, y 156 + 26k; 6 rows from y 96 before), 4 Spielen,
+- **Page 23h** (old numbers: since package 5 rows 0..7, the rest 4 higher): rows 0..3 (`CHL_ROWS` 4, y 156 + 26k; 6 rows from y 96 before), 4 Spielen,
   5 Löschen, 6 Seed eingeben, 7 Zurück, 8..10 the tabs (`CHL_ITEM_TAB0`, behind Zurück so the rows
   keep their numbers), then the labels. "n von m" at 256, the lines with `CHL_LINES_DY` 30 as
   before. *Zurück* and Esc leave to page 4 like 22h (`chl_update_back` → `ch_update_back`:
@@ -876,8 +876,8 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 ## The tab Level (1.14, point 5 of the challenge rework, #45, 2026-12-24)
 
 - **Three lists on page 30h** (`payload/challenge_level_page.py`, `lv_build`, `lv_update`): the 48 levels, the 24 levels of the month and those of the month before (`km_lvlist` 0..2, since 1.14-pre267; before 50 levels and 30 stretches in two lists; kept while the game
-  runs). Tabs *Level* | *Täglich* | *Zufall* | *Gespeicherte* (`CH_TAB_*` = 0..3, texts 1287..1294); the challenges open on *Level*, its tab selected. Items 0..12 as page
-  23h (rows, buttons, tabs, driver), 13 the list (arrow item), 14 the pager (for the mouse; there is no wheel in the menu), 15..17 the offers of a month's level.
+  runs). Tabs *Level* | *Täglich* | *Zufall* | *Gespeicherte* (`CH_TAB_*` = 0..3, texts 1287..1294); the challenges open on *Level*, its tab selected. Items 0..16 as page
+  23h (8 rows, buttons, tabs, driver), 17 the list (arrow item), 18 the pager (arrow item), 19..21 the offers of a month's level.
 - **The table** `CH_LEVELS` (consts/levels.py): one line per level, seed and preset name. To re-sort: move lines, run the unit tests, put the new number into `LEVELS_CRC`
   (test_challenges.py), look at `level_table.py`. The tests want: 48 different stretches, presets with sure medals on the track, no track twice in a row, 6 packs of 8 with each track once.
 - **The packs** (1.14-pre267, `test_table_packs`): in every pack the tracks come as Moorhuhn X, Winter, Insel, Ägypten, Fabrik, Bergwerk, Burg, Sumpf. Level n of a track is its n-th by difficulty in the
@@ -886,7 +886,7 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 - **How they were picked**: by the recorded computer races (`runs/medals`): 90 % shape error of the pair at most 7.3 %, not in `CH_PRESET_OUT`, bronze at least 10 % slower than the
   best pass, silver 0.95 to 1.13 of the fastest tenth, at least 4 passes. Stretches get longer and faster with the number. 575846 (level 21, 30 in the first table) was chosen by hand. The table is below.
 - **Open** (`lv_scan`; `challenge_levels_open()` in Python): the first, one with a medal, the one behind a medal, all with *Alles freigeschaltet*. So a level with a medal stays open after a
-  re-sort. A locked one: grey, *Gesperrt* in place of the time and of *Weiter*, the reason in place of the best time, no *Speichern*.
+  re-sort. A locked one: grey, *Gesperrt* in place of the time and of *Weiter*, the reason in the place of *Speichern* (package 5).
 - **The times** (`payload/challenge_levels.py`): `data\Phantom\levels1.dat`, the entry format of `challenges4.dat`: day 0 = a level, C0000000h | month = a month's level (80000000h before 1.14-pre267, so old entries never match); the field of the
   track = the number of the phantom file. Phantoms `level-<seed>-<preset>.mhk2` (one per level) and `month-<1..48>-<1..3>.mhk2`: its number is `challenge_month_slot` = ((month & 1) * 24 + k) * 3 + offer. Both belong to seed + preset, so a moved line keeps
   its time. `settings.dat`, `challenges4.dat` and `DAY4` are unchanged.
@@ -1123,11 +1123,10 @@ nicht freigeschalten", "nein, immer auf wiederholen" (the first item of the resu
 User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs gleich funktionieren bei gleichen sachen", then "ja angleichen" to a table. Commit eaf8f05 (1.14-pre258).
 
 - **Heights**: one set in `consts/challenges.py`: `CH_Y_TABS`, `CH_Y_HEAD` (choice of the list, pager), `CH_Y_STATUS`, `CH_Y_ROW0` / `CH_Y_ROW_STEP`, `CH_Y_CHOICE` (*Auswahl*, only Zufall), `CH_Y_PRESET`
-  (preset or offers), `CH_Y_DRIVER`, `CH_Y_SEED` / `CH_X_SEED` (seed or date, small and grey beside the driver), `CH_Y_VALUES`, `CH_Y_MEDALS`, `CH_Y_BEST`, `CH_PICS`, `CH_MAP_RECT`. *Level* has the least room and sets them.
+  (preset or offers), `CH_Y_DRIVER`, `CH_Y_SEED` / `CH_X_SEED` (seed or date, small and grey beside the driver), `CH_Y_VALUES`, `CH_Y_MEDALS`, `CH_Y_BEST`, `CH_PICS`, `CH_MAP_RECT`. *Level* has the least room and sets them (new order and numbers in package 5).
   Pages 22h, 23h, 26h, 30h, 31h take them; `ch_lines` has no offset any more. All `*_LINES_DY`, `CHL_Y_*`, `LV_Y_*`, `LV_PIC_DRIVER`, `LV_X_OFFERS`, `TP_Y_OFFERS` are gone. Unit test: `test_heights`.
 - **Labels**: what cannot be changed is `ch_row_label` (no arrows, no focus): preset and driver on Täglich, the preset of a level and of a saved entry.
-- **Lists**: `payload/challenge_list_keys.py`, `list_input(a, p, page, tab)` writes the input of 23h (`chl_`) and 30h (`lv_`) from ten small routines per page. Left / right go by four, stop at the ends and
-  go round only from there. Down from the tab and up from the driver lead to the entry chosen; the list no longer jumps to its top. Pager `ch_pager` (item 14), "1-4 von 10", on both.
+- **Lists**: `payload/challenge_list_keys.py`, `list_input(a, p, page, tab)` writes the input of 23h (`chl_`) and 30h (`lv_`) from ten small routines per page. Left / right go to the same row of the group before or behind (`ch_group`, package 5). Down from the tab and up from the driver lead to the entry chosen; the list no longer jumps to its top. Pager `ch_pager` (item 18), "◀ 9-16 von 48 ▶", on both.
   `lv_count` is `lv_total` now, `lv_arrow` is `ch_arrow`.
 - **After a race** *Weiter* is selected on every tab (Gespeicherte had the row); on a locked level *Zurück*.
 - **Kept different, with a reason**: down from the tab *Level* goes to the choice of the list first (Gespeicherte has none); Enter on a level of the month goes to its offers, on every other row to *Weiter*;
@@ -1136,7 +1135,23 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
   The result shows the top speeds of both drivers, "ca. 182 / 180 km/h", one number if equal (`tp_top_text`, `TXT_CH_TOP_TWO` 1276; `tune_top_of` in `limit.py`: the speed for character ecx).
 - **Test**: `challenge_layout.py` (pictures of every page, the heights read from the menu, a sheet). `--res 680x382` is a wide window that starts; 1280x720 and 1360x768 do not reach the menu.
 - **Trap**: the menu picks its background at random after each race. With Winter the textures `snow.bmp` and `Tanne_UV.bmp` are loaded; `challenge_pics.py race` ignores them.
-- Free text ids (1.14-pre270): 1209, 1221, 1222, 1239, 1242, 1261, 1319, from 1348 on. Taken since: 1306 (package 3), 1315, 1316, 1345 (`TXT_RACE_PAIR`).
+- Free text ids (1.14-pre270): 1209, 1221, 1222, 1239, 1242, 1261, 1319, from 1359 on. Taken since: 1306 (package 3), 1315, 1316, 1345 (`TXT_RACE_PAIR`).
+
+## Lists in groups of 8, the saved ones with numbers (1.14, #45, 2026-12-27, package 5)
+
+- **User:** "kann man auch die gespeicherten in 8er gruppen darstellen?", "daher immer 1-8, 9-16, 17-24 etc. zusammen anzeigen, bei rechts +8 bleibt es dann auf derselben zeile";
+  "gespeichert sollte auch hochgezählt werden, sodass es wie bei den leveln dargestellt werden kann (challenge page und pause page), wenn ein normales level gespeichert wird, bekommt es im pause menu beide labels".
+- **Layout** (all five pages): tabs 116, preset or offers 146, driver 174 with the seed beside it, values 204, head of the list 268, 8 rows from 294 step 22, medal times 476, buttons 508, *Zurück* 550. The driver's picture is
+  right of the preset, the track's left of the list, the map below. The line of the best time (446) is only on Täglich, Zufall and the question before *Löschen*: a list has it in the row. *Auswahl* 290. Two players: points 318, status 362, reset 400, lines 436 / 466.
+- **Rows** (`payload/challenge_rows.py`): a page fills `km_rows` (`CHL_ROW_SIZE` bytes per row: number, track, colour tag, preset, time), `ch_rows` makes the buttons (items 0..7), `ch_row_cells` the other columns as labels. The button's text ends with invisible
+  letters (`CHL_ROW_FILL`), so the mouse has the whole row; tools that read a row must take them out. `ch_rows_look` (from `menu_pics`) makes the chosen row's name green when the cursor is elsewhere, orange under it.
+- **Groups** (`ch_group`; `challenge_group` in model.py): left / right go to the same row of the next group, in a shorter last one to its last row. Menu rule 16: two groups turn over, more stop at both ends. Up from the first row leads to the group before. *Vorlage*, *Fahrer* and the choice of the list stop at both ends too (`ch_row_input`, `lv_update_list`): no sound, no new page.
+- **Numbers**: *Gespeicherte* is in the order of the file, so 1 is the oldest, a new one is the last and the numbers close up after *Löschen*. Opening the tab selects the newest. `ch_names` makes the name for the pause page: "Level 9, Gespeichert 2", also when a saved
+  one only has a level's seed and preset (`lv_which`); a saved day is "Gespeichert 3, Täglich: 30.11.2026".
+- **Fault found on the way**: Enter on the chosen offer moved to the driver, and the page read the same press again there. `ch_offer_input` now answers "taken".
+- **Enter on *Fahrer*** is down on every page (rule 4); with two players it leads to *Punkte zurücksetzen*.
+- **Tests**: `challenge_layout.py` parts `lists` (0, 1, 8, 9, 128 entries, last groups, locked) and `pause` (the names). **Traps**: a test build's "menu select" is gone after the first read, so where a row and the page both read Enter only `TB.real_press` shows the
+  truth. The tools patch their build folder from the source tree: do not change the patcher while one runs, and give each its own copy.
 
 ## Behind the finish line, giving up, looking back (1.14, #45, 2026-12-26, package 2)
 

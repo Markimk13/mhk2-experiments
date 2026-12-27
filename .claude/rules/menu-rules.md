@@ -30,8 +30,8 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
 15. The tabs of *Erweitert* have *Weiter*, the edit pages *Zurück*. Decided 2026-12-27: "weiter heisst es hier vor allem weil es
     danach auch auf meisterschaft starten springt".
 16. A picker ◀ ▶ with two options turns over; with three or more it stops at both ends, for keys and clicks, so that holding
-    the key always leads to the end. Tabs go round. Decided 2026-12-27 ("ja so machen"). Not yet so everywhere: the challenge
-    pages and the highscore pages are being changed.
+    the key always leads to the end. Tabs go round. Decided 2026-12-27 ("ja so machen"). The challenge pages follow it since package 5: the
+    preset, the driver, the choice of the list, its groups. The highscore pages are being changed.
 17. One grey, the game's 128 128 128, for everything off or locked; 200 200 200 for explanations. Decided 2026-12-27
     ("ok"). Not built yet (the patch still has 150 and 160, `CH_TAB_GREY`): first a test picture of the tabs for the user.
 
