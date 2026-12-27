@@ -261,7 +261,7 @@ versions stay.
   A turn that has begun always counts, also when you leave the race or close the game.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** behind the finish line, Enter or a click on *Rennen wiederholen* (repeat race) starts the race again at once. Your time, medal and
-  phantom are already saved.
+  phantom are already saved. When the next level is open, *Nächstes Level* (next level) is beside it: choose with left and right.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** the result page and the pause page have the button *Nächstes Level* (next level). It starts the next level,
   level of the month or saved challenge at once. While the next level is locked, it is grey.

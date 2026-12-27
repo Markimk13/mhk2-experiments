@@ -1031,7 +1031,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_TP_RESET, "<valign center> <scale 0.7><marker> %s <marker></scale> " % t["tp_reset"]),
         (TXT_TP_CONF_TITLE, title % t["tp_conf"][0]), (TXT_TP_CONF_INFO, "<scale 0.7>%s</scale>" % t["tp_conf"][1]),
         *((TXT_TP_HUD_LEFT + k, name) for k, name in enumerate(t["tp_hud"])), *((TXT_TP_HUD_BEAT + k, "<scale 0.5>%s</scale>" % (t["tp_player"] % (k + 1))) for k in range(2)),
-        *((n, "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % t[k]) for n, k in ((TXT_RACE_AGAIN, "race_again"), (TXT_RACE_DONE, "tp_end"))),       # (as a selected button, with its » «)
+        *((n, "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % t[k]) for n, k in ((TXT_RACE_AGAIN, "race_again"), (TXT_RACE_DONE, "tp_end"), (TXT_RACE_PAIR[1][0], "ch_next"))),       # (as a selected button, with its » «)
+        *((n, "<scale 0.8>%s</scale>" % t[k]) for (_, n), k in zip(TXT_RACE_PAIR, ("race_again", "ch_next"))),                   # (as one that is not)
         # the picker: "[ ]" are the arrows of a selected row, here they always stand there; the menu's own pair goes into the tiny tags
         *((TXT_MODE_PLAYERS + k, MODE_PICKER % ("[", name, "]")) for k, name in enumerate(t["mode_players"])),
         # not selected: smaller arrows in the middle of the places of the large ones

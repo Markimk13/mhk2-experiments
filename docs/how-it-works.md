@@ -673,6 +673,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   *Rennen wiederholen* then, and `race_tick` reads "menu select" (Enter, Space, the left mouse button). A press jumps to the restart of
   the pause page (0x406A39). The frame of the finish has already booked everything. In the first 0.5 s nothing happens, because Space also fires a power-up.
   `race_again` says if two players have another try. If not, the button is *Fertig* and only ends the wait. The game's fade of 2 s follows.
+  With one player, `race_pick` asks `ch_after` in that first 0.5 s for the next one of the list. When it is open, *Nächstes Level* shows too (`km_racenext`, `km_racesel`). "menu left" and
+  "menu right" choose. The game reports them only in the frame of the press, for a gamepad's stick too, so a direction that you still hold does nothing. The press calls `ch_after_press`,
+  as the result page does, and leaves the race (0x406A5D).
 - **An open round** (1.14). A turn that has begun counts. `tp_return` ends it after every way out of the race and after *Aufgeben*. `tp_store` writes the
   round to `data\Phantom\two-round.dat` (13 dwords, `TPR_FIELDS`) at each start of a race, after a better time and at the end of a turn. `tp_load`
   reads it when the page opens for the first time after a start of the game. A turn that still ran is over then.

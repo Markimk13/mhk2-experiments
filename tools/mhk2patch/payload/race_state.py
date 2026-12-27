@@ -1,5 +1,5 @@
 """The race state's own rules (1.14, #45): the rear view during the countdown, no control behind the finish line, and in a
-challenge "Rennen wiederholen" in place of the wait there; with two players also the clock of the turn.
+challenge "Rennen wiederholen" (and "Nächstes Level") in place of the wait there; with two players also the clock of the turn.
 
 Phases of the race state (+118h): 0 the camera before the countdown, 1 the countdown, 2 the race, 3 the way out, 4 behind the
 finish, 5 the result pages.
@@ -48,7 +48,9 @@ def emit_race_tick(a):
     a.call(REAR_POLL)
     a.label("race_tick_ch")
     t_active(a)
-    near(a, f"je race_tick_out; mov [ebp+{m('km_tprace')}],edi; mov eax,[edi+{RACE_PHASE}]; cmp [ebp+{m('km_tp')}],0; jne race_tick_two; cmp eax,4; jne race_tick_out; call race_press; jne race_tick_out",
+    near(a, f"je race_tick_out; mov [ebp+{m('km_tprace')}],edi; mov eax,[edi+{RACE_PHASE}]; cmp [ebp+{m('km_tp')}],0; jne race_tick_two; cmp eax,4; jne race_tick_out; call race_pick; call race_press; jne race_tick_out; cmp [ebp+{m('km_racesel')}],0; je race_tick_again",
+         # "Nächstes Level", as on the result page: the way out of the race, the challenge page starts it
+         f"mov eax,[ebp+{m('km_racenext')}]; mov [ebp+{m('km_chnextk')}],eax; call ch_after_press; jmp race_tick_leave",
          "race_tick_again:; popad")                                         # as "Rennen wiederholen" of the pause page
     a.jmp(RACE_REPEAT)
     # Two players: the clock. The time is up before the green light: no new try, the turn ends (RACE_LEAVE).
@@ -62,6 +64,15 @@ def emit_race_tick(a):
          "race_tick_page:; cmp eax,5; jne race_tick_out; call tp_page_left",
          "race_tick_out:; popad; cmp [edi+0x118],ebp")                       # displaced
     a.jmp(RACE_TICK_BACK)
+    # One player behind the finish line (edi = the race state): is there a next one that is open (ch_after)? Asked until the buttons show, when
+    # everything of the race is booked; "Rennen wiederholen" is selected then. After it "menu left" / "menu right" select: the game reads both
+    # only in the frame of the press, the stick too, so a direction held since before the finish does nothing. Clobbers eax, ecx, edx.
+    near(a, f"race_pick:; cmp [edi+{RACE_FINISH_WAIT}],{f32(RACE_FINISH_TIME - RACE_PRESS_GUARD)}; jle race_pick_keys; mov [ebp+{m('km_racesel')}],0; call ch_after; cmp edx,{TXT_CH_NEXT_LOCKED}; jne race_pick_open",
+         f"xor eax,eax; race_pick_open:; mov [ebp+{m('km_racenext')}],eax; ret", f"race_pick_keys:; cmp [ebp+{m('km_racenext')}],0; je race_pick_out; call race_button; je race_pick_out")
+    for sel, name in enumerate((STR_MENU_LEFT, STR_MENU_RIGHT)):
+        t_lea(a, "eax", name)
+        near(a, f"call tune_pressed; jne race_pick_not{sel}; cmp [ebp+{m('km_racesel')}],{sel}; je race_pick_not{sel}; mov [ebp+{m('km_racesel')}],{sel}; call pick_sound", f"race_pick_not{sel}:")
+    ins(a, "race_pick_out:; ret")
     # "Equal": the button behind the finish line is there (race_button) and Enter or a click presses it (edi = the race state). Keeps eax.
     near(a, "race_press:; push eax; call race_button; je race_press_no")
     t_lea(a, "eax", STR_MENU_SELECT)
@@ -79,17 +90,23 @@ def emit_race_tick(a):
     t_active(a)
     near(a, f"je race_hud_out; pushad; sub esp,0x80; mov ebx,ecx; cmp [ebp+{m('km_tp')}],0; je race_hud_button",
          f"call tp_left; test eax,eax; je race_hud_up; call tp_left_ms; push edx; push eax; push {TXT_TP_HUD_LEFT}; lea eax,[esp+12]; push eax; call tune_printf; add esp,16; jmp race_hud_draw",
-         f"race_hud_up:; push {TXT_TP_HUD_LAST}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8", f"race_hud_draw:; mov eax,esp; mov edx,[ebp+{m('tp_hud_y')}]; call race_hud_text",
+         f"race_hud_up:; push {TXT_TP_HUD_LAST}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8", f"race_hud_draw:; mov eax,esp; mov edx,[ebp+{m('tp_hud_y')}]; xor ecx,ecx; call race_hud_text",
          f"race_hud_button:; mov edi,[ebp+{m('km_tprace')}]; test edi,edi; je race_hud_done; cmp [edi+{RACE_PHASE}],4; jne race_hud_done; call race_button; je race_hud_done",
-         f"mov ecx,{TXT_RACE_AGAIN}; call race_again; jne race_hud_marks; mov ecx,{TXT_RACE_DONE}", "race_hud_marks:")
+         f"cmp [ebp+{m('km_tp')}],0; jne race_hud_single; cmp [ebp+{m('km_racenext')}],0; jne race_hud_pair",
+         f"race_hud_single:; mov ecx,{TXT_RACE_AGAIN}; call race_again; jne race_hud_one; mov ecx,{TXT_RACE_DONE}", f"race_hud_one:; xor esi,esi; mov edx,{f32(RACE_BTN_Y)}; call race_hud_btn; jmp race_hud_done", "race_hud_pair:")
+    for sel, ((on, off), x) in enumerate(zip(TXT_RACE_PAIR, RACE_PAIR_X)):
+        near(a, f"mov ecx,{on}; cmp [ebp+{m('km_racesel')}],{sel}; je race_hud_pair{sel}; mov ecx,{off}", f"race_hud_pair{sel}:; mov esi,{f32(x)}; mov edx,{f32(RACE_PAIR_Y)}; call race_hud_btn")
+    ins(a, "race_hud_done:; add esp,0x80; popad", "race_hud_out:; ret")
+    # The button with the text id ecx, its middle at esi, edx (floats of 800 x 600, x from the middle of the picture), ebx = the y scale. Clobbers
+    # eax, ecx, edx, esi, edi.
+    ins(a, "race_hud_btn:; sub esp,0x80; push edx")
     for mark in (STR_MARK_RIGHT, STR_MARK_LEFT):
         t_lea(a, "eax", mark)
         ins(a, "push eax")
-    near(a, f"push ecx; lea eax,[esp+12]; push eax; call tune_printf; add esp,16; mov eax,esp; mov edx,[ebp+{m('race_btn_y')}]; call race_hud_text",
-         "race_hud_done:; add esp,0x80; popad", "race_hud_out:; ret")
-    # eax = a text, edx = its y (a float of 600), ebx = the y scale: drawn in the middle. Clobbers eax, ecx, edx, esi, edi.
-    ins(a, "race_hud_text:; push eax; push ebx; fld [esp]; push edx; fmul [esp]; pop edx; fstp [esp]")
+    ins(a, "push ecx; lea eax,[esp+16]; push eax; call tune_printf; add esp,16; pop edx; mov ecx,esi; mov eax,esp; call race_hud_text; add esp,0x80; ret")
+    # eax = a text, ecx, edx = its x from the middle and its y (floats of 800 x 600), ebx = the y scale. Clobbers eax, ecx, edx, esi, edi.
+    ins(a, "race_hud_text:; push eax; push ebx; fld [esp]; push ecx; fmul [esp]; fstp [esp]; fld [esp+4]; push edx; fmul [esp]; pop edx; fstp [esp+4]")
     a.call(HUD_FONT)
-    ins(a, "mov ecx,eax; mov edi,eax; pop edx; pop eax; mov esi,[edi+0x34]; mov [edi+0x34],2; push edx; push 0; push eax")         # +34h: 2 in the middle
+    ins(a, "mov ecx,eax; mov edi,eax; pop esi; pop edx; pop eax; push [edi+0x34]; mov [edi+0x34],2; push edx; push esi; push eax")         # +34h: 2 in the middle
     a.call(HUD_DRAW_TEXT)
-    ins(a, "mov [edi+0x34],esi; ret")
+    ins(a, "pop eax; mov [edi+0x34],eax; ret")

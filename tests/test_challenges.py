@@ -500,6 +500,17 @@ class TwoPlayers(unittest.TestCase):
         from mhk2patch import consts as c
         self.assertEqual((c.RACE_FINISH_TIME, c.RACE_PRESS_GUARD), (4.0, 0.5))
 
+    def test_button_pair(self):
+        """"Rennen wiederholen" and "Nächstes Level" behind the finish line: the same words as elsewhere, orange with its marks when selected, else white."""
+        from mhk2patch import consts as c
+        from mhk2patch.texts import text_overrides
+        for lang, again in (("de", "Rennen wiederholen"), ("en", "Repeat Race")):
+            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            for (on, off), words in zip(c.TXT_RACE_PAIR, (again, texts[c.TXT_CH_NEXT])):
+                self.assertEqual(texts[on], "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % words)
+                self.assertEqual(texts[off], "<scale 0.8>%s</scale>" % words)
+        self.assertEqual(len({n for pair in c.TXT_RACE_PAIR for n in pair}), 4)
+
     def test_layout(self):
         from mhk2patch import consts as c
         # the save: behind CH_MODE, inside the highscore row of the daily best time

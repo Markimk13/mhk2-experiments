@@ -486,7 +486,7 @@ RESULT_ITEM_NEXT, RESULT_ITEM_OUT = 2, 4             # (3 is the line)
 RESULT_Y_NEXT = (410, 450, 490, 550)                 # the four buttons
 RESULT_Y_LINE = 540
 RESULT_LINES_UP = 30
-TXT_CH_NEXT = 1314               # "Nächstes Level", for a level of the month and a saved challenge too (1315, 1316: free)
+TXT_CH_NEXT = 1314               # "Nächstes Level", for a level of the month and a saved challenge too (1315, 1316: TXT_RACE_PAIR)
 TXT_CH_NEXT_LOCKED = 1318        # "Nächstes Level", grey
 # The same button on the pause page (0Bh; 0Ah without "Neustart"): in place of the way out, which moves down (added behind the title).
 PAUSE_ITEM_WAY = {0x0A: 5, 0x0B: 6}
@@ -594,6 +594,9 @@ RACE_PHASE, RACE_FINISH_WAIT, RACE_MENU = 0x118, 0x138, 0x144
 # its first half second: "Rennen wiederholen", as on the pause page (RACE_REPEAT), or "Fertig" when two players have no other try.
 RACE_REPEAT = 0x00406A39
 RACE_FINISH_TIME, RACE_PRESS_GUARD, RACE_BTN_Y = 4.0, 0.5, 536.0
+# One player with an open next one (ch_after): "Nächstes Level" beside it. The middles of the two, from the middle of the picture, and
+# their y: below the map of the track (units of 800 x 600, times the HUD's y scale)
+RACE_PAIR_X, RACE_PAIR_Y = (-150.0, 175.0), 560.0
 # The hand-over of a kart to the computer at the finish line, and the keys of the views (fn REAR_POLL, the game asks them in phase 2 only)
 FINISH_AI_HOOK, FINISH_AI_ORIG = 0x00406CA6, "85 C0 0F 85 A0 00 00 00"
 FINISH_AI_NEW, FINISH_AI_HAVE, FINISH_AI_NOT = 0x00406CAE, 0x00406CD7, 0x00406D4E      # no planner yet, one to use (eax), nothing to do
@@ -607,6 +610,7 @@ TP_R_Y = (210, 255, 300, 345)                           # the result: the time, 
 (TXT_TP_POINTS, TXT_TP_STARTS, TXT_TP_NEXT, TXT_TP_WINS, TXT_TP_TIE, TXT_TP_NOBODY, TXT_TP_TIME, TXT_TP_TIME_NONE,
  TXT_TP_RULES, TXT_RACE_DONE, TXT_TP_NEW, TXT_TP_GIVEUP, TXT_TP_ROUND, TXT_TP_RESET, TXT_TP_CONF_TITLE, TXT_TP_CONF_INFO, TXT_TP_END,
  TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, TXT_TP_R_TIME, TXT_TP_R_BEST, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_BEAT, TXT_TP_P_HEAD,
- _) = range(1320, 1346)                                  # (1345: free)
+ _) = range(1320, 1346)                                  # (1345: TXT_RACE_PAIR)
 TXT_TP_HUD_BEAT = 1312                                  # 1312, 1313: the time to beat of player 1, 2
 TXT_RACE_AGAIN = 1317                                   # "Rennen wiederholen" behind the finish line (TXT_RACE_DONE: "Fertig")
+TXT_RACE_PAIR = ((TXT_RACE_AGAIN, 1345), (1316, 1315))  # ... and "Nächstes Level": each one selected (orange, » «) and not (white)

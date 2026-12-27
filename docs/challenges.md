@@ -161,7 +161,8 @@ month before (*Month 11/2026*). They are the same for all players, and all of th
   with the power-up key, at the place where it gains the most time. *Repeat Race* (*Rennen wiederholen*) gives
   you a new one. The phantom of the day shows where your best run fired it.
 - **Behind the finish line.** You do not drive any more. Press Enter or click for *Repeat Race* (*Rennen wiederholen*) at the bottom: the
-  race starts again at once. Your time, medal and phantom are already saved. Without a press, the result page follows.
+  race starts again at once. Your time, medal and phantom are already saved. Without a press, the result page follows. When the next
+  level of the list is open, *Next level* (*Nächstes Level*) is beside it. Press ← or → to choose, then press Enter or click. A steering key that you still hold does nothing.
 - **The finish.** The race ends after the stretch. The result page shows *Your time* (*Deine Zeit*) and the medal that you won. The line below shows your best time of the challenge, or
   *New best time!* (*Neue Bestzeit!*) in green. *Next* leads to the same lines with the buttons
   *Repeat Race*, *Save* and *Challenges* (*Herausforderungen*). No
