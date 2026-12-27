@@ -733,7 +733,7 @@ def done(g):
 
 
 def round_file():
-    data = open(ROUND, "rb").read()
+    data = open(ROUND, "rb").read()[:4 * len(P.TPR_FIELDS)]                  # (behind it the traps)
     return dict(zip(P.TPR_FIELDS, struct.unpack("<%dI" % len(P.TPR_FIELDS), data)))
 
 

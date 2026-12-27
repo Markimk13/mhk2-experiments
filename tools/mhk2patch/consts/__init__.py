@@ -8,6 +8,7 @@ from .presets import *
 from .levels import *
 from .extras import *
 from .game import *
+from .traps import *
 from .menu import *
 
 import types as _types

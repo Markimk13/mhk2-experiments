@@ -1,5 +1,6 @@
 """Text ids, the rows of the engine class menu, the options menu and the update check."""
 from .game import *
+from .traps import *
 
 # --- text ids ----------------------------------------------------------------
 TXT_200CC = 0x14F          # 335: was the engine menu's "Zurück"; class names are looked up as 332 + class
@@ -551,6 +552,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_ph2on", 4), ("km_ph2make", 4), ("km_ttent", 4), ("km_ttown", 4), ("km_tthdr", 12), ("km_hsview", 4),        # the second phantom has a recording; the race start makes its car now
             ("km_mode2", 4), ("km_modeit", 4),    # Rennmodus: 0 one player, 1 two; the item chosen last (0: none)
             ("km_tpghost", 4), ("km_tpfile", 4 * len(TPR_FIELDS)),     # the phantom's file (1, 2); the open round as its file has it
+            *TRAP_MEM,                    # ... the traps of the first player (consts/traps.py)
             ("km_lrt", 4),                # how long left or right is held (float, s)
             ("km_lrrate", 4),             # the rate of left and right in this frame (float, s)
             ("km_steps", 4))              # the steps of the next change of a value (0 = 1; tune_step, vars_change)
@@ -559,7 +561,7 @@ assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 1
 _KM = [name for name, _ in KART_MEM]
 assert all(_KM.index(b) == _KM.index(a) + 1 for a, b in (("km_pts", "km_tot"), ("km_ram_t", "km_ram_anim"),
                                                        ("km_hitmask", "km_lapmask"), ("km_lapmask", "km_charmask"),
-                                                       ("km_chgm", "km_chgon"), ("km_lvbest", "km_lvsav"), ("km_chgon", "km_chgwas")))
+                                                       ("km_tpfile", "km_traphead"), ("km_traphead", "km_traps"), ("km_chgm", "km_chgon"), ("km_lvbest", "km_lvsav"), ("km_chgon", "km_chgwas")))
 KM_SIZE = dict(KART_MEM)
 # The championship's points per place: the game's table (dwords at 0x597050: 10 8 6 4 2 1 0) up to
 # 11 karts; with more karts more places score, the 25 points only against 49 computer karts (user,
