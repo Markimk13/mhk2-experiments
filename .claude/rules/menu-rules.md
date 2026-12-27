@@ -1,0 +1,51 @@
+---
+paths:
+  - "tools/mhk2patch/**/*.py"
+---
+
+# Menu rules ("So machen wir das")
+
+One valid state per rule, so that similar things are not built in different ways. **Decided** = the user's decision
+(date, where the words are; ME = `../notes/mhk2-menu-extras.md`, CH = `../notes/mhk2-challenges.md`). The user went through
+the list on 2026-12-27. Only the user changes a decided rule; then change it here, with the new date, and do not keep the old one.
+A new kind of menu part that no rule covers: take the nearest one, and name it in the report so that it can be settled.
+
+1. All tabs look alike: the open one yellow like a heading, the others grey, short upright red lines between them. A line
+   below them only where the page has the same line further down (*Rennmodus*). Decided 2026-12-27 (CH, tabs in the game's style).
+2. Order of the tabs: Tuning, Gegner, Items, Strecke. Decided 2026-12-20 / 22 (ME).
+3. Q / E change the tab; a button selected below stays selected. Decided 2026-12-23 (ME, CH).
+4. Challenges: Enter on the open tab and on *Fahrer* works like down. Decided 2026-12-23 / 26 (CH).
+5. *Zufall* and *Standardwerte* change only the open tab. Decided 2026-12-22 (ME).
+6. *Standardwerte* = the game's values; *Zurücksetzen* = back to the preset or the saved state. Decided 2026-12-23 (ME).
+7. Own presets save themselves when the page is left; only *Löschen* asks. Decided 2026-12-21 (ME).
+8. *Eigene* stands at the far right of a list. Decided 2026-12-22 (`LIST_X_COLS` in `consts/tuning.py`).
+9. Tables: the arrow keys go from cell to cell, Enter opens and closes a cell. Decided 2026-12-21 (ME).
+10. Down leads from every column to the same button: *Zurück* on pages of values, *Bearbeiten* in lists. Decided 2026-12-22 (ME).
+11. Left / right stay in the row of buttons; only a button alone in its row leads to the row beside it. Decided 2026-12-22 / 23 (ME).
+12. Grey buttons take no focus and keep the normal size; one that has just turned grey stays selected. Exception: open
+    achievements. Decided 2026-12-25 (ME).
+13. No value stands twice on a page; *Gegner* and *Items* have a line under *Erweitert* only when something is changed.
+    Decided 2026-12-22 / 23 (ME).
+14. At least 20 units between a text and a line. Decided 2026-11-30, the number 2026-12-27 ("ok").
+15. The tabs of *Erweitert* have *Weiter*, the edit pages *Zurück*. Decided 2026-12-27: "weiter heisst es hier vor allem weil es
+    danach auch auf meisterschaft starten springt".
+16. A picker ◀ ▶ with two options turns over; with three or more it stops at both ends, for keys and clicks, so that holding
+    the key always leads to the end. Tabs go round. Decided 2026-12-27 ("ja so machen"). Not yet so everywhere: the challenge
+    pages and the highscore pages are being changed.
+17. One grey, the game's 128 128 128, for everything off or locked; 200 200 200 for explanations. Decided 2026-12-27
+    ("ok"). Not built yet (the patch still has 150 and 160, `CH_TAB_GREY`): first a test picture of the tabs for the user.
+
+## Built in more than one way
+
+Only a list (user, 2026-12-27: "ja, erstmal nur auflisten"). Unify one when its code is changed anyway, not on its own.
+State of commit 39b14f6:
+
+| Thing | Variants | Nearest to a shared one |
+| --- | --- | --- |
+| Open a page, select an item | `ch_page` = `open_page`, `ch_select` = `select_item` (`common.py`) | either |
+| Input of the tabs | `common.tab_side`, `tab_nav` (`tabs.py`), `mode_update` (`challenge_pages.py`) | none; `tab_place` for the look |
+| Input of a page with a list | `list_input` (`challenge_list_keys.py`), `ch_update`, `tp_update`, `ach_update` | `list_input` |
+| Lists of presets | `chars_list.list_build`, `pick_update` (`tuning_input.py`) | `chars_list` |
+| Click on ◀ ▶ | `ch_arrow`, `ch_row_input`, `tune_no_back`, `options_select`, `karts.py`, `variants_page.py` | `ch_arrow` |
+| Confirm question | one page, but a chain of branches per question for the text, "Ja" and "Abbrechen" | a table per `CONF_KIND` |
+| Back | 14 checks of "menu back", each with its own page and item | none |

@@ -50,7 +50,10 @@ it with `set_session_title` when the skill starts, if the title doesn't have it 
 - **Test what the change touches while building, the whole row once before the commit.**
 - **Flaky tests** go into the report and from there into `.claude/notes/mhk2-flaky-tests.md`. A session of its own
   repairs them between two points, never inside one.
-- **Health check** after each larger round and before a release, read only, with a report to the user; what it finds
+- **Health check** (decided 2026-12-27: "passt, fix so hinterlegen"): before each release and after each large round,
+  about every 100 to 150 commits, not more often; the orchestrator starts it by itself. Last one: 39b14f6, 2026-12-27.
+  Small part: a unit test that reports new unused constants and texts in every test run (to be built in the cleanup
+  after the challenges packages). The large one is read only, with a report to the user; what it finds
   is cleaned up in a commit of its own: changes that do not belong to a commit's purpose, code, texts and tools
   nobody needs any more, notes that no longer fit the code, the same thing built in two ways.
 
@@ -127,7 +130,8 @@ hours, see below):
    - assert that each old text occurs exactly once before replacing; when it fails, look at the
      file (the text is often wrapped differently) and fix the anchor, not the assert.
 3. `py -m unittest discover -s tests`, then commit the `.claude/` files (and `CLAUDE.md`) with a
-   short message and the same `Refs`. The hook deploys again.
+   short message and the same `Refs`. The hook makes no build when nothing under `tools/` changed. While another
+   session has uncommitted work on `main`, commit only your own files (`git commit -- <paths>`).
 4. Start the next point, then tell the user: what the point changed, the numbers measured, the
    decisions taken, what was not checked, the commits, the deployed build, nothing pushed.
 

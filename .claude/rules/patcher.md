@@ -13,6 +13,7 @@ paths:
 - After every change: `py -m unittest discover -s tests` (about a second, no game run). A change
   that must not change the output (a move, a rename) also passes `build_identical.py`. A new
   pure function in `model.py`, `consts/` or `settings.py` gets a test in `tests/`.
+- How menu parts look and behave (tabs, lists, pickers, buttons, greys): [Menu rules](menu-rules.md), the user's decisions.
 - Menu layout: text keeps clear space to lines, buttons and other text, about as much as the
   game's own pages (≥ 20 units of 800 x 600 between a text and a line, buttons evenly spaced).
   A label's y is its top, and a text with `<br>` grows downward. Check every changed page on a
