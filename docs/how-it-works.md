@@ -634,7 +634,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Preset and driver** (1.14). A random challenge takes them from `CH_PICK` in the save (`ch_pick`): the preset 0 to 19, or 64 for a Mix, and the
   driver, or 255 for the player's own one. `CH_PRESET` (0x8851F4) holds the preset of the challenge drawn. The two rows are the
   arrow items 8 and 9 of page 22h (`ch_row_add`, `ch_row_input`). They stop at both ends. A change draws the same seed again and looks for its
-  entry in the list (`chl_find`).
+  entry in the list (`chl_find`). On the list page the preset is item `CHL_ITEM_PRESET`, and `sv_pick` keeps it in the list file, not in `CH_PICK`.
 - **The presets of the challenges** (1.14). `CH_PRESETS` in the patcher is the list for the levels, the days and the offers: the presets 0 to 18, without
   *Maximale Energie* (19). A random challenge can have 19 too, without medals, and 64 to 127: the tuning set `preset − 64` of the daily challenge, shown as
   *Mix 1* to *Mix 64* (`ch_known`, `ch_preset_name`). `CH_SET`, the column of the pace tables, is `CH_PRESET ^ 64`. So a Mix has the medals of its set.
@@ -855,13 +855,18 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **What a daily challenge skips.** `ch_draw_daily` draws the driver, the preset or the set again while its bit is set in
   `CH_CHAR_OUT`, `CH_PRESET_OUT` or `CH_PAIR_OUT` of the track.
 - **Saved challenges** (1.12). The list file `data\Phantom\challenges4.dat` (up to 1.13 `challenges.dat`, with the old seeds) holds 32 bytes per
-  challenge, oldest first: day (0 = random), seed, best time (float, 0 = none), track, metres,
-  start in percent, top speed in km/h, character. The character is the driver of the best time. Bits 8 to 15 of its field hold the
+  seed and preset, oldest first: day (0 = random), seed, best time (float, 0 = none), track, two unused fields (metres and start, 0 since 1.14),
+  the preset chosen last, character. The preset chosen last is in the oldest entry of a seed, with the marker 4B50h in the high word; older builds have a speed there. The character is the driver of the best time. Bits 8 to 15 of its field hold the
   draw version, bits 16 to 23 the preset + 1 (0 = a set). Every draw looks for its day, seed,
   version and preset in the
-  file (`chl_find`) and sets `CH_SAVED` (the entry, −1 = not saved) and `CH_BEST`. *Speichern*
-  appends an entry. *Löschen* moves the later entries up by one, cuts the file with
+  file (`chl_find`) and sets `CH_SAVED` (the place in the list, −1 = not saved), `km_svrec` (the entry, −1 = none with this preset) and `CH_BEST`. *Speichern*
+  appends an entry (`sv_append`). `chl_drop` moves the later entries up by one, cuts the file with
   `SetEndOfFile` and deletes the phantom with `DeleteFileA` (found with `GetProcAddress`).
+- **One place per seed** (1.14). `sv_read` reads the whole file into memory and gives each entry its place: the random ones of one seed share the place of the oldest
+  of them, each daily one has its own. So the file did not change, and older lists need no conversion. `sv_preset` gives the preset that a place shows: the one chosen last,
+  else that of its newest entry. A new best time of a saved seed gets an entry of its own when its preset has none (`chl_set_best`). *Löschen* (`chl_delete`) drops all
+  entries of a place, the newest first. *Speichern* first saves the runs of `chal-current` when they had another preset of the same seed.
+- **The presets of a place** (1.14). `sv_step` goes through the named presets, the Mixes that have an entry (`km_svmix`, one bit each) and one new Mix (`km_mix`, `sv_mixes`).
 - **Question page** (menu page 26h, `conf_build` / `conf_update`). *Löschen* on the list page and
   on an own preset sets `CONF_KIND` (0x8850A0: 1 challenge, 2 delete slot) and opens it. An own
   preset is not asked about otherwise: `edit_leave` stores it when its edit page is left. Item 0 is *Ja, …*, item 1

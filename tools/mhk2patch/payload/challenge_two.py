@@ -134,7 +134,7 @@ def emit_two_race(a):
 
     # In place of chl_find: the challenge is no entry of a list, and its best time is the phantom's: the second player sees the one who
     # started, everybody else their own best run of this turn. ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
-    near(a, f"tp_find:; mov [ebp+{m(CH_SAVED)}],-1; mov [ebp+{m(CH_BEST)}],0; mov [ebp+{m('km_tpghost')}],0; mov eax,[ebx+0x58]; mov [ebp+{m(CH_BESTCHAR)}],eax; call tp_now; mov ecx,eax; cmp [ebp+{m('km_tpphase')}],{TP_SECOND}; jne tp_find_have",
+    near(a, f"tp_find:; mov [ebp+{m(CH_SAVED)}],-1; mov [ebp+{m('km_svrec')}],-1; mov [ebp+{m(CH_BEST)}],0; mov [ebp+{m('km_tpghost')}],0; mov eax,[ebx+0x58]; mov [ebp+{m(CH_BESTCHAR)}],eax; call tp_now; mov ecx,eax; cmp [ebp+{m('km_tpphase')}],{TP_SECOND}; jne tp_find_have",
          f"xor ecx,1; cmp [ebp+ecx*4+{m('km_tptime')}],0; jne tp_find_have; mov ecx,eax",
          f"tp_find_have:; mov eax,[ebp+ecx*4+{m('km_tptime')}]; test eax,eax; je tp_find_out; mov [ebp+{m(CH_BEST)}],eax; mov eax,[ebp+ecx*4+{m('km_tpchar')}]; mov [ebp+{m(CH_BESTCHAR)}],eax; inc ecx; mov [ebp+{m('km_tpghost')}],ecx", "tp_find_out:; ret")
     # Its file (as ch_phantom_src): ecx = the format, eax, edx = the arguments.

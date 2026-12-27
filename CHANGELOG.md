@@ -222,7 +222,9 @@ versions stay.
 - **Challenges:** the lists of the levels and of the saved challenges show 8 rows at a time: 1-8, 9-16 and so on. ← and → go to the next 8 and stay in
   the same row, as the arrows of *9-16 von 48* above the list show. The chosen row is orange, with its track and preset, and green while you are elsewhere on the page. The preset and the driver are above the list now.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
-- **Challenges:** the saved challenges have numbers, *Gespeichert 1* (saved 1) is the oldest one. The pause page shows the number too, and for a saved
+- **Challenges:** *Gespeicherte* shows each seed once, and you can choose every preset for it. Each preset keeps its own best time and phantom. A race with
+  another preset is kept without saving again. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#saved-challenges)
+- **Challenges:** the saved challenges have numbers, *Nr. 1* (no. 1) is the oldest one. The pause page shows the number too, and for a saved
   level both names. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#saved-challenges)
 - **Challenges:** all tabs and the page of two players have the same things in the same places: preset, driver, seed or date, tuning values,
   medals, best time, pictures and buttons. *Seed eingeben* is on every tab now, and *Weiter* replaces *Spielen* on *Gespeicherte*.

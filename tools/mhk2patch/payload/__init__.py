@@ -29,6 +29,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     challenges           a challenge in the race: the stretch, HUD, result, pause page, phantom
     challenge_pages      the draw, the medal times, the challenge page
     challenge_list       the file of the saved challenges, a typed seed
+    challenge_saved      ... one place per seed in their list, the row of the preset there
     challenge_list_page  the page of the saved challenges
     stats                the counters of a race, the achievements, the popup
     stats_finish         the end of a race for the stats
@@ -66,7 +67,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     data                 the tables, numbers and strings behind the code
 """
 from . import (
-    advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_rows, challenge_two, challenge_two_page, challenges, chars_list, classes, common, data,
+    advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_rows, challenge_saved, challenge_two, challenge_two_page, challenges, chars_list, classes, common, data,
     debug_hud, driver_list, driver_trial, finish_times, gegner_ach, highscores, hud, items, items_list, kart_size, laps, limit, list_slots, logo, menu,
     grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, race_state, second_phantom, stats, tab_look,
     stats_finish, stats_pages, tabs, tour, traps, tuning_input, tuning_pages, update_check, variants, variants_page, water)
@@ -140,6 +141,8 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     challenges.emit_ghost_and_swap(a)
     challenge_list.emit_file(a)
     challenge_list.emit_save_delete(a)
+    challenge_saved.emit_saved(a)
+    challenge_saved.emit_saved_mix(a)
     challenge_list.emit_seed(a)
     challenge_list_page.emit_list_page(a)
     challenge_list_keys.emit_list_keys(a)

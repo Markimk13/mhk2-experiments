@@ -421,23 +421,27 @@ def race(g, out, build):
     g.shot(os.path.join(out, "race_page_best.png"))
     choose(g, b, 4)
     is_drawn(g, "the same seed", b, 4, SEED)
-    check("another preset: no best time, not saved", (f32(g, P.CH_BEST), i32(g, P.CH_SAVED)) == (0.0, -1))
+    check("another preset: no best time, the seed is saved", (f32(g, P.CH_BEST), i32(g, P.CH_SAVED)) == (0.0, 0))
     start(g)
     check("... no phantom in its race", not ghost(g)[0], repr(ghost(g)))
     check("... its gravity", abs(C.world_gravity(g) + 19.62 * 2.5) < 0.01, repr(C.world_gravity(g)))
     t2, _ = run(g, 1.0)
     g.select(0)
     time.sleep(0.6)
-    save_result(g)
-    check("two entries, two phantoms", [entry(lst, k)[1:3] for k in (0, 1)] == [entry(lst, k)[1:3] for k in (0, 1)] and entry(lst, 1)[7] == 4 | 1 << 8 | b + 1 << 16
+    check("two entries, two phantoms, without 'Speichern'", [entry(lst, k)[1:3] for k in (0, 1)] == [entry(lst, k)[1:3] for k in (0, 1)] and entry(lst, 1)[7] == 4 | 1 << 8 | b + 1 << 16
           and abs(entry(lst, 0)[2] - t1) < 1e-4 and abs(entry(lst, 1)[2] - t2) < 1e-4 and G.phantom_info(phantom(b))["char"] == 4 and G.phantom_info(phantom(a))["char"] == 0,
           repr([entry(lst, k) for k in (0, 1)]))
     leave(g)
     # the first preset again, from the list, with another driver
     TB.to_tab(g, P.CH_TAB_LIST)
-    is_drawn(g, "the newest entry", b, 4, SEED)
-    TB.to_entry(g, 0)
-    is_drawn(g, "the older one", a, 4, SEED)
+    is_drawn(g, "one place, the preset driven last", b, 4, SEED)
+    check("... one place", g.u32(P.CHL_COUNT) == 1)
+    TB.put(g, P.CHL_ITEM_PRESET)
+    for _ in range(30):
+        if drawn(g)[0] == a:
+            break
+        side(g, "right" if P.CH_PRESET_ORDER.index(drawn(g)[0]) < P.CH_PRESET_ORDER.index(a) else "left")
+    is_drawn(g, "the other one", a, 4, SEED)
     g.shot(os.path.join(out, "race_two_entries.png"))
     TB.put(g, P.CHL_ITEM_DRIVER)
     side(g, "right")
@@ -661,35 +665,35 @@ def gone(g, out, build, raw):
     side(g, "left")
     is_drawn(g, "left from there", DEFAULT - 1, own)
     seed_page(g, SEED)
-    check("a seed whose entry has it: no best time", f32(g, P.CH_BEST) == 0.0 and i32(g, P.CH_SAVED) == -1, "%r" % f32(g, P.CH_BEST))
+    check("a seed whose entry has it: no best time", f32(g, P.CH_BEST) == 0.0 and i32(g, P.CH_SAVED) == 1, "%r" % f32(g, P.CH_BEST))
     TB.to_tab(g, P.CH_TAB_LIST)
-    TB.to_entry(g, 3)                                          # (the newest one, the last row)
+    TB.to_entry(g, 2)                                          # (the newest one, the last row)
     text = [s for _, _, s in C.items(g)]
-    check("the four rows say 250 cc", sum("<halign left>" in s and name in s for s in text) == 4, repr(text))
+    check("three places, their rows say 250 cc", g.u32(P.CHL_COUNT) == 3 and sum("<halign left>" in s and name in s for s in text) == 3, repr(text))
     check("... only the real one has a time", [w for w in ("01:11", "02:22", "03:33") if any(w in s for s in text)] == [] and any("08:88" in s for s in text), repr(text))
     g.shot(os.path.join(out, "gone_list.png"))
-    for k, (seed, preset, best) in enumerate(reversed(GONE_LIST)):
-        is_drawn(g, "row %d (preset %d)" % (3 - k, preset), DEFAULT, own, seed)
+    for k, seed in enumerate((511800, SEED, OTHER)):
+        is_drawn(g, "row %d" % (2 - k), DEFAULT, own, seed)
         want = GONE_LIST[0][2] if seed == OTHER else 0.0
         check("... its best time: the real entry's or none", abs(f32(g, P.CH_BEST) - want) < 1e-4, "%r" % f32(g, P.CH_BEST))
-        if k < 3:
+        if k < 2:
             TB.key(g, "up")
     TB.key(g, "down")
-    TB.key(g, "down")
-    is_drawn(g, "the third row", DEFAULT, own, SEED)
+    is_drawn(g, "the second row", DEFAULT, own, SEED)
     press(g, P.CHL_ITEM_DELETE)
     press(g, P.CONF_ITEM_YES, wait=1.0)
     there = lambda e: os.path.exists(os.path.join(T.PH, "chal-%d-%d.mhk2" % e[:2]))
     check("deleted: this entry and its phantom, nothing else", open(lst, "rb").read() == raw[:2 * size] + raw[3 * size:] and [there(e) for e in GONE_LIST] == [True, True, False, True],
           repr([there(e) for e in GONE_LIST]))
     TB.to_tab(g, P.CH_TAB_LIST)
-    TB.key(g, "down")
     is_drawn(g, "the newest one", DEFAULT, own, 511800)
     before = open(lst, "rb").read()
     start(g, P.CHL_ITEM_NEXT)
     check("... its race: no phantom", not ghost(g)[0], repr(ghost(g)))
-    run(g)
-    check("... the list file stays as it was", open(lst, "rb").read() == before)
+    t, _ = run(g)
+    after_ = open(lst, "rb").read()
+    check("... its time gets an entry of its own, 250 cc; the others stay", len(after_) == len(before) + size and entry(lst, 3)[1] == 511800 and entry(lst, 3)[7] >> 16 == DEFAULT + 1 and abs(entry(lst, 3)[2] - t) < 0.02
+          and all(after_[k * size:k * size + 24] == before[k * size:k * size + 24] for k in range(3)), repr([entry(lst, k) for k in range(len(after_) // size)]))
 
 
 def skipped_days(n=30):

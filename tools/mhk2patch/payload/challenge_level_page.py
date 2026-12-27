@@ -40,7 +40,7 @@ def emit_level_page(a):
     near(a, f"lv_build_row_next:; inc edi; cmp edi,{CHL_ROWS}; jb lv_build_row; mov eax,{TXT_LV_ROW}; call ch_rows")
     # the four buttons, in the places they have on the other tabs. A locked level has no "Speichern" (why it is locked stands there) and no "Weiter".
     near(a, f"mov eax,{TXT_CHL_SEED}; mov edx,{CH_Y_BOTTOM}; call tune_button; mov eax,{f32(CH_X_BOTTOM[0])}; call st_last_x",
-         f"mov edx,{LV_Y_WHY}; mov eax,{TXT_LV_WHY}; cmp [ebp+{m('km_lvlock')}],0; jne lv_build_nosave; mov edx,{CH_Y_BOTTOM}; mov eax,{TXT_CH_SAVED}; cmp [ebp+{m(CH_SAVED)}],0; jge lv_build_nosave",
+         f"mov edx,{LV_Y_WHY}; mov eax,{TXT_LV_WHY}; cmp [ebp+{m('km_lvlock')}],0; jne lv_build_nosave; mov edx,{CH_Y_BOTTOM}; push {TXT_CH_SAVED}; call sv_saved; pop eax; jns lv_build_nosave",
          f"mov eax,{TXT_CH_SAVE}; call tune_button; jmp lv_build_next", "lv_build_nosave:; call tune_label",
          f"lv_build_next:; mov eax,{f32(CH_X_BOTTOM[1])}; call st_last_x; mov edx,{CH_Y_BOTTOM}; cmp [ebp+{m('km_lvlock')}],0; jne lv_build_nonext; mov eax,{TXT_NEXT}; call tune_button; jmp lv_build_back",
          f"lv_build_nonext:; mov eax,{TXT_LV_LOCKED_BUTTON}; call tune_label", f"lv_build_back:; mov eax,{f32(CH_X_BOTTOM[2])}; call st_last_x",

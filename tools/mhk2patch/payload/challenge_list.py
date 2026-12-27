@@ -75,53 +75,18 @@ def emit_file(a):
     # eax. ebp = tune_T. Clobbers ecx.
     ins(a, f"chl_key:; mov eax,[ebp+{at(a, CH_PRESET)}]; inc eax; shl eax,{CHL_PRESET_SHIFT}; mov ecx,[ebp+{at(a, CH_VER)}]; shl ecx,{CHL_VER_SHIFT}; or eax,ecx; ret")
 
-    # The challenge drawn (CH_DAY, CH_SEED0, CH_VER, CH_PRESET): CH_SAVED = its entry or -1, CH_BEST = its best time
-    # (the entry's; a daily one of today: DAILY_ENTRY's) or 0, CH_BESTCHAR = who drove it. ebx = GameParameters,
+    # The challenge drawn (CH_DAY, CH_SEED0, CH_VER, CH_PRESET): CH_SAVED = its place in the list or -1 (of a random one: of its seed), km_svrec = its
+    # record or -1, CH_BEST = its best time (the record's; a daily one of today: DAILY_ENTRY's) or 0, CH_BESTCHAR = who drove it. ebx = GameParameters,
     # ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("chl_find")
-    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne. tp_find")                  # two players: the times of the round
-    a.raw("56", "push        esi")
-    a.raw("57", "push        edi")
-    a.raw("53", "push        ebx")
-    t_store(a, CH_SAVED, 0xFFFFFFFF)
-    t_store(a, CH_BEST, 0)
-    ins(a, f"mov eax,[ebx+0x58]; mov [ebp+{at(a, CH_BESTCHAR)}],eax")
-    a.call("chl_open")
-    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
-    a.jcc_near("je", "chl_find_daily")
-    a.raw("8B F0", "mov         esi,eax")
-    a.call("chl_count")
-    a.raw("8B F8", "mov         edi,eax")
-    a.raw("8B C6", "mov         eax,esi")
-    a.raw("33 C9", "xor         ecx,ecx")
-    a.call("chl_seek")
-    a.raw("83 EC 20", "sub         esp,20h")
-    a.raw("33 DB", "xor         ebx,ebx")
-    a.label("chl_find_loop")
-    a.raw("3B DF", "cmp         ebx,edi")
-    a.jcc_short("jae", "chl_find_close")
-    a.raw("8B C6", "mov         eax,esi")
-    a.raw("8B D4", "mov         edx,esp")
-    a.call("chl_read")
-    a.raw("8B 04 24", "mov         eax,dword ptr [esp]")
-    t_mem(a, "3B", 0, CH_DAY, "cmp         eax,dword ptr %s")
-    a.jcc_short("jne", "chl_find_next")
-    a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")
-    t_mem(a, "3B", 0, CH_SEED0, "cmp         eax,dword ptr %s")
-    a.jcc_short("jne", "chl_find_next")
-    ins(a, "call chl_key; xor eax,[esp+0x1C]; cmp eax,256; jae chl_find_next",       # who drove is what is left
-        f"cmp [esp+8],0; je chl_find_found; cmp eax,7; jae chl_find_found; mov [ebp+{at(a, CH_BESTCHAR)}],eax", "chl_find_found:")
-    t_mem(a, "89", 3, CH_SAVED, "mov         dword ptr %s,ebx")
-    a.raw("8B 44 24 08", "mov         eax,dword ptr [esp+8]")
-    t_mem(a, "89", 0, CH_BEST, "mov         dword ptr %s,eax")
-    a.jmp_short("chl_find_close")
-    a.label("chl_find_next")
-    a.raw("43", "inc         ebx")
-    a.jmp_short("chl_find_loop")
-    a.label("chl_find_close")
-    a.raw("83 C4 20", "add         esp,20h")
-    a.raw("8B C6", "mov         eax,esi")
-    a.call("chl_close")
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne. tp_find; push esi; push edi; push ebx")                  # two players: the times of the round
+    ins(a, f"mov [ebp+{at(a, CH_SAVED)}],-1; mov [ebp+{at(a, 'km_svrec')}],-1; mov [ebp+{at(a, CH_BEST)}],0; mov eax,[ebx+0x58]; mov [ebp+{at(a, CH_BESTCHAR)}],eax",
+        f"call sv_read; mov edi,eax; xor ebx,ebx; mov esi,[ebp+{at(a, 'km_svbuf')}]",
+        f"chl_find_loop:; cmp ebx,edi; jae. chl_find_daily; mov eax,[esi]; cmp eax,[ebp+{at(a, CH_DAY)}]; jne chl_find_next; mov eax,[esi+4]; cmp eax,[ebp+{at(a, CH_SEED0)}]; jne chl_find_next",
+        f"call chl_key; xor eax,[esi+0x1C]; cmp eax,256; jb chl_find_found; shr eax,{CHL_VER_SHIFT}; test eax,255; jne chl_find_next; cmp [esi],0; jne chl_find_next",       # (another preset)
+        f"cmp [ebp+{at(a, CH_SAVED)}],0; jge chl_find_next; mov ecx,ebx; call sv_place; mov [ebp+{at(a, CH_SAVED)}],eax", f"chl_find_next:; inc ebx; add esi,{CHL_ENTRY}; jmp chl_find_loop",
+        f"chl_find_found:; mov [ebp+{at(a, 'km_svrec')}],ebx; mov ecx,ebx; mov edx,eax; call sv_place; mov [ebp+{at(a, CH_SAVED)}],eax; mov eax,[esi+8]; mov [ebp+{at(a, CH_BEST)}],eax",
+        f"test eax,eax; je chl_find_daily; cmp edx,7; jae chl_find_daily; mov [ebp+{at(a, CH_BESTCHAR)}],edx")       # who drove is what is left
     a.label("chl_find_daily")
     a.raw("5B", "pop         ebx")
     t_mem(a, "8B", 0, CH_DAY, "mov         eax,dword ptr %s")
@@ -145,50 +110,19 @@ def emit_file(a):
 def emit_save_delete(a):
     """Saves the challenge drawn (ch_save), stores its best time (chl_set_best), deletes an entry
     (chl_delete)."""
-    # Saves the challenge drawn, unless it is saved already: one entry at the end of the list
+    # "Speichern". The runs since the last challenge may have been with another preset of this seed (chal-current): they are saved first, so no time
+    # is lost, and the preset chosen stays the one chosen. ebx = GameParameters, ebp = tune_T. Keeps all registers.
+    ins(a, f"ch_save:; pushad; cmp [ebp+{at(a, CH_ACTIVE)}],0; je ch_save_this; cmp [ebp+{at(a, CH_DAY)}],0; jne ch_save_this; cmp [ebp+{at(a, CH_SAVED)}],0; jge ch_save_this",
+        f"mov eax,[ebp+{at(a, 'km_cuseed')}]; cmp eax,[ebp+{at(a, CH_SEED0)}]; jne ch_save_this; call chl_key; mov edx,[ebp+{at(a, 'km_cukey')}]; cmp eax,edx; je ch_save_this",
+        f"mov edi,[ebp+{at(a, CH_PRESET)}]; shr edx,{CHL_PRESET_SHIFT}; dec edx; mov [ebp+{at(a, CH_PRESET)}],edx; mov esi,[ebp+{at(a, CH_LEVEL)}]; mov [ebp+{at(a, CH_LEVEL)}],0; call chl_find; cmp [ebp+{at(a, CH_BEST)}],0; je ch_save_other; call ch_save_one",
+        f"ch_save_other:; mov [ebp+{at(a, CH_LEVEL)}],esi; mov [ebp+{at(a, CH_PRESET)}],edi; call chl_find", "ch_save_this:; popad")
+    # Saves the challenge drawn, unless it is saved already: one record at the end of the list
     # file; a random one with a best time also gets its phantom (chal-current -> chal-<seed>-<preset>).
     # ebx = GameParameters, ebp = tune_T. Keeps all registers.
-    a.label("ch_save")
+    a.label("ch_save_one")
     a.raw("60", "pushad")
     t_active(a)
-    a.jcc_near("je", "ch_save_done")
-    t_mem(a, "8B", 0, CH_SAVED, "mov         eax,dword ptr %s")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_near("jns", "ch_save_done")
-    a.raw("83 EC 20", "sub         esp,20h")
-    t_mem(a, "8B", 0, CH_DAY, "mov         eax,dword ptr %s")
-    a.raw("89 04 24", "mov         dword ptr [esp],eax")
-    t_mem(a, "8B", 0, CH_SEED0, "mov         eax,dword ptr %s")
-    a.raw("89 44 24 04", "mov         dword ptr [esp+4],eax")
-    t_mem(a, "8B", 0, CH_BEST, "mov         eax,dword ptr %s")
-    a.raw("89 44 24 08", "mov         dword ptr [esp+8],eax")
-    a.raw("8B 4B 20", "mov         ecx,dword ptr [ebx+20h]")
-    a.raw("89 4C 24 0C", "mov         dword ptr [esp+0Ch],ecx")
-    t_mem(a, "D9", 0, CH_LEN, "fld         dword ptr %s")
-    disp = tdisp(a, "ch_paths")
-    a.raw("D8 8C 8D " + _le(disp), "fmul        dword ptr [ebp+ecx*4+%08Xh]" % disp)
-    a.raw("DB 5C 24 10", "fistp       dword ptr [esp+10h]")
-    t_mem(a, "D9", 0, CH_START, "fld         dword ptr %s")
-    t_mem(a, "D8", 1, "ch_hundred", "fmul        dword ptr %s")
-    a.raw("DB 5C 24 14", "fistp       dword ptr [esp+14h]")
-    a.raw("8D 93 " + _le(TUNE_VALUES), "lea         edx,[ebx+%08Xh]" % TUNE_VALUES)
-    a.call("tune_top")
-    a.raw("89 44 24 18", "mov         dword ptr [esp+18h],eax")
-    a.call("chl_key")
-    t_mem(a, "0B", 0, CH_BESTCHAR, "or          eax,dword ptr %s")          # who drove, the draw version, the preset
-    a.raw("89 44 24 1C", "mov         dword ptr [esp+1Ch],eax")
-    a.call("chl_open")
-    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
-    a.jcc_near("je", "ch_save_free")
-    a.raw("8B F0", "mov         esi,eax")
-    a.call("chl_count")
-    a.raw("8B F8", "mov         edi,eax")
-    a.raw("8B C6", "mov         eax,esi")
-    a.raw("8B D4", "mov         edx,esp")
-    a.call("chl_write")
-    a.raw("8B C6", "mov         eax,esi")
-    a.call("chl_close")
-    t_mem(a, "89", 7, CH_SAVED, "mov         dword ptr %s,edi")
+    ins(a, f"je. ch_save_done; cmp [ebp+{at(a, 'km_svrec')}],0; jge. ch_save_done; sub esp,{CHL_ENTRY}; mov edx,esp; call sv_record; mov edx,esp; call sv_append; cmp [ebp+{at(a, 'km_svrec')}],0; jl. ch_save_free; call sv_pick")
     ins(a, f"cmp [ebp+{at(a, CH_DAY)}],0; jne. ch_save_free; cmp [ebp+{at(a, CH_BEST)}],0; je. ch_save_free; sub esp,0x80",
         f"push [ebp+{at(a, CH_PRESET)}]; push [ebp+{at(a, CH_SEED0)}]; lea eax,[ebp+{at(a, 'ch_chal_fmt')}]; push eax; lea eax,[esp+12]; push eax")
     t_call_import(a, IMP_WSPRINTF)
@@ -204,49 +138,33 @@ def emit_save_delete(a):
     a.raw("61", "popad")
     a.raw("C3", "ret")
 
-    # CH_BEST and who drove it into the entry CH_SAVED of the list file. ebp = tune_T. Keeps all registers.
-    a.label("chl_set_best")
-    a.raw("60", "pushad")
-    a.call("chl_open")
-    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
-    a.jcc_short("je", "chl_set_best_done")
-    a.raw("8B F0", "mov         esi,eax")
-    a.raw("83 EC 20", "sub         esp,20h")
-    t_mem(a, "8B", 1, CH_SAVED, "mov         ecx,dword ptr %s")
-    a.call("chl_seek")
-    a.raw("8B C6", "mov         eax,esi")
-    a.raw("8B D4", "mov         edx,esp")
-    a.call("chl_read")
-    t_mem(a, "8B", 0, CH_BEST, "mov         eax,dword ptr %s")
-    a.raw("89 44 24 08", "mov         dword ptr [esp+8],eax")
-    ins(a, f"mov eax,[ebp+{at(a, CH_BESTCHAR)}]; mov byte [esp+0x1C],al")
-    a.raw("8B C6", "mov         eax,esi")
-    t_mem(a, "8B", 1, CH_SAVED, "mov         ecx,dword ptr %s")
-    a.call("chl_seek")
-    a.raw("8B C6", "mov         eax,esi")
-    a.raw("8B D4", "mov         edx,esp")
-    a.call("chl_write")
-    a.raw("83 C4 20", "add         esp,20h")
-    a.raw("8B C6", "mov         eax,esi")
-    a.call("chl_close")
-    a.label("chl_set_best_done")
-    a.raw("61", "popad")
-    a.raw("C3", "ret")
+    # CH_BEST and who drove it into the record of the challenge drawn; a saved seed driven with another preset gets one for it. That preset is the one chosen
+    # last then. ebp = tune_T. Keeps all registers.
+    ins(a, f"chl_set_best:; pushad; sub esp,{CHL_ENTRY}; mov edx,esp; cmp [ebp+{at(a, 'km_svrec')}],0; jge chl_set_best_have; call sv_record; mov edx,esp; call sv_append; jmp chl_set_best_pick",
+        "chl_set_best_have:; call chl_open; cmp eax,-1; je chl_set_best_done; mov esi,eax", f"mov ecx,[ebp+{at(a, 'km_svrec')}]; call chl_seek; mov eax,esi; mov edx,esp; call chl_read",
+        f"mov eax,[ebp+{at(a, CH_BEST)}]; mov [esp+8],eax; mov eax,[ebp+{at(a, CH_BESTCHAR)}]; mov byte [esp+0x1C],al; mov eax,esi; mov ecx,[ebp+{at(a, 'km_svrec')}]; call chl_seek",
+        f"mov eax,esi; mov edx,esp; call chl_write; mov eax,esi; call chl_close", "chl_set_best_pick:; call sv_pick", f"chl_set_best_done:; add esp,{CHL_ENTRY}; popad; ret")
 
-    # Deletes entry ecx of the list file (the later ones move up one place) and, for a random
-    # challenge, its phantom. CH_SAVED follows. ebp = tune_T. Keeps all registers.
-    a.label("chl_delete")
+    # Deletes the saved challenge at place ecx of the list, a random one with all its presets: the newest record first, so the oldest one, which says where the place
+    # is, goes last. ebp = tune_T. Keeps all registers.
+    ins(a, "chl_delete:; pushad; mov edi,ecx; call sv_read; mov eax,edi; call sv_count; mov esi,eax", "chl_delete_next:; dec esi; js chl_delete_all; call sv_read; mov eax,edi; call sv_last; call chl_drop; jmp chl_delete_next", "chl_delete_all:")
+    t_mov(a, "ebx", GP_POINTER)
+    ins(a, "call chl_find; popad; ret")
+
+    # Deletes record ecx of the list file (the later ones move up) and, for a random
+    # challenge, its phantom. ebp = tune_T. Keeps all registers.
+    a.label("chl_drop")
     a.raw("60", "pushad")
     a.raw("8B F9", "mov         edi,ecx")
     ins(a, f"mov [ebp+{at(a, 'km_drgone')}],0")
     a.call("chl_open")
     a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
-    a.jcc_near("je", "chl_delete_done")
+    a.jcc_near("je", "chl_drop_done")
     a.raw("8B F0", "mov         esi,eax")
     a.call("chl_count")
     a.raw("8B D8", "mov         ebx,eax")
     a.raw("3B FB", "cmp         edi,ebx")
-    a.jcc_near("jae", "chl_delete_close")
+    a.jcc_near("jae", "chl_drop_close")
     a.raw("83 EC 20", "sub         esp,20h")
     a.raw("8B C6", "mov         eax,esi")
     a.raw("8B CF", "mov         ecx,edi")
@@ -255,7 +173,7 @@ def emit_save_delete(a):
     a.raw("8B D4", "mov         edx,esp")
     a.call("chl_read")
     a.raw("83 3C 24 00", "cmp         dword ptr [esp],0")
-    a.jcc_short("jne", "chl_delete_saved")                # a daily phantom stays (the day's best)
+    a.jcc_short("jne", "chl_drop_shift")                # a daily phantom stays (the day's best)
     ins(a, f"mov eax,[esp+4]; mov [ebp+{at(a, 'km_drgone')}],eax; mov eax,[esp+0x1C]; mov [ebp+{at(a, 'km_drgone', 4)}],eax")
     a.raw("83 EC 40", "sub         esp,40h")
     ins(a, "movzx eax,byte [esp+0x5E]; dec eax; push eax")             # its preset
@@ -268,24 +186,11 @@ def emit_save_delete(a):
     a.raw("83 C4 10", "add         esp,10h")
     ins(a, "mov eax,esp; call file_delete")
     a.raw("83 C4 40", "add         esp,40h")
-    a.label("chl_delete_saved")                           # CH_SAVED: gone, or one place up
-    t_mem(a, "8B", 0, CH_SAVED, "mov         eax,dword ptr %s")
-    a.raw("3B C7", "cmp         eax,edi")
-    a.jcc_short("jl", "chl_delete_shift")
-    a.jcc_short("jne", "chl_delete_later")
-    t_store(a, CH_SAVED, 0xFFFFFFFF)
-    a.raw("83 3C 24 00", "cmp         dword ptr [esp],0")
-    a.jcc_short("jne", "chl_delete_shift")
-    t_store(a, CH_BEST, 0)                                   # its phantom is gone
-    a.jmp_short("chl_delete_shift")
-    a.label("chl_delete_later")
-    a.raw("48", "dec         eax")
-    t_mem(a, "89", 0, CH_SAVED, "mov         dword ptr %s,eax")
-    a.label("chl_delete_shift")
+    a.label("chl_drop_shift")
     a.raw("47", "inc         edi")
-    a.label("chl_delete_move")
+    a.label("chl_drop_move")
     a.raw("3B FB", "cmp         edi,ebx")
-    a.jcc_short("jae", "chl_delete_cut")
+    a.jcc_short("jae", "chl_drop_cut")
     a.raw("8B C6", "mov         eax,esi")
     a.raw("8B CF", "mov         ecx,edi")
     a.call("chl_seek")
@@ -299,19 +204,19 @@ def emit_save_delete(a):
     a.raw("8B D4", "mov         edx,esp")
     a.call("chl_write")
     a.raw("47", "inc         edi")
-    a.jmp_short("chl_delete_move")
-    a.label("chl_delete_cut")
+    a.jmp_short("chl_drop_move")
+    a.label("chl_drop_cut")
     a.raw("8D 4B FF", "lea         ecx,[ebx-1]")
     a.raw("8B C6", "mov         eax,esi")
     a.call("chl_seek")
     a.raw("56", "push        esi")
     t_call_import(a, IMP_SETENDOFFILE)
     a.raw("83 C4 20", "add         esp,20h")
-    a.label("chl_delete_close")
+    a.label("chl_drop_close")
     a.raw("8B C6", "mov         eax,esi")
     a.call("chl_close")
     a.call("dr_deleted")                                  # the drivers' times of a random one
-    a.label("chl_delete_done")
+    a.label("chl_drop_done")
     a.raw("61", "popad")
     a.raw("C3", "ret")
 

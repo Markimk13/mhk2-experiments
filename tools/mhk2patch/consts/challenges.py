@@ -34,14 +34,15 @@ assert CH_SAVE + 4 * 13 <= CH_MEDALS
 # now, not only the daily one. CH_BEST is the best time of the challenge drawn (0: none yet),
 # CH_SAVED its entry in the list file STR_CHL_FILE (-1: not saved). A saved challenge is one
 # entry of CHL_ENTRY bytes (CHL_FIELDS); the file grows without a limit. A random challenge is a seed and a preset
-# (1.14, #45): the same seed with another preset is another entry. The driver splits nothing. Phantoms: daily
+# (1.14, #45): the same seed with another preset is another entry of the file, but the list shows a seed once (challenge_saved.py): CH_SAVED is the
+# place in that list, km_svrec the entry of the preset drawn, or -1. The driver splits nothing. Phantoms: daily
 # daily-<day>.mhk2 (as before), a saved random one chal-<seed>-<preset>.mhk2, the random one drawn last
 # chal-current.mhk2 (copied to chal-<seed>-<preset>.mhk2 when it is saved after its race).
 CH_BEST = CH_DATA + 0x90
 CH_SAVED = CH_DATA + 0x94
-CHL_TOP = CH_DATA + 0x98       # the list page: the first entry it shows (entries count as in the file, the oldest first)
+CHL_TOP = CH_DATA + 0x98       # the list page: the first entry it shows (the places of challenge_saved.py, the oldest first)
 CHL_SEL = CH_DATA + 0x9C       # ... the entry selected (and drawn)
-CHL_COUNT = CH_DATA + 0xA0     # ... the number of entries when the page was built
+CHL_COUNT = CH_DATA + 0xA0     # ... the number of places when the page was built
 CHL_PREV = CH_DATA + 0xA4      # ... the item selected when the page was built
 CH_VER = CH_DATA + 0xAC        # the draw version of the challenge drawn (CH_DRAW_VERSION)
 CH_PRESET = CH_DATA + 0xF4     # (+B0h..+F3h: the stats of extras.py) the preset (number in TUNE_PRESETS, or CH_PRESET_MIX + a tuning set) of the challenge drawn, -1: a daily one with a tuning set
@@ -49,9 +50,14 @@ CH_BESTCHAR = CH_DATA + 0xF8   # who drove the best time CH_BEST: the driver of 
 CH_LEVEL = CH_DATA + 0xFC       # what of the tab "Level" is drawn: 0 nothing of it, 1..48 the level, month << 8 | 1..24 a level of that month (LV_MONTH_ID)
 assert CH_LEVEL + 4 <= CH_DATA + 0x100             # the update check's block follows at CH_DATA + 100h
 CHL_ENTRY = 0x20
-CHL_FIELDS = ("day", "seed", "best", "track", "metres", "start", "kmh", "char")   # dwords; day 0 = random, best a float
+CHL_FIELDS = ("day", "seed", "best", "track", "metres", "start", "pick", "char")   # dwords; day 0 = random, best a float
 # "char": bits 0..7 who drove the best time, 8..15 the draw version, 16..23 the preset + 1 (0: a tuning set).
 CHL_VER_SHIFT, CHL_PRESET_SHIFT = 8, 16
+# "pick": in the oldest entry of a seed the preset chosen last on Gespeicherte or driven last, with SV_PICK_MAGIC in the high word (builds before 1.14-pre293 wrote
+# a speed there, in km/h). "metres" and "start" are 0 since then, nothing reads them.
+SV_PICK_MAGIC = 0x4B50
+SV_ROOM = 256                       # entries that the memory of the list has room for at first
+SV_TRIES = 400                      # so often a Mix is drawn that the seed does not have yet
 # A new file whenever its entries would be other challenges now: challenges.dat has seeds of the old draw, challenges2.dat
 # entries without a preset, challenges3.dat daily ones of another draw (all only before 1.14 was out). The patch leaves the old files alone.
 STR_CHL_FILE = "data\\Phantom\\challenges4.dat"
@@ -95,7 +101,7 @@ TRACK_PATH_LEFT, TRACK_PATH_RIGHT = 0x6C, 0x7C    # of a TrackPath: the vectors 
 RW_ENGINE = 0x0087CB40                            # -> RwEngineInstance: +18h the near z, +30h RwIm2DRenderPrimitive
 RSTATE_INIT, RSTATE_SET, RSTATE_RESTORE = 0x0047CD30, 0x0047CDB0, 0x0047C9E0      # thiscall, a 10h-byte object: (), (state, value), ()
 # The columns of a row, their left edges (<halign left>): the name, the track, the preset, the time
-CHL_X_NAME, CHL_X_TRACK, CHL_X_PRESET, CHL_X_TIME = 132.0, 326.0, 464.0, 680.0
+CHL_X_NAME, CHL_X_TRACK, CHL_X_PRESET, CHL_X_TIME = 132.0, 262.0, 424.0, 680.0
 # behind the name letters without a colour: they make the button as wide as the row, so the mouse has the whole row
 CHL_ROW_FILL = "<color 0 0 0 0>%s</color>" % ("M" * 30)
 CH_ROW_ORANGE = "255 170 000 "                 # the other columns of the row under the cursor: as the menu draws the button selected
@@ -204,6 +210,7 @@ TXT_CH_ROW2 = TXT_CH_ROW0 + CH_ROWS
 TXT_CH_MIX = 1275               # "Mix 37": the name of a tuning set (CH_PRESET_MIX), in a daily challenge too
 TXT_CH_ROW_CHANCE, TXT_CH_CHANCE0 = 1362, 1363     # 1363..1367: the five chances
 # Zufall, the line of the best time when a list knows the seed: its name and the time, or no time; the name with a preset
+TXT_CONF_CHL_ALL, CONF_Y_ALL = 1372, 330                # the question before a seed with several presets goes
 TXT_CH_KNOWN, TXT_CH_KNOWN_NONE, TXT_CH_KNOWN_PRESET = 1368, 1369, 1370       # 1371: the name alone
 TXT_CH_TOP_TWO = 1276           # TXT_CH_TOP with a top speed for each of two players (they may have different drivers)
 TXT_CH_P_PRESET, TXT_CH_P_MEDALS = 1278, 1279        # the pause page: the preset's line, the medals behind it
@@ -597,6 +604,7 @@ PHANTOM_CAR_MAKE = 0x00409910                           # ... where the game mak
 DR_ROW = 80.0                                           # its height (with gold HUD_ROW_BEST)
 LV_ITEM_LIST = CHL_ITEM_DRIVER + 1                      # behind the items of the list page: the choice of the list, the pager, the offers
 LV_ITEM_PAGER, LV_ITEM_OFFER0 = LV_ITEM_LIST + 1, LV_ITEM_LIST + 2
+CHL_ITEM_PRESET = LV_ITEM_LIST                          # Gespeicherte has the row of the preset there
 LV_Y_WHY = CH_Y_BOTTOM - 8                               # two small lines in the place of "Speichern"
 LV_X_LIST, LV_X_PAGER = -205.0, 250.0                   # (the pager also on Gespeicherte)
 TXT_CHL_NAME, TXT_CHL_NAME_ALSO, TXT_CH_DAILY_NAME, TXT_CHL_NAME_DAILY = range(1355, 1359)      # a saved one: its name, the same behind a level's name; the day's, the same saved

@@ -22,7 +22,7 @@ def emit_question_page(a):
     a.raw("83 FF %02X" % CONF_ERW_RANDOM, "cmp         edi,%s" % _imm(CONF_ERW_RANDOM))
     a.jcc_near("jae", "erw_conf_build")                   # "Zufall", "Standardwerte" (advanced.py)
     a.raw("83 FF %02X" % CONF_CHL, "cmp         edi,%s" % _imm(CONF_CHL))
-    a.jcc_short("jne", "conf_build_own")
+    a.jcc_near("jne", "conf_build_own")
     for text_id, y in zip((TXT_CONF_DELETE, TXT_CONF_CANCEL), CONF_Y_CHL):
         a.raw("B8 " + _le(text_id), "mov         eax,%s" % _imm(text_id))
         a.raw("BA " + _le(y), "mov         edx,%s" % _imm(y))
@@ -33,6 +33,10 @@ def emit_question_page(a):
         ins(a, f"mov eax,{row}; mov edx,{y}; call ch_row_label")
     a.call("ch_lines")
     a.call("ch_best_line")
+    # a seed with several presets: all of them go
+    ins(a, f"call sv_read; mov eax,[ebp+{at(a, CHL_SEL)}]; call sv_count; cmp eax,2; jb. conf_build_title; sub esp,0x100; push eax; push {TXT_CONF_CHL_ALL}; lea eax,[esp+8]; push eax; call tune_printf; add esp,12; push {CONF_Y_ALL}; lea eax,[esp+4]; push eax; mov ecx,esi")
+    a.call(ADD_LABEL)
+    ins(a, "add esp,0x100")
     a.jmp("conf_build_title")
     a.label("conf_build_own")
     ins(a, f"cmp edi,{CONF_TP_RESET}; je. conf_build_reset")

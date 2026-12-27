@@ -14,7 +14,7 @@ Steps (pictures in <out dir>):
 3. "Gespeicherte": the list page, the oldest first, numbered from 1, in groups of eight (1-8, 9-16, ...); it opens on the newest entry,
    drawn, its name green. The other columns: track, preset (a daily one: its date in front), time; the pager.
 4. "menu down" and "menu up" go through all entries, also into the next group; each one selected is drawn (seed, day). The page from top to
-   bottom: the tab, the driver (none for a daily one), the entries, Weiter (left of it Löschen, Seed eingeben), Zurück, round. Left / right on
+   bottom: the tab, the preset and the driver (none for a daily one), the entries, Weiter (left of it Löschen, Seed eingeben), Zurück, round. Left / right on
    an entry: the group before or behind, the same row of it, in a shorter one its last (two groups turn over, more stop).
 5. A saved entry with a best time has it in its row, in its medal's colour (drawing the rows leaves the selected challenge drawn). "Löschen"
    asks first (page 26h, issue #22): "Abbrechen" keeps the entry, "Ja, löschen" removes it and the phantom of a random one; the numbers
@@ -137,10 +137,7 @@ def run(g, out, build):
     char = F.pick(g)[1]
     track, start, share, char, values = P.challenge_draw(seeds[0], 0, P.TUNE_PRESET_DEFAULT, char)
     e = ent[0]
-    check("an entry: track, metres, start in percent, km/h, driver", e[3:6] == (track, round(share * P.CH_PATHS[track]),
-          P.challenge_percent(start)) and e[7] & 0xFF == char and abs(e[6] - P.top_kmh(values, char)) <= 1,
-          "%r, python %r %d %d %d %d" % (e, track, round(share * P.CH_PATHS[track]), P.challenge_percent(start),
-                                         P.top_kmh(values, char), char))
+    check("an entry: track, the preset chosen, driver", e[3:7] == (track, 0, 0, P.SV_PICK_MAGIC << 16 | P.TUNE_PRESET_DEFAULT) and e[7] & 0xFF == char, "%r, python %r %d" % (e, track, char))
     check("every entry carries draw version %d" % P.CH_DRAW_VERSION,
           all(x[7] >> P.CHL_VER_SHIFT & 0xFF == P.CH_DRAW_VERSION for x in ent), repr([x[7] for x in ent]))
     # a best time for the oldest random entry, as a race would have written it
@@ -157,7 +154,8 @@ def run(g, out, build):
     g.shot(os.path.join(out, "3_list.png"))
     check("'Gespeicherte' opens the list page", g.menu_state() == P.PAGE_CHL, "page %02X" % g.menu_state())
     R, T0 = P.CHL_ROWS, P.CHL_ITEM_TAB0
-    name = F.TEXT[P.TXT_CHL_NAME]
+    name = re.sub(r"%s", "", re.sub(r"<[^>]*>", "", F.TEXT[P.TXT_CHL_ROW].split("<color 0 0 0 0>")[0])).strip()      # "Nr. %d"
+    check("the rows are called Nr. 1", name == ("No. %d" if F.EN else "Nr. %d"), name) if hasattr(F, "EN") else None
     pager = lambda: next((s.replace("[", "").replace("]", "").strip() for _, y, s in items(g) if round(y) == P.CH_Y_HEAD and w("von") in s), None)
     cur = lambda: (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), C.sel(g))
     check("it opens on the newest one: number 9, alone in its group, green", names(g) == [(name % 9, True)] and pager() == "9-9 %s 9" % w("von") and cur() == (8, 8, T0 + P.CH_TAB_LIST), repr((names(g), pager(), cur())))
@@ -213,10 +211,10 @@ def run(g, out, build):
         seen.append(C.sel(g))
     check("Weiter; right: round the row, Seed eingeben, Löschen, Weiter", seen == [P.CHL_ITEM_NEXT, P.CHL_ITEM_SEED, P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT], repr(seen))
     way = []
-    for _ in range(4):
+    for _ in range(5):
         nav(g, "down")
         way.append(C.sel(g))
-    check("down from Weiter: Zurück, the tab, the driver, the entry chosen", way == [P.CHL_ITEM_BACK, T0 + P.CH_TAB_LIST, P.CHL_ITEM_DRIVER, 0] and g.u32(P.CHL_SEL) == 0, repr(way))
+    check("down from Weiter: Zurück, the tab, the preset, the driver, the entry chosen", way == [P.CHL_ITEM_BACK, T0 + P.CH_TAB_LIST, P.CHL_ITEM_PRESET, P.CHL_ITEM_DRIVER, 0] and g.u32(P.CHL_SEL) == 0, repr(way))
     # 5. delete the oldest (selected) entry: the question first (issue #22)
     press(g, P.CHL_ITEM_DELETE, wait=1.0)
     its = items(g)

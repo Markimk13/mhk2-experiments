@@ -193,7 +193,7 @@ def emit_level_file(a):
          # (one of an earlier month goes: its seed and key for dr_drop)
          f"lv_put_over:; mov eax,esi; mov ecx,edi; call chl_seek; mov eax,esi; lea edx,[ebp+{m('km_lvent')}]; call chl_read; mov eax,[ebp+{entry(a, 'seed')}]; mov [ebp+{m('km_drlost')}],eax; mov eax,[ebp+{entry(a, 'char')}]; mov [ebp+{m('km_drlost', 4)}],eax",
          f"lv_put_new:; mov eax,[ebp+{m('km_lvwant')}]; mov [ebp+{entry(a, 'day')}],eax; mov eax,[ebp+{m(CH_SEED0)}]; mov [ebp+{entry(a, 'seed')}],eax",
-         f"mov eax,[ebp+{m('km_lvmine')}]; mov [ebp+{entry(a, 'track')}],eax", *(f"mov [ebp+{entry(a, f)}],0" for f in ("metres", "start", "kmh")),
+         f"mov eax,[ebp+{m('km_lvmine')}]; mov [ebp+{entry(a, 'track')}],eax", *(f"mov [ebp+{entry(a, f)}],0" for f in ("metres", "start", "pick")),
          f"lv_put_have:; mov eax,[esp+28]; mov [ebp+{entry(a, 'best')}],eax; call chl_key; or eax,[esp+20]; mov [ebp+{entry(a, 'char')}],eax",
          f"mov eax,esi; mov ecx,edi; call chl_seek; mov eax,esi; lea edx,[ebp+{m('km_lvent')}]; call chl_write; mov eax,esi; call chl_close; call lv_source",
          f"mov esi,[ebp+{m('km_drlost')}]; test esi,esi; je lv_put_file; mov edi,[ebp+{m('km_drlost', 4)}]; call dr_drop",

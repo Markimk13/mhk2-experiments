@@ -416,7 +416,7 @@ def race(g, out, build):
     TB.to_tab(g, P.CH_TAB_RANDOM)
     CP.seed_page(g, seed)
     put_offers(g, o)
-    check("the first offer has no time", (f32(g, P.CH_BEST), i32(g, P.CH_SAVED)) == (0.0, -1))
+    check("the first offer has no time, the seed is saved", (f32(g, P.CH_BEST), i32(g, P.CH_SAVED)) == (0.0, 0))
     press(g, OFFER0 + 2, wait=0.5)
     check("offer 2: the best time, saved", abs(f32(g, P.CH_BEST) - t1) < 1e-4 and i32(g, P.CH_SAVED) == 0, "%.2f %d" % (f32(g, P.CH_BEST), i32(g, P.CH_SAVED)))
     g.shot(os.path.join(out, "race_page_offer.png"))

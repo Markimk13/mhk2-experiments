@@ -39,6 +39,8 @@ MIX = P.CH_PRESET_MIX
 # Gespeicherte: the last one's level 9 is still locked
 OWN = [(341720, 4, 2, 0), (402917, 6, 0, 1), (402917, 9, 3, 2), (402917, 11, 1, 3), (555123, MIX + 11, 0, 4), (L.KEYS[2][0], 12, 1, 5)]
 
+PLACES = [OWN[k] for k in (0, 3, 4, 5)]             # one place per seed, with its newest preset
+
 
 def best_of(seed, preset, medal):
     """A time with this medal (1 gold .. 3 bronze); 4: without one, 0: none."""
@@ -92,6 +94,7 @@ def expect(g, what, seed, chosen, name, preset, medal, seconds, shot=None, out=N
 def line(g, out):
     TB.to_tab(g, P.CH_TAB_RANDOM)
     lang = L.LANG[0]
+    also = lambda n: C.plain(F.TEXT[P.TXT_CHL_NAME_ALSO] % n)
     level, saved = lambda n: P.level_name(lang, n), lambda n: C.plain(F.TEXT[P.TXT_CHL_NAME] % n)
     t = lambda k: P.challenge_medals(L.KEYS[k][0], 0, L.KEYS[k][1])[k % 3] - 0.37
 
@@ -109,7 +112,7 @@ def line(g, out):
     seed, preset = L.KEYS[2]
     a, b = t(2), best_of(seed, 12, 1)
     seed_with(seed, 5)
-    expect(g, "a level that is also saved with another preset: the faster time", seed, 5, *((level(3), preset, 3, a) if a < b else (saved(6), 12, 1, b)))
+    expect(g, "a level that is also saved with another preset: the faster time", seed, 5, *((level(3) + also(4), preset, 3, a) if a < b else (saved(4), 12, 1, b)))
     # level 7 is open without a time, level 8 is locked
     seed, preset = L.KEYS[6]
     seed_with(seed, 6 if preset != 6 else 7)
@@ -131,14 +134,14 @@ def line(g, out):
         expect(g, "... with another preset: the fastest", seed, 19, name, preset, medal, best_of(seed, preset, medal), "month_%d_other" % offer, out) if month == MONTH - 1 else None
     # saved ones
     seed_with(402917, 9)
-    expect(g, "a saved one with its preset", 402917, 9, saved(3), 9, 3, best_of(402917, 9, 3), "saved", out)
+    expect(g, "a saved one with its preset", 402917, 9, saved(2), 9, 3, best_of(402917, 9, 3), "saved", out)
     seed_with(402917, 3)
-    times = sorted((best_of(s, p, m), n + 1, p, m) for n, (s, p, m, _) in enumerate(OWN) if s == 402917 and m)
+    times = sorted((best_of(s, p, m), 2, p, m) for s, p, m, _ in OWN if s == 402917 and m)
     expect(g, "... with another: the fastest of the two with a time", 402917, 3, saved(times[0][1]), times[0][2], times[0][3], times[0][0], "saved_other", out)
     seed_with(402917, 6)
     expect(g, "a saved one that has no time, another one of the seed has: its time", 402917, 6, saved(times[0][1]), times[0][2], times[0][3], times[0][0])
     seed_with(555123, 6)
-    expect(g, "a saved Mix without a time", 555123, 6, saved(5), MIX + 11, 0, 0, "saved_mix", out)
+    expect(g, "a saved Mix without a time: the name of the seed", 555123, 6, saved(3), 6, 0, 0, "saved_mix", out)
     seed_with(123456, 6)
     expect(g, "a seed that no list knows", 123456, 6, None, 0, 0, 0)
     # from the offers, and right after the page of the seed
@@ -190,10 +193,10 @@ def one(g, what, row, on, medal):
 def rows(g, out):
     def medal_at(tab, k):
         if tab == "saved":
-            return OWN[k][2]
+            return PLACES[k][2]
         return 1 + k % 3 if k < 6 else 0 if k == 6 else 5      # (5: "Gesperrt", grey)
     def walk(tab, item0_other):
-        n = {"level": 8, "saved": len(OWN)}[tab]
+        n = {"level": 8, "saved": len(PLACES)}[tab]
         TB.put(g, 0)
         for k in range(n):
             if k:
@@ -230,7 +233,7 @@ def rows(g, out):
     walk("saved", (P.CHL_ITEM_DRIVER, P.CHL_ITEM_NEXT, P.CHL_ITEM_BACK, P.CHL_ITEM_TAB0 + P.CH_TAB_LIST))
     # the mouse over the rows of Gespeicherte, and off them
     move, off, _, _ = TB.mouse_tools(g)
-    for k in (4, 1, 3):
+    for k in (3, 1, 2):
         move(180.0, (P.CH_Y_ROW0 + k * P.CH_Y_ROW_STEP + 8) * 0.88)
         time.sleep(0.25)
         sel = C.sel(g)

@@ -475,7 +475,7 @@ def enter(g, out, what="list"):
             key(g, "down") if how == "down" else real_press(g, 0x0D)
             time.sleep(0.5)
             got.append((old, state(g)))
-        check("list: the tab, Enter as down: the driver, the same entry", all(old[5:7] == new[5:7] == (0, 5) and new[1] == P.CHL_ITEM_DRIVER for old, new in got), repr(got))
+        check("list: the tab, Enter as down: the preset, the same entry", all(old[5:7] == new[5:7] == (0, 5) and new[1] == P.CHL_ITEM_PRESET for old, new in got), repr(got))
 
 
 def run(g, out):
@@ -551,6 +551,8 @@ def run(g, out):
     at = lambda: (C.sel(g), g.u32(P.CHL_TOP), g.u32(P.CHL_SEL))
     last = (n - 1) // P.CHL_ROWS * P.CHL_ROWS
     key(g, "down")
+    check("down: the preset", at() == (P.CHL_ITEM_PRESET, last, n - 1), repr(at()))
+    key(g, "down")
     check("down: the driver", at() == (P.CHL_ITEM_DRIVER, last, n - 1), repr(at()))
     key(g, "down")
     check("down: the entry chosen", at() == (n - 1 - last, last, n - 1), repr(at()))
@@ -564,7 +566,7 @@ def run(g, out):
     for _ in range(4):
         key(g, "up")
         way.append(C.sel(g))
-    check("up from the first entry: the driver, the tab, Zurück, the button above it", way[:3] == [P.CHL_ITEM_DRIVER, TAB_LIST_ITEM, P.CHL_ITEM_BACK] and at()[1:] == (0, 0), repr(way))
+    check("up from the first entry: the driver, the preset, the tab, Zurück", way == [P.CHL_ITEM_DRIVER, P.CHL_ITEM_PRESET, TAB_LIST_ITEM, P.CHL_ITEM_BACK] and at()[1:] == (0, 0), repr(way))
     put(g, TAB_LIST_ITEM)
     steps = 0
     while steps < 30:
@@ -572,7 +574,7 @@ def run(g, out):
         steps += 1
         if C.sel(g) == TAB_LIST_ITEM:
             break
-    check("down on: the driver, all entries, Weiter, Zurück, then the tab (%d steps)" % steps, C.sel(g) == TAB_LIST_ITEM and steps == 1 + n + 2 + 1 and g.u32(P.CHL_SEL) == n - 1, repr(where(g)))
+    check("down on: the preset, the driver, all entries, Weiter, Zurück, then the tab (%d steps)" % steps, C.sel(g) == TAB_LIST_ITEM and steps == 2 + n + 2 + 1 and g.u32(P.CHL_SEL) == n - 1, repr(where(g)))
     press(g, P.CHL_ITEM_BACK)
     check("Zurück on the list page: page 4, Herausforderung selected, the challenge off",
           (g.menu_state(), C.sel(g), i32(g, P.CH_ACTIVE)) == (P.PAGE_MODE, P.MODE_ITEM_CH, 0), repr(where(g)))

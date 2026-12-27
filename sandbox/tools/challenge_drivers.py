@@ -258,7 +258,7 @@ def save_restart(g, kept):
 def delete(g):
     press(g, P.CHL_ITEM_DELETE, wait=0.6)
     items = C.items(g)
-    yes = next(n for n, (typ, _, text) in enumerate(items) if typ == 1 and F.w("Ja, löschen") in text)
+    yes = next(n for n, (typ, _, text) in enumerate(items) if typ == 1 and (F.w("Ja, löschen") in text or F.w("Yes, delete") in text))
     press(g, yes, wait=0.8)
 
 

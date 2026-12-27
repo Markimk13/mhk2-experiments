@@ -159,7 +159,7 @@ def winter(g):
     L.to_list(g, False)
     TB.to_tab(g, P.CH_TAB_RANDOM)
     import challenge_presets as S
-    S.seed_page(g, 290041)
+    S.seed_page(g, 290042)                                   # (290041 is in the list already)
     W.shot(g, "winter_random")
     press(g, P.CH_ITEM_SAVE, wait=0.4)
     TB.to_tab(g, P.CH_TAB_LIST)

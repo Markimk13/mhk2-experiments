@@ -166,7 +166,7 @@ TEXTS = {
         "conf_reset_info": ("Alle Zahlen der Statistik gehen auf null.<br>Deine Erfolge bleiben.",
                             "Alle Erfolge und ihr Stand gehen auf null.<br>Deine Statistik bleibt."),
         "st_reset": "Statistik zurücksetzen", "ach_reset": "Erfolge zurücksetzen",
-        "chl_title": "Gespeichert", "chl_name": "Gespeichert %d",
+        "chl_title": "Gespeichert", "chl_name": "Gespeichert %d", "chl_no": "Nr. %d", "conf_chl_all": "Alle %d Vorlagen mit ihren Zeiten werden gelöscht.",
         "chl_empty": "Noch keine Herausforderung gespeichert",
         "chl_seed": "Seed eingeben", "chl_seed_title": "Seed eingeben",
         "chl_seed_prompt": "Gib den Seed einer Herausforderung ein:", "chl_count": "%d von %d",
@@ -551,7 +551,7 @@ TEXTS = {
         "conf_reset_info": ("All numbers of the stats go back to zero.<br>Your achievements stay.",
                             "All achievements and their progress go back to zero.<br>Your stats stay."),
         "st_reset": "Reset stats", "ach_reset": "Reset achievements",
-        "chl_title": "Saved", "chl_name": "Saved %d",
+        "chl_title": "Saved", "chl_name": "Saved %d", "chl_no": "No. %d", "conf_chl_all": "All %d presets go, with their times.",
         "chl_empty": "No challenge saved yet",
         "chl_seed": "Enter seed", "chl_seed_title": "Enter seed",
         "chl_seed_prompt": "Type the seed of a challenge:", "chl_count": "%d of %d",
@@ -1011,7 +1011,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         # the rows of a list: the name (a button) and the other columns, each with a colour tag around it; a time in its medal's colour (ch_tags).
         # <marker>: the menu puts its » « there for the selected row (fn 0x411300), so they take the row's scale (without the tag it adds
         # them around the text, at full size)
-        *((n, "<halign left><scale 0.6>%%s<marker> %s <marker>%%s%s</scale></halign>" % (t[name], CHL_ROW_FILL)) for n, name in ((TXT_LV_ROW, "lv_name"), (TXT_CHL_ROW, "chl_name"))),
+        *((n, "<halign left><scale 0.6>%%s<marker> %s <marker>%%s%s</scale></halign>" % (t[name], CHL_ROW_FILL)) for n, name in ((TXT_LV_ROW, "lv_name"), (TXT_CHL_ROW, "chl_no"))),
         (TXT_CHL_CELL, "<halign left><scale 0.6>%s%s%s</scale></halign>"), (TXT_CHL_TIME, "%s%s%s"), (TXT_CHL_DAY, "%s, %%s" % t["ch_l_date"]),
         # the name of a saved one on the pause page
         (TXT_CHL_NAME, t["chl_name"]), (TXT_CHL_NAME_ALSO, ", " + t["chl_name"]), (TXT_CH_DAILY_NAME, t["ch_p_daily"]), (TXT_CHL_NAME_DAILY, t["chl_name"] + ", " + t["ch_daily"]),
@@ -1053,7 +1053,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_LV_WHY, "<scale 0.6>%s</scale>" % t["lv_why"]),
         # the name of a level (lv_name), on the pause page in front of its seed
         (TXT_LV_NAME, t["lv_name"]), (TXT_LV_NAME_MONTH, t["lv_name_month"]), (TXT_LV_PAUSE, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % "%s", t["ch_p_seed"])),
-        (TXT_CHL_EMPTY, "<scale 0.6>%s</scale>" % t["chl_empty"]),
+        (TXT_CONF_CHL_ALL, "<scale 0.6>%s</scale>" % t["conf_chl_all"]), (TXT_CHL_EMPTY, "<scale 0.6>%s</scale>" % t["chl_empty"]),
         (TXT_CHL_DELETE, t["delete"]), (TXT_CHL_SEED, t["chl_seed"]),
         (TXT_CHL_SEED_TITLE, title % t["chl_seed_title"]), (TXT_CHL_SEED_PROMPT, t["chl_seed_prompt"]),
         (TXT_CHL_SEED_BAD, "<color %s>%s</color>" % (LIMIT_OVER_COLOR, t["chl_seed_bad"])),

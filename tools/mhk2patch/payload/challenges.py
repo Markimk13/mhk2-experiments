@@ -422,9 +422,7 @@ def emit_result(a):
     ins(a, f"add esp,12; mov [ebp+{at(a, 'km_chpic')}],1", "ch_after_press_out:; popad; ret")
     # The track of place eax of the list of km_chpage: eax = its position in the track list, -1 without the file. Clobbers ecx, edx.
     near(a, f"ch_after_track:; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_LV}; jne ch_after_track_list; call lv_key; xor edx,edx; mov ecx,{CH_TRACK_SEEDS}; div ecx; dec eax; ret",
-         "ch_after_track_list:; push esi; push edi; mov edi,eax; call chl_open; mov esi,eax; cmp eax,-1; je ch_after_track_out; call chl_count; sub eax,edi; dec eax; js ch_after_track_close",
-         f"mov ecx,eax; mov eax,esi; call chl_seek; sub esp,{CHL_ENTRY}; mov eax,esi; mov edx,esp; call chl_read; mov edi,[esp+{CHL_E_TRACK}]; add esp,{CHL_ENTRY}; mov eax,esi; call chl_close; mov eax,edi; jmp ch_after_track_out",
-         "ch_after_track_close:; mov eax,esi; call chl_close; or eax,-1", "ch_after_track_out:; pop edi; pop esi; ret")
+         f"ch_after_track_list:; push eax; call sv_read; pop eax; call sv_head; test eax,eax; je ch_after_track_none; mov eax,[eax+{CHL_E_TRACK}]; ret", "ch_after_track_none:; dec eax; ret")
     # In place of the call between the path of the menu's loading picture ([esp+4]) and its read.
     a.label("load_pic")
     a.raw("55", "push        ebp")

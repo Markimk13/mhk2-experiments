@@ -72,7 +72,7 @@ def emit_hot_hint(a):
         "call hot_from; push eax", f"mov eax,{SEL}; call tune_item_row; test eax,eax; pop eax; jl hot_what_out; or eax,{HOT_R}", "hot_what_out:; ret",
         # the challenge pages: on the rows of the preset and the driver, the only arrow items there (ch_row_input), and on
         # the offers of Zufall (ch_offer_input)
-        f"hot_what_ch:; cmp ecx,{PAGE_CH}; je hot_what_ch_row; cmp {SEL},{CHL_ITEM_DRIVER}; je hot_what_row; cmp {SEL},{LV_ITEM_OFFER0}; jge hot_what_row; ret",
+        f"hot_what_ch:; cmp ecx,{PAGE_CH}; je hot_what_ch_row; cmp {SEL},{CHL_ITEM_DRIVER}; je hot_what_row; cmp {SEL},{LV_ITEM_OFFER0}; jge hot_what_row; cmp ecx,{PAGE_CHL}; jne hot_what_ch_out; cmp {SEL},{CHL_ITEM_PRESET}; je hot_what_row", "hot_what_ch_out:; ret",
         f"hot_what_ch_row:; cmp [edx],3; je hot_what_row; cmp {SEL},{CH_ITEM_OFFER0}; jl. hot_what_out", f"hot_what_row:; mov eax,{HOT_GAME + HOT_R}; ret")
     assert HOT_R == 1
 

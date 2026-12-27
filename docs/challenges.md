@@ -63,7 +63,7 @@ The small map below the picture of the track shows the whole track. It is the sa
 
 | Row | Values | Default | What it does |
 | --- | --- | --- | --- |
-| *Preset* | The 20 built-in presets of the [Tuning class](tuning-class.md), and a [*Mix*](#mix) at the end | *250 cc* | Sets the tuning values of your kart. The best time and the phantom belong to the seed and the preset. The same seed with another preset is another challenge. |
+| *Preset* | The 20 built-in presets of the [Tuning class](tuning-class.md), and a [*Mix*](#mix) at the end | *250 cc* | Sets the tuning values of your kart. The best time and the phantom belong to the seed and the preset. The same seed with another preset has its own times. |
 | *Driver* | The seven drivers of the game | Your own driver | Sets who drives. The best time counts for all drivers together. |
 | *Choice* | *All presets* (*Alle Vorlagen*) or *Three offers* (*Drei Angebote*) | *All presets* | Sets how you choose the preset: from all of them, or from [three offers](#three-offers). |
 | *Mix chance* (*Mix-Chance*) | 0, 25, 50, 75 or 100 % | 25 % | Sets how often one of the three offers is a [*Mix*](#mix). It is only there with *Three offers*. |
@@ -86,7 +86,7 @@ its number, its values and its medal times.
 
 - **Another one.** Press *R*. The number is random, so it is not the same for a friend who types the same seed.
 - **It stays.** Choose another preset or driver and come back: the same *Mix* is still there. A new stretch has a new one.
-- **Saved.** *Save* keeps the seed and the number of the *Mix*.
+- **Saved.** *Save* keeps the seed and the number of the *Mix*. On *Saved list*, each *Mix* that you saved or drove has its own place in the row *Preset*.
 
 ### Three offers
 
@@ -122,6 +122,7 @@ tuning values, its medal times and your best time.
 - **The same preset.** You see the name and your best time in the colour of its medal, for example *Level 2: 00:18:66*. The race has the phantom of that time.
 - **Another preset.** While you have no time with your preset, the line shows the fastest time with another one, for example *Level 2, Brake Failure: 00:18:66*
   (*Level 2, Bremsversagen: 00:18:66*). Your preset and its medal times do not change.
+- **A saved seed.** The button says *Saved* (*Gespeichert*) with every preset, because all of them belong to it.
 - **No time.** Without any time, you see the name and *no time yet* (*noch keine Zeit*).
 
 A locked level does not show its name here.
@@ -274,29 +275,35 @@ Each driver also has a best time of their own in every challenge, except *Daily*
 ## Saved challenges
 
 Press *Save* on the challenge page, or on the result page after a race. The game
-saves the challenge with your best time and its phantom. There is no limit to the number of
+saves the seed with your best time and its phantom. There is no limit to the number of
 saved challenges.
+
+You save a seed only once. After that, all its presets belong to it: when you drive the seed with another preset, on any tab, the game keeps that time and
+phantom too. A saved daily challenge is an entry of its own, with its date.
 
 ![saved challenges](../screenshots/20-challenge-saved.png)
 
-Choose the tab *Saved list* on the challenge page to see them. They have numbers: *Saved 1* (*Gespeichert 1*) is the oldest one, and a new one gets the
-next number. After you delete one, the numbers behind it go down by one. The page opens on the newest one.
+Choose the tab *Saved list* on the challenge page to see them. They have numbers: *No. 1* (*Nr. 1*) is the oldest one, and a new one gets the
+next number. On other pages the name is *Saved 1* (*Gespeichert 1*). After you delete one, the numbers behind it go down by one. The page opens on the newest one.
 
-1. To change the driver, press ↓ or Enter on the tab, then ← and →. The row *Driver* is above the list. A daily challenge has its fixed driver.
+1. Press ↓ or Enter on the tab. The rows *Preset* and *Driver* are above the list. Change them with ← and →. A daily challenge has a fixed preset and driver, in grey.
 2. Press ↓ to go to the list. Press ↑ and ↓ to choose a challenge. ← and → go to the next 8 challenges and stay in the same row. In a shorter last
    group, they go to its last row. The orange arrows of *1-8 of 10* above the list do the same with the mouse.
 3. Read the challenge: its values above the list, its medal times below it. The pictures
-   show its track and its driver. The challenge keeps the preset you saved it with, in grey, and you cannot change it here.
+   show its track and its driver.
 4. Press Enter on a challenge. The selection moves to *Next*, and the challenge stays chosen.
 5. Press Enter again to start the race, or ← for *Delete* (*Löschen*).
 
-Each row shows the number, the track, the preset and your best time in the colour of its medal: gold, silver or bronze. The chosen row is orange, and green while you are elsewhere on the page. A daily
+The row *Preset* has the 20 built-in presets, then each [*Mix*](#mix) that you saved or drove with this seed, then a new *Mix*. *R* on a *Mix* takes another new one. The game keeps your choice
+for each challenge, also after you close it. Without a time for the chosen preset, the page says *no time yet* (*noch keine Zeit*).
+
+Each row shows the number, the track, the preset you chose or drove last, and your best time with it in the colour of its medal: gold, silver or bronze. The chosen row is orange, and green while you are elsewhere on the page. A daily
 challenge has its date in front of the preset, for example *28/11* (German: *28.11.*). It can have a *Mix* there too, for example *28/11, Mix 41*.
 
 | Button | What it does |
 | --- | --- |
 | *Next* | Starts the race of the chosen challenge. |
-| *Delete* | Deletes the chosen challenge and the phantom of a random one. The game asks first: press *Yes, delete* (*Ja, löschen*) or *Cancel* (*Abbrechen*). |
+| *Delete* | Deletes the chosen challenge with the times and phantoms of all its presets. The phantom of a daily one stays. The game asks first, and says how many presets go: press *Yes, delete* (*Ja, löschen*) or *Cancel* (*Abbrechen*). |
 
 *Enter seed* and *Back* do the same as on the other tabs. While the list is empty, *Next* and
 *Delete* do nothing.
