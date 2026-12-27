@@ -530,7 +530,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # of the random challenge that chal-current is of; an entry of the store; the time of the line that is drawn; seed and key of an
             # entry that was deleted, of one that was written over
             ("km_drv", 4 * CHARS + 8), ("km_cuseed", 4), ("km_cukey", 4), ("km_cudrv", 4 * CHARS), ("km_drent", CHL_ENTRY), ("km_drhud", 4), ("km_drgone", 8), ("km_drlost", 8),
-            ("km_ph2on", 4), ("km_ph2make", 4),        # the second phantom has a recording; the race start makes its car now
+            ("km_ph2on", 4), ("km_ph2make", 4), ("km_ttent", 4), ("km_ttown", 4), ("km_tthdr", 12),        # the second phantom has a recording; the race start makes its car now
             ("km_mode2", 4), ("km_modeit", 4),    # Rennmodus: 0 one player, 1 two; the item chosen last (0: none)
             ("km_tpghost", 4), ("km_tpfile", 4 * len(TPR_FIELDS)),     # the phantom's file (1, 2); the open round as its file has it
             ("km_lrt", 4),                # how long left or right is held (float, s)

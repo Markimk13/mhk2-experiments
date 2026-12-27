@@ -266,6 +266,9 @@ versions stay.
 - **Challenges:** each driver has a best time of their own in every challenge except *Täglich*. When another driver has the best time, the race shows the time
   of your driver below it, for example *Kröt*, and a second phantom drives your driver's best run. Medals still count the best time of all drivers.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-best-time-of-each-driver)
+- **Time trial:** each driver keeps their own best run on every track and in every class. When another driver has the best run, your driver's best run drives
+  with you as a second phantom, and its time is in the top right corner.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Phantom karts](docs/phantom-karts.md#a-phantom-for-each-driver)
 - **Challenges:** the result page and the pause page have the button *Nächstes Level* (next level). It starts the next level,
   level of the month or saved challenge at once. While the next level is locked, it is grey.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)

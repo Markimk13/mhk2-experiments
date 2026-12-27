@@ -21,8 +21,8 @@ def emit_second(a):
     a.call(REC_FIND)
     ins(a, "add esp,4; mov ecx,eax; test eax,eax; ret")
 
-    # In place of the call that makes the replay's recorder (race start; [esp+4] = its name).
-    near(a, "ph2_create:; push [esp+4]")
+    # In place of the call that makes the replay's recorder (race start; [esp+4] = its name, ebp = the race state, +64h the track).
+    near(a, "ph2_create:; push ebp; mov eax,[ebp+0x64]; call tune_base; call tt_load; pop ebp; push [esp+4]")
     a.call(REC_CREATE)
     ins(a, f"add esp,4; push ebp; call tune_base; mov [ebp+{m('km_ph2on')}],0; mov [ebp+{m('km_ph2make')}],0; lea eax,[ebp+{m('ph2_name')}]; push eax")
     a.call(REC_CREATE)
@@ -94,6 +94,7 @@ def emit_second(a):
     ins(a, f"mov eax,[eax+0x14]; mov eax,[eax-4]; mov byte [eax+{CAR_PHANTOM}],{PHANTOM_SECOND}", "ph2_car_out:; popad; xor esi,esi; lea ecx,[ecx]")     # displaced
     a.jmp(PH2_CAR_BACK)
     # eax = 1: the best time is another driver's than the one chosen. ebp = tune_T. Keeps the others.
-    near(a, f"ph2_want:; push ecx; xor eax,eax; cmp [ebp+{m(CH_ACTIVE)}],0; je ph2_want_out; cmp [ebp+{m('km_tp')}],0; jne ph2_want_out; cmp [ebp+{m(CH_DAY)}],0; jne ph2_want_out; cmp [ebp+{m(CH_BEST)}],0; je ph2_want_out")
+    near(a, f"ph2_want:; push ecx; xor eax,eax; cmp [ebp+{m(CH_ACTIVE)}],0; je ph2_want_tt; cmp [ebp+{m('km_tp')}],0; jne ph2_want_out; cmp [ebp+{m(CH_DAY)}],0; jne ph2_want_out; cmp [ebp+{m(CH_BEST)}],0; je ph2_want_out")
     t_mov(a, "ecx", GP_POINTER)
-    near(a, f"mov ecx,[ecx+0x58]; cmp ecx,{CHARS}; jae ph2_want_out; cmp ecx,[ebp+{m(CH_BESTCHAR)}]; je ph2_want_out; inc eax", "ph2_want_out:; pop ecx; ret")
+    near(a, f"mov ecx,[ecx+0x58]; cmp ecx,{CHARS}; jae ph2_want_out; cmp ecx,[ebp+{m(CH_BESTCHAR)}]; je ph2_want_out; inc eax", "ph2_want_out:; pop ecx; ret",
+         "ph2_want_tt:; call tt_other; mov eax,0; je ph2_want_out; inc eax; jmp ph2_want_out")

@@ -32,6 +32,19 @@ You can set the name without a new highscore. It can have 12 characters:
 py tools\patch_200cc.py --player-name "Name" settings.dat
 ```
 
+## A phantom for each driver
+
+Each driver keeps their own best run on every track and in every class, beside the phantom of the track.
+
+- **Two phantoms.** When another driver has the phantom of the track and your driver has a best run too, both drive with you. In all other
+  cases there is one phantom.
+- **The time.** The line with the name of your driver, in the top right corner below *Best Time*, shows the time of your driver's best run. This is the time of
+  the whole race. *Best Time* above it is the best lap of the race that you drive.
+- **Which runs count.** Only your own runs become the best run of a driver. A phantom of another player does not. A phantom that you drove
+  before this version counts for its driver.
+- **Files.** The runs are in `data\Phantom` as `own-3-NN-D.mhk2`: 3 is the class as in the names of the phantoms, NN the track and D the driver from 0 to 6.
+  Delete a file to remove the best run of that driver.
+
 ## Good to know
 
 - **The phantom is in step with its run.** At every moment it stands where the run stood at
@@ -40,7 +53,8 @@ py tools\patch_200cc.py --player-name "Name" settings.dat
   start. The patch changes only how the game plays a phantom: the files stay as they are, so
   this works for every phantom, the challenges' phantoms too. A phantom recorded at 200 FPS and
   played at 60 FPS, or the other way round, is about 0.02 s off.
-- **A replaced phantom is gone**, also an imported phantom or a phantom of the original game.
+- **A replaced phantom is gone**, when it is an imported phantom or a phantom of the original game. Your own runs stay as the best run of
+  their driver.
   Keep copies of the phantoms that you want to race again. `mhk2_manager` keeps the original
   phantoms in `data\Phantom\source`.
 - **mhk2_manager** does not accept the phantom files of the game as its own custom phantoms,

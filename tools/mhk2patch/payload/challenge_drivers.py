@@ -87,14 +87,15 @@ def emit_drivers(a):
     t_lea(a, "ecx", STR_NEW_PHANTOM)
     ins(a, "call dr_put", "dr_run_out:; popad; ret")
 
-    # eax = the own best time of the driver chosen when the best time is another driver's, else 0 (its bits). Keeps the others.
-    near(a, "dr_own:; push ecx; xor eax,eax; cmp [ebp+%s],0; je dr_own_out; cmp [ebp+%s],0; jne dr_own_out; cmp [ebp+%s],0; jne dr_own_out; cmp [ebp+%s],0; je dr_own_out" % (
+    # eax = the own best time of the driver chosen when the best time is another driver's, else 0 (its bits); in a time trial too. Keeps the others.
+    near(a, "dr_own:; push ecx; xor eax,eax; cmp [ebp+%s],0; je dr_own_tt; cmp [ebp+%s],0; jne dr_own_out; cmp [ebp+%s],0; jne dr_own_out; cmp [ebp+%s],0; je dr_own_out" % (
         m(CH_ACTIVE), m("km_tp"), m(CH_DAY), m(CH_BEST)))
     t_mov(a, "ecx", GP_POINTER)
-    near(a, f"mov ecx,[ecx+0x58]; cmp ecx,{CHARS}; jae dr_own_out; cmp ecx,[ebp+{m(CH_BESTCHAR)}]; je dr_own_out; mov eax,[ebp+ecx*4+{m('km_drv')}]", "dr_own_out:; pop ecx; ret")
+    near(a, f"mov ecx,[ecx+0x58]; cmp ecx,{CHARS}; jae dr_own_out; cmp ecx,[ebp+{m(CH_BESTCHAR)}]; je dr_own_out; mov eax,[ebp+ecx*4+{m('km_drv')}]", "dr_own_out:; pop ecx; ret",
+         f"dr_own_tt:; call tt_other; mov eax,0; je dr_own_out; mov eax,[ebp+{m('km_ttown')}]; jmp dr_own_out")
 
     # The phantom of that time -> 64 bytes at edx. Clobbers eax, ecx, edx.
-    a.label("dr_own_name")
+    near(a, f"dr_own_name:; cmp [ebp+{m(CH_ACTIVE)}],0; je tt_own_name")
     t_mov(a, "eax", GP_POINTER)
     ins(a, f"mov eax,[eax+0x58]; call dr_free; je. dr_name_cur; push eax; push [ebp+{m(CH_PRESET)}]; push [ebp+{m(CH_SEED0)}]; lea eax,[ebp+{m('dr_fmt')}]; push eax; push edx")
     t_call_import(a, IMP_WSPRINTF)

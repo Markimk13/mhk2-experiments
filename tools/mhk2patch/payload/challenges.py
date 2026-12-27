@@ -276,7 +276,10 @@ def emit_result(a):
     a.raw("8B 86 30 03 00 00", "mov         eax,dword ptr [esi+00000330h]")        # displaced
     ins(a, f"cmp byte [esi+{CAR_PHANTOM}],1; jne ch_ghostcar_out; push ebp; call tune_base")     # (the second one always has the driver chosen)
     t_active(a)
-    ins(a, f"je ch_ghostcar_done; mov eax,[ebp+{at(a, CH_BESTCHAR)}]; mov [esi+0x330],eax; push eax; shl eax,4; lea eax,[ebp+eax+{at(a, 'ch_car_names')}]; mov [esp+0x0C],eax; pop eax",
+    ins(a, f"je ch_ghostcar_tt; mov eax,[ebp+{at(a, CH_BESTCHAR)}]; jmp ch_ghostcar_set",
+        f"ch_ghostcar_tt:; push ecx; mov ecx,[ebp+{at(a, 'km_ttent')}]; test ecx,ecx; je ch_ghostcar_no; cmp [ecx+0x4C],0; je ch_ghostcar_no; mov ecx,[ecx+0x54]; cmp ecx,{CHARS}; jae ch_ghostcar_no; mov eax,ecx; pop ecx; jmp ch_ghostcar_set",
+        "ch_ghostcar_no:; pop ecx; jmp ch_ghostcar_done",
+        f"ch_ghostcar_set:; mov [esi+0x330],eax; push eax; shl eax,4; lea eax,[ebp+eax+{at(a, 'ch_car_names')}]; mov [esp+0x0C],eax; pop eax",
         "ch_ghostcar_done:; pop ebp", "ch_ghostcar_out:; ret")
 
     # The result overlay (esi = menu): in a challenge no lap lines, but "Deine Zeit" and, in a
@@ -518,7 +521,8 @@ def emit_result(a):
     a.raw("D9 44 24 10", "fld         dword ptr [esp+10h]")                      # displaced
     a.raw("55", "push        ebp")
     a.call("tune_base")
-    ins(a, f"cmp [ebp+{at(a, 'km_drhud')}],0; je ch_hudrow_best; push eax; call ch_next_medal; test eax,eax; pop eax; js ch_hudrow_stock")
+    ins(a, f"cmp [ebp+{at(a, 'km_drhud')}],0; je ch_hudrow_best; cmp [ebp+{at(a, CH_ACTIVE)}],0; je ch_hudrow_own; push eax; call ch_next_medal; test eax,eax; pop eax; js ch_hudrow_stock")
+    a.label("ch_hudrow_own")
     t_mem(a, "D8", 1, "dr_row", "fmul        dword ptr %s")                     # the driver's own time below the best one
     a.jmp_short("ch_hudrow_done")
     a.label("ch_hudrow_best")

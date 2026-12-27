@@ -556,6 +556,10 @@ STR_DR_FILE = "data\\Phantom\\drivers1.dat"
 STR_DR_FMT, STR_DR_CUR = "data\\Phantom\\driver-%d-%d-%d.mhk2", "data\\Phantom\\driver-current-%d.mhk2"
 TXT_DR_HUD = 1348                                       # 1348..1354: the drivers
 DR_HUD_HOOK, DR_HUD_ORIG, DR_HUD_BACK = CH_HUDBEAT_END, "8B 56 04 D9 84 96 84 00 00 00", 0x004197AE
+# The time trial's phantom per driver (payload/driver_trial.py), beside phantom-<class>-<track> and phantom-6-<preset>-<track>: no name with "phantom-", which
+# mhk2_manager lists. The id of this PC, 32 characters, is what the game writes into the header (+28h) of a run.
+TT_OWN_FMT, TT_OWN_PRESET_FMT = "data\\Phantom\\own-%d-%02d-%d.mhk2", "data\\Phantom\\own-6-%s-%02d-%d.mhk2"
+MACHINE_ID = 0x005C38DC
 # The second phantom (payload/second_phantom.py), the own run of the driver chosen when the best one is another driver's: a second car without a body (Car+2ACh
 # is 2 there, 1 in the first one's; the game asks for 0 or not) and a second recorder. The game's functions of a recorder: by its name find, make, delete;
 # stop, advance the clock, start (1 record, 0 replay), clock to 0, load a file.

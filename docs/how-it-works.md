@@ -919,6 +919,11 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   the files with 15 more passes of eight tracks. At race start and restart, the ghost's file
   name changes to the preset's file. The best run goes to that file, and the import sends a
   marked file to it.
+- **The best run of each driver** (1.14, `payload/driver_trial.py`). The file `own-<class>-<track>-<driver>.mhk2`, or `own-6-<preset>-<track>-<driver>.mhk2`, is a copy of
+  the driver's fastest run. The names do not begin with `phantom-`, because `mhk2_manager` lists every file that does. `tt_run` writes it at the finish, before the best run goes to the
+  track's file. When a run beats the phantom of another driver, that phantom first goes to its driver's file, if it is the player's own run: the header has
+  the id of this PC, or the player's name. `tt_load` reads the time from the header at the race start. The line and the second phantom are those of the
+  challenges (`dr_own`).
 - **Online buttons** (1.13). The game's *Phantom Kart übertragen* (result list, item 1) and
   *Lade Phantom Kart* (time trial highscore browser) needed the game's server. Both are grey
   labels now (texts 377 and 531 with a grey colour). The browser calls `AddLabel` in place of

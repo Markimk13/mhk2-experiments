@@ -28,6 +28,17 @@ class Store(unittest.TestCase):
         self.assertEqual(size["km_drent"], C.CHL_ENTRY)
 
 
+class TimeTrial(unittest.TestCase):
+    def test_names(self):
+        """A file per class or preset, track and driver; mhk2_manager reads every "phantom-" file."""
+        names = [C.TT_OWN_FMT % (c, t, d) for c in range(1, 7) for t in range(1, 9) for d in range(C.CHARS)]
+        names += [C.TT_OWN_PRESET_FMT % (s, t, d) for s in C.PH_SLUGS for t in range(1, 9) for d in range(C.CHARS)]
+        self.assertEqual(len(set(names)), len(names))
+        for name in names:
+            self.assertTrue(name.startswith("data\\Phantom\\own-"), name)
+            self.assertLess(len(name), 64)
+
+
 class Line(unittest.TestCase):
     def test_texts(self):
         for lang in ("de", "en"):

@@ -187,6 +187,7 @@ def emit_stamp_promote(a):
     a.raw("8B D8", "mov         ebx,eax")
     a.raw("8D B3 " + _le(PHANTOM_RUN), "lea         esi,[ebx+%08Xh]" % PHANTOM_RUN)
     table_entry(a, "BC", "edi")
+    a.call("tt_run")                              # the driver's own best, before the table changes
     a.raw("D9 46 58", "fld         dword ptr [esi+58h]")
     a.raw("D8 5F 58", "fcomp       dword ptr [edi+58h]")
     a.raw("DF E0", "fnstsw      ax")
