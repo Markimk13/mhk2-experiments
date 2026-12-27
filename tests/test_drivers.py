@@ -38,6 +38,24 @@ class TimeTrial(unittest.TestCase):
             self.assertTrue(name.startswith("data\\Phantom\\own-"), name)
             self.assertLess(len(name), 64)
 
+    def test_view(self):
+        """The view of the drivers in the highscores: seven rows between the game's lines at 205 and 370, each class's list has its files."""
+        last = C.HS_VIEW_Y0 + (C.CHARS - 1) * C.HS_VIEW_STEP
+        self.assertGreaterEqual(C.HS_VIEW_Y0, 205 + 15)
+        self.assertLessEqual(last, 346)                             # (the last of the game's rows is at 345)
+        self.assertEqual([c - 1 for c in C.HS_ORDER if 5 < c < C.HS_OTHER and c - 1 not in C.HS_PRESETS], [])
+        for lang in ("de", "en"):
+            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            self.assertNotEqual(texts[C.TXT_HS_VIEW], texts[C.TXT_HS_VIEW + 1])
+
+    @unittest.skipUnless(EXE, "no original exe on this PC (sandbox/local.json)")
+    def test_dead_button(self):
+        """What "Lade Phantom Kart" did: it only opened an address (ShellExecuteA, fn 0x496C50), so nothing of the game goes with it."""
+        with open(EXE, "rb") as f:
+            stock = f.read()
+        self.assertEqual(stock[0x96C50:0x96C6C].hex(), "8b4424088b4c2404506a006a0051686cc859006a00ff1534535900c3")
+        self.assertEqual(stock[0x19C86C:0x19C871], b"open\0")
+
 
 class Line(unittest.TestCase):
     def test_texts(self):

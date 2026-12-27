@@ -34,11 +34,6 @@ def site_patches(labels):
     def retarget(va, old_target, label, what):
         P.append((va, rel(0xE8, va, old_target), rel(0xE8, va, L[label]), what))
 
-    # the time trial browser's "Lade Phantom Kart" (online, dead): AddLabel in place of AddButton
-    # (same arguments), so a grey label the keys skip (text TXT_PH_LOAD)
-    P.append((0x0041C17A, rel(0xE8, 0x0041C17A, ADD_BUTTON), rel(0xE8, 0x0041C17A, ADD_LABEL),
-              "highscore browser: 'Lade Phantom Kart' a label (online, dead)"))
-
     def data(va, orig_hex, new_hex, what):
         P.append((va, bytes.fromhex(orig_hex), bytes.fromhex(new_hex), what))
 
@@ -161,6 +156,14 @@ def site_patches(labels):
     jump(0x0041F1D2, PREV, "hsb_ch_left", "championship lists: left on the class row")
     jump(0x0041F28B, "8B 86 AC 01 00 00 40 99 B9 03 00 00 00 F7 F9 6A 1A 8B CE 89 96 AC 01 00 00",
          "hsb_ch_right", "championship lists: right on the class row")
+    # its row "Rangliste" / "Pro Fahrer" in place of the dead button "Lade Phantom Kart" (item 2; payload/driver_list.py)
+    jump(0x0041C146, "53 8D 84 24 EC 07 00 00", "hsb_view_item", "highscore browser: the row of the view in place of 'Lade Phantom Kart'")
+    jump(0x0041C291, "68 73 01 00 00", "hsb_view_head", "highscore browser: the head of the names")
+    jump(0x0041C32B, "53 8D 84 24 3C 09 00 00", "hsb_view_char", "highscore browser: the head of the characters")
+    jump(0x0041C3D0, "8D 94 24 D8 0B 00 00 89 54 24 14", "hsb_view_table", "highscore browser: the rows of the drivers")
+    jump(0x0041ED93, "6A 06 E8 76 21 FF FF", "hsb_view_click", "highscore browser: click on the view's row (was: open the server's page)")
+    jump(0x0041EE8A, "48 0F 85 83 00 00 00", "hsb_view_left", "highscore browser: left on the view's row")
+    jump(0x0041EF43, "48 0F 85 2E 07 00 00", "hsb_view_right", "highscore browser: right on the view's row")
     P.append((0x0041C0B7, bytes.fromhex("8B 86 AC 01 00 00 33 DB 53 05 4C 01 00 00"),
               rel(0xE8, 0x0041C0B7, L["hsb_tt_title"]) + bytes.fromhex("33 DB 53") + b"\x90" * 6,
               "highscore browser: the class row's text (the presets' lists, the hidden tuning class)"))

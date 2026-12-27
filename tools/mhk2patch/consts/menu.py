@@ -258,12 +258,15 @@ STOCK_TEXT_IDS = frozenset(n for a, b in (
     (270, 270), (280, 287), (290, 292), (300, 304), (310, 316), (320, 323), (330, 336), (340, 341),
     (350, 354), (358, 364), (367, 383), (390, 394), (400, 407), (480, 483), (500, 504), (510, 514),
     (520, 524), (530, 534), (540, 546), (550, 556), (560, 576), (580, 585), (590, 592)) for n in range(a, b + 1))
-STOCK_TEXT_OVERRIDES = frozenset((131, 132, 133, 134, 211, 212, 213, 214, 215, 216, 218, 219, 220, 285, 335, 336, 377, 401, 531, 583))
-# (377 and 531: the dead online buttons, grey since 2026-12-05; 401: "Winter " without its space)
+STOCK_TEXT_OVERRIDES = frozenset((131, 132, 133, 134, 211, 212, 213, 214, 215, 216, 218, 219, 220, 285, 335, 336, 377, 401, 583))
+# (377: the dead online button, grey since 2026-12-05; 401: "Winter " without its space)
 TXT_BACK = 124
 TXT_200CC_LOCKED = 0x152   # 338: greyed-out "200 cc"
 TXT_PH_TRANSFER = 377      # the result list's "Phantom Kart übertragen" (online, dead): grey
-TXT_PH_LOAD = 531          # the time trial browser's "Lade Phantom Kart" (online, dead): grey
+# The time trial's highscores (page 18h, payload/driver_list.py): the row "Rangliste" / "Pro Fahrer" (item 2) in place of the button "Lade Phantom Kart",
+# which opened a page of the game's server; the head of the names in the view of the drivers; that view's seven rows between the game's two lines
+TXT_HS_VIEW, TXT_HS_DRIVER = 1359, 1361        # 1359, 1360: the two views
+HS_Y_VIEW, HS_VIEW_Y0, HS_VIEW_STEP = 500, 220, 21
 TXT_250CC_LOCKED = 0x153   # 339: greyed-out "250 cc"
 TXT_CHAMP2_UNLOCKED = 0x244        # 580 + class: "championship 2 unlocked in this class" (stock: 580..582)
 TXT_CHAMP2_UNLOCKED_250 = 0x24C    # 588, because 580 + 4 is the stock text "championship 1 unlocked in 100 cc"
@@ -531,7 +534,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # of the random challenge that chal-current is of; an entry of the store; the time of the line that is drawn; seed and key of an
             # entry that was deleted, of one that was written over
             ("km_drv", 4 * CHARS + 8), ("km_cuseed", 4), ("km_cukey", 4), ("km_cudrv", 4 * CHARS), ("km_drent", CHL_ENTRY), ("km_drhud", 4), ("km_drgone", 8), ("km_drlost", 8),
-            ("km_ph2on", 4), ("km_ph2make", 4), ("km_ttent", 4), ("km_ttown", 4), ("km_tthdr", 12),        # the second phantom has a recording; the race start makes its car now
+            ("km_ph2on", 4), ("km_ph2make", 4), ("km_ttent", 4), ("km_ttown", 4), ("km_tthdr", 12), ("km_hsview", 4),        # the second phantom has a recording; the race start makes its car now
             ("km_mode2", 4), ("km_modeit", 4),    # Rennmodus: 0 one player, 1 two; the item chosen last (0: none)
             ("km_tpghost", 4), ("km_tpfile", 4 * len(TPR_FIELDS)),     # the phantom's file (1, 2); the open round as its file has it
             ("km_lrt", 4),                # how long left or right is held (float, s)

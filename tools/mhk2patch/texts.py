@@ -125,7 +125,7 @@ TEXTS = {
                       "Ganz langsam und gemütlich, zum Ansehen der Strecken."),
         "edit_title": "%s", "edit_changed": " (geändert)",
         "edit_buttons": ("Speichern", "Umbenennen", "Löschen", "Zurücksetzen", "Zurück"), "edit_copy": "Kopie speichern",
-        "ph_transfer": "Phantom Kart übertragen", "ph_load": "Lade Phantom Kart",
+        "ph_transfer": "Phantom Kart übertragen", "hs_views": ("Rangliste", "Pro Fahrer"), "hs_driver": "Fahrer",
         "edit_full": "Alle 8 Plätze sind belegt: lösche zuerst eine Eigene Vorlage.",
         "kart_place": "Du belegst den %d. Platz!",
         "finish_place": "Du bist %d. geworden!",
@@ -510,7 +510,7 @@ TEXTS = {
                       "Little gravity: every crest becomes a long jump.",
                       "Slow and relaxed, for a look at the tracks."),
         "edit_buttons": ("Save", "Rename", "Delete", "Reset", "Back"), "edit_copy": "Save a copy",
-        "ph_transfer": "Transfer Phantom Kart", "ph_load": "Load Phantom Kart",
+        "ph_transfer": "Transfer Phantom Kart", "hs_views": ("Ranking", "Per driver"), "hs_driver": "Driver",
         "edit_full": "All 8 slots are taken: delete an own preset first.",
         "kart_place": "You finished in place %d!",
         "finish_place": "You finished in place %d!",
@@ -1103,10 +1103,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (277, t["rename_prompt"]),
         (335, "200 cc"), (336, "250 cc"), (337, t["tuning"]),
         (338, "<color 128 128 128 255>200 cc</color>"),
-        # the game's online buttons, dead without its server: grey labels (user 2026-12-05: "they
-        # should be grayed out for now"; ch_list, the browser's AddLabel at 0x41C17A)
+        # the game's online button, dead without its server: a grey label (user 2026-12-05: "they
+        # should be grayed out for now"; ch_list)
         (TXT_PH_TRANSFER, "<color 128 128 128 255>%s</color>" % t["ph_transfer"]),
-        (TXT_PH_LOAD, "<color 128 128 128 255>%s</color>" % t["ph_load"]),
+        (TXT_HS_VIEW, t["hs_views"][0]), (TXT_HS_VIEW + 1, t["hs_views"][1]), (TXT_HS_DRIVER, "<font 30px_redoutline><scale 0.5>%s</scale></font>" % t["hs_driver"]),
         (339, "<color 128 128 128 255>250 cc</color>"),
         (342, "<font 30px_redoutline><scale 0.5>%s</scale></font>" % t["hint"]),
         (TXT_OPP_ROW, t["opp_row"] + ": %d %%"),

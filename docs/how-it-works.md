@@ -922,12 +922,16 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The best run of each driver** (1.14, `payload/driver_trial.py`). The file `own-<class>-<track>-<driver>.mhk2`, or `own-6-<preset>-<track>-<driver>.mhk2`, is a copy of
   the driver's fastest run. The names do not begin with `phantom-`, because `mhk2_manager` lists every file that does. `tt_run` writes it at the finish, before the best run goes to the
   track's file. When a run beats the phantom of another driver, that phantom first goes to its driver's file, if it is the player's own run: the header has
-  the id of this PC, or the player's name. `tt_load` reads the time from the header at the race start. The line and the second phantom are those of the
-  challenges (`dr_own`).
+  the id of this PC, or the player's name. `tt_load` reads the time from the header at the race start, for the second phantom (`dr_own`). The race does not
+  show this time.
+- **View of the drivers in the highscores** (1.14, `payload/driver_list.py`). Item 2 of the time trial's page (18h) is a row with two views (`km_hsview`) in place of
+  the button *Lade Phantom Kart*. In the view of the drivers, `hsb_view_table` (0x41C3D0) writes seven rows in place of the game's six. The times come from the headers
+  of the `own-` files. When the track's phantom is the player's own run and faster than its driver's file, its time counts, because a build before may have left it. The game builds the page anew when
+  the track, the class or the view changes, so the files are read only then.
 - **Online buttons** (1.13). The game's *Phantom Kart übertragen* (result list, item 1) and
-  *Lade Phantom Kart* (time trial highscore browser) needed the game's server. Both are grey
-  labels now (texts 377 and 531 with a grey colour). The browser calls `AddLabel` in place of
-  `AddButton` at 0x41C17A. Outside a challenge, `ch_list` sets the type of the result list's
+  *Lade Phantom Kart* (time trial highscore browser) needed the game's server. The second one only opened
+  a web address with the track and the class (text 556, fn 0x496C50), and the view of the drivers has its place now.
+  The first one is a grey label (text 377). Outside a challenge, `ch_list` sets the type of the result list's
   item 1 to 0 (label), so the keys skip it.
 - **Replay in step** (1.14). A phantom file holds a frame about every 0.2 s: the recorder's
   clock, the position and three angles. The replay finds frame i, the last one at or before its

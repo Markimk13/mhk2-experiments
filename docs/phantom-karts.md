@@ -38,12 +38,21 @@ Each driver keeps their own best run on every track and in every class, beside t
 
 - **Two phantoms.** When another driver has the phantom of the track and your driver has a best run too, both drive with you. In all other
   cases there is one phantom.
-- **The time.** The line with the name of your driver, in the top right corner below *Best Time*, shows the time of your driver's best run. This is the time of
-  the whole race. *Best Time* above it is the best lap of the race that you drive.
 - **Which runs count.** Only your own runs become the best run of a driver. A phantom of another player does not. A phantom that you drove
   before this version counts for its driver.
 - **Files.** The runs are in `data\Phantom` as `own-3-NN-D.mhk2`: 3 is the class as in the names of the phantoms, NN the track and D the driver from 0 to 6.
   Delete a file to remove the best run of that driver.
+
+## The times of your drivers
+
+*Highscore* (*Bestzeiten*) → *Time Trial* (*Zeitfahren*) has two views. Change them in the row under the class.
+
+- ***Ranking*** (*Rangliste*) is the list of the game: your five best runs, the phantom and the best lap.
+- ***Per driver*** (*Pro Fahrer*) shows the best time of each driver for the whole race, the fastest on top. Drivers without a time are grey.
+  The line *Best Lap* below the table is the same in both views.
+- **Presets.** Each preset of the tuning class from *Rocket* (*Rakete*) on has its own times. *Tuning: other values* (*Tuning: andere Werte*) shows the best runs with all
+  other values together, so these times can come from different settings.
+- **Start.** The view starts with the runs since version 1.14. An older best run counts too when it is your own and still the phantom of the track.
 
 ## Good to know
 
@@ -61,9 +70,8 @@ Each driver keeps their own best run on every track and in every class, beside t
   because they have no checksum of the manager. The manager and the patched game together are
   not tested.
 - **The original game** on the same PC still does not load these files.
-- **Online buttons.** *Transfer Phantom Kart* (*Phantom Kart übertragen*) after a time trial and
-  *Load Phantom Kart* (*Lade Phantom Kart*) in *Highscore* (*Bestzeiten*) are grey. They needed the game's online
-  server, which no longer exists. To share a phantom, copy its file from `data\Phantom`.
+- **Online buttons.** *Transfer Phantom Kart* (*Phantom Kart übertragen*) after a time trial is grey, and *Load Phantom Kart* (*Lade Phantom Kart*) in
+  *Highscore* (*Bestzeiten*) is gone. They needed the game's online server, which no longer exists. To share a phantom, copy its file from `data\Phantom`.
 - **The name** changes only when the game asks for it, or with `--player-name`. The game asks
   when a time trial gets into the top five.
 - **File names** of the new classes: `phantom-4-NN.mhk2` (200 cc), `phantom-5-NN.mhk2`

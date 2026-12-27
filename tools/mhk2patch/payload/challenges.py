@@ -521,8 +521,7 @@ def emit_result(a):
     a.raw("D9 44 24 10", "fld         dword ptr [esp+10h]")                      # displaced
     a.raw("55", "push        ebp")
     a.call("tune_base")
-    ins(a, f"cmp [ebp+{at(a, 'km_drhud')}],0; je ch_hudrow_best; cmp [ebp+{at(a, CH_ACTIVE)}],0; je ch_hudrow_own; push eax; call ch_next_medal; test eax,eax; pop eax; js ch_hudrow_stock")
-    a.label("ch_hudrow_own")
+    ins(a, f"cmp [ebp+{at(a, 'km_drhud')}],0; je ch_hudrow_best; push eax; call ch_next_medal; test eax,eax; pop eax; js ch_hudrow_stock")
     t_mem(a, "D8", 1, "dr_row", "fmul        dword ptr %s")                     # the driver's own time below the best one
     a.jmp_short("ch_hudrow_done")
     a.label("ch_hudrow_best")

@@ -206,7 +206,9 @@ def emit_challenge_data(a):
     a.label("ch_chal_fmt")
     a.data(STR_CHAL_FMT.encode() + b"\0", "the phantom of a saved random challenge")
     for name, text, what in (("lv_file", STR_LV_FILE, "the best times of the levels, also of the months"), ("lv_fmt", STR_LV_FMT, "the phantom of a level"),
-                             ("lv_fmt_month", STR_LV_FMT_MONTH, "the phantom of a level of a month"), ("tt_own_fmt", TT_OWN_FMT, "a driver's own phantom in the time trial"), ("tt_own_preset_fmt", TT_OWN_PRESET_FMT, "... of a preset"), ("ph2_name", STR_PH2, "the recorder of the second phantom"), ("dr_file", STR_DR_FILE, "the best times of the drivers"), ("dr_fmt", STR_DR_FMT, "a driver's phantom"), ("dr_fmt_cur", STR_DR_CUR, "... of the random challenge that is not saved"),
+                             ("lv_fmt_month", STR_LV_FMT_MONTH, "the phantom of a level of a month"), ("tt_own_fmt", TT_OWN_FMT, "a driver's own phantom in the time trial"), ("tt_own_preset_fmt", TT_OWN_PRESET_FMT, "... of a preset"), ("hsb_rank_fmt", "%02d", "the rank of a driver in the highscores"), ("hsb_none", "--", "... without a time"),
+                             ("hsb_cell", "<font 30px_redoutline><scale 0.5>%s</scale></font>", "the look of a cell of that table (text 381)"),
+                             ("hsb_cell_grey", "<font 30px_redoutline><scale 0.5>" + HSV_GREY + "</scale></font>", "... of a driver without a time"), ("ph2_name", STR_PH2, "the recorder of the second phantom"), ("dr_file", STR_DR_FILE, "the best times of the drivers"), ("dr_fmt", STR_DR_FMT, "a driver's phantom"), ("dr_fmt_cur", STR_DR_CUR, "... of the random challenge that is not saved"),
                              ("tp_fmt", STR_TP_FMT, "the best run of a round of player 1, 2"), ("tp_file", STR_TPR_FILE, "the open round of two players"), ("lv_tag_grey", "<color %s>" % CH_TAB_GREY, "the colour tag of no medal"), ("lv_tag_on", "<color 120 230 120 255>", "... of the row chosen")):
         a.label(name)
         a.data(text.encode() + b"\0", what)

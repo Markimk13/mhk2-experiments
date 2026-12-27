@@ -47,6 +47,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     challenge_level_page the tab Level
     challenge_drivers    the best time of each driver in a challenge
     driver_trial         the best time and phantom of each driver in the time trial
+    driver_list          ... their times in the highscores
     second_phantom       the own best run of the driver chosen as a second phantom
     challenge_list_keys  the input that the tabs Level and Gespeicherte have in common
     challenge_rows       the rows of their lists
@@ -65,7 +66,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
 """
 from . import (
     advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_rows, challenge_two, challenge_two_page, challenges, chars_list, classes, common, data,
-    debug_hud, driver_trial, finish_times, gegner_ach, highscores, hud, items, items_list, kart_size, laps, limit, list_slots, logo, menu,
+    debug_hud, driver_list, driver_trial, finish_times, gegner_ach, highscores, hud, items, items_list, kart_size, laps, limit, list_slots, logo, menu,
     grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, race_state, second_phantom, stats, tab_look,
     stats_finish, stats_pages, tabs, tour, tuning_input, tuning_pages, update_check, variants, variants_page, water)
 from ..asm import Asm, emit_table
@@ -176,6 +177,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     challenge_drivers.emit_driver_store(a)
     second_phantom.emit_second(a)
     driver_trial.emit_trial(a)
+    driver_list.emit_driver_list(a)
     challenge_two.emit_two(a)
     challenge_two.emit_two_file(a)
     challenge_two.emit_two_race(a)
