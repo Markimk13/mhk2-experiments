@@ -1,0 +1,157 @@
+r"""Learns the shortcuts of a track without a recording of a player (issue #41, point 9: a trial).
+
+usage: route_learn.py <track> <out dir> [--rounds 3] [--cls 4] [--seconds 90] [--games 3] [--exe geo200.exe] [--found found.json] [--improved 6] [--karts 7]
+
+Round 0: route_find.py's ways as routes (route_find.to_route), every kart takes one with chance 1/2, so the others show the
+time on the road. Later rounds: per way that a kart got through, three variants with one entry: the best one so far, the
+same line with other speeds (x 0.85, x 1.2 in turn) and the line of the quickest try itself (what a kart really drove).
+A variant's value is its mean time over ALL its tries (a failed one counts with its real time, at most 45 s) against the
+mean on the road; a way with less than --least s of gain or under half its tries through is dropped at the end of a round
+with 6 tries or more. The rest is written as learned_tN.json, a spec for route_build.py, chance 1/3.
+Starts its games through ai_race.py (gameslot), --games of them at once, each in its own folder.
+"""
+import argparse, json, math, os, statistics as S, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import route_build as RB
+import route_find as RF
+import route_report as RR
+
+SB = os.path.dirname(HERE)
+ROOM = len(RB.read_inc())
+
+
+def races(out, tag, track, inc, a, n):
+    ps, csvs = [], []
+    for g in range(n):
+        exe = os.path.join(SB, "game" + (str(g + 1) if g else ""), a.exe)
+        f = os.path.join(out, "%s_g%d_t%d.csv" % (tag, g, track))
+        cmd = [sys.executable, os.path.join(HERE, "ai_race.py"), exe, f, "--seconds", str(a.seconds), "--cls", str(a.cls), "--track", str(track),
+               "--improved", str(a.improved), "--physics60", "--char", str(g), "--routes", "255", "--routes-file", inc]
+        if a.karts != 7:
+            cmd += ["--karts", str(a.karts)]
+        ps.append(subprocess.Popen(cmd, stdout=open(f[:-4] + ".txt", "w"), stderr=subprocess.STDOUT))
+        csvs.append(f)
+    for p in ps:
+        p.wait()
+    return [f for f in csvs if os.path.exists(f)]
+
+
+def tries(csvs, inc, track):
+    """-> per route number (tries, passes on the road); a try has its rows' points"""
+    routes = RB.decode(RB.read_inc(inc))
+    out = {n: ([], []) for n in range(1, len(routes) + 1)}
+    for f in csvs:
+        for k, rows in RR.karts(f).items():
+            if k:
+                for p in RR.passes(rows, routes, track):
+                    if p["tried"] and p["done"] and not p["resets"]:
+                        p["pts"] = [[r[1], r[2], r[3], r[9]] for r in rows[p["i0"]:min(p["i1"] + 60, len(rows))]]
+                    out[p["route"]][0 if p["tried"] else 1].append(p)
+    return out
+
+
+def of_run(route, pts):
+    """the line a kart really drove; its speeds a little higher, and 50 units of the old way behind it"""
+    end = route["points"]
+    last = min(range(len(end)), key=lambda i: math.dist(end[i][:3], pts[-1][:3]))
+    line = [[x, y, z, min(v * 1.1 + 2, 80)] for x, y, z, v in pts] + [list(p) for p in end[last + 1:]]
+    return dict(route, points=line)
+
+
+def size(r):
+    try:
+        return len(RB.encode(r))
+    except (AssertionError, IndexError):
+        return 1 << 20
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("track", type=int)
+    ap.add_argument("out")
+    ap.add_argument("--rounds", type=int, default=3)
+    ap.add_argument("--cls", type=int, default=4)
+    ap.add_argument("--seconds", type=float, default=90)
+    ap.add_argument("--games", type=int, default=3)
+    ap.add_argument("--exe", default="geo200.exe")
+    ap.add_argument("--found")
+    ap.add_argument("--improved", type=int, default=6)
+    ap.add_argument("--karts", type=int, default=7)
+    ap.add_argument("--least", type=float, default=0.3)
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    ln = RF.Line(a.track, step=2.0)
+    if a.found:
+        found = json.load(open(a.found))
+    else:
+        found = RF.find(a.track, 2.5, 0.3)[1]
+    ways = []
+    for k, w in enumerate(found):
+        r = RF.to_route(a.track, ln, None, w, "t%d-%.3f-%.3f" % (a.track, w["k0"], w["k1"]))
+        ways.append(dict(name=r["name"], guess=w["gain"], variants=[dict(r, label="found")], best=None))
+    for rnd in range(a.rounds):
+        batches, cur, used = [], [], 0                  # the routes of a round in lots that fit into the exe's room
+        for w in ways:
+            ch = [1 / 2] if len(w["variants"]) == 1 else [1 / 4, 1 / 3, 1 / 2][:len(w["variants"])]
+            for v, c in zip(w["variants"], ch):
+                v["chance"] = c
+            need = sum(size(v) for v in w["variants"])
+            if need > ROOM:
+                w["variants"], need = w["variants"][:1], size(w["variants"][0])
+                if need > ROOM:
+                    continue
+            if used + need > ROOM:
+                batches.append(cur)
+                cur, used = [], 0
+            cur.append(w)
+            used += need
+        batches.append(cur)
+        for b, lot in enumerate(batches):
+            rs = [(w, v) for w in lot for v in w["variants"]]
+            if not rs:
+                continue
+            inc = os.path.join(a.out, "r%d_%d.inc" % (rnd, b))
+            RB.write_inc(inc, [v for _, v in rs])
+            res = tries(races(a.out, "r%d_%d" % (rnd, b), a.track, inc, a, a.games), inc, a.track)
+            for n, (w, v) in enumerate(rs, 1):
+                T, R = res[n]
+                v["tries"], v["done"] = len(T), sum(p["done"] for p in T)
+                v["mean"] = S.mean(p["dt"] for p in T) if T else None
+                v["road"] = S.mean(p["dt"] for p in R) if R else None
+                v["gain"] = v["road"] - v["mean"] if T and R else None
+                good = [p for p in T if "pts" in p]
+                v["quick"] = min(good, key=lambda p: p["dt"])["pts"] if good else None
+                print("round %d  %-22s %-9s tries %2d done %2d  mean %s  road %s (%d)  gain %s" % (rnd, w["name"], v["label"], v["tries"], v["done"],
+                      *("%.2f" % x if x is not None else "-" for x in (v["mean"], v["road"])), len(R), "%+.2f" % v["gain"] if v["gain"] is not None else "-"), flush=True)
+        keep = []
+        for w in ways:
+            seen = [v for v in w["variants"] if v.get("gain") is not None]
+            if not seen:
+                print("  %s: never tried (or no kart on the road there)" % w["name"])
+                continue
+            best = max(seen, key=lambda v: v["gain"] - (1.0 if v["tries"] < 4 else 0))
+            if best["tries"] >= 6 and (best["gain"] < (a.least if rnd else -1.0) or best["done"] < 0.5 * best["tries"] and best["gain"] < 1.0) or not best["done"]:
+                print("  %s: dropped" % w["name"])
+                continue
+            w["best"] = {k: v for k, v in best.items() if k != "quick"}
+            f = 0.85 if rnd % 2 else 1.2
+            w["variants"] = [dict(w["best"], label="best")]
+            if best["quick"]:
+                w["variants"].append(dict(of_run(w["best"], best["quick"]), label="driven"))
+            w["variants"].append(dict(w["best"], points=[[x, y, z, max(12, min(90, v * f))] for x, y, z, v in w["best"]["points"]], label="speed%.2f" % f))
+            w["variants"] = [v for v in w["variants"] if size(v) < 1 << 20]
+            keep.append(w)
+        ways = keep
+        if not ways:
+            break
+    out = [dict({k: w["best"][k] for k in ("track", "vmin", "entry", "tmax", "points")}, name=w["name"], chance=1 / 3, gain=w["best"]["gain"]) for w in ways]
+    json.dump(out, open(os.path.join(a.out, "learned_t%d.json" % a.track), "w"))
+    for w in ways:
+        b = w["best"]
+        print("learned: %s  gain %+.2f s, %d of %d tries through" % (w["name"], b["gain"], b["done"], b["tries"]))
+
+
+if __name__ == "__main__":
+    main()

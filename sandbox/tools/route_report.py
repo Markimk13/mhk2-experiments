@@ -36,12 +36,14 @@ def passes(rows, routes, track):
             if not started and not crossed:
                 i += 1
                 continue
-            tried, j, best, resets, hits = started, i, None, 0, set()
+            tried, j, best, resets, hits, other = started, i, None, 0, set(), False
             last = b[6] if started else 0.0
             while j < len(rows) and rows[j][0] - b[0] < 45:
                 r = rows[j]
                 if r[5] == n:
                     tried, last = True, r[6]
+                elif r[5]:
+                    other = True                        # on another route meanwhile: no pass on the road
                 if math.dist(r[1:4], rows[j - 1][1:4]) > 8:
                     resets += 1
                 if r[7] in (10, 15, 24):
@@ -54,7 +56,10 @@ def passes(rows, routes, track):
                 j += 1
             if best is None and (j >= len(rows)):
                 break                                   # the run ended on the way
-            out.append(dict(route=n, tried=tried, done=tried and last >= q["end"] - 6, t0=b[0], dt=(best[1] - b[0]) if best else 45.0, resets=resets,
+            if other and not tried:
+                i = max(j, i + 1)
+                continue
+            out.append(dict(i0=i, i1=j, route=n, tried=tried, done=tried and last >= q["end"] - 6, t0=b[0], dt=(best[1] - b[0]) if best else 45.0, resets=resets,
                             hits=len(hits), last=last, v0=b[9]))
             i = max(j, i + 1)
     return out
