@@ -59,13 +59,14 @@ The small map below the picture of the track shows the whole track. It is the sa
 
 ### Preset and driver
 
-*Random* has three rows. Your choices stay until you change them, also after you close the game.
+*Random* has four rows. Your choices stay until you change them, also after you close the game.
 
 | Row | Values | Default | What it does |
 | --- | --- | --- | --- |
 | *Preset* | The 20 built-in presets of the [Tuning class](tuning-class.md), and a [*Mix*](#mix) at the end | *250 cc* | Sets the tuning values of your kart. The best time and the phantom belong to the seed and the preset. The same seed with another preset is another challenge. |
 | *Driver* | The seven drivers of the game | Your own driver | Sets who drives. The best time counts for all drivers together. |
 | *Choice* | *All presets* (*Alle Vorlagen*) or *Three offers* (*Drei Angebote*) | *All presets* | Sets how you choose the preset: from all of them, or from [three offers](#three-offers). |
+| *Mix chance* (*Mix-Chance*) | 0, 25, 50, 75 or 100 % | 25 % | Sets how often one of the three offers is a [*Mix*](#mix). It is only there with *Three offers*. |
 
 ← and → choose the next value, and so does a click on an arrow. At the first and the last preset or driver, the row stops. *Preset* has the same order as the page
 *Advanced → Tuning* (*Erweitert → Tuning*). *R* chooses a random value, *Del* (*Entf*) goes back to the default.
@@ -73,7 +74,7 @@ The stretch and its seed stay the same.
 
 *Maximum Energy* (*Maximale Energie*) has no medals. It is not on *Daily*, not on *Levels* and not among the three offers.
 
-*Daily* shows the preset and the driver, but you cannot change them. Of two days in a row, one has a preset. The other
+*Daily* shows the preset and the driver in grey: you cannot change them. Of two days in a row, one has a preset. The other
 one has a [*Mix*](#mix). The daily challenge never uses the slow presets *50 cc*,
 *100 cc*, *Featherweight* (*Federgewicht*) and *Snail* (*Schnecke*). It also skips presets that do not work on its track,
 and it never puts *Snowman* (*Schneemann*) on Swamp (*Sumpf*).
@@ -83,10 +84,8 @@ and it never puts *Snowman* (*Schneemann*) on Swamp (*Sumpf*).
 *Mix 1* to *Mix 64* are 64 sets of tuning values. Go to the end of the row *Preset* to get one. The page shows
 its number, its values and its medal times.
 
-- **Another one.** Press *R*, or leave the end of the row and come back.
-- **The same for everybody.** The seed fixes which *Mix* comes first and which ones come next. Type the seed of a friend and choose *Mix* to
-  get the same one.
-- **All of them.** Each *Mix* that works on the track comes once before the first one comes again.
+- **Another one.** Press *R*. The number is random, so it is not the same for a friend who types the same seed.
+- **It stays.** Choose another preset or driver and come back: the same *Mix* is still there. A new stretch has a new one.
 - **Saved.** *Save* keeps the seed and the number of the *Mix*.
 
 ### Three offers
@@ -98,13 +97,34 @@ tuning values, its medal times and your best time.
 2. Choose one with ← and →, or click it. *R* chooses another one at random, *Del* goes back to the first.
 3. Press ↓ or Enter to go to *Driver*.
 
-- **The same for everybody.** The seed fixes the three offers and their order. Everybody with the same seed sees the same three.
-  A new seed has new offers, and the first one is chosen.
-- **Random.** The three presets are always different ones. A slow preset can stand beside a very fast one.
-- **Sometimes a Mix.** In one seed of four, one of the three offers is a [*Mix*](#mix). It is the first *Mix* of the seed.
+- **Random.** The game draws the three offers together with the stretch. They are always different ones. A slow preset can stand beside a very fast one.
+  The seed gives only the stretch: when you or a friend types the seed again, three new offers come.
+- **They stay.** The offers stay until the next stretch, also after a race. The first one is chosen.
+- **The chance of a Mix.** *Mix chance* sets how many of the three can be a [*Mix*](#mix), and how probable each of them is. A new value draws three new offers.
+
+  | *Mix chance* | How many can be a *Mix* | What you get |
+  | --- | --- | --- |
+  | 0 % | none | Always three presets with a name |
+  | 25 % | one | One *Mix* in one of four draws |
+  | 50 % | two | No *Mix* in 25 % of the draws, one in 50 %, two in 25 % |
+  | 75 % | three | No *Mix* in 2 % of the draws, one in 14 %, two in 42 %, three in 42 % |
+  | 100 % | three | Always three *Mixes* |
+
+  The page shows the limit too: *25 % (max. 1)*, *50 % (max. 2)*. A *Mix* can stand at each of the three places.
 - **Presets that are never an offer.** These are *Maximum Energy* and the presets that the daily challenge skips on the track.
 - **The same challenge.** An offer is the same challenge as this preset from *All presets*. Both have the same best time, the same phantom
   and the same place on *Saved list*.
+
+### A seed that you know
+
+*Random* tells you when the seed belongs to an open level, to a level of the month or to a saved challenge. The line above the medal times then has its name:
+
+- **The same preset.** You see the name and your best time in the colour of its medal, for example *Level 2: 00:18:66*. The race has the phantom of that time.
+- **Another preset.** While you have no time with your preset, the line shows the fastest time with another one, for example *Level 2, Brake Failure: 00:18:66*
+  (*Level 2, Bremsversagen: 00:18:66*). Your preset and its medal times do not change.
+- **No time.** Without any time, you see the name and *no time yet* (*noch keine Zeit*).
+
+A locked level does not show its name here.
 
 ## Levels
 
@@ -118,7 +138,7 @@ choice. Levels 1 to 8 have each of the 8 tracks once, and so do the next eight, 
   locked level is grey and shows *Locked* (*Gesperrt*). You see its stretch and its medal times, but you cannot start it.
 - **Everything unlocked.** This switch (*Alles freigeschaltet*, on the options page) opens all levels.
 - **The list.** It shows 8 levels at a time, one for each track: 1-8, 9-16 and so on. Each row has the track, the preset and your best time in the colour of its medal.
-  The page opens on the next level to do. The chosen level stays green while you are elsewhere on the page. The line above the list shows how many medals of each kind you have.
+  The page opens on the next level to do. The chosen level is orange, with its track and preset. While you are elsewhere on the page, it is green. The line above the list shows how many medals of each kind you have.
 - **The next level.** The result page and the pause page have the button *Next level* (*Nächstes Level*). It starts the next level at
   once, with the same driver. While that level is locked, the button is grey. After your first medal on a level, *Challenges* leads back to the page with the next level chosen.
 
@@ -266,11 +286,11 @@ next number. After you delete one, the numbers behind it go down by one. The pag
 2. Press ↓ to go to the list. Press ↑ and ↓ to choose a challenge. ← and → go to the next 8 challenges and stay in the same row. In a shorter last
    group, they go to its last row. The orange arrows of *1-8 of 10* above the list do the same with the mouse.
 3. Read the challenge: its values above the list, its medal times below it. The pictures
-   show its track and its driver. The challenge keeps the preset you saved it with, and you cannot change it here.
+   show its track and its driver. The challenge keeps the preset you saved it with, in grey, and you cannot change it here.
 4. Press Enter on a challenge. The selection moves to *Next*, and the challenge stays chosen.
 5. Press Enter again to start the race, or ← for *Delete* (*Löschen*).
 
-Each row shows the number, the track, the preset and your best time in the colour of its medal: gold, silver or bronze. A daily
+Each row shows the number, the track, the preset and your best time in the colour of its medal: gold, silver or bronze. The chosen row is orange, and green while you are elsewhere on the page. A daily
 challenge has its date in front of the preset, for example *28/11* (German: *28.11.*). It can have a *Mix* there too, for example *28/11, Mix 41*.
 
 | Button | What it does |
@@ -441,8 +461,7 @@ The daily challenge also skips 8 of the 152 pairs of preset and track. There, th
 much from race to race. On *Random* you can still choose these pairs in the row *Preset*. The daily challenge skips *Snowman* on Swamp
 because a player needed 44 tries for 3 finished runs there, and gold stayed out of reach.
 
-The three offers of *Random* are a random draw from the seed. Each preset that is possible on a track comes about equally often. On *Random*,
-25 % of the seeds have a *Mix*. A *Mix* that the daily challenge skips on the track does not come there either.
+The three offers of *Random* are drawn anew with each stretch. Each preset that is possible on a track comes about equally often. A *Mix* that the daily challenge skips on the track does not come there either.
 
 The three offers of a level of the month, and of a round of two players, come from a fixed table with 32 rows for each track. For four rows in five, the slowest of the three presets needs
 at most 10 % more time for a lap than the fastest one. In the other rows it needs up to 15 % more. Otherwise, presets with

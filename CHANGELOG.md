@@ -220,7 +220,7 @@ versions stay.
   tab. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
   → [Challenges](docs/challenges.md#how-to-use-it)
 - **Challenges:** the lists of the levels and of the saved challenges show 8 rows at a time: 1-8, 9-16 and so on. ← and → go to the next 8 and stay in
-  the same row, as the arrows of *9-16 von 48* above the list show. The chosen row stays green while you are elsewhere on the page. The preset and the driver are above the list now.
+  the same row, as the arrows of *9-16 von 48* above the list show. The chosen row is orange, with its track and preset, and green while you are elsewhere on the page. The preset and the driver are above the list now.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
 - **Challenges:** the saved challenges have numbers, *Gespeichert 1* (saved 1) is the oldest one. The pause page shows the number too, and for a saved
   level both names. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#saved-challenges)
@@ -241,11 +241,15 @@ versions stay.
   the stretch. Your best time counts for the seed and the preset, with every driver, and the phantom shows who drove it.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#preset-and-driver)
 - **Challenges:** the last entry of *Vorlage* (preset) on *Zufall* is a *Mix*: one of 64 sets of values, *Mix 1* to *Mix 64*, with medals. *R* gives
-  another one. *Täglich* (daily) shows these names too, on the days without a preset.
+  another one at random. *Täglich* (daily) shows these names too, on the days without a preset.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#mix)
 - **Challenges:** with the new row *Auswahl* (choice) on *Zufall*, you can choose from *Drei Angebote* (three offers): three random
-  presets, and in one seed of four one of them is a *Mix*. Everybody with the same seed sees the same three.
+  presets, drawn anew with each stretch. *Mix-Chance* (0 to 100 %) sets how often a *Mix* is among them.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#three-offers)
+- **Challenges:** *Zufall* knows a seed of an open level, a level of the month or a saved challenge: it shows the name and your best time, also when
+  you drove it with another preset. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#a-seed-that-you-know)
+- **Challenges:** a preset or driver that you cannot change is grey.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#preset-and-driver)
 - **Challenges:** *Täglich* has one of the presets every other day, and a *Mix* on the other days. Its driver
   is still the same for everybody.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)

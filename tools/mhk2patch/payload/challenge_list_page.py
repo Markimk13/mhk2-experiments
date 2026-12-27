@@ -220,7 +220,7 @@ def emit_seed_page(a):
     a.call("lv_off")
     a.call("ch_arm")
     a.raw("58", "pop         eax")
-    a.call("ch_pick_preset")
+    a.call("ch_pick_new")
     a.call("ch_draw")
     a.call("chl_find")
     ch_page(a, PAGE_CH)

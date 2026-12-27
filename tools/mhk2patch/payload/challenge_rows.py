@@ -57,7 +57,7 @@ def emit_rows_of_list(a):
     add_text(a, "ebx", [(OPEN,), (NUM,), (CLOSE,)], f"[esp+{Y}]", 1, CHL_X_NAME)
     near(a, f"jmp ch_rows_next", f"ch_rows_empty:; mov eax,{TXT_OPT_EMPTY}; mov edx,[esp+{Y}]; call tune_label", f"ch_rows_next:; inc edi; cmp edi,{CHL_ROWS}; jb ch_rows_one; add esp,{FRAME}; pop ebx; pop edi; ret")
     # The other columns: labels. The same registers.
-    ins(a, f"ch_row_cells:; push edi; sub esp,{FRAME}; xor edi,edi", "ch_row_cells_one:")
+    ins(a, f"ch_row_cells:; push edi; mov eax,[esi+0x138]; sub eax,[esi+0x134]; cdq; mov ecx,{MENU_ITEM_SIZE}; idiv ecx; mov [ebp+{m('km_rowcell')}],eax; sub esp,{FRAME}; xor edi,edi", "ch_row_cells_one:")
     row("ch_row_cells_next")
     ins(a, f"mov eax,[edx+{R_TRACK}]; add eax,{TXT_TRACK0}; lea edx,[esp+{STR}]; call ch_text; mov [esp+{TRACK}],eax")
     add_text(a, TXT_CHL_CELL, [(OPEN,), (TRACK,), (CLOSE,)], f"[esp+{Y}]", None, CHL_X_TRACK)
@@ -65,19 +65,25 @@ def emit_rows_of_list(a):
     a.call(STR_DTOR)
     ins(a, f"mov eax,[esp+{REC}]; add eax,{R_PRESET}; mov [esp+{PRESET}],eax")
     add_text(a, TXT_CHL_CELL, [(OPEN,), (PRESET,), (CLOSE,)], f"[esp+{Y}]", None, CHL_X_PRESET)
-    ins(a, f"mov eax,[esp+{REC}]; add eax,{R_TIME}; mov [esp+{PRESET}],eax; lea eax,[ebp+{m('ch_tag_none')}]; mov [esp+{OPEN}],eax")      # (it has its own colour)
-    add_text(a, TXT_CHL_CELL, [(OPEN,), (PRESET,), (OPEN,)], f"[esp+{Y}]", None, CHL_X_TIME)
+    ins(a, f"mov eax,[esp+{REC}]; add eax,{R_TIME}; mov [esp+{PRESET}],eax; cmp byte [eax],0x3C; jne ch_row_cells_time; lea eax,[ebp+{m('ch_tag_none')}]; mov [esp+{OPEN}],eax; mov [esp+{CLOSE}],eax", "ch_row_cells_time:")      # (a time with a medal has its own colour)
+    add_text(a, TXT_CHL_CELL, [(OPEN,), (PRESET,), (CLOSE,)], f"[esp+{Y}]", None, CHL_X_TIME)
     near(a, f"ch_row_cells_next:; inc edi; cmp edi,{CHL_ROWS}; jb ch_row_cells_one; add esp,{FRAME}; pop edi; ret")
 
-    # Before the menu draws its items (from menu_pics, ecx = menu): the name of the row chosen is green (lv_tag_on), and as every other item while it is
-    # selected, for the menu's orange would only darken the green. Its numbers are written over in the text. Keeps every register.
+    # Before the menu draws its items (from menu_pics, ecx = menu): the row chosen is orange as a whole while the cursor is on it, green (lv_tag_on) while the
+    # cursor is elsewhere; a time with a medal keeps its colour (user, 2026-12-27). The name's own colour is white under the cursor, for the menu's orange
+    # would darken any other. The numbers are written over in the texts. Keeps every register.
     rgb = lambda text: [struct.unpack_from("<I", text.encode(), 4 * k)[0] for k in range(3)]
     at_tag = len("<halign left><scale 0.6>")
     near(a, f"ch_rows_look:; pushad; mov esi,ecx; call tune_base; mov eax,[esi+0x140]; cmp eax,{PAGE_LV}; je ch_rows_look_list; cmp eax,{PAGE_CHL}; jne ch_rows_look_out", "ch_rows_look_list:; xor edi,edi",
-         f"ch_rows_look_one:; call ch_row_at; cmp [edx],0; je ch_rows_look_next; lea eax,[ebp+{m('lv_tag_on')}]; cmp eax,[edx+{R_TAG}]; jne ch_rows_look_next; imul ecx,edi,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; add ecx,8")
+         f"ch_rows_look_one:; call ch_row_at; cmp [edx],0; je ch_rows_look_next; lea eax,[ebp+{m('lv_tag_on')}]; cmp eax,[edx+{R_TAG}]; jne ch_rows_look_next; mov ebx,edx; mov eax,edi; lea edx,[ebp+{m('row_white')}]; call ch_rows_colour",
+         *(f"lea eax,[edi+edi*2+{k}]; add eax,[ebp+{m('km_rowcell')}]; lea edx,[ebp+{m('row_orange')}]; call ch_rows_colour" for k in range(2)),
+         f"cmp byte [ebx+{R_TIME}],0x3C; je ch_rows_look_next; lea eax,[edi+edi*2+2]; add eax,[ebp+{m('km_rowcell')}]; lea edx,[ebp+{m('row_orange')}]; call ch_rows_colour",
+         f"ch_rows_look_next:; inc edi; cmp edi,{CHL_ROWS}; jb ch_rows_look_one", "ch_rows_look_out:; popad; ret",
+         # item eax of row edi: green, or the colour edx (three dwords of text) while the row is selected. Clobbers eax, ecx, edx.
+         f"ch_rows_colour:; push edx; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; add ecx,8")
     a.call(STR_CSTR)
-    near(a, f"cmp [eax+{at_tag}],{struct.unpack('<I', b'<col')[0]}; jne ch_rows_look_next; add eax,{at_tag + len('<color ')}; cmp edi,[esi+0x148]; je ch_rows_look_sel", *(f"mov [eax+{4 * k}],{v}" for k, v in enumerate(rgb("120 230 120 "))),
-         "jmp ch_rows_look_next", "ch_rows_look_sel:", *(f"mov [eax+{4 * k}],{v}" for k, v in enumerate(rgb("255 255 255 "))), f"ch_rows_look_next:; inc edi; cmp edi,{CHL_ROWS}; jb ch_rows_look_one", "ch_rows_look_out:; popad; ret")
+    near(a, f"pop edx; cmp [eax+{at_tag}],{struct.unpack('<I', b'<col')[0]}; jne ch_rows_colour_out; add eax,{at_tag + len('<color ')}; cmp edi,[esi+0x148]; je ch_rows_colour_sel", *(f"mov [eax+{4 * k}],{v}" for k, v in enumerate(rgb("120 230 120 "))),
+         "ch_rows_colour_out:; ret", "ch_rows_colour_sel:", *(f"mov ecx,[edx+{4 * k}]; mov [eax+{4 * k}],ecx" for k in range(3)), "ret")
 
     # edx = -1, 1: the group before or behind (challenge_group in model.py). eax = the place, ecx = the length of the list -> eax = the same row of that
     # group, in a shorter one its last row; the place as it was when no group is there. Two groups turn over. Keeps the others.

@@ -13,6 +13,7 @@ before stay, and entries and phantoms stop at 2 x LV_MONTHLY x 3.
 """
 import re
 
+from ..asm import _le as le
 from ..consts import *
 from .common import *
 from .ops import at, ins
@@ -59,16 +60,21 @@ def emit_levels(a):
     near(a, f"lv_name:; cmp eax,{1 << LV_MONTH_ID}; jae lv_name_month; push eax; push {TXT_LV_NAME}; lea eax,[ebp+{m('km_lvname')}]; push eax; call tune_printf; add esp,12; jmp lv_name_out",
          f"lv_name_month:; movzx ecx,al; push ecx; shr eax,{LV_MONTH_ID}; xor edx,edx; mov ecx,12; div ecx; inc edx; push eax; push edx; push {TXT_LV_NAME_MONTH}; lea eax,[ebp+{m('km_lvname')}]; push eax; call tune_printf; add esp,20",
          f"lv_name_out:; lea eax,[ebp+{m('km_lvname')}]; ret")
-    # What the random challenge drawn is called: eax -> the name of the level (its own, CH_LEVEL, or of a saved one the level with the same seed
+    # What the random challenge drawn is called: eax -> the name of the level (its own, CH_LEVEL, or the level with the same seed
     # and preset, lv_which), of the saved one, or both; 0 without any. In km_lvname. Clobbers ecx, edx.
-    near(a, f"ch_names:; mov eax,[ebp+{m(CH_LEVEL)}]; test eax,eax; jne ch_names_level; cmp [ebp+{m(CH_SAVED)}],0; jl ch_names_out; call lv_which; test eax,eax; jne ch_names_level",
-         f"mov eax,[ebp+{m(CH_SAVED)}]; inc eax; push eax; push {TXT_CHL_NAME}; lea eax,[ebp+{m('km_lvname')}]; jmp ch_names_print",
+    near(a, f"ch_names:; mov eax,[ebp+{m(CH_LEVEL)}]; test eax,eax; jne ch_names_level; call lv_which; test eax,eax; jne ch_names_level",
+         f"mov eax,[ebp+{m(CH_SAVED)}]; inc eax; je ch_names_out; push eax; push {TXT_CHL_NAME}; lea eax,[ebp+{m('km_lvname')}]; jmp ch_names_print",
          f"ch_names_level:; call lv_name; cmp [ebp+{m(CH_SAVED)}],0; jl ch_names_out", "ch_names_end:; cmp byte [eax],0; je ch_names_also; inc eax; jmp ch_names_end",
          f"ch_names_also:; mov ecx,[ebp+{m(CH_SAVED)}]; inc ecx; push ecx; push {TXT_CHL_NAME_ALSO}", f"ch_names_print:; push eax; call tune_printf; add esp,12; lea eax,[ebp+{m('km_lvname')}]", "ch_names_out:; ret")
-    # eax = the id of the level with the seed and the preset drawn, of a month one of the seed's offers; 0: none. Clobbers ecx, edx.
+    # eax = the id of the level with the seed and the preset drawn, of a month one of the seed's offers; 0: none, or one that is still locked (km_lvopen). Clobbers ecx, edx.
     near(a, "lv_which:; push esi; xor esi,esi", f"lv_which_next:; mov eax,esi; call lv_all; push eax; call lv_of; cmp eax,[ebp+{m(CH_SEED0)}]; jne lv_which_skip; cmp [esp],{1 << LV_MONTH_ID}; jb lv_which_one",
          f"call ch_offers; mov ecx,[ebp+{m(CH_PRESET)}]", *(f"cmp cl,byte [eax+{k}]; je lv_which_found" for k in range(CH_N_OFFERS)), "jmp lv_which_skip",
-         f"lv_which_one:; cmp edx,[ebp+{m(CH_PRESET)}]; je lv_which_found", f"lv_which_skip:; pop eax; inc esi; cmp esi,{LV_ALL}; jb lv_which_next; xor eax,eax; pop esi; ret", "lv_which_found:; pop eax; pop esi; ret")
+         f"lv_which_one:; cmp edx,[ebp+{m(CH_PRESET)}]; jne lv_which_skip; mov eax,[esp]; call lv_is_open; jb lv_which_found", f"lv_which_skip:; pop eax; inc esi; cmp esi,{LV_ALL}; jb lv_which_next; xor eax,eax; pop esi; ret", "lv_which_found:; pop eax; pop esi; ret")
+    # eax = the id of a level: "below" when it was open at the last look (lv_scan). The challenges begin with the tab Level, so there was one. Clobbers eax.
+    ins(a, "lv_is_open:; dec eax")
+    a.raw("0F A3 85 " + le(tdisp(a, "km_lvopen")), "bt          dword ptr [ebp+%08Xh],eax" % tdisp(a, "km_lvopen"))
+    ins(a, "ret")
+    emit_known(a)
     # eax = km_lvsel of the list shown
     near(a, f"lv_cur:; mov eax,[ebp+{m('km_lvlist')}]; mov eax,[ebp+eax*4+{m('km_lvsel')}]; ret")
 
@@ -92,6 +98,52 @@ def emit_levels(a):
          f"lv_return_gone:; mov [ebp+{m('km_lvlist')}],1; mov [ebp+{m('km_chnext')}],0; call lv_month; call lv_scan; xor eax,eax; jmp lv_return_go",
          f"lv_return_level:; call lv_scan; call lv_cur; cmp [ebp+{m('km_lvhad')}],0; jne lv_return_out; test byte [ebp+eax+{m('km_lvmed')}],3; je lv_return_out",
          f"inc eax; cmp eax,{LV_LEVELS}; jae lv_return_out", "lv_return_go:; call lv_goto", "lv_return_out:; popad; ret")
+
+
+def emit_known(a):
+    """What the lists know of a seed on Zufall (user, 2026-12-27): seed_known, and the line in place of "Noch keine Zeit"."""
+    m = lambda name, off=0: at(a, name, off)
+    best, preset = f"[ebp+{m(CH_BEST)}]", f"[ebp+{m(CH_PRESET)}]"
+    kn_preset, kn_time = f"[ebp+{m('km_kn')}]", f"[ebp+{m('km_kn', 4)}]"
+    # km_kn: with which other preset a list knows the seed of the random challenge drawn: the one with the fastest time, else the first one
+    # that is there without a time (its time is 0); -1: none. The saved ones, the levels that are open, both months. Clobbers eax, ecx, edx and what
+    # chl_find sets.
+    #   frame: +0 an entry
+    near(a, f"seed_known:; push esi; push edi; push ebx; push {preset}; sub esp,{CHL_ENTRY}; mov {kn_preset},-1; mov {kn_time},0",
+         "call chl_open; mov esi,eax; cmp eax,-1; je seed_known_levels; call chl_count; mov edi,eax; xor ebx,ebx",
+         f"seed_known_saved:; cmp ebx,edi; jae seed_known_close; mov eax,esi; mov ecx,ebx; call chl_seek; mov eax,esi; mov edx,esp; call chl_read; inc ebx; cmp [esp],0; jne seed_known_saved; mov eax,[esp+4]; cmp eax,[ebp+{m(CH_SEED0)}]; jne seed_known_saved",
+         "movzx eax,byte [esp+0x1E]; dec eax; call seed_known_try; jmp seed_known_saved", "seed_known_close:; mov eax,esi; call chl_close",
+         f"seed_known_levels:; xor esi,esi", f"seed_known_level:; mov eax,esi; call lv_all; mov edi,eax; call lv_of; cmp eax,[ebp+{m(CH_SEED0)}]; jne seed_known_next; cmp edi,{1 << LV_MONTH_ID}; jae seed_known_month",
+         "mov eax,edi; call lv_is_open; jae seed_known_next; mov eax,edx; call seed_known_try; jmp seed_known_next",
+         "seed_known_month:; call ch_offers; mov edi,eax", *(f"movzx eax,byte [edi+{k}]; call seed_known_try" for k in range(CH_N_OFFERS)),
+         f"seed_known_next:; inc esi; cmp esi,{LV_ALL}; jb seed_known_level; add esp,{CHL_ENTRY}; pop eax; mov {preset},eax; pop ebx; pop edi; pop esi; ret")
+    #   its question: the preset eax. ebx, esi, edi stay. (chl_find reads GameParameters through ebx)
+    near(a, "seed_known_try:; call ch_known; jae seed_known_try_out; push ebx; push eax")
+    t_mov(a, "ebx", GP_POINTER)
+    near(a, f"mov {preset},eax; call chl_find; pop ecx; pop ebx; mov eax,{best}; test eax,eax; je seed_known_try_none; mov edx,{kn_time}; test edx,edx; je seed_known_try_take; cmp eax,edx; jae seed_known_try_out",
+         f"seed_known_try_take:; mov {kn_time},eax; mov {kn_preset},ecx; ret", f"seed_known_try_none:; cmp {kn_preset},-1; jne seed_known_try_out; mov {kn_preset},ecx", "seed_known_try_out:; ret")
+
+    # The line of the best time of a random challenge (from ch_best_line; esi = menu, ebx = GameParameters): "Level 12, Gespeichert 4: 00:18:66" when a
+    # list knows it; without a time what a list knows of its seed with another preset, "Level 12, Bremsversagen: 00:18:66". Else as before
+    # (ch_best_plain). The challenge drawn is the same behind it. Clobbers eax, ecx, edx, edi.
+    #   frame: +0 the time's string, +20h, +24h its tags, +28h the preset drawn, +30h a preset's name, +60h the whole name, +100h the text
+    TAG, OWN, PRESET, NAME, TEXT, FRAME = 0x20, 0x28, 0x30, 0x60, 0x100, 0x280
+    redraw = f"mov {preset},eax; mov eax,[ebp+{m(CH_SEED0)}]; call ch_draw; call chl_find"
+    near(a, f"known_line:; sub esp,{FRAME}; mov eax,{preset}; mov [esp+{OWN}],eax; cmp {best},0; jne known_line_name; call seed_known; cmp {kn_preset},-1; jne known_line_have; call chl_find; jmp known_line_name",
+         # with a time, or the challenge itself is in no list: the other preset
+         f"known_line_have:; call chl_find; cmp {kn_time},0; jne known_line_other; call ch_names; test eax,eax; jne known_line_name", f"known_line_other:; mov eax,{kn_preset}; {redraw}",
+         f"known_line_name:; call ch_names; test eax,eax; je known_line_plain; push eax; push {TXT_CH_KNOWN_PRESET + 1}; lea eax,[esp+{NAME + 8}]; push eax; call tune_printf; add esp,12",
+         f"mov eax,{preset}; cmp eax,[esp+{OWN}]; je known_line_time; lea edx,[esp+{PRESET}]; call ch_preset_name; lea eax,[esp+{PRESET}]; push eax; lea eax,[ebp+{m('km_lvname')}]; push eax; push {TXT_CH_KNOWN_PRESET}; lea eax,[esp+{NAME + 12}]; push eax; call tune_printf; add esp,16",
+         f"known_line_time:; cmp {best},0; je known_line_none; lea eax,[ebp+{m(CH_BEST)}]; call ch_tags; mov [esp+{TAG}],eax; mov [esp+{TAG + 4}],edx; push {best}; lea eax,[esp+4]; push eax")
+    a.call(TIME_TEXT)
+    ins(a, "mov ecx,eax")
+    a.call(STR_CSTR)
+    ins(a, f"push [esp+{TAG + 4}]; push eax; push [esp+{TAG + 8}]; lea eax,[esp+{NAME + 12}]; push eax; push {TXT_CH_KNOWN}; lea eax,[esp+{TEXT + 20}]; push eax; call tune_printf; add esp,24; mov ecx,esp")
+    a.call(STR_DTOR)
+    near(a, "jmp known_line_add", f"known_line_none:; lea eax,[esp+{NAME}]; push eax; push {TXT_CH_KNOWN_NONE}; lea eax,[esp+{TEXT + 8}]; push eax; call tune_printf; add esp,12",
+         f"known_line_add:; push {CH_Y_BEST}; lea eax,[esp+{TEXT + 4}]; push eax; mov ecx,esi")
+    a.call(ADD_LABEL)
+    near(a, f"mov eax,[esp+{OWN}]; cmp eax,{preset}; je known_line_out; {redraw}", f"known_line_out:; add esp,{FRAME}; ret", f"known_line_plain:; add esp,{FRAME}; jmp ch_best_plain")
 
 
 def emit_level_file(a):
@@ -199,7 +251,13 @@ def emit_level_scan(a):
          f"lv_scan_id:; call lv_id; mov [ebp+{m(CH_LEVEL)}],eax; push [ebp+{m(CH_PRESET)}]; push [ebp+{m(CH_SEED0)}]; lea eax,[ebp+{m('ch_chal_fmt')}]; push eax; lea eax,[esp+12]; push eax")
     t_call_import(a, IMP_WSPRINTF)
     near(a, f"add esp,16; mov ecx,esp; movzx edx,byte [ebp+esi+{m('km_lvsav', 4 * LV_KEYS)}]; mov eax,[ebp+esi*4+{m('km_lvbest')}]; call lv_put",
-         f"lv_scan_have:; mov eax,[ebp+esi*4+{m('km_lvbest')}]; call lv_medal", f"lv_scan_store:; mov byte [ebp+esi+{m('km_lvmed')}],al; inc esi; cmp esi,[ebp+{m('km_lvn')}]; jb lv_scan_medal",
+         f"lv_scan_have:; mov eax,[ebp+esi*4+{m('km_lvbest')}]; call lv_medal", f"lv_scan_store:; mov byte [ebp+esi+{m('km_lvmed')}],al; cmp [ebp+{m('km_lvlist')}],0; jne lv_scan_medal_next")
+    # (which ones are open, for the other tabs)
+    for op, code in (("btr", "B3"), ("bts", "AB")):
+        a.raw("0F %s B5 " % code + le(tdisp(a, "km_lvopen")), "%-11s dword ptr [ebp+%08Xh],esi" % (op, tdisp(a, "km_lvopen")))
+        if op == "btr":
+            near(a, f"cmp eax,{LV_LOCKED}; je lv_scan_medal_next")
+    near(a, f"lv_scan_medal_next:; inc esi; cmp esi,[ebp+{m('km_lvn')}]; jb lv_scan_medal",
          # how many
          *(f"mov [ebp+{m('km_lvcnt', 4 * k)}],0" for k in range(4)), f"mov [ebp+{m('km_lvnext')}],-1; xor esi,esi",
          f"lv_scan_count:; cmp [ebp+{m('km_lvlist')}],0; jne lv_scan_count_month; movzx eax,byte [ebp+esi+{m('km_lvmed')}]; jmp lv_scan_count_has",

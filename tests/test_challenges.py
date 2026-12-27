@@ -2,6 +2,7 @@
 import collections
 import functools
 import json
+import math
 import os
 import re
 import unittest
@@ -9,7 +10,7 @@ from unittest import mock
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import (CH_CHAR_OUT, CH_DAY_PRESETS, CH_DRAW_VERSION, CH_FLAT_MARGIN, CH_FLAT_START, CH_LENGTHS, CH_PAIR_OUT,
+from mhk2patch.consts import (CH_CHANCE_CAP, CH_CHAR_OUT, CH_DAY_PRESETS, CH_DRAW_VERSION, CH_FLAT_MARGIN, CH_FLAT_START, CH_LENGTHS, CH_PAIR_OUT,
                               CH_PATHS, CH_SEED_COUNT,
                               CH_SEED_FIRST, CH_SET_COUNT, CH_STARTS, CH_N_PRESETS, CH_PACE_OWN, CH_PACE_PRESET, CH_PRESET_OUT,
                               CH_PRESETS, CH_PRESET_MIX, CH_SETS_V1, LV_MONTH_BIT, TUNE_PRESETS)
@@ -250,54 +251,41 @@ class Seeds(unittest.TestCase):
 
 
 class RandomOffers(unittest.TestCase):
-    """The three presets that a seed offers on Zufall, and the Mixes that it gives."""
+    """The three presets that Zufall offers and its Mix: drawn anew with each stretch, with the chance that the player sets."""
+    N = 24000
 
-    def test_match_fixture(self):
-        """Written by draw_snapshot.py offers. They belong to the draw: everybody finds the same behind a seed."""
-        with open(os.path.join(helpers.FIXTURES, "challenge_random_offers_v1.json"), encoding="utf-8") as f:
-            offers = json.load(f)["offers"]
-        self.assertGreaterEqual(len(offers), 400)
-        self.assertEqual({s: [*model.challenge_random_offers(int(s)), *mixes(int(s), 3)] for s in offers}, offers)
+    def draws(self, chance, track=None):
+        return [model.challenge_roll_offers(k % 8 if track is None else track, chance, model.challenge_mix(k + 1)) for k in range(self.N)]
+
+    def test_shares(self):
+        """Only as many places as can be a Mix are drawn, each with the chance; each of the three positions as often."""
+        for chance, cap in enumerate((0, 1, 2, 3, 3)):
+            self.assertEqual(CH_CHANCE_CAP[chance], cap)
+            mixes = [[k >= CH_PRESET_MIX for k in offers] for offers in self.draws(chance)]
+            count = collections.Counter(map(sum, mixes))
+            p = chance / 4
+            for k in range(4):
+                self.assertAlmostEqual(count[k] / self.N, math.comb(cap, k) * p ** k * (1 - p) ** (cap - k), delta=0.012, msg="%d %% %d" % (25 * chance, k))
+            for n in range(3):
+                self.assertAlmostEqual(sum(m[n] for m in mixes) / self.N, cap * p / 3, delta=0.012, msg="%d %% place %d" % (25 * chance, n))
 
     def test_rules(self):
-        """Three different ones, none that is out on the track, never two Mixes; one Mix in 25 % of the seeds, at each place."""
-        places, seeds = [0, 0, 0], range(CH_SEED_FIRST, CH_SEED_FIRST + CH_SEED_COUNT, 17)
-        for seed in seeds:
-            track, offers = seed // 100000 - 1, model.challenge_random_offers(seed)
-            self.assertEqual(len(set(offers)), 3, seed)
-            mix = [n for n, k in enumerate(offers) if k >= CH_PRESET_MIX]
-            self.assertLessEqual(len(mix), 1, seed)
-            for n in mix:
-                places[n] += 1
-                self.assertEqual(offers[n], model.challenge_mix_preset(seed))
-            for k in offers:
-                if k < CH_PRESET_MIX:
-                    self.assertIn(k, CH_PRESETS, seed)
-                    self.assertFalse(CH_PRESET_OUT[track] >> k & 1, seed)
-        self.assertAlmostEqual(sum(places) / len(seeds), 0.25, delta=0.01)
-        for n in places:
-            self.assertAlmostEqual(n / sum(places), 1 / 3, delta=0.02)
+        """Three different ones, none that is out on the track."""
+        for chance in range(5):
+            for k, offers in enumerate(self.draws(chance)):
+                self.assertEqual(len(set(offers)), 3)
+                for preset in offers:
+                    mix = preset >= CH_PRESET_MIX
+                    self.assertTrue(mix or preset in CH_PRESETS)
+                    self.assertFalse((CH_PAIR_OUT if mix else CH_PRESET_OUT)[k % 8] >> (preset - CH_PRESET_MIX if mix else preset) & 1)
 
     def test_every_preset_as_often(self):
         for track in range(8):
-            draws = [model.challenge_random_offers(s) for s in range((track + 1) * 100000, (track + 2) * 100000, 7)]
-            count = collections.Counter(k for row in draws for k in row if k < CH_PRESET_MIX)
+            count = collections.Counter(k for row in self.draws(1, track) for k in row if k < CH_PRESET_MIX)
             self.assertEqual(set(count), {k for k in CH_PRESETS if not CH_PRESET_OUT[track] >> k & 1}, track)
-            self.assertLess(max(count.values()), 1.12 * min(count.values()), track)
-
-    def test_mixes_of_a_seed(self):
-        """Every one that the track allows, each once before the first comes again."""
-        for seed in (100000, 234567, 341720, 455555, 512345, 699999, 700001, 899999):
-            allowed = {CH_PRESET_MIX + k for k in range(CH_SET_COUNT) if not CH_PAIR_OUT[seed // 100000 - 1] >> k & 1}
-            got = mixes(seed, len(allowed) + 1)
-            self.assertEqual((set(got), got[-1]), (allowed, got[0]), seed)
-
-
-def mixes(seed, n):
-    got = [model.challenge_mix_preset(seed)]
-    while len(got) < n:
-        got.append(model.challenge_mix_preset(seed, got[-1]))
-    return got
+            self.assertLess(max(count.values()), 1.15 * min(count.values()), track)
+            count = collections.Counter(k for row in self.draws(4, track) for k in row)
+            self.assertEqual(set(count), {CH_PRESET_MIX + k for k in range(CH_SET_COUNT) if not CH_PAIR_OUT[track] >> k & 1}, track)
 
 
 class Offers(unittest.TestCase):
@@ -677,7 +665,10 @@ class Tabs(unittest.TestCase):
         self.assertEqual((c.CH_ITEM_ROW0, c.CHL_ITEM_DRIVER), (c.CH_ITEM_BACK + 1, c.CHL_ITEM_TAB0 + c.CH_TABS))
         # Zufall: the row of the choice above them
         self.assertEqual(c.CH_ITEM_MODE, c.CH_ITEM_ROW0 + c.CH_ROWS)
-        self.assertEqual(c.CH_ITEM_OFFER0, c.CH_ITEM_MODE + 1)
+        self.assertEqual((c.CH_ITEM_CHANCE, c.CH_ITEM_OFFER0), (c.CH_ITEM_MODE + 1, c.CH_ITEM_MODE + 2))
+        # ... and the chance of a Mix behind the round of two players, with a marker that no old file has
+        self.assertGreaterEqual(c.CH_MIX_SAVE, c.TP_PICKS + 8)
+        self.assertGreater(c.CH_MIX_MAGIC << 16, 0xFFFF)
         # the mode lies behind the choice, a value of its own that no old file has
         self.assertEqual(c.CH_MODE, c.CH_PICK + 4)
         self.assertGreater(c.CH_MODE_OFFERS, 0xFFFF)

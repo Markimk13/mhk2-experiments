@@ -733,63 +733,64 @@ def show(g, out, name):
     g.shot(os.path.join(out, name + ".png"))
 
 
-def mixes(seed, n):
-    got = [P.challenge_mix_preset(seed)]
-    while len(got) < n:
-        got.append(P.challenge_mix_preset(seed, got[-1]))
-    return got
+def mix_now(g):
+    """The Mix behind the last entry of the row for this stretch (mix_roll)."""
+    return g.u32(C.km_field("km_mix", C.MOUSE_EXE))
 
 
 def mix(g, out, build):
     TB.to_tab(g, P.CH_TAB_RANDOM)
     choose(g, MIX, 2)
-    seed = g.u32(P.CH_SEED0)
-    is_drawn(g, "right to the end: the seed's first Mix", mixes(seed, 1)[0], 2, seed)
+    seed, first = g.u32(P.CH_SEED0), mix_now(g)
+    is_drawn(g, "right to the end: the Mix of this stretch", first, 2, seed)
     F.medals_check(g, seed, "a Mix")
     TB.put(g, PRESET)
     show(g, out, "mix_first")
     side(g, "right")
-    is_drawn(g, "right again: the row stops there", mixes(seed, 1)[0], 2, seed)
-    want = mixes(seed, 9)
-    for k in want[1:7]:
+    is_drawn(g, "right again: the row stops there", first, 2, seed)
+    seen = [first]
+    for k in range(12):
         hot(g, R)
-        is_drawn(g, "R: the next Mix", k, 2, seed)
+        seen.append(mix_now(g))
+        is_drawn(g, "R: another Mix", seen[-1], 2, seed)
+    check("R: always another one", all(a != b for a, b in zip(seen, seen[1:])) and len(set(seen)) > 6, repr(seen))
     show(g, out, "mix_r")
     side(g, "left")
     is_drawn(g, "left: the last one with a name", P.CH_PRESET_ORDER[-2], 2, seed)
     side(g, "right")
-    is_drawn(g, "right: the next Mix", want[7], 2, seed)
+    is_drawn(g, "right: the same Mix as before", seen[-1], 2, seed)
     TB.put(g, DRIVER)
     side(g, "right")
-    is_drawn(g, "another driver: the same Mix", want[7], 3, seed)
+    is_drawn(g, "another driver: the same Mix", seen[-1], 3, seed)
+    saved = seen[-1]
     press(g, P.CH_ITEM_SAVE)
     for bit in (9, 8):
         TB.tap(g, 1 << bit)
         time.sleep(0.3)
-    check("Q / E and back: a new seed with its first Mix", drawn(g)[0] == mixes(g.u32(P.CH_SEED0), 1)[0] and g.u32(P.CH_SEED0) != seed, repr(drawn(g)))
+    check("Q / E and back: a new seed with its Mix", drawn(g)[0] == mix_now(g) and g.u32(P.CH_SEED0) != seed, repr(drawn(g)))
     TB.put(g, PRESET)
     hot(g, DEL)
     is_drawn(g, "Entf: 250 cc", DEFAULT, 3)
     choose(g, MIX, 3)
+    was = mix_now(g)
     seed_page(g, SEED)
-    want = mixes(SEED, 3)
-    is_drawn(g, "a typed seed: its first Mix", want[0], 3, SEED)
-    TB.put(g, PRESET)
-    hot(g, R)
-    is_drawn(g, "R there", want[1], 3, SEED)
-    seed_page(g, SEED)
-    is_drawn(g, "typed again: the first one again", want[0], 3, SEED)
+    a = mix_now(g)
+    is_drawn(g, "a typed seed: a Mix drawn anew", a, 3, SEED)
+    check("... another one", a != was)
     TB.to_tab(g, P.CH_TAB_LIST)
     TB.to_entry(g, 0)
-    is_drawn(g, "the saved Mix: seed and Mix", mixes(seed, 8)[7], 3, seed)
+    is_drawn(g, "the saved Mix: seed and Mix", saved, 3, seed)
     text = lines(g)
-    check("... its name in the row and beside the driver", sum(name_of(mixes(seed, 8)[7]) in t for t in text) >= 2, repr(text))
+    check("... its name in the row and beside the driver", sum(name_of(saved) in t for t in text) >= 2, repr(text))
     show(g, out, "mix_list")
     # race, result, pause page
     TB.to_tab(g, P.CH_TAB_RANDOM)
     choose(g, MIX, 0)
     seed_page(g, SEED)
-    a = want[0]
+    while not P.challenge_medals(SEED, 0, mix_now(g))[0]:
+        TB.put(g, PRESET)
+        hot(g, R)
+    a = mix_now(g)
     gold = F.medals_check(g, SEED, "the Mix")
     start(g)
     v, car = values_of(a), C.car_values(g)
@@ -806,9 +807,9 @@ def mix(g, out, build):
     time.sleep(0.8)
     show(g, out, "mix_result_list")
     save_result(g)
-    leave(g)
-    TB.to_tab(g, P.CH_TAB_RANDOM)
-    seed_page(g, SEED)
+    F.leave(g)
+    time.sleep(0.5)
+    is_drawn(g, "back from the race: the same Mix", a, 0, SEED)
     start(g)
     go(g)
     time.sleep(0.5)
@@ -818,9 +819,14 @@ def mix(g, out, build):
     show(g, out, "mix_pause")
     G_kill_race(g)
     TB.to_tab(g, P.CH_TAB_RANDOM)
-    check("a new game: the Mix is still the choice", drawn(g)[0] == mixes(g.u32(P.CH_SEED0), 1)[0], repr(drawn(g)))
+    check("a new game: the Mix is still the choice", drawn(g)[0] == mix_now(g) and mix_now(g) >= MIX, repr(drawn(g)))
     seed_page(g, SEED)
-    check("the seed again: its best time", drawn(g)[0] == a and abs(f32(g, P.CH_BEST) - t1) < 1e-4, "%r %r" % (drawn(g), f32(g, P.CH_BEST)))
+    TB.put(g, PRESET)
+    for _ in range(600):
+        if mix_now(g) == a:
+            break
+        hot(g, R, 0.05)
+    check("the seed and the Mix again: its best time", drawn(g)[0] == a and abs(f32(g, P.CH_BEST) - t1) < 1e-4, "%r %r" % (drawn(g), f32(g, P.CH_BEST)))
 
 
 def most(g, out, build):

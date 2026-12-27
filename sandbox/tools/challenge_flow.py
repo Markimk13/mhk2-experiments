@@ -306,7 +306,7 @@ def many_draws(g, n):
         seed = g.u32(P.CH_SEED0)
         if not any(P.challenge_random_seed(t) == seed for t in range(t0 - 50, t1 + 50)):
             unmixed.append(seed)
-        preset = P.challenge_mix_preset(seed) if preset == P.CH_PRESET_MIX else preset
+        preset = g.u32(C.km_field("km_mix", C.MOUSE_EXE)) if preset == P.CH_PRESET_MIX else preset
         track, st, share, char, values = P.challenge_draw(seed, 0, preset, k % 7)
         drawn = settings_of(g)
         got_set = i32(g, P.CH_SET)

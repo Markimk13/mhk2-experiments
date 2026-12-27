@@ -223,6 +223,11 @@ def emit_challenge_data(a):
     a.data(struct.pack("<f", 0.99), "float 0.99: the time left in seconds, rounded up")
     a.label("tp_hud_y")
     a.data(struct.pack("<f", TP_HUD_Y), "float %g: the y of the time left (times the HUD's y scale)" % TP_HUD_Y)
+    for name, text in (("row_white", "255 255 255 "), ("row_orange", CH_ROW_ORANGE)):
+        a.label(name)
+        a.data(text.encode(), "a colour as text (ch_rows_look)")
+    a.label("mix_caps")
+    a.data(bytes(CH_CHANCE_CAP), "how many of the offers can be a Mix, per chance")
     a.label("lv_letters")
     a.data(b"-\0\0\0B\0\0\0S\0\0\0G\0\0\0", "no medal, bronze, silver, gold")
     a.label("lv_levels")

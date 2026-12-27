@@ -15,6 +15,7 @@ old:   an old save: challenges.dat with 32-bit seeds, the best time of today und
        list file with seeds that no build writes: no crash.
 """
 import functools
+import math
 import os
 import shutil
 import struct
@@ -65,8 +66,8 @@ class Batch:
         self.room = size - len(image[raw:raw + size].rstrip(b"\0")) - 16
         self.code = base + va + size - self.room
 
-    def run(self, func, rows, hashed=(), fields=(("eax",),)):
-        """rows: (eax, day, CH_PRESET) per call. fields: what comes back: ("abs", address), ("eax",), ("edx",); with hashed, a list of
+    def run(self, func, rows, hashed=(), fields=(("eax",),), into=(P.CH_DAY, P.CH_PRESET)):
+        """rows: (eax, day, CH_PRESET) per call (into: where the last two go; edx = the last one too). fields: what comes back: ("abs", address), ("eax",), ("edx",); with hashed, a list of
         ("abs", address) and ("gp", offset), mix() of those comes first."""
         L = lambda v: struct.pack("<I", v & 0xFFFFFFFF)
         n_out = len(fields) + bool(hashed)
@@ -75,7 +76,7 @@ class Batch:
         count = self.END - 4
         c = b"\x60\xBD" + L(self.lab["tune_T"]) + b"\x8B\x1D" + L(P.GP_POINTER) + b"\xBE" + L(self.BUF)
         loop = len(c)
-        c += b"\x8B\x46\x04\xA3" + L(P.CH_DAY) + b"\x8B\x46\x08\xA3" + L(P.CH_PRESET) + b"\x8B\x06\xB9" + L(self.lab[func]) + b"\xFF\xD1"
+        c += b"\x8B\x46\x04\xA3" + L(into[0]) + b"\x8B\x46\x08\xA3" + L(into[1]) + b"\x8B\xD0\x8B\x06\xB9" + L(self.lab[func]) + b"\xFF\xD1"
         at = 0
         if hashed:
             c += b"\xBF" + L(0x811C9DC5)                                           # mov edi, the hash
@@ -144,8 +145,8 @@ def draws(g, out, build, part=None):
         check("%s: the medal times as in Python, in at most 1 of 1000 one hundredth off (rounding)" % what,
               len(off) < len(rows) / 1000 and max(off, default=(0,))[0] < 0.0101, "%d off, at most %.4f s" % (len(off), max(off, default=(0,))[0]))
         if what[:3] == "all":
-            offers(b, g, seeds)
             check("... %d different stretches (track, start, length)" % len(seeds), len(places) == len(seeds), "%d" % len(places))
+    offers(b, part or 0)
     if part:
         return
     ticks = [k * 700 for k in range(50000)] + [0xFFFFFFFF, 0x80000000]
@@ -162,20 +163,22 @@ def draws(g, out, build, part=None):
     check("ch_parse of %d texts is challenge_parse_seed()" % len(texts), have == want, repr([x for x in zip(texts, have, want) if x[1] != x[2]]))
 
 
-def offers(b, g, seeds):
-    """The three offers of Zufall and the Mixes of every seed, the game's against Python; how often a Mix is among them."""
-    four, t0 = lambda o: o[0] | o[1] << 8 | o[2] << 16, time.time()
-    rows = [(s, 0, 0) for s in seeds]
-    at = C.km_field("km_offers", C.MOUSE_EXE)
-    got = [r[0] & 0xFFFFFF for r in b.run("ch_offers_random", rows, (), (("abs", at),))]
-    want = [P.challenge_random_offers(s) for s in seeds]
-    bad = [s for s, a, o in zip(seeds, got, want) if a != four(o)]
-    mix = [[k >= P.CH_PRESET_MIX for k in (a & 0xFF, a >> 8 & 0xFF, a >> 16)] for a in got]
-    check("the offers of %d seeds as in Python" % len(seeds), not bad, "%d wrong %r; %.1f s" % (len(bad), bad[:3], time.time() - t0))
-    share = sum(map(any, mix)) / len(mix)
-    check("a Mix in 25 %% of them, never two: %.2f %%, at the places %s" % (100 * share, [sum(m[k] for m in mix) for k in range(3)]), abs(share - 0.25) < 0.01 and max(map(sum, mix)) == 1)
-    got = [r[0] for r in b.run("mix_first", rows)]
-    check("the first Mix of each as in Python", got == [P.challenge_mix_preset(s) for s in seeds])
+def offers(b, part):
+    """The three offers of Zufall, the game's against Python, for each chance and track; how often a Mix is among them and where."""
+    at, t0 = C.km_field("km_offers", C.MOUSE_EXE), time.time()
+    for chance in range(P.CH_CHANCES):
+        # (the preset "drawn" is only a place for the chance: edx)
+        rows = [((k % 8 + 1) * P.CH_TRACK_SEEDS + 4711, P.challenge_mix(k + 1 + part * 1000000 + chance * 200000), chance) for k in range(120000)]
+        got = [tuple(r[0] >> 8 * n & 0xFF for n in range(3)) for r in b.run("offers_make", rows, (), (("abs", at),), (P.CH_SEED, P.CH_PRESET))]
+        bad = [r for r, o in zip(rows, got) if o != P.challenge_roll_offers(r[0] // P.CH_TRACK_SEEDS - 1, r[2], r[1])]
+        check("%d %%: %d offers as in Python" % (P.CH_CHANCE_STEP * chance, len(rows)), not bad, "%d wrong %r; %.0f s" % (len(bad), bad[:2], time.time() - t0))
+        check("... always three different ones", all(len(set(o)) == 3 for o in got))
+        mix = [[k >= P.CH_PRESET_MIX for k in o] for o in got]
+        n = [sum(sum(m) == k for m in mix) / len(mix) for k in range(4)]
+        p, cap = chance / (P.CH_CHANCES - 1), P.CH_CHANCE_CAP[chance]
+        want = [math.comb(cap, k) * p ** k * (1 - p) ** (cap - k) for k in range(4)]
+        check("... 0, 1, 2, 3 Mixes in %s %%, at the places %s" % (" ".join("%.2f" % (100 * x) for x in n), [sum(m[k] for m in mix) for k in range(3)]),
+              all(abs(a - b_) < 0.006 for a, b_ in zip(n, want)) and all(abs(sum(m[k] for m in mix) - sum(map(sum, mix)) / 3) < 900 for k in range(3)), "wanted %r" % want)
 
 
 def field(g):

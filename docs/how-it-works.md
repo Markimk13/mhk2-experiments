@@ -640,18 +640,23 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   *Mix 1* to *Mix 64* (`ch_known`, `ch_preset_name`). `CH_SET`, the column of the pace tables, is `CH_PRESET ^ 64`. So a Mix has the medals of its set.
   Any other number in the save or in the list file counts as 250 cc (`ch_pick`, `ch_draw`). The list page shows such
   an entry without its time (`chl_build`), and `chl_find` does not find it. *Löschen* deletes it with its phantom.
-- **The Mix of a seed** (1.14). `mix_of` starts from h = `ch_mix(seed | 08000000h)`: the first set is h % 64, and each next one is (h >> 6 | 1) further. The step is
-  odd, so all 64 come once. The sets that are out on the track (`CH_PAIR_OUT`) are skipped. `km_mixseed` and `km_mixset` hold the last one in memory. `mix_first` takes the
-  first one for a new seed, `mix_more` the next one. `challenge_mix_preset()` in the patcher does the same in Python.
-- **Three offers of *Zufall*** (1.14). `ch_offers_random` draws them with xorshift32 from `ch_mix(seed | 10000000h)`: each number % 19 is a preset, again when it is
-  taken or out on the track (`CH_PRESET_OUT`). One more number n follows. If n % 4 is 0, the place n / 4 % 3 gets the first Mix of the seed.
-  `challenge_random_offers()` in the patcher does the same in Python.
+- **The Mix of a stretch** (1.14). `mix_roll` draws the Mix behind *Mix ?* (`km_mix`) when a stretch is drawn or a seed typed (`ch_pick_new`), and again on *R*: random numbers of
+  `ch_next` until one is a set that the track allows (`CH_PAIR_OUT`) and not the one before. `roll_new` starts `ch_next` from the mixed tick count. The seed has no part in it.
+- **Three offers of *Zufall*** (1.14). `offers_roll` draws them at the same moments and when the chance of a Mix changes, into `km_offers`. The chance is 0 to 4 quarters (`mix_chance`), in
+  `CH_MIX_SAVE` behind the round of two players in the save, with a marker. Only `CH_CHANCE_CAP` = 0, 1, 2, 3, 3 places can have a Mix. For each of them a random number & 3
+  below the chance gives one (`mix_any`). The other places get presets of `CH_PRESETS` that the track allows (`CH_PRESET_OUT`). All three are different. Then they are shuffled.
+  `challenge_roll_offers()` in the patcher does the same in Python, from the same start of `ch_next`. Nothing of it is in the save, for after a start of the game *Zufall* draws a new stretch.
+- **What the lists know of a seed** (1.14). `ch_best_line` goes to `known_line` for a random challenge. With a best time, `ch_names` gives the name in front of it. Without one, `seed_known`
+  looks through `challenges4.dat`, the open levels (`km_lvopen`, written by `lv_scan`) and both months for the same seed. It draws nothing: it only sets `CH_PRESET` and lets `chl_find` read the time.
+  `known_line` then draws the challenge with the preset found, for the medal's colour, and draws the chosen one again.
+- **The colours of the chosen row** (1.14). `ch_rows_look` runs before each picture of the menu and writes the colour into the texts of the row's cells: orange with the cursor on it, green without.
+  The name has white in place of orange, for the menu tints the selected item itself.
 - **Three offers of a month and of two players** (1.14). `ch_offers_here` takes these for a level of a month and for two players. `ch_offers` turns a seed into the address of its three presets. The table `CH_OFFERS` has 32 rows of three presets
   for each track. The row is `ch_mix(seed | 20000000h) & 31`. The table is a part of the draw: a new measurement of the lap times
   does not change it. `challenge_offers()` in the patcher does the same in Python. The mode is `CH_MODE` in the save (`ch_mode`). The save does not
   hold the offer chosen: `ch_offer_cur` finds `CH_PRESET` in the offers of the seed. Another seed or a change of the
-  mode sets `CH_PRESET` again (`ch_pick_preset`): to the first offer, or to the preset in `CH_PICK`. The row of the mode is item 10 of page 22h, the
-  offers are the buttons 11 to 13 (`ch_offer_row`, `ch_offer_input`). Item 8 is an empty label then. `ch_offer_row` takes any seed and keeps its
+  mode sets `CH_PRESET` again (`ch_pick_preset`): to the first offer, or to the preset in `CH_PICK`. The row of the mode is item 10 of page 22h, the chance of a Mix item 11, the
+  offers are the buttons 12 to 14 (`ch_offer_row`, `ch_offer_input`). Item 8 is an empty label then. `ch_offer_row` takes any seed and keeps its
   first item in `km_choff`, so the page of the levels uses it too.
 - **Levels** (1.14). `CH_LEVELS` in `consts/levels.py` is the table: a seed and a preset per line, in the order of the levels. `lv_levels` in the
   exe holds both in one dword (the preset from bit 20). Level k (0 to 23) of a month is on track k mod 8 + 1, and the other five digits

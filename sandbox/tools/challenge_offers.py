@@ -1,14 +1,15 @@
-"""The choice of Zufall between all presets and the seed's three offers (patch 1.14, issue #45) in a sandbox game (no keyboard,
+"""The choice of Zufall between all presets and three offers, the chance of a Mix among them (patch 1.14, issue #45) in a sandbox game (no keyboard,
 focus or mouse of the user).
 
-usage: challenge_offers.py <build dir> <out dir> [look] [seeds] [keys] [mouse] [race]     (all without a word, about 9 minutes)
+usage: challenge_offers.py <build dir> <out dir> [look] [seeds] [chance] [keys] [mouse] [race]     (all without a word, about 9 minutes)
 
 <build dir>: a build of the working tree, German or English (a folder with "_en" in its name). Pictures in <out dir>.
 
 look:   both kinds of the page, each with every row and every offer selected; the longest names. Look at the pictures.
-seeds:  32 seeds of every track, a third of them with a Mix, typed in: the names on the three buttons, the preset drawn, the medals as in
-        Python (challenge_random_offers, challenge_medals). challenge_seeds.py draws compares the offers of all seeds.
+seeds:  32 seeds of every track typed in, with each chance of a Mix: the names on the three buttons, the first one drawn, the medals as in
+        Python (challenge_medals), as many Mixes as the chance allows. challenge_seeds.py draws compares the draw itself with Python.
         seeds0, seeds1, seeds2: the same in three parts, to run side by side.
+chance: the row of the chance: both ends, R, Entf, new offers, the offers stay over a race and other rows, the value after a restart.
 keys:   up and down through every item, left / right round the three, Enter, R, Entf; the choice of the mode; a typed seed, Zufall
         again, Q / E; Täglich and Gespeicherte stay as they are; the choice is there after a restart of the game.
 mouse:  a click on each offer, on its arrows' places, on the row of the choice.
@@ -34,14 +35,26 @@ import ghostlib as G
 import ghosttest as T
 
 P, check, press, i32, f32 = F.P, F.check, F.press, F.i32, F.f32
-PRESET, DRIVER, MODE, OFFER0 = P.CH_ITEM_ROW0, P.CH_ITEM_ROW0 + 1, P.CH_ITEM_MODE, P.CH_ITEM_OFFER0
+PRESET, DRIVER, MODE, CHANCE, OFFER0 = P.CH_ITEM_ROW0, P.CH_ITEM_ROW0 + 1, P.CH_ITEM_MODE, P.CH_ITEM_CHANCE, P.CH_ITEM_OFFER0
 GREEN = "<color 120 230 120 255>"
 NAMES = {}
 MIX = P.CH_PRESET_MIX
 
 
 def offers(g):
-    return P.challenge_random_offers(g.u32(P.CH_SEED0))
+    return tuple(g.read(C.km_field("km_offers", C.MOUSE_EXE), 3))
+
+
+def put_offers(g, three):
+    """Zufall offers these three for its stretch, the first one drawn."""
+    g.write(C.km_field("km_offers", C.MOUSE_EXE), bytes(three))
+    press(g, OFFER0 + 1, wait=0.3)
+    press(g, OFFER0, wait=0.3)
+
+
+def chance_of(g):
+    v = g.u32(g.gp + P.CH_MIX_SAVE)
+    return v & 0xFFFF if v >> 16 == P.CH_MIX_MAGIC else P.CH_CHANCE_DEFAULT
 
 
 def mode(g):
@@ -88,19 +101,23 @@ def look(g, out, build):
     shot("free_longest")
     set_mode(g, 1)
     shot("offers_mode")
+    for k in range(P.CH_CHANCES):
+        TB.put(g, CHANCE)
+        for _ in range(P.CH_CHANCES):
+            if chance_of(g) != k:
+                CP.side(g, "right" if chance_of(g) < k else "left")
+        shot("chance_%d" % k)
+    put_offers(g, (3, MIX + 36, 11))
     for k in range(3):
         TB.put(g, OFFER0 + k)
         shot("offers_%d" % k)
     TB.put(g, DRIVER)
     shot("offers_driver")
     # the widest rows of names
-    some = [(P.challenge_random_offers(s), s) for s in range(100037, 900000, 13)]
-    wide = sorted(((sum(len(NAMES[p]) for p in o), s) for o, s in some), reverse=True)[:2]
-    # with a Mix: the widest rows with it at each place, and the Mix with the longest lines of values
     long_ = max(range(MIX, MIX + P.CH_SET_COUNT), key=lambda k: len(P.values_list(CP.values_of(k), P.VALUES_CH, "de")))
-    wide += [max((sum(len(NAMES[p]) for p in o), s) for o, s in some if o[k] >= MIX) for k in range(3)] + [next((0, s) for o, s in some if o[2] == long_)]
-    for n, (_, s) in enumerate(wide):
-        CP.seed_page(g, s)
+    widest = sorted(range(P.CH_N_PRESETS), key=lambda k: -len(NAMES[k]))[:3]
+    for n, three in enumerate((widest, (MIX + 63, *widest[:2]), (widest[0], MIX + 63, widest[1]), (*widest[:2], long_), (MIX + 63, MIX + 62, long_))):
+        put_offers(g, three)
         press(g, OFFER0 + n % 3, wait=0.4) if n % 3 else TB.put(g, OFFER0)
         shot("offers_wide_%d" % n)
         print("  ", shown(g))
@@ -113,23 +130,75 @@ def look(g, out, build):
 def seeds(g, out, build, tracks=range(8)):
     TB.to_tab(g, P.CH_TAB_RANDOM)
     set_mode(g, 1)
-    bad, n = [], 0
+    bad, n, count = [], 0, [set() for _ in range(P.CH_CHANCES)]
     for track in tracks:
-        some = [(track + 1) * 100000 + 137 + 311 * k for k in range(200)]
-        mixed = lambda s: max(P.challenge_random_offers(s)) >= MIX
-        for seed in [s for s in some if not mixed(s)][:21] + [s for s in some if mixed(s)][:11]:
+        for seed in range((track + 1) * 100000 + 137, (track + 2) * 100000, 3200)[:32]:
+            chance = n % P.CH_CHANCES
+            g.write(g.gp + P.CH_MIX_SAVE, struct.pack("<I", P.CH_MIX_MAGIC << 16 | chance))
             CP.seed_page(g, seed)
-            o = P.challenge_random_offers(seed)
             for _ in range(10):                                  # (a busy PC draws the next picture late)
+                o = offers(g)
                 got = g.u32(P.CH_SEED0), shown(g), i32(g, P.CH_PRESET), struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
                 ok = got[:3] == (seed, ([NAMES[p] for p in o], [0]), o[0]) and all(abs(a - b) < 0.0101 for a, b in zip(got[3], P.challenge_medals(seed, 0, o[0])))
                 if ok:
                     break
                 time.sleep(0.1)
             n += 1
-            if not ok:
+            count[chance].add(sum(p >= MIX for p in o))
+            if not ok or len(set(o)) < 3 or any((P.CH_PAIR_OUT[track] >> p - MIX if p >= MIX else P.CH_PRESET_OUT[track] >> p) & 1 for p in o):
                 bad.append((seed, o, got))
-    check("%d typed seeds of the tracks %s: the offers as in Python, the first one drawn, its medals" % (n, list(tracks)), not bad, "%d wrong %r" % (len(bad), bad[:3]))
+    check("%d typed seeds of the tracks %s: three offers, the first one drawn, its medals" % (n, list(tracks)), not bad, "%d wrong %r" % (len(bad), bad[:3]))
+    check("... Mixes per chance: %r" % count, count[0] == {0} and count[4] == {3} and all(max(c) <= P.CH_CHANCE_CAP[k] for k, c in enumerate(count)))
+
+
+def chance(g, out, build):
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    check("all presets: no row of the chance", mode(g) == 0 and C.items(g, raw=True)[CHANCE][0] != 3)
+    set_mode(g, 1)
+    TB.put(g, CHANCE)
+    text = lambda: re.sub("<[^>]*>", "", C.items(g, raw=True)[CHANCE][2]).strip()
+    check("the first time: 25 %", chance_of(g) == 1 and "25 %" in text() and "max. 1" in text(), text())
+    seed, driver, seen = g.u32(P.CH_SEED0), CP.drawn(g)[1], []
+    for key, want in (("left", 0), ("left", 0), ("right", 1), ("right", 2), ("right", 3), ("right", 4), ("right", 4), ("left", 3)):
+        was, before = offers(g), chance_of(g)
+        CP.side(g, key)
+        o = offers(g)
+        seen.append(o)
+        check("%s: %d %%, %s" % (key, 25 * want, "new offers, the first one drawn" if before != want else "the row stops there, the same offers"),
+              chance_of(g) == want and "%d %%" % (25 * want) in text() and C.sel(g) == CHANCE and (o == was) == (before == want) and CP.drawn(g)[:2] == (o[0], driver) and g.u32(P.CH_SEED0) == seed
+              and sum(p >= MIX for p in o) <= P.CH_CHANCE_CAP[want] and (want < 4 or min(o) >= MIX), "%s, %r" % (text(), o))
+    got = []
+    for _ in range(10):
+        CP.hot(g, CP.R, 0.15)
+        got.append(chance_of(g))
+    check("R: always another chance", all(a != b for a, b in zip(got, got[1:])) and len(set(got)) > 2, repr(got))
+    CP.hot(g, CP.DEL)
+    check("Entf: 25 %", chance_of(g) == 1)
+    CP.side(g, "right")
+    # the offers stay with the stretch
+    o = offers(g)
+    TB.put(g, OFFER0)
+    CP.side(g, "right")
+    TB.put(g, DRIVER)
+    CP.side(g, "right")
+    set_mode(g, 0)
+    set_mode(g, 1)
+    check("another offer, driver, the choice there and back: the same offers", offers(g) == o and g.u32(P.CH_SEED0) == seed)
+    press(g, OFFER0 + 2, wait=0.4)
+    CP.start(g)
+    CP.run(g, 1.0)
+    g.select(0)
+    time.sleep(0.6)
+    CP.save_result(g)
+    F.leave(g)
+    time.sleep(0.5)
+    check("back from a race: the same offers, the one driven", offers(g) == o and g.u32(P.CH_SEED0) == seed and shown(g) == ([NAMES[p] for p in o], [2]), "%r %r" % (shown(g), o))
+    CP.seed_page(g, seed)
+    check("the same seed typed: new offers", offers(g) != o)
+    CP.G_kill_race(g)
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    TB.put(g, CHANCE)
+    check("a new game: still 50 %", mode(g) == 1 and chance_of(g) == 2 and "50 %" in text(), text())
 
 
 def seeds0(*args):
@@ -173,7 +242,8 @@ def keys(g, out, build):
     set_mode(g, 1)
     is_offer(g, "the offers", 0, MODE)
     TB.put(g, P.CH_ITEM_RANDOM)
-    way("offers, down: the first offer, the driver, the choice, Weiter", "down", (OFFER0, DRIVER, MODE, P.CH_ITEM_NEXT))
+    way("offers, down: the first offer, the driver, the choice, Weiter", "down", (OFFER0, DRIVER, MODE, CHANCE, P.CH_ITEM_NEXT))
+    way("up from Weiter: the chance, the choice, the driver, the offer, the tab", "up", (CHANCE, MODE, DRIVER, OFFER0, P.CH_ITEM_RANDOM))
     TB.put(g, OFFER0)
     for key, order in (("right", (1, 2, 0)), ("left", (2, 1, 0))):
         for k in order:
@@ -226,7 +296,7 @@ def keys(g, out, build):
     TB.put(g, OFFER0 + 2)
     TB.tap(g, 1 << 8)
     check("Q from an offer: Täglich, today's challenge, labels", TB.where(g)[:3] == (P.PAGE_CH, P.CH_ITEM_DAILY, P.CH_TAB_DAILY) and shown(g) is None
-          and [C.items(g, raw=True)[k][0] for k in (PRESET, DRIVER, MODE)] == [0, 0, 0], repr(TB.where(g)))
+          and [C.items(g, raw=True)[k][0] for k in (PRESET, DRIVER)] == [0, 0], repr(TB.where(g)))
     want = P.challenge_draw(P.challenge_daily_seed(g.u32(P.CH_DAY)), g.u32(P.CH_DAY))
     check("Täglich: as in Python", CP.drawn(g)[1:] == want[3:])
     TB.key(g, "down")
@@ -312,8 +382,8 @@ def mouse(g, out, build):
 
 
 def race(g, out, build):
-    seed = next(s for s in range(341720, 400000) if P.challenge_random_offers(s)[2] >= MIX and all(P.challenge_medals(s, 0, k)[0] for k in P.challenge_random_offers(s)))
-    o = P.challenge_random_offers(seed)                        # (the last one a Mix)
+    seed = 341720
+    o = tuple([k for k in range(3, P.CH_N_PRESETS) if P.challenge_medals(seed, 0, k)[0]][:2]) + (next(k for k in range(MIX + 5, MIX + 64) if P.challenge_medals(seed, 0, k)[0]),)
     lst = os.path.join(T.GAME, P.STR_CHL_FILE)
     TB.to_tab(g, P.CH_TAB_RANDOM)
     set_mode(g, 1)
@@ -324,6 +394,7 @@ def race(g, out, build):
         if g.menu_state() != P.PAGE_CH or g.u32(P.CH_DAY):
             TB.to_tab(g, P.CH_TAB_RANDOM)
         CP.seed_page(g, seed)
+        put_offers(g, o)
         press(g, OFFER0 + k, wait=0.5) if k else None
         is_offer(g, "seed %d" % seed, k)
         CP.start(g)
@@ -344,11 +415,13 @@ def race(g, out, build):
     CP.leave(g)
     TB.to_tab(g, P.CH_TAB_RANDOM)
     CP.seed_page(g, seed)
+    put_offers(g, o)
     check("the first offer has no time", (f32(g, P.CH_BEST), i32(g, P.CH_SAVED)) == (0.0, -1))
     press(g, OFFER0 + 2, wait=0.5)
     check("offer 2: the best time, saved", abs(f32(g, P.CH_BEST) - t1) < 1e-4 and i32(g, P.CH_SAVED) == 0, "%.2f %d" % (f32(g, P.CH_BEST), i32(g, P.CH_SAVED)))
     g.shot(os.path.join(out, "race_page_offer.png"))
     set_mode(g, 0)
+    g.write(C.km_field("km_mix", C.MOUSE_EXE), struct.pack("<I", o[2]))
     CP.choose(g, o[2], 0)
     check("the same Mix freely chosen: the same best time and entry", CP.drawn(g)[0] == o[2] and abs(f32(g, P.CH_BEST) - t1) < 1e-4 and i32(g, P.CH_SAVED) == 0, "%r, %.2f, entry %d" % (CP.drawn(g), f32(g, P.CH_BEST), i32(g, P.CH_SAVED)))
     CP.start(g)
@@ -359,6 +432,7 @@ def race(g, out, build):
     TB.to_tab(g, P.CH_TAB_RANDOM)
     set_mode(g, 1)
     CP.seed_page(g, seed)
+    put_offers(g, o)
     press(g, OFFER0 + 2, wait=0.5)
     check("back to the offers: the faster time there, one entry in the file", abs(f32(g, P.CH_BEST) - t2) < 1e-4 and os.path.getsize(lst) == P.CHL_ENTRY,
           "%.2f, %d bytes" % (f32(g, P.CH_BEST), os.path.getsize(lst)))
@@ -381,7 +455,7 @@ def main():
             if f.startswith("daily-") or f.startswith("chal"):
                 os.remove(os.path.join(T.PH, f))
     try:
-        for part in sys.argv[3:] or ("look", "seeds", "keys", "mouse", "race"):
+        for part in sys.argv[3:] or ("look", "seeds", "chance", "keys", "mouse", "race"):
             print("==", part, flush=True)
             clean()
             if part in ("look", "keys"):

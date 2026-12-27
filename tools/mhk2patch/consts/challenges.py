@@ -72,7 +72,7 @@ CH_Y_VALUES = 204
 CH_Y_HEAD, CH_Y_STATUS = 268, 270
 CH_Y_ROW0, CH_Y_ROW_STEP = 294, 22
 CH_Y_MEDALS, CH_Y_BEST = 476, 446
-CH_Y_CHOICE = 290              # Zufall: "Auswahl"
+CH_Y_CHOICE, CH_Y_CHANCE = 290, 318     # Zufall: "Auswahl", "Mix-Chance"
 # the buttons below the challenge, in the same places on all three tabs (user, 2026-12-23): "Seed eingeben", "Speichern" (on
 # Gespeicherte "Löschen"), "Weiter", and "Zurück" below them; Q and E keep the one selected (ch_keep)
 CH_X_BOTTOM, CH_Y_BOTTOM, CH_Y_BACK = (-245.0, 14.0, 245.0), 508, 550        # (14: "Gespeichert" beside "Seed eingeben «")
@@ -98,6 +98,8 @@ RSTATE_INIT, RSTATE_SET, RSTATE_RESTORE = 0x0047CD30, 0x0047CDB0, 0x0047C9E0    
 CHL_X_NAME, CHL_X_TRACK, CHL_X_PRESET, CHL_X_TIME = 132.0, 326.0, 464.0, 680.0
 # behind the name letters without a colour: they make the button as wide as the row, so the mouse has the whole row
 CHL_ROW_FILL = "<color 0 0 0 0>%s</color>" % ("M" * 30)
+CH_ROW_ORANGE = "255 170 000 "                 # the other columns of the row under the cursor: as the menu draws the button selected
+assert len(CH_ROW_ORANGE) == 12
 TXT_CHL_TIME = 119
 CHL_ITEM_SEED, CHL_ITEM_DELETE, CHL_ITEM_NEXT, CHL_ITEM_BACK = range(CHL_ROWS, CHL_ROWS + 4)      # CH_BTN_*
 # The tab row (1.14, user 2026-12-14: "they should be 3 tabs, täglich first and pre-selected"):
@@ -189,7 +191,10 @@ CH_ROWS = 2
 # buttons in place of the row of the preset (its item is an empty label then). ch_row_add's number of the row: 2.
 CH_ROW_MODE = 2
 CH_ITEM_MODE = CH_ITEM_ROW0 + CH_ROW_MODE
-CH_ITEM_OFFER0 = CH_ITEM_MODE + 1
+# ... and with the offers a fourth one below it, "Mix-Chance" (CH_MIX_SAVE); ch_row_add's number of the row: 3.
+CH_ROW_CHANCE = 3
+CH_ITEM_CHANCE = CH_ITEM_ROW0 + CH_ROW_CHANCE
+CH_ITEM_OFFER0 = CH_ITEM_CHANCE + 1
 CH_N_OFFERS = 3
 CH_ITEM_OFFER_END = CH_ITEM_OFFER0 + CH_N_OFFERS
 CH_X_OFFERS = (-186.0, 0.0, 186.0)                                      # (between the pictures; TXT_CH_OFFER is so small that the three longest names fit)
@@ -197,6 +202,9 @@ TXT_CH_ROW_MODE, TXT_CH_MODE0, TXT_CH_OFFER, TXT_CH_OFFER_ON = 1280, 1281, 1283,
 TXT_CH_ROW0 = 1271              # 1271, 1272 the arrow items, 1273, 1274 the labels
 TXT_CH_ROW2 = TXT_CH_ROW0 + CH_ROWS
 TXT_CH_MIX = 1275               # "Mix 37": the name of a tuning set (CH_PRESET_MIX), in a daily challenge too
+TXT_CH_ROW_CHANCE, TXT_CH_CHANCE0 = 1362, 1363     # 1363..1367: the five chances
+# Zufall, the line of the best time when a list knows the seed: its name and the time, or no time; the name with a preset
+TXT_CH_KNOWN, TXT_CH_KNOWN_NONE, TXT_CH_KNOWN_PRESET = 1368, 1369, 1370       # 1371: the name alone
 TXT_CH_TOP_TWO = 1276           # TXT_CH_TOP with a top speed for each of two players (they may have different drivers)
 TXT_CH_P_PRESET, TXT_CH_P_MEDALS = 1278, 1279        # the pause page: the preset's line, the medals behind it
 TXT_CH_RETURN = 1285            # the way out of a challenge's race, in place of "Hauptmenü" (pause page, result list)
@@ -268,14 +276,14 @@ CH_DAY_KEY, CH_PAIR_KEY = 0x80000000, 0x40000000
 # The three offers of a level of a month and of a round of two players: the row ch_mix(seed | CH_OFFER_KEY) % 32 of its track in
 # CH_OFFERS (presets.py). They are close in pace.
 CH_OFFER_KEY, CH_OFFER_ROWS = 0x20000000, 32
-# The three offers of Zufall (user, 2026-12-27: "komplett zufällig"): xorshift32 from ch_mix(seed | CH_RANDOM_KEY) gives three different
-# presets of CH_PRESETS without those of CH_PRESET_OUT on the track. Of one seed in CH_OFFER_MIX one of them, at a random place, is
-# the first Mix of the seed instead (user: "immer 0 oder 1 davon", "1 mit 25% chance").
-CH_RANDOM_KEY, CH_OFFER_MIX = 0x10000000, 4
-assert CH_OFFER_MIX & (CH_OFFER_MIX - 1) == 0
-# The order in which a seed gives the Mixes: h = ch_mix(seed | CH_MIX_KEY), the first one h % 64, each step on (h >> 6 | 1); without
-# the sets of CH_PAIR_OUT on the track. So everybody finds the same Mix behind a seed, and every one comes before any comes again.
-CH_MIX_KEY = 0x08000000
+# The three offers of Zufall and the Mix behind "Mix ?" do not follow from the seed (user, 2026-12-27): they are drawn anew with
+# each stretch (offers_roll, mix_roll; ch_next from the mixed tick count) and stay until the next one. The player sets the chance of a
+# Mix, CH_CHANCE_STEP % x 0..4. Only CH_CHANCE_CAP of the three places can have one (user: "nur die anzahl plätze dafür auslosen, die es
+# max. sein können"), each of them with that chance; the others have presets of CH_PRESETS without those of CH_PRESET_OUT on the
+# track. Then the three are shuffled. All are different, and no Mix is out on the track (CH_PAIR_OUT).
+CH_CHANCE_STEP, CH_CHANCE_CAP = 25, (0, 1, 2, 3, 3)
+CH_CHANCES, CH_CHANCE_DEFAULT = len(CH_CHANCE_CAP), 1
+assert CH_CHANCE_STEP * (CH_CHANCES - 1) == 100
 # ch_mix: MurmurHash3's finalizer (fmix32), a bijection. A random seed is the mixed tick count % CH_SEED_COUNT +
 # CH_SEED_FIRST: the tick count alone grew by the milliseconds between two clicks (user, 2026-12-01: "always increased
 # by about 700").
@@ -607,7 +615,10 @@ TP_MAX = 999                                            # the points stop there
 TP_SAVE = CH_PICK + 8
 TP_MAGIC = 0x314C5032                                   # "2PL1"
 TP_POINTS, TP_START, TP_PICKS = TP_SAVE + 4, TP_SAVE + 12, TP_SAVE + 16
-assert TP_PICKS + 8 <= DAILY_ENTRY + 0xB4
+# ... and behind them the chance of a Mix (0..4) with a marker in the high word, for Zufall and for two players.
+CH_MIX_SAVE = TP_PICKS + 8
+CH_MIX_MAGIC = 0x584D                                   # "MX"
+assert CH_MIX_SAVE + 4 <= DAILY_ENTRY + 0xB4
 STR_TP_FMT = "data\\Phantom\\two-%d.mhk2"               # the best run of this round of player 1, 2
 # The open round in a file of its own, one dword per field: what runs, then the points and the starter from before it, then the round.
 STR_TPR_FILE = "data\\Phantom\\two-round.dat"

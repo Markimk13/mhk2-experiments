@@ -158,7 +158,9 @@ def challenge_page(g, out, driver=3, preset=5):
     time.sleep(0.5)
     F.press(g, P.MODE_ITEM_CH)
     F.draw(g, P.CH_ITEM_RANDOM, wait=1.0)
-    CP.seed_page(g, next(s for s in range(341720, 350000) if P.challenge_random_offers(s)[1] >= P.CH_PRESET_MIX))
+    CP.seed_page(g, 341720)
+    import challenge_offers as CO
+    CO.put_offers(g, (3, P.CH_PRESET_MIX + 36, 11))
     F.press(g, P.CH_ITEM_OFFER0 + 1, wait=1.0)
     g.write(g.menu + 0x148, struct.pack("<i", P.CH_ITEM_NEXT))
     time.sleep(0.5)

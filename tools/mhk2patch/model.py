@@ -91,26 +91,31 @@ def _xorshift(state):
         yield state
 
 
-def challenge_mix_preset(seed, before=None):
-    """The Mix (its preset number) that Zufall takes for a seed, or the one behind `before` (mirrors mix_of)."""
-    h = challenge_mix(seed | CH_MIX_KEY)
-    s = h if before is None else before + (h >> 6 | 1)
-    while CH_PAIR_OUT[seed // CH_TRACK_SEEDS - 1 & 7] >> s % CH_SET_COUNT & 1:
-        s += h >> 6 | 1
-    return CH_PRESET_MIX + s % CH_SET_COUNT
+def challenge_roll_mix(track, numbers, old=None):
+    """A Mix (its preset number) that the track (0..7) allows, not the one before (mirrors mix_any, mix_roll)."""
+    while True:
+        s = next(numbers) % CH_SET_COUNT
+        if not CH_PAIR_OUT[track] >> s & 1 and CH_PRESET_MIX + s != old:
+            return CH_PRESET_MIX + s
 
 
-def challenge_random_offers(seed):
-    """The three presets that a seed offers on Zufall, in the order of the page (mirrors ch_offers_random)."""
-    numbers, taken, out = _xorshift(challenge_mix(seed | CH_RANDOM_KEY)), CH_PRESET_OUT[seed // CH_TRACK_SEEDS - 1 & 7], []
+def challenge_roll_offers(track, chance, state):
+    """The three presets that Zufall offers, in the order of the page: chance 0..4 of a Mix, `state` where ch_next begins (mirrors offers_make)."""
+    numbers, taken, out = _xorshift(state), CH_PRESET_OUT[track], []
+    for _ in range(CH_CHANCE_CAP[chance]):
+        if next(numbers) % (CH_CHANCES - 1) < chance:
+            mix = challenge_roll_mix(track, numbers)
+            while mix in out:
+                mix = challenge_roll_mix(track, numbers)
+            out.append(mix)
     while len(out) < CH_N_OFFERS:
         k = next(numbers) % CH_N_PRESETS
         if not taken >> k & 1:
             taken |= 1 << k
             out.append(k)
-    n = next(numbers)
-    if n % CH_OFFER_MIX == 0:
-        out[n // CH_OFFER_MIX % CH_N_OFFERS] = challenge_mix_preset(seed)
+    for n in range(CH_N_OFFERS - 1, 0, -1):
+        k = next(numbers) % (n + 1)
+        out[n], out[k] = out[k], out[n]
     return tuple(out)
 
 
