@@ -1120,7 +1120,7 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
   The result shows the top speeds of both drivers, "ca. 182 / 180 km/h", one number if equal (`tp_top_text`, `TXT_CH_TOP_TWO` 1276; `tune_top_of` in `limit.py`: the speed for character ecx).
 - **Test**: `challenge_layout.py` (pictures of every page, the heights read from the menu, a sheet). `--res 680x382` is a wide window that starts; 1280x720 and 1360x768 do not reach the menu.
 - **Trap**: the menu picks its background at random after each race. With Winter the textures `snow.bmp` and `Tanne_UV.bmp` are loaded; `challenge_pics.py race` ignores them.
-- Free text ids: 1306, 1315, 1316, 1345.
+- Free text ids (1.14-pre270): 1209, 1221, 1222, 1239, 1242, 1261, 1319, from 1348 on. Taken since: 1306 (package 3), 1315, 1316, 1345 (`TXT_RACE_PAIR`).
 
 ## Behind the finish line, giving up, looking back (1.14, #45, 2026-12-26, package 2)
 
@@ -1136,6 +1136,13 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
   steering held left / right): old build first try -92 / -92 degrees, after a repeat +132 / -251 degrees and the player's controller; new build -92 / -92 in every try (time trial, duel, challenge).
 - **The button in phase 4** jumps to 0x406A39, the pause page's restart (vtable call), so nothing else is needed: the frame of the finish has booked all (best time, file, phantom, medal, stats, achievements), phase 5 only copies
   times for the result page. No press in the first 0.5 s (`RACE_PRESS_GUARD`): Space is "menu select" and fires items for one player. The wait is 4 s, then a fade of 2 s in phase 4 with no button.
+- ***Nächstes Level* beside it** (1.14-pre270, user: "bei 1 spieler sollte bei der end animation auch "Nächstes Level" möglich sein als 2. Option"). One player, a list with an open next one (`ch_after`: Level, both
+  months, Gespeicherte); locked, the last one, Täglich, Zufall: one button as before. `race_pick` asks `ch_after` in every frame of the guard (all is booked then, so a level that this race opens counts) and
+  selects *Rennen wiederholen* (`km_racenext`, `km_racesel`). After the guard "menu left" / "menu right" select, without a wrap. No own look for a held key is needed: the game gives both only in the frame of the
+  press (keyboard map +1Ch; the stick: +254h / +255h, over 500 now and not in the frame before). The press: `km_chnextk`, `ch_after_press`, then `RACE_LEAVE` as with two players; the rest is the result page's way.
+- **The two are drawn** by `race_hud_btn` (texts `TXT_RACE_PAIR`, each one selected and not) at `RACE_PAIR_X`, `RACE_PAIR_Y` (560, below the map; one button stays at 536). The x of the text renderer with +34h = 2 is the
+  distance of the middles, times the HUD's y scale.
+- **Tests**: `challenge_next.py finish finish_held finish_many finish_month finish_month2 finish_saved`. `F.finish_state` waits for the result page; `over` there comes back at the line.
 - **Giving up** (`tp_return`): every way out of the race and *Aufgeben* on the page end the turn; the best time so far counts. *Neue Strecke* is free before anybody has driven. `tp_broken`, `km_tprun`, `km_tpnote` are gone.
 - **The open round on disk**: `data\Phantom\two-round.dat`, 13 dwords (`TPR_FIELDS`), written by `tp_store` at each start of a race, after a better time, at the end of a turn (state 0 the second player has not begun, 1 a turn runs or is
   not booked, 2 none: after the reset). `tp_load` from `tp_enter`, once per game start (`km_tpseed` = 0). **Booked once**: the file has points and starter from before the round; settings.dat is written at the menu's end and
