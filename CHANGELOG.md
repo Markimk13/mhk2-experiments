@@ -263,6 +263,9 @@ versions stay.
 - **Challenges:** behind the finish line, Enter or a click on *Rennen wiederholen* (repeat race) starts the race again at once. Your time, medal and
   phantom are already saved. When the next level is open, *Nächstes Level* (next level) is beside it: choose with left and right.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
+- **Challenges:** each driver has a best time of their own in every challenge except *Täglich*. When another driver has the best time, the race shows the time
+  of your driver below it, for example *Kröt*. Medals still count the best time of all drivers.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-best-time-of-each-driver)
 - **Challenges:** the result page and the pause page have the button *Nächstes Level* (next level). It starts the next level,
   level of the month or saved challenge at once. While the next level is locked, it is grey.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)

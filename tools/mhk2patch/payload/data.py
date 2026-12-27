@@ -206,9 +206,12 @@ def emit_challenge_data(a):
     a.label("ch_chal_fmt")
     a.data(STR_CHAL_FMT.encode() + b"\0", "the phantom of a saved random challenge")
     for name, text, what in (("lv_file", STR_LV_FILE, "the best times of the levels, also of the months"), ("lv_fmt", STR_LV_FMT, "the phantom of a level"),
-                             ("lv_fmt_month", STR_LV_FMT_MONTH, "the phantom of a level of a month"), ("tp_fmt", STR_TP_FMT, "the best run of a round of player 1, 2"), ("tp_file", STR_TPR_FILE, "the open round of two players"), ("lv_tag_grey", "<color %s>" % CH_TAB_GREY, "the colour tag of no medal")):
+                             ("lv_fmt_month", STR_LV_FMT_MONTH, "the phantom of a level of a month"), ("dr_file", STR_DR_FILE, "the best times of the drivers"), ("dr_fmt", STR_DR_FMT, "a driver's phantom"), ("dr_fmt_cur", STR_DR_CUR, "... of the random challenge that is not saved"),
+                             ("tp_fmt", STR_TP_FMT, "the best run of a round of player 1, 2"), ("tp_file", STR_TPR_FILE, "the open round of two players"), ("lv_tag_grey", "<color %s>" % CH_TAB_GREY, "the colour tag of no medal")):
         a.label(name)
         a.data(text.encode() + b"\0", what)
+    a.label("dr_row")
+    a.data(struct.pack("<f", DR_ROW), "float %g: the y of the driver's own time top right" % DR_ROW)
     a.label("tp_limit")
     a.data(struct.pack("<f", TP_LIMIT), "float %g: the seconds that each of two players may drive" % TP_LIMIT)
     a.label("tp_ceil")

@@ -144,6 +144,7 @@ month before (*Month 11/2026*). They are the same for all players, and all of th
 - **The times.** The top right shows three lines: *Time* (*Zeit*), the time of the next medal and *Best Time*
   (*Bestzeit*), your best time of the challenge. The next medal is the one above your best time: *Bronze*, *Silver*
   or *Gold*. After you win gold, this line is gone. A challenge without medals never has it. There is no *Lap* (*Runde*), because a challenge has no laps.
+  A line with the name of your driver can follow ([The best time of each driver](#the-best-time-of-each-driver)).
 - **The minimap.** It shows the stretch in magenta and the finish in white. The rest of the
   track is grey.
 - **The pause page.** It shows the challenge: *Daily challenge* (*Tägliche Herausforderung*) with
@@ -218,13 +219,24 @@ of the same challenge shows the phantom, with the driver who drove it.
 
 - **Daily.** The page shows your best time of the day. The phantom file is
   `data\Phantom\daily-<day>.mhk2`. A new day starts without a time and without a phantom.
-- **Random.** The game keeps your best time and phantom until you draw the next challenge or choose another preset. Press
+- **Random.** The game keeps your best time and phantom until you finish a race of another challenge or close the game. Press
   *Save* to keep them. Each preset has its own best time and phantom. The phantom file is `data\Phantom\chal-current.mhk2`, and
   `data\Phantom\chal-<seed>-<preset>.mhk2` after you save the challenge.
 - **Levels.** Each level keeps its best time and its phantom: `data\Phantom\level-<seed>-<preset>.mhk2`. The levels of the month use
   the files `data\Phantom\month-<number>-<offer>.mhk2`, with the numbers 1 to 48 for two months. A new month writes over the files of two months ago.
 - **Normal records.** A challenge never changes your records, your highscore lists or the
   phantoms of your time trials.
+
+### The best time of each driver
+
+Each driver also has a best time of their own in every challenge, except *Daily*, where the driver is fixed.
+
+- **In the race.** The line below *Best Time* shows the best time of your driver, with the name of the driver. It is there only when another driver
+  has the best time and your driver has a time too.
+- **Medals.** Medals and open levels count the best time of all drivers.
+- **How long.** The times of the drivers belong to the challenge. *Save* keeps them. *Delete* removes them, unless a level is the same challenge. The times of a level of the month stay
+  as long as the level.
+- **Earlier versions.** A best time from an earlier version belongs to the driver who drove it. The other drivers begin without a time.
 
 ## Saved challenges
 
@@ -322,6 +334,7 @@ The [Stats](stats.md) count the driving, for example the distance, but no challe
 - The phantom files of earlier days stay in `data\Phantom`. You can delete them, unless you
   saved the challenge of that day.
 - The times of the levels and of the levels of the month are in the file `data\Phantom\levels1.dat`.
+- The times of each driver are in the file `data\Phantom\drivers1.dat`, their phantoms in `data\Phantom\driver-<seed>-<preset>-<driver>.mhk2`.
 - The open round of two players is in the file `data\Phantom\two-round.dat`.
 - The list of saved challenges is the file `data\Phantom\challenges4.dat`. Copy it with your
   phantoms to keep your saved challenges. The older file `challenges.dat` belongs to version 1.13 and earlier. The patch does not

@@ -128,13 +128,16 @@ def emit_level_file(a):
     # level (CH_LEVEL) gets its entry; a challenge of another tab only changes one that is there, so
     # no level gets a medal before it is open. Keeps every register.
     #   pushad's frame: +14h edx, +18h ecx, +1Ch eax
-    near(a, "lv_put:; pushad; call lv_want; call lv_open; cmp eax,-1; je lv_put_out; mov esi,eax; call lv_match; mov edi,eax; test edi,edi; jns lv_put_have",
-         f"cmp [ebp+{m('km_lvwant')}],{LV_ANY}; je lv_put_close; mov edi,edx; test edi,edi; jns lv_put_new; mov eax,esi; call chl_count; mov edi,eax",
+    near(a, f"lv_put:; pushad; mov [ebp+{m('km_drlost')}],0; call lv_want; call lv_open; cmp eax,-1; je lv_put_out; mov esi,eax; call lv_match; mov edi,eax; test edi,edi; jns lv_put_have",
+         f"cmp [ebp+{m('km_lvwant')}],{LV_ANY}; je lv_put_close; mov edi,edx; test edi,edi; jns lv_put_over; mov eax,esi; call chl_count; mov edi,eax; jmp lv_put_new",
+         # (one of an earlier month goes: its seed and key for dr_drop)
+         f"lv_put_over:; mov eax,esi; mov ecx,edi; call chl_seek; mov eax,esi; lea edx,[ebp+{m('km_lvent')}]; call chl_read; mov eax,[ebp+{entry(a, 'seed')}]; mov [ebp+{m('km_drlost')}],eax; mov eax,[ebp+{entry(a, 'char')}]; mov [ebp+{m('km_drlost', 4)}],eax",
          f"lv_put_new:; mov eax,[ebp+{m('km_lvwant')}]; mov [ebp+{entry(a, 'day')}],eax; mov eax,[ebp+{m(CH_SEED0)}]; mov [ebp+{entry(a, 'seed')}],eax",
          f"mov eax,[ebp+{m('km_lvmine')}]; mov [ebp+{entry(a, 'track')}],eax", *(f"mov [ebp+{entry(a, f)}],0" for f in ("metres", "start", "kmh")),
          f"lv_put_have:; mov eax,[esp+28]; mov [ebp+{entry(a, 'best')}],eax; call chl_key; or eax,[esp+20]; mov [ebp+{entry(a, 'char')}],eax",
          f"mov eax,esi; mov ecx,edi; call chl_seek; mov eax,esi; lea edx,[ebp+{m('km_lvent')}]; call chl_write; mov eax,esi; call chl_close; call lv_source",
-         "sub esp,64; call lv_phantom; push edx; push eax; push ecx; lea eax,[esp+12]; push eax")
+         f"mov esi,[ebp+{m('km_drlost')}]; test esi,esi; je lv_put_file; mov edi,[ebp+{m('km_drlost', 4)}]; call dr_drop",
+         "lv_put_file:; sub esp,64; call lv_phantom; push edx; push eax; push ecx; lea eax,[esp+12]; push eax")
     t_call_import(a, IMP_WSPRINTF)
     ins(a, "add esp,16; mov eax,esp; push 0; push eax; push [esp+%d]" % (8 + 64 + 24))
     t_call_import(a, IMP_COPYFILE)

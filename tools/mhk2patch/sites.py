@@ -293,6 +293,7 @@ def site_patches(labels):
     jump(CH_HUDMED_HOOK, CH_HUDMED_ORIG, "ch_hudmed", "challenge: the next medal's time top right")
     retarget(CH_HUDTIME_CALL, HUD_TIME_TEXT, "ch_hudtime", "challenge: the next medal's time as the menu writes it")
     jump(CH_HUDBEAT_HOOK, CH_HUDBEAT_ORIG, "ch_hudbeat", "two players: the time to beat top right, or no such line")
+    jump(DR_HUD_HOOK, DR_HUD_ORIG, "dr_hud", "challenge: the own best time of the driver top right when the best one is another driver's")
     jump(RACE_TICK_HOOK, RACE_TICK_ORIG, "race_tick", "the rear view in the countdown; challenge: the button behind the finish line, two players' clock")
     jump(FINISH_AI_HOOK, FINISH_AI_ORIG, "finish_ai", "the computer takes the kart at the finish line after a repeat too")
     jump(REAR_CAM_HOOK, REAR_CAM_ORIG, "rear_cam", "countdown: the rear view only, no other camera")

@@ -549,6 +549,14 @@ LV_LOCKED = 4                                           # km_lvmed: 0..3 the med
 STR_LV_FILE = "data\\Phantom\\levels1.dat"
 STR_LV_FMT, STR_LV_FMT_MONTH = "data\\Phantom\\level-%d-%d.mhk2", "data\\Phantom\\month-%02d-%d.mhk2"
 LV_MONTH_BIT, LV_ANY = 0xC0000000, 1
+# The best time of each driver (payload/challenge_drivers.py): entries like those of challenges4.dat with the day 0, one per seed, preset and driver, and
+# their phantoms (seed, preset, driver); those of the random challenge that is not saved (driver). The line top right: behind the
+# game's third line, the driver's name in its small font.
+STR_DR_FILE = "data\\Phantom\\drivers1.dat"
+STR_DR_FMT, STR_DR_CUR = "data\\Phantom\\driver-%d-%d-%d.mhk2", "data\\Phantom\\driver-current-%d.mhk2"
+TXT_DR_HUD = 1348                                       # 1348..1354: the drivers
+DR_HUD_HOOK, DR_HUD_ORIG, DR_HUD_BACK = CH_HUDBEAT_END, "8B 56 04 D9 84 96 84 00 00 00", 0x004197AE
+DR_ROW = 80.0                                           # its height (with gold HUD_ROW_BEST)
 LV_ITEM_LIST = CHL_ITEM_DRIVER + 1                      # behind the items of the list page: the choice of the list, the pager, the offers
 LV_ITEM_PAGER, LV_ITEM_OFFER0 = LV_ITEM_LIST + 1, LV_ITEM_LIST + 2
 LV_X_LIST, LV_X_PAGER = -190.0, 190.0                   # (the pager also on Gespeicherte)

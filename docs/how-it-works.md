@@ -655,6 +655,13 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   copies the phantom. So a month and the month before have their own numbers. A new time takes the entry and the file with the same number, which is two
   months old or older, and there are never more than 144 of each. `lv_find` runs
   at the end of `chl_find` and takes the faster one of both files. `km_lvsrc` then says that the phantom is a level's file (`ch_phantom_src`).
+- **The best time of each driver** (1.14, `payload/challenge_drivers.py`). `data\Phantom\drivers1.dat` has entries of the same kind, with the day 0: one per seed,
+  preset and driver. `dr_load` runs at the end of `chl_find` and reads the times of the challenge drawn into `km_drv`. `dr_run` runs at the finish before
+  `ch_promote`. It stores a faster time of the driver and copies the run. When another driver's best time is not in the file yet, it goes there first.
+  So files of earlier builds need no conversion.
+- **What leaves the file.** `dr_drop` removes the entries and phantoms of a challenge that `challenges4.dat` and `levels1.dat` no longer have. It runs after *Delete*
+  and when a month writes over an old entry. A random challenge that is not saved has its times in memory (`km_cudrv`) and in at most
+  seven files `driver-current-<driver>.mhk2`. *Save* moves them into the file.
 - **Open levels** (1.14). `lv_scan` reads both files when the tab opens, draws every level for its medal times and fills `km_lvmed` (0 to 3 the medal,
   4 locked). A level is open when it is the first, has a medal, or the one before has a medal. A challenge of another tab only changes an entry that is
   there. So a typed seed never opens a level. `challenge_levels_open()` in the patcher is the same rule in Python.
@@ -771,6 +778,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   (0x418090) rounds differently from the menu's (0x411FA0). The medal's time uses the menu's function, so it is
   the same text as on the challenge page and the pause page. With gold, the patch skips the code of the lap line
   (0x4193FA to 0x4195D2) and draws the best time at y 40 (0x4195E6).
+- **HUD line of the driver.** `dr_hud` (0x4197A4) runs the code of the best time's line once more when `dr_own` gives a time: the chosen driver has one and
+  `CH_BESTCHAR` is another driver. `km_drhud` holds the time meanwhile. The label is one of the texts 1348 to 1354, the height y 80, with gold y 60.
 - **HUD.** The lap line (text 100 at 0x419078) becomes text 105 with the metres:
   (length − progress) × path length. The minimap gives each vertex of its track line its colour
   at 0x418C28. A challenge colours the stretch magenta, the finish white and the rest dim.

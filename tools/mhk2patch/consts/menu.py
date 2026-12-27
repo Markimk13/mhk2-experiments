@@ -526,6 +526,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # left (0: none), the second it shows
             ("km_tptaken", 4), ("km_tplab", 4), ("km_tpsec", 4), ("km_tpwon", 4), ("km_tprace", 4),        # the last try has beaten the first player's time; the race state
             ("km_racenext", 4), ("km_racesel", 4),                     # behind the finish line: the place that "Nächstes Level" starts (0: no such button); 1: it is selected
+            # the best time of each driver (challenge_drivers.py): of the challenge drawn, behind them one byte each (1: the store has it); seed, key and times
+            # of the random challenge that chal-current is of; an entry of the store; the time of the line that is drawn; seed and key of an
+            # entry that was deleted, of one that was written over
+            ("km_drv", 4 * CHARS + 8), ("km_cuseed", 4), ("km_cukey", 4), ("km_cudrv", 4 * CHARS), ("km_drent", CHL_ENTRY), ("km_drhud", 4), ("km_drgone", 8), ("km_drlost", 8),
             ("km_mode2", 4), ("km_modeit", 4),    # Rennmodus: 0 one player, 1 two; the item chosen last (0: none)
             ("km_tpghost", 4), ("km_tpfile", 4 * len(TPR_FIELDS)),     # the phantom's file (1, 2); the open round as its file has it
             ("km_lrt", 4),                # how long left or right is held (float, s)

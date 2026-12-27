@@ -136,6 +136,7 @@ def emit_file(a):
     t_mem(a, "89", 0, CH_BEST, "mov         dword ptr %s,eax")
     a.label("chl_find_done")
     a.call("lv_find")                                     # a level or a level of the month: its time, if that is faster
+    a.call("dr_load")                                     # ... and the time of each driver
     a.raw("5F", "pop         edi")
     a.raw("5E", "pop         esi")
     a.raw("C3", "ret")
@@ -196,7 +197,7 @@ def emit_save_delete(a):
     t_call_import(a, IMP_WSPRINTF)
     ins(a, "add esp,16; lea eax,[esp+0x40]", "ch_save_from:; mov ecx,esp; push 0; push ecx; push eax")
     t_call_import(a, IMP_COPYFILE)
-    ins(a, "add esp,0x80")
+    ins(a, f"add esp,0x80; cmp [ebp+{at(a, 'km_lvsrc')}],0; jne ch_save_free; call dr_save")      # (those of a level are kept already)
     a.label("ch_save_free")
     a.raw("83 C4 20", "add         esp,20h")
     a.label("ch_save_done")
@@ -237,6 +238,7 @@ def emit_save_delete(a):
     a.label("chl_delete")
     a.raw("60", "pushad")
     a.raw("8B F9", "mov         edi,ecx")
+    ins(a, f"mov [ebp+{at(a, 'km_drgone')}],0")
     a.call("chl_open")
     a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
     a.jcc_near("je", "chl_delete_done")
@@ -254,6 +256,7 @@ def emit_save_delete(a):
     a.call("chl_read")
     a.raw("83 3C 24 00", "cmp         dword ptr [esp],0")
     a.jcc_short("jne", "chl_delete_saved")                # a daily phantom stays (the day's best)
+    ins(a, f"mov eax,[esp+4]; mov [ebp+{at(a, 'km_drgone')}],eax; mov eax,[esp+0x1C]; mov [ebp+{at(a, 'km_drgone', 4)}],eax")
     a.raw("83 EC 40", "sub         esp,40h")
     ins(a, "movzx eax,byte [esp+0x5E]; dec eax; push eax")             # its preset
     a.raw("FF 74 24 48", "push        dword ptr [esp+48h]")     # the seed
@@ -263,21 +266,7 @@ def emit_save_delete(a):
     a.raw("50", "push        eax")
     t_call_import(a, IMP_WSPRINTF)
     a.raw("83 C4 10", "add         esp,10h")
-    t_lea(a, "eax", "upd_kernel32")
-    a.raw("50", "push        eax")
-    t_call_import(a, IMP_LOADLIBRARY)
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("je", "chl_delete_kept")
-    t_lea(a, "ecx", "chl_delete_file")
-    a.raw("51", "push        ecx")
-    a.raw("50", "push        eax")
-    t_call_import(a, IMP_GETPROCADDRESS)
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("je", "chl_delete_kept")
-    a.raw("8B CC", "mov         ecx,esp")
-    a.raw("51", "push        ecx")
-    a.raw("FF D0", "call        eax")                     # DeleteFileA
-    a.label("chl_delete_kept")
+    ins(a, "mov eax,esp; call file_delete")
     a.raw("83 C4 40", "add         esp,40h")
     a.label("chl_delete_saved")                           # CH_SAVED: gone, or one place up
     t_mem(a, "8B", 0, CH_SAVED, "mov         eax,dword ptr %s")
@@ -321,6 +310,7 @@ def emit_save_delete(a):
     a.label("chl_delete_close")
     a.raw("8B C6", "mov         eax,esi")
     a.call("chl_close")
+    a.call("dr_deleted")                                  # the drivers' times of a random one
     a.label("chl_delete_done")
     a.raw("61", "popad")
     a.raw("C3", "ret")

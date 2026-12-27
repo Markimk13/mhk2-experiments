@@ -442,6 +442,7 @@ def emit_result(a):
     a.raw("8B 4C 86 18", "mov         ecx,dword ptr [esi+eax*4+18h]")              # displaced
     a.raw("55", "push        ebp")
     a.call("tune_base")
+    ins(a, f"cmp [ebp+{at(a, 'km_drhud')}],0; je ch_hudbest_best; mov ecx,[ebp+{at(a, 'km_drhud')}]; jmp ch_hudbest_done", "ch_hudbest_best:")     # the driver's own line
     t_active(a)
     a.jcc_short("je", "ch_hudbest_done")
     t_mem(a, "8B", 2, CH_BEST, "mov         edx,dword ptr %s")
@@ -499,7 +500,12 @@ def emit_result(a):
     a.jmp(TIME_TEXT)
 
     # The third line top right: for two players the time to beat of the other one, or no line.
-    ins(a, f"ch_hudbeat:; push ebp; call tune_base; cmp [ebp+{at(a, 'km_tp')}],0; jne ch_hudbeat_two; pop ebp; push edi; lea ecx,[esp+0x28]; push {TXT_HUD_BEST}")    # displaced
+    ins(a, f"ch_hudbeat:; push ebp; call tune_base; cmp [ebp+{at(a, 'km_tp')}],0; jne ch_hudbeat_two; cmp [ebp+{at(a, 'km_drhud')}],0; pop ebp; jne ch_hudbeat_own; push edi; lea ecx,[esp+0x28]; push {TXT_HUD_BEST}")    # displaced
+    a.jmp(CH_HUDBEAT_BACK)
+    a.label("ch_hudbeat_own")                                  # ... or the driver's own time (dr_hud)
+    ins(a, "push ebp; call tune_base")
+    t_mov(a, "eax", GP_POINTER)
+    ins(a, f"pop ebp; mov eax,[eax+0x58]; add eax,{TXT_DR_HUD}; push edi; lea ecx,[esp+0x28]; push eax")
     a.jmp(CH_HUDBEAT_BACK)
     ins(a, f"ch_hudbeat_two:; call tp_beat; pop ebp; test eax,eax; je ch_hudbeat_none; lea eax,[edx+{TXT_TP_HUD_BEAT}]; push edi; lea ecx,[esp+0x28]; push eax")
     a.jmp(CH_HUDBEAT_BACK)
@@ -512,6 +518,10 @@ def emit_result(a):
     a.raw("D9 44 24 10", "fld         dword ptr [esp+10h]")                      # displaced
     a.raw("55", "push        ebp")
     a.call("tune_base")
+    ins(a, f"cmp [ebp+{at(a, 'km_drhud')}],0; je ch_hudrow_best; push eax; call ch_next_medal; test eax,eax; pop eax; js ch_hudrow_stock")
+    t_mem(a, "D8", 1, "dr_row", "fmul        dword ptr %s")                     # the driver's own time below the best one
+    a.jmp_short("ch_hudrow_done")
+    a.label("ch_hudrow_best")
     t_active(a)
     a.jcc_short("je", "ch_hudrow_stock")
     ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne ch_hudrow_stock; push eax; call ch_next_medal; test eax,eax; pop eax; jns ch_hudrow_stock")
