@@ -215,7 +215,7 @@ on Mine (*Bergwerk*).
 ## Records and phantoms
 
 Every challenge has a best time and a phantom: your best run of that challenge. The next race
-of the same challenge shows the phantom, with the driver who drove it.
+of the same challenge shows the phantom, with the driver who drove it. When your driver has a slower best time of their own, that run is a second phantom.
 
 - **Daily.** The page shows your best time of the day. The phantom file is
   `data\Phantom\daily-<day>.mhk2`. A new day starts without a time and without a phantom.
@@ -233,6 +233,7 @@ Each driver also has a best time of their own in every challenge, except *Daily*
 
 - **In the race.** The line below *Best Time* shows the best time of your driver, with the name of the driver. It is there only when another driver
   has the best time and your driver has a time too.
+- **Two phantoms.** With that line, two phantoms drive with you: the best run and the best run of your driver. In all other cases there is one.
 - **Medals.** Medals and open levels count the best time of all drivers.
 - **How long.** The times of the drivers belong to the challenge. *Save* keeps them. *Delete* removes them, unless a level is the same challenge. The times of a level of the month stay
   as long as the level.

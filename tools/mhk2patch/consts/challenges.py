@@ -556,6 +556,21 @@ STR_DR_FILE = "data\\Phantom\\drivers1.dat"
 STR_DR_FMT, STR_DR_CUR = "data\\Phantom\\driver-%d-%d-%d.mhk2", "data\\Phantom\\driver-current-%d.mhk2"
 TXT_DR_HUD = 1348                                       # 1348..1354: the drivers
 DR_HUD_HOOK, DR_HUD_ORIG, DR_HUD_BACK = CH_HUDBEAT_END, "8B 56 04 D9 84 96 84 00 00 00", 0x004197AE
+# The second phantom (payload/second_phantom.py), the own run of the driver chosen when the best one is another driver's: a second car without a body (Car+2ACh
+# is 2 there, 1 in the first one's; the game asks for 0 or not) and a second recorder. The game's functions of a recorder: by its name find, make, delete;
+# stop, advance the clock, start (1 record, 0 replay), clock to 0, load a file.
+CAR_PHANTOM, PHANTOM_SECOND = 0x2AC, 2
+STR_PH2 = "phantom replay 2"
+REC_FIND, REC_CREATE, REC_DESTROY = 0x0043B980, 0x0043DC60, 0x0043DCF0
+REC_STOP, REC_TICK, REC_START, REC_RESET, REC_LOAD = 0x0043B380, 0x0043B3D0, 0x0043CF00, 0x0043CF70, 0x0043E340
+FILE_OPEN, STR_OPEN_READ = 0x00451850, 0x00595EF4        # File* FileManager::Open(name, mode, 0); "rb"
+PH2_CALLS = ((0x004092B6, REC_CREATE, "ph2_create"), (0x00406779, REC_RESET, "ph2_reset"), (0x0040746E, REC_TICK, "ph2_tick"),
+             (0x00403924, REC_DESTROY, "ph2_destroy"), (0x00409BEC, REC_START, "ph2_start"), (0x004073AC, REC_START, "ph2_start"),
+             (0x00432B15, REC_FIND, "ph2_find"))
+PH2_SHOWN_HOOK, PH2_SHOWN_ORIG = 0x0042E60E, "39 AE D0 02 00 00"
+PH2_DOT_HOOK, PH2_DOT_ORIG = 0x00433FD2, "8A 48 54 84 C9"           # the phantom's dot on the minimap: is there one (gp+54h)?
+PH2_CAR_HOOK, PH2_CAR_ORIG, PH2_CAR_BACK = 0x00409A8B, "33 F6 8D 49 00", 0x00409A90    # behind the phantom's car
+PHANTOM_CAR_MAKE = 0x00409910                           # ... where the game makes it
 DR_ROW = 80.0                                           # its height (with gold HUD_ROW_BEST)
 LV_ITEM_LIST = CHL_ITEM_DRIVER + 1                      # behind the items of the list page: the choice of the list, the pager, the offers
 LV_ITEM_PAGER, LV_ITEM_OFFER0 = LV_ITEM_LIST + 1, LV_ITEM_LIST + 2

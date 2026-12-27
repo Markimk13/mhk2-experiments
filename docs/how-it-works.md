@@ -778,6 +778,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   (0x418090) rounds differently from the menu's (0x411FA0). The medal's time uses the menu's function, so it is
   the same text as on the challenge page and the pause page. With gold, the patch skips the code of the lap line
   (0x4193FA to 0x4195D2) and draws the best time at y 40 (0x4195E6).
+- **The second phantom** (1.14, `payload/second_phantom.py`). The game replays one recording, *phantom replay*, in one car whose byte +2ACh is 1. The patch
+  makes a second recorder, *phantom replay 2*, and a second car with 2 in that byte. The game only asks whether the byte is 0, so this car has no body, no sound and no place in the standings either.
+  Every call of the game that makes, resets, advances, starts or deletes the first recorder does the same with the second one (`PH2_CALLS`). The car is made at
+  the race start when the best time is another driver's, because the first run of a driver may come in this race. It is drawn only with a recording (`km_ph2on`).
 - **HUD line of the driver.** `dr_hud` (0x4197A4) runs the code of the best time's line once more when `dr_own` gives a time: the chosen driver has one and
   `CH_BESTCHAR` is another driver. `km_drhud` holds the time meanwhile. The label is one of the texts 1348 to 1354, the height y 80, with gold y 60.
 - **HUD.** The lap line (text 100 at 0x419078) becomes text 105 with the metres:

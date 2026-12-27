@@ -261,7 +261,7 @@ def emit_result(a):
     # The phantom's driver at race start (in place of "mov ebp,[edi+eax+0A9ECh]", eax =
     # GameParameters): in a challenge who drove its best time.
     a.label("ch_ghostchar")
-    a.call("tune_base")
+    ins(a, f"call tune_base; cmp [ebp+{at(a, 'km_ph2make')}],0; je ch_ghostchar_first; mov ebp,[eax+0x58]; ret", "ch_ghostchar_first:")     # (the second phantom: the driver chosen)
     t_active(a)
     a.jcc_short("je", "ch_ghostchar_game")
     ins(a, f"mov ebp,[ebp+{at(a, CH_BESTCHAR)}]; ret")
@@ -274,7 +274,7 @@ def emit_result(a):
     # Frame after the pushes: +0 eax, +4 ebp, +8 the return address, +0Ch the name.
     a.label("ch_ghostcar")
     a.raw("8B 86 30 03 00 00", "mov         eax,dword ptr [esi+00000330h]")        # displaced
-    ins(a, "cmp byte [esi+0x2AC],0; je ch_ghostcar_out; push ebp; call tune_base")
+    ins(a, f"cmp byte [esi+{CAR_PHANTOM}],1; jne ch_ghostcar_out; push ebp; call tune_base")     # (the second one always has the driver chosen)
     t_active(a)
     ins(a, f"je ch_ghostcar_done; mov eax,[ebp+{at(a, CH_BESTCHAR)}]; mov [esi+0x330],eax; push eax; shl eax,4; lea eax,[ebp+eax+{at(a, 'ch_car_names')}]; mov [esp+0x0C],eax; pop eax",
         "ch_ghostcar_done:; pop ebp", "ch_ghostcar_out:; ret")

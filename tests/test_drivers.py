@@ -1,5 +1,6 @@
 """The best time of each driver (1.14, #45): the store's names, the line top right, its place in the patched exe."""
 import re
+import struct
 import unittest
 
 import helpers
@@ -50,6 +51,37 @@ class Line(unittest.TestCase):
         self.assertEqual(stock[at:at + len(orig)], orig)
         self.assertEqual(C.DR_HUD_HOOK + len(orig), C.DR_HUD_BACK)
         self.assertEqual(C.DR_HUD_HOOK, C.CH_HUDBEAT_END)       # behind the third line, which is drawn once more
+
+
+@unittest.skipUnless(EXE, "no original exe on this PC (sandbox/local.json)")
+class SecondPhantom(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(EXE, "rb") as f:
+            cls.stock = f.read()
+
+    def test_calls(self):
+        """Every call of the first recorder that the second one follows goes to the function it stands for, with "phantom replay" as the name."""
+        name = b"\x68" + struct.pack("<I", 0x595DE4)
+        self.assertEqual(self.stock[0x195DE4:0x195DF3], b"phantom replay\0")
+        for va, target, label in C.PH2_CALLS:
+            at = va - 0x400000
+            self.assertEqual((self.stock[at], va + 5 + struct.unpack_from("<i", self.stock, at + 1)[0]), (0xE8, target), label)
+            if label != "ph2_reset":
+                self.assertIn(name, self.stock[at - 60:at], label)
+        self.assertNotEqual(C.STR_PH2, "phantom replay")
+
+    def test_every_use_is_known(self):
+        """The places that name "phantom replay": those above and the one car's, its loads and the look at the exit."""
+        name, n, uses = b"\x68" + struct.pack("<I", 0x595DE4), 0, []
+        while (n := self.stock.find(name, n + 1)) >= 0:
+            uses.append(n + 0x400000)
+        self.assertEqual(len(uses), 12)
+
+    def test_hooks(self):
+        for va, orig in ((C.PH2_SHOWN_HOOK, C.PH2_SHOWN_ORIG), (C.PH2_DOT_HOOK, C.PH2_DOT_ORIG), (C.PH2_CAR_HOOK, C.PH2_CAR_ORIG)):
+            orig = bytes.fromhex(orig)
+            self.assertEqual(self.stock[va - 0x400000:va - 0x400000 + len(orig)], orig)
 
 
 if __name__ == "__main__":

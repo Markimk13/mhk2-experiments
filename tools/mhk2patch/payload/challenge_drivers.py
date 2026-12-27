@@ -93,6 +93,13 @@ def emit_drivers(a):
     t_mov(a, "ecx", GP_POINTER)
     near(a, f"mov ecx,[ecx+0x58]; cmp ecx,{CHARS}; jae dr_own_out; cmp ecx,[ebp+{m(CH_BESTCHAR)}]; je dr_own_out; mov eax,[ebp+ecx*4+{m('km_drv')}]", "dr_own_out:; pop ecx; ret")
 
+    # The phantom of that time -> 64 bytes at edx. Clobbers eax, ecx, edx.
+    a.label("dr_own_name")
+    t_mov(a, "eax", GP_POINTER)
+    ins(a, f"mov eax,[eax+0x58]; call dr_free; je. dr_name_cur; push eax; push [ebp+{m(CH_PRESET)}]; push [ebp+{m(CH_SEED0)}]; lea eax,[ebp+{m('dr_fmt')}]; push eax; push edx")
+    t_call_import(a, IMP_WSPRINTF)
+    ins(a, "add esp,20; ret")
+
     # Behind the third line top right (DR_HUD_HOOK; esi = the Hud, ebx = 10h, edi = 0): once more the code of that line, for the own time. Its label, its
     # height and its time come from ch_hudbeat, ch_hudrow and ch_hudbest while km_drhud is on.
     near(a, f"dr_hud:; push ebp; call tune_base; cmp [ebp+{m('km_drhud')}],0; jne dr_hud_out; call dr_own; test eax,eax; je dr_hud_out; mov [ebp+{m('km_drhud')}],eax; pop ebp")
