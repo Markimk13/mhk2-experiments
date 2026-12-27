@@ -148,11 +148,13 @@ def type_seed(g, seed):
 
 def driver(g, char):
     """The player whose turn it is takes this driver, by the keys."""
-    for _ in range(8):
+    for way in ("right",) * 7 + ("left",) * 7:                  # (the picker stops at its ends)
         if g.u32(g.gp + 0x58) == char:
             return
         g.write(g.menu + 0x148, struct.pack("<i", DRIVER))
-        TB.key(g, "right")
+        TB.key(g, way)
+    if g.u32(g.gp + 0x58) == char:
+        return
     raise SystemExit("no driver %d" % char)
 
 

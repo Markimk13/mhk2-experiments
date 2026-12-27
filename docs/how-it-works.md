@@ -691,6 +691,11 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   With one player, `race_pick` asks `ch_after` in that first 0.5 s for the next one of the list. When it is open, *Nächstes Level* shows too (`km_racenext`, `km_racesel`). "menu left" and
   "menu right" choose. The game reports them only in the frame of the press, for a gamepad's stick too, so a direction that you still hold does nothing. The press calls `ch_after_press`,
   as the result page does, and leaves the race (0x406A5D).
+- **The traps of the first player** (1.14, `payload/traps.py`). The game makes no item boxes while the race mode is 0 (time trial, challenge). A hook in its object factory (0x40EA9A, `trap_boxes`)
+  allows them in the race of the first player. `trap_item` replaces the item that the game draws with one of the three that lie on the road. When the first player has a new best time, `trap_store` keeps the kind,
+  place and rotation of up to 32 of them in memory. `trap_tick` makes them again in the first frame of every later try. It drops a trap when its object is gone or no longer armed. The phantom touches none: the game's
+  hit tests skip it. `trap_hud` writes the number of traps below the times. The traps, their number, the option and a checksum stand in `two-round.dat` behind the best time they belong to, written together with it at each new best time and each
+  hit. A block that is missing, damaged or of another time counts as no traps; the round goes on.
 - **An open round** (1.14). A turn that has begun counts. `tp_return` ends it after every way out of the race and after *Aufgeben*. `tp_store` writes the
   round to `data\Phantom\two-round.dat` (13 dwords, `TPR_FIELDS`) at each start of a race, after a better time and at the end of a turn. `tp_load`
   reads it when the page opens for the first time after a start of the game. A turn that still ran is over then.

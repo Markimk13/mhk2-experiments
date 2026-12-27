@@ -35,6 +35,10 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
     class (`HSB_ENDS`, `HSB_CLICKS`, `HSB_SIDES`); the championship's row and *Rangliste* / *Pro Fahrer* have two entries and turn over.
 17. One grey, the game's 128 128 128, for everything off or locked; 200 200 200 for explanations. Decided 2026-12-27
     ("ok"). Not built yet (the patch still has 150 and 160, `CH_TAB_GREY`): first a test picture of the tabs for the user.
+18. Times below each other go from fast to slow; the running *Zeit* stands above them. So top right in a challenge: the next
+    medal, the best time, the driver's own time; for the second player the first player's time, then the own best time.
+    At most four times, a number such as *Fallen* may come on top. Decided 2026-12-27 ("dass die zeiten von klein nach gross
+    sortiert sind"). The second player's rows are still the other way round until package 7.
 
 ## Built in more than one way
 

@@ -1224,6 +1224,34 @@ anzuzeigen? nur bei challenges", then "mit aufnehmen"; later also for the time t
   car is not drawn (0x42E60E) and has no dot (0x433FD2, the only place where the game reads gp+54h).
 - **Tools:** `challenge_drivers.py`, `phantom_two.py` (**results, 1.14-pre275:** both cars 0.000 units off their recordings, one frame behind the clock as the single one, also after 3 restarts and across Nächstes Level; 30 races in one game: 0.29 / 0.31 / 0.34 MB a race with no / one / two phantoms, so the growth is the game's own; 1001 -> 974..993 FPS at the 1000 FPS cap. Time trial (1.14-pre276, `driver_trial.py`): both exact too, 15 races with a restart each 153 -> 167 MB, flat at the end).
 
+## Traps for the second player (1.14, #45, 2026-12-27, package 8)
+
+User, 2026-12-26: "noch eine idee für multiplayer: dort soll es item boxen geben (mit option zum ein/ausschalten), dass der 1. spieler dem 2. spieler fallen stellen kann. nur die fallen
+items sind möglich. turbo am anfang bleibt, aber kann natürlich überschrieben werden. und spieler 1 kann auch selbst in eigene fallen reinfahren. spieler 2 hat keine item boxen"; a trap that was
+hit: "nein, sobald einmal reingefahren, sind sie weg". Code: `payload/traps.py`, constants: `consts/traps.py`.
+
+- **Switch:** `km_trapon`, a field in memory (0 off, 1 on), 0 at the start of the game; an open round brings its own back from its file. Off: nothing changes. The row on the page of two comes with package 7.
+- **Boxes in a time trial:** the only thing in the way was the object factory (fn 0x40E7D0): no "PowerUpElement" while GameParameters+1Ch (the mode) is 0. `trap_boxes` at 0x40EA9A lets it through for
+  the first player's race. The level's boxes are made at the loading, so the switch counts from the next loading on. 26 to 44 boxes per track; every random stretch has at least one row
+  (4 boxes; 21,600 seeds computed), on average 10 (Ägypten) to 21.
+- **The item:** `trap_item`, behind the draw in `item_got`: rand(3) + 4, so Wurfloch, Fakebox, X-Feld alike. It replaces the Turbodose in the hand, as the game does. Boxes come back after 3 s.
+- **Which traps count:** at a new best time of the first player (`tp_promote`) `trap_store` copies what lies armed on the road from this try into `km_traps` (32 entries of 32 bytes: kind,
+  position, rotation); the older ones go. A hole still in the air does not count. A slower try, one that is broken off, giving up: the traps of the best time stay; no time: no traps.
+- **Laying:** `trap_tick` (from `race_tick`) in the first frame after each start (`tp_grid` clears `km_trapset`): factory, vfunc +18h position, +20h rotation, no owner, variant "Normal", no
+  sound; the hole gets +4Ch = -10 (landed) and is armed. No body of the physics world. Then it looks every frame of phase 2 whether an element is gone or disarmed: hit, out of `km_traps` for the round.
+  Behind the finish line the computer drives, its hits do not count.
+- **The phantom** touches nothing: every hit test skips cars with Car+2ACh. **At the start** a kart is in animation 20 until it drives, so a trap there hits only then.
+- **The game closed during a round** (user, 2026-12-27: "also wenn spieler 1 war, dann spiel beendet, und dann spieler 2, sollten die schon noch da sein. sollte ja möglich sein, wenn sie mit der bestzeit zusammen gespeichert werden. auch
+  später relevant für online multiplayer"): the traps are in `two-round.dat`, directly behind its 13 dwords, in the same WriteFile, so time and traps always come from one try. The block (`TRAP_HEAD`, 24 bytes, then 32 x 32 bytes; 1048 in all) is
+  complete in itself, to be sent with the time later: "TRP1", version, switch, the bits of the time, count, checksum (FNV-1a over dwords, `model.trap_sum`), then kind, position, rotation. `tp_store` writes it at each start, new best time,
+  end of a turn and at each hit (`trap_tick`), so a hit trap stays gone when the game is killed in the race. `trap_load` takes it only with the right size, version, checksum, count, kinds and the first player's time; else no traps, and the
+  round goes on (`model.trap_reopen` is the Python mirror). In memory `km_tpfile`, `km_traphead`, `km_traps` must stand in this order (asserted).
+- **The line *Fallen* / *Traps*** top right (user: "würde dann oben rechts noch eine zeile "Fallen\t5" hinzufügen, wo bei spieler 1 nur die fallen gezählt werden, auch spieler 2 sicher bekommt. und bei spieler 2 alle noch vorhandenen"):
+  `trap_hud`, called at the end of `dr_hud`; the entries of `km_traps`, so those of the best try, not those just laid. y 80 below the time to beat (second player), 60 without one (first player); text 1319. The most: three times and the
+  number (user: at most four times, the number on top is fine). `--res 852x480` for a wide picture (1280x720 does not reach the menu).
+- **Statistics:** items used and hits taken count as in every race; a trap laid again has no owner, so it gives no "hit" to anybody.
+- **Test:** `challenge_traps.py`. Ten rounds in one game with 32 traps each: no body more (1 of 127), 1.0 race seconds per second, the game goes on. Traps at the same places to 0.001; each kind hit by the second player once, not there at the next try. `saved`: closed, killed, damaged and old files; `line`: pictures.
+
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
 
 Built point by point in sub-sessions; a point that is built has its own section. Online is only 2.0.
