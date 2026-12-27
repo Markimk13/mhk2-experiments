@@ -13,6 +13,10 @@ An entry says: tool and check, what it saw, how often, the suspected cause.
   several tools, among them `tune:fast and light` in `jobs.py` (1 of 15 with six games, 2026-12-27), once in package 4,
   once in `challenge_next.py saved` (entry 2 -> 3, there in a running game). Windows logs no crash. Cause unknown;
   it could be a real fault of the game or of the patch, so find the cause before a retry hides it.
+- **`hotkeys_test.py`, R on the preset row of *Fahrer* or *Items***: left afterwards sometimes does not bring back the
+  own values. Twice in one run on 2026-12-26 (package "one layout", eaf8f05), clean in the second run with the same build. Told
+  to the user that night, 0:28, as open: not clear whether the game or the test is at fault. If it is the game, the player's own
+  values are lost for the page, so look at this one early.
 - **`classtest.py tt250`**: "back in the main menu: False", then `read 0xf failed: 299` (the process was gone).
   Once with three games, 2026-12-27; two runs without it.
 - **`challenge_driver.py`**, a mouse check on *Zufall*: once, then two good runs (2026-12-27).
