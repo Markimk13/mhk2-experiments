@@ -714,11 +714,15 @@ class Tabs(unittest.TestCase):
         self.assertGreaterEqual(y1, c.CH_Y_PRESET)
         self.assertGreaterEqual(c.CH_Y_HEAD - (y1 + h1), 20)
         self.assertGreaterEqual(c.CHL_X_NAME - (x0 + w0), 20)
+        # the seed (about 12 high, its middle 11 below its y) between the head of the list and the picture
+        self.assertEqual(c.CH_X_SEED + 400, x0 + w0 / 2)
+        self.assertGreaterEqual(c.CH_Y_SEED + 5, c.CH_Y_HEAD + 20)
+        self.assertGreaterEqual(y0 - (c.CH_Y_SEED + 17), 3)
         # the map below the track's picture, around the same middle, above the buttons; its dot is one of the race's
         x, y, w, h = c.CH_MAP_RECT
         self.assertEqual((x + w / 2, w), (x0 + w0 / 2, h))
-        self.assertGreaterEqual(y, y0 + h0 + 8)
-        self.assertGreaterEqual(c.CH_Y_BOTTOM - (y + h), 5)
+        self.assertGreaterEqual(y, y0 + h0 + 5)
+        self.assertGreaterEqual(c.CH_Y_BOTTOM + 11 - (y + h), 20)          # (the buttons' letters begin 11 below their y)
         self.assertEqual(c.CH_MAP_DOT_UV, (0.75, 0.0, 0.25, 0.25))
 
     def test_values(self):
@@ -819,7 +823,7 @@ class Tabs(unittest.TestCase):
         for name in ("Level", "Gespeicherte"):
             self.assertIn("call ch_pager", pages[name])
             self.assertRegex(pages[name], "call ch_rows.*(?s:.*)call ch_row_cells")
-        self.assertEqual({n for n in vars(c) if re.match("(LV|CHL|TP)_Y_", n)}, {"TP_Y_POINTS", "TP_Y_STATUS", "TP_Y_RESET", "TP_Y_TIMES", "LV_Y_WHY"})
+        self.assertEqual({n for n in vars(c) if re.match("(LV|CHL|TP)_Y_", n)}, {"TP_Y_POINTS", "TP_Y_STATUS", "TP_Y_RESET", "TP_Y_TIMES"})
         # glyphs: a 0.8 text about 22 units high, a 0.6 row 17, a line of the values 19 (three of them)
         ys = [c.CH_Y_TABS, c.CH_Y_PRESET, c.CH_Y_DRIVER, c.CH_Y_VALUES]
         self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)

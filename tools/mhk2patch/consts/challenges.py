@@ -68,12 +68,11 @@ CHL_ROWS = 8                  # a group of a list: 1-8, 9-16, ... (user, 2026-12
 CHL_ROW_SIZE = 256            # a row in km_rows (payload/challenge_rows.py)
 assert CHL_ROWS & (CHL_ROWS - 1) == 0 and CHL_ROW_SIZE & (CHL_ROW_SIZE - 1) == 0
 # The heights of what a challenge page shows: one set for all of them, the four tabs, the page of two players and the question before
-# "Löschen" (#45), so that the same things stand in the same places. From the top: the tabs; the preset or the offers; the driver, with the
-# seed or the date small beside it; the values (one to three lines); the head of the list (its choice, how far, the pager); CHL_ROWS rows; the
+# "Löschen" (#45), so that the same things stand in the same places. From the top: the tabs; the preset or the offers; the driver;
+# the values (one to three lines); the head of the list (its choice, how far, the pager); CHL_ROWS rows; the
 # medal times; the buttons. A page without a list has that room free: Zufall for "Auswahl", both pages of 22h for the best time, which a row has.
 CH_Y_TABS = 116
 CH_Y_PRESET, CH_Y_DRIVER = 146, 174
-CH_Y_SEED, CH_X_SEED = CH_Y_DRIVER + 4, 222.0
 CH_Y_VALUES = 204
 CH_Y_HEAD, CH_Y_STATUS = 268, 270
 CH_Y_ROW0, CH_Y_ROW_STEP = 294, 22
@@ -84,13 +83,15 @@ CH_Y_CHOICE, CH_Y_CHANCE = 290, 318     # Zufall: "Auswahl", "Mix-Chance"
 CH_X_BOTTOM, CH_Y_BOTTOM, CH_Y_BACK = (-245.0, 14.0, 245.0), 508, 550        # (14: "Gespeichert" beside "Seed eingeben «")
 # the pictures of the track, left of the list, and of the driver, right of the preset and the values, in the same places on every page
 # that shows the lines (x, y, width, height)
-CH_PICS = ((22.0, 292.0, 88.0, 88.0), (690.0, 146.0, 88.0, 88.0))
+CH_PICS = ((22.0, 306.0, 88.0, 88.0), (690.0, 146.0, 88.0, 88.0))
+# the seed or the date, small above the track's picture and around its middle (user, 2026-12-27), below the head of the list
+CH_Y_SEED, CH_X_SEED = 286, CH_PICS[0][0] + CH_PICS[0][2] / 2 - 400
 CH_BTN_SEED, CH_BTN_MIDDLE, CH_BTN_NEXT, CH_BTN_BACK = range(4)
 # The track's minimap below its picture, with the stretch marked (1.14, user 2026-12-24: in place of "1255 m ab 14 %"):
 # CH_MAP_N pieces of the road from the edges of the track that the race loads too (TrackPath), as wide and as stretched as
 # Hud::DisplayTrack draws them. The colours are CH_COLORS; the finish is CH_MAP_BAND of the path to each side, the start
 # the green dot of the race's own map (trackIcons.png, the part CH_MAP_DOT_UV).
-CH_MAP_RECT = (17.0, 388.0, 98.0, 98.0)
+CH_MAP_RECT = (17.0, 399.0, 98.0, 98.0)
 CH_MAP_N = 128
 CH_MAP_BAND = 0.013
 CH_MAP_DOT_UV, CH_MAP_DOT = (0.75, 0.0, 0.25, 0.25), 12.0
@@ -101,7 +102,7 @@ TRACK_PATH_LEFT, TRACK_PATH_RIGHT = 0x6C, 0x7C    # of a TrackPath: the vectors 
 RW_ENGINE = 0x0087CB40                            # -> RwEngineInstance: +18h the near z, +30h RwIm2DRenderPrimitive
 RSTATE_INIT, RSTATE_SET, RSTATE_RESTORE = 0x0047CD30, 0x0047CDB0, 0x0047C9E0      # thiscall, a 10h-byte object: (), (state, value), ()
 # The columns of a row, their left edges (<halign left>): the name, the track, the preset, the time
-CHL_X_NAME, CHL_X_TRACK, CHL_X_PRESET, CHL_X_TIME = 132.0, 262.0, 424.0, 680.0
+CHL_X_NAME, CHL_X_TRACK, CHL_X_PRESET, CHL_X_TIME = 132.0, 258.0, 396.0, 680.0
 # behind the name letters without a colour: they make the button as wide as the row, so the mouse has the whole row
 CHL_ROW_FILL = "<color 0 0 0 0>%s</color>" % ("M" * 30)
 CH_ROW_ORANGE = "255 170 000 "                 # the other columns of the row under the cursor: as the menu draws the button selected
@@ -210,6 +211,7 @@ TXT_CH_ROW2 = TXT_CH_ROW0 + CH_ROWS
 TXT_CH_MIX = 1275               # "Mix 37": the name of a tuning set (CH_PRESET_MIX), in a daily challenge too
 TXT_CH_ROW_CHANCE, TXT_CH_CHANCE0 = 1362, 1363     # 1363..1367: the five chances
 # Zufall, the line of the best time when a list knows the seed: its name and the time, or no time; the name with a preset
+TXT_LV_NOSAVE = 1373                                    # "Speichern" of a locked level, grey
 TXT_CONF_CHL_ALL, CONF_Y_ALL = 1372, 330                # the question before a seed with several presets goes
 TXT_CH_KNOWN, TXT_CH_KNOWN_NONE, TXT_CH_KNOWN_PRESET = 1368, 1369, 1370       # 1371: the name alone
 TXT_CH_TOP_TWO = 1276           # TXT_CH_TOP with a top speed for each of two players (they may have different drivers)
@@ -605,7 +607,6 @@ DR_ROW = 80.0                                           # its height (with gold 
 LV_ITEM_LIST = CHL_ITEM_DRIVER + 1                      # behind the items of the list page: the choice of the list, the pager, the offers
 LV_ITEM_PAGER, LV_ITEM_OFFER0 = LV_ITEM_LIST + 1, LV_ITEM_LIST + 2
 CHL_ITEM_PRESET = LV_ITEM_LIST                          # Gespeicherte has the row of the preset there
-LV_Y_WHY = CH_Y_BOTTOM - 8                               # two small lines in the place of "Speichern"
 LV_X_LIST, LV_X_PAGER = -205.0, 250.0                   # (the pager also on Gespeicherte)
 TXT_CHL_NAME, TXT_CHL_NAME_ALSO, TXT_CH_DAILY_NAME, TXT_CHL_NAME_DAILY = range(1355, 1359)      # a saved one: its name, the same behind a level's name; the day's, the same saved
 (TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, TXT_LV_STATUS_MONTH, TXT_LV_ROW, TXT_LV_PAGER_ONE, TXT_CHL_CELL,

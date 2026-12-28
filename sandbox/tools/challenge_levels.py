@@ -166,7 +166,13 @@ def look(g, out, part):
             TB.key(g, "down")
         shot(g, out, "new_locked")
         check("a locked level: no 'Weiter', no 'Speichern'", [C.items(g, raw=True)[n][0] for n in (P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT)] == [0, 0])
-        check("... and why", any(F.TEXT[P.TXT_LV_WHY] in t or C.plain(F.TEXT[P.TXT_LV_WHY]) in t for t in texts(g)), repr(texts(g)[-6:]))
+        its = C.items(g, raw=True)
+        why = C.plain(F.TEXT[P.TXT_LV_WHY]) % (g.u32(P.CH_LEVEL) - 1)
+        check("... and why, in the line of the medal times, with the level before", [C.plain(t) for _, y, t in its if round(y) == P.CH_Y_MEDALS] == [why], repr([(y, t) for _, y, t in its][-8:]))
+        check("... 'Speichern' and 'Gesperrt' grey in their places", [C.untag(its[n][2]) for n in (P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT)] == [C.untag(F.TEXT[n]) for n in (P.TXT_CH_SAVE, P.TXT_LV_LOCKED_BUTTON)]
+              and all(P.CH_TAB_GREY in its[n][2] and round(its[n][1]) == P.CH_Y_BOTTOM for n in (P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT)), repr([its[n] for n in (P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT)]))
+        goto(g, 48)
+        shot(g, out, "new_locked_48")
     if part == "middle":
         for n in range(4, 49, 4):
             goto(g, n)

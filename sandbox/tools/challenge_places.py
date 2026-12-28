@@ -1,6 +1,6 @@
 """One place per seed on Gespeicherte, with every preset (patch 1.14, issue #45), in a sandbox game (no keyboard, focus or mouse of the user).
 
-usage: challenge_places.py <build dir> <out dir> [list] [keys] [mouse] [race] [zufall] [delete] [many] [old:<build dir of 1.14-pre282>] [release:<build dir of 1.13>]
+usage: challenge_places.py <build dir> <out dir> [list] [keys] [mouse] [race] [zufall] [delete] [many] [year] [old:<build dir of 1.14-pre282>] [release:<build dir of 1.13>]
        (all without an old build, about 6 minutes)
 
 <build dir>: a build of the working tree, German or English. Pictures in <out dir>.
@@ -13,6 +13,7 @@ race:    a race with a preset that the entry does not have: its time and phantom
 zufall:  a saved seed on Zufall says "Gespeichert" with every preset, a race with another preset is kept; "Speichern" after a run with another preset keeps both.
 delete:  a seed in the middle goes with all its presets, files and drivers' times, the question says how many; the others stay.
 many:    600 entries of 300 seeds: the page, a step and the deletion are quick, every row is right.
+year:    saved days of 2026 and 2027 with the game's day in 2027: "200 cc (24.12.26)", the longest presets and a Mix, all with a time.
 old:     a file that the game of an older build wrote (its entries have a speed where the choice is now): nothing is lost, the newest preset is shown.
 release: a file of the release 1.13 stays as it is, the list is empty.
 """
@@ -116,9 +117,35 @@ ENTRIES = [(0, A, 4, 25.11, 2), (0, A, MIX + 11, 0.0, 0), (DAY, P.challenge_dail
 FIVE = {0: 7}
 
 
+def year_entries():
+    """Seven days with the longest presets of the daily challenge, every other one of 2027, and one with a Mix."""
+    seen = {}
+    for d in range(L.day_of(2026, 1, 1), L.day_of(2028, 1, 1)):
+        seen.setdefault((day_preset(d) if day_preset(d) >= 0 else -1, P.challenge_date(d)[2]), d)
+    names = sorted({p for p, _ in seen if p >= 0}, key=lambda p: -len(CP.preset_name(sys.argv[1], p)))
+    days = [(p, seen.get((p, 2026 + k % 2)) or seen.get((p, 2027 - k % 2))) for k, p in enumerate(names[:7])] + [(-1, seen[-1, 2026])]
+    return [(d, P.challenge_daily_seed(d), p, 83.45, 0) for p, d in days]
+
+
+def year(g, out):
+    L.set_day(g, L.day_of(2027, 1, 3))
+    open_list(g)
+    want = []
+    for d, s, p, _, _ in year_entries():
+        k = P.challenge_day_tuning(d, P.challenge_draw(s, d)[0])[1]
+        day, month, y = P.challenge_date(d)
+        want.append("%s (%s)" % (CP.preset_name(sys.argv[1], p if p >= 0 else MIX + k), ("%02d/%02d/%02d" if sys.argv[1].endswith("_en") else "%02d.%02d.%02d") % (day, month, y % 100)))
+    got = rows(g)
+    check("the preset, then the day with its year", [r[1] for r in got] == want, "%r, wanted %r" % (got, want))
+    check("every row has its time", all(r[2] for r in got), repr(got))
+    L.shot(g, out, "year")
+
+
 def files(part):
     if part == "many":
         put(MANY)
+    elif part == "year":
+        put(year_entries())
     elif part == "zufall":
         put([(0, B, 9, 31.5, 3)])
     else:
@@ -151,7 +178,7 @@ def list_(g, out):
     check("five places", g.u32(P.CHL_COUNT) == 5 and g.u32(P.CHL_SEL) == 4, repr((g.u32(P.CHL_COUNT), g.u32(P.CHL_SEL))))
     got = rows(g)
     check("their numbers, presets and times", len(got) == 5 and same(got[::2], [row(1, 7, 22.22), row(3, MIX + 40, 28.75), row(5, 11, 0)])
-          and [got[k][0] for k in (1, 3)] == [no(2), no(4)] and all(re.match(r"\d\d[./]\d\d", got[k][1]) for k in (1, 3)), repr(got))
+          and [got[k][0] for k in (1, 3)] == [no(2), no(4)] and all(re.search(r"^\S.* \(\d\d[./]\d\d[./]\d\d\)$", got[k][1]) for k in (1, 3)), repr(got))
     go_row(g, 0)
     L.shot(g, out, "list_first")
     shown(g, "the first one with the preset chosen last", A, 7, 22.22, 0, 5)
@@ -613,7 +640,7 @@ def main():
         g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
         return g
     try:
-        for part in sys.argv[3:] or ("list", "keys", "mouse", "race", "zufall", "delete", "many"):
+        for part in sys.argv[3:] or ("list", "keys", "mouse", "race", "zufall", "delete", "many", "year"):
             print("==", part, flush=True)
             part, _, arg = part.partition(":")
             T.restore(tour=True)

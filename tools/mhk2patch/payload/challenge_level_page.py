@@ -38,9 +38,10 @@ def emit_level_page(a):
         ins(a, f"mov ecx,[esp+{NUM + 12 * n}]; movzx eax,byte [ebp+ecx+{m('km_lvmed', k)}]; and eax,3; lea ecx,[ebp+eax*4+{m('lv_letters')}]; call lv_tag; push edx; push ecx; push eax")
     ins(a, f"mov eax,[esp+{REC + 12 * CH_N_OFFERS}]; add eax,{R_TIME}; push {TXT_LV_MEDALS}; push eax; call tune_printf; add esp,{4 * (3 * CH_N_OFFERS + 2)}")
     near(a, f"lv_build_row_next:; inc edi; cmp edi,{CHL_ROWS}; jb lv_build_row; mov eax,{TXT_LV_ROW}; call ch_rows")
-    # the four buttons, in the places they have on the other tabs. A locked level has no "Speichern" (why it is locked stands there) and no "Weiter".
+    # the four buttons, in the places they have on the other tabs. For a locked level "Speichern" and "Weiter" are grey labels
+    # (ch_lines says why it is locked).
     near(a, f"mov eax,{TXT_CHL_SEED}; mov edx,{CH_Y_BOTTOM}; call tune_button; mov eax,{f32(CH_X_BOTTOM[0])}; call st_last_x",
-         f"mov edx,{LV_Y_WHY}; mov eax,{TXT_LV_WHY}; cmp [ebp+{m('km_lvlock')}],0; jne lv_build_nosave; mov edx,{CH_Y_BOTTOM}; push {TXT_CH_SAVED}; call sv_saved; pop eax; jns lv_build_nosave",
+         f"mov edx,{CH_Y_BOTTOM}; push {TXT_CH_SAVED}; call sv_saved; pop eax; jns lv_build_nosave; mov eax,{TXT_LV_NOSAVE}; cmp [ebp+{m('km_lvlock')}],0; jne lv_build_nosave",
          f"mov eax,{TXT_CH_SAVE}; call tune_button; jmp lv_build_next", "lv_build_nosave:; call tune_label",
          f"lv_build_next:; mov eax,{f32(CH_X_BOTTOM[1])}; call st_last_x; mov edx,{CH_Y_BOTTOM}; cmp [ebp+{m('km_lvlock')}],0; jne lv_build_nonext; mov eax,{TXT_NEXT}; call tune_button; jmp lv_build_back",
          f"lv_build_nonext:; mov eax,{TXT_LV_LOCKED_BUTTON}; call tune_label", f"lv_build_back:; mov eax,{f32(CH_X_BOTTOM[2])}; call st_last_x",

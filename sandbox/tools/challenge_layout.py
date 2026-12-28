@@ -43,7 +43,11 @@ def places(g, name, best=True, driver=True):
     want = {"driver": [P.CH_Y_DRIVER] if driver else [], "seed": [P.CH_Y_SEED], "preset": [P.CH_Y_PRESET], "values": [P.CH_Y_VALUES], "medals": [P.CH_Y_MEDALS]}
     if name.startswith(("7", "8", "9")) or g.u32(P.CH_PRESET) == P.CH_N_PRESETS:
         want["medals"] = []                                            # two players: their times stand there; Maximale Energie: none
+    if g.u32(C.km_field("km_lvlock", C.MOUSE_EXE)):                    # a locked level: why, in place of the medal times
+        got["medals"] = ys(lambda t: t == plain(P.TXT_LV_WHY) + " %d" % (g.u32(P.CH_LEVEL) - 1))
     check("%s: the common heights" % name, got == want, "%r instead of %r" % (got, want))
+    xs = [C.item_x(g, n) for n, (_, _, t) in enumerate(C.items(g, raw=True)) if re.fullmatch(r"Seed \d+ \d{3}|\d\d[./]\d\d[./]\d{4}", C.untag(t).strip())]
+    check("%s: the seed or the date above the track's picture" % name, xs == [P.CH_X_SEED], repr(xs))
     if best:
         check("%s: the best time" % name, P.CH_Y_BEST in [round(y) for y, _ in its], repr([round(y) for y, _ in its]))
 
@@ -124,7 +128,7 @@ def lists(g):
     for n in (0, 1, 8, 9, 128):
         rows = [L.D.entry((tracks[k % 8] + 1) * 100000 + 4711 + k, (3, 0, 1, 2)[k % 4], presets[k % 5], k % 7) for k in range(n)]
         if n > 8:
-            rows[n - 2] = L.D.entry(None, 1)                             # a daily one, its date in front of the preset
+            rows[n - 2] = L.D.entry(None, 1)                             # a daily one, its date behind the preset
         with open(path, "wb") as f:
             f.write(b"".join(rows))
         TB.to_tab(g, P.CH_TAB_DAILY)

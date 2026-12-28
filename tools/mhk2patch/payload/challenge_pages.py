@@ -338,7 +338,8 @@ def emit_pages(a):
     a.jmp("ch_build_title")
 
     # The lines of the challenge drawn (esi = menu, ebx = GameParameters, ebp = tune_T), at the same heights on every page: the seed or the
-    # date small beside the driver, the changed values and the top speed, the medal times (if there are any). Keeps ebx, esi, ebp.
+    # date small above the track's picture, the changed values and the top speed, the medal times (if there are any), for a locked
+    # level why it is locked. Keeps ebx, esi, ebp.
     a.label("ch_lines")
     a.call("ch_map_load")
     # the pictures: the menu's own textures (loaded with the menu, gone with it), for ch_pics
@@ -369,7 +370,9 @@ def emit_pages(a):
     a.label("ch_lines_topped")
     ch_label(a, CH_Y_VALUES, CH_BUF)
     # the medals: three times into the strings at +0, +20h, +40h, their texts at +70h..+78h
-    ins(a, f"cmp [ebp+{at(a, CH_MEDALS)}],0; je. ch_lines_done")
+    ins(a, f"cmp [ebp+{at(a, 'km_lvlock')}],0; je ch_lines_medals; mov eax,[ebp+{at(a, CH_LEVEL)}]; dec eax; push eax; push {TXT_LV_WHY}; lea eax,[esp+{CH_BUF + 8}]; push eax; call tune_printf; add esp,12")
+    ch_label(a, CH_Y_MEDALS, CH_BUF)
+    ins(a, "jmp. ch_lines_done", f"ch_lines_medals:; cmp [ebp+{at(a, CH_MEDALS)}],0; je. ch_lines_done")
     medal_times(a, 0x70)
     a.raw("FF 74 24 78", "push        dword ptr [esp+78h]")           # bronze
     a.raw("FF 74 24 78", "push        dword ptr [esp+78h]")           # silver

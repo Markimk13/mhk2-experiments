@@ -225,12 +225,12 @@ versions stay.
 - **Challenges:** *Gespeicherte* shows each seed once, and you can choose every preset for it. Each preset keeps its own best time and phantom. A race with
   another preset is kept without saving again. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#saved-challenges)
 - **Challenges:** the saved challenges have numbers, *Nr. 1* (no. 1) is the oldest one. The pause page shows the number too, and for a saved
-  level both names. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#saved-challenges)
+  level both names. A saved daily one shows its date behind the preset: *200 cc (24.12.26)*. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#saved-challenges)
 - **Challenges:** all tabs and the page of two players have the same things in the same places: preset, driver, seed or date, tuning values,
   medals, best time, pictures and buttons. *Seed eingeben* is on every tab now, and *Weiter* replaces *Spielen* on *Gespeicherte*.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#challenges-with-friends)
 - **Challenges:** all tabs show a picture of the track on the left and of the driver on the right. The tuning
-  values stand between them in three shorter lines.
+  values stand between them in three shorter lines. The seed or the date is above the picture of the track.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#how-to-use-it)
 - **Challenges:** the top right of the race shows the time of the next medal between *Zeit* (time) and *Bestzeit* (best
   time): bronze, silver or gold, until you have gold. It replaces *Runde* (lap), which always had the same time as *Zeit*.
@@ -261,7 +261,7 @@ versions stay.
   ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
 - **Challenges:** the new first tab *Level* has 48 fixed challenges, *Level 1* to *Level 48*. They get harder and faster, from
   *150 cc* to *Wahnsinn* (madness), and every eight levels have each track once. At least bronze opens the next level. *Alles freigeschaltet* (everything unlocked) opens all of
-  them. The driver is your choice.
+  them. A locked level says which level needs bronze first. The driver is your choice.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
 - **Challenges:** the tab *Level* also has 24 *levels of the month*: the same for all players, new ones every month, all open.
   Each has three offers of a preset, with a best time and a medal for each. The levels of the month before stay open too, in their own list.

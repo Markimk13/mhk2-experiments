@@ -27,8 +27,8 @@ The page has four tabs at the top: *Levels* (*Level*), *Daily* (*Täglich*), *Ra
 2. On *Random*, press ↓ or Enter to go to the rows *Preset* (*Vorlage*), *Driver* (*Fahrer*) and *Choice* (*Auswahl*). Choose
    with ← and →, see [Preset and driver](#preset-and-driver). On every tab, Enter on the row *Driver* goes on like ↓.
 3. Read the challenge on the page. Every tab has the same things in the same places. The picture on the left shows the track, the picture on the right shows the driver. The
-   [map](#the-map) shows the stretch. The lines show the tuning values that differ from *250 cc*, the top speed and the medal times. To the
-   right of the driver, small and grey, is the seed or the date of the daily challenge.
+   [map](#the-map) shows the stretch. The lines show the tuning values that differ from *250 cc*, the top speed and the medal times. Above
+   the picture of the track, small and grey, is the seed or the date of the daily challenge.
 4. Press ↓ until *Next* (*Weiter*) is selected. Press Enter to start the race.
 
 The buttons are in the same places on all tabs. A selected button stays selected when you
@@ -136,7 +136,7 @@ choice. Levels 1 to 8 have each of the 8 tracks once, and so do the next eight, 
 ![levels](../screenshots/36-challenge-levels.png)
 
 - **Unlocking.** *Level 1* is open. A bronze medal or better opens the next level. You cannot skip a level. A
-  locked level is grey and shows *Locked* (*Gesperrt*). You see its stretch and its medal times, but you cannot start it.
+  locked level is grey and shows *Locked* (*Gesperrt*). You see its stretch and which level needs a bronze medal first, but you cannot start it.
 - **Everything unlocked.** This switch (*Alles freigeschaltet*, on the options page) opens all levels.
 - **The list.** It shows 8 levels at a time, one for each track: 1-8, 9-16 and so on. Each row has the track, the preset and your best time in the colour of its medal.
   The page opens on the next level to do. The chosen level is orange, with its track and preset. While you are elsewhere on the page, it is green. The line above the list shows how many medals of each kind you have.
@@ -298,7 +298,7 @@ The row *Preset* has the 20 built-in presets, then each [*Mix*](#mix) that you s
 for each challenge, also after you close it. Without a time for the chosen preset, the page says *no time yet* (*noch keine Zeit*).
 
 Each row shows the number, the track, the preset you chose or drove last, and your best time with it in the colour of its medal: gold, silver or bronze. The chosen row is orange, and green while you are elsewhere on the page. A daily
-challenge has its date in front of the preset, for example *28/11* (German: *28.11.*). It can have a *Mix* there too, for example *28/11, Mix 41*.
+challenge has its date behind the preset, for example *200 cc (28/11/26)* (German: *200 cc (28.11.26)*). It can have a *Mix* there too: *Mix 41 (30/11/26)*.
 
 | Button | What it does |
 | --- | --- |

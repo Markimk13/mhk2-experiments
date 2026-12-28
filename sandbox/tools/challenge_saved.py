@@ -159,7 +159,7 @@ def run(g, out, build):
     pager = lambda: next((s.replace("[", "").replace("]", "").strip() for _, y, s in items(g) if round(y) == P.CH_Y_HEAD and w("von") in s), None)
     cur = lambda: (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), C.sel(g))
     check("it opens on the newest one: number 9, alone in its group, green", names(g) == [(name % 9, True)] and pager() == "9-9 %s 9" % w("von") and cur() == (8, 8, T0 + P.CH_TAB_LIST), repr((names(g), pager(), cur())))
-    check("a daily one: its date in front of the preset", re.match(r"\d\d[./]\d\d", cells(g, P.CHL_X_PRESET)[0][1]) is not None, repr(cells(g, P.CHL_X_PRESET)))
+    check("a daily one: its date behind the preset, in brackets", re.search(r"^\S.* \(\d\d[./]\d\d[./]\d\d\)$", cells(g, P.CHL_X_PRESET)[0][1]) is not None, repr(cells(g, P.CHL_X_PRESET)))
     its = items(g)
     check("the newest entry is drawn (the daily one)", g.u32(P.CH_DAY) == day and g.u32(P.CH_SAVED) == 8)
     check("its lines", any(F.date_text(day) in s for _, _, s in its) and any(w("Gold") in s for _, _, s in its))

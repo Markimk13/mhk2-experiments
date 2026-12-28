@@ -73,9 +73,9 @@ def emit_list_page(a):
          f"call ch_known; jb chl_build_known; test eax,eax; jns chl_build_other; cmp [esp+{e('day')}],0; jne chl_build_known",
          f"chl_build_other:; mov [esp+{e('preset')}],{TUNE_PRESET_DEFAULT}; jmp chl_build_preset", f"chl_build_known:; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_preset",
          f"mov eax,[esp+{e('day')}]; mov {day},eax; mov eax,[esp+{e('preset')}]; mov {preset},eax; mov eax,[esp+{e('seed')}]; call ch_draw; call chl_find; cmp {best},0; je chl_build_preset; lea eax,[ebp+{m(CH_BEST)}]; call ch_tags; mov ecx,eax; mov eax,{best}; call ch_row_time",
-         # the preset's name; of a daily one behind its day
+         # the preset's name; of a daily one with its day behind it, always with the year (2000 to 2099)
          f"chl_build_preset:; mov edx,[esp+{REC}]; add edx,{R_PRESET}; cmp [esp+{e('day')}],0; je chl_build_name; lea edx,[esp+{WHAT}]", f"chl_build_name:; mov eax,[esp+{e('preset')}]; test eax,eax; js chl_build_set; call ch_preset_name; jmp chl_build_day", "chl_build_set:; call ch_set_name",
-         f"chl_build_day:; mov eax,[esp+{e('day')}]; test eax,eax; je chl_build_next; call ch_date; lea edx,[esp+{WHAT}]; push edx; push ecx; push eax; push {TXT_CHL_DAY}; mov edx,[esp+{REC + 16}]; add edx,{R_PRESET}; push edx; call tune_printf; add esp,20",
+         f"chl_build_day:; mov eax,[esp+{e('day')}]; test eax,eax; je chl_build_next; call ch_date; sub edx,2000; push edx; push ecx; push eax; lea edx,[esp+{WHAT + 12}]; push edx; push {TXT_CHL_DAY}; mov edx,[esp+{REC + 20}]; add edx,{R_PRESET}; push edx; call tune_printf; add esp,24",
          f"chl_build_next:; inc edi; cmp edi,{CHL_ROWS}; jb chl_build_row; cmp [esp+{COUNT}],0; je chl_build_names; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_names",
          f"mov eax,[esp+{DAY}]; mov {day},eax; mov eax,[esp+{PRE}]; mov {preset},eax; mov eax,[esp+{SEED}]; call ch_draw; call chl_find", f"chl_build_names:; mov eax,{TXT_CHL_ROW}; call ch_rows")
     for k, text_id in enumerate((TXT_CHL_SEED, TXT_CHL_DELETE, TXT_NEXT)):                  # items CHL_ROWS..

@@ -681,9 +681,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The page of the levels** (page 30h, `lv_build`, `lv_update`). Its items 0 to 16 are those of page 23h. 17 is the choice of the list, 18 the pager
   for the mouse, 19 to 21 the offers of a level of the month. For a level, 19 is its preset, a label.
 - **One layout for all challenge pages** (1.14). The heights are one set of constants in `consts/challenges.py`: the tabs `CH_Y_TABS`, the preset or the offers
-  `CH_Y_PRESET`, the driver `CH_Y_DRIVER` with the seed or the date beside it (`CH_X_SEED`), the values `CH_Y_VALUES`, the head of the
-  list `CH_Y_HEAD`, the state `CH_Y_STATUS`, the rows `CH_Y_ROW0` and the medals `CH_Y_MEDALS`. The pages with a list have the least room, so they set them.
-  `ch_lines` draws the seed, values and medals for every page. `ch_best_line` adds the best time (`CH_Y_BEST`) on the pages without a list. A preset or driver that the player cannot change is a label (`ch_row_label`).
+  `CH_Y_PRESET`, the driver `CH_Y_DRIVER`, the values `CH_Y_VALUES`, the head of the list `CH_Y_HEAD`, the seed or the date
+  above the track's picture (`CH_Y_SEED`, `CH_X_SEED`), the state `CH_Y_STATUS`, the rows `CH_Y_ROW0` and the medals `CH_Y_MEDALS`. The pages with a list have the least room, so they set them.
+  `ch_lines` draws the seed, values and medals for every page. For a locked level (`km_lvlock`), the reason stands in place of the medals (`TXT_LV_WHY`). `ch_best_line` adds the best time (`CH_Y_BEST`) on the pages without a list. A preset or driver that the player cannot change is a label (`ch_row_label`).
 - **Keys of both lists** (1.14). `list_input` in `payload/challenge_list_keys.py` writes the same input for the pages 23h and 30h: up and down by one
   entry, left and right by `CHL_ROWS` (8). The list shows fixed groups of 8. A jump keeps the row and goes to the last row of a shorter group.
   It stops at the first and the last group, only two groups turn over (`ch_group`, `challenge_group()` in the patcher). From top to bottom: the tab, the offers, the driver, the head of the list, the rows, the buttons.
