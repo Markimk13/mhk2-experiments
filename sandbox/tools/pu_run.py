@@ -154,7 +154,7 @@ def main():
         for row in rows:
             f.write(",".join("%.5f" % q if isinstance(q, float) else str(q) for q in row) + "\n")
     print(f"{os.path.basename(exe)}: {len(rows)} frames, fps stat {f32(h, 0x0087B0CC):.1f}, final state {state}")
-    H.kernel32.TerminateProcess(h, 0)
+    H.stop_game()
 
 
 if __name__ == "__main__":
@@ -163,7 +163,7 @@ if __name__ == "__main__":
     except BaseException as e:
         try:
             if H.alive():
-                H.kernel32.TerminateProcess(H.open_proc(0x0001), 0)
+                H.stop_game()
         except Exception:
             pass
         if not isinstance(e, SystemExit) or e.code not in (None, 0):

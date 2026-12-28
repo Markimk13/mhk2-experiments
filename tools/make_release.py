@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Build the release zips of the Moorhuhn Kart 2 patch.
+"""Build the release zip of the Moorhuhn Kart 2 patch.
 
 usage: make_release.py <original MHK2-XXL.exe> <mhk2-01.dat of the V1.1 update> [dist dir]
 
-Runs the patcher once per language and writes dist/mhk2-patch-<version>-<lang>.zip, each with
-MHK2-XXL.exe, data/MK2/text-20.csv, data/mhk2-01.dat (the data of the game's V1.1 update; the game
+Runs the patcher and writes dist/mhk2-patch-<version>.zip with
+MHK2-XXL.exe, the texts of every language (data/MK2/text-de.csv, text-en.csv), data/mhk2-01.dat (the data of the game's V1.1 update; the game
 mounts it only while the switch "V1.1-Daten" is on), the patcher (tools/patch_200cc.py and its
 package tools/mhk2patch/, for building the exe and the other commands), the race recorder
 (tools/race_recorder.pyw, race_recorder.py, procaudio.py, in recordings/: they record into that
-folder) and a short install note. The exe is the same in all of them. It also
+folder) and a short install note per language. It also
 writes dist/release-<version>.md, the text for the GitHub release page: the "In short" line of the
 release's CHANGELOG section and a link to that section at the tag v<version>.
 """
@@ -40,6 +40,7 @@ NOTES = {
           "\r\n"
           "Installation: den Inhalt des ZIPs in den Spielordner entpacken\r\n"
           "(vorher die originale MHK2-XXL.exe sichern). exe und data sind noetig.\r\n"
+          "Das Spiel startet in der Sprache von Windows; umstellen unter Einstellungen -> Sprache.\r\n"
           "\r\n"
           "Alles sofort freischalten: Hauptmenue -> Einstellungen -> Alles freigeschaltet: An.\r\n"
           "Das oeffnet alle Klassen (auch Tuning), Meisterschaften und Strecken. Der eigene\r\n"
@@ -62,14 +63,14 @@ NOTES = {
           "\r\n"
           "Install: unpack the zip into the game folder\r\n"
           "(keep a backup of the original MHK2-XXL.exe). The exe and data are both needed.\r\n"
-          "Only the patch's own menu texts are English; the game's own menus stay German.\r\n"
+          "The game starts in the language of Windows; change it under Settings -> Language.\r\n"
           "\r\n"
-          "Unlock everything at once: Hauptmenue -> Einstellungen -> Everything unlocked: On.\r\n"
+          "Unlock everything at once: Main menu -> Settings -> Everything unlocked: On.\r\n"
           "This opens all classes (Tuning too), championships and tracks. Your own progress\r\n"
           "stays saved and comes back with Off.\r\n"
           "\r\n"
           "data\\mhk2-01.dat is the data of the official V1.1 update. The game uses it only with\r\n"
-          "Einstellungen -> V1.1 data: On, after a restart of the game.\r\n"
+          "Settings -> V1.1 data: On, after a restart of the game.\r\n"
           "Did you play with the V1.1 update before? Then switch it on.\r\n"
           "\r\n"
           "Record your races (data, video, sound): double-click recordings\\race_recorder.pyw\r\n"
@@ -121,19 +122,19 @@ def main():
         raise SystemExit("CHANGELOG.md has no section '## %s' with an '**In short:**' line: bring CHANGELOG, "
                          "README and docs/ up to date for this release first" % version)
     patched, _, patches = P.patch_exe(exe, (P.FACTOR_200, P.FACTOR_250), (P.PULL_200, P.PULL_250), version)
-    for lang in sorted(P.TEXTS):
-        out = os.path.join(dist, "mhk2-patch-%s-%s.zip" % (version, lang))
-        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-            z.writestr("MHK2-XXL.exe", patched)
-            z.writestr("data/MK2/text-20.csv", P.text_overrides(lang, version).encode("cp1252"))
-            z.writestr("data/mhk2-01.dat", v11_data)
-            for f in patcher_files():                          # for building the exe and the other commands
-                z.write(os.path.join(HERE, f), "tools/" + f)
-            for f in RECORDER:                                 # the race recorder and its window
-                z.write(os.path.join(HERE, f), "recordings/" + f)
-            z.writestr("LIESMICH.txt" if lang == "de" else "README.txt",
-                       (NOTES[lang] % version).encode("cp1252"))
-        print("wrote %s (%d bytes, %d patch sites)" % (out, os.path.getsize(out), len(patches)))
+    out = os.path.join(dist, "mhk2-patch-%s.zip" % version)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("MHK2-XXL.exe", patched)
+        for lang in P.TEXTS:
+            z.writestr("data/MK2/" + P.text_name(lang), P.text_file(lang, version).encode("cp1252"))
+        z.writestr("data/mhk2-01.dat", v11_data)
+        for f in patcher_files():                              # for building the exe and the other commands
+            z.write(os.path.join(HERE, f), "tools/" + f)
+        for f in RECORDER:                                     # the race recorder and its window
+            z.write(os.path.join(HERE, f), "recordings/" + f)
+        for lang, name in (("de", "LIESMICH.txt"), ("en", "README.txt")):
+            z.writestr(name, (NOTES[lang] % version).encode("cp1252"))
+    print("wrote %s (%d bytes, %d patch sites)" % (out, os.path.getsize(out), len(patches)))
     out = os.path.join(dist, "release-%s.md" % version)     # the text for the GitHub release page
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write(notes)

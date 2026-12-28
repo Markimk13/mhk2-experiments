@@ -12,7 +12,6 @@ usage: debug_hud_test.py <build dir> <out dir>
 Compare the pictures with the printed values: the HUD's text is drawn, not kept anywhere.
 """
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -21,6 +20,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import challenge_flow as F   # noqa: E402
+import gametexts
 import ghostlib as G         # noqa: E402
 import ghosttest as T        # noqa: E402
 from crash_reset_test import MSG_MGR, MSG_ID, MSG_POST, RESET_CAR   # noqa: E402
@@ -120,14 +120,11 @@ def main():
     EXE = os.path.join(T.GAME, "dbg_test.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), EXE, "60"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_dbg")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     try:
         run(out)
     finally:
-        shutil.copyfile(texts + ".bak_dbg", texts)
-        os.remove(texts + ".bak_dbg")
+        gametexts.restore(kept_texts)
     bad = [n for n, ok in F.results if not ok]
     print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))
     sys.exit(1 if bad else 0)

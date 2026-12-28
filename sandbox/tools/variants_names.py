@@ -11,6 +11,7 @@ typing the characters that the name page takes: eight, none of the texts' markup
 mouse  a click on the name, on "Weiter"
 look   pictures: every row selected, the widest and usual names, the name page (MHK2_GAME=game_en for the English ones)"""
 import os
+import shutil
 import random
 import struct
 import sys
@@ -19,6 +20,7 @@ import time
 TOOLS = os.environ.get("MHK2_TOOLS") or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
 import classtest as C
+import gametexts   # noqa: E402
 import variants_page as V
 import grid_test as GT
 import hotkeys_test as H
@@ -50,7 +52,7 @@ def hint(g):
 
 
 def usual(v, special=False):
-    en = "game_en" in C.GAME
+    en = gametexts.language(C.GAME) == "en"
     return ("Special" if en else "Spezial") if special else ("Variant %d" if en else "Variante %d") % (v + 1)
 
 
@@ -179,7 +181,7 @@ def keys(out):
 
 def first(g, out):
     """The name of "Normal" (user 2026-12-23): its button, everywhere it stands, what the other rows do to it."""
-    en = "game_en" in C.GAME
+    en = gametexts.language(C.GAME) == "en"
     start(g)
     item = TEXTS["en" if en else "de"]["item_names"][4]
     blk, cel = V.block(g), V.cells(g)
@@ -417,9 +419,7 @@ def old(out):
 def before(out):
     """A save that the build before (MHK2_OLD_EXE: 1.14-pre212, names only behind "Normal") wrote with all its names: they stay, no "Normal" has one."""
     exe = os.path.join(C.GAME, "ghost_old.exe")
-    texts = os.path.join(C.GAME, "data", "MK2", "text-20.csv")
-    new = open(texts, "rb").read()
-    open(texts, "wb").write(open(os.path.join(C.GAME, "ghost_old.csv"), "rb").read())      # (each build has its own text ids)
+    shutil.copyfile(os.path.join(C.GAME, "ghost_old.csv"), os.path.join(C.GAME, "data", "MK2", "text-20.csv"))      # (an old exe reads this file, a new one does not)
     want = b"".join(enc("n%d" % k) for k in range(9 * 32))
     C.restore()
     g = C.G.Game(exe)
@@ -435,7 +435,6 @@ def before(out):
         time.sleep(1.0)
     finally:
         g.kill()
-        open(texts, "wb").write(new)
     d = open(os.path.join(C.GAME, "settings.dat"), "rb").read()
     check(d[Q.VNAME_MARK - 4:Q.VNAME_MARK] == struct.pack("<I", Q.VNAME_MAGIC) and not any(any(d[a - 4:a - 4 + n]) for a, n in Q.VNAME0_SPANS), "the old build's save: zeros in the new room")
     g = C.G.Game(C.NEW_EXE)

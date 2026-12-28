@@ -1,6 +1,5 @@
 """The strengths of an item (#43, follow-up): "Dauer" in seconds, "Treffer" in % with the game's times in its
-explanation, "Alle Items" in %, without a race. Belongs in sandbox/tools/. MHK2_GAME=game_en (with the build's ghost_new.exe and an
-English text-20.csv) for the English pages. usage: items_secs_look.py <out dir> [step ...]   (default: all)
+explanation, "Alle Items" in %, without a race. Belongs in sandbox/tools/. MHK2_GAME=game_en (with the build's ghost_new.exe) for the English pages. usage: items_secs_look.py <out dir> [step ...]   (default: all)
 
   convert  settings.dat as a build of point 4 wrote it (ITM4, every cell in %): the cells of "Chaos" with
            175 % and 400 % in some cells, own cells other ones. After tune_defaults: the cells of
@@ -22,11 +21,12 @@ if not os.path.exists(os.path.join(TOOLS, "classtest.py")):
     TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
 import classtest as C
+import gametexts   # noqa: E402
 from mhk2patch import model
 from mhk2patch.texts import secs_text
 
 P = C.P
-LANG = "en" if os.path.basename(os.path.normpath(C.GAME)).lower().endswith("_en") else "de"
+LANG = gametexts.language(C.GAME)
 MIXED = {"de": "verschieden", "en": "mixed"}[LANG]
 CELLS = P.ITEM_CELLS
 OK = [True]

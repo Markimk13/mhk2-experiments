@@ -7,7 +7,7 @@ usage: geo_duel.py <out dir> [--a tables.inc] [--b tables.inc] [--b-adjust geo_a
 In every race three of the six computer karts drive set A and three set B (the test build's
 table per kart number, ai_race.py --geo-tables); the kart numbers alternate and swap from race
 to race. A is geo_tables.inc unless --a names another file; B is --b, or A with the factors
-and shifts of --b-adjust (the file table_evolve.py writes) on top. The recordings stay in
+and shifts of --b-adjust (a JSON file of them) on top. The recordings stay in
 <out dir> (40 MB per race of 120 s) for geo_incidents.py; races that are there are not driven
 again, --read only prints the result.
 --drivers races settings of the driver in place of tables: every name has values on top of the
@@ -18,7 +18,7 @@ moves on by one kart from race to race. The first name is the reference of the r
 
 Prints per track for A and B: the distance per kart race in laps, the time lost to incidents
 (geo_incidents.py) and the resets per kart race, and the time per sixth of the lap (capped at
-2.5 times the median, as in table_evolve.py).
+2.5 times the median).
 """
 import json
 import math

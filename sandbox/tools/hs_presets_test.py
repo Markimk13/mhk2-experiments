@@ -3,10 +3,10 @@ sandbox game (no keyboard, focus or mouse).
 
 usage: hs_presets_test.py <build dir> <out dir> [look]
 
-look: only step 4 (pictures); HS_LANG=en for a build with English texts.
+look: only step 4 (pictures); MHK2_LANG=en for the English texts.
 
 <build dir>: a patcher output. The tool makes a test build of it (prep_class5.py) in a free game
-folder, puts the build's text-20.csv there, and restores the fixtures before and after.
+folder, puts the build's text files there, and restores the fixtures before and after.
 
 Steps (pictures in <out dir>):
 1. A time trial of the tuning class with the values of Rakete: the record lands in Rakete's list
@@ -31,7 +31,6 @@ Steps (pictures in <out dir>):
 """
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -42,13 +41,15 @@ sys.path.insert(0, HERE)
 import challenge_flow as F
 import gameslot
 import classtest as C
+import gametexts
+import harness as H
 import ghostlib as G
 import ghosttest as T
 
 P, check, press, i32 = F.P, F.check, F.press, F.i32
 ST, ACH = P.ST, P.ACH
 UNLOCKED = 0xFD08
-LANG = os.environ.get("HS_LANG", "de")      # the language of the build's texts (step 4 only: "look")
+LANG = gametexts.language(C.GAME)      # the language of the build's texts (step 4 only: "look")
 
 
 def items(g):
@@ -230,7 +231,7 @@ def step5_import(exe):
         time.sleep(2.0)
         check("import: " + what, os.path.exists(target) and open(target, "rb").read() == bytes(raw))
         if p.poll() is None:
-            p.kill()
+            H.kernel32.TerminateProcess(int(p._handle), H.STOP_CODE)
         time.sleep(1.5)
         os.remove(src)
 
@@ -405,9 +406,7 @@ def main():
     exe = os.path.join(T.GAME, "hs_test.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_hs")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     T.restore()
     g = G.Game(exe)
     try:
@@ -424,8 +423,7 @@ def main():
         if sys.argv[3:] != ["look"]:
             step5_import(exe)
     finally:
-        shutil.copyfile(texts + ".bak_hs", texts)
-        os.remove(texts + ".bak_hs")
+        gametexts.restore(kept_texts)
         T.restore()
     bad = [n for n, ok in F.results if not ok]
     print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))

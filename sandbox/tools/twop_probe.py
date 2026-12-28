@@ -8,7 +8,6 @@ into the popup queue and takes pictures of the split screen, then finishes with 
 and prints the cars, the stats fields that changed and the achievements earned.
 """
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -17,6 +16,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import challenge_flow as F
+import gametexts
 import ghostlib as G
 import ghosttest as T
 
@@ -84,9 +84,7 @@ def main():
     exe = os.path.join(T.GAME, "twop_test.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_2p")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     T.restore()
     try:
         for mode in modes:
@@ -97,8 +95,7 @@ def main():
                 g.kill()
                 time.sleep(1.0)
     finally:
-        shutil.copyfile(texts + ".bak_2p", texts)
-        os.remove(texts + ".bak_2p")
+        gametexts.restore(kept_texts)
         T.restore()
 
 

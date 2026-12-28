@@ -9,7 +9,6 @@ race      a run gives its driver the row; no line of the driver top right in the
 """
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -23,6 +22,7 @@ import challenge_drivers as DR
 import challenge_tabs as TB
 import classtest as C
 import driver_trial as DT
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import optest as O
@@ -30,13 +30,12 @@ import phantom_two as P2
 
 P, check, i32 = F.P, F.check, F.i32
 OUT, W = "", {}
-NAMES = P.TEXTS["de"]["chars"]                       # the game's own names (text 310 ..): the sandbox has the German game
+NAMES = P.TEXTS[gametexts.language(T.GAME)]["chars"]      # the names (text 310 ..) in the language of the test
 PAGE, ROW, Y0, STEP = 0x18, 2, P.HS_VIEW_Y0, P.HS_VIEW_STEP
 
 
 def texts(build):
-    raw = open(os.path.join(build, "data", "MK2", "text-20.csv"), encoding="cp1252").read()
-    return {int(k): v for k, v in re.findall(r"^(\d+);(.*)$", raw, re.M)}
+    return gametexts.read(build)
 
 
 def put(char, secs, name=None):
@@ -283,12 +282,10 @@ def main():
     build, OUT = sys.argv[1:3]
     os.makedirs(OUT, exist_ok=True)
     W.update(texts(build))
-    game_texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(game_texts, game_texts + ".bak_ds")
     F.use_words(build)
     DT.OUT = DR.OUT = P2.OUT = OUT
     subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"], check=True, stdout=subprocess.DEVNULL)
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), game_texts)
+    kept_texts = gametexts.install(build, T.GAME)
     try:
         for part in sys.argv[3:] or ["views", "lists", "race", "ends"]:
             T.restore(tour=True)
@@ -306,8 +303,7 @@ def main():
                 g.kill()
                 time.sleep(1.0)
     finally:
-        shutil.copyfile(game_texts + ".bak_ds", game_texts)
-        os.remove(game_texts + ".bak_ds")
+        gametexts.restore(kept_texts)
         T.restore()
     bad = [n for n, ok in F.results if not ok]
     print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))

@@ -13,6 +13,8 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness as H
 import optest as O
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+from mhk2patch.consts import OPTIONS_ITEM_BACK as BACK, OPTIONS_ITEM_LANG as LANG, OPTIONS_ITEM_PHYS as PHYS
 
 MOUSE_INJ = 0x00884F30
 WARP_LOG = 0x00884F40
@@ -54,8 +56,8 @@ def main():
 
     # map the page: which item / arrow does the menu report under each point?
     hits = {}
-    for y in range(90, 470, 6):
-        for x in range(180, 470, 6):
+    for y in range(90, 470, 9):
+        for x in range(390, 570, 9):
             sel, arrow = mouse(float(x), float(y))
             if sel >= 0:
                 hits.setdefault((sel, arrow), []).append((x, y))
@@ -63,27 +65,34 @@ def main():
         pts = hits[key]
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         print(f"  item {key[0]} arrow {key[1]:2d}: x {min(xs)}..{max(xs)}  y {min(ys)}..{max(ys)}  ({text(key[0])!r})")
-    check("the new switch can be hovered", any(k[0] == 8 for k in hits), True)
-    check("both arrows of the switch are found", (8, 1) in hits and (8, 2) in hits, True)
-    check("the heading is not selectable", any(k[0] == 7 for k in hits), False)
+    check("the new switch can be hovered", any(k[0] == PHYS for k in hits), True)
+    check("both arrows of the switch are found", (PHYS, 1) in hits and (PHYS, 2) in hits, True)
+    check("the heading is not selectable", any(k[0] == 5 for k in hits), False)
 
     def centre(key):
         pts = hits[key]
         return sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
 
     for arrow in (1, 2):
-        x, y = centre((8, arrow))
+        x, y = centre((PHYS, arrow))
         before, w0 = flag(), warps()[0]
-        check(f"hover arrow {arrow}", mouse(x, y), (8, arrow))
+        check(f"hover arrow {arrow}", mouse(x, y), (PHYS, arrow))
         click()
         after = flag()
         check(f"click on arrow {arrow} flips the switch", after != before, True)
-        check(f"text follows ({after})", text(8), "An" if after == "463036" else "Aus")
+        check(f"text follows ({after})", text(PHYS), "An" if after == "463036" else "Aus")
         w = warps()
         check("the cursor is asked to follow the arrow once", w[0] - w0, 1)
         print(f"       (requested cursor position {w[1]}, {w[2]}; clicked at {x:.0f}, {y:.0f})")
-    if (8, 0) in hits:
-        x, y = centre((8, 0))
+    for arrow in (1, 2, 1, 2):                               # the row "Sprache": the page is built anew under the mouse
+        x, y = centre((LANG, arrow))
+        before = text(LANG)
+        check(f"hover arrow {arrow} of the language", mouse(x, y), (LANG, arrow))
+        click()
+        check(f"click on it: the other language ({text(LANG)})", (before != text(LANG), {before, text(LANG)}), (True, {"Deutsch", "English"}))
+        check("... the mouse still on the row", mouse(x, y)[0], LANG)
+    if (PHYS, 0) in hits:
+        x, y = centre((PHYS, 0))
         before, w0 = flag(), warps()[0]
         mouse(x, y)
         click()
@@ -103,7 +112,7 @@ def main():
             mouse(x, y)
             click()
         check("quality: click on the right arrow", text(6), "Hoch")
-    back = [k for k in hits if k[0] == 9]
+    back = [k for k in hits if k[0] == BACK]
     check("'Zurück' can be hovered", bool(back), True)
     if back:
         x, y = centre(back[0])
@@ -113,7 +122,7 @@ def main():
         check("click on 'Zurück' returns to the main menu", H.u32(h, O.menu_ptr(h) + 0x140), 0)
     O.wr(h, MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
     print("ALL OK" if OK else "FAILURES")
-    H.kernel32.TerminateProcess(H.open_proc(0x0001), 0)
+    H.stop_game()
 
 
 if __name__ == "__main__":
@@ -122,7 +131,7 @@ if __name__ == "__main__":
     except BaseException as e:
         try:
             if H.alive():
-                H.kernel32.TerminateProcess(H.open_proc(0x0001), 0)
+                H.stop_game()
         except Exception:
             pass
         if not isinstance(e, SystemExit) or e.code not in (None, 0):

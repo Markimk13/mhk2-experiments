@@ -6,7 +6,7 @@ type 1; ◀ ▶ of an arrow item, type 3) in place of the <marker> tags of its t
 usage: menu_markers.py <build dir> <out dir> [menu] [results] [race] [two]
 
 <build dir>: a patcher output. The tool makes a test build of it in a free game folder and puts the
-build's text-20.csv there while it runs. Parts (default all):
+build's text files there while it runs. Parts (default all):
   menu     the pages of the main menu: the list, the grid and the strengths of "Items" (the shares
            with a sum and without one: "Platz"), "Fahrer", the tuning pages without own presets
            and with one, the challenge tabs, the questions, the name page
@@ -19,7 +19,6 @@ every fault. All items go to <out dir>/items_<part>.txt. Ends with RESULT ok or 
 """
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -32,6 +31,7 @@ sys.path.insert(0, TOOLS)
 import challenge_flow as F      # noqa: E402
 import classtest as C           # noqa: E402
 import doc_shots as D           # noqa: E402
+import gametexts
 import ghosttest as GT          # noqa: E402
 import pause_look as PL         # noqa: E402
 
@@ -359,10 +359,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), EXE, "60"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    keep = texts + ".bak_mm"
-    shutil.copyfile(texts, keep)
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     try:
         for part in sys.argv[3:] or list(PARTS):
             lines.clear()
@@ -380,7 +377,7 @@ def main():
                     with open(os.path.join(out, "items_%s.txt" % part), "w", encoding="utf-8") as f:
                         f.write("\n".join(lines) + "\n")
     finally:
-        shutil.copyfile(keep, texts)
+        gametexts.restore(kept_texts)
         T.restore()
     for x in faults:
         print("FAULT", x)

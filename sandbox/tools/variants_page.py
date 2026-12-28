@@ -11,7 +11,7 @@ parity[seed]  random variants of every item: the page's code reads and writes th
         var_save do; random steps, further and fewer variants compared with the model after each key.
 doc     the pictures of the docs, the walkthrough's page and goal, "Erweitert".
 mouse   the arrows, "Löschen", "Neue Variante", "Zurück" by mouse.
-MHK2_GAME=game_en with an English text-20.csv for the English pages."""
+MHK2_GAME=game_en for the English pages."""
 import os
 import random
 import re

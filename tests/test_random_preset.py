@@ -64,7 +64,7 @@ class Lists(unittest.TestCase):
 
     def test_text(self):
         for lang, word in (("de", "Zufall"), ("en", "Random")):
-            self.assertEqual(dict(text_overrides(lang, lines_only=True))[TXT_PICK_RANDOM], word)
+            self.assertEqual(dict(text_overrides(lang))[TXT_PICK_RANDOM], word)
 
 
 if __name__ == "__main__":

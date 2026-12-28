@@ -16,7 +16,7 @@ usage: hotkeys_test.py <out dir> [rows] [presets] [figuren] [items] [vars[item]]
   same    the same on the edit pages (sametune, samefigl, sameitml: one of them), for a base that is built-in, own, gone; Entf on
           every value, Entf on a button and "Zurücksetzen" bring the same values
   hintv   the hint on the variants and the strengths
-  look    pictures of every page with the hint (MHK2_GAME=game_en with an English text-20.csv for the English ones)"""
+  look    pictures of every page with the hint (MHK2_GAME=game_en for the English ones)"""
 import os
 import re
 import struct
@@ -30,6 +30,7 @@ for _p in (os.environ.get("MHK2_TOOLS"), _here, os.path.join(os.getcwd(), "sandb
         break
 
 import classtest as C   # noqa: E402
+import gametexts   # noqa: E402
 import own_slots as S   # noqa: E402
 import mhk2patch.consts as Q   # noqa: E402
 from mhk2patch import model as M   # noqa: E402
@@ -225,11 +226,17 @@ def test_presets(out):
             mine = L.get(g)
             tap(g, R, wait=0.3)
             check("%s: R over changed values: a preset" % kind, (v(g, L.preset_off) > 0, L.get(g) != mine), (True, True))
-            for _ in range(20):                         # ... and "Geändert" still in the row
-                C.press(g, "left", item)
-                if v(g, L.preset_off) == 0:
+            # ... and "Geändert" still in the row, right behind "Standard": left of every preset R draws but "Standard" itself
+            drawn = v(g, L.preset_off)
+            for _ in range(20):
+                C.press(g, "right" if drawn == L.std else "left", item)
+                if v(g, L.preset_off) == 0 or not v(g, switch):
                     break
-            check("... left comes to the changed ones again", L.get(g), mine)
+            check("... %s of preset %d the changed ones come again" % ("right" if drawn == L.std else "left", drawn), (v(g, L.preset_off), L.get(g)), (0, mine))
+            C.press(g, "left", item)
+            check("... left of them Standard", (v(g, switch) != 0, v(g, L.preset_off)), (True, L.std))
+            C.press(g, "right", item)
+            check("... right of Standard the changed ones", (v(g, L.preset_off), L.get(g)), (0, mine))
             tap(g, DEL, wait=0.3)
             check("%s: Entf on the row: off" % kind, (v(g, switch), C.sel(g), L.get(g) == mine), (0, item, True))
     finally:
@@ -667,7 +674,7 @@ def test_look(out):
 
 
 HINTS = {c: {b: tuple(S.clean(x) for x in (w["hot_r"], w[b])) for b in ("hot_std", "hot_preset", "hot_saved")}
-         for c, w in ((c, {k: TX.TEXTS[c][k] for k in ("hot_r", "hot_std", "hot_preset", "hot_saved")}) for c in ("de", "en"))}["en" if "en" in os.path.basename(C.GAME) else "de"]
+         for c, w in ((c, {k: TX.TEXTS[c][k] for k in ("hot_r", "hot_std", "hot_preset", "hot_saved")}) for c in ("de", "en"))}[gametexts.language(C.GAME)]
 WORDS = {"std": HINTS["hot_std"][1], "preset": HINTS["hot_preset"][1], "saved": HINTS["hot_saved"][1]}
 WORD_R = HINTS["hot_std"][0]
 

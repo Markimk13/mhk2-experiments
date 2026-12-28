@@ -1,4 +1,4 @@
-"""The patch's texts (text-20.csv), the preset names, the tuning page's navigation table and the
+"""The patch's texts (the language files), the preset names, the tuning page's navigation table and the
 trophy page's layout."""
 import re
 import unittest
@@ -25,7 +25,7 @@ NOT_SELECTABLE = {
     "explanations and lines of values": [
         "TXT_INFO", "TXT_HINT", ("TXT_FIGL_INFO0", K.FIGL_N + 1), ("TXT_ITML_INFO0", K.ITML_N + 1), "TXT_ITEMD_LINE",
         "TXT_ITEMD_LINE2", "TXT_VARS_LINE", "TXT_VARS_INFO_DEL", "TXT_VARS_INFO_NEW", "TXT_VARS_INFO_SHARE", ("TXT_VARS_LOOK0", len(K.VAR_LOOKS)),
-        "TXT_ITEMD_TIME_INFO", "TXT_SIZE_DU_INFO", "TXT_OWN_VALUES", "TXT_GROUP_TEXTS", "TXT_LIMIT", "TXT_LIMIT_LOW",
+        "TXT_ITEMD_TIME_INFO", "TXT_SIZE_DU_INFO", "TXT_OWN_VALUES", "TXT_LIMIT", "TXT_LIMIT_LOW",
         "TXT_LIMIT_OVER", "TXT_TOP", "TXT_CHAMP_OPP_VALUES", "TXT_EDIT_FULL", "TXT_ERW_CONF_INFO",
         ("TXT_CONF_RESET_INFO0", 2),
         ("TXT_TOUR_TEXT0", K.TOUR_PAGES), ("TXT_TOUR_GOAL0", K.TOUR_STEPS + 3), ("TXT_TOUR_PICK0", len(K.TOUR_PRESETS)),
@@ -98,25 +98,25 @@ class Texts(unittest.TestCase):
                 self.assertEqual(sorted({n for n in names if names.count(n) > 1}, key=str), [], "line %d" % node.lineno)
 
     def test_same_ids_in_every_language(self):
-        ids = {lang: [i for i, _ in text_overrides(lang, "1.13", lines_only=True)] for lang in TEXTS}
+        ids = {lang: [i for i, _ in text_overrides(lang, "1.13")] for lang in TEXTS}
         for lang, lang_ids in ids.items():
             self.assertEqual(lang_ids, ids["de"], lang)
 
     def test_no_id_twice(self):
-        ids = [i for i, _ in text_overrides("de", "1.13", lines_only=True)]
+        ids = [i for i, _ in text_overrides("de", "1.13")]
         twice = sorted({i for i in ids if ids.count(i) > 1})
         self.assertEqual(twice, [])
 
     def test_lines_fit_the_csv(self):
         for lang in TEXTS:
-            for i, text in text_overrides(lang, "1.13", lines_only=True):
+            for i, text in text_overrides(lang, "1.13"):
                 self.assertNotIn("\n", text, (lang, i))
                 self.assertNotIn(";", text, (lang, i))      # the text would end there
                 text.encode("cp1252")                       # the game reads cp1252
 
     def test_tags_balanced(self):
         for lang in TEXTS:
-            for i, text in text_overrides(lang, "1.13", lines_only=True):
+            for i, text in text_overrides(lang, "1.13"):
                 for tag in ("color", "scale", "font"):
                     self.assertEqual(len(re.findall("<%s[ >]" % tag, text)), text.count("</%s>" % tag),
                                      (lang, i, tag, text))
@@ -127,7 +127,7 @@ class Texts(unittest.TestCase):
         # tags they stand outside the text, at full size (fn 0x411300: buttons and arrow items)
         labels = not_selectable()
         for lang in TEXTS:
-            texts = dict(text_overrides(lang, "1.13", lines_only=True))
+            texts = dict(text_overrides(lang, "1.13"))
             scaled = {i for i, text in texts.items() if "<scale" in text} - SCALED_SPECIAL
             wrong = sorted(i for i in scaled - labels if not markers_fit(texts[i]))
             self.assertFalse(wrong, "\n%s: scaled texts without <marker> tags around the text:\n%s\n"
@@ -142,7 +142,7 @@ class Texts(unittest.TestCase):
         # res_class: the formats take one or two %s, and the longest line (an own slot's name of
         # 15 characters or the longest preset name, two lines of "Gegner") fits its buffer of 80h
         for lang, t in TEXTS.items():
-            texts = dict(text_overrides(lang, "1.13", lines_only=True))
+            texts = dict(text_overrides(lang, "1.13"))
             cls, tune, custom, custom2 = (texts[i] for i in (TXT_RES_CLASS, TXT_RES_TUNE, TXT_RES_CUSTOM, TXT_RES_CUSTOM2))
             self.assertEqual([s.count("%s") for s in (cls, tune, custom, custom2)], [1, 2, 1, 1], lang)
             self.assertIn("<br>", custom2)

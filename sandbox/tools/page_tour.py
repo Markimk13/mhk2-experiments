@@ -1,6 +1,6 @@
 """Open many menu pages one after another in one test game, print their items and take a picture of
 each (sandbox only; no keyboard, no focus, no mouse). For the look of the texts in a language: a
-patcher output's text-20.csv goes into the game folder for the run.
+patcher output's text files go into the game folder for the run.
 
 usage: page_tour.py <build dir> <out dir> [page hex ...]
 
@@ -9,12 +9,12 @@ ghosttest.apply_switches) sets switches first. A page that ends the game is repo
 tour goes on in a new game.
 """
 import os
-import shutil
 import subprocess
 import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import classtest as C
@@ -31,10 +31,7 @@ def main():
     exe = os.path.join(T.GAME, "tour.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"),
                     exe, "60"], check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    keep = texts + ".keep"
-    shutil.copyfile(texts, keep)
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     g = None
     try:
         T.restore()
@@ -60,7 +57,7 @@ def main():
     finally:
         if g is not None:
             g.kill()
-        shutil.move(keep, texts)
+        gametexts.restore(kept_texts)
         T.restore()
 
 

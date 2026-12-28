@@ -1,5 +1,4 @@
 """The data behind the code: tables, numbers and strings the routines read (by their labels)."""
-import math
 import struct
 
 from ..consts import *

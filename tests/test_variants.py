@@ -287,7 +287,7 @@ class Page(unittest.TestCase):
         """Left and right go round all nine; the texts name each, the usual one as such."""
         self.assertEqual(sorted(K.VAR_LOOKS), sorted(K.VAR_NEW_LOOKS))
         for lang, std, gold in (("de", "ohne Farbe, normal groß (wie im Spiel)", "gold, groß"), ("en", "no color, normal size (as in the game)", "gold, large")):
-            t = dict(text_overrides(lang, lines_only=True))
+            t = dict(text_overrides(lang))
             looks = [t[K.TXT_VARS_LOOK0 + k] for k in range(9)]
             self.assertEqual(len(set(looks)), 9)
             self.assertIn(std + "<br>", looks[K.VAR_LOOKS.index(K.VAR_LOOK_STD)])
@@ -298,7 +298,7 @@ class Page(unittest.TestCase):
 
     def test_texts(self):
         for lang in TEXTS:
-            t = dict(text_overrides(lang, lines_only=True))
+            t = dict(text_overrides(lang))
             for k in range(K.TXT_VARS, K.TXT_VARS_END):
                 self.assertIn(k, t, (lang, k))
             for k in [K.TXT_VARS_LOOK, K.TXT_VARS_PCT, K.TXT_VARS_STR, K.TXT_VARS_SECS, K.TXT_VARS_NEVER, K.TXT_VNAME_SMALL, K.TXT_VARS_DEL]:

@@ -16,7 +16,6 @@ line    a stretch across the start line: no lap time appears, the total runs on.
 normal  after a challenge: a time trial (3 rows, best lap after a lap), a race with computer karts, a duel (two players), each with 3 rows.
 --res   the test window's size in place of 640x480."""
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -28,6 +27,7 @@ import challenge_presets as X
 import challenge_tabs as TB
 import classtest as C
 import doc_shots as D
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import pause_look as PL
@@ -332,9 +332,7 @@ def main():
             old = struct.pack("<4sI", bytes((0xC7, 0x44, 0x24, size)), {0x28: 640, 0x2C: 480}[size])
             PF.patch(d, va, old.hex(" "), old[:4] + struct.pack("<I", v))
         open(C.MOUSE_EXE, "wb").write(d)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_times")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     try:
         for part in args[2:] or ["first", "medals", "nomedal", "saved", "line", "normal"]:
             T.restore()
@@ -348,8 +346,7 @@ def main():
                 g.kill()
                 time.sleep(1.0)
     finally:
-        shutil.copyfile(texts + ".bak_times", texts)
-        os.remove(texts + ".bak_times")
+        gametexts.restore(kept_texts)
         T.restore()
         for f in os.listdir(T.PH):
             if f.startswith("daily-") or f.startswith("chal-"):

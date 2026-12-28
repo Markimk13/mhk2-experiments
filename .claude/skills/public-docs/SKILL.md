@@ -41,7 +41,7 @@ Then put it into that reader's place.
 - exe addresses, hooks, patch sites, x86 code, section names (`.mod200`),
 - `settings.dat` offsets and markers (`TUNE`, `OWNP`, `GEGN`, …), text ids, menu page numbers,
 - formulas as the code computes them (`t + (1 − t) · g`, the suspension parameters),
-- patcher options for rebuilding (`--factor`, `--pull`, `--listing`, `--lang`), SHA-256 values,
+- patcher options for rebuilding (`--factor`, `--pull`, `--listing`, `--check-text`), SHA-256 values,
   `make_release.py`.
 
 If a player page needs a developer fact, write one plain sentence and link to the developer
@@ -66,7 +66,8 @@ Keep the file names. Release pages and issues link to them.
 | `docs/phantom-karts.md` | Player | Own phantoms, the best run as phantom, the name |
 | `docs/challenges.md` | Player | The page *Challenge*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
 | `docs/stats.md` | Player | The page *Stats*: race time, distance, wins, medals, the achievements and the popup in the race |
-| `docs/good-to-know.md` | Player | Short answers: limits, known problems, things not tested, mhk2_manager, where to report |
+| `docs/translating.md` | Player | The row *Language*, and how to translate the game: the file format, the characters of the fonts, `--check-text` |
+| `docs/good-to-know.md` | Player | Short answers: limits, known problems, things not tested, where to report |
 | `docs/building.md` | Developer (first section: player) | First *Other versions of the exe* (player text: check your exe, try the zip, report it). Then building the exe, the patcher's options, the release zips |
 | `docs/how-it-works.md` | Developer | Everything from the list "Developer text", one section for each feature, in the same order as the player pages |
 
@@ -89,7 +90,7 @@ The sections in this order:
    *Everything unlocked*, *V1.1 data*, *Check for updates*.
 3. `> **Kurz auf Deutsch:**`: a German summary of at most 10 lines: the features, how to
    install, the unlock command, the link to *Other versions of the exe*.
-4. `## Install`: numbered steps. Then the file table, the two zips (de / en), the version number
+4. `## Install`: numbered steps. Then the file table, the language, the version number
    in the main menu, and updating from an earlier version.
 5. `## Commands: build the exe, unlock the classes`: first the build command, then the
    commands that change `settings.dat`. One `powershell` block for each command, and one
@@ -124,7 +125,7 @@ The sections in this order:
 ### docs/good-to-know.md
 
 Short bullets with a bold lead (`- **Speed while racing.** …`), at most 4 lines each. Group them
-under `## Limits`, `## Not tested`, `## Other programs`, `## Problems and reports`. The last
+under `## Limits`, `## Not tested`, `## Problems and reports`. The last
 bullet links to the GitHub issues.
 
 ### Developer pages
@@ -191,7 +192,7 @@ These rules for the docs come on top:
 - **"You" is the player.** "Press → to raise the value", not "The value is raised with →".
 - **English names in italics, with the German name at the first use on a page:** "*Opponents*
   (*Gegner*)". After that, use only the English name. The screenshots are English too
-  (user 2026-12-06). Use the exact menu text: the patch's English `text-20.csv` (`--lang en`)
+  (user 2026-12-06). Use the exact menu text: the patch's `text-en.csv`
   and the English game's `text.csv` (`sandbox/text_en.csv`). Power-ups have no menu
   text: write them as the patch's English texts do, "homing rocket (*Lenkrakete*)". Proper names
   stay as they are (*10 Jahre Moorhuhn*).

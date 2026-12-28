@@ -244,7 +244,7 @@ class KartStrength(unittest.TestCase):
         self.assertFalse(model.opp_custom(perchar=0, sizes=[pack(100, 200)] * (CHARS + 1)))
         for lang, want in (("de", "Schneemann: Stärke 50 %, Größe 200 %; Dein Kart: Stärke 150 %, Größe 50 %"),
                            ("en", "Snowman: strength 50 %, size 200 %; Your kart: strength 150 %, size 50 %")):
-            t = dict(text_overrides(lang, lines_only=True))
+            t = dict(text_overrides(lang))
             v = list(char_preset_values(CHARS_STD))
             v[3 * CHARS + 4], v[-1] = pack(200, 50), pack(50, 150)
             self.assertEqual("".join(model.changes_chars(t, v)), want)
@@ -400,7 +400,7 @@ class FiguresList(unittest.TestCase):
                                       TXT_FIGL_NAME0, TXT_PERCHAR_ROW)
         from mhk2patch.texts import text_overrides
         for lang in ("de", "en"):
-            lines = dict(text_overrides(lang, lines_only=True))
+            lines = dict(text_overrides(lang))
             names = [lines[TXT_FIGL_NAME0 + e] for e in range(FIGL_N)]
             self.assertEqual(len(set(names)), FIGL_N)
             self.assertTrue(all(len(n) < 0x40 for n in names))         # tune_text's buffer
@@ -409,7 +409,7 @@ class FiguresList(unittest.TestCase):
                 self.assertLessEqual(lines[TXT_FIGL_INFO0 + e].count("<br>"), 2)      # three lines fit above the buttons
             self.assertEqual(lines[TXT_PERCHAR_ROW + 1].count("%s"), 1)
             self.assertLess(len(lines[TXT_PERCHAR_ROW + 1] % max(names, key=len)), 0x40)
-        de = dict(text_overrides("de", lines_only=True))
+        de = dict(text_overrides("de"))
         self.assertEqual((de[TXT_PERCHAR_ROW], de[TXT_PERCHAR_ROW + 1]), ("Pro Fahrer: Aus", "Pro Fahrer: %s"))
         self.assertEqual(de[TXT_FIGL_NAME0], "Geändert")
         self.assertEqual(de[TXT_CHARS_BUTTON_PRESET], "Alle Vorlagen")

@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""Build the patched exe and copy it into the user's own game folders (German and English texts).
+"""Build the patched exe and copy it into the user's own game folders.
 
 usage: deploy_build.py              build and copy now
        deploy_build.py --hook       the same, as .githooks/post-commit runs it (main only)
        deploy_build.py --install    turn on .githooks/ for this clone (git config core.hooksPath)
 
-The targets are in sandbox/local.json (ignored by git), key "deploy", one game folder
-per language of the patch's texts:
+The targets are in sandbox/local.json (ignored by git), key "deploy", a name for each game folder:
 
     "deploy": {"de": "C:/Games/Moorhuhn Kart 2", "en": "D:/MHK2 English"}
 
-Each folder gets MHK2-XXL.exe, data/MK2/text-20.csv and the race recorder in recordings/ (its
-scripts only; the recordings and recorder.json there stay), the files a release zip holds. The
+Each folder gets MHK2-XXL.exe, the text files of all languages (data/MK2/text-de.csv, text-en.csv;
+the game's settings page picks the language) and the race recorder in recordings/ (its scripts only;
+the recordings and recorder.json there stay), the files a release zip holds. The
 exe is replaced only when the folder already has a patched one (a build of this patcher), so an
 original exe is never lost; nothing else in the folder (records, phantoms, settings) is touched.
-A folder whose game is running keeps its old exe; the script says so.
+A text-20.csv of a build before 1.14 stays; the game does not read it any more. A folder whose
+game is running keeps its old exe; the script says so.
 
 "recorder_autostart": "de" (a key of "deploy") makes that folder's game start its race recorder:
 the script writes recordings\autostart.txt there, the file the recorder's box "Mit dem Spiel
@@ -126,11 +127,7 @@ def deploy():
     patched, _, _ = P.patch_exe(paths.original_exe(), (P.FACTOR_200, P.FACTOR_250),
                                 (P.PULL_200, P.PULL_250), version)
     failed = 0
-    for lang, folder in sorted(targets.items()):
-        if lang not in P.TEXTS:
-            print("deploy_build: unknown language %r (have %s)" % (lang, ", ".join(sorted(P.TEXTS))))
-            failed += 1
-            continue
+    for name, folder in sorted(targets.items()):
         folder = paths._path(folder)
         exe = os.path.join(folder, "MHK2-XXL.exe")
         if not os.path.isfile(exe):
@@ -146,8 +143,10 @@ def deploy():
         try:
             os.makedirs(os.path.join(folder, "data", "MK2"), exist_ok=True)
             new_exe = write_if_changed(exe, patched)
-            new_txt = write_if_changed(os.path.join(folder, "data", "MK2", "text-20.csv"),
-                                       P.text_overrides(lang, version).encode("cp1252"))
+            new_txt = False
+            for lang in P.TEXTS:
+                new_txt |= write_if_changed(os.path.join(folder, "data", "MK2", P.text_name(lang)),
+                                            P.text_file(lang, version).encode("cp1252"))
             os.makedirs(os.path.join(folder, "recordings"), exist_ok=True)
             for f in RECORDER:                      # the race recorder: the same files as in the zip
                 with open(os.path.join(os.path.dirname(paths.PATCHER), f), "rb") as src:
@@ -156,7 +155,7 @@ def deploy():
             print("deploy_build: %s is in use (game running?) - kept the old build" % folder)
             failed += 1
             continue
-        print("deploy_build: %s [%s] %s %s" % (folder, lang, version,
+        print("deploy_build: %s [%s] %s %s" % (folder, name, version,
                                                "updated" if new_exe or new_txt else "already current"))
     for line in autostart(config):            # after the copy: recordings\ exists then
         print(line)

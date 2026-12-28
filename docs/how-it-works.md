@@ -77,7 +77,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   `<halign right>` at x −425 (text 699, or 700 in orange for the selected row). The labels
   follow the selection with the explanation.
 - **Presets.** The presets are a table behind the patch's code. Their names are the texts 250
-  to 265 and 766 to 769 in `text-20.csv`.
+  to 265 and 766 to 769 in the [text files](#texts).
 - **Highscore lists of the presets** (1.13, issue #7). The game finds a highscore list with
   `(class << 6) + track` at nine places (insert, "is it a highscore", the rows, best lap,
   character). The patch's thunk at each of them calls `hs_row`: in class 5 it compares the eight
@@ -624,7 +624,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   the button *Herausforderung*. The tab *2 Spieler* is a new item behind the game's own, item 11. The two buttons of the other tab become empty labels: items 4 and 5, or 1 and 2. So the item
   numbers of the game's buttons stay the same, and its own input code still starts them. *Zurück* moves up, below the options. The game's two lines are hidden, and `tab_lines` draws both as wide as the tabs. `km_mode2` holds the open tab and `km_modeit` the
   item chosen last. Both live only in memory. The button opens the new menu page 30h, the tab *Level*, or page 31h for two players. Its
-  texts are 150 to 176 in `text-20.csv`.
+  texts are 150 to 176 in the [text files](#texts).
 - **The stretch.** A seed is T × 100000 + r with T = 1 to 8 (1.14). T − 1 is the track. 0 is no seed, and 9 is
   kept for a ninth track. The 100000 values of r are the pairs of 400 starts and 250 lengths, each pair once:
   `p = (r * 27183 + 31416) % 100000; k = p / 250; j = p % 250; j = (j + k * k) % 250;
@@ -954,13 +954,13 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Phantoms of the presets** (1.13, issue #7). The phantom headers in `settings.dat` use the
   rows of the highscore lists (`hs_row`, at race start and in the patch's own code), so each
   preset from *Rakete* to *Maximale Energie* has its own phantom on each track. Its file is
-  `phantom-6-<name>-NN.mhk2`. The header keeps class 5, because `mhk2_manager` knows only classes
-  0 to 5. Bytes 5 and 6 mark the preset (`P` and its number). The menu init reads the headers of
+  `phantom-6-<name>-NN.mhk2`. The header keeps class 5, the class of the
+  tuning class. Bytes 5 and 6 mark the preset (`P` and its number). The menu init reads the headers of
   the files with 15 more passes of eight tracks. At race start and restart, the ghost's file
   name changes to the preset's file. The best run goes to that file, and the import sends a
   marked file to it.
 - **The best run of each driver** (1.14, `payload/driver_trial.py`). The file `own-<class>-<track>-<driver>.mhk2`, or `own-6-<preset>-<track>-<driver>.mhk2`, is a copy of
-  the driver's fastest run. The names do not begin with `phantom-`, because `mhk2_manager` lists every file that does. `tt_run` writes it at the finish, before the best run goes to the
+  the driver's fastest run. The names do not begin with `phantom-`, the prefix of the tracks' own phantoms. `tt_run` writes it at the finish, before the best run goes to the
   track's file. When a run beats the phantom of another driver, that phantom first goes to its driver's file, if it is the player's own run: the header has
   the id of this PC, or the player's name. `tt_load` reads the time from the header at the race start, for the second phantom (`dr_own`). The race does not
   show this time.
@@ -990,8 +990,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   driving physics* on or off. Recorder and replay both run one game frame behind the race
   clock, so a phantom played at another frame rate than it was recorded is off by about 0.02 s
   (200 FPS and 60 FPS).
-- **Name.** The name goes into bytes 8 to 19 of every new phantom file. `mhk2_manager` keeps its
-  player name there too.
+- **Name.** The name goes into bytes 8 to 19 of every new phantom file.
 - **Data version.** At startup, the patch finds the data version from the size of
   `data\mk2\level01\objects\collision_border.dff` (29 772 bytes in V1.1). It looks the file up
   the way the game does, the newest `mhk2-NN.dat` first.
@@ -1274,8 +1273,23 @@ The word *Experiments* under the 2 is a picture of the patch's own (143 x 36 pix
 
 ## Texts
 
-`text-20.csv` uses the game's own override mechanism: the game merges `text-NN.csv` over
-`text.csv`.
+**One file for each language** (1.14, `payload/language.py`, `game_texts.py`). `data\MK2\text-de.csv` and
+`text-en.csv` have all texts: those of the patch, and the game's own ones in new words. The game's text
+loader (0x4918C0) reads `text.csv` from the archive and then merges `text-01.csv` to `text-99.csv` over it. The
+patch changes this loop. It has three passes now, and it reads no numbered file:
+
+1. The chosen language, only to compare text 203 with the archive's. The same word means that the archive has the
+   chosen language too (`km_langkeep`).
+2. `text-en.csv`, so that a text missing in the chosen language is English.
+3. The chosen language. After the parser, `lang_filter` drops a text that English does not have, and one with other
+   placeholders (`lang_sig`), because `printf` would read wrong arguments.
+
+If the archive has the chosen language, the game's own texts stay the original ones (`LANG_OWN`, a bit for each
+id). The game loads its texts at each change between the menu and a race.
+
+**The choice.** `lang_pick` reads the language from `settings.dat` ([Save file](#save-file)). Without one, or if its file is
+gone, it takes the language of Windows (GetLocaleInfoA), or else English. The row *Sprache* (`lang_step`) finds the files with
+FindFirstFileA (`text-??.csv`, two letters), takes the next one by name, loads the texts again and builds the page anew.
 
 The menu adds » « to the selected button inside its text (fn 0x411300): around the text, or at
 two `<marker>` tags when the text has them. The rows of the saved challenges and the update
@@ -1430,3 +1444,5 @@ patch keeps its records.
   all presets. From + 18h (file offset 0x2BC4) are the values of the challenge of two players: the marker `2PL1`, the points of both players, the player who starts (0 or 1) and
   each player's preset and driver, in the form of the choice for random challenges. Behind them are the chance of a Mix on *Zufall* (`CH_MIX_SAVE`)
   and the settings of two players (`TP_SET`): one byte each for *Auswahl* (1 = three offers), the chance of a Mix (0 to 4) and *Fallen*, then the marker 0x53.
+  Behind them (0x2BE4) is the language (1.14): the two letters of its file as a word (`en` is 0x656E), then the marker `LG`. Without
+  the marker, the game takes the language of Windows.

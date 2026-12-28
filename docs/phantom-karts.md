@@ -65,11 +65,7 @@ Each driver keeps their own best run on every track and in every class, beside t
   played at 60 FPS, or the other way round, is about 0.02 s off.
 - **A replaced phantom is gone**, when it is an imported phantom or a phantom of the original game. Your own runs stay as the best run of
   their driver.
-  Keep copies of the phantoms that you want to race again. `mhk2_manager` keeps the original
-  phantoms in `data\Phantom\source`.
-- **mhk2_manager** does not accept the phantom files of the game as its own custom phantoms,
-  because they have no checksum of the manager. The manager and the patched game together are
-  not tested.
+  Keep copies of the phantoms that you want to race again.
 - **The original game** on the same PC still does not load these files.
 - **Online buttons.** *Transfer Phantom Kart* (*Phantom Kart übertragen*) after a time trial is grey, and *Load Phantom Kart* (*Lade Phantom Kart*) in
   *Highscore* (*Bestzeiten*) is gone. They needed the game's online server, which no longer exists. To share a phantom, copy its file from `data\Phantom`.
@@ -84,8 +80,6 @@ Each driver keeps their own best run on every track and in every class, beside t
   `300cc`, `schnecke`, `wahnsinn`, `mondfahrt`, `mondrakete`, `jupiter` and `maxenergie`. A time trial uses
   the phantom of the preset that your values equal. All other values use `phantom-6-NN.mhk2`.
   When you drag such a file onto `MHK2-XXL.exe`, it goes to its preset's file again.
-- **mhk2_manager and the presets.** The manager knows only the class of a phantom. With its
-  option for best times, it can copy a faster run of a preset into `phantom-6-NN.mhk2` too.
 - **Version.** New phantom files start with `V1.1` when the game uses the data of the V1.1
   update (the switch *Settings → V1.1 data*, German *Einstellungen → V1.1-Daten*, see [Good to know](good-to-know.md#limits)).
   Otherwise they start with `V1.0`. The original game always writes `V1.0`.

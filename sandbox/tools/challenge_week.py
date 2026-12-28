@@ -16,7 +16,6 @@ old     the best time and the phantom of today, driven with the build in that fo
 """
 import os
 import random
-import shutil
 import struct
 import subprocess
 import sys
@@ -29,6 +28,7 @@ import challenge_pics as X
 import challenge_presets as S
 import challenge_tabs as TB
 import classtest as C
+import gametexts
 import ghostlib as G
 import ghosttest as T
 
@@ -649,15 +649,14 @@ def old_new(g, out, kept):
 def main():
     build, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    game_texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(game_texts, game_texts + ".bak_wk")
+    kept_texts = {}
 
     def use(folder):
         F.use_words(folder)
         if folder == build:                              # (F.labels patches the exe anew with the working tree: never an old build)
             L.LAB.update(F.labels(folder))
         subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(C.__file__)), "prep_class5.py"), os.path.join(folder, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"], check=True, stdout=subprocess.DEVNULL)
-        shutil.copyfile(os.path.join(folder, "data", "MK2", "text-20.csv"), game_texts)
+        kept_texts.update({**gametexts.install(folder, T.GAME), **kept_texts})      # (what was there first stays)
     use(build)
     parts = {"look": look, "rows": rows, "keys": keys, "mouse": mouse, "first": first, "files": files, "race": races, "night": night, "ach": ach, "cases": ach_cases, "saved": saved}
     runs = []
@@ -690,8 +689,7 @@ def main():
                 g.kill()
                 time.sleep(1.0)
     finally:
-        shutil.copyfile(game_texts + ".bak_wk", game_texts)
-        os.remove(game_texts + ".bak_wk")
+        gametexts.restore(kept_texts)
         T.restore()
     bad = [n for n, ok in F.results if not ok]
     print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))

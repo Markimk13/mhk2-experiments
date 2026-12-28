@@ -1,4 +1,4 @@
-"""The settings page: the switches "Alles freigeschaltet", "60-FPS-Fahrphysik", "V1.1-Daten"
+"""The settings page: the row "Sprache" (its work: language.py) and the switches "Alles freigeschaltet", "60-FPS-Fahrphysik", "V1.1-Daten"
 and "Nach Updates suchen".
 """
 import struct
@@ -6,6 +6,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import ins
 
 
 def unlock_flag(a):                   # flags: equal = "Alles freigeschaltet" is on; clobbers eax, ecx
@@ -67,18 +68,19 @@ def emit_options_page(a):
     switch_text), a switch is flipped (unlock_toggle, phys_toggle, v11_toggle, upd_toggle,
     play_toggle) and the input (options_select, options_toggle, options_left, options_right)."""
     # Options menu: the stock loop now stops after item 6 (quality); this adds the
-    # heading (7), the switch (8) and "Zurück" (9). edi = menu, ebx = 0.
+    # language, the switches and "Zurück" (OPTIONS_ITEM_...). edi = menu, ebx = 0.
     a.label("options_items")
     a.raw("83 EC 1C", "sub         esp,1Ch")
-    switch_value(a, lambda a: flag_text(a, unlock_flag, TXT_UNLOCK_OFF), OPTIONS_Y_SWITCHES[0])
-    switch_value(a, lambda a: flag_text(a, phys_flag, TXT_PHYS_OPT_OFF), OPTIONS_Y_SWITCHES[1])
-    switch_value(a, v11_text_eax, OPTIONS_Y_SWITCHES[2])
+    switch_value(a, lambda a: ins(a, f"mov eax,{TXT_LANG_NAME}"), OPTIONS_Y_SWITCHES[0])
+    switch_value(a, lambda a: flag_text(a, unlock_flag, TXT_UNLOCK_OFF), OPTIONS_Y_SWITCHES[1])
+    switch_value(a, lambda a: flag_text(a, phys_flag, TXT_PHYS_OPT_OFF), OPTIONS_Y_SWITCHES[2])
+    switch_value(a, v11_text_eax, OPTIONS_Y_SWITCHES[3])
     a.call("v11_builtin")                                 # V1.1 in mhk2-00.dat: a label, no arrows
     a.jcc_short("jne", "options_v11_switch")
     a.raw("8B 8F 38 01 00 00", "mov         ecx,dword ptr [edi+00000138h]")
     a.raw("C7 41 %02X 00 00 00 00" % ((-MENU_ITEM_SIZE) & 0xFF), "mov         dword ptr [ecx-%02Xh],0" % MENU_ITEM_SIZE)
     a.label("options_v11_switch")
-    switch_value(a, lambda a: flag_text(a, upd_off_flag, TXT_UPD_ON), OPTIONS_Y_SWITCHES[3])
+    switch_value(a, lambda a: flag_text(a, upd_off_flag, TXT_UPD_ON), OPTIONS_Y_SWITCHES[4])
     add_item(a, TXT_BACK_OPTIONS, OPTIONS_Y_BACK, ADD_BUTTON)
     drop_temp(a)
     a.raw("83 C4 1C", "add         esp,1Ch")
@@ -90,7 +92,7 @@ def emit_options_page(a):
         off = item * MENU_ITEM_SIZE + 0x24
         a.raw("C7 81 %s %s" % (_le(off), _le(x_values)), "mov         dword ptr [ecx+%08Xh],%s" % (off, _imm(x_values)))
     for item in OPTIONS_NAMED:
-        y = OPTIONS_Y[item] if item < len(OPTIONS_Y) else OPTIONS_Y_SWITCHES[item - OPTIONS_ITEM_UNLOCK]
+        y = OPTIONS_Y[item] if item < len(OPTIONS_Y) else OPTIONS_Y_SWITCHES[item - OPTIONS_ITEM_LANG]
         a.raw("53", "push        ebx")
         a.raw("68 " + _le(y), "push        %s" % _imm(y))
         a.raw("8D 44 24 04", "lea         eax,[esp+4]")
@@ -264,14 +266,14 @@ def emit_options_page(a):
     a.raw("83 F8 %02X" % OPTIONS_ITEM_BACK, "cmp         eax,%s" % _imm(OPTIONS_ITEM_BACK))
     a.jcc_short("ja", "options_select_done")
     a.jcc_short("je", "options_select_back")
-    a.raw("8B D0", "mov         edx,eax")                # 7..9: the switches
+    a.raw("8B D0", "mov         edx,eax")                # the language and the switches
     a.raw("8B 86 4C 01 00 00", "mov         eax,dword ptr [esi+0000014Ch]")
     a.raw("48", "dec         eax")
     a.raw("83 F8 01", "cmp         eax,1")
     a.jcc_short("ja", "options_select_toggle")
     a.raw("C6 86 9D 01 00 00 01", "mov         byte ptr [esi+0000019Dh],1")   # clicked an arrow: keep the mouse on it
     a.label("options_select_toggle")
-    a.raw("8B C2", "mov         eax,edx")
+    ins(a, "mov eax,edx; mov edx,1; cmp dword [esi+0x14C],1; jne options_select_way; neg edx; options_select_way:")
     a.call("options_toggle")
     a.raw("B8 02 00 00 00", "mov         eax,2")      # item 2 is a heading: the stock table does nothing
     a.raw("C3", "ret")
@@ -280,8 +282,9 @@ def emit_options_page(a):
     a.label("options_select_done")
     a.raw("C3", "ret")
 
-    # eax = item: flips the switch of that item, if it is one. Keeps ebx, esi, edi, ebp.
+    # eax = item, edx = -1 left, +1 right: flips the switch of that item, if it is one, or steps the language. Keeps ebx, esi, edi, ebp.
     a.label("options_toggle")
+    ins(a, f"cmp eax,{OPTIONS_ITEM_LANG}; je. lang_step")
     a.raw("83 F8 %02X" % OPTIONS_ITEM_UNLOCK, "cmp         eax,%s" % _imm(OPTIONS_ITEM_UNLOCK))
     a.jcc_near("je", "unlock_toggle")
     a.raw("83 F8 %02X" % OPTIONS_ITEM_PHYS, "cmp         eax,%s" % _imm(OPTIONS_ITEM_PHYS))
@@ -294,13 +297,13 @@ def emit_options_page(a):
 
     # "menu left" / "menu right" on a switch
     a.label("options_left")
-    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
+    ins(a, "mov eax,[esi+0x148]; mov edx,-1")
     a.call("options_toggle")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")   # displaced
     a.raw("C3", "ret")
 
     a.label("options_right")
-    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
+    ins(a, "mov eax,[esi+0x148]; mov edx,1")
     a.call("options_toggle")
     a.raw("8B B6 48 01 00 00", "mov         esi,dword ptr [esi+00000148h]")   # displaced
     a.raw("C3", "ret")

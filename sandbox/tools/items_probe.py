@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.environ.get("MHK2_TOOLS") or (HERE if os.path.exists(os.path.join(HERE, "stats_test.py")) else
                                          os.path.join(os.getcwd(), "sandbox", "tools"))
 sys.path.insert(0, TOOLS)
+import classtest as C
 import kart_size_test as K
 import stats_test as S
 G, T, f32 = K.G, K.T, K.f32
@@ -30,7 +31,7 @@ many = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--many=")),
 build, outdir = args[0], args[1]
 track = int(args[2]) if len(args) > 2 else 3
 os.makedirs(outdir, exist_ok=True)
-os.environ["E2E_PLANNERS"] = "8D2000"
+os.environ["E2E_PLANNERS"] = "%X" % C.km_field("km_planners", os.path.join(build, "MHK2-XXL.exe"))
 exe = os.path.join(T.GAME, "ip_test.exe")
 subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                check=True, stdout=subprocess.DEVNULL)

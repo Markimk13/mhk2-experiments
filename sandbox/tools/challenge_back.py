@@ -9,7 +9,6 @@ modes   a time trial and a championship race: the pause page still says "Hauptme
 map0..  a third of the tracks each: the page's map against the edges and the minimap of the race on the same track.
 """
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -23,6 +22,7 @@ import challenge_pics as X
 import challenge_tabs as TB
 import classtest as C
 import doc_shots as D
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import pause_look as PL
@@ -189,9 +189,7 @@ def main():
     F.use_words(build)
     subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(C.__file__)), "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_back")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     try:
         for part in sys.argv[3:] or ("back", "order", "modes", "map0", "map1", "map2"):
             T.restore(tour=True)
@@ -207,8 +205,7 @@ def main():
                 g.kill()
                 time.sleep(1.0)
     finally:
-        shutil.copyfile(texts + ".bak_back", texts)
-        os.remove(texts + ".bak_back")
+        gametexts.restore(kept_texts)
         T.restore()
         for f in os.listdir(T.PH):
             if f.startswith(("daily-", "chal-")):

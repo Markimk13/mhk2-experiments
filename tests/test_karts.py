@@ -99,7 +99,7 @@ class ResultPages(unittest.TestCase):
         from mhk2patch.texts import text_overrides
         from mhk2patch.consts import TXT_FINISH_PLACE, TXT_KART_PLACE, TXT_KARTS_ROW, TXT_RES_PAGE
         for lang in ("de", "en"):
-            lines = dict(text_overrides(lang, lines_only=True))
+            lines = dict(text_overrides(lang))
             self.assertIn(TXT_RES_PAGE, lines)
             self.assertIn("%d", lines[TXT_KART_PLACE])
             self.assertIn(": 13", lines[TXT_KARTS_ROW] % (lines[p.TXT_KARTS_NUM] % 13))   # kart_text (1.14-pre18)

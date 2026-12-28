@@ -525,7 +525,7 @@ def emit_hit(a):
     a.raw("8B 40 14", "mov         eax,dword ptr [eax+14h]")
     a.raw("2B C1", "sub         eax,ecx")
     a.raw("C1 F8 02", "sar         eax,2")                               # the number of karts
-    hitmask, lapmask = "km_hitmask", "km_lapmask"        # every kart (issue #16; up to 1.13 RT_HITMASK, RT_LAPMASK of 8)
+    hitmask, lapmask = "km_hitmask", "km_lapmask"        # every kart (issue #16; up to 1.13 arrays of 8)
     a.raw("83 F8 %02X" % KARTS_MAX, "cmp         eax,%s" % _imm(KARTS_MAX))
     a.jcc_near("ja", "pu_hit_check")
     a.raw("33 FF", "xor         edi,edi")

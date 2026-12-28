@@ -35,6 +35,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "tools"))
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import harness as H
@@ -229,6 +230,14 @@ def drive_race(g, out, stem, mode, budget):
                 mid = g.r.call(MSG_ID, ecx=mgr, args=(RESET_CAR,))
                 g.r.call(MSG_POST, ecx=mgr, args=(c + 0x2C, mid, 0))
             resets += 1
+        if time.time() - last_t > 60 and mode in (4, 5) and resets == 3:
+            # Three resets did not help: this driver knows no way on with the drawn values (Winter at about 0.91 of the lap; the medals'
+            # own tools, pace_reach.py and pace_passes.py, check that a stretch can be driven). What is checked here are the pages: the
+            # stretch ends where the kart stands. Said in the output, never silent.
+            print("  NOTE %s: the game's driver is stuck at %.4f for 60 s (driven %.4f of the lap), the stretch is cut there" % (stem, prog, f32(g, P.CH_DONE)), flush=True)
+            g.shot(os.path.join(out, "%s_stuck.png" % stem))
+            g.write(P.CH_LEN, struct.pack("<f", f32(g, P.CH_DONE) - 0.01))       # (the way driven: below 0 when it went backwards)
+            resets, last_t = 4, time.time()
         if time.time() - last_t > 60:
             c0 = cl[0]
             clk1 = g.race_time()
@@ -408,10 +417,7 @@ def main():
     if a.cap != "0":
         cmd.append(a.cap)
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    keep = texts + ".keep_e2e"
-    shutil.copyfile(texts, keep)
-    shutil.copyfile(os.path.join(a.build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(a.build, T.GAME)
     g = None
     try:
         if not a.keep:
@@ -442,7 +448,7 @@ def main():
     finally:
         if g is not None:
             g.kill()
-        shutil.move(keep, texts)
+        gametexts.restore(kept_texts)
     print("\n%d problem(s)" % len(problems))
     for p in problems:
         print("  -", p)

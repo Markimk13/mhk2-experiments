@@ -19,13 +19,12 @@ parts (default all): rival pros david hundred reset look
 - reset: an old save (ACH4) with the old Tempo 200 % and three others: Tempo 200 %'s bit goes, the
   others and the counters stay, the marker becomes ACH5; a save of 1.12 drops it as before.
 - look: pictures of the page of achievements with each new one and Erzfeind selected (earned and not), and with
-  the tuning class locked ("?"). With an English build (patch_200cc.py --lang en) the texts are English.
+  the tuning class locked ("?"). With MHK2_LANG=en the texts are English.
 
 <build dir>: a patcher output. The tool makes a test build of it (prep_class5.py) in a free game
-folder, puts the build's text-20.csv there, and restores the fixtures before and after.
+folder, puts the build's text files there, and restores the fixtures before and after.
 """
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -37,6 +36,7 @@ if not os.path.exists(os.path.join(HERE, "ghostlib.py")):
 sys.path.insert(0, HERE)
 import challenge_flow as F
 import classtest as C
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import stats_test as S
@@ -341,17 +341,14 @@ def main():
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
     km_addrs(exe)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_ga")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     T.restore()
     try:
         for part in parts:
             PARTS[part](exe)
     finally:
         time.sleep(1.0)
-        shutil.copyfile(texts + ".bak_ga", texts)
-        os.remove(texts + ".bak_ga")
+        gametexts.restore(kept_texts)
         T.restore()
     bad = [n for n, ok in F.results if not ok]
     print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))

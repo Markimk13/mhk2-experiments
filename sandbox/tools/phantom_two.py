@@ -15,7 +15,6 @@ exits   out of the race from the pause page, the result list, a time trial and a
 import ctypes
 import math
 import os
-import shutil
 import statistics
 import struct
 import subprocess
@@ -32,6 +31,7 @@ import challenge_tabs as TB
 import challenge_times as M
 import classtest as C
 import e2e_race as E
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import pause_look as PL
@@ -366,15 +366,13 @@ def main():
     global OUT
     build, OUT = sys.argv[1:3]
     os.makedirs(OUT, exist_ok=True)
-    game_texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(game_texts, game_texts + ".bak_p2")
     F.use_words(build)
     L.LAB.update(F.labels(build))
     DR.OUT = OUT
 
     def use(cap):
         subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, str(cap), "--mouse"], check=True, stdout=subprocess.DEVNULL)
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), game_texts)
+    kept_texts = gametexts.install(build, T.GAME)
     try:
         kept = [os.path.join(OUT, "record%d.mhk2" % k) for k in (0, 1)]       # (from an earlier part: not driven again)
         if all(map(os.path.exists, kept)):
@@ -395,8 +393,7 @@ def main():
                 g.kill()
                 time.sleep(1.0)
     finally:
-        shutil.copyfile(game_texts + ".bak_p2", game_texts)
-        os.remove(game_texts + ".bak_p2")
+        gametexts.restore(kept_texts)
         for f in os.listdir(T.PH):
             if f.startswith(("driver", "chal", "level", "month")):
                 os.remove(os.path.join(T.PH, f))

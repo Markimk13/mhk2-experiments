@@ -148,7 +148,7 @@ def main():
               + f"; metres shown first {next((row[9] for row in rows if row[0] > 0.1), 0)}")
     finally:
         r.write(INJECT, struct.pack("<3f", 0.0, 0.0, 0.0))
-        H.kernel32.TerminateProcess(h, 0)
+        H.stop_game()
 
 
 if __name__ == "__main__":

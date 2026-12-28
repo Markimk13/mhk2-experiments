@@ -13,12 +13,11 @@ A case is <name>:<class>:<preset>:<custom>[:<page hex>[:<mode>]]
   page default 10; mode (GameParameters +1Ch) default 1 (championship, 3 = two players).
 Default: CASES. Each case: a picture <out>/<name>.png and the page's items.
 <build dir>: a patcher output (German or English texts) with its build.log (for the address
-of KART_MEM); the tool makes a test build of it (prep_class5.py) and puts its text-20.csv into
+of KART_MEM); the tool makes a test build of it (prep_class5.py) and puts its text files into
 the sandbox game while it runs.
 """
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -29,6 +28,7 @@ if not os.path.exists(os.path.join(HERE, "ghostlib.py")):
     HERE = os.path.join(os.getcwd(), "sandbox", "tools")
 sys.path.insert(0, HERE)
 import classtest as C
+import gametexts
 import ghostlib as G
 import ghosttest as T
 
@@ -108,9 +108,7 @@ def main():
     exe = os.path.join(T.GAME, "rcl_test.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_rcl")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     base = kart_base(build)
     T.restore()
     g = G.Game(exe)
@@ -120,8 +118,7 @@ def main():
     finally:
         g.kill()
         time.sleep(1.0)
-        shutil.copyfile(texts + ".bak_rcl", texts)
-        os.remove(texts + ".bak_rcl")
+        gametexts.restore(kept_texts)
         T.restore()
 
 

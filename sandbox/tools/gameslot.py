@@ -315,6 +315,33 @@ def wait_turn(exe, timeout=3600):
         time.sleep(2)
 
 
+def free_now(exe):
+    """Rules 2 and 3 once, without waiting (a build without the lock)."""
+    gs = games()
+    return not any(g["real"] or g["lock"] for g in gs) and len(gs) < MAX_GAMES
+
+
+class launch_turn:
+    """The launch mutex, taken only when this exe may start at once. Waiting for a free place with the mutex held kept every
+    other start back too: one test with MHK2_MAX_GAMES=3 stopped those that may be six."""
+    def __init__(self, exe):
+        self.exe, self.lock = exe, exe_has_lock(exe)
+
+    def __enter__(self):
+        while True:
+            wait_turn(self.exe)
+            self.m = launch_mutex()
+            self.m.__enter__()
+            if self.lock:
+                wait_turn(self.exe)                       # (it runs alone, so nothing else may start meanwhile)
+            if self.lock or free_now(self.exe):
+                return self
+            self.m.__exit__()
+
+    def __exit__(self, *exc):
+        self.m.__exit__()
+
+
 def _menu_reached(log, since):
     try:
         if os.path.getmtime(log) < since - 1:
@@ -337,8 +364,7 @@ def spawn(exe, args=(), quiet_start=True, guard=True):
     if is_slot_dir(folder):
         sync_from_game(folder)                            # game2\c5_new60.exe works without a setup step
     log = os.path.join(folder, "log.txt")
-    with launch_mutex():
-        wait_turn(exe)
+    with launch_turn(exe):
         here = [g for g in games() if os.path.normcase(os.path.dirname(g["path"])) == os.path.normcase(folder)]
         if here:
             raise SystemExit("a game still runs from %s (pid %d): stop it first" % (folder, here[0]["pid"]))
@@ -350,6 +376,7 @@ def spawn(exe, args=(), quiet_start=True, guard=True):
         before = H.user32.GetForegroundWindow() or 0
         t0 = time.time()
         p = subprocess.Popen([exe] + list(args), cwd=folder, startupinfo=si)
+        H.set_own(p)
         H.set_pidfile(os.path.join(folder, "game.pid"))
         open(H.PIDFILE, "w").write(str(p.pid))
         if guard:

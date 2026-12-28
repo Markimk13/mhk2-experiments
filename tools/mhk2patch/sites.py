@@ -202,11 +202,16 @@ def site_patches(labels):
     # not the rest of the race; the lap code then re-syncs the expected count
     data(0x0043068E, "0F 85 C6 00 00 00", "0F 8C C6 00 00 00", "lap count: jne -> jl")
 
+    # the language of the texts: the loop over text-01.csv to text-99.csv loads the language files instead
+    retarget(0x00491A96, STR_FORMAT, "lang_name", "texts: the name of a pass's language file")
+    retarget(0x00491B0F, TEXT_PARSE, "lang_parse", "texts: drop what of a language file does not count")
+    data(0x00491C7E, "83 F8 64", "83 F8 %02X" % (LANG_PASSES + 1), "texts: %d passes" % LANG_PASSES)
+
     # "60 FPS physics" switch
     jump(0x0043FB88, "D8 8C 24 E8 00 00 00", "suspension", "wheel spring/damper: optional 60 FPS reference step")
     data(0x0040318C, "88 5E 4C", "89 5E 4C", "new settings: clear the padding bytes that hold the switch")
     data(0x004206CD, "45 83 FD 08", "45 83 FD 07", "options menu: the stock loop stops after 'quality'")
-    jump(0x004206F0, "53 8D 8C 24 A0 01 00 00", "options_items", "options menu: add the switch and 'Zurück'")
+    jump(0x004206F0, "53 8D 8C 24 A0 01 00 00", "options_items", "options menu: add the language, the switches and 'Zurück'")
     for row, (old, new) in enumerate(zip(OPTIONS_Y_STOCK, OPTIONS_Y)):
         slot = "C7 44 24 %02X " % (0x48 + 4 * row)
         data(0x00420328 + 8 * row, slot + _le(old), slot + _le(new), "options menu: row %d moves up to make room" % row)

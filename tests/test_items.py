@@ -96,22 +96,22 @@ class Texts(unittest.TestCase):
     def test_both_languages(self):
         for lang, secs, half, respawn in (("de", "3 s", "2.5 s", "Neue Box: 2.5 s"),
                                           ("en", "3 s", "2.5 s", "Box respawn: 2.5 s")):
-            t = dict(text_overrides(lang, lines_only=True))
+            t = dict(text_overrides(lang))
             self.assertEqual(t[TXT_ITEMS_SECS] % 3, secs)
             self.assertEqual(t[TXT_ITEMS_SECS + 1] % (2, 5), half)
             self.assertEqual(t[TXT_ITEM_RESPAWN_ROW] % half, respawn)
             self.assertEqual(t[TXT_ITEM_SPECIAL_ROW] % 30, ("Spezial-Items" if lang == "de" else "Special items") + ": 30 %")
 
     def test_no_semicolon(self):
-        """text-20.csv splits at ';': a text with one is cut there in the game."""
+        """a text file splits at ';': a text with one is cut there in the game."""
         for lang in ("de", "en"):
-            for k, v in text_overrides(lang, lines_only=True):
+            for k, v in text_overrides(lang):
                 if TXT_ITEMS_SECS <= k <= TXT_ITEM_SPECIAL_INFO:
                     self.assertNotIn(";", v, (lang, k))
 
     def test_custom_lists_say_settings(self):
-        de = dict(text_overrides("de", lines_only=True))
-        en = dict(text_overrides("en", lines_only=True))
+        de = dict(text_overrides("de"))
+        en = dict(text_overrides("en"))
         self.assertTrue(any(v.endswith("eigene Einstellungen") for v in de.values()))
         self.assertTrue(any(v.endswith("custom settings") for v in en.values()))
         self.assertFalse(any("eigene Gegner" in v for v in de.values()))
@@ -378,7 +378,7 @@ class PerItem(unittest.TestCase):
 
     def test_texts(self):
         for lang in ("de", "en"):
-            t = dict(text_overrides(lang, lines_only=True))
+            t = dict(text_overrides(lang))
             self.assertIn(":", t[TXT_PERITEM_ROW])
             self.assertIn(":", t[TXT_PERITEM_ROW + 1])
             self.assertIn("%s", t[TXT_PERITEM_ROW + 1])
@@ -901,7 +901,7 @@ class Seconds(unittest.TestCase):
             whole, tenth = model.item_secs(value)
             self.assertEqual(de, "%d.%d s" % (whole, tenth) if tenth else "%d s" % whole)
         for lang, dur in (("de", "Dauer"), ("en", "Time")):
-            t = dict(text_overrides(lang, lines_only=True))
+            t = dict(text_overrides(lang))
             self.assertEqual(t[TXT_ITEMD_SECS[ITEM_COL_DUR]], dur + ": %s")
             self.assertEqual(set(TXT_ITEMD_TIME_INFO), {c for c in ITEM_CELLS if c[0] in (ITEM_COL_DUR, ITEM_COL_HIT)})
             for cell, text in TXT_ITEMD_TIME_INFO.items():

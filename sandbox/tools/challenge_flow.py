@@ -6,8 +6,8 @@ usage: challenge_flow.py <build dir> <out dir> [--random [--draws N]] [--tuned]
 --draws N: after the first random draw, N more presses of "Zufall", each compared with challenge_draw(),
 the set and challenge_medals(); each with another preset and driver.
 
-<build dir>: a patcher output (MHK2-XXL.exe, data\\MK2\\text-20.csv), e.g. builds\\ch, German or English (use_words). The tool makes
-a test build of it (prep_class5.py) in a free game folder, puts the build's text-20.csv there
+<build dir>: a patcher output (MHK2-XXL.exe, data\\MK2\\text-de.csv, ...), e.g. builds\\ch; MHK2_LANG=en for English (use_words). The tool makes
+a test build of it (prep_class5.py) in a free game folder, puts the build's text files there
 for the run, and restores the fixtures (settings.dat, phantoms) before and after.
 
 Steps (pictures in <out dir>):
@@ -27,10 +27,10 @@ Steps (pictures in <out dir>):
    the challenge (date and best time / seed) and track and driver behind the values.
 The result overlay (page 0Eh) shows the total only, no lap lines.
 """
+import hashlib
 import json
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -40,6 +40,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import classtest as C
@@ -56,7 +57,7 @@ LIST_PAGES = (P.PAGE_CHL, P.PAGE_LV, P.PAGE_WK)    # the tabs with a list: their
 TAB_PAGES = {P.PAGE_LV: P.CH_TAB_LEVEL, P.PAGE_WK: P.CH_TAB_DAILY, P.PAGE_CH: P.CH_TAB_RANDOM, P.PAGE_CHL: P.CH_TAB_LIST}
 results = []
 LANG = ["de"]                  # use_words(): the language of the build
-WORDS, TEXT = {}, {}           # use_words(): the build's words in place of the German ones written here, its text-20.csv
+WORDS, TEXT = {}, {}           # use_words(): the language's words in place of the German ones written here, the build's texts
 
 
 def pieces(text):
@@ -65,15 +66,12 @@ def pieces(text):
 
 
 def use_words(build):
-    """The checks speak German; w() gives the word of the build's language. Both come from the patch's texts: the German one
-    and the build's of the same id have the same pieces. The game's own texts stay as they are."""
+    """The checks speak German; w() gives the word of the language the test runs in (gametexts.language). Both come from the build's texts: the German one
+    and that of the same id have the same pieces. The game's own texts stay as they are."""
     global CHARS
-    for line in open(os.path.join(build, "data", "MK2", "text-20.csv"), encoding="cp1252"):
-        n, _, text = line.rstrip("\r\n").partition(";")
-        if n.strip().strip('"').isdigit():
-            TEXT[int(n.strip().strip('"'))] = text.strip('"')
+    TEXT.update(gametexts.read(build, gametexts.language(T.GAME)))
     first = [v for k, v in vars(P).items() if k.startswith("TXT_CH") and isinstance(v, int)]
-    german = dict(P.text_overrides("de", "1.14", lines_only=True))
+    german = dict(P.text_overrides("de", "1.14"))
     for n in sorted(german, key=lambda n: (n not in first, n)):                    # the challenges' own texts count first
         a, b = pieces(german[n]), pieces(TEXT.get(n, ""))
         if len(a) == len(b):
@@ -184,18 +182,30 @@ def open_two(g, wait=0.6):
 
 
 def labels(build):
-    """The routines' and tables' addresses in the working tree's build (labels.json of the build folder; written when it is missing or older than the exe)."""
+    """The routines' and tables' addresses of the build (labels.json in its folder, with the hash of the exe it belongs to; written when it
+    is missing or of another exe). The exe itself is never written here: other tests read it meanwhile. The addresses come from the working
+    tree's patcher, so a build that differs from what it builds now is refused."""
     path = os.path.join(build, "labels.json")
-    if not os.path.exists(path) or os.path.getmtime(path) < os.path.getmtime(os.path.join(build, "MHK2-XXL.exe")):
+    with open(os.path.join(build, "MHK2-XXL.exe"), "rb") as f:
+        exe = f.read()
+    sha = hashlib.sha256(exe).hexdigest()
+    try:
+        lab = json.load(open(path))
+    except (OSError, ValueError):
+        lab = {}
+    if lab.get("sha256") != sha:
         from mhk2patch import pe
         import paths
-        argv, sys.argv = sys.argv, ["patch_200cc.py", paths.original_exe(), build]
-        if "_en" in os.path.basename(os.path.normpath(build)):
-            sys.argv += ["--lang", "en"]
-        P.main()
-        sys.argv = argv
-        json.dump({n: x for n, x in pe.patch_exe.labels.items() if isinstance(x, int)}, open(path, "w"))
-    return json.load(open(path))
+        patched = pe.patch_exe(paths.original_exe(), (pe.FACTOR_200, pe.FACTOR_250), (pe.PULL_200, pe.PULL_250), P.patch_version())[0]
+        if len(patched) != len(exe) or sum(a != b for a, b in zip(patched, exe)) > 8:      # (8: its version number, of a commit before)
+            raise SystemExit("%s is not what the working tree's patcher builds: its addresses are not known. Build it anew." % build)
+        lab = {n: x for n, x in pe.patch_exe.labels.items() if isinstance(x, int)}
+        lab["sha256"] = sha
+        with open("%s.%d" % (path, os.getpid()), "w") as f:
+            json.dump(lab, f)
+        os.replace(f.name, path)                       # whole or not at all: other tests may read it now
+    lab.pop("sha256")
+    return lab
 
 
 def pick(g):
@@ -396,9 +406,7 @@ def main():
     exe = os.path.join(T.GAME, "ch_flow.exe")
     subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(C.__file__)), "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_flow")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     T.restore()
     for f in os.listdir(T.PH):
         if f.startswith("daily-"):
@@ -409,8 +417,7 @@ def main():
     finally:
         g.kill()
         time.sleep(1.0)
-        shutil.copyfile(texts + ".bak_flow", texts)
-        os.remove(texts + ".bak_flow")
+        gametexts.restore(kept_texts)
         T.restore()
         for f in os.listdir(T.PH):
             if f.startswith("daily-"):

@@ -5,7 +5,7 @@ Belongs in sandbox/tools/.
 
 usage: tour_test.py <out dir> [steps] [later] [tuning] [race] [tips] [saves] [line] [old] [random] [middle] [variants]      (default: all)
   steps   a new player to step 3       later  from there to the last step
-MHK2_GAME=game_en (with an English text-20.csv) for the English pages."""
+MHK2_GAME=game_en for the English pages."""
 import os
 import re
 import struct
@@ -443,7 +443,7 @@ def test_tuning(out):
         g.page(P.PAGE_TUNING)
         time.sleep(0.8)
         shot("first")
-        rows = [C.pick_item(P.TEXTS["de"]["presets"][p]) for p in P.TOUR_PRESETS]
+        rows = [C.pick_item(T[P.preset_text_id(p)]) for p in P.TOUR_PRESETS]
         want = sorted(rows + [P.PICK_ITEM_RANDOM, P.PICK_ITEM_NEXT, P.PICK_ITEM_BACK])
         check("the short page: five presets, Zufall, Weiter, Zurück; the cursor on Weiter", (shown(g), C.sel(g)), (want, P.PICK_ITEM_NEXT))
         preset = lambda: next((n for n, (_, p) in enumerate(P.TUNE_PRESETS)

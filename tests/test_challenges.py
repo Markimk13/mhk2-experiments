@@ -543,7 +543,7 @@ class TwoPlayers(unittest.TestCase):
         from mhk2patch import consts as c
         from mhk2patch.texts import text_overrides
         for lang, giveup, done, again in (("de", "Aufgeben", "Fertig", "Rennen wiederholen"), ("en", "Give up", "Done", "Repeat Race")):
-            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            texts = dict(text_overrides(lang, "1.14"))
             self.assertEqual((texts[c.TXT_TP_GIVEUP], texts[c.TXT_TP_END]), (giveup, done))
             # the button behind the finish line looks like a selected one, both texts alike
             self.assertEqual(texts[c.TXT_RACE_AGAIN].replace(again, done), texts[c.TXT_RACE_DONE])
@@ -560,7 +560,7 @@ class TwoPlayers(unittest.TestCase):
         from mhk2patch import consts as c
         from mhk2patch.texts import text_overrides
         for lang, again in (("de", "Rennen wiederholen"), ("en", "Repeat Race")):
-            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            texts = dict(text_overrides(lang, "1.14"))
             for (on, off), words in zip(c.TXT_RACE_PAIR, (again, texts[c.TXT_CH_NEXT])):
                 self.assertEqual(texts[on], "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % words)
                 self.assertEqual(texts[off], "<scale 0.8>%s</scale>" % words)
@@ -582,13 +582,13 @@ class TwoPlayers(unittest.TestCase):
         # the points stand on one line with the names, larger than them
         from mhk2patch.texts import text_overrides
         for lang in ("de", "en"):
-            points = dict(text_overrides(lang, "1.14", lines_only=True))[c.TXT_TP_POINTS]
+            points = dict(text_overrides(lang, "1.14"))[c.TXT_TP_POINTS]
             self.assertTrue(points.startswith("<valign center>"))
             names, numbers = (float(points.split("<scale ")[k].split(">")[0]) for k in (1, 2))
             self.assertGreater(numbers, names)
         # the result has the top speeds of both drivers when they differ
         for lang in ("de", "en"):
-            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            texts = dict(text_overrides(lang, "1.14"))
             self.assertEqual(texts[c.TXT_CH_TOP_TWO].replace("%d / %d", "%d"), texts[c.TXT_CH_TOP])
         self.assertTrue(all(b - a >= 28 for a, b in zip(c.TP_R_Y + (c.RS_Y_TP, 440), c.TP_R_Y[1:] + (c.RS_Y_TP, 440))))
 
@@ -614,7 +614,7 @@ class TwoPlayers(unittest.TestCase):
         from mhk2patch import consts as c
         from mhk2patch.texts import TEXTS, text_overrides
         for lang, t in TEXTS.items():
-            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            texts = dict(text_overrides(lang, "1.14"))
             # the tabs: the open one as the game's headings, the other one grey
             for k, name in enumerate(t["mode_players"]):
                 self.assertEqual(texts[c.TXT_MODE_PLAYERS + k], "<marker> <font 30px_redoutline>%s</font> <marker>" % name)
@@ -665,7 +665,7 @@ class Tabs(unittest.TestCase):
         from mhk2patch.texts import TEXTS, text_overrides
         self.assertEqual(TXT_CH_TAB_ON, TXT_CH_TAB + CH_TABS)          # ch_tabs adds CH_TABS for the active one
         for lang, t in TEXTS.items():
-            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            texts = dict(text_overrides(lang, "1.14"))
             for k, name in enumerate(("lv_tab", "ch_daily", "ch_random", "ch_list")):
                 for base, look in ((TXT_CH_TAB, "<color %s>" % CH_TAB_GREY), (TXT_CH_TAB_ON, "<font %s>" % CH_TAB_FONT)):
                     text = texts[base + k]
@@ -713,7 +713,7 @@ class Tabs(unittest.TestCase):
         self.assertEqual((c.CH_ITEM_SEED, c.CHL_ITEM_SEED), (c.CH_TABS, c.CHL_ROWS))
         self.assertEqual(list(c.CH_X_BOTTOM), sorted(c.CH_X_BOTTOM))
         for lang in TEXTS:                                            # nothing says "Spielen" any more
-            self.assertNotIn({"de": "Spielen", "en": "Play"}[lang], dict(text_overrides(lang, "1.14", lines_only=True)).values(), lang)
+            self.assertNotIn({"de": "Spielen", "en": "Play"}[lang], dict(text_overrides(lang, "1.14")).values(), lang)
 
     def test_runtime_fields_apart(self):
         """The fields of the challenge block, the stats' among them: no two at one address, CH_MEDALS its three floats alone."""
@@ -788,7 +788,7 @@ class Tabs(unittest.TestCase):
         from mhk2patch import consts as c
         from mhk2patch.texts import TEXTS, text_overrides
         for lang in TEXTS:
-            text = dict(text_overrides(lang, "1.14", lines_only=True))[c.TXT_CH_RETURN]
+            text = dict(text_overrides(lang, "1.14"))[c.TXT_CH_RETURN]
             self.assertTrue(0 < len(text) <= 20, text)
 
     def test_track_name(self):
@@ -796,7 +796,7 @@ class Tabs(unittest.TestCase):
         from mhk2patch import consts as c
         from mhk2patch.texts import TEXTS, text_overrides
         for lang in TEXTS:
-            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            texts = dict(text_overrides(lang, "1.14"))
             self.assertEqual({n: t for n, t in texts.items() if c.TXT_TRACK0 <= n < c.TXT_TRACK0 + 8}, {c.TXT_TRACK0 + 1: "Winter"})
 
     def test_result_next(self):
@@ -809,7 +809,7 @@ class Tabs(unittest.TestCase):
         self.assertGreaterEqual(c.RESULT_Y_LINE - (ys[c.RESULT_ITEM_NEXT] + 30), 20)             # (a line of text is 30 high)
         self.assertGreaterEqual(ys[0] - (c.CH_R_Y_BEST2 - c.RESULT_LINES_UP + 30), 20)
         for lang, t in TEXTS.items():
-            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            texts = dict(text_overrides(lang, "1.14"))
             # one text for a level, a stretch and a saved challenge (user 2026-12-26)
             self.assertEqual(texts[c.TXT_CH_NEXT], {"de": "Nächstes Level", "en": "Next level"}[lang])
             self.assertIn(">%s<" % t["ch_next"], texts[c.TXT_CH_NEXT_LOCKED])

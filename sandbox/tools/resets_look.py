@@ -1,11 +1,10 @@
 """The number of laps and the three resets on their tab "Strecke" (1.14): the rows, their steps and explanations, a save of 1.14-pre134 to pre163 with
 "Runterfall-Zeit", the eight rows of the tuning class's edit page (sandbox; no keyboard, focus or mouse).
 
-usage: resets_look.py <build dir> <out dir> [--lang de|en]
+usage: resets_look.py <build dir> <out dir>
 Pictures: reset_<state>.png (the page as in the game, each row selected), champ.png (the line on the
 championship page), tour_<step>.png (the page in the walkthrough), edit.png. Prints each check and the number that failed."""
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -13,6 +12,7 @@ import time
 
 TOOLS = os.environ.get("MHK2_TOOLS", os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, TOOLS)
+import gametexts
 import ghostlib as G  # noqa: E402
 import ghosttest as T  # noqa: E402
 import classtest as C  # noqa: E402
@@ -30,16 +30,14 @@ def check(what, ok):
 
 def main():
     a = sys.argv[1:]
-    lang = a[a.index("--lang") + 1] if "--lang" in a else "de"
+    lang = gametexts.language(T.GAME)
     build, out = a[:2]
     os.makedirs(out, exist_ok=True)
-    t = dict(P.text_overrides(lang, lines_only=True))
+    t = dict(P.text_overrides(lang))
     exe = os.path.join(T.GAME, "resets_look.exe")
     subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
-    tx = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(tx, tx + ".bak_resets")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), tx)
+    kept_texts = gametexts.install(build, T.GAME)
     T.restore()
     g = G.Game(exe)
     resets = lambda: struct.unpack("<3i", g.read(g.gp + P.RESET_VALUES, 12))
@@ -134,8 +132,7 @@ def main():
         g.page(0)
     finally:
         g.kill()
-        shutil.copyfile(tx + ".bak_resets", tx)
-        os.remove(tx + ".bak_resets")
+        gametexts.restore(kept_texts)
         T.restore()
     print("%d failed" % bad)
 

@@ -37,6 +37,7 @@ import challenge_flow as F
 import challenge_tabs as TB
 import classtest as C
 import doc_shots as D
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import pause_look as PL
@@ -492,11 +493,7 @@ def preset_name(build, k):
     """The preset's name in the build's language."""
     if k >= MIX:
         return name_of(k)
-    for line in open(os.path.join(build, "data", "MK2", "text-20.csv"), encoding="cp1252"):
-        n, _, t = line.rstrip("\r\n").partition(";")
-        if n.strip().strip('"') == str(P.preset_text_id(k)):
-            return t.strip('"')
-    return NAMES[k]
+    return gametexts.read(build)[P.preset_text_id(k)]
 
 
 def entry(path, k):
@@ -884,11 +881,7 @@ def main():
     subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(C.__file__)), "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"],
                    check=True, stdout=subprocess.DEVNULL)
     F.labels(build)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_presets")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
-    if "_en" in os.path.basename(os.path.normpath(build)):
-        F.CHARS = tuple(next(t for t in [dict(P.text_overrides("en", "1.14", lines_only=True))])[P.TXT_CH_CHAR0 + k] for k in range(7))
+    kept_texts = gametexts.install(build, T.GAME)
     try:
         for part in sys.argv[3:] or ("look", "keys", "race", "medals", "pairs", "nomedal", "old", "gone", "days", "mix", "most"):
             print("==", part)
@@ -909,8 +902,7 @@ def main():
                 g.kill()
                 time.sleep(1.0)
     finally:
-        shutil.copyfile(texts + ".bak_presets", texts)
-        os.remove(texts + ".bak_presets")
+        gametexts.restore(kept_texts)
         T.restore()
         for f in os.listdir(T.PH):
             if f.startswith("daily-") or f.startswith("chal"):

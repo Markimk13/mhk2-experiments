@@ -194,7 +194,7 @@ def one(exe, values, seconds, trace=None, cls=5, char=None, phys_off=False):
         r.write(INJECT, struct.pack("<3f", 0.0, 0.0, 0.0))
     finally:
         try:
-            H.kernel32.TerminateProcess(H.open_proc(0x0001), 0)
+            H.stop_game()
         except Exception:
             pass
         time.sleep(1.0)

@@ -147,8 +147,8 @@ def emit_stamp_promote(a):
     # -- phantom karts ------------------------------------------------------------
     # Time trial finish, just before the header of new-phantom.mhk2 is written.
     # The game has filled in version, id, track, class, character and the times,
-    # but bytes 5..31 are still those of the ghost it loaded at the start (with
-    # mhk2_manager: the other driver's name and checksum). esi = header.
+    # but bytes 5..31 are still those of the ghost it loaded at the start (in
+    # files of other programs: a name and a checksum). esi = header.
     a.label("phantom_stamp")
     a.raw("33 C0", "xor         eax,eax")
     for off in range(4, 0x20, 4):
@@ -275,7 +275,7 @@ def emit_names(a):
     # stores the highscore; ecx = menu, [esp+4] = kart). Remember the name for the
     # phantoms of later runs. The phantom of this run is on disk already, without
     # it: write the name into new-phantom.mhk2, and into the track's phantom file
-    # if that is this run and no mhk2_manager checksum covers its header.
+    # if that is this run and no checksum of another program covers its header.
     a.label("name_confirm")
     a.raw("60", "pushad")
     a.raw("8B F1", "mov         esi,ecx")
@@ -311,7 +311,7 @@ def emit_names(a):
     lea_eax(a, "name_pc", STR_NEW_PHANTOM)
     a.call("stamp_file")
     table_entry(a, "94", "edx")
-    a.raw("83 7A 14 00", "cmp         dword ptr [edx+14h],0")        # mhk2_manager's checksum
+    a.raw("83 7A 14 00", "cmp         dword ptr [edx+14h],0")        # another program's checksum
     a.jcc_short("jne", "name_confirm_done")
     a.raw("B9 4C 00 00 00", "mov         ecx,4Ch")                   # track, class, character, four times
     a.label("name_confirm_same")

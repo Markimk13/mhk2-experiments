@@ -31,6 +31,7 @@ import challenge_presets as S
 import challenge_tabs as TB
 import classtest as C
 import doc_shots as D
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import pause_look as PL
@@ -869,8 +870,7 @@ def mouse(g, out):
 def main():
     build, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    game_texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(game_texts, game_texts + ".bak_lv")
+    kept_texts = {}
 
     def use(folder):
         """The test game is this build from now on."""
@@ -879,7 +879,7 @@ def main():
             LAB.update(F.labels(folder))
         subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(C.__file__)), "prep_class5.py"), os.path.join(folder, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"],
                        check=True, stdout=subprocess.DEVNULL)
-        shutil.copyfile(os.path.join(folder, "data", "MK2", "text-20.csv"), game_texts)
+        kept_texts.update({**gametexts.install(folder, T.GAME), **kept_texts})      # (what was there first stays)
     LAB_BUILD[:] = [build]
     use(build)
     runs = []
@@ -917,8 +917,7 @@ def main():
                 g.kill()
                 time.sleep(1.0)
     finally:
-        shutil.copyfile(game_texts + ".bak_lv", game_texts)
-        os.remove(game_texts + ".bak_lv")
+        gametexts.restore(kept_texts)
         T.restore()
     bad = [n for n, ok in F.results if not ok]
     print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))

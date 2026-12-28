@@ -14,7 +14,6 @@ On each page: every item that a player can select and that is grey is listed wit
 Writes <out dir>/grey.txt: every grey entry with its page and whether it takes the focus. Ends with RESULT ok or FAIL."""
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -22,6 +21,7 @@ import time
 
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.environ.get("MHK2_TOOLS") or _here)
+import gametexts
 import menu_markers as M    # noqa: E402
 
 F, C, D, G, P, T, PL = M.F, M.C, M.D, M.G, M.P, M.T, M.PL
@@ -59,7 +59,7 @@ def sel(g, menu, to=None):
     if to is not None:
         g.write(menu + 0x148, struct.pack("<i", to))
         time.sleep(0.06)
-    return struct.unpack("<i", g.read(menu + 0x148, 4))[0]
+    return C.steady(lambda: struct.unpack("<i", g.read(menu + 0x148, 4))[0])
 
 
 def nav(g, menu, key):
@@ -332,18 +332,12 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     subprocess.run([sys.executable, os.path.join(M.TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), M.EXE, "60", "--mouse"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    keep = texts + ".bak_grey"
-    shutil.copyfile(texts, keep)
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
-    for line in open(texts, encoding="cp1252"):
-        m = re.match(r"\s*\"?(\d+)\"?[;,\t]\s*(.*)", line)
-        if m:
-            n, text = int(m.group(1)), plain(m.group(2).strip('"; \r\n').split('";"')[0])
-            if P.TXT_TAB0 <= n < P.TXT_TAB0 + 4 or P.TXT_CH_TAB <= n < P.TXT_CH_TAB + 4 or P.TXT_MODE_PLAYERS_OFF <= n < P.TXT_MODE_PLAYERS_OFF + 2:
-                TAB_NAMES.add(text)
-            if n == P.TXT_BACK:
-                WAY_OUT.add(text)
+    kept_texts = gametexts.install(build, T.GAME)
+    for n, text in gametexts.read(build).items():
+        if P.TXT_TAB0 <= n < P.TXT_TAB0 + 4 or P.TXT_CH_TAB <= n < P.TXT_CH_TAB + 4 or P.TXT_MODE_PLAYERS_OFF <= n < P.TXT_MODE_PLAYERS_OFF + 2:
+            TAB_NAMES.add(plain(text))
+        if n == P.TXT_BACK:
+            WAY_OUT.add(plain(text))
     print("tabs %s, way out %s" % (sorted(TAB_NAMES), sorted(WAY_OUT)))
     try:
         for part in sys.argv[3:] or list(PARTS):
@@ -359,7 +353,7 @@ def main():
                     g.kill()
                     time.sleep(1.0)
     finally:
-        shutil.copyfile(keep, texts)
+        gametexts.restore(kept_texts)
         T.restore()
     with open(os.path.join(OUT, "grey_%s.txt" % "_".join(sys.argv[3:] or ["all"])), "w", encoding="utf-8") as f:
         for (state, text, on), (name, typ) in sorted(seen.items()):

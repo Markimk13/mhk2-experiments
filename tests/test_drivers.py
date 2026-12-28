@@ -12,7 +12,7 @@ EXE = helpers.original_exe()
 
 class Store(unittest.TestCase):
     def test_names(self):
-        """No name is one that another tool or the patch takes for something else: mhk2_manager reads every "phantom-" file."""
+        """No name is one that another tool or the patch takes for something else ("phantom-": the tracks' phantoms)."""
         names = [C.STR_DR_FILE, C.STR_DR_FMT % (800000, 19, 6), C.STR_DR_CUR % 6]
         self.assertEqual(len(set(names)), 3)
         for name in names:
@@ -30,7 +30,7 @@ class Store(unittest.TestCase):
 
 class TimeTrial(unittest.TestCase):
     def test_names(self):
-        """A file per class or preset, track and driver; mhk2_manager reads every "phantom-" file."""
+        """A file per class or preset, track and driver; none begins with "phantom-", the prefix of the tracks' phantoms."""
         names = [C.TT_OWN_FMT % (c, t, d) for c in range(1, 7) for t in range(1, 9) for d in range(C.CHARS)]
         names += [C.TT_OWN_PRESET_FMT % (s, t, d) for s in C.PH_SLUGS for t in range(1, 9) for d in range(C.CHARS)]
         self.assertEqual(len(set(names)), len(names))
@@ -45,7 +45,7 @@ class TimeTrial(unittest.TestCase):
         self.assertLessEqual(last, 346)                             # (the last of the game's rows is at 345)
         self.assertEqual([c - 1 for c in C.HS_ORDER if 5 < c < C.HS_OTHER and c - 1 not in C.HS_PRESETS], [])
         for lang in ("de", "en"):
-            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            texts = dict(text_overrides(lang, "1.14"))
             self.assertNotEqual(texts[C.TXT_HS_VIEW], texts[C.TXT_HS_VIEW + 1])
 
     @unittest.skipUnless(EXE, "no original exe on this PC (sandbox/local.json)")
@@ -74,7 +74,7 @@ class TimeTrial(unittest.TestCase):
 class Line(unittest.TestCase):
     def test_texts(self):
         for lang in ("de", "en"):
-            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            texts = dict(text_overrides(lang, "1.14"))
             rows = [texts[C.TXT_DR_HUD + k] for k in range(C.CHARS)]
             self.assertEqual(len(set(rows)), C.CHARS)
             for row in rows:

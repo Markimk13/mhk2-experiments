@@ -8,7 +8,7 @@ Tempo of 200 %, say) is left in settings.dat for the next. Calls with different 
 the same time, three at most: each takes its own game folder.
 
 <build dir>: a patcher output. The tool makes a test build of it (prep_class5.py) in a free game
-folder, puts the build's text-20.csv there, and restores the fixtures before and after.
+folder, puts the build's text files there, and restores the fixtures before and after.
 
 Steps (pictures in <out dir>):
 1. Page 16h ("Bestzeiten"): item 3 is "Statistik" (y 400), item 7 "Zurück". "Statistik" opens
@@ -38,7 +38,6 @@ power-ups in the race with computer karts).
 import ctypes
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -48,6 +47,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import challenge_flow as F
 import classtest as C
+import gametexts
 import ghostlib as G
 import ghosttest as T
 
@@ -889,17 +889,14 @@ def main():
     exe = os.path.join(T.GAME, "st_test.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_st")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     try:
         for name in parts:
             T.restore()
             PARTS[name](exe, out)
             time.sleep(1.0)
     finally:
-        shutil.copyfile(texts + ".bak_st", texts)
-        os.remove(texts + ".bak_st")
+        gametexts.restore(kept_texts)
         T.restore()
     bad = [n for n, ok in F.results if not ok]
     print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))

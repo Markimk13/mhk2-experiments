@@ -2,9 +2,8 @@
 
 Double-click this file (it needs Python 3; video and sound also need ffmpeg). The settings come
 from the list SETTINGS in race_recorder.py, so a setting added there shows up here by itself. The
-last choices are kept in recorder.json beside this file. Texts follow the game's patch texts
-(data\\MK2\\text-20.csv: the German or the English release); without them, German when Windows is
-German, otherwise English. In the release zip this file lies in recordings\\ of the game folder and records
+last choices are kept in recorder.json beside this file. The texts are in the language
+set in the game (settings.dat); without that setting German when Windows is German, otherwise English. In the release zip this file lies in recordings\\ of the game folder and records
 into that folder: videos into video\\ (with video and sound, each one .mkv with the sound), the
 race data into data\\.
 
@@ -32,16 +31,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import race_recorder as R  # noqa: E402
 
 def game_language():
-    """The language of the game's patch texts (data\\MK2\\text-20.csv beside recordings\\: text 222 is
-    "Aus" in German, "Off" in English); without that file the language of Windows."""
-    csv = os.path.join(os.path.dirname(R.DEFAULT_OUT), "data", "MK2", "text-20.csv")
-    try:
-        with open(csv, encoding="cp1252") as f:
-            for line in f:
-                if line.startswith("222;"):
-                    return "en" if line[4:].strip().lower() == "off" else "de"
-    except OSError:
-        pass
+    """The language set in the game (settings.dat beside recordings\\), else that of Windows; the window has German and English."""
+    lang = R.set_language(os.path.join(os.path.dirname(R.DEFAULT_OUT), "settings.dat"))
+    if lang:
+        return "de" if lang == "de" else "en"
     return "de" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x07 else "en"
 
 

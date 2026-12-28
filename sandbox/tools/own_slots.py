@@ -25,6 +25,7 @@ for _p in (os.environ.get("MHK2_TOOLS"), _here, os.path.join(os.getcwd(), "sandb
         break
 
 import classtest as C   # noqa: E402
+import gametexts   # noqa: E402
 
 P = C.P
 GREEN = "120 230 120"
@@ -119,7 +120,7 @@ def start(kind, exe=None, restore=True):
 
 def lines():
     from mhk2patch.texts import text_overrides
-    return {k: C.plain(v) for k, v in text_overrides("en" if "en" in os.path.basename(C.GAME) else "de", lines_only=True)}
+    return {k: C.plain(v) for k, v in text_overrides(gametexts.language(C.GAME))}
 
 
 def go(g, page):

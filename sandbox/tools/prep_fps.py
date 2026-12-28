@@ -49,6 +49,29 @@ def autonomous(d):
         patch(d, call_va, old.hex(" "), b"\xE8" + struct.pack("<i", stub_va - (call_va + 5)))
     no_activation(d)
     command_slot(d)
+    crash_note(d)
+
+
+def crash_note(d):
+    """Test-only: a crash leaves its place behind. Windows logs no crash of a test build (seen 2026-12-28:
+    a call of a bad address, no event, no dump). The entry point sets an exception filter; it writes the address of
+    the EXCEPTION_POINTERS to CRASH_VA and waits 3 s, in which focusguard.py reads the registers and the stack. Then
+    the game ends with the exception's code, as without it."""
+    def dw(v):
+        return struct.pack("<I", v)
+
+    pe = struct.unpack_from("<I", d, 0x3C)[0]
+    entry = BASE + struct.unpack_from("<I", d, pe + 40)[0]
+    flt = b"\x8B\x44\x24\x04" + b"\xA3" + dw(CRASH_VA)          # mov eax,[esp+4] ; mov [CRASH],eax
+    flt += b"\x68" + dw(3000) + b"\xFF\x15" + dw(0x005952C8)     # push 3000 ; call [Sleep]
+    flt += b"\xB8" + dw(1) + b"\xC2\x04\x00"                    # mov eax,1 (end the process) ; ret 4
+    start = b"\x68" + dw(FILTER_VA) + b"\xFF\x15" + dw(0x005952F4)     # push filter ; call [SetUnhandledExceptionFilter]
+    start += b"\xE9" + struct.pack("<i", entry - (FILTER_VA + len(flt) + len(start) + 5))
+    code = flt + start
+    o = FILTER_VA - BASE
+    assert len(code) <= 0x40 and not any(d[o:o + 0x40]), "crash filter space is not free"
+    d[o:o + len(code)] = code
+    struct.pack_into("<I", d, pe + 40, FILTER_VA + len(flt) - BASE)
 
 
 def no_activation(d):
@@ -164,6 +187,8 @@ FRAME_CALL_VA = 0x00472ED7     # a call the frame loop makes once per frame ...
 FRAME_CALL_TARGET = 0x0043ACC0  # ... to this function
 RSRC_RVA, RSRC_OFF = 0x00486000, 0x001EA000   # the resource section: rva and file offset
 CALL_VA = 0x00884F60       # function, ecx, nargs, 6 args, result (zero-initialised, writable)
+CRASH_VA = 0x00884FEC      # EXCEPTION_POINTERS of a crash (crash_note), zero-initialised
+FILTER_VA = 0x00593FC0     # the exception filter and the new entry point; the last unused bytes behind the code
 HANDBACK_VA = 0x00884F90   # window that should get the foreground back
 
 

@@ -6,7 +6,6 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
-from .ops import ins
 
 
 def champ_step(a, frm, to, label):               # from item `frm`: the game steps on from `to`

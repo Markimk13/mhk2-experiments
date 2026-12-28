@@ -67,7 +67,7 @@ def leave_menu(exe):
 
 def kill():
     if H.alive():
-        H.kernel32.TerminateProcess(H.open_proc(0x0001), 0)
+        H.stop_game()
     time.sleep(1.0)
 
 

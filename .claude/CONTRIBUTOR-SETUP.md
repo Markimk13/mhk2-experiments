@@ -18,8 +18,7 @@ Then run:
 py tools\patch_200cc.py "<original MHK2-XXL.exe>" out
 ```
 
-The command writes `out\MHK2-XXL.exe` and `out\data\MK2\text-20.csv`. `--lang en` writes the
-English texts.
+The command writes `out\MHK2-XXL.exe` and the texts in `out\data\MK2`: `text-de.csv` and `text-en.csv`.
 
 ## Set up the sandbox for tests
 
@@ -37,7 +36,6 @@ Some tools need more programs. You do not need them for the other tools:
 
 | Program | Used by |
 | --- | --- |
-| A JDK 9 or newer | `ManagerCheck.java`, `build_manager_jar.py` (this one also needs a checkout of [mhk2_manager](https://github.com/Markimk13/mhk2_manager) next to this repository) |
 | [ffmpeg](https://ffmpeg.org/) | `race_recorder.py --video` / `--audio`, `cut_video.py`, `video_scenes.py` |
 
 ## English game data (optional)

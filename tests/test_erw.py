@@ -52,7 +52,7 @@ class Erw(unittest.TestCase):
         self.assertEqual(erw_parts(True, 0, 10, rows, more), ["Karts 20", 0])        # "Geändert": own values of "Fahrer"
 
     def test_line(self):
-        t = dict(text_overrides("de", lines_only=True))
+        t = dict(text_overrides("de"))
         plain = lambda *args, **kw: re.sub("</?color[^>]*>", "", erw_line(t, *args, **kw))
         many = ["Tempo 120 %", "verbessert 3", "Karts 49", "ganz hinten"]
         self.assertEqual(erw_line(t, ["Karts 9"], ["Spezial 50 %"]),
@@ -72,7 +72,7 @@ class Erw(unittest.TestCase):
         for lang, none, no_count in (
                 ("de", "Keine eigenen Einstellungen", "Zählt in den Bestenlisten als Standard"),
                 ("en", "No custom settings", "Counts as default in the highscore lists")):
-            t = dict(text_overrides(lang, lines_only=True))
+            t = dict(text_overrides(lang))
             line = lambda *args, **kw: erw_line(t, *args, **kw).split("<br>")
             none, no_count = (K.DESC_GREY % text for text in (none, no_count))
             self.assertEqual(line(custom=False), [none])
@@ -86,7 +86,7 @@ class Erw(unittest.TestCase):
     def test_pause(self):
         """The same lines on the pause page: a gap above them, the volumes and buttons lower for each."""
         for lang in ("de", "en"):
-            t = dict(text_overrides(lang, lines_only=True))
+            t = dict(text_overrides(lang))
             for k, scale in zip(K.TXT_PAUSE_LINES, ("0.5", "0.6")):
                 self.assertEqual(t[k] % "x", PAUSE_GAP + "<scale %s><br>x</scale>" % scale)
         self.assertEqual(K.PAUSE_LINES, K.CHAMP_LINES - 1)            # (without "Tuning")
@@ -103,14 +103,14 @@ class Erw(unittest.TestCase):
         self.assertEqual(erw_wrap("a" * 40 + " 200 %, " + "b" * 40), "a" * 40 + " 200 %,<br>" + "b" * 40)
 
     def test_changes(self):
-        t = dict(text_overrides("de", lines_only=True))
+        t = dict(text_overrides("de"))
         moon = dict(K.TUNE_PRESETS)["Mondfahrt"]
         joined = lambda *args, **kw: "".join(changes_tune(t, *args, **kw))
         self.assertEqual(joined(moon), "Übersetzung 1.55, Schwerkraft 25 %, Motorkraft 200 %")      # the strongest first
         self.assertEqual(joined([155, 300] + list(moon[2:]), base=moon), "Motorkraft 300 %")        # "Mondfahrt (geändert)"
 
     def test_changed_chars(self):
-        t = dict(text_overrides("de", lines_only=True))
+        t = dict(text_overrides("de"))
         row = lambda first, c: first - K.ROW_CHAR_TEMPO + c
 
         def text(changed=(), entry=K.CHARS_STD, base=None):
@@ -134,7 +134,7 @@ class Erw(unittest.TestCase):
         self.assertEqual(text({3: K.OPP_STANDARD, 10: 0}, 4, 4), "Pumpkin: Tempo Standard, nicht verbessert")
 
     def test_changed_items(self):
-        t = dict(text_overrides("de", lines_only=True))
+        t = dict(text_overrides("de"))
         cell = lambda c, i: K.ITEM_CELLS.index((c, i))
 
         def text(changed=(), entry=K.ITEMS_STD, base=None, block=bytes(K.VAR_BLOCK)):
@@ -173,7 +173,7 @@ class Erw(unittest.TestCase):
     def test_rows_fit(self):
         # up to five lines of at most 82 characters (8.1 pixels each of the 688 at scale 0.55), whole entries
         for lang in ("de", "en"):
-            t = dict(text_overrides(lang, lines_only=True))
+            t = dict(text_overrides(lang))
             rows = [erw_row(t, changes=changes_tune(t, values))
                     for n, (_, values) in enumerate(K.TUNE_PRESETS)]
             rows.append(erw_row(t, changes=changes_tune(t, [399] * 8)))
@@ -211,7 +211,7 @@ class Erw(unittest.TestCase):
         # under the rows of "Gegner" is room for five lines: random characters, the rows' explanations
         rnd = random.Random(1)
         for lang in ("de", "en"):
-            t = dict(text_overrides(lang, lines_only=True))
+            t = dict(text_overrides(lang))
             for _ in range(500):
                 v = [rnd.choice(K.TEMPO_STEPS) for _ in range(7)] + [rnd.randrange(2) for _ in range(7)] + [1] * 7
                 v += [K.char_size_pack(rnd.randrange(5, 21) * 10, rnd.choice((0, 0, 50, 200))) for _ in range(8)]
@@ -242,9 +242,9 @@ class Erw(unittest.TestCase):
                 self.assertGreaterEqual(min(values), K.KARTS_MIN_2P)   # never "Zufall", two players fit
 
     def test_texts(self):
-        t = dict(text_overrides("de", lines_only=True))
-        for lang in ("de", "en"):                                       # text-20.csv splits at ";"
-            for k, v in text_overrides(lang, lines_only=True):
+        t = dict(text_overrides("de"))
+        for lang in ("de", "en"):                                       # a text file splits at ";"
+            for k, v in text_overrides(lang):
                 if K.TXT_ERW_BUTTON <= k <= K.TXT_CHG_LAST:
                     self.assertNotIn(";", v, (lang, k))
 

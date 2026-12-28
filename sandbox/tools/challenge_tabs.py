@@ -5,7 +5,7 @@ usage: challenge_tabs.py <build dir> <out dir>
 
 <build dir>: a patcher output (German or English texts; the checks read no words). The tool makes a
 test build of it with the simulated mouse (prep_class5.py --mouse) in a free game folder, puts the
-build's text-20.csv there, writes the list of saved challenges of doc_shots.py, and restores the
+build's text files there, writes the list of saved challenges of doc_shots.py, and restores the
 fixtures before and after.
 
 Steps (pictures in <out dir>):
@@ -34,7 +34,6 @@ Steps (pictures in <out dir>):
 Only some steps: challenge_tabs.py <build dir> <out dir> stay|pages|empty (step 7, not in the run without a word)|enter|enter0
 """
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -45,6 +44,7 @@ sys.path.insert(0, HERE)
 import challenge_flow as F
 import classtest as C
 import doc_shots as D
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import optest as O
@@ -93,7 +93,10 @@ MOUSE_SET = 0x00460440                      # ... and that of the mouse buttons
 def slot(g, func, ecx, *args):
     g.write(CALL_VA + 4, struct.pack("<II%di" % len(args), ecx, len(args), *args))
     g.write(CALL_VA, struct.pack("<I", func))
+    t0 = time.time()
     while g.u32(CALL_VA):
+        if time.time() - t0 > 30:
+            raise SystemExit("the game's frame loop stands still: the call of %08X waits for 30 s" % func)
         time.sleep(0.001)
     return g.u32(CALL_VA + 0x24)
 
@@ -106,7 +109,10 @@ def real_press(g, what, hold=0.1):
     va = 0x400000 + PC.MOD_RVA + at - PC.MOD_OFF
     g.write(va + 1, struct.pack("<i", PC.INPUT_READ - (va + 5)))
     if what == "mouse":
+        # up first, one frame long: the game never sets the state of the buttons at its start (it holds what lay in that memory), and
+        # without a real mouse over the window the first click was none when "left" happened to be set
         dev = slot(g, P.MOUSE_INSTANCE, 0)
+        slot(g, MOUSE_SET, dev, -1, -1, 0)
         slot(g, MOUSE_SET, dev, -1, -1, 1)
         time.sleep(hold)
         slot(g, MOUSE_SET, dev, -1, -1, 0)
@@ -639,9 +645,7 @@ def main():
     exe = C.MOUSE_EXE
     subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(C.__file__)), "prep_class5.py"),
                     os.path.join(build, "MHK2-XXL.exe"), exe, "60", "--mouse"], check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_tabs")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     T.restore()
     with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
         for e in () if what in ("empty", "enter0") else D.SAVED:
@@ -652,8 +656,7 @@ def main():
     finally:
         g.kill()
         time.sleep(1.0)
-        shutil.copyfile(texts + ".bak_tabs", texts)
-        os.remove(texts + ".bak_tabs")
+        gametexts.restore(kept_texts)
         T.restore()
         for f in os.listdir(T.PH):
             if f.startswith("daily-") or f.startswith("chal-"):

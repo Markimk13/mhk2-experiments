@@ -103,6 +103,7 @@ sys.path.insert(0, HERE)                 # procaudio.py lies next to this file
 # In the release zip the recorder lies in <game folder>\recordings and records into its own folder:
 # videos into video\, the race data into data\ (DATA_SUB), the window's choices beside the scripts.
 DEFAULT_OUT = HERE
+LANGUAGE_AT = 0x2BE4            # settings.dat: the language set in the game (the patcher's LANG_MARK - 4): its two letters, then "LG"
 DATA_SUB = "data"
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 u32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -181,6 +182,17 @@ class PE32(ctypes.Structure):
                 ("th32DefaultHeapID", ctypes.c_void_p), ("th32ModuleID", W.DWORD), ("cntThreads", W.DWORD),
                 ("th32ParentProcessID", W.DWORD), ("pcPriClassBase", ctypes.c_long), ("dwFlags", W.DWORD),
                 ("szExeFile", ctypes.c_char * 260)]
+
+
+def set_language(settings):
+    """The language set in the game, two letters, out of its settings.dat; None: not set (the game takes that of Windows)."""
+    try:
+        with open(settings, "rb") as f:
+            f.seek(LANGUAGE_AT)
+            second, first, mark = struct.unpack("<cc2s", f.read(4))
+    except (OSError, struct.error):
+        return None
+    return (first + second).decode("ascii", "replace") if mark == b"LG" else None
 
 
 def exe_path(pid):

@@ -83,7 +83,7 @@ RW_FRAME_ROTATE = 0x0053B800
 FRAME_COPY = 0x00491EF0        # cdecl (frame, from): the modelling matrix copied, RwFrameUpdateObjects
 KSIZE_MASS_SITE = 0x00436D94   # Car load: "call 0x4D5A40" (mass and inertia from the geometry)
 BODY_MASS = 0x004D5A40         # cdecl (body, mass, 1): mass properties from the body's geometry
-AGG_BOUND = 0x004D36A0         # cdecl (aggregate): its bound, cached in the aggregate
+# (0x4D36A0, cdecl (aggregate): its bound, cached in the aggregate)
 RW_FRAME_SCALE = 0x0053B6C0    # RwFrame* RwFrameScale(RwFrame*, const RwV3d*, combine) (cdecl; RwMatrixScale 0x53A620,
                                # combine 1 = preconcat; 0x53B760 is RwFrameTransform, 0x53B620 RwFrameTranslate)
 CAR_MODEL, CAR_MODEL_LOD, CAR_LOD_FLAG = 0x1C0, 0x1C4, 0x34C
@@ -304,7 +304,7 @@ IMP_WSPRINTF = 0x00595374
 #   +00 char[20h] version ("V1.0")       +4C track (1..8)    +58 total time
 #   +28 char[20h] id of the PC it is from   +50 class (0..4)    +5C three lap times
 #                                           +54 character
-# mhk2_manager keeps the player's name in bytes 8..19 and its checksum in 20..31.
+# The player's name is in bytes 8..19; other programs can keep a checksum in 20..31.
 PHANTOM_SIZE = 0x6C
 PHANTOM_NAME = 8
 PHANTOM_NAME_LEN = 12
@@ -326,8 +326,7 @@ NAME_MARK = 0x454D414E         # "NAME"
 # hands it frames i-2..i+1, so the kart showed frame i-1 at t = 0: one frame (about 0.2 s)
 # behind its own clock. The patch starts the four at i-1 (PHANTOM_SPLINE_FIRST): i-1..i+2,
 # from frame i to frame i+1. The angles were always right (linear from frame i to i+1).
-PHANTOM_FRAMES = 0x80
-PHANTOM_FRAME_SIZE = 22
+# (The frames start at +80h of the file, 22 bytes each.)
 PHANTOM_SPLINE_VA = 0x0043D2A5          # mov edi,<first frame of the four>
 PHANTOM_SPLINE_FIRST_STOCK = -2
 PHANTOM_SPLINE_FIRST = -1
@@ -346,7 +345,7 @@ PHANTOM_FINDER_ZERO = 0x0043B950        # test ah,44h (the stock end: clock 0 or
 PHANTOM_REFLECT_VA = 0x0043D300         # add ebp,0Ch; push 0 (the four points of mode 5 are read)
 PHANTOM_REFLECT_ORIG = "83 C5 0C 6A 00"
 V11_FILE = b"data\\mk2\\level01\\objects\\collision_border.dff\0"
-V11_FILE_SIZE = 29772          # 42004 in V1.0 (the manager's TODO.txt names the same file)
+V11_FILE_SIZE = 29772          # 42004 in V1.0
 
 # --- "60 FPS physics" switch ---------------------------------------------------
 # Stored in the three padding bytes behind the bool at GameParameters+4Ch, which

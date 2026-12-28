@@ -10,6 +10,7 @@ usage: size_probe.py <build dir> <out dir> [track] [secs]
    box (car y - box y) at that frame."""
 import math, os, struct, subprocess, sys, time
 TOOLS = os.environ["MHK2_TOOLS"]; sys.path.insert(0, TOOLS)
+import classtest as C
 import kart_size_test as K
 import stats_test as S
 import e2e_race as E
@@ -20,7 +21,7 @@ build, outdir = argv[0], argv[1]
 track = int(argv[2]) if len(argv) > 2 else 3
 secs = float(argv[3]) if len(argv) > 3 else 60
 os.makedirs(outdir, exist_ok=True)
-os.environ["E2E_PLANNERS"] = "8D2000"
+os.environ["E2E_PLANNERS"] = "%X" % C.km_field("km_planners", os.path.join(build, "MHK2-XXL.exe"))
 exe = os.path.join(T.GAME, "ks_test.exe")
 subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"], check=True, stdout=subprocess.DEVNULL)
 T.restore()

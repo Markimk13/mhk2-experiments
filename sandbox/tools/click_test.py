@@ -5,7 +5,7 @@ usage: click_test.py <build dir> <out dir>
 
 <build dir>: a patcher output. The tool makes a test build of it (prep_class5.py, whose
 select_peek lets the patch's look at "menu select" see the test's one-shot key) in a free game
-folder, puts the build's text-20.csv there, and restores the fixtures before and after.
+folder, puts the build's text files there, and restores the fixtures before and after.
 
 The game runs muted; the checks count instead: CLK_N counts every find of "MENU_click" or
 "MENU_toggle" (the game's and the patch's), CLK_OWN the clicks the patch added.
@@ -19,7 +19,6 @@ The game runs muted; the checks count instead: CLK_N counts every find of "MENU_
    only, no click added (a second select puts it back).
 """
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -28,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import challenge_flow as F
 import classtest as C
+import gametexts
 import ghostlib as G
 import ghosttest as T
 
@@ -85,8 +85,8 @@ def run(g, out):
     # 5. an arrow item
     g.page(1)
     time.sleep(0.6)
-    got = pressed(g, 7)
-    got2 = pressed(g, 7)
+    got = pressed(g, P.OPTIONS_ITEM_UNLOCK)
+    got2 = pressed(g, P.OPTIONS_ITEM_UNLOCK)
     check("settings: select on the switch 'Alles freigeschaltet' plays the toggle only, twice",
           (got, got2) == ((1, 0), (1, 0)), "%r %r" % (got, got2))
     g.page(0)
@@ -99,9 +99,7 @@ def main():
     exe = os.path.join(T.GAME, "click_test.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_click")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     T.restore()
     g = G.Game(exe)
     try:
@@ -109,8 +107,7 @@ def main():
     finally:
         g.kill()
         time.sleep(1.0)
-        shutil.copyfile(texts + ".bak_click", texts)
-        os.remove(texts + ".bak_click")
+        gametexts.restore(kept_texts)
         T.restore()
     bad = [n for n, ok in F.results if not ok]
     print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))

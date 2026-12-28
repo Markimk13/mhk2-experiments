@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import gameslot     # noqa: E402
 import ghosttest as T   # noqa: E402
+import harness as H     # noqa: E402
 
 u32 = ctypes.WinDLL("user32")
 WM_CLOSE = 0x0010
@@ -79,7 +80,7 @@ def run_once(build, tag):
         p.wait(30)
         t_close = time.perf_counter() - t1
     except subprocess.TimeoutExpired:
-        p.kill()
+        H.kernel32.TerminateProcess(int(p._handle), H.STOP_CODE)
         p.wait()
         t_close = None
     return t_start, t_close

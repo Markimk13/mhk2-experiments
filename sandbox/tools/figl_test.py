@@ -5,7 +5,7 @@ title, an edit -> "Geändert", the championship page's line, the
 conversion of a save of 1.14-pre24..pre40 (the preset in "Pro Fahrer"). Pictures of each page.
 
 usage: figl_test.py <out dir> [look]   (look: only the pictures; MHK2_GAME=game_en for English, with
-the build's ghost_new.exe and English text-20.csv in game_en; MHK2_TOOLS = the tools folder when the
+the build's ghost_new.exe in game_en; MHK2_TOOLS = the tools folder when the
 script is not in it)"""
 import os
 import re
@@ -20,6 +20,7 @@ for _p in (os.environ.get("MHK2_TOOLS"), _here, os.path.join(os.getcwd(), "sandb
         break
 
 import classtest as C   # noqa: E402
+import gametexts   # noqa: E402
 
 P = C.P
 FAILS = []
@@ -50,8 +51,8 @@ def preset(g):
 
 def lines():
     from mhk2patch.texts import text_overrides
-    lang = "en" if "en" in os.path.basename(C.GAME) else "de"
-    return {k: C.plain(v) for k, v in text_overrides(lang, lines_only=True)}
+    lang = gametexts.language(C.GAME)
+    return {k: C.plain(v) for k, v in text_overrides(lang)}
 
 
 def main(out, look=False):
@@ -151,7 +152,7 @@ def main(out, look=False):
         C.set_i32(g, P.CHARS_PRESET_VALUE, P.CHARS_PROS)
         g.page(C.PAGE_OPP)
         time.sleep(0.6)
-        line = [x for x in texts(g) if "Für den Erfolg Profis" in x]
+        line = [x for x in texts(g) if P.TEXTS[gametexts.language(C.GAME)]["figl_info"]["cp_pros"].split("<br>")[1] in x]
         check("the text of the tab 'Gegner': what 'Profis' does", (g.menu_state(), len(line)), (C.PAGE_OPP, 1))
         g.shot(os.path.join(out, "champ_profis.png"))
         # a save of 1.14-pre24..pre40: "Pro Fahrer" = 3 (Rivale), Moorfrosch off, Pumpkin 150 %

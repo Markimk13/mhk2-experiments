@@ -33,8 +33,10 @@ paths:
 
 | Module | Content |
 | --- | --- |
-| `consts/` | Every constant: addresses in the game, offsets, the patch's fields in `settings.dat` and in memory, text ids, page layouts. Eight modules in this order: `tuning`, `challenges`, `presets`, `levels` (the table of the 50 levels), `extras`, `game`, `traps` (the traps of two players), `menu`. Each can use the modules before it. |
-| `texts.py` | `TEXTS` (German and English) and `text_overrides()`, the content of `text-20.csv` |
+| `consts/` | Every constant: addresses in the game, offsets, the patch's fields in `settings.dat` and in memory, text ids, page layouts. Eight modules in this order: `tuning`, `challenges`, `presets`, `levels` (the table of the 48 levels), `extras`, `game`, `traps` (the traps of two players), `menu`. Each can use the modules before it. |
+| `texts.py` | `TEXTS` (German and English) and `text_overrides()`, the patch's texts. A new text goes into both languages. |
+| `game_texts.py` | The game's own texts in the patch's own words (never the game's wording: public repository) and `text_file()`, the content of `text-de.csv` and `text-en.csv` |
+| `text_check.py` | The checks of a language file: the buffers, placeholders, tags, the fonts' characters |
 | `model.py` | What the game computes with the patch's code, in Python: *Am Limit*, the top speed, a challenge's draw and medals. The tests compare the game with these functions. |
 | `asm.py` | `Asm` (instruction bytes with their listing text, labels, branches), `_le`, `_imm`, `emit_table` |
 | `payload/` | The new code of the section `.mod200`, one module per feature. `payload/ops.py` has `ins(a, "mov eax,[ebx]; jne label", ...)`, a short way to write instructions (`jne. label` is a near jump); its listing goes through the same dumpbin check. `payload/__init__.py` has `build_payload` and the list of the modules. The section grows with the code (`section_size()` in `consts/tuning.py`: the code rounded up to 4 KB); no size to raise by hand. |

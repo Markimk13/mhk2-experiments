@@ -1,7 +1,6 @@
 """Pictures and checks of "Liegezeit" (#43 point 4) without a race: the conversion of a point-3 save
 (ITM3), the page "Items" with "Pro Item" on, the list, the pages with the row "Liegezeit". Belongs in
-sandbox/tools/. MHK2_GAME=game_en (with the build's ghost_new.exe and an English
-text-20.csv) for the English pages. usage: items_life_look.py <out dir>
+sandbox/tools/. MHK2_GAME=game_en (with the build's ghost_new.exe) for the English pages. usage: items_life_look.py <out dir>
 
 1. Before the start, settings.dat gets a save as point 3's builds wrote it: ITEM, "Pro Item" on, the
    cells of "Chaos" with 77 in the three cells of "Liegezeit" and in the three own ones of entry 56
@@ -24,9 +23,10 @@ if not os.path.exists(os.path.join(TOOLS, "classtest.py")):
     TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
 import classtest as C
+import gametexts   # noqa: E402
 
 P = C.P
-LANG = "en" if os.path.basename(os.path.normpath(C.GAME)).lower().endswith("_en") else "de"
+LANG = gametexts.language(C.GAME)
 N = len(P.ITEM_CELLS)
 LIFE0 = P.ITEM_CELL_LIFE0
 GARBAGE = 77

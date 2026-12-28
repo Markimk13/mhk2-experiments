@@ -11,7 +11,6 @@ names   pictures of the line with each driver, with and without gold.
 old     files of the build before: the best time belongs to who drove it, the others have none; beaten by another driver it stays that one's.
 """
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -25,6 +24,7 @@ import challenge_presets as S
 import challenge_tabs as TB
 import challenge_times as M
 import classtest as C
+import gametexts
 import ghostlib as G
 import ghosttest as T
 
@@ -356,13 +356,12 @@ def main():
     global OUT
     build, OUT = sys.argv[1:3]
     os.makedirs(OUT, exist_ok=True)
-    game_texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(game_texts, game_texts + ".bak_dr")
+    kept_texts = {}
 
     def use(folder):
         F.use_words(folder)
         subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(folder, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"], check=True, stdout=subprocess.DEVNULL)
-        shutil.copyfile(os.path.join(folder, "data", "MK2", "text-20.csv"), game_texts)
+        kept_texts.update({**gametexts.install(folder, T.GAME), **kept_texts})      # (what was there first stays)
     use(build)
     runs = []
     for part in sys.argv[3:] or ("random", "save", "level", "month", "names"):
@@ -389,8 +388,7 @@ def main():
                 g.kill()
                 time.sleep(1.0)
     finally:
-        shutil.copyfile(game_texts + ".bak_dr", game_texts)
-        os.remove(game_texts + ".bak_dr")
+        gametexts.restore(kept_texts)
         for f in os.listdir(T.PH):
             if f.startswith(("driver", "chal", "level", "month")):
                 os.remove(os.path.join(T.PH, f))

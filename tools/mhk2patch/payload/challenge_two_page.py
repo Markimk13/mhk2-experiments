@@ -11,7 +11,7 @@ from .common import *
 from .items_list import f32
 from .ops import at, ins
 
-PLAYER, ID = 44, 48                              # two more dwords of the frame
+ID = 48                                          # one more dword of the frame (44 is free)
 
 
 def time_row(a, name, y):

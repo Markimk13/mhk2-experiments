@@ -4,8 +4,8 @@ usage: driver_trial.py <build dir> <out dir> [rules] [imported] [names] [timing]
 
 rules     the own file after each finish: a first run, a slower and a faster one, another driver who beats the best and one who does not; the own time and
           the cars of the next try and of the next race; the build before's own phantom goes to its driver
-imported  a phantom of somebody else is raced and beaten: no time of its driver; one with the player's name (mhk2_manager gives it another id) counts
-names     nothing of ours begins like the files that mhk2_manager lists; every class has a file of its own
+imported  a phantom of somebody else is raced and beaten: no time of its driver; one with the player's name (with another id) counts
+names     nothing of ours begins with "phantom-", as the tracks' phantoms do; every class has a file of its own
 timing    both phantoms on their own recording in time, also after restarts (the check of phantom_two.py)
 many      15 races in one game, each with a second try: memory, handles, both phantoms
 preset    the tuning class: the file of a preset
@@ -24,6 +24,7 @@ import challenge_flow as F
 import challenge_levels as L
 import challenge_times as M
 import classtest as C
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import phantom_two as P2
@@ -240,13 +241,11 @@ def main():
     global OUT
     build, OUT = sys.argv[1:3]
     os.makedirs(OUT, exist_ok=True)
-    game_texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(game_texts, game_texts + ".bak_dt")
     F.use_words(build)
     L.LAB.update(F.labels(build))
     DR.OUT = P2.OUT = OUT
     subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"], check=True, stdout=subprocess.DEVNULL)
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), game_texts)
+    kept_texts = gametexts.install(build, T.GAME)
     try:
         for part in sys.argv[3:] or ["rules", "imported", "names", "timing", "preset", "many"]:
             T.restore(tour=True)
@@ -264,8 +263,7 @@ def main():
                 g.kill()
                 time.sleep(1.0)
     finally:
-        shutil.copyfile(game_texts + ".bak_dt", game_texts)
-        os.remove(game_texts + ".bak_dt")
+        gametexts.restore(kept_texts)
         T.restore()
     bad = [n for n, ok in F.results if not ok]
     print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))

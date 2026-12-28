@@ -29,6 +29,7 @@ import challenge_flow as F
 import challenge_tabs as TB
 import classtest as C
 import doc_shots as D
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import prep_ghost as PG
@@ -311,9 +312,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     subprocess.run([sys.executable, os.path.join(os.path.dirname(C.__file__), "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_seeds")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     try:
         for part in sys.argv[3:] or ("draws", "type", "old"):
             for step in (("old", "junk") if part == "old" else (part,)):
@@ -337,8 +336,7 @@ def main():
                     g.kill()
                     time.sleep(1.0)
     finally:
-        shutil.copyfile(texts + ".bak_seeds", texts)
-        os.remove(texts + ".bak_seeds")
+        gametexts.restore(kept_texts)
         T.restore()
     bad = [n for n, ok in F.results if not ok]
     print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))

@@ -1,7 +1,7 @@
 """The best time of each driver in the time trial, with its phantom (1.14, #45): the second phantom and the times in the highscores (driver_list.py).
 
 A track's phantom file and the table of the headers (gp + PHANTOM_TABLE) stay the best over all drivers. Beside each such file every driver has one of
-an own (TT_OWN_FMT, TT_OWN_PRESET_FMT: "own-", for mhk2_manager reads each "phantom-" file); its header has the time and the driver, so nothing else is
+an own (TT_OWN_FMT, TT_OWN_PRESET_FMT: "own-", as "phantom-" is the prefix of the tracks' files); its header has the time and the driver, so nothing else is
 stored. A run that is the driver's best goes there at the finish (tt_run). The phantom that a build before left behind goes to its driver when
 another one is about to beat it, if it is the player's own (tt_mine): an imported one never becomes a time of the player.
 
@@ -36,7 +36,7 @@ def emit_trial(a):
          "tt_time_no:; xor eax,eax; ret")
 
     # Equal: the phantom with the header edi is a run of the player: the id of this PC, or the name that the patch writes into the
-    # player's runs (mhk2_manager gives those another id). Clobbers eax, ecx.
+    # player's runs (those can have another id). Clobbers eax, ecx.
     near(a, f"tt_mine:; push esi; push edi; lea esi,[ebp+{m(MACHINE_ID)}]; add edi,0x28; mov ecx,8")
     ins(a, "tt_mine_id:; mov eax,[esi]; cmp eax,[edi]; jne tt_mine_name; add esi,4; add edi,4; dec ecx; jne tt_mine_id; pop edi; pop esi; ret",
         f"tt_mine_name:; pop edi; push edi; cmp byte [edi+{PHANTOM_NAME}],1; jb tt_mine_no")

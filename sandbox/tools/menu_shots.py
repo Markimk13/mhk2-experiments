@@ -3,13 +3,12 @@ one language (sandbox only; no keyboard, focus or mouse).
 
 usage: menu_shots.py <build dir> <out dir> [name ...]
 
-<build dir>: a patcher output; its text-20.csv goes into the game folder for the run, so a build
-of `--lang en` gives the English texts. MHK2_GAME=game_en takes the English game data (the
+<build dir>: a patcher output; its text files go into the game folder for the run;
+MHK2_LANG=en gives the English texts. MHK2_GAME=game_en takes the English game data (the
 game's own texts in English too). Each picture runs in its own game, with its own switches in
 settings.dat; the fixtures are restored before and after. Names: the keys of SHOTS (default all).
 """
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -18,6 +17,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import classtest as C
+import gametexts
 import ghostlib as G
 import ghosttest as T
 
@@ -207,11 +207,8 @@ def main():
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"),
                     exe, "60"], check=True, stdout=subprocess.DEVNULL)
     C.NEW_EXE = exe                  # classtest.km_field reads the build's section table
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    keep = texts + ".keep"
-    shutil.copyfile(texts, keep)
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
-    if "Zurück".encode("cp1252") not in open(texts, "rb").read():
+    kept_texts = gametexts.install(build, T.GAME)
+    if gametexts.language(T.GAME) != "de":
         SLOT_NAME[0] = b"Moon Mod"
     try:
         for name in names:
@@ -233,7 +230,7 @@ def main():
                 g.kill()
                 time.sleep(1.0)
     finally:
-        shutil.move(keep, texts)
+        gametexts.restore(kept_texts)
         T.restore()
 
 

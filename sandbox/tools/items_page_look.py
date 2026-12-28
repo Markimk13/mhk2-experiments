@@ -1,6 +1,5 @@
 """Pictures of the page "Items" (#43 point 2) and of the championship page with its button and
-values line, without a race. Belongs in sandbox/tools/. MHK2_GAME=game_en (with an English
-text-20.csv) for the English pages. usage: items_page_look.py <out dir>
+values line, without a race. Belongs in sandbox/tools/. MHK2_GAME=game_en for the English pages. usage: items_page_look.py <out dir>
 
 1. The championship page in stock (3 s, 0 %): its items, a picture.
 2. Through "Erweitert" to "Items": must open page 28h; a picture.

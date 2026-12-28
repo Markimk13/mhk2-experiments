@@ -4,10 +4,9 @@ modes) of a patcher build, to check its texts (sandbox only; no keyboard, focus 
 usage: mode_shot.py <build dir> <out.png>
 
 Uses the game folder of ghosttest (MHK2_GAME picks it, e.g. game_en for the English game data).
-Makes a test build (prep_class5.py), puts the build's text-20.csv there and restores it after.
+Makes a test build (prep_class5.py), puts the build's text files there and restores it after.
 """
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -16,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import challenge_flow as F
 import classtest as C
+import gametexts
 import ghostlib as G
 import ghosttest as T
 
@@ -28,9 +28,7 @@ def main():
     exe = os.path.join(T.GAME, "mode_shot.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_mode")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     g = G.Game(exe)
     try:
         g.page(0)
@@ -42,8 +40,7 @@ def main():
     finally:
         g.kill()
         time.sleep(1.0)
-        shutil.copyfile(texts + ".bak_mode", texts)
-        os.remove(texts + ".bak_mode")
+        gametexts.restore(kept_texts)
 
 
 if __name__ == "__main__":

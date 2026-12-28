@@ -7,7 +7,6 @@ without keyboard, focus or mouse. The test build has item_log's recorder.
 """
 import math
 import os
-import shutil
 import struct
 import sys
 import time
@@ -15,6 +14,7 @@ import time
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
 os.environ.setdefault("E2E_PLANNERS", "8D8000")
+import gametexts
 import item_log as L
 import kart_size_test as K
 import stats_test as S
@@ -69,10 +69,7 @@ class Sim(G.Game):
         exe = os.path.join(T.GAME, name)
         L.build(os.path.join(build, "MHK2-XXL.exe"), exe, fps)
         T.restore()
-        self.texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")      # the build's own texts: the ids' formats change between builds
-        if not os.path.exists(self.texts + ".bak_sim"):                       # (there: a run that broke off left it)
-            shutil.copyfile(self.texts, self.texts + ".bak_sim")
-        shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), self.texts)
+        self.kept_texts = gametexts.install(build, T.GAME)       # the build's own texts: the ids' formats change between builds
         super().__init__(exe)
         self.log_items = L.Log(self)
         self.base = int(os.environ["E2E_PLANNERS"], 16)
@@ -80,8 +77,8 @@ class Sim(G.Game):
 
     def kill(self):
         super().kill()
-        if os.path.exists(self.texts + ".bak_sim"):
-            os.replace(self.texts + ".bak_sim", self.texts)
+        gametexts.restore(self.kept_texts)
+        self.kept_texts = {}
 
     # -- reading --
     def i32(self, a):
